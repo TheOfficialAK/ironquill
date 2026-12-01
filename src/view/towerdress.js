@@ -3,34 +3,34 @@
    tone and air (view/settinglook.js floorLook) and three pieces of its own standing in its rooms (view/dundress.js, the
    models in view/propart.js). A far band (sim/climb.js farBand) dresses as the first band of its pairing (`crest`).
    Pure data; view only. */
-const W = (ramp, o) => Object.assign({ramp}, o);
+const W = (ramp, o) => Object.assign({ramp, fp: .5, gap: 1, fxGlow: true}, o);
+const glow = c => [0, 0, c];      // (a window's light, drawn over it: view/wallart.js)
+/* each band's wall (R10, the user: "round walls, since it's a tower"): a thick wall of coursed masonry in the band's own
+   stone, its character in what is set into it every block or two (fp, gap): tall windows of its glass, buttresses,
+   banners of its colours, its device carved in a panel (EMBLEMS in view/wallart.js), slits, sconces and niches */
 export const TOWER_WALLS = {
-  // the Spire: black oath-stone with ember seams; bell-tower ashlar weathered by wind; garden terraces held in roots;
-  // pale cloister stone with lit glass; copper-green stone streaked by storms; rimed choir stone; brass-banded orrery
-  // masonry; broken sky-islands' bedded rock; gilded white court stone; the Crown's starlit marble
-  tw_oathstair: W(['#5a5258', '#443e44', '#322d33', '#231f25', '#151217'], {mortar: '#0e0b10', ch: 7, bl: [9, 14], soot: .4, ember: .55, seams: .35, seamCol: [[255, 200, 140], [240, 110, 50], 'rgba(255,120,50,.25)'], cracks: .4, chips: .25, fx: {carve: 3, sigil: 2}}),
-  tw_belfries: W(['#c8bca6', '#a69a86', '#837966', '#625a4c', '#403a32'], {ch: 7, bl: [10, 15], lichen: .45, cracks: .35, chips: .4, build: {k: 'timber', brace: true, louvre: true, rope: true}, fx: {}}),
-  tw_gardens: W(['#c6bea4', '#a49c84', '#807a66', '#5e5a4c', '#3e3b32'], {ch: 7, bl: [8, 13], moss: .8, cracks: .6, chips: .5, build: {k: 'vines', crumble: true, planter: true, wide: 1.6, stem: [[96, 78, 44], [72, 56, 30], [50, 38, 20], [32, 24, 14]], leaf: [[118, 168, 70], [82, 132, 50], [56, 98, 38], [36, 66, 28]]}, fx: {}}),
-  tw_cloisters: W(['#f2ece0', '#d6cebc', '#b2a994', '#88806e', '#5e584c'], {ch: 8, bl: [9, 14], cracks: .2, chips: .15, fxGlow: true, seamCol: [0, 0, 'rgba(255,220,170,.22)'], build: {k: 'arcade', point: true, spring: .42, fill: 'glass', glass: [[200, 40, 60], [40, 80, 190], [230, 180, 50], [60, 150, 80], [140, 60, 170]]}, fx: {}}),
-  tw_stormcrown: W(['#8aa49a', '#6c867c', '#526a62', '#3a4e48', '#24322e'], {ch: 6, bl: [8, 12], damp: .6, cracks: .4, seams: .5, seamCol: [[220, 240, 255], [130, 190, 255], 'rgba(140,200,255,.25)'], build: {k: 'brass', rods: true, metal: [[150, 220, 190], [96, 176, 146], [62, 128, 104], [36, 80, 66]]}, fx: {}}),
-  tw_heights: W(['#e4eef8', '#b8cce0', '#8ea8c6', '#6882a4', '#465c7e'], {ch: 7, bl: [9, 13], rime: true, glaze: .35, cracks: .3, fx: {niche: 3}}),
-  tw_orrery: W(['#b8a88c', '#96866c', '#74664e', '#544834', '#382e20'], {ch: 6, bl: [10, 16], cracks: .2, chips: .2, fxGlow: true, seamCol: [0, 0, 'rgba(255,240,180,.3)'], build: {k: 'brass', gears: true, chart: true, metal: [[250, 216, 130], [206, 164, 82], [150, 112, 52], [92, 66, 30]]}, fx: {}}),
-  tw_shattered: W(['#b8bcc4', '#9498a2', '#72767e', '#52565e', '#363a42'], {strata: true, lichen: .4, cracks: .6, fx: {}}),
-  tw_sunward: W(['#fff6dc', '#eadcae', '#cdb67a', '#a88c4e', '#76602e'], {ch: 8, bl: [10, 15], cracks: .15, chips: .1, build: {k: 'arcade', spring: .5, fill: 'gold'}, fx: {}}),
-  tw_crown: W(['#fbfaff', '#e6e4f0', '#c6c2d8', '#9c98b4', '#6e6a88'], {ch: 9, bl: [12, 18], build: {k: 'marble'}, fx: {}}),
-  // the Roots: the Ash King's cinder-black works; split masonry held in grey roots; drowned green stone; bone-pale orchard
-  // walls; raw lightless rock; flesh-veined stone that breathes; basalt with lava seams; black glass; wet moonlit stone;
-  // the heart's living violet-veined stone
-  tw_underash: W(['#6a5e58', '#4e4440', '#3a322f', '#282220', '#181413'], {mortar: '#100c0b', ch: 6, bl: [8, 12], soot: .7, ember: .6, cracks: .5, chips: .35, build: {k: 'brass', rods: true, metal: [[130, 124, 128], [92, 86, 92], [62, 56, 62], [36, 32, 36]]}, fx: {}}),
-  tw_roothalls: W(['#9a9690', '#7a7670', '#5e5a56', '#44413e', '#2c2a28'], {ch: 7, bl: [8, 13], cracks: .7, chips: .4, moss: .3, build: {k: 'vines', crumble: true, twig: true, wide: 2.2, sway: 4, reach: 1.1, stem: [[150, 140, 126], [116, 106, 94], [82, 74, 64], [52, 46, 40]]}, fx: {}}),
-  tw_undercroft: W(['#7e927e', '#627662', '#4a5c4a', '#364436', '#222c22'], {ch: 6, bl: [7, 11], damp: .9, moss: .6, tide: true, build: {k: 'chains'}, fx: {drain: 2}}),
-  tw_orchards: W(['#e0d8c4', '#c0b6a0', '#9c927e', '#766e5e', '#4e4840'], {ch: 6, bl: [6, 10], cracks: .4, chips: .3, build: {k: 'ossuary'}, fx: {}}),
-  tw_lightless: W(['#4a4a54', '#383842', '#2a2a32', '#1e1e24', '#121216'], {rock: true, build: {k: 'timber', wood: [[120, 92, 62], [90, 66, 42], [64, 46, 28], [42, 30, 18], [26, 18, 12]]}, fx: {lamp: 2}}),
-  tw_lungs: W(['#a48a8e', '#866e72', '#6a5458', '#4e3c40', '#32262a'], {ch: 7, bl: [9, 14], damp: .5, build: {k: 'ribs', bone: [[232, 212, 200], [196, 170, 160], [150, 124, 118], [104, 82, 80]], vein: [150, 60, 110]}, fx: {}}),
-  tw_veins: W(['#4e4448', '#3a3236', '#2a2428', '#1c181a', '#100d0e'], {rock: true, cracks: .5, fxGlow: true, build: {k: 'vines', glow: true, wide: 1.4, sway: 5, reach: .95, stem: [[255, 230, 140], [255, 150, 50], [210, 80, 24], [130, 40, 14]]}, fx: {}, fp: .2}),
-  tw_mirror: W(['#4c4a5a', '#363444', '#262434', '#1a1826', '#0e0c18'], {ch: 10, bl: [12, 18], cracks: .25, build: {k: 'panes', frame: [[150, 130, 160], [104, 88, 116], [70, 58, 80], [44, 36, 52]]}, fx: {}}),
-  tw_cistern: W(['#8a98a8', '#6c7a8c', '#525e70', '#3a4454', '#242c38'], {ch: 7, bl: [9, 14], damp: .8, moss: .3, build: {k: 'arcade', spring: .6, fill: 'water'}, fx: {}}),
-  tw_heart: W(['#8a7e96', '#6c6078', '#52465e', '#3a3044', '#241c2c'], {rock: true, fxGlow: true, build: {k: 'vines', glow: 2, twig: true, wide: 2.6, sway: 2, reach: 1.1, stem: [[250, 200, 255], [200, 110, 240], [140, 60, 190], [80, 30, 120]]}, fx: {}, fp: .22})};
+  // the Spire
+  tw_oathstair: W(['#5a5258', '#443e44', '#322d33', '#231f25', '#151217'], {mortar: '#0e0b10', ch: 7, bl: [9, 14], soot: .4, ember: .45, cracks: .3, chips: .25, emblem: 'flame', emCol: [255, 150, 60], banner: [[130, 40, 34], [100, 28, 26], [64, 18, 18]], seamCol: glow('rgba(255,130,60,.25)'), fx: {emblem: 2, buttress: 2, banner: 1, sconce: 2}}),
+  tw_belfries: W(['#c8bca6', '#a69a86', '#837966', '#625a4c', '#403a32'], {ch: 7, bl: [10, 15], lichen: .35, cracks: .3, chips: .35, emblem: 'bell', glass: [[180, 200, 220], [150, 170, 200]], seamCol: glow('rgba(220,235,255,.2)'), fx: {window: 3, buttress: 2, emblem: 2, slit: 1}}),
+  tw_gardens: W(['#c6bea4', '#a49c84', '#807a66', '#5e5a4c', '#3e3b32'], {ch: 7, bl: [8, 13], moss: .7, ivy: .9, roots: .5, cracks: .5, chips: .5, emblem: 'leaf', fx: {niche: 2, emblem: 2, buttress: 1}}),
+  tw_cloisters: W(['#f2ece0', '#d6cebc', '#b2a994', '#88806e', '#5e584c'], {ch: 8, bl: [9, 14], cracks: .15, chips: .15, emblem: 'star', glass: [[200, 40, 60], [40, 80, 190], [230, 180, 50], [60, 150, 80], [140, 60, 170]], seamCol: glow('rgba(255,210,170,.25)'), fx: {window: 4, buttress: 2, emblem: 1}}),
+  tw_stormcrown: W(['#8aa49a', '#6c867c', '#526a62', '#3a4e48', '#24322e'], {ch: 6, bl: [8, 12], damp: .6, cracks: .4, emblem: 'bolt', emCol: [200, 240, 255], banner: [[60, 120, 150], [40, 90, 118], [26, 60, 80]], fx: {buttress: 2, emblem: 2, banner: 1, ring: 1, slit: 1}}),
+  tw_heights: W(['#e4eef8', '#b8cce0', '#8ea8c6', '#6882a4', '#465c7e'], {ch: 7, bl: [9, 13], rime: true, glaze: .3, cracks: .25, emblem: 'flake', glass: [[200, 230, 255], [160, 200, 240]], seamCol: glow('rgba(200,230,255,.25)'), fx: {window: 2, emblem: 2, buttress: 2}}),
+  tw_orrery: W(['#b8a88c', '#96866c', '#74664e', '#544834', '#382e20'], {ch: 6, bl: [10, 16], cracks: .2, chips: .2, emblem: 'gear', emCol: [240, 200, 110], glass: [[40, 50, 110], [70, 60, 140]], seamCol: glow('rgba(255,240,180,.25)'), fx: {emblem: 3, window: 2, buttress: 1, lampniche: 1}}),
+  tw_shattered: W(['#b8bcc4', '#9498a2', '#72767e', '#52565e', '#363a42'], {ch: 7, bl: [8, 13], lichen: .4, cracks: .8, chips: .6, emblem: 'chain', fx: {emblem: 2, buttress: 2, ring: 2}}),
+  tw_sunward: W(['#fff6dc', '#eadcae', '#cdb67a', '#a88c4e', '#76602e'], {ch: 8, bl: [10, 15], cracks: .12, chips: .1, emblem: 'sun', emCol: [255, 220, 110], banner: [[250, 236, 200], [232, 200, 120], [190, 150, 70]], glass: [[255, 220, 120], [250, 190, 90]], seamCol: glow('rgba(255,220,140,.28)'), fx: {window: 2, banner: 2, emblem: 2, buttress: 1}}),
+  tw_crown: W(['#fbfaff', '#e6e4f0', '#c6c2d8', '#9c98b4', '#6e6a88'], {ch: 9, bl: [12, 18], emblem: 'crown', emCol: [240, 200, 90], banner: [[110, 60, 150], [84, 42, 120], [56, 28, 84]], glass: [[210, 220, 255], [180, 190, 240]], seamCol: glow('rgba(220,230,255,.3)'), fx: {window: 2, banner: 2, emblem: 2, buttress: 2}}),
+  // the Roots
+  tw_underash: W(['#6a5e58', '#4e4440', '#3a322f', '#282220', '#181413'], {mortar: '#100c0b', ch: 6, bl: [8, 12], soot: .7, ember: .4, cracks: .5, chips: .35, emblem: 'hammer', emCol: [255, 140, 50], seamCol: glow('rgba(255,130,50,.25)'), fx: {emblem: 2, buttress: 2, sconce: 2, ring: 1}}),
+  tw_roothalls: W(['#9a9690', '#7a7670', '#5e5a56', '#44413e', '#2c2a28'], {ch: 7, bl: [8, 13], roots: .95, cracks: .7, chips: .4, moss: .3, emblem: 'root', fx: {emblem: 2, niche: 2, buttress: 1}}),
+  tw_undercroft: W(['#7e927e', '#627662', '#4a5c4a', '#364436', '#222c22'], {ch: 6, bl: [7, 11], damp: .9, moss: .6, tide: true, emblem: 'wave', fx: {ring: 3, drain: 2, emblem: 1, buttress: 1}}),
+  tw_orchards: W(['#e0d8c4', '#c0b6a0', '#9c927e', '#766e5e', '#4e4840'], {ch: 6, bl: [6, 10], cracks: .4, chips: .3, emblem: 'skull', fx: {niche: 3, emblem: 2, buttress: 1}}),
+  tw_lightless: W(['#5a5a64', '#46464f', '#34343c', '#24242b', '#16161b'], {ch: 6, bl: [7, 12], cracks: .6, chips: .5, emblem: 'eye', fx: {timber: 2, lamp: 2, emblem: 1}}),
+  tw_lungs: W(['#a48a8e', '#866e72', '#6a5458', '#4e3c40', '#32262a'], {ch: 7, bl: [9, 14], damp: .6, emblem: 'rib', fx: {emblem: 3, niche: 1, buttress: 1}}),
+  tw_veins: W(['#4e4448', '#3a3236', '#2a2428', '#1c181a', '#100d0e'], {mortar: '#2a1008', ch: 6, bl: [8, 13], ember: 1, cracks: .5, emblem: 'flame', emCol: [255, 140, 40], seamCol: glow('rgba(255,120,40,.3)'), fx: {emblem: 2, buttress: 2, sconce: 1}}),
+  tw_mirror: W(['#4c4a5a', '#363444', '#262434', '#1a1826', '#0e0c18'], {ch: 10, bl: [12, 18], glaze: .1, cracks: .25, emblem: 'eye', emCol: [190, 170, 240], glass: [[30, 26, 50], [60, 50, 90]], seamCol: glow('rgba(180,160,255,.18)'), fx: {window: 3, emblem: 2, buttress: 1}}),
+  tw_cistern: W(['#8a98a8', '#6c7a8c', '#525e70', '#3a4454', '#242c38'], {ch: 7, bl: [9, 14], damp: .8, tide: true, moss: .3, emblem: 'moon', emCol: [220, 230, 250], fx: {emblem: 2, ring: 2, niche: 1, buttress: 1}}),
+  tw_heart: W(['#8a7e96', '#6c6078', '#52465e', '#3a3044', '#241c2c'], {ch: 7, bl: [8, 12], roots: .6, cracks: .5, emblem: 'heart', emCol: [230, 120, 220], seamCol: glow('rgba(200,110,255,.3)'), fx: {emblem: 3, niche: 1, buttress: 1}})};
 /* each band's floor tone [r, g, b, a] and air, and its three pieces (models in view/propart.js) with the dressing kind its
    loose litter is drawn from (view/dundress.js KINDS) */
 export const TOWER_BANDS = {

@@ -44,6 +44,7 @@ export function floorLook(run, d){
     L = {set: 'crypt', kind: run.where.kind, open: false, bg: null, tall: K.tall || null, low: K.low || null, rock: K.rock || null, air: K.air || null, frost: false}; if (K.floor) setGroundLook(d, {tint: K.floor}); LOOK.set(d, L); return L; }
   const US = uniqueSet(run), S2 = US ? SETTINGS[US] : S, key = S2.walls, has = META['dw_' + key + '_0'];      /* (the Deepbreak's lower floors the Mattock Kings' own, sim/northunique.js, M6.11c) */
   L = {set: US || run.where.set, open: !!S.open, bg: S.bg || null, tall: has ? 'dw_' + key + '_' : null, low: META['dws_' + key + '_0'] ? 'dws_' + key + '_' : null, air: AIR[US || run.where.set] || null, frost: !!S.frost, channel: run.where.set === 'sewer'};      // (channel: a sewer's water runs down its passages, iq-m5-116)
+  if (bandKey(run.where)){ L.open = false; L.bg = null; }      // (the Unending's halls are inside its tower, whatever their country's setting: R10)
   // under the open sky: the walls broken low, but for a standing stretch here and there (a tenth, in runs of two or three)
   if (SNOWY[run.where.set] && d.tiles) L.snow = snowOf(d, SNOWY[run.where.set]);
   if (L.open){ const cut = new Uint8Array(d.W*d.H); for (let r = 0; r < d.H; r++) for (let c = 0; c < d.W; c++) cut[r*d.W + c] = hash(c >> 1, r >> 1) < .14 && hash(c, r) < .8 ? 0 : 1; L.cut = cut;

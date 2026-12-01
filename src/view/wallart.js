@@ -266,7 +266,6 @@ function paint(S, style, pc, pr, h, dress, fx){
     // the floor's grime at the foot, a step up the wall
     for (let x = 0; x < W; x++){ const y = foot(x); if (hh(x, dress, 197, 1) < .45) tint(x, y - 1, [40, 34, 30], .35); }
   }
-  if (S.build && h > 10) built(S.build, faces, h, put, get, mix, R, glow, nz, dress);
   if (fx) fixture(fx, S, style, h, faceOf, ON, put, get, mix, tint, R, MORT, glow, dress);
   g.putImageData(img, 0, 0);
   // embers and glow-moss light themselves (drawn bright over the stone)
@@ -274,101 +273,17 @@ function paint(S, style, pc, pr, h, dress, fx){
   return cv;
 }
 
-/* a band's own build over its face (R10, the Unending's bands: "unique and detailed"): what the wall is made as, laid along
-   the wall's run (u, so it carries on block to block) and up from its foot (v). B.k: timber (a timber frame over stone,
-   louvres and bell-rope slots), vines (thick stems and leaves, or roots, veins or lava without), arcade (an arcade of
-   arches, pointed or round, filled with stained glass, gold tracery or black water), brass (riveted bands, gears and star
-   charts, or verdigris and rods), marble (veined marble with gold ribs), ribs (a ribcage's curve), ossuary (skulls and
-   long bones stacked), panes (framed black glass), chains (iron chains hung from the top). */
-function built(B, faces, h, put, get, mix, R, glow, nz, dress){
-  const sh = F => F.f === 'L' ? 0 : 1, ramp = (c, i) => c[Math.max(0, Math.min(c.length - 1, i))];
-  const OAK = [[150, 108, 66], [118, 82, 48], [86, 58, 34], [56, 36, 22], [34, 22, 14]];
-  for (const [x, y, F] of faces){ const u = F.u, v = F.v, s = sh(F), k = F.f === 'L' ? 0 : 1; let c = null, gl = 0;
-    switch (B.k){
-      case 'timber': {      // posts every block, a rail at mid height and a sole plate, braces in the bays; louvres and rope slots
-        const T = B.wood || OAK, q = u % 16, rail = h*.55;
-        if (q < 2) c = ramp(T, q + s*2);
-        else if (v < 2.5 || (v >= rail && v < rail + 2)) c = ramp(T, (v < 1.5 || v >= rail + 1 ? 2 : 0) + s);
-        else if (v > h - 2.5) c = ramp(T, 1 + s);
-        else if (B.brace && v < rail && Math.abs((q - 2) - (v - 2.5)*13/(rail - 2.5)) < 1) c = ramp(T, 1 + s);
-        else if (B.louvre && (u % 32) >= 4 && (u % 32) <= 13 && v > rail + 4 && v < h - 5){ const r = Math.floor(v - rail - 4) % 3; c = r === 0 ? ramp(T, 1 + s) : r === 1 ? ramp(T, 3 + s) : [14, 12, 16];      // louvre boards, dark gaps
-          if ((u % 32) === 4 || (u % 32) === 13) c = ramp(T, 2 + s); }
-        else if (B.rope && (u % 32) >= 22 && (u % 32) <= 24 && v > 5 && v < rail - 1){ const m = u % 32; c = m === 23 ? (Math.floor(v) % 3 ? [196, 164, 112] : [150, 120, 78]) : [16, 12, 14]; }      // a slot cut for the bell-rope, the rope through it
-        break; }
-      case 'vines': {      // stems up the face (a sway of their own), leaves round them, a canopy hung from the top; crumbling stone behind
-        const P = Math.floor(u/32), base = P*32;
-        if (B.crumble && v > h*.45 && v < h - 4 && nz(u*2, Math.floor(v)*2, 211 + P) > .74){ c = mix(R[4], [10, 8, 12], .5); if (nz(u*2, Math.floor(v + 1)*2, 211 + P) <= .74) c = R[0]; }      // a stone fallen out, its lip lit
-        for (let j = 0; j < 2; j++){ const uc = base + 8 + 16*j + (B.sway || 3)*Math.sin(v*.21 + j*2.1 + P*1.7), d = Math.abs(u - uc), top = h*(.72 + .25*j)*(B.reach || 1), wd = B.wide || 1.2;
-          if (v > top) continue;
-          if (d < wd){ c = ramp(B.stem, (d < wd*.5 ? 0 : 1) + s); if (B.glow) gl = B.glow === true ? 1 : B.glow; break; }
-          if (B.leaf && d < 4.8 && hh(Math.floor(u), Math.floor(v), 221 + j, 1) < .62*(1 - d/5.5) + .12){ c = ramp(B.leaf, (hh(Math.floor(u), Math.floor(v), 223, 1) < .4 ? 0 : 1) + s); break; }
-          if (B.twig && d < 3.4 && Math.abs(Math.sin(v*.9 + uc)) > .93){ c = ramp(B.stem, 1 + s); break; } }
-        if (!c && B.leaf && v > h - 7 && hh(Math.floor(u), Math.floor(v), 225, 1) < .5 + (v - (h - 7))*.07) c = ramp(B.leaf, (v > h - 3 ? 0 : 1) + s);      // the canopy over the top
-        if (!c && B.planter && (u % 32) >= 20 && (u % 32) <= 29 && v < 7){ const m = u % 32; c = v > 5 ? ramp(B.leaf || B.stem, 0 + s) : v > 4.2 ? [58, 42, 30] : ramp([[196, 120, 80], [164, 94, 60], [124, 70, 46], [84, 46, 30]], (m === 20 ? 0 : m === 29 ? 2 : 1) + s + (v < 1 ? 1 : 0)); }      // a terracotta planter, its soil, a tuft
-        break; }
-      case 'arcade': {      // piers every block with capitals and bases; the openings round- or point-headed, filled
-        const q = u % 16, half = 6.5, du = q - 9, vs = h*(B.spring || .5);
-        if (q < 3){ c = ramp(R, q === 0 ? 0 : 1 + s); if (Math.abs(v - vs) < 1.2 || v < 2) c = ramp(R, 0 + s); break; }
-        let inside = false, ring = false;
-        if (v < vs){ inside = Math.abs(du) < half - 1; ring = !inside && Math.abs(du) < half; }
-        else { const r2 = B.point ? Math.hypot(Math.abs(du) + half*.6, v - vs)/(half*1.6) : Math.hypot(du, v - vs)/half; inside = r2 < .86; ring = !inside && r2 < 1.05; }
-        if (ring) c = ramp(R, (du < 0 ? 0 : 2) + s);      // the voussoirs and reveal: lit on one side, shaded on the other
-        else if (inside){
-          if (B.fill === 'glass'){ const lu = Math.floor((u + 1)/3), lv = Math.floor(v/3), lead = (u + 1) % 3 === 0 || Math.floor(v) % 3 === 0;
-            c = lead ? [30, 26, 36] : mix(B.glass[Math.floor(hh(lu, lv, 231, 1)*B.glass.length)], [0, 0, 0], s*.3); if (!lead && !s) gl = 3; }
-          else if (B.fill === 'gold'){ const r = Math.hypot(du, v - vs + 2), a = Math.atan2(v - vs + 2, du);
-            c = (Math.abs(r - 3.2) < .6 || (r > 4 && Math.abs(Math.sin(a*4)) < .18)) ? ramp([[255, 236, 150], [228, 186, 80], [170, 128, 40]], s + (du > 0 ? 1 : 0)) : mix(R[4], [20, 14, 10], .5); }
-          else { c = v < 6 ? (Math.floor(v + u*.3) % 3 === 0 ? [120, 150, 180] : [30, 44, 62]) : mix(R[4], [6, 8, 14], .6); }      // black water in the arch's foot
-        }
-        break; }
-      case 'brass': {      // riveted bands round the wall; gears let in and star charts between them; or rods
-        const BR = B.metal, b1 = h*.28, b2 = h*.72, q = u % 32;
-        for (const b0 of [b1, b2]) if (v >= b0 && v < b0 + 2.5){ c = ramp(BR, (v < b0 + 1 ? 0 : v > b0 + 2 ? 2 : 1) + s); if (Math.floor(u) % 6 === 2 && v >= b0 + .8 && v < b0 + 1.8) c = ramp(BR, 3); }
-        if (c) break;
-        if (B.rods && (u % 16) >= 7 && (u % 16) <= 8 && v > 2){ c = ramp(BR, (u % 16) - 7 + s); break; }
-        if (B.gears && q >= 4 && q <= 16){ const du = q - 10, dv = v - h*.5, r = Math.hypot(du, dv), a = Math.atan2(dv, du);
-          if (r < 1.4) c = ramp(BR, 0 + s); else if (r < 3.3 && Math.abs(Math.sin(a*3)) < .3) c = ramp(BR, 1 + s); else if (r >= 3.3 && r < 4.6) c = ramp(BR, (dv < 0 ? 0 : 1) + s);
-          else if (r >= 4.6 && r < 6 && Math.cos(a*10) > .2) c = ramp(BR, 1 + s); else if (r < 6.2) c = ramp(R, 4); }
-        else if (B.chart && q >= 19 && q <= 29 && v > b1 + 4 && v < b2 - 2){ const e = q === 19 || q === 29 || v < b1 + 5 || v > b2 - 3;
-          c = e ? ramp(BR, 1 + s) : [26 - s*6, 30 - s*6, 58 - s*10]; const fu = Math.floor(u), fv = Math.floor(v);
-          if (!e && hh(fu, fv, 241, 1) < .09){ c = [255, 244, 190]; gl = 3; } else if (!e && (fu + fv*2) % 7 === 0 && hh(fu >> 2, fv >> 2, 243, 1) < .5) c = [96, 104, 150]; }      // stars and the chart's lines
-        break; }
-      case 'marble': {      // veined marble, a slab joint now and then, gold ribs up it and a gold band at foot and head
-        const G = [[255, 236, 150], [232, 190, 84], [176, 132, 44], [120, 86, 28]], q = u % 16;
-        if (q >= 7 && q <= 8) c = ramp(G, q - 7 + s);
-        else if (v < 2 || v > h - 2.5) c = ramp(G, (v < 1 || v > h - 1.5 ? 1 : 0) + s);
-        else { const n = nz(Math.floor(u), Math.floor(v), 251), vein = Math.abs(Math.sin(u*.31 + v*.17 + n*5)) < .07 && (u % 64) < 40;
-          c = vein ? ramp(R, 3) : mix(ramp(R, 0 + s), [255, 255, 255], s ? 0 : .12); if (Math.floor(v) % 22 === 0 || (u % 32) === 0) c = ramp(R, 2 + s); }
-        break; }
-      case 'ribs': {      // the great ribs bowing out of the wall, the wet membrane between them, a vein along it
-        const q = u % 16, cu = 8 + 2.4*Math.sin(v*.12), d = q - cu;
-        if (Math.abs(d) < 2) c = ramp(B.bone, (d < -.6 ? 0 : d > .6 ? 2 : 1) + s);
-        else { c = mix(ramp(R, 2 + s), [40, 10, 24], .2); if (Math.abs(Math.sin(v*.35 + u*.4)) < .08) c = B.vein; if (Math.abs(d) < 3) c = mix(c, [0, 0, 0], .3); }
-        break; }
-      case 'ossuary': {      // skulls set in rows, long bones laid between the rows
-        if (v < 3 || v > h - 3) break;
-        const BN = [[236, 226, 200], [206, 194, 166], [160, 148, 124], [110, 100, 84]], du = Math.floor(u) % 8, dv = Math.floor(v - 3) % 8;
-        if (dv <= 1){ c = du === 0 || du === 7 ? ramp(BN, 1 + s) : ramp(BN, dv + s); if (dv === 1 && (du === 0 || du === 7)) c = ramp(BN, 2 + s); }      // a long bone, its knuckles at the ends
-        else if (du >= 1 && du <= 5 && dv >= 2 && dv <= 6){ c = ramp(BN, (du === 1 || dv === 2 ? 0 : du === 5 ? 2 : 1) + s);
-          if (dv === 4 && (du === 2 || du === 4)) c = [24, 18, 16]; if (dv === 5 && du === 3) c = [44, 34, 30]; if (dv === 6) c = (du % 2) ? ramp(BN, 1 + s) : [44, 34, 30]; }      // the eyes, the nose, the teeth
-        else c = [26, 22, 22];
-        break; }
-      case 'panes': {      // framed panes of black glass, a sheen across each
-        const q = u % 16, rowH = h*.5, fv = v % rowH, fr = q < 2 || fv < 1.5 || v < 2;
-        if (fr) c = ramp(B.frame, (q === 0 || fv < .8 ? 0 : 1) + s);
-        else { c = [14 + s*0, 12, 22 - s*6]; const sh2 = (q + fv*.7) % 11; if (sh2 < 1.2 && !s) c = [180, 170, 220]; else if (sh2 < 2.4) c = [52, 46, 80 - s*20]; }
-        break; }
-      case 'chains': {      // iron chains hung from the top in every block, their links turning, a shadow on the stone beside them
-        const q = u % 16, top = h - 1, low = h*.22 + (Math.floor(u/16) % 2)*6, IR = [[168, 170, 180], [116, 118, 128], [70, 72, 82], [34, 34, 40]];
-        if (v > low && v < top){ const n = Math.floor((top - v)/4), L = Math.floor(top - v) % 4;
-          if (n % 2 === 0){ if (q === 6) c = IR[0 + s]; else if (q === 8) c = IR[2 + s]; else if (q === 7 && (L === 0 || L === 3)) c = IR[1 + s]; }
-          else if (q === 7) c = IR[(L === 0 ? 0 : 1) + s]; else if (q === 8 && L > 0) c = IR[3];
-          if (!c && q === 9) c = mix(get(x, y), [10, 12, 10], .45); }
-        else if (v <= low && v > low - 3 && q >= 5 && q <= 9) c = IR[(q === 5 ? 0 : q === 9 ? 2 : 1) + s];      // the shackle at its foot
-        break; } }
-    if (c){ put(x, y, c); if (gl) glow[y*32 + x] = gl; else glow[y*32 + x] = 0; } }
-}
-
+/* the Unending's bands' devices (R10), 7 by 7, read top row first: carved into their walls' emblem panels */
+const EMBLEMS = {
+  flame: ['...#...', '..##...', '..###..', '.####..', '.#####.', '#######', '.#####.'], bell: ['..###..', '.#####.', '.#####.', '.#####.', '#######', '...#...', '.......'],
+  leaf: ['...#...', '..###..', '.#####.', '.##.##.', '..###..', '...#...', '...#...'], star: ['...#...', '...#...', '#######', '.#####.', '..###..', '.##.##.', '##...##'],
+  bolt: ['...##..', '..##...', '.#####.', '...##..', '..##...', '.##....', '#......'], flake: ['...#...', '#..#..#', '.#.#.#.', '###.###', '.#.#.#.', '#..#..#', '...#...'],
+  gear: ['.#.#.#.', '#######', '.##.##.', '###.###', '.##.##.', '#######', '.#.#.#.'], chain: ['.##....', '#..#...', '.####..', '...#..#', '...####', '.....#.', '.......'],
+  sun: ['#..#..#', '.#.#.#.', '..###..', '###.###', '..###..', '.#.#.#.', '#..#..#'], crown: ['#..#..#', '#.###.#', '#######', '#######', '.#####.', '.......', '.......'],
+  hammer: ['#####..', '#####..', '..#....', '..#....', '..#....', '..#....', '..#....'], root: ['...#...', '..###..', '.#.#.#.', '#..#..#', '..#.#..', '.#...#.', '#.....#'],
+  wave: ['.......', '.##..##', '#..##..', '.......', '.##..##', '#..##..', '.......'], skull: ['.#####.', '#######', '#.###.#', '#######', '.##.##.', '.#.#.#.', '.......'],
+  eye: ['.......', '..###..', '.#...#.', '#..#..#', '.#...#.', '..###..', '.......'], rib: ['#.....#', '.#...#.', '#.#.#.#', '.#.#.#.', '#.#.#.#', '.#...#.', '#.....#'],
+  moon: ['..###..', '.##....', '##.....', '##.....', '##.....', '.##....', '..###..'], heart: ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...', '.......']};
 /* a fixture on face f, about chest height, made as the thing is made */
 function fixture(fx, S, style, h, faceOf, ON, put, get, mix, tint, R, MORT, glow, dress){
   const L = fx.f === 'L', cxF = 8;      // the face's middle (face-local u)
@@ -379,6 +294,31 @@ function fixture(fx, S, style, h, faceOf, ON, put, get, mix, tint, R, MORT, glow
   const IRON = [[92, 90, 98], [60, 58, 66], [36, 34, 42]], RUST = [120, 70, 40];
   const lit = L ? 0 : 1;      // the shaded face's things a tone darker
   switch (fx.k){
+    case 'window': {      // a tall round-headed window set deep in the wall (R10, the Unending): its reveal, sill and leaded lights
+      const u0 = cxF - 2, v0 = 12, w = 5, hW = 22, GL = S.glass || [[150, 170, 210]];
+      for (let dv = -1; dv <= hW + 2; dv++) for (let du = -1; du <= w; du++){ const arch = dv >= hW - 2 ? Math.hypot(du - 2, dv - (hW - 2)) : 0, inner = dv >= 0 && dv < hW + 1 && du >= 0 && du < w && arch <= 2.6, ring = !inner && arch <= 3.6 && dv >= -1;
+        if (ring || (dv === -1 && du >= -1 && du <= w)) P(u0 + du, v0 + dv, dv === -1 ? R[0] : du < 2 ? R[L ? 0 : 1] : R[3]);
+        else if (inner){ const lead = du === 2 || (dv % 5) === 0; P(u0 + du, v0 + dv, lead ? [26, 22, 30] : mix(GL[(du + Math.floor(dv/5)) % GL.length], [0, 0, 0], du === w - 1 ? .45 : L ? 0 : .3)); if (!lead && L){ const [x, y] = at(u0 + du, v0 + dv); if (ON(x, y)) glow[y*W + x] = 3; } } }
+      for (let d = 1; d < 4; d++) T(cxF, v0 - 1 - d, [16, 14, 20], .25*(1 - d/4)); break; }
+    case 'buttress': {      // a buttress standing proud of the wall, foot to coping, stepped back twice, its lit face and its shadow
+      const u0 = cxF - 3, w = 6;
+      for (let dv = 0; dv < h - 1; dv++){ const step = dv > h*.7 ? 2 : dv > h*.38 ? 1 : 0, a = u0 + step, b = u0 + w - step;
+        for (let du = a; du < b; du++) P(du, dv, du === a ? R[0] : du === b - 1 ? R[3] : mix(R[L ? 1 : 2], R[4], (dv % 7 === 0 ? .35 : 0)));
+        P(b, dv, mix(R[4], [8, 6, 12], .4)); if ((dv === Math.floor(h*.38) || dv === Math.floor(h*.7)) ) for (let du = a - 1; du <= b; du++) P(du, dv, R[0]); }
+      break; }
+    case 'banner': {      // a long banner of the band's colours hung from an iron rod under the coping, its folds, a swallowtail and its device
+      const BN = S.banner || [[170, 50, 50], [130, 34, 38], [90, 22, 28]], u0 = cxF - 3, w = 7, top = h - 4, bot = 12;
+      for (let du = -1; du <= w; du++) P(u0 + du, top + 1, [70, 70, 80]);
+      for (let dv = bot; dv <= top; dv++) for (let du = 0; du < w; du++){ if (dv < bot + 3 && Math.abs(du - 3) < (bot + 3 - dv)) continue;
+        P(u0 + du, dv, BN[du === 0 ? 0 : du === w - 1 ? 2 : (du % 2 ? 1 : 0)]); }
+      for (const [du, dv] of [[3, top - 5], [2, top - 6], [4, top - 6], [3, top - 7], [3, top - 6]]) P(u0 + du, dv, [236, 196, 90]);
+      for (let du = 0; du < w; du++) T(u0 + du + 1, bot - 1, [10, 8, 12], .3); break; }
+    case 'emblem': {      // the band's own device carved in relief in a sunk square panel: lit above and left, its shadow below and right
+      const E = EMBLEMS[S.emblem] || EMBLEMS.star, u0 = cxF - 4, v0 = 20, n = 9;
+      for (let dv = 0; dv < n; dv++) for (let du = 0; du < n; du++){ const edge = du === 0 || dv === n - 1 ? 0 : du === n - 1 || dv === 0 ? 4 : -1; P(u0 + du, v0 + dv, edge >= 0 ? R[edge === 0 ? (L ? 0 : 1) : 4] : mix(R[L ? 2 : 3], [0, 0, 0], .15)); }
+      for (let j = 0; j < 7; j++) for (let i = 0; i < 7; i++) if (E[j][i] === '#'){ const du = 1 + i, dv = n - 2 - j; if (!(E[j + 1] && E[j + 1][i] === '#')) P(u0 + du + 1, v0 + dv - 1, R[4]);
+        P(u0 + du, v0 + dv, (j === 0 || E[j - 1][i] !== '#' || i === 0 || E[j][i - 1] !== '#') ? R[0] : R[L ? 1 : 2]); if (S.emCol && L && (i + j) % 3 === 0) P(u0 + du, v0 + dv, S.emCol); }
+      break; }
     case 'ring': {      // an iron ring hanging from a staple, a rust stain below
       const u0 = cxF, v0 = 26; P(u0, v0 + 1, IRON[2]); P(u0, v0, IRON[1 + lit]);
       for (const [du, dv] of [[-1, -1], [1, -1], [-2, -2], [2, -2], [-2, -3], [2, -3], [-1, -4], [1, -4], [0, -4]]) P(u0 + du, v0 + dv, IRON[(du < 0 && dv > -3 ? 0 : 1) + lit]);

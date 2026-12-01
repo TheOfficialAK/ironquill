@@ -117,6 +117,25 @@ function endLast(rooms, entrance, exit, vault, tiles, W, H){
     if (near(A, q) > door) return false; }                    // deeper than the end's door
   return true;
 }
+/* the Unending's round hall (R10): the hall a circle of radius R about the floor's middle (room 0), alcoves (3 or 4 cells)
+   set into the wall round it, each opened to the hall by a short passage that counts as the alcove's; the way in an alcove,
+   the way on the alcove across from it (on a floor's last, a larger one, the lair); a warden's floor (where.warden) the hall
+   alone, the arena, and its way in. Returns {entrance, exit} */
+export const TOWER_HALL = {R: 15, arena: 17, alcoves: 6, ring: .58};
+function towerRooms(r, W, H, tiles, roomOf, rooms, arena, lastFloor){
+  const cx = W >> 1, cy = H >> 1, R = arena ? TOWER_HALL.arena : TOWER_HALL.R;
+  rooms.push({id: 0, x: cx - R, y: cy - R, w: 2*R + 1, h: 2*R + 1, cx: cx + .5, cy: cy + .5, type: 'hall', links: [], shape: arena ? 'arena' : 'great', round: R, mass: arena ? 1 : 6});
+  for (let y = cy - R; y <= cy + R; y++) for (let x = cx - R; x <= cx + R; x++) if (Math.hypot(x - cx, y - cy) <= R + .3){ tiles[y*W + x] = T.FLOOR; roomOf[y*W + x] = 0; }
+  const n = arena ? 1 : TOWER_HALL.alcoves, a0 = r()*Math.PI*2;
+  for (let k = 0; k < n; k++){ const a = a0 + k/n*Math.PI*2 + (r() - .5)*.3, big = k === 0 || k === (n >> 1), s = lastFloor && k === (n >> 1) ? 7 : big ? 4 : 3, d = R + 1 + s/2,
+      ax = Math.round(cx + Math.cos(a)*d - s/2), ay = Math.round(cy + Math.sin(a)*d - s/2), id = rooms.length;
+    rooms.push({id, x: ax, y: ay, w: s, h: s, cx: ax + s/2, cy: ay + s/2, type: 'hall', links: [0], shape: 'cell'}); rooms[0].links.push(id);
+    for (let y = ay; y < ay + s; y++) for (let x = ax; x < ax + s; x++){ tiles[y*W + x] = T.FLOOR; roomOf[y*W + x] = id; }
+    // the passage through the wall: two cells wide from the hall's rim to the alcove
+    for (let t = R - 1; t <= d; t += .5) for (const o of [-.5, .5]){ const x = Math.round(cx + Math.cos(a)*t - Math.sin(a)*o), y = Math.round(cy + Math.sin(a)*t + Math.cos(a)*o);
+      if (tiles[y*W + x] !== T.FLOOR){ tiles[y*W + x] = T.FLOOR; roomOf[y*W + x] = id; } } }
+  return arena ? {entrance: 1, exit: 0} : {entrance: 1, exit: 1 + (n >> 1)};
+}
 export function generateFloor(seed, floor, opts){
   for (let attempt = 0; attempt < 40; attempt++){
     const d = buildFloor(seed, floor, opts || {}, attempt);
@@ -153,130 +172,138 @@ function buildFloor(seed, floor, opts, attempt){
 
   // ---------------- rooms
   const rooms = [];
+  /* a floor of the Unending (R10, the user: "round walls, since it's a tower, laid out large like an arena"): one great round
+     hall inside the tower's curved wall, alcoves set into the wall's thickness, the way up or down in one of them; a warden's
+     floor one open arena (towerRooms) */
+  const TWR = !!(opts.where && opts.where.band);
+  let entrance, exit, vault = -1, gates = [], edgeList = [];
+  if (TWR) ({entrance, exit} = towerRooms(r, W, H, tiles, roomOf, rooms, lastFloor && !!opts.where.warden, lastFloor));
+  else {
   const want = r.int(12, 14) + floor*2 + BG*3 + GRAND.rooms[GR];
-  const gap = GR ? Math.max(3, WD.side + 1) : 3;      // (wider corridors want the rooms a little further apart)
-  const fits = (x, y, w, h) => { if (x < 3 || y < 3 || x + w > W - 3 || y + h > H - 3) return false;
-    for (const o of rooms) if (x < o.x + o.w + gap && x + w + gap > o.x && y < o.y + o.h + gap && y + h + gap > o.y) return false; return true; };
-  let setRooms = GR ? GRAND.sets[GR] : 0;      // a grand floor's set pieces want its biggest rooms: laid first
-  for (let tries = 0; rooms.length < want && tries < 4000; tries++){
-    const big = lastFloor && rooms.length === 0, grandSet = GR && !big && setRooms > 0 && rooms.length > 0;      // (never room 0: the way in, or the lair on the last floor)
-    // rooms the way a crypt is built: cramped cells and side chambers, ordinary rooms, long galleries, broad halls, and
-    // now and then a great vaulted hall; the boss's arena is the largest room of all
-    const shape = big ? 'arena' : grandSet ? 'set' : r.weighted([['cell', 18], ['room', 38], ['gallery', 14], ['broad', 16], ['great', 14]]);
-    let w, h;
-    if (shape === 'arena'){ w = r.int(10, 12); h = r.int(10, 12); }
-    else if (shape === 'set'){ w = r.int(13, 16); h = r.int(11, 14); if (r.chance(.5)){ const t = w; w = h; h = t; } }      // a grand floor's set piece (iq-m5-126)
-    else if (shape === 'cell'){ w = r.int(3, 4); h = r.int(3, 5); }
-    else if (shape === 'room'){ w = r.int(5, 7); h = r.int(5, 7); }
-    else if (shape === 'gallery'){ const L = r.int(9, 12), N = r.int(3, 4); if (r.chance(.5)){ w = L; h = N; } else { w = N; h = L; } }
-    else if (shape === 'broad'){ const L = r.int(8, 10), N = r.int(5, 6); if (r.chance(.5)){ w = L; h = N; } else { w = N; h = L; } }
-    else { w = r.int(9, 11); h = r.int(8, 10); }
-    if (BG && (shape === 'room' || shape === 'broad' || shape === 'great' || shape === 'arena')){ w += BG; h += BG; }      // (bigger rooms for a bigger Company)
-    if (GR && (shape === 'room' || shape === 'broad' || shape === 'great' || shape === 'arena' || shape === 'gallery')){ w += GRAND.grow[GR]; h += GRAND.grow[GR]; }      // (and in a grand place, iq-m5-126)
-    if (WD.north && shape !== 'cell'){ w += NORTH.grow[GR]; h += NORTH.grow[GR]; }      // (the north's halls, M6.8)
-    const x = r.int(3, W - 3 - w), y = r.int(3, H - 3 - h);
-    if (!fits(x, y, w, h)){ if (grandSet && tries > 600) setRooms = 0; continue; }
-    if (grandSet) setRooms--;
-    rooms.push({id: rooms.length, x, y, w, h, cx: x + w/2, cy: y + h/2, type: 'hall', links: [], shape});
-  }
-  for (const rm of rooms) for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++){ set(x, y, T.FLOOR); roomOf[y*W + x] = rm.id; }
-  // not every room is a box: some ordinary rooms and broad halls lose a corner (an L), great halls get cut corners
-  // (a grand floor's great halls and set pieces are round, a cross, pillared or tiered: roomShapes, iq-m5-126)
-  if (GR) roomShapes(rooms, r, tiles, roomOf, W);
-  else for (const rm of rooms){ if (rm.shape === 'arena' || rm.shape === 'cell' || rm.shape === 'gallery') continue;
-    const corner = (cx, cy, cw, ch) => { rm.notch = rm.notch || []; for (let y = cy; y < cy + ch; y++) for (let x = cx; x < cx + cw; x++){ tiles[y*W + x] = T.VOID; roomOf[y*W + x] = -1; rm.notch.push([x, y]); } };
-    if (rm.shape === 'great' && r.chance(.6)){ for (const [cx, cy] of [[rm.x, rm.y], [rm.x + rm.w - 2, rm.y], [rm.x, rm.y + rm.h - 2], [rm.x + rm.w - 2, rm.y + rm.h - 2]]) corner(cx, cy, 2, 2); }
-    else if (rm.w >= 6 && rm.h >= 6 && r.chance(.35)){ const cw = r.int(2, Math.floor(rm.w/2) - 1), ch = r.int(2, Math.floor(rm.h/2) - 1), q = r.int(0, 3);
-      corner(q & 1 ? rm.x + rm.w - cw : rm.x, q & 2 ? rm.y + rm.h - ch : rm.y, cw, ch); } }
-
-  // ---------------- spanning tree (Prim) + a couple of loops
-  const dist = (a, b) => Math.abs(a.cx - b.cx) + Math.abs(a.cy - b.cy);
-  // the floor's end at the end of the way (iq-m5-142; the user's point 4, 7 Nov: "boss rooms should not sit in the middle
-  // of a dungeon you walk past"): on a contract's floor (the sprawl) the lair is a leaf of the tree, hung off its nearest
-  // room once the rest is joined, and the way in is the room that leaves the fewest rooms deeper than it (by the walk
-  // along the tree), so the lair is the deepest room; above it the guardian's stair room is the farthest walk from the
-  // way in, not the most rooms. Test runs (no sprawl) keep their floors exactly.
-  const SPR = !!opts.sprawl, LEND = SPR && lastFloor && rooms.length > 2;
-  const inTree = new Set([LEND ? 1 : 0]), edges = [];
-  while (inTree.size < rooms.length - (LEND ? 1 : 0)){
-    let best = null;
-    for (const i of inTree) for (const rm of rooms){ if (inTree.has(rm.id) || (LEND && rm.id === 0)) continue; const d = dist(rooms[i], rm); if (!best || d < best[2]) best = [i, rm.id, d]; }
-    inTree.add(best[1]); edges.push([best[0], best[1]]);
-  }
-  if (LEND){ let best = null; for (const rm of rooms) if (rm.id !== 0 && (!best || dist(rooms[0], rm) < dist(rooms[0], best))) best = rm; edges.push([best.id, 0]); }
-  for (const [a, b] of edges){ rooms[a].links.push(b); rooms[b].links.push(a); }
-
-  // entrance: room 0 unless it is the boss arena; exit: farthest by tree distance
-  const bfs = start => { const d = Array(rooms.length).fill(-1); d[start] = 0; const q = [start]; while (q.length){ const c = q.shift(); for (const n of rooms[c].links) if (d[n] < 0){ d[n] = d[c] + 1; q.push(n); } } return d; };
-  // (the walk along the tree from a room: corridors' lengths between rooms' middles, iq-m5-142)
-  const walkT = start => { const d = Array(rooms.length).fill(-1); d[start] = 0; const q = [start]; while (q.length){ const c = q.shift(); for (const n of rooms[c].links) if (d[n] < 0){ d[n] = d[c] + dist(rooms[c], rooms[n]); q.push(n); } } return d; };
-  let entrance = lastFloor ? 1 : 0;
-  // put the entrance at the room farthest from the boss on the last floor
-  if (LEND){ let best = null; for (const rm of rooms){ if (rm.id === 0) continue; const d = walkT(rm.id), deeper = d.filter((v, i) => i !== 0 && v > d[0]).length;
-      if (!best || deeper < best[1] || (deeper === best[1] && d[0] > best[2])) best = [rm.id, deeper, d[0]]; }
-    entrance = best[0]; }
-  else if (lastFloor){ const d = bfs(0); entrance = d.indexOf(Math.max(...d)); }
-  const dE = bfs(entrance);
-  let exit = lastFloor ? 0 : dE.indexOf(Math.max(...dE));
-  if (SPR && !lastFloor){ const w = walkT(entrance); exit = w.indexOf(Math.max(...w)); }
-  // vault: a leaf that is neither entrance nor exit
-  const leaves = rooms.filter(rm => rm.links.length === 1 && rm.id !== entrance && rm.id !== exit && !(GR && rm.shape === 'set'));      // (a grand floor's set piece is never the vault)
-  const vault = leaves.length ? r.pick(leaves).id : -1;
-  if (vault >= 0) for (const [x, y] of rooms[vault].notch || []){ tiles[y*W + x] = T.FLOOR; roomOf[y*W + x] = vault; }      // the vault stays a whole room, so its gate is the only way in
-  // a loop or two between non-vault rooms; a sprawling floor (iq-m5-057) branches and loops more: three tries, a little
-  // further apart, and past Grade II always one loop at least (the nearest pair not yet joined)
-  // (no loop runs through the floor's end on a contract's floor: it stays a dead end, iq-m5-142)
-  const nTree = edges.length, endOk = q => !SPR || q.id !== exit;
-  for (let k = 0; k < (SPR ? 3 : 2); k++){
-    const a = r.pick(rooms), b = r.pick(rooms);
-    if (a.id === b.id || a.id === vault || b.id === vault || !endOk(a) || !endOk(b) || a.links.includes(b.id) || dist(a, b) > (SPR ? 26 : 22)) continue;
-    edges.push([a.id, b.id]); a.links.push(b.id); b.links.push(a.id);
-  }
-  if (SPR && (opts.grade || 1) > 2 && edges.length === nTree){ let best = null;
-    for (const a of rooms) for (const b of rooms) if (a.id < b.id && a.id !== vault && b.id !== vault && endOk(a) && endOk(b) && !a.links.includes(b.id) && (!best || dist(a, b) < best[2])) best = [a, b, dist(a, b)];
-    if (best){ edges.push([best[0].id, best[1].id]); best[0].links.push(best[1].id); best[1].links.push(best[0].id); } }
-  // carve corridors L-shaped, as wide as the place wants (widthsOf: 2 in the small ones, the way on wider in the big and
-  // grand ones; iq-m5-126). The way on is the tree's path from the entrance to the stairs or the lair.
-  // (each corridor keeps the cells it carved, for the sprawl's puzzles and side wings: sim/sprawl.js)
-  const wayE = new Set(); { const prev = new Map([[entrance, -1]]), q = [entrance];
-    while (q.length){ const c = q.shift(); for (let e = 0; e < nTree; e++){ const [a, b] = edges[e]; const o = a === c ? b : b === c ? a : -1; if (o >= 0 && !prev.has(o)){ prev.set(o, e); q.push(o); } } }
-    for (let c = exit; prev.has(c) && prev.get(c) >= 0; ){ const e = prev.get(c); wayE.add(e); c = edges[e][0] === c ? edges[e][1] : edges[e][0]; } }
-  // (on a contract's floor the corridors keep clear of the floor's end, a cell off its walls, so none runs through it or
-  // opens into its side; the end's own corridor is carved last, the way that crosses the fewest other passages: iq-m5-142)
-  const XR = rooms[exit], offEnd = (x, y) => !SPR || x < XR.x - 1 || x > XR.x + XR.w || y < XR.y - 1 || y > XR.y + XR.h;
-  const carve = (x0, y0, x1, y1, cw, mode) => {
-    const hFirst = r.chance(.5), got = [];
-    const cellsL = h => { const out = []; const line = (ax, ay, bx, by) => { const dx = Math.sign(bx - ax), dy = Math.sign(by - ay); let x = ax, y = ay;
-        for (;;){ for (let i = 0; i < cw; i++) for (let j = 0; j < cw; j++) out.push([x + i, y + j]); if (x === bx && y === by) break; x += dx; y += dy; } };
-      if (h){ line(x0, y0, x1, y0); line(x1, y0, x1, y1); } else { line(x0, y0, x0, y1); line(x0, y1, x1, y1); } return out; };
-    let pick = hFirst;
-    if (mode === 'avoid'){ const ok = h => cellsL(h).every(([x, y]) => offEnd(x, y)); if (!ok(pick) && ok(!pick)) pick = !pick; }
-    else if (mode && mode.end){ const A0 = rooms[mode.a], B0 = rooms[mode.b], own = (x, y) => [A0, B0].some(q => x >= q.x - 1 && x <= q.x + q.w && y >= q.y - 1 && y <= q.y + q.h);
-      const cross = h => cellsL(h).filter(([x, y]) => !own(x, y) && at(x, y) !== T.VOID).length; if (cross(!pick) < cross(pick)) pick = !pick; }
-    for (const [x, y] of cellsL(pick)) if (at(x, y) === T.VOID){ set(x, y, T.FLOOR); got.push(y*W + x); }
-    return got;
-  };
-  const edgeList = [], toEnd = e => SPR && (edges[e][0] === exit || edges[e][1] === exit);
-  for (const last of [false, true]) for (let e = 0; e < edges.length; e++){ if (toEnd(e) !== last) continue; const [a, b] = edges[e], A = rooms[a], B = rooms[b], cw = e >= nTree ? WD.loop : wayE.has(e) ? WD.way : WD.side, o = cw >> 1;
-    edgeList[e] = {a, b, loop: e >= nTree, way: wayE.has(e), w: cw, cells: carve(Math.floor(A.cx) - o, Math.floor(A.cy) - o, Math.floor(B.cx) - o, Math.floor(B.cy) - o, cw, !SPR ? null : last ? {end: true, a, b} : 'avoid')}; }
-
-  // ---------------- the vault's gate: every way into the vault becomes a gate cell
-  const gates = [];
-  if (vault >= 0){
-    const v = rooms[vault];
-    // open interior cells of other corridors that clipped through the vault become part of the vault
-    for (let y = v.y - 1; y <= v.y + v.h; y++) for (let x = v.x - 1; x <= v.x + v.w; x++){
-      const inside = x >= v.x && x < v.x + v.w && y >= v.y && y < v.y + v.h;
-      if (inside || at(x, y) !== T.FLOOR) continue;
-      // outside ring cell that is floor and touches the room: gate it
-      tiles[y*W + x] = T.GATE; gates.push([x, y]);
+    const gap = GR ? Math.max(3, WD.side + 1) : 3;      // (wider corridors want the rooms a little further apart)
+    const fits = (x, y, w, h) => { if (x < 3 || y < 3 || x + w > W - 3 || y + h > H - 3) return false;
+      for (const o of rooms) if (x < o.x + o.w + gap && x + w + gap > o.x && y < o.y + o.h + gap && y + h + gap > o.y) return false; return true; };
+    let setRooms = GR ? GRAND.sets[GR] : 0;      // a grand floor's set pieces want its biggest rooms: laid first
+    for (let tries = 0; rooms.length < want && tries < 4000; tries++){
+      const big = lastFloor && rooms.length === 0, grandSet = GR && !big && setRooms > 0 && rooms.length > 0;      // (never room 0: the way in, or the lair on the last floor)
+      // rooms the way a crypt is built: cramped cells and side chambers, ordinary rooms, long galleries, broad halls, and
+      // now and then a great vaulted hall; the boss's arena is the largest room of all
+      const shape = big ? 'arena' : grandSet ? 'set' : r.weighted([['cell', 18], ['room', 38], ['gallery', 14], ['broad', 16], ['great', 14]]);
+      let w, h;
+      if (shape === 'arena'){ w = r.int(10, 12); h = r.int(10, 12); }
+      else if (shape === 'set'){ w = r.int(13, 16); h = r.int(11, 14); if (r.chance(.5)){ const t = w; w = h; h = t; } }      // a grand floor's set piece (iq-m5-126)
+      else if (shape === 'cell'){ w = r.int(3, 4); h = r.int(3, 5); }
+      else if (shape === 'room'){ w = r.int(5, 7); h = r.int(5, 7); }
+      else if (shape === 'gallery'){ const L = r.int(9, 12), N = r.int(3, 4); if (r.chance(.5)){ w = L; h = N; } else { w = N; h = L; } }
+      else if (shape === 'broad'){ const L = r.int(8, 10), N = r.int(5, 6); if (r.chance(.5)){ w = L; h = N; } else { w = N; h = L; } }
+      else { w = r.int(9, 11); h = r.int(8, 10); }
+      if (BG && (shape === 'room' || shape === 'broad' || shape === 'great' || shape === 'arena')){ w += BG; h += BG; }      // (bigger rooms for a bigger Company)
+      if (GR && (shape === 'room' || shape === 'broad' || shape === 'great' || shape === 'arena' || shape === 'gallery')){ w += GRAND.grow[GR]; h += GRAND.grow[GR]; }      // (and in a grand place, iq-m5-126)
+      if (WD.north && shape !== 'cell'){ w += NORTH.grow[GR]; h += NORTH.grow[GR]; }      // (the north's halls, M6.8)
+      const x = r.int(3, W - 3 - w), y = r.int(3, H - 3 - h);
+      if (!fits(x, y, w, h)){ if (grandSet && tries > 600) setRooms = 0; continue; }
+      if (grandSet) setRooms--;
+      rooms.push({id: rooms.length, x, y, w, h, cx: x + w/2, cy: y + h/2, type: 'hall', links: [], shape});
     }
-    v.type = 'vault';
-  }
-  // (a contract's floor whose end still lets the way through it, or opens off the way with rooms beyond it, is laid
-  // again: the end must be the floor's last room, iq-m5-142; past END_TRIES any floor will do, so one is always built)
-  if (SPR && attempt < END_TRIES && !endLast(rooms, entrance, exit, vault, tiles, W, H)) return null;
+    for (const rm of rooms) for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++){ set(x, y, T.FLOOR); roomOf[y*W + x] = rm.id; }
+    // not every room is a box: some ordinary rooms and broad halls lose a corner (an L), great halls get cut corners
+    // (a grand floor's great halls and set pieces are round, a cross, pillared or tiered: roomShapes, iq-m5-126)
+    if (GR) roomShapes(rooms, r, tiles, roomOf, W);
+    else for (const rm of rooms){ if (rm.shape === 'arena' || rm.shape === 'cell' || rm.shape === 'gallery') continue;
+      const corner = (cx, cy, cw, ch) => { rm.notch = rm.notch || []; for (let y = cy; y < cy + ch; y++) for (let x = cx; x < cx + cw; x++){ tiles[y*W + x] = T.VOID; roomOf[y*W + x] = -1; rm.notch.push([x, y]); } };
+      if (rm.shape === 'great' && r.chance(.6)){ for (const [cx, cy] of [[rm.x, rm.y], [rm.x + rm.w - 2, rm.y], [rm.x, rm.y + rm.h - 2], [rm.x + rm.w - 2, rm.y + rm.h - 2]]) corner(cx, cy, 2, 2); }
+      else if (rm.w >= 6 && rm.h >= 6 && r.chance(.35)){ const cw = r.int(2, Math.floor(rm.w/2) - 1), ch = r.int(2, Math.floor(rm.h/2) - 1), q = r.int(0, 3);
+        corner(q & 1 ? rm.x + rm.w - cw : rm.x, q & 2 ? rm.y + rm.h - ch : rm.y, cw, ch); } }
 
+    // ---------------- spanning tree (Prim) + a couple of loops
+    const dist = (a, b) => Math.abs(a.cx - b.cx) + Math.abs(a.cy - b.cy);
+    // the floor's end at the end of the way (iq-m5-142; the user's point 4, 7 Nov: "boss rooms should not sit in the middle
+    // of a dungeon you walk past"): on a contract's floor (the sprawl) the lair is a leaf of the tree, hung off its nearest
+    // room once the rest is joined, and the way in is the room that leaves the fewest rooms deeper than it (by the walk
+    // along the tree), so the lair is the deepest room; above it the guardian's stair room is the farthest walk from the
+    // way in, not the most rooms. Test runs (no sprawl) keep their floors exactly.
+    const SPR = !!opts.sprawl, LEND = SPR && lastFloor && rooms.length > 2;
+    const inTree = new Set([LEND ? 1 : 0]), edges = [];
+    while (inTree.size < rooms.length - (LEND ? 1 : 0)){
+      let best = null;
+      for (const i of inTree) for (const rm of rooms){ if (inTree.has(rm.id) || (LEND && rm.id === 0)) continue; const d = dist(rooms[i], rm); if (!best || d < best[2]) best = [i, rm.id, d]; }
+      inTree.add(best[1]); edges.push([best[0], best[1]]);
+    }
+    if (LEND){ let best = null; for (const rm of rooms) if (rm.id !== 0 && (!best || dist(rooms[0], rm) < dist(rooms[0], best))) best = rm; edges.push([best.id, 0]); }
+    for (const [a, b] of edges){ rooms[a].links.push(b); rooms[b].links.push(a); }
+
+    // entrance: room 0 unless it is the boss arena; exit: farthest by tree distance
+    const bfs = start => { const d = Array(rooms.length).fill(-1); d[start] = 0; const q = [start]; while (q.length){ const c = q.shift(); for (const n of rooms[c].links) if (d[n] < 0){ d[n] = d[c] + 1; q.push(n); } } return d; };
+    // (the walk along the tree from a room: corridors' lengths between rooms' middles, iq-m5-142)
+    const walkT = start => { const d = Array(rooms.length).fill(-1); d[start] = 0; const q = [start]; while (q.length){ const c = q.shift(); for (const n of rooms[c].links) if (d[n] < 0){ d[n] = d[c] + dist(rooms[c], rooms[n]); q.push(n); } } return d; };
+    entrance = lastFloor ? 1 : 0;
+    // put the entrance at the room farthest from the boss on the last floor
+    if (LEND){ let best = null; for (const rm of rooms){ if (rm.id === 0) continue; const d = walkT(rm.id), deeper = d.filter((v, i) => i !== 0 && v > d[0]).length;
+        if (!best || deeper < best[1] || (deeper === best[1] && d[0] > best[2])) best = [rm.id, deeper, d[0]]; }
+      entrance = best[0]; }
+    else if (lastFloor){ const d = bfs(0); entrance = d.indexOf(Math.max(...d)); }
+    const dE = bfs(entrance);
+    exit = lastFloor ? 0 : dE.indexOf(Math.max(...dE));
+    if (SPR && !lastFloor){ const w = walkT(entrance); exit = w.indexOf(Math.max(...w)); }
+    // vault: a leaf that is neither entrance nor exit
+    const leaves = rooms.filter(rm => rm.links.length === 1 && rm.id !== entrance && rm.id !== exit && !(GR && rm.shape === 'set'));      // (a grand floor's set piece is never the vault)
+    vault = leaves.length ? r.pick(leaves).id : -1;
+    if (vault >= 0) for (const [x, y] of rooms[vault].notch || []){ tiles[y*W + x] = T.FLOOR; roomOf[y*W + x] = vault; }      // the vault stays a whole room, so its gate is the only way in
+    // a loop or two between non-vault rooms; a sprawling floor (iq-m5-057) branches and loops more: three tries, a little
+    // further apart, and past Grade II always one loop at least (the nearest pair not yet joined)
+    // (no loop runs through the floor's end on a contract's floor: it stays a dead end, iq-m5-142)
+    const nTree = edges.length, endOk = q => !SPR || q.id !== exit;
+    for (let k = 0; k < (SPR ? 3 : 2); k++){
+      const a = r.pick(rooms), b = r.pick(rooms);
+      if (a.id === b.id || a.id === vault || b.id === vault || !endOk(a) || !endOk(b) || a.links.includes(b.id) || dist(a, b) > (SPR ? 26 : 22)) continue;
+      edges.push([a.id, b.id]); a.links.push(b.id); b.links.push(a.id);
+    }
+    if (SPR && (opts.grade || 1) > 2 && edges.length === nTree){ let best = null;
+      for (const a of rooms) for (const b of rooms) if (a.id < b.id && a.id !== vault && b.id !== vault && endOk(a) && endOk(b) && !a.links.includes(b.id) && (!best || dist(a, b) < best[2])) best = [a, b, dist(a, b)];
+      if (best){ edges.push([best[0].id, best[1].id]); best[0].links.push(best[1].id); best[1].links.push(best[0].id); } }
+    // carve corridors L-shaped, as wide as the place wants (widthsOf: 2 in the small ones, the way on wider in the big and
+    // grand ones; iq-m5-126). The way on is the tree's path from the entrance to the stairs or the lair.
+    // (each corridor keeps the cells it carved, for the sprawl's puzzles and side wings: sim/sprawl.js)
+    const wayE = new Set(); { const prev = new Map([[entrance, -1]]), q = [entrance];
+      while (q.length){ const c = q.shift(); for (let e = 0; e < nTree; e++){ const [a, b] = edges[e]; const o = a === c ? b : b === c ? a : -1; if (o >= 0 && !prev.has(o)){ prev.set(o, e); q.push(o); } } }
+      for (let c = exit; prev.has(c) && prev.get(c) >= 0; ){ const e = prev.get(c); wayE.add(e); c = edges[e][0] === c ? edges[e][1] : edges[e][0]; } }
+    // (on a contract's floor the corridors keep clear of the floor's end, a cell off its walls, so none runs through it or
+    // opens into its side; the end's own corridor is carved last, the way that crosses the fewest other passages: iq-m5-142)
+    const XR = rooms[exit], offEnd = (x, y) => !SPR || x < XR.x - 1 || x > XR.x + XR.w || y < XR.y - 1 || y > XR.y + XR.h;
+    const carve = (x0, y0, x1, y1, cw, mode) => {
+      const hFirst = r.chance(.5), got = [];
+      const cellsL = h => { const out = []; const line = (ax, ay, bx, by) => { const dx = Math.sign(bx - ax), dy = Math.sign(by - ay); let x = ax, y = ay;
+          for (;;){ for (let i = 0; i < cw; i++) for (let j = 0; j < cw; j++) out.push([x + i, y + j]); if (x === bx && y === by) break; x += dx; y += dy; } };
+        if (h){ line(x0, y0, x1, y0); line(x1, y0, x1, y1); } else { line(x0, y0, x0, y1); line(x0, y1, x1, y1); } return out; };
+      let pick = hFirst;
+      if (mode === 'avoid'){ const ok = h => cellsL(h).every(([x, y]) => offEnd(x, y)); if (!ok(pick) && ok(!pick)) pick = !pick; }
+      else if (mode && mode.end){ const A0 = rooms[mode.a], B0 = rooms[mode.b], own = (x, y) => [A0, B0].some(q => x >= q.x - 1 && x <= q.x + q.w && y >= q.y - 1 && y <= q.y + q.h);
+        const cross = h => cellsL(h).filter(([x, y]) => !own(x, y) && at(x, y) !== T.VOID).length; if (cross(!pick) < cross(pick)) pick = !pick; }
+      for (const [x, y] of cellsL(pick)) if (at(x, y) === T.VOID){ set(x, y, T.FLOOR); got.push(y*W + x); }
+      return got;
+    };
+    edgeList = []; const toEnd = e => SPR && (edges[e][0] === exit || edges[e][1] === exit);
+    for (const last of [false, true]) for (let e = 0; e < edges.length; e++){ if (toEnd(e) !== last) continue; const [a, b] = edges[e], A = rooms[a], B = rooms[b], cw = e >= nTree ? WD.loop : wayE.has(e) ? WD.way : WD.side, o = cw >> 1;
+      edgeList[e] = {a, b, loop: e >= nTree, way: wayE.has(e), w: cw, cells: carve(Math.floor(A.cx) - o, Math.floor(A.cy) - o, Math.floor(B.cx) - o, Math.floor(B.cy) - o, cw, !SPR ? null : last ? {end: true, a, b} : 'avoid')}; }
+
+    // ---------------- the vault's gate: every way into the vault becomes a gate cell
+    gates = [];
+    if (vault >= 0){
+      const v = rooms[vault];
+      // open interior cells of other corridors that clipped through the vault become part of the vault
+      for (let y = v.y - 1; y <= v.y + v.h; y++) for (let x = v.x - 1; x <= v.x + v.w; x++){
+        const inside = x >= v.x && x < v.x + v.w && y >= v.y && y < v.y + v.h;
+        if (inside || at(x, y) !== T.FLOOR) continue;
+        // outside ring cell that is floor and touches the room: gate it
+        tiles[y*W + x] = T.GATE; gates.push([x, y]);
+      }
+      v.type = 'vault';
+    }
+    // (a contract's floor whose end still lets the way through it, or opens off the way with rooms beyond it, is laid
+    // again: the end must be the floor's last room, iq-m5-142; past END_TRIES any floor will do, so one is always built)
+    if (SPR && attempt < END_TRIES && !endLast(rooms, entrance, exit, vault, tiles, W, H)) return null;
+
+  }
   // ---------------- room roles
   rooms[entrance].type = 'entrance';
   if (lastFloor){ rooms[exit].type = 'boss'; } else rooms[exit].type = 'stairs';
@@ -289,7 +316,7 @@ function buildFloor(seed, floor, opts, attempt){
   const roomy = q => q === 'crypt' || q === 'guard' ? 1 : 0;
   roles.sort((a, b) => roomy(b) - roomy(a)); free.slice().sort((a, b) => b.w*b.h - a.w*a.h).forEach((rm, i) => rm.type = roles[i]);
   // a grand floor's set pieces take its biggest halls, each with the use it stands for (iq-m5-126)
-  if (GR){ const pool = rooms.filter(rm => !['entrance', 'stairs', 'boss', 'vault', 'key'].includes(rm.type) && rm.w >= 9 && rm.h >= 8).sort((a, b) => b.w*b.h - a.w*a.h || a.id - b.id);
+  if (GR && !TWR){ const pool = rooms.filter(rm => !['entrance', 'stairs', 'boss', 'vault', 'key'].includes(rm.type) && rm.w >= 9 && rm.h >= 8).sort((a, b) => b.w*b.h - a.w*a.h || a.id - b.id);
     setsFor(opts, GRAND.sets[GR], r).forEach((k, i) => { const rm = pool[i]; if (rm){ rm.set = k; rm.type = GRAND.role[k]; } }); }
 
   // stairs down
@@ -369,6 +396,12 @@ function buildFloor(seed, floor, opts, attempt){
      the World Builder's placer (every solid piece checked to keep the room walkable and never pinch a gap), water where
      the room stays whole round it */
   const elev = GR ? new Uint8Array(W*H) : null;
+  // the Unending's hall (R10): a ring of pillars round its middle; a warden's arena tiered stone ledges round its edge
+  if (TWR){ const H0 = rooms[0], R = H0.round, cx = Math.floor(H0.cx), cy = Math.floor(H0.cy), mouths = rooms.slice(1).map(q => Math.atan2(q.cy - cy, q.cx - cx));
+    const AR = H0.shape === 'arena', n = AR ? 8 : 10, rr = AR ? R - 4 : Math.round(R*TOWER_HALL.ring);
+    for (let k = 0; k < n; k++){ const a = (k + .5)/n*Math.PI*2; if (!AR && mouths.some(m => Math.abs(Math.atan2(Math.sin(a - m), Math.cos(a - m))) < .3)) continue;
+      const x = Math.round(cx + Math.cos(a)*rr), y = Math.round(cy + Math.sin(a)*rr); if (at(x, y) === T.FLOOR && !(stairs && Math.hypot(x - stairs[0], y - stairs[1]) < 3)) PL.put(k % 2 ? 'f_brazier_stone' : 'ipillar', x, y, 0, {why: 'loose'}); }      // (pillars and braziers in turn, the hall lit round its ring)
+    if (AR && elev) for (let y = cy - R; y <= cy + R; y++) for (let x = cx - R; x <= cx + R; x++){ const d0 = Math.hypot(x - cx, y - cy); if (d0 > R - 2.2 && d0 <= R + .3 && roomOf[y*W + x] === 0 && Math.abs(Math.atan2(y - cy, x - cx) - mouths[0]) > .35) elev[y*W + x] = 1; } }
   const whole = (rm, doors) => { const st = doors.find(([x, y]) => at(x, y) === T.FLOOR && !solid.has(key(x, y)) && ownCell(rm, x, y)); if (!st) return false;      // one door reaches every floor cell (water never cuts a room in two), over the room's own floor (iq-m5-130)
     const seen = new Set([key(st[0], st[1])]), q = [st];
     while (q.length){ const [x, y] = q.pop(); for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const nx = x + dx, ny = y + dy, k = key(nx, ny); if (!ownCell(rm, nx, ny) || seen.has(k) || solid.has(k) || (at(nx, ny) !== T.FLOOR && at(nx, ny) !== T.STAIRS)) continue; seen.add(k); q.push([nx, ny]); } }
@@ -586,6 +619,7 @@ function buildFloor(seed, floor, opts, attempt){
     if (rm.type === 'entrance' || rm.type === 'vault') continue;
     let budget = rm.type === 'boss' ? 0 : rm.type === 'stairs' ? 0 : rm.type === 'guard' ? 6 : rm.type === 'crypt' ? 5 : 3;
     budget += floor * 1.5;
+    budget *= rm.mass || 1;      /* (the Unending's round hall holds what a floor's rooms would, towerRooms) */
     if (WD.north) budget *= NORTH.more[Math.min(10, Math.max(4, grade))] || 1;      // (more of them in the north's halls, each lighter: NORTH)
     while (budget > 0){
       const kind = r.weighted([['skel', 4], ['skel_archer', 2], ['skel_elite', floor > 0 ? 1 + floor : .4]]);
