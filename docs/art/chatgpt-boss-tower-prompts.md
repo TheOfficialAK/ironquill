@@ -1,6 +1,6 @@
 # ChatGPT prompts: bosses and the tower
 
-Two batches in one chat. **Part 1** is the bosses still to redraw (R7b): the mythic masters, the giant barrow masters, the north's lieutenants, every family's champion, and the four bosses that read flat. **Part 2** is the tower after the end game (R10): its six families and its wardens.
+Two batches in one chat. **Part 1** is the four bosses your earlier sheets don't cover: the three mythic masters and the Ghoul King. **Part 2** is the tower after the end game (R10): its six families and its wardens.
 
 How to use it:
 1. Open a new ChatGPT chat and paste the **first message** once.
@@ -9,7 +9,7 @@ How to use it:
 
 If ChatGPT refuses one, tell me which and I'll reword it. If one comes back wrong, reply: "Follow the rules: strict pixel art, flat background, no text."
 
-About 70 sheets in all. Do them in any order; the game takes each family as it lands.
+29 sheets in all: 4 bosses and 25 for the tower. Do them in any order; the game takes each family as it lands.
 
 ## First message (once)
 
@@ -51,220 +51,14 @@ G: Skethek the Burning Lord, a great horned lord of the pit: cracked black hide 
 G: Kraith the Thunder Colossus, a colossus of grey coursed stone and green-bronze plates: pillar legs with bronze greaves, domed riveted bronze pauldrons, a storm caught behind an iron grille in its chest glowing blue-white, a slit visor glowing, blue lightning crawling over its plates, huge stone fists
 ```
 
-## The giant barrow masters
-
-`boss_giant_jarl.png`
-```
-G: Belix the Giant-Jarl, a frost giant chieftain: pale blue skin, a heavy white fur mantle, a long white beard in two braids, an iron band on his brow, a gold-buckled belt, cross-gartered breeches and fur-topped boots, a huge twin-bladed axe of dark iron
-```
+## The Ghoul King
 
 `boss_ghoul_king.png`
 ```
 G: the Ghoul King, a hunched crowned ghoul: massive shoulders under a great hump, grey-green hide with ribs showing, long arms reaching to the knee with black claws, a long jaw of fangs, one burning yellow eye, a jewelled gold crown worn askew, a ragged hide kilt, a giant's thighbone held as a club
 ```
 
-## The north's lieutenants
-
-`lt_gaunt.png`
-```
-G: Yskdra the Hungry Jarl, one of the starved dead of the long night: tall, thin and hunched under rotten furs and rags, pale grey-tan flesh tight on bone, long clawed arms, a gaunt face with cold blue glowing eyes, a broken iron crown
-```
-
-`lt_aurora.png`
-```
-G: Moroth the Bright One, a spirit of the northern lights: a flowing robe of green, teal and violet light, ribbon-like arms trailing streamers of light, a hood framing a face of cold white light, its lower body fading into ribbons
-```
-
-`lt_moon_were.png`
-```
-G: Ulzul the Moon-Turned, a werewolf under the moon: a hunched grey-tan wolf-man in wolf pelts, a long muzzle and tall ears, long clawed arms, digitigrade legs, a moon-silver scar across its chest, pale eyes glowing
-```
-
-`lt_shard_knight.png`
-```
-G: Dreeix the Shard Knight, a knight grown of star-glass: faceted violet crystal plate armour, heavy crystal pauldrons, a crested crystal helm with a glowing slit, crystal fists, dark skyiron trim, small shards floating round it
-```
-
-`lt_seal_lord.png`
-```
-G: Noxoth the Seal-Lord, a lord of the sea people: a dappled grey sealskin cloak and hood over whalebone armour, a broad weathered face with dark eyes, a long bone spear, shells and knotted cords at his belt, sea-water dripping
-```
-
-`lt_stag_beetle.png`
-```
-L: Skethith the Old Antlers, a stag beetle as big as a pony: glossy dark-brown chitin with a lit sheen, six jointed legs, huge antler-like mandibles curving up and forward, moss and lichen on its back
-```
-
-## The flat-looking bosses
-
-`boss_ash_hierophant.png`
-```
-M: the Ash Hierophant, high priest of a fire cult: layered red and black robes, a tall horned bone mask, an open tome of rites with burning pages in one hand, a censer of glowing coals swinging from the other, ash drifting off it
-```
-
-`boss_lantern_matron.png`
-```
-M: the pale lantern matron, a blind matriarch of the deep halls: tall and pale with white eyes, a long grey shawl and layered skirts, a crooked staff, an iron lantern held high with a soft yellow flame
-```
-
-`boss_wraith_queen.png`
-```
-M: the wraith queen, queen of the pale spirits: a gown of pale mist trailing away, a pale gaunt face with a thin silver crown, long translucent hands, cold white eyes glowing
-```
-
-`boss_great_boar.png`
-```
-L: Halvul the barrow boar, a great boar of the barrows: tusked and bristled, massive humped shoulders, scarred grey-brown hide, small red eyes, old broken spears stuck in its back
-```
-
-## The champions (one for each family)
-
-A champion is a family's ordinary monster grown famous: bigger, heavier kit, scars and a trophy.
-
-`champ_undead.png`
-```
-H: an undead warlord: a skeleton in rusted chain mail and a dented helm, a tattered red tabard, a notched longsword and a battered shield, a necklace of finger bones
-```
-
-`champ_cultist.png`
-```
-H: a fire cult champion: red and black robes over leather armour, a horned mask, a curved blade in one hand and a burning tome in the other, ash and embers about it
-```
-
-`champ_grave_beast.png`
-```
-Q: a grave wolf of the barrows grown huge: a gaunt grey wolf with patchy fur, bones showing, glowing pale eyes, an old iron collar with a broken chain
-```
-
-`champ_construct.png`
-```
-H: an iron and stone guardian: a body of cut stone blocks bound with iron bands, heavy iron gauntlets, a glowing rune in its chest, a carved stone face
-```
-
-`champ_fungal.png`
-```
-H: a towering mushroom-man: a thick stalk body, a broad spotted cap, root-like legs, spores puffing from its gills, glowing green specks
-```
-
-`champ_drowned.png`
-```
-H: a drowned sailor champion: bloated grey-green skin, weed and barnacles hanging off it, a torn sailor's coat, a rusted cutlass and a boat hook, water dripping
-```
-
-`champ_fey.png`
-```
-H: a thorned fey knight: slender armour of bark and thorn, a helm of antler and leaf, a thin glowing green blade, small wings of autumn leaves
-```
-
-`champ_demon.png`
-```
-H: a horned red demon: muscled red hide, curving black horns, a barbed tail, burning yellow eyes, a jagged black blade, small flames on its shoulders
-```
-
-`champ_barrow.png`
-```
-H: a barrow king: dried flesh on bone in rusting ring mail, a tarnished gold circlet, a barrow-grave shroud as a cloak, an ancient bronze sword, pale cold eyes
-```
-
-`champ_forest_spirit.png`
-```
-H: a bark-and-moss guardian: a tall figure of bark with moss and ferns growing on it, branch antlers, glowing amber eyes, a heavy club of root
-```
-
-`champ_bound_spirit.png`
-```
-H: a bound spirit of flame: a figure of living fire held in heavy iron cuffs and chains on its wrists and neck, broken links hanging, its face a bright core
-```
-
-`champ_troll.png`
-```
-H: a huge troll: grey-green warty skin, a long nose, small tusks, a hunched back, a tree-trunk club, rough hide wraps, healing scars
-```
-
-`champ_giant.png`
-```
-H: a hill giant champion: a huge bearded man in hides and a crude iron breastplate, a boulder-headed club, a necklace of teeth
-```
-
-`champ_sightless.png`
-```
-H: an eyeless deep-folk warrior: pale grey skin, a smooth face with no eyes, chitin armour plates, a hooked spear, a lantern of glowing fungus
-```
-
-`champ_rook_crone.png`
-```
-H: a hag in a cloak of black feathers: a hooked nose, a beaked crown of bones, long fingers, rooks perched on her shoulders, a crooked staff
-```
-
-`champ_pale_spirit.png`
-```
-H: a wisp-mother: a tall gown of drifting mist, a pale gaunt face, small glowing wisps circling her, long pale hands
-```
-
-`champ_spider.png`
-```
-R: a great spider: a dark hairy body with a pale skull marking, eight jointed legs, clusters of red eyes glowing, fangs dripping
-```
-
-`champ_water_lurker.png`
-```
-R: a fanged lurker fish dragging itself on its fins: scaled grey-green body, a wide jaw of needle teeth, a glowing lure on its head, slime
-```
-
-`champ_crag_beast.png`
-```
-Q: a snow cat of the crags: a big pale grey cat with dark rosettes, thick fur, a long tail, scarred muzzle, pale blue eyes
-```
-
-`champ_lightless.png`
-```
-H: a pale blind hunter: tall and thin with white skin and milky eyes, a hooded leather coat, a long hooked knife, sharp ears
-```
-
-`champ_blight.png`
-```
-H: a barkhusk, a hollow walking tree: a body of cracked grey bark with a hollow chest, branch arms with thorny twig-fingers, sickly green light inside the hollow
-```
-
-`champ_rimeborn.png`
-```
-H: a shape of packed snow and wind: a tall figure of packed snow and ice, a swirl of wind for a face with two cold eyes, icicle claws, snow blowing off it
-```
-
-`champ_shardborn.png`
-```
-H: a star-glass knight: armour of faceted violet crystal, a crystal blade, a dark skyiron helm with a glowing visor
-```
-
-`champ_stormwing.png`
-```
-H: a wind-hag: grey feathered wings, long white hair streaming, a ragged grey dress, clawed feet, small lightning sparking round her hands
-```
-
-`champ_weald_beetle.png`
-```
-R: a great stag beetle: glossy brown chitin, six legs, huge antler mandibles
-```
-
-`champ_moonborn.png`
-```
-H: a half-turned hunter: a man in wolf pelts, his face half wolf, clawed hands, a bow on his back, a silver moon pendant
-```
-
-`champ_gaunt.png`
-```
-H: a starved dead man wrapped in furs: grey skin tight on bone, hollow cheeks, cold blue eyes, a rusted axe
-```
-
-`champ_finfolk.png`
-```
-H: a sea warrior: sealskin cloak and hood, a bone spear, a whalebone shield, seaweed in the hair, webbed hands
-```
-
-`champ_aurora.png`
-```
-H: a robed spirit of the northern lights: a robe shimmering green and violet, a hooded face of light, hands trailing light
-```
+(Everything else in the old Part 1 is already covered by your existing sheets in docs/art/south and docs/art/north, so it was removed.)
 
 # Part 2: the tower
 
