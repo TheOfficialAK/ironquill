@@ -310,6 +310,10 @@ export const GREAT_LOOK = {'mb_undead_skel|mh_undead_horned|mw_staff': 'mg_undea
   'mb_undead_ghoul|mh_undead_ghoul|mw_maul': 'mg_undead_ghoulking', 'mb_cultist_red|mh_cultist_horns|mw_tome': 'mg_cultist_hierophant',
   'mb_cultist_black|mh_cultist_mask|mw_maul': 'mg_cultist_headsman', 'mb_cultist_red|mh_cultist_hood|mw_staff': 'mg_cultist_pyre'};
 export const GREAT_K = .6;
+/* sprites drawn at the size they stand in the world (R7b, the user, 1 Dec: bosses "have to feel 3 dimensional not 2d
+   sticker"): how many times their old pixels they hold, so view/world.js draws them 1:1 where the old was blown up
+   (tools/art/bosses7b.py; the 3D check fails a boss drawn past 1.25 of its pixels, tools/police/sweep7.mjs) */
+export const NATIVE = {warden: 2};
 /* the M1 crypt's skeletons (sim/run.js FOES skel, skel_archer, skel_elite: the lieutenants' raised dead, test runs) drawn
    in the built monsters' parts, so they move on the monsters' rig and match the rest */
 export const OLD_LOOK = {skel: ['mb_undead_skel', 'mh_undead_skull', 'mw_daggers'], skel_archer: ['mb_undead_skel', 'mh_undead_skull', 'mw_bow'], skel_elite: ['mb_undead_skel', 'mh_undead_helm', 'mw_maul']};

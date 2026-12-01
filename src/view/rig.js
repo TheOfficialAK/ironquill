@@ -23,7 +23,7 @@ import { DEPTH, lit } from '../gfx/depth.js';
 import { PixelLru } from '../gfx/lru.js';
 import { BUILDS } from './herolook.js';
 import { takeSwingDelay, blowLook } from './weight.js';      /* fights with weight: the blow's recoil, stagger and slide, trading blows in turn (iq-m5-342) */
-import { PROP, squatY, FAMILY, familyOf, GAITS, ATTACKS, WINDUP, CYCLES, WORK_POSE, ATK_FRAMES, GAIT, heroStyle, heroCast, MON_STYLE, PAIRED, SIT_WORK, WALK_HOLD, WORK_RATE, STRIDE, strideStep, strideLegs, FIGHT_SLOW, AT_EASE, BEAST_ATK } from './rigdata.js';
+import { PROP, squatY, NATIVE, FAMILY, familyOf, GAITS, ATTACKS, WINDUP, CYCLES, WORK_POSE, ATK_FRAMES, GAIT, heroStyle, heroCast, MON_STYLE, PAIRED, SIT_WORK, WALK_HOLD, WORK_RATE, STRIDE, strideStep, strideLegs, FIGHT_SLOW, AT_EASE, BEAST_ATK } from './rigdata.js';
 
 export const ANIM = {on: true, built: 0, looks: 0, drawn: 0, sets: 0, setMs: 0, buildMs: 0};
 const WEAP = /^(hw_|mw_)/, OFF = /^ho_/;
@@ -111,7 +111,7 @@ function buildLook(layers, key, build){
   const sq = PROP.on && !!PROP.cuts[fam], F0 = FAMILY[fam] || {}, hy = F0.near ? F0.near[1] : -13, fy = F0.far ? F0.far[1] : -11, dw = sq ? Math.round(squatY(hy, fam) - hy) : 0, dof = sq ? Math.round(squatY(fy, fam) - fy) : 0;      // (iq-m5-137: the people sturdier; what is held moves with the hand)
   const body = squat(rebuild(comp(bodyN), B0[0], B0[1], AX, cutY), AY, sq && PROP.cuts[fam], fam), weap = shift(comp(weapN), B0[1], -B0[0] + dw), off = shift(comp(offN), 0, -B0[0] + dof);
   if (fam === 'hero' && layers.fit && layers.fit.length) fitTrim(body, weap, layers.fit, layers.fitCol, AX, AY, y => (sq ? squatY(y, fam) : y) - B0[0], B0[1], -B0[0] + dw);      // a local craft's trim on the figure (sim/fitting.js)
-  const L = {key, id: ++LID, fam, CW, CH, AX, AY, darkRow: -12, px: 0, shadowOf: bodyN.concat(offN), gait: GAITS.includes(fam)};
+  const L = {key, id: ++LID, fam, CW, CH, AX, AY, darkRow: -12, px: 0, shadowOf: bodyN.concat(offN), gait: GAITS.includes(fam), native: !!NATIVE[layers[0]]};
   const D = rd(body).getImageData(0, 0, CW, CH);
   // the true back (iq-m5-195): the same layers' backs, built the same way (the build's rows and columns, the sturdier cut)
   // (iq-m5-209: the monsters too, their bodies and heads and the great forms, tools/art/monbacks209.py; a beast on its gait is drawn side-on and keeps it)
@@ -359,14 +359,15 @@ function lightData(L, D, flip){
     if (!op(x, y - 1) || !op(x - 1, y)){ let tx = x, ty = y; if (dark(x, y)){ if (!op(x, y - 1)) ty++; else tx++; } if (op(tx, ty) && !dark(tx, ty) && !done[ty*W + tx]){ tint(tx, ty, .26); done[ty*W + tx] = 1; } }
     if (!op(x, y + 1) || !op(x + 1, y)){ let tx = x, ty = y; if (dark(x, y)){ if (!op(x, y + 1)) ty--; else tx--; } if (op(tx, ty) && !dark(tx, ty) && !done[ty*W + tx]){ tint(tx, ty, -.26); done[ty*W + tx] = 1; } } }
   if (!L.gait) for (let y = Math.max(Y0, L.AY + L.darkRow); y <= Y1; y++) for (let x = X0; x <= X1; x++) if (op(x, y) && !dark(x, y) && !done[y*W + x]) tint(x, y, -.1);
-  if (W*H >= VOLUME.area) volume(W, H, op, dark, tint, X0, X1, Y0, Y1);
+  if (W*H >= VOLUME.area && !L.native) volume(W, H, op, dark, tint, X0, X1, Y0, Y1);
   return new ImageData(flip ? mir(out) : out, W, H);
 }
 /* volume on a great form (R7, the user, 1 Dec: "bosses ... have to feel 3 dimensional not 2d sticker"): drawn at twice a
    person's pixels, a master, great beast or giant kept its flat fills and read as a cut-out. Its body is lit as a mass:
    each pixel's depth in from the silhouette's edge and the way its surface turns from there, lit from the upper left in
    four bands (a rim on the light side, the far side shaded, the middle a little raised), the outline and the light's
-   own rim and shade left as they were. Only looks larger than an ordinary foe's (VOLUME.area) */
+   own rim and shade left as they were. Only looks larger than an ordinary foe's (VOLUME.area), never one drawn at its own size and lit as
+   a model (NATIVE in view/rigdata.js, R7b) */
 export const VOLUME = {area: 36*44, reach: 7, bands: [[.42, .3], [.12, .12], [-.2, -.16], [-9, -.34]]};
 function volume(W, H, op, dark, tint, X0, X1, Y0, Y1){ const R = VOLUME.reach, D = new Float32Array(W*H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) D[y*W + x] = op(x, y) ? R : 0;

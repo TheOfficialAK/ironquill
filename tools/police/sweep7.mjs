@@ -47,7 +47,7 @@ export async function canary(){ const d = {W: 10, block: new Uint8Array(100)}; d
 // tonal bands in its body and no single tone over most of it; the drawing keeps the volume on great forms (view/rig.js
 // volume, called from lightData for looks past an ordinary foe's size) and a ground shadow under every foe as wide as its
 // body (view/world.js contactBlob, widened for beasts and crawlers)
-export const MOB = /^(mb|mg|mgq|mgc|mx|mq|mc)_/, TONE = {bands: 3, flat: .5, step: 16, share: .04, minPx: 40};
+export const MOB = /^((mb|mg|mgq|mgc|mx|mq|mc)_|warden)/, TONE = {bands: 3, flat: .5, step: 16, share: .04, minPx: 40};
 /* a sprite's body read (pure: rgba pixels): {n, bands, top} */
 export function toneOf(px){ let n = 0; const cols = new Map(), lb = new Map();
   for (let i = 0; i < px.length; i += 4){ if (px[i + 3] <= 200) continue; n++; const k = px[i] << 16 | px[i + 1] << 8 | px[i + 2]; cols.set(k, (cols.get(k) || 0) + 1); const l = Math.floor((.299*px[i] + .587*px[i + 1] + .114*px[i + 2])/TONE.step); lb.set(l, (lb.get(l) || 0) + 1); }
@@ -61,10 +61,25 @@ export async function mobs(){ const out = [], A = 'tools/police/sweep7.mjs', { M
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const si = ((sy + y)*W + sx + x)*4, di = (y*w + x)*4; for (let c = 0; c < 4; c++) px[di + c] = P[si + c]; }
     const r = toneOf(px); n++; if (toneFault(r)) out.push(F('error', 'the sweep: bosses and mobs in 3D', `${name} reads flat: ${r.bands} tonal bands in its body, its commonest tone over ${Math.round(r.top*100)}% of it (three bands at least, no tone over half).`, 'tools/art')); }
   const rig = read('src/view/rig.js'), world = read('src/view/world.js');
-  if (!/if \(W\*H >= VOLUME\.area\) volume\(/.test(rig)) out.push(F('error', 'the sweep: bosses and mobs in 3D', 'Great forms are no longer given volume when lit (view/rig.js lightData calls volume).', 'src/view/rig.js'));
+  if (!/if \(W\*H >= VOLUME\.area( && !L\.native)?\) volume\(/.test(rig)) out.push(F('error', 'the sweep: bosses and mobs in 3D', 'Great forms are no longer given volume when lit (view/rig.js lightData calls volume).', 'src/view/rig.js'));
   if (!/contactBlob\(Math\.round\(7\*k\*sc\*wideOf\(e\)\)/.test(world)) out.push(F('error', 'the sweep: bosses and mobs in 3D', 'Foes no longer stand on a ground shadow as wide as their body (view/world.js contactBlob).', 'src/view/world.js'));
+  for (const t of await upscaled()) out.push(F('error', 'the sweep: bosses and mobs in 3D', t, 'src/view/rigdata.js NATIVE'));
   out.push(F('info', 'the sweep: bosses and mobs in 3D', `${n} monster sprites on both pages read for their bands and fills.`, A));
   return out; }
+/* bosses drawn at their own size (R7b): a master, lieutenant or great form drawn past UP times its sprite's pixels reads as a
+   blown-up cut-out beside crisp foes; its scale as view/world.js reckons it (a built master's size, the older great forms'
+   GREAT_K, the hand-made Warden's kind 'boss' scale), less what NATIVE says its sprite already holds. nat: NATIVE to test */
+export const UP = 1.25;
+export async function upscaled(nat){ const MO = await imp('src/sim/monsters.js'), RE = await imp('src/sim/realm.js'), RD = await imp('src/view/rigdata.js'), { read } = await import('./lib.mjs'), out = [], N = nat || RD.NATIVE, worst = {};
+  const m = /let sc = e\.bspec \? e\.big : e\.kind === 'boss' \? ([\d.]+)/.exec(read('src/view/world.js')), hand = m ? +m[1] : 2;
+  if (hand/(N.warden || 1) > UP) out.push(`The Bone Warden is drawn at ${(hand/(N.warden || 1)).toFixed(2)} times its pixels.`);
+  for (const s of RE.SITES){ let B; try { B = MO.siteBosses(s, ['sentinel', 'gravecaller']); } catch (e){ continue; } if (!B) continue;
+    for (const sp of [B.final, ...(B.lts || [])].filter(Boolean)){ const L = (sp.layers || []).join('|'), gl = RD.GREAT_LOOK[L], n = gl || (sp.layers || [])[0];
+      if (!/^(mg_|mgc_|mx_)/.test(n || '')) continue; const k = (sp.size || 1)*(gl ? RD.GREAT_K : 1)/(N[n] || 1);
+      if (k > UP && !(worst[n] && worst[n][0] >= k)) worst[n] = [k, s.name]; } }
+  for (const [n, [k, at]] of Object.entries(worst)) out.push(`${n} is drawn at ${k.toFixed(2)} times its pixels (${at}): draw it at its own size.`);
+  return out; }
+export async function upCanary(){ return (await upscaled({})).some(t => /Bone Warden/.test(t)); }
 export function mobCanary(){ const flat = new Uint8Array(20*20*4); for (let i = 0; i < flat.length; i += 4){ flat[i] = 180; flat[i + 1] = 90; flat[i + 2] = 40; flat[i + 3] = 255; }
   const banded = new Uint8Array(20*20*4); for (let i = 0; i < banded.length; i += 4){ const b = (i/4) % 4; banded[i] = 60 + b*45; banded[i + 1] = 40 + b*35; banded[i + 2] = 30 + b*25; banded[i + 3] = 255; }
   return toneFault(toneOf(flat)) && !toneFault(toneOf(banded)); }

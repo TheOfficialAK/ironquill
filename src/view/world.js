@@ -49,7 +49,7 @@ import { drawChasm, drawBridgeSpan, pitLook } from './pitart.js';
 import { rigDraw, ANIM, figureStill, viewFor } from './rig.js';
 import { gaitOf, depthOf, posOf, leanOf, useKey, pieceKey } from './steady.js';
 import { LIE, BED_LAY, loftCover } from './bedlay.js';      // how a sleeper lies in a bed (iq-m5-285)      // steady figures in towns, the hall and camp (iq-m5-083)
-import { GREAT_LOOK, GREAT_K, OLD_LOOK, CROWN_AT, headDrop, PROP, familyOf, GAITS, SIT_WORK, FIGHT_SLOW, FIGHT_FX } from './rigdata.js';      // the monsters' great forms and the old looks redrawn (iq-m5-080)
+import { GREAT_LOOK, GREAT_K, NATIVE, OLD_LOOK, CROWN_AT, headDrop, PROP, familyOf, GAITS, SIT_WORK, FIGHT_SLOW, FIGHT_FX } from './rigdata.js';      // the monsters' great forms and the old looks redrawn (iq-m5-080)
 import { drawRockLayer, rockLook, ROCK } from './rockart.js';
 import { UNITLIGHT, beginUnitLight, sampleFeet, notePerson, noteCover, covers as coversOne, finishUnitLight } from './unitlight.js';      // a person lit as a whole by the light where they stand (iq-m5-113)
 import { drawBarrier, drawDeepWater, drawDaisFaces, drawLever, drawSluice, drawStash, drawFloorLamp, drawWeight, EL } from './puzzleart.js';
@@ -1157,14 +1157,14 @@ export class WorldView {
           drawMythic(g, e.mythArt, bx, by, sc, fc, now, {moving, hit: e.anim.hit, back: viewFor(e, e.x - e.px, e.y - e.py, now, moving) === 'back'});      /* (seen from behind walking up the screen, by the rig's own turn, iq-m5-261) */ if (!dead && e.aura) drawAuraFront(g, e, bx, by, sc*.9, now); if (e.kit && !dead) this.bossOverlay(g, e, x, y, sc, now); g.restore(); return; }      // the part-based rig (view/rig.js, iq-m5-065): its own steps, swings and poses
         if (rigged){ if (e.lift) by -= e.lift; if (e.leapZ) by -= Math.round(e.leapZ*22); const cr = run.qnpc === e && e.downed && run.qd && run.qd.carrier; if (cr) by -= BORNE.shoulder;      // (a captive carried over a shoulder, sim/questrun.js)
           if (VB){ if (VB.litter){ const L = e.litter, [ax, ay] = S(e.x + L.hx*.62, e.y + L.hy*.62), [qx, qy] = S(e.x - L.hx*.62, e.y - L.hy*.62), oX = bx - S(e.x, e.y)[0], oY = by - S(e.x, e.y)[1]; drawLitter(g, [ax + oX, ay + oY], [qx + oX, qy + oY], BORNE.litter); by -= BORNE.litter + 2; } else by -= BORNE.shoulder; }      // (borne off: on a litter, or over a shoulder, iq-m5-289)
-          const layers = gl ? [gl] : foe && !e.gear && !e.layers ? OLD_LOOK[e.sprite] || [e.sprite] : heroLayers(e);
+          const layers = gl ? [gl] : foe && !e.gear && !e.layers ? OLD_LOOK[e.sprite] || [e.sprite] : heroLayers(e), sp = sc/(NATIVE[layers[0]] || 1);      /* (sp: a sprite drawn at its own size, R7b) */
           if ((e.downed || e.asleep) && e.bed){ this.sleeper(g, e, layers, S); g.restore(); return; }
           if (e.sub && !foe && !e.downed && !META['hc_' + e.sub]) subCape(g, e, bx, by, fc);      // (a path's cape is drawn as a layer now, iq-m5-082)
           const stoop = !foe && stooping(this.fx, e.id);      // stooping for a piece on the floor (view/floorloot.js)
           { const FL = globalThis.__IQ_STEADY; if (FL && FL.on) FL.u.push([e.id, fc ? 1 : 0, [x - 7*su, y - 28*su - up + 6, x + 7*su, y + 2].map(Math.round), Math.round(key*1000)/1000]); }      /* (the anti-flicker probe: facing and draw order, iq-m5-215) */
           const kit = TRV && !foe && wearsKit(e, TRV, run); if (kit) packUnder(g, e, bx, by, fc, sc);      // (from the front, the pack behind the body)
           const UZ = !foe && !moving && this.usesBy && this.usesBy.get(e.id), UP = UZ && run.t - UZ.t >= 0 && run.t - UZ.t < USE_FX.pose ? USE_POSE[UZ.k] : null;      /* (the pose of a thing just used, iq-m5-333) */
-          const RG = rigDraw(g, e, layers, bx, by, fc, sc, moving ? now : poseNow(e, now), {moving: moving && !stoop, work: stoop ? 'rummage' : UP || (WP && WP.work) || undefined, dx: e.x - e.px, dy: e.y - e.py, wx: x0, wy: y0, fight: !!run.inFight, carrying: (run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed) || (!foe && bearsNow(run, e))});
+          const RG = rigDraw(g, e, layers, bx, by, fc, sp, moving ? now : poseNow(e, now), {moving: moving && !stoop, work: stoop ? 'rummage' : UP || (WP && WP.work) || undefined, dx: e.x - e.px, dy: e.y - e.py, wx: x0, wy: y0, fight: !!run.inFight, carrying: (run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed) || (!foe && bearsNow(run, e))});
           if (kit && RG) packOver(g, e, bx, by, fc, sc, RG);
           if (RG && !foe && isCaptain(e)) captainOver(g, e, RG, fc, sc);      // a squad's captain: the sash and the plume (iq-m5-324a)
           if (RG && !foe && e.liv) liveryOver(g, e, RG, fc, sc);      // the guild's colours worn: a tabard or a favour (view/guildlivery.js, iq-m5-345)
@@ -1186,7 +1186,7 @@ export class WorldView {
         if (e.kind === 'cage') { g.restore(); return; }
         if (pose === 'kneel' || pose === 'sit' || pose === 'low'){ const k = pose === 'sit' ? .72 : pose === 'low' ? .84 : .78; g.save(); g.translate(Math.round(bx), Math.round(by)); g.scale(1, k); for (const n of layers) spr(g, n, 0, 0, fc < 0, sc); g.restore(); }
         else { if (e.sub && !foe && !META['hc_' + e.sub]) subCape(g, e, bx, by, fc);      // a path's cape behind the hero (iq-m5-066)
-          for (const n of layers) spr(g, n, bx, by, fc < 0, sc); }
+          for (const n of layers) spr(g, n, bx, by, fc < 0, sc/(NATIVE[layers[0]] || 1)); }
         if (e.bound){ g.fillStyle = '#b08a52'; const ty = Math.round(by - 16); g.fillRect(Math.round(bx) - 5, ty, 10, 1); g.fillRect(Math.round(bx) - 5, ty + 3, 10, 1); g.fillStyle = '#7a5a32'; g.fillRect(Math.round(bx) + 4, ty, 1, 7); }      // bound where they knelt
         if (ARMS[e.anim.work]) ARMS[e.anim.work](g, Math.round(bx), Math.round(by), fc, now, sc);
         if (e.hold) e.hold(g, Math.round(bx), Math.round(by), e, now, {spr, glow});      // what they carry in a town's happening: a bucket, a lantern, a drum, a wooden sword, a rider

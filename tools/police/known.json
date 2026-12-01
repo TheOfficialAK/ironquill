@@ -84,6 +84,13 @@
    "owner": "main at iq-m5-342 (the memory trim, iq-m5-325)",
    "expires": "2026-12-12",
    "why": "Not this release's: run alone (tools/memwatch325.cjs, MEMFAST 6, STEP 15) origin/main peaks 52.2 then 71.5 Mpx against its bound of 73, this release 50.8 then 67.2 against 71.5, the same caches growing the same way (the rig's looks, the buildings, the realm map's chunks to their cap of 60); the full tier's 56 to 82 was the watch under three workers, where the second round's saltmere and millbrook peaks land with more still painted. The memory build owns the bound or the trims."
+  },
+  {
+   "check": "data:the sweep: bosses and mobs in 3D",
+   "case": "/(mg_demon_lord|mg_undead_lich|mgc_construct_cog|mg_undead_ghoulking|mg_giant_jarl|mg_construct_colossus) is drawn at [\\d.]+ times its pixels/",
+   "owner": "work-r7b-bosses (R7b, in progress: each modelled at its own size, the Bone Warden first)",
+   "expires": "2026-12-12",
+   "why": "The R7b check (a boss drawn past 1.25 times its sprite's pixels fails) lands with the first family; these six great forms are drawn larger than their pixels at their biggest sites (a giant's barrow, the Ember Forge, the assay vaults) and are being redrawn at their own size in this branch."
   }
  ],
  "entries": []
