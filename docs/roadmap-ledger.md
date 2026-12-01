@@ -318,3 +318,5 @@ m6-sooner (M6.4 to M6.6 built), ashfall-war (built on work-war-ashfall), phoenix
 G5 built), collections (the Roll built in G3), epics (E6 to E8 built). Left as they are; to be refreshed with the next
 release that touches them.
 BLD-RE | Buildings redesigned: every building's outside medieval in form, not boxes (jettied timber-framed storeys, steep shingled or slate roofs at varied heights, dormers and gables, stone ground floors and arcades, tall stone chimneys, towers and bay windows, hanging signs), each by its kind and country; reference docs/art/reference/buildings-medieval-example.jpg (a style example only, never copied) | the user, 1 Dec, main session | missing | not built | R10b buildings redesigned (near the end, before the final weave audit)
+BEAST-KINDS | Three or four more lesser great beasts at rank D, each its own look, moves, battlefield and trophy | the user, 1 Dec (in chat) | missing | design first, after the release queue | R10d
+BEAST-MANY | More than one great beast roaming at a time, growing with rank | the user, 1 Dec (in chat) | missing | design first, after the release queue | R10d
