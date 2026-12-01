@@ -8,7 +8,7 @@
 import { FW, FH, warfall, seal, door, board, skull, extra, beacons, rise, folk } from './finaleart.js';
 import { BUILDERS } from './startscenes.js';
 import { canvasOf, titleImage, softLight } from './startkit.js';
-import { cloth, toneAt, clothRamp, outlineOf } from './bannerart.js';
+import { cloth, toneAt, clothRamp, outlineOf, emblemMask } from './bannerart.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { tableLine } from '../sim/finaletalk.js';
@@ -139,17 +139,45 @@ function quarterLive(g, t, I){ const cols = I.cols || ['#1e2a5a', '#e8b04a'], pa
    pixels a cell so the emblem reads, folds running down it lit and shaded and stirring, warmed from below by the hall's
    fire, a gold fringe swinging at its pointed foot, the crossbar with its cords and gold finials. Painted a frame at a time
    into a small canvas the size of its art (64 x 116), then laid on the screen in whole pixels */
-const BANNER = {gw: 20, gh: 34, px: 3, c: null};
-function bannerHung(I, t){ const cols = I.cols || ['#1e2a5a', '#e8b04a'], D = I.design || {div: 'plain', em: 'quill'}, {gw, gh, px} = BANNER, W = gw*px, H = gh*px, top = 8, CW = W + 4, CH = top + H + 10;
+const BANNER = {W: 60, H: 102, c: null, em: new Map()};
+/* the emblem at the cloth's own pixel size: a level for each pixel (-1 none, 0 lit, 1 body, 2 shade, 3 deep, 9 its outline,
+   5 to 7 the nib's steel). The quill drawn by hand as a feather: the shaft from the nib up and to the right, its vanes of
+   barbs swept back, the trailing vane broader, split here and there, downy at the base, the steel nib with its slit; any
+   other emblem its nine-pixel picture enlarged twice by EPX so its edges stay pixel-true, lit on its upper left */
+function emblemArt(em, W, H){ const key = em + W + 'x' + H; if (BANNER.em.has(key)) return BANNER.em.get(key);
+  const A = new Int8Array(W*H).fill(-1), set = (x, y, v) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < W && y < H) A[y*W + x] = v; }, cx = W/2, cy = H*.42;
+  if (em === 'quill'){ const L = 50, ang = -1.02, ux = Math.cos(ang), uy = Math.sin(ang), vx = -uy, vy = ux, x0 = cx - ux*L*.5 - 2, y0 = cy - uy*L*.5 + 2;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const dx = x + .5 - x0, dy = y + .5 - y0, u = dx*ux + dy*uy, v = dx*vx + dy*vy, t = u/L; if (t < 0 || t > 1) continue;
+      if (t < .14){ const half = t/.14*2.1; if (Math.abs(v) <= half){ A[y*W + x] = Math.abs(v) < .55 && t > .03 && t < .1 ? 7 : v < 0 ? 5 : 6; } continue; }      /* the nib, lit on its upper side, the slit dark */
+      const k = Math.min(1, (t - .14)/.86), shape = Math.pow(Math.sin(Math.PI*Math.min(1, k*1.05)), .55)*(1 - Math.pow(k, 6)*.6), side = v < 0, wid = (side ? 7.5 : 4.2)*shape;
+      if (Math.abs(v) <= .6){ A[y*W + x] = 4; continue; }      /* the shaft, pale */
+      if (Math.abs(v) > wid) continue; const s2 = u + Math.abs(v)*1.15, split = (Math.floor(s2/7.3) % 3 === 1) && (s2 % 7.3) < .9 && Math.abs(v) > wid*.45;
+      if (split) continue; const down = k < .12 && Math.abs(v) > wid*.6 && ((x*7 + y*3) % 3) === 0; if (down) continue;
+      const barb = (s2 % 2.4) < .8, edge = Math.abs(v) > wid - 1.1, nearShaft = Math.abs(v) < 1.6;
+      A[y*W + x] = side ? (edge ? 2 : barb ? 2 : nearShaft ? 0 : 1) : (edge ? 3 : barb ? 3 : 2); } }
+  else { let m = (emblemMask(em, 9) || []).map(r => [...r].map(ch => ch === '#'));
+    const epx = M => { const h = M.length, w = h ? M[0].length : 0, O = Array.from({length: h*2}, () => Array(w*2).fill(false)), at = (x, y) => y >= 0 && y < h && x >= 0 && x < w && M[y][x];
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const P = M[y][x], a = at(x, y - 1), b = at(x + 1, y), c = at(x - 1, y), d = at(x, y + 1);
+        O[2*y][2*x] = c && a && !(c === d) && !(a === b) ? true : P; O[2*y][2*x + 1] = a && b && !(a === c) && !(b === d) ? true : P;
+        O[2*y + 1][2*x] = d && c && !(d === b) && !(c === a) ? true : P; O[2*y + 1][2*x + 1] = b && d && !(b === a) && !(d === c) ? true : P; } return O; };
+    m = epx(epx(m)); const n = m.length, ox = Math.round(cx - n/2), oy = Math.round(cy - n/2), on = (x, y) => y >= 0 && y < n && x >= 0 && x < n && m[y][x];
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (m[y][x]) set(ox + x, oy + y, !on(x - 1, y) || !on(x, y - 1) ? 0 : !on(x + 1, y) || !on(x, y + 1) ? 2 : 1); }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ if (A[y*W + x] !== -1) continue; const n4 = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const X = x + dx, Y = y + dy; return X >= 0 && Y >= 0 && X < W && Y < H && A[Y*W + X] >= 0 && A[Y*W + X] !== 9; }); if (n4) A[y*W + x] = 9; }
+  BANNER.em.set(key, A); return A; }
+const STEEL = ['#e8e8f0', '#9aa0b4', '#5c6074'], BAYER = [[0, .5], [.75, .25]];
+function bannerHung(I, t){ const cols = I.cols || ['#1e2a5a', '#e8b04a'], D = I.design || {div: 'plain', em: 'quill'}, {W, H} = BANNER, top = 8, CW = W + 4, CH = top + H + 10;
   if (!BANNER.c) BANNER.c = canvasOf(CW, CH); const c = BANNER.c, g = c.getContext('2d'); g.clearRect(0, 0, CW, CH);
-  const R = [clothRamp(cols[0]), clothRamp(cols[1])].map(r => r.concat([shadeOf(r[2])])), OL = outlineOf(cols), pt = Math.round(W/2*.55);
+  const R = [clothRamp(cols[0]), clothRamp(cols[1])].map(r => r.concat([shadeOf(r[2])])), OL = outlineOf(cols), pt = Math.round(W/2*.55), EO = shadeOf(shadeOf(R[1][2]));
   const inside = (x, y) => x >= 0 && x < W && y >= 0 && y < H && !(y >= H - pt && Math.abs(x - (W - 1)/2) > (H - 1 - y)*(W/2)/pt + .3);
-  const fire = .5 + .25*Math.sin(t*7) + .15*Math.sin(t*13.3);
+  const fire = .5 + .25*Math.sin(t*7) + .15*Math.sin(t*13.3), field = Object.assign({}, D, {em: 'none'}), E = D.em && D.em !== 'none' ? emblemArt(D.em, W, H - Math.round(pt*.6)) : null, plainEm = (D.div || 'plain') === 'plain' || D.div === 'bordure';
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ if (!inside(x, y)) continue;
-    const tone = toneAt(D, Math.floor(x/px), Math.floor(y/px), gw, gh - Math.round(pt/px*.6), {top: .42});
-    const f = Math.sin(x/W*Math.PI*3.4 + Math.sin(t*.7 + y*.015)*.8 + y*.008), warm = (y/H)*.9 + (1 - x/W)*.3;      /* the folds; the fire below and to the left */
-    let lv = f > .62 ? 0 : f > -.35 ? 1 : f > -.85 ? 2 : 3; if (warm*fire > .62 && lv > 0) lv--; if (y < 2) lv = 0;
-    g.fillStyle = R[tone][lv]; g.fillRect(x + 2, y + top, 1, 1); }
+    const tone = toneAt(field, x, y, W, H - Math.round(pt*.6)), f = Math.sin(x/W*Math.PI*3.4 + Math.sin(t*.7 + y*.015)*.8 + y*.008), warm = (y/H)*.9 + (1 - x/W)*.3;
+    const fold = Math.max(0, Math.min(3, 1.35 - f*1.55 - (warm*fire > .62 ? .7 : 0))), lv = y < 2 ? 0 : Math.min(3, Math.floor(fold + .325 + BAYER[y & 1][x & 1]*.35));      /* (the folds' edges dithered: soft bands, R10) */
+    const e = E && y < H - Math.round(pt*.6) ? E[y*W + x] : -1;
+    if (e === 9){ g.fillStyle = EO; } else if (e === 4){ g.fillStyle = lv >= 2 ? '#d8ccb0' : '#fff4dc'; } else if (e >= 5){ g.fillStyle = STEEL[Math.min(2, e - 5 + (lv >= 2 ? 1 : 0))]; }
+    else if (e >= 0){ const et = plainEm ? 1 : 1 - tone; g.fillStyle = R[et][Math.max(0, Math.min(3, e + (lv - 1)))]; }
+    else g.fillStyle = R[tone][lv];
+    g.fillRect(x + 2, y + top, 1, 1); }
   g.fillStyle = OL; for (let y = -1; y <= H; y++) for (let x = -1; x <= W; x++) if (!inside(x, y) && (inside(x - 1, y) || inside(x + 1, y) || inside(x, y - 1) || inside(x, y + 1))) g.fillRect(x + 2, y + top, 1, 1);
   /* the fringe: gold strands along the pointed foot, each swinging a little on its own */
   for (let x = 0; x < W; x += 2){ let y = H - 1; while (y > 0 && !inside(x, y)) y--; const n = 3 + ((x >> 1) & 1), sw = Math.round(Math.sin(t*2.2 + x*.4)*.8);

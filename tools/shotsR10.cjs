@@ -19,7 +19,7 @@ const BEATS = [['f1-hold', 4], ['f2-last', 12], ['f3-marks', 18.5], ['f3-marks-b
     for (const k of Object.keys(H.ROOMS)) g.rooms[k] = H.maxTier ? H.maxTier(k) : 5;
     { const SV = await import('/src/sim/services.js'), NM = await import('/src/sim/names.js'), HH = await import('/src/sim/household.js'), RN = await import('/src/sim/rng.js'), r = RN.rng(4242), CL = ['knight', 'paladin', 'berserker', 'ranger', 'rogue', 'mage', 'warlock', 'cleric', 'bard'];      // an end-game roster and household, so the hall is full as it would be
       for (let i = 0; i < 36; i++){ const cls = CL[i % CL.length]; SV.joinGuild(g, {name: NM.heroName(r, cls, NM.namesInUse ? NM.namesInUse(g) : new Set(Object.keys(g.heroes))), cls, traits: [], acumen: .6, lv: 70 + (i % 25)}, 'test'); }
-      for (const role of Object.keys(HH.ROLES)) for (let k = 0; k < 3; k++){ const m = HH.hireHelper(g, role, 'test'); if (m){ m.state = 'home'; m.at = 0; m.joined = 0; } } } }, [LAST, process.env.EXTRA || null]);
+      for (const role of Object.keys(HH.ROLES)) for (let k = 0; k < 1; k++){ const m = HH.hireHelper(g, role, 'test'); if (m){ m.state = 'home'; m.at = 0; m.joined = 0; } } } }, [LAST, process.env.EXTRA || null]);
   const FIN = () => p.evaluate(() => { const F = globalThis.__IQ_FINALE; return {on: F.on, t: F.t, jobs: F.jobs.length}; });
   for (let i = 0; i < 80 && !(await FIN()).on; i++) await p.waitForTimeout(250);
   for (let i = 0; i < 200 && (await FIN()).jobs; i++) await p.waitForTimeout(250);

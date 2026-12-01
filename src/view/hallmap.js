@@ -644,7 +644,8 @@ export class HallMap {
   seatIn(w, rooms, o){ const SB = this.seats; if (!SIT.on || !SB || !SB.size) return null; o = o || {};
     for (const room of rooms){ const r = this.L.rooms[room]; if (!r || !this.built(room)) continue;
       const inR = s => s.cell[0] >= r.x && s.cell[0] < r.x + r.w && s.cell[1] >= r.y && s.cell[1] < r.y + r.h && !(w.noBack && s.back) && (!o.table || s.focus) && (!o.out || !s.focus) && !(s.of && s.of.high);      /* (the high table's chairs the Company's and the captains' alone: mealJob, iq-m5-321) */
-      const A = o.near ? null : SB.all(r.x + r.w/2, r.y + r.h/2, Math.max(r.w, r.h), inR).sort((p, q) => Math.hypot(p.x - w.x, p.y - w.y) - Math.hypot(q.x - w.x, q.y - w.y)), s = o.near ? SB.near(o.near[0], o.near[1], o.r || 4, inR) : A[Math.floor(Math.random()*Math.min(4, A.length))];      // (one of the nearest, iq-m5-168)
+      const busy = new Map(); if (o.table) for (const z of this.walkers.values()){ const sq = z !== w && z.job && z.job.seat; if (sq && sq.of) busy.set(sq.of, (busy.get(sq.of) || 0) + 1); }      /* (at a meal, the emptiest table first: everyone used to fill the one nearest the door, R10) */
+      const A = o.near ? null : SB.all(r.x + r.w/2, r.y + r.h/2, Math.max(r.w, r.h), inR).sort((p, q) => (o.table ? (busy.get(p.of) || 0) - (busy.get(q.of) || 0) : 0) || Math.hypot(p.x - w.x, p.y - w.y) - Math.hypot(q.x - w.x, q.y - w.y)), s = o.near ? SB.near(o.near[0], o.near[1], o.r || 4, inR) : A[Math.floor(Math.random()*Math.min(4, A.length))];      // (one of the nearest, iq-m5-168)
       if (s && bookSeat(w, s, SB)){ w.sitWork = o.pose || 'sit'; return {spot: {at: s.ap.slice()}, act: 'sit', seat: s, pose: o.pose || 'sit', room, dur: o.dur || 1e4}; } }
     return null; }
   /* asleep: in a free bed of their own kind's houses (the heroes the barracks, the staff and the household the lodge, then
