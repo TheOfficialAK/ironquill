@@ -234,22 +234,25 @@ if (import.meta.url === `file://${process.argv[1]}`) Promise.all([data(), n7(), 
    (view/feasthall.js on its tables): of its tables, its goods and its stock, at least PIECES.whole of the cells they
    cover stand under a piece of more than one cell. splitGoods: the canary's, the trading floor's lots broken into
    one-cell crates and sacks */
-export const PIECES = {whole: .7, single: /^(f_table|icrate|f_sacks|f_barrels|tradebales|f_desk|f_kegs)$/};
+export const PIECES = {whole: .7, least: 24, single: /^(f_table|icrate|f_sacks|f_barrels|tradebales|f_desk|f_kegs)$/};
 export function wholeShare(props, r3, G, foot){ const inG = (x, y) => x >= G.x && x < G.x + G.w && y >= G.y && y < G.y + G.h; let one = 0, many = 0;
   for (const p of props){ const x = Math.floor(p.x), y = Math.floor(p.y); if (!inG(x, y) || p.r3) continue; const [w, h] = foot(p.type); if (w*h > 1) many += w*h; else if (PIECES.single.test(p.type)) one++; }
   for (const o of r3) if (inG(o.x, o.y) && o.w*o.h > 1) many += o.w*o.h;
-  return many + one ? many/(many + one) : 1; }
+  return many + one ? many/(many + one) : 0; }      /* (an empty hall reads 0: a bare floor fails too) */
 export async function piecesFaults(splitGoods){ const out = [], bad = what => out.push(F('error', 'the north\'s halls', what, 'src/sim/hallgrid.js'));
   const G = await imp('src/sim/guild.js'), RH = await imp('src/sim/rivalhall.js'), HG = await imp('src/sim/hallgrid.js'), FH = await imp('src/view/feasthall.js'), C = await imp('src/world/catalogue.js');
   const g = G.newGuild(); g.realm.rank = 'B';
-  for (const [country, ways] of [['hoarfast', 'glory'], ['shatter', 'trader']]){ const look = RH.hallLook({id: country === 'hoarfast' ? 71 : 72, name: country, ways, country, home: country}, 5); look.country = country; Object.assign(look, {tables: RH.COUNTRY[country].tables || look.tables, sq: RH.COUNTRY[country].sq || null, extra: look.extra});
+  const cases = []; for (const country of Object.keys(RH.COUNTRY)) for (const ways of Object.keys(RH.WAYS)) for (const t of (RH.COUNTRY[country].tables ? [RH.COUNTRY[country].tables] : RH.WAYS[ways].tables)) cases.push([country, ways, t]);      /* (every rival hall: each country, each way and each way of sitting at table) */
+  for (const [country, ways, tables] of cases){ const look = RH.hallLook({id: 71, name: country, ways, country, home: country}, 5); look.country = country; Object.assign(look, {tables, sq: RH.COUNTRY[country].sq || null});
     const rooms = {}; for (const id of ['barracks', 'tavern', 'infirmary', 'yard', 'archive', 'forge', 'armoury', 'chapel', 'vault', 'trophy', 'maproom']) rooms[id] = id === 'maproom' ? 2 : 3;
     const L = HG.buildHall({rooms, realm: {rank: 'B', tre: {}, war: {fort: 0}}, clock: 0}, {raid: true, look}), d = L.d, G0 = (d.rooms || []).find(q => q.id === 'great'); if (!G0){ bad(`The ${country}'s hall has no great hall to read.`); continue; }
     if (splitGoods) for (const p of (d.objs || [])) if (/^(balelot|cratepallet|orebin|tallyboard|weighbeam)$/.test(p.type)) p.type = 'icrate';
     const r3 = splitGoods ? [] : FH.feastHall({d, rooms: {great: Object.assign({}, G0, {state: 'built'})}, keep: new Set()}, {c: 3});      /* (the canary's: no long boards either) */
     const share = wholeShare(d.props.concat((d.objs || []).map(o => ({type: o.type, x: o.x, y: o.y}))), r3, G0, t => C.footOf(t, 0) || [1, 1]);
-    if (globalThis.__PIECES_LOG) console.log(country, splitGoods ? 'split' : 'as built', share.toFixed(2));
-    if (share < PIECES.whole) bad(`The ${country}'s great hall is laid mostly of one-cell tables or goods: ${Math.round(share*100)}% of what stands there is a whole piece (at least ${PIECES.whole*100}%).`); }
+    if (globalThis.__PIECES_LOG) console.log(country, ways, tables, splitGoods ? 'split' : 'as built', share.toFixed(2));
+    const filled = d.props.concat(d.objs || []).filter(p => { const x = Math.floor(p.x), y = Math.floor(p.y); return x >= G0.x && x < G0.x + G0.w && y >= G0.y && y < G0.y + G0.h; }).length + r3.length;
+    if (!splitGoods && filled < PIECES.least) bad(`A ${ways} guild's great hall in ${RH.COUNTRY[country].name} (its tables ${tables}) stands nearly bare: ${filled} pieces in it.`);
+    if (share < PIECES.whole) bad(`A ${ways} guild's great hall in ${RH.COUNTRY[country].name} (its tables ${tables}) is laid mostly of one-cell tables or goods: ${Math.round(share*100)}% of what stands there is a whole piece (at least ${PIECES.whole*100}%).`); }
   return out; }
 export async function pieces(){ return piecesFaults(); }
 export async function canaryPieces(){ return (await piecesFaults(true)).length > 0; }

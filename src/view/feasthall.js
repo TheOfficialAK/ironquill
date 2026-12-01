@@ -51,7 +51,7 @@ function cutsOff(d, R, runs){ const W = d.W, B = d.block.slice(); let added = 0;
    bridged gaps blocked in the view's grid, the aisle's opened. Returns the pieces */
 function layRuns(d, R, runs, v, ctx){ const W = d.W, out = [], xs = new Set(runs.map(q => q.x));
   for (const p of d.props){ if (p.r3 || !/^(f_table|f_bench)$/.test(p.type)) continue; const x = Math.floor(p.x), y = Math.floor(p.y);
-    if (y < R.y || y >= R.y + R.h || !(xs.has(x) || xs.has(x - 1) || xs.has(x + 1))) continue;
+    if (y < R.y || y >= R.y + R.h || x < R.x || x >= R.x + R.w || !(xs.has(x) || xs.has(x - 1) || xs.has(x + 1))) continue;      /* (only the room's own: a room beside it keeps its tables, R8) */
     if (p.type === 'f_bench' && !runs.some(q => (x === q.x - 1 || x === q.x + 1) && y >= q.all[0] - 1 && y <= q.all[1] + 1)) continue;
     p.r3 = true; d.block[y*W + x] = 0; }
   for (const q of runs){ const n = q.y1 - q.y0 + 1, mark = (x) => { for (let y = q.y0; y <= q.y1; y++){ const i = y*W + x; d.block[i] = 1; if (ctx.held) ctx.held.add(i); if (ctx.used) ctx.used[i] = 1; } };

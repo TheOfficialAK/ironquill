@@ -1123,6 +1123,16 @@ export const MODELS = {
     for (let k = 0; k < 5; k++) s.push(cyl(1.85 + k*.16, .74, .07 - k*.008, 14.5, 14.5 + 3 - k*.4, 'iron'));
     for (const [x, z] of [[2.55, 14.5], [2.75, 14.5], [2.65, 18]]) s.push(ell(x, .4, z + 2, .14, .16, 2.2, 'canvas'));
     return {w: 3, h: 1, solids: s}; },
+  // a merchants' round board (2x2, R8): a heavy round top of planks on a turned pedestal with four claw feet, a brass-cornered
+  // tray of tallies at its middle, tankards, a candle in a dish and a dice cup where the factors sit at their ease
+  roundboard: (v, sd) => { const s = [];
+    for (const a of [0, 1.57, 3.14, 4.71]) s.push(rod([1 + Math.cos(a)*.15, 1 + Math.sin(a)*.15, 1], [1 + Math.cos(a)*.55, 1 + Math.sin(a)*.55, 0], .9, 'oak'));
+    s.push(cyl(1, 1, .16, 0, 13, 'oak'), cyl(1, 1, .3, 6, 8, 'oak', {noLine: true}));
+    s.push(cyl(1, 1, .86, 13, 15.5, 'oak'), cyl(1, 1, .88, 13.6, 14.2, 'iron', {noLine: true}));
+    s.push(box(.78, .82, 15.5, 1.22, 1.18, 16.4, 'oak'), box(.76, .8, 15.5, .84, .88, 16.6, 'bronze', {noLine: true}), box(1.16, 1.12, 15.5, 1.24, 1.2, 16.6, 'bronze', {noLine: true}));
+    for (const [x, y] of [[.45, .7], [1.5, .55], [1.45, 1.45], [.55, 1.4]]) s.push(cyl(x, y, .08, 15.5, 18.5, v % 2 ? 'grey' : 'oak'), cyl(x + .09, y, .025, 16.5, 18, 'iron', {noLine: true}));
+    s.push(cyl(1.3, .95, .1, 15.5, 16, 'bronze'), cyl(1.3, .95, .035, 16, 19, 'cream'), cyl(.75, 1.25, .07, 15.5, 17.5, 'leather'));
+    return {w: 2, h: 2, solids: s}; },
   // an ore bin (2x1): a timber bin of planks and corner posts, heaped over its top with red Shatter ore and a few
   // splinters of star-glass catching the light, a shovel in it
   orebin: (v, sd) => { const s = [];

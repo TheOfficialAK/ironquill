@@ -342,7 +342,7 @@ export function buildHall(g, opts){
       const rows = []; for (let y = SY + (LK ? 2 : 4); y <= HB - 4; y += 3) rows.push(y);      /* (ours: a clear walk of two rows below the high table and the family's side table before the first long table; the user, 29 Nov) */
       const cols = [[mid - 3, mid + 4], [mid - 7, mid + 8]].filter(([a, b2]) => a - 1 >= NAVx && b2 + 1 <= NAVx + GW - 1), blocks = [];
       for (const pr of cols) for (const y of rows) for (const x of pr) blocks.push([x, y]);
-      const nb = LK ? (c === 1 ? 2 : c === 2 ? Math.ceil(rows.length/2)*2 : rows.length*2) : Math.min(blocks.length, c === 1 ? 4 : Infinity, 2*Math.ceil(hallSeats(g)/(2*HALL_SEATS.per)));
+      const nb = LK ? (c === 1 ? 2 : rows.length*2) :      /* (a rival's hall seats its whole hall from condition II, never a bare floor, R8) */ Math.min(blocks.length, c === 1 ? 4 : Infinity, 2*Math.ceil(hallSeats(g)/(2*HALL_SEATS.per)));
       if (LK && LK.tables !== 'rows') hallTables(LK.tables, mid, SY, HB, put);      // their own way of sitting at table (iq-m5-276)
       if (LK && LK.sq) for (let y = SY + 4; y < HB - 3; y += 5) PL.put('firepit', mid, y, 0, {why: 'structure', light: 1});      /* (a hearth line of fire pits down a hold's spine, R8) */
       if (LK && LK.tables === 'trade'){      /* (a busy merchants' trading floor, R8 (the user, 1 Dec: "abysmal and empty"): the ledgers, coin boxes and lamps by the counting table at the head, a row of scale stations with sacks waiting, the nave filled with stacks of bales, crates and barrels in blocks with aisles between and the middle way clear, shelves of samples down one gallery and barrels down the other, the loading floor by the door with its cart, the ore and the star-glass) */
@@ -936,9 +936,8 @@ function lookExtra(LK, id, b, put){ const E = (LK.extra || {})[id]; if (!E) retu
   E.forEach((type, i) => { for (let k = 0; k < spots.length; k++){ const [x, y] = spots[(i + k + (LK.seed % 4)) % spots.length]; if (put(type, x, y)) break; } }); }
 function hallTables(kind, mid, SY, HB, put){
   if (kind === 'long'){ for (const x of [mid - 3, mid + 4]) for (let y = SY + 3; y < HB - 2; y++){ put('f_table', x, y); put('f_bench', x - 1, y); put('f_bench', x + 1, y); } return; }
-  if (kind === 'horseshoe'){ for (let x = mid - 3; x <= mid + 4; x++){ put('f_table', x, SY + 3); put('f_bench', x, SY + 4); }
-    for (const x of [mid - 3, mid + 4]) for (let y = SY + 4; y < HB - 3; y++){ put('f_table', x, y); put('f_bench', x + (x < mid ? -1 : 1), y); } return; }
-  if (kind === 'round') for (let y = SY + 3; y < HB - 3; y += 3) for (const x of [mid - 3, mid + 4]){ put('f_table', x, y); put('f_stool', x - 1, y); put('f_stool', x + 1, y); put('f_stool', x, y + 1); } }
+  if (kind === 'horseshoe'){ for (const x of [mid - 3, mid + 4]) for (let y = SY + 2; y < HB - 3; y++){ put('f_table', x, y); put('f_bench', x + (x < mid ? -1 : 1), y); put('f_bench', x + (x < mid ? 1 : -1), y); } return; }      /* (its two long arms closed at the head by the high table, never a cross row of one-cell tables, R8) */
+  if (kind === 'round') for (let y = SY + 3; y < HB - 4; y += 4) for (const x of [mid - 4, mid + 4]){ if (!put('roundboard', x, y)) continue; put('f_stool', x - 1, y); put('f_stool', x + 2, y + 1); put('f_stool', x, y + 2); put('f_stool', x + 1, y - 1); } }      /* (whole round boards, two cells across, never one-cell tables, R8) */
 /* another guild's compound laid out the other way about (BC7, iq-m5-306; the user, 17 Nov: "the building positions
    should vary so layout is not predictable"): every cell, piece and building of the estate (x under M) mirrored east for
    west, so its hall, rooms, wings, yards, ward and gate stand on the other hand; each building keeps its own inside (its
