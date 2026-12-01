@@ -115,8 +115,9 @@ def serpent_back(front):
 def put_np(a, x, y, c):
     if 0 <= y < a.shape[0] and 0 <= x < a.shape[1]: a[y, x] = c
 def backs(ims):
-    """the three quadrupeds modelled from behind (tools/art/elderbk_r8.py), the serpent from its own front"""
-    from elderbk_r8 import backs3
+    """the three quadrupeds composed from behind out of the sheet's own painting (tools/art/elderback3_r8.py, the main
+    session's review of 1 Dec), the serpent from its own front"""
+    from elderback3_r8 import backs3
     out = backs3(ims); out['mgc_wb_skerry_bk'] = serpent_back(ims['mgc_wb_skerry']); return out
 def build():
     got, G = N.take('08_elder_beasts', N.SHEETS['08_elder_beasts']); ims = {}
