@@ -324,6 +324,57 @@ BOSSES.update({'mg_demon_lord_x': _x(demon_lord, 36, 46, 17, 44, 1.85), 'mg_cons
   'mgc_construct_cog_x': _x(cog, 60, 38, 30, 34, 1.8), 'mg_giant_jarl_x': _x(jarl, 36, 46, 17, 44, 1.44),
   'mg_undead_ghoulking_x': _x(ghoulking, 36, 46, 17, 44, 1.39), 'mg_undead_lich_x': _x(lich, 36, 46, 17, 44, 1.31)})
 BOSSES['mx_rime'] = (rime_sovereign, 54, 70, 27, 65)
+HIDEK = ['#5c4450', '#382630', '#22161e', '#120a10']                 # the Burning Lord's black hide, warm in its lights
+HORNI = ['#f0e2c2', '#c6ac86', '#907456', '#5a4434']
+LAVA = '#ff8a2c'
+
+def burning_lord():
+    m = Model(); HOOF = ['#5a4a46', '#3a2e2e', '#241c1e', '#141012']
+    # back-bent legs on cloven hooves, cracks of magma down the thighs
+    for side in (1, -1):
+        x = 6.0*side
+        m.tube([(x, 30, 0, 4.2), (x*1.12, 19, 4.4, 3.4)], HIDEK, tex='crust'); m.ball(x*1.12, 19, 4.4, 3.2, HIDEK, tex='crust')
+        m.tube([(x*1.12, 18.4, 4.4, 2.6), (x*1.06, 8, -2.4, 2.0), (x, 2.8, 0, 1.9)], HIDEK)
+        m.tube([(x, 2.6, -.8, 2.4), (x, 1.0, 2.6, 2.0)], HOOF)
+        m.mark([(x*1.04, 28, 4.0), (x*1.12, 22, 5.6), (x*1.08, 20, 7.2)], LAVA, glow=True)
+    # the body: a barrel chest hunched forward, shoulders broad as a door, a furnace under the hide
+    m.tube([(0, 30, 0, 8.0), (0, 41, 1.4, 11.0), (0, 51, 2.4, 11.6)], HIDEK, tex='crust')
+    for side in (1, -1): m.ball(side*4.6, 47, 7.6, 4.6, HIDEK)                      # the chest's great plates
+    for r in range(3):
+        for side in (1, -1): m.ball(side*2.4, 39 - r*3.0, 9.4 - r*.4, 2.2, HIDEK)
+    for pts in ([(-6, 51, 10.6), (-2.4, 46, 12.4), (-4, 40, 11.0)], [(3, 52, 11.0), (6, 46, 11.6), (4, 40, 11.2)], [(-9, 47, 8.4), (-6, 46, 10.4)],
+                [(0, 48, 12.6), (1.6, 41, 12.0), (.4, 35, 10.6)], [(-3, 36, 10.0), (-1, 32, 8.6)], [(5, 37, 10.2), (3, 32, 8.4)]):
+        m.mark(pts, LAVA, glow=True)
+    m.glow(0, 43, 12.4, '#ffb050'); m.glow(.6, 44, 12.6, '#ffe8a8')                  # the furnace's heart showing through
+    for side in (1, -1): m.ball(side*12.4, 53, .6, 6.0, HIDEK, tex='crust')         # shoulders like boulders
+    m.tube([(-10, 55, -3, 4.6), (10, 55, -3, 4.6)], HIDEK, tex='crust')               # the hump between them
+    for pts in ([(-8, 54, -7.2), (-4, 47, -10), (-6, 40, -9.4)], [(7, 53, -7.4), (3, 46, -10.2), (5, 38, -9.2)], [(0, 50, -10.6), (-1, 42, -10.8)], [(-13, 56, -3), (-15, 52, -4)], [(13, 56, -3), (15, 51, -4)]):
+        m.mark(pts, LAVA, glow=True)                                                   # the cracks down its back
+    # the far arm hanging, its claws
+    m.tube([(13.4, 51, 0, 3.4), (15.8, 40, 3, 3.0)], HIDEK); m.ball(15.8, 40, 3, 3.0, HIDEK)
+    m.tube([(15.8, 39, 3, 2.6), (15.0, 29, 6.6, 2.4)], HIDEK); m.ball(15.0, 28, 7.0, 2.8, HIDEK)
+    m.mark([(15.2, 47, 3.6), (16.4, 41, 5.4)], LAVA, glow=True)
+    for k in range(3): m.tube([(15.0 + (k - 1)*1.2, 26.4, 7.8, .6), (15.2 + (k - 1)*1.4, 22.8, 9.0, .3)], HORN2)
+    # the head, low between the shoulders: a heavy brow, a jaw of tusks, burning eyes; the great horns up, out and curling forward
+    m.ball(0, 57, 6.0, 5.4, HIDEK, tex='crust'); m.tube([(0, 55.4, 9.4, 3.6), (0, 53.6, 12.0, 2.8)], HIDEK)
+    m.tube([(-4.2, 59.6, 9.6, 1.7), (4.2, 59.6, 9.6, 1.7)], HIDEK)                      # the brow
+    for side in (1, -1):
+        m.tube([(side*2.6, 52.6, 12.0, .8), (side*3.4, 56.8, 12.8, .4)], HORNI)          # tusks
+        m.tube([(side*4.6, 61, 4.6, 2.4), (side*9, 70, 0, 2.0), (side*15, 70, 2.4, 1.5), (side*17, 65, 5, 1.1), (side*15, 60.6, 7.4, .6)], HORNI)
+        m.glow(side*2.4, 58.0, 11.4, '#ffd060'); m.glow(side*2.0, 58.2, 11.6, '#fff4c0')
+    m.glow(0, 53.4, 12.6, '#3a1418')
+    n0 = len(m.parts)                                     # the cleaver arm: its own layer (mw_cinder_cleaver), swung by the rig
+    m.tube([(-13.4, 51, 0, 3.4), (-15.8, 41, 3, 3.0)], HIDEK); m.ball(-15.8, 41, 3, 3.0, HIDEK)
+    m.tube([(-15.8, 40, 3, 2.6), (-15.0, 32, 7.4, 2.4)], HIDEK); m.ball(-15.0, 31, 7.8, 2.8, HIDEK)
+    m.mark([(-15.2, 48, 3.6), (-16.4, 42, 5.4)], LAVA, glow=True)
+    m.tube([(-15.0, 35, 8.2, 1.0), (-15.2, 27, 9.0, 1.0)], ['#7a5a46', '#523c32', '#362828', '#221a1c'])
+    m.plate([(-12.6, 28, 9.2), (-21.6, 26, 8.0), (-23.4, 2, 7.0), (-14.0, 4, 8.6)], ['#4a4654', '#302e38', '#201e26', '#121016'])   # the notched black blade, near a man's length
+    for y in (20, 12): m.mark([(-23.0, y + 1.2, 7.2), (-21.8, y, 7.4)], '#141418')     # notches
+    m.mark([(-22.4, 25, 8.2), (-23.4, 4, 7.6)], LAVA, glow=True, w=1)                 # its edge glowing
+    m.mark([(-17, 20, 8.8), (-19, 14, 8.4), (-18, 9, 8.4)], '#3a1a14')                  # old blood and scorch on the flat
+    m.blade = set(range(n0, len(m.parts)))
+    return m
+BOSSES['mx_cinder'] = (burning_lord, 64, 72, 32, 70)
 XK = {'mg_demon_lord_x': 1.85, 'mg_construct_colossus_x': 1.8, 'mgc_construct_cog_x': 1.8, 'mg_giant_jarl_x': 1.44, 'mg_undead_ghoulking_x': 1.39, 'mg_undead_lich_x': 1.31}
 
 def draw(name, back=False):
@@ -340,7 +391,7 @@ def draw(name, back=False):
     return im, ax, ay
 DRAW_EXTRA = {}
 
-LAID = ['warden', 'mx_rime']                                          # the six '_x' wait on the main session's review
+LAID = ['warden', 'mx_rime', 'mx_cinder']                                          # the six '_x' wait on the main session's review
 if __name__ == '__main__':
     if sys.argv[1] == '--lay':
         root = sys.argv[2]; from lay368 import pack
@@ -348,7 +399,7 @@ if __name__ == '__main__':
         for n in [n for n in BOSSES if n in LAID]:
             for back in (False, True):
                 im, ax, ay = draw(n, back); k = n + ('_bk' if back else ''); ims[k] = im; anc[k] = (ax, ay)
-        BLADE = {'warden': 'mw_warden_blade', 'mx_rime': 'mw_rime_staff'}
+        BLADE = {'warden': 'mw_warden_blade', 'mx_rime': 'mw_rime_staff', 'mx_cinder': 'mw_cinder_cleaver'}
         for n, b in BLADE.items():
             if n in DRAW_EXTRA: ims[b] = DRAW_EXTRA[n]; anc[b] = anc[n]
         pack(root, ims, lambda n, w, h: anc[n], page=2, y0=Y0); print('laid', ', '.join(ims))

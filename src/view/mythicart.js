@@ -272,6 +272,10 @@ const FX = {rime(g, now){ const T = -2 + Math.sin(now*1.6)*.6, pul = .6 + .4*Mat
   for (let i = 0; i < 6; i++){ const a = now*.7 + i*1.047, ox = Math.cos(a)*13, oy = Math.sin(a)*4 + T - 18 + Math.sin(now*1.3 + i)*2, near = Math.sin(a) > 0;
     g.fillStyle = `rgba(200,240,255,${near ? .85 : .35})`; g.beginPath(); g.moveTo(ox, oy - 3); g.lineTo(ox + 1.5, oy); g.lineTo(ox, oy + 2); g.lineTo(ox - 1.5, oy); g.closePath(); g.fill(); }
   for (let i = 0; i < 5; i++){ const t = (now*.25 + i*.2) % 1, mx = Math.sin(i*7.3)*9 + t*4, a = Math.sin(t*Math.PI)*.22; g.fillStyle = `rgba(200,230,255,${a})`; g.beginPath(); g.ellipse(mx, -1 - t*3, 5, 2, 0, 0, 7); g.fill(); } }};
+FX.cinder = (g, now) => { const T = -18 + Math.sin(now*2.2)*.8, lava = .65 + .35*Math.sin(now*3.1); g.globalCompositeOperation = 'lighter';
+  flame(g, -9, T - 15, 12, 4, now, 1, FIRE); flame(g, 9, T - 15, 11, 4, now, 2.3, FIRE); flame(g, 0, T - 20, 9, 3, now, 3.7, FIRE); flame(g, 12, T - 8, 7, 2, now, 8.2, FIRE);      // licks off the shoulders, a crown of flame between the horns
+  embers(g, now, 14, 13, 46, .3);
+  const halo = g.createRadialGradient(0, T - 12, 2, 0, T - 12, 28); halo.addColorStop(0, `rgba(255,120,40,${.2 + .06*lava})`); halo.addColorStop(1, 'rgba(255,80,20,0)'); g.fillStyle = halo; g.fillRect(-28, T - 40, 56, 56); };
 export function drawMythicFx(g, key, x, y, sc, fc, now){ const D = FX[key]; if (!D) return;
   g.save(); g.translate(r0(x), r0(y)); g.scale((fc < 0 ? -1 : 1)*sc*.94, sc*.94); D(g, now); g.restore(); }
 
