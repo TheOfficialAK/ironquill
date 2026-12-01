@@ -32,6 +32,7 @@ export function beastAskCard(h, g, W, H, y){ if (h._beastCard === h.hits) return
     T(g, r.t, x + w/2, by + (BTN - 6)/2, !r.ok ? FAINT : def ? GOLD : CREAM, 'center');
     if (r.ok) h.hits.unshift({x: x + 8, y: by - 3, w: w - 16, h: ROW, tip: Q.A ? 'beastHunt' : 'giantBeyond', fn: () => { const said = Q.A ? answerBeast(G, r.v, 'you') : answerGiant(G, r.v, 'you');
       h.note = {text: said === 'pass' ? 'The guild lets it go. Other guilds will hunt it now.' : said ? 'The Company will go.' : 'The moment has passed.', t: 0}; h.onGuild && h.onGuild(); }});
+    else h.hits.unshift({x: x + 8, y: by - 3, w: w - 16, h: ROW, tip: Q.A ? 'beastHunt' : 'giantBeyond', fn: () => { h.note = {text: `Not now: ${r.why}.`, t: 0}; }});      /* (greyed, its tap says why rather than falling through to the card's words, iq-m5-345) */
     by += ROW; for (const l of r.wl){ T(g, l, x + w/2, by - 4, FAINT, 'center'); by += 10; } }
   return y + 8 + ch; }
 export { DIM };
