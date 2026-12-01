@@ -882,7 +882,7 @@ export class WorldView {
           // Guild Quarter under a heavy load; plainFloor)
           const cw = u1 - u0, chh = v1 - v0, G = GROUND.on && (groundReady(d, c0, r0, sig) || performance.now() < deadline) ? groundChunk(d, c0, r0, CH, u0, v0, cw, chh, sig, deadline) : null;
           if (GROUND.on && !G && was){ g.drawImage(was.cv, u0 + ox, v0 + oy); continue; }
-          if (GROUND.on && !G){ plainFloor(g, list.map(([c, r, x, y]) => [c, r, x + u0 + ox, y + v0 + oy])); lowThings(g, (c, r) => { const [x, y] = Sx(c, r); return [x + u0 + ox, y + v0 + oy]; }, c0, r0); continue; }
+          if (GROUND.on && !G){ this.pending = true; plainFloor(g, list.map(([c, r, x, y]) => [c, r, x + u0 + ox, y + v0 + oy])); lowThings(g, (c, r) => { const [x, y] = Sx(c, r); return [x + u0 + ox, y + v0 + oy]; }, c0, r0); continue; }
           const cv = (ck && ck.cv) || document.createElement('canvas'); cv.width = cw; cv.height = chh; const q = cv.getContext('2d'); q.imageSmoothingEnabled = false;
           let painted = false;
           // the painted ground under the explored cells: their diamonds stamped, then the ground drawn into them

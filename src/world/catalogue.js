@@ -82,7 +82,7 @@ M('street', 'peatstack peatbank spoilheap oldadit fallenframe'); M('wall', 'with
 set('peatstack', {aff: ['fen', 'yard'], biomes: ['fen'], space: 1.5}); set('peatbank', {aff: ['fen'], biomes: ['fen'], foot: [2, 1], turn: 4}); set('withyfence', {aff: ['fen'], biomes: ['fen'], turn: 4});
 set('spoilheap', {aff: ['mine', 'working'], biomes: ['ash'], foot: [2, 2]}); set('oldadit', {aff: ['working'], biomes: ['ash'], foot: [2, 2], solo: true}); set('fallenframe', {aff: ['working'], biomes: ['ash'], foot: [2, 2], solo: true});      // a mining and forge town's industry (iq-m5-145: view/citymap.js industry)
 M('home', 'dovecote beehives kennel coop');
-M('building', 'privy shed tower windmill tent lychgate lighthouse');
+M('building', 'privy shed tower windmill tent lychgate lighthouse holdtower');
 M('wall', 'hedge hedgetall wall_lo wall_post fence paling wall_hi');      // (wall_hi: the Quarter's walls raised, iq-m5-276)
 M('decor', 'grave flowerbed topiary column hallcolumn chandelier greathearth strongbox counter oven breadrack dressform clothtable spapool hotspring longtable');
 M('furniture', 'weaponrack armourstand target dummy bannerpole ringrope anvil grindstone hitchrail');
@@ -213,7 +213,7 @@ M('street', 'sluicegate'); set('sluicegate', {aff: ['sluicehouse', 'water'], wet
 M('street', 'reedstack'); set('reedstack', {aff: ['reedstore', 'fen'], foot: [2, 1]});
 // footprints (cells across x and y), and the variant from which a model is turned a quarter (its footprint swaps)
 for (const [id, w, h] of [['fountain_grand', 6, 6], ['fountain', 5, 5], ['fountain_small', 2, 2], ['cross', 2, 2], ['buttercross', 4, 4], ['trough', 2, 1], ['gallows', 2, 3], ['monument', 2, 2],
-  ['haywain', 2, 1], ['wagon', 2, 1], ['marketcart', 2, 1], ['crane', 2, 2], ['dovecote', 2, 2], ['shed', 2, 1], ['lychgate', 2, 1], ['tower', 3, 3], ['windmill', 3, 3], ['spapool', 2, 2], ['hotspring', 2, 2],
+  ['haywain', 2, 1], ['wagon', 2, 1], ['marketcart', 2, 1], ['crane', 2, 2], ['dovecote', 2, 2], ['shed', 2, 1], ['lychgate', 2, 1], ['tower', 3, 3], ['holdtower', 3, 3], ['windmill', 3, 3], ['spapool', 2, 2], ['hotspring', 2, 2],
   ['cartgo', 4, 1], ['coachgo', 4, 1], ['lighthouse', 3, 3], ['oak', 2, 2], ['willow', 2, 2], ['stall', 2, 1], ['hitchrail', 2, 1], ['tent', 2, 2], ['longtable', 2, 1]]) set(id, {foot: [w, h]});
 for (const id of ['trough', 'haywain', 'wagon', 'marketcart', 'shed', 'lychgate', 'longtable', 'washline', 'orecart']) set(id, {turn: 4});
 set('stall', {turn: 5}); set('bench', {foot: [2, 1]});

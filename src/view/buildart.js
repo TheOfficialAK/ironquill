@@ -494,10 +494,12 @@ function guildSpec(b, P, st, seed, h0){
     doors: (b.doors || []).map(([dx, dy, sx, sy]) => ({side: sy === 1 ? 'A' : sx === 1 ? 'B' : null, at: sy === 1 ? dx - b.x + (b.w >= 8 ? 1 : .5) : dy - b.y + (b.h >= 8 ? 1 : .5), two: sy === 1 ? b.w >= 8 : b.h >= 8})).filter(d => d.side)};
   /* a northern guild's own forms (R8 N-RIV): a longhall and steep-roofed outbuildings of timber on stone, carved gable
      horns, no southern quoins, ivy, roses, flower boxes, dormers or buttresses (st.hold the Hoarfast's, st.frontier the Shatter's) */
-  if (st.hold || st.frontier){ Object.assign(SP, {quoins: false, ivy: false, roses: false, flowers: false, dormers: false, buttress: false, porch: false, roof: 'gable', rough: true, timber: !!st.hold});
+  if (st.hold || st.frontier){ Object.assign(SP, {quoins: false, ivy: false, roses: false, flowers: false, dormers: false, buttress: false, porch: false, gallery: false, lamps: false, lancet: false, arched: false, rose: false, cupola: false, ws: 'mull', wsg: 'mull', roof: 'gable', rough: true, timber: !!st.hold});
     SP.hz = Math.round(SP.hz*(st.hold ? .8 : .9)); if (st.hold){ SP.horns = 1; if (b.svc === 'g_great') SP.longhall = 1; } }
   /* the building's masses (BC2, src/world/masses.js), and what its main range gives up to them */
   const MM = massesOf(SP); if (MM.masses.length || Object.keys(MM.over).length){ SP.masses = MM.masses; Object.assign(SP, MM.over); }
+  if (st.hold || st.frontier) Object.assign(SP, {lancet: false, arched: false, rose: false, cupola: false, gallery: false});      /* (the masses' southern glass undone again, R8) */
+  if (st.hold && SP.masses) SP.masses = SP.masses.map(m => m.k === 'tower' ? Object.assign({}, m, {roof: 'pyr', roofMat: 'turf', clock: false, bell: false}) : m);      /* (a hold's towers under steep turf, never crenels or a southern spire, R8) */
   return SP;
 }
 /* the cache key for a guild building: its place, plot, use, tier, condition and how far it is raised (quarters) */

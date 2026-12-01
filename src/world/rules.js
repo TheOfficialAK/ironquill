@@ -407,7 +407,7 @@ export const SCALE = {
   lychgate: {h: [1.5, 2.1], clear: HEAD}, tent: {h: [1, 1.9]}, pavilion: {h: [2.8, 3.8]}, bigtent: {h: [1.4, 2]}, railfence: {h: [.5, .75]}, sentrybox: {h: [1.6, 2.4]}, spearrack: {h: [1.6, 2.6]}, gatebrazier: {h: [.6, 1]}, campdesk: {h: [.4, .9]}, spit: {h: [.6, 1]}, fieldforge: {h: [1.3, 2.2]}, citywall: {h: [2, 2.9]}, citygate: {h: [2.6, 3.6]}, scaffold: {h: [1.3, 1.8]}, stonepile: {h: [.3, .6]},
   blockpile: {h: [.35, .75]}, timberstack: {h: [.3, .65]}, slatestack: {h: [.25, .6]}, mortarboard: {h: [.5, .95]}, limetub: {h: [.25, .55]}, framestack: {h: [.45, .85]}, ginpole: {h: [2, 3.2]}, sawhorse: {h: [.5, .95]}, setline: {h: [.15, .4]},      // a building site's things (iq-m5-198)
   // the great things of a town: as tall as the houses and taller
-  crane: {h: [2.4, 3.2]}, windmill: {h: [3.1, 4.5]}, tower: {h: [2.5, 4.5]}, lighthouse: {h: [4.2, 5.6], across: [3, 3]}, column: {h: [1.6, 2.2]}, hallcolumn: {h: [1.8, 2.6]}, chandelier: {h: [2, 3.2]}, greathearth: {h: [1.4, 2.2]}, bannerpole: {h: [2, 3]},
+  crane: {h: [2.4, 3.2]}, windmill: {h: [3.1, 4.5]}, tower: {h: [2.5, 4.5]}, holdtower: {h: [2.5, 4.5]}, lighthouse: {h: [4.2, 5.6], across: [3, 3]}, column: {h: [1.6, 2.2]}, hallcolumn: {h: [1.8, 2.6]}, chandelier: {h: [2, 3.2]}, greathearth: {h: [1.4, 2.2]}, bannerpole: {h: [2, 3]},
   // trees: a grown tree tops a cottage's eaves, a fruit tree half again a man
   oak: {h: [2.1, 3]}, birch: {h: [1.8, 2.6]}, willow: {h: [1.9, 2.6]}, poplar: {h: [2.2, 3]}, autumntree: {h: [1.7, 2.4]}, blossomtree: {h: [1.5, 2.2]}, fir: {h: [2.1, 3]}, yew: {h: [1.7, 2.3]}, fruittree: {h: [1.25, 1.9]},
   // the low things: hedges, walls and fences (a paddock's rail at a man's waist at most)

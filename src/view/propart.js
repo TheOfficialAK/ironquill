@@ -1200,6 +1200,17 @@ export const MODELS = {
     if (v < 2) s.push(cone(c, c, R - .1, .05, Ht + 2, Ht + 46, 'slate'), cyl(c, c, .04, Ht + 46, Ht + 54, 'iron'));
     for (const z of [22, 46]) s.push(box(c + .3, c + R - .05, z, c + .45, c + R + .02, z + 9, 'soot', {noLine: true}), box(c + R - .05, c + .1, z + 6, c + R + .02, c + .25, z + 15, 'soot', {noLine: true}));
     return {w: 3, h: 3, solids: s, perch: v < 2 ? [] : [[c - R, c + R, Ht + 10, c + R, c + R, Ht + 10]]}; },
+  // a northern hold's wall tower (R8 N-RIV, the Rime Oath): a fellstone foot, a square body of dark pine logs laid
+  // corner over corner, a fighting gallery of planks round its top under a steep pyramid of turf-and-shingle with a
+  // carved finial, its arrow slits shuttered
+  holdtower: (v) => { const s = [], c = 1.5, R = 1.25, H = 54;
+    s.push(box(c - R - .1, c - R - .1, 0, c + R + .1, c + R + .1, 9, 'basalt', {dots: ['rime', .02]}));
+    for (let z = 9, k = 0; z < H; z += 4, k++) s.push(box(c - R - (k % 2 ? .08 : 0), c - R - (k % 2 ? 0 : .08), z, c + R + (k % 2 ? .08 : 0), c + R + (k % 2 ? 0 : .08), z + 4, k % 3 ? 'bark' : 'pittimber'));
+    s.push(box(c - R - .22, c - R - .22, H, c + R + .22, c + R + .22, H + 2, 'pittimber'));
+    for (const [x, y] of [[c - R - .2, c - R - .2], [c + R + .1, c - R - .2], [c - R - .2, c + R + .1], [c + R + .1, c + R + .1]]) s.push(box(x, y, H + 2, x + .1, y + .1, H + 10, 'bark'));
+    s.push(cone(c, c, R + .5, .06, H + 9, H + 40, v % 2 ? 'turf' : 'bark', {sides: 4}), cyl(c, c, .06, H + 40, H + 47, 'pittimber'));
+    for (const z of [20, 36]) s.push(box(c + .25, c + R - .02, z, c + .45, c + R + .04, z + 8, 'soot', {noLine: true}), box(c + R - .02, c - .2, z + 4, c + R + .04, c, z + 12, 'soot', {noLine: true}));
+    return {w: 3, h: 3, solids: s}; },
   // a lighthouse at the head of a great port's mole (3x3, view/citymap.js METRO): a round tapering tower of whitewashed
   // stone banded red, its door at the foot, a gallery with an iron rail, the lantern lit inside its iron frame, a slate
   // cap and a vane; taller than any wall tower, so it is seen from the whole harbour

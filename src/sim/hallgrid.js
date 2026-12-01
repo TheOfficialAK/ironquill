@@ -343,12 +343,14 @@ export function buildHall(g, opts){
       for (const pr of cols) for (const y of rows) for (const x of pr) blocks.push([x, y]);
       const nb = LK ? (c === 1 ? 2 : c === 2 ? Math.ceil(rows.length/2)*2 : rows.length*2) : Math.min(blocks.length, c === 1 ? 4 : Infinity, 2*Math.ceil(hallSeats(g)/(2*HALL_SEATS.per)));
       if (LK && LK.tables !== 'rows') hallTables(LK.tables, mid, SY, HB, put);      // their own way of sitting at table (iq-m5-276)
-      if (LK && LK.tables === 'trade'){      /* (a merchants' trading floor, R8: the ledgers by the counting table at the head, a row of scale stations, bales and crates stacked in bays down both walls, ore sacks and star-glass heaped by the door, the aisles clear) */
-        put('f_desk', mid - 2, TrY + 1); put('f_desk', mid + 3, TrY + 1);
-        for (const x of [mid - 6, mid - 3, mid + 4, mid + 7]) put('tradescales', x, SY + 3);
-        for (let y = SY + 6, k = 0; y <= HB - 6; y += 2, k++) for (const x of [NAVx, NAVx + GW - 2]){ if (k % 3 === 2) continue; if (k % 2) put('tradebales', x, y); else { put('icrate', x, y); put('icrate', x + 1, y); } }
-        for (let y = SY + 7, k = 0; y <= HB - 7; y += 4, k++){ put(k % 2 ? 'tradebales' : 'icrate', mid - 5, y); if (!(k % 2)) put('icrate', mid - 4, y); put(k % 2 ? 'icrate' : 'tradebales', mid + 5, y); if (k % 2) put('icrate', mid + 6, y); put('f_sacks', k % 2 ? mid - 4 : mid + 6, y + 1); }      /* (islands of stock either side of the clear middle aisle) */
-        for (const [t, x] of [['f_sacks', mid - 5], ['f_sacks', mid - 4], ['f_sacks', mid - 3], ['starshard', mid + 4], ['icrate', mid + 5], ['orecart', mid + 6]]) put(t, x, HB - 3); }
+      if (LK && LK.tables === 'trade'){      /* (a busy merchants' trading floor, R8 (the user, 1 Dec: "abysmal and empty"): the ledgers, coin boxes and lamps by the counting table at the head, a row of scale stations with sacks waiting, the nave filled with stacks of bales, crates and barrels in blocks with aisles between and the middle way clear, shelves of samples down one gallery and barrels down the other, the loading floor by the door with its cart, the ore and the star-glass) */
+        put('f_desk', mid - 2, TrY + 1); put('f_desk', mid + 3, TrY + 1); put('icrate', mid - 3, TrY + 1); put('f_candles', mid + 4, TrY + 1); put('oillamp', mid - 4, TrY + 1); put('oillamp', mid + 5, TrY + 1);
+        for (const x of [mid - 7, mid - 4, mid + 5, mid + 8]){ put('tradescales', x, SY + 3); put('f_sacks', x, SY + 4); }
+        const STACK = ['tradebales', 'cratestack', 'barrelstack', 'icrate'];
+        for (let y = SY + 6, j = 0; y <= HB - 6; y += 3, j++) for (const [x0, x1] of [[NAVx, mid - 2], [mid + 3, NAVx + GW - 1]]) for (let x = x0, k = 0; x <= x1 - 1; x += 3, k++){
+          const t = STACK[(j*3 + k + (x > mid ? 1 : 0)) % STACK.length]; if (!put(t, x, y)) put('icrate', x, y); put(k % 2 ? 'f_sacks' : 'f_barrels', x, y + 1); if (t === 'icrate') put('icrate', x + 1, y); }
+        for (let y = SY + 2; y < HB - 2; y += 2){ put('goodsshelf', LAx, y); put(y % 4 ? 'f_barrels' : 'barrelstack', RAx + GAL - 1, y); }
+        for (const [t, x] of [['f_sacks', mid - 7], ['f_sacks', mid - 6], ['f_sacks', mid - 5], ['starshard', mid - 4], ['f_cart', mid + 4], ['orecart', mid + 6], ['icrate', mid + 8]]) put(t, x, HB - 3); }
       else if (LK && LK.extra && LK.extra.great){ const at = [[mid - 2, TrY], [mid + 3, TrY], [mid - 3, TrY + 1], [mid + 4, TrY + 1], [LAx + 1, SY + 1], [RAx + GAL - 2, SY + 1], [LAx + 1, HB - 3], [RAx + GAL - 2, HB - 3]];      /* (its ways' and its country's own pieces about the head of the hall, R8: lookExtra never reached the great hall) */
         LK.extra.great.forEach((type, i) => { for (let k = 0; k < at.length; k++){ const [x, y] = at[(i + k) % at.length]; if (put(type, x, y)) { at.splice((i + k) % at.length, 1); break; } } }); }
       else blocks.slice(0, nb).forEach(([x, y]) => { put('f_table', x, y); put('f_table', x, y + 1); put('f_bench', x - 1, y); put('f_bench', x - 1, y + 1); put('f_bench', x + 1, y); put('f_bench', x + 1, y + 1); });
@@ -585,7 +587,7 @@ export function buildHall(g, opts){
   if (r >= 1){ place('brazier', GATE.x - 1, gb); place('brazier', GATE.x + GATE.w, gb); }
   if (r >= 4 && c >= 3){ place('f_standard', GATE.x - 2, gb); place('f_standard', GATE.x + GATE.w + 1, gb); }
   // lamps along the avenue once the hall is cared for
-  if (c >= 3) for (let y = SY(OY + MY(46)); y < gy - 2; y += 5){ put('f_lamp', GATE.x - 1, y, {light: 'lamp'}); put('f_lamp', GATE.x + GATE.w, y, {light: 'lamp'}); }
+  if (c >= 3) for (let y = SY(OY + MY(46)); y < gy - 2; y += 5){ { const NL = LK && /^(hoarfast|shatter)$/.test(LK.country); put(NL ? 'firebasket' : 'f_lamp', GATE.x - 1, y, {light: NL ? 1 : 'lamp'}); put(NL ? 'firebasket' : 'f_lamp', GATE.x + GATE.w, y, {light: NL ? 1 : 'lamp'}); } }
   // ---------------- the low wall round the estate: broken in the ruin, patched at rank E, whole from rank D, posts at C
   const broken = fortT ? 0 : [.42, .2, 0][Math.min(2, r)], gateCell = (x, y) => y === gy && x >= GATE.x && x < GATE.x + GATE.w;
   const wallSeg = (x, y, v) => { if (gateCell(x, y)) return; if (towers && y === gy && (x >= GATE.x - 3 && x < GATE.x + GATE.w + 3)) return;
@@ -986,7 +988,7 @@ function lookGrounds(LK, o){
   for (const v of LK.towers || []){ const per = 2*(WALL_RING.w + WALL_RING.h), s = Math.floor(v*per), side = s < WALL_RING.w ? 0 : s < WALL_RING.w + WALL_RING.h ? 1 : s < 2*WALL_RING.w + WALL_RING.h ? 2 : 3;
     const tx = side === 0 ? WALL_RING.x + Math.min(s, WALL_RING.w - 3) : side === 2 ? WALL_RING.x + Math.min(s - WALL_RING.w - WALL_RING.h, WALL_RING.w - 3) : side === 1 ? WALL_RING.x + WALL_RING.w - 3 : WALL_RING.x;
     const ty = side === 0 ? WALL_RING.y : side === 2 ? WALL_RING.y + WALL_RING.h - 3 : WALL_RING.y + Math.min(Math.max(0, side === 1 ? s - WALL_RING.w : s - 2*WALL_RING.w - WALL_RING.h), WALL_RING.h - 3);
-    if (side === 2 && Math.abs(tx - GATE.x) < GATE.w + 4) continue; putV('tower', tx, ty, 1, {why: 'structure'}); }
+    if (side === 2 && Math.abs(tx - GATE.x) < GATE.w + 4) continue; putV(LK.country === 'hoarfast' ? 'holdtower' : 'tower', tx, ty, 1, {why: 'structure'}); }
   // the square's centrepiece by their ways, beside the way across
   put(LK.centre, SQUARE.x + 1, SQUARE.y + 2) || put(LK.centre, SQUARE.x + SQUARE.w - 2, SQUARE.y + 2);
   if (rooms.court) rooms.court.name = 'Their square';

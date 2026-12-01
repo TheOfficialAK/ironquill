@@ -26,7 +26,7 @@ require('fs').mkdirSync(OUT, {recursive: true});
     const rooms = await p.evaluate(() => { const r = window.__iq.raidRun; if (!r) return null; const R = r.d.rooms; const by = id => { const x = (R || []).find(q => q.id === id) || null; return x ? [x.x + x.w/2, x.y + x.h/2] : null; };
       return {great: by('great'), gate: r.d.raid.entry, yard: by('orchard') || by('garden'), tavern: by('tavern'), trophy: by('trophy'), W: r.d.W, H: r.d.H}; });
     if (!rooms){ console.log('no raid run'); continue; }
-    const shots = [['wide', [rooms.great[0], rooms.great[1] + 8], .55], ['great', rooms.great, 1.4], ['gate', [rooms.gate[0], rooms.gate[1] - 9], 1.1], ['room', rooms.tavern || rooms.trophy, 1.5], ['yard', rooms.yard, 1.2]];
+    const shots = [['wide', [rooms.great[0], rooms.great[1] + 8], .55], ['great', rooms.great, 1.4], ['gate', [rooms.gate[0], rooms.gate[1] - 9], 1.1], ['room', rooms.tavern || rooms.trophy, 1.5], ['yard', rooms.yard, 1.2], ['walls', [rooms.great[0] + 4, rooms.great[1] + 10], .65]];
     for (const [n, pt, z] of shots){ if (!pt) continue; await p.evaluate(([pt, z]) => { const q = window.__iq; q.raidCam.follow = null; q.raidCam.free = pt.slice(); q.zoom(z, 'hall'); }, [pt, z]); await p.waitForTimeout(+(process.env.SETTLE || 1600));
       await p.screenshot({path: `${OUT}/hall${i}_${n}.png`}); }
   }

@@ -25,8 +25,8 @@ export const HALL_STONE = {
   downs:  {ramp: ['#dadada', '#9e9eaa', '#707080', '#4c4c5e', '#30303e'], mortar: '#c8c2b0', ch: 3, bl: [3, 5], chips: .5, lichen: .35, fx: {ring: 1}},
   cinder: {ramp: ['#7a746f', '#615c5b', '#4c4749', '#38343a', '#232027'], mortar: '#1c191e', ch: 8, bl: [10, 16], soot: .45, cracks: .4, chips: .3, fx: {ring: 2, slit: 1}},
   fells:  {ramp: ['#d6d0cc', '#b2aaa6', '#8c8482', '#66605f', '#433f40'], ch: 9, bl: [9, 15], rime: true, lichen: .45, cracks: .3, fx: {slit: 1, ring: 1}},
-  hoarfast: {ramp: ['#c8d0d8', '#a0aab6', '#7a8492', '#56606e', '#363e4a'], ch: 8, bl: [10, 16], rime: true, cracks: .3, chips: .25, fx: {slit: 1, ring: 1}},      /* (blue-grey basalt under rime, R8) */
-  shatter:  {ramp: ['#e0a080', '#c07e60', '#9a5e46', '#704232', '#4a2a22'], ch: 6, bl: [7, 12], cracks: .45, chips: .4, soot: .15, fx: {ring: 1}}};      /* (red grit-stone, R8) */
+  hoarfast: {ramp: ['#8a7058', '#6c5644', '#523f32', '#3a2c22', '#221812'], planks: true, rime: true, damp: .2, fx: {}},      /* (a northern hold's dark timber walls, planked and rimed at the foot, R8) */
+  shatter:  {ramp: ['#d49878', '#b07658', '#8a5842', '#643c2e', '#40261e'], ch: 6, bl: [6, 11], lichen: .2, cracks: .35, chips: .35, soot: .15, fx: {ring: 1}}};      /* (rough dry-stone of the Shatter's red grit, R8) */
 /* the pieces of each country hung among a guild's own (view/walldeco.js) */
 const FITTED = {heart: ['wd_window', 'wd_portrait'], weald: ['wd_antlers', 'wd_pelt'], fen: ['wd_eeltrap', 'wd_reeds'], downs: ['wd_shelf', 'wd_herbs'], cinder: ['wd_lamps', 'wd_tools'], fells: ['wd_antlers', 'wd_pelt'], hoarfast: ['wd_oars', 'wd_pelt'], shatter: ['wd_tools', 'wd_map']};
 const hx = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
@@ -48,7 +48,7 @@ export function dressRival(run, g){
   d.sky = new Uint8Array(W*H).fill(1); for (let y = 0; y < H; y++) d.sky.fill(0, y*W + Math.max(0, Math.min(W, zx)), (y + 1)*W);
   for (const b of built) for (let y = b.y; y < b.y + b.h; y++) d.sky.fill(0, y*W + b.x, y*W + b.x + b.w);
   // the ground of its country
-  if (L.ground === 'snow'){ d.snow = new Uint8Array(W*H); for (let i = 0; i < W*H; i++){ if (!d.sky[i] || d.tiles[i] !== 1) continue; const x = i % W, y = (i / W) | 0; d.snow[i] = d.fk[i] === 4 ? (hsh(x, y, 5) < .08 ? 2 : 1) : 3; } }
+  if (L.ground === 'snow'){ d.snow = new Uint8Array(W*H); for (let i = 0; i < W*H; i++){ if (!d.sky[i] || d.tiles[i] !== 1) continue; const x = i % W, y = (i / W) | 0; d.snow[i] = d.fk[i] === 4 ? (hsh(x, y, 5) < .08 ? 2 : 1) : 2; } }      /* (its lanes and square trodden snow, never setts showing in squares, R8) */
   else if (L.ground === 'cinder'){ d.cinder = 1; d.ash = new Uint8Array(W*H); for (let i = 0; i < W*H; i++){ if (d.tiles[i] !== 1 || i % W >= zx) continue; const x = i % W, y = (i / W) | 0, r = hsh(x, y, 6); d.ash[i] = r < .1 ? 2 : r < .35 ? 1 : 0; } }
   if (L.ground === 'grit') d.north = 'shatter';      // the Shatter's red grit, as its towns have it (view/ground.js NEARTH, R8 N-RIV)
   setGroundLook(d, L.ground === 'fen' ? {tint: [92, 112, 78, .16]} : L.ground === 'moss' ? {tint: [96, 124, 70, .12]} : null);      // (and the ground's reading of this floor made afresh, with its snow or ash)
