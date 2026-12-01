@@ -2,8 +2,8 @@
    The day a hero reaches level 100 they are at the height of their craft and their own quest waits (sim/ownquest.js).
    Finishing it makes them Ascended, Ascension I; from then the XP they bank past 100 (h.xp, kept since level 100 and
    never read before, so what was banked before the quest counts) fills the next rank. The first step costs about a
-   level's XP at 99, each 15% more, ten steps together as much as levels 1 to 100 (the tenth the first endless rank);
-   past X the ranks go on at that cost, a count only.
+   level's XP at 99, each 16.2% more, the nine from I to X together as much as levels 1 to 100; past X the ranks go on
+   at the last step's cost, a count only.
    Each rank II to X gives a mark: half a level perk (the same table, sim/people.js), three on offer, the hero's leaning
    first, at most two of the same; you may choose instead on the hero page. Titles: "the Ascended" at I, the hero's
    epithet at III (from their quest). Kept off the three-month road: no renown, the guild's level, item power and the
@@ -16,12 +16,14 @@ import { changePathForm } from './pathforms.js';
 import { trePrice, trePay, stewardMay, fixTreasury } from './treasury.js';
 import { affixRange } from './items.js';
 
-export const ASC = {step: 1.15, ranks: 10, mark: .5, twice: 2, crown: 5};
+export const ASC = {step: 1.162, ranks: 10, mark: .5, twice: 2, crown: 5};
 /* the ten together as much XP as levels 1 to 100 */
 let TOTAL = 0, R1 = 0;      /* (worked out on first use: realm.js is still loading when this module is read) */
 const base = () => { if (!R1){ TOTAL = Array.from({length: MAX_LV - 1}, (_, i) => xpNeed(i + 1)).reduce((a, b) => a + b, 0);
-  R1 = TOTAL / Array.from({length: ASC.ranks}, (_, i) => Math.pow(ASC.step, i)).reduce((a, b) => a + b, 0); } return R1; };
-export const rankCost = k => Math.round(base() * Math.pow(ASC.step, Math.min(k, ASC.ranks) - 1));
+  R1 = TOTAL / Array.from({length: ASC.ranks - 1}, (_, i) => Math.pow(ASC.step, i)).reduce((a, b) => a + b, 0); } return R1; };
+/* the step from rank k to k + 1: the nine from I to X together what levels 1 to 100 cost (the first about a level at 99,
+   each 16.2% more); past X every rank at the last step's cost */
+export const rankCost = k => Math.round(base() * Math.pow(ASC.step, Math.min(k, ASC.ranks - 1) - 1));
 export const ascTotal = () => (base(), TOTAL);
 
 /* the marks: half of each perk that is a share (never the dice's spot or save) */
@@ -122,4 +124,5 @@ export const ASC_TIPS = {
   ascRite: AT('An Ascension rite', 'A feast for each rank a hero takes: the household, the hero\'s banner and colours.', 'Looks and the guild\'s pride only; it gives no power.', 'Kept at Frostwold\'s great fire when the Company rests there, else the hall\'s chapel: HOLD THE RITE on the hero\'s page, or the Steward keeps it under the Build Purse.'),
   ascFinish: AT('Rime- and star-forged', 'A northern smith\'s finish on a legendary or ancestral piece an Ascended hero wears.', 'One affix set to the top of its own range, never past it, and a look of its own.', 'With the Company resting at Frostwold (rime) or Starfall (star), tap the piece on the Ascended hero\'s page.'),
   ascStones: AT('Steinholt\'s stones', 'A runestone by Steinholt for each Ascended hero, their own quest cut on it.', 'The guild\'s memory of each hero\'s road north.', 'Raised when a hero finishes their own quest; they stand on the realm map by Steinholt.'),
+  ascOwnPlay: AT('A hero\'s own quest', 'The quest that makes a hero at 100 Ascended.', 'Ascension I.', 'The Company\'s heroes play it out together, by Osric\'s card. Any other hero goes north alone and it is settled by the odds a few days after they reach 100. Seat a hero in the Company first to walk theirs with them.'),
   ascHeight: AT('At the height of their craft', 'A hero at level 100 whose own quest has not been done yet.', 'Their own quest is the door to Ascension.', 'Take it up in the quest book under A HERO\'S OWN. Until then the XP they earn is banked.')};

@@ -34,6 +34,11 @@ let NIGHT = false;
 export function setNight(n){ NIGHT = !!n; }
 /* the banners taken in raids (iq-m5-276, the M6 design's addition 27): each [cols, charge], hung in the great hall */
 let TAKEN = [], TAKEN_KEY = '';
+/* Ascension's own (R9): each Ascended hero's banner in the great hall from VII, their likeness in the hall of heroes from
+   X; each [calling colour, path colour, emblem, skin, hair, rank], set by the hall's view (view/hallmap.js) */
+let ASCW = [], ASCW_KEY = '';
+export function setAscWall(list){ ASCW = list || []; ASCW_KEY = ASCW.map(a => a.join(',')).join('|'); }
+export const ascWallCount = () => ASCW.length;
 export function setTaken(list){ TAKEN = (list || []).map(b => [b.cols || ['#444444', '#cccccc'], b.charge || 'none']); TAKEN_KEY = TAKEN.map(b => b[0].join('') + b[1]).join('|'); }
 export function setArms(design, cols){ const key = (design ? design.div + '/' + design.em : '') + ':' + (cols || []).join(''); if (key === ARMS.key) return; ARMS = {design: design || ARMS.design, cols: cols || ARMS.cols, key}; }
 
@@ -166,6 +171,23 @@ const PIECES = {
     P.line(x0 + 2, y0 + 3, x0 + 18, y0 + 12, R.blue[2]); P.line(x0 + 6, y0 + 13, x0 + 15, y0 + 4, R.parch[3]); P.line(x0 + 4, y0 + 7, x0 + 20, y0 + 7, R.parch[3]);
     for (const [x, y] of [[5, 4], [9, 10], [3, 12]]){ P.p(x0 + x, y0 + y, R.green[2]); P.p(x0 + x + 1, y0 + y, R.green[2]); P.p(x0 + x, y0 + y - 1, R.green[1]); }
     for (const [x, y, C] of [[12, 6, R.red], [16, 10, R.red], [7, 8, R.gold]]){ P.p(x0 + x, y0 + y, C[1]); P.p(x0 + x, y0 + y - 1, C[0]); } } },
+  // an Ascended hero's own banner (R9, Ascension VII): a long swallowtail in their calling's colour with their path's
+  // colour and emblem, a crown of light in gold at its head, a gold pip down its edge for each rank from VII
+  wd_ascbanner: {span: 1, hang: [3, 34], draw(P, v){ const A = ASCW[v | 0] || ['#e8b04a', '#5a3a2a', 'star', '#d8a07a', '#44301e', 7];
+    P.r(1, 3, 14, 1, R.gold[2], R.gold[4]); P.p(0, 3, R.gold[0], R.gold[4]); P.p(15, 3, R.gold[0], R.gold[4]); P.p(7, 2, R.gold[1]); P.p(8, 2, R.gold[1]); P.outline();
+    const S = cloth({div: 'pale', em: A[2]}, [A[0], A[1]], 10, 27, 'tail'); P.c.drawImage(S, 3, 4);
+    for (const [x, y] of [[6, 6], [8, 5], [10, 6], [6, 7], [7, 7], [8, 7], [9, 7], [10, 7]]) P.p(x, y, y < 7 ? R.gold[0] : R.gold[2]);      // the crown of light at its head
+    for (let i = 0; i < Math.min(4, Math.max(1, (A[5] | 0) - 6)); i++) P.p(12, 10 + i*3, R.gold[1]); } },
+  // an Ascended hero's likeness (R9, Ascension X): a tall full-length portrait in a gilt frame lit from within, the hero
+  // standing in their calling's colour under a crown of light, their own skin and hair
+  wd_asclikeness: {span: 1, hang: [5, 31], draw(P, v){ const A = ASCW[v | 0] || ['#e8b04a', '#5a3a2a', 'star', '#d8a07a', '#44301e', 10], x0 = 2, y0 = 6, w = 12, h = 22;
+    P.ring(x0, y0, w, h, R.gold, R.gold[4]);
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++){ const d = Math.abs(x - w/2) + Math.abs(y - 5)*.6; P.p(x0 + x, y0 + y, d < 3 ? '#5a4a3a' : d < 6 ? R.dark[2] : R.dark[3]); }      // the dark ground, lit round the head
+    for (const [x, y] of [[4, 2], [6, 1], [8, 2], [5, 3], [6, 3], [7, 3]]) P.p(x0 + x, y0 + y, y < 3 ? '#fffbe8' : R.gold[1]);      // the crown of light
+    P.r(x0 + 5, y0 + 4, 3, 3, A[3]); P.r(x0 + 5, y0 + 4, 3, 1, A[4]); P.p(x0 + 4, y0 + 5, A[4]);      // the head, the hair
+    P.r(x0 + 3, y0 + 7, 7, 8, A[0]); P.r(x0 + 3, y0 + 7, 1, 8, A[1]); P.r(x0 + 9, y0 + 7, 1, 8, A[1]); P.p(x0 + 6, y0 + 8, R.gold[1]);      // the body in the calling's colour, the path's edge, a brooch
+    P.r(x0 + 4, y0 + 15, 2, 4, R.dark[1]); P.r(x0 + 7, y0 + 15, 2, 4, R.dark[1]);      // standing
+    P.p(x0 + 1, y0 + 1, R.gold[0]); P.p(x0 + w - 2, y0 + 1, R.gold[0]); } },
   // a portrait in a gilt frame: a founder of the guild, dark ground, the face lit
   wd_portrait: {span: 1, hang: [10, 26], draw(P, v){ const x0 = 3, y0 = 10, w = 10, h = 13; P.ring(x0, y0, w, h, R.gold, R.gold[4]);
     for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) P.p(x0 + x, y0 + y, y < 5 ? R.dark[2] : R.dark[3]);
@@ -341,7 +363,7 @@ export { WALL as WALL_PX };
 /* a piece painted face-on, with its cast shadow on the wall (the light from the upper left: below and to the right), and
    the west wall's face (R) a step darker, as the wall's own sprite is (it faces away from the light) */
 const ART = new Map();
-function pieceArt(type, v, face){ const key = type + ':' + v + ':' + face + ':' + ARMS.key + ((type === 'wd_window' || type === 'wd_rose') && NIGHT ? ':n' : '') + (type === 'wd_taken' ? ':' + TAKEN_KEY : ''); let A = ART.get(key); if (A) return A;
+function pieceArt(type, v, face){ const key = type + ':' + v + ':' + face + ':' + ARMS.key + ((type === 'wd_window' || type === 'wd_rose') && NIGHT ? ':n' : '') + (type === 'wd_taken' ? ':' + TAKEN_KEY : '') + (type === 'wd_ascbanner' || type === 'wd_asclikeness' ? ':' + ASCW_KEY : ''); let A = ART.get(key); if (A) return A;
   const D = PIECES[type]; if (!D) return null; const w = FACE*D.span, P = painter(w, WALL); D.draw(P, v | 0);
   const out = mk(w, WALL), c = out.getContext('2d');
   const sh = mk(w, WALL), s = sh.getContext('2d'); s.drawImage(P.cv, 0, 0); s.globalCompositeOperation = 'source-in'; s.fillStyle = SHADOW; s.fillRect(0, 0, w, WALL);

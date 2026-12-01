@@ -40,6 +40,14 @@ import { seasonTag, makeSpec, painted, isPainted, guildKey } from './buildart.js
 import { guildPole } from './bannerart.js';      // the guild's banner on its poles (iq-m5-066e)
 import { footOf, isTree, as3d, inside3d, isSolid, lightSpec, lightOf, faced } from '../world/catalogue.js';
 import { setArms, setNight, setTaken } from './walldeco.js';      // the guild's arms on its shields and tapestries (iq-m5-073)
+import { setAscHang } from './hallrooms.js';
+import { setAscWall } from './walldeco.js';
+/* an Ascended hero's own colours for their banner and likeness (R9): the calling's, the path's form's, an emblem by path,
+   skin and hair from their name */
+const ASC_CALL = {knight: '#e8b04a', ranger: '#4e8a3a', mage: '#3a64b0', cleric: '#e8e8f4', paladin: '#d8a83a', berserker: '#b8402a', rogue: '#5a5a6a', warlock: '#4a7a3a', bard: '#b05a8a'};
+const ASC_EM = {guardian: 'tower', warlord: 'sword', templar: 'crown', lightwarden: 'sun', bloodrager: 'wolf', ravager: 'skull', beastmaster: 'stag', sharpshooter: 'raven', assassin: 'moon', trickster: 'rose', pyromancer: 'anvil', frostweaver: 'star', oracle: 'key', inquisitor: 'sun', demonologist: 'skull', hexblade: 'moon', skald: 'raven', minstrel: 'rose'};
+const ASC_PATH = {guardian: '#c8d6e8', warlord: '#ffc860', templar: '#ffeebe', lightwarden: '#ffd66e', bloodrager: '#dc2e34', ravager: '#ff8034', beastmaster: '#aadcff', sharpshooter: '#ff5c48', assassin: '#8ce860', trickster: '#c896ff', pyromancer: '#ff7828', frostweaver: '#aae2ff', oracle: '#d6ceff', inquisitor: '#ffdc8c', demonologist: '#be60ff', hexblade: '#7ed660', skald: '#ffce82', minstrel: '#aaf0be'};
+const ascLook = (n, h, r) => { let x = 7; for (const c of n) x = (x*31 + c.charCodeAt(0)) >>> 0; return [ASC_CALL[h.cls] || '#e8b04a', ASC_PATH[h.sub] || '#5a3a2a', ASC_EM[h.sub] || 'star', ['#f0c8a0', '#d8a07a', '#b07850', '#8a5a3a'][x % 4], ['#2c1e18', '#a87a24', '#644428', '#aaa4b0'][(x >> 2) % 4], r]; };
 import { furnishRooms, layRugs, hangWalls, setFinishes, setFameWall, setTakenWall, greatHall, lodgingExtras, wallHearths } from './hallrooms.js';
 import { feastHall } from './feasthall.js';
 import { dressVault, vaultKey } from './vaultdress.js';      // the treasure room filled by what it truly holds (iq-m5-311)      // every room furnished, its back walls hung (iq-m5-073)
@@ -958,6 +966,10 @@ export class HallMap {
     { const fk = fameKey(g); if (fk !== this.fameK){ this.fameK = fk; setFameWall(wallOf(g)); if (key === this.key && this.L) this.rehang(); } }
     // the banners taken in raids (iq-m5-276, addition 27): a new one hung, or one a rival won back taken down, re-hangs the walls only
     { const TB = (((g.realm && g.realm.war) || {}).banners || []).concat((((g.realm && g.realm.tourney) || {}).banners || []).map(b => ({by: 'tourney' + b.day, cols: ['#b8862a', '#f2e6b8'], charge: 'none'}))), tk = TB.map(b => b.by).join();      /* (the Guild Tourney's banners hang beside those taken in raids, iq-m5-344) */ if (tk !== this.takenK){ this.takenK = tk; setTaken(TB.slice(-4)); setTakenWall(Math.min(4, TB.length)); if (key === this.key && this.L) this.rehang(); } }
+    // Ascension's own (R9): each Ascended hero's banner in the great hall from VII, their likeness in the hall of heroes from X
+    { const H = Object.entries(g.heroes || {}).map(([n, h]) => [n, h, (h.asc && h.asc.rank) || 0]).filter(x => x[2] >= 7).sort((a, b) => b[2] - a[2] || (a[0] < b[0] ? -1 : 1));
+      const B = H.slice(0, 2), X = H.filter(x => x[2] >= 10).slice(0, 2), ak = B.concat(X).map(x => x[0] + x[2] + (x[1].sub || '')).join();
+      if (ak !== this.ascK){ this.ascK = ak; setAscWall(B.concat(X).map(([n, h, r]) => ascLook(n, h, r))); setAscHang(B.length, X.length); if (key === this.key && this.L) this.rehang(); } }
     // after a raid on the hall (iq-m5-276, addition 31): the damage seen until it is mended, with the masons at the gate and the household sweeping up
     { const A = ((g.realm && g.realm.raids) || {}).after; this.after = A && (g.clock || 0) < A.until ? A : null; }
     if (key !== this.key){ { const was = this.sites || [], now = sitesOf(g, null); if (was.some(q => !now.some(n => n.room === q.room)) && this.key) this.justDone = {until: (g.clock || 0) + DAY}; }      // a room, wing or the memorial just finished: talked about for a day (iq-m5-198)

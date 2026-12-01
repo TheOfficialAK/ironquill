@@ -112,23 +112,81 @@ for p in PATHS:
     save('asc_mantle_' + p, mantle(p, False)); save('asc_mantle_' + p + '_bk', mantle(p, True))
 # ---- Ascension X: a crown of light over the head, each calling's own shape (the light's colour the calling's)
 CALL = {'knight': '#e8b04a', 'paladin': '#f6cc58', 'berserker': '#e8603a', 'ranger': '#7fd06a', 'rogue': '#c0c0d0', 'mage': '#6aa8f0', 'warlock': '#8ad060', 'cleric': '#f0f0ff', 'bard': '#e896c8'}
-def crown(cls, back):
-    R = ramp(CALL[cls]); im = canvas(H + 6); S = []      # (six rows above the figure's canvas: the crown floats over the head)
-    ring = [(x, 2) for x in range(8, 19)] + [(7, 3), (19, 3)]      # a band of light floating over the head
-    if cls == 'knight': S = ring + [(x, y) for x in (8, 11, 13, 15, 18) for y in (0, 1)]      # a ring of upright blades
-    elif cls == 'paladin': S = [(x, y) for x in range(6, 21) for y in range(-1, 5) if 30 <= (x - 13)**2*1 + (y - 2)**2*9 <= 52]      # a sun-ring
-    elif cls == 'berserker': S = ring + [(7, 2), (6, 1), (6, 0), (5, -1), (19, 2), (20, 1), (20, 0), (21, -1), (10, 1), (13, 0), (16, 1)]      # horns of flame
-    elif cls == 'ranger': S = ring + [(8, 1), (7, 0), (8, -1), (6, 0), (18, 1), (19, 0), (18, -1), (20, 0), (11, 1), (15, 1)]      # antlers of light
-    elif cls == 'rogue': S = [(x, 3) for x in range(8, 19)] + [(13, 2), (12, 2), (14, 2), (13, 1)]      # a thin shadow diadem, one point
-    elif cls == 'mage': S = [(x, y) for x in range(5, 22) for y in range(0, 5) if 22 <= (x - 13)**2 + (y - 2)**2*12 <= 70 and (x + y) % 3]      # a rune ring, broken in runes
-    elif cls == 'warlock': S = [(x, 2) for x in range(9, 18)] + [(8, 1), (8, 0), (9, -1), (18, 1), (18, 0), (17, -1)]      # a violet horned halo
-    elif cls == 'cleric': S = ring + [(13, -2), (13, -1), (13, 0), (13, 1), (9, 0), (10, 1), (17, 0), (16, 1), (6, 2), (20, 2)]      # a halo with rays
-    elif cls == 'bard': S = ring + [(9, 1), (11, 1), (15, 1), (17, 1), (10, 0), (16, 0), (13, 0), (13, -1), (14, -1)]      # a laurel with a note
-    S = [(x, y - 1 + 6) for (x, y) in S]      # (the band a row over the head's top, y 3: on this canvas six rows lower)
-    if back: S = [(x, y + 1) for (x, y) in S if not (cls == 'rogue' and y < 4)]      # from behind: the same, set a row lower over the crown of the head
-    S = set(S); dots(im, [q for q in S if (q[0] - 1, q[1]) not in S or (q[0], q[1] - 1) not in S], R[3]); dots(im, [q for q in S if (q[0] - 1, q[1]) in S and (q[0], q[1] - 1) in S], R[2])      # light, not cloth: its lit tones only
-    dots(im, [q for q in S if (q[0]*7 + q[1]*3) % 5 == 0], (255, 250, 230))      # glints of light
+# The crown of light, worn (redone after review): a ring round the head in depth, its far arc drawn before the hair (so
+# the hair and helm cover it) and its near arc with the tines after the helm; banded in four tones of the calling's
+# light, a white-hot core along its top edge; tall tines in each calling's own shape, the far ones shorter and dimmer.
+# From behind the two swap their part (the far arc is then the brow), so each layer's back is the same arc seen so.
+TOP = 8      # rows above the figure's canvas, for the tines
+HOT = (255, 252, 236)
+def ring_pts(near):
+    out = []
+    for x in range(8, 19):
+        dx = (x - 13)/5.6
+        if abs(dx) > 1: continue
+        dy = 1.2*(1 - dx*dx)**.5
+        out.append((x, round(1.8 + (dy if near else -dy))))      # round the head at the hairline (the head's top is about y 2)
+    return out
+TINES = {      # each calling's own: (x, height, width, kind) on the near arc; the far arc takes the inner ones shorter
+  'knight': [(9, 3, 0, 'blade'), (11, 4, 0, 'blade'), (13, 6, 1, 'blade'), (15, 4, 0, 'blade'), (17, 3, 0, 'blade')],
+  'paladin': [(9, 2, 0, 'ray'), (11, 4, 0, 'ray'), (13, 6, 0, 'ray'), (15, 4, 0, 'ray'), (17, 2, 0, 'ray')],
+  'berserker': [(8, 6, 0, 'hornl'), (18, 6, 0, 'hornr'), (13, 4, 0, 'flame')],
+  'ranger': [(9, 6, 0, 'antl'), (17, 6, 0, 'antr')],
+  'rogue': [(13, 5, 0, 'spike')],
+  'mage': [(9, 4, 1, 'shard'), (13, 6, 1, 'shard'), (17, 4, 1, 'shard')],
+  'warlock': [(9, 6, 0, 'hookl'), (17, 6, 0, 'hookr')],
+  'cleric': [(13, 6, 0, 'cross'), (10, 2, 0, 'ray'), (16, 2, 0, 'ray')],
+  'bard': [(9, 2, 0, 'leaf'), (11, 3, 0, 'leaf'), (15, 3, 0, 'leaf'), (17, 2, 0, 'leaf'), (13, 5, 0, 'note')]}
+def tine(x, base, h, w, kind):
+    P = []
+    if kind in ('blade', 'spike'):
+        for k in range(h): P += [(x, base - k)] + ([(x - 1, base - k), (x + 1, base - k)] if w and k < h//2 else [])
+    elif kind == 'ray':
+        for k in range(h): P.append((x, base - k))
+    elif kind == 'flame':
+        for k in range(h): P.append((x + (1 if k % 3 == 2 else 0), base - k))
+        P.append((x - 1, base - 1))
+    elif kind in ('hornl', 'hornr'):
+        d = -1 if kind == 'hornl' else 1
+        for k in range(h): xx = x + d*(k//2); P += [(xx, base - k), (xx - d, base - k)] if k < h - 2 else [(xx, base - k)]
+    elif kind in ('antl', 'antr'):
+        d = -1 if kind == 'antl' else 1
+        for k in range(h): P.append((x + d*(k//3), base - k))
+        P += [(x + 2*d, base - 3), (x + 3*d, base - 4), (x - d, base - 4), (x - d, base - 5)]
+    elif kind == 'leaf':
+        for k in range(h): P.append((x + (k % 2), base - k))
+    elif kind == 'shard':
+        for k in range(h): ww = min(k, h - 1 - k, 1); P += [(x + i, base - 2 - k) for i in range(-ww, ww + 1)]      # floating: a gap of two over the ring
+    elif kind in ('hookl', 'hookr'):
+        d = 1 if kind == 'hookl' else -1
+        for k in range(h): P.append((x - d*(1 if k < 3 else 0) + d*max(0, k - 3), base - k))
+    elif kind == 'cross':
+        for k in range(h): P.append((x, base - k))
+        P += [(x - 1, base - h + 2), (x + 1, base - h + 2)]
+    elif kind == 'note':
+        for k in range(h): P.append((x + 1, base - k))
+        P += [(x, base), (x - 1, base), (x, base - 1), (x - 1, base - 1), (x + 2, base - h + 1), (x + 3, base - h + 2)]
+    return P
+def crown_layer(cls, near, back):
+    R = ramp(CALL[cls]); im = canvas(H + TOP); S = set()
+    ring = ring_pts(near); S.update(ring)
+    for (x, h, w, kind) in TINES[cls]:
+        hh = h if near else max(2, h - 3)
+        if not near and kind in ('hornl', 'hornr', 'antl', 'antr', 'hookl', 'hookr'): continue      # the side pieces belong to the near half
+        base = min(y for (xx, y) in ring if xx == x) if any(xx == x for (xx, _) in ring) else 2
+        S.update(tine(x, base - 1, hh, w, kind))
+    S = {(x, y + TOP) for (x, y) in S}; p = im.load()
+    xs = [x for x, _ in S]; x0, x1 = min(xs), max(xs)
+    for (x, y) in S:
+        if not (0 <= x < W and 0 <= y < H + TOP): continue
+        up = (x, y - 1) not in S; dn = (x, y + 1) not in S
+        k = 3 if up else 0 if dn and (x + 1, y) not in S else 1 if x > x0 + (x1 - x0)*.62 else 2      # banded: lit top, mid, shaded right third, dark foot
+        c = R[k]
+        if not near: c = tuple(int(v*.72) for v in c)      # the far arc a little dimmer: depth
+        p[x, y] = c + (255,)
+    for (x, y) in S:      # the white-hot core along the top edge of the ring and the tines' tips
+        if near and (x, y - 1) not in S and (x, y + 1) in S and 0 <= x < W: p[x, y] = HOT + (255,)      # the white-hot tips
     return im
 for c in CALL:
-    save('asc_crown_' + c, crown(c, False), AY + 6); save('asc_crown_' + c + '_bk', crown(c, True), AY + 6)
+    save('asc_crown_' + c, crown_layer(c, True, False), AY + TOP); save('asc_crown_' + c + '_bk', crown_layer(c, True, True), AY + TOP)
+    save('asc_crownb_' + c, crown_layer(c, False, False), AY + TOP); save('asc_crownb_' + c + '_bk', crown_layer(c, False, True), AY + TOP)
 json.dump(A, open(os.path.join(out, 'anchors.json'), 'w')); print('pieces', len(A))

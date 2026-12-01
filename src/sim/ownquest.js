@@ -78,8 +78,9 @@ export function ownSpec(g, n){ const h = g.heroes[n], Q = h.asc.q, F = FOUNDER_O
       {id: 'old', k: 'deep', name: 'Where it began', floors: 2, country: 'road', weather: 'draft', set: 'crypt', where: {kind: 'crypt', set: 'crypt', terrain: south.terrain, region: hr}, words: words(`Under ${placeWord(home)}, the old place where it began, and what had come down from the north to wait there.`)},
       {id: 'kin', k: 'haven', name: 'A night among old friends', map: 'road', land: south, country: 'road', keeper: {name: fill((F && F.keeper) || T.keeper, v).replace(/^./, c => c.toUpperCase()), look: 'tf_man_d', what: 'who knew the start of it'}, words: words('A night by an old fire, the story told from its beginning.')},
       {id: 'north', k: 'trek', name: 'The long road north', map: 'pass', land: north, country: E.country, legs: 5, words: words(`North through the passes, ${n} quieter with every mile.`)},
+      {id: 'way', k: 'deep', name: `The way to ${E.name}`, floors: 3, country: E.country, weather: 'frost', set: N.set || 'rimeice', where: {kind: N.set || 'rimeice', terrain: E.terrain, region: E.region}, words: words(`Through the old ways that lead to ${E.name}, and what keeps them.`)},
       {id: 'last', k: 'haven', name: `The last hearth before ${E.name}`, map: 'pass', land: north, country: E.country, keeper: {name: 'A northern host', look: 'tf_man_c', what: 'who keeps the last fire'}, words: words(`The last warm room before ${E.name}.`)},
-      {id: 'deep', k: 'deep', name: E.name, floors: 4, country: E.country, weather: 'frost', set: N.set || 'rimeice', where: {kind: N.set || 'rimeice', terrain: E.terrain, region: E.region}, words: words(`Down into ${E.name}, ${n} leading.`)},
+      {id: 'deep', k: 'deep', name: E.name, floors: 5, country: E.country, weather: 'frost', set: N.set || 'rimeice', where: {kind: N.set || 'rimeice', terrain: E.terrain, region: E.region}, words: words(`Down into ${E.name}, ${n} leading.`)},
       {id: 'master', k: 'master', name: mt.replace(/^./, c => c.toUpperCase()), floors: 1, country: E.country, weather: 'frost', boss: {fam: N.master || (N.fams || ['gaunt'])[0], name: mt.replace(/^./, c => c.toUpperCase())},
         lair: {say: `At the heart of it, ${mt}{rem}. ${n} steps to the front.`, in: 'Face it with them.', back: 'Not yet: back to the last hearth.', fled: 'They fall back to the last hearth together.', left: `${mt} still waiting`}, words: words(`${mt.replace(/^./, c => c.toUpperCase())}, faced at last.`)},
       {id: 'home', k: 'trek', name: 'Out into the light', map: 'pass', land: north, country: E.country, legs: 2, words: words(`Out to ${placeWord(E.to)}, ${n} a step lighter.`)}],
@@ -97,13 +98,23 @@ export function ownDone(g, id){ const n = String(id).replace(/^own:/, ''), h = g
   if (!R.stones.some(s => s.name === n)) R.stones.push({name: n, day: dayNo(g), end: (FOUNDER_OWN[n] || {}).end || (h.asc.q || {}).end || null, epithet: h.asc.epithet}); }
 
 /* a hero outside the Company: their squad takes the quest after a week, settled by the odds; never lost, only later */
-export const OWNQ = {wait: 7, again: 10, odds: .75};
-export function squadOwnDay(g, inCompany){ const day = dayNo(g);
-  for (const [n, h] of Object.entries(g.heroes || {})){ if (!h.asc || h.asc.done || inCompany(n)) continue; const q = h.asc.q || (h.asc.q = drawQuest(g, n));
-    if (day < (q.next || (h.asc.at + OWNQ.wait))) continue; const E = ENDS[q.end], win = rng(hashSeed('ownsq', n, day))() < OWNQ.odds;
+/* ASC-PLAY (the user, 1 Dec: "for the ascension quests i only care to play out the founders and those in the company,
+   the rest should just play out themselves"): only the Company's heroes (the founders, seats 5 and 6) play their quest out
+   as an epic, by Osric's card; every other hero (a squad's, one at home, a stand-in) settles theirs on their own by the
+   odds, with no card and none of the Company's time, a few days after reaching 100, told in the feed, the quest book and
+   the talk. A hero who joins the Company with theirs still open gets the card then; one who leaves the Company with it
+   taken on but not begun has it settled at their next rest. Never lost: turned back, they go again later. */
+export const OWNQ = {wait: 4, again: 8, odds: .75};
+export function squadOwnDay(g, inCompany){ const day = dayNo(g), E = fixEpics(g);
+  for (const [n, h] of Object.entries(g.heroes || {})){ if (!h.asc || h.asc.done || inCompany(n)) continue; const q = h.asc.q || (h.asc.q = drawQuest(g, n)), id = 'own:' + n;
+    if (E.on && E.on.id === id) continue;      /* (under way already: the epic plays on to its end) */
+    if (E.go && E.go.id === id){ E.go = null; q.next = day; }      /* (taken on, then left the Company before setting out: settled now) */
+    if (E.ask && E.ask.id === id) E.ask = null;
+    if (!E.said[id]) E.said[id] = {heard: day, self: true};
+    if (day < (q.next || (h.asc.at + OWNQ.wait))) continue; const Z = ENDS[q.end], win = rng(hashSeed('ownsq', n, day))() < OWNQ.odds;
     const R = g.realm; R.feed = R.feed || [];
-    if (win){ ownDone(g, 'own:' + n); R.feed.push({day, text: `${n} comes back from ${E.name} with their squad, their own quest done.`, good: true}); }
-    else { q.next = day + OWNQ.again; R.feed.push({day, text: `${n}'s squad is turned back short of ${E.name}. They will try again.`}); } } }
+    if (win){ ownDone(g, id); E.done[id] = day; R.feed.push({day, text: `${n} comes back from ${Z.name}, their own quest done.`, good: true}); }
+    else { q.next = day + OWNQ.again; q.tries = (q.tries || 0) + 1; R.feed.push({day, text: `${n} is turned back short of ${Z.name}. They will go again.`}); } } }
 /* the policing: every quest's ending real, every one drawn the same twice */
 export function ownFaults(g){ const out = []; for (const [n, h] of Object.entries((g && g.heroes) || {})){ const q = h.asc && h.asc.q; if (!q) continue;
   if (!ENDS[q.end]) out.push(`${n}: a quest ending nowhere (${q.end})`); if (!THREADS.includes(q.thread)) out.push(`${n}: a quest with no thread`); } return out; }

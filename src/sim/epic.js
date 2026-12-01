@@ -598,8 +598,9 @@ export function epicEntries(g){ const E = fixEpics(g), out = [];
   for (const id of EPIC_IDS){ const P = EPICS[id]; if (!P.built) continue; const heard = !!E.said[id] || epicHeard(g, id), done = !!E.done[id];
     if (!heard && !done) continue;
     const on = E.on && E.on.id === id, going = E.go && E.go.id === id, left = !!E.left[id], why = done || on ? [] : epicReady(g, id);
-    const state = done ? 'done' : on || going ? 'inhand' : left ? 'accepted' : 'offered';
-    const now = done ? `Done, ${dayNo(g) - E.done[id] < 2 ? 'just now' : 'and remembered'}.` : on ? `On the way: ${(stageNow(g) || {}).name || 'under way'}.` : going ? `The Company makes for ${trailheadName(P.from)} to set out.` : left ? `Left for now at ${E.left[id].havenAt || 'the trailhead'}: TAKE IT ON to go back in.` : why.length ? `Not yet: ${why[0]}.` : 'Osric thinks the Company is ready. TAKE IT ON when you are.';
+    const self = P.kind === 'own' && !members(g).includes(P.hero) && !done;      /* (ASC-PLAY: outside the Company a hero settles their own quest on their own, sim/ownquest.js) */
+    const state = done ? 'done' : on || going || self ? 'inhand' : left ? 'accepted' : 'offered';
+    const now = self ? `${P.hero} goes north on their own; it is settled without the Company.` : done ? `Done, ${dayNo(g) - E.done[id] < 2 ? 'just now' : 'and remembered'}.` : on ? `On the way: ${(stageNow(g) || {}).name || 'under way'}.` : going ? `The Company makes for ${trailheadName(P.from)} to set out.` : left ? `Left for now at ${E.left[id].havenAt || 'the trailhead'}: TAKE IT ON to go back in.` : why.length ? `Not yet: ${why[0]}.` : 'Osric thinks the Company is ready. TAKE IT ON when you are.';
     out.push({key: 'epic:' + id, src: 'epic', kind: P.kind === 'own' ? 'A HERO\'S OWN' : 'AN EPIC JOURNEY', tip: 'epic', main: false, title: P.name, state, tracked: on || going, need: now, now,
       where: trailheadName(P.from), why: P.what, target: null, by: 'you', canDrop: false, story: P.say,
       giver: {id: 'epic:' + id, name: P.giver.name, role: P.giver.role, place: P.giver.place, placeName: trailheadName(P.giver.place), runs: null, feel: null},

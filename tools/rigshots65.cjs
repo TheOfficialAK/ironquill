@@ -16,6 +16,8 @@ const SETS = {
   brute: BR.flatMap(nm => ['walk', 'back', 'attack', 'hit', 'fall'].map(p => S({name: nm, cls: 'berserker', sub: 'bloodrager', gear: Object.assign({}, GEAR.berserker, {chest: {slot: 'chest', kind: 'chest', name: 'Fine Hauberk', rar: 'epi', power: 600}, helm: {slot: 'helm', kind: 'helm', name: 'Fine Helm', rar: 'rar', power: 300}}), pose: p, n: 6, step: p === 'hit' ? .04 : .06}))),
   // Ascension's looks (R9): the rim of light at I, the path's mantle at VII, the calling's crown of light at X; front and back
   asc: [['paladin', 'templar'], ['mage', 'frostweaver'], ['ranger', 'beastmaster'], ['bard', 'skald']].flatMap(([c, sb]) => [0, 1, 7, 10].flatMap(r => ['walk', 'back'].map(p => S({name: 'Asc ' + c + r, cls: c, sub: sb, gear: GEAR[c], ascR: r, pose: p, n: 3})))),
+  // the crowns of light at X on every calling, front and back
+  crowns: CALLS.flatMap(c => ['walk', 'back'].map(p => S({name: 'Crown ' + c, cls: c, gear: GEAR[c], ascR: 10, pose: p, n: 2}))),
   walk: CALLS.map(c => S({cls: c, gear: GEAR[c], pose: 'walk', n: 6})),
   back: CALLS.map(c => S({cls: c, gear: GEAR[c], pose: 'back', n: 6})),
   attack: CALLS.map(c => S({cls: c, gear: GEAR[c], pose: c === 'ranger' || c === 'mage' || c === 'warlock' ? 'cast' : 'attack', castT: .35, step: c === 'ranger' ? .05 : .06})),
