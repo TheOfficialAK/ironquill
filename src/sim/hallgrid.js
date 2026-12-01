@@ -329,7 +329,8 @@ export function buildHall(g, opts){
       const B = raise('great', f, 'built', 'Great hall', c); B.room = rooms.great; if (c <= 2) B.cond = 'worn';
       if (!LK) growAddsF('great', c, 0, FK.flag, B, f);      // its steps, and its aisles at V (iq-m5-336a)
       for (let y = SY + 1; y < HB - 1; y += 2) for (const x of [LAx + GAL, RAx - 1]) place('ipillar', x, y);
-      for (let y = SY; y < HB; y++){ if (c >= 2 && !(LK && LK.tables === 'trade')) decals.push({c: mid, r: y, type: 'd_runner'}, {c: mid + 1, r: y, type: 'd_runner'}); K(mid, y); K(mid + 1, y); }
+      for (let y = SY; y < HB; y++){ if (c >= 2 && LK && LK.sq){ if ((y - SY) % 2 === 0) decals.push({c: mid + ((y >> 1) & 1), r: y, type: 'd_straw'}); }      /* (a hold's spine strewn with rushes, never a southern runner, R8) */
+        else if (c >= 2 && !(LK && LK.tables === 'trade')) decals.push({c: mid, r: y, type: 'd_runner'}, {c: mid + 1, r: y, type: 'd_runner'}); K(mid, y); K(mid + 1, y); }
       if (LK){ const hd0 = LK.head, at0 = hd0 === 'longhearth' ? [mid - 1, TrY + 2] : hd0 === 'gloryseat' ? [mid, TrY] : [mid, TrY + 1]; if (!PL.put(hd0, at0[0], at0[1], 0, {why: 'structure'})) place('f_table', mid, TrY + 1); }      // the head of their hall by what they value (iq-m5-276)
       else if (c >= 3) place('f_throne', mid, TrY + 1); else place('f_table', mid, TrY + 1);
       if (c >= 3){ put('f_standard', mid - 2, TrY); put('f_standard', mid + 3, TrY); }
@@ -343,6 +344,7 @@ export function buildHall(g, opts){
       for (const pr of cols) for (const y of rows) for (const x of pr) blocks.push([x, y]);
       const nb = LK ? (c === 1 ? 2 : c === 2 ? Math.ceil(rows.length/2)*2 : rows.length*2) : Math.min(blocks.length, c === 1 ? 4 : Infinity, 2*Math.ceil(hallSeats(g)/(2*HALL_SEATS.per)));
       if (LK && LK.tables !== 'rows') hallTables(LK.tables, mid, SY, HB, put);      // their own way of sitting at table (iq-m5-276)
+      if (LK && LK.sq) for (let y = SY + 4; y < HB - 3; y += 5) PL.put('firepit', mid, y, 0, {why: 'structure', light: 1});      /* (a hearth line of fire pits down a hold's spine, R8) */
       if (LK && LK.tables === 'trade'){      /* (a busy merchants' trading floor, R8 (the user, 1 Dec: "abysmal and empty"): the ledgers, coin boxes and lamps by the counting table at the head, a row of scale stations with sacks waiting, the nave filled with stacks of bales, crates and barrels in blocks with aisles between and the middle way clear, shelves of samples down one gallery and barrels down the other, the loading floor by the door with its cart, the ore and the star-glass) */
         put('f_desk', mid - 2, TrY + 1); put('f_desk', mid + 3, TrY + 1); put('icrate', mid - 3, TrY + 1); put('f_candles', mid + 4, TrY + 1); put('oillamp', mid - 4, TrY + 1); put('oillamp', mid + 5, TrY + 1);
         for (const x of [mid - 7, mid - 4, mid + 5, mid + 8]){ put('tradescales', x, SY + 3); put('f_sacks', x, SY + 4); }
