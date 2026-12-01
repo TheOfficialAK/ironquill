@@ -188,6 +188,7 @@ M('furniture', 'wartable'); set('wartable', {foot: [2, 2], aff: ['maproom', 'war
 // other guilds' halls (iq-m5-276; src/sim/rivalhall.js): their walls by country, their yards by their ways, the head of
 // their great hall by what they value
 M('wall', 'palisade drystone flintwall basaltwall turfbank ashlarwall'); for (const id of ['palisade', 'drystone', 'flintwall', 'basaltwall', 'turfbank', 'ashlarwall']) set(id, {turn: 4, aff: ['guildhall']});
+M('set', 'recordstone');      /* the Unending's record stone (R10) */
 M('set', 'spoilpole chevaux tradescales bankerstone stele'); for (const id of ['spoilpole', 'chevaux', 'tradescales', 'bankerstone', 'stele']) set(id, {aff: ['guildhall']}); set('chevaux', {turn: 4});
 M('set', 'gatewreck'); set('gatewreck', {foot: [2, 1], turn: 4, aff: ['hall', 'raid']});      // a raid's aftermath on our gate (iq-m5-276)
 M('set', 'tradebales'); set('tradebales', {foot: [2, 1], turn: 4, aff: ['guildhall']});

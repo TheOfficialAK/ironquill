@@ -348,6 +348,7 @@ export function* buildCitySteps(placeId, works){
   const nameFor = s => { const n = (count[s] = (count[s] || 0) + 1); if ((s === 'inn' || s === 'tavern') && P.id !== 'town' && P.kind !== 'camp' && P.kind !== 'fair'){ const L = buildingLook(P, s, n - 1); if (L && L.name) return {id: n > 1 ? s + '-' + n : s, name: L.name}; }      /* (a house named for its sign, iq-m5-269) */
     if (P.id === 'town'){ const id = GREYWATER_IDS[s] || s; return {id: n > 1 ? id + '-' + n : id, name: GREYWATER_NAMES[id] || (s === 'market' ? 'Market' : SERVICES[s] || (BUILDINGS[s] && BUILDINGS[s].name))}; }
     const id = n > 1 ? `${s}-${n}` : s; let name = SERVICES[s] || (BUILDINGS[s] && BUILDINGS[s].name) || (s === 'tradepost' ? 'Trading post' : s);
+    if (P.names && P.names[s] && n === 1) return {id, name: P.names[s]};      /* (a place's own names for its buildings: the Foot of the Unending, R10) */
     if (camp && CAMP_NAMES[s]) return {id, name: CAMP_NAMES[s]};
     if (s === 'inn' || s === 'tavern') name = NAMES[s][(n - 1) % NAMES[s].length]; if (s === 'temple') name = TEMPLE_NAMES[kind] || name;
     if (s === 'guild'){ const gn = ['The Lantern Guild', 'The Sable Lantern', 'The Ninefold', 'The Crimson Wolves', 'The Gilded Hand'][(n - 1 + P.id.length) % 5]; name = gn + (/s$/.test(gn) ? '\'' : '\'s') + ' hall'; }      // (the Crimson Wolves' hall, never "Wolves's": the language engine's pass, iq-m5-115)
@@ -1945,7 +1946,7 @@ export function* buildCitySteps(placeId, works){
         let dm = 999; for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) dm = Math.min(dm, dist[at(xx, yy)]);
         const sc = (dm <= 1 ? 0 : dm) + (near ? Math.hypot(x + w/2 - c, y + h/2 - c)*.15 : r()*2); if (!best || sc < best.sc) best = {x, y, sc}; }
       if (best) claim(best.x, best.y, w, h); return best; };
-    const svcs = (P.services || []).concat(sigBuildings(P));
+    const svcs = (P.services || []).concat(sigBuildings(P), P.blds || []);
     claim(market.x, market.y, market.w, market.h);
     // the open grounds first
     if (svcs.includes('stage')){ const g0 = spot(8, 7, true); if (g0){ const S0 = {x: g0.x, y: g0.y, w: 8, h: 7}; fill(S0, FK.flag, true);
@@ -1965,7 +1966,7 @@ export function* buildCitySteps(placeId, works){
     for (let y = market.y; y < market.y + market.h; y += 3) for (let x = market.x; x < market.x + market.w; x += 3){ if (Math.abs(x - cx) < 2 && Math.abs(y - cy) < 2) continue;
       if (street[at(x, y)] !== 4 || (x >= c + t0 && x <= c + t1) || (y >= c + t0 && y <= c + t1)) continue;
       if (fair || svcs.includes('market') || svcs.includes('tradepost')) { if (r() < .75){ const look = (k++ + x) % 4; obj('stall', x, y, [0, 1, 2, 4][look], {face: 'centre'}) || obj('booth', x, y, look, {face: 'centre'}) || put(['f_stall_r', 'f_stall_g', 'f_stall_b', 'f_stall_y'][look], x, y); } else obj('handcart', x, y, r.int(0, 7), {face: 'centre'}) || obj(x % 2 ? 'barrelstack' : 'cratestack', x, y, y % 3) || put(r.pick(['icrate', 'f_barrels', 'f_sacks']), x, y); } }
-    nearPut(fair ? 'f_cityflag' : 'campfire', cx, cy, 0, null, 1);
+    nearPut(P.foot ? 'recordstone' : fair ? 'f_cityflag' : 'campfire', cx, cy, 0, null, 1);      /* (the Foot of the Unending's record stone in its muster ground, R10) */
     if (svcs.includes('market') || fair) openRoom('market', market.x, market.y, market.w, market.h, fair ? `${P.name} fairground` : 'Market');
     if (svcs.includes('board')){ const b0 = nearPut('noticeboard', market.x, market.y + market.h - 1, 0, {face: 'centre'}, 2) || nearPut('f_lectern', market.x, market.y + market.h - 1, 0, null, 2), bx = b0 ? Math.floor(b0.x) : market.x, by = b0 ? Math.floor(b0.y) : market.y + market.h - 1;
       openRoom('board', bx - 1, by - 1, 3, 3); rooms.board.x = bx; rooms.board.y = by; rooms.board.w = 1; rooms.board.h = 1; }

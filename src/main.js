@@ -94,7 +94,7 @@ import { stewardDay } from './sim/steward.js';
 import { housesDay, housesHour } from './sim/houses.js';
 import { cultDay } from './sim/cult.js';
 import { nameRivals } from './sim/names.js';
-import { awayNames, companyPlace, fixCompany, placePt, nextStop } from './sim/company.js';
+import { awayNames, companyPlace, fixCompany, placePt, nextStop, setNext } from './sim/company.js';
 import { TOP_FADE, TOP_GAP, topFade } from './view/topfade.js';      // the fade at the top of the screen (iq-m5-136)
 import { squadsHour, squadPt } from './sim/squads.js';
 import { fixRelics, seedRivalRelics } from './sim/relics.js';
@@ -120,7 +120,8 @@ import { WarView } from './view/warview.js';
 import { warChip } from './view/warhud.js';
 import { warOn, ashfallEnd } from './sim/ashfall.js';
 import { FV, openFinale, finaleFrame, finaleDown, finaleUp } from './view/finale.js';      // the finale (R10, FN-U1)
-import { finaleDue, finaleSnap, fixFinale } from './sim/finale.js';      // the Ashfall War in the game (AW5)      // the whole screen, to its foot (iq-m5-113)
+import { finaleDue, finaleSnap, fixFinale } from './sim/finale.js';
+import { FOOT_ID } from './sim/unending.js';      // the Ashfall War in the game (AW5)      // the whole screen, to its foot (iq-m5-113)
 startDone('books');      // the game's code has loaded (src/boot.js painted the start page while it did)
 readServerClock();      // the server's time, read once while the art and fonts load (src/net/servertime.js; restore waits for it, briefly)
 
@@ -1190,7 +1191,8 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
   hud.onFinale = () => startFinale(true);
   hud.onWarAgain = () => { const L = ((guild.realm.ashfall || {}).last) || {}, Rc = L.rec; if (!Rc || warOn(guild)) return false; const W = newWar(Rc.seed, Rc.inputs, Rc.mem, {}); W.replay = (Rc.cards || []).slice();
     warWatch = {W, view: new WarView(), cam: [W.F.W/2, W.F.lines[0].posts[1].y], z: .6, acc: 0, live: false, hold: true, replay: true}; hud.modal = null; hud.tabTo && hud.tabTo('company'); hud.warShown = true; return true; };      // WATCH THE WAR AGAIN (R10)      // the Hall of Fame's THE UNENDING: WATCH AGAIN (R10)
-  hud.onTower = () => { hud.open({k: 'realm'}); };      // GO TO THE TOWER (FN-U2 takes the Company there)
+  hud.onTower = () => { const listed = placeOf(FOOT_ID), ok = listed && setNext(guild, FOOT_ID); hud.glideTo(listed ? FOOT_ID : 'ashgate');      // GO TO THE TOWER: the Foot the Company's next stop (R10, FN-U2)
+    hud.note = {text: ok ? 'The Company makes for the Foot of the Unending once it has rested.' : 'The Keepers are still pitching their lodge at the tower\'s foot; the Foot opens tomorrow.', t: 0}; };
   hud.onWatchBout = id => watchBout(id);      // a bout of the Guild Tourney from its feed line: live while fought, else again (iq-m5-349)      // a boss fight watched again from the HUNTS board (iq-m5-330)
   hud.onWatchRaid = at => watchRaid(at);
   // the version as a button (iq-m5-241, view/update.js): a newer build saved into, then reloaded; never while time away

@@ -195,7 +195,7 @@ export const EXEMPT = {
   rockinghorse: 'a toddler\'s rocking horse, ridden only in play (Jovane\'s; iq-m5-321)', swordstand: 'Truehold\'s stand: the greatsword laid on it at night, taken up again in the morning',
   // other guilds' halls (iq-m5-276): walls, a yard's dressing and a great hall's head that are looked at, never worked
   spoilpole: 'a raider guild\'s taken shields on their post, looked at', chevaux: 'stakes set against a rush at the gate', gatewreck: 'a gate leaf torn down in a raid, worked at only as the masons mend the gate', tradebales: 'goods baled for the road, stacked under their tarp',
-  stele: 'a carved stone of a guild\'s victories, read in passing', longhearth: 'a long hearth down a great hall\'s nave, sat round from the benches',
+  stele: 'a carved stone of a guild\'s victories, read in passing', recordstone: 'the Unending\'s record stone, read and pointed at in passing (R10)', longhearth: 'a long hearth down a great hall\'s nave, sat round from the benches',
   // the road's crossings (iq-m5-216): rung, read, prayed at and walked over in their scenes' own beats
   ferrybell: 'a ferry bell, rung by one of the Company in the ferry scene\'s own beat (sim/run.js bellBeat)', depthpost: 'a ford\'s depth post standing in the water, read from the bank', waycross: 'a wayside cross, knelt before in the ford scene\'s closing beat',
   bridgedeck: 'a bridge\'s new span, walked over', bridgework: 'a bridge\'s new bent in the stream, worked at by the carpenters\' beat in its scene', banktimber: 'a stack of sawn timber at the bank, drawn on by the carpenters',

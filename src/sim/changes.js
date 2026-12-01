@@ -9,6 +9,7 @@
    All of it lives in g.realm.dyn and is seeded, like the rest of the sim. Dynamic sites and places are added to the
    shared SITES and PLACES lists (syncDyn); a site that goes stays listed as gone for a while, so any contract, notice
    or quest that names it still reads, and nothing ever picks it again (blocked() says it is gone). */
+import { unendingDay } from './unending.js';
 import { armsDay } from './rivalarms.js';
 import { workDone } from './workuse.js';      // what the guild's town works do in a raid (iq-m5-341)
 import { tourneyDay } from './tourney.js';      // the Guild Tourney once a season (iq-m5-344, 10A)
@@ -156,6 +157,7 @@ export function worldDay(g){
   armsDay(g);      // the six great guilds' own arms in their vaults (iq-m5-353, the Armoury Plan's G13)
   arcDay(g);      // story arcs: new ones, ranks, allies, waiting (sim/arcs.js)
   endDay(g);      // the end game's marks (sim/endgame.js)
+  unendingDay(g);      // the Unending opens the day after the last mark, the Foot laid out (sim/unending.js, R10)
   checkDeeds(g); fixFame(g); annalsDay(g);      // the Annals, a page a month (sim/annals.js, iq-m5-266); the Book of Deeds read once a day, the Hall of Fame kept (sim/deeds.js, sim/fame.js, iq-m5-191)
   relicsDay(g);      // relics that rivals and the Cult lose go back out into the world (sim/relics.js, round 6)
   beastsDay(g); ashfallDay(g);      // the great beasts; the Ashfall War's host gathering (sim/ashfall.js): roaming, rivals' hunts, the next one (sim/beasts.js, iq-m5-277)

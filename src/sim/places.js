@@ -295,6 +295,7 @@ export const SIGS = {
     forWhat: 'One fitting a piece of gear, fitted in a few hours of a stay: it blunts one dungeon weather (frost, flood, ash, the wet or drafts) for its wearer. A new fitting replaces the old.'}};
 /* the buildings: a use for the towns' closed buildings (view/buildart.js USE), its name and its tip */
 export const BUILDINGS = {
+  keepers: {name: 'The Keepers of the Stair\'s lodge', what: 'A long lodge of timber and stone at the foot of the Unending, ropes and litters hung on its walls, the rope lift\'s windlass in its yard.', forWhat: 'The Keepers carry the fallen down from the tower and run the lift from its landings to the Foot.'},
   fishhall: {name: 'The night fish market', sig: 'sm-night-market', what: 'A long market hall of grey stone on the quays, open-fronted under its awnings, with ice-houses at its back.', forWhat: 'Opens from the small hours while the Company is in Saltmere: the night fish market.'},
   weirs: {name: 'The eel weirs', sig: 'rm-eel-run', what: 'The weir-keepers\' house on its stilts, with the weirs, nets and traps of the channels beside it.', forWhat: 'The Company tends the weirs with the stilt-folk, and works them all night at the Eel Run.'},
   taleroom: {name: 'The Drowned Lantern\'s tale room', sig: 'gw-tall-tales', what: 'The long room behind the Drowned Lantern, with a bench to stand on and a lantern hung over it.', forWhat: 'Yarns every evening; each week the tale night, where the best tale wins the house\'s round.'},

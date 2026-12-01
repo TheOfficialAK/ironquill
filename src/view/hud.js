@@ -10,6 +10,7 @@ import { stageOf, siteLine } from './buildsite.js';      // a room being raised,
 import { stressWord, earnedOf, VIRTUES } from '../sim/stress.js';
 import { epicLine, epicCards, epicAskCard, epicAskGeom, epicChip, epicSheet } from './epicview.js';
 import { finaleCard } from './finale.js';
+import { unendingMode, setUnendingMode, UN_MODES, UN_WORDS, towerOpen } from '../sim/unending.js';      // the Unending (R10)
 import { EPICS, stageNow } from '../sim/epic.js';      // epic journeys (iq-m5-187)
 import { nextNote, dropNote, topGradeOf } from '../sim/ladder.js';
 import { commBlocks } from './commsheet.js';      // the guild board's commissions (iq-m5-203)
@@ -1050,6 +1051,8 @@ export class Hud {
         M0 === 'steward' ? 'He answers an ally\'s call himself within the hour, and says what he chose and why.' : 'Every call from another guild waits for your answer.'); }
       { const M0 = riftsMode(G); sw('RIFTS', 'riftsMode', RIFTS_MODES.map(v => [RIFTS_WORDS[v], v, 'riftsMode']), M0, v => { setRiftsMode(G, v); },
         ({steward: 'He takes a Hollow Rift near the Company\'s level when nothing presses.', ask: 'The Company goes into a Rift only when you send it; squads still may.', never: 'Nobody from the guild goes into the Rifts, squads included.'})[M0] + (riftsOpen(G) ? '' : ' Opens at rank D.')); }
+      { const M0 = unendingMode(G); sw('THE UNENDING', 'unendingMode', UN_MODES.map(v => [UN_WORDS[v], v, 'unendingMode']), M0, v => { setUnendingMode(G, v); },      // the tower's climbs (R10, U4 A)
+        ({ask: 'The Company climbs the Unending only when you say so; so do the squads.', steward: 'He sends a free, fit squad to climb the Unending on its own; the Company still only by your word.', never: 'Nobody from the guild climbs the Unending.'})[M0] + (towerOpen(G) ? '' : ' Opens once the Unending stands.')); }
       // the squads' standing orders (iq-m5-173): the Steward's by the Charter, or the player's on the Muster board
       B.push(this.tbGo(g, 'He sets each squad\'s orders every morning, unless you do.', x + 10, w - 20, FAINT, 6, 'THE MUSTER BOARD', () => this.open({k: 'muster', prev: this.modal}), 'muster', 'muster'));
     }

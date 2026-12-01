@@ -1090,6 +1090,13 @@ export const MODELS = {
     s.push(cyl(.3, .78, .05, 15, 17.5, 'oak'), box(.27, .74, 17.5, .33, .82, 20, 'oak'), box(.66, .76, 15, .8, .79, 15.6, 'steel', {noLine: true}), box(.64, .82, 15, .74, .85, 15.6, 'steel', {noLine: true}));
     for (let k = 0; k < 6; k++) s.push(sph(.18 + hh(k, sd, 14)*.64, .88 + hh(k, sd, 15)*.08, .6, .8 + hh(k, sd, 16), 'lime', {noLine: true}));
     return {w: 1, h: 1, solids: s}; },
+  // the Unending's record stone (R10, FN-U2): a tall column of pale stone on stepped footings, ring after ring of cut
+  // lines (every guild's best climb at its height), a gilt star at its crown for the Spire, a knot of violet at its foot for the Roots
+  recordstone: (v, sd) => { const s = [box(.04, .04, 0, .96, .96, 3, 'trimstone'), box(.14, .14, 3, .86, .86, 6, 'stone'), cyl(.5, .5, .26, 6, 74, 'pale')];
+    for (let z = 12; z < 70; z += 7) s.push(cyl(.5, .5, .275, z, z + .9, 'stone', {noLine: true}));
+    for (let k = 0; k < 6; k++){ const a = k/6*6.283; s.push(sph(.5 + Math.cos(a)*.27, .5 + Math.sin(a)*.27, 8 + (k % 3), 1.4, 'pviolet', {noLine: true})); }
+    s.push(cyl(.5, .5, .3, 74, 77, 'trimstone'), sph(.5, .5, 81, 3, 'goldleaf'), sph(.5, .5, 86, 1.6, 'goldleaf', {noLine: true}));
+    return {w: 1, h: 1, solids: s}; },
   // a victory stele: a carved slab on stepped footings, bands of relief, a bronze plate with the deed, a laurel wreath
   stele: (v, sd) => { const s = [box(.06, .14, 0, .94, .86, 3, 'trimstone'), box(.16, .24, 3, .84, .76, 6, 'stone'), box(.3, .38, 6, .7, .62, 44, 'pale')];
     for (const z of [12, 22, 32]) s.push(box(.29, .37, z, .71, .63, z + 1.2, 'stone', {noLine: true}), box(.36, .365, z + 2, .64, .38, z + 7, 'lime', {noLine: true}));

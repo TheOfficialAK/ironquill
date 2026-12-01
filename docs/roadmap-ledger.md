@@ -191,7 +191,7 @@ AS8 | The echo at Ascension X and Dynasty's hooks | docs/designs/ascension-desig
 ## The finale and the Unending (finale-design.html, signed off 13 Nov)
 
 FN-U1 | The finale cutscene, skip and replay, THE UNENDING page, the start page's spire | docs/designs/finale-design.html | built | src/sim/finale.js, src/view/finale.js, finaleart.js, finalemodels.js; the war's record kept and replayed (sim/ashfall.js A.last.rec); tools/police/finale_r10.mjs; tools/shotsR10.cjs | R10 (work-r10-finale)
-FN-U2 | The tower and the Foot, its keepers, the record stone, the Charter switch | docs/designs/finale-design.html | missing | not in src | finale (roadmap step 6)
+FN-U2 | The tower and the Foot, its keepers, the record stone, the Charter switch | docs/designs/finale-design.html | partly | src/sim/unending.js (the tower opens the day after the last mark, the Foot a lasting place, THE UNENDING on the Charter), view/towermap.js, propart.js recordstone, places.js keepers; the other guilds' pavilions in their colours wait on FN-U6 | R10 (work-r10-finale)
 FN-U3 | The climb: floors as contracts, budgets, records, time away holding it | docs/designs/finale-design.html | missing | not in src | finale (roadmap step 6)
 FN-U4 | The Spire, bands one to five | docs/designs/finale-design.html | missing | not in src | finale (roadmap step 6)
 FN-U5 | The Roots, bands one to five | docs/designs/finale-design.html | missing | not in src | finale (roadmap step 6)

@@ -68,7 +68,7 @@ export function* sigilModel(){ return yield* tableau(S => {
   S.light(30, -60, 260, [255, 214, 160], 300); }, {wall: mat.rock([90, 80, 96], {s: 7}), floor: mat.stone([100, 92, 104], {ch: 10, len: 14}), amb: [44, 34, 48]}); }
 /* the Unending's spire: pale stone tiers on a stair core, open galleries ringed in gold, lancet windows, a gilt crown and
    the star in it; tall and thin, rendered to rise behind the Ashgate */
-export function* spireModel(){
+export function* spireModel(zs = .62){
   const S = new Scene(), PALE = (p, n) => { const tier = Math.floor(p[2]/26), an = Math.atan2(n[1], n[0]), win = Math.abs(n[2]) < .5 && (p[2] - tier*26) > 8 && (p[2] - tier*26) < 20 && Math.abs(Math.sin(an*4)) > .92;
     if (win) return {c: [60, 56, 90], spec: .1}; const k = .9 + .1*hash(Math.floor(p[2]/3), Math.floor(an*6), 3); return {c: [238*k, 228*k, 210*k], spec: .12, pow: 14}; };
   const GOLD = mat.metal([232, 184, 80], {spec: .8, pow: 30});
@@ -76,7 +76,7 @@ export function* spireModel(){
   for (let k = 0; k < 7; k++){ const an = k/7*Math.PI*2; chain(S, [[Math.cos(an)*4, Math.sin(an)*4, 234, 1.6], [Math.cos(an)*6, Math.sin(an)*6, 250, 1.2], [Math.cos(an)*2, Math.sin(an)*2, 262, .7]], GOLD, 1.2); }
   S.ell(0, 0, 268, 4, 4, 4, mat.glow([255, 250, 220]));
   S.light(-120, -160, 300, [255, 226, 180], 500, {shadow: false}); S.light(80, 60, 120, [180, 150, 220], 240, {shadow: false});
-  const cam = camera(16, 176, .62), r = yield* render(S, cam, 32, 180, {amb: [70, 60, 90], bands: 10}); return r.B.canvas(); }
+  const H0 = Math.ceil(280*zs) + 6, W0 = Math.ceil(52*zs) + 4, cam = camera(Math.round(W0/2), H0 - 3, zs), r = yield* render(S, cam, W0, H0, {amb: [70, 60, 90], bands: 10}); return r.B.canvas(); }
 /* the roots: grey-violet root as thick as towers going down into the Hollow, veins of its violet light along them */
 export function* rootsModel(){
   const S = new Scene(), ROOT = (p, n) => { const v = fbm(p[0]*.2, p[2]*.08, 6, 3); if (v > .67) return {emit: [190, 120, 255]}; const k = .8 + .2*v; return {c: [120*k, 104*k, 140*k], spec: .1}; };

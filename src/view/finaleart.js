@@ -123,7 +123,7 @@ export function* rise(info){ const H = 560, B = new Buf(FW, H);
   haze(B, [200, 140, 150], .06);
   const spire = yield* spireModel(), roots = yield* rootsModel();
   return {c: B.canvas(), h: H, live: (g, t, cam) => { const st = Math.min(4, Math.max(0, Math.floor((t - .8)/1.6) + 1)), up = st/4, sh = t > .8 && t < 7.4 && ((t - .8) % 1.6) < .3 ? 1 : 0;
-      if (up > 0){ const vis = Math.round(180*up); g.save(); g.beginPath(); g.rect(0, 0, FW, 270 - cam); g.clip(); g.drawImage(spire, 0, 180 - vis, 32, vis, 56 + sh, 268 - vis - cam, 32, vis); g.restore();
+      if (up > 0){ const vis = Math.round(spire.height*up); g.save(); g.beginPath(); g.rect(0, 0, FW, 270 - cam); g.clip(); g.drawImage(spire, 0, spire.height - vis, spire.width, vis, 72 - (spire.width >> 1) + sh, 268 - vis - cam, spire.width, vis); g.restore();
         softLight(g, 72, 240 - cam, 40, '255,230,170', .35); }
       for (let i = 0; i < 9; i++) if (t > .8) dot(g, 66 + (i*5) % 14, 246 + (i*7) % 26 - cam, [255, 240, 200], .5 + .5*Math.sin(t*9 + i));      // the seal cracking with light
       if (t > 6){ const k = Math.min(1, (t - 6)/4), vis = Math.round(260*k); g.drawImage(roots, 0, 0, FW, Math.min(220, vis), 0, 292 - cam, FW, Math.min(220, vis)); softLight(g, 72, 520 - cam, 80, '150,90,230', .3 + .15*Math.sin(t*2)); } }}; }
