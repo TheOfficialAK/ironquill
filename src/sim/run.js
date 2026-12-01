@@ -1961,7 +1961,7 @@ function hurt(run, src, tgt, amount, kind){
   if (tgt.openT > run.t) tgt.openT = run.t;      // struck: no more readying (iq-m5-327)
   if (tgt.readyT > run.t) tgt.readyT = run.t;
   if (tgt.team === 1 && tgt.kind !== 'cage'){ tgt.aware = true; tgt.dormant = false; if (src) tgt.target = tgt.taunt > 0 ? tgt.target : src; }
-  if (tgt.team === 0 && tgt.act){ tgt.act = null; }
+  if (tgt.team === 0 && tgt.act){ tgt.act.prop.claim = 0; tgt.act = null; }      /* (the claim let go with the act: a claim left behind kept the stash from anyone, iq-m5-347) */
   if (tgt.kit && tgt.hp > 0) bossHealthTriggers(run, tgt);
   if (tgt.hp <= 0 && tgt.team === 1 && (tgt.mech || tgt.twinOf != null) && mechFall(run, tgt, src, bApi(run))) return;      // two bodies: the master held up while its twin stands (sim/bossmech.js)
   if (tgt.hp <= 0 && tgt.ember && !tgt.rose){ tgt.rose = true; tgt.hp = 1; tgt.ashT = run.t + EMBERLING.secs; tgt.cast = null; tgt.path = null; run.events.push({type: 'ltsig', key: 'emberash', fx: ['emberflare', 'shell'], id: tgt.id, x: tgt.x, y: tgt.y, el: 'fire'}); if (!run.emberSaid){ run.emberSaid = true; logLine(run, `${tgt.name} falls in a flare of sparks, and the ash stirs. Strike it again before it rises!`, 'warn'); } return; }      // an Emberling's one trick (iq-m5-337e)
@@ -2300,7 +2300,7 @@ function heroAct(run, h, foesNear){
     }
   }
   if (!foesNear.length) return false;
-  h.act = null;
+  if (h.act) h.act.prop.claim = 0; h.act = null;
   if (h.readyT > run.t){ const nf = foesNear.filter(f => f.kind !== 'cage').sort((a, b) => dist(h, a) - dist(h, b) || a.id - b.id)[0];      // readying a moment as the fight begins (iq-m5-327): the back line steps to its ground, the rest turn to the foe
     if (nf){ h.facing = (nf.x - h.x - (nf.y - h.y)) > 0 ? 1 : -1; if (BACKLINE.has(c.role)) backline(run, h, c, nf, foesNear); else if (dist(h, nf) > c.range + .3) moveToward(run, h, nf.x, nf.y, c.speed, {near: c.range + .2}); }      /* (the blades close as they ready) */ h.still = 'readying'; h.stillT = run.t; return true; }
   classCore(run, h, foesNear, allies);      // the rogue's hiding, the warlock's fiend, the bard's verse (part B)

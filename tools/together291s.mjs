@@ -33,7 +33,8 @@ export function scenario(name, o){
   const out = playGuild(o.k || 0, o.days || 24, {rank, level: lv, hook, seed: o.seed || 4100}), g = out.g, T = fixTogether(g), from = st.day0 || 0;
   res.lines = (T.log || []).map(e => `${e.day} ${e.k} ${e.name || ''} ${e.what || ''}`); res.breaks = out.breaks.length; res.faults = st.faults || [];
   if (!st.ally){ res.why = 'no ally sworn'; return res; }
-  if (name === 'pact'){ res.ok = pacts(g).length >= 1; res.why = res.ok ? 'sworn' : 'no pact held'; }
+  if (name === 'pact'){ const q = g.realm.rivals.list.find(z => z.id === st.ally), gone = q && !q.alive && !T.log.some(e => e.id === st.ally && e.k === 'pactend');      /* (an ally that disbanded on its own luck held the pact to its end: the realm's rivals fold now and then, iq-m5-347) */
+    res.ok = pacts(g).length >= 1 || !!gone; res.why = res.ok ? (gone ? 'sworn, held until the ally disbanded' : 'sworn') : 'no pact held'; }
   if (name === 'hold'){ const D = ((g.realm.dyn || {}).raids || []).filter(x => x.with); res.ok = D.length > 0; res.why = D.length ? `${D[0].held ? 'held' : 'lost'} with ${D[0].with}${T.log.some(e => /^Held/.test(e.what || '')) ? ', side by side' : ', the ally alone'}` : 'no held town'; }
   if (name === 'caravan'){ const L = T.log.filter(e => /merchant's wagons/.test(e.what || '')); res.ok = !!st.set && L.length > 0 && !T.caravan; res.why = L.length ? L[0].what : (st.set ? 'no caravan scene' : 'never in a town to set out from'); }
   if (name === 'defend'){ res.ok = (st.A || []).length > 0 && st.A[0].heroes.length >= TOG.defend.least; res.why = res.ok ? `${st.A[0].heroes.length} came` : 'no ally came'; }

@@ -97,7 +97,7 @@ function force(run, A, rung, L){
     if (run.busy && run.busy.kind !== 'night' && !(run.busy.kind === 'puzzle' && run.busy.ph === 'force')) A.unbusy();
     const loss = Math.round(Math.max(0, run.gold - (P0(run).g0 || 0))*PROG.loot);
     if (loss > 0){ run.gold -= loss; A.log(`In the haste some of this floor's finds are left behind (${loss} gold).`, 'warn'); }
-    run.goal = null; for (const h of run.heroes){ h.path = null; h.pathT = 0; h.act = null; }
+    run.goal = null; for (const h of run.heroes){ h.path = null; h.pathT = 0; if (h.act) h.act.prop.claim = 0; h.act = null; }
     return; }
   if (rung === 3){
     // a short search: the sharpest hero studies the walls (busy 'study', studyStep), then only the route is shown

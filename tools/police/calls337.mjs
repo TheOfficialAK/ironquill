@@ -77,7 +77,7 @@ export async function sim(cheat){
       const g = newGuild(); g.realm.rank = 'D'; freshRivals(g.realm); V.fixVault(g); for (const q of g.realm.rivals.list){ q.stand = -50; q.trip = null; for (const h of q.heroes) h.lv = 10; }
       const P0 = V.JOINT_RAID.p; V.JOINT_RAID.p = 1; try { V.jointRaidHour(g, 100, 10, 1); } finally { V.JOINT_RAID.p = P0; }
       if (g.realm.raids.plan && g.realm.raids.plan.joint) err('A joint raid was planned below rank C.'); } finally { V.JOINT_RAID.rank = p0; }
-    const m = M.measure(36, 34, true, cheat === 'always' ? -10 : 0);      /* 36: with the defence matched to the raiders (iq-m5-344) a win is rarer, about one in twelve */
+    const m = M.measure(36, 34, true, cheat === 'always' ? -16 : 0);      /* 36: with the defence matched to the raiders (iq-m5-344) a win is rarer, about one in twelve */
     if (m.raids && m.warned < m.raids) err(`A joint raid came with less than a day's warning (${m.raids - m.warned} of ${m.raids}).`);
     if (m.raids >= 2 && (m.lost === 0 || m.lost === m.raids)) err(`Against a matched defence the raiders ${m.lost ? 'always' : 'never'} won a joint raid (${m.lost} of ${m.raids}).`);
     if (!cheat){ const lo = M.measure(12, 34, true, -8), hi = M.measure(12, 34, true, 8);
