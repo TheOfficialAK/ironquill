@@ -36,7 +36,7 @@ export const NORTH_SET_TOPICS = [
       ['truce|Who made the silver?', 'The Finfolk. They kept it when they broke the truce.'],
       ['whole|Was it worth all those trips north?', 'Look at it. Then ask me again.']),
     folk: L('They say the «G» came back from the north in kit nobody here could make.', 'Saw one of the «G» in a hood of white feathers. Like a bird of prey.'),
-    keeper: L('Northern make, that. Felt and bone and silver. You don\'t see it this side of the fells.', 'If that\'s sea-silver, keep it out of a pawnshop. Some folk would kill for it.')}
+    keeper: L('Northern make, that. Felt, bone and silver. You don\'t see it this side of the fells.', 'If that\'s sea-silver, keep it out of a pawnshop. Some folk would kill for it.')}
 ];
 /* G22: a northern unique or named epic in the guild's hands, by what it is */
 const NORTH_UQ = new Set(['hornhaugh', 'stormtalon', 'jarlrunner', 'lightsong', 'rootbinder', 'moonpelt', 'shardheart', 'glassfall', 'longnight', 'rimeforge', 'selkiecomb', 'whalesend']);
