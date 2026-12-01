@@ -39,6 +39,7 @@ export const HANG = {
   maproom:   {L: [['wd_map', 1], ['itorch']], R: [['wd_window', 0], ['wd_portrait', 3]]},
   lodge:     {L: [['wd_pegs', 2], ['itorch'], ['wd_shelf', 2], ['wd_herbs', 0]], R: [['wd_shelf', 3], ['itorch']]},
   guest:     {L: [['wd_window', 0], ['itorch'], ['wd_portrait', 7]], R: [['wd_pegs', 1], ['itorch']]},
+  counting: {L: [['wd_tally', 0], ['itorch'], ['wd_map', 0], ['wd_window', 0]], R: [['itorch'], ['wd_portrait', 0]]},      // (RAID-HALL: the tally boards and the realm's map over the shelves)
   staffhouse: {L: [['wd_pegs', 2], ['itorch'], ['wd_shelf', 1], ['itorch'], ['wd_pegs', 0], ['wd_window', 0]], R: [['itorch'], ['wd_herbs', 0]]},      // (iq-m5-349: the staff's cloaks on pegs, their shelf and lights)
   gatelodge: {L: [['wd_board', 0], ['itorch'], ['wd_shield', 0]], R: [['wd_pegs', 0]]},
   stables:   {L: [['wd_pegs', 1], ['itorch'], ['wd_tools', 0], ['wd_window', 0]], R: [['itorch'], ['wd_pegs', 2]]},

@@ -528,6 +528,20 @@ export function buildHall(g, opts){
         putV('wardrobe', X1, b.y, faced(0, 1), {}); putV('washstand', X1, Y1, faced(0, 1), {}); put('f_candelabra', D0 - 1, b.y);
         put('f_lamp', f.x + f.w, f.y + 1, {light: 'lamp'});
         void deco; } } }      // (its wall pieces hung by view/hallrooms.js HANG)
+  // ---------------- the Counting House (RAID-HALL): the Steward's office on the old treasure house's plot, its door east
+  // onto the lane. Inside: wall-high ledger shelves with their rolling ladder down the north wall, pigeonholes of letters,
+  // more shelves down the west wall; the Steward's carved desk in the middle with his chair behind it, the clerks' two
+  // desks before the window, the strongbox in the corner; the aisle from the door to the desk's front kept clear
+  if (!LK && TREASURE_BEHIND.on){ const f = COUNTING, b = inner(f), B = raise('counting', f, 'built', f.name, 1);
+    rooms.counting = {id: 'counting', name: f.name, x: b.x, y: b.y, w: b.w, h: b.h, tier: 1, state: 'built', grounds: true, door: f.door, foot: {x: f.x, y: f.y, w: f.w, h: f.h}}; B.room = rooms.counting;
+    const X = b.x, Y = b.y, X1 = b.x + b.w - 1, Y1 = b.y + b.h - 1;
+    for (let x = X + 2; x <= X1; x++) K(x, Y + 4); for (let x = X + 4; x <= X1; x++){ K(x, Y + 2); K(x, Y + 3); }
+    putV('ledgershelf', X, Y, 0, {}); putV('ledgershelf', X + 2, Y, 1, {}); putV('pigeonholes', X + 4, Y, 0, {}); put('f_candelabra', X + 5, Y);
+    putV('pigeonholes', X, Y + 2, faced(1, 1), {}); putV('ledgershelf', X, Y + 5, faced(0, 1), {}) || putV('pigeonholes', X, Y + 5, faced(0, 1), {});
+    putV('stewarddesk', X + 2, Y + 3, 0, {}); putV('armchair', X + 2, Y + 2, faced(0, 2), {}) || putV('chair', X + 2, Y + 2, faced(0, 2), {});
+    put('f_desk', X + 3, Y1 - 1); put('f_stool', X + 3, Y1); put('f_desk', X + 4, Y1 - 1); put('f_stool', X + 4, Y1); putV('ichest', X1, Y1, 0, {});
+    for (let y = Y + 2; y <= Y + 4; y++) for (let x = X + 1; x <= X + 4; x++) decals.push({c: x, r: y, type: 'd_rug', pal: 'royal'});
+    for (const [x, y, sx] of B.doors) if (y === B.doors[0][1]) put('f_lamp', x + sx, y - 1, {light: 'lamp'}); }
   // ---------------- the ways joined (iq-m5-349; the user, of the spread Quarter at night: "the pathways should join all the
   // way"): once the lanes are cleared (rank E), every door of a guild building inside the wall and the square's way through
   // to the gate are paved on to the nearest lane, the shortest walk over open ground round what stands, in the kind of the
@@ -843,6 +857,9 @@ for (const [id, G0] of Object.entries(ROOM_GROW)){ for (const f of Object.values
    deeper to the north, its tier III guardroom joined to its east side. Every guild's hall alike (the treasure room is in
    no rival's shuffled plots); nothing is stored per cell, so old saves keep every tier and piece */
 export const TREASURE_BEHIND = {on: true};
+/* the Counting House (RAID-HALL, the user's choice of 1 Dec): the Steward's office and the ledger's own house on the old
+   treasure house's plot, standing from the start; ours alone (a rival's hall has none) */
+export const COUNTING = Object.assign({}, PLAN.vault, {door: 'E', svc: 'g_counting', name: 'The Counting House'});
 if (TREASURE_BEHIND.on){ const G = PLAN.great, w = 8, x = G.x + Math.floor(G.w/2) + 3;
   Object.assign(PLAN.vault, {x, y: G.y - 9, w, h: 10, door: 'S'});
   ROOM_GROW.vault.feet = {2: {x, y: G.y - 11, w, h: 12}};

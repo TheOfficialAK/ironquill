@@ -36,7 +36,7 @@ const MAT = {
   grey: {r: R5('#c8c0b4', '#ada69a', '#918a80', '#757068', '#524e48'), tex: 'grain'}, iron: {r: R5('#a4a8b4', '#7c808c', '#5c606c', '#444852', '#2a2c34')},
   water: {r: R5('#c8eaff', '#7cc0ec', '#4c98d0', '#3a78b0', '#2a5a8c'), tex: 'water'}, dwater: {r: R5('#6a8ab0', '#4a6a90', '#3a5678', '#2c4460', '#1e3048')},
   hay: {r: R5('#f4dc8a', '#e2c26a', '#c8a44e', '#a6843a', '#7c6028'), tex: 'straw'}, straw: {r: R5('#e8c87a', '#d4ae5c', '#b89244', '#957234', '#6c5024'), tex: 'bands'},
-  canvas: {r: R5('#fbf6e8', '#efe6cc', '#ddd0b0', '#c2b28e', '#988a6a')}, burlap: {r: R5('#e0c896', '#ccb07c', '#b09462', '#8c744a', '#5e4c32'), tex: 'weave'}, sackcloth: {r: R5('#eee0c0', '#dccaa2', '#c2ae84', '#9c8a64', '#6c5e44'), tex: 'weave'}, tarcloth: {r: R5('#5a524a', '#443e38', '#34302c', '#262320', '#181614'), tex: 'weave'}, thatch: {r: R5('#e4c87e', '#ccac62', '#b4944e', '#94763c', '#6c5428'), tex: 'straw'},
+  canvas: {r: R5('#fbf6e8', '#efe6cc', '#ddd0b0', '#c2b28e', '#988a6a')}, deskleather: {r: R5('#5e8a5a', '#4a7248', '#3a5c3a', '#2c482e', '#1e3222')}, burlap: {r: R5('#e0c896', '#ccb07c', '#b09462', '#8c744a', '#5e4c32'), tex: 'weave'}, sackcloth: {r: R5('#eee0c0', '#dccaa2', '#c2ae84', '#9c8a64', '#6c5e44'), tex: 'weave'}, tarcloth: {r: R5('#5a524a', '#443e38', '#34302c', '#262320', '#181614'), tex: 'weave'}, thatch: {r: R5('#e4c87e', '#ccac62', '#b4944e', '#94763c', '#6c5428'), tex: 'straw'},
   tile: {r: R5('#e08a66', '#c86c4e', '#ac563c', '#8c442e', '#62301e'), tex: 'tiles'}, slate: {r: R5('#98a2b6', '#7a8498', '#646e84', '#505870', '#363c50'), tex: 'tiles'},
   leaf: {r: R5('#9cd070', '#74b04e', '#56903a', '#3e722c', '#284e1e'), tex: 'leaf'}, yew: {r: R5('#5e9a5a', '#447e46', '#326436', '#244c2a', '#16341c'), tex: 'leaf'},
   hedge: {r: R5('#86c064', '#64a048', '#4c8238', '#38662a', '#244a1c'), tex: 'leaf'}, blossom: {r: R5('#ffffff', '#fbe4ee', '#f2c4d8', '#d89ab4', '#a86a88'), tex: 'leaf'},
@@ -1103,6 +1103,51 @@ export const MODELS = {
     if (v % 2 === 0){ s.push(pent(.04, .06, 1.98, 1.0, 22, 9, 'x', 'tarcloth'), box(1.9, .1, 8, 1.99, .95, 20, 'tarcloth', {noLine: true}), box(.04, .98, 9, 1.0, 1.04, 13, 'tarcloth', {noLine: true}), rod([.5, .5, 22.4], [1.5, .55, 22.4], .5, 'rope', {noLine: true})); }
     else s.push(box(1.0, 1.0, 21, 1.6, 1.6, 21.8, 'tarcloth', {noLine: true}));
     return {w: 2, h: 2, solids: s}; },
+  // the Counting House's own pieces (RAID-HALL, the user's choice of 1 Dec): a wall-high run of ledger shelves (2x1)
+  // against the back wall, the guild's day books by the year in their leather, rolled accounts tied in red tape and
+  // bundles of receipts, a brass rail along its top and the rolling ladder hooked on it
+  ledgershelf: (v, sd) => { const s = [], zs = [1, 9.5, 18, 26.5, 35, 43.5], top = 50, BK = ['leather', 'red', 'navy', 'green', 'leather', 'wood'];
+    s.push(box(.04, .04, 0, 1.96, .1, top, 'wood'), box(.04, .04, 0, .12, .5, top, 'oak'), box(1.88, .04, 0, 1.96, .5, top, 'oak'), box(.96, .04, 0, 1.04, .48, top, 'oak'));
+    s.push(box(0, .02, top, 2, .54, top + 2.2, 'oak'), box(.02, .46, top - 1.4, 1.98, .54, top, 'wood', {noLine: true}));
+    for (const z of zs) s.push(box(.08, .08, z - 1, 1.92, .5, z, 'oak'));
+    for (let j = 0; j < zs.length - 1; j++){ const z = zs[j];
+      for (const [a, b] of [[.14, .94], [1.06, 1.86]]){ let x = a; const kind = Math.floor(hh(j, a*10 + v, sd + 31)*3);
+        if (kind === 2){ for (let r = 0; r < 3; r++) for (let k = 0; x + k*.13 < b - .1 && k < 6; k++) s.push(rod([x + k*.13, .14, z + 1 + r*1.8], [x + k*.13, .44, z + 1 + r*1.8], .85, r % 2 ? 'cream' : 'sackcloth'), box(x + k*.13 - .02, .28, z + .2 + r*1.8, x + k*.13 + .02, .3, z + 1.9 + r*1.8, 'red', {noLine: true})); continue; }
+        while (x < b - .06){ const w = .055 + hh(Math.round(x*100), j, sd)*.05, h = 5.4 + hh(j, Math.round(x*100), sd + 3)*2.4, m = BK[Math.floor(hh(Math.round(x*97), j + 9, sd)*BK.length)], lean = kind === 1 && x > b - .26;
+          if (lean){ s.push(box(x, .12, z, x + h/16, .44, z + w*16*.8, m)); break; }
+          s.push(box(x, .12, z, x + w, .44, z + h, m), box(x + .005, .435, z + h*.62, x + w - .005, .445, z + h*.72, 'gold', {noLine: true})); x += w + .008; } } }
+    s.push(rod([.08, .62, top - 3], [1.92, .62, top - 3], .45, 'bronze'));
+    const lx = .62 + (v % 2)*.62; s.push(rod([lx, .66, top - 2], [lx - .02, 1.0, 0], .55, 'oak'), rod([lx + .3, .66, top - 2], [lx + .28, 1.0, 0], .55, 'oak'));
+    for (let z = 4; z < top - 4; z += 5){ const t = z/(top - 2), y = 1.0 - t*.34; s.push(rod([lx, y, z], [lx + .3, y, z], .35, 'oak', {noLine: true})); }
+    s.push(sph(lx - .01, 1.0, .8, .9, 'iron'), sph(lx + .29, 1.0, .8, .9, 'iron'), box(lx - .03, .6, top - 3.6, lx + .33, .66, top - 2.2, 'iron', {noLine: true}));
+    return {w: 2, h: 1, solids: s}; },
+  // pigeonholes (1x1): a tall rack of square cells against a wall, a rolled letter or a tied bundle in each, a few empty,
+  // little brass name plates under the rows
+  pigeonholes: (v, sd) => { const s = [], n = 6, top = 40, c = (top - 2)/n;
+    s.push(box(.06, .06, 0, .94, .12, top, 'wood'), box(.06, .06, 0, .12, .46, top, 'oak'), box(.88, .06, 0, .94, .46, top, 'oak'), box(.02, .02, top, .98, .5, top + 1.6, 'oak'));
+    for (let r = 0; r <= n; r++) s.push(box(.08, .08, 1 + r*c - .5, .92, .46, 1 + r*c, 'oak'));
+    for (const x of [.36, .64]) s.push(box(x - .02, .08, 1, x + .02, .46, top, 'oak'));
+    for (let r = 0; r < n; r++) for (let k = 0; k < 3; k++){ const cx = .24 + k*.28, z = 1 + r*c, h = hh(r*3 + k, v, sd + 41);
+      if (h < .12) continue; if (h < .6) for (let q = 0; q < 2 + (h < .35 ? 1 : 0); q++) s.push(sph(cx - .06 + q*.06, .44, z + 1.4 + (q % 2)*1.4, 1.1, q % 2 ? 'sackcloth' : 'cream', {noLine: true}));
+      else s.push(box(cx - .09, .14, z, cx + .09, .44, z + 2.6, h < .85 ? 'cream' : 'sackcloth'), box(cx - .01, .14, z + .2, cx + .01, .445, z + 2.8, 'red', {noLine: true}));
+      if (r % 2 === 0) s.push(box(cx - .05, .465, z - .5, cx + .05, .47, z, 'bronze', {noLine: true})); }
+    return {w: 1, h: 1, solids: s}; },
+  // the Steward's desk (2x1): a heavy carved oak desk on two pedestals of drawers with linenfold panels, its top laid with
+  // green leather; the open day book, the inkwell and his quills, the guild's seal on its block, the coin scales and a lamp
+  stewarddesk: (v, sd) => { const s = [];
+    for (const [a, b] of [[.08, .62], [1.38, 1.92]]){ s.push(box(a, .12, 0, b, .88, 12, 'oak'), box(a - .02, .1, 0, b + .02, .9, 1, 'wood'));
+      for (let k = 0; k < 3; k++){ const z = 1.6 + k*3.4; s.push(box(a + .05, .885, z, b - .05, .9, z + 2.8, 'wood'), sph((a + b)/2, .91, z + 1.4, .55, 'bronze', {noLine: true})); }
+      for (const x of [a + .02, b - .04]) s.push(box(x, .885, 1, x + .02, .9, 12, 'wood', {noLine: true})); }
+    s.push(box(.62, .14, 8, 1.38, .86, 12, 'wood'), box(.66, .86, 8.6, 1.34, .89, 11.4, 'oak'));
+    s.push(box(.02, .06, 12, 1.98, .94, 13.8, 'oak'), box(.1, .14, 13.8, 1.9, .86, 14, 'deskleather', {noLine: true}));
+    s.push(pent(.62, .3, 1.0, .74, 15.6, 14, 'x', 'cream'), pent(1.0, .3, 1.38, .74, 14, 15.6, 'x', 'cream'), box(.99, .3, 14, 1.01, .74, 15.8, 'leather', {noLine: true}));
+    for (let k = 0; k < 4; k++) s.push(box(.68 + (k % 2)*.38, .4 + Math.floor(k/2)*.14, 15.5, .94 + (k % 2)*.38, .42 + Math.floor(k/2)*.14, 15.9, 'grey', {noLine: true}));
+    s.push(cyl(.3, .32, .06, 14, 15.6, 'black'), cyl(.3, .32, .035, 15.6, 16.1, 'black'), rod([.3, .32, 15.4], [.2, .2, 21], .3, 'cream'), rod([.32, .33, 15.4], [.42, .22, 20.5], .3, 'cream'));
+    s.push(box(.18, .6, 14, .4, .8, 15, 'wood'), cyl(.29, .7, .05, 15, 17.4, 'bronze'), sph(.29, .7, 18, 1.2, 'bronze'), cyl(.46, .74, .05, 14, 14.5, 'red', {noLine: true}));
+    s.push(cyl(1.62, .52, .03, 14, 20, 'bronze'), rod([1.46, .52, 20], [1.78, .52, 20], .35, 'bronze'), cone(1.46, .52, .02, .07, 17.6, 18.4, 'bronze'), cone(1.78, .52, .02, .07, 18.2, 19, 'bronze'));
+    for (let k = 0; k < 3; k++) s.push(cyl(1.5 + k*.08, .74, .04, 14, 14.6 + k*.6, 'gold'));
+    s.push(cyl(1.82, .24, .07, 14, 14.8, 'bronze'), cyl(1.82, .24, .045, 14.8, 18.6, 'lampglass', {noLine: true}), cone(1.82, .24, .06, .02, 18.6, 19.6, 'bronze'));
+    return {w: 2, h: 1, solids: s}; },
   // a hold's carved timber post (a northern great hall's in place of a southern pillar): a squared pine trunk on a stone
   // pad, cut in bands of knotwork, a beast's head at its top under the beam it carries (R8)
   carvedpost: (v, sd) => { const s = [box(.18, .18, 0, .82, .82, 3, 'basalt', {dots: ['rime', .03]}), box(.3, .3, 3, .7, .7, 50, 'pittimber')];

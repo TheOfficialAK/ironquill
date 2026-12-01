@@ -454,7 +454,7 @@ export class Hud {
   /* a building on the hall map tapped (iq-m5-184, F1; main.js finds it under the finger): its room's sheet (the forge and
      the treasure room their own), the great hall BUILD, the household's lodge the household; true when it opened one */
   openBuilding(id){ const G = this.guild; if (!G || !id) return false;
-    const m = id === 'vault' ? {k: 'vault'} : id === 'forge' && (G.rooms.forge || 0) ? {k: 'forge'} : ROOMS[id] ? {k: 'room', id} : id === 'great' ? {k: 'build'} : id === 'lodge' ? {k: 'household'} : null;
+    const m = id === 'vault' ? {k: 'vault'} : id === 'forge' && (G.rooms.forge || 0) ? {k: 'forge'} : ROOMS[id] ? {k: 'room', id} : id === 'great' ? {k: 'build'} : id === 'lodge' ? {k: 'household'} : id === 'counting' ? {k: 'ledger'} : null;      /* (the Counting House opens the ledger, RAID-HALL) */
     if (!m) return false; this.open(Object.assign(m, {back: 'hallmap'})); return true; }
   /* the gold in the strip, on every screen: the ledger, over whatever sheet is open (F1) */
   openLedger(){ const cur = this.modal, sheet = cur && !['hallmap', 'realm', 'town', 'camp', 'bivouac'].includes(cur.k) ? cur : null;

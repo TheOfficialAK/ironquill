@@ -1701,6 +1701,7 @@ export const WARD_SAY = {gate: L('Raiders on the road! Bar the gate!', 'To me! T
 /* ---------------------------------------------------------------- what each build is answered by (the language engine) */
 const GROWN_STAGES = new Set(['lift', 'chains', 'matriarch', 'moot', 'keepers', 'skyiron', 'burrow', 'greatlamp', 'horns', 'cornice', 'eyrie', 'library', 'mate', 'summit', 'raft', 'honey', 'lanterns', 'firebreak', 'heartwood', 'herders', 'deerrun', 'lightsring', 'barrows', 'gale', 'blizzard', 'oldlevels', 'roots', 'ledge', 'stilts', 'shrine', 'cellars', 'barracks', 'avalanche', 'allycamp']);
 export const FEATURES = {
+  'raid-hall': {what: 'the treasure room behind the great hall and its defence, and the Counting House: the Steward at his desk, the clerks, the couriers and the guard at its door', topics: ['counting_house']},
   'iq-m5-341': {what: 'town works that matter: a town prospering on the guild\'s works, its plaque and banner, the watchtower\'s beacon, the chapel\'s priest, and a Quarter room\'s finishing touches', topics: ['town_prosper', 'work_beacon', 'work_priest', 'hall_finish']},
   'iq-m5-344': {what: 'more with other guilds by a pact\'s warmth (a guest hero, drill together, a shared camp, the ball), the Guild Tourney at Highmoor, and raiders in force', topics: ['ally_guest', 'ally_drill', 'ally_camp', 'ally_ball', 'tourney_soon', 'tourney_after', 'raid_force']},
   'ashfall-war': {what: 'the Ashfall War: Ashgrave\'s host gathering, the march on Highmoor, a war lost and a war won', topics: ['ashfall']},
@@ -2060,3 +2061,12 @@ TOPICS.push(
       'rose|calm|That rose window throws our colours all over the floor.', 'door|proud|Look at the carving on that door. Took the joiner a week.', 'door|wry|A door that fine and it opens on a store cupboard.'),
     ex: L(['arras|Which one\'s meant to be me?', 'The one with the biggest sword, I expect.'], ['rose|Who paid for the window?', 'The guild. Worth it, when the sun\'s on it.'], ['door|Is that our quill carved on the door?', 'It is. Every nick of it.']),
     house: L('arras|The carpenters hung the arras this morning. Mind the fringe.', 'rose|The glaziers have gone. The new window is in.', 'door|The new door\'s hung. It doesn\'t creak. Yet.')});
+TOPICS.push(
+  {id: 'counting_house', feat: ['raid-hall'], where: 'hall', w: .8, live: g => g && !g.look && g.rooms ? {} : null,      /* (the Counting House, RAID-HALL: ours, always standing) */
+    say: L('calm|Osric\'s lamp was lit in the Counting House before the cocks.', 'wry|I walked past the Counting House and the guard checked my face. My own guild.', 'calm|There\'s a ledger on those shelves for every year we\'ve had a roof.',
+      'wry|The clerks were arguing over a ha\'penny again.', 'calm|Somebody stands at that door every hour of the day. Every hour.', 'proud|A proper counting house. We used to keep the books on a stone.',
+      'wry|That rolling ladder. I want a go on it.', 'calm|A courier ran off from the Counting House with a satchel. Wages, I hope.'),
+    ex: L(['Why a guard on the Counting House?', 'The books and the seal. A guild\'s word is in there.'], ['Where\'s Osric?', 'At his desk. Where else, in the working hours?'],
+      ['Who keeps the door at night?', 'The night watch. Never left, not once. The relief comes before the other goes.'], ['What\'s on all those shelves?', 'Every coin in and out. Years of it.']),
+    house: L('The day book wants carrying to the Steward\'s desk.', 'New quills for the Counting House.', 'Letters to sort in the pigeonholes before noon.', 'The night guard likes his broth hot. Take it over.'),
+    folk: L('They say the guild\'s counting house never shuts its eyes.')});
