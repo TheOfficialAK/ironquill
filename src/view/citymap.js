@@ -2746,6 +2746,7 @@ export class CityMap {
       mining: ['tf_miner', 'tf_smith', 'tf_man_d', 'tf_woman_c', 'tf_man_b'], village: ['tf_farmer', 'tf_man_b', 'tf_woman_a', 'tf_elder', 'tf_woman_c'], _: ['tf_man_a', 'tf_man_b', 'tf_man_c', 'tf_woman_a', 'tf_woman_b', 'tf_farmer', 'tf_elder']};
     this.pubs.forEach((b, n) => { const P = b.pub, big = b.iw*b.ih >= 100, looks = PATRON[L.kind] || PATRON._;
       P.serve = []; for (const [tx, ty] of P.tables) for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -2], [-2, 0], [2, 0], [0, 2]]){ const x = Math.floor(tx) + dx, y = Math.floor(ty) + dy; if (x >= b.ix && y >= b.iy && x < b.ix + b.iw && y < b.iy + b.ih && freeC(x, y)) P.serve.push([x + .5, y + .5]); }
+      for (const k of ['dance', 'barFront']){ const ok = P[k].filter(([x, y]) => freeC(Math.floor(x), Math.floor(y))); if (ok.length) P[k] = ok; }      /* (a spot a candelabra or a stand was set on after the room was laid: never aimed for, the sweep R7) */
       if (!P.serve.length) P.serve = P.barFront.slice();
       const at = P.barFront[0] || P.stage, add = (id, look, o) => this.walkers.set(id, this.walker(id, '', [look], at[0], at[1], Object.assign({pub: b, away: true, gone: true, wait: R(id)*4}, o)));
       for (let k = 0; k < (big ? 2 : 1); k++) add(`pb${n}m${k}`, 'tf_wench', {barmaid: true, role: 'barmaid', speed: 1.5});

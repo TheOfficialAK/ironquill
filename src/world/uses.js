@@ -291,7 +291,7 @@ export function useSpots(t, free, model){
     if (u.side !== 'front' && (d === 3 || d === 2) && out.length) break;      // (the far sides only when neither near side is free: a user is seen at work, never behind it, iq-m5-161)
     if (dx) for (let y = y0; y < y0 + h; y++) cells.push([dx > 0 ? x0 + w : x0 - 1, y]); else for (let x = x0; x < x0 + w; x++) cells.push([x, dy > 0 ? y0 + h : y0 - 1]);
     for (const [x, y] of cells){ if (!free(x, y)) continue; const fx = dx ? x0 + (dx > 0 ? w - .5 : .5) : x + .5, fy = dy ? y0 + (dy > 0 ? h - .5 : .5) : y + .5;
-      out.push({at: [x + .5, y + .5], face: {x: dx ? fx : x + .5, y: dy ? fy : y + .5}, type: t.type, dir: (d + 2) & 3, lean: [-dx*USE_TUNE.lean, -dy*USE_TUNE.lean], h: u.h}); }
+      out.push({at: [x + .5, y + .5], face: {x: dx ? fx : x + .5, y: dy ? fy : y + .5}, type: t.type, dir: (d + 2) & 3, lean: u.pose === 'warm' ? null : [-dx*USE_TUNE.lean, -dy*USE_TUNE.lean], h: u.h}); }      /* (a fire is warmed at from a pace off, never leaned into: the sweep R7 found a woman drawn in a tavern's fire pit) */
     if (out.length >= 3) break; }
   return out; }
 /* the lean towards a face point from where the user stands (for spots found by other means: a perform's furniture spot) */
