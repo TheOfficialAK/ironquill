@@ -286,7 +286,7 @@ export function drawFoeFx(g, f, S, run, now, pos){
     case 'phxrise': { const u = unit(f.id), sm = u && u.ember ? .5 : u && u.wb === 'flame' ? 1.35 : u && u.wb === 'phoenix' ? 1 : .6, F = ELEM.fire.ramp, up = ease(clamp(k*2.2)), spread = ease(clamp(k*1.7 - .2)), L = live; add(g);
       for (let j = 0; j < 4; j++){ const w = (9 - j*2)*sm, h = (70 - j*10)*up*sm; g.fillStyle = rgba(F[Math.min(4, j + 1)], (.42 - j*.06)*L); g.beginPath(); g.moveTo(x - w, y); g.quadraticCurveTo(x - w*.5 + Math.sin(now*11 + j)*2, y - h*.6, x + Math.sin(now*7 + j)*2, y - h); g.quadraticCurveTo(x + w*.5, y - h*.6, x + w, y); g.fill(); }
       if (spread > 0) for (const sd of [-1, 1]) for (let j = 0; j < 5; j++){ const w = (44 - j*6)*spread*sm, wy = y - 30*sm - j*3*sm; g.fillStyle = rgba(F[Math.min(4, j + 1)], .34*L*(1 - j*.1)); g.beginPath(); g.moveTo(x, wy + 6*sm); g.quadraticCurveTo(x + sd*w*.6, wy - 20*sm*spread, x + sd*w, wy - 6*sm); g.lineTo(x + sd*w*.82, wy + 2*sm); g.lineTo(x + sd*w*.9, wy + 6*sm); g.quadraticCurveTo(x + sd*w*.45, wy + 2*sm, x, wy + 10*sm); g.fill(); }
-      { const rr = (8 + 40*ease(k))*sm; ell(g, x, y, rr, rr*.5, F[0], .8*L, 2); ell(g, x, y, rr*.8, rr*.4, '255,214,110', .5*L, 1); }
+      { const rr = (8 + 40*ease(k))*sm; ell(g, x, y, rr, rr*.5, F[0], .8*L, 2); ell(g, x, y, rr*.8, rr*.4, F[1], .5*L, 1); }
       for (let i = 0; i < 12; i++){ const an = q()*TAU, v = (10 + q()*36)*sm*spread, t = clamp(k*1.3 - q()*.3); part(g, 'feather', x + Math.cos(an)*v, y - 40*sm + Math.sin(an)*v*.4 + 30*sm*t*t, 1, F, L*(1 - t*.5), an + now, i); }
       glow(g, x, y - 30*sm, 46*sm*(.5 + .5*up), F[2], .45*L); glow(g, x, y - 10, 22*sm, F[0], .35*L); break; }
     case 'emberflare': { const F = ELEM.fire.ramp, L = live; add(g);

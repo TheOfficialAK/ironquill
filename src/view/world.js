@@ -1262,7 +1262,7 @@ export class WorldView {
     // finest on screen (ancestral first, then nearest the middle) at that, the rest as before (36 px at .3 +- .06); each asks
     // the frame's light budget for its share (view/fxbudget.js), so a crowd of legendaries never washes a room out
     if (soft && (!open || dim < 140)){ const WG = [];
-      for (const e of run.heroes){ const w = e.gear && e.gear.weapon; if (!w || (w.rar !== 'leg' && w.rar !== 'anc') || !e.alive || e.hidden) continue; const Hp = this.heldPrev.get(e.id), m = Hp && Hp.hold.mid; if (!m || m[0] < -60 || m[0] > W + 60 || m[1] < -60 || m[1] > H + 60) continue; WG.push({e, m, rar: w.rar, d: Math.hypot(m[0] - W/2, m[1] - H/2)}); }
+      for (const e of run.heroes){ const w = e.gear && e.gear.weapon; if (!w || (w.rar !== 'leg' && w.rar !== 'anc') || !e.alive || e.hidden) continue; const H = this.heldPrev.get(e.id), m = H && H.hold.mid; if (!m || m[0] < -60 || m[0] > W + 60 || m[1] < -60 || m[1] > this.h + 60) continue; WG.push({e, m, rar: w.rar, d: Math.hypot(m[0] - W/2, m[1] - this.h/2)}); }
       WG.sort((a, b) => (b.rar === 'anc') - (a.rar === 'anc') || a.d - b.d);
       WG.forEach((q, i) => { const P = i < GLOW_POOL.cap ? GLOW_POOL[q.rar] : GLOW_POOL.old, pulse = Math.sin(now*2.2 + q.m[0]), a = takeGlow(P.r, P.a + P.p*pulse);
         if (a > .01) plainLight(q.m[0], q.m[1], P.r, RG[q.rar], a); this.heldLights.push({id: q.e.id, kind: 'weapon', light: q.m, src: q.m}); }); }      // from the glowing weapon itself, where it is held (iq-m5-082)
