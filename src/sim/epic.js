@@ -46,6 +46,7 @@ import { rareFor } from './skills.js';
 import { seasonAt, MONTHS } from './calendar.js';
 import * as WORLD from './world.js';      // (Karrowdeep's gates on the map, the new country's E3)
 import { gearHold } from './wear.js';
+import { OWN } from './ownhook.js';      // the heroes' own quests (sim/ownquest.js, R9)
 
 /* ------------------------------------------------------------------ the tuning */
 export const EPIC_TUNE = {
@@ -289,7 +290,7 @@ const STAGE_WORD = {trek: 'TREK', set: 'SET PIECE', deep: 'THE DEEP', haven: 'HA
 export const stageWord = k => STAGE_WORD[k] || '';
 
 /* ------------------------------------------------------------------ state */
-export function fixEpics(g){ const R = g.realm || (g.realm = {}); const E = R.epics || (R.epics = {});
+export function fixEpics(g){ const R = g.realm || (g.realm = {}); const E = R.epics || (R.epics = {}); if (OWN.fill && !OWN.busy){ OWN.busy = true; try { OWN.fill(g); } finally { OWN.busy = false; } }
   for (const [k, v] of Object.entries({on: null, done: {}, walked: {}, reached: {}, left: {}, ask: null, said: {}, go: null, lit: {}, kit: {}})) if (E[k] === undefined) E[k] = v; return E; }
 export const epicOn = g => { const E = g && g.realm && g.realm.epics; return E && E.on ? E.on : null; };
 /* the whole game waits while the Company is on an epic and the player is away (1A): main.js counts no time away */
@@ -306,12 +307,13 @@ export const storyWaits = (g, id) => Object.values(((g && g.arcs) || {}).on || {
 /* ------------------------------------------------------------------ is the guild ready (Osric's read) */
 /* opened: the epic's grade within the guild's rank, its season, built and not done (an epic is one of a kind) */
 export function epicOpen(g, id){ const P = EPICS[id]; if (!P || !P.built) return false; const E = fixEpics(g); if (E.done[id]) return false;
-  if (P.kind === 'story') return storyWaits(g, id);      // (the story's epics: while their act waits on them, 7B)
+  if (P.kind === 'story') return storyWaits(g, id);
+  if (P.kind === 'own'){ const h = (g.heroes || {})[P.hero]; return !!(h && h.asc && !h.asc.done && members(g).includes(P.hero)); }      /* a hero's own quest: theirs at 100, walked by the Company with them in it (R9) */      // (the story's epics: while their act waits on them, 7B)
   const rk = rankIndex((g.realm || {}).rank || 'F'); if (rk + 1 < Math.min(8, P.grade)) return false;      // (rank F opens Grade I, ... the same ladder as the dungeons)
   return true; }
 export const inSeason = (g, id) => { const P = EPICS[id]; if (!P || !P.season) return true; return P.season.includes(seasonAt(dayNo(g)).month); };
 /* heard of: the band's floor less a few levels (a rumour first, then the giver asks) */
-export const epicHeard = (g, id) => epicOpen(g, id) && (EPICS[id].kind === 'story' || coLevel(g) >= EPICS[id].level - 6);
+export const epicHeard = (g, id) => epicOpen(g, id) && (EPICS[id].kind === 'story' || EPICS[id].kind === 'own' || coLevel(g) >= EPICS[id].level - 6);
 /* every reason the Company is not ready yet, in plain words (empty when ready): the level against the band (by the
    temperament: Bold at its floor, Steady a couple of levels on, Careful a few more), gear fit to fight, every member fit
    and together, no threat to the hall, the Cult below an assault, the season */
@@ -338,7 +340,7 @@ export function epicHour(g){
     return; }
   if (epicsMode(g) === 'never' || (E.ask && !E.ask.answer)) return;
   for (const id of EPIC_IDS){ if (!epicHeard(g, id)) continue; const said = E.said[id];
-    if (!said){ E.said[id] = {heard: dayNo(g)}; const P = EPICS[id]; feed(g, P.kind === 'story' ? `The story goes on as a journey: ${P.giver.name}, ${P.giver.role} of ${trailheadName(P.giver.place)}, will show the Company the way. "${P.name}" is in the quest book; it waits for your yes.` : `Word reaches the guild: ${P.giver.name}, ${P.giver.role} of ${trailheadName(P.giver.place)}, is looking for a company for a long journey. "${P.name}" is in the quest book.`); }
+    if (!said){ E.said[id] = {heard: dayNo(g)}; const P = EPICS[id]; feed(g, P.kind === 'own' ? `${P.hero}'s own quest waits in the quest book, A HERO'S OWN: north to ${trailheadName(P.to)}, for your yes.` : P.kind === 'story' ? `The story goes on as a journey: ${P.giver.name}, ${P.giver.role} of ${trailheadName(P.giver.place)}, will show the Company the way. "${P.name}" is in the quest book; it waits for your yes.` : `Word reaches the guild: ${P.giver.name}, ${P.giver.role} of ${trailheadName(P.giver.place)}, is looking for a company for a long journey. "${P.name}" is in the quest book.`); }
     if (said && said.no && (g.clock || 0) < said.no + EPIC_TUNE.asked) continue;
     if (!epicReady(g, id).length && !E.ask){ E.ask = {id, at: g.clock || 0}; return; } } }
 /* the player's answer on Osric's card, or TAKE IT ON in the quest book (PURSUE NOW) */
@@ -532,7 +534,7 @@ function epicLeft(g, quiet){ const E = fixEpics(g), O = E.on, P = EPICS[O.id]; p
   if (!quiet) feed(g, `The Company walks back out of ${P.name} to ${trailheadName(P.from)}. The way to ${O.havenAt || 'the furthest haven'} is known: TAKE IT ON again in the quest book to go back in.`); }
 function epicEnd(g){ const E = fixEpics(g), O = E.on, P = EPICS[O.id], Rw = P.rewards || {}; payOwed(g, O, true);
   noteBack(g, {names: (O.party || []).filter(n => g.heroes[n]), from: 'epic', since: O.t0});      // (for the talk, iq-m5-202)
-  E.done[O.id] = dayNo(g); E.walked[O.id] = true; E.on = null; E.lit[O.id] = (O.lit || 0);
+  E.done[O.id] = dayNo(g); E.walked[O.id] = true; if (P.kind === 'own' && OWN.done) OWN.done(g, O.id);      /* the hero Ascended (sim/ownquest.js) */ E.on = null; E.lit[O.id] = (O.lit || 0);
   const lines = [];
   if (O.slain && Rw.trophy){ g.trophies = g.trophies || []; if (!g.trophies.some(t => t.site === 'epic:' + O.id)) g.trophies.push({site: 'epic:' + O.id, name: Rw.trophy, grade: P.grade, day: dayNo(g), fam: (P.fams || [])[0], look: 'fam:' + ((P.fams || [])[0] || 'beast')}); lines.push(Rw.trophy.replace(/^The /, 'the ').replace(/^A /, 'a ') + ' for the trophy hall'); }
   if (Rw.curio){ E.kit.keep = (E.kit.keep || []).concat([{name: Rw.curio, epic: O.id, day: dayNo(g)}]); lines.push(Rw.curio.replace(/^A /, 'a ')); }
@@ -598,7 +600,7 @@ export function epicEntries(g){ const E = fixEpics(g), out = [];
     const on = E.on && E.on.id === id, going = E.go && E.go.id === id, left = !!E.left[id], why = done || on ? [] : epicReady(g, id);
     const state = done ? 'done' : on || going ? 'inhand' : left ? 'accepted' : 'offered';
     const now = done ? `Done, ${dayNo(g) - E.done[id] < 2 ? 'just now' : 'and remembered'}.` : on ? `On the way: ${(stageNow(g) || {}).name || 'under way'}.` : going ? `The Company makes for ${trailheadName(P.from)} to set out.` : left ? `Left for now at ${E.left[id].havenAt || 'the trailhead'}: TAKE IT ON to go back in.` : why.length ? `Not yet: ${why[0]}.` : 'Osric thinks the Company is ready. TAKE IT ON when you are.';
-    out.push({key: 'epic:' + id, src: 'epic', kind: 'AN EPIC JOURNEY', tip: 'epic', main: false, title: P.name, state, tracked: on || going, need: now, now,
+    out.push({key: 'epic:' + id, src: 'epic', kind: P.kind === 'own' ? 'A HERO\'S OWN' : 'AN EPIC JOURNEY', tip: 'epic', main: false, title: P.name, state, tracked: on || going, need: now, now,
       where: trailheadName(P.from), why: P.what, target: null, by: 'you', canDrop: false, story: P.say,
       giver: {id: 'epic:' + id, name: P.giver.name, role: P.giver.role, place: P.giver.place, placeName: trailheadName(P.giver.place), runs: null, feel: null},
       say: P.say, needs: epicNeeds(g, id), terms: epicTerms(id), due: {none: P.season ? 'Only in its season.' : 'No set day: it waits for the guild.'},

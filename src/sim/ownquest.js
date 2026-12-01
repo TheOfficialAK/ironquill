@@ -1,0 +1,110 @@
+/* Each hero's own quest (R9, A2 and A3; docs/designs/ascension-design.html section 3, decision 5A): the door to
+   Ascension I. Worked out once, the day the hero reaches 100 (h.asc.q), from the save as it stands, so the same hero
+   always gets the same quest: a thread from their past (sim/newtalk.js pastOf: home, who taught them, why they came;
+   a scar, a fear, their closest friend), a far-northern ending by thread and calling, a master of its own from the
+   monster builder. Played as a short epic by the epic engine (sim/epic.js: kind 'own', registered here per hero), the
+   Company walking it with the hero; begun by your yes on Osric's card or in the quest book, A HERO'S OWN. A hero
+   outside the Company (a squad's) has theirs taken by their squad and settled by the odds, told in the feed, as squads'
+   contracts are (never watched: the user, 14 Nov). The founders' four are written by hand (FOUNDER_OWN). Every quest's
+   words are private (counts and kinds only in reports), as the camp's happenings are. */
+import { EPICS, EPIC_IDS, fixEpics } from './epic.js';
+import { OWN } from './ownhook.js';
+import { pastOf, PAST_TABLES } from './newtalk.js';
+import { NORTH_SET } from './northdungeons.js';
+import { hashSeed, rng } from './rng.js';
+import { dayNo } from './realm.js';
+
+/* the homes in sim/newtalk.js's HOME, as places (Nowhere: Greywater) */
+const HOME_PLACE = ['millbrook', 'saltmere', 'thornby', 'fenwick', 'cinderhold', 'highmoor', 'gullhaven', 'coldwater', 'reedmarsh', 'ashby', 'town', 'town'];
+const HOME_LAND = {millbrook: 'vellmarch', town: 'vellmarch', saltmere: 'heartland', thornby: 'heartland', highmoor: 'heartland', gullhaven: 'heartland', fenwick: 'gloamfen', reedmarsh: 'gloamfen', cinderhold: 'cinder', ashby: 'cinder', coldwater: 'frostspine'};
+const TERRAIN = {vellmarch: 'plains', heartland: 'plains', gloamfen: 'marsh', cinder: 'ash', frostspine: 'peaks'};
+/* where a quest may end (the north design's Hoarfast and Skerry Coast): the town at its door, the country's look, words */
+export const ENDS = {
+  rimesealed: {to: 'frostwold', region: 'hoarfast', country: 'rime', terrain: 'peaks', name: 'the Rime-sealed City', epithet: 'of the Rime-sealed City'},
+  longnight: {to: 'steinholt', region: 'hoarfast', country: 'snow', terrain: 'peaks', name: 'the Long Night Barrows', epithet: 'who kept the Long Night'},
+  calvinghalls: {to: 'houndsgarth', region: 'hoarfast', country: 'snow', terrain: 'peaks', name: 'the Calving Halls', epithet: 'of the Calving Ice'},
+  oldfrostwold: {to: 'frostwold', region: 'hoarfast', country: 'rime', terrain: 'peaks', name: 'Old Frostwold', epithet: 'who lit the old fire'},
+  hungerhowe: {to: 'houndsgarth', region: 'hoarfast', country: 'snow', terrain: 'peaks', name: 'the Hungerhowe', epithet: 'Jarl-breaker'},
+  wreckskerry: {to: 'skerryholm', region: 'skerry', country: 'snow', terrain: 'hills', name: 'Wreck Skerry', epithet: 'of the Outer Skerry'},
+  stavechurch: {to: 'skerryholm', region: 'skerry', country: 'snow', terrain: 'hills', name: 'the Drowned Stave Church', epithet: 'who rang the drowned bell'},
+  finwifehall: {to: 'selsound', region: 'skerry', country: 'snow', terrain: 'hills', name: 'the Finwife\'s Hall', epithet: 'of the Lowest Ebb'},
+  harrekhowe: {to: 'whalesend', region: 'skerry', country: 'snow', terrain: 'hills', name: 'the Ship-howe of Harrek', epithet: 'of the Whale Head'}};
+const LEAN = {mage: ['rimesealed', 'oldfrostwold'], warlock: ['oldfrostwold', 'rimesealed'], paladin: ['longnight', 'stavechurch'], cleric: ['stavechurch', 'longnight'],
+  ranger: ['calvinghalls', 'wreckskerry'], rogue: ['wreckskerry', 'calvinghalls'], knight: ['hungerhowe', 'harrekhowe'], berserker: ['harrekhowe', 'hungerhowe'], bard: ['finwifehall', 'stavechurch']};
+export const THREADS = ['teacher', 'home', 'debt', 'scar', 'fear', 'friend'];
+const PUZZLE = {teacher: 'singing', home: 'cairns', debt: 'cairns', scar: 'roots', fear: 'icecross', friend: 'singing'};
+
+/* the quest's seed, drawn once from the hero (h.asc.q): thread, home, ending, friend, scar, fear */
+export function drawQuest(g, n){ const h = g.heroes[n], r = rng(hashSeed('ownquest', n, (g.realm && g.realm.seed) || 0));
+  const past = pastOf({name: n, cls: h.cls}), hi = PAST_TABLES.HOME.findIndex(x => x[0] === past.home), home = HOME_PLACE[hi >= 0 ? hi : 10];
+  const friend = closest(g, n), scar = (h.scars || [])[0] || null, fear = (h.earned || {}).fear || null;
+  const can = THREADS.filter(t => t === 'teacher' || t === 'home' || (t === 'debt' && /owed|debt|last guild/i.test(past.why)) || (t === 'scar' && scar) || (t === 'fear' && fear) || (t === 'friend' && friend));
+  const thread = can[Math.floor(r()*can.length)], L = LEAN[h.cls] || ['hungerhowe', 'wreckskerry'], end = r() < .7 ? L[0] : r() < .6 ? L[1] : Object.keys(ENDS)[Math.floor(r()*9)];
+  return {thread, home, end, friend, scar, fear, day: dayNo(g)}; }
+function closest(g, n){ let best = null, bv = .25;
+  for (const [k, v] of Object.entries(g.bonds || {})){ const P = k.split('|'); if (!P.includes(n)) continue; const o = P[0] === n ? P[1] : P[0], x = typeof v === 'number' ? v : (v && v.v) || 0; if (g.heroes[o] && x > bv){ bv = x; best = o; } }
+  return best; }
+
+/* the words, by thread (private): each stage's line in THE WAY SO FAR, the hero's ask on Osric's card */
+const W = {
+  teacher: {say: 'The one who taught me left a last lesson I never learned. I think I know where it ends now: far in the north. Will the Company come?', find: 'Among the old things of the one who taught {hero}, a page that points north.', keeper: 'an old friend of {hero}\'s teacher', master: ['the Unlesson', 'the Last Lesson']},
+  home: {say: 'Something has followed me since {home}. I mean to end it where it began, far north. Come with me?', find: 'In {home}, the old story told again, and a trail that runs north.', keeper: 'kin of {hero} in {home}', master: ['the Thing from Home', 'the Old Shadow']},
+  debt: {say: 'I owe a debt that was never mine to owe. The one who holds it waits in the north. I would like you there when I pay it.', find: 'The debt\'s ledger, and the name at the bottom of it.', keeper: 'the one who kept the ledger', master: ['the Debt-holder', 'the Creditor in the Ice']},
+  scar: {say: 'I carry a scar from a thing that should not have lived. Its kin are in the north. I want to finish it.', find: 'Spoor like the thing that marked {hero}, leading north.', keeper: 'a hunter who knew the first one', master: ['the Scar\'s Mother', 'the Elder of its Kind']},
+  fear: {say: 'There is a thing I am afraid of, and it lives in the north. I would rather face it than carry it.', find: 'Every road {hero} has avoided, all running the same way north.', keeper: 'a hermit who lives with the same fear', master: ['the Shape of the Fear', 'What Waits Below']},
+  friend: {say: '{friend} and I swore an oath once, over a fire, that we would see the end of the world together. It is time.', find: 'The oath\'s old token, and {friend} grinning at it.', keeper: 'a skald who knows the oath\'s song', master: ['the Oathbreaker', 'the Hollow Witness']}};
+const fill = (s, v) => String(s).replace(/\{(\w+)\}/g, (_, k) => v[k] != null ? v[k] : k);
+
+/* the founders' four, by hand: their own past as their talk already tells it (private) */
+export const FOUNDER_OWN = {
+  Brann: {thread: 'teacher', home: 'highmoor', end: 'longnight', say: 'The old paladin who taught me went north to keep a vigil and never came home. He would have been at the Long Night Barrows. I have never asked you for anything, any of you. I am asking now.', find: 'In the Highmoor temple\'s cellar, his last letter, unopened in forty years, and a map of the Barrows.', keeper: 'the temple\'s oldest sister, who knew him', master: ['the Vigil-breaker', 'what stood the vigil after him'], epithet: 'who kept the Long Night'},
+  Wren: {thread: 'home', home: 'thornby', end: 'calvinghalls', say: 'My grandfather tracked a white hart north the winter before he died. He said it led somewhere nobody had walked. I want to finish his trail.', find: 'His old hunting book, and the last page drawn in a shaking hand: the hart, and the ice.', keeper: 'the gamekeeper who walked with him once', master: ['the White Hart\'s Keeper', 'the thing the hart fled from'], epithet: 'who finished the trail'},
+  Odrin: {thread: 'teacher', home: 'highmoor', end: 'rimesealed', say: 'The college threw me out for asking about a city under the ice. I was right. I would like very much to be proven right, in person, with friends.', find: 'The college\'s sealed shelf, opened at last: a treatise on the Rime-sealed City, half of it missing.', keeper: 'the librarian who once hid Odrin\'s notes', master: ['the Frozen Archon', 'the city\'s last scholar'], epithet: 'who read the ice'},
+  Brynja: {thread: 'fear', home: 'coldwater', end: 'hungerhowe', say: 'There is one thing I have never fought, because I was a child when it came and I ran. It still walks on the tundra. I am done running.', find: 'Her aunt\'s house in the hills, and the scratches on the door that never healed.', keeper: 'her aunt, older now, and not surprised', master: ['the Hunger that Walked', 'the thing from the door'], epithet: 'who stopped running'}};
+
+/* the epic spec of a hero's own quest (deterministic from h.asc.q; the founders' by hand) */
+export function ownSpec(g, n){ const h = g.heroes[n], Q = h.asc.q, F = FOUNDER_OWN[n], E = ENDS[(F && F.end) || Q.end], T = W[(F && F.thread) || Q.thread] || W.teacher;
+  const home = (F && F.home) || Q.home, hr = HOME_LAND[home] || 'vellmarch', v = {hero: n, home: placeWord(home), friend: Q.friend || 'a friend'}, N = NORTH_SET[(F && F.end) || Q.end] || {};
+  const mt = ((F && F.master) || T.master)[hashSeed(n, 'master') % 2], words = s => fill(s, v);
+  const south = {terrain: TERRAIN[hr] || 'plains', region: hr}, north = {terrain: E.terrain, region: E.region};
+  return {name: `${n}'s Own Road`, kind: 'own', built: true, hero: n, grade: 7, level: 80, season: null,
+    giver: {name: n, role: 'of the Company', place: home, look: null}, from: home, to: E.to, fams: (N.fams || ['gaunt', 'rimeborn']).slice(0, 3), set: N.set || 'rimeice',
+    where: {kind: N.set || 'rimeice', set: N.set || 'rimeice', terrain: E.terrain, region: E.region}, rescuers: 'northern folk who found them in the snow',
+    say: words((F && F.say) || T.say), what: words(`${n}'s own quest: from ${placeWord(home)} north to ${E.name}.`), kit: ['rope', 'food', 'furs'],
+    epithet: (F && F.epithet) || E.epithet,
+    stages: [
+      {id: 'out', k: 'trek', name: `The road from ${placeWord(home)}`, map: 'road', land: south, country: 'road', legs: 3, words: words(`Out of ${placeWord(home)} with ${n} at the front of the file.`)},
+      {id: 'find', k: 'set', name: 'The find', map: 'road', land: south, country: 'road', puzzle: PUZZLE[(F && F.thread) || Q.thread] || 'cairns', words: words((F && F.find) || T.find)},
+      {id: 'old', k: 'deep', name: 'Where it began', floors: 2, country: 'road', weather: 'draft', set: 'crypt', where: {kind: 'crypt', set: 'crypt', terrain: south.terrain, region: hr}, words: words(`Under ${placeWord(home)}, the old place where it began, and what had come down from the north to wait there.`)},
+      {id: 'kin', k: 'haven', name: 'A night among old friends', map: 'road', land: south, country: 'road', keeper: {name: fill((F && F.keeper) || T.keeper, v).replace(/^./, c => c.toUpperCase()), look: 'tf_man_d', what: 'who knew the start of it'}, words: words('A night by an old fire, the story told from its beginning.')},
+      {id: 'north', k: 'trek', name: 'The long road north', map: 'pass', land: north, country: E.country, legs: 5, words: words(`North through the passes, ${n} quieter with every mile.`)},
+      {id: 'last', k: 'haven', name: `The last hearth before ${E.name}`, map: 'pass', land: north, country: E.country, keeper: {name: 'A northern host', look: 'tf_man_c', what: 'who keeps the last fire'}, words: words(`The last warm room before ${E.name}.`)},
+      {id: 'deep', k: 'deep', name: E.name, floors: 4, country: E.country, weather: 'frost', set: N.set || 'rimeice', where: {kind: N.set || 'rimeice', terrain: E.terrain, region: E.region}, words: words(`Down into ${E.name}, ${n} leading.`)},
+      {id: 'master', k: 'master', name: mt.replace(/^./, c => c.toUpperCase()), floors: 1, country: E.country, weather: 'frost', boss: {fam: N.master || (N.fams || ['gaunt'])[0], name: mt.replace(/^./, c => c.toUpperCase())},
+        lair: {say: `At the heart of it, ${mt}{rem}. ${n} steps to the front.`, in: 'Face it with them.', back: 'Not yet: back to the last hearth.', fled: 'They fall back to the last hearth together.', left: `${mt} still waiting`}, words: words(`${mt.replace(/^./, c => c.toUpperCase())}, faced at last.`)},
+      {id: 'home', k: 'trek', name: 'Out into the light', map: 'pass', land: north, country: E.country, legs: 2, words: words(`Out to ${placeWord(E.to)}, ${n} a step lighter.`)}],
+    rewards: {curio: `${n}'s keepsake from ${E.name}`, regard: [E.to]}}; }
+const placeWord = id => id === 'town' ? 'Greywater' : String(id).replace(/^./, c => c.toUpperCase());
+
+/* every hero at the height of their craft with a quest still to do, registered with the epic engine (on load, through
+   fixEpics, and hourly) */
+export function registerOwn(g){ for (const [n, h] of Object.entries((g && g.heroes) || {})){ if (!h.asc || h.asc.done) continue;
+  if (!h.asc.q) h.asc.q = drawQuest(g, n); const id = 'own:' + n; EPICS[id] = ownSpec(g, n); if (!EPIC_IDS.includes(id)) EPIC_IDS.push(id); } }
+OWN.fill = registerOwn; OWN.done = (g, id) => ownDone(g, id);
+/* the end of a hero's own quest (epic.js epicEnd calls it): Ascended, their epithet kept for Ascension III, the stone */
+export function ownDone(g, id){ const n = String(id).replace(/^own:/, ''), h = g.heroes[n], P = EPICS[id]; if (!h || !h.asc) return;
+  h.asc.done = dayNo(g); h.asc.epithet = P ? P.epithet : null; const R = g.realm; R.stones = R.stones || [];
+  if (!R.stones.some(s => s.name === n)) R.stones.push({name: n, day: dayNo(g), end: (FOUNDER_OWN[n] || {}).end || (h.asc.q || {}).end || null, epithet: h.asc.epithet}); }
+
+/* a hero outside the Company: their squad takes the quest after a week, settled by the odds; never lost, only later */
+export const OWNQ = {wait: 7, again: 10, odds: .75};
+export function squadOwnDay(g, inCompany){ const day = dayNo(g);
+  for (const [n, h] of Object.entries(g.heroes || {})){ if (!h.asc || h.asc.done || inCompany(n)) continue; const q = h.asc.q || (h.asc.q = drawQuest(g, n));
+    if (day < (q.next || (h.asc.at + OWNQ.wait))) continue; const E = ENDS[q.end], win = rng(hashSeed('ownsq', n, day))() < OWNQ.odds;
+    const R = g.realm; R.feed = R.feed || [];
+    if (win){ ownDone(g, 'own:' + n); R.feed.push({day, text: `${n} comes back from ${E.name} with their squad, their own quest done.`, good: true}); }
+    else { q.next = day + OWNQ.again; R.feed.push({day, text: `${n}'s squad is turned back short of ${E.name}. They will try again.`}); } } }
+/* the policing: every quest's ending real, every one drawn the same twice */
+export function ownFaults(g){ const out = []; for (const [n, h] of Object.entries((g && g.heroes) || {})){ const q = h.asc && h.asc.q; if (!q) continue;
+  if (!ENDS[q.end]) out.push(`${n}: a quest ending nowhere (${q.end})`); if (!THREADS.includes(q.thread)) out.push(`${n}: a quest with no thread`); } return out; }
+export { fixEpics };

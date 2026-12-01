@@ -178,9 +178,9 @@ GR5 | Rare and Ascended skills' stature; Ascension's path skills when built | do
 
 ## Ascension from 100 (ascension-design.html, signed off 13 Nov)
 
-AS1 | Ascension's core: ranks from banked XP, marks, titles, the hero page, squads, the summary model | docs/designs/ascension-design.html | missing | nothing in src (no Ascension ranks) | Ascension (roadmap step 5)
-AS2 | Each hero's own quest through the epic engine | docs/designs/ascension-design.html | missing | not in src | Ascension (roadmap step 5)
-AS3 | The founders' four quests by hand | docs/designs/ascension-design.html | missing | not in src | Ascension (roadmap step 5)
+AS1 | Ascension's core: ranks from banked XP, marks, titles, the hero page, squads, the summary model | docs/designs/ascension-design.html | built | src/sim/ascension.js (ascHour, rankOf, MARKS, titleOf); run.js perkList, away.js and guild.js startOf carry the marks; skills.js rareMet (Ascended skills at I or the rite); view/hud.js hero page and Heroes list; talk self:asc100, self:ascend, self:ascrank, the topic ascended; tools/police/asc_r9.mjs and its canary | R9
+AS2 | Each hero's own quest through the epic engine | docs/designs/ascension-design.html | built | src/sim/ownquest.js (drawQuest, ownSpec, registerOwn, squadOwnDay), epic.js kind 'own', view/epicview.js A HERO'S OWN; tools/epicplay.mjs own:<name> | R9
+AS3 | The founders' four quests by hand | docs/designs/ascension-design.html | built | src/sim/ownquest.js FOUNDER_OWN (each founder's thread, home, ending, words and master by hand; private) | R9
 AS4 | The far north's part: Steinholt's stones, the Hall of Arms, the rites (Treasury L3 moved here) | docs/designs/ascension-design.html | missing | sim/pathforms.js changePathForm is the Hall of Arms hook only | Ascension (roadmap step 5)
 AS5 | Looks and crowns: three looks by calling and path, 18 path crowns | docs/designs/ascension-design.html | missing | sim/pathforms.js ASCENSION_CROWN words only | Ascension (roadmap step 5)
 AS6 | Northern finishes at Frostwold and Starfall | docs/designs/ascension-design.html | missing | not in sim/forge.js | Ascension (roadmap step 5)

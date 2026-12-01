@@ -19,6 +19,8 @@ import { campShareK } from './allyasks.js';      // a shared forward camp (iq-m5
 import { noteRecent } from './recent.js';      // RECENT (iq-m5-334z)
 import { whole } from './numfmt.js';
 import { stressHour } from './stress.js';
+import { ascHour } from './ascension.js';
+import { squadOwnDay } from './ownquest.js';
 import { epicHour } from './epic.js';
 import { stewardMayFit, keptFrom } from './gear.js';
 import { fitGain } from './run.js';      // the Steward fits by the card's numbers (iq-m5-170)
@@ -215,6 +217,7 @@ export function basesHour(g){
   { const w = emberHome(g); if (w) feed(g, w === 'weapon' ? 'The Phoenix Ember goes back into Brann\'s weapon: it sits in no other.' : 'The Phoenix Ember is taken out and kept in the forge\'s pouch: it sits only in Brann\'s weapon.'); }      // (iq-m5-353)
   seatHour(g);      // a seat the rank opens in the Company: the Steward's suggestion for it (sim/company.js, a Company of six)
   campHour(g); couriersHour(g); pruneSvc(g); rejoinHour(g); loansHour(g); finderHour(g); qdHour(g);      // (loansHour: a hero lent out goes there and back, sim/loans.js, iq-m5-144)
+  ascHour(g); { const d = dayNo(g); if (g.realm.ownDay !== d){ g.realm.ownDay = d; const C = ((g.company || {}).members) || []; squadOwnDay(g, n => C.includes(n)); } }      // Ascension from 100 (sim/ascension.js, R9); a squad's hero's own quest, taken by their squad (sim/ownquest.js)
   formsHour(g);      // a hero grown into their path's higher form at 40: the moment at their next rest (sim/pathforms.js, iq-m5-319)
   stressHour(g);      // stress let out where each hero rests; fears pass with time (sim/stress.js, iq-m5-190)
   campNightHour(g);      // the Company's own camp by the road or at a dungeon: its happenings settled at their hour (sim/campnight.js)

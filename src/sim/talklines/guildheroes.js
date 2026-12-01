@@ -442,6 +442,85 @@ export const KINDS = {
   heroes: ["Heard they were scarred for good in the master's fight. Still standing.", "That new scar's the talk of the barracks. Tough as old boots."],
   house: ["They're up and about again. Mind, the scar's still tender."]
  },
+ "self:asc100": {
+  say: {
+   gruff: ["Top of the ladder. Thought there'd be a view.", "Can't climb higher. So now what?", "weary|All those years of sweat, and here's the top of it."],
+   dry: ["The top level, they tell me. The roof leaks the same.", "I've nowhere left to climb. I'll have to find stairs elsewhere.", "Finished, apparently. Nobody told my knees."],
+   grand: ["awed|The summit of my craft, and beyond it a road I cannot yet see.", "There is nothing left to learn here. Then I must go further.", "I have reached the height. The height is not the end."],
+   warm: ["I keep thinking of everyone who taught me. I wish they could see this.", "I've gone as far as the road goes. Something's calling me further.", "I don't feel finished. Does that sound odd?"],
+   eager: ["The very top! So what comes after the top?", "triumphant|I did it! Now tell me there's more.", "There's a road past this, I know there is."],
+   nervous: ["Everyone keeps looking at me like I should know what's next.", "The top. It's very high up here.", "What if this is all there is? What if it isn't?"],
+   blunt: ["Can't get better by fighting. Need something else.", "Top of my trade. Next.", "Reached it. Now I've a thing to go and do."],
+   poetic: ["I've walked to the end of the map. There are always blank parts past it.", "The mountain's top is only the start of the sky.", "awed|Something old in me is stirring, like snow before a thaw."],
+   devout: ["I have been given all I asked. Now I must ask what I'm for.", "There's a calling past this one. I feel it.", "awed|The road narrows here, and the light is further on."],
+   sly: ["Nothing left to learn here. Time to learn something nobody teaches.", "The top, eh. Then the price of my company goes up.", "Old ghosts want a word with me. I can feel it."],
+   cheerful: ["merry|The top of the tree! Somebody lift me down.", "Do I get a hat for this? I should get a hat.", "All the way up! Now where's the next ladder?"],
+   stoic: ["I have reached the end of the road I knew.", "There is one more road. I will walk it.", "It is done. Not finished."],
+   fierce: ["Nothing left to beat in me. So find me something out there.", "The top. Then I go past it.", "My blood's not done. Point me somewhere."]
+  },
+  ex: {
+   gruff: [["Top level. Feels like nothing changed.", "Something will. Give it a road."]], dry: [["I've peaked, they say.", "Then mind the drop."]],
+   grand: [["I stand at the height of my craft.", "Then the next step is yours alone to find."]], warm: [["I've gone as far as I can, I think.", "Not you. You'll find a way further."]],
+   eager: [["What's past the top?", "Your own road. Go and find it."]], nervous: [["What do I do now?", "Whatever's been waiting for you all this time."]],
+   blunt: [["Top of my trade.", "Then there's one job left."]], poetic: [["The map ends here.", "Then we'll draw the rest."]],
+   devout: [["I feel called somewhere.", "Then answer. We'll come with you."]], sly: [["Old business wants settling.", "Doesn't it always."]],
+   cheerful: [["I'm at the very top!", "Wave at us from up there."]], stoic: [["One road left.", "Then we walk it."]], fierce: [["Nothing left to fight in here.", "Then we go and find it out there."]]
+  },
+  heroes: ["They've gone as high as anyone goes. They say something old is calling them now.", "Top of their craft, the whole barracks is talking of it."],
+  house: ["The kitchen says they've reached the height of it all. Imagine."]
+ },
+ "self:ascend": {
+  say: {
+   gruff: ["Came back from the far north different. Can't say how.", "Feels like I've two lifetimes in my arms.", "weary|Worth every frozen mile."],
+   dry: ["Ascended. It sounds expensive.", "They'll want me to stand up straighter now.", "I went north a soldier and came back a word nobody can spell."],
+   grand: ["triumphant|What was begun in my youth is finished at the world's edge.", "awed|I have stood where few have stood, and I am remade.", "Let it be written: I came back more than I went."],
+   warm: ["I couldn't have done it without you all. I mean that.", "It's like the whole road behind me finally makes sense.", "I'm still me. Just a bit more of me."],
+   eager: ["Did you see that? Did you see what we did?", "triumphant|Ascended! Say it again, I like the sound of it.", "There's more to come. I can feel it already."],
+   nervous: ["Everyone's calling me something new. I keep looking round for whoever they mean.", "It's done. It's really done, isn't it?", "I'm Ascended. I think I need to sit down."],
+   blunt: ["Done. Stronger.", "Old business settled.", "New rank. Same blade."],
+   poetic: ["awed|I went into the cold carrying a question, and came back carrying the answer.", "The past let go of me at last, like a hand from a sleeve.", "I am a song that has found its last verse, and it goes on."],
+   devout: ["The light walked with me all the way north. I felt it.", "awed|It is grace. I will carry it carefully.", "My vow is kept. I am given more for it."],
+   sly: ["An old debt paid, and a fine new title in change.", "They'll tell tales of this. I'll make sure the tales are good.", "Ascended. The fees go up from here."],
+   cheerful: ["merry|Somebody make a cake. A big one.", "Ascended! I'll need a bigger mirror.", "That was the best long walk of my life."],
+   stoic: ["It is finished.", "The road is behind me. Another is ahead.", "I am Ascended. Onward."],
+   fierce: ["triumphant|I faced it down at the end of the world. Let the rest come.", "My blood's singing louder than ever.", "Ascended. Let them learn what that means."]
+  },
+  ex: {
+   gruff: [["Back from the north.", "Back better. We can see it on you."]], dry: [["I'm Ascended now.", "Will you still carry the pack?"]],
+   grand: [["The road's end is behind me.", "And a greater road before you."]], warm: [["Thank you for walking it with me.", "Where else would we have been?"]],
+   eager: [["We did it!", "You did it. We just kept up."]], nervous: [["Do I look different?", "You look like you, only brighter."]],
+   blunt: [["Old business done.", "Good. Next."]], poetic: [["I've found my last verse.", "Then sing it often."]],
+   devout: [["The vow is kept.", "And blessed, by the look of you."]], sly: [["Old debt's paid.", "In full, by the sound of it."]],
+   cheerful: [["Ascended! Me!", "We'll never hear the end of it."]], stoic: [["It is done.", "Well done."]], fierce: [["Let them come now.", "They'd be fools to."]]
+  },
+  heroes: ["They came back from the north Ascended. You can see it on them.", "Ascended, they say. The first time I've seen one up close."],
+  house: ["One of them's Ascended now. The whole hall's gone quiet with it."]
+ },
+ "self:ascrank": {
+  say: {
+   gruff: ["Another rung. Still climbing.", "Getting stronger, slow and steady.", "There's always another step."],
+   dry: ["Another rank. Another reason to polish my boots.", "Up again. The view's much the same.", "They keep finding new numbers for me."],
+   grand: ["Another step above the height, and still the road climbs.", "triumphant|The ranks fall before me like rungs.", "Each rank a stone in a stair to the sky."],
+   warm: ["Still growing, after all this. Who'd have thought.", "Every rank's for you lot as much as me.", "I'm glad I've still got further to go."],
+   eager: ["Another one! How many are there?", "Up again! I could do this all day.", "triumphant|Higher and higher!"],
+   nervous: ["Another rank. I hope I'm worth it.", "Still climbing. Don't look down.", "I keep thinking I've reached the end, and I haven't."],
+   blunt: ["Rank up.", "Stronger again.", "Good."],
+   poetic: ["Another ring in the tree.", "The stair winds on into the cloud.", "I'm a little more myself each time."],
+   devout: ["Another blessing. I don't take it lightly.", "Grace upon grace.", "I am given more. I will give more."],
+   sly: ["Another rank, another round on me. Or on you.", "Climbing quietly. That's how I like it.", "The numbers keep going up. Lovely."],
+   cheerful: ["merry|Another one! Drinks are on someone.", "Up again, hooray!", "I'm collecting these now."],
+   stoic: ["Another rank.", "Onward.", "The road goes up."],
+   fierce: ["Stronger. Always stronger.", "Another rank. Bring me something worth it.", "My blood runs hotter every time."]
+  },
+  ex: {
+   gruff: [["Another rank.", "You've earned every one."]], dry: [["Up again.", "Don't hit your head on the beams."]], grand: [["The stair climbs on.", "And you with it."]],
+   warm: [["Still growing.", "And we're still proud."]], eager: [["How many more?", "Enough to keep you busy."]], nervous: [["I hope I'm worth it.", "You are, and more."]],
+   blunt: [["Rank up.", "Good."]], poetic: [["Another ring in the tree.", "A tall tree, by now."]], devout: [["Another blessing.", "Carry it well."]],
+   sly: [["Another rank. Your round.", "Nice try."]], cheerful: [["Another one!", "Who's counting? You are."]], stoic: [["Another rank.", "Onward, then."]], fierce: [["Stronger.", "We noticed."]]
+  },
+  heroes: ["Another rank for one of the Ascended. They don't stop climbing."],
+  house: ["Another of those ranks, the Steward says. They do keep coming."]
+ },
  "self:form": {
   say: {
    gruff: ["Forty years of scars, near enough, and something finally clicked.", "Feels like I've grown into my own boots at last.", "weary|Took long enough. But aye, I'm more than I was."],

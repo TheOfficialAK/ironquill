@@ -287,7 +287,7 @@ export function rareFor(g, h){ const R = Object.assign({}, rareOf(h)); if (g){ R
 export function rareMet(h, id, g){
   const S = skillOf(id); if (!S || !S.rare) return false; const R = g ? rareFor(g, h) : rareOf(h), lv = h.lv || 1;
   if (S.tier === 'M') return lv >= S.lv && !!(R.tomes || {})[id];
-  if (S.tier === 'A') return lv >= 100 && !!R.rite;
+  if (S.tier === 'A') return lv >= 100 && (!!R.rite || !!R.ascended);      /* the rite or Ascension I, whichever first (R9, decision 4A) */
   if (lv < S.lv) return false; const d = S.deed || '';
   if (d.startsWith('relic:')) return (R.relics || []).includes(d.slice(6));
   if (d === 'bestiary') return !!R.bestiary || !!(R.deeds || {}).bestiary;
