@@ -1,9 +1,9 @@
-# The roadmap ledger (1 Dec 2026, rel/iq-m5-345)
+# The roadmap ledger (1 Dec 2026, rel/iq-m5-346)
 
 Every signed-off design, plan, queue item and promise, checked against the code. Held by `data:the roadmap ledger`
 (`tools/police/ledger.mjs`). A line: `ID | item | source | status | evidence | release`. Status is one of built, partly,
-missing, dropped. Release is `live` (on main, deployed up to iq-m5-344b), `iq-m5-345` (this release, with the north's
-dungeons and the Ashfall War), or the later step it belongs to. A new sign-off adds its lines the same day; a release
+missing, dropped. Release is `live` (on main, deployed up to iq-m5-345), `iq-m5-346` (this release, with the founders' moments, Alastair in battle,
+Moving the Seat and chapter houses), or the later step it belongs to. A new sign-off adds its lines the same day; a release
 updates the lines it touches.
 
 ## MISSED
@@ -83,17 +83,17 @@ M6-31 | A raid's aftermath on the Quarter | docs/designs/m6-design.html | built 
 ## The north (north-design.html, N1 to N10, signed off 13 Nov; widened 30 Nov)
 
 N1 | The three regions filled, the Shatter, the map grown north for the Hoarfast and the Skerry Coast | docs/designs/north-design.html | built | sim/world.js NORTH7_*; tools/police/north352.mjs | live
-N2 | 58 dungeons, widened 30 Nov to about 110 with northern short-lived ones | docs/designs/north-design.html | built | sim/northdungeons.js, northdungeons2.js, northtransient.js | iq-m5-345
-N2b | The three specials: the Wound, the Tide Halls, the Aurora Vault | docs/m68-north-dungeons-plan.md | built | sim/northspecial.js | iq-m5-345
-N2c | At least ten one-of-a-kind northern dungeons | docs/m68-north-dungeons-plan.md | built | sim/northunique.js; tools/police/northunique368.mjs | iq-m5-345
+N2 | 58 dungeons, widened 30 Nov to about 110 with northern short-lived ones | docs/designs/north-design.html | built | sim/northdungeons.js, northdungeons2.js, northtransient.js | live
+N2b | The three specials: the Wound, the Tide Halls, the Aurora Vault | docs/m68-north-dungeons-plan.md | built | sim/northspecial.js | live
+N2c | At least ten one-of-a-kind northern dungeons | docs/m68-north-dungeons-plan.md | built | sim/northunique.js; tools/police/northunique368.mjs | live
 N3 | Roads, towns and four Grade IV dungeons from rank C | docs/designs/north-design.html | built | sim/northways.js northOpen | live
 N4 | 26 lasting places, each its own thing, two that move | docs/designs/north-design.html | built | sim/northplaces.js; view/northtown.js | live
 N5 | Passes closed Frostmoot to Candlemark, sled ways and ice roads, daylight by latitude | docs/designs/north-design.html | built | sim/northways.js longNight | live
 N6 | The northern epics about twice as long | docs/designs/north-design.html | missing | no change in sim/epic.js since iq-m5-228 | M6.12 (roadmap step 4)
 N7 | Two new epics: the Starfall and Beyond the Hoarfast | docs/designs/north-design.html | missing | no Starfall or Hoarfast epic in sim/epic.js EPICS | M6.13 (roadmap step 4)
 N8 | The story epics grow by about half | docs/designs/north-design.html | missing | sim/epic.js EPICS unchanged | M6.12 (roadmap step 4)
-N9 | Seven new families and the four epic families freed into northern dungeons | docs/designs/north-design.html | built | sim/monsters.js, sim/settings.js; art tools/art/north368.py | iq-m5-345
-N9b | The seven families' art from the user's sheets (second pass) | docs/m68-north-dungeons-plan.md | partly | tools/art/northref368.py; roadmap: a second art pass on ten flat pieces now | iq-m5-345
+N9 | Seven new families and the four epic families freed into northern dungeons | docs/designs/north-design.html | built | sim/monsters.js, sim/settings.js; art tools/art/north368.py | live
+N9b | The seven families' art from the user's sheets (second pass) | docs/m68-north-dungeons-plan.md | partly | tools/art/northref368.py; roadmap: a second art pass on ten flat pieces now | live
 N10 | Woven into M6's order | docs/designs/north-design.html | built | process | live
 N-ELD | Four northern elder beasts (the Hornfather, Old Tusk, the Thunder Elk, the Skerry Serpent) and their battlefields; beasts roam the Shatter, Hoarfast and Skerry | docs/designs/north-design.html | missing | not in sim/beastdata.js KINDS (docs/m67-north-progress.md: beastsLater) | M6.14 (roadmap step 4)
 N-RIV | Two rival guilds with northern halls (Frostwold, the Starfall claim company); a winter raid north waits on the passes | docs/designs/north-design.html | missing | no northern rival in sim/rivals.js; sim/warband.js reads no pass | R8 the north's epics and elder beasts (M6.12 to M6.14)
@@ -116,10 +116,10 @@ G15 | The south's masterworks | docs/designs/gear-design.html | built | sim/reno
 G16 | Rift sets and the Hollow Regalia | docs/designs/gear-design.html | built | sim/sets.js riftSetPiece | live
 G17 | Three new southern legendary sets | docs/designs/gear-design.html | built | sim/setdata.js | live
 G18 | The south's makes and bases | docs/designs/gear-design.html | built | sim/makes.js; sim/bases.js | live
-G19 | The north's makes, bases and armour types | docs/designs/gear-design.html | built | commits 2adad1ec, b4523b91 | iq-m5-345
-G20 | The north's eighteen masterworks | docs/designs/gear-design.html | built | commit 365a6d21 | iq-m5-345
-G21 | Northern legendary sets I (twelve) | docs/designs/gear-design.html | built | tools/police/northsets21.mjs | iq-m5-345
-G22 | The north's twelve uniques and twenty-four named epics | docs/designs/g22-draft.md | built | tools/police/northuq22.mjs; tools/art/northuq22.py | iq-m5-345
+G19 | The north's makes, bases and armour types | docs/designs/gear-design.html | built | commits 2adad1ec, b4523b91 | live
+G20 | The north's eighteen masterworks | docs/designs/gear-design.html | built | commit 365a6d21 | live
+G21 | Northern legendary sets I (twelve) | docs/designs/gear-design.html | built | tools/police/northsets21.mjs | live
+G22 | The north's twelve uniques and twenty-four named epics | docs/designs/g22-draft.md | built | tools/police/northuq22.mjs; tools/art/northuq22.py | live
 G23 | Northern legendary II and the first ancestral sets (with their back pieces and trails) | docs/designs/gear-design.html | missing | not in sim/setdata.js | M6.12 (roadmap step 4)
 G24 | Epic keepsakes, one at each northern epic's end | docs/designs/gear-design.html | missing | waits on N6 and N7 | M6.13 (roadmap step 4)
 G25 | Mythic ancestral sets and the elder prizes | docs/designs/gear-design.html | missing | waits on N-ELD | M6.14 (roadmap step 4)
@@ -134,8 +134,8 @@ G-DO | Draft O, folded into the combined plan | docs/designs/gear-draft-o.html |
 
 CG1 | Catch up with M6: War, Beasts, Together chapters, beast trophies, curios and relics, Hall of Fame records | docs/designs/collections-design.html | built | sim/deeds.js; tools/police/coll310.mjs | live
 CG2 | The Rifts and the mythic grades: three Rift relics, curios, nine mythic deeds | docs/designs/collections-design.html | built | commit 0d6fd4ff | live
-CG3 | The north's places: 36 legends, six curio sets, prizes, the North chapter | docs/designs/collections-design.html | built | sim/northcurios.js, northlegends.js (commit 7f877fc4) | iq-m5-345
-CG4 | The north's dungeons: 24 relics, nine tomes, every master's trophy, THE NORTH in the Bestiary | docs/designs/collections-design.html | built | sim/relics.js (70 relics); commits ab4ab25c, c4c8f304, 1673229c | iq-m5-345
+CG3 | The north's places: 36 legends, six curio sets, prizes, the North chapter | docs/designs/collections-design.html | built | sim/northcurios.js, northlegends.js (commit 7f877fc4) | live
+CG4 | The north's dungeons: 24 relics, nine tomes, every master's trophy, THE NORTH in the Bestiary | docs/designs/collections-design.html | built | sim/relics.js (70 relics); commits ab4ab25c, c4c8f304, 1673229c | live
 CG5 | The Unending's deeds and records (D4's fifth chapter) | docs/designs/collections-design.html | missing | no Unending in src | finale (roadmap step 6)
 CG-D6 | A beast felled by a rival hangs in the rival's hall, raidable | docs/designs/collections-design.html | built | sim/warband.js | live
 
@@ -201,25 +201,25 @@ FN-U9 | The far reaches and the tower's seasons | docs/designs/finale-design.htm
 
 ## The Ashfall War (war-design.html, signed off 30 Nov)
 
-AW1 | The reference prompts and the war field before Highmoor | docs/designs/war-design.html | built | origin/work-war-ashfall b241e5ef | iq-m5-345
-AW2 | The mass battle: companies, morale, lines, engines, waves | docs/designs/war-design.html | built | origin/work-war-ashfall b241e5ef | iq-m5-345
-AW3 | Ashgrave in parts, then the Unbound | docs/designs/war-design.html | built | origin/work-war-ashfall b241e5ef, c9d2d5ae, 939883ad | iq-m5-345
-AW4 | Your hand and the watching: council, lull and strike cards, the war's screen, sound, talk | docs/designs/war-design.html | built | origin/work-war-ashfall a636f997, 1d6688df (src/view/warhud.js there) | iq-m5-345
-AW5 | Win and loss, rewards, the Hall of Fame, the finale linked in, the checks | docs/designs/war-design.html | partly | origin/work-war-ashfall 7b9f7de0; the finale link waits on FN-U1 | iq-m5-345
-AW6 | W9: the elder beasts made massive, the lesser a little larger | docs/designs/war-design.html | built | measured 30 Nov: the elder beasts already stand about four times a person's height, the lesser about three, which is W9's "three to four times"; no redraw, accepted on the user's standing word | iq-m5-345
-AW-XP | Grades VIII to X a tenth harder with double XP (the user, 30 Nov) | docs/designs/war-design.html | built | origin/work-war-ashfall efb896e5 | iq-m5-345
-AW-SYL | Since you left: one line per squad (the user, 30 Nov) | docs/checkpoint.md | built | origin/work-war-ashfall 43c94e9e | iq-m5-345
+AW1 | The reference prompts and the war field before Highmoor | docs/designs/war-design.html | built | origin/work-war-ashfall b241e5ef | live
+AW2 | The mass battle: companies, morale, lines, engines, waves | docs/designs/war-design.html | built | origin/work-war-ashfall b241e5ef | live
+AW3 | Ashgrave in parts, then the Unbound | docs/designs/war-design.html | built | origin/work-war-ashfall b241e5ef, c9d2d5ae, 939883ad | live
+AW4 | Your hand and the watching: council, lull and strike cards, the war's screen, sound, talk | docs/designs/war-design.html | built | origin/work-war-ashfall a636f997, 1d6688df (src/view/warhud.js there) | live
+AW5 | Win and loss, rewards, the Hall of Fame, the finale linked in, the checks | docs/designs/war-design.html | partly | origin/work-war-ashfall 7b9f7de0; the finale link waits on FN-U1 | live
+AW6 | W9: the elder beasts made massive, the lesser a little larger | docs/designs/war-design.html | built | measured 30 Nov: the elder beasts already stand about four times a person's height, the lesser about three, which is W9's "three to four times"; no redraw, accepted on the user's standing word | live
+AW-XP | Grades VIII to X a tenth harder with double XP (the user, 30 Nov) | docs/designs/war-design.html | built | origin/work-war-ashfall efb896e5 | live
+AW-SYL | Since you left: one line per squad (the user, 30 Nov) | docs/checkpoint.md | built | origin/work-war-ashfall 43c94e9e | live
 
 ## Moving the Seat (seat-design.html, signed off 29 Nov)
 
-ST1 | S1 A: three sites the World Builder offers between the old lands and the north | docs/designs/seat-design.html | built | src/sim/newseat.js SEAT_SITES, siteHours; view/treasury2sheet.js seatBlocks | work-founders-moments
-ST2 | S2 A: about two seasons of masons' work | docs/designs/seat-design.html | built | src/sim/newseat.js SEAT.days 56, workDay (winter .7, porters 1.15) | work-founders-moments
-ST3 | S3 A: the dearest item, a fifth up front then monthly | docs/designs/seat-design.html | built | src/sim/newseat.js moveCost (two seasons' income, never under trePrice), beginMove, moveDay | work-founders-moments
-ST4 | S4 A: rooms work at the new seat as each is raised | docs/designs/seat-design.html | built | src/sim/newseat.js S.raised in the queue's order, told in the feed; the rooms' effects do not depend on where the seat stands, so a room raised there works there as told | work-founders-moments
-ST5 | S5 A: the vault's convoy may be raided; winter slows the masons | docs/designs/seat-design.html | built | src/sim/newseat.js moveHour (a Rival or Nemesis, squads on guard and the Company at home), workDay | work-founders-moments
-ST6 | S6 A: once only; the old seat a chapter house | docs/designs/seat-design.html | built | src/sim/newseat.js moveWhy, applySeat ('oldseat'), sim/chapter.js; tools/police/seat.mjs | work-founders-moments
-ST7 | The new seat laid out its own way: mirrored by its ground (the Slowwater's river side, the Kingsneck's open side; the Weald's clearing kept), its own ground round the wall, every reader of the plan's places through one transform | the main session, 30 Nov | built | src/sim/hallgrid.js qmx, opts.mirror, seatGrounds; src/view/hallmap.js rounds, memorialPlot, doorPost; view/quarterlights.js, view/estate.js; tools/police/seat.mjs mirrorFaults and its canary | work-founders-moments
-ST-RULE | A standing rule in CLAUDE.md and an entry in tools/police/rules.mjs | docs/designs/seat-design.html | built | CLAUDE.md Moving the Seat; rules.mjs moving-seat | work-founders-moments
+ST1 | S1 A: three sites the World Builder offers between the old lands and the north | docs/designs/seat-design.html | built | src/sim/newseat.js SEAT_SITES, siteHours; view/treasury2sheet.js seatBlocks | iq-m5-346
+ST2 | S2 A: about two seasons of masons' work | docs/designs/seat-design.html | built | src/sim/newseat.js SEAT.days 56, workDay (winter .7, porters 1.15) | iq-m5-346
+ST3 | S3 A: the dearest item, a fifth up front then monthly | docs/designs/seat-design.html | built | src/sim/newseat.js moveCost (two seasons' income, never under trePrice), beginMove, moveDay | iq-m5-346
+ST4 | S4 A: rooms work at the new seat as each is raised | docs/designs/seat-design.html | built | src/sim/newseat.js S.raised in the queue's order, told in the feed; the rooms' effects do not depend on where the seat stands, so a room raised there works there as told | iq-m5-346
+ST5 | S5 A: the vault's convoy may be raided; winter slows the masons | docs/designs/seat-design.html | built | src/sim/newseat.js moveHour (a Rival or Nemesis, squads on guard and the Company at home), workDay | iq-m5-346
+ST6 | S6 A: once only; the old seat a chapter house | docs/designs/seat-design.html | built | src/sim/newseat.js moveWhy, applySeat ('oldseat'), sim/chapter.js; tools/police/seat.mjs | iq-m5-346
+ST7 | The new seat laid out its own way: mirrored by its ground (the Slowwater's river side, the Kingsneck's open side; the Weald's clearing kept), its own ground round the wall, every reader of the plan's places through one transform | the main session, 30 Nov | built | src/sim/hallgrid.js qmx, opts.mirror, seatGrounds; src/view/hallmap.js rounds, memorialPlot, doorPost; view/quarterlights.js, view/estate.js; tools/police/seat.mjs mirrorFaults and its canary | iq-m5-346
+ST-RULE | A standing rule in CLAUDE.md and an entry in tools/police/rules.mjs | docs/designs/seat-design.html | built | CLAUDE.md Moving the Seat; rules.mjs moving-seat | iq-m5-346
 
 ## The phoenix (phoenix-design.html, signed off 26 Nov)
 
@@ -286,14 +286,14 @@ HA5 | 17 and 18: the waiting questions and the partial pieces | docs/designs/his
 ## Queues and promises outside the designs (checkpoint.md, CLAUDE.md, m5-living.md, open-items.md)
 
 AL1 | Alastair, Jasmine and Jovane at the Quarter | CLAUDE.md | built | sim/alastair.js; tools/police/alastair321.mjs | live
-AL2 | Alastair in battle: joins every major battle, said beforehand, foes scaled | CLAUDE.md | built | src/sim/emeritus.js (joins, words, EMB.foe); vault.js startRaid, beasts.js huntBegin/giantBegin, guildraid.js graidOpts, warband.js raidInputs, ashfall.js warInputs and answerAsh (war.js warHero, newWar EMB.foe.war host 1.3 Ashgrave 1.22: 11 of 16 won with and without him), view/warhud.js marchCard; view/emeritusfx.js; tools/police/emeritus.mjs | work-founders-moments (iq-m5-346)
-AL3 | His level ten above Brann's, his words to Brann, the family's hiding in the raid replay | docs/m5-living.md | built | sim/emeritus.js emLevel, EM_TALK (run.js emSay); the family in the house in a raid since iq-m5-321 | work-founders-moments
-AL-RET | A retinue for every great beast fight and for raiders, bigger with him | docs/m5-living.md | built | sim/beastdata.js RETINUE, retinueFoes, RET_K; sim/vault.js raidRetinue; tools/police/emeritus.mjs | work-founders-moments
-FM1 | The founders' signature moments (Wren, Odrin, Brynja, Brann), growing at 40 and 80 | docs/checkpoint.md | built | src/sim/founders.js, src/view/founderfx.js, src/view/mira.js, tools/police/founders.mjs; at-level wins with the moments and FM_FOE: Grades II 23/24, IV 23/24, VI 22/24 | work-founders-moments
+AL2 | Alastair in battle: joins every major battle, said beforehand, foes scaled | CLAUDE.md | built | src/sim/emeritus.js (joins, words, EMB.foe); vault.js startRaid, beasts.js huntBegin/giantBegin, guildraid.js graidOpts, warband.js raidInputs, ashfall.js warInputs and answerAsh (war.js warHero, newWar EMB.foe.war host 1.3 Ashgrave 1.22: 11 of 16 won with and without him), view/warhud.js marchCard; view/emeritusfx.js; tools/police/emeritus.mjs | iq-m5-346
+AL3 | His level ten above Brann's, his words to Brann, the family's hiding in the raid replay | docs/m5-living.md | built | sim/emeritus.js emLevel, EM_TALK (run.js emSay); the family in the house in a raid since iq-m5-321 | iq-m5-346
+AL-RET | A retinue for every great beast fight and for raiders, bigger with him | docs/m5-living.md | built | sim/beastdata.js RETINUE, retinueFoes, RET_K; sim/vault.js raidRetinue; tools/police/emeritus.mjs | iq-m5-346
+FM1 | The founders' signature moments (Wren, Odrin, Brynja, Brann), growing at 40 and 80 | docs/checkpoint.md | built | src/sim/founders.js, src/view/founderfx.js, src/view/mira.js, tools/police/founders.mjs; at-level wins with the moments and FM_FOE: Grades II 23/24, IV 23/24, VI 22/24 | iq-m5-346
 CQ4a | MOVE TO SQUAD | docs/checkpoint.md | built | sim/squads.js moveToSquad | live
-CQ4b | Heroes in no squad given jobs by the Steward by the Charter, the player's pick kept | docs/checkpoint.md | built | sim/squads.js stewardJobs, FREE_JOBS, FREE_CAP (h.dutyBy, h.dutyYou from hud.js); talk free_hands; tools/police/r3.mjs and its canary | R3 chapter houses and the Steward's free heroes
-CQ4c | SAVE FOR THE COMPANY on a hero's page | docs/checkpoint.md | built | sim/company.js saveForCompany, stewardSeat; loans.js lendable; finder.js finderWhy; hud.js hero page chip; tip saveFor; tools/police/r3.mjs | R3 chapter houses and the Steward's free heroes
-CQ5 | Chapter houses redesigned: grey stone with each city's touch, furnished rooms, their own people, three stages by rank | docs/checkpoint.md | built | sim/chapter.js CHAPTER_STAGE, chapterStage, CHAPTER_PEOPLE, chapterMend (the old seat at III); view/buildart.js g_chapter, CHAPTER_TOUCH; world/works.js chapterYard; view/citymap.js furnish and its people; talk chapter_here; tools/police/r3.mjs world, its canary; tools/chapter.cjs, docs/shots/chapter-r3/ | R3 chapter houses and the Steward's free heroes
+CQ4b | Heroes in no squad given jobs by the Steward by the Charter, the player's pick kept | docs/checkpoint.md | built | sim/squads.js stewardJobs, FREE_JOBS, FREE_CAP (h.dutyBy, h.dutyYou from hud.js); talk free_hands; tools/police/r3.mjs and its canary | iq-m5-346
+CQ4c | SAVE FOR THE COMPANY on a hero's page | docs/checkpoint.md | built | sim/company.js saveForCompany, stewardSeat; loans.js lendable; finder.js finderWhy; hud.js hero page chip; tip saveFor; tools/police/r3.mjs | iq-m5-346
+CQ5 | Chapter houses redesigned: grey stone with each city's touch, furnished rooms, their own people, three stages by rank | docs/checkpoint.md | built | sim/chapter.js CHAPTER_STAGE, chapterStage, CHAPTER_PEOPLE, chapterMend (the old seat at III); view/buildart.js g_chapter, CHAPTER_TOUCH; world/works.js chapterYard; view/citymap.js furnish and its people; talk chapter_here; tools/police/r3.mjs world, its canary; tools/chapter.cjs, docs/shots/chapter-r3/ | iq-m5-346
 CQ3k | Why six lose Karrowdeep's first deep where four and five win | docs/checkpoint.md | partly | the give-up built (sim/epic.js EPIC_TUNE.giveUp); the cause owned in tools/police/known.json | R5 root-cause fixes (Karrowdeep with six)
 VS1 | The visual sweep of every surface (13 Nov) | CLAUDE.md | partly | iq-m5-290's fixes only (tools/police/sweep290.mjs) | R7 the visual sweep
 SQ1 | Squires follow their masters inside dungeons (17 Nov) | CLAUDE.md | built | view/world.js squiresFor in dungeons | live

@@ -4,6 +4,10 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-346', date: '1 Dec', lines: [
+    'Each founder now has a moment of their own in a fight, growing grander at levels 40 and 80.',
+    'Alastair rides out beside the Company in the great battles, and chapter houses are fitted out in their cities.',
+    'Moving the Seat: raise a new home for the guild in the north, and keep the old one as a chapter house.']},
   {v: 'iq-m5-345', date: '1 Dec', lines: [
     'The north opens its dungeons: about 110 to explore, three special ones, new monsters, gear, sets and relics.',
     'The Ashfall War: Ashgrave\'s last battle before Highmoor, once all four founders reach level 100.',
