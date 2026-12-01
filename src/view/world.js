@@ -785,7 +785,6 @@ export class WorldView {
     const LITDBG = globalThis.__IQ_LIT;      // tools (tools/unitlight113.cjs): skip, a person left out; nounits, everyone; nomul, the light's multiply; nounit, people lit as before iq-m5-113; nopost, nothing drawn after the light; nobars, no health bars over heads; nofade, nothing in front of a person drawn faint (iq-m5-129: so the check finds the body's own pixels, not the bars or what is seen through)
     const SK = run.inFight ? shakeNow(now) : [0, 0], ox = Math.round(W/2 - this.cam[0] + LKO[0]) + SK[0], oy = Math.round(H*.47 - this.cam[1] + LKO[1]) + SK[1]; this.ox = ox; this.oy = oy;      // (the small shake moves the world only, view/stature.js)      // (tools: the screen's offset, tools/weathershots94.cjs)
     const S = (x, y) => { const [a, b] = this.iso(x, y); return [a + ox, b + oy]; };
-    const MG = marginOf(d); if (MG) g.drawImage(MG.cv, Math.round(ox - MG.ox), Math.round(oy - MG.oy));      // the country past a scene's edge (view/margin.js, iq-m5-116)
     const LK = floorLook(run, d), OPEN = !!(LK && LK.open); curD = d;
     // a dungeon's walls built stone by stone (view/wallart.js, iq-m5-142): its look by the setting or the site's kind and
     // country; a cave or a den's raw rock (view/cliffart.js); a barrow keeps its dry-stone
@@ -800,6 +799,7 @@ export class WorldView {
     fxFrame(W, H);      // the frame's budget of added light: flashes and glows together never wash the screen out (view/fxbudget.js, iq-m5-116)
     const BG = d.bg || (OPEN && LK.bg) || '#07060a', ROCKY = !d.bg && !d.fk && !OPEN && !run.home && ROCK.on;      // an outdoor scene stands on its own country, not in the dark
     if (!ROCKY){ g.fillStyle = BG; g.fillRect(0, 0, W, H); }
+    const MG = marginOf(d); if (MG) g.drawImage(MG.cv, Math.round(ox - MG.ox), Math.round(oy - MG.oy));      // the country past a scene's edge (view/margin.js, iq-m5-116), laid over the background's fill, never under it (VS1: the fill had hidden it, every scene's edge a dark band)
     if (ROCKY){ const tR = performance.now(); drawRockLayer(g, BG, d, run.explored, rockLook(run.where), ox, oy, WALL);      /* (the ground and the rock laid once as a layer and copied, iq-m5-338c) */ const T = globalThis.__IQ_ROCK; if (T){ T.n++; T.draw += performance.now() - tR; } }      // a dungeon's rooms cut into the rock (view/rockart.js, iq-m5-061)
     waitFrame(run, now);      // every waiting foe's alpha eased once a frame (view/waitfoes.js, iq-m5-281)
     const exp = run.explored, vis = run.visible, at = (c, r) => (c < 0 || r < 0 || c >= d.W || r >= d.H) ? 0 : d.tiles[r*d.W + c];

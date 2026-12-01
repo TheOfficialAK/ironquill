@@ -98,3 +98,10 @@ export async function names(){ if (typeof globalThis.Image === 'undefined') glob
 /* the canary: names laid where they were (no stacking) must be caught */
 export async function namesCanary(){ if (typeof globalThis.Image === 'undefined') globalThis.Image = class {}; const { textWidth } = await imp('src/gfx/font.js'), k = 2, ns = HUDDLE.map(([x, y, t]) => ({x: x*16, y: y*8 - 36, text: t, above: true, bw: 14}));
   return namesClash(ns.map(l => ({l, x0: Math.round(l.x*k - (textWidth(l.text) + 4)/2), y0: Math.round(l.y*k) - 10, tw: textWidth(l.text) + 4, th: 9})), ns, k).length > 0; }
+/* the country past a scene's edge (VS1, 2 Dec): view/margin.js's ring was painted, then the background's fill laid over the
+   whole screen hid it, so every road scene stood on a dark band at its edges; the margin must be drawn after that fill */
+export function marginOrder(src){ const fill = src.indexOf("if (!ROCKY){ g.fillStyle = BG; g.fillRect(0, 0, W, H); }"), mg = src.indexOf('const MG = marginOf(d); if (MG) g.drawImage(MG.cv');
+  return fill < 0 || mg < 0 ? 'the background fill or the margin is no longer where the sweep looks (view/world.js)' : mg < fill ? 'the country past a scene\'s edge is painted before the background fill, which hides it' : null; }
+export async function margin(){ const { read } = await import('./lib.mjs'), bad = marginOrder(read('src/view/world.js'));
+  return [F(bad ? 'error' : 'info', 'the sweep: a scene\'s edge in its country', bad || 'the margin laid over the background\'s fill.', 'src/view/world.js')]; }
+export function marginCanary(){ return !!marginOrder("const MG = marginOf(d); if (MG) g.drawImage(MG.cv, 0, 0); if (!ROCKY){ g.fillStyle = BG; g.fillRect(0, 0, W, H); }"); }

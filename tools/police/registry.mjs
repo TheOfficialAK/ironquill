@@ -283,7 +283,7 @@ export function registry(o = {}){
     ['world', 'furniture that spans cells', () => SP330.world({quick})],
     ['world', 'dungeon pieces whole', () => DP330.world()],
     ['world', 'the sweep: nobody inside furniture', () => SW7.world({quick})],
-    ['data', 'the sweep: bosses and mobs in 3D', () => SW7.mobs()], ['data', 'the sweep: names over a huddle', () => SW7.names()],
+    ['data', 'the sweep: bosses and mobs in 3D', () => SW7.mobs()], ['data', 'the sweep: names over a huddle', () => SW7.names()], ['static', 'the sweep: a scene\'s edge in its country', () => SW7.margin()],
     ['data', 'the war field drawn whole', () => WFX.check()],
     ['data', 'seats: spots and facing', () => SEA.data()], ['live', 'anyone may sit on any seat', () => SEA.live({secs: quick ? 30 : 60})],
     ['live', 'floor loot never left or taken twice', () => H82.live({n: quick ? 1 : 2})], ['live', 'contracts', () => LI.runs({grades: quick ? [1] : [1, 3, 5]})], ['live', 'road scenes', () => LI.scenes()],

@@ -25,6 +25,7 @@ const OUT = process.argv[2] || '/tmp/sceneshots', PORT = process.argv[3] || proc
         const branch = br || (B.ok || B.bad || B.any ? null : Object.keys(B)[0] || null);
         const t = await q.testScene(id, 1, branch, null, L); if (t == null) throw new Error('no scene');
         q.setSpeed(0); q.hud.modal = null; q.hud.watchScene = true; await wait(300); q.advance(Math.max(1, t*(+frac || .45))); if (zoom) q.zoom(+zoom, 'scene'); await wait(1500); }, [id, frac, land, zoom, br]);
+      if (process.env.LIT){ await p.evaluate(v => { globalThis.__IQ_LIT = {[v]: true}; }, process.env.LIT); await p.waitForTimeout(500); }      /* (LIT=nomul: the frame without the light's multiply, the sweep's probe) */
       await p.screenshot({path: `${OUT}/${name}.png`}); console.log(name, 'ok'); }
     catch (e){ console.log(name, 'error', String(e.stack || e).split('\n').slice(0, 3).join(' | ')); } }
   if (errs.length) console.log('page errors:', [...new Set(errs)].slice(0, 10));
