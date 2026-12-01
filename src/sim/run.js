@@ -718,6 +718,10 @@ export const PARTY_TUNE = {hp: 1.5, dmg: 1.25, boss: 1.75, bossDmg: 1.75, heal: 
 /* a master's own mending, a share of its health, kept to what the party can deal (iq-m5-355, CQ3k): past four its pool grows
    by pkB (size^1.75) while the party's harm grows about by its size, so a share of the pool healed outran six heroes (the
    Lamp Road's Gravecaller feeding on its servants beat a Company of six again and again where four and five won) */
+/* the Steward's read of a party's size at the lair door and a stair (iq-m5-355, CQ3k): past four the master grows by pk^boss
+   in health and pk^bossDmg in harm while the party grows about by pk in both, so its edge is pk^(2 - boss - bossDmg); it
+   read (n/4)^1.5, a six as nearly twice as strong as four when it was weaker, and sent it in. Four and under as before */
+export const sizeRead = n => n > 4 ? Math.pow(n/4, 2 - PARTY_TUNE.boss - PARTY_TUNE.bossDmg) : Math.pow(n/4, 1.5);
 export const mendK = run => run.pk > 1 && run.pkB > 1 ? run.pk/run.pkB : 1;
 function partySize(run, small){ if (run.pkSmall == null) run.pkSmall = !!small; else small = run.pkSmall; const n = ours(run.heroes).length; run.pk = small && n === 3 ? n / 4 : Math.max(1, n / 4);
   const aw = allyWeight(run.heroes); if (aw > 0){ run.pk += aw; const M = moreOf(aw); run.more = M.more; run.moreK = M.k; }      /* (parties beside the Company, each counting less than the one before: sim/parties.js, iq-m5-330b) */
@@ -1150,7 +1154,7 @@ const bossThe = (n, cap) => /^\S+ the /i.test(String(n)) ? String(n) : cap ? The
 const andList = L => L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1] : L[0] || '';
 function startDoor(run){
   const party = run.heroes.filter(h => !h.dead && !h.grave), kit = bossKit(run.finalBoss), hp = avgHp(run);
-  const odds = bossOdds(party, run.level, run.know, kit, run.floorIdx, run.grade, true, (run.bosses && run.bosses.final && run.bossName === run.bosses.final.name ? run.bosses.final.k : 1)*(run.sprawl ? SPRAWL_TUNE.boss : 1), run.floors)*Math.pow(party.length/4, 1.5)*(.6 + .4*hp)*Math.pow(.88, run.remember || 0)*(run.survey ? 1.08 : 1)*(run.tale && run.tale.spot && run.tale.truth === 'worse' ? TALE.door : 1);      // (a survey: the Steward reads the lair surer, sim/scholars.js; a worse tale seen through, warier: sim/tales.js)
+  const odds = bossOdds(party, run.level, run.know, kit, run.floorIdx, run.grade, true, (run.bosses && run.bosses.final && run.bossName === run.bosses.final.name ? run.bosses.final.k : 1)*(run.sprawl ? SPRAWL_TUNE.boss : 1), run.floors)*sizeRead(party.length)*(.6 + .4*hp)*Math.pow(.88, run.remember || 0)*(run.survey ? 1.08 : 1)*(run.tale && run.tale.spot && run.tale.truth === 'worse' ? TALE.door : 1);      // (a survey: the Steward reads the lair surer, sim/scholars.js; a worse tale seen through, warier: sim/tales.js)
   const call = doorCall(odds, run.charter.temperament, rng(hashSeed(run.seed, 'door')));
   if (run.graidShut) call.back = true;      // a guild raid whose levers were not pulled: the heart stays shut (sim/guildraid.js)
   run.door = {t: DOOR_T, call, odds}; run.goal = null;
@@ -1221,7 +1225,7 @@ function stairRead(run){
   if (!party.length) return false;
   const kind = last ? run.finalBoss : (run.lts && run.lts[next]) || 'sentinel', kit = bossKit(kind);
   const k = last && run.bosses && run.bosses.final ? run.bosses.final.k || 1 : 1;
-  const odds = bossOdds(party, run.level, run.know, kit, next, run.grade, last, k*(run.sprawl ? SPRAWL_TUNE.boss : 1), run.floors)*Math.pow(party.length/4, 1.5)*(.6 + .4*avgHp(run))*Math.pow(.88, run.remember || 0);
+  const odds = bossOdds(party, run.level, run.know, kit, next, run.grade, last, k*(run.sprawl ? SPRAWL_TUNE.boss : 1), run.floors)*sizeRead(party.length)*(.6 + .4*avgHp(run))*Math.pow(.88, run.remember || 0);
   const call = doorCall(odds, run.charter.temperament, rng(hashSeed(run.seed, 'stair' + next))), turn = call.read < call.bar*STAIR.far;
   tacAudit('stair', run, {read: call.read, bar: call.bar, turn, grade: run.grade || 1, level: run.level, floor: next, temper: run.charter.temperament || 'Steady'});
   if (!turn) return false;
