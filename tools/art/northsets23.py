@@ -4,6 +4,8 @@
 # each set's helm front and back for every calling of its type, each piece's icon and floor sprite, on the atlas's second
 # page in R8's band.
 #   python3 tools/art/northsets23.py <repo> [--sheet <dir>] [--lay]
+# (the main session's review of 1 Dec: their helms, icons and floor sprites redrawn by hand in tools/art/r8helms.py and
+# tools/art/r8icons.py, their gloves, boots and whole-set marks in tools/art/r8wear.py: run those three after this one)
 import os, sys, math
 here = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, here)
 import mythic25 as M

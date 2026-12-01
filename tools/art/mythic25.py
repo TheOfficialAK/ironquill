@@ -4,6 +4,8 @@
 # (st_<set>_hh_<calling>_{leg,anc}[_3][_bk], view/gearart.js setL), and each piece's icon and floor sprite
 # (ic_st_<set>_<p>, lf_st_<set>_<p>). Laid on the atlas's second page in R8's own band (rows from 4000).
 #   python3 tools/art/mythic25.py <repo> [--sheet <dir>] [--lay]
+# (the main session's review of 1 Dec: their helms, icons and floor sprites redrawn by hand in tools/art/r8helms.py and
+# tools/art/r8icons.py, their gloves, boots and whole-set marks in tools/art/r8wear.py: run those three after this one)
 import os, sys, json, math, subprocess
 here = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, here)
 import northsets21 as K      # (only its kit: its main() runs only as a script)
