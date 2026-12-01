@@ -46,9 +46,11 @@ const nz = (x, y, s) => ((Math.imul(x + 31*s, 73856093) ^ Math.imul(y + 17*s, 19
 function crater(v){ const R = 12 + v*4, W = R*4 + 14, H = R*2 + 10, cx = W/2, cy = H/2, wet = v === 2;
   return pix(W, H, (x, y) => { const dx = (x - cx)/(R*2), dy = (y - cy)/R, d = Math.hypot(dx, dy), n = nz(x, y, v), dt = ((x & 3) + (y & 3)*4)/16;
     if (wet && d < .38){ const e = d > .3; return e ? [128, 138, 140, 255] : [52 + n*10, 64 + n*10, 70 + n*8, 255]; }
-    if (d < .74){ const far = dy < 0, wall = far ? .95 + (-dy)*.4 : .55 - dy*.3, deep = 1 - d/.74, k = Math.max(.28, wall*(1 - deep*.45)*(.9 + n*.2));
-      return far && d > .45 ? [126*k, 98*k, 66*k, 255] : [86*k, 66*k, 46*k, 255]; }
-    if (d < 1.0){ const lit = dx < .1 && dy < .15, k = (lit ? 1.25 : dy > .35 || dx > .5 ? .62 : .95)*(.85 + n*.3); if (n > .9) return [70, 58, 44, 255]; return [118*k, 94*k, 64*k, 255]; }
+    if (d < .74){ const far = dy < 0, deep = 1 - d/.74, k = .9 + n*.2;      /* (the far wall a lit band of earth, the bowl a dark earth floor, the near wall in shade: a hole, never a black oval) */
+      if (far && d > .42) return [168*k, 136*k, 94*k, 255];
+      if (far && d > .3) return [132*k, 104*k, 72*k, 255];
+      return dy > .25 && d > .45 ? [70*k, 54*k, 40*k, 255] : [96*k*(1 - deep*.25), 76*k*(1 - deep*.25), 54*k*(1 - deep*.25), 255]; }
+    if (d < 1.0){ const lit = dx < .15 && dy < .2, k = (lit ? 1.45 : dy > .35 || dx > .5 ? .7 : 1.05)*(.88 + n*.24); if (n > .92) return [70, 58, 44, 255]; return d > .9 && lit ? [196, 164, 118, 255] : [122*k, 98*k, 68*k, 255]; }
     if (d < 1.35){ if (n > .78 - (1.35 - d)) return n > .95 ? [146, 138, 126, 255] : [96, 76, 52, 245]; return d < 1.18 && n + dt*.3 > .45 ? [44, 38, 32, 150] : null; }
     if (d < 1.7 && n > .93) return [88, 70, 48, 230]; return null; }); }
 /* scorch: burned earth char-black at its heart, browning and breaking up at its edge, a grey of ash in flecks */
@@ -263,10 +265,10 @@ export function drawFieldFx(g, F, S, z, now, wv, wh, marks, burn){
 const HAZE = {};
 function band(k, stops){ if (HAZE[k]) return HAZE[k]; const c = mk(1, 64), q = c.getContext('2d'), G = q.createLinearGradient(0, 0, 0, 64); for (const [t, col] of stops) G.addColorStop(t, col); q.fillStyle = G; q.fillRect(0, 0, 1, 64); return HAZE[k] = c; }
 export function smokeSky(g, wv, wh, S, F, now){
-  const top = band('top', [[0, 'rgba(62,50,44,.66)'], [.4, 'rgba(66,54,46,.32)'], [1, 'rgba(70,58,50,.08)']]), dr = Math.sin(now*.15)*.04;      /* (one stretched band: the smoke's haze at the top fading to a light brown wash below; a second full fill cost a frame a millisecond and a half) */
-  g.drawImage(top, 0, 0, wv, wh*(.62 + dr));
-  if (S && F){ const [, wy] = S(F.gateX, F.wall); if (wy > -wh*.2 && wy < wh*1.6){ const orange = band('town', [[0, 'rgba(255,120,50,0)'], [.7, 'rgba(255,110,40,.16)'], [1, 'rgba(255,96,30,.22)']]), h = wh*.6;
-    g.save(); g.globalCompositeOperation = 'lighter'; g.drawImage(orange, 0, wy - h, wv, h + 30); g.restore(); } } }
+  const top = band('top2', [[0, 'rgba(62,50,44,.66)'], [.4, 'rgba(66,54,46,.32)'], [.75, 'rgba(70,58,50,.12)'], [1, 'rgba(70,58,50,0)']]);      /* (fading to nothing: a band that stops at any strength leaves a straight edge) */
+  g.drawImage(top, 0, 0, wv, wh*(.62 + Math.sin(now*.15)*.03));
+  if (S && F){ const [, wy] = S(F.gateX, F.wall); if (wy > -wh*.2 && wy < wh*1.6){ const orange = band('town2', [[0, 'rgba(255,120,50,0)'], [.55, 'rgba(255,110,40,.14)'], [.82, 'rgba(255,96,30,.2)'], [1, 'rgba(255,96,30,0)']]), h = wh*.6;
+    g.save(); g.globalCompositeOperation = 'lighter'; g.drawImage(orange, 0, wy - h, wv, h*1.25); g.restore(); } } }
 
 /* ------------------------------------------------------------ the war's own marks, a ring of WFX.marks */
 export function newMarks(){ return {list: [], i: 0, fires: [], seen: new Set(), t: 0, land: null}; }
