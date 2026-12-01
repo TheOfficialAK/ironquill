@@ -85,3 +85,16 @@ export async function upCanary(){ return (await upscaled({})).some(t => /Bone Wa
 export function mobCanary(){ const flat = new Uint8Array(20*20*4); for (let i = 0; i < flat.length; i += 4){ flat[i] = 180; flat[i + 1] = 90; flat[i + 2] = 40; flat[i + 3] = 255; }
   const banded = new Uint8Array(20*20*4); for (let i = 0; i < banded.length; i += 4){ const b = (i/4) % 4; banded[i] = 60 + b*45; banded[i + 1] = 40 + b*35; banded[i + 2] = 30 + b*25; banded[i + 3] = 255; }
   return toneFault(toneOf(flat)) && !toneFault(toneOf(banded)); }
+/* names over a huddle (VS1, 2 Dec: in a dungeon a bunched party's names lay over each other's health bars): four heroes a
+   pace apart, every name laid by view/world.js stackNames must clear every bar and every other name */
+export function namesClash(lay, names, k){ const bars = names.filter(l => l.bw).map(l => ({x: (l.x - l.bw/2)*k, y: l.y*k, w: l.bw*k, h: 4*k})), bad = [], hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  const R = lay.map(o => ({x: o.x0, y: o.y0, w: o.tw, h: o.th, t: o.l.text}));
+  R.forEach((a, i) => { for (const b of bars) if (hit(a, b)) bad.push(`${a.t} laid over a health bar`); for (const b of R.slice(i + 1)) if (hit(a, b)) bad.push(`${a.t} laid over ${b.t}`); });
+  return bad; }
+const HUDDLE = [[10, 10.2, 'Brann'], [10.4, 10.3, 'Odrin'], [9.7, 10.5, 'Wren'], [10.2, 10.7, 'Brynja'], [10.6, 10.6, 'Sigrun']];
+export async function names(){ if (typeof globalThis.Image === 'undefined') globalThis.Image = class {}; const { stackNames } = await imp('src/view/world.js'), { textWidth } = await imp('src/gfx/font.js'), k = 2;
+  const ns = HUDDLE.map(([x, y, t]) => ({x: x*16, y: y*8 - 36, text: t, above: true, bw: 14})), bad = namesClash(stackNames(ns, k, textWidth), ns, k);
+  return bad.length ? bad.slice(0, 4).map(b => F('error', 'the sweep: names over a huddle', b, 'src/view/world.js stackNames')) : [F('info', 'the sweep: names over a huddle', `${ns.length} heroes a pace apart: every name clear of every bar and every other name.`, 'src/view/world.js')]; }
+/* the canary: names laid where they were (no stacking) must be caught */
+export async function namesCanary(){ if (typeof globalThis.Image === 'undefined') globalThis.Image = class {}; const { textWidth } = await imp('src/gfx/font.js'), k = 2, ns = HUDDLE.map(([x, y, t]) => ({x: x*16, y: y*8 - 36, text: t, above: true, bw: 14}));
+  return namesClash(ns.map(l => ({l, x0: Math.round(l.x*k - (textWidth(l.text) + 4)/2), y0: Math.round(l.y*k) - 10, tw: textWidth(l.text) + 4, th: 9})), ns, k).length > 0; }
