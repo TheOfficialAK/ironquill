@@ -316,3 +316,4 @@ These `todo` and `gap` notes say work is unbuilt that is now built: early-ideas 
 m6-sooner (M6.4 to M6.6 built), ashfall-war (built on work-war-ashfall), phoenix (art built in work-350), guild-grow (G3 to
 G5 built), collections (the Roll built in G3), epics (E6 to E8 built). Left as they are; to be refreshed with the next
 release that touches them.
+BLD-RE | Buildings redesigned: every building's outside medieval in form, not boxes (jettied timber-framed storeys, steep shingled or slate roofs at varied heights, dormers and gables, stone ground floors and arcades, tall stone chimneys, towers and bay windows, hanging signs), each by its kind and country; reference docs/art/reference/buildings-medieval-example.jpg (a style example only, never copied) | the user, 1 Dec, main session | missing | not built | R10b buildings redesigned (near the end, before the final weave audit)
