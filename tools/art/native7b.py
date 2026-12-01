@@ -13,6 +13,22 @@ def can(kind): w, h, ax, ay, t = N.CAN[kind]; k = K[kind]; return (round(w*k), r
 WANT = {'01b_shardborn': ['mb_shard_plate'], '03_weald_beetles': ['mc_beetle_stag'], '04_moonborn': ['mb_moon_were'],
         '05_gaunt': ['mb_gaunt_body'], '06_finfolk': ['mb_fin_body'], '07b_aurora_host': ['mb_aurora_body2']}
 
+# the user's sheets of 1 Dec (docs/art/bosses): front on the left, the true back on the right
+REFS = [('lt_gaunt', 'mb_gaunt_body', 'b'), ('lt_aurora', 'mb_aurora_body2', 'b'), ('lt_moon_were', 'mb_moon_were', 'b'),
+        ('lt_shard_knight', 'mb_shard_plate', 'b'), ('lt_seal_lord', 'mb_fin_body', 'b')]
+def cut_refs():
+    import glob, numpy as np
+    out = {}
+    for sheet, name, kind in REFS:
+        f = glob.glob(os.path.join(N.ROOT, 'docs', 'art', 'bosses', sheet + '.*'))[0]; a = np.array(Image.open(f).convert('RGB')); m = N.keyed(a); G = N.groups(N.blobs(m))
+        G = sorted(G, key=lambda g: -(g[2] - g[0])*(g[3] - g[1]))[:2]; G.sort(key=lambda g: g[0])      # the two figures, left to right
+        old = N.CAN[kind]; N.CAN[kind] = can(kind)
+        try:
+            w, h, ax, ay, t = can(kind)
+            out[name + '_x'] = (N.fitted(a, m, G[0], kind), (ax, ay)); out[name + '_x_bk'] = (N.fitted(a, m, G[1], kind), (ax, ay))
+        finally: N.CAN[kind] = old
+    return out
+
 def cut():
     out = {}
     for sheet, names in WANT.items():
@@ -28,7 +44,7 @@ def cut():
     return out
 
 if __name__ == '__main__':
-    od = sys.argv[1]; os.makedirs(od, exist_ok=True); got = cut()
+    od = sys.argv[1]; os.makedirs(od, exist_ok=True); got = cut_refs() if '--refs' in sys.argv else cut()
     for n, (px, a) in got.items(): Image.fromarray(px, 'RGBA').save(os.path.join(od, n + '.png'))
     if '--lay' in sys.argv:
         root = sys.argv[sys.argv.index('--lay') + 1]; from lay368 import pack
