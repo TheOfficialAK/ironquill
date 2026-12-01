@@ -42,11 +42,30 @@ def cut():
         out.append((name, px, (kind[2], kind[3]) if isinstance(kind, tuple) else N.CAN[kind][2:4]))
     return out
 
+# the user's sheets of 1 Dec (docs/art/bosses/ch_*): an upright one's front on the left and its true back on the right; a
+# side-on one alone. sheet: (family, kind) -- the mapping to the families is as read from the sheets (for review)
+REFS = {'ch_construct': ('construct', 'B'), 'ch_cultist': ('cultist', 'B'), 'ch_fire_bound': ('bound', 'B'), 'ch_fungal': ('fungal', 'B'),
+  'ch_giant': ('giant', 'B'), 'ch_gloom_lantern': ('gloom', 'B'), 'ch_rook_crone': ('crone', 'B'), 'ch_pale_spirit': ('wraith', 'B'),
+  'ch_troll': ('troll', 'B'), 'ch_undead': ('undead', 'B'), 'ch_lantern_crone': ('lightless', 'B'), 'ch_pale_queen': ('wraithqueen', 'B'),
+  'ch_grave_wolf': ('beast', (54, 45, 26, 42, 35)), 'ch_scarred_boar': ('boar', (54, 45, 26, 42, 35)),
+  'ch_great_beetle': ('beetle', (72, 45, 35, 41, 33)), 'ch_great_spider': ('brood', (45, 27, 22, 25, 24))}
+def cut_refs():
+    out = []
+    for sheet, (fam, kind) in REFS.items():
+        f = glob.glob(os.path.join(ROOT, 'docs', 'art', 'bosses', sheet + '.*'))[0]; a = np.array(Image.open(f).convert('RGB')); m = N.keyed(a)
+        G = sorted(N.groups(N.blobs(m)), key=lambda g: -(g[2] - g[0])*(g[3] - g[1]))
+        side = isinstance(kind, tuple); G = sorted(G[:1 if side else 2], key=lambda g: g[0])
+        if side: N.CAN['T'] = kind; k = 'T'; name = ('mc_champ_' if fam in CRAWL else 'mq_champ_') + fam; an = kind[2:4]
+        else: k = kind; name = 'mx_champ_' + fam; an = N.CAN[kind][2:4]
+        out.append((name, N.fitted(a, m, G[0], k), an))
+        if not side: out.append((name + '_bk', N.fitted(a, m, G[1], k), an))
+    return out
+
 if __name__ == '__main__':
-    od = sys.argv[1]; os.makedirs(od, exist_ok=True); got = cut()
+    od = sys.argv[1]; os.makedirs(od, exist_ok=True); got = cut_refs() if '--refs' in sys.argv else cut()
     for n, px, an in got: Image.fromarray(px, 'RGBA').save(os.path.join(od, n + '.png'))
     if '--lay' in sys.argv:
         root = sys.argv[sys.argv.index('--lay') + 1]; from lay368 import pack
         ims = {n: Image.fromarray(px, 'RGBA') for n, px, an in got if n in LAY}; anc = {n: an for n, px, an in got}
         pack(root, ims, lambda n, w, h: anc[n], page=2, y0=7000); print('laid', ', '.join(ims))
-    print(len(got), 'champions; left:', '; '.join(LEFT))
+    print(len(got), 'sprites')
