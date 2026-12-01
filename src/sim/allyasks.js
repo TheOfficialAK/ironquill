@@ -206,7 +206,7 @@ export function askCardWords(g, C){ const A = ASKS[C.k], q = rivalById(g, C.id),
     : C.k === 'camp' ? 'They offer to share a forward camp for four weeks: set up free and kept at half the cost.'
     : C.k === 'scout' ? `Their riders offer a fresh, true report on ${(scoutTarget(g, C.id) || {}).name || 'a rival'}'s hall.`
     : `They ask to come to the next Guild Ball beside the «G».`;
-  return {C, title: `AN ALLY ASKS: ${A.button}`, text: `${name}, an ally, ask the «G» for ${A.word}. ${what} The ask waits ${hrs} hours; if nobody answers, the Steward will by the Charter.`, q}; }
+  return {C, title: `AN ALLY ASKS: ${A.button}`, text: `${name}, an ally, asks the «G» for ${A.word}. ${what} The ask waits ${hrs} hours; if nobody answers, the Steward decides by the Charter.`, q}; }
 /* the ALLIES sheet's list of what may be asked of an ally: [{k, button, word, why}] */
 export function asksFor(g, id){ const q = rivalById(g, id);
   return Object.keys(ASKS).filter(k => ASKS[k].ours).map(k => ({k, button: ASKS[k].button, word: ASKS[k].word, tier: ASKS[k].tier, why: whyNot(g, q, k, false)})); }
