@@ -12,6 +12,7 @@
    it (view/world.js sleeper). Nothing here is random and nothing reaches the sim. No DOM. */
 import { CATALOGUE, footOf, frontOf, DIRS } from './catalogue.js';
 import { SEATS } from './seats.js';
+import { LONG_IDS } from '../view/longprops.js';      /* (furniture that spans cells, U9 in R1) */
 
 /* how far a user is drawn towards the piece once at it (tiles): their hands on it, their feet still on their own cell */
 export const USE_TUNE = {lean: .3, reach: 1.6, folkR: 14, folk: .16, hallUse: .45, rot: [10, 22]};
@@ -136,6 +137,16 @@ export const USES = {
   // training
   dummy: U('strike', .55, 'struck at in drill (the heroes, the arms masters, the watch)', {by: 'arms master|sergeant|fencing|pit fighter', hall: ['hero'], hero: true, watch: true}), f_dummy: U('strike', .55, 'struck at in drill', {by: 'arms master|sergeant|fencing|pit fighter', hall: ['hero'], watch: true}),
   target: U('shoot', .55, 'shot at from the line (the heroes)', {hall: ['hero'], hero: true}), f_butt: U('shoot', .55, 'shot at from the line (the heroes)', {hall: ['hero'], hero: true}),
+  /* furniture that spans cells (U9 in R1, view/longprops.js): used as the one-cell piece it stands for, a working spot at
+     every cell down its working side (useSpots), so two or three work along one bar at once */
+  ...Object.fromEntries(LONG_IDS.filter(id => !/^(backbench|pew|logseat)/.test(id)).map(id => [id, {
+    barcounter: U('wipe', .38, 'wiped down, ale drawn and set on it', {side: 'front', by: 'barkeep|innkeeper|serving|cellar', hall: ['cook'], folk: true}),
+    shopcounter: U('wipe', .38, 'goods and coin laid on it, the day book kept', {side: 'front', by: SHOP, folk: true}),
+    countdesk: U('read', .4, 'the ledgers kept and the coin counted', {by: 'clerk|guild|quartermaster|moneychanger|counting|factor|banker|trader', hall: ['scribe', 'clerk', 'qm'], search: true}),
+    bookcase: U('sort', .7, 'books taken down and put back', {side: 'front', by: 'librarian|scholar|copyist|clerk|guild|quartermaster|noble|steward|banker|moneychanger', hall: ['scribe', 'clerk', 'hero'], search: true}),
+    longshelf: U('sort', .6, 'goods taken down and set back', {side: 'front', by: SHOP}),
+    armsrack: U('sort', .55, 'a blade taken down and put back', {side: 'front', by: 'arms master|sergeant|fencing|armourer|fitter|smith|watch|guard|knight|pit fighter', hall: ['hero', 'smith', 'qm']}),
+    workbench: U('mend', .4, 'sawn, planed and fitted at', {by: 'joiner|carpenter|wright|cooper|apprentice|' + SMITH, hall: ['smith'], search: true})}[id.replace(/\d+$/, '')]])),
   weaponrack: U('sort', .55, 'a blade taken down and put back', {by: 'arms master|sergeant|fencing|armourer|fitter|smith|watch|guard|knight|pit fighter', hall: ['hero', 'smith', 'qm']}),
   armourstand: U('sort', .65, 'its harness buckled on and off', {by: 'armourer|fitter|journeyman|knight|footman|watch|castellan', hall: ['hero', 'smith', 'qm']}),
   shieldrack: U('sort', .5, 'a shield taken down and hung back', {hall: ['hero', 'qm']}), tiltrail: U('strike', .5, 'fought along in the Lists\' bouts, and at drill by the watch', {hero: true, watch: true}),
@@ -165,6 +176,12 @@ export const BEDS = {f_bunk: 'slept in, a hero or a helper at night', f_cot: 'la
   loftbed: 'slept in up on the loft, its sleeper climbing the ladder at bedtime (iq-m5-336a)',   kingbed: 'slept in by Alastair and Jasmine (iq-m5-321)', childbed: 'slept in by Jovane',   cot: 'lain in (the 3D cot)', bedroll: 'slept in (the 3D bedroll)', couch: 'lain on for a massage', f_massage: 'lain on for a massage', litter: 'the wounded carried and laid on it', leanto: 'slept under, two bedrolls beneath it'};
 /* drawn things only to look at (nobody would use them; the reasons said) */
 export const EXEMPT = {
+  // R1's dungeon pieces whole: barriers worked through the puzzles' own staging, traps sprung by the sim, set pieces looked at
+  ...Object.fromEntries(['gate2', 'gate3', 'gate4', 'gate5', 'gate6'].map(id => [id, 'a puzzle\'s gate: worked at through the puzzle\'s own staging, then walked through'])),
+  trapspikes: 'a trap: stepped on unawares, never used', trapblade: 'a trap: stepped on unawares, never used', trapdarts: 'a trap: stepped on unawares, never used',
+  sarcophagus: 'a chest tomb: searched through the floor\'s own search, else looked at', altar2: 'a long altar: looked at, its cloth and candles', greatforge: 'a dungeon\'s cold great forge: looked at, long out',
+  statueplinth: 'a statue on its plinth: looked at', dais3: 'a master\'s throne: the master\'s, never the heroes\'', dais4: 'a master\'s throne: the master\'s, never the heroes\'',
+  boneshelf2: 'the ossuary\'s shelves: looked at, the dead\'s', boneshelf3: 'the ossuary\'s shelves: looked at, the dead\'s', boneshelf4: 'the ossuary\'s shelves: looked at, the dead\'s', fallen: 'fallen masonry: walked round',
   // the north's dungeons' pieces (M6.8): what a dungeon's room keeps, looked at in passing
   rootknot: 'roots through a dungeon\'s wall: climbed over, looked at', eyrienest: 'a stormwing\'s nest: looked into, never sat in', icestall: 'a stall sealed in ice: looked at through the ice',
   oarrack: 'a ship-howe\'s oars and shields: looked at, the dead\'s', creelheap: 'creels and kelp in a sea cave: stepped over', lightstone: 'a stone of the lights\' ring: looked at, its runes read', canopyrail: 'a walkway\'s rail: leant on, looked over',
@@ -274,7 +291,7 @@ export function useSpots(t, free, model){
     if (u.side !== 'front' && (d === 3 || d === 2) && out.length) break;      // (the far sides only when neither near side is free: a user is seen at work, never behind it, iq-m5-161)
     if (dx) for (let y = y0; y < y0 + h; y++) cells.push([dx > 0 ? x0 + w : x0 - 1, y]); else for (let x = x0; x < x0 + w; x++) cells.push([x, dy > 0 ? y0 + h : y0 - 1]);
     for (const [x, y] of cells){ if (!free(x, y)) continue; const fx = dx ? x0 + (dx > 0 ? w - .5 : .5) : x + .5, fy = dy ? y0 + (dy > 0 ? h - .5 : .5) : y + .5;
-      out.push({at: [x + .5, y + .5], face: {x: dx ? fx : x + .5, y: dy ? fy : y + .5}, type: t.type, dir: (d + 2) & 3, lean: [-dx*USE_TUNE.lean, -dy*USE_TUNE.lean], h: u.h}); }
+      out.push({at: [x + .5, y + .5], face: {x: dx ? fx : x + .5, y: dy ? fy : y + .5}, type: t.type, dir: (d + 2) & 3, lean: u.pose === 'warm' ? null : [-dx*USE_TUNE.lean, -dy*USE_TUNE.lean], h: u.h}); }      /* (a fire is warmed at from a pace off, never leaned into: the sweep R7 found a woman drawn in a tavern's fire pit) */
     if (out.length >= 3) break; }
   return out; }
 /* the lean towards a face point from where the user stands (for spots found by other means: a perform's furniture spot) */

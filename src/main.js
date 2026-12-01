@@ -28,6 +28,7 @@ import { swapSaves, saveSummary, finishSwap, recordOf, newId as swapId } from '.
 import { trimSave } from './sim/trim.js';      // what grows without end, kept to what the player and the sim read (iq-m5-145)
 import { awayLived, AWAY_MAX, settleAway, fitsAway } from './sim/awaytime.js';      // how much of the realm's life time away is worth (iq-m5-072)
 import { as3d, dungeon3d, inside3d, dungeonPieces } from './world/catalogue.js';
+import { gateBuildings, trapBuildings } from './view/dungates.js';      /* (R1-C, R1-D) */
 import { SEASON, viewSeason, GIANT_SCALE } from './world/rules.js';
 import { seasonAt, today as todayOf, dateWord, onDay } from './sim/calendar.js';
 import { worksOf, worksKey, WORK_KINDS } from './world/works.js';
@@ -915,7 +916,8 @@ function frameBody(now){
     if (run && run.d){ const d = run.d; if (!d._d3) d._d3 = dungeonPieces(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1, {lie: giantOf(run) > 1 ? d.props.filter(p => !GIANT_SCALE.beds.includes(p.type)) : d.props, open: !!(floorLook(run, d) || {}).open, dress: propsOf(d, run)});      // the dungeon's 3D pieces, as they are seen (src/world/catalogue.js; under the open sky its yard's things too, iq-m5-216)
       run.buildings = d._d3.length ? d._d3.filter(q => run.explored[q.y*d.W + q.x]).map(q => ({x: q.x, y: q.y, B: art(q.type, q.v, q.cond), a: 1, birds: 0})) : null; }
     if (run && run.d){ const CB = campBuildings(run); if (CB.length) run.buildings = (run.buildings || []).concat(CB); }
-    if (run && run.d){ const DB = dressBuildings(run); if (DB && DB.length) run.buildings = (run.buildings || []).concat(DB); }      // the rooms' standing furniture by their kind, view only (view/dundress.js, iq-m5-209)      // a night's camp inside the dungeon: its bedrolls, barricade and kit (view/dungeoncamp.js, iq-m5-130)
+    if (run && run.d){ const DB = dressBuildings(run); if (DB && DB.length) run.buildings = (run.buildings || []).concat(DB); }
+    if (run && run.d && run.d.rooms){ const G = gateBuildings(run, vt, view.fx), TB = trapBuildings(run); run.gatesTook = G.took; if (G.out.length || TB.length) run.buildings = (run.buildings || []).concat(G.out, TB); }      // a puzzle's gate across its passage, the traps as mechanisms (R1-C, R1-D, view/dungates.js)      // the rooms' standing furniture by their kind, view only (view/dundress.js, iq-m5-209)      // a night's camp inside the dungeon: its bedrolls, barricade and kit (view/dungeoncamp.js, iq-m5-130)
     if (run && run.d){ const LK = floorLook(run, run.d); if (LK){ const st = run.site && siteById(run.site), sk = LK.open ? skyAt(null, st ? [st.x, st.y, regionAt(st.x, st.y)] : null) : null; run.ambient = LK.open ? daylight(hourF(), sk).replace(/\d+/g, v => Math.round(+v*.74)) : LK.air || undefined; run.sky = sk || undefined; } }      // a dungeon's own air, or the day (a little under the open day's, so a fight's flashes never wash it out) and the sky over a ruin (view/settinglook.js, iq-m5-067; view only)
     if (run) run.squireOf = n => { const h = guild.heroes && guild.heroes[n]; return h && h.squire; };      /* squires in the dungeon (iq-m5-298, view only) */
     view.lookDown = !!drag && !hud.modal && drag.moved > 6;      /* a finger looking round holds the view where it put it (iq-m5-338c) */

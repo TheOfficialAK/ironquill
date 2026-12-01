@@ -28,7 +28,7 @@ export function personBox(x, y){ const [tx, ty] = iso(x, y), P = CAMP_FRAME.pers
    and the people in it */
 export function campBoxes(d, buildings, people){ const out = [], F = d.spots && d.spots.fire;
   const near = (x, y) => !F || Math.hypot(x - F[0], y - F[1]) <= CAMP_FRAME.near;
-  for (const b of buildings || []){ const k = b.type || (b.from && b.from.type) || ''; if (!CAMP_KIT.test(k) || !near(b.x + .5, b.y + .5)) continue; out.push({k, box: pieceBox(b)}); }
+  for (const b of buildings || []){ const k = b.type || (b.from && b.from.type) || ''; if (!CAMP_KIT.test(k) || b.scenery || (b.from && b.from.scenery) || !near(b.x + .5, b.y + .5)) continue; out.push({k, box: pieceBox(b)}); }
   for (const p of d.props || []) if (CAMP_PROPS.test(p.type) && !p.r3 && near(p.x, p.y)){ const [tx, ty] = iso(Math.floor(p.x) + .5, Math.floor(p.y) + .5); out.push({k: p.type, box: [tx - 14, ty - (p.type === 'campfire' ? 30 : 16), tx + 14, ty + 8]}); }
   if (F) out.push({k: 'fire', box: personBox(F[0], F[1])});
   const M = d.spots && d.spots.mouth; if (M) out.push({k: 'mouth', box: personBox(M[0], M[1]), opt: true});      // (a dungeon's way in: in the frame when it fits at a readable zoom)

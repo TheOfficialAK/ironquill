@@ -7,6 +7,10 @@ import * as Q336A from './quarter336a.mjs';      // (iq-m5-336a)
 import * as I336J from './inside336j.mjs';      // (iq-m5-336j)
 import * as Q348 from './quarter348.mjs';
 import * as D341 from './depth341.mjs';      // (iq-m5-341)      // (iq-m5-348)
+import * as SP330 from './spans330.mjs';      // (U9 in R1)
+import * as DP330 from './dunpieces330.mjs';      // (R1)
+import * as SW7 from './sweep7.mjs';
+import * as WFX from './warfx.mjs';      // (R7)
 import * as R336B from './runs336b.mjs';      // (iq-m5-336b)
 import * as SN336K from './snow336k.mjs';      // (iq-m5-336k)
 import * as G336A from './guards336a.mjs';      // (iq-m5-336a)
@@ -177,6 +181,11 @@ export const CANARIES = [
   {name: 'the old flat wash of snow', guards: 'world:real winter snow, trees by the month (iq-m5-336k)', fn: async () => (await SN336K.canary()) ? [] : fail('the old flat wash of snow', 'the old flat white wash over the lawn, or a blossom tree in flower out of spring, was not caught.', 'tools/police/snow336k.mjs')},
   {name: 'a hero walled in at the Quarter', guards: 'live:leaving the Quarter: never stuck at the gate, every stage (iq-m5-336g)', fn: async () => (await LV336G.canary()) ? [] : fail('a hero walled in at the Quarter', 'a hero at home with no way to the gate was not caught.', 'tools/police/leave200.mjs')},
   {name: 'a guard standing idle', guards: 'live:the guild\'s guards on their rounds (iq-m5-336a)', fn: async () => (await G336A.canary()) ? [] : fail('a guard standing idle', 'a guard left standing with no job was not caught.', 'tools/police/guards336a.mjs')},
+  {name: 'a bar of counter cubes', guards: 'world:furniture that spans cells', fn: async () => (await SP330.canary()) ? [] : fail('a bar of counter cubes', 'a bar of three counter cubes or two chairs side by side was not caught, or two chairs back to back were')},
+  {name: 'two tombs cut to one cell', guards: 'world:dungeon pieces whole', fn: async () => (await DP330.canary()) ? [] : fail('two tombs cut to one cell', 'two one-cell sarcophagi side by side or a three-cell seal drawn as three doors were not caught, or two urns side by side were')},
+  {name: 'a patron in the candelabra', guards: 'world:the sweep: nobody inside furniture', fn: async () => (await SW7.canary()) ? [] : fail('a patron in the candelabra', 'a walker deep in a solid cell was not caught, or one against its edge was')},
+  {name: 'a gap in the war\'s wall', guards: 'data:the war field drawn whole', fn: async () => WFX.canary() ? [] : fail('a gap in the war\'s wall', 'a run with a cell missing or a shadowless model was not caught')},
+  {name: 'a flat sticker of a boss', guards: 'data:the sweep: bosses and mobs in 3D', fn: async () => SW7.mobCanary() ? [] : fail('a flat sticker of a boss', 'a sprite of one flat tone was not caught, or a banded one was')},
   {name: 'pieces copied along a row', guards: 'world:the Quarter rework, part 2: runs, rugs, trophies (iq-m5-336b)', fn: async () => (await R336B.canary()) ? [] : fail('pieces copied along a row', 'five identical fence pieces in a row, a rug of two pieces or a trophy on a front wall was not caught.', 'tools/police/runs336b.mjs')},
   {name: 'a building past the Quarter\'s wall', guards: 'world:every guild building inside the Quarter\'s wall (iq-m5-336j)', fn: async () => (await I336J.canary()) ? [] : fail('a building past the Quarter\'s wall', 'the lodge and the house laid past the old wall, or the house finished before the family is home, were not caught.', 'tools/police/inside336j.mjs')},
   {name: 'a side table level with the high table', guards: 'world:pieces drawn in their true order (iq-m5-341)', fn: async () => (await D341.canary()) ? [] : fail('a side table level with the high table', 'with the two-cell tie-break off, the family\'s side table sorting level with the high table\'s end was not caught.', 'tools/police/depth341.mjs')},

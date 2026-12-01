@@ -386,8 +386,23 @@ function lightData(L, D, flip){
     if (!op(x, y - 1) || !op(x - 1, y)){ let tx = x, ty = y; if (dark(x, y)){ if (!op(x, y - 1)) ty++; else tx++; } if (op(tx, ty) && !dark(tx, ty) && !done[ty*W + tx]){ tint(tx, ty, .26); done[ty*W + tx] = 1; } }
     if (!op(x, y + 1) || !op(x + 1, y)){ let tx = x, ty = y; if (dark(x, y)){ if (!op(x, y + 1)) ty--; else tx--; } if (op(tx, ty) && !dark(tx, ty) && !done[ty*W + tx]){ tint(tx, ty, -.26); done[ty*W + tx] = 1; } } }
   if (!L.gait) for (let y = Math.max(Y0, L.AY + L.darkRow); y <= Y1; y++) for (let x = X0; x <= X1; x++) if (op(x, y) && !dark(x, y) && !done[y*W + x]) tint(x, y, -.1);
+  if (W*H >= VOLUME.area) volume(W, H, op, dark, tint, X0, X1, Y0, Y1);
   return new ImageData(flip ? mir(out) : out, W, H);
 }
+/* volume on a great form (R7, the user, 1 Dec: "bosses ... have to feel 3 dimensional not 2d sticker"): drawn at twice a
+   person's pixels, a master, great beast or giant kept its flat fills and read as a cut-out. Its body is lit as a mass:
+   each pixel's depth in from the silhouette's edge and the way its surface turns from there, lit from the upper left in
+   four bands (a rim on the light side, the far side shaded, the middle a little raised), the outline and the light's
+   own rim and shade left as they were. Only looks larger than an ordinary foe's (VOLUME.area) */
+export const VOLUME = {area: 36*44, reach: 7, bands: [[.42, .3], [.12, .12], [-.2, -.16], [-9, -.34]]};
+function volume(W, H, op, dark, tint, X0, X1, Y0, Y1){ const R = VOLUME.reach, D = new Float32Array(W*H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) D[y*W + x] = op(x, y) ? R : 0;
+  for (let it = 0; it < 2; it++){ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = y*W + x; if (!D[i]) continue; let m = D[i]; if (x) m = Math.min(m, D[i - 1] + 1); if (y) m = Math.min(m, D[i - W] + 1); if (x && y) m = Math.min(m, D[i - W - 1] + 1.4); if (x < W - 1 && y) m = Math.min(m, D[i - W + 1] + 1.4); D[i] = m; }
+    for (let y = H - 1; y >= 0; y--) for (let x = W - 1; x >= 0; x--){ const i = y*W + x; if (!D[i]) continue; let m = D[i]; if (x < W - 1) m = Math.min(m, D[i + 1] + 1); if (y < H - 1) m = Math.min(m, D[i + W] + 1); if (x < W - 1 && y < H - 1) m = Math.min(m, D[i + W + 1] + 1.4); if (x && y < H - 1) m = Math.min(m, D[i + W - 1] + 1.4); D[i] = m; } }
+  const at = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? 0 : D[y*W + x];
+  for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++){ if (!op(x, y) || dark(x, y)) continue; const d = at(x, y), gx = at(x + 1, y) - at(x - 1, y), gy = at(x, y + 1) - at(x, y - 1), g = Math.hypot(gx, gy);
+    const turn = g ? (gx + gy)/(g*1.414) : 0, edge = 1 - Math.min(d, R)/R, s = turn*edge*.9 + (Math.min(d, R)/R)*.12 - .02;      // facing the light near the edge, raised a little in the middle
+    for (const [lo, f] of VOLUME.bands) if (s >= lo){ tint(x, y, f); break; } } }
 function frame(L, view, flip, pk, P, now){
   const FR = L.frs || (L.frs = new Map()), key = view + (flip ? 'f' : '') + pk; let c = FR.get(key); if (live(c)) return c;      // (kept with its look, iq-m5-325: in a cache of their own the frames of a look let go held its sheets alive, uncounted; and a frame let go was painted onto its sheet again, so the sheets grew)
   if (!setOf(L, view, flip, now) || !spend(now)) return null; const t0 = performance.now();

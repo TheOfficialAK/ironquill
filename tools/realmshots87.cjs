@@ -13,6 +13,7 @@ const OUT = process.argv[2] || '/tmp/shots87', PORT = process.argv[3] || '8872',
   const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   await p.goto(`http://localhost:${PORT}/?dev=1`); await p.waitForTimeout(1500);
   await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForFunction(() => window.__iq, null, {timeout: 120000}); await p.waitForTimeout(1500);
+  await p.evaluate(() => { const q = window.__iq; if (q.guild && q.guild.realm) q.guild.realm.welcomed = true; });      // (the new guild's welcome card closed, so the map is seen whole: R7)
   // one realm (seed 1) and three spring days from it: a clear one, a foggy one and a wet one
   const days = await p.evaluate(async () => { const q = window.__iq, R = await import('/src/sim/realm.js'); try { localStorage.setItem('ironquill.tips', JSON.stringify({hall: 1, town: 1, tips: 1})); } catch (e) {}
     q.setSpeed(0); const g = q.guild; g.realm.seed = 1; const out = {};
