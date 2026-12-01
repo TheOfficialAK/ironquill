@@ -36,10 +36,19 @@ export function judge(M, o = {}){ const out = [], e = (m, w) => out.push(F('erro
   else { if (g.realm.trip.place !== M.U.FOOT_ID) e('after an absence mid-climb the Company is not at the Foot.', 'src/sim/epic.js epicLeft');
     if (!M.C.startsFor(g, 'spire').includes(6)) e('after an absence mid-climb the floor after its last landing is not kept to start from.', 'src/sim/climb.js leave'); }
   if (M.EP.epicHolds(g)) e('a climb holds the whole game while you are away.', 'src/sim/epic.js epicHolds');
+  // the far reaches (U9): past the tenth band each band two earlier countries under its own sky, a pair under a sky never twice
+  for (const way of Object.keys(M.C.WAYS)){ const seen = new Set(), far = o.far || M.C.farBand, n = Math.min(120, M.C.BANDS[way].length*(M.C.BANDS[way].length - 1)*M.C.FAR.skies[way].length);
+    for (let b = M.C.FAR.from + 1; b <= M.C.FAR.from + n; b++){ const B = far(way, b), k = B.key.split(':').slice(1, 4).join(':'); if (seen.has(k)) e(`${way}: the far reaches repeat a pairing under the same sky at band ${b}.`, 'src/sim/climb.js farBand'); seen.add(k);
+      if (!B.warden || !M.MON.FAMILIES[B.warden.fam] || B.fams.some(f => !M.MON.FAMILIES[f]) || !M.SET.SETTINGS[B.set] || !M.HZ.HZ[B.hz]) e(`${way}: the far band ${B.name} has a warden, family, setting or hazard that does not exist.`, 'src/sim/climb.js farBand'); }
+    const S = M.C.climbStages(way, 101, 110).find(s => s.k === 'master'); if (!S || !S.crest) e(`${way}: floor 110's warden has no crest.`); }
+  // the seasons (U9): a floor the same for everyone in a season, laid afresh when the tower turns
+  const g2 = {realm: {seed: 7}, themes: {n: 3}}, a = M.C.floorSeed(g2, 'spire', 12), b = M.C.floorSeed(g2, 'spire', 12); g2.themes.n = 4; const c = M.C.floorSeed(g2, 'spire', 12);
+  if (a !== b || (!o.sameSeason && a === c)) e('a floor is not the same within a season, or the same again after the tower turns.', 'src/sim/climb.js floorSeed');
   return out; }
 export async function data(){ const M = await mods(), out = judge(M, {fs: await import('node:fs')});
   return out.length ? out : [F('note', A0, 'floors a level apart, landings every fifth, wardens every tenth, conditions by band; a felled warden opens its band; an absence takes the Company down, its last landing kept.', 'src/sim/climb.js')]; }
 export async function canary(){ const M = await mods(), out = [];
   if (!judge(M, {after: () => {}}).length) out.push(F('error', 'canary', 'the climb: a felled warden that opens nothing was not caught.', 'tools/police/climb_r10.mjs'));
+  if (!judge(M, {far: () => M.C.farBand('spire', 11)}).length) out.push(F('error', 'canary', 'the climb: far reaches that repeat one pairing were not caught.', 'tools/police/climb_r10.mjs'));
   if (!judge(M, {away: () => {}}).length) out.push(F('error', 'canary', 'the climb: a Company left on the stair while away was not caught.', 'tools/police/climb_r10.mjs'));
   return out; }

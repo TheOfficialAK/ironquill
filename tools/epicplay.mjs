@@ -50,6 +50,7 @@ export async function play(o = {}){
   for (let d = 0; d < 400 && !EP.inSeason(g, id); d++) g.clock += RE.DAY;
   const why = EP.epicReady(g, id); if (why.length){ for (let h = 0; h < 72 && EP.epicReady(g, id).length; h++) advance(RE.HOUR); }
   let said;
+  if (CLB && CLB.from > 1){ const U = CLB.U.fixUnending(g), b = Math.floor((CLB.from - 1)/10); U.bands = {[CLB.way]: Array.from({length: b}, (_, i) => i + 1)}; }      /* (FROM past floor 1: the bands below it opened, R10 U9) */
   if (CLB){ g.realm.trip = {phase: 'home', place: CLB.U.FOOT_ID, party: C.members.slice(), carry: [], arrived: g.clock, restUntil: g.clock, readyAt: g.clock, why: 'rests at the Foot'};
     if (process.env.TOGETHER){ const WR = await imp('src/sim/waitroom.js'); for (const q of (g.realm.rivals || {}).list || []) for (const h of q.heroes || []) h.lv = lv;      /* (with other guilds beside the Company, R10 U6: TOGETHER=1, or 2 for two of them) */
       said = WR.hostClimb(g, CLB.way, CLB.from) || 'hosted'; if (process.env.TOGETHER === '2'){ const L = (g.realm.together.room || []).find(z => z.k === 'climb'), c = L && WR.inviteChoices(g, L.n)[0]; if (c) log.push('invite: ' + (WR.invite(g, L.n, c.id) || c.name)); } }

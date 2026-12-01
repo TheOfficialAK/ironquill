@@ -12,7 +12,7 @@
 import { CLIMB } from './ownhook.js';
 import { EPICS, fixEpics, epicOn } from './epic.js';
 import { dayNo, levelFactor, gainXp, xpNeed, perLevel } from './realm.js';
-import { rng } from './rng.js';
+import { rng, hashSeed } from './rng.js';
 import { towerOpen, fixUnending, FOOT_ID } from './unending.js';
 
 export const CLIMB_TUNE = {lv0: 95, band: 10, landing: 5, ahead: 12, conds: {spire: ['echoing', 'burning', 'cursed'], roots: ['dark', 'flooded', 'cursed']}};
@@ -43,7 +43,23 @@ export const BANDS = {spire: [
     what: 'Trees of bone in rows, fruit that rattles.'},
   {key: 'lightless', name: 'The Lightless Deep', fams: ['lightless', 'gloom'], set: 'karrow', hz: 'deepdark', country: 'deepdark', piece: 'the Lamp of the First Miner', warden: {name: 'The Unseen', fam: 'lightless'},
     what: 'No light at all but the party\'s lamps and the eyes in the dark.'}]};
-export const bandAt = (way, n) => { const L = BANDS[way] || []; return L.length ? L[Math.min(L.length - 1, bandOf(n) - 1)] : null; };
+export const bandAt = (way, n) => { const L = BANDS[way] || [], b = bandOf(n); if (!L.length) return null; return b > FAR.from ? farBand(way, b) : L[Math.min(L.length - 1, b - 1)]; };
+/* the far reaches (U5 A, U9): past the tenth band each band joins two earlier bands' countries under a new sky (up) or a new
+   dark (down), its warden built for that pairing (the monster builder makes it from the first band's family, under its
+   own name) and its set piece its own; the order of every pairing under every sky laid once from a fixed seed, so a pair
+   under a sky never comes twice and every guild meets the same reaches in the same order */
+export const FAR = {from: 10, skies: {spire: [['Starless', 'a starless black'], ['Aurora', 'the aurora\'s green curtains'], ['Eclipse', 'a sun gone black at noon'], ['Thunderhead', 'the inside of a thunderhead'], ['Comet', 'a comet\'s long tail'], ['Moonset', 'a moon too near and too large']],
+  roots: [['Hollow', 'a hollow dark that swallows sound'], ['Ember', 'a dark lit only by embers in the rock'], ['Tidal', 'a dark that rises and falls like a tide'], ['Bone-Lit', 'a dark lit by the bones\' pale glow'], ['Root-Choked', 'a dark knotted with roots'], ['Weeping', 'a dark that drips without end']]}};
+const farOrder = {};
+function farList(way){ if (farOrder[way]) return farOrder[way]; const L = BANDS[way], out = [];
+  for (let a = 0; a < L.length; a++) for (let b = 0; b < L.length; b++) if (a !== b) for (let k = 0; k < FAR.skies[way].length; k++) out.push([a, b, k]);
+  const r = rng(hashSeed('unending', 'far', way) >>> 0); for (let i = out.length - 1; i > 0; i--){ const j = Math.floor(r()*(i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
+  return (farOrder[way] = out); }
+export function farBand(way, b){ const F = farList(way), i = (b - FAR.from - 1) % F.length, lap = Math.floor((b - FAR.from - 1)/F.length), [ai, bi, k] = F[i], A = BANDS[way][ai], B = BANDS[way][bi], [sky, skyWhat] = FAR.skies[way][k], strip = t => t.replace(/^The /, '');
+  const name = `The ${sky} ${strip(A.name)}${lap ? ' ' + (lap + 1) : ''}`;      /* (a lap past every pairing, 1,200 floors on, gets a number) */
+  return {key: `far:${A.key}:${B.key}:${k}:${lap}`, crest: A.key, far: true, name, fams: [A.fams[0], B.fams[0]], set: A.set, hz: B.hz, country: A.country || B.country,
+    piece: `${B.piece} in the ${strip(A.name)}`, warden: {name: `The ${sky} ${strip(A.warden.name)} of the ${strip(B.name)}`, fam: A.warden.fam},
+    what: `${A.what.replace(/\.$/, '')}, and ${B.what.charAt(0).toLowerCase() + B.what.slice(1).replace(/\.$/, '')}, all under ${skyWhat}.`}; }
 export const floorGrade = n => n <= 10 ? 8 : n <= 20 ? 9 : 10;
 export const floorLevel = n => CLIMB_TUNE.lv0 + n;
 export const bandOf = n => Math.floor((n - 1)/CLIMB_TUNE.band) + 1;
@@ -54,7 +70,7 @@ export const floorWord = (way, n) => `${WAYS[way].name.toUpperCase()} · FLOOR $
 export function climbStages(way, a, b){ const W = WAYS[way], out = [];
   for (let n = a; n <= b; n++){ const master = n % CLIMB_TUNE.band === 0, B = bandAt(way, n);
     out.push({id: 'f' + n, n, k: master ? 'master' : 'deep', name: master ? `${B ? B.warden.name + '\'s hall' : 'The warden\'s hall'} · floor ${n}` : `${W.name} · floor ${n}`, floors: 1, country: (B && B.country) || W.country, set: B ? B.set : W.set, where: W.where,
-      band: B ? B.key : null, fams: B ? B.fams.slice() : null, hz: B ? B.hz : null,
+      band: B ? B.key : null, crest: B && B.crest, fams: B ? B.fams.slice() : null, hz: B ? B.hz : null,
       grade: floorGrade(n), level: floorLevel(n), conds: bandConds(way, n), boss: master ? (B ? Object.assign({}, B.warden) : {fam: W.fams[(bandOf(n) - 1) % W.fams.length], name: `The Warden of floor ${n}`}) : null,
       lair: master ? {fled: 'The Company falls back down the stair, the warden\'s roar following them.'} : null});
     if (n % CLIMB_TUNE.landing === 0) out.push({id: 'l' + n, n, k: 'haven', name: `The landing at floor ${n}`, country: W.country, keeper: {name: 'a Keeper of the Stair', look: 'tf_man_d'}, words: 'The Keepers\' landing: a fire, cots, the rope lift down.'}); }
@@ -86,7 +102,7 @@ function after(g, O, S, won){ if (!won || !S || !S.n) return; const U = fixUnend
   if (S.n > cur.floor){ R[key] = Object.assign({}, cur, {floor: S.n, day: dayNo(g), name: g.name || null, with: withN}); noteStone(g, way, S.n); }
   seasonBest(g, R[key], S.n); for (const a of AL) credit(g, way, 'q' + a.id, a.name, S.n, ['«G»'].concat(withN.filter(n => n !== a.name)));
   if (O.climbed > (R[key].run || 0)) R[key].run = O.climbed;
-  if (S.k === 'master' && S.band){ const tr = g.trophies || (g.trophies = []); if (!tr.some(t => t.site === 'warden:' + S.band)) tr.push({site: 'warden:' + S.band, name: `The crest of ${(S.boss && S.boss.name) || 'a warden of the Unending'}, ${WAYS[way].name}, floor ${S.n}`, grade: Math.min(8, S.grade), day: dayNo(g), look: 'warden:' + S.band}); }      /* (each warden's crest for the trophy room, R10 U8) */
+  if (S.k === 'master' && S.band){ const tr = g.trophies || (g.trophies = []); if (!tr.some(t => t.site === 'warden:' + S.band)) tr.push({site: 'warden:' + S.band, name: `The crest of ${(S.boss && S.boss.name) || 'a warden of the Unending'}, ${WAYS[way].name}, floor ${S.n}`, grade: Math.min(8, S.grade), day: dayNo(g), look: 'warden:' + (S.crest || S.band)}); }      /* (each warden's crest for the trophy room, R10 U8) */
   if (S.k === 'master'){ const b = bandOf(S.n), op = U.bands || (U.bands = {}); op[way] = [...new Set((op[way] || []).concat([b]))].sort((a, c) => a - c);
     g.realm.feed.push({day: dayNo(g), text: `${P.name}: the warden of floor ${S.n} falls. The guild may start a climb at floor ${S.n + 1} from now on.`, good: true}); } }
 function noteStone(g, way, floor){ const U = fixUnending(g), L = U.stone, q = L.find(s => s.key === 'you' && s.way === way);
@@ -156,3 +172,7 @@ export function setTowerLook(g, it, way){ if (!it) return 'No piece.'; if (way &
   if (way) it.tlook = way; else delete it.tlook; return null; }
 /* the next look on the card's button: none, then each opened way in turn */
 export function nextTowerLook(g, it){ const L = [null, ...['spire', 'roots'].filter(w => towerLookOpen(g, w))], i = L.indexOf(it.tlook || null); return L[(i + 1) % L.length]; }
+/* a floor's seed (U9): by the realm, the tower's way, the season and the floor, so a floor is the same for everyone in a
+   season and the same replayed, and laid afresh when the tower turns with the themed season (sim/themes.js) */
+export const floorSeed = (g, way, n, tries) => hashSeed('unending', g.realm.seed || 0, way, seasonOf(g) ?? 0, n, tries || 0) >>> 0;
+CLIMB.seed = (g, P, S, tries) => S && S.n ? floorSeed(g, P.way, S.n, tries) : null;

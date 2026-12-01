@@ -29,7 +29,7 @@ import { NORTH_SET_TOPICS, NORTH_SET_SAMPLES, NORTH_SET_FEATURE, NORTH_UQ_FEATUR
 import { lastSight } from './sights.js';      // sights by the roads (iq-m5-309; read only)
 import { show as colourShow, daysKnown, decorCount as colourDecor } from './colours.js';      /* the guild's colours read (iq-m5-345; read only) */
 import { identityOf } from '../world/identity.js';      // a place's own inn, tavern and market (iq-m5-269; read only, cosmetic)
-import { SITES, DAY, HOUR, siteById, weatherAt } from './realm.js';
+import { SITES, DAY, HOUR, siteById, weatherAt, dayNo } from './realm.js';
 import { storyBeat } from './arcs.js';      // the story's work in between (iq-m5-328; read only)
 import { FAMILIES } from './monsters.js';
 import { statsOf } from './herostats.js';
@@ -624,6 +624,14 @@ export const TOPICS = [
     ex: L(['titled|Did you hear what they call {who} now?', '{title}. Do not say it where {who} can hear.'], ['titled|Is a title worth the stairs?', 'Ask me again at the next landing.']),
     folk: L('titled|That is {who} {title}, who went up {way}.', 'titled|{who} {title}? My cousin swears the tower has no end.'),
     keeper: L('titled|{who} {title}! The first one is on the house. The second is not.')},
+  {id: 'tower_turned', feat: ['r10-reaches'], where: 'town,hall,camp', w: .6,      /* the tower turned with the season, and the far reaches past floor 100 (sim/climb.js farBand, sim/unending.js, R10 U9) */
+    live: g => { const U = g.realm && g.realm.unending; if (!U || !U.opened) return null; const R = U.records || {}, best = Math.max((R.spire && R.spire.you && R.spire.you.floor) || 0, (R.roots && R.roots.you && R.roots.you.floor) || 0);
+      if (U.snDay != null && dayNo(g) - U.snDay <= 6) return {k: 'turned'}; if (best > 100) return {k: 'far', floor: String(best)}; return null; },
+    say: L('turned|tense|The Keepers say the stairs are new again. I liked the old ones.', 'turned|wry|Every floor laid anew. Somebody in that tower never sleeps.', 'turned|calm|A fresh season on the stair. Nobody\'s best counts yet.',
+      'far|awed|Past the hundredth floor the countries run together. I saw bells in a root-hall.', 'far|tense|Up there the sky is wrong. Not dark. Wrong.', 'far|proud|Floor {floor}. Nobody has a name for it yet. We will.'),
+    ex: L(['turned|Did you hear? The tower turned.', 'Then the floors we knew are gone. Good. I was bored of them.'], ['far|What is past the hundredth floor?', 'Two places at once, under a sky that was never ours.']),
+    folk: L('turned|The Keepers rang the stair bell all night. The tower turns, they say.', 'far|They went past the hundredth floor. My grandmother says there is no such thing.'),
+    keeper: L('turned|New season in the tower. Drink to the old floors, then.')},
   {id: 'ascended', feat: ['r9-ascension'], where: 'town,hall,camp', w: .7,      /* Ascension from 100 (sim/ascension.js, R9): a hero at the height of their craft, one Ascended, one climbing the ranks */
     live: (g, o) => { const H = Object.entries(g.heroes || {}).filter(([, h]) => h.asc); if (!H.length) return null;
       const r = H.filter(([, h]) => (h.asc.rank || 0) >= 1); if (r.length){ const [n, h] = r.sort((a, b) => b[1].asc.rank - a[1].asc.rank)[0]; return {k: h.asc.rank >= 2 ? 'ranks' : 'ascended', who: n}; }
@@ -1610,6 +1618,7 @@ export const FEATURES = {
   'iq-m5-345': {what: 'renown made visible: the guild\'s colours known in towns, heroes greeted by name, new colours learnt again, the livery in the Guild Quarter and a raid\'s marks on it', topics: ['colours_known', 'colours_new', 'colours_home']},
   'r10-climb': {what: 'A climb of the Unending: under way, the record and a warden felled', topics: ['climbing']},
   'r10-prestige': {what: 'A title of the Unending, said by heroes, townsfolk and keepers', topics: ['tower_title']},
+  'r10-reaches': {what: 'The tower turning with the season, and the far reaches past floor 100', topics: ['tower_turned']},
   'r10-together': {what: 'A climb of several guilds: waiting in the room, on the stair together, a record shared, a rival higher', topics: ['climb_together']},
   'r10-finale': {what: 'The finale played and the Unending risen at the Ashgate: the news fresh, then the tower standing', topics: ['unending_rose']},
   'r9-ascension': {what: 'Ascension from 100: a hero at the height of their craft, one Ascended after their own quest, one climbing the ranks', topics: ['ascended']},
@@ -1760,6 +1769,7 @@ export const SAMPLES = {
   packs: ['hungry', 'draughts', 'low', 'drank'].map(k => ({k})),
   unending_rose: [{k: 'new'}, {k: 'stands'}],
   climbing: [{k: 'on', way: 'the Spire', n: '3'}, {k: 'record', floor: '14'}, {k: 'warden', floor: '20'}],
+  tower_turned: [{k: 'turned'}, {k: 'far', floor: '114'}],
   tower_title: [{k: 'titled', who: 'Wren', title: 'the Cloudwalker', way: 'the Spire'}],
   climb_together: [{k: 'room', guild: 'Blackhorn'}, {k: 'with', guild: 'Blackhorn'}, {k: 'shared', guild: 'Blackhorn', floor: '14'}, {k: 'rivals', guild: 'Blackhorn', floor: '22'}],
   ascended: [{k: 'height', who: 'Brann'}, {k: 'ascended', who: 'Wren'}, {k: 'ranks', who: 'Odrin'}],

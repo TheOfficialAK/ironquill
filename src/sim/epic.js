@@ -435,7 +435,8 @@ export function epicStep(g){
   if (N.k === 'scene'){ const o = sceneOpts(g, O, N); const R = resolveScene(o).result; O.cur = {k: 'scene', kind: N.kind, i: N.i, last: N.last, o, time: Math.max(4, R.time), at: c, res: {hp: R.hp, downed: R.downed, lost: R.lost, fought: R.fought, slain: R.slain}}; burn(g, O, O.cur.time); return null; }
   if (N.k === 'rest'){ O.cur = {k: 'rest', until: c + N.h, at: c, h: N.h, why: N.why || 'rest'}; return null; }
   if (N.k === 'card'){ O.cur = {k: 'card', card: N.card, at: c, def: cardDefault(g, O, N.card), haven: (EPICS[O.id].stages[O.si] || {}).k === 'haven'}; O.saves++; return null; }
-  if (N.k === 'deep'){ O.cur = {k: 'deep', at: c, master: !!N.master, seed: hashSeed(O.seed, 'deep', O.si, O.try, O.seq) >>> 0}; const T = g.realm.trip; T.seed = O.cur.seed; T.epicDeep = true; T.mods = {hpOf: O.pressed ? Object.fromEntries(O.party.map(n => [n, EPIC_TUNE.press.hp])) : Object.assign({}, O.hp || {})}; return 'delve'; }
+  if (N.k === 'deep'){ const P0 = EPICS[O.id], cs = P0 && P0.kind === 'climb' && CLIMB.seed ? CLIMB.seed(g, P0, P0.stages[O.si], O.try) : null;      /* (a climb's floor by the season and the floor, U9) */
+    O.cur = {k: 'deep', at: c, master: !!N.master, seed: cs != null ? cs : hashSeed(O.seed, 'deep', O.si, O.try, O.seq) >>> 0}; const T = g.realm.trip; T.seed = O.cur.seed; T.epicDeep = true; T.mods = {hpOf: O.pressed ? Object.fromEntries(O.party.map(n => [n, EPIC_TUNE.press.hp])) : Object.assign({}, O.hp || {})}; return 'delve'; }
   return null; }
 /* a scene that has played out: its hurts carried on (the downed got up and dressed), and its time paid at the rate */
 function sceneDone(g, O, C){ const P = EPICS[O.id], S = P.stages[O.si] || {}; O.last = {o: C.o, time: C.time};      // (shown, at its end, under the cards and rests that follow)
