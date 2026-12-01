@@ -15,8 +15,9 @@ import { buildingLook, BOARDS } from '../world/identity.js';
 import { massesOf, massTop, townMassesOf } from '../world/masses.js';      // the mass grammar (BC2, iq-m5-307)      // each place's own forms and signs (iq-m5-269)
 import { SHADE, SUN, blurA, shadeCanvas, fillPoly, hull } from '../gfx/shade.js';
 import { LRU_CLOCK } from '../gfx/lru.js';
-import { NORTH_BUILD, RANGE_BUILD, paintModel } from './propart.js';
-import { rangeOf, rangeMats, SZ as RSZ } from './rangeart.js';      // R10b: town buildings as ranges      // the herders' round dwellings (M6.7, iq-m5-352)
+import { NORTH_BUILD, RANGE_BUILD, paintModel, paintModelSteps, matRGB } from './propart.js';
+import { stripKey } from './steady.js';
+import { rangeOf, rangeMats, SZ as RSZ, COUNTRIES as RCOUNTRY } from './rangeart.js';      // R10b: town buildings as ranges      // the herders' round dwellings (M6.7, iq-m5-352)
 
 export const SH = 30;                                        // a storey, in pixels (a townsman is about 30 tall)
 /* doors (30 Oct, the scale rules in src/world/rules.js SCALE): a man walks in under the lintel, a great door and a
@@ -1864,8 +1865,9 @@ function paintRound(sp){
 
 /* a town building as ranges (R10b, view/rangeart.js): its solids painted by the props' ray-caster, handed back in a
    building's shape; its eaves the lowest range's, its shadow from its body to the ridge */
-function paintRanged(sp){ const R = sp.range, md = RANGE_BUILD(R.kind, R.land, R.o, sp.w, sp.h, {doors: sp.doors || [], v: R.v, st: R.st, wall: R.wall, base: R.base, roof: R.roof});
-  const B = paintModel(md), w = sp.w, h = sp.h, top = B.hz || 60, hz = Math.min(top - 8, Math.max(RSZ, (R.st || 1)*RSZ));
+function paintRanged(sp){ const g = paintRangedSteps(sp); let r; while (!(r = g.next()).done); return r.value; }
+function* paintRangedSteps(sp){ const R = sp.range, md = RANGE_BUILD(R.kind, R.land, R.o, sp.w, sp.h, {doors: sp.doors || [], v: R.v, st: R.st, wall: R.wall, base: R.base, roof: R.roof}); yield;
+  const B = yield* paintModelSteps(md), w = sp.w, h = sp.h, top = B.hz || 60, hz = Math.min(top - 8, Math.max(RSZ, (R.st || 1)*RSZ));
   const gc = new Set(B.glass.map(i => Math.floor((i % B.cw)/TW))); for (const st of B.strips) st.g = gc.has(st.x/TW);
   const F = [[0, 0], [w, 0], [0, h], [w, h]], sv = [F.map(([x, y]) => [x, y, 0]).concat(F.map(([x, y]) => [x, y, hz]), [[0, h/2, top], [w, h/2, top]])];
   return Object.assign(B, {furn: [], hot: [], ridges: [], w, h, hz, rise: top - hz, burn: null, scar: null, sv, sh: null, px: B.cw*B.ch}); }
@@ -2085,12 +2087,40 @@ const CACHE = new Map(); let PX = 0; const BUDGET = 6e6;
 export function painted(key, sp){
   let B = CACHE.get(key);
   if (B){ CACHE.delete(key); CACHE.set(key, B); B._t = LRU_CLOCK.t; return B; }
-  B = paint(sp); B._t = LRU_CLOCK.t; CACHE.set(key, B); PX += B.px;
+  const t0 = PAINT_COST.on ? performance.now() : 0; B = paint(sp); if (PAINT_COST.on){ const d = performance.now() - t0; PAINT_COST.ms += d; if (d > PAINT_COST.big[1]) PAINT_COST.big = [key, d]; } return keep(key, B); }
+function keep(key, B){ B._t = LRU_CLOCK.t; CACHE.set(key, B); PX += B.px;
   for (const [k, v] of CACHE){ if (PX <= BUDGET) break; if (k === key) continue; CACHE.delete(k); PX -= v.px + (v.night ? v.px : 0) + (v.ember ? v.px : 0); }
   return B;
 }
 export function cachedNight(B){ if (!B.night){ B.night = nightLayer(B); PX += B.px; } return B.night; }
 export const isPainted = key => CACHE.has(key);
+/* a building in ranges (R10b) painted a slice at a time (the user, 1 Dec: no frame over budget when a town opens or
+   pans): paintStep goes on with its painting until the clock passes `until` and says true once it is in the cache;
+   meanwhile the view draws the old box art as its stand-in (standIn) and eases it out. RANGE_SPREAD.on false: all at once.
+   PAINT_COST: the milliseconds spent painting, for tools/paint10b.cjs */
+export const RANGE_SPREAD = {on: true, ease: .35}, PAINT_COST = {on: false, ms: 0, big: ['', 0]};
+const JOBS = new Map();
+export function paintStep(key, sp, until){ if (CACHE.has(key)) return true;
+  if (!sp.range || sp.round || !RANGE_SPREAD.on){ painted(key, sp); return true; }
+  let j = JOBS.get(key); if (!j) JOBS.set(key, j = paintRangedSteps(sp));
+  const t0 = performance.now();
+  try { for (;;){ if (performance.now() >= until) return false; const r = j.next(); if (r.done){ JOBS.delete(key); keep(key, r.value); return true; } if (performance.now() >= until) return false; } }
+  finally { if (PAINT_COST.on){ const d = performance.now() - t0; PAINT_COST.ms += d; if (d > PAINT_COST.big[1]) PAINT_COST.big = ['step:' + key, d]; } } }
+export function standIn(key, sp){ const k = key + ':stand'; let B = CACHE.get(k); if (B){ CACHE.delete(k); CACHE.set(k, B); B._t = LRU_CLOCK.t; return B; } return keep(k, blockArt(sp)); }
+/* the stand-in itself: its walls and plain ridged roofs drawn flat in its own stuff's tones (a millisecond or two, never
+   the ray-caster), in a building's shape so the view draws it as any other */
+function blockArt(sp){ const R = sp.range, C = Object.assign({}, RCOUNTRY[R.land] || RCOUNTRY.heart), w = sp.w, h = sp.h; for (const k of ['wall', 'roof']) if (R[k]) C[k] = R[k];
+  const H = Math.max(1, R.st || 1)*RSZ, ax = w >= h ? 'x' : 'y', across = ax === 'x' ? h : w, n = Math.max(1, Math.ceil(across/5)), rise = Math.round(across/n/2*19.6*1.35);
+  const OX = -h*TW - 2, OY = -(H + rise) - 2, CW = (w + h)*TW + 4, CH = (w + h)*TH + H + rise + 4, cv = document.createElement('canvas'); cv.width = CW; cv.height = CH;
+  const q = cv.getContext('2d'), P = (x, y, z) => [(x - y)*TW - OX, (x + y)*TH - z - OY], poly = (pts, c) => { q.fillStyle = c; q.beginPath(); pts.forEach((p, i) => { const [u, v] = P(...p); i ? q.lineTo(u, v) : q.moveTo(u, v); }); q.closePath(); q.fill(); };
+  poly([[0, h, 0], [w, h, 0], [w, h, H], [0, h, H]], matRGB(C.wall, 1)); poly([[w, 0, 0], [w, h, 0], [w, h, H], [w, 0, H]], matRGB(C.wall, 2));
+  for (let i = 0; i < n; i++){ const a = across*i/n, b = across*(i + 1)/n, m = (a + b)/2, T = H + rise;
+    if (ax === 'x'){ poly([[0, a, H], [w, a, H], [w, m, T], [0, m, T]], matRGB(C.roof, 2)); poly([[0, m, T], [w, m, T], [w, b, H], [0, b, H]], matRGB(C.roof, 1)); poly([[w, a, H], [w, b, H], [w, m, T]], matRGB(C.wall, 2)); }
+    else { poly([[a, 0, H], [a, h, H], [m, h, T], [m, 0, T]], matRGB(C.roof, 1)); poly([[m, 0, T], [m, h, T], [b, h, H], [b, 0, H]], matRGB(C.roof, 2)); poly([[a, h, H], [b, h, H], [m, h, T]], matRGB(C.wall, 1)); } }
+  const strips = []; for (let sx = 0; sx < CW; sx += TW) strips.push({x: sx, y0: 0, y1: CH, k: stripKey(w, h, Math.round((sx + OX)/TW))});
+  const F = [[0, 0], [w, 0], [0, h], [w, h]], sv = [F.map(([x, y]) => [x, y, 0]).concat(F.map(([x, y]) => [x, y, H]))];
+  return {cv, ox: OX, oy: OY, cw: CW, ch: CH, strips, sh: null, glass: [], winRects: [], chim: [], jets: [], ridges: [], furn: [], hot: [], px: CW*CH, w, h, hz: H, rise, sv, burn: null, scar: null, obj: true}; }
+export const spreads = sp => !!(sp.range && !sp.round && RANGE_SPREAD.on);
 /* buildings not drawn in the last `age` seconds let go (view/memtrim.js, iq-m5-325); the pixels freed */
 export function trimPainted(age){ const before = LRU_CLOCK.t - age; let px = 0;
   for (const [k, v] of CACHE){ if ((v._t ?? -1e9) >= before) break; CACHE.delete(k); const n = v.px + (v.night ? v.px : 0) + (v.ember ? v.px : 0); PX -= n; px += n; }

@@ -33,6 +33,7 @@ const hh = (a, b, c) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0,
 
 /* ------------------------------------------------------------------ materials: five tones, light to dark, and a texture */
 const R5 = (...h) => h.map(hexRGB);
+export const matRGB = (m, i) => { const c = (MAT[m] || MAT.stone).r[i]; return `rgb(${c[0]},${c[1]},${c[2]})`; };      /* (a material's tone for flat drawing: R10b's stand-ins, view/buildart.js blockArt) */
 const MAT = {
   stone: {r: R5('#e2d8c2', '#cdc0a6', '#b2a68c', '#938770', '#6e6452'), tex: 'block'}, pale: {r: R5('#f2ecde', '#e0d8c6', '#c8bea8', '#a89e88', '#80786a'), tex: 'block'},
   marble: {r: R5('#ffffff', '#eeeef2', '#d8d8e2', '#b4b4c4', '#868698')}, dark: {r: R5('#9a94a0', '#837d8b', '#6e6878', '#585262', '#3c3644'), tex: 'block'},
@@ -102,7 +103,7 @@ const MAT = {
   tanbark: {r: R5('#d88c5a', '#c07446', '#a25c36', '#80462a', '#5c3220')}, searock: {r: R5('#948b80', '#7a7268', '#625c56', '#4b4746', '#343136'), tex: 'rough'}, rnew: {r: R5('#f0e8d6', '#e2d8c0', '#c8bca2', '#a89c82', '#80765e'), tex: 'rough'},
   mortar: {r: R5('#b0a286', '#9c8e72', '#867a60', '#6e634e', '#524a3a'), tex: 'soil'}, moss: {r: R5('#94b45c', '#7a9a4a', '#5a7a36', '#44602a', '#30461e'), tex: 'leaf'},
   lime: {r: R5('#eee8da', '#dcd4c2', '#c2b8a2', '#a09682', '#746c5c'), tex: 'rough'},
-  bluetile: {r: R5('#8ab4e8', '#5e8ccc', '#4670ac', '#34568a', '#223c64'), tex: 'tiles'}, browntile: {r: R5('#c27a52', '#a05c3a', '#7c442a', '#58301e', '#3a1e14'), tex: 'tiles'}, darktile: {r: R5('#64748e', '#4a5870', '#384256', '#282f40', '#1a1e2c'), tex: 'tiles'}, shingle: {r: R5('#b4a490', '#968670', '#78695a', '#5a4e44', '#3c342e')}, whitewash: {r: R5('#ffffff', '#fdfcf9', '#f6f4ee', '#e8e4da', '#c6c0b2'), tex: 'rough'},      /* (R10b: a place's own roofs and limewash on the ranges, view/rangeart.js) */ petal: {r: R5('#ffeef4', '#f8d2e2', '#eab0c8', '#d08ea8', '#a86a88')},
+  bluetile: {r: R5('#a6b2c0', '#8492a6', '#66748a', '#4c586c', '#333c4c'), tex: 'tiles'}, browntile: {r: R5('#c27a52', '#a05c3a', '#7c442a', '#58301e', '#3a1e14'), tex: 'tiles'}, darktile: {r: R5('#64748e', '#4a5870', '#384256', '#282f40', '#1a1e2c'), tex: 'tiles'}, shingle: {r: R5('#b4a490', '#968670', '#78695a', '#5a4e44', '#3c342e')}, whitewash: {r: R5('#ffffff', '#fdfcf9', '#f6f4ee', '#e8e4da', '#c6c0b2'), tex: 'patch'},      /* (R10b: a place's own roofs and limewash on the ranges, view/rangeart.js) */ petal: {r: R5('#ffeef4', '#f8d2e2', '#eab0c8', '#d08ea8', '#a86a88')},
   // knapped flint of the downs (iq-m5-276): blue-black cores, grey-white cortex at the edges
   flint: {r: R5('#dcdcdc', '#9a9aa8', '#6c6c7c', '#46465a', '#2c2c3a'), tex: 'rough'},
   gnarl: {r: R5('#8a7262', '#6e5a4a', '#584638', '#42342a', '#2a201a'), tex: 'grain'}};
@@ -233,6 +234,7 @@ function texIdx(m, x, y, z, n, i, sd){
     case 'brick': { const c = Math.floor(z/3), u = (x + y)*16 + (c & 1)*3; return z % 3 < .8 || u % 6 < .8 ? i + 1 : i; }
     case 'water': { const k = hh(Math.floor(x*16/3), Math.floor(y*16), 7); return k < .08 ? 0 : k < .3 ? Math.max(1, i - 1) : i; }
     case 'dapple': return hh(Math.floor(x*16/2), Math.floor(z/2), sd) < .25 ? i + 1 : i;
+    case 'patch': { const u = (x - y)*16, w = Math.floor(z/5), k = hh(Math.floor((u + (w & 1)*4)/9), w, sd + 5); return z < 2.5 ? i + 1 : k < .14 ? i + 1 : k > .93 ? Math.max(0, i - 1) : i; }      // limewash and plaster laid in patches, renewed here and there, a damp foot; never salt and pepper
     case 'rough': { const k = hh(Math.floor((x + y)*16/1.5), Math.floor(z/1.5) + Math.floor((x - y)*16/1.5)*13, sd + 3); return k < .08 ? i + 1 : k > .95 ? Math.max(0, i - 1) : i; }      // weathered stone: pits and a lighter grain
     case 'coins': { const k = hh(Math.floor((x + y)*16/1.6) + Math.floor(z/1.3)*7, Math.floor((x - y)*16/1.6) + Math.floor(z/1.3)*3, sd + 5); return k < .2 ? Math.max(0, i - 1) : k > .76 ? Math.min(4, i + 1) : i; }      // a heap of loose coin: rims catching the light, the gaps between (iq-m5-347)
     case 'birch': { const k = hh(Math.floor((x - y)*16/1.5), Math.floor(z/1.4), sd); return k < .2 ? Math.min(4, i + 3) : k < .3 ? i + 1 : i; }
@@ -245,8 +247,10 @@ function texIdx(m, x, y, z, n, i, sd){
    creeping up the shaded face from the eaves, soot round the stacks, rain streaks below some tiles, the eave's thick edge
    wavering. Thatch its own: strands down the slope, its courses, the liggers by the ridge. Returns [colour, level] */
 const ROOFT = {tile: [4, 6, .13, 'browntile'], browntile: [4, 6, .14, 'tile'], slate: [3, 7, .07, 'darktile'], bluetile: [3.5, 6, .1, 'slate'], darktile: [3, 7, .07, 'slate'], shingle: [3.5, 4, .16, 'newwood']};
-function roofPix(s, m, P, n, li, sd, soot){ const R = s.roof, ax = R.ax === 'x', x = P[0]/K, y = P[1]/K, z = P[2];
-  const across = Math.abs((ax ? y : x) - R.a), t = Math.min(1, across/R.hw), u = (ax ? x : y)*16, rs = R.z1 - R.z0, q = t*Math.hypot(R.hw*16, rs);
+function roofPix(s, m, P, n, li, sd, soot){ const R = s.roof, ax = R.ax === 'x', x = P[0]/K, y = P[1]/K, z = P[2], rs = R.z1 - R.z0;
+  let t, u, q;
+  if (R.cone){ const [cx, cy, r] = R.cone; t = Math.max(0, Math.min(1, (R.z1 - z)/rs)); u = Math.atan2(y - cy, x - cx)*Math.max(.3, r*t)*16; q = t*Math.hypot(r*16, rs); }      /* (a spire or a turret's cone: courses round it, tiles along its girth) */
+  else { t = Math.min(1, Math.abs((ax ? y : x) - R.a)/R.hw); u = (ax ? x : y)*16; q = t*Math.hypot(R.hw*16, rs); }
   const sh = n[0]*LS[0] + n[1]*LS[1] + n[2]*LS[2] < .25, at = k => Math.max(0, Math.min(4, k));
   let c = m.r, L = li;
   if (R.mat === 'thatch'){ const v = hh(Math.floor(u/1.5), Math.floor(q/3), sd + 1); L += v < .26 ? 1 : v > .9 ? -1 : 0; if (q % 7 < 1) L += 1;
@@ -278,20 +282,20 @@ export function* paintModelSteps(md){
   // the screen box: every solid's corners, projected
   let X0 = 1e9, Y0 = 1e9, X1 = -1e9, Y1 = -1e9, hz = 0;
   const proj = (x, y, z) => [(x - y)*TW, (x + y)*TH - z];
-  for (const s of S){ s.sb = [1e9, 1e9, -1e9, -1e9]; const b = s.bb; hz = Math.max(hz, b[5]);
+  let np = 0; for (const s of S){ if ((++np & 255) === 0) yield; s.sb = [1e9, 1e9, -1e9, -1e9]; const b = s.bb; hz = Math.max(hz, b[5]);
     for (const x of [b[0], b[3]]) for (const y of [b[1], b[4]]) for (const z of [b[2], b[5]]){ const [u, v] = proj(x, y, z); s.sb[0] = Math.min(s.sb[0], u); s.sb[1] = Math.min(s.sb[1], v); s.sb[2] = Math.max(s.sb[2], u); s.sb[3] = Math.max(s.sb[3], v); }
     X0 = Math.min(X0, s.sb[0]); Y0 = Math.min(Y0, s.sb[1]); X1 = Math.max(X1, s.sb[2]); Y1 = Math.max(Y1, s.sb[3]); }
   const OX = Math.floor(X0) - 2, OY = Math.floor(Y0) - 2, CW = Math.ceil(X1) - OX + 3, CH = Math.ceil(Y1) - OY + 3;
-  const N = CW*CH, T = new Float32Array(N).fill(-1e9), id = new Int16Array(N).fill(-1), NX = new Float32Array(N), NY = new Float32Array(N), NZ = new Float32Array(N);
+  yield; const N = CW*CH, T = new Float32Array(N).fill(-1e9), id = new Int16Array(N).fill(-1), NX = new Float32Array(N), NY = new Float32Array(N), NZ = new Float32Array(N);
   const D = [K/2, K/2, 8];
   /* a ray meets a solid no nearer than its box's nearest corner (t = x + y, in cells): a pixel already nearer is never
      tested again; a model of many parts (R10b's ranges, md.front) takes its parts front first so most are skipped */
-  const O = [0, 0, 0], order = S.map((s, i) => i); if (md.front) order.sort((a, b) => (S[b].bb[3] + S[b].bb[4]) - (S[a].bb[3] + S[a].bb[4]));
+  let vis = 0; const O = [0, 0, 0], order = S.map((s, i) => i); if (md.front) order.sort((a, b) => (S[b].bb[3] + S[b].bb[4]) - (S[a].bb[3] + S[a].bb[4]));
   for (const si of order){ const s = S[si]; if (s.ghost){ yield; continue; }      /* (a part kept only for the shadow it casts: a bunk's upper bed over its lower, iq-m5-334g) */
     const tmax = s.bb[3] + s.bb[4] + 1e-6;
     for (let py = Math.max(0, Math.floor(s.sb[1] - OY)); py <= Math.min(CH - 1, Math.ceil(s.sb[3] - OY)); py++)
       for (let px = Math.max(0, Math.floor(s.sb[0] - OX)); px <= Math.min(CW - 1, Math.ceil(s.sb[2] - OX)); px++){
-        const i = py*CW + px; if (T[i] >= tmax) continue;
+        const i = py*CW + px; if (T[i] >= tmax) continue; if ((++vis & 1023) === 0) yield;      /* (a big part's rays in slices too: no frame waits on a whole roof, R10b) */
         const sx = px + .5 + OX; O[0] = K*sx/32; O[1] = -O[0]; O[2] = -(py + .5 + OY); const r = seen(s, O, D); if (!r) continue;
         if (r[0] <= T[i]) continue; T[i] = r[0]; id[i] = si; NX[i] = r[1][0]; NY[i] = r[1][1]; NZ[i] = r[1][2]; }
     yield; }
@@ -300,7 +304,7 @@ export function* paintModelSteps(md){
   for (const s of S){ const b = s.bb; s.mb = [b[0]*K - 1, b[1]*K - 1, b[2] - 1, b[3]*K + 1, b[4]*K + 1, b[5] + 1]; }
   const CAST = S.filter(s => !s.noShadow), sun = (P) => { for (const s of CAST){ if (!rayBox(s.mb, P, LS)) continue; const H = hit(s, P, LS); if (H && H[1] > .8 && H[0] < 1e8) return true; } return false; };
   const buf = new Uint32Array(N), lvl = new Int8Array(N).fill(-1);
-  for (let i = 0; i < N; i++){ if ((i & 2047) === 2047) yield; if (id[i] < 0) continue; const s = S[id[i]], m = MAT[s.m] || MAT.stone, px = i % CW, py = (i / CW) | 0, t = T[i];
+  for (let i = 0; i < N; i++){ if ((i & 255) === 255) yield; if (id[i] < 0) continue; const s = S[id[i]], m = MAT[s.m] || MAT.stone, px = i % CW, py = (i / CW) | 0, t = T[i];
     const sx = px + .5 + OX, sy = py + .5 + OY, P = [K*sx/32 + t*D[0], -K*sx/32 + t*D[1], -sy + t*D[2]], n = [NX[i], NY[i], NZ[i]];
     if (m.glow){ const k = hh(px, py, 3); buf[i] = pack(...m.r[k < .3 ? 0 : k < .7 ? 1 : 2]); lvl[i] = 0; continue; }
     let f = shade(n); if (!s.noSelf && (n[0]*LS[0] + n[1]*LS[1] + n[2]*LS[2] < .05 || sun([P[0] + n[0]*.6, P[1] + n[1]*.6, P[2] + n[2]*.6]))) f *= .8;
@@ -314,7 +318,7 @@ export function* paintModelSteps(md){
     li = Math.max(0, Math.min(4, texIdx(m, x, y, z, n, li, sd))); lvl[i] = li; buf[i] = pack(...m.r[li]); }
   // the outline: the edge of the silhouette darkest, a nearer part's edge over a farther one a step darker
   const out = new Uint32Array(buf);
-  for (let i = 0; i < N; i++){ if (id[i] < 0) continue; const px = i % CW, py = (i / CW) | 0, m = MAT[S[id[i]].m] || MAT.stone;
+  for (let i = 0; i < N; i++){ if ((i & 4095) === 4095) yield; if (id[i] < 0) continue; const px = i % CW, py = (i / CW) | 0, m = MAT[S[id[i]].m] || MAT.stone;
     if (m.glow || S[id[i]].noLine) continue;
     let edge = false, step = false;
     for (const [dx, dy] of NB4){ const x = px + dx, y = py + dy; if (x < 0 || y < 0 || x >= CW || y >= CH){ edge = true; continue; } const j = y*CW + x;
@@ -322,17 +326,17 @@ export function* paintModelSteps(md){
     if (edge){ const c = m.r[4]; out[i] = pack(c[0]*.72, c[1]*.72, c[2]*.78 + 6); }
     else if (step){ const c = m.r[Math.min(4, lvl[i] + 2)]; out[i] = pack(...c); } }
   /* where two roofs meet, lead flashing down the valley; under an overhanging eave, its deep shadow on the wall (R10b) */
-  if (md.front) for (let i = CW; i < N - 1; i++){ const a = id[i]; if (a < 0) continue; const A = S[a];
+  if (md.front) for (let i = CW; i < N - 1; i++){ if ((i & 4095) === 4095) yield; const a = id[i]; if (a < 0) continue; const A = S[a];
     if (A.roof){ for (const j of [i + 1, i + CW]){ const b = id[j]; if (b >= 0 && b !== a && S[b].roof && Math.abs(T[j] - T[i]) < .12){ out[i] = pack(112, 118, 132); break; } } continue; }
     for (const j of [i - CW, i - 2*CW]) if (j >= 0 && id[j] >= 0 && S[id[j]].roof && T[j] >= T[i] - .3){ const c = out[i]; out[i] = pack((c & 255)*.72, ((c >> 8) & 255)*.72, ((c >> 16) & 255)*.78); break; } }
-  const cv = document.createElement('canvas'); cv.width = CW; cv.height = CH; const q = cv.getContext('2d'), im = q.createImageData(CW, CH); new Uint32Array(im.data.buffer).set(out); q.putImageData(im, 0, 0);
+  yield; const cv = document.createElement('canvas'); cv.width = CW; cv.height = CH; const q = cv.getContext('2d'), im = q.createImageData(CW, CH); new Uint32Array(im.data.buffer).set(out); q.putImageData(im, 0, 0);
   // window panes that light at night (a solid marked glass: R10b's ranges), and each pane's box for the street's glow
-  const glass = [], wr = new Map(); for (let i = 0; i < N; i++){ if (id[i] < 0 || !out[i] || !S[id[i]].glass) continue; glass.push(i); const x = i % CW, y = (i / CW) | 0, r = wr.get(id[i]);
+  yield; const glass = [], wr = new Map(); for (let i = 0; i < N; i++){ if ((i & 32767) === 32767) yield; if (id[i] < 0 || !out[i] || !S[id[i]].glass) continue; glass.push(i); const x = i % CW, y = (i / CW) | 0, r = wr.get(id[i]);
     if (r){ r[0] = Math.min(r[0], x); r[1] = Math.min(r[1], y); r[2] = Math.max(r[2], x); r[3] = Math.max(r[3], y); } else wr.set(id[i], [x, y, x, y]); }
   const winRects = [...wr.values()].map(([x0, y0, x1, y1]) => [x0, y0, x1 - x0 + 1, y1 - y0 + 1]);
   // the strips (as buildings: a tile-column wide, each sorted at its front-most footprint tile)
   const strips = [];
-  for (let sx = 0; sx < CW; sx += TW){ let y0 = CH, y1 = -1; for (let x = sx; x < Math.min(CW, sx + TW); x++) for (let y = 0; y < CH; y++) if (out[y*CW + x]){ if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  for (let sx = 0; sx < CW; sx += TW){ if ((sx & 127) === 0) yield; let y0 = CH, y1 = -1; for (let x = sx; x < Math.min(CW, sx + TW); x++) for (let y = 0; y < CH; y++) if (out[y*CW + x]){ if (y < y0) y0 = y; if (y > y1) y1 = y; }
     if (y1 < 0) continue; strips.push({x: sx, y0, y1: y1 + 1, k: stripKey(fw, fh, Math.round((sx + OX)/TW))}); }      /* (view/steady.js stripKey, which the depth check reads too) */
   // its shadow on the ground (drawn under everything that stands)
   let sh = null;

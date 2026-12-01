@@ -30,7 +30,7 @@ import { gathering, HOUSES } from '../sim/houses.js';
 import { PLACES, SERVICES, placeById, HIDDEN_PLACES, NORTH_PLACES } from '../sim/world.js';
 import { population, lifeNow } from '../sim/life.js';
 import { speak, actSay, freshPick } from '../sim/voices.js';
-import { seasonTag, makeSpec, painted, isPainted, shadeOf, tallOf } from './buildart.js';
+import { seasonTag, makeSpec, painted, isPainted, shadeOf, tallOf, paintStep, standIn, spreads, RANGE_SPREAD } from './buildart.js';
 import { art, artSteps, artReady, cartArt, cartReady } from './propart.js';
 import { META } from '../gfx/atlas-meta.js';
 import { happenNow } from '../sim/happen.js';
@@ -3201,7 +3201,7 @@ export class CityMap {
     if (!this.warmList){ const L = this.L, todo = [], seen = new Set(), once = (o, look, fn) => { const k = o.type + ':' + (o.v | 0) + ':' + look; if (!seen.has(k)){ seen.add(k); todo.push(fn); } };
       // in the looks view() will draw them in (lookOf, thingLook: the season's, a burned town's, the guild's colours)
       const season = seasonOf(), burnt = g ? this.scorched(g) : null, nowH = g ? Math.floor((g.clock || 0)/75) : 0;
-      if (CITY.closed) for (const b of this.closed) if (this.inWinRect(b.x, b.y, b.w, b.h, 4)){ const {key, spec} = this.lookOf(b, g, burnt, season, nowH); todo.push(() => shadeOf(painted(key, spec))); }      // (its shadow too, so the first frame only stamps it)
+      if (CITY.closed) for (const b of this.closed) if (this.inWinRect(b.x, b.y, b.w, b.h, 4)){ const {key, spec} = this.lookOf(b, g, burnt, season, nowH); todo.push(spreads(spec) ? function*(){ while (!paintStep(key, spec, performance.now() + 3)) yield; shadeOf(painted(key, spec)); } : () => shadeOf(painted(key, spec))); }      /* (a building in ranges a slice at a time, R10b) */      // (its shadow too, so the first frame only stamps it)
       for (const o of (L.objs || []).concat(L.r3 || [])) if (this.inWinRect(o.x, o.y, o.w, o.h, 4)){ const look = this.thingLook(o, season); once(o, look, () => artSteps(o.type, o.v, null, look)); }      // (a big thing painted a slice at a time)
       for (const o of L.d.low || []) if (this.inWin(o.x, o.y, 4)) once(o, 'low', () => artSteps(o.type, o.v, null, L.d.cinder ? 'cinder' : null));
       if (L.d.waterside) todo.push(() => { bankLine(L.d); });      // the lap's line along the soft banks, worked out before the first frame (iq-m5-209, view/waterlap.js)
@@ -3233,13 +3233,20 @@ export class CityMap {
     if (!CITY.closed) near.length = ahead.length = 0;
     const season = seasonOf();
     const nowH = Math.floor((g.clock || 0)/75);
-    for (const b of near){ const {key, cond, spec} = this.lookOf(b, g, burnt, season, nowH); if (!isPainted(key) && performance.now() - t0 > budget && !this.inWinRect(b.x, b.y, b.w, b.h, -3)){ this.skipped = true; continue; }      // (one on the screen itself is painted now whatever it costs: never a black hole where a house will be, iq-m5-083)
-      const B = painted(key, spec); b.painted = true; b._B = B; b._key = key;
-      if (cond === 'burned' && b.openK <= 0) burning.push({x: b.x + b.w/2, y: b.y + b.h/2, k: 'roof', lift: B.hz + (B.rise || 0)*.6, ph: (b.x*7 + b.y*13) % 97/97, dk: b.x + b.y + b.w + b.h + .5}); buildings.push({x: b.x, y: b.y, B, a: 1 - b.openK, fa: b.fadeK ? 1 - (1 - PEEK_FADE.alpha)*b.fadeK : 1, dark: !!b.shut, birds: b.svc === 'home' || b.spec.kind === 'tent' ? (hsh(b.key) % 7 === 0 ? 2 : hsh(b.key) % 5 === 0 ? 1 : 0) : hsh(b.key) % 3 === 0 ? 2 : 0}); }
+    const now = performance.now();
+    for (const b of near){ const {key, cond, spec} = this.lookOf(b, g, burnt, season, nowH); let B = null, S = null, sk = 1;
+      if (!isPainted(key) && spreads(spec)){ const on = this.inWinRect(b.x, b.y, b.w, b.h, -3);      /* (R10b: a building in ranges painted a slice at a time within the frame's budget, the old box art standing in meanwhile) */
+        if (!on && performance.now() - t0 > budget){ this.skipped = true; continue; }
+        if (!paintStep(key, spec, t0 + Math.min(budget, 9))){ this.skipped = true; if (!on && !isPainted(key + ':stand') && performance.now() - t0 > budget) continue; B = standIn(key, spec); b._stood = true; b._ezT = null; b.painted = true; b._B = B; b._key = key + ':stand'; } }
+      if (!B){ if (!isPainted(key) && performance.now() - t0 > budget && !this.inWinRect(b.x, b.y, b.w, b.h, -3)){ this.skipped = true; continue; }      // (one on the screen itself is painted now whatever it costs: never a black hole where a house will be, iq-m5-083)
+        B = painted(key, spec); b.painted = true; b._B = B; b._key = key;
+        if (b._stood){ if (b._ezT == null) b._ezT = now; sk = Math.min(1, (now - b._ezT)/(RANGE_SPREAD.ease*1000)); if (sk < 1 && isPainted(key + ':stand')) S = standIn(key, spec); else b._stood = false; } }      /* (eased in over its stand-in) */
+      if (S) buildings.push({x: b.x, y: b.y, B: S, a: 1 - b.openK, fa: (b.fadeK ? 1 - (1 - PEEK_FADE.alpha)*b.fadeK : 1)*Math.min(1, 2 - 2*sk), dark: !!b.shut, birds: 0});
+      if (cond === 'burned' && b.openK <= 0) burning.push({x: b.x + b.w/2, y: b.y + b.h/2, k: 'roof', lift: B.hz + (B.rise || 0)*.6, ph: (b.x*7 + b.y*13) % 97/97, dk: b.x + b.y + b.w + b.h + .5}); buildings.push({x: b.x, y: b.y, B, a: 1 - b.openK, fa: (b.fadeK ? 1 - (1 - PEEK_FADE.alpha)*b.fadeK : 1)*(S ? Math.max(.02, sk) : 1), dark: !!b.shut, birds: b.svc === 'home' || b.spec.kind === 'tent' ? (hsh(b.key) % 7 === 0 ? 2 : hsh(b.key) % 5 === 0 ? 1 : 0) : hsh(b.key) % 3 === 0 ? 2 : 0}); }
     // those just off the screen painted ahead, the way the camera is going first (a fast pan meets them painted)
     { const lc = this._lastCam || this.cam, vx = this.cam[0] - lc[0], vy = this.cam[1] - lc[1]; this._lastCam = this.cam.slice(); const V = this._camV || (this._camV = [0, 0]); V[0] += (vx - V[0])*.3; V[1] += (vy - V[1])*.3;
       const fx = this.cam[0] + V[0]*40, fy = this.cam[1] + V[1]*40, fast = Math.abs(V[0]) + Math.abs(V[1]) > .05; if (fast) ahead.sort((a, b) => Math.abs(a.x + a.w/2 - fx) + Math.abs(a.y + a.h/2 - fy) - Math.abs(b.x + b.w/2 - fx) - Math.abs(b.y + b.h/2 - fy));
-      if (this.warm) for (const b of ahead){ if (performance.now() - t0 > (fast ? 6 : 4)) break; const {key, spec} = this.lookOf(b, g, burnt, season, nowH); if (!isPainted(key)) painted(key, spec); } }      // (in the look it will be drawn in: under the plain key, in a season, every one was painted twice, iq-m5-135)
+      if (this.warm) for (const b of ahead){ if (performance.now() - t0 > (fast ? 6 : 4)) break; const {key, spec} = this.lookOf(b, g, burnt, season, nowH); if (!isPainted(key)) paintStep(key, spec, t0 + (fast ? 6 : 4)); } }      // (in the look it will be drawn in: under the plain key, in a season, every one was painted twice, iq-m5-135)
     // the carts' other ways and strides, painted ahead a few at a time so a cart turning a corner never waits on its picture
     if (this.warm && performance.now() - t0 < 3) for (const w of this.walkers.values()){ if (!w.cart || w.cartDone) continue; let all = true;
       for (let k = 0; k < 8 && all; k++) if (!cartReady(w.cartV, k >> 1, k & 1)){ cartArt(w.cartV, k >> 1, k & 1); all = false; }

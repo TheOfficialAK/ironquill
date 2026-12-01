@@ -35,7 +35,7 @@ const F = {
   yard: `(L, B, R) => { const a = R.yard || R.training; return a && [a.x + a.w/2, a.y + a.h/2]; }`,
   signature: `(L, B) => { for (const s of ['barn', 'parlour', 'taleroom', 'weirs', 'fishhall', 'churchhouse', 'coltbarn', 'fold', 'wisphouse', 'watchhut', 'lifeboathouse', 'bothy', 'lodge', 'sagahouse', 'shipwrights', 'stiltloft', 'boathouse', 'courthall']){ const b = B.find(b => b.svc === s); if (b) return [b.x + b.w/2, b.y + b.h + 1]; } return null; }`,
   shrine: `(L, B) => { const b = B.find(b => b.svc === 'shrine' || b.svc === 'temple'); return b && [b.x + b.w/2, b.y + b.h + 1]; }`};
-const DAY = [['square', 1.6], ['main', 1.6], ['service', 1.6], ['edge', 1.3], ['water', 1.4], ['palace', 1.1], ['arena', 1.3], ['cathedral', 1.1], ['yard', 1.6], ['signature', 1.6], ['shrine', 1.6], ['wide', .8], ['z1', 1], ['z2', 2]];      // (z1, z2: the main street at the game's 1x and 2x)
+const DAY = [['square', 1.6], ['main', 1.6], ['service', 1.6], ['edge', 1.3], ['water', 1.4], ['palace', 1.1], ['arena', 1.3], ['cathedral', 1.1], ['yard', 1.6], ['signature', 1.6], ['shrine', 1.6], ['wide', .8], ['z1', 1], ['z2', 2], ['q1', 1], ['q2', 2]];      // (z1, z2: the main street at the game's 1x and 2x; q1, q2 the square's)
 const NIGHT = [['square', 1.6], ['main', 1.6], ['water', 1.4]];
 (async () => {
   require('fs').mkdirSync(OUT, {recursive: true});
@@ -54,7 +54,7 @@ const NIGHT = [['square', 1.6], ['main', 1.6], ['water', 1.4]];
       if (r === 'none') return; if (file){ await p.screenshot({path: file}); console.log(file.split('/').pop(), 'ok'); } } catch (e) { console.log(file, 'error', String(e).split('\n')[0]); } };
   for (const id of ids){
     await run(at(11) + open(id), null);
-    for (const [v, z] of DAY){ if (VIEWS && !VIEWS.includes(v)) continue; await run(look(F[v === 'wide' ? 'square' : v === 'z1' || v === 'z2' ? 'main' : v], z), `${OUT}/${PRE}-${id}-${v}.png`); }
+    for (const [v, z] of DAY){ if (VIEWS && !VIEWS.includes(v)) continue; await run(look(F[v === 'wide' || v === 'q1' || v === 'q2' ? 'square' : v === 'z1' || v === 'z2' ? 'main' : v], z), `${OUT}/${PRE}-${id}-${v}.png`); }
     if (VIEWS && !VIEWS.some(v => v.startsWith('night'))) continue;
     await run(at(21.5) + 'await wait(1500);', null);
     for (const [v, z] of NIGHT){ if (VIEWS && !VIEWS.includes('night-' + v)) continue; await run(look(F[v], z), `${OUT}/${PRE}-${id}-night-${v}.png`); } }
