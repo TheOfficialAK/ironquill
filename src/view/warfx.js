@@ -265,7 +265,7 @@ export function drawFieldFx(g, F, S, z, now, wv, wh, marks, burn){
 const HAZE = {};
 function band(k, stops){ if (HAZE[k]) return HAZE[k]; const c = mk(1, 64), q = c.getContext('2d'), G = q.createLinearGradient(0, 0, 0, 64); for (const [t, col] of stops) G.addColorStop(t, col); q.fillStyle = G; q.fillRect(0, 0, 1, 64); return HAZE[k] = c; }
 export function smokeSky(g, wv, wh, S, F, now){
-  const top = band('top2', [[0, 'rgba(62,50,44,.66)'], [.4, 'rgba(66,54,46,.32)'], [.75, 'rgba(70,58,50,.12)'], [1, 'rgba(70,58,50,0)']]);      /* (fading to nothing: a band that stops at any strength leaves a straight edge) */
+  const top = band('top2', [[0, 'rgba(62,50,44,.42)'], [.4, 'rgba(66,54,46,.2)'], [.75, 'rgba(70,58,50,.07)'], [1, 'rgba(70,58,50,0)']]);      /* (fading to nothing: a band that stops at any strength leaves a straight edge) */
   g.drawImage(top, 0, 0, wv, wh*(.62 + Math.sin(now*.15)*.03));
   if (S && F){ const [, wy] = S(F.gateX, F.wall); if (wy > -wh*.2 && wy < wh*1.6){ const orange = band('town2', [[0, 'rgba(255,120,50,0)'], [.55, 'rgba(255,110,40,.14)'], [.82, 'rgba(255,96,30,.2)'], [1, 'rgba(255,96,30,0)']]), h = wh*.6;
     g.save(); g.globalCompositeOperation = 'lighter'; g.drawImage(orange, 0, wy - h, wv, h*1.25); g.restore(); } } }

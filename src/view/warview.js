@@ -18,7 +18,7 @@ import { warLine } from '../sim/wartalk.js';
 import { gearLayers } from './gearart.js';
 import { G as GK } from '../sim/warfield.js';
 import { PARTS, coShare } from '../sim/war.js';
-import { loadWarArt, drawAshgraveArt, drawDrakeArt, drawFigArt, drawEngineArt, drawWallArt, drawWallPost } from './warart.js';
+import { ASH_K, loadWarArt, drawAshgraveArt, drawDrakeArt, drawFigArt, drawEngineArt, drawWallArt, drawWallPost } from './warart.js';
 import { wallPlan, wallAt, isBroken } from './warwalls.js';
 import { hashSeed } from '../sim/rng.js';
 import { wornOf, dressing, dressChunk, drawModel, drawHouse, newFrame, drawFieldFx, smokeSky, newMarks, noteMarks, drawMarks } from './warfx.js';
@@ -127,7 +127,7 @@ export class WarView {
       else if (e.k === 'shot'){ g.fillStyle = 'rgba(255,150,60,.85)'; g.fillRect(bx - 1, by - 8*z, 2, 2); } }
     drawAshgrave(g, A, S, z, now, W);
     // heroes hidden behind him: a soft silhouette in their colours, so the player still sees where they are
-    if (A.state !== 'away' && !(A.state === 'slain' && !(A.slainAt > now - 8))){ const [ax, ay] = S(A.x, A.y), top = ay - (A.z || 0)*8*z - 330*z;
+    if (A.state !== 'away' && !(A.state === 'slain' && !(A.slainAt > now - 8))){ const [ax, ay] = S(A.x, A.y), top = ay - (A.z || 0)*8*z - 330*ASH_K*z;
       g.save(); g.globalAlpha = .45; for (const h of W.heroes){ if (h.down || h.x + h.y >= A.x + A.y) continue; const [sx, sy] = S(h.x, h.y); if (Math.abs(sx - ax) < 250*z && sy > top && sy < ay + 4) this.hero(g, h, sx, sy, z, now, far); } g.restore(); }
     if (z >= WV.far){ smokeSky(g, wv, wh, S, F, now); drawFieldFx(g, F, S, z, now, wv, wh, this.marks, this.burn); }
     this.light(g, W, S, z, now, wv, wh, sky);
@@ -236,7 +236,7 @@ function drawAshgrave(g, A, S, z, now, W){
     neck: mv === 'breath' || mv === 'burn' ? -10 : mv === 'roar' || mv === 'call' ? 12 : 3*Math.sin(now*.7),
     tail: mv === 'tail' || mv === 'heartsweep' ? Math.sin(now*10)*14 : 4*Math.sin(now*1.3),
     walk: moved > .01 ? A._walk : null, breath: .5 + .5*Math.sin(now*1.6)});
-  if ((mv === 'breath' || mv === 'storm') && !broken.has('jaw')){ const hx = gx + face*190*z, hy = gy - alt - 250*z;      // his breath down its line
+  if ((mv === 'breath' || mv === 'storm') && !broken.has('jaw')){ const hx = gx + face*190*ASH_K*z, hy = gy - alt - 250*ASH_K*z;      // his breath down its line
     for (let i = 0; i < 16; i++){ const d = i*14*z, a = .5 + Math.sin(now*20 + i)*.08; g.fillStyle = `rgba(255,${180 - i*7},40,${1 - i/17})`; g.beginPath(); g.arc(hx + face*d*Math.cos(a), hy + d*Math.sin(a) + i*4*z, (5 + i*1.4)*z, 0, 6.3); g.fill(); } }
 }
 /* his parts' bars for the war's card (view/hud: AW4): [name, share, broken] */
