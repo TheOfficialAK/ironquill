@@ -188,6 +188,7 @@ export const CANARIES = [
   {name: 'the north\'s uniques', guards: 'live:the north\'s uniques in play (M6.11c)', fn: async () => NU368.judge(NU368.CANARY).length === 2},
   {name: 'off-hands from behind', guards: 'data:off-hands from behind: every shield, book, quiver and lute its own back, the rest a stated reason', fn: async () => OB23.canary()},
   {name: 'the climb: a warden that opens nothing, a Company left on the stair', guards: 'data:the climb: floors, landings, wardens, bands, down by the lift while away (R10)', fn: async () => CLB10.canary()},
+  {name: 'the climax: a snapshot that replays differently', guards: 'sim:the war\'s climax replayed from its snapshot ends as it did (R10)', fn: async () => FIN10.climaxCanary()},
   {name: 'the finale: a beat left out, due again once seen', guards: 'data:the finale: eight beats, every mark\'s scene, due once (R10)', fn: async () => FIN10.canary()},
   {name: 'Ascension: a mark past its cap, a rank that gives renown', guards: 'data:Ascension from 100: ranks by banked XP, marks capped, no renown (R9)', fn: async () => ASC9.canary()},
   {name: 'the chunky berserker', guards: 'data:the chunky berserker: Brynja always, about half by name, his own rig rows and weapons (R6 U6)', fn: async () => BR346.canary()},

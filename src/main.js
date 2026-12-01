@@ -115,7 +115,7 @@ import { checkUpdate } from './view/update.js';      // the version as a button 
 import { START, START_TUNE, STEPS, openStart, startInfo, startStep, startDone, drawStart, startReady, startContinue, startFadeIn, uiScaleOf, holdDown, holdUp } from './view/startpage.js';      // the start page (iq-m5-088)
 import { startSummary } from './view/startinfo.js';
 import { fullHeight } from './view/screenfit.js';
-import { WAR, newWar, warStep, sampleForce } from './sim/war.js';      // the Ashfall War (AW2, AW3)
+import { WAR, newWar, warStep, sampleForce, warFromSnap } from './sim/war.js';      // the Ashfall War (AW2, AW3)
 import { WarView } from './view/warview.js';
 import { warChip } from './view/warhud.js';
 import { warOn, ashfallEnd } from './sim/ashfall.js';
@@ -131,7 +131,7 @@ let warWatch = null;      // the Ashfall War being watched: {W, view, cam, z, ac
 /* the war under way in the save, built again from its seed and played to where it was (its ticks and the cards answered) */
 function liveWar(){ const war = guild.realm.ashfall.war, W = newWar(war.seed, war.inputs, war.mem, {}); W.replay = (war.cards || []).slice();
   while (W.tick < (war.ticks || 0) && !W.over) warStep(W); return {W, view: new WarView(), cam: [W.F.W/2, W.F.lines[0].posts[1].y], z: .6, acc: 0, live: true}; }
-function warFrame(dt){ const X = warWatch, war = X.live ? guild.realm.ashfall.war : null; X.acc += dt; let n = 0;
+function warFrame(dt){ const X = warWatch, war = X.live ? guild.realm.ashfall.war : null; X.acc += dt*(X.pace || 1); let n = 0;
   while (X.acc >= WAR.dt && n++ < 40 && !X.W.over){ warStep(X.W, {hold: !!(X.live || X.hold)}); soundWar(X.W.ev); X.acc -= WAR.dt; } if (n >= 40) X.acc = 0;
   if (war){ war.ticks = X.W.tick; war.cards = (X.W.answers || []).slice(); if (X.W.over){ const r = ashfallEnd(guild, X.W); warWatch = null; hud.note = {text: r && r.won ? 'Ashgrave the Old Flame is slain. The Ashfall War is won.' : 'The Ashfall War is lost. Ashgrave will come again.', t: 0}; saveGuild(); return; } }
   const fo = X.follow === 'ash' ? (X.W.ash.state !== 'away' ? X.W.ash : null) : X.follow && X.follow.startsWith('co:') ? X.W.cos[+X.follow.slice(3)] : null;
@@ -1191,8 +1191,9 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
   hud.onWatchBeyond = e => watchBeyond(e);
   hud.onWatchBoss = e => watchBoss(e);
   hud.onFinale = () => startFinale(true);
-  hud.onWarAgain = () => { const L = ((guild.realm.ashfall || {}).last) || {}, Rc = L.rec; if (!Rc || warOn(guild)) return false; const W = newWar(Rc.seed, Rc.inputs, Rc.mem, {}); W.replay = (Rc.cards || []).slice();
-    warWatch = {W, view: new WarView(), cam: [W.F.W/2, W.F.lines[0].posts[1].y], z: .6, acc: 0, live: false, hold: true, replay: true}; hud.modal = null; hud.tabTo && hud.tabTo('company'); hud.warShown = true; return true; };      // WATCH THE WAR AGAIN (R10)      // the Hall of Fame's THE UNENDING: WATCH AGAIN (R10)
+  hud.onWarAgain = () => { const L = ((guild.realm.ashfall || {}).last) || {}, C = L.climax; if (!C || !C.snap || warOn(guild)) return false;      // WATCH THE WAR AGAIN: the climax only, from Ashgrave's unbinding to his fall, a minute or two (R10)
+    const W = warFromSnap(C.snap, {}); W.replay = (C.cards || []).slice(); const secs = (C.n || 0)*WAR.dt;
+    warWatch = {W, view: new WarView(), cam: [W.ash.x, W.ash.y], z: .9, acc: 0, live: false, hold: true, replay: true, follow: 'ash', pace: Math.max(1, secs/100)}; hud.modal = null; hud.tabTo && hud.tabTo('company'); hud.warShown = true; return true; };
   hud.onTower = () => { const listed = placeOf(FOOT_ID), ok = listed && setNext(guild, FOOT_ID); hud.glideTo(listed ? FOOT_ID : 'ashgate');      // GO TO THE TOWER: the Foot the Company's next stop (R10, FN-U2)
     hud.note = {text: ok ? 'The Company makes for the Foot of the Unending once it has rested.' : 'The Keepers are still pitching their lodge at the tower\'s foot; the Foot opens tomorrow.', t: 0}; };
   hud.onWatchBout = id => watchBout(id);      // a bout of the Guild Tourney from its feed line: live while fought, else again (iq-m5-349)      // a boss fight watched again from the HUNTS board (iq-m5-330)

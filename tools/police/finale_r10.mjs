@@ -23,9 +23,19 @@ export function judge(M, o = {}){ const out = [], e = (m, w) => out.push(F('erro
   return out; }
 export async function data(){ const M = await mods(), fs = await import('node:fs'), src = fs.readFileSync(new URL('../../src/view/finale.js', import.meta.url), 'utf8');
   const out = judge(M, {src}), asf = fs.readFileSync(new URL('../../src/sim/ashfall.js', import.meta.url), 'utf8');
-  if (!/A\.last = \{won: true[^\n]*rec: \{seed: war\.seed/.test(asf)) out.push(F('error', A0, 'the Ashfall War\'s record is not kept on a win: the Hall of Fame cannot play it again.', 'src/sim/ashfall.js ashfallEnd'));
+  if (!/A\.last = \{won: true[^\n]*climax: W\.snap/.test(asf)) out.push(F('error', A0, 'the Ashfall War\'s climax is not kept on a win: the Hall of Fame cannot play it again.', 'src/sim/ashfall.js ashfallEnd'));
   return out.length ? out : [F('note', A0, `eight beats over ${M.FS.FIN_END} s and the card; every last mark and every realm's own mark has its scene and words; due once, kept once.`, 'src/view/finale.js')]; }
 export async function canary(){ const M = await mods(), out = [], fs = await import('node:fs'), src = fs.readFileSync(new URL('../../src/view/finale.js', import.meta.url), 'utf8');
   if (!judge(M, {src, beats: M.FS.BEATS.filter(b => b[0] !== 'table')}).length) out.push(F('error', 'canary', 'the finale: a beat left out was not caught.', 'tools/police/finale_r10.mjs'));
   if (!judge(M, {src, seen: () => {}}).length) out.push(F('error', 'canary', 'the finale: a finale due again once seen was not caught.', 'tools/police/finale_r10.mjs'));
   return out; }
+/* the climax replayed from its snapshot ends exactly as the real war did, and stays small (WATCH THE WAR AGAIN) */
+export function climaxJudge(W0, o = {}){ const out = [], e = m => out.push(F('error', A0, m, 'src/sim/war.js warSnap'));
+  const W = W0.newWar(4100, W0.sampleForce(100, {}), {}, {}); let n = 0; while (!W.over && n++ < 40000) W0.warStep(W);
+  if (!W.snap){ e('no snapshot was kept as Ashgrave began to unbind.'); return out; }
+  const snap = o.spoil ? o.spoil(JSON.parse(JSON.stringify(W.snap))) : JSON.parse(JSON.stringify(W.snap)), R = W0.warFromSnap(snap, {}); R.replay = (W.answers || []).filter(a => a.tick >= W.snap.tick); let m = 0; while (!R.over && m++ < 40000) W0.warStep(R);
+  if (!(R.over && R.over.won === W.over.won && R.tick === W.tick && JSON.stringify(R.stats) === JSON.stringify(W.stats))) e(`the climax replayed from its snapshot ends differently (tick ${R.tick} against ${W.tick}).`);
+  const kb = JSON.stringify(W.snap).length/1024; if (kb > 120) e(`the climax's snapshot is ${Math.round(kb)} KB; it should stay small.`);
+  return out; }
+export async function sim(){ const W0 = await imp('src/sim/war.js'), out = climaxJudge(W0); return out.length ? out : [F('note', A0, 'the climax replayed from its snapshot ends as the war did.', 'src/sim/war.js')]; }
+export async function climaxCanary(){ const W0 = await imp('src/sim/war.js'); return climaxJudge(W0, {spoil: s => { s.rstate = (s.rstate + 1) >>> 0; return s; }}).length ? [] : [F('error', 'canary', 'the climax: a snapshot that replays differently was not caught.', 'tools/police/finale_r10.mjs')]; }

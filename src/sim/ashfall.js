@@ -102,7 +102,7 @@ export function ashfallEnd(g, W){
     const b = {id: 'ashfall' + A.n, kind: 'dragon', tier: 'great', near: AF.near, region: 'heartland', from: [0, 0], to: [0, 0], t0: 0, t1: 0};
     const out = beastShare(g, b, ours, 1, res, null);
     const H = {k: 'giant', id: 'ash', name: 'Ashgrave the Old Flame', o: {level: war.inputs.level}, res, names: W.heroes.map(h => h.name)};
-    const pr = rankPrize(g, H, true); A.won = dayNo(g); A.war = null; A.last = {won: true, day: dayNo(g), prize: pr, rec: {seed: war.seed, inputs: war.inputs, mem: war.mem, cards: (W.answers || war.cards || []).slice(), ticks: W.tick}};      /* (the war's record, so the Hall of Fame can play it again: R10 FN-U1, the main session's A) */
+    const pr = rankPrize(g, H, true); A.won = dayNo(g); A.war = null; A.last = {won: true, day: dayNo(g), prize: pr, climax: W.snap ? {snap: W.snap, cards: (W.answers || []).filter(a => a.tick >= W.snap.tick), n: W.tick - W.snap.tick} : null};      /* (the war's record, so the Hall of Fame can play it again: R10 FN-U1, the main session's A) */
     note(g, 'won', 'The Ashfall War is won: Ashgrave the Old Flame is slain before the walls of Highmoor, and the realm sings of the «G».', {good: true});
     return {won: true, out, prize: pr}; }
   // lost: the host burns part of the realm and withdraws; he returns in about two weeks, healed, stronger, smarter
