@@ -134,6 +134,7 @@ def i_crownlight_4(): # the Shard of the Lights: a long splinter of clear ice wi
     dots(c, line(8, 3, 7, 13), R['lightg'][2]); dots(c, line(9, 5, 8, 12), R['lightv'][2]); dots(c, [(7, 4)], GL['aurora']); return c
 
 IDS = ['starwell', 'deepship', 'heartwood', 'crownlight']
+SHEET = 'g25-sets.png'      # (tools/art/northsets23.py sets IDS, SHEET, helm, ICONS and HELM_COVER and runs this main for G23)
 def main():
     repo = os.path.abspath(sys.argv[1])
     D = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', """
@@ -152,7 +153,7 @@ def main():
     print('drawn', len(NEW))
     if '--sheet' in sys.argv:
         od = sys.argv[sys.argv.index('--sheet') + 1]; os.makedirs(od, exist_ok=True); Z = 5
-        BODY = {'mender': 'cleric', 'front': 'knight', 'caster': 'mage', 'slayer': 'berserker'}
+        BODY = {'mender': 'cleric', 'front': 'knight', 'caster': 'mage', 'slayer': 'berserker', 'hunter': 'ranger'}
         def hero(cls, hl, back=False):
             im = blank(K.W0, K.H0); sfx = '_bk' if back else ''
             for n in ('hk_pale_m' + sfx, 'hb_%s_anc%s' % (cls, sfx)):
@@ -162,8 +163,8 @@ def main():
         from PIL import Image, ImageDraw
         rows = []
         for sid in IDS:
-            S = D['sets'][sid]; cls = BODY[S['type']]; hn = 'st_%s_hh_%s_anc' % (sid, cls)
-            r = [hero(cls, NEW[hn]), hero(cls, NEW[hn + '_bk'], True)] + [NEW['ic_st_%s_%d' % (sid, p)][0] for p in range(5)] + [NEW['lf_st_%s_%d' % (sid, p)][0] for p in range(5)]
+            S = D['sets'][sid]; cls = BODY[S['type']]; hn = 'st_%s_hh_%s_anc' % (sid, cls); n = len(S['pieces'])
+            r = ([hero(cls, NEW[hn]), hero(cls, NEW[hn + '_bk'], True)] if hn in NEW else []) + [NEW['ic_st_%s_%d' % (sid, p)][0] for p in range(n)] + [NEW['lf_st_%s_%d' % (sid, p)][0] for p in range(n)]
             rows.append((S['name'], r))
         pad = 6; Wt = max(sum(i.width*Z + pad for i in r) for _, r in rows) + pad; Ht = sum(max(i.height*Z for i in r) + pad + 14 for _, r in rows) + pad
         sh = Image.new('RGBA', (Wt, Ht), (58, 62, 54, 255)); d = ImageDraw.Draw(sh); y = pad
@@ -171,7 +172,7 @@ def main():
             d.text((pad, y), nm, fill=(235, 230, 210, 255)); y += 14; x = pad; hh = max(i.height*Z for i in r)
             for i in r: sh.alpha_composite(i.resize((i.width*Z, i.height*Z), Image.NEAREST), (x, y + hh - i.height*Z)); x += i.width*Z + pad
             y += hh + pad
-        sh.save(os.path.join(od, 'g25-sets.png')); print('sheet', sh.size)
+        sh.save(os.path.join(od, SHEET)); print('sheet', sh.size)
     if '--lay' in sys.argv:
         import re
         from lay368 import pack

@@ -7,14 +7,16 @@
    condGuard, between, condOpen, condDmg, condHeal, turned, beastDmg, beastGuard; and the north's (G21): stoop, horn,
    snowbound, ribbon, lowReady, overWard, ringing, star, crack, hookLine, tide; and the north's uniques (G22): blast, rootSpell,
    critCrack (armCrit, after a blow's critical is reckoned), darkDmg, wetHeal; and the mythic ancestral sets (G25): burnBright,
-   pullDeep, rooted, lightsDown (each its great step's clause when its strength is past half again its whole set's: great()).
+   pullDeep, rooted, lightsDown; the north's sets II and first ancestral sets (G23): bloom, keepFire, cutDeep, holdDark,
+   moonFrenzy, readFall, highWater (each ancestral one its great step's clause when its strength is past half again its whole set's: great()).
    Deterministic: no dice of its own (what it needs is read from the fight's state); the fight's numbers only ever move
    for a hero who wears a whole set of these. Played through an api handed in by run.js (hurt, fire, dist, heroes), so
    this file imports only data. */
 export const ARMFX = {firstR: 2, bigR: 2, besideR: 2, condR: 2, moltenAt: 10, moltenR: 2.2, wispN: {set_boglamp: 1, set_gravelord: 3}, wispR: 7, castEvery: 3,
   lowThr: {set_pilgrim: .5, set_vigil: .25, u_lambward: .5, u_bonesetter: .5}, kiteT: .8, shoveD: .8, tollR: 2.2, scorchR: 1.6, condCap: 3, huntShare: 1/3, hunt: {two: .06, four: true, six: .85},
   stagger: .5, hornR: 6, lowAt: 1/3, ribbonEvery: 3, ribbonR: 4, ringAt: 8, ringR: 2.2, starEvery: 4, starR: 2, crackEvery: 4, crackT: 4, lineT: 10, tideT: 6, wardCap: .25, blastR: 6, dark: {base: .3, floor: .1},
-  base: {burnBright: 3, pullDeep: 1.2, rooted: 2, lightsDown: .8}, burnR: 2, burnGuard: .25, pullR: 2, pullD: .8, rootR: 2, lightsEvery: 4, curtainR: 2, curtainK: .5, lightsCd: 1};
+  base: {burnBright: 3, pullDeep: 1.2, rooted: 2, lightsDown: .8, holdDark: .2, moonFrenzy: .04, readFall: .15, highWater: .06},
+  bloomT: 6, bloomR: 1.5, fireR: 2, fireMend: .005, cutT: 5, darkCap: .05, lampR: 3, lampGuard: .1, moonMax: 5, waterEvery: 10, waterMax: 3, waterWard: .15, readShare: 1/3, burnR: 2, burnGuard: .25, pullR: 2, pullD: .8, rootR: 2, lightsEvery: 4, curtainR: 2, curtainK: .5, lightsCd: 1};
 const SPELL = new Set(['fire', 'frost', 'shadow', 'holy', 'arcane', 'storm', 'nature', 'poison', 'spell']);
 /* the tide's turn: flowing (the wearer deals more) or ebbing (takes less), by the fight's own clock */
 const flowing = run => Math.floor((run.t || 0)/ARMFX.tideT) % 2 === 0;
@@ -63,6 +65,14 @@ export function armDeal(run, h, tgt, kind, dmg, crit, A){
   if (pk.hookLine && (tgt.boss || tgt.lt) && !tgt.armLine){ tgt.armLine = {hid: h.id, until: run.t + ARMFX.lineT}; A.fire(h, 'hookLine', {fid: tgt.id, tx: tgt.x, ty: tgt.y}); }
   if (pk.hookLine && tgt.armLine && tgt.armLine.hid === h.id && tgt.armLine.until > run.t) k += pk.hookLine;
   if (pk.tide && flowing(run)) k += pk.tide;
+  // the north's sets II and first ancestral sets (G23)
+  if (pk.bloom && SPELL.has(kind) && dmg >= tgt.hp){ (run.armBloom || (run.armBloom = [])).push({x: tgt.x, y: tgt.y, until: run.t + ARMFX.bloomT, v: pk.bloom}); A.fire(h, 'bloom', {tx: tgt.x, ty: tgt.y, r: ARMFX.bloomR}); }
+  if (SPELL.has(kind) && run.armBloom) for (const b of run.armBloom) if (b.until > run.t && Math.hypot(tgt.x - b.x, tgt.y - b.y) < ARMFX.bloomR){ k += b.v; break; }
+  if (pk.cutDeep && (kind === 'fire' || kind === 'shadow' || kind === 'poison')){ tgt.armCut = run.t + ARMFX.cutT; tgt.armCutV = Math.max(pk.cutDeep, tgt.armCutV || 0); A.fire(h, 'cutDeep', {fid: tgt.id, tx: tgt.x, ty: tgt.y}); }
+  if (tgt.armCut > run.t) k += tgt.armCutV || 0;      // a carver's mark, for every hero's blows
+  if (pk.moonFrenzy && h.armMoon && h.armMoonF === run.fightNo) k += pk.moonFrenzy*Math.min(ARMFX.moonMax, h.armMoon);
+  { const mk = run.tac && run.tac.mark; if (mk != null && tgt.id === mk){ if (pk.readFall){ k += pk.readFall; A.fire(h, 'readFall', {fid: tgt.id, tx: tgt.x, ty: tgt.y}); }
+      else { const rw = (run.heroes || []).find(o => alive(o) && o.pwK && o.pwK.readFall && great(o, 'readFall')); if (rw) k += rw.pwK.readFall*ARMFX.readShare; } } }
   // the mythic ancestral sets (G25): every fourth spell cast again in another colour, at five a curtain and quicker skills
   if (pk.lightsDown && SPELL.has(kind) && !h.armLighting && (h.armLd = (h.armLd || 0) + 1) % ARMFX.lightsEvery === 0){ h.armLighting = true; A.hurt(h, tgt, dmg*pk.lightsDown, kind);
     if (great(h, 'lightsDown')){ for (const f of run.foes || []) if (f.alive && f.team === 1 && f !== tgt && f.kind !== 'cage' && A.dist(f, tgt) < ARMFX.curtainR) A.hurt(h, f, dmg*pk.lightsDown*ARMFX.curtainK, kind);
@@ -90,6 +100,10 @@ export function armTake(run, src, tgt, kind, dmg, A){
   // Burn Bright (G25): the burning one is untouched, and at five pieces the allies beside take a quarter less
   if (tgt.armBurnT > run.t) return 0;
   const bb = H.find(o => o !== tgt && o.armBurnT > run.t && great(o, 'burnBright') && A.dist(o, tgt) < ARMFX.burnR); if (bb) dmg = Math.round(dmg*(1 - ARMFX.burnGuard));
+  // Keep the Fire and the Unlit Kings' lamp (G23): the allies beside take less, never chilled
+  const kf = near('keepFire', ARMFX.fireR); if (kf){ dmg = Math.round(dmg*(1 - kf.pwK.keepFire)); tgt.chillT = 0; tgt.hookT = 0; }
+  const lamp = H.find(o => o !== tgt && great(o, 'holdDark') && A.dist(o, tgt) < ARMFX.lampR); if (lamp) dmg = Math.round(dmg*(1 - ARMFX.lampGuard));
+  if (K(tgt, 'holdDark')){ const cap = Math.round(tgt.maxHp*Math.min(.5, ARMFX.darkCap/tgt.pwK.holdDark)); if (dmg > cap){ dmg = cap; A.fire(tgt, 'holdDark', {tx: tgt.x, ty: tgt.y}); } }
   // Hold the Gate: the first blow each fight on the wearer or the ally beside, at half
   const fh = near('firstHalf', ARMFX.firstR); if (fh && fh.armGate !== run.fightNo && run.fightNo){ fh.armGate = run.fightNo; dmg = Math.round(dmg*(1 - fh.pwK.firstHalf)); A.fire(fh, 'firstHalf', {to: tgt.id, tx: tgt.x, ty: tgt.y}); }
   if (K(tgt, 'returnFirst') && src && src.team === 1 && src.alive && kind === 'melee' && run.fightNo && tgt.armRet !== run.fightNo){ tgt.armRet = run.fightNo; const back = dmg*tgt.pwK.returnFirst; dmg = 0; A.hurt(tgt, src, back, 'melee'); A.fire(tgt, 'returnFirst', {fid: src.id, tx: src.x, ty: src.y}); return 0; }
@@ -125,9 +139,11 @@ export function armMolten(run, h, A){ h.armHeat = (h.armHeat || 0) + 1; if (h.ar
   const hit = (run.foes || []).filter(f => f.alive && f.team === 1 && f.kind !== 'cage' && A.dist(h, f) < ARMFX.moltenR); for (const f of hit) A.hurt(h, f, A.blow(h)*h.pwK.molten, 'fire');
   A.fire(h, 'molten', {tx: h.x, ty: h.y, r: ARMFX.moltenR}); }
 /* a kill by a hero who wears one: the next blow's critical, a wisp */
-export function armKill(run, h, A){ const pk = h.pwK; if (!pk) return;
+export function armKill(run, h, A){ const pk = h.pwK || {};
   if (pk.killCrit) h.armKill = true;
   if (pk.stoop) h.armStoop = true;
+  for (const o of run.heroes || []) if (o.pwK && o.pwK.moonFrenzy && (o === h || great(o, 'moonFrenzy'))){      /* Under the Moon (G23) */
+    if (o.armMoonF !== run.fightNo){ o.armMoonF = run.fightNo; o.armMoon = 0; } o.armMoon++; if (o === h) A.fire(o, 'moonFrenzy'); }
   if (pk.pullDeep){ const big = great(h, 'pullDeep'), r = ARMFX.pullR*(big ? 2 : 1), F = (run.foes || []).filter(f => f.alive && f.team === 1 && f.kind !== 'cage' && !f.boss && !f.kit && A.dist(h, f) < r);      /* Pull of the Deep (G25) */
     for (const f of F){ A.shove(h, f, -Math.min(ARMFX.pullD, Math.max(0, A.dist(h, f) - .8))); f.reelT = Math.max(f.reelT || 0, run.t + pk.pullDeep); if (big){ f.chillT = Math.max(f.chillT || 0, run.t + pk.pullDeep*2); f.hookT = Math.max(f.hookT || 0, run.t + pk.pullDeep*2); } }
     if (F.length) A.fire(h, 'pullDeep', {tx: h.x, ty: h.y, r}); }
@@ -137,6 +153,8 @@ export function armKill(run, h, A){ const pk = h.pwK; if (!pk) return;
 export function armStep(run, A){
   if (run.armBurn && run.armBurn.length){ const B = run.armBurn; run.armBurn = []; for (const b of B){ const h = (run.heroes || []).find(o => o.id === b.hid); if (!alive(h)) continue;
     for (const f of run.foes || []) if (f.alive && f.team === 1 && f.id !== b.not && f.kind !== 'cage' && Math.hypot(f.x - b.x, f.y - b.y) < ARMFX.scorchR) A.hurt(h, f, b.dm, 'fire'); } }
+  const sec = Math.floor(run.t || 0); if (run.armSec !== sec){ run.armSec = sec;      /* Keep the Fire's mending, once a second (G23) */
+    for (const w of run.heroes || []) if (alive(w) && w.pwK && w.pwK.keepFire) for (const a of run.heroes || []) if (alive(a) && a.hp < a.maxHp && A.dist(a, w) < ARMFX.fireR){ a.hp = Math.min(a.maxHp, a.hp + Math.max(1, Math.round(a.maxHp*ARMFX.fireMend))); } }
   for (const h of run.heroes || []) if (h.pwK && h.pwK.kiteShot){ if (h.armPx != null && Math.hypot(h.x - h.armPx, h.y - h.armPy) > .04) h.armMoved = run.t; h.armPx = h.x; h.armPy = h.y; }
   const q = run.armWisp; if (!q || !q.length) return; const due = q.filter(w => run.t >= w.at); if (!due.length) return; run.armWisp = q.filter(w => run.t < w.at);
   for (const w of due){ const h = (run.heroes || []).find(o => o.id === w.hid); if (!alive(h)) continue;
@@ -157,6 +175,10 @@ export function armCast(run, h, q, snap, A){ const pk = h.pwK; if (!pk) return;
     if (pk.tide && A.helps(q) && (h.armTide = (h.armTide || 0) + 1) % 2 === 0){      // every other heal flows on to a second ally at half
       const b = (run.heroes || []).filter(o => alive(o) && o !== a && o.hp < o.maxHp).sort((x, y) => x.hp/x.maxHp - y.hp/y.maxHp)[0]; if (!b) continue;
       const n = Math.round(Math.min(b.maxHp - b.hp, (a.hp - hp0)/2)); if (n < 1) continue; b.hp += n; run.events.push({type: 'heal', x: b.x, y: b.y, n, id: b.id, src: h.id}); A.fire(h, 'tide', {to: b.id, tx: b.x, ty: b.y}); } }
+  if (pk.highWater){ const n = Math.min(ARMFX.waterMax, Math.floor((run.t - (run.fightT0 != null ? run.fightT0 : run.t))/ARMFX.waterEvery));      /* High Water (G23) */
+    if (n > 0) for (const [a, hp0] of snap || []){ if (!alive(a) || a.team !== 0 || !(a.hp > hp0)) continue; const m = Math.round(Math.min(a.maxHp - a.hp, (a.hp - hp0)*pk.highWater*n)); if (m >= 1){ a.hp += m; run.events.push({type: 'heal', x: a.x, y: a.y, n: m, id: a.id, src: h.id}); A.fire(h, 'highWater', {to: a.id, tx: a.x, ty: a.y}); } }
+    if (n >= ARMFX.waterMax && great(h, 'highWater') && h.armHigh !== run.fightNo && run.fightNo){ const lo = (run.heroes || []).filter(alive).sort((x, y) => x.hp/x.maxHp - y.hp/y.maxHp)[0];
+      if (lo){ h.armHigh = run.fightNo; lo.ward = Math.round((lo.ward || 0) + lo.maxHp*ARMFX.waterWard); lo.wardT = 4; run.events.push({type: 'ward', id: lo.id}); A.fire(h, 'highWater', {to: lo.id, tx: lo.x, ty: lo.y}); } } }
   if (pk.rooted) for (const [a, hp0] of snap || []){ if (!alive(a) || a.team !== 0 || !(a.hp > hp0)) continue;      /* Rooted Fast (G25) */
     a.armRoot = run.t + pk.rooted; if (great(h, 'rooted')) for (const b of run.heroes || []) if (alive(b) && b !== a && A.dist(a, b) < ARMFX.rootR) b.armRoot = Math.max(b.armRoot || 0, run.t + pk.rooted); }
   const lowK = pk.lowHeal ? Object.keys(h.pw || {}).find(id => ARMFX.lowThr[id]) : null, nc = condsOf(run);

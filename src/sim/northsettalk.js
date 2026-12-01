@@ -51,6 +51,27 @@ NORTH_SET_TOPICS.push({id: 'north_renowned', feat: ['g22'], where: 'hall,town,ca
   folk: L('They say one of the «G» carries a thing out of the north nobody else has.', 'Northern-made, that piece. You can see it from across the square.'),
   keeper: L('I\'d give a good price for that northern piece. I know you won\'t sell.', 'Old northern work. Take care of it; nobody here can mend it.')});
 /* G25: the mythic ancestral sets, a piece in hand or a set made whole */
+/* G23: the north's legendary sets II and the first ancestral sets of the north */
+export const NORTH_SET2_IDS = ['mosslight', 'longwatch', 'runecarve', 'unlitiron', 'greymother', 'starwatch', 'finwife'];
+NORTH_SET_TOPICS.push({id: 'north_sets2', feat: ['g23'], where: 'hall,town,camp', w: .8,
+  live: g => { const S = g.sets; if (!S || !S.got) return null; const d = ((g.clock || 0)/86400) | 0;
+    for (const id of NORTH_SET2_IDS){ const Q = (S.q || {})[id]; if (Q && Q.done != null && d - Q.done <= 6) return {k: id, w: 'whole'}; }
+    const id = NORTH_SET2_IDS.find(k => (S.got[k] || []).length); return id ? {k: id, w: 'found'} : null; },
+  say: L('mosslight|awed|That cowl glows in the dark. Green, like the moss under the weald.', 'mosslight|wry|You can read by that robe. I tried.',
+    'longwatch|The fire-pot\'s still warm. Nobody\'s lit it since the Long Night.', 'longwatch|calm|Stand near whoever wears the watch gear. The cold backs off.',
+    'runecarve|tense|Those runes are cut deep. Whatever they curse stays cursed.', 'runecarve|The torc hums when there\'s rime about.',
+    'unlitiron|awed|A lamp on a crown. The old kings carried their own light into the dark.', 'unlitiron|grim|That plate has been under a mountain longer than the kingdom\'s been standing.',
+    'greymother|tense|Wearing a wolf\'s head. I don\'t like how well it suits.', 'greymother|wry|The pelt bristles on its own. Before a fight. Every time.',
+    'starwatch|The lenses on that hood see further than I do. Further than anyone.', 'starwatch|awed|The coat\'s a whole sky. Somebody charted every star on it.',
+    'finwife|The mantle\'s wet. It\'s always wet. It\'s been out of the sea for days.', 'finwife|awed|Pearls from the bottom of the Skerry sea. All of them perfect.',
+    'whole|triumphant|The whole of it, out of the north. Every piece.', 'whole|awed|You don\'t see a set like that whole. Not in this age.'),
+  ex: L(['mosslight|Does the moss keep growing?', 'A little. Only in the dark.'], ['longwatch|Is the fire in the pot real?', 'Real enough to warm your hands.'],
+    ['unlitiron|Does the lamp ever go out?', 'Not yet. Not in all those years under the mountain.'], ['greymother|Doesn\'t the wolf\'s head scare you?', 'It scares everything else. That\'s the point.'],
+    ['starwatch|Can you see a star coming down with those?', 'I can see where it would land. That\'s enough.'], ['finwife|Why is it always wet?', 'Ask the Finwife. She won\'t answer either.'],
+    ['whole|Was it worth all those trips north?', 'Look at it. Then ask me again.']),
+  folk: L('They say the «G» brought a lamp up out of the Mattock Kings\' tombs, and it\'s still lit.', 'One of the «G» wears a wolf\'s head for a hood. I crossed the street.'),
+  keeper: L('Northern work, and old. Older than my grandfather\'s grandfather.', 'If those are Skerry pearls, don\'t show them round here.')});
+export const NORTH_SET2_FEATURE = {what: 'the north\'s legendary sets II and first ancestral sets: a piece in hand, a set made whole', topics: ['north_sets2']};
 export const MYTHIC_SET_IDS = ['starwell', 'deepship', 'heartwood', 'crownlight'];
 NORTH_SET_TOPICS.push({id: 'mythic_sets', feat: ['g25'], where: 'hall,town,camp', w: .8,
   live: g => { const S = g.sets; if (!S || !S.got) return null; const d = ((g.clock || 0)/86400) | 0;
@@ -67,6 +88,6 @@ NORTH_SET_TOPICS.push({id: 'mythic_sets', feat: ['g25'], where: 'hall,town,camp'
   folk: L('They say the «G» wear things out of the mythic deeps now. Things that glow.', 'One of the «G» walked past in a crown with the northern lights in it. I\'m not making that up.'),
   keeper: L('I can\'t put a price on that. Nobody could.', 'Mend it? I wouldn\'t know where to start. Nobody would.')});
 export const MYTHIC_SET_FEATURE = {what: 'the mythic ancestral sets: a piece in hand, a set made whole', topics: ['mythic_sets']};
-export const NORTH_SET_SAMPLES = {mythic_sets: MYTHIC_SET_IDS.map(k => ({k, w: 'found'})).concat([{k: 'starwell', w: 'whole'}]), north_sets: NORTH_SET_IDS.map(k => ({k, w: 'found'})).concat([{k: 'truce', w: 'whole'}]), north_renowned: [{k: 'unique', item: 'Stormtalon', who: 'Wren'}, {k: 'named', item: 'The Flenser\'s Knife', who: 'Brynja'}]};
+export const NORTH_SET_SAMPLES = {north_sets2: NORTH_SET2_IDS.map(k => ({k, w: 'found'})).concat([{k: 'finwife', w: 'whole'}]), mythic_sets: MYTHIC_SET_IDS.map(k => ({k, w: 'found'})).concat([{k: 'starwell', w: 'whole'}]), north_sets: NORTH_SET_IDS.map(k => ({k, w: 'found'})).concat([{k: 'truce', w: 'whole'}]), north_renowned: [{k: 'unique', item: 'Stormtalon', who: 'Wren'}, {k: 'named', item: 'The Flenser\'s Knife', who: 'Brynja'}]};
 export const NORTH_SET_FEATURE = {what: 'the north\'s legendary sets I: a piece in hand, a set made whole', topics: ['north_sets']};
 export const NORTH_UQ_FEATURE = {what: 'the north\'s uniques and named epics: one in the guild\'s hands', topics: ['north_renowned']};
