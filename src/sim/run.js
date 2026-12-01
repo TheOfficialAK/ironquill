@@ -3420,6 +3420,9 @@ function stepCore(run){
     run.busy = null; run.events.push({type: 'camp_end'}); }
   tacStep(run, heroes, fighting ? near : []);      // the fight plan, both sides (iq-m5-167)
   for (const h of heroes) if (!h.asleep) heroAct(run, h, near);
+  // a friend left standing where it is, not at blows (waiting for room, no way to its foe, readying, holding off), steps out
+  // of a ranged friend's firing lane; a passage held keeps its places (iq-m5-345: the fight plan's check found 15%, a tenth at most)
+  if (fighting && !(run.tac && run.tac.plan && run.tac.plan.held)) for (const h of standing(run)) if (!h.asleep && !h.caged && !h.leap && !h.rush && Math.hypot(h.x - h.px, h.y - h.py) < .01 && !near.some(f => f.alive && dist(f, h) < Math.min(CLASSES[h.cls].range || 1, 1.5) + .3)) outOfLane(run, h);
   if (run.quest && (!N || N.phase === 'go' || fighting)) questTick(run, heroes, fighting, qApi(run));
   if (run.meet){ if (N){ if (run.meet.O) run.meet.O.lastT = run.t; } else meetTick(run, heroes, fighting, mApi(run)); }      // (the others rest while the Company does)
   if (run.lad && !N) ladderTick(run, heroes, fighting, lApi(run));      // auras, a floor's fires and collapse, a happening (iq-m5-077)      // and what passes when they meet      // the captive or escort with the party, kept behind it and guarded
