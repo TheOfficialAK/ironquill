@@ -62,7 +62,7 @@ export const BANDS = {spire: [
     what: 'Chambers that breathe, walls that swell and sink.'},
   {key: 'veins', name: 'The Furnace Veins', fams: ['demon', 'cultist'], set: 'forge', hz: 'lava', piece: 'the Vein Forge', warden: {name: 'The Lord of the Veins', fam: 'demon'},
     what: 'Rivers of molten rock, the old forges of the Hollow.'},
-  {key: 'mirror', name: 'The Mirror Dark', fams: ['fey', 'wraith'], set: 'feyhall', hz: 'mirror', piece: 'the mirror lake', warden: {name: 'The Other Company', fam: 'fey'},
+  {key: 'mirror', name: 'The Mirror Dark', fams: ['fey', 'wraith'], set: 'feyhall', hz: 'mirror', piece: 'the mirror lake', warden: {name: 'The Other Company', fam: 'fey', mirror: true},
     what: 'Halls of black glass where reflections walk on their own.'},
   {key: 'cistern', name: 'The Moon Cistern', fams: ['moonlost', 'drowned'], set: 'sewer', hz: 'moonpull', piece: 'the moon in the water', warden: {name: 'The Moon\'s Bride', fam: 'moonlost'},
     what: 'A vast still lake reflecting the Hollow\'s own moon.'},

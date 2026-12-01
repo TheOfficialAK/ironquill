@@ -17,6 +17,7 @@
    cave, a den and a dig's raw hollows keep the natural rock (view/cliffart.js).
    Cheap: each block painted once into a cached canvas keyed by its look, its place in a four-block repeat, its
    dressing and its fixture, then drawn as a sprite was. View only: nothing here touches the run. */
+import { TOWER_WALLS, bandKey } from './towerdress.js';      // the Unending's bands' own stone (R10)
 import { PixelLru } from '../gfx/lru.js';
 
 export const WALLART = {on: true, budget: 3, left: 3};      // on false brings back the old wall sprites (tools: before and after from the same frame); budget: the milliseconds a frame may spend painting new blocks (the rest drawn as the old sprites until a later frame, world.js resets left)
@@ -69,6 +70,7 @@ export const STYLES = {
   seacave:  {ramp: ['#8a9aa0', '#6a7a82', '#4e5c66', '#36424c', '#222c34'], rock: true, moss: .65, tide: true, damp: .6, fx: {shell: 2}, fp: .14},
   lightsring: {ramp: ['#d8dcd6', '#b0b6b2', '#8a908e', '#666c6e', '#44484e'], ch: 14, bl: [12, 18], lichen: .7, rime: true, cracks: .55, chips: .35, seams: .4, seamCol: [[220, 255, 220], [110, 230, 170], 'rgba(120,240,190,.28)'], fx: {carve: 2}},
 };
+Object.assign(STYLES, TOWER_WALLS);
 /* a northern place's inner walls by its style (src/world/rules.js PLACE_STYLE) */
 export const NORTH_WALL = {fellstown: 'fellwall', fells: 'fellwall', fellslate: 'fellwall', refuge: 'fellwall', cloister: 'fellwall', rime: 'logwall', trapper: 'logwall', lodge: 'logwall',
   stockade: 'logwall', hollow: 'logwall', raft: 'logwall', boom: 'logwall', amber: 'tarplank', stave: 'tarplank', glasswork: 'redwall', redstone: 'redwall', whalebone: 'sodwall', weald: 'weald'};
@@ -83,6 +85,7 @@ export const builtWalls = (set, walls) => !!(BY_WALLS[walls] || EPIC_WALL[set]);
 export function wallStyle(where, setWalls){
   if (!where) return 'crypt';
   if (where.rift) return 'rift';      // a Hollow Rift's own stone (M6.5)
+  { const b = bandKey(where); if (b && STYLES['tw_' + b]) return 'tw_' + b; }      // a band of the Unending (view/towerdress.js)
   if (where.set && where.set !== 'crypt') return BY_WALLS[setWalls] || EPIC_WALL[where.set] || null;
   const k = where.kind, t = where.terrain;
   if (k === 'barrow' || k === 'cave' || k === 'den') return null;

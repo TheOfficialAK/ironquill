@@ -117,6 +117,11 @@ function foeSeen(run, f){
   for (const h of run.heroes) if (h.alive && !h.downed && losOf(run.d, h.x, h.y, f.x, f.y)) return true;
   return false;
 }
+/* the Other Company (R10, the Mirror Dark's warden): each reflection the hero's own figure through a cold inverted ramp,
+   its eyes two points of pale light where the rig says the head is */
+function mirrorEyes(g, RG, bx, by, sc, fc, now){ const hy = Math.round(by - 21*sc), hx = Math.round(bx + fc*1.5*sc), a = .75 + Math.sin(now*5)*.2;
+  g.save(); g.globalAlpha = a; g.fillStyle = '#d8f4ff'; g.fillRect(hx, hy, Math.max(1, Math.round(sc)), 1); g.fillRect(hx + fc*Math.max(2, Math.round(2*sc)), hy, Math.max(1, Math.round(sc)), 1);
+  g.globalAlpha = a*.35; g.fillStyle = '#9fdcff'; g.fillRect(hx - 1, hy - 1, Math.round(4*sc) + 2, 3); g.restore(); }
 export function heroLayers(h){
   if (h.layers) return h.layers;                                              // an animal, or anything else drawn from its own sprite
   if (h.emeritus) return emLayers(h, gearLayers);      // Alastair: his kit, Truehold drawn where it rests, never in his hand at home (iq-m5-321)
@@ -638,7 +643,8 @@ export class WorldView {
   /* a built monster: its element's tint and glow, a champion's crown, an elite's shield */
   monOverlay(g, e, x, y, sc, now, dead, layers, fc, RG){ fc = fc || e.facing;
     const a0 = g.globalAlpha, tintAll = col => { if (RG) RG.tint(g, col); else for (const n of layers) sprTint(g, n, x, y, fc < 0, sc, col); };
-    if (e.tint && !e.downed && !e.mythArt && !NATIVE[layers[0]]){ g.globalAlpha = a0*.3; tintAll(e.tint); g.globalAlpha = a0; }      /* (a mythic master's sprite carries its own colours and light, R7b) */
+    if (e.mirror && !e.downed){ g.globalAlpha = a0*.45; tintAll('#18244a'); g.globalAlpha = a0*.18; tintAll('#7fd8ff'); g.globalAlpha = a0; }      /* (the Other Company: the hero's own figure gone cold and dark, a faint mirror sheen over it, R10) */
+    else if (e.tint && !e.downed && !e.mythArt && !NATIVE[layers[0]]){ g.globalAlpha = a0*.3; tintAll(e.tint); g.globalAlpha = a0; }      /* (a mythic master's sprite carries its own colours and light, R7b) */
     if (dead) return;
     if (e.glow && !e.mythArt && !NATIVE[layers[0]]) glow(g, x, y - 9*sc, 10*sc, e.glow, .22 + Math.sin(now*4 + e.id)*.05);
     if (e.aura) drawAuraFront(g, e, x, y, sc, now);      // its aura's motes and light (iq-m5-077)
@@ -1162,20 +1168,22 @@ export class WorldView {
           drawMythic(g, e.mythArt, bx, by, sc, fc, now, {moving, hit: e.anim.hit, back: viewFor(e, e.x - e.px, e.y - e.py, now, moving) === 'back'});      /* (seen from behind walking up the screen, by the rig's own turn, iq-m5-261) */ if (!dead && e.aura) drawAuraFront(g, e, bx, by, sc*.9, now); if (e.kit && !dead) this.bossOverlay(g, e, x, y, sc, now); g.restore(); return; }      // the part-based rig (view/rig.js, iq-m5-065): its own steps, swings and poses
         if (rigged){ if (e.lift) by -= e.lift; if (e.leapZ) by -= Math.round(e.leapZ*22); const cr = run.qnpc === e && e.downed && run.qd && run.qd.carrier; if (cr) by -= BORNE.shoulder;      // (a captive carried over a shoulder, sim/questrun.js)
           if (VB){ if (VB.litter){ const L = e.litter, [ax, ay] = S(e.x + L.hx*.62, e.y + L.hy*.62), [qx, qy] = S(e.x - L.hx*.62, e.y - L.hy*.62), oX = bx - S(e.x, e.y)[0], oY = by - S(e.x, e.y)[1]; drawLitter(g, [ax + oX, ay + oY], [qx + oX, qy + oY], BORNE.litter); by -= BORNE.litter + 2; } else by -= BORNE.shoulder; }      // (borne off: on a litter, or over a shoulder, iq-m5-289)
-          const myth = R7B_LOOKS.on && e.mythArt && MYTH_LOOK[e.mythArt], lay0 = myth || (gl ? [gl] : foe && !e.gear && !e.layers ? OLD_LOOK[e.sprite] || [e.sprite] : heroLayers(e)), layers = foe && (R7B_LOOKS.on && (BIG_LOOK[lay0[0]] || e.lt && LT_LOOK[lay0[0]]) || e.rank === 'champion' && e.m && CHAMP_LOOK[e.m.fam]) || lay0, sp = sc*(myth ? .94 : 1)/(NATIVE[layers[0]] || 1);      /* (sp: a sprite drawn at its own size, R7b) */
+          const myth = R7B_LOOKS.on && e.mythArt && MYTH_LOOK[e.mythArt], lay0 = e.mirror ? gearLayers(e.mirror) : myth || (gl ? [gl] : foe && !e.gear && !e.layers ? OLD_LOOK[e.sprite] || [e.sprite] : heroLayers(e)), layers = foe && (R7B_LOOKS.on && (BIG_LOOK[lay0[0]] || e.lt && LT_LOOK[lay0[0]]) || e.rank === 'champion' && e.m && CHAMP_LOOK[e.m.fam]) || lay0, sp = sc*(myth ? .94 : 1)/(NATIVE[layers[0]] || 1);      /* (sp: a sprite drawn at its own size, R7b) */
           if ((e.downed || e.asleep) && e.bed){ this.sleeper(g, e, layers, S); g.restore(); return; }
           if (e.sub && !foe && !e.downed && !META['hc_' + e.sub]) subCape(g, e, bx, by, fc);      // (a path's cape is drawn as a layer now, iq-m5-082)
           const stoop = !foe && stooping(this.fx, e.id);      // stooping for a piece on the floor (view/floorloot.js)
           { const FL = globalThis.__IQ_STEADY; if (FL && FL.on) FL.u.push([e.id, fc ? 1 : 0, [x - 7*su, y - 28*su - up + 6, x + 7*su, y + 2].map(Math.round), Math.round(key*1000)/1000]); }      /* (the anti-flicker probe: facing and draw order, iq-m5-215) */
           const kit = TRV && !foe && wearsKit(e, TRV, run); if (kit) packUnder(g, e, bx, by, fc, sc);      // (from the front, the pack behind the body)
           const UZ = !foe && !moving && this.usesBy && this.usesBy.get(e.id), UP = UZ && run.t - UZ.t >= 0 && run.t - UZ.t < USE_FX.pose ? USE_POSE[UZ.k] : null;      /* (the pose of a thing just used, iq-m5-333) */
-          const RG = rigDraw(g, e, layers, bx, by, fc, sp, moving ? now : poseNow(e, now), {moving: moving && !stoop, work: stoop ? 'rummage' : UP || (WP && WP.work) || undefined, dx: e.x - e.px, dy: e.y - e.py, wx: x0, wy: y0, fight: !!run.inFight, carrying: (run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed) || (!foe && bearsNow(run, e))});
+          if (e.mirror && !dead) g.globalAlpha *= .88 + Math.sin(now*3 + e.id)*.08;      /* (the Other Company, R10: shimmering) */
+          const RG = rigDraw(g, e, layers, bx, by, fc, e.mirror ? 1.1 : sp, moving ? now : poseNow(e, now), {moving: moving && !stoop, work: stoop ? 'rummage' : UP || (WP && WP.work) || undefined, dx: e.x - e.px, dy: e.y - e.py, wx: x0, wy: y0, fight: !!run.inFight, carrying: (run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed) || (!foe && bearsNow(run, e))});
           if (kit && RG) packOver(g, e, bx, by, fc, sc, RG);
           if (RG && !foe && isCaptain(e)) captainOver(g, e, RG, fc, sc);      // a squad's captain: the sash and the plume (iq-m5-324a)
           if (RG && !foe && e.liv) liveryOver(g, e, RG, fc, sc);      // the guild's colours worn: a tabard or a favour (view/guildlivery.js, iq-m5-345)
           if (onSeat && onSeat.back && !onSeat.rest) this.seatCover(g, run, onSeat, S);      // (sat with their back to the eye on a seat with no back: its near side over their legs, iq-m5-285)
           if (FLK && !e.art) FLK.cur.push({id: e.id, k: +key.toFixed(3), fc, pose: RG ? RG.pose : null, view: RG ? RG.view : null, x: Math.round(bx), y: Math.round(by), hero: !!e.hero, name: e.name || null, work: e.anim && e.anim.work || null, doing: e.doing || null});
           if (myth && !dead) drawMythicFx(g, e.mythArt, bx, by, sc, fc, now);      // its shards, mist and glows over the sprite (R7b)
+          if (e.mirror && RG && !dead) mirrorEyes(g, RG, bx, by, 1.1, fc, now);
           if (RG){ this.unitOver(g, run, e, foe, dead, layers, RG, bx, by, x, y, sc, fc, now); return; } }
         if (moving) by -= Math.abs(Math.sin(e.anim.walk * 5.5)) * 1.6;
         else if (e.anim.work === 'pry' || e.anim.work === 'rummage' || e.anim.work === 'browse' || e.anim.work === 'search'){ by += Math.round(Math.abs(Math.sin(now*7))*1.4); bx += fc*Math.round(Math.abs(Math.sin(now*7))); }

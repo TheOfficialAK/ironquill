@@ -25,6 +25,7 @@
    quest's aim that lands on it. Kept clear of the flat dressing too: doorways and the cells inside them, stairs, gates
    and seals, traps, puzzles and their devices, chasms and bridges, a dais, keys, chests and a puzzle's devices with a
    cell round them, loot, and every prop's own cell. */
+import { TOWER_BANDS, bandKey } from './towerdress.js';      // the Unending's bands' own pieces (R10)
 import { findPath } from '../sim/path.js';
 import { entry, faced, rotToward } from '../world/catalogue.js';
 import { GIANT_SCALE } from '../world/rules.js';
@@ -155,6 +156,9 @@ export const GROUPS = [
   // the lair: what the master keeps (one group at most, never in the arena's middle)
   G('crypt cult fort temple frost forge sewer quarry mine fey wreck', 'boss', 1, ['f_bonepile', 'f_cage']),
   G('cave den', 'boss', 2, ['f_bonepile', 'f_skulls'])];
+/* the Unending's bands (R10): each band's litter from its base kind, and its own two pieces standing in its rooms */
+for (const [b, T] of Object.entries(TOWER_BANDS)){ const K0 = KINDS[T.base] || KINDS.crypt; KINDS['tw_' + b] = {wall: K0.wall, open: K0.open, stand: [['m:' + T.props[0], 2], ['m:' + T.props[1], 2]]};
+  GROUPS.push(G('tw_' + b, 'any', 4, ['m:' + T.props[0], 'm:' + T.props[1], 'm:' + T.props[0]], 1)); }
 const ANY = new Set(['hall', 'store', 'guard', 'ante', 'stairs', 'armoury', 'crypt', 'secret', 'entrance']);      // the rooms 'any' means (never a shrine, a library, the lair, the key's room or a set piece)
 /* what stands taller than a man's shoulder (never under a wall light or banner) */
 const TALL = new Set(['m:starstone', 'm:rootknot', 'm:icestall', 'm:oarrack', 'm:lightstone', 'm:runestone', 'm:icecarve', 'm:canopyrail', 'bookcase', 'f_candelabra', 'f_rack', 'f_rack_rust', 'f_cage', 'f_standard', 'f_altar', 'f_stalag', 'm:boneshelf', 'm:pitprop', 'm:weaponrack', 'm:armourstand', 'm:sluicegate', 'm:anchor', 'm:hullribs', 'm:culvert', 'm:chainwinch', 'm:shieldrack', 'm:rimeurn']);
@@ -162,6 +166,7 @@ const SET_ROLE = {throne: 'throne', ossuary: 'ossuary', library: 'library', forg
 /* the kind of a dungeon from its setting, or its site's kind and country (sim/puzzles.js placeWhere) */
 export function dressKind(where){
   if (!where) return 'crypt'; const s = where.set, k = where.kind, t = where.terrain;
+  { const b = bandKey(where); if (b) return 'tw_' + b; }      // a band of the Unending (view/towerdress.js)
   if (s && KINDS[s]) return s; if (s === 'feyhall') return 'fey'; if (s === 'giant') return 'fort';
   if (k === 'cave') return 'cave'; if (k === 'den') return 'den'; if (k === 'mine' || k === 'dig') return 'mine'; if (k === 'tower' || k === 'gate') return 'fort'; if (k === 'abbey') return 'temple';
   if (t === 'ash') return 'cult'; if (t === 'marsh' || t === 'fen') return 'sewer'; if (t === 'snow' || t === 'frost') return 'frost';

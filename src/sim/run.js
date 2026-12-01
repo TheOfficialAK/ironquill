@@ -654,7 +654,21 @@ function dressBoss(run, f){
   if (sp.aura && !f.lt){ f.aura = sp.aura; f.mythArt = sp.art; f.mythic = true; if (run.lad) run.lad.met.auras.add(sp.aura); }      // a mythic master's aura and its form drawn by hand (iq-m5-077)
   if (sp.move && LT_MOVES[sp.move.key] && (f.lt || sp.move.master)){ f.ltMove = sp.move; f.hp = f.maxHp = Math.round(f.maxHp*(f.lt ? LT_HP : MASTER_HP)); }      // (and a master's own, iq-m5-081)      // a lieutenant's own move (iq-m5-056), a little frailer for it
   if (f.boss) mechDress(run, f);      // its ways by grade, the site's own draw (sim/bossmech.js, iq-m5-226)
+  if (f.boss && sp.mirror) mirrorCompany(run, f);      // the Mirror Dark's warden: the Company's own reflections (R10)
   return f; }
+/* the Other Company (R10, the finale design's Mirror Dark): the master is the leader's reflection and each other hero's
+   reflection rises beside it, every one in that hero's own gear (drawn by view/world.js as a dark mirror) and fighting by
+   that hero's seat: the tank a brute, a healer a healer, the ranged an archer, a caster a caster, the rest skirmishers.
+   Their strength is the bosses' as tuned (each reflection a share, MIRROR.hp), so the fight is no harder than a warden's */
+export const MIRROR = {hp: .45};
+const mirrorOf = h => ({name: h.name, cls: h.cls, sub: h.sub, gear: h.gear});
+const seatRole = h => isTank(h) ? 'brute' : isHealer(h) ? 'healer' : isRanged(h) ? 'archer' : isCaster(h) ? 'caster' : 'skirmisher';
+function mirrorCompany(run, f){ const hs = (run.heroes || []).filter(h => h.ally == null); if (!hs.length) return; const A = bApi(run);
+  f.mirror = mirrorOf(hs[0]); f.role = seatRole(hs[0]);
+  for (const h of hs.slice(1)){ const a = A.servant ? A.servant(f, 'guard') : null; if (!a) continue;
+    a.hp = a.maxHp = Math.round(f.maxHp*MIRROR.hp/Math.max(1, hs.length - 1)); a.mirror = mirrorOf(h); a.role = seatRole(h); if (a.m) a.m = Object.assign({}, a.m, {role: a.role});
+    a.name = `${h.name.split(' ')[0]}'s reflection`; }
+  logLine(run, 'In the black glass the Company sees itself, and its reflections step out of the mirror.', 'warn'); note(run, 'mirror', {}); }
 /* a lieutenant's signature move (iq-m5-056, sim/monsters.js LT_MOVES): on its own timer, read and dodged like any marked
    ground (a lash along a line at a hero behind the front, a burst where heroes bunch up), cut short like any channel (it
    mends), or one servant called; plain words in the chronicle */

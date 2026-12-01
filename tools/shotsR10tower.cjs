@@ -13,7 +13,7 @@ const [DIR, PORT, LIST] = [process.argv[2], process.argv[3] || '8873', process.a
       q.hud.modal = null; q.guild.realm.trip = null; for (const h of Object.values(q.guild.heroes)){ h.injuredUntil = 0; h.grave = 0; }
       const S = C.climbStages(way, +n, +n).find(s => s.k === 'master'), seed = 4711, grade = Math.min(8, S.grade);
       const site = {id: 'shot:' + way + n, grade, kind: 'mine', terrain: 'peaks', fams: S.fams, set: S.set};
-      let final = M.bossSpec(Object.assign({}, site, {family: S.boss.fam, fams: [S.boss.fam].concat(S.fams)})); final = Object.assign({}, final, {name: S.boss.name}, S.boss.art ? {layers: [S.boss.art], size: S.boss.size} : {});
+      let final = M.bossSpec(Object.assign({}, site, {family: S.boss.fam, fams: [S.boss.fam].concat(S.fams)})); final = Object.assign({}, final, {name: S.boss.name}, S.boss.art ? {layers: [S.boss.art], size: S.boss.size} : S.boss.mirror ? {mirror: true, size: 1} : {});
       const run = q.testRun({seed, site: 'palewatch', grade, floors: 1, weather: null, pzAvoid: [], monsters: M.epicRoster(S.fams, grade, seed), bosses: {final, lts: []}, finalBoss: 'boss', deathmark: true, where: {kind: 'mine', set: S.set, terrain: 'peaks'}});
       q.setSpeed(0); const B = run.foes.find(f => f.boss || f.kit); if (!B) return null;
       const pool = run.foes.filter(f => f !== B && f.alive !== false && f.m && S.fams.includes(f.m.fam)), own = pool.filter(f => (M.FAMILIES[f.m.fam] || {}).tower), fam = (own.length ? own : pool).sort((a, b) => Math.hypot(a.x - B.x, a.y - B.y) - Math.hypot(b.x - B.x, b.y - B.y))[0];
