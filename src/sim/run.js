@@ -2903,7 +2903,7 @@ function addZone(run, z){ z.pct *= tune(z.kit, 'mech'); if (z.selfPct) z.selfPct
 function dodgeStep(run, h){
   // of the marked areas this hero stands in, the one they have read that lands soonest (ash last)
   let z = null;
-  for (const q of run.zones) if (q.follow !== h.id && (q.t > 0 || q.ash) && inZone(q, h) && noticed(run, h, q, zm(q)) && (!z || (q.t > 0 ? q.t : 99) < (z.t > 0 ? z.t : 99))) z = q;
+  for (const q of run.zones) if (q.follow !== h.id && (q.t > 0 || q.ash) && !(h.dodgeOff && h.dodgeOff.id === q.id && h.dodgeOff.until > run.t) && inZone(q, h) && noticed(run, h, q, zm(q)) && (!z || (q.t > 0 ? q.t : 99) < (z.t > 0 ? z.t : 99))) z = q;
   if (!z){
     h.dodge = null;
     // standing just outside a marked area the hero has read: hold there rather than walk back in
@@ -2914,6 +2914,9 @@ function dodgeStep(run, h){
   }
   const p = safeSpot(run, h, z); if (!p) return false;
   if (!h.dodge || h.dodge !== z.id){ h.dodge = z.id; if (z.big && run.br() < .3) say(run, h, 'dodge'); }
+  // (no way made out of it in a second and a half, the way out through a foe's body: let it be a while and fight where it
+  // stands; a ranger stood shuffling in a sentinel's ash with her bow down, iq-m5-345, the stillness watchdog)
+  { const A = h.dodgeA, dz = Math.hypot(p.x - h.x, p.y - h.y); if (!A || A.id !== z.id || dz < A.d - .4) h.dodgeA = {id: z.id, d: dz, t: run.t}; else if (run.t - A.t > 1.5){ h.dodgeA = null; h.dodgeOff = {id: z.id, until: run.t + 3}; return false; } }
   // the way out is a short straight line: take it directly, and only fall back to path-finding when something is in the way
   const sp = CLASSES[h.cls].speed*1.2*(1 + stat(h, 'move') + (has(h, 'treads') ? .15 : 0)), dx = p.x - h.x, dy = p.y - h.y, l = Math.hypot(dx, dy), ox = h.x, oy = h.y;
   if (l > .05){ const st = Math.min(l, sp*DT); bodyMove(run, h, dx/l*st, dy/l*st); h.anim.walk += st;
