@@ -381,7 +381,8 @@ export const GIANT_TITLE = {undead: 'the Ossuary Colossus', beast: 'the Old One 
    ('giant:<form>', view/trophyart.js) */
 export const GIANT_ART = {undead: 'ossuary', barrow: 'ossuary', wraith: 'ossuary', gloom: 'ossuary', cultist: 'ash', demon: 'ash', blight: 'ash', giant: 'mountain', troll: 'mountain', crag: 'mountain', rimeborn: 'mountain',
   sylvan: 'root', fey: 'root', fungal: 'root', crone: 'root', construct: 'engine', bound: 'engine', lightless: 'engine', brood: 'brood', drowned: 'brood', beast: 'brood', lurker: 'brood',
-  shard: 'engine', aurora: 'engine', storm: 'mountain', gaunt: 'ossuary', beetle: 'brood', moon: 'brood', finfolk: 'brood'};      // (the north's seven by their kin, M6.8)
+  shard: 'engine', aurora: 'engine', storm: 'mountain', gaunt: 'ossuary', beetle: 'brood', moon: 'brood', finfolk: 'brood',
+  watchstone: 'mountain', hallowed: 'ash', clockwrought: 'engine', hollowborn: 'brood', rootbound: 'root', moonlost: 'brood'};      // (the Unending's six, R10 U7)      // (the north's seven by their kin, M6.8)
 export const GIANT_FORMS = {
   ossuary: {art: 'mg_gb_ossuary', big: 1.2, el: 'shadow', look: 'giant:ossuary', moves: ['stamp', 'tusks', 'mend'], names: {stamp: 'Grave-Quake', tusks: 'Headstone Sweep', mend: 'Knit the Bones'}, what: 'a colossus of fused bones, a soul-fire burning in its ribs'},
   ash: {art: 'mg_gb_ash', big: 1.2, el: 'fire', look: 'giant:ash', moves: ['ashbreath', 'stamp'], names: {ashbreath: 'Cinder Breath', stamp: 'Pit-Fire Stamp'}, what: 'a horned giant of cracked cinder, its heart a furnace'},

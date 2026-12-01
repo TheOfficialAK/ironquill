@@ -17,7 +17,7 @@ JOBS = [('mt_watchstone', 't129', 2, FAM), ('mt_hallowed', 't108', 2, FAM), ('mt
         ('mtw_oathbreaker', 't113', 2, GW), ('mtw_bellwarden', 't101', 2, GW), ('mtw_gardener', 't118', 2, GW), ('mtw_falsesaint', 't105', 2, GW),
         ('mtw_stormcrown', 't124', 2, CW), ('mtw_cantor', 't103', 2, GW), ('mtw_astronomer', 't126', 2, GW), ('mtw_skychained', 't122', 2, CW),
         ('mtw_kingabove', 't109', 2, GW), ('mtw_spire', 't123', 2, CW),
-        ('mtw_ashenknight', 't115', 2, GW), ('mtw_rootmother', 't120', 1, SW), ('mtw_ferryman', 't112', 2, GW), ('mtw_harvester', 't110', 2, GW),
+        ('mtw_ashenknight', 't115', 2, GW), ('mgc_tw_rootmother', 't120', 1, SW), ('mtw_ferryman', 't112', 2, GW), ('mtw_harvester', 't110', 2, GW),
         ('mtw_unseen', 't127', 2, GW), ('mtw_breath', 't102', 2, CW), ('mtw_veinlord', 't116', 2, GW), ('mtw_moonbride', 't107', 2, GW), ('mtw_roots', 't128', 2, CW)]
 TIGHT = {'t111', 't102', 't127', 't128', 't120'}      # violet and pink figures: only the sheet's pure magenta is background
 def tight(c): r, g, b = int(c[0]), int(c[1]), int(c[2]); return r > 215 and b > 215 and g < 50
@@ -71,6 +71,16 @@ def defringe(px, passes=8):
         px[hit, 3] = 0
     return px
 
+def despeckle(px, passes):
+    """lone specks off a figure's edge: a pixel with at most one opaque neighbour (four ways) cleared, a few times over"""
+    px = px.copy()
+    for _ in range(passes):
+        op = px[..., 3] > 0; pad = np.pad(op, 1).astype(int); n = pad[:-2, 1:-1] + pad[2:, 1:-1] + pad[1:-1, :-2] + pad[1:-1, 2:]
+        lone = op & (n <= 1)
+        if not lone.any(): break
+        px[lone, 3] = 0
+    return px
+
 def onCanvas(px):
     h, w = px.shape[:2]; c = np.zeros((h + 3, w + 4, 4), np.uint8); c[1:h + 1, 2:w + 2] = px; return c
 
@@ -91,6 +101,7 @@ def cut():
             nat, _ = G.sample(a, g, P); nat = G.crop(G.drop_loose(defringe(G.merge(nat))))
             sp = G.crop(G.drop_loose(snap(nat, H), .05))      # (sparks, halos and motes not joined to the body dropped)
             if name == 'mt_moonlost': sp = kelp(sp, i == 1)
+            if name == 'mtw_skychained': sp = G.crop(G.drop_loose(despeckle(sp, 3), .2))      # (its chain and mist edge tidied: lone specks and the loose smoke off, the main session's review)
             cs.append(onCanvas(sp))
         cs, an = same(cs) if n == 2 else ([cs[0]], (cs[0].shape[1]//2, cs[0].shape[0] - 2))
         for i, c in enumerate(cs):

@@ -28,25 +28,53 @@ export const WAYS = {spire: {name: 'The Spire', up: true, country: 'fells', set:
 export const BANDS = {spire: [
   {key: 'oathstair', name: 'The Oathstair', fams: ['cultist', 'bound'], set: 'temple', hz: 'ash', piece: 'Oswin\'s broken seal', warden: {name: 'The Oathbreaker', fam: 'cultist'},
     what: 'The Ashgate\'s own black stone, Oswin\'s oath carved on every door, ash drifting upwards.'},
-  {key: 'belfries', name: 'The Belfries', fams: ['crone', 'bound'], set: 'fort', hz: 'bells', piece: 'the Bell of Nine Tongues', warden: {name: 'The Bellwarden', fam: 'crone'},
+  {key: 'belfries', name: 'The Belfries', fams: ['crone', 'watchstone'], set: 'fort', hz: 'bells', piece: 'the Bell of Nine Tongues', warden: {name: 'The Bellwarden', fam: 'crone'},
     what: 'Open bell chambers, great bronze bells on oak frames, galleries over the drop.'},
   {key: 'gardens', name: 'The Hanging Gardens', fams: ['sylvan', 'fey'], set: 'feyhall', hz: 'thorns', piece: 'the upward fountain', warden: {name: 'The Gardener', fam: 'fey'},
     what: 'Overgrown terraces in cloud, waterfalls that fall upward, roots through broken urns.'},
-  {key: 'cloisters', name: 'The Glass Cloisters', fams: ['wraith', 'bound'], set: 'temple', hz: 'beams', piece: 'the Rose Window that turns with the hour', warden: {name: 'The False Saint', fam: 'bound'},
+  {key: 'cloisters', name: 'The Glass Cloisters', fams: ['hallowed', 'wraith'], set: 'temple', hz: 'beams', piece: 'the Rose Window that turns with the hour', warden: {name: 'The False Saint', fam: 'bound'},
     what: 'Stained-glass halls, coloured light falling in lances.'},
-  {key: 'stormcrown', name: 'The Stormcrown', fams: ['construct', 'storm'], set: 'forge', hz: 'lightning', piece: 'the Lightning Forge', warden: {name: 'The Stormcrown Colossus', fam: 'construct'},
-    what: 'Copper roofs, lightning rods, rain driven sideways.'}],
+  {key: 'stormcrown', name: 'The Stormcrown', fams: ['construct', 'clockwrought'], set: 'forge', hz: 'lightning', piece: 'the Lightning Forge', warden: {name: 'The Stormcrown Colossus', fam: 'construct'},
+    what: 'Copper roofs, lightning rods, rain driven sideways.'},
+  // bands 6 to 10 (R10 U7, the design's table; their families and wardens drawn from the user's sheets)
+  {key: 'heights', name: 'The Frozen Heights', fams: ['rimeborn', 'wraith'], set: 'frost', hz: 'blackice', piece: 'the Frozen Choir', warden: {name: 'The Cantor of Rime', fam: 'rimeborn'},
+    what: 'Rime on every surface, icicle curtains, a frozen choir in its stalls.'},
+  {key: 'orrery', name: 'The Orrery', fams: ['clockwrought', 'construct'], set: 'forge', hz: 'rings', piece: 'the Great Orrery', warden: {name: 'The Astronomer', fam: 'clockwrought'},
+    what: 'Brass rings and spheres turning through the halls, floors that rotate.'},
+  {key: 'shattered', name: 'The Shattered Sky', fams: ['giant', 'watchstone'], set: 'fort', hz: 'chainway', piece: 'the Chainway', warden: {name: 'The Sky-Chained Giant', fam: 'giant'},
+    what: 'Floating islands of broken masonry joined by chains and plank bridges.'},
+  {key: 'sunward', name: 'The Sunward Court', fams: ['hallowed', 'undead'], set: 'temple', hz: 'glare', piece: 'the Empty Throne', warden: {name: 'The King Above', fam: 'hallowed'},
+    what: 'Gold leaf and blinding white, empty thrones, a court of gilded dead kings.'},
+  {key: 'crown', name: 'The Crown', fams: ['hallowed', 'watchstone', 'clockwrought', 'bound'], set: 'temple', hz: 'crownstorm', piece: 'the Starfall Lantern', warden: {name: 'The Warden of the Spire', fam: 'hallowed'},
+    what: 'Above every cloud, stars by day, the realm a map far below.'}],
   roots: [
   {key: 'underash', name: 'The Under-Ash', fams: ['cultist', 'undead'], set: 'forge', hz: 'ashfall', piece: 'the Ash King\'s empty forge', warden: {name: 'The Last Ashen Knight', fam: 'undead'},
     what: 'The Crypt of Ash\'s deeper halls, cinders still warm, the Ash King\'s broken works.'},
-  {key: 'roothalls', name: 'The Root Halls', fams: ['brood', 'blight'], set: 'rootdeep', hz: 'roots', piece: 'the Heartroot', warden: {name: 'The Rootmother', fam: 'brood'},
+  {key: 'roothalls', name: 'The Root Halls', fams: ['rootbound', 'brood'], set: 'rootdeep', hz: 'roots', piece: 'the Heartroot', warden: {name: 'The Rootmother', fam: 'brood'},
     what: 'Masonry split by grey roots as thick as towers.'},
   {key: 'undercroft', name: 'The Drowned Undercroft', fams: ['drowned', 'lurker'], set: 'sewer', hz: 'tide', piece: 'the coffin barge', warden: {name: 'The Ferryman Below', fam: 'drowned'},
     what: 'Black water, coffins floating on their chains.'},
   {key: 'orchards', name: 'The Bone Orchards', fams: ['barrow', 'gloom'], set: 'crypt', hz: 'bonefruit', piece: 'the orchard\'s gate', warden: {name: 'The Harvester', fam: 'barrow'},
     what: 'Trees of bone in rows, fruit that rattles.'},
   {key: 'lightless', name: 'The Lightless Deep', fams: ['lightless', 'gloom'], set: 'karrow', hz: 'deepdark', country: 'deepdark', piece: 'the Lamp of the First Miner', warden: {name: 'The Unseen', fam: 'lightless'},
-    what: 'No light at all but the party\'s lamps and the eyes in the dark.'}]};
+    what: 'No light at all but the party\'s lamps and the eyes in the dark.'},
+  {key: 'lungs', name: 'The Hollow\'s Lungs', fams: ['hollowborn', 'fungal'], set: 'rootdeep', hz: 'lungs', piece: 'the great lung', warden: {name: 'The Breath of the Hollow', fam: 'hollowborn'},
+    what: 'Chambers that breathe, walls that swell and sink.'},
+  {key: 'veins', name: 'The Furnace Veins', fams: ['demon', 'cultist'], set: 'forge', hz: 'lava', piece: 'the Vein Forge', warden: {name: 'The Lord of the Veins', fam: 'demon'},
+    what: 'Rivers of molten rock, the old forges of the Hollow.'},
+  {key: 'mirror', name: 'The Mirror Dark', fams: ['fey', 'wraith'], set: 'feyhall', hz: 'mirror', piece: 'the mirror lake', warden: {name: 'The Other Company', fam: 'fey'},
+    what: 'Halls of black glass where reflections walk on their own.'},
+  {key: 'cistern', name: 'The Moon Cistern', fams: ['moonlost', 'drowned'], set: 'sewer', hz: 'moonpull', piece: 'the moon in the water', warden: {name: 'The Moon\'s Bride', fam: 'moonlost'},
+    what: 'A vast still lake reflecting the Hollow\'s own moon.'},
+  {key: 'heart', name: 'The Heart of the Hollow', fams: ['hollowborn', 'rootbound', 'moonlost', 'lightless'], set: 'rootdeep', hz: 'heartbeat', piece: 'the Hollow\'s heart', warden: {name: 'The Warden of the Roots', fam: 'hollowborn'},
+    what: 'Living stone, veins of violet light, the underworld itself.'}]};
+/* each warden's own form, drawn from the user's sheets at its prompt's size (tools/art/r10tower.py; view/rigdata.js NATIVE):
+   [sprite, its size, the times a person's pixels it holds]. The Other Company is the party's own reflections: no sheet. */
+export const WARDEN_ART = {oathstair: ['mtw_oathbreaker', 2.6], belfries: ['mtw_bellwarden', 2.6], gardens: ['mtw_gardener', 2.6], cloisters: ['mtw_falsesaint', 2.6],
+  stormcrown: ['mtw_stormcrown', 3.1], heights: ['mtw_cantor', 2.6], orrery: ['mtw_astronomer', 2.6], shattered: ['mtw_skychained', 3.1], sunward: ['mtw_kingabove', 2.6], crown: ['mtw_spire', 3.1],
+  underash: ['mtw_ashenknight', 2.6], roothalls: ['mgc_tw_rootmother', 2.3], undercroft: ['mtw_ferryman', 2.6], orchards: ['mtw_harvester', 2.6], lightless: ['mtw_unseen', 2.6],
+  lungs: ['mtw_breath', 3.1], veins: ['mtw_veinlord', 2.6], cistern: ['mtw_moonbride', 2.6], heart: ['mtw_roots', 3.1]};
+for (const way of Object.keys(BANDS)) for (const B of BANDS[way]){ const A = WARDEN_ART[B.key]; if (A){ B.warden.art = A[0]; B.warden.size = A[1]; } }
 export const bandAt = (way, n) => { const L = BANDS[way] || [], b = bandOf(n); if (!L.length) return null; return b > FAR.from ? farBand(way, b) : L[Math.min(L.length - 1, b - 1)]; };
 /* the far reaches (U5 A, U9): past the tenth band each band joins two earlier bands' countries under a new sky (up) or a new
    dark (down), its warden built for that pairing (the monster builder makes it from the first band's family, under its

@@ -764,3 +764,54 @@ Object.assign(FAM_WORDS, {
   gaunt:   {adds: 'Wake the Starved', feast: 'Eat the Warmth', hands: 'Grasping Cold', sweep: 'Rusted Sweep', charge: 'Hunger\'s Rush', bulwark: 'Frost-Matted Furs', slam: 'Stamp of the Long Night', prison: 'Frozen Hold', ward: 'Ice in the Veins', shell: 'Wrapped in Furs', ltmend: 'Steal a Breath', ltcall: 'Call a Starveling', lash: 'Cold Touch', ltburst: 'Breath of the Long Night'},
   finfolk: {adds: 'Call the Seals', feast: 'Brine Feast', hands: 'Rising Water', sweep: 'Spear Sweep', charge: 'Wave Rush', bulwark: 'Sealskin Ward', slam: 'Breaker', prison: 'Kelp Snare', ward: 'Tide Ward', shell: 'Shell of Foam', ltmend: 'Salt Mending', ltcall: 'Call a Seal', lash: 'Whalebone Thrust', ltburst: 'Spray of Brine'},
   aurora:  {adds: 'Call the Glimmers', feast: 'Drink the Light', hands: 'Curtain of Lights', sweep: 'Veil Sweep', charge: 'Streaking Light', bulwark: 'Shimmer Veil', slam: 'The Bright Flash', prison: 'Caught in the Lights', ward: 'Cold Radiance', shell: 'Crown of Lights', ltmend: 'Glow Mending', ltcall: 'Call a Glimmer', lash: 'Ray of Cold', ltburst: 'Flash'}});
+/* ---- the Unending's own families (R10 U7; the finale design's bands, drawn from the user's sheets t104 to t129 at about
+   58 tall, view/rigdata.js NATIVE): met only on the tower's floors (sim/climb.js BANDS), never bred by a southern or
+   northern setting. Each reuses a trait the fight already plays. */
+Object.assign(FAMILIES, {
+  watchstone: {name: 'The Watchstones', plural: 'Watchstones', elements: [['physical', 5], ['shadow', 1]], weak: {}, grade: 8, trait: 'wake', x: 1.05, tower: true,
+    what: 'Gargoyles of the tower\'s own grey stone that wake on the ledges as the party passes, heavy-shouldered, horned and clawed.',
+    how: 'Met on the Spire\'s Belfries and the Shattered Sky. One still on a ledge is waiting: strike it before it wakes, or walk past ready.'},
+  hallowed: {name: 'The Hallowed', plural: 'Hallowed', elements: [['physical', 3], ['fire', 2]], weak: {shadow: .15}, grade: 8, trait: 'dazzle', x: 1.05, tower: true,
+    what: 'False angels of stolen holy light: masked, gilded, four-winged, with slim golden spears. Their glare turns a hero round against their friends for a moment.',
+    how: 'Met in the Spire\'s Glass Cloisters and the Sunward Court. Keep the party a little apart: a dazzled hero strikes whoever stands beside them.'},
+  clockwrought: {name: 'The Clockwrought', plural: 'Clockwrought', elements: [['physical', 4], ['fire', 1]], weak: {frost: .1}, grade: 8, trait: 'plate', x: 1.05, tower: true,
+    what: 'Brass engine-soldiers of the great orrery, each with a caught star burning in a cage in its chest and a hammer and a toothed blade for hands.',
+    how: 'Met in the Spire\'s Stormcrown and the Orrery. The first blows on a fresh one glance off its plates: a heavy hitter cracks them fastest.'},
+  hollowborn: {name: 'The Hollowborn', plural: 'Hollowborn', elements: [['shadow', 3], ['physical', 3], ['poison', 1]], weak: {fire: .15}, grade: 8, trait: 'regen', x: 1.05, tower: true,
+    what: 'Children of the living underworld, grey flesh grown into stone, mouths along their arms, violet veins glowing through the skin. They knit back together if left alone.',
+    how: 'Met down the Roots, in the Hollow\'s Lungs and its heart. Finish one before turning to the next: a hurt one mends.'},
+  rootbound: {name: 'The Rootbound', plural: 'Rootbound', elements: [['physical', 4], ['poison', 2]], weak: {fire: .2}, grade: 8, trait: 'web', x: 1.04, tower: true,
+    what: 'People the roots took long ago: bone laced through with grey root, root-fingers reaching. What they catch they hold fast.',
+    how: 'Met down the Roots, in the Root Halls. A held hero cannot step away: keep someone free to cut them loose, and fire burns the roots.'},
+  moonlost: {name: 'The Moonlost', plural: 'Moonlost', elements: [['frost', 3], ['physical', 2], ['shadow', 1]], weak: {}, grade: 8, trait: 'lurk', x: 1.05, tower: true,
+    what: 'Pale swimmers of the underworld\'s moon, webbed and finned, wrapped in kelp and scales, with great lantern eyes. They wait under the black water.',
+    how: 'Met down the Roots, in the Moon Cistern. Still water is never empty there: the first one up strikes from below.'}});
+Object.assign(B, {
+  watchstone: {body: 'biped', look: 'watchstone', bodies: ['mt_watchstone'], big: 1.3}, hallowed: {body: 'biped', look: 'hallowed', bodies: ['mt_hallowed'], big: 1.3},
+  clockwrought: {body: 'biped', look: 'clockwrought', bodies: ['mt_clockwrought'], big: 1.3}, hollowborn: {body: 'biped', look: 'hollowborn', bodies: ['mt_hollowborn'], big: 1.3},
+  rootbound: {body: 'biped', look: 'rootbound', bodies: ['mt_rootbound'], big: 1.3}, moonlost: {body: 'biped', look: 'moonlost', bodies: ['mt_moonlost'], big: 1.3}});
+for (const f of ['watchstone', 'hallowed', 'clockwrought', 'hollowborn', 'rootbound', 'moonlost']) ROLEBODY[f] = Object.fromEntries(ROLES.map(r => [r, [f]]));
+Object.assign(NOUN, {
+  watchstone: {brute: 'Watchstone', skirmisher: 'Ledge-crawler', archer: 'Stone-thrower', caster: 'Old Watchstone', healer: 'Mortar-mender', summoner: 'Ledge-caller'},
+  hallowed: {brute: 'Hallowed spear', skirmisher: 'Hallowed wing', archer: 'Hallowed lancer', caster: 'Hallowed choir', healer: 'Hallowed mender', summoner: 'Hallowed herald'},
+  clockwrought: {brute: 'Clockwrought', skirmisher: 'Wound-up runner', archer: 'Gear-thrower', caster: 'Star-engine', healer: 'Oiler', summoner: 'Spring-winder'},
+  hollowborn: {brute: 'Hollowborn', skirmisher: 'Hollow crawler', archer: 'Spitting mouth', caster: 'Vein-singer', healer: 'Flesh-knitter', summoner: 'Hollow-caller'},
+  rootbound: {brute: 'Rootbound', skirmisher: 'Root-runner', archer: 'Thorn-thrower', caster: 'Root-whisperer', healer: 'Sap-mender', summoner: 'Root-caller'},
+  moonlost: {brute: 'Moonlost', skirmisher: 'Moonlost swimmer', archer: 'Moonlost spearer', caster: 'Moon-singer', healer: 'Tide-mender', summoner: 'Moon-caller'}});
+Object.assign(TITLES, {watchstone: ['the Old Gargoyle', 'the Ledge-King'], hallowed: ['the Gilded Herald', 'the False Seraph'], clockwrought: ['the Great Engine', 'the Star-Caged'],
+  hollowborn: ['the Many-Mouthed', 'the First of the Hollow'], rootbound: ['the Root-Taken', 'the Old Bones'], moonlost: ['the Lantern-Eyed', 'the Pale Swimmer']});
+Object.assign(FORMS, {watchstone: ['Woken Again', 'Twice-Carved', 'Thrice-Carved', 'the Unweathered'], hallowed: ['Lit Again', 'Twice-Gilded', 'Thrice-Gilded', 'the Ever-Bright'],
+  clockwrought: ['Wound Again', 'Twice-Wound', 'Thrice-Wound', 'the Unstopping'], hollowborn: ['Born Again', 'Twice-Born', 'Thrice-Born', 'the Unending Brood'],
+  rootbound: ['Taken Again', 'Twice-Rooted', 'Thrice-Rooted', 'the Deep-Rooted'], moonlost: ['Risen Again', 'Twice-Drowned', 'Thrice-Drowned', 'the Moon\'s Own']});
+Object.assign(RETURN_LINE, {watchstone: 'Its pieces lie still on the ledge, and the tower sets them back where they stood.', hallowed: 'Its light goes out, and the tower lights another.',
+  clockwrought: 'Its star gutters in its cage, and something deep in the orrery winds it again.', hollowborn: 'The Hollow takes it back into the stone, and the stone gives birth.',
+  rootbound: 'The roots draw it down, and in time give it back.', moonlost: 'It sinks under the black water, and the moon calls it up again.'});
+Object.assign(FAM_KIN, {watchstone: 'construct', hallowed: 'cultist', clockwrought: 'construct', hollowborn: 'beast', rootbound: 'undead', moonlost: 'drowned'});
+for (const f of ['watchstone', 'hallowed', 'clockwrought', 'hollowborn', 'rootbound', 'moonlost']) GREAT[f] = GREAT[FAM_KIN[f]];      // (a tower family's master or lieutenant away from its band's own warden stands in its kin's great forms; each band's warden is its own, sim/climb.js WARDEN_ART)
+Object.assign(FAM_WORDS, {
+  watchstone: {adds: 'Wake the Ledges', feast: 'Grind of Stone', hands: 'Falling Masonry', sweep: 'Wing Sweep', charge: 'Ledge Drop', bulwark: 'Wings Folded', slam: 'Stone Fall', prison: 'Mortared Fast', ward: 'Weathered Hide', shell: 'Turned to Stone', ltmend: 'Fresh Mortar', ltcall: 'Wake a Watchstone', lash: 'Stone Claw', ltburst: 'Crumbling Shriek'},
+  hallowed: {adds: 'Call the Choir', feast: 'Drink the Light', hands: 'Lances of Light', sweep: 'Spear Sweep', charge: 'Wings Spread', bulwark: 'Gilded Wings', slam: 'Hammer of Light', prison: 'Halo Bind', ward: 'False Grace', shell: 'Wrapped in Light', ltmend: 'Stolen Blessing', ltcall: 'Call a Herald', lash: 'Spear Thrust', ltburst: 'Glare'},
+  clockwrought: {adds: 'Wind the Engines', feast: 'Feed the Star', hands: 'Turning Gears', sweep: 'Blade Sweep', charge: 'Wound-Up Rush', bulwark: 'Plates Locked', slam: 'Hammer Drop', prison: 'Caught in the Gears', ward: 'Brass Plating', shell: 'Shuttered Shell', ltmend: 'Fresh Oil', ltcall: 'Wind a Runner', lash: 'Toothed Blade', ltburst: 'Starburst'},
+  hollowborn: {adds: 'Birth from the Stone', feast: 'Many Mouths', hands: 'Grasping Stone', sweep: 'Dragging Arms', charge: 'Hollow Rush', bulwark: 'Stone Skin', slam: 'Fist of Stone', prison: 'Swallowed', ward: 'Knitting Flesh', shell: 'Sealed in Stone', ltmend: 'Knit Together', ltcall: 'Call the Brood', lash: 'Biting Arm', ltburst: 'Violet Breath'},
+  rootbound: {adds: 'Wake the Taken', feast: 'Drink the Sap', hands: 'Roots Underfoot', sweep: 'Root Sweep', charge: 'Root Rush', bulwark: 'Bark and Bone', slam: 'Root Slam', prison: 'Taken by the Roots', ward: 'Grown Over', shell: 'Wrapped in Root', ltmend: 'Fresh Root', ltcall: 'Call a Root-runner', lash: 'Reaching Fingers', ltburst: 'Burst of Thorns'},
+  moonlost: {adds: 'Call from the Water', feast: 'Moon Feast', hands: 'Rising Water', sweep: 'Fin Sweep', charge: 'Out of the Deep', bulwark: 'Kelp and Scale', slam: 'Wave Crash', prison: 'Pulled Under', ward: 'Moonlit Skin', shell: 'Under the Water', ltmend: 'Tide Mending', ltcall: 'Call a Swimmer', lash: 'Webbed Claw', ltburst: 'Lantern Glare'}});
