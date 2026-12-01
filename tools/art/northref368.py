@@ -27,6 +27,8 @@ SHEETS = {
   '04_moonborn': [('mb_moon_kin', 'b'), ('mb_moon_were', 'b'), ('mgq_moon_greymother', (92, 84)), ('mq_moon_wolf', 'q', 2)],
   '05_gaunt': [('mb_gaunt_body', 'b'), ('mb_gaunt_body2', 'b'), ('mg_gaunt_jarl', (78, 84))],
   '06_finfolk': [('mb_fin_body', 'b'), ('mb_fin_body2', 'b'), ('mg_fin_wife', (84, 86))],
+  # the north's four elder beasts (R8, N-ELD): side-on on the beasts' gaits, at the older elder beasts' size (about 140 x 98)
+  '08_elder_beasts': [('mgq_wb_hornfather', (136, 100)), ('mgq_wb_oldtusk', (150, 104)), ('mgq_wb_thunderelk', (132, 112)), ('mgc_wb_skerry', (124, 112))],
   '07b_aurora_host': [('mb_aurora_body', 'b'), ('mb_aurora_body2', 'b'), ('mg_aurora_crown', (90, 82))]}
 
 def keyed(a):
@@ -178,7 +180,8 @@ def take(sheet, specs):
     G = groups(blobs(mask)); out = []
     for spec in specs:
         name, kind = spec[0], spec[1]; i = spec[2] if len(spec) > 2 else specs.index(spec)
-        box = G[i] if not (isinstance(kind, tuple) or len(spec) > 2) else [min(g[0] for g in G[i:]), min(g[1] for g in G[i:]), max(g[2] for g in G[i:]), max(g[3] for g in G[i:])]      # a master: its floating parts with it
+        if sheet == '08_elder_beasts' and i + 1 < len(G): G[i] = [G[i][0], G[i][1], min(G[i][2], G[i + 1][0] - 1), G[i][3]]      # (each elder beast to its own column: the next one's wave reaches back under the elk)
+        box = G[i] if sheet == '08_elder_beasts' or not (isinstance(kind, tuple) or len(spec) > 2) else [min(g[0] for g in G[i:]), min(g[1] for g in G[i:]), max(g[2] for g in G[i:]), max(g[3] for g in G[i:])]      # a master: its floating parts with it
         out.append((name, kind, fitted(a, mask, box, kind), box))
     return out, G
 

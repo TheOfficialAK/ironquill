@@ -28,6 +28,10 @@ const NR = g => g.realm.north || (g.realm.north = {at: {}, told: null, iceMarked
 const pick = (r, a) => a[Math.floor(r()*a.length) % a.length];
 /* a star seen falling over the Shatter on night n (seeded, about one night in eleven) */
 export const starNight = (g, n) => hashSeed('starfall352', g.realm.seed, n) % 1000 < 90;
+/* a great star (N7, R8): about one falling star in four comes down bright enough to be seen from every hold, and after
+   it the Starfall epic is offered for a month (sim/epic.js EPICS.starfall when) */
+export const greatStar = (g, n) => starNight(g, n) && hashSeed('greatstar', g.realm.seed, n) % 4 === 0;
+export const greatStarSince = (g, today, back) => { for (let n = today; n > today - back; n--) if (greatStar(g, n)) return n; return null; };
 export const nextStar = (g, from) => { for (let n = from; n < from + 40; n++) if (starNight(g, n)) return n; return null; };
 /* the truce tide at Selsound: one day of Haysel each year, by the realm's seed */
 export const truceDay = (g, year) => 3 + hashSeed('truce352', g.realm.seed, year) % 22;

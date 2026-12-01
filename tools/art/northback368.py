@@ -16,6 +16,8 @@ import numpy as np, colorsys
 # height); wings: the outer share of the width that is wings; spine: crystal plates; light: a figure of light (the Aurora
 # Host: its ribbons keep their colours, only the face goes); top: a crown's rows kept as they are; shaft: keep thin held things
 RECIPES = {
+  'mgq_wb_hornfather': dict(head='fur', hair=.3, mat='fur'), 'mgq_wb_oldtusk': dict(head='fur', hair=.35, mat='fur'),
+  'mgq_wb_thunderelk': dict(head='fur', hair=.25, mat='fur'), 'mgc_wb_skerry': dict(head='helm', hair=0, spine=True),
   'mb_shard_plate': dict(head='helm', hair=0, spine=True), 'mg_shard_heart': dict(head='helm', hair=0, spine=True, core=True),
   'mb_storm_hag': dict(head='hair', hair=.42, wings=.3, mat='fur'), 'mb_storm_hag2': dict(head='hair', hair=.42, wings=.3, mat='fur'), 'mg_storm_mother': dict(head='hair', hair=.5, wings=.32, top=.1, mat='fur'),
   'mb_moon_kin': dict(head='hood', hair=.3, shaft=True), 'mb_moon_were': dict(head='fur', hair=.25, mat='fur'),

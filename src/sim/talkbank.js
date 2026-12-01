@@ -22,6 +22,7 @@
    The lines themselves stay private (the user, 3 Nov: "i want to keep the chatter a mystery"): reports count them. */
 import { UNIQUES as SOUTH_UNIQUES } from './uniquedata.js';      /* the south's uniques (iq-m5-353) */
 import { placeById, RIVERS, CITY_WAYS } from './world.js';
+import { greatStarSince } from './northplaces.js';      // (the great star, N7)
 import { HAMLET_PLACES as HAMLET_IDS } from './hamlets.js';
 import { NORTH_TOPICS, NORTH_SAMPLES, NORTH_FEATURE } from './northtalk.js';      // the north (M6.7, iq-m5-352)      // the south's hamlets (iq-m5-309; read only)
 import { NORTH_DEEP_TOPICS, NORTH_DEEP_SAMPLES, NORTH_DEEP_FEATURE } from './northdeeptalk.js';      // the north's dungeons (M6.8)
@@ -787,7 +788,7 @@ export const TOPICS = [
       'The high country keeps its own calendar. We go when it lets us.', 'wry|Too early in the year for that climb. Or too late. I forget which.'),
     ex: L(['Are we ready for it, do you think?', 'Ready enough. Osric will say when.'], ['tense|Weeks on the road again?', 'Weeks. Pack your good boots.'])},
   {id: 'epic_trailhead', feat: ['iq-m5-228'], where: 'town', w: 1.2,
-    live: (g, o) => { const E = g.realm && g.realm.epics, P = o && o.place; if (!E || !P) return null; const TH = {bell: 'cragfoot', greenway: 'fernhythe', caravan: 'hrimgard', karrow: 'hrimgard', ninth: 'cinderhold', causeway: 'reedmarsh', ashgate: 'hrimgard'};
+    live: (g, o) => { const E = g.realm && g.realm.epics, P = o && o.place; if (!E || !P) return null; const TH = {bell: 'cragfoot', greenway: 'fernhythe', caravan: 'hrimgard', karrow: 'hrimgard', starfall: 'starfall', hoarfast: 'frostwold', ninth: 'cinderhold', causeway: 'reedmarsh', ashgate: 'hrimgard'};
       return Object.keys(E.said || {}).some(id => !(E.done || {})[id] && TH[id] === P) ? {place: (placeById(P) || {}).name || 'here'} : null; },
     say: L('Everyone in {place} talks about the road that starts here.', 'They\'ve been watching us since we came in. Hoping, I think.', 'The way starts just past the last house, they say.'),
     ex: L(['Is this where it starts?', 'Past the last house, they say. Then up.'], ['tense|Have you seen how they look at us here?', 'Like we\'re their last hope. Maybe we are.']),
@@ -808,9 +809,29 @@ export const TOPICS = [
     ex: L(['lift|Is it still going down?', 'Ask me when it stops.'], ['matriarch|Is that the last of the brood?', 'Of her brood. There\'s always more dark.'], ['greatlamp|Was it worth the climb down?', 'For that light? Every step.'],
       ['mate|Is the bell still ringing?', 'In my ears it is.'], ['summit|Can we go down now?', 'One more minute. Look at it.'], ['honey|How high were we?', 'High enough to see the end of the weald.'],
       ['firebreak|Will the grey come back?', 'Not past that line.'], ['deerrun|Where were they going?', 'Wherever the herders go. The herders follow them.'], ['gale|Is it gone this time?', 'Gone. Feel how still it is.'])},
+  /* the two new northern epics (N7, R8): the great star seen falling, and the Company at each of their stages (O.sid) */
+  {id: 'great_star', feat: ['r8-newepics'], where: 'town,hall,camp', w: 1.2,
+    live: g => { const d = day(g), n = g.realm && g.realm.seed != null ? greatStarSince(g, d, 3) : null; return n != null ? {} : null; },
+    say: L('awed|Did you see it? The whole sky went white.', 'tense|Every guild in the north will be racing for that star.', 'lively|A star that size... there\'ll be skyiron in that crater.', 'wry|Somebody in Starfall is already selling claims to it.'),
+    ex: L(['Did you see the star come down?', 'Half the realm saw it. Over the Shatter, they say.'], ['Are we going after it?', 'If Osric says so. And if we\'re quick.']),
+    folk: L('A great star came down over the Shatter. My grandmother says it means a hard winter.', 'Starfall will be empty by morning. Everyone\'s gone running for it.'),
+    keeper: L('Shovels and rope sold out by dawn. A great star does that to a town.')},
+  {id: 'epic_north', feat: ['r8-newepics'], where: 'camp,town,hall', w: 1.4,
+    live: g => { const O = g.realm && g.realm.epics && g.realm.epics.on; return O && (O.id === 'starfall' || O.id === 'hoarfast') && O.sid ? {k: O.sid} : null; },
+    say: L('rush|lively|Half of Starfall running beside us. Nobody\'s waiting for anybody.', 'dugout|tense|Claim jumpers. Of course there are claim jumpers.', 'storm|tense|The plates are humming again. Get down.',
+      'starwatch|awed|The readers have every star that ever fell written down.', 'plates|awed|Every plate singing its own note. I won\'t forget that.', 'rival|wry|They staked the rim. Let them dig.',
+      'walls|tense|The glass down here is walking. Glass shouldn\'t walk.', 'strike|grim|The star punched a hole all the way down. We\'re following it.', 'lowest|awed|The kings\' lowest halls. The veins glow.',
+      'lump|triumphant|One true lump. Feel the weight of it.', 'vigil|calm|Every lamp in Frostwold lit for us. That means something.', 'sheet|tense|Nothing out here but us and the dogs.',
+      'lights|awed|They came down so low. I swear one of them looked at me.', 'cracking|tense|Black water, right behind the last sled.', 'runestone|grim|Even the rune-carvers turned back here.',
+      'cityouter|grieving|Frozen where they stood. Whole families.', 'citystair|grieving|Remember. That\'s all they wanted. Somebody to remember.', 'hungerhowe|grim|The cold pulls the warmth right out of you down there.',
+      'jarl|grim|Starved for a thousand years and still hungry.', 'frozenship|calm|A dry hold and a stove. I could kiss this ship.', 'edge|awed|The ice just ends. And the sea goes on for ever.',
+      'crowned|tense|The lights took a shape. With a crown.', 'longnight|calm|The lights are quiet. First time since we left.', 'homecoming|triumphant|Frostwold\'s lamps. Still lit. Every one.'),
+    ex: L(['rush|How far is the star?', 'Far enough that we\'d better stop talking.'], ['plates|Which note do we follow?', 'The one they all sing together.'], ['lump|Is it really skyiron?', 'Put your hand on it. Still warm.'],
+      ['sheet|How far north are we going?', 'Until there\'s no more north.'], ['citystair|What does it say?', '"Remember." Over and over.'], ['crowned|Can we even hurt it?', 'We\'re about to find out.'],
+      ['homecoming|Did they really keep them lit the whole time?', 'Every night. Sif said they would.'])},
   {id: 'epic_journey', feat: ['iq-m5-228'], where: 'hall,town,camp', w: 1.4,
     live: g => { const E = g.realm && g.realm.epics, D = (E && E.done) || {}, d = day(g) - 1; const id = Object.keys(D).filter(k => d - D[k] <= 4).sort((a, b) => D[b] - D[a])[0];
-      return id ? {road: ({karrow: 'the Long Dark', bell: 'the Bell', greenway: 'the Greenway', caravan: 'the caravan', ninth: 'the ninth level', causeway: 'the causeway', ashgate: 'the march'})[id] || 'the long road'} : null; },
+      return id ? {road: ({karrow: 'the Long Dark', bell: 'the Bell', greenway: 'the Greenway', caravan: 'the caravan', starfall: 'the starfall', hoarfast: 'the Hoarfast', ninth: 'the ninth level', causeway: 'the causeway', ashgate: 'the march'})[id] || 'the long road'} : null; },
     say: L('awed|I still see {road} when I close my eyes.', 'We came back from {road} changed. All of us.', 'wry|My boots never forgave me for {road}.', 'Nobody at home believes half of what we saw on {road}.'),
     ex: L(['Would you walk {road} again?', 'Tomorrow. Ask me again after I\'ve slept.'], ['awed|Remember the end of {road}?', 'Every step of it.'], ['What was the worst of {road}?', 'The cold. Or the waiting. Both.']),
     house: L('The Company\'s back from {road}. Cook\'s making twice the supper.', 'They say {road} was something to see.')},
@@ -1678,6 +1699,7 @@ export const FEATURES = {
   'iq-m5-332': {what: 'bonds for every member: friends made in a squad, ties grown at home in the Quarter or on a Party Finder run, a pair gone cold', topics: ['bonds_grown']},
   'moving-seat': {what: 'moving the guild\'s seat to a new one between the old lands and the north', topics: ['seat_move']},
   'emeritus-battle': {what: 'Alastair, the Master Emeritus, riding with the guild into its major battles', topics: ['emeritus_rides']},
+  'r8-newepics': {what: 'the two new northern epics: the great star seen falling, the Starfall\'s race to its heart, and the long road Beyond the Hoarfast', topics: ['great_star', 'epic_north']},
   'r8-epics': {what: 'the northern epics doubled: the new set pieces, havens, deeps and second fights of Karrowdeep, Whitecrown, the Greenway and the Lost Caravan', topics: ['epic_grown']},
   'r3-chapter': {what: 'the guild\'s chapter house in a town: new, being raised, grown and grand', topics: ['chapter_here']},
   'r3-free': {what: 'heroes in no squad set to work by the Steward, and a hero saved for the Company', topics: ['free_hands']},
@@ -1783,6 +1805,7 @@ export const SAMPLES = {
   ash_web: [{k: 'cell', cell: 'the Ash Camp at Redwater'}, {k: 'scheme', cell: 'the Ash Camp at Redwater'}, {k: 'landed'}, {k: 'broke', cell: 'the Ash Camp at Redwater'}, {k: 'herald'}, {k: 'preacher'}, {k: 'over'}],
   emeritus_rides: [{k: 'before'}, {k: 'after'}],
   seat_move: [{k: 'building'}, {k: 'convoy'}, {k: 'done'}],
+  great_star: [{}], epic_north: ['rush', 'plates', 'lump', 'lights', 'citystair', 'crowned', 'homecoming'].map(k => ({k})),
   epic_grown: [...GROWN_STAGES].map(k => ({k})),
   chapter_here: ['new', 'up', 'grown', 'grand'].map(k => ({k, place: 'Saltmere'})),
   free_hands: [{k: 'saved'}, {k: 'savedo', who: 'Wren'}, {k: 'set'}, {k: 'seto'}],
