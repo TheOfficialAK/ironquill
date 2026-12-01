@@ -46,8 +46,12 @@ export function lookOf(name, cls){
     let beard = f ? null : pick(h >>> 21, BEARD); if (old && !f && (h >>> 23) % 3 === 0) beard = 'long'; if (beard === 'braided' && cls !== 'berserker' && (h >>> 24) % 2) beard = 'full';
     L = {tone: pick(h >>> 1, TONE), face, hair, col, beard, build: pick(h >>> 25, f ? BUILD_F : BUILD_M)};
   }
+  if (cls === 'berserker' && isBrute(name)) L = Object.assign({}, L, {brute: true});      // (R6 U6: the chunky berserker, view/rig.js)
   CACHE.set(key, L); return L;
 }
+/* the chunky berserker (R6 U6, signed off 22 Nov: a mix): Brynja always, of the others about half, by a hash of the name
+   with a word of its own (so it never follows the build); it only shows while the hero is a berserker; nothing stored */
+export const isBrute = name => String(name || '').split(' ')[0] === 'Brynja' && String(name).split(' ').length === 1 || hashOf(String(name || '') + '|brute') % 100 < 50;
 /* how much of the head a headgear layer leaves bare: open (all the hair), cap (the hair below it), coif (no beard), full (nothing) */
 export const coverOf = helm => helm ? ((HERO_ART && HERO_ART.cover[helm]) || 'cap') : 'none';
 /* the person's layers under and over the clothes: {skin, hair, beard} (names in the atlas, or null) */

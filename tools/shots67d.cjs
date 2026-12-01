@@ -28,7 +28,7 @@ const FAMS = [
         for (const f of run.foes) if (f !== f0){ f.x = f.y = -99; }
         const foes = want.map((_, i) => i ? Object.assign(Object.create(Object.getPrototypeOf(f0)), f0, {id: 90000 + i}) : f0); for (const f of foes.slice(1)) run.foes.push(f);
         for (const h of run.heroes){ h.x = L.x - 1.5 + run.heroes.indexOf(h)*.7; h.y = L.y + 1.5; }
-        want.forEach((ly, i) => { const f = foes[i]; if (!f) return; f.layers = ly.slice(); f.aware = false; f.tint = null; f.glow = null; f.rank = "normal"; f.affixes = []; f.x = L.x + .5 + (i % 3)*1.5; f.y = L.y - 1.4 + Math.floor(i/3)*1.5; f.facing = -1;
+        want.forEach((ly, i) => { const f = foes[i]; if (!f) return; f.layers = ly.slice(); f.aware = true;      /* (stirred, so drawn at once: an unstirred foe fades in only while time runs, iq-m5-281) */  f.tint = null; f.glow = null; f.rank = "normal"; f.affixes = []; f.x = L.x + .5 + (i % 3)*1.5; f.y = L.y - 1.4 + Math.floor(i/3)*1.5; f.facing = -1;
           if (ly[0] === great){ f.big = gs; f.bspec = {moves: {}, size: gs}; f.x = L.x + 3.6; f.y = L.y + 2.6; } });
         run.cam = [L.x + 1.8, L.y + .6]; q.hud.modal = null; q.hud.banner = null; q.setSpeed(0); q.zoom(2.6, 'run'); await wait(4500); }, [site, looks, great, gs]);
       await p.screenshot({path: `${OUT}/${PRE}fam-${fam}.png`}); console.log(fam, 'ok'); }
