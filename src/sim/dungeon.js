@@ -121,6 +121,8 @@ function endLast(rooms, entrance, exit, vault, tiles, W, H){
    set into the wall round it, each opened to the hall by a short passage that counts as the alcove's; the way in an alcove,
    the way on the alcove across from it (on a floor's last, a larger one, the lair); a warden's floor (where.warden) the hall
    alone, the arena, and its way in. Returns {entrance, exit} */
+/* the bands whose halls have a centrepiece of their own (view/towercentre.js; a far band takes its first band's) */
+export const TOWER_BANDS_SIM = ['oathstair', 'belfries', 'gardens', 'cloisters', 'stormcrown', 'heights', 'orrery', 'shattered', 'sunward', 'crown', 'underash', 'roothalls', 'undercroft', 'orchards', 'lightless', 'lungs', 'veins', 'mirror', 'cistern', 'heart'];
 export const TOWER_HALL = {R: 15, arena: 17, alcoves: 6, ring: .58};
 function towerRooms(r, W, H, tiles, roomOf, rooms, arena, lastFloor){
   const cx = W >> 1, cy = H >> 1, R = arena ? TOWER_HALL.arena : TOWER_HALL.R;
@@ -398,9 +400,10 @@ function buildFloor(seed, floor, opts, attempt){
   const elev = GR ? new Uint8Array(W*H) : null;
   // the Unending's hall (R10): a ring of pillars round its middle; a warden's arena tiered stone ledges round its edge
   if (TWR){ const H0 = rooms[0], R = H0.round, cx = Math.floor(H0.cx), cy = Math.floor(H0.cy), mouths = rooms.slice(1).map(q => Math.atan2(q.cy - cy, q.cx - cx));
-    const AR = H0.shape === 'arena', n = AR ? 8 : 10, rr = AR ? R - 4 : Math.round(R*TOWER_HALL.ring);
+    const AR = H0.shape === 'arena', n = AR ? 8 : 12, rr = AR ? R - 4 : Math.round(R*TOWER_HALL.ring);
+    { const b0 = String(opts.where.band), b = TOWER_BANDS_SIM.includes(b0) ? b0 : b0.split(':')[1]; if (!AR && TOWER_BANDS_SIM.includes(b)) PL.put('tc_' + b, cx - 1, cy - 1, 0, {why: 'centrepiece'}); }      // the band's great piece in the hall's middle (view/towercentre.js)
     for (let k = 0; k < n; k++){ const a = (k + .5)/n*Math.PI*2; if (!AR && mouths.some(m => Math.abs(Math.atan2(Math.sin(a - m), Math.cos(a - m))) < .3)) continue;
-      const x = Math.round(cx + Math.cos(a)*rr), y = Math.round(cy + Math.sin(a)*rr); if (at(x, y) === T.FLOOR && !(stairs && Math.hypot(x - stairs[0], y - stairs[1]) < 3)) PL.put(k % 2 ? 'f_brazier_stone' : 'ipillar', x, y, 0, {why: 'loose'}); }      // (pillars and braziers in turn, the hall lit round its ring)
+      const x = Math.round(cx + Math.cos(a)*rr), y = Math.round(cy + Math.sin(a)*rr); if (at(x, y) === T.FLOOR && !(stairs && Math.hypot(x - stairs[0], y - stairs[1]) < 3)) PL.put(AR && k % 2 ? 'f_brazier_stone' : 'ipillar', x, y, 0, {why: 'loose'}); }      // (a ring of pillars round the middle; an arena's pillars and braziers in turn)
     if (AR && elev) for (let y = cy - R; y <= cy + R; y++) for (let x = cx - R; x <= cx + R; x++){ const d0 = Math.hypot(x - cx, y - cy); if (d0 > R - 2.2 && d0 <= R + .3 && roomOf[y*W + x] === 0 && Math.abs(Math.atan2(y - cy, x - cx) - mouths[0]) > .35) elev[y*W + x] = 1; } }
   const whole = (rm, doors) => { const st = doors.find(([x, y]) => at(x, y) === T.FLOOR && !solid.has(key(x, y)) && ownCell(rm, x, y)); if (!st) return false;      // one door reaches every floor cell (water never cuts a room in two), over the room's own floor (iq-m5-130)
     const seen = new Set([key(st[0], st[1])]), q = [st];

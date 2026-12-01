@@ -29,7 +29,7 @@ import { MARKS, marksOf } from './ascension.js';
 const perkList = h => (h.perks || []).map(k => [k, LV_PERKS]).concat((h.marks || marksOf(h)).map(k => [k, MARKS]));
 import { buildHall } from './hallgrid.js';
 import { WARD_SAY, WAR_SAY } from './talkbank.js';      // the Steward's party's words in a raid (iq-m5-218)
-import { statsFor, layersFor, monKey, champName, ELEMENT, AFFIX, FAMILIES, bossAdd, SIGS, LT_MOVES, LT_HP, MASTER_HP } from './monsters.js';
+import { ROLEBODY, statsFor, layersFor, monKey, champName, ELEMENT, AFFIX, FAMILIES, bossAdd, SIGS, LT_MOVES, LT_HP, MASTER_HP } from './monsters.js';
 import { isOpenAir } from './settings.js';      // (the forest spirits' sun, iq-m5-081)
 import { rollGem, gemName } from './forge.js';
 import { heatRun, HEAT_HOOKS, heatInfo } from './heat.js';
@@ -288,7 +288,7 @@ export function newRun(opts){
   // boss strength by grade (tuned so a party that knows the bosses wins about 4 in 5); test runs without a site keep the M1 tuning
   run.gfind = opts.level ? GRADES[Math.max(1, Math.min(10, run.grade))].find || 1 : 1;      // legendary and ancestral finds more often at Grades IX and X (M6.5, m2 A)
   run.bossF = opts.bossF != null ? opts.bossF : opts.level ? GRADES[Math.max(1, Math.min(10, run.grade))].bossF : 1;
-  { const Gr = opts.level ? GRADES[Math.max(1, Math.min(10, run.grade))] : {}; run.foeK = Gr.foeK || 1; run.xpK = Gr.xpK || 1; }      /* the top grades' floors harder and paying more XP (the road to 100 shortened, 30 Nov) */
+  { const Gr = opts.level ? GRADES[Math.max(1, Math.min(10, run.grade))] : {}; run.foeK = (Gr.foeK || 1)*(opts.where && opts.where.band && !opts.where.warden ? TOWER_FOE : 1); run.xpK = Gr.xpK || 1; }      /* the top grades' floors harder and paying more XP (the road to 100 shortened, 30 Nov) */
   run.pages = rollPages(opts.guild);      // the Armourer's Roll's filled pages (iq-m5-199)
   run.kitMatch = !!opts.level;      // masters meet the expected kit and half the gap (3B, iq-m5-170); test runs without a site keep the M1 tuning
   run.useSkills = !!opts.level && !opts.noSkills;                    // skills (iq-m5-015) on real contracts; test runs keep the M1 tuning
@@ -2725,6 +2725,10 @@ function foeAct(run, f){
    What a role does beyond hitting: casters mark the ground, healers mend their side from behind it, summoners call up
    lesser things; and what the elite affixes add (shields that come back, blinking behind the line). Returns true when
    the monster spent its tick on that. */
+/* a family with no lesser kin of its own in MINION (the tower's families, R10) raises its own smallest kind, else its
+   summoner's look: never a look with no body (a summon at Spire floor 33 crashed statsFor) */
+const TOWER_FOE = 1.3;      // the Unending's round halls a little harder (they won twelve in twelve, R10; a nudge, not tuned to the point)
+const kinMinion = m => { const L = (ROLEBODY[m.fam] || {}).skirmisher || []; return {fam: m.fam, look: L.length ? L[L.length - 1] : m.look, role: 'skirmisher'}; };
 const MINION = {undead: {fam: 'undead', look: 'mites', role: 'skirmisher'}, cultist: {fam: 'undead', look: 'skel', role: 'skirmisher'}, beast: {fam: 'beast', look: 'rats', role: 'skirmisher'},
   construct: {fam: 'construct', look: 'shards', role: 'skirmisher'}, fungal: {fam: 'fungal', look: 'spores', role: 'skirmisher'}, drowned: {fam: 'drowned', look: 'eels', role: 'skirmisher'}, fey: {fam: 'fey', look: 'wisps', role: 'skirmisher'}, demon: {fam: 'demon', look: 'imps', role: 'skirmisher'},
   barrow: {fam: 'barrow', look: 'wight', role: 'skirmisher'}, sylvan: {fam: 'beast', look: 'wolf', role: 'skirmisher'}, bound: {fam: 'bound', look: 'stormsp', role: 'skirmisher'}, troll: {fam: 'troll', look: 'troll', role: 'skirmisher'},
@@ -2817,7 +2821,7 @@ function monsterAct(run, f, k, heroes, tgt){
   }
   // summons: two per summoner and four in a fight at most, so the heroes keep room to move (iq-m5-013)
   if (f.role === 'summoner' && f.roleCD <= 0){ const mine = run.foes.filter(q => q.alive && q.summoned === f.id).length, all = run.foes.filter(q => q.alive && q.minion).length;
-    if (mine < 2 && all < 4){ f.roleCD = 10 + run.mr.range(0, 3); f.anim.cast = .7; const base = Object.assign({el: f.m.el, head: 0}, MINION[f.m.fam]);
+    if (mine < 2 && all < 4){ f.roleCD = 10 + run.mr.range(0, 3); f.anim.cast = .7; const base = Object.assign({el: f.m.el, head: 0}, MINION[f.m.fam] || kinMinion(f.m));
       for (let i = 0; i < 2 && mine + i < 2 && all + i < 4; i++){ const a = run.mr.range(0, 6.28), nx = f.x + Math.cos(a)*.8, ny = f.y + Math.sin(a)*.8;
         const at = i < TAC.place.n ? placeAdd(run, f, false, run.mr, (x, y) => passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y)) : null;      // from Grade III one rises by the back line (iq-m5-175)
         const sx = at ? at[0] : passable(run.d, Math.floor(nx), Math.floor(ny), run.gateOpen) ? nx : f.x, sy = at ? at[1] : sx === nx ? ny : f.y;

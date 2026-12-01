@@ -6,7 +6,7 @@
    Baked once a floor into sectors (screen pixels about the hall's middle), each drawn in the depth order. View only. */
 import { ringTile, fixtureKinds, ringHash, STYLES } from './wallart.js';
 
-const RING = {inner: .35, thick: 1.2, sectors: 72, every: 3};      // the face that far past the floor's last cells' middles; its thickness; sectors; a fixture every third tile at most
+const RING = {inner: .35, thick: 1.2, sectors: 72, every: 3, tall: 1.5};      // tall: the far arc a storey and a half, a tower's inside (the main session)      // the face that far past the floor's last cells' middles; its thickness; sectors; a fixture every third tile at most
 const TW = 16, TH = 8, iso = (x, y) => [(x - y)*TW, (x + y)*TH];
 const hx = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const rgb = c => `rgb(${c.map(v => Math.round(v)).join(',')})`;
@@ -26,7 +26,7 @@ export function ringOf(run, d){ const H0 = d && d.rooms && d.rooms[0]; if (!H0 |
   K = {R, cx, cy, Ri, Ro, gaps, off, skip, sec: null, style: null}; BAKED.set(d, K); return K; }
 
 /* the sectors, baked for this wall style: [{cv, ox, oy, key, back, mx, my}] in pixels from the hall's middle */
-export function ringSectors(K, style, WALL, CUT){
+export function ringSectors(K, style, WALL0, CUT){ const WALL = Math.round(WALL0*RING.tall);
   if (K.sec && K.style === style) return K.sec; const S = STYLES[style]; if (!S) return null;
   const Rm = S.ramp.map(hx), MORT = S.mortar ? hx(S.mortar) : Rm[4];
   const run = Math.round(Math.PI*K.Ri)*32, tiles = run/32, step = 2*Math.PI/run, kinds = fixtureKinds(style), tot = kinds.reduce((a, [, w]) => a + w, 0);

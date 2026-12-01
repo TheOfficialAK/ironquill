@@ -176,6 +176,7 @@ export const BEDS = {f_bunk: 'slept in, a hero or a helper at night', f_cot: 'la
   loftbed: 'slept in up on the loft, its sleeper climbing the ladder at bedtime (iq-m5-336a)',   kingbed: 'slept in by Alastair and Jasmine (iq-m5-321)', childbed: 'slept in by Jovane',   cot: 'lain in (the 3D cot)', bedroll: 'slept in (the 3D bedroll)', couch: 'lain on for a massage', f_massage: 'lain on for a massage', litter: 'the wounded carried and laid on it', leanto: 'slept under, two bedrolls beneath it'};
 /* drawn things only to look at (nobody would use them; the reasons said) */
 export const EXEMPT = {
+  ...Object.fromEntries('oathstair belfries gardens cloisters stormcrown heights orrery shattered sunward crown underash roothalls undercroft orchards lightless lungs veins mirror cistern heart'.split(' ').map(b => ['tc_' + b, 'the centrepiece of a band\'s round hall in the Unending: fought round, looked at, never used'])),      // (R10)
   // R1's dungeon pieces whole: barriers worked through the puzzles' own staging, traps sprung by the sim, set pieces looked at
   ...Object.fromEntries(['gate2', 'gate3', 'gate4', 'gate5', 'gate6'].map(id => [id, 'a puzzle\'s gate: worked at through the puzzle\'s own staging, then walked through'])),
   trapspikes: 'a trap: stepped on unawares, never used', trapblade: 'a trap: stepped on unawares, never used', trapdarts: 'a trap: stepped on unawares, never used',

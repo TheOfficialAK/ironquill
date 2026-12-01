@@ -12,6 +12,7 @@ import { heatCardLine } from '../sim/heat.js';
 
 import { wxMods } from '../sim/run.js';
 import { HOUR } from '../sim/realm.js';
+import { climbStages } from '../sim/climb.js';      // the tower's wardens by floor (R10)
 
 const WX_OLD = {rain: 'drip', snow: 'frost', wind: 'draft'};
 /* the weather below ground in words, made from what it does in the fight (sim/run.js wxMods): its cause, then each of its
@@ -36,8 +37,11 @@ const roman = n => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 
 /* the card's lines, top to bottom */
 export function cardLines(run){
   const out = [];
-  out.push({text: `GRADE ${roman(run.grade)}  ·  FLOOR ${(run.floorIdx || 0) + 1}  ·  ${insideTime(run.t)}`, col: 'gold', tip: 'dungeonFloor', head: true});
-  if (run.deathmarkOn) out.push({text: run.d && run.d.lastFloor ? 'The master waits on this floor: a Deathmark fight' : 'The master waits deeper: a Deathmark fight', col: 'red', tip: 'deathmark'});
+  const TWR = run.where && run.where.band && run.where.n ? run.where : null;      // a floor of the Unending: its own number and its band's warden (R10)
+  out.push({text: `GRADE ${roman(run.grade)}  ·  FLOOR ${TWR ? TWR.n : (run.floorIdx || 0) + 1}  ·  ${insideTime(run.t)}`, col: 'gold', tip: 'dungeonFloor', head: true});
+  if (TWR){ const wn = Math.ceil(TWR.n/10)*10, W = climbStages(TWR.way, wn, wn)[0], who = (W && W.boss && W.boss.name) || 'The warden';
+    out.push(TWR.warden ? {text: `${who} waits here: a Deathmark fight`, col: 'red', tip: 'deathmark'} : {text: `${who} waits ${TWR.way === 'roots' ? 'deeper' : 'higher'}`, col: 'dim', tip: 'dungeonMaster'}); }
+  else if (run.deathmarkOn) out.push({text: run.d && run.d.lastFloor ? 'The master waits on this floor: a Deathmark fight' : 'The master waits deeper: a Deathmark fight', col: 'red', tip: 'deathmark'});
   else out.push({master: true, col: 'dim', tip: 'dungeonMaster'});
   if (run.heat && run.heat.n) out.push({text: heatCardLine(run.heat), col: 'gold', tip: run.heat.rift ? 'rift' : 'heat'});
   const wx = wxCardLine(run.weather); if (wx) out.push({text: wx, col: 'dim', tip: 'dungeonWeather'});

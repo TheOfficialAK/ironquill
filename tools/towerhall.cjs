@@ -15,7 +15,7 @@ const [DIR, PORT, LIST] = [process.argv[2], process.argv[3] || '8873', process.a
       const S = C.climbStages(way, +n, +n)[0], seed = 4711, grade = S.grade || 8, master = S.k === 'master';
       const site = {id: 'shot:' + way + n, grade, kind: 'mine', terrain: 'peaks', fams: S.fams, set: S.set};
       let bosses = null; if (master){ let f = M.bossSpec(Object.assign({}, site, {family: S.boss.fam, fams: [S.boss.fam].concat(S.fams)})); f = Object.assign({}, f, {name: S.boss.name}, S.boss.art ? {layers: [S.boss.art], size: S.boss.size} : S.boss.mirror ? {mirror: true, size: 1} : {}); bosses = {final: f, lts: []}; }
-      const run = q.testRun({seed, site: 'palewatch', name: S.name, entName: S.name, level: S.level, grade, floors: 1, grand: 2, sprawl: true, weather: null, pzAvoid: [], monsters: M.epicRoster(S.fams, grade, seed), bosses, finalBoss: master ? 'boss' : 'gravecaller', deathmark: master, where: {kind: 'mine', set: S.set, terrain: 'peaks', band: S.band, warden: master || undefined}});
+      const run = q.testRun({seed, site: 'palewatch', name: S.name, entName: S.name, level: S.level, grade, floors: 1, grand: 2, sprawl: true, weather: null, pzAvoid: [], monsters: M.epicRoster(S.fams, grade, seed), bosses, finalBoss: master ? 'boss' : 'gravecaller', deathmark: master, where: {kind: 'mine', set: S.set, terrain: 'peaks', band: S.band, warden: master || undefined, way, n: +n}});
       run.site = null; q.setSpeed(0); const H0 = run.d.rooms[0], hx = H0.cx, hy = H0.cy;
       const R0 = H0.round || 15, bx = hx - R0*.5, by = hy - R0*.5; for (const [k, h] of run.heroes.entries()){ h.x = bx + 1 + (k % 2)*1.4; h.y = by + 2 + (k >> 1)*1.2; }
       for (const f of run.foes) if (Math.hypot(f.x - hx, f.y - hy) < 9){ f.aware = false; }

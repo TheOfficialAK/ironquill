@@ -251,7 +251,7 @@ export function dungeonDress(d, where){
     for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++) if (inR(x, y) && standOK[y*W + x] === 2) mark(x, y, 0); }
   // the Unending's round hall (R10): the band's three pieces stood round the hall's back arc and in its alcoves, the lair
   // too, a few cells apart, each against the curved wall and turned into the hall (view/towerdress.js)
-  { const TB = TOWER_BANDS[got.kind.slice(3)]; if (got.kind.startsWith('tw_') && TB) towerPieces(d, TB, standOK, at, got); }
+  { const TB = TOWER_BANDS[got.kind.slice(3)]; if (got.kind.startsWith('tw_') && TB) towerPieces(d, TB, standOK, at, got, got.kind.slice(3)); }
   // the flat dressing, round what stands
   for (const rm of d.rooms){ if (rm.type === 'vault') continue; const inR = (x, y) => x >= 0 && y >= 0 && x < W && y < H && d.roomOf[y*W + x] === rm.id;
     for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++){ const i = y*W + x; if (!inR(x, y) || clear[i]) continue;
@@ -332,9 +332,10 @@ function placeGroups(d, rm, R, inR, standOK, at, seed, got, giant){
 }
 /* the band's pieces round a tower floor: free back-wall cells (standOK 1) taken in turn by angle round the hall's middle,
    each at least TOWER_GAP cells from the last, the pieces in turn; an alcove takes one */
-const TOWER_GAP = 5;
-function towerPieces(d, TB, standOK, at, got){
+const TOWER_GAP = 3;
+function towerPieces(d, TB, standOK, at, got, band){
   const W = d.W, H0 = d.rooms[0], cx = H0.cx, cy = H0.cy, taken = [], cells = [];
+  if (H0.shape !== 'arena') got.models.push({type: 'tc_' + band, v: 0, x: Math.floor(cx) - 1, y: Math.floor(cy) - 1, w: 3, h: 3, dress: true, group: 0, id: 'tc'});      // the band's centrepiece, where the sim stands it solid (sim/dungeon.js, view/towercentre.js)
   for (let i = 0; i < standOK.length; i++) if (standOK[i] === 1) cells.push(i);
   cells.sort((a, b) => Math.atan2(Math.floor(a/W) - cy, a % W - cx) - Math.atan2(Math.floor(b/W) - cy, b % W - cx));
   let k = 0; const alc = new Set();
