@@ -726,7 +726,7 @@ function restAfter(g, O){ if (O.refill){ O.refill = false; for (const b of BUDGE
 /* a stretch of grand dungeon in the epic's own setting: its families, the master at the bottom where the stage has one */
 export function epicDeepOpts(g){
   const O = epicOn(g); if (!O || !O.cur || O.cur.k !== 'deep') return null;
-  const P = EPICS[O.id], S = P.stages[O.si], CD = P.kind === 'climb' && CLIMB.deep ? CLIMB.deep(S) : null, lv = CD ? CD.level : Math.max(P.level, coLevel(g)), seed = O.cur.seed, grade = CD ? CD.grade : P.grade;      /* (a climb's floor its own grade and level, R10) */
+  const P = EPICS[O.id], S = P.stages[O.si], CD = P.kind === 'climb' && CLIMB.deep ? CLIMB.deep(S) : null, lv = CD ? CD.level : Math.max(S.level || P.level, coLevel(g)), seed = O.cur.seed, grade = CD ? CD.grade : S.grade || P.grade;      /* (a stage at its own grade: a hero's own quest's mythic ending, sim/ownquest.js AS7) */      /* (a climb's floor its own grade and level, R10) */
   const Wh = Object.assign({kind: 'mine', terrain: 'peaks', region: 'frostspine'}, P.where || {}, S.where || {});      // (each epic's own country under its deeps, iq-m5-219)
   const set = SETTINGS[S.set || P.set] ? S.set || P.set : 'mine', fams = (S.fams || P.fams || []).filter(f => (MON.FAMILIES || {})[f] || f === 'construct' || f === 'drowned');
   const site = {id: 'epic:' + O.id + ':' + S.id, name: S.name, grade, level: lv, kind: Wh.kind, set, terrain: Wh.terrain, region: Wh.region, fams: fams.length ? fams : ['construct', 'beast', 'gloom'], floors: S.floors || 1};

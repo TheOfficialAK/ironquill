@@ -762,6 +762,14 @@ export const TOPICS = [
     folk: L('height|They say one of the «G» has learned all there is to learn.', 'ascended|One of the «G» came back from the north Ascended. Like in the old songs.', 'ranks|That Ascended one of the «G», you can tell them by how they walk.'),
     keeper: L('ascended|An Ascended hero, at my tables! Sit, sit.', 'ranks|The Ascended one drinks here, you know. Good for trade.'),
     house: L('height|The Steward has started a new page in the roll for {who}.', 'ascended|The Steward wrote "Ascended" in the roll in his best hand.', 'ranks|Another rank for {who}. The Steward keeps a tally.')},
+  {id: 'own_far', feat: ['as4-as7'], where: 'town,hall,camp', w: .7,      /* a hero's own quest past the old ending: beyond the Hoarfast in the Long Night (AS4), down into a mythic dungeon of Grade IX or X (AS7) (sim/ownquest.js endingOf) */
+    live: g => { const E = g.realm && g.realm.epics, id = E && E.on && String(E.on.id); if (!id || !id.startsWith('own:')) return null; const n = id.slice(4), h = g.heroes[n], L = h && h.asc && h.asc.q && h.asc.q.latch; if (!L) return null;
+      return L.myth ? {k: 'myth', who: n} : L.beyond ? {k: 'beyond', who: n} : null; },
+    say: L('beyond|tense|Out past the Hoarfast in the Long Night. For {who}. I would not do it for anyone else.', 'beyond|awed|The lights came down low enough to touch. {who} did not even look up.', 'beyond|grim|There is nothing past the last stone but the cold and whatever {who} came for.', 'beyond|wry|Further north than the maps. {who} keeps saying it is not much further.',
+      'myth|tense|This is not where the old stories ended. {who}\'s goes deeper.', 'myth|awed|A mythic hall, for one hero\'s own road. {who} must have been owed something.', 'myth|grim|Whatever followed {who} all these years lives down here.', 'myth|proud|We go down with {who}. All of us. That was never in question.'),
+    ex: L(['beyond|How far past the Hoarfast are we?', 'Past the last stone. Ask {who}, not me.'], ['myth|Did {who} know it would lead here?', 'I think {who} has always known.'], ['myth|Are we ready for this?', 'For {who}? We had better be.']),
+    folk: L('beyond|The «G» went out on the ice in the Long Night with one of their own. Nobody goes out there.', 'myth|They say one of the «G» has a road that ends in the mythic deeps.'),
+    house: L('beyond|The Steward has had the furs out and aired twice this week.', 'myth|The Steward has stopped writing in the ledger until they are home.')},
   {id: 'ash_web', feat: ['iq-m5-346'], where: 'town,hall,camp', w: .8,      /* the Cult's web (sim/ashcult.js, iq-m5-346): a cell near, a scheme under way, one landed, a Herald fallen, the Preacher hunted */
     live: (g, o) => { const A = g.realm && g.realm.ash; if (!A || !A.heralds) return null; const d = day(g), H = Object.values(A.heralds), S = (A.schemes || []);
       if (A.over != null) return d - A.over <= 6 ? {k: 'over'} : null;
@@ -1787,6 +1795,7 @@ export const FEATURES = {
   'r10-foot': {what: 'The other guilds\' pavilions at the Foot of the Unending, each its own by the guild\'s ways', topics: ['foot_pavilions']},
   'r10-together': {what: 'A climb of several guilds: waiting in the room, on the stair together, a record shared, a rival higher', topics: ['climb_together']},
   'r10-finale': {what: 'The finale played and the Unending risen at the Ashgate: the news fresh, then the tower standing', topics: ['unending_rose']},
+  'as4-as7': {what: 'A hero\'s own quest past its old ending: beyond the Hoarfast in the Long Night, or down into a mythic dungeon of Grade IX or X', topics: ['own_far']},
   'r9-ascension': {what: 'Ascension from 100: a hero at the height of their craft, one Ascended after their own quest, one climbing the ranks', topics: ['ascended']},
   'iq-m5-346': {what: 'the Ashen Cult\'s web: its cells on the map, their schemes stopped or landed, a Herald fallen, the Ash Preacher hunted', topics: ['ash_web']},
   'iq-m5-337a': {what: 'other guilds\' calls in one place, the Steward answering them, and hostile guilds raiding the hall together', topics: ['joint_raid', 'steward_calls', 'calls_board', 'open_call', 'steward_joined', 'joint_raid_after']},
@@ -1951,6 +1960,7 @@ export const SAMPLES = {
   climbing: [{k: 'on', way: 'the Spire', n: '3'}, {k: 'record', floor: '14'}, {k: 'warden', floor: '20'}],
   tower_turned: [{k: 'turned'}, {k: 'far', floor: '114'}],
   tower_title: [{k: 'titled', who: 'Wren', title: 'the Cloudwalker', way: 'the Spire'}],
+  own_far: [{k: 'beyond', who: 'Brann'}, {k: 'myth', who: 'Brann'}],
   foot_pavilions: [{k: 'raider', guild: 'Blackhorn'}, {k: 'trader', guild: 'Blackhorn'}, {k: 'builder', guild: 'Blackhorn'}, {k: 'glory', guild: 'Blackhorn'}],
   climb_together: [{k: 'room', guild: 'Blackhorn'}, {k: 'with', guild: 'Blackhorn'}, {k: 'shared', guild: 'Blackhorn', floor: '14'}, {k: 'rivals', guild: 'Blackhorn', floor: '22'}],
   ascended: [{k: 'height', who: 'Brann'}, {k: 'ascended', who: 'Wren'}, {k: 'ranks', who: 'Odrin'}],
