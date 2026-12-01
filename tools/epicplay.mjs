@@ -14,7 +14,7 @@ export async function play(o = {}){
   const G = M.G, Tr = M.Tr, Co = M.Co, CT = M.Ct, CL = await imp('src/sim/classes.js');
   if (String(id).startsWith('own:')){ const n = id.slice(4); if (!g.heroes[n]){ g.heroes[n] = {cls: 'cleric', lv: 100, xp: 0, perks: [], traits: [], gear: {}, mood: .1, duty: 'party'}; Co.fixCompany(g).members.push(n); } for (const h of Object.values(g.heroes)) h.lv = 100; g.heroes[n].asc = {at: RE.dayNo(g), rank: 0, marks: []}; EP.fixEpics(g); }      // a hero's own quest (R9): at the height of their craft
   const CLB = String(id).startsWith('climb:') ? {way: id.slice(6), from: o.from || 1, mod: await imp('src/sim/climb.js'), U: await imp('src/sim/unending.js'), EG: await imp('src/sim/endgame.js')} : null;      // the Unending's climbs (R10)
-  if (CLB){ const Ee = CLB.EG.fixEnd(g); for (const [k] of CLB.EG.NEEDS) Ee.met[k] = 1; Ee.done = 1; g.clock = Math.max(g.clock || 0, 3*RE.DAY); CLB.U.unendingDay(g); EP.fixEpics(g); }
+  if (CLB){ const Ee = CLB.EG.fixEnd(g); for (const [k] of CLB.EG.NEEDS) Ee.met[k] = 1; Ee.done = 1; g.clock = Math.max(g.clock || 0, 3*RE.DAY); CLB.U.unendingDay(g); if (CLB.from > 1){ const U = CLB.U.fixUnending(g); U.bands = {[CLB.way]: Array.from({length: Math.floor((CLB.from - 1)/10)}, (_, i) => i + 1)}; } EP.fixEpics(g); }
   const E0 = EP.EPICS[id], lv = o.level || (String(id).startsWith('own:') || CLB ? 100 : E0.level + 2);
   for (const [nm, h] of Object.entries(g.heroes)){ h.lv = lv; h.xp = 0; h.gear = I.starterKit(RNG.rng(RNG.hashSeed('epicplay', nm, seed)), h.cls, lv - 1); }
   Object.assign(g.realm, {rank: ['F', 'E', 'D', 'C', 'B', 'A', 'S'][Math.min(6, E0.grade - 1)], renown: 90000}); g.gold = 400000;
@@ -62,7 +62,7 @@ export async function play(o = {}){
   rec.clock0 = g.clock; const xs0 = Object.fromEntries(C.members.map(m => [m, (g.heroes[m] || {}).lv])), ren0 = g.realm.renown, gold0 = g.gold;
   let lastEv = g.clock, prevKey = '', st0 = g.clock, si0 = -1; const STEP = 10;
   for (let t = 0; t < 400000 && E.on; t++){
-    const O = E.on; if (O.si !== si0){ if (si0 >= 0) rec.stages.push({si: si0, name: (E0.stages[si0] || {}).name, min: Math.round((g.clock - st0)/60)}); si0 = O.si; st0 = g.clock; }
+    const O = E.on; if (O.si !== si0){ if (si0 >= 0) rec.stages.push({si: si0, name: (EP.EPICS[id].stages[si0] || {}).name, min: Math.round((g.clock - st0)/60)}); si0 = O.si; st0 = g.clock; }
     if (O.cur && O.cur.k === 'card' && !O.cur.answer){ rec.cards.push(O.cur.card + ':' + O.cur.def); EP.answerCard(g, o.leave && O.cur.card === 'stop' && O.cur.haven && !rec.left ? (rec.left = 'leave') : null); }
     // the director's promise: a stretch of a trek's leg with nothing in it stays under EPIC_TUNE.dull
     if (O.cur && O.cur.k === 'scene' && O.cur.kind === 'leg' && O.cur.o.id + O.cur.at !== prevKey){ prevKey = O.cur.o.id + O.cur.at; const B = O.cur.o.spec.beats.any; let gap = 0;
@@ -78,7 +78,7 @@ export async function play(o = {}){
   }
   if (E.on && !CLB) rec.faults.push(`the epic never ended (stuck at stage ${E.on.si}, ${E.on.cur && E.on.cur.k})`);
   if (CLB) rec.climb = CLB.mod.climbRecords(g);
-  if (si0 >= 0) rec.stages.push({si: si0, name: (E0.stages[si0] || {}).name, min: Math.round((g.clock - st0)/60)});
+  if (si0 >= 0) rec.stages.push({si: si0, name: (EP.EPICS[id].stages[si0] || {}).name, min: Math.round((g.clock - st0)/60)});
   rec.hours = (g.clock - rec.clock0)/RE.HOUR; rec.realMin = (g.clock - rec.clock0)/1.5/60;
   rec.renown = g.realm.renown - ren0; rec.gold = g.gold - gold0; rec.done = !!E.done[id]; rec.dull = dull; rec.levels = C.members.map(m => `${m.split(' ')[0]} ${xs0[m]}→${(g.heroes[m] || {}).lv}`);
   rec.paid = (E.done[id] && g.realm.epics) ? null : null; rec.end = g.realm.trip.place; rec.feed = g.realm.feed.slice(-6).map(f => f.text);

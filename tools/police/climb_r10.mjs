@@ -6,7 +6,7 @@
 import { F } from './lib.mjs';
 const imp = p => import(new URL('../../' + p, import.meta.url));
 const A0 = 'the climb';
-async function mods(){ return {C: await imp('src/sim/climb.js'), U: await imp('src/sim/unending.js'), EP: await imp('src/sim/epic.js'), EG: await imp('src/sim/endgame.js'), G: await imp('src/sim/guild.js'), HOOK: await imp('src/sim/ownhook.js')}; }
+async function mods(){ return {C: await imp('src/sim/climb.js'), U: await imp('src/sim/unending.js'), EP: await imp('src/sim/epic.js'), EG: await imp('src/sim/endgame.js'), G: await imp('src/sim/guild.js'), HOOK: await imp('src/sim/ownhook.js'), HZ: await imp('src/sim/towerhaz.js'), MON: await imp('src/sim/monsters.js'), SET: await imp('src/sim/settings.js')}; }
 export function judge(M, o = {}){ const out = [], e = (m, w) => out.push(F('error', A0, m, w || 'src/sim/climb.js'));
   for (const way of Object.keys(M.C.WAYS)){ const S = M.C.climbStages(way, 1, 30), fl = S.filter(s => s.k !== 'haven');
     fl.forEach((s, i) => { if (s.n !== i + 1) e(`${way}: floor ${i + 1} is missing or out of order.`);
@@ -14,6 +14,12 @@ export function judge(M, o = {}){ const out = [], e = (m, w) => out.push(F('erro
       if ((s.k === 'master') !== (s.n % 10 === 0)) e(`${way}: floor ${s.n} ${s.k === 'master' ? 'is a warden\'s hall off the tenth' : 'is the tenth with no warden'}.`);
       const want = Math.min(3, Math.ceil(s.n/10)); if ((s.conds || []).length !== want) e(`${way}: floor ${s.n} has ${(s.conds || []).length} conditions, not ${want}.`); });
     for (const n of [5, 10, 15, 20, 25, 30]){ const i = S.findIndex(s => s.id === 'f' + n); if (!S[i + 1] || S[i + 1].k !== 'haven') e(`${way}: no landing after floor ${n}.`); } }
+  // the bands: each its hazard played and drawn, its families and setting real, its warden of its own
+  const fs = o.fs, drawn = fs ? fs.readFileSync(new URL('../../src/view/towerfx.js', import.meta.url), 'utf8') : '';
+  for (const [way, L] of Object.entries(M.C.BANDS)) for (const B of L){ if (!M.HZ.HZ[B.hz]) e(`${B.name}: its hazard ${B.hz} is not played.`, 'src/sim/towerhaz.js');
+    for (const f of B.fams) if (!M.MON.FAMILIES[f]) e(`${B.name}: no family ${f}.`); if (!M.SET.SETTINGS[B.set]) e(`${B.name}: no setting ${B.set}.`);
+    if (!B.warden || !B.warden.name || !M.MON.FAMILIES[B.warden.fam]) e(`${B.name}: its warden has no name or family.`); }
+  if (fs) for (const k of (fs.readFileSync(new URL('../../src/sim/towerhaz.js', import.meta.url), 'utf8').match(/kind: '([a-z]+)', shape/g) || []).map(q => q.slice(7, -8))) if (!drawn.includes(`'${k}'`)) e(`the hazard's mark ${k} has no look of its own.`, 'src/view/towerfx.js');
   // the sim: the tower stands, a warden felled opens its band, a floor reached is the record
   const g = M.G.newGuild(), E = M.EG.fixEnd(g); for (const [k] of M.EG.NEEDS) E.met[k] = 1; E.done = 1; g.clock = 3*1200;
   if (!M.U.towerOpen(g)) return out.concat([F('error', A0, 'the tower does not stand the day after the end game was met: the climb could not be checked.', 'src/sim/unending.js')]);
@@ -27,7 +33,7 @@ export function judge(M, o = {}){ const out = [], e = (m, w) => out.push(F('erro
   g.realm.epics.on = {id}; const holds = o.holds || M.EP.epicHolds; if (holds(g)) e('a climb holds the whole game while you are away; only the climb should wait.', 'src/sim/epic.js epicHolds');
   if (!M.EP.climbHeld(g)) e('a climb under way is not held while you are away.', 'src/sim/epic.js climbHeld');
   return out; }
-export async function data(){ const M = await mods(), out = judge(M);
+export async function data(){ const M = await mods(), out = judge(M, {fs: await import('node:fs')});
   return out.length ? out : [F('note', A0, 'floors a level apart, landings every fifth, wardens every tenth, conditions by band; a felled warden opens its band; a climb holds only itself while away.', 'src/sim/climb.js')]; }
 export async function canary(){ const M = await mods(), out = [];
   if (!judge(M, {after: () => {}}).length) out.push(F('error', 'canary', 'the climb: a felled warden that opens nothing was not caught.', 'tools/police/climb_r10.mjs'));

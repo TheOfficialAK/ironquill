@@ -478,7 +478,7 @@ export function epicDeepOpts(g){
   const O = epicOn(g); if (!O || !O.cur || O.cur.k !== 'deep') return null;
   const P = EPICS[O.id], S = P.stages[O.si], CD = P.kind === 'climb' && CLIMB.deep ? CLIMB.deep(S) : null, lv = CD ? CD.level : Math.max(P.level, coLevel(g)), seed = O.cur.seed, grade = CD ? CD.grade : P.grade;      /* (a climb's floor its own grade and level, R10) */
   const Wh = Object.assign({kind: 'mine', terrain: 'peaks', region: 'frostspine'}, P.where || {}, S.where || {});      // (each epic's own country under its deeps, iq-m5-219)
-  const set = SETTINGS[S.set || P.set] ? S.set || P.set : 'mine', fams = (P.fams || []).filter(f => (MON.FAMILIES || {})[f] || f === 'construct' || f === 'drowned');
+  const set = SETTINGS[S.set || P.set] ? S.set || P.set : 'mine', fams = (S.fams || P.fams || []).filter(f => (MON.FAMILIES || {})[f] || f === 'construct' || f === 'drowned');
   const site = {id: 'epic:' + O.id + ':' + S.id, name: S.name, grade, level: lv, kind: Wh.kind, set, terrain: Wh.terrain, region: Wh.region, fams: fams.length ? fams : ['construct', 'beast', 'gloom'], floors: S.floors || 1};
   let monsters = null; try { monsters = MON.epicRoster ? MON.epicRoster(site.fams, grade, seed) : MON.directorRoster(g, site, seed); } catch (e) { monsters = null; }
   if (monsters && !monsters.champ) monsters.champ = null;
@@ -490,7 +490,7 @@ export function epicDeepOpts(g){
     deathmark: S.k === 'master', lts: NF > 1 ? lts : null, name: S.name, site: null, ent: 0, entName: S.name,
     monsters: monsters || undefined, weather: W, bosses: final ? {final, lts: []} : null, daylight: false,
     temperament: (g.charter || {}).temperament || 'Steady', remember: Math.min(3, O.remember[O.si] || 0), survey: false, meet: null,
-    where: {kind: Wh.kind, set, terrain: Wh.terrain, region: Wh.region}, pzAvoid: [], ladder: CD && CD.heat ? applyHeat(planLadder({grade, floors: NF, seed, site: site.id}), CD.heat, NF, seed) : null, heat: CD ? CD.heat : null, quest: null, lantern: O.bud.light >= EPIC_TUNE.low && (P.kit || []).includes('lantern'),      // (the epic's own setting and puzzles, sim/settings.js; lanterns up, the Lightless pull their blows: sim/epicfoes.js)
+    where: {kind: Wh.kind, set, terrain: Wh.terrain, region: Wh.region}, pzAvoid: [], ladder: CD ? Object.assign(CD.heat ? applyHeat(planLadder({grade, floors: NF, seed, site: site.id}), CD.heat, NF, seed) : planLadder({grade, floors: NF, seed, site: site.id}), {hz: CD.hz}) : null, heat: CD ? CD.heat : null, quest: null, lantern: O.bud.light >= EPIC_TUNE.low && (P.kit || []).includes('lantern'),      // (the epic's own setting and puzzles, sim/settings.js; lanterns up, the Lightless pull their blows: sim/epicfoes.js)
     epic: {id: O.id, stage: S.id, master: S.k === 'master', light: O.bud.light, kit: kitOf(P, S)}};
 }
 /* a deep has been played and settled (main.js settleRun then sim/trip.js tripBack hands it here) */

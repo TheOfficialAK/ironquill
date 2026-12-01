@@ -11,7 +11,8 @@
 import { rng, hashSeed } from './rng.js';
 import { lineClear } from './path.js';
 import { LAD, AURAS, MODS, EVENTS, TWISTS, LADDER_HOOKS } from './ladder.js';
-import { hookNote } from './talknote.js';      // the moment told to the talk hook (TK3, iq-m5-307; talk only)
+import { hookNote } from './talknote.js';
+import { hazardTick } from './towerhaz.js';      // the Unending's band hazards (R10 U4)      // the moment told to the talk hook (TK3, iq-m5-307; talk only)
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 /* a hero on a bridge or at a chasm's lip is never the mark of the ladder's flames, rock or pull (the crossing is its own business, sim/puzzles.js) */
@@ -159,6 +160,7 @@ function rushTick(run, heroes, A){
 export function ladderTick(run, heroes, fighting, A){
   const L = run.lad; if (!L) return;
   auraTick(run, heroes, A);
+  if (L.plan && L.plan.hz) hazardTick(run, heroes, fighting, A);
   if (L.mod === 'burning' && fighting && offSpan(run, heroes).length){ L.fireT -= A.DT; if (L.fireT <= 0){ const F = MODS.burning.fire; L.fireT = F.cd; const h = L.lr.pick(offSpan(run, heroes));
     A.zone({kind: 'floorfire', shape: 'circle', x: h.x, y: h.y, r: F.r, t: 1.4, pct: F.pct}); } }
   if (L.rush) rushTick(run, heroes, A);
