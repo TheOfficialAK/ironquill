@@ -209,39 +209,93 @@ def cog():
             m.ball(kx, 24, z*1.6, 1.5, STEEL)
     return m
 
+BLADE_DIR = (math.cos(.6), -math.sin(.6))                 # across the view at the bosses' turn (FACE)
 def jarl():
-    m = Model()
-    biped(m, FROST, 3.0, 28, 5.4, foot=['#7a5a46', '#523c32', '#362828', '#221a1c'])
-    m.tube([(-6, 30, 0, 2.6), (6, 30, 0, 2.6)], ['#8a6c52', '#5e4a3c', '#3e302c', '#261e1e'])
-    m.tube([(0, 28, 0, 8.4), (0, 40, .6, 10.4), (0, 50, 0, 10.2)], FROST)
-    m.tube([(-11, 51, 0, 4.6), (0, 60, 2, 5.4), (11, 51, 0, 4.6)], FUR, tex='shag', seed=21)                 # the fur mantle
-    m.tube([(-10, 52, -2, 4), (-10, 44, 7, 3.2)], FUR, tex='shag', seed=22)
+    m = Model(); LEG = ['#8a6c52', '#5e4a3c', '#3e302c', '#261e1e']; WRAP = ['#c8b48e', '#988460', '#6a5a44', '#40362c']
+    SKIN = ['#9cb6d6', '#6c88b2', '#4a6290', '#2e4068']; AXE = ['#6e7484', '#4a4e5c', '#30333e', '#1c1e26']
+    # legs in leather breeches, cross-gartered to the knee, fur-topped boots
     for side in (1, -1):
-        m.tube([(side*12, 49, 0, 3.0), (side*13.4, 38, 3, 2.6)], FROST); m.tube([(side*13.4, 37, 3, 2.4), (side*12.4, 29, 7, 2.2)], FROST)
-        m.ball(side*12.4, 28, 7.4, 2.6, FROST)
-    m.tube([(12.4, 40, 7.8, .9), (12.6, 4, 8.2, .9)], ['#8a6c52', '#5e4a3c', '#3e302c', '#261e1e'])          # the long axe
-    m.plate([(12.6, 40, 8.6), (19, 44, 8.4), (19.6, 33, 8.4), (12.6, 35, 8.6)], STEEL, hi=1)
-    m.ball(0, 65, 1, 5.0, FROST); m.tube([(-2.6, 60.6, 3.4, 2.4), (2.6, 60.6, 3.4, 2.4)], FUR, tex='shag', seed=23)      # head and beard
-    m.tube([(-3.6, 68.8, 3, 1.2), (3.6, 68.8, 3, 1.2)], FROST, dark=1)
-    for side in (1, -1): m.glow(side*1.8, 65.8, 5.6, '#e8f6ff')
+        x = 5.6*side
+        m.tube([(x, 28, 0, 3.6), (x*1.06, 16, 1, 3.0)], LEG); m.ball(x*1.06, 16, 1.2, 3.0, LEG)
+        m.tube([(x*1.06, 15.4, 1, 2.8), (x, 5, 0, 2.6)], LEG)
+        for y in (14, 11, 8): m.tube([(x - 2.8, y + 1.2, 2.2, .45), (x + 2.8, y - 1.2, 2.2, .45)], WRAP)        # the garters
+        m.tube([(x, 5.4, 0, 3.4), (x, 3.0, .4, 3.4)], FUR, tex='shag', seed=31 + side)
+        m.tube([(x, 2.6, -.6, 2.8), (x + side*.3, 1.0, 3.4, 2.4)], LEG)
+    # a broad belt with a gold buckle, the body huge and blue, the chest bare under the mantle
+    m.tube([(0, 26, 0, 8.6), (0, 31, .2, 9.2)], LEG)
+    m.tube([(-9.4, 29.6, 1, 1.5), (9.4, 29.6, 1, 1.5)], ['#6a5240', '#4a382e', '#302420', '#1e1616'])
+    m.plate([(-1.8, 31.6, 9.6), (1.8, 31.6, 9.6), (1.8, 27.6, 9.6), (-1.8, 27.6, 9.6)], ['#ffe490', '#e0b04a', '#a8782c', '#6a4a1e'], hi=1)
+    m.tube([(0, 31, 0, 9.0), (0, 41, 1.0, 11.4), (0, 50, .6, 11.0)], SKIN)
+    for side in (1, -1): m.ball(side*4.4, 45, 7.6, 4.6, SKIN)                           # the chest's great slabs
+    m.mark([(-2.4, 38, 10.4), (2.6, 36, 10.6)], '#344a70'); m.mark([(-3, 44, 10.8), (-6, 40, 9.6)], '#e8f2ff')   # an old scar, frost in the hair of the chest
+    # the fur mantle over the shoulders, falling down the back
+    m.tube([(-12, 51, -.4, 5.0), (0, 58, 1.2, 5.8), (12, 51, -.4, 5.0)], FUR, tex='shag', seed=21)
+    for k in range(7): a = -2.2 + k*.36; m.tube([(math.sin(a)*12, 52, math.cos(a)*-4 - 2, 3.6), (math.sin(a)*13.4, 34, math.cos(a)*-5.4 - 3, 3.0)], FUR, tex='shag', seed=40 + k)
+    # the far arm, a fist hanging
+    m.tube([(-12.6, 50, 0, 3.6), (-14, 39, 3, 3.2)], SKIN); m.ball(-14, 39, 3, 3.2, SKIN)
+    m.tube([(-14, 38, 3, 3.0), (-13.2, 29, 6.6, 2.8)], SKIN); m.tube([(-13.4, 33.4, 5.6, 3.1), (-13.2, 30.6, 6.6, 3.1)], WRAP)
+    m.ball(-13.2, 27.6, 7.0, 3.0, SKIN)
+    # the head: a broad blue face, a heavy brow, white eyes of frost, a great white beard in two braids to the chest
+    m.tube([(0, 56, 0, 3.6), (0, 60, .6, 3.8)], SKIN)
+    m.ball(0, 65, 1.4, 5.4, SKIN); m.tube([(0, 64, 5.6, 1.4), (0, 62.4, 6.8, 1.2)], SKIN)                 # the nose
+    m.tube([(-3.8, 66.6, 5.0, 1.4), (3.8, 66.6, 5.0, 1.4)], SKIN)                                         # the brow
+    m.tube([(-4.6, 62, 3.8, 3.2), (0, 59.4, 5.8, 3.6), (4.6, 62, 3.8, 3.2)], FUR, tex='shag', seed=23)     # the beard
+    for side in (1, -1):
+        m.tube([(side*2.0, 57.6, 6.2, 1.8), (side*2.4, 50, 9.2, 1.4), (side*2.2, 45, 10.0, 1.0)], FUR, tex='shag', seed=24 + side)
+        m.ball(side*2.2, 44.4, 10.0, 1.0, WRAP)
+        m.glow(side*2.0, 65.4, 6.4, '#e8f6ff')
+    m.tube([(-4.4, 69.4, 0, 1.0), (4.4, 69.4, 0, 1.0)], ['#5a6a8a', '#3e4a66', '#2a3248', '#1a2030'])        # an iron band on the brow
+    n0 = len(m.parts)                                     # the axe arm: its own layer (mw_jarl_axe), swung by the rig
+    m.tube([(12.6, 50, 0, 3.6), (14.4, 40, 5, 3.2)], SKIN); m.ball(14.4, 40, 5, 3.2, SKIN)
+    m.tube([(14.4, 39, 5, 3.0), (15.0, 31, 13, 2.8)], SKIN); m.tube([(14.8, 34.4, 10.4, 3.1), (15.0, 31.6, 12.6, 3.1)], WRAP)
+    m.ball(15.2, 29.6, 14.0, 3.0, SKIN)
+    HX, HZ = 15.4, 14.6                                                                                        # the haft held out before him
+    m.tube([(HX, 48, HZ, 1.0), (HX, 3, HZ, 1.0)], LEG)                                                        # the haft, taller than a man
+    for d in (1, -1):                                                                                         # the twin bearded blades
+        ux, uz = BLADE_DIR; o = lambda k: (HX + d*k*ux, HZ + d*k*uz)                            # across the view at his turn
+        P = [(HX, 48.4, HZ), (*o(7.6)[:1], 53, o(7.6)[1]), (o(8.4)[0], 41.6, o(8.4)[1]), (o(2.6)[0], 42.4, o(2.6)[1])]
+        m.plate(P, AXE, hi=d > 0)
+        m.mark([(o(7.2)[0], 52, o(7.2)[1] + .2), (o(8.0)[0], 42, o(8.0)[1] + .2)], '#f0f6ff')
+    m.mark([(HX + 1.1, 46, HZ), (HX + 1.1, 39, HZ)], '#988460')
+    m.blade = set(range(n0, len(m.parts)))
     return m
 
 def ghoulking():
-    m = Model()
-    biped(m, GHOUL, 2.8, 24, 5.6)
-    m.tube([(0, 24, 0, 8.6), (0, 30, 1, 9.0)], ['#6a5444', '#4a3a32', '#322828', '#1e1a1c'], tex='plates', step=2.0)   # a ragged kilt
-    m.tube([(0, 30, 0, 9.2), (0, 40, 2, 11.0), (1, 48, 4, 10.4)], GHOUL)                                     # hunched
+    m = Model(); G = ['#8eaa78', '#64805a', '#425840', '#28362a']; KILT = ['#6a5444', '#4a3a32', '#322828', '#1e1a1c']
+    # bowed legs on clawed feet, a ragged kilt of hide strips
     for side in (1, -1):
-        m.ball(side*10, 46, 3, 4.6, GHOUL)
-        m.tube([(side*11, 44, 3, 3.2), (side*14, 32, 6, 2.6)], GHOUL); m.tube([(side*14, 31, 6, 2.4), (side*14, 19, 9, 2.2)], GHOUL)
-        m.ball(side*14, 17.6, 9.4, 2.8, GHOUL)
-        for k in range(3): m.tube([(side*14 + (k - 1)*.9, 16, 10.4, .5), (side*14.4 + (k - 1)*1.1, 13.4, 11.4, .4)], BONE)   # claws
-    m.tube([(14.4, 18, 10, 1.1), (15.4, 44, 8, 1.4)], BONE, tex='bone'); m.ball(15.4, 45.4, 8, 2.4, BONE, tex='bone')      # the bone club
-    m.ball(2, 50, 8.4, 5.4, GHOUL); m.tube([(-1, 47, 11.6, 2.6), (5, 47, 11.6, 2.6)], GHOUL)                             # head thrust forward
-    for k in range(5): m.glow(-1 + k*1.4, 46.4, 13.6, '#f4ecd0' if k % 2 else '#3a2a24')
-    for side in (1, -1): m.glow(2 + side*2, 51, 13.2, '#ffe070')
-    m.tube([(-2.6, 54.4, 7, 1.0), (6.6, 54.4, 7, 1.0)], CROWN)
-    for k in range(4): m.tube([(-1.6 + k*2.6, 54.8, 7.2, .7), (-1.6 + k*2.6, 57, 7.0, .4)], CROWN)
+        x = 5.8*side
+        m.tube([(x, 22, 0, 3.2), (x*1.3, 13, 3, 2.6)], G); m.ball(x*1.3, 13, 3, 2.6, G)
+        m.tube([(x*1.3, 12.4, 3, 2.4), (x*1.1, 3, 0, 2.2)], G)
+        m.tube([(x*1.1, 2.4, -.6, 2.4), (x*1.1 + side*.4, 1.0, 3.8, 2.0)], G)
+        for k in range(3): m.tube([(x*1.1 + (k - 1)*1.0, 1.0, 4.2, .5), (x*1.1 + (k - 1)*1.2, .4, 5.8, .3)], BONE)
+    m.tube([(0, 22, 0, 8.4), (0, 28, .6, 9.0)], KILT)
+    for k in range(10): a = -2.4 + k*.53; m.tube([(math.sin(a)*8.4, 23, math.cos(a)*8.4, 1.6), (math.sin(a)*9.4, 15.4 - (k % 3)*1.6, math.cos(a)*9.4, 1.2)], KILT)
+    # the body hunched forward, a great hump of shoulder, ribs showing under the hide
+    m.tube([(0, 28, 0, 8.6), (0, 36, 2.6, 10.4), (0, 44, 5.4, 11.4)], G)
+    m.ball(0, 47, 1.6, 10.8, G)                                                           # the hump
+    for r in range(4): m.mark([(-6, 40 - r*2.6, 10.6 - r*.4), (-1.6, 38.8 - r*2.6, 12.2 - r*.4)], '#28362a'); m.mark([(6, 40 - r*2.6, 10.6 - r*.4), (1.6, 38.8 - r*2.6, 12.2 - r*.4)], '#28362a')
+    m.mark([(5, 48, 11.4), (8, 43, 10.6), (7, 39, 10.6)], '#a84a3a')                       # an old wound, crusted
+    for side in (1, -1): m.ball(side*10.6, 47, 4, 5.6, G)                                # shoulders like boulders
+    # the far arm long to the knee, claws hooked
+    m.tube([(-11.4, 45, 4, 3.4), (-14.4, 32, 7, 2.8)], G); m.ball(-14.4, 32, 7, 2.8, G)
+    m.tube([(-14.4, 31, 7, 2.6), (-14.6, 18, 10, 2.4)], G); m.ball(-14.6, 16.6, 10.4, 3.0, G)
+    for k in range(3): m.tube([(-14.6 + (k - 1)*1.0, 14.8, 11.2, .6), (-15.0 + (k - 1)*1.2, 11.8, 12.4, .35)], BONE)
+    # the head thrust low and forward under the hump: a long jaw of fangs, one eye burning, a heavy crown askew
+    m.ball(1.4, 46, 12.6, 5.0, G); m.tube([(-1.2, 43, 15.6, 2.8), (4.6, 43, 15.4, 2.8)], G)
+    m.tube([(-2.6, 48.6, 15.4, 1.4), (5.2, 48.6, 15.2, 1.4)], ['#7a966c', '#52684e', '#323e36', '#1e2620'])     # the brow
+    for k in range(6): m.tube([(-1.6 + k*1.2, 43.4, 17.4, .45), (-1.6 + k*1.2, 41.2 + (k % 2)*.6, 17.6, .3)], BONE)
+    m.glow(3.4, 46.6, 16.8, '#ffe070'); m.glow(3.4, 46.6, 17.0, '#fff6c8'); m.glow(-.6, 46.6, 16.6, '#3a2a24')
+    CR = ['#ffe490', '#e0b04a', '#a8782c', '#6a4a1e']
+    m.tube([(-3.4, 51.4, 12.6, 1.2), (5.8, 52.6, 12.2, 1.2)], CR)
+    for k in range(5): m.tube([(-3.0 + k*2.2, 51.8 + k*.3, 12.6, .8), (-3.0 + k*2.2, 54.6 + k*.3, 12.4, .4)], CR)
+    for gx, gc in ((-.8, '#d23a3a'), (3.6, '#3a8ad2')): m.glow(gx, 52.6, 13.8, gc)
+    n0 = len(m.parts)                                     # the club arm: its own layer (mw_ghoul_club), swung by the rig
+    m.tube([(11.4, 45, 4, 3.4), (14.4, 32, 7, 2.8)], G); m.ball(14.4, 32, 7, 2.8, G)
+    m.tube([(14.4, 31, 7, 2.6), (14.6, 19, 11, 2.4)], G); m.ball(14.6, 17.6, 11.4, 3.0, G)
+    m.tube([(14.6, 17, 12, 1.2), (15.6, 44, 9.6, 1.5)], BONE, tex='bone'); m.ball(15.6, 45.6, 9.6, 2.8, BONE, tex='bone')   # a giant's thighbone for a club
+    m.ball(15.0, 13.4, 12.4, 2.0, BONE, tex='bone')
+    m.blade = set(range(n0, len(m.parts)))
     return m
 
 def lich():
@@ -422,6 +476,8 @@ def thunder_colossus():
     m.blade = set(range(n0, len(m.parts)))
     return m
 BOSSES['mx_thunder'] = (thunder_colossus, 64, 60, 32, 58)
+BOSSES['mg_giant_jarl_x'] = (jarl, 74, 66, 32, 64)
+BOSSES['mg_undead_ghoulking_x'] = (ghoulking, 64, 64, 30, 62)                       # wide enough for the axe's twin blades
 XK = {'mg_demon_lord_x': 1.85, 'mg_construct_colossus_x': 1.8, 'mgc_construct_cog_x': 1.8, 'mg_giant_jarl_x': 1.44, 'mg_undead_ghoulking_x': 1.39, 'mg_undead_lich_x': 1.31}
 
 def draw(name, back=False):
@@ -438,7 +494,7 @@ def draw(name, back=False):
     return im, ax, ay
 DRAW_EXTRA = {}
 
-LAID = ['warden', 'mx_rime', 'mx_cinder', 'mx_thunder']                                          # the six '_x' wait on the main session's review
+LAID = ['warden', 'mx_rime', 'mx_cinder', 'mx_thunder', 'mg_giant_jarl_x', 'mg_undead_ghoulking_x']                                          # the six '_x' wait on the main session's review
 if __name__ == '__main__':
     if sys.argv[1] == '--lay':
         root = sys.argv[2]; from lay368 import pack
@@ -446,7 +502,9 @@ if __name__ == '__main__':
         for n in [n for n in BOSSES if n in LAID]:
             for back in (False, True):
                 im, ax, ay = draw(n, back); k = n + ('_bk' if back else ''); ims[k] = im; anc[k] = (ax, ay)
-        BLADE = {'warden': 'mw_warden_blade', 'mx_rime': 'mw_rime_staff', 'mx_cinder': 'mw_cinder_cleaver', 'mx_thunder': 'mw_thunder_fist'}
+                if back and ims[n].getbbox() and im.getbbox() and im.getbbox()[3] != ims[n].getbbox()[3]:      # the back stands on the front's feet
+                    from PIL import Image as _I; dy = ims[n].getbbox()[3] - im.getbbox()[3]; sh = _I.new('RGBA', im.size); sh.paste(im, (0, dy)); ims[k] = sh
+        BLADE = {'warden': 'mw_warden_blade', 'mx_rime': 'mw_rime_staff', 'mx_cinder': 'mw_cinder_cleaver', 'mx_thunder': 'mw_thunder_fist', 'mg_giant_jarl_x': 'mw_jarl_axe', 'mg_undead_ghoulking_x': 'mw_ghoul_club'}
         for n, b in BLADE.items():
             if n in DRAW_EXTRA: ims[b] = DRAW_EXTRA[n]; anc[b] = anc[n]
         pack(root, ims, lambda n, w, h: anc[n], page=2, y0=Y0); print('laid', ', '.join(ims))
