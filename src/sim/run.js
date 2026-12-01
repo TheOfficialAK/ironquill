@@ -713,7 +713,7 @@ function spawnMonster(run, slot, x, y, room, scale, base){
 /* a Company of five or six (the user, 3 Nov): foes and guardians grow with the party, so an at-level five or six wins
    about as often as an at-level four (tools/gradetest.mjs PARTY=...); the packs carry more of what is shared out.
    Four or fewer: as before. PARTY_TUNE: the exponents on the party's size over four */
-export const PARTY_TUNE = {hp: 1.5, dmg: 1.25, boss: 1.75, bossDmg: 1.75, heal: {5: .85, 6: .1},
+export const PARTY_TUNE = {hp: 1.3, dmg: 1.15, boss: 1.2, bossDmg: 1.2, heal: {5: .25, 6: .1},      /* (iq-m5-355, CQ3k: was hp 1.5, dmg 1.25, boss and bossDmg 1.75, heal 5 .85: five and six won a third to two thirds of at-level contracts where four won five in six; now about two in three to three in four, tools/gradetest.mjs PARTY=... MON=1 SITES=all) */
   small: {hp: 1.25, dmg: 1, boss: 1.4, bossDmg: 1.25}};      // small: a Company of three on a contract (one of its own out on a Party Finder run, iq-m5-211, F1 as amended): the foes a little fewer in strength, so three play sensibly, a touch harder than four (tools/gradetest.mjs PARTY=paladin,mage,berserker)      // heal: foes' blows the more for each healer past the first, by the party's size (a second healer outlasts its count, the more so in five: tools/gradetest.mjs, 3 Nov)
 /* a master's own mending, a share of its health, kept to what the party can deal (iq-m5-355, CQ3k): past four its pool grows
    by pkB (size^1.75) while the party's harm grows about by its size, so a share of the pool healed outran six heroes (the

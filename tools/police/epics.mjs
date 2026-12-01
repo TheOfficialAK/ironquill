@@ -16,9 +16,20 @@ const imp = p => import(new URL('../../' + p, import.meta.url));
 const at = 'src/sim/epic.js';
 const COUNT = /\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+(more\s+)?(stages?|legs?|deeps?|havens?)\s+(left|to go|remain)|\b(stage|leg)\s+\d+\s+of\s+\d+/i;
 
+/* five and six read and met as they are (iq-m5-355, CQ3k): past four the Steward's read at the door is no rosier than the
+   master's growth allows, and a master's own mending is kept to the party's harm; four as before. T: PARTY_TUNE to test */
+export async function sizeFaults(T){
+  const RU = await imp('src/sim/run.js'), out = [], P = T || RU.PARTY_TUNE, edge = n => Math.pow(n/4, 2 - P.boss - P.bossDmg);
+  if (!T) for (const n of [5, 6]) if (Math.abs(RU.sizeRead(n) - edge(n)) > 1e-9) out.push(`The Steward reads a party of ${n} at ${RU.sizeRead(n).toFixed(2)} where its edge is ${edge(n).toFixed(2)}.`);
+  if (edge(6) > 1) out.push(`A party of six reads stronger against a master than four (${edge(6).toFixed(2)}): the masters grow slower than the party.`);
+  if (P.boss > 1.5 || P.bossDmg > 1.5) out.push(`The masters grow by size^${P.boss} and ^${P.bossDmg}: six beaten again and again where four win (CQ3k).`);
+  if (RU.mendK({pk: 1.5, pkB: Math.pow(1.5, P.boss)}) >= 1 && P.boss > 1) out.push('A master\'s mending is not kept to a party of six\'s harm.');
+  if (RU.mendK({pk: 1, pkB: 1}) !== 1 || Math.abs(RU.sizeRead(4) - 1) > 1e-9) out.push('Four is read or mended differently.');
+  return out; }
 export async function data(){
   const out = [], EP = await imp(at), HB = await imp('src/view/handbook.js'), SH = await imp('src/view/sheets.js');
   const pages = new Set(HB.HANDBOOK.map(p => p.id)), KINDS = new Set(['trek', 'set', 'deep', 'haven', 'master']);
+  for (const t of await sizeFaults()) out.push(F('error', 'epics', t, 'src/sim/run.js PARTY_TUNE'));
   for (const [id, P] of Object.entries(EP.EPICS)){
     if (!P.built){ const g = {realm: {rank: 'S', epics: {}}, heroes: {}, company: {members: []}}; if (EP.epicOpen(g, id)) out.push(F('error', 'epics', `${P.name} is not built but would be offered.`, at)); continue; }
     if (!P.giver || !P.giver.name || !P.say) out.push(F('error', 'epics', `${P.name} has nobody asking for it, or no words.`, at));

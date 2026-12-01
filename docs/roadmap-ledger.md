@@ -26,7 +26,6 @@ Signed off or promised, missing or partly built, and not on the roadmap page's p
 - AL-RET: a retinue for every great beast fight and for raiders, not only Alastair's (asked 18 Nov).
 - AW6: the elder beasts made massive and the lesser a little larger (W9); the roadmap says "no change" without the user's word.
 - G-ADAPT: four G10 set powers built differently from the design, never put to the user.
-- CQ3k: why a Company of six loses Karrowdeep's first deep where four and five win (owned in known.json, not fixed).
 - N-PACE: the north's long road measured rank by rank once the north is whole (M6.14).
 
 ## The richer units plan (art-sample-330, U1 to U9; signed off 22 Nov, U1 dropped 1 Dec)
@@ -291,7 +290,7 @@ CQ4a | MOVE TO SQUAD | docs/checkpoint.md | built | sim/squads.js moveToSquad | 
 CQ4b | Heroes in no squad given jobs by the Steward by the Charter, the player's pick kept | docs/checkpoint.md | missing | no Steward duty pass (h.duty set only by squads.js and guild.js) | R3 chapter houses and the Steward's free heroes
 CQ4c | SAVE FOR THE COMPANY on a hero's page | docs/checkpoint.md | missing | not in src | R3 chapter houses and the Steward's free heroes
 CQ5 | Chapter houses redesigned: grey stone with each city's touch, furnished rooms, their own people, three stages by rank | docs/checkpoint.md | missing | sim/chapter.js unchanged since iq-m5-045; no chapter house view | R3 chapter houses and the Steward's free heroes
-CQ3k | Why six lose Karrowdeep's first deep where four and five win | docs/checkpoint.md | partly | the give-up built (sim/epic.js EPIC_TUNE.giveUp); the cause owned in tools/police/known.json | R5 root-cause fixes (Karrowdeep with six)
+CQ3k | Why six lose Karrowdeep's first deep where four and five win | docs/checkpoint.md | built | three causes fixed at the root: the masters grew by size^1.75 in health and harm against a party grown by its size (PARTY_TUNE boss and bossDmg 1.2, foes hp 1.3 and dmg 1.15), a master's own mending a share of that pool (run.js mendK, sim/bossmech.js), the Steward reading a six as near twice four at the door and stairs (run.js sizeRead); five's second-healer charge .85 to .25; at-level Grade IV wins five and six 16 to 18 of 24 (were 4 to 7 of 12); the knight six clears Karrowdeep unbeaten; known.json entry struck; tools/police/epics.mjs sizeFaults and its canary | R5 root-cause fixes (work-r4r5)
 VS1 | The visual sweep of every surface (13 Nov) | CLAUDE.md | partly | iq-m5-290's fixes only (tools/police/sweep290.mjs) | R7 the visual sweep
 SQ1 | Squires follow their masters inside dungeons (17 Nov) | CLAUDE.md | built | view/world.js squiresFor in dungeons | live
 RM1 | A reduce-motion setting | docs/open-items.md | dropped | the user, 17 Nov: "reduce motion will never be a thing" | none
