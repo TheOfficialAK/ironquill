@@ -97,7 +97,11 @@ C.push(
   ['bc_behemoth', 'A cinder from the Behemoth\'s hide', 'beasts', 'beast', ['beast:behemoth'], 'cinder', ['#4a3a36', '#ff8a3a'], 'A crust of its ash-hide the size of a fist, the fire still glowing in its cracks.'],
   ['bc_dragon', 'A scale of Ashgrave the Old Flame', 'beasts', 'beast', ['beast:dragon'], 'dscale', ['#6a1a1a', '#ffb040'], 'A red-black scale with an ember\'s edge, warm to hold however long it is kept.'],
   ['bc_phoenix', 'A phoenix\'s smouldering feather', 'beasts', 'beast', ['beast:phoenix'], 'flamefeather', ['#ffd070', '#d8402a'], 'A flight feather red at the root and gold at the tip, its edge still glowing; it never quite burns out.'],
-  ['bc_flame', 'A coal of the Undying Flame', 'beasts', 'beast', ['beast:flame'], 'coal', ['#5a2a1a', '#ffd060'], 'A coal the size of a plum, gold-hearted, that warms the hand through a glove and never goes grey.']);      /* (the phoenix's two, iq-m5-337e) */
+  ['bc_flame', 'A coal of the Undying Flame', 'beasts', 'beast', ['beast:flame'], 'coal', ['#5a2a1a', '#ffd060'], 'A coal the size of a plum, gold-hearted, that warms the hand through a glove and never goes grey.'],
+  ['bc_hornfather', 'A ring-cut of the Hornfather\'s horn', 'beasts', 'beast', ['beast:hornfather'], 'hornring', ['#d8c8a0', '#8a7050'], 'A slice from the curl of its horn, every year of its long life in a ring; it smells of cold stone.'],
+  ['bc_oldtusk', 'A chip of Old Tusk\'s ivory', 'beasts', 'beast', ['beast:oldtusk'], 'ivorybit', ['#f2e6c8', '#9a8058'], 'Yellowed ivory with an old spearhead\'s notch cut in it, long before the Company\'s time.'],
+  ['bc_thunderelk', 'A sparking tine of the Thunder Elk', 'beasts', 'beast', ['beast:thunderelk'], 'sparkhorn', ['#cbb48c', '#a8d8ff'], 'The forked tip of an antler that crackles in dry weather and makes the hair on your arm stand up.'],
+  ['bc_skerry', 'A spine from the Skerry Serpent\'s fin', 'beasts', 'beast', ['beast:skerry'], 'finspine', ['#6e9e8c', '#2c403a'], 'A sea-green spine as long as an arm, torn webbing still on it; it always feels wet.']);      /* (the north's elders, R8) */      /* (the phoenix's two, iq-m5-337e) */
 // the Hollow Rifts' set (CG2, the collections design signed off 17 Nov): things that came through a tear in the world, found
 // in a Rift's last hall when the Company closes it (sim/rifts.js riftSettle), one at a time; never in a town (where 'rift'
 // fits no place), never bought or stolen

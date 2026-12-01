@@ -12,7 +12,7 @@
    - Windows lit from inside only while someone in the room is awake, going dark room by room through the night.
    Every lantern, lamp and brazier is a real light (view/world.js: olights and lit props), cast with the game's soft light;
    nothing is lit by day (lightsTick). */
-import { LANES } from '../sim/hallgrid.js';
+import { LANES, qmx } from '../sim/hallgrid.js';
 import { faced } from '../world/catalogue.js';
 
 export const QLIGHTS = {
@@ -59,7 +59,7 @@ export function lightQuarter(map, {L, R, c, rk, put, decorLamps}){
   // lamp posts down the lanes once they are cleared (rank E), but not where the Treasury's own lamps stand
   const along = (lane, step, off, side) => { const [x0, y0, w, h] = lane, horiz = w >= h, len = horiz ? w : h; let n = 0;
     for (let k = off; k < len; k += step){ const x = horiz ? x0 + k : side ? x0 + w : x0 - 1, y = horiz ? (side ? y0 + h : y0 - 1) : y0 + k; if (put('lamppost', x, y, 1)) n++; } return n; };
-  if (rk >= 1 && !decorLamps) LANES.filter(([, , w, h]) => Math.max(w, h) >= 20).forEach((ln, k) => { placed.lane += along(ln, QLIGHTS.laneStep, QLIGHTS.laneOff + (k % 3), k % 2); });
+  if (rk >= 1 && !decorLamps) LANES.filter(([, , w, h]) => Math.max(w, h) >= 20).map(qmx(map.L && map.L.d).r).forEach((ln, k) => { placed.lane += along(ln, QLIGHTS.laneStep, QLIGHTS.laneOff + (k % 3), k % 2); });
   // round the square once it is paved (rank D): at its four corners
   const Q = R.court; if (Q && rk >= 2) for (const [x, y] of [[Q.x, Q.y], [Q.x + Q.w - 1, Q.y], [Q.x, Q.y + Q.h - 1], [Q.x + Q.w - 1, Q.y + Q.h - 1], [Q.x, Q.y + 4], [Q.x + Q.w - 1, Q.y + 4]]){ if (placed.square >= 4) break; if (put('lamppost', x, y, 1)) placed.square++; }
   // along the avenue and round the greens once the grounds are restored (rank C): the kitchen garden, the orchard, the pond

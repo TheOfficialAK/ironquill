@@ -12,6 +12,7 @@
 import path from 'path';
 import { ROOT, F, read } from './lib.mjs';
 import { atlas } from './audit116.mjs';
+import { loadPages } from './atlaspage.mjs';
 const imp = f => import(path.join(ROOT, f));
 const ART = 'tools/art/monbacks209.py';
 // where each great form's face is (sprite x0, y0, x1, y1; the heads' own is FACE_H)
@@ -27,11 +28,11 @@ const FACE = {mg_shard_heart: [27, 21, 43, 37], mg_storm_mother: [29, 9, 39, 18]
 const hueOf = (r, g, b) => { const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (!d) return [0, 0];
   const h = mx === r ? ((g - b)/d + 6) % 6 : mx === g ? (b - r)/d + 2 : (r - g)/d + 4; return [h*60, d/mx]; };
 export async function data(){
-  const out = [], { META, HERO_ART } = await imp('src/gfx/atlas-meta.js'), BK = await imp('src/view/backs.js'), RD = await imp('src/view/rigdata.js'), A = atlas();
+  const out = [], { META, HERO_ART } = await imp('src/gfx/atlas-meta.js'), BK = await imp('src/view/backs.js'), RD = await imp('src/view/rigdata.js'), PG = loadPages(), A = PG[1];
   const B = HERO_ART && HERO_ART.backs || {};
   if (!B.side) out.push(F('error', 'monbacks', 'HERO_ART.backs says nothing of the beasts on their gaits (side): which monsters read the same whichever way they go.', 'tools/art/backs191.py'));
   const SIDE = new RegExp(B.side || '^$');
-  const sp = n => { const [x, y, w, h, ax, ay] = META[n]; const px = new Map(); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++){ const k = ((y + j)*A.W + x + i)*4; if (A.px[k + 3] > 40) px.set(i + ',' + j, `${A.px[k]},${A.px[k + 1]},${A.px[k + 2]}`); } return {w, h, ax, ay, px}; };
+  const sp = n => { const [x, y, w, h, ax, ay] = META[n], A = PG[META[n].length > 6 && META[n][6] === 1 ? 2 : 1]; const px = new Map(); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++){ const k = ((y + j)*A.W + x + i)*4; if (A.px[k + 3] > 40) px.set(i + ',' + j, `${A.px[k]},${A.px[k + 1]},${A.px[k + 2]}`); } return {w, h, ax, ay, px}; };
   const box = s => { let l = 1e9, t = 1e9, r = -1e9, b = -1e9; for (const k of s.px.keys()){ const [x, y] = k.split(',').map(Number); l = Math.min(l, x - s.ax); r = Math.max(r, x - s.ax); t = Math.min(t, y - s.ay); b = Math.max(b, y - s.ay); } return [l, t, r, b]; };
   const want = Object.keys(META).filter(n => /^(mb_|mh_|mg_)/.test(n) && !/_bk$/.test(n) && !SIDE.test(n)).concat(['gravecaller', 'sentinel', 'warden']);
   let drawn = 0;

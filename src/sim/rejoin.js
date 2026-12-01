@@ -16,7 +16,7 @@ export const arrivedLately = (g, n) => { const M = ARRIVED.get(g), a = M && M[n]
 const noteArrived = (g, n) => { let M = ARRIVED.get(g); if (!M){ M = {}; ARRIVED.set(g, M); } M[n] = g.clock || 0; };
 const backFrom = (g, q, h) => { noteArrived(g, q.name); return noteBack(g, {names: [q.name], from: q.mend ? 'mend' : 'company', since: q.start, hurt: injured(g, h), where: q.to}); };
 import { hasTemple, templePlaces } from './works.js';
-import { chapterOpen, chaptersOpen, CHAPTER_TUNE } from './chapter.js';
+import { chapterOpen, chaptersOpen, CHAPTER_TUNE, chapterMend } from './chapter.js';
 import { DAY, HOUR, dayNo, siteById } from './realm.js';
 import { placeById, PLACES } from './world.js';
 import { injured } from './hall.js';
@@ -126,7 +126,7 @@ function rejoinRest(g){
         feed(g, `${q.name} finds ${where(q.from)} gone from where it stood and makes for ${where(to)} (${Math.max(1, Math.round(hrs))} hours).`); continue; } }
     if (q.phase === 'healers' && g.clock >= q.end){ q.phase = 'mend'; q.from = q.to; q.at = q.path && q.path.length ? q.path[q.path.length - 1].slice(0, 2) : placePt(q.to); q.path = null;
       const P = placeById(q.to); if (P && hasTemple(g, q.to) && injured(g, h)) h.injuredUntil = g.clock + (h.injuredUntil - g.clock)/2;      // the temple's healers halve what is left
-      else if (P && chapterOpen(g, q.to) && injured(g, h)) h.injuredUntil = g.clock + (h.injuredUntil - g.clock)*CHAPTER_TUNE.mend;      // the chapter house tends them as an infirmary would
+      else if (P && chapterOpen(g, q.to) && injured(g, h)) h.injuredUntil = g.clock + (h.injuredUntil - g.clock)*chapterMend(g, q.to);      // the chapter house tends them as an infirmary would
       feed(g, `${q.name} reaches the healers at ${where(q.to)}.`); }
     if (q.phase === 'mend'){
       // the Company came to them: they join it where it rests, still mending (they travel together from here)

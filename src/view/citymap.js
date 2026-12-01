@@ -18,6 +18,7 @@ import { folkLook, COMMON } from './folklook.js';
 import { keeperMarks } from '../sim/keepers.js';      // the marks over heads (iq-m5-111)
 import { dressTown, townStage, seasonTown } from './guildlivery.js';      /* the guild's colours seen in the town (iq-m5-345) */
 import { guildCols, heraldryOf, heraldryKey } from '../sim/livery.js';      // a chapter house in the guild's colours and banner (iq-m5-066e)
+import { CHAPTER_PEOPLE } from '../sim/chapter.js';
 import { heroChat, heroExchange, folkMood, followOn } from '../sim/chitchat.js';
 import { raidedNow } from '../sim/changes.js';
 import { T } from '../sim/dungeon.js';
@@ -492,7 +493,7 @@ export function* buildCitySteps(placeId, works){
       openPlace: (svc, R, name) => openPlace(svc, R, name),
       core: coreOf(kind, squares(), [x0, y0, x1, y1]),
       building: (x, y, w, h, svc, o) => { for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++){ const i = at(xx, yy); used[i] = 0; } const b = building(x, y, w, h, svc, o);
-        if (b && o && o.chapter){ b.name = 'The guild\'s chapter house'; if (b.id && rooms[b.id]) rooms[b.id].name = b.name; b.chapter = true; }
+        if (b && o && o.chapter){ b.name = 'The guild\'s chapter house'; if (b.id && rooms[b.id]) rooms[b.id].name = b.name; b.chapter = true; b.cstage = o.cstage || 1; b.craise = o.craise || 0; b.touch = kind; }
         else if (b && o && o.name){ b.name = o.name; if (b.id && rooms[b.id]) rooms[b.id].name = o.name; } return b; },
       furnish: b => furnish(b, {r, put, obj, deco, decals, kind, at, used, tiles, props, PL, P})});
     let api = mkApi(); const list = works.filter(w => !WORK_KINDS[w.kind].ground && !WORK_KINDS[w.kind].virtual), plan = planWorks(api, list);
@@ -858,7 +859,7 @@ export function* buildCitySteps(placeId, works){
   // where people stand: the floor cells of each building, the streets, the squares; how each closed building looks
   for (const b of bld){ b.cells = []; for (let y = b.iy; y < b.iy + b.ih; y++) for (let x = b.ix; x < b.ix + b.iw; x++){ const i = at(x, y); if (i >= 0 && tiles[i] === T.FLOOR && !block[i]) b.cells.push([x + .5, y + .5]); }
     if (!b.open){ if (P.seat && HOUSES[P.seat] && (b.svc === 'manor' || b.svc === 'seathall')) b.cols = HOUSES[P.seat].cols;      // a house's seat flies its own colours (iq-m5-189)
-      b.spec = makeSpec(b, P); b.key = P.id + ':' + b.x + ',' + b.y; b.out = (b.doors || []).map(([x, y, sx, sy]) => [x + sx + .5, y + sy + .5]).filter(([x, y]) => { const i = at(Math.floor(x), Math.floor(y)); return i >= 0 && tiles[i] === T.FLOOR && !block[i]; }); } }
+      b.spec = makeSpec(b, P); b.key = P.id + ':' + b.x + ',' + b.y + (b.chapter ? ':c' + b.cstage + 'r' + b.craise : ''); b.out = (b.doors || []).map(([x, y, sx, sy]) => [x + sx + .5, y + sy + .5]).filter(([x, y]) => { const i = at(Math.floor(x), Math.floor(y)); return i >= 0 && tiles[i] === T.FLOOR && !block[i]; }); } }
   const streets = []; for (let i = 0; i < W*H; i++) if (street[i] && tiles[i] === T.FLOOR && !block[i]) streets.push([i % W + .5, Math.floor(i / W) + .5]);
   // where carts can go: the wide streets, the square and the road out
   const wide = new Uint8Array(W*H); for (let i = 0; i < W*H; i++) if (street[i] >= 2 && tiles[i] === T.FLOOR && !block[i]) wide[i] = 1;
@@ -2021,6 +2022,16 @@ function furnish(b, C){
   const wallAt = (type, cells) => { for (const [x, y] of cells) if (obj(type, x, y, r2.int(0, 3), {in: b, face: 'wall'})) return true; return false; };
   const lit = () => props.filter(p => (p.type === 'f_hearth' || p.type === 'f_stove') && p.x >= ix && p.x < X1 + 1 && p.y >= iy && p.y < Y1 + 1);
   const potBy = () => { for (const p of lit()){ const hx = Math.floor(p.x), hy = Math.floor(p.y); for (const [x, y] of [[hx + 1, hy], [hx - 1, hy], [hx, hy + 1]]) if (obj('cookpot', x, y, 0, {in: b})) return true; } return false; };
+  /* the guild's chapter house (CQ5): one house of several rooms by its stage (sim/chapter.js CHAPTER_STAGE): the hall and
+     its high table against the back wall, the steward's desk, the strongroom's box in its corner, bunks down the side; a
+     chapel nook from stage II, a second bunk and the guild's arms; the long high table and its chairs at III */
+  if (b.chapter){ const st = b.cstage || 1;
+    (obj(st >= 3 ? 'longtable' : 'clothtable', cx, iy + 1, 0, {in: b}) || put('f_table', cx, iy + 1)); seatAt('chair', cx, iy, cx, iy + 1); seatAt('chair', cx - 1, iy + 2, cx, iy + 1) || put('f_stool', cx - 1, iy + 2); if (st >= 3) seatAt('chair', cx + 1, iy + 2, cx, iy + 1);
+    put('f_desk', ix, iy) || put('f_table', ix, iy); seatAt('chair', ix + 1, iy, ix, iy) || put('f_stool', ix + 1, iy);
+    obj('strongbox', X1, iy, 2, {in: b}) || put('ichest', X1, iy);
+    wallAt('bunkbed', [[ix, Y1], [ix, Y1 - 1]]) || put('f_bunk', ix, Y1); if (st >= 2) wallAt('bunkbed', [[ix, Y1 - 2], [ix + 1, Y1]]) || put('f_bunk', ix + 1, Y1);
+    if (st >= 2){ put('f_altar', X1, Y1) || put('f_candles', X1, Y1); put('f_candles', X1 - 1, Y1); }
+    wallDeco(st >= 2 ? ['ibanner', 'itorch', 'ishelf'] : ['itorch', 'ishelf']); return; }
   switch (svc){
     case 'home': case 'store': {
       if (svc === 'store'){ for (let y = iy; y <= Y1; y += 2) for (let x = ix; x <= X1; x += 2) if (r() < .6) put(r.pick(['icrate', 'f_barrels', 'f_sacks', 'f_kegs']), x, y); wallDeco(['ishelf', 'itorch']); break; }
@@ -2698,6 +2709,12 @@ export class CityMap {
         if (!k){ const R = KEEPER_ROLE[b.svc] || ['keeper', 'trader'], id = 'kp_' + (b.id || b.key || b.x + '_' + b.y), h = hsh(this.place, id), nm = keeperName(this.place, id), [x, y] = this.near(b) || L.square;
           k = this.walker(id, nm, [(placeById(this.place) || {}).north ? northLook({id: this.place + ':' + id, role: R[1], name: nm}, folkLook({id: this.place + ':' + id, role: R[1], name: nm})) : folkLook({id: this.place + ':' + id, role: R[1], name: nm})], x, y, {role: R[1], title: R[0], work: b, home: homes.length ? homes[h % homes.length] : null, wait: (h % 100)/20, vkeep: true}); this.walkers.set(id, k); }
         k.keeps = b; this.keepers.set(b, k); } }
+    // the guild's chapter house's own people (CQ5, sim/chapter.js CHAPTER_PEOPLE by its stage): its steward (the one you
+    // tap), a clerk, and from stage II a groom, from III a doorward and a chaplain; the guild's own, never the town's
+    for (const b of this.closed){ if (!b.chapter) continue; const [x, y] = this.near(b) || L.square;
+      for (const [title, role, from] of CHAPTER_PEOPLE){ if (from > (b.cstage || 1)) continue; const id = 'ch_' + role + '_' + (b.key || b.x + '_' + b.y), h = hsh(this.place, id), nm = keeperName(this.place, id), who = {id: this.place + ':' + id, role, name: nm};
+        const k = this.walker(id, nm, [(placeById(this.place) || {}).north ? northLook(who, folkLook(who)) : folkLook(who)], x, y, {role, title, work: b, home: null, wait: (h % 100)/20, vkeep: true, guildHand: true}); this.walkers.set(id, k);
+        if (role === 'steward'){ k.keeps = b; this.keepers.set(b, k); } } }
     // the extra life
     const E = LIFE[L.kind] || LIFE.town, R = (k) => (hsh(this.place, k) % 1000)/1000;
     const mk = L.market, mcells = []; if (mk) for (let y = mk.y; y < mk.y + mk.h; y++) for (let x = mk.x; x < mk.x + mk.w; x++){ const i = y*d.W + x; if (d.tiles[i] === T.FLOOR && !d.block[i]) mcells.push([x + .5, y + .5]); }

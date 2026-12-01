@@ -4,6 +4,7 @@
    have learned of each boss, the Charter) and the same dice source, and it is calibrated against real runs
    (tools/awaycal.mjs). It returns a stand-in run that settle() takes exactly like a real one. */
 import { formAwayK } from './pathforms.js';
+import { fmAwayK } from './founders.js';      // the founders' moments, lightly (1 Dec)
 import { mechAway } from './bossmech.js';
 import { findK, HEAT_AWAY } from './heat.js';
 import { STRESS } from './stress.js';
@@ -14,6 +15,7 @@ import { rng, hashSeed } from './rng.js';
 import { makeItem, gearScore, starterKit, SLOTS, canUse, score, slotFor } from './items.js';
 import { powerAt, levelFactor, capRarity, GRADES, SPRAWL_BOSS, GRAND_BOSS, XPW, xpUnit, xpShare, xpNeed, MAX_LV } from './realm.js';
 import { PERKS, pickPerk, traitsOf } from './people.js';
+import { marksOf } from './ascension.js';
 import { summaryMonsters } from './monsters.js';
 import { TALE } from './tales.js';
 import { rollGem } from './forge.js';
@@ -108,7 +110,7 @@ export const PHX_AWAY = {rise: .18, line: .02};
 const phxAway = h => (h.name === BRANN && h.ally == null && (((h.gear || {}).weapon || {}).sockets || []).some(isEmber) ? PHX_AWAY.rise : 0) + (linedOf(h) ? PHX_AWAY.line : 0);
 export function strength(party, level){
   let s = 0; const P = powerAt(level)*.82;
-  for (const h of party){ const lf = levelFactor(h.lv || 1, level), m = gearScore(h) / P; s += Math.log(lf*lf*Math.max(.2, m)) / 2 + formAwayK(h) + phxAway(h) + ((h.acumen || .65) - .65)*1.2 - ((h.stress || 0) >= STRESS.away.edge ? STRESS.away.strength : 0); }      // (a hero at the edge of stress a little weaker, lightly: sim/stress.js)
+  for (const h of party){ const lf = levelFactor(h.lv || 1, level), m = gearScore(h) / P; s += Math.log(lf*lf*Math.max(.2, m)) / 2 + formAwayK(h) + fmAwayK(h) + phxAway(h) + ((h.acumen || .65) - .65)*1.2 - ((h.stress || 0) >= STRESS.away.edge ? STRESS.away.strength : 0); }      // (a hero at the edge of stress a little weaker, lightly: sim/stress.js)
   const seat = seats(party.map(h => h.cls));
   return s / Math.max(1, party.length) + (seat.healer ? 0 : CAL.comp.noHeal) + (seat.front ? 0 : CAL.comp.noFront) + (party.three ? CAL.comp.three : 0);
 }
@@ -146,7 +148,7 @@ export function resolveContract(gs, opts, seed, know){
   const r = rng(hashSeed(seed, 'away')), G = GRADES[opts.grade], L = opts.level, CG = CAL.grade[opts.grade] || CAL.grade[8];
   const party = gs.party.map(p => { const gh = gs.heroes[p.name] || {}, kit = starterKit(rng(hashSeed(seed, p.name)), p.cls, Math.min(p.lv, L));
     const gear = Object.assign({}, kit, JSON.parse(JSON.stringify(gh.gear || {}))); for (const sl of SLOTS) if (!gear[sl]) gear[sl] = kit[sl];
-    return {name: p.name, cls: p.cls, lv: p.lv, xp: p.xp || 0, perks: (p.perks || []).slice(), acumen: p.acumen || .65, traits: p.traits, gear, downed: false, dead: false, mood: gh.mood || 0, stress: gh.stress || 0}; });
+    return {name: p.name, cls: p.cls, lv: p.lv, xp: p.xp || 0, perks: (p.perks || []).slice(), marks: (p.marks || marksOf(gh)).slice(), acumen: p.acumen || .65, traits: p.traits, gear, downed: false, dead: false, mood: gh.mood || 0, stress: gh.stress || 0}; });
   party.three = party.length === 3 && !gs.squad;      // (the Company as three: CAL.comp.three; a squad is its own kind)
   const items = [], haul = [], stats = {caches: 0, searches: 0, nat20: 0, flawless: 0, elites: 0, lts: 0, boss: 0, rooms: 0, xp: 0, levels: 0};
   let setGot = null, gold = 0, slain = 0, t = 0, won = false, floor = 0, w = 0, met = [], doorBack = false, fellBack = false;

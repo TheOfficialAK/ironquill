@@ -41,7 +41,7 @@ import { partyAt } from './trip.js';
 import { squadAt, squadPt } from './squads.js';
 import { questFaults } from './squadquests.js';
 import { injured } from './hall.js';
-import { SLOTS } from './items.js';
+import { ALL_SLOTS as SLOTS } from './items.js';      // (the keepsakes counted too, R8 G24)
 import { holders, spotsOf, gearFaults } from './gear.js';
 import { isCamp, campStands, chapterAt, theCamp } from './camps.js';
 import { ledgerFaults } from './ledger.js';

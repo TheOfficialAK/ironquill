@@ -1,6 +1,7 @@
 /* The guild between contracts: what each hero wears, the stash, gold and salvage materials.
    Contracts are replayed from their seed, so a contract only ever reads the guild as it stood when it began
    (startOf); the guild takes the contract's results once, when it ends (settle). */
+import { isFounder, FM_LV, MOMENTS } from './founders.js';      // the founders' moments (1 Dec)
 import { hookNow } from './talkhook.js';      /* talk everywhere (TK6, iq-m5-307) */
 import { noteMechs } from './bossmech.js';
 import { commContract } from './commissions.js';
@@ -28,6 +29,7 @@ import { fameAfter, fameRift, fameWound } from './fame.js';
 import { SLOTS, canUse, score, slotFor, sellPrice, salvageYield, gainText } from './items.js';
 import { DAY, stashCap, chooseParty, focusOf, checkObjectives, injured, MEND, forgeFx } from './hall.js';
 import { traitsOf, FOUNDERS, PERSONA, SCARS } from './people.js';
+import { marksOf } from './ascension.js';
 import { mergeRun } from './bonds.js';      // bonds for every member (iq-m5-332)
 import { joinStage } from './newtalk.js';      // a newcomer's place in the Company, for their talk (iq-m5-147)
 import { entState, GRADES } from './realm.js';
@@ -66,7 +68,8 @@ import { adaptSettle } from './adapt.js';      // enemies that adapt (M6.5)
 import { makeItem } from './items.js';
 import { capRarity, powerCap } from './realm.js';
 import { kindFor } from './forge.js';
-import { stewardMayFit, keptFrom, keptFor, gearSpot } from './gear.js';
+import { stewardMayFit, keptFrom, keptFor, gearSpot, fitMode } from './gear.js';
+import { keepSlotsFor } from './keepsakes.js';      // the keepsake slots (R8 G24)
 import { gearOrder, holdsOf, heldFrom, keepWhy, stashPlan, inCompany } from './gearfirst.js';      // who gear goes to first, what the stash keeps (iq-m5-324b)
 import { CALLINGS } from './classes.js';
 import { refillAfter } from './refill.js';
@@ -176,7 +179,7 @@ function callings66(n){
 /* the part of the guild a contract starts from: the party the trip set out with, or the Steward's pick */
 export function startOf(g, site, names){
   names = names || chooseParty(g, site);
-  const party = names.length ? names.map(n => { const h = g.heroes[n]; return {name: n, cls: h.cls, lv: h.lv, xp: h.xp || 0, perks: (h.perks || []).slice(), acumen: h.acumen, traits: h.traits, scars: (h.scars || []).slice(), drilled: h.drilled || 0, scarCare: Object.assign({}, h.scarCare || {}), books: Object.assign({}, h.books || {}), sub: h.sub || null, lessons: Object.assign({}, h.lessons || {}), granted: h.granted || 0, rare: rareFor(g, h), loadout: (h.loadout || []).slice(), join: joinStage(g, n), formNew: !!h.formNew}; }) : null;      /* (formNew: the first contract in a higher form, its chronicle line; taken off in settle, iq-m5-319) */
+  const party = names.length ? names.map(n => { const h = g.heroes[n]; return {name: n, cls: h.cls, lv: h.lv, xp: h.xp || 0, perks: (h.perks || []).slice(), marks: marksOf(h), ascR: (h.asc && h.asc.rank) || 0, acumen: h.acumen, traits: h.traits, scars: (h.scars || []).slice(), drilled: h.drilled || 0, scarCare: Object.assign({}, h.scarCare || {}), books: Object.assign({}, h.books || {}), sub: h.sub || null, lessons: Object.assign({}, h.lessons || {}), granted: h.granted || 0, rare: rareFor(g, h), loadout: (h.loadout || []).slice(), join: joinStage(g, n), formNew: !!h.formNew}; }) : null;      /* (formNew: the first contract in a higher form, its chronicle line; taken off in settle, iq-m5-319) */
   const woundedIn = names.filter(n => injured(g, g.heroes[n]));
   const best = Math.max(1, ...Object.values(g.heroes).map(h => h.lv || 1));
   return {heroes: clone(g.heroes), charter: clone(g.charter), bonds: clone(g.bonds), memory: clone(g.memory.slice(-12)), party, focus: focusOf(g), woundedIn, best, bestiary: withRelics(g, bestiaryBonus(g)), mendDays: Math.round(MEND[(g.rooms || {}).infirmary || 0] * (1 - .2*((g.perks || {}).infirmary || 0)) * (1 - relicPower(g, 'mend')) * (1 - collBoon(g, 'mend')) * 100) / 100,
@@ -195,11 +198,13 @@ export function settle(g, run){
   if (!run.result || g.applied === run.seed) return false;
   g.applied = run.seed;
   const R = run.result; FATES.clear();
+  if (run.heroes && run.heroes.some(h => h.emeritus)) run = Object.assign({}, run, {heroes: run.heroes.filter(h => !h.emeritus)});      /* Alastair is never on the books (sim/emeritus.js) */
   const AL = run.allies && run.allies.length ? run.heroes.filter(h => h.ally != null) : null; if (AL) run = Object.assign({}, run, {heroes: ours(run.heroes)});      /* the parties beside the Company keep none of the guild's: their gold went by heads as the contract ended (sim/parties.js, iq-m5-330b) */
   for (const it of [...(run.items || []), ...(run.haul || []).map(q => q.it)]) if (it && it.from && typeof it.from === 'object' && it.from.day == null){ it.from.day = dayNo(g); it.from.where = run.site || null; if (run.squadName) it.from.squad = run.squadName; }      /* a legendary's provenance, for its card (iq-m5-324a) */
   for (const h of run.heroes || []) if (g.heroes[h.name] && g.heroes[h.name].formNew) delete g.heroes[h.name].formNew;      // the first contract in the higher form has been fought (iq-m5-319)
   if (R.used && g.realm && !run.squadName){ const U = R.used, L = R.left || {}, low = ['pot_hp', 'bread', 'bandage', 'torch'].find(k => U[k] && U[k].n && (L[k] || 0) <= ({pot_hp: 2, bread: 2, bandage: 1, torch: 1})[k]) || null;      /* what the packs did, for the talk at home (iq-m5-333, sim/itemuse.js) */
     g.realm.packNote = {day: dayNo(g), low, hungry: !!(U.bread && U.bread.hungry), drank: (U.pot_hp || {}).n || 0, site: run.site || null}; }
+  if (R.fm && g.realm && !run.squadName){ const L = R.fm[R.fm.length - 1]; g.realm.fmLast = {who: L.who, m: L.m, day: dayNo(g)}; }      // a founder's moment, for the talk at home (sim/founders.js)
   if (R.puzzles && R.puzzles.length) notePuzzles(g, R.puzzles);
   if (R.ladder && !run.squadName) noteLadder(g, R.ladder);      // what this contract held, so the next ones hold other things (sim/ladder.js)      // the puzzles met, so the next dungeons set others (sim/puzzles.js)
   if (R.stats && g.realm){ const P = g.realm.puzzles || (g.realm.puzzles = {recent: [], met: 0, solved: 0}); P.solved += R.stats.solved || 0; P.secrets = (P.secrets || 0) + (R.stats.secrets || 0); }
@@ -207,6 +212,8 @@ export function settle(g, run){
     const gr = (R.grow || {})[h.name] || {lv: h.lv, xp: was.xp || 0, perks: was.perks || []};
     if (g.heroes[h.name] && g.realm && slotsFor({lv: gr.lv}) > slotsFor({lv: was.lv || 1})){ const sn = slotsFor({lv: gr.lv});      // a skill slot opened (iq-m5-331: a fifth at level 40, a sixth at 80), for the feed and the talk
       g.realm.slotOpen = {name: h.name, n: sn, day: dayNo(g)}; (g.realm.feed || (g.realm.feed = [])).push({day: dayNo(g), text: `${h.name} can carry a ${sn === 5 ? 'fifth' : 'sixth'} skill now.`, good: true}); }
+    if (g.heroes[h.name] && g.realm && isFounder(h)){ const st = FM_LV.findIndex(L => (was.lv || 1) < L && gr.lv >= L); if (st >= 0){ const M = MOMENTS[h.name];      // a founder's moment grows at 40 and 80 (sim/founders.js)
+      g.realm.fmGrow = {name: h.name, tier: st + 2, day: dayNo(g)}; (g.realm.feed || (g.realm.feed = [])).push({day: dayNo(g), text: `${h.name}'s ${M.name} grows: ${M.tiers[st + 1].replace(/^./, c => c.toLowerCase())}`, good: true}); } }
     g.heroes[h.name] = Object.assign(was, {cls: h.cls, gear: clone(h.gear), mood: R.moods ? R.moods[h.name] : 0, traits: traitsOf(h), lv: gr.lv, xp: gr.xp, perks: gr.perks.slice(), acumen: was.acumen, duty: was.duty || 'party'});
     // the wounded stay home to mend; the infirmary shortens it
     if (h.downed && !h.dead) g.heroes[h.name].injuredUntil = (g.clock || 0) + MEND[(g.rooms || {}).infirmary || 0] * DAY * (1 - .2*((g.perks || {}).infirmary || 0)) * (1 - relicPower(g, 'mend')) * (1 - collBoon(g, 'mend')); }
@@ -307,7 +314,7 @@ export function clearStash(g){
   // guild needs (the next rooms, the forge's working stock) and sells the rest; without one, the old rule by rarity
   const smith = ((g.rooms || {}).forge || 0) > 0 || smiths(g).length > 0, need = smith ? matNeed(g) : null;
   const order = g.stash.slice().sort((a, b) => VALUE_RANK[b.rar] - VALUE_RANK[a.rar]), plan = stashPlan(g);      // the richest salvage first; what stays and why (sim/gearfirst.js, iq-m5-324b)
-  for (const it of order){ if (it.locked || it.maker || plan.has(it.uid) || (it.forHero && g.heroes[it.forHero]) || keepSetPiece(g, it)) continue;      // (the guild's only one of a set piece is kept, iq-m5-217)      // (a piece kept for a hero is theirs: sim/gear.js)      // (a commissioned piece waits for its hero: sim/forge.js)
+  for (const it of order){ if (it.locked || it.keepsake || it.maker || plan.has(it.uid) || (it.forHero && g.heroes[it.forHero]) || keepSetPiece(g, it)) continue;      // (the guild's only one of a set piece is kept, iq-m5-217)      // (a piece kept for a hero is theirs: sim/gear.js)      // (a commissioned piece waits for its hero: sim/forge.js)
     if (it.set){ salvage(g, it.uid); salvaged++; continue; }      // a second copy of a set piece: its set's seal (sim/sets.js)
     if (wouldLearn(g, it)){ salvage(g, it.uid); salvaged++; continue; }      // a legendary nobody wants teaches the forge its power (the Armourer's Roll, iq-m5-199)
     if (need){ const y = salvageYield(it), use = Object.keys(y).some(k => (need[k] || 0) > 0);
@@ -319,7 +326,7 @@ export function clearStash(g){
 export function tidy(g){
   clearStash(g);
   if (g.stash.length <= stashCap(g) + 10*((g.perks || {}).vault || 0)) return;
-  const holds = holdsOf(g), order = g.stash.filter(it => !it.locked && !it.maker && !keptFor(g, it) && !keepSetPiece(g, it)).sort((a, b) => (holds.has(a.uid) - holds.has(b.uid)) || (VALUE_RANK[a.rar] - VALUE_RANK[b.rar]) || (a.power - b.power));      /* (a piece held for one of the Company goes last, iq-m5-324b) */
+  const holds = holdsOf(g), order = g.stash.filter(it => !it.locked && !it.keepsake && !it.maker && !keptFor(g, it) && !keepSetPiece(g, it)).sort((a, b) => (holds.has(a.uid) - holds.has(b.uid)) || (VALUE_RANK[a.rar] - VALUE_RANK[b.rar]) || (a.power - b.power));      /* (a piece held for one of the Company goes last, iq-m5-324b) */
   let salvaged = 0, sold = 0, gold = 0;
   while (g.stash.length > stashCap(g) + 10*((g.perks || {}).vault || 0) && order.length){
     const it = order.shift();
@@ -385,11 +392,11 @@ function settleBeasts(g, run){
 }
 function note(g, text){ g.notes.push({t: Date.now(), text}); if (g.notes.length > 20) g.notes.shift(); }
 export function sell(g, uid){
-  const i = g.stash.findIndex(it => it.uid === uid); if (i < 0) return 0;
+  const i = g.stash.findIndex(it => it.uid === uid); if (i < 0 || g.stash[i].keepsake) return 0;      // (a keepsake is never sold, R8 G24)
   const p = sellPrice(g.stash[i]); earn(g, p, 'sales'); noteFate(g.stash[i], 'sold'); addGems(g, takeGems(g.stash[i])); g.stash.splice(i, 1); return p;      /* its gems back to the pouch first (iq-m5-353) */
 }
 export function salvage(g, uid){
-  const i = g.stash.findIndex(it => it.uid === uid); if (i < 0) return null;
+  const i = g.stash.findIndex(it => it.uid === uid); if (i < 0 || g.stash[i].keepsake) return null;      // (nor salvaged)
   if (learnPower(g, g.stash[i])){ noteFate(g.stash[i], 'learned'); const y = salvageRaw(g, i); return y; }      // its power into the Armourer's Roll first (iq-m5-199)
   if (sealFrom(g, g.stash[i])) noteFate(g.stash[i], 'sealed');      // a second copy of a set piece gives its set's seal (iq-m5-217)
   else noteFate(g.stash[i], 'salvaged');
@@ -444,7 +451,7 @@ export function toggleLock(g, uid){ const it = g.stash.find(q => q.uid === uid);
 export function equip(g, uid, name){
   const i = g.stash.findIndex(it => it.uid === uid), hero = g.heroes[name]; if (i < 0 || !hero || !canUse(hero.cls, g.stash[i], hero.lv)) return false;
   if (gearSpot(g, name) !== 'hall') return false;      // the stash is at the hall: nobody away from it takes from it (continuity)
-  const it = g.stash[i], h = {cls: hero.cls, gear: hero.gear}, sl = slotFor(h, it), old = hero.gear[sl];
+  const it = g.stash[i], h = {cls: hero.cls, gear: hero.gear, lv: hero.lv}, sl = slotFor(h, it), old = hero.gear[sl];
   g.stash.splice(i, 1); it.pinned = true; delete it.keepFor; delete it.got; delete it.home; delete it.via; hero.gear[sl] = it;      // worn: the pack's stamps are done with (sim/pack.js)
   if (old){ delete old.pinned; addGems(g, moveGems(old, it)); intoStash(g, old); }      /* its gems into the new piece, the rest to the pouch (iq-m5-353) */
   return sl;
@@ -473,6 +480,10 @@ export function stewardEquip(g){
       if (F.ok){ const nm = it.name; equip(g, it.uid, name); delete hero.gear[sl].pinned; n++; done.push({nm, name, F, old: cur && cur.name}); }
     }
   }
+  // the keepsakes: each into an open keepsake slot left free, the Company first (R8 G24; the Charter's GEAR switch holds)
+  if (fitMode(g) !== 'none') for (const it of (g.stash || []).filter(i => i.keepsake && !i.keepFor)){
+    for (const name of gearOrder(g)){ const hero = g.heroes[name]; if (!hero || away.has(name) || !keepSlotsFor(hero.lv || 1).some(s => !hero.gear[s])) continue;
+      if (equip(g, it.uid, name)){ n++; note(g, `${it.name} is ${name}'s to carry now.`); } break; } }
   if (n){ if (done.length) note(g, fitLine(done)); clearStash(g); }      // what came off goes straight to the market or the salvage pile (the stash keeps only upgrades)
   return n;
 }

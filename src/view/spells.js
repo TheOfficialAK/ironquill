@@ -751,6 +751,18 @@ const FORM_COL = {ironwall: '200,214,232', warmaster: '255,200,96', justicar: '2
 /* the form's sigil: two rings turning against each other under the caster, a star of spokes between them that draws itself,
    the form's glyph rising over the head and settling; in the form's own colour (a friend's cast keeps its gold rising, a
    harm's comes down: the glyph points down for harm) */
+/* Ascension V's crown (R9): a crown of light rising over the caster, its points the path's own count and cut (o.n points,
+   o.cut 'spike', 'round' or 'leaf'), a ring of motes falling from it, in the form's colour with gold at its rim; lit into
+   the one budget of added light (never a white-out) */
+LAYERS.crownrise = (C, o) => { const {g, hx, hy, now, k} = C, c = FORM_COL[o.k] || C.R[1], live = C.live; if (live <= 0) return; add(g);
+  const q = ease(clamp(k*2.2)), y0 = hy - 30 - 16*q, n = o.n || 5, w = 9 + n*1.6, ga = live*Math.min(1, k*3), cut = o.cut || 'spike';
+  line(g, hx - w, y0, hx + w, y0, '255,226,138', .8*ga, 2); line(g, hx - w + 1, y0 + 2, hx + w - 1, y0 + 2, c, .6*ga, 1);
+  for (let i = 0; i < n; i++){ const x = hx - w + (i + .5)*(2*w/n), h = (i === (n - 1) >> 1 ? 9 : 6)*q, sway = Math.sin(now*3 + i)*.6;
+    if (cut === 'round') ell(g, x, y0 - h*.6, 1.8, 1.8, c, .8*ga, 1, true);
+    else if (cut === 'leaf') poly(g, [[x - 2, y0], [x + sway, y0 - h], [x + 2, y0]], c, .7*ga);
+    else poly(g, [[x - 1.6, y0], [x + sway*.5, y0 - h], [x + 1.6, y0]], '255,236,180', .8*ga);
+    if (((i + (now*4 | 0)) % 3) === 0) part(g, 'mote', x, y0 + 4 + (now*18 + i*7) % 22, 1, C.R, .6*ga, 0, i); }
+  ell(g, hx, hy, 18 + 10*q, (18 + 10*q)*.46, c, .35*ga, 1); };
 LAYERS.formsig = (C, o) => { const {g, hx, hy, now, k} = C, c = FORM_COL[o.k] || C.R[1], q = ease(clamp(k*4)), live = C.live; if (live <= 0) return; add(g);
   const rr = 26*Math.min(1.25, C.grand*.85), harm = C.side === 'harm';
   ell(g, hx, hy, rr*q, rr*.48*q, c, .55*live, 1); ell(g, hx, hy, (rr - 5)*q, (rr - 5)*.48*q, C.R[2], .4*live, 1);

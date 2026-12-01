@@ -34,6 +34,15 @@ let NIGHT = false;
 export function setNight(n){ NIGHT = !!n; }
 /* the banners taken in raids (iq-m5-276, the M6 design's addition 27): each [cols, charge], hung in the great hall */
 let TAKEN = [], TAKEN_KEY = '';
+/* Ascension's own (R9): each Ascended hero's banner in the great hall from VII, their likeness in the hall of heroes from
+   X; each [calling colour, path colour, emblem, skin, hair, rank], set by the hall's view (view/hallmap.js) */
+let ASCW = [], ASCW_KEY = '';
+export function setAscWall(list){ ASCW = list || []; ASCW_KEY = ASCW.map(a => a.join(',')).join('|'); }
+export const ascWallCount = () => ASCW.length;
+const ASC_DEF = ['#e8b04a', '#5a3a2a', 'star', null, null, 7, 'knight'];
+/* five tones of a colour, lightest first (as the palette R): the folds and planes of an Ascended hero's cloth */
+const tones = c => { const n = parseInt(String(c).slice(1), 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255, f = (k, a) => Math.max(0, Math.min(255, Math.round(k < 1 ? a*k : a + (255 - a)*(k - 1))));
+  return [1.45, 1.15, 1, .72, .45].map(k => `rgb(${f(k, r)},${f(k, g)},${f(k*(k < 1 ? 1.08 : 1), b)})`); };
 export function setTaken(list){ TAKEN = (list || []).map(b => [b.cols || ['#444444', '#cccccc'], b.charge || 'none']); TAKEN_KEY = TAKEN.map(b => b[0].join('') + b[1]).join('|'); }
 export function setArms(design, cols){ const key = (design ? design.div + '/' + design.em : '') + ':' + (cols || []).join(''); if (key === ARMS.key) return; ARMS = {design: design || ARMS.design, cols: cols || ARMS.cols, key}; }
 
@@ -50,7 +59,8 @@ function painter(w, h){ const cv = mk(w, h), c = cv.getContext('2d'), own = new 
       for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]){ const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; if (u[(Y*w + X)*4 + 3] && own[Y*w + X]){ ln = own[Y*w + X]; break; } }
       if (ln) add.push([x, y, ln]); }
     for (const [x, y, ln] of add){ c.fillStyle = ln; c.fillRect(x, y, 1, 1); } };
-  return {cv, c, p, r, ring, line, outline, w, h}; }
+  const at = (x, y) => x >= 0 && y >= 0 && x < w && y < h && c.getImageData(x, y, 1, 1).data[3] > 0;
+  return {cv, c, p, r, ring, line, outline, at, w, h}; }
 
 /* the pieces: each draws on a face-on canvas 16*span wide and WALL high (the floor at its foot); v its look */
 const PIECES = {
@@ -166,6 +176,77 @@ const PIECES = {
     P.line(x0 + 2, y0 + 3, x0 + 18, y0 + 12, R.blue[2]); P.line(x0 + 6, y0 + 13, x0 + 15, y0 + 4, R.parch[3]); P.line(x0 + 4, y0 + 7, x0 + 20, y0 + 7, R.parch[3]);
     for (const [x, y] of [[5, 4], [9, 10], [3, 12]]){ P.p(x0 + x, y0 + y, R.green[2]); P.p(x0 + x + 1, y0 + y, R.green[2]); P.p(x0 + x, y0 + y - 1, R.green[1]); }
     for (const [x, y, C] of [[12, 6, R.red], [16, 10, R.red], [7, 8, R.gold]]){ P.p(x0 + x, y0 + y, C[1]); P.p(x0 + x, y0 + y - 1, C[0]); } } },
+  // an Ascended hero's own banner (R9, Ascension VII; redrawn after review): a long swallowtail of real cloth in their
+  // calling's colour hanging in folds banded light and dark down its length, the path's colour down both edges, the
+  // path's emblem on a gilt escutcheon, a gold crown of light over the rod, gilt finials, a hemmed tail and a gold
+  // fringe; a gold stud under the escutcheon for each rank from VII
+  wd_ascbanner: {span: 1, hang: [0, 35], draw(P, v){ const A = ASCW[v | 0] || ASC_DEF, C = tones(A[0]), E = tones(A[1]), G = R.gold;
+    const FOLD = [0, 1, 2, 3, 2, 1, 0, 1, 2, 3, 4, 3];      // the folds across the cloth, lit from the left (0 lit, 4 deep)
+    for (let y = 5; y <= 33; y++) for (let x = 2; x <= 13; x++){ const n = y - 27; if (n >= 0 && Math.abs(x - 7.5) < n*.75 + .5) continue;      // the swallowtail's notch
+      const edge = x === 2 || x === 13, k = Math.min(4, FOLD[x - 2] + (y > 28 ? 1 : 0) - (y < 7 ? 1 : 0));
+      P.p(x, y, edge ? E[Math.max(0, Math.min(4, (x === 2 ? 1 : 3) + (y > 28)))] : C[Math.max(0, k)], C[4]); }
+    for (let x = 2; x <= 13; x++){ let y = 33; while (y > 26 && !P.at(x, y)) y--; if (y > 26 || x === 2 || x === 13){ P.p(x, y, x < 8 ? G[1] : G[2], G[4]); if (x % 2 === 0) P.p(x, y + 1, G[2], G[4]); if (x % 4 === 0) P.p(x, y + 2, G[3], G[4]); } }      // the hem and its fringe
+    for (let x = 2; x <= 13; x++) P.p(x, 5, x < 8 ? C[0] : C[1], C[4]);      // the cloth turned over the rod
+    P.r(3, 8, 10, 13, G[2], G[4]); P.r(3, 8, 10, 1, G[0], G[4]); P.r(3, 8, 1, 13, G[1], G[4]); P.r(12, 9, 1, 12, G[3], G[4]); P.r(4, 20, 9, 1, G[3], G[4]);      // the escutcheon's gilt plate, lit at its top and left
+    P.c.drawImage(cloth({div: 'plain', em: A[2]}, [E[4], '#fff4cc'], 8, 11, 'hang'), 4, 9);      // the path's emblem, clear on its shield
+    for (let i = 0; i < Math.min(4, Math.max(1, (A[5] | 0) - 6)); i++){ const x = 5 + i*2 - Math.min(3, Math.max(0, (A[5] | 0) - 7)) + 1; P.p(x + 1, 23, G[1], G[4]); P.p(x + 1, 24, G[3], G[4]); }      // a stud a rank
+    P.r(0, 4, 16, 1, R.oak[1], R.oak[4]); P.r(0, 3, 16, 1, R.oak[0], R.oak[4]);      // the rod, lit along its top
+    for (const x of [0, 15]){ P.p(x, 2, G[1], G[4]); P.p(x, 5, G[3], G[4]); }      // its gilt finials
+    for (const x of [4, 11]) P.p(x, 5, R.iron[1], R.iron[4]);
+    for (const [x, y, k] of [[6, 2, 1], [7, 2, 2], [8, 2, 2], [9, 2, 3], [6, 1, 0], [8, 1, 0], [9, 1, 1], [7, 0, 0], [7, 1, 1]]) P.p(x, y, k === 0 ? '#fffbe8' : G[k], G[4]);      // the crown of light over the rod
+    P.outline(); } },
+  // an Ascended hero's likeness (R9, Ascension X; redrawn after review): a full-length portrait two cells wide in a carved
+  // gilt frame (its mouldings lit from the upper left, rosettes at its corners, a shell crest), the hero standing before a
+  // painted dusk under a drape, in their calling's own garb and arms, their own skin and hair, the crown of light above them
+  wd_asclikeness: {span: 2, hang: [0, 43], draw(P, v){ const A = ASCW[v | 0] || ASC_DEF, C = tones(A[0]), E = tones(A[1]), G = R.gold, cls = A[6] || 'knight';
+    const SK = A[3] && A[3].length ? A[3] : ['#fbe0c0', '#f2c49a', '#d6976c', '#a8603e'], HR = A[4] && A[4].length ? A[4] : ['#ac7648', '#865834', '#623e24', '#402816'];
+    const x0 = 3, y0 = 2, w = 26, h = 41, ix = x0 + 3, iy = y0 + 3, iw = w - 6, ih = h - 6;
+    // the painted backdrop: a dusk sky in bands, far hills, a stone floor, a crimson drape at the top left
+    const SKY = ['#4a3e62', '#3e3a62', E[3], '#5a4660'];      /* dusk, its glow at the horizon in the path's colour */
+    for (let y = 0; y < ih; y++) for (let x = 0; x < iw; x++){ const X = ix + x, Y = iy + y, hill = y > 20 - Math.round(2*Math.sin(x*.5) + (x > 12 ? 2 : 0)), floor = y > 25;
+      P.p(X, Y, floor ? ((x + (y >> 1)*3) % 6 === 0 ? '#3a3040' : y > 30 ? '#4a4050' : '#5a5060') : hill ? (y > 23 ? '#2a3434' : '#344242') : SKY[y < 7 ? 0 : y < 13 ? 1 : y < 17 ? 3 : 2]); }
+    for (let y = 0; y < 14; y++) for (let x = 0; x < 6 - (y > 8 ? y - 8 : 0); x++) P.p(ix + x, iy + y, x % 2 ? R.red[2] : R.red[1 + (x === 0)]);
+    P.r(ix, iy + 14, 2, 1, G[2]);
+    // the halo and the crown of light
+    const cx = ix + 10, hy = iy + 5;
+    for (let y = -5; y <= 5; y++) for (let x = -6; x <= 6; x++){ const d = Math.hypot(x/1.2, y); if (d > 4.2 && d < 5.4) P.p(cx + x, hy + 2 + y, tones(A[0])[0]); }
+    P.r(cx - 2, hy - 1, 5, 1, G[1]); for (const [x, t] of [[-2, 1], [0, 2], [2, 1]]) for (let k = 1; k <= t; k++) P.p(cx + x, hy - 1 - k, k === t ? '#fffbe8' : G[0]);
+    // the mantle behind, in the path's colour, to the knee
+    for (let y = hy + 6; y <= iy + 29; y++) for (let x = cx - 6 - ((y - hy) >> 3); x <= cx + 6 + ((y - hy) >> 3); x++) P.p(x, y, x < cx - 3 ? E[1] : x > cx + 3 ? E[3] : E[2]);
+    const robe = cls === 'mage' || cls === 'warlock' || cls === 'cleric', plate = cls === 'knight' || cls === 'paladin';
+    const M = plate ? R.steel : cls === 'berserker' || cls === 'ranger' || cls === 'rogue' ? R.leather : C;
+    const fill = (x, y, ww, hh, T, lit = 0) => { for (let j = 0; j < hh; j++) for (let i = 0; i < ww; i++) P.p(x + i, y + j, T[Math.min(T.length - 1, i === 0 ? lit : i === ww - 1 ? lit + 2 : lit + 1)]); };
+    // the legs and boots (or the robe to the floor)
+    if (robe){ for (let y = hy + 7; y <= iy + 31; y++){ const sp = 4 + ((y - hy - 7) >> 2); for (let x = cx - sp; x <= cx + sp - 1; x++) P.p(x, y, C[x < cx - sp + 2 ? 0 : x > cx + sp - 3 ? 3 : (x - cx + 9) % 4 === 0 ? 2 : 1]); }
+      P.r(cx - 3, iy + 32, 2, 1, R.dark[2]); P.r(cx + 1, iy + 32, 2, 1, R.dark[2]); }
+    else { fill(cx - 3, hy + 16, 3, 10, plate ? R.steel : cls === 'bard' ? E : R.leather); fill(cx + 1, hy + 16, 3, 10, plate ? R.steel : cls === 'bard' ? E : R.leather, 1); P.r(cx - 3, iy + 30, 3, 3, R.dark[1]); P.r(cx + 1, iy + 30, 3, 3, R.dark[2]); P.r(cx - 4, iy + 32, 4, 1, R.dark[3]); P.r(cx + 1, iy + 32, 4, 1, R.dark[3]); }
+    // the body and arms
+    fill(cx - 4, hy + 6, 8, 10, robe ? C : M); fill(cx - 6, hy + 6, 2, 10, cls === 'berserker' ? SK : robe ? C : M); fill(cx + 4, hy + 6, 2, 10, cls === 'berserker' ? SK : robe ? C : M, 1);
+    P.r(cx - 6, hy + 16, 2, 1, SK[1]); P.r(cx + 4, hy + 16, 2, 1, SK[2]);      // the hands
+    if (plate){ fill(cx - 2, hy + 7, 4, 13, C); P.r(cx - 2, hy + 12, 4, 1, G[2]); P.r(cx - 7, hy + 5, 4, 2, R.steel[1]); P.r(cx + 3, hy + 5, 4, 2, R.steel[2]); }      // the tabard in the calling's colour, the belt, the pauldrons
+    if (cls === 'cleric'){ P.r(cx - 2, hy + 6, 1, 20, G[1]); P.r(cx + 1, hy + 6, 1, 20, G[2]); }      // the stole
+    if (cls === 'berserker'){ for (let x = cx - 7; x <= cx + 6; x++) P.p(x, hy + 5 + (x & 1), x < cx ? '#cbbca4' : '#9a8670'); fill(cx - 4, hy + 13, 8, 4, C); }      // the fur and the kilt
+    if (cls === 'ranger' || cls === 'rogue'){ fill(cx - 4, hy + 6, 8, 9, cls === 'ranger' ? C : tones('#4a4a5a')); P.r(cx - 4, hy + 13, 8, 1, R.leather[2]); }
+    if (cls === 'bard'){ P.r(cx - 6, hy + 6, 2, 3, E[1]); P.r(cx + 4, hy + 6, 2, 3, E[2]); for (let k = 0; k < 4; k++) P.r(cx - 3 + k, hy + 10 + k, 3, 2, R.oak[1 + (k & 1)]); P.line(cx + 2, hy + 12, cx + 6, hy + 6, R.oak[3]); }      // slashed sleeves, the lute across the body
+    // the head: skin lit from the left, eyes, the hair (or the rogue's hood)
+    fill(cx - 2, hy, 5, 5, SK); P.r(cx - 1, hy + 5, 3, 1, SK[2]); P.p(cx - 1, hy + 2, '#2a1e1e'); P.p(cx + 1, hy + 2, '#2a1e1e'); P.p(cx, hy + 4, SK[3]);
+    if (cls === 'rogue'){ for (const [x, y] of [[-3, 0], [-3, 1], [-3, 2], [-3, 3], [3, 0], [3, 1], [3, 2], [3, 3], [-2, -1], [-1, -1], [0, -1], [1, -1], [2, -1]]) P.p(cx + x, hy + y, '#4a4a5a'); }
+    else { P.r(cx - 2, hy - 1, 5, 1, HR[1]); P.r(cx - 2, hy, 5, 1, HR[0]); P.p(cx - 3, hy + 1, HR[2]); P.p(cx + 3, hy + 1, HR[3]); P.p(cx - 3, hy + 2, HR[2]); }
+    // the arms they bear, by calling
+    const ax = cx + 8;
+    if (plate){ P.r(ax, hy + 9, 1, 22, R.steel[1]); P.r(ax + 1, hy + 9, 1, 22, R.steel[3]); P.r(ax - 1, hy + 8, 4, 1, G[1]); P.r(ax, hy + 6, 2, 2, R.leather[1]); if (cls === 'paladin') P.r(ax - 1, hy + 4, 4, 2, G[0]); }
+    else if (cls === 'berserker'){ P.r(ax, hy + 3, 1, 26, R.oak[1]); P.r(ax + 1, hy + 3, 2, 5, R.steel[1]); P.r(ax + 1, hy + 4, 3, 3, R.steel[2]); }
+    else if (cls === 'ranger'){ for (let k = 0; k < 24; k++) P.p(ax + Math.round(1.5*Math.sin(k/23*Math.PI)), hy + 2 + k, R.oak[1]); P.r(ax - 1, hy + 2, 1, 24, R.cream[2]); }
+    else if (cls === 'rogue'){ P.r(cx - 8, hy + 14, 1, 4, R.steel[1]); P.r(ax - 2, hy + 14, 1, 4, R.steel[1]); }
+    else if (robe){ P.r(ax, hy - 2, 1, 32, R.oak[1]); P.r(ax + 1, hy - 2, 1, 32, R.oak[3]); const gem = cls === 'warlock' ? '#8ad060' : cls === 'cleric' ? '#fff2a8' : tones(A[1])[0]; P.r(ax - 1, hy - 4, 3, 3, gem); P.p(ax, hy - 5, '#ffffff'); }
+    // the carved gilt frame: dark outer edge, the lit moulding, a bead, rosettes at the corners, a shell crest, a plaque
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const d = Math.min(x, y, w - 1 - x, h - 1 - y); if (d > 2) continue;
+      const lit = x < w - 1 - x && y < h - 1 - y ? (x <= y ? x : y) === d : false, near = (x === d && y >= d && y <= h - 1 - d) || (y === d && x >= d && x <= w - 1 - d);
+      P.p(x0 + x, y0 + y, d === 0 ? G[4] : d === 1 ? (near ? G[0] : G[3]) : ((x + y) % 2 ? G[2] : G[1]), G[4]); }
+    for (const [x, y] of [[0, 0], [w - 3, 0], [0, h - 3], [w - 3, h - 3]]){ P.r(x0 + x, y0 + y, 3, 3, G[1], G[4]); P.p(x0 + x + 1, y0 + y + 1, G[4]); P.p(x0 + x, y0 + y, G[0]); }
+    for (const [x, y, k] of [[-2, -2, 1], [-1, -2, 0], [0, -2, 0], [1, -2, 1], [2, -2, 2], [-1, -1, 1], [0, -1, 1], [1, -1, 2], [0, -3, 0]]) P.p(x0 + w/2 + x, y0 + 1 + y, G[k], G[4]);
+    P.r(x0 + w/2 - 4, y0 + h - 2, 8, 2, G[1], G[4]); P.r(x0 + w/2 - 3, y0 + h - 1, 6, 1, G[3], G[4]);      // the name plaque
+    P.outline(); } },
   // a portrait in a gilt frame: a founder of the guild, dark ground, the face lit
   wd_portrait: {span: 1, hang: [10, 26], draw(P, v){ const x0 = 3, y0 = 10, w = 10, h = 13; P.ring(x0, y0, w, h, R.gold, R.gold[4]);
     for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) P.p(x0 + x, y0 + y, y < 5 ? R.dark[2] : R.dark[3]);
@@ -341,7 +422,7 @@ export { WALL as WALL_PX };
 /* a piece painted face-on, with its cast shadow on the wall (the light from the upper left: below and to the right), and
    the west wall's face (R) a step darker, as the wall's own sprite is (it faces away from the light) */
 const ART = new Map();
-function pieceArt(type, v, face){ const key = type + ':' + v + ':' + face + ':' + ARMS.key + ((type === 'wd_window' || type === 'wd_rose') && NIGHT ? ':n' : '') + (type === 'wd_taken' ? ':' + TAKEN_KEY : ''); let A = ART.get(key); if (A) return A;
+export function pieceArt(type, v, face){ const key = type + ':' + v + ':' + face + ':' + ARMS.key + ((type === 'wd_window' || type === 'wd_rose') && NIGHT ? ':n' : '') + (type === 'wd_taken' ? ':' + TAKEN_KEY : '') + (type === 'wd_ascbanner' || type === 'wd_asclikeness' ? ':' + ASCW_KEY : ''); let A = ART.get(key); if (A) return A;
   const D = PIECES[type]; if (!D) return null; const w = FACE*D.span, P = painter(w, WALL); D.draw(P, v | 0);
   const out = mk(w, WALL), c = out.getContext('2d');
   const sh = mk(w, WALL), s = sh.getContext('2d'); s.drawImage(P.cv, 0, 0); s.globalCompositeOperation = 'source-in'; s.fillStyle = SHADOW; s.fillRect(0, 0, w, WALL);

@@ -26,6 +26,13 @@ export const MOVES = {
   ashbreath: {name: 'Ash Breath', first: 6, cd: 14, warn: 1.8, pct: .34, shape: 'line', w: 2.2, len: 7, fx: 'firebreath', ash: 3, say: '{b} draws in a breath that glows in its throat, at {h}. Out of the line!'},
   breath:   {name: 'Dragonfire', first: 6, cd: 13, warn: 1.9, pct: .38, shape: 'line', w: 2.4, len: 8, fx: 'firebreath', ash: 4, say: '{b} draws breath, its throat glowing like a forge, at {h}. Out of the fire\'s path!'},
   wing:     {name: 'Wing Buffet', first: 12, cd: 16, warn: 1.5, pct: .25, shape: 'ring', r: 3.2, fx: 'stomp', say: '{b} spreads its wings to beat the ground about it. Back!'},
+  // the north's four elder beasts' own (N-ELD, R8): each its two, drawn in view/foefx.js by the existing looks
+  horncrash: {name: 'Horn Crash', first: 6, cd: 14, warn: 1.6, pct: .32, shape: 'line', w: 2, len: 6, fx: 'charge', dash: true, say: '{b} lowers his great horns at {h} and comes down the slope. Out of his line!'},
+  rockfall: {name: 'Rockfall', first: 11, cd: 18, warn: 1.8, pct: .24, shape: 'spots', r: 1.4, n: 3, fx: 'rockfall', say: '{b} crashes his horns into the rock above: stones are coming down. Off the marked ground!'},
+  snowslide: {name: 'Snowslide', first: 10, cd: 18, warn: 1.9, pct: .26, shape: 'line', w: 3, len: 7, fx: 'sweep', say: '{b} heaves the drifts with its tusks: a wall of snow is coming at {h}. Out of its path!'},
+  antlers: {name: 'Antler Sweep', first: 5, cd: 12, warn: 1.3, pct: .28, shape: 'line', w: 2.2, len: 5, fx: 'sweep', say: '{b} swings its vast antlers low at {h}. Out of the sweep!'},
+  thunder: {name: 'Thunder Call', first: 9, cd: 16, warn: 1.7, pct: .26, shape: 'spots', r: 1.3, n: 3, fx: 'bolt', say: 'Lightning crackles between {b}\'s tines: it is calling the storm down. Off the marked ground!'},
+  breaker: {name: 'The Breaker', first: 8, cd: 15, warn: 1.8, pct: .3, shape: 'line', w: 3, len: 8, fx: 'wake', say: '{b} rears up out of the water and brings a breaker down at {h}. Out of its path!'},
   // the phoenix's own (iq-m5-337e, P7 A): fire moves, damped a little by rain or snow (PHX_FIGHT.damp); each drawn as its own
   // in view/foefx.js (ashring, emberfall, featherfall; iq-m5-353)
   ashwings: {name: 'Ash Wings', first: 6, cd: 14, warn: 1.6, pct: .22, shape: 'ring', r: 3.3, fx: 'ashring', fire: true, dim: 2.2, say: '{b} beats its wings round itself: a ring of burning ash is coming. Get clear of it!'},
@@ -66,6 +73,8 @@ export function beastDress(run, f, kind, o){
   const pp = K ? Math.min(PARTIES.most, Math.max(0, (o.parties || 1) - 1)) : 0;      /* (parties past the first) */
   const m1 = Math.min(1, more), m2 = Math.max(0, more - 1)*MANY.past;      /* (past eight each four more counts less, so a full field of sixteen still helps: iq-m5-330; up to eight as before) */
   f.maxHp = f.hp = Math.round(f.maxHp*hk*(1 + MT.hp*(m1 + m2))*(1 + PARTIES.hp*pp)); f.scale = (f.scale || 1)*dk*(1 + MT.dmg*(m1 + m2))*(1 + PARTIES.dmg*pp);
+  if (o.ret){ f.maxHp = f.hp = Math.round(f.maxHp*o.ret); }      // its retinue fights beside it: the beast itself a little the lesser, so the fight as a whole holds (AL-RET)
+  if (o.em > 1){ f.maxHp = f.hp = Math.round(f.maxHp*o.em); f.scale = (f.scale || 1)*(1 + (o.em - 1)*.5); }      // Alastair beside them: the beast or giant hardier for it (sim/emeritus.js)
   if (o.hpLeft != null && o.hpLeft < 1) f.hp = Math.max(1, Math.round(f.maxHp*o.hpLeft));      // (never: a beast heals between hunts; kept for a test)
   f.mvName = o.names || null;
   if (f.moves.includes('rebirth')){ f.pyreOK = true; f.reborn = false; }      // the phoenix's pyre, once a fight (iq-m5-337e)
@@ -137,7 +146,7 @@ export const beastOut = run => run.bt ? {kind: run.bt.kind, hpF: Math.round(run.
 /* the fight's ranking (the user, 14 Nov: "Damage, plus a healer's prize"): every hero who stood in it with the harm they did the
    beast and the healing they gave, by name, most first; read from the fight's own tallies (sim/run.js hurt, beastHeals) */
 export const RANK = {top: 5};
-export function rankOf(run){ const B = run.bt, D = B.dealt || {}, Hl = B.healed || {}, name = id => (run.heroes.find(h => h.id === +id) || {}).name;
+export function rankOf(run){ const B = run.bt, D = B.dealt || {}, Hl = B.healed || {}, name = id => { const h = run.heroes.find(q => q.id === +id); return h && !h.emeritus ? h.name : undefined; };      /* (the Master Emeritus is never ranked for a prize) */
   const dealt = Object.entries(D).map(([id, n]) => [name(id), Math.round(n)]).filter(([n, v]) => n && v > 0).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
   const healed = Object.entries(Hl).map(([id, n]) => [name(id), Math.round(n)]).filter(([n, v]) => n && v > 0).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
   const all = dealt.reduce((s, x) => s + x[1], 0);

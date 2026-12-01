@@ -11,7 +11,7 @@
    Deterministic: no random stream but the piece's own hash; the same guild named twice is the same. */
 import { dealName, groupOf } from './rollnames.js';
 import { POWERS, POW_ANC, powersFor } from './powers.js';
-import { canUse, SLOTS } from './items.js';
+import { canUse, ALL_SLOTS as SLOTS } from './items.js';      /* (the keepsake slots too, R8 G24) */
 import { rng, hashSeed } from './rng.js';
 
 const KINDW = {sword: 'sword', axe: 'axe', bow: 'bow', staff: 'staff', mace: 'mace', shield: 'shield', quiver: 'quiver', tome: 'tome', hatchet: 'hand axe', dagger: 'dagger', lute: 'lute'};

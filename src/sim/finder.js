@@ -116,6 +116,7 @@ export function finderWhy(g, n, you){
   if (h.graveUntil && h.graveUntil > (g.clock || 0)) return 'mending a grave wound';
   if (injured(g, h)) return 'mending';
   if (h.duty === 'guard') return 'on a guard post';
+  if (h.saveFor && !you) return 'saved for the Company: only you can send them';      /* SAVE FOR THE COMPANY (CQ4c) */
   if (onSquad(g, n)) return 'in a squad';
   const C = companyOf(g);
   if (C.has(n)){ if (!you) return 'of the Company: only you can send them';

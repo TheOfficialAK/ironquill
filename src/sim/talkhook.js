@@ -25,7 +25,7 @@ export const HOOK = {span: 1, chat: 2.6, reply: .45, fresh: 6};      // how many
 const fam = (f, ids) => Object.fromEntries(ids.split(' ').map(id => [id, f]));
 export const EVENT_FAM = Object.assign({},
   fam('road:danger', 'ambush wolves rockfall highwayman bear rivalblock banditcamp waylay poachers deserters'),
-  fam('road:folk', 'pedlar lost escort pilgrims hurtknight wedding players courier hunter oldsoldier seer jointcaravan rivals master rivalcamp'),
+  fam('road:folk', 'pedlar lost escort pilgrims hurtknight wedding players courier hunter oldsoldier seer jointcaravan jointsledge jointfirebreak rivals master rivalcamp'),
   fam('road:wonder', 'shrine chapel book wisps battlefield defiled hanged shadow waystone wreck herbs dog'),
   fam('road:weather', 'shelter mud ashsquall fog frost pass'),
   fam('road:crossing', 'bridge bridgemend newbridge ford toll ferryman shoe'),

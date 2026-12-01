@@ -33,7 +33,7 @@ import { CREAM, DIM, FAINT, GOLD, GREEN, ORANGE, n, cap, say, save, panel, btn, 
 const bar0 = bar;
 import { treHead, treGroups, treItem, TRE_TAB_ITEMS, TRE_OPENS } from './trelists.js';
 import { headBox, stickTitles } from './mustersheet.js';
-import { villageBlocks, roadBlocks, monumentBlocks, wishBlocks, trainerBlocks, squireBlocks, wingBlocks, estateBlocks, liveryBlocks, patronBlocks, scholarBlocks, ventureBlocks, statueCard } from './treasury2sheet.js';
+import { villageBlocks, roadBlocks, monumentBlocks, wishBlocks, trainerBlocks, squireBlocks, wingBlocks, estateBlocks, seatBlocks, liveryBlocks, patronBlocks, scholarBlocks, ventureBlocks, statueCard } from './treasury2sheet.js';
 const known = G => Object.entries((G.life && G.life.places) || {}).filter(([id, rec]) => placeById(id) && !placeById(id).dyn && (rec.visits || 0) > 0).map(([id]) => id).concat(['town']).filter((v, i, a) => a.indexOf(v) === i);
 
 /* ---------------------------------------------------------------- the Treasury (the Guild screen's TREASURY tile) */
@@ -78,7 +78,7 @@ function itemPage(h, g, x, w, k){
   return B; }
 const ITEM_BLOCKS = {works: (h, g, x, w) => worksPart(h, g, x, w, false), rebuild: (h, g, x, w) => worksPart(h, g, x, w, true),
   village: villageBlocks, roads: roadBlocks, monument: monumentBlocks, wish: wishBlocks, trainer: trainerBlocks, squire: squireBlocks,
-  wings: wingBlocks, estates: estateBlocks, livery: liveryBlocks, patron: patronBlocks, scholars: scholarBlocks, ventures: ventureBlocks,
+  wings: wingBlocks, estates: estateBlocks, seat: seatBlocks, livery: liveryBlocks, patron: patronBlocks, scholars: scholarBlocks, ventures: ventureBlocks,
   chapter: (h, g, x, w) => chapterPart(h, g, x, w), scar: (h, g, x, w) => scarPart(h, g, x, w)};
 function booksBlocks(h, g, x, w){
   const G = h.guild, B = [], books = treBooks(G), total = books.reduce((a, [, v]) => a + v, 0), room = renownRoom(G);
@@ -114,7 +114,7 @@ function worksPart(h, g, x, w, rebuildOnly){
 /* an item's page for chapter houses: those the guild holds, then the cities where one can be bought (each opens its WORKS) */
 function chapterPart(h, g, x, w){
   const G = h.guild, B = [head(h, g, x, w, 'CHAPTER HOUSES', 'tre:chapter')], ch = Object.keys(G.realm.chapters || {});
-  for (const pl of ch){ const C = chapterRec(G, pl), P = placeById(pl), st = C.shut ? 'shut up until its keep is paid' : C.opened ? 'open' : `being fitted out, ${dayWord(daysLeft(G, C.ready))} to go`;
+  for (const pl of ch){ const C = chapterRec(G, pl), P = placeById(pl), st = C.shut ? 'shut up until its keep is paid' : C.opened ? (C.up ? `open, the masons raising it to stage ${C.up.to === 3 ? 'III' : 'II'}` : `open, stage ${['I', 'II', 'III'][(C.stage || 1) - 1]}`) : `being fitted out, ${dayWord(daysLeft(G, C.ready))} to go`;
     B.push(card(h, g, x, w, [[`${P.name}: ${st}`, C.shut ? ORANGE : CREAM], [`${n(chapterDaily(G, pl))} gold a day to keep.`, DIM]], {tap: () => h.open({k: 'works', place: pl, prev: h.modal}), tip: 'tre:chapter'})); }
   const can = known(G).filter(pl => !chapterRec(G, pl) && chapterFits(G, pl));
   for (const pl of can) B.push(card(h, g, x, w, [[`A guildhouse in ${placeById(pl).name}`, CREAM], [`${n(chapterCost(G, pl) + letterOf(G, pl).fee)} gold, then ${n(chapterDaily(G, pl))} a day. Bought on the town's works.`, DIM]], {tap: () => h.open({k: 'works', place: pl, prev: h.modal}), tip: 'tre:chapter'}));

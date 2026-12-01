@@ -14,7 +14,8 @@
    - The Charter's GEAR switch (charter.fitGear): 'all' the Steward fits clear upgrades (as before), 'empty' only fills
      empty slots, 'none' leaves gear wholly to the player.
    The sim stays deterministic: nothing here rolls dice; every change is a player's act or the Steward's rule. */
-import { SLOTS, canUse, score, slotFor } from './items.js';
+import { SLOTS, ALL_SLOTS, canUse, score, slotFor } from './items.js';
+import { isKeepSlot, keepSlotsFor } from './keepsakes.js';
 import { awayNames } from './company.js';
 import { addGems } from './forge.js';
 import { packGems } from './pack.js';
@@ -51,7 +52,7 @@ export const STORE_WORD = {hall: 'the stash', company: 'the pack'};
 /* the other heroes in the same place (a spot one can hand gear in) */
 export function heroesWith(g, n){ const s = gearSpot(g, n); if (s !== 'hall' && s !== 'company') return []; return Object.keys(g.heroes).filter(m => m !== n && gearSpot(g, m) === s); }
 /* does a piece fit this hero's slot? */
-export const fitsSlot = (h, it, sl) => !!it && it.kind !== 'curio' && canUse(h.cls, it, h.lv || 1) && (it.slot === sl || (it.slot === 'ring' && (sl === 'ring' || sl === 'ring2')));
+export const fitsSlot = (h, it, sl) => !!it && it.kind !== 'curio' && canUse(h.cls, it, h.lv || 1) && (it.keepsake ? isKeepSlot(sl) && keepSlotsFor(h.lv || 1).includes(sl) : !isKeepSlot(sl) && (it.slot === sl || (it.slot === 'ring' && (sl === 'ring' || sl === 'ring2'))));      /* (a keepsake only in an open keepsake slot, R8 G24) */
 /* the slot a piece goes into on another hero (rings: the weaker) */
 const slotOn = (h, it) => slotFor({cls: h.cls, gear: h.gear || (h.gear = {})}, it);
 
@@ -61,7 +62,7 @@ export function slotChoices(g, n, sl){
   const h = g.heroes[n]; if (!h) return []; const s = gearSpot(g, n), out = [], cur = (h.gear || {})[sl], base = score(cur, h.cls);
   if (s !== 'hall' && s !== 'company') return out;
   for (const it of storeOf(g, s)) if (fitsSlot(h, it, sl) && !keptFrom(g, it, n)) out.push({it, from: s === 'hall' ? 'stash' : 'pack', up: score(it, h.cls) - base});
-  for (const m of heroesWith(g, n)){ const o = g.heroes[m]; for (const s2 of SLOTS){ const it = (o.gear || {})[s2]; if (!fitsSlot(h, it, sl)) continue;
+  for (const m of heroesWith(g, n)){ const o = g.heroes[m]; for (const s2 of ALL_SLOTS){ const it = (o.gear || {})[s2]; if (!fitsSlot(h, it, sl)) continue;
     out.push({it, from: m, slot: s2, up: score(it, h.cls) - base, swap: !cur || (fitsSlot(o, cur, s2))}); } }
   return out.sort((a, b) => b.up - a.up);
 }
@@ -127,7 +128,7 @@ export function holders(g){
   const out = new Map();
   for (const it of g.stash || []) if (it.uid) out.set(it.uid, {who: 'stash', spot: 'hall'});
   for (const it of (((g.company || {}).pack || {}).items) || []) if (it.uid) out.set(it.uid, {who: 'pack', spot: 'company'});
-  for (const [n, h] of Object.entries(g.heroes || {})){ const s = gearSpot(g, n); for (const sl of SLOTS){ const it = (h.gear || {})[sl]; if (it && it.uid) out.set(it.uid, {who: n, spot: s === 'dungeon' ? 'company' : s}); } }
+  for (const [n, h] of Object.entries(g.heroes || {})){ const s = gearSpot(g, n); for (const sl of ALL_SLOTS){ const it = (h.gear || {})[sl]; if (it && it.uid) out.set(it.uid, {who: n, spot: s === 'dungeon' ? 'company' : s}); } }
   return out;
 }
 /* the continuity engine's check: a piece that changed hands since the snapshot did so in one place (never from a hero

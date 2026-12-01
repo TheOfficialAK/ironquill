@@ -44,7 +44,8 @@ export const TRE_ITEMS = {
   patron: {name: 'Patronage', purse: 'Save'}, ventures: {name: 'Trade ventures', purse: 'Save', rank: 3},
   // the war chest (iq-m5-276, M6.1, the M6 design's 25A): opened with raiding at rank C (sim/warchest.js)
   fort: {name: 'Fortifications', purse: 'Build', rank: 3}, insure: {name: 'Insurance on the vault', purse: 'Save', rank: 3}, ransom: {name: 'Ransoms', purse: 'Save', rank: 3},
-  chest: {name: 'The war chest', purse: 'Save', rank: 3}, raids: {name: 'Raids: scouts and sellswords', purse: 'Arm', rank: 3}};
+  chest: {name: 'The war chest', purse: 'Save', rank: 3}, seat: {name: 'Moving the Seat', purse: 'Build', rank: 5}, raids: {name: 'Raids: scouts and sellswords', purse: 'Arm', rank: 3},
+  rites: {name: 'Ascension rites', purse: 'Build'}};      // (R9: L3 moved into Ascension, a rite for each rank, sim/ascension.js)
 /* does the guild's rank open this item yet (Treasury II's items open at a rank, so a new guild's first weeks are as before) */
 export const treOpen = (g, item) => { const I = TRE_ITEMS[item]; return !I || I.rank == null || rankIndex((g.realm || {}).rank || 'F') >= I.rank; };
 export const RANK_WORD = ['F', 'E', 'D', 'C', 'B', 'A', 'S'];
@@ -148,7 +149,7 @@ export const TREASURY_TIPS = {
     forWhat: 'Regard and a shrine with the Company\'s names. Renown, a recruit and a supper of thanks only if the Company helps. Not raided again until done.',
     how: 'Fund it from the town\'s WORKS. The town sends word if the Company is within six hours; the Steward takes it there unless you send it elsewhere. Unanswered, it costs a little renown.'},
   'tre:chapter': {title: 'Chapter houses', what: 'A guildhouse the guild owns in a city, always open to the Company, with a chapter steward to keep it.',
-    forWhat: 'The Company rests and mends there as at the hall instead of the long road home; no forward camp is needed in that city.', how: 'Buy one from a city\'s WORKS (one per city); it costs a little each day to keep.'},
+    forWhat: 'The Company rests and mends there as at the hall instead of the long road home; no forward camp is needed in that city.', how: 'Buy one from a city\'s WORKS (one per city); it costs a little each day to keep. It grows in three stages by the guild\'s rank, raised by the masons for free: at rank B a storey, a chapel nook, more bunks and a groom; at rank A its lantern and gallery, a doorward and a chaplain, and the wounded mend there faster each time.'},
   'tre:commission': {title: 'Commissions', what: 'A named piece made by one of the guild\'s masters for one hero and one slot, over two weeks or more.',
     forWhat: 'The best rarity the hero\'s grade allows, at the most power their level can wear, with a name and a story.', how: 'Order one from the Treasury (TREASURY on the Guild screen, then COMMISSIONS) once a master works the forge; one at a time per master.'},
   'tre:scar': {title: 'Scar care', what: 'Days of tending at a temple, or the hall\'s chapel, for a hero scarred in a Deathmark fall.',
@@ -179,6 +180,7 @@ export const TREASURY_TIPS = {
     forWhat: 'Seen wherever the guild goes. The colours are read the better the guild\'s rank (see the guild\'s colours), and the decor lifts spirits at home a little and helps the guild be known.', how: 'From rank D: TREASURY, HOLDINGS tab, LIVERY AND DECOR.'},
   'tre:trainer': {title: 'Famous trainers', what: 'A swordmaster, a master archer, an archmage or a field surgeon who stays a week at the hall.',
     forWhat: 'Every hero of that calling who spends a day at the hall that week takes a lesson: a skill they carry rises a rank (at most two lessons each, never past rank 5). No levels.', how: 'From rank C: TREASURY, COMPANY tab, TRAINERS. Best sent for while heroes of that calling are at home.'},
+  'tre:rites': {title: 'Ascension rites', what: 'A feast for each rank a hero takes past level 100: the household in their best, the hero\'s banner and colours carried in.', forWhat: 'The guild\'s pride and the hero\'s; looks only, it gives no power.', how: 'One is owed each time a hero takes an Ascension rank: HOLD THE RITE on their page, kept at Frostwold\'s great fire when the Company rests there, else the hall\'s chapel. Under the Build Purse the Steward keeps them himself.', page: 'ascnorth'},
   'tre:wish': {title: 'Heroes\' wishes', what: 'Now and then a hero asks for something of their own: a horse, a debt cleared, a portrait in the hall, a house for a sister, a wedding.',
     forWhat: 'Granted, their spirits lift at once and rest a little higher for good. Let go, their spirits dip a little.', how: 'From rank C: TREASURY, COMPANY tab, WISHES. A wish waits 30 days. The Steward grants small ones by any Purse, the larger ones only by Arm.'},
   'tre:squire': {title: 'Squires', what: 'A youth who rides with a hero of the Company, carries their kit, binds their wounds and learns the trade. Squires never fight.',

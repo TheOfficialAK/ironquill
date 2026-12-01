@@ -167,7 +167,7 @@ export function sendSquad(g, n, qid){
   feed(g, `${e.q.name} ride ${e.word} to join ${poss(L.name)} hunt at ${placeName(L.at)}.`, {squad: e.q.id}); return null; }
 const roomUsed = L => L.ours.squads.reduce((a, s) => a + s.names.length, 0) + L.ours.sent.length;
 /* who may be sent: free heroes at the hall (as a lent hero: not of the Company, no guard post, no squad on a trip) */
-export function sendable(g, L){ if (L.k === 'joint') return lendable(g).filter(n => !finderWhy(g, n, true)).slice(0, 6);
+export function sendable(g, L){ if (L.k === 'joint') return lendable(g, true).filter(n => !finderWhy(g, n, true)).slice(0, 6);
   return lendable(g).filter(n => { const {h} = trek(g, 'hall', L.at); return (g.clock || 0) + h*HOUR <= L.sets; }).slice(0, 8); }
 /* SEND HEROES: to a hunt they ride to the beast's village (a loan of kind 'together'); to a joint run one hero goes with
    the host's party as a Party Finder run (sim/finder.js startRun) */

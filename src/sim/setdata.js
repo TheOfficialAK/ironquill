@@ -187,7 +187,57 @@ export const SETS = {
   truce: {name: 'The Truce-Tide Silver', region: 'skerry', type: null, armour: null, quest: 'sealcaves', title: 'The Truce-Tide Hoard',
     two: {hp: .05, move: .04}, power: 'set_truce', col: '#a8c0c8',
     tale: 'The Finfolk and the skerry folk swore truce on sea-silver at every slack tide. The Finfolk kept the silver, and broke the truce.',
-    pieces: [['amulet', 'Sea-Silver Torc', 'amulet_talisman'], ['ring', 'Flood Ring', 'ring_ring'], ['ring', 'Ebb Ring', 'ring_band'], ['trinket', 'Seal-Stone', 'trinket_charm']]}
+    pieces: [['amulet', 'Sea-Silver Torc', 'amulet_talisman'], ['ring', 'Flood Ring', 'ring_ring'], ['ring', 'Ebb Ring', 'ring_band'], ['trinket', 'Seal-Stone', 'trinket_charm']]},
+  /* ---- G23: the north's legendary sets II, at Grade VII (four pieces, each in its region's own make), and the first
+     ancestral sets of the north (five pieces, steps as the Hollow Regalia's); each with its quest in a dungeon of its
+     region (sim/armouryfx.js bloom, keepFire, cutDeep; holdDark, moonFrenzy, readFall, highWater) */
+  mosslight: {name: 'The Mosslight Raiment', grades: [7, 99], region: 'deepweald', type: 'caster', armour: 'cloth', quest: 'nightroot', title: 'The Glowcap Grotto',
+    two: {crit: .02, dmg: .05}, power: 'set_mosslight', col: '#7ac85a',
+    tale: 'A hermit of the Nightroot wove her raiment from the moss that glows in the deep weald. It still gives a little light where there is none.',
+    pieces: [['helm', 'Mosslight Cowl', 'helm_cloth'], ['chest', 'Barkcloth Robe', 'chest_cloth'], ['amulet', 'Amber String', 'amulet_pendant'], ['ring', 'Glow-Cap Ring', 'ring_ring']]},
+  longwatch: {name: 'The Long Watch', grades: [7, 99], region: 'hoarfast', type: 'front', armour: 'plate', make: {plate: 'lamellar', leather: 'parka'}, quest: 'longnight', title: 'The Watch-Barrow',
+    two: {hp: .06, save: 1}, power: 'set_longwatch', col: '#c8783a',
+    tale: 'The watchers of the hold kept the fire through the Long Night, every year, in whalebone and bearskin. The last watch is buried with its fire-pot still warm.',
+    pieces: [['helm', 'Long Watch Helm', 'helm_plate'], ['chest', 'Watch Lamellar', 'chest_plate'], ['gloves', 'Bearskin Mitts', 'gloves_plate'], ['trinket', 'Fire-Pot', 'trinket_relic']]},
+  runecarve: {name: 'The Rune-Carvers\' Marks', grades: [7, 99], region: 'hoarfast', type: 'caster', armour: 'cloth', make: {cloth: 'feather', leather: 'parka'}, quest: 'rimesealed', title: 'The Carvers\' Hall',
+    two: {dmg: .05, cdr: .04}, power: 'set_runecarve', col: '#6a8ab8',
+    tale: 'The carvers cut the runes that sealed the city in rime. Whatever they cut stays cut: a curse of theirs is a long time wearing off.',
+    pieces: [['chest', 'Sealskin Rune-Robe', 'chest_cloth'], ['gloves', 'Carving Gloves', 'gloves_cloth'], ['amulet', 'Rune-Cut Torc', 'amulet_talisman'], ['trinket', 'Carver\'s Rune Stone', 'trinket_charm']]},
+  unlitiron: {name: 'The Unlit Kings\' Iron', rar: 'anc', grades: [8, 99], rank: 'A', region: 'frostspine', type: 'front', armour: 'plate', quest: 'mattocktombs', title: 'The Kings\' Last Hall', steps: {3: .5, 4: 1, 5: 1.6},
+    two: {hp: .07, armour: .04}, power: 'set_unlitiron', col: '#8a7a5a',
+    tale: 'The Mattock Kings went down into the dark in iron and carried their own light. They were buried with the lamps lit.',
+    pieces: [['helm', 'Lamp-Crown', 'helm_plate'], ['chest', 'Mattock Plate', 'chest_plate'], ['gloves', 'Delver\'s Gauntlets', 'gloves_plate'], ['boots', 'Deep-Road Sabatons', 'boots_plate'], ['amulet', 'Lamp-Chain', 'amulet_talisman']]},
+  greymother: {name: 'The Grey Mother\'s Get', rar: 'anc', grades: [7, 99], rank: 'A', region: 'deepweald', type: 'slayer', armour: 'leather', quest: 'moonhollow', title: 'The Grey Mother\'s Den', steps: {3: .5, 4: 1, 5: 1.6},
+    two: {critDmg: .12, aspd: .04}, power: 'set_greymother', col: '#8a8a9a',
+    tale: 'The Grey Mother bore the Moonborn in the hollow under the weald. What her get left of the hunters who came for them, they wore.',
+    pieces: [['helm', 'Wolf-Head Hood', 'helm_leather'], ['chest', 'Moonborn Pelt', 'chest_leather'], ['gloves', 'Moonborn Claws', 'gloves_leather'], ['boots', 'Moonborn Treads', 'boots_leather'], ['trinket', 'Moon-Tooth', 'trinket_token']]},
+  starwatch: {name: 'The Starwatch Sights', rar: 'anc', grades: [7, 99], rank: 'A', region: 'shatter', type: 'hunter', armour: 'leather', quest: 'fallenstar', title: 'The Readers\' Fall', steps: {3: .5, 4: 1, 5: 1.6},
+    two: {crit: .02, far: .05}, power: 'set_starwatch', col: '#a8c0f0',
+    tale: 'The watchers on the rim saw where every star would come down. They kept their lenses and charts on them when the Fallen Star came down on them too.',
+    pieces: [['helm', 'Lensed Hood', 'helm_leather'], ['chest', 'Chart-Coat', 'chest_leather'], ['gloves', 'Starwatch Gloves', 'gloves_leather'], ['amulet', 'Star-Glass Pendant', 'amulet_pendant'], ['ring', 'Reader\'s Ring', 'ring_ring']]},
+  finwife: {name: 'The Finwife\'s Dowry', rar: 'anc', grades: [8, 99], rank: 'A', region: 'skerry', type: 'mender', armour: 'cloth', make: {cloth: 'feather', leather: 'parka'}, quest: 'finwifehall', title: 'The Finwife\'s Bower', steps: {3: .5, 4: 1, 5: 1.6},
+    two: {heal: .07, ward: .06}, power: 'set_finwife', col: '#5aa8a8',
+    tale: 'The Finwife\'s dowry: pearls from the deep, a mantle of sealskin that never dries, and a comb she combed the tide with.',
+    pieces: [['helm', 'Pearl Net', 'helm_cloth'], ['chest', 'Finwife\'s Mantle', 'chest_cloth'], ['trinket', 'Whalebone Comb', 'trinket_charm'], ['ring', 'Tide-Pearl Ring', 'ring_ring'], ['amulet', 'Dowry Chain', 'amulet_talisman']]},
+  /* ---- G25: the mythic ancestral sets, five pieces each, from the masters of the north's mythic dungeons (Grades IX and X)
+     and their quest there; steps as the Hollow Regalia's: three pieces the power's lesser form, four the power, five its
+     great step (sim/armouryfx.js burnBright, pullDeep, rooted, lightsDown) */
+  starwell: {name: 'The Starwell Harness', rar: 'anc', grades: [9, 99], rank: 'S', region: 'shatter', type: 'front', armour: 'plate', quest: 'starwell', title: 'The Foot of the Starwell', steps: {3: .5, 4: 1, 5: 1.6},
+    two: {hp: .07, armour: .04}, power: 'set_starwell', col: '#9ab8f0',
+    tale: 'Plate beaten from the iron at the bottom of the Starwell, where the readers say stars are made. It is never quite cool to the touch.',
+    pieces: [['helm', 'Starwell Helm', 'helm_plate'], ['chest', 'Starwell Cuirass', 'chest_plate'], ['gloves', 'Starwell Gauntlets', 'gloves_plate'], ['boots', 'Starwell Sabatons', 'boots_plate'], ['amulet', 'Heart of the Starwell', 'amulet_amulet']]},
+  deepship: {name: 'The Deep Ship\'s Gear', rar: 'anc', grades: [9, 99], rank: 'S', region: 'skerry', type: 'slayer', armour: 'leather', make: {leather: 'parka', plate: 'lamellar', cloth: 'feather'}, quest: 'deepship', title: 'The Sea Kings\' Hold', steps: {3: .5, 4: 1, 5: 1.6},
+    two: {critDmg: .12, pierce: .05}, power: 'set_deepship', col: '#2a5a6a',
+    tale: 'The sea kings were laid in their ship at the bottom of the sea with their war gear. The water never gave it back, until now.',
+    pieces: [['helm', 'Sea-King\'s Helm', 'helm_leather'], ['chest', 'Drowned Hauberk', 'chest_leather'], ['gloves', 'Oar-Callused Grips', 'gloves_leather'], ['boots', 'Deck-Walker\'s Boots', 'boots_leather'], ['ring', 'The Ship-King\'s Ring', 'ring_signet']]},
+  heartwood: {name: 'The Heartwood Mantle', rar: 'anc', grades: [9, 99], rank: 'S', region: 'deepweald', type: 'mender', armour: 'cloth', quest: 'heartwood', title: 'Under the First Tree', steps: {3: .5, 4: 1, 5: 1.6},
+    two: {heal: .07, hp: .05}, power: 'set_heartwood', col: '#5a8a3a',
+    tale: 'Living wood that grew round the first tree\'s keepers as they slept and never let them wake. It still grows, slowly, on whoever wears it.',
+    pieces: [['helm', 'Heartwood Crown', 'helm_cloth'], ['chest', 'Living-Bark Robe', 'chest_cloth'], ['gloves', 'Root-Knot Gloves', 'gloves_cloth'], ['boots', 'Moss-Soled Shoes', 'boots_cloth'], ['amulet', 'Seed of the First Tree', 'amulet_pendant']]},
+  crownlight: {name: 'The Crowned Light\'s Regalia', rar: 'anc', grades: [10, 99], rank: 'S', region: 'hoarfast', type: 'caster', armour: 'cloth', quest: 'worldsedge', title: 'The Crowned Light\'s Throne', steps: {3: .5, 4: 1, 5: 1.6},
+    two: {dmg: .06, cdr: .05}, power: 'set_crownlight', col: '#7ae0b0',
+    tale: 'The Aurora Host\'s master wore the lights themselves at the edge of the world. Taken off it, they still will not hold one colour for long.',
+    pieces: [['helm', 'Crown of the Lights', 'helm_cloth'], ['chest', 'Veil-Robe', 'chest_cloth'], ['gloves', 'Light-Wound Wraps', 'gloves_cloth'], ['boots', 'Frost Slippers', 'boots_cloth'], ['trinket', 'Shard of the Lights', 'trinket_relic']]}
 };
 export const SET_IDS = Object.keys(SETS);
 /* a power's words read for the wearer's seat (sim/types.js seatOf), where the default would read wrong: the same size
@@ -246,7 +296,22 @@ export const SET_POWERS = {
   set_starread: ['Falling Star', 'type:caster', '', 'star', null, [.7, .7], 'pc', 'Every fourth skill calls a small star down on the thickest knot of foes, striking each within two paces for {v} of a blow.', 'calls a star down on them', 'star'],
   set_shardbreak: ['Break the Plate', 'type:slayer', '', 'crack', null, [.1, .1], 'pc', 'Every fourth blow cracks the foe\'s guard for four seconds: everyone\'s blows on it land {v} harder.', 'cracks its guard open', 'crack'],
   set_harpoon:  ['Fast to the Whale', 'type:hunter', '', 'hookLine', null, [.2, .2], 'pc', 'The first hit on a master or lieutenant makes a line fast to it for ten seconds; it takes {v} more from the wearer while the line holds.', 'makes a line fast to it', 'line'],
-  set_truce:    ['Ebb and Flow', 'any', '', 'tide', null, [.1, .1], 'pc', 'The fight turns like the tide: for six seconds the wearer deals {v} more, then for six takes {v} less, and round again.', 'turns with the tide', 'tide']
+  set_truce:    ['Ebb and Flow', 'any', '', 'tide', null, [.1, .1], 'pc', 'The fight turns like the tide: for six seconds the wearer deals {v} more, then for six takes {v} less, and round again.', 'turns with the tide', 'tide'],
+  /* G23: the north's legendary sets II and the first ancestral sets (sim/armouryfx.js: bloom, keepFire, cutDeep, holdDark,
+     moonFrenzy, readFall, highWater); after "at five pieces", the great step's */
+  set_mosslight: ['Glowcap Bloom', 'type:caster', '', 'bloom', null, [.15, .15], 'pc', 'A foe the wearer\'s spell kills leaves a glowing bloom for six seconds; foes standing in it take {v} more from spells.', 'leaves a glowcap bloom', 'roots'],
+  set_longwatch: ['Keep the Fire', 'type:front', '', 'keepFire', null, [.08, .08], 'pc', 'Allies within two paces of the wearer cannot be chilled or slowed, take {v} less and mend a little each second.', 'keeps the fire for {a}', 'flame'],
+  set_runecarve: ['Cut Deep', 'type:caster', '', 'cutDeep', null, [.1, .1], 'pc', 'A burn, curse or poison from the wearer marks the foe for five seconds: it takes {v} more from everyone.', 'cuts the rune deep', 'crack'],
+  set_unlitiron: ['Hold the Dark', 'type:front', '', 'holdDark', null, [.2, .2], 'pc', 'No single blow takes more than a share of the wearer\'s health, the stronger the set the smaller; at five pieces the lamp lights, and allies near the wearer take a tenth less.', 'holds the dark back', 'wall'],
+  set_greymother: ['Under the Moon', 'type:slayer', '', 'moonFrenzy', null, [.04, .04], 'pc', 'Each kill builds a frenzy that carries from foe to foe: {v} more harm for each, up to five, until the fight ends; at five pieces the allies\' kills feed it too.', 'howls under the moon', 'blood'],
+  set_starwatch: ['Read the Fall', 'type:hunter', '', 'readFall', null, [.15, .15], 'pc', 'The wearer\'s blows on the foe the plan wants dead first land {v} harder; at five pieces the party\'s land a third of that harder too.', 'reads where it will fall', 'eye'],
+  set_finwife: ['High Water', 'type:mender', '', 'highWater', null, [.06, .06], 'pc', 'Healing and wards rise as a fight goes on: {v} stronger for every ten seconds, up to three; at five pieces, once a fight at high water, the most hurt ally is warded.', 'brings the tide in', 'tide'],
+  /* G25: the mythic ancestral sets (sim/armouryfx.js: burnBright, pullDeep, rooted, lightsDown); the clause after "at five
+     pieces" is the great step's */
+  set_starwell: ['Burn Bright', 'type:front', '', 'burnBright', null, [3, 3], 's', 'Once a contract, when the wearer would fall he burns instead for {v} and nothing can touch him; at five pieces the burning lights the allies beside him, who take a quarter less while it lasts.', 'burns too bright to touch', 'star'],
+  set_deepship: ['Pull of the Deep', 'type:slayer', '', 'pullDeep', null, [1.2, 1.2], 's', 'Each kill drags the foes beside it a pace towards the wearer and off their feet for {v}; at five pieces the pull reaches twice as far and the dragged are slowed.', 'drags them down towards her', 'tide'],
+  set_heartwood: ['Rooted Fast', 'type:mender', '', 'rooted', null, [2, 2], 's', 'An ally the wearer heals cannot be downed for {v}; at five pieces the roots spread to the allies beside them.', 'roots {a} where they stand', 'roots'],
+  set_crownlight: ['The Lights Come Down', 'type:caster', '', 'lightsDown', null, [.8, .8], 'pc', 'Every fourth spell that lands is cast again in another colour for {v} of it; at five pieces it hangs a curtain of light that strikes the foes beside it, and the allies\' helping skills come round a second sooner.', 'casts it again in another colour', 'aurora']
 };
 /* a set's sea-green, the band's colour on the card and in the chronicle (the spec: "set pieces sit in the legendary band,
    in sea-green") */

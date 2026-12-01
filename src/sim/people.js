@@ -122,11 +122,13 @@ const LEAN = {brave: ['hardhit', 'giant', 'thirst'], cautious: ['secondwind', 't
 const CLASS_LEAN = {knight: ['ironhide', 'thick', 'thirst', 'stubborn'], ranger: ['steady', 'keen', 'fleet', 'hardhit'], mage: ['hardhit', 'quick', 'steady', 'giant'], cleric: ['devoted', 'faith', 'quick', 'mend'],
   paladin: ['ironhide', 'faith', 'thick', 'devoted'], berserker: ['hardhit', 'thirst', 'giant', 'thick'], rogue: ['keen', 'fleet', 'hardhit', 'quick'], warlock: ['hardhit', 'thirst', 'quick', 'giant'], bard: ['quick', 'steady', 'devoted', 'fleet']};
 /* three perks are on offer; the hero takes the one that suits them best (deterministic, from their name and level) */
-export function pickPerk(h, lv){
+export const pickPerk = (h, lv, pool, have) => perkOffer(h, lv, pool, have)[0];
+/* the three on offer, the hero's own leaning first */
+export function perkOffer(h, lv, pool, have){      /* (pool and have: Ascension's marks draw from the same table, sim/ascension.js) */
   let a = 2166136261; for (const ch of h.name + ':' + lv){ a ^= ch.charCodeAt(0); a = Math.imul(a, 16777619); }
-  const keys = Object.keys(PERKS), offer = [];
+  const keys = pool || Object.keys(PERKS), mine = have || h.perks || [], offer = [];
   for (let t = 0; offer.length < 3 && t < 64; t++){ a = Math.imul(a ^ (a >>> 15), 2246822519) >>> 0; const k = keys[a % keys.length]; if (!offer.includes(k)) offer.push(k); }      /* (bounded, iq-m5-335c: a hash that fell into a short cycle would never have found three) */
   for (const k of keys){ if (offer.length >= 3) break; if (!offer.includes(k)) offer.push(k); }
-  const score = k => (CLASS_LEAN[h.cls] || []).includes(k)*2 + traitsOf(h).reduce((s, t) => s + ((LEAN[t] || []).includes(k) ? 1.5 : 0), 0) - (h.perks || []).filter(p => p === k).length*.8;
-  return offer.sort((x, y) => score(y) - score(x))[0];
+  const score = k => (CLASS_LEAN[h.cls] || []).includes(k)*2 + traitsOf(h).reduce((s, t) => s + ((LEAN[t] || []).includes(k) ? 1.5 : 0), 0) - mine.filter(p => p === k).length*.8;
+  return offer.sort((x, y) => score(y) - score(x));
 }

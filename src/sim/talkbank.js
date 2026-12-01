@@ -22,10 +22,11 @@
    The lines themselves stay private (the user, 3 Nov: "i want to keep the chatter a mystery"): reports count them. */
 import { UNIQUES as SOUTH_UNIQUES } from './uniquedata.js';      /* the south's uniques (iq-m5-353) */
 import { placeById, RIVERS, CITY_WAYS } from './world.js';
+import { greatStarSince } from './northplaces.js';      // (the great star, N7)
 import { HAMLET_PLACES as HAMLET_IDS } from './hamlets.js';
 import { NORTH_TOPICS, NORTH_SAMPLES, NORTH_FEATURE } from './northtalk.js';      // the north (M6.7, iq-m5-352)      // the south's hamlets (iq-m5-309; read only)
 import { NORTH_DEEP_TOPICS, NORTH_DEEP_SAMPLES, NORTH_DEEP_FEATURE } from './northdeeptalk.js';      // the north's dungeons (M6.8)
-import { NORTH_SET_TOPICS, NORTH_SET_SAMPLES, NORTH_SET_FEATURE, NORTH_UQ_FEATURE } from './northsettalk.js';      // the north's legendary sets I (G21)
+import { NORTH_SET_TOPICS, NORTH_SET_SAMPLES, NORTH_SET_FEATURE, NORTH_UQ_FEATURE, MYTHIC_SET_FEATURE, NORTH_SET2_FEATURE } from './northsettalk.js';      // the north's legendary sets I (G21)
 import { lastSight } from './sights.js';      // sights by the roads (iq-m5-309; read only)
 import { show as colourShow, daysKnown, decorCount as colourDecor } from './colours.js';      /* the guild's colours read (iq-m5-345; read only) */
 import { identityOf } from '../world/identity.js';      // a place's own inn, tavern and market (iq-m5-269; read only, cosmetic)
@@ -45,6 +46,9 @@ const SOUTH_UQ = new Set(Object.keys(SOUTH_UNIQUES)), BEAST_PART_NAME = {thornba
 const SET_NAME = Object.fromEntries(Object.entries(ITEM_SETS).map(([k, v]) => [k, v.name])), SET_QUEST = Object.fromEntries(Object.entries(ITEM_SETS).map(([k, v]) => [k, v.quest]));
 import { typeWord } from './armourtype.js';
 import { KINDS as BEAST_KINDS } from './beastdata.js';      // the great beasts (iq-m5-277)
+import { passShut } from './northways.js';      /* the passes shut in winter (R8 N-RIV's talk) */
+import { KEEP_SLOTS } from './keepsakes.js';      /* the epics' keepsakes worn (R8 G24's talk) */
+const ELDER_KEY = {hornfather: 'ram', oldtusk: 'tusk', thunderelk: 'elk', skerry: 'serpent'};      /* the north's elder beasts' talk (R8) */
 import { stretchName, stretchById } from './roads.js';      // tales of the roads (iq-m5-265)
 import { isOpen as isOpenTale } from './roadtales.js';      /* a road tale told and not gone stale (iq-m5-270) */
 const roadShort = s => stretchName(s).replace(/^the road from .+ to /, 'the road to ');      // short enough for a bubble
@@ -283,6 +287,49 @@ export const TOPICS = [
     folk: L('here|My cousin\'s farm burned. They say it was {beast}.', 'here|tense|Nobody takes the road to {place} now. Not with {beast} out there.', 'far|They say a guild went after {beast} and came back carrying half their number.', 'Bar the doors tonight.'),
     keeper: L('here|Trade\'s dead since {beast} came. Nobody travels.', 'far|Heard of {beast}? Every traveller talks of nothing else.', 'hunt|If you are hunting {beast}, eat first. On the house.'),
     house: L('here|tense|The Steward says the roads near {place} are shut until it moves on.', 'far|There\'s talk of {beast} in every letter that comes in.')},
+  /* the north's elder beasts (R8, N-ELD, sim/beastdata.js): the Hornfather, Old Tusk, the Thunder Elk and the Skerry Serpent
+     roaming, each spoken of as itself; heard in town, at the hall and at camp */
+  {id: 'elder_north', feat: ['r8-elders'], where: 'town,hall,camp', w: 1.1,
+    live: (g, o) => { const L = ((g.realm && g.realm.beasts && g.realm.beasts.list) || []).filter(b => !b.gone && ELDER_KEY[b.kind]); const b = L[0]; if (!b) return null;
+      return {k: ELDER_KEY[b.kind], place: placeName(b.near) || 'the roads'}; },
+    say: L('ram|tense|Rocks came down on the pass road near {place}. Nobody saw the ram. Everyone heard it.', 'ram|awed|They say his horns are wider than a cart. The shepherds have stopped laughing about it.', 'ram|wry|A sheep. We are being hunted by a sheep.',
+      'tusk|grim|Old Tusk walked through the sledge camp near {place} like it was not there.', 'tusk|awed|The snow out there shakes when he walks. You feel it before you see him.', 'tusk|tense|Hunters have been chasing that beast for longer than any of us have been alive.',
+      'elk|awed|Lightning in a clear sky near {place}. The foresters say that is the elk.', 'elk|tense|It is the dry woods I worry about. One strike and the whole weald goes up.', 'elk|wry|Lovely animal. Throws thunder. Let us not go near it.',
+      'serpent|grim|Boats are staying in near {place}. Something big is in the water.', 'serpent|tense|The ice cracked under a whole sledge team. That was no thaw.', 'serpent|awed|Someone saw its back break the water. Longer than the jetty, they said.'),
+    ex: L(['ram|Can a ram really bring down a mountainside?', 'This one can. Stay off the scree when it lowers its head.'], ['tusk|Why has nobody killed Old Tusk?', 'Plenty tried. Their spears are still in him.'],
+      ['elk|Do we fight it in the trees?', 'Not if we can help it. Lightning likes the tallest thing near it.'], ['serpent|How do you fight something under the ice?', 'Stand where the ice is thick. Make it come up to us.'],
+      ['tusk|tense|What if it charges the healer?', 'Then we get in its way. Everyone, all at once.']),
+    folk: L('ram|My brother says the pass is shut again. Rocks everywhere.', 'tusk|The old hunters drink to Old Tusk every winter. None of them hunt him any more.', 'elk|Keep the hay wet. If the thunder elk comes, the barns go first.', 'serpent|Nobody fishes past the skerries now.'),
+    keeper: L('ram|No herds through the pass this month. Blame the big ram.', 'tusk|There\'s ivory on my wall from a hunter who tried for Old Tusk. He did not come back for it.', 'elk|Two barns burned in the last storm. Clear sky, mind you.', 'serpent|No fish, no trade. That serpent is sitting on my living.'),
+    house: L('ram|The Steward says the northern passes are shut until the ram moves on.', 'serpent|tense|The Steward wants the sledge trains guarded. Something big is in the fjords.')},
+  /* the north's own guilds (R8 N-RIV, sim/northrivals.js): the Rime Oath at Frostwold and the Starfall Claim Company, and a
+     raid north waiting on the passes in winter */
+  {id: 'north_guilds', feat: ['r8-rivals'], where: 'town,hall,camp', w: .9,
+    live: g => { const L = ((g.realm && g.realm.rivals && g.realm.rivals.list) || []).filter(q => q.northKey && q.alive); if (!L.length) return null;
+      const q = L[(day(g) >> 2) % L.length]; return {k: passShut(g) ? 'pass' : q.northKey, guild: q.name}; },
+    say: L('frostwold|{guild} keep the hold at Frostwold. They say they\'ve never lost a winter.', 'frostwold|wry|Hold-folk. They count wealth in firewood and grudges.',
+      'starfall|{guild} stake every crater the day it cools. Fast as rats.', 'starfall|tense|Claim companies fight dirty. Nobody up there owns anything for long.',
+      'pass|calm|Nobody crosses the passes till Candlemark. Not us, not them.', 'pass|wry|The snow keeps the peace in the north better than any truce.'),
+    ex: L(['frostwold|Would they raid us?', 'Not over the passes in winter. In summer, who knows.'], ['starfall|What do they want?', 'Whatever fell out of the sky last.'],
+      ['pass|Could we ride north now?', 'Through ten feet of snow? Wait for the thaw.']),
+    folk: L('frostwold|The hold-guild came down for salt and furs. Big folk, quiet.', 'starfall|A claim company man paid me in star-glass. I think it\'s real.'),
+    keeper: L('pass|No word from the north till the passes open.', 'starfall|Claim company men drink like the world ends tomorrow.')},
+  /* the epics' keepsakes (R8 G24, sim/keepsakes.js): one worn by one of the Company, by its own name */
+  {id: 'keepsake', feat: ['r8-keepsakes'], where: 'town,hall,camp', w: .8,
+    live: g => { const M = (g.company && g.company.members) || [], L = [];
+      for (const n of M){ const h = g.heroes && g.heroes[n]; for (const s of KEEP_SLOTS){ const it = h && h.gear && h.gear[s]; if (it && it.keepsake) L.push({k: it.keepsake, who: n, item: it.name}); } }
+      return L.length ? L[(day(g) >> 1) % L.length] : null; },
+    say: L('bellrope|{who} still has that bit of bell-rope round the neck. Swears it hums before a fight.', 'bellrope|calm|You can hear Whitecrown in that rope, if you\'re quiet enough.',
+      'ninthlamp|{who}\'s lamp never gutters. Not once, in all that dark.', 'ninthlamp|wry|Dwarf brass. It\'ll outlast the lot of us.',
+      'glenleaf|The leaf on {who}\'s ring went gold again. Must be winter coming.', 'glenleaf|calm|That glade was the quietest place I\'ve ever stood.',
+      'caravanseal|{who} flashed the caravan seal at the toll and the man went pale.', 'caravanseal|wry|Half the merchants on this road owe that seal a favour.',
+      'starshard|There\'s a light inside {who}\'s shard. It moves when you don\'t look at it.', 'starshard|tense|Don\'t touch the star-iron. It bites.',
+      'wardknot|{who}\'s knot has frost on it in summer. In summer!', 'wardknot|calm|Cold doesn\'t get past that knot. I\'ve stopped asking how.'),
+    ex: L(['bellrope|Does it really ring?', 'Once. When we needed it.'], ['ninthlamp|Where did the lamp come from?', 'The ninth level. Don\'t ask what else was down there.'],
+      ['glenleaf|Is the leaf alive?', 'Alive enough to change colour. That\'s more than I manage some mornings.'], ['caravanseal|Can I wear the seal?', 'Not unless you want every toll-keeper asking you for news.'],
+      ['starshard|Is it safe to wear that?', 'Safe as a falling star.'], ['wardknot|Doesn\'t it melt by the fire?', 'Never has. Never will, I think.']),
+    folk: L('caravanseal|That\'s the old caravan house mark. Where did you get it?', 'starshard|Star-glass on a cord. Folk up north would pay well for that.'),
+    keeper: L('caravanseal|For the seal\'s bearer, the road toll\'s lighter. Old debts.', 'wardknot|That knot\'s Hoarfast work. You don\'t see it this far south.')},
   /* the phoenix (iq-m5-337e, sim/phoenix.js): it roaming near, grown into the Undying Flame, fallen and its ash nest warm,
      risen again; heard in town, at the hall and at camp */
   {id: 'phoenix', feat: ['iq-m5-337e'], where: 'town,hall,camp', w: 1.1,
@@ -490,16 +537,19 @@ export const TOPICS = [
     folk: L('sworn|They say the «G» swore a pact with {ally}.', 'held|Two guilds sworn together. The Cult will think twice.', 'cool|They say {ally} are cross with the «G». Letters unanswered.'),
     keeper: L('sworn|A pact with {ally}? Then their lot drink here on your word.', 'held|{Ally} were through here asking after the «G». Friendly sorts.'),
     house: L('sworn|proud|The Steward wrote {ally} in the big ledger. Twice.', 'cool|The Steward frowns at letters from {ally} left waiting.')},
-  {id: 'ally_call', feat: ['iq-m5-291'], where: 'town,hall,camp', w: 1,
+  {id: 'ally_call', feat: ['iq-m5-291', 'r8-together'], where: 'town,hall,camp', w: 1,
     live: g => { const T = g.realm && g.realm.together; if (!T) return null; const C = (T.calls || []).find(c => !c.answer), H = T.cult && T.cult.by === 'both' ? T.cult : null, V = T.caravan;
       if (H){ const P = placeById(H.place); const a = (((g.realm.rivals || {}).list || []).find(z => z.id === H.id) || {name: 'our allies'}).name.replace(/^The /, 'the '); return {k: 'hold', ally: a, Ally: a.replace(/^./, c => c.toUpperCase()), town: P ? P.name : 'the town'}; }
-      if (V) return {k: 'caravan', ally: V.name.replace(/^The /, 'the '), Ally: V.name, town: placeName(V.to) || 'the next town'};
+      if (T.fire && !T.fire.set){ const a = T.fire.name.replace(/^The /, 'the '); return {k: 'fire', ally: a, Ally: T.fire.name, town: 'Greyhedge'}; }      /* the north's together calls (R8 N-TOG) */
+      if (V) return {k: V.sledge ? 'sledge' : 'caravan', ally: V.name.replace(/^The /, 'the '), Ally: V.name, town: placeName(V.to) || 'the next town'};
       if (C) return {k: 'asked', ally: C.name.replace(/^The /, 'the '), Ally: C.name, town: placeName(C.place || C.to) || 'a town'}; return null; },
     say: L('hold|tense|The Cult comes for {town}. We stand with {ally}.', 'hold|grim|Two guilds against the Cult. I like those odds better.', 'hold|eager|Let them come. {town} is ours tonight.',
       'caravan|We ride with the wagons to {town}. Eyes on the trees.', 'caravan|wry|Escorting cheese again. With {ally}, at least.', 'caravan|tense|Bandits love a slow wagon.',
+      'sledge|Beside the sledges to {town}. Keep an eye on the drifts.', 'sledge|wry|Running behind a dog team with {ally}. Glamorous.', 'sledge|tense|Wolves follow sledge trains. Everyone up here says so.',
+      'fire|tense|The Blight\'s at Greyhedge\'s line. We stand on it with {ally}.', 'fire|grim|Axes and fire against the grey. I\'d rather fight something that bleeds.', 'fire|eager|Hold the break, burn it clean. Simple work.',
       'asked|{Ally} have asked for us. We should answer.', 'asked|wry|Allies always need something on the one day you are tired.'),
-    ex: L(['hold|Will {ally} really come?', 'They asked us. They will be there first.'], ['caravan|What is in the wagons?', 'Whatever it is, it pays us both.'], ['asked|Do we go?', 'That is the Steward\'s question to answer, and the guild\'s.']),
-    folk: L('hold|Two guilds here to hold {town}. Sleep in your boots.', 'caravan|Two guilds guarding one merchant. He must be carrying gold.'),
+    ex: L(['hold|Will {ally} really come?', 'They asked us. They will be there first.'], ['caravan|What is in the wagons?', 'Whatever it is, it pays us both.'], ['sledge|Can the dogs outrun wolves?', 'Not loaded. That\'s why we\'re here.'], ['fire|What crosses the break if we don\'t hold it?', 'Grey. All of it. Up to the stockade.'], ['asked|Do we go?', 'That is the Steward\'s question to answer, and the guild\'s.']),
+    folk: L('fire|The guilds are going out to the firebreak? Bless them.', 'sledge|Two guilds for one sledge train. Must be furs worth having.', 'hold|Two guilds here to hold {town}. Sleep in your boots.', 'caravan|Two guilds guarding one merchant. He must be carrying gold.'),
     keeper: L('hold|tense|If the Cult comes tonight, I bar the door. You\'re inside.', 'caravan|The wagons leave at first light. Breakfast is paid for.'),
     house: L('asked|A rider from {ally} came. The Steward has gone quiet.', 'hold|The Company has gone to hold {town}.')},
   {id: 'together_done', feat: ['iq-m5-291'], where: 'town,hall,camp', w: 1,
@@ -568,6 +618,65 @@ export const TOPICS = [
     keeper: L('beast|You walked out on your own feet, at least. Sit. Eat.', 'giant|Back from the dark, and all of you breathing. Drink up.'),
     house: L('beast|The infirmary\'s beds are made up. Nobody asked; it was done.', 'giant|The Steward had the bathhouse fires lit the day they came back.')},
 
+  {id: 'seat_move', feat: ['moving-seat'], where: 'town,hall,camp', w: .7,      /* the guild's seat moving north (sim/newseat.js): the masons at work, the convoy, the new seat standing */
+    live: g => { const S = g.realm && g.realm.seat; if (!S || !S.site) return null; if (S.done != null) return (day(g) - S.done) <= 10 ? {k: 'done'} : null; return {k: S.convoy ? 'convoy' : 'building'}; },
+    say: L('building|eager|A new seat in the north. I never thought I would see the guild move house.', 'building|wry|Somebody has to tell the hens we are moving.', 'building|calm|The masons say the walls are up to the shoulder already.', 'building|tense|Every wagon north is gold we do not see again.',
+      'convoy|tense|The whole vault on the road. I will not sleep until it is behind a door.', 'convoy|grim|If anyone tries that convoy, they will learn what the guild is for.',
+      'done|proud|The banner flies over the new seat. Our seat.', 'done|wry|I keep walking to where the old well was.', 'done|calm|The north is on our doorstep now. Good.', 'done|awed|You can see the mountains from the great hall\'s steps.'),
+    ex: L(['building|Will the old Quarter stand empty?', 'No. It stays ours, a chapter house. Somebody will keep the fires lit.'], ['building|How long till it is done?', 'Two seasons, the masons say. Masons always say two seasons.'],
+      ['convoy|Who guards the convoy?', 'Whoever the Steward can spare. Ask me again when it is home.'], ['done|Do you miss the old seat?', 'A little. Then I look out of the window.']),
+    folk: L('building|They say the «G» are building a whole new seat up north.', 'done|The «G» have moved north, bag and banner. The roads will be quieter here.'),
+    house: L('building|The porters have packed the kitchen three times. The cook unpacks it every night.', 'done|The new kitchen draws better than the old one. The cook will not admit it.')},
+  {id: 'emeritus_rides', feat: ['emeritus-battle'], where: 'town,hall,camp', w: .7,      /* Alastair rode, or rides, with them into a major battle (sim/emeritus.js emRide) */
+    live: g => { const E = g.realm && g.realm.emRode; if (!E || (g.clock || 0) - E.at > 4*DAY) return null; return {k: (g.clock || 0) < E.at + DAY/2 ? 'before' : 'after'}; },
+    say: L('before|eager|The old master is coming with us. I did not think I would see that.', 'before|calm|Alastair has his helm on. That says enough.', 'before|tense|If he is riding out, it is a real fight.', 'before|proud|Brann walks taller with him at his shoulder.',
+      'after|awed|I saw him take three at once. Three, and not a scratch.', 'after|proud|He told Brann it was well led. Brann will not say it, but he is glad.', 'after|wry|I would like to be that old and that fast.', 'after|calm|He just wiped the blade and went back to his tea.'),
+    ex: L(['before|Is it true Alastair is coming?', 'Truehold is off its stand. So, yes.'], ['before|Will he lead?', 'No. He says it is Brann\'s call. He means it.'],
+      ['after|Did you see the old man fight?', 'I did. I will not forget it.'], ['after|Where did he learn that?', 'Forty years of it. You learn.']),
+    folk: L('before|They say the old Guild Master has taken up his sword again.', 'after|My cousin saw Alastair at the fight. Says the years have not touched him.'),
+    house: L('before|Fennimore polished the old master\'s plate all night.', 'after|Jasmine was at the gate when he came back. She did not say a word, just took his hand.')},
+  {id: 'chapter_here', feat: ['r3-chapter'], where: 'town', w: .7,      /* the guild's chapter house in this town (sim/chapter.js): its stage, the masons raising it */
+    live: (g, o) => { const C = o && o.place && ((g.realm || {}).chapters || {})[o.place], P = C && placeById(o.place); if (!C || !C.opened || !P) return null;
+      return {k: C.up ? 'up' : (C.stage || 1) >= 3 ? 'grand' : (C.stage || 1) === 2 ? 'grown' : 'new', place: P.name}; },
+    say: L('new|calm|Our own beds in {place}. I could get used to that.', 'new|proud|The banner over that door is ours.', 'new|wry|It is small. It is ours. Both of those matter.',
+      'up|eager|Scaffolding on our house again. They are putting a storey on.', 'up|wry|The masons say a week. I say two.',
+      'grown|calm|A chapel in the chapter house now. Quiet place to think.', 'grown|proud|The groom knows every horse by name already.',
+      'grand|awed|Look at it now. A lantern on the roof and a doorward at the gate.', 'grand|proud|People in {place} point at our house when they give directions.'),
+    ex: L(['new|Who keeps the house while we are away?', 'The chapter steward. Writes everything down.'], ['up|What are they building?', 'Another storey. The rank brought the masons.'],
+      ['grand|Is that our chaplain?', 'It is. Ask him for a blessing before the next one.']),
+    folk: L('new|The «G» have a house here now. You see their banner over the door.', 'up|They are raising the «G»\'s house again. More masons than the cathedral had.', 'grand|That is the «G»\'s chapter house. Grander than the guildhall, some say.'),
+    keeper: L('new|The guild\'s steward pays on the nail. Good neighbours.', 'grand|The guild\'s house brings trade to the whole street.')},
+  {id: 'free_hands', feat: ['r3-free'], where: 'hall,town,camp', w: .6,      /* heroes in no squad set to work by the Steward (sim/squads.js stewardJobs), a hero saved for the Company (h.saveFor) */
+    live: (g, o) => { const H = g.heroes || {}, me = o && o.name, mh = me && H[me], mem = (g.company && g.company.members) || [];
+      if (mh && mh.saveFor) return {k: 'saved'};
+      const sv = Object.keys(H).find(n => H[n].saveFor && !mem.includes(n)); if (sv) return {k: 'savedo', who: sv};
+      if (mh && mh.dutyBy === 'steward' && mh.duty !== 'party') return {k: 'set'};
+      return Object.values(H).some(h => h.dutyBy === 'steward' && h.duty !== 'party') ? {k: 'seto'} : null; },
+    say: L('saved|proud|The master says I am being kept for the Company. I will not waste it.', 'saved|tense|Every fight now, I wonder if they are watching how I do.', 'saved|eager|One day a seat opens. I mean to be ready.',
+      'savedo|calm|{who} is being kept back for the Company. You can see it in how they train.', 'savedo|wry|{who} has stopped lending a hand to other guilds. Saving themselves, they say.',
+      'set|calm|Osric found me work before I could ask for it.', 'set|wry|No squad for me yet, so it is the yard and the anvil.', 'seto|calm|The Steward keeps the spare hands busy. Nobody sits about long here.'),
+    ex: L(['saved|Why are you not on the Finder any more?', 'I am saved for the Company. Only the master sends me now.'], ['savedo|Is {who} joining the Company?', 'When a seat opens, I would think.'],
+      ['set|What are you on today?', 'Whatever Osric wrote by my name.'], ['seto|Who set the rota?', 'The Steward. Who else would.']),
+    house: L('seto|Osric pinned a new rota on the hall door. Half of it is heroes on the woodpile.')},
+  {id: 'founder_moment', feat: ['founders-moments'], where: 'town,hall,camp', w: .8,      /* a founder's moment in the last contract, or grown at 40 or 80 (sim/founders.js) */
+    live: (g, o) => { const R = g.realm || {}, d = day(g), me = o && o.name; const G0 = R.fmGrow && d - R.fmGrow.day <= 5 && (g.heroes || {})[R.fmGrow.name] ? R.fmGrow : null, L = R.fmLast && d - R.fmLast.day <= 4 && (g.heroes || {})[R.fmLast.who] ? R.fmLast : null;
+      if (G0) return {k: me === G0.name ? 'grow' : 'growo', who: G0.name};
+      if (!L) return null; const k = ({dive: 'hawk', saving: 'hawk', lastlight: 'hawk', read: 'lore', word: 'lore', unravel: 'lore', unbroken: 'unb', fury: 'unb', call: 'call', none: 'call'})[L.m]; if (!k) return null;
+      return {k: me === L.who ? k : k + 'o', who: L.who}; },
+    say: L('hawk|wry|Mira earned her supper today. I\'ll see she gets it.', 'hawk|calm|She saw them before I did. She usually does.', 'hawko|calm|That hawk of {who}\'s saw the room before we did.', 'hawko|awed|{who} put an arrow between me and the floor. I owe her.',
+      'lore|proud|Old words still open old doors. I keep telling them.', 'lore|wry|Reading was never a waste of an evening, it turns out.', 'loreo|awed|{who} read that thing like a page of a book.', 'loreo|wry|{who} talked a door open. Talked it.',
+      'unb|proud|They had me. They thought they had me.', 'unb|eager|Next time I get up faster.', 'unbo|awed|{who} went down and came straight back up roaring.', 'unbo|wry|I have stopped worrying when {who} falls. She does not stay down.',
+      'call|calm|The line broke and it came back. That is all a line has to do.', 'call|grim|I will call them back as often as it takes.', 'callo|proud|When {who} calls, you hold. Simple as that.', 'callo|awed|I heard {who} over all of it. Every one of us did.',
+      'grow|proud|Something in me has grown these last weeks. I can feel it.', 'grow|calm|I am not the one I was when we started. Good.', 'growo|awed|{who} has grown into someone the rest of us lean on.', 'growo|proud|Watch {who} in the next fight. Just watch.'),
+    ex: L(['hawk|Where did Mira go?', 'Ahead. She always goes ahead.'], ['hawko|Did you see that shot of {who}\'s?', 'I felt it go past my ear. Yes.'],
+      ['lore|How did you know what it would do?', 'It was written down long ago. Somebody had to read it.'], ['loreo|What did {who} say to that door?', 'Something old. It listened.'],
+      ['unb|Do you never stay down?', 'Not while there is fighting left.'], ['unbo|Is {who} hurt?', 'Always. She just does not let it matter.'],
+      ['call|Will the line hold next time?', 'It will if I am standing.'], ['callo|What did {who} shout back there?', 'Hold. That was all. It was enough.'],
+      ['grow|You seem different.', 'Older. Better at it, I hope.'], ['growo|Has {who} changed?', 'Grown. The way the best of them do.']),
+    folk: L('hawk|They say one of the «G» has a hawk that sees through walls.', 'unb|The «G» has a woman in it who will not stay down. I have it from a man who saw.', 'call|When their Guild Master shouts, they say, the whole line turns.'),
+    keeper: L('lore|A scholar with a sword-arm. You don\'t see that often.', 'hawk|No birds on my tables, mind. Not even that one.'),
+    house: L('hawk|The kitchen keeps a strip of meat aside for the hawk now.', 'call|The Steward wrote the Guild Master\'s Call in the book, word for word.')},
+
   {id: 'slot_open', feat: ['iq-m5-331'], where: 'town,hall,camp', w: .8,
     live: (g, o) => { const O = g.realm && g.realm.slotOpen; if (!O || day(g) - O.day > 5 || !(g.heroes || {})[O.name]) return null; const k = O.n >= 6 ? 'six' : 'five', me = o && o.name;
       return {k: me && me !== O.name ? k + 'm' : k, who: String(O.name).split(' ')[0]}; },      /* (said by the hero who gained the slot, or of them by a friend: 'fivem', 'sixm') */
@@ -581,6 +690,17 @@ export const TOPICS = [
     keeper: L('five|You look like someone with a new trick up the sleeve.', 'six|Six tricks, I hear. Don\'t practise them in here.'),
     house: L('five|The Steward has written a new line beside {who}\'s name in his book.', 'six|The training yard is booked for {who} all week.')},
 
+  {id: 'ascended', feat: ['r9-ascension'], where: 'town,hall,camp', w: .7,      /* Ascension from 100 (sim/ascension.js, R9): a hero at the height of their craft, one Ascended, one climbing the ranks */
+    live: (g, o) => { const H = Object.entries(g.heroes || {}).filter(([, h]) => h.asc); if (!H.length) return null;
+      const r = H.filter(([, h]) => (h.asc.rank || 0) >= 1); if (r.length){ const [n, h] = r.sort((a, b) => b[1].asc.rank - a[1].asc.rank)[0]; return {k: h.asc.rank >= 2 ? 'ranks' : 'ascended', who: n}; }
+      return {k: 'height', who: H[0][0]}; },
+    say: L('height|awed|{who} has gone as high as anyone goes. Now what?', 'height|wry|{who} at the top of the ladder, looking for another ladder.', 'height|calm|Something is calling {who} north. You can see it in them.',
+      'ascended|proud|{who} came back from the north Ascended. I was there.', 'ascended|awed|There is a light on {who} now. Hard to say what it is.', 'ascended|wry|{who} is Ascended and still loses at dice.',
+      'ranks|proud|{who} keeps climbing past the top. Every few weeks, another rank.', 'ranks|eager|One day I will be where {who} is.', 'ranks|calm|{who} does not talk about the ranks. Just fights better.'),
+    ex: L(['height|Did you hear about {who}?', 'The very top. Their own road waits now.'], ['ascended|What does Ascended even mean?', 'Ask {who}. Then watch them fight.'], ['ranks|Another rank for {who}?', 'Another. They do not stop.']),
+    folk: L('height|They say one of the «G» has learned all there is to learn.', 'ascended|One of the «G» came back from the north Ascended. Like in the old songs.', 'ranks|That Ascended one of the «G», you can tell them by how they walk.'),
+    keeper: L('ascended|An Ascended hero, at my tables! Sit, sit.', 'ranks|The Ascended one drinks here, you know. Good for trade.'),
+    house: L('height|The Steward has started a new page in the roll for {who}.', 'ascended|The Steward wrote "Ascended" in the roll in his best hand.', 'ranks|Another rank for {who}. The Steward keeps a tally.')},
   {id: 'ash_web', feat: ['iq-m5-346'], where: 'town,hall,camp', w: .8,      /* the Cult's web (sim/ashcult.js, iq-m5-346): a cell near, a scheme under way, one landed, a Herald fallen, the Preacher hunted */
     live: (g, o) => { const A = g.realm && g.realm.ash; if (!A || !A.heralds) return null; const d = day(g), H = Object.values(A.heralds), S = (A.schemes || []);
       if (A.over != null) return d - A.over <= 6 ? {k: 'over'} : null;
@@ -728,15 +848,53 @@ export const TOPICS = [
       'The high country keeps its own calendar. We go when it lets us.', 'wry|Too early in the year for that climb. Or too late. I forget which.'),
     ex: L(['Are we ready for it, do you think?', 'Ready enough. Osric will say when.'], ['tense|Weeks on the road again?', 'Weeks. Pack your good boots.'])},
   {id: 'epic_trailhead', feat: ['iq-m5-228'], where: 'town', w: 1.2,
-    live: (g, o) => { const E = g.realm && g.realm.epics, P = o && o.place; if (!E || !P) return null; const TH = {bell: 'cragfoot', greenway: 'fernhythe', caravan: 'hrimgard', karrow: 'hrimgard', ninth: 'cinderhold', causeway: 'reedmarsh', ashgate: 'hrimgard'};
+    live: (g, o) => { const E = g.realm && g.realm.epics, P = o && o.place; if (!E || !P) return null; const TH = {bell: 'cragfoot', greenway: 'fernhythe', caravan: 'hrimgard', karrow: 'hrimgard', starfall: 'starfall', hoarfast: 'frostwold', ninth: 'cinderhold', causeway: 'reedmarsh', ashgate: 'hrimgard'};
       return Object.keys(E.said || {}).some(id => !(E.done || {})[id] && TH[id] === P) ? {place: (placeById(P) || {}).name || 'here'} : null; },
     say: L('Everyone in {place} talks about the road that starts here.', 'They\'ve been watching us since we came in. Hoping, I think.', 'The way starts just past the last house, they say.'),
     ex: L(['Is this where it starts?', 'Past the last house, they say. Then up.'], ['tense|Have you seen how they look at us here?', 'Like we\'re their last hope. Maybe we are.']),
     folk: L('You\'re the ones, aren\'t you? Going up?', 'Nobody\'s come back down that way in a while.', 'Mind the weather. It turns quick out there.'),
     keeper: L('You\'ll want rope, and plenty of it.', 'Guides are scarce this time of year. Ask early.', 'Buy warm. The cold up there doesn\'t forgive.')},
+  /* the northern epics doubled (N6, R8): what the Company says at each new stage while it is under way (O.sid) */
+  {id: 'epic_grown', feat: ['r8-epics', 'r8-story'], where: 'camp,town,hall', w: 1.4,
+    live: g => { const O = g.realm && g.realm.epics && g.realm.epics.on; return O && O.sid && GROWN_STAGES.has(O.sid) ? {k: O.sid} : null; },
+    say: L('lift|tense|I keep hearing that lift\'s chains in my sleep.', 'lift|awed|A floor the size of a square, going down into the dark. Who builds that?',
+      'chains|wry|Next time somebody says "bridge", I want to see it first.', 'matriarch|grim|She was bigger than the stories. They always are.', 'moot|awed|Stone thrones, and the echo answering in somebody else\'s voice.',
+      'keepers|calm|Those lamp-keepers have never seen the sun. They didn\'t seem to miss it.', 'skyiron|awed|The walls hum when you touch them. A star did that.', 'burrow|grim|It chewed that hole itself. I didn\'t like going in after it.',
+      'greatlamp|awed|When the Great Lamp caught, you could see for miles. Under a mountain.', 'horns|calm|The whole valley knew we were coming before we did.', 'cornice|tense|That snow just fell away behind us. Into nothing.',
+      'eyrie|calm|The old man\'s eagles watched me eat every bite.', 'library|wry|Forty years of weather, written down by monks. And one bird in the margin.', 'mate|grim|There were two of them. Of course there were two.',
+      'summit|awed|Above the cloud at dawn. I\'ll never be that high again.', 'raft|calm|The raftsmen sing to the river. I think it listens.', 'honey|wry|Stung twice and still glad I climbed.',
+      'lanterns|grieving|A lantern for every one of them. I counted until I couldn\'t.', 'firebreak|proud|Greyhedge will be standing in a hundred years because of that line.', 'heartwood|grim|Under the roots it was still beating. I felt it in my teeth.',
+      'herders|calm|The herders move their whole town with the deer. Every year.', 'deerrun|awed|Thousands of them. The ground didn\'t stop shaking for an hour.', 'lightsring|awed|The lights came down so low over the stones I thought I could touch them.',
+      'barrows|grim|Whatever drags folk into those barrows, it was hungry.', 'gale|tense|We beat it once. It came back bigger.', 'blizzard|calm|Hand on the rope. Nobody let go. That\'s all that mattered.',
+      'oldlevels|tense|Every mark on those walls was somebody telling us not to go further.', 'roots|grim|The rock moved when I leaned on it. Rock shouldn\'t do that.', 'ledge|calm|Corran\'s brew tastes like the bottom of a lamp. I had three cups.',
+      'stilts|wry|Old Wick asked if the west is real. I wasn\'t sure what to tell him.', 'shrine|awed|The light came down through the water and lit the whole causeway.', 'cellars|grim|Jars of grey dust. Every one of them was a summer.',
+      'barracks|grieving|They made their beds before they froze. Every one of them.', 'avalanche|tense|I tested every step on that track. I\'d do it twice again.', 'allycamp|lively|Six guilds round one fire and nobody started a fight. Mark the day.'),
+    ex: L(['lift|Is it still going down?', 'Ask me when it stops.'], ['matriarch|Is that the last of the brood?', 'Of her brood. There\'s always more dark.'], ['greatlamp|Was it worth the climb down?', 'For that light? Every step.'],
+      ['mate|Is the bell still ringing?', 'In my ears it is.'], ['summit|Can we go down now?', 'One more minute. Look at it.'], ['honey|How high were we?', 'High enough to see the end of the weald.'],
+      ['firebreak|Will the grey come back?', 'Not past that line.'], ['deerrun|Where were they going?', 'Wherever the herders go. The herders follow them.'], ['gale|Is it gone this time?', 'Gone. Feel how still it is.'], ['stilts|Does anyone ever go past here?', 'Us, apparently.'], ['barracks|Should we have buried them?', 'They\'re still on duty. Leave them be.'], ['allycamp|Will they hold the door?', 'They marched this far. They\'ll hold it.'])},
+  /* the two new northern epics (N7, R8): the great star seen falling, and the Company at each of their stages (O.sid) */
+  {id: 'great_star', feat: ['r8-newepics'], where: 'town,hall,camp', w: 1.2,
+    live: g => { const d = day(g), n = g.realm && g.realm.seed != null ? greatStarSince(g, d, 3) : null; return n != null ? {} : null; },
+    say: L('awed|Did you see it? The whole sky went white.', 'tense|Every guild in the north will be racing for that star.', 'lively|A star that size... there\'ll be skyiron in that crater.', 'wry|Somebody in Starfall is already selling claims to it.'),
+    ex: L(['Did you see the star come down?', 'Half the realm saw it. Over the Shatter, they say.'], ['Are we going after it?', 'If Osric says so. And if we\'re quick.']),
+    folk: L('A great star came down over the Shatter. My grandmother says it means a hard winter.', 'Starfall will be empty by morning. Everyone\'s gone running for it.'),
+    keeper: L('Shovels and rope sold out by dawn. A great star does that to a town.')},
+  {id: 'epic_north', feat: ['r8-newepics'], where: 'camp,town,hall', w: 1.4,
+    live: g => { const O = g.realm && g.realm.epics && g.realm.epics.on; return O && (O.id === 'starfall' || O.id === 'hoarfast') && O.sid ? {k: O.sid} : null; },
+    say: L('rush|lively|Half of Starfall running beside us. Nobody\'s waiting for anybody.', 'dugout|tense|Claim jumpers. Of course there are claim jumpers.', 'storm|tense|The plates are humming again. Get down.',
+      'starwatch|awed|The readers have every star that ever fell written down.', 'plates|awed|Every plate singing its own note. I won\'t forget that.', 'rival|wry|They staked the rim. Let them dig.',
+      'walls|tense|The glass down here is walking. Glass shouldn\'t walk.', 'strike|grim|The star punched a hole all the way down. We\'re following it.', 'lowest|awed|The kings\' lowest halls. The veins glow.',
+      'lump|triumphant|One true lump. Feel the weight of it.', 'vigil|calm|Every lamp in Frostwold lit for us. That means something.', 'sheet|tense|Nothing out here but us and the dogs.',
+      'lights|awed|They came down so low. I swear one of them looked at me.', 'cracking|tense|Black water, right behind the last sled.', 'runestone|grim|Even the rune-carvers turned back here.',
+      'cityouter|grieving|Frozen where they stood. Whole families.', 'citystair|grieving|Remember. That\'s all they wanted. Somebody to remember.', 'hungerhowe|grim|The cold pulls the warmth right out of you down there.',
+      'jarl|grim|Starved for a thousand years and still hungry.', 'frozenship|calm|A dry hold and a stove. I could kiss this ship.', 'edge|awed|The ice just ends. And the sea goes on for ever.',
+      'crowned|tense|The lights took a shape. With a crown.', 'longnight|calm|The lights are quiet. First time since we left.', 'homecoming|triumphant|Frostwold\'s lamps. Still lit. Every one.'),
+    ex: L(['rush|How far is the star?', 'Far enough that we\'d better stop talking.'], ['plates|Which note do we follow?', 'The one they all sing together.'], ['lump|Is it really skyiron?', 'Put your hand on it. Still warm.'],
+      ['sheet|How far north are we going?', 'Until there\'s no more north.'], ['citystair|What does it say?', '"Remember." Over and over.'], ['crowned|Can we even hurt it?', 'We\'re about to find out.'],
+      ['homecoming|Did they really keep them lit the whole time?', 'Every night. Sif said they would.'])},
   {id: 'epic_journey', feat: ['iq-m5-228'], where: 'hall,town,camp', w: 1.4,
     live: g => { const E = g.realm && g.realm.epics, D = (E && E.done) || {}, d = day(g) - 1; const id = Object.keys(D).filter(k => d - D[k] <= 4).sort((a, b) => D[b] - D[a])[0];
-      return id ? {road: ({karrow: 'the Long Dark', bell: 'the Bell', greenway: 'the Greenway', caravan: 'the caravan', ninth: 'the ninth level', causeway: 'the causeway', ashgate: 'the march'})[id] || 'the long road'} : null; },
+      return id ? {road: ({karrow: 'the Long Dark', bell: 'the Bell', greenway: 'the Greenway', caravan: 'the caravan', starfall: 'the starfall', hoarfast: 'the Hoarfast', ninth: 'the ninth level', causeway: 'the causeway', ashgate: 'the march'})[id] || 'the long road'} : null; },
     say: L('awed|I still see {road} when I close my eyes.', 'We came back from {road} changed. All of us.', 'wry|My boots never forgave me for {road}.', 'Nobody at home believes half of what we saw on {road}.'),
     ex: L(['Would you walk {road} again?', 'Tomorrow. Ask me again after I\'ve slept.'], ['awed|Remember the end of {road}?', 'Every step of it.'], ['What was the worst of {road}?', 'The cold. Or the waiting. Both.']),
     house: L('The Company\'s back from {road}. Cook\'s making twice the supper.', 'They say {road} was something to see.')},
@@ -1546,14 +1704,21 @@ export const WARD_SAY = {gate: L('Raiders on the road! Bar the gate!', 'To me! T
   turnout: L('They\'re coming. Everyone to the gate.', 'Scouts were right. Out we go.', 'Front line at the gate, the rest behind.', 'We meet them on the road, not in our cellar.', 'Form up by the gate. Quickly now.', 'No one gets as far as the treasure room.', 'Light the braziers. Let them see us waiting.'),
   hold: L('Here they come. Hold the line!', 'Steady. Let them come to us.', 'Not one step past the gate!', 'Now! Hit them as they come through!', 'Hold! Make them pay for the road.', 'Shoulder to shoulder. Hold the gate!'),
   rear: L('I\'ll keep the vault door.', 'Go on. I\'ve got the treasure room.', 'Nobody gets past me down here.', 'I\'ll hold the door. Shout if they break through.'),
-  back: L('Give ground! Back towards the vault!', 'They\'re through! Fall back to the treasure room!', 'Back, back, keep between them and the door!', 'Don\'t let them get round us. Back to the vault!')};
+  back: L('Give ground! Back towards the vault!', 'They\'re through! Fall back to the treasure room!', 'Back, back, keep between them and the door!', 'Don\'t let them get round us. Back to the vault!'),
+  /* RAID-HALL (1 Dec): the raid carried into the great hall, its tables and high seat held, the last stand at the treasure door */
+  hallin: L('They\'re in the hall!', 'Through the doors! Meet them at the tables!', 'They\'ve breached the hall. Every blade to me!', 'In the hall now. Use the pillars.', 'Inside! Don\'t let them reach the back.', 'Doors are gone. Fight them here.'),
+  hightable: L('Hold the high table!', 'Not past the high seat!', 'Over the tables, behind the pillars. Make them come.', 'Keep the dais. This is our hall.', 'Behind the board! Let them climb to us.', 'We stand where we eat. Hold!'),
+  laststand: L('This door holds or nothing does.', 'Last stand. The treasure room stays ours.', 'Nobody touches the vault while I breathe.', 'Back to the door! All of you!', 'Here. We end it here.', 'The strongroom\'s behind me. Come on, then.')};
 /* ---------------------------------------------------------------- what each build is answered by (the language engine) */
+const GROWN_STAGES = new Set(['lift', 'chains', 'matriarch', 'moot', 'keepers', 'skyiron', 'burrow', 'greatlamp', 'horns', 'cornice', 'eyrie', 'library', 'mate', 'summit', 'raft', 'honey', 'lanterns', 'firebreak', 'heartwood', 'herders', 'deerrun', 'lightsring', 'barrows', 'gale', 'blizzard', 'oldlevels', 'roots', 'ledge', 'stilts', 'shrine', 'cellars', 'barracks', 'avalanche', 'allycamp']);
 export const FEATURES = {
+  'raid-hall': {what: 'the treasure room behind the great hall and its defence, and the Counting House: the Steward at his desk, the clerks, the couriers and the guard at its door', topics: ['counting_house']},
   'iq-m5-341': {what: 'town works that matter: a town prospering on the guild\'s works, its plaque and banner, the watchtower\'s beacon, the chapel\'s priest, and a Quarter room\'s finishing touches', topics: ['town_prosper', 'work_beacon', 'work_priest', 'hall_finish']},
   'iq-m5-344': {what: 'more with other guilds by a pact\'s warmth (a guest hero, drill together, a shared camp, the ball), the Guild Tourney at Highmoor, and raiders in force', topics: ['ally_guest', 'ally_drill', 'ally_camp', 'ally_ball', 'tourney_soon', 'tourney_after', 'raid_force']},
   'ashfall-war': {what: 'the Ashfall War: Ashgrave\'s host gathering, the march on Highmoor, a war lost and a war won', topics: ['ashfall']},
   'iq-m5-349': {what: 'the Guild Tourney watched live: our bouts fought again before the crowd in Highmoor\'s tiltyard, waited on at the hall and cheered in the city', topics: ['tourney_watch']},
   'iq-m5-345': {what: 'renown made visible: the guild\'s colours known in towns, heroes greeted by name, new colours learnt again, the livery in the Guild Quarter and a raid\'s marks on it', topics: ['colours_known', 'colours_new', 'colours_home']},
+  'r9-ascension': {what: 'Ascension from 100: a hero at the height of their craft, one Ascended after their own quest, one climbing the ranks', topics: ['ascended']},
   'iq-m5-346': {what: 'the Ashen Cult\'s web: its cells on the map, their schemes stopped or landed, a Herald fallen, the Ash Preacher hunted', topics: ['ash_web']},
   'iq-m5-337a': {what: 'other guilds\' calls in one place, the Steward answering them, and hostile guilds raiding the hall together', topics: ['joint_raid', 'steward_calls', 'calls_board', 'open_call', 'steward_joined', 'joint_raid_after']},
   'iq-m5-336a': {what: 'the guild\'s guards on their rounds of the grown Quarter: greetings, a word in passing, the watch handed over', topics: ['patrol_watch', 'patrol_morning', 'patrol_afternoon', 'patrol_evening', 'patrol_night', 'patrol_cold', 'patrol_wet', 'patrol_raid', 'patrol_build']},
@@ -1596,11 +1761,23 @@ export const FEATURES = {
   'iq-m5-266': {what: 'Charter presets and the Guild\'s Annals: a new page of the Annals, a new Charter', topics: ['annals', 'charter_preset']},
   'iq-m5-273': {what: 'the trades\' goods on show in their rooms', topics: ['displays']},
   'iq-m5-280': {what: 'a hero let go from the guild for good: friends downcast, the others, the Steward and the household; the walk out by the gate', topics: ['let_go'], leave: true},
+  'r8-story': {what: 'the story epics grown by about half: the Company at each new stage of the Ninth Level, the White Causeway and the Road to Ashgate', topics: ['epic_grown']},
+  'r8-together': {what: 'the north\'s together calls: Greyhedge\'s firebreak held with an ally, a sledge train run beside one', topics: ['ally_call']},
+  'r8-keepsakes': {what: 'the epics\' keepsakes: one worn by one of the Company', topics: ['keepsake']},
+  'r8-rivals': {what: 'the north\'s own guilds: the Rime Oath at Frostwold, the Starfall Claim Company, and the passes shut to raids in winter', topics: ['north_guilds']},
+  'r8-elders': {what: 'the north\'s elder beasts roaming: the Hornfather, Old Tusk, the Thunder Elk, the Skerry Serpent', topics: ['elder_north']},
   'iq-m5-277': {what: 'the great beasts: one roaming near, the hunt, one slain by the guild or a rival, a giant beyond a lair', topics: ['beast_near', 'beast_slain']},
   'iq-m5-337e': {what: 'the phoenix: it roaming near, risen from its ash, grown into the Undying Flame, its nest warm, brought down', topics: ['phoenix']},
   'iq-m5-289': {what: 'the ranking at the end of a great beast\'s or a giant\'s fight: the most harm, the best healer and their prizes', topics: ['beast_rank']},
   'iq-m5-333': {what: 'items made to matter: every draught, bandage, loaf, torch, scroll and bomb used and seen, bread at camp, the packs scaled to the dungeon so running low is real', topics: ['packs'], run: ['items']},
   'iq-m5-332': {what: 'bonds for every member: friends made in a squad, ties grown at home in the Quarter or on a Party Finder run, a pair gone cold', topics: ['bonds_grown']},
+  'moving-seat': {what: 'moving the guild\'s seat to a new one between the old lands and the north', topics: ['seat_move']},
+  'emeritus-battle': {what: 'Alastair, the Master Emeritus, riding with the guild into its major battles', topics: ['emeritus_rides']},
+  'r8-newepics': {what: 'the two new northern epics: the great star seen falling, the Starfall\'s race to its heart, and the long road Beyond the Hoarfast', topics: ['great_star', 'epic_north']},
+  'r8-epics': {what: 'the northern epics doubled: the new set pieces, havens, deeps and second fights of Karrowdeep, Whitecrown, the Greenway and the Lost Caravan', topics: ['epic_grown']},
+  'r3-chapter': {what: 'the guild\'s chapter house in a town: new, being raised, grown and grand', topics: ['chapter_here']},
+  'r3-free': {what: 'heroes in no squad set to work by the Steward, and a hero saved for the Company', topics: ['free_hands']},
+  'founders-moments': {what: 'the founders\' moments: Wren\'s hawk and Saving Shot, Odrin\'s Old Lore, Brynja\'s Unbroken, Brann\'s Call; each growing at 40 and 80', topics: ['founder_moment']},
   'iq-m5-331': {what: 'skill slots: a fifth skill carried from level 40 and a sixth from level 80, the new slot filled by the Steward unless you choose', topics: ['slot_open']},
   'iq-m5-330c': {what: 'a fight lost outside a dungeon: the beast or giant gone its way, the fallen come to and helped up, talked over afterwards', topics: ['beaten_down']},
   'iq-m5-330b': {what: 'parties together: a joint run or a guild raid fought on the same floors beside other guilds, talked over afterwards; a joint run waiting in the lobby', topics: ['fought_together'], run: ['together']},
@@ -1627,6 +1804,8 @@ export const FEATURES = {
 FEATURES['iq-m5-352'] = NORTH_FEATURE;
 FEATURES['m6-8'] = NORTH_DEEP_FEATURE;
 FEATURES['g21'] = NORTH_SET_FEATURE;
+FEATURES['g25'] = MYTHIC_SET_FEATURE;
+FEATURES['g23'] = NORTH_SET2_FEATURE;
 FEATURES['g22'] = NORTH_UQ_FEATURE;
 FEATURES['iq-m5-353'] = {what: 'the Armoury Plan\'s southern part: a named epic, masterwork, unique or a guild\'s taken arms worn; a great beast\'s part at the forge and the Great Hunt; an early or a Rift set found', topics: ['renowned_piece', 'beast_forge', 'set_found']};
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn
@@ -1699,7 +1878,15 @@ export const SAMPLES = {
   patrol_watch: [{}], patrol_morning: [{}], patrol_afternoon: [{}], patrol_evening: [{}], patrol_cold: [{}], patrol_night: [{}], patrol_wet: [{}], patrol_raid: [{}], patrol_build: [{}],      // (the guild's guards, iq-m5-336a)
   bonds_grown: ['squad', 'home', 'run', 'cold'].map(k => ({k, a: 'Wren', b: 'Odrin'})).concat(['squadm', 'homem', 'runm', 'coldm'].map(k => ({k, who: 'Odrin'}))),
   packs: ['hungry', 'draughts', 'low', 'drank'].map(k => ({k})),
+  ascended: [{k: 'height', who: 'Brann'}, {k: 'ascended', who: 'Wren'}, {k: 'ranks', who: 'Odrin'}],
   ash_web: [{k: 'cell', cell: 'the Ash Camp at Redwater'}, {k: 'scheme', cell: 'the Ash Camp at Redwater'}, {k: 'landed'}, {k: 'broke', cell: 'the Ash Camp at Redwater'}, {k: 'herald'}, {k: 'preacher'}, {k: 'over'}],
+  emeritus_rides: [{k: 'before'}, {k: 'after'}],
+  seat_move: [{k: 'building'}, {k: 'convoy'}, {k: 'done'}],
+  great_star: [{}], epic_north: ['rush', 'dugout', 'storm', 'starwatch', 'plates', 'rival', 'walls', 'strike', 'lowest', 'lump', 'vigil', 'sheet', 'lights', 'cracking', 'runestone', 'cityouter', 'citystair', 'hungerhowe', 'jarl', 'frozenship', 'edge', 'crowned', 'longnight', 'homecoming'].map(k => ({k})),
+  epic_grown: [...GROWN_STAGES].map(k => ({k})),
+  chapter_here: ['new', 'up', 'grown', 'grand'].map(k => ({k, place: 'Saltmere'})),
+  free_hands: [{k: 'saved'}, {k: 'savedo', who: 'Wren'}, {k: 'set'}, {k: 'seto'}],
+  founder_moment: [['hawk', 'Wren'], ['hawko', 'Wren'], ['lore', 'Odrin'], ['loreo', 'Odrin'], ['unb', 'Brynja'], ['unbo', 'Brynja'], ['call', 'Brann'], ['callo', 'Brann'], ['grow', 'Wren'], ['growo', 'Wren']].map(([k, who]) => ({k, who})),
   slot_open: [{k: 'five', who: 'Wren'}, {k: 'six', who: 'Wren'}, {k: 'fivem', who: 'Wren'}, {k: 'sixm', who: 'Wren'}],
   beaten_down: [{k: 'beast', beast: 'Greymaw'}, {k: 'giant', beast: 'the giant'}],
   fought_together: [{k: 'won', with: 'the Gilded Horn'}, {k: 'lost', with: 'the Gilded Horn'}, {k: 'raidwon', with: 'the Gilded Horn'}, {k: 'raidlost', with: 'the Gilded Horn'}, {k: 'lobby', with: 'the Gilded Horn'}],
@@ -1733,7 +1920,10 @@ export const SAMPLES = {
   tome_deed: [{k: 'found'}, {k: 'read'}, {k: 'deed'}, {k: 'shelf'}],
   yearpart: ['winter', 'thaw', 'harvest', 'summer'].map(k => ({k})), themed: [{k: 'on'}, {k: 'got'}], stats: ['str', 'dex', 'int', 'wil', 'vit'].map(k => ({k, mate: 'Wren'})), loyal: ['ask', 'word', 'raise', 'no'].map(k => ({k, mate: 'Halvard'})), mythic: [{k: 'nine'}, {k: 'ten'}], adapt: [{k: 'up', fam: 'undead', more: 'archers'}, {k: 'fade', fam: 'undead', more: 'archers'}], graid: ['set', 'won', 'shut', 'lost'].map(k => ({k, ward: 'the Deep Wards of Miller\'s Barrow', with: 'the Gilded Horn and the Brass Owls'})),
   rift: [{k: 'open', rift: 'the Violet Rift'}, {k: 'hard', rift: 'the Violet Rift'}, {k: 'ours', rift: 'the Violet Rift', by: ''}, {k: 'theirs', rift: 'the Violet Rift', by: 'The Gilded Horn'}],
-  beast_near: ['here', 'far', 'hunt'].map(k => ({k, beast: 'the Thornback', Beast: 'The Thornback', place: 'Ashcombe'})), phoenix: ['near', 'risen', 'flame', 'nest', 'fell'].map(k => ({k, place: 'Cinderhold'})), pact: ['sworn', 'held', 'cool'].map(k => ({k, ally: 'the Gilded Horn', Ally: 'The Gilded Horn'})), ally_call: ['hold', 'caravan', 'asked'].map(k => ({k, ally: 'the Gilded Horn', Ally: 'The Gilded Horn', town: 'Ashcombe'})), together_done: ['joint', 'held', 'caravan', 'defend', 'rode', 'hunt'].map(k => ({k, ally: 'the Gilded Horn', Ally: 'The Gilded Horn'})), waiting_room: [{k: 'hunt', host: 'the Gilded Horn', Host: 'The Gilded Horn', place: 'Ashcombe'}, {k: 'joint', host: 'the Gilded Horn', Host: 'The Gilded Horn', place: 'the Sunken Crypt'}], coalition: ['feud', 'won', 'broken'].map(k => ({k, foe: 'the Black Lantern', Foe: 'The Black Lantern'})), beast_rank: [{k: 'top', hero: 'Brynja', by: '', beast: 'the Thornback', healer: 'Brann'}, {k: 'theirs', hero: 'Ser Hale', by: 'the Gilded Horn', beast: 'the Ossuary Colossus', healer: 'Brann'}, {k: 'lost', hero: 'Wren', by: '', beast: 'Greymaw', healer: ''}], beast_slain: [{k: 'ours', beast: 'the Thornback', by: ''}, {k: 'theirs', beast: 'the Thornback', by: 'The Gilded Horn'}, {k: 'giant', beast: 'the Ossuary Colossus', by: ''}],
+  keepsake: ['bellrope', 'ninthlamp', 'glenleaf', 'caravanseal', 'starshard', 'wardknot'].map(k => ({k, who: 'Wren', item: 'a keepsake'})),
+  north_guilds: [{k: 'frostwold', guild: 'The Rime Oath'}, {k: 'starfall', guild: 'The Starfall Claim Company'}, {k: 'pass', guild: 'The Rime Oath'}],
+  elder_north: ['ram', 'tusk', 'elk', 'serpent'].map(k => ({k, place: 'Frostwold'})),
+  beast_near: ['here', 'far', 'hunt'].map(k => ({k, beast: 'the Thornback', Beast: 'The Thornback', place: 'Ashcombe'})), phoenix: ['near', 'risen', 'flame', 'nest', 'fell'].map(k => ({k, place: 'Cinderhold'})), pact: ['sworn', 'held', 'cool'].map(k => ({k, ally: 'the Gilded Horn', Ally: 'The Gilded Horn'})), ally_call: ['hold', 'caravan', 'asked', 'sledge', 'fire'].map(k => ({k, ally: 'the Gilded Horn', Ally: 'The Gilded Horn', town: 'Ashcombe'})), together_done: ['joint', 'held', 'caravan', 'defend', 'rode', 'hunt'].map(k => ({k, ally: 'the Gilded Horn', Ally: 'The Gilded Horn'})), waiting_room: [{k: 'hunt', host: 'the Gilded Horn', Host: 'The Gilded Horn', place: 'Ashcombe'}, {k: 'joint', host: 'the Gilded Horn', Host: 'The Gilded Horn', place: 'the Sunken Crypt'}], coalition: ['feud', 'won', 'broken'].map(k => ({k, foe: 'the Black Lantern', Foe: 'The Black Lantern'})), beast_rank: [{k: 'top', hero: 'Brynja', by: '', beast: 'the Thornback', healer: 'Brann'}, {k: 'theirs', hero: 'Ser Hale', by: 'the Gilded Horn', beast: 'the Ossuary Colossus', healer: 'Brann'}, {k: 'lost', hero: 'Wren', by: '', beast: 'Greymaw', healer: ''}], beast_slain: [{k: 'ours', beast: 'the Thornback', by: ''}, {k: 'theirs', beast: 'the Thornback', by: 'The Gilded Horn'}, {k: 'giant', beast: 'the Ossuary Colossus', by: ''}],
   afloat: ['pirates', 'overboard', 'fogbank', 'passenger', 'fishing', 'squall', 'stowaway', 'seabeast', 'harbourtoll', 'stranded'].map(ev => ({ev})),
   epic_waits: [{story: true, season: false}], epic_trailhead: [{place: 'Cragfoot'}], epic_journey: [{road: 'the Greenway'}], epic_larkspire: [{}], epic_makers: [{item: 'The Bow That Sings'}], epic_skyiron: [{k: 'piece'}], epic_runner: [{}], epic_joining: [{name: 'Maud Ferrers'}],
   refill: [{site: 'the Sunken Crypt', coming: true}], tale: [{site: 'the Sunken Crypt', wrong: 'worse'}, {site: 'the Sunken Crypt', wrong: 'better'}, {site: 'the Sunken Crypt', wrong: null}],
@@ -1884,3 +2074,12 @@ TOPICS.push(
       'rose|calm|That rose window throws our colours all over the floor.', 'door|proud|Look at the carving on that door. Took the joiner a week.', 'door|wry|A door that fine and it opens on a store cupboard.'),
     ex: L(['arras|Which one\'s meant to be me?', 'The one with the biggest sword, I expect.'], ['rose|Who paid for the window?', 'The guild. Worth it, when the sun\'s on it.'], ['door|Is that our quill carved on the door?', 'It is. Every nick of it.']),
     house: L('arras|The carpenters hung the arras this morning. Mind the fringe.', 'rose|The glaziers have gone. The new window is in.', 'door|The new door\'s hung. It doesn\'t creak. Yet.')});
+TOPICS.push(
+  {id: 'counting_house', feat: ['raid-hall'], where: 'hall', w: .8, live: g => g && !g.look && g.rooms ? {} : null,      /* (the Counting House, RAID-HALL: ours, always standing) */
+    say: L('calm|Osric\'s lamp was lit in the Counting House before the cocks.', 'wry|I walked past the Counting House and the guard checked my face. My own guild.', 'calm|There\'s a ledger on those shelves for every year we\'ve had a roof.',
+      'wry|The clerks were arguing over a ha\'penny again.', 'calm|Somebody stands at that door every hour of the day. Every hour.', 'proud|A proper counting house. We used to keep the books on a stone.',
+      'wry|That rolling ladder. I want a go on it.', 'calm|A courier ran off from the Counting House with a satchel. Wages, I hope.'),
+    ex: L(['Why a guard on the Counting House?', 'The books and the seal. A guild\'s word is in there.'], ['Where\'s Osric?', 'At his desk. Where else, in the working hours?'],
+      ['Who keeps the door at night?', 'The night watch. Never left, not once. The relief comes before the other goes.'], ['What\'s on all those shelves?', 'Every coin in and out. Years of it.']),
+    house: L('The day book wants carrying to the Steward\'s desk.', 'New quills for the Counting House.', 'Letters to sort in the pigeonholes before noon.', 'The night guard likes his broth hot. Take it over.'),
+    folk: L('They say the guild\'s counting house never shuts its eyes.')});

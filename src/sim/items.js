@@ -9,7 +9,10 @@ import { SETS, setPowerV, setWakes } from './setdata.js';
 import { UNIQUES, UQ_BASE, UQ_REGION, UQ_SLOT } from './uniquedata.js';
 import { deriveType, northType } from './armourtype.js';
 import { POWERS, POW_ANC, UNIQUE_SHARE, powersFor, powerFits, powerText, powerValue, rangeWords } from './powers.js';
-import { PRIZES as BEAST_PRIZES } from './beastdata.js';      // a great beast's prize with a power of its own (iq-m5-337e)
+import { PRIZES as BEAST_PRIZES } from './beastdata.js';
+import { KEEP_SLOTS, keepSlotsFor } from './keepsakes.js';      // the keepsake slots (R8 G24): their own, beside the ten
+export { KEEP_SLOTS };
+export const ALL_SLOTS = ['weapon', 'offhand', 'helm', 'chest', 'gloves', 'boots', 'amulet', 'ring', 'ring2', 'trinket'].concat(KEEP_SLOTS);      // the ten and the keepsakes: where a hero's whole gear is walked      // a great beast's prize with a power of its own (iq-m5-337e)
 const BEAST_UQ = Object.fromEntries(Object.entries(BEAST_PRIZES).filter(([, P]) => P.uq).map(([k, P]) => [k, P.uq]));
 export const SLOTS = ['weapon', 'offhand', 'helm', 'chest', 'gloves', 'boots', 'amulet', 'ring', 'ring2', 'trinket'];
 const KIT = {
@@ -260,6 +263,7 @@ export function kingsbane(r, level){
 }
 /* class and level: a hero can wear gear up to the power of their level + 5 */
 export function canUse(cls, it, lv){
+  if (it.keepsake || it.slot === 'keepsake') return !!it.keepsake;      // a keepsake goes only in a keepsake slot, and only a keepsake does (R8 G24); any hero may carry one
   if (lv != null && it.power > powerCap(lv)) return false;
   const k = KIT[cls];
   if (it.slot === 'weapon') return k.weapon.includes(it.kind);
@@ -269,6 +273,7 @@ export function canUse(cls, it, lv){
 }
 /* which hero slot an item goes into: rings fill whichever ring slot is weaker */
 export function slotFor(h, it){
+  if (it.keepsake){ const open = keepSlotsFor(h.lv || (h.level) || 1); return open.find(s => !h.gear[s]) || open[0]; }      // the first open keepsake slot free (R8 G24)
   if (it.slot !== 'ring') return it.slot;
   const a = h.gear.ring, b = h.gear.ring2;
   if (!a) return 'ring'; if (!b) return 'ring2';
@@ -293,7 +298,7 @@ const SET_RANK = {epi: 1, leg: 2, anc: 3};
 /* everything a hero's gear adds up to */
 export function gearStats(h){
   const st = {}; for (const k in STATS) st[k] = 0; const uq = new Set(), sk = {}, pw = {};
-  for (const slot of SLOTS){ const it = h.gear[slot]; if (!it) continue;
+  for (const slot of SLOTS.concat(KEEP_SLOTS)){ const it = h.gear[slot]; if (!it) continue;
     for (const a of it.affixes || []){ if (a.st === 'skill'){ if (a.sk) sk[a.sk] = (sk[a.sk] || 0) + a.v; continue; } if (st[a.st] != null) st[a.st] += a.v; }
     for (const q of it.sockets || []) if (q) st[GEM_ST[q.k] || 'vs_' + q.fam] += GEM_V[q.k][q.t];      // gems set at the forge
     if (it.qk && st[it.qk.st] != null) st[it.qk.st] += it.qk.v;      // a named epic's or masterwork's quirk (iq-m5-353)

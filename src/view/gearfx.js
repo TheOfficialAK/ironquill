@@ -77,6 +77,7 @@ export function drawShot(g, s, x, y, tx, ty, now){
   if (s.kind === 'arrow' || s.kind === 'arrow_bone'){
     const bone = s.kind === 'arrow_bone', L = 9, hx = x + ux*4, hy = y0 + uy*4, bx = hx - ux*L, by = hy - uy*L;
     g.save(); g.lineCap = 'butt';
+    if (s.gold){ g.globalCompositeOperation = 'lighter'; for (const [w, c, a] of [[4, '255,200,110', .25], [2, '255,226,150', .6], [1, '255,250,230', .9]]){ g.strokeStyle = rgba(c, a); g.lineWidth = w; g.beginPath(); g.moveTo(bx - ux*26, by - uy*26); g.lineTo(hx, hy); g.stroke(); } g.globalCompositeOperation = 'source-over'; }      /* Last Light: Wren's arrows trail gold (sim/founders.js) */
     g.strokeStyle = rgba(bone ? '230,220,200' : '255,250,235', .22); g.lineWidth = 1; g.beginPath(); g.moveTo(bx - ux*9, by - uy*9); g.lineTo(bx, by); g.stroke();      // a faint streak behind
     g.strokeStyle = bone ? '#d8cfb4' : '#a87a4a'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(bx, by); g.lineTo(hx, hy); g.stroke();                         // the shaft
     g.fillStyle = bone ? '#8a8070' : '#eef2f8'; g.beginPath(); g.moveTo(hx + ux*3, hy + uy*3); g.lineTo(hx - uy*1.8, hy + ux*1.8); g.lineTo(hx + uy*1.8, hy - ux*1.8); g.closePath(); g.fill();   // the head

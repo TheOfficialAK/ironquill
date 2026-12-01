@@ -31,11 +31,13 @@ import { drawPyreBrazier, drawMount, drawStanding, drawGreatMount, drawShelf, dr
 import { foeIngest, drawFoeFx, drawDanger, dangerRim, foeShield, foeOnHero } from './foefx.js';
 import { affixIngest, drawAffixFx, drawAffixMarks } from './affixfx.js';
 import { emLayers, drawJasmine, drawJovane } from './emeritusart.js';      // Alastair, Master Emeritus, and his family (iq-m5-321)
+import { founderIngest, drawFounderFx } from './founderfx.js';
+import { emIngest, drawEmFx } from './emeritusfx.js';      // Alastair in battle (1 Dec)      // the founders' moments (1 Dec)
 import { powerIngest, drawPowerFx } from './powerfx.js';      // legendary powers, seen (iq-m5-199)      // the fight affixes, seen (iq-m5-170)
 import { SKILL_ANIM, drawSkillFx, drawLasting, drawLtSig, drawClassFx, CLASS_FX, subCape, leechIngest, spellIngest, spellLights, setLive } from './skillfx.js';
 import { groundArt, art, artReady, idlePose, AT_EASE_MODELS } from './propart.js';
 import { GROUND, groundChunk, groundReady, diamond, CANVAS, setGroundSnow, groundSnowKey } from './ground.js';
-import { snowNow } from './snowlie.js';
+import { snowNow, snowLay } from './snowlie.js';
 import { spriteOf, stopsLight, lightSpec, flameOf } from '../world/catalogue.js';
 import { SEASON, SEASONS, seasonTree, GIANT_SCALE } from '../world/rules.js';
 import { drawCliff } from './cliffart.js';
@@ -452,6 +454,8 @@ export class WorldView {
       return performance.now() + life*u; };      /* (when the drawn charger, eased as the view draws it, passes that point) */
     for (const e of run.events){
       if (foeIngest(e, this.fx, this.nums, run)) continue;
+      if (founderIngest(e, this.fx, this.nums, this.wNow)) continue;
+      if (emIngest(e, this.fx, this.nums, this.wNow)) continue;      // Alastair's casts (view/emeritusfx.js)      // a founder's moment (view/founderfx.js)
       if (powerIngest(e, this.fx, this.nums)) continue;      // a legendary power firing (iq-m5-199, view/powerfx.js)
       if (affixIngest(e, this.fx)) continue;      // a fight affix acting (iq-m5-170, view/affixfx.js)      // a foe's move: danger to the Company, or theirs (iq-m5-098, view/foefx.js)
       if (e.type === 'dmg'){ const CA = this.casts || (this.casts = []), sk = CA.some(c => run.t - c.t < NUMS.skillFor && Math.abs(c.x - e.x) + Math.abs(c.y - e.y) < NUMS.skillNear), HD = this.dashHold;
@@ -802,9 +806,10 @@ export class WorldView {
     const pitAt = (c, r) => d.chasm && c >= 0 && r >= 0 && d.chasm[r*d.W + c];      // (a chasm's edge throws no wall's shade)
     // a chunk's stand-in while its painted ground bakes: each cell a flat diamond in its floor's own tone (the mean of its
     // tile, FLOOR_TONE), the stairs as they are, one path a tone (iq-m5-192; GROUND_FALLBACK counts it for the tools)
-    const plainFloor = (g, list) => { const by = new Map(); GROUND_FALLBACK.n++;
+    const plainFloor = (g, list) => { const by = new Map(), lay = GROUND.on && groundSnowKey(d) ? snowLay(d) : null; GROUND_FALLBACK.n++;
       for (const [c, r, x, y] of list){ const t = at(c, r); let k = null;
         const n = t === TILE.FLOOR || t === TILE.GATE || t === TILE.STAIRS ? `${fp(c, r)}_0_0` : t === TILE.WATER ? 'iwater' : null; if (n) k = floorTone(n);
+        if (lay && lay[r*d.W + c]) k = '#cfd4da';      /* (snow while its ground bakes, never a green field under snowy roofs, R8) */
         if (k){ let L = by.get(k); if (!L) by.set(k, L = []); L.push(x, y); } else if (n) spr(g, n, x, y);      // (one tile for all, never the alternating four)
         if (t === TILE.STAIRS) steps(g, x, y); }
       for (const [k, L] of by){ g.fillStyle = k; g.beginPath(); for (let i = 0; i < L.length; i += 2){ const x = L[i], y = L[i + 1]; g.moveTo(x, y); g.lineTo(x + 16, y + 8); g.lineTo(x, y + 16); g.lineTo(x - 16, y + 8); g.closePath(); } g.fill(); } };
@@ -857,7 +862,7 @@ export class WorldView {
       const bakeBy = run.warming ? performance.now() + run.warming : Infinity; this.pending = false;
       // the snow lying on the ground now (iq-m5-336k, view/snowlie.js): by the month, the country and the weather, in steps;
       // a chunk painted with other snow is painted again, the old one shown till the new is done (never a flash)
-      if (GROUND.on) setGroundSnow(d, snowNow(d, run.sky, (homeB || d.kind === 'scene') && !run.raid && !d.under && d.map !== 'bivouac'));
+      if (GROUND.on) setGroundSnow(d, snowNow(d, run.sky, ((homeB || d.kind === 'scene') && !run.raid || !!(run.raid && d._rival && d.snow)) && !d.under && d.map !== 'bivouac'));      /* (a northern guild's hall in its country's snow, R8) */
       const snk = GROUND.on ? groundSnowKey(d)*8 + SEASONS.indexOf(SEASON.now) + 1 : 0;      // (the season too: the low things baked with the ground are drawn in it)
       const underSnow = GROUND.on && groundSnowKey(d) > 0 ? dc => SNOWED.test(dc.type) && (!d.sky || d.sky[dc.r*d.W + dc.c]) : null;      // (what lies on the ground is under the snow: leaves, moss, mud, a garden's rows)
       for (let r0 = 0; r0 < d.H; r0 += CH) for (let c0 = 0; c0 < d.W; c0 += CH){
@@ -879,7 +884,7 @@ export class WorldView {
           // Guild Quarter under a heavy load; plainFloor)
           const cw = u1 - u0, chh = v1 - v0, G = GROUND.on && (groundReady(d, c0, r0, sig) || performance.now() < deadline) ? groundChunk(d, c0, r0, CH, u0, v0, cw, chh, sig, deadline) : null;
           if (GROUND.on && !G && was){ g.drawImage(was.cv, u0 + ox, v0 + oy); continue; }
-          if (GROUND.on && !G){ plainFloor(g, list.map(([c, r, x, y]) => [c, r, x + u0 + ox, y + v0 + oy])); lowThings(g, (c, r) => { const [x, y] = Sx(c, r); return [x + u0 + ox, y + v0 + oy]; }, c0, r0); continue; }
+          if (GROUND.on && !G){ this.pending = true; plainFloor(g, list.map(([c, r, x, y]) => [c, r, x + u0 + ox, y + v0 + oy])); lowThings(g, (c, r) => { const [x, y] = Sx(c, r); return [x + u0 + ox, y + v0 + oy]; }, c0, r0); continue; }
           const cv = (ck && ck.cv) || document.createElement('canvas'); cv.width = cw; cv.height = chh; const q = cv.getContext('2d'); q.imageSmoothingEnabled = false;
           let painted = false;
           // the painted ground under the explored cells: their diamonds stamped, then the ground drawn into them
@@ -1437,7 +1442,7 @@ export class WorldView {
     if (this.calls){ this.calls = this.calls.filter(c => now - c.t0 < CALL_T && now >= c.t0); for (const c of this.calls){ const [x, y] = S(c.x, c.y); this.labels.push({kind: 'call', x, y, it: c.it, age: now - c.t0}); } }
     this.drawEmbers(g, now);
     for (const s of run.shots){ const x0 = s.px == null ? s.x : s.px + (s.x - s.px)*alpha, y0 = s.py == null ? s.y : s.py + (s.y - s.py)*alpha; const [x, y] = S(x0, y0);
-      if (s.kind !== 'bomb'){ const [tx2, ty2] = S(s.tx, s.ty); drawShot(g, s, x, y, tx2, ty2, now); }      // arrows with fletching, fireballs with a tail (view/gearfx.js)
+      if (s.kind !== 'bomb'){ const [tx2, ty2] = S(s.tx, s.ty); if (s.gold == null){ const lw = run.heroes.find(h => h.id === s.src); s.gold = !!(lw && lw.lastLight && lw.name === 'Wren' && run.heroes.filter(q => q.alive && !q.downed && !q.ally).length === 1); } drawShot(g, s, x, y, tx2, ty2, now); }      // arrows with fletching, fireballs with a tail (view/gearfx.js)
       else if (s.kind === 'bomb'){ const left = Math.hypot(s.tx - x0, s.ty - y0), arc = Math.sin(Math.PI*Math.max(0, Math.min(1, 1 - left/(s.d0 || 1))))*18, by = y - 12 - arc;      // a lobbed powder bomb: a dark ball on an arc, its fuse spitting
         g.fillStyle = '#1d1a22'; g.beginPath(); g.arc(Math.round(x), Math.round(by), 3, 0, 7); g.fill(); g.fillStyle = '#5a5464'; g.fillRect(Math.round(x) - 1, Math.round(by) - 2, 1, 1);
         glow(g, x + 2, by - 3, 4, '255,190,90', .7 + .3*Math.sin(now*40)); }
@@ -1470,6 +1475,8 @@ export class WorldView {
       else if (f.k === 'classfx') drawClassFx(g, f, S, run, now);
       else if (f.k === 'afx') drawAffixFx(g, f, S, run, LPOS);
       else if (f.k === 'pw') drawPowerFx(g, f, S, run, LPOS);
+      else if (f.k === 'fm' || f.k === 'fmicon') drawFounderFx(g, f, S, run, LPOS);
+      else if (f.k === 'em') drawEmFx(g, f, S, run, LPOS);
       else if (f.k === 'ltsig') drawLtSig(g, f, S, run);
       else if (f.k === 'hit'){ const [x, y] = S(f.x, f.y); drawHit(g, f, x, y); }
       else if (f.k === 'slam'){ const [x, y] = S(f.x, f.y); g.strokeStyle = `rgba(255,200,140,${1 - k})`; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, 10 + k*60, (10 + k*60)*.5, 0, 0, 7); g.stroke(); }

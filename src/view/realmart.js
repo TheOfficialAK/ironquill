@@ -827,6 +827,41 @@ function seatOf(st, more, fr, ward){
     flags: flags.map(([x, y, z, big, dx = 0, dy = 0]) => { const [a, b] = at(x, y, z); return [a + dx, b + dy, big]; }),
     box: [x0 + SEAT_SHIFT[0], y0 + SEAT_SHIFT[1], x1 - x0, y1 - y0].map(Math.round), label: [SEAT_SHIFT[0], SEAT_SHIFT[1] + E + 2], stage: st});
 }
+/* the guild's new seat rising at its site (Moving the Seat, sim/newseat.js), in the site's own stone (PAL.walls: fell, stone,
+   redst): k the masons' work done (0..1). Footings and the masons' camp first; the walls rising course by course inside
+   scaffolding of poles and boards; then the great hall roofed with the scaffold coming down off one face and the lesser
+   buildings still at their footings. Anchored at the site's map point; label and box as hallSeat's. Cosmetic only */
+export function seatRising(k, wall){ const st = k < .34 ? 0 : k < .67 ? 1 : 2, q = Math.round(k*12);
+  return memo(`sr${st}|${q}|${wall}`, () => { const W = PAL.walls[wall] || PAL.walls[GREY], Wd = PAL.walls.wood, items = [], E = 20;
+    const put = (f, d) => items.push({f, d});
+    const footing = (x, y, w, d, h, v) => put((g, Q) => { const r = rnd(v*911 + w*7 + d); for (let i = 0; i < w; i++) for (let j = 0; j < d; j++){ if (i && j && i < w - 1 && j < d - 1) continue; boxQ(g, Q, x + i, y + j, 1, 1, 0, Math.max(1, Math.round(h - (r() < .3 ? 1 : 0))), W); } }, x + y);
+    const walls = (x, y, w, d, h) => { put((g, Q) => { boxQ(g, Q, x, y, w, 1, 0, h, W); boxQ(g, Q, x, y, 1, d, 0, h, W); }, x + y); put((g, Q) => { boxQ(g, Q, x + w - 1, y, 1, d, 0, h, W); boxQ(g, Q, x, y + d - 1, w, 1, 0, h, W); }, x + y + w + d); };
+    const pole = (g, Q, x, y, h) => { const [a, b] = Q(x, y, 0), [, t] = Q(x, y, h); g.fillStyle = Wd[0]; g.fillRect(Math.round(a), Math.round(t), 1, Math.round(b - t)); };
+    const scaffold = (x, y, w, h, side) => put((g, Q) => { for (let i = 0; i <= w; i += 3){ const X = side ? x : x + i, Y = side ? y + i : y; pole(g, Q, X, Y, h + 2); }
+      for (let z = 3; z <= h; z += 3){ const [a1, b1] = Q(x, y, z), [a2, b2] = side ? Q(x, y + w, z) : Q(x + w, y, z), N = Math.max(1, Math.round(Math.abs(a2 - a1))); g.fillStyle = Wd[2]; for (let n = 0; n <= N; n++) g.fillRect(Math.round(a1 + (a2 - a1)*n/N), Math.round(b1 + (b2 - b1)*n/N), 1, 1); } }, x + y + 30);
+    const pile = (x, y, col, n) => put((g, Q) => { for (let i = 0; i < n; i++) boxQ(g, Q, x + (i % 2), y + ((i/2) | 0)*.6, 1, 1, Math.floor(i/4), 1, col); }, x + y);
+    const ground = (g, Q) => { const r = rnd(77); for (let i = -E; i < E; i++) for (let j = -E/2; j < E/2; j++){ if (r() > .5) continue; const [a, b] = Q(i, j, 0); g.fillStyle = r() < .5 ? '#6a5238' : '#5a4630'; g.fillRect(Math.round(a), Math.round(b), 2, 1); } };
+    // the great hall at the middle, the lesser buildings round it
+    const HX = -9, HY = -6, HW = 18, HD = 10;
+    footing(-20, -20, 40, 40, st + 1, 9);      // the low wall round the grounds, rising with the work
+    if (st === 0){ footing(HX, HY, HW, HD, 1 + q % 3 % 2, 1); footing(-18, -16, 7, 6, 1, 2); footing(10, -14, 7, 6, 1, 3); footing(-17, 6, 7, 6, 1, 4);
+      pile(12, 4, W, 6); pile(14, 7, Wd, 5); put((g, Q) => { const t = tent(2), [a, b] = Q(6, 8, 0); g.drawImage(t.c, Math.round(a) - 7, Math.round(b) - 10); const u = tent(3), [c2, d2] = Q(3, 11, 0); g.drawImage(u.c, Math.round(c2) - 7, Math.round(d2) - 10); }, 30); }
+    else if (st === 1){ const h = 3 + Math.round((q - 4)*1.6); walls(HX, HY, HW, HD, h); scaffold(HX, HY + HD, HW, h, 0); scaffold(HX + HW, HY, HD, h, 1);
+      walls(-18, -16, 7, 6, Math.max(2, h - 4)); footing(10, -14, 7, 6, 2, 3); footing(-17, 6, 7, 6, 1, 4); pile(12, 4, W, 5); pile(14, 7, Wd, 4);
+      put((g, Q) => { const [a, b] = Q(6, 2, 0), [, t] = Q(6, 2, h + 10); g.fillStyle = Wd[0]; g.fillRect(Math.round(a), Math.round(t), 1, Math.round(b - t)); g.fillRect(Math.round(a), Math.round(t), 6, 1); g.fillStyle = '#c8c0a8'; g.fillRect(Math.round(a) + 5, Math.round(t), 1, 6); }, 60); }      // the gin pole hoisting
+    else { put((g, Q) => { const h = stoneHome(HW, HD, 8, 7, 1, true, wall), [a, b] = Q(HX, HY, 0); g.drawImage(h.c, Math.round(a) - h.ax, Math.round(b) - h.ay); }, HX + HY + HW);
+      scaffold(HX, HY + HD, HW, 8, 0); walls(-18, -16, 7, 6, 6); walls(10, -14, 7, 6, 4); footing(-17, 6, 7, 6, 2, 4); pile(12, 4, W, 3); }
+    items.sort((p, r) => p.d - r.d);
+    const c = cv(E*4 + 40, E*3 + 60), g = c.getContext('2d'), ox = E*2 + 20, oy = E + 40, Q = (x, y, z = 0) => [ox + x - y, oy + (x + y)/2 - z];
+    ground(g, Q); for (const it of items) it.f(g, Q); outline(c, OUT);
+    return Object.assign(S(c, ox, oy), {box: [-E*2, -E - 30, E*4, E*2 + 30], label: [0, E + 2], flags: [], win: [], smoke: [], lights: []}); }); }
+/* the old seat's own flag once it is the guild's chapter house: a tall pole by its gate with a long swallow-tailed pennant
+   in the guild's two colours, a pale band across it for a chapter house, moving with the wind (t: seconds) */
+export function chapterPennant(g, x, y, cols, t){ x = Math.round(x); y = Math.round(y); const H = 16, L = 12;
+  g.fillStyle = OUT; g.fillRect(x - 1, y - H - 1, 3, H + 2); g.fillStyle = '#9a7a50'; g.fillRect(x, y - H, 1, H); g.fillStyle = '#e8c860'; g.fillRect(x, y - H - 2, 1, 2);
+  for (let i = 0; i < L; i++){ const w = Math.round(Math.sin(t*3 + i*.6)*1), top = y - H + 1 + w, h = i < L - 3 ? 5 : 5 - (i - (L - 3))*2, split = i >= L - 3;
+    g.fillStyle = OUT; g.fillRect(x + 1 + i, top - 1, 1, h + 2);
+    for (let j = 0; j < h; j++){ if (split && j === 2) continue; g.fillStyle = j < 2 ? cols[0] : cols[1]; if (i >= 3 && i <= 4) g.fillStyle = '#e8dcc0'; g.fillRect(x + 1 + i, top + j, 1, 1); } } }
 export function arena(R){
   return memo(`R2${R}`, () => { const W = PAL.walls.sand, H = 11, w = R*2 + 6, h = R + H + 16, c = cv(w, h), g = c.getContext('2d'), ox = w/2, oy = h - R/2 - 4;
     /* (iq-m5-087, the realism audit: "the arena without stands") a bowl of stepped stands: the far stands climb away from

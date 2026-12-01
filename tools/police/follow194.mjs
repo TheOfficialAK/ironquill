@@ -111,6 +111,6 @@ export async function sim(){
 /* the ground's stand-in while a chunk bakes */
 export async function stat(){
   const out = [], W = read('src/view/world.js'), a = W.indexOf('const plainFloor = '), b = W.indexOf('const paintFloor = ', a), m = a >= 0 && b > a ? [W.slice(a, b)] : null;
-  if (!/if \(GROUND\.on && !G\)\{ plainFloor\(/.test(W)) out.push(F('error', 'follow-ups', 'A ground chunk still baking is drawn some other way than its plain tone.', 'src/view/world.js', 'The checkerboard came back: draw plainFloor while the chunk bakes.'));
+  if (!/if \(GROUND\.on && !G\)\{ (this\.pending = true; )?plainFloor\(/.test(W)) out.push(F('error', 'follow-ups', 'A ground chunk still baking is drawn some other way than its plain tone.', 'src/view/world.js', 'The checkerboard came back: draw plainFloor while the chunk bakes.'));
   if (!m || /% 4/.test(m[0])) out.push(F('error', 'follow-ups', 'The ground\'s stand-in uses the alternating tiles (a checkerboard).', 'src/view/world.js plainFloor'));
   return out; }

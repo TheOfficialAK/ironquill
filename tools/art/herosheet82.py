@@ -12,8 +12,9 @@ _src = open(root + '/src/gfx/atlas-meta.js').read()
 meta = json.loads(re.search(r'META = (\{.*?\});', _src, re.S).group(1))
 _ha = re.search(r'HERO_ART = (\{.*?\});\n', _src, re.S); HERO_ART = json.loads(_ha.group(1)) if _ha else {}
 A = Image.open(root + '/assets/atlas.png').convert('RGBA')
+A2 = Image.open(root + '/assets/atlas2.png').convert('RGBA') if os.path.exists(root + '/assets/atlas2.png') else A
 def spr(n):
-    x, y, w, h, ax, ay = meta[n]; return A.crop((x, y, x + w, y + h)), ax, ay
+    x, y, w, h, ax, ay = meta[n][:6]; return (A2 if len(meta[n]) > 6 and meta[n][6] == 1 else A).crop((x, y, x + w, y + h)), ax, ay
 CLS = ['knight', 'paladin', 'berserker', 'ranger', 'rogue', 'mage', 'warlock', 'cleric', 'bard']
 RARS = ['unc', 'rar', 'epi', 'leg', 'anc']
 DEF = {'knight': 'sword_long', 'ranger': 'bow_hunt', 'mage': 'staff_staff', 'cleric': 'staff_staff', 'paladin': 'mace_mace', 'berserker': 'axe_war', 'rogue': 'dagger_dirk', 'warlock': 'staff_staff', 'bard': 'sword_arming'}

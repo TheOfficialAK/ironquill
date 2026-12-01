@@ -24,6 +24,7 @@
    fit it, after whoever was called has travelled there.
    Hard but fair: nobody is lost; a hunt lost costs wounds of hours, mood and time. Seeded: each day's and hour's own stream,
    so the same guild gives the same beasts. Saves: g.realm.beasts starts empty and fills in as the guild reaches rank D. */
+import { emJoins, emParty, EMB, emRide } from './emeritus.js';      // Alastair in battle (1 Dec)
 import { noteRecent } from './recent.js';      // RECENT (iq-m5-334z)
 import { rng, hashSeed } from './rng.js';
 import { heroName } from './names.js';
@@ -33,7 +34,7 @@ import { kindFor } from './forge.js';
 import { waysTo, setWay, huntTripOf, homeFrom } from './squadway.js';      // squads from wherever they are (iq-m5-332)
 import { REGIONS, PLACES, placeById, nearRegion } from './world.js';
 import { priceScale } from './town.js';
-import { KINDS, TIERS, NEIGHBOURS, NORTH, kindsOf, spawnKinds, CLS_ANSWER, PRIZES } from './beastdata.js';
+import { KINDS, TIERS, NEIGHBOURS, NORTH, kindsOf, spawnKinds, CLS_ANSWER, PRIZES, retinueFoes, RET_K } from './beastdata.js';
 import { PHOENIX, fixPhx, phxFell, nestOf, riseDue, firstMay, isPhx, homesOf, NEST_WORDS } from './phoenix.js';      // the phoenix, a fire beast that does not stay dead (iq-m5-337e)
 import { MOVES } from './beastfight.js';
 import { resolveScene } from './run.js';
@@ -262,15 +263,17 @@ export function huntSetOut(g, dest, at, room, from){ const B = fixBeasts(g), H =
   // room has its host's party already
   { const left = room - H.called.reduce((a, s) => a + s.names.length, 0) - (H.allies || []).reduce((a, x) => a + x.heroes.length, 0);
     if (left >= 2) H.allies = (H.allies || []).concat(huntAllies(g, dest, H.start, left).filter(x => !(H.allies || []).some(y => y.id === x.id))); }
-  squadsWait(g, H.called, dest, H.start + HOUR); return H; }
+  squadsWait(g, H.called, dest, H.start + HOUR);
+  if (emJoins(g, 'beast') && !H.emSaid){ H.emSaid = true; const b = beastById(g, H.id); emRide(g, 'beast', b ? beastName(b) : 'the beast', feed); }      // Alastair rides out with them, said beforehand (sim/emeritus.js)
+  return H; }
 /* the fight begins where the Company has arrived (sim/trip.js): settled now from its seed; T.hunt holds it while it plays */
 export function huntBegin(g, T, o0){
   const B = fixBeasts(g), H = B.hunt, b = H && beastById(g, H.id); if (!b || b.gone){ if (B) B.hunt = null; return null; }
   const most = H.pick ? BEAST.field : BEAST.most, K = KINDS[b.kind], names = fieldNames(g, T), sq = (H.called || []).flatMap(s => s.names).filter(n => g.heroes[n] && !injured(g, g.heroes[n]) && !names.includes(n)).slice(0, most - names.length);
   const all = names.concat(sq), seed = hashSeed('beasthuntscene', g.realm.seed, b.id, (g.clock || 0) | 0) >>> 0, r = rng(seed), field = r.pick(K.fields), P = placeById(b.near);
   const allied = (H.allies || []).flatMap(x => x.heroes.map(h => Object.assign({}, h, {ally: x.id}))).slice(0, Math.max(0, most - all.length));      // (allies beside the Company, iq-m5-291)
-  const o = {seed, id: 'beasthunt', map: field, land: {terrain: (P && P.kind === 'mining') ? 'ash' : 'farm', region: b.region, wx: weatherAt(g).k, beast: b.kind}, level: TIERS[b.tier].lv, party: partyOf(g, all).concat(allied), luck: 0, grade: TIERS[b.tier].grade, night: false, charter: charterOf(g), noMatch: true,
-    foes: [{kind: 'wb_' + b.kind, n: 1, at: 'set', bo: {learned: b.learned, answer: b.answer, remember: b.remember, parties: partiesOf(H)}}], vars: {hero: all[0], dest: P ? P.name : 'the wilds', beast: KINDS[b.kind].name},
+  const o = {seed, id: 'beasthunt', map: field, land: {terrain: (P && P.kind === 'mining') ? 'ash' : 'farm', region: b.region, wx: weatherAt(g).k, beast: b.kind}, level: TIERS[b.tier].lv, party: partyOf(g, all).concat(allied, emJoins(g, 'beast') ? [emParty(g)] : []), luck: 0, grade: TIERS[b.tier].grade, night: false, charter: charterOf(g), noMatch: true,
+    foes: [{kind: 'wb_' + b.kind, n: 1, at: 'set', bo: {learned: b.learned, answer: b.answer, remember: b.remember, parties: partiesOf(H), em: emJoins(g, 'beast') ? EMB.foe.beast[KINDS[b.kind].tier] || 1.5 : 0, ret: RET_K.beast}}].concat(retinueFoes(b.kind, emJoins(g, 'beast'))), vars:      /* (what runs with it, one more of the pack when Alastair rides: AL-RET) */ {hero: all[0], dest: P ? P.name : 'the wilds', beast: KINDS[b.kind].name},
     title: TIERS[b.tier].word === 'THE GREAT BEAST' ? 'THE GREAT BEAST AT BAY' : 'A GREAT BEAST AT BAY', sub: `${cap(beastName(b))}, near ${P ? P.name : 'the roads'}`, place: b.near, logTitle: `The hunt for ${beastName(b)}.`, ...(o0 || {})};
   const res = resolveScene(o).result, t = g.clock || 0;
   T.hunt = {k: 'beast', id: b.id, o, time: res.time, at: t, end: t + res.time, res: {hp: res.hp, downed: res.downed, lost: res.lost, slain: res.slain, bt: res.bt, fellBack: res.fellBack}, names: all, squads: (H.called || []).map(s => s.id), allies: (H.allies || []).length ? {list: H.allies.map(x => ({id: x.id, name: x.name, n: x.heroes.length})), heroes: allied} : null, host: H.host || null};
@@ -405,6 +408,7 @@ export function answerGiant(g, call, by){
   const B = fixBeasts(g), G = B.giant; if (!G || G.answer) return null; const R = g.realm, T = R.trip;
   if (call === 'guild' && !G.friend) call = G.def === 'guild' ? 'alone' : G.def;
   G.answer = call; G.by = by || 'you';
+  if (emJoins(g, 'giant')) emRide(g, 'giant', G.name.replace(/^The /, 'the '), feed);      // Alastair goes with them, said beforehand (sim/emeritus.js)
   noteRecent(g, {k: 'giant', key: 'giant:' + G.site + ':' + Math.round(G.at || 0), title: G.name, text: `Beyond the lair of ${sn((siteById(G.site) || {name: 'the dungeon'}).name)} something far greater stirred: ${G.name.replace(/^The /, 'the ')}.`,
     ans: call === 'squads' ? 'CALL SQUADS' : call === 'guild' ? 'ENLIST A GUILD' : 'COMPANY ALONE', by: by || 'you', no: false, ref: {site: G.site}});      /* RECENT (iq-m5-334z): every answer goes back in; nothing to take up again */
   if (!T || T.phase !== 'home' || T.place !== G.site){ B.giant = null; return null; }      // (the Company has gone on: the thing beyond is left)
@@ -421,10 +425,10 @@ export function giantBegin(g, T){
   const B = fixBeasts(g), G = B.giant; if (!G || !G.answer || (g.clock || 0) < (G.start || 0)) return null; const site = siteById(G.site); B.giant = null; if (!site) return null;
   const spec = bossSpec(site) || {fam: 'undead', look: 'skel', layers: ['mb_undead_skel'], el: 'physical', size: 1.6}, names = fieldNames(g, T);
   const sq = (G.called || []).flatMap(s => s.names).filter(n => g.heroes[n] && !injured(g, g.heroes[n]) && !names.includes(n)).slice(0, BEAST.most - names.length), all = names.concat(sq);
-  const party = partyOf(g, all).concat(G.allies ? G.allies.heroes.map(h => Object.assign({ally: G.allies.id}, h)) : []).slice(0, BEAST.most);
+  const party = partyOf(g, all).concat(G.allies ? G.allies.heroes.map(h => Object.assign({ally: G.allies.id}, h)) : []).slice(0, BEAST.most).concat(emJoins(g, 'giant') ? [emParty(g)] : []);      /* (Alastair beside them, sim/emeritus.js) */
   const GF = giantForm(spec.fam), crawl = GF.art.startsWith('mgc_');
   const foe = {kind: 'giant', n: 1, at: 'set', spec: {mon: {fam: spec.fam, look: crawl ? 'centipede' : 'skel', role: 'brute', el: GF.el}, hp: BEAST.giant.hp, dmg: BEAST.giant.dmg, name: G.name, big: GF.big, layers: [GF.art], beast: null},
-    beast: 'giant', bo: {moves: GF.moves, names: GF.names}};
+    beast: 'giant', bo: {moves: GF.moves, names: GF.names, em: emJoins(g, 'giant') ? EMB.foe.giant : 0}};
   const seed = hashSeed('giantscene', g.realm.seed, site.id, (g.clock || 0) | 0) >>> 0;
   const o = {seed, id: 'giantboss', map: 'bf_arena', land: {terrain: site.terrain || 'hills', region: nearRegion(site.x, site.y) || 'vellmarch'}, level: G.lv, party, luck: 0, grade: Math.min(8, site.grade + 1), night: false, charter: charterOf(g), noMatch: true,
     foes: [foe], vars: {hero: all[0], dest: site.name}, title: 'A GIANT BEYOND THE LAIR', sub: `${G.name}, beyond ${sn(site.name)}`, logTitle: `${G.name}, beyond the lair of ${sn(site.name)}.`};

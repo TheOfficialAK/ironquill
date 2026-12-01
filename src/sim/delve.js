@@ -173,6 +173,7 @@ export function ladderTick(run, heroes, fighting, A){
 }
 function ambush(run, heroes, A){
   const L = run.lad, ev = L.ev; ev.state = 'done'; L.met.ambush = 'met';
+  if (heroes.some(h => h.pwK && h.pwK.lampLight)){ A.log && A.log('The Lamp of the Ninth Level shows the ambush before it is sprung: they melt back into the dark.'); return; }      // never ambushed (the epic's keepsake, R8 G24)
   const tb = A.trail(7), back = tb ? [tb.x, tb.y] : [heroes[0].x, heroes[0].y], spot = heroes.slice().sort((a, b) => ((b.st && b.st.spot) || 0) + (b.acumen || .65)*6 - ((a.st && a.st.spot) || 0) - (a.acumen || .65)*6)[0];
   const n = run.grade >= 6 ? 4 : 3, foes = [];
   for (let i = 0; i < n; i++){ const p = freeAt(run, A, Math.floor(back[0] + (i % 2 ? .8 : -.8)) + .5, Math.floor(back[1] + (i > 1 ? .8 : -.8)) + .5); if (!p) continue; const f = A.spawnFront(p[0], p[1], -1); f.aware = true; f.ambusher = true; foes.push(f); run.events.push({type: 'rise', x: f.x, y: f.y}); }

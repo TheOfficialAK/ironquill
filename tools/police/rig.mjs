@@ -42,7 +42,7 @@ export async function data(){
     for (const [fam, roles] of Object.entries(M.ROLEBODY)) for (const [role, looks] of Object.entries(roles)) for (const look of looks) for (let head = 0; head < 3; head++){
       const L = M.layersFor({fam, look, role, el: 'physical', head}), key = L.join('|'); if (seen.has(key)) continue; seen.add(key);
       for (const n of L) if (!META[n]) out.push(F('error', 'monsters', `The ${fam} ${role} (${look}) asks for sprite "${n}", which is not in the atlas.`, 'tools/art/monsters80.py'));
-      if (L.length > 1){ for (const n of L) if (META[n] && META[n].slice(2).join() !== GRID.join()) out.push(F('error', 'monsters', `The layer "${n}" is not on the monsters' grid (${GRID.join(', ')}), so the rig would cut it wrong.`, 'tools/art/monsters80.py'));
+      if (L.length > 1){ for (const n of L) if (META[n] && META[n].slice(2, 6).join() !== GRID.join()) out.push(F('error', 'monsters', `The layer "${n}" is not on the monsters' grid (${GRID.join(', ')}), so the rig would cut it wrong.`, 'tools/art/monsters80.py'));
         if (RD.familyOf(L) !== 'mon') out.push(F('error', 'monsters', `The ${fam} ${look} does not move on the monsters' rig.`, at + ' familyOf'));
         const w = L.find(n => /^mw_/.test(n)); if (!w || !atk(RD.MON_STYLE[w])) out.push(F('error', 'monsters', `The ${fam} ${role} (${look}) has no blow with frames.`, at + ' MON_STYLE')); }
       else { const f = RD.familyOf(L); if (!RD.GAITS.includes(f) && f !== 'mon') out.push(F('error', 'monsters', `The ${fam} ${look} (${L[0]}) has no gait (nor is it a whole figure on the monsters' rig).`, at + ' familyOf'));

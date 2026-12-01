@@ -16,6 +16,7 @@
      A town moves only when none of the guild's people are in it or on their way to it (it waits for them), so nobody is
      moved without travelling.
    Pure readings of the day and the save; no stream. State: g.realm.north {at: {id: node}, told: key, iceMarked: year}. */
+import { northRivals } from './northrivals.js';      // the north's own guilds, founded the day it opens (R8 N-RIV)
 import { dateOf, MONTHS } from './calendar.js';
 import { rankIndex } from './ranks.js';
 import { NORTH7_ROADS, NORTH7_TRAILS, ICE_ROADS, NORTH_PLACES, NORTH7_NODES, larkspireReached } from './world.js';
@@ -91,7 +92,7 @@ export const PASS_WORDS = {
   shut: 'The Kingsneck and the Whitecrown Saddle are shut for the winter. In the north the sleds are out, and the Slowwater is frozen.',
   open: 'Thawmoot: the Kingsneck and the Whitecrown Saddle are open again, the Slowwater runs, and Driftholm is being built at the river\'s head.',
   ice: 'The sound has frozen hard: the ice road to Skerryholm is open.'};
-export function northDay(g){ if (!northOpen(g)) return; const R = g.realm, N = fixNorth(g), D = dateOf(day(g)), m = D.month, k = `${D.year}:${m}`;
+export function northDay(g){ if (!northOpen(g)) return; northRivals(g); const R = g.realm, N = fixNorth(g), D = dateOf(day(g)), m = D.month, k = `${D.year}:${m}`;
   const say = (text, id) => { if (N.told === id) return; N.told = id; (R.feed || (R.feed = [])).push({day: day(g), text}); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); };
   if (m === 8 && D.day >= 28 - NORTH.warn) say(PASS_WORDS.warn, `${D.year}:warn`);
   else if (m === 9 && D.day === 1) say(PASS_WORDS.shut, `${D.year}:shut`);

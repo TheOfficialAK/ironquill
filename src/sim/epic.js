@@ -46,6 +46,11 @@ import { rareFor } from './skills.js';
 import { seasonAt, MONTHS } from './calendar.js';
 import * as WORLD from './world.js';      // (Karrowdeep's gates on the map, the new country's E3)
 import { gearHold } from './wear.js';
+import { greatStarSince } from './northplaces.js';
+import { keepOfEpic, keepHeld, makeKeepsake, KEEPSAKES } from './keepsakes.js';      // the epics' keepsakes (R8 G24)
+import { itemPower, slotFor } from './items.js';
+import { fixNorth } from './northways.js';      // (the Starfall epic follows a great star, N7)
+import { OWN } from './ownhook.js';      // the heroes' own quests (sim/ownquest.js, R9)
 
 /* ------------------------------------------------------------------ the tuning */
 export const EPIC_TUNE = {
@@ -91,19 +96,43 @@ export const EPICS = {
     what: 'A long journey under the mountains from Hrimgard to the Cinder Reach: the dead under-kingdom of the Mattock Kings, its lamps, its drowned workings and its forge-city, and the thing that eats stone.',
     kit: ['lantern', 'oil', 'rope', 'food', 'furs'],
     stages: [
-      {id: 'weststair', k: 'trek', name: 'The West Stair', map: 'pass', land: {terrain: 'peaks', region: 'frostspine'}, country: 'snow', legs: 6,
+      {id: 'weststair', k: 'trek', name: 'The West Stair', map: 'pass', land: {terrain: 'peaks', region: 'frostspine'}, country: 'snow', legs: 8,
         words: 'Up the frozen valley above Hrimgard to the carved stair, the old mattocks half buried in the ice.'},
       {id: 'door', k: 'set', name: 'The Door of Marks', map: 'pass', land: {terrain: 'peaks', region: 'frostspine'}, country: 'snow', puzzle: 'lampscript', piece: 'door',
         words: 'The miners\' lamp-script read at the great door; cold air breathed out as it ground open.'},
       {id: 'lamproad', k: 'deep', name: 'The Lamp Road', floors: 4, country: 'under', weather: 'draft', relight: .35,
         words: 'The road under the mountain, its lamp niches relit hall by hall with oil from the old cisterns.'},
+      {id: 'lift', k: 'set', name: 'The Great Lift', map: 'gallery', land: {terrain: 'under', region: 'frostspine', open: false}, country: 'under', puzzle: 'cagelift', piece: 'lift',
+        lines: {intro: [['hero', 'A floor of iron the size of a square. On chains.'], ['lead', 'Counterweights. Find the stops, and nobody stands at the edge.']], ok: [['fx', 'rocks'], ['other', 'We\'re going down. All of it is going down.'], ['lead', 'Hold on to something.']], fx: 'rocks'},
+        words: 'The kings\' counterweight lift, a floor of iron as wide as a market square, worked down a shaft with no bottom in sight.'},
+      {id: 'cisterns', k: 'haven', name: 'The oil cisterns', map: 'gallery', land: {terrain: 'under', region: 'frostspine', open: false}, country: 'under',
+        keeper: null, words: 'A night among the great oil cisterns at the lift\'s foot, the lamps filled to the brim.'},
       {id: 'lamproom', k: 'haven', name: 'Old Tobias\'s lamp room', map: 'gallery', land: {terrain: 'under', region: 'frostspine', open: false}, country: 'under',
         keeper: {name: 'Tobias Lamb', look: 'tf_man_d', what: 'keeps a few lamps burning alone, as he has for forty years'},
         words: 'Old Tobias Lamb\'s lamp room, where a few lamps have burned for forty years.'},
       {id: 'pillars', k: 'set', name: 'The Hall of a Thousand Pillars', map: 'gallery', land: {terrain: 'under', region: 'frostspine', open: false}, country: 'under', puzzle: 'lightwell', piece: 'pillars',
+        choice: {card: 'pillars', title: 'THE WAY ON', say: 'Two ways leave the Hall of a Thousand Pillars: the Lamp Road runs on high to the Bridge of Chains, and the low galleries crawl beneath it where the miners dug.',
+          opts: [['THE LAMP ROAD', 'lamp', 'Over the Bridge of Chains, past the Lightless brood on the pillared floor.'], ['THE LOW GALLERIES', 'low', 'Longer and darker underground, but no bridge to cross.']], def: {Bold: 'lamp', Steady: 'lamp', Careful: 'low'},
+          fx: {lamp: {text: 'The Company takes the Lamp Road on toward the Bridge of Chains.'}, low: {text: 'The Company goes down into the low galleries, its lamps trimmed low.'}}},
         words: 'The light-well shutters opened one by one, and daylight fell across a hall too big for any lamp.'},
-      {id: 'brood', k: 'deep', name: 'The Pillared Deep', floors: 2, country: 'under', weather: 'draft', relight: .2,
+      {id: 'chains', k: 'set', name: 'The Bridge of Chains', way: ['pillars', 'lamp'], map: 'gallery', land: {terrain: 'under', region: 'frostspine', open: false}, country: 'under', puzzle: 'bridge', piece: 'chains',
+        lines: {intro: [['lead', 'One at a time. Hands on the chain, eyes on the next plank.'], ['hero', 'Don\'t look down. There isn\'t a down.']], ok: [['other', 'Over. My hands won\'t stop shaking.'], ['fx', 'dust']], fx: 'dust'},
+        words: 'The Bridge of Chains, slung across an abyss nobody has sounded, crossed one at a time with the planks swinging.'},
+      {id: 'brood', k: 'deep', name: 'The Pillared Deep', way: ['pillars', 'lamp'], floors: 2, country: 'under', weather: 'draft', relight: .2,
         words: 'Across the pillared floor with the Lightless brood coming on out of the dark.'},
+      {id: 'lowgal', k: 'deep', name: 'The low galleries', way: ['pillars', 'low'], floors: 3, country: 'under', weather: 'draft', relight: .15,
+        words: 'Down the low galleries on hands and knees where the miners followed the seam, the brood\'s scratching in the rock overhead.'},
+      {id: 'matriarch', k: 'master', name: 'The Lightless Matriarch', floors: 1, country: 'under', weather: 'draft', boss: {fam: 'lightless', name: 'The Lightless Matriarch'},
+        lair: {say: 'The brood falls back and goes still. Something bigger is unfolding in the dark ahead, and every pale eye turns to it{rem}. Face the brood\'s mother, or fall back to the cisterns and let her keep the deep.', in: 'Face her.', back: 'Back to the cisterns: nobody is left behind, but the brood\'s mother keeps the way.', fled: 'The Company backs away from the brood\'s mother into the dark it came by. Nobody is left behind.', left: 'the brood\'s mother still in the deep'},
+        words: 'The mother of the Lightless brood, at her own size in her own dark.'},
+      {id: 'moot', k: 'set', name: 'The Kings\' Moot', map: 'gallery', land: {terrain: 'under', region: 'frostspine', open: false}, country: 'under', puzzle: 'riddle', piece: 'moot',
+        lines: {intro: [['hero', 'Stone thrones in a ring. Every word comes back to us twice.'], ['lead', 'An echo-door. Say it so the hall answers right.']], ok: [['fx', 'candle'], ['other', 'It answered. In a voice that wasn\'t ours.']], fx: 'rocks'},
+        words: 'The Mattock Kings\' moot of stone thrones, where the right words spoken in the echo opened the way on.'},
+      {id: 'keepers', k: 'haven', name: 'The lamp-keepers\' colony', map: 'gallery', land: {terrain: 'under', region: 'frostspine', open: false}, country: 'under',
+        keeper: {name: 'Mother Hesk', look: 'tf_woman_d', what: 'the eldest of a living colony of lamp-keepers who never went up into the light'},
+        words: 'A colony of lamp-keepers who never left the deep, their children pale and quick, their lamps trimmed like gardens.'},
+      {id: 'skyiron', k: 'deep', name: 'The Skyiron Galleries', floors: 4, country: 'under', weather: 'draft', relight: .2,
+        words: 'The galleries where the star went into the mountain long ago, the walls veined with skyiron that hums under a hand.'},
       {id: 'drowned', k: 'deep', name: 'The Drowned Workings', floors: 4, country: 'under', weather: 'flood', relight: .15,
         words: 'The flooded galleries, crossed in ore boats hauled on chains, the sluices worked by hand.'},
       {id: 'hammer', k: 'haven', name: 'The Hammer Hall', map: 'gallery', land: {terrain: 'ash', region: 'cinder', open: false}, country: 'under', piece: 'bellows',
@@ -111,7 +140,13 @@ export const EPICS = {
       {id: 'gnawer', k: 'master', name: 'The Gnawer', floors: 1, country: 'under', weather: 'draft', beast: 'gnawer',
         lair: {say: 'Dust falls; the lamps swing on their chains. Something vast is coming up out of the deep{rem}. Stand at the chasm bridge and fight it, or run for the East Stair while the halls give way.', in: 'Fight it at the bridge.', back: 'Run for the East Stair: nobody is left behind, but the stone-eater lives.', fled: 'At the chasm bridge the Company runs for the East Stair while the halls give way behind it. Nobody is left behind.', left: 'the stone-eater left behind in the dark'},
         words: 'At the chasm bridge, where the stone-eater came up out of the deep.'},
-      {id: 'eastgate', k: 'trek', name: 'The East Gate', map: 'pass', land: {terrain: 'ash', region: 'cinder'}, country: 'ash', legs: 4,
+      {id: 'burrow', k: 'master', name: 'The Gnawer\'s burrow', floors: 2, country: 'under', weather: 'draft', beast: 'gnawer', boss: {name: 'The Gnawer, in its burrow'},
+        lair: {say: 'It went down wounded, into a hole it chewed itself, and the stone still grinds beneath them{rem}. Follow it into its burrow and end it, or let it heal in the deep.', in: 'Into the burrow.', back: 'Leave it to heal: nobody is left behind, but it will come up again.', fled: 'The Company backs out of the burrow\'s mouth. Nobody is left behind.', left: 'the stone-eater healing in its burrow'},
+        words: 'Down into the burrow the stone-eater chewed for itself, where it turned at bay and was finished.'},
+      {id: 'greatlamp', k: 'set', name: 'The Great Lamp', map: 'gallery', land: {terrain: 'under', region: 'frostspine', open: false}, country: 'under', puzzle: 'relight', piece: 'greatlamp',
+        lines: {intro: [['lead', 'The Great Lamp. Every road down here was laid to its light.'], ['hero', 'The wicks are as thick as my arm.']], ok: [['fx', 'fire'], ['other', 'Look. Look at it all.'], ['lead', 'The whole under-kingdom. Lit.']], fx: 'fire'},
+        words: 'The Great Lamp relit, and the whole under-kingdom seen at once by its light: roads, halls and stairs going down for miles.'},
+      {id: 'eastgate', k: 'trek', name: 'The East Gate', map: 'pass', land: {terrain: 'ash', region: 'cinder'}, country: 'ash', legs: 6,
         words: 'Out into the glare of day at the East Gate, Cinderhold\'s smoke below.'}],
     rewards: {trophy: 'The Gnawer\'s tooth', curio: 'A Mattock King\'s lamp', mat: 'skyiron', regard: ['hrimgard', 'cinderhold'], route: 'underway'}},
   // E6 (iq-m5-219): the other side epics
@@ -122,29 +157,57 @@ export const EPICS = {
     what: 'A climb from Cragfoot up the snowy flank of Whitecrown to the Brothers of the Bell, whose great bell has gone silent: hay meadows, the Shepherd\'s Stair, the Ice Fall, a storm hut, caves of blue ice and the ridge where the bell hangs.',
     kit: ['rope', 'food', 'furs', 'axes', 'goggles'],
     stages: [
-      {id: 'cragup', k: 'trek', name: 'Up from Cragfoot', map: 'road', land: {terrain: 'hills', region: 'fells', flora: 'alpine'}, country: 'fells', legs: 4,
+      {id: 'cragup', k: 'trek', name: 'Up from Cragfoot', map: 'road', land: {terrain: 'hills', region: 'fells', flora: 'alpine'}, country: 'fells', legs: 6,
         words: 'Up from Cragfoot with Maud Ferrers and the mules: the hay meadows, a meltwater ford on a fixed rope, and Whitecrown above the cloud.'},
+      {id: 'horns', k: 'set', name: 'The Hornhaugh horns', map: 'road', land: {terrain: 'hills', region: 'fells', flora: 'alpine'}, country: 'fells', piece: 'horns',
+        lines: {intro: [['hero', 'Listen. A horn, down the valley. Then another, higher.'], ['lead', 'Hornhaugh passing word up ahead of us. They know we\'re coming.']], ok: [['other', 'There. The last one answered from the snow line.'], ['fx', 'dust']]},
+        words: 'The great horns of Hornhaugh passing word up the valley from farm to farm, each answered higher than the last.'},
       {id: 'shielings', k: 'haven', name: 'The shielings', map: 'road', land: {terrain: 'hills', region: 'fells', flora: 'alpine'}, country: 'fells',
         keeper: {name: 'Maud Ferrers', look: 'tf_woman_c', what: 'the guide, who sends the mules back down from here'},
+        choice: {card: 'shielings', title: 'THE WAY UP', say: 'Above the shielings Maud points two ways: the Shepherd\'s Stair and the Ice Fall, the way the Brothers come down, or the long ridge round from the Kettlewick side, higher and exposed but clear of the crevasses.',
+          opts: [['THE SHEPHERD\'S STAIR', 'stair', 'The Stair and the Ice Fall: roped teams and snow bridges.'], ['THE LONG RIDGE', 'ridge', 'Along the long ridge and its cornice: wind, and a long way down either side.']], def: {Bold: 'ridge', Steady: 'stair', Careful: 'stair'},
+          fx: {stair: {text: 'The Company takes the Shepherd\'s Stair toward the Ice Fall.'}, ridge: {text: 'The Company climbs out onto the long ridge from the Kettlewick side, Maud waving them off.'}}},
         words: 'The last summer huts, where the mules went back down and the kit was shared out onto backs.'},
-      {id: 'stair', k: 'trek', name: 'The Shepherd\'s Stair', map: 'pass', land: {terrain: 'peaks', region: 'fells', flora: 'glacier'}, country: 'snow', legs: 4,
+      {id: 'longridge', k: 'trek', name: 'The long ridge', way: ['shielings', 'ridge'], map: 'pass', land: {terrain: 'peaks', region: 'fells', flora: 'glacier'}, country: 'snow', legs: 5,
+        words: 'Out along the long ridge from the Kettlewick side, the wind at their backs and the valleys falling away on both hands.'},
+      {id: 'cornice', k: 'set', name: 'The cornice', way: ['shielings', 'ridge'], map: 'pass', land: {terrain: 'peaks', region: 'fells', flora: 'glacier'}, country: 'snow', puzzle: 'snowbridge', piece: 'cornice',
+        lines: {intro: [['lead', 'That lip of snow is hanging over nothing. Stay on the rock side.'], ['hero', 'Probing every step. Nobody stands where I haven\'t.']], ok: [['fx', 'rocks'], ['other', 'It broke off behind us. A whole field of it, gone.']], fx: 'rocks'},
+        words: 'The cornice traverse along the ridge\'s lip, and the slab of it that broke away behind them into the cloud.'},
+      {id: 'stair', k: 'trek', name: 'The Shepherd\'s Stair', way: ['shielings', 'stair'], map: 'pass', land: {terrain: 'peaks', region: 'fells', flora: 'glacier'}, country: 'snow', legs: 5,
         words: 'Switchbacks over scree, a cliff path with its chains, and the cairns read in the cloud.'},
-      {id: 'icefall', k: 'set', name: 'The Ice Fall', map: 'pass', land: {terrain: 'peaks', region: 'fells', flora: 'glacier'}, country: 'snow', puzzle: 'snowbridge', piece: 'icefall',
+      {id: 'icefall', k: 'set', name: 'The Ice Fall', way: ['shielings', 'stair'], map: 'pass', land: {terrain: 'peaks', region: 'fells', flora: 'glacier'}, country: 'snow', puzzle: 'snowbridge', piece: 'icefall',
         lines: {intro: [['lead', 'Rope up. Teams of three, and test every step.'], ['hero', 'A snow bridge. I\'ll pole it first.']], ok: [['lead', 'Down! The slope!'], ['fx', 'rocks'], ['other', 'It went right past us.']], fx: 'rocks'},
         words: 'Roped across the crevasses, a snow bridge tested with a pole, and the avalanche that poured past the rib of rock.'},
+      {id: 'eyrie', k: 'haven', name: 'The eagle-keepers\' crag', map: 'pass', land: {terrain: 'peaks', region: 'fells', flora: 'glacier'}, country: 'snow',
+        keeper: {name: 'Old Rook', look: 'tf_man_c', what: 'the last of the eagle-keepers, whose birds still hunt the high slopes for him'},
+        words: 'A night at the eagle-keepers\' crag, the great birds hooded on their perches and the old keeper\'s stew.'},
+      {id: 'slopes', k: 'trek', name: 'The avalanche slopes', map: 'pass', land: {terrain: 'peaks', region: 'fells', flora: 'glacier'}, country: 'snow', legs: 4,
+        words: 'Across the avalanche slopes at first light, one at a time, before the sun could loosen the snow.'},
       {id: 'stormhut', k: 'haven', name: 'The storm hut', map: 'pass', land: {terrain: 'peaks', region: 'fells', flora: 'glacier'}, country: 'snow',
         keeper: null, fight: {foes: [{kind: 'e_rime', n: 3, at: 'north'}], lines: [['hero', 'Shapes in the snow. At the door!'], ['lead', 'Bar it after. Fight now.']]},
         words: 'A blizzard night in the storm hut, and a fight at its door with shapes of wind and snow.'},
-      {id: 'hermitage', k: 'deep', name: 'The hermitage and its ice caves', floors: 3, country: 'snow', weather: 'frost', set: 'rimeice', where: {kind: 'icecave', terrain: 'peaks', region: 'fells'},
+      {id: 'hermitage', k: 'deep', name: 'The hermitage and its ice caves', floors: 4, country: 'snow', weather: 'frost', set: 'rimeice', where: {kind: 'icecave', terrain: 'peaks', region: 'fells'},
         after: [['other', 'Brothers! You\'re alive.'], ['lead', 'Wrap them in the furs. We take them with us.']], rescued: 'the Brothers of the Bell',
         words: 'The empty cell-house cut into the cliff, and the caves of blue ice where the Brothers were found alive.'},
+      {id: 'library', k: 'set', name: 'The frozen library', map: 'pass', land: {terrain: 'peaks', region: 'fells', flora: 'glacier'}, country: 'snow', puzzle: 'runes', piece: 'library',
+        lines: {intro: [['hero', 'The Brothers\' books. Frozen to the shelves.'], ['lead', 'Their weather-rolls. If anything says what came to the bell, it\'s in here.']], ok: [['other', 'Here. A great bird, written in the margin forty years ago. And again last spring.'], ['fx', 'dust']], fx: 'dust'},
+        words: 'The Brothers\' frozen library, its weather-rolls thawed page by page until one told what had come to the bell.'},
       {id: 'ridge', k: 'master', name: 'The bell ridge', floors: 1, country: 'snow', weather: 'frost', beast: 'stormroc', set: 'fells', where: {kind: 'fells', terrain: 'peaks', region: 'fells'},
         lair: {say: 'Wind tears at the ridge. Something huge has nested in the bell-frame, and it has seen them{rem}. Fight it on the ridge in the gale, or go back down to the storm hut and leave the bell silent.', in: 'Fight it on the ridge.', back: 'Back down to the storm hut: nobody is left behind, but the bell stays silent.', fled: 'The Company goes back down off the ridge in the wind; the roc keeps its nest in the bell-frame.'},
         words: 'The storm roc fought on the ridge in the wind, at the foot of the bell-frame.'},
       {id: 'bell', k: 'set', name: 'The Bell', map: 'pass', land: {terrain: 'peaks', region: 'fells', flora: 'glacier'}, country: 'snow', puzzle: 'bellwheel', piece: 'bell',
         lines: {intro: [['hero', 'The wheel\'s frozen solid.'], ['lead', 'Free it. Then we ring.']], ok: [['fx', 'candle'], ['other', 'Listen to that. Three valleys will hear it.']], fx: 'candle'},
         words: 'The bell-wheel freed, and the great bell rung so the sound rolled down three valleys.'},
-      {id: 'sled', k: 'trek', name: 'Down on the sled-runners', map: 'road', land: {terrain: 'hills', region: 'fells', flora: 'alpine'}, country: 'fells', legs: 2,
+      {id: 'mate', k: 'master', name: 'The roc\'s mate', floors: 1, country: 'snow', weather: 'frost', beast: 'stormroc', boss: {name: 'The storm roc\'s mate'}, set: 'fells', where: {kind: 'fells', terrain: 'peaks', region: 'fells'},
+        lair: {say: 'The bell is still ringing when a second shadow falls across the ridge. The roc\'s mate is coming down out of the sky{rem}. Stand under the bell and fight, or run for the hermitage and let it have the ridge.', in: 'Stand under the bell.', back: 'Run for the hermitage: nobody is left behind, but the mate keeps the ridge.', fled: 'The Company runs for the hermitage under the mate\'s shadow. Nobody is left behind.', left: 'the roc\'s mate wheeling over the ridge'},
+        words: 'The roc\'s mate, come down out of the sky as the bell rang, fought under the bell-frame.'},
+      {id: 'summit', k: 'set', name: 'Whitecrown\'s summit', map: 'pass', land: {terrain: 'peaks', region: 'fells', flora: 'glacier'}, country: 'snow', piece: 'summit',
+        lines: {intro: [['lead', 'The bell isn\'t the top. One more climb.'], ['hero', 'In the dark? Fine. In the dark.']], ok: [['fx', 'candle'], ['other', 'The sun. Coming up under us.'], ['lead', 'A sea of cloud. And us on top of it.']]},
+        words: 'The last climb above the bell in the dark, to Whitecrown\'s true summit as the sun came up over a sea of cloud.'},
+      {id: 'warming', k: 'haven', name: 'The Brothers\' warming room', map: 'pass', land: {terrain: 'peaks', region: 'fells', flora: 'glacier'}, country: 'snow',
+        keeper: {name: 'Brother Aldo', look: 'tf_man_a', what: 'of the Brothers of the Bell, who keeps the stove and the tally of every ringing'},
+        words: 'The Brothers\' warming room at the hermitage, the stove lit and the rescued Brothers back at their places.'},
+      {id: 'sled', k: 'trek', name: 'Down on the sled-runners', map: 'road', land: {terrain: 'hills', region: 'fells', flora: 'alpine'}, country: 'fells', legs: 3,
         words: 'Down fast on the Brothers\' sled-runners to Cragfoot, and its cheers.'}],
     rewards: {trophy: 'The storm roc\'s feather', curio: 'A cairn stone from Whitecrown', regard: ['cragfoot'], regardK: 12, cairn: 'whitecrown', joins: {name: 'Maud Ferrers', cls: 'ranger', from: 'cragfoot'}}},
   greenway: {name: 'The Greenway to Larkspire', kind: 'side', built: true, grade: 5, level: 52, season: null,
@@ -156,8 +219,13 @@ export const EPICS = {
     stages: [
       {id: 'wealdedge', k: 'trek', name: 'To the Weald\'s edge', map: 'woods', land: {terrain: 'wood', region: 'deepweald', flora: 'weald'}, country: 'weald', legs: 3,
         words: 'Hedges giving way to wildwood, the charcoal burners\' clearings, and the grey line of the blight among the trunks.'},
+      {id: 'raft', k: 'trek', name: 'Down the Slowwater by raft', map: 'woods', land: {terrain: 'wood', region: 'deepweald', flora: 'weald'}, country: 'weald', legs: 3,
+        words: 'A stretch down the Slowwater on a timber raft with the raftsmen, poling round the snags under the overhanging boughs.'},
       {id: 'greenway', k: 'trek', name: 'The Greenway', map: 'woods', land: {terrain: 'wood', region: 'deepweald', flora: 'weald'}, country: 'weald', legs: 5,
         words: 'The old path of the waystones carved with birds: boles as wide as houses, a stag, owls at dusk, and the Wend crossed in the mist.'},
+      {id: 'honey', k: 'set', name: 'The honey climb', map: 'woods', land: {terrain: 'wood', region: 'deepweald', flora: 'weald'}, country: 'weald', puzzle: 'roots', piece: 'honey',
+        lines: {intro: [['hero', 'The honey hunters want us up there. Up there.'], ['lead', 'Their ropes, their smoke, their way. We do as they say.']], ok: [['other', 'The crowns go on for ever from up here.'], ['fx', 'leaves']], fx: 'leaves'},
+        words: 'Up the honey hunters\' ropes into the crowns of the great trees, smoke for the bees, and the weald spread out below like a green sea.'},
       {id: 'glade', k: 'haven', name: 'The Quiet Glade', map: 'woods', land: {terrain: 'wood', region: 'deepweald', flora: 'weald'}, country: 'weald',
         keeper: {name: 'Linnet', look: 'tf_woman_a', what: 'the envoy, and the glade\'s lantern-keeper with her'},
         choice: {card: 'glade', title: 'THE WAY THROUGH', say: 'A fallen giant blocks the Greenway beyond the glade. The Wealdkin are watching how the Company treats their wood: cut a way through it, or take the long way round.',
@@ -167,20 +235,36 @@ export const EPICS = {
       {id: 'paths', k: 'set', name: 'The Wandering Paths', map: 'woods', land: {terrain: 'wood', region: 'deepweald', flora: 'weald'}, country: 'weald', puzzle: 'singing', piece: 'paths',
         lines: {intro: [['hero', 'The path\'s moved. It was there a moment ago.'], ['lead', 'Listen. The stones are singing.']], ok: [['other', 'That way. Follow the song.'], ['fx', 'candle']], fx: 'candle'},
         words: 'At dusk the paths shifted, and the singing stones brought the Company through.'},
+      {id: 'maze', k: 'trek', name: 'The Wandering Paths', map: 'woods', land: {terrain: 'wood', region: 'deepweald', flora: 'weald'}, country: 'weald', legs: 4,
+        words: 'Days among the Wandering Paths, the same carved stone passed twice, and Linnet\'s song keeping them from going in circles.'},
       {id: 'larkspire', k: 'haven', name: 'Larkspire', map: 'woods', land: {terrain: 'wood', region: 'deepweald', flora: 'weald'}, country: 'weald', city: 'larkspire', stay: 18,
         keeper: {name: 'Elder Rowan', look: 'tf_elder', what: 'of Larkspire\'s council, who asks for Greyrood'},
         words: 'Larkspire at dusk, its lanterns waking tier by tier across the canopy; the makers opened their counters, and the council asked for Greyrood.'},
+      {id: 'lanterns', k: 'set', name: 'Lantern Night', map: 'woods', land: {terrain: 'wood', region: 'deepweald', flora: 'weald'}, country: 'weald', piece: 'lanterns',
+        lines: {intro: [['other', 'They\'re letting the lanterns go. Hundreds of them.'], ['lead', 'One for each of the lost of Greyrood, Linnet says.']], ok: [['fx', 'candle'], ['hero', 'I\'ll remember this when we\'re in the grey.']]},
+        words: 'Larkspire\'s Lantern Night, a lantern let go into the dark for every soul lost in Greyrood.'},
+      {id: 'wardens', k: 'haven', name: 'The wardens\' lodge', map: 'woods', land: {terrain: 'wood', region: 'deepweald', flora: 'weald'}, country: 'weald',
+        keeper: {name: 'Warden Ashe', look: 'tf_man_b', what: 'of Larkspire\'s wardens, who has held the edge of the grey for a year'},
+        words: 'The wardens\' lodge on the edge of the grey, the last clean water and the last clean beds before Greyrood.'},
       {id: 'greyrood', k: 'deep', name: 'Greyrood', floors: 4, country: 'weald', weather: null, set: 'weald', where: {kind: 'weald', terrain: 'wood', region: 'deepweald'},
         words: 'The lost town under grey rot: its ruined tree-halls, and the roots gone under and through.'},
+      {id: 'gardens', k: 'deep', name: 'The Grey Court\'s outer gardens', floors: 3, country: 'weald', weather: null, set: 'weald', where: {kind: 'weald', terrain: 'wood', region: 'deepweald'},
+        words: 'The Grey Court\'s outer gardens, their hedges grown into walls of ash-grey thorn and their fountains choked with spores.'},
       {id: 'heart', k: 'master', name: 'The Grey Heart', floors: 1, country: 'weald', beast: 'greyheart', set: 'weald', where: {kind: 'weald', terrain: 'wood', region: 'deepweald'},
         lair: {say: 'Ahead a great tree pulses with ash, and the rot runs out from it like veins{rem}. Go in and cut out the heart, or fall back to Larkspire and let the blight keep it a while.', in: 'Go in to the heart.', back: 'Back to Larkspire: nobody is left behind, but the heart beats on.', fled: 'The Company falls back to Larkspire; the Grey Heart beats on in Greyrood.'},
         words: 'The blighted great tree that pulsed with ash, brought down.'},
+      {id: 'heartwood', k: 'master', name: 'The heartwood', floors: 2, country: 'weald', beast: 'greyheart', boss: {name: 'The Grey Heart, in the heartwood'}, set: 'weald', where: {kind: 'weald', terrain: 'wood', region: 'deepweald'},
+        lair: {say: 'The great tree is down, but its heartwood still beats under the roots, and the grey is drawing back into it{rem}. Go down into the heartwood and cut it out, or let it be and hope the fall was enough.', in: 'Down into the heartwood.', back: 'Back to the wardens\' lodge: nobody is left behind, but the heart beats on under the roots.', fled: 'The Company climbs back out of the roots. Nobody is left behind.', left: 'the heartwood beating under the fallen tree'},
+        words: 'The Grey Heart\'s last phase, down in the blight\'s heartwood under the fallen tree.'},
       {id: 'burn', k: 'set', name: 'Clean fire', map: 'woods', land: {terrain: 'wood', region: 'deepweald', flora: 'weald'}, country: 'weald', puzzle: 'roots', piece: 'burn',
         lines: {intro: [['lead', 'Burn it. All of it, cleanly.'], ['hero', 'The roots first, in order, or it grows back.']], ok: [['fx', 'fire'], ['other', 'Look. Green, already.']], fx: 'fire'},
         words: 'The heart burned in clean fire with the Wealdkin, the grey line drawing back and green shoots coming.'},
+      {id: 'firebreak', k: 'set', name: 'Greyhedge\'s firebreak', map: 'woods', land: {terrain: 'wood', region: 'deepweald', flora: 'weald'}, country: 'weald', puzzle: 'roots', piece: 'firebreak',
+        lines: {intro: [['lead', 'Greyhedge has cut the line already. We carry the fire along it.'], ['hero', 'Burn it back to the stockade, and not one tree past it.']], ok: [['fx', 'fire'], ['other', 'The grey edge is going back. You can see it go.']], fx: 'fire'},
+        words: 'Clean fire carried along Greyhedge\'s firebreak with the villagers, the Blight\'s grey edge driven back from their stockade for good.'},
       {id: 'home', k: 'trek', name: 'Home by the open Greenway', map: 'woods', land: {terrain: 'wood', region: 'deepweald', flora: 'weald'}, country: 'weald', legs: 3,
         words: 'Home by the open Greenway, a Wealdkin runner promised to the guild from now on.'}],
-    rewards: {trophy: 'The Grey Heart\'s ash, in a sealed jar', curio: 'A lantern of Larkspire', regard: ['larkspire', 'fernhythe'], regardK: 25, cult: -5, route: 'greenway'}},
+    rewards: {trophy: 'The Grey Heart\'s ash, in a sealed jar', curio: 'A lantern of Larkspire', regard: ['larkspire', 'fernhythe'], regardK: 25, cult: -5, route: 'greenway', blight: true}},
   caravan: {name: 'The Lost Caravan', kind: 'side', built: true, grade: 7, level: 72, season: [8, 9, 10, 11],
     giver: {name: 'Sigrun Pell', role: 'of the furriers\' kin', place: 'hrimgard', look: 'tf_woman_b'}, from: 'hrimgard', to: 'hrimgard', fams: ['rimeborn', 'crag'], set: 'rimeice', master: 'hollowwind',
     where: {kind: 'icecave', set: 'rimeice', terrain: 'peaks', region: 'rimefields'}, rescuers: 'Ulf and his dogs', guide: {name: 'Ulf', look: 'tf_man_b'},
@@ -188,8 +272,14 @@ export const EPICS = {
     what: 'A winter journey by dog sledge and snowshoe across the Rimefields after a lost caravan of Hrimgard\'s furriers: the white plains, a whiteout, a frozen mere, the rime wood and the hollow under the ice.',
     kit: ['furs', 'food', 'rope', 'goggles', 'axes'],
     stages: [
-      {id: 'onto', k: 'trek', name: 'Onto the Rimefields', map: 'road', land: {terrain: 'peaks', region: 'rimefields', flora: 'glacier'}, country: 'rime', legs: 4,
+      {id: 'onto', k: 'trek', name: 'Onto the Rimefields', map: 'road', land: {terrain: 'peaks', region: 'rimefields', flora: 'glacier'}, country: 'rime', legs: 6,
         words: 'By hired dog sledge and snowshoes onto the white plains, the sun low all day.'},
+      {id: 'herders', k: 'haven', name: 'Hearthwain\'s herders', map: 'road', land: {terrain: 'peaks', region: 'rimefields', flora: 'glacier'}, country: 'rime',
+        keeper: {name: 'Kalla Reindrover', look: 'tf_woman_b', what: 'of Hearthwain\'s herders, whose sledge-houses cross the plateau with the rime-deer'},
+        words: 'Among Hearthwain\'s sledge-houses, the herders\' felt and smoke, and word that the caravan passed them going north.'},
+      {id: 'deerrun', k: 'set', name: 'The deer run', map: 'road', land: {terrain: 'peaks', region: 'rimefields', flora: 'glacier'}, country: 'rime', piece: 'deerrun',
+        lines: {intro: [['hero', 'The ground\'s shaking. What is that?'], ['lead', 'The herd. Thousands of them. Get the sledges into the lee of the rocks.']], ok: [['other', 'They just kept coming. A river of antlers.'], ['fx', 'dust']], fx: 'dust'},
+        words: 'The rime-deer running past in their thousands, the sledges held in the lee of the rocks until the plain was empty again.'},
       {id: 'trail', k: 'set', name: 'Reading the trail', map: 'road', land: {terrain: 'peaks', region: 'rimefields', flora: 'glacier'}, country: 'rime', puzzle: 'cairns', piece: 'trail',
         lines: {intro: [['hero', 'Runner marks. Under the new snow.'], ['lead', 'Whiteout coming. Stay close enough to touch.']], ok: [['other', 'Dig in. We sleep in a trench tonight.'], ['fx', 'dust']], fx: 'dust'},
         words: 'The caravan\'s tracks found under new snow, a whiteout, and a night in a dug snow trench.'},
@@ -199,17 +289,134 @@ export const EPICS = {
       {id: 'ice', k: 'set', name: 'The ice crossing', map: 'road', land: {terrain: 'peaks', region: 'rimefields', flora: 'glacier'}, country: 'rime', puzzle: 'icecross', piece: 'ice',
         lines: {intro: [['lead', 'It\'s cracking. Spread out. One at a time.'], ['hero', 'Slow... slow...']], ok: [['other', 'Across. All of us.'], ['fx', 'rocks']], fx: 'rocks'},
         words: 'The mere\'s ice cracking in the morning, crossed one at a time.'},
-      {id: 'rimewood', k: 'trek', name: 'The rime wood', map: 'woods', land: {terrain: 'peaks', region: 'rimefields', flora: 'glacier'}, country: 'rime', legs: 3,
+      {id: 'farice', k: 'set', name: 'The mere\'s far reach', map: 'road', land: {terrain: 'peaks', region: 'rimefields', flora: 'glacier'}, country: 'rime', puzzle: 'cairns', piece: 'farice',
+        lines: {intro: [['lead', 'No shore in sight. Follow the fishers\' poles.'], ['hero', 'This one\'s fallen. The next is... there.']], ok: [['other', 'Land. I never thought I\'d be glad of rocks.'], ['fx', 'dust']], fx: 'dust'},
+        words: 'The mere\'s far reach, wider than any lake, crossed pole to pole along the ice-fishers\' markers.'},
+      {id: 'lightsring', k: 'haven', name: 'The Lights Ring', map: 'road', land: {terrain: 'peaks', region: 'rimefields', flora: 'glacier'}, country: 'rime',
+        keeper: null, words: 'A night inside the Lights Ring, the old stones standing in the snow and the northern lights hanging right over them.'},
+      {id: 'rimewood', k: 'trek', name: 'The rime wood', map: 'woods', land: {terrain: 'peaks', region: 'rimefields', flora: 'glacier'}, country: 'rime', legs: 4,
         words: 'Silent pines furred with frost, and wolves shadowing the Company.'},
+      {id: 'barrows', k: 'deep', name: 'The Gaunt\'s barrows', floors: 3, country: 'rime', weather: 'frost', set: 'rimeice', where: {kind: 'icecave', terrain: 'peaks', region: 'rimefields'},
+        words: 'The old barrows on the caravan\'s trail, where the Gaunt had dragged a sledge and its drivers down out of the light.'},
       {id: 'hollow', k: 'deep', name: 'The hollow under the ice', floors: 4, country: 'rime', weather: 'frost', set: 'rimeice', where: {kind: 'icecave', terrain: 'peaks', region: 'rimefields'},
         after: [['other', 'They\'re breathing. All of them.'], ['lead', 'Quietly. Lead them out without waking the cave.']], rescued: 'the caravan folk',
         words: 'The caves under the ice where the caravan folk were found in an ice-sleep, freed and led out.'},
       {id: 'wind', k: 'master', name: 'The Hollow Wind', floors: 1, country: 'rime', weather: 'frost', beast: 'hollowwind', set: 'rimeice', where: {kind: 'icecave', terrain: 'peaks', region: 'rimefields'},
         lair: {say: 'The gale rises out of the cave mouth, full of ice and voices{rem}. Stand and fight the Rimeborn\'s master, or run for the sledges with the rescued and leave it the snow.', in: 'Fight it in the gale.', back: 'Run for the sledges: nobody is left behind, but the Hollow Wind blows on.', fled: 'The Company runs for the sledges with the rescued; the Hollow Wind howls behind them.'},
         words: 'The Rimeborn\'s master, a whirl of ice and voices, fought in the gale.'},
+      {id: 'gale', k: 'master', name: 'The Hollow Wind unbound', floors: 1, country: 'rime', weather: 'frost', beast: 'hollowwind', boss: {name: 'The Hollow Wind, unbound'}, set: 'rimeice', where: {kind: 'icecave', terrain: 'peaks', region: 'rimefields'},
+        lair: {say: 'It is not finished. The wind tears loose of the cave and comes down on the open snow after them, bigger than before{rem}. Turn and fight it on the plain, or run for the sledges with the rescued and leave it the snow.', in: 'Turn and fight.', back: 'Run for the sledges: nobody is left behind, but the wind blows on.', fled: 'The Company runs for the sledges with the rescued. Nobody is left behind.', left: 'the Hollow Wind blowing loose over the plain'},
+        words: 'The Hollow Wind unbound, broken loose of its cave and fought again on the open snow.'},
+      {id: 'blizzard', k: 'trek', name: 'Home through the blizzard', map: 'road', land: {terrain: 'peaks', region: 'rimefields', flora: 'glacier'}, country: 'rime', legs: 5,
+        words: 'The survivors brought home through a blizzard on a rope line, nobody let go of, nobody lost.'},
       {id: 'run', k: 'trek', name: 'The long run home', map: 'road', land: {terrain: 'peaks', region: 'rimefields', flora: 'glacier'}, country: 'rime', legs: 2,
         words: 'A long sledge run home through the night with the rescued.'}],
     rewards: {trophy: 'A shard of the Hollow Wind', curio: 'A furrier\'s winter cloak', regard: ['hrimgard'], regardK: 12, joins: {name: 'Eir Pell', cls: 'cleric', from: 'hrimgard'}}},
+  // N7 (R8): the two new northern epics of the north design, the Starfall and Beyond the Hoarfast
+  starfall: {name: 'The Starfall', kind: 'side', built: true, grade: 7, level: 76, season: null, when: g => greatStarSince(g, dayNo(g), 28) != null,
+    giver: {name: 'Ottilie Brack', role: 'the claim-reeve', place: 'starfall', look: 'tf_woman_c'}, from: 'starfall', to: 'starfall', fams: ['shard', 'construct', 'aurora'], set: 'crater', master: 'starheart',
+    where: {kind: 'crater', set: 'crater', terrain: 'ash', region: 'shatter'}, rescuers: 'the star-readers of the Starwatch', guide: {name: 'Ottilie Brack', look: 'tf_woman_c'},
+    say: 'You saw it come down. Everyone did. Every guild in the north will be on the glass plain by morning, and every claim jumper with a shovel. The guild that reaches the heart of it first keeps it. I would rather that were you.',
+    what: 'A race across the Shatter\'s glass plains to where a great star came down: the claim jumpers and rival guilds, a crackling storm, the singing plates, the crater\'s walls and the Deep Strike down into the Mattock Kings\' lowest halls, where the star\'s burning heart lies.',
+    kit: ['food', 'rope', 'goggles', 'lantern'],
+    stages: [
+      {id: 'sky', k: 'set', name: 'The star falling', map: 'road', land: {terrain: 'ash', region: 'shatter'}, country: 'ash', piece: 'sky',
+        lines: {intro: [['other', 'Look up. Look up!'], ['hero', 'It\'s coming down. It\'s coming down on the Shatter.']], ok: [['fx', 'fire'], ['lead', 'Every soul in the north saw that. Packs on. Now.']]},
+        words: 'The great star falling over the boomtown in the dark, the whole sky white for a breath, and the bells of Starfall ringing.'},
+      {id: 'rush', k: 'trek', name: 'The rush', map: 'road', land: {terrain: 'ash', region: 'shatter'}, country: 'ash', legs: 4,
+        words: 'Out of Starfall with the whole town racing, carts and runners and claim stakes, the glass crunching underfoot.'},
+      {id: 'dugout', k: 'haven', name: 'The prospector\'s dugout', map: 'road', land: {terrain: 'ash', region: 'shatter'}, country: 'ash',
+        keeper: {name: 'Gammer Flint', look: 'tf_woman_d', what: 'an old prospector who has watched forty stars come down and never reached one first'},
+        fight: {foes: [{kind: 'looter', n: 4, at: 'north'}], lines: [['hero', 'Lanterns on the ridge. Coming straight for the dugout.'], ['lead', 'Claim jumpers. Out and meet them.']]},
+        words: 'Old Gammer Flint\'s dugout in the glass, and the claim jumpers who came for it in the night.'},
+      {id: 'plain', k: 'trek', name: 'The glass plains', map: 'road', land: {terrain: 'ash', region: 'shatter'}, country: 'ash', legs: 4,
+        words: 'Across the glass plains, red plates thrust up through the black, a rival guild\'s banners never far behind.'},
+      {id: 'storm', k: 'set', name: 'The crackling storm', map: 'road', land: {terrain: 'ash', region: 'shatter'}, country: 'ash', puzzle: 'cairns', piece: 'storm',
+        lines: {intro: [['lead', 'Down. Off the high glass. Nothing metal above your heads.'], ['hero', 'The plates are humming. Feel it in your teeth.']], ok: [['fx', 'fire'], ['other', 'It struck where we were standing.']], fx: 'fire'},
+        words: 'A storm that crackled blue along the plates, crossed low in the gullies with every blade sheathed.'},
+      {id: 'starwatch', k: 'haven', name: 'The Starwatch', map: 'road', land: {terrain: 'ash', region: 'shatter'}, country: 'ash',
+        keeper: {name: 'Reader Aurel', look: 'tf_elder', what: 'of the star-readers, who chart where each star will fall and pay for its pieces'},
+        words: 'The star-readers\' tower on the plain, their charts of the falling stars, and a bed out of the glass wind.'},
+      {id: 'plates', k: 'set', name: 'The singing plates', map: 'road', land: {terrain: 'ash', region: 'shatter'}, country: 'ash', puzzle: 'singing', piece: 'plates',
+        lines: {intro: [['hero', 'They\'re singing. Every plate a different note.'], ['lead', 'Readers say the way through is where they sing together.']], ok: [['other', 'There. One note, all the way down.'], ['fx', 'candle']], fx: 'candle'},
+        words: 'The field of upthrust plates singing in the wind, followed note by note to the crater\'s rim.'},
+      {id: 'rival', k: 'set', name: 'The rival claim', map: 'road', land: {terrain: 'ash', region: 'shatter'}, country: 'ash', piece: 'rival',
+        lines: {intro: [['other', 'Banners on the rim. Somebody\'s staked it already.'], ['lead', 'They staked the rim. Nobody\'s staked the heart.']], ok: [['hero', 'They\'re digging the wrong side.'], ['lead', 'Let them. Down.']]},
+        words: 'A rival guild\'s banners on the crater\'s rim, their stakes in the wrong side of it, and the Company going on past them.'},
+      {id: 'walls', k: 'deep', name: 'The crater\'s walls', floors: 4, country: 'ash', weather: null, set: 'crater', where: {kind: 'crater', terrain: 'ash', region: 'shatter'},
+        words: 'Down the crater\'s glassed walls, the shards there already grown into walking things.'},
+      {id: 'rimcamp', k: 'haven', name: 'The ledge camp', map: 'road', land: {terrain: 'ash', region: 'shatter'}, country: 'ash',
+        keeper: null, words: 'A ledge halfway down the crater, the glow from below lighting their faces all night.'},
+      {id: 'strike', k: 'deep', name: 'The Deep Strike', floors: 4, country: 'under', weather: 'draft', set: 'crater', where: {kind: 'crater', terrain: 'ash', region: 'shatter'},
+        words: 'The Deep Strike, the shaft the star punched down through the rock, followed into the dark.'},
+      {id: 'lowest', k: 'deep', name: 'The Mattock Kings\' lowest halls', floors: 3, country: 'under', weather: 'draft', set: 'karrow', where: {kind: 'karrow', terrain: 'peaks', region: 'shatter'},
+        words: 'The lowest halls of the Mattock Kings, broken open by the star, their skyiron veins glowing for the first time in an age.'},
+      {id: 'heart', k: 'master', name: 'The Star\'s Heart', floors: 1, country: 'under', weather: 'draft', boss: {fam: 'shard', name: 'The Star\'s Heart'}, set: 'crater', where: {kind: 'crater', terrain: 'ash', region: 'shatter'},
+        lair: {say: 'The heat comes up the shaft in waves. Below, the star\'s core is still burning, and the glass around it is getting up{rem}. Go down and take the heart, or climb out and leave it to the next guild.', in: 'Down to the heart.', back: 'Climb out: nobody is left behind, but the heart is somebody else\'s.', fled: 'The Company climbs back up the Deep Strike out of the heat. Nobody is left behind.', left: 'the star\'s heart left burning in the deep'},
+        words: 'The burning core that came down, fought where it lay in the Mattock Kings\' lowest hall.'},
+      {id: 'lump', k: 'set', name: 'The true lump', map: 'gallery', land: {terrain: 'under', region: 'shatter', open: false}, country: 'under', puzzle: 'levers', piece: 'lump',
+        lines: {intro: [['hero', 'Under the ash. Is that... it\'s still warm.'], ['lead', 'One true lump of skyiron. Lever it out whole.']], ok: [['fx', 'fire'], ['other', 'Heavier than it looks. Much heavier.']], fx: 'rocks'},
+        words: 'One true lump of skyiron levered whole out of the cooling ash where the heart had lain.'},
+      {id: 'back', k: 'trek', name: 'Back to the boomtown', map: 'road', land: {terrain: 'ash', region: 'shatter'}, country: 'ash', legs: 4,
+        words: 'Back across the glass to Starfall with the lump on a sledge, the whole town turning out to see it.'}],
+    rewards: {trophy: 'The Star\'s Heart, cooled to glass', curio: 'A shard of the great star', mat: 'skyiron', regard: ['starfall', 'starwatch'], regardK: 14}},
+  hoarfast: {name: 'Beyond the Hoarfast', kind: 'side', built: true, grade: 9, level: 90, season: [10],
+    giver: {name: 'Jarl Hroa', role: 'of Frostwold\'s hold', place: 'frostwold', look: 'tf_man_b'}, from: 'frostwold', to: 'frostwold', fams: ['gaunt', 'aurora', 'rimeborn'], set: 'icecity', master: 'crownedlight',
+    where: {kind: 'icecity', set: 'icecity', terrain: 'peaks', region: 'hoarfast'}, rescuers: 'Frostwold\'s dog-drivers', guide: {name: 'Sif Hroasdottir', look: 'tf_woman_b'},
+    say: 'Every Deepwinter the lights come lower over the sheet, and every Deepwinter something comes back from the north with them. This year it took the dog-drivers from the far shielings. My daughter will drive you. Go to the World\'s Edge and end it.',
+    what: 'The longest road in the north: by dog-sled out over the ice sheet in the Long Night, under lights that come down, to the Rime-sealed City and the Gaunt\'s Hungerhowe, and on to the World\'s Edge where the Crowned Light holds court.',
+    kit: ['furs', 'food', 'lantern', 'rope', 'goggles', 'axes'],
+    stages: [
+      {id: 'vigil', k: 'set', name: 'The hold\'s vigil', map: 'road', land: {terrain: 'peaks', region: 'hoarfast', flora: 'glacier'}, country: 'rime', piece: 'vigil',
+        lines: {intro: [['lead', 'The whole hold keeps the vigil with us tonight.'], ['hero', 'Every lamp in Frostwold lit, and nobody saying a word.']], ok: [['fx', 'candle'], ['other', 'They\'ll keep them lit until we come back.']]},
+        words: 'Frostwold\'s vigil in the Long Night, every lamp in the hold lit for the Company going out.'},
+      {id: 'sheet', k: 'trek', name: 'Onto the ice sheet', map: 'road', land: {terrain: 'peaks', region: 'hoarfast', flora: 'glacier'}, country: 'rime', legs: 7,
+        words: 'Out by dog-sled onto the ice sheet in the dark, Sif calling the dogs and the lights overhead.'},
+      {id: 'whalebone', k: 'haven', name: 'The whalebone shelter', map: 'road', land: {terrain: 'peaks', region: 'hoarfast', flora: 'glacier'}, country: 'rime',
+        keeper: {name: 'Sif Hroasdottir', look: 'tf_woman_b', what: 'the jarl\'s daughter, who drives the dogs and keeps the shelter\'s stove'},
+        words: 'A shelter built of whale ribs and snow blocks, the dogs curled against its walls.'},
+      {id: 'lights', k: 'set', name: 'The lights coming down', map: 'road', land: {terrain: 'peaks', region: 'hoarfast', flora: 'glacier'}, country: 'rime', piece: 'lights',
+        lines: {intro: [['hero', 'The lights. They\'re lower than the hills.'], ['lead', 'Don\'t look at them. Look at the sled in front.']], ok: [['other', 'They went back up. I swear one of them looked at me.'], ['fx', 'candle']]},
+        words: 'The northern lights coming down over the sheet until they hung among the sleds, and going back up again.'},
+      {id: 'cracking', k: 'set', name: 'The sheet cracking', map: 'road', land: {terrain: 'peaks', region: 'hoarfast', flora: 'glacier'}, country: 'rime', puzzle: 'icecross', piece: 'cracking',
+        lines: {intro: [['lead', 'Hear that? The sheet\'s opening.'], ['hero', 'Sleds apart. Run for the old ice!']], ok: [['fx', 'rocks'], ['other', 'It opened right behind the last sled.']], fx: 'rocks'},
+        words: 'The ice sheet cracking open around them, the sleds run apart across the old ice as black water came up.'},
+      {id: 'north', k: 'trek', name: 'Further north', map: 'road', land: {terrain: 'peaks', region: 'hoarfast', flora: 'glacier'}, country: 'rime', legs: 7,
+        words: 'Further north than any map, the stars wheeling low and nothing on the ice but their own tracks.'},
+      {id: 'runestone', k: 'haven', name: 'The rune-carvers\' last stone', map: 'road', land: {terrain: 'peaks', region: 'hoarfast', flora: 'glacier'}, country: 'rime',
+        keeper: null, words: 'The last stone the rune-carvers raised, its letters warning the reader to turn back, and a camp in its lee.'},
+      {id: 'cityouter', k: 'deep', name: 'The Rime-sealed City', floors: 5, country: 'rime', weather: 'frost', set: 'icecity', where: {kind: 'icecity', terrain: 'peaks', region: 'hoarfast'},
+        words: 'The outer streets of the city under the ice, its people frozen where they stood.'},
+      {id: 'citystair', k: 'set', name: 'The city\'s stair', map: 'gallery', land: {terrain: 'under', region: 'hoarfast', open: false}, country: 'rime', puzzle: 'runes', piece: 'citystair',
+        lines: {intro: [['hero', 'Writing on every step. The same word, over and over.'], ['lead', 'Read it. Then we go down.']], ok: [['other', 'It means "remember". They wanted somebody to remember them.'], ['fx', 'dust']], fx: 'dust'},
+        words: 'The great stair down into the city\'s heart, every step carved with the same old word.'},
+      {id: 'cityinner', k: 'deep', name: 'The city\'s heart', floors: 5, country: 'rime', weather: 'frost', set: 'icecity', where: {kind: 'icecity', terrain: 'peaks', region: 'hoarfast'},
+        words: 'The heart of the Rime-sealed City, its halls of blue ice and the lights moving inside the walls.'},
+      {id: 'citycrown', k: 'deep', name: 'The city\'s crown', floors: 4, country: 'rime', weather: 'frost', set: 'icecity', where: {kind: 'icecity', terrain: 'peaks', region: 'hoarfast'},
+        words: 'The crown of the Rime-sealed City, its throne hall lit from inside the ice, and the way out of it to the north.'},
+      {id: 'hungerhowe', k: 'deep', name: 'The Hungerhowe', floors: 4, country: 'rime', weather: 'frost', set: 'shiphowe', where: {kind: 'shiphowe', terrain: 'peaks', region: 'hoarfast'},
+        words: 'The Gaunt\'s own howe under the tundra, where the starved dead of the Long Night lie waiting to be fed.'},
+      {id: 'jarl', k: 'master', name: 'The Hollow Jarl', floors: 1, country: 'rime', weather: 'frost', boss: {fam: 'gaunt', name: 'The Hollow Jarl'}, set: 'shiphowe', where: {kind: 'shiphowe', terrain: 'peaks', region: 'hoarfast'},
+        lair: {say: 'In the deepest chamber a long-dead jarl sits his ship, and the warmth is going out of the air toward him{rem}. Face the Hollow Jarl, or climb out and leave him his hunger.', in: 'Face the Hollow Jarl.', back: 'Climb out: nobody is left behind, but the Jarl stays hungry.', fled: 'The Company climbs out of the howe with the cold at its back. Nobody is left behind.', left: 'the Hollow Jarl left on his ship'},
+        words: 'The Hollow Jarl, fought in his ship under the howe as the warmth drained out of the air.'},
+      {id: 'frozenship', k: 'haven', name: 'The ship in the ice', map: 'road', land: {terrain: 'peaks', region: 'hoarfast', flora: 'glacier'}, country: 'rime',
+        keeper: null, words: 'A ship frozen into the ice sheet a hundred years ago, its hold dry and its stove still able to burn.'},
+      {id: 'floes', k: 'trek', name: 'Across the floes', map: 'road', land: {terrain: 'peaks', region: 'hoarfast', flora: 'glacier'}, country: 'rime', legs: 5,
+        words: 'Across the broken floes where the sheet meets the open sea, the dogs leaping the gaps.'},
+      {id: 'edgeclimb', k: 'set', name: 'The ice cliff', map: 'pass', land: {terrain: 'peaks', region: 'hoarfast', flora: 'glacier'}, country: 'rime', puzzle: 'snowbridge', piece: 'edgeclimb',
+        lines: {intro: [['lead', 'The World\'s Edge is at the top of that.'], ['hero', 'Axes. Rope. And nobody looks behind them.']], ok: [['other', 'Up. Over the lip.'], ['fx', 'rocks']], fx: 'rocks'},
+        words: 'The ice cliff up to the World\'s Edge, climbed with axes in the dark.'},
+      {id: 'edge', k: 'trek', name: 'The World\'s Edge', map: 'road', land: {terrain: 'peaks', region: 'hoarfast', flora: 'glacier'}, country: 'rime', legs: 3,
+        words: 'Along the World\'s Edge, the ice ending in a cliff over a sea of black water, and the lights brightest of all ahead.'},
+      {id: 'crowned', k: 'master', name: 'The Crowned Light', floors: 2, country: 'rime', weather: 'frost', boss: {fam: 'aurora', name: 'The Crowned Light'}, set: 'lightsring', where: {kind: 'lightsring', terrain: 'peaks', region: 'hoarfast'},
+        lair: {say: 'At the World\'s Edge the lights come all the way down and take a shape, crowned and burning cold, and its court with it{rem}. Face the Crowned Light, or turn for home and leave the north its winters.', in: 'Face the Crowned Light.', back: 'Turn for home: nobody is left behind, but the lights will come down again.', fled: 'The Company turns its back on the World\'s Edge and runs for the sleds. Nobody is left behind.', left: 'the Crowned Light still holding court at the World\'s Edge'},
+        words: 'The Crowned Light, the lights come down to the ice in a shape, fought at the World\'s Edge.'},
+      {id: 'longnight', k: 'trek', name: 'Home through the Long Night', map: 'road', land: {terrain: 'peaks', region: 'hoarfast', flora: 'glacier'}, country: 'rime', legs: 7,
+        words: 'Home across the sheet through the Long Night, the lights quiet overhead for the first time.'},
+      {id: 'homecoming', k: 'set', name: 'Frostwold\'s lamps', map: 'road', land: {terrain: 'peaks', region: 'hoarfast', flora: 'glacier'}, country: 'rime', piece: 'homecoming',
+        lines: {intro: [['other', 'Lamps. On the horizon. Every one of them still lit.'], ['lead', 'They kept the vigil the whole time.']], ok: [['fx', 'candle'], ['hero', 'Home. Or near enough.']]},
+        words: 'The lamps of Frostwold seen across the sheet, kept lit every night of the Long Night until the Company came home.'}],
+    rewards: {trophy: 'A shard of the Crowned Light', curio: 'A rune-carver\'s warning stone', regard: ['frostwold'], regardK: 16}},
   // E7 (iq-m5-219): the story's epics, added on top of Acts III to V (7B), each offered when its act reaches it (sim/arcs.js EPS)
   // (pitched to arrival, iq-m5-274, the user: each at the grade and level of its act's last dungeon, the Slag Kings' VI 66, the Ashen Court's VII 72, the Crypt of Ash's VIII 88; they had been set at the act's opening grade, IV 34, V 46, VII 78, and the Company came to them twenty to thirty levels over)
   ninth: {name: 'The Ninth Level', kind: 'story', act: 3, built: true, grade: 6, level: 66, season: null, from: 'cinderhold', to: 'cinderhold', fams: ['lightless', 'demon'], set: 'karrow',
@@ -223,12 +430,20 @@ export const EPICS = {
         words: 'Down past the levels the miners refuse, in Hask Ember\'s cage lift.'},
       {id: 'galleries', k: 'deep', name: 'The warm wind\'s galleries', floors: 3, country: 'under', weather: 'draft', relight: .25, set: 'karrow', where: {kind: 'karrow', terrain: 'ash', region: 'cinder'},
         words: 'The warm wind\'s galleries, breaking through into the eastern edge of Karrowdeep.'},
+      {id: 'oldlevels', k: 'set', name: 'The abandoned levels', map: 'gallery', land: {terrain: 'ash', region: 'cinder', open: false}, country: 'under', puzzle: 'lampscript', piece: 'oldlevels',
+        lines: {intro: [['hero', 'Somebody wrote on these walls. In soot.'], ['lead', 'Miners\' marks. Read them, they knew the way.']], ok: [['other', 'This way. They marked the safe drift.'], ['fx', 'dust']], fx: 'dust'},
+        words: 'Through the abandoned levels by the miners\' soot marks, along the one safe drift.'},
       {id: 'camp9', k: 'haven', name: 'The miners\' last camp', map: 'gallery', land: {terrain: 'ash', region: 'cinder', open: false}, country: 'under',
         keeper: {name: 'Hask Ember', look: 'tf_man_d', what: 'the old miner, who keeps the last camp below the ninth level'},
         words: 'The miners\' last camp below the ninth level, where Hask kept a fire going.'},
       {id: 'warm', k: 'set', name: 'Where the rock is warm', map: 'gallery', land: {terrain: 'ash', region: 'cinder', open: true}, country: 'under', puzzle: 'relight', piece: 'warm',
         lines: {intro: [['hero', 'The rock\'s warm as skin.'], ['lead', 'Light the old lamps. I want to see it.']], ok: [['fx', 'candle'], ['other', 'It\'s growing. The Hollow. You can see it.']], fx: 'candle'},
         words: 'The old lamps lit where the rock is warm as skin, and the Hollow seen growing in it.'},
+      {id: 'roots', k: 'deep', name: 'The Hollow\'s roots', floors: 1, country: 'under', weather: 'draft', relight: .2, set: 'karrow', where: {kind: 'karrow', terrain: 'ash', region: 'cinder'},
+        words: 'Down among the Hollow\'s roots, where the warm rock is soft as wax and things move inside it.'},
+      {id: 'ledge', k: 'haven', name: 'The cage-men\'s ledge', map: 'gallery', land: {terrain: 'ash', region: 'cinder', open: false}, country: 'under',
+        keeper: {name: 'Corran Slate', look: 'tf_man_b', what: 'a cage-man who came down to see the warm rock for himself and stayed to keep a ledge for whoever came after'},
+        words: 'A rest on the cage-men\'s ledge, Corran Slate brewing something black and bitter over a lamp.'},
       {id: 'emberstair', k: 'master', name: 'The Ember Stair', floors: 2, country: 'under', weather: 'draft', boss: {fam: 'demon', name: 'The Hollow\'s Warden'}, set: 'karrow', where: {kind: 'karrow', terrain: 'ash', region: 'cinder'},
         lair: {say: 'At the foot of the ember stair something that is not a miner stands guard over the warm dark{rem}. Go down and face it, or go back to the cage while there is still a cage to go back to.', in: 'Down the ember stair.', back: 'Back to the cage: nobody is left behind, but the Hollow keeps its warden.', fled: 'The Company goes back up to the cage; the warden keeps the ember stair.'},
         words: 'Down the ember stair to the warden of the Hollow.'},
@@ -245,12 +460,20 @@ export const EPICS = {
         words: 'By flat-boat from Reedmarsh into the drowned wood of alder and black water.'},
       {id: 'causeway', k: 'trek', name: 'The white causeway', map: 'road', land: {terrain: 'marsh', region: 'gloamfen'}, country: 'marsh', legs: 4,
         words: 'The long walk west along the white causeway in the mist.'},
+      {id: 'stilts', k: 'haven', name: 'The last stilt village', map: 'fen', land: {terrain: 'marsh', region: 'gloamfen'}, country: 'marsh',
+        keeper: {name: 'Old Wick', look: 'tf_elder', what: 'the headman of the last stilt village on the causeway, who has never once gone further west'},
+        words: 'A night in the last stilt village, the reed houses creaking over the black water.'},
+      {id: 'shrine', k: 'set', name: 'The drowned shrine', map: 'fen', land: {terrain: 'marsh', region: 'gloamfen'}, country: 'marsh', puzzle: 'lightwell', piece: 'shrine',
+        lines: {intro: [['hero', 'A shrine. Half under the water.'], ['lead', 'Turn the old mirrors. Let the light in.']], ok: [['fx', 'candle'], ['other', 'The causeway goes on past it. White as bone.']], fx: 'candle'},
+        words: 'The drowned shrine on the causeway, its old mirrors turned until the light came in.'},
       {id: 'hut', k: 'haven', name: 'The exile\'s hut', map: 'fen', land: {terrain: 'marsh', region: 'gloamfen'}, country: 'marsh',
         keeper: {name: 'Sorrel', look: 'tf_woman_a', what: 'a Wealdkin exile in a hermit\'s hut, who knows the truth of the Ashen Court'},
         words: 'The Wealdkin exile\'s hut, where Sorrel told the truth: the Ashen Court was once a Wealdkin court, withered by Oswin\'s pact.'},
       {id: 'gardens', k: 'set', name: 'The court\'s grey gardens', map: 'woods', land: {terrain: 'marsh', region: 'gloamfen'}, country: 'marsh', puzzle: 'roots', piece: 'gardens',
         lines: {intro: [['hero', 'Gardens. Grey, all of them.'], ['lead', 'Cut the dead roots in order. Sorrel said so.']], ok: [['other', 'The way opens.'], ['fx', 'leaves']], fx: 'leaves'},
         words: 'The court\'s grey gardens, their dead roots cut in order.'},
+      {id: 'cellars', k: 'deep', name: 'The court\'s root-cellars', floors: 1, country: 'marsh', weather: 'flood', set: 'weald', where: {kind: 'weald', terrain: 'marsh', region: 'gloamfen'},
+        words: 'Down through the court\'s flooded root-cellars, where its grey stores still lie in their jars.'},
       {id: 'alder', k: 'deep', name: 'The drowned alder halls', floors: 3, country: 'marsh', weather: 'flood', set: 'weald', where: {kind: 'weald', terrain: 'marsh', region: 'gloamfen'},
         words: 'The drowned halls under the alders, where the old court\'s servants still walk.'},
       {id: 'gardener', k: 'master', name: 'The Withered Gardener', floors: 1, country: 'marsh', boss: {fam: 'blight', name: 'The Withered Gardener'}, set: 'weald', where: {kind: 'weald', terrain: 'marsh', region: 'gloamfen'},
@@ -270,8 +493,15 @@ export const EPICS = {
       {id: 'garrison', k: 'set', name: 'The frozen garrison', map: 'pass', land: {terrain: 'peaks', region: 'frostspine'}, country: 'snow', puzzle: 'icecross', piece: 'garrison',
         lines: {intro: [['hero', 'They\'re still at their posts. Frozen.'], ['lead', 'Leave them be. The gate first.']], ok: [['fx', 'dust'], ['other', 'Rest easy, all of you.']], fx: 'dust'},
         words: 'Past the Wolfsgate garrison, frozen at its posts.'},
+      {id: 'barracks', k: 'deep', name: 'The frozen barracks', floors: 2, country: 'snow', weather: 'frost', set: 'rimeice', where: {kind: 'icecave', terrain: 'peaks', region: 'frostspine'},
+        words: 'Through the frozen barracks of the Wolfsgate garrison, where something walks between the rows of cots.'},
       {id: 'watch', k: 'haven', name: 'The garrison\'s watch-house', map: 'pass', land: {terrain: 'peaks', region: 'frostspine'}, country: 'snow', keeper: null,
         words: 'A night in the garrison\'s watch-house with the allied guilds round one fire.'},
+      {id: 'avalanche', k: 'set', name: 'The avalanche track', map: 'pass', land: {terrain: 'peaks', region: 'frostspine'}, country: 'snow', puzzle: 'snowbridge', piece: 'avalanche',
+        lines: {intro: [['hero', 'The slope above us has gone. The track with it.'], ['lead', 'Rope up. Test every step. The allies follow our line.']], ok: [['fx', 'dust'], ['other', 'Across. Every guild across.']], fx: 'dust'},
+        words: 'Across the avalanche track, roped together, the allied guilds following the Company\'s line.'},
+      {id: 'allycamp', k: 'haven', name: 'The allies\' camp under the cornice', map: 'pass', land: {terrain: 'peaks', region: 'frostspine'}, country: 'snow', keeper: null,
+        words: 'The allied guilds\' camp under the cornice, their banners frozen stiff in the wind.'},
       {id: 'wolfdeep', k: 'deep', name: 'The deeps under Wolfsgate', floors: 4, country: 'snow', weather: 'frost', set: 'rimeice', where: {kind: 'icecave', terrain: 'peaks', region: 'frostspine'},
         words: 'The ice deeps under Wolfsgate, where the garrison\'s dead and the Rimeborn hold the way.'},
       {id: 'warden', k: 'master', name: 'The Frost Warden', floors: 1, country: 'snow', weather: 'frost', boss: {fam: 'undead', name: 'The Frost Warden'}, set: 'rimeice', where: {kind: 'icecave', terrain: 'peaks', region: 'frostspine'},
@@ -289,9 +519,23 @@ const STAGE_WORD = {trek: 'TREK', set: 'SET PIECE', deep: 'THE DEEP', haven: 'HA
 export const stageWord = k => STAGE_WORD[k] || '';
 
 /* ------------------------------------------------------------------ state */
-export function fixEpics(g){ const R = g.realm || (g.realm = {}); const E = R.epics || (R.epics = {});
+export function fixEpics(g){ const R = g.realm || (g.realm = {}); const E = R.epics || (R.epics = {}); if (OWN.fill && !OWN.busy){ OWN.busy = true; try { OWN.fill(g); } finally { OWN.busy = false; } }
   for (const [k, v] of Object.entries({on: null, done: {}, walked: {}, reached: {}, left: {}, ask: null, said: {}, go: null, lit: {}, kit: {}})) if (E[k] === undefined) E[k] = v; return E; }
-export const epicOn = g => { const E = g && g.realm && g.realm.epics; return E && E.on ? E.on : null; };
+export const epicOn = g => { const E = g && g.realm && g.realm.epics; if (E && E.on && !E.on.grown) regrow(E.on); return E && E.on ? E.on : null; };
+/* N6 (R8): the northern epics doubled. A stage on one way only (way: [the stage where it was chosen, the choice]) is
+   skipped on the other; an epic begun before they grew keeps its place by its stage's id (STAGES_WAS, the lists before) */
+const offWay = (P, O) => { const S = P.stages[O.si]; return !!(S && S.way && (O.chose || {})[S.way[0]] !== S.way[1]); };
+const STAGES_WAS = {ninth: ['cage', 'galleries', 'camp9', 'warm', 'emberstair', 'up'], causeway: ['flatboat', 'causeway', 'hut', 'gardens', 'alder', 'gardener', 'back'],
+  ashgate: ['pass', 'garrison', 'watch', 'wolfdeep', 'warden', 'snowfields', 'door'],
+  karrow: ['weststair', 'door', 'lamproad', 'lamproom', 'pillars', 'brood', 'drowned', 'hammer', 'gnawer', 'eastgate'],
+  bell: ['cragup', 'shielings', 'stair', 'icefall', 'stormhut', 'hermitage', 'ridge', 'bell', 'sled'],
+  greenway: ['wealdedge', 'greenway', 'glade', 'paths', 'larkspire', 'greyrood', 'heart', 'burn', 'home'],
+  caravan: ['onto', 'trail', 'mere', 'ice', 'rimewood', 'hollow', 'wind', 'run']};
+function regrow(O){ O.grown = 1; const was = STAGES_WAS[O.id], P = EPICS[O.id]; if (!was || !P) return;
+  const at = i => i == null || i < 0 ? i : Math.max(0, P.stages.findIndex(S => S.id === was[Math.min(i, was.length - 1)]));
+  O.si = at(O.si); if (O.haven != null) O.haven = at(O.haven); if (O.afterWipe != null) O.afterWipe = at(O.afterWipe);
+  if (O.remember){ const R = {}; for (const [k, v] of Object.entries(O.remember)) R[at(+k)] = v; O.remember = R; }
+  O.chose = Object.assign({pillars: 'lamp', shielings: 'stair'}, O.chose); }      // (the way they were already on)
 /* the whole game waits while the Company is on an epic and the player is away (1A): main.js counts no time away */
 export const epicHolds = g => !!epicOn(g);
 const hourOf = g => Math.floor((g.clock || 0) / HOUR);
@@ -305,13 +549,14 @@ export const storyWaits = (g, id) => Object.values(((g && g.arcs) || {}).on || {
 
 /* ------------------------------------------------------------------ is the guild ready (Osric's read) */
 /* opened: the epic's grade within the guild's rank, its season, built and not done (an epic is one of a kind) */
-export function epicOpen(g, id){ const P = EPICS[id]; if (!P || !P.built) return false; const E = fixEpics(g); if (E.done[id]) return false;
+export function epicOpen(g, id){ const P = EPICS[id]; if (!P || !P.built) return false; const E = fixEpics(g); if (E.done[id]) return false; if (P.when && !P.when(g)) return false;
   if (P.kind === 'story') return storyWaits(g, id);      // (the story's epics: while their act waits on them, 7B)
+  if (P.kind === 'own'){ const h = (g.heroes || {})[P.hero]; return !!(h && h.asc && !h.asc.done && members(g).includes(P.hero)); }      /* a hero's own quest: theirs at 100, walked by the Company with them in it (R9) */
   const rk = rankIndex((g.realm || {}).rank || 'F'); if (rk + 1 < Math.min(8, P.grade)) return false;      // (rank F opens Grade I, ... the same ladder as the dungeons)
   return true; }
 export const inSeason = (g, id) => { const P = EPICS[id]; if (!P || !P.season) return true; return P.season.includes(seasonAt(dayNo(g)).month); };
 /* heard of: the band's floor less a few levels (a rumour first, then the giver asks) */
-export const epicHeard = (g, id) => epicOpen(g, id) && (EPICS[id].kind === 'story' || coLevel(g) >= EPICS[id].level - 6);
+export const epicHeard = (g, id) => epicOpen(g, id) && (EPICS[id].kind === 'story' || EPICS[id].kind === 'own' || coLevel(g) >= EPICS[id].level - 6);
 /* every reason the Company is not ready yet, in plain words (empty when ready): the level against the band (by the
    temperament: Bold at its floor, Steady a couple of levels on, Careful a few more), gear fit to fight, every member fit
    and together, no threat to the hall, the Cult below an assault, the season */
@@ -338,7 +583,7 @@ export function epicHour(g){
     return; }
   if (epicsMode(g) === 'never' || (E.ask && !E.ask.answer)) return;
   for (const id of EPIC_IDS){ if (!epicHeard(g, id)) continue; const said = E.said[id];
-    if (!said){ E.said[id] = {heard: dayNo(g)}; const P = EPICS[id]; feed(g, P.kind === 'story' ? `The story goes on as a journey: ${P.giver.name}, ${P.giver.role} of ${trailheadName(P.giver.place)}, will show the Company the way. "${P.name}" is in the quest book; it waits for your yes.` : `Word reaches the guild: ${P.giver.name}, ${P.giver.role} of ${trailheadName(P.giver.place)}, is looking for a company for a long journey. "${P.name}" is in the quest book.`); }
+    if (!said){ E.said[id] = {heard: dayNo(g)}; const P = EPICS[id]; feed(g, P.kind === 'own' ? `${P.hero}'s own quest waits in the quest book, A HERO'S OWN: north to ${trailheadName(P.to)}, for your yes.` : P.kind === 'story' ? `The story goes on as a journey: ${P.giver.name}, ${P.giver.role} of ${trailheadName(P.giver.place)}, will show the Company the way. "${P.name}" is in the quest book; it waits for your yes.` : `Word reaches the guild: ${P.giver.name}, ${P.giver.role} of ${trailheadName(P.giver.place)}, is looking for a company for a long journey. "${P.name}" is in the quest book.`); }
     if (said && said.no && (g.clock || 0) < said.no + EPIC_TUNE.asked) continue;
     if (!epicReady(g, id).length && !E.ask){ E.ask = {id, at: g.clock || 0}; return; } } }
 /* the player's answer on Osric's card, or TAKE IT ON in the quest book (PURSUE NOW) */
@@ -382,7 +627,7 @@ export function epicStarts(g){ const E = fixEpics(g), T = g.realm.trip; return !
 export function epicBegin(g){
   const E = fixEpics(g), id = E.go.id, P = EPICS[id], T = g.realm.trip, names = members(g).filter(n => !injured(g, g.heroes[n]));
   const kit = buyKit(g, id), left = E.left[id], si = left ? left.stage : 0;
-  E.on = {id, si, seq: 0, try: 0, seed: hashSeed('epic', g.realm.seed || 0, id, (g.clock || 0) | 0) >>> 0, t0: g.clock || 0, party: names, bud: kit.B, kitK: kit.k,
+  E.on = {id, si, grown: 1, seq: 0, try: 0, seed: hashSeed('epic', g.realm.seed || 0, id, (g.clock || 0) | 0) >>> 0, t0: g.clock || 0, party: names, bud: kit.B, kitK: kit.k,
     way: left ? left.way.slice() : [], haven: left ? left.haven : -1, havenAt: left ? left.havenAt : null, remember: left ? Object.assign({}, left.remember) : {}, paid: {deepT: 0, xp: 0, gold: 0, renown: 0, sceneT: 0, owed: 0}, saves: 0, cur: null, queue: [], back: !!left, fresh: true, name: P.name};
   delete E.left[id]; E.go = null;
   g.realm.trip = {phase: 'epic', kind: 'epic', epic: id, from: P.from, dest: P.to, place: null, site: null, party: names, carry: [], start: g.clock || 0, mods: {}, events: []};
@@ -390,11 +635,11 @@ export function epicBegin(g){
   feed(g, `${listOf(names)} set out from ${trailheadName(P.from)} on ${P.name}${kit.cost ? `, with ${(P.kit || []).map(k => KIT[k].name).slice(0, 3).join(', ')} bought for ${kit.cost} gold` : ''}.${left ? ' They go in by the way they know, to the furthest haven they reached.' : ''}`, {good: true});
   queueStage(g); return true; }
 /* the segments of the current stage, from its spec */
-function queueStage(g){ const O = epicOn(g), P = EPICS[O.id], S = P.stages[O.si]; O.queue = []; O.seq++; O.city = null;
+function queueStage(g){ const O = epicOn(g), P = EPICS[O.id], S = P.stages[O.si]; O.queue = []; O.seq++; O.city = null; O.sid = S ? S.id : null;      /* (the stage's id, for the talk: sim/talkbank.js epic_grown) */
   if (!S){ O.queue.push({k: 'end'}); return; }
   if (O.back && O.si === O.haven){ O.back = false; O.queue.push({k: 'scene', kind: 'walkin'}); }      // in again by the known way: straight to the haven
   if (S.k === 'trek') for (let i = 0; i < (S.legs || 2); i++) O.queue.push({k: 'scene', kind: 'leg', i, last: i === (S.legs || 2) - 1});
-  else if (S.k === 'set') O.queue.push({k: 'scene', kind: 'set'});
+  else if (S.k === 'set'){ O.queue.push({k: 'scene', kind: 'set'}); if (S.choice) O.queue.push({k: 'card', card: 'choice'}); }      /* (a way chosen at a set piece, N6) */
   else if (S.k === 'haven'){ O.queue.push({k: 'scene', kind: 'haven'}); if (S.choice) O.queue.push({k: 'card', card: 'choice'}); O.queue.push({k: 'rest', h: S.stay ? S.stay*HOUR : EPIC_TUNE.havenRest, why: S.city ? 'city' : 'rest'}); }
   else if (S.k === 'deep') O.queue.push({k: 'deep'}, {k: 'scene', kind: 'after'});      // (out of the deep, the party gathers itself: the stage's card is shown over it)
   else if (S.k === 'master') O.queue.push({k: 'scene', kind: 'approach'}, {k: 'card', card: 'lair'}, {k: 'deep', master: true}, {k: 'scene', kind: 'after'});
@@ -416,7 +661,7 @@ export function epicStep(g){
     else if (C.k === 'deep') return null;      // (a contract under way: main.js plays it; epicAfterDeep moves on)
     if (!epicOn(g)) return null;
     O.cur = null; }
-  if (!O.queue.length){ O.si++; queueStage(g); }
+  if (!O.queue.length){ do O.si++; while (offWay(EPICS[O.id], O)); queueStage(g); }
   const N = O.queue.shift(); if (!N) return null;
   if (N.k === 'end'){ epicEnd(g); return null; }
   if (N.k === 'scene'){ const o = sceneOpts(g, O, N); const R = resolveScene(o).result; O.cur = {k: 'scene', kind: N.kind, i: N.i, last: N.last, o, time: Math.max(4, R.time), at: c, res: {hp: R.hp, downed: R.downed, lost: R.lost, fought: R.fought, slain: R.slain}}; burn(g, O, O.cur.time); return null; }
@@ -475,7 +720,7 @@ export function epicDeepOpts(g){
   const site = {id: 'epic:' + O.id + ':' + S.id, name: S.name, grade, level: lv, kind: Wh.kind, set, terrain: Wh.terrain, region: Wh.region, fams: fams.length ? fams : ['construct', 'beast', 'gloom'], floors: S.floors || 1};
   let monsters = null; try { monsters = MON.epicRoster ? MON.epicRoster(site.fams, grade, seed) : MON.directorRoster(g, site, seed); } catch (e) { monsters = null; }
   if (monsters && !monsters.champ) monsters.champ = null;
-  let final = null; if (S.beast){ try { final = MON.greatBeastSpec ? MON.greatBeastSpec(S.beast, lv) : null; } catch (e) { final = null; } }
+  let final = null; if (S.beast){ try { final = MON.greatBeastSpec ? MON.greatBeastSpec(S.beast, lv) : null; } catch (e) { final = null; } if (final && S.boss && S.boss.name) final = Object.assign({}, final, {name: S.boss.name}); }      /* (a master's second fight under its own name, N6) */
   if (!final && S.k === 'master'){ try { final = MON.bossSpec(Object.assign({}, site, {id: site.id, family: (S.boss && S.boss.fam) || site.fams[0], fams: S.boss && S.boss.fam ? [S.boss.fam].concat(site.fams) : site.fams})); if (final && S.boss && S.boss.name) final = Object.assign({}, final, {name: S.boss.name}); } catch (e) { final = null; } }
   const NF = S.floors || 1, lts = Array.from({length: NF}, (_, i) => i % 2 ? 'sentinel' : 'gravecaller');
   const W = {draft: {k: 'draft', sev: .7}, flood: {k: 'flood', sev: .8}, frost: {k: 'frost', sev: .7}}[S.weather] || null;
@@ -499,7 +744,8 @@ export function epicAfterDeep(g, run){
   burn(g, O, secs);
   if (R.won){ if (S.relight) O.bud.light = Math.min(1, O.bud.light + S.relight); if (S.relight) O.lit = (O.lit || 0) + 1;
     feed(g, `${P.name}: ${S.name} is behind the Company${rn ? `, +${rn} renown` : ''}.${S.rescued ? ` They bring ${S.rescued} out with them.` : ''}`, {good: true}); if (S.rescued) O.rescued = (O.rescued || []).concat([S.rescued]);
-    if (S.k === 'master'){ O.slain = true; O.saves++; if (S.beast && MON.recordGreat) try { MON.recordGreat(g, S.beast, dayNo(g)); } catch (e) {} }      // (the Bestiary records the great beast)
+    if (S.k === 'master'){ O.slain = true; O.saves++; const top = (run.heroes || []).filter(h => !h.ally && g.heroes[h.name]).sort((a, b) => (b.kills || 0) - (a.kills || 0) || (b.lv || 0) - (a.lv || 0))[0]; if (top) O.best = top.name;      // (who did most in the last fight: the keepsake's, R8 G24)
+      if (S.beast && MON.recordGreat) try { MON.recordGreat(g, S.beast, dayNo(g)); } catch (e) {} }      // (the Bestiary records the great beast)
     noteWay(g, O, S); O.cur = null; payOwed(g, O); return; }
   // beaten: carried back to the last haven by those who would be there; the master heals and remembers them
   O.remember[O.si] = (O.remember[O.si] || 0) + 1; O.try++; O.cur = null;
@@ -532,11 +778,15 @@ function epicLeft(g, quiet){ const E = fixEpics(g), O = E.on, P = EPICS[O.id]; p
   if (!quiet) feed(g, `The Company walks back out of ${P.name} to ${trailheadName(P.from)}. The way to ${O.havenAt || 'the furthest haven'} is known: TAKE IT ON again in the quest book to go back in.`); }
 function epicEnd(g){ const E = fixEpics(g), O = E.on, P = EPICS[O.id], Rw = P.rewards || {}; payOwed(g, O, true);
   noteBack(g, {names: (O.party || []).filter(n => g.heroes[n]), from: 'epic', since: O.t0});      // (for the talk, iq-m5-202)
-  E.done[O.id] = dayNo(g); E.walked[O.id] = true; E.on = null; E.lit[O.id] = (O.lit || 0);
+  E.done[O.id] = dayNo(g); E.walked[O.id] = true; if (P.kind === 'own' && OWN.done) OWN.done(g, O.id);      /* the hero Ascended (sim/ownquest.js) */ E.on = null; E.lit[O.id] = (O.lit || 0);
   const lines = [];
   if (O.slain && Rw.trophy){ g.trophies = g.trophies || []; if (!g.trophies.some(t => t.site === 'epic:' + O.id)) g.trophies.push({site: 'epic:' + O.id, name: Rw.trophy, grade: P.grade, day: dayNo(g), fam: (P.fams || [])[0], look: 'fam:' + ((P.fams || [])[0] || 'beast')}); lines.push(Rw.trophy.replace(/^The /, 'the ').replace(/^A /, 'a ') + ' for the trophy hall'); }
   if (Rw.curio){ E.kit.keep = (E.kit.keep || []).concat([{name: Rw.curio, epic: O.id, day: dayNo(g)}]); lines.push(Rw.curio.replace(/^A /, 'a ')); }
   if (Rw.mat){ g.materials = g.materials || {}; g.materials[Rw.mat] = (g.materials[Rw.mat] || 0) + SKYIRON.found; lines.push('skyiron for the forge'); }      // (the forge's store, sim/forge.js; a skyiron commission takes SKYIRON.need)
+  { const kid = keepOfEpic(O.id); if (O.slain && kid && !keepHeld(g, kid)){      /* the epic's keepsake, to the hero who did most in its last fight: worn in a free keepsake slot, else the stash (R8 G24) */
+      const it = makeKeepsake(kid, itemPower(P.level, 0, 'leg', rng(hashSeed('keepsake', g.realm.seed, O.id)))); it.uid = 'i' + (g.nextItem = (g.nextItem || 1) + 1);
+      const name = O.best && g.heroes[O.best] ? O.best : Object.keys(g.heroes).find(n => g.heroes[n].company) || Object.keys(g.heroes)[0], h = g.heroes[name], sl = h && slotFor(h, it);
+      if (h && sl && !h.gear[sl]) h.gear[sl] = it; else (g.stash = g.stash || []).push(it); lines.push(`${KEEPSAKES[kid].name} for ${name}`); } }
   for (const pid of Rw.regard || []) regardIn(g, pid, Rw.regardK || 8);
   if (O.regardK && (Rw.regard || []).length) regardIn(g, Rw.regard[0], O.regardK);      // (how the Company treated the wood, the glade's choice)
   if ((Rw.regard || []).length) lines.push(`the thanks of ${listOf(Rw.regard.map(trailheadName))}`);
@@ -544,6 +794,7 @@ function epicEnd(g){ const E = fixEpics(g), O = E.on, P = EPICS[O.id], Rw = P.re
   if (Rw.cairn){ E.cairns = Object.assign({}, E.cairns, {[Rw.cairn]: dayNo(g)}); lines.push('a cairn with the guild\'s banner on the summit'); }
   if (Rw.route === 'underway') lines.push('the Underway, a lit road under the mountains between Hrimgard and Cinderhold');
   if (Rw.route === 'greenway') lines.push('the Greenway open, and a Wealdkin runner for the makers\' work');
+  if (Rw.blight){ const N = fixNorth(g); N.burnt = dayNo(g); lines.push('the Blight driven back from Greyhedge\'s firebreak for good'); }
   if (Rw.allies){ const L = ((g.realm.rivals || {}).list || []).filter(q => q.alive && (q.stand || 0) >= 25); for (const q of L) q.stand = Math.min(100, (q.stand || 0) + Rw.allies); if (L.length) lines.push(`the friendship of ${listOf(L.slice(0, 3).map(q => q.name))}`); }
   // someone met on the way may ask to join the guild later, when a bed is free (sim/couriers.js rescueJoinHour)
   if (Rw.joins){ const Q = g.realm.qd || (g.realm.qd = {n: 0, list: [], walk: []}); Q.join = Q.join || []; if (!Q.join.some(j => j.name === Rw.joins.name) && !g.heroes[Rw.joins.name]) Q.join.push({name: Rw.joins.name, home: Rw.joins.from, q: 'epic:' + O.id, until: (g.clock || 0) + 28*DAY});
@@ -586,7 +837,7 @@ export function epicPt(g){ const O = epicOn(g); if (!O) return null; const P = E
   if (m){ const k = f < .7 ? f/.7 : (1 - f)/.3; return [a[0] + (m[0] - a[0])*k, a[1] + (m[1] - a[1])*k]; }      // (out to its landmark and back: the Brothers' ridge, Larkspire, the mere)
   if (P.from === P.to) return a;      // (the story's deeps under a town: the Company shown at its trailhead)
   return [a[0] + (b[0] - a[0])*f, a[1] + (b[1] - a[1])*f]; }
-const MARK = {bell: () => (WORLD.NORTH_MARKS || {}).bellridge, greenway: () => NODES.c_larkspire || null, caravan: () => (WORLD.NORTH_MARKS || {}).mere, ashgate: () => { const S = SITES.find(q => q.id === 'ash'); return S ? [S.x, S.y] : null; }};
+const MARK = {bell: () => (WORLD.NORTH_MARKS || {}).bellridge, greenway: () => NODES.c_larkspire || null, caravan: () => (WORLD.NORTH_MARKS || {}).mere, starfall: () => NODES.v_starwatch || placeNode('starfall'), hoarfast: () => NODES.c_frostwold || null, ashgate: () => { const S = SITES.find(q => q.id === 'ash'); return S ? [S.x, S.y] : null; }};
 const placeNode = id => { const k = 'c_' + id; return NODES[k] || NODES['v_' + id] || null; };
 /* THE WAY SO FAR: only what has been walked; the companions and the kit; never what is left */
 export function wayList(g, id){ const E = fixEpics(g), O = E.on && E.on.id === id ? E.on : null, L = E.left[id];
@@ -596,9 +847,10 @@ export function epicEntries(g){ const E = fixEpics(g), out = [];
   for (const id of EPIC_IDS){ const P = EPICS[id]; if (!P.built) continue; const heard = !!E.said[id] || epicHeard(g, id), done = !!E.done[id];
     if (!heard && !done) continue;
     const on = E.on && E.on.id === id, going = E.go && E.go.id === id, left = !!E.left[id], why = done || on ? [] : epicReady(g, id);
-    const state = done ? 'done' : on || going ? 'inhand' : left ? 'accepted' : 'offered';
-    const now = done ? `Done, ${dayNo(g) - E.done[id] < 2 ? 'just now' : 'and remembered'}.` : on ? `On the way: ${(stageNow(g) || {}).name || 'under way'}.` : going ? `The Company makes for ${trailheadName(P.from)} to set out.` : left ? `Left for now at ${E.left[id].havenAt || 'the trailhead'}: TAKE IT ON to go back in.` : why.length ? `Not yet: ${why[0]}.` : 'Osric thinks the Company is ready. TAKE IT ON when you are.';
-    out.push({key: 'epic:' + id, src: 'epic', kind: 'AN EPIC JOURNEY', tip: 'epic', main: false, title: P.name, state, tracked: on || going, need: now, now,
+    const self = P.kind === 'own' && !members(g).includes(P.hero) && !done;      /* (ASC-PLAY: outside the Company a hero settles their own quest on their own, sim/ownquest.js) */
+    const state = done ? 'done' : on || going || self ? 'inhand' : left ? 'accepted' : 'offered';
+    const now = self ? `${P.hero} goes north on their own; it is settled without the Company.` : done ? `Done, ${dayNo(g) - E.done[id] < 2 ? 'just now' : 'and remembered'}.` : on ? `On the way: ${(stageNow(g) || {}).name || 'under way'}.` : going ? `The Company makes for ${trailheadName(P.from)} to set out.` : left ? `Left for now at ${E.left[id].havenAt || 'the trailhead'}: TAKE IT ON to go back in.` : why.length ? `Not yet: ${why[0]}.` : 'Osric thinks the Company is ready. TAKE IT ON when you are.';
+    out.push({key: 'epic:' + id, src: 'epic', kind: P.kind === 'own' ? 'A HERO\'S OWN' : 'AN EPIC JOURNEY', tip: 'epic', main: false, title: P.name, state, tracked: on || going, need: now, now,
       where: trailheadName(P.from), why: P.what, target: null, by: 'you', canDrop: false, story: P.say,
       giver: {id: 'epic:' + id, name: P.giver.name, role: P.giver.role, place: P.giver.place, placeName: trailheadName(P.giver.place), runs: null, feel: null},
       say: P.say, needs: epicNeeds(g, id), terms: epicTerms(id), due: {none: P.season ? 'Only in its season.' : 'No set day: it waits for the guild.'},
@@ -780,7 +1032,9 @@ export const EPIC_TIPS = {
   epicWaits: ET('The journey waits', 'While you look at another place (the hall, the map, a town) the epic waits for you, so nothing is missed. The rest of the realm goes on.', 'Nothing of the journey is played without you.', 'Tap BACK TO IT, or COMPANY in the tab bar, to go back to it. Sheets over the journey let it play on behind them.'),
   epicHaven: ET('A haven', 'A safe place on the journey: the wounded mend, the packs are filled and the game is saved. If the whole party goes down, those who live there carry it back to the last haven.', 'Where the Company rests, and where it can leave for now.', 'Reached as the journey goes on; LEAVE FOR NOW on a haven\'s card walks back out, and the way in to it stays known.'),
   epicCompany: ET('Who goes', 'The founders always go; seats five and six are yours as ever. Nobody joins mid-journey: nobody could reach them there.', 'Fights and some stretches grow to fit a Company of five or six.', 'Fill the Company\'s seats on the Company sheet before you take a journey on.'),
-  epicChoice: ET('A choice on the way', 'A decision on the journey that changes how it goes: here, whether to cut a way through the Wealdkin\'s wood or go round.', 'How the Wealdkin think of the guild, and how long it takes.', 'Tap the way you want on the card; the Steward\'s call by the Charter is marked and taken if you do not answer.'),
+  greatStar: ET('A great star', 'About one falling star in four over the Shatter comes down bright enough to be seen from every hold in the north.', 'For a month after it, the claim-reeve of Starfall asks a guild to race for its heart: The Starfall, an epic journey.', 'Watch the realm map at night once the north is open; the feed says when one falls. Osric suggests it from rank A when the Company is near level seventy-six.'),
+  hoarfastEpic: ET('Beyond the Hoarfast', 'The longest journey in the game: by dog-sled out over the ice sheet in the Long Night to the World\'s Edge.', 'The Hollow Jarl and the Crowned Light, and Frostwold\'s thanks.', 'Begun only in Deepwinter from Frostwold, at rank S, when Jarl Hroa asks and Osric thinks the Company ready (near level ninety).'),
+  epicChoice: ET('A choice on the way', 'A decision on the journey that changes how it goes: the way through the Wealdkin\'s wood, the road on past the Thousand Pillars, or the way up Whitecrown.', 'Which stretches the Company walks, how long it takes, and how the people of the country think of the guild.', 'Tap the way you want on the card; the Steward\'s call by the Charter is marked and taken if you do not answer.'),
   epicStory: ET('The story\'s journeys', 'Three chapters of the story walked as epic journeys on top of their other steps: The Ninth Level, The White Causeway and The Road to Ashgate.', 'The story goes on once each is done.', 'When its act reaches it, TAKE IT ON in the quest book (AN EPIC JOURNEY) and watch it.', 'storyepics'),
   skyiron: ET('Skyiron', 'The Mattock Kings\' meteoric iron, brought home from Karrowdeep: blue-grey and lighter than it looks.', 'A commission forged in skyiron has its own look, at the usual power.', 'Walk The Long Dark of Karrowdeep. At the forge\'s COMMISSIONS, set IN SKYIRON before ORDER; a piece takes two bars.', 'skyiron'),
   underway: ET('The Underway', 'The Mattock Kings\' Lamp Road under the mountains, between the West Door above Hrimgard and the East Gate above Cinderhold, its lamps lit again.', 'A quicker way on foot between Hrimgard and Cinderhold.', 'Walk The Long Dark of Karrowdeep; from then on journeys between the two go by it when it is quicker.', 'skyiron'),

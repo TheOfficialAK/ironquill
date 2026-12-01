@@ -112,6 +112,7 @@ export const WEATHERING = {
   rival_downs: {foot: [196, 192, 176], footH: 8, footK: .36, streak: [92, 92, 88], streakK: .4, stain: .22, fall: .3},
   rival_cinder: {foot: [40, 36, 38], footH: 10, footK: .5, streak: [34, 32, 34], streakK: .6, stain: .36, fall: .1},
   rival_fells: {foot: [180, 176, 134], footH: 8, footK: .4, streak: [70, 70, 66], streakK: .4, stain: .26, fall: 0},
+  rival_hoarfast: {foot: [222, 230, 240], footH: 9, footK: .46, streak: [60, 64, 72], streakK: .4, stain: .22, fall: 0}, rival_shatter: {foot: [190, 110, 80], footH: 8, footK: .4, streak: [80, 50, 40], streakK: .45, stain: .3, fall: .2},      /* (the Hoarfast's frost, the Shatter's red dust, R8) */
   // the north's (M6.7, iq-m5-352): snow-damp and lichen on the fells; snow banked against the Rimefields' felt; the weald
   // port's salt and moss; the Shatter's red dust; the Hoarfast's frost; the fjords' salt and tar
   fellstown: {foot: [214, 222, 232], footH: 8, footK: .44, streak: [64, 66, 64], streakK: .38, stain: .24, fall: 0}, fellslate: {foot: [200, 206, 216], footH: 7, footK: .4, streak: [50, 54, 62], streakK: .5, stain: .2, fall: 0},
@@ -299,6 +300,7 @@ const GUILD = {
   g_guest: {st: [2, 2], chim: 2, shutters: 1, flowers: 1, dormers: 1, lamps: 1, porch: 1, ws: 'mull', ivy: 1, roses: 1},
   // the staff house (iq-m5-349): two storeys of plainer coursed stone, paired lights, shutters, a washing line's worth of
   // homeliness (flowers at the sills), its two great end stacks the mass grammar's (world/masses.js)
+  g_counting: {st: [2, 2], tall: .9, hearth: 1, shutters: 1, lamps: 1, porch: 1, ws: 'mull', quoins: 1},      // (RAID-HALL: the Counting House, the Steward's office: mullioned windows, a porch over its door)
   g_staffhouse: {st: [2, 2], tall: .96, hearth: 1, shutters: 1, flowers: 1, lamps: 1, porch: 1, ws: 'pair', ivy: 1},
   // the Treasury's new wings (Treasury II, H1; sim/wings.js, plots in sim/hallgrid.js WINGS_B), in the same grey stone
   g_library: {st: [2, 2], imp: 1, roof: 'hip', dormers: 1, lancet: 1, quoins: 1, chim: 1, lamps: 1, banner: 1, buttress: 1, ivy: 1},
@@ -338,6 +340,9 @@ const GUILD = {
   g_muniment: {st: [1, 1], tall: 1.15, imp: 1, roof: 'hip', steep: .9, heavy: 1, quoins: 1, barred: 1, win: [.22, 8, 16], lamps: 1},
   g_guardroom: {st: [1, 1], tall: .95, imp: 1, roof: 'hip', steep: .7, heavy: 1, quoins: 1, barred: 1, lamps: 1},
   g_yardshed: {st: [1, 1], tall: .85, roof: 'hip', steep: .8, rough: 1, wide: 1, lamps: 1},
+  // the guild's chapter house in a town (CQ5, sim/chapter.js): the Quarter's grey stone and slate on a hall-house, its
+  // tier its stage (I to III, UP below), its city's touch laid over it (CHAPTER_TOUCH by the town's kind)
+  g_chapter: {st: [1, 1], tall: 1.15, imp: 1, roof: 'hip', steep: 1.05, chim: 1, hearth: 1, quoins: 1, lamps: 1, porch: 1, ws: 'mull', shutters: 1, ivy: 1},
   g_keep: {st: [3, 3], tall: 1.1, imp: 1, roof: 'pyramid', steep: 1.6, flag: 1, heavy: 1, quoins: 1, barred: 1, banner: 3, cupola: 3, win: [.24, 10, 0], lamps: 1, buttress: 1}};
 /* tiers IV and V outside (iq-m5-218, G4; the design: "tiers IV and V change the outside (a storey, a wing, a tower, finer
    windows and banners), so the Quarter at rank S no longer looks like the Quarter at rank C"): what each use gains at
@@ -356,7 +361,11 @@ const UP = {
   g_chapel: {4: {cupola: 1, tall: 1.75}, 5: {rose: 1, banner: 1}},                           // IV a bell tower; V the rose window's stained glass
   g_trophy: {4: {tall: 1.75}, 5: {cupola: 1, banner: 1}},                                    // IV a gallery; V a great hall for the largest beasts
   g_bunkhouse: {3: {st: 2}},
-  g_keep: {3: {banner: 1, cupola: 1}}};
+  g_keep: {3: {banner: 1, cupola: 1}},
+  g_chapter: {2: {st: 2, banner: 1, flowers: 1}, 3: {cupola: 1, gallery: 1, tall: 1.22, flag: 1, buttress: 1}}};      // (CQ5: II a storey and the guild's banner; III its lantern, gallery and flag)
+/* each city's own touch on its chapter house (CQ5): the capital's tall lights and buttresses, the port's shutters and
+   flag, the mining town's heavy sooted blocks and barred windows, the hold's steep roof and great hearths */
+const CHAPTER_TOUCH = {capital: {lancet: 1, arched: 1, buttress: 1, roses: 1}, port: {roof: 'gable', ridge: 'y', steep: 1.2, shutters: 1, cote: 1, ws: 'round', flowers: 1}, mining: {heavy: 1, soot: 1, big: 1, barred: 1, ivy: 0, rough: 1}, hold: {roof: 'gable', steep: 1.6, chim: 2, bigChim: 1, ws: 'pair', ivy: 0}};
 const upOf = (svc, tier) => { const U = UP[svc] || {}, o = {}; for (let t = 1; t <= tier; t++) Object.assign(o, U[t] || {}); return o; };
 export const GUILD_USES = Object.keys(GUILD);
 const GUILD_COLOURS = ['#2c3a78', '#f2c55e'];       // the guild's banner: deep blue and gold, as on the hall's flag
@@ -395,6 +404,7 @@ export function makeSpec(b, P){
   const st = styleOf(P), u = USE[b.svc] || USE.home, G = b.grand && GRAND[b.grand] || null, seed = hashSeed('bld', P.id, b.x, b.y), h0 = n => ((seed >>> (n % 24)) ^ (seed * (n + 7))) >>> 0;
   const rf = k => (h0(k) % 1000) / 1000;
   if (P.kind === 'guild' && GUILD[b.svc]) return guildSpec(b, P, st, seed, h0);
+  if (b.chapter) return guildSpec(Object.assign({}, b, {svc: 'g_chapter', tier: b.cstage || 1, retier: b.craise || 0}), P, STYLE.guild, seed, h0);      /* (the guild's chapter house in a town, CQ5) */
   if (st.tent || (P.moving && STYLE_KEY.get(st) === 'rime')) return tentSpec(b, P, st, seed, u, rf);      /* (Hearthwain's sledge-houses and great tents of felt, iq-m5-352) */
   const imp = !!u.imp, poor = b.poor || u.poor;
   const look = imp ? st.imp : poor ? st.poor : {wall: st.wall, roof: st.roofs[h0(1) % st.roofs.length]};
@@ -475,22 +485,28 @@ function cinderOf(b, u){ const doors = (b.doors || []).map(([dx, dy, sx, sy]) =>
 const STAGE_RAISE = {1: .12, 2: .5, 3: 1, 4: 1};
 function guildSpec(b, P, st, seed, h0){
   const stage = b.stage >= 1 && b.stage <= 4 ? b.stage | 0 : 0;
-  const tier0 = Math.max(1, Math.min(5, b.tier | 0 || 1)), u = Object.assign({}, GUILD[b.svc], upOf(b.svc, tier0)), tier = tier0, raising = stage ? STAGE_RAISE[stage] : b.raising > 0 && b.raising < 1.0001 ? Math.max(.25, Math.min(1, Math.round(b.raising*4)/4)) : 0;
+  const tier0 = Math.max(1, Math.min(5, b.tier | 0 || 1)), u = Object.assign({}, GUILD[b.svc], b.touch && CHAPTER_TOUCH[b.touch], upOf(b.svc, tier0)), tier = tier0, raising = stage ? STAGE_RAISE[stage] : b.raising > 0 && b.raising < 1.0001 ? Math.max(.25, Math.min(1, Math.round(b.raising*4)/4)) : 0;
   const cond = b.cond || null, worn = cond === 'worn', area = b.w*b.h, at = n => n != null && tier >= n && !worn && !raising;
   const storeys = b.svc === 'g_lodge' ? (area >= 30 ? 2 : 1) : typeof u.st === 'number' ? u.st : u.st[0];
   const hz = Math.round(storeys*SH*(u.tall || 1)) + 4, len = Math.max(b.w, b.h);
   const roof = u.roof || 'gable', ridge = u.ridge || (b.w >= b.h ? 'x' : 'y');
   const chim = u.chim < 0 ? Math.max(2, Math.round(len/-u.chim)) : u.chim || 0;
-  const SP = {kind: 'house', guild: true, w: b.w, h: b.h, svc: b.svc, seed, tier, storeys, hz, roof, ridge, steep: u.steep || 1, imp: !!u.imp, poor: false,
+  const SP = {kind: 'house', guild: true, w: b.w, h: b.h, svc: b.svc, seed, tier, storeys, hz, roof, ridge, steep: (u.steep || 1)*(st.steep || 1), imp: !!u.imp, poor: false,
     wall: st.wall, base: st.base, timber: false, roofMat: st.roofs[0], soot: !!u.soot, chim, big: !!u.big, bigChim: !!u.bigChim, hearth: !!u.hearth, vent: at(u.vent),
     sign: u.sign, awning: 0, banner: at(u.banner), gallery: !!u.gallery && !worn, cupola: at(u.cupola), cote: !!u.cote, rose: at(u.rose), lancet: !!u.lancet, arched: !!u.arched,
     flag: !!u.flag && !worn, heavy: !!u.heavy, rough: !!u.rough, quoins: !u.rough, barred: !!u.barred, ironDoor: !!u.ironDoor, stalls: !!u.stalls, shutters: !!u.shutters,
     flowers: at(u.flowers), dormers: !!u.dormers && Math.min(b.w, b.h) >= 7, lamps: at(u.lamps), win: u.win || null, tower: null, towers: null, wide: !!u.wide, steam: false,
-    shutter: GUILD_SHUTTER, bannerC: P.banner || GUILD_COLOURS, arms: P.arms || null, cond, worn, raising, stage: stage || (raising ? (raising >= .8 ? 3 : 2) : 0), retier: !raising && b.retier ? Math.max(1, Math.min(4, b.retier | 0)) : 0, snow: false,
+    shutter: GUILD_SHUTTER, bannerC: P.banner || GUILD_COLOURS, arms: P.arms || null, cond, worn, raising, stage: stage || (raising ? (raising >= .8 ? 3 : 2) : 0), retier: !raising && b.retier ? Math.max(1, Math.min(4, b.retier | 0)) : 0, snow: !!P.snow,      /* (a northern guild's hall under its country's snow, R8) */
     buttress: !!u.buttress, porch: !!u.porch && !worn && !raising, ws: u.ws || null, wsg: u.wsg || null, ivy: !!u.ivy && !raising && (worn || tier >= 2 || ((seed >>> 5) & 1) === 1), roses: !!u.roses && !worn && tier >= 2,
     doors: (b.doors || []).map(([dx, dy, sx, sy]) => ({side: sy === 1 ? 'A' : sx === 1 ? 'B' : null, at: sy === 1 ? dx - b.x + (b.w >= 8 ? 1 : .5) : dy - b.y + (b.h >= 8 ? 1 : .5), two: sy === 1 ? b.w >= 8 : b.h >= 8})).filter(d => d.side)};
+  /* a northern guild's own forms (R8 N-RIV): a longhall and steep-roofed outbuildings of timber on stone, carved gable
+     horns, no southern quoins, ivy, roses, flower boxes, dormers or buttresses (st.hold the Hoarfast's, st.frontier the Shatter's) */
+  if (st.hold || st.frontier){ Object.assign(SP, {quoins: false, ivy: false, roses: false, flowers: false, dormers: false, buttress: false, porch: false, gallery: false, lamps: false, lancet: false, arched: false, rose: false, cupola: false, ws: 'mull', wsg: 'mull', roof: 'gable', rough: true, timber: !!st.hold});
+    SP.hz = Math.round(SP.hz*(st.hold ? .8 : .9)); if (st.hold){ SP.horns = 1; if (b.svc === 'g_great') SP.longhall = 1; } }
   /* the building's masses (BC2, src/world/masses.js), and what its main range gives up to them */
   const MM = massesOf(SP); if (MM.masses.length || Object.keys(MM.over).length){ SP.masses = MM.masses; Object.assign(SP, MM.over); }
+  if (st.hold || st.frontier) Object.assign(SP, {lancet: false, arched: false, rose: false, cupola: false, gallery: false});      /* (the masses' southern glass undone again, R8) */
+  if (st.hold && SP.masses) SP.masses = SP.masses.map(m => m.k === 'tower' ? Object.assign({}, m, {roof: 'pyr', roofMat: 'turf', clock: false, bell: false}) : m);      /* (a hold's towers under steep turf, never crenels or a southern spire, R8) */
   return SP;
 }
 /* the cache key for a guild building: its place, plot, use, tier, condition and how far it is raised (quarters) */

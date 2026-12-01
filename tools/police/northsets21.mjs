@@ -7,7 +7,7 @@ import { F } from './lib.mjs';
 const imp = p => import(new URL('../../' + p, import.meta.url));
 const A0 = 'the north\'s sets I';
 export const IDS = ['eyrie', 'hornward', 'sledgejarl', 'lightsveil', 'lightsing', 'woodward', 'amber', 'skyiron', 'starread', 'shardbreak', 'harpoon', 'truce'];
-function fight(){
+export function fight(){
   const ev = [], h = {id: 1, team: 0, alive: true, x: 0, y: 0, hp: 100, maxHp: 100, cls: 'ranger', skills: [{id: 'q', kind: 'heal', cdT: 9}, {id: 'r', kind: 'strike', cdT: 9}]};
   const b = {id: 2, team: 0, alive: true, x: 1, y: 0, hp: 40, maxHp: 100}, fs = [0, 1, 2, 3].map(i => ({id: 10 + i, team: 1, alive: true, x: 2 + i*.5, y: 0, hp: 50, maxHp: 50}));
   fs[0].boss = true; const run = {t: 1, fightNo: 1, heroes: [h, b], foes: fs, events: ev};
