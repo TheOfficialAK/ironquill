@@ -78,6 +78,20 @@ export const RUN_BANK = [
       ['bound|Hold still while I tie it.', 'I\'m holding still. You are pulling.'], ['bound|That will hold for now.', 'Thank you. It throbs less already.'],
       ['ate|That loaf was the best thing all day.', 'It was stale. You were hungry.'], ['ate|Bread and quiet. Good.', 'Enjoy it. The quiet won\'t last.'],
       ['read|What did the scroll show?', 'The way on. Follow me.'], ['bomb|wry|Was that bomb meant to be so loud?', 'They\'re always that loud. Ears ringing?'])},
+  /* the camp followers in a grand dungeon (the user, 1 Dec): left at the way in as the Company pushes on, met again at the
+     night's camp (view/grandcamp.js; read from the run alone) */
+  {id: 'gc_stay', feat: ['grandcamp'], a: 'any', b: 'other',
+    live: run => run.grand && run.sprawl && !run.inFight && !(run.busy && run.busy.kind === 'night') && (run.nightEnd != null && run.t - run.nightEnd < 150 ? {k: 'after'} : run.floorIdx > 0 && run.t - run.floorStart < 120 ? {k: 'floor'} : null),
+    ex: X(['after|Squire, take the guards back to the stair. We\'ll send for you at nightfall.', 'They know the way. Everything behind us is cleared.'], ['after|Pack it up and keep to the way in. No heroics.', 'No heroics from the ones with no swords. Agreed.'],
+      ['floor|Wait by the stair till we\'ve cleared ahead.', 'They\'ll be fine. Nothing comes back the way we cleared.'], ['floor|tense|Keep the followers back. This floor\'s worse.', 'They\'ve seen worse than this from the stair.'])},
+  {id: 'gc_catch', feat: ['grandcamp'], a: 'any', b: 'other',
+    live: run => run.grand && run.sprawl && run.busy && run.busy.kind === 'night' && run.busy.phase === 'pitch' ? {k: 'catch'} : null,
+    ex: X(['Here come the guards with the squire. Right on time.', 'Followed our trail all the way up. Good lad.'], ['There\'s the camp kit. I could kiss that squire.', 'Kiss him after he\'s got the fire going.'],
+      ['wry|Look who decided to join us.', 'Couldn\'t leave the fire to us, could they.'])},
+  {id: 'gc_camp', feat: ['grandcamp'], a: 'any', b: 'other',
+    live: run => run.grand && run.sprawl && run.busy && run.busy.kind === 'night' && run.busy.phase === 'settle' ? {k: 'camp'} : null,
+    ex: X(['A proper camp, this. A spit and a tent, down here.', 'The hall\'s big enough for it. Might as well sleep well.'], ['The guards have the doorways. Sleep, all of you.', 'First time in days I\'ll shut both eyes.'],
+      ['weary|Somebody else on watch for once.', 'Don\'t get used to it.'])},
 ];
 /* the chronicle's line as the Company goes in for the story's work in between (iq-m5-328) */
 export const STORY_LOG = {moonwater: 'The story\'s work: the drowned cult\'s moon-water is somewhere in these caves.', ledger: 'The story\'s work: Blackhorn\'s hired smugglers are holed up in here.',

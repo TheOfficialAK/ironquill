@@ -1551,6 +1551,7 @@ export const WARD_SAY = {gate: L('Raiders on the road! Bar the gate!', 'To me! T
 export const FEATURES = {
   'iq-m5-341': {what: 'town works that matter: a town prospering on the guild\'s works, its plaque and banner, the watchtower\'s beacon, the chapel\'s priest, and a Quarter room\'s finishing touches', topics: ['town_prosper', 'work_beacon', 'work_priest', 'hall_finish']},
   'iq-m5-344': {what: 'more with other guilds by a pact\'s warmth (a guest hero, drill together, a shared camp, the ball), the Guild Tourney at Highmoor, and raiders in force', topics: ['ally_guest', 'ally_drill', 'ally_camp', 'ally_ball', 'tourney_soon', 'tourney_after', 'raid_force']},
+  'grandcamp': {what: 'a grand dungeon\'s camp followers: the squires and two guards left at the way in as the Company pushes on, walking up to the night\'s camp, the camp at night', topics: [], run: ['gc_stay', 'gc_catch', 'gc_camp']},
   'ashfall-war': {what: 'the Ashfall War: Ashgrave\'s host gathering, the march on Highmoor, a war lost and a war won', topics: ['ashfall']},
   'iq-m5-349': {what: 'the Guild Tourney watched live: our bouts fought again before the crowd in Highmoor\'s tiltyard, waited on at the hall and cheered in the city', topics: ['tourney_watch']},
   'iq-m5-345': {what: 'renown made visible: the guild\'s colours known in towns, heroes greeted by name, new colours learnt again, the livery in the Guild Quarter and a raid\'s marks on it', topics: ['colours_known', 'colours_new', 'colours_home']},

@@ -169,6 +169,7 @@ import * as WC321 from './wrapcol321.mjs';      // a wrapped line keeps its colo
 import * as Q317B from './quests317b.mjs';      // quests in hand: the book and the limit count the same (iq-m5-317b)
 import * as SLOTS314 from './skillslots314.mjs';
 import * as SLOTS331 from './slots331.mjs';
+import * as GCAMP from './grandcamp.mjs';      /* the camp followers in a grand dungeon (the user, 1 Dec) */
 import * as BONDS332 from './bonds332.mjs';
 import * as ROUTE333 from './route333.mjs';      // the realm map's route line laid on its road (iq-m5-333)
 import * as KIT334T from './kit334t.mjs';      // the kit refreshed: rope, antidotes, a key to its own floor (iq-m5-334t)
@@ -298,6 +299,7 @@ export function registry(o = {}){
     ['data', 'talk everywhere: every event kind has its row and its lines (iq-m5-307)', () => TH307.data()], ['data', 'everyday talk, fitted to the moment (iq-m5-307)', () => TH307.everydayData()], ['data', 'talk bank moods the engine knows (iq-m5-307)', () => TH307.bankMoodsData()],
     ['sim', 'the camp struck: nobody stands inside another (iq-m5-290)', () => SW290.strikeBodies()], ['data', 'the visual sweep\'s finds hold (iq-m5-290)', () => SW290.finds()],
     ['data', 'skill slots: set down stays free, carry fills, a chosen slot replaced (iq-m5-314)', () => SLOTS314.data()],
+    ['data', 'grand camp: the followers\' talk and the camp\'s pieces', () => GCAMP.data()], ['sim', 'grand camp: the followers at the way in by day and the camp by night, never in a fight', () => GCAMP.sim({quick})],
     ['data', 'skill slots: a fifth at level 40, a sixth at 80, locked slots shown (iq-m5-331)', () => SLOTS331.data()], ['sim', 'skill slots: six skills taken into a fight at level 85 and used (iq-m5-331)', () => SLOTS331.sim()],
     ['data', 'bonds for every member: the settle merges its own pairs, the squads\' odds capped, the drift, the sheet (iq-m5-332)', () => BONDS332.data()], ['sim', 'bonds for every member: pairs outside the Company, a squad sent to a hunt from the field by the roads (iq-m5-332)', () => BONDS332.sim()],
     ['data', 'the kit refreshed: rope, antidotes, nine slots, the key only while held (iq-m5-334t)', () => KIT334T.data()], ['sim', 'the kit refreshed: never two keys, rope and antidotes used where they belong (iq-m5-334t)', () => KIT334T.sim()],
