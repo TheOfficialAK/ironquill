@@ -8,6 +8,7 @@
    Every frame adds the living layer: the sites and the hall, the light of the hour, clouds and their shadows, rain,
    smoke, turning windmills, bobbing ships, carts, pilgrims and patrols, other guilds' parties, the guild's squads and
    the Company under its banner. Cosmetic only: it reads the guild, never changes it, and uses Math.random freely. */
+import { spireMark } from '../sim/hallgrid.js';      // the hall's spire on its icon (R10 U8)
 import { ashOnMap } from '../sim/ashcult.js';      /* the Cult's web (iq-m5-346) */
 import { wholeSetOf } from './setfx.js';
 import { SETS as SET_TABLE } from '../sim/setdata.js';
@@ -1466,7 +1467,7 @@ export class RealmMap {
       c.fillStyle = '#e2b84a'; for (let k = 0; k < 3; k++) c.fillRect(x + (k % 2), y - 6 + k*2, 1, 1); }); }
     // the guild's seat (iq-m5-036): the old seat in ruins, the hall restored, the grounds, the seat of the guild (hallStage),
     // its banners flying from the hall restored on
-    { const [x, y] = S(HALL.x, HALL.y), ri = Math.max(0, rankIndex(R.rank || 'F')), kp = A.hallSeat(hallStage(g), ri, Math.floor(t*9) % 3); c.drawImage(litOf(kp).c, x - kp.ax, y - kp.ay);
+    { const [x, y] = S(HALL.x, HALL.y), ri = Math.max(0, rankIndex(R.rank || 'F')), kp = A.hallSeat(hallStage(g), ri, Math.floor(t*9) % 3, spireMark(g)); c.drawImage(litOf(kp).c, x - kp.ax, y - kp.ay);
       for (const [fx, fy, big] of kp.flags){ const X = x + fx, Y = y + fy, L = big ? 11 : 7, fw = big ? 6 : 4, fh = big ? 4 : 3, wv = Math.floor(t*3 + fx) & 1;
         c.fillStyle = P.out; c.fillRect(X, Y - L, 1, L); c.fillStyle = '#e8c860'; c.fillRect(X, Y - L - 1, 1, 1);
         gflag(c, g, X + 1, Y - L + 1, fw, fh, wv); }

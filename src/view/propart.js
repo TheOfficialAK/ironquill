@@ -787,6 +787,12 @@ export const MODELS = {
   well: (v) => { const s = [], c = .5; s.push(cyl(c, c, .42, 0, 10, 'stone', {cut: [cyl(c, c, .3, 4, 20, 'stone')]}), cyl(c, c, .32, 0, 5, 'dwater', {noShadow: true}));
     s.push(box(.08, .44, 0, .16, .56, 30, 'oak'), box(.84, .44, 0, .92, .56, 30, 'oak'), rod([.1, .5, 24], [.9, .5, 24], 1.8, 'wood'), gable(-.04, .14, 1.04, .86, 29, 39, 'x', v % 2 ? 'thatch' : 'tile'), rod([.5, .5, 23], [.5, .5, 14], .4, 'rope', {noLine: true}), cyl(.5, .5, .1, 11, 15, 'oak'));
     return {w: 1, h: 1, solids: s}; },
+  /* the Roots' well-head in the Guild Quarter's square (R10 U8): a broad ring of dressed stone, an iron grate over its mouth
+     in a lattice, and violet light rising from deep below; its rim's iron rings and a stone lip; grows no taller, only stands */
+  rootwell: () => { const s = [], c = 1; s.push(cyl(c, c, .86, 0, 9, 'stone', {cut: [cyl(c, c, .66, 3, 20, 'stone')]}), cyl(c, c, .66, 0, 7.5, 'rootglow', {noShadow: true, noLine: true}), cyl(c, c, .92, 8, 10, 'stone', {cut: [cyl(c, c, .66, 7, 12, 'stone')]}));
+    for (let k = -2; k <= 2; k++){ s.push(rod([c - .62, c + k*.25, 8.2], [c + .62, c + k*.25, 8.2], .5, 'iron', {noLine: true}), rod([c + k*.25, c - .62, 8.4], [c + k*.25, c + .62, 8.4], .5, 'iron', {noLine: true})); }
+    for (let k = 0; k < 4; k++){ const a = k/4*6.283 + .785; s.push(sph(c + Math.cos(a)*.9, c + Math.sin(a)*.9, 7, 1, 'iron', {noLine: true})); }
+    return {w: 2, h: 2, solids: s}; },
   trough: (v) => { const s = [box(.08, .2, 0, 1.92, .8, 7, v % 2 ? 'stone' : 'oak', {cut: [box(.18, .3, 2.5, 1.82, .7, 20, 'stone')]}), box(.18, .3, 0, 1.82, .7, 5.5, 'water', {noShadow: true, noLine: true})];
     return {w: 2, h: 1, solids: turn(s, v >= 4)}; },
   pillory: () => { const s = [box(.05, .05, 0, .95, .95, 4, 'oak'), box(.42, .42, 4, .58, .58, 30, 'oak'), box(.2, .44, 22, .8, .56, 27, 'oak'), box(.46, .4, 30, .54, .6, 32, 'oak')];
@@ -3395,7 +3401,7 @@ Object.assign(MAT, {
   velvet: {r: R5('#c4506a', '#9a3450', '#74223c', '#52162a', '#340c1c')}, velvetb: {r: R5('#6a78c4', '#4a589e', '#343e7a', '#242a58', '#161a3a')},
   glass: {r: R5('#f2fbff', '#cfe8f4', '#a4cce2', '#78a4c4', '#4e7698')},
   pgreen: {r: R5('#c8f4a0', '#86d866', '#4ea844', '#2e7a34', '#1c5026')}, pred: {r: R5('#ffb0a8', '#f06a6a', '#c4384a', '#8e2238', '#5a1428')},
-  pblue: {r: R5('#c0e4ff', '#7ab4f4', '#4a7ed6', '#3054a4', '#1e3470')}, pviolet: {r: R5('#e6c4ff', '#b888ee', '#8a5ac8', '#603c9a', '#3e2468')},
+  pblue: {r: R5('#c0e4ff', '#7ab4f4', '#4a7ed6', '#3054a4', '#1e3470')}, pviolet: {r: R5('#e6c4ff', '#b888ee', '#8a5ac8', '#603c9a', '#3e2468')}, rootglow: {r: R5('#f4e4ff', '#d0a8ff', '#a070f0', '#7044c8', '#44208a'), glow: 1},
   pamber: {r: R5('#fff0b0', '#f6c860', '#d8962e', '#a46a1e', '#6c4412')}, hotiron: {r: R5('#fff0b0', '#ffc04a', '#f27a2a', '#c04418', '#7a2410'), glow: 1}});
 const TABARD = ['red', 'blue', 'green', 'purple', 'ochre', 'crimson', 'navy', 'teal'];
 const POTION = ['pgreen', 'pred', 'pblue', 'pviolet', 'pamber', 'pgreen', 'clay', 'pred', 'cream', 'pblue'];

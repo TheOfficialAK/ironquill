@@ -617,6 +617,13 @@ export const TOPICS = [
     folk: L('rivals|{guild} went up the tower to floor {floor}, they say.', 'shared|The «G» and {guild} climbed the Unending together, so the carters say.'),
     keeper: L('room|Climbing with {guild}? Then you will want two of everything.', 'shared|To the «G» and {guild}, and to floor {floor}.'),
     house: L('room|The Steward has packed for a longer climb. Three parties eat a great deal.')},
+  {id: 'tower_title', feat: ['r10-prestige'], where: 'town,hall,camp', w: .6,      /* a title of the Unending, said as local names are (sim/climb.js TITLES, R10 U8) */
+    live: g => { const C = ((g.company || {}).members || []).filter(n => g.heroes[n] && g.heroes[n].tower); for (const n of C){ const T = g.heroes[n].tower, way = (T.spire || 0) >= (T.roots || 0) ? 'spire' : 'roots', L = { spire: [[100, 'of the Hundredth Height'], [75, 'the Starreacher'], [50, 'the Skybound'], [25, 'the Cloudwalker'], [10, 'of the Tenth Stair']], roots: [[100, 'of the Hundredth Deep'], [75, 'the Hollowheart'], [50, 'the Deepbound'], [25, 'the Rootwalker'], [10, 'of the Tenth Depth']]}[way].find(([f]) => (T[way] || 0) >= f);
+      if (L) return {k: 'titled', who: n.split(' ')[0], title: L[1], way: way === 'spire' ? 'the Spire' : 'the Roots'}; } return null; },
+    say: L('titled|wry|{who} {title}. It is going to be insufferable at supper.', 'titled|proud|They call {who} {title} in the towns now. {who} pretends not to hear.', 'titled|calm|A title is just a floor someone remembered.'),
+    ex: L(['titled|Did you hear what they call {who} now?', '{title}. Do not say it where {who} can hear.'], ['titled|Is a title worth the stairs?', 'Ask me again at the next landing.']),
+    folk: L('titled|That is {who} {title}, who went up {way}.', 'titled|{who} {title}? My cousin swears the tower has no end.'),
+    keeper: L('titled|{who} {title}! The first one is on the house. The second is not.')},
   {id: 'ascended', feat: ['r9-ascension'], where: 'town,hall,camp', w: .7,      /* Ascension from 100 (sim/ascension.js, R9): a hero at the height of their craft, one Ascended, one climbing the ranks */
     live: (g, o) => { const H = Object.entries(g.heroes || {}).filter(([, h]) => h.asc); if (!H.length) return null;
       const r = H.filter(([, h]) => (h.asc.rank || 0) >= 1); if (r.length){ const [n, h] = r.sort((a, b) => b[1].asc.rank - a[1].asc.rank)[0]; return {k: h.asc.rank >= 2 ? 'ranks' : 'ascended', who: n}; }
@@ -1602,6 +1609,7 @@ export const FEATURES = {
   'iq-m5-349': {what: 'the Guild Tourney watched live: our bouts fought again before the crowd in Highmoor\'s tiltyard, waited on at the hall and cheered in the city', topics: ['tourney_watch']},
   'iq-m5-345': {what: 'renown made visible: the guild\'s colours known in towns, heroes greeted by name, new colours learnt again, the livery in the Guild Quarter and a raid\'s marks on it', topics: ['colours_known', 'colours_new', 'colours_home']},
   'r10-climb': {what: 'A climb of the Unending: under way, the record and a warden felled', topics: ['climbing']},
+  'r10-prestige': {what: 'A title of the Unending, said by heroes, townsfolk and keepers', topics: ['tower_title']},
   'r10-together': {what: 'A climb of several guilds: waiting in the room, on the stair together, a record shared, a rival higher', topics: ['climb_together']},
   'r10-finale': {what: 'The finale played and the Unending risen at the Ashgate: the news fresh, then the tower standing', topics: ['unending_rose']},
   'r9-ascension': {what: 'Ascension from 100: a hero at the height of their craft, one Ascended after their own quest, one climbing the ranks', topics: ['ascended']},
@@ -1752,6 +1760,7 @@ export const SAMPLES = {
   packs: ['hungry', 'draughts', 'low', 'drank'].map(k => ({k})),
   unending_rose: [{k: 'new'}, {k: 'stands'}],
   climbing: [{k: 'on', way: 'the Spire', n: '3'}, {k: 'record', floor: '14'}, {k: 'warden', floor: '20'}],
+  tower_title: [{k: 'titled', who: 'Wren', title: 'the Cloudwalker', way: 'the Spire'}],
   climb_together: [{k: 'room', guild: 'Blackhorn'}, {k: 'with', guild: 'Blackhorn'}, {k: 'shared', guild: 'Blackhorn', floor: '14'}, {k: 'rivals', guild: 'Blackhorn', floor: '22'}],
   ascended: [{k: 'height', who: 'Brann'}, {k: 'ascended', who: 'Wren'}, {k: 'ranks', who: 'Odrin'}],
   ash_web: [{k: 'cell', cell: 'the Ash Camp at Redwater'}, {k: 'scheme', cell: 'the Ash Camp at Redwater'}, {k: 'landed'}, {k: 'broke', cell: 'the Ash Camp at Redwater'}, {k: 'herald'}, {k: 'preacher'}, {k: 'over'}],

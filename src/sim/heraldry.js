@@ -10,5 +10,6 @@ export const guildCols = g => { const L = (g && g.livery) || {}; return L.cols |
 export const HERALDRY_DEFAULT = {div: 'plain', em: 'quill'};
 export const HERALDRY_DIVS = ['plain', 'pale', 'fess', 'quarterly', 'bend', 'chevron', 'saltire', 'bordure'];
 export const HERALDRY_EMS = ['none', 'quill', 'sword', 'tower', 'stag', 'wolf', 'sun', 'crown', 'key', 'anvil', 'tree', 'raven', 'rose'];
-export const heraldryOf = g => { const H = (g && g.heraldry) || {}; return {div: HERALDRY_DIVS.includes(H.div) ? H.div : HERALDRY_DEFAULT.div, em: HERALDRY_EMS.includes(H.em) ? H.em : HERALDRY_DEFAULT.em}; };
-export const heraldryKey = g => { const H = heraldryOf(g); return H.div + '/' + H.em; };
+export const HERALDRY_MARKS = ['star', 'knot'];      /* the Unending's marks, added in the banner's upper corners (R10 U8) */
+export const heraldryOf = g => { const H = (g && g.heraldry) || {}, marks = (H.marks || []).filter(m => HERALDRY_MARKS.includes(m)); return Object.assign({div: HERALDRY_DIVS.includes(H.div) ? H.div : HERALDRY_DEFAULT.div, em: HERALDRY_EMS.includes(H.em) ? H.em : HERALDRY_DEFAULT.em}, marks.length ? {marks} : {}); };
+export const heraldryKey = g => { const H = heraldryOf(g); return H.div + '/' + H.em + (H.marks ? '/' + H.marks.join('') : ''); };

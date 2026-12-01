@@ -34,6 +34,11 @@ export { hallCondition, STAGES, hallStage };
 /* the founders' memorial's plot on the square's east side (Treasury II, F2): read by view/hallmap.js to dress it while the
    masons work (iq-m5-198); the same cells buildHall puts it on */
 export const memorialPlot = () => ({x: SQUARE.x + SQUARE.w - 2, y: SQUARE.y + 6, w: 2, h: 3});
+/* the Unending's marks on the Quarter (R10 U8): the Roots' well-head on the square's west side once the guild has reached floor
+   10 of the Roots, the great hall's spire a step for each of the Spire's titles (view/hallmap.js, view/buildart.js) */
+const towerFloor = (g, way) => ((((g && g.realm && g.realm.unending) || {}).records || {})[way] || {}).you;
+export const rootsMark = g => { const r = towerFloor(g, 'roots'); return r && r.floor >= 10 ? 1 : 0; };
+export const spireMark = g => { const r = towerFloor(g, 'spire'); return r ? [10, 25, 50, 75, 100].filter(k => r.floor >= k).length : 0; };
 /* the great hall's seats kept ahead of the roster (iq-m5-348): every bed in the guild a tenth over and the staff who eat
    there, at about per seats a table laid (its benches either side, the long boards bridging the rows between) */
 export const HALL_SEATS = {spare: 1.1, staff: 8, per: 5};
@@ -515,6 +520,7 @@ export function buildHall(g, opts){
   { const ms = memorialState(g), {x: mx, y: my} = memorialPlot();
     if (ms === 'built') putV('monument', mx, my, 0, {why: 'structure', cond: 'new'});
     else if (ms === 'raising'){ put('f_scaffold', mx, my); put('f_scaffold', mx + 1, my + 1); put('f_rubble', mx, my + 2); } }
+  if (rootsMark(g)) PL.near('rootwell', SQUARE.x, SQUARE.y + 1, 0, {why: 'structure'}, 4);      /* (the square's north-west corner, clear of the fountain and the memorial) */      /* (the Roots' well-head, R10 U8) */
   if (c >= 3) for (const [x, y] of [[SQUARE.x, SQUARE.y + SQUARE.h - 2], [SQUARE.x + SQUARE.w - 1, SQUARE.y + SQUARE.h - 2]]) put('f_lamp', x, y, {light: 'lamp'});
   // the training field (the yard room): an overgrown paddock in the ruin; sand, dummies, butts and racks as it is built
   const yard = R.yard || 0, ringX = YARD.x + 1, ringY = YARD.y + 1, ringW = YARD.w - 2, ringH = YARD.h - 2;

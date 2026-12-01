@@ -14,7 +14,7 @@ import { otherLine, TALKBANK_TUNE, guardWord } from '../sim/talkbank.js';
 import { shelf } from '../sim/curios.js';
 import { findPath, passable } from '../sim/path.js';
 import { injured, DAY } from '../sim/hall.js';
-import { buildHall, LANES, EAST_LANES, memorialPlot, WARD_GATE, MUSTER, WALL_RING } from '../sim/hallgrid.js';
+import { buildHall, LANES, EAST_LANES, memorialPlot, WARD_GATE, MUSTER, WALL_RING, rootsMark, spireMark } from '../sim/hallgrid.js';
 import { squiresFor } from './squireview.js';
 import { turnTo } from './steady.js';
 import { crowdStep } from './crowd.js';
@@ -919,7 +919,7 @@ export class HallMap {
      unbuilt plot stood as a finished building when zoomed out) */
   closeUp(){ const L = this.L, d = L.d, P = {id: 'hall', kind: 'guild', banner: this.g ? guildCols(this.g) : null, arms: this.g ? heraldryOf(this.g) : null};      // (and its banner's design, iq-m5-066e)      // (the guild's colours on its banners, sim/livery.js)
     const SITES = this.sites = this.g ? sitesOf(this.g, L.rooms) : [], SITE = this.site = SITES.find(s => !s.wing && !s.memorial) || null, siteFor = id => SITES.find(s => s.room === id);      // the rooms, wings and the memorial being worked on and their stages (iq-m5-198, view/buildsite.js)
-    this.closed = (L.bld || []).filter(b => b.state === 'built' || b.state === 'raising').map(b => { const sb = {svc: b.svc, x: b.x, y: b.y, w: b.w, h: b.h, doors: b.doors, tier: Math.max(1, b.tier || 1)}; if (b.state === 'raising'){ sb.raising = .5; sb.stage = (siteFor(b.id) || {stage: 2}).stage; } else if (SITE && SITE.retier && SITE.room === b.id) sb.retier = SITE.stage; if (b.cond) sb.cond = b.cond;
+    this.closed = (L.bld || []).filter(b => b.state === 'built' || b.state === 'raising').map(b => { const sb = {svc: b.svc, x: b.x, y: b.y, w: b.w, h: b.h, doors: b.doors, tier: Math.max(1, b.tier || 1)}; if (b.state === 'raising'){ sb.raising = .5; sb.stage = (siteFor(b.id) || {stage: 2}).stage; } else if (SITE && SITE.retier && SITE.room === b.id) sb.retier = SITE.stage; if (b.cond) sb.cond = b.cond; if (b.id === 'great' && this.g){ const n = spireMark(this.g); if (n) sb.spire = n; }      /* (the great hall's spire grows with the guild's Spire record, R10 U8) */
       return {id: b.id, x: b.x, y: b.y, w: b.w, h: b.h, spec: makeSpec(sb, P), key: guildKey(sb, P), openK: 0, hidden: false, room: b.room}; });
     this.owner = new Int16Array(d.W*d.H).fill(-1); d.hide = new Uint8Array(d.W*d.H); d.cut = new Uint8Array(d.W*d.H);
     this.closed.forEach((b, i) => { for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++){ this.owner[y*d.W + x] = i; d.cut[y*d.W + x] = 1; } });
@@ -964,7 +964,7 @@ export class HallMap {
     this.tidy = hhFx(g).tidy;      // the household's gardeners keep the grounds tidy (sim/household.js)
     this.cabN = Math.min(12, shelf(g).length);      // the curios on the cabinet's shelves: the hall is dressed again as they come
     const AF = ((g.realm && g.realm.raids) || {}).after, afterOn = !!(AF && (g.clock || 0) < AF.until), fortT = ((g.realm && g.realm.war) || {}).fort || 0;      // (the walls raised and a raid's damage redress the Quarter, iq-m5-276)
-    const key = JSON.stringify([mountHome(g), fortT, afterOn, g.rooms, g.project && g.project.room, sitesOf(g, null).map(q => q.room + q.stage).join(), g.realm && g.realm.rank, Math.round(this.tidy*4), this.cabN, wingsKey(g), memorialState(g), liveryKey(g), SEASON.month | 0, vaultKey(g)]);      // (the Treasury's wings, the memorial and the livery redress it)
+    const key = JSON.stringify([mountHome(g), fortT, afterOn, g.rooms, g.project && g.project.room, sitesOf(g, null).map(q => q.room + q.stage).join(), g.realm && g.realm.rank, Math.round(this.tidy*4), this.cabN, wingsKey(g), memorialState(g), rootsMark(g), spireMark(g), liveryKey(g), SEASON.month | 0, vaultKey(g)]);      // (the Treasury's wings, the memorial and the livery redress it)
     // a room's finishing touches past tier V (iq-m5-341): a new piece up re-hangs the back walls only
     { const fk = finishKey(g); if (fk !== this.finK){ this.finK = fk; setFinishes(Object.fromEntries(FINISH_ROOMS.map(r => [r, finishesOf(g, r)]))); if (key === this.key && this.L) this.rehang(); } }
     // the Hall of Fame's honours (iq-m5-191): a new honour re-hangs the back walls only, so nobody's day is reset

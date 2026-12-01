@@ -10,6 +10,7 @@
 import { siteById, floorsOf, DAY, dayNo } from './realm.js';
 import { FOUNDERS, SCARS, fullName } from './people.js';
 import { epithetsOf } from './epithets.js';
+import { bestTitles } from './climb.js';
 import { placeById } from './world.js';
 import { KINDS as BEAST_KINDS, TIERS as BEAST_TIERS } from './beastdata.js';      // the great beasts' names (CG1)
 import { fameLine } from './phoenix.js';      // the phoenix's line: its falls and its risings (iq-m5-337e)
@@ -79,6 +80,7 @@ export function honoursOf(g, n){ const h = g.heroes[n]; if (!h) return []; const
   for (const e of epithetsOf(h)){ const P = placeById(e.place); out.push(`${n} ${e.form}${P ? ` in ${P.name}` : ''}`); }
   for (const k of Object.keys((h.rare && h.rare.deeds) || {})) if (DEED_WORD[k]) out.push(DEED_WORD[k].replace(/^./, m => m.toUpperCase()));
   if (h.rare && h.rare.rite) out.push('Took the Ascended rite');
+  for (const t of bestTitles(h)) out.push(`${n} ${t.title}, floor ${t.floor} of ${t.way === 'spire' ? 'the Spire' : 'the Roots'}`);      /* (titles of the Unending, R10 U8) */
   return out; }
 export const scarsOf = (g, n) => (((g.heroes[n] || {}).scars) || []).map(k => SCARS[k] ? SCARS[k][0] : null).filter(Boolean);
 /* every hero's record, the longest served first among equals; {name, full, cls, lv, c, m, served, honours, scars} */

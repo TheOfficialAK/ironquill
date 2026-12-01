@@ -318,7 +318,7 @@ export function newRun(opts){
       const h = buildHero(run, opts, Object.assign({}, p, {name: nm}), ar); h.ally = A.id; h.guild = A.name; h.allyCols = A.cols || null; if (p.sq != null) h.sq = p.sq;      /* (one of the guild's own squads in a wing, iq-m5-353) */
       if (i === 0){ h.nameTag = true; h.tag = A.name; h.tagCol = tagColOf(A.cols); } run.heroes.push(h); });
     run.allies = opts.allies.slice(0, PT.most).map(A => ({id: A.id, name: A.name, n: (A.heroes || []).length, joint: !!A.joint})); }
-  run.allyShort = opts.allyShort || 0;      /* (a Rival or raiding guild beside the Company keeps a little more than its heads' share, R10 U6) */
+  run.allyShort = opts.allyShort || 0; run.allyLater = opts.allyLater || 1;      /* (a Rival or raiding guild beside the Company keeps a little more than its heads' share, R10 U6) */
   run.graid = opts.graid || null; run.crowd = opts.crowd != null ? opts.crowd : run.allies ? crowdOf(run.heroes.length) : 0;      /* (the floors laid for the head count, sim/dungeon.js, iq-m5-330b) */
   run.formOn = run.heroes.some(h => h.fk);      // a higher form in the party (iq-m5-319): its always-on skills read in every blow
   run.heat = heatRun(opts.heat, opts.grade);      // the Heat dial (sim/heat.js, iq-m5-203): Fortified foes, Short rations, finer finds
@@ -720,7 +720,7 @@ function spawnMonster(run, slot, x, y, room, scale, base){
 export const PARTY_TUNE = {hp: 1.5, dmg: 1.25, boss: 1.75, bossDmg: 1.75, heal: {5: .85, 6: .1},
   small: {hp: 1.25, dmg: 1, boss: 1.4, bossDmg: 1.25}};      // small: a Company of three on a contract (one of its own out on a Party Finder run, iq-m5-211, F1 as amended): the foes a little fewer in strength, so three play sensibly, a touch harder than four (tools/gradetest.mjs PARTY=paladin,mage,berserker)      // heal: foes' blows the more for each healer past the first, by the party's size (a second healer outlasts its count, the more so in five: tools/gradetest.mjs, 3 Nov)
 function partySize(run, small){ if (run.pkSmall == null) run.pkSmall = !!small; else small = run.pkSmall; const n = ours(run.heroes).length; run.pk = small && n === 3 ? n / 4 : Math.max(1, n / 4);
-  const aw = allyWeight(run.heroes); if (aw > 0){ run.pk += aw; const M = moreOf(aw); run.more = M.more; run.moreK = M.k; }      /* (parties beside the Company, each counting less than the one before: sim/parties.js, iq-m5-330b) */
+  const aw = allyWeight(run.heroes, run.allyLater || 1); if (aw > 0){ run.pk += aw; const M = moreOf(aw); run.more = M.more; run.moreK = M.k; }      /* (parties beside the Company, each counting less than the one before: sim/parties.js, iq-m5-330b) */
   const hk = typeof PARTY_TUNE.heal === 'number' ? PARTY_TUNE.heal : (PARTY_TUNE.heal || {})[Math.min(6, n)] || 0, hf = run.pk > 1 ? 1 + hk*Math.max(0, run.heroes.filter(h => isHealer(h.cls)).length - 1) : 1, X = run.pk < 1 ? PARTY_TUNE.small : PARTY_TUNE;
   run.pkH = Math.pow(run.pk, X.hp); run.pkD = Math.pow(run.pk, X.dmg)*hf; run.pkB = Math.pow(run.pk, X.boss); run.pkBD = Math.pow(run.pk, X.bossDmg)*hf;
   if (run.pk > 1 && !run.scene && !run.pkSupplied){ run.pkSupplied = true; for (const k of ['pot_hp', 'pot_mp', 'bandage', 'bread']) run.supplies[k] = Math.round(run.supplies[k]*run.pk); } }

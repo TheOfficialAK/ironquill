@@ -82,9 +82,11 @@ function deepOf(S){ return {grade: S.grade, level: S.level, hz: S.hz || null, co
 function after(g, O, S, won){ if (!won || !S || !S.n) return; const U = fixUnending(g), P = EPICS[O.id], way = P.way, key = 'you';
   O.climbed = (O.climbed || 0) + 1; const R = U.records[way] || (U.records[way] = {}), cur = R[key] || {floor: 0, run: 0};
   const AL = (U.party && U.party.allies) || [], withN = AL.map(a => a.name);
+  for (const nm of O.party || []){ const h = g.heroes[nm]; if (!h) continue; const T = h.tower || (h.tower = {}); const was = towerTitles(h).length; if (S.n > (T[way] || 0)) T[way] = S.n; const now = towerTitles(h); if (now.length > was){ const t = now[now.length - 1]; g.realm.feed.push({day: dayNo(g), text: `${nm} is ${t.title} now: floor ${t.floor} of ${WAYS[t.way].name} reached.`, good: true}); } }      /* (the hero's titles of the Unending, U8) */
   if (S.n > cur.floor){ R[key] = Object.assign({}, cur, {floor: S.n, day: dayNo(g), name: g.name || null, with: withN}); noteStone(g, way, S.n); }
   seasonBest(g, R[key], S.n); for (const a of AL) credit(g, way, 'q' + a.id, a.name, S.n, ['«G»'].concat(withN.filter(n => n !== a.name)));
   if (O.climbed > (R[key].run || 0)) R[key].run = O.climbed;
+  if (S.k === 'master' && S.band){ const tr = g.trophies || (g.trophies = []); if (!tr.some(t => t.site === 'warden:' + S.band)) tr.push({site: 'warden:' + S.band, name: `The crest of ${(S.boss && S.boss.name) || 'a warden of the Unending'}, ${WAYS[way].name}, floor ${S.n}`, grade: Math.min(8, S.grade), day: dayNo(g), look: 'warden:' + S.band}); }      /* (each warden's crest for the trophy room, R10 U8) */
   if (S.k === 'master'){ const b = bandOf(S.n), op = U.bands || (U.bands = {}); op[way] = [...new Set((op[way] || []).concat([b]))].sort((a, c) => a - c);
     g.realm.feed.push({day: dayNo(g), text: `${P.name}: the warden of floor ${S.n} falls. The guild may start a climb at floor ${S.n + 1} from now on.`, good: true}); } }
 function noteStone(g, way, floor){ const U = fixUnending(g), L = U.stone, q = L.find(s => s.key === 'you' && s.way === way);
@@ -119,6 +121,12 @@ export function climbSummary(g, way, from, heroes, ids, ours, seed){ const r = r
   g.realm.feed.push({day: dayNo(g), text: n >= from ? `${who} climb ${WAYS[way].name} from floor ${from} to floor ${n}.` : `${who} set out up ${WAYS[way].name} and are turned back on floor ${from}.`, good: !!ours && n >= from});
   if (g.realm.feed.length > 80) g.realm.feed.splice(0, g.realm.feed.length - 80);
   return {floors: Math.max(0, n - from + 1), top: n}; }
+/* the titles a climb earns (U8): at floors 10, 25, 50, 75 and 100 each way, the hero's best floor kept on them (h.tower) */
+export const TITLES = {spire: [[10, 'of the Tenth Stair'], [25, 'the Cloudwalker'], [50, 'the Skybound'], [75, 'the Starreacher'], [100, 'of the Hundredth Height']],
+  roots: [[10, 'of the Tenth Depth'], [25, 'the Rootwalker'], [50, 'the Deepbound'], [75, 'the Hollowheart'], [100, 'of the Hundredth Deep']]};
+export function towerTitles(h){ const T = (h && h.tower) || {}, out = []; for (const way of Object.keys(TITLES)) for (const [n, title] of TITLES[way]) if ((T[way] || 0) >= n) out.push({way, floor: n, title}); return out; }
+/* a hero's highest title each way, for the hero page, the Hall of Fame and the townsfolk */
+export const bestTitles = h => Object.keys(TITLES).map(way => towerTitles(h).filter(t => t.way === way).pop()).filter(Boolean);
 CLIMB.fill = fill; CLIMB.deep = deepOf; CLIMB.after = after; CLIMB.leave = leave; CLIMB.allies = alliesOf;
 /* start a climb: the way and its first floor; the Company sets out from the Foot once it rests there (sim/epic.js epicStarts) */
 export function climbWhy(g, way, from){ if (!towerOpen(g)) return 'The Unending does not stand yet.'; if (!WAYS[way]) return 'No such way.';
@@ -130,6 +138,7 @@ export function startClimb(g, way, from, party){ const why = climbWhy(g, way, fr
 export function climbRecords(g){ const U = fixUnending(g); return Object.keys(WAYS).map(way => { const r = (U.records[way] || {}).you || null; return {way, name: WAYS[way].name, floor: r ? r.floor : 0, run: r ? r.run || 0 : 0, day: r ? r.day : null, with: r ? r.with || [] : [], opened: ((U.bands || {})[way] || []).slice()}; }); }
 const CT = (title, what, forWhat, how) => ({title, what, forWhat, how, page: 'unending'});
 export const CLIMB_TIPS = {
+  towerTitle: CT('A title of the Unending', 'A name a hero earns in the tower: at floors 10, 25, 50, 75 and 100 up the Spire or down the Roots.', 'Prestige only: told on the hero page, in the Hall of Fame and by townsfolk; it changes nothing in a fight.', 'Climb with the hero in the Company to that floor or past it.'),
   climbTogether: CT('A climb with other guilds', 'Up to three parties on one climb of the Unending: the Company and other guilds\' heroes, a wing a party on every ordinary floor (each outer wing led by its own party to a lever, then the Company\'s), every party together in a warden\'s hall.', 'Harder floors climbed with more hands; the record is shared by every guild in it, named together; the haul is shared by heads.', 'THE UNENDING\'s page: HOST A CLIMB, then INVITE one more guild in the waiting room (HEROES, FINDER). Or join a great guild\'s climb there with the Company, a squad or heroes you send. Never with a guild that counts you a Nemesis.'),
   spireBoard: CT('The Spire\'s board', 'Every guild\'s highest floor up the Spire, this season and all time.', 'Where the guild stands in the Unending against the others.', 'Climb higher than before, alone or with other guilds. A record made together counts for every guild in it.'),
   rootsBoard: CT('The Roots\' board', 'Every guild\'s deepest floor down the Roots, this season and all time.', 'Where the guild stands in the Unending against the others.', 'Go deeper than before, alone or with other guilds. A record made together counts for every guild in it.'),

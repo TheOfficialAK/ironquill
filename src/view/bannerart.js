@@ -58,6 +58,9 @@ export const emblemSize = (W, H, div) => { const inner = div === 'bordure' ? 2*M
   return W - inner >= 11 && H - inner >= 11 ? 9 : W - inner >= 6 && H - inner >= 6 ? 5 : 0; };
 /* the colour (0 the first, 1 the second) of a pixel of a banner W by H; o.top: where the emblem's middle sits (a share of H) */
 export function toneAt(design, x, y, W, H, o){
+  const d0 = design || {}; if (d0.marks && W >= 13 && H >= 13){ const s5 = 1, big = W >= 20, M = big ? {star: '..#..|.###.|#####|.###.|.#.#.', knot: '.#.#.|##.##|.###.|##.##|.#.#.'} : {star: '.#.|###|.#.', knot: '#.#|.#.|#.#'}, n = big ? 5 : 3;      /* the Unending's marks in the upper corners, the star at the hoist, the knot at the fly (R10 U8): at their own size, never enlarged */
+    for (const [m, left] of [['star', true], ['knot', false]]){ if (!d0.marks.includes(m)) continue; const x0 = left ? (big ? 2 : 1) : W - (big ? 2 : 1) - n, y0 = big ? 2 : 1, ix = x - x0, iy = y - y0;
+      if (ix >= 0 && iy >= 0 && ix < n && iy < n && M[m].split('|')[iy][ix] === '#') return 1 - fieldAt(d0.div || 'plain', x, y, W, H); } }
   const d = design || {}, div = d.div || 'plain', f = fieldAt(div, x, y, W, H), s = emblemSize(W, H, div), m = s && d.em && d.em !== 'none' ? emblemMask(d.em, s) : null;
   if (m){ const top = (o && o.top) || .5, ex = Math.floor((W - s)/2), ey = Math.max(0, Math.min(H - s, Math.round(H*top - s/2))), ix = x - ex, iy = y - ey;
     if (ix >= 0 && iy >= 0 && ix < s && iy < s && m[iy][ix] === '#') return div === 'bordure' || div === 'plain' ? 1 : 1 - f; }
@@ -76,7 +79,7 @@ const mk = (w, h) => { const c = (typeof OffscreenCanvas !== 'undefined' && type
 /* a banner as a canvas W by H cloth plus a pixel of outline all round; shape 'flag' | 'hang' (a point below) | 'tail' (a
    swallowtail at the fly); flip: the fly to the left */
 export function cloth(design, cols, W, H, shape = 'flag', flip = false){
-  const key = [design.div, design.em, cols[0], cols[1], W, H, shape, flip ? 1 : 0].join('|'); let cv = CACHE.get(key); if (cv) return cv;
+  const key = [design.div, design.em, (design.marks || []).join(''), cols[0], cols[1], W, H, shape, flip ? 1 : 0].join('|'); let cv = CACHE.get(key); if (cv) return cv;
   if (CACHE.size > 400) CACHE.delete(CACHE.keys().next().value);
   cv = mk(W + 2, H + 2); const c = cv.getContext('2d'), R = [clothRamp(cols[0]), clothRamp(cols[1])], OUT = outlineOf(cols), pt = shape === 'hang' ? Math.max(1, Math.round(W/2)) : 0;
   const inside = (x, y) => { if (x < 0 || y < 0 || x >= W || y >= H) return false;
@@ -108,7 +111,7 @@ export { heraldryOf, heraldryKey };
 const POLE_A = ['#f08070', '#d0584c', '#a83c36', '#802a28', '#561a1a'], POLE_B = ['#fff2a8', '#f2d266', '#d8a83a', '#a87a24', '#6e4c14'];
 const five = c => [mix(c, '#fff4dc', .3), mix(c, '#fff4dc', .14), c, mix(c, '#1a1028', .2), mix(c, '#1a1028', .4)];
 export function guildPole(B, design, cols){
-  if (!B || !B.cv || typeof document === 'undefined') return B; const key = design.div + '/' + design.em + cols.join('');
+  if (!B || !B.cv || typeof document === 'undefined') return B; const key = design.div + '/' + design.em + '/' + (design.marks || []).join('') + cols.join('');
   const memo = B._gp || (B._gp = new Map()); let out = memo.get(key); if (out) return out;
   const W = B.cv.width, H = B.cv.height, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'); c.drawImage(B.cv, 0, 0);
   let d; try { d = c.getImageData(0, 0, W, H); } catch (e) { return B; }
@@ -153,6 +156,7 @@ const HOW_TILE = 'Tap it on the banner designer (BANNER, under THE GUILD\'S LOOK
 export const BANNER_TIPS = Object.assign({
   banner: {title: 'The guild\'s banner', what: 'The guild\'s two colours laid out by a division of the field and an emblem, flown on the hall, the map, the chapter houses, the forward camp and the Company\'s standard.', forWhat: 'Telling the guild\'s people and places apart at a glance. Looks only: it changes no odds.', how: 'Open BANNER under THE GUILD\'S LOOK on the Guild screen, then tap a division and an emblem. Free; the colours come from the livery (the Treasury, rank D).'},
   'banner:division': {title: 'Division', what: 'How the field is split between the guild\'s two colours.', forWhat: 'The banner\'s shape at a distance: at the smallest sizes on the map only the division shows.', how: HOW_TILE},
+  bannerMark: {title: 'The Unending\'s marks', what: 'A small star (the Spire) or root-knot (the Roots) in the banner\'s upper corner.', forWhat: 'Prestige: the guild\'s climbs told on its banner wherever it flies.', how: 'Reach floor 10 of the Spire for the star or of the Roots for the knot, then ADD IT on the banner designer (BANNER). Taken off and added back any time.', page: 'unending'},
   'banner:emblem': {title: 'Emblem', what: 'The charge drawn on the field, in the colour it does not stand on.', forWhat: 'The banner\'s mark, seen on the hall\'s banners, the standard and the designer.', how: HOW_TILE}},
   Object.fromEntries(DIVISIONS.map(d => ['banner:division:' + d.id, {title: d.name, what: DIV_WHAT[d.id], forWhat: 'One way to lay out the guild\'s colours.', how: HOW_TILE}])),
   Object.fromEntries(EMBLEMS.filter(e => e.player).map(e => ['banner:emblem:' + e.id, {title: e.name, what: e.id === 'none' ? 'The field alone, with no emblem on it.' : `${e.name} on the guild\'s banner, drawn in the colour of the field it does not stand on.`, forWhat: 'The guild\'s mark on its banners and its standard.', how: HOW_TILE}])));

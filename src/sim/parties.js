@@ -23,7 +23,7 @@ export const tagColOf = cols => light((cols || [])[0]);
 /* the ally parties of a run, in the order they came in: [{id, n}] */
 export function allyGroups(heroes){ const out = [], at = new Map(); for (const h of heroes || []){ if (h.ally == null) continue; if (!at.has(h.ally)){ at.set(h.ally, out.length); out.push({id: h.ally, n: 0, name: h.guild || null}); } out[at.get(h.ally)].n++; } return out; }
 /* the parties past the Company as a share of a party of four: each (n/4)*dim^i, strongest first (heads stand for strength) */
-export function allyWeight(heroes){ const G = allyGroups(heroes).sort((a, b) => b.n - a.n); let w = 0; G.forEach((p, i) => { w += (p.n/4)*Math.pow(PT.dim, i + 1); }); return w; }
+export function allyWeight(heroes, later = 1){ const G = allyGroups(heroes).sort((a, b) => b.n - a.n); let w = 0; G.forEach((p, i) => { w += (p.n/4)*Math.pow(PT.dim, i + 1)*(i ? later : 1); }); return w; }      /* (later: a party past the first ally counts this share; the Unending's climbs .3, R10 U6 A) */
 /* how crowded the floors are to be: 0 a Company alone, 1 for seven to ten heroes, 2 for eleven and more */
 export const crowdOf = heads => heads >= PT.crowd[1] ? 2 : heads >= PT.crowd[0] ? 1 : 0;
 export const headsOf = (n, allies) => n + (allies || []).reduce((a, A) => a + ((A && A.heroes) || []).length, 0);
