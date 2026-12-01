@@ -121,6 +121,7 @@ function buildLook(layers, key, build){
   // a great beast (iq-m5-333b, tools/art/beasts333b.py) moves by its own size: its gait's and its blow's steps, written in
   // pixels for a hound, grow with its height (gk); a serpent glides on its belly, its coils never combed apart (serp)
   if (GAITS.includes(fam) && /^(mgq_wb_|mgc_wb_|mgc_gb_)/.test(layers[0])){ L.gk = Math.max(1, Math.min(3, (bot - top)/30)); L.serp = /^mgc_wb_/.test(layers[0]); }
+  if (!L.gait && NATIVE[layers[0]] > 1.2) L.nk = NATIVE[layers[0]];      /* a form drawn at its own size (R7b) moves by it: a pose's steps are a person's pixels, so on a form of twice the pixels they read half as far */
   L.D = D; L.sets = {};      // the lit parts for each view and facing, cut when first wanted (setOf)
   if (!L.gait){
     let F = FAMILY[fam];
@@ -552,13 +553,14 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
     if (SD && !(P && (P.kneel || P.sit || P.low || P.air))){ if (!P){ [P, pk] = strideBody(SD, crowd); } else { P = Object.assign({}, P, {nolegs: 1}); if (!P.g) P.g = [0, -SD.at.bob]; pk += '~' + SD.at.bob; } }      // striding: the body as posed, its legs drawn apart by the ground covered (iq-m5-154)
     else if (moving){ const W = cyc(speed > 3.2 && !crowd ? 'run' : 'walk', 6, walkPh); if (!P) P = W; else { P = Object.assign({}, P, {la: W.la, lb: W.lb}); if (!P.g) P.g = W.g; } }
     if (!P) P = cyc('idle', 4, (now*.42 + s.ph/6.3) % 1);
+    if (L.nk && P) P = bigPose(P, L.nk);
     if (s.land > 0 && now - s.land < .22){ const k = (now - s.land)/.22; sq = [1 + .14*(1 - k), 1 - .16*(1 - k)]; }
   }
   // a blow taken: knocked back a pixel and squashed for a moment
   // (iq-m5-342: away from the one who struck it, a heavy blow staggering it and sliding it back a few pixels, view/weight.js)
   const BL = blowLook(e, now, fc); let kx = 0, ky = 0;
   if (BL){ if (!e.downed){ kx = BL.kx; ky = BL.ky; if (BL.sq) sq = BL.sq; } }
-  else { const hk = (now - s.hit)/.26; if (hk >= 0 && hk < 1 && !e.downed){ const f = Math.sin(hk*Math.PI); sq = [1 + .08*f, 1 - .1*f]; kx = -Math.round(f*1.6)*fc; } }
+  else { const hk = (now - s.hit)/.26; if (hk >= 0 && hk < 1 && !e.downed){ const f = Math.sin(hk*Math.PI); sq = [1 + .08*f, 1 - .1*f]; kx = -Math.round(f*1.6*(L.nk || 1))*fc; } }
   // downed: the fall over a third of a second with a bounce, then lying; getting up again
   if (e.downed){ const k = s.down < 0 ? 1 : Math.min(1, (now - s.down)/.36); rot = -Math.PI/2*fc*(k < .8 ? ease(k/.8) : 1 - Math.sin((k - .8)/.2*Math.PI)*.06); P = {}; pk = 'down'; view = 'front'; }
   else if (now - s.upT < .5){ const k = (now - s.upT)/.5; if (k < .5) rot = -Math.PI/2*fc*(1 - ease(k/.5))*.7; P = Object.assign({}, CYCLES.kneel[0]); pk = 'getup'; }
@@ -608,6 +610,10 @@ const mulPose = (W, k) => { const P = {}; for (const n in W){ P[n] = Array.isArr
 /* a blow's tempo by the weapon hand's pace (the unit's own, sim/bases.js via h.bt): quick bases a little quicker to watch, slow ones heavier */
 const blowTempo = p => p < 1 ? .55 + .45*p : 1 + .6*(p - 1);
 /* a unit's attack and cast styles, kept on it while its look is the same (cosmetic) */
+/* a pose's steps grown by a form's own size (the arm's turn kept, the legs a pixel at most so the cut never opens) */
+const BIGP = new WeakMap();
+function bigPose(P, k){ let m = BIGP.get(P); if (!m){ m = new Map(); BIGP.set(P, m); } let Q = m.get(k); if (Q) return Q;
+  const sc = v => v && v.map(a => Math.round(a*k)); Q = Object.assign({}, P, {g: sc(P.g), hd: sc(P.hd), bk: sc(P.bk), ar: P.ar && [P.ar[0], Math.round(P.ar[1]*k), Math.round(P.ar[2]*k)]}); m.set(k, Q); return Q; }
 function styleFor(e, L){
   if (e.gear || e.cls && L.fam === 'hero') return heroStyle(e.cls, e.gear);
   for (const n of L.weapN) if (MON_STYLE[n]) return MON_STYLE[n];
@@ -616,6 +622,7 @@ function styleFor(e, L){
 function castFor(e, L){
   if (e.gear || e.cls && L.fam === 'hero') return heroCast(e.cls, e.gear);
   for (const n of L.weapN) if (MON_STYLE[n] === 'draw') return 'draw';
+  for (const n of L.weapN) if (MON_STYLE[n] === 'heave') return 'brandish';
   return 'cast';
 }
 /* for the policing and the debug handle */

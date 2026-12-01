@@ -22,6 +22,9 @@ CH_OLD = [('drowned', 'south/south_04', 3), ('fey', 'south/south_05', 3), ('demo
 SIDE = [('mq_champ_beast', 'bosses/ch_grave_wolf', None, 44), ('mc_champ_brood', 'bosses/ch_great_spider', None, 30),
         ('mc_champ_beetle', 'bosses/ch_great_beetle', None, 41), ('mq_champ_crag', 'south/south_11', 1, 50),
         ('mq_champ_shard', 'north/01b_shardborn', 0, 50), ('mc_beetle_stag_x', 'bosses/ch_great_beetle', None, 43)]
+DEFRINGE = {'mgq_beast_boar_x', 'mg_lightless_matron_x', 'mg_wraith_queen_x'}
+HELD = [('mg_lightless_matron_x', 'bosses/ch_lantern_crone', None, 2, 48), ('mg_wraith_queen_x', 'bosses/ch_pale_queen', None, 2, 48),
+        ('mgq_beast_boar_x', 'bosses/ch_scarred_boar', None, 1, 52)]      # the masters' great forms held till passed (the lantern matron, the wraith queen, the great boar)
 
 def snap(nat, H):
     """the native read brought to H tall: a box average (alpha-weighted) snapped to the sheet's own colours"""
@@ -37,7 +40,7 @@ def snap(nat, H):
     return G.outline(out)
 
 LOOSE = G.magenta
-TIGHT_KEY = {'bosses/lt_shard_knight'}
+TIGHT_KEY = {'bosses/lt_shard_knight', 'bosses/ch_pale_queen'}
 def TIGHT(c): r, g, b = int(c[0]), int(c[1]), int(c[2]); return r > 215 and b > 215 and g < 50
 
 def native(path, idx, n):
@@ -87,12 +90,13 @@ def onCanvas(px):
 
 def cut():
     jobs = [(n, p, None, 2, 64) for n, p in LT] + [('mx_champ_' + f, p, None, 2, 58) for f, p in CH] + \
-           [('mx_champ_' + f, p, i, 1, 58) for f, p, i in CH_OLD] + [(n, p, i, 1, h) for n, p, i, h in SIDE]
+           [('mx_champ_' + f, p, i, 1, 58) for f, p, i in CH_OLD] + [(n, p, i, 1, h) for n, p, i, h in SIDE] + list(HELD)
     out = []
     for name, p, idx, n, H in jobs:
         nats, a, F = native(p, idx, n)
         for k, nat in enumerate(nats):
             sp = G.drop_loose(modal(nat, H) if name in FLAT else snap(nat, H), .25 if idx is not None else .02)      # (only what is joined to the body; a figure cut from a crowded sheet keeps its own body alone)
+            if name in DEFRINGE: sp[np.minimum(sp[..., 0], sp[..., 2]).astype(int) - sp[..., 1] > 50] = 0      # (the sheet's magenta left on its edge, on a form with no strong violet of its own)
             c, an = onCanvas(G.crop(sp)); nm = name + ('_bk' if k else '')
             g = F[k]; ref = Image.fromarray(a[g[1]:g[3] + 1, g[0]:g[2] + 1]).convert('RGB')
             out.append((nm, c, an, ref))

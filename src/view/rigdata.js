@@ -70,7 +70,7 @@ export const BEAST_ATK = {mgq_wb_thornback: 'gore', mgq_wb_wealdfather: 'gore', 
 export const STYLE = {sword: 'slash', axe: 'over', mace: 'smash', dagger: 'stab', bow: 'draw', staff: 'cast', hatchet: 'over'};
 export const CAST_STYLE = {bow: 'draw', staff: 'cast', lute: 'strum', tome: 'cast', sword: 'cast', mace: 'cast', axe: 'roar', dagger: 'cast'};
 /* a monster's weapon layer (sim/monsters.js WEAPON by role) to its style */
-export const MON_STYLE = {mw_warden_blade: 'over', mw_maul: 'over', mw_daggers: 'stab', mw_bow: 'draw', mw_staff: 'cast', mw_censer: 'smash', mw_tome: 'cast', mw_bound_orb: 'cast', mw_rime_shard: 'stab', mw_shard_blade: 'slash', mw_storm_talons: 'slash', mw_moon_claws: 'slash', mw_fin_spear: 'stab', mw_aurora_glow: 'cast'};      /* (the north's, M6.8) */      // (the Rimeborn's ice shard thrust like a spear, E4)      // (a bound spirit hurls its element from the hand, iq-m5-081)
+export const MON_STYLE = {mw_warden_blade: 'heave', mw_maul: 'over', mw_daggers: 'stab', mw_bow: 'draw', mw_staff: 'cast', mw_censer: 'smash', mw_tome: 'cast', mw_bound_orb: 'cast', mw_rime_shard: 'stab', mw_shard_blade: 'slash', mw_storm_talons: 'slash', mw_moon_claws: 'slash', mw_fin_spear: 'stab', mw_aurora_glow: 'cast'};      /* (the north's, M6.8) */      // (the Rimeborn's ice shard thrust like a spear, E4)      // (a bound spirit hurls its element from the hand, iq-m5-081)
 /* a hero's attack style: by the weapon in hand (a two-handed longsword with nothing in the other hand swung overhead) */
 export function heroStyle(cls, gear){
   const w = gear && gear.weapon, o = gear && gear.offhand, k = w ? w.kind : DEF_KIND[cls] || 'sword';
@@ -92,10 +92,15 @@ export const PAIRED = {hatchet: 1, dagger: 1};
    off hand; la, lb the two legs; up the shoulders raised (breath); pull a bow's string drawn back (px); sq [sx, sy] a
    squash at draw time. Frames are cached per look, pose, frame and facing (view/rig.js). */
 const K = (t, o) => Object.assign({t}, o);
+const TAU = 2*Math.PI;
 export const ATTACKS = {
   // a one-handed slash: the blade from over the shoulder through and down, a step in, the follow-through held a beat
   slash: {dur: .42, keys: [K(0, {ar: [-.6, 0, 0]}), K(.12, {ar: [1, 1, 0], g: [1, 0]}), K(.28, {ar: [2.45, 2, 1], g: [2, 0], hd: [1, 0]}), K(.55, {ar: [2.6, 1, 1], g: [1, 0], hd: [1, 0]}), K(1, {})]},
   // two hands overhead: an axe, a maul, a two-handed sword; the body rises into it and squashes as it lands
+  // a blade held point down (the Bone Warden's): heaved up behind the shoulder, brought down before him, held a beat
+  heave: {dur: .55, keys: [K(0, {ar: [-2.2, -1, -2], g: [-1, -1], hd: [-1, -1]}), K(.2, {ar: [-2.7, -1, -3], g: [-1, -2], hd: [-1, -1]}), K(.38, {ar: [1.3 - TAU, 2, 1], g: [2, 0], hd: [1, 1], sq: [1.06, .93]}), K(.6, {ar: [1.1 - TAU, 2, 1], g: [1, 0], hd: [1, 1]}), K(1, {ar: [-TAU, 0, 0]})]},      /* (over the top: the turn carried on round, never back under) */
+  // that blade raised high as a rite is called down: lifted, held over the head, lowered
+  brandish: {dur: .6, keys: [K(0, {}), K(.25, {ar: [2.9, -1, -3], g: [0, -2], hd: [0, -1], bk: [-1, -1]}), K(.75, {ar: [3, -1, -3], g: [0, -2], hd: [0, -1], bk: [-1, -1]}), K(1, {})]},
   over: {dur: .5, keys: [K(0, {ar: [-.8, -1, -2], g: [-1, -1], hd: [-1, -1]}), K(.14, {ar: [1.2, 1, -1], g: [1, -1]}), K(.3, {ar: [2.1, 2, 1], g: [2, 0], hd: [1, 1], sq: [1.06, .93]}), K(.55, {ar: [2.2, 2, 1], g: [1, 0], hd: [1, 1]}), K(1, {})]},
   // a mace or censer brought down short and hard
   smash: {dur: .42, keys: [K(0, {ar: [-.3, 0, -1]}), K(.12, {ar: [1, 1, 0], g: [1, 0]}), K(.28, {ar: [2.2, 2, 1], g: [2, 0], sq: [1.04, .95]}), K(.55, {ar: [2.2, 1, 1], g: [1, 0]}), K(1, {})]},
@@ -132,7 +137,7 @@ export const FIGHT_SLOW = 1.15;
 export const FIGHT_FX = new Set(['slash', 'hit', 'burst', 'chain', 'pull', 'auramend', 'taunt', 'slam', 'interrupt', 'bolt', 'zonehit', 'ltsig', 'skillfx', 'foefx', 'classfx', 'afx', 'pw', 'blue', 'orange', 'heal', 'ward', 'cleanse', 'leech']);
 for (const A of Object.values(ATTACKS)) A.dur *= FIGHT_SLOW;
 /* the wind-up before a blow (read from the sim's countdown to the next one): the weapon drawn back, the bow drawn */
-export const WINDUP = {slash: {ar: [-.6, 0, -1]}, over: {ar: [-2, -2, -3], g: [-1, -1], hd: [-1, -1]}, smash: {ar: [-1.6, -1, -2], g: [-1, 0]}, stab: {ar: [.2, -2, 0], g: [-1, 0]},
+export const WINDUP = {heave: {ar: [-2.2, -1, -2], g: [-1, -1], hd: [-1, -1]}, slash: {ar: [-.6, 0, -1]}, over: {ar: [-2, -2, -3], g: [-1, -1], hd: [-1, -1]}, smash: {ar: [-1.6, -1, -2], g: [-1, 0]}, stab: {ar: [.2, -2, 0], g: [-1, 0]},
   dual: {o: [-1, -1]}, bash: {o: [-1, 0], g: [-1, 0]}, draw: {pull: 4, ar: [-.1, -1, 0]}, cast: {ar: [.2, 0, -3], bk: [0, -1], g: [0, -1]}, strum: {ar: [.25, 0, 1]}, roar: {}, bite: {g: [-1, 0], hd: [0, -1]}};
 /* cycles: frames of a loop; walk and run in six, the idle's breath in four */
 export const CYCLES = {
@@ -313,7 +318,7 @@ export const GREAT_K = .6;
 /* sprites drawn at the size they stand in the world (R7b, the user, 1 Dec: bosses "have to feel 3 dimensional not 2d
    sticker"): how many times their old pixels they hold, so view/world.js draws them 1:1 where the old was blown up
    (tools/art/bosses7b.py; the 3D check fails a boss drawn past 1.25 of its pixels, tools/police/sweep7.mjs) */
-export const NATIVE = {warden: 2, mx_rime: 2.12, mx_cinder: 1.77, mx_thunder: 1.76, mg_giant_jarl_x: 1.6, mg_undead_ghoulking_x: 1.63, mg_cultist_hierophant_x: 1.04, mq_champ_beast: 1.5, mc_champ_brood: 1.5, mq_champ_crag: 1.5, mq_champ_shard: 1.5, mc_champ_beetle: 1.5, mx_champ_aurora: 1.5, mx_champ_barrow: 1.5, mx_champ_blight: 1.5, mx_champ_bound: 1.5, mx_champ_construct: 1.5, mx_champ_crone: 1.5, mx_champ_cultist: 1.5, mx_champ_demon: 1.5, mx_champ_drowned: 1.5, mx_champ_fey: 1.5, mx_champ_finfolk: 1.5, mx_champ_fungal: 1.5, mx_champ_gaunt: 1.5, mx_champ_giant: 1.5, mx_champ_gloom: 1.5, mx_champ_lightless: 1.5, mx_champ_lurker: 1.5, mx_champ_moon: 1.5, mx_champ_rimeborn: 1.5, mx_champ_storm: 1.5, mx_champ_sylvan: 1.5, mx_champ_troll: 1.5, mx_champ_undead: 1.5, mx_champ_wraith: 1.5, mb_gaunt_body_x: 1.39, mb_aurora_body2_x: 1.39, mb_moon_were_x: 1.39, mb_shard_plate_x: 1.39, mb_fin_body_x: 1.39, mc_beetle_stag_x: 1.52};
+export const NATIVE = {warden: 2, mx_rime: 2.12, mx_cinder: 1.77, mx_thunder: 1.76, mg_giant_jarl_x: 1.6, mg_undead_ghoulking_x: 1.63, mg_cultist_hierophant_x: 1.04, mq_champ_beast: 1.5, mc_champ_brood: 1.5, mq_champ_crag: 1.5, mq_champ_shard: 1.5, mc_champ_beetle: 1.5, mx_champ_aurora: 1.5, mx_champ_barrow: 1.5, mx_champ_blight: 1.5, mx_champ_bound: 1.5, mx_champ_construct: 1.5, mx_champ_crone: 1.5, mx_champ_cultist: 1.5, mx_champ_demon: 1.5, mx_champ_drowned: 1.5, mx_champ_fey: 1.5, mx_champ_finfolk: 1.5, mx_champ_fungal: 1.5, mx_champ_gaunt: 1.5, mx_champ_giant: 1.5, mx_champ_gloom: 1.5, mx_champ_lightless: 1.5, mx_champ_lurker: 1.5, mx_champ_moon: 1.5, mx_champ_rimeborn: 1.5, mx_champ_storm: 1.5, mx_champ_sylvan: 1.5, mx_champ_troll: 1.5, mx_champ_undead: 1.5, mx_champ_wraith: 1.5, mb_gaunt_body_x: 1.39, mb_aurora_body2_x: 1.39, mb_moon_were_x: 1.39, mb_shard_plate_x: 1.39, mb_fin_body_x: 1.39, mc_beetle_stag_x: 1.52, mg_lightless_matron_x: 1.04, mg_wraith_queen_x: 1.04, mgq_beast_boar_x: 1.04};
 /* a mythic master drawn as a sprite at its own size, moved by the rig (R7b), in place of its canvas drawing scaled up
    (view/mythicart.js; its shards, mist and glows still drawn over it, drawMythicFx) */
 /* the native-size redraws of R7b held behind a switch until the reference sheets come (the main session, 1 Dec): off,
@@ -324,7 +329,7 @@ export const MYTH_LOOK = {rime: ['mx_rime'], cinder: ['mx_cinder'], thunder: ['m
 /* an older great form redrawn at its own size (R7b): its old sprite (page 1, kept for what else reads it) swapped for the
    native one with its weapon arm as a layer */
 export const LT_LOOK = {mb_gaunt_body: ['mb_gaunt_body_x'], mb_aurora_body2: ['mb_aurora_body2_x'], mb_moon_were: ['mb_moon_were_x'], mb_shard_plate: ['mb_shard_plate_x'], mb_fin_body: ['mb_fin_body_x'], mc_beetle_stag: ['mc_beetle_stag_x']};      /* (the north's lieutenants' own bodies, about 64 tall: only for a lieutenant, the ordinary foes of those families keep theirs, 1 Dec) */
-export const BIG_LOOK = {mg_giant_jarl: ['mg_giant_jarl_x'], mg_undead_ghoulking: ['mg_undead_ghoulking_x'], mg_cultist_hierophant: ['mg_cultist_hierophant_x']};
+export const BIG_LOOK = {mg_giant_jarl: ['mg_giant_jarl_x'], mg_undead_ghoulking: ['mg_undead_ghoulking_x'], mg_cultist_hierophant: ['mg_cultist_hierophant_x'], mg_lightless_matron: ['mg_lightless_matron_x'], mg_wraith_queen: ['mg_wraith_queen_x'], mgq_beast_boar: ['mgq_beast_boar_x']};
 /* a form's own cuts over the regions scaled from a person's (view/rig.js): the Bone Warden's sword arm and sword are a layer
    of their own (mw_warden_blade), so its cloak is never cut with the arm and the blade turns about its shoulder */
 FAMILY.warden = {arm: [99, 0, 0], pivot: [6.9, -54.9], hand: [1.6, -31.2], head: -60, legs: -20};
