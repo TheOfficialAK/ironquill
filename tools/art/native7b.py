@@ -16,6 +16,19 @@ WANT = {'01b_shardborn': ['mb_shard_plate'], '03_weald_beetles': ['mc_beetle_sta
 # the user's sheets of 1 Dec (docs/art/bosses): front on the left, the true back on the right
 REFS = [('lt_gaunt', 'mb_gaunt_body', 'b'), ('lt_aurora', 'mb_aurora_body2', 'b'), ('lt_moon_were', 'mb_moon_were', 'b'),
         ('lt_shard_knight', 'mb_shard_plate', 'b'), ('lt_seal_lord', 'mb_fin_body', 'b')]
+# the bosses (canvas w, h: the figure stands to the canvas's height, its feet two rows up; the size each is drawn at its
+# biggest site, docs/r7b-forms.md)
+BOSS_REFS = [('boss_rime_sovereign', 'mx_rime', (72, 88)), ('boss_burning_lord', 'mx_cinder', (84, 84)), ('boss_thunder_colossus', 'mx_thunder', (66, 66)),
+  ('boss_giant_jarl', 'mg_giant_jarl_x', (76, 70)), ('boss_ghoul_king', 'mg_undead_ghoulking_x', (72, 66)), ('boss_hierophant', 'mg_cultist_hierophant_x', (44, 48))]
+def cut_bosses():
+    import glob, numpy as np
+    out = {}
+    for sheet, name, kind in BOSS_REFS:
+        f = glob.glob(os.path.join(N.ROOT, 'docs', 'art', 'bosses', sheet + '.*'))[0]; a = np.array(Image.open(f).convert('RGB')); m = N.keyed(a); G = N.groups(N.blobs(m))
+        G = sorted(G, key=lambda g: -(g[2] - g[0])*(g[3] - g[1]))[:2]; G.sort(key=lambda g: g[0]); an = (kind[0]//2, kind[1] - 2)
+        out[name] = (N.fitted(a, m, G[0], kind), an); out[name + '_bk'] = (N.fitted(a, m, G[1], kind), an)
+    return out
+
 def cut_refs():
     import glob, numpy as np
     out = {}
@@ -44,7 +57,7 @@ def cut():
     return out
 
 if __name__ == '__main__':
-    od = sys.argv[1]; os.makedirs(od, exist_ok=True); got = cut_refs() if '--refs' in sys.argv else cut()
+    od = sys.argv[1]; os.makedirs(od, exist_ok=True); got = cut_bosses() if '--bosses' in sys.argv else cut_refs() if '--refs' in sys.argv else cut()
     for n, (px, a) in got.items(): Image.fromarray(px, 'RGBA').save(os.path.join(od, n + '.png'))
     if '--lay' in sys.argv:
         root = sys.argv[sys.argv.index('--lay') + 1]; from lay368 import pack
