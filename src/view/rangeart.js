@@ -74,7 +74,7 @@ export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, K} = P; let 
       const [fx, fy] = ax === 'x' ? [ee, a] : [a, ee]; s.push(box(fx - .04, fy - .04, zt - 7, fx + .04, fy + .04, zt + 2, C.frame), box(fx - .07, fy - .07, zt - 8, fx + .07, fy + .07, zt - 6, C.frame)); }      /* (a short finial and the pendant under the apex) */
     if (C.snow) s.push(rod(P(r0, a, z1 + 1.4), P(r1, a, z1 + 1.4), rr + 1.2, 'snow')); };
   const range = (s, x0, y0, x1, y1, n, ax, C, o = {}) => { const across = ax === 'x' ? y1 - y0 : x1 - x0;
-    if (across > 5.5 && !o.one){ const k = Math.ceil(across/4.5), st = across/k; let r;      /* (never one great roof: a deep range is several, side by side, each its own ridge and the valleys between) */
+    if (across > 4 && !o.one){ const k = Math.ceil(across/3.5), st = across/k; let r;      /* (never one great roof: a deep range is several, side by side, each its own ridge and the valleys between) */
       for (let i = 0; i < k; i++){ const a = (ax === 'x' ? y0 : x0) + i*st, b = a + st, front = ax === 'x' ? i === k - 1 : i === 0, ni = front || n < 2 ? n : n - (hh(i, Math.round(across*7 + x0*3 + y0)) < .5 ? 1 : 0), q = ax === 'x' ? range(s, x0, a, x1, b, ni, ax, C, Object.assign({}, o, {one: true})) : range(s, a, y0, b, y1, ni, ax, C, Object.assign({}, o, {one: true}));      /* (the ranges behind the front one lower, now and then) */ if (ax === 'x' ? i === k - 1 : !r) r = q; }
       return r; }
     const along = ax === 'x' ? x1 - x0 : y1 - y0;
@@ -108,19 +108,19 @@ export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, K} = P; let 
       if (n >= 2) for (let x = cx < 1 ? cg + .7 : .5; x < (cx < 1 ? w - .6 : cx - .6); x += 1.3) dormer(s, x, d - .45, r.top + 6, C); chimney(s, cx < 1 ? w - .7 : .4, .4, r.top - 4, r.R + 6, C); }
     doors(s, C, w, d); return s; };
   // an inn: A a coaching inn round a yard, the front range over a carriage arch, wings and a galleried back; B a street of gabled bays with the long hall behind and a stair tower
-  M.inn = (C, o, w, d) => { const s = [], fd = Math.min(4, d*.3);
-    if (o === 'A'){ const b = range(s, 0, 0, w, Math.min(4, d*.28), 3, 'x', C, {lit: true}); range(s, 0, 0, 3.4, d, 2, 'y', C, {lit: true}); range(s, w - 3.4, 0, w, d, 2, 'y', C, {lit: true});
-      const f = range(s, 3.4, d - fd, w - 3.4, d, 3, 'x', C, {lit: true, arch: true}), ax = Math.max(3.6, Math.min(w - 5.4, frontAt(w, w/2) - .9)); s.push(box(ax, d - .02, 0, ax + 1.8, d + .03, 30, 'dark', {noLine: true}), box(ax - .12, d, 30, ax + 1.92, d + .1, 34, C.trim));
+  M.inn = (C, o, w, d, v, st) => { const s = [], fd = Math.min(4, d*.3), hi = Math.max(1, st), lo = Math.max(1, st - 1);      /* (its old storeys: the ranges add form, never height, the main session 1 Dec) */
+    if (o === 'A'){ const b = range(s, 0, 0, w, Math.min(4, d*.28), hi, 'x', C, {lit: true}); range(s, 0, 0, 3.4, d, lo, 'y', C, {lit: true}); range(s, w - 3.4, 0, w, d, lo, 'y', C, {lit: true}); s.push(box(3.4, Math.min(4, d*.28), 0, w - 3.4, d - fd, 1, 'stone', {noShadow: true, noLine: true}));      /* (the yard paved: never a room's floor showing out of doors) */
+      const f = range(s, 3.4, d - fd, w - 3.4, d, hi, 'x', C, {lit: true, arch: true}), ax = Math.max(3.6, Math.min(w - 5.4, frontAt(w, w/2) - .9)); s.push(box(ax, d - .02, 0, ax + 1.8, d + .03, 30, 'dark', {noLine: true}), box(ax - .12, d, 30, ax + 1.92, d + .1, 34, C.trim));
       arcade(s, 3.6, ax - .2, d, SZ, C); arcade(s, ax + 2, w - 3.6, d, SZ, C); for (let x = 3.8; x < w - 3.8; x += 2.4) dormer(s, x, d - .5, f.top + 6, C); sign(s, ax - .3, d + .2, 52, C); chimney(s, 1.4, 1.2, b.top, b.R + 8, C); chimney(s, w - 1.8, 1.2, b.top, b.R + 8, C);
       X.doors = X.doors.filter(q => q.side !== 'A'); }
-    else { const tw = w >= 7 ? 2.4 : 0; range(s, 0, 0, w, d - fd, 2, 'x', C, {lit: true}); bays(s, 0, w - tw, d - fd, d, C, {min: 2, max: 3, seed: 2, lit: true}); if (tw) tower(s, w - 1.2, d - 1.2, 1.1, 118, 168, C); sign(s, Math.min(w - tw - .4, frontAt(w, 1) + .8), d + .2, 54, C); }
+    else { const tw = w >= 7 ? 2.4 : 0; range(s, 0, 0, w, d - fd, lo, 'x', C, {lit: true}); bays(s, 0, w - tw, d - fd, d, C, {min: hi, max: hi, seed: 2, lit: true}); if (tw) tower(s, w - 1.2, d - 1.2, 1.1, 118, 168, C); sign(s, Math.min(w - tw - .4, frontAt(w, 1) + .8), d + .2, 54, C); }
     doors(s, C, w, d, .5); return s; };
   // a shop: A a stone arcade on the street (the goods in its arches), a jettied storey over it and a bay window, the house behind; B a gable to the street with its shutters let down as a counter and a hanging sign, a yard wall
-  M.shop = (C, o, w, d) => { const s = [], fd = Math.min(4, d*.45);
-    if (o === 'A'){ range(s, 0, 0, w, d - fd, 3, 'x', C); range(s, 0, d - fd, w, d, 2, 'x', C, {arch: true}); arcade(s, 0, w, d, SZ, C); for (let x = .45; x < w - .4; x += .8) s.push(box(x, d - .06, 4, x + .36, d + .16, 9, C.sign));
+  M.shop = (C, o, w, d, v, st) => { const s = [], fd = Math.min(4, d*.45), hi = Math.max(1, st), lo = Math.max(1, st - 1);
+    if (o === 'A'){ range(s, 0, 0, w, d - fd, hi, 'x', C); range(s, 0, d - fd, w, d, lo, 'x', C, {arch: true}); arcade(s, 0, w, d, SZ, C); for (let x = .45; x < w - .4; x += .8) s.push(box(x, d - .06, 4, x + .36, d + .16, 9, C.sign));
       const bx = w*.5 - .5; s.push(box(bx, d + .16, SZ + 6, bx + 1, d + .55, SZ + 22, C.wall), box(bx + .06, d + .54, SZ + 8, bx + .94, d + .56, SZ + 20, 'lampglass', {noLine: true, glass: true}), gable(bx - .05, d + .1, bx + 1.05, d + .6, SZ + 22, SZ + 30, 'y', C.roof)); }
-    else { const left = frontAt(w, w) > w/2, gw = Math.min(w*.62, 4.2), g0 = left ? 0 : w - gw; range(s, g0, 0, g0 + gw, d, 3, 'y', C); const r0 = left ? gw : 0, r1 = left ? w : w - gw;
-      if (r1 - r0 > .8){ const ox = left ? r1 - .2 : r0; s.push(box(r0, d - .3, 0, r1, d - .1, 14, C.base), box(ox, d - fd, 0, ox + .2, d - .1, 14, C.base)); range(s, r0, 0, r1, d - fd, 2, 'x', C); }      /* (the yard's low wall along the street and its end, the yard open behind it) */
+    else { const left = frontAt(w, w) > w/2, gw = Math.min(w*.62, 4.2), g0 = left ? 0 : w - gw; range(s, g0, 0, g0 + gw, d, hi, 'y', C); const r0 = left ? gw : 0, r1 = left ? w : w - gw;
+      if (r1 - r0 > .8){ const ox = left ? r1 - .2 : r0; s.push(box(r0, d - fd, 0, r1, d - .1, 1, 'stone', {noShadow: true, noLine: true}), box(r0, d - .3, 0, r1, d - .1, 14, C.base), box(ox, d - fd, 0, ox + .2, d - .1, 14, C.base)); range(s, r0, 0, r1, d - fd, lo, 'x', C); }      /* (the yard paved) */      /* (the yard's low wall along the street and its end, the yard open behind it) */
       s.push(box(g0 + .3, d, 6, g0 + gw - .3, d + .5, 9, C.frame), box(g0 + .3, d - .01, 9, g0 + gw - .3, d + .02, 22, 'dark', {noLine: true}), box(g0 + .3, d, 22, g0 + gw - .3, d + .3, 25, C.frame)); for (let x = g0 + .45; x < g0 + gw - .4; x += .4) s.push(box(x, d + .06, 9, x + .22, d + .4, 12, C.sign)); sign(s, left ? g0 + gw - .15 : g0 + .15, d + .1, 50, C); }
     doors(s, C, w, d); return s; };
   // a temple: a nave down its length with lower aisles, buttresses and tall windows; A a tower with a spire at its front; B a round apse to the street and a squat crossing tower
@@ -136,7 +136,15 @@ export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, K} = P; let 
       for (const z of [84, 108]) s.push(ax === 'y' ? box(cx - .3, y1 - .02, z, cx + .3, y1 + .02, z + 16, 'dark', {noLine: true}) : box(x1 - .02, cy - .3, z, x1 + .02, cy + .3, z + 16, 'dark', {noLine: true}));
       s.push(polyOf([[0, 0, -1, -130]].concat([[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => { const hw = (tw + .05)*K, n = n3([a*90, b*90, hw]); return [n[0], n[1], n[2], n[0]*cx*K + n[1]*cy*K + n[2]*220]; })), [x0 - .05, y0 - .05, 130, x1 + .05, y1 + .05, 220], C.roof)); }
     else { const [cx, cy] = ax === 'y' ? [nv + nw/2, ne] : [ne, nv + nw/2]; s.push(cyl(cx, cy, nw/2 - .02, 0, 62, C.base), ...steeple(cx, cy, nw/2 + .1, 62, 92, C.roof)); const [tx, ty] = ax === 'y' ? [nv + nw/2, ne*.4 + 1.4] : [ne*.4 + 1.4, nv + nw/2]; s.push(box(tx - 1.4, ty - 1.4, top - 4, tx + 1.4, ty + 1.4, top + 34, C.base)); tower(s, tx, ty, .01, top + 34, top + 34, C, false); }
-    doors(s, C, w, d, .8, 30); return s; };
+    { const ch = S - (nv + nw + al) > .6, v = ch ? S : nv + nw + al, zt = ch ? 22 : 32, cols = ['cblue', 'cred', 'gold'];      /* (on the outermost wall: the chapels' when they stand in front of the aisle) */      /* (stained glass: tall lancets between the buttresses, each in leaded colours, its pointed head) */
+      for (let u = .8; u < ne - .9; u += 1.6){ const a = u + .55, [x0, y0, x1, y1] = at(a, v - .02, a + .42, v + .03); s.push(box(x0, y0, 6, x1, y1, zt, 'dark', NL));
+        for (let k = 0; k < 3; k++){ const [p0, q0, p1, q1] = at(a + .04 + k*.12, v + .02, a + .14 + k*.12, v + .035); s.push(box(p0, q0, 8, p1, q1, zt - 3, cols[(k + Math.round(u)) % 3], {noLine: true, glass: true})); } }
+      const [ex, ey] = ax === 'y' ? [nv + nw/2, ne] : [ne, nv + nw/2], EW = nw*.36;
+      { const fb = (a0, a1, z0, z1, m, q) => ax === 'y' ? box(ex + a0, ey - .02, z0, ex + a1, ey + .03, z1, m, q) : box(ex - .02, ey + a0, z0, ex + .03, ey + a1, z1, m, q);      /* (the great window in its end: three tall leaded lights under one dressed head) */
+        s.push(fb(-EW/2 - .08, EW/2 + .08, 41, 74, C.trim)); for (let k = 0; k < 3; k++){ const a = -EW/2 + k*EW/3; s.push(fb(a + .03, a + EW/3 - .03, 44, 68 + (k === 1 ? 3 : 0), 'dark', NL), fb(a + .06, a + EW/3 - .06, 46, 66 + (k === 1 ? 3 : 0), cols[k], {noLine: true, glass: true})); } } }
+    doors(s, C, w, d, .8, 30);
+    for (const q of X.doors){ const a = q.at, ry = 7.8, r = (p, e) => q.side === 'A' ? [a, d + e, p] : [w + e, a, p]; s.push(rod(r(30, .02), r(30, .1), ry + 2, C.trim), rod(r(30, .03), r(30, .11), ry, 'dark', NL)); }      /* (the door's round head in its voussoirs) */
+    return s; };
   // a guildhall: A the great hall raised on an open arcade (the market under it), a clock gable to the street; B a stone hall with a stepped gable to the street and a corner turret
   M.guildhall = (C, o, w, d) => { const s = [];
     if (o === 'A'){ const fd = Math.min(4, d*.45), f = range(s, 0, d - fd, w, d, 2, 'x', C, {arch: true}); arcade(s, 0, w, d, SZ, C); if (d - fd > 1) range(s, 0, 0, w, d - fd, 3, 'x', C);      /* (the hall over its open arcade on the street, the house behind) */
