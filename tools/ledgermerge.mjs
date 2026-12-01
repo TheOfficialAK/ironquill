@@ -1,4 +1,4 @@
-// Resolves conflict hunks in docs/roadmap-ledger.md: each line by ID keeps its most advanced status (built > partly > missing), ours on a tie.
+// Resolves conflict hunks (and lines repeated by an auto-merge) in docs/roadmap-ledger.md: each line by ID keeps its most advanced status (built > partly > missing), ours on a tie.
 // node tools/ledgermerge.mjs [file]
 import fs from 'node:fs';
 const file = process.argv[2] || 'docs/roadmap-ledger.md';
@@ -18,4 +18,10 @@ for (const l of fs.readFileSync(file, 'utf8').split('\n')) {
   (mode === 1 ? ours : mode === 2 ? theirs : out).push(l);
 }
 if (mode) throw new Error('unclosed conflict');
+// a line both sides added in different places: one line, its most advanced status, where it first stood
+const best = new Map();
+for (const l of out) if (/^[A-Z][\w-]* \| /.test(l)) { const b = best.get(id(l)); if (!b || st(l) > st(b)) best.set(id(l), l); }
+const done = new Set();
+for (let i = 0; i < out.length; i++) { const l = out[i]; if (!/^[A-Z][\w-]* \| /.test(l)) continue;
+  if (done.has(id(l))) { out.splice(i--, 1); continue; } done.add(id(l)); out[i] = best.get(id(l)); }
 fs.writeFileSync(file, out.join('\n'));
