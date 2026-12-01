@@ -38,28 +38,40 @@ def redraw(name):
     lit = lambda x, y: (x - 1, y) in edge or (x, y - 1) in edge or (x - 1, y - 1) not in M
     shd = lambda x, y: (x + 1, y) in edge or (x, y + 1) in edge
     surf = SURF.get(fam, 'hide'); key = fam + ('_' + name.split('_')[2] if fam == 'bound' and len(name.split('_')) > 2 else '')
+    big = W > 30 or Hh > 40
+    def dist(x, y, sx, sy):                                        # how far in from the edge on that side (1, 2 or more)
+        return 1 if (x + sx, y) not in I or (x, y + sy) not in I else 2 if (x + 2*sx, y) not in I or (x, y + 2*sy) not in I else 3
+    PALE_OK = fam in ('rime', 'wraith', 'lightless', 'bound', 'fey')      # white is their own flesh, not steel
+    fur = name[:3] == 'mq_' or fam in ('beast', 'crag')
     for (x, y) in I:
         c = px[x, y]
         if c[3] < 200: continue
         h, s, v = hsv(c)
         if v > .92 and s > .45: continue                            # what already glows keeps its glow
+        dl, dr = dist(x, y, -1, -1), dist(x, y, 1, 1)
         k = 1.
-        if lit(x, y) and not shd(x, y): k = 1.2                    # the rim of light, from the upper left
-        elif shd(x, y) and not lit(x, y): k = .74                    # and the deeper shade opposite
+        if dl == 1 and dr > 1: k = 1.32                             # the rim of light, a full step, from the upper left
+        elif dl == 2 and big and dr > 2: k = 1.14
+        if dr == 1 and dl > 1: k = .6                               # the deeper shade opposite
+        elif dr == 2 and big and dl > 2: k = .8
+        if not PALE_OK and s < .12 and v > .66 and not (surf == 'bone' and .05 < h < .17):
+            q[x, y] = tone(c, 1. if dl == 1 or (x + 1, y) not in I else .6); continue    # steel forged: dark, its edge alone bright
         hsh = (x*73856093 ^ y*19349663) & 1023
-        if surf == 'bone' and s < .35 and v > .5 and ((x + 2*y) % 5 == 0 and hsh % 2 == 0): k *= .7                                     # hairline cracks
-        elif surf == 'stone' and s < .3 and ((x*3 + y) % 7 == 0 or hsh % 17 == 0): k *= .68                                    # fissures and chips
-        elif surf == 'bark' and .03 < h < .14 and x % 3 == 1 and hsh % 4: k *= .82                                                    # the grain running down
+        if surf == 'bone' and v > .45 and (x - 2*y) % 7 == 0 and (x + y) % 5 < 2: k *= .55                 # cracks in the bone
+        elif surf == 'stone' and s < .35 and (((x + 2*y) % 9 == 0 and (x*y) % 3) or hsh % 13 == 0): k *= .55   # fissures
+        elif surf == 'stone' and s < .35 and (x + 2*y) % 9 == 1: k *= 1.15                                   # their lit lip
+        elif surf == 'bark' and .02 < h < .16: k *= .7 if x % 3 == 1 else 1.12 if x % 3 == 2 else 1.     # grain, a lit ridge beside each groove
+        elif fur and ((x + y)//2 + hsh) % 4: k *= 1.18 if (x - y) % 4 == 0 else .78 if (x - y) % 4 == 2 else 1.                      # fur in strokes, lit along each ridge
         elif surf == 'cloth':
             f = (x - W/2 + .3*(y - Hh/2))/3.2; t = f - int(f) if f >= 0 else f - int(f) + 1
-            k *= 1.1 if t < .2 else .86 if .55 < t < .78 else 1.
-        elif surf == 'hide' and hsh % 11 == 0: k *= .8                                                            # the hide's pores and scars
-        elif surf == 'spots' and hsh % 13 == 0: q[x, y] = tone(c, 1.35, .02); continue
-        elif surf == 'barnacle' and hsh % 19 == 0: q[x, y] = H('#d8d0b8') + (255,); continue
-        elif surf == 'rot' and hsh % 15 == 0: q[x, y] = tone(H('#6a7a2a'), .9); continue
-        elif surf == 'frost' and hsh % 21 == 0: q[x, y] = (240, 250, 255, 255); continue
-        elif surf == 'shimmer' and hsh % 29 == 0: q[x, y] = tone(c, 1.4, .05); continue
-        elif surf in ('ember', 'vein') and s > .2 and ((x + y) % 7 == 0 and hsh % 5 == 0):
+            k *= 1.2 if t < .2 else .72 if .55 < t < .78 else 1.
+        elif surf == 'hide' and (hsh % 7 == 0 or (x + 3*y) % 11 == 0): k *= .72                                # pores, folds and scars
+        elif surf == 'spots' and hsh % 9 == 0: q[x, y] = tone(c, 1.45, .02); continue
+        elif surf == 'barnacle' and hsh % 11 == 0: q[x, y] = H('#d8d0b8') + (255,); continue
+        elif surf == 'rot' and hsh % 9 == 0: q[x, y] = tone(H('#6a7a2a'), .9); continue
+        elif surf == 'frost' and hsh % 13 == 0: q[x, y] = (240, 250, 255, 255); continue
+        elif surf == 'shimmer' and hsh % 17 == 0: q[x, y] = tone(c, 1.45, .05); continue
+        elif surf in ('ember', 'vein') and s > .2 and ((x + y) % 6 == 0 and hsh % 3 == 0):
             vc = VEIN.get(key, VEIN.get(fam, VEIN['bound'])); q[x, y] = (tone(vc, .95) if hsh % 2 else tone(vc, .75)); continue
         if k != 1.: q[x, y] = tone(c, k)
     # eye-fire: the face's eyes (small bright or dark marks in the head's upper part) burning in the family's colour
