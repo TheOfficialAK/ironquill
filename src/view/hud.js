@@ -719,7 +719,9 @@ export class Hud {
       if (h.downed){ g.fillStyle = 'rgba(18,16,24,.65)'; g.fillRect(x + 1, y + 1, 16, 16); }
       T(g, nm(h), x + 22, y, h.dead || h.grave ? RED : h.downed ? FAINT : CREAM);
       const FXL = effectsOf(run, h);
-      if (FXL.length){ const P = FX_SIZE + 1, room = bw - textWidth(nm(h)) - 4, fit = Math.max(1, Math.min(6, Math.floor(room/P))), more = FXL.length > fit ? FXL.length - (fit - 1) : 0, show = more ? FXL.slice(FXL.length - (fit - 1)) : FXL;      /* (what is on the hero, newest last, on the name's line in place of the level: the user, 30 Nov) */
+      const roomFx = bw - textWidth(nm(h)) - 4;
+      if (FXL.length && roomFx < FX_SIZE + 1){ /* (a name too long to leave a chip's room beside it: none drawn over it; what is on them is on their page, R7 the Pro Max's Bartholomew) */ }
+      else if (FXL.length){ const P = FX_SIZE + 1, room = roomFx, fit = Math.max(1, Math.min(6, Math.floor(room/P))), more = FXL.length > fit ? FXL.length - (fit - 1) : 0, show = more ? FXL.slice(FXL.length - (fit - 1)) : FXL;      /* (what is on the hero, newest last, on the name's line in place of the level: the user, 30 Nov) */
         let ex = x + 22 + bw - (show.length + (more ? 1 : 0))*P + 1; const x0 = ex; show.forEach(e => { drawFx(g, e, ex, y - 3); ex += P; });
         if (more){ g.fillStyle = '#121018'; g.fillRect(ex, y - 3, FX_SIZE, FX_SIZE); T(g, '+' + more, ex + FX_SIZE/2, y - 1, CREAM, 'center'); }
         fxRows.push({h, list: FXL, x0: x0 - 2, x1: x + 22 + bw + 2, y}); }
