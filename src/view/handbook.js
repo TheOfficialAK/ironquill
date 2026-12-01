@@ -426,7 +426,7 @@ export const HANDBOOK = [
     "TOMES AND DEEDS under COLLECTIONS on the Guild screen; a hero's page for the skills they know.",
     'tomes'),
   P('gear', 'Gear and the stash',
-    "Ten pieces a hero wears, common to ancestral, and keepsakes from the northern epics in slots of their own (one, a second at level 40, a third at 80); a hero wears up to the item power of their level plus 5.",
+    "Ten pieces a hero wears, common to ancestral, up to the item power of their level plus 5, and keepsakes in slots of their own.",
     [['slotList', "Tap a slot on a hero's page: the best for them first with its gain, then by where each piece is."],
      ['stashUpgrades', "The STASH shows whose upgrade each piece is; tap it for GIVE TO, KEEP FOR, SELL, SALVAGE or LOCK."],
      ['fitGear', "The Charter's GEAR sets how much the Steward fits; never over a piece you chose (ALLOW UPGRADES lets him)."],
