@@ -103,7 +103,7 @@ const MAT = {
   tanbark: {r: R5('#d88c5a', '#c07446', '#a25c36', '#80462a', '#5c3220')}, searock: {r: R5('#948b80', '#7a7268', '#625c56', '#4b4746', '#343136'), tex: 'rough'}, rnew: {r: R5('#f0e8d6', '#e2d8c0', '#c8bca2', '#a89c82', '#80765e'), tex: 'rough'},
   mortar: {r: R5('#b0a286', '#9c8e72', '#867a60', '#6e634e', '#524a3a'), tex: 'soil'}, moss: {r: R5('#94b45c', '#7a9a4a', '#5a7a36', '#44602a', '#30461e'), tex: 'leaf'},
   lime: {r: R5('#eee8da', '#dcd4c2', '#c2b8a2', '#a09682', '#746c5c'), tex: 'rough'},
-  bluetile: {r: R5('#a6b2c0', '#8492a6', '#66748a', '#4c586c', '#333c4c'), tex: 'tiles'}, browntile: {r: R5('#c27a52', '#a05c3a', '#7c442a', '#58301e', '#3a1e14'), tex: 'tiles'}, darktile: {r: R5('#64748e', '#4a5870', '#384256', '#282f40', '#1a1e2c'), tex: 'tiles'}, shingle: {r: R5('#b4a490', '#968670', '#78695a', '#5a4e44', '#3c342e')}, logs: {r: R5('#b88e62', '#9a7048', '#7c5634', '#5e3e24', '#3e2816'), tex: 'logs'}, whitewash: {r: R5('#ffffff', '#fdfcf9', '#f6f4ee', '#e8e4da', '#c6c0b2'), tex: 'patch'},      /* (R10b: a place's own roofs and limewash on the ranges, view/rangeart.js) */ petal: {r: R5('#ffeef4', '#f8d2e2', '#eab0c8', '#d08ea8', '#a86a88')},
+  bluetile: {r: R5('#a6b2c0', '#8492a6', '#66748a', '#4c586c', '#333c4c'), tex: 'tiles'}, browntile: {r: R5('#c27a52', '#a05c3a', '#7c442a', '#58301e', '#3a1e14'), tex: 'tiles'}, darktile: {r: R5('#64748e', '#4a5870', '#384256', '#282f40', '#1a1e2c'), tex: 'tiles'}, shingle: {r: R5('#b4a490', '#968670', '#78695a', '#5a4e44', '#3c342e')}, cinderstone: {r: R5('#64605e', '#504c4c', '#3e3b3d', '#2e2b2f', '#1d1b1f'), tex: 'block'}, cindertile: {r: R5('#565c68', '#424752', '#32363f', '#24272e', '#16181d'), tex: 'tiles'}, logs: {r: R5('#b88e62', '#9a7048', '#7c5634', '#5e3e24', '#3e2816'), tex: 'logs'}, whitewash: {r: R5('#ffffff', '#fdfcf9', '#f6f4ee', '#e8e4da', '#c6c0b2'), tex: 'patch'},      /* (R10b: a place's own roofs and limewash on the ranges, view/rangeart.js) */ petal: {r: R5('#ffeef4', '#f8d2e2', '#eab0c8', '#d08ea8', '#a86a88')},
   // knapped flint of the downs (iq-m5-276): blue-black cores, grey-white cortex at the edges
   flint: {r: R5('#dcdcdc', '#9a9aa8', '#6c6c7c', '#46465a', '#2c2c3a'), tex: 'rough'},
   gnarl: {r: R5('#8a7262', '#6e5a4a', '#584638', '#42342a', '#2a201a'), tex: 'grain'}};
@@ -247,8 +247,8 @@ function texIdx(m, x, y, z, n, i, sd){
    shadow line under the one above, tiles staggered each a tone of its own, a few odd, chipped or replaced; moss and lichen
    creeping up the shaded face from the eaves, soot round the stacks, rain streaks below some tiles, the eave's thick edge
    wavering. Thatch its own: strands down the slope, its courses, the liggers by the ridge. Returns [colour, level] */
-const ROOFT = {tile: [4, 6, .13, 'browntile'], browntile: [4, 6, .14, 'tile'], slate: [3, 7, .07, 'darktile'], bluetile: [3.5, 6, .1, 'slate'], darktile: [3, 7, .07, 'slate'], shingle: [3.5, 4, .16, 'newwood']};
-function roofPix(s, m, P, n, li, sd, soot){ const R = s.roof, ax = R.ax === 'x', x = P[0]/K, y = P[1]/K, z = P[2], rs = R.z1 - R.z0;
+const ROOFT = {cindertile: [3, 7, .09, 'darktile'], tile: [4, 6, .13, 'browntile'], browntile: [4, 6, .14, 'tile'], slate: [3, 7, .07, 'darktile'], bluetile: [3.5, 6, .1, 'slate'], darktile: [3, 7, .07, 'slate'], shingle: [3.5, 4, .16, 'newwood']};
+function roofPix(s, m, P, n, li, sd, soot, snowy){ const R = s.roof, ax = R.ax === 'x', x = P[0]/K, y = P[1]/K, z = P[2], rs = R.z1 - R.z0;
   let t, u, q;
   if (R.cone){ const [cx, cy, r] = R.cone; t = Math.max(0, Math.min(1, (R.z1 - z)/rs)); u = Math.atan2(y - cy, x - cx)*Math.max(.3, r*t)*16; q = t*Math.hypot(r*16, rs); }      /* (a spire or a turret's cone: courses round it, tiles along its girth) */
   else { t = Math.min(1, Math.abs((ax ? y : x) - R.a)/R.hw); u = (ax ? x : y)*16; q = t*Math.hypot(R.hw*16, rs); }
@@ -266,10 +266,12 @@ function roofPix(s, m, P, n, li, sd, soot){ const R = s.roof, ax = R.ax === 'x',
     if (v2 > .975 && f > .5 && fx > .5) L += 2;      // a chip
     if (hh(ti, 77, sd) < .1 && fx > .38 && fx < .62 && hh(ti, 78, sd) < t) L += 1;      // a rain streak run down from a tile
     if (t > .94 + .025*Math.sin(u*.27 + sd)) L += 1;      // the eave's edge, not ruler-straight
-    if (sh && t > .55 && hh(Math.floor(u/5), Math.floor(q/4), sd + 9) < (t - .55)*.5 && hh(Math.floor(u/2), Math.floor(q/2), sd + 10) < .7){ c = MAT.turf.r; L = Math.min(4, li + 1); }      // a little moss low on the shaded face
+    if (R.mat === 'cindertile' && hh(ti, 91, sd) < .3 && fx > .3 && fx < .7) L += 1;      // the soot town's slates streaked black down from tile to tile
+    if (!snowy && R.mat !== 'cindertile' && sh && t > .55 && hh(Math.floor(u/5), Math.floor(q/4), sd + 9) < (t - .55)*.5 && hh(Math.floor(u/2), Math.floor(q/2), sd + 10) < .7){ c = MAT.turf.r; L = Math.min(4, li + 1); }      // a little moss low on the shaded face
     else if (!sh && hh(Math.floor(u/2), Math.floor(q/2), sd + 13) < .003) c = MAT.grey.r; }      // a fleck of lichen in the sun
+  if (snowy && (R.mat === 'turf' || c === MAT.turf.r || c === MAT.grey.r)) c = R.mat === 'turf' || R.mat === 'thatch' ? MAT.shingle.r : m.r;      // (no moss or lichen where snow lies: between the snow, bare slate or a turf roof's bark edge)
   let col = pack(...c[at(L)]);
-  if (soot) for (const [sx, sy] of soot){ const d = Math.hypot(x - sx, y - sy); if (d < .9){ const k = (1 - d/.9)*.55; col = pack((col & 255)*(1 - k) + 26*k, ((col >> 8) & 255)*(1 - k) + 22*k, ((col >> 16) & 255)*(1 - k) + 28*k); break; } }
+  if (soot) for (const [sx, sy, sr = .9] of soot){ const d = Math.hypot(x - sx, y - sy); if (d < sr){ const k = (1 - d/sr)*.55; col = pack((col & 255)*(1 - k) + 26*k, ((col >> 8) & 255)*(1 - k) + 22*k, ((col >> 16) & 255)*(1 - k) + 28*k); break; } }
   return [col, at(L)]; }
 /* paints a model (a list of solids over a w x h footprint) into a canvas, with its strips for depth sorting, its shadow
    and the points its water jets and smoke come from */
@@ -314,8 +316,8 @@ export function* paintModelSteps(md){
     const x = P[0]/K, y = P[1]/K, z = P[2];
     if (m.tex === 'flowers' && n[2] > .6 && hh(Math.floor(x*16), Math.floor(y*16), 11) < .42){ const c = FLOWERS[Math.floor(hh(Math.floor(x*16/2), Math.floor(y*16/2), 5)*FLOWERS.length)]; buf[i] = pack(c[0]*(li < 2 ? 1 : .82), c[1]*(li < 2 ? 1 : .82), c[2]*(li < 2 ? 1 : .82)); lvl[i] = li; continue; }
     if (s.dots && hh(Math.floor(x*16/1.5), Math.floor(y*16/1.5) + Math.floor(z/1.5)*7, 13) < s.dots[1]){ const c = MAT[s.dots[0]].r[li < 2 ? 1 : 2]; buf[i] = pack(...c); lvl[i] = li; continue; }
-    if (md.snowcap && n[2] > .62 && !s.noSnow && s.m !== 'water' && hh(Math.floor(x*16/4), Math.floor(y*16/4) + Math.floor(z/3)*5, 17) < .94){ const c = MAT.snow.r[li < 2 ? 1 : li < 3 ? 2 : 3]; buf[i] = pack(...c); lvl[i] = li; continue; }      // snow lying on it (iq-m5-336k)
-    if (s.roof){ const [cl, lv] = roofPix(s, m, P, n, li, sd, md.soot); buf[i] = cl; lvl[i] = lv; continue; }
+    if (md.snowcap && n[2] > (s.roof ? .5 : .62) && !s.noSnow && s.m !== 'water' && hh(Math.floor(x*16/4), Math.floor(y*16/4) + Math.floor(z/3)*5, 17) < (s.roof ? .985 : .94)){ const c = MAT.snow.r[li < 2 ? 1 : li < 3 ? 2 : 3]; buf[i] = pack(...c); lvl[i] = li; continue; }      // snow lying on it (iq-m5-336k)
+    if (s.roof){ const [cl, lv] = roofPix(s, m, P, n, li, sd, md.soot, md.snowcap); buf[i] = cl; lvl[i] = lv; continue; }
     li = Math.max(0, Math.min(4, texIdx(m, x, y, z, n, li, sd))); lvl[i] = li; buf[i] = pack(...m.r[li]); }
   // the outline: the edge of the silhouette darkest, a nearer part's edge over a farther one a step darker
   const out = new Uint32Array(buf);

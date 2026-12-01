@@ -9,7 +9,7 @@ export const COUNTRIES = {
   coast: {name: 'the Coast', wall: 'lime', frame: 'dark', base: 'pale', roof: 'slate', trim: 'pale', chim: 'pale', sign: 'cblue', snow: false, jetty: false},
   north: {name: 'the North', gend: 'logs', wall: 'logs', frame: 'dark', base: 'rstone2', roof: 'shingle', trim: 'rstone3', chim: 'rstone2', sign: 'crimson', snow: true, jetty: false, logs: true, dragon: true},
   fen: {name: 'the Fens', wall: 'plaster', frame: 'wood', base: 'stone', roof: 'thatch', trim: 'stone', chim: 'brick', sign: 'cgreen', snow: false, jetty: false},
-  cinder: {name: 'the Cinder Reach', wall: 'basalt', frame: 'dark', base: 'basalt', roof: 'darktile', trim: 'trimstone', chim: 'basalt', sign: 'cred', snow: false, jetty: false, shutters: 'iron', smoke: 1}};
+  cinder: {name: 'the Cinder Reach', wall: 'cinderstone', frame: 'dark', base: 'cinderstone', roof: 'cindertile', trim: 'basalt', chim: 'cinderstone', sign: 'cred', snow: false, jetty: false, shutters: 'iron', smoke: 1, grime: 1.9}};
 export const KINDS = ['house', 'inn', 'shop', 'temple', 'guildhall', 'greathall'];
 export const SZ = 28;      // a storey
 export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, ell, K} = P; let X = {doors: [], chim: [], soot: []};
@@ -40,7 +40,7 @@ export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, ell, K} = P;
     for (let i = 0; i <= ny; i++){ const y = y0 + (y1 - y0)*i/ny; s.push(box(x1, y - t, z0, x1 + .04, y + t, z1, C.frame)); }
     for (const z of [z0, (z0 + z1)/2, z1 - 1.5]) s.push(box(x0, y1, z, x1, y1 + .045, z + 1.5, C.frame), box(x1, y0, z, x1 + .045, y1, z + 1.5, C.frame));
     s.push(rod([x0 + .06, y1 + .03, z0 + 1], [x0 + .55, y1 + .03, (z0 + z1)/2], .7, C.frame), rod([x1 - .06, y1 + .03, z0 + 1], [x1 - .55, y1 + .03, (z0 + z1)/2], .7, C.frame)); };
-  const chimney = (s, x, y, z0, z1, C) => { z1 += Math.round(hh(Math.round(x*13), Math.round(y*7))*10) + 4; s.push(box(x, y, z0, x + .38, y + .38, z1, C.chim), box(x - .05, y - .05, z1, x + .43, y + .43, z1 + 2.5, C.trim), cyl(x + .12, y + .19, .07, z1 + 2.5, z1 + 7, 'tile'), cyl(x + .27, y + .19, .07, z1 + 2.5, z1 + 6, 'tile')); X.chim.push([x + .19, y + .19, z1 + 7, C.smoke || 0]); X.soot.push([x + .19, y + .19]); };      /* (stone stacks of their own heights, capped, two pots) */
+  const chimney = (s, x, y, z0, z1, C) => { z1 += Math.round(hh(Math.round(x*13), Math.round(y*7))*10) + 4; s.push(box(x, y, z0, x + .38, y + .38, z1, C.chim), box(x - .05, y - .05, z1, x + .43, y + .43, z1 + 2.5, C.trim), cyl(x + .12, y + .19, .07, z1 + 2.5, z1 + 7, 'tile'), cyl(x + .27, y + .19, .07, z1 + 2.5, z1 + 6, 'tile')); X.chim.push([x + .19, y + .19, z1 + 7, C.smoke || 0]); X.soot.push([x + .19, y + .19, C.grime || .9]); };      /* (stone stacks of their own heights, capped, two pots) */
   const dormer = (s, x, y, z, C) => { s.push(box(x, y - .6, z - 6, x + .46, y + .36, z + 10, C.wall), box(x + .1, y + .35, z + 2, x + .36, y + .37, z + 8, 'glass', {noLine: true, glass: true})); roofOn(s, x - .06, y - .6, x + .52, y + .42, z + 10, z + 19, 'y', C, {noEnd: true}); };      /* (lit cheeks either side, its own little gabled roof and ridge) */
   const sign = (s, x, y, z, C) => s.push(rod([x, y, z], [x, y + .55, z], .8, 'iron'), box(x - .025, y + .24, z - 10, x + .025, y + .54, z - 1, C.sign), box(x - .035, y + .22, z - 10.5, x + .035, y + .56, z - 9.5, C.frame));
   /* the sim's doors (side A the front, B the east end), each under its lintel; w, h its size */
@@ -70,7 +70,7 @@ export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, ell, K} = P;
      painter, view/propart.js roofPix), its end in the walls' stuff under the verge, a lit ridge cap sagging a pixel or two,
      the hip lines capped where it is half-hipped, carved bargeboards and a finial on the gable seen, a thatch's thick eave
      and ridge roll, snow on the ridge in the north */
-  const CAP = {turf: 'turf', tile: 'tanbark', browntile: 'tile', slate: 'grey', bluetile: 'grey', darktile: 'grey', thatch: 'thatch', shingle: 'newwood'}, NL = {noLine: true};      /* (a ridge cap lit, a shade lighter than its roof, never outlined dark) */
+  const CAP = {cindertile: 'basalt', turf: 'turf', tile: 'tanbark', browntile: 'tile', slate: 'grey', bluetile: 'grey', darktile: 'grey', thatch: 'thatch', shingle: 'newwood'}, NL = {noLine: true};      /* (a ridge cap lit, a shade lighter than its roof, never outlined dark) */
   const roofOn = (s, x0, y0, x1, y1, z0, z1, ax, C, o = {}) => { const h = {h0: o.h0, h1: o.h1}, th = C.roof === 'thatch', cap = CAP[C.roof] || 'grey', X1 = ax === 'x' ? x1 : y1, X0 = ax === 'x' ? x0 : y0, a = ax === 'x' ? (y0 + y1)/2 : (x0 + x1)/2, hw = (ax === 'x' ? y1 - y0 : x1 - x0)/2;
     const P = (u, v, z) => ax === 'x' ? [u, v, z] : [v, u, z], rs = z1 - z0, sl = rs/(hw*K), run = f => rs*f/sl/K;
     s.push(gable(x0, y0, x1, y1, z0, z1, ax, C.roof, h));
@@ -84,7 +84,8 @@ export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, ell, K} = P;
       if (hw > .7){ const zw = z0 + rs*.28, [wx, wy] = ax === 'x' ? [ee - .02, a] : [a, ee - .02]; s.push(ax === 'x' ? box(wx, wy - .14, zw, wx + .03, wy + .14, zw + 9, 'glass', {noLine: true, glass: true}) : box(wx - .14, wy, zw, wx + .14, wy + .03, zw + 9, 'glass', {noLine: true, glass: true})); }      /* (a little window lights the loft in the gable) */
       const [fx, fy] = ax === 'x' ? [ee, a] : [a, ee];
       if (C.dragon){ const lw = Math.min(.5, hw*.5), lz = zt + 9;      /* (the north's crossed bargeboards run on past the apex into carved dragon heads, snouts out) */
-        for (const sg of [-1, 1]){ s.push(rod(P(ee, a, zt), P(ee, a + sg*lw, lz), .9, C.frame, NL), rod(P(ee, a + sg*lw, lz), P(ee, a + sg*(lw + .2), lz - 2), .8, C.frame, NL), rod(P(ee, a + sg*lw, lz + 1), P(ee, a + sg*(lw - .06), lz + 4), .5, C.frame, NL)); } }
+        for (const sg of [-1, 1]){ const hd = P(ee, a + sg*(lw + .06), lz + 2), [rx, ry] = ax === 'x' ? [.05, .16] : [.16, .05];      /* (a carved head: the neck, the head's swell, its snout out and the crest curling back) */
+          s.push(rod(P(ee, a, zt), P(ee, a + sg*lw, lz), 1.3, C.frame, NL), ell(...hd, rx, ry, 3.2, C.frame, NL), rod(hd, P(ee, a + sg*(lw + .34), lz), 1.3, C.frame, NL), rod(hd, P(ee, a + sg*(lw - .1), lz + 7), 1.1, C.frame, NL), rod(P(ee, a + sg*(lw - .1), lz + 7), P(ee, a + sg*(lw - .2), lz + 5), .9, C.frame, NL)); } }
       else s.push(box(fx - .04, fy - .04, zt - 7, fx + .04, fy + .04, zt + 2, C.frame), box(fx - .07, fy - .07, zt - 8, fx + .07, fy + .07, zt - 6, C.frame)); }      /* (a short finial and the pendant under the apex) */
     if (C.snow) s.push(rod(P(r0, a, z1 + 1.4), P(r1, a, z1 + 1.4), rr + 1.2, 'snow')); };
   const range = (s, x0, y0, x1, y1, n, ax, C, o = {}) => { const across = ax === 'x' ? y1 - y0 : x1 - x0;
@@ -204,7 +205,8 @@ export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, ell, K} = P;
   /* the solids of a kind, a country and an option on a footprint w by d: x {doors [{side, at}], v (its own variety), st (storeys), roof (a material)} */
   return (kind, land, o, w, d, x = {}) => { X = {doors: x.doors || [], chim: [], soot: [], d, svc: x.svc, v: x.v || 0}; const C = Object.assign({}, COUNTRIES[land] || COUNTRIES.heart);
     for (const k of ['wall', 'base', 'roof']) if (x[k]) C[k] = x[k];
-    if (land === 'north' && (x.v || 0) % 3 === 0) C.roof = 'turf';      /* (a third of the north's roofs turf over birch bark) */
+    if (land === 'north' && (x.v || 0) % 3 === 0) C.roof = 'turf';
+    if (land === 'cinder'){ for (const k of ['wall', 'base']) if (C[k] === 'basalt' || C[k] === 'stone') C[k] = 'cinderstone'; if (C.roof !== 'thatch') C.roof = 'cindertile'; }      /* (the soot town: its own blackened stone and near-black slate, whatever the plan's stone)*/      /* (a third of the north's roofs turf over birch bark) */
     if ('winter' in x) C.snow = !!x.winter;      /* (snow on the ridges by the month, view/buildart.js winterOf; deep winter lies on every slope, md.snowcap) */      /* (the place's own walls and roofs: Saltmere's whitewash under blue and red, never one country's grey) */
     const solids = M[kind](C, o, w, d, x.v || 0, x.st || 2);
     for (const q of solids){ const b = q.bb; if (Math.min(b[3] - b[0], b[4] - b[1]) < .2 || b[5] - b[2] < 3) q.noShadow = true; }      /* (panes, sills, posts and rails cast no sun shadow worth the test: the walls and roofs do) */
