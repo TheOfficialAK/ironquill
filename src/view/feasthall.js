@@ -90,7 +90,7 @@ export function feastHall(L, ctx){ const out = []; if (!FEAST_HALL.on) return ou
            people are seated on them"): a standard or brazier against the wall behind a chair moved out to flank the board's
            ends, so every chair is reached from behind and sat in squarely; kept behind the chairs in the draw (their dk) */
         { const by = cy - 1, behind = d.props.filter(p => !p.r3 && Math.floor(p.y) === by && Math.floor(p.x) >= x0 && Math.floor(p.x) < x0 + n);
-          const open = x => { const i = by*W + x; return x > 0 && x < W - 1 && d.tiles[i] === 1 && !d.block[i] && !d.props.some(q => !q.r3 && Math.floor(q.x) === x && Math.floor(q.y) === by); };
+          const open = x => { const i = by*W + x;      /* (never a kept cell: the treasure room's door comes through the back wall there, RAID-HALL) */ return x > 0 && x < W - 1 && d.tiles[i] === 1 && !d.block[i] && !keep.has(i) && !d.props.some(q => !q.r3 && Math.floor(q.x) === x && Math.floor(q.y) === by); };
           const ends = [x0 + n + 1, x0 - 4, x0 + n + 2, x0 - 5, x0 + n + 3].filter(open);      /* (clear of the ways in behind the chairs at either end of the board and past the family's side table) */
           for (const p of behind){ const i = by*W + Math.floor(p.x); d.block[i] = 0; if (ctx.used) ctx.used[i] = 0; const x = ends.shift();
             if (x == null){ p.r3 = true; p.off = true; continue; }      /* (no room left at the ends: it stands down, its fire out with it) */

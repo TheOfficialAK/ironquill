@@ -292,7 +292,7 @@ export const TOPICS = [
   {id: 'elder_north', feat: ['r8-elders'], where: 'town,hall,camp', w: 1.1,
     live: (g, o) => { const L = ((g.realm && g.realm.beasts && g.realm.beasts.list) || []).filter(b => !b.gone && ELDER_KEY[b.kind]); const b = L[0]; if (!b) return null;
       return {k: ELDER_KEY[b.kind], place: placeName(b.near) || 'the roads'}; },
-    say: L('ram|tense|Rocks came down on the pass road near {place}. Nobody saw the ram. Everyone heard it.', 'ram|awed|They say his horns are wider than a cart. The shepherds have stopped laughing about it.', 'ram|wry|A sheep. We are being hunted by a sheep.',
+    say: L('ram|tense|Rocks fell on the pass road near {place}. Nobody saw the ram. Everyone heard it.', 'ram|awed|His horns are wider than a cart, they say. The shepherds have stopped laughing.', 'ram|wry|A sheep. We are being hunted by a sheep.',
       'tusk|grim|Old Tusk walked through the sledge camp near {place} like it was not there.', 'tusk|awed|The snow out there shakes when he walks. You feel it before you see him.', 'tusk|tense|Hunters have been chasing that beast for longer than any of us have been alive.',
       'elk|awed|Lightning in a clear sky near {place}. The foresters say that is the elk.', 'elk|tense|It is the dry woods I worry about. One strike and the whole weald goes up.', 'elk|wry|Lovely animal. Throws thunder. Let us not go near it.',
       'serpent|grim|Boats are staying in near {place}. Something big is in the water.', 'serpent|tense|The ice cracked under a whole sledge team. That was no thaw.', 'serpent|awed|Someone saw its back break the water. Longer than the jetty, they said.'),
@@ -300,7 +300,7 @@ export const TOPICS = [
       ['elk|Do we fight it in the trees?', 'Not if we can help it. Lightning likes the tallest thing near it.'], ['serpent|How do you fight something under the ice?', 'Stand where the ice is thick. Make it come up to us.'],
       ['tusk|tense|What if it charges the healer?', 'Then we get in its way. Everyone, all at once.']),
     folk: L('ram|My brother says the pass is shut again. Rocks everywhere.', 'tusk|The old hunters drink to Old Tusk every winter. None of them hunt him any more.', 'elk|Keep the hay wet. If the thunder elk comes, the barns go first.', 'serpent|Nobody fishes past the skerries now.'),
-    keeper: L('ram|No herds through the pass this month. Blame the big ram.', 'tusk|There\'s ivory on my wall from a hunter who tried for Old Tusk. He did not come back for it.', 'elk|Two barns burned in the last storm. Clear sky, mind you.', 'serpent|No fish, no trade. That serpent is sitting on my living.'),
+    keeper: L('ram|No herds through the pass this month. Blame the big ram.', 'tusk|Ivory on my wall from a hunter who tried for Old Tusk. He never came back for it.', 'elk|Two barns burned in the last storm. Clear sky, mind you.', 'serpent|No fish, no trade. That serpent is sitting on my living.'),
     house: L('ram|The Steward says the northern passes are shut until the ram moves on.', 'serpent|tense|The Steward wants the sledge trains guarded. Something big is in the fjords.')},
   /* the north's own guilds (R8 N-RIV, sim/northrivals.js): the Rime Oath at Frostwold and the Starfall Claim Company, and a
      raid north waiting on the passes in winter */
@@ -707,7 +707,7 @@ export const TOPICS = [
       'record|proud|Floor {floor}. They are cutting it on the stone at the Foot.', 'record|eager|Floor {floor} is only where we stopped. Next time, higher.', 'record|wry|Floor {floor}, and my knees remember every one of them.',
       'warden|proud|We felled a warden of the Unending. We start further on now.', 'warden|awed|The warden\'s hall was nothing like the floors below it.', 'warden|grim|Every band has its warden. I would rather not think how many bands there are.'),
     ex: L(['on|How far now?', 'Far enough that the Foot is a rumour.'], ['record|Floor {floor}. Is that good?', 'Ask the other guilds. Then watch their faces.'], ['warden|Will the next warden be worse?', 'Worse, and it will know we are coming.']),
-    folk: L('record|The «G» went up the Unending to floor {floor}, they say. I can barely manage my own stairs.', 'warden|They say the «G» felled one of the tower\'s wardens.'),
+    folk: L('record|The «G» climbed the Unending to floor {floor}. I can barely manage my own stairs.', 'warden|They say the «G» felled one of the tower\'s wardens.'),
     keeper: L('record|Floor {floor}! You will want a strong drink and a stronger bed.', 'warden|A warden felled? That calls for the good bottle.'),
     house: L('record|The Steward has written floor {floor} in the new ledger, and underlined it twice.')},
   {id: 'climb_together', feat: ['r10-together'], where: 'town,hall,camp', w: .7,      /* a climb of several guilds: waiting in the room, on the stair together, a record shared, a rival higher (sim/waitroom.js, sim/climb.js, R10 U6) */

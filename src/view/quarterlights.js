@@ -58,8 +58,9 @@ export function lightQuarter(map, {L, R, c, rk, put, decorLamps}){
   if (V && V.doors && V.doors.length){ const D = V.doors, [, , dx, dy] = D[0], xs = D.map(q => q[0]), ys = D.map(q => q[1]), lo = dy ? Math.min(...xs) : Math.min(...ys), hi = dy ? Math.max(...xs) : Math.max(...ys);
     let nb = 0; for (const [x, y] of doorSpots(V).slice(2)){ if (nb >= 2) break; const along = dy ? x : y; if (along >= lo && along <= hi) continue; if (put('brazier', x, y, 0)){ nb++; placed.brazier++; } } }
   // lamp posts down the lanes once they are cleared (rank E), but not where the Treasury's own lamps stand
+  const byDoor = (x, y) => (L.bld || []).some(B => (B.doors || []).some(([dx, dy]) => Math.abs(dx - x) <= 1 && Math.abs(dy - y) <= 1));      /* (never in a doorway or before one: a lane's lamp landed on the chapel's door once the north lane was split, RAID-HALL) */
   const along = (lane, step, off, side) => { const [x0, y0, w, h] = lane, horiz = w >= h, len = horiz ? w : h; let n = 0;
-    for (let k = off; k < len; k += step){ const x = horiz ? x0 + k : side ? x0 + w : x0 - 1, y = horiz ? (side ? y0 + h : y0 - 1) : y0 + k; if (put('lamppost', x, y, 1)) n++; } return n; };
+    for (let k = off; k < len; k += step){ const x = horiz ? x0 + k : side ? x0 + w : x0 - 1, y = horiz ? (side ? y0 + h : y0 - 1) : y0 + k; if (!byDoor(x, y) && put('lamppost', x, y, 1)) n++; } return n; };
   if (rk >= 1 && !decorLamps) LANES.filter(([, , w, h]) => Math.max(w, h) >= 20).map(qmx(map.L && map.L.d).r).forEach((ln, k) => { placed.lane += along(ln, QLIGHTS.laneStep, QLIGHTS.laneOff + (k % 3), k % 2); });
   // round the square once it is paved (rank D): at its four corners
   const Q = R.court; if (Q && rk >= 2) for (const [x, y] of [[Q.x, Q.y], [Q.x + Q.w - 1, Q.y], [Q.x, Q.y + Q.h - 1], [Q.x + Q.w - 1, Q.y + Q.h - 1], [Q.x, Q.y + 4], [Q.x + Q.w - 1, Q.y + 4]]){ if (placed.square >= 4) break; if (put('lamppost', x, y, 1)) placed.square++; }
