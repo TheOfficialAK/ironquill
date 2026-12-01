@@ -223,6 +223,20 @@ export class WarView {
    broken one hangs torn; the head turns down to his breath's mark and up on a roar, cracked and grey once the jaw breaks;
    all four legs walk as he moves; the tail lashes on its move, its club gone to a glowing stump once broken; the flanks
    breathe; the Unbound's parts lava-cracked with the heart cage burning in the chest. */
+/* the rest of him under attack (the user, 1 Dec): other guilds' parties and the militia round the parts the Company is not
+   fighting, striking, shooting, casting and thrown back; seeded by their slot and the clock, the view's alone (no damage,
+   no bar moves: only the Company's own blows count, sim/war.js) */
+const SWARM = [[-300, 4, 'tail'], [-235, 12, 'tail'], [-150, 16, 'tail'], [-60, 20, 'wingL'], [20, 22, 'wingR'], [150, 14, 'claws'], [205, 20, 'claws'], [-360, 40, 'wingL'], [300, 46, 'jaw'], [-200, 52, 'wingR']];
+const SW_FIG = ['knight', 'militia', 'spear', 'crossbow'], SW_COL = ['#7a2a8a', '#2a7a4a', '#a06a20', null, '#3a5a9a'];
+function swarm(g, A, W, gx, gy, z, face, now){ const k = z*ASH_K, far = z < .25, aim = W.strike;      /* (drawn whole down to a pinched-out view of all of him) */
+  SWARM.forEach(([dx, dy, part], i) => { if (part === aim || A.parts[part] && A.parts[part].broken && part !== 'tail') return;
+    const ph = (now*.13 + i*.37) % 1, thrown = ph < .1 ? Math.sin(ph/.1*Math.PI) : 0, lunge = Math.sin(now*3 + i*1.7)*3, away = dx < 0 ? -1 : 1;
+    const sx = gx + face*(dx + away*thrown*40)*k + face*(-away)*lunge*k*.2, sy = gy + dy*k - thrown*24*k, nm = SW_FIG[i % 4], col = SW_COL[i % 5];
+    if (far){ g.fillStyle = col || '#8a9a6a'; const s = Math.max(1.5, 3*z); g.fillRect(sx - s/2, sy - s*2, s, s*2); return; }
+    drawFigArt(g, nm, sx, sy, z, face*(dx > 0 ? -1 : 1), col, 0);
+    const hx = gx + face*(dx*.7)*k, hy = gy - (90 + (i % 3)*40)*k, t = (now*1.4 + i*.29) % 1;      /* a bolt in flight or a spell's sparks on his hide */
+    if (nm === 'crossbow' && t < .5){ const f = t/.5; g.strokeStyle = 'rgba(220,210,190,.9)'; g.lineWidth = Math.max(1, z); g.beginPath(); g.moveTo(sx + (hx - sx)*f, sy - 14*z + (hy - sy + 14*z)*f); g.lineTo(sx + (hx - sx)*(f + .06), sy - 14*z + (hy - sy + 14*z)*(f + .06)); g.stroke(); }
+    else if (t > .55 && t < .75){ const a = 1 - (t - .55)/.2; g.fillStyle = i % 2 ? `rgba(120,180,255,${a})` : `rgba(255,220,120,${a})`; for (let j = 0; j < 4; j++) g.fillRect(Math.round(hx + Math.sin(i*7 + j*2.1)*6*k), Math.round(hy + Math.cos(i*5 + j*1.7)*5*k), Math.max(1, Math.round(2*z)), Math.max(1, Math.round(2*z))); } }); }
 let ashWas = null;
 function drawAshgrave(g, A, S, z, now, W){
   if (A.state === 'away' || A.state === 'slain' && !(A.slainAt > now - 8)) return;
@@ -236,6 +250,7 @@ function drawAshgrave(g, A, S, z, now, W){
     neck: mv === 'breath' || mv === 'burn' ? -10 : mv === 'roar' || mv === 'call' ? 12 : 3*Math.sin(now*.7),
     tail: mv === 'tail' || mv === 'heartsweep' ? Math.sin(now*10)*14 : 4*Math.sin(now*1.3),
     walk: moved > .01 ? A._walk : null, breath: .5 + .5*Math.sin(now*1.6)});
+  if (!fly) swarm(g, A, W, gx, gy, z, face, now);
   if ((mv === 'breath' || mv === 'storm') && !broken.has('jaw')){ const hx = gx + face*190*ASH_K*z, hy = gy - alt - 250*ASH_K*z;      // his breath down its line
     for (let i = 0; i < 16; i++){ const d = i*14*z, a = .5 + Math.sin(now*20 + i)*.08; g.fillStyle = `rgba(255,${180 - i*7},40,${1 - i/17})`; g.beginPath(); g.arc(hx + face*d*Math.cos(a), hy + d*Math.sin(a) + i*4*z, (5 + i*1.4)*z, 0, 6.3); g.fill(); } }
 }
