@@ -125,6 +125,7 @@ function buildLook(layers, key, build){
   if (!L.gait){
     let F = FAMILY[fam];
     if (!F){ const H = Math.max(10, AY - top), k = H/30, P = FAMILY.person; F = {head: Math.round(P.head*k), arm: [Math.round(4*k), Math.round(-16*k), Math.round(-9*k)], pivot: [5*k, -16*k], back: [Math.round(-6*k), Math.round(-16*k), Math.round(-9*k)], legs: Math.round(-7*k), split: -1}; }
+    if (FAMILY[layers[0]]) F = Object.assign({}, F, FAMILY[layers[0]]);      // (a form's own cuts, R7b)
     if (fam === 'mon' && !weapN.length) F = Object.assign({}, F, {arm: [99, 0, 0]});      // a monster with nothing held: its arms stay with its body
     if (B0[0] || B0[1]){ const dy = -B0[0], dx = B0[1]; F = Object.assign({}, F, {head: F.head + dy, arm: [F.arm[0] + dx, F.arm[1] + dy, F.arm[2] + dy], pivot: [F.pivot[0] + dx, F.pivot[1] + dy], back: [F.back[0], F.back[1] + dy, F.back[2] + dy], hand: F.hand && [F.hand[0] + dx, F.hand[1] + dy], far: F.far && [F.far[0], F.far[1] + dy], near: F.near && [F.near[0] + dx, F.near[1] + dy]}); }
     if (sq){ const m = y => squatY(y, fam); F = Object.assign({}, F, {head: m(F.head), arm: [F.arm[0], m(F.arm[1]), m(F.arm[2])], pivot: [F.pivot[0], m(F.pivot[1])], back: [F.back[0], m(F.back[1]), m(F.back[2])], legs: m(F.legs),

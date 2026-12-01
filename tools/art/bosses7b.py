@@ -9,13 +9,14 @@ import math, os, sys
 _here = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, _here)
 from beastkit333b import Model, View, render, sheet
 
-FACE, BEHIND = (.22, .30), (math.pi + .22, .30)
+FACE, BEHIND = (-.6, .30), (math.pi - .6, .30)      # three-quarters to the lower left (the main session, 1 Dec), and from behind
 SIDE, SIDEBK = (-.24, .34), (.62, .42)          # a crawler side-on, and walking away
 Y0 = 7000                                                # atlas page 2, this job's band
 # ramps (lightest first; warm lights, cool darks, never black)
 BONE = ['#f2e6c6', '#c4b48e', '#8a7c64', '#544a4c']
 CROWN = ['#ffe08a', '#d4a440', '#946a2c', '#5a3e26']
-CAPE = ['#b8404a', '#86283a', '#58182c', '#341020']
+CAPE = ['#c04a52', '#8a2c3c', '#5a1a2e', '#341020']
+CAPEHEM = ['#e06a64', '#b04048', '#782636', '#481828']
 CLOTH = ['#a07452', '#74503c', '#4c3430', '#2e2026']
 STEEL = ['#e4e8f0', '#a8b0c0', '#6c7486', '#424656']
 HILT = ['#e8c070', '#b4863c', '#7a5428', '#4a321e']
@@ -30,10 +31,22 @@ def bone_limb(m, pts, r=1.0):
 
 def warden():
     m = Model()
-    # the cloak first, hung from the shoulders behind it to the floor, swept a little to its left
-    m.plate([(-12, 58, -4), (12, 58, -4), (15, 30, -6), (13, 2, -7), (-17, 1, -7), (-16, 30, -6)], CAPE, seam=1)
-    m.tube([(-12, 58, -3, 2.4), (12, 58, -3, 2.4)], CAPE)                                     # its collar folded over
-    for k in range(5): m.tube([(-14 + k*7, 50, -5, 1.0), (-15 + k*7.4, 4, -6.6, 1.3)], CAPE)  # heavy folds down it
+    # the cloak: heavy folds, each a half-round of cloth lit on its upper-left face and shaded on its far one, gathered
+    # at the clasp under the collar, spreading as they fall, pushed out over the shoulder blades and round the arms, a
+    # lit hem along its foot
+    for i in range(7):
+        a = -1.44 + i*.48; out = 1.6 if i % 2 else -.4; r0, r1 = 8.0 + 2*abs(math.sin(a)) + out*.4, 13.0 + 2.4*abs(math.sin(a)) + out
+        top = (math.sin(a)*r0, 57 - abs(a)*1.6, -math.cos(a)*r0*.7 - 1.2)
+        mid = (math.sin(a)*(r0 + 2.4), 40, -math.cos(a)*(r0 + 2.4)*.8 - 1.6)
+        bot = (math.sin(a*1.08)*r1, 2.4 + (i % 3)*.6, -math.cos(a)*r1*.82 - 1.6)
+        rr = 3.0 if i % 2 else 2.3
+        m.tube([top + (1.3,), mid + (rr,), bot + (rr*1.15,)], CAPE, noseam=1)
+        if i % 2: m.mark([(top[0] - .6, top[1] - 2, top[2] - .4), (mid[0] - .9, mid[1], mid[2] - .9), (bot[0] - 1.0, bot[1] + 3, bot[2] - 1.0)], CAPEHEM[0])   # the fold's lit ridge
+        m.ball(bot[0], bot[1] - .6, bot[2], rr*1.1, CAPEHEM)                         # the hem's lit edge
+    m.plate([(-10, 56, -2.4), (10, 56, -2.4), (14, 4, -8.6), (-15, 4, -8.6)], CAPE)       # the cloth between the folds
+    for side in (1, -1): m.ball(side*7.4, 50, -4.6, 3.6, CAPE)                         # pushed out over the shoulder blades
+    m.tube([(-11, 57.4, -1.4, 2.0), (-6, 58.6, 1.2, 1.8), (6, 58.6, 1.2, 1.8), (11, 57.4, -1.4, 2.0)], CAPE)    # the collar
+    for side in (1, -1): m.ball(side*5.4, 57.4, 2.6, 1.3, CROWN)                         # the clasps
     # legs of long bones, knees knuckled, the feet in rotten sabatons
     for side in (1, -1):
         x = 4.6*side
@@ -59,13 +72,15 @@ def warden():
     # the left arm hangs, the right holds the longsword point down before it
     bone_limb(m, [(-10.6, 51, 0, 1.3), (-12.4, 40, 2, 1.1)]); bone_limb(m, [(-12.4, 39, 2, 1.0), (-12.8, 29, 4, .9)])
     for k in range(4): m.tube([(-12.8 + (k - 1.5)*.6, 28, 4.4, .45), (-13.2 + (k - 1.5)*.7, 24.6, 5.4, .4)], BONE)
+    n0 = len(m.parts)                                     # the sword arm and the sword: its own layer, so the rig swings them (mw_warden_blade)
     bone_limb(m, [(10.6, 51, 0, 1.3), (12.2, 41, 3, 1.1)]); bone_limb(m, [(12.2, 40, 3, 1.0), (10.6, 32, 7.4, .9)])
     m.ball(10.4, 31, 8, 1.8, BONE, tex='bone')
     # the sword: pommel, grip in the fist, a gold crossguard, the long blade down to the floor
     m.ball(10.4, 35.4, 8.2, 1.2, HILT); m.tube([(10.4, 34.6, 8.2, .7), (10.4, 29, 8.2, .7)], WOOD)
     m.tube([(6.4, 28.6, 8.2, .8), (14.4, 28.6, 8.2, .8)], HILT)
-    m.plate([(9.4, 28, 8.6), (11.4, 28, 8.6), (11.0, 3, 8.4), (10.4, 0.6, 8.4), (9.8, 3, 8.4)], STEEL, hi=1)
+    m.plate([(8.8, 28, 9.4), (12.0, 28, 7.6), (11.6, 3, 7.8), (10.4, 0.6, 8.4), (9.2, 3, 9.0)], STEEL, hi=1)      # turned a little to the eye, so it reads as a blade
     m.mark([(10.4, 27, 8.8), (10.4, 4, 8.6)], '#5e6678')                                        # the fuller
+    m.blade = set(range(n0, len(m.parts)))
     # the skull, crowned, a blue soul-light in one socket
     m.tube([(0, 52, -1, 1.4), (0, 56, -.6, 1.3)], BONE, tex='bone')
     m.ball(0, 62.6, .4, 6.0, BONE, tex='bone'); m.tube([(-3.0, 58, 3.2, 2.2), (3.0, 58, 3.2, 2.2)], BONE, tex='bone')
@@ -73,9 +88,14 @@ def warden():
     m.glow(2.3, 62.8, 6.4, '#9ad8ff'); m.glow(2.0, 63.2, 6.5, '#ffffff'); m.glow(2.6, 62.4, 6.3, '#5aa8e8')
     m.glow(0, 59.6, 5.4, '#2c2436')
     for k in range(-2, 3): m.glow(k*.9, 57.0, 4.6, '#f4ecd8' if k % 2 else '#4a4050')
-    m.tube([(-5.2, 65.6, 0, 1.2), (5.2, 65.6, 0, 1.2)], CROWN)                                 # the crown's band
-    for k in range(5):
-        a = -1.0 + k*.5; m.tube([(math.sin(a)*5.2, 66, math.cos(a)*5.2 - 1, .9), (math.sin(a)*5.0, 69.4, math.cos(a)*5.0 - 1, .5)], CROWN)
+    m.ball(0, 63.6, -1.6, 5.4, BONE, tex='bone')                                                 # the dome round the back
+    for k in range(16):                                                                         # the crown: a ring, points all round it
+        a0 = k/16*2*math.pi; m.tube([(math.sin(a0)*5.4, 66.0, math.cos(a0)*5.4 - .6, 1.1), (math.sin(a0 + .4)*5.4, 66.0, math.cos(a0 + .4)*5.4 - .6, 1.1)], CROWN)
+        if k % 2 == 0: m.tube([(math.sin(a0)*5.2, 66.4, math.cos(a0)*5.2 - .6, .9), (math.sin(a0)*5.0, 69.6, math.cos(a0)*5.0 - .6, .45)], CROWN)
+    m.mark([(0, 68.2, -4.6), (0, 62, -6.6), (0, 57.6, -4.0)], '#8a7c64'); m.mark([(-4.6, 63.6, -4.2), (0, 64.6, -6.8), (4.6, 63.6, -4.2)], '#8a7c64')   # the skull's sutures behind
+    m.ball(0, 60.4, -4.4, 2.6, ['#d4c6a2', '#aa9c7c', '#7a6e5a', '#4c4440'])                                     # the occiput's ridge
+    for k in range(4): m.ball(0, 52.4 + k*1.5, -3.4, 1.2, BONE, tex='bone')                     # the neck's knuckles above the collar
+    for side in (1, -1): m.plate([(side*2.2, 55, -4.6), (side*7.6, 55.6, -4.0), (side*6.2, 51, -5.2)], BONE)   # the shoulder blades' tops
     m.glow(0, 65.8, 5.4, '#ff6a6a')
     return m
 
@@ -233,16 +253,26 @@ XK = {'mg_demon_lord_x': 1.85, 'mg_construct_colossus_x': 1.8, 'mgc_construct_co
 def draw(name, back=False):
     fn, W, H, ax, ay = BOSSES[name]; m = fn(); yaw, pitch = (SIDEBK if back else SIDE) if name.startswith('mgc_') else BEHIND if back else FACE
     for i in range(40):                                   # as large as its canvas holds, never past it
-        im = render(m, View(yaw, pitch, 1.15*H/88*(1 - .02*i)), W, H, ax, ay, fit=i < 39)
-        if im is not None: return im, ax, ay
+        V = View(yaw, pitch, 1.15*H/88*(1 - .02*i)); im = render(m, V, W, H, ax, ay, fit=i < 39)
+        if im is not None: break
+    if getattr(m, 'blade', None):                         # the figure without its blade arm, at the same placement, and the blade arm cut from the whole
+        m.split = m.blade; render(m, V, W, H, ax, ay, place=m.place); m.blade_im = m.split_im
+        body = Model(); body.parts = [P for P in m.parts if P['id'] not in m.blade]; body.glows, body.eyes = m.glows, m.eyes
+        body.marks = [k for k in m.marks if not (k[2] and k[2]['id'] in m.blade)]
+        mk = m.marks; body.marks = [k for k in mk if not (k[0] and abs(k[0][0][0] - 10.4) < .1 and k[0][0][1] == 27)]
+        im = render(body, V, W, H, ax, ay, place=m.place); DRAW_EXTRA[name + ('_bk' if back else '')] = m.blade_im
+    return im, ax, ay
+DRAW_EXTRA = {}
 
+LAID = ['warden']                                          # the six '_x' wait on the main session's review
 if __name__ == '__main__':
     if sys.argv[1] == '--lay':
         root = sys.argv[2]; from lay368 import pack
         ims, anc = {}, {}
-        for n in BOSSES:
+        for n in [n for n in BOSSES if n in LAID]:
             for back in (False, True):
                 im, ax, ay = draw(n, back); k = n + ('_bk' if back else ''); ims[k] = im; anc[k] = (ax, ay)
+        if 'warden' in DRAW_EXTRA: ims['mw_warden_blade'] = DRAW_EXTRA['warden']; anc['mw_warden_blade'] = anc['warden']
         pack(root, ims, lambda n, w, h: anc[n], page=2, y0=Y0); print('laid', ', '.join(ims))
     else:
         out = sys.argv[1]; names = sys.argv[2].split(',') if len(sys.argv) > 2 else list(BOSSES)

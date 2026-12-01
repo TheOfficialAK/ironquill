@@ -70,7 +70,7 @@ export const BEAST_ATK = {mgq_wb_thornback: 'gore', mgq_wb_wealdfather: 'gore', 
 export const STYLE = {sword: 'slash', axe: 'over', mace: 'smash', dagger: 'stab', bow: 'draw', staff: 'cast', hatchet: 'over'};
 export const CAST_STYLE = {bow: 'draw', staff: 'cast', lute: 'strum', tome: 'cast', sword: 'cast', mace: 'cast', axe: 'roar', dagger: 'cast'};
 /* a monster's weapon layer (sim/monsters.js WEAPON by role) to its style */
-export const MON_STYLE = {mw_maul: 'over', mw_daggers: 'stab', mw_bow: 'draw', mw_staff: 'cast', mw_censer: 'smash', mw_tome: 'cast', mw_bound_orb: 'cast', mw_rime_shard: 'stab', mw_shard_blade: 'slash', mw_storm_talons: 'slash', mw_moon_claws: 'slash', mw_fin_spear: 'stab', mw_aurora_glow: 'cast'};      /* (the north's, M6.8) */      // (the Rimeborn's ice shard thrust like a spear, E4)      // (a bound spirit hurls its element from the hand, iq-m5-081)
+export const MON_STYLE = {mw_warden_blade: 'over', mw_maul: 'over', mw_daggers: 'stab', mw_bow: 'draw', mw_staff: 'cast', mw_censer: 'smash', mw_tome: 'cast', mw_bound_orb: 'cast', mw_rime_shard: 'stab', mw_shard_blade: 'slash', mw_storm_talons: 'slash', mw_moon_claws: 'slash', mw_fin_spear: 'stab', mw_aurora_glow: 'cast'};      /* (the north's, M6.8) */      // (the Rimeborn's ice shard thrust like a spear, E4)      // (a bound spirit hurls its element from the hand, iq-m5-081)
 /* a hero's attack style: by the weapon in hand (a two-handed longsword with nothing in the other hand swung overhead) */
 export function heroStyle(cls, gear){
   const w = gear && gear.weapon, o = gear && gear.offhand, k = w ? w.kind : DEF_KIND[cls] || 'sword';
@@ -314,9 +314,12 @@ export const GREAT_K = .6;
    sticker"): how many times their old pixels they hold, so view/world.js draws them 1:1 where the old was blown up
    (tools/art/bosses7b.py; the 3D check fails a boss drawn past 1.25 of its pixels, tools/police/sweep7.mjs) */
 export const NATIVE = {warden: 2};
+/* a form's own cuts over the regions scaled from a person's (view/rig.js): the Bone Warden's sword arm and sword are a layer
+   of their own (mw_warden_blade), so its cloak is never cut with the arm and the blade turns about its shoulder */
+FAMILY.warden = {arm: [99, 0, 0], pivot: [6.9, -54.9], hand: [1.6, -31.2], head: -60, legs: -20};
 /* the M1 crypt's skeletons (sim/run.js FOES skel, skel_archer, skel_elite: the lieutenants' raised dead, test runs) drawn
    in the built monsters' parts, so they move on the monsters' rig and match the rest */
-export const OLD_LOOK = {skel: ['mb_undead_skel', 'mh_undead_skull', 'mw_daggers'], skel_archer: ['mb_undead_skel', 'mh_undead_skull', 'mw_bow'], skel_elite: ['mb_undead_skel', 'mh_undead_helm', 'mw_maul']};
+export const OLD_LOOK = {warden: ['warden', 'mw_warden_blade'], skel: ['mb_undead_skel', 'mh_undead_skull', 'mw_daggers'], skel_archer: ['mb_undead_skel', 'mh_undead_skull', 'mw_bow'], skel_elite: ['mb_undead_skel', 'mh_undead_helm', 'mw_maul']};
 /* a champion's crown on a beast's, a crawler's or a swarm's own head: [forward, down] from the bipeds' crown, in pixels */
 export const CROWN_AT = {mq_shard_hound: [10, 6], mq_moon_wolf: [10, 5], mq_fin_seal: [14, 12], mc_shard_moth: [6, 20], mc_beetle_stag: [6, 20], mc_beetle_borer: [6, 20], mc_beetle_fire: [6, 20], ms_shard_splinters: [0, 12], ms_beetle_grubs: [0, 17], ms_gaunt_breath: [0, 12], ms_fin_skuas: [0, 12], ms_aurora_glimmer: [0, 12], ms_storm_feathers: [0, 12],      /* (the north's, M6.8) */
   mb_shard_plate: [1, -3], mb_storm_hag: [1, -3], mb_storm_hag2: [3, -3], mb_moon_kin: [0, -3], mb_moon_were: [3, -3], mb_gaunt_body: [4, -3], mb_gaunt_body2: [1, -2], mb_fin_body: [-1, 1], mb_fin_body2: [2, -1], mb_aurora_body: [2, -3], mb_aurora_body2: [2, -3],      /* (the north's whole figures from the user's sheets: the crown on each one's own head, M6.11) */

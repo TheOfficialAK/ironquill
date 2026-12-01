@@ -12,6 +12,8 @@ const GEAR = {knight: {weapon: W('sword', 'Fine Longsword'), offhand: O('shield'
   mage: {weapon: W('staff', 'Fine Staff'), offhand: O('tome', 'Tome')}, warlock: {weapon: W('staff', 'Fine Rod')}, cleric: {weapon: W('mace', 'Fine Mace'), offhand: O('shield', 'Buckler')}, bard: {weapon: W('sword', 'Fine Arming Sword'), offhand: O('lute', 'Lute')}};
 const S = (o) => Object.assign({n: 8}, o);
 const SETS = {
+  // R7b: a boss at its own size through every move (idle, walk, attack, its special as a cast, hit, fall, walking away)
+  bosses: ['idle', 'walk', 'attack', 'cast', 'hit', 'fall', 'back'].map(p => S({layers: (process.env.BOSS || 'warden,mw_warden_blade').split(','), pose: p, n: 6, cell: [96, 110], castT: .6, step: p === 'idle' ? .4 : p === 'hit' ? .04 : p === 'fall' || p === 'cast' ? .08 : .06})),
   walk: CALLS.map(c => S({cls: c, gear: GEAR[c], pose: 'walk', n: 6})),
   back: CALLS.map(c => S({cls: c, gear: GEAR[c], pose: 'back', n: 6})),
   attack: CALLS.map(c => S({cls: c, gear: GEAR[c], pose: c === 'ranger' || c === 'mage' || c === 'warlock' ? 'cast' : 'attack', castT: .35, step: c === 'ranger' ? .05 : .06})),
