@@ -43,6 +43,8 @@ import { noteRecord } from './warband.js';
 import { cultThreat } from './cult.js';
 import { whole } from './numfmt.js';
 import { stewardCallsHour } from './callboard.js';      // the Steward answering calls under the Charter's CALLS (iq-m5-337a)
+import { northOpen, isNorthNode, fixNorth } from './northways.js';      /* the north's together calls (R8 N-TOG) */
+import { blightCuts } from './northplaces.js';
 import { isAsk, answerAsk, askWould, askCardWords, asksDay, asksHour } from './allyasks.js';      // asks between allies by the pact's warmth (iq-m5-344, 9A)
 
 export const TOG = {
@@ -59,7 +61,8 @@ export const TOG = {
   call: {p: .14, days: 1.5, gap: 4},              // an ally's call: a day's chance, how long the card waits, days between calls
   open: {p: .5, gap: 1, stand: -20},              // a call from a guild Neutral or better but not an ally (iq-m5-337a, P3): a day's chance, days between, the standing it needs
   hold: {reach: 30, alone: .55},                  // hours the Company may be from the town; the ally's odds holding it alone
-  caravan: {pay: 2.4, reach: [5, 30], keep: 3},   // the merchant's fee in the guild's price scale; the road's hours; days the call stands
+  caravan: {pay: 2.4, reach: [5, 30], keep: 3},
+  fire: {reach: 30, keep: 4, cuts: 2, under: 4},      // Greyhedge's firebreak held together (R8 N-TOG): the road's hours; days it stands; cuts a held line counts; only while fewer cuts stand   // the merchant's fee in the guild's price scale; the road's hours; days the call stands
   coal: {most: 16, wins: 2, truce: 60, renown: .15, heroes: .2},
   renown: 1,                                      // a held town's renown as the Company's own holding (sim/changes.js), never more
   log: 30};
@@ -77,7 +80,7 @@ const poss = n => /s$/.test(n) ? n + '\'' : n + '\'s';
 export function fixTogether(g){ const R = R_(g); if (!R) return null; const T = R.together || (R.together = {});
   for (const k of ['pacts', 'calls', 'room', 'log']) if (!Array.isArray(T[k])) T[k] = [];
   if (!T.decl || typeof T.decl !== 'object') T.decl = {}; if (!(T.n >= 0)) T.n = 0;
-  for (const k of ['offer', 'coal', 'cult', 'caravan']) if (T[k] === undefined) T[k] = null;
+  for (const k of ['offer', 'coal', 'cult', 'caravan', 'fire']) if (T[k] === undefined) T[k] = null;
   T.pacts = T.pacts.filter(p => { const q = rivalById(g, p.id); return q && q.alive; });
   return T; }
 const T_ = g => (R_(g) && R_(g).together) || null;
@@ -173,12 +176,13 @@ export function togetherHour(g){
     const q = rivalById(g, C.id); feed(g, `${poss(C.name)} call goes unanswered: ${CALL_WORD[C.k]}.`, {rival: C.id, col: col(q)});
     if (C.k === 'hold') T.cult = {place: C.place, day: C.day, id: C.id, by: 'ally'}; }      // they hold it alone
   if (T.caravan && t > T.caravan.until && !T.caravan.set){ T.caravan = null; }
+  if (T.fire && t > T.fire.until && !T.fire.set){ T.fire = null; }
   stewardCallsHour(g, T, answerCall, CALL_WORD);
   asksHour(g);
 }
 
 /* ------------------------------------------------------------------ an ally's calls */
-export const CALL_WORD = {hold: 'a town to hold against the Cult', caravan: 'a caravan to escort together',
+export const CALL_WORD = {hold: 'a town to hold against the Cult', caravan: 'a caravan to escort together', firebreak: 'Greyhedge\'s firebreak to hold together',
   lend: 'a hero lent for a day', borrow: 'a hero of theirs at the hall for a day', trade: 'a trade at fair prices', train: 'a week training together', camp: 'a forward camp shared', scout: 'a scouting report on a rival', ball: 'the next Guild Ball together'};      // (an ally's asks, iq-m5-344, sim/allyasks.js)
 const restingAt = g => { const T = R_(g).trip; return T && T.phase === 'home' && !T.hunt ? (T.place || 'hall') : null; };
 function callDay(g, day){
@@ -196,18 +200,24 @@ function openCallDay(g, day){
   const r = rng(hashSeed('opencall', g.realm.seed, day)); if (r() >= TOG.open.p) return; const t = g.clock || 0;
   const C = rivals(g).filter(q => mayCall(g, q) && (!q.trip || q.trip.end < t + 12*HOUR)).sort((a, b) => a.id - b.id); if (!C.length) return;
   const q = C[r.int(0, C.length - 1)]; if (makeCall(g, q, r, true)) T.nextOpen = day + TOG.open.gap; }
-function makeCall(g, q, r, open){ const T = fixTogether(g), at = restingAt(g), t = g.clock || 0, o = open ? {open: true} : {};
-  const kinds = []; if (cultThreat(g) >= 50 && !T.cult) kinds.push('hold'); if (at && placeById(at) && !T.caravan) kinds.push('caravan'); if (!kinds.length) return false;
+export function makeCall(g, q, r, open){      /* (exported for the policing, tools/police/r8.mjs ntog) */ const T = fixTogether(g), at = restingAt(g), t = g.clock || 0, o = open ? {open: true} : {};
+  const kinds = []; if (cultThreat(g) >= 50 && !T.cult) kinds.push('hold'); if (at && placeById(at) && !T.caravan) kinds.push('caravan');
+  if (northOpen(g) && !fixNorth(g).burnt && !T.fire && placeById('greyhedge') && blightCuts(g) < TOG.fire.under) kinds.push('firebreak');      /* (R8 N-TOG) */
+  if (!kinds.length) return false;
   const k = kinds[r.int(0, kinds.length - 1)];
   if (k === 'hold'){ const D = dayNo(g) + 2, lead = ((D - 1)*DAY - t)/HOUR, from = at || 'hall';      /* (the Cult's night: the start of the day after tomorrow, when sim/changes.js cultRaids runs) */
     const towns = PLACES.filter(P => !P.dyn && P.kind !== 'camp' && P.kind !== 'fair' && P.id !== 'hall').map(P => ({P, h: P.id === from ? 0 : legHours(g, pathBetween(from, P.id, g) || []) || 99})).filter(x => x.h <= Math.min(TOG.hold.reach, lead - 4)).sort((a, b) => a.h - b.h || (a.P.id < b.P.id ? -1 : 1));
     if (!towns.length) return false; const pick = towns[Math.min(towns.length - 1, r.int(0, 2))];
     T.calls.push(Object.assign({n: ++T.n, k, id: q.id, name: q.name, place: pick.P.id, hours: Math.round(pick.h), day: D, at: t, until: t + Math.max(1, Math.min(lead - pick.h - 2, TOG.call.days*24))*HOUR, answer: null}, o));
     feed(g, `${poss(q.name)} scouts bring word: the Ashen Cult gathers to fall on ${pick.P.name} within two nights. They ask the «G» to hold it with them${open ? ' (in the waiting room\'s CALLS)' : ''}.`, {rival: q.id, col: col(q), bad: true, call: true}); }
+  else if (k === 'firebreak'){ const from = at || 'hall', h = from === 'greyhedge' ? 0 : legHours(g, pathBetween(from, 'greyhedge', g) || []) || 99; if (h > TOG.fire.reach) return false;
+    T.calls.push(Object.assign({n: ++T.n, k, id: q.id, name: q.name, place: 'greyhedge', hours: Math.round(h), at: t, until: t + TOG.call.days*DAY, answer: null}, o));
+    feed(g, `${q.name} send word from Greyhedge: the Blight presses on the firebreak, and the villagers cannot hold the line alone. They ask the «G» to stand on it with them${open ? ' (in the waiting room\'s CALLS)' : ''}.`, {rival: q.id, col: col(q), call: true}); }
   else { const P0 = placeById(at), dests = PLACES.filter(P => !P.dyn && P.id !== at && P.kind !== 'camp' && P.kind !== 'fair').map(P => ({P, h: legHours(g, pathBetween(at, P.id, g) || [])})).filter(x => x.h >= TOG.caravan.reach[0] && x.h <= TOG.caravan.reach[1]).sort((a, b) => a.h - b.h || (a.P.id < b.P.id ? -1 : 1));
     if (!dests.length) return false; const D = dests[r.int(0, Math.min(3, dests.length - 1))];
-    T.calls.push(Object.assign({n: ++T.n, k, id: q.id, name: q.name, from: at, to: D.P.id, hours: Math.round(D.h), at: t, until: t + TOG.call.days*DAY, answer: null}, o));
-    feed(g, `A merchant in ${P0.name} asks the «G» and ${q.name} to ride with his wagons to ${D.P.name}, about ${Math.round(D.h)} hours on. ${q.name} have said yes; they ask whether the «G» will.`, {rival: q.id, col: col(q), call: true}); }
+    const sl = isNorthNode(at) || isNorthNode(D.P.id) || !!(placeById(at) || {}).north || !!D.P.north;      /* a sledge train on the north's snow (R8 N-TOG) */
+    T.calls.push(Object.assign({n: ++T.n, k, id: q.id, name: q.name, from: at, to: D.P.id, hours: Math.round(D.h), at: t, until: t + TOG.call.days*DAY, answer: null}, sl ? {sledge: true} : {}, o));
+    feed(g, sl ? `A sledge-master in ${P0.name} asks the «G» and ${q.name} to run beside his sledge train to ${D.P.name}, about ${Math.round(D.h)} hours over the snow. ${q.name} have said yes; they ask whether the «G» will.` : `A merchant in ${P0.name} asks the «G» and ${q.name} to ride with his wagons to ${D.P.name}, about ${Math.round(D.h)} hours on. ${q.name} have said yes; they ask whether the «G» will.`, {rival: q.id, col: col(q), call: true}); }
   return true; }
 export const openCall = g => ((T_(g) || {}).calls || []).find(C => !C.answer) || null;
 /* your answer to a call (the card): yes goes, no declines. Returns null or why not */
@@ -224,8 +234,10 @@ function answerCall0(g, n, yes, by){
     if (C.k === 'hold') T.cult = {place: C.place, day: C.day, id: C.id, by: 'ally'}; return null; }
   if (C.k === 'hold'){ T.cult = {place: C.place, day: C.day, id: C.id, by: 'both'}; R_(g).next = {place: C.place, set: g.clock || 0, hold: true};
     feed(g, `The «G» will hold ${(placeById(C.place) || {}).name || 'the town'} with ${C.name}. The Company makes for it.`, {rival: C.id, col: col(q), good: true}); return null; }
-  if (C.k === 'caravan'){ const t = g.clock || 0; T.caravan = {id: C.id, name: C.name, from: C.from, to: C.to, at: t, until: t + TOG.caravan.keep*DAY, set: false}; R_(g).next = {place: C.to, set: t, caravan: true};
-    feed(g, `The «G» will ride with the merchant's wagons to ${(placeById(C.to) || {}).name || 'the next town'}, beside ${C.name}.`, {rival: C.id, col: col(q), good: true}); return null; }
+  if (C.k === 'caravan'){ const t = g.clock || 0; T.caravan = {id: C.id, name: C.name, from: C.from, to: C.to, at: t, until: t + TOG.caravan.keep*DAY, set: false, sledge: !!C.sledge}; R_(g).next = {place: C.to, set: t, caravan: true};
+    feed(g, C.sledge ? `The «G» will run beside the sledge train to ${(placeById(C.to) || {}).name || 'the next town'}, with ${C.name}.` : `The «G» will ride with the merchant's wagons to ${(placeById(C.to) || {}).name || 'the next town'}, beside ${C.name}.`, {rival: C.id, col: col(q), good: true}); return null; }
+  if (C.k === 'firebreak'){ const t = g.clock || 0; T.fire = {id: C.id, name: C.name, at: t, until: t + TOG.fire.keep*DAY, set: false}; R_(g).next = {place: 'greyhedge', set: t, fire: true};
+    feed(g, `The «G» will stand on Greyhedge's firebreak with ${C.name}. The Company makes for it.`, {rival: C.id, col: col(q), good: true}); return null; }
   return null; }
 
 /* ------------------------------------------------------------------ the town held together (sim/changes.js cultRaids) */
@@ -255,6 +267,16 @@ export function caravanFor(g, from, to){ const T = T_(g), C = T && T.caravan; if
 export function caravanDone(g, won){ const T = fixTogether(g), C = T.caravan; if (!C) return null; T.caravan = null; const q = rivalById(g, C.id), P = placeById(C.to);
   if (q) shareWith(g, q.id, won ? `Rode a merchant's wagons safe to ${P ? P.name : 'town'} beside the «G».` : `Rode a merchant's wagons with the «G»; bandits had some of them.`, {record: {kind: 'caravan', place: P ? P.name : null, won}});
   if (q && won) rivalSays(g, q, 'caravan_done', {town: P ? P.name : 'town'}, rng(hashSeed('caravanwall', q.id, g.clock | 0)));
+  return {q, won}; }
+/* Greyhedge's firebreak held together (R8 N-TOG): on the Company's road into Greyhedge the Blight comes at the line, and
+   the ally's party stands on it beside the Company (sim/events.js 'jointfirebreak') */
+export function fireFor(g, to){ const T = T_(g), C = T && T.fire; if (!C || C.set || to !== 'greyhedge') return null; const q = rivalById(g, C.id); if (!q || !q.alive){ T.fire = null; return null; }
+  C.set = true; return {C, q, heroes: allyParty(g, q, 3)}; }
+/* the line held, or not: a held line counts as cuts of the firebreak (sim/northplaces.js blightCuts), the Blight's grey edge on the map drawn back */
+export function fireDone(g, won){ const T = fixTogether(g), C = T.fire; if (!C) return null; T.fire = null; const q = rivalById(g, C.id);
+  if (won){ const N = fixNorth(g), F = N.firebreak || (N.firebreak = {cuts: 0, last: 0}); F.cuts = Math.min(8, blightCuts(g) + TOG.fire.cuts); F.last = dayNo(g); }
+  if (q) shareWith(g, q.id, won ? 'Held Greyhedge\'s firebreak against the Blight beside the «G».' : 'Stood on Greyhedge\'s firebreak with the «G»; the Blight got through.', {record: {kind: 'firebreak', place: 'Greyhedge', won}});
+  feed(g, won ? `Greyhedge's firebreak holds: the «G» and ${C.name} drove the Blight back from the line, and its grey edge draws back from the stockade.` : `The Blight broke through Greyhedge's firebreak before the «G» and ${C.name} could hold it.`, {rival: C.id, col: col(q), good: won, bad: !won});
   return {q, won}; }
 
 /* ------------------------------------------------------------------ our calls answered: the hall held (sim/vault.js) */
@@ -339,8 +361,10 @@ export function offerWords(g){ const T = T_(g), O = T && T.offer; if (!O) return
 /* C a call of the list (else the first open), or {ally: true} for the card: an ally's only (iq-m5-337a) */
 export function callWords(g, C0){ const C = C0 && C0.n != null ? C0 : C0 && C0.ally ? ((T_(g) || {}).calls || []).find(c => !c.answer && !c.open) : openCall(g); if (!C) return null; if (isAsk(C)) return askCardWords(g, C); const q = rivalById(g, C.id), P = placeById(C.place || C.to), hrs = Math.max(1, Math.round((C.until - (g.clock || 0))/HOUR));
   const who = C.open ? 'A GUILD CALLS' : 'AN ALLY CALLS';
-  return {C, title: C.k === 'hold' ? `${who}: HOLD THE TOWN` : `${who}: THE CARAVAN`,
-    text: C.k === 'hold' ? `The Ashen Cult will fall on ${P ? P.name : 'a town'} within two nights, say ${poss(C.name)} scouts, and they ask the «G» to hold it with them. The Company is about ${C.hours} hours away. The call waits ${hrs} hours.`
+  return {C, title: C.k === 'hold' ? `${who}: HOLD THE TOWN` : C.k === 'firebreak' ? `${who}: THE FIREBREAK` : C.sledge ? `${who}: THE SLEDGE TRAIN` : `${who}: THE CARAVAN`,
+    text: C.k === 'firebreak' ? `The Blight presses on Greyhedge's firebreak, and ${C.name} ask the «G» to stand on the line with them and the villagers. A held line pushes its grey edge back from the stockade. The Company is about ${C.hours} hours away. The call waits ${hrs} hours.`
+      : C.sledge ? `A sledge-master in ${placeName(C.from)} asks the «G» and ${C.name} to run beside his sledge train to ${P ? P.name : 'the next town'}, about ${C.hours} hours over the snow, for a good fee. The call waits ${hrs} hours.`
+      : C.k === 'hold' ? `The Ashen Cult will fall on ${P ? P.name : 'a town'} within two nights, say ${poss(C.name)} scouts, and they ask the «G» to hold it with them. The Company is about ${C.hours} hours away. The call waits ${hrs} hours.`
       : `A merchant in ${placeName(C.from)} asks the «G» and ${C.name} to ride with his wagons to ${P ? P.name : 'the next town'}, about ${C.hours} hours on, for a good fee. The call waits ${hrs} hours.`, q}; }
 /* the guild's pacts and calls as the continuity and the policing read them */
 export function togetherFaults(g){ const out = [], T = T_(g); if (!T || !Array.isArray(T.pacts)) return out;
@@ -358,6 +382,8 @@ export const TOGETHER_TIPS = {
   allyCall: {title: 'An ally\'s call', what: 'An ally asks for help: a town to hold against the Cult, or a caravan to ride with.', forWhat: 'Answering warms the pact and brings what the work brings: a town\'s thanks, a merchant\'s fee.', how: 'From rank C. Answer on the card (time waits while it is up); the Company goes there as its next stop. Left unanswered while you are away, it lapses and cools the pact.', page: 'together'},
   holdTown: {title: 'A town held together', what: 'The Ashen Cult falls on a town an ally\'s scouts named, and the guild and the ally hold it side by side.', forWhat: 'A held town\'s thanks and renown, as when the Company holds one alone, and a warmer pact.', how: 'Answer the ally\'s call to hold it; the Company must be in the town that night. If you cannot, the ally tries alone.', page: 'together'},
   jointCaravan: {title: 'A caravan escorted together', what: 'The guild and an ally ride with a merchant\'s wagons to the next town, and fight off whoever comes for them.', forWhat: 'The merchant\'s fee and a warmer pact.', how: 'Answer the ally\'s call while the Company rests in a town; the caravan\'s town becomes its next stop, and the road scene is fought with the ally\'s riders.', page: 'together'},
+  jointSledge: {title: 'A sledge train escorted together', what: 'In the north the guild and an ally run beside a sledge-master\'s train over the snow, and fight off the wolves that come for the dogs.', forWhat: 'The sledge-master\'s fee and a warmer pact.', how: 'Answer the ally\'s call while the Company rests in a northern town; the train\'s town becomes its next stop, and the road scene is fought with the ally\'s runners.', page: 'together'},
+  jointFirebreak: {title: 'Greyhedge\'s firebreak held together', what: 'An ally asks the guild to stand on Greyhedge\'s firebreak with them and the villagers while the Blight comes at the line.', forWhat: 'A held line counts as two cuts of the firebreak: the Blight\'s grey edge on the realm map draws back from the stockade. A warmer pact.', how: 'Answer the call once the north is open and before the Greenway\'s clean fire has driven the Blight back for good; Greyhedge becomes the Company\'s next stop and the fight comes on the road in.', page: 'together'},
   coalition: {title: 'A coalition', what: 'From rank A, the guild\'s allies and friendly guilds ride with the warband on a Nemesis\'s hall.', forWhat: 'Two coalition wins break the feud: the Nemesis loses renown and heroes, falls back to Rival, and a long truce follows.', how: 'On RAIDS, CALL THE COALITION on a guild that counts the «G» its Nemesis (an ally or a guild Friendly by a good margin must be willing); up to sixteen ride.', page: 'together'},
   allyHelp: {title: 'Allies in a fight', what: 'Heroes of an allied guild fighting beside the guild\'s own.', forWhat: 'More hands in a raid, on the hall\'s walls or against a beast; the haul is shared by heads.', how: 'They come on their own when they can get there in time: a pact is all it takes.', page: 'together'}};
 export const togetherKey = g => { const T = T_(g); return T ? `${T.pacts.map(p => p.id + ':' + Math.round(p.warm)).join(',')}|${T.offer ? T.offer.id : ''}|${T.calls.length}|${T.room.length}` : ''; };

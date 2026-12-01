@@ -153,6 +153,27 @@ export async function nrivFaults(wait){ const out = [], bad = what => out.push(F
     if (!C || !C.yard || !C.yard.every(k => L.yard.includes(k))) bad(`${q.name}'s hall is not laid out in its own country.`); }
   const w = wait || NR.northWait, q = qs[0]; if (q){ g.clock = 9*28*1800 + 100; if (!w(g, q)) bad('A raid over the shut passes does not wait.'); g.clock = 3*28*1800 + 100; if (w(g, q)) bad('A raid waits in summer, with the passes open.'); }
   return out; }
+/* the north's together calls (R8 N-TOG): resting in a northern town, an ally's call is a sledge train or Greyhedge's
+   firebreak; answered, the firebreak becomes the Company's next stop, its fight is staged on the road into Greyhedge, and a
+   held line counts as cuts of the firebreak (the Blight's edge drawn back). done: together.js fireDone (the canary's does nothing) */
+export async function ntogFaults(done){ await imp('src/sim/guild.js'); const out = [], bad = what => out.push(F('error', 'the north together', what, 'src/sim/together.js'));
+  const G = await imp('src/sim/guild.js'), TG = await imp('src/sim/together.js'), RV = await imp('src/sim/rivals.js'), NP = await imp('src/sim/northplaces.js'), CH = await imp('src/sim/changes.js'), Rg = await imp('src/sim/rng.js'), EV = await imp('src/sim/events.js'), SC = await imp('src/sim/scene.js');
+  const fin = done || TG.fireDone, seen = {};
+  for (let s = 0; s < 40 && !(seen.firebreak && seen.sledge); s++){ const g = G.newGuild(); g.realm.rank = 'B'; RV.freshRivals(g.realm); g.realm.trip = {phase: 'home', place: 'ambermouth'}; CH.syncDyn(g);
+    const q = g.realm.rivals.list.find(z => z.alive && !z.cult && (z.heroes || []).length >= 3); if (!q) continue; TG.fixTogether(g);
+    if (!TG.makeCall(g, q, Rg.rng(Rg.hashSeed('ntog', s)), true)) continue; const C = TG.fixTogether(g).calls.slice(-1)[0];
+    if (C.k === 'caravan'){ if (!C.sledge) bad('A caravan out of Ambermouth is not a sledge train.'); else seen.sledge = true; continue; }
+    if (C.k !== 'firebreak') continue; seen.firebreak = true;
+    const why = TG.answerCall(g, C.n, true); if (why) { bad(`The firebreak call could not be answered: ${why}`); continue; }
+    if (!TG.fixTogether(g).fire || (g.realm.next || {}).place !== 'greyhedge') bad('Answering the firebreak call does not send the Company to Greyhedge.');
+    const F = TG.fireFor(g, 'greyhedge'); if (!F || F.heroes.length < 1) bad('No ally stands on the firebreak on the road in.');
+    const c0 = NP.blightCuts(g); fin(g, true); if (NP.blightCuts(g) < c0 + 2) bad('A held firebreak does not push the Blight back.'); if (TG.fixTogether(g).fire) bad('The firebreak call is not cleared once fought.'); }
+  if (!seen.firebreak) bad('No call to Greyhedge\'s firebreak in forty tries with the north open.'); if (!seen.sledge) bad('No sledge train in forty tries out of a northern town.');
+  for (const id of ['jointsledge', 'jointfirebreak']){ if (!EV.eventById(id)) bad(`No road event ${id}.`); if (!SC.SCENES[id] || !(SC.SCENES[id].foes({grade: 4}).length)) bad(`No scene or foes for ${id}.`); }
+  CH.syncDyn(G.newGuild());      /* (the realm's places back to a new guild's) */
+  return out; }
+export async function ntog(){ return ntogFaults(); }
+export async function canaryNtog(){ return (await ntogFaults((g) => { g.realm.together.fire = null; })).length > 0; }
 export async function nriv(){ return nrivFaults(); }
 export async function canaryNriv(){ return (await nrivFaults(() => null)).length > 0; }
 export const MYTHIC = ['starwell', 'deepship', 'heartwood', 'crownlight'];
@@ -207,4 +228,4 @@ export async function mythicFaults(D, X){ const out = [], bad = (what, where) =>
 export async function mythic(){ return mythicFaults(await imp('src/sim/setdata.js'), await imp('src/sim/armouryfx.js')); }
 export async function canaryMythic(){ const D = await imp('src/sim/setdata.js'), X = await imp('src/sim/armouryfx.js'), P = D.SET_POWERS.set_heartwood, was = P[3];
   P[3] = 'nothing_at_all'; try { return !(await playsMythic(D, X, 'heartwood')); } finally { P[3] = was; } }
-if (import.meta.url === `file://${process.argv[1]}`) Promise.all([data(), n7(), canary(), canaryStar(), elders(), canaryElder(), story(), canaryStory(), mythic(), canaryMythic(), g23(), nriv(), canaryNriv(), keeps(), canaryKeep()]).then(([a, b, c, c2, e, c3, s8, c4, m, c5, g, nr, c6, kp, c7]) => { a = a.concat(b, e, s8, m, g, nr, kp); c = c && c2 && c3 && c4 && c5 && c6 && c7; for (const x of a) console.log(x.sev, x.text); console.log(a.length, 'faults; canary caught:', c); });
+if (import.meta.url === `file://${process.argv[1]}`) Promise.all([data(), n7(), canary(), canaryStar(), elders(), canaryElder(), story(), canaryStory(), mythic(), canaryMythic(), g23(), nriv(), canaryNriv(), keeps(), canaryKeep(), ntog(), canaryNtog()]).then(([a, b, c, c2, e, c3, s8, c4, m, c5, g, nr, c6, kp, c7, nt, c8]) => { a = a.concat(b, e, s8, m, g, nr, kp, nt); c = c && c2 && c3 && c4 && c5 && c6 && c7 && c8; for (const x of a) console.log(x.sev, x.text); console.log(a.length, 'faults; canary caught:', c); });
