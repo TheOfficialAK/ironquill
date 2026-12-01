@@ -36,7 +36,7 @@ export const COUNTRY = {
   fells:  {name: 'the high fells', fences: ['drystone', 'drystone', 'palisade'], lane: 'stone', square: 'stone', trees: ['fir', 'larch', 'krummholz'], ground: 'snow', walls: 'fells'},
   /* the north's own (R8 N-RIV): a hold on the Hoarfast behind snow walls, its yard of drawn-up boats, stockfish racks and fire baskets; a claim company's
      stockade on the Shatter's red grit, its yard of claim stakes, sluice boxes and star-glass. `yard`: the country's pieces beside its ways' */
-  hoarfast: {name: 'the Hoarfast', fences: ['palisade', 'palisade', 'palisade'], lane: 'stone', square: 'stone', trees: ['fir', 'krummholz'], ground: 'snow', walls: 'hoarfast', yard: ['upboat', 'fishrack', 'firebasket', 'furbale'],
+  hoarfast: {name: 'the Hoarfast', fences: ['palisade', 'palisade', 'palisade'], lane: 'stone', square: 'stone', trees: ['fir', 'krummholz'], ground: 'snow', walls: 'hoarfast', sq: 'firepit', yard: ['upboat', 'fishrack', 'firebasket', 'furbale'],
     great: ['stele', 'stele', 'firebasket', 'firebasket', 'furbale'], hang: ['wd_pelt', 'wd_pelt', 'wd_horns']},      /* (its great hall: the victory stones by the high seat, fire baskets, furs on the floor and the walls, R8) */
   shatter:  {name: 'the Shatter', fences: ['palisade', 'palisade', 'drystone'], lane: 'sand', square: 'sand', trees: ['krummholz'], ground: 'grit', walls: 'shatter', yard: ['claimstake', 'sluicebox', 'starshard', 'firebasket'],
     tables: 'trade', great: ['tradescales', 'f_sacks', 'starshard', 'icrate', 'orecart'], hang: ['wd_map', 'wd_tally']}};      /* (its great hall a merchants' hall: bales, scales and crates, ore sacks and samples of star-glass, the claims map on the wall, never a tavern's tables, R8) */
@@ -64,7 +64,7 @@ export function hallLook(q, seed){
   const pick = a => a[Math.floor(r()*a.length)];
   const house = {plate: pick(POOL.plate), leather: pick(POOL.leather), cloth: pick(POOL.cloth), helm: {plate: pick(HELMS.plate), leather: pick(HELMS.leather), cloth: pick(HELMS.cloth)}, cloak: 'hc_' + pick(S.cloaks)};
   return {id: q.id, name: q.name, ways, country: c, seed: hashSeed('rivalhall', q.id | 0, seed | 0) >>> 0, perm, flip, fence: pick(C.fences), lane: C.lane, square: C.square,
-    trees: C.trees.slice(), ground: C.ground, walls: C.walls, tone: Math.round((r()*2 - 1)*100)/100, warm: Math.round((r()*2 - 1)*100)/100,
+    trees: C.trees.slice(), ground: C.ground, sq: C.sq || null, walls: C.walls, tone: Math.round((r()*2 - 1)*100)/100, warm: Math.round((r()*2 - 1)*100)/100,
     tables: (t => C.tables || t)(pick(S.tables)), head: S.head, yard: S.yard.concat(C.yard || []), centre: S.centre, extra: C.great ? Object.assign({}, S.extra, {great: C.great.concat((S.extra || {}).great || [])}) : S.extra,
     hang: C.hang ? {L: C.hang.concat(S.hang.L), R: C.hang.slice(0, 1).concat(S.hang.R)} : S.hang, house,      /* (a country's own great hall and walls before its ways', R8: the look's draws as they were) */
     cols: (q.banner && q.banner.cols || ['#444444', '#cccccc']).slice(), charge: (q.banner && q.banner.charge) || 'none', yardAt: Math.floor(r()*4), pen: r() < .6, pond: r() < .5,

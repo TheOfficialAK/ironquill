@@ -492,6 +492,10 @@ function guildSpec(b, P, st, seed, h0){
     shutter: GUILD_SHUTTER, bannerC: P.banner || GUILD_COLOURS, arms: P.arms || null, cond, worn, raising, stage: stage || (raising ? (raising >= .8 ? 3 : 2) : 0), retier: !raising && b.retier ? Math.max(1, Math.min(4, b.retier | 0)) : 0, snow: !!P.snow,      /* (a northern guild's hall under its country's snow, R8) */
     buttress: !!u.buttress, porch: !!u.porch && !worn && !raising, ws: u.ws || null, wsg: u.wsg || null, ivy: !!u.ivy && !raising && (worn || tier >= 2 || ((seed >>> 5) & 1) === 1), roses: !!u.roses && !worn && tier >= 2,
     doors: (b.doors || []).map(([dx, dy, sx, sy]) => ({side: sy === 1 ? 'A' : sx === 1 ? 'B' : null, at: sy === 1 ? dx - b.x + (b.w >= 8 ? 1 : .5) : dy - b.y + (b.h >= 8 ? 1 : .5), two: sy === 1 ? b.w >= 8 : b.h >= 8})).filter(d => d.side)};
+  /* a northern guild's own forms (R8 N-RIV): a longhall and steep-roofed outbuildings of timber on stone, carved gable
+     horns, no southern quoins, ivy, roses, flower boxes, dormers or buttresses (st.hold the Hoarfast's, st.frontier the Shatter's) */
+  if (st.hold || st.frontier){ Object.assign(SP, {quoins: false, ivy: false, roses: false, flowers: false, dormers: false, buttress: false, porch: false, roof: 'gable', rough: true, timber: !!st.hold});
+    SP.hz = Math.round(SP.hz*(st.hold ? .8 : .9)); if (st.hold){ SP.horns = 1; if (b.svc === 'g_great') SP.longhall = 1; } }
   /* the building's masses (BC2, src/world/masses.js), and what its main range gives up to them */
   const MM = massesOf(SP); if (MM.masses.length || Object.keys(MM.over).length){ SP.masses = MM.masses; Object.assign(SP, MM.over); }
   return SP;

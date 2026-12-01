@@ -807,7 +807,7 @@ export class WorldView {
     const plainFloor = (g, list) => { const by = new Map(), lay = GROUND.on && groundSnowKey(d) ? snowLay(d) : null; GROUND_FALLBACK.n++;
       for (const [c, r, x, y] of list){ const t = at(c, r); let k = null;
         const n = t === TILE.FLOOR || t === TILE.GATE || t === TILE.STAIRS ? `${fp(c, r)}_0_0` : t === TILE.WATER ? 'iwater' : null; if (n) k = floorTone(n);
-        if (lay && lay[r*d.W + c]) k = lay[r*d.W + c] === 1 ? '#d4d9de' : '#aeb2b4';      /* (snow while its ground bakes, never a green field under snowy roofs, R8) */
+        if (lay && lay[r*d.W + c]) k = '#cfd4da';      /* (snow while its ground bakes, never a green field under snowy roofs, R8) */
         if (k){ let L = by.get(k); if (!L) by.set(k, L = []); L.push(x, y); } else if (n) spr(g, n, x, y);      // (one tile for all, never the alternating four)
         if (t === TILE.STAIRS) steps(g, x, y); }
       for (const [k, L] of by){ g.fillStyle = k; g.beginPath(); for (let i = 0; i < L.length; i += 2){ const x = L[i], y = L[i + 1]; g.moveTo(x, y); g.lineTo(x + 16, y + 8); g.lineTo(x, y + 16); g.lineTo(x - 16, y + 8); g.closePath(); } g.fill(); } };

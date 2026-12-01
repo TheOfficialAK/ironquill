@@ -206,8 +206,8 @@ export const PLACE_STYLE = {
   rival_fells: {wall: 'stone', base: 'stone', roofs: ['slate'], imp: {wall: 'stone', roof: 'slate'}, poor: {wall: 'stone', roof: 'slate'}, steep: 1.15},
   // the north's two guilds (R8 N-RIV): the Rime Oath's longhalls of turf on fell-stone footings, steep turf roofs under
   // snow; the Starfall Claim Company's raw plank and red stone under tar paper
-  rival_hoarfast: {wall: 'sod', base: 'fellstone', roofs: ['turf'], imp: {wall: 'logs', roof: 'turf'}, poor: {wall: 'sod', roof: 'turf'}, steep: 1.35},
-  rival_shatter: {wall: 'rawplank', base: 'redstone', roofs: ['tarpaper'], imp: {wall: 'redstone', roof: 'tarpaper'}, poor: {wall: 'rawplank', roof: 'tarpaper'}},
+  rival_hoarfast: {hold: 1, wall: 'logs', base: 'fellstone', roofs: ['turf'], imp: {wall: 'logs', roof: 'turf'}, poor: {wall: 'sod', roof: 'turf'}, steep: 1.35},
+  rival_shatter: {frontier: 1, wall: 'rawplank', base: 'redstone', roofs: ['tarpaper'], imp: {wall: 'redstone', roof: 'tarpaper'}, poor: {wall: 'rawplank', roof: 'tarpaper'}},
   // the Wealdkin's (iq-m5-187, Larkspire): living timber over carved pale stone, leaf-shingle roofs, lanterns of coloured
   // glass at the doors and eaves (view/buildart.js livewood, leafshingle, glasslamp)
   weald: {wall: 'livewood', base: 'carved', roofs: ['leafshingle', 'leafshingle', 'leafshingle'], imp: {wall: 'carved', roof: 'leafshingle'}, poor: {wall: 'livewood', roof: 'leafshingle'}, lamps: 'glass', tall: 1},
