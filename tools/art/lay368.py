@@ -11,9 +11,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from northref368 import CAN
 PAGE_FILE = {1: '/assets/atlas.png', 2: '/assets/atlas2.png'}
 def page_of(v): return 2 if len(v) > 6 and v[6] == 1 else 1
-def pack(root, ims, anchor, page=1):
+def pack(root, ims, anchor, page=1, y0=0):
     """ims: {name: RGBA image}; anchor(name, w, h) -> (ax, ay). Clears each name's old slot (on whichever page it lay),
-    packs into free space on `page` (1 the first atlas page, 2 the second, assets/atlas2.png; gfx/draw.js pageImg).
+    packs into free space on `page` (1 the first atlas page, 2 the second, assets/atlas2.png; gfx/draw.js pageImg), at row y0 or below
+    (each session laying art keeps to its own band of rows).
     A sprite on the second page carries a seventh number 1 in its META entry; the first page's entries are untouched."""
     bm = open(root + '/src/gfx/atlas-meta.js').read()
     m = re.match(r'export const META = (\{.*?\});\n', bm, re.S); BM = json.loads(m.group(1)); rest = bm[m.end():]
@@ -23,7 +24,9 @@ def pack(root, ims, anchor, page=1):
     PX = {1: load(1), 2: load(2)}; touched = {page}
     for n in ims:
         if n in BM: v = BM[n]; pg = page_of(v); x, y, w, h = v[:4]; PX[pg][y:y + h, x:x + w] = 0; touched.add(pg); del BM[n]
-    px = PX[page]; W = px.shape[1]; H = px.shape[0]; occ = np.zeros((H, W), bool)
+    px = PX[page]
+    if px.shape[0] < y0 + 1: px = np.vstack([px, np.zeros((y0 + 1 - px.shape[0], px.shape[1], 4), np.uint8)])
+    W = px.shape[1]; H = px.shape[0]; occ = np.zeros((H, W), bool); occ[:y0] = True
     for v in BM.values():
         if page_of(v) == page: x, y, w, h = v[:4]; occ[max(0, y - 1):y + h + 1, max(0, x - 1):x + w + 1] = True
     def first_free(w, h):

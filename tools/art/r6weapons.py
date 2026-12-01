@@ -160,36 +160,61 @@ def sword(cv, var, r, b, F=None):
     if var == 'sabre':                                  # the knuckle bow
         seg(cv, F, 1.1, 1.7, -2.3, 1.4, Fi[1])
     if var in ('long', 'arming') and b >= 2: dot(cv, F, 2.2, 0, S[1])    # the ricasso, plain steel above the guard
+def bit(cv, F, pts, S, side=1):
+    """a forged bit: the body dark in the steel ramp, lit along its top and shaded along its foot; a bevel down the cutting
+    edge (the side away from the haft), and the edge's light caught in two pixels only; the cheek darkest by the socket"""
+    P = set(cells(F, lambda u, v, pp=pts: inside(pp, u, v)))
+    if not P: return P
+    vs = [F.uv(x, y)[1]*side for (x, y) in P]; vmax = max(vs)
+    edge = [(x, y) for (x, y) in P if F.uv(x, y)[1]*side >= vmax - 2.2 and any(q not in P for q in ((x + side, y), (x + side, y - 1), (x + side, y + 1)))]
+    E = set(edge)
+    for (x, y) in P:
+        v = F.uv(x, y)[1]*side
+        c = S[3]
+        if (x, y - 1) not in P: c = S[1]
+        elif (x, y - 2) not in P or (x - side, y) not in P and v > 2.5: c = S[2]                # the lit top and back of the blade
+        if v < 1.5: c = S[3]                                                    # the cheek by the socket
+        if (x, y) in E: c = S[1]                                                # the bevel down the cutting edge
+        elif any(q in E for q in ((x + side, y), (x + side, y - 1))) and v >= 2: c = S[2] if c == S[3] else c
+        cv.p(x, y, c)
+    if edge:
+        mid = sorted(edge, key=lambda q: q[1])[len(edge)//2]
+        for q in (mid, (mid[0], mid[1] - 1)):
+            if q in E: cv.p(q[0], q[1], S[0])                                   # the light caught on the edge: two pixels only
+    return P
+def inside(pts, u, v):
+    c = False; n = len(pts)
+    for i in range(n):
+        (u1, v1), (u2, v2) = pts[i], pts[(i + 1) % n]
+        if (v1 > v) != (v2 > v) and u < (u2 - u1)*(v - v1)/(v2 - v1) + u1: c = not c
+    return c
 def axe(cv, var, r, b, big=False, F=None):
     F = F or Frame(HX, HY, 3.5); S, Fi, Wd, G = STEEL[r], FIT[r], WOOD[r], GEM[r]
     top = ({1: 10.5, 2: 12, 3: 13}[b] + (2 if big else 0) + (2.5 if var == 'dane' else 0))*BIG[0]
     haft(cv, F, -6.5 - (1 if var == 'dane' else 0), top + .6, Wd)
     if b >= 2:
-        for u in (-2.8, top - 6.2): ring(cv, F, u, .75, Fi)
+        for u in (-2.8, top - 6.8): ring(cv, F, u, .75, Fi)
     grip(cv, F, -5.8, -2.8, WRAP[r], .75)
-    t = top; s = (1.45 if big else 1.25)*BIG[0]
-    if var == 'war':
-        head = [(t + .4, .4), (t + 1.6*s, 2.6*s), (t + .2, 5.3*s), (t - 3.2, 5.6*s), (t - 5.4*s, 3.0*s), (t - 4.4, .4)]
-    elif var == 'beard':
-        head = [(t + .3, .4), (t + .6, 4.4*s), (t - 1.2, 5.0*s), (t - 8.0*s, 3.6*s), (t - 8.4*s, 2.4), (t - 3.6, .4)]
-    else:                                               # the Dane axe: a great thin crescent on a long haft
-        head = [(t + .4, .4), (t + 2.4*s, 3.4*s), (t + 1.2, 6.2*s), (t - 3.6, 6.6*s), (t - 7.2*s, 4.0*s), (t - 4.2, .4)]
-    P = poly(cv, F, head, [S[1], S[1], S[2]], cut=(.25, .75))
-    for (x, y) in P:                                    # the socket darker by the haft, the cheek's sheen, the ground bit
-        u, v = F.uv(x, y)
-        if v < 1.3: cv.p(x, y, S[3] if v < .9 else S[2])
-        elif (x + 1, y) not in set(P) or (x + 1, y - 1) not in set(P): cv.p(x, y, S[0])
+    t = top; s = (1.35 if big else 1.15)*BIG[0]
+    if var == 'war':                                    # a double bit: a broad blade and a smaller one behind
+        P = bit(cv, F, [(t + .6, .8), (t + 1.8*s, 2.8*s), (t + 1.2*s, 4.8*s), (t - 1.2, 5.3*s), (t - 3.6*s, 4.6*s), (t - 4.0*s, 2.8*s), (t - 2.6, .8)], S, 1)
+        bit(cv, F, [(t + .4, -.8), (t + 1.2*s, -2.4*s), (t - .6, -3.4*s), (t - 2.6*s, -2.6*s), (t - 2.0, -.8)], S, -1)
+    elif var == 'beard':                                # a bearded bit: a short top, the edge hooking far down the haft
+        P = bit(cv, F, [(t + .6, .8), (t + .9*s, 3.4*s), (t - .4, 4.8*s), (t - 3.4*s, 4.6*s), (t - 6.6*s, 4.0*s), (t - 7.6*s, 2.6*s), (t - 6.0*s, 2.0*s), (t - 2.6, .8)], S, 1)
+    else:                                               # the Dane axe: a great thin crescent, horned at both points
+        P = bit(cv, F, [(t + .6, .8), (t + 3.0*s, 3.2*s), (t + 2.6*s, 5.0*s), (t + .6*s, 6.4*s), (t - 2.4*s, 6.8*s), (t - 5.4*s, 6.0*s), (t - 6.6*s, 4.2*s), (t - 4.8*s, 3.0*s), (t - 3.0, .8)], S, 1)
+    for (du, dv) in ((-.4, -.9), (-1.6, -.9), (-.4, .9), (-1.6, .9)): dot(cv, F, t + du - .6, dv, Fi[2], False)      # the eye: the socket's collar round the haft
+    dot(cv, F, t - 1, 0, Fi[1], False)
+    seg(cv, F, t - 2.2, .75, t - 2.2 - 3.4, .75, Fi[1]); seg(cv, F, t - 2.2, -.75, t - 2.2 - 3.4, -.75, Fi[2])          # langets down the haft
     if r == 'com':
         for (u, v) in ((t - 1.5, 2.6), (t - 3, 3.4)): dot(cv, F, u, v, RUST, False)
-    if var == 'war' and b >= 2: poly(cv, F, [(t - 1.1, -.4), (t - .6, -2.6 - (b - 2)), (t - 1.9, -.4)], [S[1], S[2], S[3]])   # the back spike
-    if b >= 2: seg(cv, F, t - 1, .9, t - 1 - 3.2, .9, Fi[1])                                   # langets down the haft
-    if G and (b == 3 or r in ('leg', 'anc')): dot(cv, F, t - 1.8, 1.3, G[1]); dot(cv, F, t - 1.4, 1.0, G[0])
+    if G and (b == 3 or r in ('leg', 'anc')): dot(cv, F, t - 1.6, 2.1, G[1]); dot(cv, F, t - 1.2, 1.8, G[0])
     if RUNE[r] and b >= 2:
-        for i in range(3): dot(cv, F, t - 1.2 - i*1.4, 2.8 + (.4 if var == 'beard' else 0), RUNE[r])
+        for i in range(3): dot(cv, F, t - 1.0 - i*1.4, 3.0 + (.3 if var == 'beard' else 0), RUNE[r])
     if r in ('leg', 'anc'):                             # a gold border round the cheek
         for (x, y) in P:
             u, v = F.uv(x, y)
-            if 1.2 <= v < 2.0 and int(u) % 2 == 0: cv.p(x, y, Fi[1])
+            if 1.5 <= v < 2.2 and int(u) % 2 == 0: cv.p(x, y, Fi[1])
 def mace(cv, var, r, b, F=None):
     F = F or Frame(HX, HY, 3.0); S, Fi, Wd, W, G = STEEL[r], FIT[r], WOOD[r], WRAP[r], GEM[r]
     if var == 'flail':
@@ -364,7 +389,7 @@ for n in META:
     if m and m.group(3) in SOUTH.get(m.group(2), ()):
         NEW[n] = draw_hand(m.group(1), m.group(2), m.group(3), m.group(4), int(m.group(5)))
         if m.group(1) == 'berserker' and m.group(2) in ('axe', 'sword'):      # the chunky berserker's own, a size up
-            BIG[0] = 1.3; NEW[n + '_bru'] = draw_hand(*m.group(1, 2, 3, 4), int(m.group(5))); BIG[0] = 1.
+            BIG[0] = 1.55 if m.group(2) == 'axe' else 1.3; NEW[n + '_bru'] = draw_hand(*m.group(1, 2, 3, 4), int(m.group(5))); BIG[0] = 1.
     m = re.match(r'^(ic|lf)_([a-z]+)_([a-z]+)_(com|unc|rar|epi|leg|anc)$', n)
     if m and m.group(3) in SOUTH.get(m.group(2), ()):
         ic = icon_sprite(m.group(2), m.group(3), m.group(4))

@@ -27,10 +27,10 @@ export const PROP = {on: true, cut: [-17, -15, -7, -5, -3], cuts: {hero: [-17, -
 /* where a row of the figure as drawn lands once the rows are cut (rows above a cut come down; a cut row itself is gone) */
 /* the chunky berserker (R6 U6): his own cut of every piece made by the rig itself, so whatever he wears is cut to him. Below
    the neck the figure is spread by a column at each of BRUTE.cols (two either side of the middle: hulking shoulders, a
-   broad chest and thick legs), the face and head above it untouched; one row more taken out of the body (short in the
+   broad chest and thick legs), the face and head above it untouched but for the helm spread at its outer columns; one row more taken out of the body (short in the
    body); his arms, hands and what he holds moved out with the shoulders */
-export const BRUTE = {neck: -22, cols: [-3, -1, 1, 3], out: 2};
-PROP.cuts.brute = [-17, -15, -11, -7, -5, -3];
+export const BRUTE = {neck: -22, cols: [-5, -3, -1, 1, 3, 5], out: 3, head: [-4, 4]};      // (head: the helm's outer columns, so a horned helm reads wide; the face between them kept)
+PROP.cuts.brute = [-17, -15, -11, -9, -7, -5, -3];
 export const squatY = (y, fam) => y + (PROP.cuts[fam || 'hero'] || []).filter(c => c > y).length;
 /* how far a person's crown comes down (what is drawn over their head follows it: bars, bubbles, a hood) */
 export const headDrop = () => PROP.on ? squatY(-30) + 30 : 0;

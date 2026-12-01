@@ -76,18 +76,24 @@ function rebuild(c, dy, dx, AX, cutY){
 }
 /* the chunky berserker (R6 U6, view/rigdata.js BRUTE): below the neck a column repeated at each of BRUTE.cols (the parts
    outside them moved out), so every piece he wears is cut broad; the head above the neck as it is */
-function widen(c, AX, AY){
-  if (!c) return c; const W = c.width, H = c.height, o = cv(W, H), q0 = o.getContext('2d'), ny = AY + BRUTE.neck, cols = BRUTE.cols;
+function widen(c, AX, AY, helm){
+  if (!c) return c; const W = c.width, H = c.height, o = cv(W, H), q0 = o.getContext('2d'), ny = AY + BRUTE.neck;
   const q = {drawImage: (im, sx, sy, sw, sh, dx, dy, dw, dh) => { if (sw > 0 && sh > 0) q0.drawImage(im, sx, sy, sw, sh, dx, dy, dw, dh); }};      // (a strip of no width drawn as nothing)
-  q.drawImage(c, 0, 0, W, ny, 0, 0, W, ny);
-  const L = cols.filter(k => k < 0).sort((a, b) => b - a), Rr = cols.filter(k => k > 0).sort((a, b) => a - b);
-  q.drawImage(c, AX, ny, 1, H - ny, AX, ny, 1, H - ny);
-  let x = AX, d = 0; for (const k of L){ const to = AX + k; q.drawImage(c, to + 1, ny, x - to - 1, H - ny, to + 1 - d, ny, x - to - 1, H - ny); d++; q.drawImage(c, to, ny, 1, H - ny, to - d + 1, ny, 1, H - ny); q.drawImage(c, to, ny, 1, H - ny, to - d, ny, 1, H - ny); x = to; }
-  q.drawImage(c, 0, ny, x, H - ny, -d, ny, x, H - ny);
-  x = AX + 1; d = 0; for (const k of Rr){ const to = AX + k; q.drawImage(c, x, ny, to - x, H - ny, x + d, ny, to - x, H - ny); q.drawImage(c, to, ny, 1, H - ny, to + d, ny, 1, H - ny); d++; q.drawImage(c, to, ny, 1, H - ny, to + d, ny, 1, H - ny); x = to + 1; }
-  q.drawImage(c, x, ny, W - x, H - ny, x + d, ny, W - x, H - ny);
+  const band = (y0, h, cols) => {      // the rows y0..y0+h with a column repeated at each of cols (from the middle), the rest moved out
+    const L = cols.filter(k => k < 0).sort((a, b) => b - a), Rr = cols.filter(k => k > 0).sort((a, b) => a - b);
+    q.drawImage(c, AX, y0, 1, h, AX, y0, 1, h);
+    let x = AX, d = 0; for (const k of L){ const to = AX + k; q.drawImage(c, to + 1, y0, x - to - 1, h, to + 1 - d, y0, x - to - 1, h); d++; q.drawImage(c, to, y0, 1, h, to - d + 1, y0, 1, h); q.drawImage(c, to, y0, 1, h, to - d, y0, 1, h); x = to; }
+    q.drawImage(c, 0, y0, x, h, -d, y0, x, h);
+    x = AX + 1; d = 0; for (const k of Rr){ const to = AX + k; q.drawImage(c, x, y0, to - x, h, x + d, y0, to - x, h); q.drawImage(c, to, y0, 1, h, to + d, y0, 1, h); d++; q.drawImage(c, to, y0, 1, h, to + d, y0, 1, h); x = to + 1; }
+    q.drawImage(c, x, y0, W - x, h, x + d, y0, W - x, h); };
+  if (helm) band(0, ny, BRUTE.head); else q.drawImage(c, 0, 0, W, ny, 0, 0, W, ny);
+  band(ny, H - ny, BRUTE.cols);
   return o;
 }
+const HELMTOP = /^(hh_|st_\w+_hh_|sw_\w+_top|hp_|pf_\w+_top)/;      // (the helm and what sits on it: spread wide on the chunky berserker, R6 U6)
+/* the chunky berserker's body: what is under the helm spread below the neck, the helm and its crest spread at their outer columns too */
+const bruteBody = (comp, names, AX, AY) => { const i = names.findIndex(n => HELMTOP.test(n)), a = widen(comp(i < 0 ? names : names.slice(0, i)), AX, AY);
+  if (i >= 0 && a){ const t = widen(comp(names.slice(i)), AX, AY, true); if (t) a.getContext('2d').drawImage(t, 0, 0); } return a; };
 /* the sturdier figure (iq-m5-137, view/rigdata.js PROP): the rows cut taken out, everything above them brought down */
 function squat(c, AY, rows, fam){
   if (!rows || !c) return c; const W = c.width, H = c.height, o = cv(W, H), q = o.getContext('2d'), cut = new Set(rows.map(r => AY + r));
@@ -121,9 +127,10 @@ function buildLook(layers, key, build){
   const CW = Math.max(64, wide + 40), AX = CW >> 1, AY = up + 14, CH = AY + down + 8;
   const comp = names => { if (!names.length) return null; const c = cv(CW, CH), q = rd(c); for (const n of names){ const m = META[n]; if (m) q.drawImage(pageImg(m), m[0], m[1], m[2], m[3], AX - m[4], AY - m[5], m[2], m[3]); } return c; };
   const bodyN = layers.filter(n => !WEAP.test(n) && !OFF.test(n)), weapN = layers.filter(n => WEAP.test(n)), offN = layers.filter(n => OFF.test(n));
-  const B0 = (fam === 'hero' || fam === 'person') && BUILDS[build] || [0, 0], cutY = AY - 10, bru = fam === 'hero' && !!layers.brute, cf = bru ? 'brute' : fam, bo = bru ? BRUTE.out : 0, wid = bru ? (c => widen(c, AX, AY)) : (c => c);      // (cf: the rows and cuts the chunky berserker's own, R6 U6)
+  const B0 = (fam === 'hero' || fam === 'person') && BUILDS[build] || [0, 0], cutY = AY - 10, bru = fam === 'hero' && !!layers.brute, cf = bru ? 'brute' : fam, bo = bru ? BRUTE.out : 0;      // (cf: the rows and cuts the chunky berserker's own, R6 U6)
   const sq = PROP.on && !!PROP.cuts[cf], F0 = FAMILY[cf] || {}, hy = F0.near ? F0.near[1] : -13, fy = F0.far ? F0.far[1] : -11, dw = sq ? Math.round(squatY(hy, cf) - hy) : 0, dof = sq ? Math.round(squatY(fy, cf) - fy) : 0;      // (iq-m5-137: the people sturdier; what is held moves with the hand)
-  const body = squat(wid(rebuild(comp(bodyN), B0[0], B0[1], AX, cutY)), AY, sq && PROP.cuts[cf], cf), weap = shift(comp(weapN), B0[1] + bo, -B0[0] + dw), off = shift(comp(offN), -bo, -B0[0] + dof);
+  const bodyC = names => bru ? bruteBody(n => rebuild(comp(n), B0[0], B0[1], AX, cutY), names, AX, AY) : rebuild(comp(names), B0[0], B0[1], AX, cutY);
+  const body = squat(bodyC(bodyN), AY, sq && PROP.cuts[cf], cf), weap = shift(comp(weapN), B0[1] + bo, -B0[0] + dw), off = shift(comp(offN), -bo, -B0[0] + dof);
   if (fam === 'hero' && layers.fit && layers.fit.length) fitTrim(body, weap, layers.fit, layers.fitCol, AX, AY, y => (sq ? squatY(y, cf) : y) - B0[0], B0[1] + bo, -B0[0] + dw);      // a local craft's trim on the figure (sim/fitting.js)
   const L = {key, id: ++LID, fam, CW, CH, AX, AY, darkRow: -12, px: 0, shadowOf: bodyN.concat(offN), gait: GAITS.includes(fam)};
   const D = rd(body).getImageData(0, 0, CW, CH);
@@ -146,7 +153,7 @@ function buildLook(layers, key, build){
     if (fam === 'person' && STIFF.test(layers[0])) F = Object.assign({}, F, {arm: [99, 0, 0]});      // a long thing held (a spear, a pole, a fork, a staff) keeps the arm still, so it never breaks at the shoulder
     // the back is composed only when first seen from behind (backOf), so a look never seen walking away costs nothing more
     L.F = F; L.B = backN ? true : backData(L, D); L.back = !!L.B; L.trueBack = !!backN;
-    if (backN) L.mkB = () => { const DB = rd(squat(wid(rebuild(comp(backN), B0[0], B0[1], AX, cutY)), AY, sq && PROP.cuts[cf], cf)).getImageData(0, 0, CW, CH), b = L.box;
+    if (backN) L.mkB = () => { const DB = rd(squat(bodyC(backN), AY, sq && PROP.cuts[cf], cf)).getImageData(0, 0, CW, CH), b = L.box;
       for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) if (DB.data[(y*CW + x)*4 + 3] > 40){ b[0] = Math.min(b[0], x - AX); b[2] = Math.max(b[2], x - AX); b[1] = Math.min(b[1], y - AY); b[3] = Math.max(b[3], y - AY); }      // (the box holds the back too)
       if (off && offB && offB.join() !== offN.join()) L.OB = rd(shift(comp(offB), -bo, -B0[0] + dof)).getImageData(0, 0, CW, CH);      // an off-hand seen from behind (a quiver on the back, a shield's back)
       L.mkB = null; return DB; };
@@ -624,7 +631,7 @@ export function figureStill(layers){
   const key = keyOf(layers); let c = STILL.get(key); if (c) return c; if (!atlas.complete || !atlas.width) return null;
   const fam0 = familyOf(layers), bru = fam0 === 'hero' && !!layers.brute, fam = bru ? 'brute' : fam0, bo = bru ? BRUTE.out : 0, W = 26, H = 40, AX = 13, AY = 34, sq = PROP.on && !!PROP.cuts[fam], F0 = FAMILY[fam] || {}, hy = F0.near ? F0.near[1] : -13, fy = F0.far ? F0.far[1] : -11;
   const comp = (names, dy) => { const o = cv(W, H), q = o.getContext('2d'); for (const n of names){ const m = META[n]; if (m) q.drawImage(pageImg(m), m[0], m[1], m[2], m[3], AX - m[4], AY - m[5] + dy, m[2], m[3]); } return o; };
-  const body0 = comp(layers.filter(n => !WEAP.test(n) && !OFF.test(n)), 0), body = squat(bru ? widen(body0, AX, AY) : body0, AY, sq && PROP.cuts[fam], fam);
+  const bodyL = layers.filter(n => !WEAP.test(n) && !OFF.test(n)), body = squat(bru ? bruteBody(n => comp(n, 0), bodyL, AX, AY) : comp(bodyL, 0), AY, sq && PROP.cuts[fam], fam);
   c = cv(W, H); const q = c.getContext('2d'); q.drawImage(comp(layers.filter(n => OFF.test(n)), sq ? Math.round(squatY(fy, fam) - fy) : 0), -bo, 0); q.drawImage(body, 0, 0); q.drawImage(comp(layers.filter(n => WEAP.test(n)), sq ? Math.round(squatY(hy, fam) - hy) : 0), bo, 0);
   STILL.set(key, c); return c; }
 /* every look and frame made again (the shots' before and after of the proportions, tools/shots137.cjs) */

@@ -21,5 +21,5 @@ export function backName(n){ if (n && n.includes('~')){ const [b, lk] = n.split(
 export function backLayers(names){
   const out = [], cape = [];
   for (const n of names){ const b = backName(n); if (b == null) return null; if (!b) continue; (/^hc_/.test(n) ? cape : out).push(b); }
-  const i = out.findIndex(n => /^(hr_|hh_|hp_)/.test(n)); out.splice(i < 0 ? out.length : i, 0, ...cape); return out;
+  const i = out.findIndex(n => /^(hr_|hh_|hp_|hpelt_)/.test(n));      /* (the chunky berserker's pelt over the cape, R6 U6) */ out.splice(i < 0 ? out.length : i, 0, ...cape); return out;
 }
