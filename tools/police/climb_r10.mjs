@@ -29,13 +29,17 @@ export function judge(M, o = {}){ const out = [], e = (m, w) => out.push(F('erro
   const starts = M.C.startsFor(g, 'spire'); if (!starts.includes(11)) e(`a felled warden of floor 10 opens nothing: a climb starts only at ${starts.join(', ')}.`);
   const R = M.C.climbRecords(g).find(r => r.way === 'spire'); if (!R || R.floor !== 10) e(`the record reads floor ${R ? R.floor : 'none'} after the warden of floor 10 fell.`);
   if (M.C.climbWhy(g, 'spire', 21) == null) e('a climb may start at floor 21 before its band\'s warden is felled.');
-  // time away: a climb holds only itself
-  g.realm.epics.on = {id}; const holds = o.holds || M.EP.epicHolds; if (holds(g)) e('a climb holds the whole game while you are away; only the climb should wait.', 'src/sim/epic.js epicHolds');
-  if (!M.EP.climbHeld(g)) e('a climb under way is not held while you are away.', 'src/sim/epic.js climbHeld');
+  // time away: an absence mid-climb ends the stint at the next point between floors, the Company free, the floor after its last landing kept
+  const EE = g.realm.epics; EE.on = {id, si: 5, haven: 5, havenAt: 'the landing at floor 5', way: [], remember: {}, party: Object.keys(g.heroes).slice(0, 4), cur: {k: 'rest', until: 0}, bud: {warm: 1, light: 1, food: 1}, paid: {}, queue: [], held: true};
+  g.realm.trip = {phase: 'epic', place: null, party: EE.on.party.slice(), carry: []}; (o.away || M.EP.climbAwayStart)(g); M.EP.epicStep(g);
+  if (M.EP.epicOn(g)) e('an absence mid-climb leaves the Company on the stair: it should ride the lift down and get on with its life.', 'src/sim/epic.js epicStep');
+  else { if (g.realm.trip.place !== M.U.FOOT_ID) e('after an absence mid-climb the Company is not at the Foot.', 'src/sim/epic.js epicLeft');
+    if (!M.C.startsFor(g, 'spire').includes(6)) e('after an absence mid-climb the floor after its last landing is not kept to start from.', 'src/sim/climb.js leave'); }
+  if (M.EP.epicHolds(g)) e('a climb holds the whole game while you are away.', 'src/sim/epic.js epicHolds');
   return out; }
 export async function data(){ const M = await mods(), out = judge(M, {fs: await import('node:fs')});
-  return out.length ? out : [F('note', A0, 'floors a level apart, landings every fifth, wardens every tenth, conditions by band; a felled warden opens its band; a climb holds only itself while away.', 'src/sim/climb.js')]; }
+  return out.length ? out : [F('note', A0, 'floors a level apart, landings every fifth, wardens every tenth, conditions by band; a felled warden opens its band; an absence takes the Company down, its last landing kept.', 'src/sim/climb.js')]; }
 export async function canary(){ const M = await mods(), out = [];
   if (!judge(M, {after: () => {}}).length) out.push(F('error', 'canary', 'the climb: a felled warden that opens nothing was not caught.', 'tools/police/climb_r10.mjs'));
-  if (!judge(M, {holds: () => true}).length) out.push(F('error', 'canary', 'the climb: a climb holding the whole game while away was not caught.', 'tools/police/climb_r10.mjs'));
+  if (!judge(M, {away: () => {}}).length) out.push(F('error', 'canary', 'the climb: a Company left on the stair while away was not caught.', 'tools/police/climb_r10.mjs'));
   return out; }

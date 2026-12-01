@@ -35,7 +35,7 @@ import { grownOf } from './world/grow.js';
 import { placeById as placeOf, PLACES, WORLD_NODES as WN } from './sim/world.js';      // (a guild village's stage keys its town scene, Treasury II)
 import { ready } from './gfx/draw.js';
 import { DEPTH } from './gfx/depth.js';
-import { epicOn, epicHolds, climbHeld, epicDeepOpts, epicAfterDeep, epicShift, epicSceneNow, epicCard, answerCard, fixEpics, EPIC_TUNE } from './sim/epic.js';      // epic journeys (iq-m5-187)
+import { epicOn, epicHolds, climbAwayStart, climbAwayEnd, epicDeepOpts, epicAfterDeep, epicShift, epicSceneNow, epicCard, answerCard, fixEpics, EPIC_TUNE } from './sim/epic.js';      // epic journeys (iq-m5-187)
 import { newRun, step, DT, newRaid, raidStep, newScene, sceneStep, resolveScene } from './sim/run.js';
 import { floorLook } from './view/settinglook.js';
 import { propsOf } from './view/dundress.js';      // (a dungeon's view-only dressing, for its pieces in 3D under the open sky, iq-m5-216)
@@ -636,7 +636,7 @@ function beginAway(secs){
   const from = guild.clock || 0, total = lived*PACE;
   catchUp = {left: total, total, real, from, end: from + total, day0: dayNo(guild), log: [], lv0: Object.fromEntries(Object.entries(guild.heroes).map(([n, h]) => [n, h.lv])),
     gold0: guild.gold, books0: tally(guild), renown0: guild.realm.renown, rank0: guild.realm.rank, feed0: guild.realm.feed.length, rooms0: JSON.stringify(guild.rooms), heroes0: Object.keys(guild.heroes), runs0: runsN(guild)};      /* (the run cards written while away, iq-m5-290) */
-  if (climbHeld(guild)){ catchUp.climb = true; catchUp.frozen = true; epicShift(guild, false, 0); }      // a climb of the Unending waits where it was, its floor too; the realm goes on (R10, U5 A)
+  climbAwayStart(guild);      // away mid-climb: the Company rides the lift down at the next landing and gets on with its life (R10, the user's word of 1 Dec)
   if (globalThis.__IQ_AWAY) globalThis.__IQ_AWAY.begin = {real, lived, from, end: catchUp.end, t: performance.now()};      // the policing (tools/police/away.mjs)
 }
 function awayStep(){
@@ -653,7 +653,7 @@ function awayStep(){
 }
 function finishAway(){
   const C = catchUp; catchUp = null;
-  if (C.climb) epicShift(guild, false, (guild.clock || 0) - C.from);      // (the climb's own segment moved on with the clock, so nothing of it was skipped)
+  climbAwayEnd(guild);      // (back: a floor still being played when you came back plays on, watched)
   const lv = Object.entries(guild.heroes).filter(([n, h]) => C.lv0[n] != null && h.lv > C.lv0[n]).map(([n, h]) => [n, C.lv0[n], h.lv]);
   const gone = C.heroes0.filter(n => !guild.heroes[n]), livedS = ((guild.clock || 0) - C.from)/PACE;
   guild.realm.report = {hours: (C.real || C.total/PACE)/3600, lived: livedS/3600, days: dayNo(guild) - C.day0, log: C.log, levels: lv, gold: guild.gold - C.gold0, books: since(guild, C.books0), renown: guild.realm.renown - C.renown0,

@@ -19,6 +19,7 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const onSpan = (run, x, y) => { const d = run.d, i = Math.floor(y)*d.W + Math.floor(x); return !!((d.bridge && d.bridge[i]) || (d.chasm && d.chasm[i])); };
 const offSpan = (run, hs) => hs.filter(h => !onSpan(run, h.x, h.y));
 const SYL1 = ['Vor', 'Skar', 'Mal', 'Uth', 'Grav', 'Ery', 'Xan', 'Kol', 'Bael', 'Thra', 'Ish', 'Nol'], SYL2 = ['goth', 'nax', 'ira', 'unn', 'ek', 'oz', 'athra', 'mir', 'uul', 'esh', 'ond'];
+export const hasMod = (L, k) => !!L && (L.mods ? L.mods.includes(k) : L.mod === k);
 export function ladderInit(run, opts){
   if (!opts.ladder || opts.raid || opts.scene) return;
   const P = opts.ladder;
@@ -28,17 +29,18 @@ export function ladderInit(run, opts){
 }
 /* before a floor is laid out: its condition (the weather it lays down is read by the floor's puzzles and the view) */
 export function ladderPre(run, idx, wxMods){
-  const L = run.lad; if (!L) return; const key = L.plan.mods[idx] || null, M = key ? MODS[key] : null;
-  L.mod = key; L.goldK = M ? M.gold || 1 : 1; L.healK = M && M.heal ? M.heal : 1; L.sight = M && M.sight ? M.sight : 1; L.rush = null; L.fireT = 6; L.dmgK = 1; L.shrineHeal = 0;
-  run.weather = M && M.set ? Object.assign({}, M.set) : run.baseWeather; run.wx = wxMods(run.weather);
+  const L = run.lad; if (!L) return; const raw = L.plan.mods[idx] || null, keys = (Array.isArray(raw) ? raw : raw ? [raw] : []).filter(k => MODS[k]), key = keys[0] || null;      /* (a climb's floor stacks its band's conditions, up to three: sim/climb.js) */
+  L.mod = key; L.mods = keys; const all = f => keys.reduce((a, k) => a*(f(MODS[k]) || 1), 1), M = keys.map(k => MODS[k]).find(q => q.set) || null;
+  L.goldK = all(q => q.gold); L.healK = all(q => q.heal); L.sight = all(q => q.sight); L.rush = null; L.fireT = 6; L.dmgK = 1; L.shrineHeal = 0;
+  run.weather = M ? Object.assign({}, M.set) : run.baseWeather; run.wx = wxMods(run.weather);
   if (L.sight < 1) run.wx = Object.assign({}, run.wx, {sight: run.wx.sight*L.sight});
-  if (key && !L.met.mods.includes(key)) L.met.mods.push(key);
+  for (const k of keys) if (!L.met.mods.includes(k)) L.met.mods.push(k);
 }
 /* once the floor's foes stand: the mythic monster, the happening's place, the condition's line */
 export function ladderFloor(run, A){
   const L = run.lad; if (!L) return; const d = run.d, P = L.plan, idx = run.floorIdx;
   if (P.ambush && P.ambush.floor === idx && LADDER_HOOKS.ambush) LADDER_HOOKS.ambush(run, A, idx);      // a rival party lying in wait (sim/ladder.js LADDER_HOOKS, iq-m5-116)
-  if (L.mod){ A.log(MODS[L.mod].see + ` (${MODS[L.mod].name} floor)`, 'warn'); hookNote(run, 'mod:' + L.mod); }
+  for (const k of L.mods || (L.mod ? [L.mod] : [])){ A.log(MODS[k].see + ` (${MODS[k].name} floor)`, 'warn'); hookNote(run, 'mod:' + k); }
   // the mythic: an elite of this floor (else a monster in a room) made into one
   if (P.mythic && P.mythic.floor === idx){ const pool = run.foes.filter(f => f.alive && f.m && !f.minion && f.rank === 'elite'), pool2 = pool.length ? pool : run.foes.filter(f => f.alive && f.m && !f.minion && f.rank === 'normal' && f.room >= 0 && f.room !== d.exit);
     if (pool2.length) makeMythic(run, L.lr.pick(pool2), P.mythic.aura, A); }
@@ -139,13 +141,13 @@ export function ladderDown(run, f, A){
   if (f.mythic){ L.met.mythicSlain++; A.log(`${f.name} falls. A legend ends here.`, 'gold'); const top = run.grade >= 8 && L.lr() < .33 ? 'anc' : 'leg'; A.loot(top, f.x, f.y); A.gem(f); }
   if (f.vaultGuard && L.ev && L.ev.kind === 'vault'){ L.ev.state = 'open'; L.met.vault = true; A.log('The vault\'s guardian is down. Its hoard lies open.', 'gold');
     A.gold(Math.round(360*A.gs*L.goldK), L.ev.x, L.ev.y); A.loot(run.grade >= 6 ? 'leg' : 'epi', L.ev.x, L.ev.y); run.events.push({type: 'vaultopen', x: L.ev.x, y: L.ev.y}); }
-  if (L.mod === 'echoing' && !f.minion && !f.kit && !f.shade && !L.risen.has(f.id) && f.m && L.lr() < MODS.echoing.rise){
+  if (hasMod(L, 'echoing') && !f.minion && !f.kit && !f.shade && !L.risen.has(f.id) && f.m && L.lr() < MODS.echoing.rise){
     L.risen.add(f.id); const q = A.spawnFront(f.x, f.y, f.room, f.m); q.hp = q.maxHp = Math.round(q.maxHp*.4); q.minion = true; q.shade = true; q.aware = true; q.name = 'Shade of ' + f.name.charAt(0).toLowerCase() + f.name.slice(1);
     q.tint = '#9ab0d8'; run.events.push({type: 'rise', x: q.x, y: q.y}); if (!L.echoSaid){ L.echoSaid = true; A.log('The echo of its death comes back, and the dead thing stands up again as a shade.', 'warn'); } }
 }
 /* a floor's guardian (a lieutenant) falls: a collapsing floor starts to come down, and the party runs for the stair */
 export function ladderLtDown(run, f, A){
-  const L = run.lad; if (!L || L.mod !== 'collapsing' || L.rush || !run.d.stairs) return;
+  const L = run.lad; if (!L || !hasMod(L, 'collapsing') || L.rush || !run.d.stairs) return;
   const R = MODS.collapsing.rush; L.rush = {t: R.t, next: 1.5}; run.descending = true; run.goal = null; for (const h of run.heroes) h.path = null;
   A.log('With a groan the roof begins to give. Run for the stair!', 'bad'); const h = A.lead(); if (h) A.bubble(h, A.br.pick(['Leave it! Run!', 'Go, go, go!', 'The roof! Move!']), 2.4);
 }
@@ -161,7 +163,7 @@ export function ladderTick(run, heroes, fighting, A){
   const L = run.lad; if (!L) return;
   auraTick(run, heroes, A);
   if (L.plan && L.plan.hz) hazardTick(run, heroes, fighting, A);
-  if (L.mod === 'burning' && fighting && offSpan(run, heroes).length){ L.fireT -= A.DT; if (L.fireT <= 0){ const F = MODS.burning.fire; L.fireT = F.cd; const h = L.lr.pick(offSpan(run, heroes));
+  if (hasMod(L, 'burning') && fighting && offSpan(run, heroes).length){ L.fireT -= A.DT; if (L.fireT <= 0){ const F = MODS.burning.fire; L.fireT = F.cd; const h = L.lr.pick(offSpan(run, heroes));
     A.zone({kind: 'floorfire', shape: 'circle', x: h.x, y: h.y, r: F.r, t: 1.4, pct: F.pct}); } }
   if (L.rush) rushTick(run, heroes, A);
   const ev = L.ev; if (!ev || ev.state === 'done' || ev.state === 'open' || fighting || run.busy || run.descending && ev.kind !== 'vault') return;

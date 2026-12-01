@@ -297,8 +297,12 @@ export function fixEpics(g){ const R = g.realm || (g.realm = {}); const E = R.ep
 export const epicOn = g => { const E = g && g.realm && g.realm.epics; return E && E.on ? E.on : null; };
 /* the whole game waits while the Company is on an epic and the player is away (1A): main.js counts no time away */
 /* a climb of the Unending holds only itself while you are away; the realm goes on (finale design U5 A, main.js beginAway) */
-export const epicHolds = g => { const O = epicOn(g); return !!O && !(EPICS[O.id] && EPICS[O.id].kind === 'climb'); };
-export const climbHeld = g => { const O = epicOn(g); return !!O && !!EPICS[O.id] && EPICS[O.id].kind === 'climb'; };
+/* a climb of the Unending never holds the game: an absence ends its stint (main.js beginAway marks it, epicStep takes the
+   lift down at the next point between floors, the user's word of 1 Dec: "heroes go and do other dungeons while away") */
+export const isClimb = g => { const O = epicOn(g); return !!O && !!EPICS[O.id] && EPICS[O.id].kind === 'climb'; };
+export const epicHolds = g => !!epicOn(g) && !isClimb(g);
+export function climbAwayStart(g){ const O = epicOn(g); if (O && isClimb(g)) O.awayLeave = true; }
+export function climbAwayEnd(g){ const O = epicOn(g); if (O) delete O.awayLeave; }
 const hourOf = g => Math.floor((g.clock || 0) / HOUR);
 const feed = (g, text, o) => { const R = g.realm; R.feed.push(Object.assign({day: dayNo(g), text}, o || {})); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); };
 const listOf = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || '';
@@ -414,6 +418,7 @@ export const lowBudget = O => BUDGETS.filter(b => O.bud[b] < EPIC_TUNE.low);
 /* one step of the epic (sim/trip.js tripStep calls it while the trip's phase is 'epic'): returns 'delve' when a deep
    begins (main.js starts the contract), else null */
 export function epicStep(g){
+  const O0 = epicOn(g); if (O0 && O0.awayLeave && g.realm.trip.phase === 'epic' && !(O0.cur && O0.cur.k === 'deep')){ if (CLIMB.leave) CLIMB.leave(g, O0); epicLeft(g); return null; }      // (away mid-climb: down by the lift, the climb's floor kept)
   const O = epicOn(g); if (!O || O.held || g.realm.trip.phase !== 'epic') return null;
   const c = g.clock || 0;
   if (O.cur){ const C = O.cur;
@@ -490,7 +495,7 @@ export function epicDeepOpts(g){
     deathmark: S.k === 'master', lts: NF > 1 ? lts : null, name: S.name, site: null, ent: 0, entName: S.name,
     monsters: monsters || undefined, weather: W, bosses: final ? {final, lts: []} : null, daylight: false,
     temperament: (g.charter || {}).temperament || 'Steady', remember: Math.min(3, O.remember[O.si] || 0), survey: false, meet: null,
-    where: {kind: Wh.kind, set, terrain: Wh.terrain, region: Wh.region}, pzAvoid: [], ladder: CD ? Object.assign(CD.heat ? applyHeat(planLadder({grade, floors: NF, seed, site: site.id}), CD.heat, NF, seed) : planLadder({grade, floors: NF, seed, site: site.id}), {hz: CD.hz}) : null, heat: CD ? CD.heat : null, quest: null, lantern: O.bud.light >= EPIC_TUNE.low && (P.kit || []).includes('lantern'),      // (the epic's own setting and puzzles, sim/settings.js; lanterns up, the Lightless pull their blows: sim/epicfoes.js)
+    where: {kind: Wh.kind, set, terrain: Wh.terrain, region: Wh.region}, pzAvoid: [], ladder: CD ? Object.assign(CD.heat ? applyHeat(planLadder({grade, floors: NF, seed, site: site.id}), CD.heat, NF, seed) : planLadder({grade, floors: NF, seed, site: site.id}), {hz: CD.hz, mods: Array.from({length: NF}, () => CD.conds && CD.conds.length ? CD.conds.slice() : null)}) : null, heat: CD ? CD.heat : null, quest: null, lantern: O.bud.light >= EPIC_TUNE.low && (P.kit || []).includes('lantern'),      // (the epic's own setting and puzzles, sim/settings.js; lanterns up, the Lightless pull their blows: sim/epicfoes.js)
     epic: {id: O.id, stage: S.id, master: S.k === 'master', light: O.bud.light, kit: kitOf(P, S)}};
 }
 /* a deep has been played and settled (main.js settleRun then sim/trip.js tripBack hands it here) */

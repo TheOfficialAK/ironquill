@@ -30,7 +30,7 @@ export function unendingSheet(h, g, x, y, w, ht, closeBtn){
     const F = startsFor(G, R.way), go = WAYS[R.way].up ? 'CLIMB' : 'GO DOWN';
     if (O || !atFoot){ B.push(h.tb(g, `A climb may start at floor ${F.join(', floor ')}.`, x + 14, w - 24, DIM, 4, F.length > 1 ? 'warden' : 'climb')); continue; }
     for (const f of F){ const why = climbWhy(G, R.way, f);
-      B.push(h.tbGo(g, why || (f === 1 ? (WAYS[R.way].up ? 'Up the Spire from its first floor.' : 'Down into the Roots from their first floor.') : `From floor ${f}, the band its warden opened.`), x + 14, w - 24, why ? FAINT : CREAM, 4, `${go} FROM FLOOR ${f}`,
+      B.push(h.tbGo(g, why || (f === 1 ? (WAYS[R.way].up ? 'Up the Spire from its first floor.' : 'Down into the Roots from their first floor.') : (f - 1) % 10 === 0 ? `From floor ${f}, the band its warden opened.` : `From floor ${f}, above the last landing reached.`), x + 14, w - 24, why ? FAINT : CREAM, 4, `${go} FROM FLOOR ${f}`,
         () => { const r = startClimb(G, R.way, f); h.note = {text: r || `${R.name}: the Company sets out from the Foot as soon as it is rested.`, t: 0}; }, null, f === 1 ? 'climb' : 'warden')); } }
   const L = stoneLines(G); if (L.length){ head('THE RECORD STONE', 'recordStone');
     for (const s of L) B.push(h.tb(g, `${s.name}: ${WAYS[s.way] ? WAYS[s.way].name : s.way}, floor ${s.floor}${s.day ? `, ${onDay(s.day, G)}` : ''}.`, x + 14, w - 24, CREAM, 2, 'recordStone')); }

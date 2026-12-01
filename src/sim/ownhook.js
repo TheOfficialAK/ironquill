@@ -3,4 +3,4 @@
 export const OWN = {fill: null, done: null, busy: false};
 /* the Unending's climbs (sim/climb.js, R10 FN-U3): fill registers the Spire and the Roots and makes their floors on ahead,
    deep gives a floor's own grade, level and conditions, after keeps the record */
-export const CLIMB = {fill: null, deep: null, after: null, busy: false};
+export const CLIMB = {fill: null, deep: null, after: null, leave: null, busy: false};

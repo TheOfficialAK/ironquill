@@ -4,7 +4,7 @@
    (a haven: the party mends, restocks and sleeps, the climb is saved, LEAVE FOR NOW takes the Keepers' rope lift down);
    every tenth floor its band's warden's hall (a master). Each floor about one level harder than the one below; floors 1
    to 10 read as Grade VIII, 11 to 20 as IX, 21 and up as X; each band adds one of the ladder's floor conditions (three
-   at most, one a floor in turn, as Heat lays them). A party that all goes down is carried to its last landing by the
+   at most, all of them on every floor of the band). A party that all goes down is carried to its last landing by the
    Keepers of the Stair and the climb ends there (a share of the finds left, a day lost). The record: the highest floor
    whose stair a party reached, and the longest climb in one go. The Company's climb holds while you are away and the
    realm goes on (main.js beginAway). Stages are made as the climb goes, so it never ends. Nothing here reads a random
@@ -14,7 +14,7 @@ import { EPICS, fixEpics, epicOn } from './epic.js';
 import { dayNo } from './realm.js';
 import { towerOpen, fixUnending, FOOT_ID } from './unending.js';
 
-export const CLIMB_TUNE = {lv0: 95, band: 10, landing: 5, ahead: 12, conds: {spire: ['echoing', 'collapsing', 'burning'], roots: ['dark', 'flooded', 'cursed']}};
+export const CLIMB_TUNE = {lv0: 95, band: 10, landing: 5, ahead: 12, conds: {spire: ['echoing', 'burning', 'cursed'], roots: ['dark', 'flooded', 'cursed']}};
 export const WAYS = {spire: {name: 'The Spire', up: true, country: 'fells', set: 'temple', fams: ['cultist', 'bound', 'wraith'], where: {kind: 'temple', terrain: 'peaks', region: 'frostspine'}},
   roots: {name: 'The Roots', up: false, country: 'under', set: 'rootdeep', fams: ['cultist', 'undead', 'brood'], where: {kind: 'cave', terrain: 'under', region: 'frostspine'}}};
 /* the bands (the design's tables): ten floors each, each its own country, families, hazard, set piece and warden. The tower's
@@ -59,7 +59,10 @@ export function climbStages(way, a, b){ const W = WAYS[way], out = [];
     if (n % CLIMB_TUNE.landing === 0) out.push({id: 'l' + n, n, k: 'haven', name: `The landing at floor ${n}`, country: W.country, keeper: {name: 'a Keeper of the Stair', look: 'tf_man_d'}, words: 'The Keepers\' landing: a fire, cots, the rope lift down.'}); }
   return out; }
 /* where a climb may start: floor 1, or the first floor of any band whose warden the guild has felled (U7 A) */
-export function startsFor(g, way){ const U = fixUnending(g), O = (U.bands || {})[way] || []; return [1].concat(O.map(b => b*CLIMB_TUNE.band + 1)); }
+export function startsFor(g, way){ const U = fixUnending(g), O = (U.bands || {})[way] || [], k = (U.resume || {})[way];
+  return [...new Set([1].concat(O.map(b => b*CLIMB_TUNE.band + 1), k ? [k] : []))].sort((a, b) => a - b); }
+/* away mid-climb (sim/epic.js epicStep): the floor after the last landing reached is kept to start from again */
+function leave(g, O){ const P = EPICS[O.id], H = O.haven >= 0 ? P.stages[O.haven] : null; if (!H || !H.n) return; const U = fixUnending(g); U.resume = Object.assign({}, U.resume, {[P.way]: H.n + 1}); }
 export const climbId = way => 'climb:' + way;
 /* the epic engine's spec for a climb (registered at runtime, as a hero's own quest is: sim/epic.js fixEpics) */
 function spec(g, way){ const U = fixUnending(g), W = WAYS[way], from = ((U.start || {})[way]) || 1;
@@ -73,7 +76,7 @@ function fill(g){ if (!towerOpen(g)) return; const E = g.realm.epics, O = E && E
     else if (O.si > P.stages.length - 8){ const last = P.stages[P.stages.length - 1].n; P.stages.push(...climbStages(way, last + 1, last + CLIMB_TUNE.ahead).filter(S => !(S.k === 'haven' && S.n === last))); } }
   if (E && E.left) for (const way of Object.keys(WAYS)) delete E.left[climbId(way)]; }      /* (a climb always starts afresh at the Foot: floor 1 or an opened band) */
 /* a floor's contract (sim/epic.js epicDeepOpts): its own grade, level and band's conditions as Heat lays them */
-function deepOf(S){ return {grade: S.grade, level: S.level, hz: S.hz || null, heat: S.conds && S.conds.length ? {n: S.conds.length, mods: S.conds.map(c => 'mod:' + c), climb: true} : null}; }
+function deepOf(S){ return {grade: S.grade, level: S.level, hz: S.hz || null, conds: (S.conds || []).slice(), heat: S.conds && S.conds.length ? {n: S.conds.length, mods: S.conds.map(c => 'mod:' + c), climb: true} : null}; }
 /* after a floor (sim/epic.js epicAfterDeep): the record, the band opened by its warden, the longest climb */
 function after(g, O, S, won){ if (!won || !S || !S.n) return; const U = fixUnending(g), P = EPICS[O.id], way = P.way, key = 'you';
   O.climbed = (O.climbed || 0) + 1; const R = U.records[way] || (U.records[way] = {}), cur = R[key] || {floor: 0, run: 0};
@@ -83,10 +86,10 @@ function after(g, O, S, won){ if (!won || !S || !S.n) return; const U = fixUnend
     g.realm.feed.push({day: dayNo(g), text: `${P.name}: the warden of floor ${S.n} falls. The guild may start a climb at floor ${S.n + 1} from now on.`, good: true}); } }
 function noteStone(g, way, floor){ const U = fixUnending(g), L = U.stone, q = L.find(s => s.key === 'you' && s.way === way);
   if (q){ q.floor = floor; q.day = dayNo(g); } else L.push({key: 'you', way, floor, day: dayNo(g), name: '«G»'}); }
-CLIMB.fill = fill; CLIMB.deep = deepOf; CLIMB.after = after;
+CLIMB.fill = fill; CLIMB.deep = deepOf; CLIMB.after = after; CLIMB.leave = leave;
 /* start a climb: the way and its first floor; the Company sets out from the Foot once it rests there (sim/epic.js epicStarts) */
 export function climbWhy(g, way, from){ if (!towerOpen(g)) return 'The Unending does not stand yet.'; if (!WAYS[way]) return 'No such way.';
-  if (!startsFor(g, way).includes(from)) return 'A climb starts at floor 1 or at a band whose warden the guild has felled.';
+  if (!startsFor(g, way).includes(from)) return 'A climb starts at floor 1, at a band whose warden the guild has felled, or after the last landing reached.';
   if (epicOn(g)) return 'The Company is already on a journey.'; const T = g.realm.trip; if (!T || T.phase !== 'home' || T.place !== FOOT_ID) return 'The Company climbs from the Foot of the Unending: send it there first.'; return null; }
 export function startClimb(g, way, from){ const why = climbWhy(g, way, from); if (why) return why; const U = fixUnending(g); U.start = Object.assign({}, U.start, {[way]: from});
   const E = fixEpics(g); EPICS[climbId(way)] = spec(g, way); E.go = {id: climbId(way), from: FOOT_ID, at: g.clock || 0, watch: true}; return null; }
@@ -94,7 +97,7 @@ export function startClimb(g, way, from){ const why = climbWhy(g, way, from); if
 export function climbRecords(g){ const U = fixUnending(g); return Object.keys(WAYS).map(way => { const r = (U.records[way] || {}).you || null; return {way, name: WAYS[way].name, floor: r ? r.floor : 0, run: r ? r.run || 0 : 0, day: r ? r.day : null, opened: ((U.bands || {})[way] || []).slice()}; }); }
 const CT = (title, what, forWhat, how) => ({title, what, forWhat, how, page: 'unending'});
 export const CLIMB_TIPS = {
-  climb: CT('A climb', 'The Company going up the Spire or down the Roots, floor by floor: every floor a contract, a landing every fifth, a warden every tenth.', 'Records, titles and the realm\'s songs; gold, materials and XP at a contract\'s pace, never power.', 'At the Foot of the Unending, CLIMB THE SPIRE or GO DOWN TO THE ROOTS on THE UNENDING page. It starts at floor 1, or at a band whose warden the guild has felled. At a landing, LEAVE FOR NOW takes the Keepers\' lift down.'),
+  climb: CT('A climb', 'The Company going up the Spire or down the Roots, floor by floor: every floor a contract, a landing every fifth, a warden every tenth.', 'Records, titles and the realm\'s songs; gold, materials and XP at a contract\'s pace, never power.', 'At the Foot of the Unending, CLIMB THE SPIRE or GO DOWN TO THE ROOTS on THE UNENDING page. It starts at floor 1, or at a band whose warden the guild has felled. At a landing, LEAVE FOR NOW takes the Keepers\' lift down. While you are away the Company never stays on the stair: it rides the lift down at the next landing and goes on with its usual work, and the floor after that landing is kept to start from again.'),
   landing: CT('A landing', 'Every fifth floor: the Keepers\' fire and cots, the rope lift down.', 'The party mends, restocks and sleeps; the climb is saved.', 'Reach it by clearing the floor before. LEAVE FOR NOW at a landing ends the climb for now, safely.'),
   warden: CT('A warden', 'The master of every tenth floor\'s hall, its band\'s own.', 'Fell it and the next band opens: a climb may start there from then on.', 'Climb to the tenth floor of a band and win the fight in the warden\'s hall.'),
   climbRecord: CT('The climb\'s record', 'The highest floor whose stair a party reached, each way, and the longest climb in one go.', 'The guild\'s standing in the Unending, cut on the record stone and kept in the Hall of Fame.', 'Climb higher or deeper than before. A fall carries the party down to its last landing and ends the climb there.')};

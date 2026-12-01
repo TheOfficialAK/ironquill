@@ -398,7 +398,7 @@ export const HANDBOOK = [
     [['finale', "The finale plays by itself at the next quiet moment; time stands still while it does."],
      ['unending', "The Unending stands at the Ashgate after it: an endless climb each way, for records and songs, never power."],
      ['unendingFoot', "The Foot of the Unending, by the Ashgate's road: pavilions, the Keepers of the Stair, a hospital, a smith and the record stone."],
-     ['climb', "A climb: every floor a contract, a landing every fifth, a warden every tenth; a fall ends it at the last landing."]],
+     ['climb', "A climb: a floor a contract, a landing every fifth, a warden every tenth. Away, the Company rides down and its last landing is kept."]],
     "THE UNENDING (GUILD, THE WORLD) for the climbs and records; the Hall of Fame (GUILD, COLLECTIONS) to watch the finale again.",
     'unending'),
   P('ascnorth', 'Ascension in the far north',

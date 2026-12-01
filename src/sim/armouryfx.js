@@ -22,7 +22,7 @@ const alive = h => h && h.alive && !h.downed;
 const armsOf = h => { if (h.armsOf === undefined){ h.armsOf = null; for (const it of Object.values(h.gear || {})) if (it && it.arms) h.armsOf = it.arms.gid; } return h.armsOf; };
 const rivalId = run => !run.raid ? null : run.raid.rival && run.raid.rival.id != null ? run.raid.rival.id : run.raid.host && run.raid.host.id != null ? run.raid.host.id : null;
 /* the conditions the floor lies under: a Rift's or Heat's own, and the ladder's floor condition */
-export const condsOf = run => Math.min(ARMFX.condCap, ((run.heat && run.heat.mods) ? run.heat.mods.length : 0) + (run.lad && run.lad.mod ? 1 : 0));
+export const condsOf = run => Math.min(ARMFX.condCap, ((run.heat && run.heat.mods) ? run.heat.mods.length : 0) + (run.lad ? (run.lad.mods || (run.lad.mod ? [run.lad.mod] : [])).length : 0));
 /* a great beast or a giant at its own strength */
 export const isGreat = (run, f) => !!(f && f.team === 1 && ((run.bt && f.id === run.bt.id) || (run.noMatch && (f.boss || f.kit))));
 /* the Great Hunt (G11, the Company's set): the great beasts' prizes worn across the party, read when the fight begins */
