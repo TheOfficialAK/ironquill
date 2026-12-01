@@ -9,7 +9,7 @@ export const COUNTRIES = {
   coast: {name: 'the Coast', wall: 'lime', frame: 'dark', base: 'pale', roof: 'slate', trim: 'pale', chim: 'pale', sign: 'cblue', snow: false, jetty: false},
   north: {name: 'the North', gend: 'logs', wall: 'logs', frame: 'dark', base: 'rstone2', roof: 'shingle', trim: 'rstone3', chim: 'rstone2', sign: 'crimson', snow: true, jetty: false, logs: true, dragon: true},
   fen: {name: 'the Fens', wall: 'plaster', frame: 'wood', base: 'stone', roof: 'thatch', trim: 'stone', chim: 'brick', sign: 'cgreen', snow: false, jetty: false},
-  quarter: {name: 'the Guild Quarter', wall: 'quarterstone', frame: 'dark', base: 'quarterstone', roof: 'darktile', trim: 'pale', chim: 'quarterstone', sign: 'crimson', snow: false, jetty: false},
+  quarter: {name: 'the Guild Quarter', wall: 'quarterstone', frame: 'dark', base: 'quarterstone', roof: 'darktile', trim: 'pale', chim: 'quarterstone', sign: 'crimson', snow: false, jetty: false, secMax: 3},
   cinder: {name: 'the Cinder Reach', wall: 'cinderstone', frame: 'dark', base: 'cinderstone', roof: 'cindertile', trim: 'basalt', chim: 'cinderstone', sign: 'cred', snow: false, jetty: false, shutters: 'iron', smoke: 1, grime: 1.9}};
 export const KINDS = ['house', 'inn', 'shop', 'temple', 'guildhall', 'greathall'];
 export const SZ = 28;      // a storey
@@ -94,7 +94,7 @@ export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, ell, K} = P;
       for (let i = 0; i < k; i++){ const a = (ax === 'x' ? y0 : x0) + i*st, b = a + st, front = ax === 'x' ? i === k - 1 : i === 0, ni = front || n < 2 ? n : n - (hh(i, Math.round(across*7 + x0*3 + y0)) < .5 ? 1 : 0), q = ax === 'x' ? range(s, x0, a, x1, b, ni, ax, C, Object.assign({}, o, {one: true})) : range(s, a, y0, b, y1, ni, ax, C, Object.assign({}, o, {one: true}));      /* (the ranges behind the front one lower, now and then) */ if (ax === 'x' ? i === k - 1 : !r) r = q; }
       return r; }
     const along = ax === 'x' ? x1 - x0 : y1 - y0;
-    if (along > 6.5 && !o.seg){ const k = Math.ceil(along/4), st = along/k, h0 = hh(Math.round(x0*5 + y0*9) + X.v*17, k); let r;      /* (a long range in sections, each its own ridge height: never one ruler-straight roof down a street) */
+    if (along > 6.5 && !o.seg){ const k = Math.min(C.secMax || 99, Math.ceil(along/4)), st = along/k, h0 = hh(Math.round(x0*5 + y0*9) + X.v*17, k); let r;      /* (a long range in sections, each its own ridge height: never one ruler-straight roof down a street) */
       for (let i = 0; i < k; i++){ const a = (ax === 'x' ? x0 : y0) + i*st, pf = [1, .86, 1.12][(i + Math.floor(h0*3)) % 3], q = ax === 'x' ? range(s, a, y0, a + st, y1, n, ax, C, Object.assign({}, o, {seg: true, pf})) : range(s, x0, a, x1, a + st, n, ax, C, Object.assign({}, o, {seg: true, pf})); if (!r || ax === 'y') r = ax === 'y' ? q : r || q; }
       return r; }
     if (o.street == null) o = Object.assign({}, o, {street: Math.abs(y1 - X.d) < .3});
@@ -207,30 +207,35 @@ export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, ell, K} = P;
      the great hall as ranges (an aisled hall, its nave's ridge broken by louvres, a clerestory of tall traceried lights,
      buttresses, the porch its own range with a cross gable, lodging ranges either side, two towers by the porch rising
      tier by tier), and every other building by its kind; X.tier its tier */
+  const QMAT = {g_tavern: {roof: 'tile'}, g_stables: {roof: 'shingle'}, g_menagerie: {roof: 'shingle'}, g_chapel: {roof: 'slate', base: 'hallstone', wall: 'hallstone'}, g_staffhouse: {wall: 'whitewash'}, g_guest: {wall: 'whitewash'}, g_lodge: {wall: 'whitewash'}};      /* (the grey stone family, not one tone: warm tile, timber shingles, lead-grey slate, limewash) */
   const louvre = (s, x, y, R, C) => s.push(box(x - .6, y - .6, R - 12, x + .6, y + .6, R + 12, 'oak'), box(x - .61, y + .58, R, x + .61, y + .61, R + 9, 'dark', NL), box(x + .58, y - .61, R, x + .61, y + .61, R + 9, 'dark', NL), gable(x - .78, y - .78, x + .78, y + .78, R + 12, R + 24, 'x', C.roof));      /* (a timber louvre on the ridge, its slatted sides dark) */
-  const sqTower = (s, x, y, r, z1, C, t) => { s.push(box(x - r, y - r, 0, x + r, y + r, z1, C.base), box(x - r - .05, y - r - .05, z1 - 3, x + r + .05, y + r + .05, z1, C.trim));
+  const banner = (s, x, y, z, m) => s.push(rod([x, y, z], [x, y, z + 26], .6, 'iron', NL), box(x + .02, y - .02, z + 12, x + .55, y + .02, z + 25, m, NL));      /* (a pennant in the livery's red on its pole) */
+  const sqTower = (s, x, y, r, z1, C, t, grand) => { s.push(box(x - r, y - r, 0, x + r, y + r, z1, C.base), box(x - r - .05, y - r - .05, z1 - 3, x + r + .05, y + r + .05, z1, C.trim));
+    if (grand){ s.push(box(x - .35, y + r - .01, z1 - 22, x + .35, y + r + .03, z1 - 8, 'pale', NL), box(x - .04, y + r + .02, z1 - 17, x + .04, y + r + .04, z1 - 12, 'dark', NL), box(x + r - .01, y - .35, z1 - 22, x + r + .03, y + .35, z1 - 8, 'pale', NL));      /* (the clock's faces) */
+      s.push(...steeple(x, y, r*1.25, z1, z1 + 150, 'verdigris'), rod([x, y, z1 + 150], [x, y, z1 + 164], .6, 'iron', NL), box(x - .02, y, z1 + 158, x + .35, y + .02, z1 + 161, 'iron', NL)); return; }      /* (the Quarter's landmark: a tall copper-green spire, its vane) */
     for (let z = 22; z < z1 - 10; z += 26) s.push(box(x - .1, y + r - .01, z, x + .1, y + r + .02, z + 10, 'glass', {noLine: true, glass: true}), box(x + r - .01, y - .1, z, x + r + .02, y + .1, z + 10, 'glass', {noLine: true, glass: true}));
     if (t >= 4) s.push(...steeple(x, y, r*1.2, z1, z1 + (t >= 5 ? 70 : 44), C.roof));
     else for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 1], [1, 0]]) s.push(box(x + a*r*.8 - .14, y + b*r*.8 - .14, z1, x + a*r*.8 + .14, y + b*r*.8 + .14, z1 + 6, C.base)); };      /* (crenels at II and III, a spire from IV) */
-  M.qhall = (C, o, w, d, v, st) => { const s = [], t = X.tier || 1, ww = Math.min(6, w*.2), pd = Math.min(3.4, d*.16), fa = frontAt(w, w/2), hx0 = ww, hx1 = w - ww, hy1 = d - pd;
-    range(s, 0, 0, ww, d, t >= 3 ? 2 : 1, 'y', C); range(s, w - ww, 0, w, d, t >= 4 ? 2 : 1, 'y', C);      /* (the lodging ranges either side, lower, each its own ridges) */
+  M.qhall = (C0, o, w, d, v, st) => { const C = Object.assign({}, C0, {base: 'hallstone', wall: 'hallstone'}), s = [], t = X.tier || 1, ww = Math.min(6, w*.2), pd = Math.min(3.4, d*.16), fa = frontAt(w, w/2), hx0 = ww, hx1 = w - ww, hy1 = d - pd;
+    range(s, 0, 0, ww, d, t >= 3 ? 2 : 1, 'y', C0); range(s, w - ww, 0, w, d, t >= 4 ? 2 : 1, 'y', C0);      /* (the lodging ranges either side, lower, each its own ridges) */
     s.push(box(hx0, hy1, 0, hx1, d, 1, 'pale', {noShadow: true, noLine: true}));      /* (the paved strip before the hall, either side of its porch: never a room's floor out of doors) */
-    const nw = Math.min(6, hy1*.32), ny0 = hy1/2 - nw/2 - .6, ny1 = ny0 + nw, top = 62 + t*8, ah = top - 24, nm = (ny0 + ny1)/2, RN = top + pitch(nw/2, C);
+    const nw = Math.min(6, hy1*.32), ny0 = hy1/2 - nw/2 - .6, ny1 = ny0 + nw, top = 84 + t*10, ah = top - 36, nm = (ny0 + ny1)/2, RN = top + pitch(nw/2, C);
     s.push(box(hx0, ny0, 0, hx1, ny1, top, C.base), box(hx0, 0, 0, hx1, ny0, ah, C.base), box(hx0, ny1, 0, hx1, hy1, ah, C.base));      /* (the nave and its two aisles) */
     roofOn(s, hx0 - .1, ny0 - .1, hx1 + .1, ny1 + .1, top, RN, 'x', Object.assign({}, C, {frame: null}), {h0: 0, h1: 0});
     { const k = Math.ceil((ny0 + .1)/4.5); for (let i = 0; i < k; i++){ const a0 = -.1 + (ny0 + .1)*i/k, a1 = -.1 + (ny0 + .1)*(i + 1)/k; s.push(gable(hx0, a0, hx1, a1, ah - 2, ah + pitch((a1 - a0)/2, C), 'x', C.roof)); } }      /* (the north aisle under ridges of its own, never one great roof) */
     s.push(pent(hx0, ny1, hx1, hy1 + .1, top - 6, ah - 2, 'y', C.roof));
-    for (let x = hx0 + 2.5; x < hx1 - 1.5; x += 5.5) louvre(s, x, nm, RN, C);      /* (the ridge broken by its louvres) */
+    for (let x = hx0 + 3; x < hx1 - 2; x += 7) louvre(s, x, nm, RN, Object.assign({}, C, {roof: 'verdigris'}));      /* (copper caps, gone green, on the ridge's louvres) */
+    if (t >= 3) for (const x of [hx0 + .4, hx1 - .4]) banner(s, x, ny1 + .1, top, 'crimson');      /* (the ridge broken by its louvres) */
     for (let x = hx0 + .7; x < hx1 - .5; x += 1.5){ s.push(box(x, ny1 - .01, ah + 3, x + .5, ny1 + .02, top - 5, 'lampglass', {noLine: true, glass: true}), box(x + .22, ny1, ah + 3, x + .28, ny1 + .03, top - 5, 'dark', NL), box(x - .05, ny1, top - 6, x + .55, ny1 + .06, top - 4, C.trim));      /* (tall traceried lights down the clerestory) */
       s.push(box(x + .75, hy1, 0, x + 1.05, hy1 + .45, ah - 8, C.base), box(x + .75, hy1, ah - 8, x + 1.05, hy1 + .25, ah, C.base)); }      /* (the aisle's buttresses, stepped) */
     windows(s, hx0, ny1, hx1, hy1, 12, C, {noSide: true, h: 12, step: 1.5});
     const pn = t >= 3 ? 2 : 1, pw = 2.4; range(s, fa - pw, hy1 - .6, fa + pw, d, pn, 'y', C, {arch: true});      /* (the porch its own range, its gable to the square) */
-    if (t >= 2 && w >= 16){ const tz = top + [0, 0, 8, 26, 40, 56][Math.min(5, t)]; sqTower(s, fa - pw - 1.2, hy1 - .4, 1.05, tz, C, t); sqTower(s, fa + pw + 1.2, hy1 - .4, 1.05, tz + (t >= 4 ? 14 : 4), C, t); }
+    if (t >= 2 && w >= 16){ const tz = top + [0, 0, 8, 26, 40, 56][Math.min(5, t)]; sqTower(s, fa - pw - 1.2, hy1 - .4, 1.05, tz, C, t); sqTower(s, fa + pw + 1.2, hy1 - .4, 1.25, tz + (t >= 4 ? 14 : 4), C, t, t >= 5); if (t >= 3) banner(s, fa - pw - 1.2, hy1 - .4, tz + (t >= 4 ? 44 : 6), 'crimson'); }
     chimney(s, 1.2, d*.3, SZ, SZ + pitch(ww/2, C) + 6, C); chimney(s, w - ww + 1.2, d*.6, SZ, SZ + pitch(ww/2, C) + 6, C);
     doors(s, C, w, d, .9, 30); return s; };
-  M.quarter = (C, o, w, d, v, st) => { const s = [], t = X.tier || 1, n = Math.max(1, st), ax = w >= d ? 'x' : 'y', L = Math.max(w, d);
+  M.quarter = (C0, o, w, d, v, st) => { const C = Object.assign({}, C0, QMAT[X.svc] || {}), s = [], t = X.tier || 1, n = Math.max(1, st), ax = w >= d ? 'x' : 'y', L = Math.max(w, d);
     if (o === 'row' && ax === 'x') bays(s, 0, w, 0, d, C, {min: n, max: n, seed: v});      /* (Captains' Row: a row of narrow gabled houses) */
-    else if (o === 'bays' && ax === 'x') bays(s, 0, w, 0, d, C, {min: Math.max(1, n - 1), max: n + (t >= 4 ? 1 : 0), seed: v});      /* (stepped bays, a stack to each other one) */
+    else if (o === 'bays'){ const r = range(s, 0, 0, w, d, n, ax, C); for (let k = 1; k < Math.min(4, L/4); k++) chimney(s, ax === 'x' ? k*w/Math.min(4, Math.ceil(L/4)) : .4, ax === 'x' ? .4 : k*d/Math.min(4, Math.ceil(L/4)), r.top - 4, r.R + 4, C); }      /* (a range in two or three steps, its stacks) */
     else if (o === 'forge'){ const fd = Math.min(3, d*.4), r = range(s, 0, 0, w, d - fd, n, 'x', C); for (let x = .2; x <= w - .1; x += Math.max(1.2, (w - .4)/Math.round(w/1.6))) s.push(box(x - .1, d - .3, 0, x + .1, d - .1, 24, 'oak'));
       s.push(pent(0, d - fd - .05, w, d, r.top - 6, 22, 'y', C.roof)); const sx = w*.7; s.push(box(sx, .4, 0, sx + .8, 1.2, r.R + 30, C.chim), box(sx - .06, .34, r.R + 30, sx + .86, 1.26, r.R + 33, C.trim)); X.chim.push([sx + .4, .8, r.R + 33, 1]); X.soot.push([sx + .4, .8, 1.6]); }      /* (its open bays under a lean-to, the great stack) */
     else if (o === 'tavern') range(s, 0, 0, w, d, Math.max(2, n), ax, Object.assign({}, C, {jetty: true, wall: 'plaster', frame: 'dark'}), {lit: true});      /* (jettied, timbered over its stone) */

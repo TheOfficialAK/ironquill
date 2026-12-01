@@ -4,7 +4,7 @@
 //   node tools/hallcourt10b.cjs <outdir> [prefix] [port]
 const { chromium } = require('playwright');
 const OUT = process.argv[2] || '/tmp/hallcourt', PRE = process.argv[3] || 'after', PORT = process.argv[4] || '8873';
-const STAGES = [[0, 'F'], [1, 'E'], [2, 'D'], [3, 'C'], [4, 'B'], [5, 'S']];
+const STAGES = [[0, 'F'], [1, 'E'], [2, 'D'], [3, 'C'], [4, 'B'], [5, 'S']].filter(([t]) => !process.env.TIERS || process.env.TIERS.split(',').includes(String(t)));      // (TIERS=3,5: those alone)
 (async () => { require('fs').mkdirSync(OUT, {recursive: true});
   const b = await chromium.launch(), c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 3, hasTouch: true, isMobile: true}), p = await c.newPage();
   const errs = []; p.on('pageerror', e => errs.push(String(e)));
