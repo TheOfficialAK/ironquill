@@ -333,3 +333,5 @@ m6-sooner (M6.4 to M6.6 built), ashfall-war (built on work-war-ashfall), phoenix
 G5 built), collections (the Roll built in G3), epics (E6 to E8 built). Left as they are; to be refreshed with the next
 release that touches them.
 GRANDCAMP | Grand dungeons' camp followers: the Company's squires and two guards wait at the floor's way in by day, come up through cleared rooms to the night's camp, never in a fight; the guards keep the night's watch on rounds so every hero sleeps through, and shout the camp awake; a grander camp (shelter, spit, weapon rack, mending bench, bedrolls in a row); talk for it | the user, 1 Dec, main session | built | src/view/grandcamp.js, src/sim/followtalk.js, talkrun.js gc_stay/gc_catch/gc_camp, tools/police/grandcamp.mjs | iq-m5-347
+BEAST-KINDS | Three or four more lesser great beasts at rank D, each its own look, moves, battlefield and trophy | the user, 1 Dec (in chat) | missing | design first, after the release queue | R10d
+BEAST-MANY | More than one great beast roaming at a time, growing with rank | the user, 1 Dec (in chat) | missing | design first, after the release queue | R10d

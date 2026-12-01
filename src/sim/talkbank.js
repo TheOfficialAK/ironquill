@@ -634,7 +634,7 @@ export const TOPICS = [
     ex: L(['before|Is it true Alastair is coming?', 'Truehold is off its stand. So, yes.'], ['before|Will he lead?', 'No. He says it is Brann\'s call. He means it.'],
       ['after|Did you see the old man fight?', 'I did. I will not forget it.'], ['after|Where did he learn that?', 'Forty years of it. You learn.']),
     folk: L('before|They say the old Guild Master has taken up his sword again.', 'after|My cousin saw Alastair at the fight. Says the years have not touched him.'),
-    house: L('before|Fennimore polished the old master\'s plate all night.', 'after|Jasmine was at the gate when he came back. She did not say a word, just took his hand.')},
+    house: L('before|Fennimore polished the old master\'s plate all night.', 'after|Jasmine met him at the gate when he came back. Not a word, just took his hand.')},
   {id: 'chapter_here', feat: ['r3-chapter'], where: 'town', w: .7,      /* the guild's chapter house in this town (sim/chapter.js): its stage, the masons raising it */
     live: (g, o) => { const C = o && o.place && ((g.realm || {}).chapters || {})[o.place], P = C && placeById(o.place); if (!C || !C.opened || !P) return null;
       return {k: C.up ? 'up' : (C.stage || 1) >= 3 ? 'grand' : (C.stage || 1) === 2 ? 'grown' : 'new', place: P.name}; },

@@ -1185,6 +1185,8 @@ export class Hud {
     m.opt = m.opt || {materials: G.charter.purse === 'Build', craftsmen: false};
     const c = projectCost(G, m.id, m.opt), mats = Object.entries(c.mats).filter(([, v]) => v).map(([k, v]) => `${v + (c.extra[k] || 0)} ${k === 'ember' ? 'shards' : k}`);
     this.tipT(g, 'COST', x + 10, ly, FAINT, 'left', 'materials'); ly = para(`${whole(c.gold)} gold${mats.length ? ', ' + mats.join(', ') : ''}  ·  ${c.days} days of work`, x + 46, ly, w - 56, CREAM) + 8;
+    { const need = [['gold', c.gold, G.gold], ...Object.entries(c.mats).filter(([, v]) => v).map(([k, v]) => [k === 'ember' ? 'shards' : k, v + (c.extra[k] || 0), (G.materials || {})[k] || 0])], short = need.some(([, n, h]) => h < n);      /* what the guild holds of each, short ones said (the user, 1 Dec) */
+      this.tipT(g, 'HAVE', x + 10, ly, FAINT, 'left', 'materials'); ly = para(need.map(([k, n, h]) => `${whole(h)} ${k}${h < n ? ` (${whole(n - h)} short)` : ''}`).join(', '), x + 46, ly, w - 56, short ? '#ff9a8a' : GREEN) + 8; }
     // how to pay: toggles
     T(g, 'HOW THE GUILD PAYS', x + 10, ly, FAINT); ly += 11;
     const tog = (key, label, desc) => { const on = !!m.opt[key]; nine(g, 'plate', x + 10, ly, w - 20, 18, 4); if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(x + 10.5, ly + .5, w - 21, 17); }

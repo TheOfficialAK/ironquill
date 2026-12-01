@@ -21,7 +21,7 @@ import { squireLine, takeSquire, whyNotSquire, squireWage } from '../sim/squires
 import { WINGS, WING_ORDER, wingCost, wingDaily, buildWing, whyNotWing, fixWings } from '../sim/wings.js';
 import { ESTATES, estatePlaces, estateCost, estateWage, buyEstate, whyNotEstate, fixEstates, estateLine } from '../sim/estates.js';
 import { seenLine } from '../sim/colours.js';
-import { liveryList, LIVERY, DECOR, DECOR_ORDER, guildCols, liveryName, coloursCost, setColours, whyNotColours, decorCost, buyDecor, whyNotDecor, decorOn, fixLivery } from '../sim/livery.js';
+import { liveryList, LIVERY, DECOR, DECOR_ORDER, guildCols, liveryName, coloursCost, setColours, whyNotColours, decorCost, buyDecor, whyNotDecor, decorOn, fixLivery, LIVERY_TUNE } from '../sim/livery.js';
 import { HOUSES, REP_TIERS, repTier, TITLES, PATRON, patronage, patronOpen, fixHouses } from '../sim/houses.js';
 import { patronCost, whyNotPatronAct, doPatron, nextHost } from '../sim/treasuryhub.js';
 import { FAMILIES } from '../sim/monsters.js';
@@ -156,7 +156,7 @@ export function liveryBlocks(h, g, x, w){
   const G = h.guild, B = [head(h, g, x, w, 'LIVERY AND DECOR', 'tre:livery', liveryName(G).toUpperCase(), DIM)];
   if (!treOpen(G, 'livery')) return B.concat([locked(h, g, x, w, rk('livery'))]);
   const L = fixLivery(G), cost = coloursCost(G);
-  B.push(h.tb(g, L.pend ? `New banners in ${L.pend.name.toLowerCase()} are being sewn.` : `New colours: ${n(cost)} gold for banners, pennants and tabards, sewn in a few days.`, x + 10, w - 20, DIM, 4));
+  B.push(h.tb(g, L.pend ? `New banners in ${L.pend.name.toLowerCase()} are being sewn: ready in ${dayWord(daysLeft(G, L.pend.ready))}.` : `New colours: ${n(cost)} gold for banners, pennants and tabards, sewn in about ${LIVERY_TUNE.colsDays} days.`, x + 10, w - 20, DIM, 4));
   B.push(h.tb(g, seenLine(G) + ' New colours are a real choice: the realm has to learn them again.', x + 10, w - 20, FAINT, 4, 'colours'));      /* (renown made visible, L1A, iq-m5-345) */
   const per = 4, sw = Math.floor((w - 20 - (per - 1)*6)/per);
   const LV = liveryList(G); for (let row = 0; row < LV.length/per; row++) B.push({h: 30, draw: by => { LV.slice(row*per, row*per + per).forEach((q, i) => { const bx = x + 10 + i*(sw + 6), on = guildCols(G).join() === q.cols.join();
@@ -165,7 +165,7 @@ export function liveryBlocks(h, g, x, w){
     T(g, q.name.split(' and ')[0].toUpperCase(), bx + sw/2, by + 16, on ? GOLD : DIM, 'center');
     h.hits.push({x: bx, y: by - 2, w: sw, h: 26, fn: act(h, () => setColours(G, q.id, 'you'), `New banners in ${q.name.toLowerCase()} are ordered.`), tip: 'tre:livery'}); }); }});
   for (const id of DECOR_ORDER){ const D = DECOR[id], c = decorCost(G, id), q = L.decor[id], why = whyNotDecor(G, id);
-    if (q) B.push(card(h, g, x, w, [[D.name, CREAM], [decorOn(G, id) ? 'Up.' : 'Being put up.', DIM]], {tip: 'tre:livery'}));
+    if (q) B.push(card(h, g, x, w, [[D.name, CREAM], [decorOn(G, id) ? 'Up.' : `Being put up: ready in ${dayWord(daysLeft(G, q.ready))}.`, DIM]], {tip: 'tre:livery'}));
     else B.push(card(h, g, x, w, [[`${D.name}  ·  ${n(c)} gold`, CREAM], [D.what, DIM], ...(why && why !== 'Not enough gold.' ? [[why, FAINT]] : [])], {btn: 'BUY', bw: 52, fn: act(h, () => buyDecor(G, id, 'you'), `${D.name}: ordered.`), col: col(G, c, why), tip: 'tre:livery'})); }
   return B;
 }
