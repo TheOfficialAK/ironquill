@@ -50,6 +50,7 @@ import { COMM_TIPS } from '../sim/commissions.js';
 import { SUB_TIPS } from '../sim/subclasses.js';
 import { FORM_TIPS } from '../sim/pathforms.js';
 import { FM_TIPS } from '../sim/founders.js';      // the founders' moments (1 Dec)      // the paths' higher forms (iq-m5-319)
+import { ASC_TIPS } from '../sim/ascension.js';      // Ascension from 100 (R9)      // the paths' higher forms (iq-m5-319)
 import { CLASS_INFO, CALLINGS, isFront, isHealer } from '../sim/classes.js';
 import { RELICS, RELIC_HOW } from '../sim/relics.js';
 import { SKILLS, RARE, skillOf, TIER_WORD, DEED_WORD } from '../sim/skills.js';
@@ -492,7 +493,7 @@ for (const k of Object.keys(GEMS)) TIPS['gem:' + k] = Object.assign({}, gemTip({
 for (const [id, R] of Object.entries(RELICS)) TIPS['relic:' + id] = Object.assign({title: R[0], what: `A relic, one of a kind. ${dot(R[4])}`, forWhat: `On a podium in the hall: ${dot(R[3].charAt(0).toLowerCase() + R[3].slice(1))}`}, RELIC_HOW[id] ? {how: RELIC_HOW[id]} : {});      // (the beasts' relics their own HOW, CG1)
 /* skills, of a calling and rare (an unlearned book, tome or deed skill is never shown, so never asked for) */
 export function skillTip(id){ const S = skillOf(id); if (!S) return null;
-  const how = S.tier === 'M' ? `A mastery skill: a ${S.cls} of level ${S.lv} or more reads its tome, found now and then in the Company's won contracts at Grade VII or deeper, or at the Highmoor auction.` : S.tier === 'L' ? `A legendary skill: from level ${S.lv}, ${DEED_WORD[S.deed] || 'a great deed'}.` : S.tier === 'A' ? 'An ascended skill: level 100, and the rite at the Ashgate at the main story\'s end.' : S.lv ? `Learned at level ${S.lv}, by itself.` : 'Learned only from a skill book: from dungeons, a library or a town\'s people.';
+  const how = S.tier === 'M' ? `A mastery skill: a ${S.cls} of level ${S.lv} or more reads its tome, found now and then in the Company's won contracts at Grade VII or deeper, or at the Highmoor auction.` : S.tier === 'L' ? `A legendary skill: from level ${S.lv}, ${DEED_WORD[S.deed] || 'a great deed'}.` : S.tier === 'A' ? 'An ascended skill: level 100, and either the rite at the Ashgate at the main story\'s end or Ascension I.' : S.lv ? `Learned at level ${S.lv}, by itself.` : 'Learned only from a skill book: from dungeons, a library or a town\'s people.';
   if (S.kind === 'passive') return {title: S.name, what: dot(S.desc), forWhat: `A passive skill of the ${S.cls || (S.subName ? 'path of the ' + S.subName : 'calling')}: always on once learned, it needs none of the four slots. It ranks up to 5 as the hero grows.`, how: `${how} Nothing to carry: it works by itself.`, page: 'skills'};      // (iq-m5-318: always on)
   return {title: S.name, what: dot(S.desc), forWhat: `A ${S.tier ? TIER_WORD[S.tier].toLowerCase() + ' ' : ''}skill of the ${S.cls || (S.form ? S.form + ', the ' + S.subName + '\'s higher form' : S.subName)}. Carried into a fight, it ranks up to 5 as the hero grows.`, how: `${S.form ? `Learned at level ${S.lv}, when a ${S.subName} grows into a ${S.form}.` : how} Carry it from the hero's page.`, page: S.tier ? 'rareskills' : 'skills'}; }      // (a rare skill's page: Rare skills, tomes and deeds, iq-m5-312)
 for (const cls of Object.keys(SKILLS)) for (const id of Object.keys(SKILLS[cls])) TIPS['skill:' + id] = skillTip(id);
@@ -502,7 +503,7 @@ for (const [k, t] of Object.entries(TIER_WORD)) TIPS['skilltier:' + k] = {title:
 const CLASS_HOW = 'Hire recruits of any calling at the hall\'s Tavern or a town\'s tavern. With nobody left to hold the front or to heal, the Steward takes on a volunteer. A hero keeps their calling for good.';
 for (const [c, I] of Object.entries(CLASS_INFO)) if (CALLINGS.includes(c)) TIPS['class:' + c] = {title: I.name, what: dot(I.what), forWhat: `In a party: ${I.part}. Every party needs someone at the front and someone who heals${isFront(c) && isHealer(c) ? '; a ' + I.name.toLowerCase() + ' fills both' : isFront(c) ? '; a ' + I.name.toLowerCase() + ' fills the front' : isHealer(c) ? '; a ' + I.name.toLowerCase() + ' fills the healer\'s seat' : ''}.`, how: CLASS_HOW, page: 'callings'};
 Object.assign(TIPS, SUB_TIPS);      // the paths (part B, sim/subclasses.js)
-Object.assign(TIPS, FORM_TIPS);
+Object.assign(TIPS, FORM_TIPS, ASC_TIPS);      // (and Ascension's, R9)
 Object.assign(TIPS, FM_TIPS, {founders: {title: 'A founder\'s moment', what: 'Each of the four founders has a moment of their own in a fight: Wren\'s Hawk\'s Eye, Odrin\'s Old Lore, Brynja\'s Unbroken and Brann\'s Call. Nobody else ever has one.', forWhat: 'Small turns in a hard fight: a friend saved, a master read, a fall refused, a broken line held.', how: 'They come with the founders and fire on their own; each grows at level 40 and again at 80. Tap a moment on a founder\'s page for what it does.', page: 'founders'}});      // the founders' moments (1 Dec, sim/founders.js)      // the paths' higher forms at level 40 and their skills (iq-m5-319, sim/pathforms.js)
 TIPS.partyRule = {title: 'The party rule', what: 'Every party needs someone at the front (a knight, paladin or berserker) and someone who heals (a cleric or paladin). A paladin fills both.', forWhat: 'Without them the Company waits, and a squad does not form.', how: 'Keep a hero of each in the guild: the Steward takes on a volunteer when nobody is left in a seat, and stand-ins fill an empty seat first.', page: 'callings'};
 TIPS.rage = {title: 'Rage', what: 'A berserker grows angrier with every wound: each blow she takes adds to her rage, up to ten.', forWhat: 'Rage makes her hit harder and feel each blow a little less; it cools when nothing has hit her for a few seconds. A tenth of every blow she lands heals her, never anyone else.', how: 'It comes by itself in a fight. Watch the red glow and the embers rising off her, and the red mist drawn into her as she strikes.', page: 'callings'};
@@ -764,7 +765,7 @@ const HOW = {
   lockedSlot: 'It opens by itself when the hero reaches its level. The Steward then fills it with the skill they would use most, unless you carry one into it; passives never need a slot.',
   freeSlot: 'Tap a skill under KNOWN, NOT CARRIED and CARRY IT, or tap the free slot and LET THE STEWARD CHOOSE.',
   skillRank: 'Ranks rise with levels; a skill book of a known skill adds one, and each tome read again adds one to a mastery skill.',
-  rareSkills: 'Mastery: a tome from the Company\'s won contracts in Grade VII and deeper dungeons, read at level 60 to 80. Legendary: from level 50, a deed of legend. Ascended: level 100 and the rite at the Ashgate.',
+  rareSkills: 'Mastery: a tome from the Company\'s won contracts in Grade VII and deeper dungeons, read at level 60 to 80. Legendary: from level 50, a deed of legend. Ascended: level 100 and the rite at the Ashgate, or Ascension I.',
   contract: 'Pick a site as the Company\'s next stop, or let the Steward choose; squads take their own.',
   grade: 'Each grade opens with a rank and must be charted by the Map Room.',
   deathmark: 'Every Grade III or harder site ends in one. Win it to clear the site; a win also counts as a deed of legend.',
@@ -869,7 +870,7 @@ export function howFor(key, t){
     case 'kind': return 'Dropped in dungeons, sold in markets and armouries, or forged at the forge.';
     case 'gem': return gemTip({k: a, t: +(b || 0), fam: 'undead'}).how;
     case 'relic': return HOW.relics;
-    case 'skilltier': return {M: 'Read a mastery tome at level 60 to 80; tomes come now and then from the Company\'s won contracts in Grade VII and deeper dungeons.', L: 'From level 50, a deed of legend: a named monster slain, a Deathmark battle won, a Bestiary chapter, a crowning, or a relic on a podium.', A: 'Level 100, and the rite at the Ashgate at the main story\'s end.'}[a] || null;
+    case 'skilltier': return {M: 'Read a mastery tome at level 60 to 80; tomes come now and then from the Company\'s won contracts in Grade VII and deeper dungeons.', L: 'From level 50, a deed of legend: a named monster slain, a Deathmark battle won, a Bestiary chapter, a crowning, or a relic on a podium.', A: 'Level 100, and either the rite at the Ashgate at the main story\'s end or Ascension I (the hero\'s own quest done).'}[a] || null;
     case 'fam': return 'Met in dungeons of every grade; kills by the Company and the squads (at half) raise the chapter. See the BESTIARY.';
     case 'role': return 'Beat one in a fight against each family; the BESTIARY marks the roles beaten.';
     case 'btier': return `At ${whole(BEST_TIERS[+a].kills)} kills of one family, counted by itself.`;

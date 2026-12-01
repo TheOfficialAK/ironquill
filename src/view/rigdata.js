@@ -25,6 +25,12 @@
 export const PROP = {on: true, cut: [-17, -15, -7, -5, -3], cuts: {hero: [-17, -15, -7, -5, -3], person: [-17, -15, -7, -5, -3], child: [-11, -9, -4, -2]}, sitDrop: 1, kneel: 3,      // (a child, 21 px, two rows of the body and two of the leg: about two thirds to four fifths of a grown person)
   get fams(){ return new Set(Object.keys(this.cuts)); }};
 /* where a row of the figure as drawn lands once the rows are cut (rows above a cut come down; a cut row itself is gone) */
+/* the chunky berserker (R6 U6): his own cut of every piece made by the rig itself, so whatever he wears is cut to him. Below
+   the neck the figure is spread by a column at each of BRUTE.cols (two either side of the middle: hulking shoulders, a
+   broad chest and thick legs), the face and head above it untouched but for the helm spread at its outer columns; one row more taken out of the body (short in the
+   body); his arms, hands and what he holds moved out with the shoulders */
+export const BRUTE = {neck: -22, cols: [-6, -3, -1, 1, 3, 6], out: 3, head: [-4, 4]};      // (head: the helm's outer columns, so a horned helm reads wide; the face between them kept)
+PROP.cuts.brute = [-17, -15, -11, -9, -7, -5, -3];
 export const squatY = (y, fam) => y + (PROP.cuts[fam || 'hero'] || []).filter(c => c > y).length;
 /* how far a person's crown comes down (what is drawn over their head follows it: bars, bubbles, a hood) */
 export const headDrop = () => PROP.on ? squatY(-30) + 30 : 0;
@@ -58,6 +64,8 @@ export function familyOf(layers){
   return 'upright';
 }
 /* a child (iq-m5-082): a shorter figure about 21 px tall with a head of six rows; the person's regions lower */
+FAMILY.brute = Object.assign({}, FAMILY.hero, {arm: [FAMILY.hero.arm[0] + BRUTE.out, FAMILY.hero.arm[1], FAMILY.hero.arm[2]], pivot: [FAMILY.hero.pivot[0] + BRUTE.out, FAMILY.hero.pivot[1]],
+  back: [FAMILY.hero.back[0] - BRUTE.out, FAMILY.hero.back[1], FAMILY.hero.back[2]], hand: [FAMILY.hero.hand[0] + BRUTE.out, FAMILY.hero.hand[1]], far: [FAMILY.hero.far[0] - BRUTE.out, FAMILY.hero.far[1]], near: [FAMILY.hero.near[0] + BRUTE.out, FAMILY.hero.near[1]]});
 FAMILY.child = {head: -16, arm: [4, -14, -7], pivot: [3.5, -13.5], back: [-4, -14, -7], legs: -6, split: -1, sitDrop: 2, kneel: 3, hand: [6, -8], far: [-3.5, -6], near: [4, -6]};
 export const GAITS = ['quad', 'horse', 'bird', 'crawl', 'swarm'];
 /* which blow each great beast and the brood-queen strike with (iq-m5-333b; its back '_bk' the same), else the bite */

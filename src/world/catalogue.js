@@ -346,7 +346,7 @@ set('itorch', {light: {k: 'torch', z: 18, sched: 'always'}});
 // the Guild Quarter's own wall pieces (iq-m5-073), drawn by hand in view/walldeco.js and hung on its buildings' two back
 // walls by view/hallrooms.js: the guild's shields and banners, a tapestry, a window, racks, armour on pegs, the smith's
 // tools, shelves, a map, a portrait, cloaks on pegs, a notice board, a candle sconce, drying herbs
-def('wd', 'wall', 'wd_arras wd_rose wd_carveddoor wd_shield wd_arms wd_banner wd_tapestry wd_window wd_rack wd_armour wd_tools wd_shelf wd_map wd_portrait wd_pegs wd_board wd_sconce wd_herbs wd_honours wd_taken wd_standard wd_livery', {b: 'walk', aff: ['hall']});
+def('wd', 'wall', 'wd_ascbanner wd_asclikeness wd_arras wd_rose wd_carveddoor wd_shield wd_arms wd_banner wd_tapestry wd_window wd_rack wd_armour wd_tools wd_shelf wd_map wd_portrait wd_pegs wd_board wd_sconce wd_herbs wd_honours wd_taken wd_standard wd_livery', {b: 'walk', aff: ['hall']});
 def('wd', 'wall', 'wd_net wd_wheel wd_lanterns wd_oars wd_eeltrap wd_reeds wd_lamps wd_antlers wd_pelt wd_panel wd_beam wd_hatch wd_gallery', {b: 'walk', aff: ['inn', 'tavern', 'hall']});      // a place's own fittings (iq-m5-269, src/world/identity.js FITTINGS)
 def('wd', 'wall', 'wd_blades wd_heater wd_shoes', {b: 'walk', aff: ['armoury', 'smithy', 'forge', 'arms']});
 def('wd', 'wall', 'wd_plans wd_tally wd_horns wd_laurels', {b: 'walk', aff: ['guildhall']});      // other guilds' halls, each its own ways (iq-m5-276)      // the trades' goods on show (iq-m5-273)

@@ -278,7 +278,8 @@ export function iconPixels(id){
   const kind = (skillOf(id) || {}).kind; if (FRIEND_KINDS.has(kind)) for (const [x, y] of [[19, 3], [20, 2], [21, 1], [22, 2], [23, 3], [20, 3], [22, 3]]){ const i = (y*N + x)*4, gc = hexRgb(y === 1 || (x !== 20 && x !== 22) ? '255,226,138' : '208,140,54'); out[i] = gc[0]; out[i + 1] = gc[1]; out[i + 2] = gc[2]; out[i + 3] = 255; }
   // a higher form's mark (iq-m5-319): its carried skill a lilac diamond in the top left, its always-on skill a lilac ring
   // in the bottom left (the path's colour, view/calling.js PATH_COL)
-  if (FORM_SKILLS[id] || FORM_ON[id]){ const pts = FORM_SKILLS[id] ? [[2, 1], [1, 2], [2, 2], [3, 2], [2, 3]] : [[1, 20], [2, 19], [3, 20], [2, 21], [1, 21], [3, 21], [2, 22]];
+  if (FORM_SKILLS[id] && FORM_SKILLS[id].crown){ for (const [x, y] of [[1, 3], [1, 2], [2, 3], [3, 3], [3, 1], [3, 2], [4, 3], [5, 3], [5, 2], [1, 4], [2, 4], [3, 4], [4, 4], [5, 4]]){ const i = (y*N + x)*4, c = hexRgb(y < 3 ? '255,240,170' : '226,176,64'); out[i] = c[0]; out[i + 1] = c[1]; out[i + 2] = c[2]; out[i + 3] = 255; } }      /* Ascension V's crown: a gold crown in the top left (R9) */
+  else if (FORM_SKILLS[id] || FORM_ON[id]){ const pts = FORM_SKILLS[id] ? [[2, 1], [1, 2], [2, 2], [3, 2], [2, 3]] : [[1, 20], [2, 19], [3, 20], [2, 21], [1, 21], [3, 21], [2, 22]];
     for (const [x, y] of pts){ const i = (y*N + x)*4, c = hexRgb(x === 2 && (y === 2 || y === 20) ? '255,236,255' : '232,192,255'); out[i] = c[0]; out[i + 1] = c[1]; out[i + 2] = c[2]; out[i + 3] = 255; } }
   PIX.set(id, out); return out;
 }

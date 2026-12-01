@@ -690,6 +690,17 @@ export const TOPICS = [
     keeper: L('five|You look like someone with a new trick up the sleeve.', 'six|Six tricks, I hear. Don\'t practise them in here.'),
     house: L('five|The Steward has written a new line beside {who}\'s name in his book.', 'six|The training yard is booked for {who} all week.')},
 
+  {id: 'ascended', feat: ['r9-ascension'], where: 'town,hall,camp', w: .7,      /* Ascension from 100 (sim/ascension.js, R9): a hero at the height of their craft, one Ascended, one climbing the ranks */
+    live: (g, o) => { const H = Object.entries(g.heroes || {}).filter(([, h]) => h.asc); if (!H.length) return null;
+      const r = H.filter(([, h]) => (h.asc.rank || 0) >= 1); if (r.length){ const [n, h] = r.sort((a, b) => b[1].asc.rank - a[1].asc.rank)[0]; return {k: h.asc.rank >= 2 ? 'ranks' : 'ascended', who: n}; }
+      return {k: 'height', who: H[0][0]}; },
+    say: L('height|awed|{who} has gone as high as anyone goes. Now what?', 'height|wry|{who} at the top of the ladder, looking for another ladder.', 'height|calm|Something is calling {who} north. You can see it in them.',
+      'ascended|proud|{who} came back from the north Ascended. I was there.', 'ascended|awed|There is a light on {who} now. Hard to say what it is.', 'ascended|wry|{who} is Ascended and still loses at dice.',
+      'ranks|proud|{who} keeps climbing past the top. Every few weeks, another rank.', 'ranks|eager|One day I will be where {who} is.', 'ranks|calm|{who} does not talk about the ranks. Just fights better.'),
+    ex: L(['height|Did you hear about {who}?', 'The very top. Their own road waits now.'], ['ascended|What does Ascended even mean?', 'Ask {who}. Then watch them fight.'], ['ranks|Another rank for {who}?', 'Another. They do not stop.']),
+    folk: L('height|They say one of the «G» has learned all there is to learn.', 'ascended|One of the «G» came back from the north Ascended. Like in the old songs.', 'ranks|That Ascended one of the «G», you can tell them by how they walk.'),
+    keeper: L('ascended|An Ascended hero, at my tables! Sit, sit.', 'ranks|The Ascended one drinks here, you know. Good for trade.'),
+    house: L('height|The Steward has started a new page in the roll for {who}.', 'ascended|The Steward wrote "Ascended" in the roll in his best hand.', 'ranks|Another rank for {who}. The Steward keeps a tally.')},
   {id: 'ash_web', feat: ['iq-m5-346'], where: 'town,hall,camp', w: .8,      /* the Cult's web (sim/ashcult.js, iq-m5-346): a cell near, a scheme under way, one landed, a Herald fallen, the Preacher hunted */
     live: (g, o) => { const A = g.realm && g.realm.ash; if (!A || !A.heralds) return null; const d = day(g), H = Object.values(A.heralds), S = (A.schemes || []);
       if (A.over != null) return d - A.over <= 6 ? {k: 'over'} : null;
@@ -1707,6 +1718,7 @@ export const FEATURES = {
   'ashfall-war': {what: 'the Ashfall War: Ashgrave\'s host gathering, the march on Highmoor, a war lost and a war won', topics: ['ashfall']},
   'iq-m5-349': {what: 'the Guild Tourney watched live: our bouts fought again before the crowd in Highmoor\'s tiltyard, waited on at the hall and cheered in the city', topics: ['tourney_watch']},
   'iq-m5-345': {what: 'renown made visible: the guild\'s colours known in towns, heroes greeted by name, new colours learnt again, the livery in the Guild Quarter and a raid\'s marks on it', topics: ['colours_known', 'colours_new', 'colours_home']},
+  'r9-ascension': {what: 'Ascension from 100: a hero at the height of their craft, one Ascended after their own quest, one climbing the ranks', topics: ['ascended']},
   'iq-m5-346': {what: 'the Ashen Cult\'s web: its cells on the map, their schemes stopped or landed, a Herald fallen, the Ash Preacher hunted', topics: ['ash_web']},
   'iq-m5-337a': {what: 'other guilds\' calls in one place, the Steward answering them, and hostile guilds raiding the hall together', topics: ['joint_raid', 'steward_calls', 'calls_board', 'open_call', 'steward_joined', 'joint_raid_after']},
   'iq-m5-336a': {what: 'the guild\'s guards on their rounds of the grown Quarter: greetings, a word in passing, the watch handed over', topics: ['patrol_watch', 'patrol_morning', 'patrol_afternoon', 'patrol_evening', 'patrol_night', 'patrol_cold', 'patrol_wet', 'patrol_raid', 'patrol_build']},
@@ -1866,6 +1878,7 @@ export const SAMPLES = {
   patrol_watch: [{}], patrol_morning: [{}], patrol_afternoon: [{}], patrol_evening: [{}], patrol_cold: [{}], patrol_night: [{}], patrol_wet: [{}], patrol_raid: [{}], patrol_build: [{}],      // (the guild's guards, iq-m5-336a)
   bonds_grown: ['squad', 'home', 'run', 'cold'].map(k => ({k, a: 'Wren', b: 'Odrin'})).concat(['squadm', 'homem', 'runm', 'coldm'].map(k => ({k, who: 'Odrin'}))),
   packs: ['hungry', 'draughts', 'low', 'drank'].map(k => ({k})),
+  ascended: [{k: 'height', who: 'Brann'}, {k: 'ascended', who: 'Wren'}, {k: 'ranks', who: 'Odrin'}],
   ash_web: [{k: 'cell', cell: 'the Ash Camp at Redwater'}, {k: 'scheme', cell: 'the Ash Camp at Redwater'}, {k: 'landed'}, {k: 'broke', cell: 'the Ash Camp at Redwater'}, {k: 'herald'}, {k: 'preacher'}, {k: 'over'}],
   emeritus_rides: [{k: 'before'}, {k: 'after'}],
   seat_move: [{k: 'building'}, {k: 'convoy'}, {k: 'done'}],

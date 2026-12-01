@@ -12,7 +12,8 @@ export async function play(o = {}){
   const SIM = await imp('tools/police/sim.mjs'), P = await SIM.player(seed), {g, M} = P;
   const EP = await imp('src/sim/epic.js'), RU = await imp('src/sim/run.js'), I = await imp('src/sim/items.js'), RNG = await imp('src/sim/rng.js'), H = await imp('src/sim/hall.js'), RE = await imp('src/sim/realm.js');
   const G = M.G, Tr = M.Tr, Co = M.Co, CT = M.Ct, CL = await imp('src/sim/classes.js');
-  const E0 = EP.EPICS[id], lv = o.level || E0.level + 2;
+  if (String(id).startsWith('own:')){ const n = id.slice(4); if (!g.heroes[n]){ g.heroes[n] = {cls: 'cleric', lv: 100, xp: 0, perks: [], traits: [], gear: {}, mood: .1, duty: 'party'}; Co.fixCompany(g).members.push(n); } for (const h of Object.values(g.heroes)) h.lv = 100; g.heroes[n].asc = {at: RE.dayNo(g), rank: 0, marks: []}; EP.fixEpics(g); }      // a hero's own quest (R9): at the height of their craft
+  const E0 = EP.EPICS[id], lv = o.level || (String(id).startsWith('own:') ? 100 : E0.level + 2);
   for (const [nm, h] of Object.entries(g.heroes)){ h.lv = lv; h.xp = 0; h.gear = I.starterKit(RNG.rng(RNG.hashSeed('epicplay', nm, seed)), h.cls, lv - 1); }
   Object.assign(g.realm, {rank: ['F', 'E', 'D', 'C', 'B', 'A', 'S'][Math.min(6, E0.grade - 1)], renown: 90000}); g.gold = 400000;
   for (const r of Object.keys(H.ROOMS)) g.rooms[r] = Math.min(3, H.maxTier(r));

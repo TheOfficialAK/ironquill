@@ -384,6 +384,31 @@ Object.assign(SPELLS, {
   o_rouse:     ['song', [['aura', {k: 'rouse', form: 1}]], ['mouth', 'note', 'song']],
   o_soothe:    ['song', [['aura', {k: 'soothe', form: 1}]], ['harp', 'wind', 'song']]
 });
+/* Ascension V's crowns (R9): each its own cast over the crown of light rising (view/spells.js crownrise), the form's sigil
+   turning under the caster and its own release and impact; the icon a crown at the corner (view/skillicons.js marks it gold) */
+Object.assign(SPELLS, {
+  cr_bastion:    ['steel', [['shell', {k: 'tower', who: 'party'}], ['pillar', {k: 'gold', at: 'self', w: 18}], ['formsig', {k: 'ironwall'}], ['crownrise', {k: 'ironwall', n: 5, cut: 'spike'}]], ['tower', 'crown', 'steel']],
+  cr_banner:     ['holy', [['emblem', {k: 'warbanner'}], ['roar', {k: 'rally'}], ['bloom', {k: 'holy', who: 'party'}], ['formsig', {k: 'warmaster'}], ['crownrise', {k: 'warmaster', n: 3, cut: 'leaf'}]], ['banner', 'crown', 'holy']],
+  cr_judgement:  ['dawn', [['beam', {k: 'sunlance', w: 8}], ['sweep', {span: 2, r: 40, heavy: 1}], ['fall', {k: 'stars', n: 7}], ['formsig', {k: 'justicar'}], ['crownrise', {k: 'justicar', n: 7, cut: 'spike'}]], ['greatsword', 'crown', 'dawn']],
+  cr_noon:       ['holy', [['pillar', {k: 'beacon', at: 'self', w: 22}], ['bloom', {k: 'holy', who: 'party'}], ['nova', {k: 'holy', r: 40}], ['formsig', {k: 'sunwarden'}], ['crownrise', {k: 'sunwarden', n: 9, cut: 'round'}]], ['sun', 'crown', 'dawn']],
+  cr_bloodmoon:  ['blood', [['surge', {k: 'redthirst', who: 'self'}], ['sweep', {span: 6.3, r: 30, heavy: 1}], ['drops', {k: 'veins', all: 1}], ['formsig', {k: 'bloodsworn'}], ['crownrise', {k: 'bloodsworn', n: 4, cut: 'spike'}]], ['moon', 'crown', 'blood']],
+  cr_skyrend:    ['fire', [['fall', {k: 'embers', n: 16}], ['quake', {k: 'world', big: 1}], ['nova', {k: 'fire', at: 't', r: 48}], ['formsig', {k: 'wrathborn'}], ['crownrise', {k: 'wrathborn', n: 6, cut: 'spike'}]], ['meteor', 'crown', 'fire']],
+  cr_wildhunt:   ['spirit', [['herd', {n: 5}], ['spirits', {k: 'wolf'}], ['formsig', {k: 'packlord'}], ['crownrise', {k: 'packlord', n: 4, cut: 'leaf'}]], ['wolf', 'crown', 'spirit']],
+  cr_volley:     ['blood', [['missile', {k: 'arrow', n: 7, fan: 1, arc: 40, trail: 'blood'}], ['fall', {k: 'arrows', n: 10}], ['formsig', {k: 'marksman'}], ['crownrise', {k: 'marksman', n: 7, cut: 'leaf'}]], ['arrows2', 'crown', 'blood']],
+  cr_eclipse:    ['shadow', [['dash', {k: 'blink'}], ['lotus', {}], ['smoke', {k: 'trick'}], ['formsig', {k: 'nightblade'}], ['crownrise', {k: 'nightblade', n: 3, cut: 'round'}]], ['daggers', 'crown', 'shadow']],
+  cr_masque:     ['arcane', [['images', {k: 'ghost'}], ['vortex', {k: 'arcane'}], ['formsig', {k: 'phantom'}], ['crownrise', {k: 'phantom', n: 5, cut: 'round'}]], ['mirror', 'crown', 'arcane']],
+  cr_sunfall:    ['fire', [['missile', {k: 'fireball', n: 1}], ['nova', {k: 'fire', at: 't', r: 56}], ['pillar', {k: 'flame', at: 't', w: 18}], ['formsig', {k: 'infernalist'}], ['crownrise', {k: 'infernalist', n: 8, cut: 'spike'}]], ['sun', 'crown', 'fire']],
+  cr_heartfrost: ['frost', [['prison', {}], ['nova', {k: 'frost', at: 't', r: 44}], ['fall', {k: 'snow', n: 12}], ['formsig', {k: 'rimecaller'}], ['crownrise', {k: 'rimecaller', n: 6, cut: 'spike'}]], ['snowflake', 'crown', 'frost']],
+  cr_stars:      ['moon', [['fall', {k: 'stars', n: 9}], ['pillar', {k: 'beacon', at: 't', w: 16, far: 1}], ['bloom', {k: 'holy', who: 't'}], ['formsig', {k: 'starseer'}], ['crownrise', {k: 'starseer', n: 7, cut: 'round'}]], ['star8', 'crown', 'moon']],
+  cr_purge:      ['holy', [['chain', {k: 'holy', n: 4}], ['pillar', {k: 'holyfire', at: 't', w: 10}], ['burst', {k: 'fire', big: 1}], ['formsig', {k: 'purifier'}], ['crownrise', {k: 'purifier', n: 5, cut: 'leaf'}]], ['hammer', 'crown', 'holy']],
+  cr_unchained:  ['fel', [['burst', {k: 'fire', big: 1}], ['nova', {k: 'fire', at: 't', r: 52}], ['bind', {k: 'chain'}], ['formsig', {k: 'fiendbinder'}], ['crownrise', {k: 'fiendbinder', n: 4, cut: 'spike'}]], ['chains', 'crown', 'fel']],
+  cr_doom:       ['shadow', [['covenant', {}], ['hex', {k: 'doom'}], ['nova', {k: 'echo', r: 64}], ['formsig', {k: 'blightblade'}], ['crownrise', {k: 'blightblade', n: 3, cut: 'spike'}]], ['skull', 'crown', 'shadow']],
+  cr_saga:       ['song', [['notes', {k: 'saga'}], ['roar', {k: 'press'}], ['emblem', {k: 'warbanner'}], ['formsig', {k: 'runesinger'}], ['crownrise', {k: 'runesinger', n: 6, cut: 'leaf'}]], ['runestone', 'crown', 'song']],
+  cr_encore:     ['song', [['notes', {k: 'choir'}], ['bloom', {k: 'holy', who: 'party'}], ['shell', {k: 'feathers', who: 'party'}], ['formsig', {k: 'songweaver'}], ['crownrise', {k: 'songweaver', n: 8, cut: 'round'}]], ['harp', 'crown', 'song']]
+});
+Object.assign(SIG, {cr_bastion: ['stomp', 'bars'], cr_banner: ['spokes', 'stack'], cr_judgement: ['fan', 'shatter'], cr_noon: ['ribbon', 'ringhalo'], cr_bloodmoon: ['orbit', 'crater'], cr_skyrend: ['skyfall', 'crater'],
+  cr_wildhunt: ['furrow', 'twister'], cr_volley: ['fan', 'rain'], cr_eclipse: ['twin', 'implode'], cr_masque: ['orbit', 'eye'], cr_sunfall: ['lob', 'quake'], cr_heartfrost: ['beads', 'shatter'],
+  cr_stars: ['star5', 'needle'], cr_purge: ['zig', 'splashcrown'], cr_unchained: ['hook', 'crater'], cr_doom: ['ripple', 'implode'], cr_saga: ['star5', 'spikes'], cr_encore: ['ribbon', 'petals']});
 Object.assign(SIG, {x_unyield: ['stomp', 'shatter'], x_host: ['spokes', 'ringhalo'], x_daybreak: ['fan', 'rain'], x_aegis: ['shroud', 'petals'], x_heart: ['rise', 'crater'], x_heaven: ['skyfall', 'quake'],
   x_stampede: ['furrow', 'spikes'], x_ruin: ['fan', 'needle'], x_lotus: ['twin', 'petals'], x_faces: ['orbit', 'twister'], x_pyre: ['lob', 'splashcrown'], x_prison: ['beads', 'bars'],
   x_fate: ['beads', 'ringhalo'], x_litany: ['zig', 'needle'], x_fiendpyre: ['lob', 'crater'], x_covenant: ['ripple', 'tri'], x_fallen: ['star5', 'stack'], x_verse: ['ribbon', 'crownup']});

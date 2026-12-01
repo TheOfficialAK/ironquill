@@ -266,7 +266,7 @@ export const lockedSlots = h => SLOT_LEVELS.map((lv, i) => ({i, lv})).filter(z =
 const RANK2 = {1: 31, 3: 35, 6: 40, 9: 45, 12: 50, 16: 60, 18: 66, 20: 70, 25: 85};
 import { CALLINGS } from './classes.js';
 import { SUB_SKILLS, heroSub, SUBS } from './subclasses.js';
-import { FORM_SKILLS, FORMS, formOf, FORM_ON } from './pathforms.js';      // the path's higher form at level 40 (iq-m5-319)
+import { FORM_SKILLS, FORMS, formOf, FORM_ON, CROWN_OF, CROWN_LV, ascRankOf } from './pathforms.js';      // the path's higher form at level 40 (iq-m5-319)
 /* the Steward carries a hero's higher form's skill ahead of the calling's and the path's own (the form is the newest thing
    they have to show; never over a skill the player set, and the rare ones still first) */
 const FORM_PRI = 26;
@@ -287,7 +287,7 @@ export function rareFor(g, h){ const R = Object.assign({}, rareOf(h)); if (g){ R
 export function rareMet(h, id, g){
   const S = skillOf(id); if (!S || !S.rare) return false; const R = g ? rareFor(g, h) : rareOf(h), lv = h.lv || 1;
   if (S.tier === 'M') return lv >= S.lv && !!(R.tomes || {})[id];
-  if (S.tier === 'A') return lv >= 100 && !!R.rite;
+  if (S.tier === 'A') return lv >= 100 && (!!R.rite || !!R.ascended);      /* the rite or Ascension I, whichever first (R9, decision 4A) */
   if (lv < S.lv) return false; const d = S.deed || '';
   if (d.startsWith('relic:')) return (R.relics || []).includes(d.slice(6));
   if (d === 'bestiary') return !!R.bestiary || !!(R.deeds || {}).bestiary;
@@ -301,7 +301,8 @@ export function known(h, g){
   for (const [id, row] of Object.entries(S)){ const lv = row[1], read = books[id] || 0;
     if ((lv && (h.lv || 1) >= lv) || read){ const base = lv ? 1 + ((h.lv || 1) >= (RANK2[lv] || lv + 30) ? 1 : 0) : 1; out[id] = Math.min(MAX_RANK, base + Math.max(0, read - (lv ? 0 : 1)) + (lv ? ((h.lessons || {})[id] || 0) : 0)); } }      // a famous trainer's lessons (Treasury II, sim/trainers.js)
   const sb = heroSub(h); if (sb) for (const [id, row] of Object.entries(SUBS[sb][4])) if ((h.lv || 1) >= row[1]) out[id] = Math.min(MAX_RANK, 1 + ((h.lv || 1) >= row[1] + 30 ? 1 : 0) + ((h.books || {})[id] || 0));      // the subclass's three, by level; rank 2 thirty levels on
-  { const fp = formOf(h); if (fp){ for (const id of Object.keys(FORMS[fp][2])) out[id] = Math.min(MAX_RANK, 1 + ((h.lv || 1) >= 70 ? 1 : 0) + ((h.books || {})[id] || 0)); out[FORMS[fp][3].id] = 1; } }      // the higher form's carried skill at 40 (iq-m5-319); rank 2 thirty levels on
+  { const fp = formOf(h); if (fp){ for (const id of Object.keys(FORMS[fp][2])) out[id] = Math.min(MAX_RANK, 1 + ((h.lv || 1) >= 70 ? 1 : 0) + ((h.books || {})[id] || 0)); out[FORMS[fp][3].id] = 1; } }
+  { const fp = formOf(h); if (fp && CROWN_OF[fp] && ascRankOf(h) >= CROWN_LV) out[CROWN_OF[fp]] = 1; }      // Ascension V: the path's crown (R9)      // the higher form's carried skill at 40 (iq-m5-319); rank 2 thirty levels on
   for (const id of Object.keys(RARE[h.cls] || {})) if (rareMet(h, id, g)){ const T = RARE[h.cls][id][1], R = g ? rareFor(g, h) : rareOf(h);
     out[id] = T === 'M' ? Math.min(MAX_RANK, (R.tomes || {})[id] || 1) : T === 'L' ? Math.min(MAX_RANK, 1 + Math.floor(((h.lv || 1) - 50)/12)) : 1; }
   return out;

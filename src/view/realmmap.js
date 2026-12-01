@@ -1460,6 +1460,11 @@ export class RealmMap {
       c.fillStyle = 'rgba(20,16,34,.35)'; c.fillRect(x - 4, y + 1, 9, 2);
       for (const [dx, dy, w, top, mid, dk] of [[-3, -2, 7, '#c8c4bc', '#94908c', '#5e5a62'], [-2, -4, 5, '#d4d0c6', '#a09c96', '#66626a'], [-1, -6, 3, '#dcd8ce', '#aaa69e', '#6e6a72']]){ c.fillStyle = dk; c.fillRect(x + dx, y + dy, w, 2); c.fillStyle = mid; c.fillRect(x + dx, y + dy, w - 1, 1); c.fillStyle = top; c.fillRect(x + dx, y + dy, Math.max(1, w - 3), 1); }
       c.fillStyle = '#4a3a2a'; c.fillRect(x, y - 15, 1, 9); gflag(c, g, x + 1, y - 15, 6, 4, Math.floor(t*6) % 3); } }
+    // Steinholt's stones (R9, Ascension A4): each Ascended hero's own quest cut on a runestone in a row by the village:
+    // a tall slab lit on its left face, shaded on its right, a contact shadow, the cut runes picked out in gold
+    { const ST = (g.realm || {}).stones || [], N0 = NODES.v_steinholt; if (ST.length && N0) ST.forEach((s0, i) => { const [x, y] = S(N0.x + 14 + (i % 6)*5 - (i >> 1)%2, N0.y + 10 + Math.floor(i/6)*6); if (x < -20 || x > vw + 20 || y < -30 || y > vh + 20) return;
+      c.fillStyle = 'rgba(20,16,34,.35)'; c.fillRect(x - 2, y + 1, 6, 2); c.fillStyle = '#5e5a62'; c.fillRect(x - 1, y - 8, 4, 9); c.fillStyle = '#9a968e'; c.fillRect(x - 1, y - 8, 2, 9); c.fillStyle = '#c8c4bc'; c.fillRect(x - 1, y - 8, 1, 8); c.fillRect(x, y - 9, 2, 1);
+      c.fillStyle = '#e2b84a'; for (let k = 0; k < 3; k++) c.fillRect(x + (k % 2), y - 6 + k*2, 1, 1); }); }
     // the guild's seat (iq-m5-036): the old seat in ruins, the hall restored, the grounds, the seat of the guild (hallStage),
     // its banners flying from the hall restored on
     { const [x, y] = S(HALL.x, HALL.y), ri = Math.max(0, rankIndex(R.rank || 'F')), kp = A.hallSeat(hallStage(g), ri, Math.floor(t*9) % 3); c.drawImage(litOf(kp).c, x - kp.ax, y - kp.ay);

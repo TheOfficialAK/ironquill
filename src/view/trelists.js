@@ -9,6 +9,7 @@
    - treGroups: a tab's rows in groups, UNDER WAY, YOU CAN FUND NOW, OPENS AT RANK X (one group a rank), DONE OR
      NOTHING TO FUND NOW; each row {key (the item), name, right, sub, col ('now' | 'ok' | 'short' | 'rank' | 'none'),
      tip, open (a sheet to open instead of the item's page), bar}. */
+import { ritePrice } from '../sim/ascension.js';      // Ascension's rites (R9)
 import { placeById } from '../sim/world.js';
 import { rankIndex, dayNo, HOUR, DAY } from '../sim/realm.js';
 import { TRE_ITEMS, treOpen, RANK_WORD, treFloor, treSurplus, fixTreasury } from '../sim/treasury.js';
@@ -37,7 +38,7 @@ import { ventureRoutes, venturesOut, shareOf } from '../sim/ventures.js';
 import { fixCompany } from '../sim/company.js';
 import { whole } from '../sim/numfmt.js';
 
-export const TRE_TAB_ITEMS = {world: ['works', 'rebuild', 'village', 'roads', 'monument'], company: ['commission', 'scar', 'wish', 'trainer', 'squire'],
+export const TRE_TAB_ITEMS = {world: ['works', 'rebuild', 'village', 'roads', 'monument'], company: ['commission', 'scar', 'wish', 'trainer', 'squire', 'rites'],
   holdings: ['chapter', 'wings', 'estates', 'livery', 'seat'], power: ['patron', 'scholars', 'ventures', 'auction', 'games', 'crusade']};
 /* the item whose row opens a sheet of its own (as the old cards' buttons did) */
 export const TRE_OPENS = {commission: 'commission', auction: 'auction', games: 'games', crusade: 'houses'};
@@ -120,6 +121,10 @@ export function treItem(G, k){
     const S = Object.keys(G.heroes || {}).filter(n => untended(G, n).length && !fixScarCare(G).some(q => q.hero === n));
     if (S.length) fund(g$(scarCareCost(G)), `${list(S)} ${S.length === 1 ? 'carries' : 'carry'} an untended scar.`, scarCareCost(G));
     else out.why = 'Nobody carries an untended scar.';
+    return out; }
+  if (k === 'rites'){ const O = Object.entries(G.heroes || {}).filter(([, h]) => h.asc && h.asc.rite);      /* Ascension's rites (R9, sim/ascension.js) */
+    if (O.length) fund(`FROM ${g$(Math.min(...O.map(([, h]) => ritePrice(G, h.asc.rite.r))))}`, `${list(O.map(([n]) => n))} ${O.length === 1 ? 'is' : 'are'} owed a rite: HOLD THE RITE on their page.`, Math.min(...O.map(([, h]) => ritePrice(G, h.asc.rite.r))));
+    else out.why = 'No rite is owed. One is owed each time a hero takes an Ascension rank.';
     return out; }
   if (k === 'wish'){ const O = openWishes(G);
     if (O.length) fund(`FROM ${g$(Math.min(...O.map(q => q.cost)))}`, `${list(O.map(q => q.hero))} ${O.length === 1 ? 'has' : 'have'} asked for something.`, Math.min(...O.map(q => q.cost)));
