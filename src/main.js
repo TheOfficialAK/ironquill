@@ -812,6 +812,12 @@ function frameBody(now){
   if (catchUp){ hud.guild = guild; hud.catchUp = catchUp; hud.tick(dt); ug.clearRect(0, 0, ui.width, ui.height); hud.draw(ug, run, ui.width, ui.height, safeTop, speed, cloud);
     ctx.fillStyle = '#07060a'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.imageSmoothingEnabled = false; ctx.drawImage(ui, 0, 0, ui.width * dev.us, ui.height * dev.us);
     requestAnimationFrame(frame); return; }
+  if (FV.on && !FV.views) FV.views = {      // the finale's beats drawn on the game's own views (R10; the user: pixel art, never a render)
+    realm: (cam, z, t) => { const s = dev.ws*z; fitWorld(s); const c0 = realm.cam, z0 = realm.zoom; realm.cam = cam.slice(); realm.zoom = 1; realm.sky = asMix(null);      /* (a clear sky over the finale's map) */ realm.draw(wg, guild, world.width, world.height, t); const S = realm.lastS; realm.cam = c0; realm.zoom = z0; return {c: world, s, S}; },
+    hall: (room, z, t, hour) => { const s = dev.ws*z; fitWorld(s); const c0 = guild.clock || 0, day = Math.floor(c0/DAY)*DAY; if (hour != null) guild.clock = day + hour*DAY/24;
+      try { hall.zoom = z; hall.vw = world.width; hall.vh = world.height; const co = new Set(((guild.company || {}).members) || []), out = new Set(outNames().filter(n => !co.has(n)));      /* (the Company at home for the finale, at the table) */
+        hall.sync(guild, out); const key = room + ':' + hour; if (FV.hallKey !== key){ FV.hallKey = key; for (let i = 0; i < 240; i++) hall.tick(guild, .25); } hall.tick(guild, 1/30);      /* (a minute's walk to their places first) */ const L = hall.L; if (L && L.rooms[room]){ const r = L.rooms[room]; hall.cam = [r.x + r.w/2, r.y + r.h/2]; }
+        hall.skyMix = theSky(); const hv = hall.view(); hallView.ingest(hv); hv.sky = skyAt('hall'); hallView.draw(wg, hv, 1, t); } finally { guild.clock = c0; } return {c: world, s}; }};
   if (FV.on){ dev.bottom = hud.bottom || 0; soundFrame({start: true, guild, saver: false}); finaleFrame(ctx, ug, dev, dt); if (!FV.on) finaleDone(); requestAnimationFrame(frame); return; }      // the finale: time stands still while it plays (R10, FN-U1)
   if (finaleDue(guild) && !hud.war && !hud.watchScene && !(live() && hud.mode === 'run' && !(run && run.result)) && !hud.deciding) startFinale(false);      // at the next quiet moment (U2 A)
   hallTime();

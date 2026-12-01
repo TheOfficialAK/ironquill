@@ -18,7 +18,7 @@ const OUT = process.argv[2] || '/tmp/shotsR10', PRE = process.argv[3] || 'fall',
   for (let i = 0; i < 120 && !(await FIN()).on; i++) await p.waitForTimeout(250);
   for (let i = 0; i < 200 && !(await FIN()).last; i++) await p.waitForTimeout(250);
   console.log('built', JSON.stringify(await FIN()));
-  await p.evaluate(() => { globalThis.__IQ_FINALE.t = 6; }); const t0 = Date.now();
-  for (const t of TIMES){ const wait = t*1000 - (Date.now() - t0); if (wait > 0) await p.waitForTimeout(wait); await p.screenshot({path: `${OUT}/${PRE}-${String(t).replace('.', '_')}.png`}); console.log(t, JSON.stringify(await FIN())); }
+  await p.evaluate(fz => { globalThis.__IQ_FINALE.t = 6; if (fz) globalThis.__IQ_FALLZ = JSON.parse(fz); }, process.env.FALLZ || ''); const t0 = Date.now();
+  for (const t of TIMES){ const wait = t*1000 - (Date.now() - t0); if (wait > 0) await p.waitForTimeout(wait); await p.screenshot({path: `${OUT}/${PRE}-${String(t).replace('.', '_')}.png`}); console.log(t, JSON.stringify(await FIN()), JSON.stringify(await p.evaluate(() => { const S = globalThis.__IQ_FINALE.sc.last, W = S.war; return {ash: [W.ash.x|0, W.ash.y|0], co: W.heroes.filter(h => h._L).map(h => [h.name.split(' ')[0], h.x|0, h.y|0, h.job, h.down])}; }))); }
   if (errs.length) console.log('ERRORS\n' + errs.slice(0, 8).join('\n')); else console.log('shots ok'); await b.close();
 })();

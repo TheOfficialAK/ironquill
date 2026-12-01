@@ -1364,7 +1364,7 @@ export class RealmMap {
     if (party && this.follow){ this.cam[0] += (party.x - this.cam[0])*.05; this.cam[1] += (party.y - this.cam[1])*.05; }
     this.clamp();
     const cIX = IX(this.cam[0], this.cam[1]), cIY = IY(this.cam[0], this.cam[1]), ox = Math.round(cIX - vw/2), oy = Math.round(cIY - vh/2);
-    odoCam(ox, oy, now); const XS = Wd.crossings, S = (x, y) => [Math.round(IX(x, y) - ox), Math.round(IY(x, y) - oy - deckZ(XS, x, y))];      // (on a bridge's deck a traveller walks on it, src/world/crossings.js deckZ)
+    odoCam(ox, oy, now); const XS = Wd.crossings, S = (x, y) => [Math.round(IX(x, y) - ox), Math.round(IY(x, y) - oy - deckZ(XS, x, y))]; this.lastS = S;      /* (kept for the finale's beats laid over the map, view/finale.js) */      // (on a bridge's deck a traveller walks on it, src/world/crossings.js deckZ)
     this.viewBox = [ox - 20, oy - 20, ox + vw + 20, oy + vh + 40]; this.vo = [ox, oy];
     c.fillStyle = '#3d5a2a'; c.fillRect(0, 0, vw, vh);
     // the chunks in view, back to front; at most a few new ones are painted each frame (the rest the next frames)

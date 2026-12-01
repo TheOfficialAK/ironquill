@@ -16,7 +16,7 @@ import { EXTRA } from '../sim/endgame.js';
 import { finaleSeen, BEATS, FIN_END } from '../sim/finale.js';
 import { WAR, warStep, warFromSnap } from '../sim/war.js';
 import { WarView } from './warview.js';
-import { drawHero } from './startheroes.js';
+import { markBeat, beaconsBeat, riseBeat, quarterBeat, tableBeat } from './finaleviews.js';
 
 export { BEATS, FIN_END };
 export const SKIP_HOLD = 1, FADE = .4, BUDGET = 12;
@@ -29,6 +29,7 @@ export const FV = globalThis.__IQ_FINALE = {on: false, t: 0, replay: false, snap
 export function openFinale(snap, replay, shot, g){ Object.assign(FV, {on: true, t: 0, replay: !!replay, snap, sc: {}, hold: 0, holding: false, hits: [], shot, g, ended: false});
   const I = snap.info || {}, last = snap.last, ex = snap.extra;
   const mk = (k, f) => FV.jobs.push([k, f]);
+  FV.lastWar = last === 'boss' && !!climaxOf(g);
   FV.jobs = []; const exScene = () => ex === 'hall' ? {start: 'dawn'} : extra(I, ex);
   mk('last', () => last === 'boss' && climaxOf(g) ? warBeat(climaxOf(g)) : last === 'boss' ? warfall(I) : last === 'rank' ? seal(I) : last === 'ash' ? door(I) : last === 'top' ? board(I, snap.rivals) : exScene());
   mk('m_rank', () => seal(I)); mk('m_ash', () => door(I)); mk('m_top', () => board(I, snap.rivals)); mk('m_boss', () => skull(I)); mk('m_extra', exScene);
@@ -40,22 +41,28 @@ const climaxOf = g => { const L = g && g.realm && g.realm.ashfall && g.realm.ash
 const WAR_LEAD = 24;      /* (ticks of war before his fall, six seconds) */
 function* warBeat(C){ const mk = () => { const W = warFromSnap(C.snap, {}); W.replay = (C.cards || []).slice(); return W; };
   const W = mk(), end = W.tick + (C.n || 0); let n = 0; while (W.tick < end - WAR_LEAD && !W.over && n++ < 40000){ warStep(W); if (n % 120 === 0) yield; }      /* (the climax's own length, sim/ashfall.js) */
-  return {war: W, view: new WarView(), end, acc: 0, cam: [W.ash.x, W.ash.y + 10], fallT: null, puffs: []}; }
+  const C0 = (FV.snap.info || {}).company || [];      // the Company in the war in their real gear, at their true size beside him
+  for (const h of W.heroes){ const m = C0.find(q => q.name && h.name && q.name.split(' ')[0] === String(h.name).split(' ')[0]); if (m && m.layers && m.layers.length) h._L = m.layers.slice(); }
+  const V = new WarView(); V.cine = true;
+  return {war: W, view: V, end, acc: 0, cam: [W.ash.x - 10, W.ash.y - 4], fallT: null, puffs: []}; }
 /* a frame of the war beat, straight on the device canvas (the war's art at its own resolution) */
 function warBeatFrame(ctx, dev, sc, bt, dt){ const W = sc.war, A = W.ash;
   sc.acc += dt; while (sc.acc >= WAR.dt && !W.over){ warStep(W); sc.acc -= WAR.dt; }
-  if (W.over && sc.fallT == null) sc.fallT = bt; const f = sc.fallT == null ? null : Math.min(1, (bt - sc.fallT)/3.2); A.fall = f;
+  if (W.over && sc.fallT == null){ sc.fallT = bt;      // as he falls the Company stands at his feet, at their true size against him (the user: "he looks kinda small against the heroes")
+    W.heroes.filter(h => h.company).slice(0, 6).forEach((h, i) => { h.down = false; h.job = 'cine'; h.x = A.x - 3 + i*2.2; h.y = A.y + 7 + (i % 2)*1.4; }); } const FALL = 3.4, f = sc.fallT == null ? null : Math.min(1, (bt - sc.fallT)/FALL); A.fall = f; const hitT = sc.fallT == null ? null : sc.fallT + .45*FALL, since = hitT == null ? -1 : bt - hitT;
   W.log.length = 0;      /* (the war's own shouts are not the finale's words) */
-  const FZ = globalThis.__IQ_FALLZ || {}, z = (FZ.z || .62)*dev.W/402, tx = A.x + (FZ.dx || 0), ty = A.y + (FZ.dy == null ? -2 : FZ.dy); sc.cam = [sc.cam[0] + (tx - sc.cam[0])*.04, sc.cam[1] + (ty - sc.cam[1])*.04];
-  const shake = f != null && f > .8 && f < 1 ? Math.round(Math.sin(bt*60)*3*(1 - (f - .8)/.2)) : 0;
+  const FZ = globalThis.__IQ_FALLZ || {}, z = (FZ.z || .95)*dev.W/402, tx = A.x + (FZ.dx == null ? -10 : FZ.dx), ty = A.y + (FZ.dy == null ? -4 : FZ.dy); sc.cam = [sc.cam[0] + (tx - sc.cam[0])*.04, sc.cam[1] + (ty - sc.cam[1])*.04];
+  const shake = since >= 0 && since < .7 ? Math.round(Math.sin(bt*70)*9*(1 - since/.7)) : 0;      /* (the ground shaking as he hits) */
   ctx.save(); ctx.translate(0, shake); sc.view.draw(ctx, W, sc.cam, z, bt + 1000, dev.W, dev.H, {fog: 0}); ctx.restore();
   const R = (a, b) => { const v = Math.sin(a*127.1 + b*311.7)*43758.5453; return v - Math.floor(v); }, px = Math.max(2, Math.round(dev.W/200));
   // ash and smoke over the field: grey flakes drifting up and across, a few embers; after the fall a cloud of dust rolling out from where he lies
   ctx.save(); for (let i = 0; i < 160; i++){ const p = (bt*(.03 + R(i, 1)*.04) + R(i, 2)) % 1, x = ((R(i, 3) + bt*.015*(.5 + R(i, 4)))%1)*dev.W, y = dev.H*(1 - p), s2 = i % 5 ? px : px*2;
     ctx.globalAlpha = .35 + .5*R(i, 5); ctx.fillStyle = i % 6 ? (i % 2 ? '#9a9088' : '#6e6660') : (i % 4 ? '#ff9a3a' : '#ffd27a'); ctx.fillRect(Math.round(x/px)*px, Math.round(y/px)*px, s2, s2); }
-  if (f != null){ const [cx, cy] = sc.view.screenOf(A.x, A.y, sc.cam, z, dev.W, dev.H), k = Math.min(1, (bt - sc.fallT)/4);      // the dust thrown up as he comes down, rolling out low along the ground
-    for (let i = 0; i < 140; i++){ const a = R(i, 7)*Math.PI*2, d = k*(.35 + R(i, 8)*.75)*dev.W*.5, x = cx + Math.cos(a)*d, y = cy + 14*z + Math.abs(Math.sin(a))*d*.22 - R(i, 9)*k*24*z, s2 = px*(1 + (i % 3));
-      ctx.globalAlpha = (1 - k*.65)*(.45 + .4*R(i, 11)); ctx.fillStyle = i % 4 ? '#b0a090' : '#857868'; ctx.fillRect(Math.round(x/px)*px, Math.round(y/px)*px, s2, s2); } }
+  if (since >= 0){ const [cx, cy] = sc.view.screenOf(A.x, A.y, sc.cam, z, dev.W, dev.H), k = Math.min(1, since/3.5);      // the impact: dust bursting up and rolling out low, embers flung high
+    for (let i = 0; i < 180; i++){ const a = R(i, 7)*Math.PI*2, d = Math.pow(k, .5)*(.3 + R(i, 8)*.8)*dev.W*.55, rise = Math.sin(Math.min(1, k*2.5)*Math.PI)*R(i, 9)*70*z, x = cx + Math.cos(a)*d, y = cy + 10*z + Math.abs(Math.sin(a))*d*.25 - rise, s2 = px*(1 + (i % 3));
+      ctx.globalAlpha = (1 - k*.7)*(.5 + .4*R(i, 11)); ctx.fillStyle = i % 4 ? '#b8a894' : '#8a7c6a'; ctx.fillRect(Math.round(x/px)*px, Math.round(y/px)*px, s2, s2); }
+    for (let i = 0; i < 70; i++){ const vx = (R(i, 12) - .5)*260*z, vy = -(140 + R(i, 13)*260)*z, t2 = Math.min(since, 2.6), x = cx + vx*t2, y = cy - 40*z + vy*t2 + 220*z*t2*t2;
+      ctx.globalAlpha = Math.max(0, 1 - t2/2.6); ctx.fillStyle = i % 3 ? '#ffb24a' : '#fff0a0'; ctx.fillRect(Math.round(x/px)*px, Math.round(y/px)*px, px, px); } }
   // the field burning at dusk: smoke rising in columns from the fires along the lines
   for (let j = 0; j < 4; j++){ const bx = dev.W*(.12 + j*.26 + R(j, 21)*.08), by = dev.H*(.48 + R(j, 22)*.12);
     for (let i = 0; i < 26; i++){ const p = ((bt*.06 + i/26) % 1), x = bx + Math.sin(p*5 + j)*10*p + p*30, y = by - p*dev.H*.45, s2 = Math.round((3 + p*10)*px/2)*2;
@@ -63,13 +70,10 @@ function warBeatFrame(ctx, dev, sc, bt, dt){ const W = sc.war, A = W.ash;
     ctx.globalAlpha = .9; ctx.fillStyle = (Math.floor(bt*8 + j) % 2) ? '#ff8a2a' : '#ffc45a'; ctx.fillRect(Math.round(bx/px)*px, Math.round(by/px)*px, px*2, px*2); }
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = '#c89488'; ctx.fillRect(0, 0, dev.W, dev.H); ctx.globalCompositeOperation = 'source-over';      // dusk over the field
   ctx.globalAlpha = 1;
-  // the Company in the foreground in their real gear, the fire behind them on their edges (view/startheroes.js drawHero)
-  const C = (FV.snap.info || {}).company || [], hs = Math.max(3, Math.round(dev.W/130)), gap = dev.W/(C.length + 1);
-  C.forEach((m, i) => drawHero(ctx, {x: Math.round(gap*(i + 1) + (i % 2 ? 6 : -6)), y: Math.round(dev.H*.9 - (i % 2)*8), layers: m.layers, cls: m.cls, id: 'fin:' + i, fc: i < C.length/2 ? 1 : -1, sc: hs},
-    bt, {amb: [.42, .38, .4], key: [.55, .32, .18], from: [dev.W/2, dev.H*.4], rim: [1, .62, .3], rimFrom: [dev.W/2, dev.H*.3], front: [.12, .1, .14]}));
   ctx.globalAlpha = 1; const gr = ctx.createLinearGradient(0, 0, 0, dev.H); gr.addColorStop(0, 'rgba(60,20,10,.35)'); gr.addColorStop(.5, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(20,10,8,.4)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, dev.W, dev.H); ctx.restore(); }
 /* a few milliseconds a frame: the next scene built (the start page's own scenes stepped as it steps them) */
 function buildStep(){ const t0 = performance.now();
+  if (FV.views) FV.jobs = FV.jobs.filter(J => J[0] === 'last' && FV.lastWar);      /* (the game's own views draw every other beat, view/finaleviews.js: no painting built) */
   while (FV.jobs.length && performance.now() - t0 < BUDGET){ const J = FV.jobs[0];
     if (!J.G){ const v = J[1](); if (v && v.start){ J.G = BUILDERS[v.start](FV.snap.info || {}); J.kind = v.start; } else if (v && typeof v.next === 'function') J.G = v; else { FV.sc[J[0]] = v; FV.jobs.shift(); continue; } }
     const r = J.G.next(); if (r.done){ const sc = r.value; if (J.kind){ sc.canv = sc.layers.map(L => L.live ? canvasOf(FW, FH) : null); sc.start = J.kind; } FV.sc[J[0]] = sc; FV.jobs.shift(); } } }
@@ -86,9 +90,15 @@ export function finaleFrame(ctx, ug, dev, dt){ if (!FV.on) return true; buildSte
   if (FV.t >= FIN_END) return end();
   if (!COMP.c){ COMP.c = canvasOf(FW, FH); COMP.g = COMP.c.getContext('2d'); COMP.g.imageSmoothingEnabled = false; }
   const cg = COMP.g, I = FV.snap.info || {}; cg.fillStyle = '#07060a'; cg.fillRect(0, 0, FW, FH);
-  const words = []; let say = null, warNow = null;
+  const words = []; let say = null, warNow = null, viewNow = null;
   if (id === 'hold'){ if (FV.shot) cg.drawImage(FV.shot, 0, 0, FV.shot.width, FV.shot.height, 0, 0, FW, FH); }
-  else if (id === 'last'){ if (FV.sc.last && FV.sc.last.war) warNow = FV.sc.last; else lay(cg, FV.sc.last, bt); words.push(markWord(FV.snap.last)); }
+  else if (id === 'last'){ if (FV.sc.last && FV.sc.last.war) warNow = FV.sc.last; else if (FV.views){ const kind = FV.snap.last === 'extra' ? FV.snap.extra || 'hall' : FV.snap.last; viewNow = () => markBeat(ctx, dev, FV.views, kind, bt); } else lay(cg, FV.sc.last, bt); words.push(markWord(FV.snap.last)); }
+  else if (FV.views && ['marks', 'beacons', 'quarter', 'table', 'rise'].includes(id)){ const V = FV.views;
+    if (id === 'marks'){ const i = Math.min(4, Math.floor(bt/2.4)), kind = ['rank', 'ash', 'top', 'boss', FV.snap.extra || 'hall'][i]; viewNow = () => markBeat(ctx, dev, V, kind, bt - i*2.4); words.push(markWord(['rank', 'ash', 'top', 'boss', 'extra'][i])); }
+    else if (id === 'beacons'){ viewNow = () => beaconsBeat(ctx, dev, V, bt); words.push('THE REALM LIGHTS ITS BEACONS'); }
+    else if (id === 'quarter'){ viewNow = () => quarterBeat(ctx, dev, V, bt); }
+    else if (id === 'table'){ viewNow = () => tableBeat(ctx, dev, V, bt); const C = I.company || [], i = Math.min(C.length - 1, Math.floor(bt/(10/Math.max(1, C.length)))); if (C[i] && C[i].name) say = [C[i].name.split(' ')[0], tableLine(C[i].name, C[i].cls)]; }
+    else { viewNow = () => riseBeat(ctx, dev, V, bt); words.push(bt < 6.5 ? 'AT THE ASHGATE, THE GROUND SHUDDERS' : 'THE UNENDING RISES'); } }
   else if (id === 'marks'){ const ks = ['m_rank', 'm_ash', 'm_top', 'm_boss', 'm_extra'], i = Math.min(4, Math.floor(bt/2.4)); lay(cg, FV.sc[ks[i]], bt - i*2.4); words.push(markWord(['rank', 'ash', 'top', 'boss', 'extra'][i])); }
   else if (id === 'beacons'){ const S = FV.sc.beacons; lay(cg, S, bt, (S.h - FH)*Math.min(1, bt/11)); words.push('THE REALM LIGHTS ITS BEACONS'); }
   else if (id === 'quarter'){ lay(cg, FV.sc.quarter, bt); quarterLive(cg, bt, I); }
@@ -100,7 +110,7 @@ export function finaleFrame(ctx, ug, dev, dt){ if (!FV.on) return true; buildSte
   if (fadeA > 0){ cg.fillStyle = `rgba(7,6,10,${fadeA.toFixed(3)})`; cg.fillRect(0, 0, FW, FH); }
   const k = Math.max(dev.W/FW, dev.H/FH), ox = Math.round((dev.W - FW*k)/2), oy = Math.round((dev.H - FH*k)/2);
   ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#07060a'; ctx.fillRect(0, 0, dev.W, dev.H);
-  if (warNow){ warBeatFrame(ctx, dev, warNow, bt, Math.min(.1, dt)); if (fadeA > 0){ ctx.fillStyle = `rgba(7,6,10,${fadeA.toFixed(3)})`; ctx.fillRect(0, 0, dev.W, dev.H); } }
+  if (warNow || viewNow){ if (warNow) warBeatFrame(ctx, dev, warNow, bt, Math.min(.1, dt)); else viewNow(); if (fadeA > 0){ ctx.fillStyle = `rgba(7,6,10,${fadeA.toFixed(3)})`; ctx.fillRect(0, 0, dev.W, dev.H); } }
   else ctx.drawImage(COMP.c, ox, oy, FW*k, FH*k);
 
   // the words: one line low on the screen; the founder's few words in a bubble; SKIP after the first beat
@@ -115,7 +125,7 @@ export function finaleFrame(ctx, ug, dev, dt){ if (!FV.on) return true; buildSte
     nine(ug, 'plate', bx, by, bw, 16, 4); if (p > 0){ ug.fillStyle = 'rgba(242,197,94,.35)'; ug.fillRect(bx + 2, by + 2, Math.round((bw - 4)*p), 12); }
     T(ug, FV.replay ? 'SKIP' : 'HOLD TO SKIP', bx + bw/2, by + 5, DIM, 'center'); FV.hits.push({x: bx - 6, y: by - 12, w: bw + 12, h: 40, skip: true}); }
   ctx.drawImage(ug.canvas, 0, 0, W*dev.us, H*dev.us); return false; }
-const needed = id => id === 'last' ? ['last'] : id === 'marks' ? ['m_rank', 'm_ash', 'm_top', 'm_boss', 'm_extra'] : [id].filter(k => ['beacons', 'quarter', 'table', 'rise'].includes(k));
+const needed = id => FV.views ? (id === 'last' && FV.lastWar ? ['last'] : []) : id === 'last' ? ['last'] : id === 'marks' ? ['m_rank', 'm_ash', 'm_top', 'm_boss', 'm_extra'] : [id].filter(k => ['beacons', 'quarter', 'table', 'rise'].includes(k));
 const markWord = k => k === 'extra' ? EXTRA_WORD[FV.snap.extra] || 'THE REALM\'S OWN MARK' : MARK_WORD[k];
 /* beat 5: the household, the squads, the captains and the wardens fill the foreground; the guild's banner runs up its pole */
 function quarterLive(g, t, I){ const cols = I.cols || ['#1e2a5a', '#e8b04a'], pal = [cols[0], cols[1], '#8a6a4a', '#5a6a8a', '#7a4a4a', '#4a6a4a', '#c8b898', '#6a5a7a'];

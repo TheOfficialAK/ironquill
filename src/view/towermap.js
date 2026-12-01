@@ -7,7 +7,7 @@ import { towerOnMap } from '../sim/unending.js';
 let ART = null;
 const STONE = ['#7a7486', '#58546a', '#3c384c', '#26222f', '#16131c'], VIO = ['#efe0ff', '#c4a0ff', '#8a5ed8'], CLOUD = ['#f2f0f4', '#d6d2de', '#aaa4b8'];
 const hh = (a, b) => { const v = Math.sin(a*127.1 + b*311.7)*43758.5453; return v - Math.floor(v); };
-function art(){ if (ART) return ART; if (typeof document === 'undefined') return null; const W = 26, H = 68, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), px = (x, y, col) => { g.fillStyle = col; g.fillRect(x, y, 1, 1); };
+export function art(){ if (ART) return ART; if (typeof document === 'undefined') return null; const W = 26, H = 68, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), px = (x, y, col) => { g.fillStyle = col; g.fillRect(x, y, 1, 1); };
   const base = H - 4, cx = W/2;
   for (let y = base; y >= 7; y--){ const up = (base - y)/(base - 7), tier = Math.floor(up*4), tierUp = up*4 - tier, half = Math.round(5 - tier*1 - tierUp*.6), ledge = tierUp < .07 && tier > 0;
     for (let x = -half - (ledge ? 1 : 0); x <= half + (ledge ? 1 : 0); x++){ const u = (x + half)/(2*half + 1); let k = u < .18 ? 0 : u < .42 ? 1 : u < .72 ? 2 : 3; if (ledge) k = Math.max(0, k - 1);

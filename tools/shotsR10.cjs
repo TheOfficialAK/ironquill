@@ -13,7 +13,10 @@ const BEATS = [['f1-hold', 4], ['f2-last', 12], ['f3-marks', 18.5], ['f3-marks-b
   await p.evaluate(async () => { const q = window.__iq; if (q.startTest) q.startTest(null); });
   await p.waitForTimeout(1500);
   await p.evaluate(async (LAST) => { const q = window.__iq, g = q.guild, EG = await import('/src/sim/endgame.js'); q.hud.catchUp = null; g.realm.welcomed = true; g.realm.rank = 'S';
-    const E = EG.fixEnd(g); for (const [k] of EG.NEEDS) E.met[k] = 1; E.met[LAST] = 2; E.last = LAST; E.done = 2; }, LAST);
+    const E = EG.fixEnd(g); for (const [k] of EG.NEEDS) E.met[k] = 1; E.met[LAST] = 2; E.last = LAST; E.done = 2;
+    const R = await import('/src/sim/realm.js'), H = await import('/src/sim/hall.js');      // an end-game guild: the whole map charted, every room at its top tier
+    for (const s of R.SITES) g.realm.sites[s.id] = Object.assign(g.realm.sites[s.id] || {clears: 1, visits: 1, last: null, quietUntil: 0, grown: 0}, {state: 'charted'});
+    for (const k of Object.keys(H.ROOMS)) g.rooms[k] = H.maxTier ? H.maxTier(k) : 5; }, LAST);
   const FIN = () => p.evaluate(() => { const F = globalThis.__IQ_FINALE; return {on: F.on, t: F.t, jobs: F.jobs.length}; });
   for (let i = 0; i < 80 && !(await FIN()).on; i++) await p.waitForTimeout(250);
   for (let i = 0; i < 200 && (await FIN()).jobs; i++) await p.waitForTimeout(250);

@@ -85,7 +85,7 @@ export class WarView {
     { const A = W.ash; if (A.state !== 'away' && A.state !== 'slain'){ const [x, y] = S(A.x, A.y), unb = A.state === 'unbound' || A.state === 'unbinding', f = .85 + .15*Math.sin(now*7), r = (unb ? 220 : 130)*z, G = g.createRadialGradient(x, y, 0, x, y, r);
       G.addColorStop(0, `rgba(${unb ? '255,140,50' : '255,110,40'},${(unb ? .34 : .16)*f})`); G.addColorStop(1, 'rgba(255,120,40,0)'); g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = G; g.fillRect(x - r, y - r, r*2, r*2); g.restore(); } }
     // the lava lines the Unbound cracks open, the fire on the field
-    const A = W.ash; for (const L of A.lava || []){ const [ax, ay] = S(L.x0, L.y), [bx, by] = S(L.x1, L.y); g.strokeStyle = `rgba(255,${120 + 60*Math.sin(now*6)|0},40,${Math.min(1, L.t/4)})`; g.lineWidth = Math.max(2, 4*z); g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke(); }
+    const A = W.ash; for (const L of this.cine ? [] : A.lava || []){      /* (this.cine: the finale, every combat overlay hidden) */ const [ax, ay] = S(L.x0, L.y), [bx, by] = S(L.x1, L.y); g.strokeStyle = `rgba(255,${120 + 60*Math.sin(now*6)|0},40,${Math.min(1, L.t/4)})`; g.lineWidth = Math.max(2, 4*z); g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke(); }
     // the war's own marks (view/warfx.js): scorch on his fire's line, torn earth where he landed, a broken company's ground
     if (!this.marks || this.marks.F !== F){ this.marks = newMarks(); this.marks.F = F; } noteMarks(this.marks, W, now); if (z >= WV.far) drawMarks(g, this.marks, S, z, wv, wh);
     // everything that stands, by depth: props, figures, heroes, the captains, Ashgrave's shadow under all
@@ -124,16 +124,16 @@ export class WarView {
       else if (k === 2) this.hero(g, o, sx, sy, z, now, far);
       else this.captain(g, o, sx, sy, z, now, far); }
     // the war's blows: stones, bolts, clashes, fire
-    for (const e of W.ev){ const [ax, ay] = S(e.ax, e.ay), [bx, by] = S(e.bx, e.by);
+    for (const e of this.cine ? [] : W.ev){ const [ax, ay] = S(e.ax, e.ay), [bx, by] = S(e.bx, e.by);
       if (e.k === 'stone' || e.k === 'bolt'){ g.strokeStyle = e.k === 'stone' ? 'rgba(90,80,70,.8)' : 'rgba(220,210,190,.9)'; g.lineWidth = Math.max(1, 2*z); g.beginPath(); g.moveTo(ax, ay - 10*z); g.quadraticCurveTo((ax + bx)/2, Math.min(ay, by) - 60*z, bx, by); g.stroke(); }
       else if (e.k === 'shot'){ g.fillStyle = 'rgba(255,150,60,.85)'; g.fillRect(bx - 1, by - 8*z, 2, 2); } }
     drawAshgrave(g, A, S, z, now, W);
     // heroes hidden behind him: a soft silhouette in their colours, so the player still sees where they are
-    if (A.state !== 'away' && !(A.state === 'slain' && !(A.slainAt > now - 8))){ const [ax, ay] = S(A.x, A.y), top = ay - (A.z || 0)*8*z - 330*z;
+    if (!this.cine && A.state !== 'away' && !(A.state === 'slain' && !(A.slainAt > now - 8))){ const [ax, ay] = S(A.x, A.y), top = ay - (A.z || 0)*8*z - 330*z;
       g.save(); g.globalAlpha = .45; for (const h of W.heroes){ if (h.down || h.x + h.y >= A.x + A.y) continue; const [sx, sy] = S(h.x, h.y); if (Math.abs(sx - ax) < 250*z && sy > top && sy < ay + 4) this.hero(g, h, sx, sy, z, now, far); } g.restore(); }
     if (z >= WV.far){ smokeSky(g, wv, wh, S, F, now); drawFieldFx(g, F, S, z, now, wv, wh, this.marks, this.burn); }
     this.light(g, W, S, z, now, wv, wh, sky);
-    this.speech(g, W, S, now, wv);
+    if (!this.cine) this.speech(g, W, S, now, wv);
     g.restore();
   }
   /* a wall's section (view/warwalls.js): the palisade's run, a tower over two sections, a brazier by it, an end post; the
@@ -211,7 +211,7 @@ export class WarView {
     if (h.down && h.y < this.wallY){ const bob = Math.abs(Math.sin(now*6 + h.id))*1.2;      // carried back on a litter between two of the realm's militia
       drawFigArt(g, 'militia', sx - 10*z, sy, z, 1, null, bob); drawFigArt(g, 'militia', sx + 12*z, sy, z, -1, null, bob);
       g.fillStyle = '#5a4128'; g.fillRect(sx - 14*z, sy - 14*z, 28*z, 3*z); }
-    if (!h.down){ g.fillStyle = '#300'; g.fillRect(sx - 7*z, sy - 40*z, 14*z, 2*z); g.fillStyle = '#5c5'; g.fillRect(sx - 7*z, sy - 40*z, 14*z*h.hp/h.max, 2*z); }
+    if (!h.down && !this.cine){ g.fillStyle = '#300'; g.fillRect(sx - 7*z, sy - 40*z, 14*z, 2*z); g.fillStyle = '#5c5'; g.fillRect(sx - 7*z, sy - 40*z, 14*z*h.hp/h.max, 2*z); }
   }
   captain(g, c, sx, sy, z, now, far){
     const fy = c.fly ? 30 : 0;
@@ -229,9 +229,11 @@ let ashWas = null;
 function drawAshgrave(g, A, S, z, now, W){
   if (A.state === 'away' || A.state === 'slain' && !(A.slainAt > now - 8) && A.fall == null) return;
   const [gx, gy] = S(A.x, A.y), alt = (A.z || 0)*8*z, face = A.dir != null ? A.dir : (A.face || 1) < 0 ? -1 : 1, mv = A.move;
-  if (A.fall != null){ const f = A.fall, e = f*f*(3 - 2*f);      // his fall (the finale, view/finale.js): the head sinks, the wings droop, he tips and settles into the dust, the heart's fire going out
-    g.save(); g.translate(0, Math.round(e*40*z));      /* (never rotated: pixel art turned at an angle smears) */
-    drawAshgraveArt(g, gx, gy, z, face, {t: now, broken: new Set(PARTS.map(P => P.k)), unbound: f < .55, beat: -.15 - e*1.6, neck: -8 - e*48, tail: 4*Math.sin(now*1.3)*(1 - e), walk: null, breath: (1 - e)*(.5 + .5*Math.sin(now*1.6))});
+  if (A.fall != null){ const f = A.fall, ei = q => q*q, hit = .45;      // his fall (the finale, view/finale.js): the head crashes down, a wing folds under him, the body hits the ground, the heart's light dies in pulses
+    const head = ei(Math.min(1, f/hit)), wing = Math.min(1, Math.max(0, (f - .15)/.4)), body = f < hit ? ei(f/hit)*.5 : .5 + .5*Math.min(1, (f - hit)/.12), rebound = f > hit && f < hit + .2 ? Math.sin((f - hit)/.2*Math.PI)*.08 : 0;
+    const lit = f < hit || (f < .92 && Math.sin(now*7) > (f - hit)/(.92 - hit)*2 - 1);      /* (the heart's light comes and goes, each time a little shorter, then out) */
+    g.save(); g.translate(0, Math.round((body - rebound)*44*z));      /* (never rotated: pixel art turned at an angle smears) */
+    drawAshgraveArt(g, gx, gy, z, face, {t: now, broken: new Set(PARTS.map(P => P.k)), unbound: lit, beat: -.15 - wing*2.4, neck: -8 - head*70, tail: (1 - body)*12*Math.sin(now*3), walk: null, breath: 0});
     g.restore(); return; }
   const moved = ashWas ? Math.hypot(A.x - ashWas[0], A.y - ashWas[1]) : 0; ashWas = [A.x, A.y];
   if (moved > .01) A._walk = ((A._walk || 0) + moved*.08) % 1;
