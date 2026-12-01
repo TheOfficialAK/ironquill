@@ -36,7 +36,7 @@ const MAT = {
   grey: {r: R5('#c8c0b4', '#ada69a', '#918a80', '#757068', '#524e48'), tex: 'grain'}, iron: {r: R5('#a4a8b4', '#7c808c', '#5c606c', '#444852', '#2a2c34')},
   water: {r: R5('#c8eaff', '#7cc0ec', '#4c98d0', '#3a78b0', '#2a5a8c'), tex: 'water'}, dwater: {r: R5('#6a8ab0', '#4a6a90', '#3a5678', '#2c4460', '#1e3048')},
   hay: {r: R5('#f4dc8a', '#e2c26a', '#c8a44e', '#a6843a', '#7c6028'), tex: 'straw'}, straw: {r: R5('#e8c87a', '#d4ae5c', '#b89244', '#957234', '#6c5024'), tex: 'bands'},
-  canvas: {r: R5('#fbf6e8', '#efe6cc', '#ddd0b0', '#c2b28e', '#988a6a')}, thatch: {r: R5('#e4c87e', '#ccac62', '#b4944e', '#94763c', '#6c5428'), tex: 'straw'},
+  canvas: {r: R5('#fbf6e8', '#efe6cc', '#ddd0b0', '#c2b28e', '#988a6a')}, burlap: {r: R5('#e0c896', '#ccb07c', '#b09462', '#8c744a', '#5e4c32'), tex: 'weave'}, sackcloth: {r: R5('#eee0c0', '#dccaa2', '#c2ae84', '#9c8a64', '#6c5e44'), tex: 'weave'}, tarcloth: {r: R5('#5a524a', '#443e38', '#34302c', '#262320', '#181614'), tex: 'weave'}, thatch: {r: R5('#e4c87e', '#ccac62', '#b4944e', '#94763c', '#6c5428'), tex: 'straw'},
   tile: {r: R5('#e08a66', '#c86c4e', '#ac563c', '#8c442e', '#62301e'), tex: 'tiles'}, slate: {r: R5('#98a2b6', '#7a8498', '#646e84', '#505870', '#363c50'), tex: 'tiles'},
   leaf: {r: R5('#9cd070', '#74b04e', '#56903a', '#3e722c', '#284e1e'), tex: 'leaf'}, yew: {r: R5('#5e9a5a', '#447e46', '#326436', '#244c2a', '#16341c'), tex: 'leaf'},
   hedge: {r: R5('#86c064', '#64a048', '#4c8238', '#38662a', '#244a1c'), tex: 'leaf'}, blossom: {r: R5('#ffffff', '#fbe4ee', '#f2c4d8', '#d89ab4', '#a86a88'), tex: 'leaf'},
@@ -220,6 +220,7 @@ function texIdx(m, x, y, z, n, i, sd){
       const u = (x + y)*16, c = Math.floor(z/5), off = (c & 1)*4; if (z % 5 < .9 || (u + off) % 8 < .9) return i + 1; return hh((u + off)/8 | 0, c, sd) < .2 ? Math.max(0, i - 1) : i; }
     case 'grain': { const u = Math.abs(n[2]) > .7 ? x*16 + y*3 : (x + y)*3 + z*.15; return hh(Math.floor(u), Math.floor(z/3) + (n[2] > .7 ? Math.floor(y*16/3) : 0), sd) < .16 ? i + 1 : i; }
     case 'straw': { const k = hh(Math.floor((x - y)*16/2), Math.floor(z/2 + (x + y)*4), sd); return k < .22 ? i + 1 : k > .9 ? Math.max(0, i - 1) : i; }
+    case 'weave': { const top = Math.abs(n[2]) > .7, u = top ? x*16 : (x + y)*16, w = top ? y*16 : z, a = Math.floor(u/1.3), b = Math.floor(w/1.3); return ((a + b) & 1) ? (hh(a, b, sd) < .7 ? Math.min(4, i + 1) : i) : hh(a >> 2, b >> 2, sd + 9) < .1 ? Math.max(0, i - 1) : i; }      // coarse sacking: warp and weft in a fine check, a lighter slub here and there (R8)
     case 'bands': return Math.floor(z/3) % 2 ? i + 1 : i;
     case 'tiles': { const c = Math.floor(z/3); return z % 3 < .8 ? i + 1 : hh(Math.floor((x - y)*16/5 + (c & 1)*.5), c, sd) < .2 ? i + 1 : i; }
     case 'leaf': { const k = hh(Math.floor(x*16/2), Math.floor(y*16/2), Math.floor(z/2)); return k < .2 ? i + 1 : k > .86 ? Math.max(0, i - 1) : i; }
@@ -1087,12 +1088,35 @@ export const MODELS = {
   // a merchants' trading floor's own large pieces (R8 N-RIV, the user, 1 Dec: "the blocks of bale and other items need
   // not be using a single cell design"), each one whole piece over its cells:
   // a lot of bales (2x2): a bottom course of four corded bales, three on them crosswise, one on top, a tarred cloth over half
-  balelot: (v, sd) => { const s = [], M = ['canvas', 'sail', 'cream'], mt = k => M[(k + v) % 3];
-    for (const [x, y, k] of [[.06, .08, 0], [1.02, .08, 1], [.06, 1.02, 2], [1.02, 1.02, 0]]){ s.push(box(x, y, 0, x + .9, y + .88, 11, mt(k))); s.push(box(x + .42, y - .005, 0, x + .48, y + .885, 11.05, 'rope', {noLine: true}), box(x - .005, y + .4, 6, x + .905, y + .46, 6.6, 'rope', {noLine: true})); }
-    for (const [x, k] of [[.12, 1], [.76, 2], [1.4, 0]]){ s.push(box(x, .16, 11, x + .58, 1.84, 21, mt(k)), box(x - .005, .9, 11, x + .585, .96, 21.05, 'rope', {noLine: true})); }
-    s.push(box(.5, .4, 21, 1.5, 1.4, 29, mt(1)), box(.98, .395, 21, 1.02, 1.405, 29.05, 'rope', {noLine: true}));
-    s.push(pent(.08, .1, 1.96, .98, 22, 6, 'x', 'soot'));
+  balelot: (v, sd) => { const s = [], M = ['burlap', 'sackcloth', 'canvas'], mt = k => M[(k + v) % 3], MK = ['soot', 'red', 'navy'];
+    /* a bale: a corded block of sacking bulging at its sides, its cords knotted on top, now and then a merchant's mark
+       stencilled on its face (R8, the main session's note of 1 Dec: "plain pale cubes") */
+    const bale = (x, y, z, w, d, h, k) => { const m = mt(k), cx = x + w/2, cy = y + d/2;
+      s.push(box(x + .05, y + .05, z, x + w - .05, y + d - .05, z + h, m), ell(cx, cy, z + h/2, w/2, d/2 - .03, h/2 + .4, m), ell(cx, cy, z + h/2, w/2 - .03, d/2, h/2 + .4, m));
+      for (const f of [.3, .7]){ const yy = y + d*f; s.push(box(x - .015, yy - .025, z, x + w + .015, yy + .025, z + h + .25, 'rope', {noLine: true})); }
+      const xx = x + w/2; s.push(box(xx - .025, y - .015, z + h*.2, xx + .025, y + d + .015, z + h + .25, 'rope', {noLine: true}), sph(xx, y + d*.3, z + h + .5, .8, 'rope', {noLine: true}), sph(xx, y + d*.7, z + h + .5, .8, 'rope', {noLine: true}));
+      if (hh(k, sd + Math.round(x*7 + y*3), 21) < .55){ const mk = MK[Math.floor(hh(k + 3, sd, 22)*3)], fy = y + d + .01, z0 = z + h*.3; s.push(box(x + w*.32, fy, z0, x + w*.68, fy + .015, z0 + 1, mk, {noLine: true}), box(x + w*.48, fy, z0, x + w*.54, fy + .015, z0 + h*.4, mk, {noLine: true}), box(x + w*.32, fy, z0 + h*.4 - 1, x + w*.68, fy + .015, z0 + h*.4, mk, {noLine: true})); } };
+    for (const [x, y, k] of [[.06, .08, 0], [1.02, .08, 1], [.06, 1.02, 2], [1.02, 1.02, 0]]) bale(x, y, 0, .9, .88, 10.5, k);
+    for (const [x, k] of [[.12, 1], [.76, 2], [1.4, 0]]) bale(x, .16, 11, .56, 1.66, 9.5, k);
+    bale(.5, .42, 21, 1, .96, 8, 1);
+    /* a tarred cloth thrown over some of the lot, its hem hanging down the near side, weighted by a rope */
+    if (v % 2 === 0){ s.push(pent(.04, .06, 1.98, 1.0, 22, 9, 'x', 'tarcloth'), box(1.9, .1, 8, 1.99, .95, 20, 'tarcloth', {noLine: true}), box(.04, .98, 9, 1.0, 1.04, 13, 'tarcloth', {noLine: true}), rod([.5, .5, 22.4], [1.5, .55, 22.4], .5, 'rope', {noLine: true})); }
+    else s.push(box(1.0, 1.0, 21, 1.6, 1.6, 21.8, 'tarcloth', {noLine: true}));
     return {w: 2, h: 2, solids: s}; },
+  // a hold's carved timber post (a northern great hall's in place of a southern pillar): a squared pine trunk on a stone
+  // pad, cut in bands of knotwork, a beast's head at its top under the beam it carries (R8)
+  carvedpost: (v, sd) => { const s = [box(.18, .18, 0, .82, .82, 3, 'basalt', {dots: ['rime', .03]}), box(.3, .3, 3, .7, .7, 50, 'pittimber')];
+    for (const z of [10, 22, 34]){ s.push(box(.28, .28, z, .72, .72, z + 3.5, 'bark')); for (let k = 0; k < 4; k++) s.push(box(.29 + k*.11, .275, z + .6, .34 + k*.11, .285, z + 2.9, 'soot', {noLine: true})); }
+    s.push(box(.27, .27, 50, .73, .73, 52, 'bark'), ell(.5, .62, 55, .2, .3, 4, 'pittimber'), sph(.5, .85, 54, 1.6, 'pittimber'), sph(.42, .8, 56.5, .5, 'soot', {noLine: true}), sph(.58, .8, 56.5, .5, 'soot', {noLine: true}));
+    s.push(rod([.36, .45, 58], [.3, .3, 63], .7, 'pittimber'), rod([.64, .45, 58], [.7, .3, 63], .7, 'pittimber'), box(.1, .3, 59, .9, .7, 62, 'bark'));
+    return {w: 1, h: 1, solids: s}; },
+  // a figure-post: an ancestor carved in a pine trunk, arms folded, a horned helm, by a northern hold's door (R8)
+  figurepost: (v, sd) => { const s = [box(.2, .2, 0, .8, .8, 2.5, 'basalt'), cyl(.5, .5, .25, 2.5, 22, 'pittimber')];
+    s.push(rod([.28, .52, 26], [.72, .52, 26], 1.6, 'pittimber'), ell(.5, .5, 30, .22, .2, 9, 'pittimber'), box(.33, .3, 24, .67, .72, 27, 'bark'));
+    s.push(sph(.5, .52, 42, 3.2, 'pittimber'), sph(.44, .68, 43, .45, 'soot', {noLine: true}), sph(.56, .68, 43, .45, 'soot', {noLine: true}), ell(.5, .72, 38.5, .1, .05, 2.4, 'bark'));
+    s.push(ell(.5, .5, 45, .23, .23, 2.6, 'iron'), rod([.3, .5, 45], [.16, .48, 52], 1, 'pale'), rod([.7, .5, 45], [.84, .48, 52], 1, 'pale'));
+    for (const z of [6, 12, 18]) s.push(cyl(.5, .5, .27, z, z + 1.2, 'bark', {noLine: true}));
+    return {w: 1, h: 1, solids: s}; },
   // a pallet of crates (2x2): crates of three sizes stacked on a slatted pallet, a corded sack and a coil of rope on top
   cratepallet: (v, sd) => { const s = [box(.04, .04, 0, 1.96, 1.96, 2.2, 'oak')];
     for (let k = 0; k < 5; k++) s.push(box(.04, .1 + k*.4, 2.2, 1.96, .3 + k*.4, 3, 'oak', {noLine: true}));

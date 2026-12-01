@@ -111,10 +111,12 @@ export function feastHall(L, ctx){ const out = []; if (!FEAST_HALL.on) return ou
     if (c >= 2 && runner.length){ d.decals = d.decals.filter(q => !(q.type === 'd_runner' && inG(q.c, q.r)));
       const rects = [[mid + .1, SY + .9, 1.8, HB - SY - 1.02]], hx = side.map(p => Math.floor(p.x)).sort((a, b) => a - b);
       const hw = c >= 3 ? 4 : 3; rects.push([mid + 1 - hw - .45, G.y + 1.1, 2*hw + .9, SY + .98 - G.y - 1.1]);      // the dais carpet under the high table and its chairs
-      if (hy != null && hx.length >= 2){ rects.push([hx[0] + 1.5, hy + .12, hx[hx.length - 1] - hx[0] - 2, .76]);
+      const HL = d.look && d.look.hall, cross = !HL || HL.cross;      /* (a rival's runner in its country's colours and pattern, a cross runner only where its country lays one, R8) */
+      if (!cross);
+      else if (hy != null && hx.length >= 2){ rects.push([hx[0] + 1.5, hy + .12, hx[hx.length - 1] - hx[0] - 2, .76]);
         rects.push([hx[0] + 1.1, hy - .85, 1.8, 2.7], [hx[hx.length - 1] - 1.9, hy - .85, 1.8, 2.7]); }
-      else if (hy != null && hx.length === 1){ const ex = G.x + G.w - 3; rects.push([hx[0] + 1.5, hy + .12, ex - hx[0] - 1.5, .76], [hx[0] + 1.1, hy - .85, 1.8, 2.7]); }      /* (one hearth: the cross runner from its rug over the nave to the east arcade) */
-      (d.carpets || (d.carpets = [])).push({rects, kind: 'runner', pal: ctx.g ? guildPal(ctx.g) : 'royal', pat: 'runner', worn: c <= 2 ? .55 : 0, id: 3201, hall: 'great'}); } }
+      else if (cross && hy != null && hx.length === 1){ const ex = G.x + G.w - 3; rects.push([hx[0] + 1.5, hy + .12, ex - hx[0] - 1.5, .76], [hx[0] + 1.1, hy - .85, 1.8, 2.7]); }      /* (one hearth: the cross runner from its rug over the nave to the east arcade) */
+      (d.carpets || (d.carpets = [])).push({rects, kind: 'runner', pal: ctx.g ? guildPal(ctx.g) : HL && HL.rug || 'royal', pat: HL && HL.pat || 'runner', worn: c <= 2 ? .55 : 0, id: 3201, hall: 'great'}); } }
   // the mess hall's long boards, bare and scrubbed, as long as its tables run (a cell more would crowd the small room past
   // half full: tools/police/hallrooms.mjs)
   const M = L.rooms && L.rooms.mess; if (M && M.state === 'built'){ const runs = runsOf(d, M, {keep}); out.push(...layRuns(d, M, runs, 2, ctx)); }
