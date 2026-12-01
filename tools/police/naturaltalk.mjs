@@ -168,6 +168,8 @@ export async function sampleSituations(o = {}){
       (TB.SAMPLES[Tp.id] || [{}]).map(x => x.who && !mates.includes(x.who) ? Object.assign({}, x, {who: mates[0], rec: Object.assign({}, x.rec, {names: [mates[0]]})}) : x).forEach((slots, si) => { TB.TOPIC_FORCE.on = {[Tp.id]: slots};
         for (const where of Tp.where.split(',')){ const ctx = {mates, place: where === 'town' ? 'town' : null}, heard = new Set();
           // wired: the views' own call (heroChat) gives this situation's talk now and then (asked first, before its lines are said)
+          // (the views' memory of lines said lately cleared first: what the topics sampled before had said must not decide this one's count, iq-m5-347)
+          V.VIEW_MEM.said.length = 0; V.VIEW_MEM.names.length = 0;
           for (let i = 0; i < 40; i++){ const t = CC.heroChat(g, mates[i % mates.length], where, ctx); if (t && CC.LAST.kind === 'topic:' + Tp.id) cv.wired++; }
           for (let i = 0; i < (o.tries || 4); i++){ const others = mates.filter(n => n !== slots.who), sp = Tp.id === 'reunion' && slots.who ? (slots.side === 'me' ? slots.who : others[i % Math.max(1, others.length)] || mates[i % mates.length]) : mates[i % mates.length], x = TB.topicChat(      /* a reunion's speaker as the game picks one (talkbank.js reunionLive): the returner says the 'me' lines, someone who stayed the 'them' lines (iq-m5-213: the forced slots had let the returner welcome themself) */g, sp, where, ctx, Math.random, t => V.saidLately(null, t));
             if (x){ cv.say++; S.lines.push({who: who(sp), text: V.speak(who(sp), x.text, null, x.mood, {names}), ctx: {}}); }
