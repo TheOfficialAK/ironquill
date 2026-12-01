@@ -313,12 +313,13 @@ export const GREAT_K = .6;
 /* sprites drawn at the size they stand in the world (R7b, the user, 1 Dec: bosses "have to feel 3 dimensional not 2d
    sticker"): how many times their old pixels they hold, so view/world.js draws them 1:1 where the old was blown up
    (tools/art/bosses7b.py; the 3D check fails a boss drawn past 1.25 of its pixels, tools/police/sweep7.mjs) */
-export const NATIVE = {warden: 2, mx_rime: 1.72, mx_cinder: 1.49, mx_thunder: 1.62, mg_giant_jarl_x: 1.44, mg_undead_ghoulking_x: 1.39};
+export const NATIVE = {warden: 2, mx_rime: 1.72, mx_cinder: 1.49, mx_thunder: 1.62, mg_giant_jarl_x: 1.44, mg_undead_ghoulking_x: 1.39, mq_champ_beast: 1.5, mc_champ_brood: 1.5, mq_champ_crag: 1.5, mq_champ_shard: 1.5, mc_champ_beetle: 1.5};
 /* a mythic master drawn as a sprite at its own size, moved by the rig (R7b), in place of its canvas drawing scaled up
    (view/mythicart.js; its shards, mist and glows still drawn over it, drawMythicFx) */
 /* the native-size redraws of R7b held behind a switch until the reference sheets come (the main session, 1 Dec): off,
    the old art draws as before */
-export const R7B_LOOKS = {on: false};
+export const R7B_LOOKS = {on: false, champ: {beast: 'mq_champ_beast', brood: 'mc_champ_brood', crag: 'mq_champ_crag', shard: 'mq_champ_shard', beetle: 'mc_champ_beetle'}};      /* (champ: a family's champion in its own look, cut from the user's sheets at 1.5; on for the side-on five, 1 Dec) */
+export const CHAMP_LOOK = Object.fromEntries(Object.entries(R7B_LOOKS.champ).map(([f, n]) => [f, [n]]));      /* (one array a family: the rig keeps a look by its array) */
 export const MYTH_LOOK = {rime: ['mx_rime', 'mw_rime_staff'], cinder: ['mx_cinder', 'mw_cinder_cleaver'], thunder: ['mx_thunder', 'mw_thunder_fist']};
 /* an older great form redrawn at its own size (R7b): its old sprite (page 1, kept for what else reads it) swapped for the
    native one with its weapon arm as a layer */
