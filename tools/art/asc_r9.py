@@ -60,43 +60,175 @@ PATHS = {
   'oracle': ('214,206,255', 'round', 'star', 'scallop', 'star'), 'inquisitor': ('255,220,140', 'high', 'cross', 'square', 'hammer'),
   'demonologist': ('190,96,255', 'fold', 'chain', 'tatter', 'horns'), 'hexblade': ('126,214,96', 'hood', 'chain', 'tatter', 'eye'),
   'skald': ('255,206,130', 'fur', 'rune', 'fringe', 'rune'), 'minstrel': ('170,240,190', 'round', 'note', 'scallop', 'note')}
+# Each path's own cut (after review: no two paths share a silhouette). A cut is a list of parts:
+#   ('cape', top, bottom, x0, x1, flare)      a hanging cape, open over the chest from the front
+#   ('half', side, top, bottom)               a cape over one shoulder only (side -1 the hero's right, on screen left)
+#   ('cap', top, bottom, x0, x1)              a short capelet over both shoulders, closed
+#   ('paul', top, bottom, x0, x1)             a square pauldron yoke, wider than the shoulders
+#   ('stole', bottom)                         two narrow strips down the front from the shoulders
+#   ('hoodup',) ('hooddown',) ('stand',) ('fur',) ('spikes',) ('pelt', side) ('rays',) ('crystals',) ('sleeve', side)
+#   ('hem', kind)                             the hanging hem: square, point, v, tatter, scallop, fringe, icicle, flame,
+#                                             dags, tails, lobes, slant
+CUTS = {
+  'guardian':     [('paul', 11, 15, 3, 23), ('cape', 15, 27, 5, 21, 0), ('hem', 'square')],
+  'warlord':      [('half', -1, 12, 29), ('hem', 'fringe')],
+  'templar':      [('cape', 12, 26, 7, 19, 1), ('hem', 'v'), ('hem', 'point')],
+  'lightwarden':  [('cap', 11, 18, 5, 21), ('rays',)],
+  'bloodrager':   [('cape', 12, 25, 6, 20, 2), ('pelt', 1), ('hem', 'tatter')],
+  'ravager':      [('cape', 12, 30, 5, 21, 3), ('fur',), ('hem', 'tatter'), ('hem', 'tatter')],
+  'beastmaster':  [('fur',), ('cape', 13, 22, 6, 20, 1), ('hem', 'lobes')],
+  'sharpshooter': [('hooddown',), ('cape', 12, 25, 7, 19, 0), ('hem', 'tails')],
+  'assassin':     [('hoodup',), ('cape', 11, 31, 8, 18, 0), ('hem', 'point')],
+  'trickster':    [('cap', 11, 17, 6, 20), ('hem', 'dags')],
+  'pyromancer':   [('stand',), ('cape', 12, 26, 6, 20, 2), ('hem', 'flame')],
+  'frostweaver':  [('crystals',), ('cape', 12, 31, 5, 21, 4), ('hem', 'icicle')],
+  'oracle':       [('cap', 11, 14, 7, 19), ('stole', 29), ('hem', 'square')],
+  'inquisitor':   [('cape', 12, 30, 6, 20, 0), ('cap', 11, 18, 5, 21), ('hem', 'square')],
+  'demonologist': [('spikes',), ('cap', 11, 21, 4, 22), ('hem', 'tatter')],
+  'hexblade':     [('half', 1, 12, 30), ('hem', 'slant')],
+  'skald':        [('half', 1, 12, 27), ('fur',), ('hem', 'fringe')],
+  'minstrel':     [('half', -1, 11, 21), ('sleeve', -1), ('hem', 'scallop')]}
+FUR = [rgb('#6a5a48'), rgb('#9a8670'), rgb('#cbbca4'), rgb('#f0e6d2')]
 def mantle(path, back):
-    col, collar, clasp, hem, dev = PATHS[path]; R = ramp(col); im = canvas(); S = set()
-    bottom = 27 if back else 24
-    for y in range(12, bottom + 1):
-        if back: x0, x1 = 6 - (y > 20), 20 + (y > 20)
-        else: x0, x1 = 6, 20
-        for x in range(x0, x1 + 1):
-            if not back and 9 <= x <= 17 and y >= 14: continue      # open over the chest: the armour shows
-            S.add((x, y))
-    # the hem by path
-    for x in range(4, 23):
-        if (x, bottom) not in S: continue
-        if hem == 'tatter' and x % 3 == 0: S.discard((x, bottom)); S.discard((x, bottom - 1))
-        elif hem == 'point' and back and abs(x - 13) < 3: S.add((x, bottom + 1)); S.add((x, bottom + 2)) if abs(x - 13) < 2 else None
-        elif hem == 'scallop' and x % 2: S.discard((x, bottom))
-        elif hem == 'icicle' and x % 3 == 1: S.add((x, bottom + 1)); S.add((x, bottom + 2))
-        elif hem == 'flame' and x % 3 == 0: S.add((x, bottom + 1))
-        elif hem == 'fringe' and x % 2 == 0: S.add((x, bottom + 1))
+    col, collar, clasp, hem, dev = PATHS[path]; R = ramp(col); im = canvas(H + 6); S = set(); X = {}      # X: extra parts in their own ramps
+    OY = 6      # rows above the figure's canvas (a hood, a standing collar, spikes)
+    def add(x, y, part=None):
+        if 0 <= x < W: (X.__setitem__((x, y), part) if part else S.add((x, y)))
+    def openf(x, y): return not back and 9 <= x <= 17 and y >= 14
+    side = lambda s: s if back else -s      # from behind a side swaps on screen
+    bot = 0
+    for part in CUTS[path]:
+        k = part[0]
+        if k == 'cape':
+            _, t, b, x0, x1, fl = part; bot = max(bot, b)
+            for y in range(t, b + 1):
+                f = round(fl*(y - t)/max(1, b - t))
+                for x in range(x0 - f, x1 + f + 1):
+                    if not openf(x, y): add(x, y)
+        elif k == 'half':
+            _, sd, t, b = part; sd = side(sd); bot = max(bot, b)
+            for y in range(t, b + 1):
+                lean = (y - t)//3
+                xs = range(5, 14 + lean) if sd < 0 else range(13 - lean, 22)
+                for x in xs:
+                    if not openf(x, y) or (sd < 0 and x < 9) or (sd > 0 and x > 17): add(x, y)
+            for y in range(t, t + 3):      # the diagonal across the chest (front) or the back to the far shoulder
+                for x in range(9, 18):
+                    if (x - 9 if sd > 0 else 17 - x) <= (y - t)*3 + 2: add(x, y)
+        elif k == 'cap':
+            _, t, b, x0, x1 = part; bot = max(bot, b)
+            for y in range(t, b + 1):
+                cut = max(0, y - b + 3)
+                for x in range(x0 + cut//2, x1 - cut//2 + 1):
+                    if not (not back and 10 <= x <= 16 and y >= 15): add(x, y)
+        elif k == 'paul':
+            _, t, b, x0, x1 = part
+            for y in range(t, b + 1):
+                for x in range(x0, x1 + 1):
+                    if not (not back and 9 <= x <= 17 and y >= 13): add(x, y, 'paul')
+        elif k == 'stole':
+            _, b = part; bot = max(bot, b)
+            for y in range(12, b + 1):
+                for x in ((9, 10) if not back else (11, 12, 14, 15)) if not back or y < 22 else (): add(x, y, 'stole')
+                if not back:
+                    for x in (16, 17): add(x, y, 'stole')
+        elif k == 'hoodup':
+            for y in range(1, 13):
+                for x in range(7, 20):
+                    d = ((x - 13)/6.4)**2 + ((y - 7)/6.2)**2
+                    if d <= 1 and (back or not (10 <= x <= 16 and 4 <= y <= 11)): add(x, y + 0, 'hood')
+        elif k == 'hooddown':
+            if back:
+                for y in range(9, 16):
+                    for x in range(9, 18):
+                        if ((x - 13)/4.4)**2 + ((y - 12)/3.6)**2 <= 1: add(x, y, 'hood')
+            else:
+                for x in range(8, 19): add(x, 11, 'hood'); add(x, 12, 'hood')
+        elif k == 'stand':
+            for y in range(4, 13):
+                w = (12 - y)//3
+                for x in list(range(6 - w, 9)) + list(range(18, 21 + w)): add(x, y, 'stand')
+                if back:
+                    for x in range(9, 18):
+                        if y >= 8: add(x, y, 'stand')
+        elif k == 'fur':
+            for x in range(5, 22):
+                for y in range(10 + (x % 3 == 0), 14 + (x % 2)):
+                    add(x, y, 'fur')
+        elif k == 'spikes':
+            for x0, d in ((6, -1), (20, 1)):
+                for y in range(5, 13):
+                    for x in range(x0, x0 + d*(1 + (12 - y)//3) + d, d): add(x - d*((12 - y)//2), y, 'spike')
+        elif k == 'pelt':
+            sd = side(part[1]); cx = 19 if sd > 0 else 7
+            for y in range(7, 14):
+                for x in range(cx - 3, cx + 4):
+                    if ((x - cx)/3.2)**2 + ((y - 10.5)/3.2)**2 <= 1: add(x, y, 'fur')
+            for e in (-2, 2): add(cx + e, 6, 'fur'); add(cx + e, 5, 'fur')
+            add(cx + (1 if sd > 0 else -1)*3, 11, 'snout'); add(cx + (1 if sd > 0 else -1)*4, 11, 'snout')
+            X[(cx + (1 if sd > 0 else -1), 9)] = 'eye'
+        elif k == 'rays':
+            for x in range(5, 22, 2):
+                add(x, 19, 'ray'); add(x, 20, 'ray') if x % 4 == 1 else None
+        elif k == 'crystals':
+            for x0 in (6, 20):
+                for y in range(6, 12):
+                    for x in range(x0 - (11 - y)//3, x0 + (11 - y)//3 + 1): add(x, y, 'ice')
+        elif k == 'sleeve':
+            sd = side(part[1]); x0 = 4 if sd < 0 else 20
+            for y in range(13, 26):
+                for x in range(x0, x0 + 3): add(x, y)
+        elif k == 'hem':
+            kind = part[1]; rows = {}
+            for (x, y) in S: rows[x] = max(rows.get(x, 0), y)
+            for x, y in rows.items():
+                if y < bot - 2 and kind not in ('dags', 'slant'): continue
+                if kind == 'tatter' and (x*7 + y) % 5 in (0, 2): S.discard((x, y)); S.discard((x, y - 1)); (S.discard((x, y - 2)) if x % 2 else None)
+                elif kind == 'point':
+                    for k2 in range(max(0, 4 - abs(x - 13))): add(x, y + 1 + k2)
+                elif kind == 'v':
+                    for k2 in range(max(0, abs(x - 13) - 1)//2): S.discard((x, y - k2))
+                elif kind == 'scallop' and x % 3 == 0: S.discard((x, y))
+                elif kind == 'fringe' and x % 2 == 0: add(x, y + 1, 'trim'); add(x, y + 2, 'trim') if x % 4 == 0 else None
+                elif kind == 'icicle' and x % 3 == 1:
+                    for k2 in range(1, 3 + (x % 2)): add(x, y + k2, 'ice')
+                elif kind == 'flame' and x % 3 != 1:
+                    for k2 in range(1, 2 + (x % 3 == 0) * 2): add(x + (k2 % 2), y + k2)
+                elif kind == 'dags':
+                    for k2 in range(1, 4):
+                        if abs((x % 4) - 1.5) < 2 - k2*.5: add(x, y + k2, 'dag')
+                elif kind == 'tails' and abs(x - 13) <= 1:
+                    for k2 in range(4): S.discard((x, y - k2))
+                elif kind == 'lobes' and x % 4 != 0: add(x, y + 1); add(x, y + 2) if x % 4 == 2 else None
+                elif kind == 'slant':
+                    d = (x - 4) if (side(1) > 0) else (22 - x)
+                    for k2 in range(max(0, 10 - d)): S.discard((x, y - k2))
+    p = im.load(); S = {(x, y + OY) for (x, y) in S}; X = {(x, y + OY): v for (x, y), v in X.items()}
     shade(im, R, S, True)
-    p = im.load(); T = GOLD if col.startswith('2') and int(col.split(',')[0]) > 200 else ramp('255,226,138')
+    T = GOLD if col.startswith('2') and int(col.split(',')[0]) > 200 else ramp('255,226,138')
     for (x, y) in S:      # the trim along the hem, in gold light, lit on its left
-        if (x, y + 1) not in S: p[x, y] = T[3 if x < 13 else 2] + (255,)
-    # the collar
-    if collar == 'high': dots(im, [(x, 11) for x in range(8, 19)] + [(x, 10) for x in (8, 9, 17, 18)], R[3])
-    elif collar == 'fur': dots(im, [(x, 11 + (x % 2)) for x in range(6, 21)], rgb('#e8e2d4')); dots(im, [(x, 12) for x in range(7, 20, 2)], rgb('#b8b2a4'))
-    elif collar == 'hood' and back: dots(im, [(x, y) for x in range(9, 18) for y in range(8, 12) if abs(x - 13) + (11 - y) < 6], R[1])
-    elif collar == 'hood': dots(im, [(x, 11) for x in range(8, 19)], R[1]); dots(im, [(8, 10), (18, 10)], R[1])
-    elif collar == 'round': dots(im, [(x, 12) for x in range(8, 19)], R[3])
-    elif collar == 'fold': dots(im, [(x, 12) for x in range(7, 20)], R[1]); dots(im, [(x, 13) for x in range(7, 20, 3)], R[3])
-    # the clasp at the throat (front)
-    if not back:
+        if (x, y + 1) not in S and (x, y + 1) not in X: p[x, y] = T[3 if x < 13 else 2] + (255,)
+    RAMPS = {'paul': ramp(col), 'stole': T, 'hood': ramp(col), 'stand': T, 'fur': FUR, 'spike': [rgb('#2a1430'), rgb('#4a2050'), rgb('#7a3a8a'), rgb('#c890e0')],
+             'ray': T, 'ice': [rgb('#3a6a9a'), rgb('#7ab4e0'), rgb('#c8eaff'), rgb('#ffffff')], 'trim': T, 'dag': T, 'snout': FUR}
+    for part in set(X.values()):
+        if part == 'eye': continue
+        Q = [q for q, v in X.items() if v == part]; xs = [q[0] for q in Q]
+        for (x, y) in Q:
+            if not (0 <= x < W and 0 <= y < H + 6): continue
+            Rk = RAMPS[part]; up = (x, y - 1) not in X and (x, y - 1) not in S; dn = (x, y + 1) not in X and (x, y + 1) not in S
+            kk = 3 if up or (x - 1, y) not in X and x < 13 else 0 if dn or (x + 1, y) not in X and x > 13 else 1 if (x + y) % 3 == 0 else 2
+            if part == 'paul' and y == min(q[1] for q in Q): kk = 3
+            p[x, y] = Rk[kk] + (255,)
+    for (x, y), v in X.items():
+        if v == 'eye' and 0 <= x < W: p[x, y] = (230, 40, 40, 255)
+    if not back:      # the clasp at the throat
         C = {'boss': [(12, 13), (13, 13), (14, 13)], 'bar': [(11, 13), (12, 13), (13, 13), (14, 13), (15, 13)], 'cross': [(13, 12), (12, 13), (13, 13), (14, 13), (13, 14)], 'sun': [(13, 13), (12, 12), (14, 12), (12, 14), (14, 14)],
              'fang': [(12, 13), (14, 13), (13, 14)], 'horn': [(11, 13), (12, 12), (14, 12), (15, 13)], 'claw': [(12, 13), (13, 14), (14, 13)], 'arrow': [(11, 13), (12, 13), (13, 13), (14, 13), (15, 12), (15, 14)],
              'mask': [(12, 13), (14, 13), (13, 14)], 'gem': [(13, 13)], 'star': [(13, 12), (12, 13), (14, 13), (13, 14)], 'chain': [(11, 13), (13, 13), (15, 13)], 'rune': [(12, 12), (13, 13), (14, 14)], 'note': [(13, 12), (13, 13), (12, 14)]}.get(clasp, [])
-        dots(im, C, GOLD[3]); dots(im, [(13, 13)] if clasp in ('gem', 'boss', 'sun') else [], rgb(col))
-    else:      # the back's device, between the shoulders
-        cx, cy = 13, 18
+        if CUTS[path][0][0] == 'half': C = [(x + (-3 if side(CUTS[path][0][1]) < 0 else 3), y - 1) for (x, y) in C]
+        C = [(x, y + OY) for x, y in C]; C = [q for q in C if q in S or q in X] or ([] if CUTS[path][0][0] != 'half' else [q for q in C if q[1] - OY < 14])
+        dots(im, C, GOLD[3]); dots(im, [(13, 13 + OY)] if clasp in ('gem', 'boss', 'sun') and (13, 13 + OY) in S else [], rgb(col))
+    else:      # the back's device, between the shoulders, where the cut leaves room
         D = {'tower': [(x, y) for x in range(11, 16) for y in range(16, 21) if not (y == 20 and x in (11, 15))], 'banner': [(12, y) for y in range(15, 22)] + [(13, 15), (14, 15), (13, 16), (14, 16), (13, 17)],
              'wings': [(10, 17), (11, 16), (12, 17), (14, 17), (15, 16), (16, 17), (13, 17), (13, 18)], 'sun': [(x, y) for x in range(11, 16) for y in range(16, 21) if (x - 13)**2 + (y - 18)**2 <= 4] + [(13, 15), (13, 21), (10, 18), (16, 18)],
              'drop': [(13, 15), (12, 16), (13, 16), (14, 16), (12, 17), (13, 17), (14, 17), (13, 18)], 'flame': [(13, 15), (12, 16), (13, 16), (14, 17), (12, 18), (13, 18), (14, 18), (13, 19)],
@@ -106,10 +238,11 @@ def mantle(path, back):
              'hammer': [(13, y) for y in range(17, 22)] + [(x, 16) for x in range(11, 16)] + [(11, 17), (15, 17)], 'horns': [(11, 16), (11, 17), (12, 18), (15, 16), (15, 17), (14, 18), (13, 19)],
              'eye': [(12, 18), (13, 17), (14, 18), (13, 19), (13, 18), (11, 18), (15, 18)], 'rune': [(12, y) for y in range(15, 22)] + [(13, 16), (14, 17), (13, 18), (14, 19)],
              'note': [(14, y) for y in range(15, 20)] + [(12, 19), (13, 19), (12, 20), (13, 20), (15, 15), (16, 16)]}.get(dev, [])
+        D = [(x, y + OY) for (x, y) in D if (x, y + OY) in S]
         dots(im, D, GOLD[2]); dots(im, [q for q in D if (q[0] + q[1]) % 3 == 0], GOLD[3])
     return im
 for p in PATHS:
-    save('asc_mantle_' + p, mantle(p, False)); save('asc_mantle_' + p + '_bk', mantle(p, True))
+    save('asc_mantle_' + p, mantle(p, False), AY + 6); save('asc_mantle_' + p + '_bk', mantle(p, True), AY + 6)
 # ---- Ascension X: a crown of light over the head, each calling's own shape (the light's colour the calling's)
 CALL = {'knight': '#e8b04a', 'paladin': '#f6cc58', 'berserker': '#e8603a', 'ranger': '#7fd06a', 'rogue': '#c0c0d0', 'mage': '#6aa8f0', 'warlock': '#8ad060', 'cleric': '#f0f0ff', 'bard': '#e896c8'}
 # The crown of light, worn (redone after review): a ring round the head in depth, its far arc drawn before the hair (so

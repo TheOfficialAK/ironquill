@@ -26,11 +26,11 @@ Q.push(['ghero-height', set + `q.hud.modal = null; q.hud.open({k: 'ghero', name:
 Q.push(['heroes-list', set + `q.hud.modal = null; q.hud.open({k: 'roster'}); await wait(900);`]);
 Q.push(['osric-card', set + `q.hud.modal = null; EP.fixEpics(g); g.realm.epics.ask = {id: 'own:Wren', at: g.clock}; q.hud.open({k: 'hallmap'}); await wait(1200);`]);
 Q.push(['quest-book', set + `q.hud.modal = null; EP.fixEpics(g); g.realm.epics.said['own:Wren'] = {heard: 1}; q.hud.open({k: 'quests'}); await wait(1200);`]);
-const hall = room => set + `const O = g.heroes.Odrin; O.xp = 0; for (let k = 1; k < 7; k++) O.xp += A.rankCost(k); O.asc.done = 1; const B2 = g.heroes.Brann; B2.xp = 0; for (let k = 1; k < 10; k++) B2.xp += A.rankCost(k); A.ascHour(g);
+const hall = (room, fx = .5, fy = 0, zz = 2) => set + `const O = g.heroes.Odrin; O.xp = 0; for (let k = 1; k < 7; k++) O.xp += A.rankCost(k); O.asc.done = 1; const B2 = g.heroes.Brann; B2.xp = 0; for (let k = 1; k < 10; k++) B2.xp += A.rankCost(k); A.ascHour(g);
   for (const r of Object.keys(g.rooms || {})) g.rooms[r] = Math.max(g.rooms[r] || 0, 3); g.rooms.great = 5; g.realm.tre = g.realm.tre || {}; g.realm.tre.wings = Object.assign({}, g.realm.tre.wings, {heroes: {start: 0, done: 1}});
-  q.hud.modal = null; q.hud.open({k: 'hallmap'}); await wait(600); q.zoom(2.6, 'hall'); const L = q.hall.L, rm = L.rooms['${room}'] || L.rooms.great; q.hall.cam = [rm.x + rm.w*.5, rm.y + 1]; q.zoom(2, 'hall'); q.setSpeed(1); await wait(2400); q.setSpeed(0); await wait(400);`;
-Q.push(['hall-banner', hall('great')]);
-Q.push(['hall-likeness', hall('heroes')]);
+  q.hud.modal = null; q.hud.open({k: 'hallmap'}); await wait(600); q.zoom(2.6, 'hall'); const L = q.hall.L, rm = L.rooms['${room}'] || L.rooms.great; q.hall.cam = [rm.x + rm.w*${fx}, rm.y + 1 + rm.h*${fy}]; q.zoom(${zz}, 'hall'); await wait(600); const dq = (q.hall.L.d.deco || []).find(z => z.type === '${room === 'great' ? 'wd_ascbanner' : 'wd_asclikeness'}'); console.log('FROST deco', JSON.stringify(dq && [dq.c, dq.r, dq.face, dq.v])); if (dq) q.hall.cam = [dq.c + 2, dq.r + 2]; q.setSpeed(1); await wait(2400); q.setSpeed(0); await wait(400);`;
+Q.push(['hall-banner', hall('great', .15, .8, 2.5)]);
+Q.push(['hall-likeness', hall('heroes', .2, .25, 2.5)]);
 (async () => {
   require('fs').mkdirSync(OUT, {recursive: true});
   const b = await chromium.launch();

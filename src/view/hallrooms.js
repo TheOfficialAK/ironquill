@@ -13,7 +13,7 @@
 /* the wall pieces two cells long (view/walldeco.js pieceSpan says the same; the policing holds them together) */
 import { faced } from '../world/catalogue.js';      // a great hearth turned to its wall (the user, 28 Nov)
 import { FAMILY } from '../sim/alastair.js';      // Jovane's raised chair kept for her (iq-m5-336m)
-export const SPAN = {wd_tapestry: 2, wd_rack: 2, wd_map: 2, wd_honours: 2, wd_plans: 2, wd_arras: 3, wd_carveddoor: 2};
+export const SPAN = {wd_tapestry: 2, wd_rack: 2, wd_map: 2, wd_honours: 2, wd_plans: 2, wd_arras: 3, wd_carveddoor: 2, wd_asclikeness: 2};
 /* what hangs on each building's back walls, by room: L the north wall's inside, R the west wall's; gap the cells left
    between pieces (the wall's dressing never twice running, src/world/place.js). itorch: a wall torch (it gives light),
    wd_*: a hand-drawn piece with its look [type, v]. From tier: [type, v, tier] */

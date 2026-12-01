@@ -42,12 +42,15 @@ import { footOf, isTree, as3d, inside3d, isSolid, lightSpec, lightOf, faced } fr
 import { setArms, setNight, setTaken } from './walldeco.js';      // the guild's arms on its shields and tapestries (iq-m5-073)
 import { setAscHang } from './hallrooms.js';
 import { setAscWall } from './walldeco.js';
+import { SKIN, HAIR } from './bustrig.js';
+import { lookOf } from './herolook.js';
 /* an Ascended hero's own colours for their banner and likeness (R9): the calling's, the path's form's, an emblem by path,
    skin and hair from their name */
 const ASC_CALL = {knight: '#e8b04a', ranger: '#4e8a3a', mage: '#3a64b0', cleric: '#e8e8f4', paladin: '#d8a83a', berserker: '#b8402a', rogue: '#5a5a6a', warlock: '#4a7a3a', bard: '#b05a8a'};
 const ASC_EM = {guardian: 'tower', warlord: 'sword', templar: 'crown', lightwarden: 'sun', bloodrager: 'wolf', ravager: 'skull', beastmaster: 'stag', sharpshooter: 'raven', assassin: 'moon', trickster: 'rose', pyromancer: 'anvil', frostweaver: 'star', oracle: 'key', inquisitor: 'sun', demonologist: 'skull', hexblade: 'moon', skald: 'raven', minstrel: 'rose'};
 const ASC_PATH = {guardian: '#c8d6e8', warlord: '#ffc860', templar: '#ffeebe', lightwarden: '#ffd66e', bloodrager: '#dc2e34', ravager: '#ff8034', beastmaster: '#aadcff', sharpshooter: '#ff5c48', assassin: '#8ce860', trickster: '#c896ff', pyromancer: '#ff7828', frostweaver: '#aae2ff', oracle: '#d6ceff', inquisitor: '#ffdc8c', demonologist: '#be60ff', hexblade: '#7ed660', skald: '#ffce82', minstrel: '#aaf0be'};
-const ascLook = (n, h, r) => { let x = 7; for (const c of n) x = (x*31 + c.charCodeAt(0)) >>> 0; return [ASC_CALL[h.cls] || '#e8b04a', ASC_PATH[h.sub] || '#5a3a2a', ASC_EM[h.sub] || 'star', ['#f0c8a0', '#d8a07a', '#b07850', '#8a5a3a'][x % 4], ['#2c1e18', '#a87a24', '#644428', '#aaa4b0'][(x >> 2) % 4], r]; };
+const hexOf = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
+const ascLook = (n, h, r) => { const L = lookOf(n, h.cls); return [ASC_CALL[h.cls] || '#e8b04a', ASC_PATH[h.sub] || '#5a3a2a', ASC_EM[h.sub] || 'star', (SKIN[L.tone] || SKIN.fair).map(hexOf), (HAIR[L.col] || HAIR.brown).map(hexOf), r, h.cls]; };
 import { furnishRooms, layRugs, hangWalls, setFinishes, setFameWall, setTakenWall, greatHall, lodgingExtras, wallHearths } from './hallrooms.js';
 import { feastHall } from './feasthall.js';
 import { dressVault, vaultKey } from './vaultdress.js';      // the treasure room filled by what it truly holds (iq-m5-311)      // every room furnished, its back walls hung (iq-m5-073)
