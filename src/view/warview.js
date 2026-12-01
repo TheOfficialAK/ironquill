@@ -231,7 +231,7 @@ function drawAshgrave(g, A, S, z, now, W){
   if (moved > .01) A._walk = ((A._walk || 0) + moved*.08) % 1;
   const fly = A.state === 'sky' || A.state === 'rise' || alt > 4*z, broken = new Set(PARTS.filter(P => A.parts[P.k] && A.parts[P.k].broken).map(P => P.k));
   if (fly && alt > 0){ g.fillStyle = 'rgba(14,10,22,.24)'; g.beginPath(); g.ellipse(gx, gy, 160*z, 40*z, 0, 0, 6.3); g.fill(); }      // his shadow crossing whole lines aloft
-  drawAshgraveArt(g, gx, gy - alt, z, face, {t: now, fly, broken, unbound: A.state === 'unbound' || A.state === 'unbinding',
+  drawAshgraveArt(g, gx, gy - alt, z, face, {t: now, fly, broken, unbound: A.state === 'unbound' || A.state === 'unbinding', spread: !fly && (A.state === 'land' && A.t < 3 || mv === 'rise' || mv === 'roar' || mv === 'call' || mv === 'gale'),
     beat: fly ? Math.sin(now*3.2) : mv === 'gale' ? Math.sin(now*6) : -.15 + .12*Math.sin(now*.9),
     neck: mv === 'breath' || mv === 'burn' ? -10 : mv === 'roar' || mv === 'call' ? 12 : 3*Math.sin(now*.7),
     tail: mv === 'tail' || mv === 'heartsweep' ? Math.sin(now*10)*14 : 4*Math.sin(now*1.3),

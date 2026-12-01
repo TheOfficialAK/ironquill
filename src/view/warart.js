@@ -14,6 +14,17 @@ export function loadWarArt(src = 'assets/war.png'){
   /* a page shorter than the meta needs is a stale copy from the browser's cache: fetched once more past every cache (as the atlas, iq-m5-344b) */
   const rows = Object.values(M).reduce((m, gp) => Math.max(m, ...Object.values(gp).map(p => p && p.r ? p.r[1] + p.r[3] : 0)), 0);
   page.onload = () => { if (page.height < rows && !tried){ tried = true; page.src = src + '?__fresh=' + Date.now(); return; } WAR_ART.ready = true; }; page.src = src; }
+/* his wing spread wide (tools/art/ashwing.py from the user's flight sheet), for rearing, roaring, taking off and landing;
+   SPREAD.pv where it meets his shoulder. Shaded once like every part of him, then kept */
+const SPREAD = {pv: [559, 258], img: null, c: null, far: null};
+function spreadWing(far){ if (!SPREAD.img && typeof Image !== 'undefined'){ SPREAD.img = new Image(); SPREAD.img.src = 'assets/war_wing.png'; }
+  const im = SPREAD.img; if (!im || !im.complete || !im.naturalWidth) return null;
+  if (!SPREAD.c){ const c = cv(im.width, im.height); c.getContext('2d').drawImage(im, 0, 0); volume(c, true, false); SPREAD.c = c;
+    const f = cv(im.width, im.height), x = f.getContext('2d'); x.drawImage(c, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(10,4,16,.32)'; x.fillRect(0, 0, f.width, f.height); SPREAD.far = f; }
+  return far ? SPREAD.far : SPREAD.c; }
+/* the whole flight sheet at its own pixels (tools/art/ashwing.py): aloft, wings tip to tip over forty tiles */
+const FLIGHT = {img: null};
+function flightBig(){ if (!FLIGHT.img && typeof Image !== 'undefined'){ FLIGHT.img = new Image(); FLIGHT.img.src = 'assets/war_flight.png'; } const im = FLIGHT.img; return im && im.complete && im.naturalWidth ? im : null; }
 
 const R2D = Math.PI/180;
 const cv = (w, h) => { const c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), {width: w, height: h}); return c; };
@@ -73,12 +84,12 @@ function layer(g, gp, nm, ang, dx, dy, dark){
   const [px, py] = m.pv; g.save(); g.translate(px + dx, py + dy); g.rotate(-ang*R2D); g.translate(-px, -py); g.drawImage(img, m.at[0], m.at[1]); g.restore(); }
 
 /* Ashgrave: o = {beat -1..1, neck, tail (degrees), walk (0..1 or null), breath 0..1, broken: Set of 'wingL', 'wingR', 'claws',
-   'tail', 'jaw', unbound, fly}. Drawn with his feet at (x, y), k pixels a pixel, face 1 right or -1 left. */
+   'tail', 'jaw', unbound, fly, spread (his wings wide: rearing, roaring, taking off, landing)}. Drawn with his feet at (x, y), k pixels a pixel, face 1 right or -1 left. */
 export const ASH_K = 1.11;      /* (the design's twelve times a person's height: the sheet stood about eleven, R7 measured; within 1.25, never a further upscale) */
 export function drawAshgraveArt(g, x, y, k, face, o){
   if (!WAR_ART.ready) return false; k *= ASH_K; const A = M.ashRig, br = o.broken || new Set(), u = o.unbound ? '_u' : '';
   if (o.fly && !br.has('wingL') && !br.has('wingR') && !u){      // aloft: the flight sheet, bobbing on its beats
-    const img = piece('ash', 'flight'); if (!img) return false; const bob = Math.sin((o.t || 0)*3.2)*4;
+    const img = flightBig() || piece('ash', 'flight'); if (!img) return false; const bob = Math.sin((o.t || 0)*3.2)*4;
     g.save(); g.translate(x, y - bob*k); g.scale(face*k, k); g.drawImage(img, -img.width/2, -img.height); g.restore(); return true; }
   const body = piece('ash', 'body' + u); if (body){ softShadow(g, x + face*12*k, y, body.width*k*.5, 30*k); const sh = tinted('ash', 'body' + u, 'shadow'); if (sh){ g.save(); g.globalAlpha = .16; g.translate(x, y); g.transform(1, 0, -.5*face, .26, 0, 0); g.scale(face*k, k); g.drawImage(sh, -sh.width/2, -sh.height); g.restore(); } }      /* (his cast shadow, sheared away from the sun and faint, over the soft pool) */      /* (a pool of shadow under him: a sheared silhouette this big ended in a hard line at his feet) */
   g.save(); g.translate(x, y); g.scale(face*k, k); g.translate(-A.size[0]/2, -A.ground);
@@ -87,7 +98,10 @@ export function drawAshgraveArt(g, x, y, k, face, o){
   const L = (nm, ang, dy, dark) => { const m = M.ash[nm]; if (!m) return; const d2 = dy + lift(m.pv ? m.pv[1] : m.at[1]); layer(g, 'ash', nm, ang, 0, d2, dark);
     const v = nm.endsWith('_u') && M.ash[nm.slice(0, -2) + '_v'] ? nm.slice(0, -2) + '_v' : null;
     if (v){ g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = pulse; layer(g, 'ash', v, ang, 0, d2); g.restore(); } };
-  const wing = far => { const nm = u ? 'wing_u' : br.has(far ? 'wingL' : 'wingR') ? 'wing_broken' : 'wing', m = M.ash[nm], img = far ? tinted('ash', nm, 'far') : piece('ash', nm); if (!img) return;
+  const wing = far => { const whole = !u && !br.has(far ? 'wingL' : 'wingR'), sp = o.spread && whole ? spreadWing(far) : null;
+    if (sp){ const [sx, sy] = A.shoulder, X = sx + (far ? A.far[0] : 0), Y = sy + (far ? A.far[1] : 0) + lift(sy), ang = -38 - (o.beat || 0)*14 + (far ? 12 : 0);      /* (spread up and back over him, beating slow: the span over forty tiles) */
+      g.save(); g.translate(X, Y); g.rotate(-ang*R2D); if (far) g.scale(.92, .92); g.drawImage(sp, -SPREAD.pv[0], -SPREAD.pv[1]); g.restore(); return; }
+    const nm = u ? 'wing_u' : br.has(far ? 'wingL' : 'wingR') ? 'wing_broken' : 'wing', m = M.ash[nm], img = far ? tinted('ash', nm, 'far') : piece('ash', nm); if (!img) return;
     const [sx, sy] = A.shoulder, X = sx + (far ? A.far[0] : 0), Y = sy + (far ? A.far[1] : 0) + lift(sy), ang = A.wingAng - (o.beat || 0)*34 + (far ? A.far[2] : 0);
     g.save(); g.translate(X, Y); g.rotate(-ang*R2D); if (far) g.scale(.92, .92); g.drawImage(img, -m.pv[0], -m.pv[1]); g.restore(); };      /* (the far wing a little smaller: further off) */
   wing(true);
