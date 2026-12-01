@@ -3001,9 +3001,9 @@ Object.assign(MODELS, {
   serpentrock: (v) => { const s = [], h = (a, b) => hh(a, b, 870 + v);
     for (let k = 0; k < 5; k++) s.push(ell(.3 + h(k, 1)*1.4, .3 + h(k, 2)*1.4, .35, .22 + h(k, 3)*.12, .18, .35, 'ice', {noLine: true, noShadow: true}));      // floes round it
     s.push(ell(1, 1, 7, .58, .5, 7, 'basalt'), ell(.92, 1.08, 13, .4, .32, 3.5, 'rstone3'));      // the skerry stone
-    for (let k = 0; k < 12; k++) s.push(sph(.6 + h(k, 4)*.8, .6 + h(k, 5)*.8, 2 + h(k, 6)*9, .5, 'barnacle'));      // barnacles
-    for (let k = 0; k < 6; k++) s.push(rod([.5 + h(k, 7)*1, .5 + h(k, 8)*1, 2 + h(k, 9)*6], [.5 + h(k, 10)*1, .5 + h(k, 11)*1, 1], .5, 'kelp', {noLine: true}));      // wrack hanging off it
-    s.push(obox([1.55, 1.2, 0], [0, 1, 0], [-1, 0, 0], [.3, 0, 1], .5*K, .05*K, 7, 'seascale'));      // a shed scale, leant on the stone
+    for (let k = 0; k < 12; k++) s.push(sph(.6 + h(k, 4)*.8, .6 + h(k, 5)*.8, 2 + h(k, 6)*9, 1.1, 'barnacle'));      // barnacles
+    for (let k = 0; k < 6; k++) s.push(rod([.5 + h(k, 7)*1, .5 + h(k, 8)*1, 2 + h(k, 9)*6], [.5 + h(k, 10)*1, .5 + h(k, 11)*1, 1], 1, 'kelp', {noLine: true}));      // wrack hanging off it
+    for (let k = 0; k < 5; k++) s.push(rod([1.66 - k*.05, 1.5 - k*.07, k*2.2], [1.52 - k*.05, 1.36 - k*.07, 3 + k*2.2], 4.2 - k*.6, k % 2 ? 'seascale' : 'dice'));      // a great shed scale, leant on the stone: curved, its growth rings banded
     return {w: 2, h: 2, solids: s}; },
   // an ash vent (1x1): a cracked crust of cooled ash heaved into a mound, the fire showing in its splits and a thread of
   // smoke going up; the Cinder Behemoth's and the dragon's ground
