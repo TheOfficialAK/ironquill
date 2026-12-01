@@ -10,6 +10,7 @@ _here = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, _here)
 from beastkit333b import Model, View, render, sheet
 
 FACE, BEHIND = (.22, .30), (math.pi + .22, .30)
+SIDE, SIDEBK = (-.24, .34), (.62, .42)          # a crawler side-on, and walking away
 Y0 = 7000                                                # atlas page 2, this job's band
 # ramps (lightest first; warm lights, cool darks, never black)
 BONE = ['#f2e6c6', '#c4b48e', '#8a7c64', '#544a4c']
@@ -78,12 +79,159 @@ def warden():
     m.glow(0, 65.8, 5.4, '#ff6a6a')
     return m
 
+# ------------------------------------------------------------------ the great forms blown up at their biggest sites
+DEMON = ['#e2604a', '#ac3a34', '#76222c', '#481424']
+WING = ['#8a3436', '#621e2c', '#421424', '#2a0c1a']
+FIRE = '#ffb044'
+STONE = ['#c6c4c0', '#96949a', '#686a76', '#444656']
+MOSS = ['#a6c45a', '#749240', '#4c6a36', '#2e4428']
+BRASS = ['#f2cc6e', '#c4943e', '#8a6230', '#563c26']
+FROST = ['#d4e4f4', '#a2b8d4', '#7088aa', '#48587a']
+FUR = ['#f4f2ec', '#cccac6', '#9a9aa2', '#68687a']
+GHOUL = ['#a6c08e', '#7a966c', '#52684e', '#323e36']
+LICH = ['#9c7cc4', '#6e54a0', '#4a3676', '#2c204c']
+
+def biped(m, skin, legr=2.6, hip=30, w=5.2, foot=None, tex=None):
+    for side in (1, -1):
+        x = w*side
+        m.tube([(x, hip, 0, legr*1.3), (x*1.1, hip*.55, 1, legr)], skin, tex=tex); m.ball(x*1.1, hip*.55, 1.4, legr*1.05, skin, tex=tex)
+        m.tube([(x*1.1, hip*.52, 1, legr*.95), (x, 3, 0, legr*.8)], skin, tex=tex)
+        m.tube([(x, 2.2, -1, legr*.95), (x + side*.4, 1.6, 3.6, legr*.8)], foot or skin)
+
+def demon_lord():
+    m = Model()
+    for side in (1, -1):                                   # the wings first, behind it: a fan of finger-bones and the membrane
+        root = (side*6, 52, -4)
+        tips = [(side*24, 78, -10), (side*28, 62, -11), (side*26, 40, -10), (side*20, 30, -8)]
+        for i in range(len(tips) - 1): m.plate([root, tips[i], tips[i + 1]], WING, seam=1)
+        for t in tips: m.tube([(root[0], root[1], root[2], 1.2), (t[0], t[1], t[2], .5)], DEMON)
+    biped(m, DEMON, 2.8, 30, 5.4, foot=['#4a3036', '#322228', '#221a1e', '#161214'])
+    m.tube([(0, 30, 0, 7.4), (0, 42, .6, 9.6), (0, 52, .2, 9.2)], DEMON, tex='crust')   # the barrel of a chest
+    for (pts) in ([(-3, 49, 9.6), (-4.4, 44, 10), (-2.6, 39, 9.4)], [(3.4, 48, 9.6), (2.4, 43, 10), (4.2, 37, 9)], [(0, 36, 8.2), (.8, 32, 7.4)]):
+        m.mark(pts, FIRE, glow=True)
+    for side in (1, -1):
+        m.ball(side*10, 51, 0, 4.4, DEMON, tex='crust')
+        m.tube([(side*11, 49, 0, 2.6), (side*13.4, 39, 3, 2.2)], DEMON); m.ball(side*13.4, 39, 3, 2.4, DEMON)
+    m.tube([(-13.4, 38, 3, 2.0), (-12.6, 29, 6.4, 1.8)], DEMON); m.ball(-12.6, 28, 6.8, 2.2, DEMON)
+    m.tube([(13.4, 38, 3, 2.0), (12.4, 31, 7, 1.8)], DEMON); m.ball(12.4, 30, 7.4, 2.2, DEMON)
+    m.tube([(12.4, 32, 7.6, .8), (12.6, 20, 8.4, .8)], ['#7a5a46', '#523c32', '#362828', '#221a1c'])      # the cleaver's haft
+    m.plate([(10.4, 22, 8.8), (16.8, 22, 8.6), (17.4, 12, 8.4), (11.2, 13, 8.6)], STEEL, hi=1)
+    m.mark([(16.6, 21, 8.8), (17.0, 13, 8.6)], '#e4e8f0')
+    m.ball(0, 65, 1, 5.4, DEMON, tex='crust'); m.tube([(-2.4, 61.4, 3.6, 2.2), (2.4, 61.4, 3.6, 2.2)], DEMON)
+    for side in (1, -1):
+        m.tube([(side*3.6, 68, 0, 1.6), (side*8, 70, -1, 1.2), (side*10.6, 75, -2, .8), (side*9.6, 79, -2.4, .4)], HORN2)
+        m.glow(side*2.0, 65.6, 6.2, '#ffd060'); m.glow(side*1.6, 65.4, 6.3, '#fff4c0')
+    for k in range(5): m.glow(-2 + k, 70.6, 4.0 + (k % 2)*.4, FIRE if k % 2 else '#ffe080')
+    m.glow(0, 60.6, 6.0, '#3a1418')
+    return m
+
+def colossus():
+    m = Model()
+    biped(m, STONE, 4.0, 28, 6.4, tex='stone')
+    m.tube([(0, 28, 0, 9.0), (0, 40, .6, 11.6), (0, 52, 0, 12.4)], STONE, tex='stone')
+    m.mark([(-4, 50, 12), (4, 38, 12)], '#ff8a34', glow=True); m.mark([(4, 50, 12), (-4, 38, 12)], '#ff8a34', glow=True)
+    m.glow(0, 44, 12.8, '#ffe0a0'); m.glow(0, 44, 13, '#ffffff')
+    for side in (1, -1):
+        m.ball(side*13, 52, 0, 6.0, STONE, tex='stone')
+        for k in range(4): m.ball(side*(10.6 + k*1.6), 57.6 - abs(k - 1.5)*.6, -1 + k*.8, 1.8, MOSS)
+        m.tube([(side*14, 48, 0, 3.6), (side*15.6, 34, 3, 3.2)], STONE, tex='stone'); m.ball(side*15.6, 34, 3, 3.6, STONE)
+        m.tube([(side*15.6, 33, 3, 3.0), (side*15.4, 22, 6, 2.8)], STONE, tex='stone')
+        m.ball(side*15.6, 19, 6.4, 5.2, STONE, tex='stone')                                        # the fists, great blocks
+    m.tube([(0, 61, -1, 4.0), (0, 70, -1, 4.4)], STONE, tex='stone')
+    m.ball(0, 68, .6, 5.6, STONE, tex='stone'); m.tube([(-4.4, 70.6, 3.6, 1.0), (4.4, 70.6, 3.6, 1.0)], STONE, dark=1)
+    for side in (1, -1): m.glow(side*2.2, 67.4, 5.8, '#ffb050')
+    return m
+
+def cog():
+    m = Model()                                             # a crawler side-on: x forward, a brass boiler of a body on six iron legs
+    m.tube([(-12, 18, 0, 7.0), (0, 20, 0, 8.6), (10, 18, 0, 6.6), (15, 15, 0, 4.4)], BRASS, tex='metal')
+    for k in range(4): m.tube([(-9 + k*6, 13.4, -6, .7), (-9 + k*6, 13.4, 6, .7)], STEEL)                 # rivet bands
+    m.tube([(-4, 27, 0, 2.2), (-4, 34, 0, 1.8)], STEEL, tex='metal'); m.ball(-4, 35, 0, 2.0, STEEL)         # its stack
+    m.glow(-4, 36.4, 0, '#c0b8b0')
+    m.ball(16, 15, 3, 2.6, STEEL, tex='metal')
+    for z in (-1, 1): m.glow(18, 15.6, z*2.4 + 3, '#ff7a2a')
+    m.glow(2, 18, 8.6, '#ff8a34'); m.glow(3, 17, 8.4, '#ffd06a')
+    for side in (1, -1):
+        for k, x in enumerate((-10, 0, 10)):
+            z = side*7; kx = x + (k - 1)*2
+            m.tube([(x, 15, z*.6, 1.3), (kx, 24, z*1.6, 1.1), (kx + (k - 1)*3, 1, z*2.2, .8)], IRONK2, tex='metal')
+            m.ball(kx, 24, z*1.6, 1.5, STEEL)
+    return m
+
+def jarl():
+    m = Model()
+    biped(m, FROST, 3.0, 28, 5.4, foot=['#7a5a46', '#523c32', '#362828', '#221a1c'])
+    m.tube([(-6, 30, 0, 2.6), (6, 30, 0, 2.6)], ['#8a6c52', '#5e4a3c', '#3e302c', '#261e1e'])
+    m.tube([(0, 28, 0, 8.4), (0, 40, .6, 10.4), (0, 50, 0, 10.2)], FROST)
+    m.tube([(-11, 51, 0, 4.6), (0, 60, 2, 5.4), (11, 51, 0, 4.6)], FUR, tex='shag', seed=21)                 # the fur mantle
+    m.tube([(-10, 52, -2, 4), (-10, 44, 7, 3.2)], FUR, tex='shag', seed=22)
+    for side in (1, -1):
+        m.tube([(side*12, 49, 0, 3.0), (side*13.4, 38, 3, 2.6)], FROST); m.tube([(side*13.4, 37, 3, 2.4), (side*12.4, 29, 7, 2.2)], FROST)
+        m.ball(side*12.4, 28, 7.4, 2.6, FROST)
+    m.tube([(12.4, 40, 7.8, .9), (12.6, 4, 8.2, .9)], ['#8a6c52', '#5e4a3c', '#3e302c', '#261e1e'])          # the long axe
+    m.plate([(12.6, 40, 8.6), (19, 44, 8.4), (19.6, 33, 8.4), (12.6, 35, 8.6)], STEEL, hi=1)
+    m.ball(0, 65, 1, 5.0, FROST); m.tube([(-2.6, 60.6, 3.4, 2.4), (2.6, 60.6, 3.4, 2.4)], FUR, tex='shag', seed=23)      # head and beard
+    m.tube([(-3.6, 68.8, 3, 1.2), (3.6, 68.8, 3, 1.2)], FROST, dark=1)
+    for side in (1, -1): m.glow(side*1.8, 65.8, 5.6, '#e8f6ff')
+    return m
+
+def ghoulking():
+    m = Model()
+    biped(m, GHOUL, 2.8, 24, 5.6)
+    m.tube([(0, 24, 0, 8.6), (0, 30, 1, 9.0)], ['#6a5444', '#4a3a32', '#322828', '#1e1a1c'], tex='plates', step=2.0)   # a ragged kilt
+    m.tube([(0, 30, 0, 9.2), (0, 40, 2, 11.0), (1, 48, 4, 10.4)], GHOUL)                                     # hunched
+    for side in (1, -1):
+        m.ball(side*10, 46, 3, 4.6, GHOUL)
+        m.tube([(side*11, 44, 3, 3.2), (side*14, 32, 6, 2.6)], GHOUL); m.tube([(side*14, 31, 6, 2.4), (side*14, 19, 9, 2.2)], GHOUL)
+        m.ball(side*14, 17.6, 9.4, 2.8, GHOUL)
+        for k in range(3): m.tube([(side*14 + (k - 1)*.9, 16, 10.4, .5), (side*14.4 + (k - 1)*1.1, 13.4, 11.4, .4)], BONE)   # claws
+    m.tube([(14.4, 18, 10, 1.1), (15.4, 44, 8, 1.4)], BONE, tex='bone'); m.ball(15.4, 45.4, 8, 2.4, BONE, tex='bone')      # the bone club
+    m.ball(2, 50, 8.4, 5.4, GHOUL); m.tube([(-1, 47, 11.6, 2.6), (5, 47, 11.6, 2.6)], GHOUL)                             # head thrust forward
+    for k in range(5): m.glow(-1 + k*1.4, 46.4, 13.6, '#f4ecd0' if k % 2 else '#3a2a24')
+    for side in (1, -1): m.glow(2 + side*2, 51, 13.2, '#ffe070')
+    m.tube([(-2.6, 54.4, 7, 1.0), (6.6, 54.4, 7, 1.0)], CROWN)
+    for k in range(4): m.tube([(-1.6 + k*2.6, 54.8, 7.2, .7), (-1.6 + k*2.6, 57, 7.0, .4)], CROWN)
+    return m
+
+def lich():
+    m = Model()
+    m.tube([(0, 0, 0, 10.0), (0, 16, 0, 8.4), (0, 34, 0, 7.2), (0, 48, .4, 6.6)], LICH)
+    for k in range(7):
+        a = -1.2 + k*.4; m.tube([(math.sin(a)*6, 44, math.cos(a)*6, .8), (math.sin(a)*9.4, 1.6, math.cos(a)*9.4, 1.3)], ['#7a5ca8', '#56407e', '#3a2a5a', '#241a3a'])
+    m.plate([(-3.4, 47, 6.8), (3.4, 47, 6.8), (2.8, 30, 7.6), (-2.8, 30, 7.6)], ['#3a2c52', '#2a2040', '#1e1830', '#141020'], seam=1)
+    for i in range(5):
+        y = 44 - i*2.8
+        m.tube([(-2.4, y, 7.8, .7), (2.4, y, 7.8, .7)], BONE, tex='bone')
+    m.tube([(0, 45, 7.6, .6), (0, 30, 7.9, .6)], BONE)
+    for side in (1, -1):
+        m.ball(side*7, 47, 0, 3.4, LICH)
+        m.tube([(side*7.6, 46, 0, 2.4), (side*9.6, 36, 3, 2.2), (side*10, 31, 5.6, 2.4)], LICH)
+        m.ball(side*10, 29.6, 6.4, 1.3, BONE, tex='bone')
+    m.tube([(10.4, 0, 6.6, .8), (10.4, 59, 6.6, .8)], ['#8a6c52', '#5e4a3c', '#3e302c', '#261e1e'])
+    m.ball(10.4, 61.4, 6.6, 1.9, ['#f0dcff', '#b896f0', '#7c5cc4', '#4a3884'], emit=1, norim=1); m.glow(10.4, 61.6, 8.6, '#ffffff')
+    m.ball(0, 58, .6, 4.8, BONE, tex='bone'); m.tube([(-2.2, 54.6, 3, 1.6), (2.2, 54.6, 3, 1.6)], BONE)
+    for side in (1, -1): m.glow(side*1.8, 58.4, 5.2, '#e0b8ff')
+    m.tube([(-4.4, 61.4, 0, 1.0), (4.4, 61.4, 0, 1.0)], CROWN)
+    for k in range(5):
+        a = -1 + k*.5; m.tube([(math.sin(a)*4.4, 58.8, math.cos(a)*4.4 - .6, .7), (math.sin(a)*4.2, 61.6, math.cos(a)*4.2 - .6, .4)], CROWN)
+    return m
+
+HORN2 = ['#3e3036', '#2c2228', '#1e181c', '#141014']
+IRONK2 = ['#7e7888', '#585260', '#3c3842', '#26222c']
+
 # name: (model, canvas w, h, anchor x, y): the Warden at twice its old 30 x 44, the size it stands in the world (drawn at 1
 # by view/world.js)
-BOSSES = {'warden': (warden, 60, 88, 30, 80)}
+BOSSES = {'warden': (warden, 63, 88, 30, 80)}
+# the great forms' big variants ('<name>_x'): their old canvas and anchor at the scale they are drawn at their biggest site
+# (NATIVE in view/rigdata.js), chosen by view/world.js where a form would be drawn past 1.25 of its own pixels
+def _x(fn, w, h, ax, ay, k): return (fn, round(w*k), round(h*k), round(ax*k), round(ay*k))
+BOSSES.update({'mg_demon_lord_x': _x(demon_lord, 36, 46, 17, 44, 1.85), 'mg_construct_colossus_x': _x(colossus, 36, 46, 17, 44, 1.8),
+  'mgc_construct_cog_x': _x(cog, 60, 38, 30, 34, 1.8), 'mg_giant_jarl_x': _x(jarl, 36, 46, 17, 44, 1.44),
+  'mg_undead_ghoulking_x': _x(ghoulking, 36, 46, 17, 44, 1.39), 'mg_undead_lich_x': _x(lich, 36, 46, 17, 44, 1.31)})
+XK = {'mg_demon_lord_x': 1.85, 'mg_construct_colossus_x': 1.8, 'mgc_construct_cog_x': 1.8, 'mg_giant_jarl_x': 1.44, 'mg_undead_ghoulking_x': 1.39, 'mg_undead_lich_x': 1.31}
 
 def draw(name, back=False):
-    fn, W, H, ax, ay = BOSSES[name]; m = fn(); yaw, pitch = BEHIND if back else FACE
+    fn, W, H, ax, ay = BOSSES[name]; m = fn(); yaw, pitch = (SIDEBK if back else SIDE) if name.startswith('mgc_') else BEHIND if back else FACE
     for i in range(40):                                   # as large as its canvas holds, never past it
         im = render(m, View(yaw, pitch, 1.15*H/88*(1 - .02*i)), W, H, ax, ay, fit=i < 39)
         if im is not None: return im, ax, ay
