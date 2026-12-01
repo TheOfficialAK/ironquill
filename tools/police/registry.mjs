@@ -194,7 +194,8 @@ import * as D341 from './depth341.mjs';      // pieces drawn in their true order
 import * as I336J from './inside336j.mjs';      // every guild building inside the Quarter's wall (iq-m5-336j)
 import * as SP330 from './spans330.mjs';      // furniture that spans cells (U9 in R1)
 import * as DP330 from './dunpieces330.mjs';      // dungeon pieces whole (R1)
-import * as SW7 from './sweep7.mjs';      // the visual sweep's checks (R7)
+import * as SW7 from './sweep7.mjs';
+import * as WFX from './warfx.mjs';      // the war field drawn whole (1 Dec)      // the visual sweep's checks (R7)
 import * as R336B from './runs336b.mjs';      // the Quarter rework, part 2 (iq-m5-336b)
 import * as SN336K from './snow336k.mjs';      // real winter snow, trees by the month (iq-m5-336k)
 import * as G336A from './guards336a.mjs';      // the guild's guards on their rounds (iq-m5-336a)      // the Guild Quarter grown tier by tier, the lodge's loft (iq-m5-336a)
@@ -269,6 +270,7 @@ export function registry(o = {}){
     ['world', 'dungeon pieces whole', () => DP330.world()],
     ['world', 'the sweep: nobody inside furniture', () => SW7.world({quick})],
     ['data', 'the sweep: bosses and mobs in 3D', () => SW7.mobs()],
+    ['data', 'the war field drawn whole', () => WFX.check()],
     ['data', 'seats: spots and facing', () => SEA.data()], ['live', 'anyone may sit on any seat', () => SEA.live({secs: quick ? 30 : 60})],
     ['live', 'floor loot never left or taken twice', () => H82.live({n: quick ? 1 : 2})], ['live', 'contracts', () => LI.runs({grades: quick ? [1] : [1, 3, 5]})], ['live', 'road scenes', () => LI.scenes()],
     ['data', 'the dungeon\'s card in plain words (iq-m5-330c)', () => DC330C.data()], ['static', 'both clocks, the same gates and pace (iq-m5-330c)', () => DC330C.stat()], ['sim', 'the night\'s camp on the party\'s own side (iq-m5-330c)', () => DC330C.sim({quick})], ['sim', 'the lair door\'s card only at the lair\'s door (iq-m5-330c)', () => DC330C.door({quick})],
