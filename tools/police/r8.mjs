@@ -7,7 +7,9 @@
 //   N-ELD the north's four elder beasts: each roaming only the north, its own art on the second page, its own moves and
 //       fields, its prize with its own icon and floor sprite, its own trophy head and spoor; the neighbours both ways
 // The canaries: a stage on a way no choice offers (canary()); the Starfall offered with no great star (canaryStar());
-// an elder beast with no prize of its own (canaryElder()).
+// an elder beast with no prize of its own (canaryElder()); a mythic set's power the fight never reads (canaryMythic()).
+//   G25 the four mythic ancestral sets: five pieces each, from the north's mythic dungeons in their own region, each power
+//       played on a small fight laid out by hand (and its great step at five pieces), every piece drawn
 // Run on its own: node tools/police/r8.mjs
 import { F } from './lib.mjs';
 const imp = p => import(new URL('../../' + p, import.meta.url));
@@ -20,6 +22,18 @@ export function wayFaults(EPICS){ const out = [], bad = what => out.push(F('erro
   for (const [id, P] of Object.entries(EPICS)) for (const S of P.stages) if (S.way){ const C = P.stages.find(q => q.id === S.way[0]);
     if (!C || !C.choice || !C.choice.opts.some(o => o[1] === S.way[1])) bad(`${P.name}: ${S.name} is on a way no choice offers.`); }
   return out; }
+/* N8: the story epics about half again (stages at least 1.4 times what they were, and a deep floor more), and an epic begun
+   before they grew landing where it was */
+export const N8_WAS = {ninth: [6, 5, 'warm'], causeway: [7, 4, 'gardens'], ashgate: [7, 5, 'wolfdeep']};
+export function storyFaults(EP){ const out = [], bad = what => out.push(F('error', 'epics', what, at));
+  for (const [id, [st, fl, old]] of Object.entries(N8_WAS)){ const P = EP.EPICS[id], L = P.stages, f = L.reduce((a, S) => a + (S.k === 'deep' || S.k === 'master' ? S.floors || 1 : 0), 0);
+    if (L.length < st*1.4) bad(`${P.name}: ${L.length} stages, about half again on ${st} wanted.`);
+    if (f <= fl) bad(`${P.name}: ${f} deep floors, more than its old ${fl} wanted.`);      /* (the time itself, about half again, measured by tools/epicplay.mjs) */
+    const was = {ninth: 3, causeway: 3, ashgate: 3}[id], g = {realm: {epics: {on: {id, si: was, haven: 2, remember: {}}}}}, O = EP.epicOn(g), S = L[O.si];
+    if (!S || S.id !== old) bad(`${P.name}: an epic begun before it grew lands on ${S ? S.id : 'nothing'}, not ${old}.`); }
+  return out; }
+export async function story(){ await imp('src/sim/guild.js'); return storyFaults(await imp(at)); }
+export async function canaryStory(){ await imp('src/sim/guild.js'); const EP = await imp(at), E = {EPICS: Object.assign({}, EP.EPICS, {ninth: Object.assign({}, EP.EPICS.ninth, {stages: EP.EPICS.ninth.stages.slice(0, 6)})}), epicOn: EP.epicOn}; return storyFaults(E).length > 0; }
 export async function data(){ await imp('src/sim/guild.js'); const EP = await imp(at), TB = await imp('src/sim/talkbank.js'), out = wayFaults(EP.EPICS), bad = (what, where) => out.push(F('error', 'epics', what, where || at));
   for (const [id, [st, fl, hv]] of Object.entries(N6_SIZE)){ const P = EP.EPICS[id];
     for (const ch of waysOf(P)){ const L = wayStages(P, ch), n = L.length, f = L.reduce((a, S) => a + (S.k === 'deep' || S.k === 'master' ? S.floors || 1 : 0), 0), h = L.filter(S => S.k === 'haven').length, w = JSON.stringify(ch);
@@ -73,4 +87,30 @@ export async function elderFaults(K){ const out = [], bad = what => out.push(F('
   return out; }
 export async function elders(){ const BD = await imp('src/sim/beastdata.js'); return elderFaults({kinds: BD.KINDS, prizes: BD.PRIZES, neighbours: BD.NEIGHBOURS}); }
 export async function canaryElder(){ const BD = await imp('src/sim/beastdata.js'), P = Object.assign({}, BD.PRIZES); delete P.oldtusk; return (await elderFaults({kinds: BD.KINDS, prizes: P, neighbours: BD.NEIGHBOURS})).length > 0; }
-if (import.meta.url === `file://${process.argv[1]}`) Promise.all([data(), n7(), canary(), canaryStar(), elders(), canaryElder()]).then(([a, b, c, c2, e, c3]) => { a = a.concat(b, e); c = c && c2 && c3; for (const x of a) console.log(x.sev, x.text); console.log(a.length, 'faults; canary caught:', c); });
+export const MYTHIC = ['starwell', 'deepship', 'heartwood', 'crownlight'];
+/* each power once, four pieces and five: true if both do what the card says */
+export async function playsMythic(D, X, id){ const {fight} = await imp('tools/police/northsets21.mjs'), S = D.SETS[id], P = D.SET_POWERS[S.power], kind = P[3];
+  const one = big => { const T = fight(), {run, h, b, fs, ev, A} = T, v = D.setPowerV(id, big ? 5 : 4); h.pwK = {[kind]: v}; h.pw = {[S.power]: v}; const fired = k => ev.some(e => e.k === k);
+    switch (kind){
+      case 'burnBright': { h.hp = 10; const d1 = X.armTake(run, fs[1], h, 'melee', 50, A), d2 = X.armTake(run, fs[1], h, 'melee', 50, A); b.hp = 100; const d3 = X.armTake(run, fs[1], b, 'melee', 40, A);
+        return d1 < 10 && d2 === 0 && fired('burnBright') && (big ? d3 < 40 : d3 === 40); }
+      case 'pullDeep': { h.x = 1; A.shove = (w, f, d) => { f.pulled = d; }; X.armKill(run, h, A); return fired('pullDeep') && fs[0].pulled == null && fs[1].reelT > run.t && (big ? fs[3].reelT > run.t && fs[1].chillT > run.t : !(fs[3].reelT > run.t)); }
+      case 'rooted': { const c = {id: 4, team: 0, alive: true, x: 1, y: 1, hp: 30, maxHp: 100}; run.heroes.push(c); b.hp = 60; X.armCast(run, h, h.skills[0], [[b, 40], [c, 30]], A);
+        return X.armTake(run, fs[1], b, 'melee', 500, A) < 60 && (big ? X.armTake(run, fs[1], c, 'melee', 500, A) < 30 : X.armTake(run, fs[1], c, 'melee', 500, A) === 500); }
+      case 'lightsDown': { for (let i = 0; i < 4; i++) X.armDeal(run, h, fs[1], 'fire', 100, false, A); const other = ev.some(e => e.k === 'hurt' && e.f !== fs[1].id);
+        return fired('lightsDown') && ev.filter(e => e.k === 'hurt' && e.f === fs[1].id).length === 1 && (big ? other && h.skills[0].cdT < 9 : !other); } }
+    return false; };
+  return one(false) && one(true); }
+export async function mythicFaults(D, X){ const out = [], bad = (what, where) => out.push(F('error', 'the mythic sets', what, where || 'src/sim/setdata.js')), R = await imp('src/sim/realm.js'), C = await imp('src/sim/curios.js'), M = (await imp('src/gfx/atlas-meta.js')).META, T = await imp('src/sim/types.js');
+  for (const id of MYTHIC){ const S = D.SETS[id]; if (!S){ bad(`${id} is not a set.`); continue; }
+    if (S.rar !== 'anc' || S.pieces.length !== 5 || !S.steps) bad(`${S.name} is not an ancestral set of five with its steps.`);
+    if (!(await playsMythic(D, X, id))) bad(`${S.name}'s ${D.SET_POWERS[S.power][0]} does not do what its card says in the fight.`, 'src/sim/armouryfx.js');
+    const site = R.SITES.find(s => s.id === S.quest); if (!site || !site.north || site.grade < 9) bad(`${S.name}'s quest is not one of the north's mythic dungeons.`);
+    else if (C.siteRegion(site) !== S.region) bad(`${S.name}'s quest ${site.name} is not in its region.`);
+    S.pieces.forEach((p, i) => { for (const n of [`ic_st_${id}_${i}`, `lf_st_${id}_${i}`]) if (!M[n]) bad(`${p[1]} has no ${n}.`, 'tools/art/mythic25.py');
+      if (p[0] === 'helm') for (const c of T.TYPES[S.type].home) for (const n of [`st_${id}_hh_${c}_leg`, `st_${id}_hh_${c}_leg_bk`]) if (!M[n]) bad(`${p[1]} has no ${n}.`, 'tools/art/mythic25.py'); }); }
+  return out; }
+export async function mythic(){ return mythicFaults(await imp('src/sim/setdata.js'), await imp('src/sim/armouryfx.js')); }
+export async function canaryMythic(){ const D = await imp('src/sim/setdata.js'), X = await imp('src/sim/armouryfx.js'), P = D.SET_POWERS.set_heartwood, was = P[3];
+  P[3] = 'nothing_at_all'; try { return !(await playsMythic(D, X, 'heartwood')); } finally { P[3] = was; } }
+if (import.meta.url === `file://${process.argv[1]}`) Promise.all([data(), n7(), canary(), canaryStar(), elders(), canaryElder(), story(), canaryStory(), mythic(), canaryMythic()]).then(([a, b, c, c2, e, c3, s8, c4, m, c5]) => { a = a.concat(b, e, s8, m); c = c && c2 && c3 && c4 && c5; for (const x of a) console.log(x.sev, x.text); console.log(a.length, 'faults; canary caught:', c); });

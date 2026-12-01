@@ -296,7 +296,7 @@ export const setTips = () => Object.assign({
 }, Object.fromEntries(SET_IDS.map(id => [`iset:${id}`, {title: SETS[id].name, what: SETS[id].tale, forWhat: `Two pieces: ${twoWords(id)}. ${SETS[id].steps ? 'Three, four and five' : 'All ' + ({3: 'three', 4: 'four', 5: 'five'})[SETS[id].pieces.length]}: ${fourWords(id)}${SETS[id].steps ? ' (half of it at three, all of it at four, more at five).' : ''}`,
   how: `${wornBy(id)} ${whereFrom(id)}`}])));
 /* where a set comes from, in words (the tips; iq-m5-353 for the sets that are not a region's) */
-function whereFrom(id){ const T = SETS[id], q = (siteById(T.quest) || {}).name, gw = T.grades ? `Grade ${['', 'I', 'II', 'III', 'IV', 'V'][T.grades[0]]} to ${['', 'I', 'II', 'III', 'IV', 'V'][T.grades[1]]}` : 'Grade V and harder';
+function whereFrom(id){ const T = SETS[id], q = (siteById(T.quest) || {}).name, RN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'], gw = T.grades ? (T.grades[1] > 10 ? `Grade ${RN[T.grades[0]]} and harder` : `Grade ${RN[T.grades[0]]} to ${RN[T.grades[1]]}`) : 'Grade V and harder';
   if (T.src === 'rift') return 'Only from the Hollow Rifts: now and then a Rift\'s sure piece is one, likelier in the themed season that leans to it.';
   if (T.src === 'rifthard') return `Its pieces come only out of the hardest Hollow Rifts, from rank ${T.rank}: now and then one is the Rift's sure piece.`;
   if (T.src === 'beast') return 'Made, never dropped: when the guild takes part in a great beast\'s kill, the Company brings home a part of it, and the forge makes the piece from it (THE FORGE, MAKE, BEASTCRAFT).';

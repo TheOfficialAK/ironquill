@@ -252,7 +252,7 @@ export const TRAILS = [
   {id: 'greenway', name: 'the Greenway', ways: ['v_fernhythe', 't_green1', 'c_larkspire'], blurb: 'The old forest road of the Wealdkin, overgrown and walked on foot, under the giant trees to Larkspire.'}
 ];
 /* where each epic sets out from (a place id), read by the epic engine */
-export const TRAILHEADS = {karrow: 'hrimgard', bell: 'cragfoot', greenway: 'fernhythe', caravan: 'hrimgard', starfall: 'starfall', hoarfast: 'frostwold'};
+export const TRAILHEADS = {karrow: 'hrimgard', bell: 'cragfoot', greenway: 'fernhythe', caravan: 'hrimgard'};
 /* landmarks of the new country the map draws and the treks aim at (map points) */
 export const NORTH_MARKS = {whitecrown: [1010, -500], hermitage: [1062, -436], mere: [690, -830], bellridge: [975, -556], ashblight: [2760, -170]};
 /* the hamlets at the trailheads: proper villages, laid out by the placer like any other, with the services their kind

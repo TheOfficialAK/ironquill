@@ -84,6 +84,13 @@
    "owner": "main at iq-m5-342 (the memory trim, iq-m5-325)",
    "expires": "2026-12-12",
    "why": "Not this release's: run alone (tools/memwatch325.cjs, MEMFAST 6, STEP 15) origin/main peaks 52.2 then 71.5 Mpx against its bound of 73, this release 50.8 then 67.2 against 71.5, the same caches growing the same way (the rig's looks, the buildings, the realm map's chunks to their cap of 60); the full tier's 56 to 82 was the watch under three workers, where the second round's saltmere and millbrook peaks land with more still painted. The memory build owns the bound or the trims."
+  },
+  {
+   "check": "data:monster backs (iq-m5-209)",
+   "case": "/The great beast \"(mgq_wb_hornfather|mgq_wb_oldtusk|mgq_wb_thunderelk|mgc_wb_skerry)\" has no back drawn/",
+   "owner": "R8 N-ELD (work-founders-moments)",
+   "expires": "2026-12-08",
+   "why": "The north's four elder beasts are drawn side-on from the user's sheet; the backs cut from it read muddy, and the main session ruled them side-on both ways (1 Dec). This check asks every great beast for a drawn back, as tools/art/beasts333b.py gave the older ones; the main session to choose: hand-drawn backs, or the check exempting beasts from the user's sheet."
   }
  ],
  "entries": []
