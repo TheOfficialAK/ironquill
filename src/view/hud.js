@@ -9,6 +9,9 @@ import { versionPlate } from './update.js';      // the version as a button (iq-
 import { stageOf, siteLine } from './buildsite.js';      // a room being raised, by stages (iq-m5-198)
 import { stressWord, earnedOf, VIRTUES } from '../sim/stress.js';
 import { epicLine, epicCards, epicAskCard, epicAskGeom, epicChip, epicSheet } from './epicview.js';
+import { finaleCard } from './finale.js';
+import { unendingSheet } from './unendingsheet.js';      // THE UNENDING page (R10)
+import { unendingMode, setUnendingMode, UN_MODES, UN_WORDS, towerOpen } from '../sim/unending.js';      // the Unending (R10)
 import { EPICS, stageNow } from '../sim/epic.js';      // epic journeys (iq-m5-187)
 import { nextNote, dropNote, topGradeOf } from '../sim/ladder.js';
 import { commBlocks } from './commsheet.js';      // the guild board's commissions (iq-m5-203)
@@ -195,6 +198,7 @@ import { readFor, MAIN_WORD, pctWord, swornOf, bestForAll, levelFor } from '../s
 import { SLOT_CHIPS, chipOf, chipCounts, stashGroups, upgradesWaiting, upgradeFor, first, forgeGroups, forgeList, pieceKey, anvilWords, jobName, WHO_CHIPS, whoOf, whoCounts } from './gearlists.js';      /* THE STASH and THE FORGE made clear (iq-m5-334s) */
 import { findLive, FATE_WORD } from '../sim/haul.js';
 import { epithetsOf, withEpithet } from '../sim/epithets.js';
+import { bestTitles } from '../sim/climb.js';      // titles of the Unending (R10 U8)
 import { friendsOf, friendName } from '../sim/friends.js';
 import { COATS } from '../sim/pastimes.js';
 import { TABS, TAB_WORD, CO, tabOf, barOf, titled, PATH, GUILD_TILES, GUILD_TOP, GUILD_GROUPS, guildTile, guildGroup } from './sheets.js';
@@ -855,7 +859,7 @@ export class Hud {
     this.threatChip(g, W, cy, 'hallmap'); const ey = cy - (this.threat() ? PP : 0), eh = this.eventChip(g, W, ey) || 0;
     const chipTop = eh ? ey - 1 : this.threat() ? cy - 1 : null;      // the note sits clear above the chips (iq-m5-076: the raid's note lay over them on a Pro Max)
     for (const t of this.tagHits || []) if (t.y > y0 + ph + 4 && t.y + t.h < Math.min(navY - 14, fTop)) if (String(t.id).startsWith('unit:')){ const id = t.id.slice(5), uid = /^\d+$/.test(id) ? +id : id; this.hits.push({x: t.x - 2, y: t.y - 2, w: t.w + 4, h: t.h + 4, fn: () => this.onRaidFollow && this.onRaidFollow(uid), fig: true}); } else if (String(t.id).startsWith('hallnpc:')){ const id = t.id.slice(8); this.hits.push({x: t.x - 2, y: t.y - 2, w: t.w + 4, h: t.h + 4, fn: () => { this.trophy = null; if (this.onNpc) this.onNpc(id); }, tip: 'hallPeople', fig: true}); } else if (String(t.id).startsWith('trophychest:')){ const n = +t.id.slice(12); this.hits.push({x: t.x - 2, y: t.y - 2, w: t.w + 4, h: t.h + 4, fn: () => { this.trophy = null; this.open({k: 'trophies', back: 'hallmap'}); }, tip: trophyChestTip(n), fig: true});      /* (the chest of what has no place yet: how many, and TROPHIES lists them all, iq-m5-337b) */ } else if (String(t.id).startsWith('trophy:')){ const key = t.id.slice(7); this.hits.push({x: t.x - 2, y: t.y - 2, w: t.w + 4, h: t.h + 4, fn: () => { this.trophy = this.trophy === key ? null : key; this.npc = null; }, tip: 'trophyCard', fig: true});      /* (tapped again, put away) */ } else if (String(t.id).startsWith('hero:')){ const n = t.id.slice(5); this.hits.push({x: t.x - 4, y: t.y - 4, w: t.w + 8, h: t.h + 8, fn: () => this.onFollow && this.onFollow(n), fig: true}); } else this.hits.push({x: t.x, y: t.y, w: t.w, h: t.h, fig: true, tip: t.id === 'vault' ? 'treasureRoom' : ROOMS[t.id] ? 'room:' + t.id : null, fn: () => this.open(t.id === 'vault' ? {k: 'vault', back: 'hallmap'} : t.id === 'forge' && (this.guild.rooms.forge || 0) ? {k: 'forge', back: 'hallmap'} : {k: 'room', id: t.id, back: 'hallmap'})});
-    epicAskCard(this, g, W, H, y0 + ph + 6); beastAskCard(this, g, W, H, y0 + ph + 6); if (!this.deciding) marchCard(this, g, W, H, y0 + ph + 6); this.campAskCard(g, W, H, y0 + ph + 6); this.ladderNoteCard(g, W, H, y0 + ph + 6); this.welcomeCard(g, W, H, y0 + ph + 6); if (!this.deciding) raidAskCard(this, g, W, H, y0 + ph + 6); if (!this.deciding) togetherCard(this, g, W, H, y0 + ph + 6);      // the Steward's raid or a truce (iq-m5-276); a pact offered or an ally's call (iq-m5-291)
+    finaleCard(this, g, W, H, y0 + ph + 6); epicAskCard(this, g, W, H, y0 + ph + 6); beastAskCard(this, g, W, H, y0 + ph + 6); if (!this.deciding) marchCard(this, g, W, H, y0 + ph + 6); this.campAskCard(g, W, H, y0 + ph + 6); this.ladderNoteCard(g, W, H, y0 + ph + 6); this.welcomeCard(g, W, H, y0 + ph + 6); if (!this.deciding) raidAskCard(this, g, W, H, y0 + ph + 6); if (!this.deciding) togetherCard(this, g, W, H, y0 + ph + 6);      // the Steward's raid or a truce (iq-m5-276); a pact offered or an ally's call (iq-m5-291)
     this.drawNav(g, W, H, navY); this.hits.push(...this.navHits);
     this.firstTip('hall', 'Drag to look around. Tap a hero to follow them.');
     if (this.note){ const lines = wrap(this.note.text, W - 40), tw = Math.max(...lines.map(l => textWidth(l))) + 16, th = lines.length*10 + 6, x = Math.round((W - tw)/2), ny = (chipTop != null ? chipTop - 4 : Math.min(fTop - 4, navY - 24)) - th;
@@ -1056,6 +1060,8 @@ export class Hud {
         M0 === 'steward' ? 'He answers an ally\'s call himself within the hour, and says what he chose and why.' : 'Every call from another guild waits for your answer.'); }
       { const M0 = riftsMode(G); sw('RIFTS', 'riftsMode', RIFTS_MODES.map(v => [RIFTS_WORDS[v], v, 'riftsMode']), M0, v => { setRiftsMode(G, v); },
         ({steward: 'He takes a Hollow Rift near the Company\'s level when nothing presses.', ask: 'The Company goes into a Rift only when you send it; squads still may.', never: 'Nobody from the guild goes into the Rifts, squads included.'})[M0] + (riftsOpen(G) ? '' : ' Opens at rank D.')); }
+      { const M0 = unendingMode(G); sw('THE UNENDING', 'unendingMode', UN_MODES.map(v => [UN_WORDS[v], v, 'unendingMode']), M0, v => { setUnendingMode(G, v); },      // the tower's climbs (R10, U4 A)
+        ({ask: 'The Company climbs the Unending only when you say so; so do the squads.', steward: 'He sends a free, fit squad to climb the Unending on its own; the Company still only by your word.', never: 'Nobody from the guild climbs the Unending.'})[M0] + (towerOpen(G) ? '' : ' Opens once the Unending stands.')); }
       // the squads' standing orders (iq-m5-173): the Steward's by the Charter, or the player's on the Muster board
       B.push(this.tbGo(g, 'He sets each squad\'s orders every morning, unless you do.', x + 10, w - 20, FAINT, 6, 'THE MUSTER BOARD', () => this.open({k: 'muster', prev: this.modal}), 'muster', 'muster'));
     }
@@ -1465,6 +1471,7 @@ export class Hud {
       if (sworn){ const sw = swornOf(G, n); B.push(this.tb(g, sw.length ? `Sworn friend: ${n}'s gear strikes harder beside ${sw.length > 1 ? sw.slice(0, -1).join(', ') + ' or ' + sw[sw.length - 1] : sw[0]}.` : `Sworn friend: ${n} has no close friend yet for the gear to fight beside.`, x + 10, w - 20, FAINT, 4, 'swornWho')); } }
     // more to do in every place, the second batch (iq-m5-047): the hero's local names, friends in the towns, a colt, a ship
     { const E = epithetsOf(hh); if (E.length) B.push(this.tb(g, `Known as ${E.map(e => `${withEpithet(n, e.form)} in ${(placeById(e.place) || {name: 'a place now gone'}).name}`).join('; ')}.`, x + 10, w - 20, GOLD, 4, 'epithet')); }
+    { const TT = bestTitles(hh); if (TT.length) B.push(this.tb(g, `In the Unending: ${TT.map(t => `${n} ${t.title} (${t.way === 'spire' ? 'the Spire' : 'the Roots'}, floor ${t.floor})`).join('; ')}.`, x + 10, w - 20, GOLD, 4, 'towerTitle')); }      // titles of the Unending (R10 U8)
     { const F = friendsOf(G.life, n).filter(f => placeById(f.place)); if (F.length) B.push(this.tb(g, `Friends in town: ${F.map(f => `${friendName(f)} of ${placeById(f.place).name}`).join('; ')}.`, x + 10, w - 20, FAINT, 4, 'friends')); }
     if (hh.colt) B.push(this.tb(g, `Rides out with ${hh.colt.name}, a ${COATS[hh.colt.coat] || 'dun'} colt gentled at ${(placeById(hh.colt.place) || {name: 'Thornby'}).name}.`, x + 10, w - 20, FAINT, 4, 'colt'));
     { const S = ((G.realm && G.realm.ships) || []).find(s => s.hero === n); if (S) B.push(this.tb(g, `A ship bears ${n}'s name: ${S.ship}, out of Saltmere.`, x + 10, w - 20, FAINT, 4, 'namedShip')); }
@@ -2004,6 +2011,7 @@ export class Hud {
     } else if (m.k === 'temple'){ this.templeSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'stables'){ this.stablesSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'beyond'){ beyondSheet(this, g, x, y, w, h, closeBtn);
+    } else if (m.k === 'unending'){ unendingSheet(this, g, x, y, w, h, closeBtn);      // the Unending's page (R10)
     } else if (m.k === 'hunts'){ huntsSheet(this, g, x, y, w, h, closeBtn);      // the HUNTS board (iq-m5-330, view/huntsheet.js)
     } else if (m.k === 'feed'){ this.feedSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'away'){ this.awaySheet(g, x, y, w, h, closeBtn, para);
@@ -2094,7 +2102,7 @@ export class Hud {
     if (this.sceneLive && this.scenePlace === place && !this.watchScene){ const txt = `${this.sceneLive.toUpperCase()}  ·  WATCH`, CL = wrap(txt, W - 28), ch = CL.length*10 + 4, tw = Math.min(W - 16, Math.max(...CL.map(l => textWidth(l))) + 20), x0 = 8, ry = chipTop + 2 - PP - (ch - 14);
       g.fillStyle = '#0c0a12'; g.fillRect(x0, ry - 1, tw + 2, ch + 2); g.fillStyle = '#2c2416'; g.fillRect(x0 + 1, ry, tw, ch); g.fillStyle = '#e8b04a'; g.fillRect(x0 + 1, ry, 3, ch);
       CL.forEach((l, i) => T(g, l, x0 + 8, ry + 4 + i*10, GOLD)); this.hits.push({x: x0, y: ry - 2, w: tw + 4, h: ch + 4, fn: () => { this.sceneBack = {k: 'town', place}; this.watchScene = true; this.modal = null; }}); this.tallLast(); chipTop = ry - 2; }
-    epicAskCard(this, g, W, H, y0 + ph + 6); beastAskCard(this, g, W, H, y0 + ph + 6); if (!this.deciding) marchCard(this, g, W, H, y0 + ph + 6); this.campAskCard(g, W, H, y0 + ph + 6); this.ladderNoteCard(g, W, H, y0 + ph + 6); if (!this.deciding) raidAskCard(this, g, W, H, y0 + ph + 6); if (!this.deciding) togetherCard(this, g, W, H, y0 + ph + 6);      // the Steward's raid or a truce (iq-m5-276); a pact or a call (iq-m5-291)
+    finaleCard(this, g, W, H, y0 + ph + 6); epicAskCard(this, g, W, H, y0 + ph + 6); beastAskCard(this, g, W, H, y0 + ph + 6); if (!this.deciding) marchCard(this, g, W, H, y0 + ph + 6); this.campAskCard(g, W, H, y0 + ph + 6); this.ladderNoteCard(g, W, H, y0 + ph + 6); if (!this.deciding) raidAskCard(this, g, W, H, y0 + ph + 6); if (!this.deciding) togetherCard(this, g, W, H, y0 + ph + 6);      // the Steward's raid or a truce (iq-m5-276); a pact or a call (iq-m5-291)
     this.drawNav(g, W, H, navY); this.hits.push(...this.navHits);
     this.firstTip('town', 'Tap a hero to follow them.');
     this.drawNote(g, W, Math.min(navY - 26, chipTop));
@@ -2428,19 +2436,21 @@ export class Hud {
     const m = this.modal; m.pg = m.pg || {}; const tab = m.tab || 'renown', Bd = boards(this.guild), rows = Bd[tab] || Bd.renown, me = rows.findIndex(r => r.you), meR = Bd.renown.findIndex(r => r.you);
     panel(g, x, y, w, h, 'GUILDS OF VELLMARCH'); closeBtn(); let ly = y + 12;
     const ord = n => n + (['st', 'nd', 'rd'][(n % 10) - 1] && ![11, 12, 13].includes(n % 100) ? ['st', 'nd', 'rd'][(n % 10) - 1] : 'th');
-    ly = para(`${Bd.renown.length} guilds  ·  ${this.guild.name || DEFAULT_NAME} stands ${ord(meR + 1)} by renown${tab !== 'renown' ? (me >= 0 ? `, ${ord(me + 1)} ${tab === 'deepest' ? 'by the deepest clear' : 'by the fastest clear'}` : ', not yet on this board') : ''}`, x + 10, ly, w - 44, GOLD) + 4;
+    ly = para(`${Bd.renown.length} guilds  ·  ${this.guild.name || DEFAULT_NAME} stands ${ord(meR + 1)} by renown${tab !== 'renown' ? (me >= 0 ? `, ${ord(me + 1)} ${{deepest: 'by the deepest clear', fastest: 'by the fastest clear', spire: 'up the Spire', roots: 'down the Roots'}[tab]}` : ', not yet on this board') : ''}`, x + 10, ly, w - 44, GOLD) + 4;
     { const G = this.guild, R = G.realm, ri = rankIndex(R.rank), nx = RANKS[ri + 1], ps = nx && provingSite(ri + 1), done = ps && R.sites[ps.id] && R.sites[ps.id].clears;
       ly = para(nx ? `The guild is rank ${R.rank} with ${whole(R.renown)} renown. Rank ${nx[0]} needs ${whole(nx[1])} renown (${whole(Math.max(0, nx[1] - R.renown))} to go) and a clear of ${ps.name}, the hardest Grade ${roman(ri + 1)} site${done ? ' (done)' : ''}. Each rank opens the next grade of contracts.` : `The guild is rank ${R.rank}, the highest, with ${whole(R.renown)} renown.`, x + 10, ly, w - 20, CREAM) + 6; }
     this.tabs(g, x + 10, ly, w - 20, [['renown', 'RENOWN', 'renown'], ['deepest', 'DEEPEST', 'deepestBoard'], ['fastest', 'FASTEST', 'fastestBoard']], tab, k => { m.tab = k; m.pg.ranks = -1; }); ly += 24;
+    if (Bd.tower){ this.tabs(g, x + 10, ly, w - 20, [['spire', 'THE SPIRE', 'spireBoard'], ['roots', 'THE ROOTS', 'rootsBoard']], tab, k => { m.tab = k; m.pg.ranks = -1; }); ly += 24; }      /* (the Unending's boards once it stands, a row of their own, R10 U6) */
     // columns from the right; the name takes the rest and wraps when long
     const COLS = {renown: [['RANK', 'rank', r => r.rank], ['MEMBERS', 'members', r => String(r.heroes || 0)], ['LV', 'level', r => String(r.lv)], ['RENOWN', 'renown', r => whole(r.renown)]],      // (MEMBERS: iq-m5-218, the guild growth's G5)
       deepest: [['RANK', 'rank', r => r.rank], ['GRADE', 'grade', r => r.best ? roman(r.best) : '-'], ['CLEARS', 'contract', r => whole(r.clears || 0)]],
-      fastest: [['GRADE', 'grade', r => roman(r.best)], ['MINUTES', 'fastestBoard', r => String(r.fast)]]}[tab] || [];
+      fastest: [['GRADE', 'grade', r => roman(r.best)], ['MINUTES', 'fastestBoard', r => String(r.fast)]],
+      spire: [['SEASON', 'towerSeason', r => r.season ? String(r.season) : '-'], ['ALL TIME', 'spireBoard', r => String(r.floor)]], roots: [['SEASON', 'towerSeason', r => r.season ? String(r.season) : '-'], ['ALL TIME', 'rootsBoard', r => String(r.floor)]]}[tab] || [];
     const cx = []; { let at = x + w - 10; for (let i = COLS.length - 1; i >= 0; i--){ cx[i] = at; at -= Math.max(textWidth(COLS[i][0]), 22) + 10; } }
     const nameW = cx[0] - textWidth(COLS[0][0]) - 8 - (x + 30);
     this.tipT(g, 'GUILD', x + 22, ly, FAINT, 'left', 'rivals'); COLS.forEach(([t, tip], i) => this.tipT(g, t, cx[i], ly, FAINT, 'right', tip)); ly += 11;
     if (m.pg.ranks == null) m.pg.ranks = -1;             // first open: the page with the guild on it
-    if (!rows.length){ para('No guild has a clear to measure yet.', x + 10, ly, w - 20, FAINT); this.hits.push({x, y, w, h, fn: () => {}}); return; }
+    if (!rows.length){ para(tab === 'spire' || tab === 'roots' ? 'No guild has climbed a floor of it yet.' : 'No guild has a clear to measure yet.', x + 10, ly, w - 20, FAINT); this.hits.push({x, y, w, h, fn: () => {}}); return; }
     // the guild's own place first, then the others by how they stand with it, each keeping its place on the board (iq-m5-335h, view/guildlists.js)
     const blocks = [], SCOL = {you: GOLD, Ally: GREEN, Friendly: GREEN, Neutral: FAINT, Rival: '#ffb070', Nemesis: '#ff9a8a'};
     for (const [gk, gt, gtip, L] of guildsGroups(this.guild, rows)){ blocks.push({h: 15, title: true, draw: by => { this.tipT(g, gt, x + 10, by + 3, SCOL[gk] || FAINT, 'left', gtip); T(g, String(L.length), x + w - 10, by + 3, FAINT, 'right'); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
@@ -2819,7 +2829,7 @@ export class Hud {
     if (fLast && !fUnder && !toastUp){ g.fillStyle = 'rgba(12,10,18,.75)'; g.fillRect(0, navY - fh - 2, W, fh); fl.forEach(([l, col, al], i) => { g.globalAlpha = al; T(g, l, 8, navY - fh + 3 + Math.round((fh - fl.length*10 - 8)/2) + i*10, col); }); g.globalAlpha = 1; this.hits.push({x: 0, y: navY - fh - 4, w: W, h: fh + 2, fn: () => this.open({k: 'feed', back: 'realm'}), tip: 'feed'}); }
     const chipsTop = this.hits.slice(h0).reduce((m, h) => h.y + h.h < navY - fh - 2 ? Math.min(m, h.y) : m, 1e9);
     if (sqC) this.squadCard(g, W, sqB);
-    if (!this.catchUp){ epicAskCard(this, g, W, H, cardB + 4); beastAskCard(this, g, W, H, cardB + 4); if (!this.deciding) marchCard(this, g, W, H, cardB + 4); this.campAskCard(g, W, H, cardB + 4); this.ladderNoteCard(g, W, H, cardB + 4); this.welcomeCard(g, W, H, cardB + 4); if (!this.deciding) raidAskCard(this, g, W, H, cardB + 4); if (!this.deciding) togetherCard(this, g, W, H, cardB + 4); }
+    if (!this.catchUp){ finaleCard(this, g, W, H, cardB + 4); epicAskCard(this, g, W, H, cardB + 4); beastAskCard(this, g, W, H, cardB + 4); if (!this.deciding) marchCard(this, g, W, H, cardB + 4); this.campAskCard(g, W, H, cardB + 4); this.ladderNoteCard(g, W, H, cardB + 4); this.welcomeCard(g, W, H, cardB + 4); if (!this.deciding) raidAskCard(this, g, W, H, cardB + 4); if (!this.deciding) togetherCard(this, g, W, H, cardB + 4); }
     this.drawNav(g, W, H, navY); this.hits.push(...this.navHits);
     this.drawNote(g, W, Math.min(sqC ? sqC.y - 4 : 1e9, navY - 4 - fh - CHS, chipsTop + 4, fc ? fc.y - 4 : fb ? fb.y - 4 : 1e9));      // (above a followed squad's card, and the FIND THE COMPANY button)
     if (cloud && cloud.overlay) this.cloudOverlay(g, cloud.overlay, W, H);

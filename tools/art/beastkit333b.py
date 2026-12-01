@@ -168,7 +168,7 @@ def _tex(Q, x, y, t, s, b, nx, ny):
         u = t*L/5.; return 1 if u - int(u) > .86 and b < 3 else 0
     return 0
 
-def render(m, V, W, H, ax, ay, centre=True, bottom=None, fit=False):
+def render(m, V, W, H, ax, ay, centre=True, bottom=None, fit=False, place=None):
     """the model seen through the view onto a W x H canvas whose feet are at (ax, ay); returns an RGBA image"""
     # lay it out once on a roomy canvas to find its extent, then place it with its lowest pixel on the anchor's row
     pre = _prep(m, V, 0, 0)
@@ -188,6 +188,8 @@ def render(m, V, W, H, ax, ay, centre=True, bottom=None, fit=False):
         print('  overflow', m.__dict__.get('name'), round(ys0 + oy, 1), round(xs1 - xs0 - 2, 1), 'of', W)
     ox = ax - (xs0 + xs1)/2 if centre else ax
     if m.__dict__.get('ox') is not None: ox = ax + m.ox
+    if place: ox, oy = place                                   # another model's placement (R7b: a layer cut from a figure lines up with it)
+    m.place = (ox, oy)
     Q = _prep(m, V, ox, oy)
     zb = {}; pid = {}; info = {}
     for y in range(H):
@@ -267,6 +269,13 @@ def render(m, V, W, H, ax, ay, centre=True, bottom=None, fit=False):
             if best:
                 _, r, g, b, k = best; add.append(((x, y), (int(r*k*.55 + 22), int(g*k*.5 + 14), int(b*k*.5 + 16))))
     for (x, y), c in list(col.items()) + add: im.putpixel((x, y), c + (255,))
+    if m.__dict__.get('split'):                              # the pixels of the parts in m.split (by id) taken out into m.split_im (R7b)
+        im2 = Image.new('RGBA', (W, H), (0, 0, 0, 0)); own = lambda q: q in pid and pid[q]['id'] in m.split
+        for (x, y), c in list(col.items()):
+            if own((x, y)): im2.putpixel((x, y), c + (255,))
+        for (x, y), c in add:
+            if any(own((x + dx, y + dy)) for dx, dy in ((0, 1), (1, 0), (-1, 0), (0, -1))): im2.putpixel((x, y), c + (255,))
+        m.split_im = im2
     # inner contour: where a nearer part's edge lies over a farther one by a wide depth step, a darker line on the far side
     return im
 

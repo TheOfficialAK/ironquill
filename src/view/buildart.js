@@ -493,7 +493,7 @@ function guildSpec(b, P, st, seed, h0){
   const chim = u.chim < 0 ? Math.max(2, Math.round(len/-u.chim)) : u.chim || 0;
   const SP = {kind: 'house', guild: true, w: b.w, h: b.h, svc: b.svc, seed, tier, storeys, hz, roof, ridge, steep: (u.steep || 1)*(st.steep || 1), imp: !!u.imp, poor: false,
     wall: st.wall, base: st.base, timber: false, roofMat: st.roofs[0], soot: !!u.soot, chim, big: !!u.big, bigChim: !!u.bigChim, hearth: !!u.hearth, vent: at(u.vent),
-    sign: u.sign, awning: 0, banner: at(u.banner), gallery: !!u.gallery && !worn, cupola: at(u.cupola), cote: !!u.cote, rose: at(u.rose), lancet: !!u.lancet, arched: !!u.arched,
+    spire: b.spire | 0, sign: u.sign, awning: 0, banner: at(u.banner), gallery: !!u.gallery && !worn, cupola: b.spire ? 1 : at(u.cupola), cote: !!u.cote, rose: at(u.rose), lancet: !!u.lancet, arched: !!u.arched,
     flag: !!u.flag && !worn, heavy: !!u.heavy, rough: !!u.rough, quoins: !u.rough, barred: !!u.barred, ironDoor: !!u.ironDoor, stalls: !!u.stalls, shutters: !!u.shutters,
     flowers: at(u.flowers), dormers: !!u.dormers && Math.min(b.w, b.h) >= 7, lamps: at(u.lamps), win: u.win || null, tower: null, towers: null, wide: !!u.wide, steam: false,
     shutter: GUILD_SHUTTER, bannerC: P.banner || GUILD_COLOURS, arms: P.arms || null, cond, worn, raising, stage: stage || (raising ? (raising >= .8 ? 3 : 2) : 0), retier: !raising && b.retier ? Math.max(1, Math.min(4, b.retier | 0)) : 0, snow: !!P.snow,      /* (a northern guild's hall under its country's snow, R8) */
@@ -514,7 +514,7 @@ function guildSpec(b, P, st, seed, h0){
 }
 /* the cache key for a guild building: its place, plot, use, tier, condition and how far it is raised (quarters) */
 export function guildKey(b, P){ const sp = makeSpec(b, P);
-  return (P.id || 'hall') + ':' + b.x + ',' + b.y + ':' + b.svc + ':' + b.w + 'x' + b.h + ':t' + (sp.tier || 1) + (sp.raising ? ':r' + sp.raising + 's' + sp.stage : '') + (sp.retier ? ':n' + sp.retier : '') + (sp.cond ? ':' + sp.cond : '') + ':' + (sp.doors || []).map(d => d.side + d.at).join('') + (P.banner ? ':' + P.banner.join('') : '') + (P.arms ? ':' + P.arms.div + '/' + P.arms.em : ''); }      // (the guild's livery: new colours, new banners, sim/livery.js)
+  return (P.id || 'hall') + ':' + b.x + ',' + b.y + ':' + b.svc + ':' + b.w + 'x' + b.h + ':t' + (sp.tier || 1) + (sp.spire ? ':sp' + sp.spire : '') + (sp.raising ? ':r' + sp.raising + 's' + sp.stage : '') + (sp.retier ? ':n' + sp.retier : '') + (sp.cond ? ':' + sp.cond : '') + ':' + (sp.doors || []).map(d => d.side + d.at).join('') + (P.banner ? ':' + P.banner.join('') : '') + (P.arms ? ':' + P.arms.div + '/' + P.arms.em : ''); }      // (the guild's livery: new colours, new banners, sim/livery.js)
 function tentSpec(b, P, st, seed, u, rf){
   const big = b.w*b.h >= 30, stripes = st.stripes || b.svc === 'market' || b.svc === 'tavern' || b.svc === 'stage' || b.svc === 'fortune' || b.svc === 'mummerscart' || b.svc === 'beastwagon';
   const ground = P.region === 'frostspine';
@@ -1284,7 +1284,9 @@ export function paint(sp){
         if (side === 'A') face([[xm - c + o0, ym + c, oz1], [xm - c + o1, ym + c, oz1], [xm - c + o1, ym + c, oz0], [xm - c + o0, ym + c, oz0]], (x, y, z) => fn((x - xm + c - o0)*16, z), .03);
         else face([[xm + c, ym + c - o0, oz1], [xm + c, ym + c - o1, oz1], [xm + c, ym + c - o1, oz0], [xm + c, ym + c - o0, oz0]], (x, y, z) => fn((ym + c - o0 - y)*16, z), .03); }
       face([[xm - c - .06, ym + c + .06, z1], [xm + c + .06, ym + c + .06, z1], [xm + c + .06, ym + c + .06, z1 - 1.5], [xm - c - .06, ym + c + .06, z1 - 1.5]], () => R0[0], .04);      // the cornice
-      const apex = pyramid(xm - c, ym - c, xm + c, ym + c, z1, 16 + c*4, sp.roofMat, false, .14); finial(apex, sp.tier >= 4 ? 'vane' : 'ball'); }
+      let apex = pyramid(xm - c, ym - c, xm + c, ym + c, z1, 16 + c*4, sp.roofMat, false, .14);
+      if (sp.spire){ const n = .22 + .03*sp.spire; apex = pyramid(xm - n, ym - n, xm + n, ym + n, apex[2] - 6, 14 + sp.spire*10, sp.roofMat, false, .14); }      /* (a needle spire rising from the cupola's roof, taller for each of the Spire's titles, a star at its tip, R10 U8) */
+      finial(apex, sp.spire ? 'star' : sp.tier >= 4 ? 'vane' : 'ball'); }
     if (sp.cote && sp.ridge === 'y'){ const xm = w/2, y1 = h + .02, y0 = h - .82, c = .44, z0 = Zr2 - 16, z1 = Zr2 + 10, Bz = col('#b0802e'), Bd = col('#7a5420');
       box(xm - c, y0, xm + c, y1, z0, z1, sp.wall, {open: 1});
       { const o0 = .18, o1 = c*2 - .18, oz0 = Zr2 - 2, oz1 = z1 - 2, lw = (o1 - o0)*16;
@@ -1300,6 +1302,7 @@ export function paint(sp){
   function finial(apex, kind){ const G = col('#f2c55e'), Gd = col('#b08a30'), [ax0, ay0] = P(apex[0], apex[1], apex[2]), ax = Math.round(ax0 - .5), ay = Math.round(ay0);
     for (let k = 1; k < 6; k++) setPx(ax, ay - k, k < 3 ? Gd : G);
     if (kind === 'ball'){ setPx(ax - 1, ay - 6, G); setPx(ax + 1, ay - 6, Gd); setPx(ax, ay - 7, G); setPx(ax, ay - 6, G); }
+    else if (kind === 'star'){ const W = col('#fff6d8'), Gl = col('#bcd8ff'); setPx(ax, ay - 9, W); setPx(ax, ay - 8, W); setPx(ax - 1, ay - 7, Gl); setPx(ax, ay - 7, W); setPx(ax + 1, ay - 7, Gl); setPx(ax - 2, ay - 7, Gl); setPx(ax + 2, ay - 7, Gl); setPx(ax, ay - 6, W); setPx(ax - 1, ay - 5, Gl); setPx(ax + 1, ay - 5, Gl); }      /* (the Spire's star, R10 U8) */
     else if (kind === 'cross'){ setPx(ax, ay - 6, G); setPx(ax, ay - 7, G); setPx(ax - 1, ay - 5, G); setPx(ax + 1, ay - 5, G); }
     else { for (let k = -3; k <= 3; k++) setPx(ax + k, ay - 6, k > 1 ? G : Gd); setPx(ax + 3, ay - 7, G); setPx(ax + 2, ay - 5, Gd); setPx(ax, ay - 7, G); } }
   /* the guild's banner on a pole over a tower's cap, stirring a little in the wind */

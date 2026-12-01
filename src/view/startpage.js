@@ -125,6 +125,10 @@ function softPanel(w, h){ const c = canvasOf(w, h), g = c.getContext('2d'), im =
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const d = Math.min(x + .5, w - x - .5, y + .5, h - y - .5), t = Math.min(1, d/F), a = .32*t*t*(3 - 2*t), i = (y*w + x)*4;
     im.data[i] = 12; im.data[i + 1] = 10; im.data[i + 2] = 22; im.data[i + 3] = Math.round(a*255); }
   g.putImageData(im, 0, 0); return c; }
+/* the Unending far off on the dawn's horizon: a slender pale spire banded in gold, its star lit, faint with distance */
+function towerOn(g, m){ const x = 24*m, base = 118*m; g.save(); g.globalAlpha = .82;
+  for (let y = 0; y < 62; y++){ const w = Math.max(1, Math.round((5 - y/16)*m)), yy = base - y*m; g.fillStyle = y % 10 === 9 ? '#d8b864' : y % 2 ? '#d6cede' : '#c4bcd2'; g.fillRect(x - w, yy, w, m); g.fillStyle = '#a49cb8'; g.fillRect(x, yy, w, m); }
+  g.fillStyle = '#fff6d8'; g.fillRect(x - m, base - 64*m, 2*m, 2*m); g.restore(); }
 export function drawStart(ctx, ug, dev, safeTop, bottom, dt, now){
   const S = START; buildStep(); holdStep(); const sc = S.sc;
   S.t += S.still ? 0 : dt; if (S.prev) S.cross = Math.min(1, S.cross + dt/START_TUNE.cross); if (S.cross >= 1) S.prev = null;
@@ -154,6 +158,7 @@ export function drawStart(ctx, ug, dev, safeTop, bottom, dt, now){
   cg.fillStyle = '#07060a'; cg.fillRect(0, 0, CW, CH);
   if (!sc || S.prev === 'sky') sky(); else if (S.prev) paintScene(S.prev, 1);
   if (sc) paintScene(sc, S.prev ? S.cross : 1);
+  if (sc && sc.id === 'dawn' && S.info && S.info.tower) towerOn(cg, m);      // the Unending on the horizon behind the Quarter, once it has risen (R10, FN-U1)
   ctx.drawImage(COMP.c, Math.round(-L.ox*k), Math.round(-L.oy*k), SW*k, SH*k);
   // the title, struck in the scene's own style, below the top fade
   const style = sc ? sc.title : TITLE_OF[S.pend ? S.pend.want : 'dawn'] || 'forge', B = titleImage(S.t + (S.still ? 9 : 0), style, sc && sc.flick ? sc.flick(S.t) : 1, S.still);

@@ -106,6 +106,7 @@ export const SHEETS = {
   group: {name: null, tab: null, from: ['realm', 'hunts', 'company']},
   feed: {name: 'THE REALM FEED', tab: null, from: ['realm']},
   beyond: {name: 'WATCH AGAIN', tab: null, from: ['feed']},
+  unending: {name: 'THE UNENDING', tab: 'guild', from: ['guildgroup', 'fame', 'company']},      // the tower: climbs and records (R10)
   hunts: {name: 'THE HUNTS', tab: null, from: ['guildgroup', 'company', 'realm']},      // (tab: whichever it was opened from, the Guild screen, the map or the Company's card, iq-m5-335h)      // (iq-m5-335g: the HUNTS chip on the realm card and the Company's card)      // every beast, Hollow Rift and giant, and the boss fights to watch again (iq-m5-330, view/huntsheet.js)      // the older happenings beyond the dungeon (iq-m5-192)
   request: {name: 'THE REQUEST', tab: null, from: ['realm', 'guild', 'feed', 'roster', 'finder']},
   away: {name: 'SINCE YOU LEFT', tab: null, from: ['realm']},
@@ -154,6 +155,7 @@ export const GUILD_TILES = [
   ['wall', 'THE WALL', 'What the guilds say', 'wall'],
   ['houses', 'NOBLE HOUSES', 'Favour and the crusade', 'houses'],
   ['hunts', 'HUNTS', 'Beasts, rifts, giants', 'huntBoard'],      // (iq-m5-330)
+  ['unending', 'THE UNENDING', 'The tower: climbs and records', 'unending'],      // (R10)
   ['ranks', 'OTHER GUILDS', 'Rankings and rivals', 'rivals'],
   ['allies', 'ALLIES', 'Pacts and the coalition', 'pact'],      // (iq-m5-291)
   ['tourney', 'TOURNEY', 'The Guild Tourney at Highmoor', 'tourney'],      // (iq-m5-344)
@@ -175,7 +177,7 @@ export const GUILD_TOP = ['CHARTER', 'TREASURY', 'NOTICES'];
 export const GUILD_GROUPS = [
   {id: 'recent', name: 'RECENT', line: 'Every card and note again: a no you gave can be taken up while the thing is still around', open: 'RECENT'},      // (iq-m5-334z)
   {id: 'run', name: 'RUNNING THE GUILD', line: 'Ledger, household, couriers, squads and more', tiles: ['LEDGER', 'HOUSEHOLD', 'COURIERS', 'MUSTER', 'BONDS', 'BUILD QUEUE']},
-  {id: 'world', name: 'THE WORLD', line: 'Quests, the calendar, the wall, noble houses, hunts', tiles: ['QUESTS', 'CALENDAR', 'THE WALL', 'NOBLE HOUSES', 'HUNTS']},
+  {id: 'world', name: 'THE WORLD', line: 'Quests, the calendar, the wall, noble houses, hunts, the tower', tiles: ['QUESTS', 'CALENDAR', 'THE WALL', 'NOBLE HOUSES', 'HUNTS', 'THE UNENDING']},
   {id: 'guilds', name: 'OTHER GUILDS', line: 'Rankings, allies, calls, raids and the tourney', tiles: ['OTHER GUILDS', 'ALLIES', 'CALLS', 'RAIDS', 'TOURNEY']},
   {id: 'books', name: 'COLLECTIONS', line: 'Bestiary, cabinet, deeds, fame, annals', open: 'COLLECTIONS'},
   {id: 'look', name: 'THE GUILD\'S LOOK', line: 'The name, the banner and the livery', tiles: ['BANNER', 'LIVERY']},

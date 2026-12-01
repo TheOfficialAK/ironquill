@@ -29,6 +29,7 @@ import { SHADE, SUN, contactBlob, blurA, fillPoly, hull, shadeCanvas } from '../
 import { wallArt, standArt, drawArt, standSlots, trophyFrame } from './trophy3d.js';      // trophies modelled in the room's own angle (iq-m5-337b)
 import { drawPyreBrazier, drawMount, drawStanding, drawGreatMount, drawShelf, drawPlaque, drawMountMd, drawPlaqueTrophy, drawRail, drawCase, drawTierStand, drawGateArch, drawJaw, CASE_SLOTS, STAND_SLOTS, drawShardCase, SHARD_SLOTS } from './trophyart.js';
 import { foeIngest, drawFoeFx, drawDanger, dangerRim, foeShield, foeOnHero, phoenixState, FOE_FX } from './foefx.js';
+import { towerDanger, towerAbove, towerIngest, drawTowerFx, drawAshRise } from './towerfx.js';      // the Unending's band hazards (R10 U4)
 import { affixIngest, drawAffixFx, drawAffixMarks } from './affixfx.js';
 import { emLayers, drawJasmine, drawJovane } from './emeritusart.js';      // Alastair, Master Emeritus, and his family (iq-m5-321)
 import { founderIngest, drawFounderFx } from './founderfx.js';
@@ -51,20 +52,22 @@ import { drawChasm, drawBridgeSpan, pitLook } from './pitart.js';
 import { rigDraw, ANIM, figureStill, viewFor } from './rig.js';
 import { gaitOf, depthOf, posOf, leanOf, useKey, pieceKey } from './steady.js';
 import { LIE, BED_LAY, loftCover } from './bedlay.js';      // how a sleeper lies in a bed (iq-m5-285)      // steady figures in towns, the hall and camp (iq-m5-083)
-import { GREAT_LOOK, GREAT_K, OLD_LOOK, CROWN_AT, headDrop, PROP, familyOf, GAITS, SIT_WORK, FIGHT_SLOW, FIGHT_FX } from './rigdata.js';      // the monsters' great forms and the old looks redrawn (iq-m5-080)
+import { GREAT_LOOK, GREAT_K, NATIVE, MYTH_LOOK, BIG_LOOK, LT_LOOK, R7B_LOOKS, CHAMP_LOOK, OLD_LOOK, CROWN_AT, headDrop, PROP, familyOf, GAITS, SIT_WORK, FIGHT_SLOW, FIGHT_FX } from './rigdata.js';      // the monsters' great forms and the old looks redrawn (iq-m5-080)
 import { drawRockLayer, rockLook, ROCK } from './rockart.js';
 import { UNITLIGHT, beginUnitLight, sampleFeet, notePerson, noteCover, covers as coversOne, finishUnitLight } from './unitlight.js';      // a person lit as a whole by the light where they stand (iq-m5-113)
 import { drawBarrier, drawDeepWater, drawDaisFaces, drawLever, drawSluice, drawStash, drawFloorLamp, drawWeight, EL } from './puzzleart.js';
 import { drawCell, drawShrine, drawCache, drawNpcBar } from './questart.js';
 import { floorLook } from './settinglook.js';      // a dungeon's setting's walls, floor and sky (iq-m5-067)
 import { drawWallPiece, pieceFlame } from './walldeco.js';
-import { WALLART, wallBlock, wallStyle, caveRock, wallFloor } from './wallart.js';      // dungeon walls built, not painted (iq-m5-142)
+import { WALLART, wallBlock, wallStyle, caveRock, wallFloor } from './wallart.js';
+import { ringOf, ringSectors } from './towerring.js';      // the Unending's round hall walled round (R10)      // dungeon walls built, not painted (iq-m5-142)
 import { decalsOf, propsOf, DUNDRESS } from './dundress.js';
 import { CARPET, carpetsOf, paintCarpets, isCarpetDecal } from './carpet.js';      // carpets painted into the floor (iq-m5-320)      // a dungeon's rooms dressed by its kind, view only (iq-m5-195)      // dungeon walls built, not painted (iq-m5-142)
-import { drawMythic } from './mythicart.js';
+import { drawMythicFx, drawMythic } from './mythicart.js';
 import { drawCampPieces, drawCampGlow, campLight } from './dungeoncamp.js';      // the camp inside a long dungeon (iq-m5-130)      // the mythic masters drawn by hand (iq-m5-077)
 import { drawAuraGround, drawAuraFront, drawShrine as drawLadShrine, drawStrongbox, drawScout, drawLadderFx } from './auraart.js';      // auras and the ladder's things (iq-m5-077)      // the Guild Quarter's wall pieces (iq-m5-073)
 import { boatBob } from './waterlap.js';
+import { drawCanvasWall, drawGuyRope, CANVAS_WK } from './canvaswall.js';      // tents' walls in canvas (R10)
 import { waitFrame, waitAlpha, waiting, waitPose, waitFacing, WAIT } from './waitfoes.js';      // waiting monsters: drawn by the party's own sight, idle at their posts (iq-m5-281)      // a town's boats afloat ride the water (iq-m5-209)
 export const DUN_NAME = {fight: 1/3, ease: 6};
 export const USE_FX = {life: .9, pose: 1.1};      // a thing used: the effect's life and the pose held (seconds, iq-m5-333)
@@ -120,6 +123,11 @@ function foeSeen(run, f){
   for (const h of run.heroes) if (h.alive && !h.downed && losOf(run.d, h.x, h.y, f.x, f.y)) return true;
   return false;
 }
+/* the Other Company (R10, the Mirror Dark's warden): each reflection the hero's own figure through a cold inverted ramp,
+   its eyes two points of pale light where the rig says the head is */
+function mirrorEyes(g, RG, bx, by, sc, fc, now){ const hy = Math.round(by - 21*sc), hx = Math.round(bx + fc*1.5*sc), a = .75 + Math.sin(now*5)*.2;
+  g.save(); g.globalAlpha = a; g.fillStyle = '#d8f4ff'; g.fillRect(hx, hy, Math.max(1, Math.round(sc)), 1); g.fillRect(hx + fc*Math.max(2, Math.round(2*sc)), hy, Math.max(1, Math.round(sc)), 1);
+  g.globalAlpha = a*.35; g.fillStyle = '#9fdcff'; g.fillRect(hx - 1, hy - 1, Math.round(4*sc) + 2, 3); g.restore(); }
 export function heroLayers(h){
   if (h.layers) return h.layers;                                              // an animal, or anything else drawn from its own sprite
   if (h.emeritus) return emLayers(h, gearLayers);      // Alastair: his kit, Truehold drawn where it rests, never in his hand at home (iq-m5-321)
@@ -459,6 +467,7 @@ export class WorldView {
       if (foeIngest(e, this.fx, this.nums, run)) continue;
       if (founderIngest(e, this.fx, this.nums, this.wNow)) continue;
       if (emIngest(e, this.fx, this.nums, this.wNow)) continue;      // Alastair's casts (view/emeritusfx.js)      // a founder's moment (view/founderfx.js)
+      if (towerIngest(e, this.fx)) continue;
       if (powerIngest(e, this.fx, this.nums)) continue;      // a legendary power firing (iq-m5-199, view/powerfx.js)
       if (affixIngest(e, this.fx)) continue;      // a fight affix acting (iq-m5-170, view/affixfx.js)      // a foe's move: danger to the Company, or theirs (iq-m5-098, view/foefx.js)
       if (e.type === 'dmg'){ const CA = this.casts || (this.casts = []), sk = CA.some(c => run.t - c.t < NUMS.skillFor && Math.abs(c.x - e.x) + Math.abs(c.y - e.y) < NUMS.skillNear), HD = this.dashHold;
@@ -642,9 +651,10 @@ export class WorldView {
   /* a built monster: its element's tint and glow, a champion's crown, an elite's shield */
   monOverlay(g, e, x, y, sc, now, dead, layers, fc, RG){ fc = fc || e.facing;
     const a0 = g.globalAlpha, tintAll = col => { if (RG) RG.tint(g, col); else for (const n of layers) sprTint(g, n, x, y, fc < 0, sc, col); };
-    if (e.tint && !e.downed){ g.globalAlpha = a0*.3; tintAll(e.tint); g.globalAlpha = a0; }
+    if (e.mirror && !e.downed){ g.globalAlpha = a0*.45; tintAll('#18244a'); g.globalAlpha = a0*.18; tintAll('#7fd8ff'); g.globalAlpha = a0; }      /* (the Other Company: the hero's own figure gone cold and dark, a faint mirror sheen over it, R10) */
+    else if (e.tint && !e.downed && !e.mythArt && !NATIVE[layers[0]]){ g.globalAlpha = a0*.3; tintAll(e.tint); g.globalAlpha = a0; }      /* (a mythic master's sprite carries its own colours and light, R7b) */
     if (dead) return;
-    if (e.glow) glow(g, x, y - 9*sc, 10*sc, e.glow, .22 + Math.sin(now*4 + e.id)*.05);
+    if (e.glow && !e.mythArt && !NATIVE[layers[0]]) glow(g, x, y - 9*sc, 10*sc, e.glow, .22 + Math.sin(now*4 + e.id)*.05);
     if (e.aura) drawAuraFront(g, e, x, y, sc, now);      // its aura's motes and light (iq-m5-077)
     if (e.crown){ const c = e.layers.length > 1 && !CROWN_AT[e.layers[0]] ? null : CROWN_AT[e.layers[0]] || [0, 8]; spr(g, RG && RG.view === 'back' ? 'mx_crown_bk' : 'mx_crown', x + (c ? c[0]*(fc < 0 ? -1 : 1) : 0)*sc, y + (c ? c[1] : 0)*sc, fc < 0, sc); }      // (on a beast's, a crawler's or a swarm's own head, iq-m5-080; seen from behind as the figure walks away, iq-m5-261)
     if (e.shieldMax && e.shield > 0) foeShield(g, x, y - 11*sc, 10*sc, 14*sc, now);
@@ -670,7 +680,7 @@ export class WorldView {
     if (e.gear){ const A = RG.arm; g.save(); if (A && A.rot){ g.translate(A.dx, A.dy); g.translate(A.px, A.py); g.rotate(A.rot); g.translate(-A.px, -A.py); } else if (A) g.translate(A.dx, A.dy); drawGearFx(g, e, layers, RG.x, RG.y, fc < 0, sc, now); g.restore(); }
     if (!foe && e.team === 0 && e.gear && !dead) drawSetFx(g, e, bx, by, sc, now);      // a set's motes, ring and idle air (view/setfx.js, iq-m5-305)
     { const hf = hitFlash(e, now), ha = hf != null ? hf : e.anim.hit > 0 ? Math.min(1, e.anim.hit * 5) : 0;      /* (the flash in step with the blow's drawn landing, view/weight.js, iq-m5-342) */
-      if (ha > 0){ g.globalAlpha = (dead ? .5 : 1) * ha * (e.great ? .3 : 1); RG.tint(g, '#ffffff'); g.globalAlpha = dead ? Math.max(0, 1 - this.fadeOf(e)/1.2) : 1; } }
+      if (ha > 0){ g.globalAlpha = (dead ? .5 : 1) * ha * (e.great || e.mythArt || e.bspec || e.rank === 'champion' ? .3 : 1); RG.tint(g, '#ffffff'); g.globalAlpha = dead ? Math.max(0, 1 - this.fadeOf(e)/1.2) : 1; } }
     if (e.m || e.bspec) this.monOverlay(g, e, bx, by, sc, now, dead, layers, fc, RG);
     if (e.kit && !dead) this.bossOverlay(g, e, x, y, sc, now);
     if (!foe && !dead) this.heroOverlay(g, run, e, x, y, now);
@@ -940,7 +950,7 @@ export class WorldView {
     // marked ground: the warning fills up as the hit gets closer; ash keeps burning
     const ell = (cx, cy, r) => { const [x, y] = S(cx, cy); g.beginPath(); g.ellipse(x, y, r*22.6, r*11.3, 0, 0, 7); };
     drawMarks(g, S, now);      // a grand cast's scar and the room dimming round it, on the floor under every figure and warning (view/stature.js, GR)
-    for (const z of run.zones) drawDanger(g, z, S, now, run);      // red and orange, filling before it strikes (view/foefx.js, iq-m5-098)
+    for (const z of run.zones){ drawDanger(g, z, S, now, run); towerDanger(g, z, S, now); }      // red and orange, filling before it strikes (view/foefx.js, iq-m5-098)
     // auras on the floor (iq-m5-077): each bearer stands in its own light
     for (const f of run.foes) if (f.aura && f.alive && foeOn(f)){ const [ax, ay] = S(lerp(f, 'x'), lerp(f, 'y')), fa = foeA(f); if (fa < 1){ g.save(); g.globalAlpha *= fa; } drawAuraGround(g, f, ax, ay, f.big || 1, now); if (fa < 1) g.restore(); }
     // boss auras on the floor
@@ -956,8 +966,11 @@ export class WorldView {
     if (!d.rooms) for (const tr of d.traps) if (tr.seen){ const [x, y] = S(tr.x, tr.y); add(Math.floor(tr.x) + Math.floor(tr.y) + .5, () => spr(g, 'spikes', x, y + 4)); }      /* (a seen trap off a dungeon's floor; on one, its mechanism among the buildings, view/dungates.js) */
     for (const [k, f] of nearBridge) add(k, f);
     const boxOf = (n, x, y, k = 1) => { const m = META[n]; return m ? [x - m[4]*k, y - m[5]*k, x + (m[2] - m[4])*k, y + (m[3] - m[5])*k] : null; };
+    const RG = WST && ringOf(run, d), RSEC = RG && ringSectors(RG, WST, WALL, CUT);      // the hall's ring one curved wall, not cell by cell (view/towerring.js)
+    if (RSEC){ const [hx0, hy0] = S(RG.cx, RG.cy); for (const sc of RSEC){ if (!sc.cv || !exp[Math.floor(sc.my)*d.W + Math.floor(sc.mx)]) continue; const x = hx0 + sc.ox, y = hy0 + sc.oy;
+      add(sc.key, () => g.drawImage(sc.cv, x, y), sc.back ? [x, y, x + sc.cv.width, y + sc.cv.height] : null); } }
     for (const [c, r, x, y] of cells){
-      if (isFloor(c, r) || hid && hid[r*d.W + c] || d.chasm && d.chasm[r*d.W + c]) continue;      // (a chasm's cells: its pit, drawn flat above)
+      if (isFloor(c, r) || hid && hid[r*d.W + c] || d.chasm && d.chasm[r*d.W + c] || RSEC && RG.skip[r*d.W + c]) continue;      // (a chasm's cells: its pit, drawn flat above)
       let near = false; for (let dr = -1; dr <= 1 && !near; dr++) for (let dc = -1; dc <= 1; dc++) if (isFloor(c + dc, r + dr)){ near = true; break; }
       if (!near) continue;
       const front = seenFloor(c + 1, r) || seenFloor(c, r + 1) || seenFloor(c + 1, r + 1), behind = isFloor(c - 1, r) || isFloor(c, r - 1) || isFloor(c - 1, r - 1);
@@ -965,7 +978,9 @@ export class WorldView {
       const hw = d.wk ? d.wk[r*d.W + c] : 0, tall = (LK && LK.tall) || ['iw_', 'hw_', 'hwr_', 'dw_mine_'][hw] || 'iw_', low = (LK && LK.low) || ['iws_', 'hws_', 'hwsr_', 'dws_mine_'][hw] || 'iws_';   // crypt, dressed or weathered stone, a mining town's cliff (iq-m5-085); or the setting's own (iq-m5-067)
       const bk = d.back && d.back[r*d.W + c];      // a guild building's back wall, standing (iq-m5-073: only the front walls are lowered)
       const st = d.stand && d.stand.get(r*d.W + c);      // the old seat's standing corner: tall, broken along its top (view/hallmap.js)
-      if (bk){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => { if (!(WST && wallAt(c, r, x, y - WALL, true))) spr(g, n, x, y - WALL); }, boxOf(n, x, y - WALL)); }      // (another guild's hall in its own stone, iq-m5-276)      // (faint where it hides someone, like any tall wall)
+      if (hw === CANVAS_WK && !LK){ const v = (c*7 + r*3) % 4, cut = (d.cut && d.cut[r*d.W + c]) || (OPEN && LK.cut[r*d.W + c]);      // a tent: canvas, never stone (R10); walls down, its cloth stands low
+        if (bk || (front && !behind && !cut)) add(c + r + 1, () => { drawCanvasWall(g, x, y, true, v); if (!bk) drawGuyRope(g, x, y, v); }, boxOf('iw_0', x, y - WALL)); else add(c + r + 1, () => drawCanvasWall(g, x, y, false, v), null, {ob: [x - 16, y - 24, x + 16, y + 16]}); }
+      else if (bk){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => { if (!(WST && wallAt(c, r, x, y - WALL, true))) spr(g, n, x, y - WALL); }, boxOf(n, x, y - WALL)); }      // (another guild's hall in its own stone, iq-m5-276)      // (faint where it hides someone, like any tall wall)
       else if (st){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => { if (st >= WALL) return spr(g, n, x, y - WALL); g.save(); g.beginPath(); g.moveTo(x - 16, y + 8); g.lineTo(x, y + 16); g.lineTo(x + 16, y + 8); g.lineTo(x + 16, y - 90); g.lineTo(x - 16, y - 90); g.closePath(); g.clip(); spr(g, n, x, y - st); g.restore(); }, boxOf(n, x, y - st)); }
       else if (front && !behind && ((d.cut && d.cut[r*d.W + c]) || (OPEN && LK.cut[r*d.W + c]))){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => cutWall(g, n, x, y, WST ? () => wallAt(c, r, x, y - WALL, true) : null), null, {ob: [x - 16, y - 40, x + 16, y + 16]}); }      // walls down: cut, with its capstone (iq-m5-055); a ruin under the sky, broken low (iq-m5-067)
       else if (CAVE || (LK ? LK.rock : hw === 4)){ const rv = (c*7 + r*13 + (c*r) % 5) & 7, look = CAVE || (LK && LK.rock) || d.rock || 'plain';      // natural rock: a scene's cliffs, a gallery's face, a cave's or a den's hollow (view/cliffart.js, iq-m5-116, iq-m5-142)
@@ -978,7 +993,7 @@ export class WorldView {
       const GK = giantOf(run);      // (a giant's gate stands a giant's height, iq-m5-192)
       add(c + r + .9, () => { if (GK > 1){ g.save(); g.translate(0, y + 10); g.scale(1, GK); g.translate(0, -(y + 10)); } g.fillStyle = '#2a2d36'; for (let i = -12; i <= 12; i += 4){ g.fillRect(x + i, y - 18 + Math.abs(i)*0 + 8, 2, 20); } g.fillStyle = '#6a7180'; for (let i = -12; i <= 12; i += 4) g.fillRect(x + i, y - 10, 1, 20); g.fillStyle = '#4a4f5c'; g.fillRect(x - 13, y - 8, 27, 2); if (GK > 1) g.restore(); }, null, {ob: [x - 14, y + 10 - 22*GK, x + 14, y + 12]}); }
     // wall dressing on back walls only
-    for (const dc of d.deco){ const {c, r} = dc; dc.shown = false; if (!exp[r*d.W + c] || hid && hid[r*d.W + c]) continue;
+    for (const dc of d.deco){ const {c, r} = dc; dc.shown = false; if (!exp[r*d.W + c] || hid && hid[r*d.W + c] || RSEC && RG.skip[r*d.W + c]) continue;
       const front = isFloor(c + 1, r) || isFloor(c, r + 1) || isFloor(c + 1, r + 1), behind = isFloor(c - 1, r) || isFloor(c, r - 1) || isFloor(c - 1, r - 1), bk = d.back && d.back[r*d.W + c];
       if (!bk && (!front || behind)) continue;
       dc.cut = !bk && !!((d.cut && d.cut[r*d.W + c]) || (OPEN && LK.cut[r*d.W + c]));
@@ -1161,23 +1176,26 @@ export class WorldView {
         else spr(g, e.small ? 'shadow_s' : 'shadow', x, y, false, sc);
         let bx = x, by = y;
         const mv0 = Math.hypot(e.x - e.px, e.y - e.py) > .002, moving = run.home && !e.art ? gaitOf(e, now, mv0) : mv0, rigged = ANIM.on && !e.art;      // (in a town, the hall or camp: walking by the smoothed speed, never a nudge, view/steady.js)
-        if (e.mythArt && !e.downed){ if (moving) by -= Math.abs(Math.sin(e.anim.walk*4))*1.2; if (e.anim.atk > 0) bx += fc*Math.sin(e.anim.atk/.3*Math.PI)*3;      // a mythic master, drawn by hand at its great size (view/mythicart.js)
+        if (e.mythArt && !e.downed && !(R7B_LOOKS.on && MYTH_LOOK[e.mythArt])){ if (moving) by -= Math.abs(Math.sin(e.anim.walk*4))*1.2; if (e.anim.atk > 0) bx += fc*Math.sin(e.anim.atk/.3*Math.PI)*3;      // a mythic master, drawn by hand at its great size (view/mythicart.js)
           drawMythic(g, e.mythArt, bx, by, sc, fc, now, {moving, hit: e.anim.hit, back: viewFor(e, e.x - e.px, e.y - e.py, now, moving) === 'back'});      /* (seen from behind walking up the screen, by the rig's own turn, iq-m5-261) */ if (!dead && e.aura) drawAuraFront(g, e, bx, by, sc*.9, now); if (e.kit && !dead) this.bossOverlay(g, e, x, y, sc, now); g.restore(); return; }      // the part-based rig (view/rig.js, iq-m5-065): its own steps, swings and poses
         if (rigged){ if (e.lift) by -= e.lift; if (e.leapZ) by -= Math.round(e.leapZ*22); const cr = run.qnpc === e && e.downed && run.qd && run.qd.carrier; if (cr) by -= BORNE.shoulder;      // (a captive carried over a shoulder, sim/questrun.js)
           if (VB){ if (VB.litter){ const L = e.litter, [ax, ay] = S(e.x + L.hx*.62, e.y + L.hy*.62), [qx, qy] = S(e.x - L.hx*.62, e.y - L.hy*.62), oX = bx - S(e.x, e.y)[0], oY = by - S(e.x, e.y)[1]; drawLitter(g, [ax + oX, ay + oY], [qx + oX, qy + oY], BORNE.litter); by -= BORNE.litter + 2; } else by -= BORNE.shoulder; }      // (borne off: on a litter, or over a shoulder, iq-m5-289)
-          const layers = gl ? [gl] : foe && !e.gear && !e.layers ? OLD_LOOK[e.sprite] || [e.sprite] : heroLayers(e);
+          const myth = R7B_LOOKS.on && e.mythArt && MYTH_LOOK[e.mythArt], lay0 = e.mirror ? gearLayers(e.mirror) : myth || (gl ? [gl] : foe && !e.gear && !e.layers ? OLD_LOOK[e.sprite] || [e.sprite] : heroLayers(e)), layers = foe && (R7B_LOOKS.on && (BIG_LOOK[lay0[0]] || e.lt && LT_LOOK[lay0[0]]) || e.rank === 'champion' && e.m && CHAMP_LOOK[e.m.fam]) || lay0, sp = sc*(myth ? .94 : 1)/(NATIVE[layers[0]] || 1);      /* (sp: a sprite drawn at its own size, R7b) */
           if ((e.downed || e.asleep) && e.bed){ this.sleeper(g, e, layers, S); g.restore(); return; }
           if (e.sub && !foe && !e.downed && !META['hc_' + e.sub]) subCape(g, e, bx, by, fc);      // (a path's cape is drawn as a layer now, iq-m5-082)
           const stoop = !foe && stooping(this.fx, e.id);      // stooping for a piece on the floor (view/floorloot.js)
           { const FL = globalThis.__IQ_STEADY; if (FL && FL.on) FL.u.push([e.id, fc ? 1 : 0, [x - 7*su, y - 28*su - up + 6, x + 7*su, y + 2].map(Math.round), Math.round(key*1000)/1000]); }      /* (the anti-flicker probe: facing and draw order, iq-m5-215) */
           const kit = TRV && !foe && wearsKit(e, TRV, run); if (kit) packUnder(g, e, bx, by, fc, sc);      // (from the front, the pack behind the body)
           const UZ = !foe && !moving && this.usesBy && this.usesBy.get(e.id), UP = UZ && run.t - UZ.t >= 0 && run.t - UZ.t < USE_FX.pose ? USE_POSE[UZ.k] : null;      /* (the pose of a thing just used, iq-m5-333) */
-          const RG = rigDraw(g, e, layers, bx, by, fc, sc, moving ? now : poseNow(e, now), {moving: moving && !stoop, work: stoop ? 'rummage' : UP || (WP && WP.work) || undefined, dx: e.x - e.px, dy: e.y - e.py, wx: x0, wy: y0, fight: !!run.inFight, carrying: (run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed) || (!foe && bearsNow(run, e))});
+          if (e.mirror && !dead) g.globalAlpha *= .88 + Math.sin(now*3 + e.id)*.08;      /* (the Other Company, R10: shimmering) */
+          const RG = rigDraw(g, e, layers, bx, by, fc, e.mirror ? 1.1 : sp, moving ? now : poseNow(e, now), {moving: moving && !stoop, work: stoop ? 'rummage' : UP || (WP && WP.work) || undefined, dx: e.x - e.px, dy: e.y - e.py, wx: x0, wy: y0, fight: !!run.inFight, carrying: (run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed) || (!foe && bearsNow(run, e))});
           if (kit && RG) packOver(g, e, bx, by, fc, sc, RG);
           if (RG && !foe && isCaptain(e)) captainOver(g, e, RG, fc, sc);      // a squad's captain: the sash and the plume (iq-m5-324a)
           if (RG && !foe && e.liv) liveryOver(g, e, RG, fc, sc);      // the guild's colours worn: a tabard or a favour (view/guildlivery.js, iq-m5-345)
           if (onSeat && onSeat.back && !onSeat.rest) this.seatCover(g, run, onSeat, S);      // (sat with their back to the eye on a seat with no back: its near side over their legs, iq-m5-285)
           if (FLK && !e.art) FLK.cur.push({id: e.id, k: +key.toFixed(3), fc, pose: RG ? RG.pose : null, view: RG ? RG.view : null, x: Math.round(bx), y: Math.round(by), hero: !!e.hero, name: e.name || null, work: e.anim && e.anim.work || null, doing: e.doing || null});
+          if (myth && !dead) drawMythicFx(g, e.mythArt, bx, by, sc, fc, now);      // its shards, mist and glows over the sprite (R7b)
+          if (e.mirror && RG && !dead) mirrorEyes(g, RG, bx, by, 1.1, fc, now);
           if (RG){ this.unitOver(g, run, e, foe, dead, layers, RG, bx, by, x, y, sc, fc, now); return; } }
         if (moving) by -= Math.abs(Math.sin(e.anim.walk * 5.5)) * 1.6;
         else if (e.anim.work === 'pry' || e.anim.work === 'rummage' || e.anim.work === 'browse' || e.anim.work === 'search'){ by += Math.round(Math.abs(Math.sin(now*7))*1.4); bx += fc*Math.round(Math.abs(Math.sin(now*7))); }
@@ -1194,7 +1212,7 @@ export class WorldView {
         if (e.kind === 'cage') { g.restore(); return; }
         if (pose === 'kneel' || pose === 'sit' || pose === 'low'){ const k = pose === 'sit' ? .72 : pose === 'low' ? .84 : .78; g.save(); g.translate(Math.round(bx), Math.round(by)); g.scale(1, k); for (const n of layers) spr(g, n, 0, 0, fc < 0, sc); g.restore(); }
         else { if (e.sub && !foe && !META['hc_' + e.sub]) subCape(g, e, bx, by, fc);      // a path's cape behind the hero (iq-m5-066)
-          for (const n of layers) spr(g, n, bx, by, fc < 0, sc); }
+          for (const n of layers) spr(g, n, bx, by, fc < 0, sc/(NATIVE[layers[0]] || 1)); }
         if (e.bound){ g.fillStyle = '#b08a52'; const ty = Math.round(by - 16); g.fillRect(Math.round(bx) - 5, ty, 10, 1); g.fillRect(Math.round(bx) - 5, ty + 3, 10, 1); g.fillStyle = '#7a5a32'; g.fillRect(Math.round(bx) + 4, ty, 1, 7); }      // bound where they knelt
         if (ARMS[e.anim.work]) ARMS[e.anim.work](g, Math.round(bx), Math.round(by), fc, now, sc);
         if (e.hold) e.hold(g, Math.round(bx), Math.round(by), e, now, {spr, glow});      // what they carry in a town's happening: a bucket, a lantern, a drum, a wooden sword, a rider
@@ -1412,7 +1430,8 @@ export class WorldView {
     { const P = globalThis.__IQ_LIGHT; if (P){ const ms = tLb + performance.now() - tM0; P.n++; P.ms += ms; P.max = Math.max(P.max, ms); if (P.all.length < 4000) P.all.push(ms); } }      /* tools: the light pass's time (set globalThis.__IQ_LIGHT = {n: 0, ms: 0, max: 0, all: []}) */
     if (LITDBG && LITDBG.nopost) return;      // (tools: the frame as lit, without what is drawn over the light after it)
     const overFloor = (px, py) => { const u = (px - ox)/TW, v = (py - oy)/TH, c = Math.floor((u + v)/2), r = Math.floor((v - u)/2); return isFloor(c, r) && exp[r*d.W + c]; };      // screen point to the cell under it
-    drawWeather(g, run, W, H, now, S(cx, cy), ox, oy, cells, isFloor, S, overFloor);      // the visit's weather, as felt underground (view/weather.js)
+    drawWeather(g, run, W, H, now, S(cx, cy), ox, oy, cells, isFloor, S, overFloor);
+    towerAbove(g, run, S, now); drawAshRise(g, run, W, H, now);      // the Oathstair's ash rising in a wave (view/towerfx.js)      // the visit's weather, as felt underground (view/weather.js)
     // ground hidden behind a building takes no puddles or splashes
     if (occ) for (const [c, r, x, y] of cells){ const l = colStrips.get(Math.round((x - ox)/TW)); if (!l) continue; for (const [y0, y1, k] of l) if (y + 8 >= y0 && y + 8 < y1 && c + r + 1 < k){ occ[r*d.W + c] = 1; break; } }
     // above ground: rain on open ground only, and never inside (iq-m5-076b, "never rain indoors"): a drop's streak is left
@@ -1420,7 +1439,7 @@ export class WorldView {
     if (open && run.sky) drawSky(g, run, run.sky, cells, (c, r) => isFloor(c, r) && outside(c, r) && !(occ && occ[r*d.W + c]), S, now, W, H, (px, py) => skyIndoor(px, py, ox, oy, inside));
     if (open && d.cinder) ashAir(g, cells, (c, r) => isFloor(c, r) && outside(c, r) && !(occ && occ[r*d.W + c]), S, now, W, H, (px, py) => skyIndoor(px, py, ox, oy, inside));      // the Cinder Reach's ash on the air (iq-m5-085)
     // unexplored edges fall to black, explored but unseen floor is dimmed
-    g.fillStyle = 'rgba(7,6,10,.5)';
+    g.fillStyle = RSEC ? 'rgba(7,6,10,.28)' : 'rgba(7,6,10,.5)';      /* (the Unending's round hall lit through by its band's light, R10: what is out of sight only a little dimmer) */
     for (const [c, r, x, y] of cells){ if (vis[r*d.W + c] || !isFloor(c, r)) continue; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 16, y + 8); g.lineTo(x, y + 16); g.lineTo(x - 16, y + 8); g.closePath(); g.fill(); }
 
     // ---------------- emissive on top
@@ -1486,6 +1505,7 @@ export class WorldView {
       else if (f.k === 'coins'){ const [x, y] = S(f.x, f.y); for (const [vx, vy, c] of f.parts){ const tt = Math.min(f.t, .9), px = x + vx*tt*18, py = y - 6 - (vy*tt*30 - 30*tt*tt*.9); g.globalAlpha = Math.min(1, (1 - k)*2); g.fillStyle = c < .5 ? '#f2c55e' : '#fff0a8'; g.fillRect(Math.round(px), Math.round(py), 2, 1 + (c > .8 ? 1 : 0)); } g.globalAlpha = 1; }
       else if (f.k === 'skillfx') drawSkillFx(g, f, S, run, now, LPOS);
       else if (f.k === 'foefx') drawFoeFx(g, f, S, run, now, LPOS);
+      else if (f.k === 'towerfx') drawTowerFx(g, f, S, run);
       else if (f.k === 'pickup') drawPickup(g, f, S, run, now, h => S(lerp(h, 'x'), lerp(h, 'y')));
       else if (f.k === 'classfx') drawClassFx(g, f, S, run, now);
       else if (f.k === 'afx') drawAffixFx(g, f, S, run, LPOS);

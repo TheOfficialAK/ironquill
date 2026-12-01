@@ -22,6 +22,7 @@ import { whole } from './numfmt.js';
 import { stressHour } from './stress.js';
 import { ascHour } from './ascension.js';
 import { squadOwnDay } from './ownquest.js';
+import './climb.js';      // the Unending's climbs on the epic engine (R10, FN-U3)
 import { epicHour } from './epic.js';
 import { stewardMayFit, keptFrom } from './gear.js';
 import { fitGain } from './run.js';      // the Steward fits by the card's numbers (iq-m5-170)

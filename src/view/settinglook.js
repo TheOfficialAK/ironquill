@@ -6,6 +6,7 @@
      stretch here and there, its floors paving and turf, sand or planks (view/ground.js setGroundLook), daylight by the
      clock and the sky's own weather on it;
    - underground: its stone's tone over the floor, and its own air (the ambient light the party's torch works against). */
+import { TOWER_BANDS, bandKey } from './towerdress.js';      // the Unending's bands' floor and air (R10)
 import { SETTINGS } from '../sim/settings.js';
 import { uniqueSet } from '../sim/northunique.js';
 import { META } from '../gfx/draw.js';
@@ -43,10 +44,12 @@ export function floorLook(run, d){
     L = {set: 'crypt', kind: run.where.kind, open: false, bg: null, tall: K.tall || null, low: K.low || null, rock: K.rock || null, air: K.air || null, frost: false}; if (K.floor) setGroundLook(d, {tint: K.floor}); LOOK.set(d, L); return L; }
   const US = uniqueSet(run), S2 = US ? SETTINGS[US] : S, key = S2.walls, has = META['dw_' + key + '_0'];      /* (the Deepbreak's lower floors the Mattock Kings' own, sim/northunique.js, M6.11c) */
   L = {set: US || run.where.set, open: !!S.open, bg: S.bg || null, tall: has ? 'dw_' + key + '_' : null, low: META['dws_' + key + '_0'] ? 'dws_' + key + '_' : null, air: AIR[US || run.where.set] || null, frost: !!S.frost, channel: run.where.set === 'sewer'};      // (channel: a sewer's water runs down its passages, iq-m5-116)
+  if (bandKey(run.where)){ L.open = false; L.bg = null; }      // (the Unending's halls are inside its tower, whatever their country's setting: R10)
   // under the open sky: the walls broken low, but for a standing stretch here and there (a tenth, in runs of two or three)
   if (SNOWY[run.where.set] && d.tiles) L.snow = snowOf(d, SNOWY[run.where.set]);
   if (L.open){ const cut = new Uint8Array(d.W*d.H); for (let r = 0; r < d.H; r++) for (let c = 0; c < d.W; c++) cut[r*d.W + c] = hash(c >> 1, r >> 1) < .14 && hash(c, r) < .8 ? 0 : 1; L.cut = cut;
     const fk = new Uint8Array(d.W*d.H); for (let i = 0; i < fk.length; i++) fk[i] = d.roomOf && d.roomOf[i] >= 0 ? S.fk[0] : S.fk[1]; setGroundLook(d, {fk, snow: L.snow || null}); }
   else if (S.floor) setGroundLook(d, {tint: S.floor, snow: L.snow || null});
+  { const b = bandKey(run.where), TB = b && TOWER_BANDS[b]; if (TB && !L.open){ setGroundLook(d, {tint: TB.floor, snow: L.snow || null}); L.air = TB.amb || TB.air; } }      // a band of the Unending's own floor and air (R10)
   LOOK.set(d, L); return L;
 }

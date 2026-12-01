@@ -97,6 +97,9 @@ export function fameSheet(h, g, x, y, w, ht, closeBtn){
     if (X){ B.push(head(h, g, x + 10, 'THE HOLLOW RIFTS', 'fameRifts'));
       B.push(h.tb(g, `${X.n === 1 ? 'One Rift' : `${X.n} Rifts`} closed${X.hard ? `, ${X.hard === 1 ? 'one' : X.hard} of the hardest kind` : ''}; the first ${onDay(X.first, G)}.`, x + 14, w - 24, CREAM, 2, 'fameRifts'));
       if (X.best) B.push(h.tb(g, `The hardest closed: ${X.best.site}, Grade ${ROM[X.best.grade] || X.best.grade}, ${X.best.n === 1 ? 'one condition' : `${X.best.n} conditions`}${X.best.hard ? ', the hardest kind' : ''}, ${onDay(X.best.day, G)}.`, x + 14, w - 24, CREAM, 6, 'fameRifts')); } }
+  { const Fn = G.realm && G.realm.finale; if (Fn && Fn.snap){ B.push(head(h, g, x + 10, 'THE UNENDING', 'unending'));      // the finale, watched again as it was that day (R10, FN-U1)
+    B.push(h.tbGo(g, `Every mark of the end game met ${onDay(Fn.snap.day, G)}; the Unending rose at the Ashgate.`, x + 14, w - 24, CREAM, 6, 'WATCH AGAIN', () => h.onFinale && h.onFinale(), null, 'unending')); }
+    const Lw = G.realm && G.realm.ashfall && G.realm.ashfall.last; if (Lw && Lw.won && Lw.climax){ B.push(h.tbGo(g, `The Ashfall War, won ${onDay(Lw.day, G)} before the walls of Highmoor.`, x + 14, w - 24, CREAM, 6, 'WATCH THE WAR', () => h.onWarAgain && h.onWarAgain(), null, 'ashfall')); } }
   const L = longestServed(G); if (L){ B.push(head(h, g, x + 10, 'THE LONGEST SERVED', 'fameHero')); B.push(h.tb(g, `${L.full}, ${L.served} days with the guild.`, x + 14, w - 24, CREAM, 6, 'fameHero')); }
   B.push(head(h, g, x + 10, 'THE HEROES', 'fameHero'));
   if ((F.from || 1) > 1) B.push(h.tb(g, `Contracts and masters counted since ${onDay(F.from, G)}.`, x + 14, w - 24, FAINT, 4, 'fameFrom'));

@@ -10,6 +10,7 @@
    the Company under its banner. Cosmetic only: it reads the guild, never changes it, and uses Math.random freely. */
 import { SEAT_SITES, SEAT, oldSeatPt } from '../sim/newseat.js';      // Moving the Seat
 import { drawMiraTiny } from './mira.js';      // Wren's hawk over the Company (1 Dec)
+import { spireMark } from '../sim/hallgrid.js';      // the hall's spire on its icon (R10 U8)
 import { ashOnMap } from '../sim/ashcult.js';      /* the Cult's web (iq-m5-346) */
 import { wholeSetOf } from './setfx.js';
 import { SETS as SET_TABLE } from '../sim/setdata.js';
@@ -50,7 +51,8 @@ import { mapCrossings, mapLandings, deckZ, placeStreets, siteSpot, roadNear, wat
 import { SITE_SET, SETTINGS } from '../sim/settings.js';      // the newer dungeons' pictures by their setting (iq-m5-067)      // the roads' own lines (iq-m5-067)
 import { routeNodes } from '../sim/realm.js';
 import { raidersAt, raidersAll } from '../sim/vault.js';      // the raiders on their road to the hall (iq-m5-197)
-import { drawBeastsOnMap } from './beastmap.js';      // the great beasts on the map (iq-m5-277)
+import { drawBeastsOnMap } from './beastmap.js';
+import { drawTowerOnMap } from './towermap.js';      // the Unending at the Ashgate (R10)      // the great beasts on the map (iq-m5-277)
 import { roadWorks } from '../sim/roads.js';      // the Treasury's roads, estates, ventures and livery (Treasury II)
 import { venturesOut, ventureAt } from '../sim/ventures.js';
 import { qdMarks, qdWalkers } from '../sim/questdungeons.js';
@@ -1365,7 +1367,7 @@ export class RealmMap {
     if (party && this.follow){ this.cam[0] += (party.x - this.cam[0])*.05; this.cam[1] += (party.y - this.cam[1])*.05; }
     this.clamp();
     const cIX = IX(this.cam[0], this.cam[1]), cIY = IY(this.cam[0], this.cam[1]), ox = Math.round(cIX - vw/2), oy = Math.round(cIY - vh/2);
-    odoCam(ox, oy, now); const XS = Wd.crossings, S = (x, y) => [Math.round(IX(x, y) - ox), Math.round(IY(x, y) - oy - deckZ(XS, x, y))];      // (on a bridge's deck a traveller walks on it, src/world/crossings.js deckZ)
+    odoCam(ox, oy, now); const XS = Wd.crossings, S = (x, y) => [Math.round(IX(x, y) - ox), Math.round(IY(x, y) - oy - deckZ(XS, x, y))]; this.lastS = S;      /* (kept for the finale's beats laid over the map, view/finale.js) */      // (on a bridge's deck a traveller walks on it, src/world/crossings.js deckZ)
     this.viewBox = [ox - 20, oy - 20, ox + vw + 20, oy + vh + 40]; this.vo = [ox, oy];
     c.fillStyle = '#3d5a2a'; c.fillRect(0, 0, vw, vh);
     // the chunks in view, back to front; at most a few new ones are painted each frame (the rest the next frames)
@@ -1467,7 +1469,7 @@ export class RealmMap {
       c.fillStyle = '#e2b84a'; for (let k = 0; k < 3; k++) c.fillRect(x + (k % 2), y - 6 + k*2, 1, 1); }); }
     // the guild's seat (iq-m5-036): the old seat in ruins, the hall restored, the grounds, the seat of the guild (hallStage),
     // its banners flying from the hall restored on
-    { const [x, y] = S(HALL.x, HALL.y), ri = Math.max(0, rankIndex(R.rank || 'F')), kp = A.hallSeat(hallStage(g), ri, Math.floor(t*9) % 3); c.drawImage(litOf(kp).c, x - kp.ax, y - kp.ay);
+    { const [x, y] = S(HALL.x, HALL.y), ri = Math.max(0, rankIndex(R.rank || 'F')), kp = A.hallSeat(hallStage(g), ri, Math.floor(t*9) % 3, spireMark(g)); c.drawImage(litOf(kp).c, x - kp.ax, y - kp.ay);
       for (const [fx, fy, big] of kp.flags){ const X = x + fx, Y = y + fy, L = big ? 11 : 7, fw = big ? 6 : 4, fh = big ? 4 : 3, wv = Math.floor(t*3 + fx) & 1;
         c.fillStyle = P.out; c.fillRect(X, Y - L, 1, L); c.fillStyle = '#e8c860'; c.fillRect(X, Y - L - 1, 1, 1);
         gflag(c, g, X + 1, Y - L + 1, fw, fh, wv); }
@@ -1642,6 +1644,7 @@ export class RealmMap {
     this._rivShown = 0;
     // the great beasts (iq-m5-277, the addition 28; view/beastmap.js): the beast, its shadow and trail, the farms it burned,
     // the roads it shuts and the travellers fleeing it; tapped for its card
+    drawTowerOnMap(c, S, g, t, vw, vh, {label: (x, y, text) => this.labels.push({unit: true, x, y, text, col: '#e8d8ff'})});
     drawBeastsOnMap(this, c, S, g, t, vw, vh, {hit: (x, y, u) => unitHit(this, x, y, u), walker: (look, x, y, fl, fr) => putSprite(c, A.person(look, 'walk', 'r', fr), x, y, fl, 6), label: (x, y, text) => this.labels.push({unit: true, x, y, text, col: '#ff9a8a'})});
     // raiders on the road to the hall (iq-m5-197, the user's point 7): from their guild's home, under its banner, camped by
     // the road at night; tapped for a card (view/groupsheet.js 'raiders'). Counted in the crowd budget of rival parties

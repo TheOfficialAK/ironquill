@@ -20,7 +20,8 @@ import { entrances, pickEntrance, entState } from './realm.js';
 import { planLadder, ladderRecent } from './ladder.js';
 import { heatFor, applyHeat } from './heat.js';      // the Heat dial (iq-m5-203)
 import { isRift, riftHeat, stewardRift } from './rifts.js';      // Hollow Rifts (M6.5)
-import { graidOpts } from './guildraid.js';      // guild raids of three parties (M6.5)
+import { graidOpts } from './guildraid.js';
+import { climbWaiting } from './waitroom.js';      // a climb of several guilds (R10 U6)      // guild raids of three parties (M6.5)
 import { adaptWord } from './adapt.js';      // enemies that adapt (M6.5)
 import { famsOf } from './settings.js';
 import { tideWait, hoursToLow, isAurora, auroraUp, isWound, WOUND, AURORA, lightsShow } from './northspecial.js';      // the north's specials (M6.11b)
@@ -405,6 +406,7 @@ export function tripStep(g){
     // your word (the Steward's when you are away) and for whoever was called
     if (T && T.hunt){ if (g.clock < T.hunt.end) return null; huntEnd(g, T); }
     { const Bh = R.beasts && R.beasts.hunt; if (T && Bh && Bh.dest && T.place === Bh.dest){ if (g.clock < (Bh.start || 0)){ T.readyAt = Math.max(T.readyAt || 0, Bh.start); T.why = 'waits for the squads it called'; return null; } if (huntBegin(g, T)) return null; } }
+    { const CW = climbWaiting(g); if (T && CW && T.place === CW.at && !T.hunt){ T.readyAt = Math.max(T.readyAt || 0, g.clock + HOUR); T.why = 'waits at the Foot for the climb to set out'; return null; } }      /* (a climb in the waiting room with the Company in it: it holds at the Foot till every party sets out, R10 U6) */
     { const Gt = R.beasts && R.beasts.giant; if (T && Gt && T.place === Gt.site){ if (!Gt.answer || g.clock < (Gt.start || 0)){ T.readyAt = Math.max(T.readyAt || 0, Math.max(g.clock, Gt.start || 0) + HOUR); return null; } if (giantBegin(g, T)) return null; } }
     // a fair or a camp that packs up while the Company stays there: they pack up with it and move on (found by the
     // policing engine's long run: the place vanished under them)

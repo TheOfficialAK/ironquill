@@ -120,7 +120,7 @@ export function planLadder(o){
   return plan;
 }
 /* what a plan holds, as keys for the guild's record (the variety span) */
-export const planKeys = p => !p ? {mod: [], event: [], aura: [], twist: []} : {mod: p.mods.filter(Boolean), event: p.event ? [p.event.kind || p.event] : [], aura: (p.metAuras || p.auras || []).slice(), twist: p.twist ? [p.twist.kind || p.twist] : []};
+export const planKeys = p => !p ? {mod: [], event: [], aura: [], twist: []} : {mod: p.mods.flat().filter(Boolean), event: p.event ? [p.event.kind || p.event] : [], aura: (p.metAuras || p.auras || []).slice(), twist: p.twist ? [p.twist.kind || p.twist] : []};
 export function fixLadder(g){ const R = g.realm || (g.realm = {}); const L = R.ladder || (R.ladder = {}); const D = {recent: {mod: [], event: [], aura: [], twist: []}, seen: 0, notes: [], met: {}};
   for (const k in D) if (L[k] === undefined) L[k] = D[k]; for (const k of ['mod', 'event', 'aura', 'twist']) if (!L.recent[k]) L.recent[k] = []; return L; }
 export const ladderRecent = g => (g && g.realm && g.realm.ladder && g.realm.ladder.recent) || {};

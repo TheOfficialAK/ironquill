@@ -36,7 +36,7 @@ import { grownOf } from './world/grow.js';
 import { placeById as placeOf, PLACES, WORLD_NODES as WN } from './sim/world.js';      // (a guild village's stage keys its town scene, Treasury II)
 import { ready } from './gfx/draw.js';
 import { DEPTH } from './gfx/depth.js';
-import { epicOn, epicHolds, epicDeepOpts, epicAfterDeep, epicShift, epicSceneNow, epicCard, answerCard, fixEpics, EPIC_TUNE } from './sim/epic.js';      // epic journeys (iq-m5-187)
+import { epicOn, epicHolds, climbAwayStart, climbAwayEnd, epicDeepOpts, epicAfterDeep, epicShift, epicSceneNow, epicCard, answerCard, fixEpics, EPIC_TUNE } from './sim/epic.js';      // epic journeys (iq-m5-187)
 import { newRun, step, DT, newRaid, raidStep, newScene, sceneStep, resolveScene } from './sim/run.js';
 import { floorLook } from './view/settinglook.js';
 import { propsOf } from './view/dundress.js';      // (a dungeon's view-only dressing, for its pieces in 3D under the open sky, iq-m5-216)
@@ -95,7 +95,7 @@ import { stewardDay } from './sim/steward.js';
 import { housesDay, housesHour } from './sim/houses.js';
 import { cultDay } from './sim/cult.js';
 import { nameRivals } from './sim/names.js';
-import { awayNames, companyPlace, fixCompany, placePt, nextStop } from './sim/company.js';
+import { awayNames, companyPlace, fixCompany, placePt, nextStop, setNext } from './sim/company.js';
 import { TOP_FADE, TOP_GAP, topFade } from './view/topfade.js';      // the fade at the top of the screen (iq-m5-136)
 import { squadsHour, squadPt } from './sim/squads.js';
 import { fixRelics, seedRivalRelics } from './sim/relics.js';
@@ -116,10 +116,13 @@ import { checkUpdate } from './view/update.js';      // the version as a button 
 import { START, START_TUNE, STEPS, openStart, startInfo, startStep, startDone, drawStart, startReady, startContinue, startFadeIn, uiScaleOf, holdDown, holdUp } from './view/startpage.js';      // the start page (iq-m5-088)
 import { startSummary } from './view/startinfo.js';
 import { fullHeight } from './view/screenfit.js';
-import { WAR, newWar, warStep, sampleForce } from './sim/war.js';      // the Ashfall War (AW2, AW3)
+import { WAR, newWar, warStep, sampleForce, warFromSnap } from './sim/war.js';      // the Ashfall War (AW2, AW3)
 import { WarView } from './view/warview.js';
 import { warChip } from './view/warhud.js';
-import { warOn, ashfallEnd } from './sim/ashfall.js';      // the Ashfall War in the game (AW5)      // the whole screen, to its foot (iq-m5-113)
+import { warOn, ashfallEnd } from './sim/ashfall.js';
+import { FV, openFinale, finaleFrame, finaleDown, finaleUp } from './view/finale.js';      // the finale (R10, FN-U1)
+import { finaleDue, finaleSnap, fixFinale } from './sim/finale.js';
+import { FOOT_ID } from './sim/unending.js';      // the Ashfall War in the game (AW5)      // the whole screen, to its foot (iq-m5-113)
 startDone('books');      // the game's code has loaded (src/boot.js painted the start page while it did)
 readServerClock();      // the server's time, read once while the art and fonts load (src/net/servertime.js; restore waits for it, briefly)
 
@@ -129,7 +132,7 @@ let warWatch = null;      // the Ashfall War being watched: {W, view, cam, z, ac
 /* the war under way in the save, built again from its seed and played to where it was (its ticks and the cards answered) */
 function liveWar(){ const war = guild.realm.ashfall.war, W = newWar(war.seed, war.inputs, war.mem, {}); W.replay = (war.cards || []).slice();
   while (W.tick < (war.ticks || 0) && !W.over) warStep(W); return {W, view: new WarView(), cam: [W.F.W/2, W.F.lines[0].posts[1].y], z: .6, acc: 0, live: true}; }
-function warFrame(dt){ const X = warWatch, war = X.live ? guild.realm.ashfall.war : null; X.acc += dt; let n = 0;
+function warFrame(dt){ const X = warWatch, war = X.live ? guild.realm.ashfall.war : null; X.acc += dt*(X.pace || 1); let n = 0;
   while (X.acc >= WAR.dt && n++ < 40 && !X.W.over){ warStep(X.W, {hold: !!(X.live || X.hold)}); soundWar(X.W.ev); X.acc -= WAR.dt; } if (n >= 40) X.acc = 0;
   if (war){ war.ticks = X.W.tick; war.cards = (X.W.answers || []).slice(); if (X.W.over){ const r = ashfallEnd(guild, X.W); warWatch = null; hud.note = {text: r && r.won ? 'Ashgrave the Old Flame is slain. The Ashfall War is won.' : 'The Ashfall War is lost. Ashgrave will come again.', t: 0}; saveGuild(); return; } }
   const fo = X.follow === 'ash' ? (X.W.ash.state !== 'away' ? X.W.ash : null) : X.follow && X.follow.startsWith('co:') ? X.W.cos[+X.follow.slice(3)] : null;
@@ -636,6 +639,7 @@ function beginAway(secs){
   const from = guild.clock || 0, total = lived*PACE;
   catchUp = {left: total, total, real, from, end: from + total, day0: dayNo(guild), log: [], lv0: Object.fromEntries(Object.entries(guild.heroes).map(([n, h]) => [n, h.lv])),
     gold0: guild.gold, books0: tally(guild), renown0: guild.realm.renown, rank0: guild.realm.rank, feed0: guild.realm.feed.length, rooms0: JSON.stringify(guild.rooms), heroes0: Object.keys(guild.heroes), runs0: runsN(guild)};      /* (the run cards written while away, iq-m5-290) */
+  climbAwayStart(guild);      // away mid-climb: the Company rides the lift down at the next landing and gets on with its life (R10, the user's word of 1 Dec)
   if (globalThis.__IQ_AWAY) globalThis.__IQ_AWAY.begin = {real, lived, from, end: catchUp.end, t: performance.now()};      // the policing (tools/police/away.mjs)
 }
 function awayStep(){
@@ -652,6 +656,7 @@ function awayStep(){
 }
 function finishAway(){
   const C = catchUp; catchUp = null;
+  climbAwayEnd(guild);      // (back: a floor still being played when you came back plays on, watched)
   const lv = Object.entries(guild.heroes).filter(([n, h]) => C.lv0[n] != null && h.lv > C.lv0[n]).map(([n, h]) => [n, C.lv0[n], h.lv]);
   const gone = C.heroes0.filter(n => !guild.heroes[n]), livedS = ((guild.clock || 0) - C.from)/PACE;
   guild.realm.report = {hours: (C.real || C.total/PACE)/3600, lived: livedS/3600, days: dayNo(guild) - C.day0, log: C.log, levels: lv, gold: guild.gold - C.gold0, books: since(guild, C.books0), renown: guild.realm.renown - C.renown0,
@@ -753,7 +758,7 @@ function layout(){
    follows them smoothly; let go and it eases to the nearest step where a world pixel is a whole number of screen
    pixels, so the pixel art rests crisp. The realm map starts at 2x (its old close view) and can pull back to 1x. */
 const UI_SCALE = .8, ZOOM = {scene: [.8, 3, 1], run: [.6, 3, .64], hall: [.45, 3, .8], town: [.8, 3, .8], realm: [.5, 4, 1.6], camp: [.8, 3, 1.8], bivouac: [.8, 3, 2]};      // the scenes rest at 0.8 of their old size by default; a dungeon pulls back further (0.64, iq-m5-057: the sprawl's halls, wings and chasms seen around the party)
-const zoomT = {}, zoomC = {}; for (const k in ZOOM) zoomT[k] = zoomC[k] = ZOOM[k][2];
+const zoomT = {}, zoomC = {}, zoomFree = {};      /* (zoomFree: a tool's shot past the scene's limits, __iq.zoom) */ for (const k in ZOOM) zoomT[k] = zoomC[k] = ZOOM[k][2];
 const clampZ = (mode, z) => Math.max(ZOOM[mode][0], Math.min(ZOOM[mode][1], z));
 /* zoom in quarter steps (iq-m5-333, the user): let go of a pinch and the zoom eases to the nearest quarter (0.5,
    0.75, 1, 1.25 ...) inside the scene's limits, or to the scene's own default when that is nearer; every view alike */
@@ -761,7 +766,7 @@ const ZSTEP = .25;
 const quarterZ = (mode, z) => clampZ(mode, Math.max(ZSTEP, Math.round(z / ZSTEP) * ZSTEP));
 const crispZ = (mode, z) => { const c = quarterZ(mode, z), d0 = ZOOM[mode][2]; return Math.abs(z - d0) < Math.abs(z - c) ? d0 : c; };
 function sceneScale(mode, dt){
-  if (!pinch || pinch.mode !== mode) zoomT[mode] = crispZ(mode, zoomT[mode]);
+  if ((!pinch || pinch.mode !== mode) && !zoomFree[mode]) zoomT[mode] = crispZ(mode, zoomT[mode]);
   const d = zoomT[mode] - zoomC[mode];
   if (d){ const f = focus[mode] || [dev.W/2, dev.H/2]; zoomAbout(mode, Math.abs(d) < .002 ? zoomT[mode] : zoomC[mode] + d*Math.min(1, dt*14), f[0], f[1]); }
   return dev.ws * zoomC[mode];
@@ -809,6 +814,14 @@ function frameBody(now){
   if (catchUp){ hud.guild = guild; hud.catchUp = catchUp; hud.tick(dt); ug.clearRect(0, 0, ui.width, ui.height); hud.draw(ug, run, ui.width, ui.height, safeTop, speed, cloud);
     ctx.fillStyle = '#07060a'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.imageSmoothingEnabled = false; ctx.drawImage(ui, 0, 0, ui.width * dev.us, ui.height * dev.us);
     requestAnimationFrame(frame); return; }
+  if (FV.on && !FV.views) FV.views = {      // the finale's beats drawn on the game's own views (R10; the user: pixel art, never a render)
+    realm: (cam, z, t) => { const s = dev.ws*z; fitWorld(s); const c0 = realm.cam, z0 = realm.zoom; realm.cam = cam.slice(); realm.zoom = 1; realm.sky = asMix(null);      /* (a clear sky over the finale's map) */ realm.draw(wg, guild, world.width, world.height, t); const S = realm.lastS; realm.cam = c0; realm.zoom = z0; return {c: world, s, S}; },
+    hall: (room, z, t, hour) => { const s = dev.ws*z; fitWorld(s); const c0 = guild.clock || 0, day = Math.floor(c0/DAY)*DAY; if (hour != null) guild.clock = day + hour*DAY/24;
+      try { hall.zoom = z; hall.vw = world.width; hall.vh = world.height; const co = new Set(((guild.company || {}).members) || []), out = new Set(outNames().filter(n => !co.has(n)));      /* (the Company at home for the finale, at the table) */
+        hall.sync(guild, out); const key = room + ':' + hour; if (FV.hallKey !== key){ FV.hallKey = key; for (let i = 0; i < 720; i++) hall.tick(guild, .25); } hall.tick(guild, 1/30);      /* (a minute's walk to their places first) */ const L = hall.L; if (L && L.rooms[room]){ const r = L.rooms[room]; hall.cam = [r.x + r.w/2, r.y + r.h/2]; }
+        hall.skyMix = theSky(); const hv = hall.view(); hallView.ingest(hv); hv.sky = skyAt('hall'); const nb = globalThis.__IQ_RIG_NOBUDGET; globalThis.__IQ_RIG_NOBUDGET = true; try { hallView.draw(wg, hv, 1, t); } finally { globalThis.__IQ_RIG_NOBUDGET = nb; } } finally { guild.clock = c0; } return {c: world, s}; }};      /* (every figure painted the frame it is first seen: time stands still, and a hall of strangers dressed over seconds otherwise, R10) */
+  if (FV.on){ dev.bottom = hud.bottom || 0; soundFrame({start: true, guild, saver: false}); finaleFrame(ctx, ug, dev, dt); if (!FV.on) finaleDone(); requestAnimationFrame(frame); return; }      // the finale: time stands still while it plays (R10, FN-U1)
+  if (finaleDue(guild) && !hud.war && !hud.watchScene && !(live() && hud.mode === 'run' && !(run && run.result)) && !hud.deciding) startFinale(false);      // at the next quiet moment (U2 A)
   hallTime();
   // paused (speed 0 in the header's speed box; the user's point 7): the whole game stands still, not only the clock: the
   // scenes' people, carts, animals, bubbles, effects, clouds, weather and fire are drawn frozen at the moment of pausing.
@@ -852,6 +865,7 @@ function frameBody(now){
   const s = sceneScale(mode, dt), k = s / dev.us; fitWorld(s); dev.s = s;
   if (mode !== 'hall' && raidAgain){ raidAgain = null; raidRun = null; hud.raidAgain = null; }      // a replay ends when the hall is left (iq-m5-136)
   if (!warWatch && warOn(guild) && !catchUp){ warWatch = liveWar(); hud.warShown = true; }
+  if (warWatch && warWatch.replay && (hud.warShown === false || (warWatch.W.over && (warWatch.overAt = warWatch.overAt || performance.now()) && performance.now() - warWatch.overAt > 8000))){ warWatch = null; hud.warShown = false; }      // the war watched again ends with its battle (R10)
   hud.war = warWatch && hud.warShown !== false ? warWatch : null;
   if (hud.war){ warFrame(vdt*speed); hud.tagHits = []; }      // the Ashfall War watched (AW2 to AW4, sim/war.js, view/warview.js)
   else if (mode === 'hall'){                                       // the hall: the heroes at home, in the rooms you have built
@@ -951,6 +965,12 @@ function paceAfter(mode){
 }
 /* a frame of the start page: the account's state, time away settled step by step (its share of the bar), the card from
    the save as it stands; nothing of the game is drawn behind it, and the game's clock waits */
+/* the finale (R10, FN-U1): the screen as it was held for its first beat; a replay from the Hall of Fame shows the guild as it
+   was that day (sim/finale.js finaleSnap) */
+function startFinale(replay){ const F = fixFinale(guild), snap = replay ? F && F.snap : finaleSnap(guild, startSummary(guild)); if (!snap) return false;
+  let shot = null; try { shot = document.createElement('canvas'); shot.width = canvas.width; shot.height = canvas.height; shot.getContext('2d').drawImage(canvas, 0, 0); } catch (e) { shot = null; }
+  openFinale(snap, replay, shot, guild); hud.modal = null; return true; }
+function finaleDone(){ if (!FV.replay) saveGuild(); hud.open({k: 'realm'}); }
 function startFrame(dt, now){
   if (!START.test) START.saves = {cur: saveSummary(guild), other: guild.other || null, go: swapGuilds};      // (iq-m5-223) the two saves on the start page
   if (!START.test) START.gate = cloud.gate ? {on: true, hold: cloud.holdWord, mode: cloud.mode, busy: cloud.mode === 'connecting' || !!cloud.signingIn, signingIn: !!cloud.signingIn, error: cloud.lastError || '', signIn: () => cloud.signIn(), retry: () => cloud.retry()} : null;
@@ -1052,6 +1072,7 @@ const focus = {};               // the last pinch's centre, per mode: the releas
 let holdT = 0;
 function press(ev){
   if (!SV.lock && !SV.released) keepAwake();      // the first touch, the start page's too, holds the screen awake (iq-m5-297)
+  if (FV.on){ finaleDown(ev.clientX * dev.dpr / dev.us, ev.clientY * dev.dpr / dev.us); try { canvas.setPointerCapture(ev.pointerId); } catch (e) {} ev.preventDefault(); return; }      // the finale's SKIP (R10)
   if (START.on){ const hx = ev.clientX * dev.dpr / dev.us, hy = ev.clientY * dev.dpr / dev.us; if (holdDown(hx, hy)){ try { canvas.setPointerCapture(ev.pointerId); } catch (e) {} ev.preventDefault(); return; } }      // (iq-m5-223) the hold that confirms a new game or a switch
   if (!START.on && (touched(performance.now()) || SV.swallow)){ ev.preventDefault(); return; }      // a touch on the screensaver wakes the screen and does nothing else (iq-m5-203)
   if (!START.on && hud.holdDown(ev.clientX * dev.dpr / dev.us, ev.clientY * dev.dpr / dev.us)){ try { canvas.setPointerCapture(ev.pointerId); } catch (e) {} pts.delete(ev.pointerId); drag = null; ev.preventDefault(); return; }      /* (iq-m5-280) a button held to confirm: DISMISS on a hero's page */
@@ -1090,9 +1111,10 @@ function move(ev){
   if (drag.moved > 6 && hud.followSquad && hud.modal && hud.modal.k === 'realm') hud.followSquad = null;      // and of the squad
 }
 /* a finger the browser took over (a system gesture): forget it, and end any pinch */
-function cancel(ev){ if (START.on) holdUp(); else hud.holdUp(); clearTimeout(holdT); if (drag && drag.scroll) hud.scrollFling(); pts.delete(ev.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) drag = null; }
+function cancel(ev){ finaleUp(); if (START.on) holdUp(); else hud.holdUp(); clearTimeout(holdT); if (drag && drag.scroll) hud.scrollFling(); pts.delete(ev.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) drag = null; }
 function tap(ev){
   if (SV.swallow){ SV.swallow = false; pts.clear(); pinch = null; drag = null; ev.preventDefault(); return; }      // the touch that woke the screen
+  if (FV.on){ finaleUp(); pts.clear(); pinch = null; drag = null; ev.preventDefault(); return; }
   if (START.on && holdUp()){ pts.delete(ev.pointerId); ev.preventDefault(); return; }      // (lifted: the hold ends; held long enough, it already went)
   if (!START.on && hud.holdUp()){ pts.delete(ev.pointerId); drag = null; ev.preventDefault(); return; }      /* (lifted: the hold ends; held long enough, it already went, iq-m5-280) */
   if (START.on){ pts.delete(ev.pointerId); pinch = null; drag = null; const t = ev.changedTouches ? ev.changedTouches[0] : ev, x = t.clientX * dev.dpr / dev.us, y = t.clientY * dev.dpr / dev.us;      // the start page: its buttons only
@@ -1178,6 +1200,12 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
     if (I.worth){ hud.npc = {id}; if (next) hall.cam = [w.x, w.y]; } else { hud.npc = null; w.nameUntil = now + 3.5; } };
   hud.onWatchBeyond = e => watchBeyond(e);
   hud.onWatchBoss = e => watchBoss(e);
+  hud.onFinale = () => startFinale(true);
+  hud.onWarAgain = () => { const L = ((guild.realm.ashfall || {}).last) || {}, C = L.climax; if (!C || !C.snap || warOn(guild)) return false;      // WATCH THE WAR AGAIN: the climax only, from Ashgrave's unbinding to his fall, a minute or two (R10)
+    const W = warFromSnap(C.snap, {}); W.replay = (C.cards || []).slice(); const secs = (C.n || 0)*WAR.dt;
+    warWatch = {W, view: new WarView(), cam: [W.ash.x, W.ash.y], z: .9, acc: 0, live: false, hold: true, replay: true, follow: 'ash', pace: Math.max(1, secs/100)}; hud.modal = null; hud.tabTo && hud.tabTo('company'); hud.warShown = true; return true; };
+  hud.onTower = () => { const listed = placeOf(FOOT_ID), ok = listed && setNext(guild, FOOT_ID); hud.glideTo(listed ? FOOT_ID : 'ashgate');      // GO TO THE TOWER: the Foot the Company's next stop (R10, FN-U2)
+    hud.note = {text: ok ? 'The Company makes for the Foot of the Unending once it has rested.' : 'The Keepers are still pitching their lodge at the tower\'s foot; the Foot opens tomorrow.', t: 0}; };
   hud.onWatchBout = id => watchBout(id);      // a bout of the Guild Tourney from its feed line: live while fought, else again (iq-m5-349)      // a boss fight watched again from the HUNTS board (iq-m5-330)
   hud.onWatchRaid = at => watchRaid(at);
   // the version as a button (iq-m5-241, view/update.js): a newer build saved into, then reloaded; never while time away
@@ -1221,7 +1249,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
     get catching(){ return catchUp; }, get clock(){ return CLOCK; }, get sceneRun(){ return sceneRun; }, get campPace(){ return campPace(); },      /* (the clock's pace now: 1 while a scene is watched, iq-m5-289) */ get sceneShown(){ return sceneView(); }, get sceneCam(){ return sceneCam; }, get raidRun(){ return raidRun; },      // (time away being settled, a road scene and a raid under way: tools/awaycheck.cjs, savecompat, firstrun132, startperf; iq-m5-132 had put them inside the comment above, so they were gone)
     // the light (view/lightcast.js): on = stopped by walls, soft = the soft light (off: the old banded pools)
     lightcast: async (on, soft) => { const {LIGHTCAST} = await import('./view/lightcast.js'); if (on != null) LIGHTCAST.on = !!on; if (soft != null) LIGHTCAST.soft = !!soft; return Object.assign({}, LIGHTCAST); },
-    zoom: (z, mode) => { const m = mode || hud.mode; if (z != null) zoomT[m] = clampZ(m, z); return zoomC[m]; },
+    zoom: (z, mode, free) => { const m = mode || hud.mode; if (z != null){ zoomFree[m] = !!free; zoomT[m] = free ? z : clampZ(m, z); } return zoomC[m]; },      /* (free: past the scene's limits, for the tools' shots) */
     // test harness: scouts from the strongest raider in the band now, the raid an hour later (uiaudit, screenshots)
     raidSoon: hours => { const R = fixVault(guild), q = guild.realm.rivals.list.filter(z => z.alive && !z.trip && z.heroes.length >= 3).sort((a, b) => (a.style === 'raider' ? -1 : 1) - (b.style === 'raider' ? -1 : 1))[0];
       R.protectUntil = 0; R.live = null; R.plan = {by: q.id, name: q.name, cols: q.banner.cols, at: guild.clock + (hours ?? 1)*DAY/24, seen: guild.clock, tries: 0}; raidRoad(guild, q, R.plan); return R.plan; },      // (their road from home, iq-m5-197)

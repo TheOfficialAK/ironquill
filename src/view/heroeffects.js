@@ -78,7 +78,7 @@ export function effectsOf(run, h){
   if (h.stunT > t) add('stun', h.stunT - t, {from: 'a heavy blow'});
   if (h.dimT > t) add('dim', h.dimT - t, {from: 'ash on the air'});
   if (h.shaken) add('shaken', null, {from: 'stress at the breaking point'});
-  if (run.lad && run.lad.mod === 'cursed' && MODS.cursed) add('cursed', null, {from: 'an old curse on the floor'});
+  if (run.lad && (run.lad.mods || [run.lad.mod]).includes('cursed') && MODS.cursed) add('cursed', null, {from: 'an old curse on the floor'});
   if ((h.rotAura || 0) > t) add('sick', null, {from: 'a rot-cloaked foe'});
   if (h.rot && h.rot.t > 0) add('rot', h.rot.t, {from: 'a master\'s Grave Rot'});
   for (const f of run.foes || []) if (f.alive && f.team === 1 && calledOf(run, f, [h])){ const c = run.tac.mcalls[f.id]; add('marked', c.until - t, {from: f.name || 'a master'}); break; }

@@ -319,6 +319,7 @@ export function warStep(W, o){
   fight(W); engines(W); ashAct(W); strike(W);
   if (W.ash.state === 'land' && !strikers(W).length && W.strike != null){ W.strike = null; }
   endCheck(W);
+  if (!W.snap && W.ash.state === 'unbinding') W.snap = warSnap(W);      // the climax kept as it begins (WATCH THE WAR AGAIN)
   return W;
 }
 function lullTick(W){ const dt = WAR.dt;
@@ -336,6 +337,14 @@ function endCheck(W){
 function say(W, k, o){ W.log.push(Object.assign({t: W.t, k}, o)); if (W.log.length > 400) W.log.shift(); }
 function ev(W, k, a, b){ W.ev.push({k, ax: a.x, ay: a.y, bx: b ? b.x : a.x, by: b ? b.y : a.y}); }
 
+/* the climax kept (R10; the user: WATCH THE WAR AGAIN plays only Ashgrave's last phase): the war's state taken as the Old
+   Flame begins to unbind, small (the field is laid again from the seed, the words and the moment's events left out, each
+   company's foe kept as its id), and stepped from there to his fall with the cards answered as they were */
+const SNAP_SKIP = new Set(['F', 'r', 'ev', 'log', 'replay', 'snap']);
+export function warSnap(W){ const o = {}; for (const k in W) if (!SNAP_SKIP.has(k)) o[k] = W[k];
+  const s = JSON.parse(JSON.stringify(o, (k, v) => k === 'foe' && v && typeof v === 'object' ? {$: W.host.includes(v) ? 'host' : 'cos', id: v.id} : v)); s.rstate = W.r.state(); return s; }
+export function warFromSnap(S, land){ const W = JSON.parse(JSON.stringify(S)); W.F = buildWarField(W.seed, land || {}); W.r = rng(W.rs); W.r.setState(S.rstate); delete W.rstate; W.ev = []; W.log = [];
+  for (const L of [W.host, W.cos]) for (const u of L) if (u.foe && u.foe.$) u.foe = W[u.foe.$].find(q => q.id === u.foe.id) || null; return W; }
 /* run a war to its end with nobody at the cards (the tools, a check): the Steward answers every card */
 export function playWar(seed, inputs, mem, land, until){ const W = newWar(seed, inputs, mem, land); let n = 0; while (!W.over && n++ < (until || 40000)) warStep(W); return W; }
 

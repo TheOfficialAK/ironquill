@@ -17,10 +17,11 @@
    cave, a den and a dig's raw hollows keep the natural rock (view/cliffart.js).
    Cheap: each block painted once into a cached canvas keyed by its look, its place in a four-block repeat, its
    dressing and its fixture, then drawn as a sprite was. View only: nothing here touches the run. */
+import { TOWER_WALLS, bandKey } from './towerdress.js';      // the Unending's bands' own stone (R10)
 import { PixelLru } from '../gfx/lru.js';
 
 export const WALLART = {on: true, budget: 3, left: 3};      // on false brings back the old wall sprites (tools: before and after from the same frame); budget: the milliseconds a frame may spend painting new blocks (the rest drawn as the old sprites until a later frame, world.js resets left)
-const W = 32, TOP = 16, PER = 4;        // a block's width, its diamond top, the bond's repeat in blocks
+const W = 32, TOP0 = 16, PER = 4;        // a block's width, its diamond top, the bond's repeat in blocks
 const hx = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const hh = (a, b, c, d) => { let h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(c | 0, 1274126177) + Math.imul(d | 0, 2246822519)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0)/4294967296; };
 const mod = (a, n) => ((a % n) + n) % n;
@@ -69,6 +70,7 @@ export const STYLES = {
   seacave:  {ramp: ['#8a9aa0', '#6a7a82', '#4e5c66', '#36424c', '#222c34'], rock: true, moss: .65, tide: true, damp: .6, fx: {shell: 2}, fp: .14},
   lightsring: {ramp: ['#d8dcd6', '#b0b6b2', '#8a908e', '#666c6e', '#44484e'], ch: 14, bl: [12, 18], lichen: .7, rime: true, cracks: .55, chips: .35, seams: .4, seamCol: [[220, 255, 220], [110, 230, 170], 'rgba(120,240,190,.28)'], fx: {carve: 2}},
 };
+Object.assign(STYLES, TOWER_WALLS);
 /* a northern place's inner walls by its style (src/world/rules.js PLACE_STYLE) */
 export const NORTH_WALL = {fellstown: 'fellwall', fells: 'fellwall', fellslate: 'fellwall', refuge: 'fellwall', cloister: 'fellwall', rime: 'logwall', trapper: 'logwall', lodge: 'logwall',
   stockade: 'logwall', hollow: 'logwall', raft: 'logwall', boom: 'logwall', amber: 'tarplank', stave: 'tarplank', glasswork: 'redwall', redstone: 'redwall', whalebone: 'sodwall', weald: 'weald'};
@@ -83,6 +85,7 @@ export const builtWalls = (set, walls) => !!(BY_WALLS[walls] || EPIC_WALL[set]);
 export function wallStyle(where, setWalls){
   if (!where) return 'crypt';
   if (where.rift) return 'rift';      // a Hollow Rift's own stone (M6.5)
+  { const b = bandKey(where); if (b && STYLES['tw_' + b]) return 'tw_' + b; }      // a band of the Unending (view/towerdress.js)
   if (where.set && where.set !== 'crypt') return BY_WALLS[setWalls] || EPIC_WALL[where.set] || null;
   const k = where.kind, t = where.terrain;
   if (k === 'barrow' || k === 'cave' || k === 'den') return null;
@@ -133,8 +136,8 @@ export function fixtureAt(style, c, r, faceL, faceR, fixAt){
 }
 
 /* ---------------------------------------------------------------- the painting */
-function paint(S, style, pc, pr, h, dress, fx){
-  const H = TOP + h, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+function paint(S, style, pc, pr, h, dress, fx, flat){
+  const TOP = flat ? 0 : TOP0, H = TOP + h, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const g = cv.getContext('2d'), img = g.createImageData(W, H), px = img.data, R = S.ramp.map(hx), MORT = S.mortar ? hx(S.mortar) : R[4];
   const solid = new Uint8Array(W*H), glow = new Uint8Array(W*H);
   const put = (x, y, col, a = 255) => { if (x < 0 || y < 0 || x >= W || y >= H) return; const o = (y*W + x)*4; px[o] = col[0]; px[o + 1] = col[1]; px[o + 2] = col[2]; px[o + 3] = a; solid[y*W + x] = 1; };
@@ -143,9 +146,9 @@ function paint(S, style, pc, pr, h, dress, fx){
   const tone = i => R[Math.max(0, Math.min(4, i))];
   const sd = style.length*131 + dress*977;
   // where each face pixel lies: face, u along the wall's run (counted in the run, so the bond carries on), v up from the foot
-  const faceOf = (x, y) => { if (x < 16){ const top = 8 + x*.5, v = top + h - (y + .5); if (y + .5 >= top && v >= 0) return {f: 'L', u: pc*16 + x, lu: x, v, k: y + .5 - top}; return null; }
+  const faceOf = flat ? (x, y) => { const v = h - (y + .5); return v >= 0 ? {f: 'L', u: flat.u0 + x, lu: x, v, k: y + .5} : null; } : (x, y) => { if (x < 16){ const top = 8 + x*.5, v = top + h - (y + .5); if (y + .5 >= top && v >= 0) return {f: 'L', u: pc*16 + x, lu: x, v, k: y + .5 - top}; return null; }
     const top = 16 - (x - 16)*.5, v = top + h - (y + .5); if (y + .5 >= top - .5 && v >= -.5) return {f: 'R', u: mod(-pr, PER)*16 + (x - 16), lu: x - 16, v: Math.max(0, v), k: y + 1 - top}; return null; };
-  const RUN = PER*16;
+  const RUN = flat ? flat.run : PER*16;
   // the joints along a course: lengths drawn by the course and the face, summing to the repeat
   const jcache = new Map();
   const joints = (f, course) => { const key = f + course; let J = jcache.get(key); if (J) return J; J = []; let u = Math.floor(hh(course, f === 'L' ? 1 : 2, 3, style.length)*S.bl[1]);
@@ -203,11 +206,11 @@ function paint(S, style, pc, pr, h, dress, fx){
     put(x, y, col);
   }
   // the arris at the front corner: the lit face's last column worn bright, now and then chipped
-  for (let y = 0; y < H; y++){ const x = 15; if (!solid[y*W + x] || y < 16) continue; const F = faceOf(x, y); if (!F) continue; const c0 = get(x, y);
+  if (!flat) for (let y = 0; y < H; y++){ const x = 15; if (!solid[y*W + x] || y < 16) continue; const F = faceOf(x, y); if (!F) continue; const c0 = get(x, y);
     put(x, y, hh(y, dress, 73, 1) < .12 ? mix(MORT, R[3], .3) : mix(c0, R[0], .22)); }
 
   // ---- the top: coping stones seen from above, the back rim lit, the front lip in shade
-  for (let y = 0; y < TOP; y++) for (let x = 0; x < W; x++){ const e = Math.abs(x + .5 - 16)/16 + Math.abs(y + .5 - 8)/8; if (e > 1) continue;
+  if (!flat) for (let y = 0; y < TOP; y++) for (let x = 0; x < W; x++){ const e = Math.abs(x + .5 - 16)/16 + Math.abs(y + .5 - 8)/8; if (e > 1) continue;
     const back = y < 8 || (y < 9 && Math.abs(x + .5 - 16) > 14), rim = e > .86;
     let col;
     // (the coping: a stone or two to a block, laid along the wall, a joint across it where the blocks meet; a little wear)
@@ -217,16 +220,16 @@ function paint(S, style, pc, pr, h, dress, fx){
       if (Math.abs(x + 2*y - 32) < 1) col = R[4]; }
     if (rim && !back) col = R[3];
     put(x, y, col); }
-  for (let x = 0; x < 16; x++){ put(x, Math.floor(8 - x*.5), R[1]); put(31 - x, Math.floor(8 - x*.5), R[2]); }      // the back rim, lit
-  for (let x = 0; x < 16; x++) put(x, Math.floor(8 + x*.5), mix(R[0], [255, 250, 240], .12));      // the lit edge where top meets the lit face
-  for (let x = 16; x < 32; x++) put(x, Math.floor(16 - (x - 15)*.5), R[2]);
+  if (!flat) for (let x = 0; x < 16; x++){ put(x, Math.floor(8 - x*.5), R[1]); put(31 - x, Math.floor(8 - x*.5), R[2]); }      // the back rim, lit
+  if (!flat) for (let x = 0; x < 16; x++) put(x, Math.floor(8 + x*.5), mix(R[0], [255, 250, 240], .12));      // the lit edge where top meets the lit face
+  if (!flat) for (let x = 16; x < 32; x++) put(x, Math.floor(16 - (x - 15)*.5), R[2]);
 
   const faces = []; for (let y = TOP; y < H; y++) for (let x = 0; x < W; x++) if (solid[y*W + x]){ const F = faceOf(x, y); if (F) faces.push([x, y, F]); }
   const pick = s => faces.length ? faces[Math.floor(hh(s, dress, 91, style.length)*faces.length)] : null;
   const ON = (x, y) => x >= 0 && y >= 0 && x < W && y < H && solid[y*W + x] && y >= TOP - 2;
   const tint = (x, y, to, k) => { if (!ON(x, y)) return; put(x, y, mix(get(x, y), to, k)); };
-  const foot = x => x < 16 ? Math.floor(8 + x*.5 + h) : Math.floor(16 - (x - 16)*.5 + h);
-  const topY = x => x < 16 ? Math.ceil(8 + x*.5) : Math.ceil(16 - (x - 15)*.5);
+  const foot = flat ? () => h : x => x < 16 ? Math.floor(8 + x*.5 + h) : Math.floor(16 - (x - 16)*.5 + h);
+  const topY = flat ? () => 0 : x => x < 16 ? Math.ceil(8 + x*.5) : Math.ceil(16 - (x - 15)*.5);
   if (h > 10){
     // damp running down from a joint, darker where it starts
     const nd = Math.round((S.damp || 0)*3*(dress === 3 ? 1.5 : 1));
@@ -263,23 +266,66 @@ function paint(S, style, pc, pr, h, dress, fx){
     // the floor's grime at the foot, a step up the wall
     for (let x = 0; x < W; x++){ const y = foot(x); if (hh(x, dress, 197, 1) < .45) tint(x, y - 1, [40, 34, 30], .35); }
   }
-  if (fx) fixture(fx, S, style, h, faceOf, ON, put, get, mix, tint, R, MORT, glow, dress);
+  if (fx) fixture(fx, S, style, h, faceOf, ON, put, get, mix, tint, R, MORT, glow, dress, flat);
   g.putImageData(img, 0, 0);
   // embers and glow-moss light themselves (drawn bright over the stone)
   if (S.ember || S.glowmoss || S.lampglow || S.seams || S.fxGlow){ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (glow[y*W + x]){ g.fillStyle = glow[y*W + x] === 3 ? (S.seamCol || [0, 0, 'rgba(255,170,60,.28)'])[2] : glow[y*W + x] === 2 ? 'rgba(190,120,255,.3)' : 'rgba(255,140,50,.25)'; g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3); } }
   return cv;
 }
 
+/* a flat run of wall (the Unending's round hall, view/towerring.js): tile k of a strip `run` px long, 32 px wide and h
+   high, its courses carried on from tile to tile and round to the start; a fixture {k, f: 'L'} in its middle or none */
+export function ringTile(style, k, run, h, fx){ const S = STYLES[style]; if (!S) return null; const key = 'ring' + style + k + ':' + run + (fx ? fx.k : '');
+  const got = CACHE.get(key); if (got !== undefined) return got; return CACHE.set(key, paint(S, style, 0, 0, h, Math.floor(hh(k, run, 5, 7)*4), fx, {u0: k*W, run})); }
+export const fixtureKinds = style => Object.entries((STYLES[style] || {}).fx || {});
+export const ringHash = hh;
+
+/* the Unending's bands' devices (R10), 7 by 7, read top row first: carved into their walls' emblem panels */
+const EMBLEMS = {
+  flame: ['...#...', '..##...', '..###..', '.####..', '.#####.', '#######', '.#####.'], bell: ['..###..', '.#####.', '.#####.', '.#####.', '#######', '...#...', '.......'],
+  leaf: ['...#...', '..###..', '.#####.', '.##.##.', '..###..', '...#...', '...#...'], star: ['...#...', '...#...', '#######', '.#####.', '..###..', '.##.##.', '##...##'],
+  bolt: ['...##..', '..##...', '.#####.', '...##..', '..##...', '.##....', '#......'], flake: ['...#...', '#..#..#', '.#.#.#.', '###.###', '.#.#.#.', '#..#..#', '...#...'],
+  gear: ['.#.#.#.', '#######', '.##.##.', '###.###', '.##.##.', '#######', '.#.#.#.'], chain: ['.##....', '#..#...', '.####..', '...#..#', '...####', '.....#.', '.......'],
+  sun: ['#..#..#', '.#.#.#.', '..###..', '###.###', '..###..', '.#.#.#.', '#..#..#'], crown: ['#..#..#', '#.###.#', '#######', '#######', '.#####.', '.......', '.......'],
+  hammer: ['#####..', '#####..', '..#....', '..#....', '..#....', '..#....', '..#....'], root: ['...#...', '..###..', '.#.#.#.', '#..#..#', '..#.#..', '.#...#.', '#.....#'],
+  wave: ['.......', '.##..##', '#..##..', '.......', '.##..##', '#..##..', '.......'], skull: ['.#####.', '#######', '#.###.#', '#######', '.##.##.', '.#.#.#.', '.......'],
+  eye: ['.......', '..###..', '.#...#.', '#..#..#', '.#...#.', '..###..', '.......'], rib: ['#.....#', '.#...#.', '#.#.#.#', '.#.#.#.', '#.#.#.#', '.#...#.', '#.....#'],
+  moon: ['..###..', '.##....', '##.....', '##.....', '##.....', '.##....', '..###..'], heart: ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...', '.......']};
 /* a fixture on face f, about chest height, made as the thing is made */
-function fixture(fx, S, style, h, faceOf, ON, put, get, mix, tint, R, MORT, glow, dress){
+function fixture(fx, S, style, h, faceOf, ON, put, get, mix, tint, R, MORT, glow, dress, flat){
   const L = fx.f === 'L', cxF = 8;      // the face's middle (face-local u)
   // a point on face f at face-local u and height v above the foot
-  const at = (u, v) => { if (L){ const x = Math.round(u), y = Math.floor(8 + x*.5 + h - v - .5); return [x, y]; } const x = 16 + Math.round(u), y = Math.floor(16 - (x - 16)*.5 + h - v - .5); return [x, y]; };
+  const at = flat ? (u, v) => [Math.round(u) + 8, Math.floor(h - v - .5)] : (u, v) => { if (L){ const x = Math.round(u), y = Math.floor(8 + x*.5 + h - v - .5); return [x, y]; } const x = 16 + Math.round(u), y = Math.floor(16 - (x - 16)*.5 + h - v - .5); return [x, y]; };
   const P = (u, v, col) => { const [x, y] = at(u, v); if (ON(x, y)) put(x, y, col); };
   const T = (u, v, col, k) => { const [x, y] = at(u, v); tint(x, y, col, k); };
   const IRON = [[92, 90, 98], [60, 58, 66], [36, 34, 42]], RUST = [120, 70, 40];
   const lit = L ? 0 : 1;      // the shaded face's things a tone darker
   switch (fx.k){
+    case 'window': {      // a tall round-headed window set deep in the wall (R10, the Unending): its reveal, sill and leaded lights
+      const u0 = cxF - 2, v0 = 12, w = 5, hW = 22, GL = S.glass || [[150, 170, 210]];
+      for (let dv = -1; dv <= hW + 2; dv++) for (let du = -1; du <= w; du++){ const arch = dv >= hW - 2 ? Math.hypot(du - 2, dv - (hW - 2)) : 0, inner = dv >= 0 && dv < hW + 1 && du >= 0 && du < w && arch <= 2.6, ring = !inner && arch <= 3.6 && dv >= -1;
+        if (ring || (dv === -1 && du >= -1 && du <= w)) P(u0 + du, v0 + dv, dv === -1 ? R[0] : du < 2 ? R[L ? 0 : 1] : R[3]);
+        else if (inner){ const lead = du === 2 || (dv % 5) === 0; P(u0 + du, v0 + dv, lead ? [26, 22, 30] : mix(GL[(du + Math.floor(dv/5)) % GL.length], [0, 0, 0], du === w - 1 ? .45 : L ? 0 : .3)); if (!lead && L){ const [x, y] = at(u0 + du, v0 + dv); if (ON(x, y)) glow[y*W + x] = 3; } } }
+      for (let d = 1; d < 4; d++) T(cxF, v0 - 1 - d, [16, 14, 20], .25*(1 - d/4)); break; }
+    case 'buttress': {      // a buttress standing proud of the wall, foot to coping, stepped back twice, its lit face and its shadow
+      const u0 = cxF - 3, w = 6;
+      for (let dv = 0; dv < h - 1; dv++){ const step = dv > h*.7 ? 2 : dv > h*.38 ? 1 : 0, a = u0 + step, b = u0 + w - step;
+        for (let du = a; du < b; du++) P(du, dv, du === a ? R[0] : du === b - 1 ? R[3] : mix(R[L ? 1 : 2], R[4], (dv % 7 === 0 ? .35 : 0)));
+        P(b, dv, mix(R[4], [8, 6, 12], .4)); if ((dv === Math.floor(h*.38) || dv === Math.floor(h*.7)) ) for (let du = a - 1; du <= b; du++) P(du, dv, R[0]); }
+      break; }
+    case 'banner': {      // a long banner of the band's colours hung from an iron rod under the coping, its folds, a swallowtail and its device
+      const BN = S.banner || [[170, 50, 50], [130, 34, 38], [90, 22, 28]], u0 = cxF - 3, w = 7, top = h - 4, bot = 12;
+      for (let du = -1; du <= w; du++) P(u0 + du, top + 1, [70, 70, 80]);
+      for (let dv = bot; dv <= top; dv++) for (let du = 0; du < w; du++){ if (dv < bot + 3 && Math.abs(du - 3) < (bot + 3 - dv)) continue;
+        P(u0 + du, dv, BN[du === 0 ? 0 : du === w - 1 ? 2 : (du % 2 ? 1 : 0)]); }
+      for (const [du, dv] of [[3, top - 5], [2, top - 6], [4, top - 6], [3, top - 7], [3, top - 6]]) P(u0 + du, dv, [236, 196, 90]);
+      for (let du = 0; du < w; du++) T(u0 + du + 1, bot - 1, [10, 8, 12], .3); break; }
+    case 'emblem': {      // the band's own device carved in relief in a sunk square panel: lit above and left, its shadow below and right
+      const E = EMBLEMS[S.emblem] || EMBLEMS.star, u0 = cxF - 4, v0 = 20, n = 9;
+      for (let dv = 0; dv < n; dv++) for (let du = 0; du < n; du++){ const edge = du === 0 || dv === n - 1 ? 0 : du === n - 1 || dv === 0 ? 4 : -1; P(u0 + du, v0 + dv, edge >= 0 ? R[edge === 0 ? (L ? 0 : 1) : 4] : mix(R[L ? 2 : 3], [0, 0, 0], .15)); }
+      for (let j = 0; j < 7; j++) for (let i = 0; i < 7; i++) if (E[j][i] === '#'){ const du = 1 + i, dv = n - 2 - j; if (!(E[j + 1] && E[j + 1][i] === '#')) P(u0 + du + 1, v0 + dv - 1, R[4]);
+        P(u0 + du, v0 + dv, (j === 0 || E[j - 1][i] !== '#' || i === 0 || E[j][i - 1] !== '#') ? R[0] : R[L ? 1 : 2]); if (S.emCol && L && (i + j) % 3 === 0) P(u0 + du, v0 + dv, S.emCol); }
+      break; }
     case 'ring': {      // an iron ring hanging from a staple, a rust stain below
       const u0 = cxF, v0 = 26; P(u0, v0 + 1, IRON[2]); P(u0, v0, IRON[1 + lit]);
       for (const [du, dv] of [[-1, -1], [1, -1], [-2, -2], [2, -2], [-2, -3], [2, -3], [-1, -4], [1, -4], [0, -4]]) P(u0 + du, v0 + dv, IRON[(du < 0 && dv > -3 ? 0 : 1) + lit]);

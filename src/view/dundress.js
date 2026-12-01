@@ -25,6 +25,7 @@
    quest's aim that lands on it. Kept clear of the flat dressing too: doorways and the cells inside them, stairs, gates
    and seals, traps, puzzles and their devices, chasms and bridges, a dais, keys, chests and a puzzle's devices with a
    cell round them, loot, and every prop's own cell. */
+import { TOWER_BANDS, bandKey } from './towerdress.js';      // the Unending's bands' own pieces (R10)
 import { findPath } from '../sim/path.js';
 import { entry, faced, rotToward } from '../world/catalogue.js';
 import { GIANT_SCALE } from '../world/rules.js';
@@ -155,6 +156,9 @@ export const GROUPS = [
   // the lair: what the master keeps (one group at most, never in the arena's middle)
   G('crypt cult fort temple frost forge sewer quarry mine fey wreck', 'boss', 1, ['f_bonepile', 'f_cage']),
   G('cave den', 'boss', 2, ['f_bonepile', 'f_skulls'])];
+/* the Unending's bands (R10): each band's litter from its base kind, and its own two pieces standing in its rooms */
+for (const [b, T] of Object.entries(TOWER_BANDS)){ const K0 = KINDS[T.base] || KINDS.crypt; KINDS['tw_' + b] = {wall: K0.wall, open: K0.open, stand: T.props.map(n => ['m:' + n, 2])};
+}
 const ANY = new Set(['hall', 'store', 'guard', 'ante', 'stairs', 'armoury', 'crypt', 'secret', 'entrance']);      // the rooms 'any' means (never a shrine, a library, the lair, the key's room or a set piece)
 /* what stands taller than a man's shoulder (never under a wall light or banner) */
 const TALL = new Set(['m:starstone', 'm:rootknot', 'm:icestall', 'm:oarrack', 'm:lightstone', 'm:runestone', 'm:icecarve', 'm:canopyrail', 'bookcase', 'f_candelabra', 'f_rack', 'f_rack_rust', 'f_cage', 'f_standard', 'f_altar', 'f_stalag', 'm:boneshelf', 'm:pitprop', 'm:weaponrack', 'm:armourstand', 'm:sluicegate', 'm:anchor', 'm:hullribs', 'm:culvert', 'm:chainwinch', 'm:shieldrack', 'm:rimeurn']);
@@ -162,6 +166,7 @@ const SET_ROLE = {throne: 'throne', ossuary: 'ossuary', library: 'library', forg
 /* the kind of a dungeon from its setting, or its site's kind and country (sim/puzzles.js placeWhere) */
 export function dressKind(where){
   if (!where) return 'crypt'; const s = where.set, k = where.kind, t = where.terrain;
+  { const b = bandKey(where); if (b) return 'tw_' + b; }      // a band of the Unending (view/towerdress.js)
   if (s && KINDS[s]) return s; if (s === 'feyhall') return 'fey'; if (s === 'giant') return 'fort';
   if (k === 'cave') return 'cave'; if (k === 'den') return 'den'; if (k === 'mine' || k === 'dig') return 'mine'; if (k === 'tower' || k === 'gate') return 'fort'; if (k === 'abbey') return 'temple';
   if (t === 'ash') return 'cult'; if (t === 'marsh' || t === 'fen') return 'sewer'; if (t === 'snow' || t === 'frost') return 'frost';
@@ -244,6 +249,9 @@ export function dungeonDress(d, where){
       if (clear[i]){ S.clear++; continue; } if (nearUse[i]){ S.prop++; continue; } if (walk[i]){ S.walk++; continue; } S.ok++; standOK[i] = underDeco[i] ? 4 : 1; if (underDeco[i]) S.deco++; }
     placeGroups(d, rm, R, inR, standOK, at, seed, got, giant);
     for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++) if (inR(x, y) && standOK[y*W + x] === 2) mark(x, y, 0); }
+  // the Unending's round hall (R10): the band's three pieces stood round the hall's back arc and in its alcoves, the lair
+  // too, a few cells apart, each against the curved wall and turned into the hall (view/towerdress.js)
+  { const TB = TOWER_BANDS[got.kind.slice(3)]; if (got.kind.startsWith('tw_') && TB) towerPieces(d, TB, standOK, at, got, got.kind.slice(3)); }
   // the flat dressing, round what stands
   for (const rm of d.rooms){ if (rm.type === 'vault') continue; const inR = (x, y) => x >= 0 && y >= 0 && x < W && y < H && d.roomOf[y*W + x] === rm.id;
     for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++){ const i = y*W + x; if (!inR(x, y) || clear[i]) continue;
@@ -321,6 +329,21 @@ function placeGroups(d, rm, R, inR, standOK, at, seed, got, giant){
     // a cell kept free each side of the group, so two groups never run into one
     for (const j of [off - 1, k - gap]){ const cx = run.wall === 'N' ? run.x0 + j : run.x0, cy = run.wall === 'N' ? run.y0 : run.y0 + j; if (inR(cx, cy) && standOK[cy*W + cx] === 1) standOK[cy*W + cx] = 3; }
     for (let j = off; j < k - gap; j++){ const cx = run.wall === 'N' ? run.x0 + j : run.x0, cy = run.wall === 'N' ? run.y0 : run.y0 + j; if (standOK[cy*W + cx] === 1) standOK[cy*W + cx] = 3; } }
+}
+/* the band's pieces round a tower floor: free back-wall cells (standOK 1) taken in turn by angle round the hall's middle,
+   each at least TOWER_GAP cells from the last, the pieces in turn; an alcove takes one */
+const TOWER_GAP = 3;
+function towerPieces(d, TB, standOK, at, got, band){
+  const W = d.W, H0 = d.rooms[0], cx = H0.cx, cy = H0.cy, taken = [], cells = [];
+  if (H0.shape !== 'arena') got.models.push({type: 'tc_' + band, v: 0, x: Math.floor(cx) - 2, y: Math.floor(cy) - 2, w: 5, h: 5, dress: true, group: 0, id: 'tc'});      // the band's centrepiece, where the sim stands it solid (sim/dungeon.js, view/towercentre.js)
+  for (let i = 0; i < standOK.length; i++) if (standOK[i] === 1) cells.push(i);
+  cells.sort((a, b) => Math.atan2(Math.floor(a/W) - cy, a % W - cx) - Math.atan2(Math.floor(b/W) - cy, b % W - cx));
+  let k = 0; const alc = new Set();
+  for (const i of cells){ const x = i % W, y = Math.floor(i/W), rid = d.roomOf[i]; if (rid > 0 && alc.has(rid)) continue;
+    if (taken.some(([a, b]) => Math.hypot(a - x, b - y) < TOWER_GAP)) continue;
+    const wall = at(x, y - 1) === T.VOID ? 'N' : 'W', id = 'm:' + TB.props[k % TB.props.length], P = pieceOf(id);
+    if (P.len > 1){ const nx = wall === 'N' ? x + 1 : x, ny = wall === 'N' ? y : y + 1; if (standOK[ny*W + nx] !== 1) continue; standOK[ny*W + nx] = 3; }
+    standOK[i] = 3; taken.push([x, y]); if (rid > 0) alc.add(rid); k++; putPiece(got, P, id, wall, x, y, d.rooms[Math.max(0, rid)] || H0, false); }
 }
 const pickW = (list, u) => { let tot = 0; for (const q of list) tot += q.w; let r = u*tot; for (const q of list){ r -= q.w; if (r < 0) return q; } return list[0]; };
 /* a piece stood against its wall, facing into the room: a sprite (the north wall's 'bookcase' its left-hand case, the west

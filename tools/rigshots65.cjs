@@ -20,6 +20,8 @@ const SETS = {
   mantles: [['knight', 'guardian'], ['knight', 'warlord'], ['paladin', 'templar'], ['paladin', 'lightwarden'], ['berserker', 'bloodrager'], ['berserker', 'ravager'], ['ranger', 'beastmaster'], ['ranger', 'sharpshooter'], ['rogue', 'assassin'], ['rogue', 'trickster'], ['mage', 'pyromancer'], ['mage', 'frostweaver'], ['cleric', 'oracle'], ['cleric', 'inquisitor'], ['warlock', 'demonologist'], ['warlock', 'hexblade'], ['bard', 'skald'], ['bard', 'minstrel']].flatMap(([c, sb]) => ['walk', 'back'].map(p => S({name: 'Mantle ' + sb, cls: c, sub: sb, gear: GEAR[c], ascR: 7, pose: p, n: 1}))),
   // the crowns of light at X on every calling, front and back
   crowns: CALLS.flatMap(c => ['walk', 'back'].map(p => S({name: 'Crown ' + c, cls: c, gear: GEAR[c], ascR: 10, pose: p, n: 2}))),
+  // R7b: a boss at its own size through every move (idle, walk, attack, its special as a cast, hit, fall, walking away)
+  bosses: ['idle', 'walk', 'attack', 'cast', 'hit', 'fall', 'back'].map(p => S({layers: (process.env.BOSS || 'warden,mw_warden_blade').split(','), pose: p, n: 6, cell: [96, 110], castT: .6, step: p === 'idle' ? .4 : p === 'hit' ? .04 : p === 'fall' || p === 'cast' ? .08 : .06})),
   walk: CALLS.map(c => S({cls: c, gear: GEAR[c], pose: 'walk', n: 6})),
   back: CALLS.map(c => S({cls: c, gear: GEAR[c], pose: 'back', n: 6})),
   attack: CALLS.map(c => S({cls: c, gear: GEAR[c], pose: c === 'ranger' || c === 'mage' || c === 'warlock' ? 'cast' : 'attack', castT: .35, step: c === 'ranger' ? .05 : .06})),

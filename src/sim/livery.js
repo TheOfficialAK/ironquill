@@ -110,5 +110,8 @@ export const finishKey = g => { const R = ((g && g.livery) || {}).rooms || {}; r
    any time on the Guild screen (view/bannersheet.js); the colours stay the livery's (bought above). Cosmetic: nothing in
    the simulation reads it, no dice. g.heraldry = {div, em}; drawn by view/bannerart.js */
 export function setHeraldry(g, div, em){ const H = heraldryOf(g); if (div && HERALDRY_DIVS.includes(div)) H.div = div; if (em && HERALDRY_EMS.includes(em)) H.em = em; g.heraldry = H; return H; }
+/* the Unending's marks (R10 U8): the star once the guild has reached floor 10 of the Spire, the root-knot floor 10 of the Roots; added or taken off on the banner designer */
+export const markOpen = (g, m) => { const R = ((g && g.realm && g.realm.unending) || {}).records || {}, way = m === 'star' ? 'spire' : 'roots'; return ((R[way] || {}).you || {}).floor >= 10; };
+export function setMark(g, m, on){ if (!markOpen(g, m)) return 'The mark is earned at floor 10 of ' + (m === 'star' ? 'the Spire.' : 'the Roots.'); const H = heraldryOf(g), L = new Set(H.marks || []); if (on) L.add(m); else L.delete(m); g.heraldry = Object.assign({div: H.div, em: H.em}, L.size ? {marks: [...L]} : {}); return null; }
 /* the livery's state for the views' caches (the banner's design too) */
 export const liveryKey = g => { const L = (g && g.livery) || {}; return guildCols(g).join('') + ':' + DECOR_ORDER.map(k => decorOn(g, k) ? 1 : 0).join('') + ':' + heraldryKey(g) + ':' + finishKey(g); };

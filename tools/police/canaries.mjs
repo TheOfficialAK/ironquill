@@ -57,6 +57,10 @@ import * as NU22 from './northuq22.mjs';
 import * as OB23 from './offbacks23.mjs';
 import * as BR346 from './brute346.mjs';
 import * as ASC9 from './asc_r9.mjs';
+import * as FIN10 from './finale_r10.mjs';
+import * as CLB10 from './climb_r10.mjs';
+import * as TNT10 from './tents_r10.mjs';
+import * as TOG10 from './together_r10.mjs';
 import * as NU368 from './northunique368.mjs';
 import * as CU327 from './cult327.mjs';
 import * as CU346 from './cult346.mjs';
@@ -189,6 +193,7 @@ export const CANARIES = [
   {name: 'two tombs cut to one cell', guards: 'world:dungeon pieces whole', fn: async () => (await DP330.canary()) ? [] : fail('two tombs cut to one cell', 'two one-cell sarcophagi side by side or a three-cell seal drawn as three doors were not caught, or two urns side by side were')},
   {name: 'a patron in the candelabra', guards: 'world:the sweep: nobody inside furniture', fn: async () => (await SW7.canary()) ? [] : fail('a patron in the candelabra', 'a walker deep in a solid cell was not caught, or one against its edge was')},
   {name: 'a gap in the war\'s wall', guards: 'data:the war field drawn whole', fn: async () => WFX.canary() ? [] : fail('a gap in the war\'s wall', 'a run with a cell missing or a shadowless model was not caught')},
+  {name: 'a boss blown up past its pixels', guards: 'data:the sweep: bosses and mobs in 3D', fn: async () => (await SW7.upCanary()) ? [] : fail('a boss blown up past its pixels', 'the Bone Warden drawn at twice its old pixels was not caught')},
   {name: 'a flat sticker of a boss', guards: 'data:the sweep: bosses and mobs in 3D', fn: async () => SW7.mobCanary() ? [] : fail('a flat sticker of a boss', 'a sprite of one flat tone was not caught, or a banded one was')},
   {name: 'pieces copied along a row', guards: 'world:the Quarter rework, part 2: runs, rugs, trophies (iq-m5-336b)', fn: async () => (await R336B.canary()) ? [] : fail('pieces copied along a row', 'five identical fence pieces in a row, a rug of two pieces or a trophy on a front wall was not caught.', 'tools/police/runs336b.mjs')},
   {name: 'a building past the Quarter\'s wall', guards: 'world:every guild building inside the Quarter\'s wall (iq-m5-336j)', fn: async () => (await I336J.canary()) ? [] : fail('a building past the Quarter\'s wall', 'the lodge and the house laid past the old wall, or the house finished before the family is home, were not caught.', 'tools/police/inside336j.mjs')},
@@ -200,6 +205,11 @@ export const CANARIES = [
   {name: 'the Cult pushed back and warned', guards: 'sim:the Cult pushed back and its raids warned (iq-m5-327)', fn: async () => CU327.canary() ? [] : fail('the Cult pushed back and warned', 'a Grade II win that left the meter, a crusade that let it rise or go under 0, an unwarned raid or a squad that ignored an urgent notice was not caught.', 'tools/police/cult327.mjs')},
   {name: 'the north\'s uniques', guards: 'live:the north\'s uniques in play (M6.11c)', fn: async () => NU368.judge(NU368.CANARY).length === 2 ? [] : fail('the north\'s uniques', 'a unique whose own thing never happened or a contract that stood still was not caught.', 'tools/police/northunique368.mjs')},
   {name: 'off-hands from behind', guards: 'data:off-hands from behind: every shield, book, quiver and lute its own back, the rest a stated reason', fn: async () => OB23.canary()},
+  {name: 'climbs together: a fourth party and a Nemesis beside the Company', guards: 'data:climbs together: three parties, never a Nemesis, a wing a party, every guild credited (R10 U6)', fn: async () => TOG10.canary()},
+  {name: 'canvas tents: a tent with a stone wall', guards: 'world:canvas tents: no tent draws a stone wall (R10)', fn: async () => TNT10.canary()},
+  {name: 'the climb: a warden that opens nothing, a Company left on the stair', guards: 'data:the climb: floors, landings, wardens, bands, down by the lift while away (R10)', fn: async () => CLB10.canary()},
+  {name: 'the climax: a snapshot that replays differently', guards: 'sim:the war\'s climax replayed from its snapshot ends as it did (R10)', fn: async () => FIN10.climaxCanary()},
+  {name: 'the finale: a beat left out, due again once seen', guards: 'data:the finale: eight beats, every mark\'s scene, due once (R10)', fn: async () => FIN10.canary()},
   {name: 'Ascension: a mark past its cap, a rank that gives renown', guards: 'data:Ascension from 100: ranks by banked XP, marks capped, no renown (R9)', fn: async () => ASC9.canary()},
   {name: 'the chunky berserker', guards: 'data:the chunky berserker: Brynja always, about half by name, his own rig rows and weapons (R6 U6)', fn: async () => BR346.canary()},
   {name: 'the north\'s uniques and named epics', guards: 'data:the north\'s uniques and named epics: each held to its region and base, each new power played, each named epic its master\'s own, every piece drawn (G22)', fn: async () => NU22.canary()},

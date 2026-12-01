@@ -11,7 +11,7 @@
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { DIVISIONS, PLAYER_EMBLEMS, cloth, flagAt, divName, emName } from './bannerart.js';
-import { guildCols, heraldryOf, setHeraldry, liveryName } from '../sim/livery.js';
+import { guildCols, heraldryOf, setHeraldry, liveryName, markOpen, setMark } from '../sim/livery.js';
 import { treOpen } from '../sim/treasury.js';
 import { titled } from './sheets.js';
 import { DEFAULT_NAME } from '../sim/guildname.js';      // a sheet's title shows its path (iq-m5-162)
@@ -47,6 +47,10 @@ export function bannerSheet(h, g, x, y, w, ht, closeBtn){
         h.hits.push({x: bx, y: by, w: tile, h: tile, fn: () => pick(q), tip: tip + ':' + q.id}); })}); } };
   grid('DIVISION', 'banner:division', DIVISIONS, q => q.id === H.div, q => set(q.id, null), q => ({div: q.id, em: H.em}));
   grid('EMBLEM', 'banner:emblem', PLAYER_EMBLEMS, q => q.id === H.em, q => set(null, q.id), q => ({div: H.div, em: q.id}));
+  // the Unending's marks (R10 U8): the star and the root-knot, each earned at floor 10 of its way, added or taken off here
+  if ((G.realm || {}).unending) for (const [m, nm, way] of [['star', 'THE STAR MARK', 'the Spire'], ['knot', 'THE ROOT-KNOT MARK', 'the Roots']]){ const ok = markOpen(G, m), on = !!(H.marks || []).includes(m);
+    B.push(ok ? h.tbGo(g, on ? `${nm.charAt(0) + nm.slice(1).toLowerCase()} is in the banner's upper corner.` : `${nm.charAt(0) + nm.slice(1).toLowerCase()} may be added, earned in ${way}.`, x + 10, w - 20, CREAM, 4, on ? 'TAKE IT OFF' : 'ADD IT', () => { setMark(G, m, !on); h.onGuild && h.onGuild(); }, null, 'bannerMark')
+      : h.tb(g, `${nm.charAt(0) + nm.slice(1).toLowerCase()}: earned at floor 10 of ${way}.`, x + 10, w - 20, FAINT, 4, 'bannerMark')); }
   // the name of the tile last chosen, and the colours (the livery's)
   B.push(h.tb(g, `Division: ${divName(H.div)}. Emblem: ${emName(H.em)}.`, x + 10, w - 20, CREAM, 4));
   B.push(treOpen(G, 'livery') ? h.tbGo(g, `Colours: ${liveryName(G).toLowerCase()}, the guild's livery. New colours are sewn through the Treasury's livery.`, x + 10, w - 20, FAINT, 4, 'LIVERY', () => h.open({k: 'treasury', tab: 'holdings', prev: h.modal}), 'treasury', 'tre:livery')      // (its button there and then, iq-m5-184)

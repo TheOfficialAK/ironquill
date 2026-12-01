@@ -60,7 +60,7 @@ import { BUILDINGS, sigBuildings, YARD_SIZE, feastAt } from '../sim/places.js';
 import { NORTH_SIGS } from '../sim/northplaces.js';      // the north's places (M6.7, iq-m5-352)
 import { districtOf, DISTRICT_BLD } from '../sim/districts.js';
 import { identityOf, buildingLook, stallLook, stallV, FITTINGS, INN_NAMES, TAV_NAMES, fitKey } from '../world/identity.js';
-import { guildPole } from './bannerart.js';
+import { guildPole, liveryCloth } from './bannerart.js';
 import { northTown, groundOf, northOwn } from './northtown.js';
 import { northLook } from './folklook.js';
 import { NORTH_WALL } from './wallart.js';      // the north's towns laid out their own way (M6.7, iq-m5-352)      // the guild's banner by its great works in a town (iq-m5-341)
@@ -264,6 +264,11 @@ export function buildCity(placeId, works){ const g = buildCitySteps(placeId, wor
 /* the layout built a stage at a time (the user's first open of a great city must never stall a phone for half a second:
    main.js steps it a few milliseconds a frame behind the arrival's cover, CityMap.builder); every stage runs exactly as
    in one go, so the layout is the same to the byte. Yields the stage just done */
+/* the guilds whose pavilions stand at the Foot of the Unending (R10 U6): those with the best climbs first, then those in a
+   climb in the waiting room, then the greatest guilds; each with its colours and emblem */
+export function footClimbers(g){ const R = g && g.realm, U = R && R.unending, L = ((R && R.rivals) || {}).list || []; if (!U) return [];
+  const best = q => Math.max(0, ...['spire', 'roots'].map(w => (((U.records || {})[w] || {})['q' + q.id] || {}).floor || 0)), room = new Set((((R.together || {}).room) || []).filter(z => z.k === 'climb').flatMap(z => [z.host, z.partner, ...(z.guests || []).map(x => x.id)]));
+  return L.filter(q => q.alive && !q.cult && q.banner).sort((a, b) => best(b) - best(a) || room.has(b.id) - room.has(a.id) || (b.renown || 0) - (a.renown || 0) || a.id - b.id).slice(0, 3).map(q => ({id: q.id, name: q.name, cols: q.banner.cols, em: q.banner.charge || 'quill'})); }
 export function* buildCitySteps(placeId, works){
   const P = placeById(placeId) || HIDDEN_PLACES.find(q => q.id === placeId) || NORTH_PLACES.find(q => q.id === placeId) || placeById('town'), kind = P.kind,      /* (a place kept back until reached, iq-m5-187: laid out the same for the tools and the realm map) */ BIG = metroOf(P), N = PLACE_SIZE[P.id] || SIZE[kind] || 60, r = rng(hashSeed('city', P.id)), wkey = worksKey(works || []);
   let W = N, H = N;      // (let: the place may grow a quarter at an edge, growTown below)
@@ -350,6 +355,7 @@ export function* buildCitySteps(placeId, works){
   const nameFor = s => { const n = (count[s] = (count[s] || 0) + 1); if ((s === 'inn' || s === 'tavern') && P.id !== 'town' && P.kind !== 'camp' && P.kind !== 'fair'){ const L = buildingLook(P, s, n - 1); if (L && L.name) return {id: n > 1 ? s + '-' + n : s, name: L.name}; }      /* (a house named for its sign, iq-m5-269) */
     if (P.id === 'town'){ const id = GREYWATER_IDS[s] || s; return {id: n > 1 ? id + '-' + n : id, name: GREYWATER_NAMES[id] || (s === 'market' ? 'Market' : SERVICES[s] || (BUILDINGS[s] && BUILDINGS[s].name))}; }
     const id = n > 1 ? `${s}-${n}` : s; let name = SERVICES[s] || (BUILDINGS[s] && BUILDINGS[s].name) || (s === 'tradepost' ? 'Trading post' : s);
+    if (P.names && P.names[s] && n === 1) return {id, name: P.names[s]};      /* (a place's own names for its buildings: the Foot of the Unending, R10) */
     if (camp && CAMP_NAMES[s]) return {id, name: CAMP_NAMES[s]};
     if (s === 'inn' || s === 'tavern') name = NAMES[s][(n - 1) % NAMES[s].length]; if (s === 'temple') name = TEMPLE_NAMES[kind] || name;
     if (s === 'guild'){ const gn = ['The Lantern Guild', 'The Sable Lantern', 'The Ninefold', 'The Crimson Wolves', 'The Gilded Hand'][(n - 1 + P.id.length) % 5]; name = gn + (/s$/.test(gn) ? '\'' : '\'s') + ' hall'; }      // (the Crimson Wolves' hall, never "Wolves's": the language engine's pass, iq-m5-115)
@@ -361,7 +367,7 @@ export function* buildCitySteps(placeId, works){
   /* a building on rect (x, y, w, h): walls round it, floor inside, doors to the street on the sides that face one */
   const building = (bx, by, w, h, svc, opts) => {
     opts = opts || {}; if (w < 4 || h < 4) return null;
-    const wkind = opts.wk != null ? opts.wk : svc === 'home' && opts.poor ? 2 : kind === 'village' || kind === 'hold' ? 2 : 1;
+    const wkind = opts.wk != null ? opts.wk : camp ? 5 : svc === 'home' && opts.poor ? 2 : kind === 'village' || kind === 'hold' ? 2 : 1;
     const floor = opts.floor != null ? opts.floor : P.moving ? FK.sand : camp ? (snowy || ashy ? FK.sand : FK.grass) : {inn: FK.plank, tavern: FK.plank, home: FK.plank, smithy: FK.sand, forge: FK.sand, stables: FK.sand, mine: FK.sand, arms: FK.sand, longhouse: FK.plank, poorhouse: FK.plank, tradepost: FK.plank, bakery: FK.flag, tailor: FK.plank, armoury: FK.sand, store: FK.plank}[svc] ?? (NT && !/^(temple|shrine|cloister)$/.test(svc) ? FK.plank : FK.flag);      /* (a northern house's floor of boards, iq-m5-352) */
     for (let y = by; y < by + h; y++) for (let x = bx; x < bx + w; x++){ const edge = x === bx || y === by || x === bx + w - 1 || y === by + h - 1;
       if (P.moving){ const rx = x + .5 - (bx + w/2), ry = y + .5 - (by + h/2), out = Math.hypot(rx, ry) > Math.min(w, h)/2 - .3; open(x, y, FK.sand, true); used[at(x, y)] = out ? 1 : 0; block[at(x, y)] = out ? 1 : 0; continue; }      /* (a herders' round tent: no square walls, the ground running in to its felt, iq-m5-352) */
@@ -382,6 +388,9 @@ export function* buildCitySteps(placeId, works){
   };
 
   let outskirtsL = null;      // (the fen's and the Reach's working country laid round the town, iq-m5-209)
+  const FEAST_RUN = {2: 'feasttable2', 3: 'feasttable3', 4: 'feasttable4', 5: 'feasttable5', 6: 'feasttable6', 7: 'feasttable7', 8: 'feasttable8'};      /* (a long table laid as one run of the tent's length) */
+  const FOOT_TENT = {inn: [12, 7], temple: [10, 6], smithy: [7, 6]};      /* (the Foot's big tents: the guild's pavilion with a row of beds each side, R10) */
+  let campFoot = null;
   if (camp) campLayout(); else yield* townLayout();
   yield 'layout';
 
@@ -1930,6 +1939,27 @@ export function* buildCitySteps(placeId, works){
     }
   }
 
+  /* the Foot of the Unending (R10; the user, 1 Dec: "it should be well designed where heroes can sleep, and basically it
+     becomes a small town in a camp format"): a camp-town at the tower's base for both climbs. Inside a palisade with its
+     gate on the Ashgate road: the muster ground with the record stone (the camp's clearing), the way down to the Roots as a
+     dark stair-mouth, the cook tent with its long tables, the guild's pavilion with beds and bedrolls, the Keepers' field
+     hospital with its cots, the tower smith at a field forge, the market and the climbs board, the other guilds' pavilions
+     on plots of their own (U6 brings their people), a well, privies, stores, the horse line, wagons, lanterns along the
+     tracks and fires between the tents */
+  function footTown(){ if (!campFoot) return; const F = campFoot;
+    const g1 = F.spot(4, 3, true); if (g1) obj('delvemouth', g1.x, g1.y, 0);      // the Roots' stair-mouth, inside the palisade
+    const gk = F.spot(10, 7, true); if (gk){ building(gk.x, gk.y, 10, 7, 'cook', {doors: 1, anySide: true}); footFurnish(gk.x, gk.y, 10, 7, 'cook'); }
+    for (let k = 0; k < 3; k++){ const gp = F.spot(6, 6, false); if (!gp) break; const pv = obj('pavilion', gp.x, gp.y, k % 4); if (!pv) continue; pv.climber = k; const bp = obj('bannerpole', gp.x + 4, gp.y + 4, 0) || put('f_standard', gp.x + 5, gp.y + 5); if (bp && bp.type === 'bannerpole') bp.climber = k; }      // the other guilds' plots, each in the colours of a guild that climbs the tower (view time, footClimbers; R10 U6)
+    const gw = F.spot(2, 2, true); if (gw) obj('well', gw.x, gw.y, 0);
+    for (const [ax, ay] of [[3, 3], [W - 5, 3]]){ const i = at(ax, ay); if (!F.taken[i] && !street[i]){ obj('privy', ax, ay, 0); obj('privy', ax + 1, ay, 0); F.taken[i] = 1; } }      // privies in the back corners
+    const gs = F.spot(4, 3, false); if (gs) for (let y = gs.y; y < gs.y + 3; y++) for (let x = gs.x; x < gs.x + 4; x++) put(((x + y) % 3) ? 'icrate' : 'f_barrels', x, y);      // the stores
+  }
+  /* inside a tent of the Foot: the guild's beds in rows, the hospital's cots, the smith's forge, the cook tent's long tables */
+  function footFurnish(x0, y0, w, h, sv){ const ix = x0 + 1, iy = y0 + 1, X1 = x0 + w - 2, Y1 = y0 + h - 2;
+    if (sv === 'inn'){ for (let x = ix; x <= X1; x += 2){ put('f_bunk', x, iy); put(x % 4 === ix % 4 ? 'f_bunk' : 'f_bedroll', x, Y1); } put('ichest', X1, iy + 2); put('f_table', ix + 2, iy + 2); }
+    else if (sv === 'temple'){ for (let x = ix; x <= X1; x += 2){ put('f_cot', x, iy); put('f_cot', x, Y1); } put('f_table', ix + 2, iy + 2); put('f_bucket', X1, iy + 2); }
+    else if (sv === 'smithy'){ obj('fieldforge', ix, iy, 0); obj('anvil', ix + 2, iy + 2, 0); obj('quench', ix + 3, iy + 2, 0); put('f_rack', X1, iy); }
+    else if (sv === 'cook'){ for (let y = iy + 1; y < Y1; y += 2) obj(FEAST_RUN[Math.min(8, Math.max(2, X1 - ix - 1))], ix + 1, y, 0); put('f_cookfire', ix, iy); obj('cookpot', X1, iy, 0); put('f_barrels', X1, Y1); } }
   /* a camp (a caravan's or an army's) or a travelling fair: tents round a clearing where two tracks cross, the open
      grounds (a stage and a ring at a fair, the horse lines at a camp), fires, wagons and banners */
   function campLayout(){
@@ -1948,8 +1978,9 @@ export function* buildCitySteps(placeId, works){
         let dm = 999; for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) dm = Math.min(dm, dist[at(xx, yy)]);
         const sc = (dm <= 1 ? 0 : dm) + (near ? Math.hypot(x + w/2 - c, y + h/2 - c)*.15 : r()*2); if (!best || sc < best.sc) best = {x, y, sc}; }
       if (best) claim(best.x, best.y, w, h); return best; };
-    const svcs = (P.services || []).concat(sigBuildings(P));
+    const svcs = (P.services || []).concat(sigBuildings(P), P.blds || []);
     claim(market.x, market.y, market.w, market.h);
+    if (P.foot) campFoot = {spot, taken};
     // the open grounds first
     if (svcs.includes('stage')){ const g0 = spot(8, 7, true); if (g0){ const S0 = {x: g0.x, y: g0.y, w: 8, h: 7}; fill(S0, FK.flag, true);
       for (let y = S0.y; y < S0.y + 3; y++) for (let x = S0.x + 1; x < S0.x + 7; x++) open(x, y, FK.plank, true);
@@ -1968,13 +1999,15 @@ export function* buildCitySteps(placeId, works){
     for (let y = market.y; y < market.y + market.h; y += 3) for (let x = market.x; x < market.x + market.w; x += 3){ if (Math.abs(x - cx) < 2 && Math.abs(y - cy) < 2) continue;
       if (street[at(x, y)] !== 4 || (x >= c + t0 && x <= c + t1) || (y >= c + t0 && y <= c + t1)) continue;
       if (fair || svcs.includes('market') || svcs.includes('tradepost')) { if (r() < .75){ const look = (k++ + x) % 4; obj('stall', x, y, [0, 1, 2, 4][look], {face: 'centre'}) || obj('booth', x, y, look, {face: 'centre'}) || put(['f_stall_r', 'f_stall_g', 'f_stall_b', 'f_stall_y'][look], x, y); } else obj('handcart', x, y, r.int(0, 7), {face: 'centre'}) || obj(x % 2 ? 'barrelstack' : 'cratestack', x, y, y % 3) || put(r.pick(['icrate', 'f_barrels', 'f_sacks']), x, y); } }
-    nearPut(fair ? 'f_cityflag' : 'campfire', cx, cy, 0, null, 1);
+    nearPut(P.foot ? 'recordstone' : fair ? 'f_cityflag' : 'campfire', cx, cy, 0, null, 1);      /* (the Foot of the Unending's record stone in its muster ground, R10) */
     if (svcs.includes('market') || fair) openRoom('market', market.x, market.y, market.w, market.h, fair ? `${P.name} fairground` : 'Market');
     if (svcs.includes('board')){ const b0 = nearPut('noticeboard', market.x, market.y + market.h - 1, 0, {face: 'centre'}, 2) || nearPut('f_lectern', market.x, market.y + market.h - 1, 0, null, 2), bx = b0 ? Math.floor(b0.x) : market.x, by = b0 ? Math.floor(b0.y) : market.y + market.h - 1;
       openRoom('board', bx - 1, by - 1, 3, 3); rooms.board.x = bx; rooms.board.y = by; rooms.board.w = 1; rooms.board.h = 1; }
     // the tents: the services' big ones nearest the clearing, then the sleeping tents
     const big = svcs.filter(sv => !['market', 'stage', 'arena', 'board', 'stables', 'docks', 'fishmarket'].includes(sv));
-    for (const sv of big){ const w = r.int(6, 8), h = r.int(5, 6), g0 = spot(w, h, true); if (!g0) continue; const B = building(g0.x, g0.y, w, h, sv, {doors: 1, anySide: true});
+    if (P.foot) footTown();
+    for (const sv of big){ const fw = P.foot && FOOT_TENT[sv], w = fw ? fw[0] : r.int(6, 8), h = fw ? fw[1] : r.int(5, 6), g0 = spot(w, h, true); if (!g0) continue; const B = building(g0.x, g0.y, w, h, sv, {doors: 1, anySide: true});
+      if (B && P.foot) footFurnish(g0.x, g0.y, w, h, sv);
       if (B && (sv === 'inn' || sv === 'tavern')){ const o = B.doors[0]; put('f_cookfire', o[0] + o[2]*2 + (o[3] ? 2 : 0), o[1] + o[3]*2 + (o[2] ? 2 : 0)); }
       if (B){ const o = B.doors[0]; put('f_standard', o[0] + o[2] + (o[3] ? 1 : 0), o[1] + o[3] + (o[2] ? 1 : 0)); } }
     const nT = Math.max(6, Math.min(16, Math.round((P.pop || 24)/3)));
@@ -1989,6 +2022,12 @@ export function* buildCitySteps(placeId, works){
     for (let t = 0, n = 0; t < 12 && n < (fair ? 4 : 5); t++){ const g0 = spot(2, 2, fair); if (!g0) break; if (obj('tent', g0.x, g0.y, (fair ? 4 : 0) + (fair ? r.int(0, 3) : r.pick([0, 0, 3, 1])))) n++; }
     PL.ctx = null;
     for (const x of [c + t0 - 2, c + t1 + 2]) nearPut('f_cityflag', x, H - 3, 0, null, 1);
+    if (P.foot){      // the palisade round the Foot, its gate where the Ashgate road comes in (the south track), lanterns along the tracks
+      const gate = x => x >= c + t0 && x <= c + t1;
+      for (let x = 1; x < W - 1; x++){ if (!gate(x)) obj('palisade', x, H - 2, 0); obj('palisade', x, 1, 0); }
+      for (let y = 2; y < H - 2; y++){ obj('palisade', 1, y, 4); obj('palisade', W - 2, y, 4); }
+      for (const x of [c + t0 - 1, c + t1 + 1]){ obj('gatebrazier', x, H - 3, 0); obj('bannerpole', x, H - 4, 0); }
+      for (let k = 4; k < Math.max(W, H) - 4; k += 6){ obj('lanternpost', c + t1 + 1, k, 0); obj('lanternpost', k, c + t1 + 1, 0); } }
     // the ground round about
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = at(x, y); if (tiles[i] !== T.FLOOR || !sky[i] || street[i] || used[i]) continue; const h0 = hashSeed('c', P.id, x, y) % 1000;
       if (h0 < 14) put(snowy ? 'f_pine_snow' : ashy ? r.pick(['f_rubble', 'f_stump']) : fen ? 'f_reeds' : r.pick(['f_tree2', 'f_hay', 'f_weeds', 'f_stump']), x, y);
@@ -3280,8 +3319,8 @@ export class CityMap {
       const look = this.thingLook(o, season);      // (the season's; the Cinder Reach's things in its dark stone, iq-m5-085; a lamp put out by day, an oven cold at night: view/propart.js unlit, iq-m5-086)
       if (!artReady(o.type, o.v, cond, look) && performance.now() - t0 > budget + 3){ this.skipped = true; continue; }
       if (cond) burning.push({x: o.x + o.w/2, y: o.y + o.h/2, k: 'stall', ph: (o.x*7 + o.y*13) % 97/97});
-      const B0 = art(o.type, o.v, cond, look), B = o.guild && g && !cond ? guildPole(B0, heraldryOf(g), guildCols(g)) : B0;      // (a great work's pole flies the guild's banner, iq-m5-341)
-      buildings.push({x: o.x, y: o.y, B, a: 1, birds: cond ? 0 : o.birds || 0, baked: !o.in && !o.from && !cond && !sea && !o.guild, bob: floats.has(o) ? o : null}); }      // (bob: a boat afloat rides the water, view/waterlap.js boatBob, iq-m5-209)
+      const B0 = art(o.type, o.v, cond, look), CQ = o.climber != null && g ? footClimbers(g)[o.climber] : null, B = o.guild && g && !cond ? guildPole(B0, heraldryOf(g), guildCols(g)) : CQ ? (o.type === 'pavilion' ? liveryCloth(B0, CQ.cols) : guildPole(B0, {div: 'plain', em: CQ.em}, CQ.cols)) : B0;      // (a great work's pole flies the guild's banner, iq-m5-341; the Foot's plots a climbing guild's, R10 U6)
+      buildings.push({x: o.x, y: o.y, B, a: 1, birds: cond ? 0 : o.birds || 0, baked: !o.in && !o.from && !cond && !sea && !o.guild && o.climber == null, bob: floats.has(o) ? o : null}); }      // (bob: a boat afloat rides the water, view/waterlap.js boatBob, iq-m5-209)
     // the goods on show (iq-m5-143): on the stands of an open shop, and out in front of its door on a market day
     const showDraws = this.showGoods(g, near);
     // a happening's own things: stalls, the gallows, a circus tent (3D), flames, buckets, lanterns, flood water

@@ -117,12 +117,12 @@ function lobbyRow(L, p, w){ const st = p.ready ? 'READY' : `ON THE WAY${p.hours 
 function listBlocks(h, g, x, w, m){
   const G = h.guild, V = roomView(G), B = [];
   B.push(h.tb(g, 'Fights for several parties. Each party travels there by the roads and they go in together at the mouth, every party on the same floors; the haul is shared by heads, and a beast\'s head goes to the guild whose heroes did the most harm.', x + 10, w - 20, DIM, 6, 'waitingRoom'));
-  if (!V.length) B.push(h.tb(g, 'Nothing listed now. Other guilds post hunts once a beast has roamed a while; allies post joint runs; host one on HOST A JOINT RUN.', x + 10, w - 20, FAINT, 4));
+  if (!V.length) B.push(h.tb(g, 'Nothing listed now. Other guilds post hunts once a beast has roamed a while; allies post joint runs; host one on HOST A JOINT RUN, or a climb from THE UNENDING\'s page once it stands.', x + 10, w - 20, FAINT, 4));
   for (const L of V) B.push(listingBlock(h, g, x, w, L));
   return B; }
 /* one listing as a block, with its lobby and its buttons (LISTINGS, and a listing's card in CALLS, iq-m5-337a) */
 function listingBlock(h, g, x, w, L){ const G = h.guild; { const lobby = L.lobby || L.parties.map(p => ({who: p.who, n: p.n, lv: p.lv, col: p.col, names: [], way: p.way || null, ready: !p.arrive || p.arrive <= (G.clock || 0), hours: p.arrive ? Math.max(0, Math.round((p.arrive - (G.clock || 0))/HOUR)) : null}));
-    const top = wrap(`${L.title} (Grade ${ROMAN[L.grade] || L.grade})${L.k === 'joint' ? '' : `, at ${L.place}`}. Hosted by ${L.hostName}${L.ours ? '' : L.ally ? ', an ally' : L.stand ? ` (${L.stand})` : ''}.`, w - 30);
+    const top = wrap(`${L.title}${L.k === 'climb' ? '' : ` (Grade ${ROMAN[L.grade] || L.grade})`}${L.k === 'joint' ? '' : `, at ${L.place}`}. Hosted by ${L.hostName}${L.ours ? '' : L.ally ? ', an ally' : L.stand ? ` (${L.stand})` : ''}.${L.short ? ' They may keep a little more than their heads\' share of the haul.' : ''}`, w - 30);
     const cnt = L.hours == null ? 'Sets out when the Company is there' : countWord(L.mins != null ? L.mins : L.hours*60, L.going);
     const rows = lobby.map(p => lobbyRow(L, p, w)), rowsH = rows.reduce((a, r) => a + (r.top.length + r.names.length)*10 + 3, 0);
     const sq0 = !L.ours && L.squads.length ? L.squads[0] : null, roomL = wrap(`Room for ${L.room} more.${sq0 && sq0.way ? ` ${sq0.name} could ride ${sq0.way}, there in about ${Math.max(1, Math.round((sq0.arrive - (G.clock || 0))/HOUR))} h.` : ''}`, w - 30), why = !L.ours && !L.company && L.companyWhy ? wrap(L.pledge ? 'The Company joins this as soon as it is at rest, if it can still be there in time.' : L.canPledge ? 'The Company is busy: JOIN WHEN FREE and it joins as soon as it is at rest.' : L.companyWhy, w - 30) : [];
@@ -144,7 +144,7 @@ function listingBlock(h, g, x, w, L){ const G = h.guild; { const lobby = L.lobby
       roomL.forEach((l, i) => T(g, l, x + 17, yy + i*10, FAINT)); yy += roomL.length*10; why.forEach((l, i) => T(g, l, x + 17, yy + i*10, AMBER)); yy += why.length*10 + 2;
       const bw = two ? Math.floor((w - 38)/2) : Math.min(w - 30, 200);
       acts.forEach(([lb, fn, c, tip, short], i) => { const bx = two ? x + 14 + (i % 2)*(bw + 10) : x + w - 14 - bw, by2 = yy + (two ? Math.floor(i/2) : i)*RS;
-        btn(h, g, bx, by2, bw, textWidth(lb) + 12 <= bw || !short ? lb : short, fn, c, tip || (L.k === 'joint' ? 'jointRun' : 'roomHunt')); h.tallLast(); }); }}; } }
+        btn(h, g, bx, by2, bw, textWidth(lb) + 12 <= bw || !short ? lb : short, fn, c, tip || (L.k === 'joint' ? 'jointRun' : L.k === 'climb' ? 'roomClimb' : 'roomHunt')); h.tallLast(); }); }}; } }
 /* ------------------------------------------------------------------ CALLS (iq-m5-337a, the user's P1, A) */
 /* the shared menu pattern (view/calllists.js): the head with the Steward's choice and why, then NEEDS YOU NOW, USEFUL NOW,
    THE REST and CANNOT YET as short rows; a tap opens the call's card (callCard) with its buttons */

@@ -693,11 +693,11 @@ function capTower(s, hgt, v){
     return Object.assign(S(c, ox, oy), {top: [Math.round(ap[0]) - ox, Math.round(ap[1]) - 2 - oy], win: [[Math.round(Q(s/2, s, hgt*.72)[0]) - 1, Math.round(Q(s/2, s, hgt*.72)[1]) - 2]]}); });
 }
 /* the bell cupola on the great hall's ridge */
-function cupola(){
-  return memo('hcu', () => { const W = PAL.walls[GREY], R = PAL.roofs.slate, c = cv(14, 18), g = c.getContext('2d'), ox = 6, oy = 13, Q = (x, y, z) => [ox + x - y, oy + (x + y)/2 - z];
+function cupola(sp = 0){      /* (sp: the Spire's titles, its roof drawn up into a slender spire with a star, R10 U8) */
+  return memo('hcu' + sp, () => { const W = PAL.walls[GREY], R = PAL.roofs.slate, c = cv(14, 18 + sp*3), g = c.getContext('2d'), ox = 6, oy = 13 + sp*3, Q = (x, y, z) => [ox + x - y, oy + (x + y)/2 - z];
     boxQ(g, Q, 0, 0, 3, 3, 0, 4, W); poly(g, [Q(.7, 3, .6), Q(2.3, 3, .6), Q(2.3, 3, 3.2), Q(.7, 3, 3.2)], '#262230'); px(g, Math.round(Q(1.5, 3, 2)[0]), Math.round(Q(1.5, 3, 2)[1]), '#e8c860');
-    const ap = Q(1.5, 1.5, 9); poly(g, [Q(-1, 4, 4), Q(4, 4, 4), ap], R[2]); poly(g, [Q(4, -1, 4), Q(4, 4, 4), ap], R[1]);
-    outline(c, OUT); g.fillStyle = '#e8c860'; g.fillRect(Math.round(ap[0]), Math.round(ap[1]) - 2, 1, 2); return S(c, ox, oy); });
+    const ap = Q(1.5, 1.5, 9 + sp*3); poly(g, [Q(-1, 4, 4), Q(4, 4, 4), ap], R[2]); poly(g, [Q(4, -1, 4), Q(4, 4, 4), ap], R[1]);
+    outline(c, OUT); g.fillStyle = sp ? '#fff6d8' : '#e8c860'; g.fillRect(Math.round(ap[0]), Math.round(ap[1]) - 2, 1, 2); if (sp){ g.fillStyle = '#bcd8ff'; g.fillRect(Math.round(ap[0]) - 1, Math.round(ap[1]) - 2, 3, 1); } return S(c, ox, oy); });
 }
 /* a sprite's shadow on the ground: each column's pixels laid away from the light (right and down by their height over
    that column's foot), so a long wall or a house casts from its own base rather than from one point */
@@ -715,9 +715,9 @@ function castMask(sp){
    everything); fr is the camp fire's frame (stage 0 only). Returns the sprite, anchored at the hall's map point, with
    the points the map needs, all relative to the anchor: win (windows that light at night), smoke (chimneys and the fire),
    flags ([x, y, big]: the foot of each banner's pole), lights ([x, y, r]), box (the tap area), label (where the name goes) */
-export function hallSeat(stage, rank, fr = 0){
+export function hallSeat(stage, rank, fr = 0, spire = 0){
   const st = Math.max(0, Math.min(3, stage | 0)), more = (rank | 0) >= [9, 2, 4, 6][st] ? 1 : 0, f = st ? 0 : ((fr | 0) % 3 + 3) % 3, ward = st >= 2 && (rank | 0) >= WARD_ON ? ((rank | 0) >= 5 ? 2 : 1) : 0;
-  return memo(`hs${st}|${more}|${f}|${ward}`, () => seatOf(st, more, f, ward));
+  return memo(`hs${st}|${more}|${f}|${ward}|${spire | 0}`, () => seatOf(st, more, f, ward, spire | 0));
 }
 /* where the grounds' middle sits from the hall's map point, on screen: a little west, clear of Greywater */
 export const SEAT_SHIFT = [-10, -1];
@@ -725,7 +725,7 @@ export const SEAT_SHIFT = [-10, -1];
    ward from rank B"): from rank B a small walled yard beside the grounds, by their gate, its long lodgings in the same grey
    stone; from rank A the Keep's tower over its gate (ward 2) */
 const WARD_ON = 4;
-function seatOf(st, more, fr, ward){
+function seatOf(st, more, fr, ward, spire = 0){
   const items = [], ground = [], flags = [], lights = [], E = [16, 18, 20, 22][st];
   const put = (sp, x, y, o = {}) => { items.push({sp, x, y, z: o.z || 0, d: o.d != null ? o.d : x + y + ((o.fw || 0) + (o.fd || 0))/2, sh: o.sh !== false}); return sp; };
   const home = (w, d, hw, rh, x, y, v, o = {}) => put(stoneHome(w, d, hw, rh, v, o.chimney !== false, o.wall || GREY), x, y, {fw: w, fd: d});
@@ -785,7 +785,7 @@ function seatOf(st, more, fr, ward){
       g.fillStyle = '#9a96a2'; g.fillRect(Math.round(a), Math.round(b) - 4, 1, 3); g.fillStyle = '#cfe6f2'; g.fillRect(Math.round(a), Math.round(b) - 6, 1, 2); });          // its fountain
     pond(-8, 13, 4, 3);
     walls(R, G0, G1, 3); lights.push([R, (G0 + G1)/2, 6, 10], [-1, 7.5, 3, 9]);      // lamps at the gate and by the fountain
-    home(22, 12, 10, 8, -11, -10, 1); put(cupola(), -1.5, -5.5, {z: 18, sh: false, d: 2.6}); lights.push([-5, 2, 2, 12]);
+    home(22, 12, 10, 8, -11, -10, 1); put(cupola(spire), -1.5, -5.5, {z: 18, sh: false, d: 2.6}); lights.push([-5, 2, 2, 12]);
     { const tw = put(capTower(7, 26, 1), 2, -19, {fw: 7, fd: 7}); flags.push([2, -19, 0, 1, tw.top[0], tw.top[1]]); }
     home(8, 7, 5, 5, -21, -13, 2); home(7, 6, 5, 5, -20, -21, 3); home(7, 6, 5, 5, 13, 10, 4); home(6, 6, 5, 4, -21, 13, 5); home(7, 6, 5, 5, 12, -16, 8);
     if (more){ home(6, 6, 5, 4, 13, 1, 6); home(6, 5, 4, 4, -11, -21, 7); }

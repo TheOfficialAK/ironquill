@@ -88,6 +88,38 @@ const LIGHTM = new Set(['merry', 'lively', 'wry', 'triumphant']), MOODS = new Se
 export function runLine(s){ const P = String(s).split('|'), text = P.pop(); let mood = null; const keys = []; for (const p of P) (MOODS.has(p) ? (mood = p) : keys.push(p)); return {text, mood, keys}; }
 /* the exchanges that fit the run now, once a contract each: [{E, v, open, reply, mood}] */
 RUN_BANK.push(...NORTH_RUN);      // the north's dungeons (M6.8; sim/northdeeptalk.js)
+/* the Unending (R10): the tower's own families met, its wardens felled, the Other Company and each band's trouble as it bites
+   (run.tower set on a climb's floor by sim/epic.js; the band's hazard in run.lad.plan.hz, sim/towerhaz.js). Private lines. */
+const TOWER_FAMS = new Set(['watchstone', 'hallowed', 'clockwrought', 'hollowborn', 'rootbound', 'moonlost']);
+RUN_BANK.push(
+  {id: 'tower_meet', feat: ['r10-tower'], a: 'any', b: 'other',
+    live: run => { if (!run.tower) return null; const f = (run.foes || []).find(q => q.alive && q.aware && q.m && TOWER_FAMS.has(q.m.fam)); return f ? {k: f.m.fam} : null; },
+    ex: X(['watchstone|tense|That statue just turned its head.', 'Then it isn\'t a statue. Weapons up.'], ['watchstone|wry|I hate this tower\'s idea of decoration.', 'The decoration hates you back.'],
+      ['hallowed|awed|Those wings... are they angels?', 'Angels don\'t wear masks. Watch the light, it turns you round.'], ['hallowed|tense|Don\'t look straight at them.', 'Too late. Keep apart, all of you.'],
+      ['clockwrought|There\'s a star caged in its chest.', 'Then break the cage. Hit the plates hard first.'], ['clockwrought|wry|Who winds them up?', 'Something deeper in. Let\'s not meet it.'],
+      ['hollowborn|tense|It has mouths on its arms.', 'And it mends. Finish one before you start the next.'], ['hollowborn|gloomy|They grow out of the stone itself.', 'Then the stone is alive down here. Lovely.'],
+      ['rootbound|tense|Those were people once.', 'The roots don\'t care. Keep moving or they hold you.'], ['rootbound|gloomy|Look at the old tunic on that one.', 'Someone climbed down here before us. Long before.'],
+      ['moonlost|tense|The water moved.', 'Stay off the edge. They come up from under.'], ['moonlost|awed|Their eyes are like lanterns.', 'Lanterns that want you drowned. Back from the water.'])},
+  {id: 'tower_warden', feat: ['r10-tower'], a: 'any', b: 'other',
+    live: run => { if (!run.tower) return null; const B = (run.foes || []).find(q => q.boss); return B && !B.alive ? {k: 'down'} : null; },
+    ex: X(['down|triumphant|The warden\'s down. The band is ours.', 'Next climb starts above it. Mark the landing.'], ['down|weary|That was a warden. I need to sit.', 'Sit at the landing. Not here.'],
+      ['down|awed|It held this band since before the realm had a name.', 'And now it doesn\'t.'], ['down|wry|Ten floors for one door.', 'Ten floors and a very large doorman.'])},
+  {id: 'tower_mirror', feat: ['r10-tower'], a: 'any', b: 'other',
+    live: run => (run.foes || []).some(q => q.mirror && q.alive) ? {k: 'us'} : null,
+    ex: X(['us|tense|That\'s us. That\'s us in the glass.', 'It\'s not us. It only looks like us. Hit it.'], ['us|awed|It fights like you, {b}.', 'Then I know how to beat it.'],
+      ['us|gloomy|I don\'t like how my reflection smiles.', 'Yours never smiled before either.'], ['us|wry|Finally, a fair fight.', 'Fair? It has your sword and none of your doubts.'])},
+  {id: 'tower_hazard', feat: ['r10-tower'], a: 'any', b: 'other',
+    live: run => { if (!run.tower) return null; const L = run.lad, k = L && L.plan && L.plan.hz; return k && L.hzS && L.hzS.told ? {k} : null; },
+    ex: X(['ash|The ash comes up the stair in waves.', 'Breathe through your sleeve. Wait for it to pass.'], ['bells|tense|The bells again. Stand clear of them.', 'My ears are still ringing from the last.'],
+      ['thorns|Mind the thorns, they come up under you.', 'And the flowers spit. Everything here bites.'], ['beams|The light burns where it falls.', 'Then stand where it doesn\'t.'],
+      ['lightning|Off the wet metal, quick.', 'The lightning jumps between us. Spread out.'], ['blackice|weary|The air\'s thin. My arms are slow.', 'And the ice is black. Watch your feet.'],
+      ['rings|The rings are turning. Duck!', 'Every hall here moves. I miss walls that stay put.'], ['chainway|tense|The bridge is swaying.', 'Hold the chain and don\'t look down.'],
+      ['glare|I can\'t see a thing in this gold.', 'Then let the foes come close. Swords don\'t need eyes.'], ['crownstorm|awed|Lightning out of a clear sky.', 'We\'re above the sky. Nothing here is clear.'],
+      ['ashfall|The ash is burying the light.', 'Keep the torches high.'], ['roots|tense|Something grabbed my ankle.', 'The roots. Keep moving, don\'t stand still.'],
+      ['tide|The water\'s rising again.', 'It falls again too. Fight on the high ground.'], ['bonefruit|wry|Don\'t touch the fruit.', 'Who would? It rattles.'],
+      ['deepdark|tense|Our lamps are all there is.', 'Then guard them like your life. It is your life.'], ['lungs|tense|The walls are breathing.', 'In and out. Don\'t get pulled with it.'],
+      ['lava|The floor\'s glowing.', 'Where it cracks, step off. Fast.'], ['mirror|tense|My reflection grabbed my arm.', 'Mine too. Stay off the glass.'],
+      ['moonpull|The water lifts with the moon.', 'And we wade through it. Slow and steady.'], ['heartbeat|awed|Everything at once down here.', 'It\'s the heart. Of course it\'s everything.'])});
 export function runTopics(run, down){ const out = [], done = (run.talk && run.talk.bank) || new Set();
   for (const E of RUN_BANK){ if (done.has(E.id)) continue; let v = null; try { v = E.live(run); } catch (e) { v = null; } if (!v) continue;
     for (const [a, b] of E.ex){ const P = runLine(a); if (P.keys.length && !P.keys.includes(v.k)) continue; if (down && P.mood && LIGHTM.has(P.mood)) continue; out.push({E, v, open: P.text, reply: runLine(b).text, mood: P.mood}); } }

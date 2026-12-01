@@ -29,7 +29,7 @@ import { MARKS, marksOf } from './ascension.js';
 const perkList = h => (h.perks || []).map(k => [k, LV_PERKS]).concat((h.marks || marksOf(h)).map(k => [k, MARKS]));
 import { buildHall } from './hallgrid.js';
 import { WARD_SAY, WAR_SAY } from './talkbank.js';      // the Steward's party's words in a raid (iq-m5-218)
-import { statsFor, layersFor, monKey, champName, ELEMENT, AFFIX, FAMILIES, bossAdd, SIGS, LT_MOVES, LT_HP, MASTER_HP } from './monsters.js';
+import { ROLEBODY, statsFor, layersFor, monKey, champName, ELEMENT, AFFIX, FAMILIES, bossAdd, SIGS, LT_MOVES, LT_HP, MASTER_HP } from './monsters.js';
 import { isOpenAir } from './settings.js';      // (the forest spirits' sun, iq-m5-081)
 import { rollGem, gemName } from './forge.js';
 import { heatRun, HEAT_HOOKS, heatInfo } from './heat.js';
@@ -290,7 +290,7 @@ export function newRun(opts){
   // boss strength by grade (tuned so a party that knows the bosses wins about 4 in 5); test runs without a site keep the M1 tuning
   run.gfind = opts.level ? GRADES[Math.max(1, Math.min(10, run.grade))].find || 1 : 1;      // legendary and ancestral finds more often at Grades IX and X (M6.5, m2 A)
   run.bossF = opts.bossF != null ? opts.bossF : opts.level ? GRADES[Math.max(1, Math.min(10, run.grade))].bossF : 1;
-  { const Gr = opts.level ? GRADES[Math.max(1, Math.min(10, run.grade))] : {}; run.foeK = Gr.foeK || 1; run.xpK = Gr.xpK || 1; }      /* the top grades' floors harder and paying more XP (the road to 100 shortened, 30 Nov) */
+  { const Gr = opts.level ? GRADES[Math.max(1, Math.min(10, run.grade))] : {}; run.foeK = (Gr.foeK || 1)*(opts.where && opts.where.band && !opts.where.warden ? TOWER_FOE : 1); run.xpK = Gr.xpK || 1; }      /* the top grades' floors harder and paying more XP (the road to 100 shortened, 30 Nov) */
   run.pages = rollPages(opts.guild);      // the Armourer's Roll's filled pages (iq-m5-199)
   run.kitMatch = !!opts.level;      // masters meet the expected kit and half the gap (3B, iq-m5-170); test runs without a site keep the M1 tuning
   run.useSkills = !!opts.level && !opts.noSkills;                    // skills (iq-m5-015) on real contracts; test runs keep the M1 tuning
@@ -321,6 +321,8 @@ export function newRun(opts){
       const h = buildHero(run, opts, Object.assign({}, p, {name: nm}), ar); h.ally = A.id; h.guild = A.name; h.allyCols = A.cols || null; if (p.sq != null) h.sq = p.sq;      /* (one of the guild's own squads in a wing, iq-m5-353) */
       if (i === 0){ h.nameTag = true; h.tag = A.name; h.tagCol = tagColOf(A.cols); } run.heroes.push(h); });
     run.allies = opts.allies.slice(0, PT.most).map(A => ({id: A.id, name: A.name, n: (A.heroes || []).length, joint: !!A.joint})); }
+  run.tower = opts.tower || null;      /* (a floor of the Unending: the way and the wardens felled on it, G26) */
+  run.allyShort = opts.allyShort || 0; run.allyLater = opts.allyLater || 1;      /* (a Rival or raiding guild beside the Company keeps a little more than its heads' share, R10 U6) */
   run.graid = opts.graid || null; run.crowd = opts.crowd != null ? opts.crowd : run.allies ? crowdOf(run.heroes.length) : 0;      /* (the floors laid for the head count, sim/dungeon.js, iq-m5-330b) */
   run.formOn = run.heroes.some(h => h.fk);      // a higher form in the party (iq-m5-319): its always-on skills read in every blow
   run.heat = heatRun(opts.heat, opts.grade);      // the Heat dial (sim/heat.js, iq-m5-203): Fortified foes, Short rations, finer finds
@@ -656,7 +658,21 @@ function dressBoss(run, f){
   if (sp.aura && !f.lt){ f.aura = sp.aura; f.mythArt = sp.art; f.mythic = true; if (run.lad) run.lad.met.auras.add(sp.aura); }      // a mythic master's aura and its form drawn by hand (iq-m5-077)
   if (sp.move && LT_MOVES[sp.move.key] && (f.lt || sp.move.master)){ f.ltMove = sp.move; f.hp = f.maxHp = Math.round(f.maxHp*(f.lt ? LT_HP : MASTER_HP)); }      // (and a master's own, iq-m5-081)      // a lieutenant's own move (iq-m5-056), a little frailer for it
   if (f.boss) mechDress(run, f);      // its ways by grade, the site's own draw (sim/bossmech.js, iq-m5-226)
+  if (f.boss && sp.mirror) mirrorCompany(run, f);      // the Mirror Dark's warden: the Company's own reflections (R10)
   return f; }
+/* the Other Company (R10, the finale design's Mirror Dark): the master is the leader's reflection and each other hero's
+   reflection rises beside it, every one in that hero's own gear (drawn by view/world.js as a dark mirror) and fighting by
+   that hero's seat: the tank a brute, a healer a healer, the ranged an archer, a caster a caster, the rest skirmishers.
+   Their strength is the bosses' as tuned (each reflection a share, MIRROR.hp), so the fight is no harder than a warden's */
+export const MIRROR = {hp: .45};
+const mirrorOf = h => ({name: h.name, cls: h.cls, sub: h.sub, gear: h.gear});
+const seatRole = h => isTank(h) ? 'brute' : isHealer(h) ? 'healer' : isRanged(h) ? 'archer' : isCaster(h) ? 'caster' : 'skirmisher';
+function mirrorCompany(run, f){ const hs = (run.heroes || []).filter(h => h.ally == null); if (!hs.length) return; const A = bApi(run);
+  f.mirror = mirrorOf(hs[0]); f.role = seatRole(hs[0]);
+  for (const h of hs.slice(1)){ const a = A.servant ? A.servant(f, 'guard') : null; if (!a) continue;
+    a.hp = a.maxHp = Math.round(f.maxHp*MIRROR.hp/Math.max(1, hs.length - 1)); a.mirror = mirrorOf(h); a.role = seatRole(h); if (a.m) a.m = Object.assign({}, a.m, {role: a.role});
+    a.name = `${h.name.split(' ')[0]}'s reflection`; }
+  logLine(run, 'In the black glass the Company sees itself, and its reflections step out of the mirror.', 'warn'); note(run, 'mirror', {}); }
 /* a lieutenant's signature move (iq-m5-056, sim/monsters.js LT_MOVES): on its own timer, read and dodged like any marked
    ground (a lash along a line at a hero behind the front, a burst where heroes bunch up), cut short like any channel (it
    mends), or one servant called; plain words in the chronicle */
@@ -731,7 +747,7 @@ export const PARTY_TUNE = {hp: 1.3, dmg: 1.15, boss: 1.2, bossDmg: 1.2, heal: {5
 export const sizeRead = n => n > 4 ? Math.pow(n/4, 2 - PARTY_TUNE.boss - PARTY_TUNE.bossDmg) : Math.pow(n/4, 1.5);
 export const mendK = run => run.pk > 1 && run.pkB > 1 ? run.pk/run.pkB : 1;
 function partySize(run, small){ if (run.pkSmall == null) run.pkSmall = !!small; else small = run.pkSmall; const n = ours(run.heroes).length; run.pk = small && n === 3 ? n / 4 : Math.max(1, n / 4);
-  const aw = allyWeight(run.heroes); if (aw > 0){ run.pk += aw; const M = moreOf(aw); run.more = M.more; run.moreK = M.k; }      /* (parties beside the Company, each counting less than the one before: sim/parties.js, iq-m5-330b) */
+  const aw = allyWeight(run.heroes, run.allyLater || 1); if (aw > 0){ run.pk += aw; const M = moreOf(aw); run.more = M.more; run.moreK = M.k; }      /* (parties beside the Company, each counting less than the one before: sim/parties.js, iq-m5-330b) */
   const hk = typeof PARTY_TUNE.heal === 'number' ? PARTY_TUNE.heal : (PARTY_TUNE.heal || {})[Math.min(6, n)] || 0, hf = run.pk > 1 ? 1 + hk*Math.max(0, run.heroes.filter(h => isHealer(h.cls)).length - 1) : 1, X = run.pk < 1 ? PARTY_TUNE.small : PARTY_TUNE;
   run.pkH = Math.pow(run.pk, X.hp); run.pkD = Math.pow(run.pk, X.dmg)*hf; run.pkB = Math.pow(run.pk, X.boss); run.pkBD = Math.pow(run.pk, X.bossDmg)*hf;
   if (run.pk > 1 && !run.scene && !run.pkSupplied){ run.pkSupplied = true; for (const k of ['pot_hp', 'pot_mp', 'bandage', 'bread']) run.supplies[k] = Math.round(run.supplies[k]*run.pk); } }
@@ -810,7 +826,8 @@ function crowdFoes(run, d, idx, scale){ const cr = rng(hashSeed(run.seed, 'crowd
 function wingFloor(run, idx){ const G = run.graid, W = wingAt(run.floors, idx), prev = idx > 0 ? wingAt(run.floors, idx - 1) : null; run.wingLead = wingLead(G, run.floors, idx);
   if (prev && prev.wing > 0 && prev.wing !== W.wing){ const p = G.parties[prev.wing - 1], by = run.heroes.find(h => h.ally === (p && p.id) && h.alive && !h.downed) || run.heroes.find(h => h.ally === (p && p.id)) || leader(run);
     (run.levers || (run.levers = [])).push(prev.wing); run.events.push({type: 'lever', wing: prev.wing, by: by ? by.id : null});
-    logLine(run, `${by ? by.name : 'Someone'} hauls on the lever at the end of ${G.wings[prev.wing]}: one of the heart's locks gives with a groan of iron.`, 'gold'); }
+    logLine(run, G.climb ? `${by ? by.name : 'Someone'} hauls on the lever at the end of ${G.wings[prev.wing]}: somewhere above, a way on grinds open.` : `${by ? by.name : 'Someone'} hauls on the lever at the end of ${G.wings[prev.wing]}: one of the heart's locks gives with a groan of iron.`, 'gold'); }
+  if (W.wing === -1 && G.climb){ logLine(run, 'The stairs join again. Every party goes on to the floor\'s end together.', 'warn'); return; }
   if (W.wing === -1){ logLine(run, run.levers && run.levers.length >= 2 ? `The way into the heart stands open. Every party goes down to the master together.` : `The heart lies ahead.`, 'warn'); return; }
   if (W.first === idx){ const p = W.wing > 0 ? G.parties[W.wing - 1] : null; logLine(run, p ? `Into ${G.wings[W.wing]}: ${the(p.name)} lead the way, the rest close behind.` : `Into ${G.wings[0]}, the Company's own wing, the way down to the heart.`, 'warn'); } }
 function cellRoom(run, x, y){ return run.d.roomOf[Math.floor(y)*run.d.W + Math.floor(x)]; }
@@ -2785,6 +2802,10 @@ function foeAct(run, f){
    What a role does beyond hitting: casters mark the ground, healers mend their side from behind it, summoners call up
    lesser things; and what the elite affixes add (shields that come back, blinking behind the line). Returns true when
    the monster spent its tick on that. */
+/* a family with no lesser kin of its own in MINION (the tower's families, R10) raises its own smallest kind, else its
+   summoner's look: never a look with no body (a summon at Spire floor 33 crashed statsFor) */
+const TOWER_FOE = 1.3;      // the Unending's round halls a little harder (they won twelve in twelve, R10; a nudge, not tuned to the point)
+const kinMinion = m => { const L = (ROLEBODY[m.fam] || {}).skirmisher || []; return {fam: m.fam, look: L.length ? L[L.length - 1] : m.look, role: 'skirmisher'}; };
 const MINION = {undead: {fam: 'undead', look: 'mites', role: 'skirmisher'}, cultist: {fam: 'undead', look: 'skel', role: 'skirmisher'}, beast: {fam: 'beast', look: 'rats', role: 'skirmisher'},
   construct: {fam: 'construct', look: 'shards', role: 'skirmisher'}, fungal: {fam: 'fungal', look: 'spores', role: 'skirmisher'}, drowned: {fam: 'drowned', look: 'eels', role: 'skirmisher'}, fey: {fam: 'fey', look: 'wisps', role: 'skirmisher'}, demon: {fam: 'demon', look: 'imps', role: 'skirmisher'},
   barrow: {fam: 'barrow', look: 'wight', role: 'skirmisher'}, sylvan: {fam: 'beast', look: 'wolf', role: 'skirmisher'}, bound: {fam: 'bound', look: 'stormsp', role: 'skirmisher'}, troll: {fam: 'troll', look: 'troll', role: 'skirmisher'},
@@ -2877,7 +2898,7 @@ function monsterAct(run, f, k, heroes, tgt){
   }
   // summons: two per summoner and four in a fight at most, so the heroes keep room to move (iq-m5-013)
   if (f.role === 'summoner' && f.roleCD <= 0){ const mine = run.foes.filter(q => q.alive && q.summoned === f.id).length, all = run.foes.filter(q => q.alive && q.minion).length;
-    if (mine < 2 && all < 4){ f.roleCD = 10 + run.mr.range(0, 3); f.anim.cast = .7; const base = Object.assign({el: f.m.el, head: 0}, MINION[f.m.fam]);
+    if (mine < 2 && all < 4){ f.roleCD = 10 + run.mr.range(0, 3); f.anim.cast = .7; const base = Object.assign({el: f.m.el, head: 0}, MINION[f.m.fam] || kinMinion(f.m));
       for (let i = 0; i < 2 && mine + i < 2 && all + i < 4; i++){ const a = run.mr.range(0, 6.28), nx = f.x + Math.cos(a)*.8, ny = f.y + Math.sin(a)*.8;
         const at = i < TAC.place.n ? placeAdd(run, f, false, run.mr, (x, y) => passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y)) : null;      // from Grade III one rises by the back line (iq-m5-175)
         const sx = at ? at[0] : passable(run.d, Math.floor(nx), Math.floor(ny), run.gateOpen) ? nx : f.x, sy = at ? at[1] : sx === nx ? ny : f.y;
@@ -3857,7 +3878,7 @@ function finish(run){
   // nobody left standing: who comes for them (the guild settles the cost, sim/guild.js rescue)
   // falling back costs: part of the haul is dropped in the scramble out
   if (run.fellBack){ const lose = Math.floor(run.items.length*.25); for (let i = 0; i < lose; i++){ const it = run.items.splice(Math.floor(run.r()*run.items.length), 1)[0]; const q = takeGems(it); if (q.length) (run.gemsBack || (run.gemsBack = [])).push(...q); }      /* a dropped piece's gems kept (iq-m5-353) */ run.gold = Math.round(run.gold*.8); logLine(run, 'In the scramble out, part of the haul is left behind.'); }
-  if (run.allies && run.gold > 0){ const cut = Math.round(run.gold*allyCut(run.heroes)); if (cut > 0){ run.gold -= cut; run.allyGold = cut; logLine(run, `The parties beside the Company take their share of what was found, by heads: ${cut} gold.`); } }      /* (iq-m5-330b, sim/parties.js) */
+  if (run.allies && run.gold > 0){ const cut = Math.round(run.gold*Math.min(PT.cutMax, allyCut(run.heroes) + (run.allyShort || 0))); if (cut > 0){ run.gold -= cut; run.allyGold = cut; logLine(run, run.allyShort ? `The parties beside the Company take their share of what was found, and a little more than their heads': ${cut} gold.` : `The parties beside the Company take their share of what was found, by heads: ${cut} gold.`); } }      /* (iq-m5-330b, sim/parties.js) */
   if (run.meet) meetEnd(run, mApi(run));      // others in the dungeon: the finds split, the beaten carried out (sim/meet.js, iq-m5-110); after a fall back's loss, so their share is of what came out (iq-m5-318)
   if (run.allDown) logLine(run, run.rival && run.rival.name ? `Lantern light and voices: heroes of ${run.rival.name} have found them.` : 'Hours pass. Then lantern light and voices: someone has come for them.', 'warn');
   run.result = {fm: run.fm && run.fm.log.length ? run.fm.log.slice() : null, used: run.ilog ? JSON.parse(JSON.stringify(run.ilog)) : null, left: Object.assign({}, run.supplies), setGot: run.setGot || null, won: run.state === 'won', floors: run.floorIdx + 1, slain: run.slain, gold: run.gold, items: run.items.slice(), upgrades: run.upgrades, time: run.t,

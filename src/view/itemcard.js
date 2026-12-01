@@ -19,6 +19,7 @@ import { gemWords } from '../sim/gemkeep.js';      // gems never lost (iq-m5-353
 import { MASTERWORKS } from '../sim/renowned.js';
 import { renownLine, quirkWords, lookWords as renownLook } from '../sim/renownplay.js';      /* named epics and masterworks (iq-m5-353) */
 import { siteById } from '../sim/realm.js';
+import { towerLookOpen, setTowerLook, nextTowerLook } from '../sim/climb.js';      /* the tower's look (R10 U8) */
 import { dateWord } from '../sim/calendar.js';
 import { liveDraw } from './framepace.js';      // something alive drawn: no quiet frame next (iq-m5-281)
 import { whole } from '../sim/numfmt.js';
@@ -263,7 +264,10 @@ export function drawCardOpen(hud, g, W, H, top, bottom){
     by += TAB; }
   for (const r of pages[pg]){ r.draw(by); by += r.h; }
   if (pages.length > 1) hud.pager(g, x, py + 10 + TAB + bodyH - PAGER + 2, w, pg, pages.length, v => { O.pg = v; });
-  const bw = 120, bx = Math.round(x + w/2 - bw/2), fy = py + ph - FOOT;
+  const tl = it === it0 && (towerLookOpen(G, 'spire') || towerLookOpen(G, 'roots')), bw = 120, bx = Math.round(x + w/2 - (tl ? bw + 4 : bw/2)), fy = py + ph - FOOT;
+  if (tl){ const lx = bx + bw + 8, lab = 'LOOK: ' + (it0.tlook === 'spire' ? 'THE SPIRE' : it0.tlook === 'roots' ? 'THE ROOTS' : 'PLAIN');      // the tower's look: free, a look only
+    nine(g, 'plate', lx, fy, bw, 20, 4); T(g, fit(lab, bw - 8), lx + bw/2, fy + 7, it0.tlook ? GOLD : FAINT, 'center');
+    hud.hits.push({x: lx, y: fy, w: bw, h: 20, fn: () => { setTowerLook(G, it0, nextTowerLook(G, it0)); }, tip: 'towerLook'}); }
   nine(g, 'plate', bx, fy, bw, 20, 4); T(g, 'CLOSE', bx + bw/2, fy + 7, GOLD, 'center');
   hud.hits.push({x: bx, y: fy, w: bw, h: 20, fn: () => { hud.cardOpen = null; }});
   hud.hits.push({x, y: py, w, h: ph, fn: () => {}}, {x: 0, y: 0, w: W, h: H, fn: () => { hud.cardOpen = null; }});

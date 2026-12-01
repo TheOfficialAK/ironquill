@@ -124,7 +124,7 @@ function sprawl(d, seed, floor, opts, attempt, k){
   if (grade >= 2 && (wantBridge || r() < (SPRAWL.chasmKinds[where.kind] || SPRAWL.chasmP))){
     // (a grand place's chasm is wider, and its bridge longer: BW cells across, iq-m5-126)
     const BW = 2 + (d.grand || 0), bs = [...Array(BW).keys()];
-    const pool = r.shuffle(R.filter(q => !special(q) && q.type !== 'shrine' && q.wing == null && q.shape !== 'cell' && !q.set && ((q.w >= 6 + BW && q.h >= 5) || (q.h >= 6 + BW && q.w >= 5))));
+    const pool = r.shuffle(R.filter(q => !special(q) && q.type !== 'shrine' && q.wing == null && q.shape !== 'cell' && !q.set && !q.round && ((q.w >= 6 + BW && q.h >= 5) || (q.h >= 6 + BW && q.w >= 5))));
     for (const q of pool){ const across = q.w >= q.h, band = [], bridge = [];
       const b0 = across ? q.x + (q.w >> 1) - (BW >> 1) : q.y + (q.h >> 1) - (BW >> 1), m0 = across ? Math.floor(q.cy) - 1 : Math.floor(q.cx) - 1;
       for (let a = (across ? q.y : q.x); a < (across ? q.y + q.h : q.x + q.w); a++) for (const b of bs.map(k => b0 + k)){ const i = across ? id(b, a) : id(a, b);
