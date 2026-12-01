@@ -120,8 +120,8 @@ export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, ell, K, hexM
   // a town house: A bays of their own heights with gables to the street; B one range along the street, a cross gable and dormers
   M.house = (C, o, w, d, v, st) => { const s = [];
     if (o === 'A') bays(s, 0, w, 0, d, C, {min: Math.max(1, st), max: Math.max(1, st), seed: v});      /* (the old house's storeys: its extra height from the roof alone, never a bigger mass, the main session 1 Dec) */
-    else if (w < 4 || d < 3){ const r = range(s, 0, 0, w, d, st, w >= d ? 'x' : 'y', C); chimney(s, .3, .3, r.top - 4, r.R + 2, C); }
-    else { const n = Math.max(1, st), r = range(s, 0, 0, w, d, n, 'x', C), cg = Math.min(2.4, w*.4), cx = frontAt(w, 0) > w/2 ? .2 : w - cg - .2; range(s, cx, d*.4, cx + cg, d, n, 'y', C);
+    else if (w < 4 || d < 3){ const r = range(s, 0, 0, w, d, st, Math.abs(w - d) < 1.2 ? (v % 2 ? 'x' : 'y') : w >= d ? 'x' : 'y', C);      /* (a square cot's ridge either way, by its own seed) */ chimney(s, .3, .3, r.top - 4, r.R + 2, C); }
+    else { const n = Math.max(1, st), r = range(s, 0, 0, w, d, n, 'x', C), vk = (Math.imul(v + 1, 2654435761) >>> 0) % 6, cg = Math.min(3, w*(.5 - (vk % 3)*.1)), cx = (frontAt(w, 0) > w/2) !== !!(v % 2) ? .2 : w - cg - .2;      /* (its cross gable either end, of its own width and reach, by its seed: no two neighbours alike) */ range(s, cx, d*(vk < 3 ? .4 : .6), cx + cg, d, n, 'y', C);
       if (n >= 2) for (let x = cx < 1 ? cg + .7 : .5; x < (cx < 1 ? w - .6 : cx - .6); x += 1.3) dormer(s, x, d - .45, r.top + 6, C); chimney(s, cx < 1 ? w - .7 : .4, .4, r.top - 4, r.R + 6, C); }
     doors(s, C, w, d); return s; };
   // an inn: A a coaching inn round a yard, the front range over a carriage arch, wings and a galleried back; B a street of gabled bays with the long hall behind and a stair tower
@@ -233,20 +233,21 @@ export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, ell, K, hexM
     if (t >= 2 && w >= 16){ const tz = top + [0, 0, 8, 26, 40, 56][Math.min(5, t)]; sqTower(s, fa - pw - 1.2, hy1 - .4, 1.05, tz, C, t); sqTower(s, fa + pw + 1.2, hy1 - .4, 1.25, tz + (t >= 4 ? 14 : 4), C, t, t >= 5); if (t >= 3) banner(s, fa - pw - 1.2, hy1 - .4, tz + (t >= 4 ? 44 : 6)); }
     chimney(s, 1.2, d*.3, SZ, SZ + pitch(ww/2, C) + 6, C); chimney(s, w - ww + 1.2, d*.6, SZ, SZ + pitch(ww/2, C) + 6, C);
     doors(s, C, w, d, .9, 30); return s; };
-  M.quarter = (C0, o, w, d, v, st) => { const C = Object.assign({}, C0, QMAT[X.svc] || {}), s = [], t = X.tier || 1, n = Math.max(1, st), ax = w >= d ? 'x' : 'y', L = Math.max(w, d);
+  M.quarter = (C0, o, w, d, v, st) => { const C = Object.assign({}, C0, !X.own && QMAT[X.svc] || {}),      /* (another country's hall keeps its own walls and roofs, X.own) */ s = [], t = X.tier || 1, n = Math.max(1, st), ax = w >= d ? 'x' : 'y', L = Math.max(w, d);
     if (o === 'row' && ax === 'x') bays(s, 0, w, 0, d, C, {min: n, max: n, seed: v});      /* (Captains' Row: a row of narrow gabled houses) */
     else if (o === 'bays'){ const r = range(s, 0, 0, w, d, n, ax, C); for (let k = 1; k < Math.min(4, L/4); k++) chimney(s, ax === 'x' ? k*w/Math.min(4, Math.ceil(L/4)) : .4, ax === 'x' ? .4 : k*d/Math.min(4, Math.ceil(L/4)), r.top - 4, r.R + 4, C); }      /* (a range in two or three steps, its stacks) */
     else if (o === 'forge'){ const fd = Math.min(3, d*.4), r = range(s, 0, 0, w, d - fd, n, 'x', C); for (let x = .2; x <= w - .1; x += Math.max(1.2, (w - .4)/Math.round(w/1.6))) s.push(box(x - .1, d - .3, 0, x + .1, d - .1, 24, 'oak'));
-      s.push(pent(0, d - fd - .05, w, d, r.top - 6, 22, 'y', C.roof)); const sx = w*.7; s.push(box(sx, .4, 0, sx + .8, 1.2, r.R + 30, C.chim), box(sx - .06, .34, r.R + 30, sx + .86, 1.26, r.R + 33, C.trim)); X.chim.push([sx + .4, .8, r.R + 33, 1]); X.soot.push([sx + .4, .8, 1.6]); }      /* (its open bays under a lean-to, the great stack) */
+      X.fy = d - fd; s.push(pent(0, d - fd - .05, w, d, r.top - 6, 22, 'y', C.roof));      /* (its furnace mouth in the back wall of the open bays, X.fy) */ const sx = w*.7; s.push(box(sx, .4, 0, sx + .8, 1.2, r.R + 30, C.chim), box(sx - .06, .34, r.R + 30, sx + .86, 1.26, r.R + 33, C.trim)); X.chim.push([sx + .4, .8, r.R + 33, 1]); X.soot.push([sx + .4, .8, 1.6]); }      /* (its open bays under a lean-to, the great stack) */
     else if (o === 'tavern') range(s, 0, 0, w, d, Math.max(2, n), ax, Object.assign({}, C, {jetty: true, wall: 'plaster', frame: 'dark'}), {lit: true});      /* (jettied, timbered over its stone) */
-    else if (o === 'tower'){ const r = range(s, 0, 0, w, d, n, ax, C); sqTower(s, w - 1.15, d - 1.15, 1.05, r.top + 22 + t*6, C, t + 1); }      /* (its tower at the front corner) */
+    else if (o === 'tower'){ if (X.land !== 'quarter'){ const sb = (COUNTRIES[X.land] || COUNTRIES.heart).base; Object.assign(C, {wall: sb, base: sb, gend: sb, logs: false, dragon: false}); }      /* (a castle or manor in its country's dressed stone, never its logs or plaster) */
+      const r = range(s, 0, 0, w, d, n, ax, C); sqTower(s, w - 1.15, d - 1.15, 1.05, r.top + 22 + t*6, C, t + 1); if (X.svc === 'castle') sqTower(s, .1, .1, 1.05, r.top + 34, C, t + 1); }      /* (a castle its keep at the back corner too) */      /* (its tower at the front corner) */
     else if (o === 'gallery'){ const r = range(s, 0, 0, w, d, 1, ax, C, {one: Math.min(w, d) <= 6, noWin: true}); for (let k = 1; k < L/4; k++) louvre(s, ax === 'x' ? k*4 : w/2, ax === 'x' ? d/2 : k*4, r.R, C); windows(s, 0, 0, w, d, 10, C, {h: 14, step: 1.3}); }      /* (a long gallery, high windows, its louvres) */
     else if (o === 'hall'){ const r = range(s, 0, 0, w, d, n, ax, C); for (let k = 1; k < L/5; k++) louvre(s, ax === 'x' ? k*5 : w/2, ax === 'x' ? d/2 : k*5, r.R, C); }      /* (a hall with a louvre) */
     else if (o === 'stable'){ const sd = Math.min(2, d*.35), r = range(s, 0, 0, w, d - sd, 1, 'x', C); s.push(pent(0, d - sd - .05, w, d, r.top - 4, 16, 'y', C.roof)); for (let x = .3; x < w; x += 1.1) s.push(box(x, d - .25, 0, x + .12, d - .1, 16, 'oak'), box(x + .2, d - sd + .1, 0, x + .9, d - sd + .14, 10, 'oak', NL)); }      /* (a range with its stalls open under a lean-to) */
     else { const r = range(s, 0, 0, w, d, n, ax, C); if (w >= 4 && d >= 3){ const cg = Math.min(2.2, w*.35), cx = frontAt(w, w/2) > w/2 ? .3 : w - cg - .3; range(s, cx, d*.45, cx + cg, d, n, 'y', C); } chimney(s, .4, .4, r.top - 4, r.R + 4, C); }
     doors(s, C, w, d); return s; };
   /* the solids of a kind, a country and an option on a footprint w by d: x {doors [{side, at}], v (its own variety), st (storeys), roof (a material)} */
-  return (kind, land, o, w, d, x = {}) => { X = {doors: x.doors || [], chim: [], soot: [], d, svc: x.svc, v: x.v || 0, tier: x.tier || 1, livery: x.livery || null}; const C = Object.assign({}, COUNTRIES[land] || COUNTRIES.heart);
+  return (kind, land, o, w, d, x = {}) => { X = {doors: x.doors || [], chim: [], soot: [], d, land, own: !!(x.wall || x.roof), svc: x.svc, v: x.v || 0, tier: x.tier || 1, livery: x.livery || null}; const C = Object.assign({}, COUNTRIES[land] || COUNTRIES.heart);
     for (const k of ['wall', 'base', 'roof']) if (x[k]) C[k] = x[k];
     if (land === 'north' && (x.v || 0) % 3 === 0) C.roof = 'turf';
     if (land === 'cinder'){ for (const k of ['wall', 'base']) if (C[k] === 'basalt' || C[k] === 'stone') C[k] = 'cinderstone'; if (C.roof !== 'thatch') C.roof = 'cindertile'; }      /* (the soot town: its own blackened stone and near-black slate, whatever the plan's stone)*/      /* (a third of the north's roofs turf over birch bark) */
@@ -255,15 +256,18 @@ export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, ell, K, hexM
     if (x.retier){ const zt = Math.min(Math.max(...solids.map(q => q.bb[5])) - 10, SZ*Math.max(1, x.st || 2) + 16);      /* (a new tier going on a standing building: scaffolding up its front, poles, ledgers and boards, iq-m5-198's stages) */
       for (let px = .3; px < w; px += 1.3) solids.push(rod([px, d + .12, 0], [px, d + .12, zt], .7, 'oak', NL));
       for (let z = 14; z < zt; z += 16) solids.push(rod([.2, d + .12, z], [w - .2, d + .12, z], .6, 'oak', NL), box(.2, d + .02, z, w - .2, d + .2, z + 1.2, 'wood', NL)); }
+    const furn = [];      /* (a hot trade's furnace mouth in its wall, x.furn {side, at}: a sooted brick arch round the glow, its point for the view's flicker) */
+    if (x.furn){ const fr = X.fy && x.furn.side === 'A', side = fr ? 'B' : x.furn.side, at = fr ? X.fy/2 : x.furn.at, A = side === 'A', fy = d,      /* (a forge's front is its open bays under the lean-to: the mouth goes in its end wall) */ fb = (a0, a1, z0, z1, m, o, t = .09) => A ? box(a0, fy - .02, z0, a1, fy + t, z1, m, o) : box(w - .02, a0, z0, w + t, a1, z1, m, o);
+      solids.push(fb(at - .62, at + .62, 0, 19, 'brick'), fb(at - .42, at + .42, 0, 14, 'ember', {noLine: true, noShadow: true, glass: true}, .13), fb(at - .7, at + .7, 19, 21, 'iron', NL)); furn.push(A ? [at, fy + .14, 7] : [w + .14, at, 7]); }
     for (const q of solids){ const b = q.bb; if (Math.min(b[3] - b[0], b[4] - b[1]) < .2 || b[5] - b[2] < 3) q.noShadow = true; }      /* (panes, sills, posts and rails cast no sun shadow worth the test: the walls and roofs do) */
-    return {w, h: d, solids, chim: X.chim, soot: X.soot, noShadow: true, front: true, snowcap: !!(x.winter && x.winter.q >= 2)}; }; }      /* (its ground shadow is the building's own, view/buildart.js shadeOf) */
+    return {w, h: d, solids, furn, chim: X.chim, soot: X.soot, noShadow: true, front: true, snowcap: !!(x.winter && x.winter.q >= 2)}; }; }      /* (its ground shadow is the building's own, view/buildart.js shadeOf) */
 /* which model a town building takes, by its kind and its place's country (the design's recommended options): a home in a
    row of a town or city bays to the street (A), alone one range and a cross gable (B), in the fens its own fen home (B);
    an inn round a yard where it has room (A), else and a tavern bays and a stair tower (B); a shop in a city an arcade (A),
    elsewhere a gable and its counter (B); a temple its spire (A), a shrine its apse (B); a guildhall on its arcade (A), a
    lawhouse or militia hall stepped and turreted (B). Null: the old painting (burned and ruined buildings, poor huts, a
    great city's landmarks, the north's own styles, camps and fairs, the Guild Quarter) */
-const LAND = {village: 'heart', town: 'heart', capital: 'heart', port: 'coast', stilt: 'fen', hold: 'north', mining: 'cinder'};      /* (the north's log halls, M6.7, and the Cinder Reach's sooted stone and furnaces, iq-m5-085, keep their own) */
+const LAND = {village: 'heart', town: 'heart', capital: 'heart', port: 'coast', stilt: 'fen', hold: 'north', mining: 'cinder', fells: 'north', wealdedge: 'heart'};      /* (the north's log halls, M6.7, and the Cinder Reach's sooted stone and furnaces, iq-m5-085, keep their own) */
 const WALL = {plaster: 'plaster', whitewash: 'whitewash', wattle: 'plaster', stone: 'stone', darkstone: 'basalt', logs: 'logs', planks: 'wood', brick: 'brick'};
 const ROOF = {tile: 'tile', tilebrown: 'browntile', slate: 'slate', darkslate: 'darktile', blue: 'bluetile', thatch: 'thatch'};
 /* the materials of a building's own spec (src/world/rules.js PLACE_STYLE) in the props' names */
@@ -275,13 +279,21 @@ const QKIND = {g_great: ['qhall'], g_barracks: ['quarter', 'bays'], g_bunkhouse:
   g_archive: ['quarter', 'tower'], g_maproom: ['quarter', 'tower'], g_library: ['quarter', 'tower'], g_observatory: ['quarter', 'tower'], g_counting: ['quarter', 'house'], g_trophy: ['quarter', 'gallery'], g_heroes: ['quarter', 'gallery'],
   g_stables: ['quarter', 'stable'], g_menagerie: ['quarter', 'stable'], g_vault: ['quarter', 'house'], g_mess2: null};
 export function quarterRange(sp){ const q = QKIND[sp.svc]; return q && Math.min(sp.w, sp.h) >= 3 ? {kind: q[0], o: q[1] || 'A', land: 'quarter', tier: sp.tier} : null; }
-export function rangeOf(sp){ const land = LAND[sp.style], w = sp.w, d = sp.h, svc = sp.svc; if (!land || sp.poor || sp.grand || Math.min(w, d) < 3) return null;
+/* BLD-RE (2 Dec): every other building by its trade on the Quarter's generic forms in its own country's materials: the hot
+   trades a forge's open bays and stack (its furnace mouth glowing, X.furn), the yards a stable's stalls, the halls a hall
+   and louvre, the lodgings bays, the strongholds a tower; anything else a range and its cross gable */
+const CIVIC = {forge: /^(smithy|forge|anvilhall|furnacehouse|bellfoundry|glassworks|cuttershall|shipwrights|fitter|pithead|bothy)$/, stable: /^(stables|coltbarn|droveyard|fold|cartyard|hedgeshed|reedstore|boathouse|smackhouse|weirs)$/,
+  hall: /^(barn|churchhouse|taleroom|sagahouse|parlour|courthall|rollsroom|customhouse|fishhall|seathall|spa|bathhouse|meadhall|cordhouse|wisphouse|sluicehouse|library|bank|poorhouse|ragcourt|stiltloft)$/,
+  bays: /^(barracks|lodge|passhouse|watchhut|bellhut|icehut|herbhouse)$/, tower: /^(castle|manor)$/};
+export function rangeOf(sp){ const land = LAND[sp.style], w = sp.w, d = sp.h, svc = sp.svc; if (!land || sp.grand || Math.min(w, d) < 3) return null;
   const row = /^(town|capital|port|mining)$/.test(sp.style), city = sp.style === 'capital' || sp.style === 'port', pick = (kind, o) => ({kind, o, land});
-  if (svc === 'home') return land === 'fen' && Math.max(w, d) <= 6 ? pick('fenhome', 'B') : pick('house', row && w >= 4 ? 'A' : 'B');
-  if (land === 'fen') return null;      /* (the fens' halls on their piles keep their own; the design's fen homes only) */
-  if (svc === 'inn' || svc === 'tavern') return w >= 4 && d >= 4 ? pick('inn', svc === 'inn' && w >= 9 && d >= 8 ? 'A' : 'B') : null;
-  if (SHOP.has(svc)) return pick('shop', city && d >= 4 ? 'A' : 'B');
-  if (svc === 'temple' || svc === 'shrine') return w >= 4 && d >= 5 ? pick('temple', svc === 'temple' ? 'A' : 'B') : null;
-  if (svc === 'longhouse') return pick('longhouse', 'A');
-  if (svc === 'guild') return pick('guildhall', 'A'); if (svc === 'lawhouse' || svc === 'militiahall') return pick('guildhall', 'B');
-  return null; }
+  if (svc === 'home') return land === 'fen' && Math.max(w, d) <= 6 ? pick('fenhome', 'B') : pick('house', row && w >= 4 && !sp.poor ? 'A' : 'B');      /* (a poor home alone, in its wattle and thatch, rangeMats) */
+  if (land === 'fen' && Math.max(w, d) <= 7 && !CIVIC.forge.test(svc)) return pick('fenhome', 'A');      /* (the fens' small halls their own reed-thatched gable) */
+  if (!sp.poor){
+    if (svc === 'inn' || svc === 'tavern'){ if (w >= 4 && d >= 4) return pick('inn', svc === 'inn' && w >= 9 && d >= 8 ? 'A' : 'B'); }
+    else if (SHOP.has(svc)) return pick('shop', city && d >= 4 ? 'A' : 'B');
+    else if (svc === 'temple' || svc === 'shrine'){ if (w >= 4 && d >= 5) return pick('temple', svc === 'temple' ? 'A' : 'B'); }
+    else if (svc === 'longhouse') return pick('longhouse', 'A');
+    else if (svc === 'guild') return pick('guildhall', 'A'); else if (svc === 'lawhouse' || svc === 'militiahall') return pick('guildhall', 'B'); }
+  for (const [o, re] of Object.entries(CIVIC)) if (re.test(svc)) return pick('quarter', o);
+  return pick('quarter', 'A'); }
