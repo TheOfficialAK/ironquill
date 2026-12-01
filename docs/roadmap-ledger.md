@@ -181,9 +181,9 @@ GR5 | Rare and Ascended skills' stature; Ascension's path skills when built | do
 AS1 | Ascension's core: ranks from banked XP, marks, titles, the hero page, squads, the summary model | docs/designs/ascension-design.html | built | src/sim/ascension.js (ascHour, rankOf, MARKS, titleOf); run.js perkList, away.js and guild.js startOf carry the marks; skills.js rareMet (Ascended skills at I or the rite); view/hud.js hero page and Heroes list; talk self:asc100, self:ascend, self:ascrank, the topic ascended; tools/police/asc_r9.mjs and its canary | R9
 AS2 | Each hero's own quest through the epic engine | docs/designs/ascension-design.html | built | src/sim/ownquest.js (drawQuest, ownSpec, registerOwn, squadOwnDay), epic.js kind 'own', view/epicview.js A HERO'S OWN; tools/epicplay.mjs own:<name> | R9
 AS3 | The founders' four quests by hand | docs/designs/ascension-design.html | built | src/sim/ownquest.js FOUNDER_OWN (each founder's thread, home, ending, words and master by hand; private) | R9
-AS4 | The far north's part: Steinholt's stones, the Hall of Arms, the rites (Treasury L3 moved here) | docs/designs/ascension-design.html | missing | sim/pathforms.js changePathForm is the Hall of Arms hook only | Ascension (roadmap step 5)
+AS4 | The far north's part: Steinholt's stones, the Hall of Arms, the rites (Treasury L3 moved here) | docs/designs/ascension-design.html | partly | sim/ascension.js takeArms, holdRite, stewardRite; ownquest.js ownDone (g.realm.stones), view/realmmap.js draws them by Steinholt; the quests end in the Hoarfast and the Skerry Coast; Beyond the Hoarfast's havens as a quest's Deepwinter stage not built | R9
 AS5 | Looks and crowns: three looks by calling and path, 18 path crowns | docs/designs/ascension-design.html | built | the rim of light at I (view/rig.js ascRim), the path's mantle at VII and the calling's crown of light at X (tools/art/asc_r9.py, page 2 from row 5000; view/gearart.js ascTier); 18 crowns at V (sim/pathforms.js CROWNS); docs/shots/r9/ | R9
-AS6 | Northern finishes at Frostwold and Starfall | docs/designs/ascension-design.html | missing | not in sim/forge.js | Ascension (roadmap step 5)
+AS6 | Northern finishes at Frostwold and Starfall | docs/designs/ascension-design.html | built | sim/ascension.js FINISH, finishPiece (one affix to its own top, never past; it.finish), the item card's line and a drift off the weapon | R9
 AS7 | Mythic endings: quest stages in Grades IX and X | docs/designs/ascension-design.html | missing | not in src | Ascension (roadmap step 5)
 AS8 | The echo at Ascension X and Dynasty's hooks | docs/designs/ascension-design.html | missing | not in src | after the end (roadmap step 8)
 
@@ -302,7 +302,7 @@ TR1 | Treasury I and II, every item but P3 | CLAUDE.md | built | sim/treasury.js
 TR-P3 | Bounties | CLAUDE.md | dropped | not approved (29 Oct) | none
 TR-L1 | L1 pensions and heirs | CLAUDE.md | missing | not in src | after the end (roadmap step 8)
 TR-L2 | L2 the new realm's founding fund | CLAUDE.md | missing | not in src | after the end (roadmap step 8)
-TR-L3 | L3 Ascension rites (moved into Ascension) | docs/designs/ascension-design.html | missing | with AS4 | Ascension (roadmap step 5)
+TR-L3 | L3 Ascension rites (moved into Ascension) | docs/designs/ascension-design.html | built | sim/ascension.js holdRite, ritePrice (Treasury item rites, Build Purse, looks only) | R9
 TR-K2 | K2 expeditions | CLAUDE.md | missing | not in src | after the end (roadmap step 8)
 DY1 | Dynasty, gentle | CLAUDE.md | missing | not in src | after the end (roadmap step 8)
 NR1 | The new realm, a new continent (design first) | CLAUDE.md | missing | not in src | after the end (roadmap step 8)

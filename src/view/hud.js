@@ -49,7 +49,7 @@ import { affixText, UNIQUE, score, sellPrice, salvageYield, MATERIALS, canUse, p
 import { sell, salvage, toggleLock, equip as equipFrom, bestFor } from '../sim/guild.js';
 import { figureStill } from './rig.js';      // (the hero page's figure as the world draws it, iq-m5-137)
 import { TRAITS, SCARS, DRILL, traitsOf, moodWord, bondWord, pairKey, fullName } from '../sim/people.js';
-import { MARKS, rankOf, rankWord, nextRank, nextBrings, titleOf, chooseMark } from '../sim/ascension.js';
+import { MARKS, rankOf, rankWord, nextRank, nextBrings, titleOf, chooseMark, armsWhy, armsOther, takeArms, holdRite, ritePrice, riteWhere, FINISH as ASC_FINISH, finishWhy, finishCost as ascFinishCost, finishPiece } from '../sim/ascension.js';
 const lvTag = hh => { const r = rankOf(hh); return `LV ${hh.lv || 1}` + (r ? ` ${rankWord(r)}` : ''); };      /* the Heroes list: a small gold numeral by the level (R9) */
 import { ROOMS, ROOM_ORDER, OBJECTIVES, PERKS, objectiveProgress, projectCost, canAfford, startProject, buildSpeed, clockText, dayOf, rosterCap, guildBeds, LODGINGS, BEDS, tierOpen, tierRank, stashCap, hire, injured, DAY, maxTier, VAULT_LV, VAULT_DEF, forgeFx } from '../sim/hall.js';
 import { vaultTier, safeGold, exposedGold, lockSlots, lockedCount, guardShift, guardWage, defence, fixVault, homeAdvantage, raidCountdown, raidReplays, raidReplay } from '../sim/vault.js';
@@ -1346,7 +1346,7 @@ export class Hud {
        size on the left; beside it the calling and path with the level, the bar to the next, one plain line of where they
        are, whether they are ready and their mood, and the stress; each part its own tip */
     { const PW = 32, PH = 36, bx = x + 10 + PW + 10, cw = x + w - 10 - bx, CP = callingParts(hh), lvT = `LV ${lv}`, sep = ' · ';
-      const NR = nextRank(hh), AR = NR.rank, pct = lv < 100 ? `${Math.round(100*(hh.xp || 0)/xpNeed(lv))}% of the way to level ${lv + 1}` : !AR ? `BANKED: ${Math.min(100, Math.round(100*NR.into/NR.need))}% toward Ascension II · their own quest waits` : `ASCENSION ${rankWord(AR)} · next: ${nextBrings(AR)} (${Math.round(100*NR.into/NR.need)}%)`;      /* Ascension from 100 (R9, sim/ascension.js) */
+      const NR = nextRank(hh), AR = NR.rank, pct = lv < 100 ? `${Math.round(100*(hh.xp || 0)/xpNeed(lv))}% of the way to level ${lv + 1}` : !AR ? "BANKED · their own quest waits" : `ASCENSION ${rankWord(AR)} · next: ${nextBrings(AR)} (${Math.round(100*NR.into/NR.need)}%)`;      /* Ascension from 100 (R9, sim/ascension.js) */
       const subBeside = CP.sub && textWidth(CP.cls + sep + CP.sub) + 8 + textWidth(lvT) <= cw;
       const hrs = Math.max(1, Math.round(((hh.injuredUntil || 0) - G.clock)/HOUR)), up = t => t.charAt(0).toUpperCase() + t.slice(1);
       const segs = [[inCo ? 'In the Company' : q ? `In ${q.name}` : 'At the hall', '#a8b8e8', inCo ? 'company' : q ? 'followSquad' : 'jobs', !inCo && q ? () => this.followSquadOn(q.id) : null],
@@ -1395,6 +1395,14 @@ export class Hud {
       const per = items.every(([a, b]) => Math.max(textWidth(a), textWidth(b)) <= CW0 - 4) ? 5 : 3, CWn = (w - 20)/per, rws = Math.ceil(items.length/per);
       B.push({h: rws*22 + 2, draw: by => items.forEach(([a, b, k], i) => { const cx = x + 10 + (i % per)*CWn, cy = by + Math.floor(i/per)*22; g.fillStyle = '#16131e'; g.fillRect(cx, cy - 1, CWn - 3, 20);
         T(g, a, cx + 3, cy + 1, FAINT); T(g, b, cx + 3, cy + 10, CREAM); this.tipHit(cx, cy - 2, CWn - 3, 22, 'stat:' + k); })}); }
+      // Ascension's part in the far north (R9, sim/ascension.js): a rite owed, the Hall of Arms, the northern finishes
+      if (hh.asc && rankOf(hh) >= 1){ const AB = [], rite = hh.asc.rite, arms = !armsWhy(G, n), fin = [];
+        for (const it of Object.values(hh.gear || {})) for (const k of Object.keys(ASC_FINISH)) if (it && !finishWhy(G, n, it, k)) fin.push([it, k]);
+        if (rite) AB.push([`HOLD THE RITE (${ritePrice(G, rite.r)} GOLD)`, () => { this.note = {text: holdRite(G, n, 'you'), t: 0}; this.onGuild && this.onGuild(); }, 'ascRite']);
+        if (arms){ const to = armsOther(hh); AB.push([`THE HALL OF ARMS: BECOME A ${SUBS[to][0].toUpperCase()}`, () => { this.note = {text: takeArms(G, n), t: 0}; this.onGuild && this.onGuild(); }, 'ascArms']); }
+        for (const [it, k] of fin.slice(0, 2)) AB.push([`${ASC_FINISH[k].name.toUpperCase()}: ${it.name.toUpperCase()} (${ascFinishCost(G, k)} GOLD)`, () => { this.note = {text: finishPiece(G, n, it, k), t: 0}; this.onGuild && this.onGuild(); }, 'ascFinish']);
+        if (rite) B.push(this.tb(g, `A rite is owed for Ascension ${rankWord(rite.r)}, to be kept at ${riteWhere(G, n)}.`, x + 10, w - 20, GOLD, 2, 'ascRite'));
+        for (const [lab, fn, tp] of AB) B.push({h: 24, draw: by => { const bw = w - 20; nine(g, 'plate', x + 10, by + 2, bw, 20, 4); T(g, fit(lab, bw - 8), x + 10 + bw/2, by + 9, GOLD, 'center'); this.hits.push({x: x + 10, y: by + 2, w: bw, h: 20, fn, tip: tp}); }}); }
       // loyalty (sim/loyalty.js, M6.6): never the founders or seats 5 and 6; a hero near its floor asks for a word or a raise
       if (hasLoyalty(G, n)){ const lv0 = loyaltyOf(G, n), ask = G.realm.loyal && G.realm.loyal.ask && G.realm.loyal.ask.hero === n;
         B.push({h: 12, draw: by => { const lw = this.tipT(g, 'LOYALTY', x + 10, by, FAINT, 'left', 'loyalty'); this.tipT(g, loyalWord(lv0).toUpperCase(), x + 16 + lw, by, lv0 >= 60 ? GREEN : lv0 >= 40 ? DIM : '#ffb070', 'left', 'loyalty'); }});

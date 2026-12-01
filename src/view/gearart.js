@@ -168,6 +168,7 @@ export function drawGearFx(g, h, layers, x, y, flip, s, now){
       const tx = flip ? w - 1 - b[2] : b[2], px = Math.round(x + (tx - (flip ? w - 1 - ax : ax))*s), py = Math.round(y + (b[1] + 1 - ay)*s), r = Math.sin(k*Math.PI)*2.5*s;
       g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(255,240,255,${(Math.sin(k*Math.PI)*.9).toFixed(2)})`; g.fillRect(px - Math.round(r), py, Math.round(r*2) + 1, s); g.fillRect(px, py - Math.round(r), s, Math.round(r*2) + 1); g.restore(); } } }
   if (wpn && wl && wpn.sky) skySheen(g, wl, x, y, flip, s, now);      // a skyiron piece (iq-m5-219)
+  if (wpn && wl && wpn.finish) motes(g, wl, x, y, flip, s, wpn.finish === 'star' ? '255,236,168' : '196,232,255', now + 1.1, 2);      // rime- or star-forged (R9): a cold or a starlit drift off it
   if (wpn && wl && wpn.beast && PRIZES[wpn.beast]) motes(g, wl, x, y, flip, s, PRIZES[wpn.beast].glow, now + .7, 3);      // a great beast's prize: its colour drifting off it (iq-m5-277)
   if (off && ol && off.beast && PRIZES[off.beast]) motes(g, ol, x, y, flip, s, PRIZES[off.beast].glow, now + 1.9, 2);
 }

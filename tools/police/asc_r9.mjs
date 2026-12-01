@@ -6,7 +6,7 @@
 import { F } from './lib.mjs';
 const imp = p => import(new URL('../../' + p, import.meta.url));
 const A0 = 'Ascension from 100';
-async function mods(){ return {A: await imp('src/sim/ascension.js'), R: await imp('src/sim/realm.js'), G: await imp('src/sim/guild.js'), P: await imp('src/sim/people.js'), S: await imp('src/sim/skills.js'), H: await imp('src/sim/hall.js')}; }
+async function mods(){ const A = await imp('src/sim/ascension.js'); return {A, I: await imp('src/sim/items.js'), R: await imp('src/sim/realm.js'), G: await imp('src/sim/guild.js'), P: await imp('src/sim/people.js'), S: await imp('src/sim/skills.js'), H: await imp('src/sim/hall.js')}; }
 /* a small guild with one hero at 100 and some banked XP; hourly ticks from the given ascHour */
 function play(M, hour, ranks, done){ const g = M.G.newGuild(); g.realm = g.realm || {}; g.realm.feed = g.realm.feed || []; g.realm.renown = 1000;
   const h = g.heroes.Brann; h.lv = 100; h.xp = 0; for (let k = 1; k <= ranks; k++) h.xp += M.A.rankCost(k); h.xp += 5;
@@ -31,6 +31,16 @@ export function judge(M, hour){
     if (!M.S.rareMet(h, 'k_titan') && h.cls === 'paladin' && M.S.skillOf('k_titan')) e('the Ascended skills did not open at Ascension I.', 'src/sim/skills.js rareMet');
     const o1 = A.markOffer(Object.assign({name: 'Brann'}, h), 4, []), o2 = A.markOffer(Object.assign({name: 'Brann'}, h), 4, []);
     if (o1.join() !== o2.join() || o1.length !== 3) e('a rank\'s three marks on offer are not the same each time.'); }
+  // the far north's part: the Hall of Arms once, in person; a finish to the top of its range and never past it; no renown
+  { const g = M.G.newGuild(); g.realm = g.realm || {}; g.realm.feed = []; g.realm.renown = 1000; g.gold = 1e7; g.company = {members: ['Brann', 'Wren', 'Odrin', 'Brynja']};
+    const h = g.heroes.Odrin; h.lv = 100; h.sub = 'pyromancer'; h.xp = A.rankCost(1); hour(g); h.asc.done = 1; hour(g);
+    if (!A.armsWhy(g, 'Odrin')) e('the Hall of Arms opened away from Frostwold.'); g.realm.trip = {phase: 'home', place: 'frostwold'};
+    A.takeArms(g, 'Odrin'); if (h.sub !== 'frostweaver') e('the Hall of Arms did not change an Ascended hero\'s path at Frostwold.'); A.takeArms(g, 'Odrin'); if (h.sub !== 'frostweaver') e('the Hall of Arms changed a path twice.');
+    const I = M.I, it = {name: 'Test Staff', rar: 'leg', slot: 'weapon', affixes: [{st: 'dmg', tier: 5, v: 0}, {st: 'hp', tier: 5, v: 0}]}; for (const a of it.affixes) a.v = I.affixRange(a)[0];
+    A.finishPiece(g, 'Odrin', it, 'rime'); const top = it.affixes.filter(a => Math.abs(a.v - I.affixRange(a)[1]) < 1e-9).length, past = it.affixes.some(a => a.v > I.affixRange(a)[1] + 1e-9);
+    if (top !== 1 || past) e(`a rime-forged finish set ${top} affixes to their top${past ? ', one past it' : ''}; exactly one, never past, is wanted.`);
+    A.finishPiece(g, 'Odrin', it, 'star'); if (it.finish !== 'rime') e('a piece took two finishes.');
+    if ((g.realm.renown || 0) !== 1000) e('the far north\'s part gave renown.'); }
   return out; }
 /* the own quests: every ending a real dungeon of the north and a place at its door, the founders' four by hand, the same
    quest drawn twice for the same hero, every quest's stages whole (its puzzles and the epic engine's stage kinds) */
