@@ -847,10 +847,22 @@ function paintCell(I, c, r, buf, w, h, bx, by, X0, Y0){
     if (m === M_FORD && nearStream && Ln){ const t = (Math.abs(ROADS) - (ROADHW - .4))/.55; if (t > 0 && t + B4[(Y & 3)*4 + (X & 3)]*.9 > .45) col = water(I, wc, wr, X, Y, false); }      // the ford's shallows run off into the deep at its sides, never a hard edge
     if (I.cinder && m === M_PLANK && col && (!I.d.sky || I.d.sky[i])) col = mix(scale(col, .7), TAR, .28);      // the Cinder Reach's bridge decks, weathered dark and tarred (iq-m5-085)
     if (I.cur && col && m !== M_WATER && m !== M_FORD && (!I.d.sky || I.d.sky[i])) col = snowOver(I, I.cur, col, wc, wr, X, Y, i);      // (never snow indoors, iq-m5-086; never on water)
+    if (I.d.wear && col && m !== M_WATER && m !== M_FORD) col = battleWorn(I, col, wc, wr, X, Y);      // a battlefield's trampled and burned ground (view/warfx.js wornOf)
     if (RELIEF.on && (m === M_GRASS || m === M_SAND) && col) col = scale(col, 1 + L(F_RL));
     if (I.tint && col && m !== M_GRASS) col = mix(col, I.tintC, I.tint);      // the setting's own stone (iq-m5-067)
     buf[y*w + x] = col; }
 }
+/* a battlefield's wear (the war's field, view/warfx.js wornOf: d.wear trampled 0 to 1, d.burn burned 0 to 1): grass
+   flattened and yellowed, then torn to mud with wet ruts where the companies stood and the host came on; burned ground grey
+   with ash at its edge and black at its heart; broken up by the ground's own noise and dithered, never a flat wash */
+const STRAW = pack(150, 136, 78), MUD = pack(96, 74, 50), MUDW = pack(66, 52, 40), ASHG = pack(112, 106, 100), CHAR = pack(38, 33, 30);
+function battleWorn(I, col, wc, wr, X, Y){
+  const dt = B4[(Y & 3)*4 + (X & 3)], n2 = ((Math.imul(X >> 1, 73856093) ^ Math.imul(Y >> 1, 19349663)) >>> 22)/1024 - .5;      /* (the broad noise is in the fields themselves, view/warfx.js: only a fine grain here, so the bake stays quick) */
+  const w = field(I, I.d.wear, wc, wr) + n2*.2, b = field(I, I.d.burn, wc, wr) + n2*.22;
+  if (w > .12) col = mix(col, STRAW, Math.min(.7, (w - .12)*1.6));
+  if (w > .5 + dt*.18) col = mix(col, n2 > .1 ? MUDW : MUD, Math.min(.85, (w - .5)*2.4));
+  if (b > .2 + dt*.15) col = mix(col, b > .62 ? CHAR : ASHG, Math.min(.9, (b - .2)*2.2));
+  return col; }
 /* the painted ground of cells [c0, c0 + CH) x [r0, r0 + CH) of map d, as pixels of a w x h buffer whose (0, 0) is
    iso point (u0, v0); sig: the chunk's tiles' signature (a door opened, a wall fell: painted again). Painted a row of
    cells at a time until performance.now() passes the deadline, then carried on next time: null until it is done.

@@ -21,7 +21,7 @@ import { PARTS, coShare } from '../sim/war.js';
 import { loadWarArt, drawAshgraveArt, drawDrakeArt, drawFigArt, drawEngineArt, drawWallArt, drawWallPost } from './warart.js';
 import { wallPlan, wallAt, isBroken } from './warwalls.js';
 import { hashSeed } from '../sim/rng.js';
-import { dressing, dressChunk, drawModel, drawHouse, newFrame, drawFieldFx, smokeSky, newMarks, noteMarks, drawMarks } from './warfx.js';
+import { wornOf, dressing, dressChunk, drawModel, drawHouse, newFrame, drawFieldFx, smokeSky, newMarks, noteMarks, drawMarks } from './warfx.js';
 
 export const PLACEHOLDER = [];      /* (every placeholder replaced by the war's own art, view/warart.js; tools/police/war.mjs holds it empty) */
 export const WV = {figs: 300, lod: [.42, .8], budget: 5, CH: 24, far: .5};
@@ -37,7 +37,7 @@ function groundMap(F){
   for (let i = 0; i < N; i++){ const k = F.g[i]; tiles[i] = k === GK.water ? T_WATER : T_FLOOR;
     fk[i] = k === GK.road || k === GK.cobble ? SFK.cobble : k === GK.wall ? SFK.flag : k === GK.rock ? SFK.stone : k === GK.dirt || k === GK.mud || k === GK.ditch || k === GK.bank ? SFK.sand : k === GK.ash ? SFK.sand : SFK.grass;
     if (k === GK.ash) ash[i] = 2; if (k === GK.ford) ford.push(i); }
-  d = {W: F.W, H: F.H, tiles, fk, ash, ford, cinder: true, kind: 'scene', props: F.props.filter(p => p.k === 'tree').map(p => ({x: p.x, y: p.y, type: 'oak'})), id: 'war' + F.seed};
+  const WR = wornOf(F); d = {W: F.W, H: F.H, tiles, fk, ash, ford, cinder: true, wear: WR.wear, burn: WR.burn, kind: 'scene', props: F.props.filter(p => p.k === 'tree').map(p => ({x: p.x, y: p.y, type: 'oak'})), id: 'war' + F.seed};
   MAPS.set(F, d); return d;
 }
 /* the far camera's overview: a pixel a cell, its ground's colour with a little of each cell's own tone, drawn through the
@@ -47,7 +47,12 @@ const OCOL = [[93, 122, 58], [122, 102, 70], [79, 68, 48], [133, 127, 116], [85,
 function overview(F){
   let o = OVER.get(F); if (o) return o; if (typeof document === 'undefined') return null;
   const c = document.createElement('canvas'); c.width = F.W; c.height = F.H; const q = c.getContext('2d'), im = q.createImageData(F.W, F.H);
-  for (let i = 0; i < F.W*F.H; i++){ const k = OCOL[F.g[i]] || OCOL[0], n = (((i*2654435761) >>> 24) & 15) - 8; im.data[i*4] = k[0] + n; im.data[i*4 + 1] = k[1] + n; im.data[i*4 + 2] = k[2] + n*.6; im.data[i*4 + 3] = 255; }
+  const WR = wornOf(F), mx = (a, b, t) => a + (b - a)*Math.max(0, Math.min(1, t));
+  for (let i = 0; i < F.W*F.H; i++){ const k = OCOL[F.g[i]] || OCOL[0], n = (((i*2654435761) >>> 24) & 15) - 8, w = WR.wear[i], b = WR.burn[i];      /* (worn and burned as the painted ground is, view/ground.js battleWorn) */
+    let r = mx(k[0], 150, (w - .12)*1.6), gg = mx(k[1], 136, (w - .12)*1.6), bb = mx(k[2], 78, (w - .12)*1.6);
+    if (w > .5){ r = mx(r, 96, (w - .5)*2.4); gg = mx(gg, 74, (w - .5)*2.4); bb = mx(bb, 50, (w - .5)*2.4); }
+    if (b > .2){ const c = b > .62 ? [38, 33, 30] : [112, 106, 100]; r = mx(r, c[0], (b - .2)*2.2); gg = mx(gg, c[1], (b - .2)*2.2); bb = mx(bb, c[2], (b - .2)*2.2); }
+    im.data[i*4] = r + n; im.data[i*4 + 1] = gg + n; im.data[i*4 + 2] = bb + n*.6; im.data[i*4 + 3] = 255; }
   q.putImageData(im, 0, 0); OVER.set(F, c); return c;
 }
 /* which 3D model stands for each kind of the field's things (the works and the dressing) */
@@ -64,7 +69,7 @@ export class WarView {
   /* draw the war W on g (its canvas wv x wh), the camera at cell cam = [x, y], zoom z */
   draw(g, W, cam, z, now, wv, wh, sky){
     this.wallY = W.F.wall + 4; const F = W.F, d = groundMap(F), [cu, cvv] = iso(cam[0], cam[1]), S = (x, y) => { const [u, v] = iso(x, y); return [(u - cu)*z + wv/2, (v - cvv)*z + wh/2]; };
-    g.save(); g.fillStyle = '#1b1a16'; g.fillRect(0, 0, wv, wh);
+    g.save(); g.fillStyle = '#1b1a16'; g.fillRect(0, 0, wv, wh); newFrame();
     // the ground: the overview far out, the painted chunks nearer (an unpainted chunk shows the overview under it)
     const O = overview(F); if (O){ const [x0, y0] = S(0, 0); g.save(); g.imageSmoothingEnabled = true; g.setTransform(TW*z, TH*z, -TW*z, TH*z, x0, y0 + TH*z); g.drawImage(O, 0, 0); g.restore(); g.imageSmoothingEnabled = false; }
     if (z >= WV.far && GROUND.on){ const CH = WV.CH, dl = performance.now() + WV.budget;
@@ -80,7 +85,7 @@ export class WarView {
     // the lava lines the Unbound cracks open, the fire on the field
     const A = W.ash; for (const L of A.lava || []){ const [ax, ay] = S(L.x0, L.y), [bx, by] = S(L.x1, L.y); g.strokeStyle = `rgba(255,${120 + 60*Math.sin(now*6)|0},40,${Math.min(1, L.t/4)})`; g.lineWidth = Math.max(2, 4*z); g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke(); }
     // the war's own marks (view/warfx.js): scorch on his fire's line, torn earth where he landed, a broken company's ground
-    if (!this.marks || this.marks.F !== F){ this.marks = newMarks(); this.marks.F = F; } noteMarks(this.marks, W, now); if (z >= WV.far) drawMarks(g, this.marks, S, z, wv, wh);
+    if (!this.marks || this.marks.F !== F){ this.marks = newMarks(); this.marks.F = F; } noteMarks(this.marks, W, now); if (z >= WV.far && !(globalThis.__IQ_WFXOFF || '').includes('marks')) drawMarks(g, this.marks, S, z, wv, wh);
     // everything that stands, by depth: props, figures, heroes, the captains, Ashgrave's shadow under all
     const items = [], far = z < WV.lod[0];
     const live = W.cos.filter(C => C.post != null && C.state !== 'broken').concat(W.host.filter(H => H.state !== 'gone'));
@@ -91,8 +96,8 @@ export class WarView {
     const posts = F.lines.flatMap(L => L.posts), broken = (x, y) => { let b = null, bd = 1e9; for (const P of posts){ const d = Math.abs(P.x - x) + Math.abs(P.y - y)*.5; if (d < bd){ bd = d; b = P; } } return b && (W.works[b.id] == null ? 1 : W.works[b.id]) < .3; };
     const key = (x, y, self) => { const w = self ? null : workAt(x, y); return w ? w.key + (y < w.y ? -.5 : .5) + (x + y)*1e-4 : x + y; };      /* (a long piece sorts by its line, not its middle) */
     for (const p of F.props){ const [sx, sy] = S(p.x, p.y); if (sx < -80 || sy < -120 || sx > wv + 80 || sy > wh + 60) continue; if (p.k === 'palisade' || p.k === 'wagon' || p.k === 'gatehouse' && Math.abs(p.x - .5 - F.gateX) < 1) continue; items.push([key(p.x, p.y), 0, p, sx, sy]); }
-    newFrame(); this.burn = []; const DR = dressing(F), seen = (sx, sy, m = 120) => sx > -m && sy > -m && sx < wv + m && sy < wh + m*2;
-    if (z >= WV.far) for (const o of DR.wrecks){ const [sx, sy] = S(o.x, o.y); if (seen(sx, sy)) items.push([key(o.x, o.y), 0, {wreck: o}, sx, sy]); }
+    this.burn = []; const DR = dressing(F), seen = (sx, sy, m = 120) => sx > -m && sy > -m && sx < wv + m && sy < wh + m*2;
+    if (z >= WV.far && !(globalThis.__IQ_WFXOFF || '').includes('wreck')) for (const o of DR.wrecks){ const [sx, sy] = S(o.x, o.y); if (seen(sx, sy)) items.push([key(o.x, o.y), 0, {wreck: o}, sx, sy]); }
     for (const o of DR.wall){ const [sx, sy] = S(o.x, o.y); if (seen(sx, sy, 60)) items.push([o.x + o.y, 0, {stone: o}, sx, sy]); }
     { const o = DR.gate, [sx, sy] = S(o.x, o.y); if (seen(sx, sy, 160)) items.push([o.x + o.y + 1, 0, {citygate: o}, sx, sy]); }
     if (z >= WV.far) for (const H of DR.houses){ const [sx, sy] = S(H.b.x, H.b.y); if (seen(sx, sy, 260)) items.push([H.b.x + H.b.y + H.b.w, 0, {house: H}, sx, sy]); }
@@ -124,7 +129,7 @@ export class WarView {
     // heroes hidden behind him: a soft silhouette in their colours, so the player still sees where they are
     if (A.state !== 'away' && !(A.state === 'slain' && !(A.slainAt > now - 8))){ const [ax, ay] = S(A.x, A.y), top = ay - (A.z || 0)*8*z - 330*z;
       g.save(); g.globalAlpha = .45; for (const h of W.heroes){ if (h.down || h.x + h.y >= A.x + A.y) continue; const [sx, sy] = S(h.x, h.y); if (Math.abs(sx - ax) < 250*z && sy > top && sy < ay + 4) this.hero(g, h, sx, sy, z, now, far); } g.restore(); }
-    if (z >= WV.far){ smokeSky(g, wv, wh); drawFieldFx(g, F, S, z, now, wv, wh, this.marks, this.burn); }
+    const OFF = globalThis.__IQ_WFXOFF || ''; if (z >= WV.far){ if (!OFF.includes('sky')) smokeSky(g, wv, wh, S, F, now); if (!OFF.includes('fx')) drawFieldFx(g, F, S, z, now, wv, wh, this.marks, this.burn); }
     this.light(g, W, S, z, now, wv, wh, sky);
     this.speech(g, W, S, now, wv);
     g.restore();

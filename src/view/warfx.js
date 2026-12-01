@@ -25,8 +25,8 @@ import { G as GK } from '../sim/warfield.js';
    'sprite' a lit sprite with its cast shadow (gfx/depth.js); tools/police/warfx.mjs holds every kind to one */
 export const FIELD_ART = {palisade: 'wall', wagon: 'wall', tower: 'tower', gatehouse: 'tower', brazier: 'firepit', tree: 'oak', stakes: 'chevaux', standard: 'bannerpole',
   trebuchet: 'engine', ballista: 'engine', ruin: 'sprite', stump: 'sprite', boulder: 'sprite', charred: 'sprite'};
-export const WFX = {craters: 150, scorch: 260, churn: 170, arrows: 220, debris: 190, banners: 22, marks: 140,
-  smoke: [9, 15], cols: [10, 18], ash: [70, 150], embers: [5, 10], houseRows: 2};
+export const WFX = {craters: 150, scorch: 260, churn: 170, arrows: 220, debris: 190, banners: 22, marks: [50, 100],
+  smoke: [7, 10], cols: [6, 10], ash: [70, 110], embers: [5, 10], houseRows: 2};
 const TW = 16, TH = 8, iso = (x, y) => [(x - y)*TW, (x + y)*TH];
 const rr = (s, i, k = 0) => (hashSeed('wfx', s, i, k) % 10000)/10000;
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -37,15 +37,20 @@ const DEC = new Map();
 function pix(w, h, fn){ const c = mk(w, h), q = c.getContext('2d'), im = q.createImageData(w, h), d = im.data;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const p = fn(x, y); if (!p) continue; const i = (y*w + x)*4; d[i] = p[0]; d[i + 1] = p[1]; d[i + 2] = p[2]; d[i + 3] = p[3] == null ? 255 : p[3]; }
   q.putImageData(im, 0, 0); return c; }
+/* smooth value noise on a coarse lattice (nz at its corners, eased between) */
+const vnoise = (x, y, s) => { const x0 = Math.floor(x), y0 = Math.floor(y); let fx = x - x0, fy = y - y0; fx = fx*fx*(3 - 2*fx); fy = fy*fy*(3 - 2*fy);
+  const a = nz(x0, y0, s), b = nz(x0 + 1, y0, s), c = nz(x0, y0 + 1, s), d = nz(x0 + 1, y0 + 1, s); return a + (b - a)*fx + (c - a)*fy + (a - b - c + d)*fx*fy; };
 const nz = (x, y, s) => ((Math.imul(x + 31*s, 73856093) ^ Math.imul(y + 17*s, 19349663)) >>> 0) % 1000/1000;
 /* a crater (iso ellipse): the bowl dark, its far wall lit, its near wall in shade, a raised rim of thrown earth lit on its
    upper left, clods and stones flung round it */
-function crater(v){ const R = 9 + v*4, W = R*4 + 8, H = R*2 + 6, cx = W/2, cy = H/2;
-  return pix(W, H, (x, y) => { const dx = (x - cx)/(R*2), dy = (y - cy)/R, d = Math.hypot(dx, dy), n = nz(x, y, v);
-    if (d < .78){ const wall = dy < 0 ? .9 + (-dy)*.35 : .78 - dy*.45, k = Math.max(.42, wall*(.9 + n*.2)); return d < .3 ? [58*k + 8, 48*k + 6, 36*k + 4, 255] : [92*k, 72*k, 50*k, 255]; }
-    if (d < 1.02){ const lit = dx < 0 && dy < .2 ? 1.25 : dy > .3 ? .72 : 1, k = lit*(.8 + n*.35); return [112*k, 92*k, 66*k, 255]; }
-    if (d < 1.5 && n > .86 - (1.5 - d)*.3) return n > .97 ? [136, 128, 118, 255] : [84, 66, 46, 230];
-    return null; }); }
+function crater(v){ const R = 12 + v*4, W = R*4 + 14, H = R*2 + 10, cx = W/2, cy = H/2, wet = v === 2;
+  return pix(W, H, (x, y) => { const dx = (x - cx)/(R*2), dy = (y - cy)/R, d = Math.hypot(dx, dy), n = nz(x, y, v), dt = ((x & 3) + (y & 3)*4)/16;
+    if (wet && d < .38){ const e = d > .3; return e ? [128, 138, 140, 255] : [52 + n*10, 64 + n*10, 70 + n*8, 255]; }
+    if (d < .74){ const far = dy < 0, wall = far ? .95 + (-dy)*.4 : .55 - dy*.3, deep = 1 - d/.74, k = Math.max(.28, wall*(1 - deep*.45)*(.9 + n*.2));
+      return far && d > .45 ? [126*k, 98*k, 66*k, 255] : [86*k, 66*k, 46*k, 255]; }
+    if (d < 1.0){ const lit = dx < .1 && dy < .15, k = (lit ? 1.25 : dy > .35 || dx > .5 ? .62 : .95)*(.85 + n*.3); if (n > .9) return [70, 58, 44, 255]; return [118*k, 94*k, 64*k, 255]; }
+    if (d < 1.35){ if (n > .78 - (1.35 - d)) return n > .95 ? [146, 138, 126, 255] : [96, 76, 52, 245]; return d < 1.18 && n + dt*.3 > .45 ? [44, 38, 32, 150] : null; }
+    if (d < 1.7 && n > .93) return [88, 70, 48, 230]; return null; }); }
 /* scorch: burned earth char-black at its heart, browning and breaking up at its edge, a grey of ash in flecks */
 function scorch(v){ const R = 8 + v*5, W = R*4 + 4, H = R*2 + 4, cx = W/2, cy = H/2;
   return pix(W, H, (x, y) => { const dx = (x - cx)/(R*2), dy = (y - cy)/R, n = nz(x, y, 40 + v), d = Math.hypot(dx, dy) + (n - .5)*.35;
@@ -77,7 +82,32 @@ function banner(v){ const cols = [['#2c4a8a', '#3a5aa0'], ['#2a6e3a', '#348048']
   q.fillStyle = 'rgba(20,16,24,.3)'; q.fillRect(3, 11, 24, 3); q.fillStyle = '#3a2c1c'; for (let x = 0; x < 26; x++) q.fillRect(2 + x, 11 - (x >> 3), 1, 1);
   for (let y = 0; y < 7; y++) for (let x = 0; x < 11; x++){ if ((x + y*3 + v) % 13 === 0 || (x > 8 && y > 4)) continue; q.fillStyle = (x + (y >> 1)) % 4 < 2 ? cols[1] : cols[0]; q.fillRect(15 + x - (y >> 1), 3 + y, 1, 1); }
   q.fillStyle = '#d8b048'; q.fillRect(17, 5, 3, 1); return c; }
-const MAKERS = {crater, scorch, churn, arrows, debris, banner};
+/* the fallen, lying still (kept quiet: no blood, the realm's dead under their cloaks): the Cult's in its dark red and black
+   hoods, the realm's in blue with steel caps, or a body covered with a grey or blue cloak, boots showing; each along the
+   ground's diagonal, its shadow under it */
+function body(v){ const k = v % 6, c = mk(26, 14), q = c.getContext('2d'), P = (x, y, col) => { q.fillStyle = col; q.fillRect(x, y, 1, 1); }, dir = v & 8 ? -1 : 1, X = x => dir > 0 ? x : 25 - x;
+  const cloak = k < 2 ? ['#5a1c1c', '#742626'] : k < 4 ? ['#2c4a8a', '#3a5aa0'] : k === 4 ? ['#5c5a56', '#74716b'] : ['#2a3a62', '#384c7a'], head = k < 2 ? '#1a1416' : k < 4 ? '#9a9ea8' : null;
+  q.fillStyle = 'rgba(20,16,24,.32)'; for (let i = 0; i < 18; i++) q.fillRect(X(4 + i), 9 - (i >> 2) + 1, 1, 3);
+  for (let i = 0; i < 18; i++) for (let j = 0; j < 4; j++){ const y = 8 - (i >> 2) + j - 1, lit = j === 0; if (i > 12 && j > 2) continue; P(X(4 + i), y, i < 5 ? (k >= 4 ? cloak[lit ? 1 : 0] : '#3a3028') : cloak[lit ? 1 : 0]); }
+  if (k >= 4){ P(X(3), 9, '#2a2018'); P(X(3), 10, '#2a2018'); P(X(4), 10, '#3a2c20'); }
+  else { for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) P(X(21 + i), 3 + j, head); P(X(22), 4, k < 2 ? '#2a1e20' : '#c8ccd4'); if (k >= 2) P(X(23), 5, '#c09070'); for (let i = 0; i < 7; i++) P(X(12 + i), 10 - (i >> 2), '#6a5030'); P(X(19), 8, '#b8bcc4'); }
+  return c; }
+/* a dead horse by the wagons: on its side, legs out stiff, the saddle and the mane, a shadow under it */
+function horse(v){ const c = mk(38, 18), q = c.getContext('2d'), coat = [['#6a4628', '#86603a'], ['#3a2c22', '#54402e'], ['#8a8278', '#a49c90']][v % 3];
+  q.fillStyle = 'rgba(20,16,24,.32)'; q.beginPath(); q.ellipse(19, 12, 15, 4, 0, 0, 6.3); q.fill();
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 22; x++){ const d = Math.hypot((x - 11)/11, (y - 4)/4); if (d > 1) continue; q.fillStyle = y < 3 ? coat[1] : coat[0]; q.fillRect(6 + x, 3 + y, 1, 1); }
+  q.fillStyle = coat[0]; q.fillRect(27, 5, 4, 3); q.fillRect(30, 6, 5, 3); q.fillStyle = '#1e1814'; q.fillRect(27, 3, 5, 1); q.fillRect(34, 7, 1, 1);
+  q.fillStyle = coat[0]; for (const [x, l] of [[9, 6], [12, 5], [20, 6], [24, 5]]) q.fillRect(x, 11, 1, l);
+  q.fillStyle = '#2a1e16'; for (const x of [9, 12, 20, 24]) q.fillRect(x, 10 + 6, 1, 1);
+  q.fillStyle = '#5a2a18'; q.fillRect(14, 3, 6, 2); q.fillStyle = '#c8a050'; q.fillRect(16, 5, 1, 2); return c; }
+/* a broken engine: its beams down and splintered, a wheel off, the rope slack, a stone it never threw */
+function engine(v){ const c = mk(46, 24), q = c.getContext('2d'), P = (x, y, col) => { q.fillStyle = col; q.fillRect(x, y, 1, 1); };
+  q.fillStyle = 'rgba(20,16,24,.3)'; q.fillRect(4, 15, 38, 5);
+  for (let b = 0; b < 3; b++) for (let i = 0; i < 30; i++){ const x = 6 + i + b*2, y = 16 - b*4 - Math.round(i*(b === 1 ? .35 : .2)); P(x, y, '#9a7448'); P(x, y + 1, '#6e5230'); P(x, y + 2, '#4a3620'); if (v % 2 && i > 26) P(x, y - 1, '#c8a878'); }
+  for (let a = 0; a < 20; a++){ const t = a/20*6.28, x = 33 + Math.round(Math.cos(t)*5), y = 9 + Math.round(Math.sin(t)*3); P(x, y, '#5a4228'); }
+  for (let a = 0; a < 4; a++){ const t = a*.785; P(33 + Math.round(Math.cos(t)*3), 9 + Math.round(Math.sin(t)*2), '#6e5230'); P(33 - Math.round(Math.cos(t)*3), 9 - Math.round(Math.sin(t)*2), '#6e5230'); }
+  for (let i = 0; i < 9; i++) P(14 + i, 6 + (i >> 1), '#b8a478'); q.fillStyle = '#8a847c'; q.fillRect(10, 18, 4, 3); q.fillStyle = '#a8a298'; q.fillRect(10, 18, 3, 1); return c; }
+const MAKERS = {crater, scorch, churn, arrows, debris, banner, body, horse, engine};
 export function decal(k, v){ const key = k + v; let c = DEC.get(key); if (!c){ c = MAKERS[k](v); DEC.set(key, c); } return c; }
 
 /* ------------------------------------------------------------ the field's dressing, laid once from its seed */
@@ -102,6 +132,15 @@ export function dressing(F){
   pick(WFX.arrows, 'arrows', 8, i => { const x = 3 + rr(s, i, 10)*(W - 6), L = rr(s, i, 11) < .6 ? 0 : 1; return [x, lineY(L, x) + (rr(s, i, 12) - .6)*16]; });
   pick(WFX.debris, 'debris', 10, i => { const x = 3 + rr(s, i, 13)*(W - 6), L = rr(s, i, 14) < .55 ? 0 : 1; return [x, lineY(L, x) + (rr(s, i, 15) - .55)*14]; });
   pick(WFX.banners, 'banner', 4, i => { const x = 3 + rr(s, i, 16)*(W - 6), L = rr(s, i, 17) < .5 ? 0 : 1; return [x, lineY(L, x) - 3 - rr(s, i, 18)*10]; });
+  // the fallen: the Cult's thick at the palisade's foot and along the ways in, the realm's between the lines and covered
+  pick(120, 'body', 2, i => { const x = 3 + rr(s, i, 60)*(W - 6); return [x, lineY(0, x) - 2 - Math.pow(rr(s, i, 61), 2)*16]; });
+  for (let i = 0; i < 40; i++){ const d = decals[decals.length - 1 - i]; if (d && d.k === 'body') d.v = (rr(s, i, 62) < .5 ? 0 : 1) | (rr(s, i, 63) < .5 ? 8 : 0); }
+  for (let i = 0, n = 0; i < 300 && n < 50; i++){ const x = 3 + rr(s, i, 64)*(W - 6), y = lineY(0, x) + 3 + rr(s, i, 65)*(lineY(1, x) - lineY(0, x)); if (!open(x, y)) continue; decals.push({k: 'body', v: (2 + Math.floor(rr(s, i, 66)*4)) | (rr(s, i, 67) < .5 ? 8 : 0), x, y}); n++; }
+  for (const d of decals) if (d.k === 'body' && d.y < lineY(0, d.x)) d.v = (d.v & 8) | (rr(s, Math.round(d.x*7), Math.round(d.y)) < .5 ? 0 : 1);
+  // the palisade's foot: churned, arrows thick in it, scorch where the fire caught it
+  for (let x = 3; x < W - 3; x += 2.5){ const y = lineY(0, x) - 2.2; if (!open(x, y)) continue; decals.push({k: 'churn', v: Math.floor(x) % 4, x, y}); if (rr(s, x*3, 68) < .45) decals.push({k: 'arrows', v: Math.floor(x*7) % 8, x: x + 1, y: y - .6}); if (rr(s, x*3, 69) < .2) decals.push({k: 'scorch', v: 1, x, y: y + .4}); }
+  // broken engines by the engines' posts
+  for (const L of F.lines.slice(0, 2)){ const E = L.posts[4]; for (let k = 0; k < 2; k++){ const x = E.x + (k ? 10 : -14) + rr(s, k, E.x)*3, y = E.y - 2 + rr(s, k, E.y)*3; if (open(x, y)) decals.push({k: 'engine', v: k, x, y}); } }
   // standing wrecks: each its own place, a body's room round it, clear of the works, the ways in and each other
   const taken = (x, y, r) => wrecks.some(o => Math.abs(o.x - x) < r && Math.abs(o.y - y) < r);
   const stand = (x, y) => open(x, y) && open(x + 1.5, y + 1) && !F.keep[at(x, y)] && !F.keep[at(x + 1, y)] && !nearWorks(x, y, 4) && !taken(x, y, 3);
@@ -114,6 +153,9 @@ export function dressing(F){
   place(16, 'tent', i => { const x = 4 + rr(s, i, 27)*(W - 8); return [x, lineY(1, x) + 7 + rr(s, i, 28)*(F.wall - lineY(1, x) - 16)]; }, {cond: i => rr(s, i, 29) < .3 ? 'burned' : null, fire: .7});
   place(5, 'bigtent', i => { const x = 10 + rr(s, i, 30)*(W - 20); return [x, lineY(1, x) + 12 + rr(s, i, 31)*(F.wall - lineY(1, x) - 22)]; }, {cond: i => rr(s, i, 32) < .25 ? 'burned' : null, fire: 1});
   for (const L of F.lines.slice(0, 2)){ const E = L.posts[4]; place(4, rr(s, E.x, 33) < .5 ? 'barrelstack' : 'cratestack', i => [E.x - 8 + rr(s, i, E.x + 34)*16, E.y + 2 + rr(s, i, E.x + 35)*4]); }
+  for (const w of wrecks) if (w.m === 'wagon' && rr(s, w.x*5, 70) < .45 && open(w.x + 2.4, w.y + .8)) decals.push({k: 'horse', v: Math.floor(w.x) % 3, x: w.x + 2.4, y: w.y + .8});
+  // smoke without flame: a third of the craters still smoking
+  for (const d of decals) if (d.k === 'crater' && rr(s, Math.round(d.x*11), Math.round(d.y)) < .3) fires.push({x: d.x, y: d.y, z: 0, r: .7, smoke: 1});
   // the burnt village's houses still smouldering
   for (const p of F.props) if (p.k === 'ruin' && rr(s, p.x*7 + p.y, 36) < .6) fires.push({x: p.x, y: p.y, z: 4, r: .6, low: 1});
   // Highmoor beyond its wall: two rows of the town's houses, a third of them burning (the host's fire over the wall)
@@ -128,14 +170,41 @@ export function dressing(F){
   const by = new Map(); for (const d of decals){ const k = Math.floor(d.x/24) + ',' + Math.floor(d.y/24); let a = by.get(k); if (!a) by.set(k, a = []); a.push(d); }
   D = {decals, by, wrecks, fires, houses, wall, gate: {x: F.gateX - .5, y: F.wall + 1.5}, wind: winds}; DRESS.set(F, D); return D;
 }
+/* the ground worn by the battle, cell by cell (read by the ground painter, view/ground.js battleWorn, so it is painted with
+   the ground and costs nothing a frame): wear, the grass trampled to straw then mud, broadest before the outer line where
+   the host comes on and along the ways in, the middle line's front, the camp's paths behind; green only at the far north
+   and the flanks' edges. burn, ash and char: the burnt village, round every fire, his breath's swathes across the field
+   and where fire caught the palisade's foot */
+const WORN = new WeakMap();
+export function wornOf(F){
+  let R = WORN.get(F); if (R) return R; const {W, H} = F, N = W*H, wear = new Float32Array(N), burn = new Float32Array(N), s = F.seed, D = dressing(F);
+  const Y0 = x => F.lines[0].y(x), Y1 = x => F.lines[1].y(x), edge = x => Math.min(1, Math.min(x, W - 1 - x)/14);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const a = Y0(x), b = Y1(x), t0 = a - y, t1 = b - y; let w = 0;
+    if (y < F.wall){ if (t0 > -4 && t0 < 26) w = Math.max(w, t0 < 0 ? .75 : .95*(1 - t0/26));
+      if (t0 < -4 && t1 > -4) w = Math.max(w, .52);
+      if (t1 > -4 && t1 < 16) w = Math.max(w, t1 < 0 ? .6 : .85*(1 - t1/16));
+      if (t1 < -4) w = Math.max(w, .5*(1 - (y - b)/(F.wall - b)) + .08);
+      if (t0 >= 26) w = Math.max(w, .4*(1 - (t0 - 26)/34)); }
+    wear[y*W + x] = w*(.35 + .65*edge(x)); }
+  const brush = (A, cx, cy, r, v) => { for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r); x <= cx + r; x++){ if (x < 0 || y < 0 || x >= W || y >= H) continue; const d = Math.hypot(x - cx, y - cy)/r; if (d < 1){ const i = y*W + x; A[i] = Math.max(A[i], v*(1 - d*d)); } } };
+  for (const w of F.ways || []) for (let j = 0; j + 1 < w.pts.length; j++){ const [ax, ay] = w.pts[j], [bx, by] = w.pts[j + 1], n = Math.ceil(Math.hypot(bx - ax, by - ay));
+    for (let k = 0; k <= n; k++) brush(wear, ax + (bx - ax)*k/n, ay + (by - ay)*k/n, 7, .95); }
+  for (let i = 0; i < N; i++) if (F.g[i] === GK.ash) brush(burn, i % W, Math.floor(i/W), 2.5, 1);
+  for (const f of D.fires) if (f.y < F.wall) brush(burn, f.x, f.y, f.low ? 3 : 4, .9);
+  for (let k = 0; k < 9; k++){ let x = 10 + rr(s, k, 500)*(W - 20), y = 6 + rr(s, k, 501)*(Y1(Math.round(x)) - 10); const a = rr(s, k, 502)*6.28, L = 18 + rr(s, k, 503)*22;
+    for (let t = 0; t < L; t++){ brush(burn, x, y, 2.2 + Math.sin(t*.4)*.6, .95); x += Math.cos(a)*.9; y += Math.sin(a)*.5; } }
+  for (let x = 3; x < W - 3; x += 1) if (rr(s, x, 504) < .3) brush(burn, x, Y0(x) - 1.5, 2.2, .8);
+  for (let i = 0; i < N; i++){ const x = i % W, y = (i/W) | 0, n = (vnoise(x/7, y/7, 900) + vnoise(x/2.5, y/2.5, 901)*.6 + nz(x, y, 902)*.25)/1.85 - .5;      /* (the ground's broad noise, laid once per cell) */
+    if (F.g[i] === GK.water || F.g[i] === GK.ford){ wear[i] = burn[i] = 0; continue; } wear[i] = Math.max(0, wear[i] + n*.55); burn[i] = Math.max(0, burn[i] + n*.5*(burn[i] > .05)); }
+  R = {wear, burn}; WORN.set(F, R); return R; }
 /* a ground chunk dressed with its decals, once (the chunk canvas is the ground painter's own; a fresh one is dressed again) */
 const DRESSED = new WeakSet();
 export function dressChunk(F, C, c0, r0, u0, v0, CH){
-  if (DRESSED.has(C) || !C.getContext) return C; DRESSED.add(C); const D = dressing(F), q = C.getContext('2d'), a = c0/CH, b = r0/CH;
+  if (DRESSED.has(C) || !C.getContext || dressedThisFrame++) return C; DRESSED.add(C); const T0 = performance.now(), D = dressing(F), q = C.getContext('2d'), a = c0/CH, b = r0/CH;
   for (let j = b - 1; j <= b + 1; j++) for (let i = a - 1; i <= a + 1; i++) for (const d of D.by.get(i + ',' + j) || []){
     const img = decal(d.k, d.v), [u, v] = iso(d.x, d.y), px = Math.round(u - u0 - img.width/2), py = Math.round(v - v0 - img.height/2);
     if (px > C.width || py > C.height || px + img.width < 0 || py + img.height < 0) continue; q.drawImage(img, px, py); }
-  return C; }
+  const P = globalThis.__IQ_WFX || (globalThis.__IQ_WFX = {dress: 0, n: 0, max: 0}), dt = performance.now() - T0; P.dress += dt; P.n++; P.max = Math.max(P.max, dt); return C; }
 
 /* ------------------------------------------------------------ the standing pieces (3D, with their shadows) */
 export function drawModel(g, m, v, cond, x, y, sx, sy, z){
@@ -144,8 +213,8 @@ export function drawModel(g, m, v, cond, x, y, sx, sy, z){
   if (B.sh) g.drawImage(B.sh.cv, cx + B.sh.ox*z, cy + B.sh.oy*z, B.sh.cv.width*z, B.sh.cv.height*z);
   g.drawImage(B.cv, cx + B.ox*z, cy + B.oy*z, B.cv.width*z, B.cv.height*z); return true; }
 /* a house of Highmoor's, painted the first time it is near (one a frame at most), drawn whole */
-let paintedThisFrame = 0;
-export function newFrame(){ paintedThisFrame = 0; }
+let paintedThisFrame = 0, dressedThisFrame = 0;
+export function newFrame(){ paintedThisFrame = 0; dressedThisFrame = 0; }      /* (a house painted and a chunk dressed a frame at most: no frame stalls on the field's first sight) */
 export function drawHouse(g, H, sx, sy, z){      /* (sx, sy: the house's corner cell on screen, as the towns place one) */
   if (!isPainted(H.key) && paintedThisFrame++) return;
   if (!H.spec){ H.spec = makeSpec(H.b, H.P); if (H.burn) H.spec = Object.assign({}, H.spec, {cond: 'burned'}); }
@@ -156,7 +225,7 @@ export function drawHouse(g, H, sx, sy, z){      /* (sx, sy: the house's corner 
 /* ------------------------------------------------------------ what moves: cached sprites, counts by the battery saver */
 const SPR = {};
 function puff(n){ return SPR['p' + n] || (SPR['p' + n] = pix(40, 32, (x, y) => { const dx = (x - 20)/19, dy = (y - 16)/15, d = Math.hypot(dx, dy) + (nz(x, y, 200 + n) - .5)*.3; if (d > 1) return null;
-  const lit = dx + dy < -.3 ? 1.2 : dx + dy > .5 ? .74 : 1, k = 128*lit; return [k + 4, k, k - 4, Math.round(235*Math.min(1, 1.6*(1 - d*d)))]; })); }
+  const lit = dx + dy < -.3 ? 1.2 : dx + dy > .5 ? .74 : 1, k = 84*lit; return [k + 10, k + 2, k - 6, Math.round(235*Math.min(1, 1.6*(1 - d*d)))]; })); }
 function flame(f, big){ const k = 'f' + f + (big ? 'b' : ''); if (SPR[k]) return SPR[k]; const W = big ? 14 : 8, H = big ? 22 : 12;
   return SPR[k] = pix(W, H, (x, y) => { const t = y/H, half = (W/2)*(.25 + .75*Math.sin(t*Math.PI*.95)) + (nz(x, y + f*7, 300) - .5)*1.6, d = Math.abs(x + .5 - W/2)/Math.max(.5, half);
     if (d > 1 || (t < .2 && nz(x, f, 301) < .5)) return null; const hot = (1 - d)*.6 + t*.5; return hot > .8 ? [255, 236, 170, 255] : hot > .55 ? [255, 176, 60, 255] : hot > .35 ? [232, 104, 30, 240] : [160, 52, 24, 200]; }); }
@@ -168,10 +237,10 @@ export function drawFieldFx(g, F, S, z, now, wv, wh, marks, burn){
   const on = []; for (const L of [burn || [], marks ? marks.fires : [], D.fires]) for (const f of L){ const [x, y] = S(f.x, f.y); if (x < -200 || x > wv + 200 || y < -40 || y > wh + 260) continue; if (on.length < maxCols) on.push([f, x, y]); }
   // the light first, under the smoke
   const GL = glowSpr(); g.save(); g.globalCompositeOperation = 'lighter';
-  for (const [f, x, y] of on){ const k = (f.r || 1)*(f.house ? 3.2 : 2)*z*(.9 + .1*Math.sin(now*9 + f.x)); g.globalAlpha = f.low ? .3 : .5; g.drawImage(GL, x - 32*k, y - 16*k - f.z*z*.5, 64*k, 32*k); }
+  for (const [f, x, y] of on){ if (f.smoke) continue; const k = (f.r || 1)*(f.house ? 2.2 : 1.4)*z*(.9 + .1*Math.sin(now*9 + f.x)); g.globalAlpha = f.low ? .3 : .5; g.drawImage(GL, x - 32*k, y - 16*k - f.z*z*.5, 64*k, 32*k); }
   g.restore();
   // the flames, the shimmer over them, the embers
-  for (const [f, x, y] of on){ const big = (f.r || 1) > 1.1, ph = Math.floor(now*10 + f.x*3) % 4, img = flame(ph, big), sc = z*(f.low ? .7 : 1)*(f.house ? 1.5 : 1);
+  for (const [f, x, y] of on){ if (f.smoke) continue; const big = (f.r || 1) > 1.1, ph = Math.floor(now*10 + f.x*3) % 4, img = flame(ph, big), sc = z*(f.low ? .7 : 1)*(f.house ? 1.5 : 1);
     const fy = y - f.z*z; if (!f.low || ph % 2) g.drawImage(img, x - img.width*sc/2, fy - img.height*sc, img.width*sc, img.height*sc);
     if (big){ const img2 = flame((ph + 2) % 4, false); g.drawImage(img2, x - 9*z, fy - img2.height*z*.9, img2.width*z, img2.height*z*.9); }
     g.fillStyle = 'rgba(255,220,180,.05)'; for (let k = 0; k < 3; k++){ const hy = fy - (24 + k*9)*z, wob = Math.sin(now*7 + k*2 + f.x)*2*z; g.fillRect(x - 10*z + wob, hy, 20*z, 3*z); }
@@ -179,9 +248,9 @@ export function drawFieldFx(g, F, S, z, now, wv, wh, marks, burn){
     for (let i = 0; i < nE; i++){ const p = (now*.45 + i/nE + f.x*.13) % 1, ex = x + Math.sin(i*7.3 + now*2)*8*z + wind*p*30*z, ey = fy - p*90*z; g.fillStyle = `rgba(255,${150 + (i*37) % 90},60,${(1 - p)*.9})`; g.fillRect(Math.round(ex), Math.round(ey), p < .5 ? 2 : 1, 1); }
     g.restore(); }
   // the smoke: each column a few puffs rising, swelling, leaning down the wind, fading
-  for (const [f, x, y] of on){ const H = (f.house ? 260 : f.low ? 110 : 170)*z, n = f.low ? Math.ceil(nP*.6) : nP, dark = f.house ? .9 : 1;
-    for (let i = 0; i < n; i++){ const p = (now*(f.house ? .05 : .07) + i/n + f.x*.071) % 1, img = puff((i + Math.floor(f.x)) % 3), sc = z*(.45 + p*(f.house ? 2.4 : 1.6)), px = x + wind*p*p*H*.7 + Math.sin(now*.6 + i + f.x)*4*z, py = y - f.z*z - 10*z - p*H;
-      g.globalAlpha = Math.min(1, p*5)*Math.pow(1 - p, .7)*.85*dark; g.drawImage(img, px - img.width*sc/2, py - img.height*sc/2, img.width*sc, img.height*sc); } }
+  for (const [f, x, y] of on){ const H = (f.house ? 280 : f.smoke ? 120 : f.low ? 130 : 190)*z, n = f.smoke || f.low ? Math.ceil(nP*.6) : nP, dark = f.smoke ? .6 : 1;
+    for (let i = 0; i < n; i++){ const p = (now*(f.house ? .05 : .07) + i/n + f.x*.071) % 1, img = puff((i + Math.floor(f.x)) % 3), sc = z*(.45 + p*(f.house ? 2 : 1.3)), px = x + wind*p*p*H*.7 + Math.sin(now*.6 + i + f.x)*4*z, py = y - f.z*z - 10*z - p*H;
+      g.globalAlpha = Math.min(1, p*5)*Math.pow(1 - p, .6)*dark; g.drawImage(img, px - img.width*sc/2, py - img.height*sc/2, img.width*sc, img.height*sc); } }
   g.globalAlpha = 1;
   // ash drifting down over the field, anchored to the world (a pan never slides it), its count by the saver
   { const n = WFX.ash[full ? 1 : 0], [ox, oy] = S(0, 0);
@@ -189,18 +258,25 @@ export function drawFieldFx(g, F, S, z, now, wv, wh, marks, burn){
       const x = ((((h1 >>> 10) % 512) + ox + sway + wind*fall*.3) % 512 + 512) % 512, y = ((fall + oy) % 512 + 512) % 512; g.fillStyle = ASHC[i % 3];
       for (let tx = x; tx < wv; tx += 512) for (let ty = y; ty < wh; ty += 512) g.fillRect(Math.round(tx), Math.round(ty), i % 5 === 0 ? 2 : 1, 1); } }
 }
-/* the smoke over the day: the light a little browner and dimmer where the fires burn (a single fill) */
-export function smokeSky(g, wv, wh){ g.fillStyle = 'rgba(58,44,38,.10)'; g.fillRect(0, 0, wv, wh); }
+/* the smoke over the day: the light browner and dimmer, the top of the screen hazed with drifting smoke, and the sky over
+   Highmoor orange from the town burning (each a cached gradient stretched once a frame) */
+const HAZE = {};
+function band(k, stops){ if (HAZE[k]) return HAZE[k]; const c = mk(1, 64), q = c.getContext('2d'), G = q.createLinearGradient(0, 0, 0, 64); for (const [t, col] of stops) G.addColorStop(t, col); q.fillStyle = G; q.fillRect(0, 0, 1, 64); return HAZE[k] = c; }
+export function smokeSky(g, wv, wh, S, F, now){
+  const top = band('top', [[0, 'rgba(62,50,44,.66)'], [.4, 'rgba(66,54,46,.32)'], [1, 'rgba(70,58,50,.08)']]), dr = Math.sin(now*.15)*.04;      /* (one stretched band: the smoke's haze at the top fading to a light brown wash below; a second full fill cost a frame a millisecond and a half) */
+  g.drawImage(top, 0, 0, wv, wh*(.62 + dr));
+  if (S && F){ const [, wy] = S(F.gateX, F.wall); if (wy > -wh*.2 && wy < wh*1.6){ const orange = band('town', [[0, 'rgba(255,120,50,0)'], [.7, 'rgba(255,110,40,.16)'], [1, 'rgba(255,96,30,.22)']]), h = wh*.6;
+    g.save(); g.globalCompositeOperation = 'lighter'; g.drawImage(orange, 0, wy - h, wv, h + 30); g.restore(); } } }
 
 /* ------------------------------------------------------------ the war's own marks, a ring of WFX.marks */
 export function newMarks(){ return {list: [], i: 0, fires: [], seen: new Set(), t: 0, land: null}; }
-const pushMark = (M, m) => { if (M.list.length < WFX.marks) M.list.push(m); else { M.list[M.i] = m; M.i = (M.i + 1) % WFX.marks; } };
+const pushMark = (M, m) => { const cap = WFX.marks[QUALITY.saver ? 0 : 1]; if (M.list.length < cap) M.list.push(m); else { M.list[M.i % M.list.length] = m; M.i = (M.i + 1) % M.list.length; } };
 export function noteMarks(M, W, now){
   const A = W.ash, breath = A.move === 'breath' || A.move === 'burn' || A.move === 'storm' || A.move === 'pillar';
   if (breath && now - M.t > .3){ M.t = now; const T = A.mind && A.mind.breath || A, j = (M.list.length*7919) % 100/100; pushMark(M, {k: 'scorch', v: 2 + (M.list.length % 2), x: T.x + (j - .5)*4, y: T.y + (((j*31) % 1) - .5)*3});
     if (M.fires.length < 6 && j < .2) M.fires.push({x: T.x, y: T.y, z: 2, r: .7, low: 1}); }
   if (A.state === 'land' && !(M.land && Math.hypot(M.land[0] - A.x, M.land[1] - A.y) < 6)){ M.land = [A.x, A.y]; pushMark(M, {k: 'crater', v: 3, x: A.x, y: A.y + 1}); pushMark(M, {k: 'scorch', v: 3, x: A.x - 2, y: A.y}); pushMark(M, {k: 'churn', v: 3, x: A.x + 2, y: A.y + 2}); }
-  for (const C of W.cos.concat(W.host)){ const gone = C.state === 'broken' || C.state === 'gone' || C.pool <= 0, key = (C.side ? 'h' : 'c') + C.id;
+  for (const L of [W.cos, W.host]) for (const C of L){ const gone = C.state === 'broken' || C.state === 'gone' || C.pool <= 0, key = (C.side ? 'h' : 'c') + C.id;
     if (!gone || M.seen.has(key) || C.x == null) continue; M.seen.add(key);
     for (let k = 0; k < 4; k++){ const a = (C.id*1.7 + k*1.9), r = 1 + k; pushMark(M, {k: k % 2 ? 'debris' : k ? 'arrows' : 'churn', v: (C.id + k) % 8, x: C.x + Math.cos(a)*r, y: C.y + Math.sin(a)*r*.6}); } }
 }

@@ -12,13 +12,13 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await p.waitForFunction(() => window.__iq && window.__iq.guild, null, {timeout: 120000}); await wait(2000);
   await p.evaluate(() => { const q = window.__iq; if (q.startTest) q.startTest(); });
   const grab = async name => { const u = await p.evaluate(() => window.__iq.worldCanvas.toDataURL()); require('fs').writeFileSync(`${OUT}/war_${name}_world.png`, Buffer.from(u.split(',')[1], 'base64')); await p.screenshot({path: `${OUT}/war_${name}.png`}); };
-  const shot = async (name, o, ms) => { await p.evaluate(o => window.__iq.testWar(7919, o), o); await wait(ms || 5000); await grab(name); console.log(name, await p.evaluate(() => { const W = window.__iq.war.W; return `t ${Math.round(W.t)} wave ${W.wave + 1} ash ${W.ash.state}`; })); };
+  const shot = async (name, o, ms) => { await p.evaluate(o => window.__iq.testWar(7919, o), o); await p.evaluate(off => { globalThis.__IQ_WFXOFF = off; }, process.env.OFF || ''); await wait(ms || +(process.env.WAIT || 5000)); await grab(name); console.log(name, await p.evaluate(() => { const W = window.__iq.war.W; return `t ${Math.round(W.t)} wave ${W.wave + 1} ash ${W.ash.state}`; })); };
   if (process.env.PERF){
     const cdp = await c.newCDPSession(p); if (+process.env.SLOW) await cdp.send('Emulation.setCPUThrottlingRate', {rate: +process.env.SLOW});
     for (const [name, o] of [['front', {t: 200, cam: [82, 62], z: 1, follow: 'co:9'}], ['far', {t: 200, cam: [120, 80], z: .28}], ['ash', {ash: 1, z: 1, follow: 'ash'}]]){
-      await p.evaluate(o => window.__iq.testWar(7919, o), o); await p.evaluate(([sp, full]) => { const q = window.__iq; if (q.setSpeed) q.setSpeed(sp); globalThis.__IQ_QUALITY.saver = !full; }, [+(process.env.SPEED || 1), !!process.env.FULL]); await wait(3000);
+      await p.evaluate(o => window.__iq.testWar(7919, o), o); await p.evaluate(([sp, full, off]) => { const q = window.__iq; if (q.setSpeed) q.setSpeed(sp); globalThis.__IQ_QUALITY.saver = !full; globalThis.__IQ_WFXOFF = off; }, [+(process.env.SPEED || 1), !!process.env.FULL, process.env.OFF || '']); await wait(3000);
       const ms = await p.evaluate(() => new Promise(res => { const T = []; let last = performance.now(), n = 0; const f = () => { const t = performance.now(); T.push(t - last); last = t; if (++n < 150) requestAnimationFrame(f); else res(T); }; requestAnimationFrame(f); }));
-      ms.sort((a, b) => a - b); console.log(name, 'frame ms median', ms[ms.length >> 1].toFixed(1), 'p90', ms[Math.floor(ms.length*.9)].toFixed(1)); }
+      ms.sort((a, b) => a - b); console.log(await p.evaluate(() => JSON.stringify({wfx: globalThis.__IQ_WFX, ash: [Math.round(window.__iq.war.W.ash.x), Math.round(window.__iq.war.W.ash.y)]}))); console.log(name, 'frame ms median', ms[ms.length >> 1].toFixed(1), 'p90', ms[Math.floor(ms.length*.9)].toFixed(1)); }
   } else {
     if (WHAT.has('far')) await shot('far', {t: 120, cam: [120, 80], z: .28});
     if (WHAT.has('front')) await shot('front', {t: 160, cam: [82, 62], z: 1, follow: 'co:9'});
