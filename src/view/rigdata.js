@@ -316,6 +316,9 @@ export const GREAT_K = .6;
 export const NATIVE = {warden: 2, mx_rime: 1.72, mx_cinder: 1.49, mx_thunder: 1.62, mg_giant_jarl_x: 1.44, mg_undead_ghoulking_x: 1.39};
 /* a mythic master drawn as a sprite at its own size, moved by the rig (R7b), in place of its canvas drawing scaled up
    (view/mythicart.js; its shards, mist and glows still drawn over it, drawMythicFx) */
+/* the native-size redraws of R7b held behind a switch until the reference sheets come (the main session, 1 Dec): off,
+   the old art draws as before */
+export const R7B_LOOKS = {on: false};
 export const MYTH_LOOK = {rime: ['mx_rime', 'mw_rime_staff'], cinder: ['mx_cinder', 'mw_cinder_cleaver'], thunder: ['mx_thunder', 'mw_thunder_fist']};
 /* an older great form redrawn at its own size (R7b): its old sprite (page 1, kept for what else reads it) swapped for the
    native one with its weapon arm as a layer */
