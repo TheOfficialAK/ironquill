@@ -70,7 +70,7 @@ export const BEAST_ATK = {mgq_wb_thornback: 'gore', mgq_wb_wealdfather: 'gore', 
 export const STYLE = {sword: 'slash', axe: 'over', mace: 'smash', dagger: 'stab', bow: 'draw', staff: 'cast', hatchet: 'over'};
 export const CAST_STYLE = {bow: 'draw', staff: 'cast', lute: 'strum', tome: 'cast', sword: 'cast', mace: 'cast', axe: 'roar', dagger: 'cast'};
 /* a monster's weapon layer (sim/monsters.js WEAPON by role) to its style */
-export const MON_STYLE = {mw_warden_blade: 'over', mw_maul: 'over', mw_daggers: 'stab', mw_bow: 'draw', mw_staff: 'cast', mw_censer: 'smash', mw_tome: 'cast', mw_bound_orb: 'cast', mw_rime_shard: 'stab', mw_shard_blade: 'slash', mw_storm_talons: 'slash', mw_moon_claws: 'slash', mw_fin_spear: 'stab', mw_aurora_glow: 'cast'};      /* (the north's, M6.8) */      // (the Rimeborn's ice shard thrust like a spear, E4)      // (a bound spirit hurls its element from the hand, iq-m5-081)
+export const MON_STYLE = {mw_warden_blade: 'over', mw_rime_staff: 'cast', mw_maul: 'over', mw_daggers: 'stab', mw_bow: 'draw', mw_staff: 'cast', mw_censer: 'smash', mw_tome: 'cast', mw_bound_orb: 'cast', mw_rime_shard: 'stab', mw_shard_blade: 'slash', mw_storm_talons: 'slash', mw_moon_claws: 'slash', mw_fin_spear: 'stab', mw_aurora_glow: 'cast'};      /* (the north's, M6.8) */      // (the Rimeborn's ice shard thrust like a spear, E4)      // (a bound spirit hurls its element from the hand, iq-m5-081)
 /* a hero's attack style: by the weapon in hand (a two-handed longsword with nothing in the other hand swung overhead) */
 export function heroStyle(cls, gear){
   const w = gear && gear.weapon, o = gear && gear.offhand, k = w ? w.kind : DEF_KIND[cls] || 'sword';
@@ -313,10 +313,14 @@ export const GREAT_K = .6;
 /* sprites drawn at the size they stand in the world (R7b, the user, 1 Dec: bosses "have to feel 3 dimensional not 2d
    sticker"): how many times their old pixels they hold, so view/world.js draws them 1:1 where the old was blown up
    (tools/art/bosses7b.py; the 3D check fails a boss drawn past 1.25 of its pixels, tools/police/sweep7.mjs) */
-export const NATIVE = {warden: 2};
+export const NATIVE = {warden: 2, mx_rime: 1.72};
+/* a mythic master drawn as a sprite at its own size, moved by the rig (R7b), in place of its canvas drawing scaled up
+   (view/mythicart.js; its shards, mist and glows still drawn over it, drawMythicFx) */
+export const MYTH_LOOK = {rime: ['mx_rime', 'mw_rime_staff']};
 /* a form's own cuts over the regions scaled from a person's (view/rig.js): the Bone Warden's sword arm and sword are a layer
    of their own (mw_warden_blade), so its cloak is never cut with the arm and the blade turns about its shoulder */
 FAMILY.warden = {arm: [99, 0, 0], pivot: [6.9, -54.9], hand: [1.6, -31.2], head: -60, legs: -20};
+FAMILY.mx_rime = {arm: [99, 0, 0], pivot: [-5.8, -47.9], hand: [-11.1, -35], head: -52, legs: -12};
 /* the M1 crypt's skeletons (sim/run.js FOES skel, skel_archer, skel_elite: the lieutenants' raised dead, test runs) drawn
    in the built monsters' parts, so they move on the monsters' rig and match the rest */
 export const OLD_LOOK = {warden: ['warden', 'mw_warden_blade'], skel: ['mb_undead_skel', 'mh_undead_skull', 'mw_daggers'], skel_archer: ['mb_undead_skel', 'mh_undead_skull', 'mw_bow'], skel_elite: ['mb_undead_skel', 'mh_undead_helm', 'mw_maul']};

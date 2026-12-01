@@ -270,6 +270,50 @@ def lich():
 HORN2 = ['#3e3036', '#2c2228', '#1e181c', '#141014']
 IRONK2 = ['#7e7888', '#585260', '#3c3842', '#26222c']
 
+# ------------------------------------------------------------------ the mythic masters (view/mythicart.js drew them in canvas at
+# twice its pixels): each a sprite at the size it stands, moved by the rig; its glows, shards and mist still drawn over it
+ROBEI = ['#c4dcf0', '#7ea2cc', '#4a6a9c', '#263c66']
+ROBEID = ['#8eaad0', '#5878a6', '#36527e', '#1c2c50']
+ICE = ['#f4fcff', '#c4e8ff', '#82c2ee', '#4c88be']
+BONEW = ['#f2eee2', '#cac4b2', '#968e7e', '#645c52']
+
+def rime_sovereign():
+    m = Model()
+    # the robe: a long bell to the floor in deep folds, its hem ragged with ice
+    m.tube([(0, 6, 0, 10.4), (0, 16, 0, 10.0), (0, 30, 0, 8.6), (0, 42, .2, 7.6), (0, 50, .4, 7.2)], ROBEI)
+    for i in range(14):                                   # folds all the way round, so her back is cloth too
+        a = i*math.pi/7; out = 1.4 if i % 2 else 0; x, z = math.sin(a), math.cos(a)
+        m.tube([(x*7.6, 44, z*7.6, 1.0), (x*(10 + out), 20, z*(10 + out), 1.7 + out*.4), (x*(12.6 + out), 1.4, z*(12.6 + out), 2.2 + out*.5)], ROBEI if i % 2 else ROBEID, noseam=1)
+    for i in range(12):
+        a = -2.4 + i*.4; m.tube([(math.sin(a)*12.4, 2.4, math.cos(a)*12.4, 1.0), (math.sin(a)*13.4, -.4 - (i % 3)*.3, math.cos(a)*13.4, .5)], ICE)   # the hem's icicles
+    # the mantle over the shoulders, a stole of bone plates down its front
+    for k in range(12):                                   # the mantle: a short rounded cape over the shoulders, in folds all round
+        a = k*math.pi/6; m.tube([(math.sin(a)*6.4, 55, math.cos(a)*5.4, 2.2), (math.sin(a)*10.6, 45, math.cos(a)*8.8, 2.4)], ROBEID, noseam=1)
+    for k in range(6):
+        y = 50 - k*3.2
+        for side in (1, -1): m.tube([(side*2.0, y, 9.4 - k*.3, 1.1), (side*2.2, y - 2.4, 9.6 - k*.3, 1.1)], BONEW)
+    # the far arm folded at the waist, the long sleeve hanging
+    m.tube([(9, 50, 0, 3.0), (11, 41, 3, 2.8), (6, 35, 7, 2.6)], ROBEI); m.ball(5.6, 34.4, 7.8, 1.6, BONEW)
+    # the head: a skull under a veil of rime falling behind to the mantle
+    m.tube([(0, 54, -.6, 2.0), (0, 58, -.4, 2.2)], BONEW)
+    m.ball(0, 63, .4, 4.6, BONEW, tex='bone'); m.tube([(-2.2, 59.4, 2.6, 1.6), (2.2, 59.4, 2.6, 1.6)], BONEW)
+    for side in (1, -1): m.ball(side*1.8, 63.2, 3.6, 1.3, ['#3a4c6c', '#2c3c5c', '#1e2c48', '#141e34'], norim=1); m.glow(side*1.8, 63.2, 5.0, '#c8eeff')
+    m.glow(0, 60.6, 4.8, '#3a4a62')
+    m.tube([(0, 65.6, -1.6, 4.4), (0, 60, -2.6, 4.6), (0, 54, -3.4, 4.0)], ROBEID, noseam=1)         # the veil's fall over the back of the skull
+    m.plate([(-4.8, 66, -1), (4.8, 66, -1), (6.6, 52, -4.6), (0, 50, -6.4), (-6.6, 52, -4.6)], ROBEID, seam=1)        # the veil behind
+    # the crown of ice: spikes standing round her head, the tallest at the front
+    for k in range(9):
+        a = -2.0 + k*.5; h = 6.8 - abs(a)*1.6; cx, cz = math.sin(a)*4.4, math.cos(a)*4.4 - .4
+        m.tube([(cx, 66, cz, 1.0), (cx*1.06, 66 + h, cz*1.06, .25)], ICE)
+    m.tube([(-4.6, 66, -.4, .9), (4.6, 66, -.4, .9)], ICE)
+    n0 = len(m.parts)                                     # the near arm on its staff of ice: its own layer (mw_rime_staff), swung by the rig
+    m.tube([(-9, 50, 0, 3.0), (-11.6, 42, 3, 2.8), (-12.4, 37, 5, 3.0)], ROBEI); m.ball(-12.4, 35.6, 5.6, 1.6, BONEW)
+    m.tube([(-12.6, 0, 5.6, .9), (-12.6, 58, 5.6, .8)], ICE)
+    m.plate([(-12.6, 68, 5.6), (-10.4, 62, 6.4), (-12.6, 56, 5.6), (-14.8, 62, 4.8)], ICE, hi=1)            # its crystal
+    m.glow(-12.6, 62, 7.2, '#ffffff'); m.glow(-12.0, 63, 7.0, '#c8f0ff')
+    m.blade = set(range(n0, len(m.parts)))
+    return m
+
 # name: (model, canvas w, h, anchor x, y): the Warden at twice its old 30 x 44, the size it stands in the world (drawn at 1
 # by view/world.js)
 BOSSES = {'warden': (warden, 63, 88, 30, 80)}
@@ -279,6 +323,7 @@ def _x(fn, w, h, ax, ay, k): return (fn, round(w*k), round(h*k), round(ax*k), ro
 BOSSES.update({'mg_demon_lord_x': _x(demon_lord, 36, 46, 17, 44, 1.85), 'mg_construct_colossus_x': _x(colossus, 36, 46, 17, 44, 1.8),
   'mgc_construct_cog_x': _x(cog, 60, 38, 30, 34, 1.8), 'mg_giant_jarl_x': _x(jarl, 36, 46, 17, 44, 1.44),
   'mg_undead_ghoulking_x': _x(ghoulking, 36, 46, 17, 44, 1.39), 'mg_undead_lich_x': _x(lich, 36, 46, 17, 44, 1.31)})
+BOSSES['mx_rime'] = (rime_sovereign, 54, 70, 27, 65)
 XK = {'mg_demon_lord_x': 1.85, 'mg_construct_colossus_x': 1.8, 'mgc_construct_cog_x': 1.8, 'mg_giant_jarl_x': 1.44, 'mg_undead_ghoulking_x': 1.39, 'mg_undead_lich_x': 1.31}
 
 def draw(name, back=False):
@@ -295,7 +340,7 @@ def draw(name, back=False):
     return im, ax, ay
 DRAW_EXTRA = {}
 
-LAID = ['warden']                                          # the six '_x' wait on the main session's review
+LAID = ['warden', 'mx_rime']                                          # the six '_x' wait on the main session's review
 if __name__ == '__main__':
     if sys.argv[1] == '--lay':
         root = sys.argv[2]; from lay368 import pack
@@ -303,7 +348,7 @@ if __name__ == '__main__':
         for n in [n for n in BOSSES if n in LAID]:
             for back in (False, True):
                 im, ax, ay = draw(n, back); k = n + ('_bk' if back else ''); ims[k] = im; anc[k] = (ax, ay)
-        BLADE = {'warden': 'mw_warden_blade', 'mg_demon_lord_x': 'mw_demon_cleaver_x'}
+        BLADE = {'warden': 'mw_warden_blade', 'mx_rime': 'mw_rime_staff'}
         for n, b in BLADE.items():
             if n in DRAW_EXTRA: ims[b] = DRAW_EXTRA[n]; anc[b] = anc[n]
         pack(root, ims, lambda n, w, h: anc[n], page=2, y0=Y0); print('laid', ', '.join(ims))
