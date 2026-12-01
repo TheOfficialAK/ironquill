@@ -37,7 +37,7 @@ import { powerIngest, drawPowerFx } from './powerfx.js';      // legendary power
 import { SKILL_ANIM, drawSkillFx, drawLasting, drawLtSig, drawClassFx, CLASS_FX, subCape, leechIngest, spellIngest, spellLights, setLive } from './skillfx.js';
 import { groundArt, art, artReady, idlePose, AT_EASE_MODELS } from './propart.js';
 import { GROUND, groundChunk, groundReady, diamond, CANVAS, setGroundSnow, groundSnowKey } from './ground.js';
-import { snowNow } from './snowlie.js';
+import { snowNow, snowLay } from './snowlie.js';
 import { spriteOf, stopsLight, lightSpec, flameOf } from '../world/catalogue.js';
 import { SEASON, SEASONS, seasonTree, GIANT_SCALE } from '../world/rules.js';
 import { drawCliff } from './cliffart.js';
@@ -804,9 +804,10 @@ export class WorldView {
     const pitAt = (c, r) => d.chasm && c >= 0 && r >= 0 && d.chasm[r*d.W + c];      // (a chasm's edge throws no wall's shade)
     // a chunk's stand-in while its painted ground bakes: each cell a flat diamond in its floor's own tone (the mean of its
     // tile, FLOOR_TONE), the stairs as they are, one path a tone (iq-m5-192; GROUND_FALLBACK counts it for the tools)
-    const plainFloor = (g, list) => { const by = new Map(); GROUND_FALLBACK.n++;
+    const plainFloor = (g, list) => { const by = new Map(), lay = GROUND.on && groundSnowKey(d) ? snowLay(d) : null; GROUND_FALLBACK.n++;
       for (const [c, r, x, y] of list){ const t = at(c, r); let k = null;
         const n = t === TILE.FLOOR || t === TILE.GATE || t === TILE.STAIRS ? `${fp(c, r)}_0_0` : t === TILE.WATER ? 'iwater' : null; if (n) k = floorTone(n);
+        if (lay && lay[r*d.W + c]) k = lay[r*d.W + c] === 1 ? '#d4d9de' : '#aeb2b4';      /* (snow while its ground bakes, never a green field under snowy roofs, R8) */
         if (k){ let L = by.get(k); if (!L) by.set(k, L = []); L.push(x, y); } else if (n) spr(g, n, x, y);      // (one tile for all, never the alternating four)
         if (t === TILE.STAIRS) steps(g, x, y); }
       for (const [k, L] of by){ g.fillStyle = k; g.beginPath(); for (let i = 0; i < L.length; i += 2){ const x = L[i], y = L[i + 1]; g.moveTo(x, y); g.lineTo(x + 16, y + 8); g.lineTo(x, y + 16); g.lineTo(x - 16, y + 8); g.closePath(); } g.fill(); } };
@@ -859,7 +860,7 @@ export class WorldView {
       const bakeBy = run.warming ? performance.now() + run.warming : Infinity; this.pending = false;
       // the snow lying on the ground now (iq-m5-336k, view/snowlie.js): by the month, the country and the weather, in steps;
       // a chunk painted with other snow is painted again, the old one shown till the new is done (never a flash)
-      if (GROUND.on) setGroundSnow(d, snowNow(d, run.sky, (homeB || d.kind === 'scene') && !run.raid && !d.under && d.map !== 'bivouac'));
+      if (GROUND.on) setGroundSnow(d, snowNow(d, run.sky, ((homeB || d.kind === 'scene') && !run.raid || !!(run.raid && d._rival && d.snow)) && !d.under && d.map !== 'bivouac'));      /* (a northern guild's hall in its country's snow, R8) */
       const snk = GROUND.on ? groundSnowKey(d)*8 + SEASONS.indexOf(SEASON.now) + 1 : 0;      // (the season too: the low things baked with the ground are drawn in it)
       const underSnow = GROUND.on && groundSnowKey(d) > 0 ? dc => SNOWED.test(dc.type) && (!d.sky || d.sky[dc.r*d.W + dc.c]) : null;      // (what lies on the ground is under the snow: leaves, moss, mud, a garden's rows)
       for (let r0 = 0; r0 < d.H; r0 += CH) for (let c0 = 0; c0 < d.W; c0 += CH){

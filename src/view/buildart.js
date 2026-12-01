@@ -110,6 +110,7 @@ export const WEATHERING = {
   rival_downs: {foot: [196, 192, 176], footH: 8, footK: .36, streak: [92, 92, 88], streakK: .4, stain: .22, fall: .3},
   rival_cinder: {foot: [40, 36, 38], footH: 10, footK: .5, streak: [34, 32, 34], streakK: .6, stain: .36, fall: .1},
   rival_fells: {foot: [180, 176, 134], footH: 8, footK: .4, streak: [70, 70, 66], streakK: .4, stain: .26, fall: 0},
+  rival_hoarfast: {foot: [222, 230, 240], footH: 9, footK: .46, streak: [60, 64, 72], streakK: .4, stain: .22, fall: 0}, rival_shatter: {foot: [190, 110, 80], footH: 8, footK: .4, streak: [80, 50, 40], streakK: .45, stain: .3, fall: .2},      /* (the Hoarfast's frost, the Shatter's red dust, R8) */
   // the north's (M6.7, iq-m5-352): snow-damp and lichen on the fells; snow banked against the Rimefields' felt; the weald
   // port's salt and moss; the Shatter's red dust; the Hoarfast's frost; the fjords' salt and tar
   fellstown: {foot: [214, 222, 232], footH: 8, footK: .44, streak: [64, 66, 64], streakK: .38, stain: .24, fall: 0}, fellslate: {foot: [200, 206, 216], footH: 7, footK: .4, streak: [50, 54, 62], streakK: .5, stain: .2, fall: 0},
@@ -483,12 +484,12 @@ function guildSpec(b, P, st, seed, h0){
   const hz = Math.round(storeys*SH*(u.tall || 1)) + 4, len = Math.max(b.w, b.h);
   const roof = u.roof || 'gable', ridge = u.ridge || (b.w >= b.h ? 'x' : 'y');
   const chim = u.chim < 0 ? Math.max(2, Math.round(len/-u.chim)) : u.chim || 0;
-  const SP = {kind: 'house', guild: true, w: b.w, h: b.h, svc: b.svc, seed, tier, storeys, hz, roof, ridge, steep: u.steep || 1, imp: !!u.imp, poor: false,
+  const SP = {kind: 'house', guild: true, w: b.w, h: b.h, svc: b.svc, seed, tier, storeys, hz, roof, ridge, steep: (u.steep || 1)*(st.steep || 1), imp: !!u.imp, poor: false,
     wall: st.wall, base: st.base, timber: false, roofMat: st.roofs[0], soot: !!u.soot, chim, big: !!u.big, bigChim: !!u.bigChim, hearth: !!u.hearth, vent: at(u.vent),
     sign: u.sign, awning: 0, banner: at(u.banner), gallery: !!u.gallery && !worn, cupola: at(u.cupola), cote: !!u.cote, rose: at(u.rose), lancet: !!u.lancet, arched: !!u.arched,
     flag: !!u.flag && !worn, heavy: !!u.heavy, rough: !!u.rough, quoins: !u.rough, barred: !!u.barred, ironDoor: !!u.ironDoor, stalls: !!u.stalls, shutters: !!u.shutters,
     flowers: at(u.flowers), dormers: !!u.dormers && Math.min(b.w, b.h) >= 7, lamps: at(u.lamps), win: u.win || null, tower: null, towers: null, wide: !!u.wide, steam: false,
-    shutter: GUILD_SHUTTER, bannerC: P.banner || GUILD_COLOURS, arms: P.arms || null, cond, worn, raising, stage: stage || (raising ? (raising >= .8 ? 3 : 2) : 0), retier: !raising && b.retier ? Math.max(1, Math.min(4, b.retier | 0)) : 0, snow: false,
+    shutter: GUILD_SHUTTER, bannerC: P.banner || GUILD_COLOURS, arms: P.arms || null, cond, worn, raising, stage: stage || (raising ? (raising >= .8 ? 3 : 2) : 0), retier: !raising && b.retier ? Math.max(1, Math.min(4, b.retier | 0)) : 0, snow: !!P.snow,      /* (a northern guild's hall under its country's snow, R8) */
     buttress: !!u.buttress, porch: !!u.porch && !worn && !raising, ws: u.ws || null, wsg: u.wsg || null, ivy: !!u.ivy && !raising && (worn || tier >= 2 || ((seed >>> 5) & 1) === 1), roses: !!u.roses && !worn && tier >= 2,
     doors: (b.doors || []).map(([dx, dy, sx, sy]) => ({side: sy === 1 ? 'A' : sx === 1 ? 'B' : null, at: sy === 1 ? dx - b.x + (b.w >= 8 ? 1 : .5) : dy - b.y + (b.h >= 8 ? 1 : .5), two: sy === 1 ? b.w >= 8 : b.h >= 8})).filter(d => d.side)};
   /* the building's masses (BC2, src/world/masses.js), and what its main range gives up to them */

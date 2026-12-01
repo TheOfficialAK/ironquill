@@ -1258,7 +1258,7 @@ export class HallMap {
      A): each built building with its roof, the same shapes as ours (view/world/masses.js) in its country's walls and roof
      (world/rules.js PLACE_STYLE rival_*), easing up and down, its inside hidden while it stands shut. View only */
   rivalWhole(run){ const d = run.d, L = d.look, W = d.W; if (!L) return [];
-    if (!this.rv || this.rv.seed !== run.seed){ const P = {id: 'rival' + L.id, kind: 'guild', style: 'rival_' + L.country, banner: L.cols};
+    if (!this.rv || this.rv.seed !== run.seed){ const P = {id: 'rival' + L.id, kind: 'guild', style: 'rival_' + L.country, banner: L.cols, snow: L.ground === 'snow'};
       this.rv = {seed: run.seed, t: performance.now(), whole: false, list: (d.bld || []).filter(b => b.state === 'built').map(b => { const sb = {svc: b.svc || 'g_great', x: b.x, y: b.y, w: b.w, h: b.h, doors: b.doors || [], tier: Math.max(1, b.tier || 1)}; return {x: b.x, y: b.y, w: b.w, h: b.h, spec: makeSpec(sb, P), key: guildKey(sb, P), openK: 1, hidden: false}; })};
       d.hide = d.hide || new Uint8Array(W*d.H); }
     const R = this.rv, now = performance.now(), dt = Math.min(.1, (now - R.t)/1000), z = this.zoom || 1; R.t = now;
