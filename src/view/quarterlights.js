@@ -47,7 +47,8 @@ export function lightQuarter(map, {L, R, c, rk, put, decorLamps}){
     for (const [x, y, r] of tries){ if (placed.founders >= 2) break; if (lantern(x, y, r)) placed.founders++; } }
   // a lantern at each raised room's door, two from tier IV (the household lights them at dusk)
   for (const B of L.bld || []){ if (B.state !== 'built' || B.id === 'great' && c < 1) continue; const want = (B.tier || 1) >= QLIGHTS.doorTwo ? 2 : 1; let n = 0;
-    for (const [x, y, r] of doorSpots(B)){ if (n >= want) break; if (lantern(x, y, r)){ n++; placed.door++; } } }
+    const post = B.id === 'counting' && B.doors.length ? (([x, y, sx]) => [x + sx, y + 1])(B.doors[B.doors.length - 1]) : null;      /* (the Counting House's guard stands on that cell, view/hallmap.js countPost) */
+    for (const [x, y, r] of doorSpots(B)){ if (n >= want) break; if (post && x === post[0] && y === post[1]) continue; if (lantern(x, y, r)){ n++; placed.door++; } } }
   // the gate's brazier from the first night (the sim's pair stands there from rank E, sim/hallgrid.js)
   const Gt = R.gate; if (Gt && rk < 1){ for (const [x, y] of [[Gt.x - 1, Gt.y - 1], [Gt.x + Gt.w, Gt.y - 1], [Gt.x - 1, Gt.y - 2]]) if (put('brazier', x, y, 0)){ placed.brazier++; break; } }
   // braziers at the treasure house's door, where its guard stands
