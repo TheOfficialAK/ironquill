@@ -33,7 +33,11 @@ export const COUNTRY = {
   fen:    {name: 'the fen', fences: ['turfbank', 'turfbank', 'palisade'], lane: 'plank', square: 'plank', trees: ['willow', 'willow', 'reeds'], ground: 'fen', walls: 'fen'},
   downs:  {name: 'the downs', fences: ['flintwall', 'drystone'], lane: 'sand', square: 'flag', trees: ['yew', 'larch', 'birch'], ground: null, walls: 'downs'},
   cinder: {name: 'the Cinder Reach', fences: ['basaltwall', 'basaltwall', 'palisade'], lane: 'sand', square: 'stone', trees: ['autumntree'], ground: 'cinder', walls: 'cinder'},
-  fells:  {name: 'the high fells', fences: ['drystone', 'drystone', 'palisade'], lane: 'stone', square: 'stone', trees: ['fir', 'larch', 'krummholz'], ground: 'snow', walls: 'fells'}};
+  fells:  {name: 'the high fells', fences: ['drystone', 'drystone', 'palisade'], lane: 'stone', square: 'stone', trees: ['fir', 'larch', 'krummholz'], ground: 'snow', walls: 'fells'},
+  /* the north's own (R8 N-RIV): a hold on the Hoarfast behind snow walls, its yard of drawn-up boats, stockfish racks and fire baskets; a claim company's
+     stockade on the Shatter's red grit, its yard of claim stakes, sluice boxes and star-glass. `yard`: the country's pieces beside its ways' */
+  hoarfast: {name: 'the Hoarfast', fences: ['snowwall', 'snowwall', 'palisade'], lane: 'stone', square: 'stone', trees: ['fir', 'krummholz'], ground: 'snow', walls: 'hoarfast', yard: ['upboat', 'fishrack', 'firebasket', 'furbale']},
+  shatter:  {name: 'the Shatter', fences: ['palisade', 'palisade', 'drystone'], lane: 'sand', square: 'sand', trees: ['krummholz'], ground: 'grit', walls: 'shatter', yard: ['claimstake', 'sluicebox', 'starshard', 'firebasket']}};
 /* by their ways */
 export const WAYS = {
   raider:  {head: 'longhearth', tables: ['long', 'rows'], yard: ['spoilpole', 'chevaux', 'spoilpole', 'kennel'], centre: 'spoilpole', cloaks: ['warlord', 'bloodrager', 'assassin', 'beastmaster'],
@@ -48,7 +52,7 @@ export const WAYS = {
    treasure house (its stair to the vault level) and the barracks beside it (the watch's beds) stay where they are */
 export const SLOT_GROUPS = [['trophy', 'archive', 'chapel', 'tavern', 'infirmary', 'forge'], ['maproom', 'armoury']];
 const homeTerrain = q => { if (!q || !q.home || q.home === 'town') return 'town'; const s = SITES.find(x => x.node === q.home && !x.dyn); return s ? s.terrain : 'town'; };
-export const countryOf = q => HALL_COUNTRY[homeTerrain(q)] || 'heart';
+export const countryOf = q => (q && q.country) || HALL_COUNTRY[homeTerrain(q)] || 'heart';      /* (a northern guild its own country, R8 N-RIV, sim/northrivals.js) */
 
 /* the hall's look for guild q in a realm of this seed: plain data (kept in the raid's inputs) */
 export function hallLook(q, seed){
@@ -59,7 +63,7 @@ export function hallLook(q, seed){
   const house = {plate: pick(POOL.plate), leather: pick(POOL.leather), cloth: pick(POOL.cloth), helm: {plate: pick(HELMS.plate), leather: pick(HELMS.leather), cloth: pick(HELMS.cloth)}, cloak: 'hc_' + pick(S.cloaks)};
   return {id: q.id, name: q.name, ways, country: c, seed: hashSeed('rivalhall', q.id | 0, seed | 0) >>> 0, perm, flip, fence: pick(C.fences), lane: C.lane, square: C.square,
     trees: C.trees.slice(), ground: C.ground, walls: C.walls, tone: Math.round((r()*2 - 1)*100)/100, warm: Math.round((r()*2 - 1)*100)/100,
-    tables: pick(S.tables), head: S.head, yard: S.yard.slice(), centre: S.centre, extra: S.extra, hang: S.hang, house,
+    tables: pick(S.tables), head: S.head, yard: S.yard.concat(C.yard || []), centre: S.centre, extra: S.extra, hang: S.hang, house,
     cols: (q.banner && q.banner.cols || ['#444444', '#cccccc']).slice(), charge: (q.banner && q.banner.charge) || 'none', yardAt: Math.floor(r()*4), pen: r() < .6, pond: r() < .5,
     mirror: r() < .5, towers: [r(), r(), r(), r()].slice(0, 1 + Math.floor(r()*4)).map(v => Math.round(v*1000)/1000)};      /* (BC7: the compound the other way about, and its own wall towers; drawn last, so the looks above are as they were)*/
 }

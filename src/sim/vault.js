@@ -26,6 +26,7 @@ import { orderOf } from './muster.js';
 import { hasTrait } from './people.js';
 import { sellPrice, makeItem, starterKit } from './items.js';
 import { resolveRaid } from './run.js';
+import { northWait } from './northrivals.js';
 import { avgLv, rivalChat, touchRival } from './rivals.js';
 import { addToStash, tidy } from './guild.js';
 import { hallCondition } from './hallgrid.js';
@@ -171,7 +172,7 @@ export function raidHour(g, hr, away){
   const want = Math.min(1.5, worth / (3000*gs)) * Math.max(.3, Math.min(1.5, 1.5 - def/60));
   const truce = (RL.war && RL.war.truce) || {};
   for (const q of RL.rivals.list){
-    if (!q.alive || q.trip || q.heroes.length < 3 || q.stand >= 20 || !inBand(avgLv(q), gl) || (truce[q.id] || 0) > g.clock) continue;      // (a truce holds both ways, iq-m5-276)
+    if (!q.alive || q.trip || q.heroes.length < 3 || q.stand >= 20 || !inBand(avgLv(q), gl) || (truce[q.id] || 0) > g.clock || northWait(g, q)) continue;      // (and never over the shut passes, R8 N-RIV)      // (a truce holds both ways, iq-m5-276)
     const p = ((q.stand < -60 ? RAID_P.nemesis : 0) + (q.style === 'raider' ? RAID_P.raider : 0) + .5*RAID_P.nemesis*Math.min(2, q.grudge || 0)) * want;      // a grudge from an ambush on the road (sim/rivals.js) brings raids
     if (p && r() < p){ scout(g, q, r); return; }
   }

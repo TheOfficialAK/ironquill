@@ -46,6 +46,7 @@ const SOUTH_UQ = new Set(Object.keys(SOUTH_UNIQUES)), BEAST_PART_NAME = {thornba
 const SET_NAME = Object.fromEntries(Object.entries(ITEM_SETS).map(([k, v]) => [k, v.name])), SET_QUEST = Object.fromEntries(Object.entries(ITEM_SETS).map(([k, v]) => [k, v.quest]));
 import { typeWord } from './armourtype.js';
 import { KINDS as BEAST_KINDS } from './beastdata.js';      // the great beasts (iq-m5-277)
+import { passShut } from './northways.js';      /* the passes shut in winter (R8 N-RIV's talk) */
 const ELDER_KEY = {hornfather: 'ram', oldtusk: 'tusk', thunderelk: 'elk', skerry: 'serpent'};      /* the north's elder beasts' talk (R8) */
 import { stretchName, stretchById } from './roads.js';      // tales of the roads (iq-m5-265)
 import { isOpen as isOpenTale } from './roadtales.js';      /* a road tale told and not gone stale (iq-m5-270) */
@@ -300,6 +301,18 @@ export const TOPICS = [
     folk: L('ram|My brother says the pass is shut again. Rocks everywhere.', 'tusk|The old hunters drink to Old Tusk every winter. None of them hunt him any more.', 'elk|Keep the hay wet. If the thunder elk comes, the barns go first.', 'serpent|Nobody fishes past the skerries now.'),
     keeper: L('ram|No herds through the pass this month. Blame the big ram.', 'tusk|There\'s ivory on my wall from a hunter who tried for Old Tusk. He did not come back for it.', 'elk|Two barns burned in the last storm. Clear sky, mind you.', 'serpent|No fish, no trade. That serpent is sitting on my living.'),
     house: L('ram|The Steward says the northern passes are shut until the ram moves on.', 'serpent|tense|The Steward wants the sledge trains guarded. Something big is in the fjords.')},
+  /* the north's own guilds (R8 N-RIV, sim/northrivals.js): the Rime Oath at Frostwold and the Starfall Claim Company, and a
+     raid north waiting on the passes in winter */
+  {id: 'north_guilds', feat: ['r8-rivals'], where: 'town,hall,camp', w: .9,
+    live: g => { const L = ((g.realm && g.realm.rivals && g.realm.rivals.list) || []).filter(q => q.northKey && q.alive); if (!L.length) return null;
+      const q = L[(day(g) >> 2) % L.length]; return {k: passShut(g) ? 'pass' : q.northKey, guild: q.name}; },
+    say: L('frostwold|{guild} keep the hold at Frostwold. They say they\'ve never lost a winter.', 'frostwold|wry|Hold-folk. They count wealth in firewood and grudges.',
+      'starfall|{guild} stake every crater the day it cools. Fast as rats.', 'starfall|tense|Claim companies fight dirty. Nobody up there owns anything for long.',
+      'pass|calm|Nobody crosses the passes till Candlemark. Not us, not them.', 'pass|wry|The snow keeps the peace in the north better than any truce.'),
+    ex: L(['frostwold|Would they raid us?', 'Not over the passes in winter. In summer, who knows.'], ['starfall|What do they want?', 'Whatever fell out of the sky last.'],
+      ['pass|Could we ride north now?', 'Through ten feet of snow? Wait for the thaw.']),
+    folk: L('frostwold|The hold-guild came down for salt and furs. Big folk, quiet.', 'starfall|A claim company man paid me in star-glass. I think it\'s real.'),
+    keeper: L('pass|No word from the north till the passes open.', 'starfall|Claim company men drink like the world ends tomorrow.')},
   /* the phoenix (iq-m5-337e, sim/phoenix.js): it roaming near, grown into the Undying Flame, fallen and its ash nest warm,
      risen again; heard in town, at the hall and at camp */
   {id: 'phoenix', feat: ['iq-m5-337e'], where: 'town,hall,camp', w: 1.1,
@@ -1712,6 +1725,7 @@ export const FEATURES = {
   'iq-m5-273': {what: 'the trades\' goods on show in their rooms', topics: ['displays']},
   'iq-m5-280': {what: 'a hero let go from the guild for good: friends downcast, the others, the Steward and the household; the walk out by the gate', topics: ['let_go'], leave: true},
   'r8-story': {what: 'the story epics grown by about half: the Company at each new stage of the Ninth Level, the White Causeway and the Road to Ashgate', topics: ['epic_grown']},
+  'r8-rivals': {what: 'the north\'s own guilds: the Rime Oath at Frostwold, the Starfall Claim Company, and the passes shut to raids in winter', topics: ['north_guilds']},
   'r8-elders': {what: 'the north\'s elder beasts roaming: the Hornfather, Old Tusk, the Thunder Elk, the Skerry Serpent', topics: ['elder_north']},
   'iq-m5-277': {what: 'the great beasts: one roaming near, the hunt, one slain by the guild or a rival, a giant beyond a lair', topics: ['beast_near', 'beast_slain']},
   'iq-m5-337e': {what: 'the phoenix: it roaming near, risen from its ash, grown into the Undying Flame, its nest warm, brought down', topics: ['phoenix']},
@@ -1866,6 +1880,7 @@ export const SAMPLES = {
   tome_deed: [{k: 'found'}, {k: 'read'}, {k: 'deed'}, {k: 'shelf'}],
   yearpart: ['winter', 'thaw', 'harvest', 'summer'].map(k => ({k})), themed: [{k: 'on'}, {k: 'got'}], stats: ['str', 'dex', 'int', 'wil', 'vit'].map(k => ({k, mate: 'Wren'})), loyal: ['ask', 'word', 'raise', 'no'].map(k => ({k, mate: 'Halvard'})), mythic: [{k: 'nine'}, {k: 'ten'}], adapt: [{k: 'up', fam: 'undead', more: 'archers'}, {k: 'fade', fam: 'undead', more: 'archers'}], graid: ['set', 'won', 'shut', 'lost'].map(k => ({k, ward: 'the Deep Wards of Miller\'s Barrow', with: 'the Gilded Horn and the Brass Owls'})),
   rift: [{k: 'open', rift: 'the Violet Rift'}, {k: 'hard', rift: 'the Violet Rift'}, {k: 'ours', rift: 'the Violet Rift', by: ''}, {k: 'theirs', rift: 'the Violet Rift', by: 'The Gilded Horn'}],
+  north_guilds: [{k: 'frostwold', guild: 'The Rime Oath'}, {k: 'starfall', guild: 'The Starfall Claim Company'}, {k: 'pass', guild: 'The Rime Oath'}],
   elder_north: ['ram', 'tusk', 'elk', 'serpent'].map(k => ({k, place: 'Frostwold'})),
   beast_near: ['here', 'far', 'hunt'].map(k => ({k, beast: 'the Thornback', Beast: 'The Thornback', place: 'Ashcombe'})), phoenix: ['near', 'risen', 'flame', 'nest', 'fell'].map(k => ({k, place: 'Cinderhold'})), pact: ['sworn', 'held', 'cool'].map(k => ({k, ally: 'the Gilded Horn', Ally: 'The Gilded Horn'})), ally_call: ['hold', 'caravan', 'asked'].map(k => ({k, ally: 'the Gilded Horn', Ally: 'The Gilded Horn', town: 'Ashcombe'})), together_done: ['joint', 'held', 'caravan', 'defend', 'rode', 'hunt'].map(k => ({k, ally: 'the Gilded Horn', Ally: 'The Gilded Horn'})), waiting_room: [{k: 'hunt', host: 'the Gilded Horn', Host: 'The Gilded Horn', place: 'Ashcombe'}, {k: 'joint', host: 'the Gilded Horn', Host: 'The Gilded Horn', place: 'the Sunken Crypt'}], coalition: ['feud', 'won', 'broken'].map(k => ({k, foe: 'the Black Lantern', Foe: 'The Black Lantern'})), beast_rank: [{k: 'top', hero: 'Brynja', by: '', beast: 'the Thornback', healer: 'Brann'}, {k: 'theirs', hero: 'Ser Hale', by: 'the Gilded Horn', beast: 'the Ossuary Colossus', healer: 'Brann'}, {k: 'lost', hero: 'Wren', by: '', beast: 'Greymaw', healer: ''}], beast_slain: [{k: 'ours', beast: 'the Thornback', by: ''}, {k: 'theirs', beast: 'the Thornback', by: 'The Gilded Horn'}, {k: 'giant', beast: 'the Ossuary Colossus', by: ''}],
   afloat: ['pirates', 'overboard', 'fogbank', 'passenger', 'fishing', 'squall', 'stowaway', 'seabeast', 'harbourtoll', 'stranded'].map(ev => ({ev})),

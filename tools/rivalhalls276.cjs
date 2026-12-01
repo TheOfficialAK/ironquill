@@ -2,7 +2,7 @@
 // everything is designed so it's unique and detailed across all assets, the way locations are furnished"). For each of a
 // few rivals of different countries and ways (sim/rivalhall.js hallLook), a raid on its hall is set up as a replay and
 // watched paused at its start: the grounds from the gate, the great hall's head, a room or two, its yard and its wall.
-// Usage: node tools/rivalhalls276.cjs <outdir> [port] [n]
+// Usage: node tools/rivalhalls276.cjs <outdir> [port] [n]      (NORTH=1: the north's two guilds' halls, R8 N-RIV)
 const { chromium } = require('playwright');
 const OUT = process.argv[2] || '/tmp/halls276', PORT = process.argv[3] || process.env.PORT || '8793', N = +(process.argv[4] || 4);
 require('fs').mkdirSync(OUT, {recursive: true});
@@ -10,14 +10,15 @@ require('fs').mkdirSync(OUT, {recursive: true});
   const b = await chromium.launch(), c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 3, hasTouch: true, isMobile: true}), p = await c.newPage();
   const errs = []; p.on('pageerror', e => { errs.push(e.message); console.log('page error', e.message); });
   await p.goto(`http://localhost:${PORT}/?dev=1`); await p.waitForTimeout(1500); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(3000);
-  const halls = await p.evaluate(async (N) => { const q = window.__iq, g = q.guild, Wb = await import('/src/sim/warband.js'), RH = await import('/src/sim/rivalhall.js');
+  const halls = await p.evaluate(async ([N, NORTH]) => { const q = window.__iq, g = q.guild, Wb = await import('/src/sim/warband.js'), RH = await import('/src/sim/rivalhall.js');
     g.realm.seatAsk = null; g.realm.welcomed = true; g.realm.rank = 'C'; const W = Wb.fixWar(g), seen = new Set(), out = [];
     // rivals of different countries and ways first
-    const L = g.realm.rivals.list.filter(z => z.alive && z.heroes.length >= 4).map(z => ({z, L: RH.hallLook(z, g.realm.seed)}));
+    if (NORTH){ const NR = await import('/src/sim/northrivals.js'); NR.northRivals(g); }
+    const L = g.realm.rivals.list.filter(z => z.alive && z.heroes.length >= 4 && (!NORTH || z.northKey)).map(z => ({z, L: RH.hallLook(z, g.realm.seed)}));
     for (const pass of [0, 1]) for (const e of L){ if (out.length >= N) break; const k = e.L.country + e.L.ways; if (pass === 0 && (seen.has(e.L.country) || seen.has(e.L.ways))) continue; if (out.some(o => o.id === e.z.id)) continue; seen.add(e.L.country); seen.add(e.L.ways);
       const at = 900000 + out.length*10000; W.replays.push({at, day: 1, name: e.z.name, cols: e.z.banner.cols, won: false, inputs: Wb.raidInputs(g, e.z, {names: Object.keys(g.heroes).slice(0, 4)}, at)});
       out.push({id: e.z.id, name: e.z.name, at, country: e.L.country, ways: e.L.ways, fence: e.L.fence, tables: e.L.tables, line: RH.lookLine(e.L)}); }
-    W.replays = W.replays.slice(-N); return out; }, N);
+    W.replays = W.replays.slice(-N); return out; }, [N, !!process.env.NORTH]);
   for (const [i, H] of halls.entries()){
     console.log(`hall ${i}: ${H.name}: ${H.country}, ${H.ways}, ${H.fence}, ${H.tables}. ${H.line}`);
     await p.evaluate(at => { const q = window.__iq; q.setSpeed && q.setSpeed(0); q.hud.modal = null; q.hud.onWatchWar(at, false); }, H.at);

@@ -33,6 +33,7 @@ import { noteRecent } from './recent.js';      // RECENT (iq-m5-334z)
 import { rng, hashSeed } from './rng.js';
 import { allyRiders, ridersDone, mayCoalition, coalitionDone, TOG } from './together.js';      // allies and the coalition in the warband (iq-m5-291)
 import { DAY, HOUR, dayNo, powerAt, rankIndex, gradeOfLevel, renownFor, capRarity, siteById, SITES, gainXp, xpNeed, perLevel } from './realm.js';
+import { northWait } from './northrivals.js';
 import { avgLv, touchRival, standWord, rivalChat, rivalDeed } from './rivals.js';
 import { resolveRaid } from './run.js';
 import { RAID_RENOWN_WINS, fixVault } from './vault.js';
@@ -125,6 +126,7 @@ export function whyNot(g, q){
   if ((W.truce[q.id] || 0) > t) return `A truce holds with ${q.name} until ${dateIn(g, W.truce[q.id])}.`;
   if ((W.cool[q.id] || 0) > t) return `${q.name} were raided lately: they are left alone two days.`;
   if (q.heroes.length < 3) return `${q.name} have too few heroes to keep a hall worth riding on.`;
+  { const nw = northWait(g, q); if (nw) return nw; }      // a raid over the passes waits for them (R8 N-RIV)
   const ours = companyLv(g), theirs = topLv(q), rev = stolenBy(g, q.id);
   if (!rev && theirs > ours*RAID6.band[1] + 3) return `${q.name} are far stronger than the Company.`;
   if (!rev && theirs < ours*RAID6.band[0] - 3) return `${q.name} are far weaker: no honour in it.`;

@@ -8,6 +8,8 @@
 //       fields, its prize with its own icon and floor sprite, its own trophy head and spoor; the neighbours both ways
 // The canaries: a stage on a way no choice offers (canary()); the Starfall offered with no great star (canaryStar());
 // an elder beast with no prize of its own (canaryElder()); a mythic set's power the fight never reads (canaryMythic()).
+//   N-RIV the north's two guilds founded once when the north opens, at Frostwold and Starfall, their halls in the north's
+//       countries with their yards; a raid either way waits while the passes are shut (canary: a raid let over them)
 //   G23 the north's legendary sets II (four pieces, Grade VII) and first ancestral sets (five): each power played on the
 //       small fight (and an ancestral set's great step), its quest in its region, every piece drawn
 //   G25 the four mythic ancestral sets: five pieces each, from the north's mythic dungeons in their own region, each power
@@ -89,6 +91,16 @@ export async function elderFaults(K){ const out = [], bad = what => out.push(F('
   return out; }
 export async function elders(){ const BD = await imp('src/sim/beastdata.js'); return elderFaults({kinds: BD.KINDS, prizes: BD.PRIZES, neighbours: BD.NEIGHBOURS}); }
 export async function canaryElder(){ const BD = await imp('src/sim/beastdata.js'), P = Object.assign({}, BD.PRIZES); delete P.oldtusk; return (await elderFaults({kinds: BD.KINDS, prizes: P, neighbours: BD.NEIGHBOURS})).length > 0; }
+export async function nrivFaults(wait){ const out = [], bad = what => out.push(F('error', 'the north\'s guilds', what, 'src/sim/northrivals.js'));
+  const G = await imp('src/sim/guild.js'), NW = await imp('src/sim/northways.js'), RV = await imp('src/sim/rivals.js'), RH = await imp('src/sim/rivalhall.js'), NR = await imp('src/sim/northrivals.js'), V = await imp('src/sim/vault.js');
+  const g = G.newGuild(); g.realm.rank = 'C'; RV.freshRivals(g.realm); NW.northDay(g); NW.northDay(g);
+  const qs = g.realm.rivals.list.filter(q => q.northKey); if (qs.length !== 2) bad(`${qs.length} northern guilds founded, two wanted, once.`);
+  for (const q of qs){ if (!NW.isNorthNode(q.home)) bad(`${q.name}'s hall is not in the north.`); const L = RH.hallLook(q, g.realm.seed), C = RH.COUNTRY[L.country];
+    if (!C || !C.yard || !C.yard.every(k => L.yard.includes(k))) bad(`${q.name}'s hall is not laid out in its own country.`); }
+  const w = wait || NR.northWait, q = qs[0]; if (q){ g.clock = 9*28*1800 + 100; if (!w(g, q)) bad('A raid over the shut passes does not wait.'); g.clock = 3*28*1800 + 100; if (w(g, q)) bad('A raid waits in summer, with the passes open.'); }
+  return out; }
+export async function nriv(){ return nrivFaults(); }
+export async function canaryNriv(){ return (await nrivFaults(() => null)).length > 0; }
 export const MYTHIC = ['starwell', 'deepship', 'heartwood', 'crownlight'];
 /* each power once, four pieces and five: true if both do what the card says */
 export async function playsMythic(D, X, id){ const {fight} = await imp('tools/police/northsets21.mjs'), S = D.SETS[id], P = D.SET_POWERS[S.power], kind = P[3];
@@ -141,4 +153,4 @@ export async function mythicFaults(D, X){ const out = [], bad = (what, where) =>
 export async function mythic(){ return mythicFaults(await imp('src/sim/setdata.js'), await imp('src/sim/armouryfx.js')); }
 export async function canaryMythic(){ const D = await imp('src/sim/setdata.js'), X = await imp('src/sim/armouryfx.js'), P = D.SET_POWERS.set_heartwood, was = P[3];
   P[3] = 'nothing_at_all'; try { return !(await playsMythic(D, X, 'heartwood')); } finally { P[3] = was; } }
-if (import.meta.url === `file://${process.argv[1]}`) Promise.all([data(), n7(), canary(), canaryStar(), elders(), canaryElder(), story(), canaryStory(), mythic(), canaryMythic(), g23()]).then(([a, b, c, c2, e, c3, s8, c4, m, c5, g]) => { a = a.concat(b, e, s8, m, g); c = c && c2 && c3 && c4 && c5; for (const x of a) console.log(x.sev, x.text); console.log(a.length, 'faults; canary caught:', c); });
+if (import.meta.url === `file://${process.argv[1]}`) Promise.all([data(), n7(), canary(), canaryStar(), elders(), canaryElder(), story(), canaryStory(), mythic(), canaryMythic(), g23(), nriv(), canaryNriv()]).then(([a, b, c, c2, e, c3, s8, c4, m, c5, g, nr, c6]) => { a = a.concat(b, e, s8, m, g, nr); c = c && c2 && c3 && c4 && c5 && c6; for (const x of a) console.log(x.sev, x.text); console.log(a.length, 'faults; canary caught:', c); });
