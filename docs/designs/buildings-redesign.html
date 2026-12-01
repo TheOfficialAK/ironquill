@@ -1,0 +1,80 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Buildings Redesigned</title>
+<style>
+:root{--bg:#f4f1ea;--fg:#23201c;--mut:#6b645a;--card:#fffdf8;--line:#ddd5c6;--acc:#8a4b2a;--rec:#2f6b3a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d1b19;--fg:#ece6da;--mut:#a69d8f;--card:#26231f;--line:#3a352f;--acc:#d9925f;--rec:#7fc48a}}
+:root[data-theme="dark"]{--bg:#1d1b19;--fg:#ece6da;--mut:#a69d8f;--card:#26231f;--line:#3a352f;--acc:#d9925f;--rec:#7fc48a}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 Georgia,serif}
+main{max-width:1000px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:28px;margin:0 0 4px}h2{font-size:21px;margin:36px 0 8px;border-top:1px solid var(--line);padding-top:20px}
+p,li{color:var(--fg)}.mut{color:var(--mut)}
+.sheet{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:#2a2730;margin:10px 0}
+.sheet img{display:block;height:300px;width:auto;image-rendering:pixelated}
+table{border-collapse:collapse;width:100%;margin:8px 0;font-size:15px}td,th{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:var(--card)}.rec{color:var(--rec);font-weight:bold}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:10px 0}
+</style></head><body><main>
+<h1>Buildings redesigned (R10b)</h1>
+<p class="mut">A design for sign-off. Nothing has been built. Each sheet shows the building as the game draws it now, then the two options, in the Heartland, on the Coast and in the North. The pictures come from the props' ray-caster that <code>view/buildart.js</code> and the World Builder would use. Each mockup is laid on the real building's own footprint, so the sizes compare fairly. Scroll a sheet sideways to see all of it.</p>
+
+<div class="card"><b>What changes everywhere.</b> No building is a single box under a single roof. A footprint is split into ranges and bays of about 2 to 3 cells, each with its own storeys and roof height.
+<ul>
+<li>Stone ground floors carry timber-framed storeys, jettied out over the street where the country builds that way.</li>
+<li>Roofs are steep, at about 58 degrees.</li>
+<li>Gables and dormers, tall stone chimneys with caps and pots, towers, arcades, bay windows and hanging signs, each by the building's kind.</li>
+<li>Each country has its own walls, frame, base and roof: plaster and oak under red tile; lime and dark timber under slate; logs and dark timber on rough stone under bark and snow; plaster under thatch.</li>
+</ul>
+The cut-away view in the Guild Quarter and the peek into open buildings work as they do now. Only the outside changes.</div>
+
+<h2>A town house</h2><div class="sheet"><img src="buildings/house.png" alt="town houses before and after"></div>
+<table><tr><th>Option</th><th>What it is</th></tr>
+<tr><td>A</td><td>The frontage split into narrow houses, each with its own storeys and a gable to the street.</td></tr>
+<tr><td>B</td><td>One range along the street with a cross gable, dormers and a chimney stack.</td></tr></table>
+<p class="rec">Recommended: A for houses in a row on a street, B where a house stands on its own. The World Builder picks by plot.</p>
+
+<h2>An inn</h2><div class="sheet"><img src="buildings/inn.png" alt="inns before and after"></div>
+<table><tr><th>Option</th><th>What it is</th></tr>
+<tr><td>A</td><td>A coaching inn round a yard. The front range stands over a carriage arch and an arcade, with wings either side and a sign over the arch.</td></tr>
+<tr><td>B</td><td>A street of gabled bays, with the long hall behind and a stair tower.</td></tr></table>
+<p class="rec">Recommended: A for inns in cities and on main roads, B for taverns. The yard would be open ground for coaches and horses.</p>
+
+<h2>A shop</h2><div class="sheet"><img src="buildings/shop.png" alt="shops before and after"></div>
+<table><tr><th>Option</th><th>What it is</th></tr>
+<tr><td>A</td><td>A stone arcade on the street with goods in its arches, a jettied storey above with a bay window, and the house behind.</td></tr>
+<tr><td>B</td><td>A gable to the street. Its shutters let down to make a counter, with a hanging sign and a yard wall.</td></tr></table>
+<p class="rec">Recommended: A in cities and on squares, B in towns and villages.</p>
+
+<h2>A temple</h2><div class="sheet"><img src="buildings/temple.png" alt="temples before and after"></div>
+<table><tr><th>Option</th><th>What it is</th></tr>
+<tr><td>A</td><td>A nave with lower aisles, buttresses and tall windows, and a west tower with a spire.</td></tr>
+<tr><td>B</td><td>The same nave with a round apse to the street and a squat crossing tower.</td></tr></table>
+<p class="rec">Recommended: A as the default (a spire you can see across a town), B for shrines and smaller temples.</p>
+
+<h2>A guildhall</h2><div class="sheet"><img src="buildings/guildhall.png" alt="guildhalls before and after"></div>
+<table><tr><th>Option</th><th>What it is</th></tr>
+<tr><td>A</td><td>The hall raised on an open arcade with the market under it, and a clock gable to the street.</td></tr>
+<tr><td>B</td><td>A stone hall with a stepped gable to the street and a corner turret.</td></tr></table>
+<p class="rec">Recommended: A in market towns, B for lawhouses and militia halls.</p>
+
+<h2>The Guild Quarter's great hall</h2><div class="sheet"><img src="buildings/greathall.png" alt="the great hall before and after"></div>
+<table><tr><th>Option</th><th>What it is</th></tr>
+<tr><td>A</td><td>A buttressed hall with a louvre across the back, ranges of lodgings either side, and a walled court with a gatehouse tower.</td></tr>
+<tr><td>B</td><td>The same hall with a porch range, two flanking towers and an open court.</td></tr></table>
+<p class="rec">Recommended: B. It shows best when zoomed out, and the open court suits the Quarter's lanes. The hall would gain its towers and porch tier by tier as it is restored.</p>
+<p class="mut">Open point: today the great hall's rooms fill its whole footprint. The court layout needs the rooms moved into the ranges, which is a layout change in <code>sim/hallgrid.js</code>. If you would rather keep the rooms as they are, the hall would keep one deep range, with the towers and porch added.</p>
+
+<h2>Reedmarsh's homes</h2><div class="sheet"><img src="buildings/fenrow.png" alt="Reedmarsh homes before and after"></div>
+<table><tr><th>Option</th><th>What it is</th></tr>
+<tr><td>A</td><td>Each home has its own ridge height and turn, plus an eyebrow of thatch over the door, so no two side by side match.</td></tr>
+<tr><td>B</td><td>The same, plus a timber frame, a porch and a lean-to.</td></tr></table>
+<p class="rec">Recommended: B. Every fen village would take the same rule, varied by each house's plot.</p>
+
+<h2>Build order if signed off</h2>
+<ol>
+<li>The range composer in <code>view/buildart.js</code>: split a footprint into ranges and bays, give each its storeys and roof, and add the country palettes.</li>
+<li>Houses, shops and the fen homes, the most common buildings.</li>
+<li>Inns and taverns, temples and guildhalls.</li>
+<li>The Guild Quarter's great hall and its rooms, tier by tier.</li>
+<li>A check that no two neighbours share the same roofline, and that every kind has its features.</li>
+</ol>
+<p class="mut">The style reference (<code>docs/art/reference/buildings-medieval-example.jpg</code>) is not on this branch, so these mockups follow the written ask. They borrow nothing from the example.</p>
+</main></body></html>
