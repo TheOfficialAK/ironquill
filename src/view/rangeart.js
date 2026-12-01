@@ -27,7 +27,7 @@ export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, K} = P; let 
   const pent = (x0, y0, x1, y1, zHi, zLo, dir, m) => { const pl = [[0, 0, -1, -(zLo - 3)], [1, 0, 0, x1*K], [-1, 0, 0, -x0*K], [0, 1, 0, y1*K], [0, -1, 0, -y0*K]];
     if (dir === 'y'){ const n = n3([0, zHi - zLo, (y1 - y0)*K]); pl.push([n[0], n[1], n[2], n[1]*y0*K + n[2]*zHi]); } else { const n = n3([zHi - zLo, 0, (x1 - x0)*K]); pl.push([n[0], n[1], n[2], n[0]*x0*K + n[2]*zHi]); }
     return polyOf(pl, [x0, y0, zLo - 3, x1, y1, zHi], m, {roof: dir === 'y' ? {ax: 'x', a: y0, hw: y1 - y0, z0: zLo, z1: zHi, mat: m} : {ax: 'y', a: x0, hw: x1 - x0, z0: zLo, z1: zHi, mat: m}}); };      /* (its courses painted as a roof's, from its high side down) */
-  const pitch = (span, C) => Math.round(span*K*(C && C.roof === 'thatch' ? 1.5 : 1.35));      // steep: about 54 degrees (thatch 56)
+  const pitch = (span, C) => Math.round(span*K*(C && C.roof === 'thatch' ? 1.35 : 1.2));      // steep: about 50 degrees (thatch 53), low enough not to hide the street at zoom 1
   const hh = (a, b) => { let h = Math.imul(a + 7, 2654435761) ^ Math.imul(b + 3, 40503); h ^= h >>> 15; return ((h >>> 0) % 1000)/1000; };
   const nearDoor = (side, a0, a1) => X.doors.some(d => d.side === side && d.at > a0 - .45 && d.at < a1 + .45);      /* (a window never over a door) */
   /* windows on the seen faces of a block: leaded panes with a sill and a lintel; the panes light at night (glass) */
@@ -102,9 +102,9 @@ export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, K} = P; let 
   const M = {};
   // a town house: A bays of their own heights with gables to the street; B one range along the street, a cross gable and dormers
   M.house = (C, o, w, d, v, st) => { const s = [];
-    if (o === 'A') bays(s, 0, w, 0, d, C, {min: Math.max(1, st), max: Math.min(3, st + 1), seed: v});
+    if (o === 'A') bays(s, 0, w, 0, d, C, {min: Math.max(1, st), max: Math.max(1, st), seed: v});      /* (the old house's storeys: its extra height from the roof alone, never a bigger mass, the main session 1 Dec) */
     else if (w < 4 || d < 3){ const r = range(s, 0, 0, w, d, st, w >= d ? 'x' : 'y', C); chimney(s, .3, .3, r.top - 4, r.R + 2, C); }
-    else { const n = Math.max(1, st), r = range(s, 0, 0, w, d, n, 'x', C), cg = Math.min(2.4, w*.4), cx = frontAt(w, 0) > w/2 ? .2 : w - cg - .2; range(s, cx, d*.4, cx + cg, d, Math.min(3, n + 1), 'y', C);
+    else { const n = Math.max(1, st), r = range(s, 0, 0, w, d, n, 'x', C), cg = Math.min(2.4, w*.4), cx = frontAt(w, 0) > w/2 ? .2 : w - cg - .2; range(s, cx, d*.4, cx + cg, d, n, 'y', C);
       if (n >= 2) for (let x = cx < 1 ? cg + .7 : .5; x < (cx < 1 ? w - .6 : cx - .6); x += 1.3) dormer(s, x, d - .45, r.top + 6, C); chimney(s, cx < 1 ? w - .7 : .4, .4, r.top - 4, r.R + 6, C); }
     doors(s, C, w, d); return s; };
   // an inn: A a coaching inn round a yard, the front range over a carriage arch, wings and a galleried back; B a street of gabled bays with the long hall behind and a stair tower

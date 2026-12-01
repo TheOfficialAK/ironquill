@@ -2110,7 +2110,7 @@ export function standIn(key, sp){ const k = key + ':stand'; let B = CACHE.get(k)
 /* the stand-in itself: its walls and plain ridged roofs drawn flat in its own stuff's tones (a millisecond or two, never
    the ray-caster), in a building's shape so the view draws it as any other */
 function blockArt(sp){ const R = sp.range, C = Object.assign({}, RCOUNTRY[R.land] || RCOUNTRY.heart), w = sp.w, h = sp.h; for (const k of ['wall', 'roof']) if (R[k]) C[k] = R[k];
-  const H = Math.max(1, R.st || 1)*RSZ, ax = w >= h ? 'x' : 'y', across = ax === 'x' ? h : w, n = Math.max(1, Math.ceil(across/5)), rise = Math.round(across/n/2*19.6*1.35);
+  const H = Math.max(1, R.st || 1)*RSZ, ax = w >= h ? 'x' : 'y', across = ax === 'x' ? h : w, n = Math.max(1, Math.ceil(across/5)), rise = Math.round(across/n/2*19.6*1.2);
   const OX = -h*TW - 2, OY = -(H + rise) - 2, CW = (w + h)*TW + 4, CH = (w + h)*TH + H + rise + 4, cv = document.createElement('canvas'); cv.width = CW; cv.height = CH;
   const q = cv.getContext('2d'), P = (x, y, z) => [(x - y)*TW - OX, (x + y)*TH - z - OY], poly = (pts, c) => { q.fillStyle = c; q.beginPath(); pts.forEach((p, i) => { const [u, v] = P(...p); i ? q.lineTo(u, v) : q.moveTo(u, v); }); q.closePath(); q.fill(); };
   poly([[0, h, 0], [w, h, 0], [w, h, H], [0, h, H]], matRGB(C.wall, 1)); poly([[w, 0, 0], [w, h, 0], [w, h, H], [w, 0, H]], matRGB(C.wall, 2));

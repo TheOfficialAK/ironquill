@@ -234,7 +234,7 @@ function texIdx(m, x, y, z, n, i, sd){
     case 'brick': { const c = Math.floor(z/3), u = (x + y)*16 + (c & 1)*3; return z % 3 < .8 || u % 6 < .8 ? i + 1 : i; }
     case 'water': { const k = hh(Math.floor(x*16/3), Math.floor(y*16), 7); return k < .08 ? 0 : k < .3 ? Math.max(1, i - 1) : i; }
     case 'dapple': return hh(Math.floor(x*16/2), Math.floor(z/2), sd) < .25 ? i + 1 : i;
-    case 'patch': { const u = (x - y)*16, w = Math.floor(z/5), k = hh(Math.floor((u + (w & 1)*4)/9), w, sd + 5); return z < 2.5 ? i + 1 : k < .14 ? i + 1 : k > .93 ? Math.max(0, i - 1) : i; }      // limewash and plaster laid in patches, renewed here and there, a damp foot; never salt and pepper
+    case 'patch': { const u = (x - y)*16, w = Math.floor(z/5), k = hh(Math.floor((u + (w & 1)*4)/9), w, sd + 5); return z < 2.5 ? i + 1 : k < .09 ? i + 1 : i; }      // limewash and plaster laid in patches, renewed here and there, a damp foot; never salt and pepper
     case 'rough': { const k = hh(Math.floor((x + y)*16/1.5), Math.floor(z/1.5) + Math.floor((x - y)*16/1.5)*13, sd + 3); return k < .08 ? i + 1 : k > .95 ? Math.max(0, i - 1) : i; }      // weathered stone: pits and a lighter grain
     case 'coins': { const k = hh(Math.floor((x + y)*16/1.6) + Math.floor(z/1.3)*7, Math.floor((x - y)*16/1.6) + Math.floor(z/1.3)*3, sd + 5); return k < .2 ? Math.max(0, i - 1) : k > .76 ? Math.min(4, i + 1) : i; }      // a heap of loose coin: rims catching the light, the gaps between (iq-m5-347)
     case 'birch': { const k = hh(Math.floor((x - y)*16/1.5), Math.floor(z/1.4), sd); return k < .2 ? Math.min(4, i + 3) : k < .3 ? i + 1 : i; }
