@@ -21,7 +21,7 @@ import { TOWER_WALLS, bandKey } from './towerdress.js';      // the Unending's b
 import { PixelLru } from '../gfx/lru.js';
 
 export const WALLART = {on: true, budget: 3, left: 3};      // on false brings back the old wall sprites (tools: before and after from the same frame); budget: the milliseconds a frame may spend painting new blocks (the rest drawn as the old sprites until a later frame, world.js resets left)
-const W = 32, TOP = 16, PER = 4;        // a block's width, its diamond top, the bond's repeat in blocks
+const W = 32, TOP0 = 16, PER = 4;        // a block's width, its diamond top, the bond's repeat in blocks
 const hx = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const hh = (a, b, c, d) => { let h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(c | 0, 1274126177) + Math.imul(d | 0, 2246822519)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0)/4294967296; };
 const mod = (a, n) => ((a % n) + n) % n;
@@ -136,8 +136,8 @@ export function fixtureAt(style, c, r, faceL, faceR, fixAt){
 }
 
 /* ---------------------------------------------------------------- the painting */
-function paint(S, style, pc, pr, h, dress, fx){
-  const H = TOP + h, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+function paint(S, style, pc, pr, h, dress, fx, flat){
+  const TOP = flat ? 0 : TOP0, H = TOP + h, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const g = cv.getContext('2d'), img = g.createImageData(W, H), px = img.data, R = S.ramp.map(hx), MORT = S.mortar ? hx(S.mortar) : R[4];
   const solid = new Uint8Array(W*H), glow = new Uint8Array(W*H);
   const put = (x, y, col, a = 255) => { if (x < 0 || y < 0 || x >= W || y >= H) return; const o = (y*W + x)*4; px[o] = col[0]; px[o + 1] = col[1]; px[o + 2] = col[2]; px[o + 3] = a; solid[y*W + x] = 1; };
@@ -146,9 +146,9 @@ function paint(S, style, pc, pr, h, dress, fx){
   const tone = i => R[Math.max(0, Math.min(4, i))];
   const sd = style.length*131 + dress*977;
   // where each face pixel lies: face, u along the wall's run (counted in the run, so the bond carries on), v up from the foot
-  const faceOf = (x, y) => { if (x < 16){ const top = 8 + x*.5, v = top + h - (y + .5); if (y + .5 >= top && v >= 0) return {f: 'L', u: pc*16 + x, lu: x, v, k: y + .5 - top}; return null; }
+  const faceOf = flat ? (x, y) => { const v = h - (y + .5); return v >= 0 ? {f: 'L', u: flat.u0 + x, lu: x, v, k: y + .5} : null; } : (x, y) => { if (x < 16){ const top = 8 + x*.5, v = top + h - (y + .5); if (y + .5 >= top && v >= 0) return {f: 'L', u: pc*16 + x, lu: x, v, k: y + .5 - top}; return null; }
     const top = 16 - (x - 16)*.5, v = top + h - (y + .5); if (y + .5 >= top - .5 && v >= -.5) return {f: 'R', u: mod(-pr, PER)*16 + (x - 16), lu: x - 16, v: Math.max(0, v), k: y + 1 - top}; return null; };
-  const RUN = PER*16;
+  const RUN = flat ? flat.run : PER*16;
   // the joints along a course: lengths drawn by the course and the face, summing to the repeat
   const jcache = new Map();
   const joints = (f, course) => { const key = f + course; let J = jcache.get(key); if (J) return J; J = []; let u = Math.floor(hh(course, f === 'L' ? 1 : 2, 3, style.length)*S.bl[1]);
@@ -206,11 +206,11 @@ function paint(S, style, pc, pr, h, dress, fx){
     put(x, y, col);
   }
   // the arris at the front corner: the lit face's last column worn bright, now and then chipped
-  for (let y = 0; y < H; y++){ const x = 15; if (!solid[y*W + x] || y < 16) continue; const F = faceOf(x, y); if (!F) continue; const c0 = get(x, y);
+  if (!flat) for (let y = 0; y < H; y++){ const x = 15; if (!solid[y*W + x] || y < 16) continue; const F = faceOf(x, y); if (!F) continue; const c0 = get(x, y);
     put(x, y, hh(y, dress, 73, 1) < .12 ? mix(MORT, R[3], .3) : mix(c0, R[0], .22)); }
 
   // ---- the top: coping stones seen from above, the back rim lit, the front lip in shade
-  for (let y = 0; y < TOP; y++) for (let x = 0; x < W; x++){ const e = Math.abs(x + .5 - 16)/16 + Math.abs(y + .5 - 8)/8; if (e > 1) continue;
+  if (!flat) for (let y = 0; y < TOP; y++) for (let x = 0; x < W; x++){ const e = Math.abs(x + .5 - 16)/16 + Math.abs(y + .5 - 8)/8; if (e > 1) continue;
     const back = y < 8 || (y < 9 && Math.abs(x + .5 - 16) > 14), rim = e > .86;
     let col;
     // (the coping: a stone or two to a block, laid along the wall, a joint across it where the blocks meet; a little wear)
@@ -220,16 +220,16 @@ function paint(S, style, pc, pr, h, dress, fx){
       if (Math.abs(x + 2*y - 32) < 1) col = R[4]; }
     if (rim && !back) col = R[3];
     put(x, y, col); }
-  for (let x = 0; x < 16; x++){ put(x, Math.floor(8 - x*.5), R[1]); put(31 - x, Math.floor(8 - x*.5), R[2]); }      // the back rim, lit
-  for (let x = 0; x < 16; x++) put(x, Math.floor(8 + x*.5), mix(R[0], [255, 250, 240], .12));      // the lit edge where top meets the lit face
-  for (let x = 16; x < 32; x++) put(x, Math.floor(16 - (x - 15)*.5), R[2]);
+  if (!flat) for (let x = 0; x < 16; x++){ put(x, Math.floor(8 - x*.5), R[1]); put(31 - x, Math.floor(8 - x*.5), R[2]); }      // the back rim, lit
+  if (!flat) for (let x = 0; x < 16; x++) put(x, Math.floor(8 + x*.5), mix(R[0], [255, 250, 240], .12));      // the lit edge where top meets the lit face
+  if (!flat) for (let x = 16; x < 32; x++) put(x, Math.floor(16 - (x - 15)*.5), R[2]);
 
   const faces = []; for (let y = TOP; y < H; y++) for (let x = 0; x < W; x++) if (solid[y*W + x]){ const F = faceOf(x, y); if (F) faces.push([x, y, F]); }
   const pick = s => faces.length ? faces[Math.floor(hh(s, dress, 91, style.length)*faces.length)] : null;
   const ON = (x, y) => x >= 0 && y >= 0 && x < W && y < H && solid[y*W + x] && y >= TOP - 2;
   const tint = (x, y, to, k) => { if (!ON(x, y)) return; put(x, y, mix(get(x, y), to, k)); };
-  const foot = x => x < 16 ? Math.floor(8 + x*.5 + h) : Math.floor(16 - (x - 16)*.5 + h);
-  const topY = x => x < 16 ? Math.ceil(8 + x*.5) : Math.ceil(16 - (x - 15)*.5);
+  const foot = flat ? () => h : x => x < 16 ? Math.floor(8 + x*.5 + h) : Math.floor(16 - (x - 16)*.5 + h);
+  const topY = flat ? () => 0 : x => x < 16 ? Math.ceil(8 + x*.5) : Math.ceil(16 - (x - 15)*.5);
   if (h > 10){
     // damp running down from a joint, darker where it starts
     const nd = Math.round((S.damp || 0)*3*(dress === 3 ? 1.5 : 1));
@@ -266,12 +266,19 @@ function paint(S, style, pc, pr, h, dress, fx){
     // the floor's grime at the foot, a step up the wall
     for (let x = 0; x < W; x++){ const y = foot(x); if (hh(x, dress, 197, 1) < .45) tint(x, y - 1, [40, 34, 30], .35); }
   }
-  if (fx) fixture(fx, S, style, h, faceOf, ON, put, get, mix, tint, R, MORT, glow, dress);
+  if (fx) fixture(fx, S, style, h, faceOf, ON, put, get, mix, tint, R, MORT, glow, dress, flat);
   g.putImageData(img, 0, 0);
   // embers and glow-moss light themselves (drawn bright over the stone)
   if (S.ember || S.glowmoss || S.lampglow || S.seams || S.fxGlow){ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (glow[y*W + x]){ g.fillStyle = glow[y*W + x] === 3 ? (S.seamCol || [0, 0, 'rgba(255,170,60,.28)'])[2] : glow[y*W + x] === 2 ? 'rgba(190,120,255,.3)' : 'rgba(255,140,50,.25)'; g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3); } }
   return cv;
 }
+
+/* a flat run of wall (the Unending's round hall, view/towerring.js): tile k of a strip `run` px long, 32 px wide and h
+   high, its courses carried on from tile to tile and round to the start; a fixture {k, f: 'L'} in its middle or none */
+export function ringTile(style, k, run, h, fx){ const S = STYLES[style]; if (!S) return null; const key = 'ring' + style + k + ':' + run + (fx ? fx.k : '');
+  const got = CACHE.get(key); if (got !== undefined) return got; return CACHE.set(key, paint(S, style, 0, 0, h, Math.floor(hh(k, run, 5, 7)*4), fx, {u0: k*W, run})); }
+export const fixtureKinds = style => Object.entries((STYLES[style] || {}).fx || {});
+export const ringHash = hh;
 
 /* the Unending's bands' devices (R10), 7 by 7, read top row first: carved into their walls' emblem panels */
 const EMBLEMS = {
@@ -285,10 +292,10 @@ const EMBLEMS = {
   eye: ['.......', '..###..', '.#...#.', '#..#..#', '.#...#.', '..###..', '.......'], rib: ['#.....#', '.#...#.', '#.#.#.#', '.#.#.#.', '#.#.#.#', '.#...#.', '#.....#'],
   moon: ['..###..', '.##....', '##.....', '##.....', '##.....', '.##....', '..###..'], heart: ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...', '.......']};
 /* a fixture on face f, about chest height, made as the thing is made */
-function fixture(fx, S, style, h, faceOf, ON, put, get, mix, tint, R, MORT, glow, dress){
+function fixture(fx, S, style, h, faceOf, ON, put, get, mix, tint, R, MORT, glow, dress, flat){
   const L = fx.f === 'L', cxF = 8;      // the face's middle (face-local u)
   // a point on face f at face-local u and height v above the foot
-  const at = (u, v) => { if (L){ const x = Math.round(u), y = Math.floor(8 + x*.5 + h - v - .5); return [x, y]; } const x = 16 + Math.round(u), y = Math.floor(16 - (x - 16)*.5 + h - v - .5); return [x, y]; };
+  const at = flat ? (u, v) => [Math.round(u) + 8, Math.floor(h - v - .5)] : (u, v) => { if (L){ const x = Math.round(u), y = Math.floor(8 + x*.5 + h - v - .5); return [x, y]; } const x = 16 + Math.round(u), y = Math.floor(16 - (x - 16)*.5 + h - v - .5); return [x, y]; };
   const P = (u, v, col) => { const [x, y] = at(u, v); if (ON(x, y)) put(x, y, col); };
   const T = (u, v, col, k) => { const [x, y] = at(u, v); tint(x, y, col, k); };
   const IRON = [[92, 90, 98], [60, 58, 66], [36, 34, 42]], RUST = [120, 70, 40];

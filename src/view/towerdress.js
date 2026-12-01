@@ -54,5 +54,10 @@ export const TOWER_BANDS = {
   mirror: {floor: [44, 42, 58, .36], air: 'rgb(40,38,58)', props: ['blackmirror', 'glassshards', 'veiledmirror'], base: 'crypt'},
   cistern: {floor: [70, 84, 100, .3], air: 'rgb(54,64,84)', props: ['moonbasin', 'shellheap', 'tidecolumn'], base: 'sewer'},
   heart: {floor: [86, 64, 104, .34], air: 'rgb(60,40,80)', props: ['heartvein', 'mawstone', 'heartsac'], base: 'crypt'}};
+/* each band's light inside its tower (R10, the user found the halls too dark to read): its air raised to a brightness by
+   the way, keeping its tint; the Spire open to the sky's light, the Roots dim but readable, the Furnace Veins a red glow */
+const AMB = {spire: 222, roots: 160}, SPIRE = ['oathstair', 'belfries', 'gardens', 'cloisters', 'stormcrown', 'heights', 'orrery', 'shattered', 'sunward', 'crown'];
+for (const [k, B] of Object.entries(TOWER_BANDS)){ const c = B.air.match(/\d+/g).map(Number), t = AMB[SPIRE.includes(k) ? 'spire' : 'roots'], m = Math.max(...c);
+  B.amb = k === 'veins' ? 'rgb(176,78,48)' : `rgb(${c.map(v => Math.round(v*t/m)).join(',')})`; }
 /* a floor's band key: its own, or a far band's first band (its crest) */
 export const bandKey = where => { const b = where && where.band; if (!b) return null; if (TOWER_BANDS[b]) return b; const k = String(b).split(':')[1]; return TOWER_BANDS[k] ? k : null; };

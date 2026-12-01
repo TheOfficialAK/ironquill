@@ -756,7 +756,7 @@ function layout(){
    follows them smoothly; let go and it eases to the nearest step where a world pixel is a whole number of screen
    pixels, so the pixel art rests crisp. The realm map starts at 2x (its old close view) and can pull back to 1x. */
 const UI_SCALE = .8, ZOOM = {scene: [.8, 3, 1], run: [.6, 3, .64], hall: [.45, 3, .8], town: [.8, 3, .8], realm: [.5, 4, 1.6], camp: [.8, 3, 1.8], bivouac: [.8, 3, 2]};      // the scenes rest at 0.8 of their old size by default; a dungeon pulls back further (0.64, iq-m5-057: the sprawl's halls, wings and chasms seen around the party)
-const zoomT = {}, zoomC = {}; for (const k in ZOOM) zoomT[k] = zoomC[k] = ZOOM[k][2];
+const zoomT = {}, zoomC = {}, zoomFree = {};      /* (zoomFree: a tool's shot past the scene's limits, __iq.zoom) */ for (const k in ZOOM) zoomT[k] = zoomC[k] = ZOOM[k][2];
 const clampZ = (mode, z) => Math.max(ZOOM[mode][0], Math.min(ZOOM[mode][1], z));
 /* zoom in quarter steps (iq-m5-333, the user): let go of a pinch and the zoom eases to the nearest quarter (0.5,
    0.75, 1, 1.25 ...) inside the scene's limits, or to the scene's own default when that is nearer; every view alike */
@@ -764,7 +764,7 @@ const ZSTEP = .25;
 const quarterZ = (mode, z) => clampZ(mode, Math.max(ZSTEP, Math.round(z / ZSTEP) * ZSTEP));
 const crispZ = (mode, z) => { const c = quarterZ(mode, z), d0 = ZOOM[mode][2]; return Math.abs(z - d0) < Math.abs(z - c) ? d0 : c; };
 function sceneScale(mode, dt){
-  if (!pinch || pinch.mode !== mode) zoomT[mode] = crispZ(mode, zoomT[mode]);
+  if ((!pinch || pinch.mode !== mode) && !zoomFree[mode]) zoomT[mode] = crispZ(mode, zoomT[mode]);
   const d = zoomT[mode] - zoomC[mode];
   if (d){ const f = focus[mode] || [dev.W/2, dev.H/2]; zoomAbout(mode, Math.abs(d) < .002 ? zoomT[mode] : zoomC[mode] + d*Math.min(1, dt*14), f[0], f[1]); }
   return dev.ws * zoomC[mode];
@@ -1247,7 +1247,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
     get catching(){ return catchUp; }, get clock(){ return CLOCK; }, get sceneRun(){ return sceneRun; }, get campPace(){ return campPace(); },      /* (the clock's pace now: 1 while a scene is watched, iq-m5-289) */ get sceneShown(){ return sceneView(); }, get sceneCam(){ return sceneCam; }, get raidRun(){ return raidRun; },      // (time away being settled, a road scene and a raid under way: tools/awaycheck.cjs, savecompat, firstrun132, startperf; iq-m5-132 had put them inside the comment above, so they were gone)
     // the light (view/lightcast.js): on = stopped by walls, soft = the soft light (off: the old banded pools)
     lightcast: async (on, soft) => { const {LIGHTCAST} = await import('./view/lightcast.js'); if (on != null) LIGHTCAST.on = !!on; if (soft != null) LIGHTCAST.soft = !!soft; return Object.assign({}, LIGHTCAST); },
-    zoom: (z, mode) => { const m = mode || hud.mode; if (z != null) zoomT[m] = clampZ(m, z); return zoomC[m]; },
+    zoom: (z, mode, free) => { const m = mode || hud.mode; if (z != null){ zoomFree[m] = !!free; zoomT[m] = free ? z : clampZ(m, z); } return zoomC[m]; },      /* (free: past the scene's limits, for the tools' shots) */
     // test harness: scouts from the strongest raider in the band now, the raid an hour later (uiaudit, screenshots)
     raidSoon: hours => { const R = fixVault(guild), q = guild.realm.rivals.list.filter(z => z.alive && !z.trip && z.heroes.length >= 3).sort((a, b) => (a.style === 'raider' ? -1 : 1) - (b.style === 'raider' ? -1 : 1))[0];
       R.protectUntil = 0; R.live = null; R.plan = {by: q.id, name: q.name, cols: q.banner.cols, at: guild.clock + (hours ?? 1)*DAY/24, seen: guild.clock, tries: 0}; raidRoad(guild, q, R.plan); return R.plan; },      // (their road from home, iq-m5-197)

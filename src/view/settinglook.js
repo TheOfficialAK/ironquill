@@ -50,6 +50,6 @@ export function floorLook(run, d){
   if (L.open){ const cut = new Uint8Array(d.W*d.H); for (let r = 0; r < d.H; r++) for (let c = 0; c < d.W; c++) cut[r*d.W + c] = hash(c >> 1, r >> 1) < .14 && hash(c, r) < .8 ? 0 : 1; L.cut = cut;
     const fk = new Uint8Array(d.W*d.H); for (let i = 0; i < fk.length; i++) fk[i] = d.roomOf && d.roomOf[i] >= 0 ? S.fk[0] : S.fk[1]; setGroundLook(d, {fk, snow: L.snow || null}); }
   else if (S.floor) setGroundLook(d, {tint: S.floor, snow: L.snow || null});
-  { const b = bandKey(run.where), TB = b && TOWER_BANDS[b]; if (TB && !L.open){ setGroundLook(d, {tint: TB.floor, snow: L.snow || null}); L.air = TB.air; } }      // a band of the Unending's own floor and air (R10)
+  { const b = bandKey(run.where), TB = b && TOWER_BANDS[b]; if (TB && !L.open){ setGroundLook(d, {tint: TB.floor, snow: L.snow || null}); L.air = TB.amb || TB.air; } }      // a band of the Unending's own floor and air (R10)
   LOOK.set(d, L); return L;
 }
