@@ -18,6 +18,7 @@ import { isGreat } from '../sim/vault.js';
    up, an epic's master); medium: a lesser master's, a hunted beast's, a legend's; plaque: a named monster put down for good;
    small: the finds a case keeps (laurels, the Games' prizes, a Rift's shard) */
 export function trophyClass(t){ const s = String((t && t.site) || ''), look = String((t && t.look) || '');
+  if (look.startsWith('warden:')) return 'crest';      // a warden's crest from the Unending: the crests' own wall (R10 U8 2A)
   if (isGreat(t)) return 'grand';
   if (look === 'rift:shard') return 'shard';      // (iq-m5-336b: every Hollow Rift's shard in the one case kept for them)
   if (/^(laurel|games):/.test(s) || look === 'laurel' || /^rift:/.test(look)) return 'small';
@@ -32,6 +33,7 @@ export const PREF = {
   medium: ['board', 'stand', 'plaque', 'rail', 'case', 'grand'],
   plaque: ['plaque', 'rail', 'stand', 'case', 'board', 'grand'],
   small: ['case', 'plaque', 'rail', 'stand', 'board', 'grand'],
+  crest: ['plaque', 'board', 'rail', 'case', 'stand', 'grand'],
   shard: ['shards', 'case', 'plaque', 'stand', 'board', 'grand']};
 /* a stolen trophy leaves an empty hook: only on a board or a plaque of the trophy hall */
 const TAKEN_KINDS = new Set(['board', 'plaque', 'rail']);
@@ -85,7 +87,8 @@ export function spotsOf(L, objs, tier, o){ o = o || {}; const out = [], d = L.d,
       for (const run of [left, right]) wallRun(out, run, c => [c + .5, gy], topO); }
     // the west wall from the back to the front (its front cell keeps its torch; below the gallery from tier IV)
     const west = []; for (let r = T.y + gh; r < T.y + T.h; r++) if (r !== torchL) west.push(r);
-    wallRun(out, west, r => [T.x + .04, r + .5], {where: 'hall', wall: 'L', low: r => !!before(T.x, r), tall: r => before(T.x, r) === 'tall'});
+    { const n0 = out.length; wallRun(out, west, r => [T.x + .04, r + .5], {where: 'hall', wall: 'L', low: r => !!before(T.x, r), tall: r => before(T.x, r) === 'tall'});
+      if (o.crests) for (const s of out.slice(n0)) s.crest = true; }      // (once a warden has fallen this wall is kept for the crests alone, R10 U8 2A)
     // the gallery's own: a tiered stand on its boards between its posts, back from its rail
     if (Gl) for (let c = Gl.x + 2; c < Gl.x + Gl.w - 1; c += 3) if (!dc.some(q => q[0] === c)) out.push({where: 'hall', kind: 'stand', x: c + .5, y: Gl.y + .5, lift: lz, hold: HOLDS.stand[Math.min(5, tier)], cells: [c, Gl.y], gallery: true});
     // down the middle: two lines either side of the aisle, cases on alternate rows with tiered stands, the shard case the
@@ -126,8 +129,9 @@ export function placeTrophies(list, spots, o){ const q = o && o.quarter;
   for (const t of order){ const cls = trophyClass(t), pref = PREF[cls], early = q && cls === 'grand'; let best = null, bk = null;
     for (const s of spots){ const kind = s.kind === 'rack' ? 'board' : s.kind, pi = pref.indexOf(kind); if (pi < 0) continue; if (items.get(s.id).length >= s.hold) continue;
       if (t.taken && !(TAKEN_KINDS.has(s.kind) && s.where === 'hall')) continue;
-      const k = [early ? (QUARTER.includes(kind) ? QUARTER.indexOf(kind) : 3) : 0, place.get(s.where) ?? 9, pi, s.near, s.id];
-      let better = !bk; for (let i = 0; !better && i < k.length; i++){ if (i === 3 ? Math.abs(k[i] - bk[i]) <= 1e-9 : k[i] === bk[i]) continue; better = k[i] < bk[i]; break; }
+      if (s.crest && cls !== 'crest') continue;      // the crests' wall holds nothing else
+      const k = [cls === 'crest' && !s.crest ? 1 : 0, early ? (QUARTER.includes(kind) ? QUARTER.indexOf(kind) : 3) : 0, place.get(s.where) ?? 9, pi, s.near, s.id];
+      let better = !bk; for (let i = 0; !better && i < k.length; i++){ if (i === 4 ? Math.abs(k[i] - bk[i]) <= 1e-9 : k[i] === bk[i]) continue; better = k[i] < bk[i]; break; }
       if (better){ best = s; bk = k; } }
     if (!best){ (t.taken ? unshown : chest).push(t); continue; }
     const arr = items.get(best.id); at.set(trophyKey(t), {spot: best, slot: arr.length}); arr.push(t); }

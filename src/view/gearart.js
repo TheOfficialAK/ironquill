@@ -169,6 +169,8 @@ export function drawGearFx(g, h, layers, x, y, flip, s, now){
       const tx = flip ? w - 1 - b[2] : b[2], px = Math.round(x + (tx - (flip ? w - 1 - ax : ax))*s), py = Math.round(y + (b[1] + 1 - ay)*s), r = Math.sin(k*Math.PI)*2.5*s;
       g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(255,240,255,${(Math.sin(k*Math.PI)*.9).toFixed(2)})`; g.fillRect(px - Math.round(r), py, Math.round(r*2) + 1, s); g.fillRect(px, py - Math.round(r), s, Math.round(r*2) + 1); g.restore(); } } }
   if (wpn && wl && wpn.sky) skySheen(g, wl, x, y, flip, s, now);      // a skyiron piece (iq-m5-219)
+  for (const [slot, pre] of TOWER_LAYER){ const it = gear[slot]; if (!it || !it.tlook) continue; const n = layers.find(q => pre.some(p => q.startsWith(p))); if (!n) continue;      /* a tower look worn over the piece (R10 U8): the Spire's starlit sheen, the Roots' violet glow; a look only */
+    const T = TOWER_LOOK[it.tlook]; if (!T) continue; skySheen(g, n, x, y, flip, s, now + slot.length*.7, T.sheen); motes(g, n, x, y, flip, s, T.mote, now + slot.length*.3, slot === 'weapon' ? 3 : 2); }
   { const cl = layers.find(n => n.startsWith('asc_crown_')); if (cl){ crownGlow(g, cl, x, y, flip, s, now); motes(g, cl, x, y, flip, s, '255,244,200', now + .4, 3); } }      // Ascension X: the crown's soft glow and rising motes (R9)
   if (wpn && wl && wpn.finish) motes(g, wl, x, y, flip, s, wpn.finish === 'star' ? '255,236,168' : '196,232,255', now + 1.1, 2);      // rime- or star-forged (R9): a cold or a starlit drift off it
   if (wpn && wl && wpn.beast && PRIZES[wpn.beast]) motes(g, wl, x, y, flip, s, PRIZES[wpn.beast].glow, now + .7, 3);      // a great beast's prize: its colour drifting off it (iq-m5-277)
@@ -176,10 +178,12 @@ export function drawGearFx(g, h, layers, x, y, flip, s, now){
 }
 /* skyiron's own look (iq-m5-219): the meteoric iron's cold blue-grey catching the light, a sheen that runs down the
    piece's length now and then (the skyiron ramp of view/propart.js: #b8c4dc lightest, #66708e its middle) */
-function skySheen(g, n, x, y, flip, s, now){ const b = boxOf(n), m = META[n]; if (!b || !m) return; const [, , w, , ax0, ay] = m, ax = flip ? w - 1 - ax0 : ax0;
+export const TOWER_LOOK = {spire: {name: 'the Spire\'s starlit sheen', sheen: ['255,246,216', '188,216,255'], mote: '255,244,214'}, roots: {name: 'the Roots\' violet glow', sheen: ['216,176,255', '120,68,200'], mote: '196,150,255'}};
+const TOWER_LAYER = [['weapon', ['hw_']], ['offhand', ['ho_']], ['helm', ['hh_']], ['chest', ['ha_', 'hb_']], ['gloves', ['hgl_']], ['boots', ['hbt_']]];
+function skySheen(g, n, x, y, flip, s, now, col){ const b = boxOf(n), m = META[n]; if (!b || !m) return; const [, , w, , ax0, ay] = m, ax = flip ? w - 1 - ax0 : ax0;
   const cyc = (now*.38 + x*.011) % 3.2; if (cyc > 1) return; const bx0 = flip ? w - 1 - b[2] : b[0], bx1 = flip ? w - 1 - b[0] : b[2];
   const sy = b[1] + (b[3] - b[1])*cyc, sx = bx0 + (bx1 - bx0)*(flip ? cyc : 1 - cyc), px = Math.round(x + (sx - ax)*s), py = Math.round(y + (sy - ay)*s), a = Math.sin(cyc*Math.PI);
-  g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(184,196,220,${(a*.75).toFixed(2)})`; g.fillRect(px, py, s, 2*s); g.fillStyle = `rgba(102,112,142,${(a*.35).toFixed(2)})`; g.fillRect(px - s, py - s, 3*s, 4*s); g.restore(); }
+  g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(${col ? col[0] : '184,196,220'},${(a*.75).toFixed(2)})`; g.fillRect(px, py, s, 2*s); g.fillStyle = `rgba(${col ? col[1] : '102,112,142'},${(a*.35).toFixed(2)})`; g.fillRect(px - s, py - s, 3*s, 4*s); g.restore(); }
 /* the crown of light's glow: a soft pulse over its box, in 'lighter' (cheap: one ellipse a frame) */
 function crownGlow(g, n, x, y, flip, s, now){ const b = boxOf(n), m = META[n]; if (!b || !m) return; const [, , w, , ax0, ay] = m, ax = flip ? w - 1 - ax0 : ax0;
   const cx = x + ((b[0] + b[2])/2 - (flip ? w - 1 - ax : ax))*s*(flip ? -1 : 1), cy = y + ((b[1] + b[3])/2 - ay)*s, a = .16 + .06*Math.sin(now*2.2);

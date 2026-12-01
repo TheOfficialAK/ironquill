@@ -36,5 +36,11 @@ export async function data(){ const M = await mods(), g = towerGuild(M), out = j
   const g2 = towerGuild(M); g2.clock += 20*M.RE.DAY;
   for (let d = 0; d < 40 && !Object.keys((g2.realm.unending.records.spire || {})).concat(Object.keys(g2.realm.unending.records.roots || {})).length; d++){ g2.clock += M.RE.DAY; M.W.roomDay(g2); for (let h = 0; h < 24; h++){ g2.clock += M.RE.HOUR; M.W.roomHour(g2); } }
   const R2 = g2.realm.unending.records; if (!Object.keys(R2.spire || {}).length && !Object.keys(R2.roots || {}).length) out.push(F('error', A0, 'no great guild climbed the Unending in forty days.', 'src/sim/waitroom.js climbRoomDay'));
+  // the prestige of U8 (the user, 1 Dec): the tower's look only once a warden of that way fell; the crests' wall holds nothing else
+  const g3 = towerGuild(M), it = {name: 'A test blade'};
+  if (!M.C.setTowerLook(g3, it, 'spire') || it.tlook) out.push(F('error', A0, 'the Spire\'s look laid on a piece before any warden of the Spire fell.', 'src/sim/climb.js setTowerLook'));
+  M.U.fixUnending(g3).bands = {spire: [1]}; if (M.C.setTowerLook(g3, it, 'spire') || it.tlook !== 'spire') out.push(F('error', A0, 'the Spire\'s look cannot be laid on a piece once its first warden fell.', 'src/sim/climb.js setTowerLook'));
+  const TP = await imp('src/view/trophyplace.js'), R3 = TP.placeTrophies([{site: 'x', name: 'A head', grade: 5, day: 1}], [{id: 'w', where: 'hall', kind: 'plaque', near: 0, hold: 1, crest: true}]);
+  if (R3.at.size) out.push(F('error', A0, 'a trophy that is no warden\'s crest hangs on the crests\' wall.', 'src/view/trophyplace.js placeTrophies'));
   return out; }
 export async function canary(){ const M = await mods(); return judge(M, towerGuild(M), {fourth: true, nemesis: true}); }

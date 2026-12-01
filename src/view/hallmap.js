@@ -1226,7 +1226,7 @@ export class HallMap {
     let well = null; { const C = L.rooms.court, keep = L.keep || new Set(), pieces = (d.props || []).map(p => ({x: Math.floor(p.x), y: Math.floor(p.y), w: 1, h: 1, type: p.type})).concat(this.objs || []);
       const P = C && pieces.find(p => /^(f_well|well|fountain)$/.test(p.type) && p.x >= C.x - 1 && p.x < C.x + C.w + 1 && p.y >= C.y - 1 && p.y < C.y + C.h + 1);
       if (P) for (const [c, r] of [[P.x + (P.w || 1), P.y + Math.floor((P.h || 1)/2)], [P.x - 1, P.y + Math.floor((P.h || 1)/2)], [P.x + Math.floor((P.w || 1)/2), P.y + (P.h || 1)], [P.x + Math.floor((P.w || 1)/2), P.y - 1]]){ const i = r*W + c; if (!keep.has(i) && free(i)){ well = {x: c + .5, y: r + .5, cells: [c, r]}; break; } } }
-    const spots = spotsOf(L, this.objs, tier, {cond: L.cond || 0, free, rack, gate: (L.rank || 0) >= 1, well, shards: list.some(t => !t.taken && trophyClass(t) === 'shard'), loftZ: LOFT_Z});
+    const spots = spotsOf(L, this.objs, tier, {cond: L.cond || 0, free, rack, gate: (L.rank || 0) >= 1, well, shards: list.some(t => !t.taken && trophyClass(t) === 'shard'), crests: list.some(t => !t.taken && trophyClass(t) === 'crest'), loftZ: LOFT_Z});
     const P = placeTrophies(list, spots); P.key = key; P.list = list; P.spots = spots; P.tier = tier; this._tp = P; return P; }
   trophySpots(){
     const L = this.L, g = this.g; if (!g || !L) return []; const P = this.trophyPlacement(); if (!P || !P.list.length) return [];
