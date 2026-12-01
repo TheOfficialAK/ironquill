@@ -1825,10 +1825,13 @@ function rushStep(run, u){
   const R = u.rush; R.t += DT;
   if (!u.alive || u.downed || u.caged || (u.stunT && u.stunT > run.t) || R.t > RUSH.secs || !run.inFight && u.team === 0){ u.rush = null; return false; }
   const left = R.len - R.done, v = RUSH.pace*Math.max(RUSH.start, Math.min(1, RUSH.start + (1 - RUSH.start)*R.done/RUSH.ease, left < RUSH.end ? .6 + .4*left/RUSH.end : 1));
-  let m = v*DT;
+  let m = v*DT; const x0 = u.x, y0 = u.y;
   while (m > 1e-6 && R.i < R.pts.length){ const [tx, ty] = R.pts[R.i], dx = tx - u.x, dy = ty - u.y, l = Math.hypot(dx, dy);
     if (l <= m){ u.x = tx; u.y = ty; m -= l; R.done += l; R.i++; } else { u.x += dx/l*m; u.y += dy/l*m; R.done += m; m = 0; }
     if (l > .01) u.facing = (dx - dy) > 0 ? 1 : -1; }
+  /* a body in the way (a big foe come forward to meet the charge, iq-m5-347): the charge ends against it, never inside it */
+  const into = BODY.on && bodyList(run).some(o => { if (o === u) return false; const m0 = bodyMin(run, u, o) - BODY.tol; return Math.hypot(o.x - u.x, o.y - u.y) < m0 && Math.hypot(o.x - x0, o.y - y0) >= m0; });
+  if (into){ u.x = x0; u.y = y0; R.i = R.pts.length; }
   u.path = null; if (u.anim) u.anim.walk = (u.anim.walk || 0) + v*DT;
   if (R.i >= R.pts.length){ u.rush = null; if (R.hit) R.hit(); }
   return true;
