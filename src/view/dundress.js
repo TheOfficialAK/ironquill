@@ -25,7 +25,8 @@
    quest's aim that lands on it. Kept clear of the flat dressing too: doorways and the cells inside them, stairs, gates
    and seals, traps, puzzles and their devices, chasms and bridges, a dais, keys, chests and a puzzle's devices with a
    cell round them, loot, and every prop's own cell. */
-import { TOWER_BANDS, bandKey } from './towerdress.js';      // the Unending's bands' own pieces (R10)
+import { TOWER_BANDS, bandKey } from './towerdress.js';
+import { EL } from './puzzleart.js';      // a ledge's lift      // the Unending's bands' own pieces (R10)
 import { findPath } from '../sim/path.js';
 import { entry, faced, rotToward } from '../world/catalogue.js';
 import { GIANT_SCALE } from '../world/rules.js';
@@ -157,7 +158,7 @@ export const GROUPS = [
   G('crypt cult fort temple frost forge sewer quarry mine fey wreck', 'boss', 1, ['f_bonepile', 'f_cage']),
   G('cave den', 'boss', 2, ['f_bonepile', 'f_skulls'])];
 /* the Unending's bands (R10): each band's litter from its base kind, and its own two pieces standing in its rooms */
-for (const [b, T] of Object.entries(TOWER_BANDS)){ const K0 = KINDS[T.base] || KINDS.crypt; KINDS['tw_' + b] = {wall: K0.wall, open: K0.open, stand: T.props.map(n => ['m:' + n, 2])};
+for (const [b, T] of Object.entries(TOWER_BANDS)){ const K0 = KINDS[T.base] || KINDS.crypt; const noSq = l => b === 'heights' ? l.filter(([n]) => !/^d_snow/.test(n)) : l;      /* (the Frozen Heights' snow painted into the floor, view/settinglook.js, never square snow decals) */ KINDS['tw_' + b] = {wall: noSq(K0.wall), open: noSq(K0.open), stand: T.props.map(n => ['m:' + n, 2])};
 }
 const ANY = new Set(['hall', 'store', 'guard', 'ante', 'stairs', 'armoury', 'crypt', 'secret', 'entrance']);      // the rooms 'any' means (never a shrine, a library, the lair, the key's room or a set piece)
 /* what stands taller than a man's shoulder (never under a wall light or banner) */
@@ -336,13 +337,14 @@ const TOWER_GAP = 3;
 function towerPieces(d, TB, standOK, at, got, band){
   const W = d.W, H0 = d.rooms[0], cx = H0.cx, cy = H0.cy, taken = [], cells = [];
   if (H0.shape !== 'arena') got.models.push({type: 'tc_' + band, v: 0, x: Math.floor(cx) - 2, y: Math.floor(cy) - 2, w: 5, h: 5, dress: true, group: 0, id: 'tc'});      // the band's centrepiece, where the sim stands it solid (sim/dungeon.js, view/towercentre.js)
-  for (let i = 0; i < standOK.length; i++) if (standOK[i] === 1) cells.push(i);
+  const AR = H0.shape === 'arena';      // a warden's arena: its back arc is the tiered ledge (sim/dungeon.js elev), the pieces stood up on it
+  for (let i = 0; i < standOK.length; i++) if (AR ? d.elev && d.elev[i] && d.tiles[i] === T.FLOOR && (at(i % W, Math.floor(i/W) - 1) === T.VOID || at(i % W - 1, Math.floor(i/W)) === T.VOID) && !(d.stairs && Math.hypot(i % W - d.stairs[0], Math.floor(i/W) - d.stairs[1]) < 3) : standOK[i] === 1) cells.push(i);
   cells.sort((a, b) => Math.atan2(Math.floor(a/W) - cy, a % W - cx) - Math.atan2(Math.floor(b/W) - cy, b % W - cx));
   let k = 0; const alc = new Set();
   for (const i of cells){ const x = i % W, y = Math.floor(i/W), rid = d.roomOf[i]; if (rid > 0 && alc.has(rid)) continue;
-    if (taken.some(([a, b]) => Math.hypot(a - x, b - y) < TOWER_GAP)) continue;
+    if (taken.some(([a, b]) => Math.hypot(a - x, b - y) < TOWER_GAP + (AR ? 2 : 0))) continue;
     const wall = at(x, y - 1) === T.VOID ? 'N' : 'W', id = 'm:' + TB.props[k % TB.props.length], P = pieceOf(id);
-    if (P.len > 1){ const nx = wall === 'N' ? x + 1 : x, ny = wall === 'N' ? y : y + 1; if (standOK[ny*W + nx] !== 1) continue; standOK[ny*W + nx] = 3; }
+    if (P.len > 1){ const nx = wall === 'N' ? x + 1 : x, ny = wall === 'N' ? y : y + 1; if (AR ? !(d.elev[ny*W + nx] && d.tiles[ny*W + nx] === T.FLOOR) : standOK[ny*W + nx] !== 1) continue; standOK[ny*W + nx] = 3; }
     standOK[i] = 3; taken.push([x, y]); if (rid > 0) alc.add(rid); k++; putPiece(got, P, id, wall, x, y, d.rooms[Math.max(0, rid)] || H0, false); }
 }
 const pickW = (list, u) => { let tot = 0; for (const q of list) tot += q.w; let r = u*tot; for (const q of list){ r -= q.w; if (r < 0) return q; } return list[0]; };
@@ -384,5 +386,5 @@ export function dressBuildings(run){ const d = run && run.d; if (!isDungeon(d, r
   for (const q of D.models){ if (ex && !ex[q.y*d.W + q.x] || d.hide && d.hide[q.y*d.W + q.x] || gw && way(q, gw, d.W)) continue;
     if (!artReady(q.type, q.v)){ const k = q.type + ':' + q.v; let it = PAINTING.get(k); if (!it) PAINTING.set(k, it = artSteps(q.type, q.v));
       while (performance.now() - t0 < DUNDRESS.budget){ if (it.next().done){ PAINTING.delete(k); break; } } if (!artReady(q.type, q.v)) continue; }
-    out.push({x: q.x, y: q.y, B: art(q.type, q.v), a: 1, birds: 0}); }
+    out.push({x: q.x, y: q.y, B: art(q.type, q.v), a: 1, birds: 0, heave: d.elev && d.elev[q.y*d.W + q.x] ? EL : 0}); }      // (up on a ledge or a dais: lifted with it)
   return out; }
