@@ -397,6 +397,12 @@ export const SCROLL = {fric: 4.5, min: 40, vmax: 2400, over: 0};
 /* a small padlock for a skill slot not open yet (iq-m5-331), centred on (cx, cy) */
 function lockIcon(g, cx, cy){ cx = Math.round(cx); cy = Math.round(cy); g.fillStyle = '#4a4458'; g.fillRect(cx - 3, cy - 5, 1, 4); g.fillRect(cx + 2, cy - 5, 1, 4); g.fillRect(cx - 2, cy - 6, 4, 1);
   g.fillStyle = '#6a6478'; g.fillRect(cx - 4, cy - 1, 8, 6); g.fillStyle = '#2c2839'; g.fillRect(cx - 1, cy + 1, 2, 2); }
+/* the party panel's effects or level, held a second either way so a short buff never blinks the level (iq-m5-345, the flicker probe) */
+const FX_HOLD = new WeakMap();
+function fxHeld(h, list){ const now = performance.now(), st = FX_HOLD.get(h) || {on: false, t: -1e9, last: []}, want = list.length > 0;
+  if (want !== st.on && now - st.t >= 1000){ st.on = want; st.t = now; } if (want) st.last = list; FX_HOLD.set(h, st);
+  return st.on ? (want ? list : st.last) : null; }
+
 export class Hud {
   constructor(){ this.toast = null; this.banner = null; this.hits = []; this.modal = null; this.note = null; this.seen = new Set(); this.anim = {sheet: 1, out: null, tab: 1, mode: 1}; }
   /* every change of sheet goes through here, so it can ease in (and the old one ease out) instead of snapping */
@@ -718,11 +724,11 @@ export class Hud {
       blit(g, 'sslot', x, y); drawPortrait(g, heroLayers(h), x + 1, y + 1, 2);      // the head at twice its size (iq-m5-082)
       if (h.downed){ g.fillStyle = 'rgba(18,16,24,.65)'; g.fillRect(x + 1, y + 1, 16, 16); }
       T(g, nm(h), x + 22, y, h.dead || h.grave ? RED : h.downed ? FAINT : CREAM);
-      const FXL = effectsOf(run, h);
-      if (FXL.length){ const P = FX_SIZE + 1, room = bw - textWidth(nm(h)) - 4, fit = Math.max(1, Math.min(6, Math.floor(room/P))), more = FXL.length > fit ? FXL.length - (fit - 1) : 0, show = more ? FXL.slice(FXL.length - (fit - 1)) : FXL;      /* (what is on the hero, newest last, on the name's line in place of the level: the user, 30 Nov) */
+      const FXL = fxHeld(h, effectsOf(run, h));
+      if (FXL){ if (FXL.length){ const P = FX_SIZE + 1, room = bw - textWidth(nm(h)) - 4, fit = Math.max(1, Math.min(6, Math.floor(room/P))), more = FXL.length > fit ? FXL.length - (fit - 1) : 0, show = more ? FXL.slice(FXL.length - (fit - 1)) : FXL;      /* (what is on the hero, newest last, on the name's line in place of the level: the user, 30 Nov) */
         let ex = x + 22 + bw - (show.length + (more ? 1 : 0))*P + 1; const x0 = ex; show.forEach(e => { drawFx(g, e, ex, y - 3); ex += P; });
         if (more){ g.fillStyle = '#121018'; g.fillRect(ex, y - 3, FX_SIZE, FX_SIZE); T(g, '+' + more, ex + FX_SIZE/2, y - 1, CREAM, 'center'); }
-        fxRows.push({h, list: FXL, x0: x0 - 2, x1: x + 22 + bw + 2, y}); }
+        fxRows.push({h, list: FXL, x0: x0 - 2, x1: x + 22 + bw + 2, y}); } }
       else { const rs = cols > 2 ? (h.dead || h.grave || h.downed ? '' : String(h.lv)) : h.dead ? 'FALLEN' : h.grave ? 'WOUNDED' : h.downed ? 'DOWN' : 'Lv ' + h.lv;      // (left out where a long name leaves no room: the level is on the hero's page, iq-m5-215)
         if (rs && textWidth(nm(h)) + 6 + textWidth(rs) <= bw) T(g, rs, x + 22 + bw, y, h.dead ? RED : FAINT, 'right'); }
       g.fillStyle = '#121018'; g.fillRect(x + 22, y + 10, bw, 5); g.fillStyle = '#3a1418'; g.fillRect(x + 23, y + 11, bw - 2, 3);
