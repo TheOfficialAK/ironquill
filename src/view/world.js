@@ -635,9 +635,9 @@ export class WorldView {
   /* a built monster: its element's tint and glow, a champion's crown, an elite's shield */
   monOverlay(g, e, x, y, sc, now, dead, layers, fc, RG){ fc = fc || e.facing;
     const a0 = g.globalAlpha, tintAll = col => { if (RG) RG.tint(g, col); else for (const n of layers) sprTint(g, n, x, y, fc < 0, sc, col); };
-    if (e.tint && !e.downed && !e.mythArt){ g.globalAlpha = a0*.3; tintAll(e.tint); g.globalAlpha = a0; }      /* (a mythic master's sprite carries its own colours and light, R7b) */
+    if (e.tint && !e.downed && !e.mythArt && !NATIVE[layers[0]]){ g.globalAlpha = a0*.3; tintAll(e.tint); g.globalAlpha = a0; }      /* (a mythic master's sprite carries its own colours and light, R7b) */
     if (dead) return;
-    if (e.glow && !e.mythArt) glow(g, x, y - 9*sc, 10*sc, e.glow, .22 + Math.sin(now*4 + e.id)*.05);
+    if (e.glow && !e.mythArt && !NATIVE[layers[0]]) glow(g, x, y - 9*sc, 10*sc, e.glow, .22 + Math.sin(now*4 + e.id)*.05);
     if (e.aura) drawAuraFront(g, e, x, y, sc, now);      // its aura's motes and light (iq-m5-077)
     if (e.crown){ const c = e.layers.length > 1 && !CROWN_AT[e.layers[0]] ? null : CROWN_AT[e.layers[0]] || [0, 8]; spr(g, RG && RG.view === 'back' ? 'mx_crown_bk' : 'mx_crown', x + (c ? c[0]*(fc < 0 ? -1 : 1) : 0)*sc, y + (c ? c[1] : 0)*sc, fc < 0, sc); }      // (on a beast's, a crawler's or a swarm's own head, iq-m5-080; seen from behind as the figure walks away, iq-m5-261)
     if (e.shieldMax && e.shield > 0) foeShield(g, x, y - 11*sc, 10*sc, 14*sc, now);
@@ -663,7 +663,7 @@ export class WorldView {
     if (e.gear){ const A = RG.arm; g.save(); if (A && A.rot){ g.translate(A.dx, A.dy); g.translate(A.px, A.py); g.rotate(A.rot); g.translate(-A.px, -A.py); } else if (A) g.translate(A.dx, A.dy); drawGearFx(g, e, layers, RG.x, RG.y, fc < 0, sc, now); g.restore(); }
     if (!foe && e.team === 0 && e.gear && !dead) drawSetFx(g, e, bx, by, sc, now);      // a set's motes, ring and idle air (view/setfx.js, iq-m5-305)
     { const hf = hitFlash(e, now), ha = hf != null ? hf : e.anim.hit > 0 ? Math.min(1, e.anim.hit * 5) : 0;      /* (the flash in step with the blow's drawn landing, view/weight.js, iq-m5-342) */
-      if (ha > 0){ g.globalAlpha = (dead ? .5 : 1) * ha * (e.great || e.mythArt || e.rank === 'champion' ? .3 : 1); RG.tint(g, '#ffffff'); g.globalAlpha = dead ? Math.max(0, 1 - this.fadeOf(e)/1.2) : 1; } }
+      if (ha > 0){ g.globalAlpha = (dead ? .5 : 1) * ha * (e.great || e.mythArt || e.bspec || e.rank === 'champion' ? .3 : 1); RG.tint(g, '#ffffff'); g.globalAlpha = dead ? Math.max(0, 1 - this.fadeOf(e)/1.2) : 1; } }
     if (e.m || e.bspec) this.monOverlay(g, e, bx, by, sc, now, dead, layers, fc, RG);
     if (e.kit && !dead) this.bossOverlay(g, e, x, y, sc, now);
     if (!foe && !dead) this.heroOverlay(g, run, e, x, y, now);

@@ -20,14 +20,46 @@ REFS = [('lt_gaunt', 'mb_gaunt_body', 'b'), ('lt_aurora', 'mb_aurora_body2', 'b'
 # biggest site, docs/r7b-forms.md)
 BOSS_REFS = [('boss_rime_sovereign', 'mx_rime', (72, 88)), ('boss_burning_lord', 'mx_cinder', (84, 84)), ('boss_thunder_colossus', 'mx_thunder', (66, 66)),
   ('boss_giant_jarl', 'mg_giant_jarl_x', (76, 70)), ('boss_ghoul_king', 'mg_undead_ghoulking_x', (72, 66)), ('boss_hierophant', 'mg_cultist_hierophant_x', (44, 48))]
+def down_keep(a, mask, box, H, share=.15):
+    """northref368's block median, but a small bright detail keeps its colour: where a block holds at least `share` of
+    strongly saturated, lit colour (gold, gems, eyes, fire), that colour's median is taken in place of the block's"""
+    import numpy as np
+    x0, y0, x1, y1 = box; k = (y1 - y0 + 1)/H; W = max(1, int(round((x1 - x0 + 1)/k))); px = np.zeros((H, W, 4), np.uint8)
+    for j in range(H):
+        for i in range(W):
+            sy0, sy1 = int(y0 + j*k), int(y0 + (j + 1)*k); sx0, sx1 = int(x0 + i*k), int(x0 + (i + 1)*k)
+            m = mask[sy0:max(sy1, sy0 + 1), sx0:max(sx1, sx0 + 1)]
+            if m.mean() < .45: continue
+            c = a[sy0:max(sy1, sy0 + 1), sx0:max(sx1, sx0 + 1)][m].astype(int); mx, mn = c.max(1), c.min(1)
+            sat = (mx - mn)/np.maximum(mx, 1); hot = (sat > .45) & (mx > 120)
+            pick = c[hot] if hot.mean() >= share and hot.mean() < .9 else c
+            if pick is not c:      # the detail's lit side, as an eye reads it small: the brighter half of its pixels
+                L = pick @ np.array([.3, .59, .11]); pick = pick[L >= np.median(L)]
+            px[j, i, :3] = np.median(pick, axis=0).astype(np.uint8); px[j, i, 3] = 255
+    return px
+
+def outline_keep(px):
+    """the outline, but a strongly saturated detail on the edge (a crown, a gem, a flame) keeps its own colour"""
+    import numpy as np
+    out = O0(px); c = px[..., :3].astype(int); mx, mn = c.max(2), c.min(2); hot = (px[..., 3] > 0) & ((mx - mn) > .45*np.maximum(mx, 1)) & (mx > 140)
+    out[hot] = px[hot]; return out
+O0 = N.outline
+
+def quant_keep(px, n=16):
+    """the palette, but strongly saturated detail keeps its own colour"""
+    import numpy as np
+    out = Q0(px, 40); c = px[..., :3].astype(int); mx, mn = c.max(2), c.min(2); hot = (px[..., 3] > 0) & ((mx - mn) > .45*np.maximum(mx, 1)) & (mx > 140)
+    out[hot] = px[hot]; return out
+Q0 = N.quant
+
 def cut_bosses():
     import glob, numpy as np
-    out = {}
+    out = {}; q0, d0 = N.quant, N.down; N.quant = quant_keep; N.down = down_keep; N.outline = outline_keep      # 40 colours: a small bright detail (the Ghoul King's crown and gems) keeps its own
     for sheet, name, kind in BOSS_REFS:
         f = glob.glob(os.path.join(N.ROOT, 'docs', 'art', 'bosses', sheet + '.*'))[0]; a = np.array(Image.open(f).convert('RGB')); m = N.keyed(a); G = N.groups(N.blobs(m))
         G = sorted(G, key=lambda g: -(g[2] - g[0])*(g[3] - g[1]))[:2]; G.sort(key=lambda g: g[0]); an = (kind[0]//2, kind[1] - 2)
         out[name] = (N.fitted(a, m, G[0], kind), an); out[name + '_bk'] = (N.fitted(a, m, G[1], kind), an)
-    return out
+    N.quant, N.down, N.outline = q0, d0, O0; return out
 
 def cut_refs():
     import glob, numpy as np

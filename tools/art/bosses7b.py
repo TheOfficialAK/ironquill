@@ -494,7 +494,7 @@ def draw(name, back=False):
     return im, ax, ay
 DRAW_EXTRA = {}
 
-LAID = ['warden', 'mx_rime', 'mx_cinder', 'mx_thunder', 'mg_giant_jarl_x', 'mg_undead_ghoulking_x']                                          # the six '_x' wait on the main session's review
+LAID = ['warden']      # the rest drawn from the user's sheets instead (tools/art/native7b.py --bosses, 1 Dec)                                          # the six '_x' wait on the main session's review
 if __name__ == '__main__':
     if sys.argv[1] == '--lay':
         root = sys.argv[2]; from lay368 import pack
