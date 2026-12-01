@@ -1559,7 +1559,7 @@ export class Hud {
       B.push({h: 14, draw: by => this.tipT(g, 'A FOUNDER\'S MOMENT', x + 10, by + 3, GOLD, 'left', 'founders')});
       B.push({h: Math.max(34, nm.length*10 + 14), draw: by => { g.fillStyle = '#22301e'; g.fillRect(x + 10, by, 30, 30); g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(x + 10.5, by + .5, 29, 29); drawFmIcon(g, FM_ICON_OF[FMo.key], x + 13, by + 3, 1.5);
         nm.forEach((l, k) => T(g, l, x + 46, by + 3 + k*10, GOLD)); ['I', '40', '80'].forEach((t, k) => { const on = FMo.tier > k, bx = x + 46 + k*22; g.fillStyle = on ? GOLD : '#2c2839'; g.fillRect(bx, by + 6 + nm.length*10, 18, 3); T(g, t, bx + 9, by + 11 + nm.length*10, on ? CREAM : FAINT, 'center'); });
-        this.hits.push({x: x + 8, y: by - 2, w: w - 16, h: Math.max(34, nm.length*10 + 14), fn: () => {}, tip: 'moment:' + FMo.key}); }}); } }
+        this.tipHit(x + 8, by - 2, w - 16, Math.max(34, nm.length*10 + 14), 'moment:' + FMo.key);      /* a tap opens what it does (the user, 2 Dec) */ }}); } }
     // passives (iq-m5-318, the user, 18 Nov): always on once known, never in a slot; their own row, those to come with their level
     if (pas.length){ B.push({h: 14, draw: by => this.tipT(g, 'PASSIVE · ALWAYS ON', x + 10, by + 3, GOLD, 'left', 'passiveSkills')});
       const SPp = Math.max(34, this.thumb()), perP = Math.max(1, Math.floor((w - 20 + 4)/SPp)), rowsP = Math.ceil(pas.length/perP);
