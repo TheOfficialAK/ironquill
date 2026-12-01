@@ -3,6 +3,7 @@ import { phoenixFx } from './phoenixfx.js';      // the Phoenix Ember (iq-m5-353
 import { USE_POSE } from '../sim/itemuse.js';      // the pose of a thing used (iq-m5-333)
 import { drawMarks, shakeNow, kickShake } from './stature.js';      // grander casts: the floor's dimming and scars, the small shake (GR, iq-m5-308)
 import { squiresFor } from './squireview.js';
+import { grandHere, campFollowers, followerSays } from './grandcamp.js';
 import { drawKit } from './epickit.js';
 import { travellers, wearsKit, packUnder, packOver, isCaptain, captainOver } from './travelkit.js';
 import { liveryOver } from './guildlivery.js';
@@ -683,11 +684,11 @@ export class WorldView {
       if (ha > 0){ g.globalAlpha = (dead ? .5 : 1) * ha * (e.great || e.mythArt || e.bspec || e.rank === 'champion' ? .3 : 1); RG.tint(g, '#ffffff'); g.globalAlpha = dead ? Math.max(0, 1 - this.fadeOf(e)/1.2) : 1; } }
     if (e.m || e.bspec) this.monOverlay(g, e, bx, by, sc, now, dead, layers, fc, RG);
     if (e.kit && !dead) this.bossOverlay(g, e, x, y, sc, now);
-    if (!foe && !dead) this.heroOverlay(g, run, e, x, y, now);
+    if (!foe && !dead && !e.follower) this.heroOverlay(g, run, e, x, y, now);
     if (e.banner && !dead){ const px = Math.round(bx) + 7, py = Math.round(by) - 30; g.fillStyle = '#3a2a1a'; g.fillRect(px, py, 1, 12); g.fillStyle = e.banner[0]; g.fillRect(px + 1, py, 4, 3); g.fillStyle = e.banner[1]; g.fillRect(px + 1, py + 3, 3, 1); }
     if (e.carry && !dead){ g.fillStyle = '#5a3a1a'; g.fillRect(Math.round(bx) - 7, Math.round(by) - 20, 5, 6); g.fillStyle = '#f2c55e'; g.fillRect(Math.round(bx) - 6, Math.round(by) - 21, 3, 1); }
     g.restore();
-    this.unitTop(run, e, foe, dead, x, y, g, now);
+    if (!e.follower) this.unitTop(run, e, foe, dead, x, y, g, now);      /* (a camp follower never fights: no bar, view/grandcamp.js) */
   }
   /* the dungeon's name tags eased to a third while a fight is on and back after it (iq-m5-333), once a frame */
   dunNameA(run, now){ const want = run.inFight ? DUN_NAME.fight : 1, t = now || 0;
@@ -1221,17 +1222,18 @@ export class WorldView {
         if (e.anim.hit > 0){ g.globalAlpha = (dead ? .5 : 1) * Math.min(1, e.anim.hit * 5) * (e.great ? .3 : 1); for (const n of layers) sprTint(g, n, bx, by, fc < 0, sc, '#ffffff'); }
         if (e.m || e.bspec) this.monOverlay(g, e, bx, by, sc, now, dead, layers, fc);      // (a built boss: its element's tint and glow)
         if (e.kit && !dead) this.bossOverlay(g, e, x, y, sc, now);
-        if (!foe && !dead) this.heroOverlay(g, run, e, x, y, now);
+        if (!foe && !dead && !e.follower) this.heroOverlay(g, run, e, x, y, now);
         if (e.banner && !dead){ const px = Math.round(bx) + 7, py = Math.round(by) - 30;              // a small pennant on a pole, in their guild's colours
           g.fillStyle = '#3a2a1a'; g.fillRect(px, py, 1, 12); g.fillStyle = e.banner[0]; g.fillRect(px + 1, py, 4, 3); g.fillStyle = e.banner[1]; g.fillRect(px + 1, py + 3, 3, 1); }
         if (e.carry && !dead){ g.fillStyle = '#5a3a1a'; g.fillRect(Math.round(bx) - 7, Math.round(by) - 20, 5, 6); g.fillStyle = '#f2c55e'; g.fillRect(Math.round(bx) - 6, Math.round(by) - 21, 3, 1); }   // a sack of the guild's things
         g.restore();
-        this.unitTop(run, e, foe, dead, x, y, g, now);
+        if (!e.follower) this.unitTop(run, e, foe, dead, x, y, g, now);      /* (a camp follower never fights: no bar, view/grandcamp.js) */
       }, null, um);
     };
     for (const h of run.heroes) unit(h, false);
     /* each hero's squire a step behind inside the dungeon too (iq-m5-298; view only: main.js sets run.squireOf) */
-    if (run.d && run.squireOf && !run.raid && !run.home){ this.sqTrail = true; this.sqD = run.d; this.sqHold = !!run.inFight;
+    if (grandHere(run)){ for (const f of campFollowers(run)) unit(f, false); }      /* a grand dungeon's camp followers, at the way in by day and the camp by night (view/grandcamp.js, the user, 1 Dec) */
+    else if (run.d && run.squireOf && !run.raid && !run.home){ this.sqTrail = true; this.sqD = run.d; this.sqHold = !!run.inFight;
       const gq = {heroes: {}}; for (const h of run.heroes) gq.heroes[h.name] = {squire: run.squireOf(h.name)};
       for (const s of squiresFor(this, run.heroes.filter(h => h.alive && !h.downed && !h.asleep && !h.carried), gq, now, true)) unit(s, false); }
     if (run.qnpc){ const e = run.qnpc; unit(e, false); if (!e.downed){ const x0 = lerp(e, 'x'), y0 = lerp(e, 'y'), [x, y] = S(x0, y0); add(x0 + y0 + .02, () => drawNpcBar(g, x, Math.round(y - 36 + headDrop()), Math.max(0, e.hp/e.maxHp))); } }      // a captive or escort (sim/questrun.js), with their health
@@ -1546,5 +1548,6 @@ export class WorldView {
     for (const t of run.tags || []){ const [x, y] = S(t.x, t.y); this.labels.push({kind: 'tag', x, y: y - 30 - (t.lift || 0), id: t.id, text: t.name.toUpperCase(), tier: t.tier, max: t.max, busy: t.busy}); }
     for (const b of run.bubbles){ const h = run.heroes.find(q => q.id === b.id) || (run.qnpc && run.qnpc.id === b.id ? run.qnpc : null) || (run.strangers || []).find(q => q.id === b.id && q.alive); if (!h || h.downed && !h.talks) continue; const [x, y] = S(lerp(h, 'x'), lerp(h, 'y'));
       this.labels.push({kind: 'bubble', x, y: y - 38 + headDrop(), text: b.text, t: b.t, hy: h.y}); }
+    for (const b of followerSays(run)){ const [x, y] = S(lerp(b.f, 'x'), lerp(b.f, 'y')); this.labels.push({kind: 'bubble', x, y: y - 34 + headDrop(), text: b.text, t: b.t, hy: b.f.y}); }      /* a camp follower's own words (view/grandcamp.js) */
   }
 }

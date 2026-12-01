@@ -175,6 +175,7 @@ import * as EMER from './emeritus.mjs';
 import * as R3 from './r3.mjs';
 import * as R8 from './r8.mjs';      // the north's epics and elder beasts (R8)      // the Steward's spare hands, SAVE FOR THE COMPANY (R3)
 import * as SEATM from './seat.mjs';      // Moving the Seat (29 Nov design)      // Alastair in battle and the retinues (1 Dec)      // the founders' moments (1 Dec)
+import * as GCAMP from './grandcamp.mjs';      /* the camp followers in a grand dungeon (the user, 1 Dec) */
 import * as BONDS332 from './bonds332.mjs';
 import * as ROUTE333 from './route333.mjs';      // the realm map's route line laid on its road (iq-m5-333)
 import * as KIT334T from './kit334t.mjs';      // the kit refreshed: rope, antidotes, a key to its own floor (iq-m5-334t)
@@ -320,6 +321,7 @@ export function registry(o = {}){
     ['data', 'talk everywhere: every event kind has its row and its lines (iq-m5-307)', () => TH307.data()], ['data', 'everyday talk, fitted to the moment (iq-m5-307)', () => TH307.everydayData()], ['data', 'talk bank moods the engine knows (iq-m5-307)', () => TH307.bankMoodsData()],
     ['sim', 'the camp struck: nobody stands inside another (iq-m5-290)', () => SW290.strikeBodies()], ['data', 'the visual sweep\'s finds hold (iq-m5-290)', () => SW290.finds()],
     ['data', 'skill slots: set down stays free, carry fills, a chosen slot replaced (iq-m5-314)', () => SLOTS314.data()],
+    ['data', 'grand camp: the followers\' talk and the camp\'s pieces', () => GCAMP.data()], ['sim', 'grand camp: the followers at the way in by day and the camp by night, never in a fight', () => GCAMP.sim({quick})],
     ['data', 'skill slots: a fifth at level 40, a sixth at 80, locked slots shown (iq-m5-331)', () => SLOTS331.data()], ['sim', 'skill slots: six skills taken into a fight at level 85 and used (iq-m5-331)', () => SLOTS331.sim()],
     ['data', 'the founders\' moments: each founder\'s own, never on anyone else, growing at 40 and 80', () => FOUNDERS.data()], ['sim', 'the founders\' moments fire as written in a fight', () => FOUNDERS.sim()],
     ['data', 'Alastair in battle: joins every major battle once home, said beforehand, drawn; the retinues', () => EMER.data()], ['sim', 'Alastair fights beside them and never goes on the books', () => EMER.sim()],

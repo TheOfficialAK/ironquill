@@ -8,6 +8,7 @@
      Making camp                                           (a night inside, sim/dungeoncamp.js)
      71 foes slain
    Pure: cardLines(run) gives [{text, col, tip, right?}] for hud.js to wrap and draw. */
+import { guardsWatch } from '../sim/dungeoncamp.js';
 import { heatCardLine } from '../sim/heat.js';
 
 import { wxMods } from '../sim/run.js';
@@ -46,7 +47,7 @@ export function cardLines(run){
   if (run.heat && run.heat.n) out.push({text: heatCardLine(run.heat), col: 'gold', tip: run.heat.rift ? 'rift' : 'heat'});
   const wx = wxCardLine(run.weather); if (wx) out.push({text: wx, col: 'dim', tip: 'dungeonWeather'});
   const NC = run.busy && run.busy.kind === 'night' ? run.busy : run.cardBusy ? {phase: 'pitch'} : null;      /* (cardBusy: the UI audit's fullest card only) */
-  if (NC) out.push({text: NC.phase === 'sleep' ? (NC.inFight ? 'Roused in the night: a fight in the dark' : 'Asleep, one on watch; time runs faster') : NC.phase === 'strike' ? 'Packing up to go on' : 'Making camp for the night', col: 'dim', tip: 'dungeonCamp'});
+  if (NC) out.push({text: NC.phase === 'sleep' ? (NC.inFight ? 'Roused in the night: a fight in the dark' : (guardsWatch(run) ? 'Asleep, the guards on watch; time runs faster' : 'Asleep, one on watch; time runs faster')) : NC.phase === 'strike' ? 'Packing up to go on' : 'Making camp for the night', col: 'dim', tip: 'dungeonCamp'});
   out.push({text: `${run.slain || 0} ${run.slain === 1 ? 'foe' : 'foes'} slain`, col: 'faint', tip: 'dungeonSlain'});
   return out; }
 

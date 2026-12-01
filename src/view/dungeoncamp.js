@@ -8,12 +8,13 @@
 import { art } from './propart.js';
 import { faced } from '../world/catalogue.js';
 import { glow } from '../gfx/draw.js';
+import { grandPieces } from './grandcamp.js';      /* the grand camp's own pieces and the followers' bundles (the user, 1 Dec) */
 
 const nightOf = run => run && run.busy && run.busy.kind === 'night' ? run.busy : null;
 const laid = N => N.phase === 'sleep' || N.phase === 'settle' || (N.phase === 'pitch' && N.pt > 3) || (N.phase === 'strike' && N.pt < 9);
 /* the camp's 3D pieces for this frame (bedrolls, the barricade, the kit), as run.buildings entries */
-export function campBuildings(run){ const N = nightOf(run); if (!N) return [];
-  const out = [], put = (type, v, x, y) => out.push({x, y, B: art(type, v), a: 1, birds: 0});
+export function campBuildings(run){ const N = nightOf(run), out = [], put = (type, v, x, y) => out.push({x, y, B: art(type, v), a: 1, birds: 0});
+  for (const q of grandPieces(run) || []) put(q.type, q.v, q.x, q.y); if (!N) return out;
   if (laid(N)) for (const b of N.beds){ const [x, y] = b.cell, rot = b.dx > 0 ? 0 : b.dx < 0 ? 2 : b.dy > 0 ? 3 : 1; put('bedroll', faced(b.look, rot), Math.min(x, x + b.dx), Math.min(y, y + b.dy)); }
   const fx = Math.floor(N.x), fy = Math.floor(N.y);
   if (N.lit && N.phase !== 'go'){ if (N.style === 'wild'){ put('firepit', 0, fx, fy); put('firewood', 0, fx, fy + 1); put('cookpot', 0, fx + 1, fy); }      // (a ring of stones round the fire, as the camp above ground keeps from rank B)

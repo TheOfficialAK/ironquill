@@ -25,6 +25,7 @@
 
    Seeded on its own stream (run.cr), so a contract that never camps is drawn exactly as before; deterministic. The
    summary model reads the same nights (sim/away.js NIGHT_AWAY), so time away and a watched contract agree. */
+import { GUARD_CALL } from './followtalk.js';      /* the guards' call in a grand dungeon's camp (the user, 1 Dec) */
 import { noteUse } from './itemuse.js';      // each loaf and bandage kept in the contract's record (iq-m5-333)
 import { stressCamp } from './stress.js';
 import { rng, hashSeed } from './rng.js';
@@ -240,7 +241,12 @@ function bedsides(run, N){ const ok = (x, y) => groundOK(run, Math.floor(x), Mat
     for (const k of [.25, .15, .05]){ const x = hx + (N.x - hx)*k, y = hy + (N.y - hy)*k; if (free(x, y)){ b.at = [x, y]; break; } }
     if (!b.at) for (const [x, y] of [[hx, hy], [b.cx, b.cy], [b.cx + b.dx*.5, b.cy + b.dy*.5]]) if (free(x, y)){ b.at = [x, y]; break; }
     if (!b.at) b.at = [b.cx, b.cy]; } }
-function sentry(run, N){ const id = N.order[N.turn % Math.max(1, N.order.length)]; return run.heroes.find(h => h.id === id && !h.downed) || run.heroes.find(h => !h.downed && N.order.includes(h.id)) || null; }
+/* a grand dungeon's camp (the user, 1 Dec): the guild's two guards who came down with the Company keep the watch, walking
+   slow rounds of the camp (view/grandcamp.js), so no hero sits a turn and every one sleeps the night through; a night's
+   visitor is spotted by a guard, who shouts the camp awake, and the guards step back from the fight */
+export const guardsWatch = run => !!(run && run.grand && run.sprawl && !run.epic);
+export const GUARD_HEAR = .85;
+function sentry(run, N){ if (guardsWatch(run)) return null; const id = N.order[N.turn % Math.max(1, N.order.length)]; return run.heroes.find(h => h.id === id && !h.downed) || run.heroes.find(h => !h.downed && N.order.includes(h.id)) || null; }
 function lieDown(run, N, h){ const b = bedOf(N, h); h.asleep = true; h.bed = b; h.anim.work = 0; }
 function getUp(h){ h.asleep = false; h.bed = null; h.wakeAt = null; h.toBed = false; }
 /* the night, a tick at a time (sim/run.js step, outside a fight) */
@@ -259,7 +265,7 @@ export function nightStep(run, heroes, A){
     heroes.forEach((h, i) => { const b = bedOf(N, h), at = besideBed(N, b); if (Math.hypot(at[0] - h.x, at[1] - h.y) > .4){ A.move(h, at[0], at[1], .35, 1); return; } h.anim.work = i % 2 ? 'bandage' : 'light'; });
     if (N.pt > DCAMP.pitch*.35 && !N.lit){ N.lit = true; N.barred = N.bar.length > 0; supper(run, N, A, heroes); }
     if (N.pt >= DCAMP.pitch){ N.phase = 'sleep'; N.t = 0; toTheDawn(run, N); settle(run, N, A);
-      A.log(N.bar.length ? 'They pile what they can find across the doorway and lie down to sleep, one of them always on watch.' : 'They bank the light and lie down to sleep, one of them always on watch.');
+      A.log(guardsWatch(run) ? 'The guards take the watch, and the Company sleeps the night through.' : N.bar.length ? 'They pile what they can find across the doorway and lie down to sleep, one of them always on watch.' : 'They bank the light and lie down to sleep, one of them always on watch.');
       run.events.push({type: 'nightsleep'}); }
     return; }
   if (N.phase === 'sleep'){ nightTick(run, A, heroes); return; }
@@ -322,7 +328,8 @@ function wanderer(run, N, A, e, w){
   const n = run.grade >= 5 && run.cr() < .4 ? 2 : 1;
   for (let k = 0; k < n; k++){ const f = A.spawnFront(at[0] + k*.4, at[1] + k*.3, d.roomOf[Math.floor(at[1])*d.W + Math.floor(at[0])]); f.aware = true; f.wander = true; }
   N.fought = true; N.rough = true; A.log(e.line, 'bad');
-  const heard = w ? A.spot(w, 12 + Math.floor((run.grade || 1)/2), N.style === 'hall' && N.barred ? 3 : 0, ['HEARD IT', 'DOZED OFF']) : false; N.heard = heard;
+  const G = guardsWatch(run), heard = G ? run.cr() < GUARD_HEAR : w ? A.spot(w, 12 + Math.floor((run.grade || 1)/2), N.style === 'hall' && N.barred ? 3 : 0, ['HEARD IT', 'DOZED OFF']) : false; N.heard = heard;
+  if (G) A.log(heard ? run.cr.pick(GUARD_CALL.heard) : run.cr.pick(GUARD_CALL.late), 'warn');      // the guard on rounds sees it first and shouts
   N.alarmAt = run.t; for (const h of run.heroes) if (h.asleep) h.wakeAt = run.t + (heard ? .3 : 1.6 + run.cr()*1.2);
   if (w) A.say(w, heard ? run.cr.pick(['Up! Up! Something comes!', 'To arms!', 'Something in the passage! Up!']) : run.cr.pick(['What the...', 'Where did that come from...']));
 }

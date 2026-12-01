@@ -1,0 +1,129 @@
+/* The camp followers in a grand dungeon (the user, 1 Dec: "for massive dungeons, when the heroes camp inside they bring
+   along a squire and guards and their camp site should be slightly more elaborate considering the space is much bigger.
+   the other NPCs do not follow and pack up and hide at the entrance while the heroes push forward"). In a grand dungeon
+   (run.grand, a real contract's sprawling floors) the Company's squires (Treasury II's C5, h.squire) and two of the
+   guild's guards come down with it as camp followers: never in a fight, never targeted, never anywhere the party has not
+   seen and cleared. By day they keep to the floor's way in (the stair the party came down), packed up and out of sight
+   behind their bundles; when the party makes camp for the night (sim/dungeoncamp.js nightBegin) they walk up through the
+   cleared rooms to it, the guards to the doorways on watch and the squire to the gear; when the camp is struck they
+   pack up and walk back. On a new floor they come down once the stair's room is clear. The grand camp a little more
+   elaborate (campPieces): a tent or a lean-to by the dungeon's kind, a spit over the cook fire, a weapon rack, a mending
+   bench and the followers' bedrolls in a row, laid through the World Builder's placer clear of the party's beds, the
+   fire, the doorways and anything a night's camp keeps clear of.
+   View only: it reads the run and moves its own figures; nothing here touches the sim (the camp's mending, the clock
+   and fights are the sim's, unchanged), so a contract plays the same with it or without. */
+import { placer } from '../world/place.js';
+import { hashSeed } from '../sim/rng.js';
+import { SQUIRE_SPRITES, SQUIRE_LOOK } from './squireview.js';
+import { FOLLOW_SAY } from '../sim/followtalk.js';
+import { guardsWatch, nightPace, DCAMP } from '../sim/dungeoncamp.js';
+
+export const GCAMP = {on: true, guards: 2, speed: 2.4, reach: 7, repath: .8, look: 'tf_guard_b', near: 1.2, slow: .9, say: 3.6, nightSay: 110};
+/* a follower says a line of its own (FOLLOW_SAY by what is going on and who it is), picked by a hash: no random stream */
+function say(S, f, kind, salt){ if (!f) return; const L = FOLLOW_SAY[kind][f.role]; S.say.push({f, text: L[hashSeed('gcsay', f.id, kind, salt) % L.length], t: GCAMP.say}); }
+export const grandHere = run => !!(GCAMP.on && run && run.d && guardsWatch(run) && !run.scene && !run.raid && !run.home);
+const nightOf = run => run && run.busy && run.busy.kind === 'night' && !run.busy.cancelled ? run.busy : null;
+const ST = new WeakMap();
+/* the nearest awake foe within r of (x, y), or null */
+const awakeNear = (run, x, y, r) => { let best = null, bd = r; for (const f of run.foes){ if (!f.alive || f.hidden || f.kind === 'cage' || !f.aware) continue; const d = Math.hypot(f.x - x, f.y - y); if (d < bd){ bd = d; best = f; } } return best; };
+/* a foe that could reach a follower standing at (x, y): any not yet slain, awake or on ground the party has seen (a
+   sleeping one there counts: they never walk past what the party has not dealt with) */
+const foeNear = (run, x, y, r) => { const d = run.d, ex = run.explored; return run.foes.some(f => f.alive && !f.hidden && f.kind !== 'cage' && Math.hypot(f.x - x, f.y - y) < r && (f.aware || !ex || ex[Math.floor(f.y)*d.W + Math.floor(f.x)])); };      /* (one asleep behind a wall in a room nobody has seen is not a fight) */
+/* a cell they may stand on: open ground the party has seen, off a trap, a puzzle's cells, a chasm and the stairs */
+function okCell(run, i){ const d = run.d; return d.tiles[i] === 1 && !d.block[i] && !!(run.explored && run.explored[i]) && !(d.chasm && d.chasm[i]) && !(d.bridge && d.bridge[i]); }
+/* the shortest way through seen, open ground (breadth first on the floor's cells); null when there is none */
+function wayTo(run, sx, sy, tx, ty){ const d = run.d, W = d.W, s = Math.floor(sy)*W + Math.floor(sx), t = Math.floor(ty)*W + Math.floor(tx); if (s === t) return [[tx, ty]];
+  const prev = new Int32Array(W*d.H).fill(-1), q = [s]; prev[s] = s; let best = -1, bd = 3;      /* (the target itself, else the reachable cell nearest it within three paces) */
+  for (let k = 0; k < q.length; k++){ const c = q[k], cx = c % W, cy = (c / W) | 0, dd = Math.hypot(cx + .5 - tx, cy + .5 - ty); if (c === t){ best = c; break; } if (dd < bd){ bd = dd; best = c; }
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const n = (cy + dy)*W + cx + dx; if (cx + dx < 0 || cx + dx >= W || prev[n] >= 0 || !okCell(run, n)) continue; prev[n] = c; q.push(n); } }
+  if (best < 0) return null; if (best === s) return []; const out = []; for (let c = best; c !== s; c = prev[c]) out.push([(c % W) + .5, ((c / W) | 0) + .5]); out.reverse(); if (best === t) out[out.length - 1] = [tx, ty]; return out; }
+/* the floor's way in: the stair the party came down by, a step in from it, and the spots round it where they wait */
+function wayIn(run){ const d = run.d, [x, y] = d.start || [run.heroes[0].x, run.heroes[0].y], out = [], W = d.W;
+  for (let r = 1; r <= 3 && out.length < 6; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++){ if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+    const cx = Math.floor(x) + dx, cy = Math.floor(y) + dy; if (cx < 1 || cy < 1 || cx >= W - 1 || cy >= d.H - 1) continue; const i = cy*W + cx; if (d.tiles[i] === 1 && !d.block[i] && !(d.chasm && d.chasm[i])) out.push([cx + .5, cy + .5]); }
+  return {at: [x, y], spots: out.length ? out : [[x, y]]}; }
+/* who follows: each squire of the Company (run.squireOf, main.js) and the guild's two guards */
+function followersOf(run){ const out = [], sq = run.squireOf;
+  if (sq) for (const h of run.heroes){ const s = sq(h.name); if (s && s.name) out.push({id: 'gc_sq_' + h.name, name: s.name, role: 'squire', of: h.name, layers: [SQUIRE_SPRITES[hashSeed('squire', s.name) % SQUIRE_SPRITES.length]], big: SQUIRE_LOOK.scale}); }
+  for (let k = 0; k < GCAMP.guards; k++) out.push({id: 'gc_guard_' + k, name: k ? 'Corporal Wyn' : 'Sergeant Hollis', role: 'guard', layers: [GCAMP.look]});
+  return out.map(f => Object.assign(f, {extra: true, follower: true, alive: true, downed: false, hp: 1, maxHp: 1, anim: {walk: 0, work: null, atk: 0, hit: 0, cast: 0}, facing: -1, x: 0, y: 0, px: 0, py: 0})); }
+/* the grand camp's own pieces and the followers' places in it, laid once a night through the placer (clear of the
+   party's beds, the fire, the doorways and what a night's camp keeps clear of; the placer writes only its own copies) */
+const SHELTER = {wild: 'leanto', wet: 'tent', hall: 'tent'};
+export function campPlan(run, N){ const d = run.d, W = d.W, H = d.H, key = N.n + ':' + N.x + ',' + N.y; let S = ST.get(run); if (!S){ S = {floor: -1, list: followersOf(run), plan: null}; ST.set(run, S); } if (S.plan && S.plan.key === key) return S.plan;
+  const clear = new Set(), ring = (x, y, r) => { for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) clear.add((y + dy)*W + x + dx); };
+  const fx = Math.floor(N.x), fy = Math.floor(N.y); ring(fx, fy, 1);
+  for (const b of N.beds || []){ const [x, y] = b.cell; ring(x, y, 0); ring(x + b.dx, y + b.dy, 0); if (b.at) ring(Math.floor(b.at[0]), Math.floor(b.at[1]), 0); }
+  for (const m of N.mouths || []) ring(m % W, (m / W) | 0, 1);
+  for (const q of N.bar || []) ring(q.c, q.r, 0); if (N.watch) ring(Math.floor(N.watch[0]), Math.floor(N.watch[1]), 0);
+  for (const t of d.traps || []) ring(Math.floor(t.x), Math.floor(t.y), 1);
+  for (const p of d.puzzles || []) for (const c of p.cells || []) ring(c % W, (c / W) | 0, 1);
+  for (const p of d.props) if (p.solid || p.search || p.chest || p.key || p.light) clear.add(Math.floor(p.y)*W + Math.floor(p.x));
+  /* (the party's walks: from each doorway straight to the fire, kept open) */
+  for (const m of N.mouths || []){ const mx = (m % W) + .5, my = ((m / W) | 0) + .5, L = Math.ceil(Math.hypot(N.x - mx, N.y - my)); for (let k = 0; k <= L; k++) clear.add(Math.floor(my + (N.y - my)*k/L)*W + Math.floor(mx + (N.x - mx)*k/L)); }
+  const inRoom = i => d.roomOf[i] === N.room, block = new Uint8Array(W*H), used = new Uint8Array(W*H), objs = [];
+  const P = placer({W, H, tiles: d.tiles, block, used, objs, view: 'hall', open: i => d.tiles[i] === 1 && !d.block[i] && inRoom(i) && !clear.has(i) && !(d.chasm && d.chasm[i]) && !(d.bridge && d.bridge[i]) && !(d.stairs && d.stairs[i])});
+  /* the nearest free spots to (x, y) for a piece, rings outwards (no random numbers: the same camp every time) */
+  const nearPut = (type, x, y, o, max) => { for (let r = 1; r <= (max || 5); r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++){ if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const it = P.put(type, x + dx, y + dy, 0, o); if (it) return it; } return null; };
+  const style = N.style || 'hall', far = (() => { let best = null; for (const b of N.beds || []){ const dd = Math.hypot(b.cx - N.x, b.cy - N.y); if (!best || dd > best.dd) best = {b, dd}; } return best ? best.b : null; })();
+  const pieces = [], add = it => { if (it) pieces.push(it); return it; };
+  add(P.put('spit', fx + 1, fy, 0, {face: [N.x, N.y]}) || nearPut('spit', fx, fy, {face: [N.x, N.y]}, 2));      // the spit beside the cook fire, turned to it
+  const back = far ? [Math.round(far.cx + (far.cx - N.x)*.6), Math.round(far.cy + (far.cy - N.y)*.6)] : [fx - 3, fy - 3];
+  add(nearPut(SHELTER[style] || 'tent', back[0], back[1], {face: [N.x, N.y]}, 4));      // the shelter behind the beds, its open side to the fire
+  const rack = add(nearPut('weaponrack', fx + 2, fy - 2, {face: 'wall'}, 4));
+  const bench = add(nearPut('trestlebench', fx - 2, fy + 2, {face: [N.x, N.y]}, 4));      // the mending bench
+  const rolls = []; { const b0 = bench || rack || {x: fx + 2, y: fy + 2}; for (let k = 0; k < 3; k++){ const it = nearPut('bedroll', b0.x + 1 + k, b0.y + 2, {face: 0}, 3); if (!it) break; rolls.push(add(it)); } }      // the followers' bedrolls in a row
+  /* where each stands: the guards just inside a doorway each, facing out; the squire at the bench */
+  const mouths = (N.mouths || []).map(m => [(m % W) + .5, ((m / W) | 0) + .5]).sort((a, b) => Math.hypot(a[0] - N.x, a[1] - N.y) - Math.hypot(b[0] - N.x, b[1] - N.y));
+  const doors = []; for (const m of mouths) if (!doors.some(q => Math.hypot(q[0] - m[0], q[1] - m[1]) < 2.5)) doors.push(m);
+  const post = k => { const m = doors[k % Math.max(1, doors.length)] || [N.x, N.y - 3], L = Math.hypot(m[0] - N.x, m[1] - N.y) || 1, ux = (m[0] - N.x)/L, uy = (m[1] - N.y)/L;
+    let at = [m[0] - ux*1.4 + (doors.length < 2 && k ? uy*1.1 : 0), m[1] - uy*1.4 - (doors.length < 2 && k ? ux*1.1 : 0)];
+    if (!okCell(run, Math.floor(at[1])*W + Math.floor(at[0]))) at = [m[0] - ux*.8, m[1] - uy*.8]; return {at, face: [m[0] + ux*3, m[1] + uy*3]}; };
+  const work = bench ? [bench.x + .5, bench.y + 1.5] : [N.x + 1.5, N.y + 1.5];
+  /* the guards' rounds while the Company sleeps: a doorway, the fire's side, the edge of the light all round, the other doorway */
+  const edge = []; for (let k = 0; k < 8; k++){ const a = k*Math.PI/4, x = N.x + Math.cos(a)*3.6, y = N.y + Math.sin(a)*3.6, i = Math.floor(y)*W + Math.floor(x); if (inRoom(i) && okCell(run, i) && !clear.has(i)) edge.push([x, y]); }
+  const P0 = post(0), P1 = post(1), round = [P0.at, ...edge.slice(0, 4), P1.at, ...edge.slice(4), [N.x + .9, N.y + .9]];
+  const plan = {key, pieces, posts: [P0, P1], work, rolls, round}; S.plan = plan; return plan; }
+/* this frame's followers, moved by the run's time since the last frame; [] when not a grand dungeon */
+export function campFollowers(run){ if (!grandHere(run)) return [];
+  let S = ST.get(run); if (!S){ S = {floor: -1, list: followersOf(run), plan: null}; ST.set(run, S); }
+  S.say = S.say || []; const dt = Math.max(0, Math.min(1, run.t - (S.t == null ? run.t : S.t))); S.t = run.t;      /* (by the run's own clock: the same at any speed, and still while paused) */
+  if (S.floor !== run.floorIdx){ S.floor = run.floorIdx; S.door = wayIn(run); S.down = false; S.list.forEach((f, k) => { const p = S.door.at; f.x = f.px = p[0]; f.y = f.py = p[1]; f.path = null; f.tgt = null; f.home = S.door.spots[k % S.door.spots.length]; }); }
+  /* down from the stair once its room is clear of anything that could reach them */
+  if (!S.down){ const [x, y] = S.door.at; if (run.explored && run.explored[Math.floor(y)*run.d.W + Math.floor(x)] && !foeNear(run, x, y, GCAMP.reach + 2)){ S.down = true; say(S, S.list[S.list.length - 1], 'wait', run.floorIdx); } else return []; }
+  for (const b of S.say) b.t -= dt; S.say = S.say.filter(b => b.t > 0);
+  const N = nightOf(run), plan = N ? campPlan(run, N) : null, struck = N && N.phase === 'strike' && N.pt > 6;
+  const nk = N ? N.n : 0; if (N && S.nightSaid !== nk && S.list.some(f => f.anim.work)){ S.nightSaid = nk; say(S, S.list.find(f => f.anim.work), 'catch', nk); }      // the first there greets the Company
+  if (!N && S.dawnSaid !== S.nightSaid && S.nightSaid){ S.dawnSaid = S.nightSaid; say(S, S.list[0], 'dawn', S.nightSaid); }      // packing up as the Company pushes on
+  if (N && N.phase === 'sleep' && !N.inFight && Math.floor(run.t/GCAMP.nightSay) !== S.nightT){ S.nightT = Math.floor(run.t/GCAMP.nightSay); const f = S.list[hashSeed('gcn', S.nightT) % S.list.length]; if (f.anim.work) say(S, f, 'night', S.nightT); }
+  if (N && N.alarmAt != null && S.alarm !== N.alarmAt){ S.alarm = N.alarmAt; say(S, S.list.find(f => f.role === 'guard'), 'call', Math.floor(N.alarmAt)); }      // the guard on rounds shouts the camp awake
+  let g = 0; for (const f of S.list){ f.px = f.x; f.py = f.y;
+    let tgt, face = null, work = null, why;
+    const rounds = plan && !struck && f.role === 'guard' && N.phase === 'sleep' && !N.inFight && guardsWatch(run);
+    if (rounds){ const R = plan.round, k = g++, at = R[((f.ri || 0) + k*Math.floor(R.length/2)) % R.length]; if (Math.hypot(at[0] - f.x, at[1] - f.y) < .4) f.ri = (f.ri || 0) + 1;      /* (slow rounds of the camp, the two guards on opposite sides of it) */
+      tgt = R[((f.ri || 0) + k*Math.floor(R.length/2)) % R.length]; work = null; why = 'on rounds of the camp'; }
+    else if (plan && !struck){ if (f.role === 'guard'){ const P = plan.posts[g++ % 2]; tgt = P.at; face = P.face; work = null; why = 'on watch at the camp\'s doorway'; }
+      else { const k = S.list.filter(q => q.role === 'squire').indexOf(f); tgt = [plan.work[0] + k*.9, plan.work[1]]; work = N.phase === 'sleep' && !N.inFight ? 'sit' : 'mend'; why = work === 'sit' ? 'sat by the fire with the gear' : 'tending the gear'; } }
+    else { tgt = f.home; work = 'sit'; why = 'packed up and waiting at the way in'; face = [S.door.at[0], S.door.at[1] + 2]; }
+    if (!f.tgt || Math.hypot(f.tgt[0] - tgt[0], f.tgt[1] - tgt[1]) > .3 || (!f.path && (f.repT = (f.repT || 0) - dt) <= 0)){ f.tgt = tgt; f.path = wayTo(run, f.x, f.y, tgt[0], tgt[1]); f.repT = GCAMP.repath; }
+    let moved = false, held = false; const step = GCAMP.speed*dt*(rounds ? GCAMP.slow/(nightPace(run) ? DCAMP.pace : 1) : 1), F0 = awakeNear(run, f.x, f.y, 4.5);
+    if (F0 && step > 0){ let best = null, bd = Math.hypot(F0.x - f.x, F0.y - f.y);      /* an awake foe coming close (a night's visitor at the camp): they step back out of its way, across seen ground */
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]){ const x = f.x + dx*.7, y = f.y + dy*.7; if (!okCell(run, Math.floor(y)*run.d.W + Math.floor(x))) continue; const dd = Math.hypot(F0.x - x, F0.y - y); if (dd > bd){ bd = dd; best = [x, y]; } }
+      if (best){ const L = Math.hypot(best[0] - f.x, best[1] - f.y); f.x += (best[0] - f.x)/L*Math.min(L, step*1.2); f.y += (best[1] - f.y)/L*Math.min(L, step*1.2); moved = true; f.path = null; f.tgt = null; } else held = true; }
+    else if (f.path && f.path.length && step > 0){ const [nx, ny] = f.path[0], L = Math.hypot(nx - f.x, ny - f.y);
+      if (foeNear(run, nx, ny, GCAMP.reach) || run.inFight && foeNear(run, f.x, f.y, GCAMP.reach + 3)){ held = true; }      // never into a fight's reach: they wait where they are until it is done
+      else if (L <= step){ f.x = nx; f.y = ny; f.path.shift(); moved = true; } else { f.x += (nx - f.x)/L*step; f.y += (ny - f.y)/L*step; moved = true; } }
+    if (moved && Math.hypot(f.x - f.px, f.y - f.py) < 1e-4) moved = false;      /* (a step onto where it already stood is no step) */
+    if (moved){ f.anim.work = null; f.still = null; const dx = f.x - f.px, dy = f.y - f.py; f.anim.walk += Math.hypot(dx, dy)*1.6; f.facing = dx - dy >= 0 ? 1 : -1; }
+    else { const there = f.path && !f.path.length; f.still = held ? 'held back: a fight ahead' : f.path === null ? 'waiting for the way to be cleared' : why;
+      if (there || Math.hypot(tgt[0] - f.x, tgt[1] - f.y) <= GCAMP.near){ f.anim.work = work; if (face) f.facing = (face[0] - f.x) - (face[1] - f.y) >= 0 ? 1 : -1; } } }
+  return S.list; }
+/* the grand camp's own pieces for this frame (run.buildings entries, view/dungeoncamp.js campBuildings) */
+export function grandPieces(run){ if (!grandHere(run)) return null; const N = nightOf(run), S = ST.get(run);
+  if (!N || N.phase === 'go') return S && S.down && S.door ? S.door.spots.slice(3, 5).map((p, k) => ({type: k ? 'crate' : 'sacks', v: k, x: Math.floor(p[0]), y: Math.floor(p[1])})) : null;      // by day: their bundles stacked at the way in, packed up
+  if (!(N.phase === 'sleep' || N.phase === 'settle' || (N.phase === 'pitch' && N.pt > 3) || (N.phase === 'strike' && N.pt < 9))) return null;
+  return campPlan(run, N).pieces; }
+/* the followers' lines on screen now: [{f, text, t}] (view/world.js draws them as bubbles) */
+export const followerSays = run => { const S = ST.get(run); return S && S.say && grandHere(run) ? S.say : []; };
+/* for the checks: where the followers are and why */
+export const followerState = run => ST.get(run) || null;
