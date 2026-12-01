@@ -48,7 +48,8 @@ import * as WORLD from './world.js';      // (Karrowdeep's gates on the map, the
 import { gearHold } from './wear.js';
 import { applyHeat } from './heat.js';
 import { planLadder } from './ladder.js';
-import { OWN, CLIMB } from './ownhook.js';      // the heroes' own quests (sim/ownquest.js, R9)
+import { OWN, CLIMB } from './ownhook.js';
+import { crowdOf, headsOf } from './parties.js';      // parties together in a climb (R10 U6)      // the heroes' own quests (sim/ownquest.js, R9)
 
 /* ------------------------------------------------------------------ the tuning */
 export const EPIC_TUNE = {
@@ -489,13 +490,15 @@ export function epicDeepOpts(g){
   if (monsters && !monsters.champ) monsters.champ = null;
   let final = null; if (S.beast){ try { final = MON.greatBeastSpec ? MON.greatBeastSpec(S.beast, lv) : null; } catch (e) { final = null; } }
   if (!final && S.k === 'master'){ try { final = MON.bossSpec(Object.assign({}, site, {id: site.id, family: (S.boss && S.boss.fam) || site.fams[0], fams: S.boss && S.boss.fam ? [S.boss.fam].concat(site.fams) : site.fams})); if (final && S.boss && S.boss.name) final = Object.assign({}, final, {name: S.boss.name}); } catch (e) { final = null; } }
-  const NF = S.floors || 1, lts = Array.from({length: NF}, (_, i) => i % 2 ? 'sentinel' : 'gravecaller');
+  const AL = CD && CLIMB.allies ? CLIMB.allies(g, S, P.way) : null;      /* (other guilds' parties beside the Company, a wing a party on an ordinary floor, R10 U6) */
+  const NF = AL && AL.graid ? AL.allies.length + 1 : S.floors || 1, lts = Array.from({length: NF}, (_, i) => i % 2 ? 'sentinel' : 'gravecaller');
   const W = {draft: {k: 'draft', sev: .7}, flood: {k: 'flood', sev: .8}, frost: {k: 'frost', sev: .7}}[S.weather] || null;
   return {level: lv, grade, floors: NF, big: Math.max(0, Math.min(2, O.party.length - 4)), grand: 2, finalBoss: final ? final.kind : (S.k === 'master' ? GRADES[grade].final : 'gravecaller'),
     deathmark: S.k === 'master', lts: NF > 1 ? lts : null, name: S.name, site: null, ent: 0, entName: S.name,
     monsters: monsters || undefined, weather: W, bosses: final ? {final, lts: []} : null, daylight: false,
     temperament: (g.charter || {}).temperament || 'Steady', remember: Math.min(3, O.remember[O.si] || 0), survey: false, meet: null,
     where: {kind: Wh.kind, set, terrain: Wh.terrain, region: Wh.region}, pzAvoid: [], ladder: CD ? Object.assign(CD.heat ? applyHeat(planLadder({grade, floors: NF, seed, site: site.id}), CD.heat, NF, seed) : planLadder({grade, floors: NF, seed, site: site.id}), {hz: CD.hz, mods: Array.from({length: NF}, () => CD.conds && CD.conds.length ? CD.conds.slice() : null)}) : null, heat: CD ? CD.heat : null, quest: null, lantern: O.bud.light >= EPIC_TUNE.low && (P.kit || []).includes('lantern'),      // (the epic's own setting and puzzles, sim/settings.js; lanterns up, the Lightless pull their blows: sim/epicfoes.js)
+    allies: AL ? AL.allies : null, crowd: AL ? Math.min(1, crowdOf(headsOf(O.party.length, AL.allies))) : 0,      /* (a tower floor laid for a modest crowd at most: three wings of the largest crowd's floors wore three parties down by floor 2, R10 U6) */ graid: AL ? AL.graid : null, allyShort: AL ? AL.short : 0,
     epic: {id: O.id, stage: S.id, master: S.k === 'master', light: O.bud.light, kit: kitOf(P, S)}};
 }
 /* a deep has been played and settled (main.js settleRun then sim/trip.js tripBack hands it here) */

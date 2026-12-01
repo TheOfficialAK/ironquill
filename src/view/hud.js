@@ -2430,19 +2430,21 @@ export class Hud {
     const m = this.modal; m.pg = m.pg || {}; const tab = m.tab || 'renown', Bd = boards(this.guild), rows = Bd[tab] || Bd.renown, me = rows.findIndex(r => r.you), meR = Bd.renown.findIndex(r => r.you);
     panel(g, x, y, w, h, 'GUILDS OF VELLMARCH'); closeBtn(); let ly = y + 12;
     const ord = n => n + (['st', 'nd', 'rd'][(n % 10) - 1] && ![11, 12, 13].includes(n % 100) ? ['st', 'nd', 'rd'][(n % 10) - 1] : 'th');
-    ly = para(`${Bd.renown.length} guilds  ·  ${this.guild.name || DEFAULT_NAME} stands ${ord(meR + 1)} by renown${tab !== 'renown' ? (me >= 0 ? `, ${ord(me + 1)} ${tab === 'deepest' ? 'by the deepest clear' : 'by the fastest clear'}` : ', not yet on this board') : ''}`, x + 10, ly, w - 44, GOLD) + 4;
+    ly = para(`${Bd.renown.length} guilds  ·  ${this.guild.name || DEFAULT_NAME} stands ${ord(meR + 1)} by renown${tab !== 'renown' ? (me >= 0 ? `, ${ord(me + 1)} ${{deepest: 'by the deepest clear', fastest: 'by the fastest clear', spire: 'up the Spire', roots: 'down the Roots'}[tab]}` : ', not yet on this board') : ''}`, x + 10, ly, w - 44, GOLD) + 4;
     { const G = this.guild, R = G.realm, ri = rankIndex(R.rank), nx = RANKS[ri + 1], ps = nx && provingSite(ri + 1), done = ps && R.sites[ps.id] && R.sites[ps.id].clears;
       ly = para(nx ? `The guild is rank ${R.rank} with ${whole(R.renown)} renown. Rank ${nx[0]} needs ${whole(nx[1])} renown (${whole(Math.max(0, nx[1] - R.renown))} to go) and a clear of ${ps.name}, the hardest Grade ${roman(ri + 1)} site${done ? ' (done)' : ''}. Each rank opens the next grade of contracts.` : `The guild is rank ${R.rank}, the highest, with ${whole(R.renown)} renown.`, x + 10, ly, w - 20, CREAM) + 6; }
     this.tabs(g, x + 10, ly, w - 20, [['renown', 'RENOWN', 'renown'], ['deepest', 'DEEPEST', 'deepestBoard'], ['fastest', 'FASTEST', 'fastestBoard']], tab, k => { m.tab = k; m.pg.ranks = -1; }); ly += 24;
+    if (Bd.tower){ this.tabs(g, x + 10, ly, w - 20, [['spire', 'THE SPIRE', 'spireBoard'], ['roots', 'THE ROOTS', 'rootsBoard']], tab, k => { m.tab = k; m.pg.ranks = -1; }); ly += 24; }      /* (the Unending's boards once it stands, a row of their own, R10 U6) */
     // columns from the right; the name takes the rest and wraps when long
     const COLS = {renown: [['RANK', 'rank', r => r.rank], ['MEMBERS', 'members', r => String(r.heroes || 0)], ['LV', 'level', r => String(r.lv)], ['RENOWN', 'renown', r => whole(r.renown)]],      // (MEMBERS: iq-m5-218, the guild growth's G5)
       deepest: [['RANK', 'rank', r => r.rank], ['GRADE', 'grade', r => r.best ? roman(r.best) : '-'], ['CLEARS', 'contract', r => whole(r.clears || 0)]],
-      fastest: [['GRADE', 'grade', r => roman(r.best)], ['MINUTES', 'fastestBoard', r => String(r.fast)]]}[tab] || [];
+      fastest: [['GRADE', 'grade', r => roman(r.best)], ['MINUTES', 'fastestBoard', r => String(r.fast)]],
+      spire: [['SEASON', 'towerSeason', r => r.season ? String(r.season) : '-'], ['ALL TIME', 'spireBoard', r => String(r.floor)]], roots: [['SEASON', 'towerSeason', r => r.season ? String(r.season) : '-'], ['ALL TIME', 'rootsBoard', r => String(r.floor)]]}[tab] || [];
     const cx = []; { let at = x + w - 10; for (let i = COLS.length - 1; i >= 0; i--){ cx[i] = at; at -= Math.max(textWidth(COLS[i][0]), 22) + 10; } }
     const nameW = cx[0] - textWidth(COLS[0][0]) - 8 - (x + 30);
     this.tipT(g, 'GUILD', x + 22, ly, FAINT, 'left', 'rivals'); COLS.forEach(([t, tip], i) => this.tipT(g, t, cx[i], ly, FAINT, 'right', tip)); ly += 11;
     if (m.pg.ranks == null) m.pg.ranks = -1;             // first open: the page with the guild on it
-    if (!rows.length){ para('No guild has a clear to measure yet.', x + 10, ly, w - 20, FAINT); this.hits.push({x, y, w, h, fn: () => {}}); return; }
+    if (!rows.length){ para(tab === 'spire' || tab === 'roots' ? 'No guild has climbed a floor of it yet.' : 'No guild has a clear to measure yet.', x + 10, ly, w - 20, FAINT); this.hits.push({x, y, w, h, fn: () => {}}); return; }
     // the guild's own place first, then the others by how they stand with it, each keeping its place on the board (iq-m5-335h, view/guildlists.js)
     const blocks = [], SCOL = {you: GOLD, Ally: GREEN, Friendly: GREEN, Neutral: FAINT, Rival: '#ffb070', Nemesis: '#ff9a8a'};
     for (const [gk, gt, gtip, L] of guildsGroups(this.guild, rows)){ blocks.push({h: 15, title: true, draw: by => { this.tipT(g, gt, x + 10, by + 3, SCOL[gk] || FAINT, 'left', gtip); T(g, String(L.length), x + w - 10, by + 3, FAINT, 'right'); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});

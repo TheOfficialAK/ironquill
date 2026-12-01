@@ -601,6 +601,22 @@ export const TOPICS = [
     folk: L('record|The «G» went up the Unending to floor {floor}, they say. I can barely manage my own stairs.', 'warden|They say the «G» felled one of the tower\'s wardens.'),
     keeper: L('record|Floor {floor}! You will want a strong drink and a stronger bed.', 'warden|A warden felled? That calls for the good bottle.'),
     house: L('record|The Steward has written floor {floor} in the new ledger, and underlined it twice.')},
+  {id: 'climb_together', feat: ['r10-together'], where: 'town,hall,camp', w: .7,      /* a climb of several guilds: waiting in the room, on the stair together, a record shared, a rival higher (sim/waitroom.js, sim/climb.js, R10 U6) */
+    live: (g, o) => { const R = g.realm, U = R && R.unending; if (!U) return null; const E = R.epics, O = E && E.on, P = U.party;
+      if (O && String(O.id).startsWith('climb:') && P && P.allies && P.allies.length) return {k: 'with', guild: P.allies[0].name};
+      const W = ((R.together || {}).room || []).find(L => L.k === 'climb' && (L.host === 'us' || (L.ours && L.ours.company))); if (W) return {k: 'room', guild: W.host === 'us' ? W.pname || 'the others' : W.name};
+      const mine = ['spire', 'roots'].map(w => ((U.records || {})[w] || {}).you).filter(Boolean).sort((a, c) => c.floor - a.floor)[0];
+      if (mine && mine.with && mine.with.length) return {k: 'shared', guild: mine.with[0], floor: String(mine.floor)};
+      const top = ['spire', 'roots'].flatMap(w => Object.entries((U.records || {})[w] || {}).filter(([k]) => k !== 'you').map(([, r]) => r)).sort((a, c) => c.floor - a.floor)[0];
+      return top && (!mine || top.floor > mine.floor) ? {k: 'rivals', guild: top.name, floor: String(top.floor)} : null; },
+    say: L('room|eager|{guild} climb with us this time. Three stairs, one tower.', 'room|wry|We wait at the Foot for {guild}. Everyone is always late to a tower.', 'room|tense|I have never fought beside {guild}. We will learn quickly.',
+      'with|tense|{guild} took the east stair. I hope they pull their lever.', 'with|proud|Our wing and theirs met at the top of the floor, right on time.', 'with|wry|More heroes on one stair than I have seen in a tavern.', 'with|calm|Their healer patched me up without asking whose I was.',
+      'shared|proud|Floor {floor}, ours and {guild}\'s together. The stone says so.', 'shared|wry|We share the record with {guild}. They will tell it as if they carried us.',
+      'rivals|grim|{guild} are on floor {floor}. I do not like looking up at their name.', 'rivals|eager|Floor {floor} to beat. {guild} will not keep it long.'),
+    ex: L(['with|Did {guild} pull their lever?', 'The way opened. Someone did.'], ['room|Can we trust {guild} on the stair?', 'On a stair you trust whoever is beside you.'], ['shared|Who climbed higher, us or {guild}?', 'Same floor. That is rather the point.'], ['rivals|{guild} on floor {floor}?', 'For now.']),
+    folk: L('rivals|{guild} went up the tower to floor {floor}, they say.', 'shared|The «G» and {guild} climbed the Unending together, so the carters say.'),
+    keeper: L('room|Climbing with {guild}? Then you will want two of everything.', 'shared|To the «G» and {guild}, and to floor {floor}.'),
+    house: L('room|The Steward has packed for a longer climb. Three parties eat a great deal.')},
   {id: 'ascended', feat: ['r9-ascension'], where: 'town,hall,camp', w: .7,      /* Ascension from 100 (sim/ascension.js, R9): a hero at the height of their craft, one Ascended, one climbing the ranks */
     live: (g, o) => { const H = Object.entries(g.heroes || {}).filter(([, h]) => h.asc); if (!H.length) return null;
       const r = H.filter(([, h]) => (h.asc.rank || 0) >= 1); if (r.length){ const [n, h] = r.sort((a, b) => b[1].asc.rank - a[1].asc.rank)[0]; return {k: h.asc.rank >= 2 ? 'ranks' : 'ascended', who: n}; }
@@ -1586,6 +1602,7 @@ export const FEATURES = {
   'iq-m5-349': {what: 'the Guild Tourney watched live: our bouts fought again before the crowd in Highmoor\'s tiltyard, waited on at the hall and cheered in the city', topics: ['tourney_watch']},
   'iq-m5-345': {what: 'renown made visible: the guild\'s colours known in towns, heroes greeted by name, new colours learnt again, the livery in the Guild Quarter and a raid\'s marks on it', topics: ['colours_known', 'colours_new', 'colours_home']},
   'r10-climb': {what: 'A climb of the Unending: under way, the record and a warden felled', topics: ['climbing']},
+  'r10-together': {what: 'A climb of several guilds: waiting in the room, on the stair together, a record shared, a rival higher', topics: ['climb_together']},
   'r10-finale': {what: 'The finale played and the Unending risen at the Ashgate: the news fresh, then the tower standing', topics: ['unending_rose']},
   'r9-ascension': {what: 'Ascension from 100: a hero at the height of their craft, one Ascended after their own quest, one climbing the ranks', topics: ['ascended']},
   'iq-m5-346': {what: 'the Ashen Cult\'s web: its cells on the map, their schemes stopped or landed, a Herald fallen, the Ash Preacher hunted', topics: ['ash_web']},
@@ -1735,6 +1752,7 @@ export const SAMPLES = {
   packs: ['hungry', 'draughts', 'low', 'drank'].map(k => ({k})),
   unending_rose: [{k: 'new'}, {k: 'stands'}],
   climbing: [{k: 'on', way: 'the Spire', n: '3'}, {k: 'record', floor: '14'}, {k: 'warden', floor: '20'}],
+  climb_together: [{k: 'room', guild: 'Blackhorn'}, {k: 'with', guild: 'Blackhorn'}, {k: 'shared', guild: 'Blackhorn', floor: '14'}, {k: 'rivals', guild: 'Blackhorn', floor: '22'}],
   ascended: [{k: 'height', who: 'Brann'}, {k: 'ascended', who: 'Wren'}, {k: 'ranks', who: 'Odrin'}],
   ash_web: [{k: 'cell', cell: 'the Ash Camp at Redwater'}, {k: 'scheme', cell: 'the Ash Camp at Redwater'}, {k: 'landed'}, {k: 'broke', cell: 'the Ash Camp at Redwater'}, {k: 'herald'}, {k: 'preacher'}, {k: 'over'}],
   slot_open: [{k: 'five', who: 'Wren'}, {k: 'six', who: 'Wren'}, {k: 'fivem', who: 'Wren'}, {k: 'sixm', who: 'Wren'}],

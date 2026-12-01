@@ -10,6 +10,7 @@ import { titled } from './sheets.js';
 import { stickTitles } from './mustersheet.js';
 import { towerOpen, stoneLines, FOOT_ID } from '../sim/unending.js';
 import { WAYS, startsFor, climbWhy, startClimb, climbRecords, climbId } from '../sim/climb.js';
+import { hostClimb } from '../sim/waitroom.js';      // climbs of several guilds (R10 U6)
 import { epicOn, EPICS } from '../sim/epic.js';
 
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e';
@@ -28,6 +29,9 @@ export function unendingSheet(h, g, x, y, w, ht, closeBtn){
   for (const R of climbRecords(G)){ head(R.name.toUpperCase(), 'climbRecord');
     B.push(h.tb(g, R.floor ? `Highest floor reached: ${R.floor}${R.day ? `, ${onDay(R.day, G)}` : ''}. Longest climb in one go: ${R.run} floor${R.run === 1 ? '' : 's'}.` : 'Not yet climbed.', x + 14, w - 24, R.floor ? CREAM : FAINT, 4, 'climbRecord'));
     const F = startsFor(G, R.way), go = WAYS[R.way].up ? 'CLIMB' : 'GO DOWN';
+    if (R.with && R.with.length) B.push(h.tb(g, `Shared with ${R.with.length > 1 ? R.with.slice(0, -1).join(', ') + ' and ' + R.with[R.with.length - 1] : R.with[0]}, who climbed it beside the Company.`, x + 14, w - 24, DIM, 4, 'climbTogether'));
+    if (!O){ const f = F[F.length - 1]; B.push(h.tbGo(g, `With other guilds: a climb from floor ${f} posted in the waiting room, a wing a party on every floor.`, x + 14, w - 24, CREAM, 4, 'HOST A CLIMB',
+      () => { const r = hostClimb(G, R.way, f); h.note = {text: r || 'The climb is posted in the waiting room (HEROES, FINDER).', t: 0}; }, null, 'climbTogether')); }
     if (O || !atFoot){ B.push(h.tb(g, `A climb may start at floor ${F.join(', floor ')}.`, x + 14, w - 24, DIM, 4, F.length > 1 ? 'warden' : 'climb')); continue; }
     for (const f of F){ const why = climbWhy(G, R.way, f);
       B.push(h.tbGo(g, why || (f === 1 ? (WAYS[R.way].up ? 'Up the Spire from its first floor.' : 'Down into the Roots from their first floor.') : (f - 1) % 10 === 0 ? `From floor ${f}, the band its warden opened.` : `From floor ${f}, above the last landing reached.`), x + 14, w - 24, why ? FAINT : CREAM, 4, `${go} FROM FLOOR ${f}`,

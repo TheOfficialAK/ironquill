@@ -138,6 +138,7 @@ export const tripIn = T => T.start + ((T.oh || 0) + (T.hold || 0))*HOUR;
 export const tripOut = T => tripIn(T) + (T.ih || 0)*HOUR;
 export const routeLen = (q, s) => Math.max(1, plen(route(q.home, s.node)) / WALK_PX);
 function finishTrip(g, q, T, r){
+  if (T.climb) return;      /* (a climb of the Unending: settled as it set out, sim/waitroom.js climbSettle, or played beside the Company, R10 U6) */
   const R = g.realm, s = siteById(T.site), G = GRADES[s.grade], lv = avgLv(q);
   const S = Math.log(levelFactor(lv, s.level)**2) / 2, p = 1 / (1 + Math.exp(-(-.1 + 3.5*S + 1.6*q.know - .35*Math.max(0, G.floors - 3))));
   const roll = r() < p, won = T.fwon != null ? !!T.fwon : roll && !T.lost;      // (a run with a hero of the guild's in it ends as the Party Finder settled it: sim/finder.js)      // (a day in a dungeon that went badly for them beside the Company: turned back, beaten, robbed, sim/meet.js meetSettle, iq-m5-110)
@@ -292,8 +293,11 @@ export function boards(g){
   const rows = leaderboard(g), R = g.realm, L = (R.rivals ? R.rivals.list : []);
   for (const r of rows){ if (r.you){ let fast = null; for (const s of SITES){ const st = R.sites[s.id]; if (st && st.fast && s.grade === r.best && (fast == null || st.fast < fast)) fast = st.fast; } r.fast = fast; r.clears = SITES.reduce((a, s) => a + ((R.sites[s.id] || {}).clears || 0), 0); continue; }
     const q = L.find(z => z.id === r.id) || {}; r.fast = q.fast && q.fast.grade === r.best ? q.fast.min : null; r.clears = q.clears || q.kills || 0; }
+  /* the Unending's two boards (R10, U6): each guild's best floor up the Spire and down the Roots, this season and all time */
+  const UR = (R.unending && R.unending.records) || null, sn = (g.themes && g.themes.n != null) ? g.themes.n : null, tower = way => { if (!UR) return [];
+    return rows.map(r => { const c = (UR[way] || {})[r.you ? 'you' : 'q' + r.id]; return c && c.floor ? Object.assign({}, r, {floor: c.floor, season: c.sn === sn ? c.sfloor || 0 : 0, with: c.with || []}) : null; }).filter(Boolean).sort((a, b) => b.floor - a.floor || b.season - a.season || b.renown - a.renown); };
   return {renown: rows, deepest: rows.slice().sort((a, b) => (b.best || 0) - (a.best || 0) || (b.clears || 0) - (a.clears || 0) || b.renown - a.renown),
-    fastest: rows.filter(r => r.best && r.fast != null).sort((a, b) => b.best - a.best || a.fast - b.fast)};
+    fastest: rows.filter(r => r.best && r.fast != null).sort((a, b) => b.best - a.best || a.fast - b.fast), spire: tower('spire'), roots: tower('roots'), tower: !!(R.unending && R.unending.opened)};
 }
 /* ---------------------------------------------------------------- an ambush on the road (the user's point 11: "an option to
    raid or attack (making rivals)"; raiding halls stays M6)

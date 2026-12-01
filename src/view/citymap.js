@@ -59,7 +59,7 @@ import { BUILDINGS, sigBuildings, YARD_SIZE, feastAt } from '../sim/places.js';
 import { NORTH_SIGS } from '../sim/northplaces.js';      // the north's places (M6.7, iq-m5-352)
 import { districtOf, DISTRICT_BLD } from '../sim/districts.js';
 import { identityOf, buildingLook, stallLook, stallV, FITTINGS, INN_NAMES, TAV_NAMES, fitKey } from '../world/identity.js';
-import { guildPole } from './bannerart.js';
+import { guildPole, liveryCloth } from './bannerart.js';
 import { northTown, groundOf, northOwn } from './northtown.js';
 import { northLook } from './folklook.js';
 import { NORTH_WALL } from './wallart.js';      // the north's towns laid out their own way (M6.7, iq-m5-352)      // the guild's banner by its great works in a town (iq-m5-341)
@@ -263,6 +263,11 @@ export function buildCity(placeId, works){ const g = buildCitySteps(placeId, wor
 /* the layout built a stage at a time (the user's first open of a great city must never stall a phone for half a second:
    main.js steps it a few milliseconds a frame behind the arrival's cover, CityMap.builder); every stage runs exactly as
    in one go, so the layout is the same to the byte. Yields the stage just done */
+/* the guilds whose pavilions stand at the Foot of the Unending (R10 U6): those with the best climbs first, then those in a
+   climb in the waiting room, then the greatest guilds; each with its colours and emblem */
+export function footClimbers(g){ const R = g && g.realm, U = R && R.unending, L = ((R && R.rivals) || {}).list || []; if (!U) return [];
+  const best = q => Math.max(0, ...['spire', 'roots'].map(w => (((U.records || {})[w] || {})['q' + q.id] || {}).floor || 0)), room = new Set((((R.together || {}).room) || []).filter(z => z.k === 'climb').flatMap(z => [z.host, z.partner, ...(z.guests || []).map(x => x.id)]));
+  return L.filter(q => q.alive && !q.cult && q.banner).sort((a, b) => best(b) - best(a) || room.has(b.id) - room.has(a.id) || (b.renown || 0) - (a.renown || 0) || a.id - b.id).slice(0, 3).map(q => ({id: q.id, name: q.name, cols: q.banner.cols, em: q.banner.charge || 'quill'})); }
 export function* buildCitySteps(placeId, works){
   const P = placeById(placeId) || HIDDEN_PLACES.find(q => q.id === placeId) || NORTH_PLACES.find(q => q.id === placeId) || placeById('town'), kind = P.kind,      /* (a place kept back until reached, iq-m5-187: laid out the same for the tools and the realm map) */ BIG = metroOf(P), N = PLACE_SIZE[P.id] || SIZE[kind] || 60, r = rng(hashSeed('city', P.id)), wkey = worksKey(works || []);
   let W = N, H = N;      // (let: the place may grow a quarter at an edge, growTown below)
@@ -1943,7 +1948,7 @@ export function* buildCitySteps(placeId, works){
   function footTown(){ if (!campFoot) return; const F = campFoot;
     const g1 = F.spot(4, 3, true); if (g1) obj('delvemouth', g1.x, g1.y, 0);      // the Roots' stair-mouth, inside the palisade
     const gk = F.spot(10, 7, true); if (gk){ building(gk.x, gk.y, 10, 7, 'cook', {doors: 1, anySide: true}); footFurnish(gk.x, gk.y, 10, 7, 'cook'); }
-    for (let k = 0; k < 3; k++){ const gp = F.spot(6, 6, false); if (!gp) break; obj('pavilion', gp.x, gp.y, k % 4) && put('f_standard', gp.x + 5, gp.y + 5); }      // the other guilds' plots
+    for (let k = 0; k < 3; k++){ const gp = F.spot(6, 6, false); if (!gp) break; const pv = obj('pavilion', gp.x, gp.y, k % 4); if (!pv) continue; pv.climber = k; const bp = obj('bannerpole', gp.x + 4, gp.y + 4, 0) || put('f_standard', gp.x + 5, gp.y + 5); if (bp && bp.type === 'bannerpole') bp.climber = k; }      // the other guilds' plots, each in the colours of a guild that climbs the tower (view time, footClimbers; R10 U6)
     const gw = F.spot(2, 2, true); if (gw) obj('well', gw.x, gw.y, 0);
     for (const [ax, ay] of [[3, 3], [W - 5, 3]]){ const i = at(ax, ay); if (!F.taken[i] && !street[i]){ obj('privy', ax, ay, 0); obj('privy', ax + 1, ay, 0); F.taken[i] = 1; } }      // privies in the back corners
     const gs = F.spot(4, 3, false); if (gs) for (let y = gs.y; y < gs.y + 3; y++) for (let x = gs.x; x < gs.x + 4; x++) put(((x + y) % 3) ? 'icrate' : 'f_barrels', x, y);      // the stores
@@ -3290,8 +3295,8 @@ export class CityMap {
       const look = this.thingLook(o, season);      // (the season's; the Cinder Reach's things in its dark stone, iq-m5-085; a lamp put out by day, an oven cold at night: view/propart.js unlit, iq-m5-086)
       if (!artReady(o.type, o.v, cond, look) && performance.now() - t0 > budget + 3){ this.skipped = true; continue; }
       if (cond) burning.push({x: o.x + o.w/2, y: o.y + o.h/2, k: 'stall', ph: (o.x*7 + o.y*13) % 97/97});
-      const B0 = art(o.type, o.v, cond, look), B = o.guild && g && !cond ? guildPole(B0, heraldryOf(g), guildCols(g)) : B0;      // (a great work's pole flies the guild's banner, iq-m5-341)
-      buildings.push({x: o.x, y: o.y, B, a: 1, birds: cond ? 0 : o.birds || 0, baked: !o.in && !o.from && !cond && !sea && !o.guild, bob: floats.has(o) ? o : null}); }      // (bob: a boat afloat rides the water, view/waterlap.js boatBob, iq-m5-209)
+      const B0 = art(o.type, o.v, cond, look), CQ = o.climber != null && g ? footClimbers(g)[o.climber] : null, B = o.guild && g && !cond ? guildPole(B0, heraldryOf(g), guildCols(g)) : CQ ? (o.type === 'pavilion' ? liveryCloth(B0, CQ.cols) : guildPole(B0, {div: 'plain', em: CQ.em}, CQ.cols)) : B0;      // (a great work's pole flies the guild's banner, iq-m5-341; the Foot's plots a climbing guild's, R10 U6)
+      buildings.push({x: o.x, y: o.y, B, a: 1, birds: cond ? 0 : o.birds || 0, baked: !o.in && !o.from && !cond && !sea && !o.guild && o.climber == null, bob: floats.has(o) ? o : null}); }      // (bob: a boat afloat rides the water, view/waterlap.js boatBob, iq-m5-209)
     // the goods on show (iq-m5-143): on the stands of an open shop, and out in front of its door on a market day
     const showDraws = this.showGoods(g, near);
     // a happening's own things: stalls, the gallows, a circus tent (3D), flames, buckets, lanterns, flood water

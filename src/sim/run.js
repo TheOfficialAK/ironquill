@@ -318,6 +318,7 @@ export function newRun(opts){
       const h = buildHero(run, opts, Object.assign({}, p, {name: nm}), ar); h.ally = A.id; h.guild = A.name; h.allyCols = A.cols || null; if (p.sq != null) h.sq = p.sq;      /* (one of the guild's own squads in a wing, iq-m5-353) */
       if (i === 0){ h.nameTag = true; h.tag = A.name; h.tagCol = tagColOf(A.cols); } run.heroes.push(h); });
     run.allies = opts.allies.slice(0, PT.most).map(A => ({id: A.id, name: A.name, n: (A.heroes || []).length, joint: !!A.joint})); }
+  run.allyShort = opts.allyShort || 0;      /* (a Rival or raiding guild beside the Company keeps a little more than its heads' share, R10 U6) */
   run.graid = opts.graid || null; run.crowd = opts.crowd != null ? opts.crowd : run.allies ? crowdOf(run.heroes.length) : 0;      /* (the floors laid for the head count, sim/dungeon.js, iq-m5-330b) */
   run.formOn = run.heroes.some(h => h.fk);      // a higher form in the party (iq-m5-319): its always-on skills read in every blow
   run.heat = heatRun(opts.heat, opts.grade);      // the Heat dial (sim/heat.js, iq-m5-203): Fortified foes, Short rations, finer finds
@@ -797,7 +798,8 @@ function crowdFoes(run, d, idx, scale){ const cr = rng(hashSeed(run.seed, 'crowd
 function wingFloor(run, idx){ const G = run.graid, W = wingAt(run.floors, idx), prev = idx > 0 ? wingAt(run.floors, idx - 1) : null; run.wingLead = wingLead(G, run.floors, idx);
   if (prev && prev.wing > 0 && prev.wing !== W.wing){ const p = G.parties[prev.wing - 1], by = run.heroes.find(h => h.ally === (p && p.id) && h.alive && !h.downed) || run.heroes.find(h => h.ally === (p && p.id)) || leader(run);
     (run.levers || (run.levers = [])).push(prev.wing); run.events.push({type: 'lever', wing: prev.wing, by: by ? by.id : null});
-    logLine(run, `${by ? by.name : 'Someone'} hauls on the lever at the end of ${G.wings[prev.wing]}: one of the heart's locks gives with a groan of iron.`, 'gold'); }
+    logLine(run, G.climb ? `${by ? by.name : 'Someone'} hauls on the lever at the end of ${G.wings[prev.wing]}: somewhere above, a way on grinds open.` : `${by ? by.name : 'Someone'} hauls on the lever at the end of ${G.wings[prev.wing]}: one of the heart's locks gives with a groan of iron.`, 'gold'); }
+  if (W.wing === -1 && G.climb){ logLine(run, 'The stairs join again. Every party goes on to the floor\'s end together.', 'warn'); return; }
   if (W.wing === -1){ logLine(run, run.levers && run.levers.length >= 2 ? `The way into the heart stands open. Every party goes down to the master together.` : `The heart lies ahead.`, 'warn'); return; }
   if (W.first === idx){ const p = W.wing > 0 ? G.parties[W.wing - 1] : null; logLine(run, p ? `Into ${G.wings[W.wing]}: ${the(p.name)} lead the way, the rest close behind.` : `Into ${G.wings[0]}, the Company's own wing, the way down to the heart.`, 'warn'); } }
 function cellRoom(run, x, y){ return run.d.roomOf[Math.floor(y)*run.d.W + Math.floor(x)]; }
@@ -3773,7 +3775,7 @@ function finish(run){
   // nobody left standing: who comes for them (the guild settles the cost, sim/guild.js rescue)
   // falling back costs: part of the haul is dropped in the scramble out
   if (run.fellBack){ const lose = Math.floor(run.items.length*.25); for (let i = 0; i < lose; i++){ const it = run.items.splice(Math.floor(run.r()*run.items.length), 1)[0]; const q = takeGems(it); if (q.length) (run.gemsBack || (run.gemsBack = [])).push(...q); }      /* a dropped piece's gems kept (iq-m5-353) */ run.gold = Math.round(run.gold*.8); logLine(run, 'In the scramble out, part of the haul is left behind.'); }
-  if (run.allies && run.gold > 0){ const cut = Math.round(run.gold*allyCut(run.heroes)); if (cut > 0){ run.gold -= cut; run.allyGold = cut; logLine(run, `The parties beside the Company take their share of what was found, by heads: ${cut} gold.`); } }      /* (iq-m5-330b, sim/parties.js) */
+  if (run.allies && run.gold > 0){ const cut = Math.round(run.gold*Math.min(PT.cutMax, allyCut(run.heroes) + (run.allyShort || 0))); if (cut > 0){ run.gold -= cut; run.allyGold = cut; logLine(run, run.allyShort ? `The parties beside the Company take their share of what was found, and a little more than their heads': ${cut} gold.` : `The parties beside the Company take their share of what was found, by heads: ${cut} gold.`); } }      /* (iq-m5-330b, sim/parties.js) */
   if (run.meet) meetEnd(run, mApi(run));      // others in the dungeon: the finds split, the beaten carried out (sim/meet.js, iq-m5-110); after a fall back's loss, so their share is of what came out (iq-m5-318)
   if (run.allDown) logLine(run, run.rival && run.rival.name ? `Lantern light and voices: heroes of ${run.rival.name} have found them.` : 'Hours pass. Then lantern light and voices: someone has come for them.', 'warn');
   run.result = {used: run.ilog ? JSON.parse(JSON.stringify(run.ilog)) : null, left: Object.assign({}, run.supplies), setGot: run.setGot || null, won: run.state === 'won', floors: run.floorIdx + 1, slain: run.slain, gold: run.gold, items: run.items.slice(), upgrades: run.upgrades, time: run.t,

@@ -32,6 +32,7 @@ export async function play(o = {}){
     const run = RU.newRun(Object.assign({seed: T.seed, heard: [], know: {}, growth: {}, guild: gs}, opts)); run.ropts = opts; let k = 0;
     while (!run.result && k++ < 400000){ RU.step(run); if (run.door && run.state === 'run' && !run.doorPick) run.doorPick = 'in'; }
     if (!run.result) rec.faults.push(`a deep (${opts.name}) never ended`);
+    if (run.allies){ rec.allied = (rec.allied || 0) + 1; rec.heads = run.heroes.length; rec.wings = (rec.wings || 0) + (run.levers || []).length; rec.allyGold = (rec.allyGold || 0) + (run.allyGold || 0); }
     H.tickHall(g, run.t, T.party); G.settle(g, run); EP.epicAfterDeep(g, run); rec.deeps++; rec.deepT += run.t;
     if (!run.result.won){ rec.wipes++; if (process.env.EPLOG) console.log((run.log || []).slice(-25).map(l => l.text || l[0] || l).join('\n'), '\nHEROES', run.heroes.map(h => `${h.name}:${h.cls}:${h.lv}:${h.downed ? 'D' : Math.round(h.hp)}`).join(' '), '\nFOES', run.foes.filter(f => f.alive).map(f => `${f.name}:${Math.round(f.hp)}/${Math.round(f.maxHp)}`).slice(0, 10).join(' ')); } log.push(`  deep ${opts.name}: ${run.result.won ? 'won' : 'lost'} in ${Math.round(run.t/60)} min (floors ${run.result.floors})`); };
   const advance = secs => { const before = g.realm.trip && g.realm.trip.phase; P.hooks.fits = null;
@@ -49,7 +50,10 @@ export async function play(o = {}){
   for (let d = 0; d < 400 && !EP.inSeason(g, id); d++) g.clock += RE.DAY;
   const why = EP.epicReady(g, id); if (why.length){ for (let h = 0; h < 72 && EP.epicReady(g, id).length; h++) advance(RE.HOUR); }
   let said;
-  if (CLB){ g.realm.trip = {phase: 'home', place: CLB.U.FOOT_ID, party: C.members.slice(), carry: [], arrived: g.clock, restUntil: g.clock, readyAt: g.clock, why: 'rests at the Foot'}; said = CLB.mod.startClimb(g, CLB.way, CLB.from) || 'climbing'; }
+  if (CLB){ g.realm.trip = {phase: 'home', place: CLB.U.FOOT_ID, party: C.members.slice(), carry: [], arrived: g.clock, restUntil: g.clock, readyAt: g.clock, why: 'rests at the Foot'};
+    if (process.env.TOGETHER){ const WR = await imp('src/sim/waitroom.js'); for (const q of (g.realm.rivals || {}).list || []) for (const h of q.heroes || []) h.lv = lv;      /* (with other guilds beside the Company, R10 U6: TOGETHER=1, or 2 for two of them) */
+      said = WR.hostClimb(g, CLB.way, CLB.from) || 'hosted'; if (process.env.TOGETHER === '2'){ const L = (g.realm.together.room || []).find(z => z.k === 'climb'), c = L && WR.inviteChoices(g, L.n)[0]; if (c) log.push('invite: ' + (WR.invite(g, L.n, c.id) || c.name)); } }
+    else said = CLB.mod.startClimb(g, CLB.way, CLB.from) || 'climbing'; }
   else said = EP.answerEpic(g, true, id); log.push('take it on: ' + said);
 
   E.watching = true;
@@ -88,6 +92,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href){
   const [id, seed, n, f, lv] = process.argv.slice(2);
   const t0 = Date.now(), R = await play({id: id || 'karrow', seed: +seed || 4100, n: +n || 4, founders: f !== '0', level: lv ? +lv : null, leave: process.env.LEAVE === '1', upto: +process.env.UPTO || 12, from: +process.env.FROM || 1});
   if (R.rec.climb) console.log('climb', JSON.stringify(R.rec.climb));
+  if (R.rec.allied) console.log('together', JSON.stringify({floors: R.rec.allied, heads: R.rec.heads, levers: R.rec.wings, allyGold: R.rec.allyGold}));
   for (const l of R.log) console.log(l);
   const r = R.rec; console.log(`done ${r.done}, came out at ${r.end}; ${r.deeps} deeps, ${r.wipes} wipes; ${Math.round(r.hours)} game hours (${Math.round(r.realMin)} min at 1x)`);
   for (const s of r.stages) console.log(`  ${s.name}: ${s.min} clock min`);
