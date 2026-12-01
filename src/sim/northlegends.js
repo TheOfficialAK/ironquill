@@ -63,7 +63,7 @@ export const NORTH_LEGENDS = [
   ['lh-oldsong', 'leafhame', 'The song the tree remembers', 'the oldest tree in Leafhame remembers a song nobody alive can sing, and on midsummer night it sings it back', 'night', null, 'curio',
     ['A sung leaf of the old tree', 'feather', ['#8aba4a', '#d8c040'], 'A leaf that has stayed green and soft for years, its veins faintly gold.'],
     'On midsummer night the old tree hums, and the tree-singers answer it; at dawn a leaf falls into {hero}\'s hand, green and soft, its veins faintly gold.', 'The old tree hums because bees nest in its hollow, very many of them.', 'The old tree sings. The tree-singers all stop, and one of them weeps, and says it is a song her grandmother sang, and that she had never told anyone.'],
-  ['ww-milestone', 'woodwards', 'The milestone that moves', 'there is a milestone on the Weald Road that is never where the last traveller left it, and it always points somewhere new', 'road', 'woods', 'way', null,
+  ['ww-milestone', 'woodwards', 'The milestone that moves', 'there is a milestone on the Weald Road that is never where the last traveller saw it, and it always points somewhere new', 'road', 'woods', 'way', null,
     'Down the Weald Road {hero} finds the milestone turned from the road, pointing into the trees; along a deer track, a hidden way into {site}.', 'The milestone moves because the wardens keep knocking it over with the cart and putting it back wrong.', 'The milestone is where it always was. The road has moved.'],
   // the Shatter
   ['sf-firststar', 'starfall', 'The first star', 'the first star that fell on the Shatter is still in the crater, and it is still warm', 'road', 'ruin', 'relic', null,

@@ -118,7 +118,9 @@ import { fullHeight } from './view/screenfit.js';
 import { WAR, newWar, warStep, sampleForce } from './sim/war.js';      // the Ashfall War (AW2, AW3)
 import { WarView } from './view/warview.js';
 import { warChip } from './view/warhud.js';
-import { warOn, ashfallEnd } from './sim/ashfall.js';      // the Ashfall War in the game (AW5)      // the whole screen, to its foot (iq-m5-113)
+import { warOn, ashfallEnd } from './sim/ashfall.js';
+import { FV, openFinale, finaleFrame, finaleDown, finaleUp } from './view/finale.js';      // the finale (R10, FN-U1)
+import { finaleDue, finaleSnap, fixFinale } from './sim/finale.js';      // the Ashfall War in the game (AW5)      // the whole screen, to its foot (iq-m5-113)
 startDone('books');      // the game's code has loaded (src/boot.js painted the start page while it did)
 readServerClock();      // the server's time, read once while the art and fonts load (src/net/servertime.js; restore waits for it, briefly)
 
@@ -806,6 +808,8 @@ function frameBody(now){
   if (catchUp){ hud.guild = guild; hud.catchUp = catchUp; hud.tick(dt); ug.clearRect(0, 0, ui.width, ui.height); hud.draw(ug, run, ui.width, ui.height, safeTop, speed, cloud);
     ctx.fillStyle = '#07060a'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.imageSmoothingEnabled = false; ctx.drawImage(ui, 0, 0, ui.width * dev.us, ui.height * dev.us);
     requestAnimationFrame(frame); return; }
+  if (FV.on){ dev.bottom = hud.bottom || 0; soundFrame({start: true, guild, saver: false}); finaleFrame(ctx, ug, dev, dt); if (!FV.on) finaleDone(); requestAnimationFrame(frame); return; }      // the finale: time stands still while it plays (R10, FN-U1)
+  if (finaleDue(guild) && !hud.war && !hud.watchScene && !(live() && hud.mode === 'run' && !(run && run.result)) && !hud.deciding) startFinale(false);      // at the next quiet moment (U2 A)
   hallTime();
   // paused (speed 0 in the header's speed box; the user's point 7): the whole game stands still, not only the clock: the
   // scenes' people, carts, animals, bubbles, effects, clouds, weather and fire are drawn frozen at the moment of pausing.
@@ -849,6 +853,7 @@ function frameBody(now){
   const s = sceneScale(mode, dt), k = s / dev.us; fitWorld(s); dev.s = s;
   if (mode !== 'hall' && raidAgain){ raidAgain = null; raidRun = null; hud.raidAgain = null; }      // a replay ends when the hall is left (iq-m5-136)
   if (!warWatch && warOn(guild) && !catchUp){ warWatch = liveWar(); hud.warShown = true; }
+  if (warWatch && warWatch.replay && (hud.warShown === false || (warWatch.W.over && (warWatch.overAt = warWatch.overAt || performance.now()) && performance.now() - warWatch.overAt > 8000))){ warWatch = null; hud.warShown = false; }      // the war watched again ends with its battle (R10)
   hud.war = warWatch && hud.warShown !== false ? warWatch : null;
   if (hud.war){ warFrame(vdt*speed); hud.tagHits = []; }      // the Ashfall War watched (AW2 to AW4, sim/war.js, view/warview.js)
   else if (mode === 'hall'){                                       // the hall: the heroes at home, in the rooms you have built
@@ -947,6 +952,12 @@ function paceAfter(mode){
 }
 /* a frame of the start page: the account's state, time away settled step by step (its share of the bar), the card from
    the save as it stands; nothing of the game is drawn behind it, and the game's clock waits */
+/* the finale (R10, FN-U1): the screen as it was held for its first beat; a replay from the Hall of Fame shows the guild as it
+   was that day (sim/finale.js finaleSnap) */
+function startFinale(replay){ const F = fixFinale(guild), snap = replay ? F && F.snap : finaleSnap(guild, startSummary(guild)); if (!snap) return false;
+  let shot = null; try { shot = document.createElement('canvas'); shot.width = canvas.width; shot.height = canvas.height; shot.getContext('2d').drawImage(canvas, 0, 0); } catch (e) { shot = null; }
+  openFinale(snap, replay, shot, guild); hud.modal = null; return true; }
+function finaleDone(){ if (!FV.replay) saveGuild(); hud.open({k: 'realm'}); }
 function startFrame(dt, now){
   if (!START.test) START.saves = {cur: saveSummary(guild), other: guild.other || null, go: swapGuilds};      // (iq-m5-223) the two saves on the start page
   if (!START.test) START.gate = cloud.gate ? {on: true, hold: cloud.holdWord, mode: cloud.mode, busy: cloud.mode === 'connecting' || !!cloud.signingIn, signingIn: !!cloud.signingIn, error: cloud.lastError || '', signIn: () => cloud.signIn(), retry: () => cloud.retry()} : null;
@@ -1048,6 +1059,7 @@ const focus = {};               // the last pinch's centre, per mode: the releas
 let holdT = 0;
 function press(ev){
   if (!SV.lock && !SV.released) keepAwake();      // the first touch, the start page's too, holds the screen awake (iq-m5-297)
+  if (FV.on){ finaleDown(ev.clientX * dev.dpr / dev.us, ev.clientY * dev.dpr / dev.us); try { canvas.setPointerCapture(ev.pointerId); } catch (e) {} ev.preventDefault(); return; }      // the finale's SKIP (R10)
   if (START.on){ const hx = ev.clientX * dev.dpr / dev.us, hy = ev.clientY * dev.dpr / dev.us; if (holdDown(hx, hy)){ try { canvas.setPointerCapture(ev.pointerId); } catch (e) {} ev.preventDefault(); return; } }      // (iq-m5-223) the hold that confirms a new game or a switch
   if (!START.on && (touched(performance.now()) || SV.swallow)){ ev.preventDefault(); return; }      // a touch on the screensaver wakes the screen and does nothing else (iq-m5-203)
   if (!START.on && hud.holdDown(ev.clientX * dev.dpr / dev.us, ev.clientY * dev.dpr / dev.us)){ try { canvas.setPointerCapture(ev.pointerId); } catch (e) {} pts.delete(ev.pointerId); drag = null; ev.preventDefault(); return; }      /* (iq-m5-280) a button held to confirm: DISMISS on a hero's page */
@@ -1086,9 +1098,10 @@ function move(ev){
   if (drag.moved > 6 && hud.followSquad && hud.modal && hud.modal.k === 'realm') hud.followSquad = null;      // and of the squad
 }
 /* a finger the browser took over (a system gesture): forget it, and end any pinch */
-function cancel(ev){ if (START.on) holdUp(); else hud.holdUp(); clearTimeout(holdT); if (drag && drag.scroll) hud.scrollFling(); pts.delete(ev.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) drag = null; }
+function cancel(ev){ finaleUp(); if (START.on) holdUp(); else hud.holdUp(); clearTimeout(holdT); if (drag && drag.scroll) hud.scrollFling(); pts.delete(ev.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) drag = null; }
 function tap(ev){
   if (SV.swallow){ SV.swallow = false; pts.clear(); pinch = null; drag = null; ev.preventDefault(); return; }      // the touch that woke the screen
+  if (FV.on){ finaleUp(); pts.clear(); pinch = null; drag = null; ev.preventDefault(); return; }
   if (START.on && holdUp()){ pts.delete(ev.pointerId); ev.preventDefault(); return; }      // (lifted: the hold ends; held long enough, it already went)
   if (!START.on && hud.holdUp()){ pts.delete(ev.pointerId); drag = null; ev.preventDefault(); return; }      /* (lifted: the hold ends; held long enough, it already went, iq-m5-280) */
   if (START.on){ pts.delete(ev.pointerId); pinch = null; drag = null; const t = ev.changedTouches ? ev.changedTouches[0] : ev, x = t.clientX * dev.dpr / dev.us, y = t.clientY * dev.dpr / dev.us;      // the start page: its buttons only
@@ -1174,6 +1187,10 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
     if (I.worth){ hud.npc = {id}; if (next) hall.cam = [w.x, w.y]; } else { hud.npc = null; w.nameUntil = now + 3.5; } };
   hud.onWatchBeyond = e => watchBeyond(e);
   hud.onWatchBoss = e => watchBoss(e);
+  hud.onFinale = () => startFinale(true);
+  hud.onWarAgain = () => { const L = ((guild.realm.ashfall || {}).last) || {}, Rc = L.rec; if (!Rc || warOn(guild)) return false; const W = newWar(Rc.seed, Rc.inputs, Rc.mem, {}); W.replay = (Rc.cards || []).slice();
+    warWatch = {W, view: new WarView(), cam: [W.F.W/2, W.F.lines[0].posts[1].y], z: .6, acc: 0, live: false, hold: true, replay: true}; hud.modal = null; hud.tabTo && hud.tabTo('company'); hud.warShown = true; return true; };      // WATCH THE WAR AGAIN (R10)      // the Hall of Fame's THE UNENDING: WATCH AGAIN (R10)
+  hud.onTower = () => { hud.open({k: 'realm'}); };      // GO TO THE TOWER (FN-U2 takes the Company there)
   hud.onWatchBout = id => watchBout(id);      // a bout of the Guild Tourney from its feed line: live while fought, else again (iq-m5-349)      // a boss fight watched again from the HUNTS board (iq-m5-330)
   hud.onWatchRaid = at => watchRaid(at);
   // the version as a button (iq-m5-241, view/update.js): a newer build saved into, then reloaded; never while time away

@@ -581,6 +581,14 @@ export const TOPICS = [
     keeper: L('five|You look like someone with a new trick up the sleeve.', 'six|Six tricks, I hear. Don\'t practise them in here.'),
     house: L('five|The Steward has written a new line beside {who}\'s name in his book.', 'six|The training yard is booked for {who} all week.')},
 
+  {id: 'unending_rose', feat: ['r10-finale'], where: 'town,hall,camp', w: .8,      /* the finale played and the Unending risen at the Ashgate (sim/finale.js, R10 FN-U1) */
+    live: (g, o) => { const F = g.realm && g.realm.finale; if (!F || !F.seen) return null; const d = (g.clock || 0)/1200 - F.seen; return {k: d < 6 ? 'new' : 'stands'}; },
+    say: L('new|tense|Did you feel it? The ground at the Ashgate moved.', 'new|awed|A tower. Out of the Ashgate. Into the clouds.', 'new|wry|We finish the realm\'s whole story and it hands us a staircase.', 'new|proud|Every mark met. Every one. Say it again.',
+      'stands|calm|You can see the spire from the passes on a clear day now.', 'stands|eager|Somebody has to climb that thing first. Might as well be us.', 'stands|grim|The roots go down into the Hollow. I do not like what breathes down there.', 'stands|wry|Endless, they call it. Everything ends. Probably.'),
+    ex: L(['new|Is it true? A tower at the Ashgate?', 'True. Up into the sky, and down into the dark.'], ['stands|How high does it go?', 'Nobody knows. That is rather the point.'], ['stands|Spire or roots, if you had to?', 'Up. I have had enough of the dark for one lifetime.']),
+    folk: L('new|They say a tower came up out of the mountain at the Ashgate, all in one night.', 'stands|Guilds from all over are making for the Ashgate now. The tower, they say.', 'new|The beacons were lit from here to the hall. My grandmother cried.'),
+    keeper: L('new|A tower at the Ashgate! Every road will run past my door now.', 'stands|Climbers in every week now. They all want to talk about floors.'),
+    house: L('new|The Steward opened the old wine for the guild tonight.', 'stands|The Steward has begun a new ledger. He has titled it The Unending.')},
   {id: 'ascended', feat: ['r9-ascension'], where: 'town,hall,camp', w: .7,      /* Ascension from 100 (sim/ascension.js, R9): a hero at the height of their craft, one Ascended, one climbing the ranks */
     live: (g, o) => { const H = Object.entries(g.heroes || {}).filter(([, h]) => h.asc); if (!H.length) return null;
       const r = H.filter(([, h]) => (h.asc.rank || 0) >= 1); if (r.length){ const [n, h] = r.sort((a, b) => b[1].asc.rank - a[1].asc.rank)[0]; return {k: h.asc.rank >= 2 ? 'ranks' : 'ascended', who: n}; }
@@ -1565,6 +1573,7 @@ export const FEATURES = {
   'ashfall-war': {what: 'the Ashfall War: Ashgrave\'s host gathering, the march on Highmoor, a war lost and a war won', topics: ['ashfall']},
   'iq-m5-349': {what: 'the Guild Tourney watched live: our bouts fought again before the crowd in Highmoor\'s tiltyard, waited on at the hall and cheered in the city', topics: ['tourney_watch']},
   'iq-m5-345': {what: 'renown made visible: the guild\'s colours known in towns, heroes greeted by name, new colours learnt again, the livery in the Guild Quarter and a raid\'s marks on it', topics: ['colours_known', 'colours_new', 'colours_home']},
+  'r10-finale': {what: 'The finale played and the Unending risen at the Ashgate: the news fresh, then the tower standing', topics: ['unending_rose']},
   'r9-ascension': {what: 'Ascension from 100: a hero at the height of their craft, one Ascended after their own quest, one climbing the ranks', topics: ['ascended']},
   'iq-m5-346': {what: 'the Ashen Cult\'s web: its cells on the map, their schemes stopped or landed, a Herald fallen, the Ash Preacher hunted', topics: ['ash_web']},
   'iq-m5-337a': {what: 'other guilds\' calls in one place, the Steward answering them, and hostile guilds raiding the hall together', topics: ['joint_raid', 'steward_calls', 'calls_board', 'open_call', 'steward_joined', 'joint_raid_after']},
@@ -1711,6 +1720,7 @@ export const SAMPLES = {
   patrol_watch: [{}], patrol_morning: [{}], patrol_afternoon: [{}], patrol_evening: [{}], patrol_cold: [{}], patrol_night: [{}], patrol_wet: [{}], patrol_raid: [{}], patrol_build: [{}],      // (the guild's guards, iq-m5-336a)
   bonds_grown: ['squad', 'home', 'run', 'cold'].map(k => ({k, a: 'Wren', b: 'Odrin'})).concat(['squadm', 'homem', 'runm', 'coldm'].map(k => ({k, who: 'Odrin'}))),
   packs: ['hungry', 'draughts', 'low', 'drank'].map(k => ({k})),
+  unending_rose: [{k: 'new'}, {k: 'stands'}],
   ascended: [{k: 'height', who: 'Brann'}, {k: 'ascended', who: 'Wren'}, {k: 'ranks', who: 'Odrin'}],
   ash_web: [{k: 'cell', cell: 'the Ash Camp at Redwater'}, {k: 'scheme', cell: 'the Ash Camp at Redwater'}, {k: 'landed'}, {k: 'broke', cell: 'the Ash Camp at Redwater'}, {k: 'herald'}, {k: 'preacher'}, {k: 'over'}],
   slot_open: [{k: 'five', who: 'Wren'}, {k: 'six', who: 'Wren'}, {k: 'fivem', who: 'Wren'}, {k: 'sixm', who: 'Wren'}],

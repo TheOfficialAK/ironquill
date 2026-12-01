@@ -190,7 +190,7 @@ AS8 | The echo at Ascension X and Dynasty's hooks | docs/designs/ascension-desig
 
 ## The finale and the Unending (finale-design.html, signed off 13 Nov)
 
-FN-U1 | The finale cutscene, skip and replay, THE UNENDING page, the start page's spire | docs/designs/finale-design.html | missing | no cutscene in src | finale (roadmap step 6)
+FN-U1 | The finale cutscene, skip and replay, THE UNENDING page, the start page's spire | docs/designs/finale-design.html | built | src/sim/finale.js, src/view/finale.js, finaleart.js, finalemodels.js; the war's record kept and replayed (sim/ashfall.js A.last.rec); tools/police/finale_r10.mjs; tools/shotsR10.cjs | R10 (work-r10-finale)
 FN-U2 | The tower and the Foot, its keepers, the record stone, the Charter switch | docs/designs/finale-design.html | missing | not in src | finale (roadmap step 6)
 FN-U3 | The climb: floors as contracts, budgets, records, time away holding it | docs/designs/finale-design.html | missing | not in src | finale (roadmap step 6)
 FN-U4 | The Spire, bands one to five | docs/designs/finale-design.html | missing | not in src | finale (roadmap step 6)
@@ -206,7 +206,7 @@ AW1 | The reference prompts and the war field before Highmoor | docs/designs/war
 AW2 | The mass battle: companies, morale, lines, engines, waves | docs/designs/war-design.html | built | origin/work-war-ashfall b241e5ef | iq-m5-345
 AW3 | Ashgrave in parts, then the Unbound | docs/designs/war-design.html | built | origin/work-war-ashfall b241e5ef, c9d2d5ae, 939883ad | iq-m5-345
 AW4 | Your hand and the watching: council, lull and strike cards, the war's screen, sound, talk | docs/designs/war-design.html | built | origin/work-war-ashfall a636f997, 1d6688df (src/view/warhud.js there) | iq-m5-345
-AW5 | Win and loss, rewards, the Hall of Fame, the finale linked in, the checks | docs/designs/war-design.html | partly | origin/work-war-ashfall 7b9f7de0; the finale link waits on FN-U1 | iq-m5-345
+AW5 | Win and loss, rewards, the Hall of Fame, the finale linked in, the checks | docs/designs/war-design.html | built | origin/work-war-ashfall 7b9f7de0; the finale linked in on work-r10-finale (the war the last mark, its record replayed from the Hall of Fame) | iq-m5-345
 AW6 | W9: the elder beasts made massive, the lesser a little larger | docs/designs/war-design.html | built | measured 30 Nov: the elder beasts already stand about four times a person's height, the lesser about three, which is W9's "three to four times"; no redraw, accepted on the user's standing word | iq-m5-345
 AW-XP | Grades VIII to X a tenth harder with double XP (the user, 30 Nov) | docs/designs/war-design.html | built | origin/work-war-ashfall efb896e5 | iq-m5-345
 AW-SYL | Since you left: one line per squad (the user, 30 Nov) | docs/checkpoint.md | built | origin/work-war-ashfall 43c94e9e | iq-m5-345
