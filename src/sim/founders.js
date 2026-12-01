@@ -11,21 +11,21 @@ export const FM_ON = {on: true};      /* off only for a tool's before and after 
 /* each founder's moment: its key (icons, effects, tips), name, the line for each tier (I from the start, II at 40, III at 80) */
 export const MOMENTS = {
   Wren: {key: 'hawk', name: 'The Hawk\'s Eye', tiers: [
-    'Mira, her hawk, flies ahead: the next room\'s foes show on the floor map before the party goes in. In a fight Mira stoops on the most dangerous foe and marks it for the whole party. Once a fight, the Saving Shot: an arrow that pins a foe about to down a friend, and the blow never lands.',
+    'Mira, her hawk, scouts ahead: the next room\'s foes show on the floor map before the party goes in. In a fight Mira stoops on the party\'s chosen target, which takes 4% more harm from everyone for 6 seconds. The Saving Shot, once a fight: when a blow would down a friend within 10 paces and in her sight, her arrow pins the attacker for 1 second (0.4 for a master or great beast) and the blow never lands.',
     'The Saving Shot twice a fight.',
-    'Last Light: while Wren is the last one standing, every arrow she looses is a critical until a friend rises.']},
+    'Last Light: while Wren is the last of the Company standing, every arrow she looses is a critical, until a friend gets up.']},
   Odrin: {key: 'lore', name: 'Old Lore', tiers: [
-    'Reading the Master: at a master\'s door he reads it, and one of its ways shows on the lair door\'s card before the fight. The Word that Opens: once a floor a rune door, a ward or a riddle opens to his word, no dice.',
-    'The party strikes a little harder at any family whose Bestiary chapter is complete.',
-    'Once a fight he unravels a master\'s great rite as it is cast.']},
+    'Reading the Master: at a master\'s lair door, one of its ways shows on the door\'s card before you choose. The Word that Opens: once a floor, a rune door, a warded seal or a riddle opens to his word with no roll.',
+    'The party deals 5% more harm to any family whose Bestiary chapter is complete.',
+    'Once a fight, when a master within 14 paces begins its great rite, he breaks it off before it lands.']},
   Brynja: {key: 'unbroken', name: 'Unbroken', tiers: [
-    'Once a floor, a blow that would down her does not: she rises with a roar and a red shockwave that throws the foes round her back, and fights on a few seconds on a sliver of health. War-Song: while she rages, friends near her strike harder.',
-    'Unbroken once a fight, not once a floor.',
-    'When she is downed all the same, the friends who see it surge in fury for a short while.']},
+    'Once a floor, a blow that would down her leaves her on 5% of her health instead, and she cannot be downed for 1.5 seconds; a shockwave stuns foes within 2.5 paces for 0.8 seconds (0.2 for a master or great beast) and throws them back a pace. War-Song: while she rages, friends within 4 paces deal 3% more harm.',
+    'Unbroken once a fight instead of once a floor.',
+    'If she is downed all the same, every friend within 8 paces who sees it deals 6% more harm for 6 seconds.']},
   Brann: {key: 'call', name: 'The Guild Master\'s Call', tiers: [
-    'Once a fight, when the line breaks, he raises his sword and calls: every shaken friend steadies at once and the party takes a moment\'s ward. (His Rallying Voice stays as it was.)',
-    'The Call reaches allied parties fighting beside the Company too, and the ward is stronger.',
-    'None Fall Today: for a few seconds after the Call, no friend near him can be downed. A golden banner of light rises behind him.']}};
+    'Once a fight, when two of the party fall below a third of their health (or one, if a friend is shaken, down or the line is falling back), he raises his sword and calls: every friend within 7 paces is steadied if shaken and gets a ward, a shield that soaks harm worth 4% of their health, for 4 seconds. His Rallying Voice works alongside it as before.',
+    'The Call also reaches allied parties fighting beside the Company, and the ward soaks 6% of their health.',
+    'None Fall Today: for 3 seconds after the Call, no friend within 6 paces can be downed. A golden banner of light rises behind him.']}};
 export const FOUNDER_NAMES = Object.keys(MOMENTS);
 export const FM_LV = [40, 80];
 /* the numbers, all small (the user: every effect small and capped) */
