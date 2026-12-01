@@ -14,7 +14,7 @@ export const UNEND = {site: 'ashgate', node: 's20', foot: {x: 858, y: 2238}, riv
 export const FOOT_ID = 'unfoot';
 export function footPlace(day){ return {id: FOOT_ID, name: 'The Foot of the Unending', region: 'vellmarch', node: UNEND.node, x: UNEND.foot.x, y: UNEND.foot.y, size: 2, dyn: 'foot', from: day, until: null,
   kind: 'camp', pop: 60, districts: ['muster'], services: ['inn', 'temple', 'smithy', 'tradepost', 'board', 'stables'], blds: ['keepers'], foot: true,
-  names: {inn: 'The «G» pavilion', temple: 'The Keepers\' field hospital', smithy: 'The tower smith', tradepost: 'The tower-finds market', board: 'The climbs board'},
+  names: {inn: 'The «G» pavilion', cook: 'The cook tent', temple: 'The Keepers\' field hospital', smithy: 'The tower smith', tradepost: 'The tower-finds market', board: 'The climbs board'},
   blurb: 'A muster ground at the foot of the Unending: the climbing guilds\' pavilions, the Keepers of the Stair, a field hospital, a smith, a market for what comes down, and the record stone.'}; }
 export const FOOT_PLACE = footPlace(0);      /* (for the tables the tips and the policing read: the Foot as it is laid out) */
 /* the Charter's THE UNENDING (U4 A): ASK ME by default; the Steward's sends squads on climbs of their own; never: nobody.
