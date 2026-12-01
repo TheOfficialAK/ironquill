@@ -10,8 +10,8 @@ const STAGES = [[0, 'F'], [1, 'E'], [2, 'D'], [3, 'C'], [4, 'B'], [5, 'S']];
   const errs = []; p.on('pageerror', e => errs.push(String(e)));
   await p.goto(`http://localhost:${PORT}/?dev=1`); await p.waitForTimeout(1500); await p.evaluate(() => localStorage.clear()); await p.reload();
   await p.waitForFunction(() => window.__iq && window.__iq.guild, null, {timeout: 180000}); await p.waitForTimeout(1500);
-  await p.evaluate(async () => { const q = window.__iq, R = await import('/src/sim/realm.js'); q.setSpeed(0); q.hud.modal = null; const g = q.guild; for (let s = 1; s < 400; s++){ g.realm.seed = s; if (R.weatherAt(g).k === 'clear') break; } });
-  for (const [t, rank] of STAGES) for (const [v, z] of [['1x', 1], ['whole', .45]]){
+  await p.evaluate(async () => { const q = window.__iq, R = await import('/src/sim/realm.js'); q.setSpeed(1); q.hud.modal = null; const g = q.guild; for (let s = 1; s < 400; s++){ g.realm.seed = s; if (R.weatherAt(g).k === 'clear') break; } });
+  for (const [t, rank] of STAGES) for (const [v, z] of [['1x', .8], ['whole', .45]]){
     await p.evaluate(async ([t, rank, z]) => { const q = window.__iq, g = q.guild, wait = ms => new Promise(r => setTimeout(r, ms)), H = await import('/src/sim/hall.js');
       for (const id of Object.keys(H.ROOMS)) g.rooms[id] = Math.min(t, H.maxTier(id));      /* (every room at the stage's tier: the hall's condition follows them) */ g.realm.rank = rank; g.realm.welcomed = true; g.project = null;
       const D = 1800; g.clock = (Math.floor(g.clock/D) + 1)*D + 11*D/24; q.advance(1); q.hud.modal = null; q.hud.open({k: 'hallmap'}); await wait(700);

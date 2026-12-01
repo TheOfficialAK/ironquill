@@ -4,15 +4,19 @@
 //         solids inside its footprint (eaves, signs and dormers a hand over it), never under the ground; never one great
 //         roof (no roof's span across its ridge past MAX_SPAN cells); a door or arch at the ground where the sim has a door;
 //         each kind keeps its features (a temple its stained glass, an inn and a shop their signs)
-//   world no two neighbouring homes in Greywater, Saltmere, Hrimgard and Cinderhold share a roofline (the same ridges)
+//   world no two neighbouring homes in Greywater, Saltmere, Hrimgard and Cinderhold share a roofline (the same ridges), nor
+//         two neighbouring buildings of the Guild Quarter at ranks C and S
 // Run on its own: node tools/police/ranges10b.mjs
 import { F } from './lib.mjs';
 const imp = p => import(new URL('../../' + p, import.meta.url));
+const QSVC = ['g_great', 'g_barracks', 'g_captains', 'g_mess', 'g_forge', 'g_tavern', 'g_archive', 'g_trophy', 'g_stables', 'g_infirmary', 'g_lodge'], QSIZES = [[8, 6], [14, 9], [34, 25]];
 const MAX_SPAN = 6.4, OVER = .8, STAINED = new Set(['cblue', 'cred', 'gold']), SIGNS = new Set(['cred', 'cblue', 'cgreen', 'crimson']);      /* (a hanging sign reaches out over the street) */
 const STYLES = ['town', 'capital', 'port', 'village', 'stilt', 'hold', 'mining'], SVCS = ['home', 'inn', 'tavern', 'apothecary', 'temple', 'shrine', 'guild', 'lawhouse'], SIZES = [[4, 3], [6, 5], [9, 8], [14, 12], [8, 14]];
 export async function judge(mutate){ await imp('src/view/citymap.js'); const BA = await imp('src/view/buildart.js'), PA = await imp('src/view/propart.js'), bad = []; let n = 0;
-  for (const style of STYLES) for (const svc of SVCS) for (const [w, h] of SIZES){ const sp = BA.makeSpec({svc, x: 0, y: 0, w, h, doors: [[Math.floor(w/2), h, 0, 1]]}, {id: 'p-' + style, kind: style === 'capital' ? 'capital' : style === 'village' ? 'village' : 'town', style}); const R = sp.range; if (!R) continue; n++;
-    let S = PA.RANGE_BUILD(R.kind, R.land, R.o, w, h, {doors: sp.doors, v: R.v, st: R.st, wall: R.wall, base: R.base, roof: R.roof}).solids; if (mutate) S = mutate(S, w, h); const at = `${style} ${svc} ${w}x${h} (${R.kind} ${R.o})`;
+  const CASES = []; for (const style of STYLES) for (const svc of SVCS) for (const [w, h] of SIZES) CASES.push([style, svc, w, h, {svc, x: 0, y: 0, w, h, doors: [[Math.floor(w/2), h, 0, 1]]}, {id: 'p-' + style, kind: style === 'capital' ? 'capital' : style === 'village' ? 'village' : 'town', style}]);
+  for (const svc of QSVC) for (const t of [1, 3, 5]) for (const [w, h] of QSIZES) CASES.push(['the Quarter, tier ' + t, svc, w, h, {svc, x: 0, y: 0, w, h, doors: [[Math.floor(w/2), h - 1, 0, 1]], tier: t}, {id: 'hall', kind: 'guild'}]);      /* (the Guild Quarter's own, R10b) */
+  for (const [style, svc, w, h, B0, P0] of CASES){ const sp = BA.makeSpec(B0, P0); const R = sp.range; if (!R) continue; n++;
+    let S = PA.RANGE_BUILD(R.kind, R.land, R.o, w, h, {doors: sp.doors, v: R.v, st: R.st, wall: R.wall, base: R.base, roof: R.roof, tier: R.tier, svc}).solids; if (mutate) S = mutate(S, w, h); const at = `${style} ${svc} ${w}x${h} (${R.kind} ${R.o})`;
     for (const q of S){ const b = q.bb; if (b[0] < -OVER || b[1] < -OVER || b[3] > w + OVER || b[4] > h + OVER){ bad.push(`${at}: a part outside its footprint [${b.slice(0, 2).map(v => v.toFixed(1))} .. ${[b[3], b[4]].map(v => v.toFixed(1))}]`); break; } if (b[2] < -.5){ bad.push(`${at}: a part under the ground`); break; } }
     const roofs = S.filter(q => q.k === 'poly' && q.pl.length === 5 && q.bb[5] - q.bb[2] > 8), big = roofs.find(q => Math.min(q.bb[3] - q.bb[0], q.bb[4] - q.bb[1]) > MAX_SPAN);
     if (big) bad.push(`${at}: one great roof, ${Math.min(big.bb[3] - big.bb[0], big.bb[4] - big.bb[1]).toFixed(1)} cells across its ridge`);
@@ -27,6 +31,15 @@ export async function rooflines(towns = ['town', 'saltmere', 'hrimgard', 'cinder
     const S = new Map(H.map(b => [b, sig(b)]));
     for (let i = 0; i < H.length; i++) for (let j = i + 1; j < H.length; j++){ const a = H[i], b = H[j]; if (a.x > b.x + b.w + 1 || b.x > a.x + a.w + 1 || a.y > b.y + b.h + 1 || b.y > a.y + a.h + 1) continue; n++;
       if (S.get(a) === S.get(b)) bad.push(`${id}: the homes at ${a.x},${a.y} and ${b.x},${b.y} share one roofline`); } }
+  /* the Guild Quarter at ranks C and S, every building raised to the rank's tier: no two neighbours (within two cells) alike */
+  const HM = await imp('src/view/hallmap.js'), H = await imp('src/sim/hall.js'), GU = await imp('src/sim/guild.js'), BA = await imp('src/view/buildart.js');
+  for (const [rank, tier] of [['C', 3], ['S', 5]]){ const now1 = Date.now; Date.now = () => 1.7e12; let q; try { q = GU.newGuild(); } finally { Date.now = now1; } q.realm.rank = rank; q.rank = rank;
+    for (const id of Object.keys(H.ROOMS)) q.rooms[id] = Math.min(H.maxTier(id), tier);
+    const hm = new HM.HallMap(); hm.sync(q, new Set()); const Q = (hm.L.bld || []).filter(b => b.state === 'built').map(b => ({b, sp: BA.makeSpec({svc: b.svc || 'g_great', x: b.x, y: b.y, w: b.w, h: b.h, doors: b.doors || [], tier: Math.max(1, b.tier || 1)}, {id: 'hall', kind: 'guild'})})).filter(o => o.sp.range);
+    const sig = sp => { const R = sp.range; return PA.RANGE_BUILD(R.kind, R.land, R.o, sp.w, sp.h, {doors: sp.doors, v: R.v, st: R.st, tier: R.tier}).solids.filter(q => q.roof).map(q => [q.roof.ax || 'c', Math.round(q.roof.z1), Math.round((q.bb[3] - q.bb[0])*2), Math.round((q.bb[4] - q.bb[1])*2)].join(',')).sort().join(' '); };
+    const S = new Map(Q.map(o => [o, sig(o.sp)]));
+    for (let i = 0; i < Q.length; i++) for (let j = i + 1; j < Q.length; j++){ const a = Q[i].b, b = Q[j].b; if (a.x > b.x + b.w + 2 || b.x > a.x + a.w + 2 || a.y > b.y + b.h + 2 || b.y > a.y + a.h + 2) continue; n++;
+      if (S.get(Q[i]) === S.get(Q[j])) bad.push(`the Quarter at rank ${rank}: ${a.id} and ${b.id} share one roofline`); } }
   return {bad, n}; }
 export async function world(){ const {bad, n} = await rooflines(), out = [];
   for (const b of bad.slice(0, 8)) out.push(F('error', 'the rooflines', b, 'src/view/rangeart.js'));
