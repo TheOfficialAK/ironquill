@@ -268,6 +268,7 @@ export function registry(o = {}){
     ['world', 'furniture that spans cells', () => SP330.world({quick})],
     ['world', 'dungeon pieces whole', () => DP330.world()],
     ['world', 'the sweep: nobody inside furniture', () => SW7.world({quick})],
+    ['data', 'the sweep: bosses and mobs in 3D', () => SW7.mobs()],
     ['data', 'seats: spots and facing', () => SEA.data()], ['live', 'anyone may sit on any seat', () => SEA.live({secs: quick ? 30 : 60})],
     ['live', 'floor loot never left or taken twice', () => H82.live({n: quick ? 1 : 2})], ['live', 'contracts', () => LI.runs({grades: quick ? [1] : [1, 3, 5]})], ['live', 'road scenes', () => LI.scenes()],
     ['data', 'the dungeon\'s card in plain words (iq-m5-330c)', () => DC330C.data()], ['static', 'both clocks, the same gates and pace (iq-m5-330c)', () => DC330C.stat()], ['sim', 'the night\'s camp on the party\'s own side (iq-m5-330c)', () => DC330C.sim({quick})], ['sim', 'the lair door\'s card only at the lair\'s door (iq-m5-330c)', () => DC330C.door({quick})],

@@ -40,3 +40,31 @@ export async function world({quick} = {}){ const out = [], CM = await imp('src/v
 export async function canary(){ const d = {W: 10, block: new Uint8Array(100)}; d.block[55] = 1;
   const deep = insideOf([{id: 'a', x: 5.5, y: 5.5}], d).length === 1, edge = insideOf([{id: 'b', x: 5.1, y: 5.5}], d).length === 0;
   return deep && edge; }
+
+// ------------------------------------------------------------------ bosses and mobs in three dimensions
+// (the user, 1 Dec: "especially for bosses and other related mobs, they have to feel 3 dimensional not 2d sticker"): every
+// monster's sprite on both atlas pages (bodies, great forms, great beasts and crawlers, the mythic) has at least three
+// tonal bands in its body and no single tone over most of it; the drawing keeps the volume on great forms (view/rig.js
+// volume, called from lightData for looks past an ordinary foe's size) and a ground shadow under every foe as wide as its
+// body (view/world.js contactBlob, widened for beasts and crawlers)
+export const MOB = /^(mb|mg|mgq|mgc|mx|mq|mc)_/, TONE = {bands: 3, flat: .5, step: 16, share: .04, minPx: 40};
+/* a sprite's body read (pure: rgba pixels): {n, bands, top} */
+export function toneOf(px){ let n = 0; const cols = new Map(), lb = new Map();
+  for (let i = 0; i < px.length; i += 4){ if (px[i + 3] <= 200) continue; n++; const k = px[i] << 16 | px[i + 1] << 8 | px[i + 2]; cols.set(k, (cols.get(k) || 0) + 1); const l = Math.floor((.299*px[i] + .587*px[i + 1] + .114*px[i + 2])/TONE.step); lb.set(l, (lb.get(l) || 0) + 1); }
+  let top = 0; for (const c of cols.values()) top = Math.max(top, c); let bands = 0; for (const c of lb.values()) if (c/n >= TONE.share) bands++;
+  return {n, bands, top: n ? top/n : 0}; }
+export const toneFault = r => r.n >= TONE.minPx && (r.bands < TONE.bands || r.top > TONE.flat);
+export async function mobs(){ const out = [], A = 'tools/police/sweep7.mjs', { META } = await imp('src/gfx/atlas-meta.js'), { png } = await import('./audit116.mjs'), { ROOT, read } = await import('./lib.mjs');
+  const pages = [png(ROOT + '/assets/atlas.png'), png(ROOT + '/assets/atlas2.png')]; let n = 0;
+  const pageW = [null, null]; for (const k of [0, 1]){ const b = (await import('fs')).readFileSync(ROOT + (k ? '/assets/atlas2.png' : '/assets/atlas.png')); pageW[k] = b.readUInt32BE(16); }
+  for (const [name, m] of Object.entries(META)){ if (!MOB.test(name)) continue; const [sx, sy, w, h] = m, k = m[6] === 1 ? 1 : 0, P = pages[k], W = pageW[k], px = new Uint8Array(w*h*4);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const si = ((sy + y)*W + sx + x)*4, di = (y*w + x)*4; for (let c = 0; c < 4; c++) px[di + c] = P[si + c]; }
+    const r = toneOf(px); n++; if (toneFault(r)) out.push(F('error', 'the sweep: bosses and mobs in 3D', `${name} reads flat: ${r.bands} tonal bands in its body, its commonest tone over ${Math.round(r.top*100)}% of it (three bands at least, no tone over half).`, 'tools/art')); }
+  const rig = read('src/view/rig.js'), world = read('src/view/world.js');
+  if (!/if \(W\*H >= VOLUME\.area\) volume\(/.test(rig)) out.push(F('error', 'the sweep: bosses and mobs in 3D', 'Great forms are no longer given volume when lit (view/rig.js lightData calls volume).', 'src/view/rig.js'));
+  if (!/contactBlob\(Math\.round\(7\*k\*sc\*wideOf\(e\)\)/.test(world)) out.push(F('error', 'the sweep: bosses and mobs in 3D', 'Foes no longer stand on a ground shadow as wide as their body (view/world.js contactBlob).', 'src/view/world.js'));
+  out.push(F('info', 'the sweep: bosses and mobs in 3D', `${n} monster sprites on both pages read for their bands and fills.`, A));
+  return out; }
+export function mobCanary(){ const flat = new Uint8Array(20*20*4); for (let i = 0; i < flat.length; i += 4){ flat[i] = 180; flat[i + 1] = 90; flat[i + 2] = 40; flat[i + 3] = 255; }
+  const banded = new Uint8Array(20*20*4); for (let i = 0; i < banded.length; i += 4){ const b = (i/4) % 4; banded[i] = 60 + b*45; banded[i + 1] = 40 + b*35; banded[i + 2] = 30 + b*25; banded[i + 3] = 255; }
+  return toneFault(toneOf(flat)) && !toneFault(toneOf(banded)); }
