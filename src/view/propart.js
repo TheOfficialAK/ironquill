@@ -102,7 +102,7 @@ const MAT = {
   tanbark: {r: R5('#d88c5a', '#c07446', '#a25c36', '#80462a', '#5c3220')}, searock: {r: R5('#948b80', '#7a7268', '#625c56', '#4b4746', '#343136'), tex: 'rough'}, rnew: {r: R5('#f0e8d6', '#e2d8c0', '#c8bca2', '#a89c82', '#80765e'), tex: 'rough'},
   mortar: {r: R5('#b0a286', '#9c8e72', '#867a60', '#6e634e', '#524a3a'), tex: 'soil'}, moss: {r: R5('#94b45c', '#7a9a4a', '#5a7a36', '#44602a', '#30461e'), tex: 'leaf'},
   lime: {r: R5('#eee8da', '#dcd4c2', '#c2b8a2', '#a09682', '#746c5c'), tex: 'rough'},
-  bluetile: {r: R5('#8ab4e8', '#5e8ccc', '#4670ac', '#34568a', '#223c64'), tex: 'tiles'}, browntile: {r: R5('#c27a52', '#a05c3a', '#7c442a', '#58301e', '#3a1e14'), tex: 'tiles'}, darktile: {r: R5('#64748e', '#4a5870', '#384256', '#282f40', '#1a1e2c'), tex: 'tiles'}, whitewash: {r: R5('#ffffff', '#fcfaf4', '#f2ecdc', '#dcd2bc', '#ada28a'), tex: 'rough'},      /* (R10b: a place's own roofs and limewash on the ranges, view/rangeart.js) */ petal: {r: R5('#ffeef4', '#f8d2e2', '#eab0c8', '#d08ea8', '#a86a88')},
+  bluetile: {r: R5('#8ab4e8', '#5e8ccc', '#4670ac', '#34568a', '#223c64'), tex: 'tiles'}, browntile: {r: R5('#c27a52', '#a05c3a', '#7c442a', '#58301e', '#3a1e14'), tex: 'tiles'}, darktile: {r: R5('#64748e', '#4a5870', '#384256', '#282f40', '#1a1e2c'), tex: 'tiles'}, shingle: {r: R5('#b4a490', '#968670', '#78695a', '#5a4e44', '#3c342e')}, whitewash: {r: R5('#ffffff', '#fcfaf4', '#f2ecdc', '#dcd2bc', '#ada28a'), tex: 'rough'},      /* (R10b: a place's own roofs and limewash on the ranges, view/rangeart.js) */ petal: {r: R5('#ffeef4', '#f8d2e2', '#eab0c8', '#d08ea8', '#a86a88')},
   // knapped flint of the downs (iq-m5-276): blue-black cores, grey-white cortex at the edges
   flint: {r: R5('#dcdcdc', '#9a9aa8', '#6c6c7c', '#46465a', '#2c2c3a'), tex: 'rough'},
   gnarl: {r: R5('#8a7262', '#6e5a4a', '#584638', '#42342a', '#2a201a'), tex: 'grain'}};
@@ -239,6 +239,33 @@ function texIdx(m, x, y, z, n, i, sd){
   }
   return i;
 }
+/* a roof's courses, painted pixel by pixel over its solid (R10b, the user: "less like a freaking warehouse"): q down the slope
+   from the ridge and u along it give each pixel its course and its tile; a lit lip at the foot of every course and the
+   shadow line under the one above, tiles staggered each a tone of its own, a few odd, chipped or replaced; moss and lichen
+   creeping up the shaded face from the eaves, soot round the stacks, rain streaks below some tiles, the eave's thick edge
+   wavering. Thatch its own: strands down the slope, its courses, the liggers by the ridge. Returns [colour, level] */
+const ROOFT = {tile: [4, 6, .13, 'browntile'], browntile: [4, 6, .14, 'tile'], slate: [3, 7, .07, 'darktile'], bluetile: [3.5, 6, .1, 'slate'], darktile: [3, 7, .07, 'slate'], shingle: [3.5, 4, .16, 'newwood']};
+function roofPix(s, m, P, n, li, sd, soot){ const R = s.roof, ax = R.ax === 'x', x = P[0]/K, y = P[1]/K, z = P[2];
+  const across = Math.abs((ax ? y : x) - R.a), t = Math.min(1, across/R.hw), u = (ax ? x : y)*16, rs = R.z1 - R.z0, q = t*Math.hypot(R.hw*16, rs);
+  const sh = n[0]*LS[0] + n[1]*LS[1] + n[2]*LS[2] < .25, at = k => Math.max(0, Math.min(4, k));
+  let c = m.r, L = li;
+  if (R.mat === 'thatch'){ const v = hh(Math.floor(u/1.5), Math.floor(q/3), sd + 1); L += v < .26 ? 1 : v > .9 ? -1 : 0; if (q % 7 < 1) L += 1;
+    if (t > .9 + .02*Math.sin(u*.3)) L += 1; if (t < .14 && ((Math.floor(u/4) + Math.floor(q/4)) & 1) && (u + q) % 4 < 1) L += 1;
+    if (sh && t > .55 && hh(Math.floor(u/5), Math.floor(q/4), sd + 9) < (t - .55)*.5){ c = MAT.turf.r; L = Math.min(4, li + 1); } }
+  else { const [ch, tw, va, alt] = ROOFT[R.mat] || ROOFT.tile, cc = Math.floor(q/ch), f = q/ch - cc, off = (cc & 1)*tw/2, ti = Math.floor((u + off)/tw), fx = (u + off)/tw - ti;
+    const v = hh(ti, cc, sd), v2 = hh(ti*7 + 3, cc*5 + 1, sd + 4);
+    if (f > .78) L -= 1; else if (f < .22) L += 1;      // the course's lit lip, the shadow under the course above
+    if (fx < 1/tw && f > .22) L += 1;      // the joint between two tiles
+    if (v < va) L += 1; else if (v > 1 - va*.6) L -= 1;      // each tile its own tone
+    if (v2 < .03) c = (MAT[alt] || m).r;      // a replaced tile
+    if (v2 > .975 && f > .5 && fx > .5) L += 2;      // a chip
+    if (hh(ti, 77, sd) < .1 && fx > .38 && fx < .62 && hh(ti, 78, sd) < t) L += 1;      // a rain streak run down from a tile
+    if (t > .94 + .025*Math.sin(u*.27 + sd)) L += 1;      // the eave's edge, not ruler-straight
+    if (sh && t > .55 && hh(Math.floor(u/5), Math.floor(q/4), sd + 9) < (t - .55)*.5 && hh(Math.floor(u/2), Math.floor(q/2), sd + 10) < .7){ c = MAT.turf.r; L = Math.min(4, li + 1); }      // a little moss low on the shaded face
+    else if (!sh && hh(Math.floor(u/2), Math.floor(q/2), sd + 13) < .003) c = MAT.grey.r; }      // a fleck of lichen in the sun
+  let col = pack(...c[at(L)]);
+  if (soot) for (const [sx, sy] of soot){ const d = Math.hypot(x - sx, y - sy); if (d < .9){ const k = (1 - d/.9)*.55; col = pack((col & 255)*(1 - k) + 26*k, ((col >> 8) & 255)*(1 - k) + 22*k, ((col >> 16) & 255)*(1 - k) + 28*k); break; } }
+  return [col, at(L)]; }
 /* paints a model (a list of solids over a w x h footprint) into a canvas, with its strips for depth sorting, its shadow
    and the points its water jets and smoke come from */
 const NB4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -283,6 +310,7 @@ export function* paintModelSteps(md){
     if (m.tex === 'flowers' && n[2] > .6 && hh(Math.floor(x*16), Math.floor(y*16), 11) < .42){ const c = FLOWERS[Math.floor(hh(Math.floor(x*16/2), Math.floor(y*16/2), 5)*FLOWERS.length)]; buf[i] = pack(c[0]*(li < 2 ? 1 : .82), c[1]*(li < 2 ? 1 : .82), c[2]*(li < 2 ? 1 : .82)); lvl[i] = li; continue; }
     if (s.dots && hh(Math.floor(x*16/1.5), Math.floor(y*16/1.5) + Math.floor(z/1.5)*7, 13) < s.dots[1]){ const c = MAT[s.dots[0]].r[li < 2 ? 1 : 2]; buf[i] = pack(...c); lvl[i] = li; continue; }
     if (md.snowcap && n[2] > .62 && !s.noSnow && s.m !== 'water' && hh(Math.floor(x*16/4), Math.floor(y*16/4) + Math.floor(z/3)*5, 17) < .94){ const c = MAT.snow.r[li < 2 ? 1 : li < 3 ? 2 : 3]; buf[i] = pack(...c); lvl[i] = li; continue; }      // snow lying on it (iq-m5-336k)
+    if (s.roof){ const [cl, lv] = roofPix(s, m, P, n, li, sd, md.soot); buf[i] = cl; lvl[i] = lv; continue; }
     li = Math.max(0, Math.min(4, texIdx(m, x, y, z, n, li, sd))); lvl[i] = li; buf[i] = pack(...m.r[li]); }
   // the outline: the edge of the silhouette darkest, a nearer part's edge over a farther one a step darker
   const out = new Uint32Array(buf);
@@ -293,6 +321,10 @@ export function* paintModelSteps(md){
       if (id[j] < 0) edge = true; else if (T[j] - T[i] > .3 && (dy < 0 || dx < 0)) step = true; }
     if (edge){ const c = m.r[4]; out[i] = pack(c[0]*.72, c[1]*.72, c[2]*.78 + 6); }
     else if (step){ const c = m.r[Math.min(4, lvl[i] + 2)]; out[i] = pack(...c); } }
+  /* where two roofs meet, lead flashing down the valley; under an overhanging eave, its deep shadow on the wall (R10b) */
+  if (md.front) for (let i = CW; i < N - 1; i++){ const a = id[i]; if (a < 0) continue; const A = S[a];
+    if (A.roof){ for (const j of [i + 1, i + CW]){ const b = id[j]; if (b >= 0 && b !== a && S[b].roof && Math.abs(T[j] - T[i]) < .12){ out[i] = pack(112, 118, 132); break; } } continue; }
+    for (const j of [i - CW, i - 2*CW]) if (j >= 0 && id[j] >= 0 && S[id[j]].roof && T[j] >= T[i] - .3){ const c = out[i]; out[i] = pack((c & 255)*.72, ((c >> 8) & 255)*.72, ((c >> 16) & 255)*.78); break; } }
   const cv = document.createElement('canvas'); cv.width = CW; cv.height = CH; const q = cv.getContext('2d'), im = q.createImageData(CW, CH); new Uint32Array(im.data.buffer).set(out); q.putImageData(im, 0, 0);
   // window panes that light at night (a solid marked glass: R10b's ranges), and each pane's box for the street's glow
   const glass = [], wr = new Map(); for (let i = 0; i < N; i++){ if (id[i] < 0 || !out[i] || !S[id[i]].glass) continue; glass.push(i); const x = i % CW, y = (i / CW) | 0, r = wr.get(id[i]);
