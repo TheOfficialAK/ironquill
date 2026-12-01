@@ -1,26 +1,22 @@
-// R10b roofs (the user, 1 Dec: "can you research how roof can be made nice and less like a freaking warehouse"): a sample
-// sheet for approval: an inn, a house and a temple in Greywater (plaster under tile), Saltmere (whitewash under blue) and
-// the North (timber under shingles and snow), each at 1x, then the roofs at 3x, painted by the game's own painter.
-//   node tools/roofsheet.cjs <out.png> [port]
+// R10b roofs (the user, 1 Dec: "can you research how roof can be made nice and less like a freaking warehouse"), the
+// sample for the user's word: the forms on their own (hipped, half-hipped, cross-gabled, a jettied gable, dormers, a
+// catslide over an outshot, a broken ridgeline with its stacks) in the Heartland, on the Coast and in the North at 2x;
+// and Saltmere's real inn as this build paints it, at 1x (FORMS=0 skips the strip: an older build has no forms).
+//   node tools/roofsheet.cjs <out-prefix> [port]      writes <prefix>-forms.png and <prefix>-inn.png
 const { chromium } = require('playwright'), fs = require('fs');
-const [OUT, PORT] = [process.argv[2] || '/tmp/roofs.png', process.argv[3] || '8873'];
+const [OUT, PORT] = [process.argv[2] || '/tmp/roofs', process.argv[3] || '8873'];
 (async () => { const b = await chromium.launch(), p = await b.newPage(); p.on('pageerror', e => console.log('ERR', String(e)));
   await p.goto(`http://localhost:${PORT}/?dev=1`); await p.waitForFunction(() => window.__iq && window.__iq.guild, null, {timeout: 180000});
-  const url = await p.evaluate(async () => { const P = await import('/src/view/propart.js');
-    const LANDS = [['Greywater', 'heart', {wall: 'plaster', base: 'stone', roof: 'tile'}], ['Saltmere', 'coast', {wall: 'whitewash', base: 'whitewash', roof: 'bluetile'}], ['the North', 'north', {}]];
-    const KINDS = [['an inn', 'inn', 'A', 14, 12], ['a house', 'house', 'B', 6, 5], ['a temple', 'temple', 'A', 8, 14]], doors = (w, d) => [{side: 'A', at: Math.floor(w/2) + .5}];
-    const cells = LANDS.map(([nm, land, mats]) => KINDS.map(([lab, kind, o, w, d]) => { const t0 = performance.now(); const B = P.paintModel(P.RANGE_BUILD(kind, land, o, w, d, Object.assign({doors: doors(w, d), v: 3, st: 2}, mats))); return {B, lab: `${lab}, ${nm}`, ms: performance.now() - t0}; }));
-    const PAD = 14, LAB = 18, cw = Math.max(...cells.flat().map(c => c.B.cw)), ch = Math.max(...cells.flat().map(c => c.B.ch));
-    const Z = 3, zw = 330, zh = 200, W = Math.max(PAD + 3*(cw + PAD), PAD + 3*(zw*Z + PAD)), H = PAD + 3*(ch + LAB + PAD) + 3*(zh*Z + LAB + PAD);
-    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
-    g.fillStyle = '#5f6a4c'; g.fillRect(0, 0, W, H); g.font = '14px monospace'; g.fillStyle = '#f0e8d4';
-    cells.forEach((row, r) => row.forEach((c, k) => { const x = PAD + k*(cw + PAD), y = PAD + r*(ch + LAB + PAD); g.fillText(`${c.lab} (${Math.round(c.ms)} ms)`, x, y + 13); g.drawImage(c.B.cv, x + (cw - c.B.cw)/2, y + LAB + (ch - c.B.ch)); }));
-    const y0 = PAD + 3*(ch + LAB + PAD);
-    cells.forEach((row, r) => { const c = row[0], x = PAD + r*(zw*Z + PAD), y = y0 + 0; const sx = Math.max(0, c.B.cw/2 - zw/2), sy = Math.max(0, c.B.ch*.15);
-      g.fillStyle = '#f0e8d4'; g.fillText(`${c.lab}, roofs at 3x`, x, y + 13); g.drawImage(c.B.cv, sx, sy, zw, zh, x, y + LAB, zw*Z, zh*Z); });
-    cells.forEach((row, r) => { const c = row[2], x = PAD + r*(zw*Z + PAD), y = y0 + zh*Z + LAB + PAD; const sx = Math.max(0, c.B.cw/2 - zw/2), sy = Math.max(0, c.B.ch*.1);
-      g.fillStyle = '#f0e8d4'; g.fillText(`${c.lab}, roofs at 3x`, x, y + 13); g.drawImage(c.B.cv, sx, sy, zw, zh, x, y + LAB, zw*Z, zh*Z); });
-    cells.forEach((row, r) => { const c = row[1], x = PAD + r*(zw*Z + PAD), y = y0 + 2*(zh*Z + LAB + PAD); const sx = Math.max(0, c.B.cw/2 - zw/2), sy = 0;
-      g.fillStyle = '#f0e8d4'; g.fillText(`${c.lab}, roofs at 3x`, x, y + 13); g.drawImage(c.B.cv, sx, sy, zw, zh, x, y + LAB, zw*Z, zh*Z); });
-    return cv.toDataURL(); });
-  fs.writeFileSync(OUT, Buffer.from(url.split(',')[1], 'base64')); console.log('wrote', OUT); await b.close(); })();
+  const r = await p.evaluate(async forms => { const P = await import('/src/view/propart.js'), BA = await import('/src/view/buildart.js'), CM = await import('/src/view/citymap.js'), out = {};
+    const c = new CM.CityMap('saltmere'); c.sync(window.__iq.guild, new Set()); const bd = c.L.bld.find(x => x.svc === 'inn'); out.inn = BA.painted('roofs:inn', BA.makeSpec(bd, c.P)).cv.toDataURL();
+    if (!forms) return out;
+    const FORMS = ['hip', 'halfhip', 'cross', 'jetty', 'dormers', 'catslide', 'broken'], WORD = {hip: 'hipped', halfhip: 'half-hipped', cross: 'a cross gable', jetty: 'a jettied gable', dormers: 'dormers', catslide: 'a catslide', broken: 'a broken ridgeline'};
+    const LANDS = [['the Heartland', 'heart', {wall: 'plaster', base: 'stone', roof: 'tile'}], ['the Coast', 'coast', {wall: 'whitewash', base: 'whitewash', roof: 'bluetile'}], ['the North', 'north', {}]];
+    const cells = LANDS.map(([nm, land, mats]) => FORMS.map(f => { const w = f === 'broken' ? 9 : f === 'jetty' ? 3.4 : 6, d = 4; return {B: P.paintModel(P.RANGE_BUILD('form', land, f, w, d, Object.assign({doors: [{side: 'A', at: Math.min(w - .6, 1.6)}]}, mats))), lab: `${WORD[f]}, ${nm}`}; }));
+    const S = 2, PAD = 12, LAB = 16, cw = Math.max(...cells.flat().map(q => q.B.cw)), ch = Math.max(...cells.flat().map(q => q.B.ch));
+    const cv = document.createElement('canvas'); cv.width = PAD + FORMS.length*(cw*S + PAD); cv.height = PAD + LANDS.length*(ch*S + LAB + PAD); const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+    g.fillStyle = '#5f6a4c'; g.fillRect(0, 0, cv.width, cv.height); g.font = '13px monospace'; g.fillStyle = '#f0e8d4';
+    cells.forEach((row, i) => row.forEach((q, k) => { const x = PAD + k*(cw*S + PAD), y = PAD + i*(ch*S + LAB + PAD); g.fillText(q.lab, x, y + 12); g.drawImage(q.B.cv, x + (cw - q.B.cw)*S/2, y + LAB + (ch - q.B.ch)*S, q.B.cw*S, q.B.ch*S); }));
+    out.forms = cv.toDataURL(); return out; }, process.env.FORMS !== '0');
+  for (const [k, u] of Object.entries(r)){ fs.writeFileSync(`${OUT}-${k}.png`, Buffer.from(u.split(',')[1], 'base64')); console.log('wrote', `${OUT}-${k}.png`); }
+  await b.close(); })();

@@ -86,10 +86,10 @@ export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, K} = P; let 
       if (out) for (let x = x0 + .12; x < x1; x += .32) s.push(box(x, y1, zg - 2.5, x + .09, y1 + out, zg, C.frame));
       for (let k = 1; k < n; k++) windows(s, x0, y0, x1 + out, y1 + out, k*SZ + 8, C, {lit: o.lit, step: .75}); }
     const span = ax === 'x' ? (y1 - y0 + out)/2 : (x1 - x0 + out)/2, R = top + Math.round(pitch(span, C)*(o.pf || 1)), ex = ax === 'x' ? 0 : .1, ey = ax === 'x' ? .1 : 0, hs = hh(Math.round(x0*7 + y0*13), n*3 + (ax === 'x' ? 1 : 0));
-    roofOn(s, x0 - ex, y0 - ey, x1 + out + ex, y1 + out + ey, top, R, ax, C, {h1: hs < .3 ? .42 : 0, h0: hs > .78 ? .42 : 0});      /* (a half-hip now and then at either end) */
+    roofOn(s, x0 - ex, y0 - ey, x1 + out + ex, y1 + out + ey, top, R, ax, C, {h1: o.h1 ?? (hs < .3 ? .42 : 0), h0: o.h0 ?? (hs > .78 ? .42 : 0)});      /* (a half-hip now and then at either end) */
     if (o.street && ax === 'x' && n >= 2 && x1 - x0 >= 2.4 && !o.arch){ const k = Math.max(1, Math.floor((x1 - x0)/3.2));      /* to the street: a cross gable or dormers, each its own little roof */
       for (let i = 0; i < k; i++){ const cx = x0 + (x1 - x0)*(i + .5)/k;
-        if (hh(Math.round(cx*11), n) < .5){ const cw = .85, cy0 = y1 - 1.5, ct = top + pitch(cw, C)*.5; s.push(box(cx - cw, cy0, zg, cx + cw, y1 + out, top, C.wall)); if (C.frame && C.wall !== C.base) frame(s, cx - cw, cy0, cx + cw, y1 + out, zg, top, C);
+        if (o.cross || !o.dorm && hh(Math.round(cx*11), n) < .5){ const cw = .85, cy0 = y1 - 1.5, ct = top + pitch(cw, C)*.5; s.push(box(cx - cw, cy0, zg, cx + cw, y1 + out, top, C.wall)); if (C.frame && C.wall !== C.base) frame(s, cx - cw, cy0, cx + cw, y1 + out, zg, top, C);
           s.push(box(cx - .18, y1 + out - .01, top + 3, cx + .18, y1 + out + .02, top + 14, 'glass', {noLine: true, glass: true})); roofOn(s, cx - cw - .1, cy0, cx + cw + .1, y1 + out + .1, top, top + pitch(cw + .1, C), 'y', C); }
         else dormer(s, cx - .23, y1 - .55, top + 4, C); } }
     return {R, top, out}; };
@@ -156,6 +156,18 @@ export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, K} = P; let 
     else { const px = w/2 - 1.6; s.push(box(px, hd, 0, px + 3.2, hd + 2.4, 70, C.base), gable(px - .1, hd, px + 3.3, hd + 2.5, 70, 70 + pitch(1.65), 'y', C.roof)); tower(s, ww + .2, hd + .3, 1, 124, 190, C); tower(s, w - ww - .2, hd + .3, 1, 124, 190, C);
       for (let x = ww + .8; x < w - ww - .8; x += 2.2) if (Math.abs(x + .6 - w/2) > 2.4) s.push(cyl(x + .6, d - 1.2, .7, 0, 8, 'turf')); }
     return s; };
+  /* the roof forms on their own (the sample sheet's strip, tools/roofsheet.cjs): hipped, half-hipped, cross-gabled, a
+     jettied gable to the street, dormers, a catslide over an outshot, a broken ridgeline with its stacks */
+  M.form = (C, o, w, d) => { const s = [];
+    if (o === 'hip') range(s, 0, 0, w, d, 2, 'x', C, {h0: 1, h1: 1, street: false});
+    else if (o === 'halfhip') range(s, 0, 0, w, d, 2, 'x', C, {h0: .42, h1: .42, street: false});
+    else if (o === 'cross') range(s, 0, 0, w, d, 2, 'x', C, {h0: 0, h1: 0, cross: true});
+    else if (o === 'dormers') range(s, 0, 0, w, d, 2, 'x', C, {h0: 0, h1: 0, dorm: true});
+    else if (o === 'jetty') range(s, 0, 0, w, d, 3, 'y', Object.assign({}, C, {jetty: true}), {h0: 0, h1: 0});
+    else if (o === 'catslide'){ const mw = w*.62, r = range(s, 0, 0, mw, d, 2, 'y', C, {h0: 0, h1: 0}), sl = (r.R - r.top)/(mw/2*K), drop = sl*(w - mw)*K, zl = r.top - drop;      /* (its roof run on down over a low outshot at the side, the same slope) */
+      s.push(box(mw, .3, 0, w, d - .3, zl, C.base)); windows(s, mw, .3, w, d - .3, Math.max(4, zl - 14), C, {h: 7, step: 1.1}); s.push(pent(mw, .2, w + .1, d - .2, r.top, zl, 'x', C.roof)); }
+    else { let x = 0; [3, 2.6, 3.4].forEach((sw, i) => { const r = range(s, x, 0, x + sw, d, 2 + (i === 1 ? 1 : 0), 'x', C, {seg: true, pf: [1, .9, 1.1][i], h0: 0, h1: 0, street: false}); chimney(s, x + sw - .5, d/2 - .2, r.top, r.R + 2, C); x += sw; }); }      /* (broken: each house its own ridge, a stack at each party wall) */
+    doors(s, C, w, d); return s; };
   // a fen home: each its own ridge height and turn and an eyebrow over the door; B with its timber frame, a porch and a lean-to
   M.fenhome = (C, o, w, d, v) => { const s = [], h = 22 + (v % 3)*5, ax = v % 2 ? 'x' : 'y', ww = w - .3 - (v % 2)*.4, dd = d - .3;
     s.push(box(0, 0, 0, ww, dd, h, C.wall)); if (o === 'B') frame(s, 0, 0, ww, dd, 0, h, C); windows(s, 0, 0, ww, dd, 8, C, {h: 7, step: 1.2});
