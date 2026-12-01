@@ -361,7 +361,7 @@ export function* buildCitySteps(placeId, works){
   /* a building on rect (x, y, w, h): walls round it, floor inside, doors to the street on the sides that face one */
   const building = (bx, by, w, h, svc, opts) => {
     opts = opts || {}; if (w < 4 || h < 4) return null;
-    const wkind = opts.wk != null ? opts.wk : svc === 'home' && opts.poor ? 2 : kind === 'village' || kind === 'hold' ? 2 : 1;
+    const wkind = opts.wk != null ? opts.wk : camp ? 5 : svc === 'home' && opts.poor ? 2 : kind === 'village' || kind === 'hold' ? 2 : 1;
     const floor = opts.floor != null ? opts.floor : P.moving ? FK.sand : camp ? (snowy || ashy ? FK.sand : FK.grass) : {inn: FK.plank, tavern: FK.plank, home: FK.plank, smithy: FK.sand, forge: FK.sand, stables: FK.sand, mine: FK.sand, arms: FK.sand, longhouse: FK.plank, poorhouse: FK.plank, tradepost: FK.plank, bakery: FK.flag, tailor: FK.plank, armoury: FK.sand, store: FK.plank}[svc] ?? (NT && !/^(temple|shrine|cloister)$/.test(svc) ? FK.plank : FK.flag);      /* (a northern house's floor of boards, iq-m5-352) */
     for (let y = by; y < by + h; y++) for (let x = bx; x < bx + w; x++){ const edge = x === bx || y === by || x === bx + w - 1 || y === by + h - 1;
       if (P.moving){ const rx = x + .5 - (bx + w/2), ry = y + .5 - (by + h/2), out = Math.hypot(rx, ry) > Math.min(w, h)/2 - .3; open(x, y, FK.sand, true); used[at(x, y)] = out ? 1 : 0; block[at(x, y)] = out ? 1 : 0; continue; }      /* (a herders' round tent: no square walls, the ground running in to its felt, iq-m5-352) */
