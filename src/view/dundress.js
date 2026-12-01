@@ -335,7 +335,7 @@ function placeGroups(d, rm, R, inR, standOK, at, seed, got, giant){
 const TOWER_GAP = 3;
 function towerPieces(d, TB, standOK, at, got, band){
   const W = d.W, H0 = d.rooms[0], cx = H0.cx, cy = H0.cy, taken = [], cells = [];
-  if (H0.shape !== 'arena') got.models.push({type: 'tc_' + band, v: 0, x: Math.floor(cx) - 1, y: Math.floor(cy) - 1, w: 3, h: 3, dress: true, group: 0, id: 'tc'});      // the band's centrepiece, where the sim stands it solid (sim/dungeon.js, view/towercentre.js)
+  if (H0.shape !== 'arena') got.models.push({type: 'tc_' + band, v: 0, x: Math.floor(cx) - 2, y: Math.floor(cy) - 2, w: 5, h: 5, dress: true, group: 0, id: 'tc'});      // the band's centrepiece, where the sim stands it solid (sim/dungeon.js, view/towercentre.js)
   for (let i = 0; i < standOK.length; i++) if (standOK[i] === 1) cells.push(i);
   cells.sort((a, b) => Math.atan2(Math.floor(a/W) - cy, a % W - cx) - Math.atan2(Math.floor(b/W) - cy, b % W - cx));
   let k = 0; const alc = new Set();

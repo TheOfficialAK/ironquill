@@ -401,7 +401,7 @@ function buildFloor(seed, floor, opts, attempt){
   // the Unending's hall (R10): a ring of pillars round its middle; a warden's arena tiered stone ledges round its edge
   if (TWR){ const H0 = rooms[0], R = H0.round, cx = Math.floor(H0.cx), cy = Math.floor(H0.cy), mouths = rooms.slice(1).map(q => Math.atan2(q.cy - cy, q.cx - cx));
     const AR = H0.shape === 'arena', n = AR ? 8 : 12, rr = AR ? R - 4 : Math.round(R*TOWER_HALL.ring);
-    { const b0 = String(opts.where.band), b = TOWER_BANDS_SIM.includes(b0) ? b0 : b0.split(':')[1]; if (!AR && TOWER_BANDS_SIM.includes(b)) PL.put('tc_' + b, cx - 1, cy - 1, 0, {why: 'centrepiece'}); }      // the band's great piece in the hall's middle (view/towercentre.js)
+    { const b0 = String(opts.where.band), b = TOWER_BANDS_SIM.includes(b0) ? b0 : b0.split(':')[1]; if (!AR && TOWER_BANDS_SIM.includes(b)) PL.put('tc_' + b, cx - 2, cy - 2, 0, {why: 'centrepiece'}); }      // the band's great piece in the hall's middle (view/towercentre.js)
     for (let k = 0; k < n; k++){ const a = (k + .5)/n*Math.PI*2; if (!AR && mouths.some(m => Math.abs(Math.atan2(Math.sin(a - m), Math.cos(a - m))) < .3)) continue;
       const x = Math.round(cx + Math.cos(a)*rr), y = Math.round(cy + Math.sin(a)*rr); if (at(x, y) === T.FLOOR && !(stairs && Math.hypot(x - stairs[0], y - stairs[1]) < 3)) PL.put(AR && k % 2 ? 'f_brazier_stone' : 'ipillar', x, y, 0, {why: 'loose'}); }      // (a ring of pillars round the middle; an arena's pillars and braziers in turn)
     if (AR && elev) for (let y = cy - R; y <= cy + R; y++) for (let x = cx - R; x <= cx + R; x++){ const d0 = Math.hypot(x - cx, y - cy); if (d0 > R - 2.2 && d0 <= R + .3 && roomOf[y*W + x] === 0 && Math.abs(Math.atan2(y - cy, x - cx) - mouths[0]) > .35) elev[y*W + x] = 1; } }
