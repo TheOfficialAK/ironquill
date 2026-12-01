@@ -69,7 +69,7 @@ export const EPIC_TUNE = {
 export const BURN = {
   snow: {warm: .05, light: 0, food: .018}, fells: {warm: .03, light: 0, food: .016}, under: {warm: .006, light: .03, food: .016},
   weald: {warm: .006, light: 0, food: .016}, ash: {warm: 0, light: 0, food: .014}, road: {warm: 0, light: 0, food: .012},
-  rime: {warm: .055, light: 0, food: .018}, marsh: {warm: .012, light: .012, food: .014}};      // (the snowfields and the fen's fog, iq-m5-219)
+  rime: {warm: .055, light: 0, food: .018}, deepdark: {warm: .006, light: .09, food: .016}, marsh: {warm: .012, light: .012, food: .014}};      // (the snowfields and the fen's fog, iq-m5-219)
 export const BUDGETS = ['warm', 'light', 'food'];
 export const BUDGET_NAME = {warm: 'WARMTH', light: 'LIGHT', food: 'FOOD'};
 export const budgetWord = v => v >= .66 ? 'plenty' : v >= EPIC_TUNE.low + .12 ? 'enough' : v >= EPIC_TUNE.low ? 'getting low' : 'running low';

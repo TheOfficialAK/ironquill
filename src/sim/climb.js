@@ -31,7 +31,17 @@ export const BANDS = {spire: [
     what: 'Stained-glass halls, coloured light falling in lances.'},
   {key: 'stormcrown', name: 'The Stormcrown', fams: ['construct', 'storm'], set: 'forge', hz: 'lightning', piece: 'the Lightning Forge', warden: {name: 'The Stormcrown Colossus', fam: 'construct'},
     what: 'Copper roofs, lightning rods, rain driven sideways.'}],
-  roots: []};
+  roots: [
+  {key: 'underash', name: 'The Under-Ash', fams: ['cultist', 'undead'], set: 'forge', hz: 'ashfall', piece: 'the Ash King\'s empty forge', warden: {name: 'The Last Ashen Knight', fam: 'undead'},
+    what: 'The Crypt of Ash\'s deeper halls, cinders still warm, the Ash King\'s broken works.'},
+  {key: 'roothalls', name: 'The Root Halls', fams: ['brood', 'blight'], set: 'rootdeep', hz: 'roots', piece: 'the Heartroot', warden: {name: 'The Rootmother', fam: 'brood'},
+    what: 'Masonry split by grey roots as thick as towers.'},
+  {key: 'undercroft', name: 'The Drowned Undercroft', fams: ['drowned', 'lurker'], set: 'sewer', hz: 'tide', piece: 'the coffin barge', warden: {name: 'The Ferryman Below', fam: 'drowned'},
+    what: 'Black water, coffins floating on their chains.'},
+  {key: 'orchards', name: 'The Bone Orchards', fams: ['barrow', 'gloom'], set: 'crypt', hz: 'bonefruit', piece: 'the orchard\'s gate', warden: {name: 'The Harvester', fam: 'barrow'},
+    what: 'Trees of bone in rows, fruit that rattles.'},
+  {key: 'lightless', name: 'The Lightless Deep', fams: ['lightless', 'gloom'], set: 'karrow', hz: 'deepdark', country: 'deepdark', piece: 'the Lamp of the First Miner', warden: {name: 'The Unseen', fam: 'lightless'},
+    what: 'No light at all but the party\'s lamps and the eyes in the dark.'}]};
 export const bandAt = (way, n) => { const L = BANDS[way] || []; return L.length ? L[Math.min(L.length - 1, bandOf(n) - 1)] : null; };
 export const floorGrade = n => n <= 10 ? 8 : n <= 20 ? 9 : 10;
 export const floorLevel = n => CLIMB_TUNE.lv0 + n;
@@ -42,7 +52,7 @@ export const floorWord = (way, n) => `${WAYS[way].name.toUpperCase()} · FLOOR $
 /* the stages from floor a to floor b: a floor each (its warden's hall on the tenth), a landing after every fifth */
 export function climbStages(way, a, b){ const W = WAYS[way], out = [];
   for (let n = a; n <= b; n++){ const master = n % CLIMB_TUNE.band === 0, B = bandAt(way, n);
-    out.push({id: 'f' + n, n, k: master ? 'master' : 'deep', name: master ? `${B ? B.warden.name + '\'s hall' : 'The warden\'s hall'} · floor ${n}` : `${W.name} · floor ${n}`, floors: 1, country: W.country, set: B ? B.set : W.set, where: W.where,
+    out.push({id: 'f' + n, n, k: master ? 'master' : 'deep', name: master ? `${B ? B.warden.name + '\'s hall' : 'The warden\'s hall'} · floor ${n}` : `${W.name} · floor ${n}`, floors: 1, country: (B && B.country) || W.country, set: B ? B.set : W.set, where: W.where,
       band: B ? B.key : null, fams: B ? B.fams.slice() : null, hz: B ? B.hz : null,
       grade: floorGrade(n), level: floorLevel(n), conds: bandConds(way, n), boss: master ? (B ? Object.assign({}, B.warden) : {fam: W.fams[(bandOf(n) - 1) % W.fams.length], name: `The Warden of floor ${n}`}) : null,
       lair: master ? {fled: 'The Company falls back down the stair, the warden\'s roar following them.'} : null});

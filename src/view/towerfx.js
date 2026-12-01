@@ -3,7 +3,7 @@
    breaking up through the flags, a cloud of spores, a lance of coloured light from the windows above, the bolt from the
    storm and its leaps between wet bodies, a hero reeling from the toll, and the ash rising up the stair. View only. */
 const r0 = Math.round, clamp = v => Math.max(0, Math.min(1, v));
-const KINDS = new Set(['toll', 'thornbed', 'spores', 'lance', 'stormbolt']);
+const KINDS = new Set(['toll', 'thornbed', 'spores', 'lance', 'stormbolt', 'rootgrasp', 'bonefruit']);
 const hsh = (a, b) => { const s = Math.sin(a*127.1 + b*311.7)*43758.5453; return s - Math.floor(s); };
 /* a marked hazard's dressing, drawn after its warning (world.js, beside drawDanger) */
 export function towerDanger(g, z, S, now){ if (!KINDS.has(z.kind)) return; const k = clamp(1 - Math.max(0, z.t)/z.dur);
@@ -18,6 +18,15 @@ export function towerDanger(g, z, S, now){ if (!KINDS.has(z.kind)) return; const
   else if (z.kind === 'spores'){ const [x, y] = S(z.x, z.y);      // a choking cloud of pollen drifting up
     for (let i = 0; i < 16; i++){ const ph = (now*.35 + hsh(z.id, i)) % 1, a = hsh(i, z.id)*6.28, d = hsh(z.id + 1, i);
       g.globalAlpha = (1 - ph)*.75*(.3 + .7*k); g.fillStyle = i % 3 ? '#d8d070' : '#a8c050'; g.fillRect(r0(x + Math.cos(a)*z.r*20*d + Math.sin(now + i)*3), r0(y + Math.sin(a)*z.r*9*d - ph*26), i % 4 ? 1 : 2, i % 4 ? 1 : 2); } }
+  else if (z.kind === 'rootgrasp'){ const [x, y] = S(z.x, z.y);      // grey roots heaving up through the cracked flags, curling inward as it fills
+    for (let i = 0; i < 7; i++){ const a = hsh(z.id, i)*6.28, ex = x + Math.cos(a)*z.r*22, ey = y + Math.sin(a)*z.r*11, mx = ex + (x - ex)*.45*k, my = ey + (y - ey)*.45*k - 8*k;
+      g.globalAlpha = .9; g.strokeStyle = '#4a443e'; g.lineWidth = 3; g.beginPath(); g.moveTo(ex, ey); g.quadraticCurveTo((ex + mx)/2, my - 4*k, mx, my); g.stroke();
+      g.strokeStyle = '#9a9288'; g.lineWidth = 1; g.beginPath(); g.moveTo(ex - 1, ey - 1); g.quadraticCurveTo((ex + mx)/2 - 1, my - 5*k, mx - 1, my - 1); g.stroke(); } }
+  else if (z.kind === 'bonefruit'){ const [x, y] = S(z.x, z.y);      // a rattling bone fruit swelling over the mark, then a burst of grey dust
+    if (k < .92){ const fy = r0(y - 30 + 4*k), sh = r0(Math.sin(now*30)*k*1.5); g.globalAlpha = 1; g.fillStyle = '#5a5248'; g.fillRect(r0(x) + sh - 1, fy - 8, 2, 6);
+      const rr = 3 + r0(3*k); for (let r = -rr; r <= rr; r++){ const w = r0(Math.sqrt(rr*rr - r*r)); g.fillStyle = r < -rr/3 ? '#f0e6cc' : r < rr/3 ? '#cfc2a2' : '#8e8470'; g.fillRect(r0(x) + sh - w, fy + r, w*2, 1); }
+      g.fillStyle = '#4a4236'; g.fillRect(r0(x) + sh - 1, fy - 1, 1, 2); g.fillRect(r0(x) + sh + 1, fy, 1, 2); }
+    else for (let i = 0; i < 18; i++){ const a = hsh(z.id, i)*6.28, d = (k - .92)/.08*z.r*(.4 + .6*hsh(i, 1)); g.globalAlpha = .7; g.fillStyle = i % 3 ? '#bdb4a0' : '#e8e0cc'; g.fillRect(r0(x + Math.cos(a)*d*22), r0(y - 20 + Math.sin(a)*d*11), 2, 2); } }
   else if (z.kind === 'stormbolt'){ const [x, y] = S(z.x, z.y);      // the wet floor crackling under the mark
     for (let i = 0; i < 5; i++){ const a = hsh(z.id, i)*6.28, d = z.r*(.4 + .6*hsh(i, z.id)); g.globalAlpha = k*(.4 + .6*hsh(r0(now*12), i)); g.fillStyle = '#cfe0ff'; g.fillRect(r0(x + Math.cos(a)*d*22), r0(y + Math.sin(a)*d*11), 2, 1); } }
   g.restore(); }
@@ -49,15 +58,22 @@ function bell(g, x, y){ g.fillStyle = '#2c1e10'; g.fillRect(x - 3, y - 4, 6, 2);
 function fork(g, x0, y0, x1, y1, seed, col){ g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); g.moveTo(x0, y0); const n = 7;
   for (let i = 1; i <= n; i++){ const t = i/n; g.lineTo(r0(x0 + (x1 - x0)*t + (i < n ? (hsh(seed, i) - .5)*14 : 0)), r0(y0 + (y1 - y0)*t)); } g.stroke(); g.lineWidth = 1; g.strokeStyle = '#ffffff'; g.stroke(); }
 /* the moments (run.events 'hazard'): taken into the view's short effects */
-export function towerIngest(e, fx){ if (e.type !== 'hazard' || e.kind === 'ash') return e.type === 'hazard';
-  fx.push(Object.assign({k: 'towerfx', t: 0, life: e.kind === 'leap' ? .45 : 1.1}, e)); return true; }
+export function towerIngest(e, fx){ if (e.type !== 'hazard' || e.on != null) return e.type === 'hazard';
+  fx.push(Object.assign({k: 'towerfx', t: 0, life: e.kind === 'leap' ? .45 : e.kind === 'held' ? e.t : 1.1}, e)); return true; }
 export function drawTowerFx(g, f, S, run){ const k = clamp(f.t/f.life);
   if (f.kind === 'leap'){ const h = run.heroes.find(q => q.id === f.id), [x0, y0] = S(f.x0, f.y0), [x1, y1] = h ? S(h.x, h.y) : S(f.x, f.y);
     g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 1 - k; fork(g, x0, y0 - 6, x1, y1 - 14, f.x0*7 + f.y0, '#bcd4ff'); g.restore(); return; }
+  if (f.kind === 'held'){ const h = run.heroes.find(q => q.id === f.id); if (!h) return; const [x, y] = S(h.x, h.y), a = clamp(Math.min(f.t*4, (f.life - f.t)*3));      // the roots coiled round the legs
+    g.save(); g.globalAlpha = a; for (let i = 0; i < 3; i++){ const yy = r0(y - 3 - i*4); g.fillStyle = '#4a443e'; g.fillRect(r0(x - 6), yy, 12, 2); g.fillStyle = '#9a9288'; g.fillRect(r0(x - 5 + i*2), yy, 4, 1); } g.restore(); return; }
   if (f.kind === 'stagger'){ const h = run.heroes.find(q => q.id === f.id); if (!h) return; const [x, y] = S(h.x, h.y);      // reeling: little bronze stars round the head
     g.save(); g.globalAlpha = 1 - k; for (let i = 0; i < 3; i++){ const a = f.t*7 + i*2.09; g.fillStyle = i % 2 ? '#f4d88c' : '#e8b860'; const sx = r0(x + Math.cos(a)*8), sy = r0(y - 44 + Math.sin(a)*3); g.fillRect(sx - 1, sy, 3, 1); g.fillRect(sx, sy - 1, 1, 3); } g.restore(); } }
-/* the ash rising up the stair in a wave (screen space, over the floor and under the HUD) */
-export function drawAshRise(g, run, W, H, now){ const S = run.lad && run.lad.hzS; if (!S || !(S.wave > 0) || run.lad.plan.hz !== 'ash') return;
-  const a = clamp(Math.min(S.wave, 6 - S.wave)/1.2); g.save(); g.globalAlpha = .28*a; g.fillStyle = '#4a4240'; g.fillRect(0, 0, W, H);
-  for (let i = 0; i < 70; i++){ const p = (now*(.08 + hsh(i, 1)*.06) + hsh(i, 2)) % 1, x = (hsh(i, 3)*W + Math.sin(now*.7 + i)*10) % W, y = H*(1 - p);
-    g.globalAlpha = a*(.35 + .5*hsh(i, 4)); g.fillStyle = i % 5 ? '#9a928c' : '#ff9a4a'; g.fillRect(r0(x), r0(y), i % 3 ? 1 : 2, 1); } g.restore(); }
+/* the waves over the whole floor (screen space, over the floor and under the HUD): the Oathstair's ash rising, the
+   Under-Ash's ash falling and burying the light, the Undercroft's black water up round everyone's knees */
+export function drawAshRise(g, run, W, H, now){ const S = run.lad && run.lad.hzS, k = run.lad && run.lad.plan && run.lad.plan.hz; if (!S || !(S.wave > 0)) return;
+  const len = {ash: 6, ashfall: 7, tide: 11}[k]; if (!len) return; const a = clamp(Math.min(S.wave, len - S.wave)/1.2); g.save();
+  if (k === 'tide'){ const top = H*(.55 - .08*a); g.globalAlpha = .3*a; g.fillStyle = '#10222a'; g.fillRect(0, top, W, H - top);
+    for (let i = 0; i < 14; i++){ const y = r0(top + (i + .5)*(H - top)/14), off = (now*12*(i % 2 ? 1 : -1) + i*37) % 60; g.globalAlpha = .25*a; g.fillStyle = '#7aa0a8'; for (let x = -60 + off; x < W; x += 60) g.fillRect(r0(x), y, 18, 1); }
+    g.restore(); return; }
+  const up = k === 'ash'; g.globalAlpha = (up ? .28 : .42)*a; g.fillStyle = up ? '#4a4240' : '#221c1a'; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 80; i++){ const p = (now*(.08 + hsh(i, 1)*.06) + hsh(i, 2)) % 1, x = (hsh(i, 3)*W + Math.sin(now*.7 + i)*10) % W, y = up ? H*(1 - p) : H*p;
+    g.globalAlpha = a*(.35 + .5*hsh(i, 4)); g.fillStyle = i % 5 ? '#9a928c' : (up ? '#ff9a4a' : '#5a524c'); g.fillRect(r0(x), r0(y), i % 3 ? 1 : 2, up ? 1 : 2); } g.restore(); }
