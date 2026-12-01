@@ -38,6 +38,19 @@ export const KINDS = {
     homes: ['cinder', 'frostspine', 'heartland'], fields: ['bf_vents', 'bf_fort'], moves: ['ashbreath', 'stamp'], prize: 'Behemoth', look: 'beast:behemoth'},
   dragon: {tier: 'great', name: 'Ashgrave the Old Flame', short: 'Ashgrave', what: 'the last of the old dragons, red-black and scarred, its breath the colour of a forge\'s heart', art: 'mgq_wb_dragon', el: 'fire', big: 1.4, hp: 540, dmg: 26.2, speed: 1.2,
     homes: ['cinder', 'frostspine', 'fells'], fields: ['bf_vents', 'bf_cliff', 'bf_fort'], moves: ['breath', 'wing', 'dive'], prize: 'Ashgrave', look: 'beast:dragon', great: true},
+  /* the north's own four elder beasts (N-ELD, R8; the north design section 7, art from the user's sheet
+     docs/art/north/08_elder_beasts.png by tools/art/northref368.py): a great ram of the Fells, a rime mammoth of the plateau
+     and the Hoarfast, the Thunder Elk of the Deepweald and the Skerry Serpent of the northern sea; fought on the north's
+     own battlefields (an ice-fall, the frozen mere, a felled clearing among the giant trees, a glass crater, the sea ice of
+     a fjord); slowed by the closed passes as everyone is */
+  hornfather: {tier: 'elder', name: 'the Hornfather', short: 'Hornfather', what: 'a ram of the High Fells as big as a byre, his spiralled horns ridged with age, frost in his fleece and hooves of black stone', art: 'mgq_wb_hornfather', el: 'frost', big: 1.3, hp: 390, dmg: 22.5, speed: 1.1,
+    homes: ['fells', 'shatter', 'rimefields'], fields: ['bf_icefall', 'bf_cliff'], moves: ['horncrash', 'rockfall'], prize: 'Hornfather', look: 'beast:ram'},
+  oldtusk: {tier: 'elder', name: 'Old Tusk', short: 'Old Tusk', what: 'a rime mammoth older than the holds, its tusks long and yellowed, an old broken spear still standing in its shoulder', art: 'mgq_wb_oldtusk', el: 'frost', big: 1.32, hp: 420, dmg: 22, speed: .9,
+    homes: ['hoarfast', 'rimefields'], fields: ['bf_lake', 'bf_fjord'], moves: ['tusks', 'snowslide'], prize: 'Old Tusk', look: 'beast:oldtusk'},
+  thunderelk: {tier: 'elder', name: 'the Thunder Elk', short: 'Thunder Elk', what: 'an elk of the Deepweald taller than the lodges, its vast antlers crackling with blue lightning between the tines', art: 'mgq_wb_thunderelk', el: 'physical', big: 1.3, hp: 380, dmg: 23, speed: 1.2,
+    homes: ['deepweald', 'shatter'], fields: ['bf_clearing', 'bf_crater'], moves: ['antlers', 'thunder'], prize: 'Thunder Elk', look: 'beast:thunderelk'},
+  skerry: {tier: 'elder', name: 'the Skerry Serpent', short: 'Skerry Serpent', what: 'a sea serpent of the northern sound, its grey-green coils crusted with barnacles and a long finned crest down its back', art: 'mgc_wb_skerry', el: 'frost', big: 1.3, hp: 400, dmg: 22.5, speed: 1,
+    homes: ['skerry', 'hoarfast'], fields: ['bf_fjord', 'bf_lake'], moves: ['coil', 'breaker'], prize: 'Skerry Serpent', look: 'beast:skerry'},
   /* the phoenix (iq-m5-337e; the phoenix design signed off 26 Nov "as recommended", docs/designs/phoenix-design.html): a fire
      bird that does not stay dead (sim/phoenix.js). The grown bird an elder beast (P3 A), the Undying Flame the great form it
      grows into if left alone at rank S (P4 A); never spawned as the rest are: the first comes in the elder beasts' turn,
@@ -60,6 +73,12 @@ export const PRIZES = {
   wealdfather: {name: 'The Wealdfather\'s Bough', slot: 'weapon', kind: 'staff', what: 'a bough of its crown that never stops coming into leaf', glow: '190,240,140'},
   behemoth: {name: 'The Behemoth\'s Horns', slot: 'helm', kind: 'plate', what: 'a helm made from its horned skull, the fire still glowing in the cracks', glow: '255,150,70'},
   dragon: {name: 'Ashgrave\'s Tooth', slot: 'weapon', kind: 'sword', what: 'a blade ground from the Old Flame\'s fang, warm as a coal', glow: '255,120,60'},
+  /* the north's four elder prizes (G25, the Armoury Plan: "one power each, as the beasts' prizes have; made from the beast,
+     at its own colours"): each a legendary piece of the kind's own make, its power rolled from the library as every prize's */
+  hornfather: {name: 'The Hornfather\'s Brow', slot: 'helm', kind: 'plate', what: 'a helm cut from the Hornfather\'s brow, his spiralled horns sweeping back from the temples', glow: '214,226,240'},
+  oldtusk: {name: 'Old Tusk\'s Ivory', slot: 'weapon', kind: 'sword', what: 'a long blade ground from Old Tusk\'s yellowed ivory, the broken spearhead from his shoulder set in its pommel', glow: '236,222,180'},
+  thunderelk: {name: 'The Thunder Elk\'s Antler', slot: 'weapon', kind: 'staff', what: 'a staff of one great antler tine that crackles blue when it strikes', glow: '150,200,255'},
+  skerry: {name: 'The Skerry Serpent\'s Scale', slot: 'offhand', kind: 'shield', what: 'a shield faced with one grey-green scale of the Skerry Serpent, barnacles still on its rim', glow: '140,210,200'},
   /* the phoenix's two (P9 A): the Pinion's fire skills burn a little longer (sim/run.js 'pinion'), the Ember Heart raises its
      wearer once a contract at a fifth of their health ('emberheart') */
   phoenix: {name: 'The Phoenix Pinion', slot: 'weapon', kind: 'staff', what: 'a staff tipped with one of its burning flight feathers; the wearer\'s fires kindle a little longer', glow: '255,170,70', uq: 'pinion'},
@@ -75,10 +94,10 @@ export const spawnKinds = tier => kindsOf(tier).filter(k => !KINDS[k].phoenix);
    the north too (choice 8 as amended: "elder beasts roam the northern lands too") */
 export const NEIGHBOURS = {
   vellmarch: ['heartland', 'gloamfen', 'frostspine'], heartland: ['vellmarch', 'gloamfen', 'cinder'], gloamfen: ['vellmarch', 'heartland'],
-  cinder: ['heartland', 'frostspine', 'deepweald', 'shatter'], frostspine: ['vellmarch', 'cinder', 'fells'], fells: ['frostspine', 'rimefields', 'deepweald', 'shatter'],
-  rimefields: ['fells'], deepweald: ['fells', 'cinder'],
-  shatter: ['cinder', 'fells']};      /* (the phoenix's own crags, iq-m5-343; the Hoarfast and the Skerry Coast have no beasts until M6.14) */
-export const NORTH = new Set(['fells', 'rimefields', 'deepweald', 'shatter']);
+  cinder: ['heartland', 'frostspine', 'deepweald', 'shatter'], frostspine: ['vellmarch', 'cinder', 'fells'], fells: ['frostspine', 'rimefields', 'deepweald', 'shatter', 'hoarfast'],
+  rimefields: ['fells', 'hoarfast'], deepweald: ['fells', 'cinder', 'skerry', 'shatter'],
+  shatter: ['cinder', 'fells', 'deepweald'], hoarfast: ['rimefields', 'fells', 'skerry'], skerry: ['deepweald', 'hoarfast']};      /* (the Hoarfast and the Skerry Coast's beasts, N-ELD) */      /* (the phoenix's own crags, iq-m5-343; the Hoarfast and the Skerry Coast have no beasts until M6.14) */
+export const NORTH = new Set(['fells', 'rimefields', 'deepweald', 'shatter', 'hoarfast', 'skerry']);
 
 /* the scene foes the beasts fight as (sim/run.js SCENE_FOE takes these): the monster builder's brute of the beasts'
    family, at the kind's own strength, in its own art */
@@ -95,6 +114,10 @@ export const RETINUE = {
   wealdfather:{words: 'the harts of the weald', list: [['rt_hart', 1, false, 'Hart of the weald'], ['rt_greathart', 1, true, 'The great hart']]},
   behemoth:   {words: 'the ember beetles of its vents', list: [['emberbeetle', 2, false, 'Vent beetle'], ['emberking', 1, true, 'The ember king']]},
   dragon:     {words: 'its drakes', list: [['rt_drake', 1, true, 'A drake of the Old Flame'], ['emberbeetle', 2, false, 'Ash-mite']]},
+  hornfather: {words: 'the wolves that follow his flock off the fells', list: [['snowwolf', 2, false, 'Fell wolf'], ['whitewolf', 1, true, 'The white wolf of the pass']]},
+  oldtusk:    {words: 'the herd that walks in its track', list: [['elk', 1, false, 'A rime-deer stag of the herd'], ['tusker', 1, true, 'A young tusker']]},
+  thunderelk: {words: 'the storm-harts of the weald', list: [['rt_hart', 2, false, 'Storm-hart'], ['rt_greathart', 1, true, 'The Thunder Elk\'s yearling']]},
+  skerry:     {words: 'the things of the sound that follow it', list: [['seabeast', 2, false, 'Thing of the sound'], ['seabeast', 1, true, 'The serpent\'s brood-mother']]},
   phoenix:    {words: 'its Emberlings', list: [['rt_ember', 2, false, 'Emberling']]},
   flame:      {words: 'its Emberlings', list: [['rt_ember', 3, false, 'Emberling']]}};
 export const RET_K = {pack: .8, lt: 1.1, beast: .7};      /* the pack's and the lieutenant-grade one's hardiness; the beast's own health beside its retinue */
@@ -105,7 +128,7 @@ export const BEAST_FOES = Object.fromEntries(KIND_IDS.map(k => { const K = KINDS
 export const PACK_FOE = 'wolf';
 
 /* the battlefields (sim/battlefield.js): what each is called and said to be */
-export const FIELD_NAME = {bf_ravine: 'a ravine with ledges', bf_burnt: 'a burnt village', bf_fort: 'a ruined fort', bf_clearing: 'a forest clearing with felled trunks', bf_lake: 'a frozen lake', bf_cliff: 'a cliffside', bf_mere: 'a fen mere with black channels', bf_vents: 'a field of cooling ash and vents', bf_eyrie: 'a burnt crag-top with the phoenix\'s nest on the high ground', bf_arena: 'the hall beyond the dungeon'};
+export const FIELD_NAME = {bf_ravine: 'a ravine with ledges', bf_burnt: 'a burnt village', bf_fort: 'a ruined fort', bf_clearing: 'a forest clearing with felled trunks', bf_lake: 'a frozen lake', bf_cliff: 'a cliffside', bf_mere: 'a fen mere with black channels', bf_vents: 'a field of cooling ash and vents', bf_eyrie: 'a burnt crag-top with the phoenix\'s nest on the high ground', bf_icefall: 'a glacier\'s tongue split by crevasses', bf_crater: 'the glass bowl where a star fell', bf_fjord: 'a fjord\'s sea ice broken by open leads', bf_arena: 'the hall beyond the dungeon'};
 export const FIELDS = Object.keys(FIELD_NAME);
 
 /* how a kind that learned answers the way the last of it fell (choice 8b, signed off 13 Nov): a rival's kill by blades,

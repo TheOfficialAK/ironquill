@@ -26,6 +26,13 @@ export const MOVES = {
   ashbreath: {name: 'Ash Breath', first: 6, cd: 14, warn: 1.8, pct: .34, shape: 'line', w: 2.2, len: 7, fx: 'firebreath', ash: 3, say: '{b} draws in a breath that glows in its throat, at {h}. Out of the line!'},
   breath:   {name: 'Dragonfire', first: 6, cd: 13, warn: 1.9, pct: .38, shape: 'line', w: 2.4, len: 8, fx: 'firebreath', ash: 4, say: '{b} draws breath, its throat glowing like a forge, at {h}. Out of the fire\'s path!'},
   wing:     {name: 'Wing Buffet', first: 12, cd: 16, warn: 1.5, pct: .25, shape: 'ring', r: 3.2, fx: 'stomp', say: '{b} spreads its wings to beat the ground about it. Back!'},
+  // the north's four elder beasts' own (N-ELD, R8): each its two, drawn in view/foefx.js by the existing looks
+  horncrash: {name: 'Horn Crash', first: 6, cd: 14, warn: 1.6, pct: .32, shape: 'line', w: 2, len: 6, fx: 'charge', dash: true, say: '{b} lowers his great horns at {h} and comes down the slope. Out of his line!'},
+  rockfall: {name: 'Rockfall', first: 11, cd: 18, warn: 1.8, pct: .24, shape: 'spots', r: 1.4, n: 3, fx: 'rockfall', say: '{b} crashes his horns into the rock above: stones are coming down. Off the marked ground!'},
+  snowslide: {name: 'Snowslide', first: 10, cd: 18, warn: 1.9, pct: .26, shape: 'line', w: 3, len: 7, fx: 'sweep', say: '{b} heaves the drifts with its tusks: a wall of snow is coming at {h}. Out of its path!'},
+  antlers: {name: 'Antler Sweep', first: 5, cd: 12, warn: 1.3, pct: .28, shape: 'line', w: 2.2, len: 5, fx: 'sweep', say: '{b} swings its vast antlers low at {h}. Out of the sweep!'},
+  thunder: {name: 'Thunder Call', first: 9, cd: 16, warn: 1.7, pct: .26, shape: 'spots', r: 1.3, n: 3, fx: 'bolt', say: 'Lightning crackles between {b}\'s tines: it is calling the storm down. Off the marked ground!'},
+  breaker: {name: 'The Breaker', first: 8, cd: 15, warn: 1.8, pct: .3, shape: 'line', w: 3, len: 8, fx: 'wake', say: '{b} rears up out of the water and brings a breaker down at {h}. Out of its path!'},
   // the phoenix's own (iq-m5-337e, P7 A): fire moves, damped a little by rain or snow (PHX_FIGHT.damp); each drawn as its own
   // in view/foefx.js (ashring, emberfall, featherfall; iq-m5-353)
   ashwings: {name: 'Ash Wings', first: 6, cd: 14, warn: 1.6, pct: .22, shape: 'ring', r: 3.3, fx: 'ashring', fire: true, dim: 2.2, say: '{b} beats its wings round itself: a ring of burning ash is coming. Get clear of it!'},

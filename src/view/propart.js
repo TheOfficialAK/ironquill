@@ -2822,6 +2822,9 @@ export const MODELS = {
    coloured glass (a glow: it skips the ramp's shade and lights the night), the Mattock Kings' dressed granite and
    meteoric iron, larch needles and the Deepweald's dark leaves. */
 Object.assign(MAT, {
+  fleece: {r: R5('#f0ebe0', '#d8d0c0', '#b8ae9c', '#948a7a', '#6c6458'), tex: 'rough'}, ivoryrub: {r: R5('#e8dcc0', '#d2c29e', '#b8a47c', '#94825e', '#6c5c42')},      /* (the elder beasts' spoor, N-ELD) */
+  stormglass: {r: R5('#a8c4ec', '#7896c8', '#566ea0', '#3c4e7a', '#262f52')}, barnacle: {r: R5('#e4ded2', '#c8c0b2', '#a69e90', '#827a6e', '#5c564e'), tex: 'rough'},
+  horn: {r: R5('#efe2c4', '#d4c09c', '#b09a76', '#8a7456', '#5e4c38'), tex: 'grain'}, kelp: {r: R5('#9a9a5a', '#7a7c44', '#5e6034', '#444826', '#2e3018')}, seascale: {r: R5('#b8d0c4', '#8cb0a2', '#6a8e82', '#4c6c62', '#324844')},
   ice: {r: R5('#f4fbff', '#cfe8f6', '#9cc8e4', '#6a9cc4', '#40709a'), tex: 'rough'}, dice: {r: R5('#9cc4dc', '#6e9cbc', '#4c7698', '#345474', '#223852')},
   livewood: {r: R5('#c8a476', '#a8845a', '#866642', '#644a30', '#402e1e'), tex: 'grain'}, carved: {r: R5('#f0ead8', '#dcd4bc', '#c0b69a', '#9a9078', '#6e6656'), tex: 'block'},
   leafshingle: {r: R5('#b2c870', '#8aa84e', '#68883a', '#4a6a2c', '#30481e'), tex: 'tiles'}, wealdleaf: {r: R5('#7cae5a', '#5a8e44', '#407034', '#2e5428', '#1c381a'), tex: 'leaf'},
@@ -2964,6 +2967,43 @@ Object.assign(MODELS, {
     const br = [[[.6, 1.1, 1.5], [1.3, .95, 2.5]], [[1.3, .95, 2.5], [1.5, .7, 7]], [[1.3, .95, 2.5], [1.55, 1.2, 8]], [[1.0, 1.02, 2], [.9, .72, 6]], [[1.45, .78, 5.5], [1.7, .6, 9]], [[1.5, 1.15, 6], [1.3, 1.35, 9.5]]];
     for (const [p, q] of br) s.push(rod(p, q, 1.1, 'bark'));      // the shed crown, lying on its side
     for (const [x, y, z] of [[1.7, .6, 9.5], [1.3, 1.35, 10], [.9, .72, 6.5], [1.55, 1.2, 8.5]]) s.push(ell(x, y, z, .14, .12, 2.2, 'wealdleaf', {noLine: true}));
+    return {w: 2, h: 2, solids: s}; },
+  // the north's elder beasts' spoor (N-ELD, R8), each its own:
+  // the Hornfather's scrape (2x2): a frost-split boulder battered white where his horns struck it, its shards at its foot,
+  // hanks of grey fleece caught on the rock and a broken spiral of shed horn on the snow
+  hornscrape: (v) => { const s = [ell(1, 1, .3, .92, .86, .3, 'snow', {noShadow: true, noLine: true})], h = (a, b) => hh(a, b, 840 + v);
+    s.push(ell(1.05, .95, 9, .62, .52, 9, 'granite'), ell(.9, 1.1, 15, .4, .34, 5, 'rstone'), ell(1.08, .82, 17.5, .3, .22, 1.2, 'rime', {noLine: true}));      // the boulder, a man's height
+    for (let k = 0; k < 4; k++) s.push(ell(.98 + k*.06, .5, 6 + k*2.4, .16, .05, 1.2, 'pale', {noLine: true}));      // the horn-scars, battered white
+    for (let k = 0; k < 7; k++) s.push(ell(.4 + h(k, 1)*1.3, .2 + h(k, 2)*.5, .9, .1 + h(k, 3)*.08, .08, .9, k % 2 ? 'granite' : 'rstone'));      // shards at its foot
+    for (let k = 0; k < 4; k++) s.push(ell(.6 + h(k, 4)*.9, 1.2 + h(k, 5)*.5, 3 + h(k, 6)*8, .12, .06, 1.4, 'fleece', {noLine: true}));      // hanks of fleece on the rock
+    for (let k = 0; k < 9; k++){ const a = k*.62, r = .26 - k*.018; s.push(ell(1.62 + Math.cos(a)*r, 1.55 + Math.sin(a)*r, .5 + k*.12, .07, .06, .9, 'horn')); }      // a broken spiral of shed horn
+    return {w: 2, h: 2, solids: s}; },
+  // Old Tusk's resting ground (2x2): boulders on the plateau rubbed smooth and stained where it leans to sleep, the shaft
+  // of an old spear frozen upright in the drift with a rag of a hunter's pennant, and stripped willow it has fed on
+  tuskrest: (v) => { const s = [ell(1, 1, .4, .94, .9, .4, 'snow', {noShadow: true, noLine: true})], h = (a, b) => hh(a, b, 850 + v);
+    for (const [x, y, r, z] of [[.5, .6, .34, 9], [1.4, .55, .3, 7], [1.5, 1.45, .36, 10]]) s.push(ell(x, y, z/2, r, r*.9, z/2, 'granite'), ell(x + .04, y - .05, z*.8, r*.6, r*.45, z*.15, 'ivoryrub', {noLine: true}));      // rubbing stones, worn smooth
+    s.push(rod([.9, 1.3, 0], [.84, 1.28, 22], .55, 'bark'), rod([.84, 1.28, 22], [.83, 1.27, 24], .7, 'iron', {noLine: true}));      // the old spear, frozen upright
+    s.push(obox([.98, 1.28, 19], [1, 0, 0], [0, 1, 0], [0, 0, 1], .2*K, .02*K, 2.4, 'cred', {noLine: true}));      // a rag of a hunter's pennant
+    for (let k = 0; k < 6; k++) s.push(rod([.2 + h(k, 1)*.4, 1.5 + h(k, 2)*.4, 0], [.3 + h(k, 3)*.5, 1.6 + h(k, 4)*.3, 3 + h(k, 5)*3], .4, 'willow', {noLine: true}));      // stripped willow
+    for (let k = 0; k < 5; k++) s.push(ell(.4 + h(k, 6)*1.2, .3 + h(k, 7)*1.4, .8, .1, .07, .9, 'chestnut', {noLine: true}));      // shed hair in the snow
+    return {w: 2, h: 2, solids: s}; },
+  // the Thunder Elk's tree (2x2): a great pine split down its middle by lightning, both halves charred and the heartwood
+  // still smoking, a crust of blue-black glass fused in the sand at its foot and a shed antler tine against it
+  stormtree: (v) => { const s = [ell(1, 1, .3, .9, .84, .3, 'moss', {noShadow: true, noLine: true})], h = (a, b) => hh(a, b, 860 + v);
+    s.push(rod([.9, 1, 0], [.6, .9, 30], 3.6, 'bark'), rod([1.1, 1.02, 0], [1.44, 1.15, 26], 3.4, 'bark'));      // the two halves, leaning apart
+    s.push(rod([.97, 1.04, 4], [.68, .95, 28], 2, 'char', {noLine: true}), rod([1.04, 1.05, 4], [1.38, 1.18, 24], 1.9, 'char', {noLine: true}));      // the charred heartwood
+    s.push(ell(1, 1, .3, .4, .36, .3, 'stormglass', {noLine: true, noShadow: true}));      // the fused glass at its foot
+    for (let k = 0; k < 4; k++) s.push(ell(.6 + h(k, 1)*.8, .4 + h(k, 2)*1.2, 1, .12, .1, .8, 'char', {noLine: true}));      // charred branches
+    const br = [[[1.55, .5, 0], [1.7, .55, 6]], [[1.6, .52, 3], [1.82, .4, 7]], [[1.65, .54, 5], [1.5, .3, 9]]]; for (const [p, q] of br) s.push(rod(p, q, .7, 'horn'));      // a shed tine
+    return {w: 2, h: 2, solids: s, chim: [[.8, .95, 28, 1]]}; },
+  // the Skerry Serpent's rock (2x2): a skerry stone in the shallows crusted with barnacles and wrack, a great shed scale
+  // leaning against it and the sea ice broken into floes round its foot
+  serpentrock: (v) => { const s = [], h = (a, b) => hh(a, b, 870 + v);
+    for (let k = 0; k < 5; k++) s.push(ell(.3 + h(k, 1)*1.4, .3 + h(k, 2)*1.4, .35, .22 + h(k, 3)*.12, .18, .35, 'ice', {noLine: true, noShadow: true}));      // floes round it
+    s.push(ell(1, 1, 7, .58, .5, 7, 'basalt'), ell(.92, 1.08, 13, .4, .32, 3.5, 'rstone3'));      // the skerry stone
+    for (let k = 0; k < 12; k++) s.push(sph(.6 + h(k, 4)*.8, .6 + h(k, 5)*.8, 2 + h(k, 6)*9, .5, 'barnacle'));      // barnacles
+    for (let k = 0; k < 6; k++) s.push(rod([.5 + h(k, 7)*1, .5 + h(k, 8)*1, 2 + h(k, 9)*6], [.5 + h(k, 10)*1, .5 + h(k, 11)*1, 1], .5, 'kelp', {noLine: true}));      // wrack hanging off it
+    s.push(obox([1.55, 1.2, 0], [0, 1, 0], [-1, 0, 0], [.3, 0, 1], .5*K, .05*K, 7, 'seascale'));      // a shed scale, leant on the stone
     return {w: 2, h: 2, solids: s}; },
   // an ash vent (1x1): a cracked crust of cooled ash heaved into a mound, the fire showing in its splits and a thread of
   // smoke going up; the Cinder Behemoth's and the dragon's ground

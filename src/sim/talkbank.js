@@ -46,6 +46,7 @@ const SOUTH_UQ = new Set(Object.keys(SOUTH_UNIQUES)), BEAST_PART_NAME = {thornba
 const SET_NAME = Object.fromEntries(Object.entries(ITEM_SETS).map(([k, v]) => [k, v.name])), SET_QUEST = Object.fromEntries(Object.entries(ITEM_SETS).map(([k, v]) => [k, v.quest]));
 import { typeWord } from './armourtype.js';
 import { KINDS as BEAST_KINDS } from './beastdata.js';      // the great beasts (iq-m5-277)
+const ELDER_KEY = {hornfather: 'ram', oldtusk: 'tusk', thunderelk: 'elk', skerry: 'serpent'};      /* the north's elder beasts' talk (R8) */
 import { stretchName, stretchById } from './roads.js';      // tales of the roads (iq-m5-265)
 import { isOpen as isOpenTale } from './roadtales.js';      /* a road tale told and not gone stale (iq-m5-270) */
 const roadShort = s => stretchName(s).replace(/^the road from .+ to /, 'the road to ');      // short enough for a bubble
@@ -284,6 +285,21 @@ export const TOPICS = [
     folk: L('here|My cousin\'s farm burned. They say it was {beast}.', 'here|tense|Nobody takes the road to {place} now. Not with {beast} out there.', 'far|They say a guild went after {beast} and came back carrying half their number.', 'Bar the doors tonight.'),
     keeper: L('here|Trade\'s dead since {beast} came. Nobody travels.', 'far|Heard of {beast}? Every traveller talks of nothing else.', 'hunt|If you are hunting {beast}, eat first. On the house.'),
     house: L('here|tense|The Steward says the roads near {place} are shut until it moves on.', 'far|There\'s talk of {beast} in every letter that comes in.')},
+  /* the north's elder beasts (R8, N-ELD, sim/beastdata.js): the Hornfather, Old Tusk, the Thunder Elk and the Skerry Serpent
+     roaming, each spoken of as itself; heard in town, at the hall and at camp */
+  {id: 'elder_north', feat: ['r8-elders'], where: 'town,hall,camp', w: 1.1,
+    live: (g, o) => { const L = ((g.realm && g.realm.beasts && g.realm.beasts.list) || []).filter(b => !b.gone && ELDER_KEY[b.kind]); const b = L[0]; if (!b) return null;
+      return {k: ELDER_KEY[b.kind], place: placeName(b.near) || 'the roads'}; },
+    say: L('ram|tense|Rocks came down on the pass road near {place}. Nobody saw the ram. Everyone heard it.', 'ram|awed|They say his horns are wider than a cart. The shepherds have stopped laughing about it.', 'ram|wry|A sheep. We are being hunted by a sheep.',
+      'tusk|grim|Old Tusk walked through the sledge camp near {place} like it was not there.', 'tusk|awed|The snow out there shakes when he walks. You feel it before you see him.', 'tusk|tense|Hunters have been chasing that beast for longer than any of us have been alive.',
+      'elk|awed|Lightning in a clear sky near {place}. The foresters say that is the elk.', 'elk|tense|It is the dry woods I worry about. One strike and the whole weald goes up.', 'elk|wry|Lovely animal. Throws thunder. Let us not go near it.',
+      'serpent|grim|Boats are staying in near {place}. Something big is in the water.', 'serpent|tense|The ice cracked under a whole sledge team. That was no thaw.', 'serpent|awed|Someone saw its back break the water. Longer than the jetty, they said.'),
+    ex: L(['ram|Can a ram really bring down a mountainside?', 'This one can. Stay off the scree when it lowers its head.'], ['tusk|Why has nobody killed Old Tusk?', 'Plenty tried. Their spears are still in him.'],
+      ['elk|Do we fight it in the trees?', 'Not if we can help it. Lightning likes the tallest thing near it.'], ['serpent|How do you fight something under the ice?', 'Stand where the ice is thick. Make it come up to us.'],
+      ['tusk|tense|What if it charges the healer?', 'Then we get in its way. Everyone, all at once.']),
+    folk: L('ram|My brother says the pass is shut again. Rocks everywhere.', 'tusk|The old hunters drink to Old Tusk every winter. None of them hunt him any more.', 'elk|Keep the hay wet. If the thunder elk comes, the barns go first.', 'serpent|Nobody fishes past the skerries now.'),
+    keeper: L('ram|No herds through the pass this month. Blame the big ram.', 'tusk|There\'s ivory on my wall from a hunter who tried for Old Tusk. He did not come back for it.', 'elk|Two barns burned in the last storm. Clear sky, mind you.', 'serpent|No fish, no trade. That serpent is sitting on my living.'),
+    house: L('ram|The Steward says the northern passes are shut until the ram moves on.', 'serpent|tense|The Steward wants the sledge trains guarded. Something big is in the fjords.')},
   /* the phoenix (iq-m5-337e, sim/phoenix.js): it roaming near, grown into the Undying Flame, fallen and its ash nest warm,
      risen again; heard in town, at the hall and at camp */
   {id: 'phoenix', feat: ['iq-m5-337e'], where: 'town,hall,camp', w: 1.1,
@@ -1692,6 +1708,7 @@ export const FEATURES = {
   'iq-m5-266': {what: 'Charter presets and the Guild\'s Annals: a new page of the Annals, a new Charter', topics: ['annals', 'charter_preset']},
   'iq-m5-273': {what: 'the trades\' goods on show in their rooms', topics: ['displays']},
   'iq-m5-280': {what: 'a hero let go from the guild for good: friends downcast, the others, the Steward and the household; the walk out by the gate', topics: ['let_go'], leave: true},
+  'r8-elders': {what: 'the north\'s elder beasts roaming: the Hornfather, Old Tusk, the Thunder Elk, the Skerry Serpent', topics: ['elder_north']},
   'iq-m5-277': {what: 'the great beasts: one roaming near, the hunt, one slain by the guild or a rival, a giant beyond a lair', topics: ['beast_near', 'beast_slain']},
   'iq-m5-337e': {what: 'the phoenix: it roaming near, risen from its ash, grown into the Undying Flame, its nest warm, brought down', topics: ['phoenix']},
   'iq-m5-289': {what: 'the ranking at the end of a great beast\'s or a giant\'s fight: the most harm, the best healer and their prizes', topics: ['beast_rank']},
@@ -1843,6 +1860,7 @@ export const SAMPLES = {
   tome_deed: [{k: 'found'}, {k: 'read'}, {k: 'deed'}, {k: 'shelf'}],
   yearpart: ['winter', 'thaw', 'harvest', 'summer'].map(k => ({k})), themed: [{k: 'on'}, {k: 'got'}], stats: ['str', 'dex', 'int', 'wil', 'vit'].map(k => ({k, mate: 'Wren'})), loyal: ['ask', 'word', 'raise', 'no'].map(k => ({k, mate: 'Halvard'})), mythic: [{k: 'nine'}, {k: 'ten'}], adapt: [{k: 'up', fam: 'undead', more: 'archers'}, {k: 'fade', fam: 'undead', more: 'archers'}], graid: ['set', 'won', 'shut', 'lost'].map(k => ({k, ward: 'the Deep Wards of Miller\'s Barrow', with: 'the Gilded Horn and the Brass Owls'})),
   rift: [{k: 'open', rift: 'the Violet Rift'}, {k: 'hard', rift: 'the Violet Rift'}, {k: 'ours', rift: 'the Violet Rift', by: ''}, {k: 'theirs', rift: 'the Violet Rift', by: 'The Gilded Horn'}],
+  elder_north: ['ram', 'tusk', 'elk', 'serpent'].map(k => ({k, place: 'Frostwold'})),
   beast_near: ['here', 'far', 'hunt'].map(k => ({k, beast: 'the Thornback', Beast: 'The Thornback', place: 'Ashcombe'})), phoenix: ['near', 'risen', 'flame', 'nest', 'fell'].map(k => ({k, place: 'Cinderhold'})), pact: ['sworn', 'held', 'cool'].map(k => ({k, ally: 'the Gilded Horn', Ally: 'The Gilded Horn'})), ally_call: ['hold', 'caravan', 'asked'].map(k => ({k, ally: 'the Gilded Horn', Ally: 'The Gilded Horn', town: 'Ashcombe'})), together_done: ['joint', 'held', 'caravan', 'defend', 'rode', 'hunt'].map(k => ({k, ally: 'the Gilded Horn', Ally: 'The Gilded Horn'})), waiting_room: [{k: 'hunt', host: 'the Gilded Horn', Host: 'The Gilded Horn', place: 'Ashcombe'}, {k: 'joint', host: 'the Gilded Horn', Host: 'The Gilded Horn', place: 'the Sunken Crypt'}], coalition: ['feud', 'won', 'broken'].map(k => ({k, foe: 'the Black Lantern', Foe: 'The Black Lantern'})), beast_rank: [{k: 'top', hero: 'Brynja', by: '', beast: 'the Thornback', healer: 'Brann'}, {k: 'theirs', hero: 'Ser Hale', by: 'the Gilded Horn', beast: 'the Ossuary Colossus', healer: 'Brann'}, {k: 'lost', hero: 'Wren', by: '', beast: 'Greymaw', healer: ''}], beast_slain: [{k: 'ours', beast: 'the Thornback', by: ''}, {k: 'theirs', beast: 'the Thornback', by: 'The Gilded Horn'}, {k: 'giant', beast: 'the Ossuary Colossus', by: ''}],
   afloat: ['pirates', 'overboard', 'fogbank', 'passenger', 'fishing', 'squall', 'stowaway', 'seabeast', 'harbourtoll', 'stranded'].map(ev => ({ev})),
   epic_waits: [{story: true, season: false}], epic_trailhead: [{place: 'Cragfoot'}], epic_journey: [{road: 'the Greenway'}], epic_larkspire: [{}], epic_makers: [{item: 'The Bow That Sings'}], epic_skyiron: [{k: 'piece'}], epic_runner: [{}], epic_joining: [{name: 'Maud Ferrers'}],

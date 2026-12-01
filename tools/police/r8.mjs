@@ -4,7 +4,10 @@
 //       talk for the new stages; a master's second fight under its own name
 //   N7  the Starfall and Beyond the Hoarfast built: offered only after a great star (the Starfall) and in Deepwinter (the
 //       Hoarfast), their trailheads known, a master at the end, the talk and the handbook page
-// The canaries: a stage on a way no choice offers (canary()); the Starfall offered with no great star (canaryStar()).
+//   N-ELD the north's four elder beasts: each roaming only the north, its own art on the second page, its own moves and
+//       fields, its prize with its own icon and floor sprite, its own trophy head and spoor; the neighbours both ways
+// The canaries: a stage on a way no choice offers (canary()); the Starfall offered with no great star (canaryStar());
+// an elder beast with no prize of its own (canaryElder()).
 // Run on its own: node tools/police/r8.mjs
 import { F } from './lib.mjs';
 const imp = p => import(new URL('../../' + p, import.meta.url));
@@ -50,4 +53,24 @@ export async function n7(){ await imp('src/sim/guild.js'); const EP = await imp(
 export async function canaryStar(){ await imp('src/sim/guild.js'); const EP = await imp(at), G = await imp('src/sim/guild.js'); return (await starFaults((g, id) => id === 'starfall' || EP.epicOpen(g, id), G.newGuild())).length > 0; }
 export async function canary(){ await imp('src/sim/guild.js'); const EP = await imp(at), E = JSON.parse(JSON.stringify({x: EP.EPICS.bell}));
   E.x.stages.find(S => S.id === 'cornice').way = ['shielings', 'nowhere']; return wayFaults(E).length > 0; }
-if (import.meta.url === `file://${process.argv[1]}`) Promise.all([data(), n7(), canary(), canaryStar()]).then(([a, b, c, c2]) => { a = a.concat(b); c = c && c2; for (const x of a) console.log(x.sev, x.text); console.log(a.length, 'faults; canary caught:', c); });
+export const ELDERS = ['hornfather', 'oldtusk', 'thunderelk', 'skerry'];
+export async function elderFaults(K){ const out = [], bad = what => out.push(F('error', 'great beasts', what, 'src/sim/beastdata.js'));
+  const BD = await imp('src/sim/beastdata.js'), BF = await imp('src/sim/battlefield.js'), MV = await imp('src/sim/beastfight.js'), {META} = await imp('src/gfx/atlas-meta.js');
+  const fs = await import('node:fs'), TA = fs.readFileSync(new URL('../../src/view/trophyart.js', import.meta.url), 'utf8'), arts = new Set(), prizes = new Set();
+  for (const k of ELDERS){ const E = K.kinds[k]; if (!E){ bad(`the elder beast ${k} is missing`); continue; }
+    if (E.tier !== 'elder') bad(`${k} is not an elder beast`);
+    if (!E.homes.length || E.homes.some(r => !BD.NORTH.has(r))) bad(`${k} roams outside the north`);
+    if (!META[E.art] || META[E.art][6] !== 1 || META[E.art][1] < 4000) bad(`${k}'s art is not in R8's band of the second page`);
+    if (arts.has(E.art)) bad(`${k} shares its art`); arts.add(E.art);
+    for (const m of E.moves) if (!MV.MOVES[m]) bad(`${k}'s move ${m} is not played`);
+    for (const f of E.fields) if (!BF.FIELD_MAPS.has(f)) bad(`${k}'s field ${f} is not laid`);
+    if (!BD.FIELD_NAME || E.fields.some(f => !BD.FIELD_NAME[f])) bad(`${k}'s fields are not named`);
+    const P = K.prizes[k]; if (!P){ bad(`${k} has no prize of its own`); continue; } if (prizes.has(P.name)) bad(`${k}'s prize shares its name`); prizes.add(P.name);
+    for (const n of ['ic_wb_' + k, 'lf_wb_' + k]) if (!META[n]) bad(`${k}'s prize has no ${n}`);
+    if (!TA.includes(`'${E.look}':`)) bad(`${k} has no trophy head of its own (${E.look})`);
+    if (!BF.SPOOR[k]) bad(`${k} leaves no spoor of its own`); }
+  for (const [a, L] of Object.entries(K.neighbours)) for (const b of L) if (!(K.neighbours[b] || []).includes(a)) bad(`the regions ${a} and ${b} are neighbours one way only`);
+  return out; }
+export async function elders(){ const BD = await imp('src/sim/beastdata.js'); return elderFaults({kinds: BD.KINDS, prizes: BD.PRIZES, neighbours: BD.NEIGHBOURS}); }
+export async function canaryElder(){ const BD = await imp('src/sim/beastdata.js'), P = Object.assign({}, BD.PRIZES); delete P.oldtusk; return (await elderFaults({kinds: BD.KINDS, prizes: P, neighbours: BD.NEIGHBOURS})).length > 0; }
+if (import.meta.url === `file://${process.argv[1]}`) Promise.all([data(), n7(), canary(), canaryStar(), elders(), canaryElder()]).then(([a, b, c, c2, e, c3]) => { a = a.concat(b, e); c = c && c2 && c3; for (const x of a) console.log(x.sev, x.text); console.log(a.length, 'faults; canary caught:', c); });
