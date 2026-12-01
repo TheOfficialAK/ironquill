@@ -16,11 +16,12 @@ import { placer } from '../world/place.js';
 import { hashSeed } from '../sim/rng.js';
 import { SQUIRE_SPRITES, SQUIRE_LOOK } from './squireview.js';
 import { FOLLOW_SAY } from '../sim/followtalk.js';
+import { guardsWatch, nightPace, DCAMP } from '../sim/dungeoncamp.js';
 
-export const GCAMP = {on: true, guards: 2, speed: 2.4, reach: 7, repath: .8, look: 'tf_guard_b', near: 1.2, say: 3.6, nightSay: 110};
+export const GCAMP = {on: true, guards: 2, speed: 2.4, reach: 7, repath: .8, look: 'tf_guard_b', near: 1.2, slow: .9, say: 3.6, nightSay: 110};
 /* a follower says a line of its own (FOLLOW_SAY by what is going on and who it is), picked by a hash: no random stream */
 function say(S, f, kind, salt){ if (!f) return; const L = FOLLOW_SAY[kind][f.role]; S.say.push({f, text: L[hashSeed('gcsay', f.id, kind, salt) % L.length], t: GCAMP.say}); }
-export const grandHere = run => !!(GCAMP.on && run && run.d && run.grand && run.sprawl && !run.scene && !run.raid && !run.home && !run.epic);
+export const grandHere = run => !!(GCAMP.on && run && run.d && guardsWatch(run) && !run.scene && !run.raid && !run.home);
 const nightOf = run => run && run.busy && run.busy.kind === 'night' && !run.busy.cancelled ? run.busy : null;
 const ST = new WeakMap();
 /* the nearest awake foe within r of (x, y), or null */
@@ -79,7 +80,10 @@ export function campPlan(run, N){ const d = run.d, W = d.W, H = d.H, key = N.n +
     let at = [m[0] - ux*1.4 + (doors.length < 2 && k ? uy*1.1 : 0), m[1] - uy*1.4 - (doors.length < 2 && k ? ux*1.1 : 0)];
     if (!okCell(run, Math.floor(at[1])*W + Math.floor(at[0]))) at = [m[0] - ux*.8, m[1] - uy*.8]; return {at, face: [m[0] + ux*3, m[1] + uy*3]}; };
   const work = bench ? [bench.x + .5, bench.y + 1.5] : [N.x + 1.5, N.y + 1.5];
-  const plan = {key, pieces, posts: [post(0), post(1)], work, rolls}; S.plan = plan; return plan; }
+  /* the guards' rounds while the Company sleeps: a doorway, the fire's side, the edge of the light all round, the other doorway */
+  const edge = []; for (let k = 0; k < 8; k++){ const a = k*Math.PI/4, x = N.x + Math.cos(a)*3.6, y = N.y + Math.sin(a)*3.6, i = Math.floor(y)*W + Math.floor(x); if (inRoom(i) && okCell(run, i) && !clear.has(i)) edge.push([x, y]); }
+  const P0 = post(0), P1 = post(1), round = [P0.at, ...edge.slice(0, 4), P1.at, ...edge.slice(4), [N.x + .9, N.y + .9]];
+  const plan = {key, pieces, posts: [P0, P1], work, rolls, round}; S.plan = plan; return plan; }
 /* this frame's followers, moved by the run's time since the last frame; [] when not a grand dungeon */
 export function campFollowers(run){ if (!grandHere(run)) return [];
   let S = ST.get(run); if (!S){ S = {floor: -1, list: followersOf(run), plan: null}; ST.set(run, S); }
@@ -92,13 +96,17 @@ export function campFollowers(run){ if (!grandHere(run)) return [];
   const nk = N ? N.n : 0; if (N && S.nightSaid !== nk && S.list.some(f => f.anim.work)){ S.nightSaid = nk; say(S, S.list.find(f => f.anim.work), 'catch', nk); }      // the first there greets the Company
   if (!N && S.dawnSaid !== S.nightSaid && S.nightSaid){ S.dawnSaid = S.nightSaid; say(S, S.list[0], 'dawn', S.nightSaid); }      // packing up as the Company pushes on
   if (N && N.phase === 'sleep' && !N.inFight && Math.floor(run.t/GCAMP.nightSay) !== S.nightT){ S.nightT = Math.floor(run.t/GCAMP.nightSay); const f = S.list[hashSeed('gcn', S.nightT) % S.list.length]; if (f.anim.work) say(S, f, 'night', S.nightT); }
+  if (N && N.alarmAt != null && S.alarm !== N.alarmAt){ S.alarm = N.alarmAt; say(S, S.list.find(f => f.role === 'guard'), 'call', Math.floor(N.alarmAt)); }      // the guard on rounds shouts the camp awake
   let g = 0; for (const f of S.list){ f.px = f.x; f.py = f.y;
     let tgt, face = null, work = null, why;
-    if (plan && !struck){ if (f.role === 'guard'){ const P = plan.posts[g++ % 2]; tgt = P.at; face = P.face; work = null; why = 'on watch at the camp\'s doorway'; }
+    const rounds = plan && !struck && f.role === 'guard' && N.phase === 'sleep' && !N.inFight && guardsWatch(run);
+    if (rounds){ const R = plan.round, k = g++, at = R[((f.ri || 0) + k*Math.floor(R.length/2)) % R.length]; if (Math.hypot(at[0] - f.x, at[1] - f.y) < .4) f.ri = (f.ri || 0) + 1;      /* (slow rounds of the camp, the two guards on opposite sides of it) */
+      tgt = R[((f.ri || 0) + k*Math.floor(R.length/2)) % R.length]; work = null; why = 'on rounds of the camp'; }
+    else if (plan && !struck){ if (f.role === 'guard'){ const P = plan.posts[g++ % 2]; tgt = P.at; face = P.face; work = null; why = 'on watch at the camp\'s doorway'; }
       else { const k = S.list.filter(q => q.role === 'squire').indexOf(f); tgt = [plan.work[0] + k*.9, plan.work[1]]; work = N.phase === 'sleep' && !N.inFight ? 'sit' : 'mend'; why = work === 'sit' ? 'sat by the fire with the gear' : 'tending the gear'; } }
     else { tgt = f.home; work = 'sit'; why = 'packed up and waiting at the way in'; face = [S.door.at[0], S.door.at[1] + 2]; }
     if (!f.tgt || Math.hypot(f.tgt[0] - tgt[0], f.tgt[1] - tgt[1]) > .3 || (!f.path && (f.repT = (f.repT || 0) - dt) <= 0)){ f.tgt = tgt; f.path = wayTo(run, f.x, f.y, tgt[0], tgt[1]); f.repT = GCAMP.repath; }
-    let moved = false, held = false; const step = GCAMP.speed*dt, F0 = awakeNear(run, f.x, f.y, 4.5);
+    let moved = false, held = false; const step = GCAMP.speed*dt*(rounds ? GCAMP.slow/(nightPace(run) ? DCAMP.pace : 1) : 1), F0 = awakeNear(run, f.x, f.y, 4.5);
     if (F0 && step > 0){ let best = null, bd = Math.hypot(F0.x - f.x, F0.y - f.y);      /* an awake foe coming close (a night's visitor at the camp): they step back out of its way, across seen ground */
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]){ const x = f.x + dx*.7, y = f.y + dy*.7; if (!okCell(run, Math.floor(y)*run.d.W + Math.floor(x))) continue; const dd = Math.hypot(F0.x - x, F0.y - y); if (dd > bd){ bd = dd; best = [x, y]; } }
       if (best){ const L = Math.hypot(best[0] - f.x, best[1] - f.y); f.x += (best[0] - f.x)/L*Math.min(L, step*1.2); f.y += (best[1] - f.y)/L*Math.min(L, step*1.2); moved = true; f.path = null; f.tgt = null; } else held = true; }

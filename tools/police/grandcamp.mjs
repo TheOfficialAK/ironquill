@@ -1,6 +1,6 @@
 // The camp followers in a grand dungeon (the user, 1 Dec): the Company's squires and two guards wait at the floor's way in
 // by day and come up to the night's camp, never into a fight's reach, never on ground the party has not seen, never in a
-// plain dungeon; a still follower always has its reason (u.still, as the stillness watchdog asks); the camp's own pieces
+// plain dungeon; in a grand camp the guards keep the watch (no hero on watch, a guard always on rounds); a still follower always has its reason (u.still, as the stillness watchdog asks); the camp's own pieces
 // laid; their talk in the bank; and a contract plays exactly the same with them drawn or not (view only).
 //   data   the talk bank's FEATURES and its exchanges, the followers' own lines, the camp's models in the catalogue
 //   sim    grand contracts played with the followers moved every tick, and a plain one
@@ -20,7 +20,9 @@ export async function data(){ const out = [], err = (t, w) => out.push(F('error'
 /* what is wrong with the followers this tick: [text] */
 export function faultsAt(run, list, GC){ const out = [], d = run.d, N = run.busy && run.busy.kind === 'night' && !run.busy.cancelled ? run.busy : null;
   if (!GC.grandHere(run)){ if (list.length) out.push('camp followers in a plain dungeon'); return out; }
-  const S = GC.followerState(run);
+  const S = GC.followerState(run), quiet = N && N.phase === 'sleep' && !N.inFight && N.alarmAt == null && N.t > 30;
+  if (quiet) for (const h of run.heroes) if (!h.dead && !h.downed && !h.asleep){ out.push(`${h.name} awake on watch in a grand camp (the guards keep it)`); break; }
+  if (quiet && N.t > 120 && !list.some(f => f.role === 'guard' && (/rounds/.test(f.still || '') || Math.hypot(f.x - f.px, f.y - f.py) > 1e-4))) out.push('no guard on rounds of the camp');
   for (const f of list){ const i = Math.floor(f.y)*d.W + Math.floor(f.x);
     if (!run.explored || !run.explored[i]) out.push(`${f.name} on ground the party has not seen`);
     for (const e of run.foes) if (e.alive && !e.hidden && e.kind !== 'cage' && e.aware && Math.hypot(e.x - f.x, e.y - f.y) < 3){ out.push(`${f.name} within a fight's reach`); break; }
@@ -35,10 +37,10 @@ export function faultsAt(run, list, GC){ const out = [], d = run.d, N = run.busy
 async function play(site, seed, follow, GC){ const R = await imp('src/sim/run.js'), RO = await import('../realopts.mjs'), opts = RO.realOpts(site, seed, 3);
   const party = [['Brann', 'paladin'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'berserker']].map(([name, cls]) => ({name, cls, lv: site.level}));
   const run = R.newRun(Object.assign({}, opts, {seed, party})); run.squireOf = n => n === 'Brann' ? {name: 'Pip'} : null;
-  const faults = new Map(), seen = {camp: 0, door: 0, pieces: 0, says: 0, n: 0};
+  const faults = new Map(), seen = {camp: 0, door: 0, pieces: 0, says: 0, n: 0, rounds: 0};
   while (!run.result && run.t < 30000){ R.step(run); if (!follow) continue; const L = GC.campFollowers(run); seen.n = Math.max(seen.n, L.length);
     for (const t of faultsAt(run, L, GC)){ const k = t.replace(/^\S+ \S+ /, ''); if (!faults.has(t)) faults.set(t, run.t); }
-    for (const f of L){ if (/camp|gear|fire/.test(f.still || '')) seen.camp++; if (/way in/.test(f.still || '')) seen.door++; }
+    for (const f of L){ if (/rounds/.test(f.still || '') || f.role === 'guard' && run.busy && run.busy.phase === 'sleep' && Math.hypot(f.x - f.px, f.y - f.py) > 1e-4) seen.rounds++; if (/camp|gear|fire|rounds/.test(f.still || '')) seen.camp++; if (/way in/.test(f.still || '')) seen.door++; }
     const P = GC.grandPieces(run); if (P && P.length > 2) seen.pieces = Math.max(seen.pieces, P.length); seen.says += GC.followerSays(run).filter(b => b.t > GC.GCAMP.say - .06).length; }
   return {run, faults, seen}; }
 
@@ -53,7 +55,9 @@ export async function sim({quick} = {}){ const out = [], err = (t, w) => out.pus
     if (A.run.nightNo && !A.seen.camp) err(`${site.name}: the followers never came up to the night's camp.`);
     if (A.run.nightNo && A.seen.pieces < 3) err(`${site.name}: the grand camp laid fewer than three pieces of its own (${A.seen.pieces}).`);
     if (!A.seen.says) err(`${site.name}: the followers never said a word.`, 'src/sim/followtalk.js');
-    if (k === 0){ const B = await play(site, seed, false, GC); if (JSON.stringify([A.run.t, A.run.result && A.run.result.won, A.run.floorIdx]) !== JSON.stringify([B.run.t, B.run.result && B.run.result.won, B.run.floorIdx])) err(`${site.name}: the contract played differently with the followers drawn (view only).`); } }
+    if (k === 0){ const B = await play(site, seed, false, GC); if (JSON.stringify([A.run.t, A.run.result && A.run.result.won, A.run.floorIdx]) !== JSON.stringify([B.run.t, B.run.result && B.run.result.won, B.run.floorIdx])) err(`${site.name}: the contract played differently with the followers drawn (they are the view's; only the guards' watch is the sim's, the same either way).`);
+      const C = await play(site, seed, false, GC); if (JSON.stringify([B.run.t, B.run.result, B.run.nights]) !== JSON.stringify([C.run.t, C.run.result, C.run.nights])) err(`${site.name}: the same contract played twice came out differently.`); }
+    if (A.run.nightNo && !A.seen.rounds) err(`${site.name}: the guards never walked their rounds at night.`); }
   { const P = await play(plain, 9200, true, GC); for (const [t] of P.faults) err(`${plain.name}: ${t}.`); if (P.seen.n) err(`${plain.name}: camp followers in a plain dungeon.`); }
   return out; }
 
@@ -66,4 +70,9 @@ export async function canary(){ const GC = await imp('src/view/grandcamp.js'), R
   f0.px = f0.x = (dark % d.W) + .5; f0.py = f0.y = ((dark / d.W) | 0) + .5; f0.still = 'x';
   const a = faultsAt(run, L, GC); if (!a.some(t => /not seen/.test(t))) return false;
   if (foe){ f0.x = f0.px = foe.x + .5; f0.y = f0.py = foe.y; const was = foe.aware, ex = run.explored[Math.floor(f0.y)*d.W + Math.floor(f0.x)]; foe.aware = true; const b = faultsAt(run, L, GC); foe.aware = was; if (!b.some(t => /fight's reach/.test(t))) return false; void ex; }
-  const plain = Object.assign(Object.create(run), {grand: 0}); return faultsAt(plain, L, GC).some(t => /plain dungeon/.test(t)); }
+  const plain = Object.assign(Object.create(run), {grand: 0}); if (!faultsAt(plain, L, GC).some(t => /plain dungeon/.test(t))) return false;
+  /* a hero sat up on watch in a grand camp's night, and no guard on rounds, must be caught */
+  const was = run.busy, h0 = run.heroes[0], sl = h0.asleep; f0.still = 'x'; L.forEach(f => { f.px = f.x; f.py = f.y; f.still = 'x'; });
+  run.busy = {kind: 'night', phase: 'sleep', t: 500, x: f0.x, y: f0.y, n: 99, beds: [], mouths: []}; run.heroes.forEach(h => { h.asleep = true; }); h0.asleep = false;
+  const c = faultsAt(run, L, GC); run.busy = was; run.heroes.forEach(h => { h.asleep = false; }); h0.asleep = sl;
+  return c.some(t => /awake on watch/.test(t)) && c.some(t => /no guard on rounds/.test(t)); }

@@ -12,4 +12,9 @@ export const FOLLOW_SAY = {
     guard: ['Something moved. No. Just the drip.', 'Long way down, this place.', 'Still quiet.', 'Hollis, you awake over there?']},
   dawn: {squire: ['Packing up. Back to the stair with us.', 'Kit\'s rolled. Good luck today.', 'We\'ll be where you left us.'],
     guard: ['Back to the way in. We\'ll be waiting.', 'Off you go, then. Don\'t be late tonight.', 'We\'ll pack the fire. Go.']}};
+/* the guard's call when a night's visitor comes (the chronicle's line, sim/dungeoncamp.js: picked from the camp's own
+   stream in a grand dungeon only) and his shout over the camp (view/grandcamp.js) */
+export const GUARD_CALL = {heard: ['The guard on rounds sees it first and shouts the camp awake.', 'A guard\'s shout from the doorway: something in the passage.', 'The guards spot it at the edge of the light and raise the alarm.'],
+  late: ['The guard\'s shout comes late: it is already at the doorway.', 'The guards see it only as it reaches the light.']};
+FOLLOW_SAY.call = {squire: ['Up! Up, all of you!', 'They\'re coming! Wake up!', 'At the door! Wake up!'], guard: ['Up! Something in the passage!', 'To arms! At the doorway!', 'Wake up! It\'s on us!']};
 export const followCounts = () => Object.fromEntries(Object.entries(FOLLOW_SAY).map(([k, v]) => [k, v.squire.length + v.guard.length]));
