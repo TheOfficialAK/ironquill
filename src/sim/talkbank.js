@@ -726,6 +726,16 @@ export const TOPICS = [
     folk: L('rivals|{guild} went up the tower to floor {floor}, they say.', 'shared|The «G» and {guild} climbed the Unending together, so the carters say.'),
     keeper: L('room|Climbing with {guild}? Then you will want two of everything.', 'shared|To the «G» and {guild}, and to floor {floor}.'),
     house: L('room|The Steward has packed for a longer climb. Three parties eat a great deal.')},
+  {id: 'foot_pavilions', feat: ['r10-foot'], where: 'town', w: .7,      /* the other guilds' pavilions at the Foot of the Unending, each by its ways (view/citymap.js footClimbers, view/propart.js, R10 U6) */
+    live: g => { const R = g.realm, U = R && R.unending, T = R && R.trip; if (!U || !T || T.place !== 'unfoot') return null; const L = ((R.rivals || {}).list || []).filter(q => q.alive && !q.cult && q.banner);
+      const best = q => Math.max(0, ...['spire', 'roots'].map(w => (((U.records || {})[w] || {})['q' + q.id] || {}).floor || 0)), q = L.sort((a, c) => best(c) - best(a) || (c.renown || 0) - (a.renown || 0) || a.id - c.id)[0];
+      return q ? {k: ['raider', 'trader', 'builder'].includes(q.style) ? q.style : 'glory', guild: q.name} : null; },
+    say: L('raider|wry|{guild} hung their shields along their tent. Every one of them dented.', 'raider|tense|There is a skull on a pole outside {guild}\'s tent. I am choosing to believe it is old.', 'raider|grim|{guild} keep a fire going all night. Nobody sits at it but them.',
+      'trader|wry|{guild} have set up a counter. At the foot of a tower. Of course they have.', 'trader|calm|{guild}\'s marquee has scales out front. I wonder what a floor of the Spire weighs.', 'trader|eager|{guild} are buying what comes down the stair. Better prices than the market, too.',
+      'builder|calm|{guild} put a plank floor in front of their tent. Builders cannot help themselves.', 'builder|wry|There is a mason at {guild}\'s tent dressing a stone. Here. Of all places.', 'builder|proud|{guild} framed their tent in oak. It will still be standing when the tower falls.',
+      'glory|awed|{guild}\'s pavilion has a gold rim round it. You could see it from the Ashgate.', 'glory|wry|{guild} brought a pavilion fit for a king to a muster ground.', 'glory|eager|{guild} have pitched their banner high. We will pitch ours higher.'),
+    ex: L(['raider|Have you seen {guild}\'s tent?', 'Shields, skulls and a fire. I have seen it.'], ['trader|What are {guild} selling?', 'Whatever we bring down, back to us, dearer.'], ['builder|Why is {guild}\'s tent framed in timber?', 'Because they are {guild}. They frame everything.'], ['glory|Is {guild}\'s pavilion really gilded?', 'The rim is. The rest is pride.']),
+    keeper: L('raider|{guild} drink like it is their last night. Up there, it might be.', 'trader|{guild} tried to buy my stock. All of it.', 'builder|{guild} mended my table without being asked. Odd lot.', 'glory|{guild} want the best of everything. They pay for it, mind.')},
   {id: 'tower_title', feat: ['r10-prestige'], where: 'town,hall,camp', w: .6,      /* a title of the Unending, said as local names are (sim/climb.js TITLES, R10 U8) */
     live: g => { const C = ((g.company || {}).members || []).filter(n => g.heroes[n] && g.heroes[n].tower); for (const n of C){ const T = g.heroes[n].tower, way = (T.spire || 0) >= (T.roots || 0) ? 'spire' : 'roots', L = { spire: [[100, 'of the Hundredth Height'], [75, 'the Starreacher'], [50, 'the Skybound'], [25, 'the Cloudwalker'], [10, 'of the Tenth Stair']], roots: [[100, 'of the Hundredth Deep'], [75, 'the Hollowheart'], [50, 'the Deepbound'], [25, 'the Rootwalker'], [10, 'of the Tenth Depth']]}[way].find(([f]) => (T[way] || 0) >= f);
       if (L) return {k: 'titled', who: n.split(' ')[0], title: L[1], way: way === 'spire' ? 'the Spire' : 'the Roots'}; } return null; },
@@ -1774,6 +1784,7 @@ export const FEATURES = {
   'r10-prestige': {what: 'A title of the Unending, said by heroes, townsfolk and keepers', topics: ['tower_title']},
   'r10-tower': {what: 'The tower\'s families met, its wardens felled, the Other Company and each band\'s trouble as it bites', run: ['tower_meet', 'tower_warden', 'tower_mirror', 'tower_hazard']},
   'r10-reaches': {what: 'The tower turning with the season, and the far reaches past floor 100', topics: ['tower_turned']},
+  'r10-foot': {what: 'The other guilds\' pavilions at the Foot of the Unending, each its own by the guild\'s ways', topics: ['foot_pavilions']},
   'r10-together': {what: 'A climb of several guilds: waiting in the room, on the stair together, a record shared, a rival higher', topics: ['climb_together']},
   'r10-finale': {what: 'The finale played and the Unending risen at the Ashgate: the news fresh, then the tower standing', topics: ['unending_rose']},
   'r9-ascension': {what: 'Ascension from 100: a hero at the height of their craft, one Ascended after their own quest, one climbing the ranks', topics: ['ascended']},
@@ -1940,6 +1951,7 @@ export const SAMPLES = {
   climbing: [{k: 'on', way: 'the Spire', n: '3'}, {k: 'record', floor: '14'}, {k: 'warden', floor: '20'}],
   tower_turned: [{k: 'turned'}, {k: 'far', floor: '114'}],
   tower_title: [{k: 'titled', who: 'Wren', title: 'the Cloudwalker', way: 'the Spire'}],
+  foot_pavilions: [{k: 'raider', guild: 'Blackhorn'}, {k: 'trader', guild: 'Blackhorn'}, {k: 'builder', guild: 'Blackhorn'}, {k: 'glory', guild: 'Blackhorn'}],
   climb_together: [{k: 'room', guild: 'Blackhorn'}, {k: 'with', guild: 'Blackhorn'}, {k: 'shared', guild: 'Blackhorn', floor: '14'}, {k: 'rivals', guild: 'Blackhorn', floor: '22'}],
   ascended: [{k: 'height', who: 'Brann'}, {k: 'ascended', who: 'Wren'}, {k: 'ranks', who: 'Odrin'}],
   ash_web: [{k: 'cell', cell: 'the Ash Camp at Redwater'}, {k: 'scheme', cell: 'the Ash Camp at Redwater'}, {k: 'landed'}, {k: 'broke', cell: 'the Ash Camp at Redwater'}, {k: 'herald'}, {k: 'preacher'}, {k: 'over'}],
