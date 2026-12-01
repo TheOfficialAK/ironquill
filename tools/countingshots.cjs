@@ -19,7 +19,7 @@ const at = (rk, t, room, hour, z, o = {}) => `const g = q.guild, HA = await impo
 const SHOTS = [
   ['house-day', at('C', 3, 'counting', 11, .6, {})], ['house-night', at('C', 3, 'counting', 22.5, .6, {wait: 6000})],
   ['inside-osric', at('C', 3, 'counting', 10, 2.25, {wait: 9000}) + ` { const w = q.hall.walkers.get('s_steward'); window.__shotWords.push('Osric: ' + (w && w.job && w.job.words)); }`],
-  ['handover', at('C', 3, 'counting', 17.6, 2, {wait: 100, dx: 3}) + ` q.setSpeed(1); for (let k = 0; k < 120; k++){ await wait(250); const P = q.hall.doorPost(), n = [...q.hall.walkers.values()].filter(w => w.staff && w.staff.act === 'doorguard' && Math.hypot(w.x - P[0], w.y - P[1]) < 2.5).length; if (n >= 2) break; } q.setSpeed(0); await wait(400);
+  ['handover', at('C', 3, 'counting', 17.6, 2, {wait: 100, dx: 3}) + ` q.setSpeed(1); for (let k = 0; k < 120; k++){ await wait(250); const P = q.hall.countPost(), n = [...q.hall.walkers.values()].filter(w => w.staff && w.staff.act === 'doorguard' && Math.hypot(w.x - P[0], w.y - P[1]) < 2.5).length; if (n >= 2) break; } q.setSpeed(0); await wait(400);
      window.__shotWords.push('guards ' + [...q.hall.walkers.values()].filter(w => w.staff && w.staff.act === 'doorguard').map(w => w.name + ': ' + (w.job && w.job.words)).join(' / '));`]];
 (async () => {
   require('fs').mkdirSync(OUT, {recursive: true});

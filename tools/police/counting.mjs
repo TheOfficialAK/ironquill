@@ -13,7 +13,7 @@ export async function play(rank, hours, o){ o = o || {}; const { quarterGuild } 
   const T = {gaps: [], gapMax: 0, ids: new Set(), desk: 0, deskOf: 0}; let gap = 0;
   const jf = hm.jobFor.bind(hm); hm.jobFor = (g2, w, h) => { const J = jf(g2, w, h); if (w.id === 's_steward' && hm.deskHours() && J.phase === 'work'){ T.deskOf++; if (J.office) T.desk++; } return J; };      // (each work he takes up in his desk hours)
   for (let t = 0; t < hours*perH/(dt*1.5); t++){ g.clock += dt*1.5; if (t % 5 === 0) hm.sync(g, new Set()); if (o.break) o.break(hm); hm.tick(g, dt);
-    const P = hm.doorPost(); if (!P) { T.none = true; break; }
+    const P = hm.countPost(); if (!P) { T.none = true; break; }
     const at = [...hm.walkers.values()].filter(w => w.staff && w.staff.act === 'doorguard' && Math.hypot(w.x - P[0], w.y - P[1]) < 2.5);      // (beside the door: a guard steps aside a pace for someone in the doorway)
     for (const w of at) T.ids.add(w.id);
     if (at.length) { if (gap > 1) T.gaps.push(`${gap.toFixed(1)} s at ${hm.hourF.toFixed(2)}h`); gap = 0; } else { gap += dt*1.5; T.gapMax = Math.max(T.gapMax, gap); if (process.env.DBG && t % 4 === 0) console.log(hm.hourF.toFixed(2), [...hm.walkers.values()].filter(w => w.staff && w.staff.act === 'doorguard').map(w => w.id + ' ' + w.x.toFixed(1) + ',' + w.y.toFixed(1) + ' ' + (w.job && w.job.act) + ' ' + (w.job && w.job.words) + ' p' + (w.path && w.path.length) + ' gl' + !!w.glide + ' t' + (w.t || 0).toFixed(1) + '/' + (w.job && w.job.dur)).join(' / '), P); }

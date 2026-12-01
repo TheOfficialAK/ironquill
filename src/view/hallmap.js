@@ -876,11 +876,11 @@ export class HallMap {
   /* the Steward's desk hours in the Counting House: the morning and the afternoon, out to his meals and the hall between */
   deskHours(){ const h = this.hourF || 0; return (h >= 8 && h < 12) || (h >= 13.5 && h < 18); }
   /* the Counting House's door post: beside its door outside, under the eave (RAID-HALL) */
-  doorPost(){ const B = (this.L.bld || []).find(b => b.id === 'counting'); if (!B || !B.doors.length) return null; const [x, y, sx] = B.doors[B.doors.length - 1]; return [x + sx + .5, y + 1.5]; }
+  countPost(){ const B = (this.L.bld || []).find(b => b.id === 'counting'); if (!B || !B.doors.length) return null; const [x, y, sx] = B.doors[B.doors.length - 1]; return [x + sx + .5, y + 1.5]; }
   /* a door guard's job: on the door through their watch; the relief sets out half an hour before it turns; the one on the
      door stays past the turn until the relief is beside them, so the door is never left; asleep by day after a night's
      watch; off the door, the Quarter's day as anyone's */
-  doorJob(g, w){ const st = w.staff, hf = this.hourF || 0, P = this.doorPost(); if (!P) return null;
+  doorJob(g, w){ const st = w.staff, hf = this.hourF || 0, P = this.countPost(); if (!P) return null;
     const inS = h => st.shift === 'night' ? (h >= 18 || h < 6) : (h >= 6 && h < 18), on = inS(hf) || inS((hf + .5) % 24);
     const mate = [...this.walkers.values()].find(o => o !== w && o.staff && o.staff.act === 'doorguard'), posted = mate && Math.hypot(mate.x - P[0], mate.y - P[1]) < 1.2;
     const wet = this.sky && this.sky.shelter, J = {spot: {at: P.slice(), face: {x: P[0] + 2, y: P[1]}}, act: 'stand', pose: 'look', dur: 6, phase: 'work', door: true, wet,
@@ -993,7 +993,7 @@ export class HallMap {
     const gate = () => { const [x, y] = this.spot('gate'); return [x, y]; };
     const fresh = []; for (const [n, h] of home) if (!this.walkers.has(n)){ const [x, y] = gate(); const w = this.walker('h_' + n, n, h.cls, h.gear, x, y); this.walkers.set(n, w); fresh.push(w); }
     for (const st of STAFF){ const here = st.stage ? (this.L.stage || 0) >= st.stage : st.always || st.room === 'gate' || st.room === 'garden' || (R[st.room] && R[st.room].tier >= (st.tier || 1));
-      if (here && !this.walkers.has(st.id)){ const [x, y] = this.spot(st.room); const w = this.walker(st.id, st.name, st.cls, {}, x, y); w.staff = st; if (st.layers) w.layers = st.layers; if (st.act === 'patrol' || st.act === 'doorguard'){ w.speed = .8; w.carryDraw = drawGuardKit; } if (st.act === 'doorguard'){ const P = this.doorPost(), h = this.hourF || 0, on = st.shift === 'night' ? (h >= 18 || h < 6) : (h >= 6 && h < 18); if (P && on){ w.x = w.px = P[0]; w.y = w.py = P[1]; } } this.walkers.set(st.id, w); }
+      if (here && !this.walkers.has(st.id)){ const [x, y] = this.spot(st.room); const w = this.walker(st.id, st.name, st.cls, {}, x, y); w.staff = st; if (st.layers) w.layers = st.layers; if (st.act === 'patrol' || st.act === 'doorguard'){ w.speed = .8; w.carryDraw = drawGuardKit; } if (st.act === 'doorguard'){ const P = this.countPost(), h = this.hourF || 0, on = st.shift === 'night' ? (h >= 18 || h < 6) : (h >= 6 && h < 18); if (P && on){ w.x = w.px = P[0]; w.y = w.py = P[1]; } } this.walkers.set(st.id, w); }
       { const w = this.walkers.get(st.id); if (w && st.act === 'patrol') w.lantern = hr < 6 || hr >= 19; }
       if (!here) this.walkers.delete(st.id); }
     this.famSync(g);      // the Master Emeritus and his family (iq-m5-321)

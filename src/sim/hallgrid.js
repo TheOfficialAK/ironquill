@@ -310,7 +310,8 @@ export function buildHall(g, opts){
       for (let x = f.x; x < f.x + 10; x++) wallAt(x, f.y, 2);
       for (let y = f.y; y < f.y + 8; y++) wallAt(f.x, y, 2);
       const dc = doorCells(f, true), isDoor = (x, y) => dc.some(([dx, dy]) => dx === x && dy === y);
-      for (let x = f.x + 10; x < f.x + f.w; x++) if (hsh(x, f.y, 6) < .7) putV('wall_lo', x, f.y, lowV(x, f.y, false, true), {why: 'structure'});
+      const vdoor = TREASURE_BEHIND.on ? doorCells(PLN.vault).map(q => q[0]) : [];      /* (the gap where the treasure room's door comes through, RAID-HALL) */
+      for (let x = f.x + 10; x < f.x + f.w; x++) if (hsh(x, f.y, 6) < .7 && !vdoor.includes(x)) putV('wall_lo', x, f.y, lowV(x, f.y, false, true), {why: 'structure'});
       for (let x = f.x; x < f.x + f.w; x++) if (!isDoor(x, f.y + f.h - 1) && hsh(x, f.y + f.h - 1, 6) < .6) putV('wall_lo', x, f.y + f.h - 1, lowV(x, f.y + f.h - 1, false, true), {why: 'structure'});
       for (let y = f.y + 8; y < f.y + f.h - 1; y++) if (hsh(f.x, y, 6) < .7) putV('wall_lo', f.x, y, lowV(f.x, y, true, true), {why: 'structure'});
       for (let y = f.y + 1; y < f.y + f.h - 1; y++) if (hsh(f.x + f.w - 1, y, 6) < .65) putV('wall_lo', f.x + f.w - 1, y, lowV(f.x + f.w - 1, y, true, true), {why: 'structure'});
@@ -370,7 +371,7 @@ export function buildHall(g, opts){
     } }
   // RAID-HALL: the treasure room's door opened again through the great hall's back wall (raised after it), the way kept clear either side
   if (TREASURE_BEHIND.on){ const VB = bld.find(B => B.id === 'vault'), GB = bld.find(B => B.id === 'great');
-    if (VB && GB) for (const [x, y] of VB.doors){ open(x, y, FK.flag); K(x, y); K(x, y - 1); K(x, y + 1); K(x, y + 2); GB.doors.push([x, y, 0, -1]); } }
+    if (VB && GB && GB.state !== 'ruin' && VB.state !== 'ruin') for (const [x, y] of VB.doors){ open(x, y, FK.flag); open(x, y + 1, FK.flag); K(x, y); K(x, y - 1); K(x, y + 1); K(x, y + 2); GB.doors.push([x, y + 1, 0, -1]); } }
   // the wings' own furniture, laid once their rooms' are (iq-m5-336a)
   for (const [a, bw] of annexes) furnishAnnex(a, bw, put, putV, deco, decals);
   // ---------------- the estate's other buildings, raised with rank (the household lodge with the hall's restoration)
@@ -861,9 +862,14 @@ export const TREASURE_BEHIND = {on: true};
    treasure house's plot, standing from the start; ours alone (a rival's hall has none) */
 export const COUNTING = Object.assign({}, PLAN.vault, {door: 'E', svc: 'g_counting', name: 'The Counting House'});
 if (TREASURE_BEHIND.on){ const G = PLAN.great, w = 8, x = G.x + Math.floor(G.w/2) + 3;
-  Object.assign(PLAN.vault, {x, y: G.y - 9, w, h: 10, door: 'S'});
-  ROOM_GROW.vault.feet = {2: {x, y: G.y - 11, w, h: 12}};
-  ROOM_GROW.vault.adds = [{t: 3, id: 'vault_guard', k: 'wing', x: x + w - 1, y: G.y - 8, w: 5, h: 7, svc: 'g_guardroom', name: 'Guardroom', join: [[x + w - 1, G.y - 5], [x + w - 1, G.y - 4]]}]; }
+  Object.assign(PLAN.vault, {x, y: G.y - 9, w, h: 9, door: 'S'});      /* (against the great hall's back wall, a wall each, the door through both) */
+  ROOM_GROW.vault.feet = {2: {x, y: G.y - 11, w, h: 11}};
+  ROOM_GROW.vault.adds = [{t: 3, id: 'vault_guard', k: 'wing', x: x + w - 1, y: G.y - 8, w: 5, h: 7, svc: 'g_guardroom', name: 'Guardroom', join: [[x + w - 1, G.y - 5], [x + w - 1, G.y - 4]]}];
+  /* the north lane bends round the annex, north of it (it ran straight across the plot behind the great hall) */
+  { const k = LANES.findIndex(([lx, ly, lw, lh]) => lw > 40 && ly < G.y && ly + lh >= G.y - 2 && lx < x && lx + lw > x + w + 5);
+    if (k >= 0){ const [lx, ly, lw, lh] = LANES[k], a0 = x - 5, a1 = x + w + 4, ty = G.y - 17, end = lx + lw;
+      LANES.splice(k, 1, [lx, ly, a0 + 5 - lx, lh], [a0, ty, 5, ly + lh - ty], [a0, ty, a1 + 5 - a0, 5], [a1, ty, 5, ly + lh - ty], [a1, ly, end - a1, lh]);
+      Object.assign(WINGS_B.library, {x: a1 + 5, y: ty, w: 5, h: 8}); } } }      /* (the library wing beside the bend, off its new line) */
 /* a room's own footprint at tier t (null: its PLAN foot) */
 export function growOf(id, t){ const G0 = ROOM_GROW[id]; if (!G0 || !G0.feet || !PLAN[id]) return null; let f = null;
   for (const k of Object.keys(G0.feet).map(Number).sort((a, b) => a - b)) if (t >= k) f = G0.feet[k];
