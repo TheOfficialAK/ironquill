@@ -259,7 +259,7 @@ export const NORTH_SIGS = [
 /* the realm's Blight: how many cuts of the firebreak count now (a cut a season fades: the line left for months creeps on) */
 export function blightCuts(g){ const F = ((g && g.realm && g.realm.north) || {}).firebreak; if (!F) return 0; const since = dayOf(g) - (F.last || 0); return Math.max(0, (F.cuts || 0) - Math.floor(since/84)); }
 /* the Blight's reach on the realm map: about 1 as it stood, down to .7 with the break kept cut, up to 1.15 left alone a year */
-export function blightK(g){ const F = ((g && g.realm && g.realm.north) || {}).firebreak; if (!F) return 1; const c = blightCuts(g), since = dayOf(g) - (F.last || 0); return Math.round((1 - .05*Math.min(6, c) + (c === 0 ? Math.min(.15, Math.max(0, since - 168)/1120) : 0))*20)/20; }
+export function blightK(g){ const N = (g && g.realm && g.realm.north) || {}, F = N.firebreak, cap = N.burnt ? .8 : 1; if (!F) return cap; const c = blightCuts(g), since = dayOf(g) - (F.last || 0); return Math.min(cap, Math.round((1 - .05*Math.min(6, c) + (c === 0 ? Math.min(.15, Math.max(0, since - 168)/1120) : 0))*20)/20); }      /* (the Greenway's clean fire along the firebreak holds it back for good: N.burnt, N6) */
 
 /* the merges each registry reads */
 export const NORTH_BY_ACT = Object.fromEntries(NORTH_SIGS.map(S => [S.act, S]));

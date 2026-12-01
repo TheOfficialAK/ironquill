@@ -30,6 +30,7 @@ import * as SLOTS331 from './slots331.mjs';
 import * as FOUNDERS from './founders.mjs';
 import * as EMER from './emeritus.mjs';
 import * as R3 from './r3.mjs';
+import * as R8 from './r8.mjs';
 import * as SEATM from './seat.mjs';
 import * as BONDS332 from './bonds332.mjs';
 import * as ROUTE333 from './route333.mjs';      // the route line laid on its road (iq-m5-333)
@@ -220,6 +221,7 @@ export const CANARIES = [
   {name: 'skill slots hold', guards: 'data:skill slots: set down stays free, carry fills, a chosen slot replaced (iq-m5-314)', fn: async () => (await SLOTS314.canary()) ? [] : fail('skill slots hold', 'a Steward that picks back a skill set down was not caught.', 'tools/police/skillslots314.mjs')},
   {name: 'a mirrored seat read through the one transform', guards: 'data:Moving the Seat: three sites, the item at rank A, the words', fn: async () => (await SEATM.canaryMirror()) ? [] : fail('a mirrored seat read through the one transform', 'a reader ignoring mx was not caught.', 'tools/police/seat.mjs')},
   {name: 'the seat moved only at rank A', guards: 'data:Moving the Seat: three sites, the item at rank A, the words', fn: async () => (await SEATM.canary()) ? [] : fail('the seat moved only at rank A', 'a move offered before rank A was not caught.', 'tools/police/seat.mjs')},
+  {name: 'an epic\'s way offered by a choice', guards: 'data:the north\'s epics doubled, their ways and their saves (R8)', fn: async () => (await R8.canary()) ? [] : fail('an epic\'s way offered by a choice', 'A stage on a way no choice offers was not caught.', 'tools/police/r8.mjs')},
   {name: 'a chapter house only grows at its rank', guards: 'sim:the Steward sets spare hands to work, your pick kept; a saved hero kept for the Company', fn: async () => (await R3.canaryStage()) ? [] : fail('a chapter house only grows at its rank', 'A chapter house raised before its rank was not caught.', 'tools/police/r3.mjs')},
   {name: 'a job you picked stays yours', guards: 'sim:the Steward sets spare hands to work, your pick kept; a saved hero kept for the Company', fn: async () => (await R3.canary()) ? [] : fail('a job you picked stays yours', 'A Steward overriding your picked job was not caught.', 'tools/police/r3.mjs')},
   {name: 'Alastair only once the family is home', guards: 'data:Alastair in battle: joins every major battle once home, said beforehand, drawn; the retinues', fn: async () => (await EMER.canary()) ? [] : fail('Alastair only once the family is home', 'Alastair joining before the family is home was not caught.', 'tools/police/emeritus.mjs')},

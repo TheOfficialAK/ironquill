@@ -793,6 +793,21 @@ export const TOPICS = [
     ex: L(['Is this where it starts?', 'Past the last house, they say. Then up.'], ['tense|Have you seen how they look at us here?', 'Like we\'re their last hope. Maybe we are.']),
     folk: L('You\'re the ones, aren\'t you? Going up?', 'Nobody\'s come back down that way in a while.', 'Mind the weather. It turns quick out there.'),
     keeper: L('You\'ll want rope, and plenty of it.', 'Guides are scarce this time of year. Ask early.', 'Buy warm. The cold up there doesn\'t forgive.')},
+  /* the northern epics doubled (N6, R8): what the Company says at each new stage while it is under way (O.sid) */
+  {id: 'epic_grown', feat: ['r8-epics'], where: 'camp,town,hall', w: 1.4,
+    live: g => { const O = g.realm && g.realm.epics && g.realm.epics.on; return O && O.sid && GROWN_STAGES.has(O.sid) ? {k: O.sid} : null; },
+    say: L('lift|tense|I keep hearing that lift\'s chains in my sleep.', 'lift|awed|A floor the size of a square, going down into the dark. Who builds that?',
+      'chains|wry|Next time somebody says "bridge", I want to see it first.', 'matriarch|grim|She was bigger than the stories. They always are.', 'moot|awed|Stone thrones, and the echo answering in somebody else\'s voice.',
+      'keepers|calm|Those lamp-keepers have never seen the sun. They didn\'t seem to miss it.', 'skyiron|awed|The walls hum when you touch them. A star did that.', 'burrow|grim|It chewed that hole itself. I didn\'t like going in after it.',
+      'greatlamp|awed|When the Great Lamp caught, you could see for miles. Under a mountain.', 'horns|calm|The whole valley knew we were coming before we did.', 'cornice|tense|That snow just fell away behind us. Into nothing.',
+      'eyrie|calm|The old man\'s eagles watched me eat every bite.', 'library|wry|Forty years of weather, written down by monks. And one bird in the margin.', 'mate|grim|There were two of them. Of course there were two.',
+      'summit|awed|Above the cloud at dawn. I\'ll never be that high again.', 'raft|calm|The raftsmen sing to the river. I think it listens.', 'honey|wry|Stung twice and still glad I climbed.',
+      'lanterns|grieving|A lantern for every one of them. I counted until I couldn\'t.', 'firebreak|proud|Greyhedge will be standing in a hundred years because of that line.', 'heartwood|grim|Under the roots it was still beating. I felt it in my teeth.',
+      'herders|calm|The herders move their whole town with the deer. Every year.', 'deerrun|awed|Thousands of them. The ground didn\'t stop shaking for an hour.', 'lightsring|awed|The lights came down so low over the stones I thought I could touch them.',
+      'barrows|grim|Whatever drags folk into those barrows, it was hungry.', 'gale|tense|We beat it once. It came back bigger.', 'blizzard|calm|Hand on the rope. Nobody let go. That\'s all that mattered.'),
+    ex: L(['lift|Is it still going down?', 'Ask me when it stops.'], ['matriarch|Is that the last of the brood?', 'Of her brood. There\'s always more dark.'], ['greatlamp|Was it worth the climb down?', 'For that light? Every step.'],
+      ['mate|Is the bell still ringing?', 'In my ears it is.'], ['summit|Can we go down now?', 'One more minute. Look at it.'], ['honey|How high were we?', 'High enough to see the end of the weald.'],
+      ['firebreak|Will the grey come back?', 'Not past that line.'], ['deerrun|Where were they going?', 'Wherever the herders go. The herders follow them.'], ['gale|Is it gone this time?', 'Gone. Feel how still it is.'])},
   {id: 'epic_journey', feat: ['iq-m5-228'], where: 'hall,town,camp', w: 1.4,
     live: g => { const E = g.realm && g.realm.epics, D = (E && E.done) || {}, d = day(g) - 1; const id = Object.keys(D).filter(k => d - D[k] <= 4).sort((a, b) => D[b] - D[a])[0];
       return id ? {road: ({karrow: 'the Long Dark', bell: 'the Bell', greenway: 'the Greenway', caravan: 'the caravan', ninth: 'the ninth level', causeway: 'the causeway', ashgate: 'the march'})[id] || 'the long road'} : null; },
@@ -1607,6 +1622,7 @@ export const WARD_SAY = {gate: L('Raiders on the road! Bar the gate!', 'To me! T
   rear: L('I\'ll keep the vault door.', 'Go on. I\'ve got the treasure room.', 'Nobody gets past me down here.', 'I\'ll hold the door. Shout if they break through.'),
   back: L('Give ground! Back towards the vault!', 'They\'re through! Fall back to the treasure room!', 'Back, back, keep between them and the door!', 'Don\'t let them get round us. Back to the vault!')};
 /* ---------------------------------------------------------------- what each build is answered by (the language engine) */
+const GROWN_STAGES = new Set(['lift', 'chains', 'matriarch', 'moot', 'keepers', 'skyiron', 'burrow', 'greatlamp', 'horns', 'cornice', 'eyrie', 'library', 'mate', 'summit', 'raft', 'honey', 'lanterns', 'firebreak', 'heartwood', 'herders', 'deerrun', 'lightsring', 'barrows', 'gale', 'blizzard']);
 export const FEATURES = {
   'iq-m5-341': {what: 'town works that matter: a town prospering on the guild\'s works, its plaque and banner, the watchtower\'s beacon, the chapel\'s priest, and a Quarter room\'s finishing touches', topics: ['town_prosper', 'work_beacon', 'work_priest', 'hall_finish']},
   'iq-m5-344': {what: 'more with other guilds by a pact\'s warmth (a guest hero, drill together, a shared camp, the ball), the Guild Tourney at Highmoor, and raiders in force', topics: ['ally_guest', 'ally_drill', 'ally_camp', 'ally_ball', 'tourney_soon', 'tourney_after', 'raid_force']},
@@ -1662,6 +1678,7 @@ export const FEATURES = {
   'iq-m5-332': {what: 'bonds for every member: friends made in a squad, ties grown at home in the Quarter or on a Party Finder run, a pair gone cold', topics: ['bonds_grown']},
   'moving-seat': {what: 'moving the guild\'s seat to a new one between the old lands and the north', topics: ['seat_move']},
   'emeritus-battle': {what: 'Alastair, the Master Emeritus, riding with the guild into its major battles', topics: ['emeritus_rides']},
+  'r8-epics': {what: 'the northern epics doubled: the new set pieces, havens, deeps and second fights of Karrowdeep, Whitecrown, the Greenway and the Lost Caravan', topics: ['epic_grown']},
   'r3-chapter': {what: 'the guild\'s chapter house in a town: new, being raised, grown and grand', topics: ['chapter_here']},
   'r3-free': {what: 'heroes in no squad set to work by the Steward, and a hero saved for the Company', topics: ['free_hands']},
   'founders-moments': {what: 'the founders\' moments: Wren\'s hawk and Saving Shot, Odrin\'s Old Lore, Brynja\'s Unbroken, Brann\'s Call; each growing at 40 and 80', topics: ['founder_moment']},
@@ -1766,6 +1783,7 @@ export const SAMPLES = {
   ash_web: [{k: 'cell', cell: 'the Ash Camp at Redwater'}, {k: 'scheme', cell: 'the Ash Camp at Redwater'}, {k: 'landed'}, {k: 'broke', cell: 'the Ash Camp at Redwater'}, {k: 'herald'}, {k: 'preacher'}, {k: 'over'}],
   emeritus_rides: [{k: 'before'}, {k: 'after'}],
   seat_move: [{k: 'building'}, {k: 'convoy'}, {k: 'done'}],
+  epic_grown: [...GROWN_STAGES].map(k => ({k})),
   chapter_here: ['new', 'up', 'grown', 'grand'].map(k => ({k, place: 'Saltmere'})),
   free_hands: [{k: 'saved'}, {k: 'savedo', who: 'Wren'}, {k: 'set'}, {k: 'seto'}],
   founder_moment: [['hawk', 'Wren'], ['hawko', 'Wren'], ['lore', 'Odrin'], ['loreo', 'Odrin'], ['unb', 'Brynja'], ['unbo', 'Brynja'], ['call', 'Brann'], ['callo', 'Brann'], ['grow', 'Wren'], ['growo', 'Wren']].map(([k, who]) => ({k, who})),

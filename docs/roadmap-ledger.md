@@ -89,7 +89,7 @@ N2c | At least ten one-of-a-kind northern dungeons | docs/m68-north-dungeons-pla
 N3 | Roads, towns and four Grade IV dungeons from rank C | docs/designs/north-design.html | built | sim/northways.js northOpen | live
 N4 | 26 lasting places, each its own thing, two that move | docs/designs/north-design.html | built | sim/northplaces.js; view/northtown.js | live
 N5 | Passes closed Frostmoot to Candlemark, sled ways and ice roads, daylight by latitude | docs/designs/north-design.html | built | sim/northways.js longNight | live
-N6 | The northern epics about twice as long | docs/designs/north-design.html | missing | no change in sim/epic.js since iq-m5-228 | M6.12 (roadmap step 4)
+N6 | The northern epics about twice as long | docs/designs/north-design.html | built | sim/epic.js EPICS karrow, bell, greenway, caravan (19, 16, 17, 15 stages; ways offWay; two-phase masters; STAGES_WAS regrow for saves mid-epic; the Blight held back, northplaces.js blightK); talk epic_grown; tools/police/r8.mjs and its canary; measured 1.5 to 1.8 times as long by tools/epicplay.mjs | R8 (M6.12)
 N7 | Two new epics: the Starfall and Beyond the Hoarfast | docs/designs/north-design.html | missing | no Starfall or Hoarfast epic in sim/epic.js EPICS | M6.13 (roadmap step 4)
 N8 | The story epics grow by about half | docs/designs/north-design.html | missing | sim/epic.js EPICS unchanged | M6.12 (roadmap step 4)
 N9 | Seven new families and the four epic families freed into northern dungeons | docs/designs/north-design.html | built | sim/monsters.js, sim/settings.js; art tools/art/north368.py | iq-m5-345
