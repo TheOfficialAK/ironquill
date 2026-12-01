@@ -38,7 +38,7 @@ def helm(sid, back, icon=False):
             tip = tw[-1]; shade(im, R['leafg'], [(tip[0] + dx, tip[1] + dy) for dx, dy in ((0, 0), (1, 0), (0, -1), (-1, 0)) if tip[1] + dy >= 0])
         dots(im, [(10, 8), (16, 8)], R['mosssoft'][3])
         if f: shade(im, R['seedgold'], [(14, 7), (15, 7), (14, 8), (15, 8)]); dots(im, [(14, 7)], hi(R['seedgold'][3], .5))
-    elif sid == 'crownlight':   # the Crown of Lights: a thin silver circlet of frost-white points, and the lights themselves standing up off it in green and violet, ribbons falling behind to the shoulders
+    elif sid == 'crownlight':   # the Crown of the Lights: a thin silver circlet of frost-white points, and the lights themselves standing up off it in green and violet, ribbons falling behind to the shoulders
         for k, x in enumerate(range(8, 19, 2) if f else range(8, 20, 2)):
             h = 3 + (k % 2)*2; L = [(x, y) for y in range(8 - h, 8) if y >= 0]; dots(im, L, R['frostw'][2]); dots(im, L[:1], R['frostw'][3])
             col = R['lightg'] if k % 2 else R['lightv']; aur = [(x + 1, y) for y in range(max(0, 8 - h - 2), 7)]; dots(im, aur, col[2]); dots(im, aur[:1], hi(col[3], .4))

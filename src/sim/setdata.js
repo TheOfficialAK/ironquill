@@ -206,7 +206,7 @@ export const SETS = {
   crownlight: {name: 'The Crowned Light\'s Regalia', rar: 'anc', grades: [10, 99], rank: 'S', region: 'hoarfast', type: 'caster', armour: 'cloth', quest: 'worldsedge', title: 'The Crowned Light\'s Throne', steps: {3: .5, 4: 1, 5: 1.6},
     two: {dmg: .06, cdr: .05}, power: 'set_crownlight', col: '#7ae0b0',
     tale: 'The Aurora Host\'s master wore the lights themselves at the edge of the world. Taken off it, they still will not hold one colour for long.',
-    pieces: [['helm', 'Crown of Lights', 'helm_cloth'], ['chest', 'Veil-Robe', 'chest_cloth'], ['gloves', 'Light-Wound Wraps', 'gloves_cloth'], ['boots', 'Frost Slippers', 'boots_cloth'], ['trinket', 'Shard of the Lights', 'trinket_relic']]}
+    pieces: [['helm', 'Crown of the Lights', 'helm_cloth'], ['chest', 'Veil-Robe', 'chest_cloth'], ['gloves', 'Light-Wound Wraps', 'gloves_cloth'], ['boots', 'Frost Slippers', 'boots_cloth'], ['trinket', 'Shard of the Lights', 'trinket_relic']]}
 };
 export const SET_IDS = Object.keys(SETS);
 /* a power's words read for the wearer's seat (sim/types.js seatOf), where the default would read wrong: the same size
