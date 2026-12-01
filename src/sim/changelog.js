@@ -9,7 +9,7 @@ export const CHANGELOG = [
     'A round tower rises for the end game, with a grand finale to watch, and fair fights for parties of five and six.',
     'New buildings everywhere, bosses redrawn at their full size, and the war fought on a field of its own.']},
   {v: 'iq-m5-346', date: '1 Dec', lines: [
-    'Each founder now has a moment of their own in a fight, growing grander at levels 40 and 80.',
+    'Each founder now has a signature of their own in a fight, growing grander at levels 40 and 80.',
     'Alastair rides out beside the Company in the great battles, and chapter houses are fitted out in their cities.',
     'Moving the Seat: raise a new home for the guild in the north, and keep the old one as a chapter house.']},
   {v: 'iq-m5-345', date: '1 Dec', lines: [

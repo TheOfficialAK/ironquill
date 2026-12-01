@@ -1556,7 +1556,7 @@ export class Hud {
     if (m.said && NOW - m.said.t < 8000){ const L = wrap(m.said.text, w - 20); B.push({h: L.length*10 + 4, draw: by => L.forEach((l, k) => T(g, l, x + 10, by + 1 + k*10, GREEN))}); }
     // a founder's own moment (1 Dec, sim/founders.js): its icon, its name, the three steps it grows by (I, at 40, at 80)
     { const FMo = momentOf(hh.name ? hh : Object.assign({name}, hh)); if (FMo){ const nm = wrap(FMo.name, w - 70);
-      B.push({h: 14, draw: by => this.tipT(g, 'A FOUNDER\'S MOMENT', x + 10, by + 3, GOLD, 'left', 'founders')});
+      B.push({h: 14, draw: by => this.tipT(g, 'A FOUNDER\'S SIGNATURE', x + 10, by + 3, GOLD, 'left', 'founders')});
       B.push({h: Math.max(34, nm.length*10 + 14), draw: by => { g.fillStyle = '#22301e'; g.fillRect(x + 10, by, 30, 30); g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(x + 10.5, by + .5, 29, 29); drawFmIcon(g, FM_ICON_OF[FMo.key], x + 13, by + 3, 1.5);
         nm.forEach((l, k) => T(g, l, x + 46, by + 3 + k*10, GOLD)); ['I', '40', '80'].forEach((t, k) => { const on = FMo.tier > k, bx = x + 46 + k*22; g.fillStyle = on ? GOLD : '#2c2839'; g.fillRect(bx, by + 6 + nm.length*10, 18, 3); T(g, t, bx + 9, by + 11 + nm.length*10, on ? CREAM : FAINT, 'center'); });
         this.tipHit(x + 8, by - 2, w - 16, Math.max(34, nm.length*10 + 14), 'moment:' + FMo.key);      /* a tap opens what it does (the user, 2 Dec) */ }}); } }

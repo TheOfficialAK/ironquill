@@ -140,7 +140,7 @@ export const FM_ANSWER = {
     nervous: ['Right. Right. Holding.'], blunt: ['Holding.'], poetic: ['Shoulder to shoulder, then.'], devout: ['With the gods and with you.'], sly: ['Alright, alright.'], cheerful: ['Here we go!'], stoic: ['Holding.'], fierce: ['Aye! Together!']}};
 /* tips (view/tips.js adds them): one a moment, the HOW from the code */
 export const FM_TIPS = Object.fromEntries(Object.entries(MOMENTS).map(([who, M]) => ['moment:' + M.key, {title: M.name,
-  what: `${who}'s own moment, a founder's alone. ${M.tiers[0]}`,
+  what: `${who}'s own signature, a founder's alone. ${M.tiers[0]}`,
   forWhat: `It grows at level 40 (${M.tiers[1].replace(/\.$/, '').replace(/^./, c => c.toLowerCase())}) and at 80 (${M.tiers[2].replace(/\.$/, '').replace(/^./, c => c.toLowerCase())}).`,
   how: `${who} carries it from the start; nobody else ever can. It takes no skill slot and fires on its own in a fight. A chronicle line and an icon show when it does.`, page: 'founders'}]));
 /* Mira scouting ahead (the floor map, view/hud.js minimap): the rooms one step past those the party has seen, never a
