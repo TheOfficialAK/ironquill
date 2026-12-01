@@ -36,7 +36,7 @@ export const COUNTRY = {
   fells:  {name: 'the high fells', fences: ['drystone', 'drystone', 'palisade'], lane: 'stone', square: 'stone', trees: ['fir', 'larch', 'krummholz'], ground: 'snow', walls: 'fells'},
   /* the north's own (R8 N-RIV): a hold on the Hoarfast behind snow walls, its yard of drawn-up boats, stockfish racks and fire baskets; a claim company's
      stockade on the Shatter's red grit, its yard of claim stakes, sluice boxes and star-glass. `yard`: the country's pieces beside its ways' */
-  hoarfast: {name: 'the Hoarfast', fences: ['palisade', 'palisade', 'palisade'], lane: 'stone', square: 'stone', trees: ['fir', 'krummholz'], ground: 'snow', walls: 'hoarfast', sq: 'firepit', yard: ['upboat', 'fishrack', 'firebasket', 'furbale'],
+  hoarfast: {name: 'the Hoarfast', fences: ['palisade', 'palisade', 'palisade'], lane: 'stone', square: 'stone', trees: ['fir', 'krummholz'], ground: 'snow', walls: 'hoarfast', sq: 'firepit', tables: 'long', yard: ['upboat', 'fishrack', 'firebasket', 'furbale'],
     great: ['stele', 'stele', 'firebasket', 'firebasket', 'furbale'], hang: ['wd_pelt', 'wd_pelt', 'wd_horns']},      /* (its great hall: the victory stones by the high seat, fire baskets, furs on the floor and the walls, R8) */
   shatter:  {name: 'the Shatter', fences: ['palisade', 'palisade', 'drystone'], lane: 'sand', square: 'sand', trees: ['krummholz'], ground: 'grit', walls: 'shatter', yard: ['claimstake', 'sluicebox', 'starshard', 'firebasket'],
     tables: 'trade', great: ['tradescales', 'f_sacks', 'starshard', 'icrate', 'orecart'], hang: ['wd_map', 'wd_tally']}};      /* (its great hall a merchants' hall: bales, scales and crates, ore sacks and samples of star-glass, the claims map on the wall, never a tavern's tables, R8) */

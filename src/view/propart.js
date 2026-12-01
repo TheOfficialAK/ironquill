@@ -1084,6 +1084,54 @@ export const MODELS = {
     crate(1.12, .2, 0, .34, 10, s); crate(1.5, .24, 0, .3, 8, s); barrel(1.65, .7, 0, .17, 13, s);
     s.push(pent(.02, .08, 1.08, .56, 20, 11, 'y', 'soot'), box(.04, .1, 0, .07, .13, 20, 'oak'), box(1.02, .1, 0, 1.05, .13, 20, 'oak'));
     return {w: 2, h: 1, solids: s}; },
+  // a merchants' trading floor's own large pieces (R8 N-RIV, the user, 1 Dec: "the blocks of bale and other items need
+  // not be using a single cell design"), each one whole piece over its cells:
+  // a lot of bales (2x2): a bottom course of four corded bales, three on them crosswise, one on top, a tarred cloth over half
+  balelot: (v, sd) => { const s = [], M = ['canvas', 'sail', 'cream'], mt = k => M[(k + v) % 3];
+    for (const [x, y, k] of [[.06, .08, 0], [1.02, .08, 1], [.06, 1.02, 2], [1.02, 1.02, 0]]){ s.push(box(x, y, 0, x + .9, y + .88, 11, mt(k))); s.push(box(x + .42, y - .005, 0, x + .48, y + .885, 11.05, 'rope', {noLine: true}), box(x - .005, y + .4, 6, x + .905, y + .46, 6.6, 'rope', {noLine: true})); }
+    for (const [x, k] of [[.12, 1], [.76, 2], [1.4, 0]]){ s.push(box(x, .16, 11, x + .58, 1.84, 21, mt(k)), box(x - .005, .9, 11, x + .585, .96, 21.05, 'rope', {noLine: true})); }
+    s.push(box(.5, .4, 21, 1.5, 1.4, 29, mt(1)), box(.98, .395, 21, 1.02, 1.405, 29.05, 'rope', {noLine: true}));
+    s.push(pent(.08, .1, 1.96, .98, 22, 6, 'x', 'soot'));
+    return {w: 2, h: 2, solids: s}; },
+  // a pallet of crates (2x2): crates of three sizes stacked on a slatted pallet, a corded sack and a coil of rope on top
+  cratepallet: (v, sd) => { const s = [box(.04, .04, 0, 1.96, 1.96, 2.2, 'oak')];
+    for (let k = 0; k < 5; k++) s.push(box(.04, .1 + k*.4, 2.2, 1.96, .3 + k*.4, 3, 'oak', {noLine: true}));
+    crate(.1, .1, 3, .85, 12, s); crate(1.02, .1, 3, .85, 12, s); crate(.1, 1.02, 3, .85, 12, s); crate(1.06, 1.06, 3, .8, 10, s);
+    crate(.2, .2, 15, .7, 10, s); crate(1.1, .2, 15, .72, 9, s); crate(.35, .35, 25, .55, 8, s);
+    s.push(ell(1.45, 1.45, 15, .3, .3, 4, 'canvas'), cyl(1.4, .6, .2, 24, 26.5, 'rope'));
+    return {w: 2, h: 2, solids: s}; },
+  // the counting bench (4x1): a long board on trestles, ledgers open and shut, an iron-bound coin box, stacks of coin, a
+  // brass balance for the coin, an ink horn and a lamp at each end
+  tallyboard: (v, sd) => { const s = [];
+    for (const x of [.2, 1.4, 2.6, 3.8]) s.push(box(x - .06, .2, 0, x + .06, .8, 14, 'oak'));
+    s.push(box(.05, .12, 14, 3.95, .88, 16.5, 'oak'));
+    for (const [x, c] of [[.3, 'cred'], [.9, 'navy'], [2.7, 'cred']]) s.push(box(x, .3, 16.5, x + .42, .62, 17.5, 'cream'), box(x - .02, .28, 16.5, x + .44, .64, 16.9, c, {noLine: true}));
+    s.push(box(1.5, .28, 16.5, 1.95, .66, 19, 'oak'), box(1.5, .27, 17.3, 1.95, .67, 17.8, 'iron', {noLine: true}), box(1.5, .27, 18.4, 1.95, .67, 18.9, 'iron', {noLine: true}));
+    for (let k = 0; k < 5; k++) s.push(cyl(2.15 + k*.1, .45 + (k % 2)*.12, .045, 16.5, 16.5 + 1 + (k % 3), 'goldleaf'));
+    s.push(box(3.2, .45, 16.5, 3.24, .49, 22, 'bronze'), box(3.02, .46, 22, 3.42, .48, 22.6, 'bronze'), cyl(3.04, .47, .08, 19, 19.6, 'bronze'), cyl(3.4, .47, .08, 19, 19.6, 'bronze'));
+    s.push(cyl(2.45, .72, .06, 16.5, 18.2, 'soot'));
+    for (const x of [.12, 3.85]) s.push(cyl(x, .5, .07, 16.5, 17.5, 'iron'), cyl(x, .5, .055, 17.5, 20.5, 'lampglass', {glow: 1}));
+    return {w: 4, h: 1, solids: s}; },
+  // the scale bench (3x1): a heavy trestle with a great beam balance at its middle, pans on chains, its weights in a row
+  // stepping down, a sack on the pan, more sacks waiting at the bench's end
+  weighbeam: (v, sd) => { const s = [];
+    for (const x of [.25, 1.5, 2.75]) s.push(box(x - .08, .2, 0, x + .08, .8, 12, 'oak'));
+    s.push(box(.1, .14, 12, 2.9, .86, 14.5, 'oak'));
+    s.push(box(1.44, .44, 14.5, 1.56, .56, 34, 'oak'), box(.75, .47, 33, 2.25, .53, 34.2, 'bronze'));
+    for (const x of [.85, 2.15]){ for (let k = 0; k < 3; k++) s.push(box(x + (k - 1)*.12 - .01, .49, 22, x + (k - 1)*.12 + .01, .51, 33, 'iron', {noLine: true})); s.push(cone(x, .5, .26, .3, 20.5, 22, 'bronze')); }
+    s.push(ell(.85, .5, 24.5, .2, .2, 3, 'canvas'));
+    for (let k = 0; k < 5; k++) s.push(cyl(1.85 + k*.16, .74, .07 - k*.008, 14.5, 14.5 + 3 - k*.4, 'iron'));
+    for (const [x, z] of [[2.55, 14.5], [2.75, 14.5], [2.65, 18]]) s.push(ell(x, .4, z + 2, .14, .16, 2.2, 'canvas'));
+    return {w: 3, h: 1, solids: s}; },
+  // an ore bin (2x1): a timber bin of planks and corner posts, heaped over its top with red Shatter ore and a few
+  // splinters of star-glass catching the light, a shovel in it
+  orebin: (v, sd) => { const s = [];
+    for (const [x, y] of [[.08, .1], [1.92, .1], [.08, .9], [1.92, .9]]) s.push(box(x - .06, y - .06, 0, x + .06, y + .06, 11, 'oak'));
+    s.push(box(.06, .08, 0, 1.94, .14, 10, 'oak'), box(.06, .86, 0, 1.94, .92, 10, 'oak'), box(.06, .08, 0, .12, .92, 10, 'oak'), box(1.88, .08, 0, 1.94, .92, 10, 'oak'));
+    for (let k = 0; k < 7; k++) s.push(ell(.3 + k*.23, .5 + (k % 2 ? .12 : -.1), 8 + (k % 3), .22, .22, 4 + (k % 2)*2, k % 3 ? 'rstone' : 'basalt'));
+    for (let k = 0; k < 3; k++) s.push(rod([.5 + k*.5, .45, 12], [.55 + k*.5, .5, 15], .35, 'stormglass', {noLine: true}));
+    s.push(rod([1.6, .3, 9], [1.85, .2, 22], .3, 'oak'), box(1.52, .28, 7, 1.72, .38, 10, 'iron'));
+    return {w: 2, h: 1, solids: s}; },
   // a mason's banker: a stone on a timber trestle, a capital half carved out of it, mallet and chisels, a heap of chippings
   bankerstone: (v, sd) => { const s = [box(.12, .2, 0, .2, .8, 13, 'oak'), box(.8, .2, 0, .88, .8, 13, 'oak'), box(.08, .16, 13, .92, .84, 15, 'oak'), box(.22, .26, 15, .78, .74, 21, 'lime')];
     s.push(cyl(.5, .5, .16, 21, 26, 'lime'), cone(.5, .5, .16, .21, 26, 29, 'lime'), box(.3, .3, 29, .7, .7, 30.5, 'lime'));

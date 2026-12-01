@@ -346,13 +346,13 @@ export function buildHall(g, opts){
       if (LK && LK.tables !== 'rows') hallTables(LK.tables, mid, SY, HB, put);      // their own way of sitting at table (iq-m5-276)
       if (LK && LK.sq) for (let y = SY + 4; y < HB - 3; y += 5) PL.put('firepit', mid, y, 0, {why: 'structure', light: 1});      /* (a hearth line of fire pits down a hold's spine, R8) */
       if (LK && LK.tables === 'trade'){      /* (a busy merchants' trading floor, R8 (the user, 1 Dec: "abysmal and empty"): the ledgers, coin boxes and lamps by the counting table at the head, a row of scale stations with sacks waiting, the nave filled with stacks of bales, crates and barrels in blocks with aisles between and the middle way clear, shelves of samples down one gallery and barrels down the other, the loading floor by the door with its cart, the ore and the star-glass) */
-        put('f_desk', mid - 2, TrY + 1); put('f_desk', mid + 3, TrY + 1); put('icrate', mid - 3, TrY + 1); put('f_candles', mid + 4, TrY + 1); put('oillamp', mid - 4, TrY + 1); put('oillamp', mid + 5, TrY + 1);
-        for (const x of [mid - 7, mid - 4, mid + 5, mid + 8]){ put('tradescales', x, SY + 3); put('f_sacks', x, SY + 4); }
-        const STACK = ['tradebales', 'cratestack', 'barrelstack', 'icrate'];
-        for (let y = SY + 6, j = 0; y <= HB - 6; y += 3, j++) for (const [x0, x1] of [[NAVx, mid - 2], [mid + 3, NAVx + GW - 1]]) for (let x = x0, k = 0; x <= x1 - 1; x += 3, k++){
-          const t = STACK[(j*3 + k + (x > mid ? 1 : 0)) % STACK.length]; if (!put(t, x, y)) put('icrate', x, y); put(k % 2 ? 'f_sacks' : 'f_barrels', x, y + 1); if (t === 'icrate') put('icrate', x + 1, y); }
-        for (let y = SY + 2; y < HB - 2; y += 2){ put('goodsshelf', LAx, y); put(y % 4 ? 'f_barrels' : 'barrelstack', RAx + GAL - 1, y); }
-        for (const [t, x] of [['f_sacks', mid - 7], ['f_sacks', mid - 6], ['f_sacks', mid - 5], ['starshard', mid - 4], ['f_cart', mid + 4], ['orecart', mid + 6], ['icrate', mid + 8]]) put(t, x, HB - 3); }
+        put('tallyboard', mid - 5, TrY + 1) || put('f_desk', mid - 2, TrY + 1); put('tallyboard', mid + 3, TrY + 1) || put('f_desk', mid + 3, TrY + 1);      /* (whole pieces, never a pile of one-cell crates: the user, 1 Dec) */
+        put('weighbeam', mid - 7, SY + 3); put('weighbeam', mid + 5, SY + 3);
+        const LOT = ['balelot', 'cratepallet', 'balelot', 'orebin'];
+        for (let y = SY + 6, j = 0; y <= HB - 6; y += 3, j++) for (const [x0, x1] of [[NAVx, mid - 3], [mid + 3, NAVx + GW - 1]]) for (let x = x0, k = 0; x + 1 <= x1; x += 3, k++){
+          const t = LOT[(j + k + (x > mid ? 2 : 0)) % LOT.length]; if (!put(t, x, y)) put('tradebales', x, y); }
+        for (let y = SY + 2; y < HB - 2; y += 2){ put('goodsshelf', LAx, y); put('barrelstack', RAx + GAL - 1, y); }
+        put('orebin', mid - 6, HB - 3); put('starshard', mid - 3, HB - 3); put('f_cart', mid + 4, HB - 3); put('cratepallet', mid + 6, HB - 4); }
       else if (LK && LK.extra && LK.extra.great){ const at = [[mid - 2, TrY], [mid + 3, TrY], [mid - 3, TrY + 1], [mid + 4, TrY + 1], [LAx + 1, SY + 1], [RAx + GAL - 2, SY + 1], [LAx + 1, HB - 3], [RAx + GAL - 2, HB - 3]];      /* (its ways' and its country's own pieces about the head of the hall, R8: lookExtra never reached the great hall) */
         LK.extra.great.forEach((type, i) => { for (let k = 0; k < at.length; k++){ const [x, y] = at[(i + k) % at.length]; if (put(type, x, y)) { at.splice((i + k) % at.length, 1); break; } } }); }
       else blocks.slice(0, nb).forEach(([x, y]) => { put('f_table', x, y); put('f_table', x, y + 1); put('f_bench', x - 1, y); put('f_bench', x - 1, y + 1); put('f_bench', x + 1, y); put('f_bench', x + 1, y + 1); });

@@ -229,3 +229,27 @@ export async function mythic(){ return mythicFaults(await imp('src/sim/setdata.j
 export async function canaryMythic(){ const D = await imp('src/sim/setdata.js'), X = await imp('src/sim/armouryfx.js'), P = D.SET_POWERS.set_heartwood, was = P[3];
   P[3] = 'nothing_at_all'; try { return !(await playsMythic(D, X, 'heartwood')); } finally { P[3] = was; } }
 if (import.meta.url === `file://${process.argv[1]}`) Promise.all([data(), n7(), canary(), canaryStar(), elders(), canaryElder(), story(), canaryStory(), mythic(), canaryMythic(), g23(), nriv(), canaryNriv(), keeps(), canaryKeep(), ntog(), canaryNtog()]).then(([a, b, c, c2, e, c3, s8, c4, m, c5, g, nr, c6, kp, c7, nt, c8]) => { a = a.concat(b, e, s8, m, g, nr, kp, nt); c = c && c2 && c3 && c4 && c5 && c6 && c7 && c8; for (const x of a) console.log(x.sev, x.text); console.log(a.length, 'faults; canary caught:', c); });
+/* the north's great halls laid in whole pieces (R8, the user, 1 Dec: "the same issue of using single cell assets for a
+   space that requires much bigger"): a rival's great hall built in its country and dressed as a raid draws it
+   (view/feasthall.js on its tables): of its tables, its goods and its stock, at least PIECES.whole of the cells they
+   cover stand under a piece of more than one cell. splitGoods: the canary's, the trading floor's lots broken into
+   one-cell crates and sacks */
+export const PIECES = {whole: .7, single: /^(f_table|icrate|f_sacks|f_barrels|tradebales|f_desk|f_kegs)$/};
+export function wholeShare(props, r3, G, foot){ const inG = (x, y) => x >= G.x && x < G.x + G.w && y >= G.y && y < G.y + G.h; let one = 0, many = 0;
+  for (const p of props){ const x = Math.floor(p.x), y = Math.floor(p.y); if (!inG(x, y) || p.r3) continue; const [w, h] = foot(p.type); if (w*h > 1) many += w*h; else if (PIECES.single.test(p.type)) one++; }
+  for (const o of r3) if (inG(o.x, o.y) && o.w*o.h > 1) many += o.w*o.h;
+  return many + one ? many/(many + one) : 1; }
+export async function piecesFaults(splitGoods){ const out = [], bad = what => out.push(F('error', 'the north\'s halls', what, 'src/sim/hallgrid.js'));
+  const G = await imp('src/sim/guild.js'), RH = await imp('src/sim/rivalhall.js'), HG = await imp('src/sim/hallgrid.js'), FH = await imp('src/view/feasthall.js'), C = await imp('src/world/catalogue.js');
+  const g = G.newGuild(); g.realm.rank = 'B';
+  for (const [country, ways] of [['hoarfast', 'glory'], ['shatter', 'trader']]){ const look = RH.hallLook({id: country === 'hoarfast' ? 71 : 72, name: country, ways, country, home: country}, 5); look.country = country; Object.assign(look, {tables: RH.COUNTRY[country].tables || look.tables, sq: RH.COUNTRY[country].sq || null, extra: look.extra});
+    const rooms = {}; for (const id of ['barracks', 'tavern', 'infirmary', 'yard', 'archive', 'forge', 'armoury', 'chapel', 'vault', 'trophy', 'maproom']) rooms[id] = id === 'maproom' ? 2 : 3;
+    const L = HG.buildHall({rooms, realm: {rank: 'B', tre: {}, war: {fort: 0}}, clock: 0}, {raid: true, look}), d = L.d, G0 = (d.rooms || []).find(q => q.id === 'great'); if (!G0){ bad(`The ${country}'s hall has no great hall to read.`); continue; }
+    if (splitGoods) for (const p of (d.objs || [])) if (/^(balelot|cratepallet|orebin|tallyboard|weighbeam)$/.test(p.type)) p.type = 'icrate';
+    const r3 = splitGoods ? [] : FH.feastHall({d, rooms: {great: Object.assign({}, G0, {state: 'built'})}, keep: new Set()}, {c: 3});      /* (the canary's: no long boards either) */
+    const share = wholeShare(d.props.concat((d.objs || []).map(o => ({type: o.type, x: o.x, y: o.y}))), r3, G0, t => C.footOf(t, 0) || [1, 1]);
+    if (globalThis.__PIECES_LOG) console.log(country, splitGoods ? 'split' : 'as built', share.toFixed(2));
+    if (share < PIECES.whole) bad(`The ${country}'s great hall is laid mostly of one-cell tables or goods: ${Math.round(share*100)}% of what stands there is a whole piece (at least ${PIECES.whole*100}%).`); }
+  return out; }
+export async function pieces(){ return piecesFaults(); }
+export async function canaryPieces(){ return (await piecesFaults(true)).length > 0; }
