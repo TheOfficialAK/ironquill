@@ -285,7 +285,7 @@ export function quarterRange(sp){ const q = QKIND[sp.svc]; return q && Math.min(
 const CIVIC = {forge: /^(smithy|forge|anvilhall|furnacehouse|bellfoundry|glassworks|cuttershall|shipwrights|fitter|pithead|bothy)$/, stable: /^(stables|coltbarn|droveyard|fold|cartyard|hedgeshed|reedstore|boathouse|smackhouse|weirs)$/,
   hall: /^(barn|churchhouse|taleroom|sagahouse|parlour|courthall|rollsroom|customhouse|fishhall|seathall|spa|bathhouse|meadhall|cordhouse|wisphouse|sluicehouse|library|bank|poorhouse|ragcourt|stiltloft)$/,
   bays: /^(barracks|lodge|passhouse|watchhut|bellhut|icehut|herbhouse)$/, tower: /^(castle|manor)$/};
-export function rangeOf(sp){ const land = LAND[sp.style], w = sp.w, d = sp.h, svc = sp.svc; if (!land || sp.grand || Math.min(w, d) < 3) return null;
+export function rangeOf(sp){ const land = LAND[sp.style], w = sp.w, d = sp.h, svc = sp.svc; if (!land || !svc || sp.grand || Math.min(w, d) < 3) return null;      /* (a building with no trade named keeps the old painting) */
   const row = /^(town|capital|port|mining)$/.test(sp.style), city = sp.style === 'capital' || sp.style === 'port', pick = (kind, o) => ({kind, o, land});
   if (svc === 'home') return land === 'fen' && Math.max(w, d) <= 6 ? pick('fenhome', 'B') : pick('house', row && w >= 4 && !sp.poor ? 'A' : 'B');      /* (a poor home alone, in its wattle and thatch, rangeMats) */
   if (land === 'fen' && Math.max(w, d) <= 7 && !CIVIC.forge.test(svc)) return pick('fenhome', 'A');      /* (the fens' small halls their own reed-thatched gable) */
