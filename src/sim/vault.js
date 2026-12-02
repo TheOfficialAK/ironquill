@@ -416,7 +416,7 @@ export function settleRaid(g){
   const res = L.result, RL = g.realm, q = RL.rivals.list.find(z => z.id === L.by), gl = guildLevel(g), gr = gradeOfLevel(gl), r = rng(hashSeed('raidend', L.start | 0, g.realm.seed));
   // the defenders: what they learned, how they feel, and the wounded out for days
   for (const d of L.inputs.defenders){ const h = g.heroes[d.name]; if (!h) continue; const grow = res.grow[d.name];
-    if (grow){ const dx = xpBetween(d, grow); if (dx > 0) gainXp(h, d.name, dx); }
+    if (grow){ const dx = xpBetween(d, grow); if (dx > 0) gainXp(h, d.name, dx, g); }
     if (res.moods[d.name] != null) h.mood = res.moods[d.name];
     if (res.downed.includes(d.name)) h.injuredUntil = Math.max(h.injuredUntil || 0, g.clock + (.5 + r()*.5) * DAY * [1, .8, .65, .5, .45, .4][(g.rooms || {}).infirmary || 0]); }      // within a day (the user's rule, 28 Oct)
   const out = {day: dayNo(g), at: L.start, by: L.name, col: L.cols[0], won: res.won, raiders: res.raiders, fallen: res.fallen.length + res.sealed.length, downed: res.downed.filter(n => g.heroes[n]),      /* (Alastair is never a hero on the books, sim/emeritus.js) */ gold: 0, items: [], trophy: null, renown: 0, gear: []};

@@ -172,7 +172,7 @@ export function climbSummary(g, way, from, heroes, ids, ours, seed){ const r = r
     if (r() >= p) break; n = f; }
   const L = ((g.realm.rivals || {}).list || []), names = ids.map(id => (L.find(q => q.id === id) || {}).name).filter(Boolean).concat(ours ? ['«G»'] : []);
   if (n >= from){ for (const id of ids){ const q = L.find(z => z.id === id); if (q) credit(g, way, 'q' + id, q.name, n, names.filter(x => x !== q.name)); }
-    if (ours){ credit(g, way, 'you', g.name || null, n, names.filter(x => x !== '«G»')); for (const nm of ours){ const h = g.heroes[nm]; if (h) gainXp(h, nm, (n - from + 1)*.2*xpNeed(h.lv || 1)/perLevel(h.lv || 1)); } }
+    if (ours){ credit(g, way, 'you', g.name || null, n, names.filter(x => x !== '«G»')); for (const nm of ours){ const h = g.heroes[nm]; if (h) gainXp(h, nm, (n - from + 1)*.2*xpNeed(h.lv || 1)/perLevel(h.lv || 1), g); } }
   }
   const who = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
   g.realm.feed.push({day: dayNo(g), text: n >= from ? `${who} climb ${WAYS[way].name} from floor ${from} to floor ${n}.` : `${who} set out up ${WAYS[way].name} and are turned back on floor ${from}.`, good: !!ours && n >= from});

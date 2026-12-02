@@ -231,9 +231,9 @@ export function tickHall(g, secs, contractHeroes){
     if (away.has(name)) continue;
     // at home: training sharpens, resting (and the chapel) settles the mood
     if (h.duty === 'train' && (g.rooms.yard || 0) > 0 && !injured(g, h)){ const f = 1 + .25*((g.perks || {}).yard || 0), per = yardFx(g.rooms.yard).acu * f; g.growthDue = g.growthDue || {}; g.growthDue[name] = (g.growthDue[name] || 0) + per*days;
-      const lv = h.lv || 1, gained = gainXp(h, name, yardFx(g.rooms.yard).xp * f * days * xpNeed(lv) / perLevel(lv)); if (gained) note(g, `${name} trains up to level ${h.lv}.`); }
+      const lv = h.lv || 1, gained = gainXp(h, name, yardFx(g.rooms.yard).xp * f * days * xpNeed(lv) / perLevel(lv), g); if (gained) note(g, `${name} trains up to level ${h.lv}.`); }
     // on guard: a quiet shift earns a little XP
-    if (h.duty === 'guard' && !injured(g, h)){ const lv = h.lv || 1, gained = gainXp(h, name, .015 * days * xpNeed(lv) / perLevel(lv)); if (gained) note(g, `${name} reaches level ${h.lv} on guard duty.`); }
+    if (h.duty === 'guard' && !injured(g, h)){ const lv = h.lv || 1, gained = gainXp(h, name, .015 * days * xpNeed(lv) / perLevel(lv), g); if (gained) note(g, `${name} reaches level ${h.lv} on guard duty.`); }
     const calm = chapelK(g.rooms.chapel || 0) * (1 + .2*((g.perks || {}).chapel || 0)) * (h.duty === 'rest' || h.duty === 'party' ? 1 : .5) * cookK;      // the household's cooks (sim/household.js)
     const lift = trophyLift(g) + prideK + GRANTED[Math.min(2, h.granted || 0)] + homeLift(g);      // the Trophy hall: resting moods settle a little above even, not at it (and the hall of heroes, and granted wishes)
     h.mood = lift + ((h.mood || 0) - lift) * Math.max(0, 1 - .5*days*calm);

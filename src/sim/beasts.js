@@ -315,7 +315,7 @@ export function beastSceneNow(g){ const T = g.realm && g.realm.trip, H = T && T.
 export function huntEnd(g, T){
   const H = T.hunt; if (!H || H.applied) return null; H.applied = true; const res = H.res, day = dayNo(g), won = !!(res.bt && res.bt.hpF <= 0);
   for (const n of H.names){ const h = g.heroes[n]; if (!h) continue; const w = woundOf(res, n); if (w) h.injuredUntil = Math.max(h.injuredUntil || 0, (g.clock || 0) + w*HOUR);
-    h.mood = Math.max(-1, Math.min(1, (h.mood || 0) + (won ? .1 : res.lost ? -.05 : -.02))); if (won) gainXp(h, n, BEAST.xp*xpNeed(h.lv || 1)/perLevel(h.lv || 1)); }
+    h.mood = Math.max(-1, Math.min(1, (h.mood || 0) + (won ? .1 : res.lost ? -.05 : -.02))); if (won) gainXp(h, n, BEAST.xp*xpNeed(h.lv || 1)/perLevel(h.lv || 1), g); }
   T.hunt = null; T.lastHunt = {k: H.k, id: H.id, won, fell: !!res.fellBack, day};
   noteBoss(g, {k: H.k, o: H.o, won, names: H.names, beast: H.k === 'beast' ? (beastById(g, H.id) || {}).kind : null, tier: H.k === 'beast' ? (beastById(g, H.id) || {}).tier : 'giant'});      /* (kept to watch again, iq-m5-330) */
   const out = H.k === 'giant' ? giantEnd(g, H, won, res) : beastEnd(g, H, won, res);
