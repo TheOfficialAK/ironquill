@@ -6,6 +6,7 @@
 import { formAwayK } from './pathforms.js';
 import { fmAwayK } from './founders.js';      // the founders' moments, lightly (1 Dec)
 import { mechAway } from './bossmech.js';
+import { phaseAway } from './phases.js';
 import { findK, HEAT_AWAY } from './heat.js';
 import { STRESS } from './stress.js';
 import { seats } from './classes.js';
@@ -171,7 +172,7 @@ export function resolveContract(gs, opts, seed, know){
     // the guardian of the floor: a lieutenant, or the final boss
     met.push(kit);
     const BF = opts.bosses && opts.bosses.final && opts.bosses.final.kind === opts.finalBoss ? opts.bosses.final : null;      // the site's own master (sim/monsters.js), at its measured strength: it sets every guardian's in its halls, as in a real run
-    const pWin = Math.min(.99, wxOdds(bossOdds(party, L, know, kit, floor, opts.grade, last, (BF ? BF.k || 1 : 1)*(opts.where ? SPRAWL_BOSS : 1)*(GRAND_BOSS[opts.grand || 0] || 1), opts.floors), wxA.fight)*Math.pow(.88, opts.remember || 0)*(sv ? SURVEY_AWAY.fight : 1)*(opts.tale && opts.tale.kind === 'hold' && opts.tale.truth !== 'told' ? TALE.away[opts.tale.truth] : 1)*(last ? HK.fight : 1)*(last && BF ? mechAway(opts.grade, !!BF.aura) : 1)*(!last && G && G.foeK ? 1 - (G.foeK - 1)*FOE_AWAY : 1));      /* (the top grades' harder floors, 30 Nov) */      // a master's ways by grade (sim/bossmech.js, iq-m5-226)      // (a garrison's tale, true or not: sim/tales.js, iq-m5-188)      // a boss that saw them off before is ready for them
+    const pWin = Math.min(.99, wxOdds(bossOdds(party, L, know, kit, floor, opts.grade, last, (BF ? BF.k || 1 : 1)*(opts.where ? SPRAWL_BOSS : 1)*(GRAND_BOSS[opts.grand || 0] || 1), opts.floors), wxA.fight)*Math.pow(.88, opts.remember || 0)*(sv ? SURVEY_AWAY.fight : 1)*(opts.tale && opts.tale.kind === 'hold' && opts.tale.truth !== 'told' ? TALE.away[opts.tale.truth] : 1)*(last ? HK.fight : 1)*(last && BF ? mechAway(opts.grade, !!BF.aura)*phaseAway(opts.grade, !!BF.aura) : 1)*(!last && G && G.foeK ? 1 - (G.foeK - 1)*FOE_AWAY : 1));      /* (the top grades' harder floors, 30 Nov) */      // a master's ways by grade (sim/bossmech.js, iq-m5-226)      // (a garrison's tale, true or not: sim/tales.js, iq-m5-188)      // a boss that saw them off before is ready for them
     const pWinB = gs.bondK ? Math.max(.01, Math.min(.99, pWin + gs.bondK)) : pWin, pWinC0 = gs.captK ? Math.min(.99, pWinB + Math.min(gs.captK, gs.captK*(1 - pWinB)*2)) : pWinB,      /* (a squad's bond: a few points either way at most, sim/bonds.js squadBondK, iq-m5-332) */ pWinC = AW ? Math.min(Math.max(pWinC0, PT_AWAY.cap), pWinC0 + (1 - pWinC0)*PT_AWAY.k*AW) : pWinC0;      /* (parties beside the Company: their help, each less than the last, iq-m5-330b) */      /* (a squad's captain: a few points better, at most about five, sim/muster.js CAPT, iq-m5-324b) */
     // the lair door of a Deathmark battle: the Steward weighs the odds against the Charter's bar (round 3, 28 Oct)
     if (last && opts.deathmark){ const call = doorCall(Math.min(.99, pWin*(sv ? SURVEY_AWAY.door : 1)*(opts.tale && opts.tale.spot && opts.tale.truth === 'worse' ? TALE.door : 1)), opts.temperament, rng(hashSeed(seed, 'door')));      // (as sim/run.js: a surveyed lair is read surer)

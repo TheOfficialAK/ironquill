@@ -3567,7 +3567,7 @@ export class Hud {
   bossCard(g, run, f, y0, cw){
     cw = cw || 176;
     const enr = f.ft > ({gravecaller: 110, sentinel: 95, warden: 150})[f.kit] ? Math.floor((f.ft - ({gravecaller: 110, sentinel: 95, warden: 150})[f.kit]) / 20) + 1 : 0;
-    const status = f.immune ? 'SHELLED' : f.stagger > 0 ? 'STAGGERED' : f.mode === 'bulwark' ? 'BULWARK' : enr ? 'ENRAGED ' + enr : 'PHASE ' + (f.phase || 1), sCol = f.stagger > 0 ? GOLD : enr || f.mode ? RED : DIM;
+    const status = f.immune ? 'SHELLED' : f.stagger > 0 ? 'STAGGERED' : f.mode === 'bulwark' ? 'BULWARK' : enr ? 'ENRAGED ' + enr : f.ph ? 'PHASE ' + (f.ph.i + 1) + (f.ph.i ? ' · ' + f.ph.names[f.ph.i - 1] : '') : 'PHASE ' + (f.phase || 1), sCol = f.stagger > 0 ? GOLD : enr || f.mode ? RED : DIM;
     const v = Math.max(0, f.hp / f.maxHp), adds = run.foes.filter(q => q.alive && q.summoned === f.id).length;
     // every line whole: the name, then the health (or the cast) with the status beside it when there is room, below when not
     const nm = nameLines(f.name.toUpperCase(), cw - 16), sw = textWidth(status), nameRow = textWidth(nm[nm.length - 1]) + sw + 14 <= cw - 16;

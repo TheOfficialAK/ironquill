@@ -1859,6 +1859,7 @@ export const FEATURES = {
   'iq-m5-289a': {what: 'healing, wards and songs that reach a friendly party fighting beside the Company, and their healers helping ours; a scouted raid met at the gate', battle: ['friendHeal', 'friendThanks'], raid: ['turnout', 'hold', 'rear', 'back']},
   'iq-m5-309': {what: 'the south filled: a city\'s own way into its dungeons (Highmoor\'s and Saltmere\'s), gone down and come up by; sights by the roads the Company stops at, and the hamlets of Stoneacre, Kellbridge, Saltcote, Hythe Cross, Westmarch End and Withy Holme', topics: ['city_way', 'sight', 'hamlet']}
 };
+FEATURES['R10c'] = {what: 'a master turning at a mark of its health into its next phase: the call as it turns and a friend\'s answer', topics: [], battle: ['phaseCall', 'phaseBack']};
 FEATURES['iq-m5-352'] = NORTH_FEATURE;
 FEATURES['m6-8'] = NORTH_DEEP_FEATURE;
 FEATURES['g21'] = NORTH_SET_FEATURE;

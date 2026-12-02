@@ -28,6 +28,7 @@
    dice at all (the calls' words use the run's banter stream, which never touches the fight). */
 import { CLASSES, isTank, isFront, isHealer, isRanged, RANGE_K } from './classes.js';
 import { passable, los } from './path.js';
+import { stanceOf } from './phases.js';
 
 export const TAC = {
   every: 10,                 // ticks between rethinks (half a second)
@@ -141,6 +142,10 @@ export function heroPlan(run, heroes, near){
   const order = pool.slice().sort((a, b) => sc.get(b.id) - sc.get(a.id) || byId(a, b)).map(f => f.id);
   // the focus held: a called foe still standing stays called unless another is clearly worse to leave (TAC.keep)
   if (old && old.focus !== order[0] && sc.has(old.focus) && sc.get(order[0]) < sc.get(old.focus)*TAC.keep){ order.splice(order.indexOf(old.focus), 1); order.unshift(old.focus); }
+  // a master's turn answered (R10c, 5A): its summoned first in a Summons phase, the master itself chased in a Retreat (a green leader later: R.ph.from)
+  const PA = R.ph && R.ph.from <= run.t ? R.ph : null, PM = PA && pool.find(f => f.id === PA.id && f.ph);
+  if (PM){ const s = stanceOf(PM), up = ids => { for (const id of ids.slice().reverse()){ order.splice(order.indexOf(id), 1); order.unshift(id); } };
+    if (s === 'summons') up(pool.filter(f => f.summoned === PM.id).map(f => f.id)); else if (s === 'retreat' && PM.retreat) up([PM.id]); }
   // the line to hold: a little in front of the back line, towards the melee foes
   const mel = pool.filter(f => !ranged(run, f)), fc = (mel.length ? mel : pool), cx = fc.reduce((a, f) => a + f.x, 0)/fc.length, cy = fc.reduce((a, f) => a + f.y, 0)/fc.length;
   let hold = null, door = false; if (B.length){ const bx = B.reduce((a, h) => a + h.x, 0)/B.length, by = B.reduce((a, h) => a + h.y, 0)/B.length, l = Math.hypot(cx - bx, cy - by) || 1, s = Math.min(1, TAC.hold/l); hold = [bx + (cx - bx)*s, by + (cy - by)*s]; }
@@ -168,6 +173,8 @@ export function heroPlan(run, heroes, near){
   // timing (iq-m5-175, build 3): how hard the fight is, its opening, and the big skills kept for what waits ahead
   P.hard = hardFight(run, heroes, pool); P.open = run.t - (run.fightT0 || 0) < TAC.open; P.great = pool.some(f => f.kit);
   P.save = saveFor(run, heroes, pool, L, P.hard);
+  { const M = pool.find(f => f.ph && f.ph.i < f.ph.n - 1 && (f.ph.turning || (f.ph.i === f.ph.n - 2 && f.hp/f.maxHp < f.ph.marks[f.ph.marks.length - 1] + .1)));      // the big blows kept for the last phase (R10c): a turn's mark stops them anyway
+    if (M && q >= .3 && TAC.use.save && TAC.use.skills) P.save = {id: M.id, name: M.name, lt: false, d: 0, phase: true}; }
   if (P.save && !(old && old.save)) audit('saving', run, P);
   if (door && !door.slotted){ door.slotted = true; slotsFor(run, door, heroes, jobs); }
   R.plan = P; R.mark = P.focus;
@@ -789,6 +796,13 @@ export const CALLS = {
   hang:     {log: ['Their archers hang back out of sight of the doorway.', 'Their archers will not show themselves to the passage.']},
   blast:    {log: ['Their caster sends a blast into the passage.', 'A spell comes down the passage at the party.']},
   flee:     {log: ['{F} breaks off, badly hurt, and circles out of reach.', '{F} limps off, then turns back to the fight.', 'Badly hurt, {F} breaks away to circle back.']},
+  /* a master's turn answered (R10c) */
+  ph_wrath:  {log: ['{L} pulls the line in behind the shields as {M} rages.', 'At {L}\'s word the party braces for harder blows.']},
+  ph_summons: {log: ['{L} turns the party on what {M} called up first.', '{L} calls the servants first: {M} shelters behind them.']},
+  ph_arena:  {log: ['{L} spreads the party out, off the breaking ground.', 'At {L}\'s word they spread and watch their feet.']},
+  ph_shell:  {log: ['{L} calls everyone onto the shell.', 'At {L}\'s word every blow goes into the shell.']},
+  ph_retreat: {log: ['{L} sends the tank after {M}, the bows keeping their lanes.', '{L} calls the chase: after {M}, the shields in front.']},
+  ph_last:   {log: ['{L} calls for everything they kept: {M} is at its last.', 'Now they let loose all they saved, at {L}\'s word.']},
   /* timing and leaders (iq-m5-175) */
   combo:    {say: ['Now, while it\'s open!', 'It\'s marked, hit it!', 'There, now!', 'While the mark holds!']},
   stun:     {say: ['Not this time!', 'Stay down!', 'Hold still!', 'Not on my watch!']},

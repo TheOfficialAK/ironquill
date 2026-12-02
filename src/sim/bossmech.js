@@ -111,7 +111,7 @@ export function mechDress(run, f){
   f.hp = f.maxHp = Math.round(f.maxHp*(1 - MECH.hp*Math.min(3, keys.length)));      // (at most three: a mythic's two more come on top)
   f.furyK = MECH.fury[run.grade] || 1; }
 const an = w => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w, An = w => an(w).replace(/^a/, 'A');
-const has = (f, k) => !!(f.mech && f.mech.keys.includes(k));
+const has = (f, k) => !!(f.mech && f.mech.keys.includes(k) && (!f.ph || !f.ph.ks || f.ph.open.includes(k) || k === 'ward' || k === 'last'));      /* (with phases, a way comes in phase by phase, R10c) */
 function seen(run, f, k, A, why){ const M = f.mech; if (M.seen.includes(k)) return; M.seen.push(k); run.events.push({type: 'mechseen', id: f.id, key: k}); A.talk(f, k, 'seen', why); }
 /* every tick of the master's turn, before anything else: what runs on its own clock (returns true while it is down and
    waiting on its twin) */
@@ -148,14 +148,12 @@ export function mechStep(run, f, heroes, tgt, e, A){
   if (has(f, 'servants') && !M.job && (M.calls || 0) < (frac < S.servant.again ? 2 : 1)){ M.calls = (M.calls || 0) + 1; const kind = A.pick(['mend', 'guard']), s = A.servant(f, kind);
     if (s){ M.job = s; M.jobKind = kind; s.job = kind; s.jobOf = f.id; A.log(kind === 'mend' ? `${An(M.W.mend)} kneels beside ${f.name}, mending it.` : `${An(M.W.guard)} steps up to shield ${f.name}.`, 'warn'); seen(run, f, 'servants', A, kind); return true; } }
   // the last stand: a fifth of its health
-  if (has(f, 'last') && !M.last && frac < S.last.at){ M.last = true; f.cdK = (f.cdK || 1)*S.last.cd; f.furyK = Math.max(f.furyK || 1, S.last.fury); f.cast = null;
+  if (has(f, 'last') && !M.last && !M.lastByPhase && frac < S.last.at){ M.last = true; f.cdK = (f.cdK || 1)*S.last.cd; f.furyK = Math.max(f.furyK || 1, S.last.fury); f.cast = null;
     run.events.push({type: 'shout', x: f.x, y: f.y, el: M.el}); A.log(`${f.name} makes its last stand: everything it knows, all at once!`, 'warn'); seen(run, f, 'last', A); return true; }
   // the ward and its element, at its change
-  if (has(f, 'ward') && !M.warded && frac < S.ward.at){ M.warded = true; f.shield = Math.round(f.maxHp*S.ward.share); M.ward = {t: S.ward.time, back: S.ward.back};
-    const was = M.el; M.el = SHIFT[was] || 'shadow'; A.tint(f, M.el); run.events.push({type: 'shield', id: f.id});
-    A.log(`${f.name} wraps itself in ${an(M.W.ward)}, and its ${was === 'physical' ? 'hide' : was} turns to ${M.el}. Break the ward!`, 'warn'); seen(run, f, 'ward', A); return true; }
+  if (has(f, 'ward') && !M.warded && frac < S.ward.at){ mechWard(run, f, A); return true; }
   // two bodies: at half health it splits, or its twin rises
-  if (has(f, 'twin') && !M.twin && !M.split && frac < .5){ M.split = true; const t = A.twin(f, S.twin.hp); if (t){ M.twin = t; A.log(`${f.name} ${M.W.split}! Bring both down together.`, 'warn'); seen(run, f, 'twin', A); return true; } }
+  if (has(f, 'twin') && !M.twin && !M.split && frac < .5 && !(f.ph && run.t - f.ph.at <= 8)){ M.split = true; const t = A.twin(f, S.twin.hp); if (t){ M.twin = t; A.log(`${f.name} ${M.W.split}! Bring both down together.`, 'warn'); seen(run, f, 'twin', A); return true; } }
   // the great rite: long and warned
   if (has(f, 'rite') && T('rite', S.rite.first)){ M.tm.rite = S.rite.every*(M.last ? .7 : 1); const howl = M.fam === 'beast';
     M.riteLive = true; A.cast(f, M.W.rite.replace(/^the /, '').replace(/^./, c => c.toUpperCase()), S.rite.cast, true, () => { M.riteLive = false;
@@ -169,6 +167,10 @@ export function mechStep(run, f, heroes, tgt, e, A){
     for (const h of pick) A.zone({shape: 'circle', x: h.x, y: h.y, r: S.ground.r*(M.last ? 1.25 : 1), t: S.ground.warn, pct: S.ground.pct*e, kit: f.kit, big: false, kind: 'ground', fx: [G.fx], el: G.el, ash: G.linger || 0, ashPct: .04});
     if (!M.groundSaid || M.last){ M.groundSaid = true; A.log(G.what, 'warn'); } seen(run, f, 'ground', A); return false; }
   return false; }
+/* the ward and its element shift (at its change, or a Shell turn's, sim/phases.js) */
+export function mechWard(run, f, A){ const M = f.mech, S = MECH; M.warded = true; f.shield = Math.round(f.maxHp*S.ward.share); M.ward = {t: S.ward.time, back: S.ward.back};
+  const was = M.el; M.el = SHIFT[was] || 'shadow'; A.tint(f, M.el); run.events.push({type: 'shield', id: f.id});
+  A.log(`${f.name} wraps itself in ${an(M.W.ward)}, and its ${was === 'physical' ? 'hide' : was} turns to ${M.el}. Break the ward!`, 'warn'); seen(run, f, 'ward', A); }
 /* a blow on the master: its shield-bearer, its new element */
 export function mechTaken(run, hero, f, kind){ const M = f.mech; if (!M) return 1; let k = 1;
   if (M.job && M.job.alive && M.jobKind === 'guard') k *= MECH.servant.guard;

@@ -77,7 +77,10 @@ export function beastDress(run, f, kind, o){
   if (o.em > 1){ f.maxHp = f.hp = Math.round(f.maxHp*o.em); f.scale = (f.scale || 1)*(1 + (o.em - 1)*.5); }      // Alastair beside them: the beast or giant hardier for it (sim/emeritus.js)
   if (o.hpLeft != null && o.hpLeft < 1) f.hp = Math.max(1, Math.round(f.maxHp*o.hpLeft));      // (never: a beast heals between hunts; kept for a test)
   f.mvName = o.names || null;
-  if (f.moves.includes('rebirth')){ f.pyreOK = true; f.reborn = false; }      // the phoenix's pyre, once a fight (iq-m5-337e)
+  if (f.moves.includes('rebirth')){ f.pyreOK = true; f.reborn = false; }
+  // one turn at half health (R10c, 9A): a roar, its held-back third move, its retinue's lieutenant in; never the phoenix or the dragon (their own)
+  if (!f.moves.includes('rebirth') && !(K && K.great) && kind !== 'dragon'){ f.turnAt = BEAST_TURN.at;
+    f.held = f.moves.length >= 3 ? f.moves.pop() : BEAST_TURN.third.find(m => !f.moves.includes(m)); }      // the phoenix's pyre, once a fight (iq-m5-337e)
   run.bt = {id: f.id, kind, name: f.name, fell: false, hpF: f.hp/f.maxHp, start: null};      /* (its name kept for the closing card once it has left the field, iq-m5-330c) */
 }
 const nameOf = f => f.name;
@@ -89,11 +92,18 @@ export function beastAct(run, f, H, tgt, A){
   if (f.pyre){ pyreStep(run, f, A); return true; }      // in its pyre: it cannot act, only burn and rise (iq-m5-337e)
   if (f.dash){ const D = f.dash; D.t -= .05; A.move(f, D.x, D.y, (f.k && f.k.speed || 1.6)*4.2); if (D.t <= 0 || A.dist(f, D) < .4) f.dash = null; return true; }
   if (f.cast){ f.cast.t -= .05; f.facing = tgt && (tgt.x - f.x - (tgt.y - f.y)) > 0 ? 1 : -1; if (f.cast.t <= 0){ const c = f.cast; f.cast = null; c.done(); } return true; }
+  if (f.turnAt && f.hp < f.maxHp*f.turnAt){ beastTurn(run, f, A); return true; }
   for (const m of f.moves){ if (f.tm[m] == null) f.tm[m] = MOVES[m].first + A.r()*3; f.tm[m] -= .05*(A.fury ? A.fury() : 1); }      /* (the Great Hunt's six: its fury comes later, iq-m5-353) */
   const live = H.filter(h => !h.downed); if (!live.length) return false;
   for (const m of f.moves){ if (f.tm[m] > 0) continue; if (useMove(run, f, m, live, tgt, A)) return true; }
   return false;
 }
+/* a great beast's or giant's turn (R10c): a roar it cannot be stunned out of, then its third move and its retinue's lieutenant */
+export const BEAST_TURN = {at: .5, cast: 2.2, third: ['stamp', 'tusks', 'charge']};
+export function beastTurn(run, f, A){ f.turnAt = 0; const m = f.held; f.held = null;
+  A.ev({type: 'phase', id: f.id, n: 2, stance: 'roar'}); A.log(`${f.name} throws back its head and roars: it turns!`, 'warn'); f.phK = 1.06;
+  A.cast(f, 'The Roar', BEAST_TURN.cast, false, () => { if (m && MOVES[m] && !f.moves.includes(m)){ f.moves.push(m); f.tm[m] = 2; A.log(`${f.name} has a new move: ${mvName(f, m)}!`, 'warn'); }
+    const lt = run.foes.find(q => q.alive && q.lt && q.retHold); if (lt){ lt.retHold = 0; A.log(`${lt.name} answers the roar and joins the fight.`, 'warn'); } }); }
 const backOf = (f, H, A) => H.slice().sort((a, b) => A.dist(f, b) - A.dist(f, a))[0];
 function mvName(f, m){ return (f.mvName && f.mvName[m]) || MOVES[m].name; }
 const wetDay = run => { const w = run.d && run.d.wx; return w === 'rain' || w === 'storm' || w === 'snow' || w === 'sleet' || w === 'heavyrain' || w === 'drizzle'; };

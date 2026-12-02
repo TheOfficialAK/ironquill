@@ -37,6 +37,21 @@ export const MECH_TALK = {
   furyBack: V({gruff: ['Then finish it.', 'Together.'], dry: ['Let\'s not dawdle.', 'Quickly, then.'], grand: ['To the end!', 'Together!'], warm: ['With you.', 'Together, loves.'],
     eager: ['Let\'s go!', 'Finish it!'], nervous: ['Quickly, please!', 'Finish it!'], blunt: ['Finish it.', 'Now.'], poetic: ['To the end.', 'Together.'],
     devout: ['To the end.', 'With you.'], sly: ['Make it quick.', 'End it.'], cheerful: ['Let\'s finish it!', 'Nearly done!'], stoic: ['Finish it.', 'Now.'], fierce: ['Kill it!', 'End it!']})};
+/* a master's turn (R10c, boss phases): the call as it turns, a friend's answer */
+Object.assign(MECH_TALK, {
+  phaseCall: V({gruff: ['It\'s turning.', 'Here it comes again.'], dry: ['Oh, it has another go in it.', 'Of course it does.'], grand: ['It rises anew!', 'Behold, it changes!'],
+    warm: ['Steady, loves, it\'s changing.', 'Hold together now.'], eager: ['It\'s changing!', 'What\'s it doing now?'], nervous: ['It\'s not done. It\'s not done!', 'Why is it glowing?'],
+    blunt: ['Changing.', 'New fight.'], poetic: ['It sheds one face for another.', 'The tide turns in it.'], devout: ['Saints keep us, it changes.', 'Hold fast, it turns.'],
+    sly: ['Saving the best for now, eh?', 'There\'s the real one.'], cheerful: ['Round two, is it?', 'Ooh, it\'s angry now!'], stoic: ['It turns.', 'Again.'],
+    fierce: ['Good! More!', 'Turn all you like!']}),
+  phaseBack: V({gruff: ['As we planned.', 'Keep your heads.'], dry: ['Lovely.', 'We\'ll manage.'], grand: ['Then we meet it!', 'Let it come!'], warm: ['With you.', 'Together, then.'],
+    eager: ['Ready!', 'On it!'], nervous: ['Right. Right.', 'Tell me what to do!'], blunt: ['Ready.', 'Go.'], poetic: ['Then we turn with it.', 'We answer.'],
+    devout: ['With you.', 'We hold.'], sly: ['Not a problem.', 'Easy enough.'], cheerful: ['Right you are!', 'Here we go!'], stoic: ['Ready.', 'Yes.'], fierce: ['Mine!', 'Bring it!']})});
+/* what to do about each stance, said with the turn (voice-neutral, put in the speaker's voice) */
+export const PHASE_SHOUT = {wrath: ['Brace, it hits harder now!', 'Shields up, it\'s raging!'], summons: ['Servants first!', 'Kill what it called!'],
+  arena: ['Off the marked ground!', 'Spread out!'], shell: ['Break the shell!', 'All on the shell!'], retreat: ['After it!', 'Chase it down, keep your lanes!'],
+  last: ['Everything now!', 'Its last stand, give it all!']};
+export function phaseLine(run, h, kind){ if (MECH_TALK[kind]) return mechLine(run, h, kind); const L = (PHASE_SHOUT[kind] || []).filter(t => !saidLately(mem(run), t)); if (!L.length) return null; const t = run.br.pick(L); noteSaid(mem(run), t); return t; }
 /* what to do about it, said with the first sight of a way (voice-neutral words, put in the speaker's voice) */
 export const MECH_SHOUT = {
   servants: ['Take the {job} first!', 'That one\'s keeping it up!', 'Kill the {job}!'],
@@ -58,4 +73,4 @@ export function mechKind(key, phase, way){
   if (phase === 'seen') return key === 'last' ? 'fury' : way === 'bad' ? key : 'mechCall';
   if (phase === 'landed' || phase === 'again') return 'mechBad';
   return way === 'bad' ? null : 'mechDone'; }
-export const mechTalkCounts = () => ({kinds: Object.keys(MECH_TALK).length, lines: Object.values(MECH_TALK).reduce((a, B) => a + Object.values(B).flat().length, 0), shouts: Object.values(MECH_SHOUT).flat().length});
+export const mechTalkCounts = () => ({kinds: Object.keys(MECH_TALK).length, lines: Object.values(MECH_TALK).reduce((a, B) => a + Object.values(B).flat().length, 0), shouts: Object.values(MECH_SHOUT).flat().length + Object.values(PHASE_SHOUT).flat().length});
