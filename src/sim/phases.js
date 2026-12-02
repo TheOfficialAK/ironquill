@@ -21,6 +21,7 @@ export const PH = {
   shell: {share: .15},
   retreat: {t: 10, every: 1.7, pct: .09, far: 5},
   last: {cd: [1.15, MECH.last.cd], fury: [1.5, MECH.last.fury]},      // [Grades V to VII, VIII and up]
+  fury: 1.25,                                // the soft enrage a step faster in a final phase that is not a last stand
   odds: .985                                 // the time-away model: a little harder lair for each turn
 };
 export const STANCES = ['wrath', 'summons', 'arena', 'shell', 'retreat'];
@@ -80,6 +81,7 @@ function phaseBegin(run, f, A){
   else if (s === 'retreat') f.retreat = {t: PH.retreat.t, shot: 1};
   else if (s === 'arena') P.arenaT = PH.arena.first;
   else if (s === 'last'){ const k = full ? 1 : 0; f.cdK = (f.cdK || 1)*PH.last.cd[k]; f.furyK = Math.max(f.furyK || 1, PH.last.fury[k]); if (f.mech){ f.mech.last = true; if (f.mech.keys.includes('last') && !f.mech.seen.includes('last')) f.mech.seen.push('last'); } }
+  if (s !== 'last' && P.i >= P.n - 1) f.furyK = (f.furyK || 1)*PH.fury;      // the final phase's fury a step faster (7A; the last stand's own above)
   run.events.push({type: 'shout', x: f.x, y: f.y, el: (f.mech && f.mech.el) || 'physical'});
   A.log(`${STANCE_LINE[s].replace('{b}', f.name)} (${P.names[P.i - 1].toLowerCase().replace(/\b\w/g, c => c.toUpperCase())})`, 'warn');
   if (!P.said.includes(s)){ P.said.push(s); run.events.push({type: 'phaseseen', id: f.id, stance: s}); }
