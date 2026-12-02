@@ -837,14 +837,17 @@ export class WorldView {
     const isSt = (c, r) => at(c, r) === TILE.STAIRS;
     const flight = (g, c, r, x, y) => { const L = isSt(c - 1, r), R = isSt(c + 1, r); if (!L && !R) return steps(g, x, y);
       const P = (u, v) => [x + (u - v)*16, y + (u + v)*8], quad = (a, b, cc, e, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.lineTo(...cc); g.lineTo(...e); g.closePath(); g.fill(); };
-      const N = 5; for (let s = 0; s < N; s++){ const v0 = s/N, v1 = (s + 1)/N, k = 1 - s/N;
-        quad(P(0, v0), P(1, v0), P(1, v1), P(0, v1), `rgba(6,5,8,${.42 + k*.5})`);                       // the tread, deeper to the back
-        quad(P(0, v1 - .045), P(1, v1 - .045), P(1, v1), P(0, v1), `rgba(150,140,125,${.10 + (1 - k)*.22})`); }      // its lit nose
-      quad(P(0, 0), P(1, 0), P(1, .12), P(0, .12), 'rgba(0,0,0,.45)');                                       // the far wall's shade
-      quad(P(0, .9), P(1, .9), P(1, 1), P(0, 1), 'rgba(176,166,148,.55)');                                  // the near lip, worn stone
-      quad(P(0, 1), P(1, 1), P(1, 1.04), P(0, 1.04), 'rgba(20,16,14,.5)');                                  // its edge's shadow
-      if (!L) quad(P(0, 0), P(.16, 0), P(.16, 1), P(0, 1), 'rgba(40,34,32,.85)');                             // the side wall at the left end
-      if (!R) quad(P(.84, 0), P(1, 0), P(1, 1), P(.84, 1), 'rgba(84,76,70,.8)'); };                           // and its lit face at the right
+      const N = 5; quad(P(0, 0), P(1, 0), P(1, 1), P(0, 1), 'rgba(4,3,6,.92)');      // the well, darkest at the back (iq-m5-352: one wide flight that reads at a glance)
+      for (let s = 1; s < N; s++){ const v0 = s/N, v1 = (s + 1)/N, k = s/N, sh = Math.round(48 + k*70), sh2 = Math.round(sh*.42);
+        quad(P(0, v0), P(1, v0), P(1, v1 - .07), P(0, v1 - .07), `rgb(${sh},${sh - 6},${sh - 14})`);       // the tread, stone lighter towards the top
+        quad(P(0, v1 - .07), P(1, v1 - .07), P(1, v1 - .03), P(0, v1 - .03), `rgb(${sh2},${sh2 - 3},${sh2 - 6})`);      // the riser below it, in shade
+        quad(P(0, v0), P(1, v0), P(1, v0 + .03), P(0, v0 + .03), `rgba(222,210,184,${.35 + k*.5})`); }     // its lit nose
+      quad(P(0, 0), P(1, 0), P(1, .2), P(0, .2), 'rgba(0,0,0,.55)');                                        // the far wall's shade over the first steps
+      quad(P(0, -.06), P(1, -.06), P(1, .04), P(0, .04), 'rgb(92,84,74)');                                     // the stone surround: the far coping
+      quad(P(0, .9), P(1, .9), P(1, 1), P(0, 1), 'rgb(176,164,142)');                                         // the near lip, worn stone
+      quad(P(0, 1), P(1, 1), P(1, 1.04), P(0, 1.04), 'rgba(20,16,14,.6)');                                  // its edge's shadow
+      if (!L) quad(P(-.04, -.06), P(.14, -.06), P(.14, 1), P(-.04, 1), 'rgb(58,50,46)');                    // the side wall at the left end, in shade
+      if (!R) quad(P(.86, -.06), P(1.04, -.06), P(1.04, 1), P(.86, 1), 'rgb(124,112,98)'); };              // and its lit face at the right
     const pitAt = (c, r) => d.chasm && c >= 0 && r >= 0 && d.chasm[r*d.W + c];      // (a chasm's edge throws no wall's shade)
     // a chunk's stand-in while its painted ground bakes: each cell a flat diamond in its floor's own tone (the mean of its
     // tile, FLOOR_TONE), the stairs as they are, one path a tone (iq-m5-192; GROUND_FALLBACK counts it for the tools)
