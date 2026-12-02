@@ -752,6 +752,15 @@ export const TOPICS = [
     folk: L('height|They say one of the «G» has learned all there is to learn.', 'ascended|One of the «G» came back from the north Ascended. Like in the old songs.', 'ranks|That Ascended one of the «G», you can tell them by how they walk.'),
     keeper: L('ascended|An Ascended hero, at my tables! Sit, sit.', 'ranks|The Ascended one drinks here, you know. Good for trade.'),
     house: L('height|The Steward has started a new page in the roll for {who}.', 'ascended|The Steward wrote "Ascended" in the roll in his best hand.', 'ranks|Another rank for {who}. The Steward keeps a tally.')},
+  {id: 'asc_echo', feat: ['as8-echo'], where: 'town,hall,camp', w: .6,      /* the echo at Ascension X (sim/ownquest.js, AS8): a hero's own tale come back in the Unending, then closed */
+    live: (g, o) => { if (!((g.realm || {}).unending || {}).opened) return null; const H = Object.entries(g.heroes || {}).filter(([, h]) => h.asc && h.asc.done && (h.asc.rank || 0) >= 10); if (!H.length) return null;
+      const d = H.find(([, h]) => h.asc.echo); return d ? {k: 'closed', who: d[0]} : {k: 'waits', who: H[0][0]}; },
+    say: L('waits|tense|{who} keeps looking up at the tower. Says something up there knows their name.', 'waits|calm|{who} thinks their old road is not quite done with them.', 'waits|wry|{who} finished their tale once. The tower seems to disagree.',
+      'closed|proud|{who} went up the stair and came down lighter. That was the end of it.', 'closed|calm|{who} sleeps better since the tower. You can tell.', 'closed|awed|Whatever {who} met up there, it was the last of the old road.'),
+    ex: L(['waits|What is {who} waiting for?', 'An old shadow, up the stair. Their own.'], ['closed|Is {who} done with the north at last?', 'Done with all of it. The tower saw to that.']),
+    folk: L('waits|They say the tower calls the oldest heroes back to finish what they started.', 'closed|One of the «G» went up the Unending to meet an old ghost, and came back.'),
+    keeper: L('closed|Raise a cup to {who}. Their tale is told to the end now.'),
+    house: L('waits|The Steward has left a blank line in the roll under {who}\'s name.', 'closed|The Steward has filled the last line in {who}\'s page of the roll.')},
   {id: 'ash_web', feat: ['iq-m5-346'], where: 'town,hall,camp', w: .8,      /* the Cult's web (sim/ashcult.js, iq-m5-346): a cell near, a scheme under way, one landed, a Herald fallen, the Preacher hunted */
     live: (g, o) => { const A = g.realm && g.realm.ash; if (!A || !A.heralds) return null; const d = day(g), H = Object.values(A.heralds), S = (A.schemes || []);
       if (A.over != null) return d - A.over <= 6 ? {k: 'over'} : null;
@@ -1776,6 +1785,7 @@ export const FEATURES = {
   'r10-reaches': {what: 'The tower turning with the season, and the far reaches past floor 100', topics: ['tower_turned']},
   'r10-together': {what: 'A climb of several guilds: waiting in the room, on the stair together, a record shared, a rival higher', topics: ['climb_together']},
   'r10-finale': {what: 'The finale played and the Unending risen at the Ashgate: the news fresh, then the tower standing', topics: ['unending_rose']},
+  'as8-echo': {what: 'The echo at Ascension X: a hero\'s own tale come back in the Unending, then closed', topics: ['asc_echo']},
   'r9-ascension': {what: 'Ascension from 100: a hero at the height of their craft, one Ascended after their own quest, one climbing the ranks', topics: ['ascended']},
   'iq-m5-346': {what: 'the Ashen Cult\'s web: its cells on the map, their schemes stopped or landed, a Herald fallen, the Ash Preacher hunted', topics: ['ash_web']},
   'iq-m5-337a': {what: 'other guilds\' calls in one place, the Steward answering them, and hostile guilds raiding the hall together', topics: ['joint_raid', 'steward_calls', 'calls_board', 'open_call', 'steward_joined', 'joint_raid_after']},
@@ -1943,6 +1953,7 @@ export const SAMPLES = {
   tower_title: [{k: 'titled', who: 'Wren', title: 'the Cloudwalker', way: 'the Spire'}],
   climb_together: [{k: 'room', guild: 'Blackhorn'}, {k: 'with', guild: 'Blackhorn'}, {k: 'shared', guild: 'Blackhorn', floor: '14'}, {k: 'rivals', guild: 'Blackhorn', floor: '22'}],
   ascended: [{k: 'height', who: 'Brann'}, {k: 'ascended', who: 'Wren'}, {k: 'ranks', who: 'Odrin'}],
+  asc_echo: [{k: 'waits', who: 'Brann'}, {k: 'closed', who: 'Wren'}],
   ash_web: [{k: 'cell', cell: 'the Ash Camp at Redwater'}, {k: 'scheme', cell: 'the Ash Camp at Redwater'}, {k: 'landed'}, {k: 'broke', cell: 'the Ash Camp at Redwater'}, {k: 'herald'}, {k: 'preacher'}, {k: 'over'}],
   emeritus_rides: [{k: 'before'}, {k: 'after'}],
   seat_move: [{k: 'building'}, {k: 'convoy'}, {k: 'done'}],

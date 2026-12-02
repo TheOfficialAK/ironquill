@@ -406,7 +406,7 @@ export const HANDBOOK = [
     [['ascHeight', "At level 100 a hero is at the height of their craft; their own quest waits in the quest book."],
      ['ascension', "Their own quest done, they are Ascended: Ascension I, and the XP they earn fills the next rank."],
      ['ascMark', "Ranks II to X each give a mark, half a level perk; tap one on the hero's page to choose another."],
-     ['ascTitle', "The title the Ascended wear, their own epithet from Ascension III."]],
+     ['ascTitle', "The title the Ascended wear, their own epithet from Ascension III. At X, once the Unending stands, their own tale comes back as an echo."]],
     "A hero's page (HEROES, then the hero): the gold bar under the level, the title and the marks.",
     'roster'),
   P('unending', 'The finale and the Unending',

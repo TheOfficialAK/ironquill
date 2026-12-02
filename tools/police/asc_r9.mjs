@@ -70,13 +70,34 @@ async function quests(M){ const out = [], e = (m, w) => out.push(F('error', A0, 
     else { A.ascHour(g2); if (A.rankOf(g2.heroes['Test Squad']) < 1) e('a hero who settled their own quest on their own is not Ascension I.'); }
     if ((g2.heroes.Brann.asc || {}).done) e('a founder\'s quest was settled without the Company.'); }
   return {out, n}; }
+/* the echo at Ascension X (AS8): never before the Unending stands; offered then to a hero of the Company at X with their
+   quest done; done once, then never again; a hero outside the Company settles theirs by the odds. drop: the canary's
+   echo with its gate taken off */
+async function echo(M, drop){ const out = [], e = (m, w) => out.push(F('error', A0, m, w || 'src/sim/ownquest.js echoSpec'));
+  const O = await imp('src/sim/ownquest.js'), EP = await imp('src/sim/epic.js'), EN = await imp('src/sim/endgame.js'), H = await imp('src/sim/ownhook.js');
+  const g = M.G.newGuild(); g.realm = g.realm || {}; g.realm.feed = []; g.company = {members: ['Brann', 'Wren', 'Odrin', 'Brynja']}; g.clock = 1800*10;
+  for (const n of ['Brann', 'Test Echo']){ const h = g.heroes[n] || (g.heroes[n] = {cls: 'knight', perks: [], traits: [], gear: {}}); h.lv = 100; h.xp = 5; for (let k = 1; k <= 9; k++) h.xp += M.A.rankCost(k); M.A.ascHour(g); h.asc.done = 1; }
+  M.A.ascHour(g); M.A.ascHour(g); O.registerOwn(g); if (drop) for (const id of EP.EPIC_IDS) if (id.startsWith('echo:') && EP.EPICS[id]) delete EP.EPICS[id].when;
+  if ((g.heroes.Brann.asc.rank || 0) !== 10) return [F('error', A0, 'the echo\'s check could not set a hero at Ascension X.', 'tools/police/asc_r9.mjs')];
+  if (EP.epicOpen(g, 'echo:Brann')) e('the echo at Ascension X was offered before the Unending stood.', 'src/sim/epic.js epicOpen');
+  const inC = x => g.company.members.includes(x); O.squadOwnDay(g, inC); if (g.heroes['Test Echo'].asc.echoNext) e('a squad\'s hero went to their echo before the Unending stood.', 'src/sim/ownquest.js squadOwnDay');
+  EN.fixEnd(g).done = 2; O.registerOwn(g);
+  if (!EP.epicOpen(g, 'echo:Brann')) e('a hero of the Company at Ascension X with the Unending standing is not offered their echo.', 'src/sim/epic.js epicOpen');
+  const P = EP.EPICS['echo:Brann']; if (P){ if (P.stages.length > 3 || !P.stages.some(S => S.k === 'master') || P.from !== 'unfoot') e('the echo is not a short stage inside the Unending.');
+    if (!(M.MON || {}).FAMILIES || !P.stages.find(S => S.k === 'master').boss.fam) e('the echo\'s master has no family.'); }
+  H.OWN.done(g, 'echo:Brann'); if (!g.heroes.Brann.asc.echo) e('the echo, done, did not close the hero\'s tale.', 'src/sim/ownquest.js echoDone');
+  O.registerOwn(g); EP.fixEpics(g).done['echo:Brann'] = 1; if (EP.epicOpen(g, 'echo:Brann')) e('the echo was offered again once done.');
+  let d = 0; for (; d < 60 && !g.heroes['Test Echo'].asc.echo; d++){ g.clock += 1800; O.squadOwnDay(g, inC); } if (!g.heroes['Test Echo'].asc.echo) e('a hero outside the Company never settled their echo in sixty days.', 'src/sim/ownquest.js squadOwnDay');
+  return out; }
 export async function data(){ const M = await mods(), out = judge(M, M.A.ascHour), Q = await quests(M); out.push(...Q.out);
+  M.MON = await imp('src/sim/monsters.js'); out.push(...await echo(M));
   return out.length ? out : [F('note', A0, `the nine steps from I to X cost ${M.A.ascTotal().toLocaleString('en-GB')} XP as levels 1 to 100 did; ${Object.keys(M.A.MARKS).length} marks, half a perk each; read from banked XP once the quest is done; ${Q.n} heroes' own quests drawn and whole.`, 'src/sim/ascension.js')]; }
 export async function canary(){ const M = await mods(), out = [];
   const over = g => { const h = g.heroes.Brann; M.A.ascHour(g); if (h.asc && h.asc.marks.length) h.asc.marks.forEach(mk => { mk.k = 'hardhit'; }); };      // a mark taken past its cap
   if (!judge(M, over).length) out.push(F('error', 'canary', 'Ascension: a mark past its cap was not caught.', 'tools/police/asc_r9.mjs'));
   const fame = g => { M.A.ascHour(g); g.realm.renown += 50; };      // a rank that gives renown
   if (!judge(M, fame).length) out.push(F('error', 'canary', 'Ascension: a rank that gives renown was not caught.', 'tools/police/asc_r9.mjs'));
+  M.MON = await imp('src/sim/monsters.js'); if (!(await echo(M, true)).length) out.push(F('error', 'canary', 'Ascension: an echo offered before the Unending stood was not caught.', 'tools/police/asc_r9.mjs'));
   return out; }
 /* the path's crowns at Ascension V: each cast in a fight (twelve contracts at Grade VIII, both paths of every calling) */
 export async function sim(){ const RN = await imp('src/sim/run.js'), RE = await imp('src/sim/realm.js'), SU = await imp('src/sim/subclasses.js'), PF = await imp('src/sim/pathforms.js');

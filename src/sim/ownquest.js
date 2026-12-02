@@ -13,6 +13,8 @@ import { pastOf, PAST_TABLES } from './newtalk.js';
 import { NORTH_SET } from './northdungeons.js';
 import { hashSeed, rng } from './rng.js';
 import { dayNo } from './realm.js';
+import { towerOpen, FOOT_ID } from './unending.js';
+import { WAYS, bandAt } from './climb.js';
 
 /* the homes in sim/newtalk.js's HOME, as places (Nowhere: Greywater) */
 const HOME_PLACE = ['millbrook', 'saltmere', 'thornby', 'fenwick', 'cinderhold', 'highmoor', 'gullhaven', 'coldwater', 'reedmarsh', 'ashby', 'town', 'town'];
@@ -90,8 +92,32 @@ const placeWord = id => id === 'town' ? 'Greywater' : String(id).replace(/^./, c
 /* every hero at the height of their craft with a quest still to do, registered with the epic engine (on load, through
    fixEpics, and hourly) */
 export function registerOwn(g){ for (const [n, h] of Object.entries((g && g.heroes) || {})){ if (!h.asc || h.asc.done) continue;
-  if (!h.asc.q) h.asc.q = drawQuest(g, n); const id = 'own:' + n; EPICS[id] = ownSpec(g, n); if (!EPIC_IDS.includes(id)) EPIC_IDS.push(id); } }
-OWN.fill = registerOwn; OWN.done = (g, id) => ownDone(g, id);
+  if (!h.asc.q) h.asc.q = drawQuest(g, n); const id = 'own:' + n; EPICS[id] = ownSpec(g, n); if (!EPIC_IDS.includes(id)) EPIC_IDS.push(id); }
+  for (const [n, h] of Object.entries((g && g.heroes) || {})){ if (!echoDue(h)) continue; const id = 'echo:' + n; EPICS[id] = echoSpec(g, n); if (!EPIC_IDS.includes(id)) EPIC_IDS.push(id); } }
+OWN.fill = registerOwn; OWN.done = (g, id) => String(id).startsWith('echo:') ? echoDone(g, id) : ownDone(g, id);
+
+/* the echo at Ascension X (AS8; the design's decision 5A): a hero's own tale comes back for one short last stage inside the
+   Unending, once the tower stands and their own quest is done: a floor of the Spire or the Roots, then the quest's master
+   returned as an echo. Offered and played as their own quest was (kind 'own', P.echo); outside the Company it is settled
+   by the odds. Never offered before the tower rises, never counted. */
+export const ECHO = {rank: 10};
+const echoDue = h => !!(h && h.asc && h.asc.done && !h.asc.echo && (h.asc.rank || 0) >= ECHO.rank);
+export const echoOpen = (g, n) => echoDue(((g && g.heroes) || {})[n]) && towerOpen(g);
+export function echoSpec(g, n){ const h = g.heroes[n]; if (!h.asc.q) h.asc.q = drawQuest(g, n); const O = ownSpec(g, n), M = O.stages.find(S => S.k === 'master');
+  const way = hashSeed(n, 'echo') % 2 ? 'roots' : 'spire', W = WAYS[way], B = bandAt(way, 1), mt = M.boss.name, name = `The echo of ${mt.replace(/^The /, 'the ')}`;
+  return {name: `${n}'s Echo`, kind: 'own', echo: true, built: true, hero: n, grade: 8, level: 90, season: null, giver: O.giver, from: FOOT_ID, to: FOOT_ID, way,
+    fams: B.fams.slice(), set: B.set, where: W.where, rescuers: 'the Keepers of the Stair', kit: [], epithet: O.epithet, when: g2 => echoOpen(g2, n),
+    say: `Something on the stair knows my name. I thought ${mt.replace(/^The /, 'the ')} was finished. Come up with me one last time?`,
+    what: `${n}'s own tale comes back for one last stage, inside the Unending.`,
+    stages: [
+      {id: 'stair', k: 'deep', name: `${W.name} · ${n}'s floor`, floors: 2, country: W.country, set: B.set, where: W.where, fams: B.fams.slice(), words: `Up the stair to a floor that seemed to know ${n}.`},
+      {id: 'master', k: 'master', name, floors: 1, country: W.country, set: B.set, where: W.where, boss: {fam: M.boss.fam, name},
+        lair: {say: `${name}{rem}, waiting where no stair should be. ${n} steps to the front.`, in: 'Face it with them.', back: 'Not yet: back down to the Foot.', fled: 'They fall back down the stair together.', left: `${name} still waiting on the stair`},
+        words: `${name}, faced and finished at last.`}],
+    rewards: {curio: `${n}'s echo-stone from the Unending`}}; }
+/* the end of the echo: the hero's own tale closed, kept for the talk, the deed and the hero's page */
+export function echoDone(g, id){ const n = String(id).replace(/^echo:/, ''), h = g.heroes[n]; if (!h || !h.asc || h.asc.echo) return;
+  h.asc.echo = dayNo(g); const R = g.realm; R.feed = R.feed || []; R.feed.push({day: dayNo(g), text: `${n}'s own tale is closed at last, in the Unending.`, good: true}); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); }
 /* the end of a hero's own quest (epic.js epicEnd calls it): Ascended, their epithet kept for Ascension III, the stone */
 export function ownDone(g, id){ const n = String(id).replace(/^own:/, ''), h = g.heroes[n], P = EPICS[id]; if (!h || !h.asc) return;
   h.asc.done = dayNo(g); h.asc.epithet = P ? P.epithet : null; const R = g.realm; R.stones = R.stones || [];
@@ -114,7 +140,13 @@ export function squadOwnDay(g, inCompany){ const day = dayNo(g), E = fixEpics(g)
     if (day < (q.next || (h.asc.at + OWNQ.wait))) continue; const Z = ENDS[q.end], win = rng(hashSeed('ownsq', n, day))() < OWNQ.odds;
     const R = g.realm; R.feed = R.feed || [];
     if (win){ ownDone(g, id); E.done[id] = day; R.feed.push({day, text: `${n} comes back from ${Z.name}, their own quest done.`, good: true}); }
-    else { q.next = day + OWNQ.again; q.tries = (q.tries || 0) + 1; R.feed.push({day, text: `${n} is turned back short of ${Z.name}. They will go again.`}); } } }
+    else { q.next = day + OWNQ.again; q.tries = (q.tries || 0) + 1; R.feed.push({day, text: `${n} is turned back short of ${Z.name}. They will go again.`}); } }
+  /* the echo at Ascension X, the same way: settled by the odds a few days after the tower stands for them */
+  for (const [n, h] of Object.entries(g.heroes || {})){ if (inCompany(n) || !echoOpen(g, n)) continue; const id = 'echo:' + n;
+    if (E.on && E.on.id === id) continue; if (E.go && E.go.id === id){ E.go = null; h.asc.echoNext = day; } if (E.ask && E.ask.id === id) E.ask = null;
+    if (!h.asc.echoNext){ h.asc.echoNext = day + OWNQ.wait; continue; } if (day < h.asc.echoNext) continue;
+    if (rng(hashSeed('echosq', n, day))() < OWNQ.odds){ echoDone(g, id); E.done[id] = day; }
+    else { h.asc.echoNext = day + OWNQ.again; const R = g.realm; R.feed = R.feed || []; R.feed.push({day, text: `${n} comes down from the Unending, their echo not yet answered. They will go up again.`}); } } }
 /* the policing: every quest's ending real, every one drawn the same twice */
 export function ownFaults(g){ const out = []; for (const [n, h] of Object.entries((g && g.heroes) || {})){ const q = h.asc && h.asc.q; if (!q) continue;
   if (!ENDS[q.end]) out.push(`${n}: a quest ending nowhere (${q.end})`); if (!THREADS.includes(q.thread)) out.push(`${n}: a quest with no thread`); } return out; }
