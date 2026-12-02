@@ -2027,7 +2027,7 @@ export function* buildCitySteps(placeId, works){
     for (let t = 0, n = 0; t < 12 && n < (fair ? 4 : 5); t++){ const g0 = spot(2, 2, fair); if (!g0) break; if (obj('tent', g0.x, g0.y, (fair ? 4 : 0) + (fair ? r.int(0, 3) : r.pick([0, 0, 3, 1])))) n++; }
     PL.ctx = null;
     if (P.foot){ const pv = objs.filter(o => o.type === 'pavilion' && o.climber != null);      /* the tents by a visiting guild's pavilion in its colours (red cloth, laid again by liveryCloth at draw), iq-m5-352 */
-      for (const o of objs){ if (o.type !== 'tent' || o.climber != null) continue; let best = null, bd = 81; for (const q of pv){ const dd = (o.x - q.x - 2)**2 + (o.y - q.y - 2)**2; if (dd < bd){ bd = dd; best = q; } } if (best){ o.climber = best.climber; o.v = (o.v & 4) | 1; } } }
+      for (const o of objs){ if (o.type !== 'tent' || o.climber != null) continue; let best = null, bd = 81; for (const q of pv){ const dd = (o.x - q.x - 2)**2 + (o.y - q.y - 2)**2; if (dd < bd){ bd = dd; best = q; } } if (best){ o.climber = best.climber; o.v0 = o.v; o.v = (o.v & 4) | 1; } } }
     for (const x of [c + t0 - 2, c + t1 + 2]) nearPut('f_cityflag', x, H - 3, 0, null, 1);
     if (P.foot){      // the palisade round the Foot, its gate where the Ashgate road comes in (the south track), lanterns along the tracks
       const gate = x => x >= c + t0 && x <= c + t1;
@@ -3327,7 +3327,7 @@ export class CityMap {
       const look = this.thingLook(o, season);      // (the season's; the Cinder Reach's things in its dark stone, iq-m5-085; a lamp put out by day, an oven cold at night: view/propart.js unlit, iq-m5-086)
       if (!artReady(o.type, o.v, cond, look) && performance.now() - t0 > budget + 3){ this.skipped = true; continue; }
       if (cond) burning.push({x: o.x + o.w/2, y: o.y + o.h/2, k: 'stall', ph: (o.x*7 + o.y*13) % 97/97});
-      const CQ = o.climber != null && g ? footClimbers(g)[o.climber] : null, B0 = art(CQ && o.type === 'pavilion' ? CQ.tent : o.type, o.v, cond, look), B = o.guild && g && !cond ? guildPole(B0, heraldryOf(g), guildCols(g)) : CQ ? (o.type === 'pavilion' || o.type === 'tent' ? liveryCloth(B0, CQ.cols) : guildPole(B0, {div: 'plain', em: CQ.em}, CQ.cols)) : B0;      // (a great work's pole flies the guild's banner, iq-m5-341; the Foot's plots a climbing guild's, R10 U6)
+      const CQ = o.climber != null && g ? footClimbers(g)[o.climber] : null, B0 = art(CQ && o.type === 'pavilion' ? CQ.tent : o.type, !CQ && o.v0 != null ? o.v0 : o.v, cond, look), B = o.guild && g && !cond ? guildPole(B0, heraldryOf(g), guildCols(g)) : CQ ? (o.type === 'pavilion' || o.type === 'tent' ? liveryCloth(B0, CQ.cols) : guildPole(B0, {div: 'plain', em: CQ.em}, CQ.cols)) : B0;      // (a great work's pole flies the guild's banner, iq-m5-341; the Foot's plots a climbing guild's, R10 U6)
       buildings.push({x: o.x, y: o.y, B, a: 1, birds: cond ? 0 : o.birds || 0, baked: !o.in && !o.from && !cond && !sea && !o.guild && o.climber == null, bob: floats.has(o) ? o : null}); }      // (bob: a boat afloat rides the water, view/waterlap.js boatBob, iq-m5-209)
     // the goods on show (iq-m5-143): on the stands of an open shop, and out in front of its door on a market day
     const showDraws = this.showGoods(g, near);

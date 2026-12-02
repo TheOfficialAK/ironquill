@@ -4,6 +4,8 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-353', date: '2 Dec', lines: [
+    'At the Foot, tents by an empty pavilion plot keep their own weathered cloth.']},
   {v: 'iq-m5-352', date: '2 Dec', lines: [
     'At the Foot, the tents by each visiting guild\'s pavilion wear that guild\'s colours.',
     'Wide stairs in dungeons drawn as clear stone steps going down, with a stone surround.']},
