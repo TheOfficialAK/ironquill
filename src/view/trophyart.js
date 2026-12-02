@@ -142,7 +142,9 @@ const LOOKS = {
   // vulture's neck with its dark ruff, the hooked yellow beak over a toothed jaw; Old Bruin's broad brown head, its
   // muzzle gone grey, round ears and a scar across the brow; the Ironshell's snapping-turtle head before its mossy shell's
   // rim, ridged brow, hooked grey beak and wrinkled neck; Mother Loom's black head, its red markings, its eight black
-  // eyes and two curved fangs on furred jaws
+  // eyes and two curved fangs on furred jaws. On the great mount the drake's, the Ironshell's and Mother Loom's heads are
+  // the ones cut from the user's own sheets (view/beastheads.js, the user: "drake still sucks"); these solids serve the
+  // small finds, the standing trophies and the shelves
   'beast:drake': () => [C([[-2.4, 6.4, -.4, 1.9], [-1.8, 4, .4, 1.6], [-.8, 1.8, 1.2, 1.4]], 'fur'), ...[[-2.2, 5.2, 1], [-1.6, 3.4, 1.6], [-1, 2.2, 2.2]].map(([x, y, z]) => E(x, y, z, 1.5, .35, 1, 'furdark')),
     C([[-3.8, 6.8, 1, 1.3], [-1.6, 7.2, 1.6, 1.3], [.4, 6.8, 1, 1]], 'furdark'), ...[[-5, -1.2], [-5.4, 1.2], [-5, 3.4], [-3.8, -3.4]].map(([x, y]) => C([[-1.6, -.6, .6, .7], [x, y, 0, .35]], 'boar')), E(-3, .2, .2, 2.4, 3.2, .4, 'fur'),
     E(.2, -1.4, 2.2, 3.4, 2.8, 2.8, 'troll'), E(2.4, -.4, 3, 2, 1.7, 1.8, 'troll'), C([[-.8, -3.4, 1.6, .9], [-2.6, -5, 1, .65], [-4.4, -5.8, .6, .42], [-5.6, -5.4, .4, .22]], 'horndark'), C([[1.4, -3.6, 1.8, .6], [.4, -5.2, 1.4, .4], [-.6, -5.8, 1.2, .2]], 'horndark'),
@@ -315,12 +317,13 @@ export function drawMount(g, look, x, y, taken){ g.drawImage(mountArt(look, take
 const BOARD = {lesser: {wood: 'wood', rim: 'iron', stud: null, laurel: false}, giant: {wood: 'wood', rim: 'iron', stud: null, laurel: false},
   elder: {wood: 'walnut', rim: 'gold', stud: null, laurel: true}, great: {wood: 'bogoak', rim: 'gold', stud: ['#ff6a44', '#8a1a10'], laurel: true}};
 const BOARD_MAT = {walnut: ['#8e5c38', '#664026', '#482c1a', '#2c1a10'], bogoak: ['#5c4c48', '#403432', '#2c2222', '#1a1414'], laurel: ['#a8d474', '#6e9a42', '#46682a']};
-function greatBoard(g, x0, y0, tier){
+function greatBoard(g, x0, y0, tier, rimFrom){
   const BD = BOARD[tier] || BOARD.lesser, W = 26, H = 30, R = MAT[BD.wood] || BOARD_MAT[BD.wood] || MAT.wood, I = MAT[BD.rim] || MAT.iron, half = y => y < 15 ? 12 : Math.max(0, 12 - (y - 14)*.82), inside = (x, y) => y >= 0 && y < H && Math.abs(x - 12.5) <= half(y) + .01;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ if (!inside(x, y)) continue; const rim = !inside(x - 2, y) || !inside(x + 2, y) || !inside(x, y - 2) || !inside(x, y + 2), edgeL = !inside(x - 1, y) || !inside(x, y - 1), edgeR = !inside(x + 1, y) || !inside(x, y + 1);
     const carved = !rim && (!inside(x - 4, y) || !inside(x + 4, y) || !inside(x, y - 4) || !inside(x, y + 4)) && (inside(x - 3, y) && inside(x + 3, y) && inside(x, y - 3) && inside(x, y + 3));
-    let k, M = R; if (rim){ M = I; k = edgeL ? 0 : edgeR ? 3 : 1; } else { k = carved ? 2 : 1; if (k === 1 && y % 5 === 2 && hash(x + 9, y) > .35) k = 2; if (k === 1 && hash(x, y + 3) > .9) k = 0; }
+    let k, M = R; if (rimFrom != null && (!rim || y < rimFrom)) continue; if (rim){ M = I; k = edgeL ? 0 : edgeR ? 3 : 1; } else { k = carved ? 2 : 1; if (k === 1 && y % 5 === 2 && hash(x + 9, y) > .35) k = 2; if (k === 1 && hash(x, y + 3) > .9) k = 0; }
     g.fillStyle = M[k]; g.fillRect(x0 + x, y0 + y, 1, 1); }
+  if (rimFrom != null) return;      /* (only the rim's lower part, drawn again over a head's cut neck) */
   for (let y = -1; y <= H; y++) for (let x = -1; x <= W; x++){ if (inside(x, y)) continue; if (inside(x + 1, y) || inside(x - 1, y) || inside(x, y + 1) || inside(x, y - 1)){ g.fillStyle = '#24180f'; g.fillRect(x0 + x, y0 + y, 1, 1); } }
   for (const [x, y] of [[2, 1], [12, 0], [23, 1], [1, 10], [24, 10], [5, 22], [20, 22], [12, 28]]){ g.fillStyle = BD.stud ? BD.stud[0] : I[0]; g.fillRect(x0 + x, y0 + y, 1, 1); g.fillStyle = BD.stud ? BD.stud[1] : I[3]; g.fillRect(x0 + x + 1, y0 + y + 1, 1, 1); }      // the studs (iron, or gilt-set stones)
   if (BD.laurel){ const Lc = BOARD_MAT.laurel;      // a laurel spray either side of the plate, lit from the upper left
@@ -331,7 +334,13 @@ function greatBoard(g, x0, y0, tier){
 }
 function greatArt(look, tier){ const key = 'g' + look + ':' + (tier || ''); let cv = cache.get(key); if (cv) return cv;
   const W = 60, H = 58, BX = 17, BY = 12; cv = canvasOf(W, H); const g = cv.getContext('2d'), fig = canvasOf(W, H), f = fig.getContext('2d'); greatBoard(f, BX, BY, tier);
-  paintPixels(f, castPixels(partsOf(look), 2, W, H, BX + 13, BY + 11), W);
+  const HD = HEADS[look];
+  if (HD){ const hx = BX + 13 - (HD.w >> 1) + (HD.dx || 0), hy = BY + 23 - HD.h;      /* a head cut from the user's own sheet: its neck tucked behind the plate and the rim's lower part, the cut shaded */
+    for (let j = 0; j < HD.px.length; j++){ const i = HD.px.charCodeAt(j) - 48; if (!i) continue; const x = j % HD.w, y = (j/HD.w) | 0;
+      const cutEnd = HD.cut === 'l' ? x < 2 && (x === 0 || HD.px.charCodeAt(j - 1) === 48) : y >= HD.h - 2 && (y === HD.h - 1 || HD.px.charCodeAt(j + HD.w) === 48); f.fillStyle = cutEnd ? '#2a1e18' : HD.pal[i - 1]; f.fillRect(hx + x, hy + y, 1, 1); }
+    greatBoard(f, BX, BY, tier, 19); const B = MAT.brass; f.fillStyle = B[2]; f.fillRect(BX + 6, BY + 21, 14, 3); f.fillStyle = B[0]; f.fillRect(BX + 6, BY + 21, 14, 1); f.fillStyle = B[3]; f.fillRect(BX + 6, BY + 23, 14, 1);
+    for (let x = 8; x < 18; x += 2){ f.fillStyle = B[3]; f.fillRect(BX + x, BY + 22, 1, 1); } }
+  else paintPixels(f, castPixels(partsOf(look), 2, W, H, BX + 13, BY + 11), W);
   const sh = canvasOf(W, H), s = sh.getContext('2d'); s.drawImage(fig, 0, 0); s.globalCompositeOperation = 'source-in'; s.fillStyle = 'rgb(20,16,34)'; s.fillRect(0, 0, W, H);
   for (const [dx, dy, a] of [[3, 4, .22], [5, 6, .14], [2, 2, .12]]){ g.globalAlpha = a; g.drawImage(sh, dx, dy); } g.globalAlpha = 1; g.drawImage(fig, 0, 0);
   cache.set(key, cv); return cv; }
@@ -481,6 +490,7 @@ export function drawJaw(g, look, x, y){ g.drawImage(plinthArt(), Math.round(x) -
    lights the room"): a wrought-iron bowl on three splayed legs, banded light from the upper left, its rim lit by what burns
    in it; in it an ember that never goes out, its flames flickering each on its own phase, a few sparks rising, and its
    light thrown about the wall and floor (stronger for the Undying Flame's). View only. (x, y): the bowl's foot on the screen */
+import { HEADS } from './beastheads.js';      /* the four lesser beasts' heads cut from the user's sheets (tools/art/heads354.py) */
 import { takeGlow } from './fxbudget.js';      /* the brazier's glow from the frame's light budget (iq-m5-355) */
 const IRON = ['#8a8490', '#5e5864', '#3e3a46', '#26222c'], FL = ['255,246,200', '255,206,110', '255,140,50', '200,70,30'];
 export function drawPyreBrazier(g, x, y, now, great){ const X = Math.round(x), Y = Math.round(y), k = great ? 1.35 : 1;
