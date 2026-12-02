@@ -831,6 +831,20 @@ export class WorldView {
     const fp = (c, r) => FKP[d.fk ? d.fk[r*d.W + c] : 0] || 'if';
     // painted: the ground (view/ground.js) is already under these cells; only the stairs' dark steps go on it
     const steps = (g, x, y) => { for (let s = 0; s < 4; s++){ g.fillStyle = `rgba(6,5,8,${.3 + s*.17})`; g.beginPath(); g.moveTo(x - 16 + s*4, y + 8 + s*2); g.lineTo(x + s*4, y + s*2); g.lineTo(x + 16, y + 8); g.lineTo(x, y + 16 - s*0); g.closePath(); g.fill(); } };
+    /* a broad stair (sim/dungeon.js d.stairsW, its cells along a row): ONE flight across its whole width, never a hole a
+       cell: the treads run on from cell to cell, darkening down to the back; the stone lip at the near edge, the far wall's
+       shade at the back, side walls only at the two ends (iq-m5-350); a lone stair cell keeps its old steps */
+    const isSt = (c, r) => at(c, r) === TILE.STAIRS;
+    const flight = (g, c, r, x, y) => { const L = isSt(c - 1, r), R = isSt(c + 1, r); if (!L && !R) return steps(g, x, y);
+      const P = (u, v) => [x + (u - v)*16, y + (u + v)*8], quad = (a, b, cc, e, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.lineTo(...cc); g.lineTo(...e); g.closePath(); g.fill(); };
+      const N = 5; for (let s = 0; s < N; s++){ const v0 = s/N, v1 = (s + 1)/N, k = 1 - s/N;
+        quad(P(0, v0), P(1, v0), P(1, v1), P(0, v1), `rgba(6,5,8,${.42 + k*.5})`);                       // the tread, deeper to the back
+        quad(P(0, v1 - .045), P(1, v1 - .045), P(1, v1), P(0, v1), `rgba(150,140,125,${.10 + (1 - k)*.22})`); }      // its lit nose
+      quad(P(0, 0), P(1, 0), P(1, .12), P(0, .12), 'rgba(0,0,0,.45)');                                       // the far wall's shade
+      quad(P(0, .9), P(1, .9), P(1, 1), P(0, 1), 'rgba(176,166,148,.55)');                                  // the near lip, worn stone
+      quad(P(0, 1), P(1, 1), P(1, 1.04), P(0, 1.04), 'rgba(20,16,14,.5)');                                  // its edge's shadow
+      if (!L) quad(P(0, 0), P(.16, 0), P(.16, 1), P(0, 1), 'rgba(40,34,32,.85)');                             // the side wall at the left end
+      if (!R) quad(P(.84, 0), P(1, 0), P(1, 1), P(.84, 1), 'rgba(84,76,70,.8)'); };                           // and its lit face at the right
     const pitAt = (c, r) => d.chasm && c >= 0 && r >= 0 && d.chasm[r*d.W + c];      // (a chasm's edge throws no wall's shade)
     // a chunk's stand-in while its painted ground bakes: each cell a flat diamond in its floor's own tone (the mean of its
     // tile, FLOOR_TONE), the stairs as they are, one path a tone (iq-m5-192; GROUND_FALLBACK counts it for the tools)
@@ -839,15 +853,15 @@ export class WorldView {
         const n = t === TILE.FLOOR || t === TILE.GATE || t === TILE.STAIRS ? `${fp(c, r)}_0_0` : t === TILE.WATER ? 'iwater' : null; if (n) k = floorTone(n);
         if (lay && lay[r*d.W + c]) k = '#cfd4da';      /* (snow while its ground bakes, never a green field under snowy roofs, R8) */
         if (k){ let L = by.get(k); if (!L) by.set(k, L = []); L.push(x, y); } else if (n) spr(g, n, x, y);      // (one tile for all, never the alternating four)
-        if (t === TILE.STAIRS) steps(g, x, y); }
+        if (t === TILE.STAIRS) flight(g, c, r, x, y); }
       for (const [k, L] of by){ g.fillStyle = k; g.beginPath(); for (let i = 0; i < L.length; i += 2){ const x = L[i], y = L[i + 1]; g.moveTo(x, y); g.lineTo(x + 16, y + 8); g.lineTo(x, y + 16); g.lineTo(x - 16, y + 8); g.closePath(); } g.fill(); } };
     const paintFloor = (g, list, Sx, decals, painted, under) => {
       for (const [c, r, x, y] of list){
         const t = at(c, r);
-        if (painted){ if (t === TILE.STAIRS) steps(g, x, y); continue; }
+        if (painted){ if (t === TILE.STAIRS) flight(g, c, r, x, y); continue; }
         if (t === TILE.FLOOR || t === TILE.GATE) spr(g, `${fp(c, r)}_${c % 4}_${r % 4}`, x, y);
         else if (t === TILE.WATER) spr(g, 'iwater', x, y);
-        else if (t === TILE.STAIRS){ spr(g, `${fp(c, r)}_${c % 4}_${r % 4}`, x, y); steps(g, x, y); }
+        else if (t === TILE.STAIRS){ spr(g, `${fp(c, r)}_${c % 4}_${r % 4}`, x, y); flight(g, c, r, x, y); }
       }
       if (under) under(g);      // the carpets laid on the floor, under the back walls' contact shade and the rest (view/carpet.js, iq-m5-320)
       // where the floor meets a back wall: the contact shade, deeper and fading out a few pixels (depth everywhere, 30 Oct)
