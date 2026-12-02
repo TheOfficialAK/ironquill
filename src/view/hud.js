@@ -2858,16 +2858,25 @@ export class Hud {
     if (EPIC){ const eh = epicLine(this, g, 4, this.headerB + 2, W - 8); this.headerB += eh + 2; }
     const nH = run.heroes.length, cols = nH > 6 ? 4 : nH > 4 ? 3 : 2, rowsN = Math.max(2, Math.ceil(nH/cols)), panH = 12 + rowsN*24;      // (a great beast's hunt: up to twelve, four to a row, iq-m5-277)
     const navY = H - 34 - (this.bottom || 0), partyY = navY - panH - 6;
-    const tick = []; for (let i = run.log.length - 1; i >= 0 && tick.length < 3; i--){ const l = run.log[i];
+    const tick = []; for (let i = run.log.length - 1; i >= 0 && tick.length < FEED_LINES; i--){ const l = run.log[i];
       const col = l.kind === 'bad' ? '#ff9a8a' : l.kind === 'gold' ? GOLD : l.kind === 'power' ? '#f3a85a' : l.kind === 'warn' ? '#ffb070' : '#cfc6e4', ls = wrap(l.text, W - 16);
-      if (tick.length && tick.length + ls.length > 3) break; const older = tick.length > 0; for (let j = ls.length - 1; j >= 0; j--) tick.unshift([ls[j], col, older ? .6 : 1]); }
+      if (tick.length && tick.length + ls.length > FEED_LINES) break; const older = tick.length > 0; for (let j = ls.length - 1; j >= 0; j--) tick.unshift([ls[j], col, older ? .6 : 1]); }
     if (tick.length){ const tk = tick.length*10 + 4; g.fillStyle = 'rgba(12,10,18,.6)'; g.fillRect(4, partyY - tk - 4, W - 8, tk);
       tick.forEach(([ln, col, al], i) => { g.globalAlpha = al; T(g, ln, 8, partyY - tk - 2 + i*10, col); }); g.globalAlpha = 1; }
     /* (iq-m5-334f, the user's shot of another guild's hunt: the panel named that guild, never THE COMPANY over others) */
     const sid = S.id || '', who = sid === 'beyond_beasthunt' && V.rival ? String(V.rival).toUpperCase() : sid === 'beyond_squad' ? 'THE SQUAD' : sid === 'beyond_lend' ? (V.rival ? 'WITH ' + String(V.rival).toUpperCase() : 'THE PARTY') : sid === 'beyond_cultraid' ? 'THE DEFENDERS' : sid === 'beyond_beast' ? 'THE WATCH' : nH > 6 ? 'THE HUNTERS' : 'THE COMPANY';
     panel(g, 4, partyY, W - 8, panH, textWidth(who) <= W - 40 ? who : sid === 'beyond_beasthunt' ? 'THE HUNTERS' : who);
     const colw = Math.floor((W - 20) / cols), nm = h => cols > 2 ? h.name.split(' ')[0] : h.name;      // (five or six: three to a row)
-    run.heroes.forEach((h, i) => { const x = 10 + (i % cols)*colw, y = partyY + 8 + Math.floor(i / cols)*24, bw = colw - 34;
+    // a great beast's or a giant's fight: HUNTERS, TOP 5 (harm to it) and HEALERS, read live from its own tally (iq-m5-357, view only)
+    const BT = run.bt && run.bt.dealt ? run.bt : null, btab = BT ? this.btTab || 'hunters' : 'hunters';
+    if (BT){ let tx = W - 10; for (const [k, t] of [['healers', 'HEALERS'], ['top', 'TOP 5'], ['hunters', 'HUNTERS']]){ const tw = textWidth(t); tx -= tw;
+        T(g, t, tx, partyY + 2, btab === k ? GOLD : FAINT); this.hits.push({x: tx - 4, y: partyY - 10, w: tw + 8, h: 24, fn: () => { this.btTab = k; }}); tx -= 10; } }
+    if (btab !== 'hunters'){ const tally = btab === 'top' ? BT.dealt : BT.healed || {}, all = Object.values(BT.dealt).reduce((a, v) => a + v, 0) || 1;
+      const rows = Object.entries(tally).map(([id, n]) => [run.heroes.find(q => q.id === +id), n]).filter(([h, n]) => h && !h.emeritus && n > 0).sort((a, b) => b[1] - a[1]).slice(0, btab === 'top' ? 5 : 3);
+      if (!rows.length) T(g, btab === 'top' ? 'Nobody has hurt it yet.' : 'Nobody has healed yet.', 12, partyY + 16, DIM);
+      rows.forEach(([h, n], i) => { const y = partyY + 16 + i*13, gt = h.guild && !this.guild.heroes[h.name] ? ` (${h.guild.name || h.guild})` : '';
+        T(g, fit(`${i + 1}. ${h.name}${gt}`, W - 90), 12, y, i ? CREAM : GOLD); T(g, btab === 'top' ? `${whole(n)}  ${Math.round(n/all*100)}%` : whole(n), W - 12, y, btab === 'top' ? '#ff9a8a' : GREEN, 'right'); }); }
+    else run.heroes.forEach((h, i) => { const x = 10 + (i % cols)*colw, y = partyY + 8 + Math.floor(i / cols)*24, bw = colw - 34;
       blit(g, 'sslot', x, y); drawPortrait(g, heroLayers(h), x + 1, y + 1, 2);      // the head at twice its size (iq-m5-082)
       if (h.downed){ g.fillStyle = 'rgba(18,16,24,.65)'; g.fillRect(x + 1, y + 1, 16, 16); }
       const lvT = cols > 2 ? (h.downed ? '' : String(h.lv)) : h.downed ? 'DOWN' : 'Lv ' + h.lv, room = bw - (lvT ? textWidth(lvT) + 3 : 0), showLv = textWidth(nm(h)) <= room;      /* a long name keeps its whole width and the level gives way (iq-m5-290) */

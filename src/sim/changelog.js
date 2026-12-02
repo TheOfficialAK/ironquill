@@ -4,6 +4,8 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-357', date: '2 Dec', lines: [
+    'A great beast fight shows its top five by harm and its best healers live; its chronicle shows five lines.']},
   {v: 'iq-m5-356', date: '2 Dec', lines: [
     'No dungeon or great beast drawn inside a town or city now; only a city\'s own ways in stay within its walls.']},
   {v: 'iq-m5-355', date: '2 Dec', lines: [
