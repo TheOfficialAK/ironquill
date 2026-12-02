@@ -14,6 +14,7 @@
    most, the old face-on art standing in for anything not painted yet. View only: nothing here reaches the sim. */
 import { paintModel, box, ell, rod, polyOf, sph, turnModel, PROP_K as K, trophyGlow } from './propart.js';
 import { trophyParts } from './trophyart.js';
+import { HEADS } from './beastheads.js';      /* the great beasts' and giants' heads cut from the user's own sheets (tools/art/heads354.py) */
 import { PixelLru } from '../gfx/lru.js';
 
 const proj = (x, y, z) => [(x - y)*16, (x + y)*8 - (z || 0)];
@@ -54,8 +55,44 @@ export function wallSolids(kind, look, o){ o = o || {}; const W = WALL[kind], S 
   if (!taken) S.push(box(.5 - pw/K, D*1.3, pb, .5 + pw/K, D*1.3 + .6/K, pb + ph, 'tr_brass', {noLine: true}));
   const hz = W.head, hy = D*1.4;
   if (taken) S.push(rod([.5, hy, hz + 1], [.5, hy + 2/K, hz + 1], .5, 'tr_iron'), rod([.5, hy + 2/K, hz + 1], [.5, hy + 2/K, hz - 1], .45, 'tr_iron'));
+  else if (HEADS[look] && !o.solid) return {solids: S, head: [.5, hy, hz], top: kind === 'roundel' ? 2*W.rz : W.H, bmp: {hd: HEADS[look], s: W.s, hy, hz, cut: taken ? 0 : pb + ph}};      /* (a head cut from a sheet: laid on the board after it is painted, wallArt; the catalogue's models, o.solid, keep the solids for their measures) */
   else headSolids(look, W.s, .5, hy, hz, S, .6);
   return {solids: S, head: [.5, hy, hz], top: kind === 'roundel' ? 2*W.rz : W.H}; }
+/* a head cut from the user's sheet on a painted wall piece (the user, 2 Dec, approved; the main session's review: a head
+   sheared into the wall's plane reads as a smeared painting): the board stays in the wall's plane, the head stands upright
+   in front of it facing the screen, as a mounted head juts out of its board into the room, turned to face the room's middle
+   (the far wall's heads mirrored to look left into the room, the west wall's look right); the neck's cut set on the board's
+   middle just above the brass plate, the head about the board's height (its horns or beak may jut past the rim), each pixel
+   the commonest of the bitmap under it, its own banded light kept; made to read as a solid (the user: "it should be 3D
+   looking"): seated in a collar lying on the board's plane with its occlusion round it, a lit rim along its top and near
+   edge, a slight darkening towards its far side and foot, the neck stub darker where it meets the board, and its cast
+   shadow thrown down and right on the board and the wall, softened; the canvas grown to take what juts past */
+function layHead(A, B, rot, an, top){ const {hd, hy, cut} = B.bmp, w = hd.w, h = hd.h, ap = proj(...turnPt(an, rot)), k = Math.max(4, top - cut)*1.12/h, flip = !rot;
+  const P = proj(...turnPt([.5, hy, cut + 1], rot)), cx = P[0] - ap[0] - A.dx + (flip ? -1 : 1)*(hd.dx || 0)*k, by = P[1] - ap[1] - A.dy;
+  const x0 = Math.floor(cx - w*k/2), y0 = Math.floor(by - h*k), W = Math.ceil(w*k) + 1, H = Math.ceil(h*k) + 1, pix = new Int16Array(W*H), dark = new Uint8Array(W*H);
+  const at = (i, j) => (i < 0 || j < 0 || i >= w || j >= h) ? 0 : hd.px.charCodeAt(j*w + i) - 48;
+  const stub = (i, j) => hd.cut === 'l' ? i < 2 && (i === 0 || !at(i - 1, j)) : j >= h - 2 && (j === h - 1 || !at(i, j + 1));      /* (the neck's cut, as greatArt shades it) */
+  for (let py = 0; py < H; py++) for (let px = 0; px < W; px++){ const n = new Map(); let c = 0, st = 0;
+    for (let sy = 0; sy < 3; sy++) for (let sx = 0; sx < 3; sx++){ let i = Math.floor((x0 + px + (sx + .5)/3 - (cx - w*k/2))/k); const j = Math.floor((y0 + py + (sy + .5)/3 - (by - h*k))/k); if (flip) i = w - 1 - i;
+      const v = at(i, j); if (!v) continue; c++; n.set(v, (n.get(v) || 0) + 1); if (stub(i, j)) st++; }
+    if (c >= 5){ let best = 0, bn = 0; for (const [v, m] of n) if (m > bn){ best = v; bn = m; } pix[py*W + px] = best; dark[py*W + px] = st*2 > c ? 1 : 0; } }
+  const X0 = Math.min(0, x0 - 4), Y0 = Math.min(0, y0 - 2), X1 = Math.max(A.cv.width, x0 + W + 8), Y1 = Math.max(A.cv.height, y0 + H + 10), cv = canvasOf(X1 - X0, Y1 - Y0), g = cv.getContext('2d');
+  g.drawImage(A.cv, -X0, -Y0);
+  /* the collar the neck sits in, lying on the board's own plane (an ellipse there, sheared as the board is): its occlusion on
+     the board first, then the collar's ring, lit along its upper left and dark along its lower right */
+  const ring = (r, z0) => Array.from({length: 24}, (_, q) => { const t = q/24*Math.PI*2, Q = proj(...turnPt([.5 + Math.cos(t)*r/K, hy + .02, cut + 1 + z0 + Math.sin(t)*r*.55], rot)); return [Q[0] - ap[0] - A.dx - X0, Q[1] - ap[1] - A.dy - Y0, t]; });
+  const nr = Math.max(2.5, w*k*.22), poly = (pts, fill) => { g.fillStyle = fill; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); };
+  poly(ring(nr*1.7, 0), 'rgba(20,16,34,.18)'); poly(ring(nr*1.35, 0), 'rgba(20,16,34,.22)');
+  poly(ring(nr*1.15, -1.2), '#3e281a'); poly(ring(nr*1.02, -.6), '#8a5e38'); poly(ring(nr*.78, -.2), '#623f26');
+  for (const [x, y, t] of ring(nr*1.02, -.6)) if (Math.cos(t - 2.4) > .35){ g.fillStyle = '#c8945e'; g.fillRect(Math.round(x), Math.round(y), 1, 1); }
+  /* the head's cast shadow, thrown down and right by the one sun and softened, on the board and the wall */
+  for (const [sx, sy, al] of [[3, 4, .2], [4, 6, .12], [5, 8, .07], [2, 2, .14], [1, 1, .1]]){ g.fillStyle = `rgba(20,16,34,${al})`; for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) if (pix[py*W + px]) g.fillRect(x0 + px - X0 + sx, y0 + py - Y0 + sy, 1, 1); }
+  /* the head: its own light kept, a lit rim on its top and near edge, a slight darkening towards its far side and foot */
+  const tone = (hex, f) => { const v = parseInt(hex.slice(1), 16), r = v >> 16, gg = (v >> 8) & 255, bb = v & 255, m = q => Math.max(0, Math.min(255, Math.round(f > 1 ? q + (255 - q)*(f - 1) : q*f))); return `rgb(${m(r)},${m(gg)},${m(bb)})`; };
+  for (let py = 0; py < H; py++) for (let px = 0; px < W; px++){ const v = pix[py*W + px]; if (!v) continue; const on = (x, y) => x >= 0 && y >= 0 && x < W && y < H && pix[y*W + x] > 0;
+    const rim = !on(px - 1, py) || !on(px, py - 1) || !on(px - 1, py - 1), far = .92 - .14*(px/W) - .08*(py/H) + .08;
+    g.fillStyle = dark[py*W + px] ? '#2a1e18' : tone(hd.pal[v - 1], rim ? 1.2 : far); g.fillRect(x0 + px - X0, y0 + py - Y0, 1, 1); }
+  A.cv = cv; A.dx += X0; A.dy += Y0; return A; }
 /* ---------------------------------------------------------------- the standing pieces (front +y; one cell, 0 to 1) */
 const CASE = {ph: 9, top: 25, u: [.16, .84]};
 export const CASE_HEADS = [[.32, .36], [.68, .36], [.5, .38], [.32, .64], [.68, .64], [.5, .62]];
@@ -115,7 +152,7 @@ function glassOver(q, X, Y){ const [a, b] = CASE.u, p = CASE.ph, t = CASE.top;
 /* a wall piece: kind board, roundel, plaque, great; side T or G (the far wall, the gallery's front) or L (the west wall) */
 export function wallArt(kind, look, side, o){ o = o || {}; const rot = side === 'L' ? 1 : 0, key = ['w', kind, look, rot, o.tier || '', o.taken ? 1 : 0].join('|'); let A = CACHE.get(key); if (A) return A;
   if (spent > BUDGET.ms && !o.force) return null; const t0 = now(), B = wallSolids(kind, look, o), cz = (B.top || 0)/2;
-  A = compose(B.solids, turnPt([.5, 0, cz], rot), {rot, wall: side === 'L' ? 'L' : 'T'}); A.head = headOffset(B.head, [.5, 0, cz], rot); spent += now() - t0; CACHE.set(key, A); return A; }
+  A = compose(B.solids, turnPt([.5, 0, cz], rot), {rot, wall: side === 'L' ? 'L' : 'T'}); if (B.bmp) layHead(A, B, rot, [.5, 0, cz], B.top); A.head = headOffset(B.head, [.5, 0, cz], rot); spent += now() - t0; CACHE.set(key, A); return A; }
 const headOffset = (h, an, rot) => { const a = proj(...turnPt(h, rot)), b = proj(...turnPt(an, rot)); return [a[0] - b[0], a[1] - b[1]]; };
 /* a standing piece, its anchor the cell's middle on the floor */
 export function standArt(kind, looks, rot, o){ o = o || {}; const key = ['s', kind, looks.join(','), rot | 0, o.n || 0, (o.taken || []).join('')].join('|'); let A = CACHE.get(key); if (A) return A;
@@ -131,10 +168,10 @@ export const faceFor = (x, aisleX) => aisleX != null && x < aisleX ? 1 : 0;
 const SAMPLE = ['hunt:wolf', 'fam:troll', 'gravecaller', 'hunt:elk', 'fam:demon', 'laurel', 'beast:gryphon', 'giant:root'];
 const sample = (v, n) => Array.from({length: n}, (_, i) => SAMPLE[(v + i) % SAMPLE.length]);
 export const TROPHY_MODELS = {
-  trophyboard: v => ({w: 1, h: 1, solids: wallSolids('board', sample(v, 1)[0]).solids, noShadow: true}),
-  trophyroundel: v => ({w: 1, h: 1, solids: wallSolids('roundel', sample(v, 1)[0]).solids, noShadow: true}),
-  trophyplaque: v => ({w: 1, h: 1, solids: wallSolids('plaque', sample(v, 1)[0]).solids, noShadow: true}),
-  trophygreat: v => ({w: 1, h: 1, solids: wallSolids('great', ['beast:dragon', 'beast:gryphon', 'giant:ash'][v % 3], {tier: ['great', 'elder', 'lesser'][v % 3]}).solids, noShadow: true}),
+  trophyboard: v => ({w: 1, h: 1, solids: wallSolids('board', sample(v, 1)[0], {solid: true}).solids, noShadow: true}),
+  trophyroundel: v => ({w: 1, h: 1, solids: wallSolids('roundel', sample(v, 1)[0], {solid: true}).solids, noShadow: true}),
+  trophyplaque: v => ({w: 1, h: 1, solids: wallSolids('plaque', sample(v, 1)[0], {solid: true}).solids, noShadow: true}),
+  trophygreat: v => ({w: 1, h: 1, solids: wallSolids('great', ['beast:dragon', 'beast:gryphon', 'giant:ash'][v % 3], {tier: ['great', 'elder', 'lesser'][v % 3], solid: true}).solids, noShadow: true}),
   trophycase: v => ({w: 1, h: 1, solids: standSolids('case', sample(v, 6)).solids}),
   trophystand: v => ({w: 1, h: 1, solids: standSolids('stand', sample(v, 3)).solids}),
   shardcase: v => ({w: 1, h: 1, solids: standSolids('shards', [], {n: 4 + v*2}).solids}),
