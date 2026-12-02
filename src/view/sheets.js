@@ -106,7 +106,7 @@ export const SHEETS = {
   group: {name: null, tab: null, from: ['realm', 'hunts', 'company']},
   feed: {name: 'THE REALM FEED', tab: null, from: ['realm']},
   beyond: {name: 'WATCH AGAIN', tab: null, from: ['feed']},
-  unending: {name: 'THE UNENDING', tab: 'guild', from: ['guildgroup', 'fame', 'company']},      // the tower: climbs and records (R10)
+  unending: {name: 'THE UNENDING', tab: 'guild', from: ['guildgroup', 'fame', 'company', 'town']},      // (and the Foot's record stone tapped, the user, 2 Dec)      // the tower: climbs and records (R10)
   hunts: {name: 'THE HUNTS', tab: null, from: ['guildgroup', 'company', 'realm']},      // (tab: whichever it was opened from, the Guild screen, the map or the Company's card, iq-m5-335h)      // (iq-m5-335g: the HUNTS chip on the realm card and the Company's card)      // every beast, Hollow Rift and giant, and the boss fights to watch again (iq-m5-330, view/huntsheet.js)      // the older happenings beyond the dungeon (iq-m5-192)
   request: {name: 'THE REQUEST', tab: null, from: ['realm', 'guild', 'feed', 'roster', 'finder']},
   away: {name: 'SINCE YOU LEFT', tab: null, from: ['realm']},

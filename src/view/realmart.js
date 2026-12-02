@@ -1049,8 +1049,19 @@ const mist = (g, Q, E, seed, a = .2) => { for (let k = 0; k < 14; k++){ const an
   g.fillStyle = `rgba(214,222,230,${a})`; g.fillRect(Math.round(x - L/2), Math.round(y) - 1, L, 1); g.fillStyle = `rgba(214,222,230,${a*.6})`; g.fillRect(Math.round(x - L/2) + 2, Math.round(y) - 2, L - 4, 1); } };
 /* a site by kind (barrow, crypt, tower, abbey, mine, gate, den, dig): dim when only rumoured; o: grade (1-8), cleared,
    terrain (its ground, for the stone and the trees) */
+/* a dungeon's picture at a dungeon's size (the user, 2 Dec: "why are the dungeon entrances so huge!"): no wider than the
+   one cap against the map's houses and people (SITE_CAP, the same for all),
+   nor than o.cap, the room its neighbours leave it (view/realmmap.js siteCaps); brought down whole, pixel for pixel */
+export const SITE_CAP = 44;      /* (one size for every dungeon, grand and mythic too: the user, 2 Dec; they are told apart by their marks, view/realmmap.js siteMarks) */
+function shrinkSite(sp, cap){ const g = sp.c.getContext('2d'), D = g.getImageData(0, 0, sp.w, sp.h).data; let x0 = sp.w, x1 = -1;
+  for (let y = 0; y < sp.h; y++) for (let x = 0; x < sp.w; x++) if (D[(y*sp.w + x)*4 + 3] > 40){ if (x < x0) x0 = x; if (x > x1) x1 = x; }
+  const cw = x1 - x0 + 1; if (cw <= cap) return sp; const k = cap/cw, c = cv(Math.max(1, Math.round(sp.w*k)), Math.max(1, Math.round(sp.h*k))), q = c.getContext('2d'); q.imageSmoothingEnabled = false; q.drawImage(sp.c, 0, 0, c.width, c.height);
+  const r = n => Math.round(n*k); return Object.assign({}, sp, S(c, r(sp.ax), r(sp.ay)), {k, lights: (sp.lights || []).map(([x, y, rr, ...rest]) => [r(x), r(y), Math.max(2, rr*k), ...rest]), flag: sp.flag && [r(sp.flag[0]), r(sp.flag[1])], top: sp.top != null ? r(sp.top) : sp.top,
+    box: sp.box && sp.box.map(r), label: sp.label != null ? r(sp.label) : sp.label}); }
 export function siteSprite(kind, dim, v, o = {}){
-  const grade = o.grade || 1, tier = grade <= 2 ? 0 : grade <= 5 ? 1 : 2, calm = !!o.cleared, dread = calm || dim ? 0 : grade >= 6 ? 2 : grade >= 3 ? 1 : 0, terrain = o.terrain || 'farm';
+  const grade = o.grade || 1, tier = grade <= 2 ? 0 : grade <= 5 ? 1 : 2, calm = !!o.cleared, dread = calm || dim ? 0 : grade >= 6 ? 2 : grade >= 3 ? 1 : 0, terrain = o.terrain || 'farm', cap = Math.min(SITE_CAP, o.cap || 1e9) & ~1;
+  return memo(`X${kind}|${dim ? 1 : 0}|${v}|${tier}|${dread}|${calm ? 1 : 0}|${terrain}|${cap}`, () => shrinkSite(siteSprite0(kind, dim, v, tier, dread, calm, terrain), cap)); }
+function siteSprite0(kind, dim, v, tier, dread, calm, terrain){
   return memo(`X${kind}|${dim ? 1 : 0}|${v}|${tier}|${dread}|${calm ? 1 : 0}|${terrain}`, () => {
     const sz = [.82, 1, 1.18][tier], pk = stoneOf(terrain, kind), G = GRASS[terrain === 'ash' ? 2 : dread ? 1 : 0], frost = terrain === 'peaks';
     const sp = (SITE_ART[kind] || SITE_ART.crypt)({sz, tier, dread, calm, pk, G, v, terrain, frost});

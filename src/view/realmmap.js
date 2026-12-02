@@ -27,7 +27,7 @@ import { reversePath } from '../sim/travel.js';
 import { glow } from '../gfx/draw.js';
 import { text as ftext, textWidth } from '../gfx/font.js';
 import { SITES, NODES, MAP_ROADS, MAP_W, MAP_H, TOWN, HALL, siteLevel, blocked, weatherAt, HOUR, DAY, along, route, siteById, rankIndex } from '../sim/realm.js';
-import { partyAt } from '../sim/trip.js';
+import { partyAt, grandOf } from '../sim/trip.js';
 import { rivalAt } from '../sim/rivals.js';
 import { rng } from '../sim/rng.js';
 import { LAKES, REGIONS, COAST, PLACES, VELLMARCH_AT, placeById, RIVERS as WORLD_RIVERS, SEA_LANES, COACH_LINES, regionsAt, NORTH_EDGE, KARROW, TRAILS, NORTH_MARKS, larkspireReached, karrowWalked, LARKSPIRE, WALK_PX, TRAVEL, NORTH_PLACES, ICE_ROADS, WORLD_NODES } from '../sim/world.js';
@@ -52,7 +52,7 @@ import { SITE_SET, SETTINGS } from '../sim/settings.js';      // the newer dunge
 import { routeNodes } from '../sim/realm.js';
 import { raidersAt, raidersAll } from '../sim/vault.js';      // the raiders on their road to the hall (iq-m5-197)
 import { drawBeastsOnMap } from './beastmap.js';
-import { drawTowerOnMap } from './towermap.js';      // the Unending at the Ashgate (R10)      // the great beasts on the map (iq-m5-277)
+import { drawTowerOnMap, TOWER_SPOT } from './towermap.js';      // the Unending at the Ashgate (R10)      // the great beasts on the map (iq-m5-277)
 import { roadWorks } from '../sim/roads.js';      // the Treasury's roads, estates, ventures and livery (Treasury II)
 import { venturesOut, ventureAt } from '../sim/ventures.js';
 import { qdMarks, qdWalkers } from '../sim/questdungeons.js';
@@ -1005,7 +1005,33 @@ export class World {
 
 /* ---------------------------------------------------------------- the sites, drawn live so they can change */
 const KIND = {farm: 'barrow', wood: 'barrow', marsh: 'crypt', hills: 'tower', ash: 'crypt', peaks: 'gate'};
-const siteKind = s => s.dyn === 'cell' && s.cell ? s.cell.art : s.dyn === 'hold' ? 'ashhold' : SITE_SET[s.id] && !SITE_SET[s.id].look ? SETTINGS[SITE_SET[s.id].set].kind : s.dyn === 'rift' ? 'rift' : s.dyn === 'lair' ? 'den' : s.dyn === 'ruin' ? 'dig' : s.dyn === 'cave' ? 'cave' : s.dyn === 'crypt' ? (s.look || 'crypt') : s.id === 'palewatch' || s.id === 'barrowdown' ? (s.id === 'barrowdown' ? 'barrow' : 'tower') : s.id === 'quietbells' || s.id === 'sunless' || s.id === 'mirefane' ? 'abbey' : s.id === 'emberdeep' || s.id === 'hollowmere' ? 'mine' : KIND[s.terrain];
+/* the room a dungeon's picture has (the user, 2 Dec: entrances never so huge they overlap): no wider than its nearest
+   neighbour leaves it on the screen (another site, the Unending's picture, a town's edge), measured the way the pictures
+   stand (a gap across counts whole, a gap up and down six tenths again: some pictures stand as tall as they are wide); worked out once a set of sites */
+const CAPS = {n: -1, m: new Map()};
+/* what marks a dungeon beyond the ordinary on the map, the picture itself kept at the one size (the user, 2 Dec: "other
+   dungeons also if they are special beyond the normal"): a grand one braziers burning either side of its mouth; a mythic
+   one a crown of light over it and an eerie glow at its foot; an item set's dungeon a sea-green gem over it; one cleared
+   under Heat a flame by its Heat's steps; an under-vault a dark ring going down; a quest's sealed part a broken red seal.
+   (Already told apart by the map: a Hollow Rift, the short-lived lairs, ruins and caves by their own pictures; quests
+   and the story by their pennants; new tenants' violet stir and a grown-back dungeon's red glow; a cleared one's flag.) */
+const SET_SITES = new Set(Object.values(SET_TABLE).map(q => q.quest));
+function siteMarks(c, g, s, sp, x, y, t, dark){ const R = g.realm || {}, top = y - sp.ay + (sp.top != null ? sp.top : 4), hw = Math.round((sp.box ? sp.box[2] : sp.w)*.4), fl = k => Math.sin(t*11 + k*2.3 + s.x) + Math.sin(t*6.7 + k);
+  const fire = (fx, fy, k) => { const f = fl(k); c.fillStyle = '#2a2026'; c.fillRect(fx - 1, fy - 3, 3, 3); c.fillRect(fx, fy, 1, 2); c.fillStyle = f > .3 ? '#ffe08a' : '#ffb040'; c.fillRect(fx, fy - 5, 1, 2); c.fillStyle = '#ff7a2a'; c.fillRect(fx - 1 + (f > 0 ? 1 : 0), fy - 4, 1, 1); glow(c, fx, fy - 4, 6, '255,150,60', dark ? .45 : .18); };
+  if (grandOf(s)){ fire(x - hw, y - 1, 1); fire(x + hw, y - 1, 2); }
+  if ((s.grade || 0) >= 9){ glow(c, x, y - 2, 14, '170,110,255', .22 + .08*Math.sin(t*1.7)); const a = .6 + .4*Math.sin(t*2.2);
+    for (let k = -2; k <= 2; k++){ c.fillStyle = `rgba(255,240,${190 + k*8},${a.toFixed(2)})`; c.fillRect(x + k*3, top - 4 - (2 - Math.abs(k)), 1, k % 2 ? 1 : 2); } glow(c, x, top - 5, 8, '255,230,170', .2*a); }
+  if (SET_SITES.has(s.id)){ const gx = x - hw + 2, gy = top - 2; c.fillStyle = '#1e5a4a'; c.fillRect(gx - 1, gy, 3, 1); c.fillRect(gx, gy - 1, 1, 3); c.fillStyle = '#7ee8c8'; c.fillRect(gx, gy, 1, 1); if (Math.sin(t*3 + s.x) > .8){ c.fillStyle = '#e8fff8'; c.fillRect(gx - 1, gy - 1, 1, 1); } }
+  const heat = ((R.heat && R.heat.sites) || {})[s.id] || 0;
+  if (heat){ const hx = x + hw - 2, hy = top - 1; for (let k = 0; k < Math.min(5, heat); k++){ const f = fl(k + 7); c.fillStyle = k % 2 ? '#ff6a2a' : '#ffb040'; c.fillRect(hx + k - 2, hy - 1 - (f > 0 ? 1 : 0), 1, 2); } c.fillStyle = '#c8401a'; c.fillRect(hx - 2, hy + 1, Math.min(5, heat), 1); }
+  if (s.deep){ c.save(); c.strokeStyle = 'rgba(70,50,110,.8)'; c.lineWidth = 1; c.beginPath(); c.ellipse(x, y + 1, hw*.7, 2.5, 0, 0, Math.PI*2); c.stroke(); c.strokeStyle = 'rgba(150,120,220,.6)'; c.beginPath(); c.ellipse(x, y + 1, hw*.45, 1.5, 0, 0, Math.PI*2); c.stroke(); c.restore(); }
+  if (((R.qd && R.qd.list) || []).some(q => q.site === s.id && q.sealed && q.state === 'open')){ const bx = x + hw - 3, by = y - 6; c.fillStyle = '#8a1a1e'; c.fillRect(bx - 2, by - 1, 5, 3); c.fillRect(bx - 1, by - 2, 3, 5); c.fillStyle = '#d84a3a'; c.fillRect(bx - 1, by - 1, 2, 1); c.fillStyle = '#2a0a0c'; c.fillRect(bx, by - 2, 1, 2); c.fillRect(bx + 1, by, 1, 2); } }
+export function siteCap(s){ const n = SITES.length; if (CAPS.n !== n){ CAPS.n = n; CAPS.m.clear(); }
+  let c = CAPS.m.get(s.id); if (c != null) return c; const [x, y] = siteSpot(s), tall = q => /^(canopy|gate|icecity)$/.test(siteKind(q)) ? .95 : 1.25, vk = tall(s), sep = (a, b, k) => Math.max(Math.abs(IX(a, b) - IX(x, y)), (k || vk)*Math.abs(IY(a, b) - IY(x, y)));      
+  c = 1e9; for (const q of SITES) if (q !== s && !q.gone && Number.isFinite(q.x)){ const [qx, qy] = siteSpot(q); c = Math.min(c, sep(qx, qy, Math.min(vk, tall(q)))); }
+  c = Math.min(c, sep(...TOWER_SPOT)); for (const pl of PLACES){ const nd = NODES[pl.node]; if (nd) c = Math.min(c, sep(nd[0], nd[1]) - (TOWN_R[pl.kind] || 40)*1.4); }
+  c = Math.max(24, Math.floor(c*.95)); CAPS.m.set(s.id, c); return c; }
+export const siteKind = s => s.dyn === 'cell' && s.cell ? s.cell.art : s.dyn === 'hold' ? 'ashhold' : SITE_SET[s.id] && !SITE_SET[s.id].look ? SETTINGS[SITE_SET[s.id].set].kind : s.dyn === 'rift' ? 'rift' : s.dyn === 'lair' ? 'den' : s.dyn === 'ruin' ? 'dig' : s.dyn === 'cave' ? 'cave' : s.dyn === 'crypt' ? (s.look || 'crypt') : s.id === 'palewatch' || s.id === 'barrowdown' ? (s.id === 'barrowdown' ? 'barrow' : 'tower') : s.id === 'quietbells' || s.id === 'sunless' || s.id === 'mirefane' ? 'abbey' : s.id === 'emberdeep' || s.id === 'hollowmere' ? 'mine' : KIND[s.terrain];
 /* ---------------------------------------------------------------- the people on the map
    Everyone on the roads is a small baked sprite from realmart.js (by look, pose, facing and walk frame), stood on a soft
    shadow, walking in file along the way they go: side on when the road runs across the screen (mirrored for the left),
@@ -1426,7 +1452,8 @@ export class RealmMap {
       if (!st){ if (!this.fog) this.fog = makeFog(); const dx = Math.sin(t*.13 + x*.01)*3, dy = Math.sin(t*.09 + y*.013)*1.5; c.save(); c.imageSmoothingEnabled = true; c.drawImage(this.fog, x - 84 + dx, y - 62 + dy, 168, 92); c.globalAlpha = .55; c.drawImage(this.fog, x - 70 - dx*1.5, y - 52, 140, 74); c.restore(); continue; }      // (two layers drifting apart a little, iq-m5-145)
       // the site as a small scene of its own (30 Oct): its kind, its grade's dread, calm once cleared (and not grown back),
       // dim while only rumoured; its pieces cast their own shadows, so only the soft light is added here
-      const sp = A.siteSprite(siteKind(s), st.state === 'rumour', strHash(s.id) % 7, {grade: s.dyn === 'cell' && s.cell ? [1, 1, 3, 6][s.cell.size] || 1 : s.grade, cleared: !!st.clears && !st.grown && !st.fill, terrain: s.terrain}); c.drawImage(litOf(sp).c, x - sp.ax, y - sp.ay);
+      const sp = A.siteSprite(siteKind(s), st.state === 'rumour', strHash(s.id) % 7, {grade: s.dyn === 'cell' && s.cell ? [1, 1, 3, 6][s.cell.size] || 1 : s.grade, cleared: !!st.clears && !st.grown && !st.fill, terrain: s.terrain, cap: siteCap(s)}); c.drawImage(litOf(sp).c, x - sp.ax, y - sp.ay);
+      if (st.state !== 'rumour') siteMarks(c, g, s, sp, x, y, t, night || dusk);      // a special dungeon told by its mark, never by its size (the user, 2 Dec)
       if (st.state === 'rumour'){ if (!this.fog) this.fog = makeFog(); const dx = Math.sin(t*.13 + x*.01)*2; c.save(); c.imageSmoothingEnabled = true; c.globalAlpha = .7; c.drawImage(this.fog, x - 44 + dx, y - 34, 88, 46); c.restore(); }      // (iq-m5-145: a rumoured site seen through a veil of the map's own fog, as the haze over the uncharted)
       // its torches and braziers flicker, a tower's glow and a dread place's red light breathe
       for (const [lx, ly, r, rgb, k] of sp.lights){ const X = x + lx, Y = y + ly, f = Math.sin(t*13 + lx*3 + s.x) + Math.sin(t*7.3 + ly);
