@@ -31,7 +31,7 @@ import { memorialState } from '../sim/monuments.js';
 import { trainerNow, TRAINERS } from '../sim/trainers.js';
 import { weatherAt } from '../sim/realm.js';
 import { guardShift, trophyLook, trophyTier } from '../sim/vault.js';
-import { spotsOf, placeTrophies, trophyClass } from './trophyplace.js';      // where every trophy hangs (iq-m5-335l)
+import { spotsOf, placeTrophies, trophyClass, doorCells } from './trophyplace.js';      // where every trophy hangs (iq-m5-335l)
 import { glowOf, trophyKey } from './trophyread.js';      // the trophy hall's glow, taps and the great hall's best few (iq-m5-311)
 export { buildHall };
 import { moodWord } from '../sim/people.js';
@@ -1215,10 +1215,10 @@ export class HallMap {
     const out = make(), cells = [];
     for (const q of out) if (q.k !== 'mount' && !q.wall && q.k !== 'gate'){ const i = Math.floor(q.y)*d.W + Math.floor(q.x); if (d.tiles[i] === 1 && !d.block[i]){ d.block[i] = 1; cells.push(i); } if (q.k === 'chest' && q.x % 1 === .5){ /* the chest beside a rack */ } }
     S[kind] = {key, lk: this.key, out, cells}; return out; }
-  freeFloor(){ const L = this.L, d = L.d, keep = L.keep || new Set(), objAt = new Set();
+  freeFloor(){ const L = this.L, d = L.d, keep = L.keep || new Set(), objAt = new Set(), door = doorCells(L, true);      /* (never in a doorway nor just before one) */
     for (const o of this.objs || []) for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++) objAt.add(y*d.W + x);
     for (const sp of Object.values(this.S || {})) for (const q of sp) if (q && q.at) objAt.add(Math.floor(q.at[1])*d.W + Math.floor(q.at[0]));
-    return i => d.tiles[i] === 1 && !keep.has(i) && !objAt.has(i); }
+    return i => d.tiles[i] === 1 && !keep.has(i) && !door.has(i) && !objAt.has(i); }
   podiumSpots(){
     const L = this.L, g = this.g; if (!g || !g.relics || !(g.relics.shown || []).length) return [];
     return this.standing('podium', JSON.stringify(g.relics.shown) + (g.rooms || {}).trophy, () => this.podiumsNow()); }
