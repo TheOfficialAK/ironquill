@@ -117,7 +117,7 @@ function recordBlocks(h, g, x, w){
   const G = h.guild, W = fixWar(G), B = [], ours = (W.log || []).slice().reverse(), theirs = ((G.realm.raids || {}).log || []).slice().reverse();
   B.push(h.tb(g, 'RAIDS THE WARBAND MADE', x + 10, w - 20, GOLD, 2, 'raidRecord'));
   if (!ours.length) B.push(h.tb(g, 'None yet.', x + 10, w - 20, FAINT, 2));
-  for (const l of ours.slice(0, 8)) B.push(h.tb(g, `${onDay(l.day, G)}: ${poss(l.name)} hall. ${l.won ? `Won: ${whole(l.gold)} gold, ${l.items.length} piece${l.items.length === 1 ? '' : 's'}${l.relic ? ', ' + RELICS[l.relic][0] : ''}, +${l.renown} renown.` : `Beaten off${l.renown ? `, −${l.renown} renown` : ''}.`}`, x + 10, w - 20, l.won ? GREEN : RED, 2));
+  for (const l of ours.slice(0, 8)) B.push(h.tb(g, `${onDay(l.day, G)}: ${poss(l.name)} hall. ${l.won ? `Won: ${whole(l.gold)} gold, ${l.items.length} piece${l.items.length === 1 ? '' : 's'}${l.relic ? ', ' + RELICS[l.relic][0] : ''}, +${l.renown} renown.` : `Beaten off${l.renown ? `, -${l.renown} renown` : ''}.`}`, x + 10, w - 20, l.won ? GREEN : RED, 2));
   B.push(h.tb(g, 'RAIDS ON THE HALL', x + 10, w - 20, GOLD, 2, 'warRaids'));
   if (!theirs.length) B.push(h.tb(g, 'None yet.', x + 10, w - 20, FAINT, 2));
   for (const l of theirs.slice(0, 6)) B.push(h.tb(g, `${onDay(l.day, G)}: ${l.by}. ${l.won ? 'The hall held.' : `They got away with ${whole(l.gold)} gold.`}`, x + 10, w - 20, l.won ? GREEN : RED, 2));

@@ -173,8 +173,8 @@ export function heroPlan(run, heroes, near){
   // timing (iq-m5-175, build 3): how hard the fight is, its opening, and the big skills kept for what waits ahead
   P.hard = hardFight(run, heroes, pool); P.open = run.t - (run.fightT0 || 0) < TAC.open; P.great = pool.some(f => f.kit);
   P.save = saveFor(run, heroes, pool, L, P.hard);
-  { const M = pool.find(f => f.ph && f.ph.i < f.ph.n - 1 && (f.ph.turning || (f.ph.i === f.ph.n - 2 && f.hp/f.maxHp < f.ph.marks[f.ph.marks.length - 1] + .1)));      // the big blows kept for the last phase (R10c): a turn's mark stops them anyway
-    if (M && q >= .3 && TAC.use.save && TAC.use.skills) P.save = {id: M.id, name: M.name, lt: false, d: 0, phase: true}; }
+  { const M = pool.find(f => f.ph && f.ph.i < f.ph.n - 1 && (f.ph.turning || (f.ph.i === f.ph.n - 2 && f.hp/f.maxHp < f.ph.marks[f.ph.marks.length - 1] + .1)));      // the big blows kept for the last phase (R10c), as saveFor keeps them: never in a hard fight nor with someone badly hurt
+    if (M && q >= .3 && !P.hard && !heroes.some(h => h.hp < h.maxHp*.4) && TAC.use.save && TAC.use.skills) P.save = {id: M.id, name: M.name, lt: false, d: 0, phase: true}; }
   if (P.save && !(old && old.save)) audit('saving', run, P);
   if (door && !door.slotted){ door.slotted = true; slotsFor(run, door, heroes, jobs); }
   R.plan = P; R.mark = P.focus;

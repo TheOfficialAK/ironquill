@@ -80,10 +80,11 @@ export async function sim(){
   if (((g.deeds || {}).noted || {}).beast_great) err('the phoenix marked the dragon\'s deed.');
   if (!B.nestsOnMap(g).length) err('the nest is not on the realm map.');
   // 2. it never rises before its days, nor twice running: the next new beast is another kind; then, past its days, it rises
-  const seen = []; let rose = null, two = false;
-  days(g, 220, gg => { const L = B.liveBeasts(gg); if (L.length > 1) two = true; for (const b of L) if (!seen.includes(b.id)){ seen.push(b.id); if (PX.isPhx(b.kind) && !rose) rose = {b, day: R.dayNo(gg), between: seen.length - 1, region: b.region, answer: b.answer, learned: b.learned}; }
+  const seen = []; let rose = null, two = null;
+  /* several may roam at once by rank (beasts-more Part B 1A, 2 Dec): never past the rank's places, two in a region or two of a kind */
+  days(g, 220, gg => { const L = B.liveBeasts(gg); if (!two && (L.length > B.slotsFor(gg) || new Set(L.map(b => b.region)).size < L.length || new Set(L.map(b => b.kind)).size < L.length)) two = `${L.length} roamed at once (${L.map(b => b.kind + ' in ' + b.region).join(', ')}), past the rank's ${B.slotsFor(gg)} places or two in a region or of a kind`; for (const b of L) if (!seen.includes(b.id)){ seen.push(b.id); if (PX.isPhx(b.kind) && !rose) rose = {b, day: R.dayNo(gg), between: seen.length - 1, region: b.region, answer: b.answer, learned: b.learned}; }
     for (const b of L) if (!PX.isPhx(b.kind) && R.dayNo(gg) - b.born >= 6){ b.gone = {day: R.dayNo(gg), by: 'you'}; B.fixBeasts(gg).next = R.dayNo(gg) + 21; } });
-  if (two) err('two beasts roamed at once.');
+  if (two) err(two + '.');
   if (!rose) err('the phoenix never rose from its nest in 220 days.');
   else { if (rose.between < PX.PHOENIX.between) err(`it rose with ${rose.between} other beasts between, not ${PX.PHOENIX.between}.`); if (rose.day < N.day + PX.PHOENIX.warm[0]) err(`it rose ${rose.day - N.day} days after it fell, before its days.`);
     if (rose.answer !== BB.phx.answer || rose.learned !== 1) err('the risen bird does not carry one answer to the way it fell.');

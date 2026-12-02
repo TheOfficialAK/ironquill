@@ -257,7 +257,7 @@ function rebuildSnub(g, placeId, w, rec){
   if (w.called == null || w.excused || w.snubbed) return; w.snubbed = true; const R = g.realm, P = placeById(placeId);
   const floor = (RANKS[rankIndex(R.rank)] || RANKS[0])[1], want = REBUILD_CALL.renown[0] + REBUILD_CALL.renown[1]*(P.size || 1), x = Math.max(0, Math.min(want, Math.floor((R.renown || 0) - floor)));
   R.renown = (R.renown || 0) - x; w.snub = x; addRegard(rec, REBUILD_CALL.regard);
-  treFeed(g, `${P.name} remembers the guild passed by while it rebuilt: word was sent, and no one from the Company came to help${x ? ` (−${x} renown, and a little less regard there)` : ' (a little less regard there)'}.`, {bad: true});
+  treFeed(g, `${P.name} remembers the guild passed by while it rebuilt: word was sent, and no one from the Company came to help${x ? ` (-${x} renown, and a little less regard there)` : ' (a little less regard there)'}.`, {bad: true});
 }
 /* a rebuilt place's gift: a local who asks to join the guild, when a bed is free (they walk to the hall) */
 function rebuildRecruit(g, placeId, w){

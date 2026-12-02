@@ -27,6 +27,7 @@ export function beastAskGeom(h, W, y){ if (busy(h)) return null; const G = h.gui
   return {x, y, w, L, rows, ch, h: ch + 10, A, Gt, title: Q.title}; }
 export function beastAskCard(h, g, W, H, y){ if (h._beastCard === h.hits) return y; const Q = beastAskGeom(h, W, y); if (!Q) return y; h._beastCard = h.hits;      /* (drawn once a frame: a second copy lower down laid its buttons over the first's, iq-m5-330) */ const {x, w, L, rows, ch} = Q, G = h.guild; h.deciding = true;
   panel(g, x, y + 8, w, ch, Q.title); L.forEach((l, i) => T(g, l, x + 10, y + 18 + i*10, CREAM));
+  for (let i = h.hits.length - 1; i >= 0; i--){ const z = h.hits[i], mx = z.x + z.w/2, my = z.y + z.h/2; if (mx >= x && mx <= x + w && my >= y + 8 && my <= y + 8 + ch) h.hits.splice(i, 1); }      /* (what lies under the card is not tapped while it waits: a map's mark under it read as a covered button, iq-m5-349) */
   h.hits.unshift({x, y: y + 8, w, h: ch, fn: () => {}, tip: Q.A ? 'greatBeast' : 'giantBeyond'});
   let by = y + 18 + L.length*10 + 4;
   for (const r of rows){ const def = r.t.endsWith(STEWARD); nine(g, 'plate', x + 10, by, w - 20, BTN, 4); if (def){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(x + 10.5, by + .5, w - 21, BTN - 1); }

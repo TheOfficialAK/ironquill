@@ -48,7 +48,7 @@ export async function live(o){
    emptied) must be caught leaving a sealed room it opened on the first floor unentered; with it on, nothing. Which first
    floors leave such a room unentered moves with any change to the fight (iq-m5-344: a hero's fight at their side walked
    them into The Ashen Court's), so a few known cases are tried in turn and the first one caught is judged */
-export const CANARY_CASES = [[7, 0, 3857], [7, 1, 3863]];      /* (The Ashen Court, Kingsgrave: each caught on one side of iq-m5-344's fight changes) */
+export const CANARY_CASES = [[7, 0, 3857], [7, 1, 3863], [5, 1, 3853], [6, 0, 3861], [5, 0, 3851], [3, 0, 3859]];      /* (tried in turn until one opens a way the party never takes: any single floor comes and goes with the fight's changes, iq-m5-344, iq-m5-349) */
 export async function canary(){
   const R = await imp('src/sim/run.js'), RO = await imp('tools/realopts.mjs'), why = [];
   const mk = (site, seed) => { const opts = RO.realOpts(site, seed, 1); opts.seed = seed; opts.temperament = 'Steady'; opts.party = [['Brann', 'paladin'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'cleric']].map(([name, cls]) => ({name, cls, lv: site.level})); return R.newRun(opts); };

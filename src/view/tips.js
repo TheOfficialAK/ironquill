@@ -550,7 +550,7 @@ for (const [k, nm] of Object.entries(SERVICES)){ const T0 = SVC_TEXT[k] || ['A p
 for (const id of Object.keys(ROOMS)){ const R = ROOMS[id], top = maxTier(id);
   TIPS['room:' + id] = {title: R.name, what: `A room of the hall: ${R.what.charAt(0).toLowerCase() + R.what.slice(1)}.`, forWhat: `At its best: ${dot(R.eff(top))}`, more: PERKS[id] ? `Perk from an objective: ${dot(PERKS[id])}` : undefined};
   TIPS['use:g_' + id] = TIPS['room:' + id]; }
-for (const [k, [nm, d0]] of Object.entries(TRAITS)){ const desc = d0.replace(/−/g, '-');      // the font has no minus sign
+for (const [k, [nm, d0]] of Object.entries(TRAITS)){ const desc = d0;
   TIPS[(SCARS[k] ? 'scar:' : 'trait:') + k] = {title: nm, what: SCARS[k] ? dot(desc) : `A trait. ${dot(desc)}`, forWhat: SCARS[k] ? 'A scar is for good: it has an upside and a downside.' : 'Part of who they are: it changes how they fight, rest and work.'};
   if (SCARS[k]) TIPS['trait:' + k] = TIPS['scar:' + k]; }
 TIPS['trait:rallying'] = {title: 'Rallying Voice', what: `The Guild Master's own trait. ${TRAITS.rallying[1].replace(/^The Guild Master's own: /, '').replace(/^./, c => c.toUpperCase())}`, forWhat: 'Keeps the Company steady in a hard fight: fewer heroes shaken, and a shaken friend near Brann recovers before the next camp.', how: 'Brann carries it from the start; nobody else can have it.'};      // (a scar named among a recruit's traits asks for it as a trait: iq-m5-215, the press check)

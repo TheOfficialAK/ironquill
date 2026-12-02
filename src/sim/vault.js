@@ -450,7 +450,7 @@ export function settleRaid(g){
         feed(g, `The joint raid's takings are shared among ${raidNames({name: L.name, joint: L.joint})} by heads: ${out.shares.map(x => `${x.name} ${whole(x.gold)}`).join(', ')} gold.`, {bad: true, col: L.cols[0], rival: L.by, jraid: true}); } }
     const lost = [out.gold ? `${whole(out.gold)} gold` : '', take.length ? `${take.length} item${take.length === 1 ? '' : 's'}` : '', out.trophy ? `the trophy of ${out.trophy.name.replace(/^The /, 'the ')}` : '', out.relic ? RELICS[out.relic][0].replace(/^The /, 'the ') : ''].filter(Boolean);
     const list = lost.length > 1 ? lost.slice(0, -1).join(', ') + ' and ' + lost[lost.length - 1] : lost[0] || 'next to nothing';
-    feed(g, `${L.name} raided the hall and got away with ${list}${out.renown ? `; −${out.renown} renown` : ''}.${lost.length ? ' Three days to take it back.' : ''}`, {bad: true, col: L.cols[0], rival: L.by, replay: L.start});
+    feed(g, `${L.name} raided the hall and got away with ${list}${out.renown ? `; -${out.renown} renown` : ''}.${lost.length ? ' Three days to take it back.' : ''}`, {bad: true, col: L.cols[0], rival: L.by, replay: L.start});
     out.insured = insurePayout(g, out.gold, L.seen);      /* a share back from the insurers (iq-m5-276, sim/warchest.js R2), told after the loss */
   }
   for (const n of out.downed) feed(g, `${n} was hurt defending the hall.`, {bad: true});
