@@ -149,12 +149,12 @@ function useMove(run, f, m, H, tgt, A){
   A.log(fill(M.say, f, t), 'warn'); return true; }
 
 /* the Ironshell tipped out of its shell (a stun, a bash or a heavy blow): it lies open a moment */
-export function tipShell(run, f, log){ f.shellT = 0; f.openT = run.t + SHELL.open; run.events.push({type: 'ltsig', key: 'tipped', fx: ['ltburst'], id: f.id, x: f.x, y: f.y});
+export function tipShell(run, f, log){ f.shellT = 0; f.tipT = run.t + SHELL.open; run.events.push({type: 'ltsig', key: 'tipped', fx: ['ltburst'], id: f.id, x: f.x, y: f.y});
   if (log) log(`${f.name} is tipped half over: it lies open!`, 'gold'); }
 /* how much of a blow lands on a shelled or tipped Ironshell (sim/run.js hurt); a heavy blow tips it */
 export function shellK(run, tgt, amount, kind, log){
   if (tgt.shellT > run.t){ if (amount > tgt.maxHp*SHELL.tip || kind === 'bash'){ tipShell(run, tgt, log); return SHELL.openK; } return SHELL.k; }
-  return tgt.openT > run.t ? SHELL.openK : 1; }
+  return tgt.tipT > run.t ? SHELL.openK : 1; }
 /* every tick of a beast's fight (sim/run.js sceneCore): the marked ground, the pack when its master falls, the fall back */
 export function beastTick(run, H, A){
   const B = run.bt; if (!B) return; const f = run.foes.find(q => q.id === B.id), S = run.scene;

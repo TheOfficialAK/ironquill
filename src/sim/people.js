@@ -46,14 +46,14 @@ export const DRILL = {cap: 24, knight: {hp: .0015, armour: .0005}, ranger: {crit
   paladin: {hp: .0015, armour: .0005}, berserker: {dmg: .0012, hp: .001}, rogue: {crit: .001, dmg: .001}, warlock: {dmg: .002}, bard: {hp: .001, dmg: .001}};      // (iq-m5-066: every calling drills)
 export const drillStats = h => { const n = Math.min(DRILL.cap, (h && h.drilled) || 0), k = DRILL[(h && h.cls) || 'knight'] || {}; return Object.fromEntries(Object.entries(k).map(([s, v]) => [s, Math.round(v*n*10000)/10000])); };
 export const SCARS = {
-  scar_eye:     ['One-eyed', 'Lost an eye in the Deathmark: aims with care (+4% critical chance) but is open on the blind side (−3% armour).', {crit: .04, armour: -.03}],
-  scar_jaw:     ['Iron-jawed', 'Took a blow that should have killed them: +6% health, but the old injury slows them (−5% speed).', {hp: .06, move: -.05}],
-  scar_hand:    ['Crooked hand', 'Their sword hand healed crooked: blows land harder when they land well (+15% critical damage), −3% damage otherwise.', {critDmg: .15, dmg: -.03}],
-  scar_burn:    ['Burn-scarred', 'Skin like old leather: +3% armour, but −3% health.', {armour: .03, hp: -.03}],
-  scar_limp:    ['Limp', 'Walks with a limp (−8% speed) and plants their feet for it (+4% block).', {move: -.08, block: .04}],
+  scar_eye:     ['One-eyed', 'Lost an eye in the Deathmark: aims with care (+4% critical chance) but is open on the blind side (-3% armour).', {crit: .04, armour: -.03}],
+  scar_jaw:     ['Iron-jawed', 'Took a blow that should have killed them: +6% health, but the old injury slows them (-5% speed).', {hp: .06, move: -.05}],
+  scar_hand:    ['Crooked hand', 'Their sword hand healed crooked: blows land harder when they land well (+15% critical damage), -3% damage otherwise.', {critDmg: .15, dmg: -.03}],
+  scar_burn:    ['Burn-scarred', 'Skin like old leather: +3% armour, but -3% health.', {armour: .03, hp: -.03}],
+  scar_limp:    ['Limp', 'Walks with a limp (-8% speed) and plants their feet for it (+4% block).', {move: -.08, block: .04}],
   scar_haunted: ['Haunted', 'Has seen the end once: +6% damage to bosses, but slower to act (+5% to their skills\' waits).', {boss: .06, cdr: -.05}],
   scar_grim:    ['Grim', 'Came back harder: +4% damage, but drinks too late (potions heal 10% less).', {dmg: .04, potion: -.1}],
-  scar_touched: ['Death-touched', 'Something stayed with them: drinks life from their blows (+3% leech), −4% health.', {leech: .03, hp: -.04}]};
+  scar_touched: ['Death-touched', 'Something stayed with them: drinks life from their blows (+3% leech), -4% health.', {leech: .03, hp: -.04}]};
 for (const [k, v] of Object.entries(SCARS)) TRAITS[k] = [v[0], v[1]];
 export const traitsOf = h => { const base = (PERSONA[h.name] && PERSONA[h.name].traits) || h.traits || []; return h.scars && h.scars.length ? [...new Set([...base.filter(t => !SCARS[t]), ...h.scars])] : base; };
 export const hasTrait = (h, t) => traitsOf(h).includes(t);

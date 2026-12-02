@@ -7,7 +7,7 @@ import { starterKit } from './items.js';
 import { rng, hashSeed } from './rng.js';
 import { TRAITS, hasTrait, GRANTED } from './people.js';
 import { wingOn, WING_TUNE } from './wings.js';      // the hall of heroes and the bathhouse (Treasury II, H1)
-import { xpNeed, perLevel, gainXp, powerAt, roman, mapReach, GRADES } from './realm.js';
+import { MAX_LV, xpNeed, perLevel, gainXp, powerAt, roman, mapReach, GRADES } from './realm.js';
 import { forgeTick } from './forge.js';
 import { heroName, namesInUse } from './names.js';
 import { hasPerk } from './houses.js';
@@ -255,7 +255,7 @@ function freshRecruits(g){
   for (let i = 0; i < T.n; i++){
     const cls = anyCls(r); const nm = heroName(r, cls, used);      // a name nobody in Vellmarch has
     const a = r.pick(TRAIT_KEYS); const b = r.pick(TRAIT_KEYS.filter(k => k !== a && !(a === 'brave' && k === 'cautious') && !(a === 'cautious' && k === 'brave') && !(a === 'grumpy' && k === 'cheerful') && !(a === 'cheerful' && k === 'grumpy')));
-    const acumen = Math.round((.42 + r()*.3 + .04*((g.perks || {}).tavern || 0) + (i === 0 ? T.seasoned : 0)) * 100) / 100, lv = Math.max(1, guildLevel(g) - 3 + r.int(0, 4) + (Math.min(3, t) - 1));      // (a seasoned recruit at tier V is sharper, never higher: tiers IV and V never lift recruits' levels)
+    const acumen = Math.round((.42 + r()*.3 + .04*((g.perks || {}).tavern || 0) + (i === 0 ? T.seasoned : 0)) * 100) / 100, lv = Math.min(MAX_LV, Math.max(1, guildLevel(g) - 3 + r.int(0, 4) + (Math.min(3, t) - 1)));      // (a seasoned recruit at tier V is sharper, never higher: tiers IV and V never lift recruits' levels)
     out.push({name: nm, cls, traits: [a, b], acumen, lv, fee: Math.round(recruitFee(acumen, lv) * (hasPerk(g, 'recruits') ? .75 : 1))});     // House Varrow's favour
   }
   return out;
