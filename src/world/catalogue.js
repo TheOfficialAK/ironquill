@@ -241,6 +241,7 @@ for (const id of ['handcart', 'woodstack', 'hedge', 'hedgetall', 'wall_lo', 'fen
 for (const id of ['tiltrail', 'gamepole', 'stand', 'heraldboard', 'pitprop', 'bellframe', 'hiderack', 'tollchain', 'weddingarch']) set(id, {turn: 4});
 // walked under or through; low enough to be drawn into the ground; trees and their crowns
 set('lychgate', {b: 'walk', aff: ['churchyard']});
+M('building', 'treasuredoor'); set('treasuredoor', {b: 'walk', foot: [2, 2], aff: ['hall', 'vault']});      // the treasure room's door, walked through (view/hallmap.js doorTick)
 for (const id of ['hedge', 'fence', 'paling', 'wall_lo', 'wall_post', 'grave', 'flowerbed']) set(id, {low: true});
 for (const [id, crown, biomes] of [['oak', 1, ['field', 'wood', 'hills', 'weald']], ['birch', 1, ['fen', 'snow', 'hills', 'wood', 'field', 'weald', 'alpine']], ['willow', 1, ['fen', 'field', 'wood', 'weald']], ['poplar', 1, ['field', 'wood', 'ash']],
   ['autumntree', 1, ['ash', 'field', 'wood']], ['blossomtree', 1, ['field', 'fen', 'wood', 'weald']], ['fir', 1, ['snow', 'hills', 'ash', 'alpine', 'glacier', 'weald']], ['yew', 1, ['field', 'wood', 'hills', 'snow', 'fen', 'ash', 'weald']], ['fruittree', 1, ['field', 'wood', 'fen', 'hills', 'alpine', 'weald']]])      /* (the new country's, iq-m5-187: rowan and crab apple in the hamlets' gardens) */
