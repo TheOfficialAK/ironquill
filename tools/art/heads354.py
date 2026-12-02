@@ -42,27 +42,45 @@ def shrink(p, W, H):
             out[j, i] = b[o[-1]] if hi.mean() >= .42 and L.max() > 1750 else b[o[len(o)//2]]
     return out
 
-def roundBack(px):
-    """no head ends in a hard square edge where the crop cut it (the user: "round the back so it doesnt look so cut"): each side
-    with a long straight run of the head on it is carved to an arc (the back of the skull or neck turning away), the pixels
-    along the new edge a shade darker as they turn from the light, and the outline laid again"""
-    px = px.copy(); H, W = px.shape[:2]; op = px[..., 3] > 0; carved = np.zeros((H, W), bool)
-    for side in 'lrtb':
-        line = op[:, 0] if side == 'l' else op[:, -1] if side == 'r' else op[0, :] if side == 't' else op[-1, :]
-        n = len(line); idx = np.nonzero(line)[0]
-        if len(idx) < max(4, .3*n): continue
-        a0, a1 = idx[0], idx[-1]; c = (a0 + a1)/2; hw = max(1, (a1 - a0)/2 + .5); R = min(5, .22*(W if side in 'lr' else H))
-        for k in range(n):
-            t = (k - c)/hw; dep = R*(1 - np.sqrt(max(0, 1 - t*t))) if abs(t) < 1 else R
-            for d in range(int(np.ceil(dep))):
-                y, x = (k, d) if side == 'l' else (k, W - 1 - d) if side == 'r' else (d, k) if side == 't' else (H - 1 - d, k)
-                if px[y, x, 3]: px[y, x, 3] = 0; carved[y, x] = True
-    op = px[..., 3] > 0; pad = np.pad(carved, 2)
-    near = np.zeros((H, W), bool)
-    for dy in range(-2, 3):
-        for dx in range(-2, 3): near |= pad[2 + dy:2 + dy + H, 2 + dx:2 + dx + W]
-    sh = op & near; px[sh, :3] = (px[sh, :3].astype(float)*.78).astype(np.uint8)
-    return G.crop(G.outline(G.drop_loose(px, .05)))
+def roundBack(px, most=3):
+    """no head ends in a hard square edge where the crop cut it (the user: "round the back so it doesnt look so cut"): every
+    straight run of more than `most` pixels lying flush on the head's bounding box is peeled back, its whole run a pixel in and
+    its ends deeper along an arc, again and again until none is left, so the back of the skull or neck curves away; a thin
+    horn or ear reaching the edge (a run of `most` or less) is kept; the new edge darkened in two bands as it turns from the
+    light, and the outline laid again"""
+    px = px.copy(); H, W = px.shape[:2]; carved = np.zeros((H, W), bool)
+    for _ in range(40):
+        op = px[..., 3] > 0; ys, xs = np.nonzero(op)
+        if not len(ys): break
+        y0, y1, x0, x1 = ys.min(), ys.max(), xs.min(), xs.max(); hit = False
+        for side in 'lrtb':
+            if side in 'lr': line = op[:, x0 if side == 'l' else x1]; rng = range(y0, y1 + 1)
+            else: line = op[y0 if side == 't' else y1, :]; rng = range(x0, x1 + 1)
+            k = rng.start
+            while k < rng.stop:
+                if not line[k]: k += 1; continue
+                e = k
+                while e + 1 < rng.stop and line[e + 1]: e += 1
+                n = e - k + 1
+                if n > most:
+                    hit = True; c = (k + e)/2; hw = n/2 + .5; R = min(5, max(1.5, n*.3))
+                    for q in range(k, e + 1):
+                        t = (q - c)/hw; dep = 1 + R*(1 - np.sqrt(max(0, 1 - t*t)))
+                        for d in range(int(np.ceil(dep))):
+                            y, x = (q, x0 + d) if side == 'l' else (q, x1 - d) if side == 'r' else (y0 + d, q) if side == 't' else (y1 - d, q)
+                            if 0 <= y < H and 0 <= x < W and px[y, x, 3]: px[y, x, 3] = 0; carved[y, x] = True
+                k = e + 1
+        if not hit: break
+    op = px[..., 3] > 0
+    def grow(m, r):
+        pad = np.pad(m, r); out = np.zeros((H, W), bool)
+        for dy in range(-r, r + 1):
+            for dx in range(-r, r + 1): out |= pad[r + dy:r + dy + H, r + dx:r + dx + W]
+        return out
+    n1 = op & grow(carved, 1); n2 = op & grow(carved, 2) & ~n1
+    px[n1, :3] = (px[n1, :3].astype(float)*.66).astype(np.uint8); px[n2, :3] = (px[n2, :3].astype(float)*.82).astype(np.uint8)
+    out = G.crop(G.outline(G.drop_loose(px, .05)))
+    return out if out.shape[0] and out.shape[1] else px
 
 def head(sheet, r, rot, keep, W):
     a = np.array(Image.open(os.path.join(G.ROOT, 'docs', 'art', sheet + '.png')).convert('RGB')); F = G.figures(a, 2)
