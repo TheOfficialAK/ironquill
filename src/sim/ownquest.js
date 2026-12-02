@@ -133,6 +133,7 @@ export function echoSpec(g, n){ const h = g.heroes[n]; if (!h.asc.q) h.asc.q = d
     say: `Something on the stair knows my name. I thought ${mt.replace(/^The /, 'the ')} was finished. Come up with me one last time?`,
     what: `${n}'s own tale comes back for one last stage, inside the Unending.`,
     stages: [
+      {id: 'foot', k: 'haven', name: 'The Foot of the Unending', map: 'road', land: {terrain: 'ash', region: 'ashgate'}, country: W.country, keeper: {name: 'A Keeper of the Stair', look: 'tf_man_c', what: 'who keeps the fire at the Foot'}, words: `A night at the Foot by the Keepers' fire, the stair above lost in the dark.`},
       {id: 'stair', k: 'deep', name: `${W.name} · ${n}'s floor`, floors: 2, country: W.country, set: B.set, where: W.where, fams: B.fams.slice(), words: `Up the stair to a floor that seemed to know ${n}.`},
       {id: 'master', k: 'master', name, floors: 1, country: W.country, set: B.set, where: W.where, boss: {fam: M.boss.fam, name},
         lair: {say: `${name}{rem}, waiting where no stair should be. ${n} steps to the front.`, in: 'Face it with them.', back: 'Not yet: back down to the Foot.', fled: 'They fall back down the stair together.', left: `${name} still waiting on the stair`},
