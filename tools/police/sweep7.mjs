@@ -57,7 +57,7 @@ export const toneFault = r => r.n >= TONE.minPx && (r.bands < TONE.bands || r.to
 export async function mobs(){ const out = [], A = 'tools/police/sweep7.mjs', { META } = await imp('src/gfx/atlas-meta.js'), { png } = await import('./audit116.mjs'), { ROOT, read } = await import('./lib.mjs');
   const pages = [png(ROOT + '/assets/atlas.png'), png(ROOT + '/assets/atlas2.png')]; let n = 0;
   const pageW = [null, null]; for (const k of [0, 1]){ const b = (await import('fs')).readFileSync(ROOT + (k ? '/assets/atlas2.png' : '/assets/atlas.png')); pageW[k] = b.readUInt32BE(16); }
-  for (const [name, m] of Object.entries(META)){ if (!MOB.test(name)) continue; const [sx, sy, w, h] = m, k = m[6] === 1 ? 1 : 0, P = pages[k], W = pageW[k], px = new Uint8Array(w*h*4);
+  for (const [name, m] of Object.entries(META)){ if (!MOB.test(name)) continue; const [sx, sy, w, h] = m, k = m[6] === 1 ? 1 : 0, P = pages[k].px, W = pages[k].W, px = new Uint8Array(w*h*4);      /* (png() gives {W, H, px}: the check had read nothing, VS1 2 Dec) */
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const si = ((sy + y)*W + sx + x)*4, di = (y*w + x)*4; for (let c = 0; c < 4; c++) px[di + c] = P[si + c]; }
     const r = toneOf(px); n++; if (toneFault(r)) out.push(F('error', 'the sweep: bosses and mobs in 3D', `${name} reads flat: ${r.bands} tonal bands in its body, its commonest tone over ${Math.round(r.top*100)}% of it (three bands at least, no tone over half).`, 'tools/art')); }
   const rig = read('src/view/rig.js'), world = read('src/view/world.js');
