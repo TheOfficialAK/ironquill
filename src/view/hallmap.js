@@ -258,6 +258,8 @@ function countingOffice(L, d, objs, PL, put, rebase, B){ const R = L.rooms.count
   const DY = B.doors.reduce((a, q) => a + q[1], 0)/B.doors.length, dy = Math.floor(DY), dx = X + 2;      // his desk two cells off the west wall, level with the door
   rebase(); const desk = put('stewarddesk', dx, dy, 0, {face: [X1 + 1, DY + .5]}) || put('stewarddesk', dx, dy - 1, 0, {face: [X1 + 1, DY + .5]});
   const out = {osric: null, clerks: []}; if (desk){ desk.nospan = true; const cy = desk.y + Math.floor(((desk.h || 1) - 1)/2); rebase(); const ch = put('armchair', desk.x - 1, cy, 0, {face: [desk.x + 1, cy + .5]}) || put('chair', desk.x - 1, cy, 0, {face: [desk.x + 1, cy + .5]}); if (ch){ ch.nospan = true; out.osric = [ch.x + .5, ch.y + .5]; } }
+  if (desk){ const gx0 = Math.min(desk.x - 1, desk.x), gx1 = desk.x + (desk.w || 1) - 1, gy0 = desk.y, gy1 = desk.y + (desk.h || 1) - 1;      // the carpet centred under the desk and his chair, a cell round them each way
+    d.decals = d.decals.filter(q => !(q.type === 'd_rug' && inR(q.c, q.r))); for (let y = gy0 - 1; y <= gy1 + 1; y++) for (let x = gx0 - 1; x <= gx1 + 1; x++) if (inR(x, y)) d.decals.push({c: x, r: y, type: 'd_rug', pal: 'royal'}); if (d.carpets) d.carpets = d.carpets.filter(cp => !inR(cp.x != null ? cp.x : cp.c, cp.y != null ? cp.y : cp.r)); }
   for (const x of [X + 2, X + 4]){ rebase(); const dk = put('f_desk', x, Y1 - 1, 0); if (!dk) continue; dk.nospan = true; rebase(); const st = put('f_stool', x, Y1, 0); if (st){ st.nospan = true; out.clerks.push([x + .5, Y1 + .5]); } }
   return out; }
 const DESK = /^(f_desk|stewarddesk)$/, CHAIR = /^(chair|armchair|f_stool|hearthchair)$/;
