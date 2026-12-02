@@ -112,6 +112,7 @@ export function sendCompany(g, id, pick){
   const b = beastById(g, id), why = companyHuntWhy(g, b); if (why) return why;
   const B = fixBeasts(g), t = g.clock || 0, called = dispatch(g, b, pick, BEAST.field - fitCo(g).length, 0, true);
   answered(g, b, called.length ? 'squads' : 'alone'); b.hunted = true; b.passed = false;
+  if (g.realm) g.realm.next = b.near ? {place: b.near, set: t} : null;      /* the hunt replaces an earlier pick (iq-m5-355) */
   B.hunt = {id: b.id, squads: called.length > 0, pick: called.length ? called.map(s => s.id) : null, pre: true, called, by: 'you', at: t, card: true, what: beastName(b)};
   feed(g, `The «G» will hunt ${beastName(b)}${called.length ? `, with ${called.map(s => s.name).join(' and ')} riding ahead` : ''}. The Company makes for ${placeName(b.near)} once it has rested.`, {beast: b.id, good: true});
   return null; }

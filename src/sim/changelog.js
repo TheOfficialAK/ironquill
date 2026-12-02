@@ -4,6 +4,9 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-355', date: '2 Dec', lines: [
+    'Far more gold heaped in the vault as it fills; the camp by the road grander for five or six, its hours quicker.',
+    'Taking up a hunt replaces the next stop you picked; great beasts never drawn inside a town.']},
   {v: 'iq-m5-354', date: '2 Dec', lines: [
     'The vault\'s gold heaped in great piles and mounds as the coffers fill; the treasure door\'s guard stands in plain view.']},
   {v: 'iq-m5-353', date: '2 Dec', lines: [

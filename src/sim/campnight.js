@@ -63,6 +63,7 @@ export function campKit(g, names){
   const ri = Math.max(0, rankIndex((g.realm && g.realm.rank) || 'F')), P = fixPack(g), load = (P.items || []).length + (P.gems || []).length + Object.values(P.mats || {}).reduce((a, n) => a + (n || 0), 0);
   const colt = names.map(n => g.heroes[n]).find(h => h && h.colt);
   return {shelter: ri >= 3 ? 'tent' : ri >= 1 ? 'tarp' : 'roll', fire: ri >= 4 ? 2 : 1, logs: ri >= 2, banner: ri >= 2, cart: ri >= 5 ? 'wagon' : load >= 6 || ri >= 3 ? 'cart' : null, mules: ri >= 4 ? Math.min(2, 1 + (load >= 12 ? 1 : 0)) : 0,
+    grand: names.length >= 5, stable: (g.realm && g.realm.stable) || 0,      /* (iq-m5-355: a Company of five or six camps grander; the guild's own mount tethered) */
     colt: colt ? 1 + (['bay', 'chestnut', 'dapple', 'black'].indexOf(colt.colt.coat) + 4) % 4 : 0}; }
 /* the country at a point of the realm map: the locale (meadow, forest, fen, coast, mountain, snow, cinder), the scene's
    nature table and its density, water near, snow lying, an overhang */

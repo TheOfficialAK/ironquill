@@ -25,12 +25,12 @@ import { dayNo } from '../sim/realm.js';
 
 /* the caps by the treasure room's level, 0 (a store room) to 5 (the deep vault) */
 export const VAULT_LOG = globalThis.__IQ_VAULT = globalThis.__IQ_VAULT || {};      /* where the door went, for the shots */
-export const VD = {bars: [0, 3, 6, 12, 20, 30], racks: [0, 0, 1, 2, 2, 3], show: [0, 1, 2, 3, 4, 5], banners: [0, 0, 2, 2, 4, 4], units: [6, 12, 24, 40, 60, 80], pallets: [6, 10, 14, 18, 24, 30], mound: 11, pile: 5, moundMax: 15, pileMax: 10, coffers: [0, 2, 4, 6, 9, 12], chests: [2, 3, 4, 6, 8, 10], stands: [1, 2, 2, 3, 4, 5], spoils: [1, 1, 2, 2, 3, 3], share: .42, stashPer: 6, spoilDays: 56};
+export const VD = {bars: [0, 3, 6, 12, 20, 30], racks: [0, 0, 1, 2, 2, 3], show: [0, 1, 2, 3, 4, 5], banners: [0, 0, 2, 2, 4, 4], units: [8, 16, 36, 60, 72, 80], pallets: [6, 10, 14, 18, 24, 30], mound: 11, pile: 5, moundMax: 15, pileMax: 10, coffers: [0, 2, 4, 6, 9, 12], chests: [2, 3, 4, 6, 8, 10], stands: [1, 2, 2, 3, 4, 5], spoils: [1, 1, 2, 2, 3, 3], share: .42, stashPer: 6, spoilDays: 56};
 const RAR = {rar: 0, epi: 1, leg: 2, anc: 3};
 const kindOf = it => it.slot === 'weapon' ? 0 : it.slot === 'offhand' ? (/shield|buckler|kite|tower|heater/i.test(it.kind || it.name || '') ? 2 : 0) : /amulet|ring|trinket/.test(it.slot) ? 3 : 1;
 const pieceV = it => kindOf(it) | ((RAR[it.rar] || 0) << 2);
 /* the open gold in coin units (more gold, more coin: never fewer for more), the tier's cap */
-export const coinUnits = (F) => F.f <= 0 ? 0 : Math.min(VD.units[F.t], Math.max(Math.ceil(3 * Math.log2(1 + F.f)), Math.ceil(6 * Math.log2(1 + F.open/1000))));      /* (and by the gold itself: 30k a respectable hoard, millions mounds, iq-m5-354) */
+export const coinUnits = (F) => F.f <= 0 ? 0 : Math.min(VD.units[F.t], Math.max(Math.ceil(3 * Math.log2(1 + F.f)), Math.ceil(6 * Math.log2(1 + F.open/1000)), Math.ceil(8 * Math.sqrt(F.open/1000))));      /* (iq-m5-355: by the square root, so 40k is mounds, 200k a floor of gold) */      /* (and by the gold itself: 30k a respectable hoard, millions mounds, iq-m5-354) */
 /* heaps of up to four units, the biggest first */
 export function heapsOf(units){ const out = []; let u = units; while (u > 0){ const n = Math.min(4, u); out.push(n); u -= n; } return out; }
 /* the gold past what the pallets hold, in bars: none while the pallets have room, then growing with the coffers (never fewer

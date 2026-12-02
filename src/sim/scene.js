@@ -221,6 +221,9 @@ export function buildArea(seed, map, land){
       if (K.cart === 'wagon') obj('wagon', cx + 5, cy + 4, 0); else if (K.cart) obj('handcart', cx + 5, cy + 4, 0);
       for (let k = 0; k < (K.mules || 0); k++) obj('packmule', cx - 7, cy + 2 + k*2, k);
       if (K.colt) obj('hitchrail', cx + 5, cy - 3, 1 + 2*((K.colt - 1) % 4));
+      if (K.grand){ obj('tent', cx - 9, cy - 1, 4 + (s0*4 | 0) % 4, {face: [cx + .5, cy + .5]}) || obj('tent', cx + 7, cy + 2, 4, {face: [cx + .5, cy + .5]}); obj('spit', cx, cy, 0); }      /* the Guild Master's pavilion and a spit over the fire (iq-m5-355) */
+      if (K.grand || K.stable >= 2) obj('hitchrail', cx + 6, cy - 1, 3);      /* a picket line, a horse tied */
+      if (K.stable >= 3) obj('coachgo', cx + 2, cy + 6, 0); else if (K.stable === 2 && K.cart !== 'wagon') obj('wagon', cx + 2, cy + 6, 0); else if (K.stable === 1 && !K.mules) obj('packmule', cx - 7, cy + 2, 0);      /* the guild's own mount or carriage */
       if (!K.cart) put('f_sacks', cx - 4, cy + 3);
       if (loc === 'mountain' || loc === 'snow' || (loc === 'cinder' && C.overhang)) obj('overhang', cx - 1, cy + 5, loc === 'cinder' ? 1 : loc === 'snow' ? 2 : 0, {face: [cx + .5, cy + .5]});
       const SP = seatsOf({W, H, tiles, block, props, objs}, objs.filter(o => o.type === 'logseat' || o.type === 'stumpseat')).sort((p, q) => Math.atan2(p.y - cy - .5, p.x - cx - .5) - Math.atan2(q.y - cy - .5, q.x - cx - .5));

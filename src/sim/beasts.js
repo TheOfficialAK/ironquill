@@ -25,7 +25,9 @@
    Hard but fair: nobody is lost; a hunt lost costs wounds of hours, mood and time. Seeded: each day's and hour's own stream,
    so the same guild gives the same beasts. Saves: g.realm.beasts starts empty and fills in as the guild reaches rank D. */
 import { emJoins, emParty, EMB, emRide } from './emeritus.js';      // Alastair in battle (1 Dec)
-import { noteRecent } from './recent.js';      // RECENT (iq-m5-334z)
+import { noteRecent } from './recent.js';
+import { townR } from '../world/rules.js';
+import { TOWNS } from '../world/towns.js';      // RECENT (iq-m5-334z)
 import { rng, hashSeed } from './rng.js';
 import { heroName } from './names.js';
 import { whole } from './numfmt.js';
@@ -489,7 +491,12 @@ export function giantWords(g){ const B = g.realm && g.realm.beasts, G = B && B.g
 /* the beasts as the map draws them: where, its trail, its burned farms, the roads it shuts */
 /* the phoenix's ash nest on the realm map (view/beastmap.js; iq-m5-337e) */
 export function nestsOnMap(g){ const N = nestOf(g.realm && g.realm.beasts); if (!N) return []; return [{pt: N.pt, near: N.near, region: N.region, day: N.day, from: N.from, warm: true, name: NEST_WORDS.name}]; }
-export function beastsOnMap(g){ return liveBeasts(g).map(b => ({id: b.id, kind: b.kind, tier: b.tier, pt: beastPt(g, b), moving: onJourney(g, b) || (g.clock || 0) < b.t1, trail: b.trail.slice(), burned: b.burned.slice(), near: b.near, shut: shutNear(b), hunted: !!b.hunted, name: beastName(b)})); }
+/* drawn out on the open ground, never inside a town's or city's footprint (iq-m5-355): pushed clear of every place's radius */
+export function clearOfTowns(pt){ if (!pt) return pt; let [x, y] = pt;
+  for (let k = 0; k < 3; k++) for (const P of PLACES){ const c = placePt(P.id); if (!c) continue; const R = townR(P, TOWNS[P.id]) + 18, dx = x - c[0], dy = y - c[1], d = Math.hypot(dx, dy);
+    if (d < R){ const a = d > .5 ? Math.atan2(dy, dx) : (hashSeed('beastout', P.id) % 628)/100; x = c[0] + Math.cos(a)*R; y = c[1] + Math.sin(a)*R; } }
+  return [x, y]; }
+export function beastsOnMap(g){ return liveBeasts(g).map(b => ({id: b.id, kind: b.kind, tier: b.tier, pt: clearOfTowns(beastPt(g, b)), moving: onJourney(g, b) || (g.clock || 0) < b.t1, trail: b.trail.slice(), burned: b.burned.slice(), near: b.near, shut: shutNear(b), hunted: !!b.hunted, name: beastName(b)})); }
 /* a beast's card (the realm map's tap, view/beastsheet.js) */
 export function beastLines(g, b){ const K = KINDS[b.kind], P = placeById(b.near), day = dayNo(g), out = [];
   out.push(`${cap(K.what)}.`);
