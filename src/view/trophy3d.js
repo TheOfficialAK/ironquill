@@ -44,13 +44,14 @@ const WALL = {
   great: {hw: 13, hs: 15, H: 30, head: 19, s: 2, plate: [7, 3, 6]}};
 const RIM = {lesser: ['tr_wood', 'tr_iron', null, false], giant: ['tr_wood', 'tr_iron', null, false], elder: ['tr_walnut', 'tr_gold', null, true], great: ['tr_bogoak', 'tr_gold', 'tr_ruby', true]};
 /* a wall piece's solids, its point at z 0 (the scale rules read its height), the head's middle at [x, y, z] */
-export function wallSolids(kind, look, o){ o = o || {}; const W = WALL[kind], S = [], taken = !!o.taken, wood = taken ? 'tr_bare' : 'tr_wood';
-  if (kind === 'roundel'){ S.push(ell(.5, D/2, W.rz, W.rx/K, D/2, W.rz, wood), ell(.5, D*.9, W.rz, (W.rx - 1.2)/K, D*.5, W.rz - 1.2, wood)); }
+export function wallSolids(kind, look, o){ o = o || {}; const m = o.big || 1, W0 = WALL[kind], S = [], taken = !!o.taken, wood = taken ? 'tr_bare' : 'tr_wood';
+  const W = m === 1 ? W0 : Object.fromEntries(Object.entries(W0).map(([k, v]) => [k, Array.isArray(v) ? v.map(q => q*m) : v*m]));      /* (a great beast's or giant's mount made bigger, o.big: every measure of the piece and its head by m, the user, 2 Dec) */
+  if (kind === 'roundel'){ S.push(ell(.5, D/2, W.rz, W.rx/K, D/2, W.rz, wood), ell(.5, D*.9, W.rz, (W.rx - 1.2*m)/K, D*.5, W.rz - 1.2*m, wood)); }
   else if (kind === 'great'){ const [wd, rm, stud, laurel] = RIM[o.tier] || RIM.lesser;
-    S.push(heater(.5, 0, W.hw, W.hs, W.H, 0, D*1.2, rm), heater(.5, 2, W.hw - 2, W.hs - 1.6, W.H - 3.6, 0, D*1.7, wd));
-    for (const [x, z] of [[-11, 28.5], [0, 29.5], [11, 28.5], [-12, 19], [12, 19], [-7.6, 7], [7.6, 7], [0, 1.4]]) S.push(sph(.5 + x/K, D*1.3, z, .9, stud || rm));
-    if (laurel) for (const sd of [-1, 1]) for (let k = 0; k < 5; k++) S.push(sph(.5 + sd*(8 + k*.7)/K, D*1.8, 7 + k*1.6, .8, 'tr_laurel', {noLine: k % 2 === 1})); }
-  else S.push(heater(.5, 0, W.hw, W.hs, W.H, 0, D, wood), heater(.5, 1.1, W.hw - 1.1, W.hs - .7, W.H - 2.2, 0, D*1.35, wood));
+    S.push(heater(.5, 0, W.hw, W.hs, W.H, 0, D*1.2, rm), heater(.5, 2*m, W.hw - 2*m, W.hs - 1.6*m, W.H - 3.6*m, 0, D*1.7, wd));
+    for (const [x, z] of [[-11, 28.5], [0, 29.5], [11, 28.5], [-12, 19], [12, 19], [-7.6, 7], [7.6, 7], [0, 1.4]]) S.push(sph(.5 + x*m/K, D*1.3, z*m, .9*m, stud || rm));
+    if (laurel) for (const sd of [-1, 1]) for (let k = 0; k < 5; k++) S.push(sph(.5 + sd*(8 + k*.7)*m/K, D*1.8, (7 + k*1.6)*m, .8*m, 'tr_laurel', {noLine: k % 2 === 1})); }
+  else S.push(heater(.5, 0, W.hw, W.hs, W.H, 0, D, wood), heater(.5, 1.1*m, W.hw - 1.1*m, W.hs - .7*m, W.H - 2.2*m, 0, D*1.35, wood));
   const [pw, ph, pz] = W.plate, pb = pz > 0 ? pz : W.head + pz - 3;
   if (!taken) S.push(box(.5 - pw/K, D*1.3, pb, .5 + pw/K, D*1.3 + .6/K, pb + ph, 'tr_brass', {noLine: true}));
   const hz = W.head, hy = D*1.4;
@@ -67,7 +68,7 @@ export function wallSolids(kind, look, o){ o = o || {}; const W = WALL[kind], S 
    looking"): seated in a collar lying on the board's plane with its occlusion round it, a lit rim along its top and near
    edge, a slight darkening towards its far side and foot, the neck stub darker where it meets the board, and its cast
    shadow thrown down and right on the board and the wall, softened; the canvas grown to take what juts past */
-function layHead(A, B, rot, an, top){ const {hd, hy, cut} = B.bmp, w = hd.w, h = hd.h, ap = proj(...turnPt(an, rot)), k = Math.max(4, top - cut)*.98/h, flip = !rot, seat = cut + 1 + Math.max(4, top - cut)*.2;      /* (the neck seated in the board's lower third, so a hanging jaw or beak stays on the board) */
+function layHead(A, B, rot, an, top){ const {hd, hy, cut} = B.bmp, w = hd.w, h = hd.h, ap = proj(...turnPt(an, rot)), k = Math.max(4, top - cut)*1.1/h, flip = !rot, seat = cut + 1 + Math.max(4, top - cut)*.2;      /* (the neck seated in the board's lower third, so a hanging jaw or beak stays on the board) */
   const P = proj(...turnPt([.5, hy, seat], rot)), cx = P[0] - ap[0] - A.dx, by = P[1] - ap[1] - A.dy, lx = cx - (flip ? w - hd.ax : hd.ax)*k, ty = by - hd.ay*k;      /* (the neck's end, ax ay, on the plate's top) */
   const x0 = Math.floor(lx), y0 = Math.floor(ty), W = Math.ceil(w*k) + 1, H = Math.ceil(h*k) + 1, pix = new Int16Array(W*H), dark = new Uint8Array(W*H);
   const at = (i, j) => (i < 0 || j < 0 || i >= w || j >= h) ? 0 : hd.px.charCodeAt(j*w + i) - 48;
@@ -150,7 +151,7 @@ function glassOver(q, X, Y){ const [a, b] = CASE.u, p = CASE.ph, t = CASE.top;
   q.fillStyle = 'rgba(196,226,240,.14)'; for (let z = p; z <= t - 1; z++) for (let k = 0; k <= 40; k++){ const s = a + (b - a)*k/40; for (const [u, v] of [[s, b], [b, s]]){ const [x, y] = proj(u, v, z); q.fillRect(Math.round(X + x), Math.round(Y + y), 1, 1); } }
   q.fillStyle = 'rgba(255,255,255,.45)'; for (let z = p + 3; z <= t - 4; z++){ const [x, y] = proj(a + .12 + (z - p)*.025, b, z); q.fillRect(Math.round(X + x), Math.round(Y + y), 1, 1); } }
 /* a wall piece: kind board, roundel, plaque, great; side T or G (the far wall, the gallery's front) or L (the west wall) */
-export function wallArt(kind, look, side, o){ o = o || {}; const rot = side === 'L' ? 1 : 0, key = ['w', kind, look, rot, o.tier || '', o.taken ? 1 : 0].join('|'); let A = CACHE.get(key); if (A) return A;
+export function wallArt(kind, look, side, o){ o = o || {}; const rot = side === 'L' ? 1 : 0, key = ['w', kind, look, rot, o.tier || '', o.taken ? 1 : 0, o.big || 1].join('|'); let A = CACHE.get(key); if (A) return A;
   if (spent > BUDGET.ms && !o.force) return null; const t0 = now(), B = wallSolids(kind, look, o), cz = (B.top || 0)/2;
   A = compose(B.solids, turnPt([.5, 0, cz], rot), {rot, wall: side === 'L' ? 'L' : 'T'}); if (B.bmp) layHead(A, B, rot, [.5, 0, cz], B.top); A.head = headOffset(B.head, [.5, 0, cz], rot); spent += now() - t0; CACHE.set(key, A); return A; }
 const headOffset = (h, an, rot) => { const a = proj(...turnPt(h, rot)), b = proj(...turnPt(an, rot)); return [a[0] - b[0], a[1] - b[1]]; };

@@ -42,5 +42,13 @@ cw, ch = 240, 240; cols = 8; rows = (len(ims) + cols - 1)//cols
 out = Image.new('RGB', (cols*(cw + 6), rows*(ch + 22)), (30, 26, 24)); d = ImageDraw.Draw(out)
 for i, (n, im) in enumerate(ims):
     x = (i % cols)*(cw + 6); y = (i//cols)*(ch + 22); d.text((x + 4, y + 4), n, fill=(232, 224, 200)); out.paste(im, (x, y + 20))
-out.save('${OUT}')`]); console.log('wrote', OUT);
+out.save('${OUT}')
+F = [(n, d) for n, d, z in S if n.endswith('far 2x')]
+if F:
+    st = Image.new('RGB', (8*250, ((len(F) + 7)//8)*272), (30, 26, 24)); d = ImageDraw.Draw(st)
+    for i, (n, dd) in enumerate(F):
+        im = Image.open(io.BytesIO(base64.b64decode(dd))).convert('RGB'); w, h = im.size; cx, cy = w//2, h//2
+        im = im.crop((cx - 118, cy - 50, cx + 82, cy + 150)).resize((246, 246), Image.NEAREST); x, y = (i % 8)*250, (i//8)*272
+        d.text((x + 3, y + 4), n.replace(' far 2x', ''), fill=(232, 224, 200)); st.paste(im, (x + 2, y + 22))
+    st.save('${OUT}'.replace('.png', '_far2x.png'))`]); console.log('wrote', OUT);
 })();
