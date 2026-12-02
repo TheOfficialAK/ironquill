@@ -4,6 +4,9 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-350', date: '2 Dec', lines: [
+    'Every beast and giant trophy on the wall redrawn, bigger, standing out from its shield.',
+    'Dungeons on the map one size with marks for the special ones; the Foot, its record stone and the drill ground redone.']},
   {v: 'iq-m5-349', date: '2 Dec', lines: [
     'Four new great beasts roam from rank D, and more than one can roam at once as the guild rises.',
     'Masters now turn at set marks of their health, each turn changing the fight; twelve champions seen from behind.',
