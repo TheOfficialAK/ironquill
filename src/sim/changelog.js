@@ -4,6 +4,8 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-351', date: '2 Dec', lines: [
+    'The main story\'s dungeons wear a small gold star on the map.']},
   {v: 'iq-m5-350', date: '2 Dec', lines: [
     'Every beast and giant trophy on the wall redrawn, bigger, standing out from its shield.',
     'Dungeons on the map one size with marks for the special ones; the Foot, its record stone and the drill ground redone.']},

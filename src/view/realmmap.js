@@ -19,7 +19,7 @@ const setCloak = h => { const id = wholeSetOf(h); return id ? {cloak: SET_TABLE[
 import { epicPt } from '../sim/epic.js';
 import { DEFAULT_NAME } from '../sim/guildname.js';      // the guild's default name (iq-m5-067e: Godhand)
 import { isTank } from '../sim/classes.js';
-import { arcMarks } from '../sim/arcs.js';
+import { arcMarks, ARCS } from '../sim/arcs.js';
 import { questMarks, pursuedBanner } from '../sim/questlog.js';      // the quest marks by kind and the pursued road (iq-m5-111)
 import { pathBetween, legHours, placePt, nextStop, stewardPreview } from '../sim/company.js';
 import { squadAt } from '../sim/squads.js';
@@ -1016,12 +1016,14 @@ const CAPS = {n: -1, m: new Map()};
    (Already told apart by the map: a Hollow Rift, the short-lived lairs, ruins and caves by their own pictures; quests
    and the story by their pennants; new tenants' violet stir and a grown-back dungeon's red glow; a cleared one's flag.) */
 const SET_SITES = new Set(Object.values(SET_TABLE).map(q => q.quest));
+const STORY_SITES = new Set([].concat(...Object.values(ARCS).filter(A => A.kind === 'main').map(A => (A.steps || []).filter(q => q.site).map(q => q.site))));      /* the main story's dungeons: a small gold star */
 function siteMarks(c, g, s, sp, x, y, t, dark){ const R = g.realm || {}, top = y - sp.ay + (sp.top != null ? sp.top : 4), hw = Math.round((sp.box ? sp.box[2] : sp.w)*.4), fl = k => Math.sin(t*11 + k*2.3 + s.x) + Math.sin(t*6.7 + k);
   const fire = (fx, fy, k) => { const f = fl(k); c.fillStyle = '#2a2026'; c.fillRect(fx - 1, fy - 3, 3, 3); c.fillRect(fx, fy, 1, 2); c.fillStyle = f > .3 ? '#ffe08a' : '#ffb040'; c.fillRect(fx, fy - 5, 1, 2); c.fillStyle = '#ff7a2a'; c.fillRect(fx - 1 + (f > 0 ? 1 : 0), fy - 4, 1, 1); glow(c, fx, fy - 4, 6, '255,150,60', dark ? .45 : .18); };
   if (grandOf(s)){ fire(x - hw, y - 1, 1); fire(x + hw, y - 1, 2); }
   if ((s.grade || 0) >= 9){ glow(c, x, y - 2, 14, '170,110,255', .22 + .08*Math.sin(t*1.7)); const a = .6 + .4*Math.sin(t*2.2);
     for (let k = -2; k <= 2; k++){ c.fillStyle = `rgba(255,240,${190 + k*8},${a.toFixed(2)})`; c.fillRect(x + k*3, top - 4 - (2 - Math.abs(k)), 1, k % 2 ? 1 : 2); } glow(c, x, top - 5, 8, '255,230,170', .2*a); }
   if (SET_SITES.has(s.id)){ const gx = x - hw + 2, gy = top - 2; c.fillStyle = '#1e5a4a'; c.fillRect(gx - 1, gy, 3, 1); c.fillRect(gx, gy - 1, 1, 3); c.fillStyle = '#7ee8c8'; c.fillRect(gx, gy, 1, 1); if (Math.sin(t*3 + s.x) > .8){ c.fillStyle = '#e8fff8'; c.fillRect(gx - 1, gy - 1, 1, 1); } }
+  if (STORY_SITES.has(s.id)){ const sx = x - hw + 2, sy = top - 6; c.fillStyle = '#5a3c0e'; c.fillRect(sx - 2, sy, 5, 1); c.fillRect(sx, sy - 2, 1, 5); c.fillStyle = '#ffd36a'; c.fillRect(sx - 1, sy, 3, 1); c.fillRect(sx, sy - 1, 1, 3); }
   const heat = ((R.heat && R.heat.sites) || {})[s.id] || 0;
   if (heat){ const hx = x + hw - 2, hy = top - 1; for (let k = 0; k < Math.min(5, heat); k++){ const f = fl(k + 7); c.fillStyle = k % 2 ? '#ff6a2a' : '#ffb040'; c.fillRect(hx + k - 2, hy - 1 - (f > 0 ? 1 : 0), 1, 2); } c.fillStyle = '#c8401a'; c.fillRect(hx - 2, hy + 1, Math.min(5, heat), 1); }
   if (s.deep){ c.save(); c.strokeStyle = 'rgba(70,50,110,.8)'; c.lineWidth = 1; c.beginPath(); c.ellipse(x, y + 1, hw*.7, 2.5, 0, 0, Math.PI*2); c.stroke(); c.strokeStyle = 'rgba(150,120,220,.6)'; c.beginPath(); c.ellipse(x, y + 1, hw*.45, 1.5, 0, 0, Math.PI*2); c.stroke(); c.restore(); }
