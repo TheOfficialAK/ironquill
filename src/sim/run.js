@@ -2635,7 +2635,7 @@ function saveFall(run, tgt, dmg, src){
   return fmSave(run, tgt, dmg, src, fApi(run));      // the Saving Shot, Unbroken (sim/founders.js)
 }
 /* the founders' moments' api (sim/founders.js) and their words, said on the cosmetic stream */
-function fApi(run){ return {log: (t, k) => logLine(run, t, k), the: n => the(String(n)), los: (a, b) => los(run.d, a.x, a.y, b.x, b.y), say: (h, m) => fmSay(run, h, m),
+function fApi(run){ return {log: (t, k) => logLine(run, t, k), the: n => typeof n === 'object' && n ? (n.boss || n.lt || n.rank === 'champion' || n.named ? n.name : the(n.name)) : the(String(n)),      /* a named foe bare (a master, a lieutenant, a champion), else "the <kind>" */ los: (a, b) => los(run.d, a.x, a.y, b.x, b.y), say: (h, m) => fmSay(run, h, m),
   open: (x, y) => passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y)}; }
 /* ------------------------------------------------------------------ Alastair in battle (sim/emeritus.js) */
 function emDress(run, h, p){

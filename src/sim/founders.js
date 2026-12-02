@@ -59,11 +59,11 @@ export function fmTick(run, heroes, near, A){
   const W = founder(run, 'Wren');
   if (W && F.dive !== no && run.tac && run.tac.plan){ const f = run.foes.find(q => q.id === run.tac.plan.focus && q.alive) || null;
     if (f){ F.dive = no; const v = f.vuln && f.vuln.until > t ? f.vuln.v : 0; f.vuln = Object.assign({}, f.vuln, {v: Math.max(v, FM.hawk.mark), until: Math.max((f.vuln && f.vuln.until) || 0, t + FM.hawk.markSecs)});
-      fire(run, A, 'dive', W, {fid: f.id, tx: f.x, ty: f.y}, `Mira stoops on ${A.the(f.name)} with a cry, and the party sees where to strike.`); } }
+      fire(run, A, 'dive', W, {fid: f.id, tx: f.x, ty: f.y}, `Mira stoops on ${A.the(f)} with a cry, and the party sees where to strike.`); } }
   const O = founder(run, 'Odrin');
   if (O && tierOf(O) >= 3 && F.unr !== no){ const f = run.foes.find(q => q.alive && q.cast && q.cast.rite && !q.cast.cut && D(q, O) < 14);
     if (f){ F.unr = no; f.stunT = Math.max(f.stunT || 0, t + .3);      /* the rite is broken off by sim/bossmech.js mechHold, as a stun would */
-      fire(run, A, 'unravel', O, {fid: f.id, tx: f.x, ty: f.y}, `${O.name} speaks the rite backwards, and it comes apart in ${A.the(f.name)}'s hands.`); } }
+      fire(run, A, 'unravel', O, {fid: f.id, tx: f.x, ty: f.y}, `${O.name} speaks the rite backwards, and it comes apart in ${A.the(f)}'s hands.`); } }
   const B = founder(run, 'Brann');
   if (B && F.call !== no){ const st = heroes.filter(up), hurt = st.filter(h => h.hp < h.maxHp*FM.call.hurt).length, shaken = st.some(h => h.shaken), rg = run.tac && run.tac.plan && run.tac.plan.regroup;
     if (hurt >= 2 || (hurt >= 1 && (shaken || rg || (run.fmDowns || 0) > 0))){ F.call = no; const tr = tierOf(B), w = FM.call.ward[tr - 1];
@@ -85,7 +85,7 @@ export function fmSave(run, tgt, dmg, src, A){
     if (n < cap){ F.saves[k] = n + 1; tgt.hp = Math.max(1, Math.round(tgt.hp + dmg));      /* the blow never lands: back to what it was */
       src.stunT = Math.max(src.stunT || 0, t + (great(src) ? FM.hawk.pinGreat : FM.hawk.pin)); src.cast = src.kit ? src.cast : null;
       if (!great(src)){ const l = D(src, tgt) || 1, nx = src.x + (src.x - tgt.x)/l*.5, ny = src.y + (src.y - tgt.y)/l*.5; if (A.open(nx, ny)){ src.x = nx; src.y = ny; src.path = null; } }      /* jolted back by the shaft */
-      fire(run, A, 'saving', W, {fid: src.id, to: tgt.id, tx: src.x, ty: src.y}, `The Saving Shot! ${W.name}'s arrow pins ${A.the(src.name)} before the blow falls on ${tgt.name}.`); return true; } }
+      fire(run, A, 'saving', W, {fid: src.id, to: tgt.id, tx: src.x, ty: src.y}, `The Saving Shot! ${W.name}'s arrow pins ${A.the(src)} before the blow falls on ${tgt.name}.`); return true; } }
   if (tgt.name === 'Brynja' && isFounder(tgt)){ const tr = tierOf(tgt), k = tr >= 2 ? 'f' + no : 'l' + run.floorIdx;
     if (!F.unb[k]){ F.unb[k] = true; tgt.hp = Math.max(1, Math.round(tgt.maxHp*FM.unbroken.sliver)); tgt.deathless = Math.max(tgt.deathless || 0, t + FM.unbroken.hold);
       for (const f of run.foes){ if (!f.alive || f.kind === 'cage' || D(f, tgt) > FM.unbroken.wave) continue; const g = great(f);
