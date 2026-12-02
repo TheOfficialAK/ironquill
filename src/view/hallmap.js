@@ -395,7 +395,7 @@ export class HallMap {
     // locked pieces in their cages down in the chamber; the stash's best and the raids' spoils up in the treasure house
     const vaultR3 = dressVault(this, {L, d, W, used, held, keep, objs, put});
     // the treasure room's door in the great hall's back wall (the user, 2 Dec): shut, opened by whoever walks through it
-    { const VB = (L.bld || []).find(b => b.id === 'vault'), D = VB && VB.state === 'built' && this.vaultPost() && VB.doors; this.tdoor = null;
+    { const VB = (L.bld || []).find(b => b.id === 'vault'), GB = (L.bld || []).find(b => b.id === 'great'), D = VB && VB.state === 'built' && GB && (GB.doors || []).some(q => q[3] === -1) && VB.doors; this.tdoor = null;
       if (D && D.length){ this.tdoor = {type: 'treasuredoor', x: Math.min(...D.map(q => q[0])), y: D[0][1], w: 2, h: 2, v: 0}; this.objs.push(this.tdoor); } }
     // ---------------- the grounds (cosmetic: nothing here changes the sim)
     const box = (q, f) => { for (let y = q.y; y < q.y + q.h; y++) for (let x = q.x; x < q.x + q.w; x++) f(x, y); };
@@ -904,7 +904,11 @@ export class HallMap {
      watch; off the door, the Quarter's day as anyone's */
   /* the treasure room's door post: inside the great hall beside the door through its back wall, facing out into the hall */
   vaultPost(){ const G = (this.L.bld || []).find(b => b.id === 'great'), D = G && (G.doors || []).filter(q => q[3] === -1); if (!D || !D.length) return null;
-    return [Math.max(...D.map(q => q[0])) + 1.5, D[0][1] + 1.5]; }
+    const d = this.L.d, W = d.W, k = d.props.length + ':' + (this.objs || []).length + ':' + (this.r3 || []).length; if (this._vp && this._vp.L === this.L && this._vp.k === k) return this._vp.P;
+    const taken = new Set(d.props.map(p => Math.floor(p.y)*W + Math.floor(p.x))); for (const o of (this.objs || []).concat(this.r3 || [])) for (let y = o.y; y < o.y + (o.h || 1); y++) for (let x = o.x; x < o.x + (o.w || 1); x++) taken.add(y*W + x);
+    const x0 = Math.min(...D.map(q => q[0])), x1 = Math.max(...D.map(q => q[0])), y = D[0][1] + 1;      // beside the doorway, clear of its braziers and the hall's pieces
+    const c = [[x1 + 1, y], [x0 - 1, y], [x1 + 2, y], [x0 - 2, y], [x1 + 1, y + 1], [x0 - 1, y + 1]].find(([cx, cy]) => d.tiles[cy*W + cx] === 1 && !d.block[cy*W + cx] && !taken.has(cy*W + cx)) || [x1 + 1, y];
+    const P = [c[0] + .5, c[1] + .5]; this._vp = {L: this.L, k, P}; return P; }
   /* someone else of the watch on the treasure room's door (heroOnly: a hero on guard duty) */
   atVaultDoor(w, heroOnly){ const P = this.vaultPost(); return !!P && [...this.walkers.values()].some(o => o !== w && o.job && o.job.vdoor && (!heroOnly || !o.staff) && Math.hypot(o.x - P[0], o.y - P[1]) < 1.2); }
   /* a guard standing a door: the Counting House's under its eave, the treasure room's in the great hall, a held line's idle */

@@ -1516,7 +1516,7 @@ export const MODELS = {
      a ring pull and a lock plate. Look 0 shut, 1 open (both leaves back against the jambs, swung into the treasure house),
      2 forced (a raid: the left leaf flung back, the right torn off its hinges and down on the flags, splinters about),
      3 straining (a raider's shoulder to it: the leaves sprung in at the bar) */
-  treasuredoor: (v) => { const s = [], L = v % 4, jamb = 'stone', top = 38;
+  treasuredoor: (v) => { const s = [], L = v % 4, jamb = 'stone', top = 42;
     s.push(box(0, 1.28, 0, .14, 1.72, top, jamb), box(1.86, 1.28, 0, 2, 1.72, top, jamb), box(0, 1.26, top - 4, 2, 1.74, top, jamb), box(.9, 1.25, top - 4.6, 1.1, 1.75, top + .4, 'pale'));      // the jambs, lintel and keystone
     const leaf = (x0, y0, x1, y1, z0, ax) => {      // a leaf: planks edge-on (a groove between each), its straps and studs on the face towards +y (shut) or +x/-x (open)
       const n = 4; for (let k = 0; k < n; k++){ const a = k/n, b = (k + 1)/n; if (ax === 'x') s.push(box(x0 + (x1 - x0)*a + .004, y0, z0, x0 + (x1 - x0)*b - .004, y1, z0 + 34, k % 2 ? 'oak' : 'wood')); else s.push(box(x0, y0 + (y1 - y0)*a + .004, z0, x1, y0 + (y1 - y0)*b - .004, z0 + 34, k % 2 ? 'oak' : 'wood')); }
