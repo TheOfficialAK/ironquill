@@ -341,7 +341,7 @@ export const TOPICS = [
     live: g => { const M = (g.company && g.company.members) || [], L = [];
       for (const n of M){ const h = g.heroes && g.heroes[n]; for (const s of KEEP_SLOTS){ const it = h && h.gear && h.gear[s]; if (it && it.keepsake) L.push({k: it.keepsake, who: n, item: it.name}); } }
       return L.length ? L[(day(g) >> 1) % L.length] : null; },
-    say: L('bellrope|{who} still has that bit of bell-rope round the neck. Swears it hums before a fight.', 'bellrope|calm|You can hear Whitecrown in that rope, if you\'re quiet enough.',
+    say: L('bellrope|{who} still wears that bell-rope at the neck. Swears it hums before a fight.', 'bellrope|calm|You can hear Whitecrown in that rope, if you\'re quiet enough.',
       'ninthlamp|{who}\'s lamp never gutters. Not once, in all that dark.', 'ninthlamp|wry|Dwarf brass. It\'ll outlast the lot of us.',
       'glenleaf|The leaf on {who}\'s ring went gold again. Must be winter coming.', 'glenleaf|calm|That glade was the quietest place I\'ve ever stood.',
       'caravanseal|{who} flashed the caravan seal at the toll and the man went pale.', 'caravanseal|wry|Half the merchants on this road owe that seal a favour.',
@@ -729,7 +729,7 @@ export const TOPICS = [
       'record|proud|Floor {floor}. They are cutting it on the stone at the Foot.', 'record|eager|Floor {floor} is only where we stopped. Next time, higher.', 'record|wry|Floor {floor}, and my knees remember every one of them.',
       'warden|proud|We felled a warden of the Unending. We start further on now.', 'warden|awed|The warden\'s hall was nothing like the floors below it.', 'warden|grim|Every band has its warden. I would rather not think how many bands there are.'),
     ex: L(['on|How far now?', 'Far enough that the Foot is a rumour.'], ['record|Floor {floor}. Is that good?', 'Ask the other guilds. Then watch their faces.'], ['warden|Will the next warden be worse?', 'Worse, and it will know we are coming.']),
-    folk: L('record|The «G» climbed the Unending to floor {floor}. I can barely manage my own stairs.', 'warden|They say the «G» felled one of the tower\'s wardens.'),
+    folk: L('record|The «G» got to floor {floor} of the Unending. I can barely manage my stairs.', 'warden|They say the «G» felled one of the tower\'s wardens.'),
     keeper: L('record|Floor {floor}! You will want a strong drink and a stronger bed.', 'warden|A warden felled? That calls for the good bottle.'),
     house: L('record|The Steward has written floor {floor} in the new ledger, and underlined it twice.')},
   {id: 'climb_together', feat: ['r10-together'], where: 'town,hall,camp', w: .7,      /* a climb of several guilds: waiting in the room, on the stair together, a record shared, a rival higher (sim/waitroom.js, sim/climb.js, R10 U6) */
@@ -752,7 +752,7 @@ export const TOPICS = [
     live: g => { const R = g.realm, U = R && R.unending, T = R && R.trip; if (!U || !T || T.place !== 'unfoot') return null; const L = ((R.rivals || {}).list || []).filter(q => q.alive && !q.cult && q.banner);
       const best = q => Math.max(0, ...['spire', 'roots'].map(w => (((U.records || {})[w] || {})['q' + q.id] || {}).floor || 0)), q = L.sort((a, c) => best(c) - best(a) || (c.renown || 0) - (a.renown || 0) || a.id - c.id)[0];
       return q ? {k: ['raider', 'trader', 'builder'].includes(q.style) ? q.style : 'glory', guild: q.name} : null; },
-    say: L('raider|wry|{guild} hung their shields along their tent. Every one of them dented.', 'raider|tense|There is a skull on a pole outside {guild}\'s tent. I am choosing to believe it is old.', 'raider|grim|{guild} keep a fire going all night. Nobody sits at it but them.',
+    say: L('raider|wry|{guild} hung their shields along their tent. Every one of them dented.', 'raider|tense|A skull on a pole outside {guild}\'s tent. I choose to believe it is old.', 'raider|grim|{guild} keep a fire going all night. Nobody sits at it but them.',
       'trader|wry|{guild} have set up a counter. At the foot of a tower. Of course they have.', 'trader|calm|{guild}\'s marquee has scales out front. I wonder what a floor of the Spire weighs.', 'trader|eager|{guild} are buying what comes down the stair. Better prices than the market, too.',
       'builder|calm|{guild} put a plank floor in front of their tent. Builders cannot help themselves.', 'builder|wry|There is a mason at {guild}\'s tent dressing a stone. Here. Of all places.', 'builder|proud|{guild} framed their tent in oak. It will still be standing when the tower falls.',
       'glory|awed|{guild}\'s pavilion has a gold rim round it. You could see it from the Ashgate.', 'glory|wry|{guild} brought a pavilion fit for a king to a muster ground.', 'glory|eager|{guild} have pitched their banner high. We will pitch ours higher.'),
@@ -787,10 +787,10 @@ export const TOPICS = [
   {id: 'own_far', feat: ['as4-as7'], where: 'town,hall,camp', w: .7,      /* a hero's own quest past the old ending: beyond the Hoarfast in the Long Night (AS4), down into a mythic dungeon of Grade IX or X (AS7) (sim/ownquest.js endingOf) */
     live: g => { const E = g.realm && g.realm.epics, id = E && E.on && String(E.on.id); if (!id || !id.startsWith('own:')) return null; const n = id.slice(4), h = g.heroes[n], L = h && h.asc && h.asc.q && h.asc.q.latch; if (!L) return null;
       return L.myth ? {k: 'myth', who: n} : L.beyond ? {k: 'beyond', who: n} : null; },
-    say: L('beyond|tense|Out past the Hoarfast in the Long Night. For {who}. I would not do it for anyone else.', 'beyond|awed|The lights came down low enough to touch. {who} did not even look up.', 'beyond|grim|There is nothing past the last stone but the cold and whatever {who} came for.', 'beyond|wry|Further north than the maps. {who} keeps saying it is not much further.',
+    say: L('beyond|tense|Past the Hoarfast in the Long Night. For {who}. I\'d do it for no one else.', 'beyond|awed|The lights came down low enough to touch. {who} did not even look up.', 'beyond|grim|There is nothing past the last stone but the cold and whatever {who} came for.', 'beyond|wry|Further north than the maps. {who} keeps saying it is not much further.',
       'myth|tense|This is not where the old stories ended. {who}\'s goes deeper.', 'myth|awed|A mythic hall, for one hero\'s own road. {who} must have been owed something.', 'myth|grim|Whatever followed {who} all these years lives down here.', 'myth|proud|We go down with {who}. All of us. That was never in question.'),
     ex: L(['beyond|How far past the Hoarfast are we?', 'Past the last stone. Ask {who}, not me.'], ['myth|Did {who} know it would lead here?', 'I think {who} has always known.'], ['myth|Are we ready for this?', 'For {who}? We had better be.']),
-    folk: L('beyond|The «G» went out on the ice in the Long Night with one of their own. Nobody goes out there.', 'myth|They say one of the «G» has a road that ends in the mythic deeps.'),
+    folk: L('beyond|The «G» went out on the ice in the Long Night. Nobody goes out there.', 'myth|They say one of the «G» has a road that ends in the mythic deeps.'),
     house: L('beyond|The Steward has had the furs out and aired twice this week.', 'myth|The Steward has stopped writing in the ledger until they are home.')},
   {id: 'asc_echo', feat: ['as8-echo'], where: 'town,hall,camp', w: .6,      /* the echo at Ascension X (sim/ownquest.js, AS8): a hero's own tale come back in the Unending, then closed */
     live: (g, o) => { if (!((g.realm || {}).unending || {}).opened) return null; const H = Object.entries(g.heroes || {}).filter(([, h]) => h.asc && h.asc.done && (h.asc.rank || 0) >= 10); if (!H.length) return null;
@@ -1446,7 +1446,7 @@ export const TOPICS = [
       ['merry|{who}, you\'re shining.', 'It\'s the set. Mostly the set.'],
       ['calm|Does it feel any different?', 'Like it was made for me. It was, near enough.'],
       ['wry|Do we salute now?', 'Only on feast days.']),
-    folk: L('One of the «G» goes about in a whole matched harness now. Old, by the look of it.', 'Saw a «G» hero in matched kit that shone.'),
+    folk: L('One of the «G» wears a whole matched harness now. Old, by the look of it.', 'Saw a «G» hero in matched kit that shone.'),
     keeper: L('A whole set is a rare thing to see on one body these days.', 'Old harness like that was made to be worn together.'),
     house: L('The Steward had a new frame made for a portrait. The set\'s colours.', 'The washerwomen have learned the set\'s colours by now.')},
   /* the Armoury Plan's southern part (iq-m5-353, G10 to G18): a named piece, a masterwork, a unique of the south or a
