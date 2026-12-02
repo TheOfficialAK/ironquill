@@ -25,12 +25,12 @@ import { dayNo } from '../sim/realm.js';
 
 /* the caps by the treasure room's level, 0 (a store room) to 5 (the deep vault) */
 export const VAULT_LOG = globalThis.__IQ_VAULT = globalThis.__IQ_VAULT || {};      /* where the door went, for the shots */
-export const VD = {bars: [0, 3, 6, 12, 20, 30], racks: [0, 0, 1, 2, 2, 3], show: [0, 1, 2, 3, 4, 5], banners: [0, 0, 2, 2, 4, 4], units: [6, 10, 16, 24, 36, 48], pallets: [6, 10, 14, 18, 24, 30], mound: 11, pile: 5, moundMax: 15, pileMax: 10, coffers: [0, 2, 4, 6, 9, 12], chests: [2, 3, 4, 6, 8, 10], stands: [1, 2, 2, 3, 4, 5], spoils: [1, 1, 2, 2, 3, 3], share: .42, stashPer: 6, spoilDays: 56};
+export const VD = {bars: [0, 3, 6, 12, 20, 30], racks: [0, 0, 1, 2, 2, 3], show: [0, 1, 2, 3, 4, 5], banners: [0, 0, 2, 2, 4, 4], units: [6, 12, 24, 40, 60, 80], pallets: [6, 10, 14, 18, 24, 30], mound: 11, pile: 5, moundMax: 15, pileMax: 10, coffers: [0, 2, 4, 6, 9, 12], chests: [2, 3, 4, 6, 8, 10], stands: [1, 2, 2, 3, 4, 5], spoils: [1, 1, 2, 2, 3, 3], share: .42, stashPer: 6, spoilDays: 56};
 const RAR = {rar: 0, epi: 1, leg: 2, anc: 3};
 const kindOf = it => it.slot === 'weapon' ? 0 : it.slot === 'offhand' ? (/shield|buckler|kite|tower|heater/i.test(it.kind || it.name || '') ? 2 : 0) : /amulet|ring|trinket/.test(it.slot) ? 3 : 1;
 const pieceV = it => kindOf(it) | ((RAR[it.rar] || 0) << 2);
 /* the open gold in coin units (more gold, more coin: never fewer for more), the tier's cap */
-export const coinUnits = (F) => F.f <= 0 ? 0 : Math.min(VD.units[F.t], Math.ceil(3 * Math.log2(1 + F.f)));
+export const coinUnits = (F) => F.f <= 0 ? 0 : Math.min(VD.units[F.t], Math.max(Math.ceil(3 * Math.log2(1 + F.f)), Math.ceil(6 * Math.log2(1 + F.open/1000))));      /* (and by the gold itself: 30k a respectable hoard, millions mounds, iq-m5-354) */
 /* heaps of up to four units, the biggest first */
 export function heapsOf(units){ const out = []; let u = units; while (u > 0){ const n = Math.min(4, u); out.push(n); u -= n; } return out; }
 /* the gold past what the pallets hold, in bars: none while the pallets have room, then growing with the coffers (never fewer
@@ -41,7 +41,7 @@ export const barsOf = (F) => { const over = F.f - 2**(VD.pallets[F.t]/3); return
    a 3x2 mound first while there is a mound's worth (leaving a pile's worth, not a handful), then 2x2 piles, the last few
    units on a pallet; more gold, more and
    bigger piles, never fewer */
-export const simShare = units => Math.min(4, Math.ceil(units/8));
+export const simShare = units => Math.min(3, Math.ceil(units/16));      /* (a small share: the hoard's piles hold the gold, iq-m5-354) */
 export function pilesOf(units){ const out = []; let u = units;
   while (u >= VD.pile){ if (u >= VD.mound){ let n = Math.min(VD.moundMax, u); if (u - n > 0 && u - n < VD.pile && u - VD.pile >= VD.mound) n = u - VD.pile; out.push({type: 'hoardmound', n}); u -= n; } else { const n = Math.min(VD.pileMax, u); out.push({type: 'hoardpile', n}); u -= n; } }
   return {piles: out, rest: u}; }
@@ -103,12 +103,14 @@ export function dressVault(view, ctx){
     ring.sort((a, b) => Math.hypot(a[0] - lx, a[1] - ly) - Math.hypot(b[0] - lx, b[1] - ly) || a[1] - b[1] || a[0] - b[0]);
     const P = pilesOf(Math.max(0, pour)), piles = [], heapsLeft = heapsOf(P.rest);
     const pileAt = (type, n) =>      /* (a lane kept round the walls for the coffers, racks and chests) */ { const [fw, fh] = type === 'hoardmound' ? [3, 2] : [2, 2], spots = [];
-      for (let y = ch.y + 2; y + fh <= ch.y + ch.h - 2; y++) for (let x = ch.x + 2; x + fw <= ch.x + ch.w - 2; x++) spots.push([x, y, Math.hypot(x + fw/2 - lx - .5, y + fh/2 - ly - .5)]);
+      for (let y = ch.y + 1; y + fh <= ch.y + ch.h - 1; y++) for (let x = ch.x + 1; x + fw <= ch.x + ch.w - 1; x++) spots.push([x, y, Math.hypot(x + fw/2 - lx - .5, y + fh/2 - ly - .5)]);
       spots.sort((a, b) => a[2] - b[2] || a[1] - b[1] || a[0] - b[0]);
       for (const [x, y] of spots){ const o = putV(type, x, y, n | (grand ? 16 : 0) | (((x*5 + y*3) & 7) << 5)); if (o){ piles.push(o); return true; } } return false; };
     for (const p of P.piles){ let n = p.n; if (pileAt(p.type, n)) continue;
       if (p.type === 'hoardmound'){ const a = Math.min(VD.pileMax, n); if (pileAt('hoardpile', a)) n -= a; if (n >= VD.pile && pileAt('hoardpile', n)) n = 0; }
       heapsLeft.push(...heapsOf(n)); }
+    for (const o of piles) for (let k = 0; k < 6; k++){ const x = o.x - 1 + ((o.x*3 + o.y*5 + k*7) % (o.w + 2)), y = k % 2 ? o.y - 1 : o.y + o.h, i = y*W + x;      /* coin spilt round each pile (flat, never in the way) */
+      if (x > ch.x && y > ch.y && x < ch.x + ch.w - 1 && y < ch.y + ch.h - 1 && d.tiles[i] === 1 && !d.block[i]) d.decals.push({c: x, r: y, type: 'd_coins'}); }
     for (const [x, y] of ring){ if (!heapsLeft.length) break; if (putV('coinheap', x, y, heapsLeft[0] | grand | (((x*7 + y*3) & 3) << 4))) heapsLeft.shift(); }      // (each heap its own: the columns turned by its cell)
     // ---------------- a grand vault (iq-m5-342): the next finest on show along the back wall from the west (a jewel's plinth
     // out on the floor), the racks of coin bags after them, the gold bars stacked about the heaps, the banners on the wall

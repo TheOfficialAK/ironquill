@@ -965,7 +965,9 @@ export class HallMap {
     const d = this.L.d, W = d.W, k = d.props.length + ':' + (this.objs || []).length + ':' + (this.r3 || []).length; if (this._vp && this._vp.L === this.L && this._vp.k === k) return this._vp.P;
     const taken = new Set(d.props.map(p => Math.floor(p.y)*W + Math.floor(p.x))); for (const o of (this.objs || []).concat(this.r3 || [])) for (let y = o.y; y < o.y + (o.h || 1); y++) for (let x = o.x; x < o.x + (o.w || 1); x++) taken.add(y*W + x);
     const x0 = Math.min(...D.map(q => q[0])), x1 = Math.max(...D.map(q => q[0])), y = D[0][1] + 1;      // beside the doorway, clear of its braziers and the hall's pieces
-    const c = [[x1 + 1, y], [x0 - 1, y], [x1 + 2, y], [x0 - 2, y], [x1 + 1, y + 1], [x0 - 1, y + 1]].find(([cx, cy]) => d.tiles[cy*W + cx] === 1 && !d.block[cy*W + cx] && !taken.has(cy*W + cx)) || [x1 + 1, y];
+    const ok = ([cx, cy]) => d.tiles[cy*W + cx] === 1 && !d.block[cy*W + cx] && !taken.has(cy*W + cx);
+    const hid = ([cx, cy]) => { for (let a = 1; a <= 8; a++) for (let b = -1; b <= 1; b++){ if ((a + b) % 2) continue; const i = (cy + (a - b)/2)*W + cx + (a + b)/2; if (taken.has(i) || d.block[i]) return 9 - a; } return 0; };      /* how near something stands drawn over him on the screen (a brazier or a tall column hid him, iq-m5-354) */
+    const C = [[x1 + 1, y], [x0 - 1, y], [x1 + 2, y], [x0 - 2, y], [x1 + 1, y + 1], [x0 - 1, y + 1], [x1 + 3, y], [x0 - 3, y], [x1 + 2, y + 1], [x0 - 2, y + 1]].filter(ok), c = C.reduce((m, q) => !m || hid(q) < hid(m) ? q : m, null) || [x1 + 1, y];
     const P = [c[0] + .5, c[1] + .5]; this._vp = {L: this.L, k, P}; return P; }
   /* someone else of the watch on the treasure room's door (heroOnly: a hero on guard duty) */
   atVaultDoor(w, heroOnly){ const P = this.vaultPost(); return !!P && [...this.walkers.values()].some(o => o !== w && o.job && o.job.vdoor && (!heroOnly || !o.staff) && Math.hypot(o.x - P[0], o.y - P[1]) < 1.2); }
