@@ -42,6 +42,28 @@ def shrink(p, W, H):
             out[j, i] = b[o[-1]] if hi.mean() >= .42 and L.max() > 1750 else b[o[len(o)//2]]
     return out
 
+def roundBack(px):
+    """no head ends in a hard square edge where the crop cut it (the user: "round the back so it doesnt look so cut"): each side
+    with a long straight run of the head on it is carved to an arc (the back of the skull or neck turning away), the pixels
+    along the new edge a shade darker as they turn from the light, and the outline laid again"""
+    px = px.copy(); H, W = px.shape[:2]; op = px[..., 3] > 0; carved = np.zeros((H, W), bool)
+    for side in 'lrtb':
+        line = op[:, 0] if side == 'l' else op[:, -1] if side == 'r' else op[0, :] if side == 't' else op[-1, :]
+        n = len(line); idx = np.nonzero(line)[0]
+        if len(idx) < max(4, .3*n): continue
+        a0, a1 = idx[0], idx[-1]; c = (a0 + a1)/2; hw = max(1, (a1 - a0)/2 + .5); R = min(5, .22*(W if side in 'lr' else H))
+        for k in range(n):
+            t = (k - c)/hw; dep = R*(1 - np.sqrt(max(0, 1 - t*t))) if abs(t) < 1 else R
+            for d in range(int(np.ceil(dep))):
+                y, x = (k, d) if side == 'l' else (k, W - 1 - d) if side == 'r' else (d, k) if side == 't' else (H - 1 - d, k)
+                if px[y, x, 3]: px[y, x, 3] = 0; carved[y, x] = True
+    op = px[..., 3] > 0; pad = np.pad(carved, 2)
+    near = np.zeros((H, W), bool)
+    for dy in range(-2, 3):
+        for dx in range(-2, 3): near |= pad[2 + dy:2 + dy + H, 2 + dx:2 + dx + W]
+    sh = op & near; px[sh, :3] = (px[sh, :3].astype(float)*.78).astype(np.uint8)
+    return G.crop(G.outline(G.drop_loose(px, .05)))
+
 def head(sheet, r, rot, keep, W):
     a = np.array(Image.open(os.path.join(G.ROOT, 'docs', 'art', sheet + '.png')).convert('RGB')); F = G.figures(a, 2)
     nat, _ = G.sample(a, (r[0], r[1], r[2] - 1, r[3] - 1), G.sheet_pitch(a, F)); nat = G.crop(T.defringe(G.merge(nat)))      # (the sheet's own grid)
@@ -56,7 +78,7 @@ def head(sheet, r, rot, keep, W):
         if nb: out[y, x, :3] = min(nb, key=lambda q: int(q.sum()))
         else: out[y, x, 3] = 0
     out = toPal(out, sheetPal(a, (r[0], r[1], r[2] - 1, r[3] - 1), 30))
-    return G.crop(fringe(G.crop(G.drop_loose(T.despeckle(out, 1), .05))))
+    return roundBack(G.crop(fringe(G.crop(G.drop_loose(T.despeckle(out, 1), .05)))))
 
 if __name__ == '__main__':
     od = sys.argv[1] if len(sys.argv) > 1 else None; heads = {}
