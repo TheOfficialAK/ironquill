@@ -242,27 +242,39 @@ const MEAL_GO = {breakfast: 'breakfast', lunch: 'lunch', dinner: 'dinner'};
 /* the masons hired with a project's craftsmen (iq-m5-198): two masons and a labourer, in the household's working dress */
 /* is a raid being planned or under way (the War Room's table is in use): a warband out, or scouts out or lately back (iq-m5-276) */
 const warOn = g => { const W = g && g.realm && g.realm.war; if (!W || ((g.rooms || {}).maproom || 0) < 4) return false; if (W.band) return true; const t = g.clock || 0; return Object.values(W.scouts || {}).some(S => !S.ready || t - S.seen < DAY); };
-/* a desk faces its room's door (the user, 2 Dec: "shouldn't the table face the door"): in every built room with a door its
-   chair is set on the desk's side away from the door, turned to the desk, so a clerk or a scholar at it faces whoever
-   comes in; a desk with no chair is given one. View only (the view's own copy of the grid) */
+/* a desk faces its room's door (the user, 2 Dec: "shouldn't the table face the door"; "the seats are weird"): in every built
+   room with a door each desk's chair sits behind it, on the side away from the door, turned to the desk, so a clerk or a
+   scholar at it faces whoever comes in; a desk hard against its back wall is drawn a cell out towards the room so its
+   chair has room behind it; desks run end-on at the door (the library's pair) are set side by side, a chair behind each;
+   desks and their chairs stay single pieces (never joined into a long desk and a bench: nospan, world/place.js spanRuns).
+   View only (the view's own copy of the grid) */
 const DESK = /^(f_desk|stewarddesk)$/, CHAIR = /^(chair|armchair|f_stool|hearthchair)$/;
-function deskChairs(L, d, objs, PL, put){
+function deskChairs(L, d, objs, PL, put, rebase){ const W = d.W, keep = L.keep || new Set();
+  const freeAt = (x, y) => { const i = y*W + x; return d.tiles[i] === 1 && !d.block[i] && !keep.has(i) && !d.props.some(o => Math.floor(o.x) === x && Math.floor(o.y) === y) && !objs.some(o => x >= o.x && x < o.x + (o.w || 1) && y >= o.y && y < o.y + (o.h || 1)); };
+  const shift = (p, nx, ny) => { const b0 = d.block[Math.floor(p.y)*W + Math.floor(p.x)]; if (PL.clear(p, 'deskturn') === false) return false; p.x = nx + .5; p.y = ny + .5; d.props.push(p); d.block[ny*W + nx] = b0; return true; };
   for (const B of L.bld || []){ if (B.state !== 'built' || !(B.doors || []).length) continue;
     const DX = B.doors.reduce((a, q) => a + q[0] + .5, 0)/B.doors.length, DY = B.doors.reduce((a, q) => a + q[1] + .5, 0)/B.doors.length, inB = (x, y) => x >= B.x && x < B.x + B.w && y >= B.y && y < B.y + B.h;
-    // a pair of desks run end-on at the door (the library's) set side by side instead, so they can be sat facing it
-    for (const p of d.props) if (p.type === 'f_desk' && inB(p.x, p.y)){ const x = Math.floor(p.x), y = Math.floor(p.y), vert = Math.abs(DY - p.y) >= Math.abs(DX - p.x);
+    for (const p of d.props.filter(o => o.type === 'f_desk' && inB(o.x, o.y))){ const x = Math.floor(p.x), y = Math.floor(p.y), vert = Math.abs(DY - p.y) >= Math.abs(DX - p.x);      // a pair run end-on at the door: side by side
       const q = d.props.find(o => o !== p && o.type === 'f_desk' && (vert ? Math.floor(o.x) === x && Math.floor(o.y) === y + 1 : Math.floor(o.y) === y && Math.floor(o.x) === x + 1)); if (!q) continue;
-      for (const [nx, ny] of vert ? [[x + 1, y], [x - 1, y]] : [[x, y + 1], [x, y - 1]]){ const i = ny*d.W + nx; if (!inB(nx, ny) || d.tiles[i] !== 1 || d.block[i] || (L.keep && L.keep.has(i)) || d.props.some(o => Math.floor(o.x) === nx && Math.floor(o.y) === ny) || objs.some(o => nx >= o.x && nx < o.x + (o.w || 1) && ny >= o.y && ny < o.y + (o.h || 1))) continue;
-        const b0 = d.block[Math.floor(q.y)*d.W + Math.floor(q.x)]; if (PL.clear(q, 'deskturn') !== false){ q.x = nx + .5; q.y = ny + .5; d.props.push(q); d.block[i] = b0; } break; } }
-    const desks = d.props.filter(p => DESK.test(p.type) && inB(p.x, p.y)).map(p => [Math.floor(p.x), Math.floor(p.y), 1, 1]).concat(objs.filter(o => DESK.test(o.type) && inB(o.x, o.y)).map(o => [o.x, o.y, o.w || 1, o.h || 1]));
-    for (const [x, y, w, h] of desks){ const cx = x + w/2, cy = y + h/2, ax = DX - cx, ay = DY - cy, sg = v => v < 0 ? -1 : 1;
-      const ring = (qx, qy) => qx >= x - 1 && qx <= x + w && qy >= y - 1 && qy <= y + h && !(qx >= x && qx < x + w && qy >= y && qy < y + h) && (qx >= x && qx < x + w || qy >= y && qy < y + h);
-      const old = objs.find(o => CHAIR.test(o.type) && ring(o.x, o.y)) || d.props.find(p => CHAIR.test(p.type) && ring(Math.floor(p.x), Math.floor(p.y)));
-      const sides = Math.abs(ay) >= Math.abs(ax) ? [[0, -sg(ay)], [-sg(ax), 0], [sg(ax), 0]] : [[-sg(ax), 0], [0, -sg(ay)], [0, sg(ay)]];      // (the far side first; else beside it, never with its back to the door)
-      const at = ([sx, sy]) => [sx ? (sx < 0 ? x - 1 : x + w) : x + Math.floor((w - 1)/2), sy ? (sy < 0 ? y - 1 : y + h) : y + Math.floor((h - 1)/2)];
+      for (const [nx, ny] of vert ? [[x + 1, y], [x - 1, y]] : [[x, y + 1], [x, y - 1]]) if (inB(nx, ny) && freeAt(nx, ny)){ shift(q, nx, ny); break; } }
+    const desks = d.props.filter(p => DESK.test(p.type) && inB(p.x, p.y)).map(p => ({p, x: Math.floor(p.x), y: Math.floor(p.y), w: 1, h: 1})).concat(objs.filter(o => DESK.test(o.type) && inB(o.x, o.y)).map(o => ({p: o, obj: true, x: o.x, y: o.y, w: o.w || 1, h: o.h || 1})));
+    for (const D of desks){ const sg = v => v < 0 ? -1 : 1, ax = DX - (D.x + D.w/2), ay = DY - (D.y + D.h/2), s = Math.abs(ay) >= Math.abs(ax) ? [0, sg(ay)] : [sg(ax), 0];      // s: from the desk towards the door
+      const ring = (qx, qy) => qx >= D.x - 1 && qx <= D.x + D.w && qy >= D.y - 1 && qy <= D.y + D.h && !(qx >= D.x && qx < D.x + D.w && qy >= D.y && qy < D.y + D.h) && (qx >= D.x && qx < D.x + D.w || qy >= D.y && qy < D.y + D.h);
+      const old = objs.find(o => CHAIR.test(o.type) && ring(o.x, o.y)) || d.props.find(o => CHAIR.test(o.type) && ring(Math.floor(o.x), Math.floor(o.y)));
       if (old) PL.clear(old, 'deskturn');
-      let ok = false; for (const sd of sides){ const [tx, ty] = at(sd); if (!inB(tx, ty)) continue; if (put(old ? old.type : 'chair', tx, ty, 0, {face: [cx, cy]})){ ok = true; break; } }
-      if (!ok && old) (old.w ? objs : d.props).push(old); } } }      /* (no room on any side: the old chair as it stood) */
+      const back = () => [s[0] ? (s[0] > 0 ? D.x - 1 : D.x + D.w) : D.x + Math.floor((D.w - 1)/2), s[1] ? (s[1] > 0 ? D.y - 1 : D.y + D.h) : D.y + Math.floor((D.h - 1)/2)];
+      let [bx, by] = back(), ch = null;
+      const step = () => { if (D.obj || !(inB(D.x + s[0], D.y + s[1]) && freeAt(D.x + s[0], D.y + s[1]) && inB(D.x + 2*s[0], D.y + 2*s[1]))) return false;      // a cell out into the room, its fellow beside it with it
+        const mate = d.props.find(o => o !== D.p && o.type === 'f_desk' && Math.abs(Math.floor(o.x) - D.x) + Math.abs(Math.floor(o.y) - D.y) === 1 && (s[0] ? Math.floor(o.x) === D.x : Math.floor(o.y) === D.y));
+        if (!shift(D.p, D.x + s[0], D.y + s[1])) return false; D.x += s[0]; D.y += s[1]; [bx, by] = back();
+        if (mate && inB(Math.floor(mate.x) + s[0], Math.floor(mate.y) + s[1]) && freeAt(Math.floor(mate.x) + s[0], Math.floor(mate.y) + s[1])){ const M = desks.find(q => q.p === mate); shift(mate, Math.floor(mate.x) + s[0], Math.floor(mate.y) + s[1]); if (M){ M.x = Math.floor(mate.x); M.y = Math.floor(mate.y); } }
+        return true; };
+      if (!(inB(bx, by) && freeAt(bx, by))) step();      // (hard against its back wall)
+      const seat = (tx, ty) => { rebase(); return inB(tx, ty) && freeAt(tx, ty) && (ch = put(old ? old.type : 'chair', tx, ty, 0, {face: [D.x + D.w/2, D.y + D.h/2]})); };
+      if (!seat(bx, by) && step()) seat(bx, by);      // (behind it; a pocket shut off behind it: a cell further out)
+      if (!ch) for (const [tx, ty] of [[D.x + D.w, D.y], [D.x - 1, D.y], [D.x, D.y + D.h], [D.x, D.y - 1]]) if (!(tx === D.x + s[0] && ty === D.y + s[1]) && seat(tx, ty)) break;      /* (else beside it, never on the door's side) */
+      if (ch) ch.nospan = true; else if (old) (old.w ? objs : d.props).push(old);
+      D.p.nospan = true; } } }
 const FORCE_S = .9;      // the treasure room's door straining under a raider's shoulder before it bursts (seconds of the raid)
 /* raiders at the hall (iq-m5-321): the family keeps to their house, their guards inside its door, until it is over */
 const raidOn = g => !!(g && g.realm && g.realm.raids && g.realm.raids.live);
@@ -403,7 +415,7 @@ export class HallMap {
     // every raised room furnished by its use and tier, rugs and straw on its floor, and its two back walls hung with the
     // room's pieces (iq-m5-073, view/hallrooms.js; the sim's old dressing on those walls taken down, so each is drawn one way)
     wallHearths(L); furnishRooms(L, put, d.decals); layRugs(L, d);      /* (the great hall's second hearth onto a wall that stands first, its seats with it, the user, 28 Nov) */  lodgingExtras(L, put);      /* (the ward's lodgings lived in from outside, iq-m5-336b) */
-    deskChairs(L, d, objs, PL, put);      /* (a desk faces its room's door, the user, 2 Dec) */      /* (the rooms whose carpets are whole pieces, the Master Emeritus's house, iq-m5-321) */
+    deskChairs(L, d, objs, PL, put, () => { base = reach(); });      /* (a desk faces its room's door, the user, 2 Dec) */      /* (the rooms whose carpets are whole pieces, the Master Emeritus's house, iq-m5-321) */
     if (d.back){ d.deco = d.deco.filter(q => !d.back[q.r*W + q.c]); for (const B of L.bld || []) if (B.state === 'built') hangWalls(d, B, Math.max(1, B.tier || 1));  hangLivery(L, d, this.g); }      /* (the standard behind the high seat, heraldic glass and a livery hanging in each room, iq-m5-345) */
     // the Quarter lit at night from its first stage (BC1, iq-m5-306, view/quarterlights.js): lanterns at the doors, lamp posts
     // by rank, braziers where a guard stands, each through the placer and each a real light

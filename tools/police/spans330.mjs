@@ -22,9 +22,10 @@ export function spanFaults(items, name, SPAN, SEATED){ const out = [], at = new 
     if (!same(q) || same(at.get((q.x - dx) + ',' + (q.y - dy)))) continue; let n = 1; while (same(at.get((q.x + dx*n) + ',' + (q.y + dy*n)))) n++;
     if (n >= 2) out.push(F('error', NAME, `${name}: ${n} one-cell ${q.t} in a line from (${q.x}, ${q.y}) ${dx ? 'along x' : 'along y'}; lay it as one long piece (world/place.js spanRuns).`, AT)); }
   return out; }
+/* (a desk and its chair kept single on purpose, each sat at facing its room's door: nospan, view/hallmap.js deskChairs) */
 const itemsOf = (props, objs, C) => { const L = [];
-  for (const p of props || []) if (!p.r3) L.push({t: p.type, f: p.face != null ? p.face : null, x: Math.floor(p.x), y: Math.floor(p.y)});
-  for (const o of objs || []) if ((o.w || 1) === 1 && (o.h || 1) === 1) L.push({t: o.type, f: C.frontOf(o.type, o.v), x: o.x, y: o.y});
+  for (const p of props || []) if (!p.r3 && !p.nospan) L.push({t: p.type, f: p.face != null ? p.face : null, x: Math.floor(p.x), y: Math.floor(p.y)});
+  for (const o of objs || []) if ((o.w || 1) === 1 && (o.h || 1) === 1 && !o.nospan) L.push({t: o.type, f: C.frontOf(o.type, o.v), x: o.x, y: o.y});
   return L; };
 
 export async function world({quick} = {}){ const out = [], PL = await imp('src/world/place.js'), C = await imp('src/world/catalogue.js'), SEATED = new Set(['chair', 'settle']);

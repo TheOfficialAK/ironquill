@@ -188,7 +188,7 @@ export function placer(G){
   P.spanRuns = o => { o = o || {}; const R = o.rect || {x: 0, y: 0, w: G.W, h: G.H}, inR = (x, y) => x >= R.x && y >= R.y && x < R.x + R.w && y < R.y + R.h, cell = new Map();
     const mine = new Set(P.ledger.map(q => q.item)), loose = o.loose ? (G.props || []).filter(t => !mine.has(t) && !t.r3).map(t => ({id: t.type, x: Math.floor(t.x), y: Math.floor(t.y), v: 0, w: 1, h: 1, k: 'sprite', item: t, loose: true}))
       .concat((G.objs || []).filter(t => !mine.has(t) && (t.w || 1) === 1 && (t.h || 1) === 1).map(t => ({id: t.type, x: t.x, y: t.y, v: t.v | 0, w: 1, h: 1, k: 'model', item: t, loose: true}))) : [];      /* (o.loose: what another layout laid, such as the hall's own, sim/hallgrid.js: taken up in the drawing only) */
-    for (const q of P.ledger.concat(loose)){ const t = q.item; if (!t || q.w !== 1 || q.h !== 1 || !SPAN[q.id] || !inR(q.x, q.y)) continue;
+    for (const q of P.ledger.concat(loose)){ const t = q.item; if (!t || t.nospan || q.w !== 1 || q.h !== 1 || !SPAN[q.id] || !inR(q.x, q.y)) continue;
       const f = q.k === 'model' ? frontOf(q.id, q.v) : t.face != null ? t.face : null; cell.set(q.x + ',' + q.y, {q, f}); }
     const depth = (x, y, d) => { let n = 0; for (let k = 1; k <= 4; k++){ const i = at(x + DIRS[d][0]*k, y + DIRS[d][1]*k); if (i < 0 || !open(i) || (G.block && G.block[i])) break; n++; } return n; };
     const gone = new Set(), laid = [];
