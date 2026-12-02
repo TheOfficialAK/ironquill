@@ -11,6 +11,8 @@
    outline, and their shadow on the ground. Where the rig has no paint to spare this frame (or in Node), the old drawing */
 import { rigDraw } from './rig.js';
 import { spr } from '../gfx/draw.js';
+import { drawPose } from './mira.js';
+import { isFounder } from '../sim/founders.js';
 
 const TAU = Math.PI*2, hasDoc = () => typeof document !== 'undefined';      /* asked each time: a Node check may stub a document and take it away again */
 const ART = {gearLayers: null};
@@ -99,7 +101,10 @@ export function hawkFrame(A, mode, now){
   if (mode !== 'climb' && beat > .58) return 'glide';      // a burst of beats, then a glide
   return FLAP[((Math.floor((now + (A.ph0 || 0))*rate*FLAP.length) % FLAP.length) + FLAP.length) % FLAP.length];
 }
-export function drawHawk(g, x, y, dir, frame, bank, a){
+/* Wren's own hawk is Mira (view/mira.js, the user's sheet): her stoop for the fold and the strike, up and down for the beat */
+const MIRA_OF = {fold: 'stoop', flare: 'stoop'};
+export function drawHawk(g, x, y, dir, frame, bank, a, mira){
+  if (mira && hasDoc()){ const ga = g.globalAlpha; if (a != null) g.globalAlpha = ga*a; const ok = drawPose(g, MIRA_OF[frame] || (frame === 'down' || frame === 'level' ? 'down' : 'up'), dir < 0, x, y); g.globalAlpha = ga; if (ok) return true; }
   const H = hawkArt(frame, bank, dir < 0); if (!H) return false; const ga = g.globalAlpha; if (a != null) g.globalAlpha = ga*a;
   g.drawImage(H.c, Math.round(x - H.ax), Math.round(y - H.ay)); g.globalAlpha = ga; return true; }
 
@@ -158,7 +163,7 @@ export function drawPack(g, run, S, h, kinds, now, cx){
     const B = BODY[k] || {};
     if (B.spec || B.glow){ g.globalCompositeOperation = 'lighter'; glowAt(g, px, py - 7, B.spec ? 10 : 8, R[1], B.spec ? .28 : .18); g.globalCompositeOperation = 'source-over'; }
     if (bird){ const mode = mine && q < .35 ? 'stoop' : biting ? 'strike' : mine && q > .65 ? 'climb' : 'fly', b = Math.abs(A.bank) > .35 ? Math.sign(A.bank) : 0;
-if (drawHawk(g, px, py, A.dir, hawkFrame(A, mode, now), b)) SUMMON_STAT.hawk++; else { SUMMON_STAT.hawkOld++; hawkOld(g, Math.round(px), Math.round(py), A.dir, now + i, mode === 'stoop' || mode === 'strike'); } }
+if (drawHawk(g, px, py, A.dir, hawkFrame(A, mode, now), b, null, h.name === 'Wren' && isFounder(h))) SUMMON_STAT.hawk++; else { SUMMON_STAT.hawkOld++; hawkOld(g, Math.round(px), Math.round(py), A.dir, now + i, mode === 'stoop' || mode === 'strike'); } }
     else { A.u.x = A.x; A.u.y = A.y; A.u.anim.walk += Math.hypot(A.vx, A.vy)*dt;
       if (drawBody(g, k, A.u, px, py, A.dir, now, {moving, dx: A.vx*.05, dy: A.vy*.05, wx: A.x, wy: A.y, R, h, big})) SUMMON_STAT.body++; else { SUMMON_STAT.old++; oldBody(g, k, px, py, A.dir, now, i, moving, R, 1, big, beast); } } });
   g.globalCompositeOperation = op; }
@@ -175,7 +180,7 @@ export function castSummon(g, sk, f, i, x, y, fc, R, a, now, big, caster){
   const dt = Math.max(1e-3, now - A.t), vx = (wx - A.x)/dt, vy = (wy - A.y)/dt; A.x = wx; A.y = wy; A.t = now;
   const moving = Math.hypot(vx, vy) > .4;
   if (k === 'hawk'){ const lift = 6 + Math.min(1, a)*10; g.save(); g.globalCompositeOperation = 'source-over'; g.fillStyle = `rgba(16,12,20,${(.25*a).toFixed(2)})`; g.beginPath(); g.ellipse(Math.round(x), Math.round(y + 1), 3, 1.2, 0, 0, TAU); g.fill();
-    const ok = drawHawk(g, x, y - lift, fc, hawkFrame(A, 'climb', now), 0, a); g.restore(); if (ok) SUMMON_STAT.cast++; return ok; }
+    const ok = drawHawk(g, x, y - lift, fc, hawkFrame(A, 'climb', now), 0, a, caster && caster.name === 'Wren' && isFounder(caster)); g.restore(); if (ok) SUMMON_STAT.cast++; return ok; }
   g.save(); g.globalCompositeOperation = 'source-over'; g.fillStyle = `rgba(16,12,20,${(.25*a).toFixed(2)})`; g.beginPath(); g.ellipse(Math.round(x), Math.round(y), 6, 2.2, 0, 0, TAU); g.fill(); g.restore();
   const ok = drawBody(g, k, A.u, x, y, fc, now, {moving, dx: vx*.05, dy: vy*.05, wx, wy, a, R, h: caster, big}); if (ok) SUMMON_STAT.cast++; return ok;
 }

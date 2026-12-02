@@ -1,12 +1,14 @@
-<!doctype html><meta charset="utf-8"><body style="margin:0;background:#1a1622">
+<!doctype html><meta charset="utf-8"><base href="../"><body style="margin:0;background:#1a1622">
 <canvas id="c"></canvas>
 <script type="module">
 // the founders' moments contact sheet (tools/shotsfounders.cjs): every moment's cast at five moments of its life, each
 // icon at 1x and 3x, and Mira's poses at 1x and 4x; drawn by the game's own view code on a plain dungeon floor
-import { FMFX, drawFounderFx, drawFounderLasting, drawFmIcon, FM_ICONS } from '../src/view/founderfx.js';
-import { fxFrame as FF } from '../src/view/fxbudget.js';
-import { drawPose, MIRA_POSES } from '../src/view/mira.js';
-import { fxFrame } from '../src/view/fxbudget.js';
+import { FMFX, drawFounderFx, drawFounderLasting, drawFmIcon, FM_ICONS } from './src/view/founderfx.js';
+import { fxFrame as FF } from './src/view/fxbudget.js';
+import { drawPose, MIRA_POSES } from './src/view/mira.js';
+import { fxFrame } from './src/view/fxbudget.js';
+import { ready } from './src/gfx/draw.js';
+await ready;      // (Mira is drawn from atlas page 2)
 const M = Object.keys(FMFX), CW = 150, CH = 120, KS = [.05, .2, .4, .65, .9], c = document.getElementById('c');
 c.width = Math.max(110 + KS.length*CW, 1600); c.height = M.length*CH + 420; const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
 g.fillStyle = '#1a1622'; g.fillRect(0, 0, c.width, c.height); g.font = '10px monospace';

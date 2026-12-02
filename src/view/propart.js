@@ -1510,6 +1510,26 @@ export const MODELS = {
     if (k === 2) s.push(box(.44, .45, 7.6, .56, .55, 10.2, 'rope', {noLine: true}));      // a split rail mended with a lashing
     return {w: 1, h: 1, solids: turn(s, r)}; },
   paling: (v) => { const s = [], r = v >= 4; for (let x = .06; x < 1; x += .16) s.push(box(x - .04, .46, 0, x + .04, .54, 10 + (x * 10 % 2), 'wood', {noLine: true})); s.push(box(0, .44, 6, 1, .46, 7.5, 'oak', {noLine: true})); return {w: 1, h: 1, solids: turn(s, r)}; },
+  /* the treasure room's door (the user, 2 Dec): a double door of oak in the great hall's back wall where it opens to the
+     treasure house, laid over the doorway's two cells deep (y 0 to 1 the treasure house's wall, 1 to 2 the great hall's):
+     dressed stone jambs and a lintel, each leaf of edge-on planks with three iron straps ending in fleurs, studs between,
+     a ring pull and a lock plate. Look 0 shut, 1 open (both leaves back against the jambs, swung into the treasure house),
+     2 forced (a raid: the left leaf flung back, the right torn off its hinges and down on the flags, splinters about),
+     3 straining (a raider's shoulder to it: the leaves sprung in at the bar) */
+  treasuredoor: (v) => { const s = [], L = v % 4, jamb = 'stone', top = 42;
+    s.push(box(0, 1.28, 0, .14, 1.72, top, jamb), box(1.86, 1.28, 0, 2, 1.72, top, jamb), box(0, 1.26, top - 4, 2, 1.74, top, jamb), box(.9, 1.25, top - 4.6, 1.1, 1.75, top + .4, 'pale'));      // the jambs, lintel and keystone
+    const leaf = (x0, y0, x1, y1, z0, ax) => {      // a leaf: planks edge-on (a groove between each), its straps and studs on the face towards +y (shut) or +x/-x (open)
+      const n = 4; for (let k = 0; k < n; k++){ const a = k/n, b = (k + 1)/n; if (ax === 'x') s.push(box(x0 + (x1 - x0)*a + .004, y0, z0, x0 + (x1 - x0)*b - .004, y1, z0 + 34, k % 2 ? 'oak' : 'wood')); else s.push(box(x0, y0 + (y1 - y0)*a + .004, z0, x1, y0 + (y1 - y0)*b - .004, z0 + 34, k % 2 ? 'oak' : 'wood')); }
+      for (const z of [5, 16.5, 28]){ if (ax === 'x') s.push(box(x0, y1, z0 + z, x1, y1 + .03, z0 + z + 2, 'iron', {noLine: true})); else s.push(box(x1, y0, z0 + z, x1 + .03, y1, z0 + z + 2, 'iron', {noLine: true})); }
+      for (const z of [10.5, 22]) for (const f of [.25, .75]){ if (ax === 'x') s.push(sph(x0 + (x1 - x0)*f, y1 + .02, z0 + z, .7, 'iron', {noLine: true})); else s.push(sph(x1 + .02, y0 + (y1 - y0)*f, z0 + z, .7, 'iron', {noLine: true})); } };
+    if (L === 3){ leaf(.14, 1.34, .97, 1.46, 0, 'x'); leaf(1.03, 1.36, 1.86, 1.48, 0, 'x'); for (const [x, z] of [[.98, 30], [1.02, 18], [.96, 8]]) s.push(sph(x, 1.5, z, .9, 'wood', {noLine: true})); }      // straining under a shoulder: both leaves sprung in at the bar, a split showing between, splinters starting
+    else if (L === 0){ leaf(.14, 1.44, 1, 1.56, 0, 'x'); leaf(1, 1.44, 1.86, 1.56, 0, 'x');
+      s.push(box(.9, 1.56, 13, 1.1, 1.6, 20, 'dark'), cyl(.82, 1.6, .06, 14, 14.8, 'iron'), cyl(1.18, 1.6, .06, 14, 14.8, 'iron'), box(.99, 1.4, 0, 1.01, 1.6, 34, 'dark', {noLine: true})); }      // the lock plate, two rings, the meeting stiles' shadow line
+    else if (L === 1){ leaf(.14, .5, .26, 1.4, 0, 'y'); leaf(1.74, .5, 1.86, 1.4, 0, 'y'); }
+    else { leaf(.14, .5, .26, 1.4, 0, 'y'); s.push(box(1.02, .62, 0, 1.84, 1.42, 2.6, 'oak'), box(1.1, .68, 2.6, 1.76, .74, 3.4, 'iron', {noLine: true}), box(1.1, 1.28, 2.6, 1.76, 1.34, 3.4, 'iron', {noLine: true}));      // the right leaf down flat, its straps up
+      for (const [x, y, l] of [[1.3, 1.55, .3], [1.6, 1.62, .22], [.6, 1.6, .18], [1.75, 1.2, .26]]) s.push(box(x, y, 0, x + l, y + .05, 1, 'wood', {noLine: true}));      // splinters on the flags
+      s.push(box(1.84, 1.3, 9, 1.86, 1.36, 13, 'iron'), box(1.84, 1.3, 24, 1.86, 1.36, 28, 'iron')); }      // the hinges left on the jamb
+    return {w: 2, h: 2, solids: s, gate: true, dims: {clear: top - 4}}; },
   lychgate: (v) => { const s = []; for (const [x, y] of [[.15, .15], [1.85, .15], [.15, .85], [1.85, .85]]) s.push(box(x - .07, y - .07, 0, x + .07, y + .07, 35, 'oak'));      // 30 Oct: a head of room under the beam
     s.push(box(.05, .08, 33, 1.95, .92, 35.5, 'oak'), gable(-.1, -.12, 2.1, 1.12, 35, 52, 'x', v % 2 ? 'slate' : 'tile'), box(.7, .47, 0, 1.3, .53, 12, 'oak', {noLine: true}));
     return {w: 2, h: 1, solids: turn(s, v >= 4), gate: true, dims: {clear: 33}}; },

@@ -64,6 +64,12 @@ function wallRun(out, cells, pt, o){ let i = 0;
         out.push({where: o.where, kind: 'board', x, y, lift, wall: o.wall, cells: [cells[i], cells[i + 1]]}); });
       i += 2; }
     if (i < cells.length){ plaques(cells[i]); i++; } } }
+/* every doorway of the Quarter (any building's door, a wing's joined door) and, with near, the cells either side of it: a
+   wall trophy never hangs in a doorway nor anything stands in one or before it (the user, 2 Dec: a board on its stand in
+   the way from the great hall to the treasure room) */
+export function doorCells(L, near){ const k = near ? '_doorNear' : '_doorAt'; if (L[k]) return L[k]; const W = L.d.W, out = new Set();
+  for (const B of L.bld || []) for (const [x, y] of B.doors || []){ out.add(y*W + x); if (near) for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) out.add((y + oy)*W + x + ox); }
+  return (L[k] = out); }
 /* every spot in the Quarter as laid out (L: sim/hallgrid.js buildHall's layout as the hall view holds it; objs: the view's 3D
    pieces; tier: the trophy hall's tier; o.wings, o.cond). Each spot {id, where, kind, x, y, lift, hold, near, wall, cells} */
 export function spotsOf(L, objs, tier, o){ o = o || {}; const out = [], d = L.d, R = L.rooms, W = d.W, cond = o.cond != null ? o.cond : (L.cond || 0);
@@ -72,7 +78,7 @@ export function spotsOf(L, objs, tier, o){ o = o || {}; const out = [], d = L.d,
   const doorOf = id => { const B = (L.bld || []).find(b => b.id === id), ds = (B && B.doors) || []; if (!ds.length){ const r = R[id]; return r ? [r.x + r.w/2, r.y + r.h] : [0, 0]; }
     return [ds.reduce((a, q) => a + q[0] + .5, 0)/ds.length, ds.reduce((a, q) => a + q[1] + .5, 0)/ds.length]; };
   const decoAt = new Map(); for (const q of d.deco || []) for (let k = 0; k < (q.span || 1); k++) decoAt.set((q.face === 'R' ? q.c : q.c + k) + ',' + (q.face === 'R' ? q.r + k : q.r), q);
-  const T = R.trophy;
+  const T = R.trophy, inDoor = doorCells(L), wallOk = (c, r) => !inDoor.has(r*W + c), nearDoor = doorCells(L, true);
   if (tier > 0 && T){ const door = doorOf('trophy'), dc = ((L.bld || []).find(b => b.id === 'trophy') || {}).doors || [], mid = dc.length ? Math.max(...dc.map(q => q[0])) : T.x + Math.floor(T.w/2);
     const before = (c, r) => solidAt.get(r*W + c), Gl = (T.quarters && T.quarters.gallery) || null, gh = Gl ? Gl.h : 0, lz = o.loftZ || 34;
     /* nothing on the two front walls (iq-m5-336b, the user, 26 Nov: the south and east walls are cut down, out of the line of
@@ -82,11 +88,11 @@ export function spotsOf(L, objs, tier, o){ o = o || {}; const out = [], d = L.d,
     // room, as heads are hung on a minstrels' gallery (the wall behind it in its shadow)
     const torchT = T.x + T.w - 1, torchL = T.y + T.h - 1, gy = Gl ? Gl.y + Gl.h - .04 : T.y + .04, gl = Gl ? lz - 3 : 0, gx = c => c !== (Gl && Gl.ladder ? Gl.ladder.x : -1);
     out.push({where: 'hall', kind: 'grand', x: mid, y: gy, lift: Gl ? lz - 2 : LIFT.grand, wall: Gl ? 'G' : 'T', cells: [mid - 2, mid - 1, mid, mid + 1]});
-    { const topOk = c => c !== torchT && !(c >= mid - 2 && c <= mid + 1) && gx(c), left = [], right = []; for (let c = mid - 3; c >= T.x; c--) if (topOk(c)) left.push(c); for (let c = mid + 2; c < T.x + T.w; c++) if (topOk(c)) right.push(c);
+    { const topOk = c => c !== torchT && !(c >= mid - 2 && c <= mid + 1) && gx(c) && wallOk(c, T.y - 1), left = [], right = []; for (let c = mid - 3; c >= T.x; c--) if (topOk(c)) left.push(c); for (let c = mid + 2; c < T.x + T.w; c++) if (topOk(c)) right.push(c);
       const topO = Gl ? {where: 'hall', wall: 'G', boards: [gl], plaqueLifts: [gl + 2], low: () => false, tall: () => false} : {where: 'hall', wall: 'T', low: c => !!before(c, T.y), tall: c => before(c, T.y) === 'tall'};
       for (const run of [left, right]) wallRun(out, run, c => [c + .5, gy], topO); }
     // the west wall from the back to the front (its front cell keeps its torch; below the gallery from tier IV)
-    const west = []; for (let r = T.y + gh; r < T.y + T.h; r++) if (r !== torchL) west.push(r);
+    const west = []; for (let r = T.y + gh; r < T.y + T.h; r++) if (r !== torchL && wallOk(T.x - 1, r)) west.push(r);
     { const n0 = out.length; wallRun(out, west, r => [T.x + .04, r + .5], {where: 'hall', wall: 'L', low: r => !!before(T.x, r), tall: r => before(T.x, r) === 'tall'});
       if (o.crests) for (const s of out.slice(n0)) s.crest = true; }      // (once a warden has fallen this wall is kept for the crests alone, R10 U8 2A)
     // the gallery's own: a tiered stand on its boards between its posts, back from its rail
@@ -94,14 +100,14 @@ export function spotsOf(L, objs, tier, o){ o = o || {}; const out = [], d = L.d,
     // down the middle: two lines either side of the aisle, cases on alternate rows with tiered stands, the shard case the
     // first on the east line once the guild has a shard
     const lc = [Math.min(...dc.map(q => q[0]).concat([mid])) - 2, mid + 2], order = [2, 3, 4, 1, 5], kindOf = k => k % 2 ? 'stand' : 'case', n = MIDDLE[Math.min(5, tier)], free = o.free || (() => true); let m = 0, sh = !!o.shards;
-    for (const k of order) for (const c of lc){ if (m >= n) break; const r = T.y + gh + k; if (r >= T.y + T.h - 1 || c <= T.x || c >= T.x + T.w - 1 || solidAt.has(r*W + c) || !free(r*W + c)) continue;
+    for (const k of order) for (const c of lc){ if (m >= n) break; const r = T.y + gh + k; if (r >= T.y + T.h - 1 || c <= T.x || c >= T.x + T.w - 1 || solidAt.has(r*W + c) || nearDoor.has(r*W + c) || !free(r*W + c)) continue;
       const kind = sh && c === lc[1] && kindOf(k) === 'case' ? 'shards' : kindOf(k); if (kind === 'shards') sh = false;
       out.push({where: 'hall', kind, x: c + .5, y: r + .5, lift: 0, hold: kind === 'shards' ? 1e6 : HOLDS[kind][Math.min(5, tier)], cells: [c, r], floor: true}); m++; }
     for (const s of out) if (s.where === 'hall') s.near = Math.hypot(s.x - door[0], s.y - (s.gallery ? door[1] + 3 : door[1])); }
   else if (o.rack) out.push(Object.assign({where: 'great', kind: 'rack', hold: 3, near: 0, floor: true}, o.rack));
   // the great hall's back walls (once it is no ruin), the hall of heroes' (once built), one board row high over the tables
   for (const [id, where, boards, pl] of [['great', 'great', [LIFT.great], [LIFT.great]], ['heroes', 'heroes', LIFT.heroes, [14, 26, 38]]]){ const G = R[id]; if (!G || G.state !== 'built' || (id === 'great' && cond < 1)) continue;
-    const door = doorOf(id), ok = (c, r) => { const q = decoAt.get(c + ',' + r); return !(q && KEEP.test(q.type)); }, row = G.y - 1, col = G.x - 1, o2 = {where, boards, plaqueLifts: pl, low: () => false, tall: () => false};
+    const door = doorOf(id), ok = (c, r) => { const q = decoAt.get(c + ',' + r); return wallOk(c, r) && !(q && KEEP.test(q.type)); }, row = G.y - 1, col = G.x - 1, o2 = {where, boards, plaqueLifts: pl, low: () => false, tall: () => false};
     const top = [], west = []; for (let c = G.x + 1; c < G.x + G.w - 1; c++) if (ok(c, row)) top.push(c); for (let r = G.y; r < G.y + G.h - 1; r++) if (ok(col, r)) west.push(r);
     const split = cs => { const runs = []; let cur = []; for (const c of cs){ if (cur.length && c !== cur[cur.length - 1] + 1){ runs.push(cur); cur = []; } cur.push(c); } if (cur.length) runs.push(cur); return runs; };
     const n0 = out.length; for (const run of split(top)) wallRun(out, run, c => [c + .5, G.y + .04], Object.assign({wall: 'T'}, o2)); for (const run of split(west)) wallRun(out, run, r => [G.x + .04, r + .5], Object.assign({wall: 'L'}, o2));
