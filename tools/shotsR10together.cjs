@@ -15,6 +15,7 @@ const OUT = process.argv[2] || '/tmp/shotsR10', PRE = process.argv[3] || 'tog', 
     q.hud.catchUp = null; g.realm.welcomed = true; g.realm.rank = 'S'; const E = EG.fixEnd(g); for (const [k] of EG.NEEDS) E.met[k] = 1; E.done = 1; FS.finaleSnap(g, {name: g.name}); FS.finaleSeen(g);
     g.clock = Math.max(g.clock || 0, 4*1200 + 1200*.55); U.unendingDay(g); q.setSpeed(0); Ri.rivalsHour(g);
     for (const z of g.realm.rivals.list){ z.rank = 'S'; for (const h of z.heroes) h.lv = 97; }
+    { const L3 = g.realm.rivals.list.filter(z => z.alive && z.banner); ['raider', 'trader', 'builder'].forEach((w, i) => { if (L3[i]) L3[i].style = w; }); }      // (the three plots a guild of each of three ways: each pavilion its own, view/propart.js)
     // two rivals' records, ours shared with one of them
     const L2 = g.realm.rivals.list.filter(z => z.alive && z.banner), UR = U.fixUnending(g).records; UR.spire['q' + L2[0].id] = {floor: 14, run: 14, day: 2, name: L2[0].name, with: [], sn: (g.themes || {}).n ?? null, sfloor: 14}; UR.roots['q' + L2[1].id] = {floor: 9, run: 9, day: 2, name: L2[1].name, with: [], sn: (g.themes || {}).n ?? null, sfloor: 9};
     U.fixUnending(g).party = {allies: [{id: L2[2].id, name: L2[2].name, heroes: []}]}; EP.fixEpics(g); HK.CLIMB.after(g, {id: C.climbId('spire')}, Object.assign({}, C.climbStages('spire', 1, 1)[0], {n: 6}), true); U.fixUnending(g).party = null;
@@ -27,7 +28,9 @@ const OUT = process.argv[2] || '/tmp/shotsR10', PRE = process.argv[3] || 'tog', 
   await shot('spire', `(() => { const q = window.__iq; q.hud.modal = {k: 'ranks', tab: 'spire'}; })()`);
   await shot('unending', `(() => { const q = window.__iq; q.hud.modal = {k: 'unending'}; })()`);
   await shot('foot', `(async () => { const q = window.__iq, U = await import('/src/sim/unending.js'); q.hud.modal = null; q.hud.open({k: 'town', place: U.FOOT_ID}); })()`, 600);
-  await p.evaluate(() => { const q = window.__iq; q.hud.modal = {k: 'town', place: 'unfoot'}; const L = q.town && q.town.L; if (L){ const P = (L.objs || []).filter(o => o.climber != null); if (P[0]){ q.town.cam = [P[0].x - 2, P[0].y - 2]; q.zoom(1.4, 'town'); } } });
+  await p.evaluate(() => { const q = window.__iq; q.hud.modal = {k: 'town', place: 'unfoot'}; const L = q.town && q.town.L; if (L){ const P = (L.objs || []).filter(o => o.climber != null); if (P[0]){ q.town.cam = [P[0].x - 2, P[0].y - 2]; q.zoom(1.4, 'town'); } window.__plots = P.map(o => [o.x, o.y]); } });
   await shot('plots', `(() => {})()`, 400);
+  await shot('plots-all', `(() => { const q = window.__iq, P = window.__plots || []; if (P.length){ const x = P.reduce((a, p) => a + p[0], 0)/P.length, y = P.reduce((a, p) => a + p[1], 0)/P.length; q.town.cam = [x, y]; q.zoom(1, 'town'); } })()`, 600);
+  for (let i = 0; i < 3; i++) await shot('plot' + i, `(() => { const q = window.__iq, P = window.__plots || []; if (P[${i}]){ q.town.cam = [P[${i}][0] + 1, P[${i}][1] + 1]; q.zoom(2, 'town'); } })()`, 500);
   if (errs.length) console.log('ERRORS\n' + errs.slice(0, 8).join('\n')); else console.log('shots ok'); await b.close();
 })();

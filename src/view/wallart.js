@@ -182,9 +182,29 @@ function paint(S, style, pc, pr, h, dress, fx, flat){
       if (mod(F.u + off, 13) === 2 && Math.floor(hv) === 2) i0 = 4;      // a nail
       if ((nz(F.u, Math.floor(F.v)*2, 59) > .72)) i0 += 1;      // the grain darker in streaks
       col = tone(i0);
+    } else if (S.ossuary && F.v >= 7 && F.v < h - 3){      // an ossuary (the Bone Orchards, R10): long bones stacked end-on in staggered rows, a row of
+      // skulls every so often, each its own width and tone; the gaps a bone's own shade, never a dark hole, so it never reads as a checker in poor light
+      const z = F.v - 7, cyc = Math.floor(z/17), w0 = z - cyc*17, skull = w0 >= 6 && w0 < 11, rowTop = cyc*17 + (skull ? 11 : w0 < 6 ? Math.floor(w0/3)*3 + 3 : 11 + Math.floor((w0 - 11)/3)*3 + 3);
+      const ly = Math.floor(rowTop - z - .01), BONE = [[236, 226, 200], [214, 202, 174], [186, 172, 144], [150, 136, 112], [112, 100, 82]], GAP = [104, 92, 76];
+      if (skull){ const row = cyc*7 + 3, uu = mod(F.u + Math.floor(hh(row, F.f === 'L' ? 1 : 2, 211, 3)*7), 400); let a0 = 0, sw = 6, cell = 0; for (;;){ sw = 6 + (hh(cell, row, 213, 1) < .35 ? 1 : 0); if (a0 + sw > uu || cell > 80) break; a0 += sw; cell++; } const lx = uu - a0, t = hh(cell, row, 215, 1);
+        const M = ['.###.', '#####', '#o#o#', '##.##', '.#.#.'], ch2 = lx < 5 ? M[Math.min(4, ly)][lx] : '.';      /* (a skull's gap the bone shade below) */
+        if (t < .2){ const kx = mod(uu, 3), ky = mod(ly, 3); col = kx === 2 || ky === 2 ? GAP : BONE[1 + (kx + ky > 1 ? 1 : 0) + (hh(cell, ly, 217, 1) < .3 ? 1 : 0)]; }      // (now and then a skull gone, its place packed with bones)
+        else if (ch2 === '#'){ let i0 = (t < .45 ? 0 : t < .8 ? 1 : 2) + (lx > 2 ? 1 : 0) + (ly > 2 ? 1 : 0); if (ly === 0 && lx < 3) i0 -= 1; col = BONE[Math.max(0, Math.min(4, i0))]; }
+        else if (ch2 === 'o') col = mix(GAP, [60, 52, 44], .45); else col = mix(GAP, BONE[3], ly === 4 ? .5 : .25); }
+      else { const row = Math.floor(rowTop/3) + cyc*31, uu = F.u + Math.floor(hh(row, F.f === 'L' ? 1 : 2, 219, 5)*11);
+        if (hh(row, 3, 243, 1) < .45){      // long bones laid lengthwise: a shaft between two knuckled ends, each its own length
+          let a0 = 0, L = 0, i = 0; for (;;){ L = 8 + Math.floor(hh(i, row, 245, 1)*7); if (a0 + L > mod(uu, 400) || i > 80) break; a0 += L; i++; } const a = mod(uu, 400) - a0, t = hh(i, row, 247, 1);
+          const end = a < 2 || a > L - 3, gap = a === L - 1; col = gap ? GAP : end ? BONE[Math.max(0, Math.min(4, (t < .5 ? 0 : 1) + ly))] : ly === 1 ? BONE[(t < .5 ? 1 : 2)] : ly === 0 ? BONE[t < .5 ? 2 : 3] : mix(GAP, BONE[3], .5); }
+        else { let a0 = 0, Wd = 3, i = 0; for (;;){ Wd = 3 + (hh(i, row, 249, 1) < .4 ? 1 : 0); if (a0 + Wd > mod(uu, 400) || i > 140) break; a0 += Wd; i++; } const kx = mod(uu, 400) - a0, t = hh(i, row, 221, 1);      // bones end-on: round knuckles, a little gap between
+          if (kx === Wd - 1 || (ly === 2 && (kx === 0 || kx === Wd - 2))) col = mix(GAP, BONE[3], .45); else { let i0 = (t < .35 ? 0 : t < .75 ? 1 : 2) + (kx > 1 ? 1 : 0) + (ly > 1 ? 1 : 0); col = BONE[Math.max(0, Math.min(4, i0))]; } } }
+      if (F.f === 'R') col = mix(col, [70, 62, 56], .22);
     } else {      // coursed stone
       const st = stoneAt(F.f, F.u, F.v), joint = st.cv < 1 || st.a === 0;
-      if (joint){ col = MORT; if (st.cv < 1 && st.a > 0 && F.f === 'L' && hh(st.id, 3, 61, 1) < .2) col = mix(MORT, R[3], .35); }      // a joint, recessed; now and then lime left in it
+      const topC = F.v >= h - 2*S.ch, gone = S.breach && st.course > 1 && (topC ? F.v - st.cv + S.ch > h - .5 || hh(st.id, 9, 223, style.length) < S.breach*5 : hh(st.id, 9, 223, style.length) < S.breach);      /* (more gone near the top: its line broken against the sky) */      // (the Shattered Sky: a block fallen out of the wall, the sky through it)
+      if (gone){ const sk = F.v/h; col = st.cv > S.ch - 1.6 ? R[4] : st.a < 2 ? R[1] : st.b < 1 ? R[3] : nz(F.u*2, Math.floor(F.v)*3, 225) > .7 ? [236, 240, 246] : mix([186, 206, 232], [138, 168, 210], sk); }      // the soffit in shadow, the reveal lit, the far sky through it
+      else if (joint){ col = MORT; if (st.cv < 1 && st.a > 0 && F.f === 'L' && hh(st.id, 3, 61, 1) < .2) col = mix(MORT, R[3], .35);      // a joint, recessed; now and then lime left in it
+        if (S.snowjoint && st.cv < 1 && st.a > 0 && hh(st.id, 4, 227, 1) < S.snowjoint) col = F.f === 'L' ? [238, 244, 252] : [200, 214, 232];      // snow lodged along a course (the Frozen Heights)
+        if (S.cramps && st.a === 0 && Math.abs(st.cv - S.ch/2) < 1 && hh(st.id, 7, 229, 1) < S.cramps) col = st.cv > S.ch/2 ? [118, 120, 130] : [66, 68, 78]; }      // an iron cramp across a joint (the Shattered Sky: the wall chained together)
       else {
         const t = hh(st.id, F.f === 'L' ? 1 : 2, 63, style.length); let i0 = base + (t < .28 ? -1 : t > .78 ? 1 : 0);
         const topRow = st.cv > S.ch - 1.3, foot = st.cv < 2, right = st.b === 0, left = st.a === 1;
@@ -197,6 +217,8 @@ function paint(S, style, pc, pr, h, dress, fx, flat){
         if (chip && ((st.a <= 2 && st.cv > S.ch - 2.3) || (st.b <= 1 && st.cv < 2.2 && hh(st.id, 6, 69, 1) < .5))){ col = mix(MORT, R[3], .3); }
         else { const n = nz(F.u + (st.id & 3)*5, Math.floor(F.v), 71); if (n > .8 && !topRow) i0 -= 1; else if (n < .16) i0 += 1;      // a little relief over the face of the stone, in broad patches
           col = tone(Math.round(i0)); }
+        if (S.cramps && Math.abs(st.cv - S.ch/2) < 1){ const cid = st.a <= 3 ? st.id : st.b <= 2 ? st.id + 1 : -1;      // the cramp's iron bar either side of its joint, lit along its top, a rivet at each end
+          if (cid >= 0 && hh(cid, 7, 229, 1) < S.cramps){ const up = st.cv > S.ch/2, rivet = st.a === 3 || st.b === 2; col = rivet ? (up ? [176, 178, 186] : [92, 94, 102]) : up ? [118, 120, 130] : [66, 68, 78]; } }
       }
     }
     // the coping's lip throws its shadow on the face's top rows; the wall darkens towards its foot
@@ -261,6 +283,13 @@ function paint(S, style, pc, pr, h, dress, fx, flat){
     if (S.tide) for (let x = 0; x < W; x++){ const y = foot(x) - 6; tint(x, y, [140, 150, 110], .45); for (let d = 1; d < 6; d++) tint(x, y + d, [34, 48, 30], .28); }
     // rime on the lip and icicles under it
     if (S.rime){ for (let x = 0; x < W; x++){ const y = topY(x); tint(x, y, [255, 255, 255], .8); if (hh(x, dress, 191, 1) < .3) for (let d = 1; d < 2 + Math.floor(hh(x, 2, 193, dress)*5); d++) tint(x, y + d, [240, 250, 255], .75 - d*.1); } }
+    // the Frozen Heights: falls of ice frozen down the masonry from the coping, each its own width and length, clear at the
+    // middle, a bright lit edge and a cold blue shadowed one, the stone showing through; a drift banked at the foot
+    if (S.icefall){ const n = 1 + Math.floor(hh(dress, 11, 231, sd)*3);
+      for (let k = 0; k < n; k++){ const x0 = 2 + Math.floor(hh(k, dress, 233, sd)*26), w = 4 + Math.floor(hh(k, dress, 235, sd)*5), L = Math.round(h*(.35 + hh(k, dress, 237, sd)*.55));
+        for (let x = x0; x < x0 + w && x < W; x++){ const e = (x - x0)/(w - 1 || 1), len = L*(1 - .35*Math.abs(e - .4)) - (hh(x, k, 239, dress) < .3 ? 3 : 0), y0 = topY(x);
+          for (let d = 0; d < len; d++){ const y = y0 + d; if (!ON(x, y)) continue; const tip = d > len - 3, c = e < .25 ? [246, 252, 255] : e > .75 ? [128, 168, 212] : [196, 224, 250]; tint(x, y, c, tip ? .5 : e < .25 || e > .75 ? .85 : .62); } } }
+      for (let x = 0; x < W; x++){ const dh = 2 + Math.round(nz(x + dress*32, 3, 241)*4), f0 = foot(x); for (let d = 1; d <= dh; d++){ const y = f0 - d; if (ON(x, y)) tint(x, y, d === dh ? [255, 255, 255] : x < 16 ? [232, 242, 252] : [196, 212, 234], .9); } } }
     // a glaze of ice over carved stone (the ice-locked city, M6.8): paler and bluer, a bright run down each block's lit edge
     if (S.glaze){ for (const [x, y, F] of faces) tint(x, y, [214, 238, 255], S.glaze*(F.f === 'L' ? 1 : .6)); for (let y = TOP; y < H; y++){ if (ON(14, y)) tint(14, y, [255, 255, 255], .35); } }
     // the floor's grime at the foot, a step up the wall

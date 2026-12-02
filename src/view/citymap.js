@@ -268,7 +268,9 @@ export function buildCity(placeId, works){ const g = buildCitySteps(placeId, wor
    climb in the waiting room, then the greatest guilds; each with its colours and emblem */
 export function footClimbers(g){ const R = g && g.realm, U = R && R.unending, L = ((R && R.rivals) || {}).list || []; if (!U) return [];
   const best = q => Math.max(0, ...['spire', 'roots'].map(w => (((U.records || {})[w] || {})['q' + q.id] || {}).floor || 0)), room = new Set((((R.together || {}).room) || []).filter(z => z.k === 'climb').flatMap(z => [z.host, z.partner, ...(z.guests || []).map(x => x.id)]));
-  return L.filter(q => q.alive && !q.cult && q.banner).sort((a, b) => best(b) - best(a) || room.has(b.id) - room.has(a.id) || (b.renown || 0) - (a.renown || 0) || a.id - b.id).slice(0, 3).map(q => ({id: q.id, name: q.name, cols: q.banner.cols, em: q.banner.charge || 'quill'})); }
+  return L.filter(q => q.alive && !q.cult && q.banner).sort((a, b) => best(b) - best(a) || room.has(b.id) - room.has(a.id) || (b.renown || 0) - (a.renown || 0) || a.id - b.id).slice(0, 3).map(q => ({id: q.id, name: q.name, cols: q.banner.cols, em: q.banner.charge || 'quill', tent: FOOT_TENTS[q.style] || 'pavilion'})); }
+/* each guild's pavilion by its ways (sim/rivalhall.js WAYS; view/propart.js): a raiders' longtent, a merchants' marquee, a builders' lodge-tent, the glory-seekers' great round pavilion */
+const FOOT_TENTS = {raider: 'raidtent', trader: 'tradetent', builder: 'buildtent', glory: 'pavilion'};
 export function* buildCitySteps(placeId, works){
   const P = placeById(placeId) || HIDDEN_PLACES.find(q => q.id === placeId) || NORTH_PLACES.find(q => q.id === placeId) || placeById('town'), kind = P.kind,      /* (a place kept back until reached, iq-m5-187: laid out the same for the tools and the realm map) */ BIG = metroOf(P), N = PLACE_SIZE[P.id] || SIZE[kind] || 60, r = rng(hashSeed('city', P.id)), wkey = worksKey(works || []);
   let W = N, H = N;      // (let: the place may grow a quarter at an edge, growTown below)
@@ -2828,7 +2830,8 @@ export class CityMap {
   visitors(g, E){
     const RV = g.realm && g.realm.rivals; if (!RV) return [];
     const day = Math.floor((g.clock || 0) / DAY), h = (a, b) => ((a * 2654435761 + b * 40503 + this.place.length*977) >>> 0) % 1000;
-    const qs = E ? RV.list.filter(q => q.alive && E.guests.includes(q.id)) : RV.list.filter(q => q.alive && !q.trip && h(day, q.id) < (this.P.kind === 'capital' ? 260 : this.P.kind === 'village' ? 60 : 140)).slice(0, this.P.kind === 'capital' ? 6 : 3);
+    const FC = this.P.foot ? new Set(footClimbers(g).map(c => c.id)) : null;      // (at the Foot of the Unending: the guilds whose pavilions stand there, R10 U6)
+    const qs = E ? RV.list.filter(q => q.alive && E.guests.includes(q.id)) : FC ? RV.list.filter(q => FC.has(q.id)) : RV.list.filter(q => q.alive && !q.trip && h(day, q.id) < (this.P.kind === 'capital' ? 260 : this.P.kind === 'village' ? 60 : 140)).slice(0, this.P.kind === 'capital' ? 6 : 3);
     const out = []; for (const q of qs) for (const hh of (q.heroes || []).slice(0, E ? 3 : 2)) if (hh.name) out.push({q, h: hh});
     return out.slice(0, E ? 14 : 8);
   }
@@ -3319,7 +3322,7 @@ export class CityMap {
       const look = this.thingLook(o, season);      // (the season's; the Cinder Reach's things in its dark stone, iq-m5-085; a lamp put out by day, an oven cold at night: view/propart.js unlit, iq-m5-086)
       if (!artReady(o.type, o.v, cond, look) && performance.now() - t0 > budget + 3){ this.skipped = true; continue; }
       if (cond) burning.push({x: o.x + o.w/2, y: o.y + o.h/2, k: 'stall', ph: (o.x*7 + o.y*13) % 97/97});
-      const B0 = art(o.type, o.v, cond, look), CQ = o.climber != null && g ? footClimbers(g)[o.climber] : null, B = o.guild && g && !cond ? guildPole(B0, heraldryOf(g), guildCols(g)) : CQ ? (o.type === 'pavilion' ? liveryCloth(B0, CQ.cols) : guildPole(B0, {div: 'plain', em: CQ.em}, CQ.cols)) : B0;      // (a great work's pole flies the guild's banner, iq-m5-341; the Foot's plots a climbing guild's, R10 U6)
+      const CQ = o.climber != null && g ? footClimbers(g)[o.climber] : null, B0 = art(CQ && o.type === 'pavilion' ? CQ.tent : o.type, o.v, cond, look), B = o.guild && g && !cond ? guildPole(B0, heraldryOf(g), guildCols(g)) : CQ ? (o.type === 'pavilion' ? liveryCloth(B0, CQ.cols) : guildPole(B0, {div: 'plain', em: CQ.em}, CQ.cols)) : B0;      // (a great work's pole flies the guild's banner, iq-m5-341; the Foot's plots a climbing guild's, R10 U6)
       buildings.push({x: o.x, y: o.y, B, a: 1, birds: cond ? 0 : o.birds || 0, baked: !o.in && !o.from && !cond && !sea && !o.guild && o.climber == null, bob: floats.has(o) ? o : null}); }      // (bob: a boat afloat rides the water, view/waterlap.js boatBob, iq-m5-209)
     // the goods on show (iq-m5-143): on the stands of an open shop, and out in front of its door on a market day
     const showDraws = this.showGoods(g, near);

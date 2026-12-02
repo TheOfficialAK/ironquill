@@ -69,6 +69,15 @@ async function quests(M){ const out = [], e = (m, w) => out.push(F('error', A0, 
     if (!(g2.heroes['Test Squad'].asc || {}).done) e('a hero outside the Company never settled their own quest in sixty days.', 'src/sim/ownquest.js squadOwnDay');
     else { A.ascHour(g2); if (A.rankOf(g2.heroes['Test Squad']) < 1) e('a hero who settled their own quest on their own is not Ascension I.'); }
     if ((g2.heroes.Brann.asc || {}).done) e('a founder\'s quest was settled without the Company.'); }
+  // AS4 and AS7: past the old ending, beyond the Hoarfast in Deepwinter at rank S and down into a mythic deep once Grade IX or X opens; latched once begun
+  { const g3 = M.G.newGuild(); g3.realm = g3.realm || {}; g3.realm.feed = []; for (const nm of Object.keys(g3.heroes)) g3.heroes[nm].asc = {at: 1, rank: 0, marks: []};
+    const st = nm => { const P = EP.EPICS['own:' + nm]; return P ? P.stages.filter(S => ['last', 'deep', 'master'].includes(S.id)) : []; };
+    O.registerOwn(g3); if (st('Brann').some(S => S.beyond || S.mythic || S.grade)) e('a quest goes past its old ending before rank S and the mythic grades.', 'src/sim/ownquest.js endingOf');
+    g3.realm.rank = 'S'; g3.clock = (10*28 + 3)*(await imp("src/sim/realm.js")).DAY; O.registerOwn(g3); if (!Object.keys(g3.heroes).some(nm => st(nm).some(S => S.beyond))) e('no quest that ends in the Hoarfast takes its last hearth beyond it in Deepwinter at rank S.', 'src/sim/ownquest.js BEYOND');
+    g3.realm.sites = {ash: {clears: 1}}; O.registerOwn(g3); for (const nm of Object.keys(g3.heroes)){ const D = st(nm).find(S => S.id === 'deep'); if (!D || D.grade !== 9 || !O.MYTH_AT[D.mythic]) e(`${nm}'s quest does not end in a Grade IX deep once the mythic grades open.`, 'src/sim/ownquest.js mythFor'); }
+    g3.realm.mythicIX = 3; O.registerOwn(g3); if (!Object.keys(g3.heroes).some(nm => (st(nm).find(S => S.id === 'deep') || {}).grade === 10)) e('no quest ends in a Grade X deep once Grade X opens.', 'src/sim/ownquest.js MYTH');
+    const E = EP.fixEpics(g3); E.on = {id: 'own:Brann', si: 0}; O.registerOwn(g3); const was = JSON.stringify(st('Brann')); g3.clock = 3*(await imp("src/sim/realm.js")).DAY; g3.realm.mythicIX = 0; g3.realm.sites = {}; O.registerOwn(g3);
+    if (JSON.stringify(st('Brann')) !== was) e('a quest under way changes its ending under it.', 'src/sim/ownquest.js endingOf latch'); E.on = null; }
   return {out, n}; }
 export async function data(){ const M = await mods(), out = judge(M, M.A.ascHour), Q = await quests(M); out.push(...Q.out);
   return out.length ? out : [F('note', A0, `the nine steps from I to X cost ${M.A.ascTotal().toLocaleString('en-GB')} XP as levels 1 to 100 did; ${Object.keys(M.A.MARKS).length} marks, half a perk each; read from banked XP once the quest is done; ${Q.n} heroes' own quests drawn and whole.`, 'src/sim/ascension.js')]; }

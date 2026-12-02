@@ -2405,6 +2405,49 @@ export const MODELS = {
     s.push(cyl(c, c, .04, Hr - 2, Hr + 12, 'oak'), sph(c, c, Hr + 13, 1.6, 'gold'), obox([c + .2, c, Hr + 9], [1, 0, 0], [0, 1, 0], [0, 0, 1], .2*K, .3, 2.2, 'red'));
     for (let k = 0; k < 8; k++){ const a = (k + .5)/8*Math.PI*2; if (Math.sin(a) > .85) continue; s.push(rod([c + Math.cos(a)*(R + .05), c + Math.sin(a)*(R + .05), Hw - 2], [c + Math.cos(a)*2.46, c + Math.sin(a)*2.46, 0], .35, 'rope', {noLine: true}), box(c + Math.cos(a)*2.46 - .03, c + Math.sin(a)*2.46 - .03, 0, c + Math.cos(a)*2.46 + .03, c + Math.sin(a)*2.46 + .03, 3, 'oak', {noLine: true})); }
     return {w: 5, h: 5, solids: s}; },
+  /* the other guilds' pavilions at the Foot of the Unending (R10 U6), each by the guild's ways (sim/rivalhall.js WAYS),
+     on the great pavilion's plot (5x5), its red cloth and gold laid again in that guild's livery (view/bannerart.js
+     liveryCloth). A raiders' longtent: low hide walls under a long ridged roof, crossed poles at both ends carved into
+     beasts' heads, round shields hung along its side, a spoil-pole with a skull by its door and a ring of stones for a fire */
+  raidtent: (v) => { const s = [], alt = v % 2;
+    s.push(box(.5, 1.3, 0, 4.5, 3.7, 11, 'leather'), gable(.3, 1.1, 4.7, 3.9, 10, 46, 'x', 'red'), gable(.28, 2.32, 4.72, 2.68, 41, 48, 'x', 'leather', {noLine: true}));
+    s.push(box(4.5, 2.15, 0, 4.58, 2.85, 26, 'soot', {noLine: true}), rod([4.62, 2.1, 1], [4.66, 2.25, 26], 1.6, 'leather', {noLine: true}));      // the door in its gable, a flap thrown back
+    for (const x of [.22, 4.78]){ s.push(rod([x, 1.8, 0], [x, 2.95, 60], 1.3, 'oak'), rod([x, 3.2, 0], [x, 2.05, 60], 1.3, 'oak'));
+      s.push(ell(x, 2.98, 62, .07, .14, 3, 'oak'), ell(x, 2.02, 62, .07, .14, 3, 'oak'), sph(x, 3.08, 62, 1.1, 'gold', {noLine: true}), sph(x, 1.92, 62, 1.1, 'gold', {noLine: true})); }      // the poles' heads carved as beasts, eyes in gold
+    for (let k = 0; k < 4; k++){ const x = .95 + k*.95 + (alt ? .2 : 0); s.push(ell(x, 3.76, 17, .3, .05, 6.5, k % 2 ? 'red' : 'oak'), ell(x, 3.79, 17, .22, .04, 4.6, k % 2 ? 'gold' : 'leather', {noLine: true}), sph(x, 3.84, 17, 1.4, 'iron')); }      // shields along its side, rim, face and boss
+    s.push(rod([4.75, 4.35, 0], [4.75, 4.35, 46], .9, 'oak'), rod([4.45, 4.35, 40], [5.05, 4.35, 40], .7, 'oak'), sph(4.75, 4.35, 48, 2.6, 'pale'), box(4.62, 4.3, 26, 4.88, 4.4, 39, 'leather', {noLine: true}));      // the spoil-pole: a skull, a pelt on its crossbar
+    for (let k = 0; k < 7; k++){ const a = k/7*Math.PI*2; s.push(sph(3.4 + Math.cos(a)*.42, 4.45 + Math.sin(a)*.3, 1.4, 1.8, 'dark')); } s.push(rod([3.1, 4.4, 1.5], [3.7, 4.5, 2], 1.1, 'char', {noLine: true}), rod([3.4, 4.2, 1.5], [3.45, 4.7, 2.2], 1.1, 'char', {noLine: true}));      // the fire's ring of stones and its burnt logs
+    for (const [x, y] of [[1.2, 1.3], [2.5, 1.3], [3.8, 1.3], [1.2, 3.7], [2.5, 3.7], [3.8, 3.7]]){ const o = y < 2 ? -.55 : .55; s.push(rod([x, y, 10], [x, y + o, 0], .35, 'rope', {noLine: true})); }
+    return {w: 5, h: 5, solids: s}; },
+  /* a merchants' marquee: a square tent of striped panels under a pyramid roof with a gold finial and a pennant, a scalloped
+     valance at its eaves, an awning on two poles over a trading counter with its bales and a pair of scales */
+  tradetent: (v) => { const s = [], x0 = .6, y0 = .5, x1 = 4.1, y1 = 4.0, cx = (x0 + x1)/2, cy = (y0 + y1)/2, Hw = 26, Hr = 62, alt = v % 2;
+    s.push(box(x0, y0, 0, x1, y1, Hw, 'canvas'));
+    for (let i = 0; i < 7; i++){ const m = (i + alt) % 2 ? 'red' : 'canvas'; s.push(box(x0 + i*(x1 - x0)/7, y1 - .02, 0, x0 + (i + 1)*(x1 - x0)/7, y1 + .02, Hw, m, {noLine: true}), box(x1 - .02, y0 + i*(y1 - y0)/7, 0, x1 + .02, y0 + (i + 1)*(y1 - y0)/7, Hw, m, {noLine: true})); }      // its panels striped
+    { const hx = (x1 - x0)/2*K + 4, hy = (y1 - y0)/2*K + 4, rs = Hr - Hw, X = cx*K, Y = cy*K, nx = norm3([rs, 0, hx]), ny = norm3([0, rs, hy]);      // the pyramid roof, a little over the walls
+      s.push(polyOf([[0, 0, -1, -(Hw - 2)], [nx[0], 0, nx[2], nx[0]*X + nx[2]*Hr], [-nx[0], 0, nx[2], -nx[0]*X + nx[2]*Hr], [0, ny[1], ny[2], ny[1]*Y + ny[2]*Hr], [0, -ny[1], ny[2], -ny[1]*Y + ny[2]*Hr]], [x0 - .3, y0 - .3, Hw - 2, x1 + .3, y1 + .3, Hr], 'red')); }
+    for (let i = 0; i < 9; i++){ const t = (i + .5)/9; s.push(sph(x0 + t*(x1 - x0), y1 + .2, Hw - 3, 2.2, 'gold', {noLine: true}), sph(x1 + .2, y0 + t*(y1 - y0), Hw - 3, 2.2, 'gold', {noLine: true})); }      // the valance's scallops
+    s.push(rod([cx, cy, Hr - 2], [cx, cy, Hr + 12], 1, 'oak'), sph(cx, cy, Hr + 13, 2, 'gold'), obox([cx + .25, cy, Hr + 9], [1, 0, 0], [0, 1, 0], [0, 0, 1], .26*K, .3, 2.4, 'gold'));
+    s.push(pent(1.0, y1, 3.7, 4.85, Hw - 2, 18, 'y', 'red'), rod([1.08, 4.8, 0], [1.08, 4.8, 18], 1, 'oak'), rod([3.62, 4.8, 0], [3.62, 4.8, 18], 1, 'oak'));      // the awning on its poles
+    s.push(box(1.4, 4.15, 0, 3.3, 4.55, 11, 'wood'), box(1.5, 4.2, 11, 2.1, 4.5, 17, 'burlap'), box(2.15, 4.2, 11, 2.55, 4.5, 15, 'sackcloth'), rod([2.95, 4.35, 11], [2.95, 4.35, 19], .6, 'brass'), rod([2.7, 4.35, 19], [3.2, 4.35, 19], .5, 'brass'), cone(2.72, 4.35, .1, .06, 14, 15.5, 'brass'), cone(3.18, 4.35, .1, .06, 14.5, 16, 'brass'));      // the counter: bales, a sack, the scales
+    s.push(box(1.7, y1 - .04, 0, 2.6, y1 + .05, 22, 'soot', {noLine: true}));      // its door behind the counter
+    for (const [x, y, dx, dy] of [[x0, y0, -.5, -.3], [x1, y0, .4, -.4], [x0, y1, -.5, .2]]) s.push(rod([x, y, Hw], [x + dx, y + dy, 0], .35, 'rope', {noLine: true}));
+    return {w: 5, h: 5, solids: s}; },
+  /* a builders' lodge-tent: canvas walls on a squared timber frame (corner posts, plates, braces), a ridged roof running to
+     the front over a porch on posts and a lintel, a plank floor before it, and the craft at its door: sawn timber stacked
+     on bearers and a mason's banker with a block half dressed */
+  buildtent: (v) => { const s = [], alt = v % 2;
+    s.push(box(.75, .7, 0, 4.25, 4.1, 26, 'canvas'), gable(.55, .5, 4.45, 4.3, 25, 56, 'y', 'red'), gable(1.25, 4.05, 3.75, 4.95, 24, 44, 'y', 'red'));
+    for (const [x, y] of [[.75, .7], [4.25, .7], [.75, 4.1], [4.25, 4.1], [1.3, 4.9], [3.7, 4.9]]) s.push(box(x - .07, y - .07, 0, x + .07, y + .07, x > 1 && x < 4 ? 24 : 27, 'oak'));      // posts at its corners and the porch's
+    s.push(box(.68, 4.04, 24, 4.32, 4.16, 27, 'oak'), box(4.18, .64, 24, 4.32, 4.16, 27, 'oak'), box(1.22, 4.86, 21, 3.78, 4.96, 24, 'oak'));      // the plates and the porch's lintel
+    for (const x of [1.3, 3.7]) s.push(rod([x, 4.9, 15], [x + (x < 2 ? .45 : -.45), 4.9, 22], .7, 'oak'));      // the lintel's braces
+    for (const y of [1.4, 2.4, 3.4]) s.push(rod([4.27, y - .35, 2], [4.27, y + .35, 22], .6, 'oak', {noLine: true}));      // the frame's braces on its side
+    s.push(box(1.0, 4.12, 0, 4.0, 4.98, 2, 'newwood'), box(2.05, 4.08, 0, 2.95, 4.13, 21, 'soot', {noLine: true}));      // the plank floor; its door
+    for (let k = 0; k < 4; k++) s.push(box(4.5, .9 + k*.18, 1.5 + (k % 2)*3, 4.95, 1.05 + k*.18, 4.5 + (k % 2)*3, 'newwood'));      // sawn timber on its bearers
+    s.push(box(4.42, .85, 0, 4.5, 1.7, 1.6, 'oak'), box(4.92, .85, 0, 5, 1.7, 1.6, 'oak'));
+    s.push(box(.1, 2.6 + (alt ? .3 : 0), 0, .55, 3.1 + (alt ? .3 : 0), 12, 'stone'), box(.14, 2.68 + (alt ? .3 : 0), 12, .5, 3.0 + (alt ? .3 : 0), 18, 'pale'), rod([.2, 3.2 + (alt ? .3 : 0), 18], [.42, 3.25 + (alt ? .3 : 0), 19], .6, 'iron'));      // the banker, a block on it, a chisel
+    for (const [x, y, dx, dy] of [[.75, 1.3, -.5, 0], [.75, 3.2, -.5, 0], [4.25, 1.3, .5, 0]]) s.push(rod([x, y, 26], [x + dx, y + dy, 0], .35, 'rope', {noLine: true}));
+    return {w: 5, h: 5, solids: s}; },
   // (iq-m5-323b, the user: "the size of the land and tents should be realistically proportional to the hero size") a
   // wall tent for the forward camp (2x3): canvas walls a little over half a person high under a ridge roof about a person
   // and a half at the ridge, its door in the gable end to the front (+y), poles out at both ends, guy ropes to pegs; its

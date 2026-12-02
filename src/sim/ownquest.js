@@ -12,7 +12,8 @@ import { OWN } from './ownhook.js';
 import { pastOf, PAST_TABLES } from './newtalk.js';
 import { NORTH_SET } from './northdungeons.js';
 import { hashSeed, rng } from './rng.js';
-import { dayNo } from './realm.js';
+import { dayNo, mythicTop, rankIndex } from './realm.js';
+import { dateOf } from './calendar.js';
 
 /* the homes in sim/newtalk.js's HOME, as places (Nowhere: Greywater) */
 const HOME_PLACE = ['millbrook', 'saltmere', 'thornby', 'fenwick', 'cinderhold', 'highmoor', 'gullhaven', 'coldwater', 'reedmarsh', 'ashby', 'town', 'town'];
@@ -62,10 +63,30 @@ export const FOUNDER_OWN = {
   Odrin: {thread: 'teacher', home: 'highmoor', end: 'rimesealed', say: 'The college threw me out for asking about a city under the ice. I was right. I would like very much to be proven right, in person, with friends.', find: 'The college\'s sealed shelf, opened at last: a treatise on the Rime-sealed City, half of it missing.', keeper: 'the librarian who once hid Odrin\'s notes', master: ['the Frozen Archon', 'the city\'s last scholar'], epithet: 'who read the ice'},
   Brynja: {thread: 'fear', home: 'coldwater', end: 'hungerhowe', say: 'There is one thing I have never fought, because I was a child when it came and I ran. It still walks on the tundra. I am done running.', find: 'Her aunt\'s house in the hills, and the scratches on the door that never healed.', keeper: 'her aunt, older now, and not surprised', master: ['the Hunger that Walked', 'the thing from the door'], epithet: 'who stopped running'}};
 
+/* AS4: beyond the Hoarfast. A thread that ends in the Hoarfast leads past it in the Long Night: begun at rank S in
+   Deepwinter, the last hearth before the end is one of Beyond the Hoarfast's havens (sim/epic.js hoarfast), by thread */
+export const BEYOND = {teacher: 'runestone', fear: 'runestone', scar: 'frozenship', home: 'whalebone', debt: 'frozenship', friend: 'whalebone'};
+const HAVEN = {whalebone: {name: 'The whalebone shelter', keeper: {name: 'Sif Hroasdottir', look: 'tf_woman_b', what: 'the jarl\'s daughter, who keeps the shelter\'s stove'}, words: 'Out past the Hoarfast in the Long Night by dog-sled, to a shelter of whale ribs and snow blocks, the last warm place before {end}.'},
+  runestone: {name: 'The rune-carvers\' last stone', keeper: null, words: 'The rune-carvers\' last stone out on the ice, its letters warning the reader to turn back, and {hero} reading them aloud before the camp is made in its lee.'},
+  frozenship: {name: 'The ship in the ice', keeper: null, words: 'A ship frozen into the ice sheet a hundred years ago, its hold dry and its stove still able to burn, the last shelter before {end}.'}};
+export const beyondNow = g => rankIndex((g.realm && g.realm.rank) || 'F') >= rankIndex('S') && dateOf(dayNo(g)).name === 'Deepwinter';
+/* AS7: mythic endings. Once the mythic grades are open the thread runs past the old ending to a mythic dungeon (the north
+   design's Grade IX and X, sim/northdungeons.js), where the quest's last deep and its master are fought at that grade */
+export const MYTH = {hoarfast: {teacher: ['starwell', 'worldsedge'], friend: ['skystair', 'worldsedge'], fear: ['heartofice', 'worldsedge'], scar: ['heartofice'], home: ['heartofice'], debt: ['heartofice']},
+  skerry: {teacher: ['deepship'], friend: ['deepship'], fear: ['deepship'], scar: ['heartwood'], home: ['deepship'], debt: ['deepship']}};
+export const MYTH_AT = {heartofice: {name: 'the Heart of the Ice', grade: 9, level: 97}, worldsedge: {name: 'the World\'s Edge', grade: 10, level: 100}, deepship: {name: 'the Deep Ship', grade: 9, level: 98}, starwell: {name: 'the Starwell', grade: 9, level: 95}, skystair: {name: 'the Sky Stair', grade: 9, level: 94}, heartwood: {name: 'the Heartwood', grade: 9, level: 96}};
+export function mythFor(g, end, thread){ const top = mythicTop(g); if (top < 9) return null; const L = ((MYTH[(ENDS[end] || {}).region] || {})[thread]) || null; if (!L) return null;
+  return top >= 10 && L[1] ? L[1] : L[0]; }
+/* what a quest's ending is now: latched the day it is under way (so the epic's stages never change under it), else as it would be begun today */
+function endingOf(g, n, end, thread){ const q = g.heroes[n].asc.q, E = g.realm && g.realm.epics, on = !!(E && E.on && E.on.id === 'own:' + n);
+  const beyond = ENDS[end] && ENDS[end].region === 'hoarfast' && beyondNow(g) ? BEYOND[thread] || null : null, myth = mythFor(g, end, thread);
+  if (on && q.latch == null) q.latch = {beyond, myth}; return q.latch || {beyond, myth}; }      /* (kept from the day it was begun, through a LEAVE FOR NOW, to its end) */
+
 /* the epic spec of a hero's own quest (deterministic from h.asc.q; the founders' by hand) */
 export function ownSpec(g, n){ const h = g.heroes[n], Q = h.asc.q, F = FOUNDER_OWN[n], E = ENDS[(F && F.end) || Q.end], T = W[(F && F.thread) || Q.thread] || W.teacher;
   const home = (F && F.home) || Q.home, hr = HOME_LAND[home] || 'vellmarch', v = {hero: n, home: placeWord(home), friend: Q.friend || 'a friend'}, N = NORTH_SET[(F && F.end) || Q.end] || {};
-  const mt = ((F && F.master) || T.master)[hashSeed(n, 'master') % 2], words = s => fill(s, v);
+  const mt = ((F && F.master) || T.master)[hashSeed(n, 'master') % 2], words = s => fill(s, v), thr = (F && F.thread) || Q.thread, X = endingOf(g, n, (F && F.end) || Q.end, thr);
+  const HV = X.beyond ? HAVEN[X.beyond] : null, MY = X.myth ? Object.assign({id: X.myth}, MYTH_AT[X.myth], NORTH_SET[X.myth] || {}) : null, MYW = MY ? {kind: MY.set || 'rimeice', set: MY.set || 'rimeice', terrain: 'peaks', region: E.region} : null;
   const south = {terrain: TERRAIN[hr] || 'plains', region: hr}, north = {terrain: E.terrain, region: E.region};
   return {name: `${n}'s Own Road`, kind: 'own', built: true, hero: n, grade: 7, level: 80, season: null,
     giver: {name: n, role: 'of the Company', place: home, look: null}, from: home, to: E.to, fams: (N.fams || ['gaunt', 'rimeborn']).slice(0, 3), set: N.set || 'rimeice',
@@ -79,9 +100,11 @@ export function ownSpec(g, n){ const h = g.heroes[n], Q = h.asc.q, F = FOUNDER_O
       {id: 'kin', k: 'haven', name: 'A night among old friends', map: 'road', land: south, country: 'road', keeper: {name: fill((F && F.keeper) || T.keeper, v).replace(/^./, c => c.toUpperCase()), look: 'tf_man_d', what: 'who knew the start of it'}, words: words('A night by an old fire, the story told from its beginning.')},
       {id: 'north', k: 'trek', name: 'The long road north', map: 'pass', land: north, country: E.country, legs: 5, words: words(`North through the passes, ${n} quieter with every mile.`)},
       {id: 'way', k: 'deep', name: `The way to ${E.name}`, floors: 3, country: E.country, weather: 'frost', set: N.set || 'rimeice', where: {kind: N.set || 'rimeice', terrain: E.terrain, region: E.region}, words: words(`Through the old ways that lead to ${E.name}, and what keeps them.`)},
-      {id: 'last', k: 'haven', name: `The last hearth before ${E.name}`, map: 'pass', land: north, country: E.country, keeper: {name: 'A northern host', look: 'tf_man_c', what: 'who keeps the last fire'}, words: words(`The last warm room before ${E.name}.`)},
-      {id: 'deep', k: 'deep', name: E.name, floors: 5, country: E.country, weather: 'frost', set: N.set || 'rimeice', where: {kind: N.set || 'rimeice', terrain: E.terrain, region: E.region}, words: words(`Down into ${E.name}, ${n} leading.`)},
-      {id: 'master', k: 'master', name: mt.replace(/^./, c => c.toUpperCase()), floors: 1, country: E.country, weather: 'frost', boss: {fam: N.master || (N.fams || ['gaunt'])[0], name: mt.replace(/^./, c => c.toUpperCase())},
+      HV ? {id: 'last', k: 'haven', name: HV.name, map: 'road', land: {terrain: 'peaks', region: 'hoarfast', flora: 'glacier'}, country: 'rime', keeper: HV.keeper, beyond: X.beyond, words: fill(HV.words, Object.assign({}, v, {end: MY ? MY.name : E.name}))}
+        : {id: 'last', k: 'haven', name: `The last hearth before ${MY ? MY.name.replace(/^./, c => c.toUpperCase()) : E.name}`, map: 'pass', land: north, country: E.country, keeper: {name: 'A northern host', look: 'tf_man_c', what: 'who keeps the last fire'}, words: words(`The last warm room before ${MY ? MY.name : E.name}.`)},
+      MY ? {id: 'deep', k: 'deep', name: MY.name.replace(/^./, c => c.toUpperCase()), floors: 5, grade: MY.grade, level: MY.level, mythic: X.myth, fams: MY.fams, country: E.country, weather: 'frost', set: MYW.set, where: MYW, words: words(`Past ${E.name}, where the thread truly ends: down into ${MY.name}, ${n} leading.`)}
+        : {id: 'deep', k: 'deep', name: E.name, floors: 5, country: E.country, weather: 'frost', set: N.set || 'rimeice', where: {kind: N.set || 'rimeice', terrain: E.terrain, region: E.region}, words: words(`Down into ${E.name}, ${n} leading.`)},
+      {id: 'master', k: 'master', name: mt.replace(/^./, c => c.toUpperCase()), floors: 1, grade: MY ? MY.grade : undefined, level: MY ? MY.level : undefined, fams: MY ? MY.fams : undefined, country: E.country, weather: 'frost', boss: {fam: (MY && MY.master) || N.master || (N.fams || ['gaunt'])[0], name: mt.replace(/^./, c => c.toUpperCase())},
         lair: {say: `At the heart of it, ${mt}{rem}. ${n} steps to the front.`, in: 'Face it with them.', back: 'Not yet: back to the last hearth.', fled: 'They fall back to the last hearth together.', left: `${mt} still waiting`}, words: words(`${mt.replace(/^./, c => c.toUpperCase())}, faced at last.`)},
       {id: 'home', k: 'trek', name: 'Out into the light', map: 'pass', land: north, country: E.country, legs: 2, words: words(`Out to ${placeWord(E.to)}, ${n} a step lighter.`)}],
     rewards: {curio: `${n}'s keepsake from ${E.name}`, regard: [E.to]}}; }
@@ -95,7 +118,7 @@ OWN.fill = registerOwn; OWN.done = (g, id) => ownDone(g, id);
 /* the end of a hero's own quest (epic.js epicEnd calls it): Ascended, their epithet kept for Ascension III, the stone */
 export function ownDone(g, id){ const n = String(id).replace(/^own:/, ''), h = g.heroes[n], P = EPICS[id]; if (!h || !h.asc) return;
   h.asc.done = dayNo(g); h.asc.epithet = P ? P.epithet : null; const R = g.realm; R.stones = R.stones || [];
-  if (!R.stones.some(s => s.name === n)) R.stones.push({name: n, day: dayNo(g), end: (FOUNDER_OWN[n] || {}).end || (h.asc.q || {}).end || null, epithet: h.asc.epithet}); }
+  if (!R.stones.some(s => s.name === n)) R.stones.push({name: n, day: dayNo(g), end: (FOUNDER_OWN[n] || {}).end || (h.asc.q || {}).end || null, epithet: h.asc.epithet, myth: ((h.asc.q || {}).latch || {}).myth || null, beyond: ((h.asc.q || {}).latch || {}).beyond || null}); }
 
 /* a hero outside the Company: their squad takes the quest after a week, settled by the odds; never lost, only later */
 /* ASC-PLAY (the user, 1 Dec: "for the ascension quests i only care to play out the founders and those in the company,

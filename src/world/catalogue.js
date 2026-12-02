@@ -210,7 +210,7 @@ M('set', 'ledgershelf pigeonholes stewarddesk'); for (const [id, w] of [['ledger
 // the guild's forward camp (iq-m5-323, the user, 18 Nov: "a proper, nicer guild camp"): the pavilion in the livery, the
 // keeper's desk, the spit over the fire, the smith's field forge; and the city's wall and gate along the scene's edge,
 // so the camp is seen to stand just outside them
-M('building', 'pavilion citygate'); set('pavilion', {foot: [5, 5], aff: ['base', 'camp'], solo: true}); set('citygate', {foot: [3, 1], aff: ['base'], solo: true});
+M('building', 'pavilion citygate raidtent tradetent buildtent'); for (const k of ['raidtent', 'tradetent', 'buildtent']) set(k, {foot: [5, 5], aff: ['camp'], solo: true});      /* (the other guilds' pavilions at the Foot, R10 U6) */ set('pavilion', {foot: [5, 5], aff: ['base', 'camp'], solo: true}); set('citygate', {foot: [3, 1], aff: ['base'], solo: true});
 M('wall', 'citywall railfence'); set('railfence', {turn: 4, aff: ['base', 'camp']});
 M('building', 'bigtent'); set('bigtent', {foot: [2, 3], aff: ['base', 'camp']}); set('citywall', {turn: 4, aff: ['base']});
 M('furniture', 'campdesk spit fieldforge sentrybox spearrack gatebrazier'); set('sentrybox', {turn: 4, aff: ['base']}); set('spearrack', {turn: 4, aff: ['base']}); set('gatebrazier', {aff: ['base'], light: {k: 'fire', z: 18, sched: 'dusk'}});
@@ -442,7 +442,7 @@ const FRONT = {
   // the yards'
   privy: [0, 'lane'], kennel: [0, 'lane'], coop: [0, 'lane'], shed: [0, 'lane'], woodstack: [0, 'wall'], tent: [v => (v & 1023) >= 4 ? 0 : 1, 'centre'],
   // the guild's gear and indoors
-  pavilion: [0, 'free'], bigtent: [0, 'free'], railfence: [0, 'free'], citygate: [0, 'free'], sentrybox: [0, 'free'], spearrack: [0, 'free'], gatebrazier: [0, 'free'], citywall: [0, 'free'], campdesk: [0, 'free'], spit: [0, 'free'], fieldforge: [0, 'free'], weaponrack: [0, 'wall'], armourstand: [0, 'wall'], shieldrack: [0, 'wall'], gearchest: [0, 'wall'], quench: [0, 'free'], target: [0, 'centre'], dummy: [0, 'centre'], oven: [0, 'wall'], strongbox: [0, 'wall'],
+  pavilion: [0, 'free'], raidtent: [0, 'free'], tradetent: [0, 'free'], buildtent: [0, 'free'], bigtent: [0, 'free'], railfence: [0, 'free'], citygate: [0, 'free'], sentrybox: [0, 'free'], spearrack: [0, 'free'], gatebrazier: [0, 'free'], citywall: [0, 'free'], campdesk: [0, 'free'], spit: [0, 'free'], fieldforge: [0, 'free'], weaponrack: [0, 'wall'], armourstand: [0, 'wall'], shieldrack: [0, 'wall'], gearchest: [0, 'wall'], quench: [0, 'free'], target: [0, 'centre'], dummy: [0, 'centre'], oven: [0, 'wall'], strongbox: [0, 'wall'],
   // set by their own pattern (a run of fence, the rows of graves, a table with its benches): drawn every way, turned by the caller
   bed: [0, 'free'], cot: [0, 'free'], bedroll: [0, 'free'], couch: [0, 'free'],
   // iq-m5-068: a chair is turned to its table and a pew to its altar by the caller (a point to face); a log, a stump, a pot
