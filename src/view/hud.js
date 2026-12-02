@@ -1121,7 +1121,7 @@ export class Hud {
     // the beds and the lodgings
     head('BEDS', 'beds');
     { const n = Object.keys(G.heroes || {}).length, beds = guildBeds(G); B.push(rowBlock({id: null, name: 'Lodgings', tierText: `${n} of ${beds} beds taken`, right: 'OPEN', sub: '', k: 'beds', col: n >= beds ? 'gold' : 'ok', go: () => this.open({k: 'lodgings', prev: m}), tip: 'lodgings'})); }
-    B.push(this.tb(g, `Scrap ${G.materials.scrap}  ·  dust ${G.materials.dust}  ·  essence ${G.materials.essence}  ·  shards ${G.materials.ember}`, x + 10, w - 20, FAINT, 2, 'materials'));
+    B.push(this.tb(g, `Scrap ${G.materials.scrap}  ·  dust ${G.materials.dust}  ·  essence ${G.materials.essence}  ·  Ember shards ${G.materials.ember}`, x + 10, w - 20, FAINT, 2, 'materials'));
     this.pagedBlocks(g, 'build', stickTitles(B), x, y, w, y + h - 8);
   }
   /* the week's books in a line (round 3, 28 Oct): what is left after wages, upkeep and repairs, and the two sums */
@@ -1189,7 +1189,7 @@ export class Hud {
       this.hits.push({x, y, w, h, fn: () => {}}); return; }
     T(g, 'NEXT', x + 10, ly, FAINT); ly = para(R.eff(t + 1), x + 46, ly, w - 56, GREEN) + 8;
     m.opt = m.opt || {materials: G.charter.purse === 'Build', craftsmen: false};
-    const c = projectCost(G, m.id, m.opt), matW = (k, v) => k === 'ember' ? (v === 1 ? 'shard' : 'shards') : k, mk = Object.entries(c.mats).filter(([, v]) => v).map(([k, v]) => [k, v + (c.extra[k] || 0)]);      /* each material its own tip: how to get it (the user, 2 Dec) */
+    const c = projectCost(G, m.id, m.opt), matW = (k, v) => k === 'ember' ? (v === 1 ? 'Ember shard' : 'Ember shards') : k, mk = Object.entries(c.mats).filter(([, v]) => v).map(([k, v]) => [k, v + (c.extra[k] || 0)]);      /* each material its own tip: how to get it (the user, 2 Dec) */
     const sep = L => L.flatMap((p, i) => i ? [[', '], p] : [p]);
     this.tipT(g, 'COST', x + 10, ly, FAINT, 'left', 'materials'); ly = this.tipRun(g, [...sep([[`${whole(c.gold)} gold`, 'gold'], ...mk.map(([k, v]) => [`${v} ${matW(k, v)}`, 'mat:' + k])]), [`  ·  ${c.days} days of work`]], x + 46, ly, w - 56, CREAM) + 8;
     { const need = [['gold', c.gold, G.gold, 'gold'], ...mk.map(([k, v]) => [k, v, (G.materials || {})[k] || 0, 'mat:' + k])], short = need.some(([, n, h]) => h < n);      /* what the guild holds of each, short ones said (the user, 1 Dec) */
@@ -1198,7 +1198,7 @@ export class Hud {
     T(g, 'HOW THE GUILD PAYS', x + 10, ly, FAINT); ly += 11;
     const tog = (key, label, desc) => { const on = !!m.opt[key]; nine(g, 'plate', x + 10, ly, w - 20, 18, 4); if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(x + 10.5, ly + .5, w - 21, 17); }
       T(g, (on ? '[x] ' : '[ ] ') + label, x + 18, ly + 6, on ? GOLD : DIM); this.hits.push({x: x + 10, y: ly, w: w - 20, h: 18, fn: () => { m.opt[key] = !m.opt[key]; }, tip: key}); ly += 20; ly = para(desc, x + 10, ly, w - 20, FAINT) + 4; };
-    tog('materials', 'USE SALVAGE MATERIALS', 'Iron scrap, dust, essence and shards cover up to 40% of the gold.');
+    tog('materials', 'USE SALVAGE MATERIALS', 'Iron scrap, dust, essence and Ember shards cover up to 40% of the gold.');
     tog('craftsmen', 'HIRE TOWN CRAFTSMEN', 'Half again the gold; the work goes 70% faster.');
     const workers = Object.values(G.heroes).filter(hh => hh.duty === 'build').length;
     ly = this.goPara(g, `Hero labour: ${workers} on building duty (+30% speed each; Strong more, Lazy less).`, x + 10, ly + 4, w - 20, FAINT, 'SET DUTIES', () => this.open({k: 'roster', prev: m}), 'roster') + 2;
@@ -3099,7 +3099,7 @@ export class Hud {
     panel(g, x, y, w, h, 'FORGE'); closeBtn(); let ly = y + 8;
     { const AW = anvilWords(G); ly += headBox(this, g, x, ly, w, AW.title, AW.body, F.queue.length ? 'forgeQueue' : 'forge') + 5; }
     const away = new Set(awayNames(G)), sp = smithSpeed(G, [...away]), fast = forgeFx(t).fast || 1, FOOT = 24;
-    const costTxt = c => [c.gold ? `${whole(c.gold)} gold` : '', ...Object.entries(c.mats).filter(([, v]) => v).map(([k, v]) => `${v} ${k === 'ember' ? (v === 1 ? 'shard' : 'shards') : k === 'down' ? 'phoenix down' : k}`)].filter(Boolean).join(', ');
+    const costTxt = c => [c.gold ? `${whole(c.gold)} gold` : '', ...Object.entries(c.mats).filter(([, v]) => v).map(([k, v]) => `${v} ${k === 'ember' ? (v === 1 ? 'Ember shard' : 'Ember shards') : k === 'down' ? 'phoenix down' : k}`)].filter(Boolean).join(', ');
     const hrsTxt = hr => sp ? (q => q < 1 ? 'under an hour' : q >= 20 ? `about ${Math.round(q/24*10)/10 === 1 ? 'a day' : `${Math.round(q/24*10)/10} days`}` : `${Math.round(q)} h`)(hr/(sp*fast)) : 'waits for a smith';
     // the foot: the gold and the materials, each its tip (every tab)
     const foot = () => { const fy = y + h - 8 - FOOT + 8; let mx = x + 10; mx += this.tipT(g, `GOLD ${whole(G.gold)}`, mx, fy, GOLD, 'left', 'gold'); mx += T(g, '  ·  ', mx, fy, FAINT);
