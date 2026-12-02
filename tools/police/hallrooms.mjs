@@ -60,7 +60,7 @@ function judge(name, h, H, out, tally){
   const L = h.L, d = L.d, W = d.W, solid = new Set(), anything = new Set();
   for (const p of d.props){ const i = Math.floor(p.y)*W + Math.floor(p.x); anything.add(i); if (p.solid) solid.add(i); }
   const raised = new Set();      // (a raised floor's cells, the loft or the gallery, iq-m5-336b: a floor of their own, never counted as the room crowded)
-  for (const o of [...(h.objs || []), ...(h.r3 || [])]) for (let y = o.y; y < o.y + (o.h || 1); y++) for (let x = o.x; x < o.x + (o.w || 1); x++){ anything.add(y*W + x); if (o.type === 'loftdeck' || o.type === 'loftbed') raised.add(y*W + x); if (o.type !== 'flowerbed' && o.type !== 'wall_lo') solid.add(y*W + x); }
+  for (const o of [...(h.objs || []), ...(h.r3 || [])]) for (let y = o.y; y < o.y + (o.h || 1); y++) for (let x = o.x; x < o.x + (o.w || 1); x++){ anything.add(y*W + x); if (o.type === 'loftdeck' || o.type === 'loftbed') raised.add(y*W + x); if (o.type !== 'flowerbed' && o.type !== 'wall_lo' && o.type !== 'treasuredoor') solid.add(y*W + x); }      /* (the treasure room's door is walked through) */
   for (const p of d.props) if (p.type === 'loftdeck' || p.m3 === 'loftbed') for (const [dx, dy] of [[0, 0], [0, 1], [0, -1]]) if ((p.type === 'loftdeck' && dy !== -1) || (p.m3 === 'loftbed' && dy !== -1)) raised.add((Math.floor(p.y) + dy)*W + Math.floor(p.x));
   for (const i of solid) if (d.block[i] !== 1) d.block[i] = d.block[i];      // (the view's grid already holds them)
   const say = (sev, text) => { out.push(F(sev, 'hall rooms', `${name}: ${text}`, at)); if (sev === 'error') tally.bad++; };

@@ -242,6 +242,27 @@ const MEAL_GO = {breakfast: 'breakfast', lunch: 'lunch', dinner: 'dinner'};
 /* the masons hired with a project's craftsmen (iq-m5-198): two masons and a labourer, in the household's working dress */
 /* is a raid being planned or under way (the War Room's table is in use): a warband out, or scouts out or lately back (iq-m5-276) */
 const warOn = g => { const W = g && g.realm && g.realm.war; if (!W || ((g.rooms || {}).maproom || 0) < 4) return false; if (W.band) return true; const t = g.clock || 0; return Object.values(W.scouts || {}).some(S => !S.ready || t - S.seen < DAY); };
+/* a desk faces its room's door (the user, 2 Dec: "shouldn't the table face the door"): in every built room with a door its
+   chair is set on the desk's side away from the door, turned to the desk, so a clerk or a scholar at it faces whoever
+   comes in; a desk with no chair is given one. View only (the view's own copy of the grid) */
+const DESK = /^(f_desk|stewarddesk)$/, CHAIR = /^(chair|armchair|f_stool|hearthchair)$/;
+function deskChairs(L, d, objs, PL, put){
+  for (const B of L.bld || []){ if (B.state !== 'built' || !(B.doors || []).length) continue;
+    const DX = B.doors.reduce((a, q) => a + q[0] + .5, 0)/B.doors.length, DY = B.doors.reduce((a, q) => a + q[1] + .5, 0)/B.doors.length, inB = (x, y) => x >= B.x && x < B.x + B.w && y >= B.y && y < B.y + B.h;
+    // a pair of desks run end-on at the door (the library's) set side by side instead, so they can be sat facing it
+    for (const p of d.props) if (p.type === 'f_desk' && inB(p.x, p.y)){ const x = Math.floor(p.x), y = Math.floor(p.y), vert = Math.abs(DY - p.y) >= Math.abs(DX - p.x);
+      const q = d.props.find(o => o !== p && o.type === 'f_desk' && (vert ? Math.floor(o.x) === x && Math.floor(o.y) === y + 1 : Math.floor(o.y) === y && Math.floor(o.x) === x + 1)); if (!q) continue;
+      for (const [nx, ny] of vert ? [[x + 1, y], [x - 1, y]] : [[x, y + 1], [x, y - 1]]){ const i = ny*d.W + nx; if (!inB(nx, ny) || d.tiles[i] !== 1 || d.block[i] || d.props.some(o => Math.floor(o.x) === nx && Math.floor(o.y) === ny) || objs.some(o => nx >= o.x && nx < o.x + (o.w || 1) && ny >= o.y && ny < o.y + (o.h || 1))) continue;
+        const b0 = d.block[Math.floor(q.y)*d.W + Math.floor(q.x)]; if (PL.clear(q, 'deskturn') !== false){ q.x = nx + .5; q.y = ny + .5; d.props.push(q); d.block[i] = b0; } break; } }
+    const desks = d.props.filter(p => DESK.test(p.type) && inB(p.x, p.y)).map(p => [Math.floor(p.x), Math.floor(p.y), 1, 1]).concat(objs.filter(o => DESK.test(o.type) && inB(o.x, o.y)).map(o => [o.x, o.y, o.w || 1, o.h || 1]));
+    for (const [x, y, w, h] of desks){ const cx = x + w/2, cy = y + h/2, ax = DX - cx, ay = DY - cy, sg = v => v < 0 ? -1 : 1;
+      const ring = (qx, qy) => qx >= x - 1 && qx <= x + w && qy >= y - 1 && qy <= y + h && !(qx >= x && qx < x + w && qy >= y && qy < y + h) && (qx >= x && qx < x + w || qy >= y && qy < y + h);
+      const old = objs.find(o => CHAIR.test(o.type) && ring(o.x, o.y)) || d.props.find(p => CHAIR.test(p.type) && ring(Math.floor(p.x), Math.floor(p.y)));
+      const sides = Math.abs(ay) >= Math.abs(ax) ? [[0, -sg(ay)], [-sg(ax), 0], [sg(ax), 0]] : [[-sg(ax), 0], [0, -sg(ay)], [0, sg(ay)]];      // (the far side first; else beside it, never with its back to the door)
+      const at = ([sx, sy]) => [sx ? (sx < 0 ? x - 1 : x + w) : x + Math.floor((w - 1)/2), sy ? (sy < 0 ? y - 1 : y + h) : y + Math.floor((h - 1)/2)];
+      if (old) PL.clear(old, 'deskturn');
+      let ok = false; for (const sd of sides){ const [tx, ty] = at(sd); if (!inB(tx, ty)) continue; if (put(old ? old.type : 'chair', tx, ty, 0, {face: [cx, cy]})){ ok = true; break; } }
+      if (!ok && old) (old.w ? objs : d.props).push(old); } } }      /* (no room on any side: the old chair as it stood) */
 const FORCE_S = .9;      // the treasure room's door straining under a raider's shoulder before it bursts (seconds of the raid)
 /* raiders at the hall (iq-m5-321): the family keeps to their house, their guards inside its door, until it is over */
 const raidOn = g => !!(g && g.realm && g.realm.raids && g.realm.raids.live);
@@ -381,7 +402,8 @@ export class HallMap {
     for (const [id, v] of [['archive', 3], ['maproom', 1], ['infirmary', 0]]) if (t(id) >= 2) byWall(id, 'pot', v, 9);
     // every raised room furnished by its use and tier, rugs and straw on its floor, and its two back walls hung with the
     // room's pieces (iq-m5-073, view/hallrooms.js; the sim's old dressing on those walls taken down, so each is drawn one way)
-    wallHearths(L); furnishRooms(L, put, d.decals); layRugs(L, d);      /* (the great hall's second hearth onto a wall that stands first, its seats with it, the user, 28 Nov) */  lodgingExtras(L, put);      /* (the ward's lodgings lived in from outside, iq-m5-336b) */      /* (the rooms whose carpets are whole pieces, the Master Emeritus's house, iq-m5-321) */
+    wallHearths(L); furnishRooms(L, put, d.decals); layRugs(L, d);      /* (the great hall's second hearth onto a wall that stands first, its seats with it, the user, 28 Nov) */  lodgingExtras(L, put);      /* (the ward's lodgings lived in from outside, iq-m5-336b) */
+    deskChairs(L, d, objs, PL, put);      /* (a desk faces its room's door, the user, 2 Dec) */      /* (the rooms whose carpets are whole pieces, the Master Emeritus's house, iq-m5-321) */
     if (d.back){ d.deco = d.deco.filter(q => !d.back[q.r*W + q.c]); for (const B of L.bld || []) if (B.state === 'built') hangWalls(d, B, Math.max(1, B.tier || 1));  hangLivery(L, d, this.g); }      /* (the standard behind the high seat, heraldic glass and a livery hanging in each room, iq-m5-345) */
     // the Quarter lit at night from its first stage (BC1, iq-m5-306, view/quarterlights.js): lanterns at the doors, lamp posts
     // by rank, braziers where a guard stands, each through the placer and each a real light
@@ -390,7 +412,7 @@ export class HallMap {
     const greatR3 = greatHall(L, PL, c, rk);
     // the great hall's and the mess hall's long tables, the high table and the carpets (iq-m5-320, view/feasthall.js)
     const feastR3 = feastHall(L, {c, g: this.g, held, used, objs}); base = reach();
-    for (const B of L.bld || []) if (B.state === 'built') PL.spanRuns({rect: {x: B.ix, y: B.iy, w: B.iw, h: B.ih}, bar: B.id === 'tavern', loose: true});      /* (lines of one-cell pieces laid again as long ones, after the feast's own long tables, U9 in R1) */      /* (the cells the long boards now stand on, and the gaps they bridge, no longer walked: counted again before anything else is placed) */
+    for (const B of L.bld || []) if (B.state === 'built') PL.spanRuns({rect: {x: B.ix, y: B.iy, w: B.iw, h: B.ih}, bar: B.id === 'tavern', loose: true, toward: (B.doors || []).length ? [B.doors.reduce((a, q) => a + q[0] + .5, 0)/B.doors.length, B.doors.reduce((a, q) => a + q[1] + .5, 0)/B.doors.length] : null});      /* (lines of one-cell pieces laid again as long ones, after the feast's own long tables, U9 in R1) */      /* (the cells the long boards now stand on, and the gaps they bridge, no longer walked: counted again before anything else is placed) */
     // the treasure room by what it truly holds (iq-m5-311, view/vaultdress.js): the reserve's coffers, the open gold, chests, the
     // locked pieces in their cages down in the chamber; the stash's best and the raids' spoils up in the treasure house
     const vaultR3 = dressVault(this, {L, d, W, used, held, keep, objs, put});
@@ -1538,6 +1560,10 @@ export class HallMap {
     const tags = Object.values(L.rooms).filter(r => r.max).map(r => { const lift = liftOf(r.id), down = r.id === 'trophy' && !lift && (this.g && (this.g.trophies || []).length);      /* (the trophy hall's plate over its front corner while its walls are down, so the grand piece on its far wall is seen, iq-m5-335l) */
       return {id: r.id, name: r.name, tier: r.tier, max: r.max, busy: r.busy, x: down ? r.x + r.w - 1 : r.x + r.w/2, y: down ? r.y + r.h - 1 : r.y, lift}; });
     this.doorTick([...this.walkers.values()].filter(w => !w.upstairs), null);
+    // a building with no tiers to raise (the wings, the lodgings, the lodge, the master's house, the Counting House, the gate
+    // lodge, the stables, the guest house...) gets its plain name plate all the same (the user, 2 Dec); never a room's annex
+    for (const B of L.bld || []) if (B.state === 'built' && B.svc && !B.id.includes('_') && !(L.rooms[B.id] && L.rooms[B.id].max) && !tags.some(t => t.id === B.id)){ const r = L.rooms[B.id] || {x: B.ix != null ? B.ix : B.x, y: B.iy != null ? B.iy : B.y, w: B.iw || B.w};
+      tags.push({id: B.id, name: B.name, tier: -1, tip: 'use:' + B.svc, x: r.x + r.w/2, y: r.y, lift: liftOf(B.id)}); }
     const buildings = shown.concat((this.objs || []).concat(this.r3 || []).filter(o => !d.hide[Math.floor(o.y)*d.W + Math.floor(o.x)]).map(o =>      // (a building stood whole hides its beds and anvils)
       ({x: o.x, y: o.y, B: o.type === 'bannerpole' && this.g ? guildPole(art(o.type, o.v), heraldryOf(this.g), guildCols(this.g)) : art(o.type, o.v, null, lookOf(o)), a: 1, birds: 0, baked: !o.from, dk: o.dk || 0, nofade: (o.part || 0) >= 2})));      // (the Quarter's banner poles fly the guild's banner, iq-m5-066e)
     return {buildings, d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: this.shots, drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, cam: this.cam, tags, events: this.events, stage: (this.emStage() || []).concat(this.g ? quarterStage(this, this.g) : []), ambient: this.ambient(), relics: this.podiumSpots(), trophies: this.trophySpots()};
