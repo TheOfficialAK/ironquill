@@ -63,8 +63,10 @@ export function wallSolids(kind, look, o){ o = o || {}; const W = WALL[kind], S 
    in front of it facing the screen, as a mounted head juts out of its board into the room, turned to face the room's middle
    (the far wall's heads mirrored to look left into the room, the west wall's look right); the neck's cut set on the board's
    middle just above the brass plate, the head about the board's height (its horns or beak may jut past the rim), each pixel
-   the commonest of the bitmap under it, its own banded light kept, the neck stub darker where it meets the board, and a soft
-   contact shadow on the board and down the wall below and to the right; the canvas grown to take what juts past */
+   the commonest of the bitmap under it, its own banded light kept; made to read as a solid (the user: "it should be 3D
+   looking"): seated in a collar lying on the board's plane with its occlusion round it, a lit rim along its top and near
+   edge, a slight darkening towards its far side and foot, the neck stub darker where it meets the board, and its cast
+   shadow thrown down and right on the board and the wall, softened; the canvas grown to take what juts past */
 function layHead(A, B, rot, an, top){ const {hd, hy, cut} = B.bmp, w = hd.w, h = hd.h, ap = proj(...turnPt(an, rot)), k = Math.max(4, top - cut)*1.12/h, flip = !rot;
   const P = proj(...turnPt([.5, hy, cut + 1], rot)), cx = P[0] - ap[0] - A.dx + (flip ? -1 : 1)*(hd.dx || 0)*k, by = P[1] - ap[1] - A.dy;
   const x0 = Math.floor(cx - w*k/2), y0 = Math.floor(by - h*k), W = Math.ceil(w*k) + 1, H = Math.ceil(h*k) + 1, pix = new Int16Array(W*H), dark = new Uint8Array(W*H);
@@ -74,10 +76,22 @@ function layHead(A, B, rot, an, top){ const {hd, hy, cut} = B.bmp, w = hd.w, h =
     for (let sy = 0; sy < 3; sy++) for (let sx = 0; sx < 3; sx++){ let i = Math.floor((x0 + px + (sx + .5)/3 - (cx - w*k/2))/k); const j = Math.floor((y0 + py + (sy + .5)/3 - (by - h*k))/k); if (flip) i = w - 1 - i;
       const v = at(i, j); if (!v) continue; c++; n.set(v, (n.get(v) || 0) + 1); if (stub(i, j)) st++; }
     if (c >= 5){ let best = 0, bn = 0; for (const [v, m] of n) if (m > bn){ best = v; bn = m; } pix[py*W + px] = best; dark[py*W + px] = st*2 > c ? 1 : 0; } }
-  const X0 = Math.min(0, x0 - 2), Y0 = Math.min(0, y0 - 2), X1 = Math.max(A.cv.width, x0 + W + 5), Y1 = Math.max(A.cv.height, y0 + H + 6), cv = canvasOf(X1 - X0, Y1 - Y0), g = cv.getContext('2d');
+  const X0 = Math.min(0, x0 - 4), Y0 = Math.min(0, y0 - 2), X1 = Math.max(A.cv.width, x0 + W + 8), Y1 = Math.max(A.cv.height, y0 + H + 10), cv = canvasOf(X1 - X0, Y1 - Y0), g = cv.getContext('2d');
   g.drawImage(A.cv, -X0, -Y0);
-  for (const [sx, sy, al] of [[2, 3, .24], [3, 5, .12], [1, 1, .14]]){ g.fillStyle = `rgba(20,16,34,${al})`; for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) if (pix[py*W + px]) g.fillRect(x0 + px - X0 + sx, y0 + py - Y0 + sy, 1, 1); }
-  for (let py = 0; py < H; py++) for (let px = 0; px < W; px++){ const v = pix[py*W + px]; if (!v) continue; g.fillStyle = dark[py*W + px] ? '#2a1e18' : hd.pal[v - 1]; g.fillRect(x0 + px - X0, y0 + py - Y0, 1, 1); }
+  /* the collar the neck sits in, lying on the board's own plane (an ellipse there, sheared as the board is): its occlusion on
+     the board first, then the collar's ring, lit along its upper left and dark along its lower right */
+  const ring = (r, z0) => Array.from({length: 24}, (_, q) => { const t = q/24*Math.PI*2, Q = proj(...turnPt([.5 + Math.cos(t)*r/K, hy + .02, cut + 1 + z0 + Math.sin(t)*r*.55], rot)); return [Q[0] - ap[0] - A.dx - X0, Q[1] - ap[1] - A.dy - Y0, t]; });
+  const nr = Math.max(2.5, w*k*.22), poly = (pts, fill) => { g.fillStyle = fill; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); };
+  poly(ring(nr*1.7, 0), 'rgba(20,16,34,.18)'); poly(ring(nr*1.35, 0), 'rgba(20,16,34,.22)');
+  poly(ring(nr*1.15, -1.2), '#3e281a'); poly(ring(nr*1.02, -.6), '#8a5e38'); poly(ring(nr*.78, -.2), '#623f26');
+  for (const [x, y, t] of ring(nr*1.02, -.6)) if (Math.cos(t - 2.4) > .35){ g.fillStyle = '#c8945e'; g.fillRect(Math.round(x), Math.round(y), 1, 1); }
+  /* the head's cast shadow, thrown down and right by the one sun and softened, on the board and the wall */
+  for (const [sx, sy, al] of [[3, 4, .2], [4, 6, .12], [5, 8, .07], [2, 2, .14], [1, 1, .1]]){ g.fillStyle = `rgba(20,16,34,${al})`; for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) if (pix[py*W + px]) g.fillRect(x0 + px - X0 + sx, y0 + py - Y0 + sy, 1, 1); }
+  /* the head: its own light kept, a lit rim on its top and near edge, a slight darkening towards its far side and foot */
+  const tone = (hex, f) => { const v = parseInt(hex.slice(1), 16), r = v >> 16, gg = (v >> 8) & 255, bb = v & 255, m = q => Math.max(0, Math.min(255, Math.round(f > 1 ? q + (255 - q)*(f - 1) : q*f))); return `rgb(${m(r)},${m(gg)},${m(bb)})`; };
+  for (let py = 0; py < H; py++) for (let px = 0; px < W; px++){ const v = pix[py*W + px]; if (!v) continue; const on = (x, y) => x >= 0 && y >= 0 && x < W && y < H && pix[y*W + x] > 0;
+    const rim = !on(px - 1, py) || !on(px, py - 1) || !on(px - 1, py - 1), far = .92 - .14*(px/W) - .08*(py/H) + .08;
+    g.fillStyle = dark[py*W + px] ? '#2a1e18' : tone(hd.pal[v - 1], rim ? 1.2 : far); g.fillRect(x0 + px - X0, y0 + py - Y0, 1, 1); }
   A.cv = cv; A.dx += X0; A.dy += Y0; return A; }
 /* ---------------------------------------------------------------- the standing pieces (front +y; one cell, 0 to 1) */
 const CASE = {ph: 9, top: 25, u: [.16, .84]};
