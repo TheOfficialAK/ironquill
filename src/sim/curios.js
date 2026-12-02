@@ -101,6 +101,10 @@ C.push(
   ['bc_hornfather', 'A ring-cut of the Hornfather\'s horn', 'beasts', 'beast', ['beast:hornfather'], 'hornring', ['#d8c8a0', '#8a7050'], 'A slice from the curl of its horn, every year of its long life in a ring; it smells of cold stone.'],
   ['bc_oldtusk', 'A chip of Old Tusk\'s ivory', 'beasts', 'beast', ['beast:oldtusk'], 'ivorybit', ['#f2e6c8', '#9a8058'], 'Yellowed ivory with an old spearhead\'s notch cut in it, long before the Company\'s time.'],
   ['bc_thunderelk', 'A sparking tine of the Thunder Elk', 'beasts', 'beast', ['beast:thunderelk'], 'sparkhorn', ['#cbb48c', '#a8d8ff'], 'The forked tip of an antler that crackles in dry weather and makes the hair on your arm stand up.'],
+  ['bc_drake', 'A Gallows Drake\'s talon', 'beasts', 'beast', ['beast:drake'], 'talon', ['#b8b0a0', '#4a4a3a'], 'A hooked grey talon as long as a finger, ash still in its grooves; it smells of the gibbet.'],
+  ['bc_bruin', 'The broken arrow from Old Bruin\'s hump', 'beasts', 'beast', ['beast:bruin'], 'arrowhd', ['#8a6a44', '#c8c4b8'], 'The arrow she carried for years, its shaft snapped and its head rusted; whoever loosed it never came back for it.'],
+  ['bc_ironshell', 'A scute of the Ironshell', 'beasts', 'beast', ['beast:ironshell'], 'scute', ['#6a6a4a', '#a8c060'], 'One keeled plate off its shell, weed still dried in the seam, heavy as a cobblestone.'],
+  ['bc_loom', 'A skein of Mother Loom\'s silk', 'beasts', 'beast', ['beast:loom'], 'silk', ['#ece6d6', '#8a3a2a'], 'A hank of her web wound on a stick, stronger than rope and cold to the touch.'],
   ['bc_skerry', 'A spine from the Skerry Serpent\'s fin', 'beasts', 'beast', ['beast:skerry'], 'finspine', ['#6e9e8c', '#2c403a'], 'A sea-green spine as long as an arm, torn webbing still on it; it always feels wet.']);      /* (the north's elders, R8) */      /* (the phoenix's two, iq-m5-337e) */
 // the Hollow Rifts' set (CG2, the collections design signed off 17 Nov): things that came through a tear in the world, found
 // in a Rift's last hall when the Company closes it (sim/rifts.js riftSettle), one at a time; never in a town (where 'rift'

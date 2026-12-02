@@ -124,7 +124,7 @@ export const RETINUE = {
   greymaw:    {words: 'its pack', list: [['wolf', 2, false, 'Greymaw\'s pack'], ['snowwolf', 1, true, 'Greymaw\'s mate']]},
   mirecoil:   {words: 'its brood', list: [['rt_brood', 2, false, 'Mirecoil brood'], ['rt_elder', 1, true, 'The elder coil']]},
   drake:      {words: 'the carrion crows that follow it and an old cock-drake', list: [['rt_crow', 2, false, 'Carrion crow'], ['rt_cockdrake', 1, true, 'The old cock-drake']]},
-  bruin:      {words: 'its two cubs, half grown, who come when it roars', list: []},      /* (its cubs come only at its Den Roar: MOVES.denroar) */
+  bruin:      {words: 'its cubs, half grown, two more of them come when it roars', list: [['rt_cub', 1, false, 'Half-grown cub']]},      /* (one at her heel; the other two at her Den Roar, MOVES.denroar) */
   ironshell:  {words: 'its hatchling snappers', list: [['rt_hatch', 2, false, 'Hatchling snapper']]},
   loom:       {words: 'her spiderlings', list: [['rt_spiderling', 2, false, 'Spiderling']]},
   rimehorn:   {words: 'a frost elk bull of its herd and the wolves that trail them', list: [['wolf', 1, false, 'Herd-wolf'], ['rt_bull', 1, true, 'A frost elk bull']]},

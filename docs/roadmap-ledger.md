@@ -310,6 +310,10 @@ BM6 | One card at a time, the nearest; the rest on the HUNTS board | docs/design
 BM7 | Harm trimmed by count, beast renown for two kills a fortnight, at most two rival hunts at once | docs/designs/beasts-more.html | built | sim/beasts.js BEAST.harm, fame, rivals; beastShare B.fame; rivalDay | work-final-a
 BM8 | Talk for the new beasts and for several roaming; the beasts check and a canary | docs/designs/beasts-more.html | built | sim/talkbank.js beast_four, beasts_many, FEATURES beasts-more; tools/police/beasts277.mjs sim, canaryMany | work-final-a
 
+## Boss phases that matter (boss-phases.html, written 1 Dec, awaiting sign-off)
+
+BP1 | Boss phases that change the fight in a way you can see (the design's choices, once signed off) | docs/designs/boss-phases.html | missing | awaiting the user's sign-off; nothing built | none
+
 ## Queues and promises outside the designs (checkpoint.md, CLAUDE.md, m5-living.md, open-items.md)
 
 AL1 | Alastair, Jasmine and Jovane at the Quarter | CLAUDE.md | built | sim/alastair.js; tools/police/alastair321.mjs | live

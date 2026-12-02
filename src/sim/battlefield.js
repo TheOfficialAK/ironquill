@@ -196,7 +196,6 @@ export function buildField(seed, map, land){
       for (let yy = Math.floor(y - rr); yy <= y + rr; yy++) for (let xx = Math.floor(x - rr); xx <= x + rr; xx++){ const i = at(MX(xx), yy); if (i >= 0 && Math.hypot(xx - x, (yy - y)*1.3) < rr && tiles[i] === T.FLOOR){ shallow[i] = 0; fk[i] = SFK.sand; } } }
     waysIn(1);
   } else if (map === 'bf_burnt'){
-    // a burnt village: the lane through it  } else if (map === 'bf_burnt'){
     // a burnt village: the lane through it and its own lanes in (the houses laid after, below)
     waysIn(0);
   } else {      // bf_clearing
