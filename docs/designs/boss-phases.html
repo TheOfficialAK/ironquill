@@ -1,0 +1,133 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Boss Phases</title>
+<style>
+:root{--bg:#f3f2ef;--panel:#fff;--ink:#1d2126;--muted:#5b636c;--line:#d9d6cf;--iron:#3a4450;--ember:#b8521f;--emberSoft:#f6e3d8;--rec:#1f6b4f;--recSoft:#dcefe6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15181c;--panel:#1d2127;--ink:#e7e4de;--muted:#a1a8b0;--line:#323840;--iron:#b7c1cc;--ember:#e48a55;--emberSoft:#3a2519;--rec:#6fcfa4;--recSoft:#16302a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#15181c;--panel:#1d2127;--ink:#e7e4de;--muted:#a1a8b0;--line:#323840;--iron:#b7c1cc;--ember:#e48a55;--emberSoft:#3a2519;--rec:#6fcfa4;--recSoft:#16302a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,sans-serif;padding:28px max(16px,env(safe-area-inset-right,0px)) 64px max(16px,env(safe-area-inset-left,0px))}
+.wrap{max-width:760px;margin:0 auto;display:grid;gap:26px}
+h1,h2,h3{margin:0;line-height:1.15;text-wrap:balance}
+h1{font-size:2.1rem}h2{font-size:1.45rem;color:var(--iron);border-bottom:2px solid var(--line);padding-bottom:6px}h3{font-size:1.1rem}
+p{margin:0}section{display:grid;gap:12px}
+.eyebrow{font:600 .75rem ui-monospace,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--ember)}
+.how{background:var(--emberSoft);border-radius:8px;padding:14px 16px;display:grid;gap:6px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:grid;gap:8px;min-width:0}
+.card ul{margin:0;padding-left:20px}
+ol.opts{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+ol.opts li{display:grid;grid-template-columns:28px 1fr;gap:8px;border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+ol.opts li.r{background:var(--recSoft);border-color:transparent}
+b.k{font-family:ui-monospace,Menlo,monospace}ol.opts li.r b.k{color:var(--rec)}
+.pick{font:600 .7rem ui-monospace,Menlo,monospace;color:var(--rec);text-transform:uppercase;letter-spacing:.06em;margin-left:6px}
+.mut{color:var(--muted)}
+code{font-size:.88em;overflow-wrap:anywhere}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px;margin:0;font-size:.85rem}
+dl{margin:0;display:grid;gap:4px}dt{font-weight:600}dd{margin:0 0 6px}
+</style>
+</head><body><main class="wrap">
+<header style="display:grid;gap:10px">
+<span class="eyebrow">Ironquill · design for sign-off · 1 Dec · iq-m5-347</span>
+<h1>Boss phases that matter</h1>
+<p class="mut">You said: "boss phases mean little to nothing right now". You're right. This shows what they do today, then how each phase could change the fight in a way you can see.</p>
+<div class="how"><p><strong>How to answer:</strong> reply "all as recommended", or name the choices to change (for example "1B, 9B").</p><p>Recommended choices are in green. Nothing is built until you sign it off. At-level wins stay roughly in their 75 to 95% band, and nothing kills outright.</p></div>
+</header>
+
+<section>
+<h2>What phases do today</h2>
+<div class="card"><ul>
+<li>Every dungeon master is built on one of three frames: the caller, the bulwark or the warden (<code>sim/run.js bossAct</code>). The frame sets <code>f.phase</code> to 2 at half health (the warden: 2 at 70% and 3 at 40%).</li>
+<li>A phase changes a few timers. The caller summons a little faster and adds grasping hands. The bulwark adds a stomp. The warden adds a ward and rot, and its slam leaves ash.</li>
+<li><strong>What you see:</strong> one chronicle line, and "PHASE 2" on the boss card. There is no cast, no change in its look, no change to the arena, and the Company's plan does not react.</li>
+<li>Separately, the boss mechanics (<code>sim/bossmech.js</code>) fire their own changes: a ward at half health from Grade VI, and the last stand at a fifth from Grade VIII. These are not tied to the phase number, so a fight can "change" twice in a row.</li>
+<li>Great beasts have no phases, only moves on timers. Only the phoenix's rebirth is a real turn.</li>
+</ul></div>
+</section>
+
+<section>
+<h2>The proposal in short</h2>
+<div class="card"><ul>
+<li>A master <strong>turns</strong> at set health marks. Each turn is a short named cast: it is harmed less while it turns, and is not stunned out of it.</li>
+<li>Each turn plays a line in the chronicle, a hero's call, a change to its look (its aura's colour, a little bigger, a glow) and the card's new name, for example "PHASE 2 · THE BLACK FIRE".</li>
+<li>Each new phase has its <strong>own move set</strong> and one <strong>stance</strong> drawn by its family:
+<ul>
+<li><em>Wrath</em>: faster and harder blows.</li>
+<li><em>Summons</em>: a wave of servants, and it takes less harm while they live.</li>
+<li><em>The arena turns</em>: hazards spread from its family's own ground.</li>
+<li><em>Shell</em>: the ward to break.</li>
+<li><em>Retreat</em>: it goes to the far side of its lair and pours down shots or spells, and has to be chased.</li>
+</ul></li>
+<li>The last phase is always the <strong>last stand</strong>: everything it knows, its fury rising fast.</li>
+<li>The existing mechanics fold in: the ward becomes a Shell turn and the last stand becomes the final phase, so there are never two changes in a row.</li>
+</ul></div>
+</section>
+
+<section>
+<h2>Decisions</h2>
+<div class="card"><h3>1 · How many phases</h3><ol class="opts">
+<li class="r"><b class="k">A</b><span>Grades I and II: one phase, so the early game stays gentle. Grades III and IV: two (a turn at half). Grades V to VIII: three (turns at 66% and 33%). Mythic masters (IX, X, and the mythic masters of grand dungeons): four (turns at 75%, 50% and 25%).<span class="pick">Recommended</span></span></li>
+<li><b class="k">B</b><span>Two phases from Grade II, three from Grade VI.</span></li>
+</ol></div>
+
+<div class="card"><h3>2 · What a turn changes</h3><ol class="opts">
+<li class="r"><b class="k">A</b><span>A new move set and one stance (Wrath, Summons, the arena turns, Shell, Retreat), weighted by the master's family: the dead lean to summons, giants and crags to the arena, constructs to shell, archers and casters to retreat. The draw is the site's own, so a master keeps its ways and can be learned. Its moves come from the frames, the master moves and the mechanics that exist now; nothing new to draw but the look's changes.<span class="pick">Recommended</span></span></li>
+<li><b class="k">B</b><span>Only faster and harder each phase (Wrath every time).</span></li>
+</ol></div>
+
+<div class="card"><h3>3 · How a turn is shown</h3><ol class="opts">
+<li class="r"><b class="k">A</b><span>A cast of 2 to 3 seconds with its name over it, plus a chronicle line, a hero's call (in every voice, the lines kept private), the look change, the card's phase name, and the arena change drawn on the ground with warnings as readable as now. Each new move is said the first time it comes.<span class="pick">Recommended</span></span></li>
+<li><b class="k">B</b><span>A chronicle line and the card's phase name only.</span></li>
+</ol></div>
+
+<div class="card"><h3>4 · The existing mechanics</h3><ol class="opts">
+<li class="r"><b class="k">A</b><span>Fold them in. The ward (VI) becomes a Shell turn at a phase mark. The last stand (VIII) becomes every master's final phase from Grade V, at full strength from Grade VIII. The servants, the ground, the rite and the twin stay as they are, and come in phase by phase rather than all from the start.<span class="pick">Recommended</span></span></li>
+<li><b class="k">B</b><span>Keep them separate, alongside the phases.</span></li>
+</ol></div>
+
+<div class="card"><h3>5 · The Company's plan reacts</h3><ol class="opts">
+<li class="r"><b class="k">A</b><span>On each turn the leader calls the answer:
+<ul>
+<li>Spread out for rings and spots.</li>
+<li>Stack behind the tank for lines and breath.</li>
+<li>Keep a stun or a bash for a rite.</li>
+<li>Kill the servants first in a Summons phase.</li>
+<li>The back line steps off hazard ground.</li>
+<li>Chase a Retreat: the tank leads and the ranged keep their lanes.</li>
+<li>Big skills are kept for the last phase.</li>
+</ul>
+A green leader or a slow party answers worse. This is said through the battle calls that exist, with new ones for each turn.<span class="pick">Recommended</span></span></li>
+<li><b class="k">B</b><span>The plan stays as it is.</span></li>
+</ol></div>
+
+<div class="card"><h3>6 · No skipping a phase</h3><ol class="opts">
+<li class="r"><b class="k">A</b><span>Harm stops at each mark until the turn's cast ends, so a strong party sees every phase rather than bursting through it.<span class="pick">Recommended</span></span></li>
+<li><b class="k">B</b><span>Big blows may skip a phase.</span></li>
+</ol></div>
+
+<div class="card"><h3>7 · Time</h3><ol class="opts">
+<li class="r"><b class="k">A</b><span>The soft enrage as now, never a timer that wipes the party. The fury rises a step faster in the final phase, and a slow party pays over time rather than dying at a clock.<span class="pick">Recommended</span></span></li>
+<li><b class="k">B</b><span>A hard limit a phase: if the clock runs out, it uses an attack that downs everyone. (This goes against the nothing-kills-outright rule.)</span></li>
+</ol></div>
+
+<div class="card"><h3>8 · Balance</h3><ol class="opts">
+<li class="r"><b class="k">A</b><span>A master's health is trimmed a little for each turn it has, as with the mechanics now. Then one quick check of 24 runs a grade, to land roughly in the 75 to 95% band. The time-away summary model reads the phases as a small change to the odds at the lair door. Rough, never tuned to the point.<span class="pick">Recommended</span></span></li>
+<li><b class="k">B</b><span>A full refit of the summary model and long measurements.</span></li>
+</ol></div>
+
+<div class="card"><h3>9 · Great beasts and giants</h3><ol class="opts">
+<li class="r"><b class="k">A</b><span>One turn at half health: a roar, its next move set (a third move held back until then), and its retinue's lieutenant joins if it is not in already. Giants beyond a lair the same. The phoenix and the Ashfall dragon keep their own.<span class="pick">Recommended</span></span></li>
+<li><b class="k">B</b><span>Leave the beasts and giants as they are.</span></li>
+</ol></div>
+</section>
+
+<section><h2>Checks it would carry</h2>
+<div class="card"><p>A new check would cover:</p>
+<ul>
+<li>Every master at every grade turns at its marks and is never skipped.</li>
+<li>Each turn has a cast, a line, a look and a card name.</li>
+<li>The plan answers each stance.</li>
+<li>Nobody stands still through a turn (the stillness watchdog).</li>
+<li>Determinism holds.</li>
+<li>At-level wins land in the band on the quick check.</li>
+</ul>
+<p>A canary would be a master with its turns taken out.</p></div>
+</section>
+</main></body></html>
