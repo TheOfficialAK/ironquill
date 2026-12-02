@@ -388,14 +388,14 @@ export class HallMap {
       const sideCells = {N: [], S: [], W: [], E: []}; for (let x = X0 + 1; x < X1; x++){ sideCells.N.push([x, Y0 - 1]); sideCells.S.push([x, Y1 + 1]); } for (let y = Y0 + 1; y < Y1; y++){ sideCells.W.push([X0 - 1, y]); sideCells.E.push([X1 + 1, y]); }
       const gside = Object.keys(sideCells).sort((p, q) => sideCells[q].filter(([x, y]) => keep.has(y*W + x)).length - sideCells[p].filter(([x, y]) => keep.has(y*W + x)).length || sideCells[q].filter(([x, y]) => open(x, y)).length - sideCells[p].filter(([x, y]) => open(x, y)).length)[0];
       const gm = gside === 'N' || gside === 'S' ? Math.floor((X0 + X1)/2) : Math.floor((Y0 + Y1)/2), gateAt = (x, y) => (gside === 'N' && y === Y0 || gside === 'S' && y === Y1) && (x === gm || x === gm + 1) || (gside === 'W' && x === X0 || gside === 'E' && x === X1) && (y === gm || y === gm + 1);
-      for (let x = X0; x <= X1; x++) for (const y of [Y0, Y1]) if (!gateAt(x, y)) put('fence', x, y, 0);
-      for (let y = Y0 + 1; y < Y1; y++) for (const x of [X0, X1]) if (!gateAt(x, y)) put('fence', x, y, 4);
+      { const gaps = []; for (let x = X0; x <= X1; x++) for (let y = Y0; y <= Y1; y++) if (gateAt(x, y)) gaps.push([x, y]); PL.ring({x: X0, y: Y0, w: Y.w, h: Y.h}, 'fence', gaps); base = reach(); }      // (a run of fencing, each length its own, world/place.js RUN_RING)
       const mx = X0 + Math.floor(Y.w/2), nd = [0, 2, 4, 6, 6, 6][yt], nb = [0, 1, 2, 3, 3, 3][yt];
-      for (let k = 0; k < nd; k++) put('dummy', X0 + 2 + (k % 2)*2, Y0 + 2 + Math.floor(k/2)*3, k % 3);      // straw dummies in rows
-      for (let k = 0; k < nb; k++) put('target', mx + 1 + k*2, Y0 + 1, 0);      // the butts in a row, the shooting lane before them
-      put('weaponrack', X1 - 1, Y1 - 2, 1); if (yt >= 2) put('armourstand', X1 - 1, Y1 - 4, 1); if (yt >= 4) put('weaponrack', X1 - 1, Y1 - 6, 1);
+      for (let k = 0; k < nd; k++) put('dummy', X0 + 2 + (k % 2)*2, Y0 + 2 + Math.floor(k/2)*3, k % 3, {face: 'centre'});      // straw dummies in rows
+      for (let k = 0; k < nb; k++) put('target', mx + 1 + k*2, Y0 + 1, 0, {face: 'centre'});      // the butts in a row, the shooting lane before them
+      put('weaponrack', X1 - 1, Y1 - 2, 1, {face: 'centre'}); if (yt >= 2) put('armourstand', X1 - 1, Y1 - 4, 1, {face: 'centre'}); if (yt >= 4) put('weaponrack', X1 - 1, Y1 - 6, 1, {face: 'centre'});
       if (yt >= 2) put('grindstone', X0 + 1, Y1 - 1, 0);
       if (yt >= 3) for (let x = X0 + 2; x < X0 + 6; x++) put('tiltrail', x, Y1 - 2, 0);
+      for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++){ held.add(y*W + x); used[y*W + x] = 1; }      // (nothing of the estate's dressing, a tree or a bush, sown inside the drill ground after)
       if (yt >= 5 || c >= 2) put('bannerpole', gside === 'E' ? X1 - 1 : gside === 'W' ? X0 + 1 : gm - 1, gside === 'N' ? Y0 + 1 : gside === 'S' ? Y1 - 1 : gm - 1, 0); });
     else if (Y){ put('barrow', Y.x + 2, Y.y + 1, 1); put('firewood', Y.x + Y.w - 2, Y.y + Y.h - 1, 1); }
     // banners before the great doors once the hall is kept, and at the gate as the guild grows
