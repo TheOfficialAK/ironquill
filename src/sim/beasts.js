@@ -174,6 +174,8 @@ function roamDay(g, b, day, r){
     noteBeyond(g, {kind: 'beast', seed: hashSeed('beastvillage', b.id, day) >>> 0, beast: b.kind, party: [{name: 'Reeve Hollis', cls: 'knight', lv}, {name: 'Old Tam', cls: 'ranger', lv}, {name: 'Goodwife Bree', cls: 'cleric', lv}], lv, grade: TIERS[b.tier].grade, won: false,
       land: {terrain: 'farm', region: b.region}, where: P.name, sub: `${cap(beastName(b))} falls on ${P.name}`, line: `${cap(beastName(b))} fell on ${P.name}; its people fled to the woods and the watch could not hold it.`});
     feed(g, `${cap(beastName(b))} falls on ${P.name}! Its people run for the woods; the village watch could not hold it.`, {beast: b.id, bad: true}); }
+  // held at bay while the guild's squads wait for the Company at its village (the user, 2 Dec: the squads called were left behind when it moved on)
+  { const H = fixBeasts(g).hunt; if (b.hunted && H && H.id === b.id && (H.called || []).some(s => huntTripOf(fixSquads(g).list.find(z => z.id === s.id)))) return; }
   // the next haunt, or a journey to the next region
   const held = heldRegions(g, b), out0 = (NEIGHBOURS[b.region] || homesOf(KINDS[b.kind])).filter(k => (b.tier !== 'lesser' || !NORTH.has(k)) && !held.has(k));
   if (day - b.since >= b.stay && !out0.length){ b.since = day; b.stay = r.int(3, 6); }      // every way on is held by another beast: it waits where it is (4A)
