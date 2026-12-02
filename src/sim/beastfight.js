@@ -33,6 +33,13 @@ export const MOVES = {
   antlers: {name: 'Antler Sweep', first: 5, cd: 12, warn: 1.3, pct: .28, shape: 'line', w: 2.2, len: 5, fx: 'sweep', say: '{b} swings its vast antlers low at {h}. Out of the sweep!'},
   thunder: {name: 'Thunder Call', first: 9, cd: 16, warn: 1.7, pct: .26, shape: 'spots', r: 1.3, n: 3, fx: 'bolt', say: 'Lightning crackles between {b}\'s tines: it is calling the storm down. Off the marked ground!'},
   breaker: {name: 'The Breaker', first: 8, cd: 15, warn: 1.8, pct: .3, shape: 'line', w: 3, len: 8, fx: 'wake', say: '{b} rears up out of the water and brings a breaker down at {h}. Out of its path!'},
+  // the four lesser beasts of 2 Dec (docs/designs/beasts-more.html, 2A): three new, each warned on the ground and answered by
+  // more than one calling, and two calls of the howl's kind under the beast's own name
+  carrion:  {name: 'Carrion Cloud', first: 7, cd: 15, warn: 1.5, pct: .14, shape: 'spots', r: 1.5, n: 3, fx: 'gloom_lash', ash: 4, rot: true, say: '{b} shakes the rot from its wings over the party: where it lands it will fester. Step out of it, or a healer cleanses it!'},
+  shellup:  {name: 'Shell Up', first: 9, cd: 17, shell: 4.5, say: '{b} draws into its shell: blows glance off it. A bash or a heavy blow will tip it open!'},
+  websnare: {name: 'Web Snare', first: 8, cd: 16, warn: 1.4, pct: .06, shape: 'spots', r: 1.2, n: 2, fx: 'ltburst', web: 3.5, say: '{b} flings web over the party\'s feet. Off the marked ground, or a friend must cut you free!'},
+  denroar:  {name: 'Den Roar', first: 10, cd: 99, call: 2, foe: 'rt_cub', once: true, say: '{b} rears and roars down the ravine: two half-grown cubs come crashing out to her.'},
+  brood:    {name: 'Hatch the Brood', first: 12, cd: 99, call: 3, foe: 'rt_spiderling', once: true, say: '{b} splits her egg-sac on the ground: spiderlings pour out over the web.'},
   // the phoenix's own (iq-m5-337e, P7 A): fire moves, damped a little by rain or snow (PHX_FIGHT.damp); each drawn as its own
   // in view/foefx.js (ashring, emberfall, featherfall; iq-m5-353)
   ashwings: {name: 'Ash Wings', first: 6, cd: 14, warn: 1.6, pct: .22, shape: 'ring', r: 3.3, fx: 'ashring', fire: true, dim: 2.2, say: '{b} beats its wings round itself: a ring of burning ash is coming. Get clear of it!'},
@@ -44,6 +51,9 @@ export const MOVES = {
    the harm done to the pyre counted, and it rises with `hi` of its health less as the pyre is struck, never under `lo`), its
    Heat Haze and Ash Wings' dimmed sight (a shot or a spell from inside goes wide `wide` and `dimWide` of the time), and the
    day's rain or snow damping its fire moves (`damp`) */
+/* the Ironshell's Shell Up (2A): it takes `k` of a blow while drawn in; a stun, a bash or one blow past `tip` of its health
+   tips it, and it lies open a moment (`open` s) taking `openK` more */
+export const SHELL = {k: .25, tip: .035, open: 2.5, openK: 1.25};
 export const PHX_FIGHT = {at: .2, secs: 4, hi: .5, lo: .25, soak: .18, wide: .5, dimWide: .3, damp: .9};
 
 /* the fall back (choice 10): when the fight has turned (a third of the party or fewer on its feet while the beast still
@@ -76,7 +86,7 @@ export function beastDress(run, f, kind, o){
   if (o.ret){ f.maxHp = f.hp = Math.round(f.maxHp*o.ret); }      // its retinue fights beside it: the beast itself a little the lesser, so the fight as a whole holds (AL-RET)
   if (o.em > 1){ f.maxHp = f.hp = Math.round(f.maxHp*o.em); f.scale = (f.scale || 1)*(1 + (o.em - 1)*.5); }      // Alastair beside them: the beast or giant hardier for it (sim/emeritus.js)
   if (o.hpLeft != null && o.hpLeft < 1) f.hp = Math.max(1, Math.round(f.maxHp*o.hpLeft));      // (never: a beast heals between hunts; kept for a test)
-  f.mvName = o.names || null;
+  f.mvName = o.names || (K && K.names) || null;
   if (f.moves.includes('rebirth')){ f.pyreOK = true; f.reborn = false; }      // the phoenix's pyre, once a fight (iq-m5-337e)
   run.bt = {id: f.id, kind, name: f.name, fell: false, hpF: f.hp/f.maxHp, start: null};      /* (its name kept for the closing card once it has left the field, iq-m5-330c) */
 }
@@ -86,7 +96,8 @@ const fill = (s, f, h) => s.replace('{b}', nameOf(f)).replace('{h}', h ? h.name 
 export function beastAct(run, f, H, tgt, A){
   if (!f.great || !f.alive) return false;
   if (run.bt && run.bt.fell) return true;      // (the Company is falling back: it lets them go)
-  if (f.pyre){ pyreStep(run, f, A); return true; }      // in its pyre: it cannot act, only burn and rise (iq-m5-337e)
+  if (f.pyre){ pyreStep(run, f, A); return true; }
+  if (f.shellT > A.t()){ if (f.stunT > A.t()) tipShell(run, f, A.log); else return true; }      // drawn into its shell: it waits it out (Shell Up)      // in its pyre: it cannot act, only burn and rise (iq-m5-337e)
   if (f.dash){ const D = f.dash; D.t -= .05; A.move(f, D.x, D.y, (f.k && f.k.speed || 1.6)*4.2); if (D.t <= 0 || A.dist(f, D) < .4) f.dash = null; return true; }
   if (f.cast){ f.cast.t -= .05; f.facing = tgt && (tgt.x - f.x - (tgt.y - f.y)) > 0 ? 1 : -1; if (f.cast.t <= 0){ const c = f.cast; f.cast = null; c.done(); } return true; }
   for (const m of f.moves){ if (f.tm[m] == null) f.tm[m] = MOVES[m].first + A.r()*3; f.tm[m] -= .05*(A.fury ? A.fury() : 1); }      /* (the Great Hunt's six: its fury comes later, iq-m5-353) */
@@ -100,6 +111,8 @@ const wetDay = run => { const w = run.d && run.d.wx; return w === 'rain' || w ==
 function useMove(run, f, m, H, tgt, A){
   const M = MOVES[m], el = (f.k && f.k.el) || null, base = {kit: null, big: false, el: el === 'physical' ? null : el, kind: 'beast_' + m, fx: [M.fx || 'ltburst'], pct: (M.pct || 0)*(M.fire && wetDay(run) ? PHX_FIGHT.damp : 1)};
   if (M.rebirth) { f.tm[m] = 999; return false; }      // (never on a timer: its pyre comes when it falls to a fifth, sim/run.js hurt)
+  if (M.shell){ f.tm[m] = M.cd + A.r()*3; f.shellT = A.t() + M.shell;
+    A.ev({type: 'ltsig', key: 'shell', fx: ['shell'], id: f.id, x: f.x, y: f.y, dur: M.shell}); A.log(fill(M.say, f), 'warn'); return true; }
   if (M.haze){ f.tm[m] = M.cd + A.r()*3; f.haze = {x: f.x, y: f.y, r: M.haze.r, until: A.t() + M.haze.dur};
     A.ev({type: 'ltsig', key: 'haze', fx: ['heathaze', 'elburst'], id: f.id, x: f.x, y: f.y, el: 'fire', r: M.haze.r, dur: M.haze.dur}); A.log(fill(M.say, f), 'warn'); return true; }
   if (M.shape === 'storm'){ f.tm[m] = M.cd + A.r()*3;
@@ -108,8 +121,8 @@ function useMove(run, f, m, H, tgt, A){
         const z = A.zone(Object.assign({}, base, {shape: 'circle', x: h.x + ox, y: h.y + oy, r: M.r, t: M.warn + w*(M.gap || 1)})); if (z && M.ash){ z.ash = M.ash; z.ashPct = .025; } }
       A.ev({type: 'ltsig', key: m, fx: [M.fx], id: f.id, x: f.x, y: f.y, el: 'fire'}); });
     A.log(fill(M.say, f), 'warn'); return true; }
-  if (M.call){ if (f.called >= 2) { f.tm[m] = 99; return false; } f.called++; f.tm[m] = M.cd;
-    A.cast(f, mvName(f, m), 1.2, false, () => { const S = run.d.spots, edge = S.cover || [S.end]; for (let i = 0; i < M.call; i++){ const p = edge[(i + f.called*3) % Math.max(1, edge.length)] || S.end; A.spawn(PACK_FOE, p[0], p[1]); } A.ev({type: 'ltsig', key: 'call', fx: ['sylvan_call'], id: f.id, x: f.x, y: f.y}); });
+  if (M.call){ if (f.called >= 2 || (M.once && f.tm['_' + m])) { f.tm[m] = 99; return false; } f.called++; f.tm[m] = M.cd; if (M.once) f.tm['_' + m] = 1;
+    A.cast(f, mvName(f, m), 1.2, false, () => { const S = run.d.spots, edge = S.cover || [S.end]; for (let i = 0; i < M.call; i++){ const p = edge[(i + f.called*3) % Math.max(1, edge.length)] || S.end; A.spawn(M.foe || PACK_FOE, p[0], p[1]); } A.ev({type: 'ltsig', key: 'call', fx: ['sylvan_call'], id: f.id, x: f.x, y: f.y}); });
     A.log(fill(M.say, f), 'warn'); return true; }
   if (M.cast){ if (f.hp > f.maxHp*M.below) return false; f.tm[m] = M.cd;
     A.cast(f, mvName(f, m), M.cast, true, () => { const n = Math.round(f.maxHp*M.heal); f.hp = Math.min(f.maxHp, f.hp + n); A.ev({type: 'ltsig', key: 'mend', fx: ['sylvan_mend'], id: f.id, x: f.x, y: f.y, n}); A.log(`${f.name} mends its wounds.`, 'bad'); });
@@ -118,13 +131,20 @@ function useMove(run, f, m, H, tgt, A){
   f.tm[m] = M.cd + A.r()*3;
   if (M.shape === 'ring'){ const z = A.zone(Object.assign(base, {shape: 'circle', x: f.x, y: f.y, r: M.r, t: M.warn})); if (z && M.dim) z.dim = M.dim; }
   else if (M.shape === 'spot'){ const z = A.zone(Object.assign(base, {shape: 'circle', x: t.x, y: t.y, r: M.r, t: M.warn})); if (z && M.ash){ z.ash = M.ash; z.ashPct = .03; } if (M.dash) f.dashTo = {x: t.x, y: t.y}; }
-  else if (M.shape === 'spots'){ const pick = H.slice().sort((a, b) => a.id - b.id).slice(0, M.n || 2); for (const h of pick) A.zone(Object.assign({}, base, {shape: 'circle', x: h.x, y: h.y, r: M.r, t: M.warn})); }
+  else if (M.shape === 'spots'){ const pick = H.slice().sort((a, b) => a.id - b.id).slice(0, M.n || 2); for (const h of pick){ const z = A.zone(Object.assign({}, base, {shape: 'circle', x: h.x, y: h.y, r: M.r, t: M.warn})); if (z && M.ash){ z.ash = M.ash; z.ashPct = .025; if (M.rot) z.rot = true; } if (z && M.web) z.web = M.web; } }
   else { let dx = t.x - f.x, dy = t.y - f.y; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l; const len = M.len || Math.min(8, l + 1.6);
     const z = A.zone(Object.assign(base, {shape: 'line', x: f.x, y: f.y, dx, dy, len, w: M.w || 1.6, t: M.warn})); if (M.ash){ z.ash = M.ash; z.ashPct = .03; }
     if (M.dash) f.dashTo = {x: f.x + dx*Math.max(1, len - 1), y: f.y + dy*Math.max(1, len - 1)}; }
   A.cast(f, mvName(f, m), M.warn, false, () => { if (f.dashTo){ f.dash = Object.assign({t: .8}, f.dashTo); f.dashTo = null; } A.ev({type: 'ltsig', key: m, fx: [M.fx || 'ltburst'], id: f.id, x: t.x, y: t.y, el: base.el}); });
   A.log(fill(M.say, f, t), 'warn'); return true; }
 
+/* the Ironshell tipped out of its shell (a stun, a bash or a heavy blow): it lies open a moment */
+export function tipShell(run, f, log){ f.shellT = 0; f.openT = run.t + SHELL.open; run.events.push({type: 'ltsig', key: 'tipped', fx: ['ltburst'], id: f.id, x: f.x, y: f.y});
+  if (log) log(`${f.name} is tipped half over: it lies open!`, 'gold'); }
+/* how much of a blow lands on a shelled or tipped Ironshell (sim/run.js hurt); a heavy blow tips it */
+export function shellK(run, tgt, amount, kind, log){
+  if (tgt.shellT > run.t){ if (amount > tgt.maxHp*SHELL.tip || kind === 'bash'){ tipShell(run, tgt, log); return SHELL.openK; } return SHELL.k; }
+  return tgt.openT > run.t ? SHELL.openK : 1; }
 /* every tick of a beast's fight (sim/run.js sceneCore): the marked ground, the pack when its master falls, the fall back */
 export function beastTick(run, H, A){
   const B = run.bt; if (!B) return; const f = run.foes.find(q => q.id === B.id), S = run.scene;

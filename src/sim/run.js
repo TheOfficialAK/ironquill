@@ -51,7 +51,7 @@ import { SETS, SET_POWERS } from './setdata.js';      // item sets (iq-m5-217)
 import { nightWant, nightBegin, nightStep, nightRouse, nightAfterFight, awakeAtStart, mouthsOf } from './dungeoncamp.js';
 import { mechDress, mechHold, mechStep, mechTaken, mechFall, mechResult, MECH } from './bossmech.js';      // the new boss mechanics by grade (iq-m5-226)
 import { BEAST_FOES } from './beastdata.js';
-import { beastDress, beastAct, beastTick, beastOut, answerK, pyreTake, goesWide } from './beastfight.js';
+import { beastDress, beastAct, beastTick, beastOut, answerK, pyreTake, goesWide, shellK } from './beastfight.js';
 import { EMBERLING, EMBER_HEART, PINION } from './phoenix.js';      // the phoenix's young, its prizes (iq-m5-337e)
 import { ENDING, END_SAY, fillEnd } from './endings.js';      // how a fight outside a dungeon ends (iq-m5-330c)      // the great beasts in a fight (iq-m5-277, M6.2)
 import { mechLine, mechKind, MECH_REPLY, MECH_TALK_GAP } from './mechtalk.js';
@@ -1491,6 +1491,7 @@ function moveToward(run, e, tx, ty, speed, opts){
   const d = run.d;
   if (e.rooted) return false;                                  // holding just outside a marked area
   if (e.chill > 0 && e.team === 0) speed *= .7;                 // frost slows
+  if (run.d && run.d.shallow && run.d.shallow[Math.floor(e.y)*run.d.W + Math.floor(e.x)] && !e.great) speed *= .65;      // a river ford's shallows (2 Dec, sim/battlefield.js bf_ford)
   if (e.hookT > run.t && e.team === 1) speed *= BT.hookK;         // hooked by a bearded axe (iq-m5-158)
   speed *= wxFit(run, e, 'move');                                // frost underfoot (a fur lining blunts it)
   if (run.where && run.where.special === 'tide') speed *= tidePace(run, e);
@@ -1846,6 +1847,7 @@ function hurt(run, src, tgt, amount, kind){
   const hero = src && src.team === 0 ? src : null;
   if (tgt.mech && hero) amount *= mechTaken(run, hero, tgt, kind);      // its shield-bearer, its shifted element (sim/bossmech.js)
   if (tgt.answer && hero) amount *= answerK(tgt, hero, kind);      // a great beast that learned how the last of its kind fell (iq-m5-277)
+  if ((tgt.shellT || tgt.openT) && hero) amount *= shellK(run, tgt, amount, kind, (t, k) => logLine(run, t, k));      // the Ironshell drawn into its shell, or tipped open (2 Dec)
   if (hero && run.bt && tgt.team === 1 && (hero.dimT > run.t || run.foes.some(f => f.haze)) && goesWide(run, hero, kind)){ run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: 0, image: true, team: tgt.team, kind}); return; }      // the phoenix's Heat Haze, its Ash Wings' dimmed sight (iq-m5-337e)
   if (run.epic || run.efoes){ const ek = epicHurt(run, src, tgt, kind, epicApi(run)); if (!ek){ run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: 0, immune: true, team: tgt.team, kind}); return; } amount *= ek; }      // the epics' foes: light, blessings, rime; a great beast under the rock (E4)
   if (NORTH_TRAITS.has((tgt.k || {}).trait) || NORTH_TRAITS.has(((src || {}).k || {}).trait)) amount *= northHurt(run, src, tgt, kind);      // glass, plates, the tide, the Gaunt's cold (sim/northfoes.js, M6.8)
@@ -3206,6 +3208,7 @@ function cageStep(run, c){
   const h = run.heroes.find(q => q.id === c.holds);
   if (!h || !h.alive || h.downed){ freeCage(run, c, false); return; }
   c.x = h.x; c.y = h.y; c.t -= DT;
+  if (c.t <= 0 && c.web){ freeCage(run, c, false); logLine(run, `${h.name} tears free of the web.`); return; }      // a web holds, it never crushes
   if (c.t <= 0){ freeCage(run, c, false); for (const o of standing(run)) teach(run, o, 'prison', o === h ? 1 : .5); hurt(run, null, h, h.maxHp*.5*tune('warden', 'mech')*save(run, h, 'prison', 17), 'mech'); logLine(run, `The cage crushes ${h.name}.`, 'bad'); }
 }
 function freeCage(run, c, broken){
@@ -3222,10 +3225,13 @@ function zoneStep(run){
       if (z.t <= 0){ if (z.follow){ const v = heroes.find(q => q.id === z.follow); if (v) hurt(run, null, v, v.maxHp*z.selfPct, 'mech'); }
         for (const h of heroes) if (inZone(z, h) && h.id !== z.follow){ run.events.push({type: 'mechhit', kind: z.kind, id: h.id, noticed: noticed(run, h, z, zm(z))}); h.mistakes = (h.mistakes || 0) + 1; teach(run, h, zm(z), 1); hurt(run, null, h, h.maxHp*z.pct*save(run, h, zm(z), z.big ? 17 : 15), 'mech'); }
         for (const h of heroes) if (dist(h, z) < 8) teach(run, h, zm(z), z.follow === h.id ? 1 : .34);
-        if (z.dim) for (const h of heroes) if (inZone(z, h)) h.dimT = run.t + z.dim;      // the phoenix's Ash Wings dim the sight of those it caught (iq-m5-337e)
+        if (z.dim) for (const h of heroes) if (inZone(z, h)) h.dimT = run.t + z.dim;
+        if (z.web) for (const h of heroes) if (inZone(z, h) && !h.caged){ const c = spawnFoe(run, 'cage', h.x, h.y, 0, {aware: true}); c.name = 'Web'; c.web = true; c.hp = c.maxHp = Math.round(h.maxHp*.3); c.t = z.web; c.holds = h.id; h.caged = c.id; h.path = null;      // Mother Loom's Web Snare: held fast until a friend cuts it (2 Dec)
+          run.events.push({type: 'cage', id: c.id, hero: h.id, web: true}); logLine(run, `${h.name} is caught fast in the web!`, 'bad'); }      // the phoenix's Ash Wings dim the sight of those it caught (iq-m5-337e)
         run.events.push({type: 'zone_hit', id: z.id, x: z.x, y: z.y, kind: z.kind, fx: z.fx});
         if (z.ash){ z.ashT = z.ash; z.ash = true; z.pct = 0; } else z.done = true; } }
     else if (z.ash === true){ z.ashT -= DT; if (z.ashT <= 0) z.done = true;
+      if (z.rot && run.heroes.some(q => q.alive && !q.downed && isHealer(q) && dist(q, z) < z.r + 2.5)){ z.ashT -= DT*2; if (z.ashT <= 0 && !z.said){ z.said = true; logLine(run, 'The rot is cleansed from the ground.', 'gold'); } }      // a healer near cleanses the Carrion Cloud's rot (2 Dec)
       for (const h of heroes) if (inZone(z, h)){ h.ashAcc = (h.ashAcc || 0) + h.maxHp*z.ashPct*DT; if (h.ashAcc > h.maxHp*.04){ hurt(run, null, h, h.ashAcc*(has(h, 'mantle') ? .5 : 1), 'mech'); h.ashAcc = 0; } } }
   }
   run.zones = run.zones.filter(z => !z.done);
@@ -4275,6 +4281,14 @@ const SCENE_FOE = {
   rt_greathart: {mon: {fam: 'beast', look: 'elk', role: 'brute', el: 'poison'}, hp: 15, dmg: 4.4, name: 'The great hart', big: 1.5, tint: '#a9cc86'},
   rt_drake: {mon: {fam: 'beast', look: 'wolf', role: 'brute', el: 'fire'}, hp: 22, dmg: 6, name: 'A drake of the Old Flame', big: .72, layers: ['mgq_wb_dragon']},
   rt_ember: {mon: {fam: 'beast', look: 'ember', role: 'skirmisher', el: 'fire'}, hp: 4, dmg: 1.5, name: 'Emberling'},
+  // the four lesser beasts' own (2 Dec, sim/beastdata.js RETINUE): carrion crows and an old cock-drake round the Gallows
+  // Drake, Old Bruin's two cubs at her Den Roar, the Ironshell's hatchlings, Mother Loom's spiderlings; the young in their
+  // parents' own art and smaller
+  rt_crow: {mon: {fam: 'crone', look: 'rooks', role: 'skirmisher', el: 'physical'}, hp: 3.5, dmg: 1.3, name: 'Carrion crow', tint: '#5a5660'},
+  rt_cockdrake: {mon: {fam: 'beast', look: 'wolf', role: 'brute', el: 'poison'}, hp: 16, dmg: 4.4, name: 'The old cock-drake', big: .55, layers: ['mgq_wb_drake']},
+  rt_cub: {mon: {fam: 'beast', look: 'boar', role: 'skirmisher', el: 'physical'}, hp: 9, dmg: 3, name: 'Half-grown cub', big: .5, layers: ['mgq_wb_bruin']},
+  rt_hatch: {mon: {fam: 'beast', look: 'wolf', role: 'skirmisher', el: 'physical'}, hp: 5, dmg: 1.8, name: 'Hatchling snapper', big: .32, layers: ['mgq_wb_ironshell']},
+  rt_spiderling: {mon: {fam: 'brood', look: 'spiderlings', role: 'skirmisher', el: 'poison'}, hp: 3, dmg: 1.2, name: 'Spiderling'},
   ...BEAST_FOES};      // the great beasts (iq-m5-277, sim/beastdata.js): each kind its own art and strength, fought on a battlefield of its own
 /* what the chronicle calls the people in a scene, by their look (a scene can name them itself) */
 const NPC_NAME = {tf_merchant: 'Pedlar', tf_priest: 'Priest', tf_nun: 'Sister', tf_elder: 'Old one', tf_farmer: 'Farmer', tf_guard: 'Toll man', tf_guard_b: 'Guard', tf_noble_m: 'Lordling', tf_bard: 'Player',
@@ -4598,6 +4612,7 @@ function ferryBeat(run, S, sd = 1){
   if (all || B.t > FERRY.offT){ B.ph = 'moored'; for (const h of H){ h.px = h.x; h.py = h.y; } return true; } return false; }
 /* a foe in a scene: fights the nearest of the Company (in a duel, only the one who stepped up), runs when it is beaten */
 function sceneFoe(run, f){
+  if (f.kind === 'cage'){ cageStep(run, f); return; }      // a web on a hero in a great beast's fight (2 Dec)
   const k = KF(f); f.cd -= DT; f.cd2 -= DT; f.taunt -= DT;
   if (f.thornsDue >= 1){ const n = f.thornsDue; f.thornsDue = 0; hurt(run, null, f, n, 'mech'); if (!f.alive) return; }
   if (f.hidden || f.asleep || f.yielded) return;

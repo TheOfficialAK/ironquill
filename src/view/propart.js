@@ -3342,6 +3342,44 @@ Object.assign(MODELS, {
     for (let k = 0; k < 4; k++) s.push(rod([.18 + k*.09, .44, 8 + k*1.6], [.12 + k*.1, .62, 1], .5, 'bark', {noLine: true}));      // torn bark hanging
     for (let k = 0; k < 7; k++){ const x = .2 + h(k, 5)*1.6, y = .2 + h(k, 6)*1.6; if (Math.hypot(x - 1, y - 1.05) < .7) continue; s.push(rod([x, y, 0], [x + (h(k, 7) - .5)*.18, y - .06, 9 + h(k, 8)*5], .45, 'bone', {noLine: true}), cone(x + (h(k, 7) - .5)*.18, y - .06, .03, .005, 9 + h(k, 8)*5, 12 + h(k, 8)*5, 'soot', {noLine: true})); }      // quills, banded pale, their black points up
     return {w: 2, h: 2, solids: s}; },
+  // the four lesser beasts of 2 Dec (docs/designs/beasts-more.html), each its own spoor: the Gallows Drake's gibbet roost
+  // (2x2): an old gibbet post and arm, its chain and empty cage hanging, the post scored by talons, a carrion heap of
+  // bones and dark earth under it
+  gibbetroost: (v) => { const s = [], h = (a, b) => hh(a, b, 900 + v);
+    s.push(ell(1.1, 1.15, 0, .78, .6, 1.2, 'earth', {noShadow: true, noLine: true}), box(.22, .22, 0, .42, .42, 56, 'char'), box(.22, .22, 52, 1.5, .4, 56, 'char'), rod([.3, .3, 40], [.9, .3, 54], .9, 'char'));      // the post and its arm
+    for (let k = 0; k < 6; k++) s.push(box(.2, .26 + k*.02, 18 + k*5, .44, .28 + k*.02, 19 + k*5, 'newwood', {noLine: true}));      // talon scores, pale wood under the char
+    s.push(rod([1.38, .32, 52], [1.38, .32, 40], .4, 'iron'), cyl(1.38, .32, .16, 24, 40, 'iron', {noLine: true}), cyl(1.38, .32, .13, 25, 39, 'soot', {noLine: true}));      // the chain and the empty cage
+    for (let k = 0; k < 7; k++){ const x = .7 + h(k, 1)*.9, y = .8 + h(k, 2)*.7; s.push(rod([x, y, .6], [x + (h(k, 3) - .5)*.5, y + .18, .8], .8, 'bone'), sph(x, y, 1, 1, 'bone', {noLine: true})); }      // the carrion heap
+    s.push(sph(1.3, 1.2, 1.8, 2.2, 'bone'), ell(1.42, 1.22, 1.4, .1, .07, 1, 'soot', {noLine: true}));      // a cow's skull, its sockets dark
+    return {w: 2, h: 2, solids: s}; },
+  // Old Bruin's den mouth (2x2): a hump of mossed rock over a black hole, the earth before it trodden bare, gnawed bones
+  denmouth: (v) => { const s = [], h = (a, b) => hh(a, b, 910 + v);
+    s.push(ell(.95, .5, 0, 1, .55, 15, 'rstone3'), ell(.35, .7, 0, .4, .35, 9, 'rstone3'), ell(1.6, .7, 0, .38, .3, 7, 'rstone3'), ell(.85, .4, 12, .62, .34, 3, 'moss', {noLine: true}), ell(1, .98, 1, .42, .1, 10, 'soot', {noLine: true, noShadow: true}), ell(1.05, 1.35, 0, .72, .5, 1, 'earth', {noShadow: true, noLine: true}));
+    for (let k = 0; k < 6; k++){ const x = .5 + h(k, 1)*1.2, y = 1.15 + h(k, 2)*.65; s.push(rod([x, y, .8], [x + (h(k, 3) - .5)*.4, y + .12, .8], .8, 'bone')); }
+    s.push(ell(1.6, 1.5, .6, .14, .1, 1, 'tanbark', {noLine: true}), ell(.4, 1.55, .6, .12, .09, 1, 'tanbark', {noLine: true}));      // fur rubbed off at the mouth
+    return {w: 2, h: 2, solids: s}; },
+  // a trunk Old Bruin scored (1x1): a standing oak bole stripped where it reared, four deep claw rakes down the pale wood
+  clawtrunk: (v) => { const s = [];
+    s.push(cyl(.5, .5, .3, 0, 40, 'bark'), cyl(.5, .5, .2, 40, 46, 'char'), cone(.5, .5, .38, .3, 0, 4, 'bark'));      // the bole, broken off at the top
+    for (let k = 0; k < 4; k++) s.push(box(.36 + k*.075, .78, 14 + k, .4 + k*.075, .82, 34 - k*2, 'newwood', {noLine: true}));      // the rakes
+    return {w: 1, h: 1, solids: s}; },
+  // the Ironshell's clutch (2x1): a sandbar mound dug open, a dozen leathery eggs half in the sand
+  eggclutch: (v) => { const s = [], h = (a, b) => hh(a, b, 920 + v);
+    s.push(ell(1, .5, 0, .95, .42, 3, 'hay', {noShadow: true}), ell(1, .5, 2, .6, .26, 1, 'earth', {noShadow: true, noLine: true}));
+    for (let k = 0; k < 12; k++){ const x = .55 + h(k, 1)*.9, y = .34 + h(k, 2)*.32; s.push(ell(x, y, 3, .09, .08, 2.2, 'cream')); }
+    return {w: 2, h: 1, solids: s}; },
+  // the bank the Ironshell hauls out on (2x1): a cut earth bank scraped smooth by its shell, claw gouges up it, weed dragged
+  shellscrape: (v) => { const s = [];
+    s.push(box(0, 0, 0, 2, .45, 8, 'earth'), box(.6, .45, 0, 1.4, .9, 1.4, 'spoil', {noShadow: true}));
+    for (let k = 0; k < 5; k++) s.push(box(.66 + k*.15, .3, 2, .7 + k*.15, .9, 2.4, 'soot', {noLine: true}));      // the gouges
+    for (let k = 0; k < 4; k++) s.push(rod([.5 + k*.35, .5, 2], [.6 + k*.35, .85, .5], .6, 'olive', {noLine: true}));      // weed dragged out of the water
+    return {w: 2, h: 1, solids: s}; },
+  // Mother Loom's larder (1x1): a dead sapling strung with web, three cocoons hanging, wrapped tight round what they hold
+  cocoons: (v) => { const s = [], h = (a, b) => hh(a, b, 930 + v);
+    s.push(rod([.5, .5, 0], [.55, .5, 48], 1.4, 'char'), rod([.55, .5, 40], [.95, .45, 46], .8, 'char'), rod([.52, .5, 30], [.1, .55, 38], .7, 'char'));
+    for (const [x, z0] of [[.85, 42], [.22, 34], [.62, 26]]) s.push(rod([x, .5, z0 + 4], [x, .5, z0], .25, 'marble', {noLine: true}), ell(x, .5, z0 - 7, .1, .1, 8, 'cream'));
+    for (let k = 0; k < 6; k++){ const a = k/6*6.283; s.push(rod([.55, .5, 32], [.5 + Math.cos(a)*.45, .5 + Math.sin(a)*.4, 10 + h(k, 1)*30], .2, 'marble', {noLine: true})); }
+    return {w: 1, h: 1, solids: s}; },
   // Greymaw's lie-up (2x2): bracken flattened under an overhang of rock, a deer's carcass picked to the ribs, gnawed long
   // bones and tufts of grey fur caught on the stones
   wolfden: (v) => { const s = [], h = (a, b) => hh(a, b, 780 + v);

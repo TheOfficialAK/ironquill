@@ -299,6 +299,17 @@ HA3 | 15: time away by the server clock, CHOOSE AFFIX, no flat sprite | docs/des
 HA4 | 16: a read at each stair | docs/designs/history-audit.html | built | sim/run.js stairRead | live
 HA5 | 17 and 18: the waiting questions and the partial pieces | docs/designs/history-audit.html | built | sim/militiabell.js, roadtales.js, refill.js NEWS | live
 
+## More great beasts (beasts-more.html, signed off 2 Dec, all as recommended)
+
+BM1 | Four new lesser beasts at rank D: the Gallows Drake, Old Bruin, the Ironshell, Mother Loom, each its retinue, trophy and prize | docs/designs/beasts-more.html | built | sim/beastdata.js KINDS, PRIZES, RETINUE; sim/run.js SCENE_FOE rt_crow, rt_cockdrake, rt_cub, rt_hatch, rt_spiderling; view/trophyart.js beast:drake, beast:bear, beast:turtle, beast:spider | work-final-a
+BM2 | New moves: Carrion Cloud, Shell Up, Web Snare; Den Roar and Hatch the Brood as calls | docs/designs/beasts-more.html | built | sim/beastfight.js MOVES carrion, shellup, websnare, denroar, brood, SHELL, shellK; sim/run.js zoneStep (web, rot cleansed by a healer), cageStep (a web holds, never crushes); view/world.js web drawn | work-final-a
+BM3 | The river ford battlefield (bf_ford), spoor models for each new kind, Mother Loom's fields strung with web | docs/designs/beasts-more.html | built | sim/battlefield.js bf_ford, SPOOR, d.shallow; sim/run.js moveToward; view/propart.js gibbetroost, denmouth, clawtrunk, eggclutch, shellscrape, cocoons | work-final-a
+BM4 | Art from the user's pair sheets, front and back, and the prizes' icons, on atlas page 2 | docs/designs/beasts-more.html | built | tools/art/beasts354.py; assets/atlas2.png | work-final-a
+BM5 | Several roaming at once: 2 from rank D, 3 from B, 4 from A and S; never two in a region or of a kind; each place its own clock; never two arrivals within 7 days | docs/designs/beasts-more.html | built | sim/beasts.js BEAST.slots, slotsFor, heldRegions, beastsDay B.due, spawn, roamDay; beastFaults | work-final-a
+BM6 | One card at a time, the nearest; the rest on the HUNTS board | docs/designs/beasts-more.html | built | sim/beasts.js beastsHour (nearest within reach); sim/hunts.js huntTargets | work-final-a
+BM7 | Harm trimmed by count, beast renown for two kills a fortnight, at most two rival hunts at once | docs/designs/beasts-more.html | built | sim/beasts.js BEAST.harm, fame, rivals; beastShare B.fame; rivalDay | work-final-a
+BM8 | Talk for the new beasts and for several roaming; the beasts check and a canary | docs/designs/beasts-more.html | built | sim/talkbank.js beast_four, beasts_many, FEATURES beasts-more; tools/police/beasts277.mjs sim, canaryMany | work-final-a
+
 ## Queues and promises outside the designs (checkpoint.md, CLAUDE.md, m5-living.md, open-items.md)
 
 AL1 | Alastair, Jasmine and Jovane at the Quarter | CLAUDE.md | built | sim/alastair.js; tools/police/alastair321.mjs | live

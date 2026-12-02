@@ -57,18 +57,25 @@ export async function data(){
 
 export async function sim(o){
   o = o || {}; const out = [], err = (t, w) => out.push(F('error', AREA, t, w || AT));
-  const RD = await import('../beastroad277.mjs'), BD = await imp('src/sim/beastdata.js');
+  const RD = await import('../beastroad277.mjs'), BD = await imp('src/sim/beastdata.js'), BE = await imp('src/sim/beasts.js');
   const runs = [['the Company hunting at rank D', {rank: 'D', level: 36}, o.quick ? 40 : 75, 0], ['rivals hunting what the Company lets go', {rank: 'D', level: 18}, o.quick ? 70 : 120, 1], ['the dragon at rank S', {rank: 'S', level: 92}, o.quick ? 30 : 50, 2]];
   const sum = [];
   for (const [what, opt, days, k] of runs){ const R = RD.playGuild(k, days, opt), B = R.B, g = R.g;
     for (const b of R.breaks.slice(0, 4)) err(`${what}: ${b.k}: ${b.text}`, 'src/sim/continuity.js');
-    if (R.maxLive > 1) err(`${what}: more than one beast roamed at once.`);
+    if (R.maxLive > (BE.BEAST.slots[opt.rank] || 2)) err(`${what}: ${R.maxLive} beasts roamed at once, past the ${BE.BEAST.slots[opt.rank]} rank ${opt.rank} allows.`);      // several at once (2 Dec, 4A)
+    for (const T of R.track){ const L = T.beasts.filter(b => !b.gone), reg = {}, kin = {};
+      for (const b of L){ const k = /phoenix|flame/.test(b.kind) ? 'phoenix' : b.kind; if (kin[k]) err(`${what}: two of ${b.kind}'s kind roamed at once on day ${T.day}.`); kin[k] = 1; if (b.phase !== 'journey'){ if (reg[b.region]) err(`${what}: two beasts held ${b.region} at once on day ${T.day}.`); reg[b.region] = 1; } } }
+    { const borns = [...new Set(R.track.flatMap(T => T.beasts.map(b => b.id + ':' + b.born)))].map(x => +x.split(':')[1]).sort((a, b) => a - b);
+      for (let i = 1; i < borns.length; i++) if (borns[i] - borns[i - 1] < BE.BEAST.gap) err(`${what}: two beasts arrived ${borns[i] - borns[i - 1]} days apart (at least ${BE.BEAST.gap}).`); }
+    { const kd = (g.realm.beasts.fame || []); if (kd.length > BE.BEAST.fame) err(`${what}: beast renown kept for ${kd.length} kills in a fortnight.`); }
+    if (opt.rank === 'D' && k === 1 && R.maxLive < 2) err(`${what}: never more than one beast roamed at rank D.`);
     if (Object.keys(g.heroes).length < R.heroes0) err(`${what}: a hero was lost.`);
     if (!B.n) err(`${what}: no beast came in ${days} days from rank ${opt.rank}.`);
     // roaming: a region changes only after a journey; nothing vanishes
     const seen = {}; for (const T of R.track) for (const b of T.beasts){ const p = seen[b.id];
       if (p && !p.gone && !b.gone && p.region !== b.region && p.phase !== 'journey') err(`${what}: ${b.kind} changed region on day ${T.day} without a journey.`);
       if (p && !p.gone && !b.gone && p.region !== b.region && BD.KINDS[b.kind].tier === 'lesser' && BD.NORTH.has(b.region)) err(`${what}: a lesser beast went north.`);
+      if (!p && !/phoenix|flame/.test(b.kind) && !BD.KINDS[b.kind].homes.includes(b.region)) err(`${what}: ${b.kind} first seen in ${b.region}, none of its homes.`);      // (every kind once came first into the Shatter, 2 Dec)
       if (b.gone && !b.gone.by) err(`${what}: ${b.kind} vanished with nobody to have killed it.`); seen[b.id] = b; }
     // rivals: only after the window or once let go; never the dragon; the next after a rival's kill has learned
     const kills = B.slain.filter(s => s.by !== 'you');
@@ -154,5 +161,12 @@ export async function ranking(){
 export async function canary(){
   const B = await imp(AT), RL = await imp('src/sim/realm.js');
   const g = {clock: 0, realm: {rank: 'D', beasts: {n: 2, list: [{id: 1, kind: 'thornback', region: 'heartland', near: 'thornby', from: [0, 0], to: [0, 0], t0: 0, t1: 0, trail: [], burned: [], gone: {day: 3}}, {id: 2, kind: 'greymaw', region: 'nowhere', near: 'thornby', from: [0, 0], to: [0, 0], t0: 0, t1: 0, trail: [], burned: []}, {id: 3, kind: 'mirecoil', region: 'gloamfen', near: 'fenwick', from: [0, 0], to: [0, 0], t0: 0, t1: 0, trail: [], burned: []}], kinds: {}, slain: [], log: []}}};
-  const f = B.beastFaults(g), want = [/gone with nobody/, /in no region/, /more than one beast/].filter(re => !f.some(t => re.test(t)));
+  const f = B.beastFaults(g), want = [/gone with nobody/, /in no region/].filter(re => !f.some(t => re.test(t)));
   void RL; return want.length ? [F('error', 'canary', `the great beasts: the continuity check missed ${want.map(String).join(', ')}.`, AT)] : []; }
+/* the canary for several at once (2 Dec, 4A): two beasts in one region, two of a kind, and more than rank D's two places
+   must each be caught by the continuity check */
+export async function canaryMany(){
+  const B = await imp(AT), mk = (id, kind, region, near) => ({id, kind, region, near, phase: 'roam', from: [0, 0], to: [0, 0], t0: 0, t1: 0, trail: [], burned: []});
+  const g = {clock: 0, realm: {rank: 'D', beasts: {n: 3, list: [mk(1, 'drake', 'heartland', 'thornby'), mk(2, 'bruin', 'heartland', 'thornby'), mk(3, 'drake', 'vellmarch', 'thornby')], kinds: {}, slain: [], log: []}}};
+  const f = B.beastFaults(g), want = [/two great beasts in/, /two of .* kind/, /past the 2 rank D allows/].filter(re => !f.some(t => re.test(t)));
+  return want.length ? [F('error', 'canary', `several great beasts at once: the continuity check missed ${want.map(String).join(', ')}.`, AT)] : []; }

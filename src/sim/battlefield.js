@@ -27,7 +27,7 @@ import { placer, keepLedger } from '../world/place.js';
 const SFK = {stone: 0, flag: 1, plank: 2, cobble: 3, grass: 4, sand: 5};      // (sim/scene.js SFK)
 /* the size of every battlefield, the least ways in, and the least open ground a party of twelve needs to spread out */
 export const FIELD = {W: 62, H: 44, ways: 3, open: 900, start: 9};
-export const FIELD_MAPS = new Set(['bf_ravine', 'bf_burnt', 'bf_fort', 'bf_clearing', 'bf_lake', 'bf_cliff', 'bf_mere', 'bf_vents', 'bf_eyrie', 'bf_arena', 'bf_icefall', 'bf_crater', 'bf_fjord']);      /* (the north's own three, N-ELD) */
+export const FIELD_MAPS = new Set(['bf_ravine', 'bf_burnt', 'bf_fort', 'bf_clearing', 'bf_lake', 'bf_cliff', 'bf_mere', 'bf_vents', 'bf_eyrie', 'bf_arena', 'bf_icefall', 'bf_crater', 'bf_fjord', 'bf_ford']);      /* (the Ironshell's river ford, 2 Dec)      /* (the north's own three, N-ELD) */
 /* each beast's own spoor (land.beast): its great piece (one or two, round its end of the field, off the hunters' ground)
    and the lesser signs of it scattered over the far half; checked by tools/police/beasts277.mjs (every kind's own) */
 export const SPOOR = {
@@ -43,6 +43,13 @@ export const SPOOR = {
   wealdfather: {main: [['stagring', 1]], more: [['f_fern', 8], ['f_shrooms', 6], ['buttress', 1]]},
   behemoth: {main: [['ashvent', 5]], more: [['f_charred', 5], ['scree', 4]], decals: ['d_ash', 16]},
   dragon: {main: [['hoard', 1], ['charbones', 3], ['ashvent', 3]], more: [['f_charred', 4], ['f_bones', 4]], decals: ['d_ash', 18]},
+  /* the four lesser beasts of 2 Dec (docs/designs/beasts-more.html): the drake's gibbet roost and its carrion, Old Bruin's
+     den mouth and the trunks she scored, the Ironshell's clutch in a sandbar and the bank its shell scraped, Mother Loom's
+     cocoons hung in web and the husks of what she ate */
+  drake: {main: [['gibbetroost', 1]], more: [['f_bones', 6], ['f_charred', 3]], decals: ['d_bones', 8]},
+  bruin: {main: [['denmouth', 1], ['clawtrunk', 2]], more: [['f_bones', 4], ['f_stump', 3]]},
+  ironshell: {main: [['eggclutch', 1], ['shellscrape', 1]], more: [['f_reeds', 8], ['f_rocks', 3]]},
+  loom: {main: [['cocoons', 3]], more: [['webframe', 4], ['f_bones', 5], ['f_deadtree', 2]], decals: ['d_bones', 6]},
   /* the phoenix's (iq-m5-337e, P8 A): its nest of charred trunks on the crag-top, scorched perches, its moulted feathers in
      the ash; stand-ins from the catalogue until the art build models its own (the nest 'pyrenest', 'scorchperch',
      'burnfeather': docs/m5-living.md, "The phoenix, art to draw") */
@@ -52,7 +59,7 @@ export const SPOOR = {
 export function buildField(seed, map, land){
   const {W, H} = FIELD, r = rng(hashSeed('field', seed, map));
   const tiles = new Uint8Array(W*H).fill(T.FLOOR), fk = new Uint8Array(W*H), wk = new Uint8Array(W*H).fill(4), sky = new Uint8Array(W*H).fill(map === 'bf_arena' ? 0 : 1);
-  const block = new Uint8Array(W*H), used = new Uint8Array(W*H), road = new Uint8Array(W*H), keep = new Uint8Array(W*H), props = [], decals = [], objs = [];
+  const block = new Uint8Array(W*H), used = new Uint8Array(W*H), road = new Uint8Array(W*H), keep = new Uint8Array(W*H), shallow = new Uint8Array(W*H), props = [], decals = [], objs = [];
   const at = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? -1 : y*W + x;
   const region = (land && land.region) || 'heartland', terrain = (land && land.terrain) || 'farm', wx = (land && land.wx) || 'clear', beast = (land && land.beast) || null;
   const snowy = map === 'bf_lake' || map === 'bf_icefall' || map === 'bf_fjord' || region === 'hoarfast' || region === 'skerry' || region === 'frostspine' || region === 'rimefields' || region === 'fells' || terrain === 'peaks' || terrain === 'snow';
@@ -173,7 +180,23 @@ export function buildField(seed, map, land){
     { const ex = W - 9 + r.int(-2, 1), rr = r.range(5.5, 7), gaps = [r.range(0, 6.283), r.range(0, 6.283), Math.PI];      // the crown round the nest's high ground
       for (let a = 0; a < 6.283; a += .09){ if (gaps.some(gp => Math.abs(((a - gp + 9.42) % 6.283) - 3.14) < .42)) continue; rock(Math.round(ex + Math.cos(a)*rr), Math.round(cy + Math.sin(a)*rr*.8)); } }
     waysIn(0);
+  } else if (map === 'bf_ford'){
+    // a river ford (2 Dec): a broad shallow river across the field north to south, its course and width the seed's, a deep
+    // channel in its bed broken by gravel where the ford crosses, sandbars standing dry in it; the water slows the feet
+    // (d.shallow, sim/run.js moveToward)
+    const x0 = cx - r.int(2, 6), A = r.range(2, 4), f1 = r.range(.08, .15), p1 = r.range(0, 6.3), wd = r.int(8, 11), ch = r.range(.38, .6);
+    const mid = y => x0 + A*Math.sin(y*f1 + p1) + wob(y, .3, .8);
+    const nb = r.int(3, 6), sb = r.int(3, 6), n0 = x => nb + Math.round(1.5*Math.sin(x*.13 + p1) + wob(x, .27, 1.2)), s0 = x => H - sb + Math.round(1.5*Math.cos(x*.11 + p1) + wob(x, .23, 1.2));      // the river's valley sides, rock
+    for (let x = 0; x < W; x++){ for (let y = 0; y < n0(x); y++) rock(x, y); for (let y = s0(x); y < H; y++) rock(x, y); }
+    for (let k = 0; k < r.int(4, 7); k++){ const x = r.int(6, W - 7), y = r.int(8, H - 9), rr = r.range(1.2, 2.2); if (Math.abs(x - mid(y)) < wd/2 + 2) continue;      // rock knolls on the banks
+      for (let yy = Math.floor(y - rr); yy <= y + rr; yy++) for (let xx = Math.floor(x - rr); xx <= x + rr; xx++) if (Math.hypot(xx - x, (yy - y)*1.3) < rr) rock(xx, yy); }
+    for (let y = 0; y < H; y++){ const m = mid(y); for (let x = Math.floor(m - wd/2); x <= m + wd/2; x++){ const i = at(MX(x), y); if (i < 0) continue; const deep = Math.abs(x - m) < 1.2 && (Math.sin(y*ch + p1*3) > -.2);
+      if (deep) wet(x, MY(y)); else { shallow[i] = 1; fk[i] = SFK.sand; } } }
+    for (let k = 0; k < r.int(2, 4); k++){ const y = r.int(4, H - 5), x = Math.round(mid(y)) + (r() < .5 ? -3 : 3), rr = r.range(1.2, 2);      // sandbars standing dry
+      for (let yy = Math.floor(y - rr); yy <= y + rr; yy++) for (let xx = Math.floor(x - rr); xx <= x + rr; xx++){ const i = at(MX(xx), yy); if (i >= 0 && Math.hypot(xx - x, (yy - y)*1.3) < rr && tiles[i] === T.FLOOR){ shallow[i] = 0; fk[i] = SFK.sand; } } }
+    waysIn(1);
   } else if (map === 'bf_burnt'){
+    // a burnt village: the lane through it  } else if (map === 'bf_burnt'){
     // a burnt village: the lane through it and its own lanes in (the houses laid after, below)
     waysIn(0);
   } else {      // bf_clearing
@@ -223,6 +246,11 @@ export function buildField(seed, map, land){
   } else if (map === 'bf_eyrie'){
     scatter(['boulder', 'f_rocks', 'boulder'], 20 + r.int(0, 8), (x, y) => nearRock(x, y) || r() < .2); scatter(['scree', 'scree', 'f_rubble'], 30 + r.int(0, 10), nearRock);
     scatter(['f_charred', 'f_deadtree', 'f_charred'], 12 + r.int(0, 6)); scatter(['drift'], snowy ? 14 : 0);
+  } else if (map === 'bf_ford'){
+    const sh = (x, y) => shallow[at(x, y)], bank = (x, y) => !sh(x, y) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const i = at(x + dx, y + dy); return i >= 0 && (shallow[i] || tiles[i] === T.WATER); });
+    scatter(['f_reeds', 'f_reeds', 'reeds', 'f_tallgrass'], 46 + r.int(0, 14), bank); scatter([tree[0], 'f_willow', 'f_bush'], 18 + r.int(0, 8), (x, y) => !sh(x, y) && !bank(x, y));
+    scatter(['f_rocks', 'boulder', stone], 10 + r.int(0, 6), (x, y) => !sh(x, y)); scatter(['f_log', 'nurselog'], r.int(2, 4), bank);
+    const ly = r() < .5 ? r.int(6, 12) : r.int(H - 13, H - 7); for (const lx of [cx - 9, cx + 7]) tryPut('bridgestub', lx + r.int(-1, 1), ly, 0, 6);      // the broken ferry landing, its stubs either bank
   } else if (map === 'bf_vents'){
     scatter(['ashvent'], r.int(5, 9)); scatter(['slagheap', 'spoilheap', 'boulder'], r.int(6, 10), nearRock); scatter(['scree', 'f_rubble'], 30 + r.int(0, 10), nearRock); scatter(['f_charred', 'f_deadtree'], 10 + r.int(0, 6));
   } else if (map === 'bf_burnt'){
@@ -247,6 +275,8 @@ export function buildField(seed, map, land){
       if (open(x, y) && obj(type, x, y, r.int(0, 3))) got++; }
     for (const [type, n] of SP.more) scatter([type], n, far);
     if (SP.decals){ const [t, n] = SP.decals; for (let k = 0, got = 0; k < n*6 && got < n; k++){ const x = r.int(cx - 4, W - 2), y = r.int(1, H - 2), i = at(x, y); if (i >= 0 && tiles[i] === T.FLOOR && !used[i]){ decal(t, x, y); got++; } } } }
+  // Mother Loom's fields strung with web (2 Dec): web frames between the trunks and stones round her end of the field
+  if (beast === 'loom' && !under) scatter(['webframe'], 5 + r.int(0, 3), (x, y) => x > cx - 2 && (nearRock(x, y) || objs.some(o => Math.abs(o.x - x) + Math.abs(o.y - y) < 3)));
   // a storm's windthrow: trees down across the field, roots and all
   if (wx === 'storm' && !under) scatter(['f_log', 'nurselog', 'f_log'], r.int(4, 7), (x, y) => !nearRock(x, y));
   // everywhere out of doors: a little undergrowth, ground marks by the weather and the country
@@ -262,6 +292,7 @@ export function buildField(seed, map, land){
     rock: under ? 'deep' : snowy ? 'snow' : ashy ? 'ash' : region === 'deepweald' || fen ? 'moss' : 'plain',
     bg: under ? '#0c0a10' : snowy ? '#3c4048' : ashy ? '#2a2420' : fen ? '#1a2418' : '#1c2816',
     rooms: [{id: 0, x: 0, y: 0, w: W, h: H, cx: W/2, cy: H/2}], roomOf: new Int16Array(W*H), start: spots.start, stairs: null, exit: -1, spots, road, line: null, ford: [], stream: null};
+  if (map === 'bf_ford'){ for (let i = 0; i < W*H; i++) if (shallow[i] && tiles[i] === T.FLOOR) d.ford.push(i); d.shallow = shallow; }
   if (snowy && !under){ const sn = new Uint8Array(W*H); for (let i = 0; i < W*H; i++) sn[i] = keep[i] || fk[i] === SFK.stone ? 2 : 1; d.snow = sn; }
   d.olights = []; for (const o of objs){ const ls = lightSpec(o.type); if (ls) d.olights.push({type: o.type, x: o.x + o.w/2, y: o.y + o.h/2, light: lightOf(o.type) || ls.k, z: ls.z}); }
   keepLedger('scene', seed + '/' + map, PL, d);
