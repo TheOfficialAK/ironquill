@@ -249,9 +249,9 @@ export function setEntries(g){ const S = fixSets(g), out = [];
   for (const id of SET_IDS){ const Q = S.q[id]; if (!Q || Q.open == null) continue; const T = SETS[id], site = siteById(T.quest), done = Q.done != null, got = gotOf(g, id);
     const have = got.map(p => T.pieces[p][1]), names = T.pieces.map(q => q[1]);
     out.push({key: 'set:' + id, src: 'set', kind: 'AN ITEM SET', tip: 'iset:' + id, main: false, title: T.title, state: done ? 'done' : 'accepted', set: id,
-      need: done ? `Every piece of ${T.name} is the guild's.` : `Clear ${site ? site.name : 'its dungeon'}: its master keeps what is left of ${T.name}.`, now: done ? null : `Clear ${site ? site.name : 'its dungeon'} again until the rest of the set turns up.`,
+      need: done ? `Every piece of ${T.name} is the guild's.` : `Clear ${site ? site.name.replace(/^The /, 'the ') : 'its dungeon'}: its master keeps what is left of ${T.name}.`, now: done ? null : `Clear ${site ? site.name.replace(/^The /, 'the ') : 'its dungeon'} again until the rest of the set turns up.`,
       where: site ? site.name : null, why: T.tale, target: done ? null : {site: T.quest}, by: 'the Steward', canDrop: false, story: T.tale,
-      giver: null, say: null, needs: done ? [] : [`The pieces: ${names.join(', ')}.`, have.length ? `The guild has found ${have.join(', ')}.` : 'The guild has none of it yet.', ...(wearersOf(g, id).length ? [`For ${wearersOf(g, id).join(', ')}: a copy for each.`] : []), 'Each time the Company clears it without a piece, the next is likelier; one always comes in the end.'],
+      giver: null, say: null, needs: done ? [] : [['PIECES', `${names.join(', ')}.`], ['FOUND', have.length ? `${have.join(', ')}.` : 'None yet.'], ...(wearersOf(g, id).length ? [['FOR', `${wearersOf(g, id).join(', ')}: a copy for each.`]] : []), ['LUCK', 'Each time the Company clears it without a piece, the next is likelier; one always comes in the end.']],
       terms: [`the pieces of ${T.name}, worn by ${T.type ? TYPES[T.type].many : 'any hero'}: two together give ${twoWords(id)}, all ${({3: 'three', 4: 'four', 5: 'five'})[T.pieces.length]} ${SET_POWERS[T.power][0]}`],
       due: {none: 'No set day: the set waits in its dungeon.'}, beats: [], ahead: null, ask: null}); }
   return out; }

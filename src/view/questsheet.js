@@ -138,7 +138,7 @@ export function questCard(h, g, x, y, w, ht, closeBtn){
     if (t.wait) B.push(h.tb(g, t.wait, x + 10, w - 20, AMBER, 2, 'questWait')); else if (t.far) B.push(h.tb(g, `${t.far}.`, x + 10, w - 20, AMBER, 2, 'questWait')); B.push({h: 2, draw: () => {}}); }
   else { sect(h, g, x, B, e.state === 'done' ? 'HOW IT ENDED' : 'WHAT BECAME OF IT'); B.push(h.tb(g, e.need || '', x + 10, w - 20, CREAM, 4)); }
   if (live && e.needs && e.needs.length){ sect(h, g, x, B, 'WHAT IT TAKES', 'questNeeds');
-    for (const [k, v] of e.needs){ const lw = textWidth(k) + 8, vl = wrap(v, w - 24 - lw); B.push({h: vl.length*10 + 2, draw: by => { T(g, k, x + 12, by, FAINT); vl.forEach((l, i) => T(g, l, x + 12 + lw, by + i*10, CREAM)); }}); }
+    for (const n of e.needs){ const [k, v] = Array.isArray(n) ? n : ['', n];      /* (a bare line has no label: never read letter by letter) */ const lw = textWidth(k) + 8, vl = wrap(v, w - 24 - lw); B.push({h: vl.length*10 + 2, draw: by => { T(g, k, x + 12, by, FAINT); vl.forEach((l, i) => T(g, l, x + 12 + lw, by + i*10, CREAM)); }}); }
     B.push({h: 2, draw: () => {}}); }
   if (e.terms && e.terms.length){ sect(h, g, x, B, 'THE TERMS', 'questTerms'); B.push(h.tb(g, e.terms.join(', ') + '.', x + 10, w - 20, GOLD, 2));
     const hg = {up: ['Haggled up: the giver met the guild halfway.', GREEN], no: ['Haggled over: the giver bristled, and the terms stand.', FAINT], goodwill: ['For goodwill: no gold, and twice the friendship.', GREEN]}[e.haggled];
