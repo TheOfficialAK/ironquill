@@ -17,7 +17,7 @@
    by: 'road' | 'street' | 'node', road (the stretch or the place), water: 'river' | 'lake'}. Pure geometry from the
    world's fixed tables: no random streams, the same on every machine; nothing in the simulation reads it. */
 import { NODES, MAP_ROADS as ROADS } from '../sim/realm.js';      // (the lanes too, iq-m5-067i)
-import { RIVERS, LAKES, COAST, PLACES, REGIONS, COACH_LINES, regionsAt } from '../sim/world.js';
+import { RIVERS, LAKES, COAST, PLACES, REGIONS, COACH_LINES, regionsAt, cityWay } from '../sim/world.js';
 import { realmRivers, coastLine, riverHalf, REALM_SCALE, townOnMap, TOWN_R } from './rules.js';
 import { TOWNS } from './towns.js';
 import { roadLine, roadOut, wetNodes, wetCrosses, BANK, groundAt, riverCrossings } from '../sim/roadline.js';
@@ -161,6 +161,9 @@ export function siteSpot(s){
       for (const p of [c.a, c.b, [c.x, c.y]]){ const sx = (x - y) - (p[0] - p[1]), sy = (x + y)/2 - (p[0] + p[1])/2; if (sy > 0 && sy < r*3.2 && Math.abs(sx) < r*1.5) m = Math.max(m, (r*1.5 - Math.abs(sx))*.5); } }      // nor so close in front of one that it hides it)
     return m; };
   let x = s.x, y = s.y;
+  if (!cityWay(s.id)) for (let k = 0; k < 3; k++) for (const pl of PLACES){ if (pl.dyn || !NODES[pl.node]) continue;      /* never drawn inside a town (iq-m5-356; a city's own way in excepted) */
+    const MET = TOWNS[pl.id] && TOWNS[pl.id].size, c = placeStreets(pl), R = (MET && REALM_SCALE.city[pl.kind] || TOWN_R[pl.kind] || 40)*(MET && TOWNS[pl.id].suburbs ? 1.22 : 1.05) + r + 6, dx = x - c.cx, dy = y - c.cy, d = Math.hypot(dx, dy);
+    if (d < R){ const a = d > .5 ? Math.atan2(dy, dx) : 1; x = c.cx + Math.cos(a)*R; y = c.cy + Math.sin(a)*R; } }
   for (let it = 0; it < 90 && wet(x, y) > 0; it++){ let best = null; for (let a = 0; a < 16; a++){ const nx2 = x + Math.cos(a/16*Math.PI*2), ny2 = y + Math.sin(a/16*Math.PI*2), w = wet(nx2, ny2); if (!best || w < best[2]) best = [nx2, ny2, w]; } x = best[0]; y = best[1]; }
   o = [Math.round(x*10)/10, Math.round(y*10)/10]; SPOTS.set(k, o); return o;
 }

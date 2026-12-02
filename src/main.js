@@ -575,12 +575,13 @@ const CAMP_PACE = 4;
    scene or one played late is replayed by the realm's clock, so while one is on screen the clock keeps the pace a
    contract keeps (PACE by the speed); held by tools/police/ui289.mjs and tools/watchpace289.cjs */
 const watchingScene = () => !!forcedScene || !!(sceneRun && (hud.mode === 'scene' || hud.watchScene));
-function campPace(){ if (watchingScene() && !(trip() && trip().phase === 'epic')) return 1;      /* (an epic's own quiet walking keeps its signed-off pace, iq-m5-187) */
+function campPace(){
+  { const T = trip(); if (hud.modal && hud.modal.k === 'bivouac' && T && speed && !hud.deciding && !live() && !(bivouac.run && bivouac.run.inFight)      /* (first, iq-m5-356: the camp by the road is a camp, not a scene, so a scene behind it never holds it at 1x) the camp by the road watched: its hours at the camp's pace too (iq-m5-355) */
+    && ((T.phase === 'out' || T.phase === 'back') && (partyAt(guild) || {}).mode === 'camp' || T.phase === 'home' && T.place && T.place !== 'hall' && siteById(T.place))) return CAMP_PACE; }
+  if (watchingScene() && !(trip() && trip().phase === 'epic')) return 1;      /* (an epic's own quiet walking keeps its signed-off pace, iq-m5-187) */
   const T = trip(); if (T && T.phase === 'epic' && speed && !hud.deciding && !live()){ const O = epicOn(guild), C = O && O.cur;      // an epic (iq-m5-187): a haven's rest four times faster, a trek's quiet walking up to four times, anything happening at normal speed
     if (!C || O.held) return 1; if (C.k === 'rest') return CAMP_PACE; if (C.k !== 'scene' || !sceneRun) return 1; const S = sceneRun.scene, b = S.beats[S.bi];
     return C.kind === 'leg' && S.phase === 'beats' && b && b[0] === 'walk' && !sceneRun.inFight ? EPIC_TUNE.quiet : 1; }
-  { const T = trip(); if (hud.modal && hud.modal.k === 'bivouac' && T && speed && !hud.deciding && !live() && !(bivouac.run && bivouac.run.inFight)      /* the camp by the road watched: its hours at the camp's pace too (iq-m5-355) */
-    && ((T.phase === 'out' || T.phase === 'back') && (partyAt(guild) || {}).mode === 'camp' || T.phase === 'home' && T.place && T.place !== 'hall' && siteById(T.place))) return CAMP_PACE; }
   if (live() && speed && !hud.deciding) return nightPace(run);      // asleep in a camp inside the dungeon (iq-m5-130): the dungeon's clock and the realm's run together, DCAMP.pace faster on a quiet night
   if (!T || !speed || live() || sceneNow(guild) || (guild.realm.raids && guild.realm.raids.live)) return 1;
   if ((T.phase === 'out' || T.phase === 'back') && (partyAt(guild) || {}).mode === 'camp') return CAMP_PACE;

@@ -2419,8 +2419,12 @@ export const MODELS = {
     return {w: 2, h: 1, solids: turn(s, rot)}; },
   // a tent (2x2): a ridge tent (v < 4) or a round pavilion with a pennant (v >= 4), its cloth by v % 4
   tent: (v) => { const s = [], m = ['canvas', 'red', 'blue', 'ochre'][v % 4];
-    if (v < 4){ s.push(gable(.15, .3, 1.85, 1.7, 0, 30, 'x', m), gable(1.84, .72, 1.88, 1.28, 0, 17, 'x', 'soot', {noLine: true}), rod([1.86, .7, 1], [1.86, .78, 16], 1.6, m), rod([.1, 1, 30], [1.9, 1, 30], 1, 'oak'), rod([1.9, 1, 0], [1.9, 1, 32], .9, 'oak'), rod([.1, 1, 0], [.1, 1, 32], .9, 'oak'));
-      for (const [x, y] of [[.1, 1], [1.9, 1]]) s.push(rod([x, y, 31], [x + (x < 1 ? -.08 : .08), y, 0], .35, 'rope', {noLine: true})); }
+    if (v < 4){      /* (iq-m5-356, the user: "tents look like carton boxes": the canvas sags between the poles, in three panels, the middle lower and its eaves drawn in; the ridge pole shows over it; the front flap tied back on a dark inside; a mud-stained hem; guy lines out to pegs) */
+      s.push(gable(.15, .3, .7, 1.7, 0, 30, 'x', m), gable(.68, .36, 1.32, 1.64, 0, 27.5, 'x', m), gable(1.3, .3, 1.85, 1.7, 0, 30, 'x', m));
+      for (const y of [.31, 1.67]) s.push(box(.15, y - .02, 0, 1.85, y + .02, 2.2, 'leather', {noLine: true, noShadow: true}));
+      s.push(gable(1.84, .74, 1.89, 1.26, 0, 17, 'x', 'soot', {noLine: true}), rod([1.87, .72, 1], [1.95, .58, 17], 1.8, m, {noLine: true}), rod([1.88, .58, 12], [1.88, .7, 12], .3, 'rope', {noLine: true}));
+      s.push(rod([.06, 1, 31], [1.94, 1, 31], 1.1, 'oak'), rod([1.9, 1, 0], [1.9, 1, 33], .9, 'oak'), rod([.1, 1, 0], [.1, 1, 33], .9, 'oak'));
+      for (const [x, y, ex, ey] of [[.1, 1, -.32, 1], [1.9, 1, 2.3, 1], [.42, .4, .42, .02], [1.58, .4, 1.58, .02], [.42, 1.6, .42, 1.98], [1.58, 1.6, 1.58, 1.98]]){ const z = x === .1 || x === 1.9 ? 31 : 12; s.push(rod([x, y, z], [ex, ey, 0], .3, 'rope', {noLine: true}), box(ex - .025, ey - .025, 0, ex + .025, ey + .025, 2.6, 'oak', {noLine: true})); } }
     else { s.push(cyl(1, 1, .82, 0, 18, 'canvas'), cone(1, 1, .98, .06, 16, 40, m), cyl(1, 1, .99, 13.5, 17, m), box(.82, 1.76, 0, 1.18, 1.84, 13, 'soot', {noLine: true}), rod([1, 1, 40], [1, 1, 52], .8, 'oak'), obox([1.16, 1, 49], [1, 0, 0], [0, 1, 0], [0, 0, 1], .16*K, .4, 2.4, m === 'canvas' ? 'red' : m));
       for (let k = 0; k < 8; k++){ const a = (k + .5)/8*Math.PI*2; s.push(rod([1 + Math.cos(a)*.9, 1 + Math.sin(a)*.9, 15], [1 + Math.cos(a)*.99, 1 + Math.sin(a)*.99, 0], .35, 'rope', {noLine: true})); } }
     return {w: 2, h: 2, solids: s}; },
@@ -2801,7 +2805,8 @@ export const MODELS = {
   // a lean-to: an oiled tarp on a ridge pole between two forked poles, its open side high (a man ducks under it) and its
   // back pegged to the ground, two bedrolls laid under it; the tarp's colour by v % 4
   leanto: (v) => { const m = ['canvas', 'ochre', 'green', 'grey'][v % 4], B = ['green', 'red', 'ochre', 'blue'], s = [];
-    s.push(pent(.12, .22, 1.88, 1.86, 21, 2, 'y', m), rod([.12, .2, 22], [1.88, .2, 22], .9, 'oak'));
+    s.push(pent(.12, .22, .7, 1.86, 21, 2, 'y', m), pent(.68, .24, 1.32, 1.86, 19, 2, 'y', m), pent(1.3, .22, 1.88, 1.86, 21, 2, 'y', m), rod([.08, .2, 22], [1.92, .2, 22], .9, 'oak'));      /* (a tarp, not a board: it sags between its poles, iq-m5-356) */
+    for (const x of [.14, 1.86]) s.push(box(x - .025, -.13, 0, x + .025, -.08, 2.6, 'oak', {noLine: true}));      // the guy lines' pegs
     for (const x of [.14, 1.86]){ s.push(rod([x, .2, 0], [x, .2, 24], .8, 'oak'), rod([x, .2, 23], [x + (x < 1 ? -.08 : .08), .2, 26], .5, 'oak', {noLine: true}), rod([x, .2, 22], [x + (x < 1 ? -.3 : .3), -.1, 0], .3, 'rope', {noLine: true})); }
     for (const x of [.3, 1, 1.7]) s.push(box(x - .03, 1.84, 0, x + .03, 1.92, 3, 'oak', {noLine: true}));      // the pegs along its back
     for (const [k, y] of [[0, .45], [1, 1.12]]){ const b = B[(v + k*3) % 4]; s.push(box(.2, y, 0, 1.8, y + .5, 1, 'leather', {noLine: true}), box(.5, y + .03, 1, 1.76, y + .47, 2.6, b), rod([.32, y + .05, 2.2], [.32, y + .45, 2.2], 2.2, 'grey')); }

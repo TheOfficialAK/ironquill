@@ -493,7 +493,7 @@ export function giantWords(g){ const B = g.realm && g.realm.beasts, G = B && B.g
 export function nestsOnMap(g){ const N = nestOf(g.realm && g.realm.beasts); if (!N) return []; return [{pt: N.pt, near: N.near, region: N.region, day: N.day, from: N.from, warm: true, name: NEST_WORDS.name}]; }
 /* drawn out on the open ground, never inside a town's or city's footprint (iq-m5-355): pushed clear of every place's radius */
 export function clearOfTowns(pt){ if (!pt) return pt; let [x, y] = pt;
-  for (let k = 0; k < 3; k++) for (const P of PLACES){ const c = placePt(P.id); if (!c) continue; const R = townR(P, TOWNS[P.id]) + 18, dx = x - c[0], dy = y - c[1], d = Math.hypot(dx, dy);
+  for (let k = 0; k < 3; k++) for (const P of PLACES){ const c = placePt(P.id); if (!c) continue; const R = townR(P, TOWNS[P.id])*(TOWNS[P.id] && TOWNS[P.id].suburbs ? 1.22 : 1.05) + 22, dx = x - c[0], dy = y - c[1], d = Math.hypot(dx, dy);
     if (d < R){ const a = d > .5 ? Math.atan2(dy, dx) : (hashSeed('beastout', P.id) % 628)/100; x = c[0] + Math.cos(a)*R; y = c[1] + Math.sin(a)*R; } }
   return [x, y]; }
 export function beastsOnMap(g){ return liveBeasts(g).map(b => ({id: b.id, kind: b.kind, tier: b.tier, pt: clearOfTowns(beastPt(g, b)), moving: onJourney(g, b) || (g.clock || 0) < b.t1, trail: b.trail.slice(), burned: b.burned.slice(), near: b.near, shut: shutNear(b), hunted: !!b.hunted, name: beastName(b)})); }

@@ -47,7 +47,7 @@ export async function master(){
   return out; }
 
 export async function pace(){
-  const out = [], m = read('src/main.js'), body = (m.match(/function campPace\(\)\{[^\n]*/) || [''])[0];
+  const out = [], m = read('src/main.js'), body = (m.match(/function campPace\(\)\{[\s\S]*?\n  if \(watchingScene\(\)[^\n]*/) || m.match(/function campPace\(\)\{[^\n]*/) || [''])[0];      /* (iq-m5-356: the camp by the road, watched, is checked first, the user: "even now the camps should be fast"; a scene still gives way) */
   if (!/watchingScene\(\)/.test(body)) out.push(F('error', 'logic', 'The camp\'s pace (four times faster) runs while a scene is watched: a watched scene plays sped up.', 'src/main.js campPace', 'Give way to the game\'s pace while a scene is watched (watchingScene).'));
   if (!/const watchingScene = \(\) => !!forcedScene/.test(m)) out.push(F('error', 'logic', 'A happening beyond the dungeon watched no longer counts as a scene being watched.', 'src/main.js watchingScene'));
   if (!/raidAgain\.t \+= dt \* \(speed \|\| 0\) \* PACE;/.test(m)) out.push(F('error', 'logic', 'A raid watched again no longer plays at the game\'s pace (real time by the speed and PACE).', 'src/main.js raidView'));
