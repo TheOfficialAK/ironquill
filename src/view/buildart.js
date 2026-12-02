@@ -508,13 +508,16 @@ function guildSpec(b, P, st, seed, h0){
   if (st.hold || st.frontier) Object.assign(SP, {lancet: false, arched: false, rose: false, cupola: false, gallery: false});      /* (the masses' southern glass undone again, R8) */
   /* R10b: our own Quarter's buildings through the range composer (view/rangeart.js quarterRange), whole when zoomed out; a building
      being raised, worn or re-tiered keeps the old painting, which knows its scaffolding */
-  if (st === STYLE.guild && !SP.raising && !SP.worn && !P.look){ const QR = quarterRange(SP); if (QR) SP.range = Object.assign(QR, {st: SP.storeys, v: seed % 97, livery: SP.bannerC}); }      /* (its banners in the guild's livery: guildKey carries P.banner, so a new livery repaints) */
+  if (st === STYLE.guild && !SP.raising && !SP.worn){ const QR = quarterRange(SP), CM = HALL_LAND[P.country || String(P.style || '').replace('rival_', '')]; if (QR) SP.range = Object.assign(QR, {st: SP.storeys, v: seed % 97, livery: SP.bannerC}, CM); }      /* (BLD-RE: a rival's hall, or our seat moved to another country, in that country's walls and roofs) */      /* (its banners in the guild's livery: guildKey carries P.banner, so a new livery repaints) */
   if (st.hold && SP.masses) SP.masses = SP.masses.map(m => m.k === 'tower' ? Object.assign({}, m, {roof: 'pyr', roofMat: 'turf', clock: false, bell: false}) : m);      /* (a hold's towers under steep turf, never crenels or a southern spire, R8) */
   return SP;
 }
 /* the cache key for a guild building: its place, plot, use, tier, condition and how far it is raised (quarters) */
+/* a guild's hall by its country (rival halls, sim/rivalhall.js COUNTRY; the moved seat, sim/newseat.js): the range's walls and roofs */
+const HALL_LAND = {weald: {wall: 'wood', base: 'stone', roof: 'shingle'}, fen: {wall: 'brick', base: 'brick', roof: 'thatch'}, downs: {wall: 'pale', base: 'pale', roof: 'slate'}, cinder: {wall: 'cinderstone', base: 'cinderstone', roof: 'cindertile'},
+  fells: {wall: 'rstone2', base: 'rstone2', roof: 'slate'}, hoarfast: {wall: 'logs', base: 'rstone2', roof: 'turf'}, shatter: {wall: 'rstone', base: 'rstone', roof: 'shingle'}};
 export function guildKey(b, P){ const sp = makeSpec(b, P);
-  return (P.id || 'hall') + ':' + b.x + ',' + b.y + ':' + b.svc + ':' + b.w + 'x' + b.h + ':t' + (sp.tier || 1) + (sp.spire ? ':sp' + sp.spire : '') + (sp.raising ? ':r' + sp.raising + 's' + sp.stage : '') + (sp.retier ? ':n' + sp.retier : '') + (sp.cond ? ':' + sp.cond : '') + ':' + (sp.doors || []).map(d => d.side + d.at).join('') + (P.banner ? ':' + P.banner.join('') : '') + (P.arms ? ':' + P.arms.div + '/' + P.arms.em : ''); }      // (the guild's livery: new colours, new banners, sim/livery.js)
+  return (P.id || 'hall') + (P.country ? '@' + P.country : '') + ':' + b.x + ',' + b.y + ':' + b.svc + ':' + b.w + 'x' + b.h + ':t' + (sp.tier || 1) + (sp.spire ? ':sp' + sp.spire : '') + (sp.raising ? ':r' + sp.raising + 's' + sp.stage : '') + (sp.retier ? ':n' + sp.retier : '') + (sp.cond ? ':' + sp.cond : '') + ':' + (sp.doors || []).map(d => d.side + d.at).join('') + (P.banner ? ':' + P.banner.join('') : '') + (P.arms ? ':' + P.arms.div + '/' + P.arms.em : ''); }      // (the guild's livery: new colours, new banners, sim/livery.js)
 function tentSpec(b, P, st, seed, u, rf){
   const big = b.w*b.h >= 30, stripes = st.stripes || b.svc === 'market' || b.svc === 'tavern' || b.svc === 'stage' || b.svc === 'fortune' || b.svc === 'mummerscart' || b.svc === 'beastwagon';
   const ground = P.region === 'frostspine';
@@ -1888,11 +1891,12 @@ function paintRound(sp){
 /* a town building as ranges (R10b, view/rangeart.js): its solids painted by the props' ray-caster, handed back in a
    building's shape; its eaves the lowest range's, its shadow from its body to the ridge */
 function paintRanged(sp){ const g = paintRangedSteps(sp); let r; while (!(r = g.next()).done); return r.value; }
-function* paintRangedSteps(sp){ const R = sp.range, md = RANGE_BUILD(R.kind, R.land, R.o, sp.w, sp.h, {doors: sp.doors || [], v: R.v, st: R.st, wall: R.wall, base: R.base, roof: R.roof, winter: winterOf(sp), svc: sp.svc, tier: R.tier, retier: sp.retier, livery: R.livery}); yield;
+function* paintRangedSteps(sp){ const R = sp.range, md = RANGE_BUILD(R.kind, R.land, R.o, sp.w, sp.h, {doors: sp.doors || [], v: R.v, st: R.st, wall: R.wall, base: R.base, roof: R.roof, winter: winterOf(sp), svc: sp.svc, tier: R.tier, retier: sp.retier, livery: R.livery, furn: sp.furn}); yield;
   const B = yield* paintModelSteps(md), w = sp.w, h = sp.h, top = B.hz || 60, hz = Math.min(top - 8, Math.max(RSZ, (R.st || 1)*RSZ));
   const gc = new Set(B.glass.map(i => Math.floor((i % B.cw)/TW))); for (const st of B.strips) st.g = gc.has(st.x/TW);
   const F = [[0, 0], [w, 0], [0, h], [w, h]], sv = [F.map(([x, y]) => [x, y, 0]).concat(F.map(([x, y]) => [x, y, hz]), [[0, h/2, top], [w, h/2, top]])];
-  return Object.assign(B, {furn: [], hot: [], ridges: [], w, h, hz, rise: top - hz, burn: null, scar: null, sv, sh: null, px: B.cw*B.ch}); }
+  const furn = (B.furnAt || []).map(([x, y, tx, ty]) => ({x: Math.round(x), y: Math.round(y), tx: tx + (tx >= w ? .35 : 0), ty: ty + (ty >= h ? .35 : 0), side: tx >= w ? 'B' : 'A'}));
+  return Object.assign(B, {furn, hot: [], ridges: [], w, h, hz, rise: top - hz, burn: null, scar: null, sv, sh: null, px: B.cw*B.ch}); }
 
 /* ------------------------------------------------------------------ fire damage (iq-m5-035) */
 /* soot: a colour darkened by k towards a warm black */

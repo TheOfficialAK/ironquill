@@ -370,7 +370,7 @@ export function* paintModelSteps(md){
       const G = [x*K, y*K, .5]; for (const s2 of S){ if (s2.noShadow || s2.bb[5] <= 1 || !rayBox(s2.mb, G, LS)) continue; const H = hit(s2, G, LS); if (H && H[1] > 0 && H[0] < 1e8 && s2.bb[5] > 1){ sb[py*sw + px] = SC; any = true; break; } } }
     if (any){ const c2 = document.createElement('canvas'); c2.width = sw; c2.height = shh; const q2 = c2.getContext('2d'), im2 = q2.createImageData(sw, shh); new Uint32Array(im2.data.buffer).set(sb); q2.putImageData(im2, 0, 0); sh = {cv: c2, ox: SX0, oy: SY0}; } }
   const P2 = (x, y, z) => { const [u, v] = proj(x, y, z); return [Math.round(u - OX), Math.round(v - OY)]; };
-  return {cv, ox: OX, oy: OY, cw: CW, ch: CH, strips, sh, glass, winRects, chim: (md.chim || []).map(([x, y, z, k]) => [...P2(x, y, z), k]), jets: (md.jets || []).map(([x, y, z, k, r]) => [...P2(x, y, z), k, r || 0]),
+  return {cv, ox: OX, oy: OY, cw: CW, ch: CH, strips, sh, glass, winRects, chim: (md.chim || []).map(([x, y, z, k]) => [...P2(x, y, z), k]), furnAt: (md.furn || []).map(([x, y, z]) => [...P2(x, y, z), x, y]), jets: (md.jets || []).map(([x, y, z, k, r]) => [...P2(x, y, z), k, r || 0]),
     ridges: (md.perch || []).map(([x0, y0, z0, x1, y1, z1]) => [...P2(x0, y0, z0), ...P2(x1, y1, z1)]), px: CW*CH, w: fw, h: fh, hz, obj: true};
 }
 

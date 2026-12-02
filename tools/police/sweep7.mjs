@@ -57,7 +57,7 @@ export const toneFault = r => r.n >= TONE.minPx && (r.bands < TONE.bands || r.to
 export async function mobs(){ const out = [], A = 'tools/police/sweep7.mjs', { META } = await imp('src/gfx/atlas-meta.js'), { png } = await import('./audit116.mjs'), { ROOT, read } = await import('./lib.mjs');
   const pages = [png(ROOT + '/assets/atlas.png'), png(ROOT + '/assets/atlas2.png')]; let n = 0;
   const pageW = [null, null]; for (const k of [0, 1]){ const b = (await import('fs')).readFileSync(ROOT + (k ? '/assets/atlas2.png' : '/assets/atlas.png')); pageW[k] = b.readUInt32BE(16); }
-  for (const [name, m] of Object.entries(META)){ if (!MOB.test(name)) continue; const [sx, sy, w, h] = m, k = m[6] === 1 ? 1 : 0, P = pages[k], W = pageW[k], px = new Uint8Array(w*h*4);
+  for (const [name, m] of Object.entries(META)){ if (!MOB.test(name)) continue; const [sx, sy, w, h] = m, k = m[6] === 1 ? 1 : 0, P = pages[k].px, W = pages[k].W, px = new Uint8Array(w*h*4);      /* (png() gives {W, H, px}: the check had read nothing, VS1 2 Dec) */
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const si = ((sy + y)*W + sx + x)*4, di = (y*w + x)*4; for (let c = 0; c < 4; c++) px[di + c] = P[si + c]; }
     const r = toneOf(px); n++; if (toneFault(r)) out.push(F('error', 'the sweep: bosses and mobs in 3D', `${name} reads flat: ${r.bands} tonal bands in its body, its commonest tone over ${Math.round(r.top*100)}% of it (three bands at least, no tone over half).`, 'tools/art')); }
   const rig = read('src/view/rig.js'), world = read('src/view/world.js');
@@ -85,3 +85,37 @@ export async function upCanary(){ return (await upscaled({})).some(t => /Bone Wa
 export function mobCanary(){ const flat = new Uint8Array(20*20*4); for (let i = 0; i < flat.length; i += 4){ flat[i] = 180; flat[i + 1] = 90; flat[i + 2] = 40; flat[i + 3] = 255; }
   const banded = new Uint8Array(20*20*4); for (let i = 0; i < banded.length; i += 4){ const b = (i/4) % 4; banded[i] = 60 + b*45; banded[i + 1] = 40 + b*35; banded[i + 2] = 30 + b*25; banded[i + 3] = 255; }
   return toneFault(toneOf(flat)) && !toneFault(toneOf(banded)); }
+/* names over a huddle (VS1, 2 Dec: in a dungeon a bunched party's names lay over each other's health bars): four heroes a
+   pace apart, every name laid by view/world.js stackNames must clear every bar and every other name */
+export function namesClash(lay, names, k){ const bars = names.filter(l => l.bw).map(l => ({x: (l.x - l.bw/2)*k, y: l.y*k, w: l.bw*k, h: 4*k})), bad = [], hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  const R = lay.map(o => ({x: o.x0, y: o.y0, w: o.tw, h: o.th, t: o.l.text}));
+  R.forEach((a, i) => { for (const b of bars) if (hit(a, b)) bad.push(`${a.t} laid over a health bar`); for (const b of R.slice(i + 1)) if (hit(a, b)) bad.push(`${a.t} laid over ${b.t}`); });
+  return bad; }
+const HUDDLE = [[10, 10.2, 'Brann'], [10.4, 10.3, 'Odrin'], [9.7, 10.5, 'Wren'], [10.2, 10.7, 'Brynja'], [10.6, 10.6, 'Sigrun']];
+export async function names(){ if (typeof globalThis.Image === 'undefined') globalThis.Image = class {}; const { stackNames } = await imp('src/view/world.js'), { textWidth } = await imp('src/gfx/font.js'), k = 2;
+  const ns = HUDDLE.map(([x, y, t]) => ({x: x*16, y: y*8 - 36, text: t, above: true, bw: 14})), bad = namesClash(stackNames(ns, k, textWidth), ns, k);
+  return bad.length ? bad.slice(0, 4).map(b => F('error', 'the sweep: names over a huddle', b, 'src/view/world.js stackNames')) : [F('info', 'the sweep: names over a huddle', `${ns.length} heroes a pace apart: every name clear of every bar and every other name.`, 'src/view/world.js')]; }
+/* the canary: names laid where they were (no stacking) must be caught */
+export async function namesCanary(){ if (typeof globalThis.Image === 'undefined') globalThis.Image = class {}; const { textWidth } = await imp('src/gfx/font.js'), k = 2, ns = HUDDLE.map(([x, y, t]) => ({x: x*16, y: y*8 - 36, text: t, above: true, bw: 14}));
+  return namesClash(ns.map(l => ({l, x0: Math.round(l.x*k - (textWidth(l.text) + 4)/2), y0: Math.round(l.y*k) - 10, tw: textWidth(l.text) + 4, th: 9})), ns, k).length > 0; }
+/* the country past a scene's edge (VS1, 2 Dec): view/margin.js's ring was painted, then the background's fill laid over the
+   whole screen hid it, so every road scene stood on a dark band at its edges; the margin must be drawn after that fill */
+export function marginOrder(src){ const fill = src.indexOf("if (!ROCKY){ g.fillStyle = BG; g.fillRect(0, 0, W, H); }"), mg = src.indexOf('const MG = marginOf(d); if (MG) g.drawImage(MG.cv');
+  return fill < 0 || mg < 0 ? 'the background fill or the margin is no longer where the sweep looks (view/world.js)' : mg < fill ? 'the country past a scene\'s edge is painted before the background fill, which hides it' : null; }
+export async function margin(){ const { read } = await import('./lib.mjs'), bad = marginOrder(read('src/view/world.js'));
+  return [F(bad ? 'error' : 'info', 'the sweep: a scene\'s edge in its country', bad || 'the margin laid over the background\'s fill.', 'src/view/world.js')]; }
+export function marginCanary(){ return !!marginOrder("const MG = marginOf(d); if (MG) g.drawImage(MG.cv, 0, 0); if (!ROCKY){ g.fillStyle = BG; g.fillRect(0, 0, W, H); }"); }
+/* N9b (2 Dec): the north's ten flattest figures relit (tools/art/north9b.py): each must be lit from the upper left across
+   its body (its interior's brightness falling from the upper left to the lower right, correlation at least LIT9B) */
+export const LIT9B = .15, TEN9B = ['mb_moon_were_x', 'mb_fin_body2', 'mb_moon_were', 'mg_gaunt_jarl', 'mq_moon_wolf', 'mb_fin_body_x', 'mb_shard_plate_x', 'mgq_moon_greymother', 'mb_shard_plate', 'mq_shard_hound'];
+export function litFrom(px, w, h){ const al = i => px[i*4 + 3] > 200, L = [], D = [];
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++){ const i = y*w + x; if (!(al(i) && al(i - 1) && al(i + 1) && al(i - w) && al(i + w))) continue; L.push(.299*px[i*4] + .587*px[i*4 + 1] + .114*px[i*4 + 2]); D.push(-x/w - y/h); }
+  const n = L.length; if (n < 10) return 0; const ml = L.reduce((a, b) => a + b)/n, md = D.reduce((a, b) => a + b)/n; let s = 0, sl = 0, sd = 0;
+  for (let i = 0; i < n; i++){ s += (L[i] - ml)*(D[i] - md); sl += (L[i] - ml)**2; sd += (D[i] - md)**2; } return s/Math.sqrt(sl*sd || 1); }
+export async function north9b(){ const { META } = await imp('src/gfx/atlas-meta.js'), { png } = await import('./audit116.mjs'), { ROOT } = await import('./lib.mjs'), pages = [png(ROOT + '/assets/atlas.png'), png(ROOT + '/assets/atlas2.png')], out = [];
+  for (const nm of TEN9B){ const m = META[nm]; if (!m){ out.push(F('error', 'the north lit (N9b)', `${nm} is not in the atlas.`, 'tools/art/north9b.py')); continue; }
+    const [sx, sy, w, h] = m, P = pages[m[6] === 1 ? 1 : 0], px = new Uint8Array(w*h*4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let c = 0; c < 4; c++) px[(y*w + x)*4 + c] = P.px[((sy + y)*P.W + sx + x)*4 + c];
+    const r = litFrom(px, w, h); if (r < LIT9B) out.push(F('error', 'the north lit (N9b)', `${nm} reads flat: its light falls from the upper left at ${r.toFixed(2)} (at least ${LIT9B}).`, 'tools/art/north9b.py')); }
+  if (!out.length) out.push(F('info', 'the north lit (N9b)', `${TEN9B.length} northern figures lit from the upper left across their bodies.`, 'tools/art/north9b.py'));
+  return out; }
+export function north9bCanary(){ const w = 20, h = 20, px = new Uint8Array(w*h*4); for (let i = 0; i < w*h; i++){ px[i*4] = px[i*4 + 1] = px[i*4 + 2] = 120; px[i*4 + 3] = 255; } return litFrom(px, w, h) < LIT9B; }

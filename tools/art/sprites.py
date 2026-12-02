@@ -785,4 +785,5 @@ print(len(names), atlas.size)
 # After this script, a full rebuild must run two standalone scripts on the repo, in this order, each once:
 #   python3 tools/art/armoury353.py <repo>   (the Armoury's sets, uniques, named pieces and bases, iq-m5-353)
 #   python3 tools/art/relight345.py <repo>   (flat equipment faces relit, iq-m5-345; a second run would light twice)
+#   python3 tools/art/north9b.py <repo>      (the north's ten flattest figures lit, N9b; after northref368.py; a second run would light twice)
 # The committed atlas was combined by its META (each branch's new or redrawn sprites laid in free space, nothing moved).

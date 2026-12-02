@@ -12,7 +12,7 @@ const vn = (x, y, s, sd) => { const X = Math.floor(x/s), Y = Math.floor(y/s), fx
 const COUNTRY = {
   grass: {tones: [[98, 128, 58], [80, 112, 48], [64, 94, 40], [52, 78, 34]], trees: ['f_oak', 'f_tree', 'f_tree2', 'f_birch', 'f_oak', 'f_pine'], under: ['f_bush', 'f_bracken'], dens: .32},
   snow:  {tones: [[236, 241, 246], [220, 228, 236], [200, 210, 222], [178, 190, 204]], trees: ['f_spruce', 'f_pine', 'f_spruce'], under: ['f_rock_snow'], dens: .22},
-  ash:   {tones: [[78, 70, 64], [66, 60, 56], [54, 49, 46], [42, 38, 36]], trees: ['f_charred', 'f_deadtree'], under: ['f_rocks'], dens: .12},
+  ash:   {tones: [[170, 146, 106], [158, 134, 96], [146, 122, 88], [132, 110, 80]],      /* (the Reach's scenes stand on dry grit, view/ground.js: the margin its tones, VS1 2 Dec; they had been the soot of its towns) */ trees: ['f_charred', 'f_deadtree'], under: ['f_rocks'], dens: .12},
   fen:   {tones: [[86, 108, 64], [70, 92, 54], [58, 78, 48], [46, 64, 42]], trees: ['f_willow', 'f_birch', 'f_deadtree'], under: ['f_reeds', 'f_reeds', 'f_bush'], dens: .2},
   deep:  {tones: [[52, 45, 40], [43, 37, 33], [35, 30, 27], [27, 23, 21]], trees: [], under: [], dens: 0},      // (the rock of the deep round a gallery, never page black: iq-m5-122)
   paving: {tones: [[132, 124, 116], [118, 110, 104], [104, 97, 92], [88, 82, 78]], trees: [], under: [], dens: 0},

@@ -55,3 +55,11 @@ export async function canary(){ const a = (await judge((S, w, h) => S.concat([Ob
   const c = (await judge(S => S.filter(q => !q.glass))).bad.some(s => /stained glass/.test(s));
   return a && b && c && !(await judge()).bad.length; }
 if (import.meta.url === `file://${process.argv[1]}`){ for (const f of (await data()).concat(await world())) console.log(f.sev, f.text); console.log('canary', await canary()); }
+/* BLD-RE (2 Dec): every building of a place through the range composer but the great cities' grand landmarks (the design
+   keeps those as drawn): the poor homes, the hot trades, the yards, the halls, Hrimgard's castle and ice hut, Reedmarsh */
+export async function census(towns = ['highmoor', 'saltmere', 'cinderhold', 'hrimgard', 'reedmarsh', 'millbrook', 'cragfoot']){ const CM = await imp('src/view/citymap.js'), bad = []; let n = 0;
+  for (const id of towns){ const c = new CM.CityMap(id); for (const b of c.closed){ n++; if (!b.spec || b.spec.range || b.spec.grand) continue; bad.push(`${id}: the ${b.svc} at ${b.x},${b.y} still on the old painting`); } }
+  return {bad, n}; }
+export async function everyOne(){ const {bad, n} = await census(), out = bad.slice(0, 8).map(b => F('error', 'the old painting', b, 'src/view/rangeart.js'));
+  if (!bad.length) out.push(F('info', 'the old painting', `${n} buildings in seven places, every one through the range composer but the great cities' landmarks.`, 'src/view/rangeart.js'));
+  return out; }
