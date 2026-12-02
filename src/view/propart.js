@@ -1452,12 +1452,17 @@ export const MODELS = {
     s.push(cyl(.3, .78, .05, 15, 17.5, 'oak'), box(.27, .74, 17.5, .33, .82, 20, 'oak'), box(.66, .76, 15, .8, .79, 15.6, 'steel', {noLine: true}), box(.64, .82, 15, .74, .85, 15.6, 'steel', {noLine: true}));
     for (let k = 0; k < 6; k++) s.push(sph(.18 + hh(k, sd, 14)*.64, .88 + hh(k, sd, 15)*.08, .6, .8 + hh(k, sd, 16), 'lime', {noLine: true}));
     return {w: 1, h: 1, solids: s}; },
-  // the Unending's record stone (R10, FN-U2): a tall column of pale stone on stepped footings, ring after ring of cut
-  // lines (every guild's best climb at its height), a gilt star at its crown for the Spire, a knot of violet at its foot for the Roots
-  recordstone: (v, sd) => { const s = [box(.04, .04, 0, .96, .96, 3, 'trimstone'), box(.14, .14, 3, .86, .86, 6, 'stone'), cyl(.5, .5, .26, 6, 74, 'pale')];
-    for (let z = 12; z < 70; z += 7) s.push(cyl(.5, .5, .275, z, z + .9, 'stone', {noLine: true}));
-    for (let k = 0; k < 6; k++){ const a = k/6*6.283; s.push(sph(.5 + Math.cos(a)*.27, .5 + Math.sin(a)*.27, 8 + (k % 3), 1.4, 'pviolet', {noLine: true})); }
-    s.push(cyl(.5, .5, .3, 74, 77, 'trimstone'), sph(.5, .5, 81, 3, 'goldleaf'), sph(.5, .5, 86, 1.6, 'goldleaf', {noLine: true}));
+  // the Unending's record stone (R10, FN-U2; the user, 2 Dec: read as the tower's record stone): a tall dressed standing
+  // stone on stepped footings, tapering as it rises, its faces cut in bands of names and tallies (a guild's best climb at
+  // each height), an iron cap riveted over its crown, a bronze plaque at its foot lit by a lamp on a post beside it
+  recordstone: (v, sd) => { const s = [box(.02, .02, 0, .98, .98, 3, 'trimstone'), box(.12, .12, 3, .88, .88, 6.5, 'stone')];
+    for (let k = 0; k < 10; k++){ const z = 6.5 + k*8, i0 = .26 + k*.012, i1 = .74 - k*.012; s.push(box(i0, i0, z, i1, i1, z + 8, 'pale'));      // the shaft in courses, stepping in
+      if (k > 0 && k < 9) for (let n = 0; n < 5; n++){ const x = i0 + .05 + n*(i1 - i0 - .1)/4; s.push(box(x - .012, i1 - .004, z + 2, x + .012, i1 + .004, z + 6, 'stone', {noLine: true}), box(i1 - .004, x - .012, z + 2.5, i1 + .004, x + .012, z + 5.5, 'stone', {noLine: true})); }      // the names and tallies cut in its two faces
+      s.push(box(i0 - .01, i0 - .01, z + 7.4, i1 + .01, i1 + .01, z + 8, 'trimstone', {noLine: true})); }
+    s.push(pent(.33, .33, .67, .67, 92, 86.5, 'x', 'iron'), box(.33, .33, 86, .67, .67, 87, 'iron'));      // the iron cap
+    for (const [x, y] of [[.36, .67], [.64, .67], [.67, .36], [.67, .64]]) s.push(sph(x, y, 86.6, .5, 'steel', {noLine: true}));      // its rivets
+    s.push(box(.36, .74, 9, .64, .78, 15, 'bronze'), box(.39, .78, 10, .61, .785, 14, 'goldleaf', {noLine: true}));      // the plaque at its foot
+    s.push(cyl(.88, .88, .03, 0, 16, 'iron'), box(.83, .83, 16, .93, .93, 20, 'lampglass'), pent(.82, .82, .94, .94, 22, 20, 'x', 'iron'));      // its lamp on a post
     return {w: 1, h: 1, solids: s}; },
   // a victory stele: a carved slab on stepped footings, bands of relief, a bronze plate with the deed, a laurel wreath
   stele: (v, sd) => { const s = [box(.06, .14, 0, .94, .86, 3, 'trimstone'), box(.16, .24, 3, .84, .76, 6, 'stone'), box(.3, .38, 6, .7, .62, 44, 'pale')];

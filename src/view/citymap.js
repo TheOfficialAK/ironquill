@@ -2001,7 +2001,7 @@ export function* buildCitySteps(placeId, works){
     for (let y = market.y; y < market.y + market.h; y += 3) for (let x = market.x; x < market.x + market.w; x += 3){ if (Math.abs(x - cx) < 2 && Math.abs(y - cy) < 2) continue;
       if (street[at(x, y)] !== 4 || (x >= c + t0 && x <= c + t1) || (y >= c + t0 && y <= c + t1)) continue;
       if (fair || svcs.includes('market') || svcs.includes('tradepost')) { if (r() < .75){ const look = (k++ + x) % 4; obj('stall', x, y, [0, 1, 2, 4][look], {face: 'centre'}) || obj('booth', x, y, look, {face: 'centre'}) || put(['f_stall_r', 'f_stall_g', 'f_stall_b', 'f_stall_y'][look], x, y); } else obj('handcart', x, y, r.int(0, 7), {face: 'centre'}) || obj(x % 2 ? 'barrelstack' : 'cratestack', x, y, y % 3) || put(r.pick(['icrate', 'f_barrels', 'f_sacks']), x, y); } }
-    nearPut(P.foot ? 'recordstone' : fair ? 'f_cityflag' : 'campfire', cx, cy, 0, null, 1);      /* (the Foot of the Unending's record stone in its muster ground, R10) */
+    { const rs = nearPut(P.foot ? 'recordstone' : fair ? 'f_cityflag' : 'campfire', cx, cy, 0, null, 1); if (P.foot && rs) openRoom('recordstone', Math.floor(rs.x), Math.floor(rs.y), 1, 1, 'The record stone'); }      /* (its name plate, tapped for the tower's records, the user, 2 Dec) */      /* (the Foot of the Unending's record stone in its muster ground, R10) */
     if (svcs.includes('market') || fair) openRoom('market', market.x, market.y, market.w, market.h, fair ? `${P.name} fairground` : 'Market');
     if (svcs.includes('board')){ const b0 = nearPut('noticeboard', market.x, market.y + market.h - 1, 0, {face: 'centre'}, 2) || nearPut('f_lectern', market.x, market.y + market.h - 1, 0, null, 2), bx = b0 ? Math.floor(b0.x) : market.x, by = b0 ? Math.floor(b0.y) : market.y + market.h - 1;
       openRoom('board', bx - 1, by - 1, 3, 3); rooms.board.x = bx; rooms.board.y = by; rooms.board.w = 1; rooms.board.h = 1; }
@@ -2013,7 +2013,10 @@ export function* buildCitySteps(placeId, works){
       if (B && (sv === 'inn' || sv === 'tavern')){ const o = B.doors[0]; put('f_cookfire', o[0] + o[2]*2 + (o[3] ? 2 : 0), o[1] + o[3]*2 + (o[2] ? 2 : 0)); }
       if (B){ const o = B.doors[0]; put('f_standard', o[0] + o[2] + (o[3] ? 1 : 0), o[1] + o[3] + (o[2] ? 1 : 0)); } }
     const nT = Math.max(6, Math.min(16, Math.round((P.pop || 24)/3)));
-    for (let t = 0; t < nT; t++){ const w = r.int(4, 5), h = r.int(4, 5), g0 = spot(w, h, false); if (!g0) continue; building(g0.x, g0.y, w, h, 'home', {doors: 1, anySide: true}); }
+    for (let t = 0; t < nT; t++){ const kd = P.foot ? t % 5 : 0;      // the Foot's sleepers (the user, 2 Dec): ridge tents in their own cloths, round bell tents on their guys, lean-tos, wagons lived in
+      if (kd === 3){ const g0 = spot(2, 2, false); if (g0 && obj('tent', g0.x, g0.y, 4 + r.int(0, 3))) continue; }
+      if (kd === 4){ const g0 = spot(3, 2, false); if (g0 && (t % 2 ? obj('leanto', g0.x, g0.y, r.int(0, 3), {face: 'lane'}) : obj('wagon', g0.x, g0.y, r.int(0, 7), {face: 'lane'}))){ put(t % 2 ? 'f_bedroll' : 'campfire', g0.x + 2, g0.y + 1); continue; } }
+      const w = r.int(4, 5), h = r.int(4, 5), g0 = spot(w, h, false); if (!g0) continue; building(g0.x, g0.y, w, h, 'home', {doors: 1, anySide: true}); }
     // fires between the tents, wagons on the edge, goods by the trading post, drill at a war camp
     for (let t = 0, n = 0; t < 200 && n < (fair ? 4 : 7); t++){ const x = r.int(3, W - 4), y = r.int(3, H - 4), i = at(x, y); if (taken[i] || street[i] || dist[i] > 3) continue; if (put('campfire', x, y)){ n++; taken[i] = 1; for (const [dx, dy] of [[1, 0], [0, 1]]) put(r.pick(['f_bench', 'f_woodpile', 'f_stool', 'f_bedroll']), x + dx*2, y + dy*2); } }
     for (let t = 0, n = 0; t < 300 && n < (fair ? 3 : 6); t++){ const x = r.int(2, W - 4), y = r.int(2, H - 4), i = at(x, y); if (taken[i] || street[i] || dist[i] < 2 || dist[i] > 6) continue;
