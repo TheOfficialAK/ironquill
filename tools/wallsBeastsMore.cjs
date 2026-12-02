@@ -1,0 +1,42 @@
+// More great beasts: the drake's, the Ironshell's and Mother Loom's heads on the trophy hall's walls beside Old Bruin's,
+// as the game draws them (view/trophy3d.js, in the room's own angle): each on the far (T) wall and the west (L) wall at the
+// usual zoom and 2x, and the hall wide. Writes one sheet. Serve the folder first.
+// Usage: node tools/wallsBeastsMore.cjs <out.png> [port]
+const { chromium } = require('playwright');
+const OUT = process.argv[2] || 'docs/shots/beastsmore/walls.png', PORT = process.argv[3] || '8873';
+const ROOMS = ['barracks', 'infirmary', 'tavern', 'forge', 'armoury', 'maproom', 'vault', 'archive', 'chapel', 'yard', 'great'];
+const KINDS = [['bruin', 'Old Bruin', 'beast:bear'], ['drake', 'the Gallows Drake', 'beast:drake'], ['ironshell', 'the Ironshell', 'beast:turtle'], ['loom', 'Mother Loom', 'beast:spider']];
+(async () => {
+  const b = await chromium.launch(), c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 1, hasTouch: true, isMobile: true}), p = await c.newPage();
+  p.on('pageerror', e => console.log('page error', e.message));
+  await p.goto(`http://localhost:${PORT}/?dev=1`); await p.waitForTimeout(1500);
+  await p.evaluate(() => { localStorage.clear(); localStorage.setItem('ironquill.tips', JSON.stringify({hall: 1, town: 1, tips: 1, realm: 1})); }); await p.reload(); await p.waitForFunction(() => window.__iq && window.__iq.guild, null, {timeout: 120000});
+  const shots = [];
+  /* the trophies: the four heads twice over, so each comes to the far wall and the west wall */
+  const set = async (order) => p.evaluate(async ({ROOMS, KINDS, order}) => { const q = window.__iq, g = q.guild, HA = await import('/src/sim/hall.js'), R = await import('/src/sim/realm.js'); q.setSpeed(0);
+    for (const id of ROOMS) if (HA.ROOMS[id]) g.rooms[id] = Math.min(4, HA.maxTier(id)); g.rooms.trophy = 3; g.realm.rank = 'S'; g.project = null;
+    const D = 1800; g.clock = (Math.floor(g.clock / D) + 1)*D + 12*D/24; q.advance(1); for (let s = 1; s < 400; s++){ g.realm.seed = s; if (R.weatherAt(g).k === 'clear') break; } g.realm.welcomed = true; q.hud.catchUp = null;
+    g.trophies = order.map(([b, nm, lk], i) => ({site: 'beast:' + b + i, name: `The head of ${nm}`, grade: 5, day: 20 + i, look: lk, beast: b})); q.hall.dirty = true;
+    q.hud.modal = null; q.hud.open({k: 'hallmap'}); await new Promise(r => setTimeout(r, 800));
+    return q.hall.trophySpots().filter(t => t.look && t.look.startsWith('beast:')).map(t => ({look: t.look, wall: Math.abs(t.y % 1 - .04) < .01 ? 'T' : 'L', x: t.x, y: t.y, k: t.k})); }, {ROOMS, KINDS, order});
+  const at = async (x, y, z) => { await p.evaluate(async ({x, y, z}) => { const q = window.__iq; q.hall.cam = [x, y]; q.zoom(z, 'hall'); q.setSpeed(1); await new Promise(r => setTimeout(r, 1500)); q.setSpeed(0); await new Promise(r => setTimeout(r, 500)); }, {x, y, z}); return p.screenshot(); };
+  await set(KINDS.concat(KINDS));
+  const L = await p.evaluate(() => { const r = window.__iq.hall.L.rooms.trophy; return {x: r.x + r.w/2, y: r.y + r.h/2}; });
+  shots.push(['the trophy hall, all four', await at(L.x, L.y, 1.1)]);
+  for (const K of KINDS){ const spots = await set(Array(8).fill(K)); console.log(K[1], JSON.stringify(spots.map(t => [t.k, t.wall, t.x, t.y])));
+    for (const w of ['T', 'L']){ const s = spots.find(t => t.wall === w && (w === 'L' || t.k === 'great')) || spots.find(t => t.wall === w); if (!s){ console.log('no spot', K[2], w); continue; }
+      const wn = w === 'T' ? 'far wall' : 'west wall'; shots.push([`${K[1]}, ${wn}, 1x`, await at(s.x, s.y + 1, 1)]); shots.push([`${K[1]}, ${wn}, 2x`, await at(s.x, s.y + .5, 2)]); } }
+  require('fs').writeFileSync('/tmp/wbm.json', JSON.stringify(shots.map(([n, buf]) => [n, buf.toString('base64')])));
+  await b.close();
+  require('child_process').execFileSync('python3', ['-c', `
+import json, base64, io
+from PIL import Image, ImageDraw
+S = json.load(open('/tmp/wbm.json')); ims = []
+for n, d in S:
+    im = Image.open(io.BytesIO(base64.b64decode(d))).convert('RGB'); w, h = im.size; im = im.crop((0, int(h*.22), w, int(h*.78))); ims.append((n, im))
+cw, ch = ims[0][1].size; cols = 5; rows = (len(ims) + cols - 1)//cols
+out = Image.new('RGB', (cols*(cw + 6), rows*(ch + 22)), (30, 26, 24)); d = ImageDraw.Draw(out)
+for i, (n, im) in enumerate(ims):
+    x = (i % cols)*(cw + 6); y = (i//cols)*(ch + 22); d.text((x + 4, y + 4), n, fill=(232, 224, 200)); out.paste(im, (x, y + 20))
+out.save('${OUT}')`]); console.log('wrote', OUT);
+})();
