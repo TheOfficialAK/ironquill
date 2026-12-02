@@ -657,7 +657,7 @@ export function buildHall(g, opts){
     roomOf.fill(-1); list.forEach((rm, i) => { for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++) if (x >= 0 && y >= 0 && x < W && y < H && roomOf[y*W + x] < 0) roomOf[y*W + x] = i; }); }
   if (LK && LK.mirror){ mirrorEstate({W, H, M: QW, tiles, block, fk, wk, lit, props, objs, deco, decals, rooms, bld, traps, raid, keep});      // the compound laid out the other way about (BC7, iq-m5-306)
     roomOf.fill(-1); list.forEach((rm, i) => { for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++) if (x >= 0 && y >= 0 && x < W && y < H && roomOf[y*W + x] < 0) roomOf[y*W + x] = i; }); }
-  const hd = {W, H, tiles, block, props, deco, decals, objs, traps, gates, rooms: list, roomOf, fk, wk, lastFloor: false, raid, mirror: !LK && !!(opts && opts.mirror)};
+  const hd = {W, H, tiles, block, props, deco, decals, objs, traps, gates, rooms: list, roomOf, fk, wk, lastFloor: false, raid, mirror: !LK && !!(opts && opts.mirror), estate: true};      /* (estate: the view draws its country round it, view/margin.js) */
   if (LK){ hd.look = LK; hd.bld = bld.map(B => ({id: B.id, svc: B.svc, doors: B.doors, x: B.x, y: B.y, w: B.w, h: B.h, ix: B.ix, iy: B.iy, iw: B.iw, ih: B.ih, state: B.state, tier: B.tier})); }      // (for the view: its stone, its ground, its walls hung, view/rivalhall.js)
   keepLedger('hall', `${r}/${c}/${vt}${opts && opts.raid ? '/raid' : ''}`, PL, hd);
   return {d: hd, rooms, explored: new Uint8Array(W*H).fill(1), visible: lit, rank: r, cond: c, stage: hallStage(g), zoneX: UX - 4, bld,

@@ -40,3 +40,30 @@ export function marginOf(d){
 }
 /* a margin tree's sprite as the month has it */
 export const marginSprite = q => SEASON.month != null && /^f_(oak|tree|tree2|birch)$/.test(q.sp) ? seasonTree(q.sp, SEASON.month, q.h) : q.sp;
+/* The Guild Quarter's country (the user, 2 Dec: panning to its edge "ends in a hard diagonal line into pure black void"):
+   past the estate's meadow the land runs on as countryside to every edge of the screen at every zoom: a ground of the
+   heartland's grass laid as a texture fixed to the world (so it pans with it, never swimming), field strips and darker
+   hedge lines in it, woods and hedgerow trees on a ring of cells round the grounds, thinning towards the meadow, and the
+   road out of the gate running on into the distance; under the vault level the dark rock of the deep. View only. */
+const PAT = new Map();
+function patternOf(g, deep){ const k = deep ? 'deep' : 'grass'; let P = PAT.get(k); if (P) return P; if (typeof document === 'undefined') return null;
+  const S0 = 256, cv = document.createElement('canvas'); cv.width = S0; cv.height = S0/2; const q = cv.getContext('2d'), im = q.createImageData(S0, S0/2), px = im.data, T = deep ? COUNTRY.deep.tones : COUNTRY.grass.tones;
+  const per = (x, y, s, sd) => vn(((x % S0) + S0) % S0, ((y % (S0/2)) + S0/2) % (S0/2), s, sd);      /* (noise that wraps at the tile's edges) */
+  for (let y = 0; y < S0/2; y++) for (let x = 0; x < S0; x++){ const u = x/TW + y/TH, v = y/TH - x/TW;      // in cells along the two iso axes
+    let n = per(x, y, 32, 3)*.55 + per(x, y, 8, 4)*.3 + (hh(x, y, 5) - .5)*.1;
+    if (!deep){ const field = Math.floor(u/6) + 3*Math.floor(v/5), band = hh(field, 0, 9); if (band < .35) n += (Math.floor(u*2) % 2 ? .12 : -.02);      // a field's strips, ploughed or in crop
+      if (Math.abs(((u % 6) + 6) % 6) < .35 || Math.abs(((v % 5) + 5) % 5) < .3) n -= .32; }      // the hedge lines between them, darker
+    const t = T[Math.max(0, Math.min(3, Math.floor(n*4.2 - .3)))], o = (y*S0 + x)*4; px[o] = t[0]; px[o + 1] = t[1]; px[o + 2] = t[2]; px[o + 3] = 255; }
+  q.putImageData(im, 0, 0); P = g.createPattern(cv, 'repeat'); PAT.set(k, P); return P; }
+/* fill the screen with the country (ox, oy: where the map's cell (0, 0) lies on the screen) */
+export function countryFill(g, deep, ox, oy, W, H){ const P = patternOf(g, deep); if (!P) return false; g.save(); g.translate(Math.round(ox) % 256, Math.round(oy) % 128); g.fillStyle = P; g.fillRect(-256, -128, W + 512, H + 256); g.restore(); return true; }
+/* the woods and hedgerow trees round the grounds and the road out of the gate (d: the Quarter's layout) */
+const EST = new WeakMap();
+export function estateMargin(d){ let E = EST.get(d); if (E) return E; const M = 30, zx = d.raid && d.raid.zoneX != null ? d.raid.zoneX : d.W, H = d.H, sd = (d.W*17 + H) | 0, K = COUNTRY.grass, trees = [], road = [];
+  const [ex, ey] = (d.raid && d.raid.entry) || [Math.floor(zx/2), H - 1];
+  for (let r = ey; r < H + M; r++) for (let dx = -1; dx <= 1; dx++) road.push([ex + dx + Math.round(Math.sin(r*.09)*1.5*(r > H ? 1 : 0)), r]);      // the road out, wandering a little once past the meadow
+  const onRoad = new Set(road.map(([c, r]) => c + ',' + r));
+  for (let r = -M; r < H + M; r++) for (let c = -M; c < zx + M; c++){ if (c >= 0 && r >= 0 && c < zx && r < H) continue; if (c >= zx - 2 && r >= 0 && r < H) continue; if (onRoad.has(c + ',' + r) || onRoad.has((c - 1) + ',' + r) || onRoad.has((c + 1) + ',' + r)) continue;
+    const away = Math.max(-c, -r, c - zx + 1, r - H + 1), hedge = (((c + 600) % 6) === 0) || (((r + 600) % 5) === 0), q = hh(c, r, sd + 5), dens = Math.min(.34, .06 + away*.02) + (hedge ? .18 : 0);
+    if (q < dens) trees.push({c: c + .3 + hh(c, r, sd + 6)*.4, r: r + .3 + hh(c, r, sd + 7)*.4, sp: hedge && q > dens - .18 ? 'f_bush' : K.trees[Math.floor(hh(c, r, sd + 8)*K.trees.length)], h: hh(c, r, sd + 9)}); }
+  E = {trees, road}; EST.set(d, E); return E; }

@@ -376,20 +376,28 @@ export class HallMap {
       for (let x = b.x; x < b.x + b.w; x++) ring.push([x, b.y], [x, b.y + b.h - 1]); for (let y = b.y + 1; y < b.y + b.h - 1; y++) ring.push([b.x, y], [b.x + b.w - 1, y]);
       const k0 = (salt*7 + b.x*3 + b.y) % ring.length; for (let k = 0; k < ring.length; k++){ const [x, y] = ring[(k0 + k) % ring.length]; const o = put(type, x, y, v); if (o) return o; } return null; };
     const Y = R.yard, yt = Y ? Y.tier : 0, gd = R.garden, gate = R.gate, G = R.great, gx0 = G.x + Math.floor(G.w/2) - 2, gfront = G.y + G.h + 1;
-    // the training field
-    if (Y && yt > 0) PL.within({centre: [Y.x + Y.w/2, Y.y + Y.h/2], tag: 'field'}, () => { const bot = Y.y + Y.h - 1;      // the gear faces the field (src/world/place.js)
-      const gap = x => !d.props.some(p => Math.floor(p.y) === bot && Math.abs(Math.floor(p.x) - x) === 1) && !objs.some(o => o.y === bot && Math.abs(o.x - x) <= 1);
-      const along = (type, x, v) => x < Y.x + Y.w - 2 && gap(x) && put(type, x, bot, v);
-      along('weaponrack', Y.x + 6, 0); if (c >= 2) put('bannerpole', Y.x, Y.y + 1, 0);
-      if (yt >= 2){ along('armourstand', Y.x + 8, 0); if (gap(Y.x + Y.w - 3)) put('grindstone', Y.x + Y.w - 3, bot, rk % 2); put('dummy', Y.x + 7, Y.y + 1, 2); }
-      if (yt >= 3){ put('dummy', Y.x + 7, Y.y + 3, 1); along('weaponrack', Y.x + 10, 1); if (Y.h >= 7) put('target', Y.x + Y.w - 3, Y.y, 0); if (Y.h >= 6) put('bannerpole', Y.x + Y.w - 1, Y.y + Y.h - 3, 0); } });
+    // the training field as a drill ground (the user, 2 Dec: the yard "a mess", pieces at odd angles and half a fence): the
+    // sim's own scattered pieces taken up in this view, then a fenced rectangle with its gate towards the lane, straw
+    // dummies in rows on its west half, butts in a row at the north end of the east half with the shooting lane before
+    // them, racks and the armour stand down the east side, a tilt rail along the south from tier III, a standard at V
+    if (Y && yt > 0) PL.within({centre: [Y.x + Y.w/2, Y.y + Y.h/2], tag: 'field'}, () => {
+      const inY = (x, y) => x >= Y.x && x < Y.x + Y.w && y >= Y.y && y < Y.y + Y.h;
+      for (const p of d.props.filter(p => inY(Math.floor(p.x), Math.floor(p.y)) && /^(f_dummy|f_butt|f_rack|f_hay|istand|brazier)$/.test(p.type))) PL.clear(p, 'drillground');
+      d.decals = d.decals.filter(q => !(q.type === 'd_circle' && inY(q.c, q.r))); base = reach();
+      const X0 = Y.x, Y0 = Y.y, X1 = Y.x + Y.w - 1, Y1 = Y.y + Y.h - 1, open = (x, y) => { const i = y*W + x; return d.tiles[i] === 1 && !d.block[i]; };
+      const sideCells = {N: [], S: [], W: [], E: []}; for (let x = X0 + 1; x < X1; x++){ sideCells.N.push([x, Y0 - 1]); sideCells.S.push([x, Y1 + 1]); } for (let y = Y0 + 1; y < Y1; y++){ sideCells.W.push([X0 - 1, y]); sideCells.E.push([X1 + 1, y]); }
+      const gside = Object.keys(sideCells).sort((p, q) => sideCells[q].filter(([x, y]) => keep.has(y*W + x)).length - sideCells[p].filter(([x, y]) => keep.has(y*W + x)).length || sideCells[q].filter(([x, y]) => open(x, y)).length - sideCells[p].filter(([x, y]) => open(x, y)).length)[0];
+      const gm = gside === 'N' || gside === 'S' ? Math.floor((X0 + X1)/2) : Math.floor((Y0 + Y1)/2), gateAt = (x, y) => (gside === 'N' && y === Y0 || gside === 'S' && y === Y1) && (x === gm || x === gm + 1) || (gside === 'W' && x === X0 || gside === 'E' && x === X1) && (y === gm || y === gm + 1);
+      for (let x = X0; x <= X1; x++) for (const y of [Y0, Y1]) if (!gateAt(x, y)) put('fence', x, y, 0);
+      for (let y = Y0 + 1; y < Y1; y++) for (const x of [X0, X1]) if (!gateAt(x, y)) put('fence', x, y, 4);
+      const mx = X0 + Math.floor(Y.w/2), nd = [0, 2, 4, 6, 6, 6][yt], nb = [0, 1, 2, 3, 3, 3][yt];
+      for (let k = 0; k < nd; k++) put('dummy', X0 + 2 + (k % 2)*2, Y0 + 2 + Math.floor(k/2)*3, k % 3);      // straw dummies in rows
+      for (let k = 0; k < nb; k++) put('target', mx + 1 + k*2, Y0 + 1, 0);      // the butts in a row, the shooting lane before them
+      put('weaponrack', X1 - 1, Y1 - 2, 1); if (yt >= 2) put('armourstand', X1 - 1, Y1 - 4, 1); if (yt >= 4) put('weaponrack', X1 - 1, Y1 - 6, 1);
+      if (yt >= 2) put('grindstone', X0 + 1, Y1 - 1, 0);
+      if (yt >= 3) for (let x = X0 + 2; x < X0 + 6; x++) put('tiltrail', x, Y1 - 2, 0);
+      if (yt >= 5 || c >= 2) put('bannerpole', gside === 'E' ? X1 - 1 : gside === 'W' ? X0 + 1 : gm - 1, gside === 'N' ? Y0 + 1 : gside === 'S' ? Y1 - 1 : gm - 1, 0); });
     else if (Y){ put('barrow', Y.x + 2, Y.y + 1, 1); put('firewood', Y.x + Y.w - 2, Y.y + Y.h - 1, 1); }
-    // a sparring ring roped off in the field once it is well kept: posts at the corners, ropes between
-    if (Y && yt >= 2 && c >= 2){ const rx = Y.x + Math.floor(Y.w/2) - 1, ry = Y.y + Math.floor(Y.h/2), ring = [];
-      for (let k = 0; k < 4; k++){ ring.push(['ringrope', rx + k, ry - 1, k === 0 || k === 3 ? 1 : 0], ['ringrope', rx + k, ry + 3, k === 0 || k === 3 ? 1 : 0]); }
-      for (let k = 0; k < 3; k++) ring.push(['ringrope', rx - 1, ry + k, 4], ['ringrope', rx + 4, ry + k, 4]);
-      const placed = []; for (const [ty, x, y, v] of ring){ const o = put(ty, x, y, v); if (o) placed.push(o); }
-      if (placed.length < ring.length*.75){ for (const o of placed){ PL.undo(o); for (let yy = o.y; yy < o.y + o.h; yy++) for (let xx = o.x; xx < o.x + o.w; xx++) held.delete(yy*W + xx); } base = reach(); } }
     // banners before the great doors once the hall is kept, and at the gate as the guild grows
     if (c >= 2){ put('bannerpole', gx0 - 2, gfront, 0); put('bannerpole', gx0 + 5, gfront, 0); }
     if (gate && c >= 3 && rk >= 2){ put('bannerpole', gate.x + gate.w + 2, gate.y - 1, 0); }      /* the west post's pole gone: the guild's flag mast stands there (iq-m5-345) */
