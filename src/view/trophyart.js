@@ -137,23 +137,27 @@ const LOOKS = {
     ...[-3, -1.5, 0, 1.5, 3].map(x => C([[x, -4.4, 1.6, .5], [x*1.2, -8.2, .6, .25]], 'horn')), ...pointy('boar', 3.4, -3.4, 3.4, 1.6), ...eyes(2.1, -.9, 4.2, .6, '255,120,80')],
   'beast:wolf': () => [E(0, -.6, 1, 4.8, 4.4, 3.8, 'furgrey'), E(0, 2, 4.4, 2.6, 2, 3.8, 'furgrey'), E(0, 1.3, 8, 1, .8, .55, 'nose'), E(0, 3.6, 4, 2, 1, 2.4, 'furgrey'), ...both(s => C([[s*1.4, 4, 6, .45], [s*1.4, 5, 6.2, .3]], 'ivory')), ...pointy('furgrey', 3.1, -3.8, 5.6, 2), ...eyes(2, -1.1, 4, .7, '150,210,255')],
   'beast:serpent': () => [E(0, -.4, 1.2, 4.2, 3.4, 4.2, 'lurker'), E(0, 1.8, 5, 2.8, 1.6, 3.4, 'lurker'), ...[-2.8, -1.4, 0, 1.4, 2.8].map(x => C([[x, -3.2, 1.6, .55], [x, -5.6, .8, .3]], 'leaf')), ...both(s => C([[s*1.2, 2.8, 7.2, .4], [s*1.2, 4, 7.4, .25]], 'ivory')), ...eyes(2.2, -1.2, 4, .65, '210,255,120')],
-  // the four lesser beasts of 2 Dec (docs/designs/beasts-more.html): the Gallows Drake's bald wattled head and hooked yellow
-  // beak; Old Bruin's broad brown head, its muzzle gone grey, round ears and a scar across the brow; the Ironshell's olive
-  // head with its keeled brow and hooked grey beak, open; Mother Loom's furred black head with its cluster of pale eyes
-  // and two curved fangs
-  'beast:drake': () => [E(0, -.8, 1, 3.6, 3.8, 3.2, 'pink'), E(0, 3.2, 1.6, 2.4, 2.2, 1.8, 'pink'), ...both(s => C([[s*2, 3.4, 2.2, .9], [s*2.4, 5, 1.8, .6]], 'pink')),
-    C([[0, .6, 4.2, 1.3], [0, 2.2, 6, 1], [0, 3.6, 6.6, .6], [0, 4.6, 5.6, .3]], 'gold'), ...both(s => C([[s*3, -2.6, .6, .8], [s*4.2, -1.4, 0, .5]], 'troll')), ...eyes(1.6, -1.2, 3.6, .5, '255,190,70')],
+  // the four lesser beasts of 2 Dec (docs/designs/beasts-more.html; redrawn the same day, the user: "a bug and a pea ball"):
+  // the Gallows Drake turned three-quarter to the right, its olive head, swept horns, warm-brown frill and long wrinkled
+  // vulture's neck with its dark ruff, the hooked yellow beak over a toothed jaw; Old Bruin's broad brown head, its
+  // muzzle gone grey, round ears and a scar across the brow; the Ironshell's snapping-turtle head before its mossy shell's
+  // rim, ridged brow, hooked grey beak and wrinkled neck; Mother Loom's black head, its red markings, its eight black
+  // eyes and two curved fangs on furred jaws
+  'beast:drake': () => [C([[-2.4, 6.4, -.4, 1.9], [-1.8, 4, .4, 1.6], [-.8, 1.8, 1.2, 1.4]], 'fur'), ...[[-2.2, 5.2, 1], [-1.6, 3.4, 1.6], [-1, 2.2, 2.2]].map(([x, y, z]) => E(x, y, z, 1.5, .35, 1, 'furdark')),
+    C([[-3.8, 6.8, 1, 1.3], [-1.6, 7.2, 1.6, 1.3], [.4, 6.8, 1, 1]], 'furdark'), ...[[-5, -1.2], [-5.4, 1.2], [-5, 3.4], [-3.8, -3.4]].map(([x, y]) => C([[-1.6, -.6, .6, .7], [x, y, 0, .35]], 'boar')), E(-3, .2, .2, 2.4, 3.2, .4, 'fur'),
+    E(.2, -1.4, 2.2, 3.4, 2.8, 2.8, 'troll'), E(2.4, -.4, 3, 2, 1.7, 1.8, 'troll'), C([[-.8, -3.4, 1.6, .9], [-2.6, -5, 1, .65], [-4.4, -5.8, .6, .42], [-5.6, -5.4, .4, .22]], 'horndark'), C([[1.4, -3.6, 1.8, .6], [.4, -5.2, 1.4, .4], [-.6, -5.8, 1.2, .2]], 'horndark'),
+    E(4.1, 1.4, 2.8, 1.3, .6, .8, 'socket'), C([[2.6, 1.8, 2.6, .8], [4.2, 2.2, 2.8, .5]], 'horndark'), ...[[3.4, 1], [4.2, 1.2], [3.6, 1.8], [4.4, 1.9]].map(([x, y]) => E(x, y, 3.3, .24, .3, .2, 'ivory')),
+    C([[3.4, -.8, 3.6, 1.35], [4.8, -.2, 3.8, 1.05], [5.8, .8, 3.6, .7], [6, 1.9, 3.4, .42], [5.4, 2.6, 3.2, .22]], 'gold'), C([[1.4, 1.8, 2.8, .55], [1.2, 3.2, 2.6, .42]], 'pink'), C([[-.6, -2.6, 3.8, .35], [1.2, -2.8, 4.2, .35], [2.4, -2.2, 4.2, .3]], 'furdark'), G(1.6, -1.6, 4.6, .6, '255,190,70')],
   'beast:bear': () => [E(0, -.6, 1, 5, 4.6, 4, 'fur'), E(0, 2, 4.2, 2.6, 2.2, 3.2, 'furgrey'), E(0, 1.4, 7.2, 1.2, .9, .6, 'nose'), ...roundEars('fur', 4, -3.6, 1.4),
     C([[-2.6, -3, 4, .25], [-.6, -1.4, 4.4, .2]], 'pink'), ...both(s => C([[s*1.2, 3.8, 6, .35], [s*1.2, 4.8, 6.1, .22]], 'ivory')), ...eyes(1.9, -1, 4, .5, null)],
-  'beast:turtle': () => [E(0, -.6, 1, 4, 3.8, 3.6, 'troll'), C([[0, -3.4, 2.4, 1.1], [0, -4.4, 1, .8]], 'stone'), C([[0, 1.2, 4.2, 1.4], [0, 2.6, 5.4, 1.1], [0, 4, 5, .7], [0, 5, 3.8, .35]], 'horndark'),
-    E(0, 3.6, 2.6, 2.4, 1, 2, 'socket'), ...both(s => C([[s*2.8, -2, 2.2, .7], [s*3.4, 1, 2, .5]], 'stone')), ...eyes(2, -1.4, 3.6, .5, '255,200,90')],
-  'beast:spider': () => [E(0, -.6, 1, 4.6, 4, 3.6, 'chitin'), E(0, 2.4, 2.8, 3, 1.8, 2.4, 'chitin'), ...both(s => C([[s*1.4, 3.2, 3.8, .8], [s*1.8, 5, 4, .6], [s*1.2, 6.6, 3.6, .3]], 'horndark')),
-    ...[[-1, -1.8, .7], [1, -1.8, .7], [-2.4, -1.2, .5], [2.4, -1.2, .5], [-.5, -.4, .45], [.5, -.4, .45], [-1.6, -3, .4], [1.6, -3, .4]].map(([x, y, r]) => E(x, y, 3.8, r, r, r*.7, 'ivory', {gloss: 1})),
-    ...[-3, 0, 3].map(x => C([[x, -4, 1.6, .5], [x*1.1, -5.2, 1, .3]], 'cloth'))],
-  // the north's elder beasts (N-ELD, R8): the Hornfather's fleeced head and his great spiralled horns; Old Tusk's pale
-  // shag, its yellowed tusks sweeping long and the old spear's broken shaft standing out of the brow; the Thunder Elk's
-  // long brown head under palmate antlers with blue fire between the tines; the Skerry Serpent's finned sea-green head,
-  // its jaws open on its fangs and barnacles crusting the brow
+  'beast:turtle': () => [E(0, -1.4, -1.8, 6.4, 4.4, 1.4, 'bark'), ...[[-4.6, -1.6], [-2.2, -3.6], [2.2, -3.6], [4.6, -1.6], [-5.2, 1.4], [5.2, 1.4]].map(([x, y]) => E(x, y, -.9, 1.6, 1.2, .7, 'boar')), ...[[-3.6, -3], [4, .4], [-5.2, -.2], [1, -4.6]].map(([x, y]) => E(x, y, -.4, .9, .6, .5, 'leaf')),
+    C([[0, 5.6, -.2, 2.1], [0, 4.2, .8, 2]], 'troll'), ...[[5.2, .6], [4.2, 1.1]].map(([y, z]) => E(0, y, z, 2.2, .28, 1.5, 'lurker')), ...[[-1.4, 4.8], [1.2, 5.2]].map(([x, y]) => E(x, y, 1.8, .35, .35, .3, 'leaf')),
+    E(0, -.6, 2.4, 3.8, 2.7, 3, 'troll'), E(0, .8, 4.2, 2.6, 1.9, 1.8, 'troll'), ...both(s => C([[s*.4, -2.6, 4.2, .75], [s*2.2, -2.4, 3.8, .65], [s*3.4, -1.2, 2.8, .45]], 'lurker')), C([[0, -3.2, 3.8, .55], [0, -3.4, 2, .5]], 'lurker'),
+    E(0, 3, 4, 2.3, .9, 1.7, 'horndark'), C([[0, .4, 5.6, 1.15], [0, 1.6, 6.4, .9], [0, 2.8, 6.2, .55], [0, 3.6, 5.6, .3]], 'iron'), ...both(s => C([[s*1.7, 1.6, 4.8, .55], [s*.8, 2.3, 5.6, .45]], 'iron')),
+    ...both(s => E(s*2.4, -1.2, 3.8, .75, .55, .55, 'lurker')), ...eyes(2.4, -1, 4.3, .45, '255,200,90')],
+  'beast:spider': () => [E(0, -.8, 1, 4.6, 4, 3.6, 'chitin'), ...both(s => C([[s*3.6, 1, 2, .9], [s*5.4, 3, 2, .7], [s*5.8, 5.2, 1.8, .45]], 'chitin')), E(0, -3.6, 3, 1.1, .8, .5, 'cloth'), E(0, -2.4, 3.8, .55, .55, .4, 'cloth'), E(0, -4.6, 2.2, 1.2, .5, .4, 'cloth'),
+    ...both(s => C([[s*2.4, -3.4, 2.8, .5], [s*3.6, -1.8, 2.8, .45], [s*4.2, .2, 2.4, .35]], 'cloth')), ...both(s => E(s*1.5, 2.6, 3.4, 1.4, 1.9, 1.4, 'furdark')), ...both(s => C([[s*1.7, 4, 4.4, .65], [s*1.5, 5.4, 4.8, .48], [s*.8, 6.6, 4.6, .25]], 'horndark', {gloss: 1})),
+    ...[[-1, -.9, .9], [1, -.9, .9], [-2.5, -.3, .55], [2.5, -.3, .55], [-.7, .6, .45], [.7, .6, .45], [-2.7, -1.7, .45], [2.7, -1.7, .45]].map(([x, y, r]) => E(x, y, 4.1, r, r, r*.8, 'nose', {gloss: 1})), ...both(s => G(s*1.2, -1.2, 4.9, .3, '255,120,100'))],
   'beast:ram': () => [E(0, -.6, 1, 4.4, 4.4, 3.6, 'furgrey'), E(0, 2.4, 3.6, 1.8, 2.2, 2.6, 'fur'), E(0, 4, 4.8, 1, .7, .6, 'nose'),
     ...both(s => C([[s*2.4, -2.6, 2.4, 1.4], [s*4.6, -3.6, 2, 1.25], [s*6, -1.8, 1.8, 1.05], [s*5.6, .8, 2, .85], [s*4, 1.4, 2.4, .62], [s*3.4, .1, 2.8, .42], [s*4.2, -.9, 3, .26]], 'horn')), ...eyes(1.7, -.4, 3.8, .5, null)],
   'beast:oldtusk': () => [E(0, -.8, 1, 5.6, 5.2, 4.4, 'furgrey'), E(0, 2.8, 4.4, 2.1, 3.8, 2.2, 'furgrey'), ...both(s => C([[s*2, 3.6, 5, 1.1], [s*4.4, 6.6, 5.8, .9], [s*6.4, 6.2, 6.6, .62], [s*7, 3.6, 6.8, .38], [s*6.4, 1.6, 6.6, .2]], 'horn')),
