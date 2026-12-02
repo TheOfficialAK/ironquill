@@ -248,11 +248,23 @@ const warOn = g => { const W = g && g.realm && g.realm.war; if (!W || ((g.rooms 
    chair has room behind it; desks run end-on at the door (the library's pair) are set side by side, a chair behind each;
    desks and their chairs stay single pieces (never joined into a long desk and a bench: nospan, world/place.js spanRuns).
    View only (the view's own copy of the grid) */
+/* the Counting House as an office (the user, 2 Dec: Osric stood at his desk's end, the clerks' desks bunched against it):
+   his desk at the back of the room square to the door, his armchair behind it so he sits facing whoever comes in; the
+   clerks' two desks apart along the south wall, a stool behind each so they face into the room; the aisle from the door
+   to his desk's front clear; nothing touching. Returns where Osric and the clerks sit */
+function countingOffice(L, d, objs, PL, put, rebase, B){ const R = L.rooms.counting; if (!R) return null; const X = R.x, Y = R.y, X1 = R.x + R.w - 1, Y1 = R.y + R.h - 1, inR = (x, y) => x >= X && x <= X1 && y >= Y && y <= Y1;
+  for (const o of objs.filter(o => /^(stewarddesk|armchair|chair)$/.test(o.type) && inR(o.x, o.y))) PL.clear(o, 'deskturn');
+  for (const p of d.props.filter(p => /^(f_desk|f_stool)$/.test(p.type) && inR(Math.floor(p.x), Math.floor(p.y)))) PL.clear(p, 'deskturn');
+  const DY = B.doors.reduce((a, q) => a + q[1], 0)/B.doors.length, dy = Math.floor(DY), dx = X + 2;      // his desk two cells off the west wall, level with the door
+  rebase(); const desk = put('stewarddesk', dx, dy, 0, {face: [X1 + 1, DY + .5]}) || put('stewarddesk', dx, dy - 1, 0, {face: [X1 + 1, DY + .5]});
+  const out = {osric: null, clerks: []}; if (desk){ desk.nospan = true; const cy = desk.y + Math.floor(((desk.h || 1) - 1)/2); rebase(); const ch = put('armchair', desk.x - 1, cy, 0, {face: [desk.x + 1, cy + .5]}) || put('chair', desk.x - 1, cy, 0, {face: [desk.x + 1, cy + .5]}); if (ch){ ch.nospan = true; out.osric = [ch.x + .5, ch.y + .5]; } }
+  for (const x of [X + 2, X + 4]){ rebase(); const dk = put('f_desk', x, Y1 - 1, 0); if (!dk) continue; dk.nospan = true; rebase(); const st = put('f_stool', x, Y1, 0); if (st){ st.nospan = true; out.clerks.push([x + .5, Y1 + .5]); } }
+  return out; }
 const DESK = /^(f_desk|stewarddesk)$/, CHAIR = /^(chair|armchair|f_stool|hearthchair)$/;
 function deskChairs(L, d, objs, PL, put, rebase){ const W = d.W, keep = L.keep || new Set();
   const freeAt = (x, y) => { const i = y*W + x; return d.tiles[i] === 1 && !d.block[i] && !keep.has(i) && !d.props.some(o => Math.floor(o.x) === x && Math.floor(o.y) === y) && !objs.some(o => x >= o.x && x < o.x + (o.w || 1) && y >= o.y && y < o.y + (o.h || 1)); };
   const shift = (p, nx, ny) => { const b0 = d.block[Math.floor(p.y)*W + Math.floor(p.x)]; if (PL.clear(p, 'deskturn') === false) return false; p.x = nx + .5; p.y = ny + .5; d.props.push(p); d.block[ny*W + nx] = b0; return true; };
-  for (const B of L.bld || []){ if (B.state !== 'built' || !(B.doors || []).length) continue;
+  let office = null; for (const B of L.bld || []){ if (B.state !== 'built' || !(B.doors || []).length) continue; if (B.id === 'counting'){ office = countingOffice(L, d, objs, PL, put, rebase, B); continue; }
     const DX = B.doors.reduce((a, q) => a + q[0] + .5, 0)/B.doors.length, DY = B.doors.reduce((a, q) => a + q[1] + .5, 0)/B.doors.length, inB = (x, y) => x >= B.x && x < B.x + B.w && y >= B.y && y < B.y + B.h;
     for (const p of d.props.filter(o => o.type === 'f_desk' && inB(o.x, o.y))){ const x = Math.floor(p.x), y = Math.floor(p.y), vert = Math.abs(DY - p.y) >= Math.abs(DX - p.x);      // a pair run end-on at the door: side by side
       const q = d.props.find(o => o !== p && o.type === 'f_desk' && (vert ? Math.floor(o.x) === x && Math.floor(o.y) === y + 1 : Math.floor(o.y) === y && Math.floor(o.x) === x + 1)); if (!q) continue;
@@ -274,7 +286,8 @@ function deskChairs(L, d, objs, PL, put, rebase){ const W = d.W, keep = L.keep |
       if (!seat(bx, by) && step()) seat(bx, by);      // (behind it; a pocket shut off behind it: a cell further out)
       if (!ch) for (const [tx, ty] of [[D.x + D.w, D.y], [D.x - 1, D.y], [D.x, D.y + D.h], [D.x, D.y - 1]]) if (!(tx === D.x + s[0] && ty === D.y + s[1]) && seat(tx, ty)) break;      /* (else beside it, never on the door's side) */
       if (ch) ch.nospan = true; else if (old) (old.w ? objs : d.props).push(old);
-      D.p.nospan = true; } } }
+      D.p.nospan = true; } }
+  return office; }
 const FORCE_S = .9;      // the treasure room's door straining under a raider's shoulder before it bursts (seconds of the raid)
 /* raiders at the hall (iq-m5-321): the family keeps to their house, their guards inside its door, until it is over */
 const raidOn = g => !!(g && g.realm && g.realm.raids && g.realm.raids.live);
@@ -423,7 +436,7 @@ export class HallMap {
     // every raised room furnished by its use and tier, rugs and straw on its floor, and its two back walls hung with the
     // room's pieces (iq-m5-073, view/hallrooms.js; the sim's old dressing on those walls taken down, so each is drawn one way)
     wallHearths(L); furnishRooms(L, put, d.decals); layRugs(L, d);      /* (the great hall's second hearth onto a wall that stands first, its seats with it, the user, 28 Nov) */  lodgingExtras(L, put);      /* (the ward's lodgings lived in from outside, iq-m5-336b) */
-    deskChairs(L, d, objs, PL, put, () => { base = reach(); });      /* (a desk faces its room's door, the user, 2 Dec) */      /* (the rooms whose carpets are whole pieces, the Master Emeritus's house, iq-m5-321) */
+    this.office = deskChairs(L, d, objs, PL, put, () => { base = reach(); });      /* (a desk faces its room's door, the user, 2 Dec) */      /* (the rooms whose carpets are whole pieces, the Master Emeritus's house, iq-m5-321) */
     if (d.back){ d.deco = d.deco.filter(q => !d.back[q.r*W + q.c]); for (const B of L.bld || []) if (B.state === 'built') hangWalls(d, B, Math.max(1, B.tier || 1));  hangLivery(L, d, this.g); }      /* (the standard behind the high seat, heraldic glass and a livery hanging in each room, iq-m5-345) */
     // the Quarter lit at night from its first stage (BC1, iq-m5-306, view/quarterlights.js): lanterns at the doors, lamp posts
     // by rank, braziers where a guard stands, each through the placer and each a real light
@@ -817,7 +830,7 @@ export class HallMap {
     if (w.staff && (w.staff.id === 's_cook') && this.dinersNow().length && Math.random() < .55){ const sv = this.serveJob(w); if (sv) return sv; }      // serving at the others' meal (iq-m5-168)
     if (w.staff){ const st = w.staff, room = R[st.room] ? st.room : 'great';
       if (st.act === 'steward' && warOn(g) && Math.random() < .5){ const uj = this.useJob(w, 'maps', ['maproom'], ['wartable']); if (uj){ uj.words = 'At the war table in the War Room, the rival\'s hall in little before him.'; uj.war = true; return uj; } }      // (the War Room, iq-m5-276: planning a raid)
-      if (st.act === 'steward' && R.counting && this.deskHours()){ const dk = (this.L.d.objs || []).find(p => p.type === 'stewarddesk'), sj = this.seatJob(w, 'counting', 40, dk ? [dk.x, dk.y - 1] : null);      /* (at his desk in the Counting House in the working hours, RAID-HALL) */
+      if (st.act === 'steward' && R.counting && this.deskHours()){ const dk = (this.L.d.objs || []).find(p => p.type === 'stewarddesk'), sj = this.seatJob(w, 'counting', 40, this.office && this.office.osric ? this.office.osric : dk ? [dk.x, dk.y - 1] : null);      /* (at his desk in the Counting House in the working hours, RAID-HALL) */
         if (sj){ sj.office = true; sj.words = 'At his desk in the Counting House: the day book open, the wages reckoned, the next room weighed.'; return sj; } return {room: 'counting', act: 'count', dur: 30, office: true, words: 'In the Counting House among the ledgers.'}; }
       if (st.act === 'steward'){ const ts = S.table.filter(s => this.inRoom(s.at, 'great')); const sj = ts.length && this.seatJob(w, 'great', 40, ts[0].at); if (sj) return sj; return ts.length ? {spot: ts[0], act: 'count', dur: 40} : {room: 'great', act: 'stand', dur: 40}; }      // at the table with the ledgers (sat at it when it has a seat, iq-m5-068)
       if (st.act === 'visit'){ if (w.leaving) return {room: 'gate', act: 'stand', dur: 600}; const sw = [...this.walkers.values()].find(o => o.staff && o.staff.act === 'steward');      // a visitor: to the Steward, then the square and the trophies
@@ -887,6 +900,7 @@ export class HallMap {
     if (RD.live || (RD.plan && (RD.plan.at - (g.clock || 0)) < DAY/8)){ const sh = shelterOf(g); return {room: ok(sh) ? sh : 'lodge', act: 'stand', pose: 'look', dur: 20, phase: 'work', words: `Barred in ${roomName(ok(sh) ? sh : 'lodge')} while raiders are about.`}; }
     const cover = this.sky && this.sky.shelter, rooms = st.rooms.filter(id => ok(id) && !(cover && ['court', 'garden', 'orchard', 'pond', 'paddock', 'gate'].includes(id)));
     const room = rooms.includes(w.workRoom) && Math.random() < .9 ? w.workRoom : rooms.length ? pick(rooms) : pick(['great', 'tavern', 'lodge'].filter(id => ok(id)).concat(['great'])); w.workRoom = room;      // driven in by the rain: under a roof (and most often on at the room they were working in, iq-m5-168)
+    if (room === 'counting' && this.office && this.office.clerks.length){ const sj = this.seatJob(w, 'counting', 30, pick(this.office.clerks)); if (sj){ sj.phase = 'work'; sj.words = 'At a clerk\'s desk in the Counting House, copying the day book.'; return sj; } }      // the clerks at their desks, seated (the user, 2 Dec)
     if (st.hh === 'cook' && this.dinersNow().length && Math.random() < .6){ const sv = this.serveJob(w); if (sv) return sv; }      // serving at the others' meal (iq-m5-168)
     if ((st.hh === 'porter' || st.hh === 'apprentice') && this.sites && this.sites.length && !cover && Math.random() < .45){ const sj = this.siteJob(w, st.hh === 'porter' ? 'haul' : null); if (sj) return sj; }      // a hand at the building site: porters carry the stone, apprentices work with the masons (iq-m5-198)
     if (st.act === 'carry' && Math.random() < .6){ const dj = this.deliverJob(w); if (dj) return dj; }      // a delivery from the stores to where it is wanted

@@ -17,6 +17,8 @@ const at = (rk, t, room, hour, z, o = {}) => `const g = q.guild, HA = await impo
   q.hall.cam = [r.x + r.w/2 + ${o.dx || 0}, r.y + r.h/2 + ${o.dy || 0}]; q.zoom(${z}, 'hall'); q.setSpeed(1); await wait(${o.wait || 3500}); q.setSpeed(0); await wait(500);
   window.__shotWords = [];`;
 const SHOTS = [
+  ['office-z1', at('C', 3, 'counting', 10, 1, {wait: 9000}) + ` { const w = q.hall.walkers.get('s_steward'); window.__shotWords.push('Osric: ' + (w && w.job && w.job.words) + (w && w.seated ? ' (seated)' : '')); }`],
+  ['office-z2', at('C', 3, 'counting', 10, 2, {wait: 300})],
   ['house-day', at('C', 3, 'counting', 11, .6, {})], ['house-night', at('C', 3, 'counting', 22.5, .6, {wait: 6000})],
   ['inside-osric', at('C', 3, 'counting', 10, 2.25, {wait: 9000}) + ` { const w = q.hall.walkers.get('s_steward'); window.__shotWords.push('Osric: ' + (w && w.job && w.job.words)); }`],
   ['handover', at('C', 3, 'counting', 17.6, 2, {wait: 100, dx: 3}) + ` q.setSpeed(1); for (let k = 0; k < 120; k++){ await wait(250); const P = q.hall.countPost(), n = [...q.hall.walkers.values()].filter(w => w.staff && w.staff.act === 'doorguard' && Math.hypot(w.x - P[0], w.y - P[1]) < 2.5).length; if (n >= 2) break; } q.setSpeed(0); await wait(400);
