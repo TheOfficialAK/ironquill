@@ -941,9 +941,17 @@ export const MODELS = {
     ...[0, 1, 2].map(k => rod([.5 + Math.cos(k*2.1 + .8)*.24, .5 + Math.sin(k*2.1 + .8)*.24, 66], [.5 + Math.cos(k*2.1 + .8)*.3, .5 + Math.sin(k*2.1 + .8)*.3, 14], .8, 'gnarl', {noLine: true})), box(.3, .66, 24, .7, .7, 32, 'stone', {noLine: true}), box(.26, .25, 44, .44, .3, 50, 'stone', {noLine: true})]}),
   eggsacs: () => ({w: 1, h: 1, solids: [ell(.38, .42, 7, .28, .26, 8, 'pale'), ell(.68, .6, 5, .22, .22, 6, 'pale'), ell(.5, .26, 12, .2, .2, 6, 'pale'), ell(.3, .72, 4, .16, .16, 4.4, 'pale'),
     ...[[.38, .42, 7], [.68, .6, 5], [.5, .26, 12]].map(([x, y, z]) => ell(x, y - .02, z + 2, .1, .06, 2, 'foxbell', {noLine: true, noShadow: true})), ...[0, 1, 2, 3].map(k => rod([.1 + k*.27, .1, 0], [.4 + k*.08, .45, 16], .4, 'marble', {noLine: true})), ell(.5, .5, 0, .48, .46, .8, 'marble', {noLine: true})]}),
-  webframe: () => ({w: 1, h: 1, solids: [...[.1, .9].map(x => rod([x, .5, 0], [x + (x < .5 ? .06 : -.06), .5, 48], 1.6, 'bark')), ...Array.from({length: 8}, (_, k) => { const a = k/8*6.283; return rod([.5, .5, 26], [.5 + Math.cos(a)*.4, .5, 26 + Math.sin(a)*22], .3, 'marble', {noLine: true}); }),
-    ...[6, 12, 18].map(r => ell(.5, .5, 26, r/48, .02, r, 'marble', {noLine: true, cut: [ell(.5, .5, 26, (r - .6)/48, .2, r - .6, 'marble')]})), ell(.62, .5, 32, .06, .05, 3, 'pale'), ell(.4, .5, 18, .05, .04, 2.4, 'pale')]}),
-  // the Drowned Undercroft: the hanging coffin, the mooring post, the sunk boat
+  /* a web strung between two posts (R10, and Mother Loom's fields, 2 Dec): gnarled posts with a lashed crossbar, the web
+     laid in layers (spokes, then rings round them, sagging), a thicker rim where it is anchored and a wrapped bundle
+     caught in it, so it reads at a battlefield's zoom */
+  webframe: () => { const s = [], cz = 26, R = 20, sp = 9, P = t => [.5 + t*.42, .5 - t*.42], ring = (k, z) => { const t = Math.cos(k/sp*6.283)*z/R; return [...P(t), cz + Math.sin(k/sp*6.283)*z]; };      /* (its face across the view, posts at opposite corners) */
+    const A = P(-.95), B = P(.95);
+    s.push(cyl(A[0], A[1], .09, 0, 46, 'bark'), cyl(B[0], B[1], .08, 0, 42, 'bark'), sph(A[0], A[1], 46, 1.6, 'char'), sph(B[0], B[1], 42, 1.5, 'char'), rod([A[0], A[1], 44], [B[0], B[1], 40], 1.4, 'bark'), rod([A[0], A[1], 6], [...P(-.7), 2], 1, 'bark'));      // the posts and their crossbar
+    for (let k = 0; k < sp; k++) s.push(rod([.5, .5, cz], ring(k, R), .55, 'cream', {noLine: true}));      // the spokes
+    for (const z of [6, 11, 16, 20]) for (let k = 0; k < sp; k++){ const a = ring(k, z), b = ring(k + 1, z); const m = [(a[0] + b[0])/2, (a[1] + b[1])/2, (a[2] + b[2])/2 - 1.2]; s.push(rod(a, m, .35, 'canvas', {noLine: true}), rod(m, b, .35, 'canvas', {noLine: true})); }      // the rings, each sagging between spokes
+    for (const [a, b] of [[[A[0], A[1], 44], ring(4, R)], [[B[0], B[1], 40], ring(1, R)], [[A[0], A[1], 8], ring(5, R)], [[B[0], B[1], 8], ring(8, R)]]) s.push(rod(a, b, .8, 'cream'));      // anchor lines, thicker
+    { const q = P(.25); s.push(ell(q[0], q[1], 20, .07, .07, 5, 'canvas'), rod([q[0], q[1], 25], [q[0], q[1], 27], .3, 'cream')); }      // a wrapped bundle caught in it
+    return {w: 1, h: 1, solids: s}; },
   chaincoffin: () => ({w: 2, h: 1, solids: [box(0, .1, 0, 2, .9, 1.2, 'dwater', {noShadow: true, noLine: true}), ...[.12, 1.88].map(x => box(x - .07, .42, 0, x + .07, .58, 52, 'oak')), box(.05, .4, 50, 1.95, .6, 54, 'oak'),
     obox([1, .5, 18], [1, 0, 0], [0, 1, 0], [0, 0, 1], 13, 5.6, 4, 'oak'), obox([1, .5, 22.5], [1, 0, 0], [0, 1, 0], [0, 0, 1], 13.6, 6, 1, 'dark'), ...[.6, 1, 1.4].map(x => box(x - .02, .2, 14, x + .02, .8, 23, 'iron')),
     ...[.45, 1.55].flatMap(x => Array.from({length: 6}, (_, k) => ell(x, .5, 26 + k*4, k % 2 ? .02 : .05, k % 2 ? .05 : .02, 2.2, 'iron', {cut: [ell(x, .5, 26 + k*4, k % 2 ? .01 : .03, k % 2 ? .03 : .01, 1.4, 'iron')]})))]}),
@@ -3376,9 +3384,12 @@ Object.assign(MODELS, {
     return {w: 2, h: 1, solids: s}; },
   // Mother Loom's larder (1x1): a dead sapling strung with web, three cocoons hanging, wrapped tight round what they hold
   cocoons: (v) => { const s = [], h = (a, b) => hh(a, b, 930 + v);
-    s.push(rod([.5, .5, 0], [.55, .5, 48], 1.4, 'char'), rod([.55, .5, 40], [.95, .45, 46], .8, 'char'), rod([.52, .5, 30], [.1, .55, 38], .7, 'char'));
-    for (const [x, z0] of [[.85, 42], [.22, 34], [.62, 26]]) s.push(rod([x, .5, z0 + 4], [x, .5, z0], .25, 'marble', {noLine: true}), ell(x, .5, z0 - 7, .1, .1, 8, 'cream'));
-    for (let k = 0; k < 6; k++){ const a = k/6*6.283; s.push(rod([.55, .5, 32], [.5 + Math.cos(a)*.45, .5 + Math.sin(a)*.4, 10 + h(k, 1)*30], .2, 'marble', {noLine: true})); }
+    s.push(cyl(.5, .5, .1, 0, 44, 'bark'), cone(.5, .5, .16, .1, 0, 5, 'bark'), sph(.52, .5, 44, 1.4, 'char'));      // a dead sapling, its bark split
+    s.push(rod([.52, .5, 38], [.95, .42, 46], 1.6, 'bark'), rod([.5, .5, 30], [.06, .56, 38], 1.4, 'bark'), rod([.5, .5, 20], [.9, .58, 24], 1.1, 'bark'));      // its boughs
+    for (const [x, z0, big] of [[.9, 44, 1], [.12, 36, .8], [.86, 22, .7]]){ const L = 9*big; s.push(rod([x, .5, z0], [x, .5, z0 - 3], .45, 'cream', {noLine: true}), ell(x, .5, z0 - 3 - L/2, .11*big + .03, .1*big + .03, L/2, 'canvas'));      // each cocoon on its thread
+      for (let k = 1; k < 4; k++) s.push(ell(x, .5, z0 - 3 - L*k/4, .12*big + .035, .11*big + .035, .5, 'cream', {noLine: true})); }      // wound round and round
+    for (let k = 0; k < 8; k++){ const a = k/8*6.283; s.push(rod([.5, .5, 34 - (k % 3)*6], [.5 + Math.cos(a)*.46, .5 + Math.sin(a)*.42, 4 + h(k, 1)*22], .5, 'cream', {noLine: true})); }      // strands down to the ground
+    s.push(ell(.5, .5, 0, .48, .44, .6, 'cream', {noShadow: true, noLine: true}));      // a skirt of web over the roots
     return {w: 1, h: 1, solids: s}; },
   // Greymaw's lie-up (2x2): bracken flattened under an overhang of rock, a deer's carcass picked to the ribs, gnawed long
   // bones and tufts of grey fur caught on the stones

@@ -17,16 +17,45 @@ import grid7b as G, northref368 as N, r10tower as T
 JOBS = [('mgq_wb_drake', 'wb_drake_bruin', 0, 70, True, 'box'), ('mgq_wb_bruin', 'wb_drake_bruin', 1, 80, False, 'box'),
         ('mgq_wb_ironshell', 'wb_ironshell_loom', 0, 64, True, 'grid'), ('mgc_wb_loom', 'wb_ironshell_loom', 1, 66, True, 'grid')]
 
+def fringe(px, passes=6):
+    """the sheet's magenta left on an edge cleared ring by ring, as cut7b's DEFRINGE (min(r, b) - g > 50), then the
+    outline laid again round what is left"""
+    px = px.copy()
+    for _ in range(passes):
+        op = px[..., 3] > 0; c = px[..., :3].astype(int); pad = np.pad(op, 1)
+        edge = op & ~(pad[:-2, 1:-1] & pad[2:, 1:-1] & pad[1:-1, :-2] & pad[1:-1, 2:])
+        hit = edge & (np.minimum(c[..., 0], c[..., 2]) - c[..., 1] > 50)
+        if not hit.any(): break
+        px[hit, 3] = 0
+    c = px[..., :3].astype(int); H, W = c.shape[:2]      # (any left inside, between the legs: the colour of a clean neighbour)
+    for y, x in zip(*np.nonzero((px[..., 3] > 0) & (np.minimum(c[..., 0], c[..., 2]) - c[..., 1] > 50))):
+        nb = [px[y + dy, x + dx, :3] for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)) if 0 <= y + dy < H and 0 <= x + dx < W and px[y + dy, x + dx, 3] and min(int(px[y + dy, x + dx, 0]), int(px[y + dy, x + dx, 2])) - int(px[y + dy, x + dx, 1]) <= 50]
+        if nb: px[y, x, :3] = min(nb, key=lambda q: int(q.sum()))
+        else: px[y, x, 3] = 0
+    return G.outline(px)
+
+def sheetPal(a, g, n=40):
+    """the figure's own colours on the sheet, quantised, magenta and its fringe left out"""
+    x0, y0, x1, y1 = g; c = a[y0:y1 + 1, x0:x1 + 1].reshape(-1, 3).astype(int)
+    c = c[~((np.minimum(c[:, 0], c[:, 2]) - c[:, 1] > 50))]
+    q = Image.fromarray(c.astype(np.uint8)[None, :, :]).quantize(n, method=Image.MEDIANCUT)
+    return np.array(q.getpalette()[:n*3]).reshape(-1, 3).astype(float)
+
+def toPal(px, pal):
+    """every opaque pixel to the nearest of the sheet's own colours (the drake keeps its olive body and warm brown wings)"""
+    out = px.copy(); op = out[..., 3] > 0; c = out[op][:, :3].astype(float)
+    out[op, :3] = pal[((c[:, None, :] - pal[None, :, :])**2).sum(2).argmin(1)].astype(np.uint8); return out
+
 def boxed(a, g, H):
     x0, y0, x1, y1 = g; sub = a[y0:y1 + 1, x0:x1 + 1]; mk = N.keyed(a)[y0:y1 + 1, x0:x1 + 1] > 0
-    c = sub.astype(int); mag = (c[..., 0] - c[..., 1] > 40) & (c[..., 2] - c[..., 1] > 40) & (np.abs(c[..., 0] - c[..., 2]) < 110)
+    c = sub.astype(int); mag = (np.minimum(c[..., 0], c[..., 2]) - c[..., 1] > 50) | ((c[..., 0] - c[..., 1] > 40) & (c[..., 2] - c[..., 1] > 40) & (np.abs(c[..., 0] - c[..., 2]) < 110))
     al = (mk & ~mag).astype(np.uint8)*255
     nat = G.crop(np.dstack([sub, al])); k = nat.shape[0]/H; W = round(nat.shape[1]/k)
     pm = nat.astype(float); pm[..., :3] *= pm[..., 3:4]/255
     sm = np.array(Image.fromarray(pm.astype(np.uint8), 'RGBA').resize((W, H), Image.BOX)).astype(float); a2 = sm[..., 3]
     col = np.where(a2[..., None] > 0, sm[..., :3]*255/np.maximum(a2[..., None], 1), 0).clip(0, 255).astype(np.uint8)
-    q = np.array(Image.fromarray(col).quantize(28, method=Image.MEDIANCUT).convert('RGB')); out = np.zeros((H, W, 4), np.uint8); out[..., :3] = q; out[..., 3] = (a2 > 128)*255
-    return G.outline(out)
+    out = np.zeros((H, W, 4), np.uint8); out[..., :3] = col; out[..., 3] = (a2 > 128)*255
+    return G.outline(toPal(out, sheetPal(a, g)))
 
 def cut():
     out = []; sheets = {}
@@ -36,6 +65,7 @@ def cut():
         a, F, P = sheets[sh]; g = F[idx]
         if how == 'box': sp = G.crop(G.drop_loose(T.despeckle(boxed(a, g, H), 2), .05))
         else: nat, _ = G.sample(a, g, P); nat = G.crop(G.drop_loose(T.defringe(G.merge(nat)))); sp = G.crop(G.drop_loose(T.despeckle(T.snap(nat, H), 2), .05))
+        sp = G.crop(fringe(sp))
         if flip: sp = sp[:, ::-1].copy()
         fr = T.onCanvas(sp); bk = N.back(fr)      # (its back: walking up the screen)
         an = (fr.shape[1]//2, fr.shape[0] - 2)
