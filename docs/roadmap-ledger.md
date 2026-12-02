@@ -195,7 +195,7 @@ AS4 | The far north's part: Steinholt's stones, the Hall of Arms, the rites (Tre
 AS5 | Looks and crowns: three looks by calling and path, 18 path crowns | docs/designs/ascension-design.html | built | the rim of light at I (view/rig.js ascRim), the path's mantle at VII and the calling's crown of light at X, worn in depth with its glow and motes (tools/art/asc_r9.py, page 2 from row 5000; view/gearart.js ascTier, crownGlow); the hero's banner in the great hall at VII and their likeness in the hall of heroes at X (view/walldeco.js wd_ascbanner, wd_asclikeness); 18 crowns at V (sim/pathforms.js CROWNS); docs/shots/r9/ | iq-m5-347
 AS6 | Northern finishes at Frostwold and Starfall | docs/designs/ascension-design.html | built | sim/ascension.js FINISH, finishPiece (one affix to its own top, never past; it.finish), the item card's line and a drift off the weapon | iq-m5-347
 AS7 | Mythic endings: quest stages in Grades IX and X | docs/designs/ascension-design.html | built | sim/ownquest.js MYTH, MYTH_AT, mythFor: once Grade IX opens (sim/realm.js mythicTop) a quest's last deep and its master are fought in a mythic dungeon of the north by its ending and thread (the Heart of the Ice, the Starwell, the Sky Stair, the Deep Ship, the Heartwood at IX; the World's Edge at X), at that grade and level (sim/epic.js epicDeepOpts reads a stage's own grade); latched once begun; played end to end headless (OWNFAR=9|10 node tools/epicplay.mjs own:<hero>); talk own_far; tools/police/asc_r9.mjs | work-final-a
-AS8 | The echo at Ascension X and Dynasty's hooks | docs/designs/ascension-design.html | missing | not in src | after the end (roadmap step 8)
+AS8 | The echo at Ascension X (Dynasty's hooks dropped with Dynasty, 2 Dec) | docs/designs/ascension-design.html | missing | not in src | after the end (roadmap step 8)
 
 ## The finale and the Unending (finale-design.html, signed off 13 Nov)
 
@@ -327,13 +327,13 @@ RM1 | A reduce-motion setting | docs/open-items.md | dropped | the user, 17 Nov:
 WV1 | The final weave audit (asks the user first) | CLAUDE.md | missing | waits on the roadmap's end | weave audit (roadmap step 7)
 TR1 | Treasury I and II, every item but P3 | CLAUDE.md | built | sim/treasury.js TRE_ITEMS | live
 TR-P3 | Bounties | CLAUDE.md | dropped | not approved (29 Oct) | none
-TR-L1 | L1 pensions and heirs | CLAUDE.md | missing | not in src | after the end (roadmap step 8)
-TR-L2 | L2 the new realm's founding fund | CLAUDE.md | missing | not in src | after the end (roadmap step 8)
+TR-L1 | L1 pensions and heirs | CLAUDE.md | dropped | the user, 2 Dec: R12 scrapped but Ascension's last steps | after the end (roadmap step 8)
+TR-L2 | L2 the new realm's founding fund | CLAUDE.md | dropped | the user, 2 Dec: R12 scrapped but Ascension's last steps | after the end (roadmap step 8)
 TR-L3 | L3 Ascension rites (moved into Ascension) | docs/designs/ascension-design.html | built | sim/ascension.js holdRite, ritePrice (Treasury item rites, Build Purse, looks only) | iq-m5-347
-TR-K2 | K2 expeditions | CLAUDE.md | missing | not in src | after the end (roadmap step 8)
-DY1 | Dynasty, gentle | CLAUDE.md | missing | not in src | after the end (roadmap step 8)
-NR1 | The new realm, a new continent (design first) | CLAUDE.md | missing | not in src | after the end (roadmap step 8)
-CH-SQ | Chapter-house squads (round 6: after M6) | CLAUDE.md | missing | not in src | after the end (roadmap step 8)
+TR-K2 | K2 expeditions | CLAUDE.md | dropped | the user, 2 Dec: R12 scrapped but Ascension's last steps | after the end (roadmap step 8)
+DY1 | Dynasty, gentle | CLAUDE.md | dropped | the user, 2 Dec: R12 scrapped but Ascension's last steps | after the end (roadmap step 8)
+NR1 | The new realm, a new continent (design first) | CLAUDE.md | dropped | the user, 2 Dec: R12 scrapped but Ascension's last steps | after the end (roadmap step 8)
+CH-SQ | Chapter-house squads (round 6: after M6) | CLAUDE.md | dropped | the user, 2 Dec: R12 scrapped but Ascension's last steps | after the end (roadmap step 8)
 HD1 | The Hollow Descent | CLAUDE.md | dropped | replaced by the Unending (the user, 13 Nov) | none
 NOT1 | Share cards, tavern birthdays, the seed after a run, paired arcs | CLAUDE.md | dropped | the user, 11 Nov: not wanted | none
 
@@ -344,6 +344,6 @@ m6-sooner (M6.4 to M6.6 built), ashfall-war (built on work-war-ashfall), phoenix
 G5 built), collections (the Roll built in G3), epics (E6 to E8 built). Left as they are; to be refreshed with the next
 release that touches them.
 GRANDCAMP | Grand dungeons' camp followers: the Company's squires and two guards wait at the floor's way in by day, come up through cleared rooms to the night's camp, never in a fight; the guards keep the night's watch on rounds so every hero sleeps through, and shout the camp awake; a grander camp (shelter, spit, weapon rack, mending bench, bedrolls in a row); talk for it | the user, 1 Dec, main session | built | src/view/grandcamp.js, src/sim/followtalk.js, talkrun.js gc_stay/gc_catch/gc_camp, tools/police/grandcamp.mjs | iq-m5-347
-BEAST-KINDS | Three or four more lesser great beasts at rank D, each its own look, moves, battlefield and trophy | docs/designs/beasts-more.html | missing | signed off 2 Dec, all A; building on work-final-a | R10d
-BEAST-MANY | More than one great beast roaming at a time, growing with rank | docs/designs/beasts-more.html | missing | signed off 2 Dec, all A; building on work-final-a | R10d
-BOSS-PHASES | Boss phases that matter: turns at set marks with a cast, a stance by family, the plan answering, the mechanics folded in, a turn for beasts and giants | docs/designs/boss-phases.html | missing | signed off 2 Dec, all A; building on work-final-c | R10c
+BEAST-KINDS | Three or four more lesser great beasts at rank D, each its own look, moves, battlefield and trophy | docs/designs/beasts-more.html | built | signed off 2 Dec, all A; see BM1 to BM8 | R10d
+BEAST-MANY | More than one great beast roaming at a time, growing with rank | docs/designs/beasts-more.html | built | signed off 2 Dec, all A; see BM1 to BM8 | R10d
+BOSS-PH | Boss phases that matter: masters turn at set marks by grade (I-II none, III-IV one, V-VIII two, mythic three), a named unstunnable cast with harm halted at each mark, a stance by family (Wrath, Summons, the arena, Shell, Retreat), the last stand the final phase from V, the ward and last stand folded in, the plan answering, beasts and giants one turn at half | docs/designs/boss-phases.html (1A to 9A, signed off 1 Dec) | built | src/sim/phases.js, src/sim/bossmech.js (open, mechWard), src/sim/run.js (phaseSay, phaseAnswer, the gate in hurt), src/sim/tactics.js (stanceOf: servants first, the retreat chased, the big blows kept), src/sim/beastfight.js (beastTurn), src/sim/mechtalk.js (phaseCall, phaseBack, PHASE_SHOUT), tools/police/phases_r10c.mjs and its canary | R10c

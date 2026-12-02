@@ -18,7 +18,8 @@ import { COLOUR_TIPS } from '../sim/colours.js';
 import { WAR_TIPS } from '../sim/warband.js';      // raiding rival halls (iq-m5-276)
 import { whole } from '../sim/numfmt.js';
 import { STRESS_TIPS } from '../sim/stress.js';
-import { MECH_TIPS } from '../sim/bossmech.js';      // a master's ways (iq-m5-226)
+import { MECH_TIPS } from '../sim/bossmech.js';
+import { PHASE_TIPS } from '../sim/phases.js';      // a master's phases (R10c)      // a master's ways (iq-m5-226)
 import { BEAST_TIPS } from '../sim/beasts.js';
 import { WARF_TIPS } from '../sim/ashfall.js';      // the Ashfall War (AW4)      // the great beasts (iq-m5-277)
 import { PHOENIX_TIPS } from '../sim/phoenix.js';
@@ -946,7 +947,7 @@ addTips(BOND_TIPS); addTips(FINDER_TIPS); addTips(RUN_TIPS); addTips(DISMISS_TIP
 addTips(TYPE_TIPS);      // armour by type (iq-m5-242)
 addTips(ITEM_TIPS);      // items made to matter, someone in a group (iq-m5-333)
 addTips(STRESS_TIPS);      // stress and earned traits (iq-m5-190)
-addTips(MECH_TIPS);      // a master's ways by grade (iq-m5-226)
+addTips(MECH_TIPS); addTips(PHASE_TIPS);      // a master's ways by grade (iq-m5-226)
 addTips(BEAST_TIPS); addTips(WARF_TIPS);      // the great beasts, the hunt, giants beyond the lair (iq-m5-277)
 addTips(PHOENIX_TIPS);      // the phoenix, its nest, its young, its rebirth (iq-m5-337e)
 addTips(Object.fromEntries(Object.entries(DOWN_TIPS).map(([k, v]) => [k, Object.assign({page: 'phoenixdown'}, v)])));      // the phoenix's down at the forge (iq-m5-353)

@@ -45,11 +45,13 @@ import { siteById } from './realm.js';
 import { BODY, BIG, bigBody, bodyR, stepAround, friends, RANK } from './bodies.js';
 import { questInit, questIntro, questFloor, questGoal, questHold, questArrive, questBreak, questBusy, questTick, questChip, questResult } from './questrun.js';
 import { meetInit, meetFloor, meetTick, meetResult, meetFoe, meetEnd } from './meet.js';
-import { heroPlan, planTarget, holdTarget, guardTarget, tauntNow, foeTarget, foePlans, flankPoint as tacFlank, alliesOf, bindFoes, callKind, speaks, styleOf, CALLS, TAC, groundGoal, spotCtx, foeGround, passTarget, foeRole, weightRatio, skillOrder, skillGate, skillDone, masterCall, calledOf, guardOf, placeAdd, tacAudit, bigSkill, sharpOf, inLane as tacInLane } from './tactics.js';      // the fight plan for both sides (iq-m5-167, the battle AI's build 1)
+import { leaderOf, heroPlan, planTarget, holdTarget, guardTarget, tauntNow, foeTarget, foePlans, flankPoint as tacFlank, alliesOf, bindFoes, callKind, speaks, styleOf, CALLS, TAC, groundGoal, spotCtx, foeGround, passTarget, foeRole, weightRatio, skillOrder, skillGate, skillDone, masterCall, calledOf, guardOf, placeAdd, tacAudit, bigSkill, sharpOf, inLane as tacInLane } from './tactics.js';      // the fight plan for both sides (iq-m5-167, the battle AI's build 1)
 import { taleFoe, TALE } from './tales.js';      // rumours that are sometimes wrong (iq-m5-188)
 import { SETS, SET_POWERS } from './setdata.js';      // item sets (iq-m5-217)
 import { nightWant, nightBegin, nightStep, nightRouse, nightAfterFight, awakeAtStart, mouthsOf } from './dungeoncamp.js';
-import { mechDress, mechHold, mechStep, mechTaken, mechFall, mechResult, MECH } from './bossmech.js';      // the new boss mechanics by grade (iq-m5-226)
+import { mechDress, mechHold, mechStep, mechTaken, mechFall, mechResult, MECH, mechWard, GROUND, groundOf } from './bossmech.js';
+import { phaseDress, phaseTurn, phaseStep, phaseTaken, stanceOf } from './phases.js';      // boss phases that matter (R10c)
+import { phaseLine, PHASE_SHOUT } from './mechtalk.js';      // the new boss mechanics by grade (iq-m5-226)
 import { BEAST_FOES } from './beastdata.js';
 import { beastDress, beastAct, beastTick, beastOut, answerK, pyreTake, goesWide, shellK } from './beastfight.js';
 import { EMBERLING, EMBER_HEART, PINION } from './phoenix.js';      // the phoenix's young, its prizes (iq-m5-337e)
@@ -650,14 +652,14 @@ function enterFloor(run, idx){
 function dressBoss(run, f){
   if (f && f.boss && run.heat && run.heat.tyrant && HEAT_HOOKS.tyrant) HEAT_HOOKS.tyrant(run, f);      // Heat: Tyrant, one more of the master's mechanics (sim/heat.js; the hook the boss mechanics build registers)
   if (!f || !f.kit) return f; const sp = run.bosses ? (f.boss ? run.bosses.final : (run.bosses.lts || [])[run.floorIdx]) : null;
-  if (!sp || sp.kind !== f.kind){ if (f.boss) mechDress(run, f); return f; }      // (a master the builder did not make, the Bone Warden: its ways by grade all the same, sim/bossmech.js)
+  if (!sp || sp.kind !== f.kind){ if (f.boss){ mechDress(run, f); phaseDress(run, f); } return f; }      // (a master the builder did not make, the Bone Warden: its ways by grade all the same, sim/bossmech.js)
   f.bspec = sp; f.name = sp.name; f.layers = sp.layers.slice(); f.big = sp.size; f.tint = sp.tint; f.glow = sp.glow; f.fam = sp.fam; if (sp.body) f.bodySize = sp.body; bigBody(run, f);
   const S = SIGS[sp.sig] || {}; if (S.hp){ f.hp = f.maxHp = Math.round(f.maxHp*S.hp); } if (S.dmg) f.scale *= S.dmg;
   f.mechK = S.mech || 1; f.cdK = S.cd || 1; f.addN = S.adds || 0; f.addHp = S.addHp || 1;
   if (sp.great){ f.great = sp.great; if (run.where && run.where.north) run.efoes = true; else run.epic = true; }      /* (in a northern dungeon the epics' foes play their tricks without making the contract an epic, M6.8: run.efoes) */      // a great beast (E4)
   if (sp.aura && !f.lt){ f.aura = sp.aura; f.mythArt = sp.art; f.mythic = true; if (run.lad) run.lad.met.auras.add(sp.aura); }      // a mythic master's aura and its form drawn by hand (iq-m5-077)
   if (sp.move && LT_MOVES[sp.move.key] && (f.lt || sp.move.master)){ f.ltMove = sp.move; f.hp = f.maxHp = Math.round(f.maxHp*(f.lt ? LT_HP : MASTER_HP)); }      // (and a master's own, iq-m5-081)      // a lieutenant's own move (iq-m5-056), a little frailer for it
-  if (f.boss) mechDress(run, f);      // its ways by grade, the site's own draw (sim/bossmech.js, iq-m5-226)
+  if (f.boss){ mechDress(run, f); phaseDress(run, f); }      // its ways by grade, the site's own draw (sim/bossmech.js, iq-m5-226)
   if (f.boss && sp.mirror) mirrorCompany(run, f);      // the Mirror Dark's warden: the Company's own reflections (R10)
   return f; }
 /* the Other Company (R10, the finale design's Mirror Dark): the master is the leader's reflection and each other hero's
@@ -1071,8 +1073,20 @@ function bApi(run){ let A = BA.get(run); if (A) return A;
     tint: (f, el) => { const E = ELEMENT[el] || ELEMENT.shadow; if (E.tint) f.tint = E.tint; if (E.glow) f.glow = E.glow; },
     servant: (f, kind) => { const W = f.mech.W, s = built(f, 'elite', MECH.servant.hp, {}); if (s) s.name = (kind === 'mend' ? W.mend : W.guard).replace(/^./, c => c.toUpperCase()); return s; },
     twin: (f, share) => { const W = f.mech.W, t = built(f, 'elite', 1, {}); if (!t) return null; t.hp = t.maxHp = Math.round(f.maxHp*share); if (f.layers) t.layers = f.layers.slice(); t.big = f.big; t.tint = f.tint; t.glow = f.glow; t.twinOf = f.id; t.name = `${f.name.replace(/^The /, 'the ')}'s ${W.twin}`.replace(/^./, c => c.toUpperCase()); t.scale *= 1.3; run.events.push({type: 'rise', x: t.x, y: t.y}); return t; },
-    talk: (f, key, phase, why) => { hookNote(run, 'mech:' + key); return mechSay(run, f, key, phase, why); }};
+    talk: (f, key, phase, why) => { hookNote(run, 'mech:' + key); return mechSay(run, f, key, phase, why); },
+    ward: f => mechWard(run, f, A), phaseTalk: (f, s) => phaseSay(run, f, s), answer: (f, s) => phaseAnswer(run, f, s), dist, calledOf: (f, H) => calledOf(run, f, H),
+    groundFx: f => GROUND[f.mech ? f.mech.ground : groundOf(f.bspec && f.bspec.fam, run.where && run.where.set)].fx, move: (f, x, y) => moveToward(run, f, x, y, (FOES[f.kind] || {}).speed || 1),
+    far: (f, H) => { const rm = run.d.rooms[f.room]; if (!rm || !H.length) return null; const cx = H.reduce((a, h) => a + h.x, 0)/H.length, cy = H.reduce((a, h) => a + h.y, 0)/H.length; let best = null, bd = -1;      /* (the far side of its own lair from the party) */
+      for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++){ const x = rm.x + 1 + (rm.w - 2)*i/3, y = rm.y + 1 + (rm.h - 2)*j/3; if (!open(x, y) || !findPath(run.d, Math.floor(f.x), Math.floor(f.y), Math.floor(x), Math.floor(y), {gateOpen: run.gateOpen})) continue; const dd = Math.hypot(x - cx, y - cy); if (dd > bd){ bd = dd; best = [x, y]; } } return best; }};
   BA.set(run, A); return A; }
+/* a master's turn said (R10c): a hero calls it in their voice with what to do, a friend answers (cosmetic, the banter stream) */
+function phaseSay(run, f, s){ hookNote(run, 'phase:' + s); const st = standing(run).filter(h => !h.asleep && !run.bubbles.some(b => b.id === h.id)); if (!st.length || !run.br) return;
+  const h = st[Math.floor(run.br()*st.length)], t = phaseLine(run, h, 'phaseCall'), w = phaseLine(run, h, s); if (t || w) bubble(run, h, voiceLine(run, h, [t, w].filter(Boolean).join(' ')), 2);
+  const by = friendOf(run, h), t2 = by && phaseLine(run, by, 'phaseBack'); if (t2) (run.mq || (run.mq = [])).push({t: run.t + 1.4, id: by.id, text: t2}); }
+/* the leader's answer to a turn (R10c, 5A): said in the chronicle, set on the plan (sim/tactics.js reads run.tac.ph); a green leader answers later */
+function phaseAnswer(run, f, s){ const L = leaderOf(standing(run)); if (!L) return; const q = Math.max(0, Math.min(1, ((L.acumen || .6) - .4)/.5));
+  const R = run.tac || (run.tac = {plan: null, foes: {}, mark: null, calls: 0, foeCalls: 0, lastKind: null}); R.ph = {id: f.id, s, from: run.t + (1 - q)*3, q}; if (R.plan) R.plan.tick = -99;      /* (the plan thought again at once) */
+  const C = CALLS['ph_' + s]; if (C) logLine(run, run.br.pick(C.log).replace('{L}', L.name).replace('{M}', f.name), 'gold'); }
 /* the heroes on a master's way (sim/mechtalk.js): a bubble now and then and a friend's answer; cosmetic (the banter stream) */
 function mechSay(run, f, key, phase, why){
   const M = f.mech; if (!M) return; const st = standing(run).filter(h => !h.asleep), way = fightWay(run, st), kind = mechKind(key, phase, way); if (!kind) return;
@@ -1932,6 +1946,7 @@ function hurt(run, src, tgt, amount, kind){
     if (hero.cls === 'paladin' && kind !== 'rot2') smiteHeal(run, hero, tgt, dmg); }
   if (tgt.team === 1 && tgt.shield > 0){ const a = Math.min(tgt.shield, dmg); tgt.shield -= a; dmg -= a; if (tgt.shield <= 0) run.events.push({type: 'shieldbreak', id: tgt.id}); }
   let gate = false;
+  if (tgt.ph) dmg *= phaseTaken(run, tgt);      // nothing while it turns, less behind its summoned (R10c)
   if (tgt.gates && tgt.gates.length && tgt.hp - dmg < tgt.maxHp*tgt.gates[0]){ dmg = Math.max(0, tgt.hp - Math.round(tgt.maxHp*tgt.gates[0])); gate = true; }
   if (tgt.spare && dmg >= tgt.hp) dmg = Math.max(0, tgt.hp - 1);      // (others who turn on the party yield, they are never killed: sim/meet.js, iq-m5-110)
   if (globalThis.__IQ_DEALT && hero && tgt.team === 1 && dmg > 0){ const D = globalThis.__IQ_DEALT; D[hero.cls] = (D[hero.cls] || 0) + Math.min(dmg, Math.max(0, tgt.hp)); }      // (a tool's tally of who deals the damage, tools/gradetest.mjs DEALT=1, iq-m5-137; never read by the game)
@@ -1958,7 +1973,7 @@ function hurt(run, src, tgt, amount, kind){
     if (src.k.trait === 'venom' && el !== 'poison') tgt.poison = {t: 3, dps: Math.min(tgt.maxHp*.006, ((tgt.poison || {}).dps || 0) + dmg*.025)};      // (the Sightless's venom, a weaver's web, an ice wraith's bite: iq-m5-081)
     if (src.m && (src.m.look === 'weaver' || src.m.look === 'icewraith')){ tgt.chill = Math.max(tgt.chill || 0, FT.web); if (src.m.look === 'weaver') run.events.push({type: 'web', id: tgt.id}); }
     if (src.affixes && src.affixes.includes('vampiric') && src.alive){ const n = Math.round(dmg*.25); src.hp = Math.min(src.maxHp, src.hp + n); run.events.push({type: 'heal', x: src.x, y: src.y, n, id: src.id}); } }
-  if (gate){ tgt.gates.shift(); bossGate(run, tgt); }
+  if (gate){ tgt.gates.shift(); if (tgt.ph) phaseTurn(run, tgt, bApi(run)); else bossGate(run, tgt); }
   if (tgt.kind === 'cage' && tgt.hp <= 0){ freeCage(run, tgt, true); return; }
   if (tgt.openT > run.t) tgt.openT = run.t;      // struck: no more readying (iq-m5-327)
   if (tgt.readyT > run.t) tgt.readyT = run.t;
@@ -3107,6 +3122,7 @@ function bossAct(run, f, k, heroes, tgt){
       if (h){ const t = freshBark(run, (HEAT_T.heat_guard.open[voiceOf(h)] || HEAT_T.heat_guard.open.stoic).map(x => x.split('{boss}').join(f.name)).filter(x => x.length <= TALK_FIT - 12)); if (t) bubble(run, h, voiceLine(run, h, t)); } } }      // a guardian made stronger by the Heat (iq-m5-203)
   for (const key in f.tm) f.tm[key] -= DT*(f.cdK || 1);
   masterCall(run, f, heroes);      // from Grade V it calls a target for its servants (iq-m5-175, sim/tactics.js)
+  if (f.ph && f.ph.turning){ f.stagger = 0; f.stunT = 0; }      // a turn is never stunned out of (R10c)
   if (f.mech && mechHold(run, f, heroes, bApi(run))) return true;      // its ways' own clocks; fallen while its twin stands (sim/bossmech.js)
   if (f.stagger > 0){ f.cd = Math.max(f.cd, .3); return true; }
   if (f.bspec && f.bspec.great && greatStep(run, f, heroes, tgt, enrageMul(f)*(f.mechK || 1), epicApi(run))) return true;      // a great beast's own moves (sim/epicfoes.js, E4)
@@ -3119,9 +3135,10 @@ function bossAct(run, f, k, heroes, tgt){
   const T0 = (key, first) => { if (f.tm[key] == null) f.tm[key] = first; return f.tm[key] <= 0; };
   const e = enrageMul(f)*(f.mechK || 1);
   if (f.ltMove && ltSigStep(run, f, heroes, tgt, e)) return true;
+  if (f.ph && phaseStep(run, f, heroes, tgt, e, bApi(run))) return true;      // its phase's own clock: the arena, the retreat (R10c, sim/phases.js)
   if (f.mech && mechStep(run, f, heroes, tgt, e, bApi(run))) return true;      // a servant with a job, the ground, the rite, the ward, the twin, the last stand (iq-m5-226)
   if (f.kit === 'gravecaller'){
-    const p2 = f.hp < f.maxHp*.5; if (p2 && f.phase === 1){ f.phase = 2; logLine(run, f.bspec ? `${f.name} shrieks. Its ${({undead: 'dead', cultist: 'faithful', beast: 'brood', construct: 'engines', fungal: 'spawn', drowned: 'drowned', fey: 'dancers', demon: 'imps', barrow: 'sleepers', sylvan: 'wolves', bound: 'sparks', troll: 'whelps', giant: 'herd', gloom: 'hive', crone: 'rooks', wraith: 'wisps', brood: 'young', lurker: 'shoal'})[f.bspec.fam] || 'servants'} answer faster.` : 'The Gravecaller shrieks. The dead answer faster.', 'warn'); }
+    const p2 = f.ph ? f.phase >= 2 : f.hp < f.maxHp*.5; if (p2 && f.phase === 1 && !f.ph){ f.phase = 2; logLine(run, f.bspec ? `${f.name} shrieks. Its ${({undead: 'dead', cultist: 'faithful', beast: 'brood', construct: 'engines', fungal: 'spawn', drowned: 'drowned', fey: 'dancers', demon: 'imps', barrow: 'sleepers', sylvan: 'wolves', bound: 'sparks', troll: 'whelps', giant: 'herd', gloom: 'hive', crone: 'rooks', wraith: 'wisps', brood: 'young', lurker: 'shoal'})[f.bspec.fam] || 'servants'} answer faster.` : 'The Gravecaller shrieks. The dead answer faster.', 'warn'); }
     const adds = run.foes.filter(q => q.alive && q.summoned === f.id);
     if (T0('summon', 4) && adds.length < 6){ f.tm.summon = p2 ? 10 : 12; startCast(run, f, mvName(f, 'adds', 'Call the Dead'), 1.2, false, () => spawnAdds(run, f, (p2 ? 4 : 3) + (f.addN || 0), ['skel', 'skel_archer', 'skel_archer'])); return true; }
     if (T0('bolt', 7)){ f.tm.bolt = p2 ? 7 : 9; const soft = q => q.cls === 'cleric' || isCaster(q) || q.cls === 'bard' ? 1 : 0; const pick = calledOf(run, f, heroes) || heroes.slice().sort((a, b) => soft(b) - soft(a))[0] || tgt;      // (the one it called, iq-m5-175)
@@ -3142,7 +3159,7 @@ function bossAct(run, f, k, heroes, tgt){
   }
   if (f.kit === 'sentinel'){
     if (f.mode === 'bulwark'){ f.modeT -= DT; if (f.modeT <= 0){ f.mode = null; f.bulwark = null; run.events.push({type: 'mode', id: f.id, mode: 'assault'}); } }
-    if (f.hp < f.maxHp*.5 && f.phase === 1){ f.phase = 2; logLine(run, f.bspec ? `${f.name} goes wild with rage.` : 'Embers pour from the Sentinel\'s cracks.', 'warn'); }
+    if (!f.ph && f.hp < f.maxHp*.5 && f.phase === 1){ f.phase = 2; logLine(run, f.bspec ? `${f.name} goes wild with rage.` : 'Embers pour from the Sentinel\'s cracks.', 'warn'); }
     if (T0('sweep', 5)){ f.tm.sweep = 7; let dx = tgt.x - f.x, dy = tgt.y - f.y; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
       const z = addZone(run, {shape: 'line', x: f.x, y: f.y, dx, dy, len: 3.4, w: 1.7, t: 1.1, pct: .55*e, kit: f.kit, big: true, kind: 'sweep'});
       startCast(run, f, mvName(f, 'sweep', 'Ash Sweep'), 1.1, false, () => {}); return true; }
@@ -3160,7 +3177,7 @@ function bossAct(run, f, k, heroes, tgt){
     return false;
   }
   if (f.kit === 'warden'){
-    if (f.hp < f.maxHp*.4 && f.phase < 3){ f.phase = 3; logLine(run, f.bspec ? `${f.name} darkens. Every blow leaves burning ash.` : 'The Warden\'s bones blacken. Every blow leaves burning ash.', 'warn'); }
+    if (f.ph){} else if (f.hp < f.maxHp*.4 && f.phase < 3){ f.phase = 3; logLine(run, f.bspec ? `${f.name} darkens. Every blow leaves burning ash.` : 'The Warden\'s bones blacken. Every blow leaves burning ash.', 'warn'); }
     else if (f.hp < f.maxHp*.7 && f.phase < 2){ f.phase = 2; }
     if (T0('slam', 6)){ f.tm.slam = f.phase === 3 ? 7.5 : 9;
       addZone(run, {shape: 'circle', x: f.x, y: f.y, r: 2.6, t: 1.3, pct: .7*e, kit: f.kit, big: true, kind: 'slam', ash: f.phase === 3 ? 10 : 0, ashPct: .08});

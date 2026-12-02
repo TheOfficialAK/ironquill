@@ -73,7 +73,8 @@ import * as W94 from './weather94.mjs';      // weather without flicker: eased, 
 import * as R87 from './realm87.mjs';      // the realm map to Cinderhold's standard: seasons, night, scatter, fog, labels (iq-m5-087)
 import * as OK209 from './outskirts209.mjs';      // the fen's and the Cinder Reach's working country round their towns and past their scenes' edges (iq-m5-209)
 import * as HT199 from './heat199.mjs';
-import * as BM226 from './bossmech226.mjs';      // new boss mechanics by grade (iq-m5-226)
+import * as BM226 from './bossmech226.mjs';
+import * as PH10C from './phases_r10c.mjs';      // boss phases that matter (R10c)      // new boss mechanics by grade (iq-m5-226)
 import * as BE277 from './beasts277.mjs';      // the great beasts (iq-m5-277, M6.2)
 import * as PX337 from './phoenix337.mjs';
 import * as GEM353 from './gems353.mjs';
@@ -382,6 +383,7 @@ export function registry(o = {}){
     ['world', 'no flat sprite on any surface (iq-m5-216)', () => FL216.check({quick})], ['advise', 'what would want a 3D model next (iq-m5-216)', () => FL216.advise({quick})],
     ['data', 'language: words that fit the speaker', () => LG.wordsFit()],
     ['data', 'five tiers for every room (iq-m5-218)', () => G218.g3()], ['world', 'the Garrison Ward and one bed a hero (iq-m5-218)', () => G218.g4()], ['world', 'soldiers\' quarters: rows, the aisle, two-tier bunks (iq-m5-334g)', () => B334G.check()], ['world', 'bunks in their places and slept in (iq-m5-335p)', () => B335P.check()], ['world', 'the Guild Quarter grown tier by tier, the lodge\'s loft (iq-m5-336a)', () => Q336A.check()], ['world', 'real winter snow, trees by the month (iq-m5-336k)', () => SN336K.check()], ['world', 'every guild building inside the Quarter\'s wall (iq-m5-336j)', () => I336J.check()], ['world', 'the Guild Quarter spread out, the great hall seating the roster (iq-m5-348)', () => Q348.world()], ['world', 'pieces drawn in their true order (iq-m5-341)', () => D341.world()], ['live', 'old saves laid into the spread Quarter (iq-m5-348)', () => Q348.saves({n: quick ? 3 : 99})], ['world', 'the Quarter rework, part 2: runs, rugs, trophies (iq-m5-336b)', () => R336B.check()], ['live', 'the guild\'s guards on their rounds (iq-m5-336a)', () => G336A.check()], ['sim', 'several rival guilds grow, not one (iq-m5-334j)', () => G218.field()], ['sim', 'rivals of five to eighty, warbands and the Steward\'s defence party (iq-m5-218)', () => G218.g5({quick})],
+    ['data', 'boss phases: marks, stances and words (R10c)', () => PH10C.data()], ['live', 'boss phases: every master turns at its marks (R10c)', () => PH10C.live()],
     ['live', 'the watchdogs: summary', () => WG.summary()],
     /* the preflight tier (iq-m5-330): one short case of each live family, each watched by the stillness and progress
        watchdogs as every live check is, and determinism on three cases; only --tier=preflight runs this layer */
