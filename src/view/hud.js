@@ -599,6 +599,11 @@ export class Hud {
   mapBlock(g, x, w, id){ const bw = Math.min(150, w - 20); return {h: 24, draw: by => { this.button(g, x + 10, by, bw, 'SHOW ON MAP', null, GOLD); const hh = this.hits[this.hits.length - 1]; hh.fn = () => this.showPlace(id); hh.tip = 'showOnMap'; }}; }
   glideTo(place){ const p = placePt(place); if (!p) return; this.follow = null; this.followSquad = null; if (!this.modal || this.modal.k !== 'realm') this.open({k: 'realm'}); if (this.onRealmPoint) this.onRealmPoint(p); }
   /* text with its tip: drawn as T(), tapped for the tip; returns the width */
+  /* pieces [text, tip?] laid left to right, wrapped whole at a piece, each with a tip its own tap: the next line's y */
+  tipRun(g, parts, x, y, w, col){ let cx = x;
+    for (const [t0, tip] of parts){ let t = t0; if (cx > x && cx + textWidth(t) > x + w){ cx = x; y += 10; } if (cx === x) t = t.trimStart();
+      const dw = T(g, t, cx, y, col); if (tip) this.tipHit(cx - 2, y - 3, dw + 4, 13, tip); cx += dw; }
+    return y + 10; }
   tipT(g, str, x, y, col, align, tip){ const w = T(g, str, x, y, col, align), tx = align === 'right' ? x - w : align === 'center' ? x - w/2 : x; this.tipHit(tx - 3, y - 3, w + 6, 13, tip); return w; }
   /* the last hit made (a button, a tile) also has a tip, opened by a long press */
   withTip(tip){ const h = this.hits[this.hits.length - 1]; if (h && tip) h.tip = tip; }
@@ -1184,10 +1189,11 @@ export class Hud {
       this.hits.push({x, y, w, h, fn: () => {}}); return; }
     T(g, 'NEXT', x + 10, ly, FAINT); ly = para(R.eff(t + 1), x + 46, ly, w - 56, GREEN) + 8;
     m.opt = m.opt || {materials: G.charter.purse === 'Build', craftsmen: false};
-    const c = projectCost(G, m.id, m.opt), mats = Object.entries(c.mats).filter(([, v]) => v).map(([k, v]) => `${v + (c.extra[k] || 0)} ${k === 'ember' ? 'shards' : k}`);
-    this.tipT(g, 'COST', x + 10, ly, FAINT, 'left', 'materials'); ly = para(`${whole(c.gold)} gold${mats.length ? ', ' + mats.join(', ') : ''}  ·  ${c.days} days of work`, x + 46, ly, w - 56, CREAM) + 8;
-    { const need = [['gold', c.gold, G.gold], ...Object.entries(c.mats).filter(([, v]) => v).map(([k, v]) => [k === 'ember' ? 'shards' : k, v + (c.extra[k] || 0), (G.materials || {})[k] || 0])], short = need.some(([, n, h]) => h < n);      /* what the guild holds of each, short ones said (the user, 1 Dec) */
-      this.tipT(g, 'HAVE', x + 10, ly, FAINT, 'left', 'materials'); ly = para(need.map(([k, n, h]) => `${whole(h)} ${k}${h < n ? ` (${whole(n - h)} short)` : ''}`).join(', '), x + 46, ly, w - 56, short ? '#ff9a8a' : GREEN) + 8; }
+    const c = projectCost(G, m.id, m.opt), matW = (k, v) => k === 'ember' ? (v === 1 ? 'shard' : 'shards') : k, mk = Object.entries(c.mats).filter(([, v]) => v).map(([k, v]) => [k, v + (c.extra[k] || 0)]);      /* each material its own tip: how to get it (the user, 2 Dec) */
+    const sep = L => L.flatMap((p, i) => i ? [[', '], p] : [p]);
+    this.tipT(g, 'COST', x + 10, ly, FAINT, 'left', 'materials'); ly = this.tipRun(g, [...sep([[`${whole(c.gold)} gold`, 'gold'], ...mk.map(([k, v]) => [`${v} ${matW(k, v)}`, 'mat:' + k])]), [`  ·  ${c.days} days of work`]], x + 46, ly, w - 56, CREAM) + 8;
+    { const need = [['gold', c.gold, G.gold, 'gold'], ...mk.map(([k, v]) => [k, v, (G.materials || {})[k] || 0, 'mat:' + k])], short = need.some(([, n, h]) => h < n);      /* what the guild holds of each, short ones said (the user, 1 Dec) */
+      this.tipT(g, 'HAVE', x + 10, ly, FAINT, 'left', 'materials'); ly = this.tipRun(g, sep(need.map(([k, n, h, tp]) => [`${whole(h)} ${matW(k, h)}${h < n ? ` (${whole(n - h)} short)` : ''}`, tp])), x + 46, ly, w - 56, short ? '#ff9a8a' : GREEN) + 8; }
     // how to pay: toggles
     T(g, 'HOW THE GUILD PAYS', x + 10, ly, FAINT); ly += 11;
     const tog = (key, label, desc) => { const on = !!m.opt[key]; nine(g, 'plate', x + 10, ly, w - 20, 18, 4); if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(x + 10.5, ly + .5, w - 21, 17); }

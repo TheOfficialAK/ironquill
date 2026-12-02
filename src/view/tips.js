@@ -410,7 +410,12 @@ export const SUPPLY_TIPS = {
 };
 for (const [k, [title, what, forWhat]] of Object.entries(SUPPLY_TIPS)) TIPS['supply:' + k] = {title, what, forWhat};
 const MAT = {scrap: ['Iron scrap', 'from common and better gear'], dust: ['Arcane dust', 'from rare and epic gear'], essence: ['Grave essence', 'from epic, legendary and ancestral gear'], ember: ['Ember shards', 'the rarest, from legendary and ancestral gear']};
-for (const k of Object.keys(MATERIALS)) TIPS['mat:' + k] = {title: MAT[k] ? MAT[k][0] : MATERIALS[k], what: `A building and forge material, ${MAT[k] ? MAT[k][1] : 'from salvage'}.`, forWhat: 'Pays part of a room\'s cost and every kind of forge work. The Greywater merchant sells it at 2.5 times its worth.'};
+/* how to get each material, read from the code (sim/items.js salvageYield, sim/steward.js MAT_PRICE, sim/estates.js, sim/commissions.js, sim/heat.js, sim/placescenes.js) */
+const MAT_HOW = {scrap: 'Salvage common or uncommon gear (2 or 3 each) or rare gear (3); a mine or lumber camp estate, the deep seam and the Gull Rock wreck give some; commissions and Heat pay it; buy it from the Greywater merchant at about 25 gold each.',
+  dust: 'Salvage rare gear (2 each) or epic gear (4); a mine estate, the deep seam and the charcoal burners give some; commissions and Heat pay it; buy it from the Greywater merchant at about 60 gold each.',
+  essence: 'Salvage epic gear (1 each), legendary (3) or ancestral (5); the deep seam now and then; commissions at higher ranks and Heat pay it; buy it from the Greywater merchant at about 150 gold each.',
+  ember: 'Salvage legendary gear (1 each) or ancestral (3); the charcoal burners now and then; commissions at the top ranks and Heat pay them; buy them from the Greywater merchant at about 375 gold each.'};
+for (const k of Object.keys(MATERIALS)) TIPS['mat:' + k] = Object.assign({title: MAT[k] ? MAT[k][0] : MATERIALS[k], what: `A building and forge material, ${MAT[k] ? MAT[k][1] : 'from salvage'}.`, forWhat: 'Pays part of a room\'s cost and every kind of forge work. The Greywater merchant sells it at 2.5 times its worth.'}, MAT_HOW[k] ? {how: MAT_HOW[k]} : {});
 for (const [k, nm] of Object.entries(IN_KINDS)) TIPS['in:' + k] = {title: `Money in: ${nm}`, what: dot(cap(KIND_NOTE[k === 'other' ? 'i.other' : k] || nm)), forWhat: 'Shown in the ledger by kind, so you can see where the gold comes from.'};
 for (const [k, nm] of Object.entries(OUT_KINDS)) TIPS['out:' + k] = {title: `Money out: ${nm}`, what: dot(cap(KIND_NOTE[k === 'other' ? 'o.other' : k] || nm)), forWhat: 'Shown in the ledger by kind, so you can see where the gold goes.'};
 /* the Guild Quarter's buildings (view/buildart.js GUILD): the rooms' houses have their room's tip */
