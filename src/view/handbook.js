@@ -316,7 +316,7 @@ export const HANDBOOK = [
     "In the dungeon, tap the master's name for its boss sheet: its ways are listed once seen.",
     'tab:company'),
   P('beasts', 'Great beasts',
-    "World bosses on the realm map: lesser from rank D, elder from rank B; each haunts a region about two weeks. The dragon, Ashgrave, is met in the Ashfall War instead.",
+    "World bosses roaming the realm map, lesser from rank D, elder from rank B; two at once from D, three from B, four from A. Ashgrave is met in the Ashfall War.",
     [['beastHunt', "When one is a few days off, a card offers HUNT IT, HUNT WITH SQUADS or LET IT GO; the Steward's call is in gold."],
      ['battlefield', "The fight is on a battlefield of the beast's own country, twelve heroes at most, sixteen with squads you pick."],
      ['beastRivals', "You have the first chance; other guilds hunt after about two weeks, and its kind comes back wiser."],

@@ -28,6 +28,16 @@ export const KINDS = {
     homes: ['frostspine', 'vellmarch', 'heartland'], fields: ['bf_ravine', 'bf_cliff'], moves: ['howl', 'pounce'], prize: 'Greymaw', look: 'beast:wolf'},
   mirecoil: {tier: 'lesser', name: 'the Mirecoil', short: 'Mirecoil', what: 'a fen serpent as long as a barge, green-black, with a crest of fins and a bite that numbs', art: 'mgc_wb_mirecoil', el: 'poison', big: 1.2, hp: 290, dmg: 17.8, speed: 1,
     homes: ['gloamfen', 'vellmarch', 'heartland'], fields: ['bf_mere', 'bf_burnt'], moves: ['venom', 'coil'], prize: 'Mirecoil', look: 'beast:serpent'},
+  /* the four of 2 Dec (docs/designs/beasts-more.html, 1A to 3A): each a different animal from the three above, fought at
+     Grade IV from rank D in the older lands; art from the user's pair sheets (tools/art/beasts354.py, atlas page 2) */
+  drake: {tier: 'lesser', name: 'the Gallows Drake', short: 'Gallows Drake', what: 'a carrion drake as long as a hay wain, bald-headed and wattled, gliding on torn leathery wings from gibbet to burnt rafter', art: 'mgq_wb_drake', el: 'poison', big: 1.2, hp: 280, dmg: 17.5, speed: 1.25,
+    homes: ['cinder', 'heartland', 'vellmarch'], fields: ['bf_burnt', 'bf_vents'], moves: ['dive', 'carrion'], prize: 'Gallows Drake', look: 'beast:drake', winged: true},
+  bruin: {tier: 'lesser', name: 'Old Bruin', short: 'Old Bruin', what: 'a cave bear the size of a cart-shed, brown going grey at the muzzle, old scars through its fur and a broken arrow in its hump', art: 'mgq_wb_bruin', el: 'physical', big: 1.25, hp: 330, dmg: 19, speed: 1.05,
+    homes: ['frostspine', 'vellmarch'], fields: ['bf_ravine', 'bf_cliff'], moves: ['stamp', 'pounce', 'denroar'], prize: 'Old Bruin', look: 'beast:bear'},
+  ironshell: {tier: 'lesser', name: 'the Ironshell', short: 'Ironshell', what: 'a snapping turtle as wide as a ferry, its shell ridged like a keel and hung with weed, its beak able to bite through a boat', art: 'mgq_wb_ironshell', el: 'physical', big: 1.25, hp: 340, dmg: 17, speed: .85,
+    homes: ['vellmarch', 'heartland'], fields: ['bf_ford', 'bf_mere'], moves: ['tusks', 'shellup'], prize: 'Ironshell', look: 'beast:turtle', names: {tusks: 'Neck Lash'}},
+  loom: {tier: 'lesser', name: 'Mother Loom', short: 'Mother Loom', what: 'a spider as big as a barn, banded black and rust, a cluster of pale eyes, who strings old woods and ruins with her web', art: 'mgc_wb_loom', el: 'poison', big: 1.2, hp: 270, dmg: 17, speed: 1.15,
+    homes: ['gloamfen', 'vellmarch'], fields: ['bf_clearing', 'bf_fort'], moves: ['venom', 'websnare', 'brood'], prize: 'Mother Loom', look: 'beast:spider', webs: true},
   rimehorn: {tier: 'elder', name: 'the Rimehorn', short: 'Rimehorn', what: 'a frost mammoth shaggy to the ground, its tusks rimed white, old as the snow', art: 'mgq_wb_rimehorn', el: 'frost', big: 1.3, hp: 400, dmg: 22.5, speed: .95,
     homes: ['rimefields', 'frostspine', 'fells'], fields: ['bf_lake', 'bf_cliff'], moves: ['stamp', 'tusks'], prize: 'Rimehorn', look: 'beast:mammoth'},
   gryphon: {tier: 'elder', name: 'the Fell Gryphon', short: 'Gryphon', what: 'an eagle-headed lion of the high fells, its wings as wide as a barn', art: 'mgq_wb_gryphon', el: 'physical', big: 1.25, hp: 340, dmg: 21.5, speed: 1.4,
@@ -68,6 +78,10 @@ export const PRIZES = {
   thornback: {name: 'The Thornback Ward', slot: 'offhand', kind: 'shield', what: 'a heater shield faced with the Thornback\'s own quills', glow: '216,190,150'},
   greymaw: {name: 'Greymaw\'s Pelt', slot: 'chest', kind: 'leather', what: 'his grey hide worn as a coat, the head for a hood', glow: '200,228,255'},
   mirecoil: {name: 'The Mirecoil Fang', slot: 'amulet', kind: 'amulet', what: 'one of its numbing fangs on a cord of its own sinew', glow: '190,240,120'},
+  drake: {name: 'Drake-scale Boots', slot: 'boots', kind: 'leather', what: 'boots of the Gallows Drake\'s grey-green scale, ash still in the seams', glow: '200,214,150'},
+  bruin: {name: 'Bruin\'s Grip', slot: 'gloves', kind: 'leather', what: 'gauntlets of its hide with its black claws set over the knuckles', glow: '214,170,120'},
+  ironshell: {name: 'The Ironshell Cuirass', slot: 'chest', kind: 'plate', what: 'plate faced with plates of its keeled shell, river weed still in the seams', glow: '170,200,120'},
+  loom: {name: 'Mother Loom\'s Eye', slot: 'ring', kind: 'ring', what: 'a ring set with one of her pale milky eyes, a thread of web wound under the stone', glow: '236,230,214'},
   rimehorn: {name: 'The Rimehorn Tusk', slot: 'weapon', kind: 'mace', what: 'a length of its tusk bound in iron, cold to the touch in summer', glow: '170,220,255'},
   gryphon: {name: 'The Gryphon\'s Pinion', slot: 'weapon', kind: 'bow', what: 'a bow strung with its sinew, its arrows fletched with its feathers', glow: '255,226,150'},
   wealdfather: {name: 'The Wealdfather\'s Bough', slot: 'weapon', kind: 'staff', what: 'a bough of its crown that never stops coming into leaf', glow: '190,240,140'},
@@ -109,6 +123,10 @@ export const RETINUE = {
   thornback:  {words: 'its sounder', list: [['boar', 1, false, 'Thornback\'s sounder'], ['greyboar', 1, true, 'The old sow']]},
   greymaw:    {words: 'its pack', list: [['wolf', 2, false, 'Greymaw\'s pack'], ['snowwolf', 1, true, 'Greymaw\'s mate']]},
   mirecoil:   {words: 'its brood', list: [['rt_brood', 2, false, 'Mirecoil brood'], ['rt_elder', 1, true, 'The elder coil']]},
+  drake:      {words: 'the carrion crows that follow it and an old cock-drake', list: [['rt_crow', 2, false, 'Carrion crow'], ['rt_cockdrake', 1, true, 'The old cock-drake']]},
+  bruin:      {words: 'its cubs, half grown, two more of them come when it roars', list: [['rt_cub', 1, false, 'Half-grown cub']]},      /* (one at her heel; the other two at her Den Roar, MOVES.denroar) */
+  ironshell:  {words: 'its hatchling snappers', list: [['rt_hatch', 2, false, 'Hatchling snapper']]},
+  loom:       {words: 'her spiderlings', list: [['rt_spiderling', 2, false, 'Spiderling']]},
   rimehorn:   {words: 'a frost elk bull of its herd and the wolves that trail them', list: [['wolf', 1, false, 'Herd-wolf'], ['rt_bull', 1, true, 'A frost elk bull']]},
   gryphon:    {words: 'its fledged young', list: [['rt_fledge', 1, true, 'A young gryphon']]},
   wealdfather:{words: 'the harts of the weald', list: [['rt_hart', 1, false, 'Hart of the weald'], ['rt_greathart', 1, true, 'The great hart']]},
@@ -128,7 +146,7 @@ export const BEAST_FOES = Object.fromEntries(KIND_IDS.map(k => { const K = KINDS
 export const PACK_FOE = 'wolf';
 
 /* the battlefields (sim/battlefield.js): what each is called and said to be */
-export const FIELD_NAME = {bf_ravine: 'a ravine with ledges', bf_burnt: 'a burnt village', bf_fort: 'a ruined fort', bf_clearing: 'a forest clearing with felled trunks', bf_lake: 'a frozen lake', bf_cliff: 'a cliffside', bf_mere: 'a fen mere with black channels', bf_vents: 'a field of cooling ash and vents', bf_eyrie: 'a burnt crag-top with the phoenix\'s nest on the high ground', bf_icefall: 'a glacier\'s tongue split by crevasses', bf_crater: 'the glass bowl where a star fell', bf_fjord: 'a fjord\'s sea ice broken by open leads', bf_arena: 'the hall beyond the dungeon'};
+export const FIELD_NAME = {bf_ravine: 'a ravine with ledges', bf_burnt: 'a burnt village', bf_fort: 'a ruined fort', bf_clearing: 'a forest clearing with felled trunks', bf_lake: 'a frozen lake', bf_cliff: 'a cliffside', bf_mere: 'a fen mere with black channels', bf_vents: 'a field of cooling ash and vents', bf_eyrie: 'a burnt crag-top with the phoenix\'s nest on the high ground', bf_icefall: 'a glacier\'s tongue split by crevasses', bf_crater: 'the glass bowl where a star fell', bf_fjord: 'a fjord\'s sea ice broken by open leads', bf_ford: 'a river ford: shallow water that slows the feet, sandbars and a broken ferry landing', bf_arena: 'the hall beyond the dungeon'};
 export const FIELDS = Object.keys(FIELD_NAME);
 
 /* how a kind that learned answers the way the last of it fell (choice 8b, signed off 13 Nov): a rival's kill by blades,

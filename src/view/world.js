@@ -735,7 +735,12 @@ export class WorldView {
     if (h.chill > 0){ g.fillStyle = 'rgba(160,220,255,.8)'; for (let i = 0; i < 4; i++){ const a = now*2 + i*1.57; g.fillRect(Math.round(x + Math.cos(a)*7), Math.round(y - 4 + Math.sin(a)*3), 1, 1); } }
     if (h.ward > 0){ g.strokeStyle = 'rgba(255,224,138,.8)'; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y - 13, 10, 16, 0, 0, 7); g.stroke(); }
     if (h.rot) foeOnHero(g, run, h, x, y, now);      // grave rot sinking in (view/foefx.js)
-    if (h.caged){ const c = run.foes.find(q => q.id === h.caged);
+    if (h.caged && (run.foes.find(q => q.id === h.caged) || {}).web){ const c = run.foes.find(q => q.id === h.caged);      // Mother Loom's web round their legs and body (2 Dec): pale strands wound and stuck
+      g.strokeStyle = 'rgba(240,236,224,.85)'; g.lineWidth = 1;
+      for (let i = 0; i < 7; i++){ const yy = y - 3 - i*3.2, w0 = 9 - Math.abs(i - 2)*1.1; g.beginPath(); g.moveTo(x - w0, yy); g.quadraticCurveTo(x, yy + 2 + (i % 2), x + w0, yy - 1); g.stroke(); }
+      g.strokeStyle = 'rgba(200,194,178,.7)'; for (const d of [-1, 1]){ g.beginPath(); g.moveTo(x + d*10, y + 1); g.lineTo(x + d*3, y - 20); g.stroke(); g.beginPath(); g.moveTo(x + d*13, y - 2); g.lineTo(x + d*6, y - 12); g.stroke(); }
+      if (c){ const w = 22, v = c.hp/c.maxHp; g.fillStyle = '#121018'; g.fillRect(x - w/2 - 1, y + 3, w + 2, 3); g.fillStyle = '#ece6d6'; g.fillRect(x - w/2, y + 4, Math.round(w*v), 1); } }
+    else if (h.caged){ const c = run.foes.find(q => q.id === h.caged);
       // a ribcage of bone bars around them
       for (let i = -12; i <= 12; i += 4){ const hh = 30 - Math.abs(i)*.7, bx = Math.round(x + i); g.fillStyle = '#2a1e14'; g.fillRect(bx - 1, Math.round(y - hh) - 1, 4, hh + 2); g.fillStyle = '#efe6cc'; g.fillRect(bx, Math.round(y - hh), 2, hh); g.fillStyle = '#b8ae94'; g.fillRect(bx + 1, Math.round(y - hh), 1, hh); }
       g.fillStyle = '#2a1e14'; g.fillRect(x - 13, y - 32, 27, 4); g.fillStyle = '#efe6cc'; g.fillRect(x - 12, y - 31, 25, 2);
