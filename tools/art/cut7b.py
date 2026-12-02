@@ -15,10 +15,8 @@ LT = [('mb_gaunt_body_x', 'bosses/lt_gaunt'), ('mb_aurora_body2_x', 'bosses/lt_a
 CH = [('construct', 'bosses/ch_construct'), ('cultist', 'bosses/ch_cultist'), ('bound', 'bosses/ch_fire_bound'), ('fungal', 'bosses/ch_fungal'),
       ('giant', 'bosses/ch_giant'), ('gloom', 'bosses/ch_gloom_lantern'), ('crone', 'bosses/ch_rook_crone'), ('wraith', 'bosses/ch_pale_spirit'),
       ('troll', 'bosses/ch_troll'), ('undead', 'bosses/ch_undead')]
-CH_OLD = [('drowned', 'south/south_04', 3), ('fey', 'south/south_05', 3), ('demon', 'south/south_06', 1), ('barrow', 'south/south_07', 1),
-      ('sylvan', 'south/south_07', 2), ('lurker', 'south/south_10', 3), ('lightless', 'south/south_11', 2), ('blight', 'south/south_11', 3),
-      ('rimeborn', 'south/south_11', 4), ('storm', 'north/02_stormwings', 0), ('moon', 'north/04_moonborn', 0), ('gaunt', 'north/05_gaunt', 1),
-      ('finfolk', 'north/06_finfolk', 1), ('aurora', 'north/07b_aurora_host', 0)]
+CH += [(f, 'bosses/ch_' + f) for f in ('drowned', 'fey', 'demon', 'barrow', 'sylvan', 'lurker', 'lightless', 'blight', 'rimeborn', 'storm', 'moon', 'finfolk')]      # the user's 12 backs of 2 Dec
+CH_OLD = [('gaunt', 'north/05_gaunt', 1), ('aurora', 'north/07b_aurora_host', 0)]
 SIDE = [('mq_champ_beast', 'bosses/ch_grave_wolf', None, 44), ('mc_champ_brood', 'bosses/ch_great_spider', None, 30),
         ('mc_champ_beetle', 'bosses/ch_great_beetle', None, 41), ('mq_champ_crag', 'south/south_11', 1, 50),
         ('mq_champ_shard', 'north/01b_shardborn', 0, 50), ('mc_beetle_stag_x', 'bosses/ch_great_beetle', None, 43)]
