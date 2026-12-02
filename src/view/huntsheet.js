@@ -18,6 +18,7 @@ import { chip } from './header.js';
 import { DAY } from '../sim/realm.js';
 import { huntWhy, companyHuntWhy, squadChoices, cardOdds, heldOdds, oddsWord, sendCompany, sendSquads, openRoom, huntTargets, bossFights, bossLine } from '../sim/hunts.js';
 import { titled } from './sheets.js';
+import { placeName } from '../sim/company.js';
 
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff9a8a', AMBER = '#ffb070';
 function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
@@ -30,6 +31,8 @@ function btn(h, g, x, by, w, label, why, fn, tip, ok){ h.button(g, x, by, w, lab
 export function beastBlocks(h, g, x, w, b, B, m){
   const G = h.guild, BH = fixBeasts(G), mine = BH && BH.hunt && BH.hunt.id === b.id ? BH.hunt : null;
   if (mine){ const p = heldOdds(G); B.push(h.tb(g, mine.noCo ? 'Squads are on their way to hunt it without the Company.' : mine.room ? `The guild's waiting room for this hunt is open (${mine.room.mode === 'invite' ? 'by invite' : 'public'}); it sets out ${onDay(Math.floor(mine.room.sets/DAY), G)}.` : 'The Company has taken up the hunt.', x + 10, w - 20, GOLD, 3, mine.room ? 'huntRoom' : 'sendCompany'));
+    if (!mine.noCo && !mine.room){ const T = G.realm && G.realm.trip, when = !T ? null : T.phase === 'delve' ? `It sets off for the beast as soon as it is out of ${placeName(T.site).replace(/^The /, 'the ')}.` : T.phase === 'out' || T.phase === 'back' ? 'It is on the road to the beast now.' : 'It sets off for the beast once it has rested.';      /* (when the hunt begins, so a taken-up hunt never reads as nothing happening) */
+      if (when) B.push(h.tb(g, when, x + 10, w - 20, CREAM, 3)); }
     if (p != null) B.push(h.tb(g, `How it is likely to go: ${oddsWord(p)}.`, x + 10, w - 20, CREAM, 4, 'huntOdds'));
     if (mine.room) B.push({h: 24, draw: by => btn(h, g, x + 10, by, w - 20, 'THE WAITING ROOM', null, () => { h.open({k: 'waitroom', prev: m}); return null; }, 'huntRoom')});
     return; }
