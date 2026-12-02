@@ -105,3 +105,17 @@ export function marginOrder(src){ const fill = src.indexOf("if (!ROCKY){ g.fillS
 export async function margin(){ const { read } = await import('./lib.mjs'), bad = marginOrder(read('src/view/world.js'));
   return [F(bad ? 'error' : 'info', 'the sweep: a scene\'s edge in its country', bad || 'the margin laid over the background\'s fill.', 'src/view/world.js')]; }
 export function marginCanary(){ return !!marginOrder("const MG = marginOf(d); if (MG) g.drawImage(MG.cv, 0, 0); if (!ROCKY){ g.fillStyle = BG; g.fillRect(0, 0, W, H); }"); }
+/* N9b (2 Dec): the north's ten flattest figures relit (tools/art/north9b.py): each must be lit from the upper left across
+   its body (its interior's brightness falling from the upper left to the lower right, correlation at least LIT9B) */
+export const LIT9B = .15, TEN9B = ['mb_moon_were_x', 'mb_fin_body2', 'mb_moon_were', 'mg_gaunt_jarl', 'mq_moon_wolf', 'mb_fin_body_x', 'mb_shard_plate_x', 'mgq_moon_greymother', 'mb_shard_plate', 'mq_shard_hound'];
+export function litFrom(px, w, h){ const al = i => px[i*4 + 3] > 200, L = [], D = [];
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++){ const i = y*w + x; if (!(al(i) && al(i - 1) && al(i + 1) && al(i - w) && al(i + w))) continue; L.push(.299*px[i*4] + .587*px[i*4 + 1] + .114*px[i*4 + 2]); D.push(-x/w - y/h); }
+  const n = L.length; if (n < 10) return 0; const ml = L.reduce((a, b) => a + b)/n, md = D.reduce((a, b) => a + b)/n; let s = 0, sl = 0, sd = 0;
+  for (let i = 0; i < n; i++){ s += (L[i] - ml)*(D[i] - md); sl += (L[i] - ml)**2; sd += (D[i] - md)**2; } return s/Math.sqrt(sl*sd || 1); }
+export async function north9b(){ const { META } = await imp('src/gfx/atlas-meta.js'), { png } = await import('./audit116.mjs'), { ROOT } = await import('./lib.mjs'), pages = [png(ROOT + '/assets/atlas.png'), png(ROOT + '/assets/atlas2.png')], out = [];
+  for (const nm of TEN9B){ const m = META[nm]; if (!m){ out.push(F('error', 'the north lit (N9b)', `${nm} is not in the atlas.`, 'tools/art/north9b.py')); continue; }
+    const [sx, sy, w, h] = m, P = pages[m[6] === 1 ? 1 : 0], px = new Uint8Array(w*h*4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let c = 0; c < 4; c++) px[(y*w + x)*4 + c] = P.px[((sy + y)*P.W + sx + x)*4 + c];
+    const r = litFrom(px, w, h); if (r < LIT9B) out.push(F('error', 'the north lit (N9b)', `${nm} reads flat: its light falls from the upper left at ${r.toFixed(2)} (at least ${LIT9B}).`, 'tools/art/north9b.py')); }
+  if (!out.length) out.push(F('info', 'the north lit (N9b)', `${TEN9B.length} northern figures lit from the upper left across their bodies.`, 'tools/art/north9b.py'));
+  return out; }
+export function north9bCanary(){ const w = 20, h = 20, px = new Uint8Array(w*h*4); for (let i = 0; i < w*h; i++){ px[i*4] = px[i*4 + 1] = px[i*4 + 2] = 120; px[i*4 + 3] = 255; } return litFrom(px, w, h) < LIT9B; }
