@@ -16,6 +16,7 @@ export async function play(rank, hours, o){ o = o || {}; const { quarterGuild } 
     const P = hm.countPost(); if (!P) { T.none = true; break; }
     const at = [...hm.walkers.values()].filter(w => w.staff && w.staff.act === 'doorguard' && Math.hypot(w.x - P[0], w.y - P[1]) < 2.5);      // (beside the door: a guard steps aside a pace for someone in the doorway)
     for (const w of at) T.ids.add(w.id);
+    { const VP = hm.vaultPost(); if (VP && hm.hourF > 6.5 || T.vgap != null){ const on = [...hm.walkers.values()].some(w => w.job && w.job.vdoor && Math.hypot(w.x - VP[0], w.y - VP[1]) < 2.5); T.vgap = on ? 0 : (T.vgap || 0) + dt*1.5; T.vgapMax = Math.max(T.vgapMax || 0, T.vgap); } }      // the treasure room's door (the user, 2 Dec), from the first hour on post
     if (at.length) { if (gap > 1) T.gaps.push(`${gap.toFixed(1)} s at ${hm.hourF.toFixed(2)}h`); gap = 0; } else { gap += dt*1.5; T.gapMax = Math.max(T.gapMax, gap); if (process.env.DBG && t % 4 === 0) console.log(hm.hourF.toFixed(2), [...hm.walkers.values()].filter(w => w.staff && w.staff.act === 'doorguard').map(w => w.id + ' ' + w.x.toFixed(1) + ',' + w.y.toFixed(1) + ' ' + (w.job && w.job.act) + ' ' + (w.job && w.job.words) + ' p' + (w.path && w.path.length) + ' gl' + !!w.glide + ' t' + (w.t || 0).toFixed(1) + '/' + (w.job && w.job.dur)).join(' / '), P); }
   }
   return T; }
@@ -30,6 +31,7 @@ export async function check(){ const out = [], err = t => out.push(F('error', NA
   for (const rank of ['E', 'B']){ const T = await play(rank, 36);
     if (T.none) { err(`No door post for the Counting House at rank ${rank}.`); continue; }
     if (T.gapMax > 1) err(`At rank ${rank} the Counting House door stood unguarded ${T.gapMax.toFixed(1)} s (${T.gaps.slice(0, 3).join('; ')}).`);
+    if (T.vgapMax > 1) err(`At rank ${rank} the treasure room's door stood unguarded ${T.vgapMax.toFixed(1)} s.`);
     if (T.ids.size < 2) err(`At rank ${rank} only ${T.ids.size} guard kept the Counting House door over a day and a half.`);
     if (T.deskOf && T.desk/T.deskOf < .5) err(`At rank ${rank} Osric took up only ${Math.round(100*T.desk/T.deskOf)}% of his work in his desk hours at his desk.`);
     out.push(F('info', NAME, `Rank ${rank}: guards ${[...T.ids].join(', ')}, the longest gap ${T.gapMax.toFixed(1)} s, Osric's work in his desk hours at the desk ${T.deskOf ? Math.round(100*T.desk/T.deskOf) : 0}% (${T.deskOf} tasks).`, AT)); }
