@@ -561,7 +561,7 @@ export const storyWaits = (g, id) => Object.values(((g && g.arcs) || {}).on || {
 export function epicOpen(g, id){ const P = EPICS[id]; if (!P || !P.built) return false; const E = fixEpics(g); if (E.done[id]) return false; if (P.when && !P.when(g)) return false;
   if (P.kind === 'climb') return false;      /* (the Unending's climbs: only by your yes on THE UNENDING page, never offered by Osric, R10) */
   if (P.kind === 'story') return storyWaits(g, id);
-  if (P.kind === 'own'){ const h = (g.heroes || {})[P.hero]; return !!(h && h.asc && !h.asc.done && members(g).includes(P.hero)); }      /* a hero's own quest: theirs at 100, walked by the Company with them in it (R9) */      // (the story's epics: while their act waits on them, 7B)
+  if (P.kind === 'own'){ const h = (g.heroes || {})[P.hero]; return !!(h && h.asc && (P.echo ? h.asc.done : !h.asc.done) && members(g).includes(P.hero)); }      /* a hero's own quest: theirs at 100, walked by the Company with them in it (R9) */      // (the story's epics: while their act waits on them, 7B)
   const rk = rankIndex((g.realm || {}).rank || 'F'); if (rk + 1 < Math.min(8, P.grade)) return false;      // (rank F opens Grade I, ... the same ladder as the dungeons)
   return true; }
 export const inSeason = (g, id) => { const P = EPICS[id]; if (!P || !P.season) return true; return P.season.includes(seasonAt(dayNo(g)).month); };
@@ -593,7 +593,7 @@ export function epicHour(g){
     return; }
   if (epicsMode(g) === 'never' || (E.ask && !E.ask.answer)) return;
   for (const id of EPIC_IDS){ if (!epicHeard(g, id)) continue; const said = E.said[id];
-    if (!said){ E.said[id] = {heard: dayNo(g)}; const P = EPICS[id]; feed(g, P.kind === 'own' ? `${P.hero}'s own quest waits in the quest book, A HERO'S OWN: north to ${trailheadName(P.to)}, for your yes.` : P.kind === 'story' ? `The story goes on as a journey: ${P.giver.name}, ${P.giver.role} of ${trailheadName(P.giver.place)}, will show the Company the way. "${P.name}" is in the quest book; it waits for your yes.` : `Word reaches the guild: ${P.giver.name}, ${P.giver.role} of ${trailheadName(P.giver.place)}, is looking for a company for a long journey. "${P.name}" is in the quest book.`); }
+    if (!said){ E.said[id] = {heard: dayNo(g)}; const P = EPICS[id]; feed(g, P.echo ? `${P.hero}'s own tale comes back: an echo waits in the Unending, in the quest book under A HERO'S OWN, for your yes.` : P.kind === 'own' ? `${P.hero}'s own quest waits in the quest book, A HERO'S OWN: north to ${trailheadName(P.to)}, for your yes.` : P.kind === 'story' ? `The story goes on as a journey: ${P.giver.name}, ${P.giver.role} of ${trailheadName(P.giver.place)}, will show the Company the way. "${P.name}" is in the quest book; it waits for your yes.` : `Word reaches the guild: ${P.giver.name}, ${P.giver.role} of ${trailheadName(P.giver.place)}, is looking for a company for a long journey. "${P.name}" is in the quest book.`); }
     if (said && said.no && (g.clock || 0) < said.no + EPIC_TUNE.asked) continue;
     if (!epicReady(g, id).length && !E.ask){ E.ask = {id, at: g.clock || 0}; return; } } }
 /* the player's answer on Osric's card, or TAKE IT ON in the quest book (PURSUE NOW) */
@@ -868,7 +868,7 @@ export function epicEntries(g){ const E = fixEpics(g), out = [];
     const on = E.on && E.on.id === id, going = E.go && E.go.id === id, left = !!E.left[id], why = done || on ? [] : epicReady(g, id);
     const self = P.kind === 'own' && !members(g).includes(P.hero) && !done;      /* (ASC-PLAY: outside the Company a hero settles their own quest on their own, sim/ownquest.js) */
     const state = done ? 'done' : on || going || self ? 'inhand' : left ? 'accepted' : 'offered';
-    const now = self ? `${P.hero} goes north on their own; it is settled without the Company.` : done ? `Done, ${dayNo(g) - E.done[id] < 2 ? 'just now' : 'and remembered'}.` : on ? `On the way: ${(stageNow(g) || {}).name || 'under way'}.` : going ? `The Company makes for ${trailheadName(P.from)} to set out.` : left ? `Left for now at ${E.left[id].havenAt || 'the trailhead'}: TAKE IT ON to go back in.` : why.length ? `Not yet: ${why[0]}.` : 'Osric thinks the Company is ready. TAKE IT ON when you are.';
+    const now = self ? `${P.hero} ${P.echo ? 'goes up the Unending' : 'goes north'} on their own; it is settled without the Company.` : done ? `Done, ${dayNo(g) - E.done[id] < 2 ? 'just now' : 'and remembered'}.` : on ? `On the way: ${(stageNow(g) || {}).name || 'under way'}.` : going ? `The Company makes for ${trailheadName(P.from)} to set out.` : left ? `Left for now at ${E.left[id].havenAt || 'the trailhead'}: TAKE IT ON to go back in.` : why.length ? `Not yet: ${why[0]}.` : 'Osric thinks the Company is ready. TAKE IT ON when you are.';
     out.push({key: 'epic:' + id, src: 'epic', kind: P.kind === 'own' ? 'A HERO\'S OWN' : 'AN EPIC JOURNEY', tip: 'epic', main: false, title: P.name, state, tracked: on || going, need: now, now,
       where: trailheadName(P.from), why: P.what, target: null, by: 'you', canDrop: false, story: P.say,
       giver: {id: 'epic:' + id, name: P.giver.name, role: P.giver.role, place: P.giver.place, placeName: trailheadName(P.giver.place), runs: null, feel: null},

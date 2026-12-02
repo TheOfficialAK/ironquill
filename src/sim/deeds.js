@@ -208,6 +208,8 @@ export const DEEDS = [
     g => unBest(g, 'spire') > 100 || unBest(g, 'roots') > 100),
   D('un_season', 'unending', 'The season\'s best', 'The guild held the highest climb of a themed season, up the Spire or down the Roots.', 'In a themed season climb higher than every other guild that season: THE SPIRE and THE ROOTS on OTHER GUILDS show it.', 'Each season the boards start again.',
     g => ['spire', 'roots'].some(w => { const R = unRec(g, w), y = R.you; return y && y.sfloor > 0 && Object.entries(R).every(([k, r]) => k === 'you' || !r || r.sn !== y.sn || (r.sfloor || 0) <= y.sfloor); })),
+  D('un_echo', 'unending', 'An echo answered', 'A hero at Ascension X closed their own tale on the stair of the Unending.', 'Once the Unending stands, a hero at Ascension X has their own tale come back as an echo: TAKE IT ON under A HERO\'S OWN in the quest book.', 'Some tales are not quite finished.',
+    g => Object.values(g.heroes || {}).some(h => h && h.asc && h.asc.echo)),
   D('un_together', 'unending', 'Climbed with other guilds', 'The Company climbed the Unending with other guilds\' parties beside it.', 'HOST A CLIMB at the Foot and invite guilds, or join one in THE WAITING ROOM.', 'The stair is wide enough for more than one guild.',
     g => ['spire', 'roots'].some(w => ((unRec(g, w).you || {}).with || []).length > 0)),
   /* Heat (iq-m5-261, the user, 11 Nov): the guild's first contract won under Heat, a step held with nobody down, and each
