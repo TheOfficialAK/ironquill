@@ -67,20 +67,20 @@ export function wallSolids(kind, look, o){ o = o || {}; const W = WALL[kind], S 
    looking"): seated in a collar lying on the board's plane with its occlusion round it, a lit rim along its top and near
    edge, a slight darkening towards its far side and foot, the neck stub darker where it meets the board, and its cast
    shadow thrown down and right on the board and the wall, softened; the canvas grown to take what juts past */
-function layHead(A, B, rot, an, top){ const {hd, hy, cut} = B.bmp, w = hd.w, h = hd.h, ap = proj(...turnPt(an, rot)), k = Math.max(4, top - cut)*1.12/h, flip = !rot;
-  const P = proj(...turnPt([.5, hy, cut + 1], rot)), cx = P[0] - ap[0] - A.dx + (flip ? -1 : 1)*(hd.dx || 0)*k, by = P[1] - ap[1] - A.dy;
-  const x0 = Math.floor(cx - w*k/2), y0 = Math.floor(by - h*k), W = Math.ceil(w*k) + 1, H = Math.ceil(h*k) + 1, pix = new Int16Array(W*H), dark = new Uint8Array(W*H);
+function layHead(A, B, rot, an, top){ const {hd, hy, cut} = B.bmp, w = hd.w, h = hd.h, ap = proj(...turnPt(an, rot)), k = Math.max(4, top - cut)*.98/h, flip = !rot, seat = cut + 1 + Math.max(4, top - cut)*.2;      /* (the neck seated in the board's lower third, so a hanging jaw or beak stays on the board) */
+  const P = proj(...turnPt([.5, hy, seat], rot)), cx = P[0] - ap[0] - A.dx, by = P[1] - ap[1] - A.dy, lx = cx - (flip ? w - hd.ax : hd.ax)*k, ty = by - hd.ay*k;      /* (the neck's end, ax ay, on the plate's top) */
+  const x0 = Math.floor(lx), y0 = Math.floor(ty), W = Math.ceil(w*k) + 1, H = Math.ceil(h*k) + 1, pix = new Int16Array(W*H), dark = new Uint8Array(W*H);
   const at = (i, j) => (i < 0 || j < 0 || i >= w || j >= h) ? 0 : hd.px.charCodeAt(j*w + i) - 48;
-  const stub = (i, j) => hd.cut === 'l' ? i < 2 && (i === 0 || !at(i - 1, j)) : j >= h - 2 && (j === h - 1 || !at(i, j + 1));      /* (the neck's cut, as greatArt shades it) */
+  const stub = () => false;      /* (the neck's cut comes shaded in the bitmap, tools/art/heads354.py) */
   for (let py = 0; py < H; py++) for (let px = 0; px < W; px++){ const n = new Map(); let c = 0, st = 0;
-    for (let sy = 0; sy < 3; sy++) for (let sx = 0; sx < 3; sx++){ let i = Math.floor((x0 + px + (sx + .5)/3 - (cx - w*k/2))/k); const j = Math.floor((y0 + py + (sy + .5)/3 - (by - h*k))/k); if (flip) i = w - 1 - i;
+    for (let sy = 0; sy < 3; sy++) for (let sx = 0; sx < 3; sx++){ let i = Math.floor((x0 + px + (sx + .5)/3 - lx)/k); const j = Math.floor((y0 + py + (sy + .5)/3 - ty)/k); if (flip) i = w - 1 - i;
       const v = at(i, j); if (!v) continue; c++; n.set(v, (n.get(v) || 0) + 1); if (stub(i, j)) st++; }
     if (c >= 5){ let best = 0, bn = 0; for (const [v, m] of n) if (m > bn){ best = v; bn = m; } pix[py*W + px] = best; dark[py*W + px] = st*2 > c ? 1 : 0; } }
   const X0 = Math.min(0, x0 - 4), Y0 = Math.min(0, y0 - 2), X1 = Math.max(A.cv.width, x0 + W + 8), Y1 = Math.max(A.cv.height, y0 + H + 10), cv = canvasOf(X1 - X0, Y1 - Y0), g = cv.getContext('2d');
   g.drawImage(A.cv, -X0, -Y0);
   /* the collar the neck sits in, lying on the board's own plane (an ellipse there, sheared as the board is): its occlusion on
      the board first, then the collar's ring, lit along its upper left and dark along its lower right */
-  const ring = (r, z0) => Array.from({length: 24}, (_, q) => { const t = q/24*Math.PI*2, Q = proj(...turnPt([.5 + Math.cos(t)*r/K, hy + .02, cut + 1 + z0 + Math.sin(t)*r*.55], rot)); return [Q[0] - ap[0] - A.dx - X0, Q[1] - ap[1] - A.dy - Y0, t]; });
+  const ring = (r, z0) => Array.from({length: 24}, (_, q) => { const t = q/24*Math.PI*2, Q = proj(...turnPt([.5 + Math.cos(t)*r/K, hy + .02, seat + z0 + Math.sin(t)*r*.55], rot)); return [Q[0] - ap[0] - A.dx - X0, Q[1] - ap[1] - A.dy - Y0, t]; });
   const nr = Math.max(2.5, w*k*.22), poly = (pts, fill) => { g.fillStyle = fill; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); };
   poly(ring(nr*1.7, 0), 'rgba(20,16,34,.18)'); poly(ring(nr*1.35, 0), 'rgba(20,16,34,.22)');
   poly(ring(nr*1.15, -1.2), '#3e281a'); poly(ring(nr*1.02, -.6), '#8a5e38'); poly(ring(nr*.78, -.2), '#623f26');

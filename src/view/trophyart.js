@@ -338,9 +338,9 @@ function greatBoard(g, x0, y0, tier, rimFrom){
 function greatArt(look, tier){ const key = 'g' + look + ':' + (tier || ''); let cv = cache.get(key); if (cv) return cv;
   const W = 60, H = 58, BX = 17, BY = 12; cv = canvasOf(W, H); const g = cv.getContext('2d'), fig = canvasOf(W, H), f = fig.getContext('2d'); greatBoard(f, BX, BY, tier);
   const HD = HEADS[look];
-  if (HD){ const hx = BX + 13 - (HD.w >> 1) + (HD.dx || 0), hy = BY + 23 - HD.h;      /* a head cut from the user's own sheet: its neck tucked behind the plate and the rim's lower part, the cut shaded */
+  if (HD){ const hx = BX + 13 - Math.round(HD.ax), hy = BY + 18 - HD.ay;      /* a head cut from the user's own trophy sheet: its neck's end (ax, ay) tucked behind the plate and the rim's lower part, the cut shaded in the bitmap */
     for (let j = 0; j < HD.px.length; j++){ const i = HD.px.charCodeAt(j) - 48; if (!i) continue; const x = j % HD.w, y = (j/HD.w) | 0;
-      const cutEnd = HD.cut === 'l' ? x < 2 && (x === 0 || HD.px.charCodeAt(j - 1) === 48) : y >= HD.h - 2 && (y === HD.h - 1 || HD.px.charCodeAt(j + HD.w) === 48); f.fillStyle = cutEnd ? '#2a1e18' : HD.pal[i - 1]; f.fillRect(hx + x, hy + y, 1, 1); }
+      f.fillStyle = HD.pal[i - 1]; f.fillRect(hx + x, hy + y, 1, 1); }
     greatBoard(f, BX, BY, tier, 19); const B = MAT.brass; f.fillStyle = B[2]; f.fillRect(BX + 6, BY + 21, 14, 3); f.fillStyle = B[0]; f.fillRect(BX + 6, BY + 21, 14, 1); f.fillStyle = B[3]; f.fillRect(BX + 6, BY + 23, 14, 1);
     for (let x = 8; x < 18; x += 2){ f.fillStyle = B[3]; f.fillRect(BX + x, BY + 22, 1, 1); } }
   else paintPixels(f, castPixels(partsOf(look), 2, W, H, BX + 13, BY + 11), W);
