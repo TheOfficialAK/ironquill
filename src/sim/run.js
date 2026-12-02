@@ -22,7 +22,7 @@ import { note, chooseTalk, cutLine, resumeLine, talkBond, voiceLine, freshLine, 
 import { hookNote } from './talknote.js';      // the dungeon's moments told to the talk hook (TK3, iq-m5-307; talk only)
 import { FRIEND_SAY } from './friendtalk.js';
 import { tacTalk, tacLine, TAC_TALK_GAP } from './battlecalls.js';      // the plan's moments in the heroes' own voices (iq-m5-225)
-import { powerAt, levelFactor, capRarity, GRADES, XPW, xpUnit, xpShare, xpNeed, MAX_LV, numScale, SPRAWL_BOSS, GRAND_BOSS } from './realm.js';
+import { powerAt, levelFactor, capRarity, GRADES, XPW, xpUnit, xpShare, xpNeed, MAX_LV, numScale, SPRAWL_BOSS, GRAND_BOSS, XP_OUT } from './realm.js';
 import { PERKS as LV_PERKS, pickPerk } from './people.js';
 import { MARKS, marksOf } from './ascension.js';
 /* level perks and Ascension's marks (half perks, R9), read alike */
@@ -257,7 +257,7 @@ function buildHero(run, opts, p, gr){
     if (p.traits) h.traits = p.traits; if (p.scars) h.scars = p.scars.slice(); if (p.drilled) h.drilled = p.drilled; if (p.scarCare) h.scarCare = Object.assign({}, p.scarCare); if (p.granted) h.granted = p.granted;      // (a granted wish: their mood rests higher, sim/wishes.js)
     // the hero's four skills (sim/skills.js), each with its own cooldown, first uses staggered a little
     h.skills = run.useSkills ? fightSkills(Object.assign({}, p, {cls: p.cls, lv: h.lv})).map((q, j) => Object.assign(skillOf(q.id), {rank: q.rank, rm: rankMul(q.rank), cdT: 2 + j*1.5})) : [];
-    h.buffs = []; h.dots = []; if (p.emeritus) emDress(run, h, p);      // Alastair, the Master Emeritus (sim/emeritus.js)
+    h.xk = p.xk || 1; h.buffs = []; h.dots = []; if (p.emeritus) emDress(run, h, p);      // Alastair, the Master Emeritus (sim/emeritus.js)
     const gh = opts.guild && opts.guild.heroes && opts.guild.heroes[p.name];
     h.mood = gh && gh.mood != null ? gh.mood : restingMood(h);
     if (gh && gh.settling > 0) h.settling = true;      // a newcomer to the Company, settling in (sim/people.js SETTLE)
@@ -320,7 +320,7 @@ export function newRun(opts){
   // the parties beside the Company (iq-m5-330b, sim/parties.js): a joint run's or a guild raid's, real heroes on the same floors
   if (opts.allies && opts.allies.length){ const ar = rng(hashSeed(seed, 'allies')), used = new Set(run.heroes.map(h => h.name));
     for (const A of opts.allies.slice(0, PT.most)) (A.heroes || []).forEach((p, i) => { let nm = p.name; while (used.has(nm)) nm += '\u2019'; used.add(nm);
-      const h = buildHero(run, opts, Object.assign({}, p, {name: nm}), ar); h.ally = A.id; h.guild = A.name; h.allyCols = A.cols || null; if (p.sq != null) h.sq = p.sq;      /* (one of the guild's own squads in a wing, iq-m5-353) */
+      const h = buildHero(run, opts, Object.assign({}, p, {name: nm}), ar); h.ally = A.id; h.guild = A.name; h.allyCols = A.cols || null; if (p.sq != null){ h.sq = p.sq; h.xk = XP_OUT; }      /* (one of the guild's own squads in a wing, iq-m5-353) */
       if (i === 0){ h.nameTag = true; h.tag = A.name; h.tagCol = tagColOf(A.cols); } run.heroes.push(h); });
     run.allies = opts.allies.slice(0, PT.most).map(A => ({id: A.id, name: A.name, n: (A.heroes || []).length, joint: !!A.joint})); }
   run.tower = opts.tower || null;      /* (a floor of the Unending: the way and the wardens felled on it, G26) */
@@ -1762,7 +1762,7 @@ function earn(run, w){ if (run.scene) return;
   if (!w) return; run.stats.xp += w;
   const u = xpUnit(run.level);
   for (const h of run.heroes){ if (h.dead) continue;
-    h.xp = (h.xp || 0) + w*u*(run.xpK || 1)*(h.downed ? .6 : 1)*xpShare(h.lv, run.level, run.best);
+    h.xp = (h.xp || 0) + w*u*(run.xpK || 1)*(h.xk || 1)*(h.downed ? .6 : 1)*xpShare(h.lv, run.level, run.best);
     while (h.lv < MAX_LV && h.xp >= xpNeed(h.lv)){ h.xp -= xpNeed(h.lv); h.lv++; levelUp(run, h); } }
 }
 function levelUp(run, h){

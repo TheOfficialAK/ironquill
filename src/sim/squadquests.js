@@ -100,7 +100,7 @@ export function settleQuest(g, q, T, won, poolK){
     out.keep = Math.max(0, Q.purse - share);      // the rest is the squad's own purse, which pays its wages (iq-m5-173, sim/squads.js)
     const rn0 = renownFor({grade: Math.min(2, gradeOfLevel(Q.lv)), floors: 1}, {won: true}, false)*SQQ_TUNE.renown[Q.kind]*SQQ_TUNE.renownShare*pk, rn = Q.kind === 'deliver' ? Math.round(rn0) : pk < 1 ? Math.round(rn0) : Math.max(1, Math.round(rn0));      // a quarter of what a like contract's win would bring (and the renown pool's share of it, iq-m5-173)
     if (rn){ R.renown += rn; out.renown = rn; }
-    const xk = SQQ_TUNE.xp[Q.kind]; if (xk) for (const n of names){ const h = g.heroes[n]; gainXp(h, n, Math.round(xpNeed(h.lv || 1)*xk)); }
+    const xk = SQQ_TUNE.xp[Q.kind]; if (xk) for (const n of names){ const h = g.heroes[n]; gainXp(h, n, Math.round(xpNeed(h.lv || 1)*xk), g); }
   } else if (Q.kind !== 'lair' && Q.kind !== 'deliver' && names.length){
     const n = names[r.int(0, names.length - 1)], h = g.heroes[n];
     if (r() < .5 && !injured(g, h)){ h.injuredUntil = Math.max(h.injuredUntil || 0, (g.clock || 0) + r.int(SQQ_TUNE.wound[0], SQQ_TUNE.wound[1])*HOUR); out.hurt = n; } }

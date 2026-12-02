@@ -292,7 +292,7 @@ function fallThrough(g, L, line){ const to = L.comp ? companyGoal(g) : 'hall', {
 /* what comes back, once home: gold, the fee, XP, a piece, standing, renown into the pool, the wall's words */
 function payOut(g, L, q){ const res = L.res || {}, h = g.heroes[L.name], F = fixFinder(g), was = heroBefore(g, [L.name]), st0 = q ? q.stand || 0 : null;      /* (as they were, for the run's card: iq-m5-290) */
   const gold = (res.gold || 0) + (res.fee || 0); if (gold > 0) earn(g, gold, 'finder');
-  if (res.xp && h) gainXp(h, L.name, res.xp);
+  if (res.xp && h) gainXp(h, L.name, res.xp, g);
   let piece = null; if (res.item){ const it = res.item; it.uid = 'i' + (g.nextItem++); it.at = Date.now(); if (wantedBy(g, it)){ g.stash.push(it); piece = it.name; clearStash(g); } }
   let rn = 0; if (res.renown > 0){ rn = Math.round(res.renown*poolK(g)*100)/100; g.realm.renown = (g.realm.renown || 0) + rn; notePool(g, rn); }
   if (q && !res.fell){ if (res.short) touchFinder(g, q, FINDER.stand.short, `${q.name} shorted the «G»'s share.`); else touchFinder(g, q, res.won ? FINDER.stand.won : FINDER.stand.lost, `${L.name} of the «G» ran ${siteName(L.site)} with them${res.won ? '' : ', and it went badly'}.`);

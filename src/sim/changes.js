@@ -297,7 +297,7 @@ function cultRaids(g, D, r, day){
   if (SH) feed(g, `${SH.q.name} could not hold ${P.name} against the Cult.`, {bad: true});
   if (here === P.id){
     const party = (T.party || []).filter(n => g.heroes[n]), hurt = r.pick(party), watch = workDone(g, P.id, 'watchtower') || workDone(g, P.id, 'gatehouse');      // (the watch of the tower the guild built fights beside it, iq-m5-341)
-    for (const n of party){ const h = g.heroes[n]; gainXp(h, n, Math.round(xpNeed(h.lv || 1)*.04)); }
+    for (const n of party){ const h = g.heroes[n]; gainXp(h, n, Math.round(xpNeed(h.lv || 1)*.04), g); }
     if (hurt && r() < (watch ? .2 : .4)) g.heroes[hurt].injuredUntil = Math.max(g.heroes[hurt].injuredUntil || 0, g.clock + r.int(6, 14)*HOUR);
     g.realm.renown = (g.realm.renown || 0) + 20 + 10*P.size; addRegard(rec, 12); shiftThreat(g, -5, `the Company drove the Cult out of ${P.name}`);
     D.raids.push({day, place: P.id, held: true});
@@ -320,7 +320,7 @@ function heldTogether(g, D, FC, day){
   const party = here ? (T.party || []).filter(n => g.heroes[n]) : [], lvU = party.length ? Math.round(party.reduce((a, n) => a + (g.heroes[n].lv || 1), 0)/party.length) : Math.round(res.heroes.reduce((a, h) => a + h.lv, 0)/Math.max(1, res.heroes.length));
   const snap = snapParty(g, party).concat(res.heroes.map(h => ({name: h.name, cls: h.cls, lv: h.lv})));
   if (res.held){ rec.raided = Math.floor((g.clock || 0)/HOUR) + 24; D.raids.push({day, place: P.id, held: true, with: res.q.name});
-    if (here){ for (const n of party){ const h = g.heroes[n]; gainXp(h, n, Math.round(xpNeed(h.lv || 1)*.04)); }
+    if (here){ for (const n of party){ const h = g.heroes[n]; gainXp(h, n, Math.round(xpNeed(h.lv || 1)*.04), g); }
       g.realm.renown = (g.realm.renown || 0) + Math.round(20 + 10*P.size); addRegard(rec, 14); shiftThreat(g, -6, `the Company and ${res.q.name} held ${P.name} against the Cult`); }
     else shiftThreat(g, -3, `${res.q.name} held ${P.name} against the Cult`);
     noteBeyond(g, {kind: 'cultraid', seed: hashSeed('cultraid', P.id, day), party: snap, lv: Math.max(1, lvU), grade: Math.max(1, Math.min(8, gradeOfLevel(Math.max(1, lvU)))), won: true, night: true, land: {region: P.region}, where: P.name, sub: here ? `The Company and ${res.q.name} hold ${P.name}` : `${res.q.name} hold ${P.name}`, line: here ? `The Company and ${res.q.name} drove the Cult out of ${P.name}, side by side.` : `${res.q.name} drove the Cult out of ${P.name}.`});

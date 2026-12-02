@@ -42,7 +42,14 @@ export function xpShare(hl, sl, best){
   return k;
 }
 /* XP gained between contracts (training at home): levels up, with a perk every 10 levels. Returns levels gained. */
-export function gainXp(h, name, xp){
+/* every hero outside the Company earns this share of the XP, so the Company stays the strongest (the user, 2 Dec);
+   a stand-in counts as the Company while in its trip's party. Silent: nothing on screen says it */
+export const XP_OUT = .95;
+export const xpK = (g, name) => { const C = g && g.company, T = g && g.realm && g.realm.trip;
+  return !C || (C.members || []).includes(name) || (T && (T.party || []).includes(name)) ? 1 : XP_OUT; };
+/* g (optional): the guild, so a hero outside the Company earns XP_OUT of it */
+export function gainXp(h, name, xp, g){
+  if (g) xp *= xpK(g, name);
   if (!(xp > 0)) return 0; let n = 0; h.lv = h.lv || 1; h.xp = (h.xp || 0) + xp; h.perks = h.perks || [];
   while (h.lv < MAX_LV && h.xp >= xpNeed(h.lv)){ h.xp -= xpNeed(h.lv); h.lv++; n++; if (h.lv % 10 === 0) h.perks.push(pickPerk(Object.assign({name}, h), h.lv)); }
   h.xp = Math.round(h.xp); return n;

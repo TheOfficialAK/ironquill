@@ -101,7 +101,7 @@ export function graidSettle(g, run){ const G = fixGraid(g), O = run.ropts && run
   G.last[run.site] = day; G.plan = null;
   for (const [n, gr] of Object.entries(R.squadGrow || {})){ const h = g.heroes[n]; if (!h) continue; h.lv = gr.lv; h.xp = gr.xp; h.perks = gr.perks.slice(); if (gr.down) h.injuredUntil = Math.max(h.injuredUntil || 0, (g.clock || 0) + DAYS_S); }      /* our squads' heroes in a wing grow and mend as a contract's (iq-m5-353) */
   if (!R.squadGrow){ const lv = (run.ropts && run.ropts.level) || 50, xp = ((R.stats || {}).xp || 0)*xpUnit(lv);      /* the summary model (time away): our squads' heroes in a wing earn as the Company did, the at-level share */
-    for (const p of O.parties) if (p.squad != null && p.names) for (const n of p.names){ const h = g.heroes[n]; if (h && xp > 0){ gainXp(h, n, xp*xpShare(h.lv || 1, lv, lv)); R.squadGrow = R.squadGrow || {}; R.squadGrow[n] = {lv: h.lv}; } } }
+    for (const p of O.parties) if (p.squad != null && p.names) for (const n of p.names){ const h = g.heroes[n]; if (h && xp > 0){ gainXp(h, n, xp*xpShare(h.lv || 1, lv, lv), g); R.squadGrow = R.squadGrow || {}; R.squadGrow[n] = {lv: h.lv}; } } }
   for (const p of O.parties) if (p.squad != null){ const q = (fixSquads(g).list || []).find(z => z.id === p.squad); if (q && huntTripOf(q)) homeFrom(g, q, g.clock || 0); }
   const lv = R.levers || [];      /* (the levers the shared route reached, iq-m5-330b) */
   if (O.together) O.parties.forEach((p, i) => { p.pulled = lv.includes(i + 1) || !!R.won; });

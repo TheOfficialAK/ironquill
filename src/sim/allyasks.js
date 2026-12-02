@@ -161,7 +161,7 @@ function trainDay(g, T){ const X = T.train; if (!X) return; const q = rivalById(
   if (X.last === dayNo(g)) return; X.last = dayNo(g);
   const away = new Set(awayNames(g)); let n = 0;
   for (const [name, h] of Object.entries(g.heroes || {}).sort((a, b) => (a[0] < b[0] ? -1 : 1))){ if (n >= ASK_TUNE.train.most) break; if (away.has(name) || injured(g, h) || h.duty === 'guard') continue;
-    gainXp(h, name, Math.round(xpNeed(h.lv || 1)*ASK_TUNE.train.xp)); n++; } }
+    gainXp(h, name, Math.round(xpNeed(h.lv || 1)*ASK_TUNE.train.xp), g); n++; } }
 
 /* their ask answered (sim/together.js answerCall0): null, or why not */
 export function answerAsk(g, C, yes, by){ const q = rivalById(g, C.id), A = ASKS[C.k];
@@ -187,7 +187,7 @@ export function guestDefenders(g){ const G = guestOn(g); if (!G) return []; cons
   return [{name: G.hero.name, cls: G.hero.cls, lv: G.hero.lv, xp: 0, perks: [], acumen: .6, traits: [], mood: .1, ally: G.id, post: 'home', room: 'great', gear: starterKit(rng(hashSeed('guestkit', G.id, G.until | 0)), G.hero.cls, G.hero.lv)}]; }
 /* the guest's day of drill: once, the hour after they come (sim/together.js togetherHour) */
 export function asksHour(g){ const T = R_(g) && R_(g).together, G = T && T.guest; if (!G || G.drilled) return; G.drilled = true;
-  const away = new Set(awayNames(g)); for (const [name, h] of Object.entries(g.heroes || {})){ if (away.has(name) || injured(g, h)) continue; gainXp(h, name, Math.round(xpNeed(h.lv || 1)*ASK_TUNE.guest.xp)); } }
+  const away = new Set(awayNames(g)); for (const [name, h] of Object.entries(g.heroes || {})){ if (away.has(name) || injured(g, h)) continue; gainXp(h, name, Math.round(xpNeed(h.lv || 1)*ASK_TUNE.guest.xp), g); } }
 /* a shared forward camp's cost (sim/camps.js campCost): {setup, daily} multipliers, or null */
 export function campShareK(g){ return campOn(g) ? {setup: ASK_TUNE.camp.setup, daily: ASK_TUNE.camp.daily} : null; }
 /* the Guild Ball with an ally beside the guild (sim/houses.js housesHour, after a ball the guild went to): the extra cheer */

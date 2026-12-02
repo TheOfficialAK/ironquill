@@ -300,7 +300,7 @@ export function settleWar(g){
   // the wounded mend within a day (the user's rule, 28 Oct); nobody is lost
   for (const n of out.fell){ const h = g.heroes[n]; h.injuredUntil = Math.max(h.injuredUntil || 0, t + (.5 + r()*.5)*DAY*[1, .8, .65, .5, .45, .4][(g.rooms || {}).infirmary || 0]); }
   // what they learned: a fifth of a contract's worth, more for a win
-  for (const n of B.names){ const h = g.heroes[n]; if (!h) continue; gainXp(h, n, Math.round(xpNeed(h.lv || 1)/perLevel(h.lv || 1)*(won ? .3 : .15))); h.mood = Math.max(-1, Math.min(1, (h.mood || 0) + (won ? .15 : -.12))); }
+  for (const n of B.names){ const h = g.heroes[n]; if (!h) continue; gainXp(h, n, Math.round(xpNeed(h.lv || 1)/perLevel(h.lv || 1)*(won ? .3 : .15)), g); h.mood = Math.max(-1, Math.min(1, (h.mood || 0) + (won ? .15 : -.12))); }
   const unit = renownFor({grade: gr, floors: 1}, {won: true, floors: 1}), cap = RAID_RENOWN_WINS*unit;
   if (won && q){
     out.gold = Math.min(q.gold || 0, Math.round(rivalExposed(q)*(RAID6.take.lo + (RAID6.take.hi - RAID6.take.lo)*k))); q.gold -= out.gold; out.gold = ridersDone(g, B, out.gold, true); if (out.gold) earn(g, out.gold, 'raids');      // (allies who rode take their share by heads, iq-m5-291)

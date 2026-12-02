@@ -334,7 +334,7 @@ function restIfPoor(g, q){ if ((q.purse || 0) < PURSE.low*squadDaily(g, q, heroW
 function atHome(g, q, order){ if (q.resting) return; const days = 1/24, yard = (g.rooms || {}).yard || 0, f = 1 + .25*((g.perks || {}).yard || 0), wc = withCompany(g);
   for (const n of q.members){ const h = g.heroes[n]; if (!h || injured(g, h) || wc.has(n)) continue; const lv = h.lv || 1;
     const k = order === 'guard' ? .015 : yard ? yardFx(yard).xp*f : .008;
-    if (gainXp(h, n, k*days*xpNeed(lv)/perLevel(lv))) feed(g, `${n} of ${q.name} reaches level ${h.lv} ${order === 'guard' ? 'on the hall\'s watch' : 'drilling at the hall'}.`); } }
+    if (gainXp(h, n, k*days*xpNeed(lv)/perLevel(lv), g)) feed(g, `${n} of ${q.name} reaches level ${h.lv} ${order === 'guard' ? 'on the hall\'s watch' : 'drilling at the hall'}.`); } }
 /* the Steward's standing orders (iq-m5-173, C1), each morning, by the Charter, for every squad whose order the player left
    to him (q.steward; the player's own, q.order, stands). With fewer than three squads every one takes contracts, as the
    squads always did; with more: one guards the hall while raiders or the Cult threaten it (two from eight squads), one

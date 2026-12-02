@@ -784,7 +784,7 @@ export function epicAfterDeep(g, run){
 function rates(O){ const P = O.paid; return P.deepT > 600 ? {xp: P.xp/P.deepT, gold: P.gold/P.deepT, renown: P.renown/P.deepT} : null; }
 function payScene(g, O, secs){ O.paid.sceneT += secs; O.paid.owed += secs; if (rates(O)) payOwed(g, O); }
 function payOwed(g, O, force){ const r = rates(O) || (force ? EPIC_RATE : null); if (!r || !O.paid.owed) return; const s = O.paid.owed; O.paid.owed = 0;
-  const per = r.xp*s/Math.max(1, O.party.length); for (const n of O.party){ const h = g.heroes[n]; if (h) gainXp(h, n, Math.round(per)); }
+  const per = r.xp*s/Math.max(1, O.party.length); for (const n of O.party){ const h = g.heroes[n]; if (h) gainXp(h, n, Math.round(per), g); }
   const gold = Math.round(r.gold*s); if (gold > 0) earn(g, gold, 'quests');
   const rn = Math.round(r.renown*s); if (rn > 0) g.realm.renown = (g.realm.renown || 0) + rn;
   O.paid.sXp = (O.paid.sXp || 0) + per*O.party.length; O.paid.sGold = (O.paid.sGold || 0) + gold; O.paid.sRenown = (O.paid.sRenown || 0) + rn; }
