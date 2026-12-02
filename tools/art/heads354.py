@@ -15,9 +15,16 @@ from beasts354 import fringe, sheetPal, toPal
 # look, sheet, the head's rect on the sheet, turned (degrees, counter-clockwise), the share of the turned head kept from the
 # top (the neck cut level below it), its width on the board, how far right of the board's middle it sits, and the side its
 # neck is cut on ('l' left, 'b' below)
-JOBS = [('beast:drake', 'wb_drake_a', (1400, 480, 1662, 690), 0, 1, 31, 5, 'l'),
-        ('beast:turtle', 'wb_ironshell_a', (1100, 360, 1445, 640), 12, .86, 30, 1, 'b'),
-        ('beast:spider', 'wb_ironshell_loom', (1350, 290, 1610, 575), 0, 1, 28, 0, 'b')]
+JOBS = [('beast:drake', 'beasts/wb_drake_a', (1400, 480, 1662, 690), 0, 1, 31, 5, 'l'),
+        ('beast:turtle', 'beasts/wb_ironshell_a', (1100, 360, 1445, 640), 12, .86, 30, 1, 'b'),
+        ('beast:spider', 'beasts/wb_ironshell_loom', (1350, 290, 1610, 575), 0, 1, 28, 0, 'b'),
+        ('beast:bear', 'beasts/wb_drake_bruin', (1810, 170, 2125, 480), 0, 1, 28, 2, 'l'),
+        ('beast:ram', 'north/08_elder_beasts', (250, 160, 545, 430), 0, 1, 30, 1, 'l'), ('beast:oldtusk', 'north/08_elder_beasts', (830, 215, 1095, 560), 0, 1, 28, 1, 'b'),
+        ('beast:thunderelk', 'north/08_elder_beasts', (1240, 55, 1580, 365), 0, 1, 30, 0, 'b'), ('beast:skerry', 'north/08_elder_beasts', (1830, 95, 2150, 340), 0, 1, 30, 1, 'b'),
+        ('beast:phoenix', 'north/x_phoenix', (880, 175, 1045, 335), 0, 1, 26, 0, 'b'), ('beast:flame', 'north/x_phoenix', (1575, 25, 1765, 205), 0, 1, 26, 0, 'b'),
+        ('beast:dragon', 'war/ash_part_head', (22, 66, 884, 809), 0, .9, 30, 0, 'b'),
+        ('giant:ash', 'south/south_06', (530, 40, 765, 245), 0, 1, 28, 0, 'b'), ('giant:root', 'south/south_07', (1120, 110, 1570, 430), 0, 1, 28, 0, 'b'),
+        ('giant:brood', 'south/south_10', (880, 290, 1200, 560), 0, 1, 28, 0, 'b')]
 
 def mag(c):
     c = c.astype(int); return (np.minimum(c[..., 0], c[..., 2]) - c[..., 1] > 50) | ((c[..., 0] - c[..., 1] > 40) & (c[..., 2] - c[..., 1] > 40) & (np.abs(c[..., 0] - c[..., 2]) < 110))
@@ -36,7 +43,7 @@ def shrink(p, W, H):
     return out
 
 def head(sheet, r, rot, keep, W):
-    a = np.array(Image.open(os.path.join(G.ROOT, 'docs', 'art', 'beasts', sheet + '.png')).convert('RGB')); F = G.figures(a, 2)
+    a = np.array(Image.open(os.path.join(G.ROOT, 'docs', 'art', sheet + '.png')).convert('RGB')); F = G.figures(a, 2)
     nat, _ = G.sample(a, (r[0], r[1], r[2] - 1, r[3] - 1), G.sheet_pitch(a, F)); nat = G.crop(T.defringe(G.merge(nat)))      # (the sheet's own grid)
     if rot: nat = np.array(Image.fromarray(nat, 'RGBA').rotate(rot, Image.NEAREST, expand=True))
     p = G.crop(nat); p = G.crop(p[:max(1, round(p.shape[0]*keep))])

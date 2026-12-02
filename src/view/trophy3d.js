@@ -14,6 +14,7 @@
    most, the old face-on art standing in for anything not painted yet. View only: nothing here reaches the sim. */
 import { paintModel, box, ell, rod, polyOf, sph, turnModel, PROP_K as K, trophyGlow } from './propart.js';
 import { trophyParts } from './trophyart.js';
+import { HEADS } from './beastheads.js';      /* the great beasts' and giants' heads cut from the user's own sheets (tools/art/heads354.py) */
 import { PixelLru } from '../gfx/lru.js';
 
 const proj = (x, y, z) => [(x - y)*16, (x + y)*8 - (z || 0)];
@@ -54,8 +55,32 @@ export function wallSolids(kind, look, o){ o = o || {}; const W = WALL[kind], S 
   if (!taken) S.push(box(.5 - pw/K, D*1.3, pb, .5 + pw/K, D*1.3 + .6/K, pb + ph, 'tr_brass', {noLine: true}));
   const hz = W.head, hy = D*1.4;
   if (taken) S.push(rod([.5, hy, hz + 1], [.5, hy + 2/K, hz + 1], .5, 'tr_iron'), rod([.5, hy + 2/K, hz + 1], [.5, hy + 2/K, hz - 1], .45, 'tr_iron'));
+  else if (HEADS[look] && !o.solid) return {solids: S, head: [.5, hy, hz], top: kind === 'roundel' ? 2*W.rz : W.H, bmp: {hd: HEADS[look], s: W.s, hy, hz, cut: taken ? 0 : pb + ph}};      /* (a head cut from a sheet: laid on the board after it is painted, wallArt; the catalogue's models, o.solid, keep the solids for their measures) */
   else headSolids(look, W.s, .5, hy, hz, S, .6);
   return {solids: S, head: [.5, hy, hz], top: kind === 'roundel' ? 2*W.rz : W.H}; }
+/* a head cut from the user's sheet laid on a painted wall piece (the user, 2 Dec, approved): the bitmap on the board's own
+   plane, sheared into the wall's angle by the props' own projection (the far wall's +x down and right, the west wall's up and
+   right), each of the board's pixels the commonest of the head's under it; its neck cut level at the brass plate's top and
+   shaded there; standing a little proud of the board in the one sun (a lit rim along its upper-left edge, its underside and
+   right edge darker) with a soft shadow down the wall below and to the right; the canvas grown to take what juts past it */
+function layHead(A, B, rot, an){ const {hd, s, hy, hz, cut} = B.bmp, w = hd.w, h = hd.h, ap = proj(...turnPt(an, rot));
+  const at = (i, j) => { const tx = (-w/2 + (hd.dx || 0) + i)*.5, ty = (12 - h + j)*.5, z = hz - ty*s, P = proj(...turnPt([.5 + tx*s/K, hy, z], rot)); return [P[0] - ap[0] - A.dx, P[1] - ap[1] - A.dy, z]; };
+  const o0 = at(0, 0), ex = at(1, 0), ey = at(0, 1), a = ex[0] - o0[0], b = ey[0] - o0[0], c = ex[1] - o0[1], d = ey[1] - o0[1], det = a*d - b*c;
+  const cs = [at(0, 0), at(w, 0), at(0, h), at(w, h)], x0 = Math.floor(Math.min(...cs.map(q => q[0]))) - 1, x1 = Math.ceil(Math.max(...cs.map(q => q[0]))) + 1, y0 = Math.floor(Math.min(...cs.map(q => q[1]))) - 1, y1 = Math.ceil(Math.max(...cs.map(q => q[1]))) + 1;
+  const W = x1 - x0, H = y1 - y0, pix = new Int16Array(W*H), zAt = (j) => hz - (12 - h + j)*.5*s;
+  for (let py = 0; py < H; py++) for (let px = 0; px < W; px++){ const n = new Map(); let k = 0;
+    for (let sy = 0; sy < 3; sy++) for (let sx = 0; sx < 3; sx++){ const X = x0 + px + (sx + .5)/3 - o0[0], Y = y0 + py + (sy + .5)/3 - o0[1], i = Math.floor((d*X - b*Y)/det), j = Math.floor((a*Y - c*X)/det);
+      if (i < 0 || j < 0 || i >= w || j >= h || zAt(j + 1) < cut) continue; const v = hd.px.charCodeAt(j*w + i) - 48; if (!v) continue; k++; n.set(v, (n.get(v) || 0) + 1); }
+    if (k >= 5){ let best = 0, bn = 0; for (const [v, m] of n) if (m > bn){ best = v; bn = m; } pix[py*W + px] = best; } }
+  const on = (px, py) => px >= 0 && py >= 0 && px < W && py < H && pix[py*W + px] > 0;
+  const X0 = Math.min(0, x0 - 4), Y0 = Math.min(0, y0 - 2), X1 = Math.max(A.cv.width, x1 + 5), Y1 = Math.max(A.cv.height, y1 + 6), cv = canvasOf(X1 - X0, Y1 - Y0), g = cv.getContext('2d');
+  g.drawImage(A.cv, -X0, -Y0); const sh = rot ? [[-1, 3, .2], [-1, 4, .1]] : [[2, 3, .24], [3, 5, .12], [1, 2, .1]];
+  for (const [sx, sy, al] of sh){ g.fillStyle = `rgba(20,16,34,${al})`; for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) if (on(px, py)) g.fillRect(x0 + px - X0 + sx, y0 + py - Y0 + sy, 1, 1); }
+  const tint = (hex, t) => { const v = parseInt(hex.slice(1), 16), r = v >> 16, gg = (v >> 8) & 255, bb = v & 255, f = t > 0 ? q => Math.round(q + (255 - q)*t) : q => Math.round(q*(1 + t)); return `rgb(${f(r)},${f(gg)},${f(bb)})`; };
+  for (let py = 0; py < H; py++) for (let px = 0; px < W; px++){ const v = pix[py*W + px]; if (!v) continue; const col = hd.pal[v - 1];
+    const low = !on(px, py + 1) && on(px, py - 1) && zAt(Math.floor(((y0 + py - o0[1])*a - c*(x0 + px - o0[0]))/det) + 2) < cut + .5*s;
+    g.fillStyle = low ? '#2a1e18' : !on(px - 1, py) || !on(px, py - 1) ? tint(col, .22) : !on(px + 1, py) || !on(px, py + 1) ? tint(col, -.35) : col; g.fillRect(x0 + px - X0, y0 + py - Y0, 1, 1); }
+  A.cv = cv; A.dx += X0; A.dy += Y0; return A; }
 /* ---------------------------------------------------------------- the standing pieces (front +y; one cell, 0 to 1) */
 const CASE = {ph: 9, top: 25, u: [.16, .84]};
 export const CASE_HEADS = [[.32, .36], [.68, .36], [.5, .38], [.32, .64], [.68, .64], [.5, .62]];
@@ -115,7 +140,7 @@ function glassOver(q, X, Y){ const [a, b] = CASE.u, p = CASE.ph, t = CASE.top;
 /* a wall piece: kind board, roundel, plaque, great; side T or G (the far wall, the gallery's front) or L (the west wall) */
 export function wallArt(kind, look, side, o){ o = o || {}; const rot = side === 'L' ? 1 : 0, key = ['w', kind, look, rot, o.tier || '', o.taken ? 1 : 0].join('|'); let A = CACHE.get(key); if (A) return A;
   if (spent > BUDGET.ms && !o.force) return null; const t0 = now(), B = wallSolids(kind, look, o), cz = (B.top || 0)/2;
-  A = compose(B.solids, turnPt([.5, 0, cz], rot), {rot, wall: side === 'L' ? 'L' : 'T'}); A.head = headOffset(B.head, [.5, 0, cz], rot); spent += now() - t0; CACHE.set(key, A); return A; }
+  A = compose(B.solids, turnPt([.5, 0, cz], rot), {rot, wall: side === 'L' ? 'L' : 'T'}); if (B.bmp) layHead(A, B, rot, [.5, 0, cz]); A.head = headOffset(B.head, [.5, 0, cz], rot); spent += now() - t0; CACHE.set(key, A); return A; }
 const headOffset = (h, an, rot) => { const a = proj(...turnPt(h, rot)), b = proj(...turnPt(an, rot)); return [a[0] - b[0], a[1] - b[1]]; };
 /* a standing piece, its anchor the cell's middle on the floor */
 export function standArt(kind, looks, rot, o){ o = o || {}; const key = ['s', kind, looks.join(','), rot | 0, o.n || 0, (o.taken || []).join('')].join('|'); let A = CACHE.get(key); if (A) return A;
@@ -131,10 +156,10 @@ export const faceFor = (x, aisleX) => aisleX != null && x < aisleX ? 1 : 0;
 const SAMPLE = ['hunt:wolf', 'fam:troll', 'gravecaller', 'hunt:elk', 'fam:demon', 'laurel', 'beast:gryphon', 'giant:root'];
 const sample = (v, n) => Array.from({length: n}, (_, i) => SAMPLE[(v + i) % SAMPLE.length]);
 export const TROPHY_MODELS = {
-  trophyboard: v => ({w: 1, h: 1, solids: wallSolids('board', sample(v, 1)[0]).solids, noShadow: true}),
-  trophyroundel: v => ({w: 1, h: 1, solids: wallSolids('roundel', sample(v, 1)[0]).solids, noShadow: true}),
-  trophyplaque: v => ({w: 1, h: 1, solids: wallSolids('plaque', sample(v, 1)[0]).solids, noShadow: true}),
-  trophygreat: v => ({w: 1, h: 1, solids: wallSolids('great', ['beast:dragon', 'beast:gryphon', 'giant:ash'][v % 3], {tier: ['great', 'elder', 'lesser'][v % 3]}).solids, noShadow: true}),
+  trophyboard: v => ({w: 1, h: 1, solids: wallSolids('board', sample(v, 1)[0], {solid: true}).solids, noShadow: true}),
+  trophyroundel: v => ({w: 1, h: 1, solids: wallSolids('roundel', sample(v, 1)[0], {solid: true}).solids, noShadow: true}),
+  trophyplaque: v => ({w: 1, h: 1, solids: wallSolids('plaque', sample(v, 1)[0], {solid: true}).solids, noShadow: true}),
+  trophygreat: v => ({w: 1, h: 1, solids: wallSolids('great', ['beast:dragon', 'beast:gryphon', 'giant:ash'][v % 3], {tier: ['great', 'elder', 'lesser'][v % 3], solid: true}).solids, noShadow: true}),
   trophycase: v => ({w: 1, h: 1, solids: standSolids('case', sample(v, 6)).solids}),
   trophystand: v => ({w: 1, h: 1, solids: standSolids('stand', sample(v, 3)).solids}),
   shardcase: v => ({w: 1, h: 1, solids: standSolids('shards', [], {n: 4 + v*2}).solids}),
