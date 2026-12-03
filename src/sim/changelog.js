@@ -4,6 +4,7 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-373', date: '4 Dec', lines: ['Guild flags hang beside their poles, facing you; a dungeon\'s top line shows its level.']},
   {v: 'iq-m5-371', date: '4 Dec', lines: [
     'The Bone Warden room bonus now needs the Bone Warden slain, not just any contract won.']},
   {v: 'iq-m5-370', date: '3 Dec', lines: ['Our heroes join the wall; a new gate lodge and night rounds; lane banners turned; new paladin icons.']},

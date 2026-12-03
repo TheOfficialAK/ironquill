@@ -34,8 +34,8 @@ import { text as T, textWidth, wrap, fit, DRAWN, splitLines } from '../gfx/font.
 import { masterLines, nameLines } from './masterline.js';      // the dungeon card's master read whole (iq-m5-289)
 import { cardLines } from './dungeoncard.js';
 /* the strip's top line in a dungeon: its grade and floor, a tap reads the dungeon's card (iq-m5-368) */
-function dunStrip(run){ const fl = run.where && run.where.n ? run.where.n : (run.floorIdx || 0) + 1, gr = roman(run.grade);
-  return {sub: `GRADE ${gr} · FLOOR ${fl}`, subShort: `${gr} · FLOOR ${fl}`, tipObj: {title: String(run.name || 'THE DUNGEON').toUpperCase(), what: cardLines(run).map(L => L.master ? `${run.bossName} (level ${run.level}) waits in its lair.` : L.text).join('. ').replace(/\.\./g, '.'), forWhat: 'The dungeon\'s card in brief: its grade, the floor, the master, any conditions and the weather below.'}}; }      // the dungeon's card in plain words (iq-m5-330c)
+function dunStrip(run){ const fl = run.where && run.where.n ? run.where.n : (run.floorIdx || 0) + 1, gr = roman(run.grade), lv = run.level ? ` · LV ${run.level}` : '';
+  return {sub: `GRADE ${gr}${lv} · FLOOR ${fl}`, subShort: `${gr}${run.level ? ' · ' + run.level : ''} · FLOOR ${fl}`, tipObj: {title: String(run.name || 'THE DUNGEON').toUpperCase(), what: (run.level ? `Level ${run.level}. ` : '') + cardLines(run).map(L => L.master ? `${run.bossName} (level ${run.level}) waits in its lair.` : L.text).join('. ').replace(/\.\./g, '.'), forWhat: 'The dungeon\'s card in brief: its grade and level, the floor, the master, any conditions and the weather below.'}}; }      // the dungeon's card in plain words (iq-m5-330c)
 import { T as TILE } from '../sim/dungeon.js';
 import { CLASSES, heroSheetStats } from '../sim/run.js';
 import { heroLayers } from './world.js';

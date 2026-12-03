@@ -2581,8 +2581,8 @@ export const MODELS = {
     return {w: 1, h: 1, solids: s}; },
   // a banner pole: a standard in the guild's colours, red and gold (v 0), blue (1), green (2), purple (3)
   bannerpole: (v) => { const [m1, m2] = [['red', 'gold'], ['blue', 'cream'], ['green', 'gold'], ['purple', 'gold']][v % 4], r2 = Math.SQRT1_2;
-    const s = [prismN(.5, .5, .18, 0, 4, 'stone', 6), cone(.5, .5, .1, .05, 4, 7, 'iron'), cyl(.5, .5, .035, 4, 72, 'oak'), sph(.5, .5, 74, 2.2, 'gold'), rod([.18, .45, 67], [.82, .45, 67], 1, 'oak')];
-    s.push(box(.2, .43, 38, .8, .46, 66, m1, {cut: [obox([.5, .445, 38], [r2, 0, r2], [0, 1, 0], [-r2, 0, r2], 5.5, 2, 5.5, m1)]}), box(.2, .46, 57, .8, .465, 61, m2, {noLine: true}), rod([.5, .46, 49], [.5, .47, 49], 4.2, m2, {noLine: true}));
+    const s = [prismN(.5, .5, .18, 0, 4, 'stone', 6), cone(.5, .5, .1, .05, 4, 7, 'iron'), cyl(.5, .5, .035, 4, 72, 'oak'), sph(.5, .5, 74, 2.2, 'gold'), rod([.5, .5, 67], [.97, .5, 67], 1, 'oak')];      /* (the cloth hung from a crossbar beside the pole, the pole at its hoist, broad side to the viewer, iq-m5-373) */
+    s.push(box(.53, .49, 38, .95, .52, 66, m1, {cut: [obox([.74, .505, 38], [r2, 0, r2], [0, 1, 0], [-r2, 0, r2], 4, 2, 4, m1)]}), box(.53, .52, 57, .95, .525, 61, m2, {noLine: true}), rod([.74, .52, 49], [.74, .53, 49], 3.2, m2, {noLine: true}));
     return {w: 1, h: 1, solids: s}; },
   // a toll chain across a road (iq-m5-116; the audit: "the toll without a chain"): two stout posts either side of the
   // way, iron-capped, a ring on each, a heavy chain sagging between them in links, a board on the first; v >= 4 along x

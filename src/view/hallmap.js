@@ -425,7 +425,7 @@ export class HallMap {
     { const G0 = this.g, lanes = d.raid ? LANES.filter(([, , w, h]) => Math.max(w, h) >= 20).map(qmx(d).r) : [];
       const along = (type, step, off, side, v) => { for (const [x0, y0, w, h] of lanes){ const horiz = w >= h, len = horiz ? w : h;
         for (let k = off; k < len; k += step){ const x = horiz ? x0 + k : side ? x0 + w : x0 - 1, y = horiz ? (side ? y0 + h : y0 - 1) : y0 + k; put(type, x, y, typeof v === 'function' ? v(horiz) : v); } } };
-      if (G0 && decorOn(G0, 'lanes')) along('bannerpole', 9, 3, 0, horiz => faced(0, horiz ? 1 : 0));      /* (each cloth turned to look down its own lane, iq-m5-370) */
+      if (G0 && decorOn(G0, 'lanes')) along('bannerpole', 9, 3, 0, () => 0);      /* (every cloth faces the viewer, iq-m5-373) */
       if (G0 && decorOn(G0, 'lamps')) along('lamppost', 9, 7, 1, 0);
       if (G0 && decorOn(G0, 'flowers')){ along('flowerbed', 6, 1, 1, 1); for (let k = -4; k <= 7; k += 3) put('flowerbed', gx0 + k, gfront + 1, (k + 8) % 4); }
       if (G0 && decorOn(G0, 'cases') && R.trophy && R.trophy.tier >= 1) for (let k = 0; k < 3; k++) byWall('trophy', 'counter', k % 2, 20 + k); }
