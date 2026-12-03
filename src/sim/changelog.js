@@ -4,6 +4,8 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-364', date: '3 Dec', lines: [
+    'Raiders no longer come stronger when Alastair stands at the gate.']},
   {v: 'iq-m5-363', date: '3 Dec', lines: [
     'Raids are decided by the heroes on each side; Alastair holds the hall; defenders stand in depth.']},
   {v: 'iq-m5-362', date: '3 Dec', lines: [
