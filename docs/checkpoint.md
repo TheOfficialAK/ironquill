@@ -694,3 +694,5 @@ their tap areas grow, full-width rows 28, rows between 28 and 44 warnings for a 
 5. iq-m5-335: chapter houses redesigned in the Quarter's grey stone and slate with each city's touch, furnished rooms (hall and high table, bunks, strongroom, steward's office, chapel nook, stable yard), their own people, growing in three stages by rank, raised by stages.
 6. Alastair in battle. 7. U1, then pause and review usage with the user.
 Phones: the iPhone 16 Pro and 16 Pro Max screen faults block a deploy.
+
+- Pending (3 Dec): a Hrimgard longhouse patron leaving by the door can end up inside a candelabra/lamp near (75-77, 61), seen once by the furniture sweep before its clock was pinned (view/citymap.js leaving). Ultra-light fix when the user says build.
