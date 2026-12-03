@@ -24,7 +24,7 @@ export function commBlocks(h, g, x, w, save, o){
     B.push({h: ht + 3, row: true, draw: by => {
       g.fillStyle = c.pinned ? '#2a2418' : '#1f1c25'; g.fillRect(x + 8, by, w - 16, ht); g.fillStyle = c.choose ? GREEN : c.pinned ? GOLD : NOTE; g.fillRect(x + 8, by, 3, ht);
       let yy = by + 3; tl.forEach(l => { T(g, l, x + 15, yy, c.pinned ? GOLD : CREAM); yy += 10; }); wl.forEach(l => { T(g, l, x + 15, yy, DIM); yy += 10; });
-      sl.forEach(l => { T(g, l, x + 15, yy, c.choose ? GREEN : NOTE); yy += 10; }); h.tipHit(x + 8, by, w - 20 - pw, yy - by, c.pinned ? 'commPin' : 'commissions');
+      sl.forEach(l => { T(g, l, x + 15, yy, c.choose ? GREEN : NOTE); yy += 10; }); h.tipHit(x + 8, by, w - 20 - pw, yy - by, c.pinned ? 'commPin' : 'comm:' + c.kind);
       if (lab){ const bx = x + w - 12 - pw; nine(g, 'plate', bx, by + 3, pw, 15, 4); T(g, lab, bx + pw/2, by + 7, c.pinned ? GOLD : DIM, 'center');
         h.hits.push({x: bx, y: by + 3, w: pw, h: 15, fn: () => { pinComm(G, c.id); save && save(); }, tip: 'commPin'}); h.tallLast && h.tallLast(); }
       if (c.choose) c.choices.forEach((cw, i) => { const bw = w - 30, oy = yy + 1 + Math.round((RP - 17)/2); nine(g, 'plate', x + 15, oy, bw, 15, 4); T(g, fit(cw.toUpperCase(), bw - 8), x + 15 + bw/2, oy + 4, GOLD, 'center');
