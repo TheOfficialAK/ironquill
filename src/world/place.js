@@ -14,7 +14,7 @@ import { REASONS } from './rules.js';
    course (0 to 7) turning with the stone, never the same twice running, its turn by side */
 const rh = (x, y, k) => { let h = Math.imul(x + 41, 374761393) ^ Math.imul(y + 23, 668265263) ^ Math.imul(k + 5, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 0; };
 export const RUN_RING = {
-  fence: (x, y, vert, i, prev, next) => 128 | (vert ? 4 : 0) | (!prev || i % 3 === 0 ? 8 : 0) | (!next ? 16 : 0) | ((rh(x, y, 1) % 4) << 5),
+  fence: (x, y, vert, i, prev, next) => 4096 | (vert ? 1 << 10 : 0) | 128 | (vert ? 4 : 0) | (!prev || i % 3 === 0 ? 8 : 0) | (!next ? 16 : 0) | ((rh(x, y, 1) % 4) << 5),      /* (faced, iq-m5-360: a bare 128+ read as turned on every side) */
   wall_lo: (x, y, vert, i) => 4096 | (vert ? 1 << 10 : 0) | ((i*3 + rh(x, y, 2) % 2) % 8)};
 
 
