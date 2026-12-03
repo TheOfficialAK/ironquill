@@ -195,7 +195,8 @@ import { wornLine, gearHold, readyWord, heldByGear } from '../sim/wear.js';     
 import { heardLegends, legendLine } from '../sim/legends.js';
 import { drawTipCard } from './tipcard.js';
 import { effectsOf, drawFx, FX_SIZE, fxListTip, FX_TIPS } from './heroeffects.js';
-addTips(FX_TIPS);      /* every effect on the party panel its tip (fx:<kind>) */
+import { OBJ_TIPS, COMM_TIPS } from './objtips.js';
+addTips(FX_TIPS); addTips(OBJ_TIPS); addTips(COMM_TIPS);      /* every effect on the party panel its tip (fx:<kind>) */
 import { drawCardOpen, cardRows, RAMP, drawFrame } from './itemcard.js';
 import { readFor, MAIN_WORD, pctWord, swornOf, bestForAll, levelFor } from '../sim/itemread.js';
 import { SLOT_CHIPS, chipOf, chipCounts, stashGroups, upgradesWaiting, upgradeFor, first, forgeGroups, forgeList, pieceKey, anvilWords, jobName, WHO_CHIPS, whoOf, whoCounts } from './gearlists.js';      /* THE STASH and THE FORGE made clear (iq-m5-334s) */
@@ -1095,7 +1096,7 @@ export class Hud {
     if (P) for (const o of P.objectives){ const O = OBJECTIVES[o.id], rw = o.reward === 'rush' ? 'Reward: 40% of the build done at once' : `Reward: ${PERKS[P.room] || 'a lasting boon for the room'}`, st = o.done ? 'DONE' : o.accepted ? 'ACCEPTED' : null;
       const bw0 = textWidth(st || 'ACCEPT') + 12, OL = wrap(O.text, w - 34 - bw0), RL = wrap(rw, w - 34 - bw0), PG = objectiveProgress(o), PL = PG ? wrap(PG.text, w - 34 - bw0) : [], oh = Math.max(RH - 2, (OL.length + RL.length + PL.length)*10 + 6 + (PG ? 5 : 0));
       B.push({h: oh + 3, row: true, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by, w - 16, oh); g.fillStyle = o.done ? GREEN : o.accepted ? GOLD : '#3a3448'; g.fillRect(x + 8, by, 3, oh);
-        OL.forEach((l, i) => T(g, l, x + 15, by + 3 + i*10, o.done ? GREEN : CREAM)); RL.forEach((l, i) => T(g, l, x + 15, by + 3 + (OL.length + i)*10, FAINT)); objBar(g, PG, PL, x + 15, by + 3 + (OL.length + RL.length)*10, w - 34 - bw0); this.tipHit(x + 8, by, w - 24 - bw0, oh, 'objectives');
+        OL.forEach((l, i) => T(g, l, x + 15, by + 3 + i*10, o.done ? GREEN : CREAM)); RL.forEach((l, i) => T(g, l, x + 15, by + 3 + (OL.length + i)*10, FAINT)); objBar(g, PG, PL, x + 15, by + 3 + (OL.length + RL.length)*10, w - 34 - bw0); this.tipHit(x + 8, by, w - 24 - bw0, oh, 'obj:' + o.id);
         if (st) T(g, st, x + w - 14, by + 3, o.done ? GREEN : GOLD, 'right');
         else { chip(this, g, x + w - 12 - bw0, by + Math.round((oh - 14)/2), 'ACCEPT', () => { o.accepted = true; save(); this.note = {text: 'The Steward will work towards it.', t: 0}; }); this.withTip('objectives'); this.tallLast(); } }}); }
     // the queue, compact, and what the Steward builds next
@@ -1162,7 +1163,7 @@ export class Hud {
       for (const o of P.objectives){ const O = OBJECTIVES[o.id], rw = o.reward === 'rush' ? 'Reward: 40% of the build done at once' : `Reward: ${PERKS[P.room] || 'a lasting boon for the room'}`, st = o.done ? 'DONE' : o.accepted ? 'ACCEPTED' : 'ACCEPT';
         const sw = textWidth(st) + 12, OL = wrap(O.text, w - 34 - sw), RL = wrap(rw, w - 34 - sw), PG = objectiveProgress(o), PL = PG ? wrap(PG.text, w - 34 - sw) : [], oh = (OL.length + RL.length + PL.length)*10 + 6 + (PG ? 5 : 0);
         g.fillStyle = '#1c1924'; g.fillRect(x + 8, ly, w - 16, oh); g.fillStyle = o.done ? GREEN : o.accepted ? GOLD : '#3a3448'; g.fillRect(x + 8, ly, 3, oh);
-        OL.forEach((l, i) => T(g, l, x + 15, ly + 3 + i*10, o.done ? GREEN : CREAM)); RL.forEach((l, i) => T(g, l, x + 15, ly + 3 + (OL.length + i)*10, FAINT)); objBar(g, PG, PL, x + 15, ly + 3 + (OL.length + RL.length)*10, w - 34 - sw); this.tipHit(x + 8, ly, w - 24 - sw, oh, 'objectives');
+        OL.forEach((l, i) => T(g, l, x + 15, ly + 3 + i*10, o.done ? GREEN : CREAM)); RL.forEach((l, i) => T(g, l, x + 15, ly + 3 + (OL.length + i)*10, FAINT)); objBar(g, PG, PL, x + 15, ly + 3 + (OL.length + RL.length)*10, w - 34 - sw); this.tipHit(x + 8, ly, w - 24 - sw, oh, 'obj:' + o.id);
         if (o.done || o.accepted) T(g, st, x + w - 14, ly + 3, o.done ? GREEN : GOLD, 'right');
         else { chip(this, g, x + w - 12 - sw, ly + Math.round((oh - 14)/2), 'ACCEPT', () => { o.accepted = true; save(); this.note = {text: 'The Steward will work towards it.', t: 0}; }); this.withTip('objectives'); }
         ly += oh + 3; }
