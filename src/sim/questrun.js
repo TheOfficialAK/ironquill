@@ -140,7 +140,7 @@ function next(run, heroes, A, b, o, Q){
 }
 function freed(run, heroes, A, b, o, Q, h){
   o.state = 'open'; run.qd.freed = true; const C = run.qnpc; if (o.blocked){ run.d.block[Math.floor(o.y)*run.d.W + Math.floor(o.x)] = 0; o.blocked = false; }
-  if (C){ C.st = 'follow'; A.say(C, run.qr.pick(THANKS)); }
+  if (C){ C.st = 'follow'; A.say(C, run.qr.pick(THANKS)); const RE = ['You are safe now. Stay close.', 'Easy. We have you.', 'Up you get. Behind us.']; (run.tqq || (run.tqq = [])).push({t: run.t + 2.4, id: h.id, line: RE[Math.floor(run.t*7) % RE.length]}); }      /* the rescuer answers (iq-m5-362, cosmetic) */
   A.log(`${Q.npc.name} is free, and stays close behind the party.`, 'gold'); A.earn(3); A.mood('cache', h); run.events.push({type: 'quest', ph: 'open', kind: 'rescue'});
   b.ph = 'after'; b.t = 0;
 }
@@ -163,6 +163,7 @@ function escortStep(run, heroes, A, b, o, Q){
 /* ---------------------------------------------------------------- every tick: the captive or escort with the party */
 export function questTick(run, heroes, fighting, A){
   const C = run.qnpc, Q = run.quest; if (!Q) return;
+  if (run.tqq && run.tqq.length && run.tqq[0].t <= run.t){ const q = run.tqq.shift(), h = heroes.find(x => x.id === q.id); if (h && !h.downed) A.say(h, q.line); }
   if (Q.kind === 'lair' && run.engaging && !run.qd.taunt && run.d.lastFloor && Q.boss){ run.qd.taunt = true; A.log(`${Q.boss.name}: "${Q.boss.say || 'You should not have come.'}"`, 'warn'); }
   if (!C || C.st === 'caged') return;
   if (fighting && !run.qd.inFight){ run.qd.inFight = true; run.qd.guarded = {}; }

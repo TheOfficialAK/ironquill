@@ -83,6 +83,9 @@ const LINES = {
   brawl: ['You again. Come on, then.', 'This hall is ours. Out.', 'We owe you one. Here it is.'],
   again: ['You again! Still breathing, then.', 'Small world down here.', 'Any luck?', 'Same way down, it seems.'],
   boss: ['We waited for you. In together?', 'It is in there. Shall we?', 'Better with two parties. After you.'],
+  hail: ['Well met.', 'Easy. We mean no harm.', 'Who goes there?', 'Hold. Friend or foe?'],
+  reply: {help: ['Gladly. Stay close.', 'Fair enough. Together, then.'], trade: ['Show us what you have.', 'Let us see it.'], ask: ['Easy now. Let us look at them.', 'Hold still, we have bandages.'],
+    nod: ['Good hunting to you.', 'And you. Watch yourselves.'], race: ['Not if we get there first.', 'We will see about that.'], turn: ['Try it.', 'Steel it is, then.'], boss: ['Together, then.', 'After you.']},
   thanks: ['Thank you. We owe you.', 'We will not forget it.', 'Bless you.'], curse: ['Curse it!', 'Next time.', 'Fine. Keep it.'], beg: ['Enough! Enough. Take it.', 'We yield!', 'All right, all right!']};
 
 /* ---------------------------------------------------------------- on the run */
@@ -109,6 +112,7 @@ export function meetFloor(run, A){ const M = run.meet; if (!M) return;
 export function meetTick(run, heroes, fighting, A){
   const M = run.meet; if (!M || M.done) return; const O = M.O, dt = Math.max(0, run.t - O.lastT); O.lastT = run.t;
   const held = fighting && joinFight(run, M, A, dt);      // the Company's fight close by: joined, or stood off from (iq-m5-200)
+  if (M.reply && run.t >= M.reply.t){ const L = A.lead(); if (L && !L.downed) A.bubble(L, M.reply.line, 2.4); M.reply = null; }
   if (M.mode) modeStep(run, M, A, heroes, fighting, dt);
   else if (held) {}
   else if (O.phase === 'here') onWork(run, M, A, dt);
@@ -147,7 +151,9 @@ function begin(run, M, A, heroes, s0){
     if (M.temper === 'cutthroat' && !M.beaten && !M.robbed){ turnOn(run, M, A, s0, false); return; }
     const nAgain = M.meets.filter(q => q.k === 'again').length; if (nAgain <= MEET.againLog) A.log(`The party crosses paths with ${M.they} again.`);
     A.bubble(s0, run.mtr.pick(LINES.again), 2.6); s0.anim.work = 'wave'; M.mode = {k: 'talk', t: 0, dur: 1.6, what: 'again'}; return; }
-  const k = M.kind;
+  const k = M.kind, cp = (list, salt) => list[(hashSeed(run.seed >>> 0, 'greet', salt, Math.floor(run.t)) >>> 0) % list.length];      /* a greeting exchange (iq-m5-362; cosmetic, never a stream) */
+  if (L) A.bubble(L, cp(LINES.hail, 'h'), 2.2);
+  M.reply = {t: run.t + 2.6, line: cp(LINES.reply[k] || LINES.reply.nod, 'r')};
   A.log({help: `They meet ${callIt(M)}, who offer${M.plural ? '' : 's'} to clear this level together.`, trade: `They meet ${callIt(M)}, who want${M.plural ? '' : 's'} to trade.`, ask: `They find ${callIt(M)}: one of them is hurt, and they ask for help.`,
     nod: `They pass ${callIt(M)}. A nod, and they keep their distance.`, race: `They meet ${callIt(M)}, and it turns into a race for the loot.`, turn: `They meet ${callIt(M)}, and ${M.plural ? 'they turn' : 'it turns'} on the party!`}[k], k === 'turn' || k === 'race' ? 'bad' : k === 'nod' ? '' : 'gold');
   if (k === 'turn'){ turnOn(run, M, A, s0, false); return; }

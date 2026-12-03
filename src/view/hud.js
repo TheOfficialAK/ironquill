@@ -2868,15 +2868,19 @@ export class Hud {
     panel(g, 4, partyY, W - 8, panH, textWidth(who) <= W - 40 ? who : sid === 'beyond_beasthunt' ? 'THE HUNTERS' : who);
     const colw = Math.floor((W - 20) / cols), nm = h => cols > 2 ? h.name.split(' ')[0] : h.name;      // (five or six: three to a row)
     // a great beast's or a giant's fight: HUNTERS, TOP 5 (harm to it) and HEALERS, read live from its own tally (iq-m5-357, view only)
-    const BT = run.bt && run.bt.dealt ? run.bt : null, btab = BT ? this.btTab || 'hunters' : 'hunters';
-    if (BT){ let tx = W - 10; for (const [k, t] of [['healers', 'HEALERS'], ['top', 'TOP 5'], ['hunters', 'HUNTERS']]){ const tw = textWidth(t); tx -= tw;
-        T(g, t, tx, partyY + 2, btab === k ? GOLD : FAINT); this.hits.push({x: tx - 4, y: partyY - 10, w: tw + 8, h: 24, fn: () => { this.btTab = k; }}); tx -= 10; } }
-    if (btab !== 'hunters'){ const tally = btab === 'top' ? BT.dealt : BT.healed || {}, all = Object.values(BT.dealt).reduce((a, v) => a + v, 0) || 1;
-      const rows = Object.entries(tally).map(([id, n]) => [run.heroes.find(q => q.id === +id), n]).filter(([h, n]) => h && !h.emeritus && n > 0).sort((a, b) => b[1] - a[1]).slice(0, btab === 'top' ? 5 : 3);
-      if (!rows.length) T(g, btab === 'top' ? 'Nobody has hurt it yet.' : 'Nobody has healed yet.', 12, partyY + 16, DIM);
-      rows.forEach(([h, n], i) => { const y = partyY + 16 + i*13, gt = h.guild && !this.guild.heroes[h.name] ? ` (${h.guild.name || h.guild})` : '';
-        T(g, fit(`${i + 1}. ${h.name}${gt}`, W - 90), 12, y, i ? CREAM : GOLD); T(g, btab === 'top' ? `${whole(n)}  ${Math.round(n/all*100)}%` : whole(n), W - 12, y, btab === 'top' ? '#ff9a8a' : GREEN, 'right'); }); }
-    else run.heroes.forEach((h, i) => { const x = 10 + (i % cols)*colw, y = partyY + 8 + Math.floor(i / cols)*24, bw = colw - 34;
+    // a great beast's or a giant's fight: a small table under the header, TOP 5 DAMAGE and BEST HEALERS (iq-m5-362, view only)
+    const BT = run.bt && run.bt.dealt ? run.bt : null;
+    if (BT){ const pick = (t, n) => Object.entries(t || {}).map(([id, v]) => [run.heroes.find(q => q.id === +id), v]).filter(([h, v]) => h && !h.emeritus && v > 0).sort((a, b) => b[1] - a[1]).slice(0, n);
+      const top = pick(BT.dealt, 5), heal = pick(BT.healed, 3), tw = 118, tx = W - tw - 4, ty = this.headerB + 4, th = 26 + (Math.max(1, top.length) + Math.max(1, heal.length))*10;
+      g.fillStyle = 'rgba(12,10,18,.72)'; g.fillRect(tx, ty, tw, th);
+      const tag = h => h.guild && !this.guild.heroes[h.name] ? '*' : '';
+      let yy = ty + 3; T(g, 'TOP 5 DAMAGE', tx + 4, yy, GOLD); yy += 11;
+      if (!top.length){ T(g, 'None yet', tx + 4, yy, FAINT); yy += 10; }
+      top.forEach(([h, v], i) => { T(g, fit(`${i + 1}. ${h.name.split(' ')[0]}${tag(h)}`, tw - 40), tx + 4, yy, CREAM); T(g, whole(v), tx + tw - 4, yy, '#ff9a8a', 'right'); yy += 10; });
+      T(g, 'BEST HEALERS', tx + 4, yy + 1, GOLD); yy += 12;
+      if (!heal.length) T(g, 'None yet', tx + 4, yy, FAINT);
+      heal.forEach(([h, v], i) => { T(g, fit(`${i + 1}. ${h.name.split(' ')[0]}${tag(h)}`, tw - 40), tx + 4, yy, CREAM); T(g, whole(v), tx + tw - 4, yy, GREEN, 'right'); yy += 10; }); }
+    run.heroes.forEach((h, i) => { const x = 10 + (i % cols)*colw, y = partyY + 8 + Math.floor(i / cols)*24, bw = colw - 34;
       blit(g, 'sslot', x, y); drawPortrait(g, heroLayers(h), x + 1, y + 1, 2);      // the head at twice its size (iq-m5-082)
       if (h.downed){ g.fillStyle = 'rgba(18,16,24,.65)'; g.fillRect(x + 1, y + 1, 16, 16); }
       const lvT = cols > 2 ? (h.downed ? '' : String(h.lv)) : h.downed ? 'DOWN' : 'Lv ' + h.lv, room = bw - (lvT ? textWidth(lvT) + 3 : 0), showLv = textWidth(nm(h)) <= room;      /* a long name keeps its whole width and the level gives way (iq-m5-290) */
@@ -3616,11 +3620,8 @@ export class Hud {
     for (let r = 0; r < d.H; r++) for (let c = 0; c < d.W; c++){ const i = r*d.W + c, t = d.tiles[i]; if (!t || !run.explored[i]) continue;
       const [x, y] = P(c, r); g.fillStyle = t === TILE.WATER ? '#4a7ab0' : t === TILE.STAIRS ? '#f2c55e' : t === TILE.GATE ? '#7a8290' : t === TILE.SEAL ? '#b08a5a' : run.visible[i] ? '#b8b0cc' : '#7a7394'; g.fillRect(x, y, Math.max(2, Math.round(k*1.2)), Math.max(1, Math.round(k*.6))); }
     const dot = (x0, y0, col) => { const [x, y] = P(x0, y0); g.fillStyle = '#121018'; g.fillRect(x - 2, y - 1, 4, 3); g.fillStyle = col; g.fillRect(x - 1, y, 2, 1); };
-    for (const f of run.foes) if (f.alive && run.visible[Math.floor(f.y)*d.W + Math.floor(f.x)] && waitShown(run, f)) dot(f.x, f.y, f.boss ? '#ff4040' : RED);      /* (a waiting foe only once the party truly sees it, iq-m5-281) */
-    { const SP = fmSpied(run); if (SP && SP.size) for (const f of run.foes) if (f.alive && f.kind !== 'cage' && !run.visible[Math.floor(f.y)*d.W + Math.floor(f.x)] && SP.has(d.roomOf[Math.floor(f.y)*d.W + Math.floor(f.x)])){ const [qx, qy] = P(f.x, f.y); if (Math.abs(qx - ox) <= bw/2 - 2 && qy >= oy + 1 && qy <= oy + bh - 1) dot(f.x, f.y, '#f0b060'); } }      /* Mira scouting ahead: the next room's foes (sim/founders.js) */
-    const seen = (x, y) => run.explored[Math.floor(y)*d.W + Math.floor(x)];   /* nothing marked on ground not yet seen (iq-m5-361) */
-    for (const dr of run.drops) if (!dr.taken && seen(dr.x, dr.y)) dot(dr.x, dr.y, RCOL[dr.rar]);
-    for (const h of run.heroes) if (!h.downed && seen(h.x, h.y)) dot(h.x, h.y, GOLD);
+    const seen = (x, y) => run.explored[Math.floor(y)*d.W + Math.floor(x)];   /* only the explored ground and the Company (iq-m5-362) */
+    for (const h of run.heroes) if (!h.downed && !h.ally && seen(h.x, h.y)) dot(h.x, h.y, GOLD);
   }
 
   results(g, run, W, H){
