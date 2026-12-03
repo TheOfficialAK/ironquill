@@ -5,6 +5,8 @@
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
   {v: 'iq-m5-373', date: '4 Dec', lines: ['Guild flags hang beside their poles, facing you; a dungeon\'s top line shows its level.']},
+  {v: 'iq-m5-372', date: '4 Dec', lines: [
+    'The Bone Warden room challenge is now Slay a dungeon\'s master: met by any dungeon cleared.']},
   {v: 'iq-m5-371', date: '4 Dec', lines: [
     'The Bone Warden room bonus now needs the Bone Warden slain, not just any contract won.']},
   {v: 'iq-m5-370', date: '3 Dec', lines: ['Our heroes join the wall; a new gate lodge and night rounds; lane banners turned; new paladin icons.']},
