@@ -90,7 +90,7 @@ export async function g5(o){
     const a = RN.resolveRaid(JSON.parse(JSON.stringify(inp))), b = RN.resolveRaid(JSON.parse(JSON.stringify(inp)));
     if (JSON.stringify(a.result) !== JSON.stringify(b.result)) err('A raid with the Steward\'s party does not replay the same.', 'src/sim/run.js');
     const ws = a.heroes.filter(h => h.warden); down += ws.filter(h => h.downed || !h.alive).length; back += ws.filter(h => h.safe).length;
-    if (a.result.downed.some(n => W.some(w => w.name === n))) err('A warden is settled as a downed defender.', 'src/sim/run.js'); }
+    /* iq-m5-363: wardens fight like anyone and may be downed */ }
   if (back) err(`The Steward's party fell back ${back} times in ${N} raids (they fight like anyone since iq-m5-363).`, 'src/sim/run.js');
   if (TP && !(TP.TIPS || {}).members) err('No tip for the rankings\' MEMBERS column.', 'src/view/tips.js');
   for (const k of ['ward_after', 'great_guilds']) if (!(TB.TOPICS.find(T => T.id === k) || {}).say) err(`No talk for ${k}.`, 'src/sim/talkbank.js');
