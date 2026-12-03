@@ -3618,8 +3618,9 @@ export class Hud {
     const dot = (x0, y0, col) => { const [x, y] = P(x0, y0); g.fillStyle = '#121018'; g.fillRect(x - 2, y - 1, 4, 3); g.fillStyle = col; g.fillRect(x - 1, y, 2, 1); };
     for (const f of run.foes) if (f.alive && run.visible[Math.floor(f.y)*d.W + Math.floor(f.x)] && waitShown(run, f)) dot(f.x, f.y, f.boss ? '#ff4040' : RED);      /* (a waiting foe only once the party truly sees it, iq-m5-281) */
     { const SP = fmSpied(run); if (SP && SP.size) for (const f of run.foes) if (f.alive && f.kind !== 'cage' && !run.visible[Math.floor(f.y)*d.W + Math.floor(f.x)] && SP.has(d.roomOf[Math.floor(f.y)*d.W + Math.floor(f.x)])){ const [qx, qy] = P(f.x, f.y); if (Math.abs(qx - ox) <= bw/2 - 2 && qy >= oy + 1 && qy <= oy + bh - 1) dot(f.x, f.y, '#f0b060'); } }      /* Mira scouting ahead: the next room's foes (sim/founders.js) */
-    for (const dr of run.drops) if (!dr.taken) dot(dr.x, dr.y, RCOL[dr.rar]);
-    for (const h of run.heroes) if (!h.downed) dot(h.x, h.y, GOLD);
+    const seen = (x, y) => run.explored[Math.floor(y)*d.W + Math.floor(x)];   /* nothing marked on ground not yet seen (iq-m5-361) */
+    for (const dr of run.drops) if (!dr.taken && seen(dr.x, dr.y)) dot(dr.x, dr.y, RCOL[dr.rar]);
+    for (const h of run.heroes) if (!h.downed && seen(h.x, h.y)) dot(h.x, h.y, GOLD);
   }
 
   results(g, run, W, H){
