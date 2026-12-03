@@ -49,11 +49,14 @@ async function surfaces(quick){
         const d = L.d; out.push({surface: 'towns', key: `${P.name} (${P.kind})`, props: d.props, sky: i => !!d.sky[i], W: d.W, models: (L.objs || []).concat(L.r3 || []), woods: P.kind === 'camp' || P.kind === 'fair'}); } }
     finally { for (const p of extra){ const i = W.PLACES.indexOf(p); if (i >= 0) W.PLACES.splice(i, 1); } } }
   // ---- the Guild Quarter
+  // the hand-drawn stage pieces laid on the grounds (view/guildlivery.js quarterStage: the gate's shields, the mast, bunting): each
+  // says how it stands with depth (p.depth), else it is a sticker (iq-m5-365: the gate's shields were flat)
+  const GL = await imp('src/view/guildlivery.js'), hmStage = (HV, g) => { try { return GL.quarterStage(HV, Object.assign({heraldry: {div: 'plain', em: 'crown'}}, g)) || []; } catch (e){ return [{err: e.message}]; } };
   { const HM = await imp('src/view/hallmap.js'), H = await imp('src/sim/hall.js'), ids = Object.keys(H.ROOMS);
     for (const rank of quick ? ['F', 'B'] : ['F', 'C', 'S']) for (const t of quick ? [0, 2, 5] : [0, 1, 2, 3, 4, 5]){ const rooms = {}; ids.forEach((id, k) => rooms[id] = Math.min(H.maxTier ? H.maxTier(id) : 3, Math.floor(t*(k % 3 === 0 ? 1 : .8)))); rooms.vault = Math.min(5, t);
       const g = {rooms, realm: {rank}, rank, heroes: {}, clock: 5000, relics: {owned: ['crown', 'horn'], shown: ['crown', 'horn']}, trophies: [], vault: {trophies: []}, project: t === 2 ? {room: ids.find(id => !rooms[id]) || null} : null};
       const HV = new HM.HallMap(); HV.sync(g, new Set()); const d = HV.L.d;
-      out.push({surface: 'quarter', key: `the Guild Quarter at rank ${rank}, condition ${HV.L.cond}`, props: d.props, sky: i => !!d.sky[i], W: d.W, models: (HV.objs || []).concat(HV.r3 || [])}); } }
+      out.push({surface: 'quarter', key: `the Guild Quarter at rank ${rank}, condition ${HV.L.cond}`, props: d.props, sky: i => !!d.sky[i], W: d.W, models: (HV.objs || []).concat(HV.r3 || []), stage: hmStage(HV, g)}); } }
   // ---- dungeons
   { const DG = await imp('src/sim/dungeon.js'), RO = await imp('tools/realopts.mjs'), RL = await imp('src/sim/realm.js'), ST = await imp('src/sim/settings.js'), DD = await imp('src/view/dundress.js'), PZ = await imp('src/sim/puzzles.js');
     const by = {}; for (const s of RL.SITES){ if (s.dyn) continue; const w = PZ.placeWhere(s), k = w.set === 'crypt' ? 'crypt (' + w.kind + ')' : w.set; (by[k] = by[k] || []).push(s); }
@@ -88,6 +91,7 @@ function judge(S, K, out, tally){
     const sn = C.spriteOf(p.type), m = META[sn] || META[sn + '_l']; if (!m){ say('error', 'contact', `"${p.type}" is drawn with the sprite "${sn}", which is not in the atlas.`); continue; }
     if (m[3] < LOW_PX){ T.low++; continue; }
     if (!SH.spriteShadows(sn, m[3]).contact) say('error', 'contact', `"${p.type}" (${m[2]}x${m[3]} px) stands with no contact shadow at its base: its lit copy lays none (src/gfx/shade.js DEPTH_KINDS).`, 'src/gfx/shade.js'); }
+  for (const p of S.stage || []){ T.stage = (T.stage || 0) + 1; if (p.err) say('error', 'stage', `its stage pieces would not lay out: ${p.err}`, 'src/view/guildlivery.js'); else if (p.draw && !p.depth) say('error', 'stage', `a hand-drawn stage piece at (${p.x}, ${p.y}) is drawn with no depth (no p.depth: sides, lit edge, cast or contact shadow), a flat sticker.`, 'src/view/guildlivery.js'); }
   for (const o of S.models || []){ if (!o || !o.type) continue; T.models++; const r = K.modelContact(o.type, o.v | 0);
     if (!r.ok && !((C.entry(o.type) || {}).hung)) say('error', 'contact', `the 3D "${o.type}" (look ${o.v | 0}) has no part low enough to lay a contact shadow where it stands${r.why ? ` (${r.why})` : ''}.`, 'src/view/propart.js'); }
 }

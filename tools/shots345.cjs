@@ -28,7 +28,7 @@ const town = (z, o = {}) => `const g = q.guild; g.realm.rank = 'A'; g.rank = 'A'
   q.hud.modal = null; q.hud.open({k: 'town', place: P}); for (let i = 0; i < 240 && !(q.town && q.town.ready && q.town.place === P && q.hud.arriving == null); i++) await wait(250);
   q.town.cam = q.town.L.square.slice(); q.town.cam[1] += 3; await wait(1500); q.zoom(${z}, 'town'); q.setSpeed(1); await wait(${o.wait || 4000}); q.setSpeed(0); await wait(500);`;
 const SHOTS = [
-  ['gate-day', at('gate', 11, 1, {dy: -3})], ['gate-close', at('gate', 11, 1.75, {dy: -2})], ['gate-dusk', at('gate', 19.5, 1.5, {dy: -2})],
+  ['gate-day', at('gate', 11, 1, {dy: -3})], ['gate-close', at('gate', 11, 1.75, {dy: -2})], ['gate-night', at('gate', 22, 2, {dy: -2})], ['gate-dusk', at('gate', 19.5, 1.5, {dy: -2})],
   ['gate-raid', at('gate', 11, 1.75, {dy: -2, raid: true})], ['square-feast', at('court', 16, 1, {dom: 1})], ['square-feast-close', at('court', 16, 1.75, {dom: 1})],
   ['great-close', at('great', 12.6, 1.75, {dy: -3})], ['great-hall', at('great', 12.6, 1, {dy: -2})], ['lanes', at('court', 11, .8, {})],
   ['whole', at('court', 11, .55, {})], ['town', town(1.5)], ['town-close', town(2.25)]];

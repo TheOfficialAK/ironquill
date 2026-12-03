@@ -102,7 +102,7 @@ function canvasOf(key, w, h, paint){ let c = CV.get(key); if (c) return c; if (t
 const OAK = ['#a8784a', '#7e5634', '#583a24', '#3a261c'], IRON = ['#9aa0aa', '#6c727e', '#4a4e5a', '#2c2e3a'], GILT = ['#fbe39a', '#d8a83e', '#9a7228', '#5e4420'];
 /* the guild's flag on its mast (a cloth in its arms, waving a column at a time); torn: slashed through, in rags */
 function mastDraw(x, y, g, torn){ const H = 74, design = heraldryOf(g), cols = guildCols(g).slice(0, 2);
-  return {x, y, dk: .45, draw: (c, sx, sy, now) => { if (!LIV.on) return; const X = Math.round(sx), Y = Math.round(sy) - 4;
+  return {x, y, dk: .45, depth: 'a turned mast: lit and shaded faces, its shadow on the ground', draw: (c, sx, sy, now) => { if (!LIV.on) return; const X = Math.round(sx), Y = Math.round(sy) - 4;
     c.fillStyle = 'rgba(20,16,34,.32)'; c.fillRect(X - 1, Y, 20, 2); c.fillRect(X + 1, Y - 1, 8, 1);      // its shadow on the ground, away from the light
     c.fillStyle = OAK[3]; c.fillRect(X - 3, Y - 3, 7, 4); c.fillStyle = OAK[1]; c.fillRect(X - 3, Y - 4, 6, 2); c.fillStyle = OAK[0]; c.fillRect(X - 3, Y - 4, 2, 1);      // the stepped foot
     for (let z = 4; z < H; z++){ c.fillStyle = OAK[0]; c.fillRect(X - 1, Y - z, 1, 1); c.fillStyle = OAK[1]; c.fillRect(X, Y - z, 1, 1); c.fillStyle = OAK[3]; c.fillRect(X + 1, Y - z, 1, 1); }
@@ -112,17 +112,23 @@ function mastDraw(x, y, g, torn){ const H = 74, design = heraldryOf(g), cols = g
       const hh = FH + 2 - (torn ? Math.min(FH - 2, Math.floor(cut*.7) + ((i*5) % 3)) : 0); c.drawImage(cv, i, 0, 1, hh, X + 2 + i, Y - H + 2 + amp + (torn ? Math.floor(cut*.4) : 0), 1, hh); }
     if (torn){ c.fillStyle = 'rgba(30,20,20,.55)'; for (let k = 0; k < 5; k++) c.fillRect(X + 6 + k*3, Y - H + 4 + (k*5) % 9, 1, 3); LIV_LOG.torn++; }
     LIV_LOG.flag++; }}; }
-/* the arms painted on a heater shield on a gate post, on an oak backing board, an iron rim; hacked: two cuts across, a chip */
-function shieldDraw(x, y, z, g, hacked){ const design = heraldryOf(g), cols = guildCols(g).slice(0, 2), key = 'sh:' + design.div + design.em + cols.join('') + (hacked ? 'h' : '');
-  return {x, y, dk: .55, draw: (c, sx, sy) => { if (!LIV.on) return; const cv = canvasOf(key, 15, 17, p => {
-      p.fillStyle = OAK[3]; p.fillRect(1, 0, 13, 16); p.fillStyle = OAK[1]; p.fillRect(1, 0, 12, 15); p.fillStyle = OAK[0]; p.fillRect(1, 0, 12, 1); p.fillRect(1, 1, 1, 13);      // the board
-      const S = cloth(design, cols, 9, 11, 'hang'); if (S) p.drawImage(S, 2, 2);
-      p.fillStyle = IRON[1]; p.fillRect(2, 2, 11, 1); p.fillStyle = IRON[0]; p.fillRect(2, 2, 5, 1); p.fillStyle = GILT[1]; p.fillRect(7, 1, 1, 1);      // the rim's top and its boss nail
-      if (hacked){ p.fillStyle = 'rgba(36,22,18,.85)'; for (let k = 0; k < 8; k++){ p.fillRect(3 + k, 5 + Math.floor(k*.6), 1, 1); p.fillRect(4 + k, 10 - Math.floor(k*.4), 1, 1); } p.fillStyle = OAK[2]; p.fillRect(10, 11, 2, 2); } });
-    if (!cv) return; c.drawImage(cv, Math.round(sx) - 7, Math.round(sy) - z - 16); LIV_LOG.shield++; if (hacked) LIV_LOG.torn++; }}; }
+/* the arms painted on a heater shield on a gate post, carved into an oak plaque with real thickness (iq-m5-365: it stood as a
+   flat sticker): the board's lit top and left edge, its shaded right side and underside two pixels deep, an iron rim, a
+   cast shadow on the post's stone and a contact shadow where it sits; hacked: two cuts across, a chip */
+function shieldDraw(x, y, z, g, hacked){ const design = heraldryOf(g), cols = guildCols(g).slice(0, 2), key = 'sh2:' + design.div + design.em + cols.join('') + (hacked ? 'h' : '');
+  return {x, y, dk: .55, depth: 'carved plaque: sides, lit edge, cast and contact shadow', draw: (c, sx, sy) => { if (!LIV.on) return; const cv = canvasOf(key, 17, 19, p => {
+      p.fillStyle = OAK[3]; p.fillRect(14, 2, 2, 15); p.fillRect(2, 16, 14, 2); p.fillStyle = OAK[2]; p.fillRect(14, 2, 1, 14); p.fillRect(2, 16, 12, 1);      // its thickness: the shaded right side and underside
+      p.fillStyle = OAK[1]; p.fillRect(1, 1, 13, 15); p.fillStyle = OAK[0]; p.fillRect(1, 1, 13, 1); p.fillRect(1, 2, 1, 14); p.fillStyle = OAK[2]; p.fillRect(13, 2, 1, 14); p.fillRect(2, 15, 12, 1);      // the face, a lit arris top and left, a bevel shade right and below
+      p.fillStyle = OAK[2]; p.fillRect(3, 3, 9, 1); p.fillRect(3, 3, 1, 11);      // the carved recess's shadowed lip
+      const S = cloth(design, cols, 9, 11, 'hang'); if (S) p.drawImage(S, 3, 3);
+      p.fillStyle = IRON[3]; p.fillRect(12, 4, 1, 10); p.fillStyle = IRON[1]; p.fillRect(3, 3, 9, 1); p.fillStyle = IRON[0]; p.fillRect(3, 3, 4, 1); p.fillStyle = GILT[1]; p.fillRect(7, 2, 1, 1); p.fillStyle = GILT[0]; p.fillRect(7, 2, 1, 1);      // the rim, lit on top, dark on its shaded side, the boss nail
+      if (hacked){ p.fillStyle = 'rgba(36,22,18,.85)'; for (let k = 0; k < 8; k++){ p.fillRect(4 + k, 6 + Math.floor(k*.6), 1, 1); p.fillRect(5 + k, 11 - Math.floor(k*.4), 1, 1); } p.fillStyle = OAK[2]; p.fillRect(11, 12, 2, 2); } });
+    if (!cv) return; const X = Math.round(sx) - 8, Y = Math.round(sy) - z - 17;
+    c.fillStyle = 'rgba(20,16,34,.32)'; c.fillRect(X + 3, Y + 3, 15, 16); c.fillStyle = 'rgba(20,16,34,.42)'; c.fillRect(X + 2, Y + 18, 15, 2);      // cast on the post's stone, away from the light, and the contact line under it
+    c.drawImage(cv, X, Y); LIV_LOG.shield++; if (hacked) LIV_LOG.torn++; }}; }
 /* a string of pennants in the two colours between two points of the grounds, swaying a little */
 function buntingDraw(a, b, z, g, ph, own){ const mx = (a[0] + b[0])/2, my = (a[1] + b[1])/2, cols = own || guildCols(g).slice(0, 2), CA = ramp(cols[0]), CB = ramp(cols[1]);
-  return {x: mx, y: my, dk: .6, draw: (c, sx, sy, now) => { if (!LIV.on) return; const P = p => [sx + ((p[0] - mx) - (p[1] - my))*16, sy + ((p[0] - mx) + (p[1] - my))*8 - z];
+  return {x: mx, y: my, dk: .6, depth: 'cloth on a line, its soft shadow on the ground', draw: (c, sx, sy, now) => { if (!LIV.on) return; const P = p => [sx + ((p[0] - mx) - (p[1] - my))*16, sy + ((p[0] - mx) + (p[1] - my))*8 - z];
     const A0 = P(a), B0 = P(b), len = Math.hypot(B0[0] - A0[0], B0[1] - A0[1]), n = Math.max(4, Math.floor(len/6)), sag = Math.min(12, len*.1), at = t => [A0[0] + (B0[0] - A0[0])*t, A0[1] + (B0[1] - A0[1])*t + sag*4*t*(1 - t) + Math.sin(now*1.2 + ph)*t*(1 - t)*2];
     { const G0 = P0 => [P0[0], P0[1] + z]; c.strokeStyle = 'rgba(20,16,34,.16)'; c.lineWidth = 2; c.beginPath(); const a0 = G0(A0), b0 = G0(B0); c.moveTo(a0[0] + 3, a0[1] + 1); c.lineTo(b0[0] + 3, b0[1] + 1); c.stroke(); }      // its soft shadow on the ground below, away from the light
     c.strokeStyle = 'rgba(86,64,44,.9)'; c.lineWidth = 1; c.beginPath(); for (let k = 0; k <= 16; k++){ const [X, Y] = at(k/16); if (k) c.lineTo(X, Y); else c.moveTo(X, Y); } c.stroke();
@@ -131,7 +137,7 @@ function buntingDraw(a, b, z, g, ph, own){ const mx = (a[0] + b[0])/2, my = (a[1
     LIV_LOG.bunting++; }}; }
 /* a bunting pole: a slim painted staff from the ground to the height the strings hang at, a gilt knob, its contact shadow */
 function poleDraw(x, y, z, g, own){ const cols = own || guildCols(g).slice(0, 2), A = ramp(cols[0]), B = ramp(cols[1]);
-  return {x, y, dk: .5, draw: (c, sx, sy) => { if (!LIV.on) return; const X = Math.round(sx), Y = Math.round(sy) - 2;
+  return {x, y, dk: .5, depth: 'a banded pole, lit and shaded, its contact shadow', draw: (c, sx, sy) => { if (!LIV.on) return; const X = Math.round(sx), Y = Math.round(sy) - 2;
     c.fillStyle = 'rgba(20,16,34,.3)'; c.fillRect(X - 1, Y, 6, 2); c.fillRect(X + 2, Y + 1, 5, 1);
     for (let k = 0; k < z + 2; k++){ const band = Math.floor(k/5) % 2 ? B : A; c.fillStyle = band[0]; c.fillRect(X - 1, Y - k, 1, 1); c.fillStyle = band[2]; c.fillRect(X, Y - k, 1, 1); }
     c.fillStyle = GILT[1]; c.fillRect(X - 1, Y - z - 4, 2, 2); c.fillStyle = GILT[0]; c.fillRect(X - 1, Y - z - 4, 1, 1); LIV_LOG.pole = (LIV_LOG.pole || 0) + 1; }}; }
