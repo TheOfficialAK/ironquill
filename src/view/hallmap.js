@@ -406,10 +406,11 @@ export class HallMap {
       { const gaps = []; for (let x = X0; x <= X1; x++) for (let y = Y0; y <= Y1; y++) if (gateAt(x, y)) gaps.push([x, y]); PL.ring({x: X0, y: Y0, w: Y.w, h: Y.h}, 'fence', gaps); base = reach(); }      // (a run of fencing, each length its own, world/place.js RUN_RING)
       /* (iq-m5-358) on the sim's own spots (sim/hallgrid.js): the dummies in one row to the south, the butts down the east
          side with the shooting line before them, the tilt rail along the south, the rack and a bench just inside the gate */
-      const nd = [0, 2, 3, 4, 4, 4][yt], nb = [0, 1, 2, 3, 3, 3][yt];
-      for (let k = 0; k < nd; k++) put('dummy', X0 + 2 + k*2, Y1 - 3, k % 3, {face: 'centre'});
+      const nd = [0, 2, 3, 4, 5, 6][yt], nb = [0, 1, 2, 3, 4, 5][yt];
+      for (let k = 0; k < nd; k++) put('dummy', X0 + 2 + (k % 4)*2, Y1 - 3 - (k >> 2)*2, k % 3, {face: 'centre'});
       for (let k = 0; k < nb; k++)put('target', X1 - 1, Y0 + 2 + k*2, 0, {face: 'centre'});
-      if (yt >= 3) for (let x = X0 + 2; x < X0 + 2 + Math.min(4, Y.w - 4); x++) put('tiltrail', x, Y1 - 1, 0);
+      if (yt >= 3) for (let x = X0 + 2, n = Math.min([0, 0, 0, 4, 6, 7][yt], Y.w - 4), k = 0; k < n; k++) put('tiltrail', x + k, Y1 - 1, k % 2);      /* (iq-m5-359: longer at IV and V, red and gold lengths) */
+      if (yt >= 5) for (const [dx, dy] of [[0, 0], [2, 0], [4, 0], [0, 2], [4, 2], [0, 4], [2, 4], [4, 4]]) put('ropepost', X0 + 2 + dx, Y0 + 1 + dy, 0);      /* (a roped sparring ring in the north-west, iq-m5-359) */
       { const [gx, gy] = gside === 'N' ? [gm - 1, Y0 + 1] : gside === 'S' ? [gm - 1, Y1 - 1] : gside === 'W' ? [X0 + 1, gm - 1] : [X1 - 1, gm - 1], [bx, by] = gside === 'N' || gside === 'S' ? [gm + 2, gy] : [gx, gm + 2];
         put('weaponrack', gx, gy, 1, {face: 'centre'}); put('f_bench', bx, by, 0); if (yt >= 2) put('armourstand', gside === 'N' || gside === 'S' ? gm + 3 : gx, gside === 'N' || gside === 'S' ? gy : gm + 3, 1, {face: 'centre'}); }
       for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++){ held.add(y*W + x); used[y*W + x] = 1; }      // (nothing of the estate's dressing, a tree or a bush, sown inside the drill ground after)

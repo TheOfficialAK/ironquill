@@ -577,8 +577,8 @@ export function buildHall(g, opts){
     for (let y = ringY; y < ringY + ringH; y++) for (let x = ringX; x < ringX + ringW; x++) fk[at(x, y)] = FK.sand;
     /* (iq-m5-358, the user: the yard "a mess") laid inside its fence (the ring's edge cells left for it, view/hallmap.js):
        the butts down the east side with the shooting line before them, the dummies in one row along the south */
-    const nd = [0, 2, 3, 4, 4, 4][yard], nb = [0, 1, 2, 3, 3, 3][yard];
-    for (let k = 0; k < nd; k++) put('f_dummy', ringX + 2 + k*2, ringY + ringH - 4);
+    const nd = [0, 2, 3, 4, 5, 6][yard], nb = [0, 1, 2, 3, 4, 5][yard];      /* (iq-m5-359: past four, a second row behind) */
+    for (let k = 0; k < nd; k++) put('f_dummy', ringX + 2 + (k % 4)*2, ringY + ringH - 4 - (k >> 2)*2);
     for (let k = 0; k < nb; k++) put('f_butt', ringX + ringW - 2, ringY + 2 + k*2);
   } else { for (const [fx, fy] of [[.2, .3], [.6, .6], [.4, .8]]) put('f_rubble', ringX + Math.floor(ringW*fx), ringY + Math.floor(ringH*fy)); put('f_hay', ringX + 1, ringY + ringH - 1); }
   if (rooms.yard.busy){ put('f_woodpile', ringX + ringW - 3, ringY + ringH - 2); put('f_bucket', ringX + 1, ringY + ringH - 2); }
