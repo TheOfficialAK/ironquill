@@ -32,7 +32,10 @@ import { isSettlement, placeById, PLACES, REGIONS, SERVICES } from '../sim/world
 import { spr, blit, nine, glow, big, tinted, META, atlas, pageImg } from '../gfx/draw.js';
 import { text as T, textWidth, wrap, fit, DRAWN, splitLines } from '../gfx/font.js';
 import { masterLines, nameLines } from './masterline.js';      // the dungeon card's master read whole (iq-m5-289)
-import { cardLines } from './dungeoncard.js';      // the dungeon's card in plain words (iq-m5-330c)
+import { cardLines } from './dungeoncard.js';
+/* the strip's top line in a dungeon: its grade and floor, a tap reads the dungeon's card (iq-m5-368) */
+function dunStrip(run){ const fl = run.where && run.where.n ? run.where.n : (run.floorIdx || 0) + 1, gr = roman(run.grade);
+  return {sub: `GRADE ${gr} · FLOOR ${fl}`, subShort: `${gr} · FLOOR ${fl}`, tipObj: {title: String(run.name || 'THE DUNGEON').toUpperCase(), what: cardLines(run).map(L => L.master ? `${run.bossName} (level ${run.level}) waits in its lair.` : L.text).join('. ').replace(/\.\./g, '.'), forWhat: 'The dungeon\'s card in brief: its grade, the floor, the master, any conditions and the weather below.'}}; }      // the dungeon's card in plain words (iq-m5-330c)
 import { T as TILE } from '../sim/dungeon.js';
 import { CLASSES, heroSheetStats } from '../sim/run.js';
 import { heroLayers } from './world.js';
@@ -648,7 +651,7 @@ export class Hud {
       // a sheet opened from the hall: the hall stays behind it, without the contract's panels
       return sheetOver('The hall');
     }
-    const y0 = statusStrip(this, g, W, top, {place: run.name, cloud, tip: 'contract'}) - 5;      // the cards sit under the strip (layout A)
+    const y0 = statusStrip(this, g, W, top, {place: run.name, cloud, tip: 'contract', ...dunStrip(run)}) - 5;      // the cards sit under the strip (layout A)
     // a boss in the fight takes over the top-left card
     const boss = run.foes.find(f => f.kit && f.alive && f.aware);
     // the left column's cards share the width left over by the map, so nothing runs under it on narrow phones
@@ -767,7 +770,7 @@ export class Hud {
 
     if (run.result) this.results(g, run, W, H);
     if (run.result && this.skillDue){ this.note = {text: `The contract is over, and the change to ${this.skillDue.name}'s skills takes hold: ${this.skillDue.text}`, t: 0}; this.skillDue = null; }      /* (a skill swapped during it, iq-m5-314) */
-    if (this.modal && !run.result){ this.drawModal(g, run, W, H, y0 + 5, navY); this.hits.push(...this.navHits); statusStrip(this, g, W, top, {place: run.name, cloud, tip: 'contract'}); }
+    if (this.modal && !run.result){ this.drawModal(g, run, W, H, y0 + 5, navY); this.hits.push(...this.navHits); statusStrip(this, g, W, top, {place: run.name, cloud, tip: 'contract', ...dunStrip(run)}); }
     // a short note, above whatever is open, wrapped to the screen
     this.drawNote(g, W, navY);      // above the sheet's BACK bar when a sheet is open
     if (cloud && cloud.overlay) this.cloudOverlay(g, cloud.overlay, W, H);
