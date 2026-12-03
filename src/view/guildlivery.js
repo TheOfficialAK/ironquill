@@ -147,7 +147,7 @@ function poleDraw(x, y, z, g, own){ const cols = own || guildCols(g).slice(0, 2)
 export function quarterStage(hm, g){ if (!LIV.on || !hm || !hm.L || !g) return []; const R = hm.L.rooms || {}, G = R.gate, out = [], torn = marred(g), d = hm.L.d;
   if (G && (hm.L.stage || 0) >= 1){ const wy = G.y + 1.5, hi = (d.objs || []).some(o => o.type === 'tower' && Math.abs(o.y - (G.y - 1)) <= 2);
     out.push(mastDraw(G.x - 1.5, wy - .6, g, torn));
-    out.push(shieldDraw(G.x - .5, wy, hi ? 30 : 12, g, torn, 1), shieldDraw(G.x + G.w + .5, wy, hi ? 30 : 12, g, torn, -1)); }
+    out.push(shieldDraw(G.x - .5, wy, hi ? 30 : 12, g, torn, 1), shieldDraw(G.x + G.w + .5, wy, hi ? 30 : 12, g, torn, 1)); }
   if (feastDay(g) && !torn){ const C = R.court; if (C){ const k = [[C.x, C.y], [C.x + C.w, C.y], [C.x + C.w, C.y + C.h], [C.x, C.y + C.h]];
       for (let i = 0; i < 4; i++) out.push(poleDraw(k[i][0], k[i][1], 30, g), buntingDraw(k[i], k[(i + 1) % 4], 30, g, i)); }
     if (G) out.push(buntingDraw([G.x - 1.5, G.y + .9], [G.x + G.w + .5, G.y + .9], 34, g, 7)); }
