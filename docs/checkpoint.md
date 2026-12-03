@@ -696,3 +696,4 @@ their tap areas grow, full-width rows 28, rows between 28 and 44 warnings for a 
 Phones: the iPhone 16 Pro and 16 Pro Max screen faults block a deploy.
 
 - Pending (3 Dec): a Hrimgard longhouse patron leaving by the door can end up inside a candelabra/lamp near (75-77, 61), seen once by the furniture sweep before its clock was pinned (view/citymap.js leaving). Ultra-light fix when the user says build.
+- Pending (3 Dec): the wall (sim/wall.js): our guild replies too; every post and reply is written by a named hero of that guild (name and guild tag), never the guild itself; livelier and more frequent posts so the game feels alive. Lines private.
