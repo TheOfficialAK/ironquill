@@ -466,7 +466,7 @@ function sceneView(){
   return sceneRun; }
 /* watch a happening beyond the dungeon (sim/beyond.js): its scene built from its note, played from the start */
 function watchBeyond(e){ if (!e || !watchable(e)) return false; let sc = null; try { sc = beyondScene(e); } catch (err) { sc = null; } if (!sc) return false;
-  forcedScene = {e: {scene: {o: sc.o, time: sc.time}}, start: guild.clock, place: null, beyond: true}; sceneSeen = null; (hud.beyondSeen || (hud.beyondSeen = new Set())).add(e.id); hud.sceneBack = {k: 'realm'}; hud.modal = null; hud.watchScene = true; return true; }
+  forcedScene = {e: {scene: {o: sc.o, time: sc.time}, boss: e}, start: guild.clock, place: null, beyond: true}; sceneSeen = null; (hud.beyondSeen || (hud.beyondSeen = new Set())).add(e.id); hud.sceneBack = {k: 'realm'}; hud.modal = null; hud.watchScene = true; return true; }
 /* a bout of the Guild Tourney from its line in the feed (iq-m5-349; the user: "i want to watch the bouts and in the realm
    feed"): while it is fought, the live one (main.js sceneView's tourneySceneNow); afterwards played again from its start */
 function watchBout(id){ const b = boutById(guild, id); if (!b) return false; hud.sceneBack = {k: 'realm'}; hud.modal = null;

@@ -114,6 +114,9 @@ export function huntsSheet(h, g, x, y, w, ht, closeBtn){
       if (act){ const cy = by + Math.round((bh - 14)/2); chip(h, g, x + w - 12 - aw, cy, act[0], act[1], act[2] || GOLD, 14); const hit = h.hits[h.hits.length - 1]; hit.x = x + w - 14 - aw; hit.w = aw + 4; if (act[3]) hit.tip = act[3]; h.tallLast(); } }}); };
   const toMap = (pt, unit) => { h.follow = null; h.followSquad = null; h.open({k: 'realm'}); if (h.onRealmPoint && pt) h.onRealmPoint(pt); if (unit) h.open({k: 'group', unit, back: 'realm'}); };
   // ROAMING NEAR: the beasts, nearest the Company first
+  { const L = v.fights[0]; if (L){ const e = L[0];      // the newest fight, one tap from the board's top (iq-m5-358)
+    row({name: `The last fight: ${e.title}`, right: e.won ? 'DOWN' : 'GOT AWAY', sub: `${bossLine(e)} ${onDay(e.day, G)}.`, col: e.won ? 'ok' : 'none', tip: 'bossFights'}, null,
+      ['WATCH THE LAST FIGHT', () => { if (!(h.onWatchBoss && h.onWatchBoss(e))) h.note = {text: 'That fight can no longer be shown.', t: 0}; }, GOLD, 'bossFights']); } }
   head('ROAMING NEAR', 'huntRoaming', v.roam.length ? null : 'nothing roams now');
   if (!v.roam.length) B.push(h.tb(g, 'Great beasts come from rank D, one at a time, and haunt a region about two weeks.', x + 10, w - 20, FAINT, 4, 'greatBeast'));
   for (const r of v.roam){ const fare = r.odds != null ? `${r.mine ? 'The hunt' : 'With the Company'}: ${oddsWord(r.odds)}.` : null;

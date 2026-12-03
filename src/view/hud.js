@@ -61,7 +61,7 @@ import { buildQueueSheet, queuePlate } from './buildqsheet.js';
 import { buildGroups, buildHead } from './buildlists.js';      // BUILD made clear (iq-m5-334w)      // the player's build queue (iq-m5-144, point 15)
 import { beyondSheet, feedWatchRow } from './beyondsheet.js';
 import { nextStopTab } from './nextstop.js';      // NEXT STOP in the list sheets' shared pattern (iq-m5-334n)
-import { huntsSheet, huntsChip } from './huntsheet.js';      // the HUNTS board and the fights to watch again (iq-m5-330)      // WATCH AGAIN, the older happenings beyond the dungeon (iq-m5-192)
+import { huntsSheet, huntsChip } from './huntsheet.js'; import { bossFights } from '../sim/hunts.js';      // the HUNTS board and the fights to watch again (iq-m5-330)      // WATCH AGAIN, the older happenings beyond the dungeon (iq-m5-192)
 import { beastAskCard, beastAskGeom } from './beastcard.js';
 import { warHud, marchCard } from './warhud.js';
 import { ashWhy } from '../sim/ashfall.js';
@@ -124,8 +124,8 @@ const SCENE_TOAST = {ms: 9000}, SCENE_FADE_MS = 1400;
 /* a great beast's or a giant's fight's ranking on its closing card (iq-m5-289, the user, 14 Nov: "Damage, plus a healer's
    prize"): the five who did it most harm with their guilds and shares, then the best healer; the prizes from the guild's own
    record of the fight (sim/beasts.js rankPrize) once it is settled */
-function rankLines(K, G, mine){ if (!K || !(K.dealt || []).length) return []; const L = G && G.realm && G.realm.beasts && G.realm.beasts.lastRank, all = Math.max(1, K.all || 1);
-  const ok = L && L.top && L.top[0] && L.top[0].name === K.dealt[0][0] && dayNo(G) - L.day <= 1 ? L : null;
+function rankLines(K, G, mine, P){ if (!K || !(K.dealt || []).length) return []; const L = G && G.realm && G.realm.beasts && G.realm.beasts.lastRank, all = Math.max(1, K.all || 1);
+  const ok = P !== undefined ? P : L && L.top && L.top[0] && L.top[0].name === K.dealt[0][0] && dayNo(G) - L.day <= 1 ? L : null;
   const tag = n => G && G.heroes && G.heroes[n] ? '«G»' : ((ok && (ok.top.find(x => x.name === n) || (ok.heal && ok.heal.name === n ? ok.heal : null))) || {}).guild || null;
   const who = n => tag(n) ? `${n} (${tag(n)})` : n, out = [];
   out.push([`Most harm to it: ${K.dealt.map(([n, v], i) => `${i + 1}. ${who(n)} ${Math.round(v/all*100)}%`).join(', ')}.`, CREAM]);
@@ -2728,7 +2728,7 @@ export class Hud {
       if (TR && (TR.phase === 'out' || TR.phase === 'back')) coCh.push(['CHANGE DESTINATION', () => this.open({k: 'company', tab: 'next', dest: true, back: 'realm'}), 'changeDest']);      // (iq-m5-324b: turn where it stands; CHANGE NEXT STOP is the stop after)
       coCh.push(['CHANGE NEXT STOP', () => this.open({k: 'company', tab: 'next', back: 'realm'}), 'nextStop'], ['QUESTS', () => this.open({k: 'quests', back: 'realm'}), 'quests'],
         ['PACK', () => this.open({k: 'company', tab: 'pack', back: 'realm'}), 'pack'], ['SQUADS', () => this.open({k: 'company', tab: 'squads', back: 'realm'}), 'squads']);
-      if (HC.show) coCh.push(['HUNTS', () => this.open({k: 'hunts', back: 'realm'}), 'huntsChip']); }      // (iq-m5-335g: the hunts from the Company's card too)
+      if (HC.show) coCh.push(['HUNTS', () => this.open({k: 'hunts', back: 'realm'}), 'huntsChip']); { const LF = bossFights(G).last[0]; if (LF) coCh.push(['LAST FIGHT', () => { if (!(this.onWatchBoss && this.onWatchBoss(LF))) this.note = {text: 'That fight can no longer be shown.', t: 0}; }, 'bossFights']); } }      // the newest boss fight watched again (iq-m5-358)      // (iq-m5-335g: the hunts from the Company's card too)
     // (iq-m5-286, the user: "looks weird spaced"): the chips laid in as few rows as fit, shared evenly between them (five as three
     // and two, never four and one); their old size, rows CO_STEP apart with no band of empty card between them (the user, 13 Nov)
     const coRows = []; { const natW = c => textWidth(c[0]) + 12, fits = r => r.reduce((a, c) => a + natW(c), 0) + 6*(r.length - 1) <= iw;
@@ -2898,12 +2898,13 @@ export class Hud {
   /* how a road scene ended (iq-m5-064; since iq-m5-196, the user's point 4, a small card over the map once the scene has
      faded away by itself): the feed's line, what was gained or lost, who was hurt, what it means */
   sceneLines(C){
-    const run = C.run, e = C.e || {}, K = e.card, R = run.result || {}, lines = [], S = run.scene;
+    const run = C.run, e = C.e || {}, K = e.card, B = e.boss, R0 = run.result || {}, lines = [], S = run.scene;
+    const R = B && R0.bt ? Object.assign({}, R0, {bt: Object.assign({}, R0.bt, {hpF: B.won ? 0 : Math.max(.01, R0.bt.hpF), rank: B.rank || R0.bt.rank}), fellBack: B.fell != null ? B.fell : R0.fellBack, lost: B.lost != null ? B.lost : R0.lost}) : R0;      // a fight watched again closes as it closed live (iq-m5-358)
     if (R.bt){ const f = run.foes.find(q => q.id === (run.bt || {}).id), nm = f ? f.name : (run.bt && run.bt.name) || 'The beast', mine = S.id === 'beasthunt' || S.id === 'giantboss';      // a great beast's or a giant's fight (iq-m5-277): its own closing, never the road's
       lines.push([R.bt.hpF <= 0 ? `${nm} is brought down.` : R.fellBack ? `${mine ? 'The Company falls' : 'They fall'} back, carrying the fallen; ${nm} lets them go.` : R.lost ? `${nm} beats ${mine ? 'the Company' : 'them'} down and goes its way; they come to, help each other up and leave the field together.` : `${nm} breaks away, bleeding.`, CREAM]);
       if (mine) lines.push([R.bt.hpF <= 0 ? (S.id === 'giantboss' ? 'Its head goes to the hall; the place is the guild\'s.' : 'Its head goes to the hall as a great mount, and its prize to the guild.') : 'It heals, and it will remember them.', R.bt.hpF <= 0 ? GREEN : '#ffb070']);
       const hurt = Object.entries(R.hp || {}).filter(([, v]) => v < .75).map(([n]) => n); if (hurt.length && mine) lines.push([`Hurt: ${hurt.length > 1 ? hurt.slice(0, -1).join(', ') + ' and ' + hurt[hurt.length - 1] : hurt[0]}; they mend at the camp.`, '#ffb070']);
-      for (const l of rankLines(R.bt.rank, this.guild, mine)) lines.push(l);      // the fight's ranking (iq-m5-289): the most harm and the best healer, with their prizes
+      for (const l of rankLines(R.bt.rank, this.guild, mine, B ? B.prize || null : undefined)) lines.push(l);      // the fight's ranking (iq-m5-289): the most harm and the best healer, with their prizes
       return lines; }
     const said = K ? K.text : R.lost ? 'The Company went down, and their attackers took what they could and left.' : R.fought ? (R.fled ? 'The fight is won; the rest ran.' : 'The fight is won.') : `${S.title.charAt(0) + S.title.slice(1).toLowerCase()}, and the Company ${S.afloat ? 'sails' : run.ride === 'coach' ? 'rides' : 'walks'} on.`;
     lines.push([said, CREAM]);

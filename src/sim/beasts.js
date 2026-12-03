@@ -319,10 +319,11 @@ export function huntEnd(g, T){
   for (const n of H.names){ const h = g.heroes[n]; if (!h) continue; const w = woundOf(res, n); if (w) h.injuredUntil = Math.max(h.injuredUntil || 0, (g.clock || 0) + w*HOUR);
     h.mood = Math.max(-1, Math.min(1, (h.mood || 0) + (won ? .1 : res.lost ? -.05 : -.02))); if (won) gainXp(h, n, BEAST.xp*xpNeed(h.lv || 1)/perLevel(h.lv || 1), g); }
   T.hunt = null; T.lastHunt = {k: H.k, id: H.id, won, fell: !!res.fellBack, day};
-  noteBoss(g, {k: H.k, o: H.o, won, names: H.names, beast: H.k === 'beast' ? (beastById(g, H.id) || {}).kind : null, tier: H.k === 'beast' ? (beastById(g, H.id) || {}).tier : 'giant'});      /* (kept to watch again, iq-m5-330) */
+  const nb = noteBoss(g, {k: H.k, o: H.o, won, names: H.names, beast: H.k === 'beast' ? (beastById(g, H.id) || {}).kind : null, tier: H.k === 'beast' ? (beastById(g, H.id) || {}).tier : 'giant'});      /* (kept to watch again, iq-m5-330) */
   const out = H.k === 'giant' ? giantEnd(g, H, won, res) : beastEnd(g, H, won, res);
   if (won && H.k === 'beast'){ const b = beastById(g, H.id); if (b && b.kind && SETHOOK.beastPart) SETHOOK.beastPart(g, b.kind); }      // beastcraft: a part of the beast brought home (iq-m5-353, G11)
   const rk = rankPrize(g, H, won); if (rk){ T.lastHunt.rank = rk; fixBeasts(g).lastRank = rk; if (out) out.rank = rk; }
+  if (nb) Object.assign(nb, {rank: (res.bt && res.bt.rank) || null, fell: !!res.fellBack, lost: !!res.lost, prize: rk || null});      /* (watched again with the live fight's own closing card, iq-m5-358) */
   return out; }
 
 /* ------------------------------------------------------------------ the fight's ranking (the user, 14 Nov: "Damage, plus a
