@@ -26,6 +26,7 @@
    pixel-world-design rules). */
 import { guildCols, heraldryOf } from '../sim/heraldry.js';
 import { cloth } from './bannerart.js';
+import { slanted } from './walldeco.js';
 import { show, seen, marred as rawMarred } from '../sim/colours.js';
 import { dateOf } from '../sim/calendar.js';
 import { rankIndex } from '../sim/ranks.js';
@@ -115,7 +116,8 @@ function mastDraw(x, y, g, torn){ const H = 74, design = heraldryOf(g), cols = g
 /* the arms painted on a heater shield on a gate post, carved into an oak plaque with real thickness (iq-m5-365: it stood as a
    flat sticker): the board's lit top and left edge, its shaded right side and underside two pixels deep, an iron rim, a
    cast shadow on the post's stone and a contact shadow where it sits; hacked: two cuts across, a chip */
-function shieldDraw(x, y, z, g, hacked){ const design = heraldryOf(g), cols = guildCols(g).slice(0, 2), key = 'sh2:' + design.div + design.em + cols.join('') + (hacked ? 'h' : '');
+const SLANT = {};
+function shieldDraw(x, y, z, g, hacked, sl){ const design = heraldryOf(g), cols = guildCols(g).slice(0, 2), key = 'sh2:' + design.div + design.em + cols.join('') + (hacked ? 'h' : '');
   return {x, y, dk: .55, depth: 'carved plaque: sides, lit edge, cast and contact shadow', draw: (c, sx, sy) => { if (!LIV.on) return; const cv = canvasOf(key, 17, 19, p => {
       p.fillStyle = OAK[3]; p.fillRect(14, 2, 2, 15); p.fillRect(2, 16, 14, 2); p.fillStyle = OAK[2]; p.fillRect(14, 2, 1, 14); p.fillRect(2, 16, 12, 1);      // its thickness: the shaded right side and underside
       p.fillStyle = OAK[1]; p.fillRect(1, 1, 13, 15); p.fillStyle = OAK[0]; p.fillRect(1, 1, 13, 1); p.fillRect(1, 2, 1, 14); p.fillStyle = OAK[2]; p.fillRect(13, 2, 1, 14); p.fillRect(2, 15, 12, 1);      // the face, a lit arris top and left, a bevel shade right and below
@@ -123,9 +125,9 @@ function shieldDraw(x, y, z, g, hacked){ const design = heraldryOf(g), cols = gu
       const S = cloth(design, cols, 9, 11, 'hang'); if (S) p.drawImage(S, 3, 3);
       p.fillStyle = IRON[3]; p.fillRect(12, 4, 1, 10); p.fillStyle = IRON[1]; p.fillRect(3, 3, 9, 1); p.fillStyle = IRON[0]; p.fillRect(3, 3, 4, 1); p.fillStyle = GILT[1]; p.fillRect(7, 2, 1, 1); p.fillStyle = GILT[0]; p.fillRect(7, 2, 1, 1);      // the rim, lit on top, dark on its shaded side, the boss nail
       if (hacked){ p.fillStyle = 'rgba(36,22,18,.85)'; for (let k = 0; k < 8; k++){ p.fillRect(4 + k, 6 + Math.floor(k*.6), 1, 1); p.fillRect(5 + k, 11 - Math.floor(k*.4), 1, 1); } p.fillStyle = OAK[2]; p.fillRect(11, 12, 2, 2); } });
-    if (!cv) return; const X = Math.round(sx) - 8, Y = Math.round(sy) - z - 17;
-    c.fillStyle = 'rgba(20,16,34,.32)'; c.fillRect(X + 3, Y + 3, 15, 16); c.fillStyle = 'rgba(20,16,34,.42)'; c.fillRect(X + 2, Y + 18, 15, 2);      // cast on the post's stone, away from the light, and the contact line under it
-    c.drawImage(cv, X, Y); LIV_LOG.shield++; if (hacked) LIV_LOG.torn++; }}; }
+    if (!cv) return; const K = SLANT[key + sl] || (SLANT[key + sl] = slanted(cv, sl)), X = Math.round(sx) - 8, Y = Math.round(sy) - z - 21;      // laid on the wall's face at its 2:1 slope (walldeco.js slanted), not square to the screen
+    c.globalAlpha = .35; c.globalCompositeOperation = 'source-over'; c.filter = 'brightness(0)'; c.drawImage(K, X + 2, Y + 2); c.filter = 'none'; c.globalAlpha = 1;      // its shadow on the wall, the same slope, away from the light
+    c.drawImage(K, X, Y); LIV_LOG.shield++; if (hacked) LIV_LOG.torn++; }}; }
 /* a string of pennants in the two colours between two points of the grounds, swaying a little */
 function buntingDraw(a, b, z, g, ph, own){ const mx = (a[0] + b[0])/2, my = (a[1] + b[1])/2, cols = own || guildCols(g).slice(0, 2), CA = ramp(cols[0]), CB = ramp(cols[1]);
   return {x: mx, y: my, dk: .6, depth: 'cloth on a line, its soft shadow on the ground', draw: (c, sx, sy, now) => { if (!LIV.on) return; const P = p => [sx + ((p[0] - mx) - (p[1] - my))*16, sy + ((p[0] - mx) + (p[1] - my))*8 - z];
@@ -145,7 +147,7 @@ function poleDraw(x, y, z, g, own){ const cols = own || guildCols(g).slice(0, 2)
 export function quarterStage(hm, g){ if (!LIV.on || !hm || !hm.L || !g) return []; const R = hm.L.rooms || {}, G = R.gate, out = [], torn = marred(g), d = hm.L.d;
   if (G && (hm.L.stage || 0) >= 1){ const wy = G.y + 1.5, hi = (d.objs || []).some(o => o.type === 'tower' && Math.abs(o.y - (G.y - 1)) <= 2);
     out.push(mastDraw(G.x - 1.5, wy - .6, g, torn));
-    out.push(shieldDraw(G.x - .5, wy, hi ? 30 : 12, g, torn), shieldDraw(G.x + G.w + .5, wy, hi ? 30 : 12, g, torn)); }
+    out.push(shieldDraw(G.x - .5, wy, hi ? 30 : 12, g, torn, 1), shieldDraw(G.x + G.w + .5, wy, hi ? 30 : 12, g, torn, -1)); }
   if (feastDay(g) && !torn){ const C = R.court; if (C){ const k = [[C.x, C.y], [C.x + C.w, C.y], [C.x + C.w, C.y + C.h], [C.x, C.y + C.h]];
       for (let i = 0; i < 4; i++) out.push(poleDraw(k[i][0], k[i][1], 30, g), buntingDraw(k[i], k[(i + 1) % 4], 30, g, i)); }
     if (G) out.push(buntingDraw([G.x - 1.5, G.y + .9], [G.x + G.w + .5, G.y + .9], 34, g, 7)); }

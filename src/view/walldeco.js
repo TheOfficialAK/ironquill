@@ -434,6 +434,9 @@ export function pieceArt(type, v, face){ const key = type + ':' + v + ':' + face
 const LAID = new WeakMap();
 function laid(A, w, sl){ let K = LAID.get(A); if (K) return K; const H2 = WALL + Math.ceil(w/2), lift = sl > 0 ? 0 : Math.floor((w - 1)/2); K = mk(w, H2); const c = K.getContext('2d');
   for (let u = 0; u < w; u++) c.drawImage(A, u, 0, 1, WALL, u, lift + sl*Math.floor(u/2), 1, WALL); LAID.set(A, K); return K; }
+/* any small board laid on a wall face's 2:1 slope the same way (sl 1 a face L, -1 its mirror; view/guildlivery.js shields) */
+export function slanted(A, sl){ const w = A.width, h = A.height, lift = sl > 0 ? 0 : Math.floor((w - 1)/2), K = mk(w, h + Math.ceil(w/2)), c = K.getContext('2d');
+  for (let u = 0; u < w; u++) c.drawImage(A, u, 0, 1, h, u, lift + sl*Math.floor(u/2), 1, h); return K; }
 /* where a piece's own flame burns on screen (a sconce's candle), for its light (view/world.js) */
 export function pieceFlame(dc, x, y){ const D = PIECES[dc.type]; if (!D || !D.flame) return null; const span = D.span, sl = dc.face === 'L' ? 1 : -1;
   const ox = Math.round(dc.face === 'L' ? x - 16 : x - 16*(span - 1)), oy = Math.round(dc.face === 'L' ? y + 8 : y + 16 + 8*(span - 1)), u = Math.round(D.flame[0]);
