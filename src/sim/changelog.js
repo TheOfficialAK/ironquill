@@ -4,6 +4,8 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-371', date: '3 Dec', lines: [
+    'The Bone Warden room bonus now needs the Bone Warden slain, not just any contract won.']},
   {v: 'iq-m5-369', date: '3 Dec', lines: ['On the BUILD sheet, an objective or a commission opens a tip to read exactly what counts and what helps.']},
   {v: 'iq-m5-368', date: '3 Dec', lines: ['In a dungeon the top line shows the grade and floor; tap the name for the dungeon\'s card.']},
   {v: 'iq-m5-367', date: '3 Dec', lines: ['Jasmine now steps out beside her bed on waking instead of walking through it.']},

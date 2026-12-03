@@ -230,7 +230,7 @@ export function settle(g, run){
   setSettle(g, run);      // set pieces found, a set's quest run counted (sim/sets.js, iq-m5-217)
   stressSettle(g, run);      // stress carried home, a virtue found, honours and fears from what they did (sim/stress.js, iq-m5-190)
   if (!run.squadName) noteMechs(g, R);      // what each master was seen to do, for its boss sheet (sim/bossmech.js, iq-m5-226)
-  if (R.stats) checkObjectives(g, Object.assign({slain: R.slain, warden: R.won}, R.stats));
+  if (R.stats) checkObjectives(g, Object.assign({slain: R.slain, warden: !!R.warden}, R.stats));
   if (R.stats && R.stats.down){ const M = g.materials || (g.materials = {}); M.down = (M.down || 0) + R.stats.down; }      // phoenix down off the Emberlings (iq-m5-337e): kept with the materials
   g.contracts = (g.contracts || 0) + 1;
   g.beastClock = Math.round(((g.beastClock != null ? g.beastClock : g.contracts - 1) + (run.squadName && run.poolK != null ? run.poolK : 1))*1000)/1000;      // the named monsters' clock (sim/monsters.js beastClock, iq-m5-173)
