@@ -2488,7 +2488,7 @@ export class Hud {
     if (tab === 'wall'){ const all = R.wall || [], ids = new Set(all.map(p => p.id)), top = all.filter(p => !p.re || !ids.has(p.re)), blocks = [];      /* oldest first, the newest at the foot like a forum (the user, 30 Nov) */
       if (!all.length) blocks.push(this.tb(g, 'Nobody has posted yet.', x + 10, w - 20, FAINT));
       // threads (iq-m5-064): a post, then the answers to it, indented under it
-      for (const p0 of top) for (const p of [p0, ...all.filter(q => q.re === p0.id)]){ const ind = p === p0 ? 0 : 12, lines = wrap(p.text, w - 30 - ind), wl = wrap(p.who.toLowerCase(), w - 34 - ind - textWidth(onDay(p.day, G)));
+      for (const p0 of top) for (const p of [p0, ...all.filter(q => q.re === p0.id)]){ const ind = p === p0 ? 0 : 12, lines = wrap(p.text, w - 30 - ind), wl = wrap(p.g ? `${p.who} · ${p.g}` : p.who.toLowerCase(), w - 34 - ind - textWidth(onDay(p.day, G)));
         const pf = p.pf != null ? 18 : 0;      // an ask or an offer on the Party Finder (iq-m5-211): drawn with its button, so no line is a dead end
         blocks.push({h: wl.length*10 + lines.length*10 + 3 + pf, draw: by => { if (ind){ g.fillStyle = '#3a3448'; g.fillRect(x + 12, by - 2, 1, wl.length*10 + lines.length*10 + 2 + pf); } g.fillStyle = p.col; g.fillRect(x + 10 + ind, by + 1, 3, 5); wl.forEach((l, i) => T(g, l, x + 17 + ind, by + i*10, DIM)); if (!ind) T(g, onDay(p.day, G), x + w - 10, by, FAINT, 'right');
           lines.forEach((l, i) => T(g, l, x + 17 + ind, by + wl.length*10 + i*10, ind ? DIM : CREAM));

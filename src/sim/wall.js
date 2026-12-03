@@ -16,10 +16,12 @@ import { anyCls } from './classes.js';
 import { rng, hashSeed } from './rng.js';
 import { dayNo, HOUR, DAY, SITES, rankIndex, gradeTop, weatherAt, siteById } from './realm.js';
 import { placeById } from './world.js';
-import { captainsOf } from './muster.js';      // the guild's captains, for the board's talk of them (iq-m5-201)
+import { captainsOf } from './muster.js';
+import { heroName } from './names.js';
+import { guildCols } from './heraldry.js';      // the guild's captains, for the board's talk of them (iq-m5-201)
 import { WALL_HEAT, WALL_HEAT_REPLY } from './heattalk.js';      // Heat feats and the commissions boards on the wall (iq-m5-203)
 
-export const WALL_TUNE = {span: 160, keep: 60, chatter: .22, reply: .38, reply2: .14, jab: .05};
+export const WALL_TUNE = {span: 160, keep: 60, chatter: .34, reply: .5, reply2: .2, jab: .07, ours: .35};      /* (livelier, iq-m5-370; ours: how often the guild's own hero answers a thread) */
 const hourOf = g => Math.floor((g.clock || 0) / HOUR);
 const us = () => '«g»';      // the guild's name in lower case, filled when the post is drawn (sim/guildname.js; iq-m5-066e)
 
@@ -182,11 +184,21 @@ function compose(g, q, key, vars, r){
     if (!log.includes(t)) return t; }
   return null;
 }
+/* who writes it: a named hero of that guild, never the guild itself (iq-m5-370); ours from the roster, a rival's from a
+   small cast of its own drawn from its id */
+function posterOf(g, q, r){
+  if (q.id === 0){ const H = Object.values(g.heroes || {}).filter(h => h && h.name); return H.length ? r.pick(H).name.split(' ')[0] : 'Osric'; }
+  const k = Math.floor(r()*Math.min(8, Math.max(1, (q.heroes || []).length)));
+  return heroName(rng(hashSeed('wallhero', q.id, k)), CAST[k % CAST.length], new Set()).split(' ')[0];
+}
+const CAST = ['knight', 'cleric', 'ranger', 'mage', 'rogue', 'paladin', 'bard', 'berserker'];
+/* the guild's own voice on the wall, for its hero's answers */
+export const ourGuild = g => ({id: 0, name: '«G»', style: 'us', banner: {cols: [guildCols(g)[0]]}});
 /* post to the wall (and remember it); returns the post or null */
 export function wallPost(g, q, key, vars, r, re){
   const R = g.realm; if (!q || !q.banner) return null; r = r || rng(hashSeed('wallpost', g.clock | 0, q.id, key, (R.wallN || 0)));
   const text = compose(g, q, key, vars || {}, r); if (!text) return null;
-  R.wall = R.wall || []; R.wallN = (R.wallN || 0) + 1; const p = {id: R.wallN, day: dayNo(g), h: hourOf(g), who: q.name, rid: q.id, col: q.banner.cols[0], text, key}; if (re) p.re = re;
+  R.wall = R.wall || []; R.wallN = (R.wallN || 0) + 1; const p = {id: R.wallN, day: dayNo(g), h: hourOf(g), who: posterOf(g, q, r), g: q.name, rid: q.id, col: q.banner.cols[0], text, key}; if (re) p.re = re;
   R.wall.push(p); if (R.wall.length > WALL_TUNE.keep) R.wall.splice(0, R.wall.length - WALL_TUNE.keep);
   const log = R.wallLog || (R.wallLog = []); log.push(text); if (log.length > WALL_TUNE.span) log.splice(0, log.length - WALL_TUNE.span);
   return p;
@@ -196,7 +208,10 @@ function replies(g, p, on, r, vars){
   const keys = REPLY[p.key]; if (!keys) return; const others = on.filter(q => q.id !== p.rid); if (!others.length) return;
   const n = p.key === 'jab' ? 1 : r() < WALL_TUNE.reply2 ? 2 : r() < WALL_TUNE.reply ? 1 : 0;
   for (let i = 0; i < n; i++){ const q = p.key === 'jab' && vars.target ? vars.target : r.pick(others); const k = r.pick(keys);
-    wallPost(g, q, k, Object.assign({}, vars, {reply: 1, rival: p.who.toLowerCase()}), rng(hashSeed('wallre', p.id, i, g.realm.seed)), p.id); }
+    wallPost(g, q, k, Object.assign({}, vars, {reply: 1, rival: (p.g || p.who).toLowerCase()}), rng(hashSeed('wallre', p.id, i, g.realm.seed)), p.id); }
+  // our own hero answers too, now and then, with a plain word (never about «G» itself)
+  const ok = keys.filter(k => /^(agree|congrats|sympathy|advice)$/.test(k)); if (p.rid !== 0 && ok.length && r() < WALL_TUNE.ours){ const k = r.pick(ok);
+    wallPost(g, ourGuild(g), k, Object.assign({}, vars, {reply: 1, rival: (p.g || p.who).toLowerCase()}), rng(hashSeed('wallus', p.id, g.realm.seed)), p.id); }
 }
 export function wallThread(g, q, key, vars, on){ const r = rng(hashSeed('wallthread', g.clock | 0, q.id, key, g.realm.seed)), p = wallPost(g, q, key, vars, r); if (p && on) replies(g, p, on, r, vars || {}); return p; }
 
