@@ -1210,6 +1210,7 @@ export class HallMap {
         if (w.onLoft && this.QS && this.QS.loft){ const Q = this.QS.loft; w.downed = false; w.bed = null; w.lying = false; w.onLoft = false; w.loftMove = {pts: [[w.x, w.y, Q.z], [Q.top[0], Q.top[1], Q.z], [Q.foot[0], Q.foot[1], 0]], i: 0}; noteUse('deckladder', w.staff ? (w.staff.hh ? 'household' : 'staff') : 'hero'); continue; }      // down the loft's ladder in the morning (iq-m5-336a)
         // the next thing to do, and the walk there
         w.t = 0; w.downed = false; w.bed = null; w.lying = false; w.anim.work = null; if (J && J.mate) J.mate = null;
+        if (J && J.act === 'sleep' && this.L.d.block[Math.floor(w.y)*this.L.d.W + Math.floor(w.x)]){ const [bx, by] = this.famNear(w, [w.x, w.y], 1.2); w.x = w.px = bx; w.y = w.py = by; }      /* (up out of a bed that is solid, to the floor beside it) */
         const nj = J && J.then && J.dur > 0 ? Object.assign(J.then, {phase: J.phase}) : J && J.chain && J.chain.length && J.dur > 0 ? Object.assign({}, J, {spot: {at: J.chain.shift()}, chain: J.chain, noted: false, cd: 0, there: false, leg: true}) : this.jobFor(g, w, h); w.job = nj;      // (a walk's or a sweep's next stop, a delivery's second leg)
         let [tx, ty] = nj.spot ? nj.spot.at : this.spot(nj.room); nj.go = [tx, ty];
         if (onLoftBed(nj) && this.QS && this.QS.loft && this.QS.loft.deck && !w.onLoft){ nj.climb = true; [tx, ty] = this.QS.loft.foot; }      // a pallet on the loft: to the ladder's foot first, then up it (iq-m5-336a)
@@ -1451,9 +1452,9 @@ export class HallMap {
     const inR = s => s.cell[0] >= R.x && s.cell[0] < R.x + R.w && s.cell[1] >= R.y && s.cell[1] < R.y + R.h && (!o.not || !o.not(s)) && (!o.mine || s.own === w.id);
     const s = SB.near(at[0], at[1], r, q => inR(q) && q.own === w.id, w.id) || SB.near(at[0], at[1], r, inR, w.id); if (!s || !bookSeat(w, s, SB)) return null;      /* (one's own seat first: Jovane's raised chair, iq-m5-336m) */ w.sitWork = o.pose || 'sit';
     return Object.assign({spot: {at: s.ap.slice()}, act: 'sit', seat: s, pose: o.pose || 'sit', room, dur: o.dur || 60}, o.job || {}); }
-  famNear(w, at, r){ const d = this.L.d; for (let k = 0; k < 14; k++){ const an = k*2.39996, rr = r*(.45 + .55*((k*37) % 11)/10), x = at[0] + Math.cos(an)*rr, y = at[1] + Math.sin(an)*rr, i = Math.floor(y)*d.W + Math.floor(x);
+  famNear(w, at, r){ const d = this.L.d; for (let k = 0; k < 42; k++){ const an = k*2.39996, rr = r*(k < 14 ? 1 : k < 28 ? 2 : 3)*(.45 + .55*((k*37) % 11)/10), x = at[0] + Math.cos(an)*rr, y = at[1] + Math.sin(an)*rr, i = Math.floor(y)*d.W + Math.floor(x);
       if (i >= 0 && i < d.W*d.H && d.tiles[i] === 1 && !d.block[i] && this.roomAt(x, y) !== 'quarters' === (this.roomAt(at[0], at[1]) !== 'quarters')) return [Math.floor(x) + .5, Math.floor(y) + .5]; }
-    return [at[0], at[1]]; }
+    return [w.x, w.y]; }      /* (never the target itself: a bed or table is solid) */
   highSeat(){ const G = this.L.rooms.great; if (!G) return null; const p = (this.L.d.props || []).find(q => q.type === 'f_throne' && this.inRoom([q.x, q.y], 'great')); return p ? [Math.floor(p.x) + .5, Math.floor(p.y) + .5] : [G.x + G.w/2, G.y + 1.5]; }
   famJob(g, w){
     const st = w.staff, role = st.fam, B = this.phaseOf(g, w, null), ph = B.phase, S = this.S, Q = this.QS || {}, F = id => this.walkers.get(FAMILY[id].id), wet = this.wet() >= 2, J0 = w.job;

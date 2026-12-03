@@ -18,7 +18,10 @@ export function insideOf(walkers, d){ const out = [];
   return out; }
 const objAt = (L, x, y) => { const O = ((L.d && L.d.objs) || []).concat(L.objs || []).find(o => x >= o.x && x < o.x + (o.w || 1) && y >= o.y && y < o.y + (o.h || 1)); if (O) return O.type;
   const P = ((L.d && L.d.props) || []).find(p => Math.floor(p.x) === x && Math.floor(p.y) === y); return P ? P.type : 'something solid'; };
-export async function world({quick} = {}){ const out = [], CM = await imp('src/view/citymap.js'), GU = await imp('src/sim/guild.js'), US = await imp('src/world/uses.js');
+export async function world(o = {}){ const rnd0 = Math.random, now0 = performance.now, dn0 = Date.now; let h = 7, t = 0; Math.random = () => (h = (h*1664525 + 1013904223) >>> 0) / 4294967296;      /* (towns and the Quarter run on Math.random and the clock: both pinned so the check is the same every run) */
+  performance.now = () => t += 1; Date.now = () => 1.7e12 + (t += 1);
+  try { return await world0(o); } finally { Math.random = rnd0; performance.now = now0; Date.now = dn0; } }
+async function world0({quick} = {}){ const out = [], CM = await imp('src/view/citymap.js'), GU = await imp('src/sim/guild.js'), US = await imp('src/world/uses.js');
   const now0 = Date.now; Date.now = () => 1.7e12; let g; try { g = GU.newGuild(); } finally { Date.now = now0; } let n = 0, seen = 0;
   for (const place of quick ? ['greywater', 'saltmere'] : ['greywater', 'highmoor', 'saltmere', 'cinderhold', 'millbrook', 'hrimgard']){
     const c = new CM.CityMap(place); c.sync(g, new Set()); const d = c.L.d, said = new Set();
