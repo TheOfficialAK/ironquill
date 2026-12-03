@@ -126,8 +126,8 @@ export function guildPole(B, design, cols){
   const n = top.filter(t => t >= 0).length || 1, ch = Math.max(4, Math.round(foot.reduce((a, f, i) => a + (top[i] >= 0 ? f - top[i] + 1 : 0), 0)/n));
   for (let x = x0; x <= x1; x++){ const t = top[x - x0], f = foot[x - x0]; if (t < 0) continue;
     for (let y = t; y <= f; y++){ const k = kind[y*W + x], i = idx(x, y);
-      if (k < 0){ if (px[i + 3] > 200 && px[i] > px[i + 1] + 12 && px[i] >= px[i + 2]){ px[i] = OUT[0]; px[i + 1] = OUT[1]; px[i + 2] = OUT[2]; } continue; }      // the cloth's own dark seams: in the new cloth's outline
-      const v = Math.min(ch - 1, Math.floor((y - t)*ch/Math.max(1, f - t + 1))), tone = toneAt(design, x - x0, v, cw, ch, {top: .42}), c2 = hex(R[tone][Math.max(0, Math.min(4, lvl[y*W + x]))]);
+      if (k < 0){ if (px[i + 3] > 200 && y > t){ const j = idx(x, y - 1); px[i] = px[j]; px[i + 1] = px[j + 1]; px[i + 2] = px[j + 2]; } continue; }      // an odd tone inside the cloth takes the cloth above it (solid, never a dark streak: iq-m5-370)
+      const fold = [-1, 0, 0, 1][(x - x0) % 4], v = Math.min(ch - 1, Math.floor((y - t)*ch/Math.max(1, f - t + 1))), tone = toneAt(design, x - x0, v, cw, ch, {top: .42}), c2 = hex(R[tone][Math.max(0, Math.min(4, lvl[y*W + x] + fold))]);      /* (soft folds: a lit crest and a shaded trough every four columns) */
       px[i] = c2[0]; px[i + 1] = c2[1]; px[i + 2] = c2[2]; } }
   // the outline round the cloth: bluish dark pixels next to it take the new cloth's outline
   for (let x = Math.max(0, x0 - 1); x <= Math.min(W - 1, x1 + 1); x++) for (let y = 0; y < H; y++){ const i = idx(x, y); if (kind[y*W + x] >= 0 || px[i + 3] < 200) continue;

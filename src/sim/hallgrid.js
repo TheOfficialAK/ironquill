@@ -104,7 +104,7 @@ for (const [id, q] of Object.entries(PLAN)){ if (id !== 'great'){ moveRect(q); c
 export const GROUNDS_B = {
   lodge:     {x: 107, y: 46, w: 12, h: 10, door: 'E', svc: 'g_lodge', name: 'Household lodge', rank: 99, stage: 1},      // (iq-m5-336a, the user: "can we expand the space they have more living space below? they are people too": its own plot where it grows with the seat; iq-m5-336j, the user: "why is the building outside the grounds now? weird right": inside the wall, in the east grounds the wall was carried out to take in, its door onto the east lane; final cells, lodgeFoot)
   guest:     o({x: 12, y: 36, w: 6,  h: 7, door: 'E', svc: 'g_guest', name: 'Guest house', rank: 5}),
-  gatelodge: o({x: 19, y: 58, w: 7,  h: 5, door: 'E', svc: 'g_gatelodge', name: 'Gate lodge', rank: 2}),
+  gatelodge: o({x: 19, y: 58, w: 8,  h: 5, door: 'E', svc: 'g_gatelodge', name: 'Gate lodge', rank: 2}),
   stables:   o({x: 47, y: 46, w: 10, h: 6, door: 'S', svc: 'g_stables', name: 'Stables', rank: 4})
 };
 Object.values(GROUNDS_B).forEach(moveRect);
@@ -157,6 +157,7 @@ const SQUARE = o({x: 28, y: 33, w: 8, h: 11}), YARD = o({x: 3, y: 47, w: 13, h: 
    and a raid's way to the hall are as before. The Garrison Ward keeps its own wall south-east of it. Final cells: every
    guild building, wing and the Master Emeritus's house at every stage stands inside it (tools/police/inside336j.mjs) */
 export const WALL_RING = (([x, y, w, h]) => ({x, y, w, h}))(stretchLane((([x, y, w, h]) => [x, y, 124 - x + 1, h])(oS([1, 1, 62, 63])))), GATE = {x: SX(MX(30) + OX), w: 4};
+GROUNDS_B.gatelodge.x = GATE.x - 4 - GROUNDS_B.gatelodge.w;      /* the guard lodge close beside the gate, west of its tower (iq-m5-370, the user: "the gate lodge is poor") */
 /* smooth value noise over the cells (0 to 1), seeded by k: drifts and patches, not cell by cell */
 const smoothN = (x, y, sc, k) => { const X = Math.floor(x/sc), Y = Math.floor(y/sc), fx = x/sc - X, fy = y/sc - Y, u = fx*fx*(3 - 2*fx), v = fy*fy*(3 - 2*fy), a = hsh(X, Y, k + 40), b = hsh(X + 1, Y, k + 40), c = hsh(X, Y + 1, k + 40), d = hsh(X + 1, Y + 1, k + 40); return a + (b - a)*u + (c - a)*v + (a - b - c + d)*u*v; };
 const hsh = (x, y, k) => { let h = Math.imul(x + 31, 374761393) ^ Math.imul(y + 17, 668265263) ^ Math.imul((k | 0) + 7, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -387,7 +388,7 @@ export function buildHall(g, opts){
     const up = f.stage ? stage >= f.stage : r >= f.rank, B = raise(id, f, up ? 'built' : 'ruin', f.name, up ? (f.stage ? stage : 1) : 0), b = inner(f);
     rooms[id] = {id, name: f.name, x: b.x, y: b.y, w: b.w, h: b.h, tier: up ? 1 : 0, state: up ? 'built' : 'ruin', grounds: true, foot: {x: f.x, y: f.y, w: f.w, h: f.h}}; B.room = rooms[id];
     if (!up) continue;
-    if (id === 'gatelodge'){ put('f_table', b.x + 1, b.y + 1); put('f_stool', b.x + 2, b.y + 1); put('f_rack', b.x + b.w - 1, b.y); deco.push({c: b.x + 1, r: f.y, face: 'L', type: 'itorch'}); }
+    if (id === 'gatelodge'){ put('f_table', b.x + 2, b.y + 2); put('f_stool', b.x + 1, b.y + 2); put('f_stool', b.x + 3, b.y + 2); put('f_bench', b.x + 1, b.y + b.h - 1); put('f_hearth', b.x, b.y); put('f_rack', b.x + b.w - 1, b.y); put('f_rack', b.x + b.w - 2, b.y); put('f_barrels', b.x + b.w - 1, b.y + b.h - 1); deco.push({c: b.x + 1, r: f.y, face: 'L', type: 'itorch'}, {c: b.x + 4, r: f.y, face: 'L', type: 'ibanner'}); }      /* (a guard room: the watch's table, a bench, the fire, the racks of halberds; no beds: the guards sleep in the barracks, iq-m5-370) */
     if (id === 'stables'){ for (let x = b.x; x < b.x + b.w; x += 2) put('f_hay', x, b.y); put('f_bucket', b.x + b.w - 1, b.y + b.h - 1); deco.push({c: b.x + 2, r: f.y, face: 'L', type: 'itorch'}); }
     if (id === 'lodge'){
       // the household's lodge (iq-m5-336a; the user, 26 Nov: "there are beds in the living area", "can we expand the space they

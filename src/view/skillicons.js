@@ -250,6 +250,39 @@ const SECOND = {
   wind: D => { D.ring(18, 8, 4, 1, 'E', Math.PI, Math.PI*2.2); D.line(1, 14, 14, 14, 1, 'E'); },
   wings: D => { for (const s of [-1, 1]) D.poly([[12 + s*6, 10], [12 + s*11, 5], [12 + s*10, 12]], 'E'); }
 };
+
+/* the paladin's own pictures (iq-m5-370, the user: "Brann's icons are lame"): every paladin skill, his two paths' and their
+   forms' each a scene of its own in steel, gold and light, drawn in place of the shared motif and its corner mark */
+const PAL = {
+  p_smite: D => { D.disc(12, 7, 6, 'L'); D.poly([[17, 2], [20, 4], [9, 16], [7, 14]], 'M'); D.line(18, 3, 9, 14, 1, 'Lw'); D.line(4, 13, 11, 20, 2, 'G'); D.line(5, 18, 2, 22, 2, 'W'); for (const [x, y] of [[3, 4], [21, 11], [14, 20]]) D.px(x, y, 'Lw'); },
+  p_charge: D => { for (const y of [6, 11, 16]) D.line(1, y, 6, y, 1, 'E'); D.poly([[9, 3], [20, 3], [20, 14], [14.5, 21], [9, 14]], 'M'); D.poly([[11, 5], [18, 5], [18, 13], [14.5, 18], [11, 13]], 'B'); D.rect(14, 6, 1, 10, 'G'); D.rect(12, 9, 5, 1, 'G'); D.px(10, 4, 'Lw'); },
+  p_light: D => { D.disc(12, 7, 5, 'L'); D.px(12, 6, 'Lw'); D.rect(6, 13, 12, 3, 'F'); D.poly([[4, 15], [8, 13], [8, 18], [4, 20]], 'F'); D.poly([[20, 15], [16, 13], [16, 18], [20, 20]], 'F'); D.rect(5, 19, 14, 3, 'B'); for (let i = 0; i < 5; i++){ const a = Math.PI + (i + .5)/5*Math.PI; D.px(12 + Math.cos(a)*8, 7 + Math.sin(a)*8, 'Le'); } },
+  p_radiant: D => { D.ring(12, 14, 10, 3, 'B', Math.PI*1.05, Math.PI*1.95); D.ring(12, 14, 7, 1, 'L', Math.PI*1.1, Math.PI*1.9); D.poly([[19, 4], [21, 6], [11, 16], [9, 14]], 'M'); D.line(19, 5, 11, 14, 1, 'Lw'); D.line(7, 13, 12, 18, 2, 'G'); D.line(8, 18, 5, 21, 2, 'W'); },
+  p_storm: D => { for (let i = 0; i < 3; i++) D.ring(12, 12, 10 - i*3, 1.4, i % 2 ? 'E' : 'B', i*1.2, i*1.2 + Math.PI*1.3); for (let i = 0; i < 4; i++){ const a = i*Math.PI/2 + .4; D.line(12 + Math.cos(a)*3, 12 + Math.sin(a)*3, 12 + Math.cos(a)*9, 12 + Math.sin(a)*9, 1.2, 'M'); } D.disc(12, 12, 2, 'L'); D.px(12, 12, 'Lw'); },
+  p_consec: D => { D.poly([[1, 18], [12, 13], [23, 18], [12, 23]], 'O'); D.poly([[4, 18], [12, 15], [20, 18], [12, 21]], 'B'); D.rect(11, 3, 2, 14, 'G'); D.rect(7, 7, 10, 2, 'G'); D.px(11, 4, 'Lw'); for (const [x, y] of [[5, 12], [19, 11], [8, 9], [16, 6]]) D.px(x, y, 'L'); D.disc(12, 18, 1.6, 'L'); },
+  p_hammer: D => { D.disc(9, 9, 7, 'L'); D.line(4, 22, 13, 11, 2.2, 'W'); D.poly([[9, 4], [20, 2], [22, 9], [11, 11]], 'G'); D.line(10, 5, 20, 3, 1, 'Lw'); D.rect(14, 4, 3, 5, 'B'); for (const [x, y] of [[21, 15], [18, 19], [3, 4]]) D.px(x, y, 'Le'); },
+  p_lay: D => { D.rect(3, 19, 18, 3, 'O'); D.poly([[6, 19], [9, 16], [17, 16], [19, 19]], 'K'); for (const s of [-1, 1]) D.poly([[12 + s, 5], [12 + s*6, 8], [12 + s*6, 14], [12 + s, 13]], 'F'); D.disc(12, 14, 2.4, 'L'); D.px(12, 14, 'Lw'); for (const [x, y] of [[12, 2], [5, 4], [19, 4]]) D.px(x, y, 'L'); },
+  p_shield: D => { D.ring(12, 12, 11, 1.4, 'L'); D.poly([[6, 4], [18, 4], [18, 12], [12, 20], [6, 12]], 'G'); D.poly([[8, 6], [16, 6], [16, 12], [12, 17], [8, 12]], 'O'); D.rect(11, 7, 2, 8, 'B'); D.rect(9, 9, 6, 2, 'B'); D.px(7, 5, 'Lw'); },
+  p_avenger: D => { D.ring(12, 13, 9, 1, 'E', Math.PI*.9, Math.PI*1.9); D.disc(7, 15, 5.5, 'M'); D.disc(7, 15, 3.5, 'G'); D.disc(7, 15, 1.4, 'B'); for (const [x, y] of [[17, 6], [20, 13]]){ D.disc(x, y, 2, 'L'); D.px(x, y, 'Lw'); } D.px(5, 12, 'Lw'); },
+  p_aurora: D => { for (let i = 0; i < 3; i++) for (let x = 1; x < 23; x++){ const y = 3 + i*3 + Math.round(Math.sin(x*.45 + i*1.3)*1.6); D.px(x, y, i === 1 ? 'Gn' : 'E'); D.px(x, y + 1, 'Gn'); } D.rect(11, 11, 2, 11, 'L'); D.poly([[7, 22], [12, 18], [17, 22]], 'G'); D.px(12, 12, 'Lw'); },
+  p_wings: D => { for (const s of [-1, 1]) for (let i = 0; i < 4; i++) D.poly([[12 + s*2, 9 + i*2], [12 + s*(11 - i), 2 + i*4], [12 + s*(10 - i*2), 7 + i*4]], i % 2 ? 'G' : 'O'); D.disc(12, 11, 3, 'M'); D.rect(10, 14, 4, 7, 'M'); D.ring(12, 5, 3, 1, 'L'); },
+  p_bulwark: D => { D.rect(3, 4, 18, 16, 'M'); D.rect(5, 6, 14, 12, 'B'); D.poly([[3, 20], [21, 20], [12, 23]], 'M'); D.disc(12, 12, 4, 'G'); D.disc(12, 12, 2, 'L'); for (const [x, y] of [[5, 6], [18, 6], [5, 17], [18, 17]]) D.px(x, y, 'G'); D.px(4, 5, 'Lw'); },
+  p_hammers: D => { for (const [x, y] of [[5, 6], [12, 3], [18, 8]]){ D.line(x + 3, y - 3, x + 1, y + 1, 1, 'L'); D.rect(x - 2, y + 1, 6, 3, 'G'); D.rect(x, y + 4, 2, 4, 'W'); } D.rect(1, 20, 22, 2, 'O'); for (const x of [5, 12, 18]) D.disc(x, 19, 1.6, 'L'); },
+  p_sacred: D => { D.disc(8, 9, 4.5, 'R'); D.disc(15, 9, 4.5, 'R'); D.poly([[4, 11], [20, 11], [12, 20]], 'R'); D.poly([[16, 1], [18, 1], [18, 15], [16, 15]], 'M'); D.rect(13, 15, 8, 2, 'G'); D.rect(16, 17, 2, 4, 'W'); D.px(7, 7, 'Lw'); },
+  p_verdict: D => { D.rect(11, 3, 2, 16, 'G'); D.rect(3, 4, 18, 2, 'G'); for (const x of [5, 19]){ D.line(x, 6, x - 3, 11, 1, 'G'); D.line(x, 6, x + 3, 11, 1, 'G'); D.rect(x - 4, 11, 9, 2, 'G'); } D.poly([[2, 13], [8, 11], [8, 13]], 'R'); D.rect(7, 19, 10, 3, 'K'); D.poly([[12, 7], [14, 12], [12, 19], [10, 12]], 'M'); D.px(12, 9, 'Lw'); },
+  p_sunlance: D => { D.disc(5, 18, 4, 'L'); D.line(4, 19, 21, 3, 2.4, 'B'); D.line(5, 18, 21, 3, 1, 'Lw'); D.poly([[23, 0], [17, 3], [21, 7]], 'G'); for (const [x, y] of [[9, 9], [16, 15], [20, 11]]) D.px(x, y, 'L'); },
+  p_mythbane: D => { D.ring(12, 12, 11, 1, 'Le'); D.line(5, 22, 13, 10, 2.4, 'W'); D.poly([[6, 4], [19, 2], [22, 9], [9, 11]], 'G'); D.poly([[12, 4], [15, 3], [16, 9], [13, 10]], 'B'); D.line(14, 3, 16, 9, 1, 'K'); D.px(8, 5, 'Lw'); },
+  p_avatar: D => { for (let i = 0; i < 12; i++){ const a = i/12*Math.PI*2; D.line(12 + Math.cos(a)*7, 11 + Math.sin(a)*7, 12 + Math.cos(a)*11, 11 + Math.sin(a)*11, 1.2, i % 2 ? 'E' : 'L'); } D.poly([[6, 21], [6, 11], [9, 6], [15, 6], [18, 11], [18, 21]], 'G'); D.rect(6, 12, 12, 2, 'K'); D.rect(11, 14, 2, 6, 'K'); D.px(8, 8, 'Lw'); },
+  p_interv: D => { D.rect(1, 19, 22, 3, 'O'); for (const x of [4, 12, 20]){ D.disc(x, 12, 2, 'F'); D.rect(x - 1, 14, 3, 5, 'B'); D.line(x, 1, x, 9, 1, 'L'); } D.ring(12, 4, 3, 1, 'G'); },
+  s_brand: D => { D.disc(12, 12, 6, 'G'); for (let i = 0; i < 8; i++){ const a = i/8*Math.PI*2; D.poly([[12 + Math.cos(a - .2)*7, 12 + Math.sin(a - .2)*7], [12 + Math.cos(a)*11, 12 + Math.sin(a)*11], [12 + Math.cos(a + .2)*7, 12 + Math.sin(a + .2)*7]], 'R'); } D.rect(11, 8, 2, 8, 'K'); D.rect(9, 10, 6, 2, 'K'); D.px(10, 9, 'L'); },
+  s_judge: D => { D.ring(12, 15, 8, 2, 'R'); D.disc(12, 15, 4, 'L'); D.poly([[11, 1], [13, 1], [13, 12], [11, 12]], 'M'); D.line(12, 2, 12, 11, 1, 'Lw'); D.rect(8, 12, 8, 2, 'G'); for (const [x, y] of [[3, 8], [21, 9], [4, 20], [20, 21]]) D.px(x, y, 'Le'); },
+  s_wrath: D => { D.poly([[2, 2], [22, 2], [20, 6], [4, 6]], 'K'); for (const x of [6, 12, 18]){ D.rect(x - 1, 6, 3, 14, 'L'); D.px(x, 7, 'Lw'); D.disc(x, 20, 2.4, 'R'); } D.rect(1, 21, 22, 2, 'O'); },
+  s_mend: D => { D.poly([[5, 3], [19, 3], [19, 12], [12, 21], [5, 12]], 'M'); D.poly([[7, 5], [17, 5], [17, 12], [12, 18], [7, 12]], 'R'); D.poly([[12, 6], [15, 11], [12, 16], [9, 11]], 'L'); D.px(12, 11, 'Lw'); for (const [x, y] of [[2, 14], [21, 15], [3, 20], [20, 21]]) D.px(x, y, 'Le'); },
+  s_bless: D => { D.ring(12, 13, 10, 2, 'B', Math.PI, Math.PI*2); for (const x of [5, 12, 19]){ D.disc(x, 15, 2, 'F'); D.rect(x - 1, 17, 3, 4, 'O'); } D.poly([[10, 2], [14, 2], [16, 6], [12, 9], [8, 6]], 'G'); D.rect(1, 21, 22, 2, 'O'); },
+  s_dawn: D => { D.disc(12, 18, 8, 'L'); D.rect(1, 18, 22, 5, 'E'); for (let i = 0; i < 7; i++){ const a = Math.PI + (i + .5)/7*Math.PI; D.line(12 + Math.cos(a)*10, 18 + Math.sin(a)*10, 12 + Math.cos(a)*12, 18 + Math.sin(a)*12, 1, 'G'); } D.disc(12, 9, 2, 'F'); D.rect(11, 11, 3, 7, 'O'); D.line(9, 12, 7, 9, 1, 'O'); D.line(15, 12, 17, 9, 1, 'O'); },
+  cr_judgement: D => { D.ring(12, 12, 11, 1, 'G'); D.poly([[11, 1], [13, 1], [13, 15], [11, 15]], 'M'); D.line(12, 2, 12, 14, 1, 'Lw'); D.rect(5, 15, 14, 2, 'G'); D.rect(11, 17, 2, 5, 'W'); D.poly([[2, 6], [9, 3], [9, 9]], 'R'); D.poly([[22, 6], [15, 3], [15, 9]], 'R'); D.px(12, 22, 'L'); },
+  cr_noon: D => { D.disc(12, 7, 5, 'L'); D.px(11, 6, 'Lw'); for (let i = 0; i < 8; i++){ const a = i/8*Math.PI*2; D.line(12 + Math.cos(a)*6, 7 + Math.sin(a)*6, 12 + Math.cos(a)*8, 7 + Math.sin(a)*8, 1, 'G'); } D.rect(1, 20, 22, 2, 'O'); for (const x of [4, 12, 20]) D.line(x, 13, x, 19, 1.4, 'B'); }
+};
 /* the picture of one skill: RGBA numbers, 24 x 24 (null when the skill has no look) */
 const PIX = new Map();
 export function iconPixels(id){
@@ -257,9 +290,10 @@ export function iconPixels(id){
   const B = (ELEM[elk] || ELEM.steel).ramp, E = (ELEM[acc] || ELEM[{fire: 'dawn', frost: 'storm', storm: 'frost', holy: 'dawn', arcane: 'void', shadow: 'arcane', fel: 'poison', blood: 'fire', poison: 'nature', nature: 'poison', steel: 'frost', earth: 'fire', wind: 'frost', song: 'holy', void: 'arcane', moon: 'frost', spirit: 'moon', soul: 'frost', dawn: 'holy'}[elk]] || ELEM.holy).ramp;
   const D = painter(B, E), behind = /^(rays|rings|wings|halo)$/.test(second), set0 = D.disc; D.disc = (x, y, r, k) => k === null ? clearDisc(D, x, y, r) : set0(x, y, r, k === 'MAT_EARTH' ? 'Ea' : k);
   const P0 = D.poly; D.poly = (p, k) => P0(p, k === 'MAT_EARTH' ? 'Ea' : k); const R0 = D.rect; D.rect = (x, y, w, h, k) => R0(x, y, w, h, k === 'MAT_EARTH' ? 'Ea' : k);
-  if (SECOND[second] && behind) SECOND[second](D);      // behind the motif: rays, rings, wings, a halo
-  (MAIN[main] || MAIN.orb)(D);
-  if (SECOND[second] && !behind) SECOND[second](D);      // in front, at a corner
+  const own = PAL[id];
+  if (!own && SECOND[second] && behind) SECOND[second](D);      // behind the motif: rays, rings, wings, a halo
+  (own || MAIN[main] || MAIN.orb)(D);
+  if (!own && SECOND[second] && !behind) SECOND[second](D);      // in front, at a corner
   const out = new Uint8ClampedArray(N*N*4), at = (x, y) => x < 0 || y < 0 || x >= N || y >= N ? null : D.m[y*N + x];
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++){ const R = at(x, y); if (!R) continue;
     // light from the upper left: a lit edge, a shaded edge, the lower right of a mass in shade

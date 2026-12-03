@@ -752,6 +752,10 @@ export function* buildCitySteps(placeId, works){
   const dropAt = i => { for (let k = props.length - 1; k >= 0; k--) if (at(Math.floor(props[k].x), Math.floor(props[k].y)) === i) props.splice(k, 1);
     for (let k = objs.length - 1; k >= 0; k--){ const o = objs[k], x = i % W, y = (i / W) | 0; if (x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h){ for (let yy = o.y; yy < o.y + o.h; yy++) for (let xx = o.x; xx < o.x + o.w; xx++) block[at(xx, yy)] = 0; objs.splice(k, 1); } }
     block[i] = 0; };
+  /* a way in kept clear of lights: no lamp, candelabra or candles on the two cells inside a door (a Hrimgard longhouse's
+     goer walked out through a candelabra, iq-m5-370) */
+  { const LIT = /^(f_lamp|f_candelabra|f_candles|lamp|lamppost|candelabra|standlamp)$/; for (const b of bld) for (const dr of b.doors || []) for (let s = 1; s <= 2; s++){ const i = at(dr[0] - dr[2]*s, dr[1] - dr[3]*s); if (i < 0) continue;
+      if (props.some(q => LIT.test(q.type) && at(Math.floor(q.x), Math.floor(q.y)) === i) || objs.some(o => LIT.test(o.type) && i % W >= o.x && i % W < o.x + o.w && ((i / W) | 0) >= o.y && ((i / W) | 0) < o.y + o.h)){ dropAt(i); used[i] = 0; } } }
   for (let tries = 0; tries < 3; tries++){ yield 'reach'; const R = reach(); let fixed = 0;
     for (const b of bld){ if (b.open) continue; let ok = false; for (let y = b.iy; y < b.iy + b.ih && !ok; y++) for (let x = b.ix; x < b.ix + b.iw && !ok; x++) if (R[at(x, y)]) ok = true;
       if (ok) continue;

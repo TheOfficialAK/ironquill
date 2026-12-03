@@ -196,6 +196,7 @@ const STAFF = [
   {id: 's_patrol1', name: 'Corwin, of the guild\'s guard', cls: 'knight', room: 'gate', act: 'patrol', stage: 2, shift: 'day', round: 0, say: ['All quiet.', 'Another round.']},
   {id: 's_patrol2', name: 'Maud, of the guild\'s guard', cls: 'knight', room: 'gate', act: 'patrol', stage: 2, shift: 'night', round: 1, say: ['All quiet.', 'Another round.']},
   {id: 's_patrol3', name: 'Ivo, of the guild\'s guard', cls: 'knight', room: 'gate', act: 'patrol', stage: 3, shift: 'day', round: 2, say: ['All quiet.', 'Another round.']},
+  {id: 's_patrol4', name: 'Tamsin, of the guild\'s guard', cls: 'knight', room: 'gate', act: 'patrol', stage: 3, shift: 'night', round: 0, say: ['All quiet.', 'Another round.']},      /* (a second night round of the lanes, iq-m5-370) */
   // the Counting House's door guards (RAID-HALL, the user's choice of 1 Dec): one by day and one by night, at the door
   // every hour; the relief walks over before the watch turns and the one on duty leaves only once it is there (doorJob)
   {id: 's_cguard1', name: 'Edric, of the guild\'s guard', cls: 'knight', room: 'counting', act: 'doorguard', shift: 'day', say: ['Morning. Books are open.', 'Osric\'s in. Mind the ink.', 'Wipe your boots for the Steward.', 'Quiet in there today.']},
@@ -309,7 +310,7 @@ const WHO = {s_steward: ['The Steward of the Guild Quarter', 'Keeps the books, p
   f_jasmine: ['Jasmine, the Master Emeritus\'s wife', 'Keeps their house and an eye on their daughter, and knows everyone in the Quarter by name.'], f_jovane: ['Jovane, their daughter', 'A toddler who explores everything near her mother and talks to everyone at work.'],
   f_door: ['Sergeant Aldous, of the household guard', 'Keeps the door of the Master Emeritus\'s house, day and night.'], f_ward: ['Hesta, of the household guard', 'Watches over Jasmine and Jovane wherever they go.'],
   f_butler: ['Fennimore, the family\'s man', 'Keeps the Master Emeritus\'s house and waits on the family at table.'],
-  s_ward1: ['A gate warden', 'Keeps the gate: who comes and who goes.'], s_patrol1: ['A guard of the guild', 'Walks the rounds of the compound by day, a halberd on the shoulder, a word for whoever passes.'], s_patrol2: ['A guard of the guild', 'Walks the rounds of the compound by night with a lantern and a halberd.'], s_patrol3: ['A guard of the guild', 'Walks the rounds outside the old wall by day: the road, the lodge, the Garrison Ward.'], s_ward2: ['A gate warden', 'Keeps the gate: who comes and who goes.'], s_garden: ['The gardener', 'Keeps the beds, the herbs for the healers and the grounds.']};
+  s_ward1: ['A gate warden', 'Keeps the gate: who comes and who goes.'], s_patrol1: ['A guard of the guild', 'Walks the rounds of the compound by day, a halberd on the shoulder, a word for whoever passes.'], s_patrol2: ['A guard of the guild', 'Walks the rounds of the compound by night with a lantern and a halberd.'], s_patrol3: ['A guard of the guild', 'Walks the rounds outside the old wall by day: the road, the lodge, the Garrison Ward.'], s_patrol4: ['A guard of the guild', 'Walks a second round of the lanes by night with a lantern and a halberd.'], s_ward2: ['A gate warden', 'Keeps the gate: who comes and who goes.'], s_garden: ['The gardener', 'Keeps the beds, the herbs for the healers and the grounds.']};
 const VISIT = {p: 22, from: 10, to: 16, why: ['to talk over a shared contract with Osric', 'with a letter from their guild master', 'to see the guild\'s trophies for themselves', 'to settle a wager over a dungeon\'s master', 'to ask after a recruit who came to the guild', 'to sound out the Steward on the next Guild Ball'],
   say: ['Fine hall you keep.', 'Is the Steward in?', 'We hear you cleared the crypt.', 'Our master sends his regards.', 'Quite a trophy wall.', 'We\'ll not stay long.']};
 const hsh = (a, b) => ((a*2654435761 ^ b*40503) >>> 0) % 1000;
@@ -423,8 +424,8 @@ export class HallMap {
     // along them and before the great hall, trophy cases in the trophy hall. Each beside a lane, never on it
     { const G0 = this.g, lanes = d.raid ? LANES.filter(([, , w, h]) => Math.max(w, h) >= 20).map(qmx(d).r) : [];
       const along = (type, step, off, side, v) => { for (const [x0, y0, w, h] of lanes){ const horiz = w >= h, len = horiz ? w : h;
-        for (let k = off; k < len; k += step){ const x = horiz ? x0 + k : side ? x0 + w : x0 - 1, y = horiz ? (side ? y0 + h : y0 - 1) : y0 + k; put(type, x, y, v); } } };
-      if (G0 && decorOn(G0, 'lanes')) along('bannerpole', 9, 3, 0, 0);
+        for (let k = off; k < len; k += step){ const x = horiz ? x0 + k : side ? x0 + w : x0 - 1, y = horiz ? (side ? y0 + h : y0 - 1) : y0 + k; put(type, x, y, typeof v === 'function' ? v(horiz) : v); } } };
+      if (G0 && decorOn(G0, 'lanes')) along('bannerpole', 9, 3, 0, horiz => faced(0, horiz ? 1 : 0));      /* (each cloth turned to look down its own lane, iq-m5-370) */
       if (G0 && decorOn(G0, 'lamps')) along('lamppost', 9, 7, 1, 0);
       if (G0 && decorOn(G0, 'flowers')){ along('flowerbed', 6, 1, 1, 1); for (let k = -4; k <= 7; k += 3) put('flowerbed', gx0 + k, gfront + 1, (k + 8) % 4); }
       if (G0 && decorOn(G0, 'cases') && R.trophy && R.trophy.tier >= 1) for (let k = 0; k < 3; k++) byWall('trophy', 'counter', k % 2, 20 + k); }
@@ -992,7 +993,9 @@ export class HallMap {
   patrolJob(g, w, hr){ const st = w.staff, R = this.L.rooms, RD = (g.realm || {}).raids || {}, day = hr >= 6 && hr < 18, on = st.shift === 'night' ? !day : day;
     if (RD.live || (RD.plan && (RD.plan.at - (g.clock || 0)) < DAY/8)) return {room: 'gate', act: 'stand', pose: 'look', dur: 20, phase: 'work', words: 'Holding the gate with the wardens while raiders are about.'};
     if ((hr === 6 || hr === 18) && this.hourF % 1 < .4) return {room: 'gate', act: 'stand', pose: 'look', dur: 12, phase: 'work', handover: true, words: 'Handing over the watch at the gate.'};
-    if (!on){ if (st.shift === 'night' && hr >= 8 && hr < 16){ const sj = this.sleepJob(g, w, null); sj.dur = Math.max(10, (16 - this.hourF)*DAY/24/1.5); return sj; } return null; }      /* (asleep after the night's watch until mid-afternoon) */
+    if (!on){ if (st.shift === 'night' && hr >= 8 && hr < 16){ const sj = this.sleepJob(g, w, null); sj.dur = Math.max(10, (16 - this.hourF)*DAY/24/1.5); return sj; }
+      if (day && R.gatelodge && R.gatelodge.state === 'built' && Math.random() < .5) return this.seatJob(w, 'gatelodge', 30) || {room: 'gatelodge', act: 'stand', pose: 'warm', dur: 25, phase: 'free', words: 'Off watch in the gate lodge, by the fire.'};      /* (off shift by day at their ease in the lodge; never to bed there: the barracks at night, iq-m5-370) */
+      return null; }      /* (asleep after the night's watch until mid-afternoon) */
     if (this.sky && this.sky.shelter && R.gate) return {room: 'gate', act: 'stand', pose: 'look', dur: 25, phase: 'work', wet: true, words: 'On watch at the gate while the rain pours, hood up, the round put off till it eases.'};      /* (the watch kept at its post, never under a roof away from it: the user, 28 Nov) */
     const L = this.rounds()[Math.min(st.round || 0, 2)] || []; if (L.length < 3) return {room: 'gate', act: 'stand', pose: 'look', dur: 15, phase: 'work', words: 'Keeping the gate.'};
     const pts = L.map(q => q.slice()); return {spot: {at: pts.shift()}, chain: pts, act: 'stand', pose: 'look', dur: 1.2 + Math.random()*2.2, phase: 'work', patrol: true, words: 'On a round of the compound, looking about at every corner.'}; }
