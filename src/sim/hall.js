@@ -153,7 +153,7 @@ export const OBJECTIVES = {
   caches:   {text: 'Find 3 hidden caches in one contract', test: s => s.caches >= 3, val: s => s.caches || 0, need: 3},
   search:   {text: 'Search 25 things in one contract (salvageable timber and iron)', test: s => s.searches >= 25, val: s => s.searches || 0, need: 25},
   flawless: {text: 'Beat a lieutenant with nobody falling', test: s => s.flawless >= 1, val: s => s.flawless || 0, need: 1},
-  warden:   {text: 'Defeat the Bone Warden', test: s => s.warden, val: s => s.warden ? 1 : 0, need: 1},
+  warden:   {text: 'Slay a dungeon\'s master', test: s => s.warden, val: s => s.warden ? 1 : 0, need: 1},
   slay:     {text: 'Slay 150 foes in one contract', test: s => s.slain >= 150, val: s => s.slain || 0, need: 150},
   saints:   {text: 'Have three perfect strokes of luck in one contract', test: s => s.nat20 >= 3, val: s => s.nat20 || 0, need: 3}
 };
