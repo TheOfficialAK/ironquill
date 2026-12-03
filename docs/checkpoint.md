@@ -697,3 +697,5 @@ Phones: the iPhone 16 Pro and 16 Pro Max screen faults block a deploy.
 
 - Pending (3 Dec): a Hrimgard longhouse patron leaving by the door can end up inside a candelabra/lamp near (75-77, 61), seen once by the furniture sweep before its clock was pinned (view/citymap.js leaving). Ultra-light fix when the user says build.
 - Pending (3 Dec): the wall (sim/wall.js): our guild replies too; every post and reply is written by a named hero of that guild (name and guild tag), never the guild itself; livelier and more frequent posts so the game feels alive. Lines private.
+- Pending (3 Dec): lane standards/banners (view/guildlivery.js, lane banners from livery DECOR) all face the wrong way and the flag cloth looks streaky ("line-y"); face each by its lane, redraw the cloth solid.
+- Pending (3 Dec): the gate lodge is poor: rebuild it closer to the gate, a proper guard lodge; real guards on gate shifts day and night, more hired if needed, night patrols; off-shift guards rest/sit in the lodge by day (not sleeping there at night).
