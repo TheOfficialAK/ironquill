@@ -8,7 +8,7 @@ import { seatCountry, seatMirror } from '../sim/newseat.js';      // Moving the 
 import { EVERY, houseLine, guildLine, ctxOf } from '../sim/everyday.js';
 import { groupLine } from '../sim/talkhook.js';      /* the household on what just happened (TK5) */      /* everyday small talk (TK, iq-m5-307) */
 import { WD, watchMap } from '../sim/watchdog.js';
-import { isRanged } from '../sim/classes.js';
+import { isRanged, isHealer, isTank, isFront } from '../sim/classes.js';
 import { heroChat, heroExchange, followOn } from '../sim/chitchat.js';
 import { staffGrow } from '../sim/growtalk.js';      // the staff on the guild growing (iq-m5-201)
 import { otherLine, TALKBANK_TUNE, guardWord } from '../sim/talkbank.js';
@@ -668,6 +668,12 @@ export class HallMap {
     if (st && st.hh){ const RD = (g.realm || {}).raids || {}; if (RD.live || (RD.plan && (RD.plan.at - (g.clock || 0)) < DAY/8)) return this.hhJob(g, w, hr); }      // (raiders about: to the chapel)
     if (!st && h && !injured(g, h) && warOn(g) && hr >= 8 && hr < 20 && captainsOf(g).includes(w.name) && Math.random() < .4){ const uj = this.useJob(w, 'hero', ['maproom'], ['wartable']);      // the captains bent over the war table with the Steward while a raid is planned (iq-m5-276, the M6 design's addition 26)
       if (uj){ uj.words = 'Bent over the war table with the Steward: the rival\'s hall in little, the scouts\' pins, the road.'; uj.war = true; return uj; } }
+    if (!st && h && !injured(g, h) && h.duty !== 'guard'){ const RD = (g.realm || {}).raids || {}; if (!RD.live && RD.plan && (RD.plan.at - (g.clock || 0)) < DAY/8){      /* raiders expected: each at a stand in depth by role, as turnOut posts them (iq-m5-374) */
+      const R = this.L.rooms, ok = id => R[id] && R[id].state !== 'ruin', k = [...w.name].reduce((a, c) => a + c.charCodeAt(0), 0);
+      const want = isHealer(h) && !isFront(h) ? ['great', 'vault'] : isTank(h) ? ['gate', 'court'] : isRanged(h) ? ['court', 'great'] : ['gate', 'court', 'great', 'vault'];
+      const room = want.filter(ok)[k % Math.max(1, want.filter(ok).length)] || 'court';
+      if (!w.rpost || !this.inRoom(w.rpost, room)) w.rpost = this.spot(room);
+      return {spot: {at: w.rpost}, act: 'stand', pose: 'look', dur: 20, phase: 'work', words: `At a stand in ${roomName(room)}, waiting for the raiders.`}; } }
     if (!st && h && injured(g, h)){ const b = S.bunk.filter(s => this.inRoom(s.at, 'infirmary')); return b.length ? {spot: this.freeBed(b), act: 'sleep', dur: 30, words: 'Laid up in the infirmary, mending.'} : {room: this.L.rooms.barracks && this.L.rooms.barracks.tier > 0 ? 'barracks' : 'great', act: 'hurt', dur: 12, words: 'Resting a wound.'}; }
     if (!st && h && h.duty === 'guard'){ const sh = this.shift, VP = this.vaultPost(); if (sh && VP && sh.post[0] === w.name) return this.doorStand(VP, 'vault', {hero: true});      // the first on post outside the treasure room's door, the rest below (the user, 2 Dec)
       if (VP && w.job && w.job.vdoor && Math.hypot(w.x - VP[0], w.y - VP[1]) < 1.2 && !this.atVaultDoor(w)){ const J = this.doorStand(VP, 'vault', {hero: true}); J.dur = 3; J.words = 'Holding the treasure room\'s door until the relief comes.'; return J; }      // (the watch handed over at the door, never left)

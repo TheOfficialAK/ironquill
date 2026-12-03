@@ -297,11 +297,11 @@ export function warbandSizeOld(g, q, r){ const ours = Object.keys(g.heroes || {}
    stay home: RAID_FORCE.keep of the roll), no ceiling (iq-m5-362). The defence grows to match: as many answer the bell as
    ride at the gate (bellFor), the squads the Steward calls home in time (sim/raidcall.js) and allies who can get there
    (sim/together.js allyDefence). The Ashen Cult's assault keeps its own size. RAID_FORCE.on false: the rule before */
-export const RAID_FORCE = {on: true, party: 4, per: 12, keep: .4};      /* (iq-m5-362, the user: no ceiling and no floor; the raiding guild's own roll and grudge decide) */
+export const RAID_FORCE = {on: true, party: 4, per: 8, keep: .4};      /* (iq-m5-362, the user: no ceiling and no floor; the raiding guild's own roll and grudge decide) */
 export const raidParties = q => Math.max(1, Math.floor(((q && q.heroes) || []).length/RAID_FORCE.per) + 1 + Math.min(3, (q && q.grudge) || 0));
 export function warbandSize(g, q, r){ if (!RAID_FORCE.on || (q && q.cult)) return warbandSizeOld(g, q, r);
   const n = (q.heroes || []).length, spare = Math.max(1, Math.floor(n*(1 - RAID_FORCE.keep)));
-  return Math.max(1, Math.min(n, spare, raidParties(q)*RAID_FORCE.party - r.int(0, 1))); }
+  return Math.max(Math.min(n, RAID_FORCE.party), Math.min(n, spare, raidParties(q)*RAID_FORCE.party - r.int(0, 1))); }      /* (iq-m5-374: never fewer than a full party when the roll has one) */
 /* how many answer the bell: RAID_TUNE.bell, or as many as ride at the gate when more come (raiders in force) */
 export const bellFor = n => RAID_FORCE.on ? Math.max(RAID_TUNE.bell, n || 0) : RAID_TUNE.bell;
 /* the parties a warband rides in, in words ("two parties, nine raiders, led by Ser Ada") */
@@ -332,7 +332,7 @@ export function raidDefenders(g, hour, away, against){
   // more, a squad set to guard the hall first (iq-m5-173), then by the order they joined; the rest keep to their lodgings)
   const home = Object.entries(g.heroes).filter(([n, h]) => !out.has(n) && !injured(g, h)), onPost = home.filter(([n]) => sh.post.includes(n));
   const watch = new Set(((g.squads && g.squads.list) || []).filter(q => orderOf(q) === 'guard').flatMap(q => q.members || []));
-  const fight = onPost.concat(home.filter(([n]) => !sh.post.includes(n) && watch.has(n)), home.filter(([n]) => !sh.post.includes(n) && !watch.has(n))).slice(0, onPost.length + bellFor(against));      /* (raiders in force: as many as ride at the gate answer the bell, iq-m5-344) */
+  const fight = onPost.concat(home.filter(([n]) => !sh.post.includes(n) && watch.has(n)), home.filter(([n]) => !sh.post.includes(n) && !watch.has(n)));      /* everyone fit at home defends, no cap tied to the raiders (iq-m5-374) */
   const keepOrder = new Set(fight.map(([n]) => n));
   return home.filter(([n]) => keepOrder.has(n)).map(([n, h]) => {
     const post = sh.post.includes(n) ? 'guard' : sh.sleep.includes(n) || night ? 'sleep' : 'home';

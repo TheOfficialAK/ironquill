@@ -76,7 +76,7 @@ export function raidCall(g, P, recall){
   for (const q of L){ const hb = homeBy(g, q, P.at); if (hb && !hb.turn) for (const n of q.members) home.add(n); }
   const read0 = readDefence(g, P, home, new Set()), out = {held: read0.held || 0, n: read0.n, before: read0.held || 0, called: [], capped: false, late: [], yours: [], at: g.clock || 0};
   P.read = out;
-  if ((read0.held || 0) >= READ.fair) return out;      // a fair fight already: nobody called
+  if ((read0.held || 0) >= READ.fair){ feed(g, `The Steward reads ${P.cult ? 'the Ashen Cult\'s assault' : `${P.name}'s raid`} against those at home and calls no squad back: the hall should hold.`, {col: (P.cols || [])[0]}); return out; }      // a fair fight already: nobody called
   for (const q of L){ if (q.raidCall || fitOf(q).length < 2) continue;
     if (orderByYou(q) && !mayYours){ out.yours.push(q.name); continue; }
     const hb = homeBy(g, q, P.at); if (!hb){ if (q.trip) out.late.push(q.name); continue; }

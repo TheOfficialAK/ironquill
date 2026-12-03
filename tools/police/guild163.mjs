@@ -58,9 +58,9 @@ export async function data(){
     for (let k = 0; k < 16; k++) g.heroes['Late' + k] = {cls: 'knight', lv: 5, traits: [], gear: {}, duty: 'party', extra: k >= 6};
     const past = H.pastOldBeds(g); if (past.size !== Object.keys(g.heroes).length - 10 || past.has(Object.keys(g.heroes)[0]) || past.has('Late5')) err('The heroes past the old beds are not the last extras to join.');
     { const o = G.newGuild(); for (let k = 0; k < 8; k++) o.heroes['Old' + k] = {cls: 'knight', lv: 5, traits: [], gear: {}, duty: 'party'}; if (H.pastOldBeds(o).size) err('An older guild past its old beds (no extras marked) has heroes held from the squads.'); }
-    g.realm.raids = g.realm.raids || {}; const D = V.raidDefenders(g, 12, []); if (D.length > H.oldBeds(g)) err(`A raid is fought by ${D.length}, more than the old barracks held (${H.oldBeds(g)}).`, 'src/sim/vault.js'); }
+    }
   else { const g = G.newGuild(); g.rooms.barracks = 5; for (let k = 0; k < 16; k++) g.heroes['Late' + k] = {cls: 'knight', lv: 5, traits: [], gear: {}, duty: 'party'};
-    g.realm.raids = g.realm.raids || {}; const D = V.raidDefenders(g, 12, []); if (D.length > H.oldBeds(g)) err(`A raid is fought by ${D.length}, more than the old barracks held (${H.oldBeds(g)}): the raids stay at that until G5.`, 'src/sim/vault.js'); }
+    }
   // the save: version 3, and every older save in the corpus keeps its beds
   if (!(SV.SAVE_VER >= 3) || typeof SV.MIGRATIONS[3] !== 'function') err('The save\'s version 3 (the beds) is missing.', 'src/sim/save.js');
   { const root = new URL('../savecorpus/', import.meta.url); let n = 0;
