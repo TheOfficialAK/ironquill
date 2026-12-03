@@ -64,7 +64,8 @@ export const EM_TALK = {
   hurt: [['On your feet, Brann. Not yet.', 'Not yet.'], ['Breathe. Then strike.', 'Breathing.']],
   win: [['Well led.', 'Well taught.'], ['You did not need me.', 'I always need you.']],
   rise: [['Up, all of you! The day is not done!', 'You heard him!']],
-  sky: [['Make way!', 'There he goes.']]};
+  sky: [['Make way!', 'There he goes.']],
+  raid: [['Not in my old hall, they don\'t.', 'Not while we stand, Master.'], ['Let them come through the gate. They will not go back out of it.', 'Truehold is hungry, then.']]};
 export const EM_TIPS = {
   emBattle: {title: 'ALASTAIR IN BATTLE', what: 'Once the family is home, Alastair, the Master Emeritus, rides with the guild into every major battle: a raid on the hall, a great beast\'s or a giant\'s fight, a guild raid, a coalition\'s ride, the Ashfall War. Never an ordinary contract.',
     forWhat: 'The old master fights beside them: his level ten above Brann\'s, his own three skills, and his presence: Old Lion, Blademaster, Battle Counsel. The foes come stronger for it, so the fight is no easier, only grander.',

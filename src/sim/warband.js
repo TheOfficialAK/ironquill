@@ -68,7 +68,7 @@ export const RAID6 = {
   take: {lo: .15, hi: .35, items: [2, 5]},
   renown: {k: 2.4, lost: .6},                // a won raid about 2.4 contracts' renown at the grade; a lost one costs about .6 of one
   ask: {hours: 12},                          // an unanswered card: the Charter's call after this many game hours
-  tune: 2.8,                                 // our heroes as raiders against the raid engine's foes (rough: equal numbers about two in five, half again as many about three in four; tools/raid276.mjs)
+  tune: 1,                                 // our heroes as raiders against the raid engine's foes (rough: equal numbers about two in five, half again as many about three in four; tools/raid276.mjs)
   replays: 3, stay: 2, record: 80,           // raids kept to watch again; hours the warband gathers at the hall's edge; the War Record's entries kept
   steward: {hour: 9, k: 1.05}};              // the Steward looks at the targets once a day; the warband he sends must read at least this strong
 export const RAIDS_MODES = ['ask', 'steward', 'never'];
@@ -213,10 +213,9 @@ export function readOdds(g, q, P, S){
   return us / them;
 }
 export const oddsWord = k => k >= 1.5 ? 'good odds' : k >= 1.1 ? 'fair odds' : k >= .8 ? 'an even fight' : 'long odds';
-/* our heroes as raiders: their strength by their gear against what their level expects (a little either way) */
-function raiderOf(g, n){ const h = g.heroes[n], G = h.gear || {}, P = ['weapon', 'chest', 'helm', 'offhand', 'gloves', 'boots'].map(k => G[k] ? G[k].power || 0 : 0).filter(Boolean),
-  want = powerAt(h.lv || 1), have = P.length ? P.reduce((a, b) => a + b, 0)/P.length : want*.8;
-  return {name: n, cls: h.cls, lv: h.lv || 1, gear: JSON.parse(JSON.stringify(G)), k: Math.round(Math.max(.85, Math.min(1.2, have/want))*RAID6.tune*100)/100, ours: true}; }
+/* our heroes as raiders, as they are (iq-m5-363) */
+function raiderOf(g, n){ const h = g.heroes[n], G = h.gear || {};
+  return {name: n, cls: h.cls, lv: h.lv || 1, gear: JSON.parse(JSON.stringify(G)), k: RAID6.tune, ours: true}; }
 /* the raid's inputs at the hour it comes: their hall, their heroes at home, our warband (sim/run.js newRaid) */
 export function raidInputs(g, q, P, at){
   const hr = Math.floor((at % DAY)/HOUR), night = hr < 6 || hr >= 22, Wt = watchOf(q, at), t = hallTier(q), lv = Math.max(1, Math.round(avgLv(q)));

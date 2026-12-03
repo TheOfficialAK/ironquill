@@ -1897,9 +1897,8 @@ function hurt(run, src, tgt, amount, kind){
   if (tgt.team === 1 && hero) tgt.lastBy = hero.name;      // whose hand (a family's bane, sim/stress.js)
   if (run.stressOn && !raw && hero) amount *= stressDmg(run, hero, tgt);      // shaken, fierce, a fear's place, a family's bane
   if (run.stressOn && tgt.team === 0) amount *= stressTaken(run, tgt);      // steadfast
-  // a raid on the hall: the guild fights on ground it knows (HOME), and each defender's first blow comes from cover
-  if (run.raid && !raw){ if (hero){ amount *= homeOf(run, hero); if (hero.ambush){ hero.ambush = false; amount *= AMBUSH_BY[hero.post] || AMBUSH; tgt.cd = Math.max(tgt.cd || 0, .8);
-      if (!run.raid.ambushed){ run.raid.ambushed = true; logLine(run, `Ambush! ${hero.name} strikes from cover.`, 'gold'); } } }
+  // a raid on the hall: the guild fights on ground it knows (HOME); otherwise the heroes' power on each side (iq-m5-363)
+  if (run.raid && !raw){ if (hero) amount *= homeOf(run, hero);
     else if (tgt.team === 0) amount /= homeOf(run, tgt); }                       // a hero above the dungeon's level hits harder, one below softer
   const arm = tgt.team === 0 ? Math.min(.6, (k.armour || 0) + stat(tgt, 'armour') + buffV(run, tgt, 'armour')) : (k.armour || 0) * (1 - Math.min(.6, stat(hero, 'pierce')));
   let dmg = raw ? Math.round(amount) : Math.max(1, Math.round(amount * (1 - arm)));
@@ -1950,7 +1949,6 @@ function hurt(run, src, tgt, amount, kind){
   if (tgt.gates && tgt.gates.length && tgt.hp - dmg < tgt.maxHp*tgt.gates[0]){ dmg = Math.max(0, tgt.hp - Math.round(tgt.maxHp*tgt.gates[0])); gate = true; }
   if (tgt.spare && dmg >= tgt.hp) dmg = Math.max(0, tgt.hp - 1);      // (others who turn on the party yield, they are never killed: sim/meet.js, iq-m5-110)
   if (globalThis.__IQ_DEALT && hero && tgt.team === 1 && dmg > 0){ const D = globalThis.__IQ_DEALT; D[hero.cls] = (D[hero.cls] || 0) + Math.min(dmg, Math.max(0, tgt.hp)); }      // (a tool's tally of who deals the damage, tools/gradetest.mjs DEALT=1, iq-m5-137; never read by the game)
-  if (tgt.warden){ const floor = Math.ceil(tgt.maxHp*WARD_FLOOR); dmg = Math.min(dmg, Math.max(0, tgt.hp - floor)); }      // the Steward and the wardens are never downed: they fall back first (iq-m5-218)
   let pyred = 0; if (tgt.pyreOK && dmg > 0){ const land = pyreTake(run, tgt, dmg, (t, k) => logLine(run, t, k)); pyred = dmg - land; dmg = land; }      // the phoenix's pyre: under a fifth it burns and cannot fall, the harm the pyre's (iq-m5-337e)
   if (run.bt && hero && tgt.id === run.bt.id && dmg + pyred > 0){ const D = run.bt.dealt || (run.bt.dealt = {}); D[hero.id] = (D[hero.id] || 0) + Math.min(dmg, Math.max(0, tgt.hp)) + pyred; }      // who hurt a great beast most (the fight's ranking, iq-m5-289; a blow on the pyre counts, iq-m5-337e)
   tgt.hp -= dmg; tgt.anim.hit = .25;
@@ -2647,7 +2645,7 @@ function emTick(run){ const E = run.heroes.find(h => h.emeritus && h.alive && !h
   if (run.tick % 10 === 0) for (const a of run.heroes){ if (a === E || !a.alive || a.downed || a.team !== 0 || dist(a, E) > L.r) continue; const B = a.buffs || (a.buffs = []), b = B.find(z => z.sid === 'em_lion');
     if (b) b.until = run.t + .65; else B.push({k: 'dmg', v: L.dmg, until: run.t + .65, sid: 'em_lion'}); }
   const fight = run.inFight || run.raid || run.scene, Bn = run.heroes.find(h => h.name === BRANN && h.alive && !h.downed && h.ally == null);
-  if (fight && !run.emSaid0 && run.foes.some(f => f.alive && f.aware !== false && dist(f, E) < 10)){ run.emSaid0 = true; emSay(run, E, Bn, 'start'); }
+  if (fight && !run.emSaid0 && run.foes.some(f => f.alive && f.aware !== false && dist(f, E) < 10)){ run.emSaid0 = true; emSay(run, E, Bn, run.raid ? 'raid' : 'start'); }
   if (Bn && !run.emSaidHurt && Bn.hp < Bn.maxHp*.3){ run.emSaidHurt = true; emSay(run, E, Bn, 'hurt'); } }
 function emSay(run, E, Bn, k){ const L = EM_TALK[k]; if (!L || !run.br || run.bubbles.some(b => b.id === E.id)) return; const [a, b] = L[Math.floor(run.br()*L.length)]; bubble(run, E, a, 2.2);
   if (Bn && b) (run.mq || (run.mq = [])).push({t: run.t + 1.2, id: Bn.id, text: b}); }
@@ -3938,7 +3936,7 @@ function stageBoss(run, kit){
    from cover, and raiders move warily. Guards on post wait in the approach's alcoves; the off shift and the heroes at
    home come when the alarm goes up. Seeded and replayable from its inputs, like a contract. */
 const RAIDER = {knight: 'r_knight', ranger: 'r_ranger', mage: 'r_mage', cleric: 'r_cleric', paladin: 'r_knight', berserker: 'r_knight', rogue: 'r_ranger', warlock: 'r_mage', bard: 'r_cleric'};
-export const HOME = 1.2, AMBUSH = 1.8, WARY = .88, WARD_FALL = .16, WARD_FLOOR = .1;      // (the Steward's party falls back at a sixth of its health, never below a tenth)
+export const HOME = 1.2, WARY = .88, WARD_FALL = .16, WARD_FLOOR = .1;      // (the Steward's party falls back at a sixth of its health, never below a tenth)
 /* a defender's home advantage now: the raid's shared figure (vault.js homeAdvantage), plus their own: a guard knows the
    post (+5%), a good mood steadies (+3%) and a bad one shakes (-4%), and the vault level below is fortified ground
    (+1.5% a treasure room level while fighting down there) */
@@ -3947,7 +3945,6 @@ function homeOf(run, h){
   if (h.x >= run.d.raid.zoneX) m += .015*R.vt;
   return Math.max(1, m);
 }
-const AMBUSH_BY = {guard: 2, gate: 1.6, home: 1.6, sleep: 1.3};
 export function newRaid(o){
   // (the Quarter as it stood: its new wings and the founders' memorial, sim/vault.js hallTre; none in a raid that began before them)
   const H0 = o.hall || {}, tre = {wings: Object.fromEntries(Object.entries(H0.wings || {}).map(([id, st]) => [id, {start: 0, done: st === 'built' ? 0 : null}])), ...(H0.memorial ? {memorial: {start: 0, done: H0.memorial === 'built' ? 0 : null}} : {})};
@@ -4047,7 +4044,8 @@ function turnOut(run){
   let si = 0;
   for (const h of run.heroes){ if (h.post === 'guard'){ h.rear = true; continue; }
     const ranged = isRanged(h) && !isFront(h), heal = isHealer(h) && !isFront(h);
-    const stand = h.warden ? 'gate' : heal ? (nd.hall <= nd.door ? 'hall' : 'door') : STANDS[si++ % STANDS.length];
+    /* by role, in depth (iq-m5-363): tanks forward at the gate and the square's choke, the ranged behind in the square and the hall, healers at the back */
+    const stand = h.warden ? 'gate' : heal ? (nd.hall <= nd.door ? 'hall' : 'door') : isTank(h) ? (nd.gate <= nd.court ? 'gate' : 'court') : ranged ? (nd.court <= nd.hall ? 'court' : 'hall') : STANDS[si++ % STANDS.length];
     const k = nd[stand]++;
     const at = stand === 'gate' ? (ranged ? cell(w % 2 ? G.x + G.w + 1 + Math.floor(w++/2) : G.x - 2 - Math.floor(w++/2), G.y - 1) : cell(G.x + (f % G.w), G.y - 1 - Math.floor(f++/G.w)))
       : (stand === 'court' ? courtAt(k) : stand === 'hall' ? hallAt(k) : doorAt(k)) || cell(Math.floor(mid) - 1 + (b++ % 3), G.y - 4);
@@ -4170,12 +4168,6 @@ export function raidStep(run){
   const seenBy = h => raiders.filter(f => dist(f, h) < 9 && (dist(f, h) < 2.5 || los(d, h.x, h.y, f.x, f.y)));
   run.inFight = false;
   { const up = heroes.filter(h => respond(run, h) || h.post === 'guard'); tacStep(run, up, raiders.filter(f => up.some(h => dist(f, h) < 9 && (dist(f, h) < 2.5 || los(d, h.x, h.y, f.x, f.y))))); }      // the defenders' plan (iq-m5-167)
-  // the Steward's party falls back to the great hall when nearly spent, and stays there out of it (iq-m5-218)
-  for (const h of run.heroes) if (h.warden && h.alive){
-    if (!h.safe && h.hp <= h.maxHp*WARD_FALL){ h.safe = true; h.target = null; h.path = null; const back = run.heroes.filter(q => q.warden && q.safe).length, all = run.heroes.filter(q => q.warden).length;
-      logLine(run, back === all && all > 1 ? `${run.heroes.filter(q => q.warden).map(q => q.name).join(', ').replace(/, ([^,]*)$/, ' and $1')} fall back to the hall.` : `${h.name} falls back to the great hall.`, 'warn');
-      bubble(run, h, run.br.pick(WARD_SAY.fall), 2.2); }
-    if (h.safe){ const [hx, hy] = run.d.raid.hallDoor; if (Math.hypot(hx - h.x, hy - 2 - h.y) > .6) travel(run, h, hx, hy - 2, CLASSES[h.cls].speed, {near: .5}); } }
   // a scouted raid (14 Nov): the line at the gate holds; the blades take the raiders as they come through it, the ranged
   // shoot from the wall at what they can reach; once a raider is past the line it gives ground back towards the vault
   const G = R.scouted && d.raid.gate, gx = G ? G.x + G.w/2 : 0, gy = G ? G.y : 0;

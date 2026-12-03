@@ -84,15 +84,14 @@ export async function g5(o){
     const W = V.wardensAt(g, hr); if (W.length !== 3 || !W.some(w => w.name === 'Osric')) err('The Steward and the two gate wardens are not all in the defence party.');
     if (hr >= 6 && hr < 22 && !W.some(w => w.post === 'gate')) err(`At ${hr}:00 no warden is on watch at the gate.`);
     if (W.some(w => g.heroes[w.name])) err('A warden is taken for a hero.'); }
-  // played: never downed, falling back, an exact replay
+  // played: the wardens fight like anyone (iq-m5-363), an exact replay
   const defs = V.raidDefenders(g, 12, []), W = V.wardensAt(g, 12), N = o && o.quick ? 6 : 16; let down = 0, back = 0;
   for (let s = 0; s < N; s++){ const inp = {seed: 500 + s, level: 40, rank: 'B', rooms: {...g.rooms}, hall: {}, vt: 3, defenders: JSON.parse(JSON.stringify(defs)), wardens: JSON.parse(JSON.stringify(W)), raiders: Array.from({length: 10}, (_, i) => ({cls: ['knight', 'ranger', 'mage', 'cleric'][i % 4], lv: 46, name: 'R' + i})), rival: {id: 1, name: 'X', cols: ['#a00', '#fff']}, potions: 4, home: {mult: 1.1}};
     const a = RN.resolveRaid(JSON.parse(JSON.stringify(inp))), b = RN.resolveRaid(JSON.parse(JSON.stringify(inp)));
     if (JSON.stringify(a.result) !== JSON.stringify(b.result)) err('A raid with the Steward\'s party does not replay the same.', 'src/sim/run.js');
     const ws = a.heroes.filter(h => h.warden); down += ws.filter(h => h.downed || !h.alive).length; back += ws.filter(h => h.safe).length;
     if (a.result.downed.some(n => W.some(w => w.name === n))) err('A warden is settled as a downed defender.', 'src/sim/run.js'); }
-  if (down) err(`The Steward's party was downed ${down} times in ${N} raids (never).`, 'src/sim/run.js');
-  if (!back) err(`In ${N} hard raids the Steward's party never fell back (they fight until nearly spent).`, 'src/sim/run.js');
+  if (back) err(`The Steward's party fell back ${back} times in ${N} raids (they fight like anyone since iq-m5-363).`, 'src/sim/run.js');
   if (TP && !(TP.TIPS || {}).members) err('No tip for the rankings\' MEMBERS column.', 'src/view/tips.js');
   for (const k of ['ward_after', 'great_guilds']) if (!(TB.TOPICS.find(T => T.id === k) || {}).say) err(`No talk for ${k}.`, 'src/sim/talkbank.js');
   if (!(TB.WARD_SAY.gate || []).length || !(TB.WARD_SAY.fall || []).length) err('No words for the Steward\'s party in a raid.', 'src/sim/talkbank.js');
