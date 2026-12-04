@@ -20,6 +20,7 @@ import { CHEST, FORT_WORD, FORT_LINE, fortTier, fortRaising, fortPrice, fortWhy,
 import { standWord } from '../sim/rivals.js';
 import { RELICS } from '../sim/relics.js';
 import { onDay } from '../sim/calendar.js';
+import { raidReplays } from '../sim/vault.js';
 import { whole } from '../sim/numfmt.js';
 
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff8a7a';
@@ -143,3 +144,21 @@ export function raidAskCard(h, g, W, H, y){ const Q = raidAskGeom(h, W, y); if (
     T(g, t, bx + bw/2, by + 5, v ? GOLD : DIM, 'center'); h.hits.unshift({x: bx - 2, y: by - 3, w: bw + 4, h: 22, fn: () => { const r = answerAsk(G, v); h.note = {text: r === 'truce' ? 'A truce is made.' : r === 'ride' ? 'The warband rides.' : r === 'feud' ? 'The feud goes on.' : 'Not now.', t: 0}; h.onGuild && h.onGuild(); }, tip: A.kind === 'truce' ? 'truce' : 'warRaids'}); });
   if (globalThis.__IQ_AUDIT) globalThis.__IQ_AUDIT.boxes.push({n: 'raidask', x, y: y + 8, w, h: ch});
   return y + 8 + ch; }
+
+/* THE GATE LODGE (iq-m5-382): the recent raids both ways, newest first, each with what was lost or taken and WATCH AGAIN
+   where its replay is kept (sim/vault.js raidReplays, sim/warband.js warReplays); read only */
+export function gateSheet(h, g, x, y, w, ht, closeBtn){
+  const G = h.guild, W = fixWar(G), B = [], rows = [];
+  for (const l of ((G.realm.raids || {}).log || [])){ const E = raidReplays(G).find(e => e.day === l.day && e.name === l.by);
+    rows.push({day: l.day, col: l.won ? GREEN : RED, text: `${l.by} raided the hall. ${l.won ? 'Beaten off.' : `They took ${[whole(l.gold) + ' gold', `${(l.items || []).length} piece${(l.items || []).length === 1 ? '' : 's'}`, l.trophy ? 'a trophy' : ''].filter(Boolean).join(', ')}.`}`, watch: E && (() => h.onWatchRaid && h.onWatchRaid(E.at))}); }
+  for (const l of (W.log || [])){ const E = warReplays(G).find(e => e.day === l.day && e.name === l.name);
+    rows.push({day: l.day, col: l.won ? GREEN : RED, text: `The warband raided ${poss(l.name)} hall. ${l.won ? `Won ${[whole(l.gold) + ' gold', `${l.items.length} piece${l.items.length === 1 ? '' : 's'}`, l.relic ? RELICS[l.relic][0] : ''].filter(Boolean).join(', ')}.` : 'Beaten off.'}`, watch: E && (() => h.onWatchWar && h.onWatchWar(E.at, false))}); }
+  rows.sort((a, b) => b.day - a.day);
+  panel(g, x, y, w, ht, 'THE GATE LODGE'); closeBtn();
+  B.push(h.tb(g, 'RECENT RAIDS', x + 10, w - 20, GOLD, 2, 'gateLodge'));
+  if (!rows.length) B.push(h.tb(g, 'No raids yet, on the hall or by the warband.', x + 10, w - 20, FAINT, 2));
+  for (const r of rows.slice(0, 12)){ const lb = 'WATCH AGAIN', bw = textWidth(lb) + 18, L = wrap(`${onDay(r.day, G)}: ${r.text}`, w - 20 - (r.watch ? bw + 6 : 0));
+    B.push({h: Math.max(22, L.length*10 + 6), draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + 3 + i*10, r.col)); if (r.watch) btn(h, g, x + w - 10 - bw, by, bw, lb, r.watch, GOLD, 'raidReplay'); }}); }
+  h.pagedBlocks(g, 'gate', B, x, y + 14, w, y + ht - 8);
+  h.hits.push({x, y, w, h: ht, fn: () => {}});
+}

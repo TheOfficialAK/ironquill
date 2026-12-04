@@ -64,6 +64,7 @@ export const SHEETS = {
   tomes: {name: 'TOMES AND DEEDS', tab: 'guild', from: ['collections']},      // the rare skills as the guild has come by them (iq-m5-312, view/collectsheet.js tomesSheet)
   warrecord: {name: 'THE WAR RECORD', tab: 'guild', from: ['collections']},      // the War Record (iq-m5-276, the M6 design's addition 29)      // the Guild's Annals, a page a month (iq-m5-266)
   houses: {name: 'NOBLE HOUSES', tab: 'guild', from: ['guildgroup', 'treasury>power']},
+  gate: {name: 'THE GATE LODGE', tab: 'hall', from: ['hallmap']},      // recent raids both ways (iq-m5-382, view/raidsheet.js gateSheet)
   raids: {name: 'RAIDS', tab: 'guild', from: ['guildgroup', 'rival', 'feed', 'hallmap', 'allies']},      // rival halls, the warband and the war chest (iq-m5-276, view/raidsheet.js)
   allies: {name: 'ALLIES', tab: 'guild', from: ['guildgroup', 'feed']},
   tourney: {name: 'THE GUILD TOURNEY', tab: 'guild', from: ['guildgroup']},      // the Guild Tourney at Highmoor (iq-m5-344, view/tourneysheet.js)      // pacts, allies' calls and the coalition (iq-m5-291, view/togethersheet.js)

@@ -160,7 +160,7 @@ import { campWatch, campLine } from '../sim/campnight.js';
 import { SERVICE_USE, MOUNTS_N, inPersonOnly, fromAfarLine } from '../sim/services.js';
 import { svcsSheet, svcSheet, ledgerSheet, couriersTab, campStashSheet } from './servicesheet.js';
 import { makersSheet } from './makerssheet.js';
-import { raidsSheet, raidAskCard } from './raidsheet.js';
+import { raidsSheet, raidAskCard, gateSheet } from './raidsheet.js';
 import { recentSheet, feedRecentRow } from './recentsheet.js';      // RECENT: every card and note again (iq-m5-334z)
 import { notePassing } from '../sim/recent.js';      // RAIDS: rival halls and the war chest (iq-m5-276)
 import { statsOf, statWord, STAT_NAME, STATS as HSTATS } from '../sim/herostats.js';      // hero stats (M6.6)
@@ -467,7 +467,7 @@ export class Hud {
   /* a building on the hall map tapped (iq-m5-184, F1; main.js finds it under the finger): its room's sheet (the forge and
      the treasure room their own), the great hall BUILD, the household's lodge the household; true when it opened one */
   openBuilding(id){ const G = this.guild; if (!G || !id) return false;
-    const m = id === 'vault' ? {k: 'vault'} : id === 'forge' && (G.rooms.forge || 0) ? {k: 'forge'} : ROOMS[id] ? {k: 'room', id} : id === 'great' ? {k: 'build'} : id === 'lodge' ? {k: 'household'} : null;
+    const m = id === 'vault' ? {k: 'vault'} : id === 'forge' && (G.rooms.forge || 0) ? {k: 'forge'} : ROOMS[id] ? {k: 'room', id} : id === 'great' ? {k: 'build'} : id === 'lodge' ? {k: 'household'} : id === 'gatelodge' ? {k: 'gate'} : null;
     if (!m) return false; this.open(Object.assign(m, {back: 'hallmap'})); return true; }
   /* the gold in the strip, on every screen: the ledger, over whatever sheet is open (F1) */
   openLedger(){ const cur = this.modal, sheet = cur && !['hallmap', 'realm', 'town', 'camp', 'bivouac'].includes(cur.k) ? cur : null;
@@ -2032,6 +2032,7 @@ export class Hud {
     } else if (m.k === 'fitpick'){ fitSheet(this, g, x, y, w, h, closeBtn);      // (iq-m5-216)
     } else if (m.k === 'keeper'){ keeperSheet(this, g, x, y, w, h, closeBtn);      // the person in charge of a place (iq-m5-115)
     } else if (m.k === 'life'){ lifeSheet(this, g, x, y, w, h, closeBtn, para);
+    } else if (m.k === 'gate'){ gateSheet(this, g, x, y, w, h, closeBtn);      // THE GATE LODGE (iq-m5-382)
     } else if (m.k === 'raids'){ raidsSheet(this, g, x, y, w, h, closeBtn);      // RAIDS (iq-m5-276)
     } else if (m.k === 'allies'){ alliesSheet(this, g, x, y, w, h, closeBtn);      // ALLIES (iq-m5-291)
     } else if (m.k === 'tourney'){ tourneySheet(this, g, x, y, w, h, closeBtn);      // THE GUILD TOURNEY (iq-m5-344)
