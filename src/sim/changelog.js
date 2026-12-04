@@ -4,6 +4,7 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-375', date: '4 Dec', lines: ['Camp tents sag and open like real canvas; outriders ride with the guild coach and keep watch by night.']},
   {v: 'iq-m5-374', date: '4 Dec', lines: ['Raids come in proper force; everyone fit at home defends, at stands in depth; no needless squad calls.']},
   {v: 'iq-m5-373', date: '4 Dec', lines: ['Guild flags hang beside their poles, facing you; a dungeon\'s top line shows its level.']},
   {v: 'iq-m5-372', date: '4 Dec', lines: [

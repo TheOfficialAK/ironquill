@@ -7,6 +7,7 @@
    Snores, the watch tending the fire, a word by the fire (sim/chitchat.js) and the night's small lights (beasts' eyes,
    a falling star, fireflies, marsh-light, the northern lights) are drawn here. */
 import { squiresFor } from './squireview.js';
+import { rankIndex } from '../sim/ranks.js';
 import { newScene, sceneStep } from '../sim/run.js';
 import { campWatch, routineOpts } from '../sim/campnight.js';
 import { as3d, inside3d } from '../world/catalogue.js';
@@ -108,7 +109,18 @@ export class CampWatch {
       return p; });
     const foes = run.foes.filter(f => !f.hidden), cam = this.cam || (this.cam = camHome(d));
     const fx = this.fx, P = this.pack, ground = P && P.flat.length ? [(G, now, HP) => drawStruck(G, HP.S, P)] : null;
-    return Object.assign(Object.create(run), {heroes: [...heroes, ...(fight ? [] : squiresFor(this, heroes, g, null, true)), ...run.npcs],      /* squires a step behind, never in a fight (iq-m5-297) */ foes, home: true, bars: fight, cam, buildings: this.buildings, sky, ambient, overlay: (G, S, now) => drawFx(G, S, now, fx, run), stageGround: ground}); }
+    return Object.assign(Object.create(run), {heroes: [...heroes, ...(fight ? [] : squiresFor(this, heroes, g, null, true)), ...(fight ? [] : this.retinue(g, d)), ...run.npcs],      /* squires a step behind, never in a fight (iq-m5-297) */ foes, home: true, bars: fight, cam, buildings: this.buildings, sky, ambient, overlay: (G, S, now) => drawFx(G, S, now, fx, run), stageGround: ground}); }
+  /* the coach's retinue (iq-m5-375, the user: "where are the guards and whoever else follows the coach?"): outriders
+     who ride with the guild's coach or mount, more by rank; by night one keeps watch at the fire's edge, the rest asleep
+     in their bedrolls (never spoken to: not in run.heroes, sim/awake.js). View only, read from g.realm.stable and rank */
+  retinue(g, d){ const st = (g.realm && g.realm.stable) || 0, ri = Math.max(0, rankIndex((g.realm && g.realm.rank) || 'F')), n = st >= 3 ? 2 + (ri >= 4 ? 1 : 0) : st >= 1 && ri >= 3 ? 1 : 0;
+    if (!n) return []; const R = this._ret || (this._ret = []), f = d.spots.fire, hr = ((g.clock || 0) % 1800)/75, night = hr >= 21 || hr < 6;
+    const SPOT = [[5, 3], [-5, 4], [4, -4]];
+    for (let i = 0; i < n; i++){ let u = R[i]; const [ox, oy] = SPOT[i], x = f[0] + .5 + ox, y = f[1] + .5 + oy;
+      if (!u) u = R[i] = {id: 'rt_' + i, name: 'Outrider', extra: true, layers: [i % 2 ? 'tf_guard_b' : 'tf_guard'], alive: true, hp: 1, maxHp: 1, anim: {walk: 0, work: null, atk: 0, hit: 0, cast: 0}};
+      const sleep = night && i > 0; u.x = u.px = x; u.y = u.py = y; u.facing = ox > 0 ? -1 : 1; u.downed = sleep; u.lying = sleep;
+      u.bed = sleep ? {cx: x, cy: y, dx: 1, dy: 0, look: (i + 1) % 4, type: 'bedroll'} : null; u.anim.work = sleep ? null : night ? 'look' : 'warm'; }
+    return R.slice(0, n); }
   pan(sx, sy){ const d = this.run && this.run.d; if (!d) return; this.cc.pan(sx, sy, d, performance.now()); }      // a drag looks round; the frame comes back after it (view/campframe.js, iq-m5-285)
 }
 /* where the camera rests: on the fire, or between it and the dungeon's way in at a dungeon's camp */

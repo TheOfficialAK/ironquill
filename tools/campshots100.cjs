@@ -27,7 +27,7 @@ const SHOTS = [
   ['Cinder Reach, day', AT(10, {loc: 'cinder', kit: {shelter: 'tent', fire: 2, banner: true, cart: 'cart', mules: 1}, wx: 'cloud'})],
   ['Cinder Reach, night', AT(21, {loc: 'cinder', kit: {shelter: 'tent', fire: 2, banner: true, cart: 'cart', mules: 1}, wx: 'clear'})],
   ['meadow, rain at night, under canvas', AT(2, {loc: 'meadow', kit: {shelter: 'tarp', fire: 1, banner: true, cart: 'cart', mules: 0}, wx: 'rain', sev: 3})],
-  ['late kit, six, two carried wounded', AT(20, {loc: 'meadow', n: 6, carry: '__CARRY__', kit: {shelter: 'tent', fire: 2, banner: true, cart: 'wagon', mules: 2, colt: 1}, wx: 'clear'})],
+  ['late kit, six, two carried wounded', 'q.guild.realm.stable = 3; q.guild.realm.rank = "A"; ' + AT(20, {loc: 'meadow', n: 6, carry: '__CARRY__', kit: {shelter: 'tent', fire: 2, banner: true, cart: 'wagon', mules: 2, colt: 1}, wx: 'clear'})],
   ['dungeon camp, crypt', AT(16, {loc: 'forest', site: 'crypt', siteKind: 2, kit: {shelter: 'tent', fire: 2, banner: true, cart: 'cart', mules: 0}, wx: 'cloud'})],
   ['dungeon camp, cave, night', AT(23, {loc: 'mountain', site: 'crypt', siteKind: 0, kit: {shelter: 'tarp', fire: 1, banner: true, cart: null, mules: 0}, wx: 'clear'})],
   ['happening mid-play 1', AT(19, {loc: 'meadow', id: 'supper', kit: {shelter: 'tarp'}, wx: 'clear'}, 6000)],
@@ -50,7 +50,8 @@ const SHOTS = [
   await p.evaluate(async () => { const q = window.__iq; try { localStorage.setItem('ironquill.tips', JSON.stringify({hall: 1, town: 1, tips: 1, realm: 1})); } catch (e) {}
     q.setSpeed(0); for (let k = 0; k < 60; k++){ q.advance(300); if (q.run && !q.run.result){ q.step(4000); } } q.hud.modal = null; q.hud.catchUp = null; });
   const idx = []; let n = 0;
-  for (const [what, js0] of SHOTS){ n++; const name = `camp_${String(n).padStart(2, '0')}`, js = js0.replace('"__CARRY__"', 'Object.keys(q.guild.heroes).slice(4, 6)');
+  const ONLY = process.env.ONLY ? process.env.ONLY.split(",").map(Number) : null;
+  for (const [what, js0] of SHOTS){ n++; if (ONLY && !ONLY.includes(n)) continue; const name = `camp_${String(n).padStart(2, '0')}`, js = js0.replace('"__CARRY__"', 'Object.keys(q.guild.heroes).slice(4, 6)');
     try { await p.evaluate(async js => { const q = window.__iq, wait = ms => new Promise(r => setTimeout(r, ms)); await (new Function('q', 'wait', 'return (async () => {' + js + '})()'))(q, wait); }, js);
       await p.screenshot({path: `${OUT}/${name}.png`}); idx.push(`${name}  ${what}`); console.log(name, 'ok'); }
     catch (e){ idx.push(`${name}  ${what}  (error)`); console.log(name, 'error', String(e.stack || e).split('\n').slice(0, 3).join(' | ')); } }
