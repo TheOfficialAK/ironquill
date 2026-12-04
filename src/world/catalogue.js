@@ -241,6 +241,7 @@ for (const id of ['handcart', 'woodstack', 'hedge', 'hedgetall', 'wall_lo', 'fen
 for (const id of ['tiltrail', 'gamepole', 'stand', 'heraldboard', 'pitprop', 'bellframe', 'hiderack', 'tollchain', 'weddingarch']) set(id, {turn: 4});
 // walked under or through; low enough to be drawn into the ground; trees and their crowns
 set('lychgate', {b: 'walk', aff: ['churchyard']});
+M('building', 'wardgate'); set('wardgate', {b: 'walk', foot: [3, 4], aff: ['hall']});      // the Garrison Ward's gate, walked through (view/hallmap.js wardGateTick, iq-m5-378)
 M('building', 'treasuredoor'); set('treasuredoor', {b: 'walk', foot: [2, 2], aff: ['hall', 'vault']});      // the treasure room's door, walked through (view/hallmap.js doorTick)
 for (const id of ['hedge', 'fence', 'paling', 'wall_lo', 'wall_post', 'grave', 'flowerbed']) set(id, {low: true});
 for (const [id, crown, biomes] of [['oak', 1, ['field', 'wood', 'hills', 'weald']], ['birch', 1, ['fen', 'snow', 'hills', 'wood', 'field', 'weald', 'alpine']], ['willow', 1, ['fen', 'field', 'wood', 'weald']], ['poplar', 1, ['field', 'wood', 'ash']],

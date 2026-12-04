@@ -1535,6 +1535,20 @@ export const MODELS = {
       for (const [x, y, l] of [[1.3, 1.55, .3], [1.6, 1.62, .22], [.6, 1.6, .18], [1.75, 1.2, .26]]) s.push(box(x, y, 0, x + l, y + .05, 1, 'wood', {noLine: true}));      // splinters on the flags
       s.push(box(1.84, 1.3, 9, 1.86, 1.36, 13, 'iron'), box(1.84, 1.3, 24, 1.86, 1.36, 28, 'iron')); }      // the hinges left on the jamb
     return {w: 2, h: 2, solids: s, gate: true, dims: {clear: top - 4}}; },
+  /* the Garrison Ward's gate (iq-m5-378): an arch over the lane between the ward's two towers, its walk and crenels on top,
+     two oak leaves hung on it. Look 0 shut (the leaves across the lane, barred), 1 open (each swung in against the arch's
+     side, along the ward's wall). Footprint 3 x 4: the lane runs down y, the wall's line at x 1.5; walked through */
+  wardgate: (v) => { const s = [], top = 46, m = 'stone';
+    s.push(box(1.2, 0, 0, 1.8, .3, top, m), box(1.2, 3.7, 0, 1.8, 4, top, m));      // the piers, in the towers' stone
+    s.push(box(1.15, 0, top - 8, 1.85, 4, top, m, {dots: ['soot', .004]}), box(1.1, -.05, top, 1.9, 4.05, top + 2, 'pale'));      // the arch's head and its walk
+    for (let k = 0; k < 4; k++) s.push(box(1.1, .1 + k, top + 2, 1.3, .55 + k, top + 7, m), box(1.7, .1 + k, top + 2, 1.9, .55 + k, top + 7, m));      // crenels both faces
+    s.push(box(1.18, 1.85, top - 10, 1.22, 2.15, top - 7, 'pale'), box(1.78, 1.85, top - 10, 1.82, 2.15, top - 7, 'pale'));      // keystones
+    const leaf = (x0, y0, x1, y1, ax) => { for (let k = 0; k < 4; k++){ const a = k/4, b = (k + 1)/4;
+        s.push(ax === 'y' ? box(x0, y0 + (y1 - y0)*a + .006, 0, x1, y0 + (y1 - y0)*b - .006, 32, k % 2 ? 'oak' : 'wood') : box(x0 + (x1 - x0)*a + .006, y0, 0, x0 + (x1 - x0)*b - .006, y1, 32, k % 2 ? 'oak' : 'wood')); }
+      for (const z of [4, 15, 26]) s.push(ax === 'y' ? box(x1, y0, z, x1 + .03, y1, z + 2, 'iron', {noLine: true}) : box(x0, y1, z, x1, y1 + .03, z + 2, 'iron', {noLine: true})); };
+    if (v % 2 === 0){ leaf(1.42, .3, 1.58, 2, 'y'); leaf(1.42, 2, 1.58, 3.7, 'y'); s.push(box(1.6, .5, 15, 1.68, 3.5, 17.5, 'oak'), box(1.6, 1.96, 0, 1.62, 2.04, 32, 'dark', {noLine: true})); }      // shut: the bar across inside
+    else { leaf(1.8, .3, 2.95, .44, 'x'); leaf(1.8, 3.56, 2.95, 3.7, 'x'); }      // open: swung in against the wall either side
+    return {w: 3, h: 4, solids: s, gate: true, dims: {clear: top - 10}}; },
   lychgate: (v) => { const s = []; for (const [x, y] of [[.15, .15], [1.85, .15], [.15, .85], [1.85, .85]]) s.push(box(x - .07, y - .07, 0, x + .07, y + .07, 35, 'oak'));      // 30 Oct: a head of room under the beam
     s.push(box(.05, .08, 33, 1.95, .92, 35.5, 'oak'), gable(-.1, -.12, 2.1, 1.12, 35, 52, 'x', v % 2 ? 'slate' : 'tile'), box(.7, .47, 0, 1.3, .53, 12, 'oak', {noLine: true}));
     return {w: 2, h: 1, solids: turn(s, v >= 4), gate: true, dims: {clear: 33}}; },

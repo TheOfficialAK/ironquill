@@ -15,7 +15,7 @@ import { otherLine, TALKBANK_TUNE, guardWord } from '../sim/talkbank.js';
 import { shelf } from '../sim/curios.js';
 import { findPath, passable } from '../sim/path.js';
 import { injured, DAY } from '../sim/hall.js';
-import { buildHall, LANES, EAST_LANES, memorialPlot as plot0, WARD_GATE, MUSTER, WALL_RING, qmx, rootsMark, spireMark } from '../sim/hallgrid.js';
+import { buildHall, LANES, EAST_LANES, memorialPlot as plot0, WARD_GATE, MUSTER, DRILL, WARD, WALL_RING, qmx, rootsMark, spireMark } from '../sim/hallgrid.js';
 import { squiresFor } from './squireview.js';
 import { turnTo } from './steady.js';
 import { crowdStep } from './crowd.js';
@@ -206,6 +206,13 @@ const STAFF = [
   // the Garrison Ward's gate (iq-m5-377): one by day and one by night, as the Counting House's (doorJob, post 'ward')
   {id: 's_wguard1', name: 'Garrick, of the guild\'s guard', cls: 'knight', room: 'ward', act: 'doorguard', post: 'ward', shift: 'day', say: ['Ward\'s gate. State your business.', 'All quiet at the ward.', 'Morning. Lane\'s clear.']},
   {id: 's_wguard2', name: 'Wynn, of the guild\'s guard', cls: 'knight', room: 'ward', act: 'doorguard', post: 'ward', shift: 'night', say: ['Gate\'s watched. Go on.', 'Cold night on the ward\'s gate.', 'Nothing on the lane.']},
+  // (iq-m5-378) a second at the ward's gate on each watch, the other side of the lane, and two rounds of the ward inside its wall
+  {id: 's_wguard3', name: 'Oswy, of the guild\'s guard', cls: 'knight', room: 'ward', act: 'doorguard', post: 'ward', slot: 1, shift: 'day', say: ['Lane\'s yours. Keep moving.', 'Morning to you.', 'Quiet on the gate.']},
+  {id: 's_wguard4', name: 'Brede, of the guild\'s guard', cls: 'knight', room: 'ward', act: 'doorguard', post: 'ward', slot: 1, shift: 'night', say: ['Who goes there? Ah. Go on.', 'Braziers are warm, at least.', 'Long watch.']},
+  {id: 's_wpatrol1', name: 'Alric, of the guild\'s guard', cls: 'knight', room: 'ward', act: 'patrol', ward: 0, shift: 'day', say: ['All quiet in the ward.', 'Another round.']},
+  {id: 's_wpatrol2', name: 'Sunniva, of the guild\'s guard', cls: 'knight', room: 'ward', act: 'patrol', ward: 0, shift: 'night', say: ['All quiet in the ward.', 'Another round.']},
+  // the ward's soldiers off duty (iq-m5-378): two at first, two more for each lodging raised; their day by soldierJob
+  ...['Hob', 'Kester', 'Ulf', 'Rowan', 'Garth', 'Elsa', 'Torin', 'Mabyn', 'Dunstan', 'Ysolde'].map((n, i) => ({id: 's_sold' + i, name: n + ', of the guild\'s guard', cls: i % 3 ? 'knight' : 'ranger', room: 'ward', act: 'soldier', ward: i >> 1, say: ['Off watch, thank the gods.', 'Fancy a throw of the dice?', 'Edge on this blade\'s gone.', 'Mess bell yet?', 'Sergeant\'s in a mood.']})),
   {id: 's_cguard2', name: 'Hild, of the guild\'s guard', cls: 'knight', room: 'counting', act: 'doorguard', shift: 'night', say: ['Shut for the night.', 'Lamp\'s lit. Nothing stirs.', 'Long night. Cold one.', 'Only the mice keep books now.']},
   {id: 's_garden', name: 'Pell the gardener', cls: 'ranger', room: 'garden', act: 'tend', say: ['The roses are up.', 'Mind the beds!', 'Weeds. Always weeds.', 'Slugs. Everywhere, slugs.', 'Herbs for the infirmary.', 'Don\'t pick the sage!', 'Rain tonight. Good for the beans.', 'This soil wants manure.', 'The apple tree\'s budding.']}
 ];
@@ -461,6 +468,8 @@ export class HallMap {
     // the treasure room's door in the great hall's back wall (the user, 2 Dec): shut, opened by whoever walks through it
     { const VB = (L.bld || []).find(b => b.id === 'vault'), GB = (L.bld || []).find(b => b.id === 'great'), D = VB && VB.state === 'built' && GB && (GB.doors || []).some(q => q[3] === -1) && VB.doors; this.tdoor = null;
       if (D && D.length){ this.tdoor = {type: 'treasuredoor', x: Math.min(...D.map(q => q[0])), y: D[0][1], w: 2, h: 2, v: 0}; this.objs.push(this.tdoor); } }
+    // the Garrison Ward's gate between its towers (iq-m5-378): open by day, shut at night unless someone is passing (wardGateTick)
+    this.wgate = L.rooms.ward ? {type: 'wardgate', x: WARD.x - 2, y: WARD_GATE.y, w: 3, h: 4, v: 1} : null; if (this.wgate) this.objs.push(this.wgate);
     // ---------------- the grounds (cosmetic: nothing here changes the sim)
     const box = (q, f) => { for (let y = q.y; y < q.y + q.h; y++) for (let x = q.x; x < q.x + q.w; x++) f(x, y); };
     // the kitchen garden: beds once the hall is kept, hives and a coop of hens while it is still finding its feet
@@ -662,6 +671,7 @@ export class HallMap {
     if (st && st.act === 'visit') return this.workJob(g, w, h);
     if (st && st.fam) return this.famJob(g, w);      // the Master Emeritus's family, their guards and their man (iq-m5-321)
     if (st && st.act === 'patrol'){ const pj = this.patrolJob(g, w, hr); if (pj) return pj; }
+    if (st && st.act === 'soldier') return this.soldierJob(g, w, hr);
     if (st && st.act === 'doorguard'){ const dj = this.doorJob(g, w); if (dj) return dj; }      // the Counting House's door (RAID-HALL)      // the guild's guards on their rounds (iq-m5-336a)
     if (st && st.mason && this.after && (!this.sites || !this.sites.length || Math.random() < .5)){ const [x, y] = this.spot('gate'), gr = this.L.rooms.gate;      // mending the forced gate and the scorched doors (iq-m5-276)
       return {spot: {at: [x, y], face: {x: gr.x + gr.w/2, y: gr.y + gr.h}}, act: 'build', pose: Math.random() < .6 ? 'mallet' : 'saw', dur: 6 + Math.random()*6, words: 'Mending what the raiders broke at the gate.'}; }
@@ -969,8 +979,8 @@ export class HallMap {
   /* the Steward's desk hours in the Counting House: the morning and the afternoon, out to his meals and the hall between */
   deskHours(){ const h = this.hourF || 0; return (h >= 8 && h < 12) || (h >= 13.5 && h < 18); }
   /* the Counting House's door post: beside its door outside, under the eave (RAID-HALL) */
-  postOf(st){ return st.post === 'vault' ? this.vaultPost() : st.post === 'ward' ? this.wardPost() : this.countPost(); }
-  wardPost(){ const R = this.L.rooms.ward; return R ? [R.x + .5, WARD_GATE.y + WARD_GATE.h/2] : null; }
+  postOf(st){ return st.post === 'vault' ? this.vaultPost() : st.post === 'ward' ? this.wardPost(st) : this.countPost(); }
+  wardPost(st){ const R = this.L.rooms.ward; return R ? [R.x + .5, WARD_GATE.y + (st && st.slot ? WARD_GATE.h - .5 : .5)] : null; }
   countPost(){ const B = (this.L.bld || []).find(b => b.id === 'counting'); if (!B || !B.doors.length) return null; const [x, y, sx] = B.doors[B.doors.length - 1]; return [x + sx + .5, y + 1.5]; }
   /* a door guard's job: on the door through their watch; the relief sets out half an hour before it turns; the one on the
      door stays past the turn until the relief is beside them, so the door is never left; asleep by day after a night's
@@ -1002,6 +1012,18 @@ export class HallMap {
     if (!posted && Math.hypot(w.x - P[0], w.y - P[1]) < 2.5){ J.handover = true; J.words = vault ? 'Holding the treasure room\'s door until the relief comes.' : st.post === 'ward' ? 'Holding the ward\'s gate until the relief comes.' : 'Holding the Counting House door until the relief comes.'; return J; }
     if (st.shift === 'night' && hf >= 8 && hf < 16){ const sj = this.sleepJob(g, w, null); sj.dur = Math.max(10, (16 - hf)*DAY/24/1.5); return sj; }
     return null; }
+  /* the ward's soldiers off duty (iq-m5-378): asleep at night, the mess at mealtimes, else by a hash of who, the day and the
+     hour: drill, kit, dice, a chat, a bench, a pipe; never standing blank */
+  soldierJob(g, w, hr){ const day = Math.floor((g.clock || 0)/DAY), k = hsh(hsh(w.staff.id.length*31 + w.staff.id.charCodeAt(w.staff.id.length - 1), day), hr) % 6;
+    if (hr >= 22 || hr < 6) return this.sleepJob(g, w, null);
+    if (hr === 7 || hr === 12 || hr === 18){ const sj = this.seatJob(w, 'mess', 20); if (sj) return Object.assign(sj, {phase: 'meal', words: 'At a meal in the mess hall with the rest off watch.'}); }
+    const at = [DRILL.x + .5 + Math.random()*(DRILL.w - 1), DRILL.y + .5 + Math.random()*(DRILL.h - 1)];
+    if (k === 0) return {spot: {at}, act: 'spar', dur: 8 + Math.random()*6, words: 'Drilling on the drill ground, blade against blade.'};
+    if (k === 1) return {room: 'muster', act: 'stand', pose: Math.random() < .5 ? 'grind' : 'mend', dur: 10, phase: 'free', words: 'Sharpening and mending kit by the muster field.'};
+    if (k === 2){ const sj = this.seatJob(w, 'mess', 18); if (sj) return Object.assign(sj, {phase: 'free', words: 'A throw of the dice in the mess.'}); }
+    if (k === 3) return {room: 'muster', act: 'chat', pose: 'talk', dur: 10, phase: 'free', words: 'A word with the others off watch.'};
+    if (k === 4){ const sj = this.seatJob(w, 'ward', 15); if (sj) return Object.assign(sj, {phase: 'free', words: 'Resting on a bench, off watch.'}); }
+    return {room: 'ward', act: 'pipe', pose: 'pipe', dur: 10, phase: 'free', words: 'A pipe in the ward, between watches.'}; }
   patrolJob(g, w, hr){ const st = w.staff, R = this.L.rooms, RD = (g.realm || {}).raids || {}, day = hr >= 6 && hr < 18, on = st.shift === 'night' ? !day : day;
     if (RD.live || (RD.plan && (RD.plan.at - (g.clock || 0)) < DAY/8)) return {room: 'gate', act: 'stand', pose: 'look', dur: 20, phase: 'work', words: 'Holding the gate with the wardens while raiders are about.'};
     if ((hr === 6 || hr === 18) && this.hourF % 1 < .4) return {room: 'gate', act: 'stand', pose: 'look', dur: 12, phase: 'work', handover: true, words: 'Handing over the watch at the gate.'};
@@ -1009,6 +1031,8 @@ export class HallMap {
       if (day && R.gatelodge && R.gatelodge.state === 'built' && Math.random() < .5) return this.seatJob(w, 'gatelodge', 30) || {room: 'gatelodge', act: 'stand', pose: 'warm', dur: 25, phase: 'free', words: 'Off watch in the gate lodge, by the fire.'};      /* (off shift by day at their ease in the lodge; never to bed there: the barracks at night, iq-m5-370) */
       return null; }      /* (asleep after the night's watch until mid-afternoon) */
     if (this.sky && this.sky.shelter && R.gate) return {room: 'gate', act: 'stand', pose: 'look', dur: 25, phase: 'work', wet: true, words: 'On watch at the gate while the rain pours, hood up, the round put off till it eases.'};      /* (the watch kept at its post, never under a roof away from it: the user, 28 Nov) */
+    if (st.ward != null){ const M = MUSTER, pts = [[M.x - .5, M.y - .5], [M.x + M.w + .5, M.y - .5], [M.x + M.w + .5, M.y + M.h + .5], [M.x - .5, M.y + M.h + .5], [DRILL.x + 1.5, DRILL.y + 1.5]];
+      return {spot: {at: pts.shift()}, chain: pts, act: 'stand', pose: 'look', dur: 1.2 + Math.random()*2, phase: 'work', patrol: true, words: 'On a round of the Garrison Ward, inside its wall.'}; }      // (iq-m5-378)
     const L = this.rounds()[Math.min(st.round || 0, 2)] || []; if (L.length < 3) return {room: 'gate', act: 'stand', pose: 'look', dur: 15, phase: 'work', words: 'Keeping the gate.'};
     const pts = L.map(q => q.slice()); return {spot: {at: pts.shift()}, chain: pts, act: 'stand', pose: 'look', dur: 1.2 + Math.random()*2.2, phase: 'work', patrol: true, words: 'On a round of the compound, looking about at every corner.'}; }
   /* a guard's greeting to whoever they pass, and now and then a word answered (the talk bank's patrol situations) */
@@ -1111,7 +1135,7 @@ export class HallMap {
     const home = Object.entries(g.heroes || {}).filter(([n]) => !away.has(n)), R = this.L.rooms;
     const gate = () => { const [x, y] = this.spot('gate'); return [x, y]; };
     const fresh = []; for (const [n, h] of home) if (!this.walkers.has(n)){ const [x, y] = gate(); const w = this.walker('h_' + n, n, h.cls, h.gear, x, y); this.walkers.set(n, w); fresh.push(w); }
-    for (const st of STAFF){ const here = st.stage ? (this.L.stage || 0) >= st.stage : st.always || st.room === 'gate' || st.room === 'garden' || (R[st.room] && R[st.room].tier >= (st.tier || 1));
+    for (const st of STAFF){ const here = st.ward != null ? !!R.ward && ['bunkhouse', 'captains', 'longbarracks', 'keep'].filter(id => R[id] && R[id].tier > 0).length >= st.ward : st.stage ? (this.L.stage || 0) >= st.stage : st.always || st.room === 'gate' || st.room === 'garden' || (R[st.room] && R[st.room].tier >= (st.tier || 1));
       if (here && !this.walkers.has(st.id)){ const [x, y] = this.spot(st.room); const w = this.walker(st.id, st.name, st.cls, {}, x, y); w.staff = st; if (st.layers) w.layers = st.layers; if (st.act === 'patrol' || st.act === 'doorguard'){ w.speed = .8; w.carryDraw = drawGuardKit; } if (st.act === 'doorguard'){ const P = this.postOf(st), h = this.hourF || 0, on = st.shift === 'night' ? (h >= 18 || h < 6) : (h >= 6 && h < 18); if (P && on){ w.x = w.px = P[0]; w.y = w.py = P[1]; } } this.walkers.set(st.id, w); }
       { const w = this.walkers.get(st.id); if (w && st.act === 'patrol') w.lantern = hr < 6 || hr >= 19; }
       if (!here) this.walkers.delete(st.id); }
@@ -1617,6 +1641,7 @@ export class HallMap {
     const tags = Object.values(L.rooms).filter(r => r.max).map(r => { const lift = liftOf(r.id), down = r.id === 'trophy' && !lift && (this.g && (this.g.trophies || []).length);      /* (the trophy hall's plate over its front corner while its walls are down, so the grand piece on its far wall is seen, iq-m5-335l) */
       return {id: r.id, name: r.name, tier: r.tier, max: r.max, busy: r.busy, x: down ? r.x + r.w - 1 : r.x + r.w/2, y: down ? r.y + r.h - 1 : r.y, lift}; });
     this.doorTick([...this.walkers.values()].filter(w => !w.upstairs), null);
+    if (this.wgate){ const G = this.wgate, h = this.hourF || 0, cx = G.x + 1.5, cy = G.y + 2; G.v = h >= 6 && h < 20 || [...this.walkers.values()].some(w => Math.abs(w.x - cx) < 2.2 && Math.abs(w.y - cy) < 2.6) ? 1 : 0; }
     // a building with no tiers to raise (the wings, the lodgings, the lodge, the master's house, the Counting House, the gate
     // lodge, the stables, the guest house...) gets its plain name plate all the same (the user, 2 Dec); never a room's annex
     for (const B of L.bld || []) if (B.state === 'built' && B.svc && !B.id.includes('_') && !(L.rooms[B.id] && L.rooms[B.id].max) && !tags.some(t => t.id === B.id)){ const r = L.rooms[B.id] || {x: B.ix != null ? B.ix : B.x, y: B.iy != null ? B.iy : B.y, w: B.iw || B.w};
