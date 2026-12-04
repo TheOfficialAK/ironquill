@@ -589,9 +589,10 @@ export class Hud {
   tipHit(x, y, w, h, tip){ if (tip) this.hits.push({x, y, w, h, tip}); }
   /* (iq-m5-293, the user, 16 Nov) the next stop's line: a tap glides the map to where the Company is bound, its road ahead
      in view; its tip on a long press */
-  destHit(x, y, w, h, tip){ const to = this.companyDest(); if (!to){ this.tipHit(x, y, w, h, tip); return; } this.hits.push({x, y, w, h, fn: () => this.glideTo(to), tip}); }
-  companyDest(){ const G = this.guild, T = G && G.realm && G.realm.trip; if (!T) return null;
-    if (T.phase === 'out') return T.kind === 'move' ? T.dest : T.site; if (T.phase === 'back') return T.dest || T.place || 'hall';
+  destHit(x, y, w, h, tip, next){ const to = this.companyDest(next); if (!to){ this.tipHit(x, y, w, h, tip); return; } this.hits.push({x, y, w, h, fn: () => this.glideTo(to), tip}); }
+  /* where the Company is bound now; next: the stop after it (the next-stop line glides there, iq-m5-383) */
+  companyDest(next){ const G = this.guild, T = G && G.realm && G.realm.trip; if (!T) return null;
+    if (!next || T.phase === 'home' || T.phase === 'delve' || T.phase === 'epic'){ if (T.phase === 'out') return T.kind === 'move' ? T.dest : T.site; if (T.phase === 'back') return T.dest || T.place || 'hall'; }
     const N = nextStop(G); if (N && N.place) return N.place; try { const P = stewardPreview(G); return P && !P.stay ? P.place : null; } catch (e) { return null; } }
   /* (iq-m5-296, the user, 16 Nov: "if quests need me to go a place... i should be able to tap to bring me there so i can ask my guys
      to go there. not pan and hunt the entire map myself") the map glides to a place or a dungeon and its sheet opens, with
@@ -1308,7 +1309,7 @@ export class Hud {
       if (flt === 'all'){ const fl = this.finderCoText(); if (fl) blocks.push(this.tb(g, fl, x + 10, w - 20, '#a8b8e8', 4, 'finderCompany')); }      // one of the Company out on a finder run: who, with whom, when back (iq-m5-211)
       // the next stop, once for the Company (the user, 31 Oct: no asking every time): the Steward's choice named, CHANGE to pick
       if (flt === 'all'){ const NS = this.nextStopText(), cwid = textWidth('CHANGE') + 12, L = wrap(NS.text, w - 34 - cwid);
-        const bh = Math.max(18, L.length*10 + 6); blocks.push({h: bh, draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + 2 + i*10, NS.mine ? GOLD : DIM)); this.destHit(x + 8, by, w - 30 - cwid, L.length*10 + 2, NS.tip || 'nextStop');
+        const bh = Math.max(18, L.length*10 + 6); blocks.push({h: bh, draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + 2 + i*10, NS.mine ? GOLD : DIM)); this.destHit(x + 8, by, w - 30 - cwid, L.length*10 + 2, NS.tip || 'nextStop', true);
           chip(this, g, x + w - 10 - cwid, by + 1, 'CHANGE', () => this.open({k: 'company', tab: 'next', prev: m})); this.withTip('nextStop'); { const z = this.hits[this.hits.length - 1], th = this.thumb(); if (z){ z.y = Math.round(by + bh/2 - th/2); z.h = th; } } }}); }      // (CHANGE takes the row's height: a thumb's tap, iq-m5-215)
       { const b0 = blocks.length; for (const n of coRows) row(n, 'status'); for (let i = b0; i < blocks.length; i++) blocks[i].keep = 'company'; }      // the Company's rows on one page, never split (the UI engine, 28 Oct)
       // the Company's other seats (a Company of six): an open one to fill, else the rank that opens the next
@@ -2796,11 +2797,11 @@ export class Hud {
     panel(g, 4, y0, cw, ph); speedBox(this, g, 4 + cw + 4, y0, w - cw - 4);
     if (CM){ let ly = y0 + 6; this.tipT(g, 'THE COMPANY', 12, ly, GOLD, 'left', 'company'); T(g, coSt, 4 + cw - 8, ly, coSt === 'IN A DUNGEON' ? GOLD : GREEN, 'right'); ly += 11;
       if (WL){ this.waitLine(g, 8, ly - 2, cw - 8, WL); ly += wlH; }
-      pl.forEach((l, i) => T(g, l, 12, ly + i*10, CREAM)); this.hits.push({x: 8, y: ly - 3, w: cw - 8, h: pl.length*10 + 4, fn: () => this.onCompanyMap && this.onCompanyMap(), tip: 'company'}); this.tallLast(28); ly += pl.length*10;      // (tap: the map glides back to the Company)
+      pl.forEach((l, i) => T(g, l, 12, ly + i*10, CREAM)); { const to = TR && (TR.phase === 'out' || TR.phase === 'back') ? this.companyDest() : null; this.hits.push({x: 8, y: ly - 3, w: cw - 8, h: pl.length*10 + 4, fn: () => to ? this.glideTo(to) : this.onCompanyMap && this.onCompanyMap(), tip: 'company'}); } this.tallLast(28); ly += pl.length*10;      // (tap: the map glides back to the Company)
       if (prog != null){ g.fillStyle = '#121018'; g.fillRect(12, ly, iw, 4); g.fillStyle = '#8fd46a'; g.fillRect(13, ly + 1, Math.round((iw - 2)*Math.max(0, Math.min(1, prog))), 2); ly += 6; }
       if (fnL.length){ this.tipHit(8, ly - 2, cw - 8, fnL.length*10 + 2, 'finderCompany'); fnL.forEach(l => { T(g, l, 12, ly, '#a8b8e8'); ly += 10; }); }
       const tipAt = this.hits.length;      /* (the chips' taps go in ahead of the next-stop line's tip, so a tap over it presses the top row) */
-      this.destHit(8, ly - 2, cw - 8, nx.length*10 + 2, NS.tip || 'nextStop'); nx.forEach(l => { T(g, l, 12, ly, N0 ? GOLD : DIM); ly += 10; });
+      this.destHit(8, ly - 2, cw - 8, nx.length*10 + 2, NS.tip || 'nextStop', true); nx.forEach(l => { T(g, l, 12, ly, N0 ? GOLD : DIM); ly += 10; });
       // (13 Nov, the user's pick: old-size chips, rows close, every tap still a thumb tall: the top row's reaches up over the
       // next-stop line, the bottom row's down past the card's foot, rows between meet halfway)
       const RP = Math.max(22, this.thumb(0) + 1), nR = coRows.length, own = [], CS = coStep(this, nR);      /* (three rows or more, a larger phone's: a thumb apart, so the middle one taps a thumb tall too) */
@@ -2818,14 +2819,15 @@ export class Hud {
     const bx = 12 + textWidth(`RANK ${R.rank}`) + 6; if (next){ const lo = RANKS[ri][1]; hbar(g, bx, ly + 2, 32, (R.renown - lo) / (next[1] - lo)); }
     if (rkOne) this.tipT(g, rkText, bx + 38, ly, FAINT, 'left', 'renown'); else { ly += 10; this.tipT(g, rkText, 12, ly, FAINT, 'left', 'renown'); }
     ly += 10; pl.forEach((l, i) => T(g, l, 12, ly + i*10, CREAM));
-    this.hits.push({x: 8, y: ly - 3, w: cw - 8, h: pl.length*10 + 4, fn: () => this.companyView(), tip: 'findCompany'}); this.tallLast(28);      // tap where the Company is: COMPANY (iq-m5-172)
+    { const to = TR && (TR.phase === 'out' || TR.phase === 'back') ? this.companyDest() : null; this.hits.push({x: 8, y: ly - 3, w: cw - 8, h: pl.length*10 + 4, fn: () => to ? this.glideTo(to) : this.companyView(), tip: 'findCompany'}); } this.tallLast(28);      // tap where the Company is: COMPANY (iq-m5-172)
     ly += pl.length*10;
     if (prog != null){ g.fillStyle = '#121018'; g.fillRect(12, ly, iw, 4); g.fillStyle = '#8fd46a'; g.fillRect(13, ly + 1, Math.round((iw - 2)*Math.max(0, Math.min(1, prog))), 2); ly += 6; }
     this.tipHit(8, ly - 2, cw - 8, gl.length*10 + 2, 'cult'); gl.forEach(([l, c]) => { T(g, l, 12, ly, c); ly += 10; });
-    this.destHit(8, ly - 2, cw - 8, nx.length*10 + 2, NS.tip || 'nextStop'); nx.forEach(l => { T(g, l, 12, ly, N0 ? GOLD : DIM); ly += 10; });
+    this.destHit(8, ly - 2, cw - 8, nx.length*10 + 2, NS.tip || 'nextStop', true); nx.forEach(l => { T(g, l, 12, ly, N0 ? GOLD : DIM); ly += 10; });
     let cx = 12; if (watch) cx += chip(this, g, cx, ly + 2, 'WATCH', () => { this.modal = null; this.showResult = null; }) + 6;
     { const c0 = chip(this, g, cx, ly + 2, 'QUESTS', () => this.open({k: 'quests', back: 'realm'})); this.withTip('quests'); this.tallLast(); this.dotIf(g, '*', 'QUESTS', cx + c0, ly + 2); cx += c0 + 6; }      // the quest log, one tap away (iq-m5-064)
-    if (HC.show){ const c0 = chip(this, g, cx, ly + 2, 'HUNTS', () => this.open({k: 'hunts', back: 'realm'})); this.withTip('huntsChip'); this.tallLast(); if (HC.dot) drawDot(g, cx + c0 - 1, ly + 3); }      // the hunts, one tap from the map (iq-m5-335g, the user: "more accessible from the main realm screen")
+    if (HC.show){ const c0 = chip(this, g, cx, ly + 2, 'HUNTS', () => this.open({k: 'hunts', back: 'realm'})); this.withTip('huntsChip'); this.tallLast(); if (HC.dot) drawDot(g, cx + c0 - 1, ly + 3); cx += c0 + 6; }
+    if (TR && (TR.phase === 'out' || TR.phase === 'back') && cx + textWidth('CHANGE DESTINATION') + 12 <= 12 + iw){ chip(this, g, cx, ly + 2, 'CHANGE DESTINATION', () => this.open({k: 'company', tab: 'next', dest: true, back: 'realm'})); this.withTip('changeDest'); this.tallLast(); }      // (on the map's card too, iq-m5-383)      // the hunts, one tap from the map (iq-m5-335g, the user: "more accessible from the main realm screen")
     }
     }
     // the arrival banner: tap to watch the dungeon

@@ -36,6 +36,7 @@ import { isAlly, allyParty } from './together.js';
 import { standWord } from './rivals.js';
 import { openRifts, condWords } from './rifts.js';
 import { huntBonds } from './bonds.js';
+import { changeDest, changeWhy } from './trip.js';      /* (turn now, iq-m5-383) */
 import { waysTo, setWay, huntTripOf, homeFrom } from './squadway.js';      // squads from wherever they are (iq-m5-332)
 
 /* the knobs (rough on purpose) */
@@ -114,8 +115,13 @@ export function sendCompany(g, id, pick){
   answered(g, b, called.length ? 'squads' : 'alone'); b.hunted = true; b.passed = false;
   if (g.realm) g.realm.next = b.near ? {place: b.near, set: t} : null;      /* the hunt replaces an earlier pick (iq-m5-355) */
   B.hunt = {id: b.id, squads: called.length > 0, pick: called.length ? called.map(s => s.id) : null, pre: true, called, by: 'you', at: t, card: true, what: beastName(b)};
-  feed(g, `The «G» will hunt ${beastName(b)}${called.length ? `, with ${called.map(s => s.name).join(' and ')} riding ahead` : ''}. The Company makes for ${placeName(b.near)} once it has rested.`, {beast: b.id, good: true});
+  const T = g.realm && g.realm.trip, inside = !!T && T.phase === 'del' + 've', turn = T && (T.phase === 'out' || T.phase === 'back') && b.near && !changeWhy(g, b.near) ? changeDest(g, b.near) : null;      /* on the road: it turns now, as CHANGE DESTINATION does (iq-m5-383) */
+  feed(g, `The «G» will hunt ${beastName(b)}${called.length ? `, with ${called.map(s => s.name).join(' and ')} riding ahead` : ''}. The Company ${turn === 'ok' ? 'turns for' : turn === 'later' ? 'gets off at the next stop and makes for' : 'makes for'} ${placeName(b.near)}${turn ? ' now' : inside ? ' straight after the dungeon' : ' once it has rested'}.`, {beast: b.id, good: true});
   return null; }
+/* the card's word on when the Company goes (iq-m5-383) */
+export function huntWhen(g, b){ const T = g.realm && g.realm.trip; if (!T || T.phase === 'home') return 'once it has rested';
+  if ((T.phase === 'out' || T.phase === 'back') && b.near && !changeWhy(g, b.near)) return 'now, turning where it stands';
+  return 'straight after what it is doing'; }
 /* SEND THE SQUADS (no Company): null, or why not */
 export function sendSquads(g, id, pick){
   const b = beastById(g, id), why = huntWhy(g, b); if (why) return why;

@@ -16,7 +16,7 @@ import { huntGroups, fromOf } from './nextstop.js';
 import { headBox, stickTitles } from './mustersheet.js';
 import { chip } from './header.js';
 import { DAY } from '../sim/realm.js';
-import { huntWhy, companyHuntWhy, squadChoices, cardOdds, heldOdds, oddsWord, sendCompany, sendSquads, openRoom, huntTargets, bossFights, bossLine } from '../sim/hunts.js';
+import { huntWhy, companyHuntWhy, squadChoices, cardOdds, heldOdds, oddsWord, sendCompany, huntWhen, sendSquads, openRoom, huntTargets, bossFights, bossLine } from '../sim/hunts.js';
 import { titled } from './sheets.js';
 import { placeName } from '../sim/company.js';
 
@@ -49,7 +49,7 @@ export function beastBlocks(h, g, x, w, b, B, m){
         h.hits.push({x: x + 10, y: by, w: w - 20, h: rh, fn: () => { m.pick = on ? pick.filter(z => z !== s.id) : pick.concat([s.id]); }, tip: 'sendSquads'}); }}); } }
   else B.push(h.tb(g, 'No squad with three fit heroes can ride to it now.', x + 10, w - 20, FAINT, 3, 'sendSquads'));
   const bw = Math.floor((w - 24)/2);
-  B.push({h: 24, draw: by => { btn(h, g, x + 10, by, bw, pick.length ? `COMPANY + ${pick.length} SQUAD${pick.length > 1 ? 'S' : ''}` : 'SEND THE COMPANY', cwhy, () => sendCompany(G, b.id, pick), 'sendCompany', `The Company will hunt ${beastName(b)}.`);
+  B.push({h: 24, draw: by => { btn(h, g, x + 10, by, bw, pick.length ? `COMPANY + ${pick.length} SQUAD${pick.length > 1 ? 'S' : ''}` : 'SEND THE COMPANY', cwhy, () => sendCompany(G, b.id, pick), 'sendCompany', `The Company will hunt ${beastName(b)}: it goes ${huntWhen(G, b)}.`);
     btn(h, g, x + 14 + bw, by, bw, pick.length ? `${pick.length} SQUAD${pick.length > 1 ? 'S' : ''} ONLY` : 'SEND THE SQUADS', why || (pick.length ? null : 'Pick at least one squad to send.'), () => sendSquads(G, b.id, pick), 'sendSquads', 'The squads ride out.'); }});
   B.push({h: 12, draw: by => h.tipT(g, 'OPEN A WAITING ROOM', x + 10, by + 2, FAINT, 'left', 'huntRoom')});
   B.push(h.tb(g, 'The Company\'s hunt waits a day or so in the Party Finder while other guilds\' parties join, then sets out with them.', x + 10, w - 20, DIM, 3, 'huntRoom'));
