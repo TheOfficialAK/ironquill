@@ -850,9 +850,9 @@ export class HallMap {
     if (w.staff && w.staff.hh) return this.hhJob(g, w, hr);
     /* the gate wardens keep the gate in any weather (the user, 28 Nov: the gate stood empty in a storm while raid scouts were
        about): at their post in the gateway, hoods up and cloaks about them; only free time and outdoor chores go indoors */
-    if (w.staff && (w.staff.id === 's_ward1' || w.staff.id === 's_ward2') && this.wet() >= 2 && R.gate){ if (!w.post || !this.inRoom(w.post, 'gate') || Math.random() < .15) w.post = this.spot('gate');
+    if (w.staff && (w.staff.id === 's_ward1' || w.staff.id === 's_ward2') && this.wet() >= 2 && R.gate){ w.post = this.gatePost(w);
       return {spot: {at: w.post}, act: 'stand', pose: 'look', dur: 30, wet: true, words: 'Keeping the gate through the downpour, hood up and cloak about them.'}; }
-    if (w.staff && (w.staff.id === 's_ward1' || w.staff.id === 's_ward2') && R.gate && (hr >= 20 || hr < 6)){ if (!w.post || !this.inRoom(w.post, 'gate') || Math.random() < .15) w.post = this.spot('gate');
+    if (w.staff && (w.staff.id === 's_ward1' || w.staff.id === 's_ward2') && R.gate && (hr >= 20 || hr < 6)){ w.post = this.gatePost(w);
       return {spot: {at: w.post}, act: 'stand', pose: 'look', dur: 30, words: 'Keeping the night watch at the shut gate, a lantern by them.'}; }      /* (the night watch, 28 Nov) */
     if (w.staff && (w.staff.id === 's_cook') && this.dinersNow().length && Math.random() < .55){ const sv = this.serveJob(w); if (sv) return sv; }      // serving at the others' meal (iq-m5-168)
     if (w.staff){ const st = w.staff, room = R[st.room] ? st.room : 'great';
@@ -982,6 +982,8 @@ export class HallMap {
   deskHours(){ const h = this.hourF || 0; return (h >= 8 && h < 12) || (h >= 13.5 && h < 18); }
   /* the Counting House's door post: beside its door outside, under the eave (RAID-HALL) */
   postOf(st){ return st.post === 'vault' ? this.vaultPost() : st.post === 'ward' ? this.wardPost(st) : this.countPost(); }
+  /* a gate warden's post (iq-m5-380): each their own side of the gateway on its front row, clear of the timber arch's posts so never drawn behind one */
+  gatePost(w){ const R = this.L.rooms.gate, d = this.L.d, two = w.staff.id === 's_ward2'; for (let dy = 3; dy >= 2; dy--) for (let i = 0; i < 3; i++){ const x = two ? R.x + R.w - 2 - i : R.x + 1 + i, y = R.y + dy, k = y*d.W + x; if (d.tiles[k] === 1 && !d.block[k]) return [x + .5, y + .5]; } return this.spot('gate'); }
   wardPost(st){ const R = this.L.rooms.ward; return R ? [R.x + 1.5, WARD_GATE.y + (st && st.slot ? WARD_GATE.h - .5 : .5)] : null; }      /* (iq-m5-379: a cell in from the gate's footprint, so he draws in front of its pier, not behind it) */
   countPost(){ const B = (this.L.bld || []).find(b => b.id === 'counting'); if (!B || !B.doors.length) return null; const [x, y, sx] = B.doors[B.doors.length - 1]; return [x + sx + .5, y + 1.5]; }
   /* a door guard's job: on the door through their watch; the relief sets out half an hour before it turns; the one on the
@@ -1008,7 +1010,7 @@ export class HallMap {
     const inS = h => st.shift === 'night' ? (h >= 18 || h < 6) : (h >= 6 && h < 18);
     if (vault && this.atVaultDoor(w, true)) return null;      // (a hero on guard duty has the door)
     const on = inS(hf) || inS((hf + .5) % 24);
-    const mate = [...this.walkers.values()].find(o => o !== w && o.staff && o.staff.act === 'doorguard' && (o.staff.post || '') === (st.post || '')), posted = mate && Math.hypot(mate.x - P[0], mate.y - P[1]) < 1.2;
+    const mate = [...this.walkers.values()].find(o => o !== w && o.staff && o.staff.act === 'doorguard' && (o.staff.post || '') === (st.post || '') && !o.staff.slot === !st.slot), posted = mate && Math.hypot(mate.x - P[0], mate.y - P[1]) < 1.2;
     const J = this.doorStand(P, vault ? 'vault' : st.post === 'ward' ? 'ward' : 'counting');
     if (on) return J;
     if (!posted && Math.hypot(w.x - P[0], w.y - P[1]) < 2.5){ J.handover = true; J.words = vault ? 'Holding the treasure room\'s door until the relief comes.' : st.post === 'ward' ? 'Holding the ward\'s gate until the relief comes.' : 'Holding the Counting House door until the relief comes.'; return J; }
@@ -1017,7 +1019,10 @@ export class HallMap {
   /* the ward's soldiers off duty (iq-m5-378): asleep at night, the mess at mealtimes, else by a hash of who, the day and the
      hour: drill, kit, dice, a chat, a bench, a pipe; never standing blank */
   soldierJob(g, w, hr){ const day = Math.floor((g.clock || 0)/DAY), k = hsh(hsh(w.staff.id.length*31 + w.staff.id.charCodeAt(w.staff.id.length - 1), day), hr) % 6;
-    if (hr >= 22 || hr < 6) return this.sleepJob(g, w, null);
+    if (hr >= 22 || hr < 6){      /* (iq-m5-380: a bed in the ward's own lodgings, else a bedroll by the muster field; never out through the gate) */
+      for (const room of ['bunkhouse', 'longbarracks', 'keep']){ if (!this.built(room)) continue; const b = this.S.bunk.filter(q => this.inRoom(q.at, room) && !this.bedTaken(q)); if (b.length){ const spot = pick(b); return {spot, act: 'sleep', dur: 1e4, words: bedWords(room, spot)}; } }
+      const R0 = this.ringOf([qmx(this.L.d).x(MUSTER.x + MUSTER.w/2), MUSTER.y + MUSTER.h/2], 1.4, 4, this.spotsTaken(w)); if (R0.length) return {spot: {at: this.nearOf(R0, w)}, act: 'sleep', ground: true, dur: 1e4, words: 'Asleep by the muster field, rolled in a blanket.'};
+      return this.sleepJob(g, w, null); }
     if (hr === 7 || hr === 12 || hr === 18){ const sj = this.seatJob(w, 'mess', 20); if (sj) return Object.assign(sj, {phase: 'meal', words: 'At a meal in the mess hall with the rest off watch.'}); }
     const at = [DRILL.x + .5 + Math.random()*(DRILL.w - 1), DRILL.y + .5 + Math.random()*(DRILL.h - 1)];
     if (k === 0) return {spot: {at}, act: 'spar', dur: 8 + Math.random()*6, words: 'Drilling on the drill ground, blade against blade.'};
