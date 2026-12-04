@@ -279,7 +279,7 @@ export function nightFrom(info, L, data){
     live(which, g, t, dt, still, now){ const f = still ? 1 : flick(t), [fx, fy] = data.fire, I = now || info;
       if (which === 'heroes'){ const C = (I.company || []).slice(0, 4);
         C.forEach((m, i) => { const p = data.heroes[i]; if (!p || !m.layers) return; drawHero(g, {x: p[0], y: p[1], layers: m.layers, cls: m.cls, id: 'night' + i, work: WORKS[i], fc: p[0] < data.fire[0] ? 1 : -1, sc: 1, seat: true, ground: false}, t + i*1.3,
-          {amb: [.3, .24, .26], key: [.5*f, .3*f, .14*f], from: data.fire, rim: [1, .72, .42], rimFrom: data.fire, front: [.28, .18, .1]}, still); });
+          {amb: [.44, .38, .4], key: [.42*f, .28*f, .16*f], from: data.fire, rim: [1, .72, .42], rimFrom: data.fire, front: [.28, .18, .1]}, still); });
         return; }
       if (which === 'front'){ for (const [x, y] of data.candles.slice(0, 2)){ const k = still || Math.sin(t*11 + x) > 0; dot(g, x + (k ? 1 : 0), y - 1, '#fff2a8'); dot(g, x + (k ? 0 : 1), y - 2, '#ffb03a'); softLight(g, x + .5, y - 1, 7, '255,180,90', .16); } return; }
       softLight(g, fx, fy - 10, 46, '255,140,60', .14*f, .85);      // the hearth's light breathing over the room

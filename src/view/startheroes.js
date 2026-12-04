@@ -8,11 +8,19 @@
    edges that face a source, the far side in shade, a contact shadow at their feet; their cast shadows are the scene's
    (shadow solids in the bake, view/startnight.js). The rig and the atlas come with the game's code: until they have
    loaded, the scene is drawn without its people and they fade in. View only. */
-let RIG = null, loading = false, since = 0;
+let META = null, RIG = null, loading = false, since = 0;
 export function heroesReady(){
   if (RIG) return true;
-  if (!loading){ loading = true; Promise.all([import('./rig.js'), import('../gfx/draw.js')]).then(([R, D]) => D.ready.then(() => { RIG = R; since = performance.now(); })).catch(() => { loading = false; }); }
+  if (!loading){ loading = true; Promise.all([import('./rig.js'), import('../gfx/draw.js'), import('../gfx/atlas-meta.js')]).then(([R, D, A]) => D.ready.then(() => { RIG = R; META = A.META; since = performance.now(); })).catch(() => { loading = false; }); }
   return false; }
+/* a summary written by an older build may name layers the atlas no longer has: keep those it has, and never a bare body
+   (the calling's plain clothes, boots and gloves when its body or skin is missing; iq-m5-381) */
+const CL = new Map();
+function clothed(L, cls){ const k = L.join('|') + '#' + cls; let o = CL.get(k); if (o) return o;
+  o = L.filter(n => META[n]); const c = META['hb_' + cls + '_unc'] ? cls : 'knight';
+  if (!o.some(n => n.startsWith('hk_'))) o.unshift('hk_fair_m');
+  if (!o.some(n => n.startsWith('hb_'))) o.splice(1, 0, 'hb_' + c + '_unc');
+  o = o.filter(n => META[n]); CL.set(k, o); return o; }
 const F = {c: null, g: null}, W = 72, H = 96, AX = 36, AY = 90;
 const ENT = new Map();
 /* f: {x, y (the feet on the canvas), layers, cls, id, work, fc (1 or -1), sc}; light: {amb: [r, g, b] (0 to 1), key: [r, g, b], from: [x, y] the key's place on the canvas,
@@ -23,7 +31,7 @@ export function drawHero(g, f, t, light, still){
   let e = ENT.get(f.id); if (!e){ e = {id: f.id, cls: f.cls, anim: {work: f.work}, gear: null}; ENT.set(f.id, e); }
   e.anim.work = f.work; if (f.seat) e.seatView = 'front';
   F.g.clearRect(0, 0, W, H); const now = still ? 2 : t;
-  const r = RIG.rigDraw(F.g, e, f.layers, AX, AY, f.fc || 1, f.sc || 1, now, {moving: false, work: f.work});
+  const r = RIG.rigDraw(F.g, e, clothed(f.layers, f.cls), AX, AY, f.fc || 1, f.sc || 1, now, {moving: false, work: f.work});
   if (!r) return;
   const img = F.g.getImageData(0, 0, W, H), d = img.data, A = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? 0 : d[(y*W + x)*4 + 3];
   // the light over the figure: the ambient, the key from its side (stronger on the half that faces it), the faces' front light
