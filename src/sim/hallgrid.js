@@ -443,10 +443,14 @@ export function buildHall(g, opts){
     for (let y = MUSTER.y; y < MUSTER.y + MUSTER.h; y++) for (let x = MUSTER.x; x < MUSTER.x + MUSTER.w; x++) fk[at(x, y)] = FK.sand;
     for (let y = DRILL.y; y < DRILL.y + DRILL.h; y++) for (let x = DRILL.x; x < DRILL.x + DRILL.w; x++) fk[at(x, y)] = FK.sand;
     // the ward's low wall, whole (new work), posts every eight; the gate's two braziers and the guild's standards
+    // the ward's gate (iq-m5-377, the user: "enemies could just rush in"): a tower either side of the lane, the main gate's own
+    // pieces turned to face the lane, the wall stopping at them; its two guards keep it day and night (view/hallmap.js s_wguard)
+    const twr = y => (y >= WARD_GATE.y - 3 && y < WARD_GATE.y) || (y >= WARD_GATE.y + WARD_GATE.h && y < WARD_GATE.y + WARD_GATE.h + 3);
+    putV('tower', wx0 - 2, WARD_GATE.y - 3, 2, {why: 'structure'}); putV('tower', wx0 - 2, WARD_GATE.y + WARD_GATE.h, 2, {why: 'structure'});
     for (let x = wx0; x <= wx1; x++) for (const y of [wy0, wy1]) putV((x - wx0) % 8 === 0 ? 'wall_post' : 'wall_lo', x, y, (x - wx0) % 8 === 0 ? 0 : lowV(x, y, false, false), {why: 'structure'});
-    for (let y = wy0 + 1; y < wy1; y++){ putV((y - wy0) % 8 === 0 ? 'wall_post' : 'wall_lo', wx1, y, (y - wy0) % 8 === 0 ? 4 : lowV(wx1, y, true, false), {why: 'structure'}); if (!gate(y)) putV('wall_lo', wx0, y, lowV(wx0, y, true, false), {why: 'structure'}); }
-    place('brazier', wx0, WARD_GATE.y - 1); place('brazier', wx0, WARD_GATE.y + WARD_GATE.h);
-    if (r >= 3){ place('f_standard', wx0 - 1, WARD_GATE.y - 1); place('f_standard', wx0 - 1, WARD_GATE.y + WARD_GATE.h); }
+    for (let y = wy0 + 1; y < wy1; y++){ putV((y - wy0) % 8 === 0 ? 'wall_post' : 'wall_lo', wx1, y, (y - wy0) % 8 === 0 ? 4 : lowV(wx1, y, true, false), {why: 'structure'}); if (!gate(y) && !twr(y)) putV('wall_lo', wx0, y, lowV(wx0, y, true, false), {why: 'structure'}); }
+    place('brazier', wx0 + 1, WARD_GATE.y - 1); place('brazier', wx0 + 1, WARD_GATE.y + WARD_GATE.h);
+    if (r >= 3){ place('f_standard', wx0 - 3, WARD_GATE.y - 1); place('f_standard', wx0 - 3, WARD_GATE.y + WARD_GATE.h); }
     rooms.ward = {id: 'ward', name: 'Garrison Ward', x: WARD.x, y: WARD.y, w: WARD.w, h: WARD.h, tier: 1, grounds: true};
     rooms.muster = {id: 'muster', name: 'Muster field', x: MUSTER.x, y: MUSTER.y, w: MUSTER.w, h: MUSTER.h, tier: 1, grounds: true};
     put('f_standard', MUSTER.x + Math.floor(MUSTER.w/2), MUSTER.y);      // the muster post: the guild's standard squads form up by

@@ -203,6 +203,9 @@ const STAFF = [
   // the treasure room's door (the user, 2 Dec): one by day and one by night, standing it only while no hero on guard duty has it
   {id: 's_vguard1', name: 'Bertram, of the guild\'s guard', cls: 'knight', room: 'vault', act: 'doorguard', post: 'vault', shift: 'day', say: ['Nobody past without the Steward\'s word.', 'Door\'s barred. As it should be.', 'Heavy door, this. Good.', 'Morning. All locked.']},
   {id: 's_vguard2', name: 'Agna, of the guild\'s guard', cls: 'knight', room: 'vault', act: 'doorguard', post: 'vault', shift: 'night', say: ['Shut and barred.', 'Long night by a cold door.', 'Not a mouse gets in there.', 'Lamp\'s low. Door\'s fast.']},
+  // the Garrison Ward's gate (iq-m5-377): one by day and one by night, as the Counting House's (doorJob, post 'ward')
+  {id: 's_wguard1', name: 'Garrick, of the guild\'s guard', cls: 'knight', room: 'ward', act: 'doorguard', post: 'ward', shift: 'day', say: ['Ward\'s gate. State your business.', 'All quiet at the ward.', 'Morning. Lane\'s clear.']},
+  {id: 's_wguard2', name: 'Wynn, of the guild\'s guard', cls: 'knight', room: 'ward', act: 'doorguard', post: 'ward', shift: 'night', say: ['Gate\'s watched. Go on.', 'Cold night on the ward\'s gate.', 'Nothing on the lane.']},
   {id: 's_cguard2', name: 'Hild, of the guild\'s guard', cls: 'knight', room: 'counting', act: 'doorguard', shift: 'night', say: ['Shut for the night.', 'Lamp\'s lit. Nothing stirs.', 'Long night. Cold one.', 'Only the mice keep books now.']},
   {id: 's_garden', name: 'Pell the gardener', cls: 'ranger', room: 'garden', act: 'tend', say: ['The roses are up.', 'Mind the beds!', 'Weeds. Always weeds.', 'Slugs. Everywhere, slugs.', 'Herbs for the infirmary.', 'Don\'t pick the sage!', 'Rain tonight. Good for the beans.', 'This soil wants manure.', 'The apple tree\'s budding.']}
 ];
@@ -966,6 +969,8 @@ export class HallMap {
   /* the Steward's desk hours in the Counting House: the morning and the afternoon, out to his meals and the hall between */
   deskHours(){ const h = this.hourF || 0; return (h >= 8 && h < 12) || (h >= 13.5 && h < 18); }
   /* the Counting House's door post: beside its door outside, under the eave (RAID-HALL) */
+  postOf(st){ return st.post === 'vault' ? this.vaultPost() : st.post === 'ward' ? this.wardPost() : this.countPost(); }
+  wardPost(){ const R = this.L.rooms.ward; return R ? [R.x + .5, WARD_GATE.y + WARD_GATE.h/2] : null; }
   countPost(){ const B = (this.L.bld || []).find(b => b.id === 'counting'); if (!B || !B.doors.length) return null; const [x, y, sx] = B.doors[B.doors.length - 1]; return [x + sx + .5, y + 1.5]; }
   /* a door guard's job: on the door through their watch; the relief sets out half an hour before it turns; the one on the
      door stays past the turn until the relief is beside them, so the door is never left; asleep by day after a night's
@@ -983,17 +988,18 @@ export class HallMap {
   atVaultDoor(w, heroOnly){ const P = this.vaultPost(); return !!P && [...this.walkers.values()].some(o => o !== w && o.job && o.job.vdoor && (!heroOnly || !o.staff) && Math.hypot(o.x - P[0], o.y - P[1]) < 1.2); }
   /* a guard standing a door: the Counting House's under its eave, the treasure room's in the great hall, a held line's idle */
   doorStand(P, post, o){ const vault = post === 'vault', wet = !vault && this.sky && this.sky.shelter, night = this.hour < 6 || this.hour >= 20;
-    return {spot: {at: P.slice(), face: vault ? {x: P[0], y: P[1] + 2} : {x: P[0] + 2, y: P[1]}}, act: 'stand', pose: 'look', dur: o && o.hero ? 20 : 6, phase: 'work', door: true, vdoor: vault, wet,
+    return {spot: {at: P.slice(), face: vault ? {x: P[0], y: P[1] + 2} : {x: P[0] + (post === 'ward' ? -2 : 2), y: P[1]}}, act: 'stand', pose: 'look', dur: o && o.hero ? 20 : 6, phase: 'work', door: true, vdoor: vault, wet,
       words: vault ? (night ? 'On the night watch outside the treasure room\'s door, a hand on the haft.' : 'On guard outside the treasure room\'s door, facing out into the great hall.')
+        : post === 'ward' ? (night ? 'On the night watch at the Garrison Ward\'s gate, the braziers lit.' : 'On guard at the Garrison Ward\'s gate, watching the lane.')
         : wet ? 'On guard at the Counting House door through the rain, cloaked and hooded under the eave.' : night ? 'On the night watch at the Counting House door, the lamp lit over it.' : 'On guard at the Counting House door.'}; }
-  doorJob(g, w){ const st = w.staff, hf = this.hourF || 0, vault = st.post === 'vault', P = vault ? this.vaultPost() : this.countPost(); if (!P) return null;
+  doorJob(g, w){ const st = w.staff, hf = this.hourF || 0, vault = st.post === 'vault', P = this.postOf(st); if (!P) return null;
     const inS = h => st.shift === 'night' ? (h >= 18 || h < 6) : (h >= 6 && h < 18);
     if (vault && this.atVaultDoor(w, true)) return null;      // (a hero on guard duty has the door)
     const on = inS(hf) || inS((hf + .5) % 24);
     const mate = [...this.walkers.values()].find(o => o !== w && o.staff && o.staff.act === 'doorguard' && (o.staff.post || '') === (st.post || '')), posted = mate && Math.hypot(mate.x - P[0], mate.y - P[1]) < 1.2;
-    const J = this.doorStand(P, vault ? 'vault' : 'counting');
+    const J = this.doorStand(P, vault ? 'vault' : st.post === 'ward' ? 'ward' : 'counting');
     if (on) return J;
-    if (!posted && Math.hypot(w.x - P[0], w.y - P[1]) < 2.5){ J.handover = true; J.words = vault ? 'Holding the treasure room\'s door until the relief comes.' : 'Holding the Counting House door until the relief comes.'; return J; }
+    if (!posted && Math.hypot(w.x - P[0], w.y - P[1]) < 2.5){ J.handover = true; J.words = vault ? 'Holding the treasure room\'s door until the relief comes.' : st.post === 'ward' ? 'Holding the ward\'s gate until the relief comes.' : 'Holding the Counting House door until the relief comes.'; return J; }
     if (st.shift === 'night' && hf >= 8 && hf < 16){ const sj = this.sleepJob(g, w, null); sj.dur = Math.max(10, (16 - hf)*DAY/24/1.5); return sj; }
     return null; }
   patrolJob(g, w, hr){ const st = w.staff, R = this.L.rooms, RD = (g.realm || {}).raids || {}, day = hr >= 6 && hr < 18, on = st.shift === 'night' ? !day : day;
@@ -1106,7 +1112,7 @@ export class HallMap {
     const gate = () => { const [x, y] = this.spot('gate'); return [x, y]; };
     const fresh = []; for (const [n, h] of home) if (!this.walkers.has(n)){ const [x, y] = gate(); const w = this.walker('h_' + n, n, h.cls, h.gear, x, y); this.walkers.set(n, w); fresh.push(w); }
     for (const st of STAFF){ const here = st.stage ? (this.L.stage || 0) >= st.stage : st.always || st.room === 'gate' || st.room === 'garden' || (R[st.room] && R[st.room].tier >= (st.tier || 1));
-      if (here && !this.walkers.has(st.id)){ const [x, y] = this.spot(st.room); const w = this.walker(st.id, st.name, st.cls, {}, x, y); w.staff = st; if (st.layers) w.layers = st.layers; if (st.act === 'patrol' || st.act === 'doorguard'){ w.speed = .8; w.carryDraw = drawGuardKit; } if (st.act === 'doorguard'){ const P = st.post === 'vault' ? this.vaultPost() : this.countPost(), h = this.hourF || 0, on = st.shift === 'night' ? (h >= 18 || h < 6) : (h >= 6 && h < 18); if (P && on){ w.x = w.px = P[0]; w.y = w.py = P[1]; } } this.walkers.set(st.id, w); }
+      if (here && !this.walkers.has(st.id)){ const [x, y] = this.spot(st.room); const w = this.walker(st.id, st.name, st.cls, {}, x, y); w.staff = st; if (st.layers) w.layers = st.layers; if (st.act === 'patrol' || st.act === 'doorguard'){ w.speed = .8; w.carryDraw = drawGuardKit; } if (st.act === 'doorguard'){ const P = this.postOf(st), h = this.hourF || 0, on = st.shift === 'night' ? (h >= 18 || h < 6) : (h >= 6 && h < 18); if (P && on){ w.x = w.px = P[0]; w.y = w.py = P[1]; } } this.walkers.set(st.id, w); }
       { const w = this.walkers.get(st.id); if (w && st.act === 'patrol') w.lantern = hr < 6 || hr >= 19; }
       if (!here) this.walkers.delete(st.id); }
     this.famSync(g);      // the Master Emeritus and his family (iq-m5-321)

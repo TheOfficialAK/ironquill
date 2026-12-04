@@ -164,7 +164,7 @@ export const PERKS = {barracks: 'One extra bed (+1 hero)', tavern: 'Recruits arr
 function offerObjectives(g, room, tier){
   const r = rng(hashSeed(g.clock | 0, room + tier)), keys = Object.keys(OBJECTIVES).filter(k => !(k === 'warden' && tier < 2));
   const a = r.pick(keys), b = r.pick(keys.filter(k => k !== a));
-  return [{id: a, reward: 'rush', accepted: false, done: false}, {id: b, reward: 'perk', accepted: false, done: false}];
+  return [{id: a, reward: 'rush', accepted: false, done: false}, {id: b, reward: 'perk', accepted: true, done: false}];      /* the perk taken on at once, so it counts while away (iq-m5-377); the rush opt-in */
 }
 
 /* ---------------------------------------------------------------- building */

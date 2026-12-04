@@ -23,7 +23,7 @@ export function setPiecesOf(g){ const out = [], add = it => { if (it && typeof i
   for (const it of g.stash || []) add(it); for (const it of ((g.company || {}).pack || {}).items || []) add(it); for (const it of ((g.realm || {}).camp || {}).stash || []) add(it);
   return out; }
 
-export const SAVE_VER = 9;
+export const SAVE_VER = 10;
 /* each migration brings a save to its version; it takes the parsed guild before fixGuild and changes it in place.
    Write one whenever a field changes meaning or moves (an added field needs none: fixGuild and the fix* functions give
    it its default). Never remove one */
@@ -65,6 +65,8 @@ export const MIGRATIONS = {
   // 9 (the Ashfall War): Ashgrave no longer roams to be hunted, so a dragon roaming in an old save flies off to the Ashgate
   // (a line in the feed); the war is the only way the great beast's mark is met. Nothing else moves
   9: g => { retireDragon(g); },
+  // 10 (iq-m5-377): a room project's perk objective is taken on at once; an open one in an old save is accepted now
+  10: g => { for (const o of ((g.project || {}).objectives || [])) if (o && o.reward === 'perk' && !o.done) o.accepted = true; },
   6: g => { for (const it of setPiecesOf(g)){ const S = SETS[it.set.id]; it.set.ty = S.type || 'any'; if (['helm', 'chest', 'gloves', 'boots'].includes(it.slot) && !it.cut) it.cut = it.kind; } },
 };
 export function migrate(g){
