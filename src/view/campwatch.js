@@ -8,6 +8,7 @@
    a falling star, fireflies, marsh-light, the northern lights) are drawn here. */
 import { squiresFor } from './squireview.js';
 import { rankIndex } from '../sim/ranks.js';
+import { passable } from '../sim/path.js';
 import { newScene, sceneStep } from '../sim/run.js';
 import { campWatch, routineOpts } from '../sim/campnight.js';
 import { as3d, inside3d } from '../world/catalogue.js';
@@ -118,8 +119,17 @@ export class CampWatch {
     const SPOT = [[5, 3], [-5, 4], [4, -4]];
     for (let i = 0; i < n; i++){ let u = R[i]; const [ox, oy] = SPOT[i], x = f[0] + .5 + ox, y = f[1] + .5 + oy;
       if (!u) u = R[i] = {id: 'rt_' + i, name: 'Outrider', extra: true, layers: [i % 2 ? 'tf_guard_b' : 'tf_guard'], alive: true, hp: 1, maxHp: 1, anim: {walk: 0, work: null, atk: 0, hit: 0, cast: 0}};
-      const sleep = night && i > 0; u.x = u.px = x; u.y = u.py = y; u.facing = ox > 0 ? -1 : 1; u.downed = sleep; u.lying = sleep;
-      u.bed = sleep ? {cx: x, cy: y, dx: 1, dy: 0, look: (i + 1) % 4, type: 'bedroll'} : null; u.anim.work = sleep ? null : night ? 'look' : 'warm'; }
+      const sleep = night && i > 0; u.downed = sleep; u.lying = sleep;
+      u.bed = sleep ? {cx: x, cy: y, dx: 1, dy: 0, look: (i + 1) % 4, type: 'bedroll'} : null;
+      if (sleep || u.x == null){ u.x = u.px = x; u.y = u.py = y; u.facing = ox > 0 ? -1 : 1; u.anim.work = sleep ? null : 'look'; u.tgt = null; u.wait = 2 + i; continue; }
+      /* awake: a slow stroll round the camp's edge on open ground, a pause, another spot (iq-m5-376); the stride follows the
+         ground covered (view/rig.js), as the squires' */
+      u.px = u.x; u.py = u.y; const now = performance.now()/1000, dt = Math.min(.1, now - (u.t || now)); u.t = now;
+      if (!u.tgt){ if ((u.wait -= dt) > 0) continue; for (let k = 0; k < 8 && !u.tgt; k++){ const a = Math.random()*6.283, r = 4 + Math.random()*2, tx = f[0] + .5 + Math.cos(a)*r, ty = f[1] + .5 + Math.sin(a)*r;
+          if (passable(d, Math.floor(tx), Math.floor(ty)) && Math.hypot(tx - u.x, ty - u.y) > 1.5) u.tgt = [tx, ty]; } u.anim.work = null; if (!u.tgt){ u.wait = 1; continue; } }
+      const dx = u.tgt[0] - u.x, dy = u.tgt[1] - u.y, L = Math.hypot(dx, dy), st = Math.min(L, .8*dt), nx = u.x + dx/L*st, ny = u.y + dy/L*st;
+      if (L < .05 || !passable(d, Math.floor(nx), Math.floor(ny))){ u.tgt = null; u.wait = 3 + Math.random()*4; u.anim.work = night ? 'look' : null; continue; }
+      u.x = nx; u.y = ny; u.anim.walk += st*1.6; u.facing = dx - dy >= 0 ? 1 : -1; }
     return R.slice(0, n); }
   pan(sx, sy){ const d = this.run && this.run.d; if (!d) return; this.cc.pan(sx, sy, d, performance.now()); }      // a drag looks round; the frame comes back after it (view/campframe.js, iq-m5-285)
 }
