@@ -4,6 +4,7 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-379', date: '4 Dec', lines: ['Every guard of the Quarter has a name of their own; gate guards stand in front of the gate; fewer soldiers off watch.']},
   {v: 'iq-m5-378', date: '4 Dec', lines: ['The Garrison Ward has a real gate, more guards and soldiers living there off watch.']},
   {v: 'iq-m5-377', date: '4 Dec', lines: ['The Garrison Ward has a towered gate with guards day and night; room perk challenges count from the start.']},
   {v: 'iq-m5-376', date: '4 Dec', lines: ['The camp guards stroll round the camp\'s edge by day and on night watch, never hidden behind the tent.']},

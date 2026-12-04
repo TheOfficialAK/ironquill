@@ -205,14 +205,14 @@ const STAFF = [
   {id: 's_vguard2', name: 'Agna, of the guild\'s guard', cls: 'knight', room: 'vault', act: 'doorguard', post: 'vault', shift: 'night', say: ['Shut and barred.', 'Long night by a cold door.', 'Not a mouse gets in there.', 'Lamp\'s low. Door\'s fast.']},
   // the Garrison Ward's gate (iq-m5-377): one by day and one by night, as the Counting House's (doorJob, post 'ward')
   {id: 's_wguard1', name: 'Garrick, of the guild\'s guard', cls: 'knight', room: 'ward', act: 'doorguard', post: 'ward', shift: 'day', say: ['Ward\'s gate. State your business.', 'All quiet at the ward.', 'Morning. Lane\'s clear.']},
-  {id: 's_wguard2', name: 'Wynn, of the guild\'s guard', cls: 'knight', room: 'ward', act: 'doorguard', post: 'ward', shift: 'night', say: ['Gate\'s watched. Go on.', 'Cold night on the ward\'s gate.', 'Nothing on the lane.']},
+  {id: 's_wguard2', name: 'Edwy, of the guild\'s guard', cls: 'knight', room: 'ward', act: 'doorguard', post: 'ward', shift: 'night', say: ['Gate\'s watched. Go on.', 'Cold night on the ward\'s gate.', 'Nothing on the lane.']},
   // (iq-m5-378) a second at the ward's gate on each watch, the other side of the lane, and two rounds of the ward inside its wall
   {id: 's_wguard3', name: 'Oswy, of the guild\'s guard', cls: 'knight', room: 'ward', act: 'doorguard', post: 'ward', slot: 1, shift: 'day', say: ['Lane\'s yours. Keep moving.', 'Morning to you.', 'Quiet on the gate.']},
   {id: 's_wguard4', name: 'Brede, of the guild\'s guard', cls: 'knight', room: 'ward', act: 'doorguard', post: 'ward', slot: 1, shift: 'night', say: ['Who goes there? Ah. Go on.', 'Braziers are warm, at least.', 'Long watch.']},
   {id: 's_wpatrol1', name: 'Alric, of the guild\'s guard', cls: 'knight', room: 'ward', act: 'patrol', ward: 0, shift: 'day', say: ['All quiet in the ward.', 'Another round.']},
   {id: 's_wpatrol2', name: 'Sunniva, of the guild\'s guard', cls: 'knight', room: 'ward', act: 'patrol', ward: 0, shift: 'night', say: ['All quiet in the ward.', 'Another round.']},
-  // the ward's soldiers off duty (iq-m5-378): two at first, two more for each lodging raised; their day by soldierJob
-  ...['Hob', 'Kester', 'Ulf', 'Rowan', 'Garth', 'Elsa', 'Torin', 'Mabyn', 'Dunstan', 'Ysolde'].map((n, i) => ({id: 's_sold' + i, name: n + ', of the guild\'s guard', cls: i % 3 ? 'knight' : 'ranger', room: 'ward', act: 'soldier', ward: i >> 1, say: ['Off watch, thank the gods.', 'Fancy a throw of the dice?', 'Edge on this blade\'s gone.', 'Mess bell yet?', 'Sergeant\'s in a mood.']})),
+  // the ward's soldiers off duty (iq-m5-378): two at first, two more for each lodging raised, six at most (iq-m5-379: just for show); their day by soldierJob
+  ...['Hob', 'Kester', 'Ulf', 'Rowan', 'Garth'].map((n, i) => ({id: 's_sold' + i, name: n + ', of the guild\'s guard', cls: i % 3 ? 'knight' : 'ranger', room: 'ward', act: 'soldier', ward: i >> 1, say: ['Off watch, thank the gods.', 'Fancy a throw of the dice?', 'Edge on this blade\'s gone.', 'Mess bell yet?', 'Sergeant\'s in a mood.']})),
   {id: 's_cguard2', name: 'Hild, of the guild\'s guard', cls: 'knight', room: 'counting', act: 'doorguard', shift: 'night', say: ['Shut for the night.', 'Lamp\'s lit. Nothing stirs.', 'Long night. Cold one.', 'Only the mice keep books now.']},
   {id: 's_garden', name: 'Pell the gardener', cls: 'ranger', room: 'garden', act: 'tend', say: ['The roses are up.', 'Mind the beds!', 'Weeds. Always weeds.', 'Slugs. Everywhere, slugs.', 'Herbs for the infirmary.', 'Don\'t pick the sage!', 'Rain tonight. Good for the beans.', 'This soil wants manure.', 'The apple tree\'s budding.']}
 ];
@@ -310,6 +310,8 @@ const STAFF_USE = {s_smith: 'smith', s_cook: 'cook', s_priest: 'priest', s_scrib
 /* the people of the Quarter named and tapped (iq-m5-143, the user's point 16 of 7 Nov: "NPCs and other guilds' members named
    in the guild hall, and tappable when there is something worth seeing"): who each is and what they do there (WHO), what
    they are doing now (personInfo, from their job), and whether that is worth a card (else a tap shows their name) */
+/* no two named people of the Quarter share a first name (iq-m5-379) */
+{ const seen = new Set(); for (const n of [...STAFF.map(s => s.name), 'Alastair', 'Jasmine', 'Jovane', 'Aldous', 'Hesta', 'Fennimore']){ const f = n.replace(/^(Brother|Sister|Nurse|Old|Sergeant) /, '').split(/[ ,]/)[0]; if (seen.has(f)) console.error('hallmap: two named people called ' + f); seen.add(f); } }
 const WHO = {s_steward: ['The Steward of the Guild Quarter', 'Keeps the books, pays the wages and the upkeep, raises rooms and hires by the Charter\'s Purse, and tells a hero with nothing to do what is wanted.'],
   s_smith: ['The guild\'s smith', 'Works the forge: tempering, gems and sockets, new pieces, and the heroes\' blades honed.'], s_cook: ['The cook', 'Feeds everyone at home from the tavern\'s kitchen.'],
   s_priest: ['The chaplain', 'Keeps the chapel: prayers for the guild, candles for the fallen, and scars tended.'], s_scribe: ['The scribe', 'Keeps the guild\'s papers, the archive and the Cabinet of Curiosities.'],
@@ -980,7 +982,7 @@ export class HallMap {
   deskHours(){ const h = this.hourF || 0; return (h >= 8 && h < 12) || (h >= 13.5 && h < 18); }
   /* the Counting House's door post: beside its door outside, under the eave (RAID-HALL) */
   postOf(st){ return st.post === 'vault' ? this.vaultPost() : st.post === 'ward' ? this.wardPost(st) : this.countPost(); }
-  wardPost(st){ const R = this.L.rooms.ward; return R ? [R.x + .5, WARD_GATE.y + (st && st.slot ? WARD_GATE.h - .5 : .5)] : null; }
+  wardPost(st){ const R = this.L.rooms.ward; return R ? [R.x + 1.5, WARD_GATE.y + (st && st.slot ? WARD_GATE.h - .5 : .5)] : null; }      /* (iq-m5-379: a cell in from the gate's footprint, so he draws in front of its pier, not behind it) */
   countPost(){ const B = (this.L.bld || []).find(b => b.id === 'counting'); if (!B || !B.doors.length) return null; const [x, y, sx] = B.doors[B.doors.length - 1]; return [x + sx + .5, y + 1.5]; }
   /* a door guard's job: on the door through their watch; the relief sets out half an hour before it turns; the one on the
      door stays past the turn until the relief is beside them, so the door is never left; asleep by day after a night's

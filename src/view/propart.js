@@ -1606,6 +1606,7 @@ export const MODELS = {
     s.push(cyl(c, c, R + .06, 0, 6, m), cyl(c, c, R, 6, Ht, m, {dots: ['soot', .004]}), cyl(c, c, R + .1, Ht, Ht + 4, m));
     for (let k = 0; k < 10; k++){ const a = (k + .5)/10*Math.PI*2; s.push(box(c + Math.cos(a)*(R - .02) - .14, c + Math.sin(a)*(R - .02) - .14, Ht + 4, c + Math.cos(a)*(R - .02) + .14, c + Math.sin(a)*(R - .02) + .14, Ht + 10, m)); }
     if (v < 2) s.push(cone(c, c, R - .1, .05, Ht + 2, Ht + 46, 'slate'), cyl(c, c, .04, Ht + 46, Ht + 54, 'iron'));
+    if (v === 2) s.push(box(2.3, 0, 0, 2.7, 1.2, 12, m), box(2.3, 1.8, 0, 2.7, 3, 12, m));      /* (iq-m5-379) the ward's gate towers: the low wall's run carried in to the round wall, flush both ends */
     for (const z of [22, 46]) s.push(box(c + .3, c + R - .05, z, c + .45, c + R + .02, z + 9, 'soot', {noLine: true}), box(c + R - .05, c + .1, z + 6, c + R + .02, c + .25, z + 15, 'soot', {noLine: true}));
     return {w: 3, h: 3, solids: s, perch: v < 2 ? [] : [[c - R, c + R, Ht + 10, c + R, c + R, Ht + 10]]}; },
   // a northern hold's wall tower (R8 N-RIV, the Rime Oath): a fellstone foot, a square body of dark pine logs laid
