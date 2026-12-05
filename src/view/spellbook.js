@@ -177,7 +177,7 @@ export const SPELLS = {
   p_interv:   ['holy', [['revive', {k: 'intervention', all: 1}]], ['hand', 'figure', 'holy']],
   // ---- the berserker: blood-red and ember; great sweeps, roars, the broken ground
   b_cleave:   ['blood', [['sweep', {span: 1.4, r: 26, heavy: 3, k: 'axe'}], ['quake', {k: 'earth'}], ['drops', {k: 'blood'}]], ['slamaxe', 'crack', 'blood']],
-  b_roar:     ['fire', [['roar', {k: 'rage'}], ['nova', {k: 'blood', r: 44}]], ['howl', 'rings', 'fire']],
+  b_roar:     ['fire', [['roar', {k: 'rage'}], ['nova', {k: 'blood', r: 44}], ['surge', {k: 'rage'}]], ['howl', 'rings', 'fire']],
   b_quake:    ['earth', [['quake', {k: 'earth'}]], ['crack', 'ring', 'earth']],
   b_frenzy:   ['blood', [['roar', {k: 'frenzy', self: 1}], ['surge', {k: 'frenzy', who: 'self'}]], ['axes', 'rage', 'blood']],
   b_hide:     ['earth', [['aura', {k: 'hide'}]], ['pelt', '', 'earth']],

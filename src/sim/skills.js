@@ -84,7 +84,7 @@ export const SKILLS = {
   },
   berserker: {
     b_cleave:  ['Skullsplitter Slam', 1, 'blast', 6, .95, 'A two-handed overhead slam that shatters the ground: the target and every foe round it take 95% of a blow.', {r: 1.6}],
-    b_roar:    ['Warcry of Ruin', 3, 'whirl', 18, .35, 'A howl that shakes the bones: every foe near her takes 35% of a blow and staggers.', {r: 3, stun: .9}],
+    b_roar:    ['Warcry of Ruin', 3, 'whirl', 18, .35, 'A howl that shakes the bones: every foe near her takes 35% of a blow and staggers, and the party deals 10% more damage for 6 seconds.', {r: 3, stun: .9, buff: .1, dur: 6}],
     b_quake:   ['Earthshaker', 6, 'whirl', 14, .7, 'Stamps the ground: everything around her takes 70% of a blow and staggers.', {stun: .6}],
     b_frenzy:  ['Frenzy', 9, 'frenzy', 18, .25, 'Her own fury: she swings 25% faster for 6 seconds.', {k: 'aspd', dur: 6}],
     b_hide:    ['Thick Hide', 12, 'passive', 0, .07, 'Always: +7% health.', {k: 'hp'}],
