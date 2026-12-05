@@ -4,6 +4,7 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-384', date: '5 Dec', lines: ['The Barracks wash-house stands clear of the barracks, its door on the drill yard.']},
   {v: 'iq-m5-383', date: '4 Dec', lines: ['A hunt turns the Company now; tap the destination to see it; gold on the second line.']},
   {v: 'iq-m5-382', date: '4 Dec', lines: ['Tap the gate lodge for recent raids both ways, what was lost or taken, and WATCH AGAIN.']},
   {v: 'iq-m5-381', date: '4 Dec', lines: ['The founders at the night table on the start page are drawn in their own clothes and gear again.']},

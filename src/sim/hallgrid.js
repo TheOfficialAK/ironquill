@@ -804,7 +804,7 @@ export const ROOM_GROW = {
   barracks: {door2: {t: 2, side: 'N'}, adds: [
     {t: 4, id: 'barracks_drill', k: 'yard', x: 88, y: 64, w: 5, h: 9, name: 'Drill yard', gate: [[89, 64], [90, 64]], fk: 'sand',
       dress: [['f_dummy', 89, 66, 0], ['f_dummy', 91, 68, 0], ['weaponrack', 89, 71, 0], ['polerack', 91, 71, 1], ['armourstand', 91, 65, 1]]},
-    {t: 5, id: 'barracks_wash', k: 'wing', x: 87, y: 73, w: 6, h: 6, svc: 'g_washhouse', name: 'Wash-house', door: 'S'}]},
+    {t: 5, id: 'barracks_wash', k: 'wing', x: 88, y: 74, w: 6, h: 6, svc: 'g_washhouse', name: 'Wash-house', door: 'N'}]},
   // the infirmary: II a herb garden, III a ward wing, IV the cloister walk between them, V a bath house joined to the ward
   infirmary: {adds: [
     {t: 2, id: 'infirmary_herbs', k: 'yard', x: 82, y: 25, w: 10, h: 8, name: 'Herb garden', gate: [[82, 31], [83, 32]], fk: 'sand', rows: true,
@@ -894,7 +894,7 @@ const ANNEX_FURN = {
   g_store: [['f_barrels', 0, 0], ['barrelstack', 0, 2, 1], ['f_kegs', 2, 0], ['sacks', 2, 3]],
   g_gueststable: [['f_hay', 0, 0], ['trough', 0, 2, 0], ['f_bucket', 1, 4], ['f_rack', 1, 0]],
   g_aisle: [['pew', 0, 1, 0], ['pew', 0, 4, 0], ['candles', 1, 7, 0], ['pew', 0, 9, 0], ['f_urn', 1, 12, 0]],
-  g_washhouse: [['washstand', 0, 0, 0], ['washstand', 2, 0, 0], ['washstand', 4, 0, 0], ['f_tub', 0, 3], ['f_bucket', 4, 3], ['f_towels', 2, 4]],
+  g_washhouse: [['washstand', 0, 3, 0], ['washstand', 2, 3, 0], ['f_tub', 0, 0], ['f_bucket', 3, 1], ['f_towels', 3, 3]],      /* (iq-m5-384: a cell clear of the Barracks, its door on the drill yard, the stands on the far wall facing in) */
   g_ward: [['f_cot', 0, 0], ['f_cot', 0, 3], ['f_cot', 0, 6], ['f_cot', 4, 0], ['f_cot', 4, 3], ['f_screen', 3, 6], ['f_basin', 5, 7], ['f_bandages', 2, 7]],
   g_bathwing: [['spapool', 1, 0, 0], ['f_sauna_bench', 0, 2], ['f_towels', 3, 2]],
   g_coalstore: [['sacks', 0, 0, 0], ['sacks', 1, 1, 1], ['woodstack', 3, 0, 0], ['sacks', 4, 1, 0]],
