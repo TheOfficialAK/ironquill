@@ -37,7 +37,7 @@ export const POWERS = {
   harvest:   ['Red Harvest', 'berserker', 'wj', 'killHaste', null, [.15, .25], 'pc', 'Each kill quickens her swings by {v} for 4 seconds.', 'quickens on the kill', 'blood'],
   skyfall:   ['Skyfall Tremor', 'berserker', 'a', 'long', 'b_quake', [.6, 1], 'pc', 'Earthshaker staggers foes {v} longer.', 'shakes them off their feet', 'ring'],
   bloodfury: ['The Long Rage', 'berserker', 'j', 'long', 'b_frenzy', [.4, .6], 'pc', 'Frenzy lasts {v} longer.', 'burns on', 'blood'],
-  deepwound: ['Deep Wounds', 'berserker', 'wo', 'boost', 'b_gore', [.35, .5], 'pc', 'Bloodletting bleeds the foe for {v} more.', 'cuts deep', 'blood'],
+  deepwound: ['Deep Wounds', 'berserker', 'wo', 'boost', 'b_gore', [.35, .5], 'pc', 'Ricochet Axe strikes each foe for {v} more.', 'cuts deep', 'blood'],
   // ranger: Double Shot, Snare, Barbed Arrows; the first shot
   split:     ['Split Fletching', 'ranger', 'wo', 'more', 'r_double', [.1, .2], 'pc', 'Double Shot looses one more arrow, each {v} harder.', 'looses a third arrow', 'arrows'],
   patient:   ['Patient Hunter', 'ranger', 'wj', 'firstCrit', null, [.2, .35], 'pc', 'Her first shot at an unhurt foe always strikes critically, and {v} harder.', 'finds the mark first', 'eye'],

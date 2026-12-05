@@ -199,7 +199,7 @@ const BARK = {
   bard: {fight: ['Keep the beat!', 'Strike on three!', 'Sing up!', 'Here we go!', 'Louder!', 'Hit them!'], trap: ['Trap!', 'Careful, all.', 'Watch the floor!'],
     key: ['A key!', 'Ooh. Now where does this go?', 'That\'ll open something.'], loot: ['Ooh, pretty.', 'Oh, lovely.', 'That\'ll make a song.'], low: ['My voice is going!', 'Not the last verse!', 'A rest, please!'],
     rise: ['The dead dance? To my tune!', 'An encore? No thanks!', 'Up again? Rude.'], dodge: ['Not the lute!', 'Whoops!', 'Mind the strings!'], caged: ['A cage! Really?', 'Help!', 'Out, please!']},
-  berserker: {fight: ['Come here!', 'Come on, then!', 'Who\'s first?', 'More! Bring more!', 'Fight me!', 'Ha! At last!'],
+  berserker: {slam: ['Split, you!', 'Down you go!', 'Crack!', 'Break!'], storm: ['Round we go!', 'Dance with me!', 'Nobody leaves!', 'Feel the wind!'], fight: ['Come here!', 'Come on, then!', 'Who\'s first?', 'More! Bring more!', 'Fight me!', 'Ha! At last!'],
     leap: ['Here I come!', 'Catch!', 'Got you!', 'Down you go!', 'Jump!', 'Ha!'], trap: ['Trap. Boring.', 'Spikes. Step over.', 'Watch the floor.'],
     key: ['A key. Fine.', 'Key. Somebody hold it.', 'Opens something.'], low: ['Only makes me angrier!', 'Is that all?', 'Not dead yet!'],
     rise: ['Again? Good!', 'Get up, then! I will knock you down!', 'Back for more?'], loot: ['Mine!', 'Ooh. Heavy.', 'Shiny axe?'],
@@ -2548,7 +2548,7 @@ function skillStep(run, h, tgt, foesNear, allies){
     if (used && armS) armCast(run, h, q, armS, armA(run));
     if (used && (h.skT || {})[q.id]) cue(run, h, 'skill', {sid: q.id});      // a skill-tied affix at work (iq-m5-170)
     if (used){ skillDone(run, h, q, X); if (X.combo || X.why === 'danger') tacSay(run, h, X.combo ? 'combo' : 'stun'); q.cdT = q.cd*T.cd*cdMul(h)*(1 - Math.min(.4, (h.skT || {})[q.id] || 0))*(q.kind !== 'form' && h.form && h.form.pulse === 'archon' && h.form.until > run.t ? 0 : 1); h.skG = 1.2; h.anim.cast = .4;
-      { const at = X.at || X.tgt; run.events.push({type: 'skill', id: h.id, name: q.name, sid: q.id, x: h.x, y: h.y, tx: at ? at.x : h.x, ty: at ? at.y : h.y}); }      // (a revive's mark is on the one it raised)
+      { const at = X.at || X.tgt; run.events.push({type: 'skill', id: h.id, name: q.name, sid: q.id, x: h.x, y: h.y, tx: at ? at.x : h.x, ty: at ? at.y : h.y}); if (h.cls === 'berserker'){ const bk = {b_cleave: 'slam', b_quake: 'slam', b_whirl: 'storm', b_roar: 'storm'}[q.id]; if (bk) say(run, h, bk); } }      // (a revive's mark is on the one it raised)
       if (isGrand(q.id)) grandSay(run, h, q.id);      // a friend struck by a grand skill (sim/grandtalk.js, GR; the banter stream)
       if (q.kind !== 'echo' && q.kind !== 'form') run.lastCast = {q, hid: h.id, t: run.t};
       const act = !FREEK.has(q.kind);

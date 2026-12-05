@@ -83,13 +83,13 @@ export const SKILLS = {
     p_avenger: ['Avenger\'s Shield', 0, 'chain', 12, 1, 'Hurls his shield: it strikes the target and bounces to two more for 100%.', {n: 2}]
   },
   berserker: {
-    b_cleave:  ['Great Cleave', 1, 'splash', 6, .85, 'A great swing: the target and everything beside it take 85% of a blow.'],
-    b_roar:    ['Battle Roar', 3, 'buff', 20, .1, 'A roar that lifts the party: 10% more damage for 6 seconds.', {k: 'dmg', dur: 6}],
+    b_cleave:  ['Skullsplitter Slam', 1, 'blast', 6, .95, 'A two-handed overhead slam that shatters the ground: the target and every foe round it take 95% of a blow.', {r: 1.6}],
+    b_roar:    ['Warcry of Ruin', 3, 'whirl', 18, .35, 'A howl that shakes the bones: every foe near her takes 35% of a blow and staggers.', {r: 3, stun: .9}],
     b_quake:   ['Earthshaker', 6, 'whirl', 14, .7, 'Stamps the ground: everything around her takes 70% of a blow and staggers.', {stun: .6}],
     b_frenzy:  ['Frenzy', 9, 'frenzy', 18, .25, 'Her own fury: she swings 25% faster for 6 seconds.', {k: 'aspd', dur: 6}],
     b_hide:    ['Thick Hide', 12, 'passive', 0, .07, 'Always: +7% health.', {k: 'hp'}],
-    b_whirl:   ['Whirling Axes', 16, 'whirl', 10, .95, 'Spins through everything around her for 95% of a blow.'],
-    b_gore:    ['Bloodletting', 20, 'dot', 10, 1, 'A wound that bleeds the target for 100% of a blow over 4 seconds.'],
+    b_whirl:   ['Bladestorm', 16, 'whirl', 10, 1.05, 'A whirlwind of axes through the pack: everything within 2 paces takes 105% of a blow.', {r: 2.2}],
+    b_gore:    ['Ricochet Axe', 20, 'chain', 10, .9, 'A thrown axe that bounds from foe to foe: up to four take 90% of a blow.', {n: 3}],
     b_undying: ['Undying Rage', 25, 'deathless', 60, 0, 'Below 35% health, for 4 seconds nothing can bring her down.', {dur: 4}],
     b_hurl:    ['Hurled Axes', 0, 'line', 12, 1.2, 'Throws both axes: every foe in a line of 5 paces takes 120% of a blow.', {len: 5}],
     b_thirst:  ['Blood Thirst', 0, 'frenzy', 22, .12, 'Bloodlust: for 6 seconds 12% more of every blow she lands heals her.', {k: 'leech', dur: 6}]
