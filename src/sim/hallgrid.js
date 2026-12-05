@@ -164,6 +164,7 @@ const hsh = (x, y, k) => { let h = Math.imul(x + 31, 374761393) ^ Math.imul(y + 
 /* the inside of a footprint, and its door cells (the wall cells opened) with the way out */
 function inner(f){ return {x: f.x + 1, y: f.y + 1, w: f.w - 2, h: f.h - 2, door: f.door}; }
 function doorCells(f, wide){ const b = inner(f);
+  if (f.door === 'N'){ const dx = b.x + Math.floor(b.w/2) - 1; return [[dx, f.y, 0, -1], [dx + 1, f.y, 0, -1]]; }      /* (iq-m5-387: a north door, the Wash-house's onto the drill yard) */
   if (f.door === 'S'){ const dx = b.x + Math.floor(b.w/2) - (wide ? 2 : 1), n = wide ? 4 : 2; return Array.from({length: n}, (_, k) => [dx + k, b.y + b.h, 0, 1]); }
   const dy = b.y + Math.floor(b.h/2) - 1; return [[f.door === 'E' ? b.x + b.w : b.x - 1, dy, f.door === 'E' ? 1 : -1, 0], [f.door === 'E' ? b.x + b.w : b.x - 1, dy + 1, f.door === 'E' ? 1 : -1, 0]]; }
 
@@ -282,6 +283,7 @@ export function buildHall(g, opts){
       if (a.k === 'wing'){ const fw = {x: a.x, y: a.y, w: a.w, h: a.h, door: a.door || null, svc: a.svc}, st = up ? 'built' : 'raising', BW = raise(a.id, fw, st, a.name, 1), bw = inner(fw);
         BW.annexOf = id; rooms[a.id] = {id: a.id, name: a.name, x: bw.x, y: bw.y, w: bw.w, h: bw.h, tier: 1, state: st, grounds: true, annex: id, door: a.door || null, foot: {x: a.x, y: a.y, w: a.w, h: a.h}}; BW.room = rooms[a.id];
         if (st === 'built') for (const [jx, jy] of a.join || []){ open(jx, jy, floor); K(jx, jy); for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const i = at(jx + ox, jy + oy); if (i >= 0 && tiles[i] === T.FLOOR) K(jx + ox, jy + oy); } BW.doors.push([jx, jy, 0, 0]); }
+        if (st === 'built') for (const [px, py] of a.path || []){ open(px, py, FK.sand); K(px, py); }      /* (iq-m5-387: its doorway paved through to the yard's gate) */
         if (st === 'built') annexes.push([a, bw]); }
       else if (a.k === 'yard'){ for (let y = a.y; y < a.y + a.h; y++) for (let x = a.x; x < a.x + a.w; x++){ const i = at(x, y); if (i >= 0 && tiles[i] === T.FLOOR) fk[i] = a.fk === 'grass' ? FK.grass : a.fk === 'flag' ? FK.flag : a.fk === 'cobble' ? FK.cobble : FK.sand; }
         if (a.rows) for (let y = a.y + 1; y < a.y + a.h - 1; y += 2) for (let x = a.x + 1; x < a.x + a.w - 1; x++){ const i = at(x, y); if (i >= 0) fk[i] = FK.grass; }      // (an herb garden's beds between its sand walks)
@@ -802,9 +804,9 @@ export const ROOM_GROW = {
   // the Barracks (its range longer by its beds, growFoot): II a door at each end, III an upper storey, IV a drill yard with
   // kit racks, V the wash-house range
   barracks: {door2: {t: 2, side: 'N'}, adds: [
-    {t: 4, id: 'barracks_drill', k: 'yard', x: 88, y: 64, w: 5, h: 9, name: 'Drill yard', gate: [[89, 64], [90, 64]], fk: 'sand',
+    {t: 4, id: 'barracks_drill', k: 'yard', x: 88, y: 64, w: 5, h: 9, name: 'Drill yard', gate: [[89, 64], [90, 64], [90, 72], [91, 72]], fk: 'sand',
       dress: [['f_dummy', 89, 66, 0], ['f_dummy', 91, 68, 0], ['weaponrack', 89, 71, 0], ['polerack', 91, 71, 1], ['armourstand', 91, 65, 1]]},
-    {t: 5, id: 'barracks_wash', k: 'wing', x: 88, y: 74, w: 6, h: 6, svc: 'g_washhouse', name: 'Wash-house', door: 'N'}]},
+    {t: 5, id: 'barracks_wash', k: 'wing', x: 88, y: 74, w: 6, h: 6, svc: 'g_washhouse', name: 'Wash-house', door: 'N', path: [[90, 73], [91, 73]]}]},
   // the infirmary: II a herb garden, III a ward wing, IV the cloister walk between them, V a bath house joined to the ward
   infirmary: {adds: [
     {t: 2, id: 'infirmary_herbs', k: 'yard', x: 82, y: 25, w: 10, h: 8, name: 'Herb garden', gate: [[82, 31], [83, 32]], fk: 'sand', rows: true,
@@ -860,7 +862,7 @@ for (const [id, G0] of Object.entries(ROOM_GROW)){ for (const f of Object.values
   for (const a of G0.adds || []){
     if (id === 'great' && a.k === 'wing'){ a.x = SX(a.x); a.y = SY(a.y) - HALL_TALL; a.h += HALL_TALL; const jx = SX(a.join[0][0]), y1 = a.y + a.h - 1;
       a.join = [[jx, a.y + 5], [jx, a.y + 6], [jx, y1 - 5], [jx, y1 - 4]]; continue; }
-    moveRect(a); for (const q of a.join || []) movePt(q); for (const q of a.gate || []) movePt(q);
+    moveRect(a); for (const q of a.join || []) movePt(q); for (const q of a.gate || []) movePt(q); for (const q of a.path || []) movePt(q);
     for (const q of a.dress || []){ q[1] = SX(q[1]); q[2] = SY(q[2]); } } }
 /* RAID-HALL (1 Dec, the user: "can we shift the treasure room just behind the great hall, so there's a reason to traverse
    and enjoy the drawn hall design"): the treasure room an annex against the great hall's back wall, east of the high seat,
