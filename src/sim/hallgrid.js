@@ -390,7 +390,7 @@ export function buildHall(g, opts){
     const up = f.stage ? stage >= f.stage : r >= f.rank, B = raise(id, f, up ? 'built' : 'ruin', f.name, up ? (f.stage ? stage : 1) : 0), b = inner(f);
     rooms[id] = {id, name: f.name, x: b.x, y: b.y, w: b.w, h: b.h, tier: up ? 1 : 0, state: up ? 'built' : 'ruin', grounds: true, foot: {x: f.x, y: f.y, w: f.w, h: f.h}}; B.room = rooms[id];
     if (!up) continue;
-    if (id === 'gatelodge'){ put('f_table', b.x + 2, b.y + 2); put('f_stool', b.x + 1, b.y + 2); put('f_stool', b.x + 3, b.y + 2); put('f_bench', b.x + 1, b.y + b.h - 1); put('f_hearth', b.x, b.y); put('f_rack', b.x + b.w - 1, b.y); put('f_rack', b.x + b.w - 2, b.y); put('f_barrels', b.x + b.w - 1, b.y + b.h - 1); deco.push({c: b.x + 1, r: f.y, face: 'L', type: 'itorch'}, {c: b.x + 4, r: f.y, face: 'L', type: 'ibanner'}); }      /* (a guard room: the watch's table, a bench, the fire, the racks of halberds; no beds: the guards sleep in the barracks, iq-m5-370) */
+    if (id === 'gatelodge'){ put('f_table', b.x + 2, b.y + 2); put('f_stool', b.x + 1, b.y + 2); put('f_stool', b.x + 3, b.y + 2); put('f_bench', b.x + 1, b.y + b.h - 1); put('f_hearth', b.x, b.y); putV('weaponrack', b.x + b.w - 1, b.y, 0, {}); putV('polerack', b.x + b.w - 2, b.y, 0, {}); put('f_barrels', b.x + b.w - 1, b.y + b.h - 1); deco.push({c: b.x + 1, r: f.y, face: 'L', type: 'itorch'}, {c: b.x + 4, r: f.y, face: 'L', type: 'ibanner'}); }      /* (a guard room: the watch's table, a bench, the fire, the racks of halberds; no beds: the guards sleep in the barracks, iq-m5-370) */
     if (id === 'stables'){ for (let x = b.x; x < b.x + b.w; x += 2) put('f_hay', x, b.y); put('f_bucket', b.x + b.w - 1, b.y + b.h - 1); deco.push({c: b.x + 2, r: f.y, face: 'L', type: 'itorch'}); }
     if (id === 'lodge'){
       // the household's lodge (iq-m5-336a; the user, 26 Nov: "there are beds in the living area", "can we expand the space they
@@ -804,9 +804,9 @@ export const ROOM_GROW = {
   // the Barracks (its range longer by its beds, growFoot): II a door at each end, III an upper storey, IV a drill yard with
   // kit racks, V the wash-house range
   barracks: {door2: {t: 2, side: 'N'}, adds: [
-    {t: 4, id: 'barracks_drill', k: 'yard', x: 88, y: 64, w: 5, h: 9, name: 'Drill yard', gate: [[89, 64], [90, 64], [90, 72], [91, 72]], fk: 'sand',
+    {t: 4, id: 'barracks_drill', k: 'yard', x: 88, y: 64, w: 5, h: 9, name: 'Drill yard', gate: [[89, 64], [90, 64]], fk: 'sand',
       dress: [['f_dummy', 89, 66, 0], ['f_dummy', 91, 68, 0], ['weaponrack', 89, 71, 0], ['polerack', 91, 71, 1], ['armourstand', 91, 65, 1]]},
-    {t: 5, id: 'barracks_wash', k: 'wing', x: 88, y: 74, w: 6, h: 6, svc: 'g_washhouse', name: 'Wash-house', door: 'N', path: [[90, 73], [91, 73]]}]},
+    {t: 5, id: 'barracks_wash', k: 'wing', x: 88, y: 74, w: 6, h: 6, svc: 'g_washhouse', name: 'Wash-house', door: 'E', path: [[94, 64], [94, 65], [94, 66], [94, 67], [94, 68], [94, 69], [94, 70], [94, 71], [94, 72], [94, 73], [94, 74], [94, 75], [94, 76], [94, 77]]}]},      /* (iq-m5-388: its door straight onto a sand walk run down from the lane past the drill yard) */
   // the infirmary: II a herb garden, III a ward wing, IV the cloister walk between them, V a bath house joined to the ward
   infirmary: {adds: [
     {t: 2, id: 'infirmary_herbs', k: 'yard', x: 82, y: 25, w: 10, h: 8, name: 'Herb garden', gate: [[82, 31], [83, 32]], fk: 'sand', rows: true,
@@ -896,7 +896,7 @@ const ANNEX_FURN = {
   g_store: [['f_barrels', 0, 0], ['barrelstack', 0, 2, 1], ['f_kegs', 2, 0], ['sacks', 2, 3]],
   g_gueststable: [['f_hay', 0, 0], ['trough', 0, 2, 0], ['f_bucket', 1, 4], ['f_rack', 1, 0]],
   g_aisle: [['pew', 0, 1, 0], ['pew', 0, 4, 0], ['candles', 1, 7, 0], ['pew', 0, 9, 0], ['f_urn', 1, 12, 0]],
-  g_washhouse: [['washstand', 0, 3, 0], ['washstand', 2, 3, 0], ['f_tub', 0, 0], ['f_bucket', 3, 1], ['f_towels', 3, 3]],      /* (iq-m5-384: a cell clear of the Barracks, its door on the drill yard, the stands on the far wall facing in) */
+  g_washhouse: [['washstand', 0, 3, 0], ['washstand', 2, 3, 0], ['f_tub', 0, 0], ['f_bucket', 2, 0], ['f_towels', 1, 0]],      /* (iq-m5-388: its door east onto the walk, kept clear; the stands on the far walls facing in) */
   g_ward: [['f_cot', 0, 0], ['f_cot', 0, 3], ['f_cot', 0, 6], ['f_cot', 4, 0], ['f_cot', 4, 3], ['f_screen', 3, 6], ['f_basin', 5, 7], ['f_bandages', 2, 7]],
   g_bathwing: [['spapool', 1, 0, 0], ['f_sauna_bench', 0, 2], ['f_towels', 3, 2]],
   g_coalstore: [['sacks', 0, 0, 0], ['sacks', 1, 1, 1], ['woodstack', 3, 0, 0], ['sacks', 4, 1, 0]],
