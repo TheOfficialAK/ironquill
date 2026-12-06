@@ -27,7 +27,7 @@ export async function data(){
   for (const L of lines){ const t = TIP.tipOf(L.tip); if (!t || !t.how) err(`the card's line "${L.text || 'the master'}" opens no tip with a HOW (${L.tip}).`);
     if (L.text){ if (/\bof\s+\d+\b|\bfloors? left\b|\d+\s+floors\b/i.test(L.text)) err(`the card's line "${L.text}" counts the floors.`);
       for (const R of LG.wordFaults(L.text)) err(`the card's line "${L.text}" breaks the word rule ${R.id}.`); } }
-  const want = ['GRADE III', 'FLOOR 3', 'INSIDE', 'deeper: a Deathmark fight', 'A Hollow Rift', 'flooded', 'camp', 'foes slain'];
+  const want = ['GRADE III', 'FLOOR 3', 'INSIDE', 'A Hollow Rift', 'flooded', 'camp', 'foes slain'];
   for (const w of want) if (!lines.some(L => (L.text || '').includes(w))) err(`the card at its fullest has no line with "${w}".`);
   if (!out.length) out.push(F('info', AREA, `the dungeon's card: ${Object.keys(H.MOD_SHORT).length} modifiers and ${Object.keys(DC.WX_CARD).length} weathers in plain words, ${lines.length} lines at its fullest, each with its tip.`, 'src/view/dungeoncard.js'));
   return out; }

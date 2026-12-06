@@ -1191,9 +1191,13 @@ export const DOOR_T = 12;
 /* a master the monster builder named ("Ashzul the Old Bear") takes no article; a handmade one does ("the Bone Warden") */
 const bossThe = (n, cap) => /^\S+ the /i.test(String(n)) ? String(n) : cap ? The(n) : the(n);
 const andList = L => L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1] : L[0] || '';
-function startDoor(run){
+/* the Steward's read of the master, as the lair door reads it (also the dungeon's card before the door: view/dungeoncard.js) */
+export function doorOdds(run){
   const party = run.heroes.filter(h => !h.dead && !h.grave), kit = bossKit(run.finalBoss), hp = avgHp(run);
-  const odds = bossOdds(party, run.level, run.know, kit, run.floorIdx, run.grade, true, (run.bosses && run.bosses.final && run.bossName === run.bosses.final.name ? run.bosses.final.k : 1)*(run.sprawl ? SPRAWL_TUNE.boss : 1), run.floors)*sizeRead(party.length)*(.6 + .4*hp)*Math.pow(.88, run.remember || 0)*(run.survey ? 1.08 : 1)*(run.tale && run.tale.spot && run.tale.truth === 'worse' ? TALE.door : 1);      // (a survey: the Steward reads the lair surer, sim/scholars.js; a worse tale seen through, warier: sim/tales.js)
+  return bossOdds(party, run.level, run.know, kit, run.floorIdx, run.grade, true, (run.bosses && run.bosses.final && run.bossName === run.bosses.final.name ? run.bosses.final.k : 1)*(run.sprawl ? SPRAWL_TUNE.boss : 1), run.floors)*sizeRead(party.length)*(.6 + .4*hp)*Math.pow(.88, run.remember || 0)*(run.survey ? 1.08 : 1)*(run.tale && run.tale.spot && run.tale.truth === 'worse' ? TALE.door : 1);      // (a survey: the Steward reads the lair surer, sim/scholars.js; a worse tale seen through, warier: sim/tales.js)
+}
+function startDoor(run){
+  const odds = doorOdds(run);
   const call = doorCall(odds, run.charter.temperament, rng(hashSeed(run.seed, 'door')));
   if (run.graidShut) call.back = true;      // a guild raid whose levers were not pulled: the heart stays shut (sim/guildraid.js)
   run.door = {t: DOOR_T, call, odds, read: run.graidShut ? null : fmRead(run)}; run.goal = null;      // (read: Odrin's Reading the Master, sim/founders.js)
