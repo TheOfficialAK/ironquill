@@ -4,6 +4,7 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-390', date: '6 Dec', lines: ['The Steward reads the master only once it is known; gold and finds on their own lines.']},
   {v: 'iq-m5-389', date: '6 Dec', lines: ['The dungeon card shows the haul so far and the Steward\'s read on the master.']},
   {v: 'iq-m5-388', date: '6 Dec', lines: ['The wash-house opens onto its own walk from the lane; weapon racks stand in the gate lodge.']},
   {v: 'iq-m5-387', date: '5 Dec', lines: ['The wash-house has a real doorway now, with a path into the drill yard.']},

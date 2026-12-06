@@ -3,7 +3,8 @@
    Never how many floors or rooms there are (the floor you are on only: dungeons keep their mystery).
      GRADE III · FLOOR 3 · 5 H 20 MIN INSIDE
      The Steward's read on the master: a fair fight        (on the master's floor only)
-     Haul: 1,240 gold · 1 epic, 4 rare
+     Haul: 1,240 gold
+     Finds: 1 epic, 4 rare
      A Hollow Rift: its elites spread sickness that halves healing; the foes are hardier   (or Heat n: ..., sim/heat.js)
      Rain above seeps in: fire a little weaker             (the dungeon's weather when it is not still, its cause and effect)
      Making camp                                           (a night inside, sim/dungeoncamp.js)
@@ -42,12 +43,15 @@ export function cardLines(run){
   const TWR = run.where && run.where.band && run.where.n ? run.where : null;      // a floor of the Unending: its own number and its band's warden (R10)
   out.push({text: `GRADE ${roman(run.grade)}  ·  FLOOR ${TWR ? TWR.n : (run.floorIdx || 0) + 1}  ·  ${insideTime(run.t)}`, col: 'gold', tip: 'dungeonFloor', head: true});
   /* no line for where the master waits (it hinted how many floors are left); the Steward's read only on the master's own floor (iq-m5-389) */
-  if (!TWR && run.deathmarkOn && run.d && run.d.lastFloor && !run.door && !run.arena && run.finalBoss && run.heroes){ const w = readWord(run); if (w) out.push({text: `The Steward's read on the master: ${w}`, col: 'dim', tip: 'dungeonRead'}); }
+  if (!TWR && run.deathmarkOn && run.d && run.d.lastFloor && !run.door && !run.arena && run.finalBoss && run.heroes && masterKnown(run)){ const w = readWord(run); if (w) out.push({text: `The Steward's read on the master: ${w}`, col: 'dim', tip: 'dungeonRead'}); }
+  const ql = questLine(run); if (ql) out.push({text: ql, col: 'gold', tip: 'dungeonQuest'});
+  const ch = run.mon && run.mon.champion; if (ch && ch.named && !ch.slain) out.push({text: `Said to lurk here: ${ch.name}`, col: 'dim', tip: 'dungeonNamed'});
   if (run.heat && run.heat.n) out.push({text: heatCardLine(run.heat), col: 'gold', tip: run.heat.rift ? 'rift' : 'heat'});
   const wx = wxCardLine(run.weather); if (wx) out.push({text: wx, col: 'dim', tip: 'dungeonWeather'});
   const NC = run.busy && run.busy.kind === 'night' ? run.busy : run.cardBusy ? {phase: 'pitch'} : null;      /* (cardBusy: the UI audit's fullest card only) */
   if (NC) out.push({text: NC.phase === 'sleep' ? (NC.inFight ? 'Roused in the night: a fight in the dark' : (guardsWatch(run) ? 'Asleep, the guards on watch; time runs faster' : 'Asleep, one on watch; time runs faster')) : NC.phase === 'strike' ? 'Packing up to go on' : 'Making camp for the night', col: 'dim', tip: 'dungeonCamp'});
   const hl = haulLine(run); if (hl) out.push({text: hl, col: 'gold', tip: 'dungeonHaul'});
+  const fl = findsLine(run); if (fl) out.push({text: fl, col: 'gold', tip: 'dungeonHaul'});
   out.push({text: `${run.slain || 0} ${run.slain === 1 ? 'foe' : 'foes'} slain`, col: 'faint', tip: 'dungeonSlain'});
   return out; }
 
@@ -57,7 +61,19 @@ export function haulLine(run){ const olds = new Set((run.haul || []).map(w => w.
   const n = {}; for (const it of finds) if (it) n[it.rar] = (n[it.rar] || 0) + 1;
   const parts = RAR.filter(([k]) => n[k]).slice(0, 2).map(([k, w]) => `${n[k]} ${w}`);
   if (!run.gold && !parts.length) return null;
-  return `Haul: ${whole(run.gold || 0)} gold${parts.length ? '  ·  ' + parts.join(', ') : ''}`; }
+  return `Haul: ${whole(run.gold || 0)} gold`; }
+export function findsLine(run){ const olds = new Set((run.haul || []).map(w => w.old).filter(Boolean)), finds = (run.items || []).filter(it => !olds.has(it)).concat((run.haul || []).map(w => w.it));
+  const n = {}; for (const it of finds) if (it) n[it.rar] = (n[it.rar] || 0) + 1;
+  const parts = RAR.filter(([k]) => n[k]).slice(0, 2).map(([k, w]) => `${n[k]} ${w}`);
+  return parts.length ? `Finds: ${parts.join(', ')}` : null; }
+/* the quest's aim here, never where (iq-m5-390) */
+const AIM = {rescue: 'free the captive', escort: 'see the escort to the place', relic: 'take back the stolen relic', lair: 'bring down the named foe in its lair'};
+function questLine(run){ const Q = run.quest; if (!Q || !AIM[Q.kind]) return null; const qd = run.qd || {};
+  return `Quest: ${AIM[Q.kind]}` + (Q.kind === 'lair' ? '' : qd.missed ? ' (not this time)' : (Q.kind === 'rescue' ? qd.freed : qd.done) ? ' (done)' : ' (not yet)'); }
+/* real knowledge of the master (iq-m5-390): seen now, met before (fought or cleared), or charted by a survey */
+function masterKnown(run){ if (run.metMaster || run.remember || run.survey) return true;
+  const d = run.d; for (const f of run.foes || []) if (f.boss && f.team === 1 && (f.seenAt != null || (run.sighted && d && run.sighted[Math.floor(f.y)*d.W + Math.floor(f.x)]))) return true;
+  return false; }
 /* the Steward's read in words, never a number; worked out again every 40 ticks (view only, nothing written to the run) */
 const READ = new WeakMap();
 export function readWord(run){ const c = READ.get(run); if (c && Math.abs((run.tick || 0) - c.t) < 40 && c.f === run.floorIdx) return c.w;
@@ -67,6 +83,8 @@ export function readWord(run){ const c = READ.get(run); if (c && Math.abs((run.t
 export const DCARD_TIPS = {
   dungeonRead: {title: 'THE STEWARD\'S READ', what: 'How the Steward reads the master against the party as it stands now: long odds, a close thing, a fair fight, or he likes our chances.',
     forWhat: 'It is the same read he makes at the lair door, where the Charter\'s bar decides whether they go in.', how: 'It changes as the party is hurt or mends. Set the Charter\'s temperament on the Guild screen to make him bolder or warier.'},
+  dungeonQuest: {title: 'THE QUEST HERE', what: 'What the quest the Company carries wants done in this dungeon, and whether it is done yet.', forWhat: 'Finishing it moves the quest on.', how: 'Nothing to do: the Company sees to it before it makes for the lair.'},
+  dungeonNamed: {title: 'A NAMED MONSTER', what: 'A named monster the guild has met before, back in this dungeon.', forWhat: 'It is stronger each time it comes back; killing it is a Bestiary deed.', how: 'Nothing to do: the Company fights it when it finds it. The Bestiary on the Guild screen lists the named monsters.'},
   dungeonHaul: {title: 'THE HAUL SO FAR', what: 'The gold found on this contract, and the finds by their best rarities.',
     forWhat: 'It all comes home when the contract ends; THE HAUL shows each piece then.', how: 'Nothing to do: the Company searches as it goes. Heat finds more, at a cost.'},
   dungeonFloor: {title: 'THE GRADE, THE FLOOR AND THE TIME', what: 'How hard the dungeon is (its grade), the floor the Company is on now, and how long it has been inside on this contract, by the realm\'s clock.',
