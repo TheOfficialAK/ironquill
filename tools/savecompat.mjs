@@ -158,9 +158,9 @@ export function nanPaths(o, path = 'g', out = [], depth = 0){
 // "undefined" or "NaN" as a word in any text the guild keeps (feed lines, the journal, notes): a field read that was not there
 export function badWords(o){ const out = []; const walk = (v, p, d) => { if (out.length > 20 || d > 40) return; if (typeof v === 'string'){ if (/\bundefined\b|\bNaN\b|\[object Object\]/.test(v)) out.push(p + ': ' + v.slice(0, 120)); return; }
   if (v && typeof v === 'object') for (const k of Object.keys(v)) walk(v[k], p + '.' + k, d + 1); }; walk(o, 'g', 0); return out; }
-const stats = g => ({heroes: Object.keys(g.heroes || {}).map(nameOf).sort(), items: itemsOf(g), gold: g.gold || 0, renown: (g.realm && g.realm.renown) || 0, contracts: g.contracts || 0, clock: g.clock || 0, name: g.name});
+const stats = g => ({rn: g.renamed391, heroes: Object.keys(g.heroes || {}).map(nameOf).sort(), items: itemsOf(g), gold: g.gold || 0, renown: (g.realm && g.realm.renown) || 0, contracts: g.contracts || 0, clock: g.clock || 0, name: g.name});
 function lossCheck(before, after, fail, when){
-  const lost = before.heroes.filter(n => !after.heroes.includes(n)); if (lost.length) fail(`${when}: heroes lost: ${lost.join(', ')}`);
+  const RN = after.rn || {}, lost = before.heroes.filter(n => !after.heroes.includes(RN[n] || n)); if (lost.length) fail(`${when}: heroes lost: ${lost.join(', ')}`);
   const goneItems = [...before.items].filter(u => !after.items.has(u)); if (goneItems.length) fail(`${when}: ${goneItems.length} items lost (of ${before.items.size})`);
   if (after.gold < before.gold - .5) fail(`${when}: gold ${before.gold} -> ${after.gold}`);
   if (after.renown < before.renown - .5) fail(`${when}: renown ${before.renown} -> ${after.renown}`);
@@ -239,7 +239,7 @@ export async function nodeCheck(S, days){
   } catch (e){ fail(`play threw on day ${RE.dayNo(g)}: ` + (e.stack || e.message).split('\n').slice(0, 4).join(' / ')); }
   const nan = nanPaths(g); if (nan.length) fail('NaN: ' + nan.join(', '));
   const words = badWords(g).filter(s => !words0.has(s.split(':')[0])); if (words.length) fail('text with undefined/NaN: ' + words.slice(0, 3).join(' | '));
-  const after = stats(g), lost = before.heroes.filter(n => !after.heroes.includes(n)); if (lost.length) fail('heroes gone after play: ' + lost.join(', '));
+  const after = stats(g), lost = before.heroes.filter(n => !after.heroes.includes((g.renamed391 || {})[n] || n)); if (lost.length) fail('heroes gone after play: ' + lost.join(', '));
   if (!Number.isFinite(after.gold) || !Number.isFinite(after.renown)) fail('gold or renown not a number');
   // and the guild survives its own save: JSON round trip, loaded again, the same
   try { const again = SV.loadGuild(JSON.stringify(g), null).guild; if (JSON.stringify(again.heroes) !== JSON.stringify(g.heroes) || again.gold !== g.gold) fail('the save does not load back the same'); }

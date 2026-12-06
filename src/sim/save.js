@@ -12,6 +12,9 @@
    Pure: no DOM, so the harness runs it in node. */
 import { fixGuild } from './guild.js';
 import { trimSave } from './trim.js';
+import { heroName, namesInUse } from './names.js';
+import { SURNAMES } from './people.js';
+import { rng, hashSeed } from './rng.js';
 import { SETS } from './setdata.js';
 import { nameHeld } from './naming.js';
 import { tidyQuests } from './life.js';      // quests in hand tidied on load (iq-m5-317b)
@@ -23,7 +26,7 @@ export function setPiecesOf(g){ const out = [], add = it => { if (it && typeof i
   for (const it of g.stash || []) add(it); for (const it of ((g.company || {}).pack || {}).items || []) add(it); for (const it of ((g.realm || {}).camp || {}).stash || []) add(it);
   return out; }
 
-export const SAVE_VER = 10;
+export const SAVE_VER = 11;
 /* each migration brings a save to its version; it takes the parsed guild before fixGuild and changes it in place.
    Write one whenever a field changes meaning or moves (an added field needs none: fixGuild and the fix* functions give
    it its default). Never remove one */
@@ -66,6 +69,7 @@ export const MIGRATIONS = {
   // (a line in the feed); the war is the only way the great beast's mark is met. Nothing else moves
   9: g => { retireDragon(g); },
   // 10 (iq-m5-377): a room project's perk objective is taken on at once; an open one in an old save is accepted now
+  11: g => { renameRepeats(g); },      /* no first or family name twice in the guild (iq-m5-391) */
   10: g => { for (const o of ((g.project || {}).objectives || [])) if (o && o.reward === 'perk' && !o.done) o.accepted = true; },
   6: g => { for (const it of setPiecesOf(g)){ const S = SETS[it.set.id]; it.set.ty = S.type || 'any'; if (['helm', 'chest', 'gloves', 'boots'].includes(it.slot) && !it.cut) it.cut = it.kind; } },
 };
@@ -115,3 +119,34 @@ export function adoptGuild(g0){ migrate(g0); return fixGuild(g0); }
 /* the launch's new guild from zero (src/main.js wipeForLaunch): from nothing, marked with the wipe's id so every other
    device's older guild gives way to it (src/net/cloud.js settle) */
 export function newGuildFromZero(id){ const g = fixGuild(null); g.saveVer = SAVE_VER; g.wipe = id; g.wipedAt = Date.now(); return g; }
+
+/* iq-m5-391: a later-joined hero whose first or family name someone earlier in the guild already has is renamed once,
+   everywhere the name is held whole (keys, values, "a|b" bond keys); old text lines keep the old name. Never the
+   founders, the Company (seats 5 and 6), a stand-in or anyone in the Company's party on a trip under way. */
+export function renameRepeats(g){
+  const H = g && g.heroes; if (!H) return 0;
+  const C = g.company || {}, T = (g.realm && g.realm.trip) || {};
+  const keep = new Set([...Object.keys(SURNAMES), ...(C.members || []), ...Object.values(C.stand || {}), ...Object.values(T.stand || {}), ...(T.party || []), ...(T.carry || [])]);
+  const order = Object.keys(H).map((n, i) => [n, i]).sort((a, b) => (SURNAMES[b[0]] ? 1 : 0) - (SURNAMES[a[0]] ? 1 : 0) || ((H[a[0]] || {}).joined || 0) - ((H[b[0]] || {}).joined || 0) || a[1] - b[1]).map(x => x[0]);
+  const seen = new Set(), map = {};
+  const partsOf = n => { const w = n.split(' '); return [w[0], SURNAMES[n] || w[1]].filter(Boolean); };
+  for (const n of order){ if (keep.has(n)) for (const p of partsOf(n)) seen.add(p); }
+  for (const n of order){
+    if (keep.has(n)) continue;
+    if (partsOf(n).some(p => seen.has(p))){
+      const used = namesInUse(g); used.parts = new Set([...used.parts, ...seen]);
+      const nn = heroName(rng(hashSeed('rename391', (g.realm && g.realm.seed) || 0, n)), (H[n] || {}).cls, used);
+      map[n] = nn; for (const p of partsOf(nn)) seen.add(p);
+    } else for (const p of partsOf(n)) seen.add(p);
+  }
+  if (!Object.keys(map).length) return 0;
+  const fix = v => { if (typeof v !== 'string') return v; if (map[v]) return map[v];
+    if (v.includes('|')){ const w = v.split('|'); if (w.some(x => map[x])){ const u = w.map(x => map[x] || x); return u.length === 2 ? u.sort().join('|') : u.join('|'); } } return v; };
+  const walk = o => { if (!o || typeof o !== 'object') return;
+    if (Array.isArray(o)){ for (let i = 0; i < o.length; i++){ o[i] = fix(o[i]); walk(o[i]); } return; }
+    for (const k of Object.keys(o)){ const v = fix(o[k]); walk(v); const k2 = fix(k); if (k2 !== k){ delete o[k]; o[k2] = v; } else o[k] = v; } };
+  walk(g);
+  for (const [a, b] of Object.entries(map)) if (H[b]) H[b].name = b;
+  g.renamed391 = map;      /* old name -> new, for the save checks */
+  return Object.keys(map).length;
+}
