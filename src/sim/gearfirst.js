@@ -35,7 +35,11 @@ function upFor(g, n, it, lvAdd, keep){ const h = g.heroes[n]; if (!h || !canUse(
   const sl = slotFor({cls: h.cls, gear: h.gear || {}}, it), cur = (h.gear || {})[sl]; if (!keep && !stewardMayFit(g, cur)) return null;      /* (what the stash keeps is not the Steward's to fit: a piece stays for someone whose gear is in your hands too) */
   const F = fitGain(h, it, sl); return F.ok ? {sl, gain: F.gain} : null; }
 /* the stash pieces held for the Company: uid -> the member, the best for each of their slots, in the order above */
-export function holdsOf(g, list){ const out = new Map(), S = list || g.stash || [];
+/* a hold the Steward made (a hunt's prize) is dropped once the piece is no longer a real upgrade for its hero; never one you set by hand (iq-m5-393) */
+export function dropStaleKeeps(g){ for (const it of g.stash || []){ if (!it.keepFor || it.keepBy === 'you' || !it.beastRank) continue;
+    const h = g.heroes[it.keepFor]; if (!h || !canUse(h.cls, it, h.lv || 1)) continue;
+    if (!fitGain(h, it, slotFor({cls: h.cls, gear: h.gear || {}}, it)).ok) delete it.keepFor; } }
+export function holdsOf(g, list){ if (!list) dropStaleKeeps(g); const out = new Map(), S = list || g.stash || [];
   for (const n of members(g)){ const best = {};
     for (const it of S){ if (out.has(it.uid) || (it.keepFor && g.heroes[it.keepFor])) continue;      /* (a piece you kept for a hero is yours to place: never held or sent by the Steward) */
       const q = upFor(g, n, it); if (q && (!best[q.sl] || q.gain > best[q.sl].gain)) best[q.sl] = {it, gain: q.gain}; }

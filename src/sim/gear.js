@@ -119,7 +119,7 @@ export function givePiece(g, n, sl, to, swap){
 export function keepPiece(g, uid, name){
   const it = (g.stash || []).find(q => q.uid === uid) || (((g.company || {}).pack || {}).items || []).find(q => q.uid === uid); if (!it) return 'gone';
   if (name && (!g.heroes[name] || !canUse(g.heroes[name].cls, it))) return 'fit';
-  if (name) it.keepFor = name; else delete it.keepFor; return 'ok';
+  if (name){ it.keepFor = name; it.keepBy = 'you'; } else { delete it.keepFor; delete it.keepBy; } return 'ok';
 }
 /* let the Steward fit over a piece the player chose (or mark it chosen again) */
 export function allowUpgrades(g, n, sl, on){ const it = ((g.heroes[n] || {}).gear || {})[sl]; if (!it) return 'gone'; if (on) delete it.pinned; else it.pinned = true; return 'ok'; }

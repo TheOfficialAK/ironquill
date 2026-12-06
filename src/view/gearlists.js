@@ -9,7 +9,7 @@ import { bestFor } from '../sim/guild.js';
 import { planNow } from '../sim/gearfirst.js';
 import { fixForge, findItem, smithSpeed, tierOf, RECIPES } from '../sim/forge.js';
 import { forgeFx } from '../sim/hall.js';
-import { awayNames, fixCompany } from '../sim/company.js';
+import { awayNames, fixCompany, heroWhere } from '../sim/company.js';
 import { readyWord } from '../sim/wear.js';
 
 export const SLOT_CHIPS = [['all', 'ALL'], ['weapons', 'WEAPONS'], ['armour', 'ARMOUR'], ['trinkets', 'TRINKETS']];
@@ -57,11 +57,13 @@ export const WHO_CHIPS = [['co', 'THE COMPANY'], ['hall', 'AT THE HALL'], ['stas
 export const whoOf = k => WHO_CHIPS.some(c => c[0] === k) ? k : 'co';
 /* how many pieces each WHO chip shows under a slot chip */
 export function whoCounts(G, chip){ const c = {co: 0, hall: 0, stash: 0, all: 0}; for (const [k, , , L] of forgeGroups(G, chip, 'all')){ c.all += L.length; if (c[k] != null) c[k] += L.length; } return c; }
+/* at the hall now: nowhere else by heroWhere, and in no squad that is out (iq-m5-393) */
+const atHall = (G, n) => !heroWhere(G, n) && !((G.squads && G.squads.list) || []).some(q => q.trip && q.members.includes(n));
 export function forgeGroups(G, chip, who){
   const k = chipOf(chip), away = new Set(awayNames(G)), co = new Set(fixCompany(G).members), g0 = {co: [], hall: [], away: [], stash: []};
   const keep = it => it && it.rar !== 'com' && (k === 'all' || slotGroup(it) === k);
   for (const [n, hh] of Object.entries(G.heroes)) for (const s of ['weapon', 'offhand', 'helm', 'chest', 'gloves', 'boots', 'amulet', 'ring', 'ring2', 'trinket']){ const it = (hh.gear || {})[s]; if (!keep(it)) continue;
-    (away.has(n) ? g0.away : co.has(n) ? g0.co : g0.hall).push({it, who: n, cls: hh.cls}); }
+    (away.has(n) ? g0.away : co.has(n) ? g0.co : atHall(G, n) ? g0.hall : g0.away).push({it, who: n, cls: hh.cls}); }
   for (const it of G.stash || []) if (keep(it) && it.rar !== 'unc') g0.stash.push({it, who: null});
   for (const L of Object.values(g0)) L.sort((a, b) => byWorth(a.it, b.it));
   const W = who == null ? 'all' : whoOf(who);
