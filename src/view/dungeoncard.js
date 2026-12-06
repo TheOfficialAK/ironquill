@@ -70,8 +70,8 @@ export function findsLine(run){ const olds = new Set((run.haul || []).map(w => w
 const AIM = {rescue: 'free the captive', escort: 'see the escort to the place', relic: 'take back the stolen relic', lair: 'bring down the named foe in its lair'};
 function questLine(run){ const Q = run.quest; if (!Q || !AIM[Q.kind]) return null; const qd = run.qd || {};
   return `Quest: ${AIM[Q.kind]}` + (Q.kind === 'lair' ? '' : qd.missed ? ' (not this time)' : (Q.kind === 'rescue' ? qd.freed : qd.done) ? ' (done)' : ' (not yet)'); }
-/* real knowledge of the master (iq-m5-390): seen now, met before (fought or cleared), or charted by a survey */
-function masterKnown(run){ if (run.metMaster || run.remember || run.survey) return true;
+/* the master seen in this contract only (iq-m5-392): its seenAt set or its cell sighted */
+function masterKnown(run){
   const d = run.d; for (const f of run.foes || []) if (f.boss && f.team === 1 && (f.seenAt != null || (run.sighted && d && run.sighted[Math.floor(f.y)*d.W + Math.floor(f.x)]))) return true;
   return false; }
 /* the Steward's read in words, never a number; worked out again every 40 ticks (view only, nothing written to the run) */
@@ -82,7 +82,7 @@ export function readWord(run){ const c = READ.get(run); if (c && Math.abs((run.t
 
 export const DCARD_TIPS = {
   dungeonRead: {title: 'THE STEWARD\'S READ', what: 'How the Steward reads the master against the party as it stands now: long odds, a close thing, a fair fight, or he likes our chances.',
-    forWhat: 'It is the same read he makes at the lair door, where the Charter\'s bar decides whether they go in.', how: 'It changes as the party is hurt or mends. Set the Charter\'s temperament on the Guild screen to make him bolder or warier.'},
+    forWhat: 'It is the same read he makes at the lair door, where the Charter\'s bar decides whether they go in.', how: 'Shown only once the master has been seen in this contract, until the lair door opens. It changes as the party is hurt or mends. Set the Charter\'s temperament on the Guild screen to make him bolder or warier.'},
   dungeonQuest: {title: 'THE QUEST HERE', what: 'What the quest the Company carries wants done in this dungeon, and whether it is done yet.', forWhat: 'Finishing it moves the quest on.', how: 'Nothing to do: the Company sees to it before it makes for the lair.'},
   dungeonNamed: {title: 'A NAMED MONSTER', what: 'A named monster the guild has met before, back in this dungeon.', forWhat: 'It is stronger each time it comes back; killing it is a Bestiary deed.', how: 'Nothing to do: the Company fights it when it finds it. The Bestiary on the Guild screen lists the named monsters.'},
   dungeonHaul: {title: 'THE HAUL SO FAR', what: 'The gold found on this contract, and the finds by their best rarities.',
