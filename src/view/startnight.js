@@ -23,7 +23,6 @@
 import { Buf, hex, mix, hash, vnoise, fbm, dot, box, flame, Parts, mistStrip, softLight } from './startkit.js';
 import { facetField, lightAt, keyDir, stepOf, rampFor, pick, companyKinds, companyBack, silhouette, halo } from './startpix.js';
 import { Scene, render, camera, mat } from './startray.js';
-import { drawHero } from './startheroes.js';
 import { toneAt, clothRamp } from './bannerart.js';
 import { SW, SH } from './startdawn.js';
 
@@ -271,15 +270,18 @@ export function* buildNight(info){
   return nightFrom(info, {room: toCanvas(B), front: toCanvas(front)}, data);
 }
 export const NIGHT_LAYERS = ['room', 'front'];
-const WORKS = ['talksit', 'sipsit', 'sit', 'talksit'];
+const SIL = new Map();
 export function nightFrom(info, L, data){
   const embers = new Parts(70), flick = t => .78 + .22*(Math.sin(t*9.1)*.4 + Math.sin(t*14.3 + 1)*.3 + vnoise(t*6, 0, 4)*.6);
   return {id: 'night', title: 'forge', tag: '#d8b498', band: [60, 214], flick, parts: {L, data},
     layers: [{c: L.room, live: 'room'}, {c: null, live: 'heroes'}, {c: L.front, live: 'front'}],
     live(which, g, t, dt, still, now){ const f = still ? 1 : flick(t), [fx, fy] = data.fire, I = now || info;
-      if (which === 'heroes'){ const C = (I.company || []).slice(0, 4);
-        C.forEach((m, i) => { const p = data.heroes[i]; if (!p || !m.layers) return; drawHero(g, {x: p[0], y: p[1], layers: m.layers, cls: m.cls, id: 'night' + i, work: WORKS[i], fc: p[0] < data.fire[0] ? 1 : -1, sc: 1, seat: true, ground: false}, t + i*1.3,
-          {amb: [.44, .38, .4], key: [.42*f, .28*f, .16*f], from: data.fire, rim: [1, .72, .42], rimFrom: data.fire, front: [.28, .18, .1]}, still); });
+      if (which === 'heroes'){ const pose = globalThis.__IQ_NIGHTPOSE || 'back', kinds = companyKinds(I).slice(0, 4);      // the Company as C's dark, rim-lit shapes (iq-m5-394)
+        kinds.forEach((k, i) => { const p = data.heroes[i]; if (!p) return; const out = p[0] < fx ? -1 : 1, c = SIL.get(pose + k + out) || SIL.set(pose + k + out, silhouette(companyBack(k), pose === 'face'
+            ? {body: '#2a1e22', foot: '#1e161a', split: 17, top: '#c87a4a', topBelow: 12, rims: [{side: -out, col: '#e8995a', col2: '#8a4a36', below: 20}]}
+            : {body: '#1c1622', foot: '#141019', split: 17, top: '#e8b070', topBelow: 15, rims: [{side: -out, col: '#ffb068', col2: '#8a4a36', below: 22}, {side: out, col: '#6a3a32', below: 14}]})).get(pose + k + out);
+          const y = p[1] - 22 + (still ? 0 : Math.round(Math.sin(t*.9 + i*1.7)*.4));
+          if (pose === 'side'){ g.save(); g.translate(p[0], 0); g.scale(-out*.7, 1); g.drawImage(c, -7, y); g.restore(); } else g.drawImage(c, p[0] - 7, y); });
         return; }
       if (which === 'front'){ for (const [x, y] of data.candles.slice(0, 2)){ const k = still || Math.sin(t*11 + x) > 0; dot(g, x + (k ? 1 : 0), y - 1, '#fff2a8'); dot(g, x + (k ? 0 : 1), y - 2, '#ffb03a'); softLight(g, x + .5, y - 1, 7, '255,180,90', .16); } return; }
       softLight(g, fx, fy - 10, 46, '255,140,60', .14*f, .85);      // the hearth's light breathing over the room

@@ -29,6 +29,7 @@ const ONLY_PHONE = process.env.PHONE || null;
   const list = LAUNCH ? DEVICES.map(([w, h, d, it]) => [`${w * d}x${h * d}`, w, h, d, it, it > 20 ? 34 : 0]) : PHONES;
   for (const [phone, w, h, dpr, inset, insetB, short] of list){ if (ONLY_PHONE && phone !== ONLY_PHONE && !(ONLY_PHONE.endsWith('*') && phone.startsWith(ONLY_PHONE.slice(0, -1)))) continue;      // PHONE=name, or a prefix with *
     const c = await b.newContext({viewport: {width: w, height: h - (short || 0)}, screen: {width: w, height: h}, deviceScaleFactor: dpr, isMobile: true, hasTouch: true}); const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e)));
+    if (process.env.POSE) await p.addInitScript(v => { globalThis.__IQ_NIGHTPOSE = v; }, process.env.POSE);      // (B's founders: back, face or side, iq-m5-394)
     if (short) await p.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'standalone', {get: () => true, configurable: true}); });      // (an app on the home screen)
     await p.goto(`http://localhost:${PORT}/?dev=1&start=1`); await p.waitForFunction(() => window.__iq && window.__iq.start, null, {timeout: 60000});
     await p.addStyleTag({content: `#safe{height:${inset}px !important} #safeb{height:${insetB}px !important}`}); await p.evaluate(() => window.dispatchEvent(new Event('resize'))); await p.waitForTimeout(400);
