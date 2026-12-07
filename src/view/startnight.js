@@ -281,7 +281,7 @@ export function nightFrom(info, L, data){
             ? {body: '#2a1e22', foot: '#1e161a', split: 17, top: '#c87a4a', topBelow: 12, rims: [{side: -out, col: '#e8995a', col2: '#8a4a36', below: 20}]}
             : {body: '#1c1622', foot: '#141019', split: 17, top: '#e8b070', topBelow: 15, rims: [{side: -out, col: '#ffb068', col2: '#8a4a36', below: 22}, {side: out, col: '#6a3a32', below: 14}]})).get(pose + k + out);
           const y = p[1] - 22 + (still ? 0 : Math.round(Math.sin(t*.9 + i*1.7)*.4));
-          if (pose === 'side'){ g.save(); g.translate(p[0], 0); g.scale(-out*.7, 1); g.drawImage(c, -7, y); g.restore(); } else g.drawImage(c, p[0] - 7, y); });
+          const K = 1.5; g.save(); g.translate(p[0], y + 26); g.scale((pose === 'side' ? -out*.7 : 1)*K, K); g.drawImage(c, -7, -26); g.restore(); });      // (at the old seated heroes' height)
         return; }
       if (which === 'front'){ for (const [x, y] of data.candles.slice(0, 2)){ const k = still || Math.sin(t*11 + x) > 0; dot(g, x + (k ? 1 : 0), y - 1, '#fff2a8'); dot(g, x + (k ? 0 : 1), y - 2, '#ffb03a'); softLight(g, x + .5, y - 1, 7, '255,180,90', .16); } return; }
       softLight(g, fx, fy - 10, 46, '255,140,60', .14*f, .85);      // the hearth's light breathing over the room
