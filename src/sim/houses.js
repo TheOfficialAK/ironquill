@@ -82,7 +82,7 @@ export function housesHour(g, away){
     for (let i = 0; i < went.length; i++) for (let j = i + 1; j < went.length; j++){ const key = [went[i], went[j]].sort().join('|'); g.bonds[key] = Math.min(1, (g.bonds[key] || 0) + .03); }
     if (kind === 'ball'){ addRep(g, E.host, 15 + 3*Math.min(4, went.length), 'ball');
       const lines = [];
-      if (rv.length){ const q = r.pick(rv), n = r.pick(went); q.stand = Math.min(100, q.stand + 5); lines.push(`${n} danced with a ${anyCls(r)} of ${q.name}, who think the better of the guild for it`); }
+      if (rv.length){ const q = r.pick(rv), n = r.pick(went); q.stand = Math.min(100, q.stand + 1); lines.push(`${n} danced with a ${anyCls(r)} of ${q.name}, who think the better of the guild for it`); }
       if (rv.length > 1 && r() < .35){ const q = r.pick(rv); q.stand = Math.max(-100, q.stand - 6); lines.push(`words were had with ${q.name} over an old contract`); }
       if (went.length > 1){ const [a, b] = r.shuffle(went.slice()); lines.push(`${a} and ${b} sat up talking until the lamps burned out`); }
       { const al = allyAtBall(g, E, went); if (al) lines.push(al); }      // a SWORN ally beside the guild at the ball (iq-m5-344; no dice)
@@ -91,7 +91,7 @@ export function housesHour(g, away){
     } else {
       const gold = Math.round(20 + 10*went.length*(1 + r())); earn(g, gold, 'quests');
       feed(g, `At the Harvest Fair ${r.pick(went)} won the ${r.pick(['archery', 'arm-wrestling', 'pie-eating', 'riddle', 'caber'])} contest; the guild comes home ${gold} gold richer and in good spirits.`, {good: true});
-      for (const q of rv) if (r() < .3) q.stand = Math.min(100, q.stand + 3);
+      for (const q of rv) if (r() < .3) q.stand = Math.min(100, q.stand + 1);
       { const qn = went[hashSeed('harvestqueen', E.day, g.realm.seed) % went.length]; if (hashSeed('harvestcrown', E.day, g.realm.seed) % 3 === 0) awardNamed(g, 'fair', qn, s => feed(g, `${qn} is crowned at the Harvest Fair. ` + s, {good: true})); }      /* the Harvest Queen's Circlet, now and then (iq-m5-353; by the fair's own hash, no die) */
     }
   }

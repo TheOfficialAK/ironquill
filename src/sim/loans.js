@@ -28,7 +28,7 @@ import { runHour, runLine } from './finder.js';      // the Party Finder's runs 
 import { roomLoanHour, roomLoanLine } from './waitroom.js';      // heroes sent to another guild's hunt from the waiting room (iq-m5-291, 8c)
 import { placePt } from './company.js';      // the Party Finder's runs ride on the loans' journey (iq-m5-211, D1)
 
-export const LOAN_TUNE = {job: [8, 13], win: .84, pay: {won: 1, lost: .6}, favour: {won: 15, lost: 8, asked: 4}, xp: {won: .08, lost: .04}, hurt: {lost: [6, 14], won: [2, 6], wonOdds: .25}, keep: 6};
+export const LOAN_TUNE = {job: [8, 13], win: .84, pay: {won: 1, lost: .6}, favour: {won: 8, lost: 4, asked: 2}, xp: {won: .08, lost: .04}, hurt: {lost: [6, 14], won: [2, 6], wonOdds: .25}, keep: 6};
 export const fixLoans = g => { const R = g && g.realm; if (!R) return []; if (!Array.isArray(R.loans)) R.loans = []; R.loans = R.loans.filter(L => g.heroes && g.heroes[L.name]); return R.loans; };
 export const loanOf = (g, n) => ((g && g.realm && g.realm.loans) || []).find(L => L.name === n) || null;
 export const lentNames = g => ((g && g.realm && g.realm.loans) || []).map(L => L.name);

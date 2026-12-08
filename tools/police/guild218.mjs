@@ -74,7 +74,7 @@ export async function g5(o){
   const G = await imp('src/sim/guild.js'), V = await imp('src/sim/vault.js'), RN = await imp('src/sim/run.js'), RV = await imp('src/sim/rivals.js'), TB = await imp('src/sim/talkbank.js'), TP = await imp('src/view/tips.js').catch(() => null);
   for (const style of ['builder', 'raider', 'trader', 'glory']) for (const rank of ['F', 'C', 'S']) for (let id = 1; id < 30; id += 7){ const w = RV.rivalWant({id, style, rank}); if (w < 5 || w > RV.MEMBERS.max) err(`A ${style} guild of rank ${rank} wants ${w} members (five to eighty).`, 'src/sim/rivals.js'); }
   if (RV.rivalWant({id: 3, style: 'builder', rank: 'S'}) < 60) err('A great builder guild at rank S wants fewer than sixty.', 'src/sim/rivals.js');
-  if (RV.rivalWant({id: 3, style: 'glory', rank: 'F'}) > 12) err('A young band wants more than twelve.', 'src/sim/rivals.js');
+  if (RV.rivalWant({id: 3, style: 'glory', rank: 'F'}) > 30) err('A young band wants more than thirty (iq-m5-395: rolls like ours).', 'src/sim/rivals.js');
   // the warband and the defence's limit
   const g = G.newGuild(); g.realm.rank = 'B'; g.rank = 'B'; Object.assign(g.rooms, {barracks: 5, vault: 3});
   for (let k = 0; k < 40; k++) g.heroes['H' + k] = {cls: ['knight', 'cleric', 'ranger', 'mage'][k % 4], lv: 40, acumen: .6, traits: [], xp: 0, perks: [], gear: {}, mood: 0, duty: k < 3 ? 'guard' : 'party'};

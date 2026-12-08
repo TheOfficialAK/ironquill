@@ -34,7 +34,7 @@ const CLS = CALLINGS;      // rivals take on every calling a guild can (iq-m5-06
    rankings"): by its rank and its style (builders many, glory hunters few), each guild a little its own (its id), never
    past MEMBERS.max. They recruit towards it a few a day while the gold allows; only the first MEMBERS.core draw a full
    wage, the rest a retainer, as the guild's own reserve does */
-export const MEMBERS = {byRank: [5, 6, 8, 12, 20, 34, 56], style: {builder: 1.3, raider: 1, trader: .9, glory: .8}, min: 4, max: 80, core: 7, retainer: .25, great: 4, greatMin: 60, greatBase: 66};      // (great: the guilds at the top of the rankings by renown that grow into great guilds)
+export const MEMBERS = {byRank: [18, 22, 36, 48, 66, 84, 92], style: {builder: 1.3, raider: 1, trader: .9, glory: .8}, min: 4, max: 100, core: 7, retainer: .25, great: 4, greatMin: 80, greatBase: 92};      // (great: the guilds at the top of the rankings by renown that grow into great guilds)
 export function rivalWant(q){ const ri = Math.max(0, rankIndex(q.rank || 'F')), j = .8 + .45*(((q.id || 0)*2654435761 >>> 0) % 1000)/1000;
   if (q.great) return Math.max(MEMBERS.greatMin, Math.min(MEMBERS.max, Math.round(MEMBERS.greatBase*(MEMBERS.style[q.style] || 1)*j)));
   return Math.max(MEMBERS.min + 1, Math.min(MEMBERS.max, Math.round(MEMBERS.byRank[ri]*(MEMBERS.style[q.style] || 1)*j))); }
@@ -148,7 +148,7 @@ function finishTrip(g, q, T, r){
   for (const h of q.heroes){ let k = 1; const over = h.lv - s.level - 2; if (over > 0) k = Math.max(.1, 1 - .12*over); h.xp = (h.xp || 0) + xp*k;
     while (h.lv < 100 && h.xp >= xpNeed(h.lv)){ h.xp -= xpNeed(h.lv); h.lv++; } }
   const gs = powerAt(s.level) / 720;
-  if (won){ q.gold += Math.round(1300 * G.floors * gs * (.8 + r()*.4)); const rn = renownFor(s, {won: true, floors: G.floors, stats: {lts: G.floors - 1}}, false); q.renown += Math.round(rn*RIVAL_FORM.earn*(1 + (q.form || 0))*RIVAL_FORM.fame/(RIVAL_FORM.fame + (q.renown || 0))); q.kills++;      /* (a guild's season: its form, RIVAL_FORM, iq-m5-334h) */ q.best = Math.max(q.best, s.grade); q.lastWin = dayNo(g);
+  if (won){ q.gold += Math.round(1300 * G.floors * gs * (.8 + r()*.4)); const rn = renownFor(s, {won: true, floors: G.floors, stats: {lts: G.floors - 1}}, false); q.renown += Math.round(rn*RIVAL_FORM.earn*(1 + (q.form || 0))*RIVAL_FORM.fame/(RIVAL_FORM.fame + (q.renown || 0))); q.kills++;      /* (iq-m5-395: rolls by rank like ours, 24 at F/E to 100 at S) */ /* (a guild's season: its form, RIVAL_FORM, iq-m5-334h) */ q.best = Math.max(q.best, s.grade); q.lastWin = dayNo(g);
     const es = entState(g, s, T.ent); if (es){ es.by = q.name; es.byUntil = g.clock + 2*DAY; }
     // its record (iq-m5-054): clears, the fastest clear at its deepest grade (a jitter from the clock, not the stream), its deeds
     fixQ(q); q.clears = (q.clears || 0) + 1; { const jit = (hashSeed(q.id, g.clock | 0) % 1000)/1000, min = Math.round(G.floors*(3.4 + 2.2*jit)*(1.15 - .3*Math.min(1, q.know))*10)/10;

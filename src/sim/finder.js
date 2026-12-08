@@ -72,7 +72,7 @@ export const FINDER = {
   door: .85,                                        // a founder steps back at a Deathmark lair door: a little smaller share
   grave: .3,                                        // a hero not of the Company who falls in a Deathmark battle lost: gravely wounded
   hurt: {won: [2, 6], wonOdds: .25, lost: [6, 14]}, // knocks, a day at most
-  stand: {won: 12, lost: 5, asked: 3, short: -6, turned: -3, cap: 30},
+  stand: {won: 12, lost: 5, asked: 1, short: -6, turned: -3, cap: 30},
   short: {odds: .35, k: .5},                        // a Rival or raiding guild may short the share
   steward: {Bold: 3, Steady: 2, Careful: 1},        // heroes the Steward keeps on the queue (A1)
   suicide: .6,                                      // a short Company with nobody in the seat takes no contract whose odds fall under this share of the Charter's bar
