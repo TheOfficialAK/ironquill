@@ -313,6 +313,16 @@ export function gearStats(h){
   return {st, uq, sk, pw, sets};
 }
 /* a starting kit for a hero: common and uncommon pieces around their level */
+/* the kit a hero of another guild really wears (iq-m5-395): each slot the best of a few finds from the game's own loot at
+   the grades its level reaches, the finds' odds those a dungeon's foes drop at (sim/run.js dropLoot), capped by the grade */
+export const LOOT_KIT = {finds: 3, odds: [['leg', .1], ['epi', .3], ['rar', .6]]};
+export function lootKit(r, cls, level, grade, cap){ const k = KIT[cls] || KIT.knight, g = {}, O = ['com', 'unc', 'rar', 'epi', 'leg', 'anc'];
+  for (const slot of SLOTS){ let best = 'unc';
+    for (let n = 0; n < LOOT_KIT.finds; n++){ let x = r(), rar = 'rar'; for (const [q, p] of LOOT_KIT.odds){ if (x < p){ rar = q; break; } x -= p; } if (O.indexOf(rar) > O.indexOf(best)) best = rar; }
+    if (cap) best = cap(grade, best);
+    const want = {slot, kind: slot === 'weapon' ? k.weapon[0] : slot === 'offhand' ? k.offhand[0] : ARMOUR.includes(slot) ? k.armour : slot === 'ring2' ? 'ring' : slot};
+    g[slot] = makeItem(r, level, 0, best, want); }
+  return g; }
 export function starterKit(r, cls, level, rar){
   const k = KIT[cls], g = {};
   for (const slot of SLOTS){

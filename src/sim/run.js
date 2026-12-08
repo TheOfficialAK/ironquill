@@ -14,7 +14,7 @@ import { planPatrols, patrolStep, patrolAlerts, PATROL_TALK } from './patrol.js'
 import { generateFloor, T, GRAND, NORTH } from './dungeon.js';
 import { findPath, passable, los, barred, nearWalk, lineClear, routeClear } from './path.js';
 import { gearTraits, addTraitStats, BASE_TUNE as BT, paceOf } from './bases.js';
-import { makeItem, kingsbane, starterKit, canUse, gearScore, kitValue, gearStats, score, slotFor, KIT, SLOTS } from './items.js';
+import { makeItem, kingsbane, starterKit, lootKit, canUse, gearScore, kitValue, gearStats, score, slotFor, KIT, SLOTS } from './items.js';
 import { EQUIP } from './banter.js';
 import { CLASSES, isTank, isFront, isHealer, isRanged, isScout, isCaster, usesMana, leadOf, letterOf, OLD_FOUR, RANGE_K } from './classes.js';
 import { hasTrait, restingMood, moodEvent as moodOnly, moodDrift, bondEvent, bond, SCARS, drillStats } from './people.js';
@@ -3942,10 +3942,9 @@ function stageBoss(run, kit){
    home come when the alarm goes up. Seeded and replayable from its inputs, like a contract. */
 const RAIDER = {knight: 'r_knight', ranger: 'r_ranger', mage: 'r_mage', cleric: 'r_cleric', paladin: 'r_knight', berserker: 'r_knight', rogue: 'r_ranger', warlock: 'r_mage', bard: 'r_cleric'};
 /* a rival guild's raider is one of its heroes (iq-m5-395, the user: "heroes vs heroes ... simply a numbers game"): a
-   calling and its path, the guild's level, kit at that level in the rarity a guild of that level wears, and the fight's
+   calling and its path, the guild's level, kit rolled from the game's own loot at the grades its level reaches (items.js lootKit), and the fight's
    own numbers for a hero (heroFight: health, armour, a blow and its pace, healing), played by the raider's moves */
-const RAID_RAR = lv => lv < 12 ? 'unc' : lv < 30 ? 'rar' : lv < 55 ? 'epi' : 'leg';
-function raiderHero(q, r){ const H = {cls: q.cls, lv: q.lv || 1, traits: [], gear: q.gear || starterKit(r, q.cls, q.lv || 1, RAID_RAR(q.lv || 1))};
+function raiderHero(q, r){ const H = {cls: q.cls, lv: q.lv || 1, traits: [], gear: q.gear || lootKit(r, q.cls, q.lv || 1, Math.max(1, Math.min(8, 1 + Math.floor((q.lv || 1)/12))), capRarity)};
   H.sub = (q.lv || 1) >= 10 ? stewardSub(H) : null; const F = heroFight(H), c = CLASSES[q.cls] || CLASSES.knight, per = F.dps*F.period;
   return {gear: H.gear, sub: H.sub, k: Object.assign({}, FOES[RAIDER[q.cls] || 'r_knight'], {hp: Math.round(F.hp), dmg: [per*.85, per*1.15], rate: F.period, armour: F.arm, range: c.range,
     heal: c.heal ? c.heal.map(v => v*F.hps*c.healRate*2/(c.heal[0] + c.heal[1])) : FOES[RAIDER[q.cls] || 'r_knight'].heal, healRate: c.healRate || FOES[RAIDER[q.cls] || 'r_knight'].healRate})}; }
