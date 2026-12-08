@@ -49,7 +49,7 @@ export function readDefence(g, P, home, guard){
   const hr = hourOf(P.at), away = awayNames(g).filter(n => !home.has(n)), L = (g.squads && g.squads.list) || [];
   const was = L.map(z => z.raidCall); for (const z of L) if (guard.has(z.id)) z.raidCall = z.raidCall || {read: true};
   const J = P.joint ? jointRaiders(g, P, {int: () => 0}) : null;      // a joint raid: every warband as many as they may bring, and one fewer (iq-m5-337a)
-  const most = J ? J.length : warbandSize(g, q, {int: () => 0});      // (iq-m5-218, G5: the warband as many as they may bring, and one fewer; in force, iq-m5-344)
+  const most = J ? J.length : P.last ? q.heroes.length : warbandSize(g, q, {int: () => 0});      /* (the Cult's last raid: all it has, iq-m5-395) */      // (iq-m5-218, G5: the warband as many as they may bring, and one fewer; in force, iq-m5-344)
   let defenders; try { defenders = raidDefenders(g, hr, away, most).concat(guestDefenders(g)); } finally { L.forEach((z, i) => { if (was[i] === undefined) delete z.raidCall; else z.raidCall = was[i]; }); }
   if (!defenders.length) return {p: 0, n: READ.seeds, defenders};
   const base = {level: guildLevel(g), rank: g.realm.rank, rooms: {...(g.rooms || {})}, hall: hallTre(g), vt: vaultTier(g), defenders, wardens: wardensAt(g, hr), scouted: true,

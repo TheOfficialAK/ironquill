@@ -2504,12 +2504,14 @@ export class Hud {
     // its grade stamped, travellers' rumours pinned up; tap one to read it below
     const rum = SITES.filter(s2 => R.sites[s2.id] && R.sites[s2.id].state === 'rumour'), notes = [{id: 'steward', seal: 'gold', tip: 'steward'}];
     if (Tn.urgent){ const s2 = siteById(Tn.urgent.site); if (s2) notes.unshift({id: 'urgent', grade: s2.grade, seal: 'red', tip: 'urgent'}); }
-    const CW = cultWarned(G); if (CW && placeById(CW.place)) notes.unshift({id: 'cultwarn', seal: 'red', tip: 'cult'});      // the Cult's fires seen near a town (iq-m5-327, sim/cultwarn.js)
+    const CW = cultWarned(G); if (CW && placeById(CW.place)) notes.unshift({id: 'cultwarn', seal: 'red', tip: 'cult'});
+    const LR = G.realm.raids && G.realm.raids.plan && G.realm.raids.plan.cult && G.realm.raids.plan.last; if (LR) notes.unshift({id: 'cultlast', seal: 'red', tip: 'cult'});      // the Cult's last raid (iq-m5-395)      // the Cult's fires seen near a town (iq-m5-327, sim/cultwarn.js)
     for (const s2 of rum) notes.push({id: 'rum:' + s2.id, grade: s2.grade, mark: '?', tip: 'rumours'});
     const nsel = notes.some(q => q.id === m.sel) ? m.sel : notes[0].id;
     B.push({h: SCENE_H.board + 6, draw: by => boardScene(this, g, x + 8, by, w - 16, {notes, sel: nsel, page: m.bay || 0, onPick: q => { m.sel = q.id; }, onPage: pg => { m.bay = pg; }})});
     if (nsel === 'steward'){ hd('THE STEWARD'); const [line] = this.partyLine(); B.push(this.tb(g, line, x + 10, w - 20, CREAM, 2));
       B.push(this.tb(g, `${this.nextStopText().text} The Charter's temperament is ${G.charter.temperament}.`, x + 10, w - 20, DIM, 8)); }      // named with why (31 Oct)
+    else if (nsel === 'cultlast' && LR){ hd('THE ASHEN CULT', '#ff8a6a'); B.push(this.tb(g, 'The Cult has gathered everything it has left in the hills above the hall. Its last raid comes within the day. The Steward calls home what he needs to hold it.', x + 10, w - 20, CREAM, 4)); }
     else if (nsel === 'cultwarn' && CW){ hd('THE ASHEN CULT', '#ff8a6a'); const P = placeById(CW.place); B.push(this.tb(g, `Cult fires seen in the hills near ${P.name}. The Cult means to fall on it tomorrow night.${CW.squad ? ' A squad has ridden out to hold it.' : ''} The Steward takes the Company there when it is near enough.`, x + 10, w - 20, CREAM, 4)); }
     else if (nsel === 'urgent' && Tn.urgent){ hd('URGENT', '#ff8a6a'); const s2 = siteById(Tn.urgent.site), left = Math.max(0, (Tn.urgent.until - G.clock) / DAY), a = wrap(`${s2.name}  ·  Grade ${roman(s2.grade)}`, w - 30), b = wrap(`${Tn.urgent.why} Cleared within ${left.toFixed(1)} days: half again the gold and renown.`, w - 30);
       B.push({h: (a.length + b.length)*10 + 8, draw: by => { g.fillStyle = '#7a1e1a'; g.fillRect(x + 10, by, 3, (a.length + b.length)*10); a.forEach((l, i) => T(g, l, x + 18, by + i*10, CREAM)); b.forEach((l, i) => T(g, l, x + 18, by + (a.length + i)*10, DIM)); }});  B.push(this.mapBlock(g, x, w, s2.id)); }

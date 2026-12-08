@@ -4,7 +4,7 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
-  {v: 'iq-m5-395', date: '7 Dec', lines: ['Other guilds grow with their rank like yours; only shared deeds win their friendship.']},
+  {v: 'iq-m5-395', date: '7 Dec', lines: ['Other guilds grow with their rank like yours; only shared deeds win their friendship.', 'Raiders fight as real heroes. Broken, the Ashen Cult throws one last great raid at the hall.']},
   {v: 'iq-m5-394', date: '7 Dec', lines: ['At night on the start page the founders sit as dark shapes lit by the hearth.']},
   {v: 'iq-m5-393', date: '6 Dec', lines: ['A hunt prize is no longer held for a hero it does not suit. The forge lists only heroes at the hall.']},
   {v: 'iq-m5-392', date: '6 Dec', lines: ['The Steward reads the master only once it has been seen in this contract.']},

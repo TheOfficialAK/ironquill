@@ -64,6 +64,7 @@ import * as TNT10 from './tents_r10.mjs';
 import * as TOG10 from './together_r10.mjs';
 import * as NU368 from './northunique368.mjs';
 import * as CU327 from './cult327.mjs';
+import * as LR395 from './lastraid395.mjs';
 import * as CU346 from './cult346.mjs';
 import * as HR327 from './hourly327.mjs';      // fights start as fights do (iq-m5-327)
 import * as T326 from './talk326.mjs';      // memories rare and earned (iq-m5-326)
@@ -207,6 +208,7 @@ export const CANARIES = [
   {name: 'the Quarter grown on its own ground', guards: 'world:the Guild Quarter grown tier by tier, the lodge\'s loft (iq-m5-336a)', fn: async () => (await Q336A.canary()) ? [] : fail('the Quarter grown on its own ground', 'a wing laid over a lane or a bed on the lodge\'s living floor was not caught.', 'tools/police/quarter336a.mjs')},
   {name: 'the hourly sim crashing', guards: 'data:the hourly and daily sim run without a crash (iq-m5-327)', fn: async () => HR327.canary() ? [] : fail('the hourly sim crashing', 'a branch naming a variable it never declared was not caught.', 'tools/police/hourly327.mjs')},
   {name: 'the Cult\'s web', guards: 'sim:the Cult\'s web: Heralds, cells and schemes (iq-m5-346)', fn: async () => CU346.canary() ? [] : fail('the Cult\'s web', 'a web shown before rank D, a cell that never raised another, a clue not learned, a hold under another name, a scheme that never landed, a count of what is left or another web from the same seed was not caught.', 'tools/police/cult346.mjs')},
+  {name: 'the Cult\'s last raid', guards: 'sim:the Ashen Cult\'s last raid: planned once, warned, sized, the Cult broken (iq-m5-395)', fn: async () => LR395.canary() ? [] : fail('the Cult\'s last raid', 'a raid planned twice, too small, unwarned or a Cult that never broke was not caught')},
   {name: 'the Cult pushed back and warned', guards: 'sim:the Cult pushed back and its raids warned (iq-m5-327)', fn: async () => CU327.canary() ? [] : fail('the Cult pushed back and warned', 'a Grade II win that left the meter, a crusade that let it rise or go under 0, an unwarned raid or a squad that ignored an urgent notice was not caught.', 'tools/police/cult327.mjs')},
   {name: 'the north\'s uniques', guards: 'live:the north\'s uniques in play (M6.11c)', fn: async () => NU368.judge(NU368.CANARY).length === 2 ? [] : fail('the north\'s uniques', 'a unique whose own thing never happened or a contract that stood still was not caught.', 'tools/police/northunique368.mjs')},
   {name: 'off-hands from behind', guards: 'data:off-hands from behind: every shield, book, quiver and lute its own back, the rest a stated reason', fn: async () => OB23.canary()},

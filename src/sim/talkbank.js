@@ -1538,6 +1538,20 @@ export const TOPICS = [
       ['grim|Why warn anyone at all?', 'They want the town afraid first. It\'s half the raid.']),
     folk: L('tense|Fires in the hills near {town}. My sister lives there.', 'They say the Cult means {town} next. Gods keep them.'),
     keeper: L('tense|Fires near {town} last night. I\'ve bolted my door, and I\'m miles off.', 'grim|Word from {town}: Cult fires on the hills. Folk keep off the road.')},
+  // the Ashen Cult's last raid, coming and done (iq-m5-395, sim/cult.js LAST_RAID)
+  {id: 'cult_lastraid', feat: ['iq-m5-395'], where: 'hall,town,camp', w: 3,
+    live: g => { const P = g.realm && g.realm.raids && g.realm.raids.plan; return P && P.cult && P.last ? {} : null; },
+    say: L('tense|Every torch the Cult has left is on that ridge.', 'gloomy|This is the last of them. They know it too.', 'tense|Nothing to lose makes a man dangerous. Mind that tomorrow.',
+      'gloomy|They mean to end it at our gate, one way or the other.', 'weary|One more night. Then it\'s done.'),
+    ex: L(['tense|How many up there?', 'More than we\'ve got. Doesn\'t matter. They\'re finished either way.'], ['gloomy|Will the squads be back?', 'The Steward\'s sent for who he needs.']),
+    folk: L('tense|They say the Cult is coming for the guild hall. All of it.', 'gloomy|Last throw of the dice, my father says.'),
+    keeper: L('tense|The Cult\'s marching on the guild\'s hall. I\'d not be on that road tonight.')},
+  {id: 'cult_broken', feat: ['iq-m5-395'], where: 'hall,town,camp', w: 2,
+    live: g => { const C = g.realm && g.realm.cult; return C && C.broken != null && Math.floor((g.clock || 0)/DAY) - C.broken < 14 ? {} : null; },
+    say: L('triumphant|No more fires on the hills.', 'Strange, the roads without the Cult on them.', 'wry|I almost miss the ash. Almost.', 'triumphant|Broken. Gone. Good.'),
+    ex: L(['triumphant|Is it really over?', 'Their fires are out. That\'s as over as it gets.']),
+    folk: L('merry|The Cult is gone, they say! The guild broke them.', 'Children can play on the hill road again.'),
+    keeper: L('merry|First week in years I\'ve not barred the shutters for the Cult.')},
   // a squad that took up an urgent notice on purpose (iq-m5-327, sim/squads.js urgentFor)
   {id: 'squad_urgent', feat: ['iq-m5-327'], where: 'hall,town,camp', w: 1.5,
     live: g => { const q = ((g.squads && g.squads.list) || []).find(z => z.trip && z.trip.urgent); const s = q && siteById(q.trip.site); return q && s ? {squad: q.name, site: s.name} : null; },
@@ -1812,6 +1826,7 @@ export const WARD_SAY = {gate: L('Raiders on the road! Bar the gate!', 'To me! T
 /* ---------------------------------------------------------------- what each build is answered by (the language engine) */
 const GROWN_STAGES = new Set(['lift', 'chains', 'matriarch', 'moot', 'keepers', 'skyiron', 'burrow', 'greatlamp', 'horns', 'cornice', 'eyrie', 'library', 'mate', 'summit', 'raft', 'honey', 'lanterns', 'firebreak', 'heartwood', 'herders', 'deerrun', 'lightsring', 'barrows', 'gale', 'blizzard', 'oldlevels', 'roots', 'ledge', 'stilts', 'shrine', 'cellars', 'barracks', 'avalanche', 'allycamp']);
 export const FEATURES = {
+  'iq-m5-395': {what: 'the Ashen Cult\'s last raid on the hall, and the Cult broken', topics: ['cult_lastraid', 'cult_broken']},
   'raid-hall': {what: 'the treasure room behind the great hall and its defence, and the Counting House: the Steward at his desk, the clerks, the couriers and the guard at its door', topics: ['counting_house']},
   'iq-m5-341': {what: 'town works that matter: a town prospering on the guild\'s works, its plaque and banner, the watchtower\'s beacon, the chapel\'s priest, and a Quarter room\'s finishing touches', topics: ['town_prosper', 'work_beacon', 'work_priest', 'hall_finish']},
   'iq-m5-344': {what: 'more with other guilds by a pact\'s warmth (a guest hero, drill together, a shared camp, the ball), the Guild Tourney at Highmoor, and raiders in force', topics: ['ally_guest', 'ally_drill', 'ally_camp', 'ally_ball', 'tourney_soon', 'tourney_after', 'raid_force']},

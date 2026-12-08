@@ -2,6 +2,7 @@
    The party runs itself. The leader commits to a direction and explores the frontier, deciding along the way when
    it has seen enough to go down. The others walk their own line behind, stop to look at things, break off to search
    what interests them, put on anything better they find, and talk. Nothing here waits for the player. */
+import { stewardSub } from './subclasses.js';
 import { STORY_LOG } from './talkrun.js';
 import * as NF from './numfmt.js';
 import { moveGems, takeGems } from './gemkeep.js';
@@ -487,7 +488,7 @@ export function heroFight(h, gear){
   const tough = hp / (1 - arm) / (1 - blk*.5) / (1 - (c.dodge || 0)) / (1 - (bt.plate || 0)*.5) / (1 - Math.min(AFX.cap.shoulder, st.shoulder || 0)*.7) * (1 + Math.min(AFX.cap.wind, st.wind || 0)*.5);      // (shoulder to shoulder most of a fight; a second wind once, iq-m5-170)      // (blocks and plate count against blows, about half of what lands)
   const hps0 = c.heal ? (c.heal[0] + c.heal[1])/2 * (.55 + .45*m) * (1 + (st.heal || 0) + (hasTrait(h, 'pious') ? .05 : 0)) / c.healRate : 0;
   const PF = pwFitOf(h, gearStats(H).pw);      // its powers, by the card's reckoning (iq-m5-199, sim/powers.js powerFit)
-  return {dps: dps*(1 + PF.dps), tough: tough*(1 + PF.tough), hps: hps0*(1 + PF.hps), blow, period, pace: pc, cc, ns: numScale(lv), pw: PF};
+  return {hp, arm, dps: dps*(1 + PF.dps), tough: tough*(1 + PF.tough), hps: hps0*(1 + PF.hps), blow, period, pace: pc, cc, ns: numScale(lv), pw: PF};
 }
 /* The Steward's choice by the card's numbers (iq-m5-170, the equipment spec's "Steward's choice"): a piece is judged by
    the number the hero's seat is judged by, from heroFight (the card's own): damage a second for a fighter, toughness
@@ -3940,8 +3941,14 @@ function stageBoss(run, kit){
    from cover, and raiders move warily. Guards on post wait in the approach's alcoves; the off shift and the heroes at
    home come when the alarm goes up. Seeded and replayable from its inputs, like a contract. */
 const RAIDER = {knight: 'r_knight', ranger: 'r_ranger', mage: 'r_mage', cleric: 'r_cleric', paladin: 'r_knight', berserker: 'r_knight', rogue: 'r_ranger', warlock: 'r_mage', bard: 'r_cleric'};
-/* (iq-m5-395) a rival's raider is a hero of its guild, not a dungeon foe: its body scaled to a hero's worth, so a raid is the two sides' power (the user: no balancing) */
-export const RAID_HERO = {k: 1.5};
+/* a rival guild's raider is one of its heroes (iq-m5-395, the user: "heroes vs heroes ... simply a numbers game"): a
+   calling and its path, the guild's level, kit at that level in the rarity a guild of that level wears, and the fight's
+   own numbers for a hero (heroFight: health, armour, a blow and its pace, healing), played by the raider's moves */
+const RAID_RAR = lv => lv < 12 ? 'unc' : lv < 30 ? 'rar' : lv < 55 ? 'epi' : 'leg';
+function raiderHero(q, r){ const H = {cls: q.cls, lv: q.lv || 1, traits: [], gear: q.gear || starterKit(r, q.cls, q.lv || 1, RAID_RAR(q.lv || 1))};
+  H.sub = (q.lv || 1) >= 10 ? stewardSub(H) : null; const F = heroFight(H), c = CLASSES[q.cls] || CLASSES.knight, per = F.dps*F.period;
+  return {gear: H.gear, sub: H.sub, k: Object.assign({}, FOES[RAIDER[q.cls] || 'r_knight'], {hp: Math.round(F.hp), dmg: [per*.85, per*1.15], rate: F.period, armour: F.arm, range: c.range,
+    heal: c.heal ? c.heal.map(v => v*F.hps*c.healRate*2/(c.heal[0] + c.heal[1])) : FOES[RAIDER[q.cls] || 'r_knight'].heal, healRate: c.healRate || FOES[RAIDER[q.cls] || 'r_knight'].healRate})}; }
 export const HOME = 1.2, WARY = .88, WARD_FALL = .16, WARD_FLOOR = .1;      // (the Steward's party falls back at a sixth of its health, never below a tenth)
 /* a defender's home advantage now: the raid's shared figure (vault.js homeAdvantage), plus their own: a guard knows the
    post (+5%), a good mood steadies (+3%) and a bad one shakes (-4%), and the vault level below is fortified ground
@@ -4003,8 +4010,8 @@ export function newRaid(o){
   const GW = P.gate ? P.gate.w + 4 : 2, GX = P.gate ? P.gate.x - 2 : ex;      /* spread across the gate's whole front, a few rows deep (iq-m5-362) */
   (o.raiders || []).forEach((q, i) => {
     let sx = [GX + .5 + (i % GW), ey + .5 - Math.floor(i / GW)*.9]; { const c = Math.floor(sx[0]), rr = Math.floor(sx[1]); if (rr < 0 || rr >= d.H || c < 0 || c >= d.W || d.tiles[rr*d.W + c] !== T.FLOOR || d.block[rr*d.W + c]) sx = [ex + .5 + (i % 2), ey + .5 - Math.floor(i / 2)*.9]; }
-    const kind = RAIDER[q.cls] || 'r_knight', k = FOES[kind], sc = levelFactor(q.lv, run.level) * (o.tune || 1) * (q.k || 1) * (q.ltK || 1) * (!q.ours && !(o.rival && o.rival.cult) ? RAID_HERO.k : 1) * (!q.k && !(o.rival && o.rival.cult) && formAny(q, q.name || i) ? FORM_RAID : 1);      /* (a raider past 40 in their path's higher form, iq-m5-319; our warband's own by their gear, q.k) */      // (q.k: our warband's heroes by their gear, iq-m5-276)
-    const f = {id: run.nextId++, team: 1, kind, name: q.name || k.name, sprite: null, cls: q.cls, gear: q.gear || starterKit(rng(hashSeed(seed, 'raider', i)), q.cls, q.lv), lv: q.lv, ours: !!q.ours, sell: !!q.sell, raidKit: true,
+    const kind = RAIDER[q.cls] || 'r_knight', hk = !q.ours && !(o.rival && o.rival.cult) ? raiderHero(q, rng(hashSeed(seed, 'raider', i))) : null, k = hk ? hk.k : FOES[kind], sc = (hk ? 1 : levelFactor(q.lv, run.level)) * (o.tune || 1) * (q.k || 1) * (q.ltK || 1) * (!q.k && !(o.rival && o.rival.cult) && formAny(q, q.name || i) ? FORM_RAID : 1);      /* (a raider past 40 in their path's higher form, iq-m5-319; our warband's own by their gear, q.k) */      // (q.k: our warband's heroes by their gear, iq-m5-276)
+    const f = {id: run.nextId++, team: 1, kind, name: q.name || k.name, sprite: null, cls: q.cls, gear: hk ? hk.gear : q.gear || starterKit(rng(hashSeed(seed, 'raider', i)), q.cls, q.lv), lv: q.lv, sub: hk ? hk.sub : null, ours: !!q.ours, sell: !!q.sell, raidKit: true, k: hk ? k : undefined,
       x: sx[0], y: sx[1], px: 0, py: 0, room: -1, hp: Math.round(k.hp*sc), maxHp: Math.round(k.hp*sc), scale: sc, cd: r.range(0, 1), cd2: 2,
       alive: true, aware: true, facing: -1, boss: false, elite: true, lt: !!q.lt, path: null, pathT: 0, anim: {atk: 0, hit: 0, cast: 0, walk: 0}, target: null, taunt: 0,
       phase: 'in', loot: 0, carry: false, maze: null, banner: o.rival && o.rival.cols, doorHp: q.k ? Math.round(k.hp*levelFactor(q.lv, run.level)*(o.tune || 1)) : 0};
@@ -4095,7 +4102,7 @@ function respond(run, h){
 /* our warband's words inside a rival's hall (iq-m5-276; sim/talkbank.js WAR_SAY, the lines private): the banter stream only */
 function warSay(run, f, k){ if (run.noTalk || !run.br || !WAR_SAY[k] || run.bubbles.some(b => b.id === f.id)) return; bubble(run, f, run.br.pick(WAR_SAY[k]), 2.2); }
 function raiderAct(run, f){
-  const R = run.raid, d = run.d, P = d.raid, k = FOES[f.kind], heroes = standing(run), sp = k.speed*(f.phase === 'out' ? 1.05 : WARY);
+  const R = run.raid, d = run.d, P = d.raid, k = KF(f), heroes = standing(run), sp = k.speed*(f.phase === 'out' ? 1.05 : WARY);
   f.cd -= DT; f.cd2 -= DT; f.taunt -= DT;
   if (f.thornsDue >= 1){ const n = f.thornsDue; f.thornsDue = 0; hurt(run, null, f, n, 'thorns'); if (!f.alive) return; }
   // a cleric keeps the others on their feet

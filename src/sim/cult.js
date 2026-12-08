@@ -12,7 +12,8 @@ import { addRep, HOUSES, titleOn } from './houses.js';
 import { relicPower } from './relics.js';
 import { trePay } from './treasury.js';
 import { priceScale } from './town.js';
-import { ashPush } from './ashcult.js';      // the Cult's web (iq-m5-346)
+import { ashPush } from './ashcult.js';
+import { awayNames } from './company.js';      // the Cult's web (iq-m5-346)
 
 export const CULT = {name: 'the Ashen Cult', cols: ['#3a0e0e', '#ff7a3a']};
 export const CULT_AT = {roads: 40, prices: 70, gathers: 90, assault: 100};
@@ -34,9 +35,23 @@ export function shiftThreat(g, d, why){
     feed(g, {roads: 'The Ashen Cult grows bold: its zealots now raid the roads.', prices: 'Fear of the Cult drives up Greywater\'s prices.', gathers: 'Cultists gather in the hills. They mean to strike the hall.', assault: 'The Ashen Cult marches on the hall.'}[k], {bad: true, col: CULT.cols[1]}); }
   if (was >= CULT_AT.roads && C.threat < CULT_AT.roads && d < 0) feed(g, 'The roads are quieter: the Cult has pulled its zealots back.', {good: true});
 }
+/* the Cult's last raid (iq-m5-395): pushed near breaking (its threat down to LAST_RAID.at, from rank D), it throws
+   everything it has left at the hall once, warned a day ahead; won, the Cult breaks; lost, the usual losses and it breaks
+   a few days later all the same. Broken, its tide never rises again. Its size: LAST_RAID.k times those at home */
+export const LAST_RAID = {at: 5, rank: 'D', k: 1.75, lead: 24, after: 4};
+export const cultBroken = g => !!(g.realm && g.realm.cult && g.realm.cult.broken != null);
+function lastRaidDay(g, C, R, day){ const RD = R.raids;
+  if (C.lastRaid && C.lastRaid.breakAt != null && day >= C.lastRaid.breakAt && C.broken == null){ C.broken = day; C.threat = 0; feed(g, 'The Ashen Cult breaks. Its last bands scatter into the hills and its fires go out for good.', {good: true, col: CULT.cols[1]}); }
+  if (C.lastRaid || C.broken != null || C.threat > LAST_RAID.at || rankIndex(R.rank) < rankIndex(LAST_RAID.rank) || !RD || RD.plan || RD.live || (g.clock || 0) < (RD.protectUntil || 0)) return;
+  const away = new Set(awayNames(g)), home = Object.keys(g.heroes || {}).filter(n => !away.has(n)).length + 3;
+  C.lastRaid = {day, n: Math.max(8, Math.ceil(home*LAST_RAID.k))};
+  RD.plan = {by: 'cult', name: 'The Ashen Cult', cols: CULT.cols, at: (g.clock || 0) + LAST_RAID.lead*HOUR, seen: g.clock || 0, tries: 0, cult: true, last: true};
+  feed(g, 'The Ashen Cult gathers everything it has left in the hills above the hall. Its last raid will come tomorrow.', {bad: true, col: CULT.cols[1]}); }
+export const lastRaidComing = g => { const P = g.realm && g.realm.raids && g.realm.raids.plan; return !!(P && P.cult && P.last); };
 /* once a day: the cult's tide */
 export function cultDay(g){
   const C = fixCult(g), R = g.realm, day = dayNo(g);
+  if (C.broken != null){ C.threat = 0; return; }      /* broken for good (iq-m5-395) */
   const stirring = SITES.filter(s => s.grade >= 3 && R.sites[s.id] && R.sites[s.id].state === 'charted' && (R.sites[s.id].grown || 0) > 0).length;
   const rivalWork = R.rivals ? Math.min(.8, R.rivals.list.filter(q => q.alive && q.best >= 3).length * .06) : 0;      // other guilds fight it too
   // the guild's renown draws the Cult's eye: slow while the guild is small, faster as it rises
@@ -44,6 +59,7 @@ export function cultDay(g){
   if (crusadeOn(g)) shiftThreat(g, -crusadeFall(g), 'crusade');
   else { const rise = 1.2 + .35*rankIndex(R.rank) + .5*stirring - rivalWork + ashPush(g);      /* (the Cult's cells left to grow push it a little faster, sim/ashcult.js, iq-m5-346) */ shiftThreat(g, rise > 0 ? rise*(1 - relicPower(g, 'cult'))*(titleOn(g, 'morrandt') ? .9 : 1) : rise, 'day'); }      // (and the Shield of Morrandt's voice at the war council, Treasury II)      // and the crusade fund slows it (below)      // the Cinderfield Brand slows it
   C.log.push({day, t: C.threat}); if (C.log.length > 30) C.log.shift();
+  lastRaidDay(g, C, R, day);
   // at the top of the meter the assault is planned (it waits out any raid already coming and the guild's protection)
   const RD = R.raids; if (C.threat >= CULT_AT.assault && RD && !RD.plan && !RD.live && (g.clock || 0) >= (RD.protectUntil || 0)){
     const r = rng(hashSeed('cultplan', day, R.seed));
@@ -52,14 +68,18 @@ export function cultDay(g){
 }
 /* the cultists who come for the hall: zealots at the guild's level and a little above */
 export function cultParty(g){
-  const r = rng(hashSeed('cultparty', dayNo(g), g.realm.seed)), lv = guildLevel(g), n = 4 + Math.min(2, Math.floor(fixCult(g).assaults/2));
+  const r = rng(hashSeed('cultparty', dayNo(g), g.realm.seed)), lv = guildLevel(g), C0 = fixCult(g), last = lastRaidComing(g) && C0.lastRaid, n = last ? C0.lastRaid.n : 4 + Math.min(2, Math.floor(C0.assaults/2));
   const CLS = ['knight', 'mage', 'knight', 'cleric', 'ranger', 'mage'];
   return {id: 'cult', name: 'The Ashen Cult', banner: {cols: CULT.cols}, alive: true, trip: null, stand: -100, cult: true,
-    heroes: Array.from({length: n}, (_, i) => ({cls: CLS[i], lv: Math.max(1, lv + r.int(0, 2)), name: `${['Zealot', 'Ash-priest', 'Cinder-knight', 'Flame-warden'][i % 4]} ${['Varn', 'Ossk', 'Meleth', 'Dravin', 'Sulla', 'Kael'][r.int(0, 5)]}`}))};
+    heroes: Array.from({length: n}, (_, i) => ({cls: CLS[i % CLS.length], lv: Math.max(1, lv + r.int(0, 2)), name: `${['Zealot', 'Ash-priest', 'Cinder-knight', 'Flame-warden'][i % 4]} ${['Varn', 'Ossk', 'Meleth', 'Dravin', 'Sulla', 'Kael'][r.int(0, 5)]}`}))};
 }
 /* after the assault: the meter falls, and the houses remember who held */
-export function afterAssault(g, won){
+export function afterAssault(g, won, last){
   const C = fixCult(g); C.assaults++; C.last = {day: dayNo(g), won};
+  if (last && C.lastRaid){ C.lastRaid.won = !!won;
+    if (won){ C.broken = dayNo(g); C.threat = 0; for (const k of Object.keys(HOUSES)) addRep(g, k, 30); feed(g, 'The Ashen Cult\'s last raid is broken at the hall, and the Cult with it. Its fires go out for good.', {good: true, col: CULT.cols[1]}); }
+    else { C.lastRaid.breakAt = dayNo(g) + LAST_RAID.after; C.threat = 0; feed(g, 'The Ashen Cult\'s last raid took what it could from the hall. It has nothing left: it will not last the week.', {bad: true, col: CULT.cols[1]}); }
+    return; }
   if (won){ C.held++; C.threat = 35; for (const k of Object.keys(HOUSES)) addRep(g, k, 30); feed(g, 'The Cult\'s assault is broken at the hall. The houses send their thanks; the Cult\'s threat falls to 35.', {good: true, col: CULT.cols[1]}); }
   else { C.threat = 60; feed(g, 'The Cult took what it came for and melted back into the hills. Its threat falls only to 60.', {bad: true, col: CULT.cols[1]}); }
 }

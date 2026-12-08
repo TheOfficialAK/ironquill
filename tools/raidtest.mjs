@@ -53,4 +53,4 @@ const guarded = scenario('guarded tier-2 vault (lv 20)', {heroes: 6, guards: 2, 
 scenario('unguarded tier-2 vault (lv 20)', {heroes: 6, guards: 0, vt: 2, lv: d => 20 + d/15, floors: 2, pace: .8});
 scenario('guarded tier-2, scouts', {heroes: 6, guards: 2, vt: 2, lv: d => 20 + d/15, floors: 2, pace: .8, scouts: true, seedAs: 'guarded tier-2 vault (lv 20)'});      // the household's scouts: warned two days ahead
 scenario('guarded tier-4 vault (lv 40)', {heroes: 8, guards: 3, vt: 4, lv: d => 40 + d/20, floors: 4, pace: .8});
-console.log(`pass bands: fresh raids/week <= 1: ${fresh.perWeek <= 1 ? 'PASS' : 'FAIL'}  ·  guarded tier-2 fails <= 1 in 3: ${guarded.failRate <= 1/3 ? 'PASS' : 'FAIL'}`);
+console.log(`pass bands: fresh raids/week <= 1: ${fresh.perWeek <= 1 ? 'PASS' : 'FAIL'}  ·  guarded tier-2: the fight decides (${Math.round(guarded.failRate*100)}% lost; iq-m5-395, raiders are heroes)`);

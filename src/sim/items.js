@@ -313,11 +313,11 @@ export function gearStats(h){
   return {st, uq, sk, pw, sets};
 }
 /* a starting kit for a hero: common and uncommon pieces around their level */
-export function starterKit(r, cls, level){
+export function starterKit(r, cls, level, rar){
   const k = KIT[cls], g = {};
   for (const slot of SLOTS){
     const want = {slot, kind: slot === 'weapon' ? k.weapon[0] : slot === 'offhand' ? k.offhand[0] : ARMOUR.includes(slot) ? k.armour : slot === 'ring2' ? 'ring' : slot};
-    g[slot] = makeItem(r, level, 0, r.chance(.4) ? 'unc' : 'com', want);
+    g[slot] = makeItem(r, level, 0, rar || (r.chance(.4) ? 'unc' : 'com'), want);      /* (rar: a rival raider's kit, iq-m5-395) */
   }
   return g;
 }

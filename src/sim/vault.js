@@ -359,7 +359,7 @@ function startRaid(g, hr, away){
   // went from "any moment" back to "in 2 h", over and over)
   if (q.trip && q.trip.end > g.clock && !P.held){ P.held = true; P.at = q.trip.end + HOUR; feed(g, `${The(P.name)} raiders are waiting for their party to come home: the raid now comes ${raidWhen(g, P.at)}.`, {bad: true, col: P.cols[0], rival: q.id}); return; }
   R.plan = null;
-  const r = rng(hashSeed('raidstart', hr, q.id, g.realm.seed)), n = P.joint ? 0 : warbandSize(g, q, r);
+  const r = rng(hashSeed('raidstart', hr, q.id, g.realm.seed)), n = P.joint ? 0 : P.last ? q.heroes.length : warbandSize(g, q, r);      /* (the Cult's last raid: everything it has, iq-m5-395) */
   const raiders = P.joint ? jointRaiders(g, P, r) : q.heroes.slice().sort((a, b) => b.lv - a.lv).slice(0, n).map(h => ({cls: h.cls, lv: h.lv, name: h.name}));      /* (every warband of a joint raid, iq-m5-337a) */
   const em = emJoins(g, 'raid');
   if (!P.joint && !q.cult) raiders.push(...raidRetinue(q, raiders, em));      // the raiders' retinue: hired blades who ride with them, more when Alastair holds the gate (AL-RET)
@@ -369,7 +369,7 @@ function startRaid(g, hr, away){
   if (em) inputs.defenders.push(emParty(g));      /* Alastair at the gate, the raiders as they come (iq-m5-364: no counterweight) */
   inputs.home = stretched(inputs.home, inputs.defenders.length + inputs.wardens.length, raiders.length, P.joint ? 1 + P.joint.length : 1);      /* (every raid comes from a scouted plan: met at the gate, sim/run.js turnOut, 14 Nov) */
   const run = resolveRaid(inputs);
-  R.live = {inputs, start: g.clock, end: g.clock + run.result.time + 2, result: run.result, by: q.id, name: q.name, cols: q.banner.cols, read: P.read || null, bells: P.bells || null, seen: P.seen != null ? P.seen : null, allies: P.allies || null, joint: P.joint ? P.joint.map(x => ({id: x.id, name: x.name, cols: x.cols, n: raiders.filter(z => z.guild === x.id).length})) : null, leadN: P.joint ? raiders.filter(z => z.guild === q.id).length : null};
+  R.live = {last: !!P.last, inputs, start: g.clock, end: g.clock + run.result.time + 2, result: run.result, by: q.id, name: q.name, cols: q.banner.cols, read: P.read || null, bells: P.bells || null, seen: P.seen != null ? P.seen : null, allies: P.allies || null, joint: P.joint ? P.joint.map(x => ({id: x.id, name: x.name, cols: x.cols, n: raiders.filter(z => z.guild === x.id).length})) : null, leadN: P.joint ? raiders.filter(z => z.guild === q.id).length : null};
   if (P.joint){ feed(g, `${raidNames(P)} raid the hall together: ${raiders.length} raiders at the gate!`, {bad: true, col: q.banner.cols[0], rival: q.id, replay: g.clock, jraid: true}); }
   else feed(g, q.cult ? `The Ashen Cult assaults the hall: ${raiders.length} zealots at the gate!` : raiders.length > RAID_FORCE.party + 1 && RAID_FORCE.on ? `${q.name} raid the hall in force: ${forceWords(raiders.length, raiders[0] && raiders[0].name)} at the gate!` : `${q.name} raid the hall: ${raiders.length} raiders at the gate!`, {bad: true, col: q.banner.cols[0], rival: q.id, replay: g.clock});      // (replay: the line offers WATCH while the raid is on and WATCH REPLAY after, iq-m5-197)
   // the household never fights: they bar themselves in and are never hurt (sim/household.js)
@@ -465,6 +465,6 @@ export function settleRaid(g){
   // from its inputs and seed exactly as it was fought (sim/run.js newRaid), so the last few are kept with their inputs;
   // the feed's line and the treasure room offer WATCH REPLAY
   R.replays = (R.replays || []).concat([{at: L.start, day: out.day, name: L.name, cols: L.cols, won: res.won, cult: L.by === 'cult', inputs: L.inputs}]).slice(-RAID_REPLAYS);
-  if (L.by === 'cult') afterAssault(g, res.won);
+  if (L.by === 'cult') afterAssault(g, res.won, !!L.last);
   return out;
 }
