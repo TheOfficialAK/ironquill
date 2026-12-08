@@ -699,3 +699,9 @@ Phones: the iPhone 16 Pro and 16 Pro Max screen faults block a deploy.
 - Pending (3 Dec): the wall (sim/wall.js): our guild replies too; every post and reply is written by a named hero of that guild (name and guild tag), never the guild itself; livelier and more frequent posts so the game feels alive. Lines private.
 - Pending (3 Dec): lane standards/banners (view/guildlivery.js, lane banners from livery DECOR) all face the wrong way and the flag cloth looks streaky ("line-y"); face each by its lane, redraw the cloth solid.
 - Pending (3 Dec): the gate lodge is poor: rebuild it closer to the gate, a proper guard lodge; real guards on gate shifts day and night, more hired if needed, night patrols; off-shift guards rest/sit in the lodge by day (not sleeping there at night).
+
+## 8 Dec, 23:00 GMT+8: hero against hero raids, in five jobs
+- Live: iq-m5-395.
+- Branch work-raidheroes: job 1 done (a3eb2889, each rival raider carries f.hero); job 2 (two hero sides in the raid fight) stopped at the usage limit, its edits uncommitted in /home/user/iq-345.
+- Next: finish job 2, then job 3 (both sides' fight plans, the Steward's call home, win rates); deploy only on the user's word; then jobs 4 and 5.
+- Resume at 03:41 GMT+8, 9 Dec.
