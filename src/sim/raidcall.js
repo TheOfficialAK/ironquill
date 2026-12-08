@@ -54,7 +54,7 @@ export function readDefence(g, P, home, guard){
   if (!defenders.length) return {p: 0, n: READ.seeds, defenders};
   const base = {level: guildLevel(g), rank: g.realm.rank, rooms: {...(g.rooms || {})}, hall: hallTre(g), vt: vaultTier(g), defenders, wardens: wardensAt(g, hr), scouted: true,
     rival: {id: q.id, name: q.name, cols: q.banner.cols, cult: !!q.cult}, potions: 4, charter: clone(g.charter || {}), bonds: clone(g.bonds || {}), home: stretched(homeAdvantage(g, q, hr), defenders.length + wardensAt(g, hr).length, most, J ? 1 + (P.joint || []).length : 1)};
-  const top = q.heroes.slice().sort((a, b) => b.lv - a.lv).map(h => ({cls: h.cls, lv: h.lv, name: h.name}));
+  const top = q.heroes.slice().sort((a, b) => b.lv - a.lv).map(h => ({cls: h.cls, lv: h.lv, name: h.name, rank: q.rank}));
   let held = 0;
   for (let k = 0; k < READ.seeds; k++){ const n = J ? Math.max(RAID_TUNE.min, most - (k % 2)) : Math.max(Math.min(q.heroes.length, RAID_TUNE.min), most - (k % 2));
     const run = resolveRaid(clone(Object.assign({}, base, {seed: hashSeed('raidread', q.id, P.at | 0, k) >>> 0, raiders: (J || top).slice(0, n)})));

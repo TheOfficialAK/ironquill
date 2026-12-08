@@ -214,7 +214,7 @@ export const raidNames = P => { const N = raidGuilds(P).map(x => x.name); return
 export function jointRaiders(g, P, r){ const L = (g.realm.rivals || {}).list || [], out = [];
   for (const x of raidGuilds(P)){ const q = L.find(z => z.id === x.id); if (!q || !q.alive || q.heroes.length < 3) continue;
     const k = Math.min(q.heroes.length, Math.max(JOINT_RAID.each[0], Math.min(JOINT_RAID.each[1], warbandSize(g, q, r) - 1)));
-    for (const h of q.heroes.slice().sort((a, b) => b.lv - a.lv).slice(0, k)) out.push({cls: h.cls, lv: h.lv, name: h.name, guild: q.id}); }
+    for (const h of q.heroes.slice().sort((a, b) => b.lv - a.lv).slice(0, k)) out.push({cls: h.cls, lv: h.lv, name: h.name, guild: q.id, rank: q.rank}); }
   return out.slice(0, JOINT_RAID.total); }
 /* the raids kept to be watched again, newest last, and one of them by its start (iq-m5-136) */
 export const RAID_REPLAYS = 3;
@@ -360,9 +360,9 @@ function startRaid(g, hr, away){
   if (q.trip && q.trip.end > g.clock && !P.held){ P.held = true; P.at = q.trip.end + HOUR; feed(g, `${The(P.name)} raiders are waiting for their party to come home: the raid now comes ${raidWhen(g, P.at)}.`, {bad: true, col: P.cols[0], rival: q.id}); return; }
   R.plan = null;
   const r = rng(hashSeed('raidstart', hr, q.id, g.realm.seed)), n = P.joint ? 0 : P.last ? q.heroes.length : warbandSize(g, q, r);      /* (the Cult's last raid: everything it has, iq-m5-395) */
-  const raiders = P.joint ? jointRaiders(g, P, r) : q.heroes.slice().sort((a, b) => b.lv - a.lv).slice(0, n).map(h => ({cls: h.cls, lv: h.lv, name: h.name}));      /* (every warband of a joint raid, iq-m5-337a) */
+  const raiders = P.joint ? jointRaiders(g, P, r) : q.heroes.slice().sort((a, b) => b.lv - a.lv).slice(0, n).map(h => ({cls: h.cls, lv: h.lv, name: h.name, rank: q.rank}));      /* (every warband of a joint raid, iq-m5-337a) */
   const em = emJoins(g, 'raid');
-  if (!P.joint && !q.cult) raiders.push(...raidRetinue(q, raiders, em));      // the raiders' retinue: hired blades who ride with them, more when Alastair holds the gate (AL-RET)
+  if (!P.joint && !q.cult) raiders.push(...raidRetinue(q, raiders, em).map(x => Object.assign({rank: q.rank}, x)));      // the raiders' retinue: hired blades who ride with them, more when Alastair holds the gate (AL-RET)
   const inputs = {seed: hashSeed('raid', q.id, g.clock | 0), level: guildLevel(g), rank: g.realm.rank, rooms: {...(g.rooms || {})}, hall: hallTre(g), vt: vaultTier(g), defenders: raidDefenders(g, hr % 24, away, raiders.length).concat(guestDefenders(g), (P.allies || []).flatMap(A => A.heroes)), wardens: [], raiders,
     rival: Object.assign({id: q.id, name: q.name, cols: q.banner.cols, cult: !!q.cult}, P.joint ? {joint: P.joint.map(x => ({id: x.id, name: x.name, cols: x.cols}))} : {}), scouted: true, potions: 4, charter: clone(g.charter || {}), bonds: clone(g.bonds || {}), home: homeAdvantage(g, q, hr % 24)};
   inputs.wardens = globalThis.__IQ_NOWARD ? [] : wardensAt(g, hr % 24, !inputs.defenders.length);

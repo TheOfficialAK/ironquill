@@ -8,7 +8,7 @@ import * as NF from './numfmt.js';
 import { moveGems, takeGems } from './gemkeep.js';
 import { DOWN, BRANN, isEmber, linedOf } from './phoenixdown.js';      // the phoenix's down (iq-m5-353)      // gems never lost (iq-m5-353)
 import { MURMURS, talkFault } from './awake.js';      // who is awake, and talk that knows it (iq-m5-144)
-import { loadout, fightSkills, passivesOf, skillOf, rankMul } from './skills.js';
+import { loadout, fightSkills, passivesOf, skillOf, rankMul, slotsFor } from './skills.js';
 import { rng, hashSeed } from './rng.js';
 import { planPatrols, patrolStep, patrolAlerts, PATROL_TALK } from './patrol.js';
 import { generateFloor, T, GRAND, NORTH } from './dungeon.js';
@@ -23,7 +23,7 @@ import { note, chooseTalk, cutLine, resumeLine, talkBond, voiceLine, freshLine, 
 import { hookNote } from './talknote.js';      // the dungeon's moments told to the talk hook (TK3, iq-m5-307; talk only)
 import { FRIEND_SAY } from './friendtalk.js';
 import { tacTalk, tacLine, TAC_TALK_GAP } from './battlecalls.js';      // the plan's moments in the heroes' own voices (iq-m5-225)
-import { powerAt, levelFactor, capRarity, GRADES, XPW, xpUnit, xpShare, xpNeed, MAX_LV, numScale, SPRAWL_BOSS, GRAND_BOSS, XP_OUT } from './realm.js';
+import { powerAt, levelFactor, capRarity, GRADES, XPW, xpUnit, xpShare, xpNeed, MAX_LV, numScale, SPRAWL_BOSS, GRAND_BOSS, XP_OUT, gradeTop } from './realm.js';
 import { PERKS as LV_PERKS, pickPerk } from './people.js';
 import { MARKS, marksOf } from './ascension.js';
 /* level perks and Ascension's marks (half perks, R9), read alike */
@@ -34,7 +34,7 @@ import { ROLEBODY, statsFor, layersFor, monKey, champName, ELEMENT, AFFIX, FAMIL
 import { isOpenAir } from './settings.js';      // (the forest spirits' sun, iq-m5-081)
 import { rollGem, gemName } from './forge.js';
 import { heatRun, HEAT_HOOKS, heatInfo } from './heat.js';
-import { checkBonus, strengthK } from './herostats.js';      // hero stats (M6.6)
+import { checkBonus, strengthK, statsOf } from './herostats.js';      // hero stats (M6.6)
 import { HEAT_LOG, HEAT_T } from './heattalk.js';      // the chronicle's Heat lines (iq-m5-203)
 import { POWERS, PWR, powerFit, ROLL_PAGE, rollPages } from './powers.js';      // legendary and ancestral powers (iq-m5-199)
 import { ladderInit, ladderPre, ladderFloor, ladderTick, ladderBusy, eliteAura, hitK, thornsBack, ladderMark, ladderHeal, ladderDown, ladderLtDown, twistBegin, twistDone, ladderResult } from './delve.js';      // the unlock ladder in the dungeon (iq-m5-077)
@@ -70,7 +70,7 @@ import { dropPiece } from './sets.js';
 import { mwSwap, namedPiece } from './renownplay.js';      /* named epics and masterworks (iq-m5-353) */
 import { armDeal, armTake, armKill, armStep, armSnap, armCast, armTrap, armMolten, armCrit, huntFury } from './armouryfx.js';      /* the new set powers' own mechanics (iq-m5-353, the Armoury Plan's G10, G11, G16, G17) */
 import { PT, ours, crowdOf, allyWeight, moreOf, allyCut, tagColOf, wingAt, wingLead } from './parties.js';      /* parties together in one dungeon (iq-m5-330b) */
-import { formStats, formAny, FORM_RAID, formChronicle } from './pathforms.js';
+import { formStats, formAny, formOf, FORM_RAID, formChronicle } from './pathforms.js';
 import { packFor, noteUse, BREAD, ROPE_ANTI } from './itemuse.js';      /* items made to matter: the packs by the dungeon's length, each use kept and seen (iq-m5-333) */
 import { EMB, EM_SKILLS, EM_TALK, emGear } from './emeritus.js';      // Alastair in battle (1 Dec)
 import { fmTick, fmSave, fmDealt, fmCrit, fmDowned, fmRead, FM_SAY, FM_ANSWER, fmFoeX, FM_FOE } from './founders.js';      // the founders' moments (1 Dec)
@@ -3944,9 +3944,13 @@ const RAIDER = {knight: 'r_knight', ranger: 'r_ranger', mage: 'r_mage', cleric: 
 /* a rival guild's raider is one of its heroes (iq-m5-395, the user: "heroes vs heroes ... simply a numbers game"): a
    calling and its path, the guild's level, kit rolled from the game's own loot at the grades its level reaches (items.js lootKit), and the fight's
    own numbers for a hero (heroFight: health, armour, a blow and its pace, healing), played by the raider's moves */
-function raiderHero(q, r){ const H = {cls: q.cls, lv: q.lv || 1, traits: [], gear: q.gear || lootKit(r, q.cls, q.lv || 1, Math.max(1, Math.min(8, 1 + Math.floor((q.lv || 1)/12))), capRarity)};
+/* a whole hero (iq-m5-396, job 1 of hero against hero raids): path, form, stats, slots and passives the Steward's way, kept as
+   f.hero for what comes next; the kit's grade the raiding guild's rank's (q.rank), else the old guess by level */
+function raiderHero(q, r){ const gr = q.rank ? gradeTop(q.rank) : Math.max(1, Math.min(8, 1 + Math.floor((q.lv || 1)/12)));
+  const H = {name: q.name, cls: q.cls, lv: q.lv || 1, traits: [], gear: q.gear || lootKit(r, q.cls, q.lv || 1, gr, capRarity)};
   H.sub = (q.lv || 1) >= 10 ? stewardSub(H) : null; const F = heroFight(H), c = CLASSES[q.cls] || CLASSES.knight, per = F.dps*F.period;
-  return {gear: H.gear, sub: H.sub, k: Object.assign({}, FOES[RAIDER[q.cls] || 'r_knight'], {hp: Math.round(F.hp), dmg: [per*.85, per*1.15], rate: F.period, armour: F.arm, range: c.range,
+  H.form = formOf(H); H.stats = statsOf(H); H.slots = slotsFor(H); H.loadout = loadout(H).map(z => z.id); H.passives = passivesOf(H).map(z => z.id);      /* (after the rating: the fight reads only gear, path and level, as before) */
+  return {hero: H, gear: H.gear, sub: H.sub, k: Object.assign({}, FOES[RAIDER[q.cls] || 'r_knight'], {hp: Math.round(F.hp), dmg: [per*.85, per*1.15], rate: F.period, armour: F.arm, range: c.range,
     heal: c.heal ? c.heal.map(v => v*F.hps*c.healRate*2/(c.heal[0] + c.heal[1])) : FOES[RAIDER[q.cls] || 'r_knight'].heal, healRate: c.healRate || FOES[RAIDER[q.cls] || 'r_knight'].healRate})}; }
 export const HOME = 1.2, WARY = .88, WARD_FALL = .16, WARD_FLOOR = .1;      // (the Steward's party falls back at a sixth of its health, never below a tenth)
 /* a defender's home advantage now: the raid's shared figure (vault.js homeAdvantage), plus their own: a guard knows the
@@ -4010,7 +4014,7 @@ export function newRaid(o){
   (o.raiders || []).forEach((q, i) => {
     let sx = [GX + .5 + (i % GW), ey + .5 - Math.floor(i / GW)*.9]; { const c = Math.floor(sx[0]), rr = Math.floor(sx[1]); if (rr < 0 || rr >= d.H || c < 0 || c >= d.W || d.tiles[rr*d.W + c] !== T.FLOOR || d.block[rr*d.W + c]) sx = [ex + .5 + (i % 2), ey + .5 - Math.floor(i / 2)*.9]; }
     const kind = RAIDER[q.cls] || 'r_knight', hk = !q.ours && !(o.rival && o.rival.cult) ? raiderHero(q, rng(hashSeed(seed, 'raider', i))) : null, k = hk ? hk.k : FOES[kind], sc = (hk ? 1 : levelFactor(q.lv, run.level)) * (o.tune || 1) * (q.k || 1) * (q.ltK || 1) * (!q.k && !(o.rival && o.rival.cult) && formAny(q, q.name || i) ? FORM_RAID : 1);      /* (a raider past 40 in their path's higher form, iq-m5-319; our warband's own by their gear, q.k) */      // (q.k: our warband's heroes by their gear, iq-m5-276)
-    const f = {id: run.nextId++, team: 1, kind, name: q.name || k.name, sprite: null, cls: q.cls, gear: hk ? hk.gear : q.gear || starterKit(rng(hashSeed(seed, 'raider', i)), q.cls, q.lv), lv: q.lv, sub: hk ? hk.sub : null, ours: !!q.ours, sell: !!q.sell, raidKit: true, k: hk ? k : undefined,
+    const f = {id: run.nextId++, team: 1, kind, name: q.name || k.name, sprite: null, cls: q.cls, gear: hk ? hk.gear : q.gear || starterKit(rng(hashSeed(seed, 'raider', i)), q.cls, q.lv), lv: q.lv, sub: hk ? hk.sub : null, hero: hk ? hk.hero : null, ours: !!q.ours, sell: !!q.sell, raidKit: true, k: hk ? k : undefined,
       x: sx[0], y: sx[1], px: 0, py: 0, room: -1, hp: Math.round(k.hp*sc), maxHp: Math.round(k.hp*sc), scale: sc, cd: r.range(0, 1), cd2: 2,
       alive: true, aware: true, facing: -1, boss: false, elite: true, lt: !!q.lt, path: null, pathT: 0, anim: {atk: 0, hit: 0, cast: 0, walk: 0}, target: null, taunt: 0,
       phase: 'in', loot: 0, carry: false, maze: null, banner: o.rival && o.rival.cols, doorHp: q.k ? Math.round(k.hp*levelFactor(q.lv, run.level)*(o.tune || 1)) : 0};
