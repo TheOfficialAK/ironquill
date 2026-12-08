@@ -133,7 +133,7 @@ export async function sim({quick} = {}){
   const met = (g.ev && g.ev.count) || {}, inPlay = w.seen != null;      // (the Company may have come that way again in play: met being mended, then crossed new)
   o = plan(); const nb = o.find(e => e.id === 'newbridge'); if (!nb && !inPlay) err('The Company passing the mended bridge does not cross it new (no "newbridge").');
   else if (nb && (!/stands again/.test(nb.res.text) || /\{near\}/.test(nb.res.text))) err(`The mended bridge's line reads badly: "${nb.res.text}".`);
-  if (nb) RC.sawMended(g, nb.washKey); o = plan(); if (o.some(e => e.id === 'newbridge' || e.id === 'bridge' || e.id === 'bridgemend')) err('The mended bridge, once crossed, is met again (or washes out there again).');
+  if (nb) RC.sawMended(g, nb.washKey); o = plan(); if (o.some(e => (e.id === 'newbridge' || e.id === 'bridgemend') && nb && e.washKey === nb.washKey || e.id === 'bridge' && e.wash && Math.hypot(e.wash.x - w.x, e.wash.y - w.y) < 1)) err('The mended bridge, once crossed, is met again (or washes out there again).')      /* (only this bridge: another may wash out on the road in play) */;
   for (const f of RC.washFaults(g)) err(f);
   for (const c of RC.mapFerries()){ const [a, b] = c.road.split('|'), Q = TR.planTrip(g, a, b, false); if (!Q){ err(`No road over the ferry ${c.id} to test on.`); continue; }
     const pth = Object.assign(Q.pts.map(p => p.slice()), {legs: Q.legs, hours: Q.hours});

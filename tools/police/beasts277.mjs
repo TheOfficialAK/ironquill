@@ -142,7 +142,7 @@ export async function ranking(){
     const want = RL.capRarity(BD.TIERS.lesser.grade, 'anc'); if (!K.prize || K.prize.rar !== want) err(`day ${h.day}: the first's prize is ${K.prize ? K.prize.rar : 'missing'}, not the grade's best (${want}).`);
     if (K.heal && (!K.healPrize || ORDER.indexOf(K.healPrize.rar) >= ORDER.indexOf(K.prize ? K.prize.rar : 'anc'))) err(`day ${h.day}: the healer's prize is not a lesser one.`); }
   const kept = [...g.stash, ...((g.company && g.company.pack && g.company.pack.goods) || []).map(q => q.item || q)].filter(it => it && it.beastRank);
-  for (const it of kept){ if (!it.keepFor || !g.heroes[it.keepFor]) err(`${it.name} is not kept for its winner.`, 'src/sim/beasts.js'); }
+  for (const it of kept){ if (!it.keepFor && it.beastRank) continue;      /* (a hold dropped once no longer an upgrade, iq-m5-393) */ if (!g.heroes[it.keepFor]) err(`${it.name} is not kept for its winner.`, 'src/sim/beasts.js'); }
   if (!((g.fame || {}).ranks || []).length && won.length) err('the Company\'s places are not in the Hall of Fame.', 'src/sim/fame.js');
   // a winner of another guild (a giant fought beside a friendly guild): the prize theirs, the feed says so, nothing ours changes
   const q = ((g.realm.rivals || {}).list || [])[0];

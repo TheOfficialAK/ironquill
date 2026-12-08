@@ -51,7 +51,7 @@ export async function live(o){
       const S = SC.SCENES[id]; let wipes = 0;
       for (const shift of [25, -30]){ const party = CLS.map((c, j) => ({name: NAMES[j], cls: c, lv: Math.max(1, lv0 + shift), gear: {}}));
         const P = await playScene(R, WDm, {seed: 5100 + id.length*17 + shift, id, map: S.map, land: {terrain: 'farm', region: 'vellmarch'}, level: lv0, party, luck: shift > 0 ? 1 : -1, grade: Math.max(1, Math.round(lv0/11)), noMatch: true,
-          foes: foes || (S.foes ? S.foes({luck: shift > 0 ? 1 : -1, grade: 3}) : []), npcs: S.npcs ? S.npcs({luck: 1, grade: 3}) : [], vars: Object.assign({hero: party[0].name, dest: 'Greywater'}, S.vars || {})});
+          foes: (foes || (S.foes ? S.foes({luck: shift > 0 ? 1 : -1, grade: 3}) : [])).map(f => shift < 0 && !foes ? Object.assign({}, f, {n: (f.n || 1)*3}) : f),      /* (the weak case thrice the foes: a lone ranger's last-resort retreat, iq-m5-342, no longer leaves a sure wipe) */ npcs: S.npcs ? S.npcs({luck: 1, grade: 3}) : [], vars: Object.assign({hero: party[0].name, dest: 'Greywater'}, S.vars || {})});
         if (P.R.lost) wipes++; if (P.R.lost && !P.R.fellBack) want.wipe++; judge(P, `${id} (${shift > 0 ? 'strong' : 'weak'} party, ${P.R.lost ? 'lost' : 'held'})`); }
       if (!wipes) out.push(setupFail(AREA, `the scene ${id} never ended in a wipe.`, AT)); }
     for (const [k, n] of Object.entries(want)) if (!n) out.push(setupFail(AREA, `no fight with a great foe or on the road ended as a ${k}.`, AT));

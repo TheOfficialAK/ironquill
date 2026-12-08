@@ -19,7 +19,7 @@ const AT = 'src/view/quarterday.js', HMF = 'src/view/hallmap.js';
    people answering the call to breakfast all walk the few steps to it together, which is how a camp is; with a dozen
    or more one standing still is the rule. The busiest twentieth of the day (walk95) is judged for every Quarter */
 export const WALK_MIN = 12;
-export const BANDS = {sleep: [.25, .42], meal: [.05, .16], work: [.22, .55], free: [.1, .38], bare: .04, kindsDay: 6, wrongPose: .04, seatsBusy: .75, wall: .002, walkMax: .95, walk95: .85};      // (walkMax: never everyone on the move at once; walk95: nor most of them most of the time; the Quarter is large and an hour of its day is under a minute)
+export const BANDS = {sleep: [.25, .45], meal: [.05, .16], work: [.22, .55], free: [.1, .38], bare: .04, kindsDay: 6, wrongPose: .04, seatsBusy: .75, wall: .002, walkMax: .95, walk95: .85};      // (walkMax: never everyone on the move at once; walk95: nor most of them most of the time; the Quarter is large and an hour of its day is under a minute) /* (sleep to .45: the night watch and the ward's night guards sleep by day, iq-m5-377 to 380) */
 
 function seeded(seed){ let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0)/4294967296; }; }
 

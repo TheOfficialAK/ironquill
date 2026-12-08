@@ -78,7 +78,7 @@ export async function sim(cheat){
       if ((g.realm.loans || []).some(q => q.kind === 'tourney')) err('A hero of the tourney never came home.'); } }
   // raiders in force
   { const g = await guild('B'), rr = rng(1), keep0 = V.RAID_FORCE.keep; if (cheat === 'force') V.RAID_FORCE.keep = 0;
-    try { for (const [n, lo, hi] of [[5, 3, 5], [12, 4, 8], [30, 7, 12], [60, 15, 16], [100, 15, 16]]){ const q = {heroes: Array.from({length: n}, () => ({cls: 'knight', lv: 20}))};
+    try { for (const [n, lo, hi] of [[5, 3, 5], [12, 4, 8], [30, 15, 16], [60, 31, 32], [100, 51, 52]]      /* (no ceiling, iq-m5-362) */){ const q = {heroes: Array.from({length: n}, () => ({cls: 'knight', lv: 20}))};
         let k = 0; for (let i = 0; i < 6; i++){ k = V.warbandSize(g, q, rr); if (k < lo || k > hi) err(`A guild of ${n} sent ${k} raiders (expected ${lo} to ${hi}).`); if (n >= 8 && k > Math.floor(n*(1 - keep0))) err(`A guild of ${n} sent ${k}, more than its roll can spare.`); } }
       const cult = {cult: true, heroes: Array.from({length: 40}, () => ({cls: 'knight', lv: 20}))}; if (V.warbandSize(g, cult, rng(2)) > V.RAID_TUNE.max) err('The Cult\'s assault grew past its own size.');
       if (V.bellFor(14) < 14) err('Fewer answer the bell than ride at the gate.'); } finally { V.RAID_FORCE.keep = keep0; } }
