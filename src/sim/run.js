@@ -3999,7 +3999,7 @@ export function newRaid(o){
       hp: c.hp, maxHp: c.hp, mult: 1, cd: 0, cd2: 0, cd3: 0, alive: true, downed: false, dead: false, facing: 1, path: null, pathT: 0,
       anim: {atk: 0, hit: 0, cast: 0, walk: 0, work: 0}, target: null, kills: 0, act: null, traits: p.traits || [],
       gear: kitFor({guild: {heroes: {[p.name]: {gear: p.gear}}}}, p, gr, p.lv || run.level), acumen: p.acumen || .6, baseAcumen: p.acumen || .6,
-      bashCD: 0, pinCD: 0, burstCD: 0, cleanseCD: 0, wardCD: 0, ward: 0, wardT: 0, rot: null, caged: 0, dodge: null, post: p.post, room: p.room, ambush: true, fol: {phase: 0, rate: .5, side: 1, spd: 1, look: 0, gap: 0}};
+      bashCD: 0, pinCD: 0, burstCD: 0, cleanseCD: 0, wardCD: 0, ward: 0, wardT: 0, rot: null, caged: 0, dodge: null, post: p.post, room: p.room, ambush: true, loadout: p.loadout, books: p.books, lessons: p.lessons, rare: p.rare, fol: {phase: 0, rate: .5, side: 1, spd: 1, look: 0, gap: 0}};
     if (o.look && o.look.house) houseKit(h, o.look.house);      // another guild's people in its house kit and cloak (iq-m5-276; look only)
     h.buffs = h.buffs || []; h.dots = h.dots || []; if (p.emeritus) emDress(run, h, p);      // Alastair at the gate (sim/emeritus.js)
     h.mood = p.mood != null ? p.mood : restingMood(h); refresh(run, h); h.hp = h.maxHp;

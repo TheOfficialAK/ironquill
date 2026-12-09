@@ -337,7 +337,7 @@ export function raidDefenders(g, hour, away, against){
   return home.filter(([n]) => keepOrder.has(n)).map(([n, h]) => {
     const post = sh.post.includes(n) ? 'guard' : sh.sleep.includes(n) || night ? 'sleep' : 'home';
     const room = post === 'sleep' ? (built('barracks') ? 'barracks' : 'great') : h.duty === 'train' && built('yard') ? 'yard' : h.duty === 'build' && P ? P.room : h.duty === 'rest' && built('tavern') ? 'tavern' : 'great';
-    return {name: n, cls: h.cls, lv: h.lv || 1, xp: h.xp || 0, perks: (h.perks || []).slice(), acumen: h.acumen, traits: h.traits || [], mood: h.mood || 0, gear: clone(h.gear || {}), post, room};
+    return {name: n, cls: h.cls, lv: h.lv || 1, xp: h.xp || 0, perks: (h.perks || []).slice(), acumen: h.acumen, traits: h.traits || [], mood: h.mood || 0, gear: clone(h.gear || {}), post, room, sub: h.sub || null, ...clone({loadout: h.loadout, books: h.books, lessons: h.lessons, rare: h.rare})};      /* (their path and skills, as the raiders carry theirs: hero against hero, job 3) */
   });
 }
 /* the Treasury's buildings in the Guild Quarter as the raid finds them (round 6, the user: "raids show the wings and
