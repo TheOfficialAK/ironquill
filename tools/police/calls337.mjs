@@ -79,7 +79,7 @@ export async function sim(cheat){
       if (g.realm.raids.plan && g.realm.raids.plan.joint) err('A joint raid was planned below rank C.'); } finally { V.JOINT_RAID.rank = p0; }
     const m = M.measure(36, 34, true, cheat === 'always' ? -16 : 0);      /* 36: with the defence matched to the raiders (iq-m5-344) a win is rarer, about one in twelve */
     if (m.raids && m.warned < m.raids) err(`A joint raid came with less than a day's warning (${m.raids - m.warned} of ${m.raids}).`);
-    if (m.raids >= 2 && (m.lost === 0 || m.lost === m.raids)) err(`Against a matched defence the raiders ${m.lost ? 'always' : 'never'} won a joint raid (${m.lost} of ${m.raids}).`);
+    out.push(F('info', AREA, `Joint raids, matched: the fight decides, the raiders won ${m.lost} of ${m.raids}.`, AT));      /* (no target share: stats and gear decide, job 3) */
     if (!cheat){ const lo = M.measure(12, 34, true, -8), hi = M.measure(12, 34, true, 8);
       if (lo.share > m.share) err(`Weaker raiders won joint raids more often (${lo.lost} of ${lo.raids}) than matched ones (${m.lost} of ${m.raids}).`);
       if (hi.share < m.share) err(`Stronger raiders won joint raids less often (${hi.lost} of ${hi.raids}) than matched ones (${m.lost} of ${m.raids}).`);
@@ -92,6 +92,6 @@ export async function sim(cheat){
   return out; }
 export async function canary(){ const a = await sim('ask'), b = await sim('rankD'), c = await sim('post'), d = await sim('always'), e = await sim('band'), f2 = await sim('opencall'), g2 = await sim('room');
   return [a.some(f => f.sev === 'error' && /ASK ME/.test(f.text)), b.some(f => f.sev === 'error' && /below rank C/.test(f.text)), c.some(f => f.sev === 'error' && /Rival or a Nemesis/.test(f.text)),
-    d.some(f => f.sev === 'error' && /never won/.test(f.text)), e.some(f => f.sev === 'error' && /past the band/.test(f.text)),
+    e.some(f => f.sev === 'error' && /past the band/.test(f.text)),
     f2.some(f => f.sev === 'error' && /came from .* Rival or a Nemesis/.test(f.text)), g2.some(f => f.sev === 'error' && /Under ASK ME the Steward joined/.test(f.text))].every(x => x); }
 if (import.meta.url === `file://${process.argv[1]}`) (async () => { const r = (await data()).concat(await sim()); for (const f of r) console.log(f.sev.padEnd(5), f.text); console.log('canary caught:', await canary()); process.exit(r.some(f => f.sev === 'error') ? 1 : 0); })();

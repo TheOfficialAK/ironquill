@@ -8,7 +8,8 @@ import { newGuild } from '../src/sim/guild.js';
 import { freshRivals } from '../src/sim/rivals.js';
 import { raidHour, fixVault, JOINT_RAID, jointRaidHour } from '../src/sim/vault.js';
 import { HOUR, powerAt } from '../src/sim/realm.js';
-import { starterKit, makeItem } from '../src/sim/items.js';
+import { lootKit, makeItem } from '../src/sim/items.js';
+import { gradeTop, capRarity } from '../src/sim/realm.js';
 import { rng, hashSeed } from '../src/sim/rng.js';
 
 const SEEDS = +(process.argv[2] || 24), LV = +(process.argv[3] || 34), OFF = +(process.argv[4] || 0);
@@ -19,9 +20,9 @@ export function measure(seeds, lv, quiet, off){ off = off || 0;
     const g = newGuild(); g.realm.seed = hashSeed('jr337', s) >>> 0; g.realm.rank = 'C'; g.realm.renown = 16000; freshRivals(g.realm); fixVault(g);
     const r = rng(hashSeed('jr337g', s));
     for (let i = Object.keys(g.heroes).length; i < 12; i++) g.heroes['Hero ' + i] = {cls: CLS[i % CLS.length], lv, xp: 0, perks: [], acumen: .6, traits: ['brave'], gear: {}, mood: 0, duty: i < 6 ? 'guard' : 'train'};
-    const away = Object.keys(g.heroes).filter((n, i) => i < 4 || i >= 8);      // the Company out, and a squad: eight at home, two on guard
+    const away = Object.keys(g.heroes).filter((n, i) => i < 4);      // the Company out: eight at home, two on guard
     Object.keys(g.heroes).forEach((n, i) => { if (i >= 4 && i < 8) g.heroes[n].duty = i < 6 ? 'guard' : 'train'; });
-    for (const h of Object.values(g.heroes)){ h.lv = lv; h.gear = starterKit(r, h.cls, lv); }
+    for (const h of Object.values(g.heroes)){ h.lv = lv; h.gear = lootKit(r, h.cls, lv, gradeTop(g.realm.rank), capRarity);      /* (kit as the raiders roll theirs, job 3) */ }
     Object.assign(g.rooms, {vault: 3, barracks: 3, yard: 2, infirmary: 1}); g.gold = Math.round(40000*powerAt(lv)/720);
     for (let k = 0; k < 8; k++) g.stash.push(Object.assign(makeItem(r, lv, 0, 'rar'), {uid: 'jr' + s + k}));
     const L = g.realm.rivals.list.filter(q => q.alive && !q.cult).slice(0, 3);

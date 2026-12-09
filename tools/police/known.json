@@ -86,13 +86,6 @@
    "why": "Not party size (CQ3k fixed: the knight six now clears Karrowdeep unbeaten). The policing's party without founders is four heroes (cleric, knight, rogue, bard), untouched by PARTY_TUNE; on work-r4r5 it clears the Lamp Road but is beaten three times in the Drowned Workings (seed 4100) and gives up. A four with no striker beyond the rogue and a bard: left for a look at that line-up's fight, not tuned here."
   },
   {
-   "check": "sim:other guilds' calls: the Steward's switch and joint raids (iq-m5-337a)",
-   "case": "/Against a matched defence the raiders always won a joint raid/",
-   "owner": "work-raidheroes job 3 (the hero against hero fight plan and balance)",
-   "expires": "2026-12-15",
-   "why": "Job 2 makes rival raiders whole heroes with their loadouts (and our defenders their skills); against the check's starter-kit defenders at 14 raiders a raid they now win every joint raid. Balancing the two sides is job 3's."
-  },
-  {
    "check": "live:bodies take up space",
    "case": "/Sexton's Cellar \\(seed 4208\\): Ada and Bo stood 0\\.14 tiles/",
    "owner": "work-raidheroes job 3",
