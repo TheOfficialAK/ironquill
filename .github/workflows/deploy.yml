@@ -8,6 +8,8 @@
 # It runs only when started on purpose, never on a push to a branch:
 #   - by hand: GitHub, Actions, "Deploy to Firebase", Run workflow (pick the branch or tag to deploy; main by default);
 #   - or by pushing a tag named deploy/<version>, e.g. deploy/iq-m5-397, on the commit to deploy.
+# To run every check on GitHub without deploying: untick "deploy" when running it by hand, or push a tag named
+# checks/<anything>, e.g. checks/iq-m5-397.
 # Deploy only when Alastair says so.
 #
 # The full tier runs about 7 hours of checks in all (iq-m5-330: 23,400 s under three workers, and more checks since),
@@ -25,9 +27,14 @@ on:
         description: Branch, tag or commit to check and deploy
         required: true
         default: main
+      deploy:
+        description: Deploy once every check passes (untick to run the checks only)
+        type: boolean
+        default: true
   push:
     tags:
       - 'deploy/*'
+      - 'checks/*'
 
 concurrency:
   group: firebase-deploy
@@ -125,6 +132,7 @@ jobs:
   deploy:
     name: Deploy to Firebase
     needs: [checks, canary]
+    if: (github.event_name == 'workflow_dispatch' && inputs.deploy) || startsWith(github.ref, 'refs/tags/deploy/')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
