@@ -29,7 +29,7 @@ import { cachedNight, cachedEmber, shadeOf } from './buildart.js';
 import { SHADE, SUN, contactBlob, blurA, fillPoly, hull, shadeCanvas } from '../gfx/shade.js';
 import { wallArt, standArt, drawArt, standSlots, trophyFrame } from './trophy3d.js';      // trophies modelled in the room's own angle (iq-m5-337b)
 import { drawPyreBrazier, drawMount, drawStanding, drawGreatMount, drawShelf, drawPlaque, drawMountMd, drawPlaqueTrophy, drawRail, drawCase, drawTierStand, drawGateArch, drawJaw, CASE_SLOTS, STAND_SLOTS, drawShardCase, SHARD_SLOTS } from './trophyart.js';
-import { foeIngest, drawFoeFx, drawDanger, dangerRim, foeShield, foeOnHero, phoenixState, FOE_FX } from './foefx.js';
+import { foeIngest, drawFoeFx, drawDanger, dangerRim, foeShield, foeOnHero, phoenixState, FOE_FX, THEIRS } from './foefx.js';
 import { towerDanger, towerAbove, towerIngest, drawTowerFx, drawAshRise } from './towerfx.js';      // the Unending's band hazards (R10 U4)
 import { affixIngest, drawAffixFx, drawAffixMarks } from './affixfx.js';
 import { emLayers, drawJasmine, drawJovane } from './emeritusart.js';      // Alastair, Master Emeritus, and his family (iq-m5-321)
@@ -147,13 +147,20 @@ export function heroLayers(h){
    calling's blackened plate, harness, jerkin or robe, and a sallet or a hood with the face wrapped (hair and beard hidden
    under it); front and back alike through view/backs.js. Our warband and every rival's raiders wear it. View only */
 export function raidLayers(h){
-  const base = gearLayers(h), key = base.join('|') + '#raid'; if (h._rk === key) return h._rkL;
+  const base = gearLayers(h), sash = guildSash(h.banner), key = base.join('|') + '#raid' + (sash ? sash.join('') : ''); if (h._rk === key) return h._rkL;
   const cls = h.cls, body = 'ha_raid_' + cls, head = 'hh_raid_' + cls;
   if (!META[body] || !META[head]) return base;
-  const L = ['hc_raid'].concat(base.filter(n => !/^(hc_|hr_|hd_|hh_|hp_)/.test(n)));
-  const at = L.findIndex(n => /^(hw_|ho_)/.test(n)); L.splice(at < 0 ? L.length : at, 0, body, head);
-  L.build = base.build; L.fit = base.fit; L.fitCol = base.fitCol; h._rk = key; h._rkL = L; return L;
+  const keep = base.filter(n => !/^(hc_|hr_|hd_|hh_|hp_)/.test(n)), form = keep.filter(n => /^pf_/.test(n));      /* a path form's own look stays over the dark kit (job 5) */
+  const L = ['hc_raid'].concat(keep.filter(n => !/^pf_/.test(n)));
+  const at = L.findIndex(n => /^(hw_|ho_)/.test(n)); L.splice(at < 0 ? L.length : at, 0, body, ...form.filter(n => !/_top$/.test(n)), head, ...form.filter(n => /_top$/.test(n)));
+  L.build = base.build; L.fit = base.fit; L.fitCol = base.fitCol;
+  if (sash){ L.fit = (base.fit || []).concat('guild'); L.fitCol = Object.assign({}, base.fitCol, {guild: sash}); }      /* the raiders' guild colours across the dark kit (view/rig.js fitTrim) */
+  h._rk = key; h._rkL = L; return L;
 }
+/* a guild's colours (field, metal) as a sash's three tones for fitTrim: the metal in the checker, the field, the field's edge darker */
+const hex6 = c => typeof c !== 'string' ? null : /^#[0-9a-f]{6}$/i.test(c) ? c : /^#[0-9a-f]{3}$/i.test(c) ? '#' + c.slice(1).split('').map(x => x + x).join('') : null;
+function guildSash(cols){ const a = hex6(cols && cols[0]), b = hex6(cols && cols[1]); if (!a || !b) return null;
+  const dk = '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16)*.6).toString(16).padStart(2, '0')).join(''); return [b, a, dk]; }
 
 /* a flame's breath: layered waves and a little noise around 1, different for every fire (ph); amp scales it */
 const flick = now => (ph, amp) => { amp = amp == null ? 1 : amp; return 1 + amp*(.07*Math.sin(now*8.3 + ph) + .05*Math.sin(now*13.1 + ph*1.7) + .035*Math.sin(now*21.7 + ph*2.9) + (jit(now, ph) - .5)*.035); };
@@ -1550,7 +1557,9 @@ export class WorldView {
       else if (f.k === 'hit'){ const [x, y] = S(f.x, f.y); drawHit(g, f, x, y); }
       else if (f.k === 'slam'){ const [x, y] = S(f.x, f.y); g.strokeStyle = `rgba(255,200,140,${1 - k})`; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, 10 + k*60, (10 + k*60)*.5, 0, 0, 7); g.stroke(); }
       else { const e = run.heroes.find(h => h.id === f.id) || run.foes.find(o => o.id === f.id) || (run.npcs || []).find(o => o.id === f.id); if (!e) continue; const [x, y] = S(lerp(e, 'x'), lerp(e, 'y'));
-        if (f.k === 'heal'){ g.globalAlpha = 1 - k; spr(g, 'heal_ring', x, y); spr(g, 'mote', x - 7, y - 12 - k*14); spr(g, 'mote', x + 6, y - 20 - k*12); g.globalAlpha = 1; }
+        if (f.k === 'heal' && f.theirs){ const T = THEIRS.ramp; g.strokeStyle = `rgba(${T[1]},${.85*(1 - k)})`; g.lineWidth = 1.5; g.beginPath(); g.ellipse(x, y, 9 + 5*k, (9 + 5*k)*.45, 0, 0, 7); g.stroke();      /* another side's healer: the heal's ring and motes in their colours */
+          for (const [dx, dy, v] of [[-7, -12, 14], [6, -20, 12]]){ g.fillStyle = `rgba(${T[0]},${1 - k})`; g.fillRect(Math.round(x + dx), Math.round(y + dy - k*v), 2, 2); g.fillStyle = `rgba(${T[2]},${.7*(1 - k)})`; g.fillRect(Math.round(x + dx), Math.round(y + dy - k*v) + 2, 2, 1); } }
+        else if (f.k === 'heal'){ g.globalAlpha = 1 - k; spr(g, 'heal_ring', x, y); spr(g, 'mote', x - 7, y - 12 - k*14); spr(g, 'mote', x + 6, y - 20 - k*12); g.globalAlpha = 1; }
         else if (f.k === 'usefx') drawUseFx(g, f, x, y, k, e.facing || 1);      // a thing used: its small effect (iq-m5-333)
         else if (f.k === 'slash') drawSwing(g, f, e, x, y, now);      // a trail by the weapon swung (view/gearfx.js)
         else if (f.k === 'equip'){ const c = RG[f.rar] || '255,220,140'; g.globalAlpha = Math.min(1, (1 - k)*1.6);

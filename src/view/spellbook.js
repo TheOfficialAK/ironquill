@@ -417,3 +417,6 @@ for (const [id, [rel, hit]] of Object.entries(SIG)) if (SPELLS[id] && !SPELLS[id
 export const lookOf = id => SPELLS[id] || null;
 /* the side a skill's cast is on, by its kind ('friend', 'harm' or 'mixed') */
 export const sideOfKind = kind => FRIEND_KINDS.has(kind) ? 'friend' : MIXED_KINDS.has(kind) ? 'mixed' : 'harm';
+/* whether a unit stands against the player: a foe, or in our own warband's raid on a rival hall the hall's heroes (our
+   warband raids as team 1 there, so its good is the player's good and the defenders' good is theirs) */
+export const enemyOf = (run, u) => !!u && u.team != null && (run && run.raid && run.raid.ours ? u.team === 0 : u.team !== 0);

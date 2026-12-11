@@ -1294,7 +1294,17 @@ export const BATTLE = {
     warm: ['With you!', 'Together!', 'Hold on!'], eager: ['Yes!', 'On it!', 'Get them!'], nervous: ['Trying!', 'Hold! Hold!', 'With you!'],
     blunt: ['Hold.', 'Yes.', 'Moving.'], poetic: ['With you.', 'Hold.', 'Ours.'], devout: ['With you!', 'Hold!', 'Together!'],
     sly: ['Agreed.', 'Get them out.', 'With you.'], cheerful: ['Right!', 'Together!', 'On it!'], stoic: ['Hold.', 'Yes.', 'With you.'],
-    fierce: ['OUT!', 'With you!', 'Break them!']})
+    fierce: ['OUT!', 'With you!', 'Break them!']}),
+  raidIn: BT({gruff: ['Through them.', 'Keep moving.', 'Find the vault.'], dry: ['So much for quiet.', 'Well, they know now.', 'Lovely hall. Shame.'], grand: ['Press on!', 'The vault is ours!', 'Break their line!'],
+    warm: ['Stay close!', 'Watch each other!', 'Nearly there!'], eager: ['Go, go, go!', 'The vault, quick!', 'We\'ve got them!'], nervous: ['They\'ve seen us!', 'Keep going, keep going!', 'Watch your back!'],
+    blunt: ['Push.', 'Vault.', 'Move.'], poetic: ['Their gold is waiting.', 'Through, then out.', 'Steady, and in.'], devout: ['Keep faith, press on!', 'Together now!', 'Hold fast!'],
+    sly: ['Grab and go.', 'Don\'t stop to chat.', 'Mind the guards.'], cheerful: ['Here we go!', 'In and out!', 'Keep it up!'], stoic: ['Onward.', 'Press.', 'Keep moving.'],
+    fierce: ['THROUGH THEM!', 'Take the vault!', 'Nobody stops us!']}),
+  raidInBack: BT({gruff: ['Moving.', 'Right behind you.', 'Aye.'], dry: ['Working on it.', 'Noted.', 'If you insist.'], grand: ['With you!', 'Onward!', 'Lead on!'],
+    warm: ['Got you!', 'Right here!', 'Together!'], eager: ['Yes!', 'On it!', 'Right behind you!'], nervous: ['Going!', 'Right, right!', 'Behind you!'],
+    blunt: ['Yes.', 'Moving.', 'Here.'], poetic: ['With you.', 'Onward.', 'Lead.'], devout: ['With you!', 'Onward!', 'Together!'],
+    sly: ['Already on it.', 'Sure.', 'Fine.'], cheerful: ['Right!', 'Coming!', 'On it!'], stoic: ['Yes.', 'Moving.', 'Here.'],
+    fierce: ['GO!', 'With you!', 'Break them!']})
 };
 Object.assign(BATTLE, MECH_TALK);
 Object.assign(BATTLE, GRAND_TALK, OPEN_TALK, PATROL_TALK);      /* a grand skill remarked on, and its caster's answer (sim/grandtalk.js, iq-m5-308; said by sim/run.js grandSay) */
@@ -1311,14 +1321,15 @@ export function answerCall(run, by, kind){
   const t = pick(B, L); noteSaid(vmem(run), t); (tk.bq || (tk.bq = [])).push({t: run.t + ANSWER_CALL.after, h, text: t, meta: {way: 'even', kind: k, light: false}}); }
 /* the hall defended (iq-m5-202): now and then a defender shouts, another answers. The raid's own banter stream (run.br) */
 export const RAID_TALK = {every: [5, 10], answer: .55};
-export function raidTalk(run, heroes, say){
-  const T = run.raidTalk || (run.raidTalk = {next: 2 + run.br()*3, q: []}), B = run.br;
+/* side 'in': the raiders' own calls once the fight is on (job 5), on their own clock, from the 'raidIn' banks */
+export function raidTalk(run, heroes, say, side){
+  const inn = side === 'in', K = inn ? 'raidTalkIn' : 'raidTalk', T = run[K] || (run[K] = {next: (inn ? run.t : 0) + 2 + run.br()*3, q: []}), B = run.br;
   if (T.q.length && T.q[0].t <= run.t){ const q = T.q.shift(); if (q.h.alive && !q.h.downed) say(q.h, q.text); }
   if (run.t < T.next) return; T.next = run.t + RAID_TALK.every[0] + B()*(RAID_TALK.every[1] - RAID_TALK.every[0]);
   const st = heroes.filter(h => h.alive && !h.downed && !h.asleep && !h.sleep); if (!st.length) return;
   const line = (k, h) => { const L0 = BATTLE[k][voiceOf(h)] || BATTLE[k].stoic, L = L0.filter(t => !saidLately(vmem(run), t)); if (!L.length) return null; const t = pick(B, L); noteSaid(vmem(run), t); return t; };
-  const a = pick(B, st), t = line('raid', a); if (!t) return; say(a, t);
-  const o = st.filter(h => h !== a); if (o.length && B() < RAID_TALK.answer){ const b = pick(B, o), t2 = line('raidBack', b); if (t2) T.q.push({t: run.t + 1.4, h: b, text: t2}); } }
+  const a = pick(B, st), t = line(inn ? 'raidIn' : 'raid', a); if (!t) return; say(a, t);
+  const o = st.filter(h => h !== a); if (o.length && B() < RAID_TALK.answer){ const b = pick(B, o), t2 = line(inn ? 'raidInBack' : 'raidBack', b); if (t2) T.q.push({t: run.t + 1.4, h: b, text: t2}); } }
 const BWORD = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
 const bnum = n => BWORD[n] || String(n);
 const capFirst = t => t.replace(/^([a-z])/, m => m.toUpperCase());

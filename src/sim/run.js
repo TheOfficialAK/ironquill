@@ -4187,6 +4187,7 @@ export function raidStep(run){
   if (R.ours && !R.saidIn && raiders.length){ R.saidIn = true; warSay(run, raiders[0], 'in'); }
   if (R.ours && !R.saidLook && run.t > 8 && raiders.length > 1 && run.d.look){ R.saidLook = true; warSay(run, raiders[1], 'look_' + run.d.look.ways); }      // (their hall's own kind, iq-m5-276)
   if (raiders.length && run.br && !run.noTalk) raidTalk(run, heroes, (h, text) => { if (run.bubbles.some(b => b.id === h.id)) return; const t = voiceLine(run, h, text, 'tense'); bubble(run, h, t, 2); });      // the defenders' shouts (sim/talk.js, iq-m5-202; the raid's banter stream only)
+  if (R.alarm != null && heroes.length && run.br && !run.noTalk){ const hr = raiders.filter(f => f.hh); if (hr.length > 1) raidTalk(run, hr, (h, text) => { if (run.bubbles.some(b => b.id === h.id)) return; bubble(run, h, voiceLine(run, h, text, 'tense'), 2); }, 'in'); }      /* the raiding heroes' own calls once the hall is roused (job 5; the banter stream only) */
   // the alarm: a guard on post makes a perception check now and then (Vigilant guards are sharper); a raider seen by a
   // hero at home (or heard close by through a wall or a window: the Guild Quarter's houses stand apart) raises it; so does the first blow; the ward (Warded vault and up) raised it the moment they came in
   if (R.alarm == null && heroes.some(h => h.hp < h.maxHp)) raiseAlarm(run, 'Steel in the hall: the raiders are found!');

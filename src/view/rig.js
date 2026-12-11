@@ -53,7 +53,7 @@ export const RIG_BUDGET = {ms: 2, left: 2, at: -1};
    long as the pause lasted */
 const spend = () => { if (globalThis.__IQ_RIG_NOBUDGET) return true; const f = globalThis.__IQ_FRAMEN != null ? globalThis.__IQ_FRAMEN : Math.floor(performance.now()/16); if (f !== RIG_BUDGET.at){ RIG_BUDGET.at = f; RIG_BUDGET.left = RIG_BUDGET.ms; } return RIG_BUDGET.left > 0; };      /* (main.js counts the frames drawn) */
 const lum = (d, i) => .3*d[i] + .59*d[i + 1] + .11*d[i + 2];
-const keyOf = layers => layers.join('|') + (layers.build && layers.build !== 'normal' ? '~' + layers.build : '') + (layers.brute ? '#b' : '') + (layers.asc ? '#a' + layers.asc : '') + (layers.fit && layers.fit.length ? '^' + layers.fit.join(',') : '');      // (a hero's fittings, iq-m5-189)
+const keyOf = layers => layers.join('|') + (layers.build && layers.build !== 'normal' ? '~' + layers.build : '') + (layers.brute ? '#b' : '') + (layers.asc ? '#a' + layers.asc : '') + (layers.fit && layers.fit.length ? '^' + layers.fit.join(',') : '') + (layers.fitCol && layers.fitCol.guild ? '#g' + layers.fitCol.guild.join('') : '');      // (a hero's fittings, iq-m5-189)
 const GBK = new Map();      // a great beast's back as its own layers (iq-m5-333b)
 function lookOf(layers){
   const key = keyOf(layers); let L = LOOKS.get(key); if (L !== undefined) return L;
@@ -104,7 +104,8 @@ const STIFF = /^(tf_guard|tf_farmer|tf_lamplighter|tf_priest|tf_elder|tf_beggar|
 const shift = (c, dx, dy) => { if (!c || !dx && !dy) return c; const o = cv(c.width, c.height); o.getContext('2d').drawImage(c, dx, dy); return o; };
 /* a fitting worn (iq-m5-189, sim/fitting.js FIT): a few pixels of the craft in its own three tones, laid only over the
    figure's own pixels so it hugs the body: a fur collar (frost), oilcloth boot tops (flooded halls), an ash veil over the
-   mouth (sifting ash), a silk sash at the waist (cold drafts), a sharkskin wrap at the grip (rain seeping in). m: a row of
+   mouth (sifting ash), a silk sash at the waist (cold drafts), a sharkskin wrap at the grip (rain seeping in), a raider's
+   guild colours across the chest. m: a row of
    the figure (from the feet) to the composite's row; wdx, wdy: the weapon's shift */
 function fitTrim(body, weap, kinds, cols, AX, AY, m, wdx, wdy){
   const paint = (c, rows, x0, x1, col) => { if (!c) return; const q = rd(c), W = c.width, D = q.getImageData(0, 0, W, c.height), d = D.data;
@@ -118,6 +119,7 @@ function fitTrim(body, weap, kinds, cols, AX, AY, m, wdx, wdy){
     else if (k === 'flood') paint(body, [row(-5), row(-4)], AX - 7, AX + 7, C);
     else if (k === 'ash') paint(body, [row(-25), row(-24)], AX - 2, AX + 3, C);
     else if (k === 'draft') paint(body, [row(-10), row(-9)], AX - 6, AX + 6, C);
+    else if (k === 'guild') paint(body, [row(-16), row(-15)], AX - 6, AX + 6, C);      /* a raider's guild colours across the chest (view/world.js raidLayers) */
     else if (k === 'drip' && weap){ const hx = AX + 8 + wdx, hy = AY - 13 + wdy; paint(weap, [hy - 1, hy, hy + 1], hx - 1, hx + 1, C); } }
 }
 /* Ascension's rim of light (R9): every empty pixel against the figure takes the calling's colour, faint from Ascension I,

@@ -15,7 +15,7 @@
    its particles from each event's own seed. */
 import { foeStature, STAT, dimAt, scarAt, shakeAt, echoBeat } from './stature.js';      // grander foes by role and grade (GR3, GR4, iq-m5-308)
 import { healNum, NUMS } from './floatnums.js';
-import { ELEM, SIDE_COL } from './spellbook.js';
+import { ELEM, SIDE_COL, enemyOf } from './spellbook.js';
 import { glow, part } from './spells.js';
 const TAU = Math.PI*2, r0 = Math.round;
 const rgba = (c, a) => `rgba(${c},${Math.max(0, Math.min(1, a)).toFixed(3)})`;
@@ -207,8 +207,9 @@ export function foeIngest(e, fx, nums, run){
   const F = FOE_FX[e.type === 'zone_hit' ? fxKey(e.fx) || e.kind : e.type === 'mode' ? (e.mode === 'bulwark' ? 'mode' : '') : e.type];
   const seed = 1 + Math.floor(Math.random()*999), foe = id => run.foes.find(f => f.id === id), push = o => { const sf = foe(o.from) || foe(o.id) || (o.kit ? run.foes.find(q => q.kit === o.kit) : null); fx.push(Object.assign({k: 'foefx', t: 0, seed, st: foeStature(sf, run)}, o)); return true; };      // (its stature by who made it, view/stature.js)
   if (e.type === 'heal'){ const f = foe(e.id);      // a heal's number; numbers landing together (on one friend, or a party heal on friends standing close) summed into one while it rises, never a +0 (view/floatnums.js, iq-m5-287)
-    healNum(nums, e, run, {foe: !!f, col: f ? THEIRS.word : undefined, dy: clearOfNames(nums, run, e)});
-    if (!f){ fx.push({k: 'heal', id: e.id, t: 0, life: 1.1}); return true; }
+    const u = f || run.heroes.find(h => h.id === e.id), them = enemyOf(run, u);      /* a hero's heal in a raid: the player's side gold, the other side's heroes theirs */
+    healNum(nums, e, run, {foe: !!f, col: them ? THEIRS.word : undefined, dy: clearOfNames(nums, run, e)});
+    if (!f || f.hh || !them){ fx.push({k: 'heal', id: e.id, t: 0, life: 1.1, theirs: them}); return true; }
     return push({move: 'heal', id: e.id, life: FOE_FX.heal.life}); }      // a foe mended (a healer's, a vampire's drink, a blood aura): theirs, crimson
   if (!F) return false;
   if (e.type === 'zone_hit'){ const src = run.foes.find(f => f.alive && f.kit) || null, z = run.zones.find(q => q.id === e.id); return push({move: fxKey(e.fx) || e.kind, x: e.x, y: e.y, kit: z && z.kit, el: (z && z.el) || elOf(src), r: z ? z.r : 1.4, dx: z ? z.dx : 1, dy: z ? z.dy : 0, len: z ? z.len : 3, life: F.life}); }
