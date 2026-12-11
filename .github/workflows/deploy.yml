@@ -58,7 +58,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
-      fail-fast: true
+      fail-fast: false      # every shard runs to its end, so one run shows every failure (the deploy still waits on all of them)
       matrix:
         shard: [1, 2, 3, 4, 5, 6]
     steps:
