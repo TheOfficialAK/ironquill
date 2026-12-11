@@ -293,7 +293,7 @@ const GUILD = {
   g_armoury: {st: [1, 1], tall: 1.3, imp: 1, roof: 'hip', steep: .9, sign: 'shield', banner: 2, quoins: 1, barred: 1, win: [.24, 9, 16], lamps: 1, buttress: 1, ivy: 1},      // (iq-m5-073) a stout stone store beside the forge, its window barred
   g_maproom: {st: [3, 3], tall: 1.05, imp: 1, roof: 'pyramid', steep: 1.7, flag: 1, quoins: 1, win: [.24, 13, 0], lamps: 1, ivy: 1},
   g_vault: {st: [1, 1], tall: 1.3, imp: 1, roof: 'hip', steep: .75, heavy: 1, quoins: 1, barred: 1, ironDoor: 1, win: [.26, 8, 20], lamps: 1, buttress: 1},
-  g_trophy: {st: [1, 1], tall: 1.55, imp: 1, roof: 'hip', lancet: 1, arched: 1, gallery: 1, quoins: 1, lamps: 1, buttress: 1},
+  g_trophy: {st: [1, 1], tall: 1.55, imp: 1, roof: 'hip', lancet: 1, arched: 1, gallery: 1, quoins: 1, ironDoor: 1, lamps: 1, buttress: 1},      // (11 Dec, the user: "a proper gate door": iron-bound, as the treasure house's)
   g_gatelodge: {st: [2, 2], imp: 1, chim: 1, steep: 1.15, quoins: 1, win: [.26, 10, 0], lamps: 1, ivy: 1},
   g_lodge: {st: [1, 2], chim: 1, shutters: 1, flowers: 1, lamps: 1, porch: 1, ws: 'mull', ivy: 1, roses: 1},
   g_stables: {st: [1, 1], tall: 1.1, wide: 1, stalls: 1, lamps: 1, ivy: 1},

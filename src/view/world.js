@@ -141,7 +141,9 @@ function mirrorEyes(g, RG, bx, by, sc, fc, now){ const hy = Math.round(by - 21*s
 export function heroLayers(h){
   if (h.layers) return h.layers;                                              // an animal, or anything else drawn from its own sprite
   if (h.emeritus) return emLayers(h, gearLayers);      // Alastair: his kit, Truehold drawn where it rests, never in his hand at home (iq-m5-321)
-  return h.raidKit ? raidLayers(h) : gearLayers(h);
+  const L = h.raidKit ? raidLayers(h) : gearLayers(h);
+  if (!h.armsOff) return L;      /* (a Quarter's guard with a halberd on the shoulder holds no blade or shield too: 11 Dec, the user, view/hallmap.js drawGuardKit) */
+  if (h._aoOf !== L){ h._aoOf = L; h._ao = Array.from(L).filter(l => !/^h[wo]_/.test(l)); } return h._ao;
 }
 /* a raider's kit (iq-m5-276, the M6 design's 7A; tools/art/raid276.py): the hero's own gear under a dark cloak, the
    calling's blackened plate, harness, jerkin or robe, and a sallet or a hood with the face wrapped (hair and beard hidden

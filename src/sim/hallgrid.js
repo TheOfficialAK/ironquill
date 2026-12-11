@@ -323,6 +323,14 @@ export function buildHall(g, opts){
     if (tier > 0){ const qq = furnish(id, b, tier, LK ? lookPut(LK, id, b, put) : put, deco, decals, K, {P: PQ, free: freeQ}); if (qq && rooms[id]) rooms[id].quarters = qq; if (LK && id !== 'barracks') lookExtra(LK, id, b, put); if (busy){ put('f_scaffold', b.x + 1, b.y); put('f_bucket', b.x + 1, b.y + b.h - 1); } }
     B.room = rooms[id];
   }
+  // ---------------- the trophy hall's gate (11 Dec, the user: "the trophy hall is also a place to defend no? it should have a
+  // proper gate door and heavily armed guards"): its door iron-bound (view/buildart.js g_trophy), a brazier either side of it on
+  // the lane, the guild's standards beyond them from tier II; the two door guards' cells beside the doorway kept clear
+  // (view/hallmap.js trophyPost, s_tguard)
+  { const TB = !LK && bld.find(B => B.id === 'trophy'), D = TB && TB.state === 'built' ? (TB.doors || []).filter(q => q[3] === 1) : [];
+    if (D.length){ const x0 = Math.min(...D.map(q => q[0])), x1 = Math.max(...D.map(q => q[0])), y = D[0][1] + 1;
+      K(x0 - 1, y); K(x1 + 1, y); place('brazier', x0 - 3, y); place('brazier', x1 + 3, y);
+      if ((R.trophy || 0) >= 2){ place('f_standard', x0 - 5, y); place('f_standard', x1 + 5, y); } } }
   // ---------------- the great hall: nave and aisles between two rows of pillars, the dais across its head
   { const f = PLN.great, b = inner(f), LAx = b.x, GAL = 3, NAVx = LAx + GAL + 1, GW = b.w - 2*GAL - 2, RAx = NAVx + GW + 1, TrY = b.y, SY = b.y + 2, HB = b.y + b.h;
     const mid = NAVx + Math.floor(GW/2) - 1, hy = SY + Math.floor((HB - SY)/2);
