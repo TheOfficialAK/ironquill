@@ -4811,7 +4811,7 @@ function beginAfter(run){ const S = run.scene, cl = standing(run).find(isHealer)
   const big = run.foes.find(f => f.alive && f.fleeing && (f.great || f.boss));
   if (big && S.lost){ big.linger = ENDING.linger; big.cast = null; big.dash = null; run.zones.length = 0; }      /* (its moment over the field, then away) */
   S.after = {t: 0, q: q.map(h => h.id), hp, cl: cl ? cl.id : null, lift: {}, help: {}, nextT: 0, gone: false, won: !S.lost, big: big ? big.name : null}; S.phase = 'after'; S.fightEnd = run.t;
-  for (const h of run.heroes) if (!h.downed){ h.anim.atk = 0; h.target = null; } }
+  for (const h of run.heroes){ h.rooted = false; h.wu = null; h.anim.wind = 0; if (!h.downed){ h.anim.atk = 0; h.target = null; } } }      /* (a hero held at a marked area's edge, or mid wind-up, as the fight ended: only the fight's own step let them go, so Wren stood rooted the whole ending while Brann lay, iq-m5-402) */
 function upFrom(run, h, by){ const S = run.scene, A = S.after; h.downed = false; h.hp = A.hp[h.id]; h.limp = true; h.anim.work = 0; A.q = A.q.filter(id => id !== h.id);
   run.events.push({type: 'heal', x: h.x, y: h.y, n: h.hp, id: h.id});
   logLine(run, fillEnd(run.br.pick(by ? END_SAY.help : A.first ? END_SAY.self : END_SAY.come), {h: h.name, a: by ? by.name : ''})); A.first = true;
