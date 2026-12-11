@@ -102,7 +102,8 @@ export const FX = {
   bow: (G, out, t, v) => { const c = G.ctx, s = c.createBufferSource(); s.buffer = pluckBuf(c, 52, .9, .985, .4); const g = gainAt(c, v*.6); s.connect(g); g.connect(out); s.start(t); s.stop(t + .4);
     burst(G, out, t + .04, v*.25, 'highpass', 3500, .7, .18, 6000); return s; },
   arrow: (G, out, t, v) => burst(G, out, t, v*.4, 'bandpass', 2600, 2, .06),
-  spell: (G, out, t, v, o) => (ELEM_FX[o.el] || ELEM_FX.arcane)(G, out, t, v, o),
+  spell: (G, out, t, v, o) => { if (o.big >= 3){ const w = o.big >= 4 ? .46 : .34; tone(G, out, t + w, v*.7, 'sine', 70, .6, 34); burst(G, out, t + w, v*.6, 'lowpass', 180, .6, o.big >= 4 ? 1.4 : .9, 50); }      // a great cast's boom as its first strike lands (view/grandfx.js GRAND.windup)
+    return (ELEM_FX[o.el] || ELEM_FX.arcane)(G, out, t, v, o); },
   heal: (G, out, t, v) => { [0, 4, 7, 12].forEach((s, i) => ring(G, out, t + i*.08, v*.2, hz(76 + s), [1, 2.01], .8)); return null; },
   step: (G, out, t, v, o) => { const S = STEP[o.ground] || STEP.stone; const n = burst(G, out, t, v*S[4], S[0], S[1], S[2], S[3]); if (o.ground === 'wood') tone(G, out, t, v*.25, 'sine', 160, .06, 90); return n; },
   thud: (G, out, t, v) => { tone(G, out, t, v*.8, 'sine', 90, .25, 40); return burst(G, out, t, v*.4, 'lowpass', 400, .8, .2); },

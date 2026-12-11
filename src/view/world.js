@@ -1,7 +1,8 @@
 /* The live isometric view of a run. Reads the simulation, never changes it. */
 import { phoenixFx } from './phoenixfx.js';      // the Phoenix Ember (iq-m5-353)
 import { USE_POSE } from '../sim/itemuse.js';      // the pose of a thing used (iq-m5-333)
-import { drawMarks, shakeNow, kickShake } from './stature.js';      // grander casts: the floor's dimming and scars, the small shake (GR, iq-m5-308)
+import { drawMarks, shakeNow, kickShake } from './stature.js';
+import { grandFrame, drawGrandFloor, drawGrandGlow } from './grandfx.js';      // the great casts' room, marks and their glow (view/grandfx.js)      // grander casts: the floor's dimming and scars, the small shake (GR, iq-m5-308)
 import { squiresFor } from './squireview.js';
 import { grandHere, campFollowers, followerSays } from './grandcamp.js';
 import { drawKit } from './epickit.js';
@@ -1004,7 +1005,7 @@ export class WorldView {
         g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); } }
     // marked ground: the warning fills up as the hit gets closer; ash keeps burning
     const ell = (cx, cy, r) => { const [x, y] = S(cx, cy); g.beginPath(); g.ellipse(x, y, r*22.6, r*11.3, 0, 0, 7); };
-    drawMarks(g, S, now);      // a grand cast's scar and the room dimming round it, on the floor under every figure and warning (view/stature.js, GR)
+    drawMarks(g, S, now); drawGrandFloor(g, S, now, !!run.inFight);      // a grand cast's scar and the room dimming round it, on the floor under every figure and warning (view/stature.js, GR)
     for (const z of run.zones){ drawDanger(g, z, S, now, run); towerDanger(g, z, S, now); }      // red and orange, filling before it strikes (view/foefx.js, iq-m5-098)
     // auras on the floor (iq-m5-077): each bearer stands in its own light
     for (const f of run.foes) if (f.aura && f.alive && foeOn(f)){ const [ax, ay] = S(lerp(f, 'x'), lerp(f, 'y')), fa = foeA(f); if (fa < 1){ g.save(); g.globalAlpha *= fa; } drawAuraGround(g, f, ax, ay, f.big || 1, now); if (fa < 1) g.restore(); }
@@ -1538,6 +1539,7 @@ export class WorldView {
         g.fillStyle = '#1d1a22'; g.beginPath(); g.arc(Math.round(x), Math.round(by), 3, 0, 7); g.fill(); g.fillStyle = '#5a5464'; g.fillRect(Math.round(x) - 1, Math.round(by) - 2, 1, 1);
         glow(g, x + 2, by - 3, 4, '255,190,90', .7 + .3*Math.sin(now*40)); }
       }
+    if (!run.home) grandFrame(g, now, !!run.inFight);      // a Legendary or Ascended cast turns the room toward its element, under the casts (view/grandfx.js)
     const LPOS = e => [lerp(e, 'x'), lerp(e, 'y')]; setLive(this.fx.filter(f => f.k === 'skillfx').length);
     for (const e of run.foes) if ((e.haze || e.pyre) && e.alive && foeOn(e)) phoenixState(g, e, S, run, now);      // the phoenix's Heat Haze and its pyre while they hold (iq-m5-355)
     drawAffixMarks(g, run, S, LPOS, now);      // bleeds, burns and chills lasting on foes (iq-m5-170)      // casts follow who they are on; several at once share the light (iq-m5-098)
@@ -1590,6 +1592,7 @@ export class WorldView {
         else if (f.k === 'ward'){ g.globalAlpha = 1 - k; g.strokeStyle = '#ffe08a'; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y - 12, 12 + k*6, 18 + k*6, 0, 0, 7); g.stroke(); g.globalAlpha = 1; }
         else if (f.k === 'taunt'){ g.strokeStyle = `rgba(255,214,120,${.8*(1 - k)})`; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y, 8 + k*30, (8 + k*30)*.5, 0, 0, 7); g.stroke(); } }
     }
+    drawGrandGlow(g, S, now, !!run.inFight);      // embers, glowing cracks and glints on the great casts' marks
     if (run.heroes && run.foes) drawLasting(g, run, S, now);      // zones, forms, spirit beasts, ice tombs and the like (view/skillfx.js)
     for (const z of run.zones || []) dangerRim(g, z, S, now, run);      // the warnings' rims again over every cast: a warning never under a skill (view/foefx.js, GR1)
     if (!run.home) fxGovern(g, !!run.inFight);      // the budget damped if a fight's frame still runs bright (view/fxbudget.js, iq-m5-122)

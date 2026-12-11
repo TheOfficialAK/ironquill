@@ -17,6 +17,7 @@ import { FORM_SKILLS } from '../sim/pathforms.js';
 import { skillStature, STAT, dimAt, scarAt, shakeAt, echoBeat } from './stature.js';      // grander late skills (GR, iq-m5-308)
 import { Q } from './quality.js';
 import { SPELLS, ELEM, SIDE_COL, BADGE, WORD, STAT_WORD, sideOfKind, enemyOf } from './spellbook.js';
+import { grand as grandCast, grandLights, grandLife } from './grandfx.js';      // the great casts: Mastery, Legendary, Ascended as events in their element (view/grandfx.js)
 import { takeFlash, takeGlow } from './fxbudget.js';      // one budget of added light a frame (iq-m5-116)
 import { RARE, skillOf } from '../sim/skills.js';
 const TAU = Math.PI*2, r0 = Math.round;
@@ -57,6 +58,12 @@ const add = g => { if (g.globalCompositeOperation !== 'lighter') g.globalComposi
 const px = (g, x, y, w, h, c, a) => { g.fillStyle = rgba(c, a); g.fillRect(r0(x), r0(y), w, h); };
 function line(g, x0, y0, x1, y1, c, a, w){ g.strokeStyle = rgba(c, a); g.lineWidth = w || 1; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }
 function ell(g, x, y, rx, ry, c, a, w, fill){ g.beginPath(); g.ellipse(x, y, Math.max(.5, rx), Math.max(.5, ry), 0, 0, TAU); if (fill){ g.fillStyle = rgba(c, a); g.fill(); } else { g.strokeStyle = rgba(c, a); g.lineWidth = w || 1; g.stroke(); } }
+/* a ring of light on a great cast (stature 2 and up, view/grandfx.js): never a hard stroked ring ("light soft like ray tracing,
+   not rings of brightness", 11 Dec) but a soft pool where it lay and motes along its edge, twinkling, so the shape still reads */
+function ring(C, g, x, y, rx, ry, c, a, w){ if (!C.big){ ell(g, x, y, rx, ry, c, a, w); return; } if (!(a > .01) || !(rx > 1)) return;
+  if (rx > 12){ const k = Math.max(.2, ry/rx); g.save(); g.translate(x, y); g.scale(1, k); glow(g, 0, 0, rx*1.05, c, .22*a); g.restore(); } add(g);      // (small rings, motes alone)
+  const n = Math.max(6, Math.min(12, r0(rx/5))), ph = C.now*1.7 + x*.13, ga = g.globalAlpha; g.fillStyle = rgba(c, 1);      // (one colour, the twinkle in the alpha: no colour string per mote)
+  for (let i = 0; i < n; i++){ const an = i/n*TAU + Math.sin(ph + i)*.12; g.globalAlpha = ga*Math.min(1, a*(.55 + .45*Math.sin(ph*3 + i*2.1))); g.fillRect(r0(x + Math.cos(an)*rx - 1), r0(y + Math.sin(an)*ry - 1), 2, 2); } g.globalAlpha = ga; }
 function poly(g, pts, c, a, stroke){ g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); if (stroke){ g.strokeStyle = rgba(c, a); g.lineWidth = stroke; g.stroke(); } else { g.fillStyle = rgba(c, a); g.fill(); } }
 
 /* ------------------------------------------------------------------ particles, one look per element */
@@ -136,7 +143,7 @@ export function spellIngest(e, fx, nums, run){
     else if (caster) al = [caster]; }
   const hits = side === 'friend' || side === 'theirs' ? [] : foes.filter(f => !gone(f) && f.kind !== 'cage' && (tgt === f || (/^(whirl|tauntall|timestop|roomshot)$/.test(q.kind) && caster && near(f, caster) < (q.r || (q.kind === 'whirl' ? 1.8 : 7))) || (/^(blast|splash|vortex|meteors|zone|chain|multi)$/.test(q.kind) && near(f, {x: e.tx, y: e.ty}) < (q.r || 1.8)))).slice(0, 6);
   const rank = caster && caster.skills ? ((caster.skills.find(z => z.id === e.sid) || {}).rank || 1) : 1;
-  const f = {k: 'skillfx', sid: e.sid, id: e.id, x: e.x, y: e.y, tx: e.tx, ty: e.ty, tid: tgt ? tgt.id : null, al: al.map(a => a.id), hits: hits.map(h => h.id), side, rank, t: 0, life: spellLife(e.sid), seed: 1 + Math.floor(Math.random()*999)};
+  const f = {k: 'skillfx', sid: e.sid, id: e.id, x: e.x, y: e.y, tx: e.tx, ty: e.ty, tid: tgt ? tgt.id : null, al: al.map(a => a.id), hits: hits.map(h => h.id), side, rank, t: 0, life: side === 'theirs' ? spellLife(e.sid) : Math.max(spellLife(e.sid), grandLife(skillStature(e.sid))), seed: 1 + Math.floor(Math.random()*999)};
   fx.push(f);
   const col = side === 'friend' ? SIDE_COL.friend.word : side === 'theirs' ? SIDE_COL.theirs.word : side === 'mixed' ? '#ffd9a0' : SIDE_COL.harm.word;
   if (e.name) nums.push({id: e.id, foe: team !== 0, x: 0, y: 0, t: 0, n: e.name.toUpperCase(), skill: true, col, dx: 0, dy: 12, follow: true, life: 1.3});
@@ -166,17 +173,19 @@ export function drawSpell(g, f, S, run, now, pos){
   if (!C.foes.length && side !== 'friend' && side !== 'theirs' && T && !gone(T) && T !== caster) C.foes = [[tx, ty, T]];
   g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
   const own = FXCAP.onlyLayers;
-  if (C.kind !== 'passive' && !own){ gather(C); if (tier || (f.rank || 1) >= 4) circle(C); }
+  const big = C.big = st >= 2 && C.kind !== 'passive' && !own;      // a great cast: its event in place of the rune circle, the echo ring, the scar and the shake (view/grandfx.js)
+  if (C.kind !== 'passive' && !own){ gather(C); if (!big && (tier || (f.rank || 1) >= 4)) circle(C); }
   for (const [name, o] of L[1]){ const fn = LAYERS[name]; if (fn){ fn(C, o || {}); if (FXSTAT.on) FXSTAT.layers[name] = (FXSTAT.layers[name] || 0) + 1; } }
+  if (big) grandCast(C, st, L[0]);      // (and its impact rings left out: the event's strike lands there instead)
   if (own){ g.restore(); return true; }
   /* its stature's steps (view/stature.js): a second beat after the impact, the scar and the room dimming, the small shake */
   if (st && C.kind !== 'passive'){ const self = side === 'friend' || /^(whirl|tauntall|form|frenzy|ward)$/.test(C.kind), ix = self ? hx : tx, iy = self ? hy : ty, wx = self ? cx : twx, wy = self ? cy : twy;
-    if (!f.landed && k >= C.I){ f.landed = true; dimAt(wx, wy, 16*Math.min(1.5, grand), now, st); scarAt(wx, wy, 12*Math.min(1.5, grand), now, side === 'friend' ? '230,210,140' : '30,20,16', side === 'friend' ? 0 : st, run && run.d); shakeAt(now, side === 'friend' ? 0 : st); }
-    if (st >= STAT.beat) echoBeat(g, ix, iy, 18*Math.min(1.5, grand), C.R[1], (k - C.I - .06)/.42); }
+    if (!f.landed && k >= C.I){ f.landed = true; dimAt(wx, wy, 16*Math.min(1.5, grand), now, st); if (!big) scarAt(wx, wy, 12*Math.min(1.5, grand), now, side === 'friend' ? '230,210,140' : '30,20,16', side === 'friend' ? 0 : st, run && run.d); if (!big) shakeAt(now, side === 'friend' ? 0 : st); }
+    if (st >= STAT.beat && !big) echoBeat(g, ix, iy, 18*Math.min(1.5, grand), C.R[1], (k - C.I - .06)/.42); }
   if (side === 'friend' || side === 'theirs' || side === 'mixed') friendSign(C);
   if (side === 'harm' || side === 'mixed') harmSign(C);
   scar(C, L);
-  if (tier === 'A'){ crownMotes(C); if (k > C.I && k < C.I + .1) flash(g, C.R[1], .035*bell((k - C.I)/.1)); }
+  if (tier === 'A'){ crownMotes(C); if (!big && k > C.I && k < C.I + .1) flash(g, C.R[1], .035*bell((k - C.I)/.1)); }
   g.restore(); return true;
 }
 /* several casts at once share their light (set by view/skillfx.js before each frame's casts) */
@@ -204,15 +213,15 @@ function friendSign(C){ const {g, k, now} = C, a0 = u(C, C.I, C.I + .12)*C.live;
   if (FXSTAT.on) FXSTAT[C.theirs ? 'theirs' : 'friend']++;
   const tint = C.theirs ? SIDE_COL.theirs.sick : kind === 'heal' || kind === 'hot' || kind === 'beacon' || kind === 'choir' ? SIDE_COL.friend.heal : /ward|rampart|mercy|intercept/.test(kind) ? SIDE_COL.friend.ward : FR[1];
   const list = C.allies.length ? C.allies : [[C.hx, C.hy, C.caster]];
-  list.forEach(([x, y], j) => friendAt(g, x, y, u(C, C.I + j*.03, C.I + .5 + j*.03), a0, B, C.theirs, now, tint, j));
+  list.forEach(([x, y], j) => friendAt(g, x, y, u(C, C.I + j*.03, C.I + .5 + j*.03), a0, B, C.theirs, now, tint, j, C.big));
 }
 /* the friend's sign on one friend: q how far through, a its strength, B the badge; theirs in crimson (exported for the
    callings' own heals, view/skillfx.js) */
-export function friendAt(g, x, y, q, a, B, theirs, now, tint, j){ const FR = theirs ? SIDE_COL.theirs.ramp : SIDE_COL.friend.ramp; tint = tint || (theirs ? SIDE_COL.theirs.sick : FR[1]); j = j || 0; if (a <= 0) return;
-  add(g); const rr = 9 + 4*ease(clamp(q*1.6)); ell(g, x, y, rr, rr*.45, FR[1], .75*a, 1); ell(g, x, y, rr - 3, (rr - 3)*.45, tint, .35*a, 1);
+export function friendAt(g, x, y, q, a, B, theirs, now, tint, j, big){ const C = {big: !!big, now}, FR = theirs ? SIDE_COL.theirs.ramp : SIDE_COL.friend.ramp; tint = tint || (theirs ? SIDE_COL.theirs.sick : FR[1]); j = j || 0; if (a <= 0) return;
+  add(g); const rr = 9 + 4*ease(clamp(q*1.6)); ring(C, g, x, y, rr, rr*.45, FR[1], .75*a, 1); ring(C, g, x, y, rr - 3, (rr - 3)*.45, tint, .35*a, 1);
   /* soft rings of light rising up through the friend, narrowing as they climb (iq-m5-297, the user: the climbing chevrons
      read as sharp angles round a healed friend; a curse's downward chevrons stay) */
-  for (let i = 0; i < 3; i++){ const ph = (q*1.3 + i/3) % 1, yy = y - 2 - ph*26, rw = 7 - ph*3; ell(g, x, yy, rw, rw*.42, i === 1 ? tint : FR[1], a*(1 - ph)*.7, 1); }
+  for (let i = 0; i < 3; i++){ const ph = (q*1.3 + i/3) % 1, yy = y - 2 - ph*26, rw = 7 - ph*3; ring(C, g, x, yy, rw, rw*.42, i === 1 ? tint : FR[1], a*(1 - ph)*.7, 1); }
   for (let i = 0; i < 5; i++){ const ph = (now*.9 + i/5 + j*.13) % 1; px(g, x - 6 + (i*3) % 12, y - 4 - ph*30, 1, 2, i % 2 ? FR[0] : tint, a*(1 - ph)*.8); }
   badge(g, x, y - 42 - 4*ease(q), B, theirs, a*bell(clamp(q*1.4)), tint); }
 /* the badge: plus (a heal), shield (a ward), chevrons (a strength), sun (a revive); theirs barbed */
@@ -234,7 +243,7 @@ function scar(C, L){ const a = clamp((C.k - C.I)*4)*C.live; if (a <= 0 || C.kind
     for (let i = 0; i < (el === 'blood' ? 8 : 6); i++){ const ppx = x + (q() - .5)*r*1.6, ppy = y + (q() - .5)*r*.6; if (el === 'blood'){ g.fillStyle = rgba('110,14,20', .55*a); g.beginPath(); g.ellipse(ppx, ppy, 1 + q()*2, .6 + q(), 0, 0, TAU); g.fill(); }
       else { let an = q()*TAU, sx = x, sy = y; g.strokeStyle = rgba('24,16,14', .5*a); g.lineWidth = 1; g.beginPath(); g.moveTo(sx, sy); for (let j = 0; j < 3; j++){ an += (q() - .5)*.9; sx += Math.cos(an)*r*.33; sy += Math.sin(an)*r*.16; g.lineTo(sx, sy); } g.stroke(); } }
     if (el === 'fire' || el === 'fel' || el === 'dawn'){ add(g); for (let i = 0; i < 6; i++) px(g, x + (q() - .5)*r*1.3, y + (q() - .5)*r*.5, 1, 1, R[2], a*(.4 + .4*Math.sin(C.now*5 + i))); } }
-  else { add(g); ell(g, x, y, r*.85, r*.4, R[2], .5*a, 1); glow(g, x, y + 1, r, R[2], .14*a);
+  else { add(g); ring(C, g, x, y, r*.85, r*.4, R[2], .5*a, 1); glow(g, x, y + 1, r, R[2], .14*a);
     if (el === 'frost') for (let i = 0; i < 6; i++){ const an = i/6*TAU; line(g, x, y, x + Math.cos(an)*r*.8, y + Math.sin(an)*r*.38, R[1], .6*a); }
     else if (el === 'nature') { paint(g); for (let i = 0; i < 6; i++) part(g, 'leaf', x + (q() - .5)*r*1.4, y + (q() - .5)*r*.5, 1, R, a, q()*TAU); }
     else for (let i = 0; i < 6; i++){ const an = i/6*TAU + C.now*.4; part(g, 'rune', x + Math.cos(an)*r*.8, y + Math.sin(an)*r*.38, 1, R, a*.7, 0, i); } }
@@ -350,13 +359,13 @@ LAYERS.fall = (C, o) => { const {g, R, el, now} = C, n = Math.min(14, r0((o.n ||
       else if (o.k === 'ash'){ for (let j = 0; j < 3; j++) part(g, 'flake', fx + Math.sin(now*2 + i + j)*4 + j*5, fy + j*6, 1, R, .7, 0); paint(g); part(g, 'smoke', fx, fy - 6, 1, R.concat([el.smoke]), .5, 0); }
       else { add(g); g.fillStyle = rgba(R[2], .9); g.beginPath(); g.arc(fx, fy, 2.4, 0, TAU); g.fill(); px(g, fx - 1, fy - 1, 2, 2, R[0], 1); for (let j = 1; j < 4; j++) part(g, 'ember', fx + j*1.6, fy - j*5, 1, R, .7 - j*.15, 0); glow(g, fx, fy, 7, R[2], .45); } }
     else if (q2 < 1){ const a = 1 - q2, B = big*Math.min(1.25, C.grand);
-      if (o.k === 'meteor'){ glow(g, gx, gy - 6, 30*a*B, R[2], .5*a); ell(g, gx, gy, 6 + ease(q2)*40*B, (6 + ease(q2)*40*B)*.47, R[1], a, 2); paint(g);
+      if (o.k === 'meteor'){ glow(g, gx, gy - 6, 30*a*B, R[2], .5*a); if (!C.big) ell(g, gx, gy, 6 + ease(q2)*40*B, (6 + ease(q2)*40*B)*.47, R[1], a, 2); paint(g);
         const pr = rand(C.f.seed + i); for (let j = 0; j < 12; j++){ const an = -Math.PI/2 + (pr() - .5)*2.8, v = 16 + pr()*28; part(g, 'chunk', gx + Math.cos(an)*v*q2, gy - 6 + Math.sin(an)*v*q2 + 60*q2*q2, 1, ELEM.earth.ramp, a, 0); }
         for (let j = 0; j < 10; j++){ const an = pr()*TAU, v = 10 + pr()*22; part(g, 'ember', gx + Math.cos(an)*v*q2, gy - 8 + Math.sin(an)*v*q2*.6 - 12*q2, 1, R, a, 0); }
         for (let j = 0; j < 5; j++) part(g, 'smoke', gx + (j - 2)*7, gy - 8 - q2*20 - (j % 2)*5, 2, R.concat([el.smoke]), .7*a, 0);
         if (n === 1 && q2 < .25) flash(g, R[1], .03*(1 - q2/.25)); }
-      else if (o.k === 'pillars' || o.k === 'blade'){ add(g); ell(g, gx, gy, 6 + ease(q2)*26*B, (6 + ease(q2)*26*B)*.47, R[1], a, 2); glow(g, gx, gy - 10, 22*a, R[1], .45*a); for (let j = 0; j < 10; j++){ const an = j/10*TAU; part(g, 'mote', gx + Math.cos(an)*(6 + q2*20), gy - 4 + Math.sin(an)*(3 + q2*9) - q2*14, 1, R, a, 0); } }
-      else { add(g); ell(g, gx, gy, 3 + ease(q2)*14*B, (3 + ease(q2)*14*B)*.47, R[2], a, 1); glow(g, gx, gy - 4, 10*a, R[1], .4*a); for (let j = 0; j < 5; j++){ const an = j/5*TAU + i; part(g, el.part === 'mote' || o.k === 'stars' ? 'mote' : el.part === 'shard' ? 'shard' : o.k === 'arrows' ? 'spark' : 'ember', gx + Math.cos(an)*q2*10, gy - 4 + Math.sin(an)*q2*5 - q2*6, 1, R, a, an, j); } } } }); };
+      else if (o.k === 'pillars' || o.k === 'blade'){ add(g); if (!C.big) ell(g, gx, gy, 6 + ease(q2)*26*B, (6 + ease(q2)*26*B)*.47, R[1], a, 2); glow(g, gx, gy - 10, 22*a, R[1], .45*a); for (let j = 0; j < 10; j++){ const an = j/10*TAU; part(g, 'mote', gx + Math.cos(an)*(6 + q2*20), gy - 4 + Math.sin(an)*(3 + q2*9) - q2*14, 1, R, a, 0); } }
+      else { add(g); if (!C.big) ell(g, gx, gy, 3 + ease(q2)*14*B, (3 + ease(q2)*14*B)*.47, R[2], a, 1); glow(g, gx, gy - 4, 10*a, R[1], .4*a); for (let j = 0; j < 5; j++){ const an = j/5*TAU + i; part(g, el.part === 'mote' || o.k === 'stars' ? 'mote' : el.part === 'shard' ? 'shard' : o.k === 'arrows' ? 'spark' : 'ember', gx + Math.cos(an)*q2*10, gy - 4 + Math.sin(an)*q2*5 - q2*6, 1, R, a, an, j); } } } }); };
 /* pillar: a column of light or fire or shadow, a hot core, soft edges, a ring at its foot, motes rising up it */
 LAYERS.pillar = (C, o) => { const {g, R, now} = C, [x, y] = o.at === 't' || o.at === 'ally' ? [C.tx, C.ty] : [C.hx, C.hy], w0 = (o.w || 10)*Math.min(1.35, .85 + .15*C.grand), hgt = o.far ? 150 : 110;
   C.I = Math.max(C.I, C.W + .08); const open = ease(u(C, C.W, C.W + .14)), live = 1 - u(C, .55, 1), w = w0*open*(1 - (C.k - C.W)*.3); if (open <= 0 || live <= 0) return;
@@ -365,7 +374,7 @@ LAYERS.pillar = (C, o) => { const {g, R, now} = C, [x, y] = o.at === 't' || o.at
   if (dark){ paint(g); for (let i = 0; i < 6; i++){ const ph = (now*.8 + i/6) % 1; part(g, 'smoke', x + Math.sin(i*2.1 + now)*w*.3, y - ph*hgt*.7, 2 + ph*2, R.concat([R[4]]), .5*live*(1 - ph), 0); } add(g); }
   else px(g, x - Math.max(.5, w*.1), y - hgt*.8, Math.max(1, r0(w*.2)), hgt*.8, R[0], .25*live*bell((C.k - C.W)*1.6));
   if (o.k === 'gold' || o.k === 'holyfire' || o.k === 'beacon' || o.k === 'verdict' || o.k === 'inquisitor') for (let i = 0; i < 3; i++){ const sx = x + (i - 1)*w*.8 + Math.sin(now + i)*2; line(g, sx - 10, y - hgt - 20, sx, y - 6, R[1], .18*live, 2); }      // god-rays slanting down
-  ell(g, x, y, w0 + ease(u(C, C.W, 1))*Math.min(36, w0*2.6), (w0 + ease(u(C, C.W, 1))*Math.min(36, w0*2.6))*.47, R[1], live*.9, 1.2); glow(g, x, y - 6, Math.min(30, w0*1.8), R[1], .3*live);
+  ring(C, g, x, y, w0 + ease(u(C, C.W, 1))*Math.min(36, w0*2.6), (w0 + ease(u(C, C.W, 1))*Math.min(36, w0*2.6))*.47, R[1], live*.9, 1.2); glow(g, x, y - 6, Math.min(30, w0*1.8), R[1], .3*live);
   const pr = rand(C.f.seed + 5); for (let i = 0; i < Math.min(partCap(), r0(w0*1.2)); i++){ const ph = (C.k*1.4 + pr()) % 1; part(g, o.k === 'flame' || o.k === 'rage' || o.k === 'holyfire' || o.k === 'soul' || o.k === 'inquisitor' ? 'ember' : dark ? 'wisp' : 'mote', x + (pr() - .5)*w0*1.6, y - 4 - ph*hgt*.6, 1, R, live*(1 - ph), 0, i); }
   if (o.k === 'doom'){ const sy = y - 70 + Math.sin(now*3)*2; paint(g); px(g, x - 4, sy - 4, 8, 7, R[4], .8*live); add(g); px(g, x - 3, sy - 2, 2, 2, R[1], live); px(g, x + 1, sy - 2, 2, 2, R[1], live); px(g, x - 2, sy + 2, 4, 1, R[2], live); } };
 /* erupt: what bursts up from the ground (spikes of ice, hallowed light, the sun's sigil, a black lotus, caltrops, souls
@@ -379,7 +388,7 @@ LAYERS.erupt = (C, o) => { const {g, R, now, el} = C, [x, y] = o.at === 't' ? [C
     tgts.forEach((f, i) => { const [fx2, fy2] = C.S(...C.P(f)), t = u(C, C.W + i*.05, C.W + .55 + i*.05); if (t <= 0 || t >= 1) return; const sx = fx2 + (C.hx - fx2)*ease(t), sy = fy2 - 16 - Math.sin(t*Math.PI)*30 + (C.hy - 20 - fy2 + 16)*ease(t);
       paint(g); ell(g, sx, sy, 3, 4, R[3], .5*live, 1, true); add(g); px(g, sx - 1, sy - 2, 1, 1, R[0], live); px(g, sx + 1, sy - 2, 1, 1, R[0], live); glow(g, sx, sy, 7, R[1], .4*live); for (let j = 1; j < 4; j++) part(g, 'mote', sx - (C.hx - fx2)*.04*j, sy + j*3, 1, R, live*(1 - j*.25), 0); }); return; }
   // a ground of its own: hallowed light, the sun's sigil, the lotus, plague fumes, a ring of fire
-  const R2 = rr*(o.k === 'trial' ? 1.3 : 1)*ease(clamp(q*1.3)); add(g); ell(g, x, y, R2, R2*.47, R[1], .7*live, 1.2); ell(g, x, y, R2*.7, R2*.33, R[2], .4*live, 1); glow(g, x, y, R2, R[2], .18*live);
+  const R2 = rr*(o.k === 'trial' ? 1.3 : 1)*ease(clamp(q*1.3)); add(g); ring(C, g, x, y, R2, R2*.47, R[1], .7*live, 1.2); ring(C, g, x, y, R2*.7, R2*.33, R[2], .4*live, 1); glow(g, x, y, R2, R[2], .18*live);
   if (o.k === 'hallow' || o.k === 'consecrate'){ for (let i = 0; i < 12; i++){ const an = i/12*TAU + now*.4; part(g, 'rune', x + Math.cos(an)*R2*.85, y + Math.sin(an)*R2*.4, 1, R, live, 0, i); }
     if (o.k === 'consecrate') for (let i = 0; i < 8; i++){ const an = i/8*TAU; line(g, x + Math.cos(an)*R2*.25, y + Math.sin(an)*R2*.12, x + Math.cos(an)*R2*.6, y + Math.sin(an)*R2*.28, R[1], .7*live, 1.5); }
     for (let i = 0; i < 12; i++){ const ph = (now*.7 + pr()) % 1; part(g, 'mote', x + (pr() - .5)*R2*1.6, y + (pr() - .5)*R2*.6 - ph*34, 1, R, live*(1 - ph), 0); } return; }
@@ -399,7 +408,7 @@ LAYERS.rift = (C, o) => { const {g, R, hx, hy, dir} = C, len = (o.len || 5)*30, 
    red mist, sound, a wave of flame, thunder) */
 LAYERS.nova = (C, o) => { const {g, R, now, el} = C, [x, y] = o.at === 't' ? [C.tx, C.ty] : [C.hx, C.hy], q = u(C, C.W, C.W + .45), live = 1 - u(C, .55, 1); C.I = Math.max(C.I, C.W + .12); if (q <= 0 || live <= 0) return;
   const Rr = (o.r || 44)*Math.min(1.35, .85 + .15*C.grand), r = 6 + ease(q)*Rr, a = (1 - q*.6)*live;
-  add(g); ell(g, x, y, r, r*.47, R[3], .35*a, 5); ell(g, x, y, r, r*.47, R[1], .9*a, 1.3); if (o.k === 'sound' || o.k === 'echo'){ g.setLineDash([4, 3]); ell(g, x, y, r*.7, r*.33, R[2], .7*a, 1); g.setLineDash([]); }
+  add(g); if (C.big) ring(C, g, x, y, r, r*.47, R[1], .9*a); else { ell(g, x, y, r, r*.47, R[3], .35*a, 5); ell(g, x, y, r, r*.47, R[1], .9*a, 1.3); } if (o.k === 'sound' || o.k === 'echo'){ if (C.big) ring(C, g, x, y, r*.7, r*.33, R[2], .7*a); else { g.setLineDash([4, 3]); ell(g, x, y, r*.7, r*.33, R[2], .7*a, 1); g.setLineDash([]); } }
   const n = Math.min(partCap(), 14 + r0(C.grand*3)), pr = rand(C.f.seed + 2);
   for (let i = 0; i < n; i++){ const an = i/n*TAU + pr()*.2, rr = r*(.85 + pr()*.2), ppx = x + Math.cos(an)*rr, ppy = y + Math.sin(an)*rr*.47 - (o.k === 'fire' || o.k === 'dawn' ? pr()*8 : 0);
     const kind = o.k === 'frost' ? 'shard' : o.k === 'wind' ? 'streak' : o.k === 'echo' ? 'rune' : o.k === 'sound' ? 'note' : o.k === 'blood' ? 'drop' : o.k === 'thunder' ? 'arc' : o.k === 'holy' ? 'mote' : 'ember';
@@ -416,10 +425,10 @@ LAYERS.burst = (C, o) => { const {g, R, tx, ty, el} = C, q = u(C, C.I, C.I + .32
   if (o.k === 'fire'){ glow(g, C.tx, y, 22*B*a, R[2], .5*a); paint(g); for (let i = 0; i < 4; i++) part(g, 'smoke', C.tx + (i - 1.5)*6, y - 6 - q*16, 2 + q*3, R.concat([el.smoke]), .6*a, 0); }
   else if (o.k === 'ignite'){ add(g); for (let i = 0; i < 6; i++){ const bx = C.tx - 6 + i*2.4, h = 8 + 6*Math.sin(C.now*12 + i*1.9); poly(g, [[bx - 2, ty - 4], [bx, ty - 4 - h - 10*(1 - q)], [bx + 2, ty - 4]], R[2], .7*a); } }
   else if (o.k === 'holy' || o.k === 'purge'){ glow(g, C.tx, y, 18*B, R[1], .28*a); for (let i = 0; i < 10; i++){ const an = i/10*TAU; line(g, C.tx + Math.cos(an)*5*B, y + Math.sin(an)*4*B, C.tx + Math.cos(an)*(10 + q*18)*B, y + Math.sin(an)*(8 + q*12)*B, R[1], .5*a, i % 2 ? 1 : 2); }
-    if (o.cross){ px(g, C.tx - 1, y - 9, 3, 18, R[0], a); px(g, C.tx - 6, y - 4, 13, 3, R[0], a); } if (o.k === 'purge') ell(g, C.tx, ty, 8 + ease(q)*34, (8 + ease(q)*34)*.47, R[1], a, 2); }
-  else if (o.k === 'sound') for (let i = 0; i < 3; i++){ const rr = 6 + ((q*1.5 + i/3) % 1)*24; ell(g, C.tx, y, rr, rr*.7, R[2], a*.8, 1); }
+    if (o.cross){ px(g, C.tx - 1, y - 9, 3, 18, R[0], a); px(g, C.tx - 6, y - 4, 13, 3, R[0], a); } if (o.k === 'purge') ring(C, g, C.tx, ty, 8 + ease(q)*34, (8 + ease(q)*34)*.47, R[1], a, 2); }
+  else if (o.k === 'sound') for (let i = 0; i < 3; i++){ const rr = 6 + ((q*1.5 + i/3) % 1)*24; ring(C, g, C.tx, y, rr, rr*.7, R[2], a*.8, 1); }
   else glow(g, C.tx, y, 12*B, R[1], .4*a);
-  if (o.ring) ell(g, C.tx, ty, 6 + ease(q)*22, (6 + ease(q)*22)*.47, R[1], a, 1.5); };
+  if (o.ring) ring(C, g, C.tx, ty, 6 + ease(q)*22, (6 + ease(q)*22)*.47, R[1], a, 1.5); };
 /* hex: a curse or a mark thrown on a foe: a glyph over its head (crosshair, a broken shield, a skull, an hourglass...),
    chevrons pointing DOWN under it, drips falling, a ring on the ground with its ticks turned in */
 function glyph(g, x, y, k, R, a, now){ const X = r0(x), Y = r0(y), c = R[1], d = R[3]; add(g);
@@ -446,7 +455,7 @@ LAYERS.hex = (C, o) => { const {g, R, now} = C; C.I = Math.max(C.I, C.W + .12); 
     glyph(g, x, hy2 + Math.sin(now*3 + j)*1.5, o.g, R, a*(o.flash && C.k < C.I + .1 ? 1 : .95), now);
     for (let i = 0; i < 2; i++){ const ph = (now*1.4 + i/2) % 1; chev(g, x, hy2 + 10 + ph*12, 3, R[2], a*(1 - ph), true); }      // chevrons pointing down: harm
     for (let i = 0; i < 3; i++){ const ph = (now*.9 + i/3 + j*.2) % 1; part(g, o.g === 'agony' || o.g === 'wither' ? 'wisp' : 'drop', x - 4 + i*4, hy2 + 8 + ph*24, 1, R, a*(1 - ph), Math.PI/2, i); }
-    add(g); const rr = 12 + (1 - ease(clamp(q*2)))*12; ell(g, x, y, rr, rr*.47, R[2], .7*a, 1); for (let i = 0; i < 6; i++){ const an = i/6*TAU + now*.5, bx = x + Math.cos(an)*rr, by = y + Math.sin(an)*rr*.47; line(g, bx, by, bx - Math.cos(an)*3, by - Math.sin(an)*1.5, R[1], a); } }); };
+    add(g); const rr = 12 + (1 - ease(clamp(q*2)))*12; ring(C, g, x, y, rr, rr*.47, R[2], .7*a, 1); for (let i = 0; i < 6; i++){ const an = i/6*TAU + now*.5, bx = x + Math.cos(an)*rr, by = y + Math.sin(an)*rr*.47; line(g, bx, by, bx - Math.cos(an)*3, by - Math.sin(an)*1.5, R[1], a); } }); };
 /* bind: what holds a foe (a net of rope, a tomb of ice, stars of a stunning blow, a daze, sleep, a crust of frost, chains
    of souls rising from the floor) */
 LAYERS.bind = (C, o) => { const {g, R, now} = C; C.I = Math.max(C.I, C.W + .2); const q = u(C, C.I - .05, C.I + .25), live = 1 - u(C, .7, 1); if (q <= 0 || live <= 0) return; const [x, y] = [C.tx, C.ty], a = live;
@@ -459,25 +468,25 @@ LAYERS.bind = (C, o) => { const {g, R, now} = C; C.I = Math.max(C.I, C.W + .2); 
   if (o.k === 'stars' && q < .6) glow(g, x, y - 16, 16, R[1], .45*(1 - q)); };
 /* vortex: a black sun drawing foes in, a gate of fire opening on the floor, an eclipse */
 LAYERS.vortex = (C, o) => { const {g, R, now} = C, [x, y] = o.k === 'gate' || o.k === 'gate2' ? [C.hx + C.fc*18, C.hy + 4] : [C.tx, C.ty - 14]; C.I = Math.max(C.I, C.W + .2); const q = u(C, C.W, C.W + .3), live = 1 - u(C, .7, 1); if (q <= 0 || live <= 0) return;
-  if (o.k === 'gate' || o.k === 'gate2'){ const rr = 16*ease(q)*Math.min(1.3, C.grand); paint(g); ell(g, x, y, rr, rr*.45, '16,8,10', .9*live, 1, true); add(g); ell(g, x, y, rr, rr*.45, R[1], live, 2); ell(g, x, y, rr*.7, rr*.32, R[2], .6*live, 1);
+  if (o.k === 'gate' || o.k === 'gate2'){ const rr = 16*ease(q)*Math.min(1.3, C.grand); paint(g); ell(g, x, y, rr, rr*.45, '16,8,10', .9*live, 1, true); add(g); ring(C, g, x, y, rr, rr*.45, R[1], live, 2); ring(C, g, x, y, rr*.7, rr*.32, R[2], .6*live, 1);
     for (let i = 0; i < 10; i++){ const an = i/10*TAU + now*2; part(g, 'ember', x + Math.cos(an)*rr, y + Math.sin(an)*rr*.45 - 2, 1, R, live, 0); } for (let i = 0; i < 6; i++){ const ph = (now + i/6) % 1; part(g, 'ember', x + (C.rnd() - .5)*rr, y - ph*30, 1, R, live*(1 - ph), 0); } glow(g, x, y - 6, rr*1.2, R[2], .35*live); return; }
   const R0 = 46*Math.min(1.3, C.grand)*(1 - (C.k - C.W)*.3);
   for (let arm = 0; arm < 3; arm++) for (let i = 0; i < 8; i++){ const t = i/8, an = arm/3*TAU + t*4 + now*3, rr = R0*(1 - t); part(g, 'mote', x + Math.cos(an)*rr, y + Math.sin(an)*rr*.5, 1, R, live*(1 - t*.6)*ease(q), 0); }
   if (o.k === 'eclipse'){ add(g); ell(g, x, y - 26, 10*ease(q), 10*ease(q), R[1], .9*live, 1, true); glow(g, x, y - 26, 22, R[1], .45*live); paint(g); ell(g, x + 6 - 6*ease(q), y - 27, 9*ease(q), 9*ease(q), '12,12,10', .95*live, 1, true); return; }
   add(g); const sr = (11 + 2*Math.sin(now*9))*ease(q); for (let i = 0; i < 16; i++){ const an = i/16*TAU + now*.8; line(g, x + Math.cos(an)*sr, y + Math.sin(an)*sr, x + Math.cos(an)*(sr + 4 + 3*Math.sin(now*7 + i)), y + Math.sin(an)*(sr + 4 + 3*Math.sin(now*7 + i)), R[1], .7*live, 1); }      // its corona
-  ell(g, x, y, sr + 1, sr + 1, R[1], live, 2); glow(g, x, y, 28, R[2], .4*live); paint(g); ell(g, x, y, sr, sr, '10,4,20', .95*live, 1, true); };
+  ring(C, g, x, y, sr + 1, sr + 1, R[1], live, 2); glow(g, x, y, 28, R[2], .4*live); add(g); paint(g); ell(g, x, y, sr, sr, '10,4,20', .95*live, 1, true); };
 /* still: time held (a clock on the floor, the dust stopped), terror (eyes over every foe, a dark wave), the siren's song,
    winter's storm, a lullaby */
 LAYERS.still = (C, o) => { const {g, R, now, hx, hy} = C; C.I = Math.max(C.I, C.W + .15); const q = u(C, C.W, C.W + .4), live = 1 - u(C, .7, 1); if (q <= 0 || live <= 0) return; const r = 20 + ease(q)*70*Math.min(1.2, C.grand), a = live;
-  add(g); if (o.k !== 'terror' && o.k !== 'lullaby') ell(g, hx, hy, r, r*.47, R[1], .7*a*(1 - q*.5), 2);      // (iq-m5-137: terror and a lullaby have no ring of their own on the floor)
+  add(g); if (o.k !== 'terror' && o.k !== 'lullaby') ring(C, g, hx, hy, r, r*.47, R[1], .7*a*(1 - q*.5), 2);      // (iq-m5-137: terror and a lullaby have no ring of their own on the floor)
   if (o.k === 'clock'){ for (let i = 0; i < 12; i++){ const an = i/12*TAU; px(g, hx + Math.cos(an)*r*.92, hy + Math.sin(an)*r*.43, 2, 1, R[0], a); } const hand = q < .5 ? q*TAU*3 : TAU*1.5; line(g, hx, hy, hx + Math.cos(hand - 1.57)*r*.6, hy + Math.sin(hand - 1.57)*r*.28, R[1], a, 1.5); line(g, hx, hy, hx + r*.35, hy, R[1], a, 1.5); }
   if (o.k === 'winter') for (let i = 0; i < 24; i++){ const ph = (now*.5 + i/24) % 1, an = i*2.4 + now*.6; part(g, 'flake', hx + Math.cos(an)*r*ph, hy - 30 + Math.sin(an)*r*.4*ph + ph*30, 1, R, a*(1 - ph*.5), 0); }
-  if (o.k === 'siren') for (let i = 0; i < 3; i++){ const rr = ((q*1.4 + i/3) % 1)*r; g.setLineDash([3, 3]); ell(g, hx, hy - 6, rr, rr*.47, R[1], a*.7, 1.5); g.setLineDash([]); }
+  if (o.k === 'siren') for (let i = 0; i < 3; i++){ const rr = ((q*1.4 + i/3) % 1)*r; if (C.big) ring(C, g, hx, hy - 6, rr, rr*.47, R[1], a*.7); else { g.setLineDash([3, 3]); ell(g, hx, hy - 6, rr, rr*.47, R[1], a*.7, 1.5); g.setLineDash([]); } }
   for (const [x, y] of C.run.foes.filter(f => f.alive && Math.hypot(f.x - C.caster.x, f.y - C.caster.y) < 8).slice(0, 6).map(f => C.S(...C.P(f)))){
     if (o.k === 'terror'){ paint(g); ell(g, x, y - 40, 6, 4, '16,10,24', .8*a, 1, true); add(g); px(g, x - 3, y - 41, 2, 2, R[0], a); px(g, x + 2, y - 41, 2, 2, R[0], a); for (let i = 0; i < 2; i++){ const ph = (now*1.4 + i/2) % 1; chev(g, x, y - 32 + ph*10, 3, R[1], a*(1 - ph), true); } }
     else if (o.k === 'lullaby' || o.k === 'siren'){ part(g, 'note', x + Math.sin(now*2 + x)*4, y - 40 - ((now*.5) % 1)*8, 1, R, a, 0); }
     else for (let i = 0; i < 5; i++) part(g, o.k === 'winter' ? 'flake' : 'mote', x - 8 + i*4, y - 8 - (i % 2)*16, 1, R, a, 0);
-    add(g); ell(g, x, y - 14, 9, 14, R[1], .35*a, 1); }
+    add(g); if (C.big) glow(g, x, y - 14, 14, R[1], .2*a); else ell(g, x, y - 14, 9, 14, R[1], .35*a, 1); }
   if (q < .35 && o.k !== 'lullaby') glow(g, hx, hy - 20, 30, R[1], .3*(1 - q/.35)); };
 /* shell: a ward (a friend's): iron, a honeycomb of arcane, gold, a rampart of stone, a dome, mercy, the divine bubble, the
    red shell of fury, a shadow ward, the deep's eye, a tower shield, a line of spears, a bastion, feathers, foresight */
@@ -511,16 +520,16 @@ LAYERS.shell = (C, o) => { const {g, R, now} = C; C.I = Math.max(C.I, C.W + .06)
     if (o.k === 'shadow' || o.k === 'deep'){ paint(g); for (let i = 0; i < 6; i++){ const an = i/6*TAU + now; g.strokeStyle = rgba(R[4], .6*a); g.lineWidth = 2; g.beginPath(); g.moveTo(x + Math.cos(an)*r, cy + Math.sin(an)*r); g.quadraticCurveTo(x + Math.cos(an + .5)*(r + 6), cy + Math.sin(an + .5)*(r + 6), x + Math.cos(an + .8)*(r + 2), cy + Math.sin(an + .8)*(r + 2)); g.stroke(); }
       if (o.k === 'deep'){ add(g); ell(g, x, cy - r - 6, 4, 2, R[1], a, 1, true); px(g, x, cy - r - 7, 1, 2, '10,6,16', a); } }
     if (o.k === 'undying' || o.k === 'deathless') for (let i = 0; i < 10; i++){ const ph = (now*1.3 + i/10) % 1; part(g, 'ember', x - r + (i*7) % (r*2), cy + r - ph*r*2.2, 1, R, a*(1 - ph), 0); }
-    if (q < .3) ell(g, x, y, 6 + q/.3*22, (6 + q/.3*22)*.47, tint[1], 1 - q/.3, 1.2); }); };
+    if (q < .3) ring(C, g, x, y, 6 + q/.3*22, (6 + q/.3*22)*.47, tint[1], 1 - q/.3, 1.2); }); };
 /* bloom: a heal (light coming down onto each friend, the element's motes going up off them, the plus over them) */
 LAYERS.bloom = (C, o) => { const {g, now} = C; C.I = Math.max(C.I, C.W + .08); const q = u(C, C.W, C.W + .5), live = 1 - u(C, .7, 1); if (q <= 0 || live <= 0) return;
   const R = o.k === 'leaf' || o.k === 'hymn' || o.k === 'chorus2' ? ELEM.nature.ramp : o.k === 'blood' ? ELEM.blood.ramp : o.k === 'song' || o.k === 'chorus' ? ELEM.song.ramp : o.k === 'dawn' || o.k === 'ember' ? ELEM.dawn.ramp : C.theirs ? C.FR : ELEM.holy.ramp;
   const list = o.who === 'party' ? (C.allies.length ? C.allies : [[C.hx, C.hy]]) : o.who === 'self' ? [[C.hx, C.hy]] : [[C.tx, C.ty]];
   list.forEach(([x, y], j) => { const a = bell(clamp(q*1.2 - j*.05))*live + (q > .8 ? .2*live : 0); add(g);
     if (o.k === 'holy' || o.k === 'hands' || o.k === 'choir') column(g, x, y - 70, 10, 70, R[1], .2*a);      // light coming down (a prayer's; iq-m5-137: a song mends in rings of notes, the dawn in a sunburst at the feet, the wild in a ring of leaves)
-    else if (o.k === 'song' || o.k === 'chorus') for (let i = 0; i < 2; i++){ const t = (q*1.6 + i*.5) % 1; ell(g, x, y - 16, 6 + t*14, (6 + t*14)*.8, R[1], .5*a*(1 - t), 1); }
+    else if (o.k === 'song' || o.k === 'chorus') for (let i = 0; i < 2; i++){ const t = (q*1.6 + i*.5) % 1; ring(C, g, x, y - 16, 6 + t*14, (6 + t*14)*.8, R[1], .5*a*(1 - t), 1); }
     else if (o.k === 'dawn' || o.k === 'ember') for (let i = 0; i < 7; i++){ const an = Math.PI + (i + .5)/7*Math.PI; line(g, x + Math.cos(an)*5, y + Math.sin(an)*3, x + Math.cos(an)*(9 + 8*a), y + Math.sin(an)*(6 + 6*a), R[1], .7*a, 1); }
-    else ell(g, x, y, 10 + 4*a, 4.5 + 2*a, R[1], .5*a, 1);
+    else ring(C, g, x, y, 10 + 4*a, 4.5 + 2*a, R[1], .5*a, 1);
     const pr = rand(C.f.seed + j*5), pk = o.k === 'leaf' || o.k === 'hymn' || o.k === 'chorus2' ? 'leaf' : o.k === 'song' || o.k === 'chorus' || o.k === 'choir' ? 'note' : o.k === 'blood' ? 'drop' : o.k === 'dawn' || o.k === 'ember' ? 'ember' : o.k === 'hands' ? 'feather' : 'mote';
     for (let i = 0; i < 6; i++){ const ph = (q*1.2 + pr()) % 1; part(g, pk, x + (pr() - .5)*16 + Math.sin(now*2 + i)*2, y - 2 - ph*34, 1, R, a*(1 - ph), -Math.PI/2, i); }
     glow(g, x, y - 14, 14, R[1], .35*a); }); };
@@ -535,7 +544,7 @@ LAYERS.surge = (C, o) => { const {g, now} = C; C.I = Math.max(C.I, C.W + .1); co
   let list = o.who === 'self' ? [[C.hx, C.hy]] : C.allies.length ? C.allies : [[C.hx, C.hy]];
   if (o.who === 'fiend') list = [[C.hx - 12*C.fc, C.hy - 6]];
   list.forEach(([x, y], j) => { const a = live*clamp(q*3 - j*.1), pr = rand(C.f.seed + j); add(g);
-    if (pk === 'ring' || pk === 'clock') for (let i = 0; i < 3; i++){ const ph = (q*1.5 + i/3) % 1; ell(g, x, y - ph*28, 9 - ph*3, (9 - ph*3)*.4, R[1], a*(1 - ph), 1); }
+    if (pk === 'ring' || pk === 'clock') for (let i = 0; i < 3; i++){ const ph = (q*1.5 + i/3) % 1; ring(C, g, x, y - ph*28, 9 - ph*3, (9 - ph*3)*.4, R[1], a*(1 - ph), 1); }
     if (pk === 'halo') { ell(g, x, y - 38 + Math.sin(now*3)*1, 6, 2, R[1], a, 1.4); glow(g, x, y - 38, 8, R[1], .4*a); }
     if (pk === 'plate') for (let i = 0; i < 4; i++){ const an = i/4*TAU + now*1.5, bx = x + Math.cos(an)*10, by = y - 14 + Math.sin(an)*4; px(g, bx - 1, by - 2, 3, 4, R[1], a); px(g, bx - 1, by - 2, 1, 4, R[0], a); }
     if (pk === 'lamp'){ const lx = x + 8, ly = y - 32 - Math.sin(now*3)*2; glow(g, lx, ly, 14, R[1], .45*a); px(g, lx - 2, ly - 3, 5, 6, R[0], a); px(g, lx - 1, ly - 1, 3, 3, R[1], a); }
@@ -572,7 +581,7 @@ function emblemArt(g, k, x, y, R, a, now){ const X = r0(x), Y = r0(y), [c0, c1, 
   add(g); glow(g, X, Y, 14, c1, .3*a); }
 LAYERS.emblem = (C, o) => { const {g, now} = C, q = u(C, C.W*.6, C.W + .25), live = 1 - u(C, .7, 1); C.I = Math.max(C.I, C.W + .1); if (q <= 0 || live <= 0) return;
   const [x, y] = o.at === 't' ? [C.tx, C.ty] : [C.hx, C.hy], R = C.theirs ? C.FR : C.R, yy = y - 80 - 6*ease(q) + Math.sin(now*2)*1;
-  emblemArt(g, o.k, x, yy, R, ease(q)*live, now); if (q < 1){ add(g); ell(g, x, yy, 10 + (1 - q)*20, (10 + (1 - q)*20)*.6, R[1], (1 - q)*live, 1); } };
+  emblemArt(g, o.k, x, yy, R, ease(q)*live, now); if (q < 1){ add(g); ring(C, g, x, yy, 10 + (1 - q)*20, (10 + (1 - q)*20)*.6, R[1], (1 - q)*live, 1); } };
 /* roar: a shout (waves from the mouth, the ground shaken, embers or a red mist thrown up; a lion's golden mane of rays) */
 LAYERS.roar = (C, o) => { const {g, R, hx, hy, dir, now} = C, q = u(C, C.W*.5, C.W + .5), live = 1 - u(C, .6, 1); C.I = Math.max(C.I, C.W + .05); if (q <= 0 || live <= 0) return; const x = hx + Math.cos(dir)*5, y = hy - 22;
   add(g); for (let i = 0; i < (o.big ? 5 : 3); i++){ const t = clamp(q*1.3 - i*.15); if (t <= 0 || t >= 1) continue; const rr = 6 + ease(t)*(o.self ? 24 : o.big ? 56 : 42);
@@ -632,7 +641,7 @@ LAYERS.quake = (C, o) => { const {g, R, hx, hy, now} = C, q = u(C, 0, .5), live 
     for (let i = 0; i < 5; i++){ const p1 = (i + 1)/5; if (i/5 > q) break; const x1 = hx + Math.cos(ang)*len*p1 + ((i*5 + a) % 3 - 1), y1 = hy + Math.sin(ang)*len*.5*p1;
       paint(g); line(g, x0, y0, x1, y1, '20,14,10', .7*live, 2.5); add(g); line(g, x0, y0, x1, y1, o.k === 'world' ? ELEM.fire.ramp[1] : R[1], live, 1);
       if (i === 4){ const up = bell(clamp((q - .8)*5)); paint(g); part(g, o.k === 'crash' ? 'chunk' : 'chunk', x1 - 1, y1 - 3 - up*12, o.k === 'crash' ? 2 : 1, ELEM.earth.ramp, live, 0); } x0 = x1; y0 = y1; } }
-  add(g); ell(g, hx, hy, 8 + ease(q)*L0, (8 + ease(q)*L0)*.47, R[1], (1 - q)*live, 2); paint(g);
+  add(g); ring(C, g, hx, hy, 8 + ease(q)*L0, (8 + ease(q)*L0)*.47, R[1], (1 - q)*live, 2); paint(g);
   for (let i = 0; i < 8; i++){ const an = i/8*TAU; part(g, 'smoke', hx + Math.cos(an)*(10 + q*L0*.6), hy + Math.sin(an)*(5 + q*L0*.25) - 4 - q*8, 2 + q*2, R.concat(['140,120,100']), .45*live*(1 - q), 0); }
   if (o.k === 'mirth') for (let i = 0; i < 8; i++){ const ph = (now*.8 + i/8) % 1, an = i/8*TAU; part(g, 'note', hx + Math.cos(an)*L0*.6, hy + Math.sin(an)*L0*.25 - ph*24, 1, R, live*(1 - ph), 0); }
   if (o.k === 'world'){ add(g); glow(g, hx, hy, L0*.8, ELEM.fire.ramp[2], .3*live); } };
@@ -648,18 +657,18 @@ LAYERS.revive = (C, o) => { const {g, now} = C, q = u(C, C.W, C.W + .6), live = 
     for (let i = 0; i < 10; i++){ const ph = (now*.6 + i/10) % 1; part(g, o.k === 'angel' || o.k === 'hands' ? 'feather' : o.k === 'stars' ? 'star' : 'mote', x + (i - 5)*2.4 + Math.sin(now + i)*2, y - 60 + ph*50, 0, R, a*(1 - ph)*.9, 0); }
     if (o.k === 'angel' || o.k === 'intervention') for (const s of [-1, 1]) for (let i = 0; i < 5; i++){ g.strokeStyle = rgba(R[1], a*(.8 - i*.12)); g.lineWidth = 1; g.beginPath(); g.moveTo(x + s*3, y - 30); g.quadraticCurveTo(x + s*14, y - 44 + i*3, x + s*22, y - 32 + i*4); g.stroke(); }
     if (o.k === 'sunrise'){ ell(g, x, y - 2, 12*ease(t), 6*ease(t), R[1], a, 1, true); }
-    ell(g, x, y, 6 + ease(t)*20, (6 + ease(t)*20)*.47, R[1], a*(1 - t*.5), 1.5); glow(g, x, y - 14, 18, R[1], .45*a); }); };
+    ring(C, g, x, y, 6 + ease(t)*20, (6 + ease(t)*20)*.47, R[1], a*(1 - t*.5), 1.5); glow(g, x, y - 14, 18, R[1], .45*a); }); };
 /* unmake: a foe drawn into nothing (flakes pulled in, a reaper's scythe across it, an eye of the void opening, ruin) */
 LAYERS.unmake = (C, o) => { const {g, R, tx, ty, now} = C, q = u(C, C.W, C.W + .6), live = 1 - u(C, .78, 1); C.I = Math.max(C.I, C.W + .25); if (q <= 0 || live <= 0) return; const y = ty - 16;
   if (o.k === 'reaper' && q < .6){ const t = q/.6, an = -2.6 + t*2.4; add(g); g.strokeStyle = rgba(R[1], .8*live); g.lineWidth = 2; g.beginPath(); g.ellipse(tx, y, 22, 14, 0, an - .9, an); g.stroke(); line(g, tx, y, tx + Math.cos(an)*22, y + Math.sin(an)*14, '120,100,90', live, 1); }
   if (o.k === 'void2'){ const op = ease(clamp(q*2)); paint(g); ell(g, tx, y - 34, 10, 5*op, '8,4,14', .95*live, 1, true); add(g); ell(g, tx, y - 34, 10, 5*op, R[1], live, 1); ell(g, tx, y - 34, 2.5*op, 2.5*op, R[0], live, 1, true); }
   paint(g); for (let i = 0; i < 14; i++){ const an = i*2.4 + q*3, rr = (1 - q)*26*((i % 5)/5 + .25); part(g, o.k === 'ruin' ? 'chunk' : 'flake', tx + Math.cos(an)*rr, y + Math.sin(an)*rr*.7 - q*8, 1, o.k === 'ruin' ? ELEM.earth.ramp : R, live, 0); }
   for (let i = 0; i < 6; i++){ const ph = (q*1.4 + i/6) % 1; part(g, o.k === 'ruin' ? 'smoke' : 'wisp', tx - 9 + (i*5) % 18, ty - 8 - ph*40, 1, R.concat([R[4]]), (1 - ph)*live*.8, 0); }
-  add(g); ell(g, tx, y, 4 + (1 - q)*20, (4 + (1 - q)*20)*.8, R[1], live, 1.5); glow(g, tx, y, 12, R[2], .3*live); };
+  add(g); ring(C, g, tx, y, 4 + (1 - q)*20, (4 + (1 - q)*20)*.8, R[1], live, 1.5); glow(g, tx, y, 12, R[2], .3*live); };
 /* notes: a song (notes going up in a spiral from the lute, the staff's lines in rings, or raining on every foe) */
 LAYERS.notes = (C, o) => { const {g, R, hx, hy, now} = C, q = u(C, C.W*.5, C.W + .6), live = 1 - u(C, .7, 1); C.I = Math.max(C.I, C.W + .1); if (q <= 0 || live <= 0) return;
   const RR = o.k === 'lull' || o.k === 'dirge' ? ELEM.moon.ramp : o.k === 'mend' || o.k === 'hymn' || o.k === 'chorus2' ? ELEM.nature.ramp : o.k === 'choir' ? ELEM.holy.ramp : R;
-  add(g); for (let i = 0; i < 3; i++){ const ph = (q*1.2 + i/3) % 1; g.setLineDash([2, 2]); ell(g, hx, hy - 16, 8 + ph*30, (8 + ph*30)*.5, RR[2], .5*live*(1 - ph), 1); g.setLineDash([]); }
+  add(g); for (let i = 0; i < 3; i++){ const ph = (q*1.2 + i/3) % 1; g.setLineDash([2, 2]); ring(C, g, hx, hy - 16, 8 + ph*30, (8 + ph*30)*.5, RR[2], .5*live*(1 - ph), 1); g.setLineDash([]); }
   if (o.all) for (const f of C.run.foes.filter(f => f.alive).slice(0, 6)){ const [x, y] = C.S(...C.P(f)); for (let i = 0; i < 3; i++){ const ph = (now*.9 + i/3) % 1; part(g, 'note', x - 4 + i*4, y - 50 + ph*30, 1, RR, live*(1 - ph), 0); } glow(g, x, y - 20, 10, RR[1], .3*live); }
   const n = o.k === 'chorus' || o.k === 'finale' ? 10 : 7; for (let i = 0; i < n; i++){ const an = i/n*TAU + q*(o.k === 'lull' ? 2 : 5), rr = 10 + q*16, ppx = hx + Math.cos(an)*rr, ppy = hy - 14 - q*22 + Math.sin(an)*rr*.4 - (i % 3)*3;
     part(g, 'note', ppx, ppy, 1, RR, live*(.6 + .4*Math.sin(now*4 + i)), 0); }
@@ -674,7 +683,7 @@ LAYERS.drops = (C, o) => { const {g, tx, ty} = C, q = u(C, C.I, C.I + .5), live 
 const FORM_RINGS = {titan: 3, rampage: 1, wrath: 2, blades: 0, cuts: 0, hunt: 1, archon: 0, saga: 1, dawnwings: 0, goldwings: 1, sun: 0, demonlord: 2}, FORM_PILLAR = new Set(['archon', 'dawnwings', 'sun', 'saga', 'hunt']);
 LAYERS.form = (C, o) => { const {g, R, hx, hy, now} = C, q = u(C, C.W, C.W + .5), live = 1 - u(C, .72, 1); C.I = Math.max(C.I, C.W + .15); if (q <= 0 || live <= 0) return; const x = hx, y = hy;
   const nr = FORM_RINGS[o.k] == null ? 3 : FORM_RINGS[o.k];      // (iq-m5-137: grounded forms ring the floor, risen ones stand in a pillar of light, each its own)
-  add(g); for (let i = 0; i < nr; i++){ const t = clamp(q*1.3 - i*.15); ell(g, x, y, 8 + ease(t)*46, (8 + ease(t)*46)*.47, R[i % 2 ? 2 : 1], (1 - t)*live, 2); }
+  add(g); for (let i = 0; i < nr; i++){ const t = clamp(q*1.3 - i*.15); ring(C, g, x, y, 8 + ease(t)*46, (8 + ease(t)*46)*.47, R[i % 2 ? 2 : 1], (1 - t)*live, 2); }
   if (FORM_PILLAR.has(o.k)) column(g, x, y - 90, o.k === 'archon' ? 14 : 24, 90, R[1], .3*live*bell(q));
   const pr = rand(C.f.seed + 17), pk = {titan: 'chunk', rampage: 'ember', wrath: 'ember', demonlord: 'ember', blades: 'spark', cuts: 'drop', hunt: 'leaf', archon: 'rune', saga: 'rune', dawnwings: 'feather', goldwings: 'feather', sun: 'ember'}[o.k] || 'mote';
   for (let i = 0; i < 10; i++){ const an = pr()*TAU, ph = (q*1.1 + pr()) % 1; part(g, pk, x + Math.cos(an)*(6 + ph*20), y - 6 - ph*44 + Math.sin(an)*4, 1, pk === 'chunk' ? ELEM.earth.ramp : R, live*(1 - ph), an, i); }
@@ -697,7 +706,7 @@ const SIG_REL = {
   twin: (C, q, a, x0, y0, x1, y1) => { add(C.g); const d = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0)/d*4, ny = (x1 - x0)/d*4, t0 = Math.max(0, q - .35); for (const s of [-1, 1]) line(C.g, x0 + (x1 - x0)*t0 + nx*s, y0 + (y1 - y0)*t0 + ny*s, x0 + (x1 - x0)*q + nx*s, y0 + (y1 - y0)*q + ny*s, C.R[1], a, 2); },
   fan: (C, q, a, x0, y0, x1, y1) => { add(C.g); const d0 = Math.atan2(y1 - y0, x1 - x0); for (const o of [-.5, 0, .5]){ const L = 8 + 26*ease(q); line(C.g, x0, y0, x0 + Math.cos(d0 + o)*L, y0 + Math.sin(d0 + o)*L*.7, C.R[o ? 2 : 1], a, o ? 1 : 2); } },
   rise: (C, q, a) => { add(C.g); const {hx, hy} = C; for (let i = 0; i < 9; i++){ const ph = (q*1.4 + i/9) % 1; px(C.g, hx - 9 + (i*7) % 19, hy - ph*46, 2, 3, C.R[i % 3 ? 1 : 0], a*(1 - ph)); } },
-  ripple: (C, q, a) => { add(C.g); const {hx, hy} = C; for (let i = 0; i < 3; i++){ const t = clamp(q*1.4 - i*.2); if (t <= 0 || t >= 1) continue; const r = 6 + t*30; ell(C.g, hx, hy, r, r*.45, C.R[1 + i % 2], a*(1 - t), 1.5); } },
+  ripple: (C, q, a) => { add(C.g); const {hx, hy} = C; for (let i = 0; i < 3; i++){ const t = clamp(q*1.4 - i*.2); if (t <= 0 || t >= 1) continue; const r = 6 + t*30; ring(C, C.g, hx, hy, r, r*.45, C.R[1 + i % 2], a*(1 - t), 1.5); } },
   orbit: (C, q, a) => { add(C.g); const {hx, hy} = C, r = 10 + 8*bell(q); for (let i = 0; i < 6; i++){ const an = i/6*TAU + q*9; px(C.g, hx + Math.cos(an)*r - 1, hy - 18 + Math.sin(an)*r*.45 - 1, 3, 3, C.R[i % 2 ? 1 : 0], a); } },
   skyfall: (C, q, a, x0, y0, x1, y1) => { add(C.g); const y = y1 - 96 + 80*easeIn(q); line(C.g, x1, y - 22, x1, y, C.R[2], a*.5, 4); line(C.g, x1, y - 22, x1, y, C.R[0], a, 1); px(C.g, x1 - 2, y - 2, 4, 4, C.R[0], a); },
   furrow: (C, q, a, x0, y0, x1, y1) => { add(C.g); const fx0 = C.hx, fy0 = C.hy, fx1 = fx0 + (C.tx - fx0)*q, fy1 = fy0 + (C.ty - fy0)*q; line(C.g, fx0, fy0, fx1, fy1, C.R[2], a, 2);
@@ -710,11 +719,11 @@ const SIG_REL = {
   spokes: (C, q, a) => { add(C.g); const {hx, hy} = C; for (let i = 0; i < 8; i++){ const an = i/8*TAU + q*2, r0b = 8 + q*8; line(C.g, hx + Math.cos(an)*r0b, hy - 10 + Math.sin(an)*r0b*.5, hx + Math.cos(an)*(r0b + 8), hy - 10 + Math.sin(an)*(r0b + 8)*.5, C.R[i % 2 ? 2 : 1], a, 1.5); } },
   hook: (C, q, a, x0, y0, x1, y1) => { add(C.g); const mx = (x0 + x1)/2, my = Math.min(y0, y1) - 40; let lx = x0, ly = y0; for (let i = 1; i <= 14; i++){ const t = i/14*q, x = (1 - t)*(1 - t)*x0 + 2*(1 - t)*t*(mx + 30) + t*t*x1, y = (1 - t)*(1 - t)*y0 + 2*(1 - t)*t*my + t*t*y1; line(C.g, lx, ly, x, y, C.R[i > 10 ? 0 : 1], a, 2); lx = x; ly = y; } },
   stomp: (C, q, a) => { add(C.g); const {hx, hy} = C; chev(C.g, hx, hy - 30 + 18*ease(q), 7, C.R[1], a, true); chev(C.g, hx, hy - 38 + 18*ease(q), 5, C.R[2], a*.7, true); paint(C.g); for (const s of [-1, 1]) ell(C.g, hx + s*(6 + q*10), hy - 1, 4, 2, C.R[3], a*.5, 1, true); },
-  shroud: (C, q, a) => { add(C.g); const {hx, hy} = C, w = 18 - 8*ease(q); ell(C.g, hx, hy - 18, w, 24, C.R[2], a*.8, 1.5); ell(C.g, hx, hy - 18, w*.6, 18, C.R[1], a*.5, 1); }
+  shroud: (C, q, a) => { add(C.g); const {hx, hy} = C, w = 18 - 8*ease(q); if (C.big){ glow(C.g, hx, hy - 18, w + 10, C.R[2], .35*a); add(C.g); for (let i = 0; i < 10; i++){ const an = i/10*TAU + C.now*2; px(C.g, hx + Math.cos(an)*w - 1, hy - 18 + Math.sin(an)*24 - 1, 2, 2, C.R[i % 2 ? 1 : 2], a*.8); } } else { ell(C.g, hx, hy - 18, w, 24, C.R[2], a*.8, 1.5); ell(C.g, hx, hy - 18, w*.6, 18, C.R[1], a*.5, 1); } }
 };
 const SIG_HIT = {
   spikes: (C, q, a, x, y) => { add(C.g); const L = 6 + 16*ease(q); for (let i = 0; i < 8; i++){ const an = i/8*TAU + .2; line(C.g, x, y, x + Math.cos(an)*L*(i % 2 ? .6 : 1), y + Math.sin(an)*L*(i % 2 ? .45 : .75), C.R[i % 2 ? 2 : 0], a, i % 2 ? 1 : 2); } },
-  quake: (C, q, a, x, y0) => { add(C.g); const y = y0 + 14; for (let i = 0; i < 2; i++){ const r = 8 + ease(q)*(16 + i*10); ell(C.g, x, y, r, r*.4, C.R[2 - i], a*(1 - q*.5), 1.5); } for (let i = 0; i < 4; i++){ const an = i/4*TAU + .7; line(C.g, x, y, x + Math.cos(an)*14*ease(q), y + Math.sin(an)*6*ease(q), C.R[1], a, 1); } },
+  quake: (C, q, a, x, y0) => { add(C.g); const y = y0 + 14; for (let i = 0; i < 2; i++){ const r = 8 + ease(q)*(16 + i*10); ring(C, C.g, x, y, r, r*.4, C.R[2 - i], a*(1 - q*.5), 1.5); } for (let i = 0; i < 4; i++){ const an = i/4*TAU + .7; line(C.g, x, y, x + Math.cos(an)*14*ease(q), y + Math.sin(an)*6*ease(q), C.R[1], a, 1); } },
   needle: (C, q, a, x, y) => { add(C.g); const top = y + 12 - 70*ease(q); line(C.g, x, y + 12, x, top, C.R[2], a*.5, 3); line(C.g, x, y + 12, x, top, C.R[0], a, 1); poly(C.g, [[x, top - 6], [x + 4, top], [x, top + 6], [x - 4, top]], C.R[1], a); },
   crater: (C, q, a, x, y0) => { const y = y0 + 14; paint(C.g); ell(C.g, x, y, 12 + 4*q, 5 + 2*q, C.R[3], a*.6, 1, true); add(C.g); ell(C.g, x, y, 13 + 4*q, 5.5 + 2*q, C.R[1], a, 1.2);
     for (let i = 0; i < 5; i++){ const an = -Math.PI*(.15 + .7*i/4), v = 18*q; px(C.g, x + Math.cos(an)*v, y - 6 + Math.sin(an)*v*1.4 + 20*q*q, 3, 3, C.R[2], a); } },
@@ -728,10 +737,10 @@ const SIG_HIT = {
   rain: (C, q, a, x, y) => { add(C.g); for (let i = 0; i < 6; i++){ const ph = clamp(q*1.5 - i*.08), dx = (i - 2.5)*5, yy = y - 50 + 46*ph; if (ph <= 0 || ph >= 1) continue; line(C.g, x + dx, yy - 6, x + dx, yy, C.R[1], a, 1.4); } },
   tri: (C, q, a, x, y) => { add(C.g); const r = 4 + 9*ease(q), yy = y - 34, d = C.side === 'harm' ? 1 : -1; poly(C.g, [[x, yy - d*r], [x + r, yy + d*r*.7], [x - r, yy + d*r*.7]], C.R[1], a, 1.5); },
   stack: (C, q, a, x, y) => { add(C.g); const down = C.side === 'harm'; for (let i = 0; i < 3; i++){ const t = clamp(q*1.4 - i*.15); chev(C.g, x, y - 26 - i*6 + (down ? 1 : -1)*8*t, 6, C.R[i ? 2 : 1], a*t, down); } },
-  ringhalo: (C, q, a, x, y) => { add(C.g); const yy = y - 44 + (C.side === 'harm' ? 8 : -6)*ease(q); ell(C.g, x, yy, 9, 3.2, C.R[1], a, 1.6); ell(C.g, x, yy, 6, 2, C.R[0], a*.6, 1); },
+  ringhalo: (C, q, a, x, y) => { add(C.g); const yy = y - 44 + (C.side === 'harm' ? 8 : -6)*ease(q); if (C.big){ glow(C.g, x, yy, 14, C.R[1], .4*a); add(C.g); for (let i = 0; i < 8; i++){ const an = i/8*TAU + C.now*3; px(C.g, x + Math.cos(an)*9 - 1, yy + Math.sin(an)*3.2 - 1, 2, 2, C.R[i % 2 ? 0 : 1], a); } } else { ell(C.g, x, yy, 9, 3.2, C.R[1], a, 1.6); ell(C.g, x, yy, 6, 2, C.R[0], a*.6, 1); } },
   splashcrown: (C, q, a, x, y0) => { add(C.g); const y = y0 + 10; for (let i = 0; i < 8; i++){ const an = -Math.PI + i/7*Math.PI, v = 16*q; px(C.g, x + Math.cos(an)*v, y + Math.sin(an)*v*.9 + 18*q*q, 2, 3, C.R[i % 2 ? 1 : 2], a); } },
   eye: (C, q, a, x, y) => { add(C.g); const yy = y - 38, w = 10, h = 5*ease(q); C.g.strokeStyle = rgba(C.R[1], a); C.g.lineWidth = 1.4; C.g.beginPath(); C.g.moveTo(x - w, yy); C.g.quadraticCurveTo(x, yy - h*2, x + w, yy); C.g.quadraticCurveTo(x, yy + h*2, x - w, yy); C.g.stroke(); px(C.g, x - 1, yy - 1, 3, 3, C.R[0], a); },
-  twister: (C, q, a, x, y0) => { add(C.g); const y = y0 + 12; for (let i = 0; i < 6; i++){ const r = 3 + i*2.2, yy = y - i*7*ease(q), sw = Math.sin(C.now*8 + i)*2; ell(C.g, x + sw, yy, r, r*.35, C.R[i % 2 ? 2 : 1], a*(1 - i*.08), 1.2); } }
+  twister: (C, q, a, x, y0) => { add(C.g); const y = y0 + 12; for (let i = 0; i < 6; i++){ const r = 3 + i*2.2, yy = y - i*7*ease(q), sw = Math.sin(C.now*8 + i)*2; if (C.big){ glow(C.g, x + sw, yy, r + 4, C.R[1], .14*a); add(C.g); for (let j = 0; j < 3; j++){ const an = C.now*7 + i*1.3 + j*TAU/3; px(C.g, x + sw + Math.cos(an)*r - 1, yy + Math.sin(an)*r*.35 - 1, 2, 2, C.R[j ? 1 : 0], a*(1 - i*.08)); } } else ell(C.g, x + sw, yy, r, r*.35, C.R[i % 2 ? 2 : 1], a*(1 - i*.08), 1.2); } }
 };
 export const SIG_RELS = Object.keys(SIG_REL), SIG_HITS = Object.keys(SIG_HIT);
 LAYERS.sig = (C, o) => { const self = C.side !== 'harm' && SIG_SELF.test(C.kind), [x0, y0] = C.hand, x1 = self ? C.hx : C.tx, y1 = (self ? C.hy : C.ty) - 14;
@@ -827,4 +836,4 @@ export function spellLights(f, run, pos){ const L = SPELLS[f.sid]; if (!L) retur
   const P = pos || (e => [e.x, e.y]), k = clamp(f.t/f.life), c = (ELEM[L[0]] || ELEM.steel).ramp[1], out = [], [cx, cy] = P(caster), T = whoIs(run, f.tid), [tx, ty] = T && !gone(T) ? P(T) : [f.tx, f.ty];
   const a0 = .7*Math.min(1, k*12)*(1 - k)*(1 - k); if (a0 > .03) out.push({kind: 'hand', x: cx, y: cy, z: 16, r: 70, c, a: a0});
   const imp = Math.max(0, 1 - Math.abs(k - .38)/.3); if (imp > .05 && (Math.abs(tx - cx) + Math.abs(ty - cy) > .5)) out.push({kind: 'impact', x: tx, y: ty, z: 12, r: 80, c, a: .8*imp});
-  return out; }
+  grandLights(f, out); return out; }
