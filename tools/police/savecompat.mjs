@@ -36,7 +36,7 @@ export async function sim(o = {}){
 /* the browser half, with the local server's port free (it serves the folder itself) */
 export function tools(){
   const port = process.env.SAVECOMPAT_PORT || 19223; let txt = '';
-  try { txt = execSync(`node tools/savecompat.mjs --days=1`, {cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 1800000, env: Object.assign({}, process.env, {PORT: String(port)})}); }
+  try { txt = execSync(`node tools/savecompat.mjs --days=1`, {cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 1800000*Math.max(1, +process.env.CHECKS_SLOW || 1), env: Object.assign({}, process.env, {PORT: String(port)})}); }
   catch (e){ txt = String(e.stdout || '') + String(e.stderr || ''); }
   if (!/all load and play on/.test(txt)) return [F('error', 'saves', `Save compatibility failed:\n${txt.split('\n').filter(l => /FAIL|node:|browser:|savecompat:/.test(l)).slice(0, 14).join('\n')}`, 'tools/savecompat.mjs')];
   return [];
