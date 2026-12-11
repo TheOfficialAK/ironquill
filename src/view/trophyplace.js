@@ -41,7 +41,7 @@ const TAKEN_KINDS = new Set(['board', 'plaque', 'rail']);
 export const PLACES = ['hall', 'great', 'heroes', 'gate', 'well'];
 export const PLACE_NAME = {hall: 'TROPHY HALL', great: 'THE GREAT HALL', heroes: 'HALL OF HEROES', gate: 'THE GATE', well: 'BY THE WELL', chest: 'IN THE CHEST', taken: 'TAKEN'};
 /* the pieces down the middle of the trophy hall by its tier (two lines either side of the aisle), and what each holds */
-export const MIDDLE = [0, 4, 6, 8, 10, 10];
+export const MIDDLE = [0, 6, 10, 14, 18, 22];      /* (a bigger hall, 11 Dec, the user: "it should be pretty bigger ... display more": an outer line either side from tier I) */
 export const HOLDS = {case: [0, 4, 4, 4, 4, 6], stand: [0, 3, 3, 3, 3, 3]};
 /* the shard case (iq-m5-336b; the user asked what the shards are): one glass case for every Hollow Rift's shard the guild
    has, however many, in the trophy hall's middle line (SHARDS.show drawn in it in rows, the rest heaped in its tray) */
@@ -99,8 +99,8 @@ export function spotsOf(L, objs, tier, o){ o = o || {}; const out = [], d = L.d,
     if (Gl) for (let c = Gl.x + 2; c < Gl.x + Gl.w - 1; c += 3) if (!dc.some(q => q[0] === c)) out.push({where: 'hall', kind: 'stand', x: c + .5, y: Gl.y + .5, lift: lz, hold: HOLDS.stand[Math.min(5, tier)], cells: [c, Gl.y], gallery: true});
     // down the middle: two lines either side of the aisle, cases on alternate rows with tiered stands, the shard case the
     // first on the east line once the guild has a shard
-    const lc = [Math.min(...dc.map(q => q[0]).concat([mid])) - 2, mid + 2], order = [2, 3, 4, 1, 5], kindOf = k => k % 2 ? 'stand' : 'case', n = MIDDLE[Math.min(5, tier)], free = o.free || (() => true); let m = 0, sh = !!o.shards;
-    for (const k of order) for (const c of lc){ if (m >= n) break; const r = T.y + gh + k; if (r >= T.y + T.h - 1 || c <= T.x || c >= T.x + T.w - 1 || solidAt.has(r*W + c) || nearDoor.has(r*W + c) || !free(r*W + c)) continue;
+    const lc = [Math.min(...dc.map(q => q[0]).concat([mid])) - 2, mid + 2], lo = [lc[0] - 4, lc[1] + 4], order = [2, 3, 4, 1, 5, 6, 7, 8, 9], kindOf = k => k % 2 ? 'stand' : 'case', n = MIDDLE[Math.min(5, tier)], free = o.free || (() => true); let m = 0, sh = !!o.shards;
+    for (const L2 of [lc, lo]) for (const k of order) for (const c of L2){ if (m >= n) break; const r = T.y + gh + k; if (r >= T.y + T.h - 1 || c <= T.x || c >= T.x + T.w - 1 || solidAt.has(r*W + c) || nearDoor.has(r*W + c) || !free(r*W + c)) continue;
       const kind = sh && c === lc[1] && kindOf(k) === 'case' ? 'shards' : kindOf(k); if (kind === 'shards') sh = false;
       out.push({where: 'hall', kind, x: c + .5, y: r + .5, lift: 0, hold: kind === 'shards' ? 1e6 : HOLDS[kind][Math.min(5, tier)], cells: [c, r], floor: true}); m++; }
     for (const s of out) if (s.where === 'hall') s.near = Math.hypot(s.x - door[0], s.y - (s.gallery ? door[1] + 3 : door[1])); }

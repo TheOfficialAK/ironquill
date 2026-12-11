@@ -874,8 +874,11 @@ export const ROOM_GROW = {
   /* (iq-m5-336b, part 2: the rooms not reworked in part 1, each on its widened plot) */
   // the trophy hall: II deeper to the north, III the beast hall joined to its west wall for the largest heads, IV the
   // gallery along its far wall (inside, layLoft) under a raised roof, V its lantern and banner (the view's)
-  trophy: {feet: {2: {x: 15, y: 10, w: 15, h: 11}}, adds: [
-    {t: 3, id: 'trophy_beasts', k: 'wing', x: 8, y: 12, w: 8, h: 9, svc: 'g_beasthall', name: 'Beast hall', join: [[15, 15], [15, 16]]}]},
+  // (11 Dec, the user: "it should be pretty bigger than it is now actually"): wider from tier I, at tier II deep to the
+  // Quarter's north wall and east to the lane between it and the archive's muniment room (about half as big again), the beast
+  // hall as deep from tier III; the floor holds more cases and stands for it (view/trophyplace.js MIDDLE)
+  trophy: {feet: {1: {x: 15, y: 11, w: 17, h: 10}, 2: {x: 15, y: 8, w: 19, h: 13}}, adds: [
+    {t: 3, id: 'trophy_beasts', k: 'wing', x: 8, y: 8, w: 8, h: 13, svc: 'g_beasthall', name: 'Beast hall', join: [[15, 14], [15, 15]]}]},
   // the archive: II a muniment room joined to its west wall for the charters and deeds, III deeper to the north, IV a
   // scriptorium's tall lights and V a lantern over the map table (the view's)
   archive: {feet: {3: {x: 38, y: 10, w: 14, h: 11}}, adds: [
