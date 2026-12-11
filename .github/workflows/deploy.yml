@@ -1,0 +1,153 @@
+# Deploy Ironquill to Firebase (ironquill-eaa9f) from GitHub, so a session can deploy without holding the key.
+#
+# It does what a deploy by hand does (CLAUDE.md, the deploy line): the full tier of the release checks and the
+# canaries, every one clean, then
+#   firebase deploy --only hosting,firestore:rules --project ironquill-eaa9f --token "$FIREBASE_TOKEN" --non-interactive
+# with Firebase CLI 13.29.1. The token is the repository secret FIREBASE_TOKEN; it is never printed.
+#
+# It runs only when started on purpose, never on a push to a branch:
+#   - by hand: GitHub, Actions, "Deploy to Firebase", Run workflow (pick the branch or tag to deploy; main by default);
+#   - or by pushing a tag named deploy/<version>, e.g. deploy/iq-m5-397, on the commit to deploy.
+# Deploy only when Alastair says so.
+#
+# The full tier runs about 7 hours of checks in all (iq-m5-330: 23,400 s under three workers, and more checks since),
+# past one GitHub job's six-hour limit, so it is split into 6 shards that run side by side (.github/ci/shard.mjs, by
+# each check's time in .github/ci/check-times.json). Each shard serves the game folder on PORT for the browser checks.
+# The deploy waits for every shard and the canaries; if any check fails, nothing is deployed. Each job's report is
+# kept as an artifact of the run.
+
+name: Deploy to Firebase
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or commit to check and deploy
+        required: true
+        default: main
+  push:
+    tags:
+      - 'deploy/*'
+
+concurrency:
+  group: firebase-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  DEPLOY_REF: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.ref }}
+  NODE_VERSION: '22'
+  SHARDS: 6
+  PORT: 8765
+  # where tools/police/lint330.mjs and the browser tools look for ESLint, espree and Playwright
+  NODE_TOOLS: /opt/node-tools
+  NODE_PATH: /opt/node-tools/node_modules
+
+jobs:
+  checks:
+    name: Full tier, shard ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: true
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.DEPLOY_REF }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Fetch the commit the lint canary reads (b81dd03^)
+        run: git fetch --no-tags --depth=2 origin b81dd034c45dd44c1e965e678061d33d6be8e61a
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Install the check tools (ESLint, Playwright and Chromium)
+        run: .github/ci/install-tools.sh
+      - name: Serve the game for the browser checks
+        run: |
+          nohup python3 -m http.server "$PORT" > /tmp/http.log 2>&1 &
+          for i in $(seq 1 30); do curl -s -f -o /dev/null "http://localhost:$PORT/src/main.js" && exit 0; sleep 1; done
+          echo "The game server did not start on port $PORT"; cat /tmp/http.log; exit 1
+      - name: Run this shard of the full tier
+        run: |
+          node .github/ci/shard.mjs --of="$SHARDS" --plan
+          CHECKS="$(node .github/ci/shard.mjs --of="$SHARDS" --shard=${{ matrix.shard }})"
+          node tools/checks.mjs --tier=full --workers=2 --no-cache --checks="$CHECKS" \
+            --report=docs/police-report.md --json=/tmp/full-${{ matrix.shard }}.json
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: full-tier-shard-${{ matrix.shard }}
+          path: |
+            docs/police-report.md
+            /tmp/full-${{ matrix.shard }}.json
+          if-no-files-found: ignore
+
+  canary:
+    name: Canaries
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.DEPLOY_REF }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Fetch the commit the lint canary reads (b81dd03^)
+        run: git fetch --no-tags --depth=2 origin b81dd034c45dd44c1e965e678061d33d6be8e61a
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Install the check tools (ESLint, Playwright and Chromium)
+        run: .github/ci/install-tools.sh
+      - name: Serve the game for the browser checks
+        run: |
+          nohup python3 -m http.server "$PORT" > /tmp/http.log 2>&1 &
+          for i in $(seq 1 30); do curl -s -f -o /dev/null "http://localhost:$PORT/src/main.js" && exit 0; sleep 1; done
+          echo "The game server did not start on port $PORT"; cat /tmp/http.log; exit 1
+      - name: Run the canaries
+        run: node tools/checks.mjs --tier=canary --workers=2 --report=docs/canary-report.md --json=/tmp/canary.json
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: canary
+          path: |
+            docs/canary-report.md
+            /tmp/canary.json
+          if-no-files-found: ignore
+
+  deploy:
+    name: Deploy to Firebase
+    needs: [checks, canary]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.DEPLOY_REF }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Name the version being deployed
+        run: |
+          APP=$(grep -oE "APP_VERSION *= *['\"][^'\"]+['\"]" index.html | head -1 | grep -oE "['\"][^'\"]+['\"]" | tr -d "'\"")
+          SW=$(grep -oE "VERSION *= *['\"][^'\"]+['\"]" sw.js | head -1 | grep -oE "['\"][^'\"]+['\"]" | tr -d "'\"")
+          echo "Deploying $APP (sw.js $SW) from $DEPLOY_REF at $(git rev-parse --short HEAD)"
+          echo "### Deploying \`$APP\` from \`$DEPLOY_REF\` ($(git rev-parse --short HEAD))" >> "$GITHUB_STEP_SUMMARY"
+      - name: Deploy hosting and Firestore rules
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+        run: |
+          if [ -z "$FIREBASE_TOKEN" ]; then echo "The repository secret FIREBASE_TOKEN is not set."; exit 1; fi
+          npx --yes firebase-tools@13.29.1 deploy --only hosting,firestore:rules --project ironquill-eaa9f \
+            --token "$FIREBASE_TOKEN" --non-interactive
+      - name: Done
+        run: echo "Live at https://ironquill-eaa9f.web.app" >> "$GITHUB_STEP_SUMMARY"
