@@ -4801,6 +4801,8 @@ function afterStep(run){ const S = run.scene, A = S.after; A.t += DT; nudgeStep(
   if (!H.length){ if (A.t - A.at > ENDING.come){ const h = down.slice().sort((a, b) => (b.id === A.cl) - (a.id === A.cl) || a.id - b.id)[0]; upFrom(run, h, null); } return; }
   // the rest: the nearest friend on their feet walks over and lifts each
   for (const h of down){ let a = run.heroes.find(q => q.helping === h.id && !q.downed);
+    const by = a && Math.hypot(a.x - h.x, a.y - h.y) > 1 ? H.find(q => !q.helping && q !== a && Math.hypot(q.x - h.x, q.y - h.y) <= 1) : null;
+    if (by){ a.helping = null; a = by; a.helping = h.id; a.nudge = null; }      /* (whoever already stands beside the fallen lifts them: a friend walking over was held off by the two standing at their side, iq-m5-401) */
     if (!a){ if (A.t < A.nextT) continue; a = H.filter(q => !q.helping).sort((p, q) => Math.hypot(p.x - h.x, p.y - h.y) - Math.hypot(q.x - h.x, q.y - h.y) || p.id - q.id)[0]; if (!a) continue; a.helping = h.id; a.nudge = null; A.nextT = A.t + ENDING.gap; if (run.br() < .5) bubble(run, a, run.br.pick(A.won ? END_SAY.winSay : END_SAY.helperSay), 2.2); }
     if (Math.hypot(a.x - h.x, a.y - h.y) > 1){ moveToward(run, a, h.x, h.y, CLASSES[a.cls].speed*WALK, {near: .8}); continue; }
     a.facing = (h.x - a.x - (h.y - a.y)) > 0 ? 1 : -1; a.anim.work = 'lift'; A.lift[h.id] = (A.lift[h.id] || 0) + DT;
