@@ -23,7 +23,7 @@ export async function measure(cls, base, seed = 11, secs = 180){
   const h = run.heroes[0]; h.skills = []; run.wx = null;
   const f = run.foes.find(q => !q.kit && !q.boss && !q.lt); if (!f) return null; run.foes = [f];
   f.k = Object.assign({}, f.k || {}, {armour: 0, block: 0, rate: 1e9, dmg: [0, 0], proj: null, speed: 0, fam: undefined, el: 'physical', trait: null});
-  f.affixes = []; f.aura = null; f.hp = f.maxHp = 1e12; f.aware = true; f.elite = false; f.m = null; f.x = f.px = h.x + .9; f.y = f.py = h.y;
+  f.affixes = []; f.aura = null; f.meetsNone = true; f.hp = f.maxHp = 1e12; f.aware = true; f.elite = false; f.m = null; f.x = f.px = h.x + .9; f.y = f.py = h.y;      // (meetsNone: no shield raised, no step aside, sim/blows.js)
   const D = globalThis.__IQ_DEALT = {}; let t0 = null;
   for (let i = 0; i < secs*20; i++){ h.burstCD = 1e9; h.leapCD = 1e9; h.hp = h.maxHp; Run.step(run); if (run.result) break; if (t0 == null && D[cls]){ t0 = run.t; for (const k in D) D[k] = 0; } }
   globalThis.__IQ_DEALT = null;

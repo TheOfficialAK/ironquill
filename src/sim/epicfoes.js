@@ -132,18 +132,18 @@ export function greatStep(run, f, heroes, tgt, e, A){
     A.startCast(run, f, ready.name, 1.4, false, () => run.events.push({type: 'quake', id: f.id, x: f.x, y: f.y}));
     A.log(run, `${f.name} hammers the walls: the roof comes down in pieces!`, 'warn'); return true; }
   if (ready.key === 'gnash'){ if (A.dist(f, tgt) > 2.2) return false; f.tm[K] = ready.cd;
-    const lit0 = lit(run, tgt, A); line(tgt, 2.6, 1.3, (lit0 ? .1 : .14), null);
+    const lit0 = lit(run, tgt, A); line(tgt, 2.6, 1.3, (lit0 ? .1 : .14), null); A.startCast(run, f, ready.name, 1.3, false, () => {});      // (it gathers itself while the ground is marked, then snaps: before, it moved on as if nothing came)
     A.log(run, lit0 ? `${f.name} snaps at ${tgt.name}, but flinches from the light.` : `${f.name} opens its grinding jaws at ${tgt.name}. Out of the way!`, 'warn'); return true; }
   if (ready.key === 'bloom'){ f.tm[K] = ready.cd;
-    for (const h of heroes.slice(0, 4)) A.addZone(run, {kind: 'blast', fx, rot: true, shape: 'circle', x: h.x, y: h.y, r: 1.1, t: 1.7, pct: .07*e, kit: f.kit, big: true, ash: 5, ashPct: .02, el: 'poison'});
+    A.startCast(run, f, ready.name, 1.7, false, () => {}); for (const h of heroes.slice(0, 4)) A.addZone(run, {kind: 'blast', fx, rot: true, shape: 'circle', x: h.x, y: h.y, r: 1.1, t: 1.7, pct: .07*e, kit: f.kit, big: true, ash: 5, ashPct: .02, el: 'poison'});
     A.log(run, `The rot spreads out from ${f.name} in rings under the heroes.`, 'warn'); return true; }
   if (ready.key === 'thorns'){ const v = back.length ? back[run.mr.int(0, back.length - 1)] : tgt; f.tm[K] = ready.cd;
-    v.chill = Math.max(v.chill || 0, 2.4); A.hurt(run, f, v, v.maxHp*.06*e, 'mech'); run.events.push({type: 'web', id: v.id, fx});
+    f.anim.cast = .6; v.chill = Math.max(v.chill || 0, 2.4); A.hurt(run, f, v, v.maxHp*.06*e, 'mech'); run.events.push({type: 'web', id: v.id, fx});
     A.log(run, `Briars burst up round ${v.name} and close: they can barely move.`, 'bad'); return true; }
   if (ready.key === 'whiteout'){ f.tm[K] = ready.cd; f.under = true; f.underT = 2.6; f.surf = [f.x, f.y]; run.events.push({type: 'whiteout', id: f.id, x: f.x, y: f.y});
     for (const h of heroes){ const n = rimeOf(run, h, A) + 2; h.rime = {n: Math.min(EF.rime.max - 1, n), t: run.t}; A.hurt(run, f, h, h.maxHp*.04*e, 'mech'); }
     A.log(run, `${f.name} vanishes into a whiteout. Rime settles on every one of them.`, 'warn'); return true; }
-  if (ready.key === 'gale'){ const v = back.length ? back[run.mr.int(0, back.length - 1)] : tgt; f.tm[K] = ready.cd; line(v, 6, 1.4, .12, 'frost');
+  if (ready.key === 'gale'){ const v = back.length ? back[run.mr.int(0, back.length - 1)] : tgt; f.tm[K] = ready.cd; line(v, 6, 1.4, .12, 'frost'); A.startCast(run, f, ready.name, 1.3, false, () => {});
     A.log(run, `${f.name} drives an ice gale at ${v.name}. Out of the line!`, 'warn'); return true; }
   return false;
 }

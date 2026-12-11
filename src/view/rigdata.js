@@ -148,6 +148,8 @@ for (const A of Object.values(ATTACKS)) A.dur *= FIGHT_SLOW;
 /* the wind-up before a blow (read from the sim's countdown to the next one): the weapon drawn back, the bow drawn */
 export const WINDUP = {heave: {ar: [-2.2, -1, -2], g: [-1, -1], hd: [-1, -1]}, slash: {ar: [-.6, 0, -1]}, over: {ar: [-2, -2, -3], g: [-1, -1], hd: [-1, -1]}, smash: {ar: [-1.6, -1, -2], g: [-1, 0]}, stab: {ar: [.2, -2, 0], g: [-1, 0]},
   dual: {o: [-1, -1]}, bash: {o: [-1, 0], g: [-1, 0]}, draw: {pull: 4, ar: [-.1, -1, 0]}, cast: {ar: [.2, 0, -3], bk: [0, -1], g: [0, -1]}, strum: {ar: [.25, 0, 1]}, roar: {}, bite: {g: [-1, 0], hd: [0, -1]}};
+/* a shield raised against a blow seen coming (sim/blows.js): the off hand up and forward, the body set behind it */
+export const GUARD = {o: [1, -2], g: [0, 1], hd: [0, 1]};
 /* cycles: frames of a loop; walk and run in six, the idle's breath in four */
 export const CYCLES = {
   walk: [{la: [1, 0], lb: [-1, 0], ar: [.12, -1, 0], bk: [1, 0]}, {la: [1, 0], lb: [-1, 0], g: [0, 1], ar: [.06, -1, 0], bk: [1, 0]}, {la: [0, -1], lb: [0, 0], g: [0, -1]},

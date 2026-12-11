@@ -227,6 +227,12 @@ let pendingCo = null;      // (iq-m5-275, the user: COMPANY in a town brings the
 const SAVE = 'ironquill.m1.run', HEARD = 'ironquill.heard';
 /* the standard game speed: "1x" on the speed bar runs the simulation at 1.5 times its base rate */
 const PACE = 1.5;
+/* a master's last moment (the user's yes, 11 Dec 2026): when a floor's boss or a lieutenant falls the fight slows to a
+   third for a breath, then eases back to the game's speed (only what is drawn; the simulation is the same) */
+const BOSS_SLOW = {t: 1.6, k: .3, ease: .5};
+let bossSlow = 0;
+const bossSlowK = () => { if (!(bossSlow > 0)) return 1; const S = BOSS_SLOW; return bossSlow > S.ease ? S.k : S.k + (1 - S.k)*(1 - bossSlow/S.ease); };
+function bossFell(r){ for (const e of r.events) if (e.type === 'die'){ const f = r.foes.find(q => q.id === e.id); if (f && (f.kit || f.boss || f.lt)) bossSlow = BOSS_SLOW.t; } }
 /* conversations this player has already heard, so the party rarely repeats itself (newest last) */
 let heard = []; try { heard = JSON.parse(localStorage.getItem(HEARD) || '[]'); } catch (e) {}
 /* what the guild has learned about each boss: every attempt makes the next one a little sharper */
@@ -832,13 +838,13 @@ function frameBody(now){
   const still = speed === 0, vdt = still ? 0 : dt; if (!still) vclock += dt; const vt = vclock;
   SKY = skyNow(guild, vdt);      // the sky, eased once a frame for every view (view/wxmix.js)
   const L = live();
-  if (L && !(run.epic && !epicWatched) && !paused && !catchUp && !hud.deciding && !cloud.gate) acc += dt * speed * PACE * campPace();      /* (the one pace hallTime gives the realm's clock: asleep in the dungeon both run DCAMP.pace faster together, and while a scene is watched both keep the game's own pace; the dungeon had run four times faster alone then, iq-m5-324b) */      // (an epic's deep waits while the player looks elsewhere, iq-m5-187)      // (asleep in a camp inside the dungeon: four times faster, as the realm's clock in hallTime, iq-m5-130)      // a decision card open: the fight waits for the answer
+  if (L && !(run.epic && !epicWatched) && !paused && !catchUp && !hud.deciding && !cloud.gate) acc += dt * speed * PACE * campPace() * bossSlowK();      /* (the one pace hallTime gives the realm's clock: asleep in the dungeon both run DCAMP.pace faster together, and while a scene is watched both keep the game's own pace; the dungeon had run four times faster alone then, iq-m5-324b) */      // (an epic's deep waits while the player looks elsewhere, iq-m5-187)      // (asleep in a camp inside the dungeon: four times faster, as the realm's clock in hallTime, iq-m5-130)      // a decision card open: the fight waits for the answer
   let n = 0; const NCAP = Math.ceil(40*Math.max(1, dt*60));      // (the steps a frame may take grow with the time since the last drawn one: at 30 or 5 frames a second the sim keeps real time, iq-m5-281)
-  if (L) while (acc >= DT && n < NCAP){ step(run); noteHeard(run); view.ingest(run); soundHear(run); hud.ingest(run); acc -= DT; n++; if (run.result) break; }
+  if (L) while (acc >= DT && n < NCAP){ step(run); bossFell(run); noteHeard(run); view.ingest(run); soundHear(run); hud.ingest(run); acc -= DT; n++; if (run.result) break; }
   else acc = 0;
   if (run && run.result && guild.applied !== run.seed) settleRun();
   if (n >= NCAP) acc = 0;
-  view.tick(vdt * Math.max(speed, 1) * PACE); hud.tick(dt);
+  view.tick(vdt * Math.max(speed, 1) * PACE * bossSlowK()); hud.tick(dt); if (bossSlow > 0) bossSlow = Math.max(0, bossSlow - dt);
   const alpha = speed ? acc / DT : 1;
   ug.clearRect(0, 0, ui.width, ui.height);
   lookTick();      // what the looks of gear read (the guild's colours, the Company, gear waiting to be mended; view/namelook.js, iq-m5-304)

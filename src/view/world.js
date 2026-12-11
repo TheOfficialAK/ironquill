@@ -1244,6 +1244,7 @@ export class WorldView {
         else if (e.anim.work === 'cheer') by -= Math.round(Math.abs(Math.sin(now*6))*3);      // a hop for joy (iq-m5-064)
         const pose = POSE[e.anim.work] || (e.bound ? 'kneel' : null);      // the closing's actions: crouched to bind, bandage, search, light or sit; arms up to wave, salute, cheer or lift
         if (e.anim.atk > 0) bx += fc * Math.sin(e.anim.atk / .3 * Math.PI) * 3;
+        else if (e.anim.wind > 0) bx -= fc*1.5;      // drawn back before the strike (sim/blows.js)
         if (e.lift) by -= e.lift;      // stood on a box, a ladder or a scaffold (a town's happening)
         if (e.leapZ) by -= Math.round(e.leapZ*22);      // a berserker in the air (iq-m5-066: the leap's arc)
         const layers = gl ? [gl] : foe && !e.gear && !e.layers ? OLD_LOOK[e.sprite] || [e.sprite] : heroLayers(e);                // raiders are heroes of another guild; built monsters are layered
