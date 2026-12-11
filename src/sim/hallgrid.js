@@ -108,6 +108,12 @@ export const GROUNDS_B = {
   stables:   o({x: 47, y: 46, w: 10, h: 6, door: 'S', svc: 'g_stables', name: 'Stables', rank: 4})
 };
 Object.values(GROUNDS_B).forEach(moveRect);
+/* (11 Dec, the user: "the orientation of the household for Alastair and family is kinda obstructed. it should have a clear
+   pathway and have nice flower beds and tree lines. like a proper estate within the compound. you can shift buildings around
+   to make it happen"): the household lodge moved off the ground before the Master Emeritus's house to the open north-east
+   corner inside the wall (final cells), its east wall and door still on the east lane (carried north to meet it), so the
+   house looks south down an avenue of its own to the south lane (ESTATE_FRONT) */
+Object.assign(GROUNDS_B.lodge, {x: 124, y: 8});
 /* the Treasury's new wings (Treasury II, H1, iq-m5-046; sim/wings.js): new buildings on ground the old estate never
    built on, each two cells or more clear of every other building, lane and ground: the library beside the archive and
    the observatory's tower east of the map room inside the wall; the bathhouse, the hall of heroes and the menagerie in the
@@ -146,6 +152,16 @@ export const wardOn = g => rankOf(g) >= WARD_RANK || ['bunkhouse', 'captains', '
    six: the north and south lanes carried on east where the old east wall stood, and a lane down the east side joining
    them, the household lodge's door and the Master Emeritus's garden gate on it) */
 export const EAST_LANES = [[93, 21, 31, 4], [120, 25, 4, 35], [93, 60, 31, 4]].map(stretchLane);
+/* (11 Dec, the estate: the north lane's east run a row narrower and the east lane carried up to the north wall, so the
+   household lodge in the north-east corner keeps its door on the east lane) */
+EAST_LANES[0][1] += 1; EAST_LANES[0][3] -= 1; { const E = EAST_LANES[1], y1 = E[1] + E[3]; E[1] = 8; E[3] = y1 - 8; }      /* (8: the first row inside the wall, WALL_RING.y + 1) */
+/* the Master Emeritus's estate front (11 Dec, the user: "a clear pathway ... nice flower beds and tree lines. like a proper
+   estate within the compound"), final cells: the gate in the garden's south wall before the house's door (as wide as the
+   flagged path from it), the walk on from the path to that gate, the avenue on from the gate straight down to the south lane
+   (a bed and a poplar either side of it), and the lawn either side of the avenue as far as the garden's walls run */
+export const ESTATE_FRONT = (() => { const Gd = EM_GARDEN, P = EM_PATH[0], gy1 = Gd.y + Gd.h - 1, lane = EAST_LANES[2], ax = P[0] - 1, aw = P[2] + 2;
+  return {gate: {x: P[0], y: gy1, w: P[2]}, walk: {x: P[0], y: P[1] + P[3], w: P[2], h: gy1 - (P[1] + P[3])}, avenue: {x: ax, y: gy1 + 1, w: aw, h: lane[1] - gy1 - 1},
+    lawns: [{x: Gd.x, y: gy1 + 1, w: ax - 2 - Gd.x, h: lane[1] - gy1 - 1}, {x: ax + aw + 2, y: gy1 + 1, w: Gd.x + Gd.w - (ax + aw + 2), h: lane[1] - gy1 - 1}]}; })();
 export const LANES = [[3, 12, 59, 2], [18, 12, 2, 34], [44, 12, 2, 34], [3, 44, 59, 2], [30, 44, 4, 0], [20, 32, 24, 1]].map(oS).map(q => q[3] ? stretchLane(q) : [runX(q[0], q[2])[0], SY(q[1]), runX(q[0], q[2])[1], QH - SY(q[1])]).concat(EAST_LANES);
 const PATH_Y = runY(OY + MY(32), 1)[0];      /* (the path before the great hall's door, cobbled with the road from rank D) */      // (the road out of the gate runs to the foot of the view)
 const SQUARE = o({x: 28, y: 33, w: 8, h: 11}), YARD = o({x: 3, y: 47, w: 13, h: 14}), RANGE = o({x: 17, y: 47, w: 11, h: 10}),
@@ -489,8 +505,8 @@ export function buildHall(g, opts){
     put('f_bunk', b.x, b.y + 1, {m3: 'kingbed', m3v: 0, m3dir: [1, 0]}); put('f_bunk', b.x, b.y + 2, {m3: 'kingbed', m3v: 1, m3dir: [1, 0]}); put('f_cot', b.x + 5, b.y, {m3: 'childbed', m3v: 0});
     put('f_hearth', b.x, b.y + 6, {light: 'hearth'}); deco.push({c: b.x + 3, r: f.y, face: 'L', type: 'itorch'}, {c: f.x, r: b.y + 4, face: 'R', type: 'itorch'});
     // the garden's own low wall, whole and new (posts at its corners and either side of its gate), the gate onto the lane
-    const gate = (x, y) => x === EM_GATE.x && y >= EM_GATE.y && y < EM_GATE.y + EM_GATE.h, post = (x, y) => (x === Gd.x || x === gx1) && (y === Gd.y || y === gy1) || x === EM_GATE.x && (y === EM_GATE.y - 1 || y === EM_GATE.y + EM_GATE.h);
-    for (let x = Gd.x; x <= gx1; x++) for (const y of [Gd.y, gy1]) putV(post(x, y) ? 'wall_post' : 'wall_lo', x, y, post(x, y) ? 0 : lowV(x, y, false, false), {why: 'structure'});
+    const SG = ESTATE_FRONT.gate, gate = (x, y) => x === EM_GATE.x && y >= EM_GATE.y && y < EM_GATE.y + EM_GATE.h || y === SG.y && x >= SG.x && x < SG.x + SG.w, post = (x, y) => (x === Gd.x || x === gx1) && (y === Gd.y || y === gy1) || x === EM_GATE.x && (y === EM_GATE.y - 1 || y === EM_GATE.y + EM_GATE.h) || y === SG.y && (x === SG.x - 1 || x === SG.x + SG.w);      /* (the front gate in the south wall, 11 Dec, the estate) */
+    for (let x = Gd.x; x <= gx1; x++) for (const y of [Gd.y, gy1]) if (!gate(x, y)) putV(post(x, y) ? 'wall_post' : 'wall_lo', x, y, post(x, y) ? 0 : lowV(x, y, false, false), {why: 'structure'});
     for (let y = Gd.y + 1; y < gy1; y++) for (const x of [Gd.x, gx1]) if (!gate(x, y)) putV(post(x, y) ? 'wall_post' : 'wall_lo', x, y, post(x, y) ? 4 : lowV(x, y, true, false), {why: 'structure'});
     for (const [x0, y0, w, h] of EM_PATH) for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++){ fk[at(x, y)] = FK.flag; K(x, y); }
     for (let y = EM_GATE.y; y < EM_GATE.y + EM_GATE.h; y++){ fk[at(EM_GATE.x, y)] = FK.flag; K(EM_GATE.x, y); K(EM_GATE.x - 1, y); K(EM_GATE.x + 1, y); }
@@ -515,6 +531,24 @@ export function buildHall(g, opts){
       else { const B = raise('quarters', f, 'raising', name, 0);      /* (by the building stages: view/buildsite.js sitesOf, the masons at it) */
         rooms.quarters = {id: 'quarters', name, x: b.x, y: b.y, w: b.w, h: b.h, tier: 0, state: 'raising', grounds: true, door: f.door, foot: {x: f.x, y: f.y, w: f.w, h: f.h}}; B.room = rooms.quarters;
         putV('noticeboard', EM_GATE.x - 1, EM_GATE.y + EM_GATE.h + 1, 1, {why: 'structure'}); } } }
+  // ---------------- the Master Emeritus's estate front (11 Dec, the user: the house "kinda obstructed. it should have a clear
+  // pathway and have nice flower beds and tree lines. like a proper estate within the compound"): from the day its plot is
+  // marked out, a flagged way from the house's door through the garden's south gate and down an avenue to the south lane,
+  // beds of flowers and clipped yews along it, a poplar either side every other cell, lamps at the gate and at the lane; a
+  // lawn either side with blossom trees, a bed of flowers, a bench, and a border along the garden wall's foot. The flags
+  // are laid again after the ways are joined (their paving is the lane's kind)
+  const ESTATE_FLAG = [];
+  if (!LK && (famOn || houseSite(g))){ const EF = ESTATE_FRONT, A = EF.avenue, flag = (x0, y0, w, h) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++){ const i = at(x, y); if (i < 0) continue; fk[i] = FK.flag; K(x, y); ESTATE_FLAG.push(i); } };
+    flag(...EM_PATH[0]); flag(EF.walk.x, EF.walk.y, EF.walk.w, EF.walk.h); flag(EF.gate.x, EF.gate.y, EF.gate.w, 1); flag(A.x, A.y, A.w, A.h);
+    const bx0 = A.x - 1, bx1 = A.x + A.w, tx0 = A.x - 2, tx1 = A.x + A.w + 1, yEnd = A.y + A.h - 1;
+    for (const x of [bx0, bx1]){ put('f_lamp', x, A.y, {light: 'lamp'}); put('f_lamp', x, yEnd, {light: 'lamp'});
+      for (let y = A.y + 1; y < yEnd; y++) (y - A.y) % 4 === 3 ? putV('topiary', x, y, 0, {}) : putV('flowerbed', x, y, (x + y) % 4, {}); }
+    for (const x of [tx0, tx1]) for (let y = A.y + 1; y <= yEnd; y += 2) putV('poplar', x, y, 0, {});
+    for (const Lw of EF.lawns){ const x0 = Lw.x + 1, x1 = Lw.x + Lw.w - 2, cx = Lw.x + Math.floor(Lw.w/2) - 1, cy = Lw.y + Math.floor(Lw.h/2) - 1;
+      for (let x = Lw.x + 1; x < Lw.x + Lw.w - 1; x++) putV('flowerbed', x, Lw.y, (x*3) % 4, {});      /* (the border along the garden wall's foot) */
+      for (const [x, y] of [[x0, Lw.y + 3], [x1, Lw.y + 3], [x0, Lw.y + Lw.h - 3], [x1, Lw.y + Lw.h - 3]]) putV('blossomtree', x, y, (x + y) & 1, {});
+      for (let y = cy; y < cy + 2; y++) for (let x = cx; x < cx + (Lw.w >= 9 ? 3 : 2); x++) putV('flowerbed', x, y, (x + 2*y) % 4, {});
+      putV('f_bench', cx, cy + 3, 0, {}); } }
   // ---------------- the staff house (iq-m5-349, sim/staffhouse.js): where the Quarter's staff sleep, in the east grounds
   // between the north lane and the Master Emeritus's garden wall, its door east onto the east lane. Its plot marked out
   // before rank E, raised by the masons through rank E (view/buildsite.js), whole from rank D. Inside, one long room: the
@@ -561,6 +595,7 @@ export function buildHall(g, opts){
   // lane they join, as wide as the doorway; the cells kept clear like the lanes', so nothing of the grounds is set on them.
   // Only floor kinds change: the walls, the floor plan and what blocks are as they were. JOIN.on false: the old grounds
   if (JOIN.on && !LK && r >= 1) joinWays({W, H, tiles, fk, block, USED, keep, K, at, bld, laneKind});
+  for (const i of ESTATE_FLAG) fk[i] = FK.flag;      /* (the estate's avenue flagged, never the lane's cobbles, 11 Dec) */
   // ---------------- the open ground
   // the square: rubble and a dry well in the ruin, a well once the lanes are cleared, a fountain at rank A
   rooms.court = {id: 'court', name: 'The square', x: SQUARE.x, y: SQUARE.y, w: SQUARE.w, h: SQUARE.h, tier: 1};
@@ -734,7 +769,7 @@ export const LOFT = {deep: 2};
 /* the household lodge by the seat's stage (iq-m5-336a): its own ground grown so its loft holds a pallet for every helper
    the lodge has beds for and every member of the staff who sleeps there (sim/household.js HOUSE_TUNE.beds, view/hallmap.js
    sleepJob): its east wall and door on the east lane, growing west and south with each stage (iq-m5-336j: inside the wall) */
-const LODGE_FEET = [null, {x: 107, y: 46, w: 12, h: 10}, {x: 105, y: 46, w: 14, h: 12}, {x: 95, y: 46, w: 24, h: 14}].map(q => q && moveRect(q));      // (iq-m5-336j: inside the wall, its east wall and door kept on the east lane, growing west and south)
+const LODGE_FEET = [null, {x: 124, y: 8, w: 12, h: 10}, {x: 122, y: 8, w: 14, h: 12}, {x: 112, y: 8, w: 24, h: 14}];      // (final cells; 11 Dec, the estate: in the north-east corner inside the wall, its east wall and door on the east lane, growing west and south)      // (iq-m5-336j: inside the wall, its east wall and door kept on the east lane, growing west and south)
 export const LODGE_ROWS = [1, 1, 2, 1];
 /* the household's beds by the seat's stage (sim/household.js HOUSE_TUNE.beds, held equal by tools/police/quarter336a.mjs): the loft holds
    these and two spare, never a hall of empty pallets */
