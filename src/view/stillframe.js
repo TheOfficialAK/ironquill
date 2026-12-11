@@ -12,7 +12,8 @@
    patch is cleared and every entry that touches it is laid again, in order, clipped to it, so the picture is the same
    pixel for pixel as painting the whole frame. When the camera moves the frame is drawn as before (nothing is kept);
    when it stops, the picture is kept from the next frame. A view-only change: what is shown is unchanged. */
-export const STILL = globalThis.__IQ_STILL = {on: true, frame: 0, rec: null, maxDirty: .45, tile: 16,
+export const STILL = globalThis.__IQ_STILLFRAME = {      /* (its own name: __IQ_STILL is the start page's list of baked layers for tools/startstill.cjs, and the start page pushed onto this, iq-m5-401) */
+  on: true, frame: 0, rec: null, maxDirty: .45, tile: 16,
   n: {frames: 0, direct: 0, full: 0, part: 0, ops: 0, replayed: 0, dirty: 0, snaps: 0, bad: 0}};
 
 const IDS = new WeakMap(); let NEXT_ID = 1;
