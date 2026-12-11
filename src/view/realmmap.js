@@ -34,7 +34,7 @@ import { LAKES, REGIONS, COAST, PLACES, VELLMARCH_AT, placeById, RIVERS as WORLD
 import { MAP_TOP } from '../sim/realm.js';      // the northern band's top (iq-m5-187)
 import { roadLine } from '../sim/roadline.js';
 import { HOUSES } from '../sim/houses.js';
-import { realmWoods, styleOf, REALM_ROOF, REALM_WALL, REALM_SCALE, REALM_SEASON, nightK, duskK, winShare, riverHalf, coastLine, realmRivers, oldTownAt, townOnMap, TOWN_R } from '../world/rules.js';
+import { realmWoods, styleOf, REALM_ROOF, REALM_WALL, REALM_SCALE, REALM_SEASON, nightK, duskK, winShare, riverHalf, riverHalfAt, coastLine, realmRivers, oldTownAt, townOnMap, TOWN_R } from '../world/rules.js';
 import { snowBase } from './snowlie.js';      // the snow lying by month and country, the same the towns' scenes lay (iq-m5-352)
 import { seasonAt, today } from '../sim/calendar.js';      // the map by the calendar's month (iq-m5-087)
 import { asMix, mistAt, flashAt, drawFlash } from './wxmix.js';      // the sky as it is seen, eased (iq-m5-094)
@@ -153,9 +153,12 @@ const coastAt = coastLine(COAST);
 /* the rivers from the world (source to mouth), widening as they go (their widths are the realism engine's, src/world/rules.js
    REALM_SCALE, 30 Oct: broad enough for the boats on them); one that ends short of the sea runs on into it */
 const RIVERS = realmRivers(WORLD_RIVERS, coastAt, MAP_H);
+/* how far a river's bank wanders in and out of its line, in map pixels (the user's rule, 11 Dec: no environmental asset
+   is ever straight cut); the course itself bends between its waypoints (src/world/rules.js meanderCourse) */
+export const RIVER_BANK = {wobble: 1.8};
 /* a point pushed out to sea, for ships whose lane runs inland of the coast drawn here */
 const seaward = (x, y) => [Math.max(x, coastAt(y) + 60), y];
-const riverW = (rv, i) => riverHalf(rv.name, i, rv.pts.length, rv.head);
+const riverW = (rv, i) => riverHalfAt(rv, i);
 
 /* the ground kind at a map point, from the regions (each reaches out from its centre), with Vellmarch keeping its own
    layout (peaks to the north, ash fields, the western fen, hills, woods, farmland) */
@@ -453,6 +456,9 @@ const pathLenOf = p => { let a = 0; for (let i = 1; i < p.length; i++) a += Math
 /* the lushness pass's odds (iq-m5-195): a windmill in a chunk, a ruin in a 96-pixel cell, an upland block walled, a
    field bound's gateway, a gap in a run, a farm's well, a herd or a hare or a heron in a 48-pixel cell; on: false leaves
    the open country as it was before (for before and after shots and timings) */
+/* the fields' plan bent off the ruled grid (World.fieldWarp): a broad swing of a in map pixels over s1, a smaller one of b
+   over s2 */
+export const FIELD_WARP = {on: true, a: 22, s1: 170, b: 7, s2: 52};
 export const LUSH_TUNE = {on: true, mill: .3, ruin: .22, upland: .5, gate: .65, gap: .07, well: .6, game: .14};
 export class World {
   constructor(seed, month){
@@ -490,7 +496,12 @@ export class World {
     this.iceRoads = []; for (const I of ICE_ROADS) for (let i = 0; i + 1 < I.ways.length; i++){ const a = WORLD_NODES[I.ways[i]], b = WORLD_NODES[I.ways[i + 1]]; if (a && b) this.iceRoads.push([a[0], a[1], b[0], b[1]]); }
     this.gates = [KARROW.west, KARROW.east];
     this.rivers = []; for (const rv of RIVERS) for (let i = 0; i + 1 < rv.pts.length; i++){ const [x1, y1] = rv.pts[i], [x2, y2] = rv.pts[i + 1]; this.rivers.push([x1, y1, x2, y2, riverW(rv, i)]); }
-    const onRiver = (x, y, m) => { for (const [x1, y1, x2, y2, w] of this.rivers){ if (x < Math.min(x1, x2) - w - m || x > Math.max(x1, x2) + w + m || y < Math.min(y1, y2) - w - m || y > Math.max(y1, y2) + w + m) continue; if (segDist(x, y, x1, y1, x2, y2) < w + m) return true; } return false; };
+    /* the river's pieces by 64-pixel cell (the course bends, so it is drawn with many short pieces: a point tries only those
+       near it) */
+    const RB = 64, rbk = new Map(); for (const q of this.rivers){ const pad = q[4] + 40, i0 = Math.floor((Math.min(q[0], q[2]) - pad)/RB), i1 = Math.floor((Math.max(q[0], q[2]) + pad)/RB), j0 = Math.floor((Math.min(q[1], q[3]) - pad)/RB), j1 = Math.floor((Math.max(q[1], q[3]) + pad)/RB);
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++){ const k = j*4096 + i; let L = rbk.get(k); if (!L) rbk.set(k, L = []); L.push(q); } }
+    const NO_SEGS = [], riversNear = (x, y) => rbk.get(Math.floor(y/RB)*4096 + Math.floor(x/RB)) || NO_SEGS;
+    const onRiver = (x, y, m) => { if (m > 36) return this.rivers.some(([x1, y1, x2, y2, w]) => segDist(x, y, x1, y1, x2, y2) < w + m); for (const [x1, y1, x2, y2, w] of riversNear(x, y)){ if (x < Math.min(x1, x2) - w - m || x > Math.max(x1, x2) + w + m || y < Math.min(y1, y2) - w - m || y > Math.max(y1, y2) + w + m) continue; if (segDist(x, y, x1, y1, x2, y2) < w + m) return true; } return false; };
     this.onRiver = onRiver;
     this.crossings = mapCrossings();      // (src/world/crossings.js: laid before the landings, which keep clear of the bridges)
     // the landings and the riverboats' runs (src/world/crossings.js mapLandings): a jetty run square out from the bank
@@ -507,7 +518,7 @@ export class World {
     this.bridges = this.crossings.filter(q => q.k !== 'ferry'); this.ferries = this.crossings.filter(q => q.k === 'ferry');
     for (const fe of this.ferries) fe.ph = fe.ph != null ? fe.ph : (fe.x*7 + fe.y) % 6;
     // the hedged fields of the farmland
-    this.FS = 40;
+    this.FS = 40; this.fwn = valueNoise(seed + 313);
     this.chunks = new Map(); this.order = []; this.vents = []; this.ventSeen = new Set(); this.seasonPainted = this.month;
     this.tex = new Float32Array(64*64); const tn = valueNoise(seed + 5); for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) this.tex[y*64 + x] = tn(x/6, y/6, 2)*.7 + tn(x/16, y/16, 2)*.3;
   }
@@ -545,10 +556,27 @@ export class World {
     const deep = rg === 'frostspine' ? 1640 + (SN.snowY || 0) - y : 2300 - y, winter = SN.grass === 'winter';
     return winter && deep > 140 ? 3 : winter || deep > 260 ? 2 : 1; }
   snowKey(){ const SN = this.SN || {}; return `${SN.snowY || 0}|${SN.lowSnow || 0}|${SN.grass === 'winter' ? 1 : 0}|${SN.snow || 0}`; }
+  /* where a map point lies on the fields' plan (the user's rule, 11 Dec: no environmental asset is ever straight cut): the
+     plan is a grid of blocks, warped by two slow noises so every hedge and wall runs a gentle curve of its own and no
+     two fields are the same size; FIELD_WARP.on false lays the old ruled grid. One reused pair, no garbage */
+  fieldWarp(x, y){ const o = this._fw || (this._fw = [0, 0]); if (!FIELD_WARP.on){ o[0] = x; o[1] = y; return o; }
+    // (worked out on an 8-pixel lattice in tiles of 8 by 8 cells as they are first asked for, and read between: the warp
+    // bends far slower than 8 pixels, so the bake pays a lookup a pixel, not four noises)
+    const gx = x/8, gy = y/8, ix = Math.floor(gx), iy = Math.floor(gy), fx = gx - ix, fy = gy - iy, tx = ix >> 3, ty = iy >> 3, key = ty*8192 + tx, T = this.fwt || (this.fwt = new Map());
+    let tl = T.get(key); if (!tl){ tl = new Float32Array(162); const m = this.fwn, A = FIELD_WARP.a, B = FIELD_WARP.b, S1 = FIELD_WARP.s1, S2 = FIELD_WARP.s2;
+      for (let j = 0; j < 9; j++) for (let i = 0; i < 9; i++){ const px = (tx*8 + i)*8, py = (ty*8 + j)*8, k = (j*9 + i)*2;
+        tl[k] = (m(px/S1, py/S1, 1) - .5)*A + (m(px/S2 + 17, py/S2 + 5, 1) - .5)*B; tl[k + 1] = (m(px/S1 + 31, py/S1 + 9, 1) - .5)*A + (m(px/S2 + 3, py/S2 + 41, 1) - .5)*B; }
+      T.set(key, tl); }
+    const i0 = ix - tx*8, j0 = iy - ty*8, k00 = (j0*9 + i0)*2, k10 = k00 + 2, k01 = k00 + 18, k11 = k00 + 20;
+    o[0] = x + (tl[k00]*(1 - fx) + tl[k10]*fx)*(1 - fy) + (tl[k01]*(1 - fx) + tl[k11]*fx)*fy;
+    o[1] = y + (tl[k00 + 1]*(1 - fx) + tl[k10 + 1]*fx)*(1 - fy) + (tl[k01 + 1]*(1 - fx) + tl[k11 + 1]*fx)*fy; return o; }
+  /* the inverse, near enough for a bound's piece: the plan point back on the map (the warp bends slowly, two steps of
+     fixed point land within a fraction of a pixel) */
+  fieldUnwarp(px, py){ let x = px, y = py; for (let k = 0; k < 3; k++){ const w = this.fieldWarp(x, y); x += px - w[0]; y += py - w[1]; } return [x, y]; }
   /* the field a farmland point lies in: its kind and how its furrows run, or null for open pasture */
   field(x, y){
     // a block of land between hedges, split into one to three strips of its own crop, each strip with its furrows (one reused record, no garbage)
-    const F = this.FS, i = Math.floor(x/F), j = Math.floor(y/F), u0 = x - i*F, v0 = y - j*F, dir = hsh(j, i, 3) < .5, n = 1 + Math.floor(hsh(i, j, 8)*3);
+    const [wx, wy] = this.fieldWarp(x, y), F = this.FS, i = Math.floor(wx/F), j = Math.floor(wy/F), u0 = wx - i*F, v0 = wy - j*F, dir = hsh(j, i, 3) < .5, n = 1 + Math.floor(hsh(i, j, 8)*3);
     const along = dir ? v0 : u0, strip = Math.min(n - 1, Math.floor(along/(F/n))), h = hsh(i*3 + strip, j, this.seed);
     const f = this._f || (this._f = {}), local = along - strip*F/n;
     f.k = h < .4 ? null : h < .58 ? 'wheat' : h < .74 ? 'crop' : h < .86 ? 'plough' : 'meadow'; f.dir = dir; f.u = dir ? u0 : local; f.v = dir ? local : v0; f.i = i; f.j = j; f.hedge = hsh(i, j, 41) < (LUSH_TUNE.on ? hedgeOdds(this, i, j) : .7); f.strip = strip;
@@ -669,6 +697,7 @@ export class World {
       if (kind === 'marsh'){ const pv2 = poolN(x, y) + (t - .5)*.012; if (pv2 > .548){ put(i4, pv2 < .558 ? RGB.marsh[3] : pv2 < .572 ? BANK : pv2 < .585 ? RGB.marsh[3] : RGB.pool[t > .78 ? 3 : t < .4 ? 0 : pv2 > .64 ? 1 : 2]); continue; } }      // (a mud margin before the bank; the shore read between the grid's points and frayed by the ground's own grain, 11 Dec)
       // rivers with banks
       let rd = 99, rw = 0, rs = null; if (dAt(riverG, x, y) < 9) for (const q of rv2){ const [x1, y1, x2, y2, w, bb] = q; if (x < bb[0] || x > bb[2] || y < bb[1] || y > bb[3]) continue; const dd = segDist(x, y, x1, y1, x2, y2); if (dd - w < rd - rw){ rd = dd; rw = w; rs = q; } }
+      if (rs) rw += (n2(x/6 + 41, y/6 + 3, 2) - .5)*RIVER_BANK.wobble;      // (the bank frays in and out a pixel or so: never a ruled line along the water, 12 Dec)
       if (rd < rw + 1.6 && WATER_EDGE && rd > rw - 2.6 && rs){ // the river's edges: which side of the stream this is, against the light
         const [x1, y1, x2, y2] = rs, dx = x2 - x1, dy = y2 - y1, l2 = dx*dx + dy*dy || 1, tt = Math.max(0, Math.min(1, ((x - x1)*dx + (y - y1)*dy)/l2)), nx = x - x1 - dx*tt, ny = y - y1 - dy*tt, f = (nx*LMX + ny*LMY)/(Math.hypot(nx, ny) || 1);
         if (rd >= rw){ put(i4, f < -.15 ? LIP : f > .25 ? BANKD : BANK); continue; }
@@ -886,15 +915,16 @@ export class World {
       // snow on a bound only where the ground under it is painted under snow (the same test as the ground's)
       const groundSnow = (x, y) => { if (!snowLand) return false; const rg = regionAt(x, y); if (rg === 'cinder') return false; const sv = n(x/60 + 3, y/60, 3)*.75 + n2(x/14 + 9, y/14, 2)*.25;
         return rg === 'frostspine' ? sv + (fLine - y)/1800 > .74 : !!lowSnow && sv + (2400 - y)/5000 > 1 - lowSnow*.75; };
-      for (let j = Math.floor(Y0/F); j < (Y0 + CH)/F; j++) for (let i = Math.floor(X0/F); i < (X0 + CH)/F; i++){
+      const FM = FIELD_WARP.on ? Math.ceil((FIELD_WARP.a + FIELD_WARP.b)/2/F) + 1 : 0;      // (the plan's blocks whose bounds may bend into this chunk)
+      for (let j = Math.floor(Y0/F) - FM; j < (Y0 + CH)/F + FM; j++) for (let i = Math.floor(X0/F) - FM; i < (X0 + CH)/F + FM; i++){
         const dir = hsh(j, i, 3) < .5, ns = 1 + Math.floor(hsh(i, j, 8)*3), lines = [[1, i*F + 1.1, j*F, 'w'], [0, j*F + 1.1, i*F, 'n']];      // (as field() splits a block)
         for (let st = 1; st < ns; st++) lines.push(dir ? [0, j*F + st*F/ns + 1.1, i*F, 's'] : [1, i*F + st*F/ns + 1.1, j*F, 's']);
-        for (const [axis, fix, from, side] of lines){ const mx = axis ? fix : from + F/2, my = axis ? from + F/2 : fix; const k0 = kAt(mx, my);
+        for (const [axis, fix, from, side] of lines){ const [mx, my] = this.fieldUnwarp(axis ? fix : from + F/2, axis ? from + F/2 : fix); const k0 = kAt(mx, my);
           const upland = k0 === 'hills' && side !== 's' && hsh(i*2 + axis, j, 141) < LS.upland; if (k0 !== 'farm' && !upland) continue;
           const reg = regionAt(mx, my);
           const kind = upland || reg === 'frostspine' || reg === 'cinder' || nearK(mx, my, 22, 'hills') ? 'wall' : reg === 'gloamfen' || nearK(mx, my, 16, 'marsh') ? 'wattle' : 'hedge';
           const look = reg === 'cinder' ? 'dark' : reg === 'gloamfen' ? 'moss' : 'grey', np = Math.round(F/BL), gate = Math.floor(hsh(i*3 + axis, j + (side === 's' ? 7 : 0), 145)*np), hasGate = hsh(j, i*3 + axis, 146) < LS.gate;
-          for (let q = 0; q < np; q++){ if (q === gate && hasGate) continue; const c0 = from + (q + .5)*BL, x = axis ? fix : c0, y = axis ? c0 : fix; if (x < X0 || x >= X0 + CH || y < Y0 || y >= Y0 + CH) continue;
+          for (let q = 0; q < np; q++){ if (q === gate && hasGate) continue; const c0 = from + (q + .5)*BL, [x, y] = this.fieldUnwarp(axis ? fix : c0, axis ? c0 : fix); if (x < X0 || x >= X0 + CH || y < Y0 || y >= Y0 + CH) continue;
             const hq = hsh(Math.round(x*3), Math.round(y*3), 147); if (kind === 'hedge' && hq < LS.gap) continue;      // (a hedge thins here and there; a wall and a hurdle run on to their gate)
             const e1 = axis ? [x, y - BL/2 + .5] : [x - BL/2 + .5, y], e2 = axis ? [x, y + BL/2 - .5] : [x + BL/2 - .5, y];
             let ok = !blockedAt(x, y, BL/2 + 1); if (ok) for (const [px2, py2] of [[x, y], e1, e2]){ const kk = kAt(px2, py2); if (upland ? kk !== 'hills' : kk !== 'farm'){ ok = false; break; } if (!upland){ const f = this.field(px2, py2); if (!f.hedge || (kind === 'hedge' && !f.k)){ ok = false; break; } } if (onCrag(px2, py2)){ ok = false; break; } }      // (blocked once for the whole piece: its ends lie within BL/2 of its middle)

@@ -17,7 +17,7 @@
 
    No DOM. The realm map draws a grown quarter from the summary a built town leaves here (noteGrowth / grownOf), and the
    policing checks it by the same quarterOnMap. */
-import { realmRivers, coastLine, riverHalf, townR, townOnMap, REALM_SCALE } from './rules.js';
+import { realmRivers, coastLine, riverHalf, riverHalfAt, townR, townOnMap, REALM_SCALE } from './rules.js';
 import { RIVERS, COAST, LAKES, PLACES } from '../sim/world.js';
 import { NODES, ROADS, MAP_H } from '../sim/realm.js';
 import { roadSegs } from '../sim/roadline.js';      // the roads' own lines (iq-m5-067)
@@ -43,7 +43,7 @@ export const SIDES = {s: [0, 1], n: [0, -1], e: [1, 0], w: [-1, 0]};
 let MAPD = null;
 const mapData = () => MAPD || (MAPD = (() => {
   const coastAt = coastLine(COAST), rivers = realmRivers(RIVERS, coastAt, MAP_H);
-  const segs = rivers.flatMap(rv => rv.pts.slice(0, -1).map((p, i) => [p[0], p[1], rv.pts[i + 1][0], rv.pts[i + 1][1], riverHalf(rv.name, i, rv.pts.length, rv.head)]));
+  const segs = rivers.flatMap(rv => rv.pts.slice(0, -1).map((p, i) => [p[0], p[1], rv.pts[i + 1][0], rv.pts[i + 1][1], riverHalfAt(rv, i)]));
   const roads = roadSegs();
   return {coastAt, segs, roads}; })());
 const segD = (x, y, q) => { const dx = q[2] - q[0], dy = q[3] - q[1], l2 = dx*dx + dy*dy || 1, t = Math.max(0, Math.min(1, ((x - q[0])*dx + (y - q[1])*dy)/l2)); return Math.hypot(x - q[0] - t*dx, y - q[1] - t*dy); };

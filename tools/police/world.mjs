@@ -268,7 +268,7 @@ export async function layouts({quick} = {}){
   // town you walk into is the town you saw on the map): the map's old town (src/world/rules.js oldTownAt, as
   // view/realmmap.js finds it) stands on the bank the town's layout has (towns.js riverSide), the river past its ring
   try { const { TOWNS } = await imp('src/world/towns.js'), R = await imp('src/world/rules.js'), W = await imp('src/sim/world.js'), RL = await imp('src/sim/realm.js');
-    const rivers = R.realmRivers(W.RIVERS, R.coastLine(W.COAST), RL.MAP_H), segs = rivers.flatMap(rv => rv.pts.slice(0, -1).map((p, i) => [p[0], p[1], rv.pts[i + 1][0], rv.pts[i + 1][1], R.riverHalf(rv.name, i, rv.pts.length, rv.head)]));
+    const rivers = R.realmRivers(W.RIVERS, R.coastLine(W.COAST), RL.MAP_H), segs = rivers.flatMap(rv => rv.pts.slice(0, -1).map((p, i) => [p[0], p[1], rv.pts[i + 1][0], rv.pts[i + 1][1], R.riverHalfAt(rv, i)]));
     const sd = (x, y, q) => { const dx = q[2] - q[0], dy = q[3] - q[1], l2 = dx*dx + dy*dy || 1, t = Math.max(0, Math.min(1, ((x - q[0])*dx + (y - q[1])*dy)/l2)); return [Math.hypot(x - q[0] - t*dx, y - q[1] - t*dy), q[1] + t*dy]; };
     const wet = (x, y) => segs.some(q => sd(x, y, q)[0] < q[4] + 3) || W.LAKES.some(([lx, ly, rx, ry]) => ((x - lx)/rx)**2 + ((y - ly)/ry)**2 < 1);
     for (const P of W.PLACES.filter(q => !q.dyn && q.kind === 'capital' && TOWNS[q.id] && TOWNS[q.id].river)){ const T = TOWNS[P.id], [cx, cy] = RL.NODES[P.node], Rr = R.REALM_SCALE.city[P.kind], ring = P.kind === 'capital' ? Rr*.34 + 4 : (P.kind === 'capital' ? 22 : 15)*1.1 + 2;
@@ -287,7 +287,7 @@ export async function layouts({quick} = {}){
   // along its edge or through it, and the same way (across the town or down it); every street in the town that crosses
   // it crosses on a bridge with a parapet each side
   try { const { TOWNS } = await imp('src/world/towns.js'), R = await imp('src/world/rules.js'), W = await imp('src/sim/world.js'), RL = await imp('src/sim/realm.js'), CM = await imp('src/view/citymap.js');
-    const rivers = R.realmRivers(W.RIVERS, R.coastLine(W.COAST), RL.MAP_H), segs = rivers.flatMap(rv => rv.pts.slice(0, -1).map((p, i) => [p[0], p[1], rv.pts[i + 1][0], rv.pts[i + 1][1], R.riverHalf(rv.name, i, rv.pts.length, rv.head), rv.name]));
+    const rivers = R.realmRivers(W.RIVERS, R.coastLine(W.COAST), RL.MAP_H), segs = rivers.flatMap(rv => rv.pts.slice(0, -1).map((p, i) => [p[0], p[1], rv.pts[i + 1][0], rv.pts[i + 1][1], R.riverHalfAt(rv, i), rv.name]));
     const near = (x, y) => { let b = null; for (const q of segs){ const dx = q[2] - q[0], dy = q[3] - q[1], l2 = dx*dx + dy*dy || 1, t = Math.max(0, Math.min(1, ((x - q[0])*dx + (y - q[1])*dy)/l2)), px = q[0] + t*dx, py = q[1] + t*dy, d = Math.hypot(x - px, y - py);
       if (!b || d < b.d) b = {d, px, py, w: q[4], dx, dy, name: q[5]}; } return b; };
     const SIDE = {s: [0, 1], n: [0, -1], e: [1, 0], w: [-1, 0]}, WORD = {s: 'south', n: 'north', e: 'east', w: 'west'};
@@ -456,7 +456,7 @@ export async function scale(){
 export async function realmScale(){
   const out = [], R = await imp('src/world/rules.js'), W = await imp('src/sim/world.js'), RL = await imp('src/sim/realm.js'), T = R.REALM_SCALE, at = 'src/world/rules.js';
   const bad = (rule, text, where = at) => out.push(F('error', 'world', `Scale (${R.SCALE_RULES[rule]}): ${text}`, where));
-  const coastAt = R.coastLine(W.COAST), rivers = R.realmRivers(W.RIVERS, coastAt, RL.MAP_H), half = (rv, i) => R.riverHalf(rv.name, i, rv.pts.length, rv.head);
+  const coastAt = R.coastLine(W.COAST), rivers = R.realmRivers(W.RIVERS, coastAt, RL.MAP_H), half = (rv, i) => R.riverHalfAt(rv, i);
   let runs = 0, landings = 0, ferries = 0;
   for (const rv of rivers){ const marks = [];
     for (const id of rv.landings || []){ const nd = RL.NODES[id]; if (!nd) continue; let best = null;

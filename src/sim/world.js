@@ -195,16 +195,22 @@ export const WORLD_OFF = {kingsroad: [36, -20], barrowdown: [-38, -16], highvaul
    sim/travel.js plans each journey over all of these and takes the quickest the purse allows; the map draws them. */
 export const SEA_NODES = {p_sallowmouth: [3450, 3250]};          // the Sallow's mouth, a river port on the sea
 Object.assign(WORLD_NODES, SEA_NODES);
-/* rivers: a line of points from source to mouth (water flows that way); landings are road nodes on the river; head:
+/* rivers: a line of points from source to mouth (water flows that way); landings are road nodes on the river; calm: the
+   landings' places and the road waypoints at a crossing as [x, y, r], within r of which the course keeps its waypoints'
+   line and bends only beyond; keep: the dungeons by the water as [x, y, r], ground no bend swings the water onto (the
+   map draws the course bending between its waypoints, src/world/rules.js meanderCourse, 12 Dec; the policing's realm
+   map crossings check finds any it misses); head:
    the headwater points before the river's old source, at the source's width (so the widths further down are as before) */
 /* (round 6, 31 Oct: the map agrees with the towns. The Grey rises in the hills west of Coldwater and runs along the
    village's south edge, as in the village; at Greywater it comes round the town's east and runs along its south edge
    past the landing, then turns south between the town and the hall's meadows, as in the town. The Sallow rises at the
    foot of the cliff under Cinderhold's mine heads and runs down through the town east of its square, as in the town) */
 export const RIVERS = [
-  {name: 'the Grey', landings: ['v_coldwater', 's18', 'town'], head: 1,
+  {name: 'the Grey', landings: ['v_coldwater', 's18', 'town'], head: 1, calm: [[780, 1650, 70], [840, 2310, 60], [618, 3100, 95], [680, 3030, 55], [800, 2835, 55], [860, 2660, 55]],
+    keep: [[714, 3022, 36], [840, 2815, 36], [894, 2686, 36], [818, 2474, 36], [872, 2334, 36], [790, 2212, 36], [794, 2160, 36], [820, 2100, 36]],
     pts: [[686, 1656], [780, 1650], [836, 1662], [860, 1950], [840, 2310], [880, 2600], [800, 2850], [700, 3000], [668, 3088], [618, 3100], [598, 3135], [604, 3200], [640, 3262], [760, 3400]]},
   {name: 'the Sallow', landings: ['c_cinderhold', 'w5', 'c_highmoor', 'w2', 'c_reedmarsh', 'p_sallowmouth'], head: 2,
+    calm: [[2300, 700, 200], [2350, 1450, 60], [2100, 1850, 240], [1650, 2450, 60], [1800, 2950, 115], [3450, 3250, 170]],
     pts: [[2300, 548], [2304, 620], [2300, 700], [2380, 1050], [2350, 1450], [2250, 1650], [2100, 1850], [1900, 2150], [1650, 2450], [1700, 2750], [1800, 2950], [2200, 3150], [2900, 3200], [3450, 3250]]}
 ];
 /* the sea lanes between the ports, along the coast */
@@ -507,6 +513,8 @@ COACH_LINES.push(['v_fernhythe', 'v_honeyhallow', 'v_woodwards', 'p_ambermouth']
 /* the Slowwater: from the eastern glaciers of the Fells, north of the Shatter, through the Deepweald to the sea at
    Ambermouth; riverboats between the raft town's moorings and the port (frozen and still in winter: sim/northways.js) */
 RIVERS.push({name: 'the Slowwater', north: true, landings: ['g_dh0', 'g_dh1', 'g_dh2', 'g_dh3', 'p_ambermouth'], head: 1,
+  calm: [[2760, -990, 60], [3140, -965, 60], [3500, -935, 60], [3860, -830, 60], [4030, -720, 170], [3560, -840, 74]],
+  keep: [[3114, -934, 36], [3474, -904, 36], [3533, -960, 36], [3587, -879, 36], [3482, -969, 36], [3626, -840, 36]],
   pts: [[1760, -1000], [1980, -1050], [2300, -1060], [2520, -1020], [2760, -995], [2960, -1000], [3140, -968], [3330, -950], [3500, -938], [3680, -900], [3860, -850], [3990, -880], [4110, -872], [4230, -866]]});      /* (its mouth just north of Ambermouth's walls, past the town as the town has no river, iq-m5-343) */
 /* the north sea lane: Saltmere up the coast to Ambermouth, Whalesend and the island boats to Skerryholm */
 SEA_LANES.push({name: 'the north sea lane', north: true, ports: ['c_saltmere', 'p_ambermouth', 'p_whalesend', 'p_skerryholm'],

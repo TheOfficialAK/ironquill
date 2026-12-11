@@ -44,7 +44,7 @@ export async function country({quick} = {}){
   for (const T of W.TRAILS){ for (let i = 0; i + 1 < T.ways.length; i++){ const p = RL.roadLine(T.ways[i], T.ways[i + 1]); let wet = null;
       const ends = [T.ways[i], T.ways[i + 1]].map(n => R.NODES[n]);
       for (const [x, y] of p){ if (ends.some(([ex, ey]) => Math.hypot(x - ex, y - ey) < 40)) continue;      /* (a town's own streets and bridge round its node) */ if (x > coastAt(y) - 10) wet = 'the sea'; else if (W.LAKES.some(([lx, ly, a, b]) => Math.hypot((x - lx)/a, (y - ly)/b) < 1)) wet = 'a lake';
-        else for (const rv of rivers) for (let j = 0; j + 1 < rv.pts.length; j++) if (segD(x, y, ...rv.pts[j], ...rv.pts[j + 1]) < RU.riverHalf(rv.name, j, rv.pts.length, rv.head)) wet = rv.name; if (wet) break; }
+        else for (const rv of rivers) for (let j = 0; j + 1 < rv.pts.length; j++) if (segD(x, y, ...rv.pts[j], ...rv.pts[j + 1]) < RU.riverHalfAt(rv, j)) wet = rv.name; if (wet) break; }
       if (wet) out.push(F('error', 'world', `${T.name} runs into ${wet} between ${T.ways[i]} and ${T.ways[i + 1]}.`, 'src/sim/world.js TRAILS')); }
     const g = {realm: {seed: 7, stable: 3, rank: 'C'}, clock: 75*9, gold: 900, charter: {purse: 'Arm'}}, P = TR.planTrip(g, T.ways[0], T.ways[T.ways.length - 1], true, 1);
     if (!P) out.push(F('error', 'world', `${T.name} cannot be walked from ${T.ways[0]}.`, 'sim/travel.js'));

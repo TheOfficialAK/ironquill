@@ -18,7 +18,7 @@
    world's fixed tables: no random streams, the same on every machine; nothing in the simulation reads it. */
 import { NODES, MAP_ROADS as ROADS } from '../sim/realm.js';      // (the lanes too, iq-m5-067i)
 import { RIVERS, LAKES, COAST, PLACES, REGIONS, COACH_LINES, regionsAt, cityWay } from '../sim/world.js';
-import { realmRivers, coastLine, riverHalf, REALM_SCALE, townOnMap, TOWN_R } from './rules.js';
+import { realmRivers, coastLine, riverHalf, riverHalfAt, REALM_SCALE, townOnMap, TOWN_R } from './rules.js';
 import { TOWNS } from './towns.js';
 import { roadLine, roadOut, wetNodes, wetCrosses, BANK, groundAt, riverCrossings } from '../sim/roadline.js';
 
@@ -26,7 +26,7 @@ export const CROSS = {bank: BANK, pierEvery: 9, pierFrom: 13, deck: REALM_SCALE.
 const coastAt = coastLine(COAST);
 let RS = null;
 /* the rivers as the map paints them, as segments [x1, y1, x2, y2, half width, name] */
-export const riverSegs = () => RS || (RS = realmRivers(RIVERS, coastAt, 3400).flatMap(rv => rv.pts.slice(0, -1).map((p, i) => [p[0], p[1], rv.pts[i + 1][0], rv.pts[i + 1][1], riverHalf(rv.name, i, rv.pts.length, rv.head), rv.name])));
+export const riverSegs = () => RS || (RS = realmRivers(RIVERS, coastAt, 3400).flatMap(rv => rv.pts.slice(0, -1).map((p, i) => [p[0], p[1], rv.pts[i + 1][0], rv.pts[i + 1][1], riverHalfAt(rv, i), rv.name])));
 export const segDist = (x, y, x1, y1, x2, y2) => { const dx = x2 - x1, dy = y2 - y1, l2 = dx*dx + dy*dy || 1, t = Math.max(0, Math.min(1, ((x - x1)*dx + (y - y1)*dy)/l2)); return Math.hypot(x - x1 - t*dx, y - y1 - t*dy); };
 /* how far a point is inside the water: > 0 in a river (its depth past the bank) or a lake, with what it is */
 export function waterAt(x, y){
@@ -176,7 +176,7 @@ export function siteSpot(s){
 let LD = null;
 export function mapLandings(){
   if (LD) return LD; const landings = [], boatPaths = [], X = mapCrossings(), rivers = realmRivers(RIVERS, coastAt, 3400);
-  for (const rv of rivers){ const marks = [], W = i => riverHalf(rv.name, i, rv.pts.length, rv.head);
+  for (const rv of rivers){ const marks = [], W = i => riverHalfAt(rv, i);
     for (const id of rv.landings || []){ const nd = NODES[id]; if (!nd) continue; let best = null;
       for (let i = 0; i + 1 < rv.pts.length; i++){ const [x1, y1] = rv.pts[i], [x2, y2] = rv.pts[i + 1], dx = x2 - x1, dy = y2 - y1, l2 = dx*dx + dy*dy || 1, t = Math.max(0, Math.min(1, ((nd[0] - x1)*dx + (nd[1] - y1)*dy)/l2)), px = x1 + dx*t, py = y1 + dy*t, d = Math.hypot(nd[0] - px, nd[1] - py);
         if (!best || d < best.d) best = {d, i, t, px, py, dx, dy, w: W(i)}; }
