@@ -26,8 +26,8 @@ export const BLOW = {
   gapMin: 1.9,     // a foe's blows never come round quicker than this many seconds; a quick biter bites harder for it (its damage kept)
   lesser: {from: 3, per: .25, max: 1.6},      // from Grade III up a dungeon fight with no master or lieutenant in it lasts longer
                                             // (the user, 11 Dec: "Fix both"): its staying power times 1 + per a grade past II, at most max (gentler once a ranger's Double Shot stopped firing every tick: Grades I to VII about 14 to 18 s)
-  awayHit: 1,
-  awayTake: 1,     // what lands on our warband on a rival's hall, divided by this (run.js hurt)      // our warband's blows on a rival's hall, times this (run.js hurt)
+  awayHit: 3.5,    // our warband's blows on a rival's hall, times this (run.js hurt): an equal warband wins about half its raids, an outnumbered one seldom (11 Dec 2026, worth sending, not a sure thing)
+  awayTake: 1,     // what lands on our warband on a rival's hall, divided by this (run.js hurt)
   master: 2,       // a master or lieutenant in a dungeon takes this much more of what lands: a ranger's Double Shot no longer looses twenty shots a second at a lone foe (11 Dec 2026), and the masters had been made to stand up to it
   away: 5,         // our warband on a rival's hall: fighters there last this much longer again (the user, 11 Dec: "Fix both"; the fight was over in under a
                    // minute, as the warband is usually outnumbered by the watch and the bell, so a bigger watch would only end it sooner)
