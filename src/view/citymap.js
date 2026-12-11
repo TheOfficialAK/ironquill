@@ -86,6 +86,10 @@ export const roundOf = P => !P || P.dyn ? null : P.kind === 'capital' ? ROUND.ca
    quarters, plots and yards the room they had) */
 /* a place grown past its kind's size (iq-m5-076b, the World Builder's standing rule: when buildings grow the place grows,
    so no place loses a work it was offered: Fenwick lost its gatehouse and craft hall to 076's roomier inn) */
+/* the still frame in the towns (iq-m5-403; the user, 12 Dec: "prevent redrawing fixed assets"): while the camera stands,
+   the streets, the buildings and the stalls are painted once and only what moves is painted again (view/stillframe.js);
+   a square too busy to patch draws as before for a while (STILL.busy). Off: every frame drawn whole, as before */
+export const TOWN_STILL = {on: true};
 export const PLACE_SIZE = {fenwick: 88, town: 130, ashby: 93, gullhaven: 86, hrimgard: 148, coldwater: 85, saltmere: 232, unfoot: 60};      // (iq-m5-115: Greywater, Ashby, Gullhaven and Hrimgard grown round their bigger gathering places, so every work they were offered still fits; iq-m5-143: Coldwater, Fenwick and Saltmere a little more round their bigger shops, so every work and district building keeps to the core; Fenwick laid out afresh at 84, the size at which its bigger inn leaves every work room: tools/police/world.mjs keep76b, growth)      // (84 to 88, iq-m5-086: room round its shrine and its own buildings, and every work kept)
 const SIZE = {capital: 352, port: 228, mining: 212, hold: 140, stilt: 110, town: 122, village: 78, camp: 48, fair: 48};
 /* the great cities (the user, 30 Oct: "the capital or larger cities can be larger than you'd think ... being expansive is
@@ -3382,7 +3386,7 @@ export class CityMap {
       const lift = b && b.painted ? Math.round(b.spec.hz*.9 + 14) : 0, sx = (x - y)*16, sy = (x + y)*8 - lift;
       if (placed.some(([px, py]) => Math.abs(px - sx) < 96 && Math.abs(py - sy) < 22)) continue;        // labels that would sit on each other: the first wins
       placed.push([sx, sy]); tags.push({id: rm.id, name: rm.name, tier: -1, x, y, lift, service: rm.service}); }
-    return {d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: [], drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, cam: this.cam, tags, town: true, follow: this.followId, place: this.place, raided: raidedNow(g, this.place), burnAge: this.burnAge, burning, buildings, stage: SV.stage, stageGround: this.lapGround(SV.ground), stageLights: SV.lights};
+    return {d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: [], drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, still: TOWN_STILL.on, cam: this.cam, tags, town: true, follow: this.followId, place: this.place, raided: raidedNow(g, this.place), burnAge: this.burnAge, burning, buildings, stage: SV.stage, stageGround: this.lapGround(SV.ground), stageLights: SV.lights};
   }
   /* the ground layer's own: a happening's (flood water, soot) and the water lapping at the built edges with the boats'
      lines (iq-m5-195, view/waterlap.js) */
