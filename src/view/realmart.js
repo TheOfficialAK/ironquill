@@ -106,11 +106,22 @@ export function bush(pal, v){
     disc(g, ax, ay - 2, 3, P[1]); disc(g, ax - 1, ay - 3, 2, P[2]); px(g, ax - 2, ay - 4, P[3]); if (v % 3 === 0){ px(g, ax + 1, ay - 3, '#e86a8a'); px(g, ax - 2, ay - 1, '#f0e070'); }
     outline(c, OUT); return S(c, ax, ay); });
 }
+/* a boulder (the art pass of 11 Dec; the audit: "identical grey lumps that float"): a rounded stone lit as a solid, its
+   upper left face catching the light in bands and its lower right in shade, a few flat faces knocked in it by a coarse hash
+   so no two are alike, sunk to a third of its height in the ground (its foot cut flat), a contact shadow along that foot
+   and, on a snowy one, snow only on its top, never over the whole stone */
 export function rock(size, v, snowy){
   return memo(`r${size}|${v}|${snowy ? 1 : 0}`, () => { const r = rnd(v*13 + size), W = [5, 8, 12][size], H = [3, 5, 8][size], w = W + 4, h = H + 4, c = cv(w, h), g = c.getContext('2d'), ax = Math.floor(w/2), ay = h - 2, P = PAL.rock;
-    const pts = []; for (let i = 0; i < 7; i++){ const a = Math.PI + i/6*Math.PI, rr = .8 + r()*.3; pts.push([ax + Math.cos(a)*W/2*rr, ay + Math.sin(a)*H*rr]); }
-    poly(g, pts, P[1]); poly(g, pts.slice(0, 4).concat([[ax, ay]]), P[2]); poly(g, [[ax - W*.3, ay - H*.7], [ax, ay - H*.95], [ax + W*.1, ay - H*.6]], snowy ? PAL.snow[2] : P[3]);
-    outline(c, OUT); return S(c, ax, ay); });
+    const rx = W/2*(1 + r()*.15), ry = H*(.66 + r()*.12), cy = ay - ry*.3, sk = (r() - .5)*.5, fh = (x, y) => { const k = Math.imul(x*73856093 ^ y*19349663 ^ (v*83492791), 1) >>> 0; return (k % 1000)/1000; };
+    for (let y = 0; y <= ay; y++) for (let x = 0; x < w; x++){ const u = (x + .5 - ax - sk*(ay - y)*.3)/rx, q = (y + .5 - cy)/ry, rr = u*u + q*q*(q > 0 ? 2.4 : 1.1);
+      if (rr > 1 + (fh(x >> 1, y >> 1) - .5)*.18) continue;
+      const nz = Math.sqrt(Math.max(0, 1 - rr)), L = -.62*u - .55*q + .55*nz + (fh(x >> 1, (y + 1) >> 1) - .5)*.22;      // a facet's tilt from its 2 px cell
+      let col = L > .78 ? P[4] : L > .42 ? P[3] : L > .02 ? P[2] : L > -.4 ? P[1] : P[0]; if (y >= ay - 1) col = L > .42 ? P[2] : P[1];
+      if (snowy && q < -.5 + (fh(x, y >> 1) - .5)*.3 && L > .2) col = L > .6 ? PAL.snow[3] : PAL.snow[1];
+      px(g, x, y, col); }
+    outline(c, OUT);
+    g.fillStyle = 'rgba(20,16,34,.42)'; g.fillRect(Math.round(ax - rx*.85), ay + 1, Math.max(2, Math.round(rx*1.9)), 1);      // the contact shadow at its foot
+    return S(c, ax, ay); });
 }
 export function reeds(v){
   return memo(`q${v}`, () => { const r = rnd(v + 3), c = cv(9, 10), g = c.getContext('2d');

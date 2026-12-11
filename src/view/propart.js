@@ -3892,6 +3892,18 @@ Object.assign(MODELS, {
     return {w: 1, h: 1, solids: s}; },
   // a bier (2x1, along its wall: a grown man's length): a low stone plinth, a slab, the dead laid out under a shroud (the
   // head, the hands folded, the feet), a cold candle stub at the head and the foot
+  /* a coffin on the floor of a crypt (the art pass of 11 Dec: it was a flat sprite in a room of 3D tombs): planks of oak
+     narrowing to the foot, a lid of darker wood with an iron band at the head and foot; bit 0 the lid off, leant against
+     it, the dark inside showing */
+  coffin: (v) => { const s = [], m = v & 2 ? 'wood' : 'oak', lid = v & 2 ? 'oak' : 'wood',
+      hex = (dx, dy, g, z0, z1, mt, o) => { const P = [[.1 - g, .34 - g], [.34, .26 - g], [.92 + g, .37 - g], [.92 + g, .63 + g], [.34, .74 + g], [.1 - g, .66 + g]].map(([x, y]) => [x + dx, y + dy]), pl = [];
+        for (let i = 0; i < 6; i++){ const [ax, ay] = P[i], [bx, by] = P[(i + 1)%6]; let nx = by - ay, ny = ax - bx; const L = Math.hypot(nx, ny); nx /= L; ny /= L; if (nx*(.5 + dx - ax) + ny*(.5 + dy - ay) > 0){ nx = -nx; ny = -ny; } pl.push([nx, ny, 0, (nx*ax + ny*ay)*K]); }
+        pl.push([0, 0, 1, z1], [0, 0, -1, -z0]); const xs = P.map(q => q[0]), ys = P.map(q => q[1]);
+        return polyOf(pl, [Math.min(...xs), Math.min(...ys), z0, Math.max(...xs), Math.max(...ys), z1], mt, o); };
+    s.push(hex(0, 0, 0, 0, 6, m));                                         // the shouldered six-sided coffin, wide at the shoulders, narrow at the foot
+    if (v & 1){ s.push(hex(0, 0, -.04, 5.2, 6.05, 'soot', {noLine: true, noShadow: true}), hex(.08, .2, .015, 6, 7.4, lid)); }       // the lid slid aside: the dark inside shows at the head
+    else { s.push(hex(0, 0, .015, 6, 7.6, lid)); s.push(box(.36, .485, 7.6, .74, .515, 8.1, 'iron', {noLine: true}), box(.46, .42, 7.6, .49, .58, 8.1, 'iron', {noLine: true})); }   // the lid and its iron cross
+    return {w: 1, h: 1, solids: s}; },
   bier: (v) => { const s = [], m = v % 2 ? 'dark' : 'stone', sh = v % 3 === 2 ? 'canvas' : 'cream';
     s.push(box(.18, .22, 0, 1.82, .78, 3, m), box(.24, .27, 3, 1.76, .73, 9, m, {dots: ['moss', .05]}), box(.14, .2, 9, 1.86, .8, 11.4, m));
     s.push(ell(1.05, .5, 13, .62, .2, 3.4, sh), sph(.4, .5, 14.6, 3, sh), ell(1.02, .5, 16.2, .12, .11, 1.4, sh, {noLine: true}), ell(1.62, .44, 14.2, .06, .05, 1.8, sh, {noLine: true}), ell(1.62, .56, 14.2, .06, .05, 1.8, sh, {noLine: true}));

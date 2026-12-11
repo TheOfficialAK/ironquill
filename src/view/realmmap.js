@@ -471,10 +471,17 @@ export class World {
     // sites keep their own ground round them, so a marsh crypt sits in a fen and a peak gate in the mountains
     const T2B = {farm: 'farm', wood: 'wood', marsh: 'marsh', hills: 'hills', ash: 'ash', peaks: 'peaks'};
     const DRY = {vellmarch: 'farm', heartland: 'farm', gloamfen: 'farm', cinder: 'ash', frostspine: 'hills', fells: 'hills', rimefields: 'rime', deepweald: 'wood', shatter: 'glass', hoarfast: 'tundra', skerry: 'hills'};
-    this.siteGround = (x, y) => { for (const s of this.nearSites || SITES){ if (s.gone) continue; const dx = x - s.x, dy = y - s.y; if (dx*dx + dy*dy < 2116) return T2B[s.terrain]; }
+    /* (the art pass of 11 Dec: the site's own ground was a hard disc 46 across, a snow disc lying on ash): it now reaches out
+       an uneven way, 30 to 56, feathered over its last eight by a fine noise so it frays into the country round it, and never
+       lies on the north's own grounds (ash, rime, the glass, the tundra), which no fen or farm could hold */
+    const SITE_R = {r: 46, wob: .32, fray: 8};
+    this.siteGround = (x, y) => { for (const s of this.nearSites || SITES){ if (s.gone) continue; const dx = x - s.x, dy = y - s.y, d2 = dx*dx + dy*dy; if (d2 > 3136) continue;
+        const e = SITE_R.r*(1 + (n2(x/23 + s.x*.01, y/23, 3) - .5)*2*SITE_R.wob), d = Math.sqrt(d2); if (d > e) continue;
+        if (d > e - SITE_R.fray && n(x/3.1, y/3.1, 2) < (d - e + SITE_R.fray)/SITE_R.fray) continue; return T2B[s.terrain]; }
       for (const p of PLACES) if (p.dyn && Number.isFinite(p.x) && (x - p.x)**2 + (y - p.y)**2 < 1600) return DRY[p.region] || 'farm';      // camps, fairs and new villages stand on dry ground
       return null; };
-    this.kindAt = (x, y) => { const sg = this.siteGround(x, y); if (sg){ const b = base(x, y); if (b !== 'sea') return sg; } return base(x, y); };
+    const NORTHG = new Set(['ash', 'rime', 'glass', 'tundra']);
+    this.kindAt = (x, y) => { const sg = this.siteGround(x, y); if (sg){ const b = base(x, y); if (b !== 'sea' && (!NORTHG.has(b) || sg === b)) return sg; } return base(x, y); };
     // segments to measure against: roads, rivers, and the places' streets and squares
     this.roads = roadSegs().map(q => q.slice());      // each road along its own line over the land (sim/roadline.js, iq-m5-067)
     // the trails (iq-m5-187): footpaths along the roads' own kind of line, drawn thinner; Karrowdeep's two gates
@@ -564,7 +571,12 @@ export class World {
     // the noisy features sampled on a 3-pixel grid for the chunk (only those its ground needs), looked up per pixel
     const has = k => { for (let q = 0; q < kinds.length; q++) if (this.KINDS[kinds[q]] === k) return true; return false; };
     const NG = 3, NN = Math.ceil(CH/NG) + 2, grid = fn => { const a = new Float32Array(NN*NN); for (let j = 0; j < NN; j++) for (let i = 0; i < NN; i++) a[j*NN + i] = fn(X0 + i*NG, Y0 + j*NG); return (x, y) => a[Math.min(NN - 1, Math.max(0, Math.round((y - Y0)/NG)))*NN + Math.min(NN - 1, Math.max(0, Math.round((x - X0)/NG)))]; };
-    const poolN = has('marsh') ? grid((x, y) => n2(x/22, y/22, 2)) : null, crackN = has('ash') ? grid((x, y) => n(x/30, y/30, 2)) : null, scrubN = has('ash') ? grid((x, y) => n2(x/40 + 5, y/40, 2)) : null;
+    /* the same, read between its points (the art pass of 11 Dec: a marsh pool's shore stepped in threes, cut to the grid);
+       for the shapes the eye follows, at a few more sums a pixel when a chunk is painted, nothing a frame */
+    const gridL = fn => { const a = new Float32Array(NN*NN); for (let j = 0; j < NN; j++) for (let i = 0; i < NN; i++) a[j*NN + i] = fn(X0 + i*NG, Y0 + j*NG);
+      return (x, y) => { const u = Math.min(NN - 1.001, Math.max(0, (x - X0)/NG)), v = Math.min(NN - 1.001, Math.max(0, (y - Y0)/NG)), i = u | 0, j = v | 0, fu = u - i, fv = v - j, k = j*NN + i;
+        return (a[k]*(1 - fu) + a[k + 1]*fu)*(1 - fv) + (a[k + NN]*(1 - fu) + a[k + NN + 1]*fu)*fv; }; };
+    const poolN = has('marsh') ? gridL((x, y) => n2(x/22, y/22, 2)) : null, crackN = has('ash') ? grid((x, y) => n(x/30, y/30, 2)) : null, scrubN = has('ash') ? grid((x, y) => n2(x/40 + 5, y/40, 2)) : null;
     // the season (iq-m5-087): the grass, the fields' stage, snow lying by month; the region on an 8-pixel grid, so the
     // Frostspine's hills take its snowfields and the Cinder Reach's warm ground none
     const SN = this.SN, GR = RGB['g_' + SN.grass] || RGB.grass, TI = TINT[SN.grass] || TINT.summer, RGI = ['vellmarch', 'heartland', 'gloamfen', 'cinder', 'frostspine', 'fells', 'rimefields', 'deepweald', 'shatter', 'hoarfast', 'skerry'], RN = CH/8 + 3, regs = new Uint8Array(RN*RN);
@@ -620,7 +632,7 @@ export class World {
           const [lx, ly, rx, ry] = lakeL, nx = (x - lx)/(rx*rx), ny = (y - ly)/(ry*ry), nl = Math.hypot(nx, ny) || 1, f = (nx*LMX + ny*LMY)/nl;
           const din = (.88 - le)*Math.min(rx, ry);      // (how far inside the waterline, in map pixels: the wet line and the bank's shadow keep their width on a lake of any size)
           put(i4, le > .88 ? (f < -.15 ? LIP : f > .25 ? BANKD : BANK) : din < 1.1 || (f > .2 && din < 3.2*f) ? WETL : RGB.river[le < .5 ? 1 : 2]); continue; } }
-      if (kind === 'marsh'){ const pv2 = poolN(x, y); if (pv2 > .56){ put(i4, pv2 < .572 ? BANK : pv2 < .585 ? RGB.marsh[3] : RGB.pool[t > .78 ? 3 : t < .4 ? 0 : pv2 > .64 ? 1 : 2]); continue; } }
+      if (kind === 'marsh'){ const pv2 = poolN(x, y) + (t - .5)*.012; if (pv2 > .548){ put(i4, pv2 < .558 ? RGB.marsh[3] : pv2 < .572 ? BANK : pv2 < .585 ? RGB.marsh[3] : RGB.pool[t > .78 ? 3 : t < .4 ? 0 : pv2 > .64 ? 1 : 2]); continue; } }      // (a mud margin before the bank; the shore read between the grid's points and frayed by the ground's own grain, 11 Dec)
       // rivers with banks
       let rd = 99, rw = 0, rs = null; if (dAt(riverG, x, y) < 9) for (const q of rv2){ const [x1, y1, x2, y2, w, bb] = q; if (x < bb[0] || x > bb[2] || y < bb[1] || y > bb[3]) continue; const dd = segDist(x, y, x1, y1, x2, y2); if (dd - w < rd - rw){ rd = dd; rw = w; rs = q; } }
       if (rd < rw + 1.6 && WATER_EDGE && rd > rw - 2.6 && rs){ // the river's edges: which side of the stream this is, against the light

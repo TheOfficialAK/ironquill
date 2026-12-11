@@ -15,7 +15,7 @@ import { entry, faced, rotOf, DIRS, rotToward } from '../world/catalogue.js';
 /* a sprite stood as its 3D model in a dungeon room: [model, look] ('wall': its back to a wall when one is beside it) */
 export const DUN3D = {f_rack: ['weaponrack', 0], f_rack_rust: ['weaponrack', 1], f_barrels: ['barrelstack', 0], f_kegs: ['barrelstack', 1], icrate: ['crate', 0],
   f_sacks: ['sacks', 0], f_desk: ['campdesk', 0], f_lectern: ['oathlectern', 0], f_bookcase_l: ['goodsshelf', 0], f_bookcase_r: ['goodsshelf', 0],
-  f_cage: ['lockcage', 0], f_stool: ['stumpseat', 0], f_table: ['campdesk', 1], istand: ['armourstand', 0], f_dummy: ['dummy', 0]};
+  f_cage: ['lockcage', 0], f_stool: ['stumpseat', 0], f_table: ['campdesk', 1], istand: ['armourstand', 0], f_dummy: ['dummy', 0], f_coffin: ['coffin', 0], f_coffin_open: ['coffin', 1]};
 /* by setting: what a whole piece is there (by the sim's model), the column's model and look, the furniture changed */
 export const SKIN = {
   sewer:   {big: {sarcophagus: 'trough', altar2: 'trough', bier: 'trough'}, flat: {f_coffin: ['eeltrap', 0], f_bookcase_l: ['culvert', 0], f_bookcase_r: ['culvert', 0]}},

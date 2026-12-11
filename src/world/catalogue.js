@@ -295,7 +295,7 @@ set('ipillar', {d3: ['column', 1]}); set('f_pillar_broken', {d3: ['column', 1, '
 // (a man's length, along its wall), a forge's coal bin, a frost vault's rimed urns, a wreck's ribs (two cells along its
 // wall), a coil of rope, a den's nest, a sewer's culvert and grate; placed by the view only, never on the sim's floor
 M('furniture', 'boneshelf bier coalbin rimeurn hullribs ropecoil nest culvert', {aff: ['dungeon']});
-set('bier', {foot: [2, 1], turn: 4}); set('hullribs', {foot: [2, 1], turn: 4}); for (const id of ['ropecoil', 'nest']) set(id, {b: 'soft'});
+set('bier', {foot: [2, 1], turn: 4}); M('furniture', 'coffin'); set('hullribs', {foot: [2, 1], turn: 4}); for (const id of ['ropecoil', 'nest']) set(id, {b: 'soft'});
 // what a person lies on, in 3D at a person's scale (iq-m5-055, the user: "the beds' sizes are not proportionate to the
 // size of the persons"): two cells long, laid along the wall the sprite backs onto (inside3d); an anvil on its stump.
 // The sim's floor plan is unchanged: the bed's second cell is kept clear by the view that draws it
@@ -490,7 +490,7 @@ const FRONT = {
   // smack its bow to the water like a skiff (set by the caller), a channel runs its way (set by the caller)
   // a dungeon room's standing dressing (iq-m5-209): backs to the wall, or round, turned by view/dundress.js
   hoardpile: [0, 'free'], hoardmound: [0, 'free'], coinheap: [0, 'free'], reservecoffer: [0, 'wall'], chestpile: [0, 'wall'], lockcage: [0, 'wall'], treasurestand: [0, 'wall'], raidspoils: [0, 'wall'], ingotstack: [0, 'free'], goldrack: [0, 'wall'], vaultrack: [0, 'wall'], vaultarmour: [0, 'wall'], vaultplinth: [0, 'free'], vaultdoor: [0, 'wall'],      // the treasure room's (iq-m5-311)
-  boneshelf: [0, 'wall'], coalbin: [0, 'wall'], culvert: [0, 'wall'], hullribs: [0, 'wall'], bier: [0, 'free'], rimeurn: [0, 'free'], ropecoil: [0, 'free'], nest: [0, 'free'],
+  boneshelf: [0, 'wall'], coalbin: [0, 'wall'], culvert: [0, 'wall'], hullribs: [0, 'wall'], bier: [0, 'free'], coffin: [0, 'free'], rimeurn: [0, 'free'], ropecoil: [0, 'free'], nest: [0, 'free'],
   cutwheel: [0, 'wall'], icehole: [0, 'free'], hazelring: [0, 'free'], slagrun: [0, 'free'], cagewagon: [0, 'centre'], stagewagon: [0, 'centre'], smack: [1, 'free'], cattlepen: [0, 'free'], sluicegate: [0, 'free'], reedstack: [0, 'free']};
 /* the north's own props (M6.7, iq-m5-352, view/northprops.js): each its group, footprint and facings; a lamp, a fire
    basket, the long hearth, the try-works and the glass oven give light; what faces a lane turns to it */
