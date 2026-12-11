@@ -16,7 +16,7 @@
 import { FORM_SKILLS } from '../sim/pathforms.js';
 import { skillStature, STAT, dimAt, scarAt, shakeAt, echoBeat } from './stature.js';      // grander late skills (GR, iq-m5-308)
 import { Q } from './quality.js';
-import { SPELLS, ELEM, SIDE_COL, BADGE, WORD, STAT_WORD, sideOfKind } from './spellbook.js';
+import { SPELLS, ELEM, SIDE_COL, BADGE, WORD, STAT_WORD, sideOfKind, enemyOf } from './spellbook.js';
 import { takeFlash, takeGlow } from './fxbudget.js';      // one budget of added light a frame (iq-m5-116)
 import { RARE, skillOf } from '../sim/skills.js';
 const TAU = Math.PI*2, r0 = Math.round;
@@ -111,8 +111,8 @@ const gone = e => !e || e.alive === false || e.downed || e.dead || e.away;
 /* the kind of a skill (its row), cached */
 const KIND = {}; export const kindOf = sid => KIND[sid] || (KIND[sid] = (skillOf(sid) || {}).kind || 'strike');
 /* the side a cast is on, from the caster's side and the skill's kind */
-export function sideOf(sid, caster){ const q = skillOf(sid) || {}, base = q.kind === 'zone' ? (q.holy ? 'mixed' : 'harm') : sideOfKind(q.kind);
-  if (caster && caster.team != null && caster.team !== 0 && base !== 'harm') return 'theirs'; return base; }
+export function sideOf(sid, caster, run){ const q = skillOf(sid) || {}, base = q.kind === 'zone' ? (q.holy ? 'mixed' : 'harm') : sideOfKind(q.kind);
+  if (base !== 'harm' && enemyOf(run, caster)) return 'theirs'; return base; }
 /* how long a cast lasts on screen */
 const LIFE = {fall: 1.5, form: 1.45, revive: 1.55, still: 1.4, vortex: 1.45, spirits: 1.4, bloom: 1.3, shell: 1.2, surge: 1.25, emblem: 1.3, unmake: 1.3, quake: 1.1, erupt: 1.3, notes: 1.3,
   missile: 1.05, beam: .95, chain: .85, pillar: 1.15, nova: 1, stab: .75, sweep: .85, dash: .9, rift: 1.1, hex: 1.1, bind: 1.2, smoke: 1.1, images: 1.1, roar: 1, taunt: 1, drops: .9, burst: .8, aura: .8};
@@ -125,7 +125,7 @@ export function spellLife(sid){ const L = SPELLS[sid]; if (!L) return .9; let b 
 export const WORD_DY = -54, WORD_LIFE = .9, WORD_ROOM = 1.8;      // a friend's word: starts a little below the feet (world.js draws a label 44 px over its point, less dy), rises for .9 s
 const REACH = {heal: 5, wardall: 6, buff: 7, choir: 99, martyr: 99, mercy: 99, rampart: 4, avenge: 7, miracle: 99, zone: 2.5};
 export function spellIngest(e, fx, nums, run){
-  const q = skillOf(e.sid) || {}, caster = whoIs(run, e.id), side = sideOf(e.sid, caster), team = caster && caster.team != null ? caster.team : 0;
+  const q = skillOf(e.sid) || {}, caster = whoIs(run, e.id), side = sideOf(e.sid, caster, run), team = caster && caster.team != null ? caster.team : 0;
   const near = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const pool = team === 0 ? run.heroes : run.foes, foes = team === 0 ? run.foes : run.heroes;
   let tgt = null, best = .6; for (const u of run.heroes.concat(run.foes)){ if (u === caster) continue; const d = Math.hypot(u.x - e.tx, u.y - e.ty); if (d < best){ best = d; tgt = u; } }

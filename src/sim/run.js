@@ -3947,8 +3947,8 @@ const RAIDER = {knight: 'r_knight', ranger: 'r_ranger', mage: 'r_mage', cleric: 
 /* a whole hero (iq-m5-396, job 1 of hero against hero raids): path, form, stats, slots and passives the Steward's way, kept as
    f.hero for what comes next; the kit's grade the raiding guild's rank's (q.rank), else the old guess by level */
 function raiderHero(q, r){ const gr = q.rank ? gradeTop(q.rank) : Math.max(1, Math.min(8, 1 + Math.floor((q.lv || 1)/12)));
-  const H = {name: q.name, cls: q.cls, lv: q.lv || 1, traits: [], gear: q.gear || lootKit(r, q.cls, q.lv || 1, gr, capRarity)};
-  H.sub = (q.lv || 1) >= 10 ? stewardSub(H) : null; const F = heroFight(H), c = CLASSES[q.cls] || CLASSES.knight, per = F.dps*F.period;
+  const H = {name: q.name, cls: q.cls, lv: q.lv || 1, traits: [], gear: q.gear || lootKit(r, q.cls, q.lv || 1, gr, capRarity), loadout: q.loadout, books: q.books, lessons: q.lessons, rare: q.rare};
+  H.sub = q.sub || ((q.lv || 1) >= 10 ? stewardSub(H) : null);      /* (our own warband's heroes keep their path and skills, job 4) */ const F = heroFight(H), c = CLASSES[q.cls] || CLASSES.knight, per = F.dps*F.period;
   H.form = formOf(H); H.stats = statsOf(H); H.slots = slotsFor(H); H.loadout = loadout(H).map(z => z.id); H.passives = passivesOf(H).map(z => z.id);      /* (after the rating: the fight reads only gear, path and level, as before) */
   return {hero: H, gear: H.gear, sub: H.sub, k: Object.assign({}, FOES[RAIDER[q.cls] || 'r_knight'], {hp: Math.round(F.hp), dmg: [per*.85, per*1.15], rate: F.period, armour: F.arm, range: c.range,
     heal: c.heal ? c.heal.map(v => v*F.hps*c.healRate*2/(c.heal[0] + c.heal[1])) : FOES[RAIDER[q.cls] || 'r_knight'].heal, healRate: c.healRate || FOES[RAIDER[q.cls] || 'r_knight'].healRate})}; }
@@ -3994,11 +3994,11 @@ export function newRaid(o){
   // the defenders, each where their duty had them when the raiders came; guards wait in the alcoves of the approach
   let post = 0;
   (o.defenders || []).forEach((p, i) => {
-    const c = CLASSES[p.cls], gr = rng(hashSeed(seed, 'kit', p.name));
-    const h = {id: run.nextId++, team: 0, name: p.name, cls: p.cls, sub: p.sub || null, lv: p.lv || run.level, xp: p.xp || 0, perks: (p.perks || []).slice(), marks: (p.marks || []).slice(), ascR: p.ascR || 0, sprite: c.sprite, x: 0, y: 0, px: 0, py: 0,
+    const c = CLASSES[p.cls], gr = rng(hashSeed(seed, 'kit', p.name)), W = o.ours ? raiderHero({name: p.name, cls: p.cls, lv: p.lv || run.level, rank: o.rank || 'F'}, gr).hero : null;      /* a rival hall's defenders as whole heroes of their guild's rank: path, form, skills, passives, kit (job 4) */
+    const h = {id: run.nextId++, team: 0, name: p.name, cls: p.cls, sub: W ? W.sub : p.sub || null, lv: p.lv || run.level, xp: p.xp || 0, perks: (p.perks || []).slice(), marks: (p.marks || []).slice(), ascR: p.ascR || 0, sprite: c.sprite, x: 0, y: 0, px: 0, py: 0,
       hp: c.hp, maxHp: c.hp, mult: 1, cd: 0, cd2: 0, cd3: 0, alive: true, downed: false, dead: false, facing: 1, path: null, pathT: 0,
       anim: {atk: 0, hit: 0, cast: 0, walk: 0, work: 0}, target: null, kills: 0, act: null, traits: p.traits || [],
-      gear: kitFor({guild: {heroes: {[p.name]: {gear: p.gear}}}}, p, gr, p.lv || run.level), acumen: p.acumen || .6, baseAcumen: p.acumen || .6,
+      gear: W ? W.gear : kitFor({guild: {heroes: {[p.name]: {gear: p.gear}}}}, p, gr, p.lv || run.level), acumen: p.acumen || .6, baseAcumen: p.acumen || .6,
       bashCD: 0, pinCD: 0, burstCD: 0, cleanseCD: 0, wardCD: 0, ward: 0, wardT: 0, rot: null, caged: 0, dodge: null, post: p.post, room: p.room, ambush: true, loadout: p.loadout, books: p.books, lessons: p.lessons, rare: p.rare, fol: {phase: 0, rate: .5, side: 1, spd: 1, look: 0, gap: 0}};
     if (o.look && o.look.house) houseKit(h, o.look.house);      // another guild's people in its house kit and cloak (iq-m5-276; look only)
     h.buffs = h.buffs || []; h.dots = h.dots || []; if (p.emeritus) emDress(run, h, p);      // Alastair at the gate (sim/emeritus.js)
@@ -4024,11 +4024,11 @@ export function newRaid(o){
   const GW = P.gate ? P.gate.w + 4 : 2, GX = P.gate ? P.gate.x - 2 : ex;      /* spread across the gate's whole front, a few rows deep (iq-m5-362) */
   (o.raiders || []).forEach((q, i) => {
     let sx = [GX + .5 + (i % GW), ey + .5 - Math.floor(i / GW)*.9]; { const c = Math.floor(sx[0]), rr = Math.floor(sx[1]); if (rr < 0 || rr >= d.H || c < 0 || c >= d.W || d.tiles[rr*d.W + c] !== T.FLOOR || d.block[rr*d.W + c]) sx = [ex + .5 + (i % 2), ey + .5 - Math.floor(i / 2)*.9]; }
-    const kind = RAIDER[q.cls] || 'r_knight', hk = !q.ours && !(o.rival && o.rival.cult) ? raiderHero(q, rng(hashSeed(seed, 'raider', i))) : null, k = hk ? hk.k : FOES[kind], sc = (hk ? 1 : levelFactor(q.lv, run.level)) * (o.tune || 1) * (q.k || 1) * (q.ltK || 1) * (!q.k && !(o.rival && o.rival.cult) && formAny(q, q.name || i) ? FORM_RAID : 1);      /* (a raider past 40 in their path's higher form, iq-m5-319; our warband's own by their gear, q.k) */      // (q.k: our warband's heroes by their gear, iq-m5-276)
+    const kind = RAIDER[q.cls] || 'r_knight', hk = (!q.ours || o.ours) && !(o.rival && o.rival.cult) ? raiderHero(q, rng(hashSeed(seed, 'raider', i))) : null, k = hk ? hk.k : FOES[kind], sc = (hk ? 1 : levelFactor(q.lv, run.level)) * (o.tune || 1) * (q.k || 1) * (q.ltK || 1) * (!q.k && !(o.rival && o.rival.cult) && formAny(q, q.name || i) ? FORM_RAID : 1);      /* (a raider past 40 in their path's higher form, iq-m5-319; our warband's own by their gear, q.k) */      // (q.k: our warband's heroes by their gear, iq-m5-276)
     const f = {id: run.nextId++, team: 1, kind, name: q.name || k.name, sprite: null, cls: q.cls, gear: hk ? hk.gear : q.gear || starterKit(rng(hashSeed(seed, 'raider', i)), q.cls, q.lv), lv: q.lv, sub: hk ? hk.sub : null, hero: hk ? hk.hero : null, ours: !!q.ours, sell: !!q.sell, raidKit: true, k: hk ? k : undefined,
       x: sx[0], y: sx[1], px: 0, py: 0, room: -1, hp: Math.round(k.hp*sc), maxHp: Math.round(k.hp*sc), scale: sc, cd: r.range(0, 1), cd2: 2,
       alive: true, aware: true, facing: -1, boss: false, elite: true, lt: !!q.lt, path: null, pathT: 0, anim: {atk: 0, hit: 0, cast: 0, walk: 0}, target: null, taunt: 0,
-      phase: 'in', loot: 0, carry: false, maze: null, banner: o.rival && o.rival.cols, doorHp: q.k ? Math.round(k.hp*levelFactor(q.lv, run.level)*(o.tune || 1)) : 0};
+      phase: 'in', loot: 0, carry: false, maze: null, banner: o.rival && o.rival.cols, doorHp: q.k ? Math.round(FOES[kind].hp*levelFactor(q.lv, run.level)*(o.tune || 1)) : 0};
     if (o.rival && o.rival.cult){ f.layers = layersFor({fam: 'cultist', look: i % 2 ? 'red' : 'black', role: {knight: 'brute', ranger: 'archer', mage: 'caster', cleric: 'healer', paladin: 'brute', berserker: 'brute', rogue: 'archer', warlock: 'caster', bard: 'healer'}[q.cls] || 'brute', el: 'fire', head: i % 2}); f.tint = ELEMENT.fire.tint; }   // zealots, not adventurers
     f.px = f.x; f.py = f.y; run.foes.push(f); if (hk) heroRaider(run, f, sc);
   });
@@ -4187,6 +4187,7 @@ export function raidStep(run){
   if (R.ours && !R.saidIn && raiders.length){ R.saidIn = true; warSay(run, raiders[0], 'in'); }
   if (R.ours && !R.saidLook && run.t > 8 && raiders.length > 1 && run.d.look){ R.saidLook = true; warSay(run, raiders[1], 'look_' + run.d.look.ways); }      // (their hall's own kind, iq-m5-276)
   if (raiders.length && run.br && !run.noTalk) raidTalk(run, heroes, (h, text) => { if (run.bubbles.some(b => b.id === h.id)) return; const t = voiceLine(run, h, text, 'tense'); bubble(run, h, t, 2); });      // the defenders' shouts (sim/talk.js, iq-m5-202; the raid's banter stream only)
+  if (R.alarm != null && heroes.length && run.br && !run.noTalk){ const hr = raiders.filter(f => f.hh); if (hr.length > 1) raidTalk(run, hr, (h, text) => { if (run.bubbles.some(b => b.id === h.id)) return; bubble(run, h, voiceLine(run, h, text, 'tense'), 2); }, 'in'); }      /* the raiding heroes' own calls once the hall is roused (job 5; the banter stream only) */
   // the alarm: a guard on post makes a perception check now and then (Vigilant guards are sharper); a raider seen by a
   // hero at home (or heard close by through a wall or a window: the Guild Quarter's houses stand apart) raises it; so does the first blow; the ward (Warded vault and up) raised it the moment they came in
   if (R.alarm == null && heroes.some(h => h.hp < h.maxHp)) raiseAlarm(run, 'Steel in the hall: the raiders are found!');
