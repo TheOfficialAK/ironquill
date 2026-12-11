@@ -116,7 +116,9 @@ const qOf = L => Math.max(0, Math.min(1, ((L.acumen || .6) - ((L.mood || 0) < -.
 export function alliesOf(run){ const M = run.meet; if (!M || !M.mode || M.mode.k !== 'team' || !run.strangers) return []; return run.strangers.filter(s => s.alive && !s.downed); }
 const allyFit = run => { const M = run.meet; return !!(M && M.O && M.O.hp > TAC.allyHp); };
 /* blows on the way to a foe (arrows and spells in flight from the heroes' side) */
-function incoming(run){ const m = new Map(); for (const s of run.shots || []) if (!s.done && s.team === 0 && s.target != null) m.set(s.target, (m.get(s.target) || 0) + (s.dmg || 0)); return m; }
+/* the side planning: the Company (0), or a rival's raiding heroes planning on their own side in a hero raid (run.js onSide), whose foes are the hall's heroes (11 Dec 2026: their plan had found no foe to mark, so they never fought as one) */
+const sideOf = run => run.heroes && run.heroes[0] ? run.heroes[0].team : 0;
+function incoming(run){ const m = new Map(), side = sideOf(run); for (const s of run.shots || []) if (!s.done && s.team === side && s.target != null) m.set(s.target, (m.get(s.target) || 0) + (s.dmg || 0)); return m; }
 
 /* ------------------------------------------------------------------ the heroes' plan */
 function threat(run, f, P, from, E, q, T0){
@@ -124,7 +126,7 @@ function threat(run, f, P, from, E, q, T0){
   const r = foeRole(run, f); let w = ROLE_W[r] || 1;
   if (E.includes('casters') && (r === 'healer' || r === 'caster' || r === 'summoner' || r === 'archer')) w *= TAC.casters;
   w = 1 + (w - 1)*q;      // a green leader barely tells a healer from a brute
-  const t = f.target, onBack = t && t.team === 0 && !isTank(t) && D(f, t) < (k.proj ? (k.range || 5) : 2.2) ? 1.35 : 1;
+  const t = f.target, onBack = t && t.team === sideOf(run) && !isTank(t) && D(f, t) < (k.proj ? (k.range || 5) : 2.2) ? 1.35 : 1;
   if (run.raid && TAC.use.raid) w *= f.carry ? 2.4 : f.phase === 'out' ? 1.3 : 1;      // a raid on the hall: a raider running with a sack first (iq-m5-175)
   const left = Math.max(0, f.hp)/Math.max(1, f.maxHp), low = 1 + 1.4*(1 - left)*(1 - left);
   const reach = 1/(1 + (TAC.reach[T0] || TAC.reach.Steady)*(1.4 - .6*q)*Math.max(0, D(f, from) - 2));
@@ -132,7 +134,7 @@ function threat(run, f, P, from, E, q, T0){
 }
 export function heroPlan(run, heroes, near){
   const R = run.tac || (run.tac = {plan: null, foes: {}, mark: null, calls: 0, foeCalls: 0, lastKind: null});
-  const pool = near.filter(f => f.alive && f.team !== 0 && f.kind !== 'cage' && !f.yielded && !f.fleeing && !f.hidden && !(f.flight > run.t)).sort(byId);
+  const pool = near.filter(f => f.alive && f.team !== sideOf(run) && f.kind !== 'cage' && !f.yielded && !f.fleeing && !f.hidden && !(f.flight > run.t)).sort(byId);
   if (!heroes.length || !pool.length){ R.plan = null; R.mark = null; return null; }
   const old = R.plan, due = !old || run.tick - old.tick >= TAC.every || !pool.some(f => f.id === old.focus) || (old.held && old.held.until <= run.t) || (old.regroup && old.regroup.until <= run.t);      // (a passage held or a regroup ends on its second, not at the next rethink)
   if (!due) return old;
@@ -343,7 +345,7 @@ export function spotCtx(run, h, tgt, foes){
   let pocket = null; if (healer && tank && melee.length){ const mx = melee.reduce((a, f) => a + f.x, 0)/melee.length, my = melee.reduce((a, f) => a + f.y, 0)/melee.length, l = Math.hypot(tank.x - mx, tank.y - my) || 1;
     pocket = [tank.x + (tank.x - mx)/l*TAC.pocket, tank.y + (tank.y - my)/l*TAC.pocket]; }
   const anchor = P && P.regroup ? P.regroup.at : null, slot = P && P.held && P.held.slot ? P.held.slot[h.id] : null, room = P && P.held && P.held.kind === 'pull' ? P.held.room : null;
-  const pressed = melee.some(f => D(f, h) < 2.6), aim = tgt && tgt.alive && tgt.team !== 0 && !healer ? tgt : null, lanes = aim ? bodies.filter(o => D(o, aim) > 1.3) : [];      // (a friend at blows with the foe is past the line, not in it)
+  const pressed = melee.some(f => D(f, h) < 2.6), aim = tgt && tgt.alive && tgt.team !== h.team && !healer ? tgt : null, lanes = aim ? bodies.filter(o => D(o, aim) > 1.3) : [];      // (a friend at blows with the foe is past the line, not in it)
   return (x, y) => {
     let s = 0; const a = {x, y};
     if (aim && inLane(a, aim, lanes)) s -= TAC.lane;
@@ -410,14 +412,14 @@ export function holdTarget(run, h, list){
 /* the guard (the second at the front, a berserker or a rogue): a melee foe at someone of the back line, close by, first */
 export function guardTarget(run, h, list){
   const P = run.tac && run.tac.plan; if (!P || P.jobs[h.id] !== 'guard' || !TAC.use.hold) return null;
-  return list.filter(f => f.alive && !ranged(run, f) && f.kind !== 'cage' && f.target && f.target.team === 0 && backOf(f.target) && D(f, f.target) < 2.4 && D(h, f) < 5).sort((a, b) => D(h, a) - D(h, b) || byId(a, b))[0] || null;
+  return list.filter(f => f.alive && !ranged(run, f) && f.kind !== 'cage' && f.target && f.target.team === h.team && backOf(f.target) && D(f, f.target) < 2.4 && D(h, f) < 5).sort((a, b) => D(h, a) - D(h, b) || byId(a, b))[0] || null;
 }
 /* the tank's taunt is kept for when it matters (build 1): a foe close by that has turned on someone else, or the
    opening of a crowded fight; a green leader with no plan spends it as soon as it is ready, as before */
 export function tauntNow(run, h, foesNear){
   const P = run.tac && run.tac.plan; if (!P || (h.acumen || .6) < .55 || !TAC.use.taunt) return true;
   const close = foesNear.filter(f => f.kind !== 'cage' && f.alive && D(h, f) < 4);
-  if (close.some(f => f.target && f.target !== h && f.target.team === 0)) return true;      // someone else is being hit
+  if (close.some(f => f.target && f.target !== h && f.target.team === h.team)) return true;      // someone else is being hit
   return close.length >= 2;      // a crowd at him: hold them all (one foe already on him needs no taunt)
 }
 /* an ally of another party, fighting beside the Company: the same kill order, the nearest when it is far */

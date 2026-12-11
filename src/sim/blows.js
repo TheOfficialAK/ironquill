@@ -24,8 +24,10 @@ export const BLOW = {
   missK: .7,       // a blow that met nothing: the next comes round this share of the usual time sooner
   overMax: .1,     // the most of a late strike carried into the next blow's time
   gapMin: 1.9,     // a foe's blows never come round quicker than this many seconds; a quick biter bites harder for it (its damage kept)
-  lesser: {from: 3, per: .5, max: 2.2},      // from Grade III up a dungeon fight with no master or lieutenant in it lasts longer
-                                            // (the user, 11 Dec: "Fix both"): its staying power times 1 + per a grade past II, at most max
+  lesser: {from: 3, per: .25, max: 1.6},      // from Grade III up a dungeon fight with no master or lieutenant in it lasts longer
+                                            // (the user, 11 Dec: "Fix both"): its staying power times 1 + per a grade past II, at most max (gentler once a ranger's Double Shot stopped firing every tick: Grades I to VII about 14 to 18 s)
+  awayClock: 2.5,  // our raid on a rival's hall: the warband's break (5 min) and the raid's end (8 min) stretched by this, since its blows land at the away pace; the fixed clocks had sent a winning warband home empty-handed (11 Dec 2026)
+  master: 2,       // a master or lieutenant in a dungeon takes this much more of what lands: a ranger's Double Shot no longer looses twenty shots a second at a lone foe (11 Dec 2026), and the masters had been made to stand up to it
   away: 5,         // our warband on a rival's hall: fighters there last this much longer again (the user, 11 Dec: "Fix both"; the fight was over in under a
                    // minute, as the warband is usually outnumbered by the watch and the bell, so a bigger watch would only end it sooner)
   tele: {k: 1.3, upTo: 2.2, hit: .35},      // a master's or a great beast's heavy move: its marked ground and its drawing back last k times longer

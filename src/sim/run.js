@@ -1812,7 +1812,7 @@ function blowAffix(run, h, tgt, dmg){
   if (A.chill && run.r() < Math.min(AFX.cap.proc, A.chill)){ tgt.hookT = Math.max(tgt.hookT || 0, run.t + AFX.chillT); tgt.chillT = run.t + AFX.chillT; if (!tgt.kit && !tgt.boss) tgt.cd = (tgt.cd || 0) + AFX.chillCD; cue(run, h, 'chill', {x: tgt.x, y: tgt.y, fid: tgt.id}); }
 }
 function shoulderTo(run, h, dmg){
-  const by = run.heroes.find(o => o !== h && o.alive && !o.downed && dist(o, h) < AFX.link); if (!by) return dmg;
+  const by = matesOf(run, h).find(o => o !== h && o.alive && !o.downed && dist(o, h) < AFX.link); if (!by) return dmg;
   cue(run, h, 'link', {to: by.id}); return Math.max(0, Math.round(dmg*(1 - Math.min(AFX.cap.shoulder, stat(h, 'shoulder'))))); }
 function secondWind(run, h){
   h.windFight = run.fightNo; const k = Math.min(AFX.cap.wind, stat(h, 'wind'));
@@ -1869,12 +1869,13 @@ const chanceRound = (run, x) => { const n = Math.floor(x); return n + (run.r() <
 function hurt(run, src, tgt, amount, kind){
   if (!tgt.alive || tgt.downed || tgt.safe) return;      // (a warden fallen back to the hall is out of it, iq-m5-218)
   if (tgt.ashT > run.t && !(src && src.target === tgt)) return;      // an Emberling in its ash: only a blow meant for it puts it out (iq-m5-337e)
-  const k = tgt.team === 0 ? CLASSES[tgt.cls] : KF(tgt);
+  const H0 = tgt.team === 0 || tgt.hh;      // a hero, or a rival's hero raiding: both sides of a hero raid follow the heroes' rules, gear, level and skills alike (11 Dec 2026)
+  const k = H0 ? CLASSES[tgt.cls] : KF(tgt);
   // mechanics, rot and thorns land as a share of health: armour and gear do not soften them, only a ward does
   const raw = kind === 'mech' || kind === 'rot' || kind === 'thorns';
   if (tgt.immune){ run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: 0, immune: true, team: tgt.team, kind}); return; }
-  if (run.mendOn && kind !== 'rot2'){ const bc = run.raid ? 'raid' : run.scene ? 'scene' : 'dungeon'; amount /= blowStay(run)*(kind === 'mech' || kind === 'rot' || kind === 'thorns' ? BLOW.rate[bc] : 1); }      // fights that last: what lands divided (sim/blows.js; mending cut alike in mendCut); a master's ways, rot and thorns further, since many run on their own clocks through a longer fight
-  const hero = src && src.team === 0 ? src : null;
+  if (run.mendOn && kind !== 'rot2'){ const bc = run.raid ? 'raid' : run.scene ? 'scene' : 'dungeon'; amount /= blowStay(run)*(kind === 'mech' || kind === 'rot' || kind === 'thorns' ? BLOW.rate[bc] : 1)/(bc === 'dungeon' && tgt && tgt.team === 1 && (tgt.kit || tgt.boss || tgt.lt) ? BLOW.master : 1); }      // fights that last: what lands divided (sim/blows.js; mending cut alike in mendCut); a master's ways, rot and thorns further, since many run on their own clocks through a longer fight
+  const hero = src && (src.team === 0 || src.hh) ? src : null;
   if (tgt.mech && hero) amount *= mechTaken(run, hero, tgt, kind);      // its shield-bearer, its shifted element (sim/bossmech.js)
   if (tgt.answer && hero) amount *= answerK(tgt, hero, kind);      // a great beast that learned how the last of its kind fell (iq-m5-277)
   if ((tgt.shellT || tgt.tipT) && hero) amount *= shellK(run, tgt, amount, kind, (t, k) => logLine(run, t, k));      // the Ironshell drawn into its shell, or tipped open (2 Dec)
@@ -1884,11 +1885,11 @@ function hurt(run, src, tgt, amount, kind){
   if (run.where && run.where.unique) amount *= uniqueHurt(run, src, tgt);      // the Cathedral's choir, Moonhollow's dark moon (M6.11c)
   if (run.lad) amount *= hitK(run, src, tgt);      // a shrine's blessing or chill, false-hallowed light (iq-m5-077)
   // rare skills: Mirror Images take the blow, the Last Rampart shares it, Moonshadow's shot from the dark
-  if (tgt.team === 0 && k.dodge && kind === 'mech') amount *= 1 - k.dodge*1.5;      // she rolls half out of a great blow
-  if (!raw && tgt.team === 0 && k.dodge && run.r() < k.dodge){ run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: 0, image: true, team: 0, kind}); return; }      // a rogue slips a blow (part B)
-  if (!raw && tgt.team === 0 && tgt.fk && tgt.fk.slip && kind !== 'mech' && run.r() < tgt.fk.slip){ run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: 0, image: true, team: 0, kind}); return; }      // Slippery: the Phantom's blows that miss (iq-m5-319)
-  if (!raw && tgt.team === 0 && tgt.evade && tgt.evade.until > run.t && run.r() < tgt.evade.p){ run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: 0, image: true, team: 0, kind}); return; }
-  if (!raw && tgt.team === 0 && !run.ramping){ const rp = run.heroes.find(a => a !== tgt && a.rampart > run.t && a.alive && !a.downed && dist(a, tgt) < 4);
+  if (H0 && k.dodge && kind === 'mech') amount *= 1 - k.dodge*1.5;      // she rolls half out of a great blow
+  if (!raw && H0 && k.dodge && run.r() < k.dodge){ run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: 0, image: true, team: tgt.team, kind}); return; }      // a rogue slips a blow (part B)
+  if (!raw && H0 && tgt.fk && tgt.fk.slip && kind !== 'mech' && run.r() < tgt.fk.slip){ run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: 0, image: true, team: tgt.team, kind}); return; }      // Slippery: the Phantom's blows that miss (iq-m5-319)
+  if (!raw && H0 && tgt.evade && tgt.evade.until > run.t && run.r() < tgt.evade.p){ run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: 0, image: true, team: tgt.team, kind}); return; }
+  if (!raw && H0 && !run.ramping){ const rp = matesOf(run, tgt).find(a => a !== tgt && a.rampart > run.t && a.alive && !a.downed && dist(a, tgt) < 4);
     if (rp){ amount *= .5; run.ramping = true; hurt(run, src, rp, amount, kind); run.ramping = false; } }
   if (!raw && hero && hero.nextShot){ amount *= hero.nextShot; hero.nextShot = 0; }
   if (hero && !raw) amount *= hero.lvF || 1;
@@ -1906,7 +1907,7 @@ function hurt(run, src, tgt, amount, kind){
   if (!raw && tgt.team === 1 && tgt.vuln && tgt.vuln.until > run.t) amount *= 1 + tgt.vuln.v;
   if (run.formOn) amount *= formTaken(run, src, tgt, kind, raw);      // the higher forms' always-on skills on either side of a blow (iq-m5-319)
   if ((tgt.team === 0 || tgt.hh) && tgt.buffs) amount *= 1 - Math.min(.5, buffV(run, tgt, 'dr'));
-  if ((!raw || kind === 'mech') && tgt.team === 0){ const pal = auraOn(run, tgt); if (pal) amount *= 1 - pal; if (tgt.rage) amount *= 1 - tgt.rage*CLASS_TUNE.rage.dr; }      // (the aura and rage soften a great foe's blows of power too)      // a paladin's aura near them; a berserker's rage dulls the pain
+  if ((!raw || kind === 'mech') && H0){ const pal = auraOn(run, tgt); if (pal) amount *= 1 - pal; if (tgt.rage) amount *= 1 - tgt.rage*CLASS_TUNE.rage.dr; }      // (the aura and rage soften a great foe's blows of power too)      // a paladin's aura near them; a berserker's rage dulls the pain
   if (!raw && hero && hero.rage) amount *= 1 + hero.rage*CLASS_TUNE.rage.per + (hero.hp < hero.maxHp*.5 ? CLASS_TUNE.rage.low : 0);      // a berserker's rage
   if (run.emOn && !raw) amount *= emHurt(run, src, tgt, amount, kind);      // Old Lion's falter, Blademaster's parry and sweep (sim/emeritus.js)
   if (tgt.team === 1 && tgt.k) tgt.lastHit = run.t;
@@ -1914,9 +1915,9 @@ function hurt(run, src, tgt, amount, kind){
   if (run.stressOn && !raw && hero) amount *= stressDmg(run, hero, tgt);      // shaken, fierce, a fear's place, a family's bane
   if (run.stressOn && tgt.team === 0) amount *= stressTaken(run, tgt);      // steadfast
   // a raid on the hall: the guild fights on ground it knows (HOME); otherwise the heroes' power on each side (iq-m5-363)
-  if (run.raid && !raw){ if (hero) amount *= homeOf(run, hero);
-    else if (tgt.team === 0) amount /= homeOf(run, tgt); }                       // a hero above the dungeon's level hits harder, one below softer
-  const arm = tgt.team === 0 ? Math.min(.6, (k.armour || 0) + stat(tgt, 'armour') + buffV(run, tgt, 'armour')) : (k.armour || 0) * (1 - Math.min(.6, stat(hero, 'pierce')));
+  if (run.raid && !raw){ if (hero && hero.team === 0) amount *= Math.sqrt(homeOf(run, hero));
+    else if (tgt.team === 0) amount /= Math.sqrt(homeOf(run, tgt)); }      // (the edge shown is the whole edge: half on the blows the guild lands, half on those it takes; counted whole on both it had been the shown edge squared, 11 Dec 2026)                       // a hero above the dungeon's level hits harder, one below softer
+  const arm = H0 ? Math.min(.6, (k.armour || 0) + stat(tgt, 'armour') + buffV(run, tgt, 'armour')) : (k.armour || 0) * (1 - Math.min(.6, stat(hero, 'pierce')));
   let dmg = raw ? Math.round(amount) : run.mendOn ? chanceRound(run, amount * (1 - arm)) : Math.max(1, Math.round(amount * (1 - arm)));      // (a blow divided below a point lands by chance, not rounded up to one: else many small blows outlast the pace, sim/blows.js)
   let blocked = false, crit = false;
   if (!raw && guarded(run, tgt, kind)){ dmg = Math.round(dmg*BLOW.guardK); blocked = true; }      // a shield raised against a blow it saw coming (sim/blows.js)
@@ -1924,12 +1925,12 @@ function hurt(run, src, tgt, amount, kind){
   if (!raw){
     if (k.block && run.r() < k.block*(hero && hero.bt && hero.bt.flail ? 1 - hero.bt.flail : 1) && !(hero && hero.pwK && hero.pwK.tollbreak)){      /* (Tollbreaker comes round any guard, iq-m5-353) */ dmg = Math.round(dmg*.3); blocked = true; }      // (a flail comes round the shield, iq-m5-158)
     if (hero && hero.bt && hero.bt.hunt && tgt.k && tgt.k.fam === 'beast') dmg = Math.round(dmg*(1 + hero.bt.hunt));      // a hunting bow on a grave beast
-    if (tgt.team === 0 && tgt.bt){ if (tgt.bt.plate && kind === 'melee') dmg = Math.round(dmg*(1 - tgt.bt.plate)); if (tgt.bt.kite_sh && kind === 'shot') dmg = Math.round(dmg*(1 - tgt.bt.kite_sh)); }      // plate against blows, a kite shield against arrows
+    if (H0 && tgt.bt){ if (tgt.bt.plate && kind === 'melee') dmg = Math.round(dmg*(1 - tgt.bt.plate)); if (tgt.bt.kite_sh && kind === 'shot') dmg = Math.round(dmg*(1 - tgt.bt.kite_sh)); }      // plate against blows, a kite shield against arrows
     // a hero's shield: a share of melee blows turned aside, and the Wall of Saint Orra turns one in five completely
-    if (tgt.team === 0 && kind === 'melee' && src){ if (has(tgt, 'orra') && run.r() < .2){ dmg = 0; blocked = true; } else if (stat(tgt, 'block') && run.r() < stat(tgt, 'block')){ dmg = Math.round(dmg*.4); blocked = true; }
-      if (blocked && tgt.bt && tgt.bt.counter && src.alive && src.team === 1 && !run.countering){ run.countering = true; tgt.anim.atk = .3; hurt(run, tgt, src, (CLASSES[tgt.cls].dmg[0] + CLASSES[tgt.cls].dmg[1])/2*(tgt.mult || 1)*tgt.bt.counter, 'melee'); run.countering = false; }      // a buckler strikes back (iq-m5-158)
+    if (H0 && kind === 'melee' && src){ if (has(tgt, 'orra') && run.r() < .2){ dmg = 0; blocked = true; } else if (stat(tgt, 'block') && run.r() < stat(tgt, 'block')){ dmg = Math.round(dmg*.4); blocked = true; }
+      if (blocked && tgt.bt && tgt.bt.counter && src.alive && src.team !== tgt.team && !run.countering){ run.countering = true; tgt.anim.atk = .3; hurt(run, tgt, src, (CLASSES[tgt.cls].dmg[0] + CLASSES[tgt.cls].dmg[1])/2*(tgt.mult || 1)*tgt.bt.counter, 'melee'); run.countering = false; }      // a buckler strikes back (iq-m5-158)
       if (stat(tgt, 'thorns') && dmg > 0) src.thornsDue = (src.thornsDue || 0) + dmg*stat(tgt, 'thorns');
-      if (tgt.pwK && tgt.pwK.riposte && src.alive && src.team === 1 && !run.countering && run.r() < tgt.pwK.riposte){ run.countering = true; tgt.anim.atk = .3; hurt(run, tgt, src, (CLASSES[tgt.cls].dmg[0] + CLASSES[tgt.cls].dmg[1])/2*(tgt.mult || 1), 'melee'); run.countering = false; pwFire(run, tgt, pwOfKind(tgt, 'riposte'), {fid: src.id, tx: src.x, ty: src.y}); }
+      if (tgt.pwK && tgt.pwK.riposte && src.alive && src.team !== tgt.team && !run.countering && run.r() < tgt.pwK.riposte){ run.countering = true; tgt.anim.atk = .3; hurt(run, tgt, src, (CLASSES[tgt.cls].dmg[0] + CLASSES[tgt.cls].dmg[1])/2*(tgt.mult || 1), 'melee'); run.countering = false; pwFire(run, tgt, pwOfKind(tgt, 'riposte'), {fid: src.id, tx: src.x, ty: src.y}); }
       if (tgt.pwK && tgt.pwK.thorns && dmg > 0 && src.alive && src.team === 1){ src.thornsDue = (src.thornsDue || 0) + dmg*tgt.pwK.thorns; pwFire(run, tgt, pwOfKind(tgt, 'thorns'), {fid: src.id, tx: src.x, ty: src.y}); } }      // Riposte (iq-m5-199); Thornward (iq-m5-219, Larkspire's makers)
     if (hero){
       const cc = (.18 + stat(hero, 'crit') + ((hero.bt || {}).keen || 0) + ((hero.bt || {}).arming || 0))*(has(hero, 'nightfang') && tgt.target && tgt.target !== hero ? 1.5 : 1) + (has(hero, 'unwritten') && (kind === 'shot' || kind === 'fire') && isCaster(hero) ? .15 : 0);
@@ -1948,12 +1949,12 @@ function hurt(run, src, tgt, amount, kind){
     if (tgt.kit === 'gravecaller' && run.foes.filter(q => q.alive && q.summoned === tgt.id).length >= 2) dmg = Math.round(dmg*.5);   // its servants soak the blows
     if (tgt.mode === 'bulwark' && src && src.team === 0){ dmg = Math.round(dmg*.5); if (!(src.bulT > run.t)){ src.bulT = run.t + .4; hurt(run, null, src, src.maxHp*.06, 'thorns'); } teach(run, src, 'bulwark', .5); }      // (it bites once a blow: a sweep through a crowd or a leap's shockwave counts once, iq-m5-066)
   }
-  if (!raw && tgt.team === 0 && dmg > 0 && stat(tgt, 'shoulder')) dmg = shoulderTo(run, tgt, dmg);      // an ally beside them (iq-m5-170)
-  if (tgt.team === 0 && dmg > 0 && (kind !== 'rot' && kind !== 'thorns')){      // Steadfast, and a Warden's Bell beside them (iq-m5-199)
+  if (!raw && H0 && dmg > 0 && stat(tgt, 'shoulder')) dmg = shoulderTo(run, tgt, dmg);      // an ally beside them (iq-m5-170)
+  if (H0 && dmg > 0 && (kind !== 'rot' && kind !== 'thorns')){      // Steadfast, and a Warden's Bell beside them (iq-m5-199)
     if (tgt.pwK && tgt.pwK.steady && tgt.hp < tgt.maxHp*PWT.steady){ dmg = Math.round(dmg*(1 - tgt.pwK.steady)); pwFire(run, tgt, pwOfKind(tgt, 'steady')); }
-    if (run.pwBell){ const b = run.heroes.find(o => o !== tgt && o.alive && !o.downed && o.pwK && o.pwK.bell && dist(o, tgt) < PWT.bellR); if (b){ dmg = Math.round(dmg*(1 - b.pwK.bell)); pwFire(run, b, pwOfKind(b, 'bell'), {to: tgt.id, tx: tgt.x, ty: tgt.y}); } } }
-  if (tgt.team === 0 && dmg > 0 && kind !== 'rot' && kind !== 'thorns' && !raw) dmg = armTake(run, src, tgt, kind, dmg, armA(run));      // the new set powers on the blow taken (iq-m5-353)
-  else if (tgt.team === 0 && dmg > 0 && kind === 'mech') dmg = armFall(run, tgt, dmg, armA(run));      // (a blow of power or a trap still meets the saves from falling, iq-m5-402)
+    if (run.pwBell){ const b = matesOf(run, tgt).find(o => o !== tgt && o.alive && !o.downed && o.pwK && o.pwK.bell && dist(o, tgt) < PWT.bellR); if (b){ dmg = Math.round(dmg*(1 - b.pwK.bell)); pwFire(run, b, pwOfKind(b, 'bell'), {to: tgt.id, tx: tgt.x, ty: tgt.y}); } } }
+  if (H0 && dmg > 0 && kind !== 'rot' && kind !== 'thorns' && !raw) dmg = armTake(run, src, tgt, kind, dmg, armA(run));      // the new set powers on the blow taken (iq-m5-353)
+  else if (H0 && dmg > 0 && kind === 'mech') dmg = armFall(run, tgt, dmg, armA(run));      // (a blow of power or a trap still meets the saves from falling, iq-m5-402)
   if ((tgt.team === 0 || tgt.hh) && tgt.ward > 0){ const a = Math.min(tgt.ward, dmg); tgt.ward -= a; dmg -= a; }
   const hp1 = run.mendOn && hero ? run.heroes.map(a => a.hp) : null;      // (a leech or a smite already follows the divided blow: left whole by mendCut)
   if (hero && !raw && dmg > 0 && hero.alive && !hero.downed){ const gear = stat(hero, 'leech'), buf = hero.buffs ? buffV(run, hero, 'leech') : 0;
@@ -2071,8 +2072,10 @@ function shoot(run, src, tgt, kind, dmg, aoe, pace){
 
 /* ------------------------------------------------------------------ the new callings' own moves (iq-m5-066) */
 /* a paladin's aura: the share of a blow it takes off a hero within reach of a standing paladin (the strongest one) */
+/* the fighters on a hero's own side: the Company, or in a hero raid the rival's raiding heroes, whichever lists hold them while one side acts (onSide) */
+const matesOf = (run, t) => run.raid && run.raid.hh ? run.heroes.concat(run.foes).filter(o => o.team === t.team && (o.team === 0 || o.hh)) : run.heroes;
 function auraOn(run, tgt){
-  let best = 0; for (const p of run.heroes) if (p.cls === 'paladin' && p.alive && !p.downed && dist(p, tgt) < CLASS_TUNE.aura.r) best = Math.max(best, CLASS_TUNE.aura.dr + stat(p, 'aura'));
+  let best = 0; for (const p of matesOf(run, tgt)) if (p.cls === 'paladin' && p.alive && !p.downed && dist(p, tgt) < CLASS_TUNE.aura.r) best = Math.max(best, CLASS_TUNE.aura.dr + stat(p, 'aura'));
   return Math.min(.25, best);
 }
 /* where a shooter out of reach goes: open ground the hero can walk to, in reach of the foe with a clear line to it, the
@@ -2512,10 +2515,12 @@ function castOne(run, h, q, X){
     else if (q.kind === 'chain' && inReach && (q.undead || q.cult)){ const dm = blow()*P, foul = f => (q.undead && f.k && f.k.fam === 'undead') || (q.cult && ((f.k && f.k.fam === 'cultist') || f.cult)) ? (q.undead || q.cult) : 1;      // the Purifier's Litany of Flame (iq-m5-319): holy fire leaping on, half again on the dead and the Cult
       hurt(run, h, tgt, dm*foul(tgt), 'fire'); let last = tgt; const hit = new Set([tgt]);
       for (let n = 0; n < (q.n || 1); n++){ const nx = near.filter(f => !hit.has(f) && dist(f, last) < 4).sort((a, b) => dist(a, last) - dist(b, last))[0]; if (!nx) break; hit.add(nx); hurt(run, h, nx, dm*foul(nx), 'fire'); run.events.push({type: 'chainhop', id: h.id, sid: q.id, x0: last.x, y0: last.y, x1: nx.x, y1: nx.y}); last = nx; } used = true; }
-    // (in a raid a ranger's leaping shot waits for a second foe: it no longer looses its first arrow every moment while it waits, 11 Dec 2026;
-    //  in a dungeon the parties and their bosses are still matched to that, so it stays there until a balance pass of its own)
-    else if (q.kind === 'chain' && inReach && (h.cls !== 'ranger' || !run.raid || near.some(f => f !== tgt && dist(f, tgt) < 4))){ const dm = blow()*P; if (q.drain){ const n = Math.round(dm*q.drain*(1 + (q.n || 1))*(h.lvF || 1)); h.hp = Math.min(h.maxHp, h.hp + n); leechFx(run, tgt, h, n, drainStyle(h)); } hurt(run, h, tgt, h.cls === 'ranger' ? dm/q.power : dm, kindOf); let last = tgt; const hit = new Set([tgt]);
-      for (let n = 0; n < (q.n || 1); n++){ const nx = near.filter(f => !hit.has(f) && dist(f, last) < 4).sort((a, b) => dist(a, last) - dist(b, last))[0]; if (!nx) break; hit.add(nx); hurt(run, h, nx, dm, kindOf); last = nx; } used = hit.size > 1 || h.cls !== 'ranger'; }
+    else if (q.kind === 'chain' && inReach){ const dm = blow()*P; if (q.drain){ const n = Math.round(dm*q.drain*(1 + (q.n || 1))*(h.lvF || 1)); h.hp = Math.min(h.maxHp, h.hp + n); leechFx(run, tgt, h, n, drainStyle(h)); } hurt(run, h, tgt, h.cls === 'ranger' ? dm/q.power : dm, kindOf); let last = tgt; const hit = new Set([tgt]);
+      for (let n = 0; n < (q.n || 1); n++){ const nx = near.filter(f => !hit.has(f) && dist(f, last) < 4).sort((a, b) => dist(a, last) - dist(b, last))[0]; if (!nx) break; hit.add(nx); hurt(run, h, nx, dm, kindOf); last = nx; }
+      // a lone foe takes the second arrow too, and the skill waits its turn (it had kept off its cooldown and loosed a shot every
+      // tick, twenty a second, until 11 Dec 2026; the masters were made to last that long, BLOW.master undoes it)
+      if (h.cls === 'ranger' && hit.size === 1 && tgt.alive) hurt(run, h, tgt, dm, kindOf);
+      used = true; }
     else if (q.kind === 'whirl'){ const R = q.r || 1.8, hit = near.filter(f => dist(h, f) < R); if (hit.length >= (q.r ? 2 : 2) || (hit.length && hit.some(f => f.kit))){ const dm = blow()*P; if (q.leech){ const n = Math.round(dm*hit.length*q.leech*(h.lvF || 1)); h.hp = Math.min(h.maxHp, h.hp + n); leechFx(run, hit[0], h, n, drainStyle(h)); } for (const f of hit){ hurt(run, h, f, dm, kindOf); if (q.stun) f.stunT = run.t + (f.kit ? q.stun*.3 : q.stun); } if (q.buff) for (const a of allies) if (dist(h, a) < 7) a.buffs.push({k: 'dmg', v: q.buff*q.rm, until: run.t + (q.dur || 6), sid: q.id}); used = true; } }      /* (the Warcry's 10% for the party, iq-m5-386) */
     else if (q.kind === 'blast' && q.fiend){ if (!(h.cls === 'warlock' && !((h.fiendT || 0) > 1.5))) return false; const F = CLASS_TUNE.warlock.fiend, at = near.filter(f => dist(h, f) < F.reach).sort((a, b) => dist(h, a) - dist(h, b))[0];      // the Fiendbinder's Fiend's Pyre (iq-m5-319): the fiend bursts where it fights, and is gone a while
       if (at){ const R = q.r || 1.8, hit = near.filter(f => dist(f, at) < R); if (hit.length >= 2 || at.kit){ const dm = blow()*P; for (const f of hit) hurt(run, h, f, dm, 'fire'); h.fiendT = 4; X.at = at; run.events.push({type: 'fiendpyre', id: h.id, x: at.x, y: at.y, r: R}); used = true; } } }
@@ -4263,7 +4268,7 @@ function raidCore(run){
   }
   // the raiders lose heart when half of them are down, and nobody stays past the bells
   const down = run.foes.filter(f => !f.alive).length + R.sealed.length;
-  if (!R.retreat && (down*2 >= R.total || run.t > 300)){ R.retreat = true; if (R.ours){ const f0 = run.foes.find(f => f.alive); if (f0) warSay(run, f0, 'out'); } for (const f of run.foes) if (f.alive && f.phase === 'in'){ f.phase = 'out'; f.maze = 0; } if (raiders.length) logLine(run, R.ours ? 'The warband breaks and runs for the gate!' : 'The raiders break and run for the gate!', R.ours ? 'warn' : 'gold'); }
+  if (!R.retreat && (down*2 >= R.total || run.t > 300*(R.away ? BLOW.awayClock : 1))){ R.retreat = true; if (R.ours){ const f0 = run.foes.find(f => f.alive); if (f0) warSay(run, f0, 'out'); } for (const f of run.foes) if (f.alive && f.phase === 'in'){ f.phase = 'out'; f.maze = 0; } if (raiders.length) logLine(run, R.ours ? 'The warband breaks and runs for the gate!' : 'The raiders break and run for the gate!', R.ours ? 'warn' : 'gold'); }
   if (R.hh){ const hr = raiders.filter(f => f.hh); if (hr.length) onSide(run, () => tacStep(run, hr, heroes.filter(h => hr.some(f => dist(f, h) < 9 && los(d, f.x, f.y, h.x, h.y))))); }      /* (their own kill order, job 2) */
   for (const f of run.foes) if (f.alive) raiderAct(run, f);
   // traps in the approach: a raider who steps on one makes a saving throw or takes a fifth of their health
@@ -4281,7 +4286,8 @@ function raidCore(run){
     if (s.life <= 0 || l > 30) s.done = true; }
   run.shots = run.shots.filter(s => !s.done);
   // over when every raider is down, sealed in or gone
-  if (!run.foes.some(f => f.alive) || run.t > 500){ R.endT = 2; if (run.t > 500) for (const f of run.foes) if (f.alive){ R.escaped.push(f); f.alive = false; } }
+  const cap = 500*(R.away ? BLOW.awayClock : 1);      /* (our raid on a rival's hall: its blows land at the away pace, so its clock runs as long, 11 Dec 2026) */
+  if (!run.foes.some(f => f.alive) || run.t > cap){ R.endT = 2; if (run.t > cap) for (const f of run.foes) if (f.alive){ R.escaped.push(f); f.alive = false; } }
 }
 function finishRaid(run){
   const R = run.raid; R.done = true;
@@ -4295,7 +4301,7 @@ function finishRaid(run){
   run.events.push({type: 'end', result: run.result});
 }
 /* play a raid out to the end in one go (a raid is short): the outcome the hall settles on */
-export function resolveRaid(o){ const run = newRaid(o); let n = 0; while (!run.result && n++ < 14000) raidStep(run); if (!run.result) finishRaid(run); return run; }
+export function resolveRaid(o){ const run = newRaid(o); let n = 0; while (!run.result && n++ < 30000) raidStep(run);      /* (30000 steps: room for the away raid's longer clock, BLOW.awayClock) */ if (!run.result) finishRaid(run); return run; }
 /* ------------------------------------------------------------------ an event on the road, played out (sim/scene.js)
    A scene is settled from its own seed when the Company sets out (sim/events.js), like a raid: the view replays it in
    step with the hall clock, so watching it changes nothing. Fights use the heroes' own combat AI; nobody dies (the
