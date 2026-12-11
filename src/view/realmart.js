@@ -67,13 +67,20 @@ export const PAL = {
 };
 
 /* ---------------------------------------------------------------- nature */
+/* a wood's trees not all one green (the art pass of 11 Dec): tone -1 a darker, cooler crown, 1 a lighter, warmer one,
+   0 the palette as it is; drawn once per sprite and kept, so a wood of mixed tones costs nothing a frame */
+const TONED = new Map();
+const toned = (P, tone) => { if (!tone) return P; const k = P.join() + tone; let o = TONED.get(k); if (o) return o;
+  o = P.map(hx => { const n = parseInt(hx.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255, cl = x => Math.max(0, Math.min(255, Math.round(x)));
+    return tone < 0 ? `rgb(${cl(r*.86)},${cl(g*.9)},${cl(b*.96 + 6)})` : `rgb(${cl(r*1.08 + 6)},${cl(g*1.05 + 2)},${cl(b*.9)})`; });
+  TONED.set(k, o); return o; };
 /* a broadleaf tree in the hall's way: a crown of overlapping round clumps, highlights on the upper left, a trunk, a
    soft ground shadow. size 0..2, pal one of PAL.leaf, v a variant seed */
-export function tree(size, pal, v){
-  return memo(`t${size}|${pal}|${v}`, () => {
+export function tree(size, pal, v, tone){
+  return memo(`t${size}|${pal}|${v}${tone ? '|' + tone : ''}`, () => {
     // (iq-m5-087, the realism audit: "lollipop rows") the crown hangs low and broad over a short, flared trunk, built of
     // more clumps than a ball, wider than tall, each its own height, so no two read as a ball on a stick
-    const r = rnd(v*7919 + size*31 + pal*101), R = [3, 4, 5][size], H = [8, 11, 14][size], w = R*4 + 8, h = H + R*2 + 6, c = cv(w, h), g = c.getContext('2d'), P = PAL.leaf[pal];
+    const r = rnd(v*7919 + size*31 + pal*101), R = [3, 4, 5][size], H = [8, 11, 14][size], w = R*4 + 8, h = H + R*2 + 6, c = cv(w, h), g = c.getContext('2d'), P = toned(PAL.leaf[pal], tone);
     const ax = Math.floor(w/2), ay = h - 3, lean = (v % 3) - 1;
     g.fillStyle = 'rgba(10,14,8,.35)'; g.fillRect(ax - R, ay - 1, R*2 + 1, 2);
     g.fillStyle = PAL.trunk[0]; g.fillRect(ax - 1, ay - H + R, 2, H - R); g.fillRect(ax - 2, ay - 1, 4, 1); g.fillStyle = PAL.trunk[1]; g.fillRect(ax - 1, ay - H + R, 1, H - R);
@@ -84,9 +91,9 @@ export function tree(size, pal, v){
     outline(c, OUT); return S(c, ax, ay); });
 }
 /* a pine: stacked tiers, darker on the right; snowy when cold */
-export function pine(size, pal, v, snowy){
-  return memo(`p${size}|${pal}|${v}|${snowy ? 1 : 0}`, () => {
-    const H = [12, 16, 21][size], W = [7, 9, 11][size], w = W + 6, h = H + 6, c = cv(w, h), g = c.getContext('2d'), P = PAL.pine[pal], ax = Math.floor(w/2), ay = h - 3;
+export function pine(size, pal, v, snowy, tone){
+  return memo(`p${size}|${pal}|${v}|${snowy ? 1 : 0}${tone ? '|' + tone : ''}`, () => {
+    const H = [12, 16, 21][size], W = [7, 9, 11][size], w = W + 6, h = H + 6, c = cv(w, h), g = c.getContext('2d'), P = toned(PAL.pine[pal], tone), ax = Math.floor(w/2), ay = h - 3;
     g.fillStyle = 'rgba(10,14,8,.35)'; g.fillRect(ax - 3, ay - 1, 7, 2); g.fillStyle = PAL.trunk[0]; g.fillRect(ax, ay - 3, 1, 3);
     const tiers = 3 + size;
     for (let t = 0; t < tiers; t++){ const top = ay - 3 - H + t*(H - 3)/tiers, bot = top + (H - 3)/tiers + 3, half = Math.round((t + 1)/tiers*W/2);
@@ -106,11 +113,22 @@ export function bush(pal, v){
     disc(g, ax, ay - 2, 3, P[1]); disc(g, ax - 1, ay - 3, 2, P[2]); px(g, ax - 2, ay - 4, P[3]); if (v % 3 === 0){ px(g, ax + 1, ay - 3, '#e86a8a'); px(g, ax - 2, ay - 1, '#f0e070'); }
     outline(c, OUT); return S(c, ax, ay); });
 }
+/* a boulder (the art pass of 11 Dec; the audit: "identical grey lumps that float"): a rounded stone lit as a solid, its
+   upper left face catching the light in bands and its lower right in shade, a few flat faces knocked in it by a coarse hash
+   so no two are alike, sunk to a third of its height in the ground (its foot cut flat), a contact shadow along that foot
+   and, on a snowy one, snow only on its top, never over the whole stone */
 export function rock(size, v, snowy){
   return memo(`r${size}|${v}|${snowy ? 1 : 0}`, () => { const r = rnd(v*13 + size), W = [5, 8, 12][size], H = [3, 5, 8][size], w = W + 4, h = H + 4, c = cv(w, h), g = c.getContext('2d'), ax = Math.floor(w/2), ay = h - 2, P = PAL.rock;
-    const pts = []; for (let i = 0; i < 7; i++){ const a = Math.PI + i/6*Math.PI, rr = .8 + r()*.3; pts.push([ax + Math.cos(a)*W/2*rr, ay + Math.sin(a)*H*rr]); }
-    poly(g, pts, P[1]); poly(g, pts.slice(0, 4).concat([[ax, ay]]), P[2]); poly(g, [[ax - W*.3, ay - H*.7], [ax, ay - H*.95], [ax + W*.1, ay - H*.6]], snowy ? PAL.snow[2] : P[3]);
-    outline(c, OUT); return S(c, ax, ay); });
+    const rx = W/2*(1 + r()*.15), ry = H*(.66 + r()*.12), cy = ay - ry*.3, sk = (r() - .5)*.5, fh = (x, y) => { const k = Math.imul(x*73856093 ^ y*19349663 ^ (v*83492791), 1) >>> 0; return (k % 1000)/1000; };
+    for (let y = 0; y <= ay; y++) for (let x = 0; x < w; x++){ const u = (x + .5 - ax - sk*(ay - y)*.3)/rx, q = (y + .5 - cy)/ry, rr = u*u + q*q*(q > 0 ? 2.4 : 1.1);
+      if (rr > 1 + (fh(x >> 1, y >> 1) - .5)*.18) continue;
+      const nz = Math.sqrt(Math.max(0, 1 - rr)), L = -.62*u - .55*q + .55*nz + (fh(x >> 1, (y + 1) >> 1) - .5)*.22;      // a facet's tilt from its 2 px cell
+      let col = L > .78 ? P[4] : L > .42 ? P[3] : L > .02 ? P[2] : L > -.4 ? P[1] : P[0]; if (y >= ay - 1) col = L > .42 ? P[2] : P[1];
+      if (snowy && q < -.5 + (fh(x, y >> 1) - .5)*.3 && L > .2) col = L > .6 ? PAL.snow[3] : PAL.snow[1];
+      px(g, x, y, col); }
+    outline(c, OUT);
+    g.fillStyle = 'rgba(20,16,34,.42)'; g.fillRect(Math.round(ax - rx*.85), ay + 1, Math.max(2, Math.round(rx*1.9)), 1);      // the contact shadow at its foot
+    return S(c, ax, ay); });
 }
 export function reeds(v){
   return memo(`q${v}`, () => { const r = rnd(v + 3), c = cv(9, 10), g = c.getContext('2d');
@@ -130,9 +148,9 @@ function crown(g, r, ax, cy, clumps, P){
   for (const [ox, oy, rr] of clumps){ for (let k = 0; k < rr*1.3; k++){ const a = r()*Math.PI*2, d = r()*rr*.8; px(g, Math.round(ax + ox + Math.cos(a)*d + rr*.35), Math.round(cy + oy + Math.sin(a)*d + rr*.35), P[0]); } }
 }
 /* an oak: a short stout trunk with a root flare and spreading limbs under a broad, low, lumpy crown */
-export function oak(size, pal, v){
-  return memo(`~oak${size}|${pal}|${v}`, () => {
-    const r = rnd(v*6271 + size*53 + pal*17), R = [4, 5, 6][size], H = [8, 10, 12][size], w = R*5 + 8, h = H + R*2 + 6, c = cv(w, h), g = c.getContext('2d'), P = PAL.leaf[pal];
+export function oak(size, pal, v, tone){
+  return memo(`~oak${size}|${pal}|${v}${tone ? '|' + tone : ''}`, () => {
+    const r = rnd(v*6271 + size*53 + pal*17), R = [4, 5, 6][size], H = [8, 10, 12][size], w = R*5 + 8, h = H + R*2 + 6, c = cv(w, h), g = c.getContext('2d'), P = toned(PAL.leaf[pal], tone);
     const ax = Math.floor(w/2), ay = h - 3, top = ay - H + 2;
     g.fillStyle = PAL.trunk[0]; g.fillRect(ax - 1, top, 3, ay - top); g.fillRect(ax - 2, ay - 1, 5, 1); g.fillStyle = PAL.trunk[1]; g.fillRect(ax - 1, top, 1, ay - top - 1);
     for (let i = 1; i <= 2 + size; i++){ px(g, ax - 1 - i, top + 3 - i, PAL.trunk[0]); px(g, ax + 1 + i, top + 2 - i, PAL.trunk[0]); }

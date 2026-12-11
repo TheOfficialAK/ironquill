@@ -34,6 +34,7 @@
 import { noteRecent } from './recent.js';      // RECENT (iq-m5-334z)
 import { noteBack } from './backs.js';
 import { rng, hashSeed } from './rng.js';
+import { DUNGEON_GEN } from './dungeon.js';      // (the art pass of 11 Dec)
 import { dayNo, GRADES, renownFor, gainXp, NODES, rankIndex, SITES } from './realm.js';
 const DAY = 1800, HOUR = DAY/24;      // (sim/realm.js's own, written here: this module is read while realm.js is still loading)
 import { resolveScene, SCENE_FOE, CHARTER } from './run.js';
@@ -737,7 +738,7 @@ export function epicDeepOpts(g){
   const AL = CD && CLIMB.allies ? CLIMB.allies(g, S, P.way) : null;      /* (other guilds' parties beside the Company, a wing a party on an ordinary floor, R10 U6) */
   const NF = AL && AL.graid ? AL.allies.length + 1 : S.floors || 1, lts = Array.from({length: NF}, (_, i) => i % 2 ? 'sentinel' : 'gravecaller');
   const W = {draft: {k: 'draft', sev: .7}, flood: {k: 'flood', sev: .8}, frost: {k: 'frost', sev: .7}}[S.weather] || null;
-  return {level: lv, grade, floors: NF, big: Math.max(0, Math.min(2, O.party.length - 4)), grand: 2, finalBoss: final ? final.kind : (S.k === 'master' ? GRADES[grade].final : 'gravecaller'),
+  return {gen: DUNGEON_GEN, level: lv, grade, floors: NF, big: Math.max(0, Math.min(2, O.party.length - 4)), grand: 2, finalBoss: final ? final.kind : (S.k === 'master' ? GRADES[grade].final : 'gravecaller'),
     deathmark: S.k === 'master', lts: NF > 1 ? lts : null, name: S.name, site: null, ent: 0, entName: S.name,
     monsters: monsters || undefined, weather: W, bosses: final ? {final, lts: []} : null, daylight: false,
     temperament: (g.charter || {}).temperament || 'Steady', remember: Math.min(3, O.remember[O.si] || 0), survey: false, meet: null,

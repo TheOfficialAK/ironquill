@@ -69,9 +69,9 @@ const KINDS = {
    case for that wall), gap: cells between pieces}. A group too long for the wall's free run is cut short from its end. */
 const G = (k, r, w, p, gap) => ({k: k ? new Set(k.split(' ')) : null, r: new Set(r.split(' ')), w, p, gap: gap || 0});
 export const GROUPS = [
-  // the dead: sarcophagi in a row, coffins, a bier between candle stands, an ossuary's shelves, urns
-  G('crypt temple frost fort', 'crypt ossuary ante hall shrine store', 3, ['f_sarc', 'f_sarc_open', 'f_sarc'], 1),
-  G('crypt cult frost sewer', 'crypt ossuary hall store ante', 2, ['f_coffin', 'f_coffin_open', 'f_coffin'], 1),
+  // the dead (in 3D since the art pass of 11 Dec, never the flat sprite beside a 3D tomb): sarcophagi in a row, coffins, a bier between candle stands, an ossuary's shelves, urns
+  G('crypt temple frost fort', 'crypt ossuary ante hall shrine store', 3, ['m:sarcophagus', 'm:sarcophagus@8', 'm:sarcophagus'], 1),
+  G('crypt cult frost sewer', 'crypt ossuary hall store ante', 2, ['m:coffin', 'm:coffin@1', 'm:coffin@2'], 1),
   G('crypt temple cult', 'crypt shrine ante hall', 2, ['f_candelabra', 'm:bier', 'f_candelabra']),
   G('crypt temple cult frost', 'ossuary crypt hall ante store', 3, ['m:boneshelf', 'm:boneshelf@1', 'm:boneshelf']),
   G('crypt temple fey', 'crypt shrine hall store ante', 2, ['f_urn', 'f_urn_s', 'f_urn_broken']),

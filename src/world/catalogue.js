@@ -271,7 +271,8 @@ for (const [id, m, v, n] of [['f_well', 'well', 1], ['f_bench', 'settle', 0], ['
   // no flat sprite on any surface (iq-m5-216): the training field's dummies, butts, racks and armour stands, the standards
   // on their poles, a raised room's scaffold and the wood's ferns stand in 3D under the sky too (the Guild Quarter's
   // field, a town's yards, a road scene, an open-air dungeon); the sim's pieces and their uses are unchanged
-  ['ipillar', 'column', 1], ['f_dummy', 'dummy', 0, 3], ['f_butt', 'target', 0, 3], ['f_rack', 'weaponrack', 0], ['istand', 'armourstand', 0, 3], ['f_standard', 'bannerpole', 0, 4], ['f_scaffold', 'scaffold', 0], ['f_fern', 'fern', 0, 4]]) set(id, {as3d: n ? [m, v, n] : [m, v]});
+  ['ipillar', 'column', 1], ['f_dummy', 'dummy', 0, 3], ['f_butt', 'target', 0, 3], ['f_rack', 'weaponrack', 0], ['istand', 'armourstand', 0, 3], ['f_standard', 'bannerpole', 0, 4], ['f_scaffold', 'scaffold', 0], ['f_fern', 'fern', 0, 4],
+  ['f_coffin', 'coffin', [0, 2]]]) set(id, {as3d: n ? [m, v, n] : [m, v]});
 // depth everywhere (30 Oct, the user: "this should be done for all assets across all surfaces"): a town's and the hall's
 // trees drawn as flat sprites stand as the 3D trees of their kind (src/world/rules.js SPECIES: the oak for the broad
 // tree, the birch for the light one, the fir for the pines, snowy where the sprite was), a few variants from cell to
@@ -295,7 +296,7 @@ set('ipillar', {d3: ['column', 1]}); set('f_pillar_broken', {d3: ['column', 1, '
 // (a man's length, along its wall), a forge's coal bin, a frost vault's rimed urns, a wreck's ribs (two cells along its
 // wall), a coil of rope, a den's nest, a sewer's culvert and grate; placed by the view only, never on the sim's floor
 M('furniture', 'boneshelf bier coalbin rimeurn hullribs ropecoil nest culvert', {aff: ['dungeon']});
-set('bier', {foot: [2, 1], turn: 4}); set('hullribs', {foot: [2, 1], turn: 4}); for (const id of ['ropecoil', 'nest']) set(id, {b: 'soft'});
+set('bier', {foot: [2, 1], turn: 4}); M('furniture', 'coffin'); set('hullribs', {foot: [2, 1], turn: 4}); for (const id of ['ropecoil', 'nest']) set(id, {b: 'soft'});
 // what a person lies on, in 3D at a person's scale (iq-m5-055, the user: "the beds' sizes are not proportionate to the
 // size of the persons"): two cells long, laid along the wall the sprite backs onto (inside3d); an anvil on its stump.
 // The sim's floor plan is unchanged: the bed's second cell is kept clear by the view that draws it
@@ -307,6 +308,7 @@ set('bedroll', {b: 'soft'});
 M('furniture', 'chair pew logseat stumpseat loom spinwheel washstand cookpot dresser');
 // the Company's camp (iq-m5-100): a lean-to over two bedrolls, a litter for the wounded, a pack mule at its picket, a rock
 // overhang the camp shelters under, a dungeon's way in by the site's kind (laid out by sim/scene.js buildArea 'bivouac')
+M('building', 'unendbase'); set('unendbase', {foot: [10, 10], solo: true});      /* the Unending's foot at the Foot's back corner (the art pass of 11 Dec) */
 M('furniture', 'leanto litter'); M('animal', 'packmule'); M('nature', 'overhang delvemouth');
 set('leanto', {foot: [2, 2], aff: ['camp']}); set('litter', {foot: [2, 1], aff: ['camp']}); set('packmule', {foot: [2, 1], aff: ['camp']});
 set('overhang', {foot: [3, 2], aff: ['camp']}); set('delvemouth', {foot: [3, 2], aff: ['camp']});
@@ -473,7 +475,7 @@ const FRONT = {
   ferryhut: [0, 'lane'], ferrybell: [0, 'lane'], waycross: [0, 'lane'], depthpost: [0, 'free'], bridgedeck: [1, 'free'], bridgework: [1, 'free'], banktimber: [0, 'free'],      // (iq-m5-216: the hut's door, the bell's rope and the cross's face to the road)
   riverboat: [1, 'free'], shipdeck: [1, 'free'], mast: [0, 'free'], deckhouse: [0, 'free'],      // (iq-m5-256: set by the deck's map)
   bridgewall: [1, 'free'], bellframe: [0, 'lane'], hiderack: [0, 'free'], kiln: [0, 'free'],
-  leanto: [0, 'centre'], litter: [0, 'free'], packmule: [1, 'free'], overhang: [0, 'centre'], delvemouth: [0, 'centre'],
+  unendbase: [0, 'free'], leanto: [0, 'centre'], litter: [0, 'free'], packmule: [1, 'free'], overhang: [0, 'centre'], delvemouth: [0, 'centre'],
   stack: [0, 'free'], strongtower: [0, 'lane'], castpit: [0, 'free'], shipgoods: [0, 'lane'], ropebay: [0, 'free'], tanvat: [0, 'free'], firepit: [0, 'free'], anchor: [0, 'free'],
   // the new country (iq-m5-187): the huts face their path, a tree-hall its square, a niche and a cliff path put their backs
   // to the rock, the ways run along their span (set by the trek's map), the rest is round or set by its own lie
@@ -489,7 +491,7 @@ const FRONT = {
   // smack its bow to the water like a skiff (set by the caller), a channel runs its way (set by the caller)
   // a dungeon room's standing dressing (iq-m5-209): backs to the wall, or round, turned by view/dundress.js
   hoardpile: [0, 'free'], hoardmound: [0, 'free'], coinheap: [0, 'free'], reservecoffer: [0, 'wall'], chestpile: [0, 'wall'], lockcage: [0, 'wall'], treasurestand: [0, 'wall'], raidspoils: [0, 'wall'], ingotstack: [0, 'free'], goldrack: [0, 'wall'], vaultrack: [0, 'wall'], vaultarmour: [0, 'wall'], vaultplinth: [0, 'free'], vaultdoor: [0, 'wall'],      // the treasure room's (iq-m5-311)
-  boneshelf: [0, 'wall'], coalbin: [0, 'wall'], culvert: [0, 'wall'], hullribs: [0, 'wall'], bier: [0, 'free'], rimeurn: [0, 'free'], ropecoil: [0, 'free'], nest: [0, 'free'],
+  boneshelf: [0, 'wall'], coalbin: [0, 'wall'], culvert: [0, 'wall'], hullribs: [0, 'wall'], bier: [0, 'free'], coffin: [0, 'free'], rimeurn: [0, 'free'], ropecoil: [0, 'free'], nest: [0, 'free'],
   cutwheel: [0, 'wall'], icehole: [0, 'free'], hazelring: [0, 'free'], slagrun: [0, 'free'], cagewagon: [0, 'centre'], stagewagon: [0, 'centre'], smack: [1, 'free'], cattlepen: [0, 'free'], sluicegate: [0, 'free'], reedstack: [0, 'free']};
 /* the north's own props (M6.7, iq-m5-352, view/northprops.js): each its group, footprint and facings; a lamp, a fire
    basket, the long hearth, the try-works and the glass oven give light; what faces a lane turns to it */
