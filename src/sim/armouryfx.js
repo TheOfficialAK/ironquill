@@ -99,10 +99,10 @@ export function armCrit(run, h, tgt, crit, A){ const v = K(h, 'critCrack'); if (
   tgt.armCrack = run.t + ARMFX.crackT; tgt.armCrackV = Math.max(v, tgt.armCrackV || 0); A.fire(h, 'critCrack', {fid: tgt.id, tx: tgt.x, ty: tgt.y}); }
 /* a blow landing on a hero: the harm after these */
 export function armTake(run, src, tgt, kind, dmg, A){
-  if (!tgt || tgt.team !== 0 || !(dmg > 0)) return dmg;
+  if (!tgt || !(tgt.team === 0 || tgt.hh) || !(dmg > 0)) return dmg;      // (a rival's raiding hero too, its own side beside it: 11 Dec 2026)
   if (tgt.pwK && (tgt.pwK.keepFire || tgt.pwK.moonFrenzy || tgt.pwK.bellRing)) run.armTick = true;
   if (K(tgt, 'frostWard') && kind === 'frost') dmg = Math.round(dmg*(1 - tgt.pwK.frostWard));      // the Hoarfast Ward-Knot (G24)
-  const H = (run.heroes || []).filter(o => alive(o) && o.pwK), near = (k, r) => H.find(o => o.pwK[k] && (o === tgt || A.dist(o, tgt) < r));
+  const H = (run.heroes || []).concat(run.foes || []).filter(o => o.team === tgt.team && alive(o) && o.pwK), near = (k, r) => H.find(o => o.pwK[k] && (o === tgt || A.dist(o, tgt) < r));
   // Burn Bright (G25): the burning one is untouched, and at five pieces the allies beside take a quarter less
   if (tgt.armBurnT > run.t) return 0;
   const bb = H.find(o => o !== tgt && o.armBurnT > run.t && great(o, 'burnBright') && A.dist(o, tgt) < ARMFX.burnR); if (bb) dmg = Math.round(dmg*(1 - ARMFX.burnGuard));
