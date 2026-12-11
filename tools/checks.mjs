@@ -36,6 +36,7 @@ if (!TIERS[tier]){ console.error(`No tier called ${tier}: smoke, touched, prefli
 const fullMode = tier === 'full' ? !has('quick') : has('long'), mode = {quick: !fullMode, full: fullMode, val: {}};
 const modeName = fullMode ? 'full' : 'quick', pick = val('checks', null) ? new Set(val('checks').split('|')) : null;
 const CACHE = path.join(ROOT, '.cache/checks.json');
+const PASSED_ONLY = process.env.CHECKS_CACHE_PASSED === '1';      /* (the deploy workflow, iq-m5-401: only a check that passed is taken from the cache; one that failed runs again, so a flake is never kept) */
 const SLOW = Math.max(1, +process.env.CHECKS_SLOW || 1);      // (the hard stop's budget stretched on a slower machine)
 const t0 = Date.now();
 
@@ -65,7 +66,7 @@ if (has('dry')){ for (const c of todo) console.log(`  ${c.id}`);
 /* the cache: a check whose inputs are as they were when it last ran gives what it gave then */
 let cache = {}; try { cache = JSON.parse(fs.readFileSync(CACHE, 'utf8')); } catch (e) {}
 const ran = [], all = [], queue = [];
-for (const c of todo){ const ck = `${c.id}@${modeName}`, key = c.layer === 'tools' || c.layer === 'canary' ? null : keyOf(c, modeName, ALIAS), hit = !noCache && key && cache[ck] && cache[ck].key === key ? cache[ck] : null;
+for (const c of todo){ const ck = `${c.id}@${modeName}`, key = c.layer === 'tools' || c.layer === 'canary' ? null : keyOf(c, modeName, ALIAS), hit = !noCache && key && cache[ck] && cache[ck].key === key && !(PASSED_ONLY && cache[ck].findings.some(f => f.sev === 'error')) ? cache[ck] : null;
   if (hit){ for (const f of hit.findings) all.push(Object.assign({}, f, {check: c.id, layer: c.layer})); ran.push({check: c.id, layer: c.layer, name: c.name, n: hit.findings.length, secs: hit.secs, cached: true}); continue; }
   queue.push({c, ck, key, est: (cache[ck] && cache[ck].secs) || budgetOf({check: c.id, layer: c.layer}, fullMode)/4}); }
 queue.sort((a, b) => b.est - a.est);      /* the longest first, so the pool ends together */
