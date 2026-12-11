@@ -74,6 +74,7 @@ function heroWhy(run, h, L){
   if (run.bubbles && run.bubbles.some(b => b.id === h.id)) return 'talk';
   if (h.fol && h.fol.look > 0) return 'looking round';
   if (h === L){ if (run.waitT > 0) return 'waiting for the others'; return null; }
+  if (L && run.waitT > 0 && dist(h, L) < 9) return 'waiting with the others';      // (the leader waits for one far behind: the rest stand in the line with it, a long line in a joint run reaching past 4.5)
   if (L && dist(h, L) < 4.5) return 'with the party';
   return null;
 }

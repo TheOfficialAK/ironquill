@@ -1064,7 +1064,9 @@ function lApi(run){ let A = LA.get(run); if (A) return A;
 const BA = new WeakMap();
 function bApi(run){ let A = BA.get(run); if (A) return A;
   const open = (x, y) => passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y);
-  const near = f => { for (let k = 0; k < 16; k++){ const a = run.r()*6.28, rr = 1.4 + run.r()*1.2, x = f.x + Math.cos(a)*rr, y = f.y + Math.sin(a)*rr; if (open(x, y)) return [x, y]; } return open(f.x + .6, f.y) ? [f.x + .6, f.y] : null; };
+  // (a spot it can walk out of to its master: never a cell sealed between walls and solid furniture, where a summoned
+  // skeleton once stood the whole fight wedged by a bunk and a statue, grand contract seed 6129, 11 Dec 2026)
+  const near = f => { for (let k = 0; k < 16; k++){ const a = run.r()*6.28, rr = 1.4 + run.r()*1.2, x = f.x + Math.cos(a)*rr, y = f.y + Math.sin(a)*rr; if (open(x, y) && gridPath(run, [x, y], [f.x, f.y])) return [x, y]; } return open(f.x + .6, f.y) ? [f.x + .6, f.y] : null; };
   const built = (f, slot, hpK, o) => { const at = near(f); if (!at) return null;
     if (!f.bspec){ const sc = (1 + .28*run.dep)*(f.gearF || 1), a = spawnFoe(run, 'skel_elite', at[0], at[1], f.room, {aware: true, elite: true, scale: sc}); a.hp = a.maxHp = Math.round(a.maxHp*hpK);      // (a master with no built spec, the Bone Warden: its own dead)
       Object.assign(a, {minion: true, summoned: f.id}, o || {}); run.events.push({type: 'summon', x: at[0], y: at[1]}); return a; } const m = bossAdd(f.bspec, slot, run.mr || run.r), st = statsFor(m, slot); st.hp = Math.round(st.hp*hpK); st.sprite = layersFor(m)[0];
@@ -2939,8 +2941,8 @@ function monsterAct(run, f, k, heroes, tgt){
   if (f.role === 'summoner' && f.roleCD <= 0){ const mine = run.foes.filter(q => q.alive && q.summoned === f.id).length, all = run.foes.filter(q => q.alive && q.minion).length;
     if (mine < 2 && all < 4){ f.roleCD = 10 + run.mr.range(0, 3); f.anim.cast = .7; const base = Object.assign({el: f.m.el, head: 0}, MINION[f.m.fam] || kinMinion(f.m));
       for (let i = 0; i < 2 && mine + i < 2 && all + i < 4; i++){ const a = run.mr.range(0, 6.28), nx = f.x + Math.cos(a)*.8, ny = f.y + Math.sin(a)*.8;
-        const at = i < TAC.place.n ? placeAdd(run, f, false, run.mr, (x, y) => passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y)) : null;      // from Grade III one rises by the back line (iq-m5-175)
-        const sx = at ? at[0] : passable(run.d, Math.floor(nx), Math.floor(ny), run.gateOpen) ? nx : f.x, sy = at ? at[1] : sx === nx ? ny : f.y;
+        const at = i < TAC.place.n ? placeAdd(run, f, false, run.mr, (x, y) => passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y) && gridPath(run, [x, y], [f.x, f.y])) : null;      // from Grade III one rises by the back line (iq-m5-175)
+        const sx = at ? at[0] : passable(run.d, Math.floor(nx), Math.floor(ny), run.gateOpen) && !solidAt(run, nx, ny) && gridPath(run, [nx, ny], [f.x, f.y]) ? nx : f.x, sy = at ? at[1] : sx === nx ? ny : f.y;
         const q = spawnMonster(run, 'front', sx, sy, f.room, f.scale, base); q.hp = q.maxHp = Math.round(q.maxHp*.35); q.k = Object.assign({}, q.k, {dmg: [q.k.dmg[0]*.45, q.k.dmg[1]*.45]});
         q.minion = true; q.summoned = f.id; q.aware = true; q.name = q.name.replace(/s$/, ''); }
       run.events.push({type: 'summon', x: f.x, y: f.y}); return true; } }
@@ -3120,7 +3122,7 @@ function startCast(run, f, name, dur, inter, done, o){
   else f.anim.cast = dur;
   f.cast = Object.assign({name, t: dur, dur, inter, done}, o || {}); run.events.push({type: 'cast', id: f.id, name}); }
 function spawnAdds(run, f, n, kinds){
-  const open = (x, y) => passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y);
+  const open = (x, y) => passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y) && gridPath(run, [x, y], [f.x, f.y]);      // (a spot it can walk out of: never a cell sealed by walls and solid furniture, 11 Dec 2026)
   for (let i = 0; i < n; i++){
     // from Grade III one of each summoning rises by the back line, on the side away from the tank (iq-m5-175, sim/tactics.js)
     let at = null, kind0 = null; if (i < TAC.place.n && TAC.use.place && (run.grade || 1) >= TAC.place.grade){ kind0 = run.r.pick(kinds); at = placeAdd(run, f, kind0 === 'skel_archer', run.r, open); }

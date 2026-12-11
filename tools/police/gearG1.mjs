@@ -19,7 +19,8 @@ export async function measure(cls, base, seed = 11, secs = 180){
   const Run = await imp('src/sim/run.js'), I = await imp('src/sim/items.js'), B = await imp('src/sim/bases.js'), Rg = await imp('src/sim/rng.js');
   const r = Rg.rng(seed), lv = 30, gear = I.starterKit(r, cls, lv);
   if (base){ const it = I.makeItem(r, lv, 2, 'epi', {slot: 'weapon', kind: B.BASES[base].kind}); it.base = base; it.name = base + ' of the Test'; gear.weapon = it; }
-  const run = Run.newRun({seed, party: [{name: 'Brann', cls, lv}], level: lv, grade: 4, guild: {heroes: {Brann: {gear}}}});
+  // (Grade II: the card reads the dungeon's own pace; from Grade III an ordinary fight lasts longer again, sim/blows.js BLOW.lesser)
+  const run = Run.newRun({seed, party: [{name: 'Brann', cls, lv}], level: lv, grade: 2, guild: {heroes: {Brann: {gear}}}});
   const h = run.heroes[0]; h.skills = []; run.wx = null;
   const f = run.foes.find(q => !q.kit && !q.boss && !q.lt); if (!f) return null; run.foes = [f];
   f.k = Object.assign({}, f.k || {}, {armour: 0, block: 0, rate: 1e9, dmg: [0, 0], proj: null, speed: 0, fam: undefined, el: 'physical', trait: null});
