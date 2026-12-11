@@ -542,7 +542,7 @@ export function buildHall(g, opts){
   // ---------------- the Master Emeritus's estate front (11 Dec, the user: the house "kinda obstructed. it should have a clear
   // pathway and have nice flower beds and tree lines. like a proper estate within the compound"): from the day its plot is
   // marked out, a flagged way from the house's door through the garden's south gate and down an avenue to the south lane,
-  // beds of flowers and clipped yews along it, a poplar either side every other cell, lamps at the gate and at the lane; a
+  // beds of flowers and clipped yews along it, a tree either side every other cell, poplar and yew by turns, lamps at the gate and at the lane; a
   // lawn either side with blossom trees, a bed of flowers, a bench, and a border along the garden wall's foot. The flags
   // are laid again after the ways are joined (their paving is the lane's kind)
   const ESTATE_FLAG = [];
@@ -551,7 +551,7 @@ export function buildHall(g, opts){
     const bx0 = A.x - 1, bx1 = A.x + A.w, tx0 = A.x - 2, tx1 = A.x + A.w + 1, yEnd = A.y + A.h - 1;
     for (const x of [bx0, bx1]){ put('f_lamp', x, A.y, {light: 'lamp'}); put('f_lamp', x, yEnd, {light: 'lamp'});
       for (let y = A.y + 1; y < yEnd; y++) (y - A.y) % 4 === 3 ? putV('topiary', x, y, 0, {}) : putV('flowerbed', x, y, (x + y) % 4, {}); }
-    for (const x of [tx0, tx1]) for (let y = A.y + 1; y <= yEnd; y += 2) putV('poplar', x, y, 0, {});
+    for (const x of [tx0, tx1]) for (let y = A.y + 1; y <= yEnd; y += 2) putV((y - A.y) % 4 === 1 ? 'poplar' : 'yew', x, y, 0, {});      /* (poplars and yews by turns: no long row of one piece, iq-m5-336b) */
     for (const Lw of EF.lawns){ const x0 = Lw.x + 1, x1 = Lw.x + Lw.w - 2, cx = Lw.x + Math.floor(Lw.w/2) - 1, cy = Lw.y + Math.floor(Lw.h/2) - 1;
       for (let x = Lw.x + 1; x < Lw.x + Lw.w - 1; x++) putV('flowerbed', x, Lw.y, (x*3) % 4, {});      /* (the border along the garden wall's foot) */
       for (const [x, y] of [[x0, Lw.y + 3], [x1, Lw.y + 3], [x0, Lw.y + Lw.h - 3], [x1, Lw.y + Lw.h - 3]]) putV('blossomtree', x, y, (x + y) & 1, {});
