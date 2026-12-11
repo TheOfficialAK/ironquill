@@ -14,7 +14,7 @@ export const T = { VOID: 0, FLOOR: 1, WATER: 2, STAIRS: 3, GATE: 4, SEAL: 5 };
    way down is a stairwell two cells deep (its steps, then the drop into the dark) and the room that holds it, with the floor's
    lieutenant, is grown to STAIR_ROOM where the rock round it allows. A contract keeps the version it was started with
    (run.gen, saved in its options), so a floor already being played is laid as it was; a contract with none is version 1 */
-export const DUNGEON_GEN = 1;      // (2: the bigger dungeons of 11 Dec, held back until the parties play them right; iq-m5-401)
+export const DUNGEON_GEN = 2;      // (2: the bigger dungeons of 11 Dec, back with the parties playing them right; iq-m5-402)
 export const STAIR_ROOM = {w: 12, h: 11};
 /* furniture: what blocks the way, what can be searched (and what it looks like afterwards), what gives light: the World
    Builder engine's catalogue (src/world/catalogue.js furn). A heap of rubble in a crypt (f_rubble_heap) blocks the way;

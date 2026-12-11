@@ -435,16 +435,25 @@ export function allyTarget(run, s, foes){
 const laneOff = (h, t, x, y) => { const dx = t.x - h.x, dy = t.y - h.y, l = Math.hypot(dx, dy); if (l < 1) return Infinity; const u = ((x - h.x)*dx + (y - h.y)*dy)/(l*l);
   if (u <= .05 || u >= .95) return Infinity; return Math.hypot(x - (h.x + dx*u), y - (h.y + dy*u)); };
 const laneClear = (run, x, y) => run.heroes.every(h => !h.alive || h.downed || !isRanged(h) || !h.target || !h.target.alive || laneOff(h, h.target, x, y) >= LANE_STEP.clear);
-export const LANE_STEP = {near: .8, clear: .9, steps: [1, 1.5, 2.1, 2.8]};
+export const LANE_STEP = {near: .8, clear: .9, steps: [1, 1.5, 2.1, 2.8], back: [1.2, 1.9, 2.7]};      /* (back: paces behind the one shooting, iq-m5-402) */
 export function laneStep(run, s, free){
   const lanes = run.heroes.filter(h => h.alive && !h.downed && isRanged(h) && h.target && h.target.alive).map(h => [h, h.target]);
   const hit = lanes.find(([h, t]) => laneOff(h, t, s.x, s.y) < LANE_STEP.near); if (!hit) return null;
   const [h, t] = hit, dx = t.x - h.x, dy = t.y - h.y, l = Math.hypot(dx, dy) || 1, px = -dy/l, py = dx/l;
   const base = ((s.x - h.x)*px + (s.y - h.y)*py) >= 0 ? 1 : -1;
-  for (const d of LANE_STEP.steps) for (const side of [base, -base]){ const x = s.x + px*side*d, y = s.y + py*side*d;
-    if (free && !free(x, y)) continue; if (lanes.every(([a, b]) => laneOff(a, b, x, y) >= LANE_STEP.clear)) return [x, y]; }
+  const ok = (x, y) => (!free || free(x, y)) && lanes.every(([a, b]) => laneOff(a, b, x, y) >= LANE_STEP.clear);
+  const side = []; for (const d of LANE_STEP.steps) for (const sd of [base, -base]) side.push([s.x + px*sd*d, s.y + py*sd*d]);
+  /* a step aside walked straight there first; then behind the one shooting, the party's side of the lane; then a step
+     aside the long way round, as before. In a narrow passage held by the Company (the bigger dungeons' long ways in),
+     the step aside lay past a wall, through the Company's own bodies, and the ally stood in the lane for seconds on end
+     trying to reach it (iq-m5-402) */
+  for (const [x, y] of side) if (ok(x, y) && straight(run, s.x, s.y, x, y)) return [x, y];
+  for (const k of LANE_STEP.back) for (const o of [0, .6, -.6]){ const x = h.x - dx/l*k + px*o, y = h.y - dy/l*k + py*o; if (ok(x, y) && open(run, x, y)) return [x, y]; }
+  for (const [x, y] of side) if (ok(x, y)) return [x, y];
   return null;
 }
+/* open ground all the way along a short line (a quarter pace at a time) */
+const straight = (run, x0, y0, x1, y1) => { const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0)*4)); for (let i = 1; i <= n; i++){ if (!open(run, x0 + (x1 - x0)*i/n, y0 + (y1 - y0)*i/n)) return false; } return true; };
 /* where an ally of theirs closes on its foe from (14 Nov): with the Company's shots reaching half as far again, an ally
    walking straight at the foe the Company shoots at walked down the length of the lane; it comes in from the side
    instead, at its reach, to a spot clear of every lane (the nearest of those round the foe, a pace or so of walk spared

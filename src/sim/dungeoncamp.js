@@ -99,6 +99,7 @@ export function nightWant(run, A){
   else if (!w && h < DCAMP.most && !((hr >= DCAMP.dusk || hr < DCAMP.dawn - 1) && h >= DCAMP.least)) return false;      // (by the realm's clock: at nightfall, or worn, or up far too long)
   if (run.lad && run.lad.rush) return false;
   if (run.goal && (run.goal.why === 'hand' || run.goal.why === 'hsearch')) return false;      /* (the room at hand finished first, never left half gathered for bed; at most HAND.most seconds, 28 Nov) */
+  if (A.handLeft && A.handLeft()) return false;      /* (nor between two of its finds, a chest searched and the gold beside it not yet: the bigger dungeons left a vault's gold for bed; iq-m5-402) */
   if (run.meet && (run.meet.mode || run.meet.seenNow)) return false;
   if (run.foes.some(f => f.alive && f.aware)) return false;
   if (run.qnpc && run.qnpc.st === 'work') return false;

@@ -204,7 +204,9 @@ function teamStep(run, M, A, heroes, fighting, D, S, dt){
       else if (Math.hypot(f.x - s.x, f.y - s.y) > reach){ const ap = allyApproach(run, s, f, reach, A.free);      // in from the side of the Company's lanes, at its reach (14 Nov)
         if (ap && Math.hypot(ap[0] - s.x, ap[1] - s.y) > .3) A.moveE(s, ap[0], ap[1], A.speed, .2); else A.moveE(s, f.x, f.y, A.speed, reach*.85); }
       else blow(run, M, A, s, f, dt, ranged); }
-    else { const T = A.trail(3.9 + i*.9); if (Math.hypot(T.x - s.x, T.y - s.y) > .8) A.moveE(s, T.x, T.y, A.speed*1.05, .6); else s.doing = 'talk'; } });
+    else { const ls = laneStep(run, s, A.free);      /* (behind the party while it shoots at a foe they are not yet at: never in its lanes; they trailed into them in the bigger dungeons' long rooms, iq-m5-402) */
+      if (ls && A.free(ls[0], ls[1])) A.moveE(s, ls[0], ls[1], A.speed, .2);
+      else { const T = A.trail(3.9 + i*.9); if (Math.hypot(T.x - s.x, T.y - s.y) > .8) A.moveE(s, T.x, T.y, A.speed*1.05, .6); else s.doing = 'talk'; } } });
   if (fighting) keepApart(run, A, S, A.speed*.6);
   if (!M.helped && M.hits >= 3){ M.helped = true; A.log(`${M.They} fight${M.plural ? '' : 's'} beside the party.`, 'gold'); }
 }

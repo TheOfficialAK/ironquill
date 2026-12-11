@@ -68,7 +68,7 @@ import { uniqueInit, uniquePace, uniqueHurt, uniqueHear, uniqueSpawn, uniqueTick
 import { EPIC_TRAITS, EF, epicTrait, epicHurt, epicAfter, greatStep, WAKE_WORDS } from './epicfoes.js';      // the epic quests' foes and great beasts (E4)      // camping inside a long dungeon (iq-m5-130)      // others in a dungeon, the whole way (iq-m5-067, iq-m5-110)
 import { dropPiece } from './sets.js';
 import { mwSwap, namedPiece } from './renownplay.js';      /* named epics and masterworks (iq-m5-353) */
-import { armDeal, armTake, armKill, armStep, armSnap, armCast, armTrap, armMolten, armCrit, huntFury } from './armouryfx.js';      /* the new set powers' own mechanics (iq-m5-353, the Armoury Plan's G10, G11, G16, G17) */
+import { armDeal, armTake, armFall, armKill, armStep, armSnap, armCast, armTrap, armMolten, armCrit, huntFury } from './armouryfx.js';      /* the new set powers' own mechanics (iq-m5-353, the Armoury Plan's G10, G11, G16, G17) */
 import { PT, ours, crowdOf, allyWeight, moreOf, allyCut, tagColOf, wingAt, wingLead } from './parties.js';      /* parties together in one dungeon (iq-m5-330b) */
 import { formStats, formAny, formOf, FORM_RAID, formChronicle } from './pathforms.js';
 import { packFor, noteUse, BREAD, ROPE_ANTI } from './itemuse.js';      /* items made to matter: the packs by the dungeon's length, each use kept and seen (iq-m5-333) */
@@ -1108,7 +1108,7 @@ const NA = new WeakMap();
 function nApi(run){ let A = NA.get(run); if (A) return A;
   A = Object.create(lApi(run));
   Object.assign(A, {isScout, say: (h, text) => { const t = freshLine(run, h, text); if (!t) return; const up = run.heroes.filter(q => !q.asleep && !q.downed).map(q => q.name), zz = run.heroes.filter(q => q.asleep).map(q => q.name);      /* (a word in the night: a voice's opener that speaks to someone, "Listen.", never put on a line said with everyone else asleep, iq-m5-331) */
-      const ok = !talkFault(t, h.name, up, zz) ? t : !talkFault(text, h.name, up, zz) ? text : null; if (ok) bubble(run, h, ok); }, flooded: () => floodedRooms(run), ctx: (tag, pri, secs) => ctx(run, tag, pri, secs),
+      const ok = !talkFault(t, h.name, up, zz) ? t : !talkFault(text, h.name, up, zz) ? text : null; if (ok) bubble(run, h, ok); }, flooded: () => floodedRooms(run), handLeft: () => { const L = leader(run); return !!L && (run.heroes.some(h => h.act && h.act.kind === 'search') || !!handGoal(run, L)); }, ctx: (tag, pri, secs) => ctx(run, tag, pri, secs),
     spot: (h, dc, bonus, words) => { const ok = check(run, h, 'spot', null, dc, Math.round(bonus)); for (let i = run.events.length - 1; i >= 0; i--) if (run.events[i].type === 'roll'){ run.events[i].word = ok ? words[0] : words[1]; break; } return ok; }});
   NA.set(run, A); return A; }
 /* is there a way between two points on the floor as it stands now (a breadth-first search, no length limit) */
@@ -1941,6 +1941,7 @@ function hurt(run, src, tgt, amount, kind){
     if (tgt.pwK && tgt.pwK.steady && tgt.hp < tgt.maxHp*PWT.steady){ dmg = Math.round(dmg*(1 - tgt.pwK.steady)); pwFire(run, tgt, pwOfKind(tgt, 'steady')); }
     if (run.pwBell){ const b = run.heroes.find(o => o !== tgt && o.alive && !o.downed && o.pwK && o.pwK.bell && dist(o, tgt) < PWT.bellR); if (b){ dmg = Math.round(dmg*(1 - b.pwK.bell)); pwFire(run, b, pwOfKind(b, 'bell'), {to: tgt.id, tx: tgt.x, ty: tgt.y}); } } }
   if (tgt.team === 0 && dmg > 0 && kind !== 'rot' && kind !== 'thorns' && !raw) dmg = armTake(run, src, tgt, kind, dmg, armA(run));      // the new set powers on the blow taken (iq-m5-353)
+  else if (tgt.team === 0 && dmg > 0 && kind === 'mech') dmg = armFall(run, tgt, dmg, armA(run));      // (a blow of power or a trap still meets the saves from falling, iq-m5-402)
   if ((tgt.team === 0 || tgt.hh) && tgt.ward > 0){ const a = Math.min(tgt.ward, dmg); tgt.ward -= a; dmg -= a; }
   if (hero && !raw && dmg > 0 && hero.alive && !hero.downed){ const gear = stat(hero, 'leech'), buf = hero.buffs ? buffV(run, hero, 'leech') : 0;
     const steal = hero.cls === 'rogue' && kind === 'melee' && (crit || (tgt.target && tgt.target !== hero)) ? CLASS_TUNE.rogue.steal : 0;      // a rogue's blow from behind or a critical one steals (iq-m5-066b)

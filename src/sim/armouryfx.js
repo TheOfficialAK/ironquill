@@ -98,6 +98,16 @@ export function darkOf(run){ if (run.scene || run.raid || run.home) return 0; if
 export function armCrit(run, h, tgt, crit, A){ const v = K(h, 'critCrack'); if (!v || !crit || !tgt || tgt.team !== 1) return;
   tgt.armCrack = run.t + ARMFX.crackT; tgt.armCrackV = Math.max(v, tgt.armCrackV || 0); A.fire(h, 'critCrack', {fid: tgt.id, tx: tgt.x, ty: tgt.y}); }
 /* a blow landing on a hero: the harm after these */
+/* the saves from falling (G25): Rooted Fast holds a healed ally up; Burn Bright once a contract instead of falling. On
+   every blow that would drop a hero, a great foe's blow of power and a trap's too (sim/run.js hurt): those skip the rest
+   of armTake, and the Starwell Harness never went off in the bigger dungeons, where they fell to death bolts (iq-m5-402) */
+export function armFall(run, tgt, dmg, A, H0){
+  if (!tgt || tgt.team !== 0 || !(dmg > 0)) return dmg;
+  if (tgt.armBurnT > run.t) return 0;
+  const H = H0 || (run.heroes || []).filter(o => alive(o) && o.pwK);
+  if (tgt.armRoot > run.t && dmg >= tgt.hp){ dmg = Math.max(0, tgt.hp - 1); if (tgt.armRootSaid !== run.fightNo){ tgt.armRootSaid = run.fightNo; const rh = H.find(o => o.pwK.rooted) || tgt; A.fire(rh, 'rooted', {to: tgt.id, tx: tgt.x, ty: tgt.y}); } }
+  if (K(tgt, 'burnBright') && !tgt.armBurnUsed && dmg >= tgt.hp){ tgt.armBurnUsed = true; tgt.armBurnT = run.t + tgt.pwK.burnBright; A.fire(tgt, 'burnBright', {tx: tgt.x, ty: tgt.y, r: great(tgt, 'burnBright') ? ARMFX.burnR : 0}); return Math.max(0, tgt.hp - 1); }
+  return dmg; }
 export function armTake(run, src, tgt, kind, dmg, A){
   if (!tgt || tgt.team !== 0 || !(dmg > 0)) return dmg;
   if (tgt.pwK && (tgt.pwK.keepFire || tgt.pwK.moonFrenzy || tgt.pwK.bellRing)) run.armTick = true;
@@ -136,8 +146,7 @@ export function armTake(run, src, tgt, kind, dmg, A){
   if (K(tgt, 'ringing') && kind !== 'rot' && kind !== 'thorns'){ tgt.armRing = (tgt.armRing || 0) + 1;
     if (tgt.armRing >= ARMFX.ringAt){ tgt.armRing = 0; for (const f of (run.foes || []).filter(f => f.alive && f.team === 1 && f.kind !== 'cage' && A.dist(tgt, f) < ARMFX.ringR)) A.hurt(tgt, f, A.blow(tgt)*tgt.pwK.ringing, 'melee'); A.fire(tgt, 'ringing', {tx: tgt.x, ty: tgt.y, r: ARMFX.ringR}); } }
   // the mythic ancestral sets (G25): Rooted Fast holds a healed ally up; Burn Bright once a contract instead of falling
-  if (tgt.armRoot > run.t && dmg >= tgt.hp){ dmg = Math.max(0, tgt.hp - 1); if (tgt.armRootSaid !== run.fightNo){ tgt.armRootSaid = run.fightNo; const rh = H.find(o => o.pwK.rooted) || tgt; A.fire(rh, 'rooted', {to: tgt.id, tx: tgt.x, ty: tgt.y}); } }
-  if (K(tgt, 'burnBright') && !tgt.armBurnUsed && dmg >= tgt.hp){ tgt.armBurnUsed = true; tgt.armBurnT = run.t + tgt.pwK.burnBright; A.fire(tgt, 'burnBright', {tx: tgt.x, ty: tgt.y, r: great(tgt, 'burnBright') ? ARMFX.burnR : 0}); return Math.max(0, tgt.hp - 1); }
+  dmg = armFall(run, tgt, dmg, A, H); if (tgt.armBurnT > run.t) return dmg;      /* (burning now: nothing after it, as ever) */
   // the Leaf of the Quiet Glade (G24): once a fight, an ally about to drop under a quarter is given back a share
   if (tgt.hp >= tgt.maxHp*.25 && tgt.hp - dmg < tgt.maxHp*.25){ const lw = H.find(o => o.pwK.leafMend && o.armLeaf !== run.fightNo); if (lw && run.fightNo){ lw.armLeaf = run.fightNo; dmg = Math.max(0, dmg - Math.round(tgt.maxHp*lw.pwK.leafMend)); A.fire(lw, 'leafMend', {to: tgt.id, tx: tgt.x, ty: tgt.y}); } }
   // Molten Core: heat builds on blows taken (a slayer's on blows landed: armMolten)
