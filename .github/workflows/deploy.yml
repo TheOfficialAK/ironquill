@@ -68,7 +68,13 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
       - name: Fetch the commit the lint canary reads (b81dd03^)
-        run: git fetch --no-tags --depth=2 origin b81dd034c45dd44c1e965e678061d33d6be8e61a
+        # the repository is private and the checkout keeps no credentials (persist-credentials: false), so this one
+        # fetch is given the job's read-only token itself; without it git asks for a user name and the job fails
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          AUTH=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $AUTH" fetch --no-tags --depth=2 origin b81dd034c45dd44c1e965e678061d33d6be8e61a
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
@@ -106,7 +112,13 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
       - name: Fetch the commit the lint canary reads (b81dd03^)
-        run: git fetch --no-tags --depth=2 origin b81dd034c45dd44c1e965e678061d33d6be8e61a
+        # the repository is private and the checkout keeps no credentials (persist-credentials: false), so this one
+        # fetch is given the job's read-only token itself; without it git asks for a user name and the job fails
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          AUTH=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $AUTH" fetch --no-tags --depth=2 origin b81dd034c45dd44c1e965e678061d33d6be8e61a
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
