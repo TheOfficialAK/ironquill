@@ -15,9 +15,9 @@ function readInfo(){
   try { const s = JSON.parse(localStorage.getItem('ironquill.start') || 'null'); if (s && s.v === 1) return s; } catch (e) {}
   try { const g = JSON.parse(localStorage.getItem('ironquill.guild') || 'null'); if (g && g.realm){ const T = g.realm.trip, hour = Math.floor(((g.clock || 0) % 1800)/75);
     return {v: 1, name: g.name || null, rank: g.realm.rank || 'F', day: Math.floor((g.clock || 0)/1800) + 1, stage: hallStage(g), cols: guildCols(g), design: heraldryOf(g), at: g.at,
-      company: ((g.company && g.company.members) || []).map(n => ({cls: (g.heroes[n] || {}).cls})).filter(m => m.cls), where: '',
-      scene: T && (T.phase === 'delve' || T.phase === 'epic') ? 'lair' : T && (T.phase === 'out' || T.phase === 'back') ? 'road' : hour >= 21 || hour < 5 ? 'night' : 'dawn', fresh: !((g.clock || 0) > 601)}; } } catch (e) {}
-  return {v: 1, fresh: true, scene: 'dawn', stage: 0, rank: 'F', day: 1};
+      company: ((g.company && g.company.members) || []).map(n => ({cls: (g.heroes[n] || {}).cls, name: n})).filter(m => m.cls), where: '',
+      scene: T && (T.phase === 'delve' || T.phase === 'epic') ? 'lair' : T && (T.phase === 'out' || T.phase === 'back') ? (hour >= 21 || hour < 5 ? 'waynight' : 'road') : hour >= 21 || hour < 5 ? 'watch' : 'hall', fresh: !((g.clock || 0) > 601)}; } } catch (e) {}
+  return {v: 1, fresh: true, scene: 'hall', stage: 0, rank: 'F', day: 1};
 }
 const dev = {}; let safeTop = 0, bottom = 0;
 /* the screen's whole height: an installed app on an iPhone can report the window short, which left a black bar at the

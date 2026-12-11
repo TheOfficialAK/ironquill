@@ -12,7 +12,7 @@
    frame rate capped at 30 a second; reduce motion (the system setting) shows one still frame and only redraws when the
    bar moves. Cosmetic: nothing here reads the random streams or changes the guild. */
 import { topFade } from './topfade.js';      // the gentle fade at the top (iq-m5-136)
-import { MAKERS, BUILDERS, SCENE_KINDS, SW, SH } from './startscenes.js';
+import { MAKERS, BUILDERS, SCENE_KINDS, SCENE_WAS, SW, SH } from './startscenes.js';
 import { TITLE, titleImage, canvasOf, R } from './startkit.js';
 import { text, textWidth, wrap } from '../gfx/font.js';
 import { setGuildName, fillGuild } from '../sim/guildname.js';
@@ -45,7 +45,7 @@ export function openStart(reason, info){
 /* the save's summary (view/startinfo.js); a new backdrop crossfades in when the save's state calls for another */
 export function startInfo(info){
   if (!info) return; if (START.leftAt) info = Object.assign({}, info, {at: START.leftAt}); START.info = info; if (info.name) setGuildName(info.name);
-  const want = MAKERS[info.scene] ? info.scene : 'dawn', key = sceneKey(info, want);
+  const sid = SCENE_WAS[info.scene] || info.scene, want = MAKERS[sid] ? sid : 'hall', key = sceneKey(info, want);      // (a summary from before iq-m5-399s names the old backdrops)
   if ((START.sc && START.sc.key === key) || (START.pend && START.pend.key === key)) return;
   // a scene is built a few milliseconds a frame (BUILDERS) and kept once built (Cache Storage), so a launch after the
   // first paints it whole at once; the others are built and kept in the idle time after the game is in (warmScenes)
@@ -69,7 +69,7 @@ async function saveCached(key, id, parts){
     for (const q of await C.keys()) if (q.url.includes(`/__start/${id}/`) && !q.url.includes(ckey(key))) await C.delete(q);      // only the latest look of each scene is kept
     for (const n of SCENE_KINDS[id].layers){ const b = await new Promise(r => parts.L[n].toBlob(r, 'image/png')); if (b) await C.put(curl(key, id, n + '.png'), new Response(b, {headers: {'Content-Type': 'image/png'}})); }
     await C.put(curl(key, id, 'data.json'), new Response(JSON.stringify(parts.data), {headers: {'Content-Type': 'application/json'}})); } catch (e) {} }
-export const sceneKey = (info, id) => [id, info.stage | 0, (info.cols || []).join(), info.design ? info.design.div + info.design.em : '', id === 'night' || id === 'lair' ? (info.company || []).map(m => m.cls).join() : ''].join('|');
+export const sceneKey = (info, id) => [id, info.stage | 0, (info.cols || []).join(), info.design ? info.design.div + info.design.em : '', id === 'night' || id === 'lair' ? (info.company || []).map(m => m.cls).join() : '', info.tower ? 'U' : ''].join('|');      // (the Unending drawn into the backdrops once risen, iq-m5-399s)
 /* a step's progress (0 to 1, never back) */
 export function startStep(id, p){ START.p[id] = Math.max(START.p[id] || 0, Math.min(1, p)); }
 export const startDone = id => startStep(id, 1);
@@ -154,14 +154,14 @@ export function drawStart(ctx, ug, dev, safeTop, bottom, dt, now){
       if (Ly.live){ const c = scene.canv[i], g = c.getContext('2d'); g.clearRect(0, 0, SW, SH); g.imageSmoothingEnabled = false; scene.live(Ly.live, g, S.t + 2, Math.min(.05, dt), S.still, START.info); cg.drawImage(c, dx, 0, CW, CH); } });
     cg.globalAlpha = 1; };
   // while the scene is still being built (a first launch): the sky alone, in the scene's colours
-  const sky = () => { const w = S.pend ? S.pend.want : sc ? sc.id : 'dawn', C = SKY[w] || SKY.dawn, gr = cg.createLinearGradient(0, 0, 0, CH); C.forEach((c, i) => gr.addColorStop(i/(C.length - 1), c)); cg.fillStyle = gr; cg.fillRect(0, 0, CW, CH); };
+  const sky = () => { const w = S.pend ? S.pend.want : sc ? sc.id : 'hall', C = SKY[w] || SKY.hall, gr = cg.createLinearGradient(0, 0, 0, CH); C.forEach((c, i) => gr.addColorStop(i/(C.length - 1), c)); cg.fillStyle = gr; cg.fillRect(0, 0, CW, CH); };
   cg.fillStyle = '#07060a'; cg.fillRect(0, 0, CW, CH);
   if (!sc || S.prev === 'sky') sky(); else if (S.prev) paintScene(S.prev, 1);
   if (sc) paintScene(sc, S.prev ? S.cross : 1);
   if (sc && sc.id === 'dawn' && S.info && S.info.tower) towerOn(cg, m);      // the Unending on the horizon behind the Quarter, once it has risen (R10, FN-U1)
   ctx.drawImage(COMP.c, Math.round(-L.ox*k), Math.round(-L.oy*k), SW*k, SH*k);
   // the title, struck in the scene's own style, below the top fade
-  const style = sc ? sc.title : TITLE_OF[S.pend ? S.pend.want : 'dawn'] || 'forge', B = titleImage(S.t + (S.still ? 9 : 0), style, sc && sc.flick ? sc.flick(S.t) : 1, S.still);
+  const style = sc ? sc.title : TITLE_OF[S.pend ? S.pend.want : 'hall'] || 'forge', B = titleImage(S.t + (S.still ? 9 : 0), style, sc && sc.flick ? sc.flick(S.t) : 1, S.still);
   if (!TC.c || TC.c.width !== B.w){ TC.c = canvasOf(B.w, B.h); } TC.c.getContext('2d').putImageData(new ImageData(B.d, B.w, B.h), 0, 0);
   const tx = Math.round((L.vw - B.w)/2), ty = L.ty; ctx.drawImage(TC.c, tx*k, ty*k, B.w*k, B.h*k);
   // the card's words read over the scene by a soft local scrim, never a black band (the user, 3 Nov: "the bottom also has
@@ -259,8 +259,9 @@ function endStart(){ const info = START.info; if (info && !START.test) setTimeou
   START.on = false; START.fadeIn = START.still ? 0 : START_TUNE.fadeIn; START.sc = null; START.prev = null; START.hits = []; START.exit = -1; TC.c = null; COMP.c = null; COMP.g = null; START.marks.in = performance.now();
   if (globalThis.__IQ_BOOT) globalThis.__IQ_BOOT.game = performance.now(); }
 /* the plain sky drawn while a scene is built, and the title's style, by backdrop */
-const SKY = {dawn: ['#12122e', '#3a2a58', '#b85c66', '#f0a46c', '#5a6a40', '#2a3424'], night: ['#120c10', '#1e1418', '#2a1a16', '#140c0c'], lair: ['#0c0c14', '#16141e', '#1a2a2c', '#0a0a10'], road: ['#1e2a58', '#6a88b0', '#dcd8cc', '#6a9a50', '#3a5a30']};
-const TITLE_OF = {dawn: 'forge', night: 'forge', lair: 'forge', road: 'forge'};      // (one gold title on every backdrop, the user, 3 Nov)
+const SKY = {dawn: ['#12122e', '#3a2a58', '#b85c66', '#f0a46c', '#5a6a40', '#2a3424'], night: ['#120c10', '#1e1418', '#2a1a16', '#140c0c'], lair: ['#0c0c14', '#16141e', '#1a2a2c', '#0a0a10'], road: ['#1e2a58', '#6a88b0', '#dcd8cc', '#6a9a50', '#3a5a30'],
+  hall: ['#5d8fd2', '#8cb4e0', '#c2d2e2', '#a8a090', '#8c7e70'], watch: ['#0c0a1c', '#1b1d44', '#353c6c', '#46507e', '#2c2a34'], waynight: ['#0b0a1c', '#171b40', '#2a325c', '#2a3048', '#1c2230'], camp: ['#0b0a1c', '#171b40', '#2a325c', '#2a3048', '#1c2230']};
+const TITLE_OF = {dawn: 'forge', night: 'forge', lair: 'forge', road: 'forge', hall: 'forge', watch: 'forge', waynight: 'forge', camp: 'forge'};      // (one gold title on every backdrop, the user, 3 Nov)
 /* after the game is in: every backdrop this save could call for, built in the browser's idle time and kept, so the next
    launch paints whichever it is at once (none is built while the game is busy: a few milliseconds of idle at a time) */
 export function warmScenes(info){
