@@ -35,8 +35,9 @@ export const LEAVE = {
   walk: 1.35, run: 2.4, hurt: .8,      // tiles a second (the wounded helped along: the group keeps to their pace)
   from: [3, 9],     // the gathering place: this many steps in from the gate
   past: 4,          // steps on down the road beyond the gate, fading out as they go
-  wait: 6,          // s the gathered stand with nobody more coming up before they set out and the stragglers follow on (iq-m5-336g, the user: a group stood at the Quarter's gate "for ages")
-  waitMax: 15,      // s at most from the first of them gathered, however many are still coming
+  wait: 3,          // s the gathered stand with nobody more coming up before they set out and the stragglers follow on (iq-m5-336g, the user: a group stood at the Quarter's gate "for ages"; halved 11 Dec, the user: heroes "still stand around when arriving or departing without moving on")
+  waitMax: 8,       // s at most from the first of them gathered, however many are still coming (was 15)
+  arriveWait: 4,    // s the first in through the gate stand for the rest before all go about their business (11 Dec: one held in the gateway kept the whole group standing till the cap)
   file: 8,          // s at most for the whole file to set out, however many there are (each gap shortened to fit, never under gapMin)
   gapMin: .3,
 };
@@ -207,7 +208,12 @@ function arriveTick(map, A, grp, dt, pace, inView){
   if (grp.phase === 'in'){ let all = true;
     for (const w of M){ const L = w.leave; if (L.state === 'wait'){ if (grp.tIn < L.at){ all = false; continue; } L.state = 'walk'; w.path = pathTo(A, w, L.slot[0], L.slot[1]) || [L.slot.slice()]; }
       if (L.state === 'walk'){ if (!inView(w.x, w.y) && !inView(L.slot[0], L.slot[1])){ w.x = w.px = L.slot[0]; w.y = w.py = L.slot[1]; w.path = null; L.state = 'there'; } else if (stepAlong(w, pace, dt)){ L.state = 'there'; w.path = null; } }
-      if (L.state === 'there'){ L.words = LEAVE_WORDS.arriveWait; faceGate(w, {gate: [G.at[0]*2 - G.gate[0], G.at[1]*2 - G.gate[1]]}); } else all = false; }
+      if (L.state === 'walk'){ const d0 = Math.hypot(w.x - L.slot[0], w.y - L.slot[1]);      // no headway to its place (11 Dec, the user: arrivals stood in the gateway "without moving on"): stand where it is if near, else slip past whoever is in the way
+        if (L.best == null || d0 < L.best - .05){ L.best = d0; L.stuckT = 0; } else if ((L.stuckT = (L.stuckT || 0) + dt) > LEAVE.stuck){ L.stuckT = 0; L.best = null;
+          if (d0 < LEAVE.stuckNear){ L.slot = [w.x, w.y]; w.path = null; L.state = 'there'; } else { w._thru = 1.5; w.path = pathTo(A, w, L.slot[0], L.slot[1]) || [L.slot.slice()]; } } }
+      if (L.state === 'there'){ L.words = LEAVE_WORDS.arriveWait; faceGate(w, {gate: [G.at[0]*2 - G.gate[0], G.at[1]*2 - G.gate[1]]}); if (L.thereAt == null) L.thereAt = grp.tIn; } else all = false; }
+    // never standing for ever: once the first in has stood LEAVE.arriveWait, the whole group goes about its business, the stragglers straight from where they are
+    if (!all){ const at = M.map(w => w.leave.thereAt).filter(t => t != null); if (at.length && grp.tIn - Math.min(...at) > LEAVE.arriveWait){ all = true; grp.ready = Math.max(grp.ready || 0, grp.holdFor); } }
     if (all){ grp.ready = (grp.ready || 0) + dt; if (grp.ready >= grp.holdFor){ grp.phase = 'done'; if (M.length > 1) talk(A, grp, 'arrive', M[0]); } } }
   if (grp.phase === 'done'){ for (const w of M){ w.leave = null; w.path = null; w.wait = Math.random()*.8; } map._leave.splice(map._leave.indexOf(grp), 1); }
 }

@@ -3,6 +3,7 @@
 //   house    it stands at every stage (ranks F to S), never in another guild's hall; its own pieces all placed inside it,
 //            catalogued and scaled (world/catalogue.js, world/rules.js SCALE), the aisle from its door to the desk open
 //   door     at every tick of a played day and a half someone of the guard is beside its door; both watches walk it
+//   trophy   the trophy hall's door has a guard either side of it at every tick (11 Dec), as the treasure room's has one
 //   steward  Osric at his desk there in the working hours
 // canary(): a relief that never comes and a guard who walks off at the turn of the watch must be caught
 import { F } from './lib.mjs';
@@ -17,6 +18,7 @@ export async function play(rank, hours, o){ o = o || {}; const { quarterGuild } 
     const at = [...hm.walkers.values()].filter(w => w.staff && w.staff.act === 'doorguard' && Math.hypot(w.x - P[0], w.y - P[1]) < 2.5);      // (beside the door: a guard steps aside a pace for someone in the doorway)
     for (const w of at) T.ids.add(w.id);
     { const VP = hm.vaultPost(); if (VP && hm.hourF > 6.5 || T.vgap != null){ const on = [...hm.walkers.values()].some(w => w.job && w.job.vdoor && Math.hypot(w.x - VP[0], w.y - VP[1]) < 2.5); T.vgap = on ? 0 : (T.vgap || 0) + dt*1.5; T.vgapMax = Math.max(T.vgapMax || 0, T.vgap); } }      // the treasure room's door (the user, 2 Dec), from the first hour on post
+    { const TP = [hm.trophyPost({slot: 0}), hm.trophyPost({slot: 1})]; if (TP[0] && (hm.hourF > 6.5 || T.tgap != null)){ const on = TP.every(P => [...hm.walkers.values()].some(w => w.staff && w.staff.post === 'trophy' && Math.hypot(w.x - P[0], w.y - P[1]) < 2.5)); T.tgap = on ? 0 : (T.tgap || 0) + dt*1.5; T.tgapMax = Math.max(T.tgapMax || 0, T.tgap); } }      // the trophy hall's door, two on it each watch (11 Dec, the user: "rotating shift guards at the door")
     if (at.length) { if (gap > 1) T.gaps.push(`${gap.toFixed(1)} s at ${hm.hourF.toFixed(2)}h`); gap = 0; } else { gap += dt*1.5; T.gapMax = Math.max(T.gapMax, gap); if (process.env.DBG && t % 4 === 0) console.log(hm.hourF.toFixed(2), [...hm.walkers.values()].filter(w => w.staff && w.staff.act === 'doorguard').map(w => w.id + ' ' + w.x.toFixed(1) + ',' + w.y.toFixed(1) + ' ' + (w.job && w.job.act) + ' ' + (w.job && w.job.words) + ' p' + (w.path && w.path.length) + ' gl' + !!w.glide + ' t' + (w.t || 0).toFixed(1) + '/' + (w.job && w.job.dur)).join(' / '), P); }
   }
   return T; }
@@ -31,6 +33,7 @@ export async function check(){ const out = [], err = t => out.push(F('error', NA
   for (const rank of ['E', 'B']){ const T = await play(rank, 36);
     if (T.none) { err(`No door post for the Counting House at rank ${rank}.`); continue; }
     if (T.gapMax > 1) err(`At rank ${rank} the Counting House door stood unguarded ${T.gapMax.toFixed(1)} s (${T.gaps.slice(0, 3).join('; ')}).`);
+    if (T.tgapMax > 1) err(`At rank ${rank} the trophy hall's door stood with fewer than two guards ${T.tgapMax.toFixed(1)} s.`);
     if (T.vgapMax > 1) err(`At rank ${rank} the treasure room's door stood unguarded ${T.vgapMax.toFixed(1)} s.`);
     if (T.ids.size < 2) err(`At rank ${rank} only ${T.ids.size} guard kept the Counting House door over a day and a half.`);
     if (T.deskOf && T.desk/T.deskOf < .5) err(`At rank ${rank} Osric took up only ${Math.round(100*T.desk/T.deskOf)}% of his work in his desk hours at his desk.`);
