@@ -24,14 +24,20 @@ export const BLOW = {
   missK: .7,       // a blow that met nothing: the next comes round this share of the usual time sooner
   overMax: .1,     // the most of a late strike carried into the next blow's time
   gapMin: 1.9,     // a foe's blows never come round quicker than this many seconds; a quick biter bites harder for it (its damage kept)
+  lesser: {from: 3, per: .5, max: 2.2},      // from Grade III up a dungeon fight with no master or lieutenant in it lasts longer
+                                            // (the user, 11 Dec: "Fix both"): its staying power times 1 + per a grade past II, at most max
+  away: 5,         // our warband on a rival's hall: fighters there last this much longer again (the user, 11 Dec: "Fix both"; the fight was over in under a
+                   // minute, as the warband is usually outnumbered by the watch and the bell, so a bigger watch would only end it sooner)
   tele: {k: 1.3, upTo: 2.2, hit: .35},      // a master's or a great beast's heavy move: its marked ground and its drawing back last k times longer
                                             // (those of upTo seconds or less), and it is seen to strike when the move lands
 };
 
+/* how much longer an ordinary dungeon fight lasts at this grade (1 below Grade III, in raids and on the road) */
+export const lesserK = run => run.raid || run.scene || !(run.grade >= BLOW.lesser.from) ? 1 : Math.min(BLOW.lesser.max, 1 + BLOW.lesser.per*(run.grade - BLOW.lesser.from + 1));
 export const blowCtx = run => run.raid ? 'raid' : run.scene ? 'scene' : 'dungeon';
 /* how much longer cooldowns run, and how much longer fighters last, in this kind of fight */
 export const blowRate = run => BLOW.rate[blowCtx(run)];
-export const blowStay = run => BLOW.stay[blowCtx(run)];
+export const blowStay = run => BLOW.stay[blowCtx(run)]*(run.lesserOn || 1)*(run.raid && run.raid.away ? BLOW.away : 1);
 /* how much longer the whole fight runs: what an enrage or a fight's time limit stretches by */
 export const blowLong = run => blowRate(run)*blowStay(run);
 
@@ -102,6 +108,8 @@ export const guarded = (run, t, kind) => t.guardT > run.t && (kind === 'melee' |
    counted against a divided blow (a leech, a paladin's smite) goes in e.free and is left whole. */
 export const fightOn = run => !!(run.raid || run.scene || run.inFight);
 export function mendMark(run){
+  run.lesserOn = 1;      // (an ordinary fight from Grade III up: no master or lieutenant awake in it)
+  if (run.inFight && !run.raid && !run.scene){ const lk = lesserK(run); if (lk > 1 && !run.foes.some(f => f.alive && f.aware && (f.kit || f.boss || f.lt))) run.lesserOn = lk; }
   run.mendOn = blowStay(run) !== 1 && fightOn(run);
   if (!run.mendOn) return;
   for (const L of [run.heroes, run.foes]) for (const e of L){ e.hp0 = e.alive && !e.downed ? e.hp : null; e.harm = 0; e.free = 0; }

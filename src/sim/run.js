@@ -1863,6 +1863,7 @@ function rushStep(run, u){
    come round a little sooner), false */
 const stepOK = run => (x, y) => passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y);
 function blowGo(run, a, t, reach, melee, rate){ const go = blowReady(run, a, t, {reach, melee, ok: stepOK(run)}); if (go === 'miss'){ a.cd = rate*BLOW.missK; return false; } return go === true; }
+const chanceRound = (run, x) => { const n = Math.floor(x); return n + (run.r() < x - n ? 1 : 0); };
 function hurt(run, src, tgt, amount, kind){
   if (!tgt.alive || tgt.downed || tgt.safe) return;      // (a warden fallen back to the hall is out of it, iq-m5-218)
   if (tgt.ashT > run.t && !(src && src.target === tgt)) return;      // an Emberling in its ash: only a blow meant for it puts it out (iq-m5-337e)
@@ -1870,7 +1871,7 @@ function hurt(run, src, tgt, amount, kind){
   // mechanics, rot and thorns land as a share of health: armour and gear do not soften them, only a ward does
   const raw = kind === 'mech' || kind === 'rot' || kind === 'thorns';
   if (tgt.immune){ run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: 0, immune: true, team: tgt.team, kind}); return; }
-  if (run.mendOn && kind !== 'rot2'){ const bc = run.raid ? 'raid' : run.scene ? 'scene' : 'dungeon'; amount /= BLOW.stay[bc]*(kind === 'mech' || kind === 'rot' || kind === 'thorns' ? BLOW.rate[bc] : 1); }      // fights that last: what lands divided (sim/blows.js; mending cut alike in mendCut); a master's ways, rot and thorns further, since many run on their own clocks through a longer fight
+  if (run.mendOn && kind !== 'rot2'){ const bc = run.raid ? 'raid' : run.scene ? 'scene' : 'dungeon'; amount /= blowStay(run)*(kind === 'mech' || kind === 'rot' || kind === 'thorns' ? BLOW.rate[bc] : 1); }      // fights that last: what lands divided (sim/blows.js; mending cut alike in mendCut); a master's ways, rot and thorns further, since many run on their own clocks through a longer fight
   const hero = src && src.team === 0 ? src : null;
   if (tgt.mech && hero) amount *= mechTaken(run, hero, tgt, kind);      // its shield-bearer, its shifted element (sim/bossmech.js)
   if (tgt.answer && hero) amount *= answerK(tgt, hero, kind);      // a great beast that learned how the last of its kind fell (iq-m5-277)
@@ -1914,7 +1915,7 @@ function hurt(run, src, tgt, amount, kind){
   if (run.raid && !raw){ if (hero) amount *= homeOf(run, hero);
     else if (tgt.team === 0) amount /= homeOf(run, tgt); }                       // a hero above the dungeon's level hits harder, one below softer
   const arm = tgt.team === 0 ? Math.min(.6, (k.armour || 0) + stat(tgt, 'armour') + buffV(run, tgt, 'armour')) : (k.armour || 0) * (1 - Math.min(.6, stat(hero, 'pierce')));
-  let dmg = raw ? Math.round(amount) : Math.max(1, Math.round(amount * (1 - arm)));
+  let dmg = raw ? Math.round(amount) : run.mendOn ? chanceRound(run, amount * (1 - arm)) : Math.max(1, Math.round(amount * (1 - arm)));      // (a blow divided below a point lands by chance, not rounded up to one: else many small blows outlast the pace, sim/blows.js)
   let blocked = false, crit = false;
   if (!raw && guarded(run, tgt, kind)){ dmg = Math.round(dmg*BLOW.guardK); blocked = true; }      // a shield raised against a blow it saw coming (sim/blows.js)
   if (raw && tgt.team === 0 && kind === 'rot' && has(tgt, 'mantle')) dmg = Math.round(dmg*.5);
@@ -2508,7 +2509,9 @@ function castOne(run, h, q, X){
     else if (q.kind === 'chain' && inReach && (q.undead || q.cult)){ const dm = blow()*P, foul = f => (q.undead && f.k && f.k.fam === 'undead') || (q.cult && ((f.k && f.k.fam === 'cultist') || f.cult)) ? (q.undead || q.cult) : 1;      // the Purifier's Litany of Flame (iq-m5-319): holy fire leaping on, half again on the dead and the Cult
       hurt(run, h, tgt, dm*foul(tgt), 'fire'); let last = tgt; const hit = new Set([tgt]);
       for (let n = 0; n < (q.n || 1); n++){ const nx = near.filter(f => !hit.has(f) && dist(f, last) < 4).sort((a, b) => dist(a, last) - dist(b, last))[0]; if (!nx) break; hit.add(nx); hurt(run, h, nx, dm*foul(nx), 'fire'); run.events.push({type: 'chainhop', id: h.id, sid: q.id, x0: last.x, y0: last.y, x1: nx.x, y1: nx.y}); last = nx; } used = true; }
-    else if (q.kind === 'chain' && inReach){ const dm = blow()*P; if (q.drain){ const n = Math.round(dm*q.drain*(1 + (q.n || 1))*(h.lvF || 1)); h.hp = Math.min(h.maxHp, h.hp + n); leechFx(run, tgt, h, n, drainStyle(h)); } hurt(run, h, tgt, h.cls === 'ranger' ? dm/q.power : dm, kindOf); let last = tgt; const hit = new Set([tgt]);
+    // (in a raid a ranger's leaping shot waits for a second foe: it no longer looses its first arrow every moment while it waits, 11 Dec 2026;
+    //  in a dungeon the parties and their bosses are still matched to that, so it stays there until a balance pass of its own)
+    else if (q.kind === 'chain' && inReach && (h.cls !== 'ranger' || !run.raid || near.some(f => f !== tgt && dist(f, tgt) < 4))){ const dm = blow()*P; if (q.drain){ const n = Math.round(dm*q.drain*(1 + (q.n || 1))*(h.lvF || 1)); h.hp = Math.min(h.maxHp, h.hp + n); leechFx(run, tgt, h, n, drainStyle(h)); } hurt(run, h, tgt, h.cls === 'ranger' ? dm/q.power : dm, kindOf); let last = tgt; const hit = new Set([tgt]);
       for (let n = 0; n < (q.n || 1); n++){ const nx = near.filter(f => !hit.has(f) && dist(f, last) < 4).sort((a, b) => dist(a, last) - dist(b, last))[0]; if (!nx) break; hit.add(nx); hurt(run, h, nx, dm, kindOf); last = nx; } used = hit.size > 1 || h.cls !== 'ranger'; }
     else if (q.kind === 'whirl'){ const R = q.r || 1.8, hit = near.filter(f => dist(h, f) < R); if (hit.length >= (q.r ? 2 : 2) || (hit.length && hit.some(f => f.kit))){ const dm = blow()*P; if (q.leech){ const n = Math.round(dm*hit.length*q.leech*(h.lvF || 1)); h.hp = Math.min(h.maxHp, h.hp + n); leechFx(run, hit[0], h, n, drainStyle(h)); } for (const f of hit){ hurt(run, h, f, dm, kindOf); if (q.stun) f.stunT = run.t + (f.kit ? q.stun*.3 : q.stun); } if (q.buff) for (const a of allies) if (dist(h, a) < 7) a.buffs.push({k: 'dmg', v: q.buff*q.rm, until: run.t + (q.dur || 6), sid: q.id}); used = true; } }      /* (the Warcry's 10% for the party, iq-m5-386) */
     else if (q.kind === 'blast' && q.fiend){ if (!(h.cls === 'warlock' && !((h.fiendT || 0) > 1.5))) return false; const F = CLASS_TUNE.warlock.fiend, at = near.filter(f => dist(h, f) < F.reach).sort((a, b) => dist(h, a) - dist(h, b))[0];      // the Fiendbinder's Fiend's Pyre (iq-m5-319): the fiend bursts where it fights, and is gone a while
@@ -2714,7 +2717,7 @@ function fmSay(run, h, m){ const L = FM_SAY[m]; if (!L || !run.br || h.asleep ||
 function rareFx(run){
   const t = run.t, foesAlive = run.foes.filter(f => f.alive && f.kind !== 'cage');
   for (const h of run.heroes){ if (!h.alive || h.downed) continue;
-    const F = h.form; if (F && F.until > t && t >= F.next){ F.next = t + F.every;
+    const F = h.form; if (F && F.until > t && t >= F.next){ F.next = t + F.every*blowRate(run);      // (its pulses come round at the fight's pace, as every other cooldown: sim/blows.js)
       if (F.pulse === 'slam'){ for (const f of foesAlive) if (dist(h, f) < 2) hurt(run, h, f, F.dm, 'melee'); }
       else if (F.pulse === 'arrows'){ for (const f of foesAlive.filter(f => dist(h, f) < 7 && los(run.d, h.x, h.y, f.x, f.y)).sort((a, b) => dist(h, a) - dist(h, b)).slice(0, 2)) hurt(run, h, f, F.dm, 'shot'); }
       else if (F.pulse === 'blades'){ for (const f of foesAlive.filter(f => dist(h, f) < 2.2).sort((a, b) => dist(h, a) - dist(h, b)).slice(0, 2)) hurt(run, h, f, F.dm, 'melee'); }      // the rogue's Dance of Blades (part B)
