@@ -185,10 +185,10 @@ export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, ell, K, hexM
      end with its own short stack and a glow in its mouth, sacks of flour at the door, a woodpile for the oven */
   TR.bakery = (C, o, w, d, v, st) => { const s = [], hi = Math.max(1, st), ow = Math.min(2.2, w*.25), fd = Math.min(4, d*.55), rx = w - ow;
     range(s, 0, d - fd, rx, d, hi, 'x', C, {arch: true}); range(s, 0, 0, Math.min(rx, w*.55), d - fd, Math.max(1, hi - 1), 'y', C);
-    const ox = rx + ow/2, oy = d - 1.15; s.push(box(rx, d - 2.3, 0, w, d, 1, 'stone', {noShadow: true, noLine: true}), box(rx + .1, oy - .85, 0, w - .1, oy + .85, 6, 'brick'), ell(ox, oy, 6, ow/2 - .1, .82, 15, 'brick'), ell(ox, oy, 6, ow/2 - .18, .74, 13.5, 'clay', NL));
+    const ox = rx + ow/2, oy = d - 1.15; s.push(box(rx, d - 2.3, 0, w, d, 1, 'stone', {noShadow: true, noLine: true}), box(rx + .1, oy - .85, 0, w - .1, oy + .85, 6, 'brick'), ell(ox, oy, 12, ow/2 - .1, .82, 9, 'brick'), ell(ox, oy, 12, ow/2 - .18, .74, 7.5, 'clay', NL));
     s.push(box(ox - .3, oy + .7, 6, ox + .3, oy + .86, 12, 'brick'), box(ox - .2, oy + .85, 6.5, ox + .2, oy + .88, 11, 'ember', {noLine: true, noShadow: true, glass: true}));      /* (the oven's mouth, glowing) */
     chimney(s, ox - .19, oy - .6, 12, 30, C); X.furnAt = [ox, oy + .9, 8];
-    for (let y = Math.max(.3, d - 4.2), j = 0; y < d - 2.5; y += .2, j++) for (let k = 0; k < 4 - (j % 2); k++) s.push(rod([rx + .35 + k*.05, y, 1.6 + k*2.6], [w - .35 - (j % 3)*.08, y, 1.6 + k*2.6], 2.4, (j + k) % 3 ? 'wood' : 'oak', NL));      /* (the oven's wood, stacked by the oven, not a deck of it) */
+    for (let y = Math.max(.3, d - 4.2), j = 0; y < d - 2.5; y += .2, j++) for (let k = 0; k < 4 - (j % 2); k++) s.push(rod([rx + .35 + k*.05, y, 2.4 + k*2.6], [w - .35 - (j % 3)*.08, y, 2.4 + k*2.6], 2.4, (j + k) % 3 ? 'wood' : 'oak', NL));      /* (the oven's wood, stacked by the oven, not a deck of it) */
     if (!X.back) for (let x = .35; x < rx - .9; x += 1.5){ if (!freeA(x, x + 1.2)) continue; s.push(box(x, d, 7, x + 1.2, d + .42, 8.5, C.frame), box(x + .02, d - .01, 9, x + 1.18, d + .02, 21, 'dark', {noLine: true}));
       for (let i = 0; i < 4; i++) s.push(ell(x + .2 + i*.27, d + .2, 9.6, .12, .1, 1.6, 'bread', NL)); s.push(ell(x + .6, d + .3, 10.4, .1, .08, 1.3, 'bread', NL)); }
     if (!X.back){ const fa = frontAt(w, rx/2); for (const dx of [-.75, .7]) sack(s, Math.max(.2, Math.min(rx - .2, fa + dx)), d + .2); }
@@ -210,13 +210,13 @@ export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, ell, K, hexM
   TR.tailor = (C, o, w, d, v, st) => { const s = [], hi = Math.max(2, st), A = AWN[v % AWN.length];
     range(s, 0, 0, w, d, hi, 'x', C, {arch: !X.back});
     if (X.back){ for (let x = .3, i = 0; x < w - .4; x += .42, i++) s.push(box(x, d + .3, 8 - (i % 3), x + .32, d + .33, 15, ['crimson', 'navy', 'saffron', 'teal', 'cpurple', 'olive', 'ccream'][(i + v) % 7], NL));      /* (a back wall: the dyed lengths hung out to dry on a line, not a shop front) */
-      s.push(rod([.15, d + .31, 15.5], [w - .15, d + .31, 15.5], .4, 'rope', NL), rod([.15, d + .31, 0], [.15, d + .31, 16], .6, 'wood', NL), rod([w - .15, d + .31, 0], [w - .15, d + .31, 16], .6, 'wood', NL)); doors(s, C, w, d); return s; }
+      s.push(rod([.15, d + .31, 15.5], [w - .15, d + .31, 15.5], .4, 'rope', NL), rod([.15, d + .31, .6], [.15, d + .31, 16], .6, 'wood', NL), rod([w - .15, d + .31, .6], [w - .15, d + .31, 16], .6, 'wood', NL)); doors(s, C, w, d); return s; }
     for (let x = .3; x < w - 1; x += 1.25){ if (!freeA(x, x + 1)) continue; s.push(box(x, d - .01, 4, x + 1, d + .02, 21, 'glass', {noLine: true, glass: true}), box(x - .04, d, 3, x + 1.04, d + .1, 4, C.trim));
       for (let m = 0; m < 3; m++) s.push(box(x + .12 + m*.3, d + .02, 5 + m, x + .32 + m*.3, d + .05, 16 - m, ['crimson', 'navy', 'saffron', 'teal', 'cpurple', 'olive'][(m + v + (x | 0)) % 6], NL)); }      /* (cloth hung in the window) */
     for (let x = 0, i = 0; x < w - .05; x += .34, i++){ const m = A[i % 2], x1 = Math.min(w, x + .34);      /* (the striped awning, sloping out) */
       s.push(box(x, d + .02, 23.5, x1, d + .25, 25, m, NL), box(x, d + .25, 22, x1, d + .5, 23.5, m, NL), box(x, d + .5, 20.5, x1, d + .72, 22, m, NL), box(x, d + .68, 17.5 + (i % 2), x1, d + .74, 20.5, m, NL)); }
     const fa = frontAt(w, w/2); for (const dx of [-.55, .55]){ const fx = Math.max(.3, Math.min(w - .3, fa + dx)), col = A[0];      /* (dress forms) */
-      s.push(rod([fx, d + .3, 0], [fx, d + .3, 6], .6, 'wood', NL), cone(fx, d + .3, .19, .1, 5, 13, col), cone(fx, d + .3, .1, .14, 13, 17, col), sph(fx, d + .3, 19, 1.6, 'cream', NL)); }
+      s.push(rod([fx, d + .3, .6], [fx, d + .3, 6], .6, 'wood', NL), cone(fx, d + .3, .19, .1, 5, 13, col), cone(fx, d + .3, .1, .14, 13, 17, col), sph(fx, d + .3, 19, 1.6, 'cream', NL)); }
     { const tx = fa < w/2 ? Math.min(w - 1.6, fa + 1.1) : Math.max(.2, fa - 2.4); if (freeA(tx, tx + 1.3)){ s.push(box(tx, d + .12, 0, tx + .08, d + .2, 7, 'wood', NL), box(tx + 1.22, d + .12, 0, tx + 1.3, d + .2, 7, 'wood', NL), box(tx, d + .1, 7, tx + 1.3, d + .55, 8, 'oak'));
       for (let i = 0; i < 6; i++) s.push(rod([tx + .12 + i*.2, d + .15, 9], [tx + .12 + i*.2, d + .5, 9], 2.2, ['crimson', 'navy', 'saffron', 'ccream', 'teal', 'olive', 'cpurple'][(i + v) % 7], NL)); } }      /* (bolts of cloth on the table) */
     sign(s, fa < w/2 ? Math.min(w - .2, fa + .7) : Math.max(.2, fa - .7), d + .2, 50, C); doors(s, C, w, d); return s; };

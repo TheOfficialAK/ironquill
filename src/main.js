@@ -102,6 +102,7 @@ import { TOP_FADE, TOP_GAP, topFade } from './view/topfade.js';      // the fade
 import { squadsHour, squadPt } from './sim/squads.js';
 import { fixRelics, seedRivalRelics } from './sim/relics.js';
 import { happenNow, happenTitle, happenKey, PIECES } from './sim/happen.js';
+import { JOIN, canJoin, joinHappen, joined, line as jline } from './sim/townjoin.js';      // joining a town's happening (iq-m5-403)
 import { hasBuilding } from './sim/places.js';
 import { basesHour, theCamp, answerCamp } from './sim/camps.js';
 import { CampMap } from './view/campmap.js';
@@ -153,6 +154,7 @@ const stageOf = id => { const P = placeOf(id); return P && P.guild ? `${P.stage 
 const towns = new Map(), building = new Map(), townOf = id => { const W = worksOf(guild, id), k = worksKey(W), st = stageOf(id); let c = towns.get(id);
   if (!c || c.worksKey !== k || (c._stage ?? null) !== st){ const b = building.get(id); c = b && b.k === k && !c ? b.B.finish() : new CityMap(id, W); c._stage = st; building.delete(id); towns.set(id, c); } return c; };
 const curTown = () => townOf(hud.townPlace || 'town');
+const townHeroes = town => { const S = new Set(); for (const w of town.walkers.values()) if (w.hero && !w.cast && typeof w.id === 'string' && w.id.startsWith('h_')) S.add(w.id.slice(2)); return S; };      // the Company's heroes walking in the town, free to join a happening (iq-m5-403)
 /* the realm map draws a town's grown quarter from its built layout (src/world/grow.js grownOf): a lasting place whose
    works include a building heroes use, not yet laid out for its works as they stand, is built in the background about
    3 ms a frame while the map is open (the same staged builder as an arrival; kept for when the town is opened) */
@@ -885,7 +887,7 @@ function frameBody(now){
     wg.fillStyle = '#07060a'; wg.fillRect(0, 0, world.width, world.height); hud.tagHits = [];
   } else if (mode === 'town'){                                // Greywater: the square, its people, and the guild's heroes in town
     hud.arriving = null; const tqT = performance.now(), town = curTown(); lastTown = town; town.seenT = performance.now(); town.sync(guild, townAway(town.place || 'town')); town.vnow = vt*1000; town.tick(guild, vdt); townView.tick(vdt); if (globalThis.__IQ_TOWN) globalThis.__IQ_TOWN.tick.push(performance.now() - tqT);
-    hud.townHappen = town.stage.live(guild);
+    hud.townHappen = town.stage.live(guild); const avail = hud.townHappen.length ? townHeroes(town) : null; for (const q of hud.townHappen){ q.join = canJoin(guild, q.q, q.key, avail) ? JOIN[q.q.ev].word : null; const r = joined(guild, q.key); q.joined = r ? jline(r) : null; }      // (JOIN, sim/townjoin.js, iq-m5-403)
     if (pendingCo && pendingCo.place === town.place){ const W = [...town.walkers.values()].filter(w => String(w.id || '').startsWith('h_')); if (W.length){ town.cam = [W.reduce((a, w) => a + w.x, 0)/W.length, W.reduce((a, w) => a + w.y, 0)/W.length]; pendingCo = null; } else if (++pendingCo.n > 120) pendingCo = null; }
     if (pendingWatch && pendingWatch.place === town.place){ const f = town.stage.focus(pendingWatch.key); if (f){ town.cam = f; town.stage.follow = true; pendingWatch = null; zoomT.town = clampZ('town', Math.max(zoomT.town, 1.6)); } else if (++pendingWatch.n > 90) pendingWatch = null; }
     if (town.stage.follow && town.stage.watch){ const A = town.stage.acts.get(town.stage.watch), f = A && !A.over && (A.focus || A.spot); if (f && town.cam){ town.cam[0] += (f[0] - town.cam[0])*Math.min(1, dt*2.5); town.cam[1] += (f[1] - town.cam[1])*Math.min(1, dt*2.5); } }
@@ -1237,6 +1239,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
   hud.onCampAnswer = yes => { if (answerCamp(guild, yes)){ hud.note = {text: yes ? 'The Steward will see the camp set up within the hour.' : 'No camp this time.', t: 0}; saveGuild(); save(); } };
   // a street or town event playing in a town: go there (if need be) and follow it (view/townstage.js)
   hud.onCompanyTown = place => { pendingCo = {place, n: 0}; };
+  hud.onJoinHappen = key => { const q = (hud.townHappen || []).find(z => z.key === key); if (!q || !q.join) return; const town = curTown(), r = joinHappen(guild, q.q, key, townHeroes(town)); if (r) town.stage.join(key, r); };      // (one of the Company sent into it, iq-m5-403)
   hud.onWatchHappen = (key, place) => { const p = place || hud.townPlace || 'town'; if (!hud.inTown || (hud.townPlace || 'town') !== p) hud.open({k: 'town', place: p}); pendingWatch = {key, place: p, n: 0}; };
   hud.onDoor = k => { if (run && run.door){ run.doorPick = k; run.doorAt = run.tick; if (run.ropts){ run.ropts.door = k; run.ropts.doorAt = run.tick; } save(); } };      // the lair door: your word, confirmed, acting on the next tick; both kept in the run's options so a replay goes the same way (iq-m5-330c)
   hud.onWatch = () => { hud.open(null); hud.modal = null; };

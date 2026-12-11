@@ -98,6 +98,14 @@ export class TownStage {
   /* what the HUD shows: the happenings live here, the one being watched first, then the Company's own */
   live(g){ const out = []; for (const A of this.acts.values()) if (!A.over && !A.dead && !A.q.quiet) out.push({key: A.key, q: A.q, title: happenTitle(A.q), text: A.q.text, at: A.focus || A.spot}); out.sort((a, b) => (b.key === this.watch) - (a.key === this.watch) || (b.q.at === 'street') - (a.q.at === 'street') || b.q.h0 - a.q.h0); return out; }
   focus(key){ const A = this.acts.get(key); if (!A) return null; this.watch = key; return (A.focus || A.spot).slice(); }
+  /* one of the Company sent into it (sim/townjoin.js, the JOIN on the WATCH chip, iq-m5-403): the hero walks in from
+     where they are and takes their part; the tourney's bouts follow the settled result, the fire's line and the granary's
+     rats take the hero at their head */
+  join(key, rec){ const A = this.acts.get(key), c = this.c; if (!A || !rec || A.over) return false; const w = c.walkers.get('h_' + rec.who); if (!w || w.cast) return false;
+    A.joined = rec; this.watch = key; if (A.join) return A.join(this, A, this.take(A, w), rec) !== false;
+    const H = this.take(A, w), f = A.focus || A.spot; if (A.crew && A.line){ const i = A.line.length - 1, old = A.crew[i]; if (old && old !== H) this.release(A, old); A.crew[i] = H; const p = A.line[i]; this.go(H, p[0], p[1], 2.4); H.hold = holdBucket(false); A.fast = 1.6; }
+    else { this.go(H, f[0] + .6, f[1] + .4, 2.2); if (A.hero && A.hero !== H) this.release(A, A.hero); A.hero = H; }
+    this.say(H, rec.ev === 'fire' ? 'Buckets! Pass them to me!' : 'Leave them to me.'); return true; }
   tick(g, dt){
     const c = this.c; if (this.lastClock != null && dt > 0){ const r = ((g.clock || 0) - this.lastClock)/dt; if (r >= 0 && r < 400) this.rate += (r - this.rate)*Math.min(1, dt*2); } this.lastClock = g.clock || 0;
     const h = (g.clock || 0)/HOUR, keys = new Set();
@@ -358,7 +366,8 @@ STAGE.fire = {
     if (A.hero) steps.push([3, () => S.say(A.hero, small ? 'Hand me that bucket.' : 'Form a line! Quickly!', g)]);
     S.script(A, steps); },
   step(S, A, dt, g){ if (A.dead) return; const k = A.k, small = A.ev === 'bucket';
-    A.fire = small ? fireAt(k, 0, .1, .4, .75) : fireAt(k, 0, .1, .55, .85); A.smoke = A.fire > 0 ? .4 + .6*A.fire : k < .97 ? .25*(1 - k) : 0;
+    A.fire = small ? fireAt(k, 0, .1, .4, .75) : fireAt(k, 0, .1, .55, .85); if (A.fast){ A.fk = Math.max(.3, (A.fk == null ? 1 : A.fk) - dt*.04); A.fire *= A.fk; }      /* (the Company in the line: it dies down sooner) */
+    A.smoke = A.fire > 0 ? .4 + .6*A.fire : k < .97 ? .25*(1 - k) : 0;
     A.light.r = (small ? 50 : 110)*A.fire; A.light.a = (small ? .6 : .95)*A.fire;
     // the line passes buckets while there is fire to fight (and a little after, to be sure)
     const crew = A.crew.filter(w => w.cast === A.key), set = crew.filter(w => S.there(w, 1.4)).length;
@@ -484,6 +493,28 @@ const TRADE = ['Fresh today!', 'Cheese from the Heartland!', 'Wool! The finest w
 const MARKET = ['Is that the price?', 'I\'ll take two.', 'Smell that bread!', 'Mind my basket!', 'You\'ve put that up again!', 'Busy one today.'];
 /* a 3D thing of footprint w x h on free ground near (x, y), searched outwards */
 const placeProp = (S, A, type, v, x, y, w, h, R) => { for (let r = 0; r <= (R || 6); r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++){ if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const o = S.prop(A, type, Math.floor(x) + dx, Math.floor(y) + dy, v, w, h); if (o) return o; } return null; };
+/* a tourney worth watching (iq-m5-403; the user, 12 Dec: "in-town events should be worth watching or interacting with"):
+   the lists dressed (stands for the crowd either side, the two pavilions in the house's colours and the challengers',
+   the herald's board), the bouts counted and cried, and a challenger from the Company who takes the second knight's
+   place when the player sends one in (JOIN): the bouts then go as sim/townjoin.js settled them, a bout won at a time,
+   the herald crying the tally, the winner saluted */
+function lists(S, A, x, y, hs){
+  placeProp(S, A, 'stand', 0, x - 1, y + 2.6, 3, 2, 3); placeProp(S, A, 'stand', 1, x - 1, y - 4.2, 3, 2, 3);
+  placeProp(S, A, 'tent', 0, x - 5, y - 1, 2, 2, 3); placeProp(S, A, 'tent', 1, x + 3.5, y - 1, 2, 2, 3); placeProp(S, A, 'heraldboard', 0, x + 2, y + 1.5, 2, 1, 2);
+  A.tally = [0, 0]; const t0 = A.tick;
+  A.tick = dt => { if (!A.plan) return t0(dt); if (A.done || !S.there(A.k1, 1) || !S.there(A.k2, 1)) return; A.bt = (A.bt == null ? 2 : A.bt) - dt; if (A.bt > 0) return;
+    if (A.down){ A.down.downed = false; A.down = null; A.bt = 1.6; if (A.plan.length) S.say(A.hd, `${hs.name} ${A.tally[0]}, the challenger ${A.tally[1]}!`);
+      else { A.done = true; const W = A.joined.won ? A.k2 : A.k1; S.say(A.hd, A.joined.won ? `The challenger takes it, ${A.tally[1]} to ${A.tally[0]}!` : `${hs.name} holds the lists, ${A.tally[0]} to ${A.tally[1]}!`); setTimeout(() => S.say(W, A.joined.won ? 'For the Company!' : 'Well ridden. Again next year.'), 1400); for (let i = 0; i < 4; i++) setTimeout(() => S.say(pick(A.crowd || [A.hd]), pick(CHEER)), 700 + i*500); }
+      return; }
+    A.sw = (A.sw || 0) + 1; const win = A.plan[0], [p, q] = win ? [A.k2, A.k1] : [A.k1, A.k2];
+    if (A.sw >= 4){ A.sw = 0; A.plan.shift(); A.tally[win ? 1 : 0]++; q.downed = true; A.down = q; A.bt = 2.2; S.say(A.hd, 'Down! The bout is won!'); return; }
+    S.swing(A.sw % 2 ? p : q, A.sw % 2 ? q : p); A.bt = .5 + rnd()*.35; };
+  A.join = (S2, A2, H, rec) => { const old = A.k2, at = old ? [old.goal ? old.goal[0] : old.x, old.goal ? old.goal[1] : old.y] : [x + .5, y - .5]; if (old){ old.downed = false; S2.release(A, old); }
+    A.k2 = H; A.waitFor = H; S2.go(H, at[0], at[1], 2); A.down = null; A.bt = 2.5; A.sw = 0; A.tally = [0, 0]; A.done = false;
+    const [a, b] = rec.score || [rec.won ? 3 : 0, rec.won ? 0 : 3], seq = []; for (let i = 0; i < a; i++) seq.push(true); for (let i = 0; i < b; i++) seq.push(false);      /* (ours true) */
+    const last = seq.splice(seq.indexOf(rec.won), 1)[0]; for (let i = seq.length - 1; i > 0; i--){ const j = Math.floor(rnd()*(i + 1)); [seq[i], seq[j]] = [seq[j], seq[i]]; } seq.push(last);      /* (the deciding bout last) */
+    A.plan = seq; S2.say(A.hd, `A challenger! ${rec.who} of the Company enters the lists!`); };
+}
 /* townsfolk drift over and stand round (x, y) */
 const gather = (S, A, n, x, y, r, arc) => { const ws = S.pull(A, n, x, y, {R: 24}); S.ring(A, ws, x, y, r, arc); (A.crowd = A.crowd || []).push(...ws); A.centre = A.centre || [x, y]; return ws; };
 const FRONT = [-.7, 2.3];      // a fan in front of someone (towards the viewer)
@@ -530,7 +561,8 @@ const CROWD = {
     A.talk = [[() => A.hd, [`For the honour of ${hs.name}!`, 'A hit! A clean hit!', 'Next bout! Take your places!', 'Salute your opponent!'], 1], [() => pick(A.crowd), CHEER.concat(['Huzzah!', 'Again! Again!']), 2]];
     A.tick = (dt) => { if (!S.there(A.k1, 1) || !S.there(A.k2, 1)) return; A.bt = (A.bt == null ? 2 : A.bt) - dt; if (A.bt > 0) return; A.n = (A.n || 0) + 1;
       const [p, q] = rnd() < .5 ? [A.k1, A.k2] : [A.k2, A.k1]; if (A.down){ A.down.downed = false; A.down = null; A.bt = 1.5; return; }
-      if (A.n % 6 === 0){ q.downed = true; A.down = q; A.bt = 2.4; S.say(A.hd, 'Down! The bout is won!'); return; } S.swing(p, q); A.bt = .55 + rnd()*.4; }; A.ready = true; },
+      if (A.n % 6 === 0){ q.downed = true; A.down = q; A.bt = 2.4; S.say(A.hd, 'Down! The bout is won!'); return; } S.swing(p, q); A.bt = .55 + rnd()*.4; };
+    lists(S, A, x, y, hs); A.ready = true; },
   // the guild's Games (the Treasury, sim/games.js): the fair's ring of stalls round the square, two champions at the
   // lists in the middle under the guild's colours, a herald with the guild's banner (its design, iq-m5-066e), the crowd cheering
   games(S, A, g, x, y){ CROWD.market(S, A, g, x, y); const mt = A.tick, cols = guildCols(g), from = S.entry(x, y, 'shop'); A.focus = [x, y];
@@ -1015,7 +1047,7 @@ function festoon(S, A, x, y, o){ o = o || {}; const R = o.R || 5, poles = [];
       A.draws.push(notesDraw(fx + 1, fy + 1, band)); const t0 = A.tick; A.tick = dt => { if (t0) t0(dt); for (const w of band) if (S.there(w, .9)){ w.lift = 6; w.facing = 1; } }; } }
   if (o.crowd) gather(S, A, o.crowd, x, y, R*.7); }
 const FESTOON = {games: {R: 8, poles: 6, crowd: 6, full: true}, harvest: {R: 5}, eelrun: {R: 5, band: false}, regatta: {R: 5}, wake: {R: 5}, crowning: {R: 7, poles: 6, crowd: 6}, launch: {R: 5},
-  stiltraces: {R: 5}, anviltrial: {R: 5, band: false}, prizering: {R: 4}, lists: {R: 6, band: false}, nightmarket: {R: 4, lanterns: true, band: false}, courtday: {R: 4, band: false, poles: 3}};
+  tourney: {R: 6, poles: 4, band: false}, stiltraces: {R: 5}, anviltrial: {R: 5, band: false}, prizering: {R: 4}, lists: {R: 6, band: false}, nightmarket: {R: 4, lanterns: true, band: false}, courtday: {R: 4, band: false, poles: 3}};
 // the third batch's set pieces (iq-m5-189, view/townstage3.js), with the helpers they share; dressed as the others are
 northBatch(CROWD, {gather, placeProp, inside, doorOf, pick, rnd, holdLantern, holdHammer, holdSack, holdStick});      // the north's set pieces (M6.7, iq-m5-352, view/townstage4.js)
 thirdBatch(CROWD, {gather, placeProp, inside, doorOf, nearWater, waterRun, stringDraw, stageDraw, notesDraw, fireAt, tongue, plume, pick, rnd, clamp, FRONT, MEN, WATER_T: T.WATER,
