@@ -34,6 +34,7 @@ export async function judge(o){ o = o || {}; const S = await imp(AT), G = o.GRAN
   { const gsrc = o.gsrc || read('src/view/grandfx.js'), M = (await imp('src/view/grandfx.js'));
     if (Math.max(...G.grade) > .5) bad.push(`a great cast turns the room ${Math.max(...G.grade)}, over a half`);
     if (!/globalCompositeOperation = 'multiply'/.test(gsrc)) bad.push('the room\'s turn is not drawn as a darkening (multiply)');
+    { const ssrc = o.ssrc || read('src/view/spells.js'); if (!/function ring\(C, g, [^)]*\)\{ if \(!C\.big\)\{ ell\(/.test(ssrc) || (ssrc.match(/ring\(C, (C\.)?g, /g) || []).length < 20) bad.push('a great cast\'s rings of light are drawn as hard stroked rings ("light soft like ray tracing, not rings of brightness", 11 Dec)'); }
     if (G.cap !== 1) bad.push(`${G.cap} great events may play at once, not one`);
     if (Math.max(...G.shake) > STAT.shakePx) bad.push(`a great cast shakes ${Math.max(...G.shake)} px, over ${STAT.shakePx}`);
     if (Math.max(...G.flash) > .04) bad.push(`a great cast flashes ${Math.max(...G.flash)}, over .04`);

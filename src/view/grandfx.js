@@ -170,7 +170,8 @@ const PIECES = {
       add(g); glow(g, x, y - 6, 16 + 5*st, R[1], .4*bell(q)); } },
   waves(D, n){ const {g, s, R, st} = D; for (let i = 0; i < n; i++){ const t0 = D.T(i) - .05, [x, y] = D.at(i); add(g);
       for (let w = 0; w < 2; w++){ const q = seg(s, t0 + w*.15, t0 + .65 + w*.15); if (q <= 0 || q >= 1) continue; const r = 8 + (30 + 8*st)*ease(q), a = .55*(1 - q);
-        g.lineWidth = 4; g.strokeStyle = rgba(R[2], a); g.beginPath(); for (let m = 0; m <= 24; m++){ const an = m/24*TAU, rr = r*(1 + .07*Math.sin(an*5 + w + i)); m ? g.lineTo(x + Math.cos(an)*rr, y + Math.sin(an)*rr*.5) : g.moveTo(x + rr, y); } g.stroke(); g.lineWidth = 1.5; g.strokeStyle = rgba(R[0], a); g.stroke(); }
+        if (!w){ g.save(); g.translate(x, y); g.scale(1, .5); glow(g, 0, 0, r*1.1, R[2], .35*a); g.restore(); add(g); }      // (a soft swell of sound, never a stroked ring: "light soft like ray tracing, not rings of brightness")
+        for (let m = 0; m < 18; m++){ const an = m/18*TAU + w*.17, rr = r*(1 + .07*Math.sin(an*5 + w + i)), tw = .5 + .5*Math.sin(s*9 + m*1.7); px(g, x + Math.cos(an)*rr - 1, y + Math.sin(an)*rr*.5 - 1, 2, 2, R[m % 3 ? 1 : 0], a*tw*1.4); } }
       const q = seg(s, t0, t0 + .9); if (q > 0 && q < 1) for (let j = 0; j < 6; j++){ const nx = x - 15 + j*6 + Math.sin(s*5 + j)*3, ny = y - 12 - q*30 - (j % 2)*5; px(g, nx, ny, 2, 1, R[j % 3], 1 - q); px(g, nx + 1, ny - 4, 1, 4, R[j % 3], 1 - q); } } },
   blessing(D, n){ const {g, s, R, st} = D; for (let i = 0; i < n; i++){ const t0 = D.T(i) - .1, [x, y] = D.at(i), q = seg(s, t0, t0 + 1.3); if (q <= 0 || q >= 1) continue; const a = bell(q); add(g);
       shaft(g, x + 8, y - 120, x, y - 2, R[1], .45*a, 2 + st*.5);
