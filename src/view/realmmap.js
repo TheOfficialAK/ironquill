@@ -563,20 +563,54 @@ export class World {
     for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) kinds[j*GN + i] = KI[this.kindAt(X0 + (i - 1)*G, Y0 + (j - 1)*G)];
     this.nearSites = null;
     const kAt = (x, y) => { const i = Math.max(0, Math.min(GN - 1, Math.round((x - X0)/G) + 1)), j = Math.max(0, Math.min(GN - 1, Math.round((y - Y0)/G) + 1)); return this.KINDS[kinds[j*GN + i]]; };
+    // where sea and land meet within three cells (the surf and the wet strand look only there, so open sea and inland
+    // ground pay nothing for them)
+    const SEA = KI.sea, shoreG = new Uint8Array(GN*GN); if (SEA != null && kinds.includes(SEA)) for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++){ let s = 0, l = 0;
+      for (let b = Math.max(0, j - 3); b <= Math.min(GN - 1, j + 3) && !(s && l); b++) for (let a = Math.max(0, i - 3); a <= Math.min(GN - 1, i + 3); a++){ if (kinds[b*GN + a] === SEA) s = 1; else l = 1; }
+      shoreG[j*GN + i] = s && l ? 1 : 0; }
+    const landAt = (x, y, d) => kAt(x - d, y) !== 'sea' || kAt(x + d, y) !== 'sea' || kAt(x, y - d) !== 'sea' || kAt(x, y + d) !== 'sea';
+    const seaAt = (x, y, d) => kAt(x - d, y) === 'sea' || kAt(x + d, y) === 'sea' || kAt(x, y - d) === 'sea' || kAt(x, y + d) === 'sea';
+    const shoreAt = (x, y) => shoreG[Math.max(0, Math.min(GN - 1, Math.round((y - Y0)/G) + 1))*GN + Math.max(0, Math.min(GN - 1, Math.round((x - X0)/G) + 1))] === 1;
     const near = (list, pad) => list.filter(s => Math.max(s[0], s[2]) > X0 - pad && Math.min(s[0], s[2]) < X0 + CH + pad && Math.max(s[1], s[3]) > Y0 - pad && Math.min(s[1], s[3]) < Y0 + CH + pad);
     const roads = near(this.roads, 8), rivers = near(this.rivers, 12), PL = this.places;
     const pave = PL.pave.filter(p => p.seg ? Math.max(p.seg[0], p.seg[2]) > X0 - 10 && Math.min(p.seg[0], p.seg[2]) < X0 + CH + 10 && Math.max(p.seg[1], p.seg[3]) > Y0 - 10 && Math.min(p.seg[1], p.seg[3]) < Y0 + CH + 10 : p.circ[0] + p.circ[2] > X0 && p.circ[0] - p.circ[2] < X0 + CH && p.circ[1] + p.circ[2] > Y0 && p.circ[1] - p.circ[2] < Y0 + CH);
     const zones = PL.zones.filter(z => z.x + z.r > X0 && z.x - z.r < X0 + CH && z.y + z.r > Y0 && z.y - z.r < Y0 + CH);
-    const tex = this.tex, put = (i, c) => { D[i] = c[0]; D[i + 1] = c[1]; D[i + 2] = c[2]; D[i + 3] = 255; };
+    /* the sea's colour at a pixel: its depth bands wander (no ruled line between them), and along wherever the land
+       really is a broken band of foam, its width rolling, with lighter shallows behind it (the art pass of 11 Dec: "a
+       wet shore and a foam line"); a function of its own so the engine compiles it, painted once with the chunk */
+    /* the art pass of 11 Dec, painted once with the chunk and nothing a frame: the ground damp a few pixels back from
+       every river and lake, the width rolling; the verges of every road trodden ragged into the grass, so a road never
+       meets the grass on a ruled line; the ground round a village's edge worn by feet and carts. A function of its own
+       so the engine compiles it, and only asked where a river, lake, road or village is near */
+    let wornRoad = false;
+    const wear = (col, x, y, px, py, kind, rd, rw, od) => {
+      let damp = 0; if (WATER_EDGE){ if (rd < rw + 5.8){ const dw = 1.5 + n(x/9 + 3, y/9 + 17, 2)*2.6; if (rd < rw + 1.6 + dw) damp = 1 - (rd - rw - 1.6)/dw; }
+        else if (lakeE < 1.13){ const lw = .05 + n(x/9, y/9 + 5, 2)*.07; if (lakeE < 1 + lw) damp = 1 - (lakeE - 1)/lw; } }
+      if (od < RD + 3.2){ const vw = .8 + n(x/7 + 13, y/7, 2)*2.4, e = (od - RD)/vw; if (e < 1 && hsh(px, py, 27) > e*1.15){ col = e < .45 ? RGB.road[0] : mixC(col, RGB.road[1], .5); wornRoad = true; } }
+      else if (kind === 'farm' || kind === 'hills' || kind === 'wood') for (const z of townZ){ const dx = x - z.x, dy = y - z.y; if (Math.abs(dx) > z.r*1.02 || Math.abs(dy) > z.r*1.02) continue; const dz = Math.hypot(dx, dy)/z.r;
+        if (dz > .7 && dz < 1.02){ if (n2(x/6 + z.x, y/6, 2) > .58 + (dz - .7)*.9) col = mixC(col, RGB.road[2], .55); break; } }
+      if (damp > 0 && hsh(px, py, 29) < .35 + damp*.65) col = mixC(col, BANKD, .16 + damp*.22);
+      return col; };
+    // the strand: wet sand darker by the real waterline, the band's width rolling (11 Dec)
+    const strand = (x, y, jx, jy, px, py, k3) => { if (!shoreAt(x, y)) return RGB.sand[k3]; const ww = 3 + n(x/13 + 5, y/13 + 9, 2)*4;
+      return seaAt(jx, jy, ww) ? RGB.sand[Math.max(0, k3 - 2)] : seaAt(jx, jy, ww + 3) && hsh(px, py, 23) < .6 ? RGB.sand[Math.max(0, k3 - 1)] : RGB.sand[k3]; };
+    const seaCol = (x, y, jx, jy, px, py, t) => { const d0 = x - coastAt(y), depth = d0 + (seaN(x, y) - .5)*(18 + d0*.12);
+      if (shoreAt(x, y)){ const fw = 1.6 + seaF(x, y)*2.6; if (landAt(jx, jy, fw)) return hsh(px, py, 9) < .78 ? FOAM : SHALLOW; if (landAt(jx, jy, fw + 3.5)) return hsh(px, py, 19) < .12 ? FOAM : SHALLOW; }
+      return depth < 6 && hsh(px, py, 9) < .5 ? FOAM : t > .7 && depth > 20 ? RGB.sea[Math.min(4, (depth < 60 ? 3 : 1) + 1)] : RGB.sea[depth < 20 ? 4 : depth < 60 ? 3 : depth < 140 ? 2 : depth < 300 ? 1 : 0]; };
+    const mixC = (a, b, k) => [a[0] + (b[0] - a[0])*k, a[1] + (b[1] - a[1])*k, a[2] + (b[2] - a[2])*k], tex = this.tex, put = (i, c) => { D[i] = c[0]; D[i + 1] = c[1]; D[i + 2] = c[2]; D[i + 3] = 255; };
     // the noisy features sampled on a 3-pixel grid for the chunk (only those its ground needs), looked up per pixel
     const has = k => { for (let q = 0; q < kinds.length; q++) if (this.KINDS[kinds[q]] === k) return true; return false; };
     const NG = 3, NN = Math.ceil(CH/NG) + 2, grid = fn => { const a = new Float32Array(NN*NN); for (let j = 0; j < NN; j++) for (let i = 0; i < NN; i++) a[j*NN + i] = fn(X0 + i*NG, Y0 + j*NG); return (x, y) => a[Math.min(NN - 1, Math.max(0, Math.round((y - Y0)/NG)))*NN + Math.min(NN - 1, Math.max(0, Math.round((x - X0)/NG)))]; };
     /* the same, read between its points (the art pass of 11 Dec: a marsh pool's shore stepped in threes, cut to the grid);
        for the shapes the eye follows, at a few more sums a pixel when a chunk is painted, nothing a frame */
+    // a smooth field sampled every S px and read back bilinearly: for slow noise that a 3 px grid would over-sample
+    const coarse = (fn, S) => { const M = Math.ceil(CH/S) + 2, a = new Float32Array(M*M); for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) a[j*M + i] = fn(X0 + i*S, Y0 + j*S);
+      return (x, y) => { const u = Math.min(M - 1.001, Math.max(0, (x - X0)/S)), v = Math.min(M - 1.001, Math.max(0, (y - Y0)/S)), i = u | 0, j = v | 0, fu = u - i, fv = v - j, k = j*M + i;
+        return (a[k]*(1 - fu) + a[k + 1]*fu)*(1 - fv) + (a[k + M]*(1 - fu) + a[k + M + 1]*fu)*fv; }; };
     const gridL = fn => { const a = new Float32Array(NN*NN); for (let j = 0; j < NN; j++) for (let i = 0; i < NN; i++) a[j*NN + i] = fn(X0 + i*NG, Y0 + j*NG);
       return (x, y) => { const u = Math.min(NN - 1.001, Math.max(0, (x - X0)/NG)), v = Math.min(NN - 1.001, Math.max(0, (y - Y0)/NG)), i = u | 0, j = v | 0, fu = u - i, fv = v - j, k = j*NN + i;
         return (a[k]*(1 - fu) + a[k + 1]*fu)*(1 - fv) + (a[k + NN]*(1 - fu) + a[k + NN + 1]*fu)*fv; }; };
-    const poolN = has('marsh') ? gridL((x, y) => n2(x/22, y/22, 2)) : null, crackN = has('ash') ? grid((x, y) => n(x/30, y/30, 2)) : null, scrubN = has('ash') ? grid((x, y) => n2(x/40 + 5, y/40, 2)) : null;
+    const seaN = has('sea') ? coarse((x, y) => n(x/38 + 9, y/38 + 2, 3), 12) : null, seaF = shoreG.includes(1) ? coarse((x, y) => n(x/11 + 21, y/11, 2), 4) : null, poolN = has('marsh') ? gridL((x, y) => n2(x/22, y/22, 2)) : null, crackN = has('ash') ? grid((x, y) => n(x/30, y/30, 2)) : null, scrubN = has('ash') ? grid((x, y) => n2(x/40 + 5, y/40, 2)) : null;
     // the season (iq-m5-087): the grass, the fields' stage, snow lying by month; the region on an 8-pixel grid, so the
     // Frostspine's hills take its snowfields and the Cinder Reach's warm ground none
     const SN = this.SN, GR = RGB['g_' + SN.grass] || RGB.grass, TI = TINT[SN.grass] || TINT.summer, RGI = ['vellmarch', 'heartland', 'gloamfen', 'cinder', 'frostspine', 'fells', 'rimefields', 'deepweald', 'shatter', 'hoarfast', 'skerry'], RN = CH/8 + 3, regs = new Uint8Array(RN*RN);
@@ -598,7 +632,7 @@ export class World {
     const hG = grid((x, y) => { const a = ampAt(x, y); return a*(n(x/70 + 11, y/70, 3) + .25*n2(x/24, y/24 + 7, 2)); });
     const shadeAt = (x, y) => { const hx = hG(x + 3, y) - hG(x - 3, y), hy = hG(x, y + 3) - hG(x, y - 3); return Math.max(-.35, Math.min(.35, -(hx*-1.5 + hy*.5)*.9)); };
     const lakes = LAKES.filter(([lx, ly, rx, ry]) => lx + rx*1.3 > X0 && lx - rx*1.3 < X0 + CH && ly + ry*1.3 > Y0 && ly - ry*1.3 < Y0 + CH), lakeN = lakes.length ? grid((x, y) => n2(x/9, y/9, 2)) : null;
-    let lakeL = null; const lakeHere = (x, y) => { for (const L of lakes){ const [lx, ly, rx, ry] = L; if (Math.abs(x - lx) > rx*1.25 || Math.abs(y - ly) > ry*1.25) continue; const e = Math.hypot((x - lx)/rx, (y - ly)/ry) + (lakeN(x, y) - .5)*.35; if (e < 1){ lakeL = L; return e; } } return 9; };
+    let lakeL = null, lakeE = 9; const lakeHere = (x, y) => { lakeE = 9; for (const L of lakes){ const [lx, ly, rx, ry] = L; if (Math.abs(x - lx) > rx*1.25 || Math.abs(y - ly) > ry*1.25) continue; const e = Math.hypot((x - lx)/rx, (y - ly)/ry) + (lakeN(x, y) - .5)*.35; if (e < 1){ lakeL = L; return e; } if (e < lakeE) lakeE = e; } return 9; };
     // segments with their reach boxes, so a pixel far from one skips it at once
     const box = (x1, y1, x2, y2, m) => [Math.min(x1, x2) - m, Math.min(y1, y2) - m, Math.max(x1, x2) + m, Math.max(y1, y2) + m];
     const rv2 = rivers.map(([x1, y1, x2, y2, w]) => [x1, y1, x2, y2, w, box(x1, y1, x2, y2, w + 5)]), rd2 = roads.map(([x1, y1, x2, y2]) => [x1, y1, x2, y2, box(x1, y1, x2, y2, 5)]);
@@ -606,7 +640,7 @@ export class World {
     // the streets and squares by 8-pixel cell, so a pixel tries only those that reach it (a great city has hundreds)
     const PB = 8, PBN = CH/PB + 1, pbk = new Array(PBN*PBN); pv3.forEach(p => { const b = p.b, i0 = Math.max(0, Math.floor((b[0] - X0)/PB)), i1 = Math.min(PBN - 1, Math.floor((b[2] - X0)/PB)), j0 = Math.max(0, Math.floor((b[1] - Y0)/PB)), j1 = Math.min(PBN - 1, Math.floor((b[3] - Y0)/PB));
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++){ const k = j*PBN + i; (pbk[k] || (pbk[k] = [])).push(p); } });
-    const BANK = hex(P.bank), FOAM = [200, 216, 230], townZ = zones.filter(z => z.place);
+    const BANK = hex(P.bank), FOAM = [200, 216, 230], SHALLOW = [112, 168, 184], townZ = zones.filter(z => z.place);
     /* the water's edges at the map's scale (iq-m5-195, as view/ground.js cuts a scene's banks): the light comes from the
        screen's left (map -x, a little +y: the relief's own, shadeAt), so a bank on the water's lit side stands between the
        light and the water and lays a band of shadow on it, and a bank across the water turns its cut face to the light: a
@@ -625,9 +659,9 @@ export class World {
       const i4 = (py*W + px)*4, t = tex[((py + ci*7) & 63)*64 + ((px + cj*13) & 63)], k3 = t < .38 ? 0 : t < .5 ? 1 : t < .63 ? 2 : 3;
       const jx = x + (tex[((py*3 + 17) & 63)*64 + ((px*5 + 3) & 63)] - .5)*4, jy = y + (tex[((px*3 + 29) & 63)*64 + ((py*7 + 11) & 63)] - .5)*4; let kind = kAt(jx, jy);
       // the sea, its depth and its surf
-      if (kind === 'sea'){ const depth = x - coastAt(y); const c = RGB.sea[depth < 20 ? 4 : depth < 60 ? 3 : depth < 140 ? 2 : depth < 300 ? 1 : 0]; put(i4, depth < 6 && hsh(px, py, 9) < .5 ? FOAM : (t > .7 && depth > 20 ? RGB.sea[Math.min(4, (depth < 60 ? 3 : 1) + 1)] : c)); continue; }
+      if (kind === 'sea'){ put(i4, seaCol(x, y, jx, jy, px, py, t)); continue; }
       // lakes and fen pools
-      if (lakes.length){ const le = lakeHere(x, y); if (le < 1){ if (y < NORTH_EDGE && (lakeL[1] < -1100 || (lakeL[0] === 690 && lakeL[1] === -830) || SN.grass === 'winter')){ put(i4, le > .9 ? RGB.snow[1] : hsh(px, py, 41) < .05 ? [150, 186, 214] : le < .6 ? [182, 210, 230] : [200, 222, 238]); continue; }      // (the Rimefields' mere frozen over, iq-m5-187; the Hoarfast's lake too, and every northern lake in winter: M6.7)
+      lakeE = 9; if (lakes.length){ const le = lakeHere(x, y); if (le < 1){ if (y < NORTH_EDGE && (lakeL[1] < -1100 || (lakeL[0] === 690 && lakeL[1] === -830) || SN.grass === 'winter')){ put(i4, le > .9 ? RGB.snow[1] : hsh(px, py, 41) < .05 ? [150, 186, 214] : le < .6 ? [182, 210, 230] : [200, 222, 238]); continue; }      // (the Rimefields' mere frozen over, iq-m5-187; the Hoarfast's lake too, and every northern lake in winter: M6.7)
           if (!WATER_EDGE){ put(i4, le > .88 ? BANK : RGB.river[le < .5 ? 1 : 2]); continue; }
           const [lx, ly, rx, ry] = lakeL, nx = (x - lx)/(rx*rx), ny = (y - ly)/(ry*ry), nl = Math.hypot(nx, ny) || 1, f = (nx*LMX + ny*LMY)/nl;
           const din = (.88 - le)*Math.min(rx, ry);      // (how far inside the waterline, in map pixels: the wet line and the bank's shadow keep their width on a lake of any size)
@@ -678,13 +712,14 @@ export class World {
         col = cr ? RGB.glass[0] : fz > .74 ? (hs < .02 ? [200, 226, 238] : RGB.glassy[fz > .8 ? (k3 > 1 ? 1 : 0) : 2]) : fz > .71 ? RGB.glass[0] : RGB.glass[k3]; if (!cr && fz <= .71 && hs < .025) col = [150, 96, 70]; }
       else if (kind === 'tundra'){ // the Hoarfast (M6.7): heath and moss, pale lichen, tussocks dark, pools of meltwater in summer
         const hs = hsh(px, py, 71), pool = n2(x/18 + 70, y/18, 2); col = pool > .78 && SN.grass !== 'winter' ? RGB.pool[k3 > 1 ? 2 : 1] : hs < .06 ? [176, 172, 128] : hs < .1 ? RGB.tundra[0] : RGB.tundra[k3]; tint = true; }
-      else if (kind === 'sand') col = kAt(x + 5, y) === 'sea' ? RGB.sand[Math.max(0, k3 - 2)] : RGB.sand[k3];      // the strand the tide wets darker
+      else if (kind === 'sand') col = strand(x, y, jx, jy, px, py, k3);      // the strand the tide wets darker, a band of rolling width (11 Dec)
       else if (kind === 'ash'){ // sooty basalt grit, pale ash blown in drifts, the cracks' embers; dry scrub between
         const cr = Math.abs(crackN(x, y) - .5) < .012, scrub = scrubN(x, y) > .62, hs = hsh(px, py, 17);
         col = cr ? (hsh(px, py, 7) < .08 ? [220, 90, 40] : [24, 20, 19]) : scrub ? RGB.hills[Math.max(0, k3 - 1)] : hs < .05 ? RGB.ashfall[hs < .02 ? 1 : 0] : RGB.cinder[k3]; }
       else { // peaks: rock, with snow where it is high and cold (lower in winter, higher in summer)
         snowy = y < NORTH_EDGE ? snowN(x, y)*.5 + elevN(x, y) > 1.02 - SN.snow*1.6 : snowN(x, y) + (1700 - y)/1800 > .82 - SN.snow; col = snowy ? RGB.snow[k3] : RGB.rock[k3]; }      // (the High Fells: a snow line by height and month, iq-m5-187)
       if (rd < rw + 4 && kind !== 'peaks' && kind !== 'ash' && kind !== 'glass'){ col = GR[3]; tint = true; }      // lush along the water
+      if (!snowy && kind !== 'sand' && (rd < rw + 5.8 || lakeE < 1.13 || od < RD + 3.2 || townZ.length)){ wornRoad = false; col = wear(col, x, y, px, py, kind, rd, rw, od); if (wornRoad) tint = false; }
       // snow lying on the land: the Frostspine's snowfields above its snow line, the lowland's in the depth of winter
       if (tint && north && y < NORTH_EDGE){ const rg = rAt(x, y), sv = snowN(x, y); if (rg >= 9 ? this.snowCover(x, y) && sv > .12 : rg === 7 ? lowSnow && sv > 1 - lowSnow*.9 : sv*.5 + elevN(x, y) > 1.05 - SN.snow*1.6 - (SN.grass === 'winter' ? .45 : 0)){ col = RGB.snow[k3 > 2 ? 3 : k3 > 0 ? 2 : 1]; snowy = true; tint = false; } }
       else if (tint && snowLand){ const rg = rAt(x, y); if (rg !== 3){ const sv = snowN(x, y); if (rg === 4 ? sv + (fLine - y)/1800 > .74 : lowSnow && sv + (2400 - y)/5000 > 1 - lowSnow*.75){ col = RGB.snow[k3 > 2 ? 3 : k3 > 0 ? 2 : 1]; snowy = true; tint = false; } } }
@@ -733,11 +768,14 @@ export class World {
     const brk = autumnal || LEAF === 'bare' ? 10 : LEAF === 'bud' ? 2 : 0, bushPal = LEAF === 'bare' ? 4 : 1;      // bracken russet only in autumn and winter
     const shrubAt = (h3, v, hills) => { const b = month === 0 || month === 1 || month === 2 ? (hills && month === 1 ? 2 : 0) : month === 3 ? (h3 < .5 ? 1 : 4) : month === 4 ? (hills ? 3 : 4) : month === 5 && hills ? 3 : -1;
       return b >= 0 && h3 > .55 ? A.shrub(b, v) : A.bush(bushPal, v); };      // (one bush in three or so in flower: a hedge in bloom, not a field of it)
+    // each tree's own shade of its green (the art pass of 11 Dec): a slow patch noise picks darker stands and lighter
+    // ones, a hash mixes a few odd ones in; three tones per sprite, drawn once each
+    const toneAt = (x, y) => { if (x == null) return 0; const u = n(x/90 + 31, y/90 + 57, 2) + (hsh(Math.floor(x), Math.floor(y), 81) - .5)*.5; return u < .38 ? -1 : u > .66 ? 1 : 0; };
     const TREE = {
-      oak: (sz, v, x, y, h, reg) => bareAt(x, y) ? A.bare(sz, v, twig(reg, y)) : A.oak(sz, leafPal(x, y, h, reg, v & 1), v),
-      broad: (sz, v, x, y, h, reg) => bareAt(x, y) ? A.bare(sz, v + 3, twig(reg, y)) : A.tree(sz, leafPal(x, y, h, reg, h < .6 ? 1 : 0), v),
+      oak: (sz, v, x, y, h, reg) => bareAt(x, y) ? A.bare(sz, v, twig(reg, y)) : A.oak(sz, leafPal(x, y, h, reg, v & 1), v, toneAt(x, y)),
+      broad: (sz, v, x, y, h, reg) => bareAt(x, y) ? A.bare(sz, v + 3, twig(reg, y)) : A.tree(sz, leafPal(x, y, h, reg, h < .6 ? 1 : 0), v, toneAt(x, y)),
       birch: (sz, v, x, y, h, reg) => bareAt(x, y) && reg !== 'frostspine' ? A.bare(Math.min(1, sz), v + 5, twig(reg, y)) : A.birch(sz, reg === 'frostspine' && snowyAt(reg, y) ? 9 : autumnal && leafPal(x, y, h, reg, 5) !== 5 ? 7 : LEAF === 'bud' ? 14 : 5, v),
-      pine: (sz, v, x, y, h, reg) => A.pine(sz, h < .4 ? 0 : 1, v, snowyAt(reg, y)),
+      pine: (sz, v, x, y, h, reg) => A.pine(sz, h < .4 ? 0 : 1, v, snowyAt(reg, y), toneAt(x, y)),
       willow: (sz, v, x, y) => x != null && bareAt(x, y) ? A.bare(Math.min(1, sz), v + 7, 4) : A.willow(sz, v),
       alder: (sz, v, x, y) => x != null && bareAt(x, y) ? A.bare(sz, v + 9, 4) : A.tree(sz, 4, v),
       dead: (sz, v, x, y, h, reg) => A.bare(sz, v, reg === 'gloamfen' ? 3 : reg === 'frostspine' ? 2 : 0),
