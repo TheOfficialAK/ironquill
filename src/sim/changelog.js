@@ -4,6 +4,7 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-400', date: '11 Dec', lines: ['The start page shows where your Company is: the hall by day, the walls at night, the road, or the dungeon.', 'Your own heroes stand in the scene, and the hall looks as yours really stands, from ruin to seat.']},
   {v: 'iq-m5-399', date: '11 Dec', lines: ['The bigger trophy hall is furnished to match: arms, urns and benches line its sides, and its beast wing is dressed too.']},
   {v: 'iq-m5-398', date: '11 Dec', lines: ['The title sits centred on the start page from the first moment, even on a phone just opened.']},
   {v: 'iq-m5-397', date: '11 Dec', lines: ['Your family\'s lodge stands in its own estate: an avenue of trees, flower beds and lawns.', 'The trophy hall is bigger and shows more, behind an iron door guarded in shifts day and night.', 'Raiders wear their guild\'s colours and heal in them; heroes no longer wait about at the gate.']},
