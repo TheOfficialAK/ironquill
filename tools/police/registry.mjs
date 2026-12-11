@@ -310,7 +310,8 @@ export function registry(o = {}){
     ['advise', 'proposals from play', () => AD.measure({guilds: quick ? 1 : 3, days: quick ? 30 : 60})], ['advise', 'couriers and camps', () => BA.advise({guilds: quick ? 1 : 2, days: quick ? 30 : 60})], ['advise', 'the world builder', () => WO.advise({quick})],
     ['advise', 'the long road', () => full ? AD.longRoad({days: +val('road', 1500)}) : []],
     ['advise', 'the Treasury on the long road', () => full ? TS.advise({days: +val('treroad', 2600)}) : []],
-    ['advise', 'relics on the long road', () => full ? RL.longRoad({days: +val('relicroad', 4500)}) : []],
+    ['advise', 'relics on the long road', () => full ? RL.longRoad({days: +val('relicroad', 4500), seeds: [4100]}) : []],
+    ['advise', 'relics on the long road, a second realm', () => full ? RL.longRoad({days: +val('relicroad', 4500), seeds: [5200]}) : []],      /* (the two realms side by side: one was the slowest check on GitHub, iq-m5-402) */
     ['data', 'a Company of six: seats, founders', () => SWP.data()], ['sim', 'the extra seats in every situation', () => SWP.sim({days: quick ? 8 : 12})], ['live', 'contracts with five and six', () => SWP.live({grades: quick ? [5] : [1, 5]})],
     ['data', 'time away\'s worth and words', () => AWY.data()], ['static', 'time away settled unseen', () => AWY.stat()], ['sim', 'time away on one clock', () => AWY.sim({guilds: quick ? 1 : 2, warm: quick ? 10 : 20})],
     ['data', 'the Company\'s camp: library, area, words', () => CMP.data()], ['sim', 'the Company\'s camp over weeks', () => CMP.sim({guilds: quick ? 1 : 2, days: quick ? 10 : 20})], ['live', 'the Company\'s camp: every happening played', () => CMP.live()],
