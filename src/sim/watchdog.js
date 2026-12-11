@@ -65,6 +65,7 @@ function heroWhy(run, h, L){
   if (h.asleep) return 'asleep'; if (h.leap) return 'leap'; if (h.stunT > run.t) return 'stunned';
   if (h.act) return 'search'; if (h.seat || h.sat) return 'sat';
   if (h.anim && (h.anim.atk > 0 || h.anim.cast > 0 || h.anim.work)) return 'swinging';
+  if (h.cast || (h.anim && (h.anim.wind > 0 || h.anim.guard > 0 || h.anim.dodge > 0))) return 'winding up';      // (drawn back for a blow or a heavy move, a shield up, a step aside: sim/blows.js, 11 Dec 2026)
   if (h.rooted) return 'holding a line';
   if (run.inFight){ const P = run.tac && run.tac.plan; if (P && P.jobs && (P.jobs[h.id] === 'hold' || P.jobs[h.id] === 'guard') ) return 'holding a line';
     if (P && P.regroup) return 'regrouping';
@@ -73,6 +74,7 @@ function heroWhy(run, h, L){
   if (run.bubbles && run.bubbles.some(b => b.id === h.id)) return 'talk';
   if (h.fol && h.fol.look > 0) return 'looking round';
   if (h === L){ if (run.waitT > 0) return 'waiting for the others'; return null; }
+  if (L && run.waitT > 0 && dist(h, L) < 9) return 'waiting with the others';      // (the leader waits for one far behind: the rest stand in the line with it, a long line in a joint run reaching past 4.5)
   if (L && dist(h, L) < 4.5) return 'with the party';
   return null;
 }
@@ -81,6 +83,7 @@ function foeWhy(run, f){
   if (f.dormant) return 'dormant'; if (!f.aware) return 'unaware';
   if (f.yielded) return 'yielded'; if (f.stunT > run.t) return 'stunned';
   if (f.anim && (f.anim.atk > 0 || f.anim.cast > 0 || f.anim.work)) return 'swinging';
+  if (f.cast || (f.anim && (f.anim.wind > 0 || f.anim.guard > 0 || f.anim.dodge > 0))) return 'winding up';      // (drawn back for a blow or a heavy move, a shield up, a step aside: sim/blows.js, 11 Dec 2026)
   if (f.cd > 0 && f.cd < 3) return 'between blows';
   if (run.d && f.room >= 0 && run.d.rooms && run.d.rooms[f.room] && run.d.rooms[f.room].type === 'boss' && !run.arena) return 'waits in its lair';
   const up = standing(run); if (!up.length) return 'nobody to fight';

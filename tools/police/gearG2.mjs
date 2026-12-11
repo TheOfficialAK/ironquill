@@ -94,14 +94,15 @@ export async function live(){
   const out = [], Run = await imp('src/sim/run.js'), I = await imp('src/sim/items.js'), Rg = await imp('src/sim/rng.js');
   const { realOpts, gradeSites } = await imp('tools/realopts.mjs');
   const cls = ['paladin', 'ranger', 'mage', 'berserker'], names = ['Brann', 'Wren', 'Odrin', 'Brynja'], seen = {};
-  for (const [gr, seed] of [[3, 1707], [5, 1708]]){ const r = Rg.rng(seed), site = gradeSites(gr)[0], lv = site.level, heroes = {};
+  // (a third, harder contract: since fights last and shields come up (sim/blows.js, 11 Dec 2026) a hero falls to a third of their health less often in the first two)
+  for (const [gr, seed] of [[3, 1707], [5, 1708], [7, 1711]]){ const r = Rg.rng(seed), site = gradeSites(gr)[0], lv = site.level, heroes = {};
     names.forEach((n, i) => { const gear = I.starterKit(r, cls[i], lv), put = (sl, st, v, sk) => { gear[sl].affixes = (gear[sl].affixes || []).concat([{st, v, tier: 4, sk}]); };
       put('weapon', 'finisher', .25); put('weapon', 'bleed', .25); put('weapon', 'sear', .25); put('amulet', 'chill', .25); put('chest', 'shoulder', .12); put('chest', 'wind', .25); put('ring', 'sworn', .15); put('boots', 'road', .2);
       put('weapon', i % 2 ? 'far' : 'close', .2); put('helm', 'skill', .25, I.TIED[cls[i]][0][0]); heroes[n] = {gear}; });
     const run = Run.newRun(Object.assign({seed, party: names.map((n, i) => ({name: n, cls: cls[i], lv})), guild: {heroes, bonds: {'Brann|Wren': .5, 'Brynja|Odrin': .5}}}, realOpts(site, seed, 5)));
     while (!run.result && run.t < 12000){ run.events.length = 0; Run.step(run); for (const e of run.events) if (e.type === 'afx') seen[e.k] = (seen[e.k] || 0) + 1; } }
-  for (const k of ['fin', 'bleed', 'sear', 'chill', 'link', 'wind', 'skill']) if (!seen[k]) out.push(F('error', A, `The fight affix cue "${k}" never showed in two contracts with it on every hero.`, 'src/sim/run.js cue'));
-  out.push(F('info', A, `Fight affix cues in two contracts: ${Object.entries(seen).map(([k, v]) => k + ' ' + v).join(', ')}.`, 'src/sim/run.js'));
+  for (const k of ['fin', 'bleed', 'sear', 'chill', 'link', 'wind', 'skill']) if (!seen[k]) out.push(F('error', A, `The fight affix cue "${k}" never showed in three contracts with it on every hero.`, 'src/sim/run.js cue'));
+  out.push(F('info', A, `Fight affix cues in three contracts: ${Object.entries(seen).map(([k, v]) => k + ' ' + v).join(', ')}.`, 'src/sim/run.js'));
   // found on the way (savecompat's day-30 save hung in the browser): a party that has pressed on and stands in the lair
   // already must decide there, never wait at it for ever (sim/run.js pickGoal)
   { const { realOpts, gradeSites } = await imp('tools/realopts.mjs'); let stuck = 0, tried = 0;

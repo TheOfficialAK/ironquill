@@ -58,6 +58,7 @@ import * as NS21 from './northsets21.mjs';
 import * as NU22 from './northuq22.mjs';
 import * as OB23 from './offbacks23.mjs';
 import * as BR346 from './brute346.mjs';
+import * as BLW from './blows.mjs';
 import * as ASC9 from './asc_r9.mjs';
 import * as FIN10 from './finale_r10.mjs';
 import * as CLB10 from './climb_r10.mjs';
@@ -220,6 +221,7 @@ export const CANARIES = [
   {name: 'the climax: a snapshot that replays differently', guards: 'sim:the war\'s climax replayed from its snapshot ends as it did (R10)', fn: async () => FIN10.climaxCanary()},
   {name: 'the finale: a beat left out, due again once seen', guards: 'data:the finale: eight beats, every mark\'s scene, due once (R10)', fn: async () => FIN10.canary()},
   {name: 'Ascension: a mark past its cap, a rank that gives renown', guards: 'data:Ascension from 100: ranks by banked XP, marks capped, no renown (R9)', fn: async () => ASC9.canary()},
+  {name: 'blows with a body', guards: 'sim:blows with a body: wound up, met by a shield or a step, never spammed', fn: async () => BLW.canary()},
   {name: 'the chunky berserker', guards: 'data:the chunky berserker: Brynja always, about half by name, his own rig rows and weapons (R6 U6)', fn: async () => BR346.canary()},
   {name: 'the north\'s uniques and named epics', guards: 'data:the north\'s uniques and named epics: each held to its region and base, each new power played, each named epic its master\'s own, every piece drawn (G22)', fn: async () => NU22.canary()},
   {name: 'the north\'s sets I', guards: 'data:the north\'s sets I: each power plays, each quest in its region, every piece drawn (G21)', fn: async () => NS21.canary()},

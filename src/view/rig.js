@@ -23,7 +23,7 @@ import { DEPTH, lit } from '../gfx/depth.js';
 import { PixelLru } from '../gfx/lru.js';
 import { BUILDS } from './herolook.js';
 import { takeSwingDelay, blowLook } from './weight.js';      /* fights with weight: the blow's recoil, stagger and slide, trading blows in turn (iq-m5-342) */
-import { PROP, squatY, FAMILY, familyOf, BRUTE, NATIVE, GAITS, ATTACKS, WINDUP, CYCLES, WORK_POSE, ATK_FRAMES, GAIT, heroStyle, heroCast, MON_STYLE, PAIRED, SIT_WORK, WALK_HOLD, WORK_RATE, STRIDE, strideStep, strideLegs, FIGHT_SLOW, AT_EASE, BEAST_ATK } from './rigdata.js';
+import { PROP, squatY, FAMILY, familyOf, BRUTE, NATIVE, GAITS, ATTACKS, WINDUP, CYCLES, WORK_POSE, ATK_FRAMES, GAIT, heroStyle, heroCast, MON_STYLE, PAIRED, SIT_WORK, WALK_HOLD, WORK_RATE, STRIDE, strideStep, strideLegs, FIGHT_SLOW, AT_EASE, BEAST_ATK, GUARD } from './rigdata.js';
 
 export const ANIM = {on: true, built: 0, looks: 0, drawn: 0, sets: 0, setMs: 0, buildMs: 0};
 const WEAP = /^(hw_|mw_)/, OFF = /^ho_/;
@@ -553,6 +553,7 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
   if (L.gait){
     const blow = ATTACKS[BEAST_ATK[layers[0].replace(/_bk$/, '')] || 'bite'], bn = BEAST_ATK[layers[0].replace(/_bk$/, '')] || 'bite', ak = (now - s.atk)/blow.dur;      // (a great beast's own blow, iq-m5-333b)
     if (ak >= 0 && ak < 1 && !e.downed){ const i = Math.min(ATK_FRAMES - 1, Math.floor(ak*ATK_FRAMES)); P = atPose(blow, (i + .5)/ATK_FRAMES); pk = bn + i; }
+    else if (A.wind > 0 && !e.downed){ P = atPose(blow, .5/ATK_FRAMES); pk = bn + 'W'; }      // a beast gathering itself before it strikes: held at its blow's first frame (sim/blows.js, 11 Dec 2026)
     else if (SD){ const b = L.fam === 'horse' ? 0 : SD.at.bob; P = {g: [0, -b], nolegs: 1}; pk = 'gS' + b; }      // striding: the legs drawn apart (iq-m5-154)
     else if (moving) P = cyc(speed > 3.2 ? 'run' : 'walk', 4, L.fam === 'horse' ? walkPh*1.4 : walkPh*2);      // (the tables are read, never written: no copies a draw)
     else if (L.fam === 'bird' && (A.work === 'browse' || Math.sin(now*.9 + s.ph) > .82)) P = cyc('peck', 4, (now*1.6 + s.ph) % 1);
@@ -572,6 +573,9 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
     else if (ak >= 0 && ak < 1){ const st = s.bashNow ? 'bash' : e.gear && e.gear.offhand && PAIRED[e.gear.offhand.kind] && s.n % 2 === 0 ? 'dual' : style, i = Math.min(ATK_FRAMES - 1, Math.floor(ak*ATK_FRAMES));
       P = atPose(ATTACKS[st] || ATTACKS.slash, (i + .5)/ATK_FRAMES); pk = 'a' + st + i; if (P.sq){ sq = P.sq; } }
     else if (ak < 0 && s.atk - now < .3 && WINDUP[s.bashNow ? 'slash' : style]){ const ws = s.bashNow ? 'slash' : style; P = mulPose(WINDUP[ws], 1); pk = 'w' + ws + 1; }      /* (its swing waits a beat on the other's: held drawn back, view/weight.js, iq-m5-342) */
+    else if (A.wind > 0 && (WINDUP[style] || WINDUP.over)){ const w = WINDUP[style] || WINDUP.over, i = A.wind < .14 ? 1 : 0; P = mulPose(w, i ? 1 : .6); pk = 'W' + style + i; }      // a blow winding up, held drawn back to the strike (sim/blows.js, 11 Dec 2026)
+    else if (A.guard > 0){ P = Object.assign({}, GUARD); pk = 'guard'; }      // a shield up against a blow it saw coming
+    else if (A.dodge > 0){ P = Object.assign({}, CYCLES.crouch[0]); pk = 'dodge'; }      // a light fighter stepping aside
     else if (ck >= 0 && ck < 1){ const i = Math.min(ATK_FRAMES - 1, Math.floor(ck*ATK_FRAMES)); P = atPose(ATTACKS[cstyle] || ATTACKS.cast, (i + .5)/ATK_FRAMES); pk = 'c' + cstyle + i; }
     else if (e.cast && e.cast.dur){ const k = Math.max(0, Math.min(1, 1 - e.cast.t/e.cast.dur)), i = Math.min(3, Math.floor(k*4)); P = mulPose(WINDUP.over, ease((i + 1)/4)); P.up = 1; pk = 'tw' + i; }      // a boss's telegraph: drawn back and rising for the whole cast
     else if (o.fight && e.target && e.cd > 0 && e.cd < .22*tempo*FIGHT_SLOW && WINDUP[style]){ const i = e.cd < .11*tempo*FIGHT_SLOW ? 1 : 0; P = mulPose(WINDUP[style], i ? 1 : .5); pk = 'w' + style + i; }
