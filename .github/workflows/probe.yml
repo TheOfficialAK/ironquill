@@ -1,0 +1,34 @@
+# A probe: one browser tool run against the game on a branch, its output in the job's log (for a failure that cannot be
+# seen on a machine without a browser). Started by hand only; deploys nothing.
+name: Probe
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch or commit to probe
+        required: true
+        default: probe
+permissions:
+  contents: read
+env:
+  NODE_TOOLS: /opt/node-tools
+  NODE_PATH: /opt/node-tools/node_modules
+  PORT: 8765
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: .github/ci/install-tools.sh
+      - run: |
+          nohup python3 -m http.server "$PORT" > /tmp/http.log 2>&1 &
+          for i in $(seq 1 30); do curl -s -f -o /dev/null "http://localhost:$PORT/src/main.js" && break; sleep 1; done
+      - run: node .github/ci/probe.cjs "$PORT" || true
