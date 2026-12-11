@@ -8,7 +8,18 @@
        real foot of the screen (an app added before keeps the style it was added with until it is added again);
      - the canvas is the window's height, the part that is really drawn, so the card, the tab bar and every button sit
        whole above its foot on any install. */
-export function fullHeight(){ return Math.round(window.innerHeight || document.documentElement.clientHeight || 0); }
+/* (title-centre, 11 Dec, the user, 11 Dec: on a cold launch of the installed app the title IRONQUILL and A GUILD THAT RUNS ITSELF sat
+   off-centre, past the screen's right edge, until the game took over a moment later). On a cold launch iOS can show the
+   page zoomed out for a moment: window.innerWidth and innerHeight are then the zoomed-out view's, about half as big again
+   as the screen, while the page's own width (documentElement.clientWidth) is the screen's. The canvas was sized from
+   innerWidth, so it ran past the right edge and the title, centred on it, sat right of the screen's middle. The canvas is
+   now sized at the page's own width, and the window's height brought to the same scale; src/boot.js and main.js also
+   measure again each frame while the start page shows, so a size that settles without a resize event is followed at once */
+export function zoomOut(){ const lw = document.documentElement.clientWidth, iw = window.innerWidth; return lw > 0 && iw > 0 && Math.abs(lw/iw - 1) > .01 ? lw/iw : 1; }
+export function fullWidth(){ return Math.round(document.documentElement.clientWidth || window.innerWidth || 0); }
+export function fullHeight(){ return Math.round((window.innerHeight || document.documentElement.clientHeight || 0)*zoomOut()); }
+/* the size the canvas follows, as one key: it changes when the screen's size, the zoom or the sharpness does */
+export const screenKey = () => fullWidth() + 'x' + fullHeight() + '@' + (window.devicePixelRatio || 1);
 /* an app added with the old translucent bar on iOS 26: its window ends a status bar short of the screen */
 export function shortWindow(){
   const app = navigator.standalone === true || (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches);

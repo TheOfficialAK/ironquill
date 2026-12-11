@@ -115,7 +115,7 @@ import { beastSceneNow } from './sim/beasts.js';      // a great beast's hunt or
 import { checkUpdate } from './view/update.js';      // the version as a button (iq-m5-241)
 import { START, START_TUNE, STEPS, openStart, startInfo, startStep, startDone, drawStart, startReady, startContinue, startFadeIn, uiScaleOf, holdDown, holdUp } from './view/startpage.js';      // the start page (iq-m5-088)
 import { startSummary } from './view/startinfo.js';
-import { fullHeight } from './view/screenfit.js';
+import { fullHeight, fullWidth, screenKey } from './view/screenfit.js';
 import { WAR, newWar, warStep, sampleForce, warFromSnap } from './sim/war.js';      // the Ashfall War (AW2, AW3)
 import { WarView } from './view/warview.js';
 import { warChip } from './view/warhud.js';
@@ -741,13 +741,13 @@ function layout(){
   // (the battery saver, the user's yes of 13 Nov): on a 3x screen the game is drawn at 2x and the screen scales it up: a
   // little under half the pixels a frame to fill and lay on the screen; the world and the interface keep the very same
   // size and layout (their scales worked out at the screen's own sharpness, then brought down by the same ratio)
-  const dpr0 = window.devicePixelRatio || 1, dpr = lowRes() ? Math.min(dpr0, 2) : dpr0, K = dpr/dpr0, cw = window.innerWidth, ch = fullHeight();      // (the whole screen, to its foot, as src/boot.js)
+  const dpr0 = window.devicePixelRatio || 1, dpr = lowRes() ? Math.min(dpr0, 2) : dpr0, K = dpr/dpr0, cw = fullWidth(), ch = fullHeight();      // (the whole screen, to its foot, as src/boot.js; the page's own width, never a zoomed-out view's, title-centre, 11 Dec)
   const W = Math.round(cw * dpr), H = Math.round(ch * dpr), W0 = Math.round(cw * dpr0);
   canvas.width = W; canvas.height = H; canvas.style.width = cw + 'px'; canvas.style.height = ch + 'px';
   const ws = Math.max(1, Math.max(2, Math.round(W0 / 390))*K), us = uiScaleFor(uiScaleOf(W0), W0, guild, dpr0)*K;      // (times the player's text size, iq-m5-265: view/uiengine.js)      // (uiScaleOf: Math.max(2, Math.round(W / 293)) * UI_SCALE, shared with the start page)   // world: a wide bird's-eye view; the UI at 0.8 of its old size (more fits on one page)
   world.width = Math.ceil(W / ws); world.height = Math.ceil(H / ws);
   ui.width = Math.ceil(W / us); ui.height = Math.ceil(H / us);
-  dev = {W, H, ws, us, dpr, tk: textK(guild), low: lowRes()}; hud.cssPx = us / dpr; globalThis.__IQ_THUMB = hud.thumb(0);      // (CSS px a UI unit: the HUD sizes thumb-sized rows by it, iq-m5-215)
+  dev = {W, H, ws, us, dpr, tk: textK(guild), low: lowRes(), at: screenKey()}; hud.cssPx = us / dpr; globalThis.__IQ_THUMB = hud.thumb(0);      // (CSS px a UI unit: the HUD sizes thumb-sized rows by it, iq-m5-215)
   view.resize(world.width, world.height); hallView.resize(world.width, world.height); townView.resize(world.width, world.height); sceneWV.resize(world.width, world.height); campView.resize(world.width, world.height); bivView.resize(world.width, world.height);
   // iOS paints a soft fade below the status bar; keep every panel clear of it (inset + a 20pt band), and clear of the home indicator
   const probe = document.getElementById('safe'), probeB = document.getElementById('safeb');
@@ -800,7 +800,7 @@ const APP_VERSION_SEEN = () => globalThis.APP_VERSION || '';
 function frameBody(now){
   globalThis.__IQ_FRAMEN = (globalThis.__IQ_FRAMEN || 0) + 1;      /* (a frame drawn: the rig's paint budget is a frame's, view/rig.js spend, iq-m5-324a) */
   applySettings(guild);      // the player's SETTINGS (iq-m5-203)
-  if (dev && guild && (dev.tk !== textK(guild) || dev.low !== lowRes())) layout();      // the text size changed (iq-m5-265): the UI laid out again at its new scale; the battery saver turned on or off (iq-m5-287)
+  if (dev && guild && (dev.tk !== textK(guild) || dev.low !== lowRes() || (START.on && dev.at !== screenKey()))) layout();      // the text size changed (iq-m5-265): the UI laid out again at its new scale; the battery saver turned on or off (iq-m5-287); the screen's size settled under the start page without a resize event (title-centre, 11 Dec)
   if (saverTick(now, !START.on && !catchUp && !warming)){ requestAnimationFrame(frame); return; }
   if (guild && !START.on && !catchUp && now - themeAt0 > 30000){ themeAt0 = now; const ms = serverNow(); if (ms != null) themesTick(guild, ms); }      // the themed season, from the server's clock, about twice a minute (sim/themes.js)      // the screensaver's few frames a second: the next frame's step carries the time between
   if (!START.on && !catchUp && !warming && !SV.on && !hud.arriving && !drawNow(now, settingsOf(guild).smooth)){ requestAnimationFrame(frame); return; }      // easier on the phone (view/framepace.js, iq-m5-281): a frame not drawn does nothing; the next drawn one's step carries the time between; never while time away or a town's first opening is under way

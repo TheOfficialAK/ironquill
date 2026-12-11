@@ -24,6 +24,9 @@ export async function stat(){
   for (const k of ['notePerson(', 'noteCover(', 'finishUnitLight(', 'sampleFeet(', 'UL.M']) if (!W.includes(k)) out.push(F('error', 'lighting', `view/world.js no longer calls ${k}: people would take the light of what is behind them on the screen again.`, 'src/view/world.js'));
   if (!/UNITLIGHT = \{on: true/.test(U)) out.push(F('error', 'lighting', 'People lit as a whole is switched off (UNITLIGHT.on).', 'src/view/unitlight.js'));
   for (const [f, s] of [['src/boot.js', B], ['src/main.js', M]]) if (!/ch = fullHeight\(\)/.test(s)) out.push(F('error', 'ui', `${f} sizes its canvas without view/screenfit.js fullHeight(): an installed app's short window leaves a black band at the foot.`, f));
+  // (title-centre, 11 Dec, the user: the title off-centre on a cold launch) the canvas at the page's own width, never
+  // innerWidth, which is a zoomed-out view's on a cold launch of the installed app; and measured again while the start page shows
+  for (const [f, s] of [['src/boot.js', B], ['src/main.js', M]]) if (!/cw = fullWidth\(\)/.test(s) || !/screenKey\(\)/.test(s)) out.push(F('error', 'ui', `${f} sizes its canvas without view/screenfit.js fullWidth() or no longer measures again (screenKey): on a cold launch the start page's title sits off-centre, past the right edge.`, f));
   // iq-m5-123: the translucent status bar gives an installed app on iOS 26 a web view one status bar short at the foot
   // (WebKit bug 301108): a black band nothing can paint, and a canvas sized past the window cuts its buttons
   if (/apple-mobile-web-app-status-bar-style" content="black-translucent"/.test(I)) out.push(F('error', 'ui', 'index.html asks for the translucent status bar: on iOS 26 an installed app then ends a status bar short of the screen\'s foot (a black band). Use the opaque "black".', 'index.html'));
