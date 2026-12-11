@@ -13,7 +13,7 @@ import { the } from '../sim/words.js';
 import { GT } from '../sim/guildname.js';
 
 export const NIGHT = [21, 5];      // the night's hours on the realm's clock (B, the Founders' Table)
-/* iq-m5-399s (the user, 11 Dec: "it should be relation to whats happening in-game for real"): inside a dungeon or on an
+/* iq-m5-400 (the user, 11 Dec: "it should be relation to whats happening in-game for real"): inside a dungeon or on an
    epic journey, the lair; on the road out or back, the Waystone, by day (road) or by night (waynight), or the camp by it
    when the Company has camped for the night (camp; camped by day, the road); otherwise at the hall, by day (hall) or the
    wall walk by night (watch). Staying at a town or a site still shows the hall: it has no scene of its own yet. */

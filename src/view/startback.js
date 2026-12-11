@@ -1,4 +1,4 @@
-/* The real Company seen from behind on the start page (iq-m5-399s; the user, 11 Dec: the scene "should be relation to
+/* The real Company seen from behind on the start page (iq-m5-400; the user, 11 Dec: the scene "should be relation to
    whats happening in-game for real"): each hero by their calling's kit (sim/classes.js CLASS_INFO colour), their own
    hair and build (view/herolook.js lookOf, from the name; a save's summary from before names were kept falls back to the
    calling), and what the calling carries. Lit by a key light from one side (lx -1 left, 1 right): by day in full colour,

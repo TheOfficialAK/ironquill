@@ -1,4 +1,4 @@
-/* The start page's backdrop at the hall by night (iq-m5-399s; the user, 11 Dec, choosing it: "id like the wall walk"):
+/* The start page's backdrop at the hall by night (iq-m5-400; the user, 11 Dec, choosing it: "id like the wall walk"):
    the Watch on the Walls. The Company on the hall's wall walk, seen from behind, looking out over the moonlit realm: a
    low moon rising over the far range, stars, the near hills and a town's lights in the valley, the Unending far off once
    risen; the parapet's merlons in the hall's own taupe stone (view/starthall.js, the great hall's ramps), lit warm by the
@@ -6,7 +6,7 @@
    the guild's banner, its slits lit. Live: stars, the banner, the fire and its sparks, the town's lights, the Company
    breathing. The Company's feet stand clear of the save's card. Built a step at a time and cached. View only. */
 import { Buf, hex, mix, hash, fbm, bayer, dot, box, flame, halo, lightAt, pick, clamp, DARK, IRON, WOOD, masonry, courses, paintFlags, sky, stars, SW, SH } from './startbits.js';
-import { HALLS, SLATES, unending } from './starthall.js';
+import { HALLS, SLATES, unending, stageOf } from './starthall.js';
 import { realCompany } from './startback.js';
 import { cloth } from './bannerart.js';
 export const WATCH_LAYERS = ['base'];
@@ -15,10 +15,17 @@ const MX = [104, 128], MR = 12;                     // the moon, rising over the
 const BZ = [126, 174];                              // the brazier's bowl
 const TX = 9, TRAD = 10, TTOP = 122, TIP = 98;      // the hall's round tower at the left: its axis, radius, wall top, cone's tip
 const TOWN = [[30, 152], [33, 151], [36, 153], [28, 154], [40, 152], [96, 154], [99, 153], [70, 156]];
-const merlon = (x, y) => { if (y < MT || y >= MB) return y >= MB && y < WB; const u = ((x + 4) % 22 + 22) % 22; return u < 13; };
-const inTower = (x, y) => Math.abs(x + .5 - TX) < TRAD && y >= TTOP && y < WB;
+/* by the hall's stage (iq-m5-400, view/starthall.js stageOf): 0 the ruin's wall, some merlons fallen to stumps, the tower a
+   broken shell with no cone or banner, only the brazier kept; 1 whole, no banner yet; 2 as drawn first; 3 a gilt band round the
+   tower's cone besides its banner */
+const broke = (i, st) => st === 0 && hash(i, 7, 71) < .4;
+const merlonOf = st => (x, y) => { if (y < MT || y >= MB) return y >= MB && y < WB; const u = ((x + 4) % 22 + 22) % 22, i = Math.floor((x + 4)/22);
+  return u < 13 && (!broke(i, st) || y >= MT + 6 + Math.round(4*fbm(x*.4, i, 72, 2))); };
+const stumpTop = x => TTOP + 22 + Math.round(5*fbm(x*.35, 2, 73, 2));
+const inTowerOf = st => (x, y) => Math.abs(x + .5 - TX) < TRAD && y >= (st === 0 ? stumpTop(x) : TTOP) && y < WB;
 const inCone = (x, y) => y >= TIP && y < TTOP + 1 && Math.abs(x + .5 - TX) < (TRAD + 1.5)*(y - TIP)/(TTOP - TIP);
 export function* buildWatch(info){
+  const st = stageOf(info), merlon = merlonOf(st), inTower = inTowerOf(st);
   const B = new Buf(SW, SH), LT = [{x: BZ[0], y: BZ[1] - 6, r: 36, k: 1.3}, {x: 72, y: 330, r: 70, k: .28}, {x: MX[0], y: 60, r: 150, k: .32, cold: true}], light = (x, y) => lightAt(LT, x, y, 1);
   // the sky, the stars and the moon: a disc in steps with its maria, a stepped halo
   sky(B, 0, HZ + 2, ['#0c0a1c', '#121230', '#1b1d44', '#272b58', '#353c6c', '#46507e']); stars(B, HZ - 24, 90, 7);
@@ -55,11 +62,14 @@ export function* buildWatch(info){
   // the hall's round tower at the left: courses curving round it, the moon on its right flank, its slate cone and finial
   masonry(B, 0, TTOP, TX + TRAD + 1, WB + 6, (x, y) => inTower(x, y) || (y >= WB && y < WB + 6 && x < TX + TRAD - (y - WB)), (x, y) => y >= WB ? 'f' + Math.floor(x/7) : Math.floor((y - TTOP)/4) + ':' + Math.floor((x + (Math.floor((y - TTOP)/4) % 2)*3)/6),
     (x, y) => { const [w, c] = light(x, y), s = (x + .5 - TX)/TRAD; return [w*.6, c*(1 + .7*s)]; }, HALLS, {gain: 1.2});
-  masonry(B, 0, TIP, TX + TRAD + 3, TTOP + 1, inCone, (x, y) => Math.floor((y - TIP)/3) + ':' + Math.floor((x + (Math.floor((y - TIP)/3) % 2)*2)/3), (x, y) => { const [w, c] = light(x, y), s = (x + .5 - TX)/TRAD; return [w*.35, c*(1 + .7*s)]; }, SLATES, {gain: 1.2});
+  if (st === 0){ for (let x = 0; x < TX + TRAD; x++) B.set(x, stumpTop(x), [150, 164, 214]); }
+  else { masonry(B, 0, TIP, TX + TRAD + 3, TTOP + 1, inCone, (x, y) => Math.floor((y - TIP)/3) + ':' + Math.floor((x + (Math.floor((y - TIP)/3) % 2)*2)/3), (x, y) => { const [w, c] = light(x, y), s = (x + .5 - TX)/TRAD; return [w*.35, c*(1 + .7*s)]; }, SLATES, {gain: 1.2});
   for (let y = TIP; y < TTOP + 1; y++) for (let x = 0; x < TX + TRAD + 3; x++) if (inCone(x, y) && !inCone(x + 1, y)) B.set(x, y, [150, 164, 214]);      // the moon on the cone's edge
   B.set(TX, TIP - 1, hex('#e8c060')); B.set(TX, TIP - 2, hex('#e8c060')); B.set(TX - 1, TIP - 1, hex('#a07a30'));
+  if (st === 3) for (let x = 0; x <= TX + TRAD; x++){ B.set(x, TTOP, hex(x > TX ? '#e8c87a' : '#9a7a34')); if (inCone(x, TTOP - 1)) B.set(x, TTOP - 1, hex(x > TX ? '#b89048' : '#7a5a24')); }      // a gilt band round the cone's foot
   for (const sy of [128, 164]) for (let y = sy; y < sy + 5; y++) B.set(TX + 3, y, hex(y === sy ? '#ffe6a8' : '#f0a860'));      // the tower's slits, lit within
-  for (let y = TTOP; y < WB; y++) B.tint(TX + TRAD - 1, y, [150, 166, 220], .3);
+  }
+  for (let y = st === 0 ? stumpTop(TX + TRAD - 1) : TTOP; y < WB; y++) B.tint(TX + TRAD - 1, y, [150, 166, 220], .3);
   yield;
   // the brazier: an iron bowl on a tripod, its coals; its pool of shade on the walk
   const [bx, by] = BZ;
@@ -69,9 +79,9 @@ export function* buildWatch(info){
   for (let y = 194; y < 200; y++) for (let x = bx - 9; x <= bx + 9; x++) if (((x - bx)/9)**2 + ((y - 197)/2.6)**2 < 1) B.tint(x, y, DARK, .45);
   // the soft band behind the tagline
   for (let y = 92; y < 112; y++){ const a = .32*Math.sin((y - 92)/20*Math.PI); for (let x = 0; x < SW; x++) B.tint(x, y, [6, 6, 16], a); }
-  return watchFrom(info, {base: B.canvas()}, {});
+  return watchFrom(info, {base: B.canvas()}, {st});
 }
-export function watchFrom(info, L, data){
+export function watchFrom(info, L, data){ const st = data.st == null ? 2 : data.st;
   const ban = cloth(info.design || {div: 'plain', em: 'quill'}, info.cols || ['#1e2a5a', '#e8b04a'], 8, 18, 'hang');
   const people = realCompany(info, [46, 61, 76, 91], 195, () => ({lx: 1, night: true, rims: [{side: 1, col: '#ffb070', col2: '#8a4a36', below: 26}, {side: -1, col: '#9aaae0', col2: '#3a4270', below: 18}]}));
   return {id: 'watch', title: 'forge', tag: '#b4c4ee', band: [96, 210], parts: {L, data}, layers: [{c: L.base, live: 'all'}],
@@ -80,7 +90,7 @@ export function watchFrom(info, L, data){
       for (let k = 0; k < 6; k++){ const x = Math.floor(hash(k, 1, 99)*SW), y = Math.floor(hash(k, 2, 99)*118); dot(g, x, y, '#fffbe8', Math.max(0, Math.sin(t*1.7 + k*2.1))); }
       TOWN.forEach(([x, y], k) => { if (Math.sin(t*.7 + k*2.3) > .85) dot(g, x, y, '#5a3a40', .8); });
       // the banner on the tower, swaying a pixel down its fall
-      const bw = ban.width, bh = ban.height; for (let y = 0; y < bh; y++){ const off = Math.round(Math.sin(t*1.6 - y*.35)*.7*(y/bh)); g.drawImage(ban, 0, y, bw, 1, TX - 4 + off, 138 + y, bw, 1); }
+      const bw = ban.width, bh = ban.height; if (st >= 2) for (let y = 0; y < bh; y++){ const off = Math.round(Math.sin(t*1.6 - y*.35)*.7*(y/bh)); g.drawImage(ban, 0, y, bw, 1, TX - 4 + off, 138 + y, bw, 1); }
       // the fire, its glow and its sparks rising
       const [bx, by] = BZ; flame(g, bx - 3, by - 1, 7, 12, t + bx*.1, bx); flame(g, bx + 2, by - 1, 8, 16, t*1.1 + bx, bx + 1); flame(g, bx + 5, by - 1, 5, 9, t*.9, bx + 2);
       halo(g, bx, by - 6, 11, '255,150,70', .16 + .1*f);

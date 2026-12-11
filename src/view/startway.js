@@ -1,4 +1,4 @@
-/* The start page's backdrop on the road (iq-m5-399s; the user, 11 Dec, choosing it, and "it should be relation to whats
+/* The start page's backdrop on the road (iq-m5-400; the user, 11 Dec, choosing it, and "it should be relation to whats
    happening in-game for real"): the Waystone. The Company, seen from behind, walking down the road past a weathered
    standing stone and a signpost on a hilltop, an old oak framing the left; the valley below in strips of fields, a river,
    the guild's own great hall small on its rise as the game draws it (taupe stone, slate roof, copper louvres, round

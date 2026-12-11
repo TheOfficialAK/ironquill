@@ -45,7 +45,7 @@ export function openStart(reason, info){
 /* the save's summary (view/startinfo.js); a new backdrop crossfades in when the save's state calls for another */
 export function startInfo(info){
   if (!info) return; if (START.leftAt) info = Object.assign({}, info, {at: START.leftAt}); START.info = info; if (info.name) setGuildName(info.name);
-  const sid = SCENE_WAS[info.scene] || info.scene, want = MAKERS[sid] ? sid : 'hall', key = sceneKey(info, want);      // (a summary from before iq-m5-399s names the old backdrops)
+  const sid = SCENE_WAS[info.scene] || info.scene, want = MAKERS[sid] ? sid : 'hall', key = sceneKey(info, want);      // (a summary from before iq-m5-400 names the old backdrops)
   if ((START.sc && START.sc.key === key) || (START.pend && START.pend.key === key)) return;
   // a scene is built a few milliseconds a frame (BUILDERS) and kept once built (Cache Storage), so a launch after the
   // first paints it whole at once; the others are built and kept in the idle time after the game is in (warmScenes)
@@ -69,7 +69,7 @@ async function saveCached(key, id, parts){
     for (const q of await C.keys()) if (q.url.includes(`/__start/${id}/`) && !q.url.includes(ckey(key))) await C.delete(q);      // only the latest look of each scene is kept
     for (const n of SCENE_KINDS[id].layers){ const b = await new Promise(r => parts.L[n].toBlob(r, 'image/png')); if (b) await C.put(curl(key, id, n + '.png'), new Response(b, {headers: {'Content-Type': 'image/png'}})); }
     await C.put(curl(key, id, 'data.json'), new Response(JSON.stringify(parts.data), {headers: {'Content-Type': 'application/json'}})); } catch (e) {} }
-export const sceneKey = (info, id) => [id, info.stage | 0, (info.cols || []).join(), info.design ? info.design.div + info.design.em : '', id === 'night' || id === 'lair' ? (info.company || []).map(m => m.cls).join() : '', info.tower ? 'U' : ''].join('|');      // (the Unending drawn into the backdrops once risen, iq-m5-399s)
+export const sceneKey = (info, id) => [id, info.stage | 0, (info.cols || []).join(), info.design ? info.design.div + info.design.em : '', id === 'night' || id === 'lair' ? (info.company || []).map(m => m.cls).join() : '', info.tower ? 'U' : ''].join('|');      // (the Unending drawn into the backdrops once risen, iq-m5-400)
 /* a step's progress (0 to 1, never back) */
 export function startStep(id, p){ START.p[id] = Math.max(START.p[id] || 0, Math.min(1, p)); }
 export const startDone = id => startStep(id, 1);

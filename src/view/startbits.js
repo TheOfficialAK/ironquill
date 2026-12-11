@@ -1,4 +1,4 @@
-/* The start page's shared painting helpers for the scenes drawn from the real game (iq-m5-399s; the user, 11 Dec: "it
+/* The start page's shared painting helpers for the scenes drawn from the real game (iq-m5-400; the user, 11 Dec: "it
    should be relation to whats happening in-game for real" and "the paved path to the castle thingy is not realy how our
    guild hall looks"): ramps, dressed masonry in courses, flagstones, a banded sky, stars, and a canvas stamped into a Buf.
    View only. */
