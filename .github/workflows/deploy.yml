@@ -86,6 +86,8 @@ jobs:
           for i in $(seq 1 30); do curl -s -f -o /dev/null "http://localhost:$PORT/src/main.js" && exit 0; sleep 1; done
           echo "The game server did not start on port $PORT"; cat /tmp/http.log; exit 1
       - name: Run this shard of the full tier
+        env:
+          CHECKS_SLOW: '3'      # GitHub's runners run the checks about three times slower than the times they were set on (run 48725421994)
         run: |
           node .github/ci/shard.mjs --of="$SHARDS" --plan
           CHECKS="$(node .github/ci/shard.mjs --of="$SHARDS" --shard=${{ matrix.shard }})"
