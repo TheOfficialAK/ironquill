@@ -662,7 +662,7 @@ const STATES = [
   const LGM = await import(require('url').pathToFileURL(require('path').join(__dirname, 'police', 'language.mjs')).href);
   const b = await chromium.launch(); let problems = 0, tapWarnAll = 0; const missing = new Set();
   for (const [phone, w, h, dpr, , , short] of PHONES){ if (process.env.PHONE && !process.env.PHONE.split(',').includes(phone)) continue;      // PHONE=a,b: just those phones
-    const c = await b.newContext({viewport: {width: w, height: h - (short || 0)}, screen: {width: w, height: h}, deviceScaleFactor: dpr, hasTouch: true, isMobile: true}); const p = await c.newPage(); p.on('console', m => { if (/PROBE/.test(m.text())) console.log(m.text().slice(0, 4000)); });
+    const c = await b.newContext({viewport: {width: w, height: h - (short || 0)}, screen: {width: w, height: h}, deviceScaleFactor: dpr, hasTouch: true, isMobile: true}); const p = await c.newPage();
     if (short) await p.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'standalone', {get: () => true, configurable: true}); });      // (an app on the home screen)
     const errs = []; p.on('pageerror', e => errs.push(String(e)));
     await p.goto(`http://localhost:${process.env.PORT || 8765}/?dev=1`); await p.waitForTimeout(1500);
@@ -809,7 +809,7 @@ const STATES = [
           for (const z of TS.tapRects(q.hud.hits, Wc, Hc, u)){ const h = z.hit; if (h.x < 0 || h.y < 0 || h.x + h.w > Wc || h.y + h.h > Hc) continue;      // (a map's thing half off the screen: pan to it)
             const row = h.w >= .6*Wc, floor = row ? TS.TAP.row : TS.TAP.fail, cw = Math.round(z.w*u), ch = Math.round(z.h*u), m = Math.min(cw, ch);
             const what = (T.find(t => t.x >= h.x - 2 && t.x + t.w <= h.x + h.w + 2 && t.y >= h.y - 2 && t.y + t.h <= h.y + h.h + 2) || {}).str || (typeof h.tip === 'string' ? h.tip : '');
-            if (m < floor && !h.fig) console.log('PROBE-TAP', JSON.stringify({u, Wc, Hc, h: [h.x, h.y, h.w, h.h, h.tip], z: [z.x, z.y, z.w, z.h], near: q.hud.hits.filter(o => o !== h && (o.fn || o.act) && Math.abs(o.y - h.y) < 60 && o.x < h.x + h.w + 40), thumb: q.hud.thumb && q.hud.thumb(0), stripH: q.hud.stripH.map(o => [Math.round(o.x), Math.round(o.y), Math.round(o.w), Math.round(o.h), o.tip || String(o.fn).slice(0, 60), !!o.bg]), safeTop: q.dev && q.dev.safeTop, headerB: q.hud.headerB})); if (m < floor && !h.fig) tap.push({k: `${row ? 'row' : 'button'}|${String(what || h.tip || '').slice(0, 30).replace(/\d+/g, '#')}`, line: `a ${row ? 'list row' : 'button'} ${what ? '"' + String(what).slice(0, 30) + '" ' : ''}at ${Math.round(h.x)},${Math.round(h.y)} taps ${cw}x${ch} CSS px (under ${floor})`});
+            if (m < floor && !h.fig) tap.push({k: `${row ? 'row' : 'button'}|${String(what || h.tip || '').slice(0, 30).replace(/\d+/g, '#')}`, line: `a ${row ? 'list row' : 'button'} ${what ? '"' + String(what).slice(0, 30) + '" ' : ''}at ${Math.round(h.x)},${Math.round(h.y)} taps ${cw}x${ch} CSS px (under ${floor})`});
             else if (m < TS.TAP.min) tapWarn.push(m); } }
         // every button reached through the real tap path (iq-m5-324a, the user, 21 Nov: on one screen neither of two buttons
         // answered; iq-m5-323c's HIRE had a row's own hit in front of it): a tap at each button's middle, through
