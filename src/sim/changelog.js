@@ -4,6 +4,7 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-398', date: '11 Dec', lines: ['The title sits centred on the start page from the first moment, even on a phone just opened.']},
   {v: 'iq-m5-397', date: '11 Dec', lines: ['Your family\'s lodge stands in its own estate: an avenue of trees, flower beds and lawns.', 'The trophy hall is bigger and shows more, behind an iron door guarded in shifts day and night.', 'Raiders wear their guild\'s colours and heal in them; heroes no longer wait about at the gate.']},
   {v: 'iq-m5-396', date: '9 Dec', lines: ['Rival raiders fight with their own skills and fight plans; your defenders keep theirs.']},
   {v: 'iq-m5-395', date: '7 Dec', lines: ['Other guilds grow with their rank like yours; only shared deeds win their friendship.', 'Raiders fight as real heroes. Broken, the Ashen Cult throws one last great raid at the hall.']},
