@@ -36,6 +36,7 @@ if (!TIERS[tier]){ console.error(`No tier called ${tier}: smoke, touched, prefli
 const fullMode = tier === 'full' ? !has('quick') : has('long'), mode = {quick: !fullMode, full: fullMode, val: {}};
 const modeName = fullMode ? 'full' : 'quick', pick = val('checks', null) ? new Set(val('checks').split('|')) : null;
 const CACHE = path.join(ROOT, '.cache/checks.json');
+const SLOW = Math.max(1, +process.env.CHECKS_SLOW || 1);      // (the hard stop's budget stretched on a slower machine)
 const t0 = Date.now();
 
 /* the files the branch changes: since the merge base with --since, and the working tree's own changes */
@@ -81,7 +82,8 @@ const runOne = (w, job) => new Promise(res => { const onMsg = m => { if (m.type 
   const onExit = code => { w.off('message', onMsg); res({id: job.c.id, secs: 0, findings: [{sev: 'error', area: 'police', text: `The worker running this check stopped (exit ${code}): out of memory, or a crash.`, where: 'tools/police/worker.mjs'}], died: true}); };
   /* (24 Nov, the user: "stop that from happening") a hard stop: a check past twice its budget, or twice its own last time,
      is stuck or far too slow; its worker is killed and the check fails at once instead of holding the run for hours */
-  const cap = Math.max(2*budgetOf({check: job.c.id, layer: job.c.layer}, fullMode), 2*((cache[job.ck] && cache[job.ck].secs) || 0)), t0 = Date.now();
+  /* (11 Dec) CHECKS_SLOW: a slower machine's factor (GitHub's runners about three times this one's, run 48725421994) */
+  const cap = Math.max(2*budgetOf({check: job.c.id, layer: job.c.layer}, fullMode)*SLOW, 2*((cache[job.ck] && cache[job.ck].secs) || 0)), t0 = Date.now();
   const timer = setTimeout(() => { w.off('exit', onExit); w.off('message', onMsg); try { w.kill('SIGKILL'); } catch (e) {}
     res({id: job.c.id, secs: (Date.now() - t0)/1000, findings: [{sev: 'error', area: 'police', text: `The check was stopped after ${Math.round(cap/60)} minutes (twice its budget): stuck in a loop or far too slow. The worker running this check stopped (timeout).`, where: 'tools/checks.mjs'}], died: true}); }, cap*1000);
   w.on('message', m => { if (m.type === 'done' && m.id === job.c.id) clearTimeout(timer); }); w.once('exit', () => clearTimeout(timer));
