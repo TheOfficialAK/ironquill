@@ -9,6 +9,13 @@ import { sprawlFloor } from './sprawl.js';
 
 /* SEAL (iq-m5-057): a puzzle's barrier (sim/puzzles.js, sim/sprawl.js): shut until the puzzle is solved, forced or crossed */
 export const T = { VOID: 0, FLOOR: 1, WATER: 2, STAIRS: 3, GATE: 4, SEAL: 5 };
+/* the floor builder's version (the art pass of 11 Dec, the user: "stairs ... at least 2x2 ... like how you would really see a
+   stairs down", "rooms with stairs then would need to be larger, since they also usually contain the level boss"): from 2 the
+   way down is a stairwell two cells deep (its steps, then the drop into the dark) and the room that holds it, with the floor's
+   lieutenant, is grown to STAIR_ROOM where the rock round it allows. A contract keeps the version it was started with
+   (run.gen, saved in its options), so a floor already being played is laid as it was; a contract with none is version 1 */
+export const DUNGEON_GEN = 1;      // (2: the bigger dungeons of 11 Dec, held back until the parties play them right; iq-m5-401)
+export const STAIR_ROOM = {w: 12, h: 11};
 /* furniture: what blocks the way, what can be searched (and what it looks like afterwards), what gives light: the World
    Builder engine's catalogue (src/world/catalogue.js furn). A heap of rubble in a crypt (f_rubble_heap) blocks the way;
    loose stones elsewhere (f_rubble) are walked over. */
@@ -162,6 +169,26 @@ function connected(d){
   if (d.vault >= 0 && !d.gates.length) return false;
   return true;
 }
+/* a room grown a strip at a time (east, south, west, north in turn) towards size {w, h} (DUNGEON_GEN 2: the stairs' room). A
+   strip is taken only where every cell of it is rock or a corridor running into the room, and nothing beyond it or at its
+   ends is another room or a corridor running past: so no new doorway opens and no two rooms meet */
+function growRoom(rm, size, tiles, roomOf, W, H){
+  const free = (x, y) => x >= 3 && y >= 3 && x < W - 3 && y < H - 3, at = (x, y) => tiles[y*W + x];
+  const ok = side => { const cells = [];
+    if (side === 0 || side === 2){ const x = side === 0 ? rm.x + rm.w : rm.x - 1, ox = side === 0 ? x + 1 : x - 1; for (let y = rm.y - 1; y <= rm.y + rm.h; y++) cells.push([x, y, ox, y, y < rm.y || y >= rm.y + rm.h]); }
+    else { const y = side === 1 ? rm.y + rm.h : rm.y - 1, oy = side === 1 ? y + 1 : y - 1; for (let x = rm.x - 1; x <= rm.x + rm.w; x++) cells.push([x, y, x, oy, x < rm.x || x >= rm.x + rm.w]); }
+    for (const [x, y, ox, oy, end] of cells){ if (!free(x, y) || !free(ox, oy)) return null; const t = at(x, y), to = at(ox, oy), mine = roomOf[y*W + x] === -1;
+      if (t !== T.VOID && !(t === T.FLOOR && mine)) return null;      // rock, or a corridor (no room's cell)
+      if (end){ if (t !== T.VOID) return null; continue; }      // the strip's ends: rock, so nothing runs past its corners
+      if (to !== T.VOID && !(to === T.FLOOR && roomOf[oy*W + ox] === -1 && t === T.FLOOR)) return null; }      // beyond it: rock, or the corridor that runs into it
+    return cells.filter(c => !c[4]); };
+  for (let pass = 0; pass < 8 && (rm.w < size.w || rm.h < size.h); pass++){ let grew = false;
+    for (const side of [0, 1, 2, 3]){ if ((side % 2 === 0 ? rm.w >= size.w : rm.h >= size.h)) continue; const cells = ok(side); if (!cells) continue;
+      for (const [x, y] of cells){ tiles[y*W + x] = T.FLOOR; roomOf[y*W + x] = rm.id; }
+      if (side === 0) rm.w++; else if (side === 1) rm.h++; else if (side === 2){ rm.x--; rm.w++; } else { rm.y--; rm.h++; }
+      rm.cx = rm.x + rm.w/2; rm.cy = rm.y + rm.h/2; grew = true; }
+    if (!grew) break; }
+  return rm; }
 function buildFloor(seed, floor, opts, attempt){
   const r = rng(hashSeed(seed, 'floor', floor, attempt));
   const WD = widthsOf(opts), GR = WD.grand;      // corridors that fit the place, and a grand floor (iq-m5-126)
@@ -304,6 +331,7 @@ function buildFloor(seed, floor, opts, attempt){
     // (a contract's floor whose end still lets the way through it, or opens off the way with rooms beyond it, is laid
     // again: the end must be the floor's last room, iq-m5-142; past END_TRIES any floor will do, so one is always built)
     if (SPR && attempt < END_TRIES && !endLast(rooms, entrance, exit, vault, tiles, W, H)) return null;
+    if ((opts.gen || 1) >= 2 && !lastFloor) growRoom(rooms[exit], STAIR_ROOM, tiles, roomOf, W, H);      // (the stairs' room big enough for the stairwell and its lieutenant's fight)
 
   }
   // ---------------- room roles
@@ -325,7 +353,8 @@ function buildFloor(seed, floor, opts, attempt){
   let stairs = null;
   // (broad stairs in the grand places, iq-m5-126: as broad as the room allows)
   const SW = Math.max(2, Math.min(WD.stair, rooms[exit].w - 1));
-  if (!lastFloor){ const s = rooms[exit]; const sx = Math.floor(s.cx) - (SW >> 1), sy = Math.floor(s.cy) - 1; for (let k = 0; k < SW; k++) set(sx + k, sy, T.STAIRS); stairs = [sx + .5, sy + .5]; }
+  const SD = (opts.gen || 1) >= 2 && !TWR ? 2 : 1;      // (the stairwell's depth: its steps and the drop beyond, DUNGEON_GEN)
+  if (!lastFloor){ const s = rooms[exit]; const sx = Math.floor(s.cx) - (SW >> 1), sy = Math.floor(s.cy) - 1; for (let dy = 0; dy < SD; dy++) for (let k = 0; k < SW; k++) set(sx + k, sy + dy, T.STAIRS); stairs = [sx + .5, sy + .5]; }
 
   // ---------------- furnishing: each room type gets its own furniture, wall dressing and floor wear
   const props = [], deco = [], decals = [], traps = [], foes = [], loot = [];
@@ -502,7 +531,7 @@ function buildFloor(seed, floor, opts, attempt){
   for (const rm of rooms){
     const doors = doorsOf(rm);
     for (const [x, y] of doors){ reserved.add(key(x, y)); for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) if (inRoom(rm, x + dx, y + dy)) reserved.add(key(x + dx, y + dy)); }
-    if (stairs && rm.id === exit){ const [sx, sy] = [Math.floor(stairs[0]), Math.floor(stairs[1])]; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= SW; dx++) reserved.add(key(sx + dx, sy + dy)); }
+    if (stairs && rm.id === exit){ const [sx, sy] = [Math.floor(stairs[0]), Math.floor(stairs[1])]; for (let dy = -1; dy <= SD; dy++) for (let dx = -1; dx <= SW; dx++) reserved.add(key(sx + dx, sy + dy)); }
     const cx = Math.floor(rm.cx), cy = Math.floor(rm.cy), N = rm.y, Wc = rm.x, E = rm.x + rm.w - 1, S2 = rm.y + rm.h - 1;
     if (rm.type === 'entrance') for (let dy = -2; dy <= 1; dy++) for (let dx = -2; dx <= 1; dx++) reserved.add(key(cx + dx, cy + dy));   // where the party arrives
     const corners = [[Wc, N], [E, N], [Wc, S2], [E, S2]];
@@ -549,7 +578,14 @@ function buildFloor(seed, floor, opts, attempt){
         wall(rm, [['ibanner', 2], ['itorch', 3], ['iswords', 1], ['chains', 1]], .4, .35);
         scatter(rm, [['d_straw', 4], ['d_stain', 1], ['d_bones', 1]], .2); break; }
       case 'shrine': {
-        for (const [dx, dy] of [[-1, 0], [0, 0]]){ const wx = cx + dx, wy = cy + dy + 1; if (at(wx, wy) === T.FLOOR && !reserved.has(key(wx, wy)) && inRoom(rm, wx, wy)){ set(wx, wy, T.WATER); occupied.add(key(wx, wy)); if (!roomOk(rm, doors)){ set(wx, wy, T.FLOOR); occupied.delete(key(wx, wy)); } } }
+        /* (DUNGEON_GEN 2, the user: "likewise for any ... flooded areas": the shrine's pool a basin two cells by two, whole
+           or not at all, never a lone wet tile; where it cannot be laid, the old two-cell pool; the art pass of 11 Dec) */
+        let basin = false;
+        if (SD > 1){ const B = [[-1, 1], [0, 1], [-1, 2], [0, 2]].map(([dx, dy]) => [cx + dx, cy + dy]);
+          if (B.every(([wx, wy]) => at(wx, wy) === T.FLOOR && !reserved.has(key(wx, wy)) && !occupied.has(key(wx, wy)) && inRoom(rm, wx, wy))){ for (const [wx, wy] of B){ set(wx, wy, T.WATER); occupied.add(key(wx, wy)); }
+            if (roomOk(rm, doors)) basin = true; else for (const [wx, wy] of B){ set(wx, wy, T.FLOOR); occupied.delete(key(wx, wy)); } } }
+        if (!basin) for (const [dx, dy] of [[-1, 0], [0, 0]]){ const wx = cx + dx, wy = cy + dy + 1; if (at(wx, wy) === T.FLOOR && !reserved.has(key(wx, wy)) && inRoom(rm, wx, wy)){ set(wx, wy, T.WATER); occupied.add(key(wx, wy)); if (!roomOk(rm, doors)){ set(wx, wy, T.FLOOR); occupied.delete(key(wx, wy)); } } }
+        if (!basin && SD > 1){ const P2 = [[cx - 1, cy + 1], [cx, cy + 1]]; if (P2.filter(([wx, wy]) => at(wx, wy) === T.WATER).length === 1) for (const [wx, wy] of P2) if (at(wx, wy) === T.WATER){ set(wx, wy, T.FLOOR); occupied.delete(key(wx, wy)); } }      // (and never half of it: a lone wet tile is taken up again)
         const ax = cx; bigPut(rm, doors, 'f_altar', ax - 1, N, 'altar2', (opts.where && (opts.where.set === 'cult' || opts.where.terrain === 'ash')) ? 8 : 0, 0) || tryPut(rm, doors, 'f_altar', ax, N);      // a long altar (R1-B)
         tryPut(rm, doors, 'f_candelabra', ax - 2, N); tryPut(rm, doors, 'f_candelabra', ax + 2, N);
         tryPut(rm, doors, 'statue', Wc, S2) || putAny(rm, doors, 'statue', 0);
@@ -613,7 +649,18 @@ function buildFloor(seed, floor, opts, attempt){
   // traps in corridor cells (never under what stands there)
   const corridor = []; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (tiles[y*W + x] === T.FLOOR && roomOf[y*W + x] < 0 && !(GR && occ[y*W + x])) corridor.push([x, y]);
   r.shuffle(corridor);
-  for (let k = 0; k < Math.min(corridor.length, 2 + floor); k++){ const [x, y] = corridor[k]; traps.push({type: 'spikes', x: x + .5, y: y + .5, seen: false, sprung: 0}); }
+  /* (DUNGEON_GEN 2, the user: "likewise for any floor traps": a trap is laid right across its passage, one plate a cell over
+     its width (three at most), so it fills the way and is not a single tile beside an open one; the plates are one trap,
+     sim/run.js; the art pass of 11 Dec) */
+  const corr = (x, y) => at(x, y) === T.FLOOR && roomOf[y*W + x] < 0, trapped = new Set();
+  for (let k = 0; k < Math.min(corridor.length, 2 + floor); k++){ const [x, y] = corridor[k];
+    if (SD < 2){ traps.push({type: 'spikes', x: x + .5, y: y + .5, seen: false, sprung: 0}); continue; }
+    if (trapped.has(key(x, y))) continue;      // (a plate of a trap already laid across this cell)
+    const reach = (dx, dy) => { let n = 0; while (n < 6 && corr(x + dx*(n + 1), y + dy*(n + 1))) n++; return n; };
+    const across = reach(1, 0) + reach(-1, 0) <= reach(0, 1) + reach(0, -1) ? [1, 0] : [0, 1];      // the narrow way is across the passage
+    const cells = [[x, y]]; for (const sg of [1, -1]) for (let n = 1; n <= 2 && cells.length < 3 && corr(x + across[0]*sg*n, y + across[1]*sg*n) && !trapped.has(key(x + across[0]*sg*n, y + across[1]*sg*n)); n++) cells.push([x + across[0]*sg*n, y + across[1]*sg*n]);
+    for (const [cx, cy] of cells) trapped.add(key(cx, cy));
+    cells.forEach(([cx, cy], j) => traps.push(Object.assign({type: 'spikes', x: cx + .5, y: cy + .5, seen: false, sprung: 0}, cells.length > 1 ? {grp: k, lead: j === 0} : {}))); }
 
   const freeCell = (rm, m) => anyCell(rm, m);
   // enemies by difficulty budget
@@ -636,7 +683,7 @@ function buildFloor(seed, floor, opts, attempt){
     if (rm.type === 'stairs' && !lastFloor){ let p = anyCell(rm, 1) || anyCell(rm, 0);
       if (!p) for (let y = rm.y; y < rm.y + rm.h && !p; y++) for (let x = rm.x; x < rm.x + rm.w; x++) if (at(x, y) === T.FLOOR && !occupied.has(key(x, y))){ p = [x, y]; break; }
       if (p){ occupied.add(key(p[0], p[1])); foes.push({kind: (opts.lts && opts.lts[floor]) || (floor === 0 ? 'gravecaller' : 'sentinel'), x: p[0] + .5, y: p[1] + .5, room: rm.id, lt: true}); }
-      const q = anyCell(rm, 0); if (q){ occupied.add(key(q[0], q[1])); foes.push({kind: 'skel', x: q[0] + .5, y: q[1] + .5, room: rm.id}); } }
+      for (let k = 0; k < (SD > 1 ? 2 : 1); k++){ const q = anyCell(rm, 0); if (q){ occupied.add(key(q[0], q[1])); foes.push({kind: 'skel', x: q[0] + .5, y: q[1] + .5, room: rm.id}); } } }      // (two at its side in the grown room, DUNGEON_GEN 2, the user: "fill it with more monsters if necessary")
     if (rm.type === 'boss'){
       foes.push({kind: opts.final || 'boss', x: rm.cx, y: rm.cy, room: rm.id, boss: true});
       for (const [dx, dy] of [[-2, 1], [2, 1], [0, 2.5]]) foes.push({kind: 'skel', x: rm.cx + dx, y: rm.cy + dy, room: rm.id});
@@ -655,7 +702,7 @@ function buildFloor(seed, floor, opts, attempt){
   const done = () => { const block = new Uint8Array(W*H); joinCases();
     for (const p of props) if (p.solid) block[Math.floor(p.y)*W + Math.floor(p.x)] = 1;
     props.forEach((p, i) => p.id = i);
-    return Object.assign({ seed, floor, W, H, tiles, roomOf, block, rooms, entrance, exit, vault, gates, stairs, props, deco, decals, traps, foes, loot, lastFloor, edges: edgeList,
+    return Object.assign({ seed, floor, W, H, tiles, roomOf, block, rooms, entrance, exit, vault, gates, stairs, props, deco, decals, traps, foes, loot, lastFloor, edges: edgeList, ...(SD > 1 && stairs ? {stairsD: SD} : {}),
       start: [rooms[entrance].cx, rooms[entrance].cy] }, GR ? {grand: GR, elev, widths: WD, stairsW: SW} : WD.way > 2 ? {widths: WD} : {}); };
   /* bookcases standing in a line laid as long cases of 4, 3 and 2 (R1-B, U9): each case's cells stay as they were, solid and
      searched where they were; the first carries the long case (p.big), the rest are drawn under it (p.part) */

@@ -1,7 +1,8 @@
 /* The live isometric view of a run. Reads the simulation, never changes it. */
 import { phoenixFx } from './phoenixfx.js';      // the Phoenix Ember (iq-m5-353)
 import { USE_POSE } from '../sim/itemuse.js';      // the pose of a thing used (iq-m5-333)
-import { drawMarks, shakeNow, kickShake } from './stature.js';      // grander casts: the floor's dimming and scars, the small shake (GR, iq-m5-308)
+import { drawMarks, shakeNow, kickShake } from './stature.js';
+import { grandFrame, drawGrandFloor, drawGrandGlow } from './grandfx.js';      // the great casts' room, marks and their glow (view/grandfx.js)      // grander casts: the floor's dimming and scars, the small shake (GR, iq-m5-308)
 import { squiresFor } from './squireview.js';
 import { grandHere, campFollowers, followerSays } from './grandcamp.js';
 import { drawKit } from './epickit.js';
@@ -63,12 +64,14 @@ import { drawWallPiece, pieceFlame } from './walldeco.js';
 import { WALLART, wallBlock, wallStyle, caveRock, wallFloor } from './wallart.js';
 import { ringOf, ringSectors } from './towerring.js';      // the Unending's round hall walled round (R10)      // dungeon walls built, not painted (iq-m5-142)
 import { decalsOf, propsOf, DUNDRESS } from './dundress.js';
+import { softPatch } from './softpatch.js';      // ground overlays never cut to their cell (the art pass of 11 Dec)
 import { CARPET, carpetsOf, paintCarpets, isCarpetDecal } from './carpet.js';      // carpets painted into the floor (iq-m5-320)      // a dungeon's rooms dressed by its kind, view only (iq-m5-195)      // dungeon walls built, not painted (iq-m5-142)
 import { drawMythicFx, drawMythic } from './mythicart.js';
 import { drawCampPieces, drawCampGlow, campLight } from './dungeoncamp.js';      // the camp inside a long dungeon (iq-m5-130)      // the mythic masters drawn by hand (iq-m5-077)
 import { drawAuraGround, drawAuraFront, drawShrine as drawLadShrine, drawStrongbox, drawScout, drawLadderFx } from './auraart.js';      // auras and the ladder's things (iq-m5-077)      // the Guild Quarter's wall pieces (iq-m5-073)
 import { boatBob } from './waterlap.js';
 import { drawCanvasWall, drawGuyRope, CANVAS_WK } from './canvaswall.js';      // tents' walls in canvas (R10)
+import { stillBegin, stillEnd, instrumentBrowser } from './stillframe.js';      // the still frame (iq-m5-401): painted once, and again only where it changed
 import { waitFrame, waitAlpha, waiting, waitPose, waitFacing, WAIT } from './waitfoes.js';      // waiting monsters: drawn by the party's own sight, idle at their posts (iq-m5-281)      // a town's boats afloat ride the water (iq-m5-209)
 /* the Company's name tags, stacked upward when heroes stand close so every name stays readable (front ones first); a
    hero's bar (l.bw, a dungeon's) is ground no other name is laid over, so in a huddle the names climb above every bar (VS1,
@@ -799,6 +802,9 @@ export class WorldView {
     const LITDBG = globalThis.__IQ_LIT;      // tools (tools/unitlight113.cjs): skip, a person left out; nounits, everyone; nomul, the light's multiply; nounit, people lit as before iq-m5-113; nopost, nothing drawn after the light; nobars, no health bars over heads; nofade, nothing in front of a person drawn faint (iq-m5-129: so the check finds the body's own pixels, not the bars or what is seen through)
     const SK = run.inFight ? shakeNow(now) : [0, 0], ox = Math.round(W/2 - this.cam[0] + LKO[0]) + SK[0], oy = Math.round(H*.47 - this.cam[1] + LKO[1]) + SK[1]; this.ox = ox; this.oy = oy;      // (the small shake moves the world only, view/stature.js)      // (tools: the screen's offset, tools/weathershots94.cjs)
     const S = (x, y) => { const [a, b] = this.iso(x, y); return [a + ox, b + oy]; };
+    // the still frame (iq-m5-401, view/stillframe.js): the scene under the light recorded, and painted again only where it changed while the camera stands;
+    // the guild hall only: a dungeon's camera follows the party (it barely stands) and the Unending's camp keeps too much moving, so both draw as before (measured 11 Dec)
+    const gReal = g, REC = run.warming || !run.still ? null : stillBegin(this, g, [ox, oy, W, H, d, ...this.iso(1, 0), ...this.iso(0, 1)]); if (REC) g = REC;
     const LK = floorLook(run, d), OPEN = !!(LK && LK.open); curD = d;
     // a dungeon's walls built stone by stone (view/wallart.js, iq-m5-142): its look by the setting or the site's kind and
     // country; a cave or a den's raw rock (view/cliffart.js); a barrow keeps its dry-stone
@@ -846,13 +852,22 @@ export class WorldView {
     const isSt = (c, r) => at(c, r) === TILE.STAIRS;
     const flight = (g, c, r, x, y) => { const L = isSt(c - 1, r), R = isSt(c + 1, r); if (!L && !R) return steps(g, x, y);
       const P = (u, v) => [x + (u - v)*16, y + (u + v)*8], quad = (a, b, cc, e, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.lineTo(...cc); g.lineTo(...e); g.closePath(); g.fill(); };
-      const N = 5; quad(P(0, 0), P(1, 0), P(1, 1), P(0, 1), 'rgba(4,3,6,.92)');      // the well, darkest at the back (iq-m5-352: one wide flight that reads at a glance)
+      /* a stairwell two rows deep (sim/dungeon.js DUNGEON_GEN 2, d.stairsD; the user: "1 of the stairs+fade down then the other is
+         just black, like how you would really see a stairs down"): the far row is the drop itself, plain dark with only its
+         coping and side walls; the near row's steps run on into it with no coping or wall shade between (the art pass of 11 Dec) */
+      const back = isSt(c, r + 1), deep = isSt(c, r - 1);
+      if (back){ quad(P(0, 0), P(1, 0), P(1, 1), P(0, 1), 'rgb(5,4,7)'); quad(P(0, .7), P(1, .7), P(1, 1), P(0, 1), 'rgba(16,13,15,.8)');      // the drop, a breath of the lowest step at its near edge
+        if (!deep) quad(P(0, -.06), P(1, -.06), P(1, .04), P(0, .04), 'rgb(92,84,74)');
+        if (!L) quad(P(-.04, -.06), P(.14, -.06), P(.14, 1), P(-.04, 1), 'rgb(58,50,46)');
+        if (!R) quad(P(.86, -.06), P(1.04, -.06), P(1.04, 1), P(.86, 1), 'rgb(124,112,98)'); return; }
+      const N = 5; quad(P(0, 0), P(1, 0), P(1, 1), P(0, 1), deep ? 'rgb(5,4,7)' : 'rgba(4,3,6,.92)');      // the well, darkest at the back (iq-m5-352: one wide flight that reads at a glance)
       for (let s = 1; s < N; s++){ const v0 = s/N, v1 = (s + 1)/N, k = s/N, sh = Math.round(48 + k*70), sh2 = Math.round(sh*.42);
         quad(P(0, v0), P(1, v0), P(1, v1 - .07), P(0, v1 - .07), `rgb(${sh},${sh - 6},${sh - 14})`);       // the tread, stone lighter towards the top
         quad(P(0, v1 - .07), P(1, v1 - .07), P(1, v1 - .03), P(0, v1 - .03), `rgb(${sh2},${sh2 - 3},${sh2 - 6})`);      // the riser below it, in shade
         quad(P(0, v0), P(1, v0), P(1, v0 + .03), P(0, v0 + .03), `rgba(222,210,184,${.35 + k*.5})`); }     // its lit nose
-      quad(P(0, 0), P(1, 0), P(1, .2), P(0, .2), 'rgba(0,0,0,.55)');                                        // the far wall's shade over the first steps
-      quad(P(0, -.06), P(1, -.06), P(1, .04), P(0, .04), 'rgb(92,84,74)');                                     // the stone surround: the far coping
+      if (deep) quad(P(0, 0), P(1, 0), P(1, .2), P(0, .2), 'rgba(0,0,0,.7)');      // (the steps going on down into the drop behind)
+      else { quad(P(0, 0), P(1, 0), P(1, .2), P(0, .2), 'rgba(0,0,0,.55)');                                  // the far wall's shade over the first steps
+      quad(P(0, -.06), P(1, -.06), P(1, .04), P(0, .04), 'rgb(92,84,74)'); }                                   // the stone surround: the far coping
       quad(P(0, .9), P(1, .9), P(1, 1), P(0, 1), 'rgb(176,164,142)');                                         // the near lip, worn stone
       quad(P(0, 1), P(1, 1), P(1, 1.04), P(0, 1.04), 'rgba(20,16,14,.6)');                                  // its edge's shadow
       if (!L) quad(P(-.04, -.06), P(.14, -.06), P(.14, 1), P(-.04, 1), 'rgb(58,50,46)');                    // the side wall at the left end, in shade
@@ -881,7 +896,7 @@ export class WorldView {
         for (const [c, r, x, y] of list){ if (!isFloor(c, r)) continue;
           if (!isFloor(c, r - 1) && !pitAt(c, r - 1)) for (let i = 0; i < 16; i++) g.fillRect(x + i, y + (i >> 1) + band, 1, 3);
           if (!isFloor(c - 1, r) && !pitAt(c - 1, r)) for (let i = 0; i < 16; i++) g.fillRect(x - i - 1, y + (i >> 1) + band, 1, 3); } }
-      for (const dc of decals){ const [x, y] = Sx(dc.c, dc.r); if (dc.type.charCodeAt(1) === 95 && dc.type[0] === 'g'){ const cv = groundArt(dc.type, dc.v); if (cv) g.drawImage(cv, x - 16, y); } else if (dc.type === 'd_ash') ashPatch(g, x, y, dc.c*7 + dc.r*13); else spr(g, dc.type, x, y); } };      // (d_ash: a soft soot patch, not the old black splat that read as a spider, iq-m5-116)      // g_*: ground painted by view/propart.js
+      for (const dc of decals){ const [x, y] = Sx(dc.c, dc.r); if (dc.type.charCodeAt(1) === 95 && dc.type[0] === 'g'){ const cv = groundArt(dc.type, dc.v); if (cv) g.drawImage(cv, x - 16, y); } else if (dc.type === 'd_ash') ashPatch(g, x, y, dc.c*7 + dc.r*13); else if (!softPatch(g, dc.type, x, y, dc.c*7 + dc.r*13)) spr(g, dc.type, x, y); } };      // (snow, earth, blood, puddles and mud as organic patches, never their cell's diamond: view/softpatch.js, the art pass of 11 Dec)      // (d_ash: a soft soot patch, not the old black splat that read as a spider, iq-m5-116)      // g_*: ground painted by view/propart.js
     // the floor is baked once into chunks and stamped each frame (a big city redraws only what moved): in the hall, the
     // towns and the cities with their low things on the ground; in dungeons and scenes too now the ground is painted
     // (view/ground.js): a chunk is baked again from its kept painted ground only as more of it is explored
@@ -990,7 +1005,7 @@ export class WorldView {
         g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); } }
     // marked ground: the warning fills up as the hit gets closer; ash keeps burning
     const ell = (cx, cy, r) => { const [x, y] = S(cx, cy); g.beginPath(); g.ellipse(x, y, r*22.6, r*11.3, 0, 0, 7); };
-    drawMarks(g, S, now);      // a grand cast's scar and the room dimming round it, on the floor under every figure and warning (view/stature.js, GR)
+    drawMarks(g, S, now); drawGrandFloor(g, S, now, !!run.inFight);      // a grand cast's scar and the room dimming round it, on the floor under every figure and warning (view/stature.js, GR)
     for (const z of run.zones){ drawDanger(g, z, S, now, run); towerDanger(g, z, S, now); }      // red and orange, filling before it strikes (view/foefx.js, iq-m5-098)
     // auras on the floor (iq-m5-077): each bearer stands in its own light
     for (const f of run.foes) if (f.aura && f.alive && foeOn(f)){ const [ax, ay] = S(lerp(f, 'x'), lerp(f, 'y')), fa = foeA(f); if (fa < 1){ g.save(); g.globalAlpha *= fa; } drawAuraGround(g, f, ax, ay, f.big || 1, now); if (fa < 1) g.restore(); }
@@ -1287,7 +1302,7 @@ export class WorldView {
     const open = (!!run.home || OPEN) && !run.raid, amb = (run.ambient || '').match(/\d+/g), dim = amb ? (+amb[0] + +amb[1] + +amb[2])/3 : 200;      // (under the open sky the day's own light, iq-m5-067)
     const fire = flick(now), soft = LIGHTCAST.on && LIGHTCAST.soft;
     if (!d._lid){ d._lid = ++LIGHT_ID; }
-    if (d._tallN !== d.props.length){ d._tallN = d.props.length; d._tall = new Set(d.props.filter(p => p.solid && stopsLight(p.type)).map(p => Math.floor(p.y)*d.W + Math.floor(p.x))); }
+    if (d._tallN !== d.props.length){ d._tallN = d.props.length; d._tall = new Set(d.props.filter(p => p.solid && !p.part && stopsLight(p.type)).map(p => Math.floor(p.y)*d.W + Math.floor(p.x))); }      // (never the cells under a low whole piece, a tomb or an altar: they stand knee-high, not a column's height; the art pass of 11 Dec)
     const blocked = (c, r) => (!isFloor(c, r) && !(d.chasm && d.chasm[r*d.W + c])) || d._tall.has(r*d.W + c);      // (light crosses a chasm, iq-m5-057)
     // a light shaped by what stops it: where it stands (tiles), where its pool centres on the screen, its reach (px, and
     // rBase before the flame's breath), colour, strength, the key it is baked under when it stays put, the size of its
@@ -1452,9 +1467,10 @@ export class WorldView {
     const drawBy = run.warming ? performance.now() + run.warming : Infinity; if (!run.warming) this.drawnTo = 0; let di = 0;
     // a person lit as a whole (view/unitlight.js, iq-m5-113): each one near a light, and whatever is drawn after them over
     // them, noted in order; after the scene they are drawn again into a mask in the light at their feet
-    const g0 = g, again = (q, f, FF) => { const nl = this.labels.length, nf = FLK ? FLK.cur.length : 0; g = q; this.ulCell = true; try { if (FF){ q.save(); q.globalAlpha *= .38; f(); q.restore(); } else f(); } finally { g = g0; this.ulCell = false; this.labels.length = nl; if (FLK) FLK.cur.length = nf; } };      /* (ulCell: drawn again for the mask without the contact shadow, which lies on the floor in the floor's light: laid in a person's cell, or erased by one in front, its soft rim mixed the floor's light into the body beside it, iq-m5-351) */
+    const g0 = g, again = (q, f, FF) => { const nl = this.labels.length, nf = FLK ? FLK.cur.length : 0, pg = g; g = q; this.ulCell = true; try { if (FF){ q.save(); q.globalAlpha *= .38; f(); q.restore(); } else f(); } finally { g = pg; this.ulCell = false; this.labels.length = nl; if (FLK) FLK.cur.length = nf; } };      /* (ulCell: drawn again for the mask without the contact shadow, which lies on the floor in the floor's light: laid in a person's cell, or erased by one in front, its soft rim mixed the floor's light into the body beside it, iq-m5-351) */
     for (const [k, f, box, m] of D){ if (di++ > (this.drawnTo || 0) && performance.now() > drawBy){ this.drawnTo = di; this.pending = true; break; } const FF = fadeFor(box, k); if (FF){ const FD = globalThis.__IQ_FADE; if (FD) FD.push({k, who: FF[5].name || FF[5].id, poi: !run.town || !!(FF[5].company || FF[5].id === run.follow), keys: Object.keys(FF[5]).filter(q => FF[5][q] === true || typeof FF[5][q] === 'string').slice(0, 12)}); g.save(); g.globalAlpha *= .38; f(); g.restore(); } else f();
       if (UL && (m || box && !box.many)){ if (m && m.li >= 0) notePerson(UL, q => again(q, f, FF), m); else { const ob = m ? m.ob || m.box : box; if (coversOne(UL, ob)) noteCover(UL, q => again(q, f, FF), ob); } } }
+    if (REC){ g = gReal; stillEnd(this, REC, gReal); }      // (the kept picture brought up to date and laid on the screen: the light and everything after it as before)
     const tM0 = performance.now(); if (UL) finishUnitLight(UL); { const PU = globalThis.__IQ_LIGHT; if (PU) PU.ul = (PU.ul || 0) + performance.now() - tM0; } this.litApart = UL ? UL.seq.filter(q => !q.cover).map(q => q.id) : [];      // (tools: who was lit as a whole this frame)
 
     // the people lit apart laid over the light, only over the part of the screen where they are (UL.R): there the smaller
@@ -1524,6 +1540,7 @@ export class WorldView {
         g.fillStyle = '#1d1a22'; g.beginPath(); g.arc(Math.round(x), Math.round(by), 3, 0, 7); g.fill(); g.fillStyle = '#5a5464'; g.fillRect(Math.round(x) - 1, Math.round(by) - 2, 1, 1);
         glow(g, x + 2, by - 3, 4, '255,190,90', .7 + .3*Math.sin(now*40)); }
       }
+    if (!run.home) grandFrame(g, now, !!run.inFight);      // a Legendary or Ascended cast turns the room toward its element, under the casts (view/grandfx.js)
     const LPOS = e => [lerp(e, 'x'), lerp(e, 'y')]; setLive(this.fx.filter(f => f.k === 'skillfx').length);
     for (const e of run.foes) if ((e.haze || e.pyre) && e.alive && foeOn(e)) phoenixState(g, e, S, run, now);      // the phoenix's Heat Haze and its pyre while they hold (iq-m5-355)
     drawAffixMarks(g, run, S, LPOS, now);      // bleeds, burns and chills lasting on foes (iq-m5-170)      // casts follow who they are on; several at once share the light (iq-m5-098)
@@ -1576,6 +1593,7 @@ export class WorldView {
         else if (f.k === 'ward'){ g.globalAlpha = 1 - k; g.strokeStyle = '#ffe08a'; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y - 12, 12 + k*6, 18 + k*6, 0, 0, 7); g.stroke(); g.globalAlpha = 1; }
         else if (f.k === 'taunt'){ g.strokeStyle = `rgba(255,214,120,${.8*(1 - k)})`; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y, 8 + k*30, (8 + k*30)*.5, 0, 0, 7); g.stroke(); } }
     }
+    drawGrandGlow(g, S, now, !!run.inFight);      // embers, glowing cracks and glints on the great casts' marks
     if (run.heroes && run.foes) drawLasting(g, run, S, now);      // zones, forms, spirit beasts, ice tombs and the like (view/skillfx.js)
     for (const z of run.zones || []) dangerRim(g, z, S, now, run);      // the warnings' rims again over every cast: a warning never under a skill (view/foefx.js, GR1)
     if (!run.home) fxGovern(g, !!run.inFight);      // the budget damped if a fight's frame still runs bright (view/fxbudget.js, iq-m5-122)
@@ -1586,7 +1604,9 @@ export class WorldView {
       const col = n.col ? n.col : n.skill ? '#8fd0ff' : n.roll ? (n.nat ? (n.ok ? '#ffd24a' : '#ff5a4a') : n.ok ? '#9af07a' : '#ff9a8a') : n.gold ? '#ffd24a' : n.heal ? '#9af07a' : n.team === 0 ? '#ff7a6a' : n.crit ? '#ffc24a' : n.blocked ? '#a8dcff' : '#fff0d6';
       const NL = numLook(n); this.labels.push({kind: n.roll ? 'roll' : 'text', x: x + n.dx, y: y - 44 - up, text: n.blocked && !n.wordOf ? 'BLOCK' : String(n.n), col, alpha: Math.max(0, a)*NL.a, hold: !!n.lvl, sc: NL.sc}); g.globalAlpha = 1; }      // (a big hit twice the size, a small one fainter: view/floatnums.js)
     // vignette (dungeons and raids)
-    if (!open){ const v = g.createRadialGradient(W/2, H*.47, Math.min(W, H)*.25, W/2, H*.47, Math.max(W, H)*.62); v.addColorStop(0, 'rgba(7,6,10,0)'); v.addColorStop(1, d.under ? 'rgba(22,18,17,.85)' : 'rgba(7,6,10,.85)');      /* (underground in a scene the dark is the rock's, never the page's black: iq-m5-122) */ g.fillStyle = v; g.fillRect(0, 0, W, H); }
+    if (!open){ const vk = W + 'x' + H + (d.under ? 'u' : ''), VG = this._vig || (this._vig = {}); let vc = VG.k === vk ? VG.cv : null;      /* (phone heat, iq-m5-401: the dark round the edges painted once per screen size into a kept picture, not shaded afresh every frame) */
+      if (!vc && typeof document !== 'undefined'){ vc = VG.cv || document.createElement('canvas'); vc.width = W; vc.height = H; const q = vc.getContext('2d'), v = q.createRadialGradient(W/2, H*.47, Math.min(W, H)*.25, W/2, H*.47, Math.max(W, H)*.62); v.addColorStop(0, 'rgba(7,6,10,0)'); v.addColorStop(1, d.under ? 'rgba(22,18,17,.85)' : 'rgba(7,6,10,.85)'); q.fillStyle = v; q.fillRect(0, 0, W, H); VG.k = vk; VG.cv = vc; }      /* (underground in a scene the dark is the rock's, never the page's black: iq-m5-122) */
+      if (vc) g.drawImage(vc, 0, 0); else { const v = g.createRadialGradient(W/2, H*.47, Math.min(W, H)*.25, W/2, H*.47, Math.max(W, H)*.62); v.addColorStop(0, 'rgba(7,6,10,0)'); v.addColorStop(1, d.under ? 'rgba(22,18,17,.85)' : 'rgba(7,6,10,.85)'); g.fillStyle = v; g.fillRect(0, 0, W, H); } }
     // speech is drawn later on the UI layer (drawLabels) so it stays readable however far out the camera sits
     // the hall: a name plate on every room
     for (const t of run.tags || []){ const [x, y] = S(t.x, t.y); this.labels.push({kind: 'tag', x, y: y - 30 - (t.lift || 0), id: t.id, text: t.name.toUpperCase(), tier: t.tier, max: t.max, busy: t.busy, tip: t.tip}); }

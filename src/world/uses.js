@@ -180,7 +180,7 @@ export const EXEMPT = {
   // R1's dungeon pieces whole: barriers worked through the puzzles' own staging, traps sprung by the sim, set pieces looked at
   ...Object.fromEntries(['gate2', 'gate3', 'gate4', 'gate5', 'gate6'].map(id => [id, 'a puzzle\'s gate: worked at through the puzzle\'s own staging, then walked through'])),
   trapspikes: 'a trap: stepped on unawares, never used', trapblade: 'a trap: stepped on unawares, never used', trapdarts: 'a trap: stepped on unawares, never used',
-  sarcophagus: 'a chest tomb: searched through the floor\'s own search, else looked at', altar2: 'a long altar: looked at, its cloth and candles', greatforge: 'a dungeon\'s cold great forge: looked at, long out',
+  coffin: 'a coffin: searched through the floor\'s own search, else looked at', sarcophagus: 'a chest tomb: searched through the floor\'s own search, else looked at', altar2: 'a long altar: looked at, its cloth and candles', greatforge: 'a dungeon\'s cold great forge: looked at, long out',
   statueplinth: 'a statue on its plinth: looked at', dais3: 'a master\'s throne: the master\'s, never the heroes\'', dais4: 'a master\'s throne: the master\'s, never the heroes\'',
   boneshelf2: 'the ossuary\'s shelves: looked at, the dead\'s', boneshelf3: 'the ossuary\'s shelves: looked at, the dead\'s', boneshelf4: 'the ossuary\'s shelves: looked at, the dead\'s', fallen: 'fallen masonry: walked round',
   // the north's dungeons' pieces (M6.8): what a dungeon's room keeps, looked at in passing

@@ -271,7 +271,7 @@ function buildHero(run, opts, p, gr){
 export function newRun(opts){
   const seed = opts.seed >>> 0;
   const run = {
-    seed, epic: opts.epic || null, epicKit: (opts.epic && opts.epic.kit) || null, grade: opts.grade || 8, floors: opts.floors || 3, floorIdx: 0, t: 0, tick: 0, big: opts.big || 0, grand: opts.grand || 0,
+    seed, epic: opts.epic || null, epicKit: (opts.epic && opts.epic.kit) || null, grade: opts.grade || 8, gen: opts.gen || 1, floors: opts.floors || 3, floorIdx: 0, t: 0, tick: 0, big: opts.big || 0, grand: opts.grand || 0,
     level: opts.level || 90, site: opts.site || null, finalBoss: opts.finalBoss || 'boss', lts: opts.lts || null, deathmarkOn: opts.deathmark !== false,
     best: opts.best || null, arena: false, xpLog: [], remember: opts.remember || 0, metMaster: !!opts.metMaster, doorPick: opts.door || null, doorAt: opts.doorAt != null ? opts.doorAt : null, tale: opts.tale || null, tenants: opts.tenants || null, story: opts.story || null, setDrop: opts.setDrop || null, region: opts.region || null, named: opts.named || null, namedGot: false, mwHeld: (opts.mwHeld || []).slice(), setNeed: opts.setNeed ? JSON.parse(JSON.stringify(opts.setNeed)) : null, setQuest: opts.setQuest || null, setGot: null,
     name: opts.name || 'Crypt of Ash', r: rng(hashSeed(seed, 'run')), br: rng(hashSeed(seed, 'banter')),
@@ -611,7 +611,7 @@ function enterFloor(run, idx){
   if (run.lad) ladderPre(run, idx, wxMods);      // the floor's condition and the weather it lays down (iq-m5-077)
   // how deep this floor counts for foes and bosses: a long dungeon is longer, not harder at the bottom than a 3-floor one
   run.depRaw = idx * Math.min(1, 2 / Math.max(1, run.floors - 1)); run.dep = run.depRaw*((GRADES[run.grade] || {}).depK || 1);      /* (Grade V's floors and their guardians a little softer, the master as it was: iq-m5-353, GRADES[5].depK) */
-  const d = run.d = generateFloor(run.seed, idx, Object.assign({floors: run.floors, grade: run.grade, final: run.finalBoss, lts: run.lts, sprawl: run.sprawl, where: run.where, weather: run.weather, pzAvoid: run.pzAvoid, big: run.big || 0, grand: run.grand || 0}, run.crowd ? {crowd: run.crowd} : {}));      /* (a floor laid for the head count, iq-m5-330b) */
+  const d = run.d = generateFloor(run.seed, idx, Object.assign({floors: run.floors, grade: run.grade, final: run.finalBoss, lts: run.lts, sprawl: run.sprawl, where: run.where, weather: run.weather, pzAvoid: run.pzAvoid, big: run.big || 0, grand: run.grand || 0, gen: run.gen}, run.crowd ? {crowd: run.crowd} : {}));      /* (a floor laid for the head count, iq-m5-330b) */
   run.skipWing = new Set(); run.wingDone = new Set();
   run.explored = new Uint8Array(d.W*d.H); run.visible = new Uint8Array(d.W*d.H);
   if (run.fortune === 'trap' && d.traps && d.traps.length) d.traps[0].seen = true;
@@ -3622,11 +3622,16 @@ function stepCore(run){
   run.shots = run.shots.filter(s => !s.done);
   // traps
   for (const tr of d.traps){
+    /* (a trap laid across a passage, sim/dungeon.js DUNGEON_GEN 2: its other plates follow the first, which is the one that
+       is spotted, stepped on and disarmed, from whichever of its cells is nearest; the art pass of 11 Dec) */
+    const lead = tr.grp == null ? null : tr.lead ? null : d.traps.find(q => q.lead && q.grp === tr.grp);
+    if (lead){ tr.seen = lead.seen; tr.disarmed = lead.disarmed; tr.sprung = lead.sprung; tr.tried = lead.tried; continue; }
+    const span = tr.lead ? d.traps.filter(q => q.grp === tr.grp) : null, near = (x, y) => span ? Math.min(...span.map(q => Math.hypot(q.x - x, q.y - y))) : Math.hypot(tr.x - x, tr.y - y);
     if (tr.disarmed) continue;
-    { const rg = tr.seen && !fighting && heroes.find(h => h.cls === 'rogue' && Math.hypot(tr.x - h.x, tr.y - h.y) < 1.4);      // a rogue disarms a trap she knows of, once past it (part B)
+    { const rg = tr.seen && !fighting && heroes.find(h => h.cls === 'rogue' && near(h.x, h.y) < 1.4);      // a rogue disarms a trap she knows of, once past it (part B)
       if (rg){ tr.disarmed = true; tr.sprung = 999; logLine(run, `${rg.name} kneels by the trap and disarms it.`); run.events.push({type: 'dust', x: tr.x, y: tr.y}); continue; } }
     for (const h of heroes){
-      const dd = Math.hypot(tr.x - h.x, tr.y - h.y);
+      const dd = near(h.x, h.y);
       if (!tr.seen && dd < 2.2*lightOf(run) && !(tr.tried = tr.tried || {})[h.id]){ tr.tried[h.id] = true;
         if (check(run, h, 'spot', null, 13 + run.floorIdx, (isScout(h) ? (h.cls === 'rogue' ? 4 : 3) : 0) + (torchLit(run) ? 2 : 0))){ tr.seen = true; say(run, h, 'trap'); note(run, 'trap_spotted', {who: h}); logLine(run, `${h.name} spots a spike trap and warns the others.`); ctx(run, 'trap', 2, 6); shareTrap(run); } }
       // a trap the party knows about is stepped round (or over, carefully) by everyone; it only catches someone the
@@ -4822,6 +4827,8 @@ function afterStep(run){ const S = run.scene, A = S.after; A.t += DT; nudgeStep(
   if (!H.length){ if (A.t - A.at > ENDING.come){ const h = down.slice().sort((a, b) => (b.id === A.cl) - (a.id === A.cl) || a.id - b.id)[0]; upFrom(run, h, null); } return; }
   // the rest: the nearest friend on their feet walks over and lifts each
   for (const h of down){ let a = run.heroes.find(q => q.helping === h.id && !q.downed);
+    const by = a && Math.hypot(a.x - h.x, a.y - h.y) > 1 ? H.find(q => !q.helping && q !== a && Math.hypot(q.x - h.x, q.y - h.y) <= 1) : null;
+    if (by){ a.helping = null; a = by; a.helping = h.id; a.nudge = null; }      /* (whoever already stands beside the fallen lifts them: a friend walking over was held off by the two standing at their side, iq-m5-401) */
     if (!a){ if (A.t < A.nextT) continue; a = H.filter(q => !q.helping).sort((p, q) => Math.hypot(p.x - h.x, p.y - h.y) - Math.hypot(q.x - h.x, q.y - h.y) || p.id - q.id)[0]; if (!a) continue; a.helping = h.id; a.nudge = null; A.nextT = A.t + ENDING.gap; if (run.br() < .5) bubble(run, a, run.br.pick(A.won ? END_SAY.winSay : END_SAY.helperSay), 2.2); }
     if (Math.hypot(a.x - h.x, a.y - h.y) > 1){ moveToward(run, a, h.x, h.y, CLASSES[a.cls].speed*WALK, {near: .8}); continue; }
     a.facing = (h.x - a.x - (h.y - a.y)) > 0 ? 1 : -1; a.anim.work = 'lift'; A.lift[h.id] = (A.lift[h.id] || 0) + DT;

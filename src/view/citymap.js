@@ -86,7 +86,7 @@ export const roundOf = P => !P || P.dyn ? null : P.kind === 'capital' ? ROUND.ca
    quarters, plots and yards the room they had) */
 /* a place grown past its kind's size (iq-m5-076b, the World Builder's standing rule: when buildings grow the place grows,
    so no place loses a work it was offered: Fenwick lost its gatehouse and craft hall to 076's roomier inn) */
-export const PLACE_SIZE = {fenwick: 88, town: 130, ashby: 93, gullhaven: 86, hrimgard: 148, coldwater: 85, saltmere: 232};      // (iq-m5-115: Greywater, Ashby, Gullhaven and Hrimgard grown round their bigger gathering places, so every work they were offered still fits; iq-m5-143: Coldwater, Fenwick and Saltmere a little more round their bigger shops, so every work and district building keeps to the core; Fenwick laid out afresh at 84, the size at which its bigger inn leaves every work room: tools/police/world.mjs keep76b, growth)      // (84 to 88, iq-m5-086: room round its shrine and its own buildings, and every work kept)
+export const PLACE_SIZE = {fenwick: 88, town: 130, ashby: 93, gullhaven: 86, hrimgard: 148, coldwater: 85, saltmere: 232, unfoot: 60};      // (iq-m5-115: Greywater, Ashby, Gullhaven and Hrimgard grown round their bigger gathering places, so every work they were offered still fits; iq-m5-143: Coldwater, Fenwick and Saltmere a little more round their bigger shops, so every work and district building keeps to the core; Fenwick laid out afresh at 84, the size at which its bigger inn leaves every work room: tools/police/world.mjs keep76b, growth)      // (84 to 88, iq-m5-086: room round its shrine and its own buildings, and every work kept)
 const SIZE = {capital: 352, port: 228, mining: 212, hold: 140, stilt: 110, town: 122, village: 78, camp: 48, fair: 48};
 /* the great cities (the user, 30 Oct: "the capital or larger cities can be larger than you'd think ... being expansive is
    good and creates a sense of awe when visiting"): Highmoor a metropolis of quarters, each reading differently (the old
@@ -266,9 +266,17 @@ export function buildCity(placeId, works){ const g = buildCitySteps(placeId, wor
    in one go, so the layout is the same to the byte. Yields the stage just done */
 /* the guilds whose pavilions stand at the Foot of the Unending (R10 U6): those with the best climbs first, then those in a
    climb in the waiting room, then the greatest guilds; each with its colours and emblem */
-export function footClimbers(g){ const R = g && g.realm, U = R && R.unending, L = ((R && R.rivals) || {}).list || []; if (!U) return [];
+const FC_MEMO = new WeakMap();      /* (read for every plot drawn, every frame: worked out once a game hour) */
+export function footClimbers(g){ if (!g || typeof g !== 'object') return []; const R0 = g.realm, key = ((g.clock || 0)/HOUR | 0) + ':' + ((((R0 || {}).rivals || {}).list || []).length), m = FC_MEMO.get(g); if (m && m.key === key) return m.v; const v = footClimbers0(g); FC_MEMO.set(g, {key, v}); return v; }
+function footClimbers0(g){ const R = g && g.realm, U = R && R.unending, L = ((R && R.rivals) || {}).list || []; if (!U) return [];
   const best = q => Math.max(0, ...['spire', 'roots'].map(w => (((U.records || {})[w] || {})['q' + q.id] || {}).floor || 0)), room = new Set((((R.together || {}).room) || []).filter(z => z.k === 'climb').flatMap(z => [z.host, z.partner, ...(z.guests || []).map(x => x.id)]));
-  return L.filter(q => q.alive && !q.cult && q.banner).sort((a, b) => best(b) - best(a) || room.has(b.id) - room.has(a.id) || (b.renown || 0) - (a.renown || 0) || a.id - b.id).slice(0, 3).map(q => ({id: q.id, name: q.name, cols: q.banner.cols, em: q.banner.charge || 'quill', tent: FOOT_TENTS[q.style] || 'pavilion'})); }
+  return L.filter(q => q.alive && !q.cult && q.banner).sort((a, b) => best(b) - best(a) || room.has(b.id) - room.has(a.id) || (b.renown || 0) - (a.renown || 0) || a.id - b.id).slice(0, UNEND_RIVALS).map(q => ({id: q.id, name: q.name, cols: q.banner.cols, em: q.banner.charge || 'quill', tent: FOOT_TENTS[q.style] || 'pavilion'})).map(liveryApart); }
+/* every guild at the Foot told apart by its cloth (the user's note of 11 Dec: two guilds in the very same colours side by
+   side): the guilds draw their colours from eight pairs, so a second guild of a pair flies it counterchanged (field and trim
+   swapped), a third its field with a plain cream trim; the first keeps its own. Read in order of standing, so the best keep theirs */
+function liveryApart(q, i, A){ const key = c => c.join('|'), n = A.slice(0, i).filter(o => key(o.cols0 || o.cols) === key(q.cols)).length; q.cols0 = q.cols;
+  if (n === 1) q.cols = [q.cols[1], q.cols[0]]; else if (n > 1) q.cols = [q.cols[0], '#f0ece0']; return q; }
+const UNEND_RIVALS = 14;      // (sim/unending.js UNEND.rivals: the guilds that may climb)
 /* each guild's pavilion by its ways (sim/rivalhall.js WAYS; view/propart.js): a raiders' longtent, a merchants' marquee, a builders' lodge-tent, the glory-seekers' great round pavilion */
 const FOOT_TENTS = {raider: 'raidtent', trader: 'tradetent', builder: 'buildtent', glory: 'pavilion'};
 export function* buildCitySteps(placeId, works){
@@ -392,7 +400,7 @@ export function* buildCitySteps(placeId, works){
   let outskirtsL = null;      // (the fen's and the Reach's working country laid round the town, iq-m5-209)
   const FEAST_RUN = {2: 'feasttable2', 3: 'feasttable3', 4: 'feasttable4', 5: 'feasttable5', 6: 'feasttable6', 7: 'feasttable7', 8: 'feasttable8'};      /* (a long table laid as one run of the tent's length) */
   const FOOT_TENT = {inn: [12, 7], temple: [10, 6], smithy: [7, 6]};      /* (the Foot's big tents: the guild's pavilion with a row of beds each side, R10) */
-  let campFoot = null;
+  let campFoot = null; const footPlots = [];      /* the Foot's guild plots: who, where, and the ground their people keep to (the art pass of 11 Dec) */
   if (camp) campLayout(); else yield* townLayout();
   yield 'layout';
 
@@ -928,6 +936,7 @@ export function* buildCitySteps(placeId, works){
   if (!P.dyn) noteGrowth(P.id, wkey, grow || null);
   return {grow, plan: metro, d, rooms, bld, objs, yards: yardsAll, cleared: PL.cleared, streets, street, wide, gate, square: market ? [market.x + market.w/2, market.y + market.h/2] : [W/2, H/2], explored: new Uint8Array(W*H), visible: new Uint8Array(W*H).fill(1), place: P, bridges: bridgesL, river,
     kind, market, round: roundInfo, horses, districts, walled: walled_, works: workSites, lamps: props.filter(p => p.street).concat(d.olights.filter(q => q.street)), snowy, fen, inner: [x0, camp ? 2 : y0, x1, y1], r3,
+    footPlots: footPlots.map(q => { const cells = []; for (let y = q.y - 1; y <= q.y + q.h; y++) for (let x = q.x - 1; x <= q.x + q.w; x++){ const i = at(x, y); if (i >= 0 && tiles[i] === T.FLOOR && !block[i]) cells.push([x + .5, y + .5]); } return {...q, cells}; }),
     outskirts: outskirtsL, coops: objs.filter(o => o.type === 'coop').map(o => [o.x + .5, o.y + .5]), kennels: objs.filter(o => o.type === 'kennel').map(o => [o.x + .5, o.y + 1.2])};
 
   /* ================================================================ a planned town (anything that is not a camp) */
@@ -1952,10 +1961,24 @@ export function* buildCitySteps(placeId, works){
      hospital with its cots, the tower smith at a field forge, the market and the climbs board, the other guilds' pavilions
      on plots of their own (U6 brings their people), a well, privies, stores, the horse line, wagons, lanterns along the
      tracks and fires between the tents */
-  function footTown(){ if (!campFoot) return; const F = campFoot;
+  function footTown(){ if (!campFoot) return; const F = campFoot, c0 = Math.floor(W/2);
     const g1 = F.spot(4, 3, true); if (g1) obj('delvemouth', g1.x, g1.y, 0);      // the Roots' stair-mouth, inside the palisade
     const gk = F.spot(10, 7, true); if (gk){ building(gk.x, gk.y, 10, 7, 'cook', {doors: 1, anySide: true}); footFurnish(gk.x, gk.y, 10, 7, 'cook'); }
-    for (let k = 0; k < 3; k++){ const gp = F.spot(6, 6, false); if (!gp) break; const pv = obj('pavilion', gp.x, gp.y, k % 4); if (!pv) continue; pv.climber = k; const bp = obj('bannerpole', gp.x + 4, gp.y + 4, 0) || put('f_standard', gp.x + 5, gp.y + 5); if (bp && bp.type === 'bannerpole') bp.climber = k; }      // the other guilds' plots, each in the colours of a guild that climbs the tower (view time, footClimbers; R10 U6)
+    /* the other guilds' plots (the user's pick, 11 Dec: every climbing guild a plot, by its standing in the climbs): the three
+       best a walled-round compound (their great tent in their own ways, two tents for their people, their banner, a fire,
+       a rack of arms and a harness on its stand, their stores), the next five a camp (the great tent, banner and fire),
+       the rest a tent and a banner. Which guild stands where is read at view time (footClimbers); a plot no guild holds
+       keeps its plain canvas, a free company's */
+    const TIER = [[0, 3, 10, 9], [3, 8, 7, 7], [8, UNEND_RIVALS, 3, 3]];
+    for (const [k0, k1, pw, ph] of TIER) for (let k = k0; k < k1; k++){ const gp = F.spot(pw, ph, k < 3); if (!gp) break; const x = gp.x, y = gp.y;
+      const tag = o => { if (o) o.climber = k; return o; }, face = (type, look, w) => faced(look, rotsToward(type, look, c0 - x - w/2, c0 - y - w/2, [0, 1, 2, 3])[0]);
+      const tent = (tx, ty, j) => { const o = tag(obj('tent', tx, ty, j % 2 ? 4 : 0)); if (o){ o.v0 = o.v; o.v = (o.v & 4) | 1; } return o; };
+      if (pw >= 7){ tag(obj('pavilion', x, y, face('pavilion', k % 2, 5))); tag(obj('bannerpole', x + 5, y + 5, 0)); put('campfire', x + (pw > 7 ? 2 : 6), y + (pw > 7 ? 7 : 1)); }
+      else { tent(x, y, k); tag(obj('bannerpole', x + 2, y + 2, 0)); }
+      if (pw > 7){ tent(x + 7, y, k); tent(x + 7, y + 3, k + 1); put('f_bench', x + 1, y + 7); put('f_bench', x + 3, y + 7);
+        obj('weaponrack', x + 6, y + 7, k % 4) || put('f_rack', x + 6, y + 7); obj('armourstand', x + 7, y + 7, k % 4); obj('cratestack', x + 8, y + 6, k % 3) || put('icrate', x + 8, y + 6);
+        for (let xx = x; xx < x + pw; xx += 2) if (xx !== x + 4) obj('fence', xx, y + ph - 1, 0); }
+      footPlots.push({k, x, y, w: pw, h: ph, tier: pw > 7 ? 0 : pw > 3 ? 1 : 2}); }
     const gw = F.spot(2, 2, true); if (gw) obj('well', gw.x, gw.y, 0);
     for (const [ax, ay] of [[3, 3], [W - 5, 3]]){ const i = at(ax, ay); if (!F.taken[i] && !street[i]){ obj('privy', ax, ay, 0); obj('privy', ax + 1, ay, 0); F.taken[i] = 1; } }      // privies in the back corners
     const gs = F.spot(4, 3, false); if (gs) for (let y = gs.y; y < gs.y + 3; y++) for (let x = gs.x; x < gs.x + 4; x++) put(((x + y) % 3) ? 'icrate' : 'f_barrels', x, y);      // the stores
@@ -1986,7 +2009,8 @@ export function* buildCitySteps(placeId, works){
       if (best) claim(best.x, best.y, w, h); return best; };
     const svcs = (P.services || []).concat(sigBuildings(P), P.blds || []);
     claim(market.x, market.y, market.w, market.h);
-    if (P.foot) campFoot = {spot, taken};
+    if (P.foot){ campFoot = {spot, taken, free, claim};      /* the Unending's own foot in the back corner, the camp built up against it (the user's pick, 11 Dec) */
+      if (obj('unendbase', 2, 2, 0)) claim(1, 1, 12, 12); }
     // the open grounds first
     if (svcs.includes('stage')){ const g0 = spot(8, 7, true); if (g0){ const S0 = {x: g0.x, y: g0.y, w: 8, h: 7}; fill(S0, FK.flag, true);
       for (let y = S0.y; y < S0.y + 3; y++) for (let x = S0.x + 1; x < S0.x + 7; x++) open(x, y, FK.plank, true);
@@ -2015,7 +2039,7 @@ export function* buildCitySteps(placeId, works){
     for (const sv of big){ const fw = P.foot && FOOT_TENT[sv], w = fw ? fw[0] : r.int(6, 8), h = fw ? fw[1] : r.int(5, 6), g0 = spot(w, h, true); if (!g0) continue; const B = building(g0.x, g0.y, w, h, sv, {doors: 1, anySide: true});
       if (B && P.foot) footFurnish(g0.x, g0.y, w, h, sv);
       if (B && (sv === 'inn' || sv === 'tavern')){ const o = B.doors[0]; put('f_cookfire', o[0] + o[2]*2 + (o[3] ? 2 : 0), o[1] + o[3]*2 + (o[2] ? 2 : 0)); }
-      if (B){ const o = B.doors[0]; put('f_standard', o[0] + o[2] + (o[3] ? 1 : 0), o[1] + o[3] + (o[2] ? 1 : 0)); } }
+      if (B){ const o = B.doors[0], sx = o[0] + o[2] + (o[3] ? 1 : 0), sy = o[1] + o[3] + (o[2] ? 1 : 0), own = P.foot && sv === 'inn' && obj('bannerpole', sx, sy, 0); if (own) own.guild = true; else put('f_standard', sx, sy); } }      // (at the Foot, the guild's own pavilion flies its banner, 11 Dec)
     const nT = Math.max(6, Math.min(16, Math.round((P.pop || 24)/3)));
     for (let t = 0; t < nT; t++){ const kd = P.foot ? t % 5 : 0;      // the Foot's sleepers (the user, 2 Dec): ridge tents in their own cloths, round bell tents on their guys, lean-tos, wagons lived in
       if (kd === 3){ const g0 = spot(2, 2, false); if (g0 && obj('tent', g0.x, g0.y, 4 + r.int(0, 3))) continue; }
@@ -2035,8 +2059,8 @@ export function* buildCitySteps(placeId, works){
     for (const x of [c + t0 - 2, c + t1 + 2]) nearPut('f_cityflag', x, H - 3, 0, null, 1);
     if (P.foot){      // the palisade round the Foot, its gate where the Ashgate road comes in (the south track), lanterns along the tracks
       const gate = x => x >= c + t0 && x <= c + t1;
-      for (let x = 1; x < W - 1; x++){ if (!gate(x)) obj('palisade', x, H - 2, 0); obj('palisade', x, 1, 0); }
-      for (let y = 2; y < H - 2; y++){ obj('palisade', 1, y, 4); obj('palisade', W - 2, y, 4); }
+      for (let x = 1; x < W - 1; x++){ if (!gate(x)) obj('palisade', x, H - 2, 0); if (x > 12) obj('palisade', x, 1, 0); }      // (run up to the tower's plinth at the back corner)
+      for (let y = 2; y < H - 2; y++){ if (y > 12) obj('palisade', 1, y, 4); obj('palisade', W - 2, y, 4); }
       for (const x of [c + t0 - 1, c + t1 + 1]){ obj('gatebrazier', x, H - 3, 0); obj('bannerpole', x, H - 4, 0); }
       for (let k = 4; k < Math.max(W, H) - 4; k += 6){ obj('lanternpost', c + t1 + 1, k, 0); obj('lanternpost', k, c + t1 + 1, 0); } }
     // the ground round about
@@ -2841,13 +2865,15 @@ export class CityMap {
     const day = Math.floor((g.clock || 0) / DAY), h = (a, b) => ((a * 2654435761 + b * 40503 + this.place.length*977) >>> 0) % 1000;
     const FC = this.P.foot ? new Set(footClimbers(g).map(c => c.id)) : null;      // (at the Foot of the Unending: the guilds whose pavilions stand there, R10 U6)
     const qs = E ? RV.list.filter(q => q.alive && E.guests.includes(q.id)) : FC ? RV.list.filter(q => FC.has(q.id)) : RV.list.filter(q => q.alive && !q.trip && h(day, q.id) < (this.P.kind === 'capital' ? 260 : this.P.kind === 'village' ? 60 : 140)).slice(0, this.P.kind === 'capital' ? 6 : 3);
+    if (FC){ const FL = footClimbers(g), out = [];      /* at the Foot: each guild's people at its own plot, three of the best guilds', two of the next, one of the rest (the art pass of 11 Dec) */
+      FL.forEach((c, k) => { const q = qs.find(o => o.id === c.id); if (q) for (const hh of (q.heroes || []).slice(0, k < 3 ? 3 : k < 8 ? 2 : 1)) if (hh.name) out.push({q, h: hh, plot: k}); }); return out.slice(0, 20); }
     const out = []; for (const q of qs) for (const hh of (q.heroes || []).slice(0, E ? 3 : 2)) if (hh.name) out.push({q, h: hh});
     return out.slice(0, E ? 14 : 8);
   }
   sync(g, away){
     const E = this.place === 'town' ? gathering(g) : null; this.event = E; this.g = g;
     const vis = this.visitors(g, E), want = new Set(vis.map(v => 'r_' + v.h.name));
-    for (const {q, h} of vis) if (!this.walkers.has('r_' + h.name)){ const [x, y] = this.L.gate; this.walkers.set('r_' + h.name, this.walker('r_' + h.name, h.name, null, x, y, {rival: q.name, cls: h.cls, banner: q.banner.cols, wait: Math.random()*2})); delete this.walkers.get('r_' + h.name).layers; }
+    for (const {q, h, plot} of vis){ if (!this.walkers.has('r_' + h.name)){ const [x, y] = this.L.gate; this.walkers.set('r_' + h.name, this.walker('r_' + h.name, h.name, null, x, y, {rival: q.name, cls: h.cls, banner: q.banner.cols, wait: Math.random()*2})); delete this.walkers.get('r_' + h.name).layers; } if (plot != null) this.walkers.get('r_' + h.name).plot = plot; }
     // a rival party leaving: gathered by the gate and out through it together while the town is looked at (iq-m5-194)
     { const by = new Map(); for (const [k, w] of this.walkers) if (k.startsWith('r_') && !want.has(k) && !w.leave){ if (w.away || w.outOfTown){ this.walkers.delete(k); continue; } const q = by.get(w.rival) || []; q.push(w); by.set(w.rival, q); }
       for (const [rv, ws] of by) if (!beginLeave(this, this.leaveA(), ws, {id: 'r:' + rv + ':' + ((g.clock || 0) | 0), who: rv})) for (const w of ws) this.walkers.delete(w.id);
@@ -2936,6 +2962,7 @@ export class CityMap {
       const Y = !a && !night && !shelter && bs.yard ? nearestB(bs.yard, w) : null, ys = Y && this.taskSpot(Y, w);
       if (ys){ ys.doing = (w.company ? 'nothing else wants doing just now, so ' : 'off duty, ') + ys.doing; w.next = ys; w.doing = `on the way to the training yard: ${w.company ? 'nothing else wants doing just now' : 'off duty'}`; return ys.at.slice(); }
       w.doing = null; return shelter ? this.near(taverns[0]) : this.near(rnd < .5 ? r0(bs.market) || r0(taverns) : null); }
+    if (w.rival && w.plot != null && this.L.footPlots && !shelter && rnd < .75){ const Q = this.L.footPlots.find(q => q.k === w.plot); if (Q && Q.cells.length) return Q.cells[Math.floor(Math.random()*Q.cells.length)].slice(); }      // a guild's people about their own plot at the Foot (11 Dec)
     if (w.rival){ if (shelter || night || evening || rnd < .4){ const B = r0(taverns); if (B && B.pub && (night || evening) && rnd < .7){ const st = this.seatIn(w, B); if (st){ w.sitFor = SIT_TUNE.eat; w.sitWork = Math.random() < .7 ? 'sipsit' : 'dicesit'; return st; } } return this.near(B); } return this.street(w.x, w.y, 30); }      // a rival party at a table of an evening (iq-m5-076)
     if (w.animal){ if (w.animal === 'horse') return [w.x + (Math.random() - .5)*1.2, w.y + (Math.random() - .5)*.6];
       if (w.animal === 'hen'){ if (w.homeAt){ const [hx, hy] = w.homeAt, a = Math.random()*Math.PI*2, rr = .8 + Math.random()*2.2, tx = hx + Math.cos(a)*rr, ty = hy + Math.sin(a)*rr, d = this.L.d, i = Math.floor(ty)*d.W + Math.floor(tx);

@@ -1,0 +1,200 @@
+/* THE STILL FRAME (iq-m5-401; the user, 11 Dec: "is there also an economical way that the phone just draws it once and then
+   doesnt keep redrawing? since i do feel my phone heating up whenever playing the game", and "its rarely not moving, so
+   i think more of once it draws it stops redrawing"). The scene below the light (the ground, the walls, the furniture,
+   the buildings, and the people among them) is painted once into a kept picture; after that, while the camera stands,
+   each frame paints again only where something changed: a person walking, a flame, a door. Everything else is copied
+   from the kept picture in one go.
+
+   How: the world view's drawing calls for that part of the frame go to a recorder instead of the screen. Every call that
+   puts paint down becomes one entry: what it draws, with every setting in force at that moment, and the box on the
+   screen it can touch. The entries are compared with the kept picture's: the same entry (same picture, same place, same
+   settings, the same entry before it) is already there; the boxes of the new and the gone are the patch to paint. The
+   patch is cleared and every entry that touches it is laid again, in order, clipped to it, so the picture is the same
+   pixel for pixel as painting the whole frame. When the camera moves the frame is drawn as before (nothing is kept);
+   when it stops, the picture is kept from the next frame. A view-only change: what is shown is unchanged. */
+export const STILL = globalThis.__IQ_STILLFRAME = {      /* (its own name: __IQ_STILL is the start page's list of baked layers for tools/startstill.cjs, and the start page pushed onto this, iq-m5-401) */
+  on: true, frame: 0, rec: null, maxDirty: .45, tile: 16,
+  n: {frames: 0, direct: 0, full: 0, part: 0, ops: 0, replayed: 0, dirty: 0, snaps: 0, bad: 0}};
+
+const IDS = new WeakMap(); let NEXT_ID = 1;
+const idOf = o => { let v = IDS.get(o); if (!v){ v = NEXT_ID++; IDS.set(o, v); } return v; };
+let VER = 0;
+/* a canvas's contents' version: every call that paints into it, and every resize, moves it on */
+const PAINTS = ['drawImage', 'fillRect', 'fill', 'stroke', 'fillText', 'strokeText', 'putImageData', 'clearRect', 'strokeRect', 'reset'];
+function touch(c){ if (!c) return; if (c.__rf === STILL.frame && STILL.rec) STILL.rec.snap(c); c.__v = ++VER; }
+export function instrument(ctxProto, canvasProtos){
+  if (!ctxProto || ctxProto.__still) return; ctxProto.__still = true;
+  for (const k of PAINTS){ const f = ctxProto[k]; if (typeof f !== 'function') continue; ctxProto[k] = function(...a){ touch(this.canvas); return f.apply(this, a); }; }
+  for (const P of canvasProtos || []){ if (!P || P.__still) continue; P.__still = true;
+    for (const k of ['width', 'height']){ const D = Object.getOwnPropertyDescriptor(P, k); if (!D || !D.set) continue;
+      Object.defineProperty(P, k, {configurable: true, enumerable: D.enumerable, get: D.get, set(v){ touch(this); D.set.call(this, v); }}); } } }
+export function instrumentBrowser(){
+  if (typeof CanvasRenderingContext2D !== 'undefined') instrument(CanvasRenderingContext2D.prototype, [typeof HTMLCanvasElement !== 'undefined' ? HTMLCanvasElement.prototype : null]);
+  if (typeof OffscreenCanvasRenderingContext2D !== 'undefined') instrument(OffscreenCanvasRenderingContext2D.prototype, [typeof OffscreenCanvas !== 'undefined' ? OffscreenCanvas.prototype : null]); }
+
+/* the hashes: two 32-bit mixes over numbers and strings */
+const F64 = new Float64Array(1), I32 = new Int32Array(F64.buffer);
+let A1 = 0, A2 = 0;
+const mixI = v => { A1 = Math.imul(A1 ^ v, 0x01000193); A2 = Math.imul((A2 + v) ^ (A2 >>> 15), 0x2c1b3c6d) ^ v; };
+const mixN = n => { if ((n | 0) === n) mixI(n); else { F64[0] = n; mixI(I32[0]); mixI(I32[1]); } };
+const mixS = s => { mixI(s.length + 7919); for (let i = 0; i < s.length; i++) mixI(s.charCodeAt(i)); };
+const STYLE_KEY = new WeakMap();
+function mixV(v){ if (typeof v === 'number') mixN(v); else if (typeof v === 'string') mixS(v); else if (typeof v === 'boolean') mixI(v ? 3 : 5); else if (v == null) mixI(11);
+  else if (Array.isArray(v)){ mixI(v.length + 13); for (const q of v) mixV(q); } else { const k = STYLE_KEY.get(v); if (k) mixS(k); else mixI(idOf(v) + 1e6); } }
+
+/* the settings in force: one object per change, never changed in place, so an entry keeps the ones it was drawn with */
+const PROPS = {globalAlpha: 1, globalCompositeOperation: 'source-over', fillStyle: '#000000', strokeStyle: '#000000', lineWidth: 1, lineCap: 'butt', lineJoin: 'miter', miterLimit: 10,
+  lineDashOffset: 0, font: '10px sans-serif', textAlign: 'start', textBaseline: 'alphabetic', direction: 'inherit', imageSmoothingEnabled: true, imageSmoothingQuality: 'low', filter: 'none',
+  shadowBlur: 0, shadowColor: 'rgba(0, 0, 0, 0)', shadowOffsetX: 0, shadowOffsetY: 0, letterSpacing: '0px', wordSpacing: '0px', fontKerning: 'auto', textRendering: 'auto', fontStretch: 'normal', fontVariantCaps: 'normal'};
+const PK = Object.keys(PROPS);
+const ID6 = [1, 0, 0, 1, 0, 0];
+const mul = (m, n) => [m[0]*n[0] + m[2]*n[1], m[1]*n[0] + m[3]*n[1], m[0]*n[2] + m[2]*n[3], m[1]*n[2] + m[3]*n[3], m[0]*n[4] + m[2]*n[5] + m[4], m[1]*n[4] + m[3]*n[5] + m[5]];
+const GLOBAL_OPS = new Set(['copy', 'source-in', 'source-out', 'destination-in', 'destination-atop']);      // (these touch the whole picture, not only where they paint)
+function stHash(st){ if (st._h) return st._h; const a1 = A1, a2 = A2; A1 = 0x811c9dc5; A2 = 0x9e3779b9;
+  for (const k of PK) mixV(st[k]); mixV(st.dash); for (const t of st.t) mixN(t); mixI(st.clips ? st.clips.length : 0); if (st.clips) for (const c of st.clips){ mixI(c.h1); mixI(c.h2); }
+  st._h = [A1, A2]; A1 = a1; A2 = a2; return st._h; }
+
+/* the recorder: a stand-in for the screen's context, with the same calls and settings */
+class Recorder {
+  constructor(real){ this.real = real; this.canvas = real.canvas; this.ops = []; this.stack = []; this.path = []; this.pb = null; this.ph = [0, 0]; this.refs = new Map(); this.bad = 0; this._ = null;
+    const st = {t: ID6, dash: [], clips: null}; for (const k of PK){ const v = real[k]; st[k] = v === undefined ? PROPS[k] : v; }
+    try { const m = real.getTransform(); st.t = [m.a, m.b, m.c, m.d, m.e, m.f]; } catch (e){}
+    try { st.dash = real.getLineDash().slice(); } catch (e){}
+    this.st = st; this.st0 = st; }
+  _set(k, v){ if (this.st[k] === v) return; const s = Object.assign({}, this.st); s._h = null; s[k] = v; this.st = s; }
+  save(){ this.stack.push(this.st); }
+  restore(){ if (this.stack.length) this.st = this.stack.pop(); }
+  reset(){ this.stack.length = 0; this.st = Object.assign({}, this.st0, {t: ID6, dash: [], clips: null, _h: null}); for (const k of PK) this.st[k] = PROPS[k]; this.beginPath(); this._paint('clearRect', [0, 0, this.canvas.width, this.canvas.height], null, ID6); }
+  // transforms
+  setTransform(a, b, c, d, e, f){ this._set('t', a === undefined ? ID6 : typeof a === 'object' ? [a.a ?? a.m11 ?? 1, a.b ?? a.m12 ?? 0, a.c ?? a.m21 ?? 0, a.d ?? a.m22 ?? 1, a.e ?? a.m41 ?? 0, a.f ?? a.m42 ?? 0] : [a, b, c, d, e, f]); }
+  resetTransform(){ this._set('t', ID6); }
+  transform(a, b, c, d, e, f){ this._set('t', mul(this.st.t, [a, b, c, d, e, f])); }
+  translate(x, y){ if (x || y) this._set('t', mul(this.st.t, [1, 0, 0, 1, x, y])); }
+  scale(x, y){ if (x !== 1 || y !== 1) this._set('t', mul(this.st.t, [x, 0, 0, y, 0, 0])); }
+  rotate(r){ if (r){ const c = Math.cos(r), s = Math.sin(r); this._set('t', mul(this.st.t, [c, s, -s, c, 0, 0])); } }
+  getTransform(){ const t = this.st.t; return typeof DOMMatrix !== 'undefined' ? new DOMMatrix(t.slice()) : {a: t[0], b: t[1], c: t[2], d: t[3], e: t[4], f: t[5]}; }
+  setLineDash(a){ this._set('dash', Array.from(a || [])); }
+  getLineDash(){ return this.st.dash.slice(); }
+  // the path, each step kept with the transform it was made in
+  _pt(x, y, r){ const t = this.st.t, X = t[0]*x + t[2]*y + t[4], Y = t[1]*x + t[3]*y + t[5]; let b = this.pb; if (!b) b = this.pb = [Infinity, Infinity, -Infinity, -Infinity];
+    if (r){ const k = r*(Math.abs(t[0]) + Math.abs(t[1]) + Math.abs(t[2]) + Math.abs(t[3])); if (X - k < b[0]) b[0] = X - k; if (Y - k < b[1]) b[1] = Y - k; if (X + k > b[2]) b[2] = X + k; if (Y + k > b[3]) b[3] = Y + k; }
+    else { if (X < b[0]) b[0] = X; if (Y < b[1]) b[1] = Y; if (X > b[2]) b[2] = X; if (Y > b[3]) b[3] = Y; } }
+  _p(k, a){ this.path.push([k, a, this.st.t]); const a1 = A1, a2 = A2; A1 = this.ph[0]; A2 = this.ph[1]; mixS(k); for (const v of a) mixV(v); for (const v of this.st.t) mixN(v); this.ph = [A1, A2]; A1 = a1; A2 = a2; }
+  beginPath(){ this.path = []; this.pb = null; this.ph = [0, 0]; }
+  moveTo(x, y){ this._p('moveTo', [x, y]); this._pt(x, y); }
+  lineTo(x, y){ this._p('lineTo', [x, y]); this._pt(x, y); }
+  closePath(){ this._p('closePath', []); }
+  rect(x, y, w, h){ this._p('rect', [x, y, w, h]); this._pt(x, y); this._pt(x + w, y); this._pt(x, y + h); this._pt(x + w, y + h); }
+  roundRect(x, y, w, h, r){ this._p('roundRect', [x, y, w, h, r]); this._pt(x, y); this._pt(x + w, y); this._pt(x, y + h); this._pt(x + w, y + h); }
+  arc(x, y, r, a0, a1, ccw){ this._p('arc', [x, y, r, a0, a1, !!ccw]); this._pt(x, y, Math.abs(r)); }
+  ellipse(x, y, rx, ry, rot, a0, a1, ccw){ this._p('ellipse', [x, y, rx, ry, rot, a0, a1, !!ccw]); this._pt(x, y, Math.max(Math.abs(rx), Math.abs(ry))); }
+  arcTo(x1, y1, x2, y2, r){ this._p('arcTo', [x1, y1, x2, y2, r]); this._pt(x1, y1, Math.abs(r)); this._pt(x2, y2, Math.abs(r)); }
+  quadraticCurveTo(cx, cy, x, y){ this._p('quadraticCurveTo', [cx, cy, x, y]); this._pt(cx, cy); this._pt(x, y); }
+  bezierCurveTo(a, b, c, d, x, y){ this._p('bezierCurveTo', [a, b, c, d, x, y]); this._pt(a, b); this._pt(c, d); this._pt(x, y); }
+  clip(a, b){ const P = a && typeof a === 'object' ? a : null, rule = P ? b : a, c = {path: P ? null : this.path.slice(), p2: P, rule: rule || 'nonzero', bb: P ? null : this.pb && this.pb.slice()};
+    const a1 = A1, a2 = A2; A1 = this.ph[0] ^ 0x51ed; A2 = this.ph[1]; mixS(c.rule); if (P) mixI(idOf(P)); c.h1 = A1; c.h2 = A2; A1 = a1; A2 = a2;
+    this._set('clips', (this.st.clips || []).concat([c])); }
+  isPointInPath(){ this.bad++; return false; }
+  isPointInStroke(){ this.bad++; return false; }
+  // what is made, not painted: made on a scratch context, each given a key by what it is
+  _scr(){ if (!this._s){ const c = typeof document !== 'undefined' ? document.createElement('canvas') : null; this._s = c ? c.getContext('2d') : this.real; } return this._s; }
+  createLinearGradient(...a){ return grad(this._scr().createLinearGradient(...a), 'lg' + a.join(',')); }
+  createRadialGradient(...a){ return grad(this._scr().createRadialGradient(...a), 'rg' + a.join(',')); }
+  createConicGradient(...a){ return grad(this._scr().createConicGradient(...a), 'cg' + a.join(',')); }
+  createPattern(img, rep){ const p = this._scr().createPattern(img, rep); if (p){ STYLE_KEY.set(p, 'pt' + imgKey(img) + rep); const st = p.setTransform; if (st) p.setTransform = function(m){ STYLE_KEY.set(this, STYLE_KEY.get(this) + '|' + (m ? [m.a, m.b, m.c, m.d, m.e, m.f].join(',') : '')); return st.call(this, m); }; } return p; }
+  createImageData(...a){ return this._scr().createImageData(...a); }
+  getImageData(...a){ this.bad++; return this.real.getImageData(...a); }
+  measureText(s){ const q = this._scr(); q.font = this.st.font; return q.measureText(s); }
+  // what paints
+  drawImage(img, ...a){ if (!img) return; const t = this.st.t; let x, y, w, h; if (a.length >= 8){ x = a[4]; y = a[5]; w = a[6]; h = a[7]; } else if (a.length >= 4){ x = a[0]; y = a[1]; w = a[2]; h = a[3]; } else { x = a[0]; y = a[1]; w = img.width; h = img.height; }
+    this._paint('drawImage', a, quad(t, x, y, w, h), null, img); }
+  fillRect(x, y, w, h){ this._paint('fillRect', [x, y, w, h], quad(this.st.t, x, y, w, h)); }
+  clearRect(x, y, w, h){ this._paint('clearRect', [x, y, w, h], quad(this.st.t, x, y, w, h)); }
+  strokeRect(x, y, w, h){ this._paint('strokeRect', [x, y, w, h], grow(quad(this.st.t, x, y, w, h), this._lw())); }
+  fill(a, b){ if (a && typeof a === 'object'){ this._paint('fill2', [b || 'nonzero'], null, null, null, a); return; } this._paint('fill', [a || 'nonzero'], this.pb && this.pb.slice(), null, null, null, true); }
+  stroke(a){ if (a && typeof a === 'object'){ this._paint('stroke2', [], null, null, null, a); return; } this._paint('stroke', [], this.pb && grow(this.pb.slice(), this._lw()), null, null, null, true); }
+  fillText(s, x, y, mw){ this._paint('fillText', mw == null ? [String(s), x, y] : [String(s), x, y, mw], this._tb(String(s), x, y, mw)); }
+  strokeText(s, x, y, mw){ this._paint('strokeText', mw == null ? [String(s), x, y] : [String(s), x, y, mw], grow(this._tb(String(s), x, y, mw), this._lw())); }
+  putImageData(im, x, y, ...a){ this._paint('putImageData', [x, y, ...a], [x, y, x + im.width, y + im.height], ID6, null, null, false, im); }
+  drawFocusIfNeeded(){}
+  _lw(){ const t = this.st.t, k = Math.max(Math.hypot(t[0], t[1]), Math.hypot(t[2], t[3])); return this.st.lineWidth*k*Math.max(1, this.st.lineJoin === 'miter' ? this.st.miterLimit : 1)/2 + 1; }
+  _tb(s, x, y, mw){ let w = this.measureText(s).width; if (mw != null) w = Math.min(w, mw); const fs = +((this.st.font.match(/([\d.]+)px/) || [])[1] || 16), al = this.st.textAlign, rtl = this.st.direction === 'rtl';
+    const x0 = al === 'center' ? x - w/2 : al === 'right' || (al === 'end' && !rtl) || (al === 'start' && rtl) ? x - w : x; return quad(this.st.t, x0 - fs, y - fs*2, w + fs*2, fs*4); }
+  _paint(k, a, bb, tOverride, img, p2, usesPath, im){ const st = this.st;
+    if (bb){ let e = 1; if (st.shadowColor && !/^(transparent|rgba\([^)]*,\s*0\)|#0000|#00000000)$/i.test(st.shadowColor.replace(/\s+/g, ' ')) && (st.shadowBlur || st.shadowOffsetX || st.shadowOffsetY)) e += st.shadowBlur*2 + Math.abs(st.shadowOffsetX) + Math.abs(st.shadowOffsetY) + 2;
+      if (st.filter && st.filter !== 'none'){ const m = st.filter.match(/^blur\(([\d.]+)px\)$/); if (m) e += 3*+m[1] + 2; else bb = null; }
+      if (bb) bb = grow(bb, e); }
+    if (GLOBAL_OPS.has(st.globalCompositeOperation) || !bb) bb = [-Infinity, -Infinity, Infinity, Infinity];
+    if (st.clips) for (const c of st.clips) if (c.bb){ bb[0] = Math.max(bb[0], c.bb[0] - 2); bb[1] = Math.max(bb[1], c.bb[1] - 2); bb[2] = Math.min(bb[2], c.bb[2] + 2); bb[3] = Math.min(bb[3], c.bb[3] + 2); }
+    const op = {k, a, st, img: img || null, p2: p2 || null, im: im || null, path: usesPath ? this.path.slice() : null, bb, h: '', c1: 0, c2: 0};
+    // its key: what it is, with every setting in force, its path and its picture (and that picture's version)
+    const a1 = A1, a2 = A2, sh = stHash(st); A1 = sh[0]; A2 = sh[1]; mixS(k); for (const v of a) mixV(v); if (usesPath){ mixI(this.ph[0]); mixI(this.ph[1]); }
+    if (img){ mixS(imgKey(img)); if (img.getContext){ img.__rf = STILL.frame; let L = this.refs.get(img); if (!L) this.refs.set(img, L = []); L.push(op); } }
+    if (p2) mixI(idOf(p2) + 7e6); if (im) mixI(idOf(im) + 9e6);      // (a Path2D or a pixel buffer: by itself, never by what it holds)
+    op.c1 = A1; op.c2 = A2; A1 = a1; A2 = a2; this.ops.push(op); }
+  // a canvas drawn from this frame about to be painted over: what it held is kept for the entries that drew it
+  snap(c){ const L = this.refs.get(c); c.__rf = -1; if (!L) return; STILL.n.snaps++; const cp = mk(c.width, c.height); if (cp && c.width && c.height){ cp.getContext('2d').drawImage(c, 0, 0); for (const op of L) op.img = cp; } this.refs.delete(c); }
+}
+for (const k of PK) Object.defineProperty(Recorder.prototype, k, {get(){ return this.st[k]; }, set(v){ this._set(k, typeof v === 'number' && k === 'globalAlpha' && !(v >= 0 && v <= 1) ? this.st[k] : v); }});
+function grad(g, key){ if (!g) return g; STYLE_KEY.set(g, key); const add = g.addColorStop; g.addColorStop = function(o, c){ STYLE_KEY.set(this, STYLE_KEY.get(this) + '|' + o + ':' + c); return add.call(this, o, c); }; return g; }
+function imgKey(img){ return idOf(img) + ':' + (img.__v || 0) + ':' + (img.complete === false ? 0 : img.naturalWidth || img.width || 0); }
+function quad(t, x, y, w, h){ const xs = [x, x + w], ys = [y, y + h], b = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const u of xs) for (const v of ys){ const X = t[0]*u + t[2]*v + t[4], Y = t[1]*u + t[3]*v + t[5]; if (X < b[0]) b[0] = X; if (Y < b[1]) b[1] = Y; if (X > b[2]) b[2] = X; if (Y > b[3]) b[3] = Y; } return b; }
+function grow(b, e){ b[0] -= e; b[1] -= e; b[2] += e; b[3] += e; return b; }
+const mk = (w, h) => { const c = typeof OffscreenCanvas !== 'undefined' && typeof document === 'undefined' ? new OffscreenCanvas(w, h) : typeof document !== 'undefined' ? document.createElement('canvas') : null; if (c){ c.width = w; c.height = h; } return c; };
+
+/* laying entries on a context: the settings changed only where they differ from what was laid last */
+function applySt(X, st, A){ if (A.st === st) return; for (const k of PK){ const v = st[k]; if (A[k] !== v){ X[k] = v; A[k] = v; } } if (A.dash !== st.dash){ X.setLineDash(st.dash); A.dash = st.dash; } A.st = st; }
+function setT(X, t, A){ if (A.t !== t){ X.setTransform(t[0], t[1], t[2], t[3], t[4], t[5]); A.t = t; } }
+function lay(X, op, A){ const st = op.st;
+  if (st.clips){ X.save(); for (const c of st.clips){ if (c.p2) X.clip(c.p2, c.rule); else { X.beginPath(); for (const [k, a, t] of c.path){ X.setTransform(t[0], t[1], t[2], t[3], t[4], t[5]); X[k](...a); } X.clip(c.rule); } } const B = Object.assign({}, A); for (const k in A) A[k] = undefined; A.st = null; A.t = null; A.dash = null; layOne(X, op, A); X.restore(); for (const k in A) A[k] = B[k]; return; }
+  layOne(X, op, A); }
+function layOne(X, op, A){ const st = op.st; applySt(X, st, A);
+  switch (op.k){
+    case 'drawImage': setT(X, st.t, A); X.drawImage(op.img, ...op.a); break;
+    case 'fillRect': case 'clearRect': case 'strokeRect': case 'fillText': case 'strokeText': setT(X, st.t, A); X[op.k](...op.a); break;
+    case 'fill': case 'stroke': X.beginPath(); for (const [k, a, t] of op.path){ setT(X, t, A); X[k](...a); } setT(X, st.t, A); if (op.k === 'fill') X.fill(op.a[0]); else X.stroke(); break;
+    case 'fill2': setT(X, st.t, A); X.fill(op.p2, op.a[0]); break;
+    case 'stroke2': setT(X, st.t, A); X.stroke(op.p2); break;
+    case 'putImageData': X.putImageData(op.im, ...op.a); break; } }
+
+/* the frame: begin (a recorder, or null to draw as before), end (the kept picture brought up to date and laid on the screen) */
+export function stillBegin(V, g, stamp){
+  STILL.frame++; STILL.n.frames++;
+  const K = V._still || (V._still = {stamp: null, cv: null, ops: null, A: null});
+  const same = K.stamp && stamp.length === K.stamp.length && stamp.every((v, i) => v === K.stamp[i]);
+  K.stamp = stamp;
+  if (!STILL.on || !same || !g || !g.canvas){ K.ops = null; STILL.n.direct++; STILL.rec = null; return null; }      // (the camera moved: drawn as before, the picture kept from the next frame)
+  const R = new Recorder(g); STILL.rec = R; return R; }
+export function stillEnd(V, R, g){
+  STILL.rec = null; const K = V._still, W = g.canvas.width, H = g.canvas.height, ops = R.ops; STILL.n.ops += ops.length;
+  for (const c of R.refs.keys()) c.__rf = -1;
+  // each entry's key with the one before it: anything that moved in the order is new
+  for (let i = 0; i < ops.length; i++){ const o = ops[i], p = i ? ops[i - 1] : null; o.h = o.c1 + ':' + o.c2 + (p ? ':' + p.c1 : ''); }
+  if (!K.cv || K.cv.width !== W || K.cv.height !== H){ K.cv = mk(W, H); K.ops = null; }
+  const X = K.cv && K.cv.getContext('2d'); if (!X){ for (const o of ops){ const A = {}; lay(g, o, A); } return; }
+  let full = !K.ops || R.bad > 0, TS = STILL.tile, tw = Math.ceil(W/TS), th = Math.ceil(H/TS), mark = null, nd = 0;
+  if (R.bad) STILL.n.bad++;
+  if (!full){ const old = new Map(); for (const o of K.ops){ const L = old.get(o.h); if (L) L.push(o); else old.set(o.h, [o]); }
+    mark = new Uint8Array(tw*th); const dirty = b => { const x0 = Math.max(0, Math.floor(b[0]/TS)), y0 = Math.max(0, Math.floor(b[1]/TS)), x1 = Math.min(tw - 1, Math.floor(b[2]/TS)), y1 = Math.min(th - 1, Math.floor(b[3]/TS));
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++){ const i = y*tw + x; if (!mark[i]){ mark[i] = 1; nd++; } } };
+    const DBG = STILL.debug ? (STILL.dbg = []) : null;
+    for (const o of ops){ const L = old.get(o.h); if (L && L.length) L.pop(); else { dirty(o.bb); if (DBG) DBG.push(o); } }
+    for (const L of old.values()) for (const o of L) dirty(o.bb);
+    STILL.nd = nd/(tw*th); if (nd > STILL.maxDirty*tw*th) full = true; }
+  const A = {};
+  if (full){ X.save(); X.setTransform(1, 0, 0, 1, 0, 0); X.clearRect(0, 0, W, H); X.restore(); for (const o of ops) lay(X, o, A); STILL.n.full++; STILL.n.replayed += ops.length; STILL.n.dirty += 1; }
+  else if (nd){ STILL.n.part++; STILL.n.dirty += nd/(tw*th);
+    // the patch as rectangles (runs of marked tiles, a row at a time), and a table to ask quickly whether a box meets it
+    const SAT = new Int32Array((tw + 1)*(th + 1)); for (let y = 0; y < th; y++){ let rs = 0; for (let x = 0; x < tw; x++){ rs += mark[y*tw + x]; SAT[(y + 1)*(tw + 1) + x + 1] = SAT[y*(tw + 1) + x + 1] + rs; } }
+    const hit = b => { const x0 = Math.max(0, Math.floor(b[0]/TS)), y0 = Math.max(0, Math.floor(b[1]/TS)), x1 = Math.min(tw - 1, Math.floor(b[2]/TS)), y1 = Math.min(th - 1, Math.floor(b[3]/TS)); if (x1 < x0 || y1 < y0) return false;
+      return SAT[(y1 + 1)*(tw + 1) + x1 + 1] - SAT[y0*(tw + 1) + x1 + 1] - SAT[(y1 + 1)*(tw + 1) + x0] + SAT[y0*(tw + 1) + x0] > 0; };
+    X.save(); X.setTransform(1, 0, 0, 1, 0, 0); X.beginPath();
+    for (let y = 0; y < th; y++){ let x = 0; while (x < tw){ if (!mark[y*tw + x]){ x++; continue; } const s = x; while (x < tw && mark[y*tw + x]) x++; X.rect(s*TS, y*TS, (x - s)*TS, TS); } }
+    X.clip(); X.clearRect(0, 0, W, H); let n = 0; for (const o of ops) if (hit(o.bb)){ lay(X, o, A); n++; } X.restore(); STILL.n.replayed += n; }
+  K.ops = ops;
+  // the kept picture on the screen, in plain settings; then the screen given the settings the scene had reached
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.filter = 'none'; g.shadowColor = 'rgba(0, 0, 0, 0)'; g.shadowBlur = 0; g.drawImage(K.cv, 0, 0); g.restore();
+  const B = {}; for (const s of R.stack){ applySt(g, s, B); setT(g, s.t, B); if (s.clips) for (const c of s.clips){ if (c.p2) g.clip(c.p2, c.rule); else { g.beginPath(); for (const [k, a, t] of c.path){ g.setTransform(...t); g[k](...a); } g.clip(c.rule); } } g.save(); B.t = null; }
+  applySt(g, R.st, B); setT(g, R.st.t, B); if (R.st.clips) for (const c of R.st.clips){ if (c.p2) g.clip(c.p2, c.rule); else { g.beginPath(); for (const [k, a, t] of c.path){ g.setTransform(...t); g[k](...a); } g.clip(c.rule); } } g.setTransform(...R.st.t); g.beginPath(); for (const [k, a, t] of R.path){ g.setTransform(...t); g[k](...a); } g.setTransform(...R.st.t); }
+if (typeof document !== 'undefined') instrumentBrowser();

@@ -13,7 +13,7 @@
 # Deploy only when Alastair says so.
 #
 # The full tier runs about 7 hours of checks in all (iq-m5-330: 23,400 s under three workers, and more checks since),
-# past one GitHub job's six-hour limit, so it is split into 6 shards that run side by side (.github/ci/shard.mjs, by
+# past one GitHub job's six-hour limit, so it is split into 16 shards that run side by side (.github/ci/shard.mjs, by
 # each check's time in .github/ci/check-times.json). Each shard serves the game folder on PORT for the browser checks.
 # The deploy waits for every shard and the canaries; if any check fails, nothing is deployed. Each job's report is
 # kept as an artifact of the run.
@@ -46,7 +46,7 @@ permissions:
 env:
   DEPLOY_REF: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.ref }}
   NODE_VERSION: '22'
-  SHARDS: 6
+  SHARDS: 16      # 16 groups side by side since the repository is public (free minutes): about half the wall time of 6; the longest single check sets the floor
   PORT: 8765
   # where tools/police/lint330.mjs and the browser tools look for ESLint, espree and Playwright
   NODE_TOOLS: /opt/node-tools
@@ -58,9 +58,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
-      fail-fast: true
+      fail-fast: false      # every shard runs to its end, so one run shows every failure (the deploy still waits on all of them)
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
     steps:
       - uses: actions/checkout@v4
         with:

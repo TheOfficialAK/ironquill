@@ -13,11 +13,15 @@ import { the } from '../sim/words.js';
 import { GT } from '../sim/guildname.js';
 
 export const NIGHT = [21, 5];      // the night's hours on the realm's clock (B, the Founders' Table)
+/* iq-m5-400 (the user, 11 Dec: "it should be relation to whats happening in-game for real"): inside a dungeon or on an
+   epic journey, the lair; on the road out or back, the Waystone, by day (road) or by night (waynight), or the camp by it
+   when the Company has camped for the night (camp; camped by day, the road); otherwise at the hall, by day (hall) or the
+   wall walk by night (watch). Staying at a town or a site still shows the hall: it has no scene of its own yet. */
 export function startScene(g){
-  const T = g.realm && g.realm.trip, hour = Math.floor(((g.clock || 0) % DAY)/(DAY/24));
+  const T = g.realm && g.realm.trip, hour = Math.floor(((g.clock || 0) % DAY)/(DAY/24)), night = hour >= NIGHT[0] || hour < NIGHT[1];
   if (T && (T.phase === 'delve' || T.phase === 'epic')) return 'lair';      // (an epic journey, iq-m5-187: under the mountain)
-  if (T && (T.phase === 'out' || T.phase === 'back')){ const at = partyAt(g); if (!at || at.mode !== 'camp') return 'road'; }
-  return hour >= NIGHT[0] || hour < NIGHT[1] ? 'night' : 'dawn';
+  if (T && (T.phase === 'out' || T.phase === 'back')){ const at = partyAt(g); return !night ? 'road' : at && at.mode === 'camp' ? 'camp' : 'waynight'; }
+  return night ? 'watch' : 'hall';
 }
 /* where the Company is, in a plain line */
 export function startWhere(g){
@@ -33,5 +37,5 @@ export function startWhere(g){
 export function startSummary(g){
   const C = (g.company && g.company.members) || [];
   return {v: 1, name: g.name || null, mark: GT, rank: (g.realm && g.realm.rank) || 'F', day: dayNo(g), stage: hallStage(g), cols: guildCols(g), design: heraldryOf(g),
-    company: C.filter(n => g.heroes[n]).map(n => ({cls: g.heroes[n].cls})), scene: startScene(g), where: startWhere(g), at: g.at || Date.now(), fresh: !((g.clock || 0) > DAY/3 + 1), tower: !!(g.realm && g.realm.finale && g.realm.finale.seen)};      // (the Unending on the dawn's horizon once risen, R10)      // (a new guild wakes at eight in the morning of its first day, sim/guild.js)
+    company: C.filter(n => g.heroes[n]).map(n => ({cls: g.heroes[n].cls, name: n})), scene: startScene(g), where: startWhere(g), at: g.at || Date.now(), fresh: !((g.clock || 0) > DAY/3 + 1), tower: !!(g.realm && g.realm.finale && g.realm.finale.seen)};      // (the Unending on the dawn's horizon once risen, R10)      // (a new guild wakes at eight in the morning of its first day, sim/guild.js)
 }

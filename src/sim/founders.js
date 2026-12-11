@@ -30,7 +30,7 @@ export const FOUNDER_NAMES = Object.keys(MOMENTS);
 export const FM_LV = [40, 80];
 /* the numbers, all small (the user: every effect small and capped) */
 export const FM = {
-  hawk: {reach: 10, mark: .04, markSecs: 6, pin: 1, pinGreat: .4, saves: [1, 2, 2]},
+  hawk: {reach: 10, mark: .04, markSecs: 6, again: 6, pin: 1, pinGreat: .4, saves: [1, 2, 2]},
   lore: {fam: .05, kinds: ['runes', 'seal', 'riddle']},
   unbroken: {sliver: .05, hold: 1.5, wave: 2.5, push: 1.1, stun: .8, stunGreat: .2, song: .03, songR: 4, fury: .06, furySecs: 6, furyR: 8},
   call: {ward: [.04, .06, .06], reach: 7, hurt: .35, none: 3, noneR: 6},
@@ -59,7 +59,11 @@ export function fmTick(run, heroes, near, A){
   const W = founder(run, 'Wren');
   if (W && F.dive !== no && run.tac && run.tac.plan){ const f = run.foes.find(q => q.id === run.tac.plan.focus && q.alive) || null;
     if (f){ F.dive = no; const v = f.vuln && f.vuln.until > t ? f.vuln.v : 0; f.vuln = Object.assign({}, f.vuln, {v: Math.max(v, FM.hawk.mark), until: Math.max((f.vuln && f.vuln.until) || 0, t + FM.hawk.markSecs)});
-      fire(run, A, 'dive', W, {fid: f.id, tx: f.x, ty: f.y}, `Mira stoops on ${A.the(f)} with a cry, and the party sees where to strike.`); } }
+      /* a fight that broke off for a moment and closed again (a foe at the edge of reach or sight): the same stoop on the same foe (by name: two whelps read as one line) a breath after the last
+         is not cried out again, so the chronicle is not filled with it and the line before (a level gained) stays put; the mark is renewed as ever (iq-m5-400) */
+      const DV = F.dives || (F.dives = {}), who = A.the(f), again = DV[who] != null && t - DV[who] < FM.hawk.again; DV[who] = t;
+      if (again){ if (F.log.length < 200) F.log.push({m: 'dive', who: W.name, t: Math.round(t)}); }
+      else fire(run, A, 'dive', W, {fid: f.id, tx: f.x, ty: f.y}, `Mira stoops on ${who} with a cry, and the party sees where to strike.`); } }
   const O = founder(run, 'Odrin');
   if (O && tierOf(O) >= 3 && F.unr !== no){ const f = run.foes.find(q => q.alive && q.cast && q.cast.rite && !q.cast.cut && D(q, O) < 14);
     if (f){ F.unr = no; f.stunT = Math.max(f.stunT || 0, t + .3);      /* the rite is broken off by sim/bossmech.js mechHold, as a stun would */

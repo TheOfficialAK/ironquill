@@ -1655,7 +1655,11 @@ export const MODELS = {
   hotspring: () => { const s = [cyl(1, 1, .95, 0, 3, 'dark', {cut: [cyl(1, 1, .8, 1.5, 20, 'dark')]}), cyl(1, 1, .82, 0, 2.4, 'water', {noShadow: true, noLine: true})]; for (let k = 0; k < 7; k++){ const a = k/7*Math.PI*2; s.push(sph(1 + Math.cos(a)*.98, 1 + Math.sin(a)*.98, 2.5, 3.2 + (k % 3), 'dark')); }
     return {w: 2, h: 2, solids: s, chim: [[.8, 1, 3, 2], [1.25, 1.1, 3, 2]]}; },
   // a column: a spa's marble (v even), a crypt's dark stone with a worn capital (v odd: the dungeons' first 3D piece)
-  column: (v) => v % 2 ? {w: 1, h: 1, solids: [box(.18, .18, 0, .82, .82, 5, 'dark'), cyl(.5, .5, .24, 5, 52, 'stone', {dots: ['dark', .08]}), box(.2, .2, 52, .8, .8, 55, 'dark'), box(.14, .14, 55, .86, .86, 58, 'stone')]}
+  // (v 3: a frost vault's column, its cold blue-grey stone rimed, snow on the capital and icicles under it; the art pass of
+  // 11 Dec: the vaults stood the crypt's warm stone)
+  column: (v) => v === 3 ? {w: 1, h: 1, solids: [box(.18, .18, 0, .82, .82, 5, 'slag'), cyl(.5, .5, .24, 5, 52, 'bluetile', {dots: ['ice', .12]}), box(.2, .2, 52, .8, .8, 55, 'slag'), box(.14, .14, 55, .86, .86, 58, 'bluetile'),
+      box(.14, .14, 58, .86, .86, 60, 'ice', {noLine: true}), ...[[.24, .3], [.7, .22], [.5, .78], [.8, .62]].map(([x, y], k) => cone(x, y, 0, .035, 55 - 5 - k % 2*3, 55, 'ice', {noLine: true, noShadow: true})), cyl(.5, .5, .3, 0, 3, 'ice', {noLine: true, noShadow: true})]}
+    : v % 2 ? {w: 1, h: 1, solids: [box(.18, .18, 0, .82, .82, 5, 'dark'), cyl(.5, .5, .24, 5, 52, 'stone', {dots: ['dark', .08]}), box(.2, .2, 52, .8, .8, 55, 'dark'), box(.14, .14, 55, .86, .86, 58, 'stone')]}
     : {w: 1, h: 1, solids: [box(.2, .2, 0, .8, .8, 4, 'pale'), cyl(.5, .5, .22, 4, 50, 'marble'), box(.18, .18, 50, .82, .82, 55, 'pale')]},
   strongbox: () => ({w: 1, h: 1, solids: [box(.2, .25, 0, .8, .75, 10, 'iron'), box(.18, .23, 10, .82, .77, 12, 'dark'), box(.46, .74, 4, .54, .78, 8, 'gold')]}),
   // the signatures' furniture (iq-m5-042): the night fish market's iced slabs (a trestle, a tray of crushed ice and the
@@ -2861,6 +2865,22 @@ export const MODELS = {
     else if (k === 4) s.push(cyl(1.5, 1.1, .82, 0, 34, 'stone'), box(1.28, .24, 0, 1.72, .32, 14, dark, {noLine: true}), box(1.2, .2, 13, 1.8, .36, 16, 'pale'), ell(.4, .5, 2, .3, .25, 4, 'rstone'), ell(2.6, .6, 2, .25, .2, 4, 'rstone2'));
     else { for (const x of [.85, 2.15]) s.push(box(x - .18, .9, 0, x + .18, 1.26, 28, 'rstone')); s.push(box(.6, .86, 26, 1.7, 1.3, 32, 'rstone'), box(1.08, .5, 0, 1.92, 1.6, 1, dark, {noLine: true, noShadow: true}), box(1.08, .5, 0, 1.92, .7, 1.4, 'rstone3'), ell(2.6, .4, 2, .2, .2, 4, 'rstone2'), ell(.3, 1.6, 1.5, .25, .2, 3, 'rstone')); }
     return {w: 3, h: 2, solids: s}; },
+  /* the Unending's own foot (the art pass of 11 Dec, the user's pick: "the Unending stands visible over the camp"): the
+     tower's base in the camp's back corner, the palisade run up to it. A plinth of dark basalt in two steps, the body a
+     barely tapering drum banded in trimstone every sixty pixels, arrow slits on the sides the camp sees, the great door with
+     its stair to the south (+y), and a collar of cloud round it where the eye loses it (it goes on: the Spire) */
+  unendbase: (v) => { const s = [], c = 5, R0 = 4.25, R1 = 3.7, Z0 = 14, Z1 = 330, Rz = z => R0 + (R1 - R0)*(z - Z0)/(Z1 - Z0);
+    s.push(cyl(c, c, 4.95, 0, 7, 'basalt'), cyl(c, c, 4.62, 7, Z0, 'rbasalt'), cone(c, c, R0, R1, Z0, Z1, 'basalt', {dots: ['soot', .002]}));
+    for (const z of [62, 122, 182, 242, 302]) s.push(cyl(c, c, Rz(z) + .1, z, z + 5, 'trimstone'));
+    for (const z of [44, 96, 156, 214, 274]) for (const a of [.18, .62, 1.1, 1.48]){ const r = Rz(z) - .02; if (z === 44 && a > 1.3) continue; s.push(box(c + Math.cos(a)*r - .1, c + Math.sin(a)*r - .1, z, c + Math.cos(a)*r + .1, c + Math.sin(a)*r + .1, z + 11, 'soot', {noLine: true, noShadow: true})); }
+    const dy = c + Rz(Z0);      // the door to the south, in a deep frame, its stair down the plinth to the ground
+    s.push(box(c - .62, dy - .3, Z0, c - .4, dy + .12, Z0 + 46, 'trimstone'), box(c + .4, dy - .3, Z0, c + .62, dy + .12, Z0 + 46, 'trimstone'), box(c - .62, dy - .3, Z0 + 46, c + .62, dy + .12, Z0 + 52, 'trimstone'),
+      box(c - .4, dy - .22, Z0, c + .4, dy - .02, Z0 + 46, 'soot', {noLine: true, noShadow: true}));
+    for (let k = 0; k < 4; k++) s.push(box(c - .7, dy - .1 + k*.18, 0, c + .7, dy + .1 + k*.18, Z0 - k*3.5, 'rbasalt'));
+    for (const x of [c - 1.05, c + 1.05]) s.push(box(x - .12, dy - .02, Z0, x + .12, dy + .22, Z0 + 20, 'basalt'), cone(x, dy + .1, .16, .06, Z0 + 20, Z0 + 26, 'iron'));      // braziers' stands each side of the door
+    for (let k = 0; k < 14; k++){ const a = k/14*Math.PI*2 + .2, rr = Rz(318) + .4 + (k % 3)*.25; s.push(ell(c + Math.cos(a)*rr, c + Math.sin(a)*rr, 318 + (k % 4)*5, 1.5 + (k % 2)*.4, 1.2, 14 + (k % 3)*3, 'snow', {noLine: true, noShadow: true})); }
+    s.push(ell(c, c, 334, R1 + .6, R1 + .6, 20, 'snow', {noLine: true, noShadow: true}));
+    return {w: 10, h: 10, solids: s}; },
   /* the Guild Quarter's rooms (iq-m5-073, the user, 2 Nov: "nicely drawn and detailed inner furniture"), at a person's
      scale (src/world/rules.js SCALE). Built with their fronts to +y and their backs to a wall; the placer turns them */
   // the smith's quench tub: a cut-down cask of dark water in iron hoops, tongs and a poker leaning in it
@@ -3872,6 +3892,18 @@ Object.assign(MODELS, {
     return {w: 1, h: 1, solids: s}; },
   // a bier (2x1, along its wall: a grown man's length): a low stone plinth, a slab, the dead laid out under a shroud (the
   // head, the hands folded, the feet), a cold candle stub at the head and the foot
+  /* a coffin on the floor of a crypt (the art pass of 11 Dec: it was a flat sprite in a room of 3D tombs): planks of oak
+     narrowing to the foot, a lid of darker wood with an iron band at the head and foot; bit 0 the lid off, leant against
+     it, the dark inside showing */
+  coffin: (v) => { const s = [], m = v & 2 ? 'wood' : 'oak', lid = v & 2 ? 'oak' : 'wood',
+      hex = (dx, dy, g, z0, z1, mt, o) => { const P = [[.1 - g, .34 - g], [.34, .26 - g], [.92 + g, .37 - g], [.92 + g, .63 + g], [.34, .74 + g], [.1 - g, .66 + g]].map(([x, y]) => [x + dx, y + dy]), pl = [];
+        for (let i = 0; i < 6; i++){ const [ax, ay] = P[i], [bx, by] = P[(i + 1)%6]; let nx = by - ay, ny = ax - bx; const L = Math.hypot(nx, ny); nx /= L; ny /= L; if (nx*(.5 + dx - ax) + ny*(.5 + dy - ay) > 0){ nx = -nx; ny = -ny; } pl.push([nx, ny, 0, (nx*ax + ny*ay)*K]); }
+        pl.push([0, 0, 1, z1], [0, 0, -1, -z0]); const xs = P.map(q => q[0]), ys = P.map(q => q[1]);
+        return polyOf(pl, [Math.min(...xs), Math.min(...ys), z0, Math.max(...xs), Math.max(...ys), z1], mt, o); };
+    s.push(hex(0, 0, 0, 0, 6, m));                                         // the shouldered six-sided coffin, wide at the shoulders, narrow at the foot
+    if (v & 1){ s.push(hex(0, 0, -.04, 5.2, 6.05, 'soot', {noLine: true, noShadow: true}), hex(.08, .2, .015, 6, 7.4, lid)); }       // the lid slid aside: the dark inside shows at the head
+    else { s.push(hex(0, 0, .015, 6, 7.6, lid)); s.push(box(.36, .485, 7.6, .74, .515, 8.1, 'iron', {noLine: true}), box(.46, .42, 7.6, .49, .58, 8.1, 'iron', {noLine: true})); }   // the lid and its iron cross
+    return {w: 1, h: 1, solids: s}; },
   bier: (v) => { const s = [], m = v % 2 ? 'dark' : 'stone', sh = v % 3 === 2 ? 'canvas' : 'cream';
     s.push(box(.18, .22, 0, 1.82, .78, 3, m), box(.24, .27, 3, 1.76, .73, 9, m, {dots: ['moss', .05]}), box(.14, .2, 9, 1.86, .8, 11.4, m));
     s.push(ell(1.05, .5, 13, .62, .2, 3.4, sh), sph(.4, .5, 14.6, 3, sh), ell(1.02, .5, 16.2, .12, .11, 1.4, sh, {noLine: true}), ell(1.62, .44, 14.2, .06, .05, 1.8, sh, {noLine: true}), ell(1.62, .56, 14.2, .06, .05, 1.8, sh, {noLine: true}));
@@ -4129,9 +4161,10 @@ for (let n = FEAST.high[0]; n <= FEAST.high[1]; n++) MODELS['hightable' + n] = (
 export const TALLER = {oak: 1.25, birch: 1.3, willow: 1.3, poplar: 1.1, autumntree: 1.35, blossomtree: 1.35, fir: 1.25, yew: 1.25, larch: 1.15};
 for (const [id, f] of Object.entries(TALLER)){ const fn = MODELS[id]; MODELS[id] = (v, sd, c) => { const md = fn(v, sd, c); md.solids = scaleZ(md.solids, f); return md; }; }
 
-/* the cache: one painting per model and variant, kept within a pixel budget (about 4 million pixels, 16 MB; the
-   least recently drawn painted again when it is wanted again) */
-const ART = new PixelLru('props 3D', 4e6, A => A.px + (A.sh ? A.sh.cv.width*A.sh.cv.height : 0));
+/* the cache: one painting per model and variant, kept within a pixel budget (about 6 million pixels, 24 MB; the
+   least recently drawn painted again when it is wanted again. 4 million until the art pass of 11 Dec, the user's pick: the
+   dungeons' reskins, the Foot's guild plots and the Unending's foot need about 2 million more, Saltmere alone holding 3) */
+const ART = new PixelLru('props 3D', 6e6, A => A.px + (A.sh ? A.sh.cv.width*A.sh.cv.height : 0));
 export function art(type, v, cond, season, pose){ const g = artSteps(type, v, cond, season, pose); let r; while (!(r = g.next()).done); return r.value; }
 /* the same, a slice at a time (artSteps yields while it paints; done, it returns the painting, cached as art's) */
 export function* artSteps(type, v, cond, season, pose){ v = v | 0; const season0 = season; pose = pose | 0; type = modelOf(type); const off = unlitOf(season); if (off) season = season.replace(UNLIT, '') || null;
