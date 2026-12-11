@@ -32,7 +32,7 @@ import { addToStash, tidy } from './guild.js';
 import { hallCondition } from './hallgrid.js';
 import { WINGS, wingState } from './wings.js';
 import { memorialState } from './monuments.js';
-import { relicPower, stealRelic, RELICS } from './relics.js';
+import { relicPower, stealRelic, takeRelic, fixRelics, RELICS } from './relics.js';
 import { the, The } from './words.js';
 import { spend } from './ledger.js';
 import { raidWarnDays, members as householdOf, shelterOf, stateOf } from './household.js';
@@ -322,6 +322,11 @@ export function wardensAt(g, hour, alone){ const night = hour < 6 || hour >= 22,
   const watchOf = hour >= 6 && hour < 14 ? 'Gareth' : hour >= 14 && hour < 22 ? 'Wynn' : null;
   return [['Osric', 'knight', night ? 'sleep' : 'home', 'great', 'steward'], ['Gareth', 'knight', watchOf === 'Gareth' ? 'gate' : 'sleep', watchOf === 'Gareth' ? 'gate' : 'gatelodge', 'warden'], ['Wynn', 'ranger', watchOf === 'Wynn' ? 'gate' : 'sleep', watchOf === 'Wynn' ? 'gate' : 'gatelodge', 'warden']]
     .map(([name, cls, post, room, role]) => ({name, cls, lv, post, room, role, k: Math.round(wardK(g)*(alone ? WARD_ALONE : 1)*100)/100, gear: kit(name, cls), mood: .1, acumen: .55, traits: role === 'steward' ? ['cautious', 'loyal'] : ['vigilant', 'loyal']})); }
+/* the trophy hall's two guards on its door at the hour of the raid (the Quarter's own, view/hallmap.js s_tguard1-4: Wulfric
+   and Eadgyth by day, Ansel and Rowena by night), in plate, as strong as the wardens (iq-m5-403) */
+export function trophyGuardsAt(g, hour){ if (!((g.rooms || {}).trophy > 0)) return [];
+  const day = hour >= 6 && hour < 18, lv = wardLevel(g), k = wardK(g);
+  return (day ? ['Wulfric', 'Eadgyth'] : ['Ansel', 'Rowena']).map(name => ({name, cls: 'knight', lv, k, gear: starterKit(rng(hashSeed('tguard', name, g.realm ? g.realm.seed : 1)), 'knight', lv)})); }
 /* who is in the hall when the raiders come, and where: guards on post in the treasure room, the off shift asleep in the
    barracks, the others about their duties (asleep, at night) */
 export function raidDefenders(g, hour, away, against){
@@ -366,6 +371,7 @@ function startRaid(g, hr, away){
   const inputs = {seed: hashSeed('raid', q.id, g.clock | 0), level: guildLevel(g), rank: g.realm.rank, rooms: {...(g.rooms || {})}, hall: hallTre(g), vt: vaultTier(g), defenders: raidDefenders(g, hr % 24, away, raiders.length).concat(guestDefenders(g), (P.allies || []).flatMap(A => A.heroes)), wardens: [], raiders,
     rival: Object.assign({id: q.id, name: q.name, cols: q.banner.cols, cult: !!q.cult}, P.joint ? {joint: P.joint.map(x => ({id: x.id, name: x.name, cols: x.cols}))} : {}), scouted: true, potions: 4, charter: clone(g.charter || {}), bonds: clone(g.bonds || {}), home: homeAdvantage(g, q, hr % 24)};
   inputs.wardens = globalThis.__IQ_NOWARD ? [] : wardensAt(g, hr % 24, !inputs.defenders.length);
+  Object.assign(inputs, {relics: fixRelics(g).shown.slice(), heads: (g.trophies || []).length, tguards: trophyGuardsAt(g, hr % 24)});      // the trophy hall: what stands in it and who holds its door (iq-m5-403)
   if (em) inputs.defenders.push(emParty(g));      /* Alastair at the gate, the raiders as they come (iq-m5-364: no counterweight) */
   inputs.home = stretched(inputs.home, inputs.defenders.length + inputs.wardens.length, raiders.length, P.joint ? 1 + P.joint.length : 1);      /* (every raid comes from a scouted plan: met at the gate, sim/run.js turnOut, 14 Nov) */
   const run = resolveRaid(inputs);
@@ -430,15 +436,18 @@ export function settleRaid(g){
     tidy(g);
   } else {
     // the plan: 15-35% of the gold above the reserve and 2-5 unlocked items, best first; a trophy; some renown
+    // (iq-m5-403) a raid fought with the trophy hall in it (res.relic set): the gold and the pieces only in the sacks that
+    // got out, a trophy only if one was carried off the wall, a relic only the one carried out of the door
+    const rm = res.relic !== undefined, sacks = !rm || res.carried > 0;
     const k = Math.min(1, res.share * 1.5), pct = .15 + .2*k, nItems = 2 + Math.round(3*k);
-    out.gold = Math.round(exposedGold(g) * pct); spend(g, out.gold, 'other');
-    const take = exposedItems(g).slice(0, nItems), ids = new Set(take.map(it => it.uid)); g.stash = g.stash.filter(it => !ids.has(it.uid)); out.items = take.map(it => it.name); gemSpent(take.reduce((a, it) => a + (it.sockets || []).filter(Boolean).length, 0), 'stolen');
-    if (g.trophies.length){ out.trophy = g.trophies.splice(g.trophies.length - 1 - r.int(0, Math.min(2, g.trophies.length - 1)), 1)[0]; }
+    out.gold = sacks ? Math.round(exposedGold(g) * pct) : 0; if (out.gold) spend(g, out.gold, 'other');
+    const take = sacks ? exposedItems(g).slice(0, nItems) : [], ids = new Set(take.map(it => it.uid)); g.stash = g.stash.filter(it => !ids.has(it.uid)); out.items = take.map(it => it.name); gemSpent(take.reduce((a, it) => a + (it.sockets || []).filter(Boolean).length, 0), 'stolen');
+    if (g.trophies.length && (!rm || res.head)){ out.trophy = g.trophies.splice(g.trophies.length - 1 - r.int(0, Math.min(2, g.trophies.length - 1)), 1)[0]; }
     // some renown: 3% of it, but never more than about a week's worth of wins at the guild's grade (iq-m5-060: late in the
     // road 3% of the whole was two months' progress, and one lost raid could put rank S off by a season)
     out.renown = Math.min(RL.renown, Math.round(Math.min(RL.renown*.03, RAID_RENOWN_WINS*renownFor({grade: gr, floors: 1}, {won: true, floors: 1})) + 2*gr*gr)); RL.renown -= out.renown;
-    // a relic on a podium may go with them (half the time): it joins their guild's hoard, to be taken back
-    const rl = stealRelic(g, r, q && !q.cult ? q : null); if (rl){ out.relic = rl; if (q && q.cult) (fixCultRelics(g)).push(rl); }
+    // a relic on a podium carried out of the trophy hall (before iq-m5-403: half the time): it joins their guild's hoard, to be taken back
+    const rl = rm ? takeRelic(g, res.relic, q && !q.cult ? q : null) : stealRelic(g, r, q && !q.cult ? q : null); if (rl){ out.relic = rl; if (q && q.cult) (fixCultRelics(g)).push(rl); }
     R.stolen.push({by: L.by, name: L.name, col: L.cols[0], gold: out.gold, items: take, trophy: out.trophy, relic: rl || null, until: g.clock + 3*DAY});
     if (armsHome(g, q, take)) out.armsBack = true;      /* their own arms carried home again (iq-m5-353, G13) */
     { const J = jointOf(g, L), shares = jointShares(L, out.gold), leadRec = R.stolen[R.stolen.length - 1];      /* a joint raid's takings shared among the raiders by heads (iq-m5-337a) */

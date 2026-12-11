@@ -4073,6 +4073,7 @@ export function newRaid(o){
   if (o.scouted && P.gate) turnOut(run);      // scouted the day before: the guild is out at the gate before they come (14 Nov)
   else if (vt >= 3){ run.raid.alarm = 0; logLine(run, 'The ward on the treasure room flares: raiders at the gate!', 'warn'); }
   else logLine(run, o.ours ? `The warband slips in at the gate of ${(o.host && o.host.name) || 'the rival hall'}.` : `Raiders under ${(o.rival && o.rival.name) || 'a rival banner'} slip in at the gate.`, 'warn');
+  if (o.relics) relicSetup(run, o, L);      // the trophy hall, its door, its guards and its relics (iq-m5-403)
   return run;
 }
 /* a scouted raid met at the gate (14 Nov, the user: "why do the heroes not take the raiders on BEFORE they enter the
@@ -4152,8 +4153,142 @@ function respond(run, h){
 }
 /* our warband's words inside a rival's hall (iq-m5-276; sim/talkbank.js WAR_SAY, the lines private): the banter stream only */
 function warSay(run, f, k){ if (run.noTalk || !run.br || !WAR_SAY[k] || run.bubbles.some(b => b.id === f.id)) return; bubble(run, f, run.br.pick(WAR_SAY[k]), 2.2); }
+/* ---------------------------------------------------------------- the trophy hall in a raid (iq-m5-403; the user, 12 Dec:
+   "since relics can be stolen shouldn't the raiders also attempt to break into the relic/trophy hall?", "it's not about
+   odds right it's about equipment and skills" and "an animation of them holding it and running out"): the relics on show
+   stand on their podiums in the trophy hall (else along the great hall's dais), its iron-bound door barred and its guards
+   on it. A few of the raiders (RELIC_RAID.team) go for it: they fight the door's guards, hack the door in, prise a relic off
+   its podium (or take a head off the wall) and run for the gate with it in their hands. A carrier cut down drops what they
+   carry, a sack of the guild's things as much as a relic; a defender carries it back where it belongs, and a raider running
+   past may take it up again. Only what is carried out through the gate is lost: the fight decides it, never a roll. Both
+   ways alike, the raids on our hall (sim/vault.js) and the warband's on another guild's (sim/warband.js). Only for a raid
+   whose inputs carry the relics (o.relics), so a raid fought before it replays as it was fought */
+export const RELIC_RAID = {team: 5, max: 2, prise: 4, grab: .8, carry: .92, seek: 7, fetch: 14, claim: 2, door: [0, .55, .7, .85, 1, 1.15], guard: 6, home: .7};
+const RELIC_ORDER = {rogue: 0, berserker: 1, knight: 2, paladin: 3, ranger: 4, warlock: 5, mage: 6, bard: 7, cleric: 8};
+function relicSetup(run, o, L){
+  const R = run.raid, d = run.d, TR = L.rooms.trophy, inT = !!(TR && TR.tier > 0 && TR.state === 'built'), room = inT ? TR : L.rooms.great;
+  R.relicMode = true; R.drops = []; R.taken = {relic: null, head: false}; R.tin = false; R.pods = {}; run.relics = [];
+  const ok = (x, y) => { if (x < 0 || y < 0 || x >= d.W || y >= d.H) return false; const i = y*d.W + x; return d.tiles[i] === T.FLOOR && !d.block[i]; };
+  const near = (x, y) => { for (let rr = 0; rr <= 3; rr++) for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) if (ok(Math.floor(x) + dx, Math.floor(y) + dy)) return [Math.floor(x) + dx + .5, Math.floor(y) + dy + .5]; return [x, y]; };
+  // its door: the doorway's cells in the trophy hall's walls, barred until hacked in; its front, where the raiders stand at it
+  let door = null;
+  if (inT){ const cells = [], side = (x, y, nx, ny) => { if (ok(x, y)) cells.push([x, y, nx, ny]); };
+    for (let x = room.x; x < room.x + room.w; x++){ side(x, room.y + room.h, 0, 1); side(x, room.y - 1, 0, -1); }
+    for (let y = room.y; y < room.y + room.h; y++){ side(room.x - 1, y, -1, 0); side(room.x + room.w, y, 1, 0); }
+    if (cells.length){ const [, , nx, ny] = cells[0], grp = cells.filter(c => c[2] === nx && c[3] === ny), cx = grp.reduce((a, c) => a + c[0], 0)/grp.length + .5, cy = grp.reduce((a, c) => a + c[1], 0)/grp.length + .5;
+      door = {cells: grp.map(c => c[1]*d.W + c[0]), hp: 0, max: 0, front: [cx + nx*1.4, cy + ny*1.4], c: [cx, cy], n: [nx, ny]}; for (const i of door.cells) d.block[i] = 1; } }
+  // nobody shut in behind it (a builder at work in it, say): stood at its door
+  if (door) for (const h of run.heroes) if (h.x >= room.x && h.x < room.x + room.w && h.y >= room.y && h.y < room.y + room.h){ const [x, y] = near(door.front[0], door.front[1]); h.x = h.px = x; h.y = h.py = y; h.home = [x, y]; }
+  // the podiums: from the back of the hall forward, every other cell, clear of the aisle up from the door
+  const ids = (o.relics || []).filter(id => typeof id === 'string').slice(0, 2 + 2*(inT ? Math.min(5, TR.tier) : 0)), spots = [];
+  for (let y = room.y + 1; y < room.y + room.h - 1 && spots.length < ids.length + 1; y += 2) for (let x = room.x + 1; x < room.x + room.w - 1 && spots.length < ids.length + 1; x += 2){
+    if (door && (door.n[1] ? Math.abs(x + .5 - door.c[0]) < 2.2 : Math.abs(y + .5 - door.c[1]) < 2.2)) continue; if (ok(x, y)) spots.push([x + .5, y + .5]); }
+  ids.forEach((id, i) => { const s = spots[i + 1]; if (s){ run.relics.push({id, x: s[0], y: s[1]}); R.pods[id] = s.slice(); } });
+  R.heads = Math.max(0, o.heads | 0); R.headAt = spots[0] ? spots[0].slice() : near(room.x + room.w/2, room.y + 1.5);      // (the heads on the wall at the back: one taken down there)
+  { const V = d.raid.vaultRoom; R.sackHome = V ? near(V.x + V.w/2, V.y + V.h/2) : d.raid.loot.slice(); }
+  // its guards, as the hour has them on the door (the Quarter's two in plate, or another guild's own)
+  (o.tguards || []).forEach((p, i) => { if (!door) return; const c = CLASSES[p.cls] || CLASSES.knight, s = i % 2 ? 1 : -1, off = 1.4 + Math.floor(i/2)*1.2;
+    const at = near(door.front[0] + (door.n[1] ? s*off : 0), door.front[1] + (door.n[0] ? s*off : 0));
+    const h = {id: run.nextId++, team: 0, name: p.name, cls: c === CLASSES.knight ? 'knight' : p.cls, sub: null, lv: p.lv || run.level, xp: 0, perks: [], sprite: c.sprite, x: at[0], y: at[1], px: at[0], py: at[1],
+      hp: c.hp, maxHp: c.hp, mult: 1, cd: 0, cd2: 0, cd3: 0, alive: true, downed: false, dead: false, facing: 1, path: null, pathT: 0, anim: {atk: 0, hit: 0, cast: 0, walk: 0, work: 0}, target: null, kills: 0, act: null, traits: p.traits || ['vigilant', 'loyal'],
+      gear: p.gear || {}, acumen: p.acumen || .55, baseAcumen: p.acumen || .55, bashCD: 0, pinCD: 0, burstCD: 0, cleanseCD: 0, wardCD: 0, ward: 0, wardT: 0, rot: null, caged: 0, dodge: null, post: 'tdoor', room: 'trophy', ambush: false,
+      fol: {phase: 0, rate: .5, side: 1, spd: 1, look: 0, gap: 0}, warden: 'tguard', tguard: true, mood: p.mood || 0, wardK: p.k || .6, buffs: [], dots: []};
+    if (R.hh) h.k = {speed: c.speed, range: c.range};
+    refresh(run, h); h.hp = h.maxHp; h.home = at.slice(); h.resp = 0; run.heroes.push(h); });
+  R.tdoor = door;
+  if (!run.relics.length && !R.heads) return;
+  // who goes for it: one raider in five, at most two, the quickest and hardest first (a rogue, a berserker, a knight...)
+  const n = R.total >= 2 ? Math.min(RELIC_RAID.max, Math.max(1, Math.round(R.total/RELIC_RAID.team))) : 0;
+  run.foes.map((f, i) => [f, i]).filter(([f]) => f.alive).sort((a, b) => (RELIC_ORDER[a[0].cls] ?? 9) - (RELIC_ORDER[b[0].cls] ?? 9) || b[1] - a[1]).slice(0, n).forEach(([f]) => { f.goal = 'relic'; });
+  if (door){ const team = run.foes.filter(f => f.goal === 'relic'); door.hp = door.max = Math.max(1, Math.round(team.reduce((a, f) => a + f.maxHp, 0) * RELIC_RAID.door[Math.min(5, TR.tier)])); }
+}
+const prizeName = p => p.kind === 'relic' ? 'the relic' : p.kind === 'head' ? 'a trophy off the wall' : 'a sack';
+/* a raider of the trophy hall's party, on the way in: the door, then a podium (or the heads on the wall), then out with it */
+function relicGo(run, f, k, sp){
+  const R = run.raid, D = R.tdoor;
+  if (D && D.hp > 0){
+    if (Math.hypot(D.front[0] - f.x, D.front[1] - f.y) > 1.1){ travel(run, f, D.front[0], D.front[1], sp, {near: .8}); return; }
+    if (R.alarm == null) raiseAlarm(run, 'Steel on the trophy hall\'s door. The hall wakes!');
+    if (!R.saidT){ R.saidT = true; tcall(run, R.ours ? `${f.name} goes at the trophy hall's door, and the hall turns to it.` : 'Raiders hack at the trophy hall\'s door! The hall turns to it.'); }
+    f.facing = (D.c[0] - f.x - (D.c[1] - f.y)) > 0 ? 1 : -1;
+    if (f.cd <= 0){ f.cd = k.rate; f.anim.atk = .3; run.events.push({type: 'swing', id: f.id}); D.hp -= roll(run, k.dmg)*f.scale*(k.proj ? .5 : 1);
+      if (D.hp <= 0){ D.hp = 0; for (const i of D.cells) run.d.block[i] = 0; run.events.push({type: 'tdoor', x: D.c[0], y: D.c[1]}); logLine(run, 'The trophy hall\'s door gives way.', R.ours ? 'gold' : 'bad'); for (const e of run.heroes.concat(run.foes)) e.path = null; } }
+    return; }
+  // in: what is left to take, the relic first (one a raid), else a head off the wall (one a raid), else out with the others
+  const loose = kd => R.taken[kd] || run.foes.some(q => q.prize && q.prize.kind === kd) || R.drops.some(q => q.kind === kd) || run.heroes.some(h => h.bear && h.bear.kind === kd);      // (one of each a raid: none while another is out of its place)
+  const want = !loose('relic') && run.relics.length ? 'relic' : !loose('head') && R.heads > 0 ? 'head' : null;
+  if (!want){ f.goal = null; f.phase = 'out'; return; }
+  const at = want === 'relic' ? run.relics.slice().sort((a, b) => Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(b.x - f.x, b.y - f.y))[0] : {x: R.headAt[0], y: R.headAt[1]};
+  if (Math.hypot(at.x - f.x, at.y - f.y) > .9){ f.prise = 0; travel(run, f, at.x, at.y, sp, {near: .6}); return; }
+  R.tin = true; if (!R.tcalled) tcall(run, R.ours ? `${f.name} is at the relics, and the hall turns to them.` : 'Raiders at the relics! The hall turns to them.'); f.anim.work = 'rummage'; f.prise = (f.prise || 0) + DT;
+  if (f.prise < RELIC_RAID.prise) return;
+  f.prise = 0; f.anim.work = null; f.goal = null; f.phase = 'out';
+  if (want === 'relic'){ f.prize = {kind: 'relic', id: at.id}; run.relics = run.relics.filter(x => x !== at); } else { f.prize = {kind: 'head'}; R.heads--; }
+  run.events.push({type: 'prize', id: f.id, kind: want});
+  if (R.ours) warSay(run, f, 'sack');
+  logLine(run, want === 'relic' ? (R.ours ? `${f.name} prises the relic off its podium and runs for the gate!` : 'A raider prises a relic off its podium and runs for the gate!') : (R.ours ? `${f.name} takes a trophy down off the wall and runs.` : 'A raider takes a trophy down off the wall and runs!'), R.ours ? 'gold' : 'bad');
+}
+/* a raider on the way out with empty hands: what a fallen raider dropped, close by, taken up again */
+function seekDrop(run, f, sp){
+  const R = run.raid, dp = R.drops.filter(q => Math.hypot(q.x - f.x, q.y - f.y) < RELIC_RAID.seek).sort((a, b) => Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(b.x - f.x, b.y - f.y))[0];
+  if (!dp) return false;
+  if (Math.hypot(dp.x - f.x, dp.y - f.y) > .6){ f.grab = 0; travel(run, f, dp.x, dp.y, sp, {near: .4}); return true; }
+  f.grab = (f.grab || 0) + DT; if (f.grab < RELIC_RAID.grab) return true;
+  f.grab = 0; R.drops = R.drops.filter(q => q !== dp);
+  if (dp.kind === 'sack') f.carry = true; else f.prize = {kind: dp.kind, id: dp.id};
+  logLine(run, R.ours ? `${f.name} snatches up ${prizeName(dp)} and runs on.` : `A raider snatches up ${prizeName(dp)} and runs on!`, R.ours ? 'gold' : 'bad'); return true; }
+/* a defender with nothing to fight: what a raider dropped, taken up and carried back where it belongs */
+function relicHome(run, h){
+  const R = run.raid;
+  if (h.bear){ const to = h.bear.kind === 'relic' ? R.pods[h.bear.id] : h.bear.kind === 'head' ? R.headAt : R.sackHome;
+    if (!to || Math.hypot(to[0] - h.x, to[1] - h.y) > RELIC_RAID.home){ if (to){ travel(run, h, to[0], to[1], (CLASSES[h.cls] || CLASSES.knight).speed*RELIC_RAID.carry, {near: .5}); return true; } }
+    if (h.bear.kind === 'relic') run.relics.push({id: h.bear.id, x: to[0], y: to[1]}); else if (h.bear.kind === 'head') R.heads++;
+    logLine(run, h.bear.kind === 'relic' ? `${h.name} sets the relic back on its podium.` : h.bear.kind === 'head' ? `${h.name} hangs the trophy back on the wall.` : `${h.name} carries the sack back to the treasure house.`, R.ours ? '' : 'gold');
+    run.events.push({type: 'home', id: h.id, kind: h.bear.kind}); h.bear = null; return true; }
+  if (h.tguard || !R.drops.length || !respond(run, h)) return false;
+  const free = q => q.by == null || q.by === h.id || run.t - q.byT > RELIC_RAID.claim;
+  const dp = R.drops.filter(q => free(q) && Math.hypot(q.x - h.x, q.y - h.y) < RELIC_RAID.fetch).sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))[0];
+  if (!dp) return false;
+  dp.by = h.id; dp.byT = run.t;
+  if (Math.hypot(dp.x - h.x, dp.y - h.y) > .6){ travel(run, h, dp.x, dp.y, (CLASSES[h.cls] || CLASSES.knight).speed*1.1, {near: .4}); return true; }
+  R.drops = R.drops.filter(q => q !== dp); h.bear = {kind: dp.kind, id: dp.id};
+  logLine(run, `${h.name} takes up ${prizeName(dp)} to carry it back.`, R.ours ? 'warn' : 'gold'); return true; }
+/* the guards of the trophy hall's door: they hold it, fighting what comes near it, and never chase far from it */
+function tguardAct(run, h, raiders){
+  const R = run.raid, D = R.tdoor, near = D ? raiders.filter(f => Math.hypot(f.x - D.front[0], f.y - D.front[1]) < RELIC_RAID.guard && dist(f, h) < 9 && los(run.d, h.x, h.y, f.x, f.y)) : [];
+  if (near.length && heroAct(run, h, near)) return;
+  if (Math.hypot(h.home[0] - h.x, h.home[1] - h.y) > .4) travel(run, h, h.home[0], h.home[1], (CLASSES[h.cls] || CLASSES.knight).speed*.9, {near: .3}); else h.facing = D && D.n[0] ? D.n[0] : 1; }
+/* the hall turns to its trophy hall (iq-m5-403): when steel rings on its door, or a podium is reached where no door stands,
+   a third of the defenders free to go (never the treasure room's own guard, never the gate's wardens) make for it, the
+   nearest first, and from then on they hold it and run down whoever carries anything off */
+function tcall(run, why){
+  const R = run.raid; if (R.tcalled) return; R.tcalled = true; const at = R.tdoor ? R.tdoor.front : R.headAt;
+  const free = standing(run).filter(h => !h.warden && !h.rear && h.post !== 'guard').sort((a, b) => Math.hypot(a.x - at[0], a.y - at[1]) - Math.hypot(b.x - at[0], b.y - at[1]) || a.id - b.id);
+  const go = free.slice(0, Math.max(1, Math.round(free.length/3)));
+  for (const h of go){ h.tdef = true; h.resp = Math.min(h.resp == null ? run.t : h.resp, run.t); h.loosed = true; }
+  if (go.length && run.br && !run.noTalk) bubble(run, go[0], run.br.pick(['To the trophy hall!', 'The relics! With me!', 'They\'re at the trophy hall!']), 2.2);
+  logLine(run, why, R.ours ? 'warn' : 'warn'); }
+function tdefAct(run, h, raiders){
+  const R = run.raid, at = R.tdoor ? R.tdoor.front : R.headAt, sees = f => dist(f, h) < 2.5 || los(run.d, h.x, h.y, f.x, f.y);
+  const run1 = raiders.filter(f => (f.prize || f.carry) && dist(f, h) < 24 && sees(f)), near = raiders.filter(f => (Math.hypot(f.x - at[0], f.y - at[1]) < 9 || dist(f, h) < 4) && dist(f, h) < 10 && sees(f));
+  const tg = run1.length ? run1 : near;
+  if (tg.length && heroAct(run, h, tg)) return;
+  if (relicHome(run, h)) return;
+  const c = run1.sort((a, b) => dist(a, h) - dist(b, h))[0];
+  if (c){ travel(run, h, c.x, c.y, (CLASSES[h.cls] || CLASSES.knight).speed*1.1, {near: (CLASSES[h.cls] || CLASSES.knight).range*.8}); return; }
+  if (Math.hypot(at[0] - h.x, at[1] - h.y) > 2.2) travel(run, h, at[0], at[1], (CLASSES[h.cls] || CLASSES.knight).speed*1.1, {near: 1.6}); }
+/* each tick: a carrier who falls drops what they carry where they fell (a raider, or a defender carrying it back) */
+function relicTick(run){
+  const R = run.raid;
+  for (const f of run.foes) if (!f.alive && !f.sealed && (f.prize || f.carry) && !R.escaped.includes(f)){
+    if (f.prize) R.drops.push({kind: f.prize.kind, id: f.prize.id || null, x: f.x, y: f.y});
+    if (f.carry) R.drops.push({kind: 'sack', id: null, x: f.x + .3, y: f.y + .2});
+    logLine(run, f.prize ? `${prizeName(f.prize)[0].toUpperCase() + prizeName(f.prize).slice(1)} falls from a raider's hands!` : 'A sack falls from a raider\'s hands.', R.ours ? 'warn' : 'gold');
+    f.prize = null; f.carry = false; }
+  for (const h of run.heroes) if (h.bear && (h.downed || !h.alive)){ R.drops.push({kind: h.bear.kind, id: h.bear.id || null, x: h.x, y: h.y}); h.bear = null; }
+}
 function raiderAct(run, f){
-  const R = run.raid, d = run.d, P = d.raid, k = KF(f), heroes = standing(run), sp = k.speed*(f.phase === 'out' ? 1.05 : WARY);
+  const R = run.raid, d = run.d, P = d.raid, k = KF(f), heroes = standing(run), sp = k.speed*(f.phase === 'out' ? 1.05 : WARY)*(f.prize ? RELIC_RAID.carry : 1);      /* (a relic or a head in the arms: a little slower, iq-m5-403) */
   if (!f.hh){ f.cd -= DT/blowRate(run); f.cd2 -= DT/blowRate(run); } f.taunt -= DT;
   if (f.thornsDue >= 1){ const n = f.thornsDue; f.thornsDue = 0; hurt(run, null, f, n, 'thorns'); if (!f.alive) return; }
   // a cleric keeps the others on their feet
@@ -4164,8 +4299,8 @@ function raiderAct(run, f){
   const T0 = f.target && f.target.team === 0 && f.target.alive && !f.target.downed && !f.target.safe && sees(f.target) ? f.target : null;      // (never a warden who has fallen back: a blow cannot reach them, iq-m5-235)
   const struck = T0 && dist(T0, f) < 7 && f.phase !== 'out' ? T0 : null;
   // an empty-handed raider running for it fights what blocks the way only for a few seconds, then shoves past
-  if (f.phase === 'out' && !f.carry && foe) f.blockT = (f.blockT || 0) + DT;
-  const tgt = (f.taunt > 0 && f.phase !== 'out' && T0) || (f.phase === 'out' && (f.blockT || 0) > 5 ? null : foe) || struck;
+  if (f.phase === 'out' && (R.relicMode || !f.carry && !f.prize) && foe) f.blockT = (f.blockT || 0) + DT;      /* (iq-m5-403: one carrying something fights a blocker a little longer, then barges past) */
+  const tgt = (f.taunt > 0 && f.phase !== 'out' && T0) || (f.phase === 'out' && (f.blockT || 0) > (f.carry || f.prize ? 8 : 5) ? null : foe) || struck;
   if (tgt && f.hh){ const near = f.taunt > 0 && T0 ? [T0] : f.phase === 'out' ? [tgt] : inSight.length ? inSight : [tgt]; if (!onSide(run, () => heroAct(run, f, near))) raiderFight(run, f, tgt, k, true); return; }
   if (tgt){ raiderFight(run, f, tgt, k); return; }
   if (f.hh) f.cd -= DT;      /* (out of a fight: heroAct keeps its clock otherwise; the door wants it) */
@@ -4175,6 +4310,7 @@ function raiderAct(run, f){
     if (!f.mazeTo || Math.hypot(f.mazeTo[0] - f.x, f.mazeTo[1] - f.y) < .4){ for (let n = 0; n < 20; n++){ const x = M.x + run.r.int(0, M.w - 1), y = M.y + run.r.int(0, M.h - 1); if (d.tiles[y*d.W + x] === T.FLOOR){ f.mazeTo = [x + .5, y + .5]; break; } } }
     if (f.mazeTo) moveToward(run, f, f.mazeTo[0], f.mazeTo[1], sp*.8, {near: .3}); return; }
   if (f.phase === 'in'){
+    if (f.goal === 'relic' && R.relicMode){ relicGo(run, f, k, sp); return; }      // the trophy hall's party (iq-m5-403)
     if (R.door && !run.gateOpen){
       const [dx, dy] = P.door, tx = dx - .5, ty = dy + .5;
       if (zoneOf(run, f) === 0 || Math.hypot(tx - f.x, ty - f.y) > 1.2){ travel(run, f, tx, ty, sp, {near: 1}); return; }
@@ -4200,7 +4336,10 @@ function raiderAct(run, f){
   const [ex, ey] = P.entry;
   if (zoneOf(run, f) === 0 && Math.hypot(ex + .5 - f.x, ey + .5 - f.y) < 1.1){
     R.escaped.push(f); run.foes = run.foes.filter(q => q !== f);
+    if (f.prize){ if (f.prize.kind === 'relic') R.taken.relic = f.prize.id; else R.taken.head = true;
+      logLine(run, R.ours ? `${f.name} gets out through the gate with ${f.prize.kind === 'relic' ? 'the relic' : 'a trophy from their wall'}.` : `A raider gets away with ${f.prize.kind === 'relic' ? 'a relic from the hall' : 'a trophy off the hall\'s wall'}!`, R.ours ? 'gold' : 'bad'); return; }
     logLine(run, R.ours ? (f.carry ? `${f.name} gets out with a sack of their things.` : `${f.name} gets out empty-handed.`) : f.carry ? 'A raider gets away with a sack of the guild\'s things.' : 'A raider flees empty-handed.', f.carry ? (R.ours ? 'gold' : 'bad') : ''); return; }
+  if (R.relicMode && !f.carry && !f.prize && R.drops.length && seekDrop(run, f, sp)) return;      // (what a fallen raider dropped, taken up again on the way out)
   travel(run, f, ex + .5, ey + .5, sp, {near: .9});
 }
 /* a raider fights whoever is in front of them: in reach, they strike; out of reach, they close in (archers keep their distance) */
@@ -4228,7 +4367,7 @@ function raidCore(run){
   // hero at home (or heard close by through a wall or a window: the Guild Quarter's houses stand apart) raises it; so does the first blow; the ward (Warded vault and up) raised it the moment they came in
   if (R.alarm == null && heroes.some(h => h.hp < h.maxHp)) raiseAlarm(run, 'Steel in the hall: the raiders are found!');
   if (R.alarm == null && run.tick % 20 === 0){
-    for (const h of heroes){ if (R.alarm != null) break; if (h.warden) continue;      // (the wardens fight at the gate; the hall hears it when steel rings, iq-m5-218)
+    for (const h of heroes){ if (R.alarm != null) break; if (h.warden && !h.tguard) continue;      // (the wardens fight at the gate; the hall hears it when steel rings, iq-m5-218)
       const near = raiders.filter(f => zoneOf(run, f) === zoneOf(run, h) && dist(f, h) < (h.post === 'guard' ? 11 : 9) && (h.post === 'guard' || dist(f, h) < 6 || los(d, h.x, h.y, f.x, f.y)));
       if (!near.length || h.post === 'sleep') continue;
       if (h.post !== 'guard' || check(run, h, 'spot', null, 15 - Math.round((11 - dist(near[0], h)) / 3))) raiseAlarm(run, `${h.name} spots the raiders and raises the alarm!`, h); } }
@@ -4250,11 +4389,14 @@ function raidCore(run){
     if (!R.lastSaid && V && raiders.some(f => Math.abs(f.x - (V.x + V.w/2)) < 4 && f.y < GR.y + 4 && inG(f))){ R.lastSaid = true; logLine(run, 'A last stand at the treasure room\'s door.', 'warn'); say('laststand', () => heroes.find(h => (h.stand === 'door' || h.rear) && h.alive && !h.downed)); } }
   if (R.rearSay && run.t > 1.5){ const rr = heroes.find(h => h.id === R.rearSay); R.rearSay = null; if (rr) bubble(run, rr, run.br.pick(WARD_SAY.rear), 2.2); }
   for (const h of heroes){
+    if (h.tguard){ tguardAct(run, h, raiders); continue; }      // the trophy hall's door guards hold their door (iq-m5-403)
+    if (h.tdef){ tdefAct(run, h, raiders); continue; }      // (those sent to it, iq-m5-403)
     if (h.warden && h.post === 'gate' && !h.called && raiders.some(f => dist(f, h) < 6)){ h.called = true; bubble(run, h, run.br.pick(WARD_SAY.gate), 2.2); }
     let near = holding(h) ? holdSees(h) : respond(run, h) || h.post === 'guard' ? seenBy(h) : raiders.filter(f => dist(f, h) < 2);
     if (R.hh && h.taunt > 0){ h.taunt -= DT; if (h.target && h.target.alive && h.target.team === 1) near = [h.target]; }      /* (a rival hero's taunt pulls ours, job 2) */
     if (near.length) run.inFight = true;
     if (heroAct(run, h, near)) continue;
+    if (R.relicMode && relicHome(run, h)) continue;      // what a raider dropped, carried back (iq-m5-403)
     if (!respond(run, h)) continue;
     // guards hold the approach until the door is down, then follow the raiders in; everyone else goes for the nearest raider
     if (h.post === 'guard'){ const tgt = raiders.filter(f => zoneOf(run, f) === 1 && (run.gateOpen || dist(f, h) < 7)).sort((a, b) => dist(a, h) - dist(b, h))[0];
@@ -4262,7 +4404,8 @@ function raidCore(run){
       else if (Math.hypot(h.home[0] - h.x, h.home[1] - h.y) > .4) travel(run, h, h.home[0], h.home[1], CLASSES[h.cls].speed*.8, {near: .3});
       continue; }
     if (holding(h)){ if (Math.hypot(h.home[0] - h.x, h.home[1] - h.y) > TURN.back) travel(run, h, h.home[0], h.home[1], CLASSES[h.cls].speed, {near: .3}); else h.facing = 1; continue; }      // holding the gate: back to their place in the line (a scouted raid, 14 Nov)
-    const tgt = raiders.slice().sort((a, b) => (zoneOf(run, a) !== zoneOf(run, h)) - (zoneOf(run, b) !== zoneOf(run, h)) || dist(a, h) - dist(b, h))[0];
+    const hot = f => R.relicMode && (f.prize || f.carry) && dist(f, h) < RELIC_RAID.fetch ? 0 : 1;      /* (a raider running with the relic, a head or a sack is chased first, iq-m5-403) */
+    const tgt = raiders.slice().sort((a, b) => hot(a) - hot(b) || (zoneOf(run, a) !== zoneOf(run, h)) - (zoneOf(run, b) !== zoneOf(run, h)) || dist(a, h) - dist(b, h))[0];
     if (tgt) travel(run, h, tgt.x, tgt.y, CLASSES[h.cls].speed*1.1, {near: CLASSES[h.cls].range*.8});
   }
   // the raiders lose heart when half of them are down, and nobody stays past the bells
@@ -4284,6 +4427,7 @@ function raidCore(run){
     else { s.x += dx/l*stp; s.y += dy/l*stp; }
     if (s.life <= 0 || l > 30) s.done = true; }
   run.shots = run.shots.filter(s => !s.done);
+  if (R.relicMode) relicTick(run);      // what a fallen carrier held, on the floor (iq-m5-403)
   // over when every raider is down, sealed in or gone
   const cap = 500*(R.away ? BLOW.awayClock : 1);      /* (our raid on a rival's hall: its blows land at the away pace, so its clock runs as long, 11 Dec 2026) */
   if (!run.foes.some(f => f.alive) || run.t > cap){ R.endT = 2; if (run.t > cap) for (const f of run.foes) if (f.alive){ R.escaped.push(f); f.alive = false; } }
@@ -4292,11 +4436,14 @@ function finishRaid(run){
   const R = run.raid; R.done = true;
   const carried = R.escaped.filter(f => f.carry).length, raiders = R.total;
   const fell = run.foes.filter(f => !f.alive && !R.escaped.includes(f));
-  const won = carried === 0;
+  const relic = R.relicMode ? R.taken.relic || ((R.escaped.find(f => f.prize && f.prize.kind === 'relic') || {}).prize || {}).id || null : null, head = R.relicMode ? !!(R.taken.head || R.escaped.some(f => f.prize && f.prize.kind === 'head')) : false;
+  const won = carried === 0 && !relic && !head;      /* (a relic or a head carried out through the gate is a raid lost, iq-m5-403) */
+  if (!won && !carried) logLine(run, R.ours ? `The warband gets away with ${relic ? 'the relic' : 'a trophy'} and nothing more.` : `The raiders get away with ${relic ? 'a relic' : 'a trophy'} from the hall.`, R.ours ? 'gold' : 'bad'); else
   logLine(run, R.ours ? (won ? 'The warband is beaten off.' : `The warband gets away with ${carried > 1 ? carried + ' sacks' : 'a sack'} of their things.`) : won ? 'The raid is beaten off.' : `The raiders get away with ${carried > 1 ? carried + ' sacks' : 'a sack'} of the guild's things.`, (won !== !!R.ours) ? 'gold' : 'bad');
   run.result = {won, raiders, carried, share: raiders ? carried / raiders : 0, fallen: fell.map(f => ({cls: f.cls, lv: f.lv, name: f.name})), sealed: R.sealed.map(f => ({cls: f.cls, lv: f.lv, name: f.name})), time: run.t,
     downed: run.heroes.filter(h => h.downed).map(h => h.name), alarm: R.alarm, door: R.door ? R.door.hp <= 0 : null,
-    grow: Object.fromEntries(run.heroes.map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: h.perks.slice()}])), moods: Object.fromEntries(run.heroes.map(h => [h.name, Math.round(h.mood*100)/100]))};
+    grow: Object.fromEntries(run.heroes.map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: h.perks.slice()}])), moods: Object.fromEntries(run.heroes.map(h => [h.name, Math.round(h.mood*100)/100])),
+    ...(R.relicMode ? {relic, head, hallDoor: R.tdoor ? R.tdoor.hp <= 0 : null, tin: !!R.tin} : {})};      /* (the trophy hall: what was carried out of it, and whether its door was hacked in, iq-m5-403) */
   run.events.push({type: 'end', result: run.result});
 }
 /* play a raid out to the end in one go (a raid is short): the outcome the hall settles on */

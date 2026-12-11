@@ -38,7 +38,7 @@ import { avgLv, touchRival, standWord, rivalChat, rivalDeed } from './rivals.js'
 import { resolveRaid } from './run.js';
 import { RAID_RENOWN_WINS, fixVault } from './vault.js';
 import { guildLevel, injured, ROOMS } from './hall.js';
-import { makeItem } from './items.js';
+import { makeItem, starterKit } from './items.js';
 import { addToStash, tidy } from './guild.js';
 import { RELICS, gainRelic } from './relics.js';
 import { fixCompany, pathBetween, legHours, placeName } from './company.js';
@@ -225,7 +225,11 @@ export function raidInputs(g, q, P, at){
   const raiders = P.names.map(n => raiderOf(g, n)).concat(P.sell ? P.sell.list.map(s => ({name: s.name, cls: s.cls, lv: s.lv, k: RAID6.tune, ours: true, sell: true})) : [], (P.allies || []).flatMap(A => A.list.map(s => ({name: s.name, cls: s.cls, lv: s.lv, k: RAID6.tune, ours: true, ally: A.id}))));
   const em = P.coal && emJoins(g, 'coalition');      /* Alastair rides with a coalition (sim/emeritus.js): one more of ours, the hall's defenders steadier for it */
   if (em){ const A = emParty(g); raiders.push({name: A.name, cls: A.cls, lv: A.lv, k: RAID6.tune*EMB.k.dmg, ours: true, emeritus: true}); }
-  return {seed: hashSeed('warraid', q.id, at | 0, g.realm.seed) >>> 0, level: lv, rank: q.rank || 'F', rooms: rivalRooms(q), hall: {}, vt: Math.min(5, t), defenders, wardens: [], raiders,
+  // their trophy hall (iq-m5-403): the relics on their podiums (ours they took first, the one our raiders go for), the heads
+  // on their wall, and two of their own on its door, as strong as our wardens would be in a hall of their tier
+  const S0 = stolenBy(g, q.id), rl = (q.relics || []).slice().sort((a, b) => (S0 && b === S0.relic) - (S0 && a === S0.relic)).slice(0, 2 + 2*Math.min(5, t)), tl = Math.max(1, Math.round(lv - 3 - (5 - Math.min(5, t))/2)), tk = Math.round((.47 + .08*Math.min(5, t))*100)/100;
+  const tguards = t > 0 ? [1, 2].map(i => ({name: `${q.name.split(' ').pop()} door guard ${i}`, cls: 'knight', lv: tl, k: tk, gear: starterKit(rng(hashSeed('rtguard', q.id, i, g.realm.seed)), 'knight', tl)})) : [];
+  return {seed: hashSeed('warraid', q.id, at | 0, g.realm.seed) >>> 0, level: lv, rank: q.rank || 'F', rooms: rivalRooms(q), hall: {}, vt: Math.min(5, t), defenders, wardens: [], raiders, relics: rl, heads: Math.max(1, (q.trophies || []).length), tguards,
     rival: {id: 'us', name: '«G»', cols: guildCols(g).slice(), ours: true}, host: {id: q.id, name: q.name, cols: q.banner.cols.slice(), charge: q.banner.charge, heads: (q.trophies || []).map(t => ({look: t.look, tier: t.tier, name: t.name}))},      /* (heads: the great beasts' heads on their wall, drawn only, view/rivalhall.js, CG1) */ away: true, ours: true,
     potions: 4, charter: {}, bonds: {}, look: hallLook(q, g.realm.seed), home: {mult: Math.max(1, Math.min(1.4, 1 + pct/100)) * (em ? 1 + EMB.foe.coal/Math.max(1, defenders.length) : 1), pct: Math.max(0, Math.min(40, pct))}};
 }
@@ -294,7 +298,7 @@ export function recordLine(e){ const n = e.name || 'a guild';
 export function settleWar(g){
   const W = fixWar(g), B = W.band; if (!B) return null; W.band = null;
   const q = rivalById(g, B.by), res = B.result, RL = g.realm, gr = gradeOfLevel(guildLevel(g)), r = rng(hashSeed('warend', B.at | 0, RL.seed)), t = g.clock || 0;
-  const carried = res.carried || 0, won = carried > 0, k = Math.min(1, (res.share || 0)*1.5), fell = new Set((res.fallen || []).map(f => f.name).concat((res.sealed || []).map(f => f.name)));
+  const rm = res.relic !== undefined, carried = res.carried || 0, won = carried > 0 || rm && !!(res.relic || res.head), k = Math.min(1, (res.share || 0)*1.5), fell = new Set((res.fallen || []).map(f => f.name).concat((res.sealed || []).map(f => f.name)));
   const out = {day: dayNo(g), at: B.at, by: B.by, name: B.name, col: B.cols[0], ours: true, ways: (B.inputs && B.inputs.look && B.inputs.look.ways) || null, won, names: B.names.slice(), fell: [...fell].filter(n => g.heroes[n]), gold: 0, items: [], trophy: null, relic: null, renown: 0, back: null, report: B.report};
   // the wounded mend within a day (the user's rule, 28 Oct); nobody is lost
   for (const n of out.fell){ const h = g.heroes[n]; h.injuredUntil = Math.max(h.injuredUntil || 0, t + (.5 + r()*.5)*DAY*[1, .8, .65, .5, .45, .4][(g.rooms || {}).infirmary || 0]); }
@@ -302,28 +306,36 @@ export function settleWar(g){
   for (const n of B.names){ const h = g.heroes[n]; if (!h) continue; gainXp(h, n, Math.round(xpNeed(h.lv || 1)/perLevel(h.lv || 1)*(won ? .3 : .15)), g); h.mood = Math.max(-1, Math.min(1, (h.mood || 0) + (won ? .15 : -.12))); }
   const unit = renownFor({grade: gr, floors: 1}, {won: true, floors: 1}), cap = RAID_RENOWN_WINS*unit;
   if (won && q){
-    out.gold = Math.min(q.gold || 0, Math.round(rivalExposed(q)*(RAID6.take.lo + (RAID6.take.hi - RAID6.take.lo)*k))); q.gold -= out.gold; out.gold = ridersDone(g, B, out.gold, true); if (out.gold) earn(g, out.gold, 'raids');      // (allies who rode take their share by heads, iq-m5-291)
-    const n = RAID6.take.items[0] + Math.round((RAID6.take.items[1] - RAID6.take.items[0])*k), lv = Math.max(1, Math.round(avgLv(q)));
-    const got = [], ar = takeArms(g, q, lv, hashSeed('warArms', B.at || 0, q.id));      /* their own arms, half the time (iq-m5-353, the Armoury Plan's G13): one of the n pieces, never one more */
+    const sacks = !rm || carried > 0;      // (iq-m5-403: gold and pieces only in the sacks that got out)
+    out.gold = !sacks ? 0 : Math.min(q.gold || 0, Math.round(rivalExposed(q)*(RAID6.take.lo + (RAID6.take.hi - RAID6.take.lo)*k))); q.gold -= out.gold; out.gold = ridersDone(g, B, out.gold, true); if (out.gold) earn(g, out.gold, 'raids');      // (allies who rode take their share by heads, iq-m5-291)
+    const n = !sacks ? 0 : RAID6.take.items[0] + Math.round((RAID6.take.items[1] - RAID6.take.items[0])*k), lv = Math.max(1, Math.round(avgLv(q)));
+    const got = [], ar = sacks ? takeArms(g, q, lv, hashSeed('warArms', B.at || 0, q.id)) : null;      /* their own arms, half the time (iq-m5-353, the Armoury Plan's G13): one of the n pieces, never one more */
     if (ar){ ar.uid = 'i' + (g.nextItem = (g.nextItem || 1), g.nextItem++); got.push(ar); out.arms = ar.name; }
     for (let i = got.length; i < n; i++) got.push(makeItem(r, lv, 0, capRarity(gradeOfLevel(lv), r.weighted([['unc', 3], ['rar', 3], ['epi', 1.2], ['leg', lv >= 30 ? .3 : 0]]))));
     got.sort((a, b) => (b.power || 0) - (a.power || 0)); for (const it of got){ it.from = {how: 'raided', who: q.name, day: dayNo(g)}; addToStash(g, it); }      /* (provenance an object as everywhere else: a bare name broke settle's, iq-m5-330) */ out.items = got.map(it => it.name);
     // a trophy off their walls: a great beast's head they brought down hangs there first (D6A, CG1: the best of them, the
     // highest grade and then the newest), else the head of a beast of a kind they hunt
-    const heads = (q.trophies || []).slice().sort((a, c) => (c.grade || 1) - (a.grade || 1) || (c.day || 0) - (a.day || 0)), H0 = heads[0];
+    const S = stolenBy(g, q.id), headOk = !rm || res.head && !(S && S.trophy);      // (iq-m5-403: a head only if one was carried off their wall; ours taken back first if they hold one)
+    const heads = !headOk ? [] : (q.trophies || []).slice().sort((a, c) => (c.grade || 1) - (a.grade || 1) || (c.day || 0) - (a.day || 0)), H0 = heads[0];
     if (H0){ q.trophies = q.trophies.filter(z => z !== H0);
       out.trophy = {site: 'beast:rival:' + q.id + ':' + dayNo(g), name: `${H0.name}, taken back from ${poss(q.name)} hall`, grade: H0.grade || 4, day: dayNo(g), look: H0.look, beast: H0.kind, from: q.id, back: true}; out.head = H0.kind;
       (g.trophies || (g.trophies = [])).push(out.trophy); markDeed(g, 'war_head'); }
-    else { const fams = ['undead', 'beast', 'cultist', 'goblin', 'crawler'], fam = fams[(q.id | 0) % fams.length];
+    else if (headOk){ const fams = ['undead', 'beast', 'cultist', 'goblin', 'crawler'], fam = fams[(q.id | 0) % fams.length];
       out.trophy = {site: null, name: `A trophy of ${poss(q.name)}, taken from their hall`, grade: Math.max(1, gradeOfLevel(lv)), day: dayNo(g), fam, look: 'fam:' + fam, from: q.id}; (g.trophies || (g.trophies = [])).push(out.trophy); }
     // at most one relic off a podium (about half the time, as theirs from ours)
-    if ((q.relics || []).length && r() < .5){ const id = r.pick(q.relics); q.relics = q.relics.filter(z => z !== id); if (gainRelic(g, id, `Taken from ${poss(q.name)} hall`)) out.relic = id; }
+    // (iq-m5-403: only the one carried out of their trophy hall's door; before, about half the time)
+    if (rm){ const id = res.relic; if (id && (q.relics || []).includes(id) && !(S && S.relic === id)){ q.relics = q.relics.filter(z => z !== id); if (gainRelic(g, id, `Taken from ${poss(q.name)} hall`)) out.relic = id; } }
+    else if ((q.relics || []).length && r() < .5){ const id = r.pick(q.relics); q.relics = q.relics.filter(z => z !== id); if (gainRelic(g, id, `Taken from ${poss(q.name)} hall`)) out.relic = id; }
     // what they took from us, won back within the three days
-    const S = stolenBy(g, q.id); if (S){ const R0 = fixVault(g); R0.stolen = R0.stolen.filter(z => z !== S);
-      const gb = Math.min(q.gold || 0, S.gold || 0); if (gb){ q.gold -= gb; earn(g, gb, 'raids'); }
-      for (const it of S.items || []) addToStash(g, it); if (S.trophy){ g.trophies.push(S.trophy); }
-      if (S.relic && (q.relics || []).includes(S.relic)){ q.relics = q.relics.filter(z => z !== S.relic); gainRelic(g, S.relic, `Won back from ${q.name}`); }
-      out.back = {gold: gb, items: (S.items || []).length, trophy: !!S.trophy, relic: S.relic || null}; }
+    // (iq-m5-403: what was carried out of their hall: the gold and pieces in the sacks, our trophy if it came off their wall,
+    // our relic if it came out of their door; what is left of it stays theirs till the three days are out)
+    if (S){ const R0 = fixVault(g), gotT = !rm || !!res.head, gotR = !rm || res.relic === S.relic;
+      const gb = sacks ? Math.min(q.gold || 0, S.gold || 0) : 0; if (gb){ q.gold -= gb; earn(g, gb, 'raids'); }
+      const bi = sacks ? S.items || [] : []; for (const it of bi) addToStash(g, it); const bt = gotT && S.trophy; if (bt){ g.trophies.push(S.trophy); }
+      const br = gotR && S.relic && (q.relics || []).includes(S.relic); if (br){ q.relics = q.relics.filter(z => z !== S.relic); gainRelic(g, S.relic, `Won back from ${q.name}`); }
+      out.back = {gold: gb, items: bi.length, trophy: !!bt, relic: br ? S.relic : null};
+      if (!rm || (sacks || !S.gold && !(S.items || []).length) && (bt || !S.trophy) && (br || !S.relic)) R0.stolen = R0.stolen.filter(z => z !== S);
+      else { S.gold -= gb; if (sacks) S.items = []; if (bt) S.trophy = null; if (br) S.relic = null; } }
     // their banner, hung in the great hall (27)
     W.banners = W.banners.filter(b => b.by !== q.id).concat([{by: q.id, name: q.name, cols: q.banner.cols.slice(), charge: q.banner.charge, day: dayNo(g)}]).slice(-8);
     out.renown = Math.min(cap, Math.round(RAID6.renown.k*unit*(.6 + .4*k))); RL.renown = (RL.renown || 0) + out.renown;
