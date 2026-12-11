@@ -13,7 +13,7 @@
 # Deploy only when Alastair says so.
 #
 # The full tier runs about 7 hours of checks in all (iq-m5-330: 23,400 s under three workers, and more checks since),
-# past one GitHub job's six-hour limit, so it is split into 16 shards that run side by side (.github/ci/shard.mjs, by
+# past one GitHub job's six-hour limit, so it is split into 19 shards that run side by side (.github/ci/shard.mjs, by
 # each check's time in .github/ci/check-times.json). Each shard serves the game folder on PORT for the browser checks.
 # The deploy waits for every shard and the canaries; if any check fails, nothing is deployed. Each job's report is
 # kept as an artifact of the run.
@@ -46,7 +46,7 @@ permissions:
 env:
   DEPLOY_REF: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.ref }}
   NODE_VERSION: '22'
-  SHARDS: 16      # 16 groups side by side since the repository is public (free minutes): about half the wall time of 6; the longest single check sets the floor
+  SHARDS: 19      # 19 groups and the canary: the 20 jobs a free account runs at once (public repository); the longest single check sets the floor
   PORT: 8765
   # where tools/police/lint330.mjs and the browser tools look for ESLint, espree and Playwright
   NODE_TOOLS: /opt/node-tools
@@ -60,7 +60,7 @@ jobs:
     strategy:
       fail-fast: false      # every shard runs to its end, so one run shows every failure (the deploy still waits on all of them)
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -85,14 +85,33 @@ jobs:
           nohup python3 -m http.server "$PORT" > /tmp/http.log 2>&1 &
           for i in $(seq 1 30); do curl -s -f -o /dev/null "http://localhost:$PORT/src/main.js" && exit 0; sleep 1; done
           echo "The game server did not start on port $PORT"; cat /tmp/http.log; exit 1
+      # a check whose input files and own code are as they were when it last ran here gives what it gave then (tools/checks.mjs's
+      # cache, keyed by tools/police/deps.mjs: the check, its code and the raw content of every input it reads), so a rerun after
+      # a timeout or one failed group does not run every passed check again; the browser and release tools are never cached and
+      # always run; every check's result is still the one for the exact code that deploys
+      - name: Bring back this group's saved check results
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/checks.json
+          key: checks-full-${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            checks-full-${{ matrix.shard }}-
+            checks-full-
       - name: Run this shard of the full tier
         env:
+          CHECKS_CACHE_PASSED: '1'      # only a check that passed is taken from the saved results; one that failed always runs again
           CHECKS_SLOW: '3'      # GitHub's runners run the checks about three times slower than the times they were set on (run 48725421994)
         run: |
           node .github/ci/shard.mjs --of="$SHARDS" --plan
           CHECKS="$(node .github/ci/shard.mjs --of="$SHARDS" --shard=${{ matrix.shard }})"
-          node tools/checks.mjs --tier=full --workers=2 --no-cache --checks="$CHECKS" \
+          node tools/checks.mjs --tier=full --workers=2 --checks="$CHECKS" \
             --report=docs/police-report.md --json=/tmp/full-${{ matrix.shard }}.json
+      - name: Save this group's check results for the next run
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/checks.json
+          key: checks-full-${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Keep the report
         if: always()
         uses: actions/upload-artifact@v4

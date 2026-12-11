@@ -311,7 +311,8 @@ export function registry(o = {}){
     ['advise', 'proposals from play', () => AD.measure({guilds: quick ? 1 : 3, days: quick ? 30 : 60})], ['advise', 'couriers and camps', () => BA.advise({guilds: quick ? 1 : 2, days: quick ? 30 : 60})], ['advise', 'the world builder', () => WO.advise({quick})],
     ['advise', 'the long road', () => full ? AD.longRoad({days: +val('road', 1500)}) : []],
     ['advise', 'the Treasury on the long road', () => full ? TS.advise({days: +val('treroad', 2600)}) : []],
-    ['advise', 'relics on the long road', () => full ? RL.longRoad({days: +val('relicroad', 4500)}) : []],
+    ['advise', 'relics on the long road', () => full ? RL.longRoad({days: +val('relicroad', 4500), seeds: [4100]}) : []],
+    ['advise', 'relics on the long road, a second realm', () => full ? RL.longRoad({days: +val('relicroad', 4500), seeds: [5200]}) : []],      /* (the two realms side by side: one was the slowest check on GitHub, iq-m5-402) */
     ['data', 'a Company of six: seats, founders', () => SWP.data()], ['sim', 'the extra seats in every situation', () => SWP.sim({days: quick ? 8 : 12})], ['live', 'contracts with five and six', () => SWP.live({grades: quick ? [5] : [1, 5]})],
     ['data', 'time away\'s worth and words', () => AWY.data()], ['static', 'time away settled unseen', () => AWY.stat()], ['sim', 'time away on one clock', () => AWY.sim({guilds: quick ? 1 : 2, warm: quick ? 10 : 20})],
     ['data', 'the Company\'s camp: library, area, words', () => CMP.data()], ['sim', 'the Company\'s camp over weeks', () => CMP.sim({guilds: quick ? 1 : 2, days: quick ? 10 : 20})], ['live', 'the Company\'s camp: every happening played', () => CMP.live()],
@@ -397,21 +398,25 @@ export function registry(o = {}){
     ['preflight', 'bodies take up space, one contract', () => COL.live({n: 1, grades: [1], qgrades: [], secs: 30})], ['preflight', 'nobody left behind, one contract', () => SG.live({n: 1, cgrades: [2], grand: false, grades: [1], kinds: ['escort']})],
     ['preflight', 'fight endings, a beast and a road scene (iq-m5-330c)', () => END330C.live({quick: true})], ['preflight', 'the night\'s camp on the party\'s own side, short (iq-m5-330c)', () => DC330C.sim({quick: true})], ['preflight', 'the lair door\'s card at the door, short (iq-m5-330c)', () => DC330C.door({quick: true})], ['preflight', 'sleepers in every camp, short', () => C144.live({secs: 20})], ['preflight', 'determinism, three cases', () => PRE330.determinism()],
     ['preflight', 'the watchdogs: summary', () => WG.summary({grades: [2], scenes: 4})],
-    ['tools', 'release checks', () => tools()]];
-  function tools(){ const out = [], sh = c => { try { return execSync(c, {cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 3600000}); } catch (e) { return String(e.stdout || '') + String(e.stderr || ''); } };
+    ['tools', 'release checks', () => tools('core')], ['tools', 'release checks: time away in the game', () => tools('away')],
+    ...['iPhone 17 Pro', 'iPhone 16 Pro', 'iPhone 16 Pro Max', 'iPhone 17 Pro Max', 'iPhone 17 Pro installed', 'iPhone 17 Pro app'].map(ph => ['tools', `release checks: the UI audit, ${ph}`, () => tools('ui', ph)])];      /* (one phone a check, side by side on GitHub: the release checks had been the slowest of all, iq-m5-402) */
+  function tools(part, phone){ const out = [], sh = c => { try { return execSync(c, {cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 3600000}); } catch (e) { return String(e.stdout || '') + String(e.stderr || ''); } };
+    if (part === 'core'){
     { const dt = sh('node tools/determinism.mjs'), det = (dt.match(/\bsame\b/g) || []).length; if (det < 16 || /DIFFERENT/.test(dt)) out.push(F('error', 'determinism', `tools/determinism.mjs printed "same" ${det} times (16 expected, quest dungeons included): a replay differs from the run it replays.`, 'tools/determinism.mjs')); }
     { const txt = sh('node tools/raiddet.mjs'), rd = (txt.match(/\bsame\b/g) || []).length, lines = txt.split('\n').filter(l => /^\d+ /.test(l)).length, bad = /differ|DIFF|mismatch/i.test(txt);      // every raid case must replay the same, however many there are (four since the winged Quarter, iq-m5-049)
       if (!rd || rd < lines || bad) out.push(F('error', 'determinism', `Raid replays: "same" ${rd} times of ${lines}${bad ? ', and one differs' : ''}.`, 'tools/raiddet.mjs')); }
     const rt = sh('node tools/raidtest.mjs'); if (/FAIL/.test(rt) || !/PASS/.test(rt)) out.push(F('error', 'balance', `Raid pass bands fail: ${(rt.match(/pass bands:.*$/m) || [''])[0]}`, 'tools/raidtest.mjs'));
     const lt = sh('node tools/lifetest.mjs'); if (!/replay same/.test(lt)) out.push(F('error', 'determinism', 'The life engine does not replay the same.', 'tools/lifetest.mjs'));
+    }
     const port = process.env.PORT || 8765; let up = false; try { execSync(`curl -s -f -o /dev/null http://localhost:${port}/src/main.js`, {timeout: 3000}); up = true; } catch (e) {}
-    if (up){ const ua = sh('node tools/uiaudit.cjs /tmp/police-ui'); if (!/no overlaps or clipped text/.test(ua)){
+    if (part === 'ui' && !sh('cat tools/uiaudit.cjs').includes(`['${phone}',`)) out.push(F('error', 'ui', `The UI audit has no phone called ${phone}: its check would pass having looked at nothing.`, 'tools/police/registry.mjs'));
+    if (up && part === 'ui'){ const ua = sh(`PHONE='${phone}' node tools/uiaudit.cjs '/tmp/police-ui-${phone.replace(/\W+/g, '-')}'`); if (!/no overlaps or clipped text/.test(ua)){
         /* one finding a screen (iq-m5-213), so a known failure owns only its own screens and a new one cannot hide behind it */
         const blocks = []; for (const l of ua.split('\n')){ if (/^\S.* · \S/.test(l)) blocks.push([l.trim()]); else if (/^\s+\S/.test(l) && blocks.length) blocks[blocks.length - 1].push(l.trim()); }
         for (const b of blocks) out.push(F('error', 'ui', `The UI audit: ${b[0]}: ${b.slice(1).join(' / ')}`, 'tools/uiaudit.cjs'));
         if (!blocks.length) out.push(F('error', 'ui', `The UI audit found problems:\n${ua.split('\n').slice(-12).join('\n')}`, 'tools/uiaudit.cjs')); } }
-    if (up){ const aw = sh(`node tools/awaycheck.cjs /tmp/police-away ${port}`); if (!/away checks pass/.test(aw)) out.push(F('error', 'away', `The time-away check in the game failed:\n${aw.split('\n').slice(-8).join('\n')}`, 'tools/awaycheck.cjs')); }
-    else out.push(F('info', 'ui', `The UI audit was skipped (serve the folder with python3 -m http.server ${port}, and set PORT, to include it).`, 'tools/uiaudit.cjs'));
+    if (up && part === 'away'){ const aw = sh(`node tools/awaycheck.cjs /tmp/police-away ${port}`); if (!/away checks pass/.test(aw)) out.push(F('error', 'away', `The time-away check in the game failed:\n${aw.split('\n').slice(-8).join('\n')}`, 'tools/awaycheck.cjs')); }
+    if (!up && part !== 'core') out.push(F('info', 'ui', `The UI audit was skipped (serve the folder with python3 -m http.server ${port}, and set PORT, to include it).`, 'tools/uiaudit.cjs'));
     return out; }
 
   const seen = new Set();      /* a check listed twice runs once */
