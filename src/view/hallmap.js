@@ -1682,7 +1682,7 @@ export class HallMap {
       tags.push({id: B.id, name: B.name, tier: -1, tip: 'use:' + B.svc, x: r.x + r.w/2, y: r.y, lift: liftOf(B.id)}); }
     const buildings = shown.concat((this.objs || []).concat(this.r3 || []).filter(o => !d.hide[Math.floor(o.y)*d.W + Math.floor(o.x)]).map(o =>      // (a building stood whole hides its beds and anvils)
       ({x: o.x, y: o.y, B: o.type === 'bannerpole' && this.g ? guildPole(art(o.type, o.v), heraldryOf(this.g), guildCols(this.g)) : art(o.type, o.v, null, lookOf(o)), a: 1, birds: 0, baked: !o.from, dk: o.dk || 0, nofade: (o.part || 0) >= 2})));      // (the Quarter's banner poles fly the guild's banner, iq-m5-066e)
-    return {buildings, d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: this.shots, drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, cam: this.cam, tags, events: this.events, stage: (this.emStage() || []).concat(this.g ? quarterStage(this, this.g) : []), ambient: this.ambient(), relics: this.podiumSpots(), trophies: this.trophySpots()};
+    return {buildings, d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: this.shots, drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, still: true, cam: this.cam, tags, events: this.events, stage: (this.emStage() || []).concat(this.g ? quarterStage(this, this.g) : []), ambient: this.ambient(), relics: this.podiumSpots(), trophies: this.trophySpots()};
   }
   /* go down to the vault level, or back up to the hall */
   toggleBelow(){ const L = this.L; if (!L) return; const d = L.d, below = this.cam && this.cam[0] >= d.raid.zoneX;
