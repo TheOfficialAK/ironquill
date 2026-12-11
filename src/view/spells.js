@@ -17,6 +17,7 @@ import { FORM_SKILLS } from '../sim/pathforms.js';
 import { skillStature, STAT, dimAt, scarAt, shakeAt, echoBeat } from './stature.js';      // grander late skills (GR, iq-m5-308)
 import { Q } from './quality.js';
 import { SPELLS, ELEM, SIDE_COL, BADGE, WORD, STAT_WORD, sideOfKind, enemyOf } from './spellbook.js';
+import { grand as grandCast, grandLights, grandLife } from './grandfx.js';      // the great casts: Mastery, Legendary, Ascended as events in their element (view/grandfx.js)
 import { takeFlash, takeGlow } from './fxbudget.js';      // one budget of added light a frame (iq-m5-116)
 import { RARE, skillOf } from '../sim/skills.js';
 const TAU = Math.PI*2, r0 = Math.round;
@@ -136,7 +137,7 @@ export function spellIngest(e, fx, nums, run){
     else if (caster) al = [caster]; }
   const hits = side === 'friend' || side === 'theirs' ? [] : foes.filter(f => !gone(f) && f.kind !== 'cage' && (tgt === f || (/^(whirl|tauntall|timestop|roomshot)$/.test(q.kind) && caster && near(f, caster) < (q.r || (q.kind === 'whirl' ? 1.8 : 7))) || (/^(blast|splash|vortex|meteors|zone|chain|multi)$/.test(q.kind) && near(f, {x: e.tx, y: e.ty}) < (q.r || 1.8)))).slice(0, 6);
   const rank = caster && caster.skills ? ((caster.skills.find(z => z.id === e.sid) || {}).rank || 1) : 1;
-  const f = {k: 'skillfx', sid: e.sid, id: e.id, x: e.x, y: e.y, tx: e.tx, ty: e.ty, tid: tgt ? tgt.id : null, al: al.map(a => a.id), hits: hits.map(h => h.id), side, rank, t: 0, life: spellLife(e.sid), seed: 1 + Math.floor(Math.random()*999)};
+  const f = {k: 'skillfx', sid: e.sid, id: e.id, x: e.x, y: e.y, tx: e.tx, ty: e.ty, tid: tgt ? tgt.id : null, al: al.map(a => a.id), hits: hits.map(h => h.id), side, rank, t: 0, life: side === 'theirs' ? spellLife(e.sid) : Math.max(spellLife(e.sid), grandLife(skillStature(e.sid))), seed: 1 + Math.floor(Math.random()*999)};
   fx.push(f);
   const col = side === 'friend' ? SIDE_COL.friend.word : side === 'theirs' ? SIDE_COL.theirs.word : side === 'mixed' ? '#ffd9a0' : SIDE_COL.harm.word;
   if (e.name) nums.push({id: e.id, foe: team !== 0, x: 0, y: 0, t: 0, n: e.name.toUpperCase(), skill: true, col, dx: 0, dy: 12, follow: true, life: 1.3});
@@ -166,17 +167,19 @@ export function drawSpell(g, f, S, run, now, pos){
   if (!C.foes.length && side !== 'friend' && side !== 'theirs' && T && !gone(T) && T !== caster) C.foes = [[tx, ty, T]];
   g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
   const own = FXCAP.onlyLayers;
-  if (C.kind !== 'passive' && !own){ gather(C); if (tier || (f.rank || 1) >= 4) circle(C); }
+  const big = C.big = st >= 2 && C.kind !== 'passive' && !own;      // a great cast: its event in place of the rune circle, the echo ring, the scar and the shake (view/grandfx.js)
+  if (C.kind !== 'passive' && !own){ gather(C); if (!big && (tier || (f.rank || 1) >= 4)) circle(C); }
   for (const [name, o] of L[1]){ const fn = LAYERS[name]; if (fn){ fn(C, o || {}); if (FXSTAT.on) FXSTAT.layers[name] = (FXSTAT.layers[name] || 0) + 1; } }
+  if (big) grandCast(C, st, L[0]);      // (and its impact rings left out: the event's strike lands there instead)
   if (own){ g.restore(); return true; }
   /* its stature's steps (view/stature.js): a second beat after the impact, the scar and the room dimming, the small shake */
   if (st && C.kind !== 'passive'){ const self = side === 'friend' || /^(whirl|tauntall|form|frenzy|ward)$/.test(C.kind), ix = self ? hx : tx, iy = self ? hy : ty, wx = self ? cx : twx, wy = self ? cy : twy;
-    if (!f.landed && k >= C.I){ f.landed = true; dimAt(wx, wy, 16*Math.min(1.5, grand), now, st); scarAt(wx, wy, 12*Math.min(1.5, grand), now, side === 'friend' ? '230,210,140' : '30,20,16', side === 'friend' ? 0 : st, run && run.d); shakeAt(now, side === 'friend' ? 0 : st); }
-    if (st >= STAT.beat) echoBeat(g, ix, iy, 18*Math.min(1.5, grand), C.R[1], (k - C.I - .06)/.42); }
+    if (!f.landed && k >= C.I){ f.landed = true; dimAt(wx, wy, 16*Math.min(1.5, grand), now, st); if (!big) scarAt(wx, wy, 12*Math.min(1.5, grand), now, side === 'friend' ? '230,210,140' : '30,20,16', side === 'friend' ? 0 : st, run && run.d); if (!big) shakeAt(now, side === 'friend' ? 0 : st); }
+    if (st >= STAT.beat && !big) echoBeat(g, ix, iy, 18*Math.min(1.5, grand), C.R[1], (k - C.I - .06)/.42); }
   if (side === 'friend' || side === 'theirs' || side === 'mixed') friendSign(C);
   if (side === 'harm' || side === 'mixed') harmSign(C);
   scar(C, L);
-  if (tier === 'A'){ crownMotes(C); if (k > C.I && k < C.I + .1) flash(g, C.R[1], .035*bell((k - C.I)/.1)); }
+  if (tier === 'A'){ crownMotes(C); if (!big && k > C.I && k < C.I + .1) flash(g, C.R[1], .035*bell((k - C.I)/.1)); }
   g.restore(); return true;
 }
 /* several casts at once share their light (set by view/skillfx.js before each frame's casts) */
@@ -350,13 +353,13 @@ LAYERS.fall = (C, o) => { const {g, R, el, now} = C, n = Math.min(14, r0((o.n ||
       else if (o.k === 'ash'){ for (let j = 0; j < 3; j++) part(g, 'flake', fx + Math.sin(now*2 + i + j)*4 + j*5, fy + j*6, 1, R, .7, 0); paint(g); part(g, 'smoke', fx, fy - 6, 1, R.concat([el.smoke]), .5, 0); }
       else { add(g); g.fillStyle = rgba(R[2], .9); g.beginPath(); g.arc(fx, fy, 2.4, 0, TAU); g.fill(); px(g, fx - 1, fy - 1, 2, 2, R[0], 1); for (let j = 1; j < 4; j++) part(g, 'ember', fx + j*1.6, fy - j*5, 1, R, .7 - j*.15, 0); glow(g, fx, fy, 7, R[2], .45); } }
     else if (q2 < 1){ const a = 1 - q2, B = big*Math.min(1.25, C.grand);
-      if (o.k === 'meteor'){ glow(g, gx, gy - 6, 30*a*B, R[2], .5*a); ell(g, gx, gy, 6 + ease(q2)*40*B, (6 + ease(q2)*40*B)*.47, R[1], a, 2); paint(g);
+      if (o.k === 'meteor'){ glow(g, gx, gy - 6, 30*a*B, R[2], .5*a); if (!C.big) ell(g, gx, gy, 6 + ease(q2)*40*B, (6 + ease(q2)*40*B)*.47, R[1], a, 2); paint(g);
         const pr = rand(C.f.seed + i); for (let j = 0; j < 12; j++){ const an = -Math.PI/2 + (pr() - .5)*2.8, v = 16 + pr()*28; part(g, 'chunk', gx + Math.cos(an)*v*q2, gy - 6 + Math.sin(an)*v*q2 + 60*q2*q2, 1, ELEM.earth.ramp, a, 0); }
         for (let j = 0; j < 10; j++){ const an = pr()*TAU, v = 10 + pr()*22; part(g, 'ember', gx + Math.cos(an)*v*q2, gy - 8 + Math.sin(an)*v*q2*.6 - 12*q2, 1, R, a, 0); }
         for (let j = 0; j < 5; j++) part(g, 'smoke', gx + (j - 2)*7, gy - 8 - q2*20 - (j % 2)*5, 2, R.concat([el.smoke]), .7*a, 0);
         if (n === 1 && q2 < .25) flash(g, R[1], .03*(1 - q2/.25)); }
-      else if (o.k === 'pillars' || o.k === 'blade'){ add(g); ell(g, gx, gy, 6 + ease(q2)*26*B, (6 + ease(q2)*26*B)*.47, R[1], a, 2); glow(g, gx, gy - 10, 22*a, R[1], .45*a); for (let j = 0; j < 10; j++){ const an = j/10*TAU; part(g, 'mote', gx + Math.cos(an)*(6 + q2*20), gy - 4 + Math.sin(an)*(3 + q2*9) - q2*14, 1, R, a, 0); } }
-      else { add(g); ell(g, gx, gy, 3 + ease(q2)*14*B, (3 + ease(q2)*14*B)*.47, R[2], a, 1); glow(g, gx, gy - 4, 10*a, R[1], .4*a); for (let j = 0; j < 5; j++){ const an = j/5*TAU + i; part(g, el.part === 'mote' || o.k === 'stars' ? 'mote' : el.part === 'shard' ? 'shard' : o.k === 'arrows' ? 'spark' : 'ember', gx + Math.cos(an)*q2*10, gy - 4 + Math.sin(an)*q2*5 - q2*6, 1, R, a, an, j); } } } }); };
+      else if (o.k === 'pillars' || o.k === 'blade'){ add(g); if (!C.big) ell(g, gx, gy, 6 + ease(q2)*26*B, (6 + ease(q2)*26*B)*.47, R[1], a, 2); glow(g, gx, gy - 10, 22*a, R[1], .45*a); for (let j = 0; j < 10; j++){ const an = j/10*TAU; part(g, 'mote', gx + Math.cos(an)*(6 + q2*20), gy - 4 + Math.sin(an)*(3 + q2*9) - q2*14, 1, R, a, 0); } }
+      else { add(g); if (!C.big) ell(g, gx, gy, 3 + ease(q2)*14*B, (3 + ease(q2)*14*B)*.47, R[2], a, 1); glow(g, gx, gy - 4, 10*a, R[1], .4*a); for (let j = 0; j < 5; j++){ const an = j/5*TAU + i; part(g, el.part === 'mote' || o.k === 'stars' ? 'mote' : el.part === 'shard' ? 'shard' : o.k === 'arrows' ? 'spark' : 'ember', gx + Math.cos(an)*q2*10, gy - 4 + Math.sin(an)*q2*5 - q2*6, 1, R, a, an, j); } } } }); };
 /* pillar: a column of light or fire or shadow, a hot core, soft edges, a ring at its foot, motes rising up it */
 LAYERS.pillar = (C, o) => { const {g, R, now} = C, [x, y] = o.at === 't' || o.at === 'ally' ? [C.tx, C.ty] : [C.hx, C.hy], w0 = (o.w || 10)*Math.min(1.35, .85 + .15*C.grand), hgt = o.far ? 150 : 110;
   C.I = Math.max(C.I, C.W + .08); const open = ease(u(C, C.W, C.W + .14)), live = 1 - u(C, .55, 1), w = w0*open*(1 - (C.k - C.W)*.3); if (open <= 0 || live <= 0) return;
@@ -827,4 +830,4 @@ export function spellLights(f, run, pos){ const L = SPELLS[f.sid]; if (!L) retur
   const P = pos || (e => [e.x, e.y]), k = clamp(f.t/f.life), c = (ELEM[L[0]] || ELEM.steel).ramp[1], out = [], [cx, cy] = P(caster), T = whoIs(run, f.tid), [tx, ty] = T && !gone(T) ? P(T) : [f.tx, f.ty];
   const a0 = .7*Math.min(1, k*12)*(1 - k)*(1 - k); if (a0 > .03) out.push({kind: 'hand', x: cx, y: cy, z: 16, r: 70, c, a: a0});
   const imp = Math.max(0, 1 - Math.abs(k - .38)/.3); if (imp > .05 && (Math.abs(tx - cx) + Math.abs(ty - cy) > .5)) out.push({kind: 'impact', x: tx, y: ty, z: 12, r: 80, c, a: .8*imp});
-  return out; }
+  grandLights(f, out); return out; }
