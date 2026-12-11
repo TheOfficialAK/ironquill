@@ -1655,7 +1655,11 @@ export const MODELS = {
   hotspring: () => { const s = [cyl(1, 1, .95, 0, 3, 'dark', {cut: [cyl(1, 1, .8, 1.5, 20, 'dark')]}), cyl(1, 1, .82, 0, 2.4, 'water', {noShadow: true, noLine: true})]; for (let k = 0; k < 7; k++){ const a = k/7*Math.PI*2; s.push(sph(1 + Math.cos(a)*.98, 1 + Math.sin(a)*.98, 2.5, 3.2 + (k % 3), 'dark')); }
     return {w: 2, h: 2, solids: s, chim: [[.8, 1, 3, 2], [1.25, 1.1, 3, 2]]}; },
   // a column: a spa's marble (v even), a crypt's dark stone with a worn capital (v odd: the dungeons' first 3D piece)
-  column: (v) => v % 2 ? {w: 1, h: 1, solids: [box(.18, .18, 0, .82, .82, 5, 'dark'), cyl(.5, .5, .24, 5, 52, 'stone', {dots: ['dark', .08]}), box(.2, .2, 52, .8, .8, 55, 'dark'), box(.14, .14, 55, .86, .86, 58, 'stone')]}
+  // (v 3: a frost vault's column, its cold blue-grey stone rimed, snow on the capital and icicles under it; the art pass of
+  // 11 Dec: the vaults stood the crypt's warm stone)
+  column: (v) => v === 3 ? {w: 1, h: 1, solids: [box(.18, .18, 0, .82, .82, 5, 'slag'), cyl(.5, .5, .24, 5, 52, 'bluetile', {dots: ['ice', .12]}), box(.2, .2, 52, .8, .8, 55, 'slag'), box(.14, .14, 55, .86, .86, 58, 'bluetile'),
+      box(.14, .14, 58, .86, .86, 60, 'ice', {noLine: true}), ...[[.24, .3], [.7, .22], [.5, .78], [.8, .62]].map(([x, y], k) => cone(x, y, 0, .035, 55 - 5 - k % 2*3, 55, 'ice', {noLine: true, noShadow: true})), cyl(.5, .5, .3, 0, 3, 'ice', {noLine: true, noShadow: true})]}
+    : v % 2 ? {w: 1, h: 1, solids: [box(.18, .18, 0, .82, .82, 5, 'dark'), cyl(.5, .5, .24, 5, 52, 'stone', {dots: ['dark', .08]}), box(.2, .2, 52, .8, .8, 55, 'dark'), box(.14, .14, 55, .86, .86, 58, 'stone')]}
     : {w: 1, h: 1, solids: [box(.2, .2, 0, .8, .8, 4, 'pale'), cyl(.5, .5, .22, 4, 50, 'marble'), box(.18, .18, 50, .82, .82, 55, 'pale')]},
   strongbox: () => ({w: 1, h: 1, solids: [box(.2, .25, 0, .8, .75, 10, 'iron'), box(.18, .23, 10, .82, .77, 12, 'dark'), box(.46, .74, 4, .54, .78, 8, 'gold')]}),
   // the signatures' furniture (iq-m5-042): the night fish market's iced slabs (a trestle, a tray of crushed ice and the

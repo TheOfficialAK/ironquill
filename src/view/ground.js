@@ -197,12 +197,17 @@ function info(d){
   // a road scene's pools and shores (a fen's pools, a camp's lake or sea; not a river, which has its own course): a signed
   // distance from the water's edge at each cell, so their banks get the same relief as a river's (iq-m5-146)
   let wdist = null;
-  if (d.kind === 'scene' && !d.stream){ let any = false; for (let i = 0; i < N; i++) if (tiles[i] === TILE.WATER){ any = true; break; }
+  /* (and a dungeon's pools, the user, 11 Dec: "there should never be any environmental asset that is straight cut": a
+     pool's edge drawn by the same field, never along its cells' sides; the ground it leaves is the stone round it, dryOf) */
+  const dunPool = !d.kind && !!d.rooms && d.exit != null; let dryOf = null;
+  if ((d.kind === 'scene' || dunPool) && !d.stream){ let any = false; for (let i = 0; i < N; i++) if (tiles[i] === TILE.WATER){ any = true; break; }
     if (any){ const dl = new Float32Array(N), dw = new Float32Array(N); for (let i = 0; i < N; i++){ const w = tiles[i] === TILE.WATER; dl[i] = w ? 0 : 4; dw[i] = w ? 4 : 0; }
       for (const D of [dl, dw]) for (let pass = 0; pass < 2; pass++){
         for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = y*W + x; let v = D[i]; if (!v) continue; if (x > 0) v = Math.min(v, D[i - 1] + 1); if (y > 0) v = Math.min(v, D[i - W] + 1); if (x > 0 && y > 0) v = Math.min(v, D[i - W - 1] + 1.41); if (x < W - 1 && y > 0) v = Math.min(v, D[i - W + 1] + 1.41); D[i] = v; }
         for (let y = H - 1; y >= 0; y--) for (let x = W - 1; x >= 0; x--){ const i = y*W + x; let v = D[i]; if (!v) continue; if (x < W - 1) v = Math.min(v, D[i + 1] + 1); if (y < H - 1) v = Math.min(v, D[i + W] + 1); if (x < W - 1 && y < H - 1) v = Math.min(v, D[i + W + 1] + 1.41); if (x > 0 && y < H - 1) v = Math.min(v, D[i + W - 1] + 1.41); D[i] = v; } }
-      wdist = new Float32Array(N); for (let i = 0; i < N; i++) wdist[i] = tiles[i] === TILE.WATER ? -(dw[i] - .5) : dl[i] - .5; } }
+      wdist = new Float32Array(N); for (let i = 0; i < N; i++) wdist[i] = tiles[i] === TILE.WATER ? -(dw[i] - .5) : dl[i] - .5;
+      if (dunPool){ dryOf = new Int8Array(N).fill(-1); const fk0 = d.fk || null;
+        for (let i = 0; i < N; i++) if (tiles[i] === TILE.WATER) for (const j of [i - 1, i + 1, i - W, i + W]){ if (j < 0 || j >= N) continue; const t = tiles[j]; if (t === TILE.FLOOR || t === TILE.STAIRS || t === TILE.GATE){ dryOf[i] = fk0 ? fk0[j] : M_STONE; break; } } } } }
   // a town's waterside (iq-m5-195): its soft banks' distance field, from the soft ground (grass, earth) only, kept off what
   // is built (a quay, a deck, a wall, a bridge: those have their faces, townFace); softN, the earth a bank's lip is of
   const ws = WSIDE.on && d.waterside && d.fk ? d.waterside : null; let softN = null;
@@ -215,7 +220,7 @@ function info(d){
       wdist = new Float32Array(N); softN = new Uint8Array(N);
       for (let i = 0; i < N; i++){ wdist[i] = wet(i) ? -(Math.min(4, dw[i]) - .5) : dl[i] < 99 && soft(i) ? Math.min(4, dl[i]) - .5 : 9;
         if (wet(i)){ const x = i % W, y = (i / W) | 0; for (let k = 0; k < 8 && !softN[i]; k++){ const xx = x + [-1, 1, 0, 0, -1, 1, -1, 1][k], yy = y + [0, 0, -1, 1, -1, -1, 1, 1][k]; if (xx >= 0 && yy >= 0 && xx < W && yy < H && soft(yy*W + xx)) softN[i] = fkk[yy*W + xx] + 1; } } } } }
-  I = {ws, softN, wdist, d, W, H, tiles, fk: d.fk || (LK && LK.fk) || null, cinder: !!d.cinder, north: d.north || null, ashF, snowOwn: d.snow || (LK && LK.snow) || null, axis, mid, half, tint: LK && LK.tint ? LK.tint[3] : 0, tintC: LK && LK.tint ? pack(LK.tint[0], LK.tint[1], LK.tint[2]) : 0, stream: d.stream || null, wd, wn, sh, ford, road: d.road || null, line: d.line || null, plaza: d.plaza || null, ground: d.line ? d.line.ground : M_GRASS, seed, dungeon: !d.fk, scene: d.kind === 'scene', ragged: !!(d.raid && d.fk)};
+  I = {ws, softN, wdist, dryOf, d, W, H, tiles, fk: d.fk || (LK && LK.fk) || null, cinder: !!d.cinder, north: d.north || null, ashF, snowOwn: d.snow || (LK && LK.snow) || null, axis, mid, half, tint: LK && LK.tint ? LK.tint[3] : 0, tintC: LK && LK.tint ? pack(LK.tint[0], LK.tint[1], LK.tint[2]) : 0, stream: d.stream || null, wd, wn, sh, ford, road: d.road || null, line: d.line || null, plaza: d.plaza || null, ground: d.line ? d.line.ground : M_GRASS, seed, dungeon: !d.fk, scene: d.kind === 'scene', ragged: !!(d.raid && d.fk)};
   INFO.set(d, I); return I;
 }
 /* the material of cell i (-1: no floor) */
@@ -809,8 +814,8 @@ function paintCell(I, c, r, buf, w, h, bx, by, X0, Y0){
     if (edge){ m = softMat(I, own, wc, wr); if (m === M_GRASS) wear = Math.min(1, WEAR*1.3); }
     let bank = 0, bankE = 0, bankS = 0;      // (iq-m5-146: the cut bank, the lip, the bank's shadow on the water)
     if (I.wdist && !built && (m === M_WATER || m === M_GRASS || m === M_SAND)){ const e0 = field(I, I.wdist, wc, wr); if (e0 < 1.6 && e0 > -1.6){      // a pool's or a shore's edge, by its own distance field
-      const e = e0 + (vn(wc*1.3, wr*1.3, I.seed + 161) - .5)*.5 + (vn(wc*3.1, wr*3.1, I.seed + 162) - .5)*.16;
-      if (e < 0){ m = M_WATER; bank = 1; } else { if (m === M_WATER) m = I.softN && I.softN[i] ? I.softN[i] - 1 : I.ground; bank = e < .2 ? 2 : 0; }
+      const e = e0 + (vn(wc*1.3, wr*1.3, I.seed + 161) - .5)*.5 + (vn(wc*3.1, wr*3.1, I.seed + 162) - .5)*.16 + (I.dryOf ? (vn(wc*6.2, wr*6.2, I.seed + 163) - .5)*.3 : 0);      // (a dungeon's pools a finer, more broken edge)
+      if (e < 0){ m = M_WATER; bank = 1; } else { if (m === M_WATER) m = I.softN && I.softN[i] ? I.softN[i] - 1 : I.dryOf && I.dryOf[i] >= 0 ? I.dryOf[i] : I.ground; bank = e < .2 ? 2 : 0; }
       bankE = e; bankS = field(I, I.wdist, wc + .3, wr) - field(I, I.wdist, wc - .3, wr) + field(I, I.wdist, wc, wr + .3) - field(I, I.wdist, wc, wr - .3) < 0 ? -1 : 1; } }
     if (nearStream){ streamAt(St, wc, wr, I.seed); const a = Math.abs(STRS), fc = I.ford && wc >= 0 && wr >= 0 && wc < W && wr < H ? I.ford[Math.floor(wr)*W + Math.floor(wc)] : 0;
       let onRoad = false; if (Ln){ roadAt(Ln, wc, wr, I.seed); onRoad = Math.abs(ROADS) < ROADHW; }

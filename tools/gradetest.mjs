@@ -65,7 +65,8 @@ for (const gr of grades){ if (process.env.DEALT){ globalThis.__IQ_DEALT = {}; fo
     if (process.env.MON){ const g = {contracts: s}; fixMonsters(g); const ros = directorRoster(g, site, s*31 + gr); monsters = {list: ros.list, champ: championSpec(g, ros)}; }
     const weather = process.env.WX ? (process.env.WX === 'site' ? visitWeather(null, site, s*7919 + gr) : {k: process.env.WX, strength: 1}) : null;
     const HN = Math.min(+(process.env.HEAT || 0), stepsAt(gr)), HEATO = !HN ? null : {n: HN, mods: process.env.HEATMODS ? process.env.HEATMODS.split(',') : drawMods(heatPool(gr, [], NF), HN, NF, [], s*7919 + gr, site.id)};
-    const run = newRun({seed: s*7919 + gr, guild: SW ? SW(party, gr, site.level, s) : undefined, level: site.level, grade: gr, floors: NF, big, grand,      // the grand dungeons (iq-m5-126): GRAND=0 plays them as before
+    const run = newRun({seed: s*7919 + gr, guild: SW ? SW(party, gr, site.level, s) : undefined, level: site.level, grade: gr, floors: NF, big, grand, gen: process.env.GEN ? +process.env.GEN : undefined,      /* GEN=2: the floors as new contracts lay them (the art pass of 11 Dec) */
+           // the grand dungeons (iq-m5-126): GRAND=0 plays them as before
       finalBoss: bosses && bosses.final ? bosses.final.kind : G.final, deathmark: G.deathmark, lts, party, monsters, weather, bosses, where: placeWhere(site), noPuzzles: !!process.env.NOPZ, gearBoost: GK(gr), heat: HEATO, ladder: process.env.MON && !process.env.NOLAD ? applyHeat(planLadder({grade: gr, floors: NF, seed: s*7919 + gr, site: site.id}), HEATO, NF, s*7919 + gr) : null, stress: process.env.STRESS != null ? +process.env.STRESS : undefined});      // STRESS=0 plays with stress on, from calm (iq-m5-190); unset, without
     const sup0 = Object.assign({}, run.supplies);
     while (!run.result && run.t < 12000){ step(run);

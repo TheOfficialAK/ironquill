@@ -63,6 +63,7 @@ import { drawWallPiece, pieceFlame } from './walldeco.js';
 import { WALLART, wallBlock, wallStyle, caveRock, wallFloor } from './wallart.js';
 import { ringOf, ringSectors } from './towerring.js';      // the Unending's round hall walled round (R10)      // dungeon walls built, not painted (iq-m5-142)
 import { decalsOf, propsOf, DUNDRESS } from './dundress.js';
+import { softPatch } from './softpatch.js';      // ground overlays never cut to their cell (the art pass of 11 Dec)
 import { CARPET, carpetsOf, paintCarpets, isCarpetDecal } from './carpet.js';      // carpets painted into the floor (iq-m5-320)      // a dungeon's rooms dressed by its kind, view only (iq-m5-195)      // dungeon walls built, not painted (iq-m5-142)
 import { drawMythicFx, drawMythic } from './mythicart.js';
 import { drawCampPieces, drawCampGlow, campLight } from './dungeoncamp.js';      // the camp inside a long dungeon (iq-m5-130)      // the mythic masters drawn by hand (iq-m5-077)
@@ -846,13 +847,22 @@ export class WorldView {
     const isSt = (c, r) => at(c, r) === TILE.STAIRS;
     const flight = (g, c, r, x, y) => { const L = isSt(c - 1, r), R = isSt(c + 1, r); if (!L && !R) return steps(g, x, y);
       const P = (u, v) => [x + (u - v)*16, y + (u + v)*8], quad = (a, b, cc, e, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.lineTo(...cc); g.lineTo(...e); g.closePath(); g.fill(); };
-      const N = 5; quad(P(0, 0), P(1, 0), P(1, 1), P(0, 1), 'rgba(4,3,6,.92)');      // the well, darkest at the back (iq-m5-352: one wide flight that reads at a glance)
+      /* a stairwell two rows deep (sim/dungeon.js DUNGEON_GEN 2, d.stairsD; the user: "1 of the stairs+fade down then the other is
+         just black, like how you would really see a stairs down"): the far row is the drop itself, plain dark with only its
+         coping and side walls; the near row's steps run on into it with no coping or wall shade between (the art pass of 11 Dec) */
+      const back = isSt(c, r + 1), deep = isSt(c, r - 1);
+      if (back){ quad(P(0, 0), P(1, 0), P(1, 1), P(0, 1), 'rgb(5,4,7)'); quad(P(0, .7), P(1, .7), P(1, 1), P(0, 1), 'rgba(16,13,15,.8)');      // the drop, a breath of the lowest step at its near edge
+        if (!deep) quad(P(0, -.06), P(1, -.06), P(1, .04), P(0, .04), 'rgb(92,84,74)');
+        if (!L) quad(P(-.04, -.06), P(.14, -.06), P(.14, 1), P(-.04, 1), 'rgb(58,50,46)');
+        if (!R) quad(P(.86, -.06), P(1.04, -.06), P(1.04, 1), P(.86, 1), 'rgb(124,112,98)'); return; }
+      const N = 5; quad(P(0, 0), P(1, 0), P(1, 1), P(0, 1), deep ? 'rgb(5,4,7)' : 'rgba(4,3,6,.92)');      // the well, darkest at the back (iq-m5-352: one wide flight that reads at a glance)
       for (let s = 1; s < N; s++){ const v0 = s/N, v1 = (s + 1)/N, k = s/N, sh = Math.round(48 + k*70), sh2 = Math.round(sh*.42);
         quad(P(0, v0), P(1, v0), P(1, v1 - .07), P(0, v1 - .07), `rgb(${sh},${sh - 6},${sh - 14})`);       // the tread, stone lighter towards the top
         quad(P(0, v1 - .07), P(1, v1 - .07), P(1, v1 - .03), P(0, v1 - .03), `rgb(${sh2},${sh2 - 3},${sh2 - 6})`);      // the riser below it, in shade
         quad(P(0, v0), P(1, v0), P(1, v0 + .03), P(0, v0 + .03), `rgba(222,210,184,${.35 + k*.5})`); }     // its lit nose
-      quad(P(0, 0), P(1, 0), P(1, .2), P(0, .2), 'rgba(0,0,0,.55)');                                        // the far wall's shade over the first steps
-      quad(P(0, -.06), P(1, -.06), P(1, .04), P(0, .04), 'rgb(92,84,74)');                                     // the stone surround: the far coping
+      if (deep) quad(P(0, 0), P(1, 0), P(1, .2), P(0, .2), 'rgba(0,0,0,.7)');      // (the steps going on down into the drop behind)
+      else { quad(P(0, 0), P(1, 0), P(1, .2), P(0, .2), 'rgba(0,0,0,.55)');                                  // the far wall's shade over the first steps
+      quad(P(0, -.06), P(1, -.06), P(1, .04), P(0, .04), 'rgb(92,84,74)'); }                                   // the stone surround: the far coping
       quad(P(0, .9), P(1, .9), P(1, 1), P(0, 1), 'rgb(176,164,142)');                                         // the near lip, worn stone
       quad(P(0, 1), P(1, 1), P(1, 1.04), P(0, 1.04), 'rgba(20,16,14,.6)');                                  // its edge's shadow
       if (!L) quad(P(-.04, -.06), P(.14, -.06), P(.14, 1), P(-.04, 1), 'rgb(58,50,46)');                    // the side wall at the left end, in shade
@@ -881,7 +891,7 @@ export class WorldView {
         for (const [c, r, x, y] of list){ if (!isFloor(c, r)) continue;
           if (!isFloor(c, r - 1) && !pitAt(c, r - 1)) for (let i = 0; i < 16; i++) g.fillRect(x + i, y + (i >> 1) + band, 1, 3);
           if (!isFloor(c - 1, r) && !pitAt(c - 1, r)) for (let i = 0; i < 16; i++) g.fillRect(x - i - 1, y + (i >> 1) + band, 1, 3); } }
-      for (const dc of decals){ const [x, y] = Sx(dc.c, dc.r); if (dc.type.charCodeAt(1) === 95 && dc.type[0] === 'g'){ const cv = groundArt(dc.type, dc.v); if (cv) g.drawImage(cv, x - 16, y); } else if (dc.type === 'd_ash') ashPatch(g, x, y, dc.c*7 + dc.r*13); else spr(g, dc.type, x, y); } };      // (d_ash: a soft soot patch, not the old black splat that read as a spider, iq-m5-116)      // g_*: ground painted by view/propart.js
+      for (const dc of decals){ const [x, y] = Sx(dc.c, dc.r); if (dc.type.charCodeAt(1) === 95 && dc.type[0] === 'g'){ const cv = groundArt(dc.type, dc.v); if (cv) g.drawImage(cv, x - 16, y); } else if (dc.type === 'd_ash') ashPatch(g, x, y, dc.c*7 + dc.r*13); else if (!softPatch(g, dc.type, x, y, dc.c*7 + dc.r*13)) spr(g, dc.type, x, y); } };      // (snow, earth, blood, puddles and mud as organic patches, never their cell's diamond: view/softpatch.js, the art pass of 11 Dec)      // (d_ash: a soft soot patch, not the old black splat that read as a spider, iq-m5-116)      // g_*: ground painted by view/propart.js
     // the floor is baked once into chunks and stamped each frame (a big city redraws only what moved): in the hall, the
     // towns and the cities with their low things on the ground; in dungeons and scenes too now the ground is painted
     // (view/ground.js): a chunk is baked again from its kept painted ground only as more of it is explored
@@ -1286,7 +1296,7 @@ export class WorldView {
     const open = (!!run.home || OPEN) && !run.raid, amb = (run.ambient || '').match(/\d+/g), dim = amb ? (+amb[0] + +amb[1] + +amb[2])/3 : 200;      // (under the open sky the day's own light, iq-m5-067)
     const fire = flick(now), soft = LIGHTCAST.on && LIGHTCAST.soft;
     if (!d._lid){ d._lid = ++LIGHT_ID; }
-    if (d._tallN !== d.props.length){ d._tallN = d.props.length; d._tall = new Set(d.props.filter(p => p.solid && stopsLight(p.type)).map(p => Math.floor(p.y)*d.W + Math.floor(p.x))); }
+    if (d._tallN !== d.props.length){ d._tallN = d.props.length; d._tall = new Set(d.props.filter(p => p.solid && !p.part && stopsLight(p.type)).map(p => Math.floor(p.y)*d.W + Math.floor(p.x))); }      // (never the cells under a low whole piece, a tomb or an altar: they stand knee-high, not a column's height; the art pass of 11 Dec)
     const blocked = (c, r) => (!isFloor(c, r) && !(d.chasm && d.chasm[r*d.W + c])) || d._tall.has(r*d.W + c);      // (light crosses a chasm, iq-m5-057)
     // a light shaped by what stops it: where it stands (tiles), where its pool centres on the screen, its reach (px, and
     // rBase before the flame's breath), colour, strength, the key it is baked under when it stays put, the size of its
