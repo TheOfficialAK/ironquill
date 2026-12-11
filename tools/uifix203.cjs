@@ -78,6 +78,8 @@ const PORT = +(process.argv[2] || process.env.PORT || 8765), DIR = process.argv[
   // 5. the HEROES list: a portrait shows where the hero is
   const HR = await p.evaluate(async () => { const q = window.__iq, H = q.hud; H.open({k: 'roster', back: 'hallmap'}); await new Promise(f => setTimeout(f, 300));
     for (let i = 0; i < 40 && !H.hits.some(z => z.tip === 'heroWhere'); i++) await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));      /* (the list drawn at least once: on a busy runner 300 ms could pass before its first frame, iq-m5-401) */
+    /* (the Company's rows are kept on one page: when the head lines above them run long they start page two, iq-m5-401) */
+    for (let pg = 1; pg < 4 && !H.hits.some(z => z.tip === 'heroWhere'); pg++){ H.modal.pg = H.modal.pg || {}; H.modal.pg.roster_all = pg; for (let i = 0; i < 6; i++) await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); }
     const pins = H.hits.filter(z => z.tip === 'heroWhere'); if (!pins.length) return 'no pin on any hero row';
     const n = Object.keys(q.guild.heroes)[0]; const where = H.showHero(n); await new Promise(f => setTimeout(f, 500));
     return where && (H.follow || H.followSquad || (H.modal && H.modal.k === 'realm') || where === 'run') ? 'ok' : `showing ${n} did nothing (${where})`; });
