@@ -430,7 +430,7 @@ export const SCALE = {
   // head to the waist; a chest tomb and an altar to the knee and the belt; a great forge's chimney three men high; a
   // statue on its plinth a head over a man; a throne's canopy two men high; an ossuary's shelves over a man's head
   gate2: {h: [1.2, 1.9], across: [2, 2]}, gate3: {h: [1.2, 1.9], across: [3, 3]}, gate4: {h: [1.2, 1.9], across: [4, 4]}, gate5: {h: [1.2, 1.9], across: [5, 5]}, gate6: {h: [1.2, 1.9], across: [6, 6]},
-  trapspikes: {h: [0, .9]}, trapblade: {h: [0, 1]}, trapdarts: {h: [.4, .8]}, sarcophagus: {h: [.3, .7], across: [2, 2]}, altar2: {h: [.6, 1], across: [2, 2]}, greatforge: {h: [1.6, 2.4], across: [2, 2]},
+  trapspikes: {h: [0, .9]}, trapblade: {h: [0, 1]}, trapdarts: {h: [.4, .8]}, sarcophagus: {h: [.3, .7], across: [2, 2]}, coffin: {h: [.15, .45]}, altar2: {h: [.6, 1], across: [2, 2]}, greatforge: {h: [1.6, 2.4], across: [2, 2]},
   statueplinth: {h: [1.1, 1.7]}, dais3: {h: [1.4, 2.1], across: [3, 3]}, dais4: {h: [1.4, 2.1], across: [4, 4]}, boneshelf2: {h: [1, 1.5], across: [2, 2]}, boneshelf3: {h: [1, 1.5], across: [3, 3]}, boneshelf4: {h: [1, 1.5], across: [4, 4]}, fallen: {h: [.1, .6], across: [2, 2]},
   // furniture that spans cells (U9 in R1, view/longprops.js): a seat at the hip, a back to the shoulder blades; a bar and a
   // shop's counter a little over the belt; a desk's pigeonholes to the chest; a bookcase and a shelf over a man's head;

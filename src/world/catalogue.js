@@ -271,7 +271,8 @@ for (const [id, m, v, n] of [['f_well', 'well', 1], ['f_bench', 'settle', 0], ['
   // no flat sprite on any surface (iq-m5-216): the training field's dummies, butts, racks and armour stands, the standards
   // on their poles, a raised room's scaffold and the wood's ferns stand in 3D under the sky too (the Guild Quarter's
   // field, a town's yards, a road scene, an open-air dungeon); the sim's pieces and their uses are unchanged
-  ['ipillar', 'column', 1], ['f_dummy', 'dummy', 0, 3], ['f_butt', 'target', 0, 3], ['f_rack', 'weaponrack', 0], ['istand', 'armourstand', 0, 3], ['f_standard', 'bannerpole', 0, 4], ['f_scaffold', 'scaffold', 0], ['f_fern', 'fern', 0, 4]]) set(id, {as3d: n ? [m, v, n] : [m, v]});
+  ['ipillar', 'column', 1], ['f_dummy', 'dummy', 0, 3], ['f_butt', 'target', 0, 3], ['f_rack', 'weaponrack', 0], ['istand', 'armourstand', 0, 3], ['f_standard', 'bannerpole', 0, 4], ['f_scaffold', 'scaffold', 0], ['f_fern', 'fern', 0, 4],
+  ['f_coffin', 'coffin', [0, 2]]]) set(id, {as3d: n ? [m, v, n] : [m, v]});
 // depth everywhere (30 Oct, the user: "this should be done for all assets across all surfaces"): a town's and the hall's
 // trees drawn as flat sprites stand as the 3D trees of their kind (src/world/rules.js SPECIES: the oak for the broad
 // tree, the birch for the light one, the fir for the pines, snowy where the sprite was), a few variants from cell to
