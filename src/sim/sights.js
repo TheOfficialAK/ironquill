@@ -88,7 +88,7 @@ export const SIGHTS = [
     say: ['The Company climbs the Old Beacon Hill above the Highmoor road; {hero} stands in the cold hearth on its crown and looks west to the Grey and east to the capital\'s smoke.',
       'On the way to {dest} the Company rests on the Old Beacon Hill, and {hero} rakes over the old beacon\'s hearth and finds it full of charred oak, as if lit not long ago.',
       'The Company eats on the crown of the Old Beacon Hill with the wind in the grass; {hero} picks out the next beacon hill along the march, and the one after that.']},
-  {id: 'drownedtower', name: 'The Drowned Church Tower', kind: 'tower', x: 1646, y: 2952, region: 'gloamfen', road: ['v_millbrook', 'c_reedmarsh'], on: 'the Millbrook road into Reedmarsh', near: 'reedmarsh', act: 'listen', keep: 'sg_towerglass', legend: 'rm-bell',
+  {id: 'drownedtower', name: 'The Drowned Church Tower', kind: 'tower', x: 1646, y: 2940, region: 'gloamfen', road: ['v_millbrook', 'c_reedmarsh'], on: 'the Millbrook road into Reedmarsh', near: 'reedmarsh', act: 'listen', keep: 'sg_towerglass', legend: 'rm-bell',
     what: 'A church tower standing alone in a black pool beside the Millbrook road into Reedmarsh, its church sunk under the peat long ago. On still days the fen folk say you can hear it toll.',
     say: ['The Company leaves the Reedmarsh road for the drowned church tower and stands on the boards at the pool\'s edge; {hero} throws a stone in and they listen to it go down a long way.',
       'On the way to {dest} the Company rests by the drowned tower in the fen, and {hero} wades out along the old churchyard wall under the water to touch its stones.',

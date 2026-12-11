@@ -15,13 +15,13 @@
    Pure geometry from the world's fixed tables: no random streams, the same on every machine and every save. */
 import { NODES, MAP_ROADS as ROADS, SITES } from './realm.js';      // (the lanes too, iq-m5-067i: everything here is the map's)
 import { RIVERS, LAKES, COAST, REGIONS, VELLMARCH_AT, PLACES, regionsAt } from './world.js';
-import { realmRivers, coastLine, riverHalf, townOnMap } from '../world/rules.js';
+import { realmRivers, coastLine, riverHalf, riverHalfAt, townOnMap } from '../world/rules.js';
 import { TOWNS } from '../world/towns.js';
 
 export const ROADLINE = {on: true, step: 8, ctrl: 55, follow: 90, cross: 26};
 const coastAt = coastLine(COAST);
 let RV = null;
-const rivers = () => RV || (RV = realmRivers(RIVERS, coastAt, 3400).map(rv => ({name: rv.name, pts: rv.pts, w: i => riverHalf(rv.name, i, rv.pts.length, rv.head)})));
+const rivers = () => RV || (RV = realmRivers(RIVERS, coastAt, 3400).map(rv => ({name: rv.name, pts: rv.pts, w: i => riverHalfAt(rv, i)})));
 const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 13; h = Math.imul(h, 1274126177); return ((h ^ (h >>> 16)) >>> 0)/4294967296; };
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 /* the ground a point lies on, as the map paints it in broad strokes: Vellmarch's own layout (peaks to the north, then
@@ -173,6 +173,15 @@ export function sound(a, b, pts, why, wet){
   for (const [x, y, r] of keepOff(a, b)) for (const p of pts) if (Math.hypot(p[0] - x, p[1] - y) < r) return false;
   return true;
 }
+/* a line pushed out round any place or dungeon it passes too near (keepOff), and eased (its ends kept): the stretch
+   steps round the place as a road would, where every calmer curve still ran over it */
+function unkeep(a, b, pts){
+  const P = pts.map(q => q.slice()), n = P.length, K = keepOff(a, b);
+  for (let it = 0; it < 16; it++){ let moved = false;
+    for (let i = 1; i < n - 1; i++) for (const [x, y, r] of K){ const dx = P[i][0] - x, dy = P[i][1] - y, d = Math.hypot(dx, dy); if (d < r + 3){ const k = (r + 4)/Math.max(.5, d); P[i][0] = x + dx*k; P[i][1] = y + dy*k; moved = true; } }
+    if (!moved) break;
+    for (let i = 1; i < n - 1; i++){ P[i][0] = (P[i - 1][0] + P[i][0]*2 + P[i + 1][0])/4; P[i][1] = (P[i - 1][1] + P[i][1]*2 + P[i + 1][1])/4; } }
+  return P; }
 /* a line pushed out of any lake it still dips into, and eased (its ends kept) */
 function unlake(pts){
   const P = pts.map(q => q.slice()), n = P.length;
@@ -197,6 +206,7 @@ const RAW = new Map();
 function rawOf(lo, hi){
   const key = lo + '|' + hi; let pts = RAW.get(key); if (pts) return pts; pts = null;
     if (ROADLINE.on) for (const k of [1, .7, .45, .25, .1]){ for (const flip of [false, true]){ const p = unlake(spline(controls(lo, hi, k, flip))); if (sound(lo, hi, p)){ pts = p; break; } } if (pts) break; }
+    if (!pts && ROADLINE.on) for (const k of [.45, .25, .1]){ for (const flip of [false, true]){ const p = unkeep(lo, hi, unlake(spline(controls(lo, hi, k, flip)))); if (sound(lo, hi, p)){ pts = p; break; } } if (pts) break; }      // (a curve that met a place or a dungeon steps round it, before a ruled line: the user's rule, 11 Dec, no environmental asset straight cut; 12 Dec)
     if (!pts) pts = [NODES[lo].slice(), NODES[hi].slice()];
   RAW.set(key, pts); return pts;
 }
