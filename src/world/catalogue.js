@@ -307,6 +307,7 @@ set('bedroll', {b: 'soft'});
 M('furniture', 'chair pew logseat stumpseat loom spinwheel washstand cookpot dresser');
 // the Company's camp (iq-m5-100): a lean-to over two bedrolls, a litter for the wounded, a pack mule at its picket, a rock
 // overhang the camp shelters under, a dungeon's way in by the site's kind (laid out by sim/scene.js buildArea 'bivouac')
+M('building', 'unendbase'); set('unendbase', {foot: [10, 10], solo: true});      /* the Unending's foot at the Foot's back corner (the art pass of 11 Dec) */
 M('furniture', 'leanto litter'); M('animal', 'packmule'); M('nature', 'overhang delvemouth');
 set('leanto', {foot: [2, 2], aff: ['camp']}); set('litter', {foot: [2, 1], aff: ['camp']}); set('packmule', {foot: [2, 1], aff: ['camp']});
 set('overhang', {foot: [3, 2], aff: ['camp']}); set('delvemouth', {foot: [3, 2], aff: ['camp']});
@@ -473,7 +474,7 @@ const FRONT = {
   ferryhut: [0, 'lane'], ferrybell: [0, 'lane'], waycross: [0, 'lane'], depthpost: [0, 'free'], bridgedeck: [1, 'free'], bridgework: [1, 'free'], banktimber: [0, 'free'],      // (iq-m5-216: the hut's door, the bell's rope and the cross's face to the road)
   riverboat: [1, 'free'], shipdeck: [1, 'free'], mast: [0, 'free'], deckhouse: [0, 'free'],      // (iq-m5-256: set by the deck's map)
   bridgewall: [1, 'free'], bellframe: [0, 'lane'], hiderack: [0, 'free'], kiln: [0, 'free'],
-  leanto: [0, 'centre'], litter: [0, 'free'], packmule: [1, 'free'], overhang: [0, 'centre'], delvemouth: [0, 'centre'],
+  unendbase: [0, 'free'], leanto: [0, 'centre'], litter: [0, 'free'], packmule: [1, 'free'], overhang: [0, 'centre'], delvemouth: [0, 'centre'],
   stack: [0, 'free'], strongtower: [0, 'lane'], castpit: [0, 'free'], shipgoods: [0, 'lane'], ropebay: [0, 'free'], tanvat: [0, 'free'], firepit: [0, 'free'], anchor: [0, 'free'],
   // the new country (iq-m5-187): the huts face their path, a tree-hall its square, a niche and a cliff path put their backs
   // to the rock, the ways run along their span (set by the trek's map), the rest is round or set by its own lie
