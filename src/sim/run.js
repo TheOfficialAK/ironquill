@@ -2827,7 +2827,7 @@ function foeAct(run, f){
   // an archer with a blade in its face steps back to shoot; backed into a corner where no step takes it further from the
   // blade, it shoots where it stands (it shuffled in a dead end beside the paladin with its bow down for ever, neither side
   // fighting the other: Sexton's Cellar, iq-m5-289)
-  if (k.proj && dd < 2.4){ const B = f.backing && f.backing.id === tgt.id && dd < f.backing.d + .3 && Math.hypot(f.x - f.backing.x, f.y - f.backing.y) < .5 ? f.backing : (f.backing = {id: tgt.id, d: dd, t: run.t, x: f.x, y: f.y});      /* (no way made from the blade, and hardly a step from where it began to back off: a shuffle to and fro against the wall, not an archer kiting a chaser) */
+  if (k.proj && dd < 2.4){ const B = f.backing && (f.backing.id !== tgt.id || dd < f.backing.d + .3) && Math.hypot(f.x - f.backing.x, f.y - f.backing.y) < .5 ? f.backing : (f.backing = {id: tgt.id, d: dd, t: run.t, x: f.x, y: f.y});      /* (no way made from the blade, and hardly a step from where it began to back off: a shuffle to and fro against the wall, not an archer kiting a chaser; a mark that flips between two blades at its elbow each tick keeps the same count, or it backed off for ever in a crowd and never loosed: Ashfen, 12 Dec 2026) */
     if (run.t - B.t < .8){ moveToward(run, f, f.x - (tgt.x - f.x), f.y - (tgt.y - f.y), spd); return; } }
   else f.backing = null;
   const kr = k.proj ? k.range*WX(run).range : k.range;            // in fog, archers must come closer to see what they shoot
