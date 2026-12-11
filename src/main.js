@@ -47,6 +47,7 @@ import { watchable } from './sim/beyond.js';      // which happenings beyond the
 import { WorldView, giantOf } from './view/world.js';
 import { Hud, coWhere } from './view/hud.js';
 import { SV, initSaver, touched, keepAwake, applySettings, saverTick, saverShift, saverUi, drawSaver, settingsOf } from './view/saver.js';      // the screen kept awake, and the screensaver (iq-m5-203)
+import { meterStart, meterEnd } from './view/framemeter.js';      // the frame meter (iq-m5-401)
 import { lowRes } from './view/quality.js';      /* (the battery saver draws at 2x on a 3x screen, iq-m5-287) */
 import { drawNow, settle as settlePace, watchInput } from './view/framepace.js';      // easier on the phone: 30 frames a second, 60 under a finger, a few when nothing moves (iq-m5-281)
 import { MEM, MEMS, memTick, memTrim, onTrim, memClock } from './view/memtrim.js';      // memory kept in bounds on a long watch (iq-m5-325)
@@ -803,6 +804,7 @@ function frameBody(now){
   applySettings(guild);      // the player's SETTINGS (iq-m5-203)
   if (dev && guild && (dev.tk !== textK(guild) || dev.low !== lowRes() || (START.on && dev.at !== screenKey()))) layout();      // the text size changed (iq-m5-265): the UI laid out again at its new scale; the battery saver turned on or off (iq-m5-287); the screen's size settled under the start page without a resize event (title-centre, 11 Dec)
   if (saverTick(now, !START.on && !catchUp && !warming)){ requestAnimationFrame(frame); return; }
+  meterStart(guild && settingsOf(guild).meter && !START.on && !warming);      // the FRAME METER (iq-m5-401, view/framemeter.js): this frame's work and drawing calls counted from here
   if (guild && !START.on && !catchUp && now - themeAt0 > 30000){ themeAt0 = now; const ms = serverNow(); if (ms != null) themesTick(guild, ms); }      // the themed season, from the server's clock, about twice a minute (sim/themes.js)      // the screensaver's few frames a second: the next frame's step carries the time between
   if (!START.on && !catchUp && !warming && !SV.on && !hud.arriving && !drawNow(now, settingsOf(guild).smooth)){ requestAnimationFrame(frame); return; }      // easier on the phone (view/framepace.js, iq-m5-281): a frame not drawn does nothing; the next drawn one's step carries the time between; never while time away or a town's first opening is under way
   const dt = Math.min(.25, (now - last) / 1000); last = now; memClock(now/1000);      // (the time what this frame draws is stamped with, view/memtrim.js)
@@ -942,6 +944,7 @@ function frameBody(now){
   if (!warming) soundFrame({mode: hud.war ? 'war' : mode, war: hud.war ? hud.war.W : null, guild, run, scene: mode === 'scene' ? sv : null, raid: mode === 'hall' ? hud.raidRun : null, town: mode === 'town' ? lastTown : null, hall, hud, place: hud.townPlace || 'town', region: hud.realmPlace, sky: SKY, vt, saver: SV.on && SV.a >= 1});      // the score and the sounds of what is on the screen (audio/sound.js)
   { const FL = globalThis.__IQ_STEADY; if (FL && FL.on) FL.hud = true; }
   try { hud.draw(ug, run, ui.width, ui.height, safeTop, speed, cloud); if (warWatch && !hud.war && !catchUp) warChip(hud, ug, ui.width, (hud.headerB || safeTop + 40) + 4); } finally { const FL = globalThis.__IQ_STEADY; if (FL && FL.on){ FL.hud = false; FL.frames.push({t: performance.now(), mode, s: FL.s, u: FL.u}); FL.s = []; FL.u = []; if (FL.frames.length > (FL.max || 4000)) FL.frames.shift(); } }      // (the anti-flicker probe, tools/flicker215.cjs: each frame's words and figures, iq-m5-215)
+  meterEnd(ug, 2, safeTop + 2, {width: fontWidth, draw: (g, t, x, y, c) => fontText(g, t, x, y, c)});      // (the meter's plate, on the interface, iq-m5-401)
   if (mode === 'run' && run && run.d && !run.result && !hud.modal) for (const t of view.tagHits || []) if (t.it && !(hud.reserve || []).some(q => t.x < q.x + q.w && q.x < t.x + t.w && t.y < q.y + q.h && q.y < t.y + t.h)) hud.hits.push({x: t.x, y: t.y, w: t.w, h: t.h, fn: () => hud.tip({item: t.it, where: 'floor'})});      // a tap on a piece lying on the floor: its card, the fight going on (iq-m5-158)
   if (!warming && !grew) townWarm(mode, dt, now);      // the town likely opened next, built in the background on the realm map and in the hall (iq-m5-135)
   if (warming) return;      // (the start page's last step: the game's first frame laid out unseen, so CONTINUE opens at once)
