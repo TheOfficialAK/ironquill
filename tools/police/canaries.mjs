@@ -15,6 +15,7 @@ import * as WFX from './warfx.mjs';      // (R7)
 import * as R336B from './runs336b.mjs';      // (iq-m5-336b)
 import * as SN336K from './snow336k.mjs';      // (iq-m5-336k)
 import * as G336A from './guards336a.mjs';      // (iq-m5-336a)
+import * as GP397 from './guardpaths397.mjs';      // (iq-m5-397)
 import * as LV336G from './leave200.mjs';      // (iq-m5-336g)
 import { F, ROOT } from './lib.mjs';
 import { stream, withSeed, setupFail } from './honest.mjs';
@@ -192,6 +193,7 @@ export const CANARIES = [
   {name: 'the old flat wash of snow', guards: 'world:real winter snow, trees by the month (iq-m5-336k)', fn: async () => (await SN336K.canary()) ? [] : fail('the old flat wash of snow', 'the old flat white wash over the lawn, or a blossom tree in flower out of spring, was not caught.', 'tools/police/snow336k.mjs')},
   {name: 'a hero walled in at the Quarter', guards: 'live:leaving the Quarter: never stuck at the gate, every stage (iq-m5-336g)', fn: async () => (await LV336G.canary()) ? [] : fail('a hero walled in at the Quarter', 'a hero at home with no way to the gate was not caught.', 'tools/police/leave200.mjs')},
   {name: 'a guard standing idle', guards: 'live:the guild\'s guards on their rounds (iq-m5-336a)', fn: async () => (await G336A.canary()) ? [] : fail('a guard standing idle', 'a guard left standing with no job was not caught.', 'tools/police/guards336a.mjs')},
+  {name: 'a guard walked through a wall', guards: 'live:guards never walk through anything (iq-m5-397)', fn: async () => (await GP397.canary()) ? [] : fail('a guard walked through a wall', 'a guard put inside a wall was not caught.', 'tools/police/guardpaths397.mjs')},
   {name: 'a bar of counter cubes', guards: 'world:furniture that spans cells', fn: async () => (await SP330.canary()) ? [] : fail('a bar of counter cubes', 'a bar of three counter cubes or two chairs side by side was not caught, or two chairs back to back were')},
   {name: 'two tombs cut to one cell', guards: 'world:dungeon pieces whole', fn: async () => (await DP330.canary()) ? [] : fail('two tombs cut to one cell', 'two one-cell sarcophagi side by side or a three-cell seal drawn as three doors were not caught, or two urns side by side were')},
   {name: 'a patron in the candelabra', guards: 'world:the sweep: nobody inside furniture', fn: async () => (await SW7.canary()) ? [] : fail('a patron in the candelabra', 'a walker deep in a solid cell was not caught, or one against its edge was')},
