@@ -4249,12 +4249,16 @@ export function modelFoot(type, v){ const md = buildModel(type, v | 0, 1); retur
 /* a cart on the move: the four ways it can face, two strides each. dir: 0 +x, 1 +y, 2 -x, 3 -y. Returns {cv, ax, ay}
    with (ax, ay) the point of the canvas on the ground under the cart's middle */
 const GO = new PixelLru('carts 3D', 2.5e6, A => A.cv.width*A.cv.height);      // (room for every cart's eight pictures in a big town: at 0.6 million pixels they were painted again every frame, the user's point 27)
-export function cartArt(v, dir, frame){ const k = v + ':' + dir + ':' + frame; let A = GO.get(k); if (A) return A;
+export function cartArt(v, dir, frame){ const g = cartSteps(v, dir, frame); let r; while (!(r = g.next()).done); return r.value; }
+/* the same, a slice at a time (iq-m5-404: a great city's carts were painted ahead one whole picture a frame, about 35ms
+   each on a slow phone, a hitch every frame for the first half minute in Highmoor; view/citymap.js now paints them a
+   few milliseconds a frame); pixel for pixel cartArt's */
+export function* cartSteps(v, dir, frame){ const k = v + ':' + dir + ':' + frame; let A = GO.get(k); if (A) return A;
   const md = MODELS.cartgo((v << 1 | frame) & 255, 7), mid = 1.6;
   // turn the model: +x as built; +y swaps; the reverse ways mirror about the middle
   let S = md.solids; if (dir === 1 || dir === 3) S = S.map(swapXY);
   if (dir === 2 || dir === 3){ const ax = dir === 2 ? 0 : 1; S = S.map(s => mirror(s, ax, mid*2)); }
-  const P = paintModel({w: dir % 2 ? 1 : 4, h: dir % 2 ? 4 : 1, solids: S, seed: 9, noShadow: false});
+  const P = yield* paintModelSteps({w: dir % 2 ? 1 : 4, h: dir % 2 ? 4 : 1, solids: S, seed: 9, noShadow: false}); { const B = GO.get(k); if (B) return B; }      // (painted meanwhile by a frame that could not wait)
   const cx = dir % 2 ? .5 : mid, cy = dir % 2 ? mid : .5; A = {cv: P.cv, ax: (cx - cy)*TW - P.ox, ay: (cx + cy)*TH - P.oy, sh: P.sh, shx: P.sh ? (cx - cy)*TW - P.sh.ox : 0, shy: P.sh ? (cx + cy)*TH - P.sh.oy : 0};
   GO.set(k, A); return A; }
 /* a coach on the move (iq-m5-196): the four ways it can face, two strides each, as cartArt */

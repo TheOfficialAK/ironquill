@@ -32,7 +32,7 @@ import { PLACES, SERVICES, placeById, HIDDEN_PLACES, NORTH_PLACES } from '../sim
 import { population, lifeNow } from '../sim/life.js';
 import { speak, actSay, freshPick } from '../sim/voices.js';
 import { seasonTag, makeSpec, painted, isPainted, shadeOf, tallOf, paintStep, standIn, spreads, RANGE_SPREAD } from './buildart.js';
-import { art, artSteps, artReady, cartArt, cartReady } from './propart.js';
+import { art, artSteps, artReady, cartArt, cartReady, cartSteps } from './propart.js';
 import { META } from '../gfx/atlas-meta.js';
 import { happenNow } from '../sim/happen.js';
 let itemIcon = () => 'ic_sword', notable = () => []; if (typeof document !== 'undefined'){ import('./gearart.js').then(m => { itemIcon = m.itemIcon; }).catch(() => {}); import('../sim/display.js').then(m => { notable = m.notable; }).catch(() => {}); }      // (the item icons and the goods on show: browser only and late, the layout is also built in node and display.js reads the services, which read the towns)
@@ -3386,9 +3386,11 @@ export class CityMap {
       const fx = this.cam[0] + V[0]*40, fy = this.cam[1] + V[1]*40, fast = Math.abs(V[0]) + Math.abs(V[1]) > .05; if (fast) ahead.sort((a, b) => Math.abs(a.x + a.w/2 - fx) + Math.abs(a.y + a.h/2 - fy) - Math.abs(b.x + b.w/2 - fx) - Math.abs(b.y + b.h/2 - fy));
       if (this.warm) for (const b of ahead){ if (performance.now() - t0 > (fast ? 6 : 4)) break; const {key, spec} = this.lookOf(b, g, burnt, season, nowH); if (!isPainted(key)) paintStep(key, spec, t0 + (fast ? 6 : 4)); } }      // (in the look it will be drawn in: under the plain key, in a season, every one was painted twice, iq-m5-135)
     // the carts' other ways and strides, painted ahead a few at a time so a cart turning a corner never waits on its picture
-    if (this.warm && performance.now() - t0 < 3) for (const w of this.walkers.values()){ if (!w.cart || w.cartDone) continue; let all = true;
-      for (let k = 0; k < 8 && all; k++) if (!cartReady(w.cartV, k >> 1, k & 1)){ cartArt(w.cartV, k >> 1, k & 1); all = false; }
-      if (all) w.cartDone = true; break; }
+    // (iq-m5-404: a slice at a time, to 3ms into the frame, so no frame waits on a whole picture)
+    if (this.warm) while (performance.now() - t0 < 3){ if (!this._cartGen){ for (const w of this.walkers.values()){ if (!w.cart || w.cartDone) continue; let k = 0; while (k < 8 && cartReady(w.cartV, k >> 1, k & 1)) k++;
+        if (k === 8){ w.cartDone = true; continue; } this._cartGen = cartSteps(w.cartV, k >> 1, k & 1); break; }
+        if (!this._cartGen) break; }
+      if (this._cartGen.next().done) this._cartGen = null; }
     this.warm = true;
     // a building shown shut hides its inside (its walls, furniture and lights are not drawn); it opens as it fades
     for (const b of this.closed){ const shut = !!b.painted && isPainted(b._key || b.key) && b.openK <= 0 && nearS.has(b);      // (the key it was painted under: a season's or a burned look's own, iq-m5-127; under the plain key a faded building in front showed its inside)
