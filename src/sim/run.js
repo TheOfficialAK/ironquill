@@ -1693,8 +1693,19 @@ function separate(run){
     let ux, uy; if (l < 1e-6){ const ang = ((a.id | 0)*2.399 + (b.id | 0)) % (Math.PI*2); ux = Math.cos(ang); uy = Math.sin(ang); l = 0; } else { ux = dx/l; uy = dy/l; }
     let wa = wOf(a, b), wb = wOf(b, a); if (!wa && !wb){ wa = wb = 1; }
     const k = (min - l)*BODY.push/(wa + wb);
+    const ax = a.x, ay = a.y, bx = b.x, by = b.y;
     if (wa) tryMove(run, a, -ux*k*wa, -uy*k*wa);
     if (wb) tryMove(run, b, ux*k*wb, uy*k*wb);
+    /* one against a wall takes none of its share: the other, if it can be moved at all, takes what is left (a summoner and its raised crawler held in each other in a corner, seed 4435) */
+    if (wa && wb){ const ma = Math.hypot(a.x - ax, a.y - ay), mb = Math.hypot(b.x - bx, b.y - by), la = k*wb - mb, lb = k*wa - ma;
+      if (mb < k*wb*.5 && la > 0) tryMove(run, a, -ux*la, -uy*la); else if (ma < k*wa*.5 && lb > 0) tryMove(run, b, ux*lb, uy*lb); }
+    /* still held in each other, the walls on both sides (one holding its ground at a doorway, or a corridor a tile wide): they slide apart along it
+       (a berserker in a paladin's shoulder at a doorway, seed 4167; a rogue and a cleric stacked in a one-tile passage, seed 4476) */
+    const s = (min - l)*BODY.push; if (s > 0 && Math.hypot(a.x - ax, a.y - ay) + Math.hypot(b.x - bx, b.y - by) < s*.25){
+      const tx = -uy, ty = ux, W = (wa || 0) + (wb || 0), slide = sg => { const a0x = a.x, a0y = a.y, b0x = b.x, b0y = b.y;
+        if (wa) tryMove(run, a, -sg*tx*s*wa/W, -sg*ty*s*wa/W); if (wb) tryMove(run, b, sg*tx*s*wb/W, sg*ty*s*wb/W);
+        return Math.hypot(a.x - a0x, a.y - a0y) + Math.hypot(b.x - b0x, b.y - b0y); };
+      if (W > 0 && slide((a.id | 0) < (b.id | 0) ? 1 : -1) < s*.25) slide((a.id | 0) < (b.id | 0) ? -1 : 1); }
   }
 }
 /* the old soft push (BODY.on false, for comparison) */

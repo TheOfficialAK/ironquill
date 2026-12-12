@@ -18,7 +18,7 @@ import { SQUIRE_SPRITES, SQUIRE_LOOK } from './squireview.js';
 import { FOLLOW_SAY } from '../sim/followtalk.js';
 import { guardsWatch, nightPace, DCAMP } from '../sim/dungeoncamp.js';
 
-export const GCAMP = {on: true, guards: 2, speed: 2.4, reach: 7, repath: .8, look: 'tf_guard_b', near: 1.2, slow: .9, say: 3.6, nightSay: 110};
+export const GCAMP = {on: true, guards: 2, speed: 2.4, reach: 7, pass: 4, repath: .8, look: 'tf_guard_b', near: 1.2, slow: .9, say: 3.6, nightSay: 110};
 /* a follower says a line of its own (FOLLOW_SAY by what is going on and who it is), picked by a hash: no random stream */
 function say(S, f, kind, salt){ if (!f) return; const L = FOLLOW_SAY[kind][f.role]; S.say.push({f, text: L[hashSeed('gcsay', f.id, kind, salt) % L.length], t: GCAMP.say}); }
 export const grandHere = run => !!(GCAMP.on && run && run.d && guardsWatch(run) && !run.scene && !run.raid && !run.home);
@@ -28,7 +28,7 @@ const ST = new WeakMap();
 const awakeNear = (run, x, y, r) => { let best = null, bd = r; for (const f of run.foes){ if (!f.alive || f.hidden || f.kind === 'cage' || !f.aware) continue; const d = Math.hypot(f.x - x, f.y - y); if (d < bd){ bd = d; best = f; } } return best; };
 /* a foe that could reach a follower standing at (x, y): any not yet slain, awake or on ground the party has seen (a
    sleeping one there counts: they never walk past what the party has not dealt with) */
-const foeNear = (run, x, y, r) => { const d = run.d, ex = run.explored; return run.foes.some(f => f.alive && !f.hidden && f.kind !== 'cage' && Math.hypot(f.x - x, f.y - y) < r && (f.aware || !ex || ex[Math.floor(f.y)*d.W + Math.floor(f.x)])); };      /* (one asleep behind a wall in a room nobody has seen is not a fight) */
+const foeNear = (run, x, y, r) => { const d = run.d, ex = run.explored; return run.foes.some(f => f.alive && !f.hidden && f.kind !== 'cage' && Math.hypot(f.x - x, f.y - y) < (f.aware ? r : Math.min(r, GCAMP.pass)) && (f.aware || !ex || ex[Math.floor(f.y)*d.W + Math.floor(f.x)])); };      /* (one that has not woken is passed as the Company passed it, a few tiles off: the guards once waited all night at the way in for a sleeping chitterer 7 tiles from their path, Hollowmere seed 9100) */      /* (one asleep behind a wall in a room nobody has seen is not a fight) */
 /* a cell they may stand on: open ground the party has seen, off a trap, a puzzle's cells, a chasm and the stairs */
 function okCell(run, i){ const d = run.d; return d.tiles[i] === 1 && !d.block[i] && !!(run.explored && run.explored[i]) && !(d.chasm && d.chasm[i]) && !(d.bridge && d.bridge[i]); }
 /* the shortest way through seen, open ground (breadth first on the floor's cells); null when there is none */
