@@ -22,6 +22,7 @@ const SLOW = +(process.env.SLOW || 4), SECS = +(process.env.SECS || 4), SETTLE =
   const p = await c.newPage();
   await p.goto(`http://localhost:${PORT}/?dev=1`); await p.waitForTimeout(1500); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(2500);
   await p.evaluate(() => { const q = window.__iq; q.setSpeed(1); q.hud.modal = null; });
+  if (process.env.OFF) await p.evaluate(() => { for (const k of ['__IQ_LEGWHOLE', '__IQ_SHADOWONE', '__IQ_PAINTWORKER']) if (globalThis[k]) globalThis[k].on = false; });      // (OFF=1: the three speed-ups of iq-m5-405 turned off, to set the two side by side)
   const cdp = await c.newCDPSession(p);
   const frames = (secs = SECS) => p.evaluate(secs => new Promise(res => { const fr = [], dc = [], D = globalThis.__TF; let last = performance.now(), c0 = D.calls; const t0 = last;
       const tick = () => { const t = performance.now(); fr.push(t - last); dc.push(D.calls - c0); c0 = D.calls; last = t; if (t - t0 < secs*1000) requestAnimationFrame(tick); else { fr.shift(); dc.shift(); fr.sort((a, b) => a - b); dc.sort((a, b) => a - b); res({calls: dc[dc.length >> 1], n: fr.length, p50: +fr[fr.length >> 1].toFixed(1), p95: +fr[Math.floor(fr.length*.95)].toFixed(1)}); } }; requestAnimationFrame(tick); }), secs);
@@ -30,8 +31,8 @@ const SLOW = +(process.env.SLOW || 4), SECS = +(process.env.SECS || 4), SETTLE =
     await p.waitForFunction(() => { const q = window.__iq; return q.hud.arriving == null && q.town && q.town.ready; }, null, {timeout: 180000});
     await p.evaluate(() => { const q = window.__iq; q.town.stage.follow = false; q.town.followId = null; q.town.cam = q.town.L.square.slice(); });
     // settled: no model painted for three seconds running (at most SETTLE seconds)
-    const st = await p.evaluate(secs => new Promise(res => { const P = globalThis.__IQ_PAINTED, t0 = performance.now(); let n = P.n, at = t0;
-      const tick = () => { const t = performance.now(); if (P.n !== n){ n = P.n; at = t; } if (t - at > 3000 || t - t0 > secs*1000) res({ok: t - at > 3000, s: Math.round((t - t0)/1000)}); else setTimeout(tick, 250); }; tick(); }), SETTLE);
+    const st = await p.evaluate(secs => new Promise(res => { const P = globalThis.__IQ_PAINTED, W = globalThis.__IQ_PAINTWORKER || {}, t0 = performance.now(); let n = P.n, at = t0;      /* (and no house still out in the worker, iq-m5-405) */
+      const tick = () => { const t = performance.now(); if (P.n !== n || (W.sent || 0) > (W.back || 0) + (W.failed || 0) && !W.broken){ n = P.n; at = t; } if (t - at > 3000 || t - t0 > secs*1000) res({ok: t - at > 3000, s: Math.round((t - t0)/1000)}); else setTimeout(tick, 250); }; tick(); }), SETTLE);
     // the drawing calls first, at full speed (after the slowed frames the figures' legs held back were painted at once)
     await p.evaluate(() => { globalThis.__TF.by = {}; });
     const C1 = await frames(2); const by = await p.evaluate(() => { const B = globalThis.__TF.by; globalThis.__TF.by = null; return Object.entries(B).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => k + ' ' + n).join(', '); });
