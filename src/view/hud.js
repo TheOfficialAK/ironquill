@@ -235,12 +235,15 @@ function panel(g, x, y, w, h, title){
   if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); }
 }
 /* an item's full description: name, rarity, slot and power, every affix, and its unique power. Returns the next free line. */
-function itemLines(g, it, x, y, w, cmp, H){
+/* a piece's power in a list's words, for its wearer when one is known (who: a hero; sim/items.js powerLine): another
+   calling's power read as theirs, with what it was made as after it */
+const pwWords = (it, who) => { const PL = powerLine(it, who); return PL ? (PL.own ? '' : PL.name + ': ') + PL.text + (PL.turned ? ` (Made as a ${className(PL.home.cls).toLowerCase()}'s ${PL.home.name}.)` : '') : null; };
+function itemLines(g, it, x, y, w, cmp, H, who){
   const tw = T(g, it.name, x, y, RCOL[it.rar]); if (it.locked){ T(g, 'LOCKED', x + w, y, GOLD, 'right'); if (H) H.tipHit(x + w - textWidth('LOCKED') - 3, y - 3, textWidth('LOCKED') + 6, 13, 'locked'); }
   if (H){ H.tipHit(x - 3, y - 3, tw + 6, 13, {item: it}); const r0 = `${RNAME[it.rar]}  ·  ${SLOTNAME[it.slot]}  ·  `, r1 = textWidth(r0); H.tipHit(x - 3, y + 7, textWidth(RNAME[it.rar]) + 6, 13, 'rarity:' + it.rar); H.tipHit(x + r1 - 3, y + 7, textWidth(`POWER ${it.power}`) + 6, 13, 'power'); }
   T(g, `${RNAME[it.rar]}  ·  ${SLOTNAME[it.slot]}  ·  POWER ${it.power}`, x, y + 10, DIM); y += 22;
   for (const a of it.affixes || []){ const L = wrap((a.greater ? '* ' : '· ') + affixText(a), w); L.forEach((l, i) => T(g, l, x, y + i*10, a.greater ? GOLD : CREAM)); if (H) H.tipHit(x - 3, y - 3, Math.min(w, Math.max(...L.map(l => textWidth(l)))) + 6, L.length*10 + 3, 'stat:' + a.st); y += L.length*10; }      // (wrapped: the longer fight affixes ran off a narrow phone, iq-m5-184)
-  { const PL = powerLine(it); if (PL){ const L = wrap((PL.own ? '' : PL.name + ': ') + PL.text, w); if (H) H.tipHit(x - 3, y - 3, w + 6, L.length*10 + 2, PL.tip); for (const ln of L){ T(g, ln, x, y, '#f3a85a'); y += 10; } } }      // a unique's power or a library power (iq-m5-199)
+  { const PL = powerLine(it, who); if (PL){ const L = wrap(pwWords(it, who), w); if (H) H.tipHit(x - 3, y - 3, w + 6, L.length*10 + 2, PL.turned ? 'powerTurns' : PL.tip); for (const ln of L){ T(g, ln, x, y, '#f3a85a'); y += 10; } } }      // a unique's power or a library power (iq-m5-199)
   if (it.made){ const L = wrap(it.made.line, w); if (H) H.tipHit(x - 3, y - 3, w + 6, L.length*10 + 2, 'tre:commission'); for (const ln of L){ T(g, ln, x, y, '#c8b890'); y += 10; } }      // a commission's line of history (the Treasury, sim/forge.js)
   if (cmp) { for (const ln of wrap(cmp.text, w)){ T(g, ln, x, y + 2, cmp.col); y += 10; } y += 2; }
   return y + 2;
@@ -1897,10 +1900,10 @@ export class Hud {
       slots.forEach((sl, i) => { const it = hr.gear[sl], sx = x + 10 + (i % 5)*sw + Math.floor((sw - 26)/2), sy = ey + Math.floor(i / 5)*SR;
         blit(g, 'bslot', sx, sy); if (it){ if (frameFor(it)) blit(g, 'bring_' + frameFor(it), sx, sy); blit(g, itemIcon(it), sx + 5, sy + 5); }
         if (this.sel === sl){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(sx - .5, sy - .5, 27, 27); }
-        this.hits.push({x: sx - 2, y: sy - 2, w: 30, h: 30, fn: () => { this.sel = this.sel === sl ? null : sl; }, tip: it ? {item: it} : null}); });
+        this.hits.push({x: sx - 2, y: sy - 2, w: 30, h: 30, fn: () => { this.sel = this.sel === sl ? null : sl; }, tip: it ? {item: it, who: hr} : null}); });
       ey += 32 + SR;
       const it = this.sel ? hr.gear[this.sel] : null;
-      if (it) ey = itemLines(g, it, x + 10, ey, w - 20, null, this);
+      if (it) ey = itemLines(g, it, x + 10, ey, w - 20, null, this, hr);
       else { T(g, 'Tap a slot to see the item.', x + 10, ey, FAINT); ey += 14; }
       // who they are: traits (tap one to read it), mood and bonds
       { let tx = x + 10; this.tipT(g, 'TRAITS', tx, ey, FAINT, 'left', 'traits'); tx += 42;
@@ -1929,10 +1932,10 @@ export class Hud {
       this.hits.push({x, y, w, h, fn: () => {}});
     } else if (m.k === 'item'){
       const it = m.it, owner = run.heroes.find(q => Object.values(q.gear).includes(it));
-      const lines = 2 + (it.affixes || []).length + (powerLine(it) ? wrap((powerLine(it).own ? '' : powerLine(it).name + ': ') + powerLine(it).text, w - 20).length : 0);
+      const lines = 2 + (it.affixes || []).length + (pwWords(it, owner) ? wrap(pwWords(it, owner), w - 20).length : 0);
       const ph = 52 + lines*10, py = y;      // the sheet sits at the bottom, sized to this panel
       panel(g, x, py, w, ph, 'ITEM'); closeBtn.call(this);
-      const ly = itemLines(g, it, x + 10, py + 12, w - 20, null, this);
+      const ly = itemLines(g, it, x + 10, py + 12, w - 20, null, this, owner);
       T(g, owner ? `Worn by ${owner.name}.` : 'Carried home for the guild stash.', x + 10, ly + 2, FAINT);
       this.hits.push({x, y: py, w, h: ph, fn: () => {}});
     } else if (m.k === 'guild'){
