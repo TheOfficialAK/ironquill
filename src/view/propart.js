@@ -283,7 +283,9 @@ export function paintModel(md){ const g = paintModelSteps(md); let r; while (!(r
 /* the same painting a slice at a time (a great city's big things, a tower or the grand fountain, take a tenth of a
    second: view/citymap.js warmStep paints them a few milliseconds a frame behind the arrival's cover); pixel for pixel
    the same as paintModel */
-export function* paintModelSteps(md){
+/* how many models were painted (tools/townframe.cjs, iq-m5-404: a settled town paints none again; what is fixed is kept) */
+export const PAINTED = globalThis.__IQ_PAINTED = {n: 0, trace: null};      // (trace: a tool's list, each painting's caller)
+export function* paintModelSteps(md){ PAINTED.n++; if (PAINTED.trace && PAINTED.trace.length < 200) PAINTED.trace.push(String(new Error().stack || '').split('\n').slice(2, 5).map(l => l.replace(/^.*\/src\//, '').replace(/\)$/, '').trim()).join(' < '));
   const S = md.solids, fw = md.w, fh = md.h, sd = md.seed || 1;
   // the screen box: every solid's corners, projected
   let X0 = 1e9, Y0 = 1e9, X1 = -1e9, Y1 = -1e9, hz = 0;
