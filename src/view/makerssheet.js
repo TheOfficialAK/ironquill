@@ -5,6 +5,7 @@
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { titled } from './sheets.js';
+import { askFirst } from './askfirst.js';      // a purchase asked first (iq-m5-406)
 import { counters, whyNotPiece, buyPiece, makersHere, runnerOpen, MAKERS_AT, RUNE_STEP, runePrice, runeSlots, whyNotRune, setRune, fixMakers } from '../sim/makers.js';
 import { MAKER_POWERS } from '../sim/powers.js';
 import { standingAt, STEPS } from '../sim/places.js';
@@ -28,7 +29,8 @@ export function makersSheet(h, g, x, y, w, ht, closeBtn){
       L0.forEach((l, i) => T(g, l, x + 14, by + 1 + i*10, C.sold ? FAINT : CREAM)); L1.forEach((l, i) => T(g, l, x + 14, by + 1 + (L0.length + i)*10, FAINT)); const yy = by + 1 + (L0.length + L1.length)*10;
       T(g, tag, x + 14, yy + 4, C.sold ? FAINT : C.open ? GOLD : DIM); h.tipHit && h.tipHit(x + 8, by - 2, w - 16, 12, 'makers');
       if (!C.sold && how){ const label = how === 'person' ? 'BUY' : 'SEND BY RUNNER', bw = textWidth(label) + 18;
-        btn(h, g, x + w - 14 - bw, yy, bw, label, () => { const r = buyPiece(G, C.id, how, it => goods(G, it, 'bought', q => addToStash(G, q))); say(h, r.text); if (r.ok) h.onGuild && h.onGuild(); }, no ? FAINT : GOLD); } }}); }
+        btn(h, g, x + w - 14 - bw, yy, bw, label, () => { const buy = () => { const r = buyPiece(G, C.id, how, it => goods(G, it, 'bought', q => addToStash(G, q))); say(h, r.text); if (r.ok) h.onGuild && h.onGuild(); };
+          if (no){ buy(); return; } askFirst(h, {title: `Buy ${C.name}?`, lines: [`${n(C.price)} gold goes to ${C.maker}${how === 'person' ? '' : ', and a runner brings it to the hall'}.`, 'The gold is not given back.'], yes: label, act: buy}); }, no ? FAINT : GOLD);      /* (asked first, iq-m5-406) */ } }}); }
   // the leaf-runes: at the top step, in person, one a hero
   B.push(h.tb(g, `LEAF-RUNES  ·  ${n(runePrice(G))} GOLD`, x + 10, w - 20, GOLD, 2, 'leafRune'));
   if (st.step < RUNE_STEP) B.push(h.tb(g, `Cut only for those the Wealdkin call ${STEPS[RUNE_STEP]}; the guild is ${st.name} with them.`, x + 10, w - 20, FAINT, 4));

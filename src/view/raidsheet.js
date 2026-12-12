@@ -13,6 +13,7 @@
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { titled } from './sheets.js';
+import { askFirst } from './askfirst.js';      // spends asked first (iq-m5-406)
 import { fixWar, raidTargets, whyNot, sendScouts, scoutFee, reportLines, proposeWarband, readOdds, oddsWord, launchRaid, bandLine, warLive, warReplays, raidsMode, setRaidsMode, RAIDS_WORD, RAIDS_MODES,
   raidingOpen, answerAsk, rivalById, seatName, RAID6, stolenBy, poss } from '../sim/warband.js';
 import { CHEST, FORT_WORD, FORT_LINE, fortTier, fortRaising, fortPrice, fortWhy, raiseFort, insurePrice, insured, takeInsurance, stopInsurance, ransoms, ransomPrice, payRansom,
@@ -95,7 +96,7 @@ function chestBlocks(h, g, x, w){
     B.push(h.tb(g, `THE WALLS  ·  ${FORT_WORD[t].toUpperCase()}`, x + 10, w - 20, GOLD, 2, 'fort'));
     if (t) B.push(h.tb(g, FORT_LINE[t], x + 10, w - 20, FAINT, 2));
     if (F) B.push(h.tb(g, `The masons are at work on ${FORT_WORD[F.tier].toLowerCase()}: done ${onDay(Math.floor(F.done/1800) + 1, G)}.`, x + 10, w - 20, CREAM, 4));
-    else if (t < 3){ B.push(h.tb(g, `Next: ${FORT_WORD[t + 1].toLowerCase()}. ${FORT_LINE[t + 1]} ${CHEST.fort.days[t]} days' work.`, x + 10, w - 20, FAINT, 2)); B.push(row(`RAISE IT (${whole(fortPrice(G, t + 1))})`, 'fort', () => act(h, raiseFort(G), 'The masons begin.'), fortWhy(G) ? FAINT : GOLD)); } }
+    else if (t < 3){ B.push(h.tb(g, `Next: ${FORT_WORD[t + 1].toLowerCase()}. ${FORT_LINE[t + 1]} ${CHEST.fort.days[t]} days' work.`, x + 10, w - 20, FAINT, 2)); B.push(row(`RAISE IT (${whole(fortPrice(G, t + 1))})`, 'fort', fortWhy(G) ? () => act(h, raiseFort(G), 'The masons begin.') : () => askFirst(h, {title: `Raise the walls to ${FORT_WORD[t + 1].toLowerCase()}?`, lines: [`${whole(fortPrice(G, t + 1))} gold is spent now; the masons need ${CHEST.fort.days[t]} days.`], yes: 'RAISE IT', act: () => act(h, raiseFort(G), 'The masons begin.')}), fortWhy(G) ? FAINT : GOLD)); } }
   // R2
   { const on = insured(G), W = fixWar(G);
     B.push(h.tb(g, `INSURANCE ON THE VAULT  ·  ${on ? 'TAKEN' : 'NONE'}`, x + 10, w - 20, GOLD, 2, 'insure'));
@@ -103,7 +104,7 @@ function chestBlocks(h, g, x, w){
     { const c = coversScouted(G); if (c != null) B.push(h.tb(g, c ? 'The raid the scouts saw coming is covered.' : 'The raid the scouts saw coming is not covered: the cover began after it was seen.', x + 10, w - 20, c ? GREEN : RED, 2, 'insure')); }
     B.push(on && W.insure.auto !== false ? row('STOP RENEWING', 'insure', () => { stopInsurance(G); h.onGuild && h.onGuild(); say(h, 'It runs to the end of the week paid.'); }, DIM) : row('TAKE A WEEK', 'insure', () => act(h, takeInsurance(G), 'The vault is insured.')));
     for (const R0 of ransoms(G)) { const nm = RELICS[R0.id][0]; B.push(h.tb(g, `${R0.q.name} hold ${nm}, taken from the hall. They will sell it back for ${whole(ransomPrice(G))} gold.`, x + 10, w - 20, CREAM, 2, 'ransom'));
-      B.push(row('PAY THE RANSOM', 'ransom', () => act(h, payRansom(G, R0.q, R0.id), `${nm} comes home.`))); } }
+      B.push(row('PAY THE RANSOM', 'ransom', () => askFirst(h, {title: `Pay ${R0.q.name} for ${nm}?`, lines: [`${whole(ransomPrice(G))} gold goes to ${R0.q.name}, and ${nm} comes home.`, 'The gold is not given back.'], yes: 'PAY', act: () => act(h, payRansom(G, R0.q, R0.id), `${nm} comes home.`)}))); } }
   // R3
   B.push(h.tb(g, `THE WAR CHEST  ·  ${whole(chestOf(G))} GOLD`, x + 10, w - 20, GOLD, 2, 'warchest'));
   B.push(h.tb(g, 'Scouts and sellswords are paid from it before the coffers. The Steward fills it only while the Charter\'s RAIDS is THE STEWARD\'S, by the Save Purse.', x + 10, w - 20, FAINT, 2));
@@ -111,7 +112,7 @@ function chestBlocks(h, g, x, w){
   // P4
   { const S = sellswordsFor(G); B.push(h.tb(g, `SELLSWORDS  ·  ${S ? `${S.n} HIRED` : 'NONE HIRED'}`, x + 10, w - 20, GOLD, 2, 'sellswords'));
     const bf = bandFor(G); B.push(h.tb(g, `A band of ${CHEST.sell.n[0]} to ${CHEST.sell.n[1]} hired for the next raid, at ${whole(sellPrice(G))} gold each (today ${bf.n}, ${whole(bf.cost)} gold), paid from the war chest first. They ride and fight with the warband, then are paid off: never heroes of the guild.${S && S.by === 'steward' ? ' The Steward hired this band out of the war chest.' : ''}`, x + 10, w - 20, FAINT, 2));
-    if (!S) B.push(row('HIRE A BAND', 'sellswords', () => act(h, hireSellswords(G), 'Sellswords hired for the next raid.'))); }
+    if (!S) B.push(row('HIRE A BAND', 'sellswords', () => askFirst(h, {title: 'Hire a band of sellswords?', lines: [`Today ${bf.n} of them, ${whole(bf.cost)} gold, paid from the war chest first.`, 'The gold is not given back.'], yes: 'HIRE', act: () => act(h, hireSellswords(G), 'Sellswords hired for the next raid.')}))); }
   return B;
 }
 function recordBlocks(h, g, x, w){
