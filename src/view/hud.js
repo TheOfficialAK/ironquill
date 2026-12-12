@@ -529,12 +529,13 @@ export class Hud {
 
   /* the whole interface kept as a picture the same way (SHEET_STILL.ui, iq-m5-405): the header, the party's row, the map,
      the bars and the page over a scene, some 100 to 330 calls a frame though little of it moves; laid again only where it
-     changed. The scene labels drawn on the interface before it stay as they are under it */
+     changed. The scene labels drawn on the interface before it stay as they are under it. While the UI audit reads a frame it
+     is drawn direct (its plates and words must reach the canvas in the order the audit counts them, not a recording) */
   draw(g, run, W, H, top, speed, cloud){
     const R = SHEET_STILL.ui && this.keptBegin('_ust', g, [W, H, g && g.canvas && g.canvas.width, g && g.canvas && g.canvas.height], true);
     try { return this.drawAll(R || g, run, W, H, top, speed, cloud); } finally { if (R) this.keptEnd('_ust', R, g); } }
   keptBegin(key, g, stamp, same0){ const n0 = STILL.n; STILL.n = SHEET_STILL.n;
-    try { if (!SHEET_STILL.on || !STILL.on || STILL.rec || !g || !g.canvas || typeof document === 'undefined') return null; return stillBegin(this[key] || (this[key] = {}), g, stamp, same0); } finally { STILL.n = n0; } }
+    try { const AU = globalThis.__IQ_AUDIT; if (!SHEET_STILL.on || !STILL.on || STILL.rec || !g || !g.canvas || typeof document === 'undefined' || (AU && AU.on)) return null; return stillBegin(this[key] || (this[key] = {}), g, stamp, same0); } finally { STILL.n = n0; } }
   keptEnd(key, R, g){ const n0 = STILL.n; STILL.n = SHEET_STILL.n; try { const K = this[key] || (this[key] = {}); if (stillPlain(R)) stillEnd(K, R, g); else stillDirect(K, R, g); } finally { STILL.n = n0; } }
   drawAll(g, run, W, H, top, speed, cloud){
     const A = this.anim; this.cloudRef = cloud;
