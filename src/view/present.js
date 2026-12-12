@@ -29,8 +29,8 @@ export function presentOver(ctx, sig){ const k = sig.join('|'); if (k === PRESEN
 /* the start page or the finale drawing on the screen canvas whole: the two layers put away, and the overlay drawn afresh after */
 export function presentHide(){ PRESENT.sig = null; if (!PRESENT.shown || !W0) return; W0.style.display = 'none'; U0.style.display = 'none'; PRESENT.shown = false; }
 /* the screen as the player sees it, in one canvas's context (the finale's first beat, a tool's shot): the layers under the screen canvas */
-export function presentCompose(g, dev){ if (PRESENT.shown && W0){ g.imageSmoothingEnabled = false;
-    g.drawImage(W0, Math.round(PRESENT.dx*dev.us), Math.round(PRESENT.dy*dev.us), W0.width*PRESENT.s, W0.height*PRESENT.s);
-    if (PRESENT.ui) g.drawImage(U0, 0, 0, U0.width*dev.us, U0.height*dev.us); }
-  if (SC) g.drawImage(SC, 0, 0); }
+export function presentCompose(g, dev, k = 1){ g.imageSmoothingEnabled = false; if (PRESENT.shown && W0){      // (k: the picture's pixels a screen canvas pixel, a tool's shot at the screen's own sharpness)
+    g.drawImage(W0, Math.round(PRESENT.dx*dev.us)*k, Math.round(PRESENT.dy*dev.us)*k, W0.width*PRESENT.s*k, W0.height*PRESENT.s*k);
+    if (PRESENT.ui) g.drawImage(U0, 0, 0, U0.width*dev.us*k, U0.height*dev.us*k); }
+  if (SC) g.drawImage(SC, 0, 0, SC.width*k, SC.height*k); }
 PRESENT.compose = presentCompose;

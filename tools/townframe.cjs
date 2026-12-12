@@ -104,8 +104,7 @@ const SLOW = +(process.env.SLOW || 4), SECS = +(process.env.SECS || 4), SETTLE =
     const PC = await p.evaluate(async png => { const q = window.__iq, dev = q.dev, cv = document.getElementById('screen'), W = cv.width, H = cv.height, P = globalThis.__IQ_PRESENT;
       const img = new Image(); await new Promise((r, j) => { img.onload = r; img.onerror = j; img.src = 'data:image/png;base64,' + png; });
       const A = document.createElement('canvas'); A.width = img.width; A.height = img.height; const ga = A.getContext('2d'); ga.drawImage(img, 0, 0);
-      const C = document.createElement('canvas'); C.width = W; C.height = H; const gc = C.getContext('2d'); gc.fillStyle = '#07060a'; gc.fillRect(0, 0, W, H); P.compose(gc, dev);
-      const B = document.createElement('canvas'); B.width = A.width; B.height = A.height; const gb = B.getContext('2d'); gb.imageSmoothingEnabled = false; gb.drawImage(C, 0, 0, B.width, B.height);
+      const B = document.createElement('canvas'); B.width = A.width; B.height = A.height; const gb = B.getContext('2d'); gb.fillStyle = '#07060a'; gb.fillRect(0, 0, B.width, B.height); P.compose(gb, dev, A.width/W);      // (composed straight at the shot's own sharpness: each layer scaled once, as the page does)
       const a = ga.getImageData(0, 0, A.width, A.height).data, b = gb.getImageData(0, 0, A.width, A.height).data, N = 8; let blocks = 0, off = 0, worst = 0;
       for (let by = 0; by + N <= A.height; by += N) for (let bx = 0; bx + N <= A.width; bx += N){ let d = 0; for (let y = by; y < by + N; y++) for (let x = bx; x < bx + N; x++){ const i = (y*A.width + x)*4; d += Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]); }
         d /= N*N*3; blocks++; if (d > worst) worst = d; if (d > 12) off++; }
