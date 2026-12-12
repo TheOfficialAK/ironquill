@@ -75,7 +75,7 @@ export async function world(o){
   return out;
 }
 
-export const GRAND_CAP = 20000;
+export const GRAND_CAP = 26000;      /* (a grade VIII grand with six walks nine floors at the bigger dungeons' size, about 2,000 s a floor and two nights' camps: it was still going on its last floor at 20,000 s, steadily, iq-m5-405; a party standing still is caught on its own) */
 export async function live(o){
   const out = [], R = await imp('src/sim/run.js'), RL = await imp('src/sim/realm.js'), TR = await imp('src/sim/trip.js'), GU = await imp('src/sim/guild.js'), at = 'src/sim/run.js';
   const now0 = Date.now; Date.now = () => 1.7e12; const g = GU.newGuild(); Date.now = now0; let runs = 0, mins = 0;

@@ -76,7 +76,7 @@ export async function livePass(grades, seeds, per){
       if (turned){ M.at = dd; M.done = true; const k = d.lastFloor ? S.lair : S.stair; S.floors++; k.floors++; S.back += dd; k.back += dd;
         const passed = M.near && dd > 12; if (passed){ S.passed++; k.passed++; S.backPassed += dd; k.backP = (k.backP || 0) + dd; } if (M.entered) S.entered++; if (M.seen && dd > 12) S.seenAway++; continue; }
       if (!M.seen && M.endC.some(i => run.explored[i])) M.seen = true;
-      if (dd <= 3){ M.near = true; } M.min = Math.min(M.min, dd); }
+      if (run.inFight) M.fightT = run.t; if (dd <= 3 && !(run.t - (M.fightT ?? -1e9) < 10)){ M.near = true; } M.min = Math.min(M.min, dd); }      /* (a party carried into the end's room by a fight, finishing it there and going back to the room it was clearing, has not passed the end by: only a visit of its own counts, Quietbells seed 7355, iq-m5-405) */
     if (run.result && run.result.won) S.won++; S.mins += run.t/60; }
   const p = (a, b) => (100*a/Math.max(1, b)).toFixed(0) + '%';
   console.log(`live: ${S.runs} contracts (won ${S.won}, about ${(S.mins/Math.max(1, S.runs)).toFixed(0)} min each), ${S.floors} floors turned to their end, in ${((Date.now() - t0)/1000).toFixed(0)} s`);
