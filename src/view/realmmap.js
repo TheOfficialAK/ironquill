@@ -2011,8 +2011,11 @@ export class RealmMap {
     // what falls, lit by the hour (a streak by day, barely seen at night), each drop over its own point of the land and
     // leaning with the wind: its tail higher and back up-wind
     if (this.rain.length){ const lk = 1 - .45*NKc, ra = ((.42 + .2*(SK.rain || 0))*lk).toFixed(3);
-      c.fillStyle = `rgba(170,190,230,${ra})`; for (const d of this.rain){ if (d.flake) continue; const sl = d.vx/d.v, x = d.ax - ox - d.h*sl, y = d.ay - oy - d.h; if (x < -6 || x > vw + 6 || y < -8 || y > vh) continue; for (let j = 0; j < d.len; j++) c.fillRect(Math.round(x - j*sl), Math.round(y - j), 1, 1); }
-      c.fillStyle = `rgba(236,242,250,${(.85*(1 - .55*NKc)).toFixed(3)})`; for (const d of this.rain){ if (!d.flake) continue; const x = d.ax - ox - d.h*d.vx/d.v + Math.sin(t*2 + d.ph)*2, y = d.ay - oy - d.h; if (x < -4 || x > vw + 4 || y < -4 || y > vh) continue; c.fillRect(Math.round(x), Math.round(y), 1, 1); } }
+      // (iq-m5-405: the drops and flakes as one path each and filled once, as view/weather.js: a pixel a call was some
+      //  2,500 calls a frame on the realm map in the rain)
+      const RP = typeof Path2D !== 'undefined' ? new Path2D() : null, FP = RP ? new Path2D() : null;
+      c.fillStyle = `rgba(170,190,230,${ra})`; for (const d of this.rain){ if (d.flake) continue; const sl = d.vx/d.v, x = d.ax - ox - d.h*sl, y = d.ay - oy - d.h; if (x < -6 || x > vw + 6 || y < -8 || y > vh) continue; for (let j = 0; j < d.len; j++){ if (RP) RP.rect(Math.round(x - j*sl), Math.round(y - j), 1, 1); else c.fillRect(Math.round(x - j*sl), Math.round(y - j), 1, 1); } } if (RP) c.fill(RP);
+      c.fillStyle = `rgba(236,242,250,${(.85*(1 - .55*NKc)).toFixed(3)})`; for (const d of this.rain){ if (!d.flake) continue; const x = d.ax - ox - d.h*d.vx/d.v + Math.sin(t*2 + d.ph)*2, y = d.ay - oy - d.h; if (x < -4 || x > vw + 4 || y < -4 || y > vh) continue; if (FP) FP.rect(Math.round(x), Math.round(y), 1, 1); else c.fillRect(Math.round(x), Math.round(y), 1, 1); } if (FP) c.fill(FP); }
     // lightning: a soft flash from above at the storm's own moments (view/wxmix.js; one setting for its strength)
     drawFlash(c, vw, vh, flashAt(t, SK.storm || 0)*(1 - .35*NKc));      // (softer still at night, over a dark map)
     // the party's road event, as a bubble over it

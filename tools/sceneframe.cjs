@@ -43,7 +43,7 @@ const corpus = label => { const dir = path.join(ROOT, 'tools/savecorpus'), b = f
   keys['ironquill.guild'] = rebase(keys['ironquill.guild']); delete keys['ironquill.m1.run']; delete keys['ironquill.start'];
   return keys; };
 const HOOK = () => { const D = globalThis.__DF = {calls: 0, cv: 0, prof: null, cvw: null, every: 4, k: 0, part: null, parts: {}};
-  const who = (n, ln) => String(new Error().stack).split('\n').slice(2, 12).filter(l => !/framemeter\.js|stillframe\.js/.test(l)).slice(0, n).map(l => { const m = l.match(/at (?:(\S+) )?\(?.*\/src\/([^:]+):(\d+)/); return m ? `${m[2]}:${m[1] || '?'}${ln ? ':' + m[3] : ''}` : null; }).filter(Boolean);
+  const who = (n, ln) => String(new Error().stack).split('\n').slice(2, 12).filter(l => !/framemeter\.js|frameguard\.js|stillframe\.js/.test(l)).slice(0, n).map(l => { const m = l.match(/at (?:(\S+) )?\(?.*\/src\/([^:]+):(\d+)/); return m ? `${m[2]}:${m[1] || '?'}${ln ? ':' + m[3] : ''}` : null; }).filter(Boolean);
   const ce = Document.prototype.createElement; Document.prototype.createElement = function(t, o){ if (String(t).toLowerCase() === 'canvas'){ D.cv++; if (D.prof || D.cvw){ const k = who(3, true).join(' < ') || '?'; if (D.prof) D.prof.cv[k] = (D.prof.cv[k] || 0) + 1; if (D.cvw) D.cvw[k] = (D.cvw[k] || 0) + 1; } } return ce.call(this, t, o); };
   const P = CanvasRenderingContext2D.prototype;
   for (const k of ['drawImage', 'fillRect', 'fill', 'stroke', 'fillText', 'putImageData', 'clearRect', 'strokeRect']){ const f = P[k]; if (typeof f !== 'function') continue;
@@ -88,9 +88,9 @@ const SETUP = {
   // must note the scene and the layer that made most of the calls, and shed a step (made to act here: ?dev=1 only watches)
   guard: () => `q.run = null; q.hud.watchScene = false; q.hud.modal = null; q.hud.open({k: 'hallmap'}); q.setSpeed(1); await wait(4000);
     const G = globalThis.__IQ_GUARD, SH = globalThis.__IQ_SHED, n0 = G.log.length, Q = (await import('/src/view/quality.js')).Q, p0 = Q().parts; G.act = 'always'; G.test = {calls: 20, cv: 1000};
-    await wait(5500); const line = G.log.slice(n0).find(l => /HALL DRAWS \\d+\\/20 .*MOST [A-Z]+/.test(l)), lv = SH.lv, p1 = Q().parts;
+    await wait(5500); const line = G.log.slice(-4).find(l => /HALL DRAWS \\d+\\/20 .*MOST [A-Z]+/.test(l)), lv = SH.lv, p1 = Q().parts;
     G.test = null; G.act = true; SH.lv = 0; SH.wx = 1; SH.bake = 1; G.scene = null; await wait(1500);
-    return line && lv >= 1 && p1 < p0 && Q().parts === p0 && G.on ? 'the guard noted "' + line + '" and shed to step ' + lv + ' (sparks ' + p0 + ' to ' + p1 + '), and eased back' : '!the guard failed its own test: ' + JSON.stringify({line: line || null, lv, p0, p1, after: Q().parts, log: G.log.slice(n0)});`,
+    return line && lv >= 1 && p1 < p0 && Q().parts === p0 && G.on ? 'the guard noted "' + line + '" and shed to step ' + lv + ' (sparks ' + p0 + ' to ' + p1 + '), and eased back' : '!the guard failed its own test: ' + JSON.stringify({line: line || null, lv, p0, p1, after: Q().parts, log: G.log.slice(-4)});`,
   dungeon: site => `const G = q.guild, names = Object.keys(G.heroes).slice(0, 5); for (const n of names) G.heroes[n].lv = ${LV};
     G.realm.trip = Object.assign(G.realm.trip || {}, {party: names}); q.hud.modal = null; q.hud.showResult = null; let run = null, best = null;
     for (const seed of [41, 57, 73, 89, 101]){ run = q.testRun({seed, site: '${site}', weather: null}); q.setSpeed(0);
