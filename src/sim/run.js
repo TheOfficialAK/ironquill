@@ -4159,6 +4159,7 @@ const zoneOf = (run, e) => e.x >= run.d.raid.zoneX ? 1 : 0;
 /* walk toward a point, taking the treasure room's stairs when it is on the other level (hall above, vault level below) */
 function travel(run, e, tx, ty, speed, opts){
   const P = run.d.raid, z = zoneOf(run, e), zt = tx >= P.zoneX ? 1 : 0;
+  if (!e.path && e.pathT > 0 && !(e.farT > run.t) && e.pathGoal && Math.hypot(e.pathGoal[0] - tx, e.pathGoal[1] - ty) <= 1.2 && Math.hypot(tx - e.x, ty - e.y) > 2){ const d = run.d; e.farT = run.t + 2; e.path = findPath(d, e.x, e.y, tx, ty, {gateOpen: run.gateOpen, cap: d.W*d.H}); }      /* (far across the hall's grounds the usual search gives up: once more over all of it, iq-m5-403) */
   if (z === zt) return moveToward(run, e, tx, ty, speed, opts);
   const [sx, sy] = z ? P.landing : P.stairsUp;
   if (Math.hypot(sx + .5 - e.x, sy + .5 - e.y) < .9){
@@ -4189,7 +4190,7 @@ function warSay(run, f, k){ if (run.noTalk || !run.br || !WAR_SAY[k] || run.bubb
    past may take it up again. Only what is carried out through the gate is lost: the fight decides it, never a roll. Both
    ways alike, the raids on our hall (sim/vault.js) and the warband's on another guild's (sim/warband.js). Only for a raid
    whose inputs carry the relics (o.relics), so a raid fought before it replays as it was fought */
-export const RELIC_RAID = {team: 5, max: 2, peel: 6, prise: 4, grab: .8, carry: .92, seek: 7, fetch: 14, claim: 2, door: [0, .55, .7, .85, 1, 1.15], guard: 6, home: .7};
+export const RELIC_RAID = {team: 5, max: 2, peel: 6, prise: 4, grab: .8, carry: .92, seek: 7, fetch: 14, claim: 2, door: [0, .55, .7, .85, 1, 1.15], guard: 6, home: .7, leash: 8};
 const RELIC_ORDER = {rogue: 0, berserker: 1, knight: 2, paladin: 3, ranger: 4, warlock: 5, mage: 6, bard: 7, cleric: 8};
 function relicSetup(run, o, L){
   const R = run.raid, d = run.d, TR = L.rooms.trophy, inT = !!(TR && TR.tier > 0 && TR.state === 'built'), room = inT ? TR : L.rooms.great;
@@ -4230,6 +4231,8 @@ function relicSetup(run, o, L){
 }
 const prizeName = p => p.kind === 'relic' ? 'the relic' : p.kind === 'head' ? 'a trophy off the wall' : 'a sack';
 /* a raider of the trophy hall's party, on the way in: the door, then a podium (or the heads on the wall), then out with it */
+/* where the trophy party is headed: the trophy hall's door while it stands, else what is left to take inside */
+function relicAim(run){ const R = run.raid, D = R.tdoor; if (D && D.hp > 0) return D.front; const r = run.relics[0]; return r ? [r.x, r.y] : R.headAt; }
 function relicGo(run, f, k, sp){
   const R = run.raid, D = R.tdoor;
   if (D && D.hp > 0){
@@ -4321,8 +4324,9 @@ function raiderAct(run, f){
   if (k.heal && !f.hh && f.cd2 <= 0){ const mate = run.foes.filter(q => q !== f && q.alive && q.hp < q.maxHp*.65 && dist(q, f) < 6).sort((a, b) => a.hp/a.maxHp - b.hp/b.maxHp)[0];
     if (mate){ const n = Math.round(roll(run, k.heal)*f.scale); mate.hp = Math.min(mate.maxHp, mate.hp + n); f.cd2 = k.healRate; f.anim.cast = .5; run.events.push({type: 'heal', x: mate.x, y: mate.y, n, id: mate.id}); } }
   // a defender close by and in sight: fight (a raider running for the gate only fights what blocks the way)
-  const sees = h => los(d, f.x, f.y, h.x, h.y), inSight = heroes.filter(h => dist(h, f) < (f.phase === 'out' ? 1.6 : 4.5) && sees(h)), foe = ((k.proj || TAC.use.raid) && f.phase !== 'out' && inSight.length ? foeTarget(run, f, inSight, {los: (a, b) => sees(b)}) : null) || inSight.sort((a, b) => dist(a, f) - dist(b, f))[0];      // (a raider's archer or mage aims at the softest in sight, iq-m5-167; its blades by role too, iq-m5-175)
-  const T0 = f.target && f.target.team === 0 && f.target.alive && !f.target.downed && !f.target.safe && sees(f.target) ? f.target : null;      // (never a warden who has fallen back: a blow cannot reach them, iq-m5-235)
+  const aim = f.goal === 'relic' && f.peel && R.relicMode && f.phase === 'in' ? relicAim(run) : null, onWay = h => !aim || dist(h, f) < 1.6 || Math.hypot(h.x - aim[0], h.y - aim[1]) < RELIC_RAID.leash;      /* (the trophy party fights the door's guards and what blocks its way, never a defender it would chase across the yard) */
+  const sees = h => los(d, f.x, f.y, h.x, h.y), inSight = heroes.filter(h => dist(h, f) < (f.phase === 'out' ? 1.6 : 4.5) && sees(h) && onWay(h)), foe = ((k.proj || TAC.use.raid) && f.phase !== 'out' && inSight.length ? foeTarget(run, f, inSight, {los: (a, b) => sees(b)}) : null) || inSight.sort((a, b) => dist(a, f) - dist(b, f))[0];      // (a raider's archer or mage aims at the softest in sight, iq-m5-167; its blades by role too, iq-m5-175)
+  const T0 = f.target && f.target.team === 0 && f.target.alive && !f.target.downed && !f.target.safe && sees(f.target) && onWay(f.target) ? f.target : null;      // (never a warden who has fallen back: a blow cannot reach them, iq-m5-235)
   const struck = T0 && dist(T0, f) < 7 && f.phase !== 'out' ? T0 : null;
   // an empty-handed raider running for it fights what blocks the way only for a few seconds, then shoves past
   if (f.phase === 'out' && (R.relicMode || !f.carry && !f.prize) && foe) f.blockT = (f.blockT || 0) + DT;      /* (iq-m5-403: one carrying something fights a blocker a little longer, then barges past) */
