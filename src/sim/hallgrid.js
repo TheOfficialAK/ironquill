@@ -672,7 +672,11 @@ export function buildHall(g, opts){
   const gst = own ? Math.max([0, 0, 0, 1, 2, 3, 4][r], fortT >= 2 ? 2 : fortT) : 0, towers = (own ? r >= 4 : r >= 6) || fortT >= 2;
   rooms.gate.stage = gst;
   if (towers){ putV('tower', GATE.x - 3, gy - 2, 1, {why: 'structure'}); putV('tower', GATE.x + GATE.w, gy - 2, 1, {why: 'structure'}); }
-  if (fortT >= 2 || (own && r >= 5)) for (const [tx, ty] of [[WALL_RING.x, WALL_RING.y], [WALL_RING.x + WALL_RING.w - 3, WALL_RING.y], [WALL_RING.x, gy - 2], [WALL_RING.x + WALL_RING.w - 3, gy - 2]]) putV('tower', tx, ty, 1, {why: 'structure'});
+  // a corner tower stands inside its corner; where a lane runs up into that corner (the east lane to the north wall, kept for
+  // the household lodge's door) it is set out across the corner instead, so the lane keeps its way (12 Dec)
+  const onKeep = (x0, y0) => { for (let y = y0; y < y0 + 3; y++) for (let x = x0; x < x0 + 3; x++) if (keep.has(at(x, y))) return true; return false; };
+  if (fortT >= 2 || (own && r >= 5)) for (const [tx, ty, ux, uy] of [[WALL_RING.x, WALL_RING.y, WALL_RING.x - 2, WALL_RING.y - 2], [WALL_RING.x + WALL_RING.w - 3, WALL_RING.y, WALL_RING.x + WALL_RING.w - 1, WALL_RING.y - 2], [WALL_RING.x, gy - 2, WALL_RING.x - 2, gy], [WALL_RING.x + WALL_RING.w - 3, gy - 2, WALL_RING.x + WALL_RING.w - 1, gy]]){
+    const out = onKeep(tx, ty) && !onKeep(ux, uy); putV('tower', out ? ux : tx, out ? uy : ty, 1, {why: 'structure'}); }
   const gb = towers ? gy - 3 : gy - 1;          // braziers and standards inside the gate (before the towers at rank S)
   if (r >= 1){ place('brazier', GATE.x - 1, gb); place('brazier', GATE.x + GATE.w, gb); }
   if (r >= 4 && c >= 3){ place('f_standard', GATE.x - 2, gb); place('f_standard', GATE.x + GATE.w + 1, gb); }
