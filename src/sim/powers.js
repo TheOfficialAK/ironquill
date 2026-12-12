@@ -18,8 +18,8 @@
    (spots traps and hidden things more surely in the dark).
    Sized like the uniques: about a tenth more of what the hero's seat is judged by at the most (FIT below is the card's
    reckoning of it, the same numbers the Steward fits by). Reads and tables only: no dice here. */
-import { SET_POWERS, SETS, setPowerV } from './setdata.js';
-import { typesOf, homeType } from './types.js';
+import { SET_POWERS } from './setdata.js';
+import { typesOf } from './types.js';
 import { UQ_POWERS, ARMS_POWER } from './uniquedata.js';
 import { KEEP_POWERS } from './keepsakes.js';      // the epics' keepsakes (R8 G24): not rolled, never learned
 export const POWERS = {
@@ -186,20 +186,3 @@ export function alongRange(from, v, to){ const A = PWR[from], B = PWR[to]; if (!
 export function powerFor(id, v, who, slot){ if (!PWR[id]) return null; if (powerFits(id, who)) return {id, v, own: true};
   const cls = typeof who === 'string' ? who : who && who.cls, A = altsOf(id, slot), q = A && A[cls];
   return q ? {id: q, v: alongRange(id, v, q), own: false} : null; }
-
-/* A whole set's power for a hero not of its type (the same ask, carried to sets on 12 Dec): the power of a set made for
-   the wearer's own type closest to it (the same mechanic first, then the same kind of good, then an ancestral set's for
-   an ancestral's, then the wearer's home type before their path's; ties by the sets' order). Its strength is that set's
-   own, times the share of its whole the worn set has reached (an ancestral's lesser form, its great step alike). The
-   set's own type keeps its power; a set for any hero fits everyone already. {id, v, own, set} or null. */
-const goodK = k => { const F = FITK[k] || {}; return (F.hps || 0) > Math.max(F.dps || 0, F.tough || 0) ? 'heal' : (F.tough || 0) > (F.dps || 0) ? 'guard' : 'harm'; };
-const SET_ALT = new Map();
-export function setPowerFor(sid, n, h){ const S = SETS[sid]; if (!S || !h) return null; const id = S.power, P = SET_POWERS[id]; if (!P) return null; const v = setPowerV(sid, n);
-  if (powerFits(id, h)) return {id, v, own: true, set: sid};
-  const key = sid + '|' + (h.cls || '') + '|' + (h.sub || ''); let best = SET_ALT.get(key);
-  if (best === undefined){ best = null; let bs = -1; const home = homeType(h.cls);
-    for (const o of Object.keys(SETS)){ const T = SETS[o], Q = SET_POWERS[T.power]; if (!Q || !Q[1].startsWith('type:') || !powerFits(T.power, h)) continue;
-      const sc = (Q[3] === P[3] ? 16 : 0) + (goodK(Q[3]) === goodK(P[3]) ? 8 : 0) + (!!T.steps === !!S.steps ? 4 : 0) + (T.type === home ? 2 : 0); if (sc > bs){ bs = sc; best = o; } }
-    SET_ALT.set(key, best); }
-  if (!best) return null; const B = SET_POWERS[SETS[best].power], base = P[5][0] || 1;
-  return {id: SETS[best].power, v: Math.round(B[5][0]*(v/base)*1000)/1000, own: false, set: best}; }
