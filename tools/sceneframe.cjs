@@ -31,7 +31,7 @@
 //   | places | towns:south | towns:north; SLOW=4 SECS=3 MAX_WORK LIGHT=1)
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const PORT = process.argv[2] || process.env.PORT || '8765', ROOT = path.join(__dirname, '..');
-const PLACES = 'fwdcamp,hall,hall@night,hall@rain,estate,realm,realm@night,realm@snow,town:town,town:highmoor,town:saltmere,town:cinderhold,town:hrimgard,town:reedmarsh,town:town@rain,town:highmoor@night,town:kettlewick@snow,scene,scene@rain,camp@rain,camp@snow,raid@night,guard';
+const PLACES = 'fwdcamp,hall,hall@night,hall@rain,estate,realm,realm@night,realm@snow,town:town,town:highmoor,town:saltmere,town:cinderhold,town:hrimgard,town:reedmarsh,town:town@rain,town:highmoor@night,town:hrimgard@snow,scene,camp@rain,camp@snow,raid@night,guard';
 const SCENES0 = process.env.SCENES === 'places' ? PLACES : (process.env.SCENES || 'dungeon:cinderfield,dungeon:ravenscar,tower,hall,camp,arena,war,raid');
 const SLOW = +(process.env.SLOW || 4), SECS = +(process.env.SECS || 3), PROFILE = !!process.env.PROFILE, INFO = !!process.env.INFO;
 const MAX_WORK = +(process.env.MAX_WORK || 24), LIGHT = !!process.env.LIGHT || /^towns:/.test(SCENES0);
@@ -88,7 +88,7 @@ const SETUP = {
   // must note the scene and the layer that made most of the calls, and shed a step (made to act here: ?dev=1 only watches)
   guard: () => `q.run = null; q.hud.watchScene = false; q.hud.modal = null; q.hud.open({k: 'hallmap'}); q.setSpeed(1); await wait(4000);
     const G = globalThis.__IQ_GUARD, SH = globalThis.__IQ_SHED, n0 = G.log.length, Q = (await import('/src/view/quality.js')).Q, p0 = Q().parts; G.act = 'always'; G.test = {calls: 20, cv: 1000};
-    await wait(5500); const line = G.log.slice(n0).find(l => /HALL DRAWS \d+\/20 .*MOST [A-Z]+/.test(l)), lv = SH.lv, p1 = Q().parts;
+    await wait(5500); const line = G.log.slice(n0).find(l => /HALL DRAWS \\d+\\/20 .*MOST [A-Z]+/.test(l)), lv = SH.lv, p1 = Q().parts;
     G.test = null; G.act = true; SH.lv = 0; SH.wx = 1; SH.bake = 1; G.scene = null; await wait(1500);
     return line && lv >= 1 && p1 < p0 && Q().parts === p0 && G.on ? 'the guard noted "' + line + '" and shed to step ' + lv + ' (sparks ' + p0 + ' to ' + p1 + '), and eased back' : null;`,
   dungeon: site => `const G = q.guild, names = Object.keys(G.heroes).slice(0, 5); for (const n of names) G.heroes[n].lv = ${LV};
@@ -174,7 +174,7 @@ const SETUP = {
   const seen = {};
   for (const sc of SCENES){ const [spec, cond] = sc.split('@'), [kind, arg] = spec.split(':'), label = ((arg ? kind + ' ' + arg : kind) + (cond ? '@' + cond : '')).padEnd(19), b = BUD.B[BKEY[kind] || kind] || BUD.D;
     if (!SETUP[kind]){ console.log(`${label} no such scene`); bad++; continue; }
-    let r = null; try { r = await p.evaluate(`(async () => { const q = window.__iq, wait = ms => new Promise(r => setTimeout(r, ms)); q.setSpeed(1); ${kind === 'camp' ? '' : COND(cond, kind === 'town' ? arg : kind === 'hall' || kind === 'raid' || kind === 'estate' ? 'hall' : null)} ${SETUP[kind](arg, cond)} })()`); } catch (e) { r = null; console.log(`${label} set-up error: ${String(e.message || e).slice(0, 160)}`); }
+    let r = null; try { r = await p.evaluate(`(async () => { const q = window.__iq, wait = ms => new Promise(r => setTimeout(r, ms)); q.setSpeed(1); ${kind === 'camp' ? '' : COND(cond, kind === 'town' ? arg : kind === 'hall' || kind === 'raid' || kind === 'estate' ? 'hall' : kind === 'realm' && cond === 'snow' ? 'hrimgard' : null)} ${SETUP[kind](arg, cond)} })()`); } catch (e) { r = null; console.log(`${label} set-up error: ${String(e.message || e).slice(0, 160)}`); }
     if (!r){ console.log(`${label} could not be set up busy (setup)`); bad++; continue; }
     if (cond) r += COND_WORD[cond] || '';
     if (kind === 'guard'){ console.log(`${label} ${r}`); continue; }
@@ -185,7 +185,8 @@ const SETUP = {
     if (PROFILE){ const d = L1.map(c => { const o = L0.find(x => x.name === c.name) || {drops: 0}; return [c.name, c.drops - o.drops, Math.round(c.px/1e3) + 'k/' + Math.round(c.budget/1e3) + 'k']; }).filter(r => r[1] > 0); console.log('   caches letting go in 3 s: ' + (d.map(r => r.join(' ')).join(' | ') || 'none')); }
     let FS = null; if (!LIGHT){ await cdp.send('Emulation.setCPUThrottlingRate', {rate: SLOW}); FS = await frames(SECS); await cdp.send('Emulation.setCPUThrottlingRate', {rate: 1}); }
     console.log(`${label} ${r}: ${F.calls} drawing calls a frame (scene ${F.world}, interface ${F.hud}; budget ${b.calls}); ${CV.rate} canvases made a second (budget ${b.cv})${LIGHT ? '' : `; work p50 ${wk} ms (at most ${MAX_WORK}); frames p50 ${FS.p50} ms p95 ${FS.p95} ms at CPU/${SLOW}`} (full speed p50 ${F.p50})`);
-    if (INFO){ const ST1 = await p.evaluate(() => Object.assign({}, (globalThis.__IQ_STILLFRAME || {}).n || {})); console.log('   still frame: ' + Object.keys(ST1).map(k => k + ' ' + ((ST1[k] || 0) - (ST0[k] || 0))).join(', ')); }
+    if (INFO){ const ST1 = await p.evaluate(() => Object.assign({}, (globalThis.__IQ_STILLFRAME || {}).n || {})); console.log('   still frame: ' + Object.keys(ST1).map(k => k + ' ' + ((ST1[k] || 0) - (ST0[k] || 0))).join(', ')); 
+      const GP = await p.evaluate(() => { const G = globalThis.__IQ_GUARD; return {f: G.fc.length, p: Object.assign({}, G.parts)}; }); if (GP.f) console.log('   layers a frame: ' + Object.entries(GP.p).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + Math.round(v/GP.f)).join(', ')); }
     if (F.world < 50){ bad++; console.log(`   the scene itself not drawn: ${F.world} calls a frame outside the interface`); }
     const row = {scene: label.trim(), budget: b.calls, cvBudget: b.cv, calls: F.calls, scene_: F.world, hud: F.hud, work: wk, cv: CV.rate};
     if (F.calls > b.calls){ bad++; console.log(`   over its budget: ${F.calls} drawing calls a frame, ${b.calls} allowed for ${b.what} (view/framebudget.js)`); }
