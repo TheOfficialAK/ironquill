@@ -22,7 +22,7 @@ export const PATROL = {
 };
 
 const OFF = new Set(['boss', 'entrance', 'vault']);
-const walker = f => f && f.alive && !f.boss && !f.lt && !f.kit && !f.dormant && f.kind !== 'cage' && !f.minion && !f.summoned
+const walker = f => f && f.alive && !f.boss && !f.lt && !f.kit && !f.keeper && !f.dormant && f.kind !== 'cage' && !f.minion && !f.summoned
   && (f.m ? PATROL.roles.includes(f.role) : PATROL.kinds.includes(f.kind));
 
 /* the floor's patrols: called once a floor's foes stand (sim/run.js enterFloor). Writes f.patrol {g, way [[x, y], ...],

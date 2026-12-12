@@ -52,6 +52,7 @@ function sprawl(d, seed, floor, opts, attempt, k){
     else if (boss >= 0 && !roomReached(ways, R[boss])) return false;
     const all = reach(startI, () => true);
     for (const q of R) if (q.type !== 'vault' && q.type !== 'secret' && !roomReached(all, q)) return false;
+    if ((opts.gen || 1) >= 3 && d.vault >= 0 && !d.gates.some(([gx, gy]) => N4.some(([dx, dy]) => all[id(gx + dx, gy + dy)]))) return false;      /* (from version 3 nothing laid over the floor cuts the vault off, a chasm across its passage above all: sim/keyguard.js) */
     for (const p of d.puzzles) if (p.keyAt != null){ const own = reach(startI, j => { const o = sealRole.get(j); return o && o !== p && (o.role === 'way' || o.role === 'bridge'); });
       const [kx, ky] = xy(p.keyAt); if (!N8.some(([dx, dy]) => own[id(kx + dx, ky + dy)])) return false; }
     for (const p of d.puzzles){ const a = id(Math.floor(p.at[0]), Math.floor(p.at[1])), b = id(Math.floor(p.far[0]), Math.floor(p.far[1])); if (!all[a] && !all[b]) return false; }
