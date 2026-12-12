@@ -241,4 +241,13 @@ export function stealRelic(g, r, q){
   if (q) q.relics = (q.relics || []).concat([id]);
   return id;
 }
+/* a relic the raiders carried out of the trophy hall (iq-m5-403: no chance about it; the raid's fight decided it,
+   sim/run.js relicGo): it goes to their guild's hoard, to be taken back or ransomed */
+export function takeRelic(g, id, q){
+  const X = fixRelics(g); if (!id || !X.owned.some(o => o.id === id)) return null;
+  X.shown = X.shown.filter(z => z !== id); X.owned = X.owned.filter(o => o.id !== id);
+  raise(X, podiums(g));
+  if (q) q.relics = (q.relics || []).concat([id]);
+  return id;
+}
 function feed(g, text, o){ const R = g.realm; if (!R) return; R.feed.push(Object.assign({day: dayNo(g), text}, o || {})); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); }

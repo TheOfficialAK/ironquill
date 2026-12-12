@@ -81,5 +81,11 @@ export function dressRival(run, g){
     for (let k = 0; k < GH.iw; k++){ const c = mid + (k % 2 ? 1 : -1)*Math.ceil(k/2)*2; if (c > GH.ix && c < GH.ix + GH.iw - 1 && !busy.has(c) && !order.includes(c)) order.push(c); }
     run.trophies = (run.trophies || []).concat(own.slice(0, order.length).map((t, n) => { const c = order[n]; d.deco = d.deco.filter(q => !(q.r === GH.y && q.c === c && q.type !== 'itorch'));
       return {k: 'mount', x: c + .5, y: GH.iy + .04, lift: 30, look: t.look, name: t.name}; })); }
+  // what they took from us in their raid, kept in their trophy room till it is won back (iq-m5-403, view/raidload.js drawSpoils):
+  // in its back corner by the wall, clear of the heads
+  const SP = ((run.raid && run.raid.host) || {}).spoils, TR = built.find(b => b.id === 'trophy') || GH;
+  if (SP && TR){ const ok = (c, r) => d.tiles[r*W + c] === 1 && !d.block[r*W + c]; let at = null;
+    for (let r = TR.iy + 1; r < TR.iy + 4 && !at; r++) for (let c = TR.ix + 1; c < TR.ix + Math.min(5, TR.iw - 1) && !at; c++) if (ok(c, r)) at = [c + .5, r + .5];
+    run.spoils = at ? [Object.assign({x: at[0], y: at[1]}, SP)] : []; }
   return L;
 }

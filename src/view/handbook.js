@@ -585,7 +585,7 @@ export const HANDBOOK = [
     [['podium', "Choose which relics stand on the podiums; the Trophy hall adds two podiums a tier."],
      ['trophies', "Trophies lift resting mood, up to 25%; tap one in the hall for its story."],
      ['relics', "Never a sure drop: bosses from Grade II, champions and named monsters may carry one; some come up at auction."],
-     ['raids', "A raid can carry off a relic or a trophy; lost relics go back into the realm."]],
+     ['raids', "Raiders must hack in the trophy hall's door to take a relic, and carry it out the gate. Cut them down and your heroes carry it back."]],
     "HEROES, then RELICS; the podiums and trophy walls in the hall.",
     'relics'),
   P('bestiary', 'The Bestiary',

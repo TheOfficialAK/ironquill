@@ -29,7 +29,7 @@ import { captainsOf } from '../sim/muster.js';      // the captains at the war t
 import { wingsKey } from '../sim/wings.js';
 import { memorialState } from '../sim/monuments.js';
 import { trainerNow, TRAINERS } from '../sim/trainers.js';
-import { weatherAt } from '../sim/realm.js';
+import { weatherAt, dayNo } from '../sim/realm.js';
 import { guardShift, trophyLook, trophyTier } from '../sim/vault.js';
 import { spotsOf, placeTrophies, trophyClass, doorCells } from './trophyplace.js';      // where every trophy hangs (iq-m5-335l)
 import { glowOf, trophyKey } from './trophyread.js';      // the trophy hall's glow, taps and the great hall's best few (iq-m5-311)
@@ -1381,17 +1381,32 @@ export class HallMap {
     for (const sp of Object.values(this.S || {})) for (const q of sp) if (q && q.at) objAt.add(Math.floor(q.at[1])*d.W + Math.floor(q.at[0]));
     return i => d.tiles[i] === 1 && !keep.has(i) && !door.has(i) && !objAt.has(i); }
   podiumSpots(){
-    const L = this.L, g = this.g; if (!g || !g.relics || !(g.relics.shown || []).length) return [];
-    return this.standing('podium', JSON.stringify(g.relics.shown) + (g.rooms || {}).trophy, () => this.podiumsNow()); }
+    const L = this.L, g = this.g, gaps = this.relicGaps(); if (!g || !g.relics || !((g.relics.shown || []).length + gaps.length)) return [];
+    return this.standing('podium', JSON.stringify(g.relics.shown) + JSON.stringify(gaps) + (g.rooms || {}).trophy, () => this.podiumsNow()); }
+  /* a relic carried off in a raid (iq-m5-403): its podium stands empty with a plate naming who took it, while the three days
+     to take it back last and no relic waits in the vault to go up in its place (sim/relics.js takeRelic) */
+  /* the spoils of our last raid on a rival's hall, three days in the trophy hall's front corner by the door (iq-m5-403, view/
+     raidload.js drawSpoils): the chest of the pieces carried off and their banner, as they keep ours in theirs */
+  spoilsSpots(){ const L = this.L, g = this.g, W0 = g && g.realm && g.realm.war, last = W0 && (W0.log || []).slice().reverse().find(l => l.ours && l.won);
+    if (!L || !last || !L.rooms.trophy || !((g.rooms || {}).trophy > 0) || dayNo(g) - (last.day || 0) > 3) return [];
+    const q = ((g.realm.rivals || {}).list || []).find(z => z.id === last.by), key = (last.at || 0) + '|' + this.key;
+    if (this._spoil && this._spoil.key === key) return this._spoil.out;
+    const room = L.rooms.trophy, d = L.d, ok = this.freeFloor(), pod = new Set(this.podiumSpots().map(p => Math.floor(p.y)*d.W + Math.floor(p.x))); let at = null;
+    for (let r = room.y + room.h - 2; r > room.y && !at; r--) for (let c = room.x + 1; c < room.x + Math.min(5, room.w - 1) && !at; c++){ const i = r*d.W + c; if (ok(i) && !pod.has(i)) at = [c + .5, r + .5]; }
+    const out = at ? [{x: at[0], y: at[1], cols: q && q.banner ? q.banner.cols.slice() : [last.col || '#7a2a2a', '#d8c070'], items: (last.items || []).length, gold: (last.gold || 0) > 0, head: !!last.trophy}] : [];
+    this._spoil = {key, out}; return out; }
+  relicGaps(){ const g = this.g, RR = g && g.realm && g.realm.raids, X = g && g.relics; if (!RR || !X) return [];
+    const room = 2 + 2*((g.rooms || {}).trophy || 0) - (X.shown || []).length;
+    return (RR.stolen || []).filter(z => z.relic && (z.until || 0) > (g.clock || 0) && !(X.owned || []).some(o => o.id === z.relic)).slice(0, Math.max(0, room)).map(z => ({taken: z.relic, by: z.name})); }
   podiumsNow(){
-    const L = this.L, g = this.g;
+    const L = this.L, g = this.g, gaps = this.relicGaps(), want = (g.relics.shown || []).length + gaps.length, slot = n => n < g.relics.shown.length ? {id: g.relics.shown[n]} : Object.assign({id: null}, gaps[n - g.relics.shown.length]);
     const d = L.d, taken = new Set(d.props.map(p => Math.floor(p.y)*d.W + Math.floor(p.x))), room = (g.rooms || {}).trophy && L.rooms.trophy ? L.rooms.trophy : L.rooms.great, out = [], ok = this.freeFloor();
     // in the trophy hall never in its aisle nor on the two lines of cases and stands either side of it (iq-m5-335l)
     const dc = room === L.rooms.trophy ? (((L.bld || []).find(b => b.id === 'trophy') || {}).doors || []).map(q => q[0]) : [], lines = dc.length ? new Set(dc.concat([Math.min(...dc) - 2, Math.max(...dc) + 2])) : new Set();
     const free = (c, r) => c > room.x && c < room.x + room.w - 1 && r > room.y && r < room.y + room.h - 1 && !lines.has(c) && !taken.has(r*d.W + c) && ok(r*d.W + c);
-    if (dc.length){ for (let r = room.y + 1; r < room.y + room.h - 1 && out.length < g.relics.shown.length; r++) for (let c = room.x + 1; c < room.x + room.w - 1 && out.length < g.relics.shown.length; c++) if (free(c, r) && !out.some(q => Math.abs(q.x - c - .5) + Math.abs(q.y - r - .5) < 1.5)) out.push({id: g.relics.shown[out.length], x: c + .5, y: r + .5}); return out; }
-    for (let r = room.y + 1; r < room.y + room.h - 1 && out.length < g.relics.shown.length; r += 2)
-      for (let c = room.x + 1; c < room.x + room.w - 1 && out.length < g.relics.shown.length; c += 2) if (free(c, r)) out.push({id: g.relics.shown[out.length], x: c + .5, y: r + .5});
+    if (dc.length){ for (let r = room.y + 1; r < room.y + room.h - 1 && out.length < want; r++) for (let c = room.x + 1; c < room.x + room.w - 1 && out.length < want; c++) if (free(c, r) && !out.some(q => Math.abs(q.x - c - .5) + Math.abs(q.y - r - .5) < 1.5)) out.push(Object.assign(slot(out.length), {x: c + .5, y: r + .5})); return out; }
+    for (let r = room.y + 1; r < room.y + room.h - 1 && out.length < want; r += 2)
+      for (let c = room.x + 1; c < room.x + room.w - 1 && out.length < want; c += 2) if (free(c, r)) out.push(Object.assign(slot(out.length), {x: c + .5, y: r + .5}));
     return out;
   }
   /* the trophies placed (iq-m5-335l, view/trophyplace.js; signed off 25 Nov, T1 A, T2 A, T3 A): every wall of the trophy hall
@@ -1682,7 +1697,7 @@ export class HallMap {
       tags.push({id: B.id, name: B.name, tier: -1, tip: 'use:' + B.svc, x: r.x + r.w/2, y: r.y, lift: liftOf(B.id)}); }
     const buildings = shown.concat((this.objs || []).concat(this.r3 || []).filter(o => !d.hide[Math.floor(o.y)*d.W + Math.floor(o.x)]).map(o =>      // (a building stood whole hides its beds and anvils)
       ({x: o.x, y: o.y, B: o.type === 'bannerpole' && this.g ? guildPole(art(o.type, o.v), heraldryOf(this.g), guildCols(this.g)) : art(o.type, o.v, null, lookOf(o)), a: 1, birds: 0, baked: !o.from, dk: o.dk || 0, nofade: (o.part || 0) >= 2})));      // (the Quarter's banner poles fly the guild's banner, iq-m5-066e)
-    return {buildings, d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: this.shots, drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, still: true, cam: this.cam, tags, events: this.events, stage: (this.emStage() || []).concat(this.g ? quarterStage(this, this.g) : []), ambient: this.ambient(), relics: this.podiumSpots(), trophies: this.trophySpots()};
+    return {buildings, d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: this.shots, drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, still: true, cam: this.cam, tags, events: this.events, stage: (this.emStage() || []).concat(this.g ? quarterStage(this, this.g) : []), ambient: this.ambient(), relics: this.podiumSpots(), trophies: this.trophySpots(), spoils: this.spoilsSpots()};
   }
   /* go down to the vault level, or back up to the hall */
   toggleBelow(){ const L = this.L; if (!L) return; const d = L.d, below = this.cam && this.cam[0] >= d.raid.zoneX;
