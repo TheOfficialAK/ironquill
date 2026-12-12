@@ -547,7 +547,7 @@ export class World {
     if (k === 'peaks') return this.n(x/60 + 3, y/60, 3) + (1700 - y)/1800 > .82 - SN.snow; const rg = this.regionAt(x, y); if (rg === 'cinder') return false;
     if (rg === 'frostspine') return y < 1640 + (SN.snowY || 0); return !!SN.lowSnow && y < 2300; }
   /* the month the map is drawn in (iq-m5-087): a new month repaints the land in its season */
-  setSeason(g){ const m = seasonAt(today(g)).month; if (m === this.month) return; const had = this.seasonPainted >= 0 || this.month >= 0; this.month = m; this.seasonPainted = m; this.SN = REALM_SEASON[m]; if (had){ this.chunks.clear(); this.order = []; }
+  setSeason(g){ const m = seasonAt(today(g)).month; if (m === this.month) return; const had = this.seasonPainted >= 0 || this.month >= 0; this.month = m; this.seasonPainted = m; this.SN = REALM_SEASON[m]; if (had){ this.chunks.clear(); this.order = []; this.job = null; }
     if (this.snowKey() !== this.placesSnow){ this.places = layoutPlaces(this.seed, this.placeBiome, this.placeKeep, (x, y) => this.roofSnow(x, y)); this.placesSnow = this.snowKey(); } }
   /* (iq-m5-145) how much snow lies on a roof at a map point this month: 0 none, 1 a line along the ridge, 2 snow on the
      upper roof, 3 the roof under snow; where snow lies on the ground (snowCover), deeper the further inside the snow line
@@ -581,8 +581,10 @@ export class World {
     const f = this._f || (this._f = {}), local = along - strip*F/n;
     f.k = h < .4 ? null : h < .58 ? 'wheat' : h < .74 ? 'crop' : h < .86 ? 'plough' : 'meadow'; f.dir = dir; f.u = dir ? u0 : local; f.v = dir ? local : v0; f.i = i; f.j = j; f.hedge = hsh(i, j, 41) < (LUSH_TUNE.on ? hedgeOdds(this, i, j) : .7); f.strip = strip;
     return f; }
-  /* paint and dress one chunk: a ground canvas and a scenery canvas */
-  bake(ci, cj){
+  /* paint and dress one chunk: a ground canvas and a scenery canvas (bakeSteps the same a slice at a time: its ground a
+     band of rows, its pieces placed, its pieces painted, iq-m5-406: the map's first paint spread over frames) */
+  bake(ci, cj){ const g = this.bakeSteps(ci, cj); let r; while (!(r = g.next()).done); return r.value; }
+  *bakeSteps(ci, cj){
     const X0 = ci*CH, Y0 = cj*CH, minIX = X0 - (Y0 + CH), minIY = (X0 + Y0)/2, W = CH*2, H = CH, n = this.n, n2 = this.n2, TB = globalThis.__IQ_RB, tb0 = TB ? performance.now() : 0;
     const gc = document.createElement('canvas'); gc.width = W; gc.height = H; const gg = gc.getContext('2d'), im = gg.createImageData(W, H), D = im.data;
     // the ground kinds on a 4 px grid (with a margin), looked up with a little jitter so borders are ragged, not blocky
@@ -678,7 +680,7 @@ export class World {
     const DG = 6, DN = Math.ceil(CH/DG) + 2, dgrid = (segs, wOf) => { const g = new Float32Array(DN*DN).fill(99); if (!segs.length) return g;
       for (let j = 0; j < DN; j++) for (let i = 0; i < DN; i++){ const x = X0 + i*DG, y = Y0 + j*DG; let m = 99; for (const q of segs){ const d = segDist(x, y, q[0], q[1], q[2], q[3]) - wOf(q); if (d < m) m = d; } g[j*DN + i] = m; } return g; };
     const roadG = dgrid(roads, () => 0), riverG = dgrid(rivers, q => q[4]), dAt = (g, x, y) => g[Math.min(DN - 1, Math.round((y - Y0)/DG))*DN + Math.min(DN - 1, Math.round((x - X0)/DG))];
-    for (let py = 0; py < H; py++){
+    for (let py = 0; py < H; py++){ if (py && (py & 31) === 0) yield;      // (a slice of rows a step, bakeSteps)
       // the pixels of this row that lie inside the chunk's square
       const b = minIY + py + .5, aLo = Math.max(2*(X0 - b), 2*(b - Y0 - CH)), aHi = Math.min(2*(X0 + CH - b), 2*(b - Y0));
       const pxLo = Math.max(0, Math.ceil(aLo - minIX - .5)), pxHi = Math.min(W - 1, Math.floor(aHi - minIX - .5));
@@ -757,7 +759,7 @@ export class World {
         else { D[i4] = Math.min(255, col[0]*f); D[i4 + 1] = Math.min(255, col[1]*f); D[i4 + 2] = Math.min(255, col[2]*f); } D[i4 + 3] = 255; }
       }
     }
-    gg.putImageData(im, 0, 0); const tb1 = TB ? performance.now() : 0;
+    gg.putImageData(im, 0, 0); const tb1 = TB ? performance.now() : 0; yield;
     // the scenery: one item at most in each 7-pixel cell, by the ground, kept off water, roads, places and sites
     const sc = document.createElement('canvas'); sc.width = W + PADX*2; sc.height = H + PADT + PADB; const sg = sc.getContext('2d'), items = [];
     const xing = this.crossings.filter(q => q.x > X0 - 40 && q.x < X0 + CH + 40 && q.y > Y0 - 40 && q.y < Y0 + CH + 40);
@@ -1056,7 +1058,7 @@ export class World {
     for (const f of this.ferries) if (f.x >= X0 && f.x < X0 + CH && f.y >= Y0 && f.y < Y0 + CH) for (const [e, sg] of [[f.a, 1], [f.b, -1]]) items.push({x: e[0], y: e[1], s: A.slipway(f.ux*sg, f.uy*sg), d: e[0] + e[1], noShadow: 'own'});      // a ferry's slipway on each bank
     for (const L of this.landings) if (L.x >= X0 && L.x < X0 + CH && L.y >= Y0 && L.y < Y0 + CH){ items.push({x: L.x, y: L.y, s: A.jetty(L.len, L.ux, L.uy), d: L.x + L.y + (L.ux + L.uy)*L.len/2, noShadow: 'own'});
       if (!RLAP.on){ const bt = Math.max(4.6, L.len*.6), bx = L.x + L.ux*bt - L.uy*5, by = L.y + L.uy*bt + L.ux*5; /* the rowing boat alongside, afloat (police: rowInRiver) */ items.push({x: bx, y: by, s: A.vessel('rowboat', L.len, A.headOf(L.ux, L.uy)), d: bx + by, noShadow: 'own'}); } }      // (iq-m5-209: else drawn live, bobbing: view/realmlap.js)
-    items.sort((p, q) => p.d - q.d); const tb2 = TB ? performance.now() : 0;
+    items.sort((p, q) => p.d - q.d); const tb2 = TB ? performance.now() : 0; yield;
     // every tree, rock, house and mountain casts a shadow on the ground, down and to the right, before anything stands on it
     for (const it of items){ if (it.noShadow) continue; const s = it.s, sh = shadowOf(s); if (!sh) continue; sg.globalAlpha = sh.a; sg.drawImage(sh.c, Math.round(IX(it.x, it.y) - ox - s.ax + sh.dx), Math.round(IY(it.x, it.y) - oy - s.ay + sh.dy)); }
     sg.globalAlpha = 1;
@@ -1075,9 +1077,15 @@ export class World {
     const view = this.inView || new Set(), keep = this.keep, cap = Math.max(CHUNK_KEEP, view.size + CHUNK_SPARE);      /* (keep: the chunks near the view a bake ahead of a pan never lets go, iq-m5-340) */
     for (let n = this.order.length; this.order.length > cap && n > 0; n--){ const old = this.order.shift(); if (view.has(old) || (keep && keep.has(old))) this.order.push(old); else this.chunks.delete(old); }
   }
+  /* mayBake: true paints it now; a time (performance.now) paints it a slice at a time until then, carried on next call
+     (one chunk under way at a time); false none */
   chunk(ci, cj, mayBake){
     const k = ci + ',' + cj; let c = this.chunks.get(k);
-    if (!c && mayBake){ c = this.bake(ci, cj); this.chunks.set(k, c); this.order.push(k); this.evict(); }
+    if (!c && typeof mayBake === 'number'){ let J = this.job; if (J && J.k !== k && this.inView && !this.inView.has(J.k)){ this.job = J = null; }      /* (one gone out of view let go) */
+      if (J && J.k !== k && performance.now() >= mayBake) return null;
+      if (performance.now() < mayBake){ if (!J || J.k !== k){ if (J) return null; this.job = {k, g: this.bakeSteps(ci, cj)}; }
+        const G = this.job; for (;;){ const r = G.g.next(); if (r.done){ this.job = null; c = r.value; this.chunks.set(k, c); this.order.push(k); this.evict(); break; } if (performance.now() >= mayBake) break; } } }
+    else if (!c && mayBake){ if (this.job && this.job.k === k) this.job = null; c = this.bake(ci, cj); this.chunks.set(k, c); this.order.push(k); this.evict(); }
     else if (c){ const i = this.order.indexOf(k); if (i >= 0 && i < this.order.length - 20){ this.order.splice(i, 1); this.order.push(k); } }
     return c || null;
   }
@@ -1485,8 +1493,8 @@ export class RealmMap {
     const vis = []; for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++){ const X0 = i*CH, Y0 = j*CH, gx = X0 - Y0 - CH - ox, gy = (X0 + Y0)/2 - oy; if (gx + CH*2 + PADX < 0 || gx - PADX > vw || gy + CH + PADB < 0 || gy - PADT > vh) continue; vis.push([i, j]); }
     vis.sort((p, q) => (p[0] + p[1]) - (q[0] + q[1]));
     Wd.inView = new Set(vis.map(([i, j]) => i + ',' + j));
-    const t0 = performance.now(), budget = this.warm ? 10 : 40, got = [];
-    for (const [i, j] of vis) got.push(Wd.chunk(i, j, performance.now() - t0 < budget));
+    const t0 = performance.now(), budget = this.warm ? 10 : 16, got = [];      // (16 ms the first paint, a slice of a chunk at a time: iq-m5-406, 40 and whole chunks were a stall of seconds on a phone)
+    for (const [i, j] of vis) got.push(Wd.chunk(i, j, t0 + budget));      // (a chunk under way carried on next frame, view/realmmap.js chunk)
     this.warm = got.every(Boolean);
     const LY = this.warm ? this.chunkLayer(Wd, vis, ox, oy, vw, vh) : null;      /* the chunks laid once into two layers a margin bigger than the view (iq-m5-340) */
     if (LY) c.drawImage(LY.g, ox - LY.ox + LY.m, oy - LY.oy + LY.m, vw, vh, 0, 0, vw, vh);
@@ -1508,7 +1516,7 @@ export class RealmMap {
     else for (const ch of got) if (ch) c.drawImage(ch.s, ch.sx - ox, ch.sy - oy);
     drawLandingBoats(c, Wd, ox, oy, vw, vh, now, true);
     this.extraSmoke = []; for (const ch of got) if (ch && ch.smokes) for (const q of ch.smokes) this.extraSmoke.push(q);      // the farmsteads' chimneys (iq-m5-087)
-    { const bk = blightK(g); if (bk !== BLIGHT.k && this.world){ BLIGHT.k = bk; this.world.bcache && this.world.bcache.clear(); this.world.chunks.clear(); this.world.order = []; } }
+    { const bk = blightK(g); if (bk !== BLIGHT.k && this.world){ BLIGHT.k = bk; this.world.bcache && this.world.bcache.clear(); this.world.chunks.clear(); this.world.order = []; this.world.job = null; } }
     const t = now, hour = lightHour(((g.clock || 0) % DAY) / HOUR, this.cam ? this.cam[1] : 0, seasonAt(Math.floor((g.clock || 0)/DAY) + 1).month), night = hour < 5 || hour >= 21, dusk = (hour >= 18 && hour < 21) || (hour >= 5 && hour < 7);
     // water glints on the rivers and the sea near the coast, sails turning, ships riding the swell
     for (let i = 0; i < 40; i++){ const rv = RIVERS[i % RIVERS.length], k = (i*.618 + t*.02) % 1, seg = Math.floor(k*(rv.pts.length - 1)), f = (k*(rv.pts.length - 1)) % 1, [x1, y1] = rv.pts[seg], [x2, y2] = rv.pts[seg + 1];
@@ -1524,7 +1532,7 @@ export class RealmMap {
     const R = g.realm, T = R.trip;
     // what came and went since the chunks were painted: repaint the ground round each new or vanished place
     { const v = (R.dyn && R.dyn.v) || 0; if (Wd.dynV !== v){ const spots = [...PLACES.filter(p => p.dyn), ...SITES.filter(q => q.dyn)].filter(q => Number.isFinite(q.x)).map(q => [q.x, q.y]).concat(Wd.dynSpots || []);
-        for (const [qx, qy] of spots) for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++){ const k = Math.floor((qx + di*50)/CH) + ',' + Math.floor((qy + dj*50)/CH); if (Wd.chunks.delete(k)) Wd.order = Wd.order.filter(z => z !== k); }
+        for (const [qx, qy] of spots) for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++){ const k = Math.floor((qx + di*50)/CH) + ',' + Math.floor((qy + dj*50)/CH); if (Wd.chunks.delete(k)) Wd.order = Wd.order.filter(z => z !== k); if (Wd.job && Wd.job.k === k) Wd.job = null; }
         Wd.dynSpots = spots.slice(0, 40); Wd.dynV = v; } }
     for (const a of ashOnMap(g)){ const [ax, ay] = S(a.x, a.y), [bx] = S(a.x + a.r, a.y), rr = Math.max(8, Math.abs(bx - ax)); if (ax < -rr || ax > vw + rr || ay < -rr || ay > vh + rr) continue;      /* the ash round a Cult cell (sim/ashcult.js, iq-m5-346): a grey that spreads as it grows, flecked with cinders */
       const gr = c.createRadialGradient(ax, ay, rr*.15, ax, ay, rr); gr.addColorStop(0, 'rgba(70,64,60,.55)'); gr.addColorStop(.6, 'rgba(96,90,84,.32)'); gr.addColorStop(1, 'rgba(110,104,98,0)'); c.fillStyle = gr; c.beginPath(); c.ellipse(ax, ay, rr, rr*.62, 0, 0, Math.PI*2); c.fill();
@@ -1560,7 +1568,7 @@ export class RealmMap {
       const bw = Math.max(34, sp.box[2]), bh = Math.max(30, sp.box[3]); this.hits.push({id: 'unit:sight:' + SG.id, unit: {k: 'sight', id: SG.id}, x: x + sp.box[0] + Math.round((sp.box[2] - bw)/2), y: y + sp.box[1] + sp.box[3] - bh + 8, w: bw, h: bh}); }
     // the new country, live (iq-m5-187): Larkspire's lanterns among the trees (all that shows of it until it is reached,
     // then its lights over the town), and once Karrowdeep has been walked, a dashed line under the mountains between its gates
-    { const reached = larkspireReached(g), nk = NORTH_PLACES.filter(p => PLACES.includes(p)).map(p => p.id + '@' + p.node).join(','); if (reached !== !!Wd.lark || nk !== (Wd.northK || '')){ Wd.northK = nk;      /* (the north's places from rank C and its moving towns at their grounds, M6.7) */ Wd.lark = reached; Wd.places = layoutPlaces(Wd.seed, Wd.placeBiome, Wd.placeKeep, (x, y) => Wd.roofSnow(x, y)); Wd.chunks.clear(); Wd.order = []; }
+    { const reached = larkspireReached(g), nk = NORTH_PLACES.filter(p => PLACES.includes(p)).map(p => p.id + '@' + p.node).join(','); if (reached !== !!Wd.lark || nk !== (Wd.northK || '')){ Wd.northK = nk;      /* (the north's places from rank C and its moving towns at their grounds, M6.7) */ Wd.lark = reached; Wd.places = layoutPlaces(Wd.seed, Wd.placeBiome, Wd.placeKeep, (x, y) => Wd.roofSnow(x, y)); Wd.chunks.clear(); Wd.order = []; Wd.job = null; }
       const ln = LARKSPIRE && NODES[LARKSPIRE.node]; if (ln){ const [lx, ly] = S(ln[0], ln[1]); if (lx > -80 && lx < vw + 80 && ly > -80 && ly < vh + 60){ const dark = night ? 1 : dusk ? .7 : .25;
         for (let k = 0; k < 22; k++){ const a = k*2.39996, r = 6 + (k*37 % 30), X = lx + Math.round(Math.cos(a)*r*1.6), Y = ly + Math.round(Math.sin(a)*r*.8) - 8 - (k % 4)*5, tw = Math.sin(t*1.7 + k*1.3);
           if (tw < -.7 && !night) continue; const col = ['255,214,120', '255,150,190', '120,230,210'][k % 3]; glow(c, X, Y, 4, col, (.12 + .2*dark)*(1 + tw*.25)); if (dark > .5 && k % 2 === 0) siteLamps.push([X, Y, 0]); c.fillStyle = ['#ffe6a0', '#ffc0da', '#b0f4e4'][k % 3]; if (dark > .3 || k % 3 === 0) c.fillRect(X, Y, 1, 1); } } } }
