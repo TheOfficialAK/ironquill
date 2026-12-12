@@ -31,13 +31,21 @@ on:
         description: Deploy once every check passes (untick to run the checks only)
         type: boolean
         default: true
+      waive:
+        description: Checks left out of this run by Alastair's own decision (a name or the start of one); empty runs them all
+        required: false
+        default: ''
+      not_before:
+        description: Deploy no sooner than this time (UTC, e.g. 2026-12-12T02:00:00Z); empty deploys as soon as all is green
+        required: false
+        default: ''
   push:
     tags:
       - 'deploy/*'
       - 'checks/*'
 
 concurrency:
-  group: firebase-deploy
+  group: firebase-deploy${{ github.event_name == 'workflow_dispatch' && inputs.waive != '' && '-waived' || '' }}      # (a run with a check waived may run beside a full run still checking the same code; 12 Dec, 401's cutoff)
   cancel-in-progress: false
 
 permissions:
@@ -101,9 +109,16 @@ jobs:
         env:
           CHECKS_CACHE_PASSED: '1'      # only a check that passed is taken from the saved results; one that failed always runs again
           CHECKS_SLOW: '3'      # GitHub's runners run the checks about three times slower than the times they were set on (run 48725421994)
+          WAIVE: ${{ github.event_name == 'workflow_dispatch' && inputs.waive || '' }}
         run: |
           node .github/ci/shard.mjs --of="$SHARDS" --plan
           CHECKS="$(node .github/ci/shard.mjs --of="$SHARDS" --shard=${{ matrix.shard }})"
+          if [ -n "$WAIVE" ]; then
+            LEFT="$(printf '%s' "$CHECKS" | tr '|' '\n' | grep -F "$WAIVE" || true)"
+            CHECKS="$(printf '%s' "$CHECKS" | tr '|' '\n' | grep -vF "$WAIVE" | paste -sd'|' || true)"
+            if [ -n "$LEFT" ]; then echo "WAIVED in this run by Alastair's decision: $LEFT"; echo "### Waived by Alastair's decision: $LEFT" >> "$GITHUB_STEP_SUMMARY"; fi
+            if [ -z "$CHECKS" ]; then echo "Every check of this shard was waived; nothing to run."; exit 0; fi
+          fi
           node tools/checks.mjs --tier=full --workers=2 --checks="$CHECKS" \
             --report=docs/police-report.md --json=/tmp/full-${{ matrix.shard }}.json
       - name: Save this group's check results for the next run
@@ -167,8 +182,14 @@ jobs:
     needs: [checks, canary]
     if: (github.event_name == 'workflow_dispatch' && inputs.deploy) || startsWith(github.ref, 'refs/tags/deploy/')
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 300
     steps:
+      - name: Wait for the agreed time
+        if: github.event_name == 'workflow_dispatch' && inputs.not_before != ''
+        env:
+          NOT_BEFORE: ${{ inputs.not_before }}
+        run: |
+          T=$(date -u -d "$NOT_BEFORE" +%s); while [ "$(date -u +%s)" -lt "$T" ]; do sleep 30; done; echo "Deploying at $(date -u +%FT%TZ), not before $NOT_BEFORE"
       - uses: actions/checkout@v4
         with:
           ref: ${{ env.DEPLOY_REF }}
