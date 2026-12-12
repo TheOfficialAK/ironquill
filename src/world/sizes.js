@@ -13,7 +13,7 @@ export const HERO_CM = 175;
 /* pieces left to their old SCALE rule: the building's own parts (columns, stairs, lofts, daises, doors, a chandelier
    hung from the roof beams) and a camp's kit, which the camps' redesign sizes (its own table) */
 export const EXEMPT = {
-  building: ['column', 'hallcolumn', 'chandelier', 'greathearth', 'loftladder', 'innstair', 'loftdeck', 'loftbed', 'deckladder', 'workshelter', 'armsawning', 'minepillar', 'culvert', 'stand', 'heraldboard',
+  building: ['column', 'hallcolumn', 'chandelier', 'greathearth', 'loftladder', 'innstair', 'loftdeck', 'loftbed', 'deckladder', 'workshelter', 'armsawning', 'minepillar', 'culvert', 'stand', 'grandstand', 'heraldboard',
     'bannerpole', 'weddingarch', 'tollchain', 'pitprop', 'gamepole', 'hitchrail', 'vaultdoor', 'dais3', 'dais4', 'dovecote'],
   camp: ['campdesk', 'spit', 'fieldforge', 'sentrybox', 'gatebrazier', 'spearrack', 'leanto', 'litter', 'bedroll', 'logseat', 'logseat3', 'logseat4', 'stumpseat']};
 const S = {
