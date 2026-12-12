@@ -22,7 +22,7 @@ const SLOW = +(process.env.SLOW || 4), SECS = +(process.env.SECS || 4), SETTLE =
   const p = await c.newPage();
   await p.goto(`http://localhost:${PORT}/?dev=1`); await p.waitForTimeout(1500); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(2500);
   await p.evaluate(() => { const q = window.__iq; q.setSpeed(1); q.hud.modal = null; });
-  if (process.env.OFF) await p.evaluate(() => { for (const k of ['__IQ_LEGWHOLE', '__IQ_SHADOWONE', '__IQ_PAINTWORKER', '__IQ_SHADOWLAYER', '__IQ_RAINONE']) if (globalThis[k]) globalThis[k].on = false; });      // (OFF=1: the three speed-ups of iq-m5-405 turned off, to set the two side by side)
+  if (process.env.OFF) await p.evaluate(() => { for (const k of ['__IQ_LEGWHOLE', '__IQ_SHADOWONE', '__IQ_PAINTWORKER', '__IQ_SHADOWLAYER', '__IQ_RAINONE', '__IQ_WETONE', '__IQ_CELLKEEP', '__IQ_ULFAST']) if (globalThis[k]) globalThis[k].on = false; });      // (OFF=1: the three speed-ups of iq-m5-405 turned off, to set the two side by side)
   const cdp = await c.newCDPSession(p);
   const frames = (secs = SECS) => p.evaluate(secs => new Promise(res => { const fr = [], dc = [], D = globalThis.__TF; let last = performance.now(), c0 = D.calls; const t0 = last;
       const tick = () => { const t = performance.now(); fr.push(t - last); dc.push(D.calls - c0); c0 = D.calls; last = t; if (t - t0 < secs*1000) requestAnimationFrame(tick); else { fr.shift(); dc.shift(); fr.sort((a, b) => a - b); dc.sort((a, b) => a - b); res({calls: dc[dc.length >> 1], n: fr.length, p50: +fr[fr.length >> 1].toFixed(1), p95: +fr[Math.floor(fr.length*.95)].toFixed(1)}); } }; requestAnimationFrame(tick); }), secs);
@@ -73,6 +73,13 @@ const SLOW = +(process.env.SLOW || 4), SECS = +(process.env.SECS || 4), SETTLE =
     const SL = await p.evaluate(() => new Promise(res => { const L = globalThis.__IQ_SHADOWLAYER || {made: -1}, m0 = L.made; L.why = {}; setTimeout(() => { globalThis.__IQ_SHLWANT = 1; setTimeout(() => res({made: L.made - m0, on: !!L.on, why: JSON.stringify(L.why || {}), cam: JSON.stringify(L.cam || null), cmp: globalThis.__IQ_SHLRES || null}), 300); }, 2000); }));
     console.log(`${''.padEnd(10)} buildings' shadows kept as one picture: made ${SL.made} times in 2s at rest; ${SL.cmp ? `${SL.cmp.n} buildings, ${SL.cmp.lit} shadow pixels, ${SL.cmp.bad} differ from each drawn in turn` : 'no comparison'}; why: ${SL.why}`);
     if (SL.on && (!SL.cmp || SL.cmp.bad > SL.cmp.lit/200 || SL.made > 20)){ bad++; console.log('   the buildings\' kept shadow picture differs from each drawn in turn, is missing, or is made again too often'); }
+    // puddles kept in one picture, rings a stroke a strength, and the town's cells on the screen kept while the view rests (iq-m5-405)
+    const WK = await p.evaluate(() => new Promise(res => { const W = globalThis.__IQ_WETONE || {made: -1}, C = globalThis.__IQ_CELLKEEP || {made: -1}, w0 = W.made, f0 = W.frames, c0 = C.made, k0 = C.kept; W.why = {};
+      setTimeout(() => res({on: !!W.on, made: W.made - w0, frames: W.frames - f0, why: JSON.stringify(W.why), cmp: globalThis.__IQ_WETCMP ? globalThis.__IQ_WETCMP() : {n: -1, bad: 0}, con: !!C.on, cmade: C.made - c0, ckept: C.kept - k0}), 2000); }));
+    console.log(`${''.padEnd(10)} puddles kept as one picture: laid ${WK.frames} frames, made ${WK.made} times in 2s (why ${WK.why}); ${WK.cmp.n} puddles compared, ${WK.cmp.bad} pixels differ from each drawn in turn (most ${WK.cmp.worst}); cells kept ${WK.ckept} frames, listed again ${WK.cmade}`);
+    if (WK.on && (WK.cmp.n <= 0 || WK.cmp.bad)){ bad++; console.log('   the kept puddles or their rings differ from each drawn in turn, or the comparison is missing'); }
+    if (WK.on && WK.frames > 4 && WK.made > WK.frames/2){ bad++; console.log('   the kept puddle picture is made again most frames at rest'); }
+    if (WK.con && WK.cmade > 20){ bad++; console.log('   the town\'s cells on the screen are listed again while the view rests'); }
   }
   // TOWN VIEW: CLOSE (a phone's SETTINGS, iq-m5-404): the busiest town again with it on; it must rest at 1x or nearer
   if (CLOSE){ await p.evaluate(() => { const q = window.__iq; q.guild.settings = Object.assign({}, q.guild.settings || {}, {tclose: 1}); q.hud.modal = null; });

@@ -3334,7 +3334,7 @@ export class CityMap {
     // back to it too, so nothing on the trailing side is dropped while still on the screen (iq-m5-083, the user: "the
     // edge from where I'm panning from seems to disappear a touch too fast and I can see black")
     const VC = this.viewCam; if (VC){ const du = Math.ceil(Math.abs(VC[0] - cu)), dv = VC[1] - cv; Z.wu += du; if (dv < 0) Z.vt += Math.ceil(-dv); else Z.vb += Math.ceil(dv); }
-    if (!this.win || this.win.u !== cu || this.win.v !== cv || this.win.wu !== Z.wu || this.win.vb !== Z.vb || this.win.vt !== Z.vt){ this.win = {u: cu, v: cv, wu: Z.wu, vt: Z.vt, vb: Z.vb}; const E = L.explored; E.fill(0);
+    if (!this.win || this.win.u !== cu || this.win.v !== cv || this.win.wu !== Z.wu || this.win.vb !== Z.vb || this.win.vt !== Z.vt){ this.win = {u: cu, v: cv, wu: Z.wu, vt: Z.vt, vb: Z.vb}; const E = L.explored; E.fill(0); E._v = (E._v || 0) + 1;      /* (its version: the view keeps its cells on the screen while it stands, view/world.js CELLKEEP) */
       // row by row, only the run of each row inside the window (a great city has a hundred thousand cells)
       for (let y = 0; y < d.H; y++){ const xa = Math.max(0, Math.ceil(Math.max(y + cu - Z.wu, cv - Z.vt - y))), xb = Math.min(d.W - 1, Math.floor(Math.min(y + cu + Z.wu, cv + Z.vb - y))); if (xb >= xa) E.fill(1, y*d.W + xa, y*d.W + xb + 1); } } }
   /* the first time a city opens, its nearby buildings and things are painted a few milliseconds a frame (behind a dark

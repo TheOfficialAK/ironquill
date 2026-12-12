@@ -197,16 +197,47 @@ function lightOf(run, dim){ const m = run && run.ambient ? String(run.ambient).m
    snow that lies, settles and thaws is painted into the ground itself (view/snowlie.js, view/ground.js snowOver), so
    nothing is laid over it here. SETTLE kept for older tools that read it */
 export const SETTLE = {rate: .5, max: .78, thaw: .06, lies: 0};
+/* each puddle's still part: a dark wet rim, the grey sky caught in the water inside it, and a brighter streak of it along the far side */
+function puddleStill(g, px, py, rx, ry, a){
+  g.fillStyle = `rgba(34,44,64,${(.42*a).toFixed(3)})`; g.beginPath(); g.ellipse(px, py, rx, ry, 0, 0, 7); g.fill();
+  g.fillStyle = `rgba(118,136,166,${(.5*a).toFixed(3)})`; g.beginPath(); g.ellipse(px + rx*.06, py + ry*.08, rx*.78, ry*.7, 0, 0, 7); g.fill();
+  g.fillStyle = `rgba(178,196,224,${(.42*a).toFixed(3)})`; g.fillRect(Math.round(px - rx*.42), Math.round(py - ry*.38), Math.max(1, Math.round(rx*.6)), 1); }
+/* the puddles on the screen this frame: [c, r, a, px, py, rx, ry, and the cell's own x, y] */
+function puddlesOf(cells, open, wet){ const P = [];
+  for (const [c, r, x, y] of cells){ const h0 = hash(c, r, 11); if (h0 > .16) continue; const a = Math.max(0, Math.min(1, (wet - .12 - h0/.16*.55)/.22)); if (a <= 0 || !open(c, r)) continue;
+    const s = .5 + .5*a, rx = (6 + hash(r, c, 12)*5)*s; P.push([c, r, a, x + (hash(c, r, 13) - .5)*8, y + 8 + (hash(r, c, 14) - .5)*3, rx, rx*.42, x, y]); }
+  return P; }
+/* the rings where the rain falls on them: each its own stroke, or (WET_ONE) those of one strength in one stroke */
+function puddleRings(g, P, M, now, one){ if (!(M.rain > .06 && M.precip !== 2)) return; const n = M.rain > .55 ? 2 : 1, k = Math.min(1, M.rain*2); g.lineWidth = 1;
+  if (!one){ for (const [c, r, a, px, py, rx, ry] of P) for (let i = 0; i < n; i++){ const t = (now*(1.1 + M.rain) + hash(r, c, 4 + i)*3) % 1; g.strokeStyle = `rgba(190,210,236,${(.42*(1 - t)*a*k).toFixed(3)})`; g.beginPath(); g.ellipse(px + (i ? -rx*.35 : rx*.25), py, .8 + t*rx*.45, .4 + t*ry*.45, 0, 0, 7); g.stroke(); } return; }
+  const B = new Map();
+  for (const [c, r, a, px, py, rx, ry] of P) for (let i = 0; i < n; i++){ const t = (now*(1.1 + M.rain) + hash(r, c, 4 + i)*3) % 1, al = Math.round(.42*(1 - t)*a*k*100); if (al <= 0) continue;
+    let L = B.get(al); if (!L) B.set(al, L = []); L.push(px + (i ? -rx*.35 : rx*.25), py, .8 + t*rx*.45, .4 + t*ry*.45); }
+  for (const [al, L] of B){ g.strokeStyle = `rgba(190,210,236,${(al/100).toFixed(2)})`; g.beginPath(); for (let j = 0; j < L.length; j += 4){ g.moveTo(L[j] + L[j + 2], L[j + 1]); g.ellipse(L[j], L[j + 1], L[j + 2], L[j + 3], 0, 0, 7); } g.stroke(); WET_ONE.strokes++; } }
+/* the puddles' still parts kept in one picture (iq-m5-405, the phone's frame in a busy town): drawn into it once and laid
+   on the ground in one draw; made again only when the ground's wetness moves on a step (a 256th), the view moves by part
+   of a pixel or further than the picture's margin, or a puddle comes on or goes off the screen. The rings, which move,
+   are drawn each frame, those of one strength in one stroke. A town's wetness drifts slowly, so the picture lasts seconds */
+export const WET_ONE = globalThis.__IQ_WETONE = {on: true, made: 0, frames: 0, strokes: 0, m: 32, why: {}};
+let WL = null;
+const wetKey = (c, r) => c*65536 + r;
+function wetLayer(g, P, wq, S){ const T = g.getTransform && g.getTransform(); if (!T || !g.canvas || !g.canvas.width || T.a !== 1 || T.b || T.c || T.d !== 1 || T.e % 1 || T.f % 1) return false;
+  const cv = g.canvas, m = WET_ONE.m, W = cv.width, H = cv.height, [ox, oy] = S(0, 0), cull = (x, y) => x >= -40 && x <= W + 40 && y >= -70 && y <= H + 30; let why = null;      /* (cull: the cells world.js tries, so a kept puddle is known on or off the screen as they are) */
+  if (!WL || WL.W !== W || WL.H !== H) why = 'size'; else if (WL.wq !== wq) why = 'wet';
+  else { const dx = ox - WL.ox, dy = oy - WL.oy; if (dx % 1 || dy % 1 || Math.abs(dx) > m || Math.abs(dy) > m) why = 'moved';
+    else { for (const q of P) if (!WL.set.has(wetKey(q[0], q[1]))){ why = 'new'; break; }
+      if (!why){ let on = 0; for (const [, , x, y] of WL.at) if (cull(x + dx, y + dy)) on++; if (on !== P.length) why = 'gone'; } } }
+  if (why){ WET_ONE.why[why] = (WET_ONE.why[why] || 0) + 1; WET_ONE.made++;
+    if (!WL || WL.W !== W || WL.H !== H){ const c = document.createElement('canvas'); c.width = W + 2*m; c.height = H + 2*m; WL = {c, q: c.getContext('2d'), W, H}; }
+    const q = WL.q; q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, W + 2*m, H + 2*m); q.setTransform(1, 0, 0, 1, m, m);
+    for (const [, , a, px, py, rx, ry] of P) puddleStill(q, px, py, rx, ry, a);
+    WL.wq = wq; WL.ox = ox; WL.oy = oy; WL.set = new Set(P.map(p => wetKey(p[0], p[1]))); WL.at = P.map(p => [p[0], p[1], p[7], p[8]]); }
+  WET_ONE.frames++; g.drawImage(WL.c, ox - WL.ox - m, oy - WL.oy - m); return true; }
 export function drawWetGround(g, run, W0, cells, open, S, now, openSnow){
   const M = asMix(W0), wet = M.wet || 0; if (!(wet > .03) || M.precip === 2) return;      // (snow falls on snow: no puddles; the snow that lies is the ground's own, view/snowlie.js)
-  for (const [c, r, x, y] of cells){ const h0 = hash(c, r, 11); if (h0 > .16) continue; const a = Math.max(0, Math.min(1, (wet - .12 - h0/.16*.55)/.22)); if (a <= 0 || !open(c, r)) continue;
-    const s = .5 + .5*a, rx = (6 + hash(r, c, 12)*5)*s, ry = rx*.42, px = x + (hash(c, r, 13) - .5)*8, py = y + 8 + (hash(r, c, 14) - .5)*3;
-    // a dark wet rim, the grey sky caught in the water inside it, and a brighter streak of it along the far side
-    g.fillStyle = `rgba(34,44,64,${(.42*a).toFixed(3)})`; g.beginPath(); g.ellipse(px, py, rx, ry, 0, 0, 7); g.fill();
-    g.fillStyle = `rgba(118,136,166,${(.5*a).toFixed(3)})`; g.beginPath(); g.ellipse(px + rx*.06, py + ry*.08, rx*.78, ry*.7, 0, 0, 7); g.fill();
-    g.fillStyle = `rgba(178,196,224,${(.42*a).toFixed(3)})`; g.fillRect(Math.round(px - rx*.42), Math.round(py - ry*.38), Math.max(1, Math.round(rx*.6)), 1);
-    if (M.rain > .06 && M.precip !== 2){ const n = M.rain > .55 ? 2 : 1; g.lineWidth = 1;
-      for (let i = 0; i < n; i++){ const t = (now*(1.1 + M.rain) + hash(r, c, 4 + i)*3) % 1; g.strokeStyle = `rgba(190,210,236,${(.42*(1 - t)*a*Math.min(1, M.rain*2)).toFixed(3)})`; g.beginPath(); g.ellipse(px + (i ? -rx*.35 : rx*.25), py, .8 + t*rx*.45, .4 + t*ry*.45, 0, 0, 7); g.stroke(); } } } }
+  const one = WET_ONE.on && typeof document !== 'undefined', wq = one ? Math.round(wet*256)/256 : wet, P = puddlesOf(cells, open, wq);
+  if (!(one && P.length >= 8 && wetLayer(g, P, wq, S))) for (const [, , a, px, py, rx, ry] of P) puddleStill(g, px, py, rx, ry, a);
+  puddleRings(g, P, M, now, one); }
 /* where a falling drop or flake is on the screen (lx, ly: its landing spot), and the j-th pixel of its streak behind it:
    it comes down with the wind (vx), so the streak's tail lies higher and back up-wind; a flake sways as it falls */
 export const dropAt = (d, lx, ly, now, j) => { const sl = d.vx/d.v; return [lx - d.h*sl + (d.fl ? Math.sin(now*1.7 + d.ph)*2.5 : 0) - j*sl, ly - d.h - j]; };
@@ -296,3 +327,13 @@ globalThis.__IQ_RAINCMP = () => { if (typeof document === 'undefined') return {n
   const keep = RBUF; RBUF = null; const R = rainBuf(W, H); for (const [x, y, k, a] of P) rbPut(R, x, y, k[0], k[1], k[2], a); rbDraw(R, q2); RBUF = keep;
   const A = q1.getImageData(0, 0, W, H).data, B = q2.getImageData(0, 0, W, H).data; let bad = 0, worst = 0; for (let i = 0; i < A.length; i += 4){ let m = 0; for (let j = 0; j < 3; j++) m = Math.max(m, Math.abs(A[i + j] - B[i + j])); worst = Math.max(worst, m); if (m > 3) bad++; }
   return {n: P.length, bad, worst}; };
+/* tools (tools/townframe.cjs): the puddles kept in one picture and their rings in one stroke a strength, against each
+   drawn in turn, on a patch of wet ground, then with the view moved a few pixels (the picture laid where it was kept) */
+globalThis.__IQ_WETCMP = () => { if (typeof document === 'undefined') return {n: -1, bad: 0}; const W = 220, H = 160, mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; const q = c.getContext('2d'); q.fillStyle = '#4a5a3a'; q.fillRect(0, 0, W, H); return [c, q]; };
+  const M = {rain: .7, precip: 1}, wet = .9, keep = WL; WL = null; let bad = 0, worst = 0, n = 0;
+  for (const [ox, oy] of [[0, 0], [5, -3], [-12, 7]]){ const S = (c, r) => [W/2 + (c - r)*16 + ox, 20 + (c + r)*8 + oy], cells = []; for (let r = 0; r < 12; r++) for (let c = 0; c < 12; c++){ const [x, y] = S(c, r); if (x >= -40 && x <= W + 40 && y >= -70 && y <= H + 30) cells.push([c, r, x, y]); }
+    const P = puddlesOf(cells, () => true, wet), [c1, q1] = mk(), [c2, q2] = mk(); n += P.length;
+    for (const [, , a, px, py, rx, ry] of P) puddleStill(q1, px, py, rx, ry, a); puddleRings(q1, P, M, 3.3, false);
+    if (!wetLayer(q2, P, wet, S)) return {n: -1, bad: 0}; puddleRings(q2, P, M, 3.3, true);
+    const A = q1.getImageData(0, 0, W, H).data, B = q2.getImageData(0, 0, W, H).data; for (let i = 0; i < A.length; i += 4){ let m = 0; for (let j = 0; j < 3; j++) m = Math.max(m, Math.abs(A[i + j] - B[i + j])); worst = Math.max(worst, m); if (m > 4) bad++; } }
+  const made = WET_ONE.why; WL = keep; return {n, bad, worst}; };

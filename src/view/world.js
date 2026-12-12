@@ -282,6 +282,7 @@ function burntStall(g, n, x, y){ const m = META[n]; if (!m || !pageImg(m).comple
 export const SHADOW_LAYER = globalThis.__IQ_SHADOWLAYER = {on: true, made: 0, margin: 48};      // (margin: how far the camera may move before it is made again)
 const BIDS = new WeakMap(); let BIDN = 0; const idOfB = B => { if (!B || typeof B !== 'object') return 0; let i = BIDS.get(B); if (i == null) BIDS.set(B, i = ++BIDN); return i; };
 export const SHADE_M = 4;
+export const CELLKEEP = globalThis.__IQ_CELLKEEP = {on: true, made: 0, kept: 0};      // a town's cells on the screen kept while its view stands still (iq-m5-405; tools/townframe.cjs)
 const shadeReach = sh => { if (sh._reach != null) return sh._reach; let m = 0;
   for (const px of [sh.ox, sh.ox + sh.cv.width]) for (const py of [sh.oy, sh.oy + sh.cv.height]){ const a = px/TW, b = py/TH; m = Math.max(m, Math.abs((a + b)/2), Math.abs((b - a)/2)); }
   return (sh._reach = m); };      // (cells from the thing to its shadow's farthest corner)
@@ -867,14 +868,19 @@ export class WorldView {
        alpha, view/waitfoes.js); asleep, in a scene or a raid, as before */
     const foeOn = f => f.aware || (waiting(run, f) ? waitAlpha(f) > WAIT.min : vis[Math.floor(f.y)*d.W + Math.floor(f.x)] && foeSeen(run, f)), foeA = f => waitAlpha(f);      /* (eased up when it stirs too: no jump as it notices) */
     // cells on screen
-    const cells = [];
+    // (a town's cells kept while its view stands still, iq-m5-405: the same list while the map, its explored window (its
+    // version, view/citymap.js), the offset and the screen's size are the same; a busy town's view stands still for long)
+    const CK = CELLKEEP.on && exp && exp._v != null ? [d, exp, exp._v, ox, oy, W, H] : null, CL = this._cellKeep;
+    const cells = CK && CL && CK.every((v, i) => v === CL.k[i]) ? CL.cells : [];
+    if (CK && CL && cells === CL.cells) CELLKEEP.kept++;
     // (only the columns of each row that can reach the screen are tried: a great city is 256 cells across, view/citymap.js
     // METRO, and the screen sees a few thousand of its 65,000 cells; the same cells in the same order as testing them all)
-    for (let r = 0; r < d.H; r++){ const cLo = Math.max(0, Math.floor(Math.max(r + (-40 - ox)/TW, (-70 - oy)/TH - r)) - 1), cHi = Math.min(d.W - 1, Math.ceil(Math.min(r + (W + 40 - ox)/TW, (H + 30 - oy)/TH - r)) + 1);
+    if (!(CK && CL && cells === CL.cells)) for (let r = 0; r < d.H; r++){ const cLo = Math.max(0, Math.floor(Math.max(r + (-40 - ox)/TW, (-70 - oy)/TH - r)) - 1), cHi = Math.min(d.W - 1, Math.ceil(Math.min(r + (W + 40 - ox)/TW, (H + 30 - oy)/TH - r)) + 1);
       for (let c = cLo; c <= cHi; c++){
       const [x, y] = S(c, r); if (x < -40 || x > W + 40 || y < -70 || y > H + 30) continue;
       if (!exp[r*d.W + c]) continue; cells.push([c, r, x, y]);
     } }
+    if (CK && !(CL && cells === CL.cells)){ this._cellKeep = {k: CK, cells}; CELLKEEP.made++; }
     // floors, the contact shade where floor meets the back walls, and floor wear (cracks, moss, straw, rugs, stains):
     // in the hall, the towns and the cities these never change, so they are baked once into chunks and stamped each
     // frame (a big city redraws only what moved); dungeons, revealed as they are explored, draw them each frame
