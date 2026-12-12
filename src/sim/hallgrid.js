@@ -11,7 +11,7 @@
 import { seatCountry, seatMirror, seatSite } from './newseat.js';      // Moving the Seat
 import { COUNTRY } from './rivalhall.js';      // a country's stone for the new seat (Moving the Seat)
 import { T } from './dungeon.js';
-import { ROOMS, maxTier, BEDS, guildBeds } from './hall.js';
+import { ROOMS, maxTier, BEDS, guildBeds, tierOpen } from './hall.js';
 import { RANKS, rankIndex } from './realm.js';
 import { placer, keepLedger } from '../world/place.js';
 import { faced, footOf } from '../world/catalogue.js';
@@ -501,6 +501,22 @@ export function buildHall(g, opts){
     for (const [x, y] of [[MUSTER.x, MUSTER.y], [MUSTER.x + MUSTER.w - 1, MUSTER.y], [MUSTER.x, MUSTER.y + MUSTER.h - 1], [MUSTER.x + MUSTER.w - 1, MUSTER.y + MUSTER.h - 1]]) if (!keep.has(at(x, y))) put('f_lamp', x, y, {light: 'lamp'});      // (never in a doorway's way)
     for (let k = 0; k < 3; k++){ const x = DRILL.x + 2*k; if (!keep.has(at(x, DRILL.y + 1))) put('f_dummy', x, DRILL.y + 1); } put('f_rack', DRILL.x + DRILL.w - 1, DRILL.y);
   }
+  // ---------------- the Dormer House (12 Dec, DORMER): its plot marked out once rank D opens it, then raised tier by tier
+  // for gold and furnished as the ward's lodgings are (two rows of bunks, layQuarters); its door's way to the lane is
+  // joined with the others' (joinWays). The plot's ground trodden ragged at its edge, never cut straight (the player's rule)
+  if (!LK){ const id = 'dormer', t = R[id] || 0, busy = !!(g && g.project && g.project.room === id);
+    if (t > 0 || busy || tierOpen(g, id, 1)){ const f = Object.assign({svc: 'g_dormer'}, growFoot(id, t)), b = inner(f), name = ROOMS[id].name, max = maxTier(id), state = t > 0 ? 'built' : busy ? 'raising' : 'plot';
+      if (state === 'plot'){
+        // levelled earth, its edge in drifts into the grass round it; a stake at each corner of the footings
+        for (let y = f.y - 1; y <= f.y + f.h; y++) for (let x = f.x - 1; x <= f.x + f.w; x++){ const i = at(x, y); if (i < 0 || tiles[i] !== T.FLOOR || keep.has(i) || fk[i] !== FK.grass) continue;
+          const rim = x < f.x || y < f.y || x >= f.x + f.w || y >= f.y + f.h, edge = x === f.x || y === f.y || x === f.x + f.w - 1 || y === f.y + f.h - 1, n = smoothN(x, y, 1.7, 23);
+          if (rim ? n > .68 : !edge || n > .3) fk[i] = FK.sand; }
+        for (const [x, y] of [[f.x, f.y], [f.x + f.w - 1, f.y], [f.x, f.y + f.h - 1], [f.x + f.w - 1, f.y + f.h - 1]]) put('setline', x, y);
+        rooms[id] = {id, name, x: b.x, y: b.y, w: b.w, h: b.h, tier: 0, max, state: 'plot', grounds: true, foot: {x: f.x, y: f.y, w: f.w, h: f.h}};
+        bld.push({id, svc: f.svc, x: f.x, y: f.y, w: f.w, h: f.h, ix: b.x, iy: b.y, iw: b.w, ih: b.h, state: 'plot', tier: 0, doors: [], name, room: rooms[id]}); }
+      else { const B = raise(id, f, state, name, t);
+        rooms[id] = {id, name, x: b.x, y: b.y, w: b.w, h: b.h, tier: t, busy, max, door: f.door, state, lodging: true, foot: {x: f.x, y: f.y, w: f.w, h: f.h}}; B.room = rooms[id];
+        if (state === 'built') rooms[id].quarters = furnishWard(id, b, t, PQ, deco, BEDS_OF(id, t), freeQ, (x, y) => wallAt(x, y, 1), decals) || null; } } }
   for (const [id, f] of Object.entries(WINGS_B)){
     const st = wingState(g, id); if (!st) continue;
     const B = raise(id, f, st, f.name, 1), b = inner(f);
@@ -831,6 +847,13 @@ export const QPLOTS = {
   keep:         {x: 72, y: 106, w: 8, h: 19, door: 'E', grow: 'y', min: 9},
   captains:     {x: 85, y: 88, w: 28, h: 9, door: 'S'}};
 Object.values(QPLOTS).forEach(moveRect);
+/* the Dormer House (12 Dec; the player: "i meant reach to get MORE beds easier"): inside the estate's wall on the open
+   west lawn between the tavern's yard and the pond, its door to the east onto the west lane, its range growing west from
+   the lane tier by tier (anchor 'E': the plot's far end the foot's corner); final cells. Clear of the tavern stable's
+   apron above it and the pond below, its back to the west wall (tools/police/barracks334g.mjs, inside336j.mjs). The east
+   grounds by the Barracks are the Treasury's wings' (WINGS_B), the Ward's every cell its own lodgings' plots */
+QPLOTS.dormer = {x: 8, y: 51, w: 22, h: 8, door: 'E', grow: 'x', min: 9, anchor: 'E'};
+export const DORMER = QPLOTS.dormer;
 /* ---------------- every building grows tier by tier (iq-m5-336a; the user's Q1 A of 25 Nov: "each tier adds something seen
    from outside: a bigger footprint, a storey, a wing, a yard or a porch, never only a new colour"; Q2 A: the plots widened
    once so every tier V fits, MX and MY above). Final cells. feet: the room's own footprint from a tier (else its PLAN foot);
@@ -981,7 +1004,8 @@ export function growFoot(id, t){ const P = QPLOTS[id]; if (!P) return null; t = 
     let len = Math.max(P.min, prev ? prev[along] : 0);
     for (; len < max; len++){ const f0 = {x: P.x, y: P.y, w: along === 'w' ? len : P.w, h: along === 'h' ? len : P.h, door: P.door}, {b, s} = doorKeep(f0);
       if (layQuarters(b, beds, null, (x, y) => x >= b.x && y >= b.y && x < b.x + b.w && y < b.y + b.h && !s.has(x + ',' + y)).cap >= Math.ceil(beds/2)) break; }
-    f = {x: P.x, y: P.y, w: along === 'w' ? len : P.w, h: along === 'h' ? len : P.h, door: P.door}; }
+    f = {x: P.x, y: P.y, w: along === 'w' ? len : P.w, h: along === 'h' ? len : P.h, door: P.door};
+    if (P.anchor === 'E') f.x = P.x + P.w - f.w; else if (P.anchor === 'S') f.y = P.y + P.h - f.h; }      /* (a plot grown from its far end: the Dormer House from its lane, 12 Dec) */
   footMemo.set(k, f); return f; }
 /* Captains' Row (iq-m5-334g, the user: "finer, a room each"): a room for each captain behind a partition wall, off a
    passage from the door: a proper bed along its back wall with a chest at its foot, a desk and chair, a wardrobe, a rug

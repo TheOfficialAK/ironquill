@@ -74,7 +74,7 @@ const endBossSlain = G => !!((G.realm && G.realm.end) || {}).bossSlain;      /* 
 import { alliesSheet, waitroomSheet, togetherCard, togetherGeom } from './togethersheet.js';
 import { tourneySheet } from './tourneysheet.js';
 import { boutById, boutLive, queuePlace } from '../sim/tourney.js';      // a bout of the Guild Tourney opened from its feed line (iq-m5-349)      // THE GUILD TOURNEY (iq-m5-344)      // guilds together: ALLIES, THE WAITING ROOM, a pact offered and an ally's call (iq-m5-291)
-import { lodgingsSheet, lodgeCell } from './lodgesheet.js';      // the beds and the lodgings (iq-m5-163, the guild growth's G1)
+import { lodgingsSheet, lodgeCell, bedLines, fullWords } from './lodgesheet.js';      // the beds and the lodgings (iq-m5-163, the guild growth's G1)
 import { musterSheet, squadSheet, squadRow, headBox, groupTitle, stickTitles, JOB_WORD as JOB_UP } from './mustersheet.js';
 import { guildsGroups, housesHead, houseNext } from './guildlists.js';      // OTHER GUILDS and NOBLE HOUSES in the shared menu pattern (iq-m5-335h)
 import { runCardSheet } from './runcardsheet.js';
@@ -190,7 +190,7 @@ import { CHARTER_TABS, charterTabOf, CHARTER_DIALS, EDICTS, PRESET_SHORT } from 
 import { handbookSheet } from './handbooksheet.js';
 import { bannerSheet } from './bannersheet.js';      // the guild's banner designer (iq-m5-066e)
 import { flagAt } from './bannerart.js';
-import { guildCols, heraldryOf, FINISH, FINISH_ORDER, FINISH_ROOMS, finishOn, whyNotFinish, buyFinish, finishCost } from '../sim/livery.js';
+import { guildCols, heraldryOf, finishOf, FINISH_ORDER, FINISH_ROOMS, finishOn, whyNotFinish, buyFinish, finishCost } from '../sim/livery.js';
 import { standingAt, feastAt, feastNext, feastName, feastFor, BUILDINGS } from '../sim/places.js';
 import { stewardFeast, stewardPreview, isStop, placePt, easyRun, saveForCompany } from '../sim/company.js';
 import { wornLine, gearHold, readyWord, heldByGear } from '../sim/wear.js';      // worn gear being mended (iq-m5-067j)
@@ -1128,7 +1128,8 @@ export class Hud {
       head(title, tip); for (const r of L) B.push(rowBlock(r)); }
     // the beds and the lodgings
     head('BEDS', 'beds');
-    { const n = Object.keys(G.heroes || {}).length, beds = guildBeds(G); B.push(rowBlock({id: null, name: 'Lodgings', tierText: `${n} of ${beds} beds taken`, right: 'OPEN', sub: '', k: 'beds', col: n >= beds ? 'gold' : 'ok', go: () => this.open({k: 'lodgings', prev: m}), tip: 'lodgings'})); }
+    { const n = Object.keys(G.heroes || {}).length, beds = guildBeds(G), full = fullWords(G);      // (every bed taken: how many short and the quickest beds to add, 12 Dec)
+      B.push(rowBlock({id: null, name: 'Lodgings', tierText: `${n} of ${beds} beds taken`, right: 'OPEN', sub: full, k: 'beds', col: n >= beds || full ? 'gold' : 'ok', go: () => this.open({k: 'lodgings', prev: m}), tip: full ? 'bedsfull' : 'lodgings'})); }
     B.push(this.tb(g, `Scrap ${G.materials.scrap}  ·  dust ${G.materials.dust}  ·  essence ${G.materials.essence}  ·  Ember shards ${G.materials.ember}`, x + 10, w - 20, FAINT, 2, 'materials'));
     this.pagedBlocks(g, 'build', stickTitles(B), x, y, w, y + h - 8);
   }
@@ -1179,20 +1180,23 @@ export class Hud {
     if (!t && !(G.project && G.project.room === m.id)) ly = para(R.lodging ? (tierOpen(G, m.id, 1) ? 'Not raised yet: new ground for the guild\'s growing roster.' : `Opens at rank ${tierRank(m.id, 1)}: new ground for the guild's growing roster.`) : 'Its old foundation stands in the grounds, roofless and overgrown, ready to be raised again.', x + 10, ly, w - 20, FAINT) + 4;
     this.tipT(g, 'NOW', x + 10, ly, FAINT, 'left', 'room:' + m.id); ly = para(R.eff(t), x + 46, ly, w - 56, CREAM) + 4;
     if ((G.perks || {})[m.id]) { this.tipT(g, 'PERK', x + 10, ly, FAINT, 'left', 'roomPerk'); ly = para(PERKS[m.id], x + 46, ly, w - 56, GREEN) + 4; }
+    // a sleeping room's beds and who sleeps where tonight (the player, 12 Dec: view/lodgesheet.js bedLines)
+    if (m.id === 'barracks' || R.lodging) for (const [lab, say, tip] of bedLines(G, m.id)){ const lx = Math.max(46, 16 + textWidth(lab)); this.tipT(g, lab, x + 10, ly, FAINT, 'left', tip); ly = para(say, x + lx, ly, w - 10 - lx, lab === 'NO BED' || lab === 'FULL' ? '#ffb070' : CREAM) + 4; }
     if (m.id === 'forge' && t){ this.button(g, x + 10, ly, w - 20, 'OPEN THE FORGE', null); this.hits[this.hits.length - 1].fn = () => this.open({k: 'forge', prev: m, back: m.back}); ly += 26; }
     if (m.id === 'trophy'){ this.button(g, x + 10, ly, w - 20, 'EVERY TROPHY AND WHERE IT HANGS', null); this.hits[this.hits.length - 1].fn = () => this.open({k: 'trophies', prev: m, back: m.back}); this.hits[this.hits.length - 1].tip = 'trophyList'; ly += 26; }      // (iq-m5-335l)
     if (m.id === 'trophy'){ this.button(g, x + 10, ly, w - 20, 'RELICS ON THEIR PODIUMS', null); this.hits[this.hits.length - 1].fn = () => this.open({k: 'relics', prev: m, back: m.back}); this.hits[this.hits.length - 1].tip = 'relics'; ly += 26; }      // (the relics stand here; their sheet is also a tab of HEROES, iq-m5-172)
     if (m.id === 'trophy'){ this.button(g, x + 10, ly, w - 20, 'THE HALL OF FAME', null); this.hits[this.hits.length - 1].fn = () => this.open({k: 'fame', prev: m, back: m.back}); this.hits[this.hits.length - 1].tip = 'fame'; ly += 26; }      // its honours hang in the great hall (iq-m5-191)
     if (m.id === 'archive'){ this.button(g, x + 10, ly, w - 20, 'THE CABINET OF CURIOSITIES', null); this.hits[this.hits.length - 1].fn = () => this.open({k: 'curios', prev: m, back: m.back}); this.hits[this.hits.length - 1].tip = 'cabinet'; ly += 26; }
     if (t >= maxTier(m.id)){ ly = para('Fully built.', x + 10, ly + 4, w - 20, GOLD) + 6;
-      // past tier V (iq-m5-341): no tier more, but finishing touches for the look, bought as decor (sim/livery.js FINISH)
-      if (FINISH_ROOMS.includes(m.id)){ this.tipT(g, 'FINISHING TOUCHES', x + 10, ly, FAINT, 'left', 'roomFinish'); ly += 12;
-        for (const k of FINISH_ORDER){ const F = FINISH[k], q = ((G.livery || {}).rooms || {})[m.id], got = q && q[k], up = finishOn(G, m.id, k), why = got ? null : whyNotFinish(G, m.id, k, maxTier(m.id)), cost = finishCost(G, k);
-          const st = up ? 'UP' : got ? 'BEING PUT UP' : `${whole(cost)} GOLD`, sw = textWidth(st) + 12, L = wrap(F.what, w - 34 - sw), bh = 14 + L.length*10;
+      // past tier V (iq-m5-341): no tier more, but the room's own three finishing touches, each doing one small thing
+      // (the owner, 12 Dec: sim/touches.js), each row naming it and what it does
+      if (FINISH_ROOMS.includes(m.id)){ this.tipT(g, 'FINISHING TOUCHES', x + 10, ly, FAINT, 'left', 'roomFinish:' + m.id); ly += 12;
+        for (const k of FINISH_ORDER){ const F = finishOf(m.id, k), q = ((G.livery || {}).rooms || {})[m.id], got = q && q[k], up = finishOn(G, m.id, k), why = got ? null : whyNotFinish(G, m.id, k, maxTier(m.id)), cost = finishCost(G, k);
+          const st = up ? 'UP' : got ? 'BEING PUT UP' : `${whole(cost)} GOLD`, sw = textWidth(st) + 12, E = wrap(F.eff[0].toUpperCase() + F.eff.slice(1) + '.', w - 34 - sw), L = wrap(F.what, w - 34 - sw), bh = 14 + (E.length + L.length)*10;
           g.fillStyle = '#1c1924'; g.fillRect(x + 8, ly, w - 16, bh); g.fillStyle = up ? GREEN : got ? GOLD : '#3a3448'; g.fillRect(x + 8, ly, 3, bh);
-          T(g, F.name, x + 15, ly + 3, up ? GREEN : CREAM); L.forEach((l, i) => T(g, l, x + 15, ly + 13 + i*10, FAINT)); this.tipHit(x + 8, ly, w - 24 - sw, bh, 'roomFinish');
+          T(g, F.name, x + 15, ly + 3, up ? GREEN : CREAM); E.forEach((l, i) => T(g, l, x + 15, ly + 13 + i*10, up ? GREEN : DIM)); L.forEach((l, i) => T(g, l, x + 15, ly + 13 + (E.length + i)*10, FAINT)); this.tipHit(x + 8, ly, w - 24 - sw, bh, 'roomFinish:' + m.id);
           if (got) T(g, st, x + w - 14, ly + 3, up ? GREEN : GOLD, 'right');
-          else { chip(this, g, x + w - 12 - sw, ly + Math.round((bh - 14)/2), st, () => { const no = buyFinish(G, m.id, k, 'you', maxTier(m.id)); if (no) this.note = {text: no, t: 0}; else { save(); this.note = {text: `${F.name}: ordered. Up in about ${F.days} days.`, t: 0}; } }, why ? FAINT : GOLD); this.withTip('roomFinish'); }
+          else { chip(this, g, x + w - 12 - sw, ly + Math.round((bh - 14)/2), st, () => { const no = buyFinish(G, m.id, k, 'you', maxTier(m.id)); if (no) this.note = {text: no, t: 0}; else { save(); this.note = {text: `${F.name}: ordered. Up in about ${F.days} days.`, t: 0}; } }, why ? FAINT : GOLD); this.withTip('roomFinish:' + m.id); }
           ly += bh + 3; } }
       this.hits.push({x, y, w, h, fn: () => {}}); return; }
     T(g, 'NEXT', x + 10, ly, FAINT); ly = para(R.eff(t + 1), x + 46, ly, w - 56, GREEN) + 8;

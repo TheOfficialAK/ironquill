@@ -86,9 +86,9 @@ export async function check(){
     const lane = new Set(); for (const [x0, y0, w, h] of HG.LANES) for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) lane.add(y*d.W + x);
     const rects = {muster: HG.MUSTER, drill: HG.DRILL}, inR = (R, x, y) => x >= R.x && x < R.x + R.w && y >= R.y && y < R.y + R.h;
     const Q = Object.entries(HG.QPLOTS);
-    for (const [id, P] of Q){ const ring = id === 'barracks' ? HG.WALL_RING : HG.WARD; let bad = 0;
+    for (const [id, P] of Q){ const main = id === 'barracks' || id === 'dormer', ring = main ? HG.WALL_RING : HG.WARD; let bad = 0;      // (the Dormer House, 12 Dec, inside the estate's wall on the west lawn)
       for (let y = P.y; y < P.y + P.h; y++) for (let x = P.x; x < P.x + P.w; x++){ const i = y*d.W + x, o = own.get(i);
-        if (!(x > ring.x - (id === 'barracks' ? 0 : 1) && y > ring.y - (id === 'barracks' ? 0 : 1) && x < ring.x + ring.w - (id === 'barracks' ? 1 : 0) && y < ring.y + ring.h - (id === 'barracks' ? 1 : 0))){ if (bad++ < 1) err(`${H.ROOMS[id].name}'s plot reaches past its wall at (${x}, ${y}).`); }
+        if (!(x > ring.x - (main ? 0 : 1) && y > ring.y - (main ? 0 : 1) && x < ring.x + ring.w - (main ? 1 : 0) && y < ring.y + ring.h - (main ? 1 : 0))){ if (bad++ < 1) err(`${H.ROOMS[id].name}'s plot reaches past its wall at (${x}, ${y}).`); }
         if (o && o !== id){ if (bad++ < 1) err(`${H.ROOMS[id].name}'s plot overlaps the ${o} at (${x}, ${y}).`); }
         if (lane.has(i)){ if (bad++ < 1) err(`${H.ROOMS[id].name}'s plot lies over a lane at (${x}, ${y}).`); }
         for (const [k, R] of Object.entries(rects)) if (inR(R, x, y) && bad++ < 1) err(`${H.ROOMS[id].name}'s plot lies over the ${k} at (${x}, ${y}).`);
