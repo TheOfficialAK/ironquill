@@ -152,6 +152,18 @@ const PIECES = {
     P.line(4, y + 6, 26, y + 6, R.oak[0], R.oak[3]); P.r(2, y + 4, 4, 5, R.steel[1], R.steel[4]); P.r(2, y + 5, 1, 3, R.steel[0], R.steel[4]);      // an axe on the lower
     if (v % 2){ P.line(2, y + 19, 28, y + 19, R.oak[1], R.oak[3]); P.r(28, y + 18, 3, 3, R.steel[1], R.steel[4]); }
     P.outline(); } },
+  // the watch's crossbows on their pegs (12 Dec, the gate lodge's armaments wall): two crossbows hung by the stirrup, prods
+  // across, strings to the nut, a quiver of bolts between them on its strap, fletchings showing (v odd: a spanning hook too)
+  wd_xbows: {span: 2, hang: [7, 26], draw(P, v){ const y = 8; P.r(1, y, 30, 2, R.oak[1], R.oak[4]); P.r(1, y + 1, 30, 1, R.oak[2], R.oak[4]);
+    for (const x of [6, 25]) P.p(x, y - 1, R.iron[2], R.iron[4]);
+    const bow = cx => { P.r(cx - 1, y + 2, 3, 2, R.iron[2], R.iron[4]); P.r(cx, y + 3, 2, 15, R.oak[1], R.oak[3]); P.r(cx, y + 3, 1, 15, R.oak[0], R.oak[3]);      // the stirrup and the stock
+      P.line(cx - 5, y + 6, cx + 6, y + 6, R.steel[2], R.steel[4]); P.line(cx - 5, y + 5, cx - 5, y + 7, R.steel[1], R.steel[4]); P.line(cx + 6, y + 5, cx + 6, y + 7, R.steel[1], R.steel[4]);      // the prod
+      P.line(cx - 4, y + 7, cx, y + 11, R.cream[1]); P.line(cx + 5, y + 7, cx + 1, y + 11, R.cream[1]); P.r(cx, y + 11, 2, 1, R.iron[1], R.iron[4]); P.r(cx - 1, y + 17, 4, 2, R.oak[2], R.oak[3]); };      // the string to the nut; the butt
+    bow(6); bow(24);
+    P.line(13, y + 2, 18, y + 2, R.leather[2], R.leather[3]); P.r(13, y + 5, 6, 12, R.leather[1], R.leather[3]); P.r(13, y + 5, 2, 12, R.leather[0], R.leather[3]); P.r(13, y + 9, 6, 1, R.leather[3]);      // the quiver on its strap
+    for (const [x, c] of [[14, R.cream[1]], [15, R.red[1]], [16, R.cream[0]], [17, R.red[2]]]){ P.p(x, y + 3, c); P.p(x, y + 4, c); }      // fletchings
+    if (v % 2){ P.r(20, y + 2, 1, 6, R.iron[2], R.iron[4]); P.r(19, y + 7, 3, 1, R.iron[1], R.iron[4]); }
+    P.outline(); } },
   // armour hung on pegs: a helm above a mail shirt (v odd: a gambeson and a coif), a belt across
   wd_armour: {span: 1, hang: [6, 34], draw(P, v){ const x0 = 3; P.p(8, 6, R.iron[3]); P.r(5, 7, 6, 5, R.steel[1], R.steel[4]); P.r(5, 7, 6, 1, R.steel[0], R.steel[4]); P.r(6, 10, 4, 1, R.iron[4]); P.r(7, 9, 2, 3, R.steel[2]);
     P.p(8, 13, R.iron[3]); const M = v % 2 ? R.cream : R.iron; for (let y = 14; y < 30; y++) for (let x = x0 + (y < 17 ? 0 : 1); x < 13 - (y < 17 ? 0 : 1); x++) P.p(x, y, (x + y) % 2 ? M[1] : M[2], M[3]);

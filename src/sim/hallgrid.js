@@ -104,7 +104,7 @@ for (const [id, q] of Object.entries(PLAN)){ if (id !== 'great'){ moveRect(q); c
 export const GROUNDS_B = {
   lodge:     {x: 107, y: 46, w: 12, h: 10, door: 'E', svc: 'g_lodge', name: 'Household lodge', rank: 99, stage: 1},      // (iq-m5-336a, the user: "can we expand the space they have more living space below? they are people too": its own plot where it grows with the seat; iq-m5-336j, the user: "why is the building outside the grounds now? weird right": inside the wall, in the east grounds the wall was carried out to take in, its door onto the east lane; final cells, lodgeFoot)
   guest:     o({x: 12, y: 36, w: 6,  h: 7, door: 'E', svc: 'g_guest', name: 'Guest house', rank: 5}),
-  gatelodge: o({x: 19, y: 58, w: 8,  h: 5, door: 'E', svc: 'g_gatelodge', name: 'Gate lodge', rank: 2}),
+  gatelodge: o({x: 19, y: 57, w: 12, h: 6, door: 'E', svc: 'g_gatelodge', name: 'Gate lodge', rank: 2}),      // (12 Dec: room for its armaments wall and the off-watch's corner by the fire)
   stables:   o({x: 47, y: 46, w: 10, h: 6, door: 'S', svc: 'g_stables', name: 'Stables', rank: 4})
 };
 Object.values(GROUNDS_B).forEach(moveRect);
@@ -414,7 +414,12 @@ export function buildHall(g, opts){
     const up = f.stage ? stage >= f.stage : r >= f.rank, B = raise(id, f, up ? 'built' : 'ruin', f.name, up ? (f.stage ? stage : 1) : 0), b = inner(f);
     rooms[id] = {id, name: f.name, x: b.x, y: b.y, w: b.w, h: b.h, tier: up ? 1 : 0, state: up ? 'built' : 'ruin', grounds: true, foot: {x: f.x, y: f.y, w: f.w, h: f.h}}; B.room = rooms[id];
     if (!up) continue;
-    if (id === 'gatelodge'){ put('f_table', b.x + 2, b.y + 2); put('f_stool', b.x + 1, b.y + 2); put('f_stool', b.x + 3, b.y + 2); put('f_bench', b.x + 1, b.y + b.h - 1); put('f_hearth', b.x, b.y); putV('weaponrack', b.x + b.w - 1, b.y, 0, {}); putV('polerack', b.x + b.w - 2, b.y, 0, {}); put('f_barrels', b.x + b.w - 1, b.y + b.h - 1); deco.push({c: b.x + 1, r: f.y, face: 'L', type: 'itorch'}, {c: b.x + 4, r: f.y, face: 'L', type: 'ibanner'}); }      /* (a guard room: the watch's table, a bench, the fire, the racks of halberds; no beds: the guards sleep in the barracks, iq-m5-370) */
+    if (id === 'gatelodge'){      /* (12 Dec, the user: "the gate lodge to be redesigned to have an armaments wall for realism and then a small proper sitting area for guards that are not on shift but resting"): along the back wall by the door the watch's arms, a shield rack, the halberds, swords and spears racked, a harness on its stand, the whetstone and its water butt; across the room at the west end the off-watch's corner, the fire with a wing chair and a bench to it, a table for dice with its stools and a settle. No beds: the guards sleep in the barracks (iq-m5-370) */
+      const X = b.x, Y = b.y, E = b.x + b.w - 1, S = b.y + b.h - 1;
+      putV('shieldrack', E, Y, 0, {}); putV('polerack', E - 1, Y, 0, {}); putV('weaponrack', E - 2, Y, 0, {}); putV('weaponrack', E - 3, Y, 1, {}); putV('armourstand', E - 4, Y, 0, {});
+      put('grindstone', E - 1, S); put('f_barrels', E, S); putV('gearchest', E - 3, S, 2, {});
+      put('f_hearth', X, Y, {light: 'hearth'}); putV('firebench', X + 1, Y, faced(1, 1), {}); putV('hearthchair', X, Y + 1, faced(0, 0), {});
+      put('f_table', X + 3, Y + 2); put('f_stool', X + 2, Y + 2); put('f_stool', X + 4, Y + 2); putV('armchair', X + 2, S, faced(0, 0), {}); putV('hisettle', X, S, faced(0, 0), {}); }
     if (id === 'stables'){ for (let x = b.x; x < b.x + b.w; x += 2) put('f_hay', x, b.y); put('f_bucket', b.x + b.w - 1, b.y + b.h - 1); deco.push({c: b.x + 2, r: f.y, face: 'L', type: 'itorch'}); }
     if (id === 'lodge'){
       // the household's lodge (iq-m5-336a; the user, 26 Nov: "there are beds in the living area", "can we expand the space they
@@ -658,18 +663,25 @@ export function buildHall(g, opts){
   // the walls, gatehouse and towers the Treasury's war chest raised (iq-m5-276, R1, sim/warchest.js): tier 1 the wall raised
   // whole to a man's height, tier 2 towers either side of the gate and at the corners, tier 3 pits and caltrops in the gate's
   // approach (the raid's traps)
-  const fortT = Math.min(3, (((g && g.realm && g.realm.war) || {}).fort) || 0), towers = r >= 6 || fortT >= 2;
+  const fortT = Math.min(3, (((g && g.realm && g.realm.war) || {}).fort) || 0), own = !LK && !CT;
+  // the gate and the wall in stone with the guild's rank (12 Dec, the user: "it should upgrade progressive more to a proper
+  // stone gate and walls first as the guild ranks up (next is C) and beyond"): up to D the low wall and its gap; at C the
+  // wall raised in stone and a stone gate with oak leaves; at B its towers either side and a walk on the arch; at A a
+  // portcullis and the corner towers; at S the gatehouse. stage 0 to 4 (rooms.gate.stage; the gate drawn by the view,
+  // view/estategate.js); the war chest's walls (fort) raise it as before
+  const gst = own ? Math.max([0, 0, 0, 1, 2, 3, 4][r], fortT >= 2 ? 2 : fortT) : 0, towers = (own ? r >= 4 : r >= 6) || fortT >= 2;
+  rooms.gate.stage = gst;
   if (towers){ putV('tower', GATE.x - 3, gy - 2, 1, {why: 'structure'}); putV('tower', GATE.x + GATE.w, gy - 2, 1, {why: 'structure'}); }
-  if (fortT >= 2) for (const [tx, ty] of [[WALL_RING.x, WALL_RING.y], [WALL_RING.x + WALL_RING.w - 3, WALL_RING.y], [WALL_RING.x, gy - 2], [WALL_RING.x + WALL_RING.w - 3, gy - 2]]) putV('tower', tx, ty, 1, {why: 'structure'});
+  if (fortT >= 2 || (own && r >= 5)) for (const [tx, ty] of [[WALL_RING.x, WALL_RING.y], [WALL_RING.x + WALL_RING.w - 3, WALL_RING.y], [WALL_RING.x, gy - 2], [WALL_RING.x + WALL_RING.w - 3, gy - 2]]) putV('tower', tx, ty, 1, {why: 'structure'});
   const gb = towers ? gy - 3 : gy - 1;          // braziers and standards inside the gate (before the towers at rank S)
   if (r >= 1){ place('brazier', GATE.x - 1, gb); place('brazier', GATE.x + GATE.w, gb); }
   if (r >= 4 && c >= 3){ place('f_standard', GATE.x - 2, gb); place('f_standard', GATE.x + GATE.w + 1, gb); }
   // lamps along the avenue once the hall is cared for
   if (c >= 3) for (let y = SY(OY + MY(46)); y < gy - 2; y += 5){ { const NL = LK && /^(hoarfast|shatter)$/.test(LK.country); put(NL ? 'firebasket' : 'f_lamp', GATE.x - 1, y, {light: NL ? 1 : 'lamp'}); put(NL ? 'firebasket' : 'f_lamp', GATE.x + GATE.w, y, {light: NL ? 1 : 'lamp'}); } }
   // ---------------- the low wall round the estate: broken in the ruin, patched at rank E, whole from rank D, posts at C
-  const broken = fortT ? 0 : [.42, .2, 0][Math.min(2, r)], gateCell = (x, y) => y === gy && x >= GATE.x && x < GATE.x + GATE.w;
+  const broken = fortT || gst ? 0 : [.42, .2, 0][Math.min(2, r)], gateCell = (x, y) => y === gy && x >= GATE.x && x < GATE.x + GATE.w;
   const wallSeg = (x, y, v) => { if (gateCell(x, y)) return; if (towers && y === gy && (x >= GATE.x - 3 && x < GATE.x + GATE.w + 3)) return;
-    if (fortT){ putV('wall_hi', x, y, faced(hsh(x, y, 15) < .5 ? 1 : 0, v === 4 ? 1 : 0), {why: 'structure'}); return; }      // (the wall raised, iq-m5-276)
+    if (fortT || gst >= 1){ putV('wall_hi', x, y, faced(((v === 4 ? y - WALL_RING.y : x - WALL_RING.x) & 3) | (hsh(x, y, 15) < .35 ? 4 : 0), v === 4 ? 1 : 0), {why: 'structure'}); return; }      // (the wall raised, iq-m5-276; 12 Dec: laid as a run, a buttressed pier every fourth cell and the crenels between told their place, iq-m5-336b)
     if (LK || CT){ putV(LK ? LK.fence : CT.fences[0], x, y, faced(Math.floor(hsh(x, y, 15)*4), v === 4 ? 1 : 0), {why: 'structure'}); return; }      // another guild's wall, of its country (iq-m5-276); the new seat's of its own (Moving the Seat)
     if (hsh(x, y, 11) < broken){ if (hsh(x, y, 12) < .2) put('f_rubble', x, y); return; } const post = r >= 3 && (x - WALL_RING.x) % 8 === 0 && (y === WALL_RING.y || y === gy);
     putV(post ? 'wall_post' : 'wall_lo', x, y, post ? v : lowV(x, y, v === 4, r === 0 || r === 1 && hsh(x, y, 16) < .45), {why: 'structure'}); };

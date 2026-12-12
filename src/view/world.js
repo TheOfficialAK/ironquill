@@ -1157,7 +1157,7 @@ export class WorldView {
       else if (t.k === 'case' || t.k === 'shards' || t.k === 'stand'){ const up = t.k === 'stand' ? (t.lift || 0) : 0;
         add(t.x + t.y + (t.k === 'stand' && t.lift ? 2.05 : 0), () => { const A = standArt(t.k, t.looks, t.face | 0, {n: t.looks.length}); if (A) drawArt(g, A, x, y - up);      /* (on the gallery: after its boards, iq-m5-336b) */
           else if (t.k === 'case') drawCase(g, t.looks, x, y); else if (t.k === 'shards') drawShardCase(g, t.looks.length, x, y); else drawTierStand(g, t.looks, x, y - up); }); }
-      else if (t.k === 'gate') add(t.x + t.y + .6, () => { const A = wallArt('great', t.look, 'T', {tier: t.tier}); if (A){ drawGateArch(g, null, x, y, t.gw || 4, t.tier); drawArt(g, A, x, y - 56); } else drawGateArch(g, t.look, x, y, t.gw || 4, t.tier); });
+      else if (t.k === 'gate') add(t.x + t.y + .6, () => { const A = wallArt('great', t.look, 'T', {tier: t.tier}); if (A){ drawGateArch(g, null, x, y, t.gw || 4, t.tier, t.stone); drawArt(g, A, x, y - 56); } else drawGateArch(g, t.look, x, y, t.gw || 4, t.tier, t.stone); });
       else if (t.k === 'jaw') add(t.x + t.y, () => { const A = standArt('plinth', [t.look], 0); if (A) drawArt(g, A, x, y); else drawJaw(g, t.look, x, y); });
       else if (t.k === 'shelf') add(t.x + t.y - .45, () => drawShelf(g, t.looks, x, y - t.lift));      // the shelf of smaller finds (iq-m5-311)
       else if (t.k === 'rack') add(t.x + t.y + .4, () => { const A = standArt('rack', t.looks || [], 0); if (A) drawArt(g, A, x, y); });      // the great hall's rack by the hearth, its heads hung on its bar (iq-m5-337b)
