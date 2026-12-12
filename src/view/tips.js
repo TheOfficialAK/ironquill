@@ -437,7 +437,7 @@ export const USE_TIPS = {
   g_guardroom: ['The guardroom', 'A low room joined to the treasure house\'s south wall, raised with its third tier.', 'Where the treasure room\'s guards keep their arms and take their turn off watch.'],
   g_yardshed: ['The kit shed', 'A timber shed by the training yard, raised with its second tier.', 'Practice blades, poles and padding kept out of the rain.'],
   g_great: ['The great hall', 'The heart of the old estate, where the guild eats, meets and holds court.', 'Mends as rooms are raised round it, from the founders\' camp in its one standing corner to the pride of the guild.'],
-  g_gatelodge: ['The gate lodge', 'The lodge at the estate\'s gate, raised when the square is paved.', 'Where the wardens keep watch over who comes and goes.'],
+  g_gatelodge: ['The gate lodge', 'The lodge at the estate\'s gate, raised when the square is paved.', 'Where the wardens keep watch over who comes and goes: the watch\'s arms racked along its back wall, and a corner by the fire where the guards off watch sit and rest. From rank C the gate and the wall round the estate are raised in stone.'],
   g_lodge: ['The household lodge', 'Home of the guild\'s household: novices, porters, cooks, clerks and other helpers.', 'The helpers live here and set out from here on the guild\'s errands.'],
   g_stables: ['The stables', 'Stalls for the guild\'s horses, by the paddock.', 'Raised with the paddock as the grounds are restored.'],
   g_guest: ['The guest house', 'Rooms for the guild\'s visitors.', 'Where guests of the guild stay when they call.'],

@@ -15,6 +15,7 @@ import { hashSeed } from '../sim/rng.js';
 import { northProps } from './northprops.js';
 import { longProps } from './longprops.js';
 import { gateProps } from './gateart.js';
+import { estateGateProps } from './estategate.js';      /* the guild estate's stone gate by rank (12 Dec) */
 import { trapProps } from './trapart.js';
 import { dunProps } from './dunlong.js';
 import { rangeModels } from './rangeart.js';      /* (R10b: a town building's ranges, view/buildart.js paintRanged) */      /* (the dungeons' pieces made whole, R1-B and R1-E) */      /* (traps as mechanisms, R1-C) */      /* (a barrier as one gate across its passage, R1-D) */      /* (furniture that spans cells, U9 in R1) */      /* (the north's own props, M6.7) */
@@ -1229,13 +1230,25 @@ export const MODELS = {
     return {w: 1, h: 1, solids: turn(s, v >= 4)}; },
   haystack: () => ({w: 1, h: 1, solids: [cyl(.5, .5, .44, 0, 12, 'hay'), cone(.5, .5, .46, .08, 11, 26, 'hay'), cyl(.5, .5, .04, 24, 29, 'oak')]}),
   // hedges and walls, a tile at a time, along u (x) or v (y)
-  hedge: (v) => { const s = [], r = v >= 4; for (const t of [.25, .75]) s.push(ell(t, .5, 7, .34, .3, 7, 'hedge')); s.push(box(.05, .26, 0, .95, .74, 7, 'hedge')); return {w: 1, h: 1, solids: turn(s, r)}; },
+  // (12 Dec: a run of one-cell hedges read as the same block over and over, like bales of hay: three clumps of their own
+  // height and lean by v's low bits, one of them darker yew; the lanes' hedges take a look by their cell, view/estate.js)
+  hedge: (v) => { const r = v >= 4, k = v & 3, s = [box(.05, .28, 0, .95, .72, 6, 'hedge')];
+    for (let i = 0; i < 3; i++) s.push(ell(.2 + i*.3 + (hh(i, k, 61) - .5)*.08, .5 + (hh(i, k, 64) - .5)*.06, 7 + hh(i, k, 62)*1.6, .21, .27, 5.6 + hh(i, k, 63)*1.8, i === k % 3 ? 'yew' : 'hedge'));
+    return {w: 1, h: 1, solids: turn(s, r)}; },
   hedgetall: (v) => { const s = [], r = v >= 4; s.push(box(.02, .22, 0, .98, .78, 16, 'hedge'), ell(.5, .5, 16, .5, .28, 4, 'hedge')); return {w: 1, h: 1, solids: turn(s, r)}; },
   wall_lo: (v) => ({w: 1, h: 1, solids: lowWall(v, [])}),          // whole or broken by its look (lowWall); its turn from the variant (art)
   // the Quarter's walls raised (iq-m5-276, the war chest's R1): coursed stone to a man's height, a coping and merlons
-  wall_hi: (v) => { const s = [box(0, .24, 0, 1, .76, 3, 'stone', {dots: ['moss', .05]}), box(.02, .27, 3, .98, .73, 24, (v & 1) ? 'dark' : 'stone', {dots: ['soot', .01]}), box(-.02, .22, 24, 1.02, .78, 26.5, 'pale')];
-    for (const z of [8, 14, 20]) s.push(box(.01, .26, z, .99, .74, z + .7, 'mortar', {noLine: true}));
-    for (const x of [.06, .56]) s.push(box(x, .25, 26.5, x + .36, .75, 32, 'stone'));
+  // the Quarter's raised wall (iq-m5-276), laid as a run (12 Dec): look & 3 is the cell's place in it, 0 a buttressed pier
+  // standing proud of both faces with its cap and merlon, 1 to 3 the curtain between with its walk, crenels and an arrow
+  // slit told their place, the mortar's joints staggered; look & 4 an older, weathered stretch
+  wall_hi: (v) => { const p = v & 3, old = v & 4, face = old ? 'dark' : 'stone', s = [box(0, .22, 0, 1, .78, 3, 'stone', {dots: ['moss', old ? .12 : .05]})];
+    if (p === 0){ s.push(box(.06, .12, 3, .94, .88, 9, 'stone', {dots: ['moss', .04]}), box(.1, .15, 9, .9, .85, 26.5, face, {dots: ['soot', .01]}), box(.06, .12, 26.5, .94, .88, 28, 'pale'), box(.16, .2, 28, .84, .8, 32.5, 'stone'));
+      for (const z of [13, 19]) s.push(box(.11, .14, z, .89, .86, z + .6, 'mortar', {noLine: true})); }
+    else { s.push(box(0, .27, 3, 1, .73, 24, face, {dots: ['soot', .01]}), box(-.02, .22, 24, 1.02, .78, 26.5, 'pale'));
+      for (const z of [8, 14, 20]) s.push(box(.005, .265, z, .995, .735, z + .7, 'mortar', {noLine: true}));
+      for (const [z, x] of [[3, .3 + .2*p], [8.7, .55 - .15*p], [14.7, .15 + .25*p]]) s.push(box(x, .262, z, x + .04, .738, z + 5.3, 'mortar', {noLine: true}));
+      if (p === 2) s.push(box(.46, .26, 11, .54, .74, 18.5, 'dark', {noLine: true}));      // the arrow slit
+      for (const [a, b] of p === 1 ? [[.06, .42], [.62, .94]] : p === 2 ? [[.18, .4], [.6, .82]] : [[.04, .36], [.56, .9]]) s.push(box(a, .25, 26.5, b, .75, 31.5, 'stone')); }
     return {w: 1, h: 1, solids: s}; },
   // the War Room's table (iq-m5-276, the M6 design's addition 26): the target's hall carved in little on a board, the road
   // laid in cord, the scouts' pins stuck in it, candles at the corners
@@ -4196,7 +4209,7 @@ export const SEASONAL = new Set(['oak', 'birch', 'willow', 'poplar', 'autumntree
 const LEAVES = new Set(['leaf', 'oakleaf', 'birchleaf', 'willow', 'hedge', 'yew', 'blossom', 'wblossom', 'autumn', 'goldleaf', 'rust', 'flowers', 'turf', 'larchleaf']);      /* (larch: gold in autumn, bare in winter, iq-m5-187) */
 function seasonal(S, se, sd){ const out = [];
   S.forEach((q, i) => { const t = Object.assign({}, q), r = hh(i, sd, 51);
-    if (LEAVES.has(q.m)){ if (se === 'autumn') t.m = r < .4 ? 'autumn' : r < .7 ? 'rust' : 'goldleaf';
+    if (LEAVES.has(q.m)){ if (se === 'autumn'){ if (q.m === 'yew' || q.m === 'hedge') t.dots = ['rust', .1]; else t.m = r < .4 ? 'autumn' : r < .7 ? 'rust' : 'goldleaf'; }      // (12 Dec: the hedges and yews stay green in autumn, a fleck of russet: turned all gold they read as bales of hay down the lanes)
       else if (se === 'winter'){ if (q.m === 'yew' || q.m === 'hedge'){ /* evergreen: green under the snow that lies on its top (snowCapped, iq-m5-336k) */ } else { if (r < .7) return; t.m = 'bark'; t.dots = ['snow', .18]; } }      // (bare boughs; the hedges and yews keep their green, iq-m5-336k: half-bare hedges read as spotted white blocks)
       else if (se === 'spring' && r < .35) t.dots = ['wblossom', .3]; }
     out.push(t); });
@@ -4306,6 +4319,7 @@ export const cartReady = (v, dir, frame) => GO.has(v + ':' + dir + ':' + frame);
 export const DUN_BUILD = dunProps(MODELS, {box, cyl, cone, ell, rod, sph, hh});
 export const TRAP_BUILD = trapProps(MODELS, {box, cyl, cone, ell, rod, sph});
 export const GATE_BUILD = gateProps(MODELS, {box, cyl, cone, ell, rod, sph, MAT, R5});
+export const ESTATE_GATE_BUILD = estateGateProps(MODELS, {box});
 export const LONG_BUILD = longProps(MODELS, {box, cyl, cone, ell, rod, sph, hh, MAT, R5});
 /* a material from a colour of the guild's livery (R10b's banners, sim/livery.js guildCols): its five tones, made once */
 export function hexMat(hex){ const k = 'hx' + hex; if (!MAT[k]){ const [r, g, b] = hexRGB(hex); MAT[k] = {r: [1.18, 1, .82, .64, .46].map(f => [Math.min(255, r*f), Math.min(255, g*f), Math.min(255, b*f)])}; } return k; }

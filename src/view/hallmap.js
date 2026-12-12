@@ -4,6 +4,7 @@
    level below; and the hall's staff at work (the smith at the anvil, the cook at the hearth, the priest at the altar,
    the scribe, the healer, the quartermaster, the gate wardens, the gardener). Daylight follows the hall clock.
    Cosmetic only: it reads the guild and never changes it, so it can use Math.random freely. */
+import { ESTATE_GATE, estateGateV } from './estategate.js';      /* the estate's stone gate (12 Dec) */
 import { seatCountry, seatMirror } from '../sim/newseat.js';      // Moving the Seat
 import { EVERY, houseLine, guildLine, ctxOf } from '../sim/everyday.js';
 import { groupLine } from '../sim/talkhook.js';      /* the household on what just happened (TK5) */      /* everyday small talk (TK, iq-m5-307) */
@@ -154,6 +155,8 @@ Object.assign(LINES.rest, {fierce: ['Mead. Fire. Friends. Nothing better.', 'Sho
 Object.assign(LINES.hurt, {fierce: ['Let me up. I am bored stiff.', 'Ha. You should see the other one.', 'One more day in this cot and I wrestle the nurse.', 'It itches. That means it is mending.']});
 Object.assign(LINES.idle, {fierce: ['When is the next contract? I am getting soft.', 'Anybody fancy a run round the wall?', 'This hall wants a proper mead hall.', 'Has everyone eaten? Eat. Then we spar.']});
 export const HALL_LINES = LINES;
+/* lines said only under a roof (12 Dec: "Dust dances in the window light" was said out on the grounds) */
+export const INDOOR_LINES = new Set(['Dust dances in the window light.', 'The candles want trimming.', 'Nobody\'s swept this floor in a week.', 'This hall lacks a portrait of me.']);
 /* lines that come over the usual ones: a shaken hero, an inspired one, a guard down in the vault level */
 const SHAKEN = ['Every shadow looks like a door.', 'I hear the dark when it\'s quiet.', 'Don\'t ask me about that floor.', 'I keep counting who came back.', 'I just need a bit more time.',
   'Leave the lamp on tonight.', 'My hands still smell of that place.', 'I flinch at every echo now.', 'Talk to me about anything else.'];
@@ -487,6 +490,8 @@ export class HallMap {
       if (D && D.length){ this.tdoor = {type: 'treasuredoor', x: Math.min(...D.map(q => q[0])), y: D[0][1], w: 2, h: 2, v: 0}; this.objs.push(this.tdoor); } }
     // the Garrison Ward's gate between its towers (iq-m5-378): open by day, shut at night unless someone is passing (wardGateTick)
     this.wgate = L.rooms.ward ? {type: 'wardgate', x: WARD.x - 2, y: WARD_GATE.y, w: 3, h: 4, v: 1} : null; if (this.wgate) this.objs.push(this.wgate);
+    // the estate's gate in stone from rank C (12 Dec, view/estategate.js): open by day, shut at night unless someone is passing
+    { const Gt = L.rooms.gate, st = (Gt && Gt.stage) || 0; this.egate = st >= 1 && (Gt.w | 0) === ESTATE_GATE.w ? {type: 'estategate', x: Gt.x, y: Gt.y, w: ESTATE_GATE.w, h: ESTATE_GATE.h, v: estateGateV(st, true), st} : null; if (this.egate) this.objs.push(this.egate); }
     // ---------------- the grounds (cosmetic: nothing here changes the sim)
     const box = (q, f) => { for (let y = q.y; y < q.y + q.h; y++) for (let x = q.x; x < q.x + q.w; x++) f(x, y); };
     // the kitchen garden: beds once the hall is kept, hives and a coop of hens while it is still finding its feet
@@ -815,7 +820,8 @@ export class HallMap {
   wet(){ const k = this.sky || {}; return k.k === 'storm' || k.shelter || (k.k === 'rain' && (k.sev || 1) >= QDAY.rainOut) ? 2 : k.k === 'rain' ? 1 : 0; }
   /* their own time (view/quarterday.js pickFree: by temperament, what there is and the weather), the job for it; when a
      kind cannot be had now (every seat taken), the next */
-  freeJob(g, w, h, B){ const day = Math.floor((g.clock || 0)/DAY), hr = this.hourF != null ? this.hourF : 12, R = this.L.rooms, Q = this.QS || {}, wet = this.wet();
+  freeJob(g, w, h, B){ if (w.staff && w.staff.room === 'gate' && Math.random() < .65){ const lj = this.lodgeRest(w); if (lj) return lj; }      /* (the gate's wardens and guards off watch: mostly in the lodge's corner, 12 Dec) */
+    const day = Math.floor((g.clock || 0)/DAY), hr = this.hourF != null ? this.hourF : 12, R = this.L.rooms, Q = this.QS || {}, wet = this.wet();
     const who = w.staff ? {name: w.name, cls: w.cls, traits: []} : {name: w.name, cls: (h && h.cls) || w.cls, traits: (h && h.traits) || []};
     const has = {pond: Q.pond && Q.pond.length > 0, coop: !!this.coopAt, dog: this.walkers.has('a_dog'), paddock: Q.rail && Q.rail.length > 0 && [...this.walkers.values()].some(q => q.animal && q.animal.kind === 'horse' && !q.animal.colt), yard: Q.field && Q.field.length > 0, chapel: this.built('chapel'),
       tavern: this.built('tavern'), kegs: (this.L.d.props || []).some(p => p.type === 'f_kegs'), archive: this.built('archive'), bench: !!this.seats && this.seats.size > 0, table: this.S.table.length > 0};
@@ -1061,13 +1067,21 @@ export class HallMap {
       const pts = TR.slice(1).concat([TR[0]]).map(q => q.slice()); return {spot: {at: pts.shift()}, chain: pts, act: 'stand', pose: 'look', dur: 1.2 + Math.random()*2, phase: 'work', patrol: true, words: 'On a round of the trophy hall, in full plate, a halberd on the shoulder.'}; } }
     if ((hr === 6 || hr === 18) && this.hourF % 1 < .4) return {room: 'gate', act: 'stand', pose: 'look', dur: 12, phase: 'work', handover: true, words: 'Handing over the watch at the gate.'};
     if (!on){ if (st.shift === 'night' && hr >= 8 && hr < 16){ const sj = this.sleepJob(g, w, null); sj.dur = Math.max(10, (16 - this.hourF)*DAY/24/1.5); return sj; }
-      if (day && R.gatelodge && R.gatelodge.state === 'built' && Math.random() < .5) return this.seatJob(w, 'gatelodge', 30) || {room: 'gatelodge', act: 'stand', pose: 'warm', dur: 25, phase: 'free', words: 'Off watch in the gate lodge, by the fire.'};      /* (off shift by day at their ease in the lodge; never to bed there: the barracks at night, iq-m5-370) */
+      if (day && Math.random() < .75){ const lj = this.lodgeRest(w); if (lj) return lj; }      /* (12 Dec, the user: "a small proper sitting area for guards that are not on shift but resting": off shift by day mostly in the lodge's corner) */      /* (off shift by day at their ease in the lodge; never to bed there: the barracks at night, iq-m5-370) */
       return null; }      /* (asleep after the night's watch until mid-afternoon) */
     if (this.sky && this.sky.shelter && R.gate) return {room: 'gate', act: 'stand', pose: 'look', dur: 25, phase: 'work', wet: true, words: 'On watch at the gate while the rain pours, hood up, the round put off till it eases.'};      /* (the watch kept at its post, never under a roof away from it: the user, 28 Nov) */
     if (st.ward != null){ const M = MUSTER, pts = [[M.x - .5, M.y - .5], [M.x + M.w + .5, M.y - .5], [M.x + M.w + .5, M.y + M.h + .5], [M.x - .5, M.y + M.h + .5], [DRILL.x + 1.5, DRILL.y + 1.5]];
       return {spot: {at: pts.shift()}, chain: pts, act: 'stand', pose: 'look', dur: 1.2 + Math.random()*2, phase: 'work', patrol: true, words: 'On a round of the Garrison Ward, inside its wall.'}; }      // (iq-m5-378)
     const L = this.rounds()[Math.min(st.round || 0, 2)] || []; if (L.length < 3) return {room: 'gate', act: 'stand', pose: 'look', dur: 15, phase: 'work', words: 'Keeping the gate.'};
     const pts = L.map(q => q.slice()); return {spot: {at: pts.shift()}, chain: pts, act: 'stand', pose: 'look', dur: 1.2 + Math.random()*2.2, phase: 'work', patrol: true, words: 'On a round of the compound, looking about at every corner.'}; }
+  /* a guard off watch in the gate lodge (12 Dec): sat by the fire or at the dice, or putting an edge on a blade at the
+     whetstone and seeing to their kit at the armaments wall. A job, or null when the lodge is not up */
+  lodgeRest(w){ const R = this.L.rooms.gatelodge; if (!R || R.state !== 'built') return null; const u = Math.random();
+    if (u < .25){ const uj = this.useJob(w, 'hero', ['gatelodge'], ['grindstone', 'weaponrack', 'shieldrack', 'armourstand']);
+      if (uj) return Object.assign(uj, {phase: 'free', words: uj.spot.type === 'grindstone' ? 'Off watch, putting an edge on a blade at the lodge\'s whetstone.' : 'Off watch, seeing to their kit at the lodge\'s armaments wall.'}); }
+    if (u < .55){ const dj = this.seatIn(w, ['gatelodge'], {table: true, pose: 'cardsit'}); if (dj) return Object.assign(dj, {phase: 'free', dur: 20 + Math.random()*20, words: 'Off watch at dice in the gate lodge.'}); }
+    const sj = this.seatJob(w, 'gatelodge', 25 + Math.random()*20); if (sj) return Object.assign(sj, {phase: 'free', words: 'Off watch, resting by the gate lodge\'s fire.'});
+    return {room: 'gatelodge', act: 'stand', pose: 'warm', dur: 25, phase: 'free', words: 'Off watch in the gate lodge, by the fire.'}; }
   /* a guard's greeting to whoever they pass, and now and then a word answered (the talk bank's patrol situations) */
   guardTalk(g, dt){ const G = [...this.walkers.values()].filter(w => w.staff && w.staff.act === 'patrol' && w.job && (w.job.patrol || w.job.handover) && !w.upstairs);
     this.greeted = this.greeted || new Map(); this.guardSaid = this.guardSaid || [];
@@ -1351,7 +1365,7 @@ export class HallMap {
           text = speak(w.staff, atSite && Math.random() < .55 ? siteSay(jobSite, Math.random()) : topic ? siteRemark(topic, null, Math.random()) : x ? x.text : (w.staff.visitor ? (Math.random() < EVERY.guild && guildLine(Math.random, ctxOf(g))) || pick(w.staff.say) : staffGrow(g, w.staff) || (Math.random() < .35 && ((groupLine(g, 'house', 'hall', {ctx: ctxOf(g)}, Math.random) || {}).text || '').replace(/^([a-z]+\|)+/, '')) || (Math.random() < EVERY.house && houseLine(Math.random, ctxOf(g))) || pick(w.staff.say)), null, topic ? SITE_MOOD[topic] : x ? x.mood : null); }
         else { const h = g.heroes[w.name]; if (!h) return; if (this.famHeard(g, w)) return;      /* (to the Master Emeritus's family by them, iq-m5-321) */ const act = injured(g, h) ? 'hurt' : w.job && (w.job.act === 'strike' || w.job.act === 'spar' || w.job.act === 'shoot') ? 'train' : w.job && w.job.act === 'build' ? 'build' : w.job && (w.job.act === 'sit' || w.job.act === 'rest' || w.job.act === 'pray') ? 'rest' : 'idle';
           const who = {name: w.name, cls: h.cls || w.cls, traits: h.traits || []}, v = voiceFor(who);
-          { const pool = (LINES[act][v] || LINES[act].stoic).filter(l => lineFits(l, h)); text = atSite && Math.random() < .35 ? siteSay(jobSite, Math.random()) : freshPick(pool.length ? pool : LINES[act].stoic); } if ((act === 'idle' || act === 'rest') && Math.random() < .45) text = heroChat(g, w.name, 'hall', {mates: [...this.walkers.values()].filter(q => q.name && g.heroes[q.name] && !q.downed).map(q => q.name)}) || text;      // (never a mate asleep in their bed, iq-m5-144)      // (sim/chitchat.js, iq-m5-064)
+          { const pool = (LINES[act][v] || LINES[act].stoic).filter(l => lineFits(l, h) && (!INDOOR_LINES.has(l) || this.inside(w))); text = atSite && Math.random() < .35 ? siteSay(jobSite, Math.random()) : freshPick(pool.length ? pool : LINES[act].stoic); } if ((act === 'idle' || act === 'rest') && Math.random() < .45) text = heroChat(g, w.name, 'hall', {mates: [...this.walkers.values()].filter(q => q.name && g.heroes[q.name] && !q.downed).map(q => q.name)}) || text;      // (never a mate asleep in their bed, iq-m5-144)      // (sim/chitchat.js, iq-m5-064)
           if (topic && act !== 'hurt') text = siteRemark(topic, v, Math.random());
           const mw = moodWord(h.mood || 0); if (mw === 'Downcast' || mw === 'Uneasy') text = freshPick(SHAKEN); else if (mw === 'Inspired' && Math.random() < .4) text = freshPick(INSPIRED);
           if (w.job && w.job.below && Math.random() < .5) text = freshPick(BELOW);
@@ -1442,7 +1456,7 @@ export class HallMap {
       if (s.kind === 'grand') out.push(Object.assign(base, one(T[0]), {k: 'great', tier: trophyTier(T[0]) || (trophyClass(T[0]) === 'grand' ? 'lesser' : null)}));
       else if (s.kind === 'board') out.push(Object.assign(base, one(T[0]), {k: 'board', size: /^(grand|large)$/.test(trophyClass(T[0])) ? 'lg' : 'md'}));
       else if (s.kind === 'plaque' || s.kind === 'rail') out.push(Object.assign(base, one(T[0]), {k: 'plaque', rail: s.kind === 'rail', side: s.wall}));
-      else if (s.kind === 'gate') out.push(Object.assign(base, one(T[0]), {k: 'gate', tier: trophyTier(T[0]), gw: (L.rooms.gate || {}).w || 4}));
+      else if (s.kind === 'gate') out.push(Object.assign(base, one(T[0]), {k: 'gate', tier: trophyTier(T[0]), gw: (L.rooms.gate || {}).w || 4, stone: ((L.rooms.gate || {}).stage || 0) >= 1}));
       else if (s.kind === 'well') out.push(Object.assign(base, one(T[0]), {k: 'jaw'}));
       else if (s.kind === 'rack') out.push({k: 'rack', x: s.x, y: s.y, where: s.where, looks: T.map(trophyLook), keys: T.map(trophyKey), glows: T.map(glowOf), names: T.map(t => t.name)});      /* (its heads hung on its bar as one model, iq-m5-337b) */
       else out.push(Object.assign(base, {k: s.kind, hold: s.hold, looks: T.map(trophyLook), keys: T.map(trophyKey), glows: T.map(glowOf), names: T.map(t => t.name)})); }
@@ -1690,6 +1704,7 @@ export class HallMap {
     const tags = Object.values(L.rooms).filter(r => r.max).map(r => { const lift = liftOf(r.id), down = r.id === 'trophy' && !lift && (this.g && (this.g.trophies || []).length);      /* (the trophy hall's plate over its front corner while its walls are down, so the grand piece on its far wall is seen, iq-m5-335l) */
       return {id: r.id, name: r.name, tier: r.tier, max: r.max, busy: r.busy, x: down ? r.x + r.w - 1 : r.x + r.w/2, y: down ? r.y + r.h - 1 : r.y, lift}; });
     this.doorTick([...this.walkers.values()].filter(w => !w.upstairs), null);
+    if (this.egate){ const G = this.egate, h = this.hourF || 0, cx = G.x + 2, cy = G.y + 1.5; G.v = estateGateV(G.st, h >= 6 && h < 20 || [...this.walkers.values()].some(w => Math.abs(w.x - cx) < 2.8 && Math.abs(w.y - cy) < 2.6)); }
     if (this.wgate){ const G = this.wgate, h = this.hourF || 0, cx = G.x + 1.5, cy = G.y + 2; G.v = h >= 6 && h < 20 || [...this.walkers.values()].some(w => Math.abs(w.x - cx) < 2.2 && Math.abs(w.y - cy) < 2.6) ? 1 : 0; }
     // a building with no tiers to raise (the wings, the lodgings, the lodge, the master's house, the Counting House, the gate
     // lodge, the stables, the guest house...) gets its plain name plate all the same (the user, 2 Dec); never a room's annex

@@ -46,7 +46,7 @@ export function dressEstate(x, o){
     for (const side of [0, 1]) for (let k = 2; k < len - 2; k++){ if ((k + side*2) % (ESTATE.hedgeRun + ESTATE.hedgeGap) >= ESTATE.hedgeRun) continue;
       const xx = horiz ? x0 + k : side ? x0 + w : x0 - 1, yy = horiz ? (side ? y0 + h : y0 - 1) : y0 + k;
       if (inB(xx, yy) || inB(xx + (horiz ? 0 : side ? 1 : -1), yy + (horiz ? (side ? 1 : -1) : 0))) continue;      // never against a wall (its door)
-      tryPut(rk >= 5 ? 'hedgetall' : 'hedge', xx, yy, horiz ? 0 : 4); } }
+      tryPut(rk >= 5 ? 'hedgetall' : 'hedge', xx, yy, (horiz ? 0 : 4) | Math.floor(hv(xx, yy, 79)*4)); } }      // (a look of its own by the cell, never the same clump twice running, 12 Dec)
   // ---- the great hall's forecourt (R10b, option A, view only): from the restored hall (condition II), a low wall either side
   // of the open ground before its south door, a lamp on each wall's end; the court open to the square, nothing in the way
   { const GB = (L.bld || []).find(B => B.id === 'great' && B.state === 'built'), dr = GB && (GB.doors || []).find(q => q[3] === 1);
