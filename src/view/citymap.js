@@ -2724,6 +2724,23 @@ const LIFE = {capital: {crowd: 72, cats: 12, dogs: 9, hens: 0, porters: 16, cart
    view only: a third of the passers-by kept, half the porters; one being followed or speaking is always kept. THIN.n: those left
    out of the last frame (tools/townframe.cjs) */
 export const THIN = globalThis.__IQ_THIN = {force: null, n: 0};
+/* NEAR GRID (iq-m5-406): the town's buildings and its things in 3D (a great city has thousands) looked up by where
+   they stand instead of each one tested against the window every frame. Each is filed under the squares of the screen's
+   own axes (u = x - y across, v = x + y down) that its footprint reaches; the window asks only the squares it covers, and
+   every one found is still put to inWinRect itself, in the order of the list, so the same ones come out in the same order
+   (the buildings and things never move once the town is laid out). NEAR_GRID.on = false: every one tested as before;
+   __IQ_NEARCMP sets the two side by side (tools/townframe.cjs) */
+export const NEAR_GRID = globalThis.__IQ_NEARGRID = {on: true, G: 12, asked: 0, found: 0, all: 0};
+function nearGrid(list){ const G = NEAR_GRID.G, m = new Map(), q = new Uint32Array(list.length);
+  list.forEach((o, i) => { const u0 = Math.floor((o.x - (o.y + o.h))/G), u1 = Math.floor((o.x + o.w - o.y)/G), v0 = Math.floor((o.x + o.y)/G), v1 = Math.floor((o.x + o.w + o.y + o.h)/G);
+    for (let a = u0; a <= u1; a++) for (let b = v0; b <= v1; b++){ const k = a*100003 + b; let c = m.get(k); if (!c) m.set(k, c = []); c.push(i); } });
+  return {list, m, q, t: 0, G}; }
+/* the indices of the list's members the window (at pad) may reach, in the list's order; a superset of those inWinRect keeps */
+function nearIn(N, w, pad){ const G = N.G, p = pad || 0, out = [], t = ++N.t, q = N.q;
+  if (t === 0xffffffff){ q.fill(0); N.t = 1; }
+  const a0 = Math.floor((w.u - w.wu - p)/G), a1 = Math.floor((w.u + w.wu + p)/G), b0 = Math.floor((w.v - w.vt - p)/G), b1 = Math.floor((w.v + w.vb + p)/G);
+  for (let a = a0; a <= a1; a++) for (let b = b0; b <= b1; b++){ const c = N.m.get(a*100003 + b); if (c) for (const i of c) if (q[i] !== N.t){ q[i] = N.t; out.push(i); } }
+  out.sort((x, y) => x - y); NEAR_GRID.asked++; NEAR_GRID.found += out.length; NEAR_GRID.all += N.list.length; return out; }
 const thinOn = g => THIN.force != null ? !!THIN.force : !!(g && settingsOf(g).tcrowd && isPhone());
 const thinned = (w, T) => { const k = w.crowd ? +String(w.id).slice(2) : w.porter ? +String(w.id).slice(2) : NaN; if (!(k >= 0)) return false;
   if (w.id === T.followId || T.bubbles.some(b => b.id === w.id)) return false; return w.crowd ? k % 3 !== 0 : k % 2 === 1; };
@@ -2990,6 +3007,17 @@ export class CityMap {
   inWin(x, y, pad){ const w = this.win; if (!w) return true; const u = x - y, v = x + y, p = pad || 0; return Math.abs(u - w.u) <= w.wu + p && v - w.v >= -w.vt - p && v - w.v <= w.vb + p; }
   inWinRect(x, y, ww, hh, pad){ const w = this.win; if (!w) return true; const p = pad || 0, u0 = x - (y + hh), u1 = x + ww - y, v0 = x + y, v1 = x + ww + y + hh;
     return u1 >= w.u - w.wu - p && u0 <= w.u + w.wu + p && v1 >= w.v - w.vt - p && v0 <= w.v + w.vb + p; }
+  /* NEAR GRID's comparison (tools/townframe.cjs): for the window as it stands, the buildings and things the grid finds at
+     each pad against every one tested in turn (the same, in the same order), and no building away from the window left
+     shown shut or painted */
+  nearCmp(){ const w = this.win; if (!w) return {ok: false, why: 'no window'}; const all3 = this.all3 || [], out = {ok: true, bld: 0, things: 0, stale: 0};
+    for (const [list, pad] of [[this.closed, 2], [this.closed, 16], [all3, 2]]){ const N = list === this.closed ? this._ngB || nearGrid(list) : this._ng3 || nearGrid(list);
+      const a = nearIn(N, w, pad).filter(i => this.inWinRect(list[i].x, list[i].y, list[i].w, list[i].h, pad)), b = []; list.forEach((o, i) => { if (this.inWinRect(o.x, o.y, o.w, o.h, pad)) b.push(i); });
+      if (a.length !== b.length || a.some((v, k) => v !== b[k])){ out.ok = false; out.why = `pad ${pad}: ${a.length} found, ${b.length} in the window`; }
+      if (list === all3) out.things = b.length; else if (pad === 2) out.bld = b.length; }
+    for (const b of this.closed) if ((b.hidden || b.painted) && !this.inWinRect(b.x, b.y, b.w, b.h, 2)) out.stale++;
+    if (out.stale) { out.ok = false; out.why = (out.why ? out.why + '; ' : '') + out.stale + ' buildings away from the window left shut or painted'; }
+    out.all3 = all3.length; out.closed = this.closed.length; return out; }
   /* where a walker goes next, by the hour, the weather and who they are */
   /* a fair's juggler's three balls (the user, 12 Dec): a shower over the hands, each ball on its own beat, red, gold and
      blue, drawn just in front of the juggler in the depth order; only while juggling and not walking */
@@ -3392,7 +3420,8 @@ export class CityMap {
     const L = this.L, d = L.d; this.setWin();
     // the buildings near the camera, painted (nearest first) within a few milliseconds a frame, all at once when the city opens
     const t0 = performance.now(), budget = this.warm || this.ready ? 9 : 2500, near = [], ahead = []; this.skipped = false;      // (a city warmed behind its cover paints what is left a few ms a frame; skipped: something still waits)
-    for (const b of this.closed){ if (this.inWinRect(b.x, b.y, b.w, b.h, 2)) near.push(b); else if (this.inWinRect(b.x, b.y, b.w, b.h, 16)) ahead.push(b); }
+    const NG = NEAR_GRID.on && this.win, closedNear = NG ? nearIn(this._ngB && this._ngB.list === this.closed ? this._ngB : (this._ngB = nearGrid(this.closed)), this.win, 16).map(i => this.closed[i]) : this.closed;      // (NEAR GRID: only those the window may reach)
+    for (const b of closedNear){ if (this.inWinRect(b.x, b.y, b.w, b.h, 2)) near.push(b); else if (this.inWinRect(b.x, b.y, b.w, b.h, 16)) ahead.push(b); }
     const nearS = new Set(near);
     const dc = b => Math.abs(b.x + b.w/2 - this.cam[0]) + Math.abs(b.y + b.h/2 - this.cam[1]); near.sort((a, b) => dc(a) - dc(b));
     const buildings = [], burnt = this.scorched(g), burning = [];
@@ -3421,12 +3450,16 @@ export class CityMap {
       if (this._cartGen.next().done) this._cartGen = null; }
     this.warm = true;
     // a building shown shut hides its inside (its walls, furniture and lights are not drawn); it opens as it fades
-    for (const b of this.closed){ const shut = !!b.painted && isPainted(b._key || b.key) && b.openK <= 0 && nearS.has(b);      // (the key it was painted under: a season's or a burned look's own, iq-m5-127; under the plain key a faded building in front showed its inside)
+    /* (NEAR GRID: a building is shown shut or painted only while it is near, so those near now or last frame are all
+       that can change; the rest are left as they are, open and unpainted) */
+    const wasNear = this._nearS, shutOf = NG && wasNear ? [...nearS].concat([...wasNear].filter(b => !nearS.has(b))) : this.closed; this._nearS = nearS;
+    for (const b of shutOf){ const shut = !!b.painted && isPainted(b._key || b.key) && b.openK <= 0 && nearS.has(b);      // (the key it was painted under: a season's or a burned look's own, iq-m5-127; under the plain key a faded building in front showed its inside)
       if (shut !== b.hidden){ b.hidden = shut; for (let y = b.y; y < b.y + b.h; y++) d.hide.fill(shut ? 1 : 0, y*d.W + b.x, y*d.W + b.x + b.w); }
       if (!nearS.has(b)){ b.painted = false; b._B = null; } }      // (off the screen its painting is the cache's to keep or let go: held here, every building once seen stayed in memory, iq-m5-325)
     // the things drawn in 3D: fountains, carts, crosses, hedges, graves, furniture (shown only while its building is open)
     const all3 = this.all3 || (this.all3 = (L.objs || []).concat(L.r3 || [])); const floats = floating(d);      // (kept: a great city has thousands)
-    for (const o of all3){ if (o.low || o.in && o.in.hidden) continue; if (!this.inWinRect(o.x, o.y, o.w, o.h, 2)) continue;
+    const all3Near = NG ? nearIn(this._ng3 && this._ng3.list === all3 ? this._ng3 : (this._ng3 = nearGrid(all3)), this.win, 2).map(i => all3[i]) : all3;      // (NEAR GRID)
+    for (const o of all3Near){ if (o.low || o.in && o.in.hidden) continue; if (!this.inWinRect(o.x, o.y, o.w, o.h, 2)) continue;
       const cond = burnt && !burnt.renewed && burnt.objs.has(o) ? 'burned' : null, sea = !o.in ? o.season || season : null;
       const look = this.thingLook(o, season);      // (the season's; the Cinder Reach's things in its dark stone, iq-m5-085; a lamp put out by day, an oven cold at night: view/propart.js unlit, iq-m5-086)
       if (!artReady(o.type, o.v, cond, look) && performance.now() - t0 > budget + 3){ this.skipped = true; continue; }
