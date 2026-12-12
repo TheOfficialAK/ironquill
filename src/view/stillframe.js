@@ -21,6 +21,11 @@ export const STILL = globalThis.__IQ_STILLFRAME = {      /* (its own name: __IQ_
   n: {frames: 0, direct: 0, full: 0, part: 0, ops: 0, replayed: 0, dirty: 0, snaps: 0, bad: 0, rest: 0}};
 
 const IDS = new WeakMap(); let NEXT_ID = 1;
+/* a Path2D that tells the still frame what it holds (iq-m5-405): keyedPath() a new one, pathKey(p, ...numbers) the shape's
+   numbers mixed into its key, pathBox(p, x0, y0, x1, y1) its bounds grown; one so kept is patched only where it changed */
+export const keyedPath = () => { const p = new Path2D(); p.__k = 2166136261; p.__bb = [Infinity, Infinity, -Infinity, -Infinity]; return p; };
+export const pathKey = (p, ...v) => { let h = p.__k; for (const x of v) h = Math.imul(h ^ Math.round(x*64), 16777619) >>> 0; p.__k = h; };
+export const pathBox = (p, x0, y0, x1, y1) => { const b = p.__bb; if (x0 < b[0]) b[0] = x0; if (y0 < b[1]) b[1] = y0; if (x1 > b[2]) b[2] = x1; if (y1 > b[3]) b[3] = y1; };
 const idOf = o => { let v = IDS.get(o); if (!v){ v = NEXT_ID++; IDS.set(o, v); } return v; };
 let VER = 0;
 /* a canvas's contents' version: every call that paints into it, and every resize, moves it on */
@@ -122,8 +127,12 @@ class Recorder {
   fillRect(x, y, w, h){ this._paint('fillRect', [x, y, w, h], quad(this.st.t, x, y, w, h)); }
   clearRect(x, y, w, h){ this._paint('clearRect', [x, y, w, h], quad(this.st.t, x, y, w, h)); }
   strokeRect(x, y, w, h){ this._paint('strokeRect', [x, y, w, h], grow(quad(this.st.t, x, y, w, h), this._lw())); }
-  fill(a, b){ if (a && typeof a === 'object'){ this._paint('fill2', [b || 'nonzero'], null, null, null, a); return; } this._paint('fill', [a || 'nonzero'], this.pb && this.pb.slice(), null, null, null, true); }
-  stroke(a){ if (a && typeof a === 'object'){ this._paint('stroke2', [], null, null, null, a); return; } this._paint('stroke', [], this.pb && grow(this.pb.slice(), this._lw()), null, null, null, true); }
+  /* a Path2D drawn whole: by itself (never by what it holds), and over the whole view; unless whoever built it gave it
+     __k, a key of what it holds, and __bb, its bounds [x0, y0, x1, y1] where it was built (iq-m5-405: the puddles' paths,
+     made new each frame, laid the Quarter in the rain whole every frame, some 1,300 calls) */
+  _p2bb(p, stroke){ const b = p.__bb; if (!b) return null; const q = quad(this.st.t, b[0], b[1], b[2] - b[0], b[3] - b[1]); return stroke ? grow(q, this._lw()) : q; }
+  fill(a, b){ if (a && typeof a === 'object'){ this._paint('fill2', [b || 'nonzero'], this._p2bb(a), null, null, a); return; } this._paint('fill', [a || 'nonzero'], this.pb && this.pb.slice(), null, null, null, true); }
+  stroke(a){ if (a && typeof a === 'object'){ this._paint('stroke2', [], this._p2bb(a, true), null, null, a); return; } this._paint('stroke', [], this.pb && grow(this.pb.slice(), this._lw()), null, null, null, true); }
   fillText(s, x, y, mw){ this._paint('fillText', mw == null ? [String(s), x, y] : [String(s), x, y, mw], this._tb(String(s), x, y, mw)); }
   strokeText(s, x, y, mw){ this._paint('strokeText', mw == null ? [String(s), x, y] : [String(s), x, y, mw], grow(this._tb(String(s), x, y, mw), this._lw())); }
   putImageData(im, x, y, ...a){ this._paint('putImageData', [x, y, ...a], [x, y, x + im.width, y + im.height], ID6, null, null, false, im); }
@@ -141,7 +150,7 @@ class Recorder {
     // its key: what it is, with every setting in force, its path and its picture (and that picture's version)
     const a1 = A1, a2 = A2, sh = stHash(st); A1 = sh[0]; A2 = sh[1]; mixS(k); for (const v of a) mixV(v); if (usesPath){ mixI(this.ph[0]); mixI(this.ph[1]); }
     if (img){ mixS(imgKey(img)); if (img.getContext){ img.__rf = STILL.frame; let L = this.refs.get(img); if (!L) this.refs.set(img, L = []); L.push(op); } }
-    if (p2) mixI(idOf(p2) + 7e6); if (im) mixI(idOf(im) + 9e6);      // (a Path2D or a pixel buffer: by itself, never by what it holds)
+    if (p2){ if (p2.__k != null) mixS('P' + p2.__k); else mixI(idOf(p2) + 7e6); } if (im) mixI(idOf(im) + 9e6);      // (a Path2D or a pixel buffer: by itself, never by what it holds)
     if (STILL.debug) op.src = (new Error().stack.split('\n')[3] || '').replace(/^.*\/src\//, '').replace(/\)$/, '');      // (tools only: where it was drawn from)
     op.c1 = A1; op.c2 = A2; A1 = a1; A2 = a2; this.ops.push(op); }
   // a canvas drawn from this frame about to be painted over: what it held is kept for the entries that drew it

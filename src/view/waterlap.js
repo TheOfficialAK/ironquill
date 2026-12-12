@@ -15,6 +15,7 @@
    zoom moves it with the ground and nothing pops; with the system's reduce motion it stands still (a lap, no bob).
    Off with LAP.bank (the soft banks) and LAP.bob = 0 (the boats still). */
 import { waterEdges, bankLine } from './ground.js';
+import { keyedPath, pathKey, pathBox } from './stillframe.js';      // the foam's paths told apart by what they hold (iq-m5-405)
 
 export const LAP = {on: true, speed: .22, per: 2, alpha: .55, breathe: .9,
   bank: true, bankA: .85, bankSpeed: .95, bankK: .55, bob: .9, bobSpeed: 1.25};
@@ -69,14 +70,14 @@ export function lapLayer(d){
     if (stillWater()) now = 0;
     // (iq-m5-405: the foam's dashes gathered by their strength into a path each and filled once: two calls a dash was some
     //  1,700 calls a frame along Reedmarsh's waterside)
-    const FP = typeof Path2D !== 'undefined' ? new Map() : null, fp = a => { let p = FP.get(a); if (!p) FP.set(a, p = new Path2D()); return p; };
+    const FP = typeof Path2D !== 'undefined' ? new Map() : null, fp = a => { let p = FP.get(a); if (!p) FP.set(a, p = keyedPath()); return p; };      // (kept by what they hold, view/stillframe.js)
     for (const [c, r, side, h, kind] of E){
       const [x0, y0] = S(c, r); if (x0 < X0 - 32 || x0 > X1 + 32 || y0 < Y0 - 24 || y0 > Y1) continue;
       const k0 = hsh(c, r + side*7), pt = side === 0 ? t => S(c, r + t) : side === 1 ? t => S(c + t, r) : side === 2 ? t => S(c + 1, r + t) : t => S(c + t, r + 1);
       const breathe = Math.sin(now*1.7 + k0*6.3)*LAP.breathe, dy = h + (side < 2 ? 1 : 0) + Math.max(0, breathe);
       for (let j = 0; j < LAP.per; j++){ const t = frac(now*LAP.speed*(kind === 1 ? 1.2 : 1) + j/LAP.per + k0), a = LAP.alpha*Math.sin(Math.PI*t)*(side < 2 ? 1 : .7);
         if (a < .06) continue; const [x, y] = pt(t), X = Math.round(x), Y = Math.round(y + dy);
-        if (FP){ const p = fp(a.toFixed(2)); p.rect(X - 1, Y, 3, 1); if (side === 0 || side === 2) p.rect(X - 3, Y + 1, 2, 1); else p.rect(X + 2, Y + 1, 2, 1); continue; }
+        if (FP){ const p = fp(a.toFixed(2)), o = side === 0 || side === 2 ? -3 : 2; p.rect(X - 1, Y, 3, 1); p.rect(X + o, Y + 1, 2, 1); pathKey(p, X, Y, o); pathBox(p, X - 3, Y, X + 4, Y + 2); continue; }
         g.fillStyle = FOAM + a.toFixed(2) + ')'; g.fillRect(X - 1, Y, 3, 1); if (side === 0 || side === 2) g.fillRect(X - 3, Y + 1, 2, 1); else g.fillRect(X + 2, Y + 1, 2, 1); } }
     if (FP) for (const [a, p] of FP){ g.fillStyle = FOAM + a + ')'; g.fill(p); }
     // the mooring lines: from the bow down towards the water and up to what holds it, and their shadow on the water
