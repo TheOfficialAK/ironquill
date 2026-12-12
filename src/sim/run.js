@@ -2445,7 +2445,7 @@ function heroAct(run, h, foesNear){
     if (!blowGo(run, h, tgt, rg, !c.proj, c.rate)) return true;      // the blow winds up first (sim/blows.js)
     const pc = B.pace || 1, kiting = B.kite && foesNear.some(f => f.alive && f.kind !== 'cage' && dist(f, h) < KITE.near + 1);      // a base's pace: quicker blows, each smaller (iq-m5-158, sim/bases.js)
     h.cd = c.rate * pc * (.9 + run.r()*.2) / (1 + stat(h, 'aspd') + buffV(run, h, 'aspd') + (has(h, 'endless') ? .15 : 0) + (kiting ? B.kite : 0));
-    if (h.over){ h.cd -= h.over/bR; h.over = 0; }      // (sim/blows.js: the tick the strike came late)
+    if (h.lateBy){ h.cd -= h.lateBy/bR; h.lateBy = 0; }      // (sim/blows.js: the tick the strike came late)
     let dmg = roll(run, c.dmg) * h.mult * pc;
     if (B.behind && tgt.target && tgt.target !== h) dmg *= 1 + B.behind;      // a long knife from behind
     if (B.lts && tgt.lt) dmg *= 1 + B.lts;      // a war axe on a lieutenant

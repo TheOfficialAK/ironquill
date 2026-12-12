@@ -21,6 +21,8 @@ export const BLOW = {
   guardT: .3,      // how long the shield stays up after the strike was due
   side: {rogue: .2, ranger: .14, bard: .1, mage: .08, warlock: .08, cleric: .06, skirmisher: .14},      // the chance a light fighter steps aside
   step: .45,       // how far a sidestep carries it
+  keep: .6,       // a wind-up let go of for less than this (a step to keep in reach, a shove) goes on where it was, at the same target; it had started over, and a fighter at the edge of its reach drew back for ever without striking
+  commit: .15,     // a fighter this close to its own strike is committed to it and can't step aside (before, anyone drawing back at all stood and took it, and with blows wound up most of the time a light fighter all but never stepped aside)
   missK: .7,       // a blow that met nothing: the next comes round this share of the usual time sooner
   overMax: .1,     // the most of a late strike carried into the next blow's time
   gapMin: 1.9,     // a foe's blows never come round quicker than this many seconds; a quick biter bites harder for it (its damage kept)
@@ -90,16 +92,16 @@ function sidestep(run, t, a, ok){
    reach: the blow's reach; melee: a blow in hand, which a light fighter can step aside from; ok(x, y): ground it may step to. */
 export function blowReady(run, a, t, o = {}){
   const W = a.wu;
-  if (!W || run.t - W.last > .12){      // a new wind-up (one broken off, its fighter moved away or turned to other work, starts over)
+  if (!W || run.t - W.last > (W.id === t.id ? BLOW.keep : .12)){      // a new wind-up (one broken off, its fighter moved away or turned to other work, starts over; a moment's step at the same target keeps it)
     const d = (a.cd || 0) > 0 ? a.cd*blowRate(run) : windOf(a, o.melee !== false)*(.9 + run.r()*.2);      // (begun ahead of the cooldown's end: it strikes as the cooldown runs out)
     a.wu = {t: run.t, at: run.t + d, last: run.t, id: t.id}; a.anim.wind = d; seen(run, a, t, d); run.events.push({type: 'windup', id: a.id, tid: t.id, d});
     return false;
   }
   W.last = run.t; if (W.id !== t.id){ W.id = t.id; seen(run, a, t, Math.max(.05, W.at - run.t)); }      // turned on another mid-swing: the blow goes on at it
   if (run.t < W.at - 1e-9) return false;
-  a.wu = null; a.anim.wind = 0; a.over = Math.min(BLOW.overMax, run.t - W.at);      // (the part of a tick the strike came late: the next blow comes round that much sooner)
+  a.wu = null; a.anim.wind = 0; a.lateBy = Math.min(BLOW.overMax, run.t - W.at);      // (the part of a tick the strike came late: the next blow comes round that much sooner; its own name, since a body's over is its size past the cap, sim/bodies.js)
   if (o.reach != null && Math.hypot(t.x - a.x, t.y - a.y) > o.reach + BLOW.reach){ run.events.push({type: 'whiff', id: a.id}); a.anim.atk = .3; return 'miss'; }
-  if (o.melee !== false && !(t.wu && t.wu.at > run.t)){ const s = sideOf(t); if (s && run.r() < s){ a.anim.atk = .3; sidestep(run, t, a, o.ok); return 'miss'; } }
+  if (o.melee !== false && !(t.wu && t.wu.at > run.t && t.wu.at - run.t < BLOW.commit)){ const s = sideOf(t); if (s && run.r() < s){ a.anim.atk = .3; sidestep(run, t, a, o.ok); return 'miss'; } }
   return true;
 }
 /* in hurt(): a raised shield takes most of a blow in hand or an arrow; true when it did */
