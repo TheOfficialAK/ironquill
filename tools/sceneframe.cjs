@@ -34,7 +34,7 @@ const HOOK = () => { const D = globalThis.__DF = {calls: 0, cv: 0, prof: null, c
   const P = CanvasRenderingContext2D.prototype;
   for (const k of ['drawImage', 'fillRect', 'fill', 'stroke', 'fillText', 'putImageData', 'clearRect', 'strokeRect']){ const f = P[k]; if (typeof f !== 'function') continue;
     P[k] = function(...a){ D.calls++; if (D.part) D.parts[D.part] = (D.parts[D.part] || 0) + 1;
-      if (D.prof && ++D.k % D.every === 0){ const L = who(3); const key = L[0] || '?', key2 = L.slice(0, 2).join(' < '); D.prof.a[key] = (D.prof.a[key] || 0) + D.every; D.prof.b[key2] = (D.prof.b[key2] || 0) + D.every; D.prof.k[k] = (D.prof.k[k] || 0) + D.every; }
+      if (D.prof && ++D.k % D.every === 0){ const L = who(3); const key = L[0] || '?', key2 = L.slice(0, 2).join(' < '), kl = who(1, true)[0] || '?'; D.prof.l[kl] = (D.prof.l[kl] || 0) + D.every; D.prof.a[key] = (D.prof.a[key] || 0) + D.every; D.prof.b[key2] = (D.prof.b[key2] || 0) + D.every; D.prof.k[k] = (D.prof.k[k] || 0) + D.every; }
       return f.apply(this, a); }; } };
 /* each scene's set-up, run in the page (q is window.__iq, wait(ms) waits): it returns a line about what was set up, or null */
 const SETUP = {
@@ -107,8 +107,8 @@ const SETUP = {
     requestAnimationFrame(tick); }), secs);
   const work = secs => p.evaluate(secs => new Promise(res => { const M = globalThis.__IQ_FM; const S = window.__iq.guild.settings = Object.assign({}, window.__iq.guild.settings || {}, {meter: true});
     setTimeout(() => { const ms = M.ms.slice().sort((a, b) => a - b); S.meter = false; res(ms.length ? +ms[ms.length >> 1].toFixed(1) : null); }, secs*1000); }), secs);
-  const prof = async secs => { await p.evaluate(() => { globalThis.__DF.prof = {a: {}, b: {}, k: {}, cv: {}}; }); await p.waitForTimeout(secs*1000);
-    return p.evaluate(() => { const P = globalThis.__DF.prof; globalThis.__DF.prof = null; const top = (O, n) => Object.entries(O).sort((a, b) => b[1] - a[1]).slice(0, n); return {a: top(P.a, 18), k: top(P.k, 6), cv: top(P.cv, 6)}; }); };
+  const prof = async secs => { await p.evaluate(() => { globalThis.__DF.prof = {a: {}, b: {}, k: {}, cv: {}, l: {}}; }); await p.waitForTimeout(secs*1000);
+    return p.evaluate(() => { const P = globalThis.__DF.prof; globalThis.__DF.prof = null; const top = (O, n) => Object.entries(O).sort((a, b) => b[1] - a[1]).slice(0, n); return {a: top(P.a, 18), k: top(P.k, 6), cv: top(P.cv, 6), l: top(P.l, 26)}; }); };
   const cvRate = async secs => { const a = await p.evaluate(() => { const D = globalThis.__DF; D.cvw = {}; return D.cv; }); await p.waitForTimeout(secs*1000);
     const [b2, top] = await p.evaluate(() => { const D = globalThis.__DF, W = D.cvw; D.cvw = null; return [D.cv, Object.entries(W).sort((x, y) => y[1] - x[1]).slice(0, 5)]; });
     return {rate: +((b2 - a)/secs).toFixed(1), top}; };
@@ -128,7 +128,7 @@ const SETUP = {
     if (wk != null && wk > MAX_WORK){ bad++; console.log(`   the frame's work too long: ${wk} ms`); }
     if (CV.rate > MAX_CV){ bad++; console.log(`   too many canvases made: ${CV.rate} a second, by ${CV.top.map(([k, n]) => k + ' ' + n).join(' | ')}`); }
     if (PROFILE && CV.top.length) console.log('   canvases made in the 3 s: ' + CV.top.map(([k, n]) => k + ' ' + n).join(' | '));
-    if (PROFILE){ const P = await prof(2); console.log('   by caller: ' + P.a.map(([k, n]) => `${k} ${n}`).join(' | ')); console.log('   by call: ' + P.k.map(([k, n]) => `${k} ${n}`).join(' | ')); console.log('   canvases made by: ' + P.cv.map(([k, n]) => `${k} ${n}`).join(' | ')); }
+    if (PROFILE){ const P = await prof(2); console.log('   by caller: ' + P.a.map(([k, n]) => `${k} ${n}`).join(' | ')); console.log('   by line: ' + P.l.map(([k, n]) => `${k} ${n}`).join(' | ')); console.log('   by call: ' + P.k.map(([k, n]) => `${k} ${n}`).join(' | ')); console.log('   canvases made by: ' + P.cv.map(([k, n]) => `${k} ${n}`).join(' | ')); }
     // a hero's page settled over it (the arena's bout is watched only while no sheet is open: it has none)
     if (kind !== 'arena'){
       // the hero's page in a dungeon; elsewhere the first full-screen sheet among a hero's page, the Company and the guild
@@ -140,6 +140,7 @@ const SETUP = {
         if (!opened) continue; ok = true; which = pick; await p.waitForTimeout(1500); cov = await p.evaluate(() => window.__iq.hud.coversScene ? window.__iq.hud.coversScene() : null);
         if (cov !== false) break; await p.evaluate(() => { window.__iq.hud.modal = window.__dfPrev || null; }); await p.waitForTimeout(300); }
       const FH = await frames(2); row.sheet = FH.calls; row.sheetScene = FH.world;
+      if (PROFILE && ok){ const P = await prof(1); console.log('   sheet by line: ' + P.l.map(([k, n]) => `${k} ${n}`).join(' | ')); }
       console.log(`${''.padEnd(19)} the ${which || 'no'} sheet open${ok ? '' : ' (did not open)'}${cov === false ? ' (none of them covers the screen here)' : ''}: ${FH.calls} drawing calls a frame (scene ${FH.world}, at most ${MAX_SHEET_WORLD}; interface ${FH.hud}); full speed p50 ${FH.p50} ms`);
       if (cov !== false && FH.world > MAX_SHEET_WORLD){ bad++; console.log(`   the scene drawn under a full-screen sheet: ${FH.world} calls a frame`); }
       await p.evaluate(() => { window.__iq.hud.modal = window.__dfPrev || null; window.__dfPrev = undefined; }); await p.waitForTimeout(900);
