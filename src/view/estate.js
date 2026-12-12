@@ -15,7 +15,7 @@ import { isSolid, faced } from '../world/catalogue.js';
 export const ESTATE = {
   ruinWeeds: [.2, .14, .08, .05, .04, .03, .03],      // the share of a roofless foundation's free floor overgrown, by rank (F to S)
   wildflowers: [.008, .02, .03, .04, .045, .05, .05],      // the lawns' wildflowers by rank (none in winter)
-  hedgeRun: 4, hedgeGap: 3,      // hedges down a lane: runs of four, a gap of three (the ways across)
+  hedgeRun: [3, 7], hedgeGap: [2, 4],      // hedges down a lane: runs of three to seven, gaps of two to four (the ways across), each its own by the lane (12 Dec)
   meadowRocks: 34};
 
 /* x: the HallMap; o: {d, W, R, L, c, rk, put, held, inB, keep, used, hv, zx, objs} */
@@ -43,10 +43,15 @@ export function dressEstate(x, o){
     const t = hv(k, 3, 74); tryPut(t < .4 ? 'stonepile' : t < .7 ? 'f_log' : 'f_stump', xx, yy, k % 4); }
   // ---- kept grounds: hedges down the lanes (runs with gaps to cross by), once the lanes are cleared
   if (rk >= 2 && c >= 2) for (const [x0, y0, w, h] of LANES.map(qmx(d).r)){ const horiz = w >= h, len = horiz ? w : h; if (len < 14) continue;
-    for (const side of [0, 1]) for (let k = 2; k < len - 2; k++){ if ((k + side*2) % (ESTATE.hedgeRun + ESTATE.hedgeGap) >= ESTATE.hedgeRun) continue;
-      const xx = horiz ? x0 + k : side ? x0 + w : x0 - 1, yy = horiz ? (side ? y0 + h : y0 - 1) : y0 + k;
-      if (inB(xx, yy) || inB(xx + (horiz ? 0 : side ? 1 : -1), yy + (horiz ? (side ? 1 : -1) : 0))) continue;      // never against a wall (its door)
-      tryPut(rk >= 5 ? 'hedgetall' : 'hedge', xx, yy, (horiz ? 0 : 4) | Math.floor(hv(xx, yy, 79)*4)); } }      // (a look of its own by the cell, never the same clump twice running, 12 Dec)
+    for (const side of [0, 1]){ const runs = [];      /* (each run its own length and each gap its own, by the lane and side: the rows of four with gaps of three read as one piece copied down the lane, 12 Dec) */
+      for (let k = 2 + Math.floor(hv(x0 + side, y0, 80)*3), j = 0; k < len - 2; j++){ const rl = ESTATE.hedgeRun[0] + Math.floor(hv(x0 + j, y0 + side*7, 81)*(ESTATE.hedgeRun[1] - ESTATE.hedgeRun[0] + 1)); runs.push([k, Math.min(len - 3, k + rl - 1)]);
+        k += rl + ESTATE.hedgeGap[0] + Math.floor(hv(x0 + side*5, y0 + j, 82)*(ESTATE.hedgeGap[1] - ESTATE.hedgeGap[0] + 1)); }
+      for (const [a, b] of runs) for (let k = a; k <= b; k++){
+        const xx = horiz ? x0 + k : side ? x0 + w : x0 - 1, yy = horiz ? (side ? y0 + h : y0 - 1) : y0 + k;
+        if (inB(xx, yy) || inB(xx + (horiz ? 0 : side ? 1 : -1), yy + (horiz ? (side ? 1 : -1) : 0))) continue;      // never against a wall (its door)
+        /* a run's two ends a rounded bush, never the hedge's clipped face (the user, 11 Dec: nothing straight cut), on runs of three or more */
+        if ((k === a || k === b) && b - a >= 2){ if (free(xx, yy)) soft(hv(xx, yy, 83) < .3 && !winter ? 'f_bush_flower' : 'f_bush', xx, yy); continue; }
+        tryPut(rk >= 5 ? 'hedgetall' : 'hedge', xx, yy, (horiz ? 0 : 4) | Math.floor(hv(xx, yy, 79)*4)); } } }      // (a look of its own by the cell, never the same clump twice running, 12 Dec)
   // ---- the great hall's forecourt (R10b, option A, view only): from the restored hall (condition II), a low wall either side
   // of the open ground before its south door, a lamp on each wall's end; the court open to the square, nothing in the way
   { const GB = (L.bld || []).find(B => B.id === 'great' && B.state === 'built'), dr = GB && (GB.doors || []).find(q => q[3] === 1);

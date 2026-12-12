@@ -1727,7 +1727,7 @@ export class HallMap {
     this.bubbles = this.bubbles.filter(q => q.id !== a.id && q.id !== b.id); this.bubbles.push({id: a.id, text: t0, t: 0}, {id: b.id, text: t1, t: -(1.4 + t0.length*.035)});
     const f = (b.x - a.x - (b.y - a.y)) > 0 ? 1 : -1; if (!a.seated) a.facing = f; if (!b.seated) b.facing = -f; return true; }      /* (one in a chair keeps facing the way it faces) */
   /* everyone of the Quarter named, nearest the camera first: for NEXT PERSON */
-  namedPeople(){ const c = this.cam || [0, 0]; return [...this.walkers.values()].filter(w => w.staff && !w.upstairs && !this.inside(w)).sort((a, b) => Math.hypot(a.x - c[0], a.y - c[1]) - Math.hypot(b.x - c[0], b.y - c[1])); }
+  namedPeople(){ const c = this.cam || [0, 0]; return [...this.walkers.values()].filter(w => w.staff && !w.staff.bowman && !w.upstairs && !this.inside(w)).sort((a, b) => Math.hypot(a.x - c[0], a.y - c[1]) - Math.hypot(b.x - c[0], b.y - c[1])); }
   /* the stand-in run the world view draws */
   view(focus){
     const L = this.L, heroes = [...this.walkers.values()].filter(w => !w.upstairs && !this.inside(w)), d = L.d, co = new Set(((this.g && this.g.company) || {}).members || []);
