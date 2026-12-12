@@ -758,7 +758,7 @@ function layout(){
   // (start-screen-401, the user, 12 Dec: the frame meter covered the header) while the FRAME METER is on it has a row of its
   // own above everything the interface lays out: every screen starts METER_ROW lower, the plate in the row (never in the
   // safe area or the top fade above it)
-  dev.meter = guild && settingsOf(guild).meter ? METER_ROW : 0; safeTop += dev.meter;
+  dev.meter = guild && settingsOf(guild).meter ? METER_ROW : 0; safeTop += dev.meter; hud.meterFoot = dev.meter ? safeTop : 0;      // (a tap area that grows up toward the screen's edge stops at the meter's row: view/header.js)
   hud.bottom = Math.ceil(insetBottom * dpr / us);
   START.laid = {W, H, us, dpr, safeTop: startTop, bottom: hud.bottom, at: dev.at};      // what src/boot.js draws the start page at until the game takes it over (start-screen-401)
   wg.imageSmoothingEnabled = false; ug.imageSmoothingEnabled = false;
