@@ -14,6 +14,8 @@ export async function statics(){
   const SP = read('src/view/startpage.js'), HD = read('src/view/header.js');
   if (!/START\.looking > 0 && \(S\.wait = /.test(SP)) out.push(F('error', 'ui', 'The start page no longer waits for the backdrop it kept before its first frame: a launch shows the plain sky, then the scene crossfades in.', 'src/view/startpage.js'));
   if (!/hud\.meterFoot = dev\.meter \? safeTop : 0/.test(M) || !/PY = Math\.max\(h\.meterFoot \|\| 0/.test(HD)) out.push(F('error', 'ui', 'The place name\'s tap area reaches up into the frame meter\'s row again.', 'src/view/header.js'));
+  const SWs = read('sw.js');
+  if (!/const START_CACHE = 'iq-start'/.test(SWs) || !/k !== START_CACHE/.test(SWs) || !/async function loadNewest/.test(SP)) out.push(F('error', 'ui', 'The start page\'s kept backdrops no longer outlive a new build (sw.js START_CACHE), or the last look is no longer shown while the new build\'s is made (loadNewest): the first launch after every update shows the plain sky.', 'sw.js'));
   if (!out.length) out.push(F('info', 'ui', 'The start page draws at the size the game laid; the frame meter has its own row.', 'src/boot.js'));
   return out; }
 export async function tools(){

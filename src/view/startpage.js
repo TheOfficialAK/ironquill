@@ -53,8 +53,13 @@ export function startInfo(info){
   const P = START.pend = {key, want, info, G: null}; START.looking = (START.looking || 0) + 1; const L0 = {key, t: performance.now()}, gen = START.gen; (START.looks = START.looks || []).push(L0);
   // (start-screen-401) a kept backdrop found after the game asked for another (the save moved on while it was read) still
   // takes the stage when nothing else has, and the new one crossfades in once built: never the plain sky in between
-  loadCached(key, want).then(c => { START.looking--; L0.hit = !!c; if (c) (START.kept = START.kept || {})[key] = 1; L0.ms = Math.round(performance.now() - L0.t);
-    if (c && (START.pend === P || (!START.sc && START.gen === gen))){ if (START.pend === P) START.pend = null; place(MAKERS[want](info, c), key); } else if (!c && START.pend === P) P.G = BUILDERS[want](info); });
+  // (start-screen-403) none kept for this build and this look (a new build, or the guild's look moved on): the last look this
+  // scene was kept at takes the stage at once, and this one crossfades in when built
+  loadCached(key, want).then(async c => { L0.hit = !!c; if (c) (START.kept = START.kept || {})[key] = 1;
+    const old = !c && !START.sc && START.gen === gen ? await loadNewest(key, want) : null; START.looking--; L0.ms = Math.round(performance.now() - L0.t); L0.old = !!old;
+    if (c && (START.pend === P || (!START.sc && START.gen === gen))){ if (START.pend === P) START.pend = null; place(MAKERS[want](info, c), key); return; }
+    if (!c && START.pend === P) P.G = BUILDERS[want](info);
+    if (old && !START.sc && START.gen === gen) try { place(MAKERS[want](info, old), key + '|last'); } catch (e) {} });      // (a look kept by an older build that this one can't lay: the plain sky, as before)
 }
 /* the built scene takes the stage: crossfading from the one before (or the plain sky drawn while it was built) */
 function place(sc, key){ sc.key = key; sc.live = sc.live.bind(sc); sc.canv = sc.layers.map(L => L.live ? canvasOf(SW, SH) : null);
@@ -63,10 +68,16 @@ function buildStep(){ const P = START.pend; if (!P || !P.G) return; const t0 = p
   while (performance.now() - t0 < START_TUNE.budget){ const r = P.G.next(); if (r.done){ START.pend = null; place(r.value, P.key); saveCached(P.key, P.want, r.value.parts); return; } } }
 /* the cache of the built dawn: its five layers as pictures and the places of its live bits, by the version and the save's look */
 const CACHE = 'iq-start', ckey = key => encodeURIComponent((globalThis.APP_VERSION || '') + '|' + key), curl = (key, id, n) => `./__start/${id}/${ckey(key)}/${n}`;
-async function loadCached(key, id){
-  try { if (!globalThis.caches || !globalThis.createImageBitmap) return null; const C = await caches.open(CACHE), m = await C.match(curl(key, id, 'data.json')); if (!m) return null;
+async function loadCached(key, id){ try { if (!globalThis.caches || !globalThis.createImageBitmap) return null; return await loadAt(await caches.open(CACHE), n => curl(key, id, n), id); } catch (e) { return null; } }
+/* the last look of a scene kept by any build (start-screen-403): shown while this build's is made, which then crossfades in */
+async function loadNewest(key, id){
+  try { if (!globalThis.caches || !globalThis.createImageBitmap) return null; const C = await caches.open(CACHE), mark = `/__start/${id}/`;
+    const q = (await C.keys()).filter(r => r.url.includes(mark) && r.url.endsWith('/data.json') && !r.url.includes(ckey(key))).pop(); if (!q) return null;
+    const base = q.url.slice(0, -'data.json'.length); return await loadAt(C, n => base + n, id); } catch (e) { return null; } }
+async function loadAt(C, at, id){
+  try { const m = await C.match(at('data.json')); if (!m) return null;
     const data = await m.json(), L = {};
-    const got = await Promise.all(SCENE_KINDS[id].layers.map(async n => { const r = await C.match(curl(key, id, n + '.png')); return r ? [n, await createImageBitmap(await r.blob())] : null; }));      // (the layers decoded together, start-screen-401)
+    const got = await Promise.all(SCENE_KINDS[id].layers.map(async n => { const r = await C.match(at(n + '.png')); return r ? [n, await createImageBitmap(await r.blob())] : null; }));      // (the layers decoded together, start-screen-401)
     for (const q of got){ if (!q) return null; const cv = canvasOf(SW, SH); cv.getContext('2d').drawImage(q[1], 0, 0); L[q[0]] = cv; }
     return {L, data}; } catch (e) { return null; } }
 async function saveCached(key, id, parts){

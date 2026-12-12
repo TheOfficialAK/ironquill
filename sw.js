@@ -6,11 +6,14 @@ const SHELL = ['./', 'src/sim/blows.js', 'src/view/tourneyart.js', 'src/sim/town
 // may also ask a waiting worker to take over at once; the activation below clears every older build's cache)
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll([...new Set(SHELL)].map(u => new Request(u, {cache: 'reload'})))).then(() => self.skipWaiting())); });
 self.addEventListener('message', e => { if (e.data && e.data.type === 'skipWaiting') self.skipWaiting(); });
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION && k !== SDK_CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION && k !== SDK_CACHE && k !== START_CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 // (13 Nov, the user: the save light red after the app came back: the cloud's code, fetched from Google's servers at every
 // start, failed while an iPhone's connection was still waking, and the cloud gave up; its files, fixed by their version in
 // the address, are kept on the device in a cache of their own that survives new builds)
 const SDK_CACHE = 'iq-sdk-11.0.2';
+// (start-screen-403: the start page's backdrops, kept by src/view/startpage.js, outlive a new build, so the first launch after an
+// update opens on the last look while the new build's is made, never the plain sky; that page keeps only the latest look of each)
+const START_CACHE = 'iq-start';
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method === 'GET' && u.origin === 'https://www.gstatic.com' && u.pathname.startsWith('/firebasejs/')){
