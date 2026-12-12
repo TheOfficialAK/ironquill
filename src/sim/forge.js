@@ -375,6 +375,24 @@ export function stewardForge(g){
       if (!whyNot(g, kind, c.it, c.n)){ order(g, kind, c.it, {who: c.n, by: 'steward'}); break; } } }
 }
 
+/* the forward camp's travelling smith (sim/camps.js, the user, 12 Dec: "it should matter and not just for fun"): once a day
+   while the Company rests at the camp he tempers one of its worn pieces, the best piece first, as the hall's forge does
+   (+5%, a temper's usual gold and salvage, three tempers a piece at most, never past what its wearer can use). He needs no
+   forge at the hall: it is his own anvil. The Purse rules him as it rules the Steward at the forge (Save: nothing unless
+   the Charter keeps the forge going), within the forge's week and never below the reserve. Returns {who, name, power} or null */
+export function campTemper(g, names){
+  const save = ((g.charter || {}).purse || 'Arm') === 'Save'; if (save && !saveForgeOn(g)) return null;
+  const reserve = Math.max(200, RESERVE(g)), cands = [];
+  for (const n of names || []){ const h = g.heroes[n]; if (!h) continue; for (const s of SLOTS){ const it = (h.gear || {})[s]; if (it && it.power && it.rar !== 'com') cands.push({n, h, it, v: score(it, h.cls)}); } }
+  cands.sort((a, b) => b.v - a.v || (a.n < b.n ? -1 : a.n > b.n ? 1 : 0));
+  for (const c of cands){ const it = c.it; if ((it.temper || 0) >= 3 || queued(g, it)) continue;
+    const up = Math.round(it.power*1.05), cap = capFor(g, it, c.n); if (up > cap) continue;
+    const cost = costOf(g, 'temper', it); if (!canPay(g, cost) || g.gold - cost.gold < reserve || !forgeMay(g, cost.gold)) continue;
+    pay(g, cost); it.power = up; it.temper = (it.temper || 0) + 1; spentOn(g, 'work', cost.gold, `the camp's smith tempering ${c.n.split(' ')[0]}'s ${it.name}`);
+    return {who: c.n.split(' ')[0], name: it.name, power: it.power}; }
+  return null;
+}
+
 /* gems the party carried home */
 export function addGems(g, list){ const F = fixForge(g); for (const q of list || []) g.gems.push(Object.assign({id: 'g' + (F.n++)}, q)); }
 

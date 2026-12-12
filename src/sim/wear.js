@@ -26,7 +26,7 @@
    hour (from sim/camps.js basesHour) and at every contract's end; deterministic, no dice. */
 import { DAY, HOUR, siteById } from './realm.js';
 import { placeById, PLACES } from './world.js';
-import { isCamp, campRepair, theCamp } from './camps.js';
+import { isCamp, campRepair, theCamp, campGave } from './camps.js';
 import { tierOf, smithSpeed, masters } from './forge.js';
 import { awayNames, pathBetween, legHours, placeName } from './company.js';
 import { worksServices } from './works.js';
@@ -71,8 +71,8 @@ export function mendSpot(g, n){
 function reckon(g, n, h){
   const W = h.worn; if (!W) return; const now = g.clock || 0;
   W.left = Math.max(0, W.left - Math.max(0, now - (W.at || now))/HOUR*(W.rate || RATE.field)); W.at = now;
-  if (W.left <= 1e-6){ delete h.worn; return; }
-  W.rate = mendSpot(g, n).rate;
+  if (W.left <= 1e-6){ if (W.k === 'camp') campGave(g, 'fixed'); delete h.worn; return; }      // (mended by the forward camp's smith: counted on the camp, 12 Dec)
+  { const sp = mendSpot(g, n); W.rate = sp.rate; if (sp.k === 'camp') W.k = 'camp'; else delete W.k; }
 }
 /* a contract has ended (sim/guild.js settle): the party's gear takes its wear */
 /* road-hardened (iq-m5-170, a fight affix of boots and gloves): the share by which a hero's gear wears slower, capped */

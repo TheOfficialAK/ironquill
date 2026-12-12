@@ -19,7 +19,7 @@ import { MATERIALS } from './items.js';
 import { guardWage } from './vault.js';
 import { the } from './words.js';
 import { books, page, spend, addInto, period } from './ledger.js';
-import { campRepair } from './camps.js';
+import { campRepair, campGave } from './camps.js';
 import { stewardCourier } from './couriers.js';
 import { pendingRecruits } from './services.js';
 import { placeName } from './company.js';
@@ -102,6 +102,7 @@ export function stewardSettle(g, run){
   if (run.squadName) return;
   let cost = 0;
   for (const h of run.heroes || []) for (const it of Object.values(h.gear || {})) if (it && it.power) cost += it.power * STEWARD_TUNE.repair * (h.downed ? 2 : 1);
+  { const k = campRepair(g, run); if (k < 1) campGave(g, 'saved', Math.round(cost*armouryBill(g)*(1 - k))); }      // what the forward camp's smith saved on it (12 Dec)
   cost = Math.min(Math.round(cost*campRepair(g, run)*armouryBill(g)), Math.max(0, g.gold)); if (cost > 0){ spend(g, cost, 'repairs'); b.repairs += cost; }      // (armouryBill: the Armoury's racks keep spare gear in order, iq-m5-073)
 }
 

@@ -22,6 +22,7 @@ import { rng, hashSeed } from './rng.js';
 import { hasTrait } from './people.js';
 import { DAY, HOUR, dayNo } from './realm.js';
 import { heroWhere } from './company.js';
+import { chapterOpen } from './chapter.js';
 import { wingOn } from './wings.js';
 import { chapelTier } from './hall.js';
 
@@ -230,6 +231,9 @@ export function stressHour(g){
   if (!g || !g.heroes) return; const H = STRESS.hour, rooms = g.rooms || {}, bath = wingOn(g, 'bathhouse');
   const co = new Set((g.company && g.company.members) || []), bard = Object.entries(g.heroes).some(([n, h]) => co.has(n) && h.cls === 'bard');
   const cn = g.realm && g.realm.cn, day = dayNo(g);
+  const FCamp = g.realm && g.realm.camp && !g.realm.camp.packed && g.realm.camp.gave ? g.realm.camp : null, FT = g.realm && g.realm.trip;      // the forward camp, with the Company resting at it (sim/camps.js)
+  const FC = FCamp && FT && FT.phase === 'home' && FT.place === FCamp.id ? new Set([...(FT.party || []), ...(FT.carry || [])]) : null;
+  const CH = FT && FT.phase === 'home' && FT.place && chapterOpen(g, FT.place) ? new Set([...(FT.party || []), ...(FT.carry || [])]) : null;      // (sim/chapter.js)
   for (const [n, h] of Object.entries(g.heroes)){ fixStress(h);
     if (h.earned.fear && day - (h.earned.fear.day || day) >= STRESS.fear.days){ loseFear(g, n, h, 'time'); }
     if (h.stress <= 0) continue;
@@ -238,9 +242,10 @@ export function stressHour(g){
     else if (/CONTRACT/.test(w)) continue;      // in the dungeon: the contract carries it
     else if (/CAMP/.test(w)) d = cn && cn.party && cn.party.includes(n) && cn.restless ? H.campRough : H.camp;
     else if (/HEALERS/.test(w)) d = H.healers;
-    else if (/\bIN |WAITING/.test(w)) d = H.town;
+    else if (/\bIN |WAITING/.test(w)) d = CH && CH.has(n) ? H.hall : H.town;      // the guild's own chapter house rests the Company as the hall does (12 Dec: it was the town's rate)
     else d = H.road;
     if (co.has(n) && bard && h.cls !== 'bard') d *= 1 + STRESS.bard;
+    if (FC && FC.has(n) && h.stress > .01) (FCamp.gave.eased || (FCamp.gave.eased = [])).includes(n) || FCamp.gave.eased.push(n);      // the forward camp let it out (12 Dec: shown on its card)
     h.stress = Math.round(Math.max(0, h.stress - d)*1000)/1000; }
   // a fear tended at the hall's chapel: a day at home with a chapel counts as a little care
   if ((rooms.chapel || 0) > 0 && Math.floor((g.clock || 0)/HOUR) % 24 === 0) for (const [n, h] of Object.entries(g.heroes)) if (h.earned && h.earned.fear && !heroWhere(g, n)) fearCare(g, n, .5);
