@@ -214,6 +214,7 @@ export const skyState = () => sky;      // (the policing: tools/police/weather94
 /* the sky over the open ground, drawn over the lit scene: cloud shadows (by day, where the cloud is broken), the overcast,
    fog banks and morning mist, what falls, lightning. W0: the eased picture (view/wxmix.js; a plain {k, sev} is eased
    here too); open(c, r): open ground the drops may land on; indoor(px, py): a screen point over a building's inside */
+export const SKY_BATCH = {on: true};      // (off: each pixel of what falls drawn alone, as before iq-m5-404)
 export function drawSky(g, run, W0, cells, open, S, now, W, H, indoor){
   if (!W0 || !cells.length) return; if (!sky) sky = {drops: [], st: {}, t: now};
   const M = easeMix(sky.st, asMix(W0), now), dt = Math.min(.1, Math.max(0, now - sky.t)); sky.t = now;
@@ -235,6 +236,9 @@ export function drawSky(g, run, W0, cells, open, S, now, W, H, indoor){
       v: fl ? 20 + Math.random()*16 + 10*wind : kind === 1 ? 120 + Math.random()*30 : 150 + 110*P + Math.random()*30, vx: fl ? 5 + 18*wind : 15 + 70*wind}); };
   while (D.length < want) D.push(fresh(null));
   const rainA = ((.42 + .3*P)*(.35 + .65*light)).toFixed(3), flakeA = (.9*(.45 + .55*light)).toFixed(3), len = 2 + Math.round(5*P);
+  // (iq-m5-404: the drops' streaks and the full flakes laid as one path each and filled once, not a fillRect a pixel: a
+  //  downpour was some ten thousand calls a frame on a phone; the same pixels, one colour each, as before)
+  const B = SKY_BATCH.on && typeof Path2D !== 'undefined', RP = B ? new Path2D() : null, FP = B ? new Path2D() : null; let rn = 0, fn = 0;      // (no Path2D outside a browser: the checks read the pixels one by one)
   for (let i = D.length - 1; i >= 0; i--){ const d = D[i];
     if (d.sp > 0){ d.sp -= dt; const [x, y] = S(d.c, d.r), q = 1 - d.sp/.16, X1 = Math.round(x) - 1 - Math.round(q), X2 = Math.round(x) + 1 + Math.round(q), Y = Math.round(y) - 1; g.fillStyle = `rgba(196,214,240,${(.55*(1 - q)*(.4 + .6*light)).toFixed(3)})`;
       if (!indoor || !indoor(X1 + .5, Y + .5)) g.fillRect(X1, Y, 1, 1); if (!indoor || !indoor(X2 + .5, Y + .5)) g.fillRect(X2, Y, 1, 1);      // (a splash at a doorway kept out of the room)
@@ -243,10 +247,12 @@ export function drawSky(g, run, W0, cells, open, S, now, W, H, indoor){
     const [lx, ly] = S(d.c, d.r), [x, y] = dropAt(d, lx, ly, now, 0);
     if (x < -8 || x > W + 8 || y < -12 || y > H + 4) continue;
     if (d.fl){ const px = Math.round(x), py = Math.round(y); if (indoor && (indoor(px + .5, py + .5) || d.near && (indoor(px + 1.5, py + .5) || indoor(px + .5, py + 1.5)))) continue; const a = Math.min(1, d.h/8);      // (a flake settles: gone as it touches the ground; a near one is three pixels, each kept outside)
+      if (FP && a >= 1){ FP.rect(px, py, d.near ? 2 : 1, 1); if (d.near) FP.rect(px, py + 1, 1, 1); fn++; continue; }
       g.fillStyle = `rgba(238,242,250,${(flakeA*a).toFixed(3)})`; g.fillRect(px, py, d.near ? 2 : 1, 1); if (d.near) g.fillRect(px, py + 1, 1, 1); continue; }
     // a drop's streak trails up-wind of where it is going: its tail higher and back against the wind (never drawn indoors)
-    g.fillStyle = `rgba(180,200,236,${rainA})`; const L = kind === 1 ? 2 : len, sl = d.vx/d.v;
-    for (let j = 0; j < L; j++){ const px = Math.round(x - j*sl), py = Math.round(y - j); if (indoor && indoor(px + .5, py + .5)) continue; g.fillRect(px, py, 1, 1); } }      // (dropAt(d, lx, ly, now, j))
+    const L = kind === 1 ? 2 : len, sl = d.vx/d.v; if (!RP) g.fillStyle = `rgba(180,200,236,${rainA})`;
+    for (let j = 0; j < L; j++){ const px = Math.round(x - j*sl), py = Math.round(y - j); if (indoor && indoor(px + .5, py + .5)) continue; if (RP) RP.rect(px, py, 1, 1); else g.fillRect(px, py, 1, 1); } rn++; }      // (dropAt(d, lx, ly, now, j))
+  if (rn){ g.fillStyle = `rgba(180,200,236,${rainA})`; g.fill(RP); } if (fn){ g.fillStyle = `rgba(238,242,250,${flakeA})`; g.fill(FP); }
   if (D.length > want + 400) D.length = want + 400;      // (a view shrunk at once: the spare drops let go)
   // a storm: now and then the sky lights up, softly and from above
   drawFlash(g, W, H, flashAt(now, M.storm || 0)*(.65 + .35*light));      // (softer still at night, over a dark scene)
