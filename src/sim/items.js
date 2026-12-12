@@ -8,7 +8,7 @@ import { KNOWN_BASES } from './bases.js';
 import { SETS, setPowerV, setWakes } from './setdata.js';
 import { UNIQUES, UQ_BASE, UQ_REGION, UQ_SLOT } from './uniquedata.js';
 import { deriveType, northType } from './armourtype.js';
-import { POWERS, POW_ANC, UNIQUE_SHARE, powersFor, powerFits, powerText, powerValue, rangeWords } from './powers.js';
+import { POWERS, POW_ANC, UNIQUE_SHARE, powersFor, powerFits, powerFor, altsOf, setPowerFor, powerText, powerValue, rangeWords } from './powers.js';
 import { PRIZES as BEAST_PRIZES } from './beastdata.js';
 import { KEEP_SLOTS, keepSlotsFor } from './keepsakes.js';      // the keepsake slots (R8 G24): their own, beside the ten
 export { KEEP_SLOTS };
@@ -288,7 +288,7 @@ export function score(it, cls){
     s += it.power * AW * (a.v / STATS[a.st][1]) / 3 * w; }
   if (it.unique) s += it.power * .15;
   if (it.set) s += it.power * .06;      // a set piece: a little for what it promises (iq-m5-217)
-  if (it.pw && POWERS[it.pw.id]) s += it.power * .15 * (powerFits(it.pw.id, cls) ? 1 : .2);      // a power of the library: as a unique, to a calling it acts for (iq-m5-199)
+  if (it.pw && POWERS[it.pw.id]) s += it.power * .15 * (powerFor(it.pw.id, it.pw.v, cls, it.slot) ? 1 : .2);      // a power of the library: as a unique, to every calling (its own face or the wearer's, iq-m5-199 and the 12 Dec ask)
   for (const q of it.sockets || []) if (q) s += it.power * .03 * (q.t + 1);                    // a set gem
   return Math.round(s);
 }
@@ -303,12 +303,12 @@ export function gearStats(h){
     for (const q of it.sockets || []) if (q) st[GEM_ST[q.k] || 'vs_' + q.fam] += GEM_V[q.k][q.t];      // gems set at the forge
     if (it.qk && st[it.qk.st] != null) st[it.qk.st] += it.qk.v;      // a named epic's or masterwork's quirk (iq-m5-353)
     if (it.unique) uq.add(it.unique); if (it.beast && BEAST_UQ[it.beast]) uq.add(BEAST_UQ[it.beast]);      // a great beast's prize with a power of its own (the phoenix's, iq-m5-337e)
-    if (it.pw && powerFits(it.pw.id, h.cls)) pw[it.pw.id] = Math.max(pw[it.pw.id] || 0, it.pw.v); }      // a library power acts only for a calling it is made for (iq-m5-199)
+    if (it.pw){ const E = powerFor(it.pw.id, it.pw.v, h.cls, it.slot); if (E) pw[E.id] = Math.max(pw[E.id] || 0, E.v); } }      // a library power acts for its own calling, and as the wearer's own power for any other (sim/powers.js powerFor, the user's 12 Dec ask)
   const sets = setsWorn(h.gear);      // a set's bonuses (iq-m5-217): two pieces its stats, four its power (for its own callings)
   let whole = null;      // one whole-set power alive at a time (iq-m5-303, G7): the larger set, then the finer; other sets' smaller steps still count
   for (const [id, L] of Object.entries(sets)){ const S = SETS[id]; if (L.length >= 2) for (const [k, v] of Object.entries(S.two)) st[k] += v;
-    if (L.length >= setWakes(id) && powerFits(S.power, h)){ const k = L.length*10 + (SET_RANK[S.rar || 'leg'] || 0); if (!whole || k > whole.k) whole = {id, k, n: L.length}; } }      /* (an ancestral set wakes at its first step, iq-m5-353) */      /* (iq-m5-302: for the set's type of hero, home or by path) */
-  if (whole) pw[SETS[whole.id].power] = setPowerV(whole.id, whole.n);
+    if (L.length >= setWakes(id)){ const E = setPowerFor(id, L.length, h), k = L.length*10 + (SET_RANK[S.rar || 'leg'] || 0); if (E && (!whole || k > whole.k)) whole = {id, k, n: L.length, E}; } }      /* (another type's set: the wearer's own type's nearest power, sim/powers.js setPowerFor, the 12 Dec ask) */      /* (an ancestral set wakes at its first step, iq-m5-353) */      /* (iq-m5-302: for the set's type of hero, home or by path) */
+  if (whole) pw[whole.E.id] = whole.E.v;
   st.save = Math.min(2, Math.round(st.save)); st.spot = Math.min(3, Math.round(st.spot));   // gear can tip a roll, never decide it
   return {st, uq, sk, pw, sets};
 }
@@ -347,10 +347,14 @@ export function skillById(id){ for (const c in TIED) for (const q of TIED[c]) if
 export function skillCalling(id){ for (const c in TIED) if (TIED[c].some(q => q[0] === id)) return c; return null; }
 /* a piece's power in words, for every place that lists one (the card, the item lines): a named unique's, or the
    library power it rolled (iq-m5-199). {name, text, tip, range, cls} or null */
-export function powerLine(it){
+/* with a wearer (h: a hero or a calling), the face the power shows for them (sim/powers.js powerFor): turned true when
+   it is another calling's power read as theirs, home its first face */
+export function powerLine(it, h){
   if (!it) return null;
   if (it.unique && UNIQUE[it.unique]) return {name: UNIQUE[it.unique][0], text: UNIQUE[it.unique][2], tip: 'unique:' + it.unique, own: true};
-  if (it.pw && POWERS[it.pw.id]){ const P = POWERS[it.pw.id]; return {name: P[0], text: powerText(it.pw.id, it.pw.v), tip: 'power:' + it.pw.id, range: rangeWords(it.pw.id, it.rar === 'anc'), cls: P[1], v: it.pw.v, value: powerValue(it.pw.id, it.pw.v), anc: it.rar === 'anc'}; }
+  if (it.pw && POWERS[it.pw.id]){ const anc = it.rar === 'anc', face = (id, v) => ({name: POWERS[id][0], text: powerText(id, v), tip: 'power:' + id, range: rangeWords(id, anc), cls: POWERS[id][1], pid: id, v, value: powerValue(id, v), anc});
+    const home = face(it.pw.id, it.pw.v), E = h && altsOf(it.pw.id) ? powerFor(it.pw.id, it.pw.v, typeof h === 'string' ? h : h.cls, it.slot) : null;
+    return E && !E.own ? Object.assign(face(E.id, E.v), {turned: true, home}) : home; }
   return null;
 }
 export { KIT, ARMOUR };

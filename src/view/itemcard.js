@@ -28,7 +28,8 @@ import { nine, blit, big } from '../gfx/draw.js';
 import { text as T, textWidth, wrap, fit } from '../gfx/font.js';
 import { itemIcon } from './gearart.js';
 import { affixText, UNIQUE, STATS, canUse, sellPrice, salvageYield, MATERIALS, KIT, affixRange, topRoll, rollAt, pc, skillCalling, powerLine } from '../sim/items.js';
-import { POWERS, powerRange, powerFits } from '../sim/powers.js';
+import { TYPES } from '../sim/types.js';
+import { POWERS, PWR, powerRange, powerFor, altsOf, setPowerFor, powerText } from '../sim/powers.js';
 import { wouldLearn } from '../sim/forge.js';
 import { loadout } from '../sim/skills.js';
 import { swornOf } from '../sim/itemread.js';
@@ -166,14 +167,21 @@ export function cardRows(hud, g, G, it, o, x, w){
         tip(X - 2, by - 2, iw - rw - 4, L.length*10 + 2, a.greater ? 'greaterRoll' : 'stat:' + a.st); }});
       if (sw) line(sw.length ? `Sworn friends: ${sw.join(', ')}` : 'No close friend yet: the affix waits for one.', sw.length ? DIM : FAINT, 'swornWho', 10); } }
   // a legendary or ancestral piece's power: a named unique's own, or a power of the library with its strength, the range
-  // it rolls in and a bar for where it sits (iq-m5-199, the spec's 5A); a power that does nothing for this hero says why
-  { const PL = powerLine(it); if (PL){ const L = wrap(PL.text, iw); rule();
-      const R = it.pw ? powerRange(it.pw.id, it.rar === 'anc') : null, rt = PL.range, at = R ? Math.max(0, Math.min(1, (it.pw.v - R[0])/((R[1] - R[0]) || 1))) : 0;
+  // it rolls in and a bar for where it sits (iq-m5-199, the spec's 5A); a power made for another calling shows as the
+  // card's hero's own (sim/powers.js powerFor, the user's 12 Dec ask), its first face and the other callings' under it,
+  // dimmed; a skill the hero does not carry says why it rests
+  { const PL = powerLine(it, hh); if (PL){ const L = wrap(PL.text, iw); rule();
+      const R = PL.pid ? powerRange(PL.pid, PL.anc) : null, rt = PL.range, at = R ? Math.max(0, Math.min(1, (PL.v - R[0])/((R[1] - R[0]) || 1))) : 0;
       rows.push({h: 12 + L.length*10, draw: by => { const nw = T(g, PL.name.toUpperCase(), X, by, POW); tip(X - 2, by - 2, nw + 4, 12, PL.tip);
         if (rt){ const tw = T(g, rt, X + iw, by, FAINT, 'right'), bx = X + iw - tw, bp = Math.round(at*(tw - 2)); g.fillStyle = '#3a3448'; g.fillRect(bx, by + 9, tw, 1); g.fillStyle = POW; g.fillRect(bx + bp, by + 8, 2, 3); tip(bx - 2, by - 2, tw + 4, 14, 'powerRange'); }
         L.forEach((l, i) => T(g, l, X, by + 12 + i*10, '#f6c896')); tip(X - 2, by + 10, iw + 4, L.length*10 + 2, PL.own ? PL.tip : 'legPower'); }});
-      if (it.pw && hh){ const P = POWERS[it.pw.id]; let why = null;
-        if (!powerFits(it.pw.id, hh.cls)) why = `A ${P[1]}'s power: it does nothing for ${who}.`;
+      const A = it.pw && !PL.own ? altsOf(it.pw.id, it.slot) : null;
+      if (A){ const home = POWERS[it.pw.id][1], cw = c => className(c).toLowerCase();
+        if (PL.turned) line(`Made for a ${cw(home)}: ${PL.home.name}. ${PL.home.text} For ${who}, a ${cw(hh.cls)}, it is ${PL.name}.`, FAINT, 'powerTurns');
+        const others = Object.keys(A).filter(c => c !== home && (!hh || c !== hh.cls) && canUse(c, it)).map(c => `${className(c)} ${POWERS[A[c]][0]}`);
+        if (others.length) line(`For other callings: ${others.join('  ·  ')}.`, FAINT, 'powerTurns'); }
+      if (it.pw && hh){ const E = powerFor(it.pw.id, it.pw.v, hh.cls, it.slot), P = E && PWR[E.id]; let why = null;
+        if (!E) why = `A power for another type of hero: it does nothing for ${who}.`;
         else if (P[4]){ let car = null; try { car = loadout(hh, G).map(q => q.id); } catch (e) { car = null; } if (car && !car.includes(P[4])) why = `${who} does not carry the skill it changes: it rests until they do.`; }
         if (why) line(why, FAINT, 'powerIdle'); }
       if (it.imprinted) line('Imprinted at the forge from the Armourer\'s Roll.', '#c8b890', 'imprint');
@@ -198,11 +206,12 @@ export function cardRows(hud, g, G, it, o, x, w){
     S.pieces.forEach(([sl, nm], p) => { const on = worn.includes(p), seen = got.includes(p);
       rows.push({h: 10, draw: by => { g.fillStyle = on ? SET_COL : seen ? '#3a6a60' : '#2a2a36'; g.fillRect(X + 2, by + 2, 4, 4); if (on){ g.fillStyle = '#c8fff0'; g.fillRect(X + 2, by + 2, 1, 1); }
         T(g, nm + (on ? '' : seen ? '' : '  (not found yet)'), X + 10, by, on ? CREAM : seen ? DIM : FAINT); tip(X - 2, by - 2, iw + 4, 10, 'iset:' + sid); }}); });
-    const fits = !hh || setFor(sid, hh), four = hh && fits ? `${SET_POWERS[S.power][0]}: ${setReading(sid, hh, who).replace(/^([A-Z])(?=[a-z])/, c => c.toLowerCase())}` : fourWords(sid);
-    const L2 = wrap(`Two pieces: ${twoWords(sid)}.`, iw), L4 = wrap(`All ${NW[np]}: ${four}`, iw), c2 = n >= 2 ? '#a8f0dc' : FAINT, c4 = n >= np && fits ? '#a8f0dc' : FAINT;
+    const fits = !hh || setFor(sid, hh), SA = hh && !fits ? setPowerFor(sid, Math.max(n, np), hh) : null;      // (another type's set on this hero: their own type's nearest power, the 12 Dec ask)
+    const four = hh && fits ? `${SET_POWERS[S.power][0]}: ${setReading(sid, hh, who).replace(/^([A-Z])(?=[a-z])/, c => c.toLowerCase())}` : SA ? `${PWR[SA.id][0]}: ${powerText(SA.id, SA.v).replace(/^([A-Z])(?=[a-z])/, c => c.toLowerCase())}` : fourWords(sid);
+    const L2 = wrap(`Two pieces: ${twoWords(sid)}.`, iw), L4 = wrap(`All ${NW[np]}: ${four}`, iw), c2 = n >= 2 ? '#a8f0dc' : FAINT, c4 = n >= np && (fits || SA) ? '#a8f0dc' : FAINT;
     rows.push({h: L2.length*10 + 2, draw: by => { L2.forEach((l, i) => T(g, l, X, by + 2 + i*10, c2)); tip(X - 2, by, iw + 4, L2.length*10 + 2, 'itemSet'); }});
     rows.push({h: L4.length*10, draw: by => { L4.forEach((l, i) => T(g, l, X, by + i*10, c4)); tip(X - 2, by - 2, iw + 4, L4.length*10 + 2, 'itemSet'); }});
-    if (hh && !fits) line(`Not of ${who}'s type: the whole set's power does nothing for ${who}, though two pieces still give their stats.`, FAINT, 'wornBy');
+    if (hh && !fits) line(SA ? `Made for ${TYPES[S.type] ? TYPES[S.type].many : 'another type'}: ${fourWords(sid)} For ${who}, the whole set gives ${PWR[SA.id][0]}.` : `Not of ${who}'s type: the whole set's power does nothing for ${who}, though two pieces still give their stats.`, FAINT, SA ? 'powerTurns' : 'wornBy');
     if (!wearerOf(G, it)) line('A second copy of a set piece salvages into its set\'s seal; four seals make a missing piece at the forge.', '#c8b890', 'setSeal'); }
   // sockets and the forge's marks
   { const S = it.sockets || []; if (S.length){ rule();

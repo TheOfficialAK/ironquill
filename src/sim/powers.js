@@ -18,8 +18,8 @@
    (spots traps and hidden things more surely in the dark).
    Sized like the uniques: about a tenth more of what the hero's seat is judged by at the most (FIT below is the card's
    reckoning of it, the same numbers the Steward fits by). Reads and tables only: no dice here. */
-import { SET_POWERS } from './setdata.js';
-import { typesOf } from './types.js';
+import { SET_POWERS, SETS, setPowerV } from './setdata.js';
+import { typesOf, homeType } from './types.js';
 import { UQ_POWERS, ARMS_POWER } from './uniquedata.js';
 import { KEEP_POWERS } from './keepsakes.js';      // the epics' keepsakes (R8 G24): not rolled, never learned
 export const POWERS = {
@@ -140,7 +140,7 @@ const FITK = {boost: {dps: .07, hps: .12, tough: .05}, long: {dps: .05, tough: .
 /* which numbers a tied skill's power moves: a healing skill heals, a ward toughens, the rest harm */
 const HEALS = new Set(['p_light', 'c_mend', 'c_renew', 'c_beacon', 'v_mend']), WARDS = new Set(['k_bulwark', 'c_sanct', 'm_shield']);
 export function powerFit(id, v, h, carried){
-  const P = PWR[id]; if (!P || !powerFits(id, h)) return {dps: 0, tough: 0, hps: 0};
+  const P = PWR[id]; if (!P || !powerFits(id, h)) return {dps: 0, tough: 0, hps: 0};      // (gearStats has already turned another calling's power into the wearer's own, powerFor)
   if (P[4] && Array.isArray(carried) && !carried.includes(P[4])) return {dps: 0, tough: 0, hps: 0};      // a skill the hero does not carry: nothing
   const K = FITK[P[3]] || {}, s = v, out = {dps: (K.dps || 0)*s, tough: (K.tough || 0)*s, hps: (K.hps || 0)*s};
   if (P[3] === 'boost' && P[4]){ if (HEALS.has(P[4])){ out.dps = 0; out.tough = 0; } else if (WARDS.has(P[4])){ out.dps = 0; out.hps = 0; } else { out.hps = 0; out.tough = 0; } }
@@ -152,3 +152,54 @@ export const pageOf = cls => Object.keys(POWERS).filter(id => POWERS[id][1] === 
 export const POWER_LOOK = Object.fromEntries(Object.entries(PWR).map(([id, P]) => [id, P[9]]));
 /* the callings whose page of the Armourer's Roll is filled (every power of theirs learned), read by a fight (sim/run.js) */
 export function rollPages(g){ const R = g && g.forge && g.forge.roll; const out = new Set(); if (!R) return out; for (const c of ['knight', 'paladin', 'berserker', 'ranger', 'rogue', 'mage', 'warlock', 'cleric', 'bard']){ const P = pageOf(c); if (P.length && P.every(id => R[id])) out.add(c); } return out; }
+
+/* Powers that fit whoever wears them (the user, 12 Dec: "for legendary or other equips with skills, it should have dual
+   skill options that appear depending on the class wearing it, so it doesn't seem locked to a specific class"). A
+   library power made for one calling has a second face for every other calling: that calling's own power closest to it
+   (the same mechanic first, then the same kind of good it does, then the most slot groups shared; ties by the page's
+   order), so a knight's Iron Rally on a paladin is the paladin's own power, tied to the paladin's own skill. The strength
+   sits at the same place in the second power's range as the roll sits in the first's (an ancestral above the top alike),
+   so a fine roll is fine for everyone. Fixed tables, no dice: the same piece reads the same for anyone of a calling, the
+   guild's heroes and every other guild's alike. Sets keep their type of hero (sim/types.js), the makers', the uniques'
+   and the any-calling powers already fit everyone. */
+export const CALLINGS = ['knight', 'paladin', 'berserker', 'ranger', 'rogue', 'mage', 'warlock', 'cleric', 'bard'];
+const goodOf = P => (P[4] && HEALS.has(P[4])) || P[3] === 'mend' || P[3] === 'wardTgt' ? 'heal' : (P[4] && WARDS.has(P[4])) || P[3] === 'wardAlly' ? 'ward' : 'harm';
+const ALT = {};
+/* the faces for a piece in a slot group (gp: w, o, a or j; none: any group the power rolls in): only powers of the other
+   calling that roll in that group, so a ring's power stays one a ring could carry */
+function altTable(gp){ const key = gp || '*'; if (ALT[key]) return ALT[key]; const T = {};
+  for (const id of Object.keys(POWERS)){ const P = POWERS[id]; if (!CALLINGS.includes(P[1])) continue; T[id] = {[P[1]]: id};
+    for (const c of CALLINGS){ if (c === P[1]) continue; let best = null, bs = -1;
+      for (const q of pageOf(c)){ const Q = POWERS[q], ov = [...P[2]].filter(x => Q[2].includes(x)).length; if (gp ? !Q[2].includes(gp) : !ov) continue;
+        const sc = (Q[3] === P[3] ? 8 : 0) + (goodOf(Q) === goodOf(P) ? 4 : 0) + ov; if (sc > bs){ bs = sc; best = q; } }
+      T[id][c] = best || pageOf(c)[0]; } }
+  return (ALT[key] = T); }
+/* a power's face for each calling ({calling: power id}) on a piece of that slot, or null for one that fits everyone or a type of hero */
+export const altsOf = (id, slot) => altTable(slot ? slotGroup(slot) : null)[id] || null;
+const r3 = x => Math.round(x*1000)/1000;
+/* a strength carried from one power's range to another's: the same place in it (an ancestral's above the top alike) */
+export function alongRange(from, v, to){ const A = PWR[from], B = PWR[to]; if (!A || !B) return v; const [a, b] = A[5], [c, d] = B[5];
+  if (v <= b + 1e-9){ const t = b > a ? Math.max(0, (v - a)/(b - a)) : 1; return r3(c + t*(d - c)); }
+  const t = (v - b)/((b*POW_ANC - b) || 1); return r3(d + t*(d*POW_ANC - d)); }
+/* the power a piece's power is for this wearer (a calling or a hero) on a piece in that slot: {id, v, own} (own: its first
+   face), or null when it acts for nobody of that calling (a set's power for another type of hero) */
+export function powerFor(id, v, who, slot){ if (!PWR[id]) return null; if (powerFits(id, who)) return {id, v, own: true};
+  const cls = typeof who === 'string' ? who : who && who.cls, A = altsOf(id, slot), q = A && A[cls];
+  return q ? {id: q, v: alongRange(id, v, q), own: false} : null; }
+
+/* A whole set's power for a hero not of its type (the same ask, carried to sets on 12 Dec): the power of a set made for
+   the wearer's own type closest to it (the same mechanic first, then the same kind of good, then an ancestral set's for
+   an ancestral's, then the wearer's home type before their path's; ties by the sets' order). Its strength is that set's
+   own, times the share of its whole the worn set has reached (an ancestral's lesser form, its great step alike). The
+   set's own type keeps its power; a set for any hero fits everyone already. {id, v, own, set} or null. */
+const goodK = k => { const F = FITK[k] || {}; return (F.hps || 0) > Math.max(F.dps || 0, F.tough || 0) ? 'heal' : (F.tough || 0) > (F.dps || 0) ? 'guard' : 'harm'; };
+const SET_ALT = new Map();
+export function setPowerFor(sid, n, h){ const S = SETS[sid]; if (!S || !h) return null; const id = S.power, P = SET_POWERS[id]; if (!P) return null; const v = setPowerV(sid, n);
+  if (powerFits(id, h)) return {id, v, own: true, set: sid};
+  const key = sid + '|' + (h.cls || '') + '|' + (h.sub || ''); let best = SET_ALT.get(key);
+  if (best === undefined){ best = null; let bs = -1; const home = homeType(h.cls);
+    for (const o of Object.keys(SETS)){ const T = SETS[o], Q = SET_POWERS[T.power]; if (!Q || !Q[1].startsWith('type:') || !powerFits(T.power, h)) continue;
+      const sc = (Q[3] === P[3] ? 16 : 0) + (goodK(Q[3]) === goodK(P[3]) ? 8 : 0) + (!!T.steps === !!S.steps ? 4 : 0) + (T.type === home ? 2 : 0); if (sc > bs){ bs = sc; best = o; } }
+    SET_ALT.set(key, best); }
+  if (!best) return null; const B = SET_POWERS[SETS[best].power], base = P[5][0] || 1;
+  return {id: SETS[best].power, v: Math.round(B[5][0]*(v/base)*1000)/1000, own: false, set: best}; }
