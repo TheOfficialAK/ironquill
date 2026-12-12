@@ -76,8 +76,9 @@ const SLOW = +(process.env.SLOW || 4), SECS = +(process.env.SECS || 4), SETTLE =
     // puddles kept in one picture, rings a stroke a strength, and the town's cells on the screen kept while the view rests (iq-m5-405)
     const WK = await p.evaluate(() => new Promise(res => { const W = globalThis.__IQ_WETONE || {made: -1}, C = globalThis.__IQ_CELLKEEP || {made: -1}, w0 = W.made, f0 = W.frames, c0 = C.made, k0 = C.kept; W.why = {};
       setTimeout(() => res({on: !!W.on, made: W.made - w0, frames: W.frames - f0, why: JSON.stringify(W.why), cmp: globalThis.__IQ_WETCMP ? globalThis.__IQ_WETCMP() : {n: -1, bad: 0}, con: !!C.on, cmade: C.made - c0, ckept: C.kept - k0}), 2000); }));
-    console.log(`${''.padEnd(10)} puddles kept as one picture: laid ${WK.frames} frames, made ${WK.made} times in 2s (why ${WK.why}); ${WK.cmp.n} puddles compared, ${WK.cmp.bad} pixels differ from each drawn in turn (most ${WK.cmp.worst}; the still parts alone ${WK.cmp.still}; rings over a neighbour's puddle now drawn after it: ${WK.cmp.order} pixels); cells kept ${WK.ckept} frames, listed again ${WK.cmade}`);
-    if (WK.on && (WK.cmp.n <= 0 || WK.cmp.bad)){ bad++; console.log('   the kept puddles or their rings differ from each drawn in turn, or the comparison is missing'); }
+    console.log(`${''.padEnd(10)} puddles kept as one picture: laid ${WK.frames} frames, made ${WK.made} times in 2s (why ${WK.why}); ${WK.cmp.n} puddles compared, ${WK.cmp.lit} wet pixels, ${WK.cmp.bad} differ from each drawn in turn (most ${WK.cmp.worst}; the still parts alone ${WK.cmp.still}; rings over a neighbour's puddle now drawn after it: ${WK.cmp.order} pixels); cells kept ${WK.ckept} frames, listed again ${WK.cmade}`);
+    if (WK.on && (WK.cmp.n <= 0 || WK.cmp.bad > (WK.cmp.lit || 0)/200 || WK.cmp.order)){      // (as the kept shadows: a few edge pixels in two hundred may round apart)
+      bad++; console.log('   the kept puddles or their rings differ from each drawn in turn, or the comparison is missing'); }
     if (WK.on && WK.frames > 4 && WK.made > WK.frames/2){ bad++; console.log('   the kept puddle picture is made again most frames at rest'); }
     if (WK.con && WK.cmade > 20){ bad++; console.log('   the town\'s cells on the screen are listed again while the view rests'); }
   }

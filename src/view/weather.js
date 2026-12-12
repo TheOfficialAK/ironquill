@@ -333,13 +333,13 @@ globalThis.__IQ_RAINCMP = () => { if (typeof document === 'undefined') return {n
 /* tools (tools/townframe.cjs): the puddles kept in one picture and their rings in one stroke a strength, against each
    drawn in turn, on a patch of wet ground, then with the view moved a few pixels (the picture laid where it was kept) */
 globalThis.__IQ_WETCMP = () => { if (typeof document === 'undefined') return {n: -1, bad: 0}; const W = 220, H = 160, mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; const q = c.getContext('2d'); q.fillStyle = '#4a5a3a'; q.fillRect(0, 0, W, H); return [c, q]; };
-  const M = {rain: .7, precip: 1}, wet = .9, keep = WL; WL = null; let bad = 0, worst = 0, n = 0, order = 0, still = 0;
+  const M = {rain: .7, precip: 1}, wet = .9, keep = WL; WL = null; let bad = 0, worst = 0, n = 0, order = 0, still = 0, lit = 0;
   const cmp = (q1, q2) => { const A = q1.getImageData(0, 0, W, H).data, B = q2.getImageData(0, 0, W, H).data; let b = 0, w = 0; for (let i = 0; i < A.length; i += 4){ let m = 0; for (let j = 0; j < 3; j++) m = Math.max(m, Math.abs(A[i + j] - B[i + j])); w = Math.max(w, m); if (m > 4) b++; } return [b, w]; };
   for (const [ox, oy] of [[0, 0], [5, -3], [-12, 7]]){ const S = (c, r) => [W/2 + (c - r)*16 + ox, 20 + (c + r)*8 + oy], cells = []; for (let r = 0; r < 12; r++) for (let c = 0; c < 12; c++){ const [x, y] = S(c, r); if (x >= -40 && x <= W + 40 && y >= -70 && y <= H + 30) cells.push([c, r, x, y]); }
     const P = puddlesOf(cells, () => true, wet), [, q0] = mk(), [, q1] = mk(), [, q2] = mk(); n += P.length;
     for (const p of P){ puddleStill(q0, p[3], p[4], p[5], p[6], p[2]); puddleRings(q0, [p], M, 3.3, false); }      // (each puddle's still part and rings in turn, as before)
     for (const [, , a, px, py, rx, ry] of P) puddleStill(q1, px, py, rx, ry, a); puddleRings(q1, P, M, 3.3, false);      // (the still parts first, then each ring in turn)
     if (!wetLayer(q2, P, wet, S)) return {n: -1, bad: 0}; puddleRings(q2, P, M, 3.3, true);
-    const [b, w] = cmp(q1, q2), [o] = cmp(q0, q1); bad += b; worst = Math.max(worst, w); order += o;
+    const [b, w] = cmp(q1, q2), [o] = cmp(q0, q1), [, bg] = mk(); lit += cmp(q0, bg)[0]; bad += b; worst = Math.max(worst, w); order += o;
     const [, s1] = mk(), [, s2] = mk(); for (const [, , a, px, py, rx, ry] of P) puddleStill(s1, px, py, rx, ry, a); WL = null; wetLayer(s2, P, wet, S); still += cmp(s1, s2)[0]; }      // (the still parts alone: the kept picture against each drawn)
-  WL = keep; return {n, bad, worst, order, still}; };
+  WL = keep; return {n, bad, worst, order, still, lit}; };
