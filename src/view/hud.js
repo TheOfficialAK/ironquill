@@ -89,7 +89,7 @@ import { rejoinOf, rejoinLine, rejoinPt } from '../sim/rejoin.js';
 import { loanOf, loanAt, loanLine } from '../sim/loans.js';
 import { canCaptain } from '../sim/muster.js';
 import { partyAt } from '../sim/trip.js';      // the Company's leg, for the mount's words (iq-m5-324a)      // a squad's captain marked (iq-m5-324a)
-import { settingsOf, setSetting, SAVER_AFTER, PHONE_LOCK, SMOOTH, QUALITY_SET, METER_SET, TOWN_VIEW, isPhone, SOUND_SWITCH } from './saver.js';
+import { settingsOf, setSetting, SAVER_AFTER, PHONE_LOCK, SMOOTH, QUALITY_SET, METER_SET, TOWN_VIEW, TOWN_CROWD, isPhone, SOUND_SWITCH } from './saver.js';
 import { VOLUME } from '../audio/engine.js';      // the volume's three steps (iq-m5-283)
 import { TEXT_SIZE } from './uiengine.js';      // the text size (iq-m5-265)      // SETTINGS (iq-m5-203)
 import { IN_KINDS, OUT_KINDS, spend } from '../sim/ledger.js';
@@ -3057,7 +3057,11 @@ export class Hud {
     // how near the camera sits in a town, on a phone (iq-m5-404, view/saver.js TOWN_VIEW): WIDE, the usual, or CLOSE, quicker in a busy town
     if (isPhone()){ ly += 6; this.tipT(g, 'TOWN VIEW', x + 10, ly, GOLD, 'left', 'townView'); ly += 12;
       this.tabs(g, x + 10, ly, w - 20, TOWN_VIEW.map(([v, nm]) => [String(v), nm, 'townView']), String(S.tclose), k => { setSetting(G, 'tclose', +k); save(); }); ly += 22;
-      para(S.tclose ? 'Towns are seen a little closer and pull back no further: less to draw each frame, so a busy town moves more smoothly on a phone that struggles there.' : 'Towns are seen wide, with more of the streets around you. Choose CLOSE if a busy town feels slow on this phone.', DIM); }
+      para(S.tclose ? 'Towns are seen a little closer and pull back no further: less to draw each frame, so a busy town moves more smoothly on a phone that struggles there.' : 'Towns are seen wide, with more of the streets around you. Choose CLOSE if a busy town feels slow on this phone.', DIM);
+      // how many people walk a busy town on a phone (iq-m5-406, view/saver.js TOWN_CROWD): ALL, the usual, or FEWER, quicker in a busy town
+      ly += 6; this.tipT(g, 'TOWN CROWDS', x + 10, ly, GOLD, 'left', 'townCrowd'); ly += 12;
+      this.tabs(g, x + 10, ly, w - 20, TOWN_CROWD.map(([v, nm]) => [String(v), nm, 'townCrowd']), String(S.tcrowd), k => { setSetting(G, 'tcrowd', +k); save(); }); ly += 22;
+      para(S.tcrowd ? 'Fewer nameless passers-by and porters walk the streets: less to draw each frame, so a busy town moves more smoothly. Every townsperson with a name, your heroes and every event are still there.' : 'Every passer-by walks the streets. Choose FEWER if a busy town feels slow on this phone.', DIM); }
     // the frame meter (iq-m5-401, view/framemeter.js): a plate at the top left with frames a second, work per frame and drawing calls
     ly += 6; this.tipT(g, 'FRAME METER', x + 10, ly, GOLD, 'left', 'frameMeter'); ly += 12;
     this.tabs(g, x + 10, ly, w - 20, METER_SET.map(([v, nm]) => [String(v), nm, 'frameMeter']), String(S.meter), k => { setSetting(G, 'meter', +k); save(); }); ly += 22;

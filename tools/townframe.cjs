@@ -12,7 +12,7 @@
 const { chromium } = require('playwright');
 const PORT = process.argv[2] || process.env.PORT || '8765', PLACES = (process.argv[3] || 'town,highmoor,saltmere').split(',');
 const MAX_CV = +(process.env.MAX_CV || 150), MAX_CALLS = +(process.env.MAX_CALLS || 1450), MAX_BOX = +(process.env.MAX_BOX || 20);
-const SLOW = +(process.env.SLOW || 4), SECS = +(process.env.SECS || 4), SETTLE = +(process.env.SETTLE || 90), CLOSE = process.env.CLOSE != null ? process.env.CLOSE : 'highmoor';
+const SLOW = +(process.env.SLOW || 4), SECS = +(process.env.SECS || 4), SETTLE = +(process.env.SETTLE || 90), CLOSE = process.env.CLOSE != null ? process.env.CLOSE : 'highmoor', PHONE = process.env.PHONE != null ? process.env.PHONE : 'highmoor';
 (async () => {
   const b = await chromium.launch(); let bad = 0;
   const c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 3, hasTouch: true, isMobile: true}); 
@@ -22,7 +22,7 @@ const SLOW = +(process.env.SLOW || 4), SECS = +(process.env.SECS || 4), SETTLE =
   const p = await c.newPage();
   await p.goto(`http://localhost:${PORT}/?dev=1`); await p.waitForTimeout(1500); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(2500);
   await p.evaluate(() => { const q = window.__iq; q.setSpeed(1); q.hud.modal = null; });
-  if (process.env.OFF) await p.evaluate(() => { for (const k of ['__IQ_LEGWHOLE', '__IQ_SHADOWONE', '__IQ_PAINTWORKER', '__IQ_SHADOWLAYER', '__IQ_RAINONE', '__IQ_WETONE', '__IQ_CELLKEEP', '__IQ_ULFAST']) if (globalThis[k]) globalThis[k].on = false; });      // (OFF=1: the three speed-ups of iq-m5-405 turned off, to set the two side by side)
+  if (process.env.OFF) await p.evaluate(() => { for (const k of ['__IQ_LEGWHOLE', '__IQ_SHADOWONE', '__IQ_PAINTWORKER', '__IQ_SHADOWLAYER', '__IQ_RAINONE', '__IQ_WETONE', '__IQ_CELLKEEP', '__IQ_ULFAST', '__IQ_WINKEEP']) if (globalThis[k]) globalThis[k].on = false; });      // (OFF=1: the three speed-ups of iq-m5-405 turned off, to set the two side by side)
   const cdp = await c.newCDPSession(p);
   const frames = (secs = SECS) => p.evaluate(secs => new Promise(res => { const fr = [], dc = [], D = globalThis.__TF; let last = performance.now(), c0 = D.calls; const t0 = last;
       const tick = () => { const t = performance.now(); fr.push(t - last); dc.push(D.calls - c0); c0 = D.calls; last = t; if (t - t0 < secs*1000) requestAnimationFrame(tick); else { fr.shift(); dc.shift(); fr.sort((a, b) => a - b); dc.sort((a, b) => a - b); res({calls: dc[dc.length >> 1], n: fr.length, p50: +fr[fr.length >> 1].toFixed(1), p95: +fr[Math.floor(fr.length*.95)].toFixed(1)}); } }; requestAnimationFrame(tick); }), secs);
@@ -81,7 +81,44 @@ const SLOW = +(process.env.SLOW || 4), SECS = +(process.env.SECS || 4), SETTLE =
       bad++; console.log('   the kept puddles or their rings differ from each drawn in turn, or the comparison is missing'); }
     if (WK.on && WK.frames > 4 && WK.made > WK.frames/2){ bad++; console.log('   the kept puddle picture is made again most frames at rest'); }
     if (WK.con && WK.cmade > 20){ bad++; console.log('   the town\'s cells on the screen are listed again while the view rests'); }
+    // lit windows at night kept as two pictures a building (iq-m5-406): the same pixels as each window filled in turn
+    const WN = await p.evaluate(() => { const r = globalThis.__IQ_WINCMP ? globalThis.__IQ_WINCMP() : {n: -1, bad: 0}, K = globalThis.__IQ_WINKEEP || {}; return Object.assign(r, {on: !!K.on, made: K.made || 0, laid: K.laid || 0, mixed: K.mixed || 0}); });
+    console.log(`${''.padEnd(10)} lit windows kept as pictures: ${WN.n} pixels compared, ${WN.lit} lit, ${WN.bad} differ from each window filled in turn (most ${WN.worst}); so far ${WN.made} buildings kept, laid ${WN.laid} times, ${WN.mixed} filled as before (panes over each other)`);
+    if (WN.on && (WN.n <= 0 || WN.bad > (WN.lit || 0)/200)){ bad++; console.log('   the kept lit windows differ from each window filled in turn, or the comparison is missing'); }
   }
+  // the screen laid by the phone itself and TOWN CROWDS: FEWER (iq-m5-406), in the busiest town: the page's own picture (the
+  // world and the interface sized on the page, the screen canvas over them) set beside the same frame copied up as before, block by
+  // block (8 by 8 screen pixels: one world pixel's edge may fall a pixel apart when scaled once instead of twice); the overlay
+  // drawn again seldom at rest; FEWER leaving people out; and the frames at CPU/SLOW for each beside the usual (info)
+  if (PHONE){ await p.evaluate(id => window.__iq.hud.open({k: 'town', place: id}), PHONE);
+    await p.waitForFunction(() => { const q = window.__iq; return q.hud.arriving == null && q.town && q.town.ready; }, null, {timeout: 180000});
+    await p.evaluate(() => { const q = window.__iq; q.town.stage.follow = false; q.town.followId = null; q.town.cam = q.town.L.square.slice(); }); await p.waitForTimeout(4000);
+    const slow = async () => { await cdp.send('Emulation.setCPUThrottlingRate', {rate: SLOW}); const F = await frames(); await cdp.send('Emulation.setCPUThrottlingRate', {rate: 1}); return F; };
+    const F0 = await slow();
+    await p.evaluate(() => { globalThis.__IQ_PRESENT.on = true; }); await p.waitForTimeout(1500);
+    const o0 = await p.evaluate(() => globalThis.__IQ_PRESENT.over); await p.waitForTimeout(2000); const over = await p.evaluate(o0 => globalThis.__IQ_PRESENT.over - o0, o0);
+    const F1 = await slow();
+    // one frame held still: the page's screenshot beside the frame composed in one canvas (view/present.js presentCompose)
+    await p.evaluate(() => new Promise(r => { const raf = window.requestAnimationFrame; window.__TFRAF = raf; window.requestAnimationFrame = cb => { window.__TFHELD = cb; return 0; }; setTimeout(r, 300); }));
+    const png = (await p.screenshot({type: 'png'})).toString('base64');
+    const PC = await p.evaluate(async png => { const q = window.__iq, dev = q.dev, cv = document.getElementById('screen'), W = cv.width, H = cv.height, P = globalThis.__IQ_PRESENT;
+      const img = new Image(); await new Promise((r, j) => { img.onload = r; img.onerror = j; img.src = 'data:image/png;base64,' + png; });
+      const A = document.createElement('canvas'); A.width = img.width; A.height = img.height; const ga = A.getContext('2d'); ga.drawImage(img, 0, 0);
+      const C = document.createElement('canvas'); C.width = W; C.height = H; const gc = C.getContext('2d'); gc.fillStyle = '#07060a'; gc.fillRect(0, 0, W, H); P.compose(gc, dev);
+      const B = document.createElement('canvas'); B.width = A.width; B.height = A.height; const gb = B.getContext('2d'); gb.imageSmoothingEnabled = false; gb.drawImage(C, 0, 0, B.width, B.height);
+      const a = ga.getImageData(0, 0, A.width, A.height).data, b = gb.getImageData(0, 0, A.width, A.height).data, N = 8; let blocks = 0, off = 0, worst = 0;
+      for (let by = 0; by + N <= A.height; by += N) for (let bx = 0; bx + N <= A.width; bx += N){ let d = 0; for (let y = by; y < by + N; y++) for (let x = bx; x < bx + N; x++){ const i = (y*A.width + x)*4; d += Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]); }
+        d /= N*N*3; blocks++; if (d > worst) worst = d; if (d > 12) off++; }
+      return {shown: P.shown, w: A.width, h: A.height, blocks, off, worst: +worst.toFixed(1)}; }, png);
+    await p.evaluate(() => { window.requestAnimationFrame = window.__TFRAF; const cb = window.__TFHELD; window.__TFHELD = null; if (cb) window.requestAnimationFrame(cb); });
+    await p.evaluate(() => { globalThis.__IQ_THIN.force = 1; }); await p.waitForTimeout(1500); const thin = await p.evaluate(() => globalThis.__IQ_THIN.n);
+    const F2 = await slow();
+    await p.evaluate(() => { globalThis.__IQ_THIN.force = null; globalThis.__IQ_PRESENT.on = false; }); await p.waitForTimeout(500);
+    console.log(`${PHONE.padEnd(10)} the screen laid by the page: ${PC.shown ? 'on' : 'NOT SHOWN'}, ${PC.blocks} blocks of the page's ${PC.w}x${PC.h} picture, ${PC.off} apart from the frame composed in one canvas (most ${PC.worst}); overlay drawn again ${over} times in 2s at rest; TOWN CROWDS FEWER left ${thin} people out`);
+    console.log(`${''.padEnd(10)} frames at CPU/${SLOW}: as before p50 ${F0.p50}ms p95 ${F0.p95}ms; laid by the page p50 ${F1.p50}ms p95 ${F1.p95}ms; and FEWER p50 ${F2.p50}ms p95 ${F2.p95}ms (info)`);
+    if (!PC.shown || PC.off > PC.blocks/100){ bad++; console.log('   the page\'s own picture differs from the frame as composed (a layer missing, misplaced or mis-sized)'); }
+    if (over > 4){ bad++; console.log('   the overlay over the page\'s picture is drawn again most frames at rest'); }
+    if (!(thin > 0)){ bad++; console.log('   TOWN CROWDS: FEWER left nobody out in the busiest town'); } }
   // TOWN VIEW: CLOSE (a phone's SETTINGS, iq-m5-404): the busiest town again with it on; it must rest at 1x or nearer
   if (CLOSE){ await p.evaluate(() => { const q = window.__iq; q.guild.settings = Object.assign({}, q.guild.settings || {}, {tclose: 1}); q.hud.modal = null; });
     await p.evaluate(id => window.__iq.hud.open({k: 'town', place: id}), CLOSE);

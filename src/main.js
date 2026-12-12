@@ -98,7 +98,8 @@ import { housesDay, housesHour } from './sim/houses.js';
 import { cultDay } from './sim/cult.js';
 import { nameRivals } from './sim/names.js';
 import { awayNames, companyPlace, fixCompany, placePt, nextStop, setNext } from './sim/company.js';
-import { TOP_FADE, TOP_GAP, topFade } from './view/topfade.js';      // the fade at the top of the screen (iq-m5-136)
+import { TOP_FADE, TOP_GAP, topFade } from './view/topfade.js';
+import { PRESENT, presentInit, presentLay, presentOver, presentHide, presentCompose } from './view/present.js';      // the screen laid by the phone itself (iq-m5-406)      // the fade at the top of the screen (iq-m5-136)
 import { squadsHour, squadPt } from './sim/squads.js';
 import { fixRelics, seedRivalRelics } from './sim/relics.js';
 import { happenNow, happenTitle, happenKey, PIECES } from './sim/happen.js';
@@ -144,6 +145,7 @@ function warFrame(dt){ const X = warWatch, war = X.live ? guild.realm.ashfall.wa
   else if (fo){ const up = fo === X.W.ash ? 6 + (fo.z || 0)*.5 : 0; X.cam = [X.cam[0] + (fo.x - up - X.cam[0])*.05, X.cam[1] + (fo.y - up - X.cam[1])*.05]; }      /* (Ashgrave followed at his middle, not his feet: he stands twelve people high) */
   X.view.draw(wg, X.W, X.cam, X.z, performance.now()/1000, world.width, world.height, theSky()); }
 const ui = document.createElement('canvas'), ug = ui.getContext('2d');
+presentInit(world, ui, canvas);      // the world and the interface on the page under the screen canvas (iq-m5-406, view/present.js)
 const view = new WorldView(), sceneWV = new WorldView(), hud = new Hud(), hall = new HallMap(), hallView = new WorldView(), realm = new RealmMap(), townView = new WorldView(), campView = new WorldView(), bivView = new WorldView(), bivouac = new CampWatch();      // the Company's own camp, watched (view/campwatch.js, iq-m5-100)
 let campMap = null;                                           // the forward camp's scene (view/campmap.js), built when it is first shown
 /* every city, town and village is its own scene (view/citymap.js), built the first time it is shown; Greywater is 'town' */
@@ -816,14 +818,14 @@ function frameBody(now){
   // the start page (iq-m5-088): on a cold launch, on coming back after a while, and until there is an account (it took
   // the old title card's place); time away is settled behind it, and the game waits for CONTINUE
   if (cloud.gate && !START.on) openStart('gate', startSummary(guild));
-  if (START.on && !warming){ soundFrame({start: true, guild, saver: SV.on}); startFrame(dt, now); requestAnimationFrame(frame); return; }
+  if (START.on && !warming){ presentHide(); soundFrame({start: true, guild, saver: SV.on}); startFrame(dt, now); requestAnimationFrame(frame); return; }
   if (catchUp && !paused) awayStep();
   if ((wipeAsk || wipeAuto) && !START.on && !catchUp && (cloud.mode === 'off' || (cloud.mode === 'google' && cloud.confirmed && !cloud.overlay))){
     const auto = !wipeAsk, id = wipeAsk || (LOAD.source !== 'new' || cloud.mode === 'google' ? autoWipe(guild) : null); wipeAsk = null; wipeAuto = false;
     if (id && id !== guild.wipe) wipeForLaunch(id, auto); }
   // time away being settled: only the cover is drawn (WHILE YOU WERE AWAY), so nothing is ever seen fast-forwarding
   if (catchUp){ hud.guild = guild; hud.catchUp = catchUp; hud.tick(dt); ug.clearRect(0, 0, ui.width, ui.height); hud.draw(ug, run, ui.width, ui.height, safeTop, speed, cloud);
-    ctx.fillStyle = '#07060a'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.imageSmoothingEnabled = false; ctx.drawImage(ui, 0, 0, ui.width * dev.us, ui.height * dev.us);
+    presentHide(); ctx.fillStyle = '#07060a'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.imageSmoothingEnabled = false; ctx.drawImage(ui, 0, 0, ui.width * dev.us, ui.height * dev.us);
     requestAnimationFrame(frame); return; }
   if (FV.on && !FV.views) FV.views = {      // the finale's beats drawn on the game's own views (R10; the user: pixel art, never a render)
     realm: (cam, z, t) => { const s = dev.ws*z; fitWorld(s); const c0 = realm.cam, z0 = realm.zoom; realm.cam = cam.slice(); realm.zoom = 1; realm.sky = asMix(null);      /* (a clear sky over the finale's map) */ realm.draw(wg, guild, world.width, world.height, t); const S = realm.lastS; realm.cam = c0; realm.zoom = z0; return {c: world, s, S}; },
@@ -831,7 +833,7 @@ function frameBody(now){
       try { hall.zoom = z; hall.vw = world.width; hall.vh = world.height; const co = new Set(((guild.company || {}).members) || []), out = new Set(outNames().filter(n => !co.has(n)));      /* (the Company at home for the finale, at the table) */
         hall.sync(guild, out); const key = room + ':' + hour; if (FV.hallKey !== key){ FV.hallKey = key; for (let i = 0; i < 720; i++) hall.tick(guild, .25); } hall.tick(guild, 1/30);      /* (a minute's walk to their places first) */ const L = hall.L; if (L && L.rooms[room]){ const r = L.rooms[room]; hall.cam = [r.x + r.w/2, r.y + r.h/2]; }
         hall.skyMix = theSky(); const hv = hall.view(); hallView.ingest(hv); hv.sky = skyAt('hall'); const nb = globalThis.__IQ_RIG_NOBUDGET; globalThis.__IQ_RIG_NOBUDGET = true; try { hallView.draw(wg, hv, 1, t); } finally { globalThis.__IQ_RIG_NOBUDGET = nb; } } finally { guild.clock = c0; } return {c: world, s}; }};      /* (every figure painted the frame it is first seen: time stands still, and a hall of strangers dressed over seconds otherwise, R10) */
-  if (FV.on){ dev.bottom = hud.bottom || 0; soundFrame({start: true, guild, saver: false}); finaleFrame(ctx, ug, dev, dt); if (!FV.on) finaleDone(); requestAnimationFrame(frame); return; }      // the finale: time stands still while it plays (R10, FN-U1)
+  if (FV.on){ presentHide(); dev.bottom = hud.bottom || 0; soundFrame({start: true, guild, saver: false}); finaleFrame(ctx, ug, dev, dt); if (!FV.on) finaleDone(); requestAnimationFrame(frame); return; }      // the finale: time stands still while it plays (R10, FN-U1)
   if (finaleDue(guild) && !hud.war && !hud.watchScene && !(live() && hud.mode === 'run' && !(run && run.result)) && !hud.deciding) startFinale(false);      // at the next quiet moment (U2 A)
   hallTime();
   // paused (speed 0 in the header's speed box; the user's point 7): the whole game stands still, not only the clock: the
@@ -955,12 +957,18 @@ function frameBody(now){
   if (warming) return;      // (the start page's last step: the game's first frame laid out unseen, so CONTINUE opens at once)
   ctx.imageSmoothingEnabled = false;
   { const AW = globalThis.__IQ_AWAY; if (AW && AW.begin && !AW.end) AW.world = (AW.world || 0) + 1; }      // the policing: a scene drawn while time away is being settled would be a visible fast-forward (tools/awaycheck.cjs)
-  { const [dx, dy] = saverShift(); if (dx || dy){ ctx.fillStyle = '#07060a'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
-    ctx.drawImage(world, Math.round(dx*dev.us), Math.round(dy*dev.us), world.width * s, world.height * s); }      // (drifting a few pixels in the screensaver: no burn-in)
-  if (saverUi()) ctx.drawImage(ui, 0, 0, ui.width * dev.us, ui.height * dev.us);
-  if (SV.on) drawSaver(ctx, canvas.width, canvas.height, dev.us, {width: fontWidth, wrap: fontWrap, draw: (g, t, x, y, c, al) => fontText(g, t, x, y, c, al)}, {time: hallClock(guild).split('  ·  ').pop(), where: `The Company is ${coWhere(guild)}.`});
-  topFade(ctx, canvas.width, dev.us);      // a gentle fade under iOS's black status bar, the header below it (the user's point 14, iq-m5-136)
-  startFadeIn(ctx, dev, dt);      // the game comes up out of the dark after the start page
+  // the screen laid by the phone itself (iq-m5-406, view/present.js): the world and the interface sized on the page and the
+  // screen canvas over them holding only what lies on top, drawn again only when that changes; PRESENT.on false: copied up as before
+  const [sdx, sdy] = saverShift(), LAY = PRESENT.on;
+  if (LAY) presentLay(dev, s, sdx, sdy, saverUi());
+  else { presentHide(); if (sdx || sdy){ ctx.fillStyle = '#07060a'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+    ctx.drawImage(world, Math.round(sdx*dev.us), Math.round(sdy*dev.us), world.width * s, world.height * s);      // (drifting a few pixels in the screensaver: no burn-in)
+    if (saverUi()) ctx.drawImage(ui, 0, 0, ui.width * dev.us, ui.height * dev.us); }
+  const clockW = SV.on ? hallClock(guild).split('  ·  ').pop() : '';
+  if (!LAY || presentOver(ctx, [canvas.width, canvas.height, dev.us, SV.on ? SV.a.toFixed(3) : 0, sdx, sdy, clockW, SV.on ? coWhere(guild) : '', START.fadeIn > 0 ? START.fadeIn.toFixed(4) : 0])){
+    if (SV.on) drawSaver(ctx, canvas.width, canvas.height, dev.us, {width: fontWidth, wrap: fontWrap, draw: (g, t, x, y, c, al) => fontText(g, t, x, y, c, al)}, {time: hallClock(guild).split('  ·  ').pop(), where: `The Company is ${coWhere(guild)}.`});
+    topFade(ctx, canvas.width, dev.us);      // a gentle fade under iOS's black status bar, the header below it (the user's point 14, iq-m5-136)
+    startFadeIn(ctx, dev, dt); }      // the game comes up out of the dark after the start page (on the overlay: changed each frame while it fades)
   paceAfter(mode, alpha);
   memFrame(mode, now);      // memory kept in bounds: art not drawn for a while let go, towns left behind dropped (view/memtrim.js, iq-m5-325)
   requestAnimationFrame(frame);
@@ -980,7 +988,7 @@ function paceAfter(mode){
 /* the finale (R10, FN-U1): the screen as it was held for its first beat; a replay from the Hall of Fame shows the guild as it
    was that day (sim/finale.js finaleSnap) */
 function startFinale(replay){ const F = fixFinale(guild), snap = replay ? F && F.snap : finaleSnap(guild, startSummary(guild)); if (!snap) return false;
-  let shot = null; try { shot = document.createElement('canvas'); shot.width = canvas.width; shot.height = canvas.height; shot.getContext('2d').drawImage(canvas, 0, 0); } catch (e) { shot = null; }
+  let shot = null; try { shot = document.createElement('canvas'); shot.width = canvas.width; shot.height = canvas.height; { const sg = shot.getContext('2d'); sg.fillStyle = '#07060a'; sg.fillRect(0, 0, shot.width, shot.height); presentCompose(sg, dev); } } catch (e) { shot = null; }
   openFinale(snap, replay, shot, guild); hud.modal = null; return true; }
 function finaleDone(){ if (!FV.replay) saveGuild(); hud.open({k: 'realm'}); }
 function startFrame(dt, now){

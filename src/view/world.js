@@ -283,6 +283,27 @@ export const SHADOW_LAYER = globalThis.__IQ_SHADOWLAYER = {on: true, made: 0, ma
 const BIDS = new WeakMap(); let BIDN = 0; const idOfB = B => { if (!B || typeof B !== 'object') return 0; let i = BIDS.get(B); if (i == null) BIDS.set(B, i = ++BIDN); return i; };
 export const SHADE_M = 4;
 export const CELLKEEP = globalThis.__IQ_CELLKEEP = {on: true, made: 0, kept: 0};      // a town's cells on the screen kept while its view stands still (iq-m5-405; tools/townframe.cjs)
+/* lit windows at night kept as two pictures a building (iq-m5-406; the user's iPhone in Highmoor, 12 Dec): the glass and its warm
+   spill painted once at full strength, each in its own picture (so the glass and the spill over it add up as before, unclipped),
+   then laid on the light at the house's own dusk strength: two draws a building, not two fills a window (some 1400 a frame at
+   night in Highmoor). WINKEEP.on false: each window filled in turn, as before; __IQ_WINCMP sets the two side by side (tools/townframe.cjs) */
+export const WINKEEP = globalThis.__IQ_WINKEEP = {on: true, made: 0, laid: 0, mixed: 0};
+function winFill(L, R, kb, X, Y, part){ for (const [x, y, w, h, st] of R){
+    if (part !== 2){ L.fillStyle = st ? `rgba(255,220,170,${(.55*kb).toFixed(3)})` : `rgba(255,214,140,${(.95*kb).toFixed(3)})`; L.fillRect(X + x, Y + y, w, h); }
+    if (part !== 1){ L.fillStyle = `rgba(255,170,90,${(.16*kb).toFixed(3)})`; L.fillRect(X + x - 3, Y + y - 2, w + 6, h + 5); } } }
+function winGlow(B){ if (B._wg !== undefined) return B._wg; const R = B.winRects; if (!R || !R.length || typeof document === 'undefined') return (B._wg = null);
+  for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++){ const a = R[i], b = R[j]; if (a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3]){ WINKEEP.mixed++; return (B._wg = null); } }      // (two panes over each other would add past full strength in one picture: those few filled as before)
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y, w, h] of R){ x0 = Math.min(x0, x - 3); y0 = Math.min(y0, y - 2); x1 = Math.max(x1, x + w + 3); y1 = Math.max(y1, y + h + 3); }
+  const mk = part => { const cv = document.createElement('canvas'); cv.width = x1 - x0; cv.height = y1 - y0; const q = cv.getContext('2d'); q.globalCompositeOperation = 'lighter'; winFill(q, R, 1, -x0, -y0, part); return cv; };
+  WINKEEP.made++; return (B._wg = {glass: mk(1), spill: mk(2), x0, y0}); }
+function winLay(L, B, kb, X, Y){ const G = WINKEEP.on ? winGlow(B) : null; if (!G){ winFill(L, B.winRects, kb, X, Y, 0); return; }
+  const a0 = L.globalAlpha; L.globalAlpha = kb; L.drawImage(G.glass, X + G.x0, Y + G.y0); L.drawImage(G.spill, X + G.x0, Y + G.y0); L.globalAlpha = a0; WINKEEP.laid++; }
+globalThis.__IQ_WINCMP = () => { if (typeof document === 'undefined') return {n: -1, bad: 0};
+  const BS = [{winRects: [[4, 6, 5, 7, 0], [12, 6, 5, 7, 0], [8, 20, 10, 3, 1], [30, 9, 4, 9, 0], [36, 22, 6, 2, 1]]}, {winRects: [[4, 6, 5, 7, 0], [6, 5, 3, 3, 0], [12, 6, 5, 7, 0]]}], W = 64, H = 48, out = {n: 0, bad: 0, worst: 0, lit: 0};
+  for (const B of BS) for (const kb of [1, .62, .25]) for (const [X, Y] of [[6, 7], [11, 3]]){ const one = on => { const c = document.createElement('canvas'); c.width = W; c.height = H; const q = c.getContext('2d'); q.fillStyle = 'rgb(46,40,66)'; q.fillRect(0, 0, W, H); q.globalCompositeOperation = 'lighter';
+      const k = WINKEEP.on; WINKEEP.on = on; try { winLay(q, B, kb, X, Y); } finally { WINKEEP.on = k; } return q.getImageData(0, 0, W, H).data; };
+    const a = one(false), b = one(true); for (let i = 0; i < a.length; i += 4){ out.n++; const d = Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2])); if (a[i] !== 46 || a[i + 1] !== 40) out.lit++; if (d > out.worst) out.worst = d; if (d > 4) out.bad++; } }
+  return out; };
 const shadeReach = sh => { if (sh._reach != null) return sh._reach; let m = 0;
   for (const px of [sh.ox, sh.ox + sh.cv.width]) for (const py of [sh.oy, sh.oy + sh.cv.height]){ const a = px/TW, b = py/TH; m = Math.max(m, Math.abs((a + b)/2), Math.abs((b - a)/2)); }
   return (sh._reach = m); };      // (cells from the thing to its shadow's farthest corner)
@@ -1510,7 +1531,7 @@ export class WorldView {
     if (night) for (const b of BL){ const B = b.B; if ((b.a == null ? 1 : b.a) < .5) continue; const [tx, ty] = S(b.x, b.y), X = Math.round(tx + B.ox), Y = Math.round(ty + B.oy);
       if (X > W || X + B.cw < 0 || Y > H || Y + B.ch < 0) continue;
       const kb = winK(b); if (kb <= 0) continue;
-      for (const [x, y, w, h, st] of B.winRects){ L.fillStyle = st ? `rgba(255,220,170,${(.55*kb).toFixed(3)})` : `rgba(255,214,140,${(.95*kb).toFixed(3)})`; L.fillRect(X + x, Y + y, w, h); L.fillStyle = `rgba(255,170,90,${(.16*kb).toFixed(3)})`; L.fillRect(X + x - 3, Y + y - 2, w + 6, h + 5); } }
+      if (B.winRects && B.winRects.length) winLay(L, B, kb, X, Y); }      // (kept as two pictures a building, WINKEEP, iq-m5-406)
     const tLb = performance.now() - tL0;      // (the light's time: its building here, and its laying on after the scene, below)
     D.sort((a, b) => a[0] - b[0]);
     // two people side by side at a hair's depth from each other keep one order, by who they are, so neither flickers in front
