@@ -274,9 +274,15 @@ function burntStall(g, n, x, y){ const m = META[n]; if (!m || !pageImg(m).comple
     q.putImageData(im, 0, 0); return cv; });
   g.fillStyle = 'rgba(120,114,106,.55)'; g.beginPath(); g.ellipse(Math.round(x), Math.round(y) + 1, 13, 5, 0, 0, 7); g.fill();      // ash under it
   g.drawImage(c, Math.round(x - ax), Math.round(y - ay)); }
-/* a city thing's shadow is baked into the ground's chunk when it is short and clear of the chunk's far edges (a longer
-   one would run into the next chunk, painted over it); otherwise it is drawn each frame */
-const bakedShade = (o, B) => B.hz <= 24 && o.x % 24 < 22 && o.y % 24 < 22;
+/* a city thing's shadow is baked into the ground's chunk, drawn each frame no more (iq-m5-405: a hundred or so shadows
+   drawn a frame in a busy town): every chunk it falls across bakes it, a thing up to SHADE_M cells off the chunk too, so
+   it never stops at a chunk's edge; only one reaching further than that is drawn each frame (iq-m5-404 and before: only
+   a short one clear of its own chunk's far edges was baked) */
+export const SHADE_M = 4;
+const shadeReach = sh => { if (sh._reach != null) return sh._reach; let m = 0;
+  for (const px of [sh.ox, sh.ox + sh.cv.width]) for (const py of [sh.oy, sh.oy + sh.cv.height]){ const a = px/TW, b = py/TH; m = Math.max(m, Math.abs((a + b)/2), Math.abs((b - a)/2)); }
+  return (sh._reach = m); };      // (cells from the thing to its shadow's farthest corner)
+const bakedShade = (o, B) => !!B.sh && shadeReach(B.sh) <= SHADE_M - 1;
 /* the closing actions of a road scene (iq-m5-064, the user's point 4), drawn on the figure: crouched (kneel, bind,
    bandage, search, light, mourn), sat by the fire, or with arms up (wave, salute, cheer, lift, give) */
 const POSE = {kneel: 'kneel', bind: 'kneel', bandage: 'kneel', light: 'kneel', mourn: 'low', sit: 'sit'};
@@ -938,9 +944,10 @@ export class WorldView {
       // a city's things on the ground: every outdoor thing's shadow, and the low ones themselves (fences, hedges, low
       // walls, graves, flower beds with no street behind them; view/citymap.js), which no one passes behind
       const lowThings = (q, Sx, c0, r0) => { if (!homeB || !d.low) return;
-        const L2 = d.low.filter(o => o.x >= c0 && o.x < c0 + CH && o.y >= r0 && o.y < r0 + CH && ex(o.y*d.W + o.x)).sort((p1, p2) => p1.x + p1.y - p2.x - p2.y), arts = L2.map(o => art(o.type, o.v, null, d.cinder ? 'cinder' : SEASON.now || null));      /* (in the month's season: a hedge bare or snowed on, a low wall's coping under snow, iq-m5-336k) */
-        L2.forEach((o, i) => { const B = arts[i], [sx, sy] = Sx(o.x, o.y); if (B.sh && (o.low || bakedShade(o, B))) q.drawImage(B.sh.cv, sx + B.sh.ox, sy + B.sh.oy); });
-        L2.forEach((o, i) => { if (!o.low) return; const B = arts[i], [sx, sy] = Sx(o.x, o.y); q.drawImage(B.cv, sx + B.ox, sy + B.oy); }); };
+        const M = SHADE_M, own = o => o.x >= c0 && o.x < c0 + CH && o.y >= r0 && o.y < r0 + CH, sea = d.cinder ? 'cinder' : SEASON.now || null;
+        const L2 = d.low.filter(o => o.x >= c0 - M && o.x < c0 + CH + M && o.y >= r0 - M && o.y < r0 + CH + M && ex(o.y*d.W + o.x)).sort((p1, p2) => p1.x + p1.y - p2.x - p2.y), arts = L2.map(o => art(o.type, o.v, null, sea));      /* (in the month's season: a hedge bare or snowed on, a low wall's coping under snow, iq-m5-336k) */
+        L2.forEach((o, i) => { const B = arts[i]; if (!B.sh || !(bakedShade(o, B) || o.low && own(o))) return; const [sx, sy] = Sx(o.x, o.y); q.drawImage(B.sh.cv, sx + B.sh.ox, sy + B.sh.oy); });      // (a thing's shadow in every chunk it falls across, those near it included: none cut at a chunk's edge)
+        L2.forEach((o, i) => { if (!o.low || !own(o)) return; const B = arts[i], [sx, sy] = Sx(o.x, o.y); q.drawImage(B.cv, sx + B.ox, sy + B.oy); }); };
       /* outdoors, the walls' own shadows along the sun and a contact shadow at their foot, baked with the ground: a low
          wall's short one, a standing wall's long one (the old seat's standing corner: d.stand from view/hallmap.js) */
       const wallShade = (q, Sx, c0, r0, cw, chh) => { if (!homeB || !SHADE.on) return; const tW = performance.now(), WS = globalThis.__IQ_WALLSHADE; try { wallShade0(q, Sx, c0, r0, cw, chh); } finally { if (WS){ const ms = performance.now() - tW; WS.n++; WS.ms += ms; WS.max = Math.max(WS.max, ms); } } };      /* tools: its time (set globalThis.__IQ_WALLSHADE = {n: 0, ms: 0, max: 0}) */
@@ -1259,23 +1266,25 @@ export class WorldView {
           const A = e.art(e._dir || 0, mv || e.odo ? Math.floor(e.odo != null ? e.odo/.3 : e.anim.walk*4) % 2 : 0);      /* its stride and its wheels by the ground it covers (e.odo, view/citymap.js) */ if (A.sh) g.drawImage(A.sh.cv, Math.round(x - A.shx), Math.round(y - A.shy)); g.drawImage(A.cv, Math.round(x - A.ax), Math.round(y - A.ay)); g.restore(); return; }
         if (inBed && !e.art){ const layers = gl ? [gl] : foe && !e.gear && !e.layers ? OLD_LOOK[e.sprite] || [e.sprite] : heroLayers(e); this.sleeper(g, e, layers, S); g.restore(); return; }      // (lying in it: no shadow of a body standing on the ground, iq-m5-285)
         if (foe && e.ashT > run.t && META.ms_beast_ember_ash){ spr(g, 'ms_beast_ember_ash', x, y, fc < 0, sc); const q = .5 + .5*Math.sin(now*9 + e.id); g.globalAlpha *= .35 + .4*q; g.fillStyle = '#ffb048'; g.fillRect(Math.round(x - 1), Math.round(y - 4 - q*2), 2, 1); g.restore(); return; }      // an Emberling lying in its ash, embers breathing, until it rises or is put out (iq-m5-350)
-        if (SHADE.on && !this.ulCell){ const k = e.small ? .7 : 1, cb = contactBlob(Math.round(7*k*sc*wideOf(e)), Math.max(2, Math.round(2.6*k*sc*(wideOf(e) > 1 ? 1.4 : 1))), .55);      /* (a beast on four legs or a crawler stands on a shadow as wide as its body, R7) */ if (cb) g.drawImage(cb, Math.round(x - cb.width/2 + 1), Math.round(y - cb.height/2)); }      // a soft contact shadow: they stand on the ground
+        let BLOB = null; const flushB = () => { if (BLOB && !BLOB.done){ g.drawImage(BLOB.c, BLOB.x, BLOB.y); BLOB.done = true; } };
+        if (SHADE.on && !this.ulCell){ const k = e.small ? .7 : 1, cb = contactBlob(Math.round(7*k*sc*wideOf(e)), Math.max(2, Math.round(2.6*k*sc*(wideOf(e) > 1 ? 1.4 : 1))), .55);      /* (a beast on four legs or a crawler stands on a shadow as wide as its body, R7) */ if (cb){ const X = Math.round(x - cb.width/2 + 1), Y = Math.round(y - cb.height/2); if (ANIM.on && !e.art && !(e.mythArt && !e.downed && !(R7B_LOOKS.on && MYTH_LOOK[e.mythArt]))) BLOB = {c: cb, x: X, y: Y, done: false}; else g.drawImage(cb, X, Y); } }      /* (a rigged figure's put off: drawn with its sun shadow as one picture, view/rig.js; before anything drawn ahead of the figure) */      // a soft contact shadow: they stand on the ground
         else spr(g, e.small ? 'shadow_s' : 'shadow', x, y, false, sc);
         let bx = x, by = y;
         const mv0 = Math.hypot(e.x - e.px, e.y - e.py) > .002, moving = run.home && !e.art ? gaitOf(e, now, mv0) : mv0, rigged = ANIM.on && !e.art;      // (in a town, the hall or camp: walking by the smoothed speed, never a nudge, view/steady.js)
         if (e.mythArt && !e.downed && !(R7B_LOOKS.on && MYTH_LOOK[e.mythArt])){ if (moving) by -= Math.abs(Math.sin(e.anim.walk*4))*1.2; if (e.anim.atk > 0) bx += fc*Math.sin(e.anim.atk/.3*Math.PI)*3;      // a mythic master, drawn by hand at its great size (view/mythicart.js)
           drawMythic(g, e.mythArt, bx, by, sc, fc, now, {moving, hit: e.anim.hit, back: viewFor(e, e.x - e.px, e.y - e.py, now, moving) === 'back'});      /* (seen from behind walking up the screen, by the rig's own turn, iq-m5-261) */ if (!dead && e.aura) drawAuraFront(g, e, bx, by, sc*.9, now); if (e.kit && !dead) this.bossOverlay(g, e, x, y, sc, now); g.restore(); return; }      // the part-based rig (view/rig.js, iq-m5-065): its own steps, swings and poses
         if (rigged){ if (e.lift) by -= e.lift; if (e.leapZ) by -= Math.round(e.leapZ*22); const cr = run.qnpc === e && e.downed && run.qd && run.qd.carrier; if (cr) by -= BORNE.shoulder;      // (a captive carried over a shoulder, sim/questrun.js)
-          if (VB){ if (VB.litter){ const L = e.litter, [ax, ay] = S(e.x + L.hx*.62, e.y + L.hy*.62), [qx, qy] = S(e.x - L.hx*.62, e.y - L.hy*.62), oX = bx - S(e.x, e.y)[0], oY = by - S(e.x, e.y)[1]; drawLitter(g, [ax + oX, ay + oY], [qx + oX, qy + oY], BORNE.litter); by -= BORNE.litter + 2; } else by -= BORNE.shoulder; }      // (borne off: on a litter, or over a shoulder, iq-m5-289)
+          if (VB){ flushB(); if (VB.litter){ const L = e.litter, [ax, ay] = S(e.x + L.hx*.62, e.y + L.hy*.62), [qx, qy] = S(e.x - L.hx*.62, e.y - L.hy*.62), oX = bx - S(e.x, e.y)[0], oY = by - S(e.x, e.y)[1]; drawLitter(g, [ax + oX, ay + oY], [qx + oX, qy + oY], BORNE.litter); by -= BORNE.litter + 2; } else by -= BORNE.shoulder; }      // (borne off: on a litter, or over a shoulder, iq-m5-289)
           const myth = R7B_LOOKS.on && e.mythArt && MYTH_LOOK[e.mythArt], lay0 = e.mirror ? gearLayers(e.mirror) : myth || (gl ? [gl] : foe && !e.gear && !e.layers ? OLD_LOOK[e.sprite] || [e.sprite] : heroLayers(e)), layers = foe && (R7B_LOOKS.on && (BIG_LOOK[lay0[0]] || e.lt && LT_LOOK[lay0[0]]) || e.rank === 'champion' && e.m && CHAMP_LOOK[e.m.fam]) || lay0, sp = sc*(myth ? .94 : 1)/(NATIVE[layers[0]] || 1);      /* (sp: a sprite drawn at its own size, R7b) */
-          if ((e.downed || e.asleep) && e.bed){ this.sleeper(g, e, layers, S); g.restore(); return; }
-          if (e.sub && !foe && !e.downed && !META['hc_' + e.sub]) subCape(g, e, bx, by, fc);      // (a path's cape is drawn as a layer now, iq-m5-082)
+          if ((e.downed || e.asleep) && e.bed){ flushB(); this.sleeper(g, e, layers, S); g.restore(); return; }
+          if (e.sub && !foe && !e.downed && !META['hc_' + e.sub]){ flushB(); subCape(g, e, bx, by, fc); }      // (a path's cape is drawn as a layer now, iq-m5-082)
           const stoop = !foe && stooping(this.fx, e.id);      // stooping for a piece on the floor (view/floorloot.js)
           { const FL = globalThis.__IQ_STEADY; if (FL && FL.on) FL.u.push([e.id, fc ? 1 : 0, [x - 7*su, y - 28*su - up + 6, x + 7*su, y + 2].map(Math.round), Math.round(key*1000)/1000]); }      /* (the anti-flicker probe: facing and draw order, iq-m5-215) */
-          const kit = TRV && !foe && wearsKit(e, TRV, run); if (kit) packUnder(g, e, bx, by, fc, sc);      // (from the front, the pack behind the body)
+          const kit = TRV && !foe && wearsKit(e, TRV, run); if (kit){ flushB(); packUnder(g, e, bx, by, fc, sc); }      // (from the front, the pack behind the body)
           const UZ = !foe && !moving && this.usesBy && this.usesBy.get(e.id), UP = UZ && run.t - UZ.t >= 0 && run.t - UZ.t < USE_FX.pose ? USE_POSE[UZ.k] : null;      /* (the pose of a thing just used, iq-m5-333) */
-          if (e.mirror && !dead) g.globalAlpha *= .88 + Math.sin(now*3 + e.id)*.08;      /* (the Other Company, R10: shimmering) */
-          const RG = rigDraw(g, e, layers, bx, by, fc, e.mirror ? 1.1 : sp, moving ? now : poseNow(e, now), {moving: moving && !stoop, work: stoop ? 'rummage' : UP || (WP && WP.work) || undefined, dx: e.x - e.px, dy: e.y - e.py, wx: x0, wy: y0, fight: !!run.inFight, carrying: (run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed) || (!foe && bearsNow(run, e))});
+          if (e.mirror) flushB(); if (e.mirror && !dead) g.globalAlpha *= .88 + Math.sin(now*3 + e.id)*.08;      /* (the Other Company, R10: shimmering) */
+          const RG = rigDraw(g, e, layers, bx, by, fc, e.mirror ? 1.1 : sp, moving ? now : poseNow(e, now), {blob: BLOB, moving: moving && !stoop, work: stoop ? 'rummage' : UP || (WP && WP.work) || undefined, dx: e.x - e.px, dy: e.y - e.py, wx: x0, wy: y0, fight: !!run.inFight, carrying: (run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed) || (!foe && bearsNow(run, e))});
+          if (!RG) flushB();      // (not rigged after all: its contact shadow before the figure drawn the old way)
           if (kit && RG) packOver(g, e, bx, by, fc, sc, RG);
           if (RG && !foe && isCaptain(e)) captainOver(g, e, RG, fc, sc);      // a squad's captain: the sash and the plume (iq-m5-324a)
           if (RG && !foe && e.liv) liveryOver(g, e, RG, fc, sc);      // the guild's colours worn: a tabard or a favour (view/guildlivery.js, iq-m5-345)

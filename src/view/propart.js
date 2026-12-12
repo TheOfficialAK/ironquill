@@ -285,7 +285,12 @@ export function paintModel(md){ const g = paintModelSteps(md); let r; while (!(r
    the same as paintModel */
 /* how many models were painted (tools/townframe.cjs, iq-m5-404: a settled town paints none again; what is fixed is kept) */
 export const PAINTED = globalThis.__IQ_PAINTED = {n: 0, trace: null, k: null, keys: new Map()};      /* (k: the painting's cache key, set by its caller just before; keys: how often each was painted, so a tool tells a first painting from one painted again) */      // (trace: a tool's list, each painting's caller)
-export function* paintModelSteps(md){ PAINTED.n++; const pk = PAINTED.k; PAINTED.k = null; if (pk) PAINTED.keys.set(pk, (PAINTED.keys.get(pk) || 0) + 1); if (PAINTED.trace && PAINTED.trace.length < 200) PAINTED.trace.push((pk ? pk + ' | ' : '') + String(new Error().stack || '').split('\n').slice(2, 5).map(l => l.replace(/^.*\/src\//, '').replace(/\)$/, '').trim()).join(' < '));
+/* a painting counted (tools: PAINTED), its key set by its caller just before */
+export function notePaint(){ PAINTED.n++; const pk = PAINTED.k; PAINTED.k = null; if (pk) PAINTED.keys.set(pk, (PAINTED.keys.get(pk) || 0) + 1); if (PAINTED.trace && PAINTED.trace.length < 200) PAINTED.trace.push((pk ? pk + ' | ' : '') + String(new Error().stack || '').split('\n').slice(3, 6).map(l => l.replace(/^.*\/src\//, '').replace(/\)$/, '').trim()).join(' < ')); }
+/* a model painted (the ray-caster): its pixels and everything read off them (modelPix, pure: no canvas, so a worker can
+   paint it too, view/paintworker.js, iq-m5-405), then laid on canvases (modelFinish) */
+export function* paintModelSteps(md){ notePaint(); const P = yield* modelPix(md); return modelFinish(P); }
+export function* modelPix(md){
   const S = md.solids, fw = md.w, fh = md.h, sd = md.seed || 1;
   // the screen box: every solid's corners, projected
   let X0 = 1e9, Y0 = 1e9, X1 = -1e9, Y1 = -1e9, hz = 0;
@@ -337,7 +342,7 @@ export function* paintModelSteps(md){ PAINTED.n++; const pk = PAINTED.k; PAINTED
   if (md.front) for (let i = CW; i < N - 1; i++){ if ((i & 4095) === 4095) yield; const a = id[i]; if (a < 0) continue; const A = S[a];
     if (A.roof){ for (const j of [i + 1, i + CW]){ const b = id[j]; if (b >= 0 && b !== a && S[b].roof && Math.abs(T[j] - T[i]) < .12){ out[i] = pack(112, 118, 132); break; } } continue; }
     for (const j of [i - CW, i - 2*CW]) if (j >= 0 && id[j] >= 0 && S[id[j]].roof && T[j] >= T[i] - .3){ const c = out[i]; out[i] = pack((c & 255)*.72, ((c >> 8) & 255)*.72, ((c >> 16) & 255)*.78); break; } }
-  yield; const cv = document.createElement('canvas'); cv.width = CW; cv.height = CH; const q = cv.getContext('2d'), im = q.createImageData(CW, CH); new Uint32Array(im.data.buffer).set(out); q.putImageData(im, 0, 0);
+  yield;
   // window panes that light at night (a solid marked glass: R10b's ranges), and each pane's box for the street's glow
   yield; const glass = [], wr = new Map(); for (let i = 0; i < N; i++){ if ((i & 32767) === 32767) yield; if (id[i] < 0 || !out[i] || !S[id[i]].glass) continue; glass.push(i); const x = i % CW, y = (i / CW) | 0, r = wr.get(id[i]);
     if (r){ r[0] = Math.min(r[0], x); r[1] = Math.min(r[1], y); r[2] = Math.max(r[2], x); r[3] = Math.max(r[3], y); } else wr.set(id[i], [x, y, x, y]); }
@@ -347,7 +352,7 @@ export function* paintModelSteps(md){ PAINTED.n++; const pk = PAINTED.k; PAINTED
   for (let sx = 0; sx < CW; sx += TW){ if ((sx & 127) === 0) yield; let y0 = CH, y1 = -1; for (let x = sx; x < Math.min(CW, sx + TW); x++) for (let y = 0; y < CH; y++) if (out[y*CW + x]){ if (y < y0) y0 = y; if (y > y1) y1 = y; }
     if (y1 < 0) continue; strips.push({x: sx, y0, y1: y1 + 1, k: stripKey(fw, fh, Math.round((sx + OX)/TW))}); }      /* (view/steady.js stripKey, which the depth check reads too) */
   // its shadow on the ground (drawn under everything that stands)
-  let sh = null;
+  let sh = null;      // (its pixels here, laid on a canvas by modelFinish: {sun, ao} soft or {px} plain, w, h, ox, oy)
   if (!md.noShadow && SHADE.on){
     /* depth everywhere (30 Oct): the sun's shadow from every part, soft at its edges, and the contact shadow (ambient
        occlusion) where the thing meets the ground, darkest under what stands on it or hangs low over it */
@@ -362,7 +367,7 @@ export function* paintModelSteps(md){ PAINTED.n++; const pk = PAINTED.k; PAINTED
       // how low the nearest thing overhead is: right on the ground darkest, fading out by 14 px up
       let o = 0; for (const s2 of low){ if (x < s2.bb[0] - .02 || x > s2.bb[3] + .02 || y < s2.bb[1] - .02 || y > s2.bb[4] + .02) continue; const H = hit(s2, G, UP); if (H && H[1] > 0){ const z = Math.max(0, H[0] + .5); o = Math.max(o, 1 - z/14); if (o >= 1) break; } }
       if (o > 0){ AO[i] = o; any = true; } } }
-    if (any){ blurA(SUNF, sw, shh, 1, 2); blurA(AO, sw, shh, 2, 2); const c2 = shadeCanvas(SUNF, AO, sw, shh, .4, .62); if (c2) sh = {cv: c2, ox: SX0, oy: SY0}; } }
+    if (any){ blurA(SUNF, sw, shh, 1, 2); blurA(AO, sw, shh, 2, 2); sh = {sun: SUNF, ao: AO, w: sw, h: shh, ox: SX0, oy: SY0}; } }
   else if (!md.noShadow){ const reach = hz/24 + .2, gx0 = -.1, gy0 = -.1, gx1 = fw + reach + .3, gy1 = fh + reach*.3 + .3;
     const corners = [[gx0, gy0], [gx1, gy0], [gx0, gy1], [gx1, gy1]].map(([x, y]) => proj(x, y, 0));
     const SX0 = Math.floor(Math.min(...corners.map(c => c[0]))), SX1 = Math.ceil(Math.max(...corners.map(c => c[0]))), SY0 = Math.floor(Math.min(...corners.map(c => c[1]))), SY1 = Math.ceil(Math.max(...corners.map(c => c[1])));
@@ -370,11 +375,17 @@ export function* paintModelSteps(md){ PAINTED.n++; const pk = PAINTED.k; PAINTED
     for (let py = 0; py < shh; py++) for (let px = 0; px < sw; px++){ const sx = px + .5 + SX0, sy = py + .5 + SY0, s = sy/8, x = (s + sx/16)/2, y = (s - sx/16)/2;
       if (x < gx0 || y < gy0 || x > gx1 || y > gy1) continue;
       const G = [x*K, y*K, .5]; for (const s2 of S){ if (s2.noShadow || s2.bb[5] <= 1 || !rayBox(s2.mb, G, LS)) continue; const H = hit(s2, G, LS); if (H && H[1] > 0 && H[0] < 1e8 && s2.bb[5] > 1){ sb[py*sw + px] = SC; any = true; break; } } }
-    if (any){ const c2 = document.createElement('canvas'); c2.width = sw; c2.height = shh; const q2 = c2.getContext('2d'), im2 = q2.createImageData(sw, shh); new Uint32Array(im2.data.buffer).set(sb); q2.putImageData(im2, 0, 0); sh = {cv: c2, ox: SX0, oy: SY0}; } }
+    if (any) sh = {px: sb, w: sw, h: shh, ox: SX0, oy: SY0}; }
   const P2 = (x, y, z) => { const [u, v] = proj(x, y, z); return [Math.round(u - OX), Math.round(v - OY)]; };
-  return {cv, ox: OX, oy: OY, cw: CW, ch: CH, strips, sh, glass, winRects, chim: (md.chim || []).map(([x, y, z, k]) => [...P2(x, y, z), k]), furnAt: (md.furn || []).map(([x, y, z]) => [...P2(x, y, z), x, y]), jets: (md.jets || []).map(([x, y, z, k, r]) => [...P2(x, y, z), k, r || 0]),
+  return {out, ox: OX, oy: OY, cw: CW, ch: CH, strips, sh, glass, winRects, chim: (md.chim || []).map(([x, y, z, k]) => [...P2(x, y, z), k]), furnAt: (md.furn || []).map(([x, y, z]) => [...P2(x, y, z), x, y]), jets: (md.jets || []).map(([x, y, z, k, r]) => [...P2(x, y, z), k, r || 0]),
     ridges: (md.perch || []).map(([x0, y0, z0, x1, y1, z1]) => [...P2(x0, y0, z0), ...P2(x1, y1, z1)]), px: CW*CH, w: fw, h: fh, hz, obj: true};
 }
+/* a model's pixels (modelPix) laid on its canvas, its shadow on its own: the painting as it was always returned */
+export function modelFinish(P){ const cv = document.createElement('canvas'); cv.width = P.cw; cv.height = P.ch; const q = cv.getContext('2d'), im = q.createImageData(P.cw, P.ch); new Uint32Array(im.data.buffer).set(P.out); q.putImageData(im, 0, 0);
+  let sh = null; const S = P.sh;
+  if (S && S.px){ const c2 = document.createElement('canvas'); c2.width = S.w; c2.height = S.h; const q2 = c2.getContext('2d'), im2 = q2.createImageData(S.w, S.h); new Uint32Array(im2.data.buffer).set(S.px); q2.putImageData(im2, 0, 0); sh = {cv: c2, ox: S.ox, oy: S.oy}; }
+  else if (S){ const c2 = shadeCanvas(S.sun, S.ao, S.w, S.h, .4, .62); if (c2) sh = {cv: c2, ox: S.ox, oy: S.oy}; }
+  const B = Object.assign({}, P, {cv, sh}); delete B.out; return B; }
 
 /* ------------------------------------------------------------------ the models */
 const swapXY = s => {         // the same thing turned a quarter (x and y swapped), for things that lie along a street either way

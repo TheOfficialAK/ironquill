@@ -56,6 +56,14 @@ const SLOW = +(process.env.SLOW || 4), SECS = +(process.env.SECS || 4), SETTLE =
     if (cvs > MAX_CV){ bad++; console.log(`   too many canvases made while settled: ${cvs} a second`); }
     if (C1.calls > MAX_CALLS){ bad++; console.log(`   too many drawing calls a frame: ${C1.calls}`); }
     if (box.left || box.s > MAX_BOX){ bad++; console.log(`   houses left as plain boxes after a pan: ${box.left} after ${box.s}s`); }
+    // legs painted whole (iq-m5-405): the same pixels as painted a row a draw, for every look kept
+    const LC = await p.evaluate(() => globalThis.__IQ_LEGCMP ? globalThis.__IQ_LEGCMP() : {n: -1, bad: 0});
+    console.log(`${''.padEnd(10)} legs painted whole: ${LC.n} strides compared with a row a draw, ${LC.bad} pixels differ`);
+    if (LC.n < 0 || LC.bad){ bad++; console.log(`   legs painted whole differ from a row a draw (${LC.bad} pixels), or the comparison is missing`); }
+    // houses painted in the worker (iq-m5-405): it paints them and none fails back to the main thread; figures' two shadows drawn as one
+    const PW = await p.evaluate(() => { const W = globalThis.__IQ_PAINTWORKER || {}; return {sent: W.sent, back: W.back, failed: W.failed, here: W.here, broken: !!W.broken}; });
+    console.log(`${''.padEnd(10)} houses painted in the worker: ${PW.sent} sent, ${PW.back} back, ${PW.failed} failed, ${PW.here} painted on the main thread${PW.broken ? ' (the worker given up)' : ''}`);
+    if (PW.broken || PW.failed){ bad++; console.log(`   the house painting worker failed (${PW.failed}) or was given up`); }
   }
   // TOWN VIEW: CLOSE (a phone's SETTINGS, iq-m5-404): the busiest town again with it on; it must rest at 1x or nearer
   if (CLOSE){ await p.evaluate(() => { const q = window.__iq; q.guild.settings = Object.assign({}, q.guild.settings || {}, {tclose: 1}); q.hud.modal = null; });

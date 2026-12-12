@@ -15,7 +15,7 @@ import { buildingLook, BOARDS } from '../world/identity.js';
 import { massesOf, massTop, townMassesOf } from '../world/masses.js';      // the mass grammar (BC2, iq-m5-307)      // each place's own forms and signs (iq-m5-269)
 import { SHADE, SUN, blurA, shadeCanvas, fillPoly, hull } from '../gfx/shade.js';
 import { LRU_CLOCK } from '../gfx/lru.js';
-import { NORTH_BUILD, RANGE_BUILD, paintModel, paintModelSteps, matRGB } from './propart.js';
+import { NORTH_BUILD, RANGE_BUILD, paintModel, paintModelSteps, matRGB, notePaint, modelFinish } from './propart.js';
 import { stripKey } from './steady.js';
 import { rangeOf, rangeMats, quarterRange, SZ as RSZ, COUNTRIES as RCOUNTRY } from './rangeart.js';      // R10b: town buildings as ranges      // the herders' round dwellings (M6.7, iq-m5-352)
 
@@ -1901,8 +1901,10 @@ function paintRound(sp){
 /* a town building as ranges (R10b, view/rangeart.js): its solids painted by the props' ray-caster, handed back in a
    building's shape; its eaves the lowest range's, its shadow from its body to the ridge */
 function paintRanged(sp){ const g = paintRangedSteps(sp); let r; while (!(r = g.next()).done); return r.value; }
-function* paintRangedSteps(sp){ const R = sp.range, md = RANGE_BUILD(R.kind, R.land, R.o, sp.w, sp.h, {doors: sp.doors || [], v: R.v, st: R.st, wall: R.wall, base: R.base, roof: R.roof, winter: winterOf(sp), svc: sp.svc, tier: R.tier, retier: sp.retier, livery: R.livery, furn: sp.furn}); yield;
-  const B = yield* paintModelSteps(md), w = sp.w, h = sp.h, top = B.hz || 60, hz = Math.min(top - 8, Math.max(RSZ, (R.st || 1)*RSZ));
+function rangedModel(sp){ const R = sp.range; return RANGE_BUILD(R.kind, R.land, R.o, sp.w, sp.h, {doors: sp.doors || [], v: R.v, st: R.st, wall: R.wall, base: R.base, roof: R.roof, winter: winterOf(sp), svc: sp.svc, tier: R.tier, retier: sp.retier, livery: R.livery, furn: sp.furn}); }
+function* paintRangedSteps(sp){ const md = rangedModel(sp); yield; return rangedFinish(sp, yield* paintModelSteps(md)); }
+/* a ranged house's painting, painted here or in the worker (paintStep), made ready to stand in its street */
+function rangedFinish(sp, B){ const R = sp.range, w = sp.w, h = sp.h, top = B.hz || 60, hz = Math.min(top - 8, Math.max(RSZ, (R.st || 1)*RSZ));
   const gc = new Set(B.glass.map(i => Math.floor((i % B.cw)/TW))); for (const st of B.strips) st.g = gc.has(st.x/TW);
   const F = [[0, 0], [w, 0], [0, h], [w, h]], sv = [F.map(([x, y]) => [x, y, 0]).concat(F.map(([x, y]) => [x, y, hz]), [[0, h/2, top], [w, h/2, top]])];
   const furn = (B.furnAt || []).map(([x, y, tx, ty]) => ({x: Math.round(x), y: Math.round(y), tx: tx + (tx >= w ? .35 : 0), ty: ty + (ty >= h ? .35 : 0), side: tx >= w ? 'B' : 'A'}));
@@ -2136,8 +2138,33 @@ export const isPainted = key => CACHE.has(key);
    PAINT_COST: the milliseconds spent painting, for tools/paint10b.cjs */
 export const RANGE_SPREAD = {on: true, ease: .35}, PAINT_COST = {on: false, ms: 0, big: ['', 0]};
 const JOBS = new Map();
+/* a house painted in the worker (view/paintworker.js, iq-m5-405): a few at a time, its model sent and its pixels back;
+   one that fails or is not back within ms is painted here as before, and the worker given up after a few such (a phone
+   that closes it). Tools read the counts and may turn it off */
+export const PAINT_WORKER = globalThis.__IQ_PAINTWORKER = {on: true, broken: false, max: 4, ms: 8000, sent: 0, back: 0, failed: 0, here: 0};
+let PW = null, PWN = 0; const WJ = new Map(), WFAIL = new Set(), WBYID = new Map();
+function workerOf(){ if (PW || PAINT_WORKER.broken || !PAINT_WORKER.on || typeof Worker === 'undefined' || typeof document === 'undefined') return PW && !PAINT_WORKER.broken && PAINT_WORKER.on ? PW : null;
+  try { PW = new Worker(new URL('./paintworker.js', import.meta.url), {type: 'module'}); }
+  catch (e){ PAINT_WORKER.broken = true; return null; }
+  PW.onmessage = ev => { const m = ev.data; if (m.ready) return; const key = WBYID.get(m.id); WBYID.delete(m.id); const w = key && WJ.get(key); if (!w || w.id !== m.id) return;
+    if (m.err){ w.state = 'err'; PAINT_WORKER.failed++; } else { w.state = 'back'; w.P = m.P; PAINT_WORKER.back++; } };
+  PW.onerror = () => giveUp();
+  return PW; }
+function giveUp(){ PAINT_WORKER.broken = true; for (const w of WJ.values()) if (w.state === 'sent') w.state = 'err'; try { if (PW) PW.terminate(); } catch (e) {} }
+function inFlight(){ let n = 0; const t = performance.now(); for (const w of WJ.values()) if (w.state === 'sent'){ if (t - w.t > PAINT_WORKER.ms){ w.state = 'err'; PAINT_WORKER.failed++; if (PAINT_WORKER.failed >= 3) giveUp(); } else n++; } return n; }
+/* the worker's part of paintStep: true painted, false waiting on the worker, null painted here instead */
+function byWorker(key, sp){ if (JOBS.has(key) || WFAIL.has(key)) return null; let w = WJ.get(key);
+  if (!w){ const W = workerOf(); if (!W) return null; if (inFlight() >= PAINT_WORKER.max) return false;
+    let md; try { md = rangedModel(sp); } catch (e){ WFAIL.add(key); return null; }
+    const id = ++PWN; notePaint();
+    try { W.postMessage({id, md, shade: {on: SHADE.on, sun: SHADE.sun, ao: SHADE.ao, rgb: SHADE.rgb}}); } catch (e){ WFAIL.add(key); return null; }      // (a model that cannot be sent: painted here)
+    WJ.set(key, {id, state: 'sent', t: performance.now()}); WBYID.set(id, key); PAINT_WORKER.sent++; return false; }
+  if (w.state === 'sent') return false;
+  WJ.delete(key); if (w.state === 'err'){ WFAIL.add(key); if (WFAIL.size > 512) WFAIL.clear(); return null; }
+  keep(key, rangedFinish(sp, modelFinish(w.P))); return true; }
 export function paintStep(key, sp, until){ if (CACHE.has(key)) return true;
   if (!sp.range || sp.round || !RANGE_SPREAD.on){ painted(key, sp); return true; }
+  { const r = byWorker(key, sp); if (r !== null) return r; PAINT_WORKER.here++; }
   let j = JOBS.get(key); if (!j) JOBS.set(key, j = paintRangedSteps(sp));
   const t0 = performance.now();
   try { for (;;){ if (performance.now() >= until) return false; const r = j.next(); if (r.done){ JOBS.delete(key); if (!r.value) return false; keep(key, r.value); return true; } if (performance.now() >= until) return false; } }

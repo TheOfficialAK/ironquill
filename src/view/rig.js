@@ -189,6 +189,7 @@ function setOf(L, view, flip, now){
   const S = L.gait ? gaitParts(L, lit) : figureParts(L, lit, L.F);
   const OD = k[0] === 'b' && L.OB ? L.OB : L.OD;
   S.off = OD ? part(L, lightData(L, OD, flip), () => true, true) : null;
+  for (const k in S) if (k !== 'la' && k !== 'lb' && S[k]) delete S[k].img;      // (a leg's pixels kept to paint its strides whole, legOf; no other part's)
   const dt = performance.now() - t0; RIG_BUDGET.left -= dt; ANIM.sets++; ANIM.setMs += dt; return (L.sets[k] = S);
 }
 /* a canvas cropped to what it holds: {c, x, y} (its top-left in the look's canvas), or null when empty */
@@ -207,7 +208,7 @@ function part(L, D, test, full){
   /* laid on the look's page of parts at its own height (iq-m5-404, Highmoor on the user's iPhone: a canvas for every part
      of every new look, some thirty canvases a second in a busy town); a page full, the next one begun, kept with the look */
   let pg = L.ppage; if (!pg || pg.x + w + 1 > pg.c.width){ pg = L.ppage = {c: cv(Math.max(256, w + 1), L.CH), x: 0}; }      /* (counted already in the look's size: its four sets of parts) */
-  const sx = pg.x; pg.x += w + 1; pg.c.getContext('2d').putImageData(out, sx, y0); return {c: pg.c, sx, sy: y0, w, h, x: x0, y: y0};
+  const sx = pg.x; pg.x += w + 1; pg.c.getContext('2d').putImageData(out, sx, y0); return {c: pg.c, sx, sy: y0, w, h, x: x0, y: y0, img: out};      // (img: its pixels, kept for a leg only, setOf)
 }
 function figureParts(L, D, F){
   const inArm = (rx, ry) => rx >= F.arm[0] && ry >= F.arm[1] && ry <= F.arm[2], inBack = (rx, ry) => rx <= F.back[0] && ry >= F.back[1] && ry <= F.back[2];
@@ -471,6 +472,27 @@ function legPair(L, view, flip, a, b, st, now){
   for (const l of [A, B]) q.drawImage(l.c, l.sx, l.sy, l.w, l.h, sx + l.x - x0, l.y, l.w, l.h);      // (the far leg first, as the figure is painted)
   c = {c: sh.c, sx, sy: y0, w, h, x: x0, y: y0}; M.set(key, c); sh.keys.push(key); ANIM.pairs = (ANIM.pairs || 0) + 1; const dt = performance.now() - t0; ANIM.legMs = (ANIM.legMs || 0) + dt; RIG_BUDGET.left -= dt; return c;
 }
+/* a leg bent to its foot laid on page q at column sx (legOf) */
+export const LEGWHOLE = globalThis.__IQ_LEGWHOLE = {on: true};
+function legPaint(q, sx, p, flip, w, h, h0, at, X0, Y0, st, whole){
+  /* painted whole (iq-m5-405): the leg's rows bent to the foot in the look's own pixels, then laid on its page in one
+     call; it was a drawImage a row (with the rows stretched down and up, some thirty calls a leg, about ten thousand a
+     second in a busy town). The same pixels: each row over the last as they were drawn, mirrored in place facing left */
+  if (whole){ const out = new ImageData(w, h), o = out.data, src = p.img.data, pw = p.w;
+    const row = (r, dy0, dxl) => { const ty = dy0 - Y0; if (ty < 0 || ty >= h) return; const s0 = r*pw*4;
+      for (let i = 0; i < pw; i++){ const si = s0 + i*4, a = src[si + 3]; if (!a) continue; let tx = dxl + i; if (tx < 0 || tx >= w) continue; if (flip) tx = w - 1 - tx;
+        const j = (ty*w + tx)*4; if (a === 255 || !o[j + 3]){ o[j] = src[si]; o[j + 1] = src[si + 1]; o[j + 2] = src[si + 2]; o[j + 3] = a; continue; }
+        const da = o[j + 3]/255, sa = a/255, ra = sa + da*(1 - sa); for (let c = 0; c < 3; c++) o[j + c] = Math.round((src[si + c]*sa + o[j + c]*da*(1 - sa))/ra); o[j + 3] = Math.round(ra*255); } };      // (over what is there, as a draw is)
+    for (let r = 0; r < h0; r++){ const y = p.y + r, [ox, oy] = at(y), [, ny] = at(y + 1), reach = r < h0 - 1 ? Math.max(1, ny + 1 - oy) : 1;
+      for (let k = 0; k < reach; k++) row(r, y + oy + k, p.x + ox - X0);
+      if (r === 0) for (let k = 1; k <= st; k++) row(0, y + oy - k, p.x + ox - X0); }
+    q.putImageData(out, sx, Y0); ANIM.legWhole = (ANIM.legWhole || 0) + 1; }
+  else { if (flip){ q.save(); q.translate(sx + w, 0); q.scale(-1, 1); } else { q.save(); q.translate(sx, 0); }
+  for (let r = 0; r < h0; r++){ const y = p.y + r, [ox, oy] = at(y), [, ny] = at(y + 1), reach = r < h0 - 1 ? Math.max(1, ny + 1 - oy) : 1;
+    for (let k = 0; k < reach; k++) q.drawImage(p.c, p.sx, p.sy + r, p.w, 1, p.x + ox - X0, y + oy + k, p.w, 1);      // (stretched down: the row repeated to the next)
+    if (r === 0) for (let k = 1; k <= st; k++) q.drawImage(p.c, p.sx, p.sy, p.w, 1, p.x + ox - X0, y + oy - k, p.w, 1); }      // (up to a body that has risen)
+  q.restore(); }
+}
 function legOf(L, view, flip, which, dx, dy, st, now){
   const M = L.legO || (L.legO = new Map()), key = ((((view === 'back' ? 2 : 0) + (flip ? 1 : 0))*2 + (which === 'la' ? 0 : 1)))*1e6 + legCode(dx, dy, st);
   let c = M.get(key); if (c !== undefined) return c;
@@ -488,15 +510,26 @@ function legOf(L, view, flip, which, dx, dy, st, now){
   const pk = 'S', PG = L.lpages || (L.lpages = {}); let sh = PG[pk];
   if (!sh || sh.x + w + 1 > sh.c.width){ sh = PG[pk] = {c: cv(Math.max(512, w + 1), L.CH), x: 0, keys: [], pk}; addPx(L, sh.c.width*L.CH); legSPages(L, sh); }
   const sx = sh.x, q = sh.c.getContext('2d'); sh.x += w + 1;
-  if (flip){ q.save(); q.translate(sx + w, 0); q.scale(-1, 1); } else { q.save(); q.translate(sx, 0); }
-  for (let r = 0; r < h0; r++){ const y = p.y + r, [ox, oy] = at(y), [, ny] = at(y + 1), reach = r < h0 - 1 ? Math.max(1, ny + 1 - oy) : 1;
-    for (let k = 0; k < reach; k++) q.drawImage(p.c, p.sx, p.sy + r, p.w, 1, p.x + ox - X0, y + oy + k, p.w, 1);      // (stretched down: the row repeated to the next)
-    if (r === 0) for (let k = 1; k <= st; k++) q.drawImage(p.c, p.sx, p.sy, p.w, 1, p.x + ox - X0, y + oy - k, p.w, 1); }      // (up to a body that has risen)
-  q.restore();
+  legPaint(q, sx, p, flip, w, h, h0, at, X0, Y0, st, p.img && LEGWHOLE.on);
   const x = flip ? L.CW - X0 - w : X0;
   c = {c: sh.c, sx, sy: Y0, w, h, x, y: Y0}; sh.keys.push(key);
   M.set(key, c); RIG_BUDGET.left -= performance.now() - t0; return c;      // (kept with its look; its page counted in the look's size for the looks' cache)
 }
+/* tools (tools/townframe.cjs): every look kept, a few strides of each leg painted both ways, whole and a row a draw; the
+   number of pixels that differ (none, as they should be the same) and the legs compared */
+globalThis.__IQ_LEGCMP = function(){ let n = 0, bad = 0;
+  for (const E of LOOKS.map.values()){ const L = E && E.v; if (!L || !L.sets) continue;
+    for (const k in L.sets){ const S = L.sets[k]; if (!S) continue;
+      for (const which of ['la', 'lb']){ const p = S[which]; if (!p || !p.img) continue; const flip = k[1] === '1', G = legGeom(L), span = Math.max(1, G.sole - G.hip), h0 = p.h;
+        for (const [dx, dy, st] of [[3, -2, 1], [-4, 0, 0], [2, -3, 2], [-1, -1, 0]]){
+          const at = y => { const f = Math.max(0, Math.min(1, (y - G.hip)/span)); return [Math.round(dx*f), Math.round(dy*f)]; };
+          const X0 = p.x + Math.min(0, dx) - 1, Y0 = p.y + Math.min(0, dy) - st - 1, w = p.w + Math.abs(dx) + 2, h = h0 + Math.abs(dy) + st + 2;
+          if (Y0 < 0 || Y0 + h > L.CH) continue;
+          const A = cv(w + 2, L.CH), B = cv(w + 2, L.CH); legPaint(A.getContext('2d'), 1, p, flip, w, h, h0, at, X0, Y0, st, true); legPaint(B.getContext('2d'), 1, p, flip, w, h, h0, at, X0, Y0, st, false);
+          const da = A.getContext('2d').getImageData(0, 0, w + 2, L.CH).data, db = B.getContext('2d').getImageData(0, 0, w + 2, L.CH).data;
+          for (let i = 0; i < da.length; i += 4) if (Math.abs(da[i] - db[i]) > 2 || Math.abs(da[i + 1] - db[i + 1]) > 2 || Math.abs(da[i + 2] - db[i + 2]) > 2 || Math.abs(da[i + 3] - db[i + 3]) > 2) bad++;
+          n++; if (n >= 60) return {n, bad}; } } } }
+  return {n, bad}; };
 /* a figure's stride this frame (view/rigdata.js strideStep, strideLegs), by the ground its drawn place covers (o.wx, o.wy
    in tiles); null when it stands, is a swarm, or nothing says where it is drawn */
 function strideNow(s, e, L, o, sc, moving, now){
@@ -612,7 +645,15 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
   else if (now - s.upT < .5){ const k = (now - s.upT)/.5; if (k < .5) rot = -Math.PI/2*fc*(1 - ease(k/.5))*.7; P = Object.assign({}, CYCLES.kneel[0]); pk = 'getup'; }
   const fk = L.id + view + (flip ? 'f' : '') + (pk || 'x'), f0 = s.fk === fk && live(s.f) ? s.f : frame(L, view, flip, pk || 'x', P, now), f = f0 || (s.fL === L && s.fFlip === flip && live(s.f) ? s.f : null); if (!f) return null; if (f0){ s.fk = fk; s.f = f; s.fL = L; s.fFlip = flip; }      // (while a new pose waits for its turn to be painted, the last one is shown)      // (the same frame as last time: no lookup)
   // the shadows each layer throws (as gfx/draw.js spr), then the frame
-  if (DEPTH.on && !e.downed){ const SH = shadowOf(L, flip, layers, now); if (SH) g.drawImage(SH.c, Math.round(x + SH.x*sc), Math.round((o.gy != null ? o.gy : y) + SH.y*sc), SH.c.width*sc, SH.c.height*sc); }
+  /* the contact shadow under its feet (o.blob, view/world.js, put off till here) and the shadows its layers throw drawn
+     as one picture (iq-m5-405: two draws a figure, some eighty more a frame in a busy town); the same pixels, the contact
+     shadow first */
+  const BB = o.blob && !o.blob.done ? o.blob : null;
+  if (DEPTH.on && !e.downed){ const SH = shadowOf(L, flip, layers, now); if (SH){ const X = Math.round(x + SH.x*sc), Y = Math.round((o.gy != null ? o.gy : y) + SH.y*sc);
+      const C = BB && SHADOW_ONE.on ? shadowWithBlob(SH, sc, BB, X, Y, g.imageSmoothingEnabled) : null;
+      if (C){ g.drawImage(C.c, X + C.x, Y + C.y); BB.done = true; ANIM.oneShadow = (ANIM.oneShadow || 0) + 1; }
+      else { if (BB){ g.drawImage(BB.c, BB.x, BB.y); BB.done = true; } g.drawImage(SH.c, X, Y, SH.c.width*sc, SH.c.height*sc); } } }
+  if (BB && !BB.done){ g.drawImage(BB.c, BB.x, BB.y); BB.done = true; }
   const ox = Math.round(x + kx), oy = Math.round(y + ky);
   // the legs apart (iq-m5-154): each foot where the ground says, a pixel at a time: on the ground it keeps its place on
   // the screen while the body passes over it (x + its offset, rounded once); lifted and swung forward in between
@@ -631,6 +672,17 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
 }
 /* the shadows a look's layers throw (gfx/depth.js lit), laid together once per facing so a figure costs one drawImage
    for them (kept on the look; made again only while the lit copies are still being made) */
+/* a figure's contact shadow and its sun shadow as one picture (rigDraw), kept with the sun shadow by the size it is
+   drawn at and where the contact shadow sits from it; a few kept a shadow, the oldest let go */
+export const SHADOW_ONE = globalThis.__IQ_SHADOWONE = {on: true};
+function shadowWithBlob(SH, sc, B, X, Y, smooth){
+  const rx = B.x - X, ry = B.y - Y, key = sc + '|' + B.c.width + 'x' + B.c.height + '|' + rx + ',' + ry + (smooth ? 's' : ''), M = SH.one || (SH.one = new Map());
+  let c = M.get(key); if (c) return c;
+  const sw = SH.c.width*sc, sh = SH.c.height*sc, x0 = Math.min(0, rx), y0 = Math.min(0, ry), x1 = Math.max(Math.ceil(sw), rx + B.c.width), y1 = Math.max(Math.ceil(sh), ry + B.c.height);
+  if (x1 - x0 > 256 || y1 - y0 > 256) return null;
+  const k = cv(x1 - x0, y1 - y0), q = k.getContext('2d'); q.imageSmoothingEnabled = smooth;
+  q.drawImage(B.c, rx - x0, ry - y0); q.drawImage(SH.c, -x0, -y0, sw, sh);
+  if (M.size >= 6) M.delete(M.keys().next().value); c = {c: k, x: x0, y: y0}; M.set(key, c); return c; }
 function shadowOf(L, flip, layers, now){
   const k = flip ? 'shf' : 'sh'; if (L[k] !== undefined) return L[k]; if (L[k + 't'] === now) return null; L[k + 't'] = now;      // (tried once a frame while the lit copies are still being made)
   const list = []; for (const n of L.gait ? [layers[0]] : L.shadowOf){ const S = lit(n, flip); if (S === null && DEPTH.skipped) return null; if (S && S.sh) list.push([S, Math.round(-S.ax) - S.sp, Math.round(-S.ay) - S.sp]); }
