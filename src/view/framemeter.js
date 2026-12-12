@@ -1,9 +1,12 @@
 /* FRAME METER (iq-m5-401; the user, 11 Dec: the phone grows warm while playing; a meter to see on his own phone what each
    frame costs, before and after the work that draws less). Off by default; ON in SETTINGS. While on, a small plate at
-   the top left shows the frames drawn in the last second, the time the game spent on each (its own work, not the
+   the top left, in a row of its own above the header, shows the frames drawn in the last second, the time the game spent on each (its own work, not the
    phone's GPU), and how many drawing calls a frame made. Counting is done by wrapping the canvas's drawing calls the first
    time the meter is turned on; while it is off the wrapped calls only test one flag. View only: nothing in the game
    reads it. */
+/* the meter's own row at the top of the interface (main.js layout lays every screen this many units lower while it is on,
+   start-screen-401): the plate is 12 units tall, a unit clear below it */
+export const METER_ROW = 14;
 export const FM = globalThis.__IQ_FM = {on: false, wrapped: false, calls: 0, c0: 0, t0: 0, at: [], ms: [], n: [], shown: null};
 const CALLS = ['drawImage', 'fillRect', 'fill', 'stroke', 'fillText', 'putImageData', 'clearRect', 'strokeRect'];
 function wrap(){ if (FM.wrapped || typeof CanvasRenderingContext2D === 'undefined') return; FM.wrapped = true; const P = CanvasRenderingContext2D.prototype;

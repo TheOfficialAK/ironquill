@@ -37,5 +37,5 @@ export function startWhere(g){
 export function startSummary(g){
   const C = (g.company && g.company.members) || [];
   return {v: 1, name: g.name || null, mark: GT, rank: (g.realm && g.realm.rank) || 'F', day: dayNo(g), stage: hallStage(g), cols: guildCols(g), design: heraldryOf(g),
-    company: C.filter(n => g.heroes[n]).map(n => ({cls: g.heroes[n].cls, name: n})), scene: startScene(g), where: startWhere(g), at: g.at || Date.now(), fresh: !((g.clock || 0) > DAY/3 + 1), tower: !!(g.realm && g.realm.finale && g.realm.finale.seen)};      // (the Unending on the dawn's horizon once risen, R10)      // (a new guild wakes at eight in the morning of its first day, sim/guild.js)
+    company: C.filter(n => g.heroes[n]).map(n => ({cls: g.heroes[n].cls, name: n})), scene: startScene(g), where: startWhere(g), at: g.at || Date.now(), fresh: !((g.clock || 0) > DAY/3 + 1), tower: !!(g.realm && g.realm.finale && g.realm.finale.seen), look: {full: (g.settings && g.settings.full) ? 1 : 0, text: (g.settings && g.settings.text) || 0}};      // (the Unending on the dawn's horizon once risen, R10)      // (a new guild wakes at eight in the morning of its first day, sim/guild.js)
 }

@@ -161,7 +161,8 @@ import * as B324 from './b324.mjs';      /* iq-m5-324b: nights by the realm's cl
 import * as EPX from './epics.mjs';      // epic journeys, the engine and the pilot (iq-m5-187)      // camping inside a long dungeon, the grand guardians a tenth stronger (iq-m5-130)
 import * as S204 from './scenefix204.mjs';      // road scenes by the way the Company travels, business then a spread, "on the way" only on the way, words that fit the hand (iq-m5-196)
 import * as RH292 from './realmholes292.mjs';      // the realm map fills when zoomed out (15 Nov 2026)
-import * as SC274 from './scenecam274.mjs';      // road scenes hold their frame: no following, never empty ground, a drag looks round (12 Nov 2026)
+import * as SC274 from './scenecam274.mjs';
+import * as SC401 from './startcold401.mjs';      // the start page's first frames and the frame meter's row (12 Dec 2026)      // road scenes hold their frame: no following, never empty ground, a drag looks round (12 Nov 2026)
 import * as UI289 from './ui289.mjs';
 import * as QL306 from './lights306.mjs';
 import * as RL306 from './rivallayout306.mjs';      /* every rival's compound laid out its own way (BC7, iq-m5-306) */
@@ -354,6 +355,7 @@ export function registry(o = {}){
     ['data', 'sights and hamlets: placed, drawn, tipped, talked of (iq-m5-309)', () => SIGHTS309.data()], ['sim', 'sights: the Steward stops only on the way, never twice a month, capped (iq-m5-309)', () => SIGHTS309.sim()],
     ['world', 'snow lying on the buildings: a cap, uneven, never one tone (iq-m5-352)', () => ROOFSNOW352.world()], ['data', 'the north: its regions, places, styles, buildings, tips and talk (iq-m5-352)', () => NORTH352.data()], ['sim', 'the north: closed before rank C, older journeys unchanged, every place reachable every month, the passes, the ice road, the moving towns, the places\' own things (iq-m5-352)', () => NORTH352.sim()],
     ['static', 'the realm map fills when zoomed out', () => RH292.statics()], ['tools', 'the realm map fills when zoomed out: in the browser', () => RH292.tools()],
+    ['static', 'the start page draws at the size the game laid (start-screen-401)', () => SC401.statics()], ['tools', 'the start page\'s first frames and the frame meter\'s row: in the browser (start-screen-401)', () => SC401.tools()],
     ['static', 'road scenes hold their frame', () => SC274.statics()], ['tools', 'road scenes hold their frame: every scene in the browser', () => SC274.tools()],
     ['static', 'camps: sleepers at their beds, sitters on their seats, struck and framed (iq-m5-285)', () => CP285.statics()], ['world', 'sleepers in their beds, every bed and facing (iq-m5-285)', () => CP285.sleepers()], ['world', 'sitters on their seats, every seat and facing (iq-m5-285)', () => CP285.seats()],
     ['data', 'the camp framed on the phones and held still (iq-m5-285)', () => CP285.frames()], ['sim', 'the camp struck before they go (iq-m5-285)', () => CP285.strikes()], ['tools', 'the camp framed in the browser (iq-m5-285)', () => CP285.tools()],
