@@ -1598,7 +1598,7 @@ function bodyMove(run, e, dx, dy){
   // nose in a narrow passage slid a twentieth of a pace left and right against each other for ever, each shuffle read as
   // progress, so neither ever asked the other to give way or squeezed past: the leader turning back down a corridor
   // through his own file stood there, and the progress watchdog forced the floor (Miller's Barrow, the user, 13 Nov; iq-m5-289)
-  const calm = !(run.inFight || (run.scene && run.scene.phase === 'fight') || run.raid), shuffle = hit && friends(e, hit) && fwd < want*.15 && (calm ? run.leaderRef === e : e.team === 1);      /* (the one leading the way, against a friend, out of a fight; in a fight a foe sliding to and fro before one of its own, which held a servant before its master a whole fight, iq-m5-327: the file's own jostling behind and a hero's sidestep to a free side are left as they were) */
+  const calm = !(run.inFight || (run.scene && run.scene.phase === 'fight') || run.raid), shuffle = hit && friends(e, hit) && fwd < want*.15 && (calm ? run.leaderRef === e : e.team === 1 || !!(e.mvA && run.t - e.mvA[2] > 1.5));      /* (and a hero in a fight who has made no way for over a second and a half: a mage nosing at the ranger in a passage at Tallow slid to and fro behind her for 6 s, out of sight of the fight, 12 Dec) */      /* (the one leading the way, against a friend, out of a fight; in a fight a foe sliding to and fro before one of its own, which held a servant before its master a whole fight, iq-m5-327: the file's own jostling behind and a hero's sidestep to a free side are left as they were) */
   if (hit && (got < want*.5 || shuffle)){
     e.bkT = (e.bkT || 0) + DT; e.bkBy = hit; e.bkTick = run.tick;
     giveWay(run, e, hit, dx/want, dy/want);
@@ -3318,6 +3318,8 @@ function backline(run, h, c, tgt, foesNear){
   h.tacT = (h.tacT || 0) - DT;
   const ranged = isRanged(h), pressed = ranged && foesNear.some(f => f.alive && f.kind !== 'cage' && !KF(f).proj && dist(f, h) < KITE.near + .3);
   if (pressed && h.tacT > KITE.rethink) h.tacT = KITE.rethink;      // a melee foe at arm's length: think again at once (iq-m5-063)
+  if (ranged && c.role !== 'healer'){ const sees = run.foes.some(f => f.alive && f.kind !== 'cage' && Math.hypot(f.x - h.x, f.y - h.y) < 14 && los(run.d, h.x, h.y, f.x, f.y) && standing(run).some(o => o !== h && Math.hypot(o.x - f.x, o.y - f.y) < 2.2)) || !run.foes.some(f => f.alive && f.kind !== 'cage' && Math.hypot(f.x - h.x, f.y - h.y) < 14 && standing(run).some(o => o !== h && Math.hypot(o.x - f.x, o.y - f.y) < 2.2));      // (sight of the foes the others are at blows with: one shooting a straggler round a corner has still left the front to it)
+    h.blindT = sees ? 0 : (h.blindT || 0) + DT; if (!sees && h.blindT > 1.5 && h.tacT > KITE.rethink*2) h.tacT = KITE.rethink*2; }      /* (a bow or a staff that can't see the fight thinks again soon, 12 Dec) */
   if (h.tacT <= 0 || !h.spot){ h.tacT = .3 + (1 - h.acumen)*.55; h.spot = pickSpot(run, h, c, tgt, foesNear); }
   // (a spot it makes no way to, against a wall or a crowd, is given up a few seconds and it fights from where it stands: a
   // mage pressed against a wall towards its ground with a boar in reach and its staff down, iq-m5-327)
@@ -3340,6 +3342,7 @@ function pickSpot(run, h, c, tgt, foesNear){
   const soon = foesNear.filter(f => (f.kit === 'warden' && lesson(run, h, 'slam') >= 1 && f.tm && f.tm.slam != null && f.tm.slam < 2) ||
     (f.kit === 'sentinel' && f.phase === 2 && lesson(run, h, 'stomp') >= 1 && f.tm && f.tm.stomp != null && f.tm.stomp < 2));
   const rotting = lesson(run, h, 'rot') >= 1 && !h.rot ? standing(run).filter(o => o !== h && o.rot && o.rot.t < 4) : [];
+  const blind = (!healer && ranged && h.blindT) || 0, eng = blind ? run.foes.filter(f => f.alive && f.kind !== 'cage' && Math.hypot(f.x - h.x, f.y - h.y) < 14 && standing(run).some(o => o !== h && Math.hypot(o.x - f.x, o.y - f.y) < 2.2)) : [];
   const ground = spotCtx(run, h, tgt, foesNear);      // lanes, cover, the pocket, the place held, the regroup (iq-m5-171, sim/tactics.js)
   const score = (x, y) => {
     if (!passable(d, Math.floor(x), Math.floor(y), run.gateOpen) || solidAt(run, x, y)) return -1e9;
@@ -3350,7 +3353,7 @@ function pickSpot(run, h, c, tgt, foesNear){
     if (ranged && dmin < KITE.near) s -= KITE.pen*(KITE.near - dmin);      // never within arm's length of a melee foe by choice: only when cornered
     const focus = healer ? (K || tgt) : tgt, dt = Math.hypot(focus.x - x, focus.y - y);
     if (dt > range - .3) s -= 3*(dt - range + .3); s -= .45*Math.abs(dt - (healer ? 2.6 : pref));
-    if (!healer) s += los(d, x, y, tgt.x, tgt.y) ? 1.5 : -2.5;
+    if (!healer){ const lt = los(d, x, y, tgt.x, tgt.y), le = !eng.length || eng.some(f => los(d, x, y, f.x, f.y)); s += (lt ? 1.5 : -2.5) - (le ? 0 : 3*Math.min(4, blind)); }      // a shooter out of sight of the fight for a while weighs a clear line far above its cover (a mage at the Bell dithered behind a corridor's corner 12 s with the boss up the corridor, 12 Dec)
     if (K && !healer){ const dk = Math.hypot(K.x - x, K.y - y), kt = ranged ? KITE.tank : 5.5; if (dk > kt) s -= dk - kt; }
     if (Cl){ const dc = Math.hypot(Cl.x - x, Cl.y - y); if (dc > 3.5) s -= 1.2*(dc - 3.5); }
     for (const z of seenZ) if (inZone(z, {x, y})) s -= 12;
@@ -3364,7 +3367,7 @@ function pickSpot(run, h, c, tgt, foesNear){
     return s - .3*Math.hypot(x - h.x, y - h.y);
   };
   let best = {x: h.x, y: h.y, s: score(h.x, h.y) + .5};
-  for (const r of [.9, 1.8]) for (let k = 0; k < 12; k++){ const a = k/12*Math.PI*2, x = h.x + Math.cos(a)*r, y = h.y + Math.sin(a)*r, sc = score(x, y); if (sc > best.s) best = {x, y, s: sc}; }
+  for (const r of blind > 2 ? [.9, 1.8, 3.2] : [.9, 1.8]) for (let k = 0; k < 12; k++){ const a = k/12*Math.PI*2, x = h.x + Math.cos(a)*r, y = h.y + Math.sin(a)*r, sc = score(x, y); if (sc > best.s) best = {x, y, s: sc}; }
   return best;
 }
 /* heroes get better at fights by fighting, a little more from their mistakes, most from boss fights */
