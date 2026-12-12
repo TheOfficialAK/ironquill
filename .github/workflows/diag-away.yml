@@ -1,0 +1,26 @@
+name: Diagnose time away
+on:
+  push:
+    branches: [diag-away]
+permissions:
+  contents: read
+jobs:
+  away:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NODE_TOOLS: /opt/node-tools
+      NODE_PATH: /opt/node-tools/node_modules
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: .github/ci/install-tools.sh
+      - run: |
+          nohup python3 -m http.server 8765 > /tmp/http.log 2>&1 &
+          sleep 3
+          for i in 1 2; do echo "=== try $i"; node tools/awaycheck.cjs /tmp/aw 8765 2>&1 | tail -40 || true; done
