@@ -13,7 +13,7 @@
    the measurement that justifies it in the same commit.
      work: where given, the frame's own work (ms, the check's machine at full speed) allowed in place of the check's 24.
    Measured 12 Dec (iq-m5-405, after the still frame's fixes): dungeon 1487 to 1618, tower 911, the tourney 221, the war 403,
-   camps 769 to 818, the Company's camp 1031, the Quarter 242 by day, 271 at night, the estate 422 (work 27 ms), a raid
+   camps 769 to 818, the Company's camp 1031, the Quarter 242 by day, 271 at night, the estate 367 to 422 (work 27 to 37 ms), a raid
    2085 by day and 2917 at night (work 35 ms), towns 446 to 854 (rain, night and snow), the realm 181 to 308, a road scene
    1051. */
 export const BUDGET = {
@@ -25,7 +25,7 @@ export const BUDGET = {
   camp:     {calls: 1200, cv: 30,  what: 'a night\'s camp'},
   bivouac:  {calls: 1200, cv: 30,  what: 'the Company\'s camp'},
   hall:     {calls: 500,  cv: 30,  what: 'the Guild Quarter'},
-  estate:   {calls: 900,  cv: 40,  work: 34, what: 'the estate seen whole'},
+  estate:   {calls: 900,  cv: 40,  work: 42, what: 'the estate seen whole'},
   town:     {calls: 1300, cv: 60,  what: 'a town'},
   realm:    {calls: 600,  cv: 40,  what: 'the map of the realm'},
   scene:    {calls: 1500, cv: 60,  what: 'a scene on the road'},

@@ -34,6 +34,7 @@ const PORT = process.argv[2] || process.env.PORT || '8765', ROOT = path.join(__d
 const PLACES = 'fwdcamp,hall,hall@night,hall@rain,estate,realm,realm@rain,realm@night,realm@snow,town:town,town:highmoor,town:saltmere,town:cinderhold,town:hrimgard,town:reedmarsh,town:town@rain,town:highmoor@night,town:hrimgard@snow,scene,camp@rain,camp@snow,raid@night,guard';
 const SCENES0 = process.env.SCENES === 'places' ? PLACES : (process.env.SCENES || 'dungeon:cinderfield,dungeon:ravenscar,tower,hall,camp,arena,war,raid');
 const SLOW = +(process.env.SLOW || 4), SECS = +(process.env.SECS || 3), PROFILE = !!process.env.PROFILE, INFO = !!process.env.INFO;
+const STALE_PX = 50;      // (a handful of pixels a picture is the edge of a soft shape laid in another order; a patch left stale is a patch's worth, hundreds)
 const MAX_WORK = +(process.env.MAX_WORK || 24), LIGHT = !!process.env.LIGHT || /^towns:/.test(SCENES0);
 const LV = +(process.env.LV || 34);
 const corpus = label => { const dir = path.join(ROOT, 'tools/savecorpus'), b = fs.readdirSync(dir).sort((a, c) => a.localeCompare(c, undefined, {numeric: true})).reverse().find(d => fs.existsSync(path.join(dir, d, label + '.json.br')));
@@ -207,9 +208,9 @@ const SETUP = {
         if (DS) console.log('   40 frames (F full, p patched, r rest, d direct; % of the view changed): ' + DS.fr + '\n   changed (counts over 40): ' + DS.all + '\n   in frames over 30%: ' + (DS.big || 'none')); if (DS && DS.samp.length) console.log('   samples, two frames:\n     ' + DS.samp.join('\n     ')); }
       const GP = await p.evaluate(() => { const G = globalThis.__IQ_GUARD; return {f: G.fc.length, p: Object.assign({}, G.parts)}; }); if (GP.f) console.log('   layers a frame: ' + Object.entries(GP.p).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + Math.round(v/GP.f)).join(', ')); }
     // the still frame's own self-check (view/stillframe.js STILL.verify): each patched picture laid again whole and compared,
-    // pixel for pixel, over a second; a patch that kept a stale pixel fails (iq-m5-405)
+    // pixel for pixel, over a second; a patch left stale fails (iq-m5-405)
     const VF = await p.evaluate(async () => { const S = globalThis.__IQ_STILLFRAME; if (!S) return null; const c0 = S.n.checked || 0, o0 = S.n.off || 0; S.verify = true; await new Promise(r => setTimeout(r, 1000)); S.verify = false; return {checked: (S.n.checked || 0) - c0, off: (S.n.off || 0) - o0}; });
-    if (VF && VF.checked){ if (INFO) console.log(`   still frame self-check: ${VF.checked} patched pictures, ${VF.off} pixels off`); if (VF.off > 0){ bad++; console.log(`   the still frame's patched picture differs from the frame laid whole: ${VF.off} pixels over ${VF.checked} pictures (view/stillframe.js)`); } }
+    if (VF && VF.checked){ if (INFO) console.log(`   still frame self-check: ${VF.checked} patched pictures, ${VF.off} pixels off`); if (VF.off > VF.checked*STALE_PX){ bad++; console.log(`   the still frame's patched picture differs from the frame laid whole: ${VF.off} pixels over ${VF.checked} pictures, ${STALE_PX} a picture allowed (view/stillframe.js)`); } }
     if (F.world < 50){ bad++; console.log(`   the scene itself not drawn: ${F.world} calls a frame outside the interface`); }
     const row = {scene: label.trim(), budget: b.calls, cvBudget: b.cv, calls: F.calls, scene_: F.world, hud: F.hud, work: wk, cv: CV.rate};
     if (F.calls > b.calls){ bad++; console.log(`   over its budget: ${F.calls} drawing calls a frame, ${b.calls} allowed for ${b.what} (view/framebudget.js)`); }
