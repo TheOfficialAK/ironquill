@@ -54,6 +54,7 @@ import { snowNow } from './snowlie.js';
 import { TownStage } from './townstage.js';
 import { squiresFor } from './squireview.js';
 import { turnTo } from './steady.js';
+import { settingsOf, isPhone } from './saver.js';      // TOWN CROWDS: FEWER on a phone (iq-m5-406)
 import { perfStep, beginPerf, endPerf, attendArrive, tradeGoal, tradeArrive, perfWords, nameOf, keeperStep, staffGoal, lightsHour, isOpen, hoursOf, settleStaff, shutNow, choreGoal, nearCell } from './perform.js';
 import { USE_TUNE, leanOf, noteUse } from '../world/uses.js';      // the furniture in use (iq-m5-155)      // doing what they say (iq-m5-083)
 import { crowdStep, CROWD } from './crowd.js';
@@ -2719,6 +2720,13 @@ const LIFE = {capital: {crowd: 72, cats: 12, dogs: 9, hens: 0, porters: 16, cart
   stilt: {crowd: 10, cats: 4, dogs: 1, hens: 3, porters: 3, carts: 0, lighters: 1}, town: {crowd: 14, cats: 4, dogs: 3, hens: 3, porters: 4, carts: 2, lighters: 1},
   village: {crowd: 4, cats: 2, dogs: 2, hens: 6, porters: 1, carts: 1, lighters: 0}, camp: {crowd: 6, cats: 0, dogs: 3, hens: 2, porters: 4, carts: 2, lighters: 0},
   fair: {crowd: 30, cats: 1, dogs: 3, hens: 0, porters: 3, carts: 2, lighters: 0}};
+/* TOWN CROWDS: FEWER (iq-m5-406, a phone's SETTINGS, view/saver.js TOWN_CROWD): the nameless passers-by and porters thinned,
+   view only: a third of the passers-by kept, half the porters; one being followed or speaking is always kept. THIN.n: those left
+   out of the last frame (tools/townframe.cjs) */
+export const THIN = globalThis.__IQ_THIN = {force: null, n: 0};
+const thinOn = g => THIN.force != null ? !!THIN.force : !!(g && settingsOf(g).tcrowd && isPhone());
+const thinned = (w, T) => { const k = w.crowd ? +String(w.id).slice(2) : w.porter ? +String(w.id).slice(2) : NaN; if (!(k >= 0)) return false;
+  if (w.id === T.followId || T.bubbles.some(b => b.id === w.id)) return false; return w.crowd ? k % 3 !== 0 : k % 2 === 1; };
 const PORT_LOOKS = ['tf_porter', 'tf_man_d', 'tf_docker'];
 
 /* buildings drawn closed (iq-m5-018); off shows every building cut away as before (a debug switch) */
@@ -3204,7 +3212,7 @@ export class CityMap {
     if (this._leave && this._leave.length) leaveTick(this, this.leaveA(), dt);      // (iq-m5-194)
     for (const b of this.bubbles) b.t += dt; this.bubbles = this.bubbles.filter(b => b.t < 4.2);
     this.stage.tick(g, dt);      // the town's happenings: after everyone has moved, so those it moves itself walk too
-    crowdStep(this.L.d, this.walkers.values(), dt, this._crowd || (this._crowd = {near: (x, y, m) => this.inWin(x, y, CROWD.pad + (m || 0))}));      // bodies: nobody walks through anyone (iq-m5-065b, view/crowd.js)
+    crowdStep(this.L.d, thinOn(g) ? [...this.walkers.values()].filter(q => !thinned(q, this)) : this.walkers.values(), dt, this._crowd || (this._crowd = {near: (x, y, m) => this.inWin(x, y, CROWD.pad + (m || 0))}));      // bodies: nobody walks through anyone (iq-m5-065b, view/crowd.js)
     // buildings stay shut (the user's standing rule, 29 Oct): one opens to view only while the hero the player follows is
     // in it or at its door, or while a hero of the Company is inside; when they leave it shuts again. Homes stay shut. The
     // guild's own (a chapter house, from the Treasury: b.chapter) is always open
@@ -3215,7 +3223,7 @@ export class CityMap {
     { const S = this._pf.share; this.closed.forEach((b, i) => { const sh = S.get(i) || 0, want = sh >= PEEK_FADE.on || (b.fadeK > 0 && b.fadeWant && sh >= PEEK_FADE.off) ? 1 : 0; b.fadeWant = !!want;
       if (want || b.fadeK) b.fadeK = Math.max(0, Math.min(1, (b.fadeK || 0) + Math.max(-dt*PEEK_FADE.rate, Math.min(dt*PEEK_FADE.rate, want - (b.fadeK || 0))))); }); }
     if ((this.chat -= dt) <= 0){ this.chat = 1.2 + Math.random()*2.4;
-      const all = [...this.walkers.values()].filter(q => !q.animal && !q.cart && !q.away && !q.cast && !this.inside(q) && this.inWin(q.x, q.y, -6) && !this.bubbles.some(b => b.id === q.id));
+      const thin = thinOn(g), all = [...this.walkers.values()].filter(q => !q.animal && !q.cart && !q.away && !q.cast && !this.inside(q) && this.inWin(q.x, q.y, -6) && !this.bubbles.some(b => b.id === q.id) && !(thin && thinned(q, this)));      // (one left out by TOWN CROWDS never speaks unseen, iq-m5-406)
       const w = all.length && pick(all);
       if (w){ const E = this.event; let text, answer = null;
         // the Company and rival heroes speak in their own voices (sim/voices.js); townsfolk by their trade
@@ -3350,7 +3358,7 @@ export class CityMap {
     // back to it too, so nothing on the trailing side is dropped while still on the screen (iq-m5-083, the user: "the
     // edge from where I'm panning from seems to disappear a touch too fast and I can see black")
     const VC = this.viewCam; if (VC){ const du = Math.ceil(Math.abs(VC[0] - cu)), dv = VC[1] - cv; Z.wu += du; if (dv < 0) Z.vt += Math.ceil(-dv); else Z.vb += Math.ceil(dv); }
-    if (!this.win || this.win.u !== cu || this.win.v !== cv || this.win.wu !== Z.wu || this.win.vb !== Z.vb || this.win.vt !== Z.vt){ this.win = {u: cu, v: cv, wu: Z.wu, vt: Z.vt, vb: Z.vb}; const E = L.explored; E.fill(0);
+    if (!this.win || this.win.u !== cu || this.win.v !== cv || this.win.wu !== Z.wu || this.win.vb !== Z.vb || this.win.vt !== Z.vt){ this.win = {u: cu, v: cv, wu: Z.wu, vt: Z.vt, vb: Z.vb}; const E = L.explored; E.fill(0); E._v = (E._v || 0) + 1;      /* (its version: the view keeps its cells on the screen while it stands, view/world.js CELLKEEP) */
       // row by row, only the run of each row inside the window (a great city has a hundred thousand cells)
       for (let y = 0; y < d.H; y++){ const xa = Math.max(0, Math.ceil(Math.max(y + cu - Z.wu, cv - Z.vt - y))), xb = Math.min(d.W - 1, Math.floor(Math.min(y + cu + Z.wu, cv + Z.vb - y))); if (xb >= xa) E.fill(1, y*d.W + xa, y*d.W + xb + 1); } } }
   /* the first time a city opens, its nearby buildings and things are painted a few milliseconds a frame (behind a dark
@@ -3439,7 +3447,8 @@ export class CityMap {
         if (!night && whaling) for (let i = 0; i < 5; i++){ const ph = i*1.7 + o.x*.3; showDraws.draws.push({x: o.x + 1, y: o.y + 1, dk: 50, draw: (gg, x, y, now) => gull(gg, x + Math.cos(now*.4 + ph)*(30 + i*9), y - 46 - i*7 + Math.sin(now*.4 + ph)*14, now + ph, true)}); } }
       if (!night) for (const o of COAST.perch){ if (!this.inWin(o.x, o.y, 2)) continue; showDraws.draws.push({x: o.x + .5, y: o.y + .5, dk: 4, draw: (gg, x, y, now) => gull(gg, x + o.dx, y - o.z, now + o.ph, false)}); } }
     const SV = this.stage.view(); if (showDraws.objs.length) for (const o of showDraws.objs) buildings.push(o); if (showDraws.draws.length) SV.stage = SV.stage.concat(showDraws.draws); if (g){ const LS = townStage(this, g).concat(seasonTown(this, g)); if (LS.length) SV.stage = SV.stage.concat(LS); } { const BK = this.buskStage(); if (BK.length) SV.stage = SV.stage.concat(BK); } for (const o of SV.objs){ if (!this.inWinRect(o.x, o.y, o.w, o.h, 2)) continue; buildings.push({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0}); }
-    const heroes = []; for (const w of this.walkers.values()) if (!w.away && this.inWin(w.x, w.y, w.cart ? 3 : 1) && !this.inside(w)) heroes.push(w);
+    const thin = thinOn(g); THIN.n = 0;      // (TOWN CROWDS: FEWER, iq-m5-406)
+    const heroes = []; for (const w of this.walkers.values()) if (!w.away && this.inWin(w.x, w.y, w.cart ? 3 : 1) && !this.inside(w)){ if (thin && thinned(w, this)){ THIN.n++; continue; } heroes.push(w); }
     heroes.push(...squiresFor(this, heroes, g));      // each hero's squire a step behind (round 6; view only)
     const tags = []; const placed = [];
     const byId = this.byId || (this.byId = (() => { const m = new Map(); for (const q of this.closed) if (!m.has(q.id)) m.set(q.id, q); return m; })());

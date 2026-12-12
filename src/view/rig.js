@@ -662,11 +662,15 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
      as one picture (iq-m5-405: two draws a figure, some eighty more a frame in a busy town); the same pixels, the contact
      shadow first */
   const BB = o.blob && !o.blob.done ? o.blob : null;
+  let FIGSH = null; const ONEOK = ONE_FIG.on && crowd && !e.downed && !rot && !sq && g.globalAlpha === 1 && g.globalCompositeOperation === 'source-over';
+  if (ONE_FIG.on && crowd && !ONEOK){ const W = ONE_FIG.why, k = e.downed || rot || sq ? 'turned' : g.globalAlpha !== 1 ? 'alpha' : 'blend'; W[k] = (W[k] || 0) + 1; }
   if (DEPTH.on && !e.downed){ const SH = shadowOf(L, flip, layers, now); if (SH){ const X = Math.round(x + SH.x*sc), Y = Math.round((o.gy != null ? o.gy : y) + SH.y*sc);
       const C = BB && SHADOW_ONE.on ? shadowWithBlob(SH, sc, BB, X, Y, g.imageSmoothingEnabled) : null;
-      if (C){ g.drawImage(C.c, X + C.x, Y + C.y); BB.done = true; ANIM.oneShadow = (ANIM.oneShadow || 0) + 1; }
+      if (C && ONEOK){ FIGSH = [C.c, X + C.x, Y + C.y]; BB.done = true; }      // (put off: a townsperson standing still is drawn with it as one picture, below)
+      else if (C){ g.drawImage(C.c, X + C.x, Y + C.y); BB.done = true; ANIM.oneShadow = (ANIM.oneShadow || 0) + 1; }
       else { if (BB){ g.drawImage(BB.c, BB.x, BB.y); BB.done = true; } g.drawImage(SH.c, X, Y, SH.c.width*sc, SH.c.height*sc); } } }
-  if (BB && !BB.done){ g.drawImage(BB.c, BB.x, BB.y); BB.done = true; }
+  if (BB && !BB.done){ if (ONEOK) FIGSH = [BB.c, BB.x, BB.y]; else g.drawImage(BB.c, BB.x, BB.y); BB.done = true; }      // (no sun shadow, at night or under a roof: the contact shadow alone, put off the same way)
+  if (ONEOK && !FIGSH){ const W = ONE_FIG.why; W.noshadow = (W.noshadow || 0) + 1; }
   const ox = Math.round(x + kx), oy = Math.round(y + ky);
   // the legs apart (iq-m5-154): each foot where the ground says, a pixel at a time: on the ground it keeps its place on
   // the screen while the body passes over it (x + its offset, rounded once); lifted and swung forward in between
@@ -678,7 +682,11 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
     if (LG) for (const l of LG){ if (col){ const c = tinted(l, 'L' + legKey(l), col, now); if (c) q.drawImage(c, 0, 0, l.w, l.h, ox + (l.x - L.AX)*sc, oy + (l.y - L.AY)*sc, l.w*sc, l.h*sc); }
       else q.drawImage(l.c, l.sx, l.sy, l.w, l.h, ox + (l.x - L.AX)*sc, oy + (l.y - L.AY)*sc, l.w*sc, l.h*sc); }
     q.drawImage(im, sx, sy, f.w, f.h, ox + (f.x - L.AX)*sc, oy + (f.y - L.AY)*sc, f.w*sc, f.h*sc); if (T) q.restore(); };
-  place(g, null); ANIM.drawn++;
+  /* a townsperson standing still (no stride legs, nothing turned or squashed): its shadow and its body as one picture
+     (iq-m5-406, one draw a figure fewer; the same pixels: see onePicture); one walking has its shadow drawn first as before */
+  let one = null; if (FIGSH){ const W = ONE_FIG.why; if (LG) W.walking = (W.walking || 0) + 1; else if (!plainAt(g)) W.scaled = (W.scaled || 0) + 1; else one = onePicture(FIGSH, f, L, ox, oy, sc, g.imageSmoothingEnabled);
+    if (one){ g.drawImage(one.c, ox + one.x, oy + one.y); ONE_FIG.laid++; } else g.drawImage(FIGSH[0], FIGSH[1], FIGSH[2]); }
+  if (!one) place(g, null); ANIM.drawn++;
   const ar = P.ar || [0, 0, 0], F = L.F, gg = R(P.g), low = P.kneel ? (F && F.kneel || 3) : P.sit ? (F && F.sitDrop || 0) - 1 : P.low || 0;
   return {hold: F && !e.downed ? holdOf(L, P, flip, ox, oy, sc) : null, tint: (q, col) => { const t = tinted(f, L.id + view + flip + pk, col, now); if (t) place(q, t, col); }, arm: F ? {rot: ar[0]*fc, dx: (Math.round(ar[1] || 0) + gg[0])*fc*sc, dy: (Math.round(ar[2] || 0) + gg[1] + low - (P.up ? 1 : 0))*sc, px: ox + F.pivot[0]*fc*sc, py: oy + F.pivot[1]*sc} : null,
     pose: pk, view, x: ox, y: oy, rot, body: [gg[0]*fc*sc, (gg[1] + low - (P.up ? 1 : 0))*sc]};      // (body: the torso's offset this frame, its bob in the stride, for what is worn on it: view/travelkit.js, iq-m5-209)
@@ -688,6 +696,34 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
 /* a figure's contact shadow and its sun shadow as one picture (rigDraw), kept with the sun shadow by the size it is
    drawn at and where the contact shadow sits from it; a few kept a shadow, the oldest let go */
 export const SHADOW_ONE = globalThis.__IQ_SHADOWONE = {on: true};
+/* a townsperson standing still drawn as one picture (iq-m5-406): its contact and sun shadow (shadowWithBlob) with its body
+   frame laid over it, kept by the frame, the shadow and where the shadow sits from the figure's foot; in a busy town a
+   third of the people stand (at a stall, a door, a happening), one draw each instead of two. The same pixels: the body is
+   laid at the same fraction of a pixel from a whole-pixel corner as rigDraw places it, so its pixels are the same samples,
+   and a shadow under an opaque body over the ground is the same as the two laid on the ground in turn (alpha 1 only:
+   never a figure fading). Only on a canvas drawn at whole pixels (no turn or scale); __IQ_FIGCMP sets the two side by
+   side (tools/townframe.cjs) */
+export const ONE_FIG = globalThis.__IQ_ONEFIG = {on: true, made: 0, laid: 0, kept: [], why: {}};
+const ONES = new PixelLru('rig one pictures', 1.2e6, v => v ? v.c.width*v.c.height : 1), OID = new WeakMap(); let oidN = 0;
+const oid = o => { let n = OID.get(o); if (n == null){ n = ++oidN; OID.set(o, n); } return n; };
+function plainAt(g){ if (!g.getTransform) return true; const T = g.getTransform(); return T.a === 1 && T.b === 0 && T.c === 0 && T.d === 1 && Number.isInteger(T.e) && Number.isInteger(T.f); }
+function onePicture(SHD, f, L, ox, oy, sc, smooth){
+  const [S, sx0, sy0] = SHD, dX = sx0 - ox, dY = sy0 - oy, bx = (f.x - L.AX)*sc, by = (f.y - L.AY)*sc, bw = f.w*sc, bh = f.h*sc;
+  const key = oid(f) + '|' + oid(S) + '|' + dX + ',' + dY + '|' + sc + (smooth ? 's' : ''); let v = ONES.get(key); if (v !== undefined) return v;
+  const mx = Math.min(dX, Math.floor(bx)), my = Math.min(dY, Math.floor(by)), w = Math.max(dX + S.width, Math.ceil(bx + bw)) - mx, h = Math.max(dY + S.height, Math.ceil(by + bh)) - my;
+  if (w > 160 || h > 200){ ONES.set(key, null); ONE_FIG.why.big = (ONE_FIG.why.big || 0) + 1; return null; }
+  const k = cv(w, h), q = k.getContext('2d'); q.imageSmoothingEnabled = smooth;
+  q.drawImage(S, dX - mx, dY - my); q.drawImage(f.c, f.sx, f.sy, f.w, f.h, bx - mx, by - my, bw, bh);
+  v = {c: k, x: mx, y: my}; ONES.set(key, v); ONE_FIG.made++; if (ONE_FIG.kept.length < 6) ONE_FIG.kept.push([v, S, dX, dY, f, bx, by, bw, bh, smooth]); return v; }
+/* the two ways side by side (tools/townframe.cjs): each kept picture laid at an odd place on a ground, against its shadow
+   and body laid there in turn as rigDraw would; the pixels apart */
+globalThis.__IQ_FIGCMP = () => { let n = 0, bad = 0, lit = 0;
+  for (const [v, S, dX, dY, f, bx, by, bw, bh, smooth] of ONE_FIG.kept){ const W = v.c.width + 8, H = v.c.height + 8, ox = 4 - v.x + 3, oy = 4 - v.y + 2, A = cv(W + 6, H + 6), B = cv(W + 6, H + 6);
+    for (const Z of [A, B]){ const q = Z.getContext('2d'); q.imageSmoothingEnabled = smooth; q.fillStyle = '#5a6a48'; q.fillRect(0, 0, Z.width, Z.height); q.fillStyle = '#8a7a5a'; for (let i = 0; i < Z.width; i += 3) q.fillRect(i, (i*7) % Z.height, 2, 2); }
+    const a = A.getContext('2d'), b = B.getContext('2d'); a.drawImage(S, ox + dX, oy + dY); a.drawImage(f.c, f.sx, f.sy, f.w, f.h, ox + bx, oy + by, bw, bh); b.drawImage(v.c, ox + v.x, oy + v.y);
+    const pa = a.getImageData(0, 0, A.width, A.height).data, pb = b.getImageData(0, 0, B.width, B.height).data;
+    for (let i = 0; i < pa.length; i += 4){ const d = Math.max(Math.abs(pa[i] - pb[i]), Math.abs(pa[i + 1] - pb[i + 1]), Math.abs(pa[i + 2] - pb[i + 2])); if (d > 2) bad++; lit++; } n++; }
+  return {n, bad, px: lit}; };
 function shadowWithBlob(SH, sc, B, X, Y, smooth){
   const rx = B.x - X, ry = B.y - Y, key = sc + '|' + B.c.width + 'x' + B.c.height + '|' + rx + ',' + ry + (smooth ? 's' : ''), M = SH.one || (SH.one = new Map());
   let c = M.get(key); if (c) return c;

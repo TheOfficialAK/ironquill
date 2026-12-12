@@ -47,6 +47,11 @@ function eraser(q){ let P = ERASE.get(q); if (P) return P; const fn = new Map();
   P = new Proxy(q, {get(t, k){ if (k === 'globalCompositeOperation') return 'source-over'; const v = t[k]; if (typeof v !== 'function') return v; let b = fn.get(k); if (!b){ b = v.bind(t); fn.set(k, b); } return b; },
     set(t, k, v){ if (k !== 'globalCompositeOperation') t[k] = v; return true; }});
   ERASE.set(q, P); return P; }
+/* the same eraser without the go-between (iq-m5-405, a busy town's frame): the context itself, its composite held for the
+   drawing (read as source-over, a change ignored) by a property of its own over the prototype's, taken off after */
+export const ULFAST = globalThis.__IQ_ULFAST = {on: true};
+const HOLD = {get(){ return 'source-over'; }, set(){}, configurable: true};
+function eraseOn(q, draw){ Object.defineProperty(q, 'globalCompositeOperation', HOLD); try { draw(q); } finally { delete q.globalCompositeOperation; } }
 /* after the scene: the mask of people in their own light (transparent elsewhere), or null when nobody was lit apart */
 export function finishUnitLight(S){
   const P = S.seq.filter(s => !s.cover); if (!P.length) return null;
@@ -65,7 +70,7 @@ export function finishUnitLight(S){
   const fresh = !M || M.width !== S.W || M.height !== S.H; M = sized(M, S.W, S.H); const m = ctx2(M); m.imageSmoothingEnabled = false;
   if (fresh) m.clearRect(0, 0, S.W, S.H); else { if (DIRTY) m.clearRect(...DIRTY); m.clearRect(...S.R); } DIRTY = S.R;
   for (const s of S.seq){ if (!s.cover){ const [bx, by, w, h] = s.r, [cx, cy] = s.c; m.drawImage(C, cx, cy, w, h, bx, by, w, h); continue; }
-    m.save(); m.globalCompositeOperation = 'destination-out'; s.draw(eraser(m)); m.restore(); ctx2(M); }
+    m.save(); m.globalCompositeOperation = 'destination-out'; if (ULFAST.on) eraseOn(m, s.draw); else s.draw(eraser(m)); m.restore(); ctx2(M); }
   S.used = true; return (S.M = M);
 }
 export const unitLightCanvases = () => ({M, C});      // tools: the frame's mask and its cells
