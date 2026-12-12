@@ -419,6 +419,12 @@ export class Hud {
   constructor(){ this.toast = null; this.banner = null; this.hits = []; this.modal = null; this.note = null; this.seen = new Set(); this.anim = {sheet: 1, out: null, tab: 1, mode: 1}; }
   /* every change of sheet goes through here, so it can ease in (and the old one ease out) instead of snapping */
   get modal(){ return this._modal; }
+  /* a sheet settled over the whole scene (iq-m5-404, the user's iPhone, 12 Dec: a hero's page open over a dungeon fight drew
+     12,135 calls a frame, the dungeon's ~1,000-1,800 of them under the sheet's dim): open, slid in, its tab come in, its height
+     still and its top where the screen's sheets start, nothing fading out; main.js then leaves the scene under it as it was
+     last drawn (dimmed to a quarter under the sheet, only the sheet's 8-pixel margins show it). Read before this frame's
+     interface is drawn, so it is last frame's sheet: the frame it opens and the frame it closes both draw the scene */
+  coversScene(){ const A = this.anim || {}, G = this.sheetGeom; return !!(this._modal && G && A.sheet >= 1 && A.tab >= 1 && !A.out && !this.sheetEasing && this.sheetTop != null && this.sheetTop <= G[2] + 14.5); }
   set modal(v){ const o = this._modal; this._modal = v; if (o !== v) this.waitSeen(v); if (o === v || !this.anim) return;
     // a sheet drawn only to fade out or to be measured may find its data gone and close itself from inside its draw
     /* ({k: 'realm'}): that is no change of sheet, so it must not restart the fade (the user's point 10, 31 Oct: the grey */

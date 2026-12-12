@@ -219,8 +219,17 @@ const BACK_SHADE = 18;
    them (view/wallart.js, iq-m5-142) */
 const DECO_AT = new WeakMap();
 function decoCells(d){ let S = DECO_AT.get(d); if (!S){ S = new Set((d.deco || []).map(dc => dc.r*d.W + dc.c)); DECO_AT.set(d, S); } return S; }
+/* the capstone drawn once into a small canvas and stamped (iq-m5-404, tools/dunframe.cjs: a hall of lowered walls in a
+   Grade IV fight drew ~36 calls a capstone, the most of any one thing in the dungeon's world); the same pixels at a whole
+   pixel, drawn as before at any other place */
+let CAPSTONE = null;
+function capstone(g, x, T){ if (x !== Math.round(x) || T !== Math.round(T) || typeof document === 'undefined') return false;
+  if (!CAPSTONE){ const c = document.createElement('canvas'); c.width = 34; c.height = 20; capstoneAt(c.getContext('2d'), 17, 1); CAPSTONE = c; }
+  g.drawImage(CAPSTONE, x - 17, T - 1); return true; }
 function cutWall(g, n, x, y, own){ g.save(); g.beginPath(); g.moveTo(x - 16, y + 8 - CUT); g.lineTo(x, y - CUT); g.lineTo(x + 16, y + 8 - CUT); g.lineTo(x + 16, y + 40); g.lineTo(x - 16, y + 40); g.closePath(); g.clip(); if (!(own && own())) spr(g, n, x, y - WALL); g.restore();
-  const T = y - CUT, dia = (k, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(x - 16, T + 8 + k); g.lineTo(x, T + k); g.lineTo(x + 16, T + 8 + k); g.lineTo(x, T + 16 + k); g.closePath(); g.fill(); };
+  if (!capstone(g, x, y - CUT)) capstoneAt(g, x, y - CUT); }
+function capstoneAt(g, x, T){
+  const dia = (k, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(x - 16, T + 8 + k); g.lineTo(x, T + k); g.lineTo(x + 16, T + 8 + k); g.lineTo(x, T + 16 + k); g.closePath(); g.fill(); };
   dia(1, '#4e4856'); dia(0, '#b4aeb8');      // the capstone: its edge in shade, then its lit top
   g.fillStyle = '#d2ccd4'; for (let k = 0; k < 16; k += 2){ g.fillRect(x - 16 + k, T + 8 - (k >> 1), 2, 1); g.fillRect(x + k, T + (k >> 1), 2, 1); }      // the light along its upper edges
   g.fillStyle = '#9690a0'; g.fillRect(x - 6, T + 10, 1, 2); g.fillRect(x + 5, T + 5, 1, 2);      // the joints between its stones

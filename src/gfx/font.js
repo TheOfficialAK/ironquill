@@ -43,7 +43,13 @@ y:R('.....|.....|#...#|#...#|#...#|#...#|.####|....#|.###.'), z:R('.....|.....|#
    strength: a line faded by globalAlpha rounds a level apart), so
    the pixels are the ones the letters' own fillRects give; anything else is written letter by letter as before.
    RUNS.cap lines and RUNS.px pixels at most, the oldest let go first */
-export const RUNS = {on: true, cap: 3000, px: 2e6, seen: 6000, made: 0, hit: 0};
+/* A faded line too (iq-m5-404; the user's iPhone in a dungeon fight, 12 Dec: 9,401 drawing calls a frame, 15 frames a
+   second): the dungeon's five chronicle lines are faded by globalAlpha, so each was written letter by letter, its shadow
+   and its face, some 6,000 fillRects a frame of the 7,000 measured (tools/dunframe.cjs). A kept line drawn at the same
+   alpha lands within one level in 255 of its letters' own pixels (the shadow's .9 is kept as 230 of 255 on its canvas),
+   which no eye can see; RUNS.alpha false writes faded lines letter by letter as before. RUNS.why counts the lines still
+   written letter by letter, by why (the frame check prints them) */
+export const RUNS = {on: true, alpha: true, cap: 3000, px: 2e6, seen: 6000, made: 0, hit: 0, why: {alpha: 0, place: 0, once: 0, short: 0, col: 0}};
 const RUN = new Map(), SEEN = new Set(); let runPx = 0;
 const H_MAX = Math.max(...Object.values(G).map(gl => gl.length));
 function runOf(str, col, tight, nums){
@@ -55,9 +61,10 @@ function runOf(str, col, tight, nums){
   RUN.set(key, c); runPx += c.width*c.height; RUNS.made++;
   for (const [k, v] of RUN){ if (RUN.size <= RUNS.cap && runPx <= RUNS.px) break; RUN.delete(k); runPx -= v.width*v.height; }
   return c; }
-const plainAt = (g, x, y) => { if (g.globalAlpha !== 1 || g.globalCompositeOperation !== 'source-over' || (g.filter && g.filter !== 'none') || !Number.isInteger(x) || !Number.isInteger(y)) return false; const T = g.getTransform(); return T.a === 1 && T.b === 0 && T.c === 0 && T.d === 1 && Number.isInteger(T.e) && Number.isInteger(T.f); };
+const plainAt = (g, x, y) => { if ((g.globalAlpha !== 1 && !(RUNS.alpha && g.globalAlpha > 0)) || g.globalCompositeOperation !== 'source-over' || (g.filter && g.filter !== 'none') || !Number.isInteger(x) || !Number.isInteger(y)) return false; const T = g.getTransform(); return T.a === 1 && T.b === 0 && T.c === 0 && T.d === 1 && Number.isInteger(T.e) && Number.isInteger(T.f); };
 function draw(g, str, x, y, col, tight, nums){
-  if (RUNS.on && typeof col === 'string' && str.length > 1 && typeof document !== 'undefined' && plainAt(g, x, y)){ const c = runOf(str, col, tight, nums); if (c){ g.drawImage(c, x, y); g.fillStyle = c.fs; return; } }
+  if (RUNS.on && typeof col === 'string' && str.length > 1 && typeof document !== 'undefined' && plainAt(g, x, y)){ const c = runOf(str, col, tight, nums); if (c){ g.drawImage(c, x, y); g.fillStyle = c.fs; return; } RUNS.why.once++; }
+  else if (RUNS.on){ const W = RUNS.why; if (typeof col !== 'string') W.col++; else if (str.length <= 1) W.short++; else if (g.globalAlpha !== 1) W.alpha++; else W.place++; }
   letters(g, str, x, y, col, tight, nums); }
 function letters(g, str, x, y, col, tight, nums){
   g.fillStyle = col; let cx = x, i = -1; const mask = nums ? numMask(str) : null, tint = mask ? numTint(col) : null;
