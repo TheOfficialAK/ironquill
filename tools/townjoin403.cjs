@@ -21,10 +21,11 @@ const EVENTS = (process.env.EVENTS || 'tourney,fire,rats').split(',');
       const t = q.town; q.zoom(1.8, 'town'); t.cam = t.L.square.slice();
       for (const [k, A] of t.stage.acts){ t.stage.end(A); t.stage.acts.delete(k); }
       await q.testHappen(ev, {luck: 1}); await new Promise(r => setTimeout(r, 2500));
-      const key = [...t.stage.acts.keys()].pop(), C = t.stage.c, heroes = [...C.walkers.values()].filter(w => w.hero).map(w => w.id.slice(2));
+      const key = [...t.stage.acts.keys()].pop(), C = t.stage.c; let heroes = []; for (let i = 0; i < 40 && !heroes.length; i++){ heroes = [...C.walkers.values()].filter(w => w.hero && w.id.startsWith('h_')).map(w => w.id.slice(2)); if (!heroes.length) await new Promise(r => setTimeout(r, 250)); }
+      const dbg = {trip: G.realm.trip && {phase: G.realm.trip.phase, place: G.realm.trip.place, party: G.realm.trip.party}, walkers: C.walkers.size, heroW: [...C.walkers.keys()].filter(k => k.startsWith('h_')), names: Object.keys(G.heroes).slice(0, 6)};
       const TJ = await import('./src/sim/townjoin.js'); const rec = TJ.joinHappen(G, {ev, at: 'town', place}, 'probe-' + ev + day, heroes.length ? new Set(heroes) : undefined);
       const ok = rec ? t.stage.join(key, rec) : false; t.stage.follow = true;
-      return {key, heroes, rec, ok, line: rec && TJ.line(rec), regard: G.life.places && G.life.places[place] && G.life.places[place].regard}; }, [PLACE, ev]).catch(e => ({err: String(e)}));
+      return {dbg, key, heroes, rec, ok, line: rec && TJ.line(rec), regard: G.life.places && G.life.places[place] && G.life.places[place].regard}; }, [PLACE, ev]).catch(e => ({err: String(e)}));
     console.log('@@JOIN', ev, JSON.stringify(r));
     for (const s of [2, 8, 16]){ await p.waitForTimeout(s === 2 ? 2000 : 6000); await shot(`${PLACE}-join-${ev}-${s}s`); } }
   console.log('@@ERRORS', JSON.stringify(errs.slice(0, 10)));
