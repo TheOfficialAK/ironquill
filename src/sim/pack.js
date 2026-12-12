@@ -5,8 +5,9 @@
    there. A piece that is an upgrade for a member travelling with the Company is worn at once (the stash rule: canUse,
    better by a little, never over a piece you chose); what nobody in the guild could use is still carried home, where the
    Steward clears it (sim/guild.js clearStash), unless the pack is full. The pack holds packCap(g).gear pieces of gear (by rank): past
-   that, the Company sells what nobody can use in a town with a market, or pays a carrier to take the surplus home along
-   the roads (sim/couriers.js sendCarrier), or, with no gold for one, leaves the poorest piece behind.
+   that, the Company sells what nobody can use in a town with a market (else salvages it on the road), and pays a carrier to take
+   the wanted surplus home along the roads (sim/couriers.js sendCarrier), or, with no gold for one, salvages the poorest of
+   it. Nothing is left behind, and a legendary or ancestral is never sold: wanted, it rides home; unwanted, it is salvaged.
    Raiders at the hall cannot take what is in the pack (it is not at the hall). A party beaten on the road loses some of
    it, as it loses its purse (sim/events.js). Gems and relics found away travel in the pack too; curios (the Cabinet of
    Curiosities, docs/m5-places-spec.md) will: an entry of kind 'curio' unpacks to the archive's cabinet (g.cabinet).
@@ -16,7 +17,7 @@ import { rng, hashSeed } from './rng.js';
 import { fitGain } from './run.js';      // the Steward fits by the card's numbers (iq-m5-170)
 import { dayNo, siteById } from './realm.js';
 import { rankIndex } from './ranks.js';
-import { canUse, score, slotFor, sellPrice } from './items.js';
+import { canUse, score, slotFor, sellPrice, MATERIALS } from './items.js';
 import { placeById } from './world.js';
 import { placeName } from './company.js';
 import { addGems, gemName } from './forge.js';
@@ -24,7 +25,9 @@ import { takeGems, moveGems, gemSpent } from './gemkeep.js';      // gems never 
 import { gainRelic, RELICS } from './relics.js';
 import { earn } from './ledger.js';
 import { sendCarrier, carrierFee } from './couriers.js';
-import { tidy, wantedBy } from './guild.js';
+import { tidy, wantedBy, wantedWho, BIG_FIND, salvageGains } from './guild.js';
+import { learnPower } from './forge.js';      // a legendary salvaged on the road teaches the forge its power first (iq-m5-199)
+import { noteFate, matWords } from './haul.js';      // what came of each piece, for the haul's rows
 import { theCamp, CAMP_TUNE } from './camps.js';
 import { the, The } from './words.js';
 import { stewardMayFit, keptFrom, keptFor } from './gear.js';
@@ -38,7 +41,7 @@ export const packCap = g => { const r = Math.max(0, rankIndex(((g && g.realm) ||
 /* the explanations the player can tap (the glossary helper wires them in at merge) */
 export const PACK_TIPS = {
   pack: {title: 'The Company\'s pack', what: 'What the Company carries on its travels: gear, gems and anything else it bought or found away from the hall.', forWhat: 'It is unpacked into the hall\'s stash when the Company gets home (gear into a forward camp\'s stash when it rests there). Raiders at the hall cannot touch it.'},
-  packLoad: {title: 'The pack\'s load', what: `The pack holds ${PACK.gear} pieces of gear and ${PACK.gems} gems at rank F, ${PACK.perRank.gear} more pieces and ${PACK.perRank.gems} more gems with every rank.`, forWhat: 'When it is full, the Company sells what nobody can use in a town with a market, or pays a carrier to take the rest home.'},
+  packLoad: {title: 'The pack\'s load', what: `The pack holds ${PACK.gear} pieces of gear and ${PACK.gems} gems at rank F, ${PACK.perRank.gear} more pieces and ${PACK.perRank.gems} more gems with every rank.`, forWhat: 'When it is full, the Company sells what nobody can use in a town with a market, or salvages it on the road, and pays a carrier to take the rest home. A legendary is never sold or left behind: kept if anyone can use it, else salvaged for its materials.'},
   wornAtOnce: {title: 'Worn at once', what: 'A piece that is better than what a member of the Company wears goes straight on them.', forWhat: 'Upgrades for heroes at the hall wait in the pack until the Company is home.'},
   cabinet: {title: 'The archive\'s cabinet', what: 'Where the curios the Company brings home are shelved, each with a line of where it came from.', forWhat: 'A full set of a region\'s curios will give a small lasting boon there.'}};
 
@@ -114,31 +117,43 @@ export const relicFound = (g, id, from) => companyAway(g) ? packRelic(g, id, fro
 /* ---------------------------------------------------------------- the pack's load */
 const gearIn = P => P.items.filter(it => it.kind !== 'curio');
 const MARKETS = ['market', 'armoury', 'forge', 'tradepost'];
-/* keep the pack within its load: sell what nobody can use in a town with a market; else a carrier takes the surplus home;
-   with no gold for one, the poorest piece is left behind */
+/* keep the pack within its load (the user, 12 Dec: nothing worth having is left behind). Once full it is lightened to
+   half, the poorest first: what nobody in the guild can or will use is sold in a town with a market, else salvaged on the
+   road for its materials (carried home in the pack's sacks); what someone wants rides home with a carrier, or with no gold
+   for one the poorest of it is salvaged. A legendary or ancestral is never sold or left behind: wanted, it stays in the
+   pack whatever the load; wanted by nobody, it is salvaged (its power learned for the Armourer's Roll first) */
 export function fitPack(g){
   const P = fixPack(g), gear = gearIn(P); if (gear.length <= packCap(g).gear) return;
   // once full, the load is lightened to half, so a carrier rides with a good load rather than one piece at a time
   const over = gear.length - Math.floor(packCap(g).gear/2), spot = companySpot(g), Pl = placeById(spot), market = Pl && MARKETS.some(s => (Pl.services || []).includes(s));
-  const val = it => sellPrice(it), useless = gear.filter(it => !wantedBy(g, it) && !keptFor(g, it)).sort((a, b) => val(a) - val(b)), rest = gear.filter(it => wantedBy(g, it)).sort((a, b) => val(a) - val(b));
+  const val = it => sellPrice(it), want = new Map(gear.map(it => [it, wantedBy(g, it)]));
+  const useless = gear.filter(it => !want.get(it) && !keptFor(g, it)).sort((a, b) => BIG_FIND(a) - BIG_FIND(b) || val(a) - val(b)), rest = gear.filter(it => want.get(it) && !BIG_FIND(it)).sort((a, b) => val(a) - val(b));
   const out = [...useless, ...rest].filter(it => !keptFor(g, it) && !it.maker).slice(0, over), take = new Set(out);      // a piece kept for a hero stays in the pack (sim/gear.js)
-  if (market){ const sold = out.filter(it => useless.includes(it)); if (sold.length){ let gold = 0; for (const it of sold){ gold += sellPrice(it); take.delete(it); const q = takeGems(it); if (q.length) packGems(g, q, `taken out of ${the(it.name)} before it was sold`); }
-      P.items = P.items.filter(it => !sold.includes(it)); earn(g, gold, 'sales'); P.sold += sold.length;
-      logIt(g, `Sold ${sold.length === 1 ? the(sold[0].name) : `${sold.length} pieces nobody can use`} in ${Pl.name} for ${gold} gold: the pack was full.`); } }
+  const gone = new Set(), sold = [], salv = []; let gold = 0; const mats = {};
+  const salvageIt = it => { const how = learnPower(g, it) ? 'learned' : 'salvaged', y = salvageGains(g, it); for (const k in y) if (y[k] > 0) P.mats[k] = (P.mats[k] || 0) + y[k], mats[k] = (mats[k] || 0) + y[k];
+    const q = takeGems(it); if (q.length) packGems(g, q, `taken out of ${the(it.name)} before it was salvaged`); noteFate(it, how, {mats: y}); salv.push(it); gone.add(it); take.delete(it); };
+  for (const it of out.filter(q => !want.get(q))){
+    if (market && !BIG_FIND(it)){ const p = sellPrice(it), q = takeGems(it); if (q.length) packGems(g, q, `taken out of ${the(it.name)} before it was sold`); gold += p; noteFate(it, 'sold', {gold: p}); sold.push(it); gone.add(it); take.delete(it); }
+    else salvageIt(it); }
+  if (sold.length){ earn(g, gold, 'sales'); P.sold += sold.length; logIt(g, `Sold ${sold.length === 1 ? the(sold[0].name) : `${sold.length} pieces nobody can use`} in ${Pl.name} for ${gold} gold: the pack was full.`); }
+  if (salv.length) logIt(g, `Salvaged ${salv.length === 1 ? the(salv[0].name) : `${salv.length} pieces nobody can use`} on the road for ${matList(mats)}: the pack was full.`);
+  P.items = P.items.filter(it => !gone.has(it));
   const left = out.filter(it => take.has(it)); if (!left.length) return;
   const fee = carrierFee(g, spot);
   if (g.gold >= fee){ P.items = P.items.filter(it => !left.includes(it)); const gems = P.gems.filter(q => q.over); P.gems = P.gems.filter(q => !q.over);
+    for (const it of left){ const W = wantedWho(g, it); noteFate(it, 'carrier', {who: W && W.who || null}); }
     const c = sendCarrier(g, spot, left, fee); if (gems.length) c.cargo.gems = gems.map(q => q.gem); P.sent += left.length;
     logIt(g, `A carrier takes ${left.length === 1 ? the(left[0].name) : `${left.length} pieces`} home from ${placeName(spot)} for ${fee} gold: the pack was full.`); return; }
+  // no gold for a carrier: the poorest of what is wanted is salvaged (never left behind) until the pack is within its load
   const excess = gearIn(P).length - packCap(g).gear; if (excess <= 0) return;
-  const drop = left.slice(0, excess); P.items = P.items.filter(it => !drop.includes(it)); P.lost += drop.length;
-  for (const it of drop){ const q = takeGems(it); if (q.length) packGems(g, q, `taken out of ${the(it.name)} before it was left`); }      /* gems never left behind (iq-m5-353) */
-  logIt(g, `The pack was full and there was no gold for a carrier: ${drop.length === 1 ? the(drop[0].name) : `${drop.length} of the poorest pieces`} left behind at ${placeName(spot)}.`);
+  const drop = left.slice(0, excess), n0 = salv.length; for (const k in mats) delete mats[k]; for (const it of drop) salvageIt(it); P.items = P.items.filter(it => !gone.has(it));
+  logIt(g, `The pack was full and there was no gold for a carrier: ${drop.length === 1 ? the(drop[0].name) : `${drop.length} of the poorest pieces`} salvaged on the road for ${matList(mats)}.`);
 }
+const matList = m => listOf(Object.entries(m).filter(([, n]) => n > 0).map(([k, n]) => matWords(k, n, MATERIALS))) || 'nothing';
 /* is the pack within its bounds (the policing engine) */
 export function packFaults(g){
   const P = (g.company && g.company.pack) || null, out = []; if (!P) return out;
-  if (gearIn(P).length > packCap(g).gear) out.push(`the Company's pack holds ${gearIn(P).length} pieces of gear (at most ${packCap(g).gear})`);
+  if (gearIn(P).filter(it => !BIG_FIND(it)).length > packCap(g).gear) out.push(`the Company's pack holds ${gearIn(P).length} pieces of gear (at most ${packCap(g).gear})`);      /* (a legendary or ancestral someone wants rides on top of the load, never left behind: the user, 12 Dec) */
   if (P.gems.filter(q => !q.over).length > packCap(g).gems) out.push(`the Company's pack holds ${P.gems.length} gems (at most ${packCap(g).gems})`);
   if (P.items.filter(it => it.kind === 'curio').length > PACK.curios) out.push(`the Company's pack holds too many curios`);
   for (const it of P.items) if (!it.got) out.push(`${it.name} is in the pack without saying where it was got`);

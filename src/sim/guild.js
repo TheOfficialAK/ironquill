@@ -240,14 +240,14 @@ export function settle(g, run){
   // all get knocked out then we need to be logical on how they get transported back or out"); it costs, never for good
   // (an epic's deep, iq-m5-187: those who would be there carry them back to the last haven instead, sim/epic.js; a share of
   // what they found is left behind)
-  if (run.epic && !R.won){ const keep = Math.ceil(run.items.length*(1 - 1/3)); run.items = shedGems(g, run.items, run.items.slice(0, keep)); }
+  if (run.epic && !R.won){ const keep = Math.ceil(run.items.length*(1 - 1/3)); for (const it of run.items.slice(keep)) noteFate(it, 'deep'); run.items = shedGems(g, run.items, run.items.slice(0, keep)); }
   if (!run.epic && !R.won && run.heroes.some(h => !h.dead) && run.heroes.every(h => h.downed || h.dead)) rescue(g, run);
   // near a forward camp, the haul waits at the camp (sim/camps.js); a Company out on the road carries the rest home in its
   // pack (sim/pack.js: upgrades for those with it are worn at once); a squad's haul goes to the hall's stash as before
   // a squad's haul and gems share the renown pool too (iq-m5-173, sim/muster.js): many squads bring the stash about what one
   // did; the rest stays with the squad as its own kit
   const forCo = run.squadName ? squadFindsHome(g, run) : [];      // a squad's find that beats a Company member's piece comes home for them first (iq-m5-324b)
-  if (run.squadName && run.poolK != null && run.poolK < 1){ run.items = shedGems(g, run.items, run.items.filter((it, i) => poolKeeps((run.seed >>> 0) + 7919*(i + 1), run.poolK))); if (R.gems) R.gems = R.gems.filter((gm, i) => poolKeeps((run.seed >>> 0) + 104729*(i + 1), run.poolK)); }
+  if (run.squadName && run.poolK != null && run.poolK < 1){ run.items.forEach((it, i) => { if (!poolKeeps((run.seed >>> 0) + 7919*(i + 1), run.poolK)) noteFate(it, 'squad'); }); run.items = shedGems(g, run.items, run.items.filter((it, i) => poolKeeps((run.seed >>> 0) + 7919*(i + 1), run.poolK))); if (R.gems) R.gems = R.gems.filter((gm, i) => poolKeeps((run.seed >>> 0) + 104729*(i + 1), run.poolK)); }
   riftSettle(g, run, {siteById, makeItem, capRarity, powerCap, kindFor, fameRift, riftRelic, relicFound, gainRelic, riftCurio, findCurioId, markDeed});      // (the Rifts' relics, curios, deeds and record, CG2)
   ashSettle(g, run);      // a Cult cell broken, a Herald's hold taken, a curse lifted (sim/ashcult.js, iq-m5-346)
   graidSettle(g, run);      // a guild raid's record and the week's mark (sim/guildraid.js, M6.5)
@@ -284,7 +284,7 @@ export function settle(g, run){
   if ((R.gems || []).length){ if (!run.squadName && companyAway(g)) gemsFound(g, R.gems, `out of ${(siteById(run.site) || {}).name || 'the dark'}`); else { addGems(g, R.gems); g.realm.feed.push({day: dayNo(g), text: `The Company brought home ${R.gems.length === 1 ? 'a gem' : R.gems.length + ' gems'} for the forge.`, good: true}); } }
   tidy(g);
   nameHeld(g);      // a new legendary named, a second unique made one of a kind (sim/naming.js, iq-m5-304, D3A)
-  R.haul = haulOf(g, run);      // THE HAUL: every piece found and where it ended (sim/haul.js, iq-m5-158)
+  { const plan = stashPlan(g); R.haul = haulOf(g, run, (g, it) => plan.get(it.uid) || wantedWho(g, it)); }      /* (who a kept piece waits for: the stash's own plan, else the stash's standard) */      // THE HAUL: every piece found and where it ended (sim/haul.js, iq-m5-158)
   return true;
 }
 /* a squad's finds that beat what one of the Company wears (iq-m5-324b, the user's rule: the Company first): the squad's
@@ -308,6 +308,12 @@ function fixShort(g, run){ const C = g.company || (g.company = {}); C.short = SH
    levels for anyone, so the stash held pieces nobody would ever wear) */
 const PACK_CTX = () => ({holds: new Map(), spareTop: Object.fromEntries(CALLINGS.map(c => [c, new Set()]))});
 export const wantedBy = (g, it) => !!keepWhy(g, it, PACK_CTX());
+/* who a piece is wanted by ({who} or {cls}), for the haul's row "to the stash for Wren" */
+export const wantedWho = (g, it) => keepWhy(g, it, PACK_CTX());
+/* a legendary or ancestral: never sold or left behind. Wanted by someone, it is kept (the stash's room or the pack's load
+   never pushes it out); wanted by nobody, it is salvaged for its materials (the user, 12 Dec: "legendary should always be
+   broken down for materials if no one else can or will use it") */
+export const BIG_FIND = it => !!it && (it.rar === 'leg' || it.rar === 'anc');
 export function clearStash(g){
   let salvaged = 0, sold = 0, gold = 0;
   // with a smith on site (the forge built, or someone at the anvil) the logic engine salvages what yields materials the
@@ -317,6 +323,7 @@ export function clearStash(g){
   for (const it of order){ if (it.locked || it.keepsake || it.maker || plan.has(it.uid) || (it.forHero && g.heroes[it.forHero]) || keepSetPiece(g, it)) continue;      // (the guild's only one of a set piece is kept, iq-m5-217)      // (a piece kept for a hero is theirs: sim/gear.js)      // (a commissioned piece waits for its hero: sim/forge.js)
     if (it.set){ salvage(g, it.uid); salvaged++; continue; }      // a second copy of a set piece: its set's seal (sim/sets.js)
     if (wouldLearn(g, it)){ salvage(g, it.uid); salvaged++; continue; }      // a legendary nobody wants teaches the forge its power (the Armourer's Roll, iq-m5-199)
+    if (BIG_FIND(it)){ salvage(g, it.uid); salvaged++; continue; }      // a legendary or ancestral nobody in the guild can or will use is broken down for its materials, never sold (the user, 12 Dec)
     if (need){ const y = salvageYield(it), use = Object.keys(y).some(k => (need[k] || 0) > 0);
       if (use){ const got = salvage(g, it.uid) || {}; for (const k in got) need[k] = (need[k] || 0) - got[k]; salvaged++; } else { gold += sell(g, it.uid); sold++; } continue; }
     if (VALUE_RANK[it.rar] <= (g.charter.purse === 'Save' ? 0 : g.charter.purse === 'Build' ? 3 : 2)){ salvage(g, it.uid); salvaged++; } else { gold += sell(g, it.uid); sold++; } }
@@ -326,7 +333,7 @@ export function clearStash(g){
 export function tidy(g){
   clearStash(g);
   if (g.stash.length <= stashCap(g) + 10*((g.perks || {}).vault || 0)) return;
-  const holds = holdsOf(g), order = g.stash.filter(it => !it.locked && !it.keepsake && !it.maker && !keptFor(g, it) && !keepSetPiece(g, it)).sort((a, b) => (holds.has(a.uid) - holds.has(b.uid)) || (VALUE_RANK[a.rar] - VALUE_RANK[b.rar]) || (a.power - b.power));      /* (a piece held for one of the Company goes last, iq-m5-324b) */
+  const holds = holdsOf(g), order = g.stash.filter(it => !it.locked && !it.keepsake && !it.maker && !keptFor(g, it) && !keepSetPiece(g, it) && !BIG_FIND(it)).sort((a, b) => (holds.has(a.uid) - holds.has(b.uid)) || (VALUE_RANK[a.rar] - VALUE_RANK[b.rar]) || (a.power - b.power));      /* (a piece held for one of the Company goes last, iq-m5-324b) */
   let salvaged = 0, sold = 0, gold = 0;
   while (g.stash.length > stashCap(g) + 10*((g.perks || {}).vault || 0) && order.length){
     const it = order.shift();
@@ -393,17 +400,17 @@ function settleBeasts(g, run){
 function note(g, text){ g.notes.push({t: Date.now(), text}); if (g.notes.length > 20) g.notes.shift(); }
 export function sell(g, uid){
   const i = g.stash.findIndex(it => it.uid === uid); if (i < 0 || g.stash[i].keepsake) return 0;      // (a keepsake is never sold, R8 G24)
-  const p = sellPrice(g.stash[i]); earn(g, p, 'sales'); noteFate(g.stash[i], 'sold'); addGems(g, takeGems(g.stash[i])); g.stash.splice(i, 1); return p;      /* its gems back to the pouch first (iq-m5-353) */
+  const p = sellPrice(g.stash[i]); earn(g, p, 'sales'); noteFate(g.stash[i], 'sold', {gold: p}); addGems(g, takeGems(g.stash[i])); g.stash.splice(i, 1); return p;      /* its gems back to the pouch first (iq-m5-353) */
 }
 export function salvage(g, uid){
   const i = g.stash.findIndex(it => it.uid === uid); if (i < 0 || g.stash[i].keepsake) return null;      // (nor salvaged)
-  if (learnPower(g, g.stash[i])){ noteFate(g.stash[i], 'learned'); const y = salvageRaw(g, i); return y; }      // its power into the Armourer's Roll first (iq-m5-199)
-  if (sealFrom(g, g.stash[i])) noteFate(g.stash[i], 'sealed');      // a second copy of a set piece gives its set's seal (iq-m5-217)
-  else noteFate(g.stash[i], 'salvaged');
-  return salvageRaw(g, i);
+  const it = g.stash[i], how = learnPower(g, it) ? 'learned' : sealFrom(g, it) ? 'sealed' : 'salvaged';      // its power into the Armourer's Roll first (iq-m5-199); a second copy of a set piece gives its set's seal (iq-m5-217)
+  const y = salvageRaw(g, i); noteFate(it, how, {mats: Object.assign({}, y)}); return y;      /* (what it gave, for the haul's row) */
 }
+/* what salvaging a piece gives with the forge and the relics as they are (the stash's salvage and the pack's on the road) */
+export function salvageGains(g, it){ const y = Object.assign({}, salvageYield(it)), f = (1 + forgeFx((g.rooms || {}).forge || 0).salv + .1*((g.perks || {}).forge || 0)) * (1 + relicPower(g, 'salvage')); for (const k in y) y[k] = Math.round(y[k]*f); return y; }
 function salvageRaw(g, i){
-  const y = salvageYield(g.stash[i]), f = (1 + forgeFx((g.rooms || {}).forge || 0).salv + .1*((g.perks || {}).forge || 0)) * (1 + relicPower(g, 'salvage')); for (const k in y){ y[k] = Math.round(y[k]*f); g.materials[k] = (g.materials[k] || 0) + y[k]; }
+  const y = salvageGains(g, g.stash[i]); for (const k in y) g.materials[k] = (g.materials[k] || 0) + y[k];
   addGems(g, takeGems(g.stash[i])); g.stash.splice(i, 1); return y;      /* its gems back to the pouch first (iq-m5-353) */
 }
 /* a grave wound: out for about a week (the infirmary and the Heart's relic shorten it), a scar chosen from the contract's
