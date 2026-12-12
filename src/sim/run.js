@@ -2980,7 +2980,9 @@ function monsterAct(run, f, k, heroes, tgt){
   }
   // summons: two per summoner and four in a fight at most, so the heroes keep room to move (iq-m5-013)
   if (f.role === 'summoner' && f.roleCD <= 0){ const mine = run.foes.filter(q => q.alive && q.summoned === f.id).length, all = run.foes.filter(q => q.alive && q.minion).length;
-    if (mine < 2 && all < 4){ f.roleCD = 10 + run.mr.range(0, 3); f.anim.cast = .7; const base = Object.assign({el: f.m.el, head: 0}, MINION[f.m.fam] || kinMinion(f.m));
+    const wayOut = mine < 2 && all < 4 && standing(run).some(h => dist(f, h) < 1.6 || gridPath(run, [f.x, f.y], [h.x, h.y]));      /* (a summoner in a pocket with no way to the party calls nothing up: its fry stood in the pocket for good, Quietbells seed 957, iq-m5-405) */
+    if (!wayOut && mine < 2 && all < 4) f.roleCD = 6;
+    if (wayOut){ f.roleCD = 10 + run.mr.range(0, 3); f.anim.cast = .7; const base = Object.assign({el: f.m.el, head: 0}, MINION[f.m.fam] || kinMinion(f.m));
       for (let i = 0; i < 2 && mine + i < 2 && all + i < 4; i++){ const a = run.mr.range(0, 6.28), nx = f.x + Math.cos(a)*.8, ny = f.y + Math.sin(a)*.8;
         const at = i < TAC.place.n ? placeAdd(run, f, false, run.mr, (x, y) => passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y) && gridPath(run, [x, y], [f.x, f.y])) : null;      // from Grade III one rises by the back line (iq-m5-175)
         const sx = at ? at[0] : passable(run.d, Math.floor(nx), Math.floor(ny), run.gateOpen) && !solidAt(run, nx, ny) && gridPath(run, [nx, ny], [f.x, f.y]) ? nx : f.x, sy = at ? at[1] : sx === nx ? ny : f.y;
