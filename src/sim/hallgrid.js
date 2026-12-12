@@ -634,7 +634,7 @@ export function buildHall(g, opts){
        the butts down the east side with the shooting line before them, the dummies in one row along the south */
     const nd = [0, 2, 3, 4, 5, 6][yard], nb = [0, 1, 2, 3, 4, 5][yard];      /* (iq-m5-359: past four, a second row behind) */
     for (let k = 0; k < nd; k++) put('f_dummy', ringX + 2 + (k % 4)*2, ringY + ringH - 4 - (k >> 2)*2);
-    for (let k = 0; k < nb; k++) put('f_butt', ringX + ringW - 2, ringY + 2 + k*2);
+    for (let k = 0; k < nb; k++){ const b = put('f_butt', ringX + ringW - 2, ringY + 2 + k*2); if (b) b.face = 3; }      /* (each board's face to the west, to the shooting line where its archers stand: the user, 12 Dec, "the archer boards are facing wrongly") */
   } else { for (const [fx, fy] of [[.2, .3], [.6, .6], [.4, .8]]) put('f_rubble', ringX + Math.floor(ringW*fx), ringY + Math.floor(ringH*fy)); put('f_hay', ringX + 1, ringY + ringH - 1); }
   if (rooms.yard.busy){ put('f_woodpile', ringX + ringW - 3, ringY + ringH - 2); put('f_bucket', ringX + 1, ringY + ringH - 2); }
   // what the yard's tiers add beside its field (iq-m5-336b, ROOM_GROW.yard): the kit shed, the sparring ring, the racks
@@ -642,7 +642,7 @@ export function buildHall(g, opts){
   // the archery range (rank C): sand lanes with butts at the far end; archers stand back from them
   rooms.range = {id: 'range', name: 'Archery range', x: RANGE.x, y: RANGE.y, w: RANGE.w, h: RANGE.h, tier: r >= 3 ? 1 : 0, grounds: true};
   if (r >= 3 && (!LK || LK.ways === 'raider' || LK.ways === 'glory')){ for (let y = RANGE.y; y < RANGE.y + RANGE.h; y++) for (let x = RANGE.x; x < RANGE.x + RANGE.w; x++) fk[at(x, y)] = (y - RANGE.y) % 2 ? FK.grass : FK.sand;
-    for (let y = RANGE.y + 1; y < RANGE.y + RANGE.h; y += 2) put('f_butt', RANGE.x + RANGE.w - 1, y); }
+    for (let y = RANGE.y + 1; y < RANGE.y + RANGE.h; y += 2) { const b = put('f_butt', RANGE.x + RANGE.w - 1, y); if (b) b.face = 3; } }      /* (faced down the range to its archers, 12 Dec) */
   // the orchard (rank C) and the kitchen garden (the gardener's, from the start): the hall view grows their trees and beds
   rooms.orchard = {id: 'orchard', name: 'Orchard', x: ORCHARD.x, y: ORCHARD.y, w: ORCHARD.w, h: ORCHARD.h, tier: r >= 3 ? 1 : 0, grounds: true};
   rooms.garden = {id: 'garden', name: 'Kitchen garden', x: GARDEN.x, y: GARDEN.y, w: GARDEN.w, h: GARDEN.h, tier: 1};
