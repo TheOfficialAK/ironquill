@@ -75,7 +75,10 @@ export const MASS_RULES = {
   g_mess: s => { const gw = lim(s.w*.24, 3, 4); return {masses: [{k: 'wing', x0: s.w*.5 - gw/2, y0: s.h*.35, x1: s.w*.5 + gw/2, y1: s.h, z: s.hz, roof: 'gy'}]}; },
   g_bunkhouse: s => ({masses: [{k: 'tower', x0: s.w - 2.2, y0: s.h - 2.2, x1: s.w, y1: s.h, z: s.zr - 4, roof: 'pyr'}]}),
   g_captains: s => { const n = Math.max(2, Math.floor(s.w/3.2)), gw = s.w/n, out = []; for (let k = 0; k < n; k++) out.push({k: 'wing', x0: k*gw + .35, y0: s.h*.4, x1: (k + 1)*gw - .35, y1: s.h, z: s.hz, roof: 'gy'}); return {masses: out}; },
-  g_longbarracks: s => ({masses: [{k: 'tower', x0: 0, y0: s.h - 2.2, x1: 2.2, y1: s.h, z: s.zr - 4, roof: 'pyr'}, {k: 'tower', x0: s.w - 2.2, y0: s.h - 2.2, x1: s.w, y1: s.h, z: s.zr - 4, roof: 'pyr'}]})
+  g_longbarracks: s => ({masses: [{k: 'tower', x0: 0, y0: s.h - 2.2, x1: 2.2, y1: s.h, z: s.zr - 4, roof: 'pyr'}, {k: 'tower', x0: s.w - 2.2, y0: s.h - 2.2, x1: s.w, y1: s.h, z: s.zr - 4, roof: 'pyr'}]}),
+  // the Dormer House (12 Dec): a great stack at each gable end, a small cross gable over its door's end
+  g_dormer: s => ({masses: [{k: 'stack', x0: .35, y0: s.h*.4, x1: 1.4, y1: s.h*.4 + 1.1, z: s.zr + 6, roof: 'stack'}, {k: 'stack', x0: s.w - 1.4, y0: s.h*.4, x1: s.w - .35, y1: s.h*.4 + 1.1, z: s.zr + 6, roof: 'stack'},
+    {k: 'wing', x0: .2, y0: s.h*.45, x1: .2 + lim(s.w*.2, 2.6, 3.8), y1: s.h, z: s.hz - 2, roof: 'gy'}], over: {chim: 0}})
 };
 
 /* towns' landmarks in their country's style (BC6, iq-m5-309; the design D2B: the civic buildings and landmarks shaped,

@@ -44,6 +44,11 @@ export const ROOMS = {
   bunkhouse:    {name: 'Bunkhouse', what: 'A long timber-and-stone house of bunks', lodging: true, rank: 'D', eff: t => t ? `Room for ${BEDS.bunkhouse[t]} heroes` : 'Not raised yet', cost: [[2000, M(24, 6, 1, 0), 5], [4500, M(34, 10, 3, 0), 7], [9000, M(46, 16, 5, 1), 9]]},
   captains:     {name: 'Captains\' Row', what: 'A terrace of small houses for the guild\'s seasoned hands', lodging: true, rank: 'C', eff: t => t ? `Room for ${BEDS.captains[t]} heroes` : 'Not raised yet', cost: [[3000, M(28, 8, 2, 0), 6], [7000, M(40, 12, 4, 1), 8], [14000, M(54, 18, 6, 2), 10]]},
   longbarracks: {name: 'Long Barracks', what: 'Two storeys of coursed stone with a stair tower', lodging: true, rank: 'B', eff: t => t ? `Room for ${BEDS.longbarracks[t]} heroes` : 'Not raised yet', cost: [[5000, M(36, 10, 3, 1), 8], [11000, M(50, 16, 5, 2), 10], [22000, M(66, 24, 8, 3), 12]]},
+  /* the Dormer House (the player, 12 Dec: "i meant reach to get MORE beds easier"): a tall house of beds under a dormered
+     roof on the west lawn by the tavern, inside the estate's wall (sim/hallgrid.js DORMER), beds as cheap as any lodging's and
+     open from rank D, so a growing roster finds its beds sooner: 12, 18, 24 at rank D, 30 at C, 36 at B */
+  dormer:       {name: 'Dormer House', what: 'A tall stone house of bunks under a dormered roof, on the west lawn by the tavern', lodging: true, rank: 'D', rankTier: {4: 'C', 5: 'B'}, eff: t => t ? `Room for ${BEDS.dormer[t]} heroes` : 'Not raised yet',
+    cost: [[3000, M(26, 8, 2, 0), 6], [6500, M(36, 12, 3, 0), 8], [12000, M(48, 16, 5, 1), 10], [22000, M(62, 22, 7, 2), 12], [36000, M(80, 30, 10, 4), 14]]},
   keep:         {name: 'Garrison Keep', what: 'A gate tower and hall over the guild\'s own gate', lodging: true, rank: 'A', rankTier: {3: 'S'}, eff: t => t ? `Room for ${BEDS.keep[t]} heroes` : 'Not raised yet', cost: [[8000, M(44, 14, 4, 1), 10], [18000, M(60, 20, 7, 2), 12], [36000, M(80, 30, 10, 4), 14]]}
 };
 /* ---------------------------------------------------------------- five tiers for every room (iq-m5-218, the guild growth's G3,
@@ -83,15 +88,16 @@ for (const id of FIVE_TIER){ const C = ROOMS[id].cost; if (C.length === 3) C.pus
    four before it is built, the founders' camp), and the four lodgings as rank opens them (the Bunkhouse at rank D, Captains'
    Row at C, the Long Barracks at B, the Garrison Keep at A, its top tier at S), each objective's perk one bed more, and
    never past ROSTER_MAX. At the top of each rank: 24 at F and E (and the perks), 40 at D, 52 at C, 72 at B, 90 at A, 100
-   at S; since the Bunkhouse's tiers IV and V (12 Dec) 48 at D, 60 at C, 80 at B, 98 at A, 100 at S. A tier built keeps its beds for good: an older save's barracks tier keeps its number and so has more beds now
+   at S; since the Bunkhouse's tiers IV and V (12 Dec) 48 at D, 60 at C, 80 at B, 98 at A, 100 at S; since the Dormer House
+   (12 Dec, its tiers I to III at D, IV at C, V at B) 72 at D, 90 at C and 100 from B. A tier built keeps its beds for good: an older save's barracks tier keeps its number and so has more beds now
    (6, 8, 10 became 8, 12, 16); beds only grow (src/sim/save.js, migration 3) */
-export const BEDS = {barracks: [4, 8, 12, 16, 20, 24], bunkhouse: [0, 8, 12, 16, 20, 24], captains: [0, 4, 8, 12], longbarracks: [0, 10, 15, 20], keep: [0, 10, 18, 28]};
-export const LODGINGS = ['bunkhouse', 'captains', 'longbarracks', 'keep'];
+export const BEDS = {barracks: [4, 8, 12, 16, 20, 24], bunkhouse: [0, 8, 12, 16, 20, 24], captains: [0, 4, 8, 12], longbarracks: [0, 10, 15, 20], keep: [0, 10, 18, 28], dormer: [0, 12, 18, 24, 30, 36]};
+export const LODGINGS = ['bunkhouse', 'dormer', 'captains', 'longbarracks', 'keep'];
 export const ROSTER_MAX = 100;
 /* the beds the rooms give (the barracks and the lodgings), before the perks */
 export const roomBeds = g => { const R = (g && g.rooms) || {}; let n = 0; for (const id in BEDS) n += BEDS[id][Math.min(R[id] || 0, BEDS[id].length - 1)]; return n; };
 /* every bed in the hall: the rooms', and one for each barracks or lodging perk, never past a hundred */
-export const guildBeds = g => { const P = (g && g.perks) || {}; let n = P.barracks || 0; for (const id of ['bunkhouse', 'captains', 'longbarracks', 'keep']) n += P[id] || 0; return Math.min(ROSTER_MAX, roomBeds(g) + n); };
+export const guildBeds = g => { const P = (g && g.perks) || {}; let n = P.barracks || 0; for (const id of LODGINGS) n += P[id] || 0; return Math.min(ROSTER_MAX, roomBeds(g) + n); };
 /* the beds the hall had before iq-m5-163 (the old barracks, three tiers of 6, 8 and 10, and its perks): until the guild
    growth's G2 (captains, standing orders, the squads' own wages and their renown in one capped pool) the squads draw on as
    many heroes as these beds held and the raids are fought by as many, so a bigger roster rests at home on the retainer
@@ -127,7 +133,7 @@ export const VAULT_DEF = ['', 'One iron door.', 'An iron door; spike traps in th
 const STASH = [60, 80, 100, 120, 140, 160];
 /* 2 lock slots per level; the store room before any treasure room is built still has a strongbox for two */
 export const lockSlotsAt = t => Math.max(2, 2*t);
-/* every room goes to tier 5 (iq-m5-218, G3) but the Map Room (3) and the lodgings (3; the Bunkhouse 5 since 12 Dec); the treasure room's five levels */
+/* every room goes to tier 5 (iq-m5-218, G3) but the Map Room (3) and the lodgings (3; the Bunkhouse and the Dormer House 5 since 12 Dec); the treasure room's five levels */
 export const maxTier = id => ROOMS[id].cost.length;
 /* how long a wound keeps a hero out, in in-game days, by Infirmary tier: a day at most (the user's rule, 28 Oct) */
 export const MEND = TIER_FX.mend;
@@ -165,7 +171,7 @@ export const OBJECTIVES = {
 /* each room's perk for completing a perk objective */
 export const PERKS = {barracks: 'One extra bed (+1 hero)', tavern: 'Recruits arrive a little sharper (+0.04 acumen)', infirmary: 'Wounds mend 20% faster',
   yard: 'Training is 25% faster', maproom: 'Travel is 10% faster', archive: 'Home heroes learn 10% more', forge: '+10% salvage', armoury: 'Repairs 5% cheaper still', chapel: 'Moods steady 20% faster', vault: '+10 hidden slots', trophy: 'Trophies count double for morale',
-  bunkhouse: 'One extra bed (+1 hero)', captains: 'One extra bed (+1 hero)', longbarracks: 'One extra bed (+1 hero)', keep: 'One extra bed (+1 hero)'};      /* the lodgings' own (iq-m5-335i: their build offers read "undefined" before) */
+  bunkhouse: 'One extra bed (+1 hero)', captains: 'One extra bed (+1 hero)', longbarracks: 'One extra bed (+1 hero)', keep: 'One extra bed (+1 hero)', dormer: 'One extra bed (+1 hero)'};      /* the lodgings' own (iq-m5-335i: their build offers read "undefined" before) */
 function offerObjectives(g, room, tier){
   const r = rng(hashSeed(g.clock | 0, room + tier)), keys = Object.keys(OBJECTIVES).filter(k => !(k === 'warden' && tier < 2));
   const a = r.pick(keys), b = r.pick(keys.filter(k => k !== a));

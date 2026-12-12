@@ -13,7 +13,7 @@
 
    View only: it reads the guild and a hash of a person's id and the day; nothing reaches the sim. No DOM. */
 import { voiceFor } from '../sim/voices.js';
-import { bedPlan, SLEEP_IN } from '../sim/beds.js';      // who sleeps where, the nearest bed first (12 Dec)
+import { bedPlan, SLEEP_IN } from '../sim/beds.js';      // who sleeps where, the sim's own plan (12 Dec)
 
 export const QDAY = {
   jitter: .35,      // hours either way each boundary of a person's day moves, by the person and the day
@@ -122,7 +122,7 @@ export function pickFree(id, who, day, k, ctx){
 
 /* the words the tap card and the follow card say for someone of the Quarter (from their job; on the way there: where to) */
 const MEAL_WORD = {breakfast: 'breakfast', lunch: 'lunch', dinner: 'dinner'};      /* (the midday meal is lunch, the evening's dinner: the user, iq-m5-324a) */
-const ROOM_NAME = {quarters: 'the Master Emeritus\'s house', emgarden: 'the Master Emeritus\'s garden', great: 'the great hall', tavern: 'the tavern room', archive: 'the archive', court: 'the square', garden: 'the kitchen garden', orchard: 'the orchard', chapel: 'the chapel', lodge: 'the lodge', barracks: 'the barracks', yard: 'the training field', pond: 'the pond', gate: 'the gate', guest: 'the guest house', staffhouse: 'the staff house', counting: 'the Counting House', gatelodge: 'the gate lodge', trophy: 'the trophy hall', paddock: 'the paddock', stables: 'the stables', infirmary: 'the infirmary', forge: 'the forge', vault: 'the treasure room', maproom: 'the Map Room', armoury: 'the armoury', bunkhouse: 'the Bunkhouse', captains: 'Captains\' Row', longbarracks: 'the Long Barracks', keep: 'the Garrison Keep', mess: 'the mess hall', muster: 'the muster field', ward: 'the Garrison Ward'};
+const ROOM_NAME = {quarters: 'the Master Emeritus\'s house', emgarden: 'the Master Emeritus\'s garden', great: 'the great hall', tavern: 'the tavern room', archive: 'the archive', court: 'the square', garden: 'the kitchen garden', orchard: 'the orchard', chapel: 'the chapel', lodge: 'the lodge', barracks: 'the barracks', yard: 'the training field', pond: 'the pond', gate: 'the gate', guest: 'the guest house', staffhouse: 'the staff house', counting: 'the Counting House', gatelodge: 'the gate lodge', trophy: 'the trophy hall', paddock: 'the paddock', stables: 'the stables', infirmary: 'the infirmary', forge: 'the forge', vault: 'the treasure room', maproom: 'the Map Room', armoury: 'the armoury', bunkhouse: 'the Bunkhouse', dormer: 'the Dormer House', captains: 'Captains\' Row', longbarracks: 'the Long Barracks', keep: 'the Garrison Keep', mess: 'the mess hall', muster: 'the muster field', ward: 'the Garrison Ward'};
 export const roomName = id => ROOM_NAME[id] || 'the Quarter';
 export function mealWords(tag, room, ruin){ const m = MEAL_WORD[tag] || 'a meal'; return ruin ? `At ${m} round the campfire.` : `At ${m} in ${roomName(room)}${room === 'tavern' ? ', at the kitchen\'s table' : ''}.`; }
 export function freeWords(kind, room, mates){ const F = FREE_KINDS[kind]; if (!F) return 'Their own time.';
@@ -148,11 +148,9 @@ const TYPE_WORDS = {f_well: 'Drawing water at the well.', well: 'Drawing water a
   f_tub: 'Pouring hot water into the tub.', f_stove: 'Feeding the stove.', f_kegs: 'Drawing ale at the kegs.', iforge: 'Working the bellows.', quench: 'Quenching hot iron.', f_quench: 'Quenching hot iron.', ianvil: 'At the anvil.'};
 export const useWords = (type, pose) => TYPE_WORDS[type] || POSE_WORDS[pose] || 'About their work.';
 /* ---------------- who sleeps where (iq-m5-335p; the user, 26 Nov: "do heroes actually use the beds or it's just for
-   show"): the soldiers' lodgings shared out among the heroes at home for the night. Since 12 Dec (the player: "can we
-   increase the beds, or that are easier to reach?") the nearest first, by sim/beds.js bedPlan, the one plan the sim reads
-   too: the Company's own in the Barracks, each captain on Captains' Row once it stands, each squad together in the
-   nearest lodging with room for it, the rest one by one to the nearest lodging with a bed free. home: the names at home;
-   bedsOf(room): the beds drawn there (0 not built). Pure: the same guild and names give the same plan. Returns {name: room} */
+   show"): the soldiers' lodgings shared out among the heroes at home for the night by the 26 Nov rule, the Company's own in
+   the Barracks, each captain on Captains' Row, each squad together, the rest by each lodging's share of its beds; one plan
+   with the sim's (sim/beds.js bedPlan, 12 Dec), here given the bunks the Quarter draws. Returns {name: room} */
 export const LODGINGS = SLEEP_IN;
 export const lodgePlan = (g, home, bedsOf) => bedPlan(g, home, bedsOf);
 /* the card's words for a hero asleep in a bed: which lodging, and which of a bunk's two beds */

@@ -118,7 +118,7 @@ export const TOPICS = [
     house: L('doors|The tapers are cut for tonight.', 'lanes|Oil for the lane lamps, a barrel a week.', 'grand|Every lamp in the Quarter lit, and the gate fire too.', 'ruin|Mind the lantern by the founders\' corner, it swings.')},
   {id: 'beds', feat: ['iq-m5-169'], where: 'hall', w: 1,
     live: g => { const R = g.rooms || {}, lodge = LODGINGS.find(k => (R[k] || 0) > 0), beds = (BEDS.barracks[R.barracks || 0] || 0) + LODGINGS.reduce((a, k) => a + ((BEDS[k] || [])[R[k] || 0] || 0), 0), n = Object.keys(g.heroes || {}).length;
-      return beds ? {lodge: lodge ? ({bunkhouse: 'the bunkhouse', captains: 'Captains\' Row', longbarracks: 'the long barracks', keep: 'the keep'})[lodge] : 'the barracks', full: n >= beds} : null; },
+      return beds ? {lodge: lodge ? ({bunkhouse: 'the bunkhouse', dormer: 'the Dormer House', captains: 'Captains\' Row', longbarracks: 'the long barracks', keep: 'the keep'})[lodge] : 'the barracks', full: n >= beds} : null; },
     say: L('Every bunk in {lodge} is taken.', 'wry|More faces at breakfast than I can name.', 'Somebody new in the bunk by the door again.', '{lodge} still smells of fresh timber.',
       'Half the guild\'s at home on a retainer. Quiet lot.', 'We used to fit round one table. Look at us now.', 'Can\'t walk the lanes without meeting a stranger in our colours.',
       'tense|More mouths to feed. I hope the Steward\'s counting.'),
@@ -1760,7 +1760,7 @@ export function otherLine(g, kind, where, o, r, seen){ const R = r || Math.rando
    the Garrison Ward, the squads on its muster field, the Steward's party after a raid, the great guilds. g.hallNews is
    written by sim/hall.js finishProject (the room and tier just raised, read only by the talk) */
 const NEWS_DAYS = 4, roomWord = id => ({tavern: 'the tavern', infirmary: 'the infirmary', yard: 'the training yard', archive: 'the archive', forge: 'the forge', armoury: 'the armoury', chapel: 'the chapel', trophy: 'the trophy hall', barracks: 'the barracks',
-  bunkhouse: 'the Bunkhouse', captains: 'Captains\' Row', longbarracks: 'the Long Barracks', keep: 'the Garrison Keep'})[id] || null;
+  bunkhouse: 'the Bunkhouse', dormer: 'the Dormer House', captains: 'Captains\' Row', longbarracks: 'the Long Barracks', keep: 'the Garrison Keep'})[id] || null;
 const newsOf = (g, lodging) => { const N = g.hallNews; return N && !!N.lodging === lodging && day(g) - (N.day || 0) <= NEWS_DAYS && roomWord(N.room) ? {room: roomWord(N.room)} : null; };
 TOPICS.push(
   {id: 'tier_up', feat: ['iq-m5-218'], where: 'hall', w: 1.4, live: g => newsOf(g, false),
@@ -1772,7 +1772,7 @@ TOPICS.push(
   {id: 'hall_proud', feat: ['iq-m5-218'], where: 'hall', w: .4, live: g => hallCondition(g) >= 5 ? {} : null,
     say: L('The great hall has never looked better. Not even in the old days, I\'d wager.', 'Strangers stop at the gate just to stare at the hall now.', 'awed|I remember the founders\' fire in that one corner. Now look at it.'),
     ex: L(['Ever think the hall would look like this?', 'Not when we were sleeping under its one good wall.'], ['Who polished the great hall\'s floor?', 'The novices. All week. Don\'t walk on it in those boots.'])},
-  {id: 'lodging_up', feat: ['iq-m5-218'], where: 'hall', w: 1.3, live: g => newsOf(g, true),
+  {id: 'lodging_up', feat: ['iq-m5-218'], where: 'hall', w: 1.3, live: g => (g.hallNews || {}).room === 'dormer' ? null : newsOf(g, true),      // (the Dormer House stands in the estate, not out in the ward these lines speak of, 12 Dec)
     say: L('There are beds going into {room}. Proper beds, with straw that doesn\'t bite.', 'Seen {room}? We\'ll need more names to fill it.', 'The masons finished {room}. It smells of lime and new timber.',
       'I could get used to the walk out to the ward. Quieter out there.', 'wry|Somebody\'s already carved their name into a bunk in {room}.', 'It was a sheep field last spring, where {room} stands now.'),
     ex: L(['More beds in {room}. More faces at the mess.', 'And more boots to trip over.'], ['Are you moving out to {room}?', 'If I get a bunk by the window, aye.']),

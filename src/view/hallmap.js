@@ -625,14 +625,6 @@ export class HallMap {
     const key = day + ':' + home.join('|') + ':' + (this.key || '');
     if (!this.lodging || this.lodging.key !== key) this.lodging = {key, plan: lodgePlan(g, home, id => this.built(id) ? this.S.bunk.filter(q => this.inRoom(q.at, id)).length : 0)};
     return this.lodging.plan[name] || null; }
-  /* the nearest free bed in a room to w (the player, 12 Dec: "or that are easier to reach": nobody crosses a sleeping room
-     to a far bunk while a nearer one is free), null when it has none or is not built */
-  bedNear(room, w){ if (!this.built(room)) return null; let best = null, bd = Infinity;
-    for (const q of this.S.bunk){ if (!this.inRoom(q.at, room) || this.bedTaken(q)) continue; const d = Math.hypot(q.at[0] - w.x, q.at[1] - w.y); if (d < bd){ bd = d; best = q; } }
-    return best; }
-  /* rooms nearest w first (by their middles) */
-  nearRooms(w, ids){ const R = this.L.rooms || {}, far = id => { const r = R[id]; return r ? Math.hypot(r.x + r.w/2 - w.x, r.y + r.h/2 - w.y) : 1e9; };
-    return ids.slice().sort((a, b) => far(a) - far(b)); }
   /* a bed nobody is asleep in (two in one bed only when every bed is taken) */
   bedTaken(q){ for (const o of this.walkers.values()) if (o.job && o.job.act === 'sleep' && o.job.spot === q) return true; return false; }
   freeBed(list){ const taken = new Set(); for (const o of this.walkers.values()) if (o.job && o.job.act === 'sleep' && o.job.spot) taken.add(o.job.spot);
@@ -779,8 +771,8 @@ export class HallMap {
     /* the staff to a bed they walk to (the user, 28 Nov: they were seen vanishing in the middle of a room at night, sent "up
        to their own room" where none is drawn): the staff house first (iq-m5-349, sim/staffhouse.js), then the guest house and the household's lodge, past the beds its loft */
     const own = !w.staff && h ? this.lodgeOf(g, w.name) : null;      // (each hero's own lodging for the night, iq-m5-335p: lodgePlan)
-    const rooms = !w.staff ? [...(own ? [own] : []), ...this.nearRooms(w, ['barracks', 'bunkhouse', 'longbarracks', 'keep']), 'guest', 'great'] : w.staff.fam ? ['lodge', 'guest'] : w.staff.hh ? ['lodge', 'staffhouse', 'guest'] : ['staffhouse', 'guest', 'lodge'];      // (iq-m5-218: the Garrison Ward's lodgings, one bed a hero; Captains' Row the captains' alone, never a fallback for anyone else, the user, 26 Nov; 12 Dec: a full lodging sends them on to the nearest other)
-    for (const room of rooms){ const spot = this.bedNear(room, w); if (spot) return {spot, act: 'sleep', dur: 1e4, words: bedWords(room, spot)}; }
+    const rooms = !w.staff ? [...(own ? [own] : []), 'barracks', 'bunkhouse', 'dormer', 'longbarracks', 'keep', 'guest', 'great'] : w.staff.fam ? ['lodge', 'guest'] : w.staff.hh ? ['lodge', 'staffhouse', 'guest'] : ['staffhouse', 'guest', 'lodge'];      // (iq-m5-218: the Garrison Ward's lodgings, one bed a hero; Captains' Row never a fallback here, the user, 26 Nov: a spare room there only when the night's plan gives one, sim/beds.js, 12 Dec)
+    for (const room of rooms){ if (!this.built(room)) continue; const b = S.bunk.filter(q => this.inRoom(q.at, room) && !this.bedTaken(q)); if (b.length){ const spot = pick(b); return {spot, act: 'sleep', dur: 1e4, words: bedWords(room, spot)}; } }
     if (Q.loft) return {spot: {at: Q.loft.foot.slice()}, act: 'loft', dur: 1e4, words: 'Going up to bed in the lodge\'s loft.'};
     const fire = Q.camp || (S.hearth.find(q => this.inRoom(q.at, 'great')) || {}).at, R0 = this.ringOf(fire, 1.4, 3.6, this.spotsTaken(w));
     if (R0.length){ const at = this.nearOf(R0, w); return {spot: {at}, act: 'sleep', ground: true, dur: 1e4, words: Q.camp ? 'Asleep by the campfire, rolled in a blanket.' : 'Asleep by the hearth, rolled in a blanket.'}; }
@@ -1057,7 +1049,7 @@ export class HallMap {
      hour: drill, kit, dice, a chat, a bench, a pipe; never standing blank */
   soldierJob(g, w, hr){ const day = Math.floor((g.clock || 0)/DAY), k = hsh(hsh(w.staff.id.length*31 + w.staff.id.charCodeAt(w.staff.id.length - 1), day), hr) % 6;
     if (hr >= 22 || hr < 6){      /* (iq-m5-380: a bed in the ward's own lodgings, else a bedroll by the muster field; never out through the gate) */
-      for (const room of this.nearRooms(w, ['bunkhouse', 'longbarracks', 'keep'])){ const spot = this.bedNear(room, w); if (spot) return {spot, act: 'sleep', dur: 1e4, words: bedWords(room, spot)}; }
+      for (const room of ['bunkhouse', 'longbarracks', 'keep']){ if (!this.built(room)) continue; const b = this.S.bunk.filter(q => this.inRoom(q.at, room) && !this.bedTaken(q)); if (b.length){ const spot = pick(b); return {spot, act: 'sleep', dur: 1e4, words: bedWords(room, spot)}; } }
       const R0 = this.ringOf([qmx(this.L.d).x(MUSTER.x + MUSTER.w/2), MUSTER.y + MUSTER.h/2], 1.4, 4, this.spotsTaken(w)); if (R0.length) return {spot: {at: this.nearOf(R0, w)}, act: 'sleep', ground: true, dur: 1e4, words: 'Asleep by the muster field, rolled in a blanket.'};
       return this.sleepJob(g, w, null); }
     if (hr === 7 || hr === 12 || hr === 18){ const sj = this.seatJob(w, 'mess', 20); if (sj) return Object.assign(sj, {phase: 'meal', words: 'At a meal in the mess hall with the rest off watch.'}); }

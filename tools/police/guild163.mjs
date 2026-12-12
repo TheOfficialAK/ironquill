@@ -20,13 +20,13 @@ export async function data(){
   const G = await imp('src/sim/guild.js'), H = await imp('src/sim/hall.js'), ST = await imp('src/sim/steward.js'), SQ = await imp('src/sim/squads.js'), V = await imp('src/sim/vault.js'), SV = await imp('src/sim/save.js');
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   if (!same(H.BEDS.barracks, [4, 8, 12, 16, 20, 24]) || H.maxTier('barracks') !== 5) err(`The barracks' beds are ${H.BEDS.barracks} over ${H.maxTier('barracks')} tiers, not 4 and then 8, 12, 16, 20, 24 over five.`);
-  const WANT = {bunkhouse: ['D', [0, 8, 12, 16, 20, 24]], captains: ['C', [0, 4, 8, 12]], longbarracks: ['B', [0, 10, 15, 20]], keep: ['A', [0, 10, 18, 28]]};      // (the Bunkhouse's tiers IV and V, 12 Dec, the player: "can we increase the beds")
+  const WANT = {bunkhouse: ['D', [0, 8, 12, 16, 20, 24]], captains: ['C', [0, 4, 8, 12]], longbarracks: ['B', [0, 10, 15, 20]], keep: ['A', [0, 10, 18, 28]], dormer: ['D', [0, 12, 18, 24, 30, 36]]};      // (the Bunkhouse's tiers IV and V, 12 Dec, the player: "can we increase the beds"; the Dormer House, 12 Dec: "i meant reach to get MORE beds easier")
   for (const [id, [rk, beds]] of Object.entries(WANT)){ const R = H.ROOMS[id];
     if (!R || !R.lodging || R.rank !== rk || !same(H.BEDS[id], beds) || H.maxTier(id) !== beds.length - 1) err(`The lodging ${id} is not as signed off (rank ${rk}, beds ${beds.slice(1).join(', ')}).`); }
   if (H.tierRank('keep', 3) !== 'S') err('The Garrison Keep\'s top tier does not wait for rank S.');
   for (const id of Object.keys(H.BEDS)) if (H.ROOMS[id].cost.length !== H.BEDS[id].length - 1) err(`${id}: its costs and its beds do not have the same tiers.`);
   // the most beds open at each rank
-  const TOP = {F: 24, E: 24, D: 48, C: 60, B: 80, A: 98, S: 100};      // (12 Dec: the Bunkhouse's tiers IV and V, eight more from rank D)
+  const TOP = {F: 24, E: 24, D: 72, C: 90, B: 100, A: 100, S: 100};      // (12 Dec: the Bunkhouse's tiers IV and V, and the Dormer House's 36 from rank D, its tiers IV at C and V at B)
   for (const [rk, want] of Object.entries(TOP)){ const g = G.newGuild(); g.realm.rank = rk; g.rank = rk;
     for (const id of Object.keys(H.BEDS)){ let t = 0; while (t < H.maxTier(id) && H.tierOpen(g, id, t + 1)) t++; g.rooms[id] = t; }
     if (H.guildBeds(g) !== want) err(`At rank ${rk} the most beds open are ${H.guildBeds(g)}, not ${want}.`);
@@ -75,7 +75,7 @@ export async function data(){
     if (!n) out.push(setupFail('beds (iq-m5-163)', 'No saves in the corpus to check the beds on.', 'tools/savecorpus')); }
   // the words: every new term has a tip with a HOW, and the handbook has its page
   { const T = await imp('src/view/tips.js'), HB = await imp('src/view/handbook.js');
-    for (const k of ['beds', 'lodgings', 'retainer', ...H.LODGINGS.map(id => 'room:' + id)]){ const t = T.tipOf(k); if (!t || !t.what || !t.how) err(`The tip "${k}" is missing or has no HOW.`, 'src/view/tips.js'); }
+    for (const k of ['beds', 'bedsfull', 'lodgings', 'retainer', ...H.LODGINGS.map(id => 'room:' + id)]){ const t = T.tipOf(k); if (!t || !t.what || !t.how) err(`The tip "${k}" is missing or has no HOW.`, 'src/view/tips.js'); }
     if (!HB.HANDBOOK.some(p => p.id === 'lodgings')) err('The handbook has no page for beds, lodgings and the retainer.', 'src/view/handbook.js'); }
   return out; }
 

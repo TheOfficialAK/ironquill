@@ -547,7 +547,7 @@ export const HANDBOOK = [
   P('lodgings', 'Beds, lodgings and the retainer',
     "Every hero needs a bed: the Barracks gives 8 to 24, the lodgings open by rank, up to 100 beds at rank S.",
     [['lodgings', "Open LODGINGS under BUILD to see every bed, raise a lodging or queue it."],
-     ['beds', "At most 24 beds at F and E, 48 at D, 60 at C, 80 at B, 98 at A, 100 at S; the nearest bed free first."],
+     ['beds', "At most 24 beds at F and E, 72 at D, 90 at C, 100 from B. Every bed taken: LODGINGS names the quickest beds to add."],
      ['recruits', "The Steward hires to fill beds by the Purse, a few a week, never below the reserve."],
      ['retainer', "Heroes at home outside the Company and the squads draw half a wage: the retainer."]],
     "HALL at the bottom, BUILD, then LODGINGS.",

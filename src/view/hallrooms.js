@@ -37,6 +37,7 @@ export const HANG = {
   captains:     {L: [['wd_map', 0], ['itorch'], ['wd_shield', 0], ['wd_window', 0], ['itorch'], ['wd_banner', 0, 0], ['wd_pegs', 0]], R: [['itorch'], ['wd_board', 0]]},
   longbarracks: {L: [['wd_rack', 0], ['itorch'], ['wd_window', 0], ['wd_pegs', 1]], R: [['wd_pegs', 0], ['itorch'], ['wd_window', 0], ['wd_shield', 0], ['itorch'], ['wd_rack', 1], ['wd_window', 0], ['wd_pegs', 1]]},
   keep:         {L: [['wd_arms', 0], ['itorch'], ['wd_banner', 0, 0], ['wd_window', 0]], R: [['wd_rack', 0], ['itorch'], ['wd_shield', 0], ['wd_window', 0]]},
+  dormer:       {L: [['wd_pegs', 0], ['itorch'], ['wd_window', 0], ['wd_shelf', 2], ['itorch'], ['wd_pegs', 1]], R: [['wd_window', 0], ['itorch'], ['wd_shield', 0]]},      // (12 Dec: the Dormer House's cloaks on pegs, a shelf and its lights)
   maproom:   {L: [['wd_map', 1], ['itorch']], R: [['wd_window', 0], ['wd_portrait', 3]]},
   lodge:     {L: [['wd_pegs', 2], ['itorch'], ['wd_shelf', 2], ['wd_herbs', 0]], R: [['wd_shelf', 3], ['itorch']]},
   guest:     {L: [['wd_window', 0], ['itorch'], ['wd_portrait', 7]], R: [['wd_pegs', 1], ['itorch']]},
@@ -84,7 +85,7 @@ const fameEntry = q => { if (q[3] === 'fame') return FAME.rows ? [q[0], FAME.row
   if (/^ascx\d$/.test(q[3] || '')){ const i = +q[3].slice(4); return i < ASC_X ? [q[0], ASC_B + i, q[2]] : null; }
   if (/^taken\d$/.test(q[3] || '')){ const i = +q[3].slice(5); return i < TAKEN_N ? [q[0], i, q[2]] : null; }
   if (/^face\d$/.test(q[3] || '')){ const f = FAME.faces[+q[3].slice(4)]; return [q[0], f != null ? f : q[1], q[2]]; } return q; };
-const QUARTERS = new Set(['barracks', 'bunkhouse', 'longbarracks', 'keep', 'lodge', 'staffhouse']), TALL_AT_WALL = new Set(['f_bunk', 'locker', 'f_hearth', 'loftladder', 'loftdeck', 'loftbed']);      // (the lodge's loft against its back wall, iq-m5-336a)
+const QUARTERS = new Set(['barracks', 'bunkhouse', 'dormer', 'longbarracks', 'keep', 'lodge', 'staffhouse']), TALL_AT_WALL = new Set(['f_bunk', 'locker', 'f_hearth', 'loftladder', 'loftdeck', 'loftbed']);      // (the lodge's loft against its back wall, iq-m5-336a)
 /* a room's finishing touches past tier V (iq-m5-341, sim/livery.js finishesOf): {room: [wall piece]}, set by the hall's view */
 let FINISHES = {};
 export function setFinishes(map){ FINISHES = map || {}; }
@@ -213,7 +214,7 @@ export function furnishRooms(L, put, decals, taken){
    own pieces turned its own way */
 export const LODGING_EXTRAS = {1: [['settle', 0]], 2: [['woodstack', 1], ['trough', 0]], 3: [['washline', 1], ['grindstone', 0]]};
 export function lodgingExtras(L, put){ let n = 0;
-  for (const B of L.bld || []){ if (B.state !== 'built' || !['bunkhouse', 'captains', 'longbarracks', 'keep'].includes(B.id)) continue; const t = Math.min(3, B.tier || 1);
+  for (const B of L.bld || []){ if (B.state !== 'built' || !['bunkhouse', 'dormer', 'captains', 'longbarracks', 'keep'].includes(B.id)) continue; const t = Math.min(3, B.tier || 1);
     const [dx0, dy0, sx, sy] = (B.doors || [])[0] || [B.x, B.y + B.h, 0, 1], ring = [];
     for (let x = B.x - 1; x <= B.x + B.w; x++) ring.push([x, B.y - 1], [x, B.y + B.h]); for (let y = B.y; y < B.y + B.h; y++) ring.push([B.x - 1, y], [B.x + B.w, y]);
     ring.sort((a, b) => Math.hypot(a[0] - dx0 - sx, a[1] - dy0 - sy) - Math.hypot(b[0] - dx0 - sx, b[1] - dy0 - sy) || a[1] - b[1] || a[0] - b[0]);
