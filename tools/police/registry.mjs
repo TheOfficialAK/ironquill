@@ -58,6 +58,7 @@ import * as Q64 from './quests64.mjs';
 import * as Q111 from './quests111.mjs';      // the quest rework (iq-m5-111)
 import * as COL from './collide.mjs';
 import * as WLK from './walk.mjs';      // the party walks like people (iq-m5-070)
+import * as PW405 from './partywalk405.mjs';      // the party walks a hall in a clean file: no back and forth, nobody held up (iq-m5-405)
 import * as SEA from './seats.mjs';      // anyone may sit on any seat (iq-m5-068)
 import * as TL from './townlife.mjs';      // town life: no flicker, doing what they say (iq-m5-083)
 import * as W67 from './world67.mjs';
@@ -290,6 +291,7 @@ export function registry(o = {}){
     ['data', 'the quest rework: givers, terms, choices, limits', () => Q111.data()], ['sim', 'the quest rework: pursued, haggled, chosen, paced', () => Q111.sim({guilds: quick ? 1 : 2, days: quick ? 15 : 30})],
     ['data', 'scene closings, the quest log, the wall', () => Q64.data()], ['sim', 'quests worked, the wall', () => Q64.sim({guilds: quick ? 1 : 2, days: quick ? 15 : 30})], ['data', 'quest dungeons', () => QDP.data()], ['sim', 'quest dungeons over weeks', () => QDP.sim({guilds: quick ? 1 : 2, days: quick ? 15 : 35})], ['live', 'quest dungeons played', () => QDP.live({n: quick ? 1 : 2, grades: quick ? [1, 4] : [1, 3, 5, 8]})], ['live', 'nobody left behind', () => SG.live({n: quick ? 1 : 3, grades: quick ? [1, 4] : [1, 3, 5, 8]})], ['live', 'through the door it opened (iq-m5-336h)', () => TH336.live({n: quick ? 1 : 2, grades: quick ? [2, 5] : [2, 3, 5, 7]})], ['live', 'a room at hand finished (iq-m5-336l)', () => HD336.live({n: quick ? 1 : 2, grades: quick ? [2, 5] : [2, 3, 5, 7]})],
     ['live', 'the party walks like people', () => WLK.live({n: quick ? 1 : 2, grades: quick ? [1, 4, 8] : [1, 2, 3, 4, 5, 6, 7, 8]})],
+    ['live', 'the party walks a hall in a clean file (iq-m5-405)', () => PW405.live({n: quick ? 1 : 3, grades: quick ? [2, 4, 6] : [2, 3, 4, 5, 6, 7]})],
     ['live', 'feet never slide', () => S154.check(quick ? {grades: [2], secs: 120, towns: [['town', 11]], townSecs: 15} : {})],
     ['live', 'bodies take up space', () => COL.live({n: quick ? 1 : 2, grades: quick ? [1, 4] : [1, 3, 5, 8], qgrades: quick ? [1] : [1, 5], secs: quick ? 40 : 90})],
     ['data', 'the hall\'s rooms: armoury, wall pieces', () => HRM.data()], ['live', 'the hall\'s rooms furnished, back walls standing', () => HRM.live()],
