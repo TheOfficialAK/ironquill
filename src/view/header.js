@@ -10,15 +10,14 @@ import { onDay, dateWord } from '../sim/calendar.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { dayOf } from '../sim/hall.js';
-import { weatherAt } from '../sim/realm.js';
-import { wxWord, wxKey } from './wxmix.js';
+import { wxWord, wxKey, wxShown } from './wxmix.js';
 import { pursuedBanner } from '../sim/questlog.js';      // the pursued quest's banner (iq-m5-111)      // what falls where you are looking: rain, sleet or snow (iq-m5-094)
 
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', RED = '#e0605a', GREEN = '#8fd46a', AMBER = '#f0a53c';
 export const STRIP_H = 13;
 /* the clock as the strip shows it: 3 Thawmoot, Year 1137 · 11:20 · Overcast (minutes to the ten, so it does not flicker) */
 export function clockLine(G, noYear){ const DAYS = 1800, s = (G.clock || 0) % DAYS, hr = s / DAYS * 24, hh = Math.floor(hr), mm = Math.floor((hr - hh)*6)*10;      // (noYear: the year left out on a narrow phone, iq-m5-203)
-  return `${noYear ? dateWord(dayOf(G)).replace(/, Year \d+$/, '') : dateWord(dayOf(G))}  ·  ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}  ·  ${wxWord(weatherAt(G))}`; }
+  return `${noYear ? dateWord(dayOf(G)).replace(/, Year \d+$/, '') : dateWord(dayOf(G))}  ·  ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}  ·  ${wxWord(wxShown(G))}`; }
 /* the save: {col, problem, where} from the cloud (src/net/cloud.js) and the local save (main.js) */
 export function saveState(h, cloud){ const S = saveState0(h, cloud), n = clockNote(); if (n) S.where = `${S.where} ${n}`;
   if (cloud && cloud.mode !== 'off' && S.problem && S.col !== GREEN){ S.problem = `${S.problem.replace(/\.$/, '')}. ${lastCloud(cloud)}`; S.where = `${S.where} ${lastCloud(cloud, true)}`; }      // (iq-m5-331, the user: amber or red, the line says when the cloud last took a save)
@@ -92,7 +91,7 @@ export function statusStrip(h, g, W, top, o){
   PL.forEach((L, i) => T(g, L, 8, top + 3 + (rows - PL.length + i)*10, RED));
   { const SB = top + H0 + 8, SY = Math.max(0, Math.min(top, SB - (h.thumb ? h.thumb(0) : 0))); h.hits.unshift({x: W - 40, y: SY, w: 40, h: SB - SY, fn: () => { if (!h.tip || !h.tip({title: S.problem ? 'A problem saving' : 'Saved', what: S.problem ? `${S.problem} ${S.where}` : S.where, forWhat: 'The light: green saved, amber saving, red a problem, with a line saying what.'}, {x: W - 40, y: top, w: 40, h: H0})) h.note = {text: S.where, t: 0}; }}); }
   // the strip's words have tips too (the user, 30 Oct): where you are, the gold, the day and the weather
-  { const W0 = weatherAt(G), at = (x, y, w, hh, tip) => { if (tip) h.hits.unshift({x, y, w, h: hh, tip}); };      // first, so a sheet under the strip never takes the tap
+  { const W0 = wxShown(G), at = (x, y, w, hh, tip) => { if (tip) h.hits.unshift({x, y, w, h: hh, tip}); };      // first, so a sheet under the strip never takes the tap
     const PB = ty + pn*10 - 2, PTH = h.thumb ? h.thumb(0) : 0, PY = Math.max(h.meterFoot || 0, Math.min(top, PB - PTH)), PM = !!(o.tipObj && PB - PY < PTH);      /* (the place name reaches up to the screen's top edge like the save light; where the strip is still too short for a thumb (the installed app), a dungeon's name and the date line under it are one button whose card gives the date too, iq-m5-401; never up into the frame meter's row, start-screen-401) */
     if (o.tipObj){ const tob = PM ? Object.assign({}, o.tipObj, {what: `${o.tipObj.what || ''} The date: ${clock}.`.trim()}) : o.tipObj; h.hits.unshift({x: 4, y: PY, w: pw + 8, h: PM ? PTH : PB - PY, fn: () => h.tip && h.tip(tob, {x: 4, y: top, w: pw + 8, h: pn*10})}); } else at(4, PY, pw + 8, PB - PY, o.tip); const GB0 = lineY + 10, GTH = h.thumb ? h.thumb(0) : 13, GY = Math.max(0, Math.min(lineY - 3, GB0 - GTH)), GB = Math.max(GB0, GY + GTH); const GW = Math.max(gw + 6, GTH); h.hits.unshift({x: Math.max(0, gx - 3 - Math.floor((GW - gw - 6)/2)), y: GY, w: GW, h: GB - GY, tip: 'gold',      /* (held at the screen's top edge, it grows down by what it lacks: a thumb's height on the opaque-bar phone too, and a short sum a thumb's width, iq-m5-290) */      /* (a thumb's tap where there is room: up into the strip's ground, never into the card below; iq-m5-215) */ fn: h.openLedger ? () => h.openLedger() : undefined, on: !!(h.modal && h.modal.k === 'ledger')});      /* (on: the ledger is open already) */      // the gold opens the ledger (iq-m5-184, F1; its tip on a long press)
     if (!PM) at(cx - 3, cy - 3, textWidth(clock.replace(/  ·  [^·]*$/, '')) + 6, 13, 'day'); at(cx + textWidth(clock.replace(/[^·]*$/, '')), cy - 3, textWidth(wxWord(W0)) + 6, 13, 'weather:' + wxKey(W0)); }

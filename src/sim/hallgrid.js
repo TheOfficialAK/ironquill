@@ -791,8 +791,8 @@ export function layLoft(b, n, o){ const rows = Math.max(1, o.rows || 1), D = LOF
   // propart.js loftRun): a post every third cell and at the ends, the rail plain with balusters by the ladder and a gap where it
   // lands; the beds in twos and threes with a chest, a basket under the pegs or a curtain between the groups while the
   // cells allow, each bed its own cover, make and things by it
-  const hs = (x, y, k) => ((x*73856093) ^ (y*19349663) ^ (k*83492791)) >>> 0, GROUPS = [3, 2, 3, 3, 2], ITEMS = [3, 1, 2, 3, 1, 2];
-  let need = n, g = 0, gi = 0, si = 0;
+  const hs = (x, y, k) => ((x*73856093) ^ (y*19349663) ^ (k*83492791)) >>> 0, GROUPS = [2, 2, 3, 2, 2], ITEMS = [3, 1, 2, 3, 1, 2];
+  let need = n, g = 0, gi = 0, si = 0;      // (iq-m5-403, the user: the loft's bed rows looked crowded: groups of two where the cells allow, a deck cell between)
   const cellsLeft = []; for (let k = 0; k < rows; k++){ const y = b.y + LOFT.deep*k; cellsLeft.push(o.doorRows && !o.doorRows.some(r => r >= y && r < y + LOFT.deep) ? b.w : w); }
   let left = cellsLeft.reduce((a, c) => a + c, 0) - 1;      // (the ladder's cell never holds a bed)
   for (let k = 0; k < rows; k++){ const y = b.y + LOFT.deep*k, inner = k < rows - 1, wk = cellsLeft[k], x1 = b.x + wk - 1;

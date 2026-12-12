@@ -22,7 +22,7 @@ import { questAsk } from '../sim/questlog.js';
 import { onDay } from '../sim/calendar.js';
 import { siteById, HOUR } from '../sim/realm.js';
 import { togetherOpen } from '../sim/together.js';
-import { isAsk, asksFor, askAlly, tierLine, tierOf } from '../sim/allyasks.js';      // asks between allies (iq-m5-344)
+import { isAsk, asksFor, askAlly, tierLine, tierOf, ASKS } from '../sim/allyasks.js';      // asks between allies (iq-m5-344)
 import { callsMode, stewardSaid } from '../sim/callboard.js';
 import { callHead, callGroups, callItems } from './calllists.js';      // every call in one place (iq-m5-337a, P1)
 import { headBox, stickTitles } from './mustersheet.js';
@@ -35,6 +35,10 @@ const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
 function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
   if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); } }
 const say = (h, text) => { h.note = {text, t: 0}; };
+/* the line after answering an ally's ask: who asked and for what (iq-m5-403, the user: a bare "Agreed." showed over the
+   hall with nothing to say what was agreed) */
+export const askSaid = (C, yes) => { const A = (C && ASKS[C.k]) || {}, who = (C && C.name) || 'the ally';
+  return yes ? `You said yes to ${who}: ${A.word || 'their ask'}.` : `You told ${who} not this time${A.word ? `: ${A.word}` : ''}.`; };
 const btn = (h, g, x, y, w, label, fn, col, tip) => { h.button(g, x, y, w, label, null, col); const b = h.hits[h.hits.length - 1]; b.fn = fn; if (tip) b.tip = tip; };
 const act = (h, why, ok) => { if (why) say(h, why); else { if (ok) say(h, ok); h.onGuild && h.onGuild(); } };
 const head = (h, g, x, w, label, tip) => ({h: 16, draw: by => { h.tipT(g, label, x + 10, by + 3, GOLD, 'left', tip); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
@@ -171,7 +175,7 @@ function callCard(h, g, x, w, m){
   B.push(head(h, g, x, w, r.name.toUpperCase(), r.tip));
   if (r.kind === 'call'){ const {C, W} = r.ref; if (W) B.push(h.tb(g, W.text, x + 10, w - 20, CREAM, 4, r.tip));
     if (C.open) B.push(h.tb(g, `${C.name} are no ally of the «G»: answering warms their standing a little; letting it pass costs nothing.`, x + 10, w - 20, FAINT, 4, 'openCall'));
-    if (isAsk(C)) two(['SAY YES', () => done(answerCall(G, C.n, true), 'Agreed.'), GOLD, 'allyAsks'], ['NOT THIS TIME', () => done(answerCall(G, C.n, false), 'Not this time.'), DIM, 'allyAsks']);
+    if (isAsk(C)) two(['SAY YES', () => done(answerCall(G, C.n, true), askSaid(C, true)), GOLD, 'allyAsks'], ['NOT THIS TIME', () => done(answerCall(G, C.n, false), askSaid(C, false)), DIM, 'allyAsks']);
     else two(['ANSWER THE CALL', () => done(answerCall(G, C.n, true), 'The Company will go.'), GOLD], ['NOT THIS TIME', () => done(answerCall(G, C.n, false), 'The call is declined.'), DIM]); }
   else if (r.ref.L){ const L = r.ref.L; B.push(listingBlock(h, g, x, w, L)); }
   else if (r.kind === 'rift' && r.ref.s){ const s = r.ref.s, RL = riftLines(G, s);
@@ -210,7 +214,7 @@ export function togetherCard(h, g, W, H, y){ const Q = togetherGeom(h, W, y); if
   let by = y + 18 + L.length*10 + 4;
   for (const [t, yes, ok] of rows){ nine(g, 'plate', x + 10, by, w - 20, 16, 4); T(g, t, x + w/2, by + 5, ok ? (yes ? GOLD : CREAM) : FAINT, 'center');
     if (ok) h.hits.unshift({x: x + 8, y: by - 5, w: w - 16, h: 26, tip: Q.O ? 'pactOffer' : Q.ask ? 'allyAsks' : 'allyCall', fn: () => { const why = Q.O ? answerPact(G, yes) : answerCall(G, Q.C.C.n, yes);
-      say(h, why || (Q.O ? (yes ? 'The pact is sworn.' : 'The offer is declined for now.') : (Q.ask ? (yes ? 'Agreed.' : 'Not this time.') : yes ? 'The Company will go.' : 'The call is declined.'))); h.onGuild && h.onGuild(); }});
+      say(h, why || (Q.O ? (yes ? 'The pact is sworn.' : 'The offer is declined for now.') : (Q.ask ? askSaid(Q.C.C, yes) : yes ? 'The Company will go.' : 'The call is declined.'))); h.onGuild && h.onGuild(); }});
     by += 26; }
   return y + 8 + ch; }
 export { WARM_WORD, siteById };

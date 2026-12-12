@@ -377,6 +377,7 @@ export const TABLE_TOP = [.37, .45];
 export const TABLE_SPRITES = ['f_table', 'f_desk', 'f_maptable'], TABLE_MODELS = ['longtable', 'clothtable', 'famtable', 'feasttable2', 'feasttable5', 'feasttable8', 'hightable3', 'hightable8'];      /* (the feast's long tables, iq-m5-320: each length built alike, the shortest, a middle and the longest held) */
 import { NORTH_SCALE } from '../view/northprops.js';
 import { LONG_IDS } from '../view/longprops.js';      /* (furniture that spans cells, U9 in R1) */      /* (the north's own props, M6.7) */
+import { sizeOf, exempt as sizeExempt, HERO_CM } from './sizes.js';      /* each piece's size in life against a hero (iq-m5-403) */
 export const SCALE = {
   // the square's centrepieces, by the place's size
   fountain_grand: {h: [2.4, 3.4], across: [5, 7]}, fountain: {h: [1.6, 2.4], across: [4, 5]}, fountain_small: {h: [.6, 1.2], across: [2, 2]},
@@ -528,9 +529,9 @@ export const WALL_SCALE = {wd_plans: {h: [.55, .75], top: [1.1, 1.3]}, wd_tally:
 export const LIE_IN3D = ['f_bunk', 'f_cot', 'f_bedroll', 'f_massage', 'ianvil'];
 /* how a model sits against its rule: a list of {what, got, want} for every measure out of range (in people; 'rule'
    when the model has none) */
-export function scaleFaults(id, md){ const R = SCALE[id]; if (!R) return [{what: 'rule', got: null, want: null}]; const out = [];
+export function scaleFaults(id, md){ const Z = !sizeExempt(id) && sizeOf(id), R = SCALE[id] || (Z && {h: Z}); if (!R) return [{what: 'rule', got: null, want: null}]; const out = [];
   let hz = 0; for (const s of md.solids) hz = Math.max(hz, s.bb[5]); const h = hz/PERSON, a = Math.max(md.w, md.h);
-  const RH = R.h.map(v => +(v*WORLD_K).toFixed(3));      // (the whole height in the old person: the world kept its size, iq-m5-137)
+  const RH = Z ? Z.map(v => +(v/HERO_CM).toFixed(3)) : R.h.map(v => +(v*WORLD_K).toFixed(3));      // (its size in life against a hero where src/world/sizes.js has it, iq-m5-403; else the whole height in the old person: the world kept its size, iq-m5-137)
   if (h < RH[0] - 1e-6 || h > RH[1] + 1e-6) out.push({what: 'height', got: +h.toFixed(2), want: RH});
   if (R.across && (a < R.across[0] || a > R.across[1])) out.push({what: 'across', got: a, want: R.across});
   for (const k of ['bed', 'counter', 'clear', 'door', 'long', 'lie', 'seat', 'top']) if (R[k]){ const d = md.dims && md.dims[k]; if (d == null) out.push({what: k, got: null, want: R[k]}); else if (d/PERSON < R[k][0] - 1e-6 || d/PERSON > R[k][1] + 1e-6) out.push({what: k, got: +(d/PERSON).toFixed(2), want: R[k]}); }
