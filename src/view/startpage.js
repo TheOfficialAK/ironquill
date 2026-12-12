@@ -21,6 +21,7 @@ import { cloth } from './bannerart.js';
 import { TWO, askWords, summaryShort } from '../sim/twosaves.js';
 import { versionPlate, versionWords } from './update.js';      // the version as a button (iq-m5-241)      // two saves, rolling: NEW GAME and SWITCH TO PREVIOUS GUILD (iq-m5-223)
 
+const HOLD_FIRST = .8;      // seconds a launch waits at most for its kept backdrop before it paints the plain sky (start-screen-401)
 export const START_TUNE = {resume: 600, fps: 30, loadFps: 20, fadeOut: .2, fadeIn: .25, cross: .8, budget: 8};      // budget: milliseconds of a scene's building a frame; loadFps: the frame rate while the game loads (leaving it the time)      // resume: seconds away before the start page shows on coming back
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', RED = '#e0605a';
 /* the loading steps, each a share of the bar, in the order the game does them */
@@ -37,7 +38,7 @@ const auto = () => { try { return navigator.webdriver && !/[?&]start=1/.test(loc
 
 /* open the start page: 'cold' (a launch), 'resume' (back after a while), 'gate' (the account is needed) */
 export function openStart(reason, info){
-  Object.assign(START, {on: true, reason, t: 0, exit: -1, fadeIn: 0, shown: 0, still: reduced(), last: -1, key: '', hits: [], p: {}});
+  Object.assign(START, {on: true, reason, t: 0, wait: 0, exit: -1, fadeIn: 0, shown: 0, still: reduced(), last: -1, key: '', hits: [], p: {}});
   if (reason !== 'cold') for (const s of STEPS) if (s.id !== 'chronicle' && s.id !== 'cloud') START.p[s.id] = 1;
   START.leftAt = (info && info.at) || null;      // when the player left: kept while the save's card is brought up to date
   if (info) startInfo(info);
@@ -49,8 +50,8 @@ export function startInfo(info){
   if ((START.sc && START.sc.key === key) || (START.pend && START.pend.key === key)) return;
   // a scene is built a few milliseconds a frame (BUILDERS) and kept once built (Cache Storage), so a launch after the
   // first paints it whole at once; the others are built and kept in the idle time after the game is in (warmScenes)
-  const P = START.pend = {key, want, info, G: null};
-  loadCached(key, want).then(c => { if (START.pend !== P) return; if (c){ START.pend = null; place(MAKERS[want](info, c), key); } else P.G = BUILDERS[want](info); });
+  const P = START.pend = {key, want, info, G: null, looking: true};
+  loadCached(key, want).then(c => { P.looking = false; if (START.pend !== P) return; if (c){ START.pend = null; place(MAKERS[want](info, c), key); } else P.G = BUILDERS[want](info); });
 }
 /* the built scene takes the stage: crossfading from the one before (or the plain sky drawn while it was built) */
 function place(sc, key){ sc.key = key; sc.live = sc.live.bind(sc); sc.canv = sc.layers.map(L => L.live ? canvasOf(SW, SH) : null);
@@ -131,6 +132,10 @@ function towerOn(g, m){ const x = 24*m, base = 118*m; g.save(); g.globalAlpha = 
   g.fillStyle = '#fff6d8'; g.fillRect(x - m, base - 64*m, 2*m, 2*m); g.restore(); }
 export function drawStart(ctx, ug, dev, safeTop, bottom, dt, now){
   const S = START; buildStep(); holdStep(); const sc = S.sc;
+  // (start-screen-401) the first frame is the finished page: while a launch looks for the backdrop it kept (a few frames of
+  // Cache Storage and decoding) nothing is painted, the page's own dark showing, rather than the plain sky crossfading to
+  // the scene; never longer than HOLD_FIRST, and only before anything was shown (a first launch of a version builds it)
+  if (!S.shown && S.pend && S.pend.looking && (S.wait = (S.wait || 0) + dt) < HOLD_FIRST) return false;
   S.t += S.still ? 0 : dt; if (S.prev) S.cross = Math.min(1, S.cross + dt/START_TUNE.cross); if (S.cross >= 1) S.prev = null;
   if (S.exit >= 0){ S.exit += dt; if (S.still || S.exit >= START_TUNE.fadeOut){ endStart(); return true; } }
   const p = progress(), ready = startReady(), key = [Math.round(p*31), ready, S.gate && JSON.stringify(S.gate), S.exit >= 0, S.saves ? (S.saves.other ? S.saves.other.at : 1) : 0, S.ask ? [S.ask.kind, S.ask.second, Math.round((S.ask.held || 0)*20), S.ask.busy, S.ask.err].join() : '', ug.canvas.width, ug.canvas.height, sc ? sc.key : '-', (START.info || {}).where, versionWords()].join('|');

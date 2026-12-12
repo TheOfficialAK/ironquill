@@ -11,6 +11,9 @@ export async function statics(){
   if (!/const L = START\.laid/.test(B) || !/canvas\.width !== dev\.W \|\| canvas\.height !== dev\.H/.test(B)) out.push(F('error', 'ui', 'src/boot.js no longer draws the start page at the size the game laid the canvas (START.laid), or no longer notices a canvas resized under it: on a cold launch the title runs past the right edge and the card below the foot until the game takes over.', 'src/boot.js'));
   if (!/START\.laid = \{W, H, us, dpr, safeTop: startTop/.test(M)) out.push(F('error', 'ui', 'main.js layout no longer tells the start page what it laid (START.laid): src/boot.js would draw at its own size onto the game\'s canvas.', 'src/main.js'));
   if (!/export const METER_ROW = \d+/.test(FMs) || !/safeTop \+= dev\.meter/.test(M) || !/meterEnd\(ug, 2, safeTop - dev\.meter \+ 1/.test(M)) out.push(F('error', 'ui', 'The frame meter no longer has a row of its own above the interface: its plate covers the header.', 'src/main.js'));
+  const SP = read('src/view/startpage.js'), HD = read('src/view/header.js');
+  if (!/S\.pend\.looking && \(S\.wait = /.test(SP)) out.push(F('error', 'ui', 'The start page no longer waits for the backdrop it kept before its first frame: a launch shows the plain sky, then the scene crossfades in.', 'src/view/startpage.js'));
+  if (!/hud\.meterFoot = dev\.meter \? safeTop : 0/.test(M) || !/PY = Math\.max\(h\.meterFoot \|\| 0/.test(HD)) out.push(F('error', 'ui', 'The place name\'s tap area reaches up into the frame meter\'s row again.', 'src/view/header.js'));
   if (!out.length) out.push(F('info', 'ui', 'The start page draws at the size the game laid; the frame meter has its own row.', 'src/boot.js'));
   return out; }
 export async function tools(){
