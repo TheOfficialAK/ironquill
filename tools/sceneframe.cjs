@@ -176,9 +176,20 @@ const SETUP = {
   const seen = {};
   for (const sc of SCENES){ const [spec, cond] = sc.split('@'), [kind, arg] = spec.split(':'), label = ((arg ? kind + ' ' + arg : kind) + (cond ? '@' + cond : '')).padEnd(19), b = BUD.B[BKEY[kind] || kind] || BUD.D;
     if (!SETUP[kind]){ console.log(`${label} no such scene`); bad++; continue; }
+    const SF = process.env.SETUP_FRAMES;      // (a probe's own: the frames while the scene is set up, at CPU/SLOW: a scene's first seconds, its warming)
+    if (SF){ await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', {interval: 1000}); await cdp.send('Profiler.start'); await cdp.send('Emulation.setCPUThrottlingRate', {rate: SLOW}); await p.evaluate(() => { const A = globalThis.__SFR = []; let last = performance.now(); const tick = () => { if (globalThis.__SFR !== A) return; const t = performance.now(); A.push(t - last); last = t; requestAnimationFrame(tick); }; requestAnimationFrame(tick); }); }
     let r = null; try { r = await p.evaluate(`(async () => { const q = window.__iq, wait = ms => new Promise(r => setTimeout(r, ms)); q.setSpeed(1); ${kind === 'camp' ? '' : COND(cond, kind === 'town' ? arg : kind === 'hall' || kind === 'raid' || kind === 'estate' ? 'hall' : kind === 'realm' && cond === 'snow' ? 'hrimgard' : null)} ${SETUP[kind](arg, cond)} })()`); } catch (e) { r = null; console.log(`${label} set-up error: ${String(e.message || e).slice(0, 160)}`); }
     if (typeof r === 'string' && r[0] === '!'){ console.log(`${label} ${r.slice(1)}`); bad++; continue; }
     if (!r){ console.log(`${label} could not be set up busy (setup)`); bad++; continue; }
+    if (SF){ const { profile: PF } = await cdp.send('Profiler.stop'); const self = {}, tot = {}, byId = new Map(PF.nodes.map(n => [n.id, n])), par = new Map(); for (const n of PF.nodes) for (const c of n.children || []) par.set(c, n.id);
+        const name = n => { const f = n.callFrame, u = (f.url.match(/\/src\/(.*)$/) || [, f.url.split('/').pop() || ''])[1]; return (f.functionName || '(anon)') + ' ' + u + ':' + (f.lineNumber + 1); };
+        const dt = {}; for (let i = 0; i < PF.samples.length; i++) dt[PF.samples[i]] = (dt[PF.samples[i]] || 0) + (PF.timeDeltas[i] || 0)/1000;
+        for (const [id, ms] of Object.entries(dt)){ const n = byId.get(+id); self[name(n)] = (self[name(n)] || 0) + ms; const seen = new Set(); for (let q = +id; q != null; q = par.get(q)){ const k = name(byId.get(q)); if (!seen.has(k)){ seen.add(k); tot[k] = (tot[k] || 0) + ms; } } }
+        const top = (O, n) => Object.entries(O).filter(([k]) => /\.js:/.test(k)).sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => `${Math.round(v)} ${k}`).join(' | ');
+        console.log('   setting up, the most time (self): ' + top(self, 14)); console.log('   setting up, the most time (with callees): ' + top(tot, 22));
+      await cdp.send('Emulation.setCPUThrottlingRate', {rate: 1}); const SR = await p.evaluate(async () => { const A = globalThis.__SFR || []; globalThis.__SFR = null; let RW = null; try { RW = (await import('/src/view/hallmap.js')).RAID_WARM; } catch (e) {}
+        const S = A.slice().sort((a, b) => b - a); return {n: A.length, longest: S.slice(0, 5).map(x => Math.round(x)), over250: A.filter(x => x > 250).length, over1000: A.filter(x => x > 1000).length, warm: RW ? {last: RW.last, late: RW.late} : null}; });
+      console.log(`   setting up at CPU/${SLOW}: ${SR.n} frames, longest ${SR.longest.join(', ')} ms, ${SR.over250} over 250 ms, ${SR.over1000} over 1 s; raid warming ${JSON.stringify(SR.warm)}`); }
     if (cond) r += COND_WORD[cond] || '';
     if (kind === 'guard'){ console.log(`${label} ${r}`); continue; }
     await p.waitForTimeout(1500);

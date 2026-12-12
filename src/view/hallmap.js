@@ -37,7 +37,7 @@ import { glowOf, trophyKey } from './trophyread.js';      // the trophy hall's g
 export { buildHall };
 import { moodWord } from '../sim/people.js';
 import { voiceFor, speak, freshPick, saidLately } from '../sim/voices.js';
-import { art, LOFT_Z } from './propart.js';
+import { art, artSteps, artReady, LOFT_Z } from './propart.js';
 import { seasonTag, makeSpec, painted, isPainted, guildKey } from './buildart.js';
 import { guildPole } from './bannerart.js';      // the guild's banner on its poles (iq-m5-066e)
 import { footOf, isTree, as3d, inside3d, isSolid, lightSpec, lightOf, faced, frontOf, DIRS } from '../world/catalogue.js';
@@ -80,6 +80,7 @@ import { dressQuarter, quarterStage, hangLivery } from './guildlivery.js';      
    player can pull back to .45 to admire the estate; under the usual zoom it rests where the fingers leave it) */
 export const WHOLE_Z = .7;
 export const RAID_BAKE = {on: true};      // a raid on our own hall: its standing pieces' short shadows baked into the ground (iq-m5-405, view/world.js raidLow)
+export const RAID_WARM = {on: true, max: 6, late: 0, last: null};      // a raid's pieces painted before it is shown, a slice a frame (raidWarm, iq-m5-406)
 
 /* what a hero at home says now and then, by what they are doing and by their voice (sim/voices.js: voiceFor) */
 const LINES = {
@@ -406,8 +407,12 @@ export class HallMap {
         const doors = (L.bld || []).filter(b => b.state === 'built' && b.doors && b.doors.length).sort((a, b) => Math.abs(a.y + a.h - G0.y) - Math.abs(b.y + b.h - G0.y)).slice(0, 3);
         for (const b of doors) for (const [dx, dy] of b.doors.slice(0, 2)){ const x = dx, y = dy + 1; if (x >= 0 && y < d.H && d.tiles[y*W + x] === 1) d.decals.push({c: x, r: y, type: 'd_ash'}); } } }
     const pass = i => (d.tiles[i] === 1 || d.tiles[i] === 3) && !d.block[i];
-    const reach = () => { const st = d.raid.entry[1]*W + d.raid.entry[0], seen = new Uint8Array(W*d.H), q = [st]; seen[st] = 1; let n = 0;
-      while (q.length){ const i = q.pop(); n++; const x = i % W; for (const j of [i + 1, i - 1, i + W, i - W]){ if (j < 0 || j >= W*d.H || seen[j] || Math.abs(j % W - x) > 1 || j % W >= zx || !pass(j)) continue; seen[j] = 1; q.push(j); } }
+    /* the floor reached from the raid's way in (the same count as before, iq-m5-406: one stack and one mark kept for every
+       piece tried, no array made a cell; a piece tried was a whole flood with an array a cell, some 0.8 s for the estate) */
+    const N = W*d.H, seen = new Int32Array(N), stk = new Int32Array(N + 4); let gen = 0;
+    const reach = () => { const st = d.raid.entry[1]*W + d.raid.entry[0]; gen++; seen[st] = gen; let sp = 0, n = 0; stk[sp++] = st;
+      const tryJ = (j, x) => { if (j < 0 || j >= N || seen[j] === gen || Math.abs(j % W - x) > 1 || j % W >= zx || !pass(j)) return; seen[j] = gen; stk[sp++] = j; };
+      while (sp){ const i = stk[--sp]; n++; const x = i % W; tryJ(i + 1, x); tryJ(i - 1, x); tryJ(i + W, x); tryJ(i - W, x); }
       return n; };
     // what must stay clear: every thing on the floor, the spots people work, rest and train at, the archers' lanes
     const held = new Set(d.props.map(p => Math.floor(p.y)*W + Math.floor(p.x))), S0 = this.spots();
@@ -1510,13 +1515,32 @@ export class HallMap {
     const F = this._force && this._force.seed === run.seed && this._force.t0 <= run.t + 1e-6 ? this._force : (this._force = {seed: run.seed, t0: run.t, at: null});
     if (F.at == null){ const r = run.foes.find(f => f.alive && Math.hypot(f.x - cx, f.y - (T.y + 2.4)) < 1.9); if (r) F.at = run.t; }
     const k = F.at == null ? -1 : run.t - F.at; T.v = k < 0 ? (run.heroes.some(h => h.alive && !h.downed && near(h)) ? 1 : 0) : k < FORCE_S ? (Math.floor(k*9) % 3 ? 3 : 0) : 2; }
-  raidDressing(run){ const d = run.d, W = d.W, away = !!(run.raid && run.raid.away), B = away ? [] : (this.L && this.L.bld) || [];      // (a rival's hall, iq-m5-276: its own furniture and banners, never ours)
+  /* the pieces a raid stands among (raidDressing), once its feast and its props are laid on the raid's map */
+  raidObjs(run){ const d = run.d, W = d.W, away = !!(run.raid && run.raid.away);
+    return (away ? (d.objs || []) : (this.objs || [])).concat(d._r3 || []).filter(o => !(away && d.hide && d.hide[Math.floor(o.y)*W + Math.floor(o.x)])); }
+  /* a raid's pieces painted before it is shown (iq-m5-406, the night raid: its first frame painted some 185 of them at
+     once, a freeze of seconds on a phone): ms milliseconds a frame, true once every piece is painted (or after RAID_WARM.max
+     seconds, the rest painted as before). main.js shows the Quarter meanwhile. View only */
+  raidWarm(run, ms){ if (!RAID_WARM.on) return true; const W0 = this._rw;
+    if (!W0 || W0.seed !== run.seed){ const d = run.d, B = run.raid && run.raid.away ? [] : (this.L && this.L.bld) || [];
+      if (!d._r3){ this.raidDressing(run, true); }      // (its feast and props laid, nothing painted: see raidDressing's dry)
+      const keys = new Map(); for (const o of this.raidObjs(run)) if (!artReady(o.type, o.v, null, null, 0)) keys.set(o.type + '|' + (o.v | 0), [o.type, o.v]);
+      this._rw = {seed: run.seed, todo: [...keys.values()], job: null, t0: performance.now(), n: keys.size, done: false}; }
+    const R = this._rw; if (R.done) return true;
+    const until = performance.now() + ms;
+    while (R.todo.length || R.job){ if (performance.now() >= until) return false;
+      if ((performance.now() - R.t0)/1000 > RAID_WARM.max){ R.done = true; RAID_WARM.late++; return true; }
+      if (!R.job){ const [t, v] = R.todo.pop(); if (artReady(t, v, null, null, 0)) continue; R.job = artSteps(t, v); }
+      for (;;){ if (performance.now() >= until) return false; if (R.job.next().done){ R.job = null; break; } } }
+    R.done = true; RAID_WARM.last = {n: R.n, ms: Math.round(performance.now() - R.t0)}; return true; }
+  raidDressing(run, dry){ const d = run.d, W = d.W, away = !!(run.raid && run.raid.away), B = away ? [] : (this.L && this.L.bld) || [];      // (a rival's hall, iq-m5-276: its own furniture and banners, never ours)
     if (!away) this.doorTick(null, run);
     if (away) dressRival(run, this.g);      // its stone, its ground, its rooms cut away and its back walls hung (view/rivalhall.js)
     if (!d._feast){ const G0 = (d.rooms || []).find(q => q.id === 'great'); d._feast = G0 && G0.state !== 'ruin' ? feastHall({d, rooms: {great: Object.assign({}, G0, {state: 'built'})}, keep: new Set()}, {c: 3, g: away ? null : this.g}) : []; }      /* (their great hall's tables as whole long boards with their benches and the high table, as ours, R8: never rows of one-cell tables) */
     if (!d._r3) d._r3 = as3d(d.props, (x, y) => x < d.raid.zoneX && !B.some(b => b.state === 'built' && x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h), true).concat(as3d(d.props.filter(p => p.type === 'statue' && !p.r3 && p.x < d.raid.zoneX), () => true), d._feast || []);
+    if (dry) return null;
     const whole = away ? this.rivalWhole(run) : [];      // a rival's hall stands whole when zoomed out (BC7, iq-m5-306)
-    const objs = (away ? (d.objs || []) : (this.objs || [])).concat(d._r3).filter(o => !(away && d.hide && d.hide[Math.floor(o.y)*W + Math.floor(o.x)])); if (!objs.length) return whole;
+    const objs = this.raidObjs(run); if (!objs.length) return whole;
     const host = away ? run.raid.host || {} : null, hostHer = host ? {div: 'plain', em: HERALDRY_EMS.includes(host.charge) ? host.charge : 'none'} : null;
     // (our own hall: each piece's short shadow baked into the raid's ground once, view/world.js raidLow, iq-m5-405; a banner pole keeps its own, a rival's hall hides and shows its pieces)
     if (!away && RAID_BAKE.on && !d.raidLow) d.raidLow = objs.filter(o => o.type !== 'bannerpole').map(o => ({x: o.x, y: o.y, B: art(o.type, o.v)}));

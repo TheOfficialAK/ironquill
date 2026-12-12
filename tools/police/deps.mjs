@@ -62,6 +62,11 @@ export function realChange(f, base){ if (!VERSION_MASK[f]) return true; let old 
 const hashes = new Map();
 export function fileHash(f, raw){ const k = (raw ? 'raw:' : '') + f; if (hashes.has(k)) return hashes.get(k); let h = 'missing';
   try { const b = fs.readFileSync(path.join(ROOT, f)); h = crypto.createHash('sha1').update(!raw && VERSION_MASK[f] ? masked(f, b.toString('utf8')) : b).digest('hex'); } catch (e) {} hashes.set(k, h); return h; }
+/* the checks that read the version token itself (the shell's two versions agree, the changelog's newest entry, the saves'
+   builds): for them the token is never masked, or a bump on one side kept an old result (iq-m5-406: index.html moved to
+   406 and the quick tier still reported the two versions differing) */
+export const VERSION_READERS = ['tools/police/changelog315.mjs', 'tools/police/savecompat.mjs'];
+export const readsVersion = (check, ALIAS) => /\bST\.shell\(/.test(check.src || '') || modulesOf(check, ALIAS).some(m => VERSION_READERS.includes(m));
 /* the cache key: the check, its mode, its fn as written and the content of every input (the full tier: raw, all of them) */
-export function keyOf(check, mode, ALIAS){ const H = crypto.createHash('sha1'), full = mode === 'full'; H.update(check.id + '\n' + mode + '\n' + check.src + '\n');
-  for (const f of full ? inputsOf(check, ALIAS) : countedInputs(check, ALIAS)) H.update(f + ':' + fileHash(f, full) + '\n'); return H.digest('hex'); }
+export function keyOf(check, mode, ALIAS){ const H = crypto.createHash('sha1'), full = mode === 'full', raw = full || readsVersion(check, ALIAS); H.update(check.id + '\n' + mode + '\n' + check.src + '\n');
+  for (const f of full ? inputsOf(check, ALIAS) : countedInputs(check, ALIAS)) H.update(f + ':' + fileHash(f, raw) + '\n'); return H.digest('hex'); }
