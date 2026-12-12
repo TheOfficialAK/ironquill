@@ -215,13 +215,15 @@ export function drawWetGround(g, run, W0, cells, open, S, now, openSnow){
 /* (iq-m5-405) each path keeps a key of its shapes and its bounds (view/stillframe.js keyedPath), so the still frame patches
    only where one changed; made new each frame with nothing to tell them apart, they laid the whole view again each frame */
 function wetBatched(g, M, wet, cells, open, now){ const P = new Map(), at = (layer, a) => { const k = layer*32 + Math.max(0, Math.min(16, Math.round(a*16))); let p = P.get(k); if (!p) P.set(k, p = keyedPath()); return p; };
-  const ripple = M.rain > .06 && M.precip !== 2, n = M.rain > .55 ? 2 : 1, rk = Math.min(1, M.rain*2);
+  // (iq-m5-405: the rings' pace by the rain's strength in quarters: eased a hair each frame, the strength moved every ring's
+  //  phase every frame, so the still frame laid the Quarter in the rain whole each frame)
+  const ripple = M.rain > .06 && M.precip !== 2, n = M.rain > .55 ? 2 : 1, rk = Math.min(1, Math.round(M.rain*8)/4), pace = 1.1 + Math.round(M.rain*4)/4;
   for (const [c, r, x, y] of cells){ const h0 = hash(c, r, 11); if (h0 > .16) continue; const a = Math.max(0, Math.min(1, (wet - .12 - h0/.16*.55)/.22)); if (a <= 0 || !open(c, r)) continue;
     const s = .5 + .5*a, rx = (6 + hash(r, c, 12)*5)*s, ry = rx*.42, px = x + (hash(c, r, 13) - .5)*8, py = y + 8 + (hash(r, c, 14) - .5)*3;
     let p = at(0, a); p.moveTo(px + rx, py); p.ellipse(px, py, rx, ry, 0, 0, 7); pathKey(p, px, py, rx, ry); pathBox(p, px - rx, py - ry, px + rx, py + ry);
     p = at(1, a); p.moveTo(px + rx*.06 + rx*.78, py + ry*.08); p.ellipse(px + rx*.06, py + ry*.08, rx*.78, ry*.7, 0, 0, 7); pathKey(p, px, py, rx, ry);
     const sx = Math.round(px - rx*.42), sy = Math.round(py - ry*.38), sw = Math.max(1, Math.round(rx*.6)); p = at(2, a); p.rect(sx, sy, sw, 1); pathKey(p, sx, sy, sw); pathBox(p, sx, sy, sx + sw, sy + 1);
-    if (ripple) for (let i = 0; i < n; i++){ const t = (now*(1.1 + M.rain) + hash(r, c, 4 + i)*3) % 1, ex = px + (i ? -rx*.35 : rx*.25), erx = .8 + t*rx*.45, ery = .4 + t*ry*.45; p = at(3, (1 - t)*a*rk); p.moveTo(ex + erx, py); p.ellipse(ex, py, erx, ery, 0, 0, 7); pathKey(p, ex, py, erx, ery); pathBox(p, ex - erx, py - ery, ex + erx, py + ery); } }
+    if (ripple) for (let i = 0; i < n; i++){ const t = (now*pace + hash(r, c, 4 + i)*3) % 1, ex = px + (i ? -rx*.35 : rx*.25), erx = .8 + t*rx*.45, ery = .4 + t*ry*.45; p = at(3, (1 - t)*a*rk); p.moveTo(ex + erx, py); p.ellipse(ex, py, erx, ery, 0, 0, 7); pathKey(p, ex, py, erx, ery); pathBox(p, ex - erx, py - ery, ex + erx, py + ery); } }
   for (const k of P.keys()) if ((k >> 5) === 1){ const p = P.get(k), b = (P.get(k & 31) || {}).__bb; p.__bb = b ? b.slice() : null; }      // (the inner water lies inside its rim)
   const L = [['rgba(34,44,64,', .42, 0], ['rgba(118,136,166,', .5, 0], ['rgba(178,196,224,', .42, 0], ['rgba(190,210,236,', .42, 1]]; g.lineWidth = 1;
   for (const k of [...P.keys()].sort((a, b) => a - b)){ const layer = k >> 5, A = (k & 31)/16; if (A <= 0) continue; const [col, f, stroke] = L[layer], css = col + (f*A).toFixed(3) + ')';
