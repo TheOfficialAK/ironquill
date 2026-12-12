@@ -130,7 +130,7 @@ export const townRiver = P => !P || P.dyn ? null : TOWN_RIVER[P.id] || (metroOf(
    beside them, never squeezed */
 /* the main streets wander between the square and their gates (iq-m5-403); off: laid out straight, as before */
 export const STREET_BEND = {on: true, hold: 14, keep: .9, big: true, guard: false, flat: ['cragfoot', 'gullhaven', 'hrimgard', 'coldwater'],
-  amp: {cinderhold: 2, bellherm: 1, fenwick: 1, kingsneck: 1, merefrost: 1, stoneacre: 1, wolfskin: 1, woodwards: 1, lightswatch: 2}};
+  amp: {ambermouth: 2, cinderhold: 2, bellherm: 1, fenwick: 1, kingsneck: 1, merefrost: 1, stoneacre: 1, wolfskin: 1, woodwards: 1, lightswatch: 2}};
 /* (iq-m5-404: the great cities wander too, and a town is laid out once, not twice: guard off, the second straight layout
    kept only for a town whose wandering streets would leave out one of its services (bendMiss). The few places where a
    wandering street cost more than a tenth of the homes sway a cell (amp) or keep straight (flat); tools/police/towns403.mjs
