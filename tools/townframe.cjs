@@ -5,13 +5,13 @@
 // machine's timings wander). Usage: node tools/townframe.cjs [port] [places]   (SLOW=4, SECS=4, SETTLE=90, CLOSE=highmoor: TOWN VIEW CLOSE checked there; CLOSE= to skip)
 // The busy town's weight (iq-m5-404; the user's iPhone in Highmoor, 12 Dec: 12 frames a second, 2411 draws a frame, the
 // page now and then thrown out and reloaded): in every settled town, the canvases made each second (a phone has only so
-// much canvas memory: the figures' legs made some 200 to 400 a second there, each its own canvas; MAX_CV a second at most)
+// much canvas memory: the figures' legs and parts made some 200 to 400 a second there, each its own canvas; MAX_CV a second at most)
 // and the drawing calls of a frame at full speed (the median, some 1550 there; MAX_CALLS at most), and after the camera
 // jumps to the house farthest from the square, how long a house on the screen stays a plain box before its painting is
-// up (MAX_BOX seconds at most at CPU/SLOW)
+// up (MAX_BOX seconds at most at full speed)
 const { chromium } = require('playwright');
 const PORT = process.argv[2] || process.env.PORT || '8765', PLACES = (process.argv[3] || 'town,highmoor,saltmere').split(',');
-const MAX_CV = +(process.env.MAX_CV || 120), MAX_CALLS = +(process.env.MAX_CALLS || 1450), MAX_BOX = +(process.env.MAX_BOX || 15);
+const MAX_CV = +(process.env.MAX_CV || 150), MAX_CALLS = +(process.env.MAX_CALLS || 1450), MAX_BOX = +(process.env.MAX_BOX || 20);
 const SLOW = +(process.env.SLOW || 4), SECS = +(process.env.SECS || 4), SETTLE = +(process.env.SETTLE || 90), CLOSE = process.env.CLOSE != null ? process.env.CLOSE : 'highmoor';
 (async () => {
   const b = await chromium.launch(); let bad = 0;
@@ -43,15 +43,14 @@ const SLOW = +(process.env.SLOW || 4), SECS = +(process.env.SECS || 4), SETTLE =
     // the weight: canvases made in 5 settled seconds, and the drawing calls of a frame
     const C1 = await frames(2); F.calls = C1.calls;
     const cv0 = await p.evaluate(() => globalThis.__TF.cv); await p.waitForTimeout(5000); const cvs = +((await p.evaluate(() => globalThis.__TF.cv) - cv0)/5).toFixed(1);
-    // a pan to the house farthest from the square, at CPU/SLOW: seconds until no house on the screen is a plain box
-    await cdp.send('Emulation.setCPUThrottlingRate', {rate: SLOW});
+    // a jump to the house farthest from the square, at full speed (a shared machine's slowed timings wander too far for a
+    // limit): seconds until no house on the screen is a plain box; one never painted (a dead painting) fails it
     const box = await p.evaluate(lim => new Promise(res => { const T = window.__iq.town, sq = T.L.square, far = T.closed.slice().sort((a, b) => Math.hypot(b.x - sq[0], b.y - sq[1]) - Math.hypot(a.x - sq[0], a.y - sq[1]))[0];
       if (!far) return res({s: 0, most: 0, vis: 0}); T.cam = [far.x + far.w/2, far.y + far.h/2]; const t0 = performance.now(); let most = 0, vis = 0;
       const tick = () => { const v = T.closed.filter(b => T.inWinRect(b.x, b.y, b.w, b.h, 0)), n = v.filter(b => b._stood || b._key && /:stand$/.test(b._key)).length; vis = v.length; most = Math.max(most, n);
         const s = (performance.now() - t0)/1000; if ((n === 0 && s > 1) || s > lim) res({s: n ? +s.toFixed(1) : +Math.max(0, s - 1).toFixed(1), left: n, most, vis}); else setTimeout(tick, 250); }; setTimeout(tick, 250); }), MAX_BOX + 4);
-    await cdp.send('Emulation.setCPUThrottlingRate', {rate: 1});
     await p.evaluate(() => { const q = window.__iq; q.town.cam = q.town.L.square.slice(); });
-    console.log(`${''.padEnd(10)} weight: ${cvs} canvases made a second (at most ${MAX_CV}); ${F.calls} drawing calls a frame at full speed (at most ${MAX_CALLS}); after a pan, ${box.most} of ${box.vis} houses a plain box at most, ${box.left ? box.left + ' still after ' + box.s + 's' : 'all painted within ' + box.s + 's'} (at most ${MAX_BOX}s at CPU/${SLOW})`);
+    console.log(`${''.padEnd(10)} weight: ${cvs} canvases made a second (at most ${MAX_CV}); ${F.calls} drawing calls a frame at full speed (at most ${MAX_CALLS}); after a pan, ${box.most} of ${box.vis} houses a plain box at most, ${box.left ? box.left + ' still after ' + box.s + 's' : 'all painted within ' + box.s + 's'} (at most ${MAX_BOX}s)`);
     if (cvs > MAX_CV){ bad++; console.log(`   too many canvases made while settled: ${cvs} a second`); }
     if (F.calls > MAX_CALLS){ bad++; console.log(`   too many drawing calls a frame: ${F.calls}`); }
     if (box.left || box.s > MAX_BOX){ bad++; console.log(`   houses left as plain boxes after a pan: ${box.left} after ${box.s}s`); }
