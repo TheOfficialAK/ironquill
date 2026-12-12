@@ -39,7 +39,7 @@ import { cardLines } from './dungeoncard.js';
 function dunStrip(run){ const gr = roman(run.grade), lv = run.level ? ` · LV ${run.level}` : '';
   return {sub: `GRADE ${gr}${lv}`, subShort: `${gr}${run.level ? ' · ' + run.level : ''}`, tipObj: {title: String(run.name || 'THE DUNGEON').toUpperCase(), what: (run.level ? `Level ${run.level}. ` : '') + cardLines(run).map(L => L.master ? `${run.bossName} (level ${run.level}) waits in its lair.` : L.text).join('. ').replace(/\.\./g, '.'), forWhat: 'The dungeon\'s card in brief: its grade and level, the floor, the master, any conditions and the weather below.'}}; }      // the dungeon's card in plain words (iq-m5-330c)
 import { T as TILE } from '../sim/dungeon.js';
-import { CLASSES, heroSheetStats } from '../sim/run.js';
+import { CLASSES, heroSheetStats } from '../sim/run.js'; import { paceOf } from '../sim/bases.js';      // (a live hero's blow by its pace on their page, iq-m5-405)
 import { heroLayers } from './world.js';
 import { itemIcon, drawPortrait } from './gearart.js';
 import { heroPortrait, heroSpec, bust } from './portrait.js';      // busts (iq-m5-185)
@@ -164,6 +164,7 @@ import { svcsSheet, svcSheet, ledgerSheet, couriersTab, campStashSheet } from '.
 import { makersSheet } from './makerssheet.js';
 import { raidsSheet, raidAskCard, gateSheet } from './raidsheet.js';
 import { recentSheet, feedRecentRow } from './recentsheet.js';      // RECENT: every card and note again (iq-m5-334z)
+import { chronSheet } from './chronsheet.js';      // THE CHRONICLE in tabs (iq-m5-405)
 import { notePassing } from '../sim/recent.js';      // RAIDS: rival halls and the war chest (iq-m5-276)
 import { statsOf, statWord, STAT_NAME, STATS as HSTATS } from '../sim/herostats.js';      // hero stats (M6.6)
 import { hasLoyalty, loyaltyOf, loyalWord, answerLoyal } from '../sim/loyalty.js';      // loyalty (M6.6)
@@ -1354,8 +1355,8 @@ export class Hud {
     this.hits.push({x, y, w, h, fn: () => {}});
   }
   /* a hero of the guild: level, job and where they are, traits and what they mean, mood, bonds and gear */
-  gheroSheet(g, x, y, w, h, closeBtn, para){
-    const G = this.guild, m = this.modal, n = m.name, hh = G.heroes[n]; if (!hh){ this.modal = m.prev || null; return; }
+  gheroSheet(g, x, y, w, h, closeBtn, para, run, nm){      /* run: the contract under way; nm: the hero, from the party bar's sheet (iq-m5-405) */
+    const G = this.guild, m = this.modal, n = nm || m.name, hh = G.heroes[n]; if (!hh){ this.modal = m.prev || null; return; }
     { const fp = formOf(hh); if (fp && hh.formSeen === fp) markSeen(['form:' + n + ':' + fp]); }
     // MOVE TO SQUAD (iq-m5-334l, the user, 24 Nov): which squad this hero serves in, out of the squads, or the Steward's to place
     if (m.duty && G.heroes[m.duty]){ this.dutyPicker(g, x, y, w, h, closeBtn, para); return; }      // CHANGE JOB from their page (iq-m5-334r)
@@ -1370,19 +1371,35 @@ export class Hud {
           this.hits.push({x: x + 8, y: by, w: w - 16, h: 12 + L.length*10 + 2, fn: () => { const said = moveToSquad(G, n, id); m.sqpick = null; this.note = {text: said, t: 0}; save(); }, tip: 'moveSquad'}); }}; });
       this.pagedBlocks(g, 'sqpick', B, x, ly, w, y + h - 8);
       this.hits.push({x, y, w, h, fn: () => {}}); return; }      // their higher form's moment, seen on their page (the HEROES dot clears, iq-m5-319)
-    const out = new Set(awayNames(G)), lv = hh.lv || 1, hurt = injured(G, hh), q = squadOf(G, n), inCo = fixCompany(G).members.includes(n);
+    /* ONE HERO PAGE (iq-m5-405, the user, 12 Dec: "lets redesign the hero page to something more polished? the layout is
+       whack" and "why does different equip appear for the same hero?"): this page is also the party bar's sheet in a
+       contract. A hero in the contract under way is read from the party itself (hr), so their level, XP, gear, mood and
+       stress are what they wear and are now, here and on HEROES alike (the guild's own record only catches up when the
+       contract ends); and the page adds what a fight needs: health, the status, kills, damage at the contract's scale,
+       acumen and the calling's instincts with their cooldowns. Arrows at the top go to the hero before and after. */
+    const hr = run && !run.result && (run.heroes || []).find(z => z && z.name === n && z.ally == null) || null, ns = (run && run.ns) || 1;
+    const hv = hr ? Object.assign({}, hh, {lv: hr.lv || hh.lv, xp: hr.xp ?? hh.xp, gear: hr.gear || hh.gear, mood: hr.mood ?? hh.mood, stress: hr.stress ?? hh.stress}) : hh;
+    const out = new Set(awayNames(G)), lv = hv.lv || 1, hurt = !hr && injured(G, hh), q = squadOf(G, n), inCo = fixCompany(G).members.includes(n);
     panel(g, x, y, w, h, fullName(n, hh).toUpperCase()); closeBtn(); const B = [];      // the founders' full names (iq-m5-137)
+    // the hero before and after: the party in the contract, else the Company, else every hero of the guild in the HEROES order
+    { const L = hr ? run.heroes.filter(z => z && z.ally == null && G.heroes[z.name]).map(z => z.name) : inCo ? fixCompany(G).members.filter(z => G.heroes[z]) : Object.keys(G.heroes), i = L.indexOf(n);
+      if (L.length > 1 && i >= 0){ const go = k => { const t = L[(i + k + L.length) % L.length]; if (m.k === 'hero'){ const z = run.heroes.find(q2 => q2.name === t); this.open({k: 'hero', id: z.id, prev: m.prev}); } else this.open({k: 'ghero', name: t, prev: m.prev, back: m.back}); };
+        const TH = Math.max(30, this.thumb()), lab = `${i + 1} of ${L.length}`;
+        B.push({h: 14, draw: by => { g.fillStyle = GOLD; for (let j = 0; j < 4; j++){ g.fillRect(x + 12 + j, by + 4 - j, 1, 1 + j*2); g.fillRect(x + w - 12 - j, by + 4 - j, 1, 1 + j*2); }
+          T(g, lab, x + w/2, by + 1, FAINT, 'center');
+          this.hits.push({x: x + 2, y: by + 4 - TH/2, w: 40, h: TH, fn: () => go(-1), tip: 'heroArrows'}); this.hits.push({x: x + w - 42, y: by + 4 - TH/2, w: 40, h: TH, fn: () => go(1), tip: 'heroArrows'}); }}); } }
     /* the head of the page (iq-m5-334h, the user: "the hero page still looks messy"): the portrait at the rig's full
        size on the left; beside it the calling and path with the level, the bar to the next, one plain line of where they
        are, whether they are ready and their mood, and the stress; each part its own tip */
     { const PW = 32, PH = 36, bx = x + 10 + PW + 10, cw = x + w - 10 - bx, CP = callingParts(hh), lvT = `LV ${lv}`, sep = ' · ';
-      const pct = lv < 100 ? `${Math.round(100*(hh.xp || 0)/xpNeed(lv))}% of the way to level ${lv + 1}` : 'At the top level';
+      const pct = lv < 100 ? `${Math.round(100*(hv.xp || 0)/xpNeed(lv))}% of the way to level ${lv + 1}` : 'At the top level';
       const subBeside = CP.sub && textWidth(CP.cls + sep + CP.sub) + 8 + textWidth(lvT) <= cw;
       const hrs = Math.max(1, Math.round(((hh.injuredUntil || 0) - G.clock)/HOUR)), up = t => t.charAt(0).toUpperCase() + t.slice(1);
+      const stW = hr && (hr.dead ? 'Fallen' : hr.grave ? 'Gravely wounded' : hr.downed ? 'Down' : hr.caged ? 'Caged' : run.inFight ? 'Fighting' : hr.act ? 'Searching' : 'Exploring');      // (in a contract: what they are doing now)
       const segs = [[inCo ? 'In the Company' : q ? `In ${q.name}` : 'At the hall', '#a8b8e8', inCo ? 'company' : q ? 'followSquad' : 'jobs', !inCo && q ? () => this.followSquadOn(q.id) : null],
-        hurt ? [`Wounded, heals in ${hrs} h`, '#ffb070', 'wounded'] : heldByGear(G, n) ? [up(wornLine(G, n)), '#e8c890', 'worn'] : wornLine(G, n) ? ['Ready, light wear', GREEN, 'mending'] : ['Ready', GREEN, 'ready']];
+        hr ? [stW, hr.dead || hr.downed || hr.grave || hr.caged ? '#ff9a8a' : GREEN, 'heroStatus'] : hurt ? [`Wounded, heals in ${hrs} h`, '#ffb070', 'wounded'] : heldByGear(G, n) ? [up(wornLine(G, n)), '#e8c890', 'worn'] : wornLine(G, n) ? ['Ready, light wear', GREEN, 'mending'] : ['Ready', GREEN, 'ready']];
       { const cl0 = hurt && careLine(G, hh); if (cl0) segs.push([up(cl0), '#a8d8c8', 'bandaged']); }      // dressed or dosed on the road (sim/care.js)
-      segs.push([`Mood: ${moodWord(hh.mood || 0).toLowerCase()}`, DIM, 'mood']);
+      segs.push([`Mood: ${moodWord(hv.mood || 0).toLowerCase()}`, DIM, 'mood']);
       // the line laid out part by part, wrapping between parts (a part too long for a line wraps on its own)
       const SL = []; { let cur = [], cx0 = 0; for (const sg of segs){ const pieces = textWidth(sg[0]) > cw ? wrap(sg[0], cw) : [sg[0]];
         for (const pc of pieces){ const pw = textWidth(pc), need = (cur.length ? textWidth(sep) : 0) + pw; if (cur.length && cx0 + need > cw){ SL.push(cur); cur = []; cx0 = 0; }
@@ -1391,20 +1408,27 @@ export class Hud {
       const formL = CP.form ? [fit(formLine(hh), cw)] : [];
       const H0 = 12 + (CP.sub && !subBeside ? 11 : 0) + formL.length*11 + 8 + 11 + SL.length*11 + 12 + hint.length*10;
       B.push({h: Math.max(PH, H0) + 6, draw: by => {
-        heroPortrait(g, Object.assign({name: n}, hh), heroLayers(Object.assign({name: n}, hh)), x + 10, by, 1,      /* (the old size, the new drawing: the user, 25 Nov, "the size was ok, just the drawing was poor") */ {expr: hurt ? 'worried' : exprOfMood(hh.mood)});
-        { const ws = wholeSetOf(hh); if (ws && SETS[ws]){ g.strokeStyle = SETS[ws].col; g.lineWidth = 1; g.strokeRect(x + 8.5, by - 1.5, PW + 3, PH + 3); this.tipHit(x + 8, by - 2, PW + 4, PH + 4, 'setMark'); } }      /* (the portrait in its whole set's frame, iq-m5-305) */
+        heroPortrait(g, Object.assign({name: n}, hv), heroLayers(Object.assign({name: n}, hv)), x + 10, by, 1,      /* (the old size, the new drawing: the user, 25 Nov, "the size was ok, just the drawing was poor") */ {expr: hurt || (hr && (hr.downed || hr.grave)) ? 'worried' : exprOfMood(hv.mood)});
+        { const ws = wholeSetOf(hv); if (ws && SETS[ws]){ g.strokeStyle = SETS[ws].col; g.lineWidth = 1; g.strokeRect(x + 8.5, by - 1.5, PW + 3, PH + 3); this.tipHit(x + 8, by - 2, PW + 4, PH + 4, 'setMark'); } }      /* (the portrait in its whole set's frame, iq-m5-305) */
         this.tipHit(x + 8, by - 2, PW + 4, PH + 4, 'portraits');
         let yy = by + 1, lx = bx + this.tipT(g, CP.cls, bx, yy, CREAM, 'left', 'class:' + hh.cls);      // the calling's word opens its tip (iq-m5-066)
         if (CP.sub && subBeside){ lx += T(g, sep, lx, yy, FAINT); this.tipT(g, CP.sub, lx, yy, PATH_COL, 'left', CP.tip); }
         this.tipT(g, lvT, x + w - 10, yy, GOLD, 'right', 'level'); yy += 12;
         if (CP.sub && !subBeside){ this.tipT(g, fit(CP.sub, cw), bx, yy - 1, PATH_COL, 'left', CP.tip); yy += 11; }
         for (const l of formL){ this.tipT(g, l, bx, yy - 1, FAINT, 'left', 'sub:' + CP.id); yy += 11; }      /* (a higher form: the path's own name, iq-m5-319) */
-        g.fillStyle = '#121018'; g.fillRect(bx, yy, cw, 4); g.fillStyle = '#8fd46a'; g.fillRect(bx + 1, yy + 1, Math.round((cw - 2)*(lv >= 100 ? 1 : Math.min(1, (hh.xp || 0)/xpNeed(lv)))), 2); yy += 7;
+        g.fillStyle = '#121018'; g.fillRect(bx, yy, cw, 4); g.fillStyle = '#8fd46a'; g.fillRect(bx + 1, yy + 1, Math.round((cw - 2)*(lv >= 100 ? 1 : Math.min(1, (hv.xp || 0)/xpNeed(lv)))), 2); yy += 7;
         this.tipT(g, pct, bx, yy, FAINT, 'left', 'xp'); yy += 12;
         for (const line of SL){ line.forEach(([pc, ox, sg], j) => { const px = bx + ox; if (j && line[j - 1][2] !== sg) T(g, sep, px - textWidth(sep), yy, FAINT); T(g, pc, px, yy, sg[1]);
             if (sg[3]) this.hits.push({x: px - 2, y: yy - 3, w: textWidth(pc) + 4, h: 14, fn: sg[3], tip: sg[2]}); else this.tipHit(px - 2, yy - 2, textWidth(pc) + 4, 12, sg[2]); }); yy += 11; }
-        stressBar(this, g, bx, yy + 1, cw, hh.stress || 0); yy += 12;      // stress beside the mood (sim/stress.js, iq-m5-190)
+        stressBar(this, g, bx, yy + 1, cw, hv.stress || 0, hr && (hr.shaken ? 'shaken' : hr.virtue ? 'virtue:' + hr.virtue : null)); yy += 12;      // stress beside the mood (sim/stress.js, iq-m5-190)
         hint.forEach((l, i) => this.tipT(g, l, bx, yy + i*10, FAINT, 'left', 'subclass')); }}); }
+    // in a contract: their health now, and what they have slain
+    if (hr){ const hpT = `${Math.max(0, Math.round(hr.hp*ns))} / ${Math.round(hr.maxHp*ns)}`, kT = `KILLS ${hr.kills || 0}`;
+      B.push({h: 15, draw: by => { const lw = this.tipT(g, 'HEALTH', x + 10, by + 1, FAINT, 'left', 'health'), kw = this.tipT(g, kT, x + w - 10, by + 1, DIM, 'right', 'kills'), tw = textWidth(hpT), bx = x + 16 + lw, bw = Math.max(24, x + w - 10 - kw - 12 - tw - 6 - bx);
+        g.fillStyle = '#121018'; g.fillRect(bx, by, bw, 8); g.fillStyle = '#3a1418'; g.fillRect(bx + 1, by + 1, bw - 2, 6);
+        g.fillStyle = hr.dead || hr.downed ? '#6a2a2a' : '#c83a3a'; g.fillRect(bx + 1, by + 1, Math.round((bw - 2)*Math.max(0, Math.min(1, hr.hp/hr.maxHp))), 6);
+        T(g, hpT, bx + bw + 6, by + 1, CREAM); }});
+      if (hr.rot) B.push(this.tb(g, 'Grave rot: it eats at their health until a temple or the guild\'s healers clean it.', x + 10, w - 20, GREEN, 2, 'heroStatus')); }
     { const cq = captainOfSquad(G, n); if (cq) B.push(this.tb(g, `Captain of ${cq.name}: they lead its heroes on its standing orders.`, x + 10, w - 20, GOLD, 2, 'captain')); }      // a squad's captain (iq-m5-324a)
     // the hero's path (iq-m5-066, part B): the choice once at level 10 (the path taken is named beside the calling)
     { const two = SUBS_OF[hh.cls] || [];
@@ -1431,8 +1455,8 @@ export class Hud {
           B.push(this.tb(g, `${n} would like a word with you, or better pay.`, x + 10, w - 20, '#ffd890', 2, 'loyalAsk'));
           B.push({h: 26, draw: by => { let cx = x + 10; for (const [lab, c] of [['A WORD', 'word'], ['A RAISE', 'raise'], ['NOT NOW', 'no']]){ cx += chip(this, g, cx, by + 4, lab, () => { const e = answerLoyal(G, c, api, 'you'); if (e) this.note = {text: e + '.', t: 0}; }) + 8; this.withTip('loyalAsk'); } }}); } }
     // the paper doll: the hero in the middle, the ten pieces round them; a slot marked with an arrow has a better piece in the stash
-    const LEFT = ['helm', 'chest', 'gloves', 'boots', 'trinket'], RIGHT = ['weapon', 'offhand', 'amulet', 'ring', 'ring2'], gear = hh.gear || {};
-    const better = sl => { const cur = gear[sl], c = slotChoices(G, n, sl).find(q => (q.from === 'stash' || q.from === 'pack') && q.up > score(cur, hh.cls)*.02); return c ? c.it : null; };      // a better piece in the stash or the pack (sim/gear.js)
+    const LEFT = ['helm', 'chest', 'gloves', 'boots', 'trinket'], RIGHT = ['weapon', 'offhand', 'amulet', 'ring', 'ring2'], gear = hv.gear || {};
+    const better = sl => { if (hr) return null; const cur = gear[sl], c = slotChoices(G, n, sl).find(q => (q.from === 'stash' || q.from === 'pack') && q.up > score(cur, hh.cls)*.02); return c ? c.it : null; };      // a better piece in the stash or the pack (sim/gear.js)
     if (!m.slot) m.slot = 'weapon';
     const SR = Math.max(30, this.thumb());      // (the slots a thumb's tap apart, iq-m5-215)
     // (13 Nov, the user: "close up this sheet so everything will always fit on 1 page ... the equipment section since there
@@ -1443,16 +1467,20 @@ export class Hud {
         else { const ek = META['ic_' + EMPTY_IC[sl]]; if (ek){ g.save(); g.globalAlpha = .22; g.drawImage(pageImg(ek), ek[0], ek[1], 16, 16, sx + 5, sy + 5, 16, 16); g.restore(); } }
         if (better(sl)){ g.fillStyle = GREEN; g.fillRect(sx + 2, sy + 4, 3, 1); g.fillRect(sx + 1, sy + 5, 5, 1); g.fillRect(sx + 3, sy + 2, 1, 2); }
         if (m.slot === sl){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(sx - .5, sy - .5, 27, 27); }
-        this.hits.push({x: sx - 2, y: sy - 2, w: 30, h: 30, fn: () => { m.slot = sl; m.pop = {k: 'slot', id: sl}; }, tip: it ? {item: it} : null}); };
+        this.hits.push({x: sx - 2, y: sy - 2, w: 30, h: 30, fn: () => { m.slot = sl; m.pop = {k: 'slot', id: sl}; }, tip: it ? {item: it} : null}); };      /* (in a contract the card only reads: nothing changes hands inside a dungeon, sim/gear.js gearSpot) */
       LEFT.forEach((sl, i) => { const [c, r] = at(i); slot(sl, x + 14 + c*GC, Math.round(by + 4 + r*SR)); }); RIGHT.forEach((sl, i) => { const [c, r] = at(i); slot(sl, x + w - 14 - 26 - c*GC, Math.round(by + 4 + r*SR), true); });
       // the hero, twice the size, on a patch of floor
       const fx = Math.round(x + w/2 - 26), fy = by + Math.max(4, Math.round((GR*SR - 96)/2)); g.fillStyle = '#2a2418'; g.fillRect(fx + 6, fy + 70, 40, 6);
-      g.save(); g.imageSmoothingEnabled = false; if (hurt) g.globalAlpha = .75;
+      g.save(); g.imageSmoothingEnabled = false; if (hurt || (hr && (hr.downed || hr.dead))) g.globalAlpha = .75;
       { const LY = heroLayers({cls: hh.cls, gear, name: n, sub: hh.sub}), still = figureStill(LY); if (still) g.drawImage(still, fx, fy, 52, 80);      // as the world draws them (view/rig.js figureStill: the sturdier proportions, iq-m5-137)
         else for (const L of LY){ const mm = META[L]; if (mm) g.drawImage(pageImg(mm), mm[0], mm[1], mm[2], mm[3], fx + (13 - mm[4])*2, fy + (34 - mm[5])*2, mm[2]*2, mm[3]*2); } } g.restore();      // by each layer's anchor (gloves and boots are cropped)
-      this.tipT(g, `GEAR ${gearPower(hh)}`, x + w/2, fy + 82, DIM, 'center', 'gearPower'); }});
+      this.tipT(g, `GEAR ${gearPower(hv)}`, x + w/2, fy + 82, DIM, 'center', 'gearPower'); }});
     // the hero's numbers at their own level: health, damage per blow, armour, and a healer's prayer
-    { const S0 = heroSheetStats(Object.assign({}, hh, {gear})), cells = [['HEALTH', String(S0.hp), 'health'], ['DAMAGE', `${S0.dmg} a blow`, 'damage'], ['ARMOUR', `${S0.armour}%`, 'armour']].concat(S0.heal ? [['HEALS', `${S0.heal} a prayer`, 'heals']] : []);
+    { let cells; if (hr){ const c = CLASSES[hh.cls], st = hr.st || {}, F = (hr.mult || 1)*(hr.lvF || 1)*ns, learned = (hr.acumen || 0) - (hr.baseAcumen || hr.acumen || 0);      /* (in a contract: by the party's own numbers at the contract's scale, as the fight reckons them) */
+        cells = [['DAMAGE', `${Math.round((c.dmg[0] + c.dmg[1])/2*F*paceOf(gear)*(1 + (st.dmg || 0)))} a blow`, 'damage'], ['ARMOUR', `${Math.round(Math.min(.6, c.armour + (st.armour || 0))*100)}%`, 'armour']]
+          .concat(c.heal ? [['HEALS', `${Math.round((c.heal[0] + c.heal[1])/2*(.55 + .45*(hr.mult || 1))*(hr.lvF || 1)*(1 + (st.heal || 0))*ns)} a prayer`, 'heals']] : [])
+          .concat(hr.acumen != null ? [['ACUMEN', hr.acumen.toFixed(2) + (learned > .004 ? ` +${learned.toFixed(2)}` : ''), 'acumen']] : []); }
+      else { const S0 = heroSheetStats(Object.assign({}, hh, {gear})); cells = [['HEALTH', String(S0.hp), 'health'], ['DAMAGE', `${S0.dmg} a blow`, 'damage'], ['ARMOUR', `${S0.armour}%`, 'armour']].concat(S0.heal ? [['HEALS', `${S0.heal} a prayer`, 'heals']] : []); }
       const per = cells.length, CWn = (w - 20)/per;      /* (the numbers in the same grid as the stats, never a word wrapped on its own, iq-m5-334h) */
       B.push({h: 24, draw: by => cells.forEach(([a, v, k], i) => { const cx = x + 10 + i*CWn; g.fillStyle = '#16131e'; g.fillRect(cx, by, CWn - 3, 20);
         T(g, a, cx + 3, by + 2, FAINT); T(g, fit(v, CWn - 8), cx + 3, by + 11, CREAM); this.tipHit(cx, by - 1, CWn - 3, 22, k); })}); }
@@ -1479,8 +1507,13 @@ export class Hud {
     const FL = m._fit || 0, fitO = {rest: FL >= 2 && !m.allSkills, carried: FL >= 3};      /* (13 Nov: held to one page, the pack, then the skills still to come, then the carried skills drawn smaller) */
     if (inCo) packStrip(this, g, x, w, B, FL >= 1 ? 1 : 0, {brief: true});      // what the Company carries, tap one for what it is (iq-m5-067, view/packstrip.js)
     // skills: the four carried first, each with its icon, name and rank; then the rest as tiles (iq-m5-071)
-    B.push(...this.skillBlocks(g, hh, x, w, m, null, fitO));
-    { const bonds = Object.entries(G.bonds || {}).filter(([k]) => k.split('|').includes(n) && G.heroes[k.split('|').find(z => z !== n)]).sort((a, b) => b[1] - a[1]).slice(0, 4), sw = textWidth('SEE ALL') + 12;      // a tap: THE GUILD'S BONDS filtered to this hero (iq-m5-292)
+    // the calling's instincts (iq-m5-289): with how long each has left in a contract; the same few words on HEROES
+    { const IN = INSTINCTS[hh.cls] || []; if (IN.length){ B.push({h: 12, draw: by => this.tipT(g, 'INSTINCTS', x + 10, by + 1, FAINT, 'left', 'instincts')});
+      for (const [name, key, , desc] of IN){ const left = hr ? Math.max(0, hr[key] || 0) : 0, rt = hr ? (left > 0 ? `${Math.ceil(left)}s` : 'READY') : '', L = wrap(`${name}: ${desc}`, w - 24 - (rt ? textWidth('READY') + 8 : 0));
+        B.push({h: L.length*10 + 3, draw: by => { L.forEach((l, i) => { if (i) T(g, l, x + 10, by + i*10, FAINT); else { const nw = T(g, name + ':', x + 10, by, CREAM); T(g, l.slice(name.length + 1), x + 10 + nw, by, FAINT); } });
+          if (rt) T(g, rt, x + w - 10, by, left > 0 ? DIM : GREEN, 'right'); this.tipHit(x + 8, by - 2, w - 16, L.length*10 + 2, 'instincts'); }}); } } }
+    B.push(...this.skillBlocks(g, hr ? Object.assign({name: n}, hv) : hh, x, w, m, hr ? (hr.skills || []) : null, fitO));
+    { const bonds = Object.entries(hr ? Object.assign({}, G.bonds, run.bonds) : G.bonds || {}).filter(([k]) => k.split('|').includes(n) && G.heroes[k.split('|').find(z => z !== n)]).sort((a, b) => b[1] - a[1]).slice(0, 4), sw = textWidth('SEE ALL') + 12;      // a tap: THE GUILD'S BONDS filtered to this hero (iq-m5-292)
       const L = wrap(bonds.length ? `Close to: ${bonds.map(([k, v]) => `${k.split('|').find(z => z !== n)} (${bondWord(v).toLowerCase()})`).join(', ')}.` : 'Neutral with everyone so far.', w - 34 - sw - textWidth('BONDS') - 6);
       B.push({h: Math.max(24, L.length*10 + 6), draw: by => { const lw = this.tipT(g, 'BONDS', x + 10, by + 2, DIM, 'left', 'bonds'); L.forEach((l, i) => T(g, l, x + 16 + lw, by + 2 + i*10, FAINT)); this.tipHit(x + 14 + lw, by, w - 34 - sw - lw, L.length*10 + 2, 'bonds');
         chip(this, g, x + w - 10 - sw, by + 2, 'SEE ALL', () => this.open({k: 'bonds', hero: n, prev: m})); this.withTip('bondsFilter'); this.tallLast(); }}); }      /* (a thumb's tap, iq-m5-290: 38 CSS px) */
@@ -1506,7 +1539,7 @@ export class Hud {
       const TT = (m._tap || {}).gh || [], tot = B.reduce((a, b, i) => a + Math.max(b.h, TT[i] || 0), 0), room = (this.sheetFull || 1e9) - 20;      /* (as pagedBlocks counts it: rows grown to a thumb) */
       if (tot > room && (m._fit || 0) < 3) m._fit = (m._fit || 0) + 1; }
     this.pagedBlocks(g, 'gh', B, x, y + 12, w, y + h - 8);      // jobs are changed on the Heroes list, not here
-    if (m.pop) this.heroPop(g, m, hh, n, x, y, w, h);
+    if (m.pop) this.heroPop(g, m, m.pop.k === 'slot' ? hv : hh, n, x, y, w, h);      /* (a piece's card reads what they wear now; anything that changes them goes to the guild's record) */
     this.hits.push({x, y, w, h, fn: () => {}});
   }
   /* a hero's skills as blocks, for the hero page and the guild's page alike (iq-m5-071, the user, 2 Nov: "skills dont
@@ -1869,7 +1902,9 @@ export class Hud {
     // (the X in a sheet's corner is gone, iq-m5-162: the bar at the foot is the one way out; sheets still call this)
     const closeBtn = () => {};
     const para = (text, px, py, pw, col) => { const lines = wrap(text, pw); lines.forEach((l, i) => T(g, l, px, py + i*10, col || DIM)); return py + lines.length*10; };
-    if (m.k === 'hero'){
+    const barHero = m.k === 'hero' && run && (run.heroes || []).find(q => q.id === m.id && q.ally == null), barG = barHero && this.guild && (this.guild.heroes || {})[barHero.name];
+    if (barG){ this.gheroSheet(g, x, y, w, h, closeBtn, para, run, barHero.name);      // the party bar's hero: the one hero page, read from the party (iq-m5-405)
+    } else if (m.k === 'hero'){      // (a hero with no page of the guild's, as before)
       const heroes = run.allies ? run.heroes.filter(q => q.ally == null) : run.heroes, idx = Math.max(0, heroes.findIndex(q => q.id === m.id)), hr = heroes[idx], c = CLASSES[hr.cls];      /* (the Company's own pages only, iq-m5-330b) */
       panel(g, x, y, w, h, hr.name.toUpperCase());
       closeBtn();
@@ -1986,13 +2021,7 @@ export class Hud {
       for (const [nm, desc, sure] of info){ const seen = sure || known || this.seen.has(nm);      // (a master's way is listed only once seen: sure)
         T(g, seen ? nm : '???', x + 10, ly, seen ? CREAM : FAINT); ly = para(seen ? desc : 'Not seen yet.', x + 10, ly + 10, w - 20, seen ? DIM : FAINT) + 6; }
       this.hits.push({x, y, w, h, fn: () => {}});
-    } else if (m.k === 'log'){
-      panel(g, x, y, w, h, 'CHRONICLE'); closeBtn();
-      const rows = []; for (const l of run.log){ const col = l.kind === 'bad' ? '#ff9a8a' : l.kind === 'gold' ? GOLD : l.kind === 'power' ? '#f3a85a' : l.kind === 'warn' ? '#ffb070' : l.kind === 'talk' ? FAINT : '#cfc6e4';
-        for (const ln of wrap(l.text, w - 20)) rows.push([ln, col]); }
-      const fit = Math.floor((h - 26) / 10), show = rows.slice(-fit);
-      show.forEach(([ln, col], i) => T(g, ln, x + 10, y + 14 + i*10, col));
-      this.hits.push({x, y, w, h, fn: () => {}});
+    } else if (m.k === 'log'){ chronSheet(this, g, x, y, w, h, run);      // THE CHRONICLE in tabs, by floor, repeats folded (iq-m5-405, view/chronsheet.js)
     } else if (m.k === 'map'){
       const mh = Math.min(h, 260); panel(g, x, y, w, mh, 'MAP'); closeBtn();
       this.minimap(g, run, x + w/2, y + 14, w - 20, mh - 50);
@@ -2001,7 +2030,7 @@ export class Hud {
     } else if (m.k === 'place'){ this.placeSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'site'){ this.siteSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'company'){ this.companySheet(g, x, y, w, h, closeBtn, para);
-    } else if (m.k === 'ghero'){ this.gheroSheet(g, x, y, w, h, closeBtn, para);
+    } else if (m.k === 'ghero'){ this.gheroSheet(g, x, y, w, h, closeBtn, para, run);
     } else if (m.k === 'curios'){ cabinetSheet(this, g, x, y, w, h, closeBtn);
     } else if (m.k === 'collections'){ collectionsSheet(this, g, x, y, w, h, closeBtn);      // the five books (view/collectsheet.js, iq-m5-191)
     } else if (m.k === 'deeds'){ deedsSheet(this, g, x, y, w, h, closeBtn);
