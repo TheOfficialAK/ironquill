@@ -14,7 +14,11 @@
    when it stops, the picture is kept from the next frame. A view-only change: what is shown is unchanged. */
 export const STILL = globalThis.__IQ_STILLFRAME = {      /* (its own name: __IQ_STILL is the start page's list of baked layers for tools/startstill.cjs, and the start page pushed onto this, iq-m5-401) */
   on: true, frame: 0, rec: null, maxDirty: .45, tile: 16,
-  n: {frames: 0, direct: 0, full: 0, part: 0, ops: 0, replayed: 0, dirty: 0, snaps: 0, bad: 0}};
+  /* a busy scene (a town's square on a market day, a crowd at a happening): when that many frames in a row changed too much
+     to patch (each one recorded, then laid whole, costs more than drawing as before), the view draws as before for so many
+     frames, then tries keeping the picture again (iq-m5-403, the towns: draw the still parts once) */
+  busy: {after: 3, rest: 45},
+  n: {frames: 0, direct: 0, full: 0, part: 0, ops: 0, replayed: 0, dirty: 0, snaps: 0, bad: 0, rest: 0}};
 
 const IDS = new WeakMap(); let NEXT_ID = 1;
 const idOf = o => { let v = IDS.get(o); if (!v){ v = NEXT_ID++; IDS.set(o, v); } return v; };
@@ -158,13 +162,21 @@ function layOne(X, op, A){ const st = op.st; applySt(X, st, A);
     case 'stroke2': setT(X, st.t, A); X.stroke(op.p2); break;
     case 'putImageData': X.putImageData(op.im, ...op.a); break; } }
 
+/* tools (tools/townstill.cjs): lay every entry of the frame on a scratch picture and count the pixels that differ from
+   the patched one; STILL.n.checked frames compared, STILL.n.off pixels that differed (none, when the patch is right) */
+function verify(cv, ops, W, H){ const S = mk(W, H), X = S && S.getContext('2d'); if (!X) return; const A = {}; for (const o of ops) lay(X, o, A);
+  const a = X.getImageData(0, 0, W, H).data, b = cv.getContext('2d').getImageData(0, 0, W, H).data; let off = 0;
+  for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) + Math.abs(a[i + 3] - b[i + 3]) > 8) off++;
+  STILL.n.checked = (STILL.n.checked || 0) + 1; STILL.n.off = (STILL.n.off || 0) + off; }
+
 /* the frame: begin (a recorder, or null to draw as before), end (the kept picture brought up to date and laid on the screen) */
 export function stillBegin(V, g, stamp){
   STILL.frame++; STILL.n.frames++;
-  const K = V._still || (V._still = {stamp: null, cv: null, ops: null, A: null});
+  const K = V._still || (V._still = {stamp: null, cv: null, ops: null, A: null, fulls: 0, rest: 0});
   const same = K.stamp && stamp.length === K.stamp.length && stamp.every((v, i) => v === K.stamp[i]);
   K.stamp = stamp;
-  if (!STILL.on || !same || !g || !g.canvas){ K.ops = null; STILL.n.direct++; STILL.rec = null; return null; }      // (the camera moved: drawn as before, the picture kept from the next frame)
+  if (K.rest > 0 && same){ K.rest--; K.ops = null; STILL.n.direct++; STILL.n.rest++; STILL.rec = null; return null; }      // (a busy scene resting: drawn as before)
+  if (!STILL.on || !same || !g || !g.canvas){ K.ops = null; K.fulls = 0; K.rest = 0; STILL.n.direct++; STILL.rec = null; return null; }      // (the camera moved: drawn as before, the picture kept from the next frame)
   const R = new Recorder(g); STILL.rec = R; return R; }
 export function stillEnd(V, R, g){
   STILL.rec = null; const K = V._still, W = g.canvas.width, H = g.canvas.height, ops = R.ops; STILL.n.ops += ops.length;
@@ -173,7 +185,7 @@ export function stillEnd(V, R, g){
   for (let i = 0; i < ops.length; i++){ const o = ops[i], p = i ? ops[i - 1] : null; o.h = o.c1 + ':' + o.c2 + (p ? ':' + p.c1 : ''); }
   if (!K.cv || K.cv.width !== W || K.cv.height !== H){ K.cv = mk(W, H); K.ops = null; }
   const X = K.cv && K.cv.getContext('2d'); if (!X){ for (const o of ops){ const A = {}; lay(g, o, A); } return; }
-  let full = !K.ops || R.bad > 0, TS = STILL.tile, tw = Math.ceil(W/TS), th = Math.ceil(H/TS), mark = null, nd = 0;
+  const first = !K.ops; let full = first || R.bad > 0, TS = STILL.tile, tw = Math.ceil(W/TS), th = Math.ceil(H/TS), mark = null, nd = 0;
   if (R.bad) STILL.n.bad++;
   if (!full){ const old = new Map(); for (const o of K.ops){ const L = old.get(o.h); if (L) L.push(o); else old.set(o.h, [o]); }
     mark = new Uint8Array(tw*th); const dirty = b => { const x0 = Math.max(0, Math.floor(b[0]/TS)), y0 = Math.max(0, Math.floor(b[1]/TS)), x1 = Math.min(tw - 1, Math.floor(b[2]/TS)), y1 = Math.min(th - 1, Math.floor(b[3]/TS));
@@ -192,7 +204,9 @@ export function stillEnd(V, R, g){
     X.save(); X.setTransform(1, 0, 0, 1, 0, 0); X.beginPath();
     for (let y = 0; y < th; y++){ let x = 0; while (x < tw){ if (!mark[y*tw + x]){ x++; continue; } const s = x; while (x < tw && mark[y*tw + x]) x++; X.rect(s*TS, y*TS, (x - s)*TS, TS); } }
     X.clip(); X.clearRect(0, 0, W, H); let n = 0; for (const o of ops) if (hit(o.bb)){ lay(X, o, A); n++; } X.restore(); STILL.n.replayed += n; }
+  if (STILL.verify && !full && nd) verify(K.cv, ops, W, H);      // (tools: the patched picture against the frame laid whole)
   K.ops = ops;
+  if (full && !first){ if (++K.fulls >= STILL.busy.after){ K.fulls = 0; K.rest = STILL.busy.rest; } } else K.fulls = 0;      // (too busy to patch: rest)
   // the kept picture on the screen, in plain settings; then the screen given the settings the scene had reached
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.filter = 'none'; g.shadowColor = 'rgba(0, 0, 0, 0)'; g.shadowBlur = 0; g.drawImage(K.cv, 0, 0); g.restore();
   const B = {}; for (const s of R.stack){ applySt(g, s, B); setT(g, s.t, B); if (s.clips) for (const c of s.clips){ if (c.p2) g.clip(c.p2, c.rule); else { g.beginPath(); for (const [k, a, t] of c.path){ g.setTransform(...t); g[k](...a); } g.clip(c.rule); } } g.save(); B.t = null; }

@@ -86,6 +86,10 @@ export const roundOf = P => !P || P.dyn ? null : P.kind === 'capital' ? ROUND.ca
    quarters, plots and yards the room they had) */
 /* a place grown past its kind's size (iq-m5-076b, the World Builder's standing rule: when buildings grow the place grows,
    so no place loses a work it was offered: Fenwick lost its gatehouse and craft hall to 076's roomier inn) */
+/* the still frame in the towns (iq-m5-403; the user, 12 Dec: "prevent redrawing fixed assets"): while the camera stands,
+   the streets, the buildings and the stalls are painted once and only what moves is painted again (view/stillframe.js);
+   a square too busy to patch draws as before for a while (STILL.busy). Off: every frame drawn whole, as before */
+export const TOWN_STILL = {on: false};      /* (iq-m5-403) measured on a phone-speed probe: a busy town gains nothing from the still frame (people move everywhere) and the far zoom lost; the ground stays baked once in chunks */
 export const PLACE_SIZE = {fenwick: 88, town: 130, ashby: 93, gullhaven: 86, hrimgard: 148, coldwater: 85, saltmere: 232, unfoot: 60};      // (iq-m5-115: Greywater, Ashby, Gullhaven and Hrimgard grown round their bigger gathering places, so every work they were offered still fits; iq-m5-143: Coldwater, Fenwick and Saltmere a little more round their bigger shops, so every work and district building keeps to the core; Fenwick laid out afresh at 84, the size at which its bigger inn leaves every work room: tools/police/world.mjs keep76b, growth)      // (84 to 88, iq-m5-086: room round its shrine and its own buildings, and every work kept)
 const SIZE = {capital: 352, port: 228, mining: 212, hold: 140, stilt: 110, town: 122, village: 78, camp: 48, fair: 48};
 /* the great cities (the user, 30 Oct: "the capital or larger cities can be larger than you'd think ... being expansive is
@@ -120,6 +124,8 @@ export const townRiver = P => !P || P.dyn ? null : TOWN_RIVER[P.id] || (metroOf(
    12, 31 Oct: "double all the walking paths, they are still cramped"): a capital's avenues twelve cells across, a town's
    main street eight, every side street six and every lane four, so carts pass with room to spare and people walk
    beside them, never squeezed */
+/* the main streets wander between the square and their gates (iq-m5-403); off: laid out straight, as before */
+export const STREET_BEND = {on: true, hold: 14, keep: .9};
 export const STREETW = {capital: [12, 6, 4], port: [10, 6, 4], mining: [10, 6, 4], town: [8, 6, 4], hold: [8, 6, 4], stilt: [6, 5, 4], village: [6, 5, 4], camp: [5, 5, 4], fair: [5, 5, 4]};
 /* the open places laid out by hand ('open'), the castle ('keep'); everything else is a building on a plot */
 const NEED = {market: 'open', arena: 'open', docks: 'open', mine: 'open', board: 'open', stage: 'open', castle: 'keep', fishmarket: 'open', gardens: 'open', cemetery: 'open'};
@@ -279,7 +285,12 @@ function liveryApart(q, i, A){ const key = c => c.join('|'), n = A.slice(0, i).f
 const UNEND_RIVALS = 14;      // (sim/unending.js UNEND.rivals: the guilds that may climb)
 /* each guild's pavilion by its ways (sim/rivalhall.js WAYS; view/propart.js): a raiders' longtent, a merchants' marquee, a builders' lodge-tent, the glory-seekers' great round pavilion */
 const FOOT_TENTS = {raider: 'raidtent', trader: 'tradetent', builder: 'buildtent', glory: 'pavilion'};
-export function* buildCitySteps(placeId, works){
+/* (iq-m5-403) a town with wandering main streets is laid out twice, wandering and straight, and keeps the wandering one
+   unless it lost a service or more than STREET_BEND.keep of its homes (short frontage between the jogs) */
+const homeCells = L => L.bld.reduce((a, b) => a + (b.svc === 'home' ? b.w*b.h : 0), 0);
+export function* buildCitySteps(placeId, works){ const A = yield* cityOnce(placeId, works, STREET_BEND.on); if (!A.bendMiss && !A.bent) return A;
+  const B = yield* cityOnce(placeId, works, false); return !A.bendMiss && homeCells(A) >= homeCells(B)*STREET_BEND.keep ? A : B; }
+function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
   const P = placeById(placeId) || HIDDEN_PLACES.find(q => q.id === placeId) || NORTH_PLACES.find(q => q.id === placeId) || placeById('town'), kind = P.kind,      /* (a place kept back until reached, iq-m5-187: laid out the same for the tools and the realm map) */ BIG = metroOf(P), N = PLACE_SIZE[P.id] || SIZE[kind] || 60, r = rng(hashSeed('city', P.id)), wkey = worksKey(works || []);
   let W = N, H = N;      // (let: the place may grow a quarter at an edge, growTown below)
   /* the town's prosperity step (iq-m5-341, sim/prosperity.js, src/world/works.js worksOf 'prosper'): more stalls on its
@@ -402,6 +413,7 @@ export function* buildCitySteps(placeId, works){
   const FOOT_TENT = {inn: [12, 7], temple: [10, 6], smithy: [7, 6]};      /* (the Foot's big tents: the guild's pavilion with a row of beds each side, R10) */
   let campFoot = null; const footPlots = [];      /* the Foot's guild plots: who, where, and the ground their people keep to (the art pass of 11 Dec) */
   if (camp) campLayout(); else yield* townLayout();
+  if (bendMiss) return {bendMiss: true};
   yield 'layout';
 
   // ---------------- furnish every building for what it is
@@ -934,7 +946,7 @@ export function* buildCitySteps(placeId, works){
   // what grew, for the realm map (src/world/grow.js) and the policing
   const grow = growth && {side: growth.side, D: growth.D, razed: growth.razed, homes: growth.homes, rehoused: growth.rehoused, out: growth.out, lost: growth.lost, reason: growth.reason, why: growth.why || null, rect: growth.rect, q: growth.q, main: growth.main, lanes: growth.lanes, N};
   if (!P.dyn) noteGrowth(P.id, wkey, grow || null);
-  return {grow, plan: metro, d, rooms, bld, objs, yards: yardsAll, cleared: PL.cleared, streets, street, wide, gate, square: market ? [market.x + market.w/2, market.y + market.h/2] : [W/2, H/2], explored: new Uint8Array(W*H), visible: new Uint8Array(W*H).fill(1), place: P, bridges: bridgesL, river,
+  return {bent, grow, plan: metro, d, rooms, bld, objs, yards: yardsAll, cleared: PL.cleared, streets, street, wide, gate, square: market ? [market.x + market.w/2, market.y + market.h/2] : [W/2, H/2], explored: new Uint8Array(W*H), visible: new Uint8Array(W*H).fill(1), place: P, bridges: bridgesL, river,
     kind, market, round: roundInfo, horses, districts, walled: walled_, works: workSites, lamps: props.filter(p => p.street).concat(d.olights.filter(q => q.street)), snowy, fen, inner: [x0, camp ? 2 : y0, x1, y1], r3,
     footPlots: footPlots.map(q => { const cells = []; for (let y = q.y - 1; y <= q.y + q.h; y++) for (let x = q.x - 1; x <= q.x + q.w; x++){ const i = at(x, y); if (i >= 0 && tiles[i] === T.FLOOR && !block[i]) cells.push([x + .5, y + .5]); } return {...q, cells}; }),
     outskirts: outskirtsL, coops: objs.filter(o => o.type === 'coop').map(o => [o.x + .5, o.y + .5]), kennels: objs.filter(o => o.type === 'kennel').map(o => [o.x + .5, o.y + 1.2])};
@@ -1000,11 +1012,30 @@ export function* buildCitySteps(placeId, works){
     if (!village){ fill(market, sqFloor, true); mark(market.x, market.y, market.w, market.h, 1); for (let y = market.y; y < market.y + market.h; y++) for (let x = market.x; x < market.x + market.w; x++) street[at(x, y)] = 4; }
     // the road in from the south, through the south gate up to the square; the others from the west, east and north
     const sEnd = kind === 'town' ? H : H;
-    carve(sx, sqy + sqh, MW, sEnd - (sqy + sqh), 3);
-    carve(0, wy, sqx, MW, 3); carve(sqx + sqw, ey, (kind === 'port' ? shore : W) - (sqx + sqw), MW, 3);
+    /* the main streets wander (iq-m5-403; the user, 11 Dec: "there should never be any environmental asset that is straight
+       cut"): each drifts a few cells to one side and back between the square and its gate, never more than a cell a row,
+       so it reads as a street that grew; straight only where it must be, at the square's mouth, through its gate (and on
+       out along the road) and where it crosses the town's river on a bridge. Not in the great cities (their inner gates and
+       avenues stand on the line), the stilt villages' boardwalks or a round market's radii. By hashes, so the rest of
+       the town lays out as before */
+    const BENDS = {hold: STREET_BEND.hold, on: bendOn && !BIG && !stilt && !RM && kind !== 'camp' && kind !== 'fair'}; bent = BENDS.on;
+    const bendRun = (len, key, zeros) => { const off = new Int8Array(Math.max(0, len)); if (!BENDS.on || len < 18) return off;
+      const h = hashSeed('bend', P.id, key), A = 2 + (h % 2), per = 30 + (h >>> 3) % 20, ph = ((h >>> 7) % 628)/100, Z = [0, len - 1].concat(zeros || []);
+      let prev = 0, held = BENDS.hold; for (let t = 0; t < len; t++, held++){ const dz = Math.min(...Z.map(z => Math.abs(t - z))), env = Math.max(0, Math.min(1, (dz - 4)/8));
+        let o = Math.round(A*env*Math.sin(t*2*Math.PI/per + ph)); o = Math.max(prev - 1, Math.min(prev + 1, o)); if (o !== prev && (held < BENDS.hold && env > 0)) o = prev; if (o !== prev) held = 0; off[t] = prev = o; }      /* (each jog held a stretch: the frontage keeps runs long enough for the big plots, an inn's or a hall's) */
+      for (let t = len - 1, nxt = 0; t >= 0; t--){ if (Math.abs(off[t] - nxt) > 1) off[t] = nxt + Math.sign(off[t] - nxt); nxt = off[t]; }      /* (and back to the line by the end, a cell a row) */
+      return off; };
+    const runDown = (x, ya, yb, key, zeros, edge) => { const off = bendRun(yb - ya, key, zeros); let pv = 0;      /* (a street down the map, rows ya..yb; edge: the gate row past which it runs straight) */
+      for (let y = ya; y < yb; y++){ const o = edge != null && y >= edge ? 0 : off[y - ya], lo = Math.min(o, pv); carve(x + lo, y, MW + Math.abs(o - pv), 1, 3); pv = o; } };
+    const runAcross = (y, xa, xb, key, zeros, edge, back) => { const off = bendRun(xb - xa, key, zeros); let pv = 0;
+      for (let x = xa; x < xb; x++){ const o = edge != null && (back ? x <= edge : x >= edge) ? 0 : off[back ? xb - 1 - x : x - xa], lo = Math.min(o, pv); carve(x, y + lo, 1, MW + Math.abs(o - pv), 3); pv = o; } };
+    const gateS = walled ? oy1 - 1 : y1, gateN = walled ? oy0 + 1 : y0, gateW = walled ? ox0 + 1 : x0, gateE = walled ? ox1 - 1 : x1;
+    runDown(sx, sqy + sqh, sEnd, 's', [gateS - (sqy + sqh)], gateS);
+    runAcross(wy, 0, sqx, 'w', [sqx - 1 - gateW], gateW, true);
+    runAcross(ey, sqx + sqw, kind === 'port' ? shore : W, 'e', [gateE - (sqx + sqw)].concat(TX ? [riverX(ey) - (sqx + sqw), riverX(ey) + TX.w - (sqx + sqw)] : []), kind === 'port' ? null : gateE);
     if (hasCastle) carve(nx, cy0 + castleH, MW, sqy - (cy0 + castleH), 3);
     else if (cliff) carve(nx, cy0, MW, sqy - cy0, 3);
-    else carve(nx, 0, MW, sqy, 3);
+    else { const off = bendRun(sqy, 'n', [gateN]); let pv = 0; for (let y = sqy - 1; y >= 0; y--){ const o = y <= gateN ? 0 : off[sqy - 1 - y], lo = Math.min(o, pv); carve(nx + lo, y, MW + Math.abs(o - pv), 1, 3); pv = o; } }
     // the round market's ground: flags in rings over the disc (its kerb at the rim, view/ground.js), cobbles round it
     // to the frontage; and the frontage itself on an octagon: a house across each corner, standing well back from the
     // rim, with a lane round its back that opens onto the plaza at both ends (never wall to wall with the houses on the
@@ -1562,6 +1593,9 @@ export function* buildCitySteps(placeId, works){
       if (best && s === 'tiltyard'){ lists(best.R, plotRect(best.R, best.p, f, d)); continue; }      // the King's tiltyard is open ground (round 6)
       if (best){ const B = place(best.R, best.p, f, d, s, zoneAt(best.R.x, best.R.y), s === 'stables' || s === 'spa' ? 4 : s === 'inn' || s === 'smithy' || s === 'bakery' ? 3 : 2);
         if (B && best.need){ const Rt = plotRect(best.R, best.p, f, d); for (const G of (best.need > 1 ? [side(best.R, Rt, best.need)] : []).concat([{x: Rt.x - 1, y: Rt.y - 1, w: Rt.w + 2, h: Rt.h + 2}])) for (let y = G.y; y < G.y + G.h; y++) for (let x = G.x; x < G.x + G.w; x++){ const i = at(x, y); if (i >= 0 && ZN[i] === 0) ZN[i] = 3; } B.roomy = true; } } }      // (its green kept, and a pace all round it: no house on it or against it)
+    /* (a wandering main street can leave no frontage long enough for one of the town's big buildings: then the town is laid
+       out again with its streets straight, as before iq-m5-403, never a service lost) */
+    if (BENDS.on){ const has0 = new Set(bld.map(b => b.svc)); if (queue.some(s => s !== 'tiltyard' && !has0.has(s))){ bendMiss = true; return; } }
     /* the King's tiltyard in the open air (round 6, the user: "the King's Tiltyard open-air with stands"): sanded lists
        inside a painted paling, the tilt barrier down the middle along the street, the stands for the crowd along the far
        side facing it, the knights' pavilions at either end with their racks, banner poles either side of the gate on the
@@ -3382,7 +3416,7 @@ export class CityMap {
       const lift = b && b.painted ? Math.round(b.spec.hz*.9 + 14) : 0, sx = (x - y)*16, sy = (x + y)*8 - lift;
       if (placed.some(([px, py]) => Math.abs(px - sx) < 96 && Math.abs(py - sy) < 22)) continue;        // labels that would sit on each other: the first wins
       placed.push([sx, sy]); tags.push({id: rm.id, name: rm.name, tier: -1, x, y, lift, service: rm.service}); }
-    return {d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: [], drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, cam: this.cam, tags, town: true, follow: this.followId, place: this.place, raided: raidedNow(g, this.place), burnAge: this.burnAge, burning, buildings, stage: SV.stage, stageGround: this.lapGround(SV.ground), stageLights: SV.lights};
+    return {d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: [], drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, still: TOWN_STILL.on, cam: this.cam, tags, town: true, follow: this.followId, place: this.place, raided: raidedNow(g, this.place), burnAge: this.burnAge, burning, buildings, stage: SV.stage, stageGround: this.lapGround(SV.ground), stageLights: SV.lights};
   }
   /* the ground layer's own: a happening's (flood water, soot) and the water lapping at the built edges with the boats'
      lines (iq-m5-195, view/waterlap.js) */
