@@ -49,7 +49,7 @@ import { meetInit, meetFloor, meetTick, meetResult, meetFoe, meetEnd } from './m
 import { leaderOf, heroPlan, planTarget, holdTarget, guardTarget, tauntNow, foeTarget, foePlans, flankPoint as tacFlank, alliesOf, bindFoes, callKind, speaks, styleOf, CALLS, TAC, groundGoal, spotCtx, foeGround, passTarget, foeRole, weightRatio, skillOrder, skillGate, skillDone, masterCall, calledOf, guardOf, placeAdd, tacAudit, bigSkill, sharpOf, inLane as tacInLane } from './tactics.js';      // the fight plan for both sides (iq-m5-167, the battle AI's build 1)
 import { taleFoe, TALE } from './tales.js';      // rumours that are sometimes wrong (iq-m5-188)
 import { SETS, SET_POWERS } from './setdata.js';      // item sets (iq-m5-217)
-import { nightWant, nightBegin, nightStep, nightRouse, nightAfterFight, awakeAtStart, mouthsOf } from './dungeoncamp.js';
+import { nightWant, nightBegin, nightStep, nightRouse, nightAfterFight, awakeAtStart, mouthsOf, crossCells } from './dungeoncamp.js';
 import { mechDress, mechHold, mechStep, mechTaken, mechFall, mechResult, MECH, mechWard, GROUND, groundOf } from './bossmech.js';
 import { phaseDress, phaseTurn, phaseStep, phaseTaken, stanceOf } from './phases.js';      // boss phases that matter (R10c)
 import { phaseLine, PHASE_SHOUT } from './mechtalk.js';      // the new boss mechanics by grade (iq-m5-226)
@@ -1110,9 +1110,11 @@ function grandSay(run, h, sid){ if (!run.br || h.team !== 0) return; if (run.t -
 function mechQueue(run){ while (run.mq && run.mq.length && run.mq[0].t <= run.t){ const q = run.mq.shift(), h = run.heroes.find(x => x.id === q.id); if (!h || !h.alive || h.downed || h.asleep) continue; bubble(run, h, voiceLine(run, h, q.text), 1.8); } }
 /* the night camp's api (sim/dungeoncamp.js, iq-m5-130): the ladder's own, and a few more */
 const NA = new WeakMap();
+const NX = new WeakMap();
 function nApi(run){ let A = NA.get(run); if (A) return A;
   A = Object.create(lApi(run));
-  Object.assign(A, {isScout, say: (h, text) => { const t = freshLine(run, h, text); if (!t) return; const up = run.heroes.filter(q => !q.asleep && !q.downed).map(q => q.name), zz = run.heroes.filter(q => q.asleep).map(q => q.name);      /* (a word in the night: a voice's opener that speaks to someone, "Listen.", never put on a line said with everyone else asleep, iq-m5-331) */
+  Object.assign(A, {move: (h, x, y, near, k) => { const N = run.busy, X = N && N.kind === 'night' ? (NX.get(N) || (NX.set(N, crossCells(run)), NX.get(N))) : null;      /* (to the night's camp the long way round rather than back over a span, a chasm or a puzzle crossed: the shortest way went back over it, Mire Fane seed 7464 floor 4, iq-m5-405) */
+      return h.act && h.act.kind === 'search' && WALK_TUNE.stay ? false : moveToward(run, h, x, y, CLASSES[h.cls].speed*WALK*k, {near, avoid: X}); }, isScout, say: (h, text) => { const t = freshLine(run, h, text); if (!t) return; const up = run.heroes.filter(q => !q.asleep && !q.downed).map(q => q.name), zz = run.heroes.filter(q => q.asleep).map(q => q.name);      /* (a word in the night: a voice's opener that speaks to someone, "Listen.", never put on a line said with everyone else asleep, iq-m5-331) */
       const ok = !talkFault(t, h.name, up, zz) ? t : !talkFault(text, h.name, up, zz) ? text : null; if (ok) bubble(run, h, ok); }, flooded: () => floodedRooms(run), handLeft: () => { const L = leader(run); return !!L && (run.heroes.some(h => h.act && h.act.kind === 'search') || !!handGoal(run, L)); }, ctx: (tag, pri, secs) => ctx(run, tag, pri, secs),
     spot: (h, dc, bonus, words) => { const ok = check(run, h, 'spot', null, dc, Math.round(bonus)); for (let i = run.events.length - 1; i >= 0; i--) if (run.events[i].type === 'roll'){ run.events[i].word = ok ? words[0] : words[1]; break; } return ok; }});
   NA.set(run, A); return A; }
@@ -1527,7 +1529,8 @@ function moveToward(run, e, tx, ty, speed, opts){
   if (need){
     const knownTraps = run.d.traps.filter(t => t.seen), occ = e.occT > run.t ? occupied(run, e, tx, ty) : null;
     const tc = knownTraps.length ? (x, y) => knownTraps.some(t => Math.floor(t.x) === x && Math.floor(t.y) === y) ? 12 : 0 : null;
-    e.path = findPath(d, e.x, e.y, tx, ty, {gateOpen: run.gateOpen, foot: e.foot || 0, cost: tc && occ ? (x, y) => tc(x, y) + (occ.get(y*d.W + x) || 0) : tc || (occ ? (x, y) => occ.get(y*d.W + x) || 0 : null)});
+    const c0 = tc && occ ? (x, y) => tc(x, y) + (occ.get(y*d.W + x) || 0) : tc || (occ ? (x, y) => occ.get(y*d.W + x) || 0 : null), av = opts && opts.avoid;
+    e.path = findPath(d, e.x, e.y, tx, ty, {gateOpen: run.gateOpen, foot: e.foot || 0, cost: av ? (x, y) => (av[y*d.W + x] ? 30 : 0) + (c0 ? c0(x, y) : 0) : c0});      /* (opts.avoid: cells kept off where another way round serves, the night's camp's spans and puzzles) */
     e.pathT = .6 + run.r() * .3; e.pathGoal = [tx, ty];
   }
   if (e.foot && !e.path && Math.hypot(tx - e.x, ty - e.y) > 1.5){ e.still = 'too big for the way'; e.stillT = run.t; return false; }      /* (a big body never follows into a passage it cannot fit: it waits where it stands, M6.8) */
@@ -2808,7 +2811,7 @@ function foeAct(run, f){
   if (!f.aware && (f.kit || f.boss) && f.home && Math.hypot(f.x - f.home[0], f.y - f.home[1]) > 1){ moveToward(run, f, f.home[0], f.home[1], KF(f).speed*.8, {near: .5}); }
   if (f.dormant && !dormantStep(run, f, heroes)) return;      // a barrow-wight asleep in its alcove, a lurker still under the water (iq-m5-081)
   if (!f.aware){
-    if (f.room >= 0 && run.d.rooms[f.room].type === 'boss' && !run.arena) return;   // the arena sleeps until the party comes for it
+    if (f.room >= 0 && run.d.rooms[f.room].type === 'boss' && !run.arena && cellRoom(run, f.x, f.y) === f.room) return;   // the arena sleeps until the party comes for it (only while it is in it: a lair's foe drawn out into the passage and lost walks home, and notices the party there, never a statue in the way; Quietbells seed 3556, iq-m5-405)
     // noticed: in sight as far as the party itself sees them, or heard close by round a corner (the user's point 1, iq-m5-200:
     // a party saw a room of cultists standing about and walked past them, the foes' notice shorter than the party's light)
     const seeR = sightReach(run, f);
