@@ -51,6 +51,7 @@ import { KEEP_SLOTS } from './keepsakes.js';      /* the epics' keepsakes worn (
 const ELDER_KEY = {hornfather: 'ram', oldtusk: 'tusk', thunderelk: 'elk', skerry: 'serpent'};      /* the north's elder beasts' talk (R8) */
 import { stretchName, stretchById } from './roads.js';      // tales of the roads (iq-m5-265)
 import { isOpen as isOpenTale } from './roadtales.js';      /* a road tale told and not gone stale (iq-m5-270) */
+import { touchOf } from './touches.js';      // a room's own finishing touches, for the talk of one just up (the owner, 12 Dec)
 const roadShort = s => stretchName(s).replace(/^the road from .+ to /, 'the road to ');      // short enough for a bubble
 const WATER_IDS = ['pirates', 'overboard', 'fogbank', 'passenger', 'fishing', 'squall', 'stowaway', 'seabeast', 'harbourtoll', 'stranded'];      // (the water's own events, sim/events.js, iq-m5-256)
 
@@ -117,7 +118,7 @@ export const TOPICS = [
     house: L('doors|The tapers are cut for tonight.', 'lanes|Oil for the lane lamps, a barrel a week.', 'grand|Every lamp in the Quarter lit, and the gate fire too.', 'ruin|Mind the lantern by the founders\' corner, it swings.')},
   {id: 'beds', feat: ['iq-m5-169'], where: 'hall', w: 1,
     live: g => { const R = g.rooms || {}, lodge = LODGINGS.find(k => (R[k] || 0) > 0), beds = (BEDS.barracks[R.barracks || 0] || 0) + LODGINGS.reduce((a, k) => a + ((BEDS[k] || [])[R[k] || 0] || 0), 0), n = Object.keys(g.heroes || {}).length;
-      return beds ? {lodge: lodge ? ({bunkhouse: 'the bunkhouse', captains: 'Captains\' Row', longbarracks: 'the long barracks', keep: 'the keep'})[lodge] : 'the barracks', full: n >= beds} : null; },
+      return beds ? {lodge: lodge ? ({bunkhouse: 'the bunkhouse', dormer: 'the Dormer House', captains: 'Captains\' Row', longbarracks: 'the long barracks', keep: 'the keep'})[lodge] : 'the barracks', full: n >= beds} : null; },
     say: L('Every bunk in {lodge} is taken.', 'wry|More faces at breakfast than I can name.', 'Somebody new in the bunk by the door again.', '{lodge} still smells of fresh timber.',
       'Half the guild\'s at home on a retainer. Quiet lot.', 'We used to fit round one table. Look at us now.', 'Can\'t walk the lanes without meeting a stranger in our colours.',
       'tense|More mouths to feed. I hope the Steward\'s counting.'),
@@ -1759,7 +1760,7 @@ export function otherLine(g, kind, where, o, r, seen){ const R = r || Math.rando
    the Garrison Ward, the squads on its muster field, the Steward's party after a raid, the great guilds. g.hallNews is
    written by sim/hall.js finishProject (the room and tier just raised, read only by the talk) */
 const NEWS_DAYS = 4, roomWord = id => ({tavern: 'the tavern', infirmary: 'the infirmary', yard: 'the training yard', archive: 'the archive', forge: 'the forge', armoury: 'the armoury', chapel: 'the chapel', trophy: 'the trophy hall', barracks: 'the barracks',
-  bunkhouse: 'the Bunkhouse', captains: 'Captains\' Row', longbarracks: 'the Long Barracks', keep: 'the Garrison Keep'})[id] || null;
+  bunkhouse: 'the Bunkhouse', dormer: 'the Dormer House', captains: 'Captains\' Row', longbarracks: 'the Long Barracks', keep: 'the Garrison Keep'})[id] || null;
 const newsOf = (g, lodging) => { const N = g.hallNews; return N && !!N.lodging === lodging && day(g) - (N.day || 0) <= NEWS_DAYS && roomWord(N.room) ? {room: roomWord(N.room)} : null; };
 TOPICS.push(
   {id: 'tier_up', feat: ['iq-m5-218'], where: 'hall', w: 1.4, live: g => newsOf(g, false),
@@ -1771,7 +1772,7 @@ TOPICS.push(
   {id: 'hall_proud', feat: ['iq-m5-218'], where: 'hall', w: .4, live: g => hallCondition(g) >= 5 ? {} : null,
     say: L('The great hall has never looked better. Not even in the old days, I\'d wager.', 'Strangers stop at the gate just to stare at the hall now.', 'awed|I remember the founders\' fire in that one corner. Now look at it.'),
     ex: L(['Ever think the hall would look like this?', 'Not when we were sleeping under its one good wall.'], ['Who polished the great hall\'s floor?', 'The novices. All week. Don\'t walk on it in those boots.'])},
-  {id: 'lodging_up', feat: ['iq-m5-218'], where: 'hall', w: 1.3, live: g => newsOf(g, true),
+  {id: 'lodging_up', feat: ['iq-m5-218'], where: 'hall', w: 1.3, live: g => (g.hallNews || {}).room === 'dormer' ? null : newsOf(g, true),      // (the Dormer House stands in the estate, not out in the ward these lines speak of, 12 Dec)
     say: L('There are beds going into {room}. Proper beds, with straw that doesn\'t bite.', 'Seen {room}? We\'ll need more names to fill it.', 'The masons finished {room}. It smells of lime and new timber.',
       'I could get used to the walk out to the ward. Quieter out there.', 'wry|Somebody\'s already carved their name into a bunk in {room}.', 'It was a sheep field last spring, where {room} stands now.'),
     ex: L(['More beds in {room}. More faces at the mess.', 'And more boots to trip over.'], ['Are you moving out to {room}?', 'If I get a bunk by the window, aye.']),
@@ -1996,7 +1997,7 @@ TOPICS.push(
     ex: L(['How many are coming?', 'Parties of them. More than we\'ve ever seen at the gate.'], ['Will the squads get back?', 'The ones near enough. Osric\'s sent riders.'], ['Can we hold that many?', 'We hold the gate. Nobody dies for a vault.'])});
 
 export const SAMPLES = {
-  town_prosper: [{k: 'up', place: 'Saltmere'}, {k: 'rich', place: 'Saltmere'}, {k: 'new', place: 'Saltmere'}], work_beacon: [{place: 'Coldwater'}], work_priest: [{place: 'Fenwick'}], hall_finish: [{k: 'arras'}, {k: 'rose'}, {k: 'door'}],      // (iq-m5-341)
+  town_prosper: [{k: 'up', place: 'Saltmere'}, {k: 'rich', place: 'Saltmere'}, {k: 'new', place: 'Saltmere'}], work_beacon: [{place: 'Coldwater'}], work_priest: [{place: 'Fenwick'}], hall_finish: [{k: 'rest', thing: 'feather mattresses', room: 'barracks'}, {k: 'work', thing: 'great bellows', room: 'forge'}, {k: 'show', thing: 'watch bell', room: 'trophy hall'}],      // (iq-m5-341)
   ally_guest: [{}], ally_drill: [{}], ally_camp: [{}], ally_ball: [{}], tourney_soon: [{}], tourney_after: [{k: 'champ'}, {k: 'fair'}, {k: 'out'}], raid_force: [{}],      // (iq-m5-344)
   tourney_watch: ['on', 'onhere', 'won', 'wonhere'].map(k => ({k, foe: 'the Gilded Horn', round: 'the half-final'})),      // (iq-m5-349)
   ashfall: ['gather', 'march', 'lost', 'won'].map(k => ({k})),      /* (the Ashfall War) */
@@ -2203,12 +2204,15 @@ TOPICS.push(
     folk: L('calm|The priest at the new chapel is up with the «G»\'s wounded.'),
     keeper: L('The priest asked me for broth for your wounded. It\'s on the fire.')},
   {id: 'hall_finish', feat: ['iq-m5-341'], where: 'hall', w: 1,
-    live: g => { const R = ((g.livery || {}).rooms) || {}, H = Math.floor((g.clock || 0)/75); let best = null; for (const [room, q] of Object.entries(R)) for (const [k, v] of Object.entries(q || {})) if (v && v.ready <= H && H - v.ready < 24*5 && (!best || v.ready > best.ready)) best = {ready: v.ready, k};
-      return best ? {k: best.k} : null; },
-    say: L('arras|awed|Have you seen the new arras? They wove us in, marching.', 'arras|wry|I\'m in that arras somewhere. The short one, apparently.', 'rose|awed|The light through the new window in the morning. Like a church.',
-      'rose|calm|That rose window throws our colours all over the floor.', 'door|proud|Look at the carving on that door. Took the joiner a week.', 'door|wry|A door that fine and it opens on a store cupboard.'),
-    ex: L(['arras|Which one\'s meant to be me?', 'The one with the biggest sword, I expect.'], ['rose|Who paid for the window?', 'The guild. Worth it, when the sun\'s on it.'], ['door|Is that our quill carved on the door?', 'It is. Every nick of it.']),
-    house: L('arras|The carpenters hung the arras this morning. Mind the fringe.', 'rose|The glaziers have gone. The new window is in.', 'door|The new door\'s hung. It doesn\'t creak. Yet.')});
+    /* (a room's own touch just up, the owner 12 Dec: sim/touches.js; rest for the rooms the heroes live and mend in, work
+       for those they train and work in, show for the trophy hall) */
+    live: g => { const R = ((g.livery || {}).rooms) || {}, H = Math.floor((g.clock || 0)/75); let best = null; for (const [room, q] of Object.entries(R)) for (const [k, v] of Object.entries(q || {})) if (v && v.ready <= H && H - v.ready < 24*5 && touchOf(room, k) && (!best || v.ready > best.ready)) best = {ready: v.ready, k, room};
+      if (!best) return null; const T = touchOf(best.room, best.k), kind = ['barracks', 'tavern', 'infirmary', 'chapel'].includes(best.room) ? 'rest' : best.room === 'trophy' ? 'show' : 'work';
+      return {k: kind, thing: T.name.replace(/^(A|An) /, '').toLowerCase(), room: {yard: 'yard', maproom: 'Map Room', trophy: 'trophy hall'}[best.room] || best.room}; },
+    say: L('rest|calm|The new {thing} in the {room}. I slept like a stone.', 'rest|wry|Somebody finally spent gold on the {room}. On us, for once.', 'work|proud|Have you seen the {thing} in the {room}? Proper work.',
+      'work|calm|The {room} is a better place to work with the {thing} in.', 'show|proud|The {thing} in the {room}. Let anyone try us now.', 'show|wry|Somebody expects visitors, with that {thing} up.'),
+    ex: L(['rest|Was the {room} always this comfortable?', 'No. The {thing} went in this week.'], ['work|Who paid for the {thing}?', 'The guild. Worth every coin.'], ['show|Have you seen the {thing} in the {room}?', 'I have. It looks like a proper guild\'s hall now.']),
+    house: L('rest|The {room} has its {thing} now. It feels like home.', 'work|The {thing} went up in the {room} this morning.', 'show|The {thing} is up in the {room}. Mind it.')});
 TOPICS.push(
   {id: 'counting_house', feat: ['raid-hall'], where: 'hall', w: .8, live: g => g && !g.look && g.rooms ? {} : null,      /* (the Counting House, RAID-HALL: ours, always standing) */
     say: L('calm|Osric\'s lamp was lit in the Counting House before the cocks.', 'wry|I walked past the Counting House and the guard checked my face. My own guild.', 'calm|There\'s a ledger on those shelves for every year we\'ve had a roof.',

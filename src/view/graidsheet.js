@@ -3,6 +3,7 @@
    dungeon's sheet (GUILD RAID); row 'graid' in view/sheets.js. Paged, never scrolled; every line in full. The choice
    being made lives on the sheet's own modal (m.plan, m.pick), never the guild, until it is sent. */
 import { nine } from '../gfx/draw.js';
+import { askFirst } from './askfirst.js';      // calling it off asked first (iq-m5-406)
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { chip } from './header.js';
 import { titled } from './sheets.js';
@@ -34,7 +35,7 @@ export function graidSheet(h, g, x, y, w, ht){
   else if (why) tb(`Not now: ${why.charAt(0).toLowerCase() + why.slice(1)}.`, RED, 'guildRaid');
   else if (P.parties.length < 2) tb('Two parties are needed beside the Company, and no other guild near its level can come now.', RED, 'guildRaid');
   B.push({h: 30, draw: by => { const bw = Math.min(w - 20, 170), bx = Math.round(x + w/2 - bw/2);
-    if (set){ h.button(g, bx, by + 3, bw, 'CALL IT OFF', null); h.hits[h.hits.length - 1].fn = () => { cancelGraid(G); m.plan = null; h.onGuild && h.onGuild(); }; }
+    if (set){ h.button(g, bx, by + 3, bw, 'CALL IT OFF', null); h.hits[h.hits.length - 1].fn = () => askFirst(h, {title: 'Call off the guild raid?', lines: ['The other parties are told it is off, and the Company is no longer bound there.'], yes: 'CALL IT OFF', danger: true, act: () => { cancelGraid(G); m.plan = null; h.onGuild && h.onGuild(); }}); }      /* (asked first, iq-m5-406) */
     else if (!why && P.parties.length === 2){ h.button(g, bx, by + 3, bw, 'SEND THE RAID', null, GOLD); h.hits[h.hits.length - 1].fn = () => { const e = launchGraid(G, A, P); h.note = {text: e || 'The raid is set: the Company is bound for the Deep Wards.', t: 0}; if (!e){ m.plan = null; h.onGuild && h.onGuild(); } }; }
     h.withTip('guildRaid'); }});
   tb(`Each raid dungeon once a week. The floors are laid for the crowd, and the foes and the master grow with every party, each a little less than the one before. If the raid turns, every party falls back together. The haul is shared by heads.`, FAINT, 'graidHeart', 6);

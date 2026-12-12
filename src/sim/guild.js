@@ -77,6 +77,7 @@ import { taleGold, settleTale } from './tales.js';
 import { setSettle, keepSetPiece, sealFrom, setFor } from './sets.js';
 import { nameHeld } from './naming.js';
 import { SETS as ITEM_SETS, SET_IDS as ITEM_SET_IDS } from './setdata.js';      // item sets (iq-m5-217)
+import { touchK } from './touches.js';      // a room's finishing touches (the owner, 12 Dec): the infirmary's herbs, the forge's tools, the trophy hall's arras
 
 export const STASH_CAP = 60;
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -182,7 +183,7 @@ export function startOf(g, site, names){
   const party = names.length ? names.map(n => { const h = g.heroes[n]; return {name: n, cls: h.cls, lv: h.lv, xp: h.xp || 0, perks: (h.perks || []).slice(), marks: marksOf(h), ascR: (h.asc && h.asc.rank) || 0, acumen: h.acumen, traits: h.traits, scars: (h.scars || []).slice(), drilled: h.drilled || 0, scarCare: Object.assign({}, h.scarCare || {}), books: Object.assign({}, h.books || {}), sub: h.sub || null, lessons: Object.assign({}, h.lessons || {}), granted: h.granted || 0, rare: rareFor(g, h), loadout: (h.loadout || []).slice(), join: joinStage(g, n), formNew: !!h.formNew, xk: xpK(g, n)}; }) : null;      /* (formNew: the first contract in a higher form, its chronicle line; taken off in settle, iq-m5-319) */
   const woundedIn = names.filter(n => injured(g, g.heroes[n]));
   const best = Math.max(1, ...Object.values(g.heroes).map(h => h.lv || 1));
-  return {heroes: clone(g.heroes), charter: clone(g.charter), bonds: clone(g.bonds), memory: clone(g.memory.slice(-12)), party, focus: focusOf(g), woundedIn, best, bestiary: withRelics(g, bestiaryBonus(g)), mendDays: Math.round(MEND[(g.rooms || {}).infirmary || 0] * (1 - .2*((g.perks || {}).infirmary || 0)) * (1 - relicPower(g, 'mend')) * (1 - collBoon(g, 'mend')) * 100) / 100,
+  return {heroes: clone(g.heroes), charter: clone(g.charter), bonds: clone(g.bonds), memory: clone(g.memory.slice(-12)), party, focus: focusOf(g), woundedIn, best, bestiary: withRelics(g, bestiaryBonus(g)), mendDays: Math.round(MEND[(g.rooms || {}).infirmary || 0] * (1 - .2*((g.perks || {}).infirmary || 0)) * (1 - relicPower(g, 'mend')) * (1 - collBoon(g, 'mend')) * (1 - touchK(g, 'mend')) * 100) / 100,
     site: site ? site.id : null, mods: g.realm && g.realm.trip && g.realm.trip.mods ? clone(g.realm.trip.mods) : null};
 }
 
@@ -216,7 +217,7 @@ export function settle(g, run){
       g.realm.fmGrow = {name: h.name, tier: st + 2, day: dayNo(g)}; (g.realm.feed || (g.realm.feed = [])).push({day: dayNo(g), text: `${h.name}'s ${M.name} grows: ${M.tiers[st + 1].replace(/^./, c => c.toLowerCase())}`, good: true}); } }
     g.heroes[h.name] = Object.assign(was, {cls: h.cls, gear: clone(h.gear), mood: R.moods ? R.moods[h.name] : 0, traits: traitsOf(h), lv: gr.lv, xp: gr.xp, perks: gr.perks.slice(), acumen: was.acumen, duty: was.duty || 'party'});
     // the wounded stay home to mend; the infirmary shortens it
-    if (h.downed && !h.dead) g.heroes[h.name].injuredUntil = (g.clock || 0) + MEND[(g.rooms || {}).infirmary || 0] * DAY * (1 - .2*((g.perks || {}).infirmary || 0)) * (1 - relicPower(g, 'mend')) * (1 - collBoon(g, 'mend')); }
+    if (h.downed && !h.dead) g.heroes[h.name].injuredUntil = (g.clock || 0) + MEND[(g.rooms || {}).infirmary || 0] * DAY * (1 - .2*((g.perks || {}).infirmary || 0)) * (1 - relicPower(g, 'mend')) * (1 - collBoon(g, 'mend')) * (1 - touchK(g, 'mend')); }      // (the infirmary's herb-drying rack, sim/touches.js)
   // gravely wounded in a Deathmark battle (round 3: never killed): home for about a week, and a scar for good
   for (const h of run.heroes) if (h.grave && !h.dead && g.heroes[h.name]) graveWound(g, g.heroes[h.name], h.name, run);
   // fallen for good (nothing kills a hero any more; kept for old saves)
@@ -364,7 +365,7 @@ function settleSite(g, run){
   if (R.meet && R.meet.met && !run.squadName) meetSettle(g, R, s.name, touchRival, (text, good, bad) => RL.feed.push({day: dayNo(g), text, good: !!good, bad: !!bad}));      // others met inside (sim/meet.js, iq-m5-067)
   R.flawlessBoss = R.won && !(R.injured || []).length && !(R.fallen || []).length;
   const u1 = urgentBonus(g, s.id, R.won, !!run.squadName), urgent = u1 * patronBonus(g, s.id, R.won); if (urgent > 1){ const extra = Math.round(R.gold*(urgent - 1)); earn(g, extra, run.squadName ? 'squads' : 'contracts'); R.gold += extra; R.urgent = u1 > 1; }
-  const rn = Math.round(renownFor(s, R, first)*urgent*(1 + relicPower(g, 'renown'))*(run.renownShare == null ? 1 : run.renownShare)*(1 + .25*(run.big || (run.ropts && run.ropts.big) || 0))*(1 + GRAND_RENOWN*(run.grand || (run.ropts && run.ropts.grand) || 0))); RL.renown += rn; R.renown = rn;      // (a grand dungeon is worth a tenth more a step, iq-m5-126: the user, 4 Nov, "yes do it"; the season's caps beyond still hold)      // (a larger, deeper dungeon for five or six is worth more: iq-m5-093)      // a squad's clears count a quarter
+  const rn = Math.round(renownFor(s, R, first)*urgent*(1 + relicPower(g, 'renown'))*(1 + touchK(g, 'renown'))*(run.renownShare == null ? 1 : run.renownShare)*(1 + .25*(run.big || (run.ropts && run.ropts.big) || 0))*(1 + GRAND_RENOWN*(run.grand || (run.ropts && run.ropts.grand) || 0))); RL.renown += rn; R.renown = rn;      // (a grand dungeon is worth a tenth more a step, iq-m5-126: the user, 4 Nov, "yes do it"; the season's caps beyond still hold)      // (a larger, deeper dungeon for five or six is worth more: iq-m5-093)      // a squad's clears count a quarter
   const lv = Object.entries(R.grow || {}).map(([n, q]) => [n, q.lv - ((run.guildStart && run.guildStart.party || []).find(p => p.name === n) || {lv: q.lv}).lv]).filter(([, d]) => d > 0);
   if (R.nights && R.nights.n && !run.squadName) RL.feed.push({day: dayNo(g), text: `Deep in ${The(s.name).replace(/^The /, 'the ')} the Company made camp to sleep before going on.`});      // a night's rest inside a long dungeon (sim/dungeoncamp.js, iq-m5-130): said once, never counted
   if (R.urgent) RL.feed.push({day: dayNo(g), text: `The urgent notice for ${s.name} is answered: half again the gold and renown.`, good: true});
@@ -403,7 +404,7 @@ export function salvage(g, uid){
   return salvageRaw(g, i);
 }
 function salvageRaw(g, i){
-  const y = salvageYield(g.stash[i]), f = (1 + forgeFx((g.rooms || {}).forge || 0).salv + .1*((g.perks || {}).forge || 0)) * (1 + relicPower(g, 'salvage')); for (const k in y){ y[k] = Math.round(y[k]*f); g.materials[k] = (g.materials[k] || 0) + y[k]; }
+  const y = salvageYield(g.stash[i]), f = (1 + forgeFx((g.rooms || {}).forge || 0).salv + .1*((g.perks || {}).forge || 0)) * (1 + relicPower(g, 'salvage')) * (1 + touchK(g, 'salvage')); for (const k in y){ y[k] = Math.round(y[k]*f); g.materials[k] = (g.materials[k] || 0) + y[k]; }      // (the forge's wall of fine tools, sim/touches.js)
   addGems(g, takeGems(g.stash[i])); g.stash.splice(i, 1); return y;      /* its gems back to the pouch first (iq-m5-353) */
 }
 /* a grave wound: out for about a week (the infirmary and the Heart's relic shorten it), a scar chosen from the contract's

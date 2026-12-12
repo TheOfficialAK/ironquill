@@ -5,7 +5,8 @@ import { whole } from '../sim/numfmt.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { HOUR } from '../sim/realm.js';
-import { titled } from './sheets.js';      // a sheet's title shows its path (iq-m5-162)
+import { titled } from './sheets.js';
+import { askFirst } from './askfirst.js';      // a spend asks first (iq-m5-406)      // a sheet's title shows its path (iq-m5-162)
 
 export const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', ORANGE = '#ffb070';
 export const n = v => whole(v);
@@ -35,8 +36,15 @@ export function card(h, g, x, w, lines, o){
     if (o.bar != null) bar(g, x + 14, by + L.length*10 + 3, w - 30 - (bw ? bw + 8 : 0), o.bar, o.barCol);
     if (o.tap) h.hits.push({x: x + 8, y: by - 2, w: w - 16 - (bw ? bw + 10 : 0), h: ch, fn: o.tap, tip: o.tip || null}); else if (o.tip) h.tipHit(x + 8, by - 2, w - 16 - (bw ? bw + 10 : 0), ch, o.tip);
     const y0 = by + Math.max(0, Math.round((ch - need)/2));
-    list.forEach(([label, fn, col], i) => { btn(h, g, x + w - 14 - bw, y0 + i*BP + Math.round((BP - 24)/2), bw, label, fn, col); const z = h.hits[h.hits.length - 1]; if (z && z.h < BP - 2){ z.y = y0 + i*BP + 1; z.h = BP - 2; } }); }};
+    list.forEach(([label, fn, col], i) => { btn(h, g, x + w - 14 - bw, y0 + i*BP + Math.round((BP - 24)/2), bw, label, spendAsk(h, label, fn, col, lines), col); const z = h.hits[h.hits.length - 1]; if (z && z.h < BP - 2){ z.y = y0 + i*BP + 1; z.h = BP - 2; } }); }};
 }
+/* (iq-m5-406, the user: "any important changes always request") a button that spends the guild's gold for good (BUY,
+   BUILD, FOUND and the rest) asks first, the card's own lines saying what and for how much; a greyed one (it cannot be
+   done now) says why at once as it always did, and every other button (ANSWER, SEE IT, TEND...) never asks */
+export const SPEND = new Set(['BUY', 'BUILD', 'FOUND', 'ENDOW', 'FUND', 'GRANT', 'HIRE', 'TAKE', 'HOST', 'ORDER', 'RAISE', 'RAISE IT', 'REBUILD', 'STUDY', 'SURVEY', 'PAVE', 'BRIDGE', 'INN', 'GIFT', 'BALL', 'DOWRY', 'SMALL', 'LARGE']);
+export function spendAsk(h, label, fn, col, lines){
+  if (!fn || !SPEND.has(label) || col === FAINT) return fn;
+  return () => askFirst(h, {title: 'Spend the gold on this?', lines: [...lines.map(([t]) => t).filter(Boolean), 'The gold is spent and is not given back.'], yes: label, act: fn}); }
 export const hourNow = G => G.realm.lastHour != null ? G.realm.lastHour : Math.floor((G.clock || 0)/HOUR);
 export const daysLeft = (G, until) => Math.max(0, (until - hourNow(G))/24);
 export const dayWord = d => d < 1 ? 'less than a day' : `${Math.ceil(d)} day${Math.ceil(d) === 1 ? '' : 's'}`;

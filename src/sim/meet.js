@@ -190,6 +190,7 @@ function endMode(run, M, A){ M.mode = null; M.apart = run.t;
   for (const s of run.strangers) if (s.alive && !s.downed && s.anim.work) s.anim.work = 0;
   if (M.O.phase === 'here' && M.O.task && M.O.task.kind !== 'leave') M.O.task = null; }
 /* together: they walk behind the party and strike at its foes; the master too (lightly: it is the Company's fight) */
+const LANE_KEEP = .8;      /* (seconds a step out of the Company's lane is kept to, once begun) */
 function teamStep(run, M, A, heroes, fighting, D, S, dt){
   const foes = run.foes.filter(f => f.alive && f.aware && !f.hidden && f.team === 1);
   if (D.assist && !D.boss && !fighting && D.t > 1.2){ split(run, M, A, 'assist'); const greet = M.greet; endMode(run, M, A); if (greet) M.apart = null; return; }      // the fight over: their own way again (a first meeting still to come, they greet the party now)
@@ -198,9 +199,11 @@ function teamStep(run, M, A, heroes, fighting, D, S, dt){
     if (fighting && foes.length){ const f = allyTarget(run, s, foes), ranged = !!(CLASSES[s.cls] || {}).proj, reach = ranged ? 3.6 : 1.3;      // the Company's kill order, shared (iq-m5-167, sim/tactics.js)
       const lane = ranged || Math.hypot(f.x - s.x, f.y - s.y) > reach + .5 ? laneStep(run, s, A.free) : null;      // out of the Company's firing lanes (a blade on its way in too; one at the foe is past the line)
       const held = Math.hypot(f.x - s.x, f.y - s.y) > reach + .6 ? allySpot(run, s, i) : null;      // a passage held or a regroup: they share it, behind the Company's people (iq-m5-171)
-      if (held && Math.hypot(held[0] - s.x, held[1] - s.y) > .5 && A.free(held[0], held[1])) A.moveE(s, held[0], held[1], A.speed, .3);
+      const LK = s.lk && s.lk.until > run.t && A.free(s.lk.p[0], s.lk.p[1]) && Math.hypot(s.lk.p[0] - s.x, s.lk.p[1] - s.y) > .25 ? s.lk : null;
+      if (lane && A.free(lane[0], lane[1])){ s.lk = {p: lane, until: run.t + LANE_KEEP}; A.moveE(s, lane[0], lane[1], A.speed, .2); }      /* (out of a lane first, even on the way to a place held: they crossed the Company's shots walking to it, iq-m5-403) */
+      else if (LK) A.moveE(s, LK.p[0], LK.p[1], A.speed, .2);      /* (the step aside walked to its end: half-way out, they turned back to their foe through the same lane and stepped out again by turns, iq-m5-403) */
+      else if (held && Math.hypot(held[0] - s.x, held[1] - s.y) > .5 && A.free(held[0], held[1])) A.moveE(s, held[0], held[1], A.speed, .3);
       else if (held) s.facing = f.x > s.x ? 1 : -1;
-      else if (lane && A.free(lane[0], lane[1])) A.moveE(s, lane[0], lane[1], A.speed, .2);
       else if (Math.hypot(f.x - s.x, f.y - s.y) > reach){ const ap = allyApproach(run, s, f, reach, A.free);      // in from the side of the Company's lanes, at its reach (14 Nov)
         if (ap && Math.hypot(ap[0] - s.x, ap[1] - s.y) > .3) A.moveE(s, ap[0], ap[1], A.speed, .2); else A.moveE(s, f.x, f.y, A.speed, reach*.85); }
       else blow(run, M, A, s, f, dt, ranged); }

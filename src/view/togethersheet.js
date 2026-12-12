@@ -12,6 +12,7 @@
      standing still while it is up (hud.deciding). Never under another decision card.
    View only: answers go through the sim's functions. */
 import { nine } from '../gfx/draw.js';
+import { askFirst } from './askfirst.js';      // leaving or calling off asked first (iq-m5-406)
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { titled } from './sheets.js';
 import { togetherView, answerPact, endPact, offerWords, callWords, answerCall, TOG, WARM_WORD } from '../sim/together.js';
@@ -137,7 +138,7 @@ function listingBlock(h, g, x, w, L){ const G = h.guild; { const lobby = L.lobby
     if (!L.ours && L.sendable.length){ const go = L.k === 'joint' ? L.sendable.slice(0, 1) : L.sendable.slice(0, 2), lb = `SEND ${go.join(' AND ').toUpperCase()}`; acts.push([lb, () => act(h, sendHeroes(G, L.n, go), `${go.join(' and ')} set${go.length > 1 ? '' : 's'} out.`), GOLD, null, 'SEND HEROES']); }
     if (L.invite && L.invite.length){ const c = L.invite[0]; acts.push([`INVITE ${c.name.toUpperCase()}`, () => act(h, invite(G, L.n, c.id), `${c.name} will come.`), GOLD, 'roomInvite', 'INVITE A GUILD']); }
     if (L.setOut != null) acts.push(['SET OUT', () => act(h, setOut(G, L.n), 'Every party sets out for the mouth.'), L.setOut ? GOLD : FAINT, 'roomSetOut']);
-    if (L.leave && typeof L.n === 'number') acts.push([L.ours ? 'CALL IT OFF' : 'LEAVE', () => act(h, leaveListing(G, L.n), L.ours ? 'It is called off.' : 'The guild\'s are out of it.'), DIM, 'roomLeave']);
+    if (L.leave && typeof L.n === 'number') acts.push([L.ours ? 'CALL IT OFF' : 'LEAVE', () => askFirst(h, {title: L.ours ? 'Call it off?' : 'Leave it?', lines: L.ours ? ['Everyone who said they would come is told it is off.', 'If an allied guild was coming, it cools a little towards the guild.'] : ['The guild\'s heroes and squads in it come out of it.'], yes: L.ours ? 'CALL IT OFF' : 'LEAVE', danger: true, act: () => act(h, leaveListing(G, L.n), L.ours ? 'It is called off.' : 'The guild\'s are out of it.')}), DIM, 'roomLeave']);      /* (asked first, iq-m5-406) */
     const two = w >= 300, rowsB = two ? Math.ceil(acts.length/2) : acts.length, bh = (top.length + 1 + roomL.length + why.length)*10 + rowsH + (rowsB ? (rowsB - 1)*RS + 22 : 0) + 8;      /* (two to a row where the sheet is wide enough) */
     return {h: bh + 4, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, bh); g.fillStyle = L.col || GOLD; g.fillRect(x + 10, by + 1, 3, 6);
       top.forEach((l, i) => T(g, l, x + 17, by + i*10, CREAM)); let yy = by + top.length*10;
@@ -183,7 +184,7 @@ function callCard(h, g, x, w, m){
     two(['GO HERE NEXT', () => { if (!setNext(G, s.id)){ act(h, 'The Company can\'t go there yet.'); return; } done(null, `The Company makes for ${s.name} next.`); }, r.group === 'cannot' ? FAINT : GOLD], ['SHOW ON MAP', () => h.showPlace && h.showPlace(s.id), DIM, 'showOnMap']); }
   else if (r.kind === 'graid' && r.ref.site){ const P = ((G.realm || {}).graid || {}).plan;
     if (P && P.site === r.ref.site){ B.push(h.tb(g, r.sub, x + 10, w - 20, CREAM, 4, 'guildRaid'));
-      two(['SHOW ON MAP', () => h.showPlace && h.showPlace(P.site), GOLD, 'showOnMap'], ['CALL IT OFF', () => { cancelGraid(G); done(null, 'The guild raid is called off.'); }, DIM]); }
+      two(['SHOW ON MAP', () => h.showPlace && h.showPlace(P.site), GOLD, 'showOnMap'], ['CALL IT OFF', () => askFirst(h, {title: 'Call off the guild raid?', lines: ['The other parties are told it is off, and the Company is no longer bound there.'], yes: 'CALL IT OFF', danger: true, act: () => { cancelGraid(G); done(null, 'The guild raid is called off.'); }}), DIM]); }
     else { if (r.sub) B.push(h.tb(g, r.sub + '.', x + 10, w - 20, CREAM, 4, 'guildRaid'));
       two(['PLAN THE RAID', () => h.open({k: 'graid', site: r.ref.site, prev: m}), r.group === 'cannot' ? FAINT : GOLD, 'guildRaid'], ['SHOW ON MAP', () => h.showPlace && h.showPlace(r.ref.site), DIM, 'showOnMap']); } }
   else if (r.sub) B.push(h.tb(g, r.sub + '.', x + 10, w - 20, CREAM, 4, r.tip));

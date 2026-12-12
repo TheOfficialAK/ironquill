@@ -25,6 +25,7 @@ import { gearOrder } from './gearfirst.js';      // who the forge serves first (
 
 import { moveGems, gemSpent } from './gemkeep.js';
 import { DOWN, EMBER_GEM, isEmber, emberSeat, emberWhy, lineWhy, emberText, BRANN, linedOf, emberHeld as emberHeldNow } from './phoenixdown.js';      // the phoenix's down (iq-m5-353)      // gems never lost (iq-m5-353)
+import { touchK } from './touches.js';      // the forge's finishing touches (the owner, 12 Dec)
 /* ---------------------------------------------------------------- gems */
 export const GEM_TIER = ['Chipped', 'Flawed', 'Perfect'];
 export const GEMS = {
@@ -102,7 +103,8 @@ export const RECIPES = {
 export const maxTempers = (g, it) => 3 + (forSlot(g, it.slot) ? 1 : 0);
 export const maxSockets = (g, it) => ({com: 0, unc: 0, rar: 1, epi: 1, leg: 2, anc: 2})[it.rar] + (has(g, 'gemcutter') && it.rar !== 'com' && it.rar !== 'unc' ? 1 : 0);
 /* what a recipe costs on an item: gold that follows the item's power and rarity, and salvage materials */
-export function costOf(g, kind, it){
+export function costOf(g, kind, it){ const c = costOf0(g, kind, it), k = touchK(g, 'forgeGold'); if (k && c.gold) c.gold = Math.max(1, Math.round(c.gold*(1 - k))); return c; }      // (the forge's charcoal bunker, sim/touches.js)
+function costOf0(g, kind, it){
   if (kind === 'fuse') return {gold: Math.max(5, Math.round(40 * ps(g) * (1 + (it ? it.t : 0)))), mats: {dust: 1}};
   if (kind === 'forge') return {gold: Math.max(80, Math.round(6000 * ps(g))), mats: {scrap: 12, dust: 8, essence: 3, ember: 1}};
   if (kind === 'ember') return {gold: Math.max(200, Math.round(4000 * ps(g))), mats: {down: DOWN.ember, ember: 2}};      /* (iq-m5-353) */
@@ -301,7 +303,7 @@ export function forgeTick(g, secs, away){
   const FX = forgeFx(tierOf(g)), A = new Set(away || []), taken = new Set(), ok = j => !j.fid || !(() => { const at = findItem(g, j.fid); return at && A.has(at.where); })();   // gear out on a contract waits for its wearer
   const first = F.queue.filter(ok).slice(0, FX.lanes); for (const j of first) taken.add(j);      // each hearth starts on its own order
   for (let lane = 0; lane < FX.lanes; lane++){
-    let left = secs * smithSpeed(g, away) * FX.fast * craftK(g), job = first[lane];      // (the craft halls' masters take on the guild's orders, iq-m5-341)
+    let left = secs * smithSpeed(g, away) * FX.fast * craftK(g) * (1 + touchK(g, 'forgeFast')), job = first[lane];      // (and the forge's great bellows, sim/touches.js)      // (the craft halls' masters take on the guild's orders, iq-m5-341)
     while (left > 0 && job){
       const d = Math.min(left, job.left); job.left -= d; left -= d;
       if (job.left > 0) break;
@@ -373,6 +375,24 @@ export function stewardForge(g){
     for (const kind of ['socket', 'temper']){ const cost = costOf(g, kind, c.it); if (g.gold - cost.gold < reserve || !may(cost.gold)) continue;
       if (kind === 'socket' && !g.gems.length) continue;
       if (!whyNot(g, kind, c.it, c.n)){ order(g, kind, c.it, {who: c.n, by: 'steward'}); break; } } }
+}
+
+/* the forward camp's travelling smith (sim/camps.js, the user, 12 Dec: "it should matter and not just for fun"): once a day
+   while the Company rests at the camp he tempers one of its worn pieces, the best piece first, as the hall's forge does
+   (+5%, a temper's usual gold and salvage, three tempers a piece at most, never past what its wearer can use). He needs no
+   forge at the hall: it is his own anvil. The Purse rules him as it rules the Steward at the forge (Save: nothing unless
+   the Charter keeps the forge going), within the forge's week and never below the reserve. Returns {who, name, power} or null */
+export function campTemper(g, names){
+  const save = ((g.charter || {}).purse || 'Arm') === 'Save'; if (save && !saveForgeOn(g)) return null;
+  const reserve = Math.max(200, RESERVE(g)), cands = [];
+  for (const n of names || []){ const h = g.heroes[n]; if (!h) continue; for (const s of SLOTS){ const it = (h.gear || {})[s]; if (it && it.power && it.rar !== 'com') cands.push({n, h, it, v: score(it, h.cls)}); } }
+  cands.sort((a, b) => b.v - a.v || (a.n < b.n ? -1 : a.n > b.n ? 1 : 0));
+  for (const c of cands){ const it = c.it; if ((it.temper || 0) >= 3 || queued(g, it)) continue;
+    const up = Math.round(it.power*1.05), cap = capFor(g, it, c.n); if (up > cap) continue;
+    const cost = costOf(g, 'temper', it); if (!canPay(g, cost) || g.gold - cost.gold < reserve || !forgeMay(g, cost.gold)) continue;
+    pay(g, cost); it.power = up; it.temper = (it.temper || 0) + 1; spentOn(g, 'work', cost.gold, `the camp's smith tempering ${c.n.split(' ')[0]}'s ${it.name}`);
+    return {who: c.n.split(' ')[0], name: it.name, power: it.power}; }
+  return null;
 }
 
 /* gems the party carried home */

@@ -75,6 +75,7 @@ const joinLive = (g, name) => { const T = g.realm && g.realm.trip; if (!run || r
   const gs = startOf(g, siteById(run.site), [name]), p = gs.party.find(q => q.name === name); if (!p) return false;
   (run.ropts.joins || (run.ropts.joins = [])).push({tick: run.tick + 1, p, gh: gs.heroes[name]}); if (!(T.party || []).includes(name)) T.party.push(name); return true; };
 import { tickHall, archiveShare } from './sim/hall.js';
+import { touchK } from './sim/touches.js';      // a room's finishing touches (the owner, 12 Dec)
 import { tripStep, tripBack, contractOpts, sceneNow, partyAt, readyFor } from './sim/trip.js';
 import { nightPace } from './sim/dungeoncamp.js';      // camping inside a long dungeon (iq-m5-130)
 import { campBuildings } from './view/dungeoncamp.js';
@@ -106,6 +107,7 @@ import { squadsHour, squadPt, renameSquad, cleanSquadName } from './sim/squads.j
 import { fixRelics, seedRivalRelics } from './sim/relics.js';
 import { happenNow, happenTitle, happenKey, PIECES } from './sim/happen.js';
 import { JOIN, canJoin, joinHappen, joined, line as jline } from './sim/townjoin.js';      // joining a town's happening (iq-m5-403)
+import { watchHappen, attendWord, attendLine } from './sim/attend.js';      // going to a town's happening (iq-m5-404)
 import { hasBuilding } from './sim/places.js';
 import { basesHour, theCamp, answerCamp } from './sim/camps.js';
 import { CampMap } from './view/campmap.js';
@@ -358,7 +360,7 @@ function settleRun(){
 function homeLearning(){
   for (const [n, d] of Object.entries(guild.growthDue || {})) growth[n] = Math.min(.15, (growth[n] || 0) + d);
   guild.growthDue = {}; try { localStorage.setItem('ironquill.growth', JSON.stringify(growth)); } catch (e) {}
-  const share = archiveShare((guild.rooms || {}).archive || 0) + .1*((guild.perks || {}).archive || 0); if (!share || !run) return;
+  const share0 = archiveShare((guild.rooms || {}).archive || 0) + .1*((guild.perks || {}).archive || 0), share = share0 + Math.min(touchK(guild, 'archiveShare'), Math.max(0, 1 - share0)); if (!share || !run) return;      // (the archive's shelves of chronicles, up to all of it: sim/touches.js)
   const party = new Set(run.heroes.map(h => h.name)), home = Object.keys(guild.heroes).filter(n => !party.has(n));
   for (const [k, v] of Object.entries(know)){ const [who, mech] = k.split('.'); if (!mech || !party.has(who)) continue;
     for (const h of home){ const kk = h + '.' + mech; know[kk] = Math.max(know[kk] || 0, Math.round(v*share*100)/100); } }
@@ -883,7 +885,7 @@ function frameBody(now){
   if (guild.realm && guild.realm.founder && FOUNDER.v !== guild.realm.founder) setFounderName(guild.realm.founder);      // Oswin's family name in this realm (iq-m5-067e)
   hud.guild = guild; hud.catchUp = catchUp || hud.catchUpTest || null; hud.live = L; hud.speed = speed;
   { const cp = companyPlace(guild), hq = cp && cp !== 'hall' ? happenNow(guild, cp).sort((a, b) => (b.at === 'street') - (a.at === 'street')) : [], q = hq[0];
-    hud.companyHappen = q && !(hud.inTown && (hud.townPlace || 'town') === cp) ? {place: cp, key: happenKey(q), title: happenTitle(q)} : null; }
+    hud.companyHappen = q && !(hud.inTown && (hud.townPlace || 'town') === cp) ? {place: cp, key: happenKey(q), title: happenTitle(q), attend: q.at === 'town' ? attendWord(guild, happenKey(q), cp) : null} : null; }
   { const CN = guild.realm.campNote; if (CN && hud.campNoteAt !== CN.at && !catchUp){ hud.campNoteAt = CN.at; if (guild.clock - CN.at < DAY/4) hud.note = {text: CN.text, t: 0}; } }      // the Steward's forward camp, told when it goes up (sim/camps.js)
   { const TN = guild.realm.treNote; if (TN && hud.treNoteAt !== TN.at && !catchUp){ hud.treNoteAt = TN.at; if (guild.clock - TN.at < DAY/4) hud.note = {text: TN.text, t: 0}; } }      // a commission handed over at the forge: the hall's moment (sim/forge.js)
   let sv = sceneView();
@@ -934,7 +936,7 @@ function frameBody(now){
     wg.fillStyle = '#07060a'; wg.fillRect(0, 0, world.width, world.height); hud.tagHits = [];
   } else if (mode === 'town'){                                // Greywater: the square, its people, and the guild's heroes in town
     hud.arriving = null; const tqT = performance.now(), town = curTown(); lastTown = town; town.seenT = performance.now(); town.sync(guild, townAway(town.place || 'town')); town.vnow = vt*1000; town.tick(guild, vdt); townView.tick(vdt); if (globalThis.__IQ_TOWN) globalThis.__IQ_TOWN.tick.push(performance.now() - tqT);
-    hud.townHappen = town.stage.live(guild); const avail = hud.townHappen.length ? townHeroes(town) : null; for (const q of hud.townHappen){ q.join = canJoin(guild, q.q, q.key, avail) ? JOIN[q.q.ev].word : null; const r = joined(guild, q.key); q.joined = r ? jline(r) : null; }      // (JOIN, sim/townjoin.js, iq-m5-403)
+    hud.townHappen = town.stage.live(guild); const avail = hud.townHappen.length ? townHeroes(town) : null; for (const q of hud.townHappen){ q.join = canJoin(guild, q.q, q.key, avail) ? JOIN[q.q.ev].word : null; const r = joined(guild, q.key); q.joined = r ? jline(r) : null; q.attend = q.q && q.q.at === 'town' ? attendWord(guild, q.key, q.q.place) : null; q.went = attendLine(guild, q.key); }      // (who went and what it gave, sim/attend.js, iq-m5-404)      // (JOIN, sim/townjoin.js, iq-m5-403)
     if (pendingCo && pendingCo.place === town.place){ const W = [...town.walkers.values()].filter(w => String(w.id || '').startsWith('h_')); if (W.length){ town.cam = [W.reduce((a, w) => a + w.x, 0)/W.length, W.reduce((a, w) => a + w.y, 0)/W.length]; pendingCo = null; } else if (++pendingCo.n > 120) pendingCo = null; }
     if (pendingWatch && pendingWatch.place === town.place){ const f = town.stage.focus(pendingWatch.key); if (f){ town.cam = f; town.stage.follow = true; pendingWatch = null; zoomT.town = clampZ('town', Math.max(zoomT.town, 1.6)); } else if (++pendingWatch.n > 90) pendingWatch = null; }
     if (town.stage.follow && town.stage.watch){ const A = town.stage.acts.get(town.stage.watch), f = A && !A.over && (A.focus || A.spot); if (f && town.cam){ town.cam[0] += (f[0] - town.cam[0])*Math.min(1, dt*2.5); town.cam[1] += (f[1] - town.cam[1])*Math.min(1, dt*2.5); } }
@@ -1297,7 +1299,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
   // a street or town event playing in a town: go there (if need be) and follow it (view/townstage.js)
   hud.onCompanyTown = place => { pendingCo = {place, n: 0}; };
   hud.onJoinHappen = key => { const q = (hud.townHappen || []).find(z => z.key === key); if (!q || !q.join) return; const town = curTown(), r = joinHappen(guild, q.q, key, townHeroes(town)); if (r) town.stage.join(key, r); };      // (one of the Company sent into it, iq-m5-403)
-  hud.onWatchHappen = (key, place) => { const p = place || hud.townPlace || 'town'; if (!hud.inTown || (hud.townPlace || 'town') !== p) hud.open({k: 'town', place: p}); pendingWatch = {key, place: p, n: 0}; };
+  hud.onWatchHappen = (key, place) => { const p = place || hud.townPlace || 'town'; watchHappen(guild, key, p);      /* (the Company's free heroes go to it: the order kept on the guild, read by the hourly step, sim/attend.js) */ if (!hud.inTown || (hud.townPlace || 'town') !== p) hud.open({k: 'town', place: p}); pendingWatch = {key, place: p, n: 0}; };
   hud.onDoor = k => { if (run && run.door){ run.doorPick = k; run.doorAt = run.tick; if (run.ropts){ run.ropts.door = k; run.ropts.doorAt = run.tick; } save(); } };      // the lair door: your word, confirmed, acting on the next tick; both kept in the run's options so a replay goes the same way (iq-m5-330c)
   hud.onWatch = () => { hud.open(null); hud.modal = null; };
   hud.onBelow = () => { if (raidRun){ const d = raidRun.d, r = raidRun.cam && raidRun.cam[0] >= d.raid.zoneX ? (hall.L && (hall.L.rooms.approach || hall.L.rooms.landing)) : hall.L && hall.L.rooms.vault; if (r){ raidCam.follow = null; raidCam.free = [r.x + r.w/2, r.y + r.h/2]; } return; } hall.toggleBelow(); };

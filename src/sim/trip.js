@@ -44,7 +44,7 @@ import { offerMaster } from './forge.js';
 import { relicPower } from './relics.js';
 import { fixCompany, companyParty, nextStop, stewardNext, pathBetween, legHours, placeName, isStop, placePt, movedFrac, questSite, placeNode, setNext } from './company.js';
 import { spend } from './ledger.js';
-import { isCamp, campStands, campArrive, campWork } from './camps.js';
+import { isCamp, campStands, campArrive, campWork, campGave, campFirst } from './camps.js';
 import { releaseLeavers, rejoinOf, sendToMend } from './rejoin.js';
 import { groomed, porterSupplies } from './household.js';
 import { unpackHall, unpackCamp } from './pack.js';
@@ -476,8 +476,8 @@ export function tripStep(g){
     const lv = Math.round(F.names.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / F.names.length);
     // the Steward favours a dungeon an open quest needs cleared, when it is within reach of the party's level (sim/life.js)
     const rsite = dest ? null : riftNear(g, lv, place);      // a Hollow Rift open near by, there and done before it closes: three days only, ahead of the quests that wait (iq-m5-327)
-    const qsite = dest || rsite ? null : questSite(g, lv);      // (sim/company.js: a story's dungeon even when the Company has outgrown it, iq-m5-060)
-    const cw = dest || qsite || rsite ? null : campWork(g, lv), site = dest ? siteById(dest) : rsite || qsite || cw || pickContract(g, lv, null, placePt(place), pickSalt(T));      // working from a forward camp: work near it first (sim/camps.js)
+    const qs0 = dest || rsite ? null : questSite(g, lv), cf = qs0 ? campFirst(g, lv, qs0) : null, qsite = cf ? null : qs0;      // (sim/company.js: a story's dungeon even when the Company has outgrown it, iq-m5-060; a forward camp's own work first, sim/camps.js campFirst)
+    const cw = dest || qsite || rsite ? null : cf || campWork(g, lv), site = dest ? siteById(dest) : rsite || qsite || cw || pickContract(g, lv, null, placePt(place), pickSalt(T));      // working from a forward camp: work near it first (sim/camps.js)
     // why the Steward chose it, said in the feed (the user's points 13 and 25, 31 Oct)
     const sWhy = !site ? null : dest ? (pick ? null : why) : rsite ? `a Hollow Rift is open at ${site.name}, and the Company can be in and out before it closes` : qsite ? `a quest wants ${site.name} cleared` : cw ? 'work near the forward camp' : `a contract at level ${siteLevel(g, site)} to suit the Company's level (${lv}) near ${placeName(place)}` + ((c => c ? ', ' + leanWords(c) : '')(commLean(g, site).c)) + adaptWord(g, famsOf(site), f => (FAMILIES[f] || {}).plural || f);      // (a family there that has adapted, sim/adapt.js, M6.5)      // (a site the Steward named itself: the quest the player tracks, sim/questlog.js)
     if (!site){ R.trip = Object.assign({}, T || {}, {phase: 'home', place, party: F.names, carry, readyAt: g.clock + HOUR, restUntil: null, why: 'has no contract it can take yet'}); return null; }      // the wounded stay with it (T.carry)
@@ -533,7 +533,8 @@ export function tripStep(g){
     // a detour to a smith (sim/wear.js smithDetour, iq-m5-069): it rested at the camp already, so it stays only while the gear is
     // mended (a contract waits for that on its own); a stay in the town is for another time
     const smith = T.smith && !turned && (placeById(place) || isCamp(place));      // (T.smith 'rest': it broke camp, so it rests here instead)
-    const stay = T.mend || turned || smith ? 0 : base && base.stay != null ? base.stay : stayHours(place), rest = turned || (smith && T.smith !== 'rest') ? 0 : REST[g.charter.care || 'Balanced']*(1 - relicPower(g, 'rest'));
+    const stay = T.mend || turned || smith ? 0 : base && base.stay != null ? base.stay : stayHours(place), rest0 = turned || (smith && T.smith !== 'rest') ? 0 : REST[g.charter.care || 'Balanced']*(1 - relicPower(g, 'rest')), rest = rest0*(base && base.restK || 1);      // (the forward camp's fire: ready sooner, 12 Dec)
+    if (rest0 > rest) campGave(g, 'rest', rest0 - rest);
     if (place === 'hall') noteHome(g, (T.party || []).concat(T.carry || []));      // (home after a long trip: for the talk, iq-m5-202)
     Object.assign(T, {phase: 'home', place, arrived: g.clock, restUntil: g.clock + rest*HOUR, readyAt: g.clock + (rest + stay)*HOUR, why: base && !smith ? base.why : T.mend ? `rests at ${placeName(place)} while the wounded are tended` : smith ? 'has its gear mended' : stay ? `stays in ${placeName(place)}${(w => w ? ' ' + w : '')(purposeWords(g, T.purpose))}` : `rests at ${placeName(place)}`});
     if (smith){ wearHour(g); const sp = mendSpot(g, (T.party || [])[0]); T.why = `has its gear mended by ${sp.by}`; }      // the smith's pace from now

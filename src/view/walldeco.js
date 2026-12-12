@@ -9,7 +9,7 @@
    north wall's inside or 'R' the west wall's, type 'wd_*', k 'wd', v its look, span 1 or 2 cells}). The face is 16 px a
    cell wide and the wall 44 px high (view/world.js WALL: about a man and a half, src/world/rules.js WALL_SCALE holds each
    piece's height and hang to a person). The guild's colours and arms (sim/livery.js) come from setArms (view/hallmap.js).
-   Cosmetic only: nothing here reaches the sim. */
+   Painted only: nothing here reaches the sim (a room's finishing touches do one thing each, but sim/touches.js decides it). */
 import { cloth } from './bannerart.js';
 
 const WALL = 44, FACE = 16;
@@ -425,6 +425,222 @@ Object.assign(PIECES, {
     for (let y = 6; y < 32; y++) for (let x = 3; x < 13; x++){ const left = x < 8, C = left ? A : B, lit = x === 3 || x === 8 ? 0 : x === 7 || x === 12 ? 2 : 1; P.p(x, y, y > 29 && (x & 1) ? C[2] : C[lit], C[3]); }
     for (let x = 3; x < 13; x++) P.p(x, 32, (x & 1) ? R.gold[1] : R.gold[2], R.gold[4]);
     P.outline(); const S = cloth(ARMS.design, ARMS.cols, 6, 7, 'hang'); P.c.drawImage(S, 4, 9); } }});
+/* each room's own finishing touches (the owner, 12 Dec: "finishing touches should mean something. it's all the same for
+   every room"; sim/touches.js TOUCHES says what each does). Painted by hand like the rest, and nothing cut straight: boards
+   and slabs keep worn, uneven rims and rounded corners, stone goes up in rough courses, cloth sags, heaps lie loose. Each at
+   a person's size (src/world/rules.js WALL_SCALE); those that stand on the floor reach the wall's foot (44) */
+const hsh = (x, y, s) => ((((x + 7)*73856093) ^ ((y + 3)*19349663) ^ (((s | 0) + 1)*83492791)) >>> 0);
+/* a board, slab or panel with a worn rim: corners rounded off, a pixel nibbled from its edge here and there */
+function slab(P, x0, y0, w, h, ramp, s){ const ln = ramp[ramp.length - 1];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const ex = x === 0 || x === w - 1, ey = y === 0 || y === h - 1; if (ex && ey) continue; if ((ex || ey) && hsh(x0 + x, y0 + y, s) % 5 === 0) continue;
+    P.p(x0 + x, y0 + y, y === 0 || x === 0 ? ramp[0] : y === h - 1 || x === w - 1 ? ramp[2] : ramp[1], ln); } }
+/* a round-bellied thing (a cask, a jar, a bell): each row's half width by wAt(0 top to 1 foot), lit from the left */
+function belly(P, cx, y0, h, wAt, ramp){ const ln = ramp[ramp.length - 1];
+  for (let y = 0; y < h; y++){ const hw = wAt(h > 1 ? y/(h - 1) : 0), a = Math.round(cx - hw), b = Math.round(cx + hw); for (let x = a; x <= b; x++){ const u = (x - a + .5)/(b - a + 1); P.p(x, y0 + y, u < .3 ? ramp[0] : u > .74 ? ramp[2] : ramp[1], ln); } } }
+/* a disc (a cask's head, a target, a wheel): col(d, a) gives each pixel's colour by its distance and angle */
+function disc(P, cx, cy, r, col, ln){ for (let y = Math.floor(cy - r - 1); y <= cy + r + 1; y++) for (let x = Math.floor(cx - r - 1); x <= cx + r + 1; x++){ const dx = x + .5 - cx, dy = y + .5 - cy, d = Math.hypot(dx, dy); if (d <= r) P.p(x, y, col(d, Math.atan2(dy, dx)), ln); } }
+/* rough stone in uneven courses: each stone its own shade, the joints wandering; inside(x, y) shapes it */
+function rubble(P, x0, y0, w, h, s, inside){ const S = R.stone;
+  for (let y = 0; y < h; y++){ const row = Math.floor((y + (hsh(0, Math.floor(y/5), s) % 2))/5); for (let x = 0; x < w; x++){ const X = x0 + x, Y = y0 + y; if (inside && !inside(X, Y)) continue;
+    const off = hsh(row, 1, s) % 7, stone = Math.floor((x + off)/(6 + hsh(row, Math.floor((x + off)/7), s) % 3)), joint = (y + (hsh(0, Math.floor(y/5), s) % 2)) % 5 === 4 || hsh(stone, row, s + 3) % 8 === 0 && (x + off) % 7 === 0;
+    P.p(X, Y, joint ? S[3] : S[[0, 1, 1, 2][hsh(stone, row, s) % 4]], S[3]); } } }
+Object.assign(PIECES, {
+  // the barracks: feather mattresses and quilts rolled on a shelf, ticking striped blue, a bolster on top
+  wd_featherbed: {span: 1, hang: [15, 34], draw(P, v){ slab(P, 0, 30, 16, 3, R.oak, 1); P.r(2, 33, 1, 1, R.oak[3]); P.r(13, 33, 1, 1, R.oak[3]);
+    const roll = (x0, x1, y0, h, lean) => { for (let y = 0; y < h; y++){ const end = y === 0 || y === h - 1 ? 1 : 0; for (let x = x0 + end + (y < 2 ? lean : 0); x <= x1 - end; x++){ const st = (x - x0) % 4 === 1;
+      P.p(x, y0 + y, st ? (y < 2 ? R.blue[1] : R.blue[2]) : y < 2 ? R.cream[0] : y >= h - 2 ? R.cream[2] : R.cream[1], R.cream[3]); } } };
+    roll(1, 14, 25, 5, 0); roll(2, 13, 20, 5, 1); roll(4, 11, 16, 4, 0); P.p(4, 17, R.cream[2]); P.p(11, 18, R.cream[2]);
+    P.outline(); } },
+  // the barracks: a great hearth, its breast in rough stone up the wall, an oak mantel beam, embers banked under the logs
+  wd_hearth: {span: 2, hang: [8, 44], draw(P, v){ const mid = 15.5, inBreast = (x, y) => y >= 8 && x >= 4 + (y < 12 ? 3 : 0) - (y > 38 ? 1 : 0) && x <= 27 - (y < 12 ? 3 : 0) + (y > 38 ? 1 : 0);
+    rubble(P, 2, 8, 28, 36, 5, inBreast);
+    for (let y = 27; y < 44; y++) for (let x = 8; x < 24; x++){ const arch = y < 31 && Math.hypot(x + .5 - mid, (y - 31)*2) > 8.4; if (arch) continue; P.p(x, y, y < 33 ? '#1c1418' : '#2a1c1a', '#120c10'); }
+    for (const [x, y, w] of [[10, 39, 12], [11, 37, 10]]) for (let k = 0; k < w; k++) P.p(x + k, y, k % 4 === 0 ? R.dark[2] : R.dark[1], R.dark[3]);      // the logs
+    for (let x = 9; x < 23; x++){ const e = hsh(x, 41, 9) % 3; P.p(x, 41, e === 0 ? R.fire[1] : e === 1 ? R.fire[2] : R.fire[3]); P.p(x, 42, e === 2 ? R.fire[2] : '#5a2a1a'); }      // embers banked
+    P.p(14, 38, R.fire[2]); P.p(18, 36, R.fire[3]);
+    for (let x = 3; x < 29; x++){ const sag = x < 5 || x > 26 ? 1 : 0; P.p(x, 25 + sag, R.oak[1], R.oak[4]); P.p(x, 26 + sag, x % 5 === 0 ? R.oak[3] : R.oak[2], R.oak[4]); }      // the mantel beam, its ends uneven
+    P.p(6, 24, R.clay[1], R.clay[3]); P.r(6, 23, 2, 1, R.clay[0], R.clay[3]); P.r(23, 23, 3, 1, R.iron[2], R.iron[4]); P.p(24, 22, R.iron[1]);      // a jug and an iron pot on the mantel
+    P.r(4, 43, 24, 1, R.stone[2], R.stone[3]); P.outline(); } },
+  // the barracks: a tall weapon rack on the floor, three spears up its back, two swords hung point down, a round shield
+  wd_armsrack: {span: 2, hang: [6, 44], draw(P, v){ for (const x of [3, 27]){ P.r(x, 12, 2, 32, R.oak[1], R.oak[4]); P.r(x + 1, 12, 1, 32, R.oak[2], R.oak[4]); P.r(x - 1, 43, 4, 1, R.oak[2], R.oak[4]); }
+    for (const y of [13, 35]){ for (let x = 3; x < 29; x++) P.p(x, y + (x > 14 && x < 18 ? 1 : 0), R.oak[1], R.oak[4]); }
+    for (const x of [8, 12, 16]){ P.r(x, 9, 1, 34, R.oak[2], R.oak[4]); P.p(x, 8, R.steel[1], R.steel[4]); P.p(x, 7, R.steel[0], R.steel[4]); P.p(x, 6, R.steel[1], R.steel[4]); P.p(x - 1, 9, R.steel[2]); P.p(x + 1, 9, R.steel[2]); }
+    for (const x of [20, 23]){ P.r(x - 1, 14, 3, 1, R.gold[2], R.gold[4]); P.r(x, 15, 1, 2, R.leather[1], R.leather[3]); P.r(x - 1, 17, 3, 1, R.iron[2], R.iron[4]); P.r(x, 18, 1, 14, R.steel[1], R.steel[4]); P.p(x, 32, R.steel[2], R.steel[4]); }
+    disc(P, 22, 38, 5, (d, a) => d > 4.2 ? R.iron[2] : d < 1.3 ? R.gold[1] : (a > -2 && a < 0) ? R.red[1] : R.red[2], R.red[3]);
+    P.outline(); } },
+  // the tavern: the minstrels' corner, a lute and a shepherd's pipe on their pegs and a small drum
+  wd_minstrel: {span: 1, hang: [8, 32], draw(P, v){ slab(P, 1, 8, 14, 2, R.oak, 4); for (const x of [4, 12]) P.p(x, 10, R.oak[3]);
+    P.r(4, 11, 1, 8, R.oak[2], R.oak[4]); P.r(3, 11, 3, 1, R.oak[1], R.oak[4]); belly(P, 4.5, 18, 12, u => 2 + Math.sin(u*Math.PI*.95)*2.6, R.leather); disc(P, 4.6, 23, 1, () => '#2a1a14');
+    P.line(4, 12, 4, 28, R.cream[1]); P.r(3, 28, 3, 1, R.oak[3]);
+    P.line(12, 11, 13, 22, R.oak[1], R.oak[4]); for (const y of [15, 17, 19]) P.p(13, y, R.dark[3]);
+    belly(P, 11.5, 23, 6, () => 3, R.red); for (const y of [23, 28]) for (let x = 9; x < 15; x++) P.p(x, y, R.cream[1], R.cream[3]); for (let x = 9; x < 15; x += 2) P.line(x, 24, x + 1, 27, R.cream[2]);
+    P.outline(); } },
+  // the tavern: a wall of casks on their stillage, two below and one above, iron-hooped, a spigot in each head
+  wd_casks: {span: 2, hang: [16, 44], draw(P, v){ for (let x = 1; x < 31; x++){ P.p(x, 42 + (x % 11 === 0 ? 1 : 0), R.dark[1], R.dark[3]); P.p(x, 43, R.dark[2], R.dark[3]); }
+    const cask = (cx, cy) => { disc(P, cx, cy, 6.6, (d, a) => d > 5.8 || Math.abs(d - 3.4) < .45 ? R.iron[2] : (Math.floor((Math.cos(a)*d + 8)/2.2) % 2 ? R.oak[1] : R.oak[2]), R.oak[4]); P.r(Math.round(cx) - 1, Math.round(cy) + 2, 2, 2, R.iron[1], R.iron[4]); P.p(Math.round(cx) - 1, Math.round(cy) + 4, R.clay[2]); };
+    cask(8, 35); cask(23.5, 35); cask(15.5, 23.5); P.p(6, 31, R.oak[0]); P.p(13, 19, R.oak[0]);
+    P.outline(); } },
+  // the tavern: the hiring board, a few notices pinned on it, one sealed in red, the guild's quill sketched on another
+  wd_hireboard: {span: 1, hang: [10, 32], draw(P, v){ slab(P, 1, 11, 14, 20, R.oak, 7); P.r(4, 10, 8, 1, R.oak[1], R.oak[4]);
+    const note = (x, y, w, h, s) => { slab(P, x, y, w, h, R.parch, s); for (let k = 2; k < h - 1; k += 2) for (let i = 1; i < w - 1 - (k*s) % 3; i++) P.p(x + i, y + k, R.parch[3]); P.p(x + (w >> 1), y, R.iron[1]); };
+    note(2, 13, 6, 8, 2); note(9, 14, 5, 6, 3); note(3, 22, 5, 6, 4); note(9, 21, 6, 8, 5); P.r(11, 27, 2, 2, R.red[1], R.red[3]); P.line(4, 26, 6, 23, R.blue[2]);
+    P.outline(); } },
+  // the infirmary: a drying frame of two poles on cords, bundles of herbs hung head down, tied in twine
+  wd_herbrack: {span: 2, hang: [6, 26], draw(P, v){ for (const [x0, x1] of [[4, 4], [27, 27]]) P.line(x0, 6, x1, 9, R.cream[2]);
+    for (const y of [9, 16]) for (let x = 2; x < 30; x++) P.p(x, y + (x > 12 && x < 19 ? 1 : 0), x % 6 === 0 ? R.oak[2] : R.oak[1], R.oak[4]);
+    let k = 0; for (const [x, y] of [[4, 10], [10, 10], [16, 11], [22, 10], [27, 10], [7, 17], [13, 18], [19, 18], [25, 17]]){ const C = [R.herb, R.green, R.clay, R.herb][(k++ + v) % 4], L = 5 + hsh(x, y, 2) % 3;
+      P.r(x, y, 1, 1, R.cream[2]); for (let j = 0; j < L; j++){ const hw = Math.min(2, 1 + (j > 1 ? 1 : 0) - (j === L - 1 ? 1 : 0)); for (let i = -hw; i <= hw; i++) P.p(x + i, y + 1 + j, (i + j) % 3 === 0 ? C[2] : j < 2 ? C[0] : C[1], C[3]); } }
+    P.outline(); } },
+  // the infirmary: a garden window, wide and round-headed, the herb garden green through its panes, pots on the sill
+  wd_sickwindow: {span: 1, hang: [8, 32], draw(P, v){ const x0 = 2, w = 12, y0 = 9, h = 19, cx = x0 + w/2;
+    for (let y = y0 - 1; y <= y0 + h; y++) for (let x = x0 - 1; x <= x0 + w; x++){ const top = y < y0 + 5 && Math.hypot(x + .5 - cx, (y - (y0 + 5))*1.2) > w/2 + 1; if (top) continue;
+      const edge = x < x0 || x >= x0 + w || y === y0 + h || (y < y0 + 5 && Math.hypot(x + .5 - cx, (y - (y0 + 5))*1.2) > w/2 - .4); if (edge){ P.p(x, y, x < x0 || y < y0 + 2 ? R.stone[0] : R.stone[2], R.stone[3]); continue; }
+      const lead = x === Math.round(cx) || (y - y0) % 6 === 5; P.p(x, y, lead ? R.lead[1] : NIGHT ? R.night[(x + y) % 4 ? 1 : 0] : y > y0 + 11 ? (hsh(x, y, 3) % 3 ? R.green[1] : R.herb[0]) : y > y0 + 8 ? R.green[0] : R.sky[(x + y) % 3 ? 0 : 1], R.lead[2]); }      // (the garden at night: dark)
+    slab(P, 0, 28, 16, 3, R.stone, 6);
+    for (const [x, C] of [[2, R.herb], [7, R.green], [11, R.herb]]){ P.r(x, 26, 3, 2, R.clay[1], R.clay[3]); P.p(x, 26, R.clay[0]); P.r(x, 24, 3, 2, C[1], C[3]); P.p(x + 1, 23, C[0], C[3]); }
+    P.outline(); } },
+  // the infirmary: a surgeon's cabinet, its doors open on salves and tinctures, rolled linen and splints, the saw on its hook
+  wd_surgeon: {span: 1, hang: [8, 34], draw(P, v){ slab(P, 2, 9, 12, 24, R.dark, 8); P.r(3, 10, 10, 22, '#3a2a22'); for (const y of [17, 25]) P.r(3, y, 10, 1, R.oak[2], R.oak[4]);
+    P.r(0, 10, 2, 21, R.oak[1], R.oak[4]); P.r(14, 10, 2, 21, R.oak[2], R.oak[4]); P.p(1, 20, R.iron[1]); P.p(14, 20, R.iron[1]);
+    for (const [x, C] of [[4, R.blue], [6, R.green], [8, R.clay], [11, R.blue]]){ const hh = 3 + hsh(x, 1, 4) % 2; P.r(x, 17 - hh, 1 + (x === 8 ? 1 : 0), hh, C[1], C[3]); P.p(x, 16 - hh, R.cream[1]); }
+    for (const x of [4, 7]){ P.r(x, 22, 2, 3, R.cream[0], R.cream[3]); P.p(x + 1, 23, R.cream[2]); } P.r(10, 21, 1, 4, R.oak[1]); P.r(11, 21, 1, 4, R.oak[0]);
+    P.r(4, 28, 7, 2, R.steel[1], R.steel[4]); for (let x = 4; x < 11; x += 2) P.p(x, 30, R.steel[2]); P.r(11, 28, 2, 2, R.oak[1], R.oak[3]);      // the saw
+    P.outline(); } },
+  // the training yard: a pell post hacked by a hundred blades, and a straw butt on its stand, an arrow or two still in it
+  wd_pells: {span: 2, hang: [10, 44], draw(P, v){ for (let y = 14; y < 44; y++) for (let x = 4; x < 8; x++){ const cut = hsh(x, y, 7) % 9 === 0 && x > 4 && y < 34; P.p(x, y, cut ? R.cream[2] : x === 4 ? R.oak[1] : x === 7 ? R.oak[3] : R.oak[2], R.oak[4]); }
+    P.r(3, 43, 6, 1, R.oak[2], R.oak[4]); P.r(5, 13, 2, 1, R.oak[1], R.oak[4]);
+    P.line(16, 43, 20, 26, R.oak[2], R.oak[4]); P.line(27, 43, 22, 26, R.oak[2], R.oak[4]); P.line(21, 43, 21, 30, R.oak[3], R.oak[4]);
+    disc(P, 21.5, 21, 9, (d, a) => { const ring = d < 1.8 ? R.gold[1] : d < 4 ? R.red[1] : d < 6.2 ? R.cream[1] : R.gold[2 + (hsh(Math.round(a*9), Math.round(d), 3) % 2)]; return ring; }, R.gold[4]);
+    for (let a = 0; a < 6.28; a += .5) P.p(21.5 + Math.cos(a)*9.2, 21 + Math.sin(a)*9.2, R.gold[3 - (Math.round(a*2) % 2)]);      // loose straw at its rim
+    P.line(23, 19, 28, 15, R.oak[1]); P.p(28, 14, R.cream[0]); P.p(29, 15, R.red[1]); P.line(19, 24, 15, 21, R.oak[1]); P.p(14, 20, R.cream[0]);
+    P.outline(); } },
+  // the training yard: a rack of practice arms, wooden swords point down and staves up behind them
+  wd_practice: {span: 1, hang: [6, 36], draw(P, v){ for (const y of [9, 30]){ for (let x = 1; x < 15; x++) P.p(x, y + (x === 7 || x === 8 ? 1 : 0), R.oak[1], R.oak[4]); P.p(1, y + 1, R.dark[1]); P.p(14, y + 1, R.dark[1]); }
+    for (const x of [3, 13]){ P.r(x, 6, 1, 30, R.dark[0], R.dark[2]); P.p(x, 5, R.dark[1]); }
+    for (const x of [6, 9, 11]){ P.r(x - 1, 10, 3, 1, R.oak[3], R.oak[4]); P.r(x, 11, 1, 2, R.leather[1]); P.r(x - 1, 13, 3, 1, R.oak[2], R.oak[4]); P.r(x, 14, 1, 13 + (x === 9 ? 2 : 0), R.oak[0], R.oak[3]); }
+    P.outline(); } },
+  // the training yard: a water butt under a little awning, a dipper on its rim, a bench beside it
+  wd_waterbutt: {span: 2, hang: [14, 44], draw(P, v){ for (let x = 1; x < 20; x++){ const y = 14 + Math.floor(x/4), sc = (x % 3 === 0) ? 1 : 0; P.p(x, y, R.cream[1], R.cream[3]); P.p(x, y + 1, x % 4 < 2 ? R.blue[1] : R.cream[1], R.cream[3]); P.p(x, y + 2 + sc, x % 4 < 2 ? R.blue[2] : R.cream[2], R.cream[3]); }
+    P.line(19, 18, 19, 26, R.oak[2], R.oak[4]);
+    belly(P, 9, 27, 17, u => 5 + Math.sin(u*Math.PI)*1.3, R.oak); for (const y of [29, 35, 41]) for (let x = 3; x < 16; x++) if (P.at(x, y)) P.p(x, y, R.iron[2], R.iron[4]);
+    P.r(5, 26, 9, 1, '#4a78a8'); P.line(13, 25, 17, 21, R.oak[1]); P.r(16, 20, 2, 2, R.iron[1], R.iron[4]);
+    for (let x = 18; x < 31; x++) P.p(x, 36 + (x === 30 ? 1 : 0), R.oak[1], R.oak[4]); P.r(18, 37, 13, 1, R.oak[2], R.oak[4]); for (const x of [19, 29]) P.r(x, 38, 1, 6, R.oak[2], R.oak[4]);
+    P.outline(); } },
+  // the archive: a tall case of the guild's chronicles, leather spines gilt, a few leaning, its cornice uneven with age
+  wd_chronicles: {span: 2, hang: [6, 44], draw(P, v){ slab(P, 1, 6, 30, 3, R.oak, 11); P.r(2, 9, 2, 35, R.oak[1], R.oak[4]); P.r(28, 9, 2, 35, R.oak[2], R.oak[4]); P.r(4, 9, 24, 35, '#2a1c16');
+    for (const y of [17, 26, 35, 43]){ for (let x = 3; x < 29; x++) P.p(x, y, R.oak[1], R.oak[4]); }
+    for (const y of [17, 26, 35, 43]){ let x = 4, i = 0; while (x < 27){ const s = hsh(x, y, 6), C = [R.red, R.leather, R.green, R.blue, R.leather][s % 5], hh = 6 + s % 2, lean = s % 9 === 0 && x < 25;
+      if (lean){ P.line(x, y - 1, x + 2, y - hh, C[1], C[3]); P.line(x + 1, y - 1, x + 3, y - hh, C[2], C[3]); x += 4; continue; }
+      P.r(x, y - hh, 1 + (s % 3 === 0 ? 1 : 0), hh, C[1], C[3]); P.p(x, y - hh + 1, R.gold[2]); P.p(x, y - 2, R.gold[3]); x += 2 + (s % 3 === 0 ? 1 : 0) - 1; i++; if (s % 7 === 0) x++; } }
+    P.outline(); } },
+  // the archive: a reading lectern on its post, an open book on the rest, a lamp on a bracket above it
+  wd_lectern: {span: 1, hang: [10, 44], draw(P, v){ P.r(7, 10, 2, 1, R.iron[2], R.iron[4]); P.r(6, 11, 4, 3, R.gold[2], R.gold[4]); P.p(7, 9, R.fire[1]); P.p(7, 8, R.fire[0]); P.r(8, 14, 1, 2, R.iron[2]);
+    slab(P, 2, 22, 12, 3, R.oak, 5);      // the slanted rest, seen from the front
+    for (let x = 3; x < 13; x++){ const top = 19 - (x < 8 ? Math.min(2, x - 3) : Math.min(2, 12 - x)); for (let y = top; y < 22; y++) P.p(x, y, x === 7 || x === 8 ? R.parch[3] : y === top ? R.parch[0] : (x + y) % 3 === 0 ? R.parch[2] : R.parch[1], R.parch[3]); }      // the open book, its pages humped
+    P.r(7, 24, 2, 16, R.oak[1], R.oak[4]); P.r(8, 24, 1, 16, R.oak[2], R.oak[4]); P.r(4, 40, 8, 2, R.oak[2], R.oak[4]); P.r(3, 42, 10, 2, R.oak[3], R.oak[4]); P.p(3, 42, R.oak[2]);
+    P.outline(); } },
+  // the archive: a scholar's desk under a shelf of pigeonholes full of letters, the ink and quill, a stub of candle
+  wd_scholardesk: {span: 2, hang: [8, 44], draw(P, v){ slab(P, 3, 8, 26, 12, R.oak, 13); for (let x = 4; x < 28; x += 4) P.r(x, 9, 1, 10, R.oak[3]); P.r(4, 14, 24, 1, R.oak[3]);
+    for (let k = 0; k < 12; k++){ const x = 5 + (k % 6)*4, y = k < 6 ? 11 : 16; if (hsh(k, 2, 9) % 4) { P.r(x, y, 2, 2, R.parch[1], R.parch[3]); P.p(x, y, R.parch[0]); } }
+    for (let x = 2; x < 30; x++){ P.p(x, 27, R.oak[1], R.oak[4]); P.p(x, 28, R.oak[2], R.oak[4]); } for (let x = 3; x < 29; x++) P.p(x, 29, R.oak[3], R.oak[4]);
+    for (const x of [4, 27]) P.r(x, 30, 2, 14, R.oak[2], R.oak[4]); P.r(6, 40, 20, 1, R.oak[3], R.oak[4]);
+    slab(P, 10, 25, 8, 2, R.parch, 3); P.r(21, 24, 2, 3, '#20202a', R.iron[4]); P.line(23, 25, 26, 20, R.cream[0], R.cream[3]); P.r(6, 23, 2, 4, R.wax[0], R.wax[2]); P.p(6, 22, R.fire[1]);
+    P.outline(); } },
+  // the forge: a great leather bellows on its chain, oak boards, the leather pleated between, an iron nozzle to the fire
+  wd_bellows: {span: 2, hang: [6, 30], draw(P, v){ P.line(12, 6, 14, 12, R.iron[2], R.iron[4]); P.line(20, 6, 18, 12, R.iron[2], R.iron[4]); P.r(11, 5, 11, 1, R.iron[1], R.iron[4]);
+    const wAt = x => 7 - x*.22;      // the bellows' half-height from its broad back (x 0) to the nozzle
+    for (let x = 0; x < 24; x++){ const hh = wAt(x), cy = 20; for (let y = Math.round(cy - hh); y <= Math.round(cy + hh); y++){ const board = y <= Math.round(cy - hh) + 1 || y >= Math.round(cy + hh) - 1;
+      P.p(3 + x, y, board ? (y < cy ? R.oak[1] : R.oak[2]) : (y - cy + 20) % 3 === 0 ? R.leather[2] : R.leather[1], board ? R.oak[4] : R.leather[3]); } }
+    P.r(27, 18, 4, 3, R.iron[2], R.iron[4]); P.r(27, 18, 4, 1, R.iron[1], R.iron[4]); P.r(1, 19, 3, 2, R.oak[1], R.oak[4]); P.p(0, 19, R.oak[2]);
+    P.outline(); } },
+  // the forge: a wall of fine tools on their nails: tongs, punches, files, fullers and a small hammer
+  wd_finetools: {span: 2, hang: [10, 30], draw(P, v){ slab(P, 1, 11, 30, 18, R.dark, 15);
+    for (const [x, kind] of [[3, 't'], [8, 'p'], [11, 'p'], [14, 'f'], [17, 'f'], [21, 'u'], [26, 'h']]){ P.p(x + 1, 12, R.iron[0]);
+      if (kind === 't'){ P.line(x, 13, x + 1, 26, R.iron[1], R.iron[4]); P.line(x + 3, 13, x + 2, 26, R.iron[2], R.iron[4]); }
+      else if (kind === 'p'){ P.r(x, 13, 2, 10, R.iron[1], R.iron[4]); P.p(x, 23, R.iron[2]); }
+      else if (kind === 'f'){ P.r(x, 13, 1, 3, R.oak[1]); P.r(x, 16, 1, 10, R.steel[2], R.steel[4]); for (let y = 17; y < 26; y += 2) P.p(x + 1, y, R.steel[3]); }
+      else if (kind === 'u'){ P.r(x, 13, 1, 9, R.oak[1], R.oak[3]); P.r(x - 1, 22, 3, 3, R.iron[1], R.iron[4]); }
+      else { P.r(x, 13, 1, 11, R.oak[1], R.oak[3]); P.r(x - 2, 22, 5, 2, R.iron[1], R.iron[4]); } }
+    P.outline(); } },
+  // the forge: a charcoal bunker of rough planks, the charcoal heaped loose over its lip, a shovel stood in it
+  wd_coalbin: {span: 1, hang: [22, 44], draw(P, v){ for (let y = 30; y < 44; y++) for (let x = 1; x < 15; x++){ const seam = (y - 30) % 5 === 4, end = (x === 1 || x === 14) && hsh(x, y, 4) % 4 === 0; if (end) continue; P.p(x, y, seam ? R.dark[3] : x < 3 ? R.dark[0] : R.dark[1], R.dark[3]); }
+    for (let x = 1; x < 15; x++){ const top = 30 - Math.round(Math.sin((x - .5)/14*Math.PI)*5) - hsh(x, 0, 5) % 2; for (let y = top; y < 31; y++) P.p(x, y, hsh(x, y, 6) % 4 === 0 ? '#5a5a6a' : '#26242e', '#121018'); }
+    P.line(11, 22, 9, 31, R.oak[1], R.oak[4]); P.r(10, 21, 3, 1, R.oak[2], R.oak[4]);
+    P.outline(); } },
+  // the armoury: an oiling bench, a whetstone wheel on its frame with a crank, oil jars and a rag
+  wd_oilbench: {span: 2, hang: [18, 44], draw(P, v){ for (let x = 1; x < 31; x++){ P.p(x, 33, R.oak[1], R.oak[4]); P.p(x, 34, R.oak[2], R.oak[4]); } P.p(0, 34, R.oak[3]);
+    for (const x of [3, 27]) P.r(x, 35, 2, 9, R.oak[2], R.oak[4]); P.r(5, 40, 22, 1, R.oak[3], R.oak[4]);
+    P.r(4, 27, 1, 6, R.oak[2], R.oak[4]); P.r(14, 27, 1, 6, R.oak[2], R.oak[4]);
+    disc(P, 9.5, 25, 7, (d, a) => d < 1.2 ? R.iron[1] : (Math.round(a*4) % 2 ? R.stone[1] : R.stone[2]), R.stone[3]); P.line(10, 25, 15, 20, R.iron[2], R.iron[4]); P.r(15, 19, 1, 3, R.oak[1]);
+    for (const [x, h] of [[19, 6], [23, 5]]){ belly(P, x, 33 - h, h, u => 1.2 + Math.sin(u*Math.PI)*1.2, R.clay); P.p(x, 32 - h, R.oak[2]); }
+    P.r(26, 30, 4, 3, R.cream[1], R.cream[3]); P.p(27, 32, R.cream[2]); P.p(29, 31, '#8c7c50');
+    P.outline(); } },
+  // the armoury: pegs of spare straps hung in loops, buckles and rings, a coil of thong
+  wd_straps: {span: 1, hang: [10, 32], draw(P, v){ slab(P, 1, 10, 14, 2, R.oak, 9); for (const x of [3, 8, 13]) P.p(x, 12, R.oak[3]);
+    for (const [x, L, B] of [[3, 16, 0], [8, 19, 1], [13, 14, 2]]){ P.line(x - 1, 13, x - 1, 12 + L, R.leather[1], R.leather[3]); P.line(x + 1, 13, x + 1, 12 + L - 2, R.leather[2], R.leather[3]); P.p(x, 13 + L, R.leather[2], R.leather[3]);
+      P.r(x - 2, 14 + (L >> 1), 5, 2, B === 1 ? R.gold[1] : R.steel[1], B === 1 ? R.gold[4] : R.steel[4]); P.p(x, 15 + (L >> 1), '#2a2430'); }
+    disc(P, 11, 27, 2.3, d => d > 1.3 ? R.iron[1] : null, R.iron[4]);
+    P.outline(); } },
+  // the armoury: a fitting board, each hero's pieces chalked on it by size and their marks beside, a measure on a nail
+  wd_fitboard: {span: 1, hang: [8, 32], draw(P, v){ slab(P, 1, 9, 14, 22, R.dark, 10);
+    const ch = R.cream[1]; P.line(4, 13, 7, 12, ch); P.line(7, 12, 10, 13, ch); P.line(4, 13, 4, 16, ch); P.line(10, 13, 10, 16, ch); P.line(4, 16, 10, 16, ch);      // a helm
+    P.line(4, 19, 10, 19, ch); P.line(4, 19, 5, 27, ch); P.line(10, 19, 9, 27, ch); P.line(5, 27, 9, 27, ch); P.line(7, 20, 7, 26, R.cream[2]);      // a breastplate
+    for (const y of [13, 17, 21, 25]) P.line(12, y, 13, y, R.cream[2]);
+    P.r(13, 10, 1, 1, R.iron[1]); P.line(13, 11, 14, 22, R.gold[2]); for (let y = 12; y < 22; y += 2) P.p(14, y, R.dark[3]);
+    P.outline(); } },
+  // the chapel: an oak screen of carved saints, three niches under an uneven crest, worn smooth where hands have touched it
+  wd_saints: {span: 2, hang: [6, 40], draw(P, v){ for (let y = 6; y < 40; y++) for (let x = 2; x < 30; x++){ const crest = y < 12 && Math.abs(x + .5 - 16) > (y - 6)*2.6 + 4 + hsh(x, y, 2) % 2; if (crest) continue;
+      P.p(x, y, x < 3 || y < 7 ? R.oak[1] : x > 28 ? R.oak[3] : (x + y*3) % 13 === 0 ? R.oak[3] : R.oak[2], R.oak[4]); }
+    for (const cx of [8, 16, 24]){ for (let y = 13; y < 36; y++) for (let x = cx - 3; x <= cx + 3; x++){ if (y < 16 && Math.hypot(x + .5 - (cx + .5), (y - 16)*1.4) > 3.6) continue; P.p(x, y, '#2e1e16'); }
+      P.r(cx - 1, 15, 2, 2, R.oak[0], R.oak[3]); P.r(cx - 1, 17, 3, 1, R.oak[1]); belly(P, cx + .2, 18, 15, u => 1.2 + u*1.4, [R.oak[0], R.oak[1], R.oak[2], R.oak[4]]); P.p(cx, 22, R.oak[2]); P.p(cx + 1, 23, R.oak[2]);
+      P.p(cx - 1, 14, R.gold[1]); P.p(cx, 13, R.gold[1]); P.p(cx + 1, 14, R.gold[1]); }
+    for (let x = 2; x < 30; x++) P.p(x, 38 + (hsh(x, 1, 4) % 3 === 0 ? 1 : 0), R.oak[3], R.oak[4]);
+    P.outline(); } },
+  // the chapel: an iron stand of votive candles, two tiers of them burning at their own heights, on a three-footed stem
+  wd_votive: {span: 1, hang: [14, 44], draw(P, v){ for (const [y, x0, x1] of [[29, 1, 15], [23, 3, 13]]){ for (let x = x0; x < x1; x++) P.p(x, y, R.iron[2], R.iron[4]); P.p(x0, y - 1, R.iron[2]); P.p(x1 - 1, y - 1, R.iron[2]);
+      for (let x = x0 + 1; x < x1 - 1; x += 2){ const hh = 2 + hsh(x, y, 5) % 4; P.r(x, y - hh, 1, hh, R.wax[(x + y) % 2], R.wax[2]); if (hsh(x, y, 8) % 5){ P.p(x, y - hh - 1, R.fire[1]); if (hsh(x, y, 3) % 2) P.p(x, y - hh - 2, R.fire[0]); } } }
+    P.r(7, 30, 2, 12, R.iron[2], R.iron[4]); P.r(8, 24, 1, 5, R.iron[3]); P.line(7, 41, 3, 43, R.iron[2], R.iron[4]); P.line(8, 41, 12, 43, R.iron[2], R.iron[4]); P.r(7, 42, 2, 2, R.iron[1], R.iron[4]);
+    P.outline(); } },
+  // the Map Room: a great chart of the realm on its rod, its corners curling, coast and rivers, roads dotted red, a
+  // compass rose, the guild's own pin at the hall
+  wd_realmchart: {span: 2, hang: [4, 32], draw(P, v){ P.r(1, 4, 30, 2, R.oak[1], R.oak[4]); P.p(0, 4, R.gold[1], R.gold[4]); P.p(31, 4, R.gold[1], R.gold[4]);
+    for (let y = 6; y < 31; y++) for (let x = 2; x < 30; x++){ const curl = (y > 27 && (x < 2 + (y - 27) || x > 29 - (y - 27))) || hsh(x, y, 9) % 23 === 0 && (x === 2 || x === 29 || y === 30); if (curl) continue;
+      const sea = x + Math.sin(y*.5 + 1)*2.5 > 22 + (y > 18 ? 2 : 0); P.p(x, y, sea ? ((x + y) % 4 ? R.blue[0] : R.sky[1]) : (x*3 + y*5) % 13 === 0 ? R.parch[2] : R.parch[1], R.parch[3]); }
+    P.p(2, 28, R.parch[2]); P.p(29, 28, R.parch[3]);
+    P.line(5, 9, 20, 24, R.blue[2]); P.line(9, 26, 18, 8, R.blue[1]); for (let k = 0; k < 16; k += 2){ P.p(4 + k, 16 + (k >> 2), R.red[1]); P.p(12 + (k >> 1), 22 - (k >> 1), R.red[2]); }
+    for (const [x, y] of [[6, 12], [14, 20], [8, 23], [17, 12]]){ P.p(x, y, R.green[2]); P.p(x + 1, y, R.green[2]); P.p(x, y - 1, R.green[1]); }
+    for (const [dx, dy] of [[0, -3], [0, 3], [-3, 0], [3, 0]]) P.line(25, 10, 25 + dx, 10 + dy, R.dark[1]); P.p(25, 7, R.red[1]); P.p(25, 10, R.gold[1]);
+    P.p(11, 16, R.gold[1], R.gold[4]); P.p(11, 15, R.red[0]);
+    P.outline(); } },
+  // the Map Room: a surveyor's instruments on their pegs: a brass quadrant, a coiled chain, a sighting staff stood at a slant
+  wd_survey: {span: 1, hang: [8, 34], draw(P, v){ slab(P, 1, 9, 14, 2, R.oak, 12); for (const x of [4, 11]) P.p(x, 11, R.oak[3]);
+    for (let y = 12; y < 23; y++) for (let x = 2; x < 11; x++){ const d = Math.hypot(x - 2, y - 12); if (d > 9.5) continue; const rim = d > 8.3 || x === 2 || y === 12; if (!rim && (x + y) % 2) continue; P.p(x, y, rim ? R.gold[d > 8.3 ? 2 : 1] : R.gold[3], R.gold[4]); }
+    P.line(2, 12, 8, 20, R.iron[1]); for (let a = 0; a < 6.28; a += .6) P.p(11 + Math.cos(a)*2.4, 17 + Math.sin(a)*2.4, R.iron[(Math.round(a*3)) % 2 ? 1 : 2], R.iron[4]);
+    for (let k = 0; k < 22; k++){ const x = 13 - Math.round(k*.12), y = 12 + k; P.p(x, y, Math.floor(k/3) % 2 ? R.red[1] : R.cream[0], R.red[3]); P.p(x + 1, y, Math.floor(k/3) % 2 ? R.red[2] : R.cream[2], R.red[3]); }
+    P.outline(); } },
+  // the Map Room: a rack of road books, pigeonholes of rolled timetables and bound fare books, a tag on each
+  wd_roadbooks: {span: 1, hang: [10, 34], draw(P, v){ slab(P, 1, 10, 14, 23, R.oak, 14); P.r(2, 11, 12, 21, '#2a1c16');
+    for (const y of [17, 24, 31]) P.r(2, y, 12, 1, R.oak[1], R.oak[4]); for (const x of [6, 10]) P.r(x, 11, 1, 21, R.oak[2], R.oak[4]);
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++){ const x = 2 + c*4, y = 11 + r*7, s = hsh(c, r, 7);
+      if (s % 3 === 0){ for (const C of [R.leather, R.red, R.green].slice(0, 2 + s % 2)){ P.r(x + (C === R.leather ? 0 : C === R.red ? 1 : 2), y + 1, 1, 5, C[1], C[3]); } }
+      else for (const [dx, dy] of [[1, 4], [2, 2], [1, 1]].slice(0, 1 + s % 3)){ disc(P, x + dx + .5, y + dy + .5, 1.2, d => d < .6 ? R.parch[2] : R.parch[0], R.parch[3]); }
+      if (s % 2) P.p(x + 2, y + 6, R.red[1]); }
+    P.outline(); } },
+  // the trophy hall: a watch bell of bronze on a scrolled iron bracket, its rope to hand, knotted at the end
+  wd_watchbell: {span: 1, hang: [6, 30], draw(P, v){ P.r(1, 7, 2, 5, R.iron[2], R.iron[4]); P.line(3, 8, 11, 8, R.iron[1], R.iron[4]); P.line(3, 10, 6, 8, R.iron[2], R.iron[4]); P.p(11, 9, R.iron[2]); P.p(10, 10, R.iron[2]);
+    belly(P, 9.5, 11, 11, u => 1.5 + u*u*3.8, ['#f0c070', '#c8903a', '#94622a', '#5a3818']); for (let x = 5; x < 16; x++) if (P.at(x, 19)) P.p(x, 19, '#f0c070');
+    P.p(10, 22, R.iron[2], R.iron[4]); P.line(13, 21, 13, 28, R.cream[2], R.cream[3]); P.r(12, 28, 3, 2, R.cream[1], R.cream[3]);
+    P.outline(); } },
+  // the trophy hall: an iron-bound door, round-headed oak in a rough stone surround, three straps of iron studded down
+  // its leaves, a great lock plate and its key-hole, a worn step before it
+  wd_irondoor: {span: 2, hang: [8, 44], draw(P, v){ const x0 = 7, w = 18, y0 = 10, mid = x0 + w/2;
+    rubble(P, x0 - 3, y0 - 2, w + 6, 44 - y0 + 2, 17, (x, y) => !(y < y0 + w/2 && Math.hypot(x + .5 - mid, y - (y0 + w/2)) > w/2 + 2.6 - (hsh(x, y, 4) % 2)) && y < 42);
+    for (let y = y0; y < 42; y++) for (let x = x0; x < x0 + w; x++){ if (y < y0 + w/2 && Math.hypot(x + .5 - mid, y - (y0 + w/2)) > w/2 - .2) continue;
+      const seam = Math.abs(x + .5 - mid) < .6, plank = (x - x0) % 4 === 3; P.p(x, y, seam ? R.oak[4] : plank ? R.oak[3] : (x + y*7) % 11 === 0 ? R.oak[2] : R.oak[1], R.oak[4]); }
+    for (const yy of [y0 + 8, y0 + 18, y0 + 28]){ for (let x = x0; x < x0 + w; x++) if (P.at(x, yy)){ P.p(x, yy, R.iron[2], R.iron[4]); P.p(x, yy + 1, R.iron[3], R.iron[4]); if ((x - x0) % 3 === 1) P.p(x, yy, R.iron[0]); } }
+    slab(P, mid + 1, y0 + 20, 5, 6, R.iron, 3); P.p(mid + 3, y0 + 22, '#14121a'); P.p(mid + 3, y0 + 23, '#14121a'); P.r(mid - 3, y0 + 21, 2, 2, R.iron[1], R.iron[4]);
+    for (let x = x0 - 4; x < x0 + w + 4; x++) P.p(x, 42 + (hsh(x, 2, 6) % 4 === 0 ? 1 : 0), R.stone[1], R.stone[3]); P.r(x0 - 3, 43, w + 6, 1, R.stone[2], R.stone[3]);
+    P.outline(); } }});
 export const WALL_PIECES = Object.keys(PIECES);
 export const pieceSpan = t => (PIECES[t] && PIECES[t].span) || 1;
 /* how high a piece hangs: [its top, its bottom] in pixels down from the wall's top (WALL high); for the scale checks */
@@ -434,7 +650,7 @@ export { WALL as WALL_PX };
 /* a piece painted face-on, with its cast shadow on the wall (the light from the upper left: below and to the right), and
    the west wall's face (R) a step darker, as the wall's own sprite is (it faces away from the light) */
 const ART = new Map();
-export function pieceArt(type, v, face){ const key = type + ':' + v + ':' + face + ':' + ARMS.key + ((type === 'wd_window' || type === 'wd_rose') && NIGHT ? ':n' : '') + (type === 'wd_taken' ? ':' + TAKEN_KEY : '') + (type === 'wd_ascbanner' || type === 'wd_asclikeness' ? ':' + ASCW_KEY : ''); let A = ART.get(key); if (A) return A;
+export function pieceArt(type, v, face){ const key = type + ':' + v + ':' + face + ':' + ARMS.key + ((type === 'wd_window' || type === 'wd_rose' || type === 'wd_sickwindow') && NIGHT ? ':n' : '') + (type === 'wd_taken' ? ':' + TAKEN_KEY : '') + (type === 'wd_ascbanner' || type === 'wd_asclikeness' ? ':' + ASCW_KEY : ''); let A = ART.get(key); if (A) return A;
   const D = PIECES[type]; if (!D) return null; const w = FACE*D.span, P = painter(w, WALL); D.draw(P, v | 0);
   const out = mk(w, WALL), c = out.getContext('2d');
   const sh = mk(w, WALL), s = sh.getContext('2d'); s.drawImage(P.cv, 0, 0); s.globalCompositeOperation = 'source-in'; s.fillStyle = SHADOW; s.fillRect(0, 0, w, WALL);
