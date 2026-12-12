@@ -205,14 +205,22 @@ def _H405():
     # ---------------------------------------------------------------- band pieces: ha_<cls>_<rar>_<band>[_p]
     def band(cls, rar, b, bk, bare):
         cv = Cv(); S = ramp(STEEL[cls][rar]); T = TRIM[rar]; gilt = rar in ('epi', 'leg', 'anc')
+        kk = -.22 if bk else 0.0                                      # seen from behind the plates turn from the light
+        if not bare:                                                  # over an old plain body the band brings its tabard (its own colour over the chest)
+            col = (CLOTH[cls][rar] if cls == 'paladin' else (42, 64, 156) if rar == 'leg' else (150, 36, 42))
+            tab = rows({13: (10, 16), 14: (10, 16), 15: (10, 16), 16: (10, 16), 17: (10, 16), 18: (10, 16), 19: (10, 16), 20: (10, 16), 21: (10, 16), 22: (10, 16), 23: (11, 15)})
+            shade(cv, tab, ramp(col), 'flat', metal=False, c=(12.4, 16), r=(4, 7), k=kk)
+            if not bk: emblem(cv, cls, rar, bk, 13, 17)
+            else:
+                for y in range(14, 23): cv.put(13, y, ramp(col)[1], ramp(col), 'c')      # the back seam
         if b >= 3:
             far = [rows({10: (6, 9), 11: (5, 10), 12: (4, 10), 13: (4, 9)}), rows({14: (4, 9), 15: (5, 8)})]
             near = [rows({10: (16, 20), 11: (15, 21), 12: (15, 22), 13: (16, 22)}), rows({14: (16, 22), 15: (17, 21)}), rows({16: (18, 21)})]
         else:
             far = [rows({11: (6, 9), 12: (5, 10), 13: (5, 9)}), rows({14: (5, 9)})]
             near = [rows({11: (16, 20), 12: (15, 21), 13: (16, 21)}), rows({14: (16, 21)}), rows({15: (17, 20)})]
-        for j, P in enumerate(far): shade(cv, P, S, 'sphere' if j == 0 else 'hcyl', c=(7.4, 11.8) if j == 0 else None, r=(3.2, 2.4) if j == 0 else None, glint=j == 0)
-        for j, P in enumerate(near): shade(cv, P, S, 'sphere' if j == 0 else 'hcyl', c=(17.8, 11.8) if j == 0 else None, r=(3.6, 2.6) if j == 0 else None, glint=j == 0)
+        for j, P in enumerate(far): shade(cv, P, S, 'sphere' if j == 0 else 'hcyl', c=(7.4, 11.8) if j == 0 else None, r=(3.2, 2.4) if j == 0 else None, glint=j == 0 and not bk, k=kk)
+        for j, P in enumerate(near): shade(cv, P, S, 'sphere' if j == 0 else 'hcyl', c=(17.8, 11.8) if j == 0 else None, r=(3.6, 2.6) if j == 0 else None, glint=j == 0 and not bk, k=kk)
         if b >= 3:                                                    # the haute-piece: a raised ridge standing at the neck
             for x, y in ((10, 10), (10, 9), (15, 10), (15, 9)): cv.put(x, y, S[4] if x < 13 else S[3], S, 'm')
             if gilt or rar == 'rar':
@@ -225,9 +233,9 @@ def _H405():
         else:
             if gilt: trim_edge(cv, far[0], T); trim_edge(cv, near[0], T)
         # couters
-        shade(cv, rows({18: (5, 8), 19: (6, 8)}), S, 'sphere', c=(6.4, 18.2), r=(2.2, 1.6))
-        shade(cv, rows({18: (18, 21), 19: (19, 21)}), S, 'sphere', c=(19.4, 18.2), r=(2.2, 1.6))
-        if gilt: rivet(cv, 7, 18, T); rivet(cv, 20, 18, T)
+        shade(cv, rows({18: (5, 8), 19: (6, 8)}), S, 'sphere', c=(6.4, 18.2), r=(2.2, 1.6), k=kk, glint=not bk)
+        shade(cv, rows({18: (18, 21), 19: (19, 21)}), S, 'sphere', c=(19.4, 18.2), r=(2.2, 1.6), k=kk, glint=not bk)
+        if gilt and not bk: rivet(cv, 7, 18, T); rivet(cv, 20, 18, T)
         return cv.outline().im
 
     # ---------------------------------------------------------------- gloves: hgl_<type>_<rar>_<band>
@@ -256,21 +264,24 @@ def _H405():
     def boots(typ, rar, b, bk):
         cv = Cv(); S = ramp(STEEL['paladin'][rar]); T = TRIM[rar]; gilt = rar in ('epi', 'leg', 'anc')
         tex = MAILTX if typ == 'mail' else SCALETX if typ == 'scale' else LAMTX if typ == 'lamellar' else None
+        kk = -.2 if bk else 0.0                                       # the calves turned from the light
         for i in (0, 1):
             x0 = 9 + 5*i; cxl = x0 + 1.4
             knee = rows({26: (x0, x0 + 3), 27: (x0, x0 + 3)}) if b >= 2 else rows({27: (x0, x0 + 3)})
             shin = rows({y: (x0, x0 + 3) for y in range(28, 33)})
             foot = rows({33: (x0, x0 + 3 + i), 34: (x0 - 1 + i, x0 + 3 + 2*i), 35: (x0, x0 + 3 + i)})
             if typ == 'brig':
-                L = ramp(LEATH); shade(cv, shin | foot, L, 'cyl', metal=False, c=(cxl, 31), r=(2, 4))
+                L = ramp(LEATH); shade(cv, shin | foot, L, 'cyl', metal=False, c=(cxl, 31), r=(2, 4), k=kk)
                 for y in (29, 31): rivet(cv, x0 + 1, y, T if gilt else (200, 196, 190))
             else:
-                shade(cv, shin, S, 'cyl', c=(cxl, 30), r=(2.1, 3), tex=tex, glint=typ == 'plate')
+                shade(cv, shin, S, 'cyl', c=(cxl, 30), r=(2.1, 3), tex=tex, glint=typ == 'plate' and not bk, k=kk)
                 if typ == 'plate' and not bk: cv.put(x0 + 1, 29, S[4], S, 'm'); cv.put(x0 + 1, 30, S[4], S, 'm')
-                shade(cv, foot, S, 'hcyl', c=(cxl + i, 34), r=(3, 1.5), tex=tex if typ != 'plate' else None)
+                shade(cv, foot, S, 'hcyl', c=(cxl + i, 34), r=(3, 1.5), tex=tex if typ != 'plate' else None, k=kk)
                 if typ == 'plate':
                     for x in range(x0, x0 + 4 + i): cv.put(x, 34, S[2], S, 'm') if (x, 34) in foot and x % 2 == 0 else None
-            shade(cv, knee, S, 'sphere', c=(cxl, 26.8), r=(2.2, 1.5))
+            shade(cv, knee, S, 'sphere', c=(cxl, 26.8), r=(2.2, 1.5), k=kk, glint=not bk)
+            if bk:                                                    # the greave's strap behind the calf
+                for x in range(x0, x0 + 4): cv.put(x, 30, ramp(LEATH)[2], ramp(LEATH), 'c') if (x, 30) in shin else None
             if b >= 2 and not bk: cv.put(x0 + 3, 27, S[2], S, 'm')            # the poleyn's wing
             if gilt or b >= 3 and rar == 'rar': trim_edge(cv, knee, T)
             if b >= 3 and gilt: trim_edge(cv, rows({33: (x0, x0 + 3 + i)}), T, 'top')
