@@ -2402,7 +2402,7 @@ export class Hud {
      above the chip in full; tapped again, the next one playing here (if there is one). Returns the top of what it drew. */
   happenChip(g, W, ry){
     const L = this.townHappen || []; if (!L.length) return ry - 2 + this.thumb(0); const cur = L[0], on = this.happenWatch === cur.key, next = L.find(q => q.key !== cur.key);
-    const txt = `IN TOWN: ${cur.title}  ·  ${on ? (next ? 'NEXT' : 'WATCHING') : 'WATCH'}`, CL = wrap(txt, W - 28), ch = CL.length*10 + 4, _up = (ry -= ch - 14), tw = Math.min(W - 16, Math.max(...CL.map(l => textWidth(l))) + 20), x = 8;
+    const txt = `IN TOWN: ${cur.title}  ·  ${on ? (next ? 'NEXT' : 'WATCHING') : 'WATCH'}${cur.attend ? '  ·  ' + cur.attend : ''}`, CL = wrap(txt, W - 28),      /* (who of the Company is there and for what, or why nobody is: sim/attend.js, iq-m5-404) */ ch = CL.length*10 + 4, _up = (ry -= ch - 14), tw = Math.min(W - 16, Math.max(...CL.map(l => textWidth(l))) + 20), x = 8;
     g.fillStyle = '#0c0a12'; g.fillRect(x, ry - 1, tw + 2, ch + 2); g.fillStyle = '#2c2416'; g.fillRect(x + 1, ry, tw, ch); g.fillStyle = '#e8b04a'; g.fillRect(x + 1, ry, 3, ch);
     CL.forEach((l, i) => T(g, l, x + 8, ry + 4 + i*10, GOLD));
     this.hits.push({x, y: ry - 2, w: tw + 4, h: ch + 4, fn: () => { const k = on && next ? next.key : cur.key; this.happenWatch = k; this.happenHide = null; this.onWatchHappen && this.onWatchHappen(k); }}); this.tallLast();
@@ -2412,7 +2412,7 @@ export class Hud {
     if (on && cur.join){ const jt = `JOIN: ${cur.join}`, jw = Math.min(W - 16, textWidth(jt) + 20), TT = this.thumb(0), jy = Math.floor(ry - 2 - Math.max(0, TT - ch - 4)/2 - 16 - Math.max(0, TT - 18)/2);      /* (its tap clear of the chip's) */
       g.fillStyle = '#0c0a12'; g.fillRect(x, jy - 1, jw + 2, 16); g.fillStyle = '#1e2c18'; g.fillRect(x + 1, jy, jw, 14); g.fillStyle = '#7ac85a'; g.fillRect(x + 1, jy, 3, 14); T(g, jt, x + 8, jy + 4, CREAM);
       this.hits.push({x, y: jy - 2, w: jw + 4, h: 18, fn: () => { this.happenHide = null; this.onJoinHappen && this.onJoinHappen(cur.key); }}); this.tallLast(); ry = jy; top = jy - 2; }
-    const story = cur.joined || cur.text;
+    const story = cur.joined || (cur.went ? `${cur.text} ${cur.went}` : cur.text);      // (once over, what those who went came away with)
     if (on && story && this.happenHide !== cur.key){ const lines = wrap(story, W - 32), ch = lines.length*10 + 6, RH = this.thumb(0, 28), cy = Math.round(ry + 7 - this.thumb(0)/2 - 4 - Math.max(ch, RH - 4)/2 - ch/2);
       g.fillStyle = '#0c0a12'; g.fillRect(8, cy - 1, W - 16, ch + 2); g.fillStyle = '#1c1924'; g.fillRect(9, cy, W - 18, ch);
       lines.forEach((l, i) => T(g, l, 16, cy + 4 + i*10, CREAM)); this.hits.push({x: 8, y: cy - 2, w: W - 16, h: ch + 4, fn: () => { this.happenHide = cur.key; }}); this.tallLast(28); top = this.hits[this.hits.length - 1].y; }
@@ -2980,7 +2980,7 @@ export class Hud {
     CL.forEach((l, i) => T(g, l, x + 8, ry + 4 + i*10, GOLD)); this.hits.push({x, y: ry - 2, w: tw + 4, h: ch + 4, fn: () => { if (this.onWatchHappen) this.onWatchHappen(`town:${E.from/HOUR}:gather:${E.kind}`, 'town'); else this.open({k: 'town', place: 'town'}); }}); this.tallLast(); return ch + 4; }      // (iq-m5-143: to the square, watching the great day itself)
   /* the Company's town has something going on (view/townstage.js): IN THORNBY: A BRAWL  ·  WATCH */
   companyChip(g, W, ry){
-    const C = this.companyHappen; if (!C) return this.bivouacChip(g, W, ry); const txt = `IN ${String(placeName(C.place)).toUpperCase()}: ${C.title}  ·  WATCH`, CL = wrap(txt, W - 28), ch = CL.length*10 + 4, _up = (ry -= ch - 14), tw = Math.min(W - 16, Math.max(...CL.map(l => textWidth(l))) + 20), x = 8;
+    const C = this.companyHappen; if (!C) return this.bivouacChip(g, W, ry); const txt = `IN ${String(placeName(C.place)).toUpperCase()}: ${C.title}  ·  WATCH${C.attend ? '  ·  ' + C.attend : ''}`, CL = wrap(txt, W - 28), ch = CL.length*10 + 4, _up = (ry -= ch - 14), tw = Math.min(W - 16, Math.max(...CL.map(l => textWidth(l))) + 20), x = 8;
     g.fillStyle = '#0c0a12'; g.fillRect(x, ry - 1, tw + 2, ch + 2); g.fillStyle = '#2c2416'; g.fillRect(x + 1, ry, tw, ch); g.fillStyle = '#e8b04a'; g.fillRect(x + 1, ry, 3, ch);
     CL.forEach((l, i) => T(g, l, x + 8, ry + 4 + i*10, GOLD)); this.hits.push({x, y: ry - 2, w: tw + 4, h: ch + 4, fn: () => { this.happenWatch = C.key; this.happenHide = null; this.onWatchHappen && this.onWatchHappen(C.key, C.place); }}); this.tallLast(); return ch + 4; }
   threatChip(g, W, ry, back){

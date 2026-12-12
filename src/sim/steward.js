@@ -25,7 +25,7 @@ import { pendingRecruits } from './services.js';
 import { placeName } from './company.js';
 import { hhFx, householdWages, householdDay } from './household.js';
 import { treasuryDay } from './treasuryhub.js';
-import { titleOn } from './houses.js';
+import { titleOn, fairOn, GATHER } from './houses.js';
 import { PURSE } from './muster.js';      // the squads' purses (iq-m5-173)      // Knight-Captain of Varrow (Treasury II, P1)
 import { commCost } from './forge.js';      // the Company's next piece (iq-m5-201)
 import { setsDay, wireSets } from './sets.js';      // item sets (iq-m5-217)
@@ -166,7 +166,7 @@ export function wishList(g){
    salvage pile is short, the Steward sends to the Greywater merchants for the rest at two and a half times their worth */
 export const MAT_PRICE = {scrap: 25, dust: 60, essence: 150, ember: 375};
 /* what a material costs the guild now: the household's clerks bargain it down a little (sim/household.js) */
-export const matPrice = (g, k) => Math.round((MAT_PRICE[k] || 0) * hhFx(g).mat);
+export const matPrice = (g, k) => Math.round((MAT_PRICE[k] || 0) * hhFx(g).mat * (fairOn(g) ? GATHER.matK : 1));      // (the Harvest Fair's stalls, a fifth less while it is on: sim/houses.js, iq-m5-404)
 const shortOf = (g, c) => { const o = {}; for (const k in c.mats){ const n = c.mats[k] + (c.extra[k] || 0) - (g.materials[k] || 0); if (n > 0) o[k] = n; } return o; };
 /* what the Steward would start next and what it needs in the coffers first: {room, tier, cost, want, why, urgent, buy} */
 export function stewardPlan(g){

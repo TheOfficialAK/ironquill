@@ -225,6 +225,8 @@ export function loseFear(g, n, G, why){ const k = G.earned.fear.k; G.earned.fear
 export function fearCare(g, n, k){ const G = g.heroes[n]; if (!G || !G.earned || !G.earned.fear) return; const F = G.earned.fear; F.care = (F.care || 0) + (k || 1); if (F.care >= STRESS.fear.care) loseFear(g, n, G, 'care'); }
 /* a town's activity lets stress out by its building (sim/life.js) */
 export function stressLife(g, n, at){ const G = g.heroes[n], d = STRESS.life[at]; if (!G || !d) return; fixStress(G); G.stress = Math.round(Math.max(0, G.stress - d)*1000)/1000; if (at === 'temple') fearCare(g, n, 1); }
+/* a town's happening gone to, a festival, the Guild Ball (sim/attend.js, sim/houses.js, iq-m5-404): so much let out */
+export function stressEase(g, n, d){ const G = g.heroes && g.heroes[n]; if (!G || !(d > 0)) return 0; fixStress(G); const was = G.stress; G.stress = Math.round(Math.max(0, G.stress - d)*1000)/1000; return was - G.stress; }
 export function stressWish(h){ fixStress(h); h.stress = Math.max(0, h.stress - STRESS.wish); }
 /* the hourly round (sim/camps.js basesHour): where each hero is lets stress out; fears pass with time */
 export function stressHour(g){

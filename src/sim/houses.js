@@ -13,6 +13,8 @@ import { rng, hashSeed } from './rng.js';
 import { SITES, GRADES, siteById, blocked, dayNo, DAY, HOUR } from './realm.js';
 import { injured } from './hall.js';
 import { earn } from './ledger.js';
+import { stressEase } from './stress.js';      // the gatherings let strain out (iq-m5-404)
+import { addRegard } from './places.js';
 
 export const HOUSES = {
   varrow:   {name: 'House Varrow', seat: 'Varrow Mill', band: [1, 2, 3], cols: ['#2f5a2a', '#e8d070'], perk: 'recruits', perkText: 'Recruits ask a quarter less to join.', words: 'Bread before banners'},
@@ -69,6 +71,11 @@ const guests = (g, r, n) => r.shuffle((g.realm.rivals ? g.realm.rivals.list.filt
 /* is a gathering on now? */
 export function gathering(g){ const H = fixHouses(g), t = g.clock || 0; for (const [k, E] of [['ball', H.ball], ['fair', H.fair]]) if (E && t >= E.from && t <= E.to) return Object.assign({kind: k}, E); return null; }
 
+/* what a gathering gives each hero who went (iq-m5-404): strain let out; Greywater's regard for each of the first three */
+export const GATHER = {ball: {stress: .1, regard: .8}, fair: {stress: .08, regard: .8}, matK: .8};
+/* the Harvest Fair's stalls (iq-m5-404): while it is on, materials bought for the guild (the Steward's and yours, sim/steward.js
+   matPrice) cost a fifth less */
+export const fairOn = g => { const F = g.realm && g.realm.houses && g.realm.houses.fair, t = g.clock || 0; return !!(F && t >= F.from && t <= F.to); };
 /* every hour: a gathering that has just ended is remembered (who went from the guild, what happened there) */
 export function housesHour(g, away){
   const H = fixHouses(g), t = g.clock || 0;
@@ -78,6 +85,9 @@ export function housesHour(g, away){
     const rv = g.realm.rivals ? g.realm.rivals.list.filter(q => E.guests.includes(q.id)) : [];
     if (!went.length){ feed(g, kind === 'ball' ? `The ${HOUSES[E.host].name.replace('House ', '')} Ball went on without anyone from the guild.` : 'The Harvest Fair came and went; the guild was busy.'); continue; }
     for (const n of went) g.heroes[n].mood = Math.min(1, (g.heroes[n].mood || 0) + (kind === 'ball' ? .12 : .08));
+    // (iq-m5-404) an evening off lets strain out, and Greywater thinks better of a guild that turns out for its square
+    for (const n of went) stressEase(g, n, GATHER[kind].stress);
+    { const PL = g.life && g.life.places; if (PL){ const rec = PL.town || (PL.town = {visits: 0, regard: 0, price: 1, fest: -1, last: -1}); addRegard(rec, GATHER[kind].regard*Math.min(3, went.length)); } }
     // bonds warm between heroes who went together
     for (let i = 0; i < went.length; i++) for (let j = i + 1; j < went.length; j++){ const key = [went[i], went[j]].sort().join('|'); g.bonds[key] = Math.min(1, (g.bonds[key] || 0) + .03); }
     if (kind === 'ball'){ addRep(g, E.host, 15 + 3*Math.min(4, went.length), 'ball');
