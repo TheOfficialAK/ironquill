@@ -487,14 +487,11 @@ export function stewardEquip(g){
   if (n){ if (done.length) note(g, fitLine(done)); clearStash(g); }      // what came off goes straight to the market or the salvage pile (the stash keeps only upgrades)
   return n;
 }
-/* the Steward plans by sets (iq-m5-303, the Armoury Plan's G7): for each set the guild could put on them whole from the
-   stash and what they wear (of the hero's type, or another type's with its power turned to theirs, unless a hero of that
-   type has begun it), the whole set against what they wear now by the card's numbers (the set's
+/* the Steward plans by sets (iq-m5-303, the Armoury Plan's G7): for each set of the hero's type the guild could put on
+   them whole from the stash and what they wear, the whole set against what they wear now by the card's numbers (the set's
    power counted); fitted when it wins, never over a piece you chose, never a piece kept or found for another hero who lacks it */
 export function setPlanFor(g, name, hero, holds){ const out = [];
-  for (const id of ITEM_SET_IDS){ const S = ITEM_SETS[id];
-    if (!setFor(id, hero) && othersOwn(g, id, name)) continue;      // another type's set too, its power turned to the hero's own (sim/powers.js setPowerFor, the 12 Dec ask), never one a hero of its own type has begun
-    const pick = []; let ok = true;
+  for (const id of ITEM_SET_IDS){ const S = ITEM_SETS[id]; if (!setFor(id, hero)) continue; const pick = []; let ok = true;
     for (let p = 0; p < S.pieces.length && ok; p++){ const worn = SLOTS.map(sl => [sl, hero.gear[sl]]).find(([, it]) => it && it.set && it.set.id === id && it.set.p === p);
       if (worn){ pick.push({sl: worn[0], it: worn[1], worn: true}); continue; }
       const c = (g.stash || []).filter(it => it.set && it.set.id === id && it.set.p === p && canUse(hero.cls, it, hero.lv) && !keptFrom(g, it, name) && !heldFrom(holds, it, name) && !(it.setFor && it.setFor !== name && g.heroes[it.setFor] && !SLOTS.some(sl => { const q = g.heroes[it.setFor].gear[sl]; return q && q.set && q.set.id === id && q.set.p === p; }))).sort((a, b) => b.power - a.power)[0];
@@ -505,8 +502,6 @@ export function setPlanFor(g, name, hero, holds){ const out = [];
     if (!ok || pick.some(q => !q.worn && !stewardMayFit(g, hero.gear[q.sl]))) continue;
     const F = fitGainGear(hero, G1); if (F.ok) out.push({id, pick, F}); }
   return out.sort((a, b) => b.F.gain - a.F.gain)[0] || null; }
-/* does a hero of the set's own type, other than this one, wear a piece of it already? (their set first) */
-const othersOwn = (g, id, name) => Object.entries(g.heroes || {}).some(([n, h]) => n !== name && h && setFor(id, h) && SLOTS.some(sl => { const q = (h.gear || {})[sl]; return q && q.set && q.set.id === id; }));
 function stewardSets(g, name, hero, done, holds){ const P = setPlanFor(g, name, hero, holds); if (!P) return 0; let n = 0;
   for (const q of P.pick){ if (q.worn) continue; const i = g.stash.indexOf(q.it); if (i < 0) continue; const old = hero.gear[q.sl]; g.stash.splice(i, 1); hero.gear[q.sl] = q.it; delete q.it.pinned; delete q.it.keepFor; delete q.it.got; delete q.it.home; delete q.it.via; if (old){ delete old.pinned; addGems(g, moveGems(old, q.it)); intoStash(g, old); } n++; }
   if (n){ const S = fixSetsLog(g); S.push({k: 'plan', id: P.id, name: ITEM_SETS[P.id].name, who: name, day: dayNo(g)}); if (S.length > 12) S.splice(0, S.length - 12);
