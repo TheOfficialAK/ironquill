@@ -24,6 +24,7 @@ import { buildIsle } from './gullmap.js';
 import { buildDeck, DECK_MAPS } from './deckmap.js';      // a riverboat's deck, a ship's, a quay (iq-m5-256)
 import { countryDress } from '../world/scenedress209.js';      // (iq-m5-209: view only, on the margin)
 import { buildField, FIELD_MAPS } from './battlefield.js';
+import { buildArena, OVAL_MAPS } from './arenamap.js';      // the Guild Tourney's oval arena (iq-m5-404)
 
 export const SFK = {stone: 0, flag: 1, plank: 2, cobble: 3, grass: 4, sand: 5};
 export const SW = 46, SH = 32;      // big enough that the edge of the world is seldom on screen
@@ -36,6 +37,7 @@ export const SW = 46, SH = 32;      // big enough that the edge of the world is 
 /* map: road | woods | camp | ford | bridge (washed out) | ferry | shrine | crossroads | ruin | pass | fen | farm | battle | barn | base (a forward camp)
    land: {terrain, region}; night: a fire is lit at a camp */
 export function buildArea(seed, map, land){
+  if (OVAL_MAPS.has(map)) return buildArena(seed, map, land);      // the Guild Tourney's oval arena at Highmoor (iq-m5-404, sim/arenamap.js)
   if (FIELD_MAPS.has(map)) return buildField(seed, map, land);      // a great beast's battlefield (iq-m5-277, sim/battlefield.js)
   if (map === 'gullrock') return buildIsle(seed, land);
   if (DECK_MAPS.has(map)) return buildDeck(seed, map, land);      // the water's own scenes (iq-m5-256, sim/deckmap.js)      // Gull Rock: the sea and the island (iq-m5-189, sim/gullmap.js)
@@ -593,11 +595,26 @@ Object.assign(SCENES, {gamesfinal: {map: 'lists', place: true, land: {terrain: '
     B('duel'), ifW('say', 'npc0', '{hero} wins the tourney of the «G» Games!'), ifL('say', 'npc0', '{foe} wins the tourney of the «G» Games!'), ifW('act', 'hero', 'dance', 2), ifL('say', 'hero', 'Well fought. Next year.'), B('npc', 0, 'board'), B('walk', 'end')]}}});
 /* the Guild Tourney (iq-m5-344, design 10A; sim/tourney.js): a party of four against another guild's four in Highmoor's
    tiltyard, before the crowd; the beaten throw down their weapons and kneel (nobody hurt for long) */
-Object.assign(SCENES, {tourney: {map: 'lists', place: true, yields: 4, land: {terrain: 'farm', region: 'heartland'}, vars: {foe: 'the other guild', round: 'the first round'},
+Object.assign(SCENES, {tourney: {map: 'oval', place: true, yields: 4, land: {terrain: 'farm', region: 'heartland'}, vars: {foe: 'the other guild', round: 'the first round'},
   foes: () => [{kind: 'tourneyer', n: 4, at: 'set', spare: true}],
   npcs: () => [{look: 'tf_noble_m', at: 'board', name: 'Herald'}, {look: 'tf_noble_f', at: 'north'}, {look: 'tf_man_a', at: 'north'}, {look: 'tf_woman_b', at: 'north'}, {look: 'tf_man_c', at: 'north'}, {look: 'tf_child_a', at: 'south'}, {look: 'tf_woman_a', at: 'south'}, {look: 'tf_guard', at: 'south'}],
   beats: {any: [B('walk', 'mid'), B('npc', 0, 'mid'), B('say', 'npc0', 'The Guild Tourney! The «G» against {foe}, for {round}!'), B('say', 'foe0', 'Four against four. Come on, then.'), B('say', 'lead', 'Together, and keep your feet.'),
     B('fight', {flee: .7, max: 90}), ifW('say', 'npc0', 'The «G» take the bout!'), ifL('say', 'npc0', 'The bout goes to {foe}!'), ifW('act', 'all', 'dance', 2), ifL('say', 'lead', 'Well fought. Up, all of you.'), B('npc', 0, 'board'), B('walk', 'end')]}}});
+/* the Guild Tourney's beast round and its joust (iq-m5-404; the user, 12 Dec, on the coordinator's plan: "yes, go ahead"; "a
+   joust can be part of it as well hero 1 on 1, but as a separate event in the tourney"): every guild still in before the
+   final faces the same great beast on the sand, one at a time (its strength fixed by the lists' level, the same for all);
+   it is beaten or it knocks them down, nobody killed. The joust is fought in the King's tiltyard, one rider of each guild
+   against another's, one on one, to a yield (the same fair bout as the four's, sim/run.js boutEnd) */
+Object.assign(SCENES, {tourneybeast: {map: 'oval', place: true, land: {terrain: 'farm', region: 'heartland'}, vars: {beast: 'the beast', foe: 'the beast'},
+  foes: () => [{kind: 'arenatroll', n: 1, at: 'pit', spare: true}],
+  npcs: () => [{look: 'tf_noble_m', at: 'board', name: 'Herald'}, {look: 'tf_guard', at: 'north'}, {look: 'tf_guard', at: 'south'}],
+  beats: {any: [B('walk', 'mid'), B('npc', 0, 'mid'), B('say', 'npc0', 'Before the final, the beast! The «G» against {foe}!'), B('say', 'lead', 'Spread out. Do not stand in front of it.'), B('npc', 0, 'board'),
+    B('fight', {flee: .8, max: 100, judge: true}), ['if', 'held', ['say', 'npc0', 'The «G» drive {foe} back to its pen! The King\'s purse, and they ride into the final fresh!']], ['if', 'fell', ['say', 'npc0', 'Still standing! The keepers drive {foe} back to its pen.']], ['if', 'held', ['act', 'all', 'dance', 2]], ['if', 'fell', ['say', 'lead', 'Up. Nobody stays down.']], B('walk', 'end')]}},
+  joust: {map: 'lists', place: true, land: {terrain: 'farm', region: 'heartland'}, vars: {foe: 'the other rider', guild: 'the other guild'},
+  foes: () => [{kind: 'tourneyer', n: 1, at: 'set', spare: true}],
+  npcs: () => [{look: 'tf_noble_m', at: 'board', name: 'Herald'}, {look: 'tf_noble_f', at: 'north'}, {look: 'tf_man_a', at: 'north'}, {look: 'tf_child_a', at: 'south'}, {look: 'tf_guard', at: 'south'}],
+  beats: {any: [B('walk', 'mid'), B('npc', 0, 'mid'), B('say', 'npc0', 'The joust! {hero} for the «G», against {foe} of {guild}!'), B('say', 'foe0', 'One pass, then. Keep your seat.'), B('say', 'hero', 'After you.'), B('npc', 0, 'board'),
+    B('fight', {max: 60}), ifW('say', 'npc0', '{hero} unseats {foe}!'), ifL('say', 'npc0', 'Down goes {hero}, and {foe} takes the pass!'), ifW('act', 'hero', 'dance', 2), ifL('say', 'hero', 'Well ridden.'), B('walk', 'end')]}}});
 /* beyond the dungeon (iq-m5-067, sim/beyond.js): what the sim settled elsewhere, staged to be watched, ending as it ended */
 const BYD_CLOSE = {held: [B('say', 'lead', 'Count heads. Then on.')], fell: [B('say', 'lead', ['Back to the road. Carry who cannot walk.', 'Up. All of you. We carry them out.', 'Nobody stays here. Lift them.'])]};
 Object.assign(SCENES, {
@@ -651,7 +668,7 @@ Object.assign(SCENES, {
 });
 Object.assign(SCENE_TITLE_MORE, {explore_manor: 'THE RUIN OF WYKE HALL', explore_seacave: 'INTO GULL HOLE', explore_chapel: 'ST BREDE\'S CHAPEL'});
 Object.assign(SCENE_TITLE_MORE, {beyond_squad: 'A SQUAD AT THE DUNGEON\'S MOUTH', beyond_lend: 'A HERO LENT TO ANOTHER GUILD', beyond_rescue: 'CARRIED OUT', beyond_cultraid: 'THE CULT FALLS ON A TOWN'});
-Object.assign(SCENE_TITLE_MORE, {gullrock: 'A DAY\'S SAIL TO GULL ROCK', seam: 'THE DEEP SEAM', longhunt: 'THE LONG HUNT', lists: 'THE KING\'S LISTS', legend: 'A LOCAL LEGEND', gamesfinal: 'THE TOURNEY FINAL', tourney: 'THE GUILD TOURNEY'});
+Object.assign(SCENE_TITLE_MORE, {tourneybeast: 'THE BEAST ROUND', joust: 'THE JOUST', gullrock: 'A DAY\'S SAIL TO GULL ROCK', seam: 'THE DEEP SEAM', longhunt: 'THE LONG HUNT', lists: 'THE KING\'S LISTS', legend: 'A LOCAL LEGEND', gamesfinal: 'THE TOURNEY FINAL', tourney: 'THE GUILD TOURNEY'});
 /* weather lines, trivial finds and passing moments stay text (the user's "unless it's like finding gold") */
 /* ------------------------------------------------------------------ the closings (iq-m5-064, the user's point 4: "every
    road event has a definite ending and fitting animation, a meaningful conclusion"). Each scene ends on what it came to:
@@ -818,4 +835,4 @@ export const SCENE_TITLE = {ambush: 'AMBUSH ON THE ROAD', wolves: 'WOLVES IN THE
   oldsoldier: 'AN OLD SOLDIER', ferryman: 'THE FERRYMAN', poachers: 'THE POACHERS', waylay: 'AN AMBUSH LAID', jointcaravan: 'A CARAVAN, TWO GUILDS', jointsledge: 'A SLEDGE TRAIN, TWO GUILDS', jointfirebreak: 'THE FIREBREAK, TWO GUILDS'};
 export const sceneTitle = id => id.startsWith('arc:') ? 'ON THE STORY\'S TRAIL' : SCENE_TITLE[id] || SCENE_TITLE_MORE[id] || 'ON THE ROAD';
 /* the places' own scenes, which the Company watches in a town rather than on the road */
-export const PLACE_SCENES = ['seam', 'longhunt', 'lists', 'legend', 'gamesfinal', 'gullrock', 'beasthunt', 'giantboss', 'tourney'];      /* (a great beast's hunt at its village, a giant beyond a dungeon's lair: watched from the town or the camp, iq-m5-277) */
+export const PLACE_SCENES = ['seam', 'longhunt', 'lists', 'legend', 'gamesfinal', 'gullrock', 'beasthunt', 'giantboss', 'tourney', 'tourneybeast', 'joust'];      /* (a great beast's hunt at its village, a giant beyond a dungeon's lair: watched from the town or the camp, iq-m5-277) */

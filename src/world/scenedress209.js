@@ -11,7 +11,7 @@ import { hashSeed } from '../sim/rng.js';
 import { footOf } from './catalogue.js';
 
 export const SCENEDRESS209 = {on: true, max: 7, ring: [2, 8]};
-const SKIP = new Set(['gallery', 'lists', 'gullrock', 'hunt', 'bivouac']);
+const SKIP = new Set(['gallery', 'lists', 'oval', 'gullrock', 'hunt', 'bivouac']);
 export const countryKind = d => d.under || d.sea || SKIP.has(d.map) ? null : d.rock === 'ash' ? 'ash' : d.region === 'gloamfen' || d.map === 'fen' ? 'fen' : null;
 
 export function countryDress(d){

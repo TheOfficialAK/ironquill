@@ -4505,6 +4505,10 @@ const SCENE_FOE = {
   champion: {kinds: ['r_knight'], hp: 2, dmg: 1.15, name: null},
   // the Guild Tourney (iq-m5-344): one of another guild's four, by its own calling and level, yielding when beaten
   tourneyer: {kinds: ['r_knight'], hp: 1, dmg: 1, name: null},
+  // the Guild Tourney's beast round (iq-m5-404): a great beast on the sand, its strength fixed by the lists' level and the same
+  // for every guild (sim/tourney.js beastOf gives it whole, g.fix), driven back to its pen when beaten, never killing anyone
+  arenatroll: {mon: {fam: 'troll', look: 'troll', role: 'brute', el: 'physical'}, hp: 30, dmg: 6, name: 'The cave troll', big: 2.3},
+  arenawyrm: {mon: {fam: 'crag', look: 'drake', role: 'brute', el: 'fire'}, hp: 30, dmg: 6, name: 'The ash wyrm', big: 2.3},
   // the creatures of the local legends, one for each region (sim/legends.js names each its own)
   blackdog: {mon: {fam: 'undead', look: 'hound', role: 'brute', el: 'shadow'}, hp: 13, dmg: 4.2, name: 'The black dog', big: 1.45},
   greyboar: {mon: {fam: 'beast', look: 'boar', role: 'brute', el: 'physical'}, hp: 13, dmg: 4.2, name: 'The grey boar', big: 1.5},
@@ -4637,11 +4641,13 @@ export function newScene(o){
     for (let i = 0; i < g.n; i++){ const at = g.at ? standAt(run, sceneSpot(run, g.at, i), i, taken) : sceneSpot(run, 'cover', cv++); let f;
       if (F.mon){ const m = Object.assign({}, F.mon, F.mon.look === 'bear' ? {look: 'boar'} : {}), k = Object.assign({}, statsFor(m, 'front')); k.hp = Math.round(k.hp*F.hp*(g.rk || 1)); k.dmg = [k.dmg[0]*F.dmg*(g.rk || 1), k.dmg[1]*F.dmg*(g.rk || 1)];      /* (g.rk: a great beast's retinue, hardier than its kind on the road, AL-RET) */ k.name = g.name || F.name;
         f = spawnFoe(run, 'mon', at[0], at[1], 0, {k, scale: 1}); f.m = m; f.rank = 'normal'; f.affixes = []; f.layers = F.layers || (F.mon.look === 'bear' ? ['mq_beast_bear'] : layersFor(m)); f.role = m.role; f.name = g.name || F.name; if (F.mon.look === 'bear') f.big = 1.4;
-        if (F.big) f.big = F.big; if (F.tint) f.tint = F.tint; else if (m.el !== 'physical' && ELEMENT[m.el]) f.tint = ELEMENT[m.el].tint; }
+        if (F.big) f.big = F.big; if (F.tint) f.tint = F.tint; else if (m.el !== 'physical' && ELEMENT[m.el]) f.tint = ELEMENT[m.el].tint;
+        if (g.fix){ f.k = Object.assign({}, f.k, {dmg: [g.fix.hit*.85, g.fix.hit*1.15], rate: g.fix.rate, armour: 0}); f.maxHp = f.hp = Math.max(1, Math.round(g.fix.hp)); f.scale = 1; f.fixed = true; }      /* (fix: the tourney's beast at its own strength, the same for every guild, iq-m5-404) */
+        if (g.spare) f.spare = true; }
       else if (g.hero){ const hk = raiderHero(g.hero, rng(hashSeed(seed, 'boutkit', g.hero.name || i))), kind = RAIDER[g.hero.cls] || 'r_knight';      /* another guild's hero, whole (the Guild Tourney, iq-m5-403): their own kit, path, skills and passives, fought by the heroes' own code (heroRaider, onSide), never matched to the Company */
         run.hv = run.hv || {hh: true, sup1: null, tac1: undefined};
         f = spawnFoe(run, kind, at[0], at[1], 0, {k: Object.assign({}, hk.k, {name: g.hero.name}), scale: 1}); f.cls = g.hero.cls; f.lv = g.hero.lv || 1; f.gear = hk.gear; f.hero = hk.hero; f.sub = hk.sub; f.name = g.hero.name;
-        if (g.banner) f.banner = g.banner; if (g.house) f.house = g.house; f.spare = true; heroRaider(run, f, 1); f.cd = 0; f.cd2 = 0; f.cd3 = 0; }      /* (ready as ours are when the herald drops his hand: nobody gets the first volley for nothing) */
+        if (g.banner) f.banner = g.banner; if (g.house) f.house = g.house; f.spare = true; heroRaider(run, f, 1); f.cd = 0; f.cd2 = 0; f.cd3 = 0; if (g.hpk != null) f.hp = Math.max(1, Math.round(f.maxHp*Math.min(1, g.hpk))); }      /* (hpk: a four come to the final bruised from the beast round, as ours may be, iq-m5-404) */      /* (ready as ours are when the herald drops his hand: nobody gets the first volley for nothing) */
       else { const kind = g.cls ? RAIDER[g.cls] || 'r_knight' : F.kinds[i % F.kinds.length], K = FOES[kind], cls = g.cls || kind.slice(2),      // (a champion of a new calling fights as its kin, iq-m5-066)
            lv = g.lv ? Math.max(1, g.lv) : Math.max(1, run.level - (g.kind === 'highwayman' || g.kind === 'champion' ? 0 : 2));      /* (g.lv: a hero at their own level, the Guild Tourney's, iq-m5-344) */
         const k = Object.assign({}, K, {hp: Math.round(K.hp*F.hp*levelFactor(lv, run.level)), dmg: [K.dmg[0]*F.dmg, K.dmg[1]*F.dmg], name: g.name || F.name || ((o.vars || {}).rival || 'Rival')});
@@ -5081,6 +5087,8 @@ function sceneCore(run){
     else {
       const all = run.foes.filter(f => f.sceneKind), tot = all.reduce((a, f) => a + f.maxHp, 0), left = live.reduce((a, f) => a + f.hp, 0), down = all.filter(f => !f.alive && !f.fled).length;
       const flee = S.fight.flee != null ? S.fight.flee : .6;
+      if (S.fight.judge && !S.routed && !S.lost && live.length && run.t - S.fight.start > (S.fight.max || 90) && 1 - left/Math.max(1, tot) < flee){ S.lost = true; S.routed = true; S.judged = true;      // (judge: the tourney's beast round, iq-m5-404: at its time a beast not driven back has won it; the keepers lead it off)
+        for (const f of live){ f.fleeing = true; f.exit = exitFor(run, f); } logLine(run, `Time! ${live[0].name} still stands; the keepers drive it back to its pen.`, 'bad'); }
       if (!S.routed && live.length && (S.fight.stand ? run.t - S.fight.start > (S.fight.max || 90) : (1 - left/Math.max(1, tot) >= flee || down*2 >= S.total || run.t - S.fight.start > (S.fight.max || 90)))){ S.routed = true;      // (stand: a great beast fights to the end or to its time, iq-m5-277)
         // the most beaten of them throws down their weapon and kneels instead of running, where the scene has it (iq-m5-064)
         const yl = S.yields && !run.foes.some(f => f.yielded) ? live.slice().sort((a, b) => a.hp/a.maxHp - b.hp/b.maxHp).slice(0, S.yields) : [];

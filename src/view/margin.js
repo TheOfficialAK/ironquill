@@ -17,7 +17,7 @@ const COUNTRY = {
   deep:  {tones: [[52, 45, 40], [43, 37, 33], [35, 30, 27], [27, 23, 21]], trees: [], under: [], dens: 0},      // (the rock of the deep round a gallery, never page black: iq-m5-122)
   paving: {tones: [[132, 124, 116], [118, 110, 104], [104, 97, 92], [88, 82, 78]], trees: [], under: [], dens: 0},
   sea: {tones: [[38, 82, 112], [34, 76, 106], [31, 70, 101], [28, 64, 96]], trees: [], under: [], dens: 0}};      // (open sea round Gull Rock, iq-m5-189; the quay runs on into Saltmere: d.marginLand)
-export function countryOf(d){ if (d.under) return 'deep'; if (d.sea) return 'sea'; if (d.map === 'lists') return 'paving'; if (d.rock === 'snow') return 'snow'; if (d.rock === 'ash') return 'ash'; if (d.region === 'gloamfen' || d.map === 'fen') return 'fen'; return 'grass'; }
+export function countryOf(d){ if (d.under) return 'deep'; if (d.sea) return 'sea'; if (d.map === 'lists' || d.map === 'oval') return 'paving'; if (d.rock === 'snow') return 'snow'; if (d.rock === 'ash') return 'ash'; if (d.region === 'gloamfen' || d.map === 'fen') return 'fen'; return 'grass'; }
 /* the margin of scene d: {cv, ox, oy} (the canvas, and where the map's cell (0, 0) top vertex lies in it) and its trees */
 export function marginOf(d){
   if (d.kind !== 'scene' || typeof document === 'undefined') return null; let E = CACHE.get(d); if (E) return E;

@@ -71,7 +71,7 @@ import { ashWhy } from '../sim/ashfall.js';
 const endBossSlain = G => !!((G.realm && G.realm.end) || {}).bossSlain;      /* (the great beast's mark met: the war is won) */      // the Ashfall War's screen (AW4)      // the great beasts' cards: the hunt, a giant beyond the lair (iq-m5-277)
 import { alliesSheet, waitroomSheet, togetherCard, togetherGeom } from './togethersheet.js';
 import { tourneySheet } from './tourneysheet.js';
-import { boutById, boutLive } from '../sim/tourney.js';      // a bout of the Guild Tourney opened from its feed line (iq-m5-349)      // THE GUILD TOURNEY (iq-m5-344)      // guilds together: ALLIES, THE WAITING ROOM, a pact offered and an ally's call (iq-m5-291)
+import { boutById, boutLive, queuePlace } from '../sim/tourney.js';      // a bout of the Guild Tourney opened from its feed line (iq-m5-349)      // THE GUILD TOURNEY (iq-m5-344)      // guilds together: ALLIES, THE WAITING ROOM, a pact offered and an ally's call (iq-m5-291)
 import { lodgingsSheet, lodgeCell } from './lodgesheet.js';      // the beds and the lodgings (iq-m5-163, the guild growth's G1)
 import { musterSheet, squadSheet, squadRow, headBox, groupTitle, stickTitles, JOB_WORD as JOB_UP } from './mustersheet.js';
 import { guildsGroups, housesHead, houseNext } from './guildlists.js';      // OTHER GUILDS and NOBLE HOUSES in the shared menu pattern (iq-m5-335h)
@@ -1486,6 +1486,9 @@ export class Hud {
     // more to do in every place, the second batch (iq-m5-047): the hero's local names, friends in the towns, a colt, a ship
     { const E = epithetsOf(hh); if (E.length) B.push(this.tb(g, `Known as ${E.map(e => `${withEpithet(n, e.form)} in ${(placeById(e.place) || {name: 'a place now gone'}).name}`).join('; ')}.`, x + 10, w - 20, GOLD, 4, 'epithet')); }
     if (hh.tourney && hh.tourney.bouts){ const R = hh.tourney; B.push(this.tb(g, `In the Guild Tourney: ${R.won} of ${R.bouts} bout${R.bouts === 1 ? '' : 's'} won${R.cups ? `, ${R.cups} cup${R.cups === 1 ? '' : 's'}` : ''}.`, x + 10, w - 20, R.cups ? GOLD : CREAM, 4, 'tourney')); }      // the hero's own tourney record (iq-m5-403)
+    { const P = queuePlace(G, n); if (P){ const sw = textWidth('TOURNEY') + 12, L = wrap(P.line, w - 30 - sw);      // their place in the tourney queue, a tap to THE GUILD TOURNEY (iq-m5-404)
+      B.push({h: Math.max(24, L.length*10 + 6), draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + 2 + i*10, P.st === 'OUT OF THE LISTS' ? AMBER_W : CREAM)); this.tipHit(x + 8, by, w - 26 - sw, L.length*10 + 2, 'tourneyFour');
+        chip(this, g, x + w - 10 - sw, by + 2, 'TOURNEY', () => this.open({k: 'tourney', prev: m})); this.withTip('tourneyFour'); this.tallLast(); }}); } }
     { const TT = bestTitles(hh); if (TT.length) B.push(this.tb(g, `In the Unending: ${TT.map(t => `${n} ${t.title} (${t.way === 'spire' ? 'the Spire' : 'the Roots'}, floor ${t.floor})`).join('; ')}.`, x + 10, w - 20, GOLD, 4, 'towerTitle')); }      // titles of the Unending (R10 U8)
     { const F = friendsOf(G.life, n).filter(f => placeById(f.place)); if (F.length) B.push(this.tb(g, `Friends in town: ${F.map(f => `${friendName(f)} of ${placeById(f.place).name}`).join('; ')}.`, x + 10, w - 20, FAINT, 4, 'friends')); }
     if (hh.colt) B.push(this.tb(g, `Rides out with ${hh.colt.name}, a ${COATS[hh.colt.coat] || 'dun'} colt gentled at ${(placeById(hh.colt.place) || {name: 'Thornby'}).name}.`, x + 10, w - 20, FAINT, 4, 'colt'));

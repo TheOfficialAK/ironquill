@@ -63,7 +63,8 @@ import { drawCell, drawShrine, drawCache, drawNpcBar } from './questart.js';
 import { floorLook } from './settinglook.js';      // a dungeon's setting's walls, floor and sky (iq-m5-067)
 import { drawWallPiece, pieceFlame } from './walldeco.js';
 import { WALLART, wallBlock, wallStyle, caveRock, wallFloor } from './wallart.js';
-import { ringOf, ringSectors } from './towerring.js';      // the Unending's round hall walled round (R10)      // dungeon walls built, not painted (iq-m5-142)
+import { ringOf, ringSectors } from './towerring.js';
+import { bowlOf, bakeBowl } from './arenabowl.js';      // Highmoor's oval arena: its stands, crowd and gates baked along the oval (iq-m5-404)      // the Unending's round hall walled round (R10)      // dungeon walls built, not painted (iq-m5-142)
 import { decalsOf, propsOf, DUNDRESS } from './dundress.js';
 import { softPatch } from './softpatch.js';      // ground overlays never cut to their cell (the art pass of 11 Dec)
 import { CARPET, carpetsOf, paintCarpets, isCarpetDecal } from './carpet.js';      // carpets painted into the floor (iq-m5-320)      // a dungeon's rooms dressed by its kind, view only (iq-m5-195)      // dungeon walls built, not painted (iq-m5-142)
@@ -1026,8 +1027,15 @@ export class WorldView {
     const RING = WST && ringOf(run, d), RSEC = RING && ringSectors(RING, WST, WALL, CUT);      // the hall's ring one curved wall, not cell by cell (view/towerring.js)
     if (RSEC){ const [hx0, hy0] = S(RING.cx, RING.cy); for (const sc of RSEC){ if (!sc.cv || !exp[Math.floor(sc.my)*d.W + Math.floor(sc.mx)]) continue; const x = hx0 + sc.ox, y = hy0 + sc.oy;
       add(sc.key, () => g.drawImage(sc.cv, x, y), sc.back ? [x, y, x + sc.cv.width, y + sc.cv.height] : null); } }
+    // Highmoor's oval arena (view/arenabowl.js, iq-m5-404): its stands in baked sectors, each culled off screen; the crowd's
+    // second frame (a wave of arms up) swapped in and out while a fight is on; a near gate tower faint over a hero behind it
+    const BWL = d.oval ? bowlOf(d) : null;
+    if (BWL){ const [hx0, hy0] = S(d.oval.cx, d.oval.cy), fr = run.inFight && Math.floor(now*3) % 2 ? 1 : 0, onS = sc => { const x = hx0 + sc.ox, y = hy0 + sc.oy; return !(x > W || y > H || x + sc.w < 0 || y + sc.h < 0); };
+      if (BWL.left){ bakeBowl(BWL, BWL.seen ? GROUND.budget : GROUND.first, onS); BWL.seen = true; }      // (painted a little a frame, those on screen first, as the ground is)
+      for (const sc of BWL.sec){ if (!sc.cv || !onS(sc)) continue; const x = Math.round(hx0 + sc.ox), y = Math.round(hy0 + sc.oy), cvf = sc.cv[fr];
+        add(sc.key, () => g.drawImage(cvf, x, y), sc.part === 'tower' && !sc.far ? [x, y, x + sc.w, y + sc.h] : null); } }
     for (const [c, r, x, y] of cells){
-      if (isFloor(c, r) || hid && hid[r*d.W + c] || d.chasm && d.chasm[r*d.W + c] || RSEC && RING.skip[r*d.W + c]) continue;      // (a chasm's cells: its pit, drawn flat above)
+      if (isFloor(c, r) || hid && hid[r*d.W + c] || d.chasm && d.chasm[r*d.W + c] || RSEC && RING.skip[r*d.W + c] || d.oval) continue;      // (an oval arena's stands: view/arenabowl.js) (a chasm's cells: its pit, drawn flat above)
       let near = false; for (let dr = -1; dr <= 1 && !near; dr++) for (let dc = -1; dc <= 1; dc++) if (isFloor(c + dc, r + dr)){ near = true; break; }
       if (!near) continue;
       const front = seenFloor(c + 1, r) || seenFloor(c, r + 1) || seenFloor(c + 1, r + 1), behind = isFloor(c - 1, r) || isFloor(c, r - 1) || isFloor(c - 1, r - 1);
@@ -1100,7 +1108,7 @@ export class WorldView {
     // the woods past a scene's edge (view/margin.js, iq-m5-116): in the depth order like any tree, only those on screen
     { const MT = MG ? MG.trees : d.estate && !(run.cam && d.raid && run.cam[0] >= d.raid.zoneX) ? estateMargin(d).trees : null; if (MT) for (const q of MT){ const [x, y] = S(q.c, q.r); if (x < -40 || x > W + 40 || y < -10 || y > H + 90) continue; const sp = marginSprite(q); add(q.c + q.r, () => spr(g, sp, x, y)); } }
     // a crowd the scene keeps for the view (the King's Lists' stands, iq-m5-116): on their tiers, cheering in their own time
-    for (const q of d.crowd || []){ const [x, y0] = S(q.x, q.y), hop = run.inFight && Math.sin(now*7 + q.ph) > .55 ? 1 : 0, y = y0 - q.z - hop; add(q.x + q.y + (q.z ? .9 : 0), () => spr(g, q.look, x, y + 6, q.flip)); }
+    for (const q of d.crowd || []){ const [x, y0] = S(q.x, q.y), hop = run.inFight && Math.sin(now*7 + q.ph) > .55 ? 1 : 0, y = y0 - q.z - hop; add(q.x + q.y + (q.z ? .9 : 0) + (d.oval ? 12 : 0), () => spr(g, q.look, x, y + 6, q.flip)); }
     // the party's campfire
     const camp = run.busy && run.busy.kind === 'camp' ? run.busy : null;
     if (camp){ const [x, y] = S(camp.x, camp.y); add(camp.x + camp.y - .2, () => { spr(g, 'campfire', x, y); spr(g, 'bflame' + (Math.floor(now*9) % 3), x, y - 1); }); }
