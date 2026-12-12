@@ -199,6 +199,7 @@ function lightOf(run, dim){ const m = run && run.ambient ? String(run.ambient).m
 export const SETTLE = {rate: .5, max: .78, thaw: .06, lies: 0};
 export function drawWetGround(g, run, W0, cells, open, S, now, openSnow){
   const M = asMix(W0), wet = M.wet || 0; if (!(wet > .03) || M.precip === 2) return;      // (snow falls on snow: no puddles; the snow that lies is the ground's own, view/snowlie.js)
+  if (SKY_BATCH.on && typeof Path2D !== 'undefined') return wetBatched(g, M, wet, cells, open, now);
   for (const [c, r, x, y] of cells){ const h0 = hash(c, r, 11); if (h0 > .16) continue; const a = Math.max(0, Math.min(1, (wet - .12 - h0/.16*.55)/.22)); if (a <= 0 || !open(c, r)) continue;
     const s = .5 + .5*a, rx = (6 + hash(r, c, 12)*5)*s, ry = rx*.42, px = x + (hash(c, r, 13) - .5)*8, py = y + 8 + (hash(r, c, 14) - .5)*3;
     // a dark wet rim, the grey sky caught in the water inside it, and a brighter streak of it along the far side
@@ -207,6 +208,19 @@ export function drawWetGround(g, run, W0, cells, open, S, now, openSnow){
     g.fillStyle = `rgba(178,196,224,${(.42*a).toFixed(3)})`; g.fillRect(Math.round(px - rx*.42), Math.round(py - ry*.38), Math.max(1, Math.round(rx*.6)), 1);
     if (M.rain > .06 && M.precip !== 2){ const n = M.rain > .55 ? 2 : 1; g.lineWidth = 1;
       for (let i = 0; i < n; i++){ const t = (now*(1.1 + M.rain) + hash(r, c, 4 + i)*3) % 1; g.strokeStyle = `rgba(190,210,236,${(.42*(1 - t)*a*Math.min(1, M.rain*2)).toFixed(3)})`; g.beginPath(); g.ellipse(px + (i ? -rx*.35 : rx*.25), py, .8 + t*rx*.45, .4 + t*ry*.45, 0, 0, 7); g.stroke(); } } } }
+/* the puddles as above, each layer's shapes gathered by their strength (in sixteenths) into a path each and drawn once
+   (iq-m5-404: some five calls a puddle, a hundred puddles on a wide view in the rain) */
+function wetBatched(g, M, wet, cells, open, now){ const P = new Map(), at = (layer, a) => { const k = layer*32 + Math.max(0, Math.min(16, Math.round(a*16))); let p = P.get(k); if (!p) P.set(k, p = new Path2D()); return p; };
+  const ripple = M.rain > .06 && M.precip !== 2, n = M.rain > .55 ? 2 : 1, rk = Math.min(1, M.rain*2);
+  for (const [c, r, x, y] of cells){ const h0 = hash(c, r, 11); if (h0 > .16) continue; const a = Math.max(0, Math.min(1, (wet - .12 - h0/.16*.55)/.22)); if (a <= 0 || !open(c, r)) continue;
+    const s = .5 + .5*a, rx = (6 + hash(r, c, 12)*5)*s, ry = rx*.42, px = x + (hash(c, r, 13) - .5)*8, py = y + 8 + (hash(r, c, 14) - .5)*3;
+    let p = at(0, a); p.moveTo(px + rx, py); p.ellipse(px, py, rx, ry, 0, 0, 7);
+    p = at(1, a); p.moveTo(px + rx*.06 + rx*.78, py + ry*.08); p.ellipse(px + rx*.06, py + ry*.08, rx*.78, ry*.7, 0, 0, 7);
+    at(2, a).rect(Math.round(px - rx*.42), Math.round(py - ry*.38), Math.max(1, Math.round(rx*.6)), 1);
+    if (ripple) for (let i = 0; i < n; i++){ const t = (now*(1.1 + M.rain) + hash(r, c, 4 + i)*3) % 1, ex = px + (i ? -rx*.35 : rx*.25), erx = .8 + t*rx*.45; p = at(3, (1 - t)*a*rk); p.moveTo(ex + erx, py); p.ellipse(ex, py, erx, .4 + t*ry*.45, 0, 0, 7); } }
+  const L = [['rgba(34,44,64,', .42, 0], ['rgba(118,136,166,', .5, 0], ['rgba(178,196,224,', .42, 0], ['rgba(190,210,236,', .42, 1]]; g.lineWidth = 1;
+  for (const k of [...P.keys()].sort((a, b) => a - b)){ const layer = k >> 5, A = (k & 31)/16; if (A <= 0) continue; const [col, f, stroke] = L[layer], css = col + (f*A).toFixed(3) + ')';
+    if (stroke){ g.strokeStyle = css; g.stroke(P.get(k)); } else { g.fillStyle = css; g.fill(P.get(k)); } } }
 /* where a falling drop or flake is on the screen (lx, ly: its landing spot), and the j-th pixel of its streak behind it:
    it comes down with the wind (vx), so the streak's tail lies higher and back up-wind; a flake sways as it falls */
 export const dropAt = (d, lx, ly, now, j) => { const sl = d.vx/d.v; return [lx - d.h*sl + (d.fl ? Math.sin(now*1.7 + d.ph)*2.5 : 0) - j*sl, ly - d.h - j]; };
@@ -238,10 +252,10 @@ export function drawSky(g, run, W0, cells, open, S, now, W, H, indoor){
   const rainA = ((.42 + .3*P)*(.35 + .65*light)).toFixed(3), flakeA = (.9*(.45 + .55*light)).toFixed(3), len = 2 + Math.round(5*P);
   // (iq-m5-404: the drops' streaks and the full flakes laid as one path each and filled once, not a fillRect a pixel: a
   //  downpour was some ten thousand calls a frame on a phone; the same pixels, one colour each, as before)
-  const B = SKY_BATCH.on && typeof Path2D !== 'undefined', RP = B ? new Path2D() : null, FP = B ? new Path2D() : null; let rn = 0, fn = 0;      // (no Path2D outside a browser: the checks read the pixels one by one)
+  const B = SKY_BATCH.on && typeof Path2D !== 'undefined', RP = B ? new Path2D() : null, FP = B ? new Path2D() : null, SPL = B ? [] : null; let rn = 0, fn = 0;      // (no Path2D outside a browser: the checks read the pixels one by one)
   for (let i = D.length - 1; i >= 0; i--){ const d = D[i];
-    if (d.sp > 0){ d.sp -= dt; const [x, y] = S(d.c, d.r), q = 1 - d.sp/.16, X1 = Math.round(x) - 1 - Math.round(q), X2 = Math.round(x) + 1 + Math.round(q), Y = Math.round(y) - 1; g.fillStyle = `rgba(196,214,240,${(.55*(1 - q)*(.4 + .6*light)).toFixed(3)})`;
-      if (!indoor || !indoor(X1 + .5, Y + .5)) g.fillRect(X1, Y, 1, 1); if (!indoor || !indoor(X2 + .5, Y + .5)) g.fillRect(X2, Y, 1, 1);      // (a splash at a doorway kept out of the room)
+    if (d.sp > 0){ d.sp -= dt; const [x, y] = S(d.c, d.r), q = 1 - d.sp/.16, X1 = Math.round(x) - 1 - Math.round(q), X2 = Math.round(x) + 1 + Math.round(q), Y = Math.round(y) - 1; const SP = SPL ? (SPL[Math.max(0, Math.min(8, Math.round((1 - q)*8)))] || (SPL[Math.max(0, Math.min(8, Math.round((1 - q)*8)))] = new Path2D())) : null; if (!SP) g.fillStyle = `rgba(196,214,240,${(.55*(1 - q)*(.4 + .6*light)).toFixed(3)})`;
+      if (!indoor || !indoor(X1 + .5, Y + .5)){ if (SP) SP.rect(X1, Y, 1, 1); else g.fillRect(X1, Y, 1, 1); } if (!indoor || !indoor(X2 + .5, Y + .5)){ if (SP) SP.rect(X2, Y, 1, 1); else g.fillRect(X2, Y, 1, 1); }      // (a splash at a doorway kept out of the room)
       if (d.sp <= 0){ if (D.length > want || !ground.length) D.splice(i, 1); else fresh(d); } continue; }
     d.h -= d.v*dt; if (d.h <= 0){ if (d.fl || kind === 2){ if (D.length > want || !ground.length) D.splice(i, 1); else fresh(d); } else d.sp = .16; continue; }
     const [lx, ly] = S(d.c, d.r), [x, y] = dropAt(d, lx, ly, now, 0);
@@ -252,6 +266,7 @@ export function drawSky(g, run, W0, cells, open, S, now, W, H, indoor){
     // a drop's streak trails up-wind of where it is going: its tail higher and back against the wind (never drawn indoors)
     const L = kind === 1 ? 2 : len, sl = d.vx/d.v; if (!RP) g.fillStyle = `rgba(180,200,236,${rainA})`;
     for (let j = 0; j < L; j++){ const px = Math.round(x - j*sl), py = Math.round(y - j); if (indoor && indoor(px + .5, py + .5)) continue; if (RP) RP.rect(px, py, 1, 1); else g.fillRect(px, py, 1, 1); } rn++; }      // (dropAt(d, lx, ly, now, j))
+  if (SPL) SPL.forEach((p, k) => { if (p && k > 0){ g.fillStyle = `rgba(196,214,240,${(.55*k/8*(.4 + .6*light)).toFixed(3)})`; g.fill(p); } });      // (the splashes, by their strength in eighths)
   if (rn){ g.fillStyle = `rgba(180,200,236,${rainA})`; g.fill(RP); } if (fn){ g.fillStyle = `rgba(238,242,250,${flakeA})`; g.fill(FP); }
   if (D.length > want + 400) D.length = want + 400;      // (a view shrunk at once: the spare drops let go)
   // a storm: now and then the sky lights up, softly and from above
