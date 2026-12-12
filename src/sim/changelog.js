@@ -4,6 +4,7 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-403', date: '12 Dec', lines: ['Highmoor and other busy towns draw far less, so they run smoothly on phones and no longer crash or reload.', 'Rain no longer slows phones, Ambermouth\'s streets bend naturally, and after an update the start page opens at once.']},
   {v: 'iq-m5-402', date: '12 Dec', lines: ['Your progress is kept when you leave the app and come back, with no restart needed.']},
   {v: 'iq-m5-401', date: '11 Dec', lines: ['Great skills look the part: Mastery, Legendary and Ascended casts burst in their own element, in soft light.', 'Easier on your phone: the guild hall is drawn once and only what moves is painted again; banners cost less.', 'A frame meter in SETTINGS shows frames a second and the work each frame takes, off unless you turn it on.']},
   {v: 'iq-m5-400', date: '11 Dec', lines: ['The start page shows where your Company is, with your own heroes and your hall as it really stands.', 'Softer ground: foamy coasts, trodden roads, varied woods, and a plot for every guild at the Unending\'s foot.']},
