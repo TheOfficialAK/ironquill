@@ -103,7 +103,7 @@ export function stressInit(run, opts, log){
   for (const h of run.heroes){ const gh = G && G[h.name];
     h.stress = gh && typeof gh.stress === 'number' ? Math.max(0, Math.min(1, gh.stress)) : opts.stress != null ? +opts.stress : 0;
     const E = gh && gh.earned; h.honours = E ? (E.honours || []).map(o => Object.assign({}, o)) : []; h.fear = E && E.fear ? E.fear.k : null; h.kept = E ? E.kept : null;
-    h.virtue = null; h.shaken = false; h.checks = 0; h.over = 0; h.masters = []; setHeal(h); }
+    h.virtue = null; h.shaken = false; h.checks = 0; h.stoodOn = 0; h.masters = []; setHeal(h); }
 }
 const setHeal = h => { const v = virtueK(h, 'hopeful', 'heal'); if (v) h.vHeal = v; else delete h.vHeal; };
 const honour = (h, k) => (h.honours || []).some(o => o.k === k);
@@ -124,7 +124,7 @@ export function stressEvent(run, kind, who){
   const up = STRESS.up[kind], dn = STRESS.down[kind];
   for (const h of run.heroes){ if (h.dead || h.stress == null) continue;
     if (up){ let d = up;
-      if (kind === 'ally_down'){ if (h === who) continue; if (!h.downed) h.over = (h.over || 0) + 1; }
+      if (kind === 'ally_down'){ if (h === who) continue; if (!h.downed) h.stoodOn = (h.stoodOn || 0) + 1;      /* (its own name: a body's over is its size past the cap, which every reach is measured by, sim/run.js dist) */ }
       else if (who && kind !== 'retreat' && kind !== 'torch_out' && kind !== 'rise') d = h === who ? up : up*.25;
       h.stress = Math.min(1, h.stress + d*upK(run, h, kind)); }
     else if (dn){ const d = who && kind !== 'win' ? (h === who ? dn : dn*.3) : dn; h.stress = Math.max(0, h.stress - d); } }
@@ -184,7 +184,7 @@ export function stressDown(run, h, src){ if (!run.stressOn) return; const F = fa
   h.downWhy = F && DEAD_FAMS.has(F) ? 'dead' : fearHere(run, 'deep') ? 'deep' : fearHere(run, 'dark') ? 'dark' : fearHere(run, 'dead') ? 'dead' : h.downWhy || null; }
 /* the contract's end: what goes home */
 export function stressResult(run){ if (!run.stressOn) return undefined;
-  const H = {}; for (const h of run.heroes) H[h.name] = {stress: Math.round(h.stress*1000)/1000, virtue: h.virtue || null, over: h.over || 0, masters: (h.masters || []).slice(), down: h.downed ? (h.downWhy || 'none') : null,
+  const H = {}; for (const h of run.heroes) H[h.name] = {stress: Math.round(h.stress*1000)/1000, virtue: h.virtue || null, over: h.stoodOn || 0, masters: (h.masters || []).slice(), down: h.downed ? (h.downWhy || 'none') : null,
     here: Object.fromEntries(['dead', 'deep', 'dark'].map(k => [k, fearHere(run, k)]))};
   return {heroes: H, nerve: Object.assign({}, run.nerve), deathmark: !!run.deathmark}; }
 

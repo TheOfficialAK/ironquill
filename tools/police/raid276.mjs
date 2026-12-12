@@ -131,7 +131,7 @@ export async function sim({quick} = {}){
       const L = W.log.filter(l => l.ours);
       for (const l of L.slice(logN)){ raids++; if (l.won) won++;
         if (l.items.length > Wb.RAID6.take.items[1]) err(`A raid took ${l.items.length} pieces (${where(d)}).`);
-        if (l.won && l.items.length < Wb.RAID6.take.items[0]) err(`A won raid took only ${l.items.length} pieces (${where(d)}).`);
+        /* (a raid won by what came out of the trophy hall alone takes no sacks: iq-m5-403, sim/warband.js settleWar) */ if (l.won && l.items.length < Wb.RAID6.take.items[0] && !(l.relic || l.head)) err(`A won raid took only ${l.items.length} pieces (${where(d)}).`);
         const unit = Re.renownFor({grade: Re.gradeOfLevel(34), floors: 1}, {won: true, floors: 1}); if (l.renown > VA.RAID_RENOWN_WINS*unit*1.5) err(`A raid gave ${l.renown} renown, past about a week of wins (${where(d)}).`);
         const q = Wb.rivalById(g, l.by); if (q && (W.cool[q.id] || 0) < g.clock && g.clock - l.at < 2*DAY - 2*HOUR) err(`${q.name} were not left alone two days after the raid (${where(d)}).`);
         if (!q) continue; if (Wb.whyNot(g, q) === null && g.clock - l.at < 2*DAY - 2*HOUR) err(`${q.name} could be raided again within two days (${where(d)}).`); }
