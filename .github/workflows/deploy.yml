@@ -178,12 +178,21 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
       - name: Name the version being deployed
+        id: ver
         run: |
           APP=$(grep -oE "APP_VERSION *= *['\"][^'\"]+['\"]" index.html | head -1 | grep -oE "['\"][^'\"]+['\"]" | tr -d "'\"")
           SW=$(grep -oE "VERSION *= *['\"][^'\"]+['\"]" sw.js | head -1 | grep -oE "['\"][^'\"]+['\"]" | tr -d "'\"")
-          echo "Deploying $APP (sw.js $SW) from $DEPLOY_REF at $(git rev-parse --short HEAD)"
-          echo "### Deploying \`$APP\` from \`$DEPLOY_REF\` ($(git rev-parse --short HEAD))" >> "$GITHUB_STEP_SUMMARY"
+          # (12 Dec) several builds' checks run side by side; a build never replaces a newer one already live, whichever
+          # finishes its checks first: the live page's version is read and this one deploys only if its number is higher
+          LIVE=$(curl -s -f --max-time 20 "https://ironquill-eaa9f.web.app/index.html?v=$(date +%s)" | grep -oE "APP_VERSION *= *['\"][^'\"]+['\"]" | head -1 | grep -oE "['\"][^'\"]+['\"]" | tr -d "'\"" || true)
+          num(){ echo "$1" | grep -oE '[0-9]+$' || echo 0; }
+          if [ -n "$LIVE" ] && [ "$(num "$LIVE")" -ge "$(num "$APP")" ]; then
+            echo "Not deploying $APP: $LIVE is already live."; echo "### Not deployed: \`$LIVE\` is already live, not older than \`$APP\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "Deploying $APP (sw.js $SW) from $DEPLOY_REF at $(git rev-parse --short HEAD); live now ${LIVE:-unknown}"
+          echo "### Deploying \`$APP\` from \`$DEPLOY_REF\` ($(git rev-parse --short HEAD)); live now \`${LIVE:-unknown}\`" >> "$GITHUB_STEP_SUMMARY"
       - name: Deploy hosting and Firestore rules
+        if: steps.ver.outputs.skip != 'true'
         env:
           FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
         run: |
@@ -191,4 +200,5 @@ jobs:
           npx --yes firebase-tools@13.29.1 deploy --only hosting,firestore:rules --project ironquill-eaa9f \
             --token "$FIREBASE_TOKEN" --non-interactive
       - name: Done
+        if: steps.ver.outputs.skip != 'true'
         run: echo "Live at https://ironquill-eaa9f.web.app" >> "$GITHUB_STEP_SUMMARY"
