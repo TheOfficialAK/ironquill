@@ -1688,6 +1688,9 @@ function separate(run){
   const wOf = (e, other) => { const r = rankOf(run, e); if (r === RANK.fixed || e.rush) return 0;      /* a charger is never shoved off its run: it outran DASH.top when a body pushed it along (iq-m5-353) */ if (e.kit || e.boss) return .25; if (r === RANK.hold && other && friends(e, other)) return .2; if (other && friends(e, other) && e === L) return .15; return 1; };
   for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++){
     const a = all[i], b = all[j]; if (thru(run, a, b) || thru(run, b, a)) continue;
+    /* two friends squeezing past each other that are still shoulder in shoulder when it runs out (both stopped to strike half way through a one-tile passage, seed 4476): it holds until they are through */
+    if (sqzOf(run, a, b)){ const U = Math.max(a.sqz && a.sqz.id === b.id ? a.sqz.until : 0, b.sqz && b.sqz.id === a.id ? b.sqz.until : 0);
+      if (U <= run.t + .1 && Math.hypot(b.x - a.x, b.y - a.y) < bodyR(a) + bodyR(b) - BODY.tol){ const until = U + .25; a.sqz = {id: b.id, until}; b.sqz = {id: a.id, until}; } }
     const min = bodyMin(run, a, b), dx = b.x - a.x, dy = b.y - a.y; if (dx > min || dx < -min || dy > min || dy < -min) continue;
     let l = Math.hypot(dx, dy); if (l >= min - BODY.tol*.5) continue;
     let ux, uy; if (l < 1e-6){ const ang = ((a.id | 0)*2.399 + (b.id | 0)) % (Math.PI*2); ux = Math.cos(ang); uy = Math.sin(ang); l = 0; } else { ux = dx/l; uy = dy/l; }
@@ -1699,13 +1702,15 @@ function separate(run){
     /* one against a wall takes none of its share: the other, if it can be moved at all, takes what is left (a summoner and its raised crawler held in each other in a corner, seed 4435) */
     if (wa && wb){ const ma = Math.hypot(a.x - ax, a.y - ay), mb = Math.hypot(b.x - bx, b.y - by), la = k*wb - mb, lb = k*wa - ma;
       if (mb < k*wb*.5 && la > 0) tryMove(run, a, -ux*la, -uy*la); else if (ma < k*wa*.5 && lb > 0) tryMove(run, b, ux*lb, uy*lb); }
-    /* still held in each other, the walls on both sides (one holding its ground at a doorway, or a corridor a tile wide): they slide apart along it
-       (a berserker in a paladin's shoulder at a doorway, seed 4167; a rogue and a cleric stacked in a one-tile passage, seed 4476) */
-    const s = (min - l)*BODY.push; if (s > 0 && Math.hypot(a.x - ax, a.y - ay) + Math.hypot(b.x - bx, b.y - by) < s*.25){
-      const tx = -uy, ty = ux, W = (wa || 0) + (wb || 0), slide = sg => { const a0x = a.x, a0y = a.y, b0x = b.x, b0y = b.y;
-        if (wa) tryMove(run, a, -sg*tx*s*wa/W, -sg*ty*s*wa/W); if (wb) tryMove(run, b, sg*tx*s*wb/W, sg*ty*s*wb/W);
-        return Math.hypot(a.x - a0x, a.y - a0y) + Math.hypot(b.x - b0x, b.y - b0y); };
-      if (W > 0 && slide((a.id | 0) < (b.id | 0) ? 1 : -1) < s*.25) slide((a.id | 0) < (b.id | 0) ? -1 : 1); }
+    /* still held in each other after that (a wall where the push points: one holding its ground at a doorway, or a corridor a tile wide):
+       they move apart along whichever way is open, by what clears them (a berserker against a paladin's shoulder at a doorway, seed 4167;
+       a rogue and a cleric stacked in a one-tile passage, seed 4476) */
+    const ex = b.x - a.x, ey = b.y - a.y, l2 = Math.hypot(ex, ey);
+    if (min - l2 > BODY.tol && min - l2 > (min - l)*.5){ const W = wa + wb, tie = (a.id | 0) < (b.id | 0) ? 1 : -1,
+        sx = Math.abs(ex) > 1e-3 ? Math.sign(ex) : tie, sy = Math.abs(ey) > 1e-3 ? Math.sign(ey) : tie,
+        nx = (Math.sqrt(Math.max(0, min*min - ey*ey)) - Math.abs(ex))*BODY.push, ny = (Math.sqrt(Math.max(0, min*min - ex*ex)) - Math.abs(ey))*BODY.push,
+        along = (ox, oy) => { const d0 = Math.hypot(b.x - a.x, b.y - a.y); if (wa) tryMove(run, a, -ox*wa/W, -oy*wa/W); if (wb) tryMove(run, b, ox*wb/W, oy*wb/W); return Math.hypot(b.x - a.x, b.y - a.y) - d0; };
+      if (nx <= ny){ if (along(sx*nx, 0) < 1e-3) along(0, sy*ny); } else if (along(0, sy*ny) < 1e-3) along(sx*nx, 0); }
   }
 }
 /* the old soft push (BODY.on false, for comparison) */
