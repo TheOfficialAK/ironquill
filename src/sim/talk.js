@@ -1051,7 +1051,7 @@ function fromNewcomer(run, B, st){
   const news = st.filter(h => h.join && JOIN_TUNE.dungeon[h.join]); if (!news.length || st.length < 2) return null;
   // two newcomers take turns: the one who has had less of their own story so far (iq-m5-147)
   const told = run.talk.newTold || (run.talk.newTold = {}), least = Math.min(...news.map(h => told[h.name] || 0)), turn = news.filter(h => (told[h.name] || 0) === least);
-  const n = pick(B, turn), stage = n.join; if (B() >= JOIN_TUNE.dungeon[stage]) return null;
+  const n = pick(B, turn), stage = n.join; if (B() >= JOIN_TUNE.dungeon[stage] && (told[n.name] || 0) > 0) return null;      // (a newcomer's own story comes up at the first chance in a contract, then now and then: a cleric in her first weeks went a whole Grade III contract without one, 12 Dec)
   const here = new Set(st.map(h => h.name)), pool = NEW_CONVOS.filter(c => !run.heard.has(c.id) && fitsNew(c, n, stage) && c.cast.every(L => L === 'N' || here.has(FOUNDER_OF[L]))
     && FOUNDER_NAMES.every(f => here.has(f) || !c.lines.some(l => new RegExp('\\b' + f + '\\b').test(l[1]))));
   if (!pool.length) return null;

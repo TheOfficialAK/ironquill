@@ -6,7 +6,7 @@ for (const seed of [7919, 31676, 55433]){
   const c = newRun({seed}); for (let i = 0; i < 6000; i++) step(c); const heard = [...c.heard];
   const b2 = newRun({seed, heard});
   for (let i = 0; i < 12000; i++){ step(a); step(b2); }
-  const sig = r => r.heroes.map(h => h.x.toFixed(4) + ',' + h.y.toFixed(4) + ',' + h.hp).join('|') + ' ' + r.slain + ' ' + r.gold + ' ' + r.floorIdx;
+  const sig = r => r.heroes.map(h => h.x.toFixed(4) + ',' + h.y.toFixed(4) + ',' + h.hp).join('|') + ' ' + r.foes.map(f => f.x.toFixed(4) + ',' + f.y.toFixed(4) + ',' + f.hp).join('|') + ' ' + r.slain + ' ' + r.gold + ' ' + r.floorIdx;      // (the foes too, 12 Dec)
   console.log(seed, sig(a) === sig(b2) ? 'same' : 'DIFFERENT', sig(a).slice(0, 60));
 }
 // a contract with the monster builder's roster (and a champion) replays exactly too

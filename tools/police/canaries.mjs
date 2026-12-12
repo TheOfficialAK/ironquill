@@ -146,7 +146,7 @@ async function handbookFormCanary(HB){ HB = HB || await import('./handbook.mjs')
   return five && none && lost && clean ? [] : fail('the handbook\'s short form', [five ? '' : 'a page with five key points was not caught', none ? '' : 'a key point with no tip was not caught', lost ? '' : 'GO THERE to a missing sheet was not caught', clean ? '' : 'the handbook as it stands is flagged'].filter(Boolean).join('; ') + '.', 'tools/police/handbook.mjs'); }
 /* determinism (tools/determinism.mjs): the same seed played twice agrees to the tick, by the same signature it reads;
    another seed, or one tick more, must not */
-const detSig = r => r.heroes.map(h => h.x.toFixed(4) + ',' + h.y.toFixed(4) + ',' + h.hp).join('|') + ' ' + r.slain + ' ' + r.gold + ' ' + r.floorIdx;
+const detSig = r => r.heroes.map(h => h.x.toFixed(4) + ',' + h.y.toFixed(4) + ',' + h.hp).join('|') + ' ' + r.foes.map(f => f.x.toFixed(4) + ',' + f.y.toFixed(4) + ',' + f.hp).join('|') + ' ' + r.slain + ' ' + r.gold + ' ' + r.floorIdx;      // (the foes too: the whole party stood its ground at blows for that one tick, so heroes alone read the same a tick apart, 12 Dec)
 async function determinismCanary(sig){ sig = sig || detSig; const R = await imp('src/sim/run.js'), N = 1500;      /* well inside the contract (a finished run steps no further) */
   const play = (seed, n) => { const r = R.newRun({seed}); for (let i = 0; i < n; i++) R.step(r); return sig(r); };
   const a = play(7919, N), b = play(7919, N), c = play(7920, N), d = play(7919, N - 1), why = [];
