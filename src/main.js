@@ -46,7 +46,7 @@ import { bossScene } from './view/bossreplay.js';      // a boss fight watched a
 import { watchable } from './sim/beyond.js';      // which happenings beyond the dungeon are offered to watch (iq-m5-289: never a squad's contract)      // what happened beyond the dungeon, staged to watch (iq-m5-067)
 import { WorldView, giantOf } from './view/world.js';
 import { Hud, coWhere } from './view/hud.js';
-import { SV, initSaver, touched, keepAwake, applySettings, saverTick, saverShift, saverUi, drawSaver, settingsOf } from './view/saver.js';      // the screen kept awake, and the screensaver (iq-m5-203)
+import { SV, initSaver, touched, keepAwake, applySettings, saverTick, saverShift, saverUi, drawSaver, settingsOf, isPhone } from './view/saver.js';      // the screen kept awake, and the screensaver (iq-m5-203)
 import { meterStart, meterEnd } from './view/framemeter.js';      // the frame meter (iq-m5-401)
 import { lowRes } from './view/quality.js';      /* (the battery saver draws at 2x on a 3x screen, iq-m5-287) */
 import { drawNow, settle as settlePace, watchInput } from './view/framepace.js';      // easier on the phone: 30 frames a second, 60 under a finger, a few when nothing moves (iq-m5-281)
@@ -766,12 +766,15 @@ function layout(){
    pixels, so the pixel art rests crisp. The realm map starts at 2x (its old close view) and can pull back to 1x. */
 const UI_SCALE = .8, ZOOM = {scene: [.8, 3, 1], run: [.6, 3, .64], hall: [.45, 3, .8], town: [.8, 3, .8], realm: [.5, 4, 1.6], camp: [.8, 3, 1.8], bivouac: [.8, 3, 2]};      // the scenes rest at 0.8 of their old size by default; a dungeon pulls back further (0.64, iq-m5-057: the sprawl's halls, wings and chasms seen around the party)
 const zoomT = {}, zoomC = {}, zoomFree = {};      /* (zoomFree: a tool's shot past the scene's limits, __iq.zoom) */ for (const k in ZOOM) zoomT[k] = zoomC[k] = ZOOM[k][2];
-const clampZ = (mode, z) => Math.max(ZOOM[mode][0], Math.min(ZOOM[mode][1], z));
+/* TOWN VIEW: CLOSE on a phone (iq-m5-404, SETTINGS): a town rests at 1x and pulls back no further, for fewer pixels a frame */
+const closeTown = mode => mode === 'town' && guild && settingsOf(guild).tclose && isPhone();
+const zLo = mode => closeTown(mode) ? Math.max(1, ZOOM[mode][0]) : ZOOM[mode][0], zDef = mode => closeTown(mode) ? Math.max(1, ZOOM[mode][2]) : ZOOM[mode][2];
+const clampZ = (mode, z) => Math.max(zLo(mode), Math.min(ZOOM[mode][1], z));
 /* zoom in quarter steps (iq-m5-333, the user): let go of a pinch and the zoom eases to the nearest quarter (0.5,
    0.75, 1, 1.25 ...) inside the scene's limits, or to the scene's own default when that is nearer; every view alike */
 const ZSTEP = .25;
 const quarterZ = (mode, z) => clampZ(mode, Math.max(ZSTEP, Math.round(z / ZSTEP) * ZSTEP));
-const crispZ = (mode, z) => { const c = quarterZ(mode, z), d0 = ZOOM[mode][2]; return Math.abs(z - d0) < Math.abs(z - c) ? d0 : c; };
+const crispZ = (mode, z) => { const c = quarterZ(mode, z), d0 = zDef(mode); return Math.abs(z - d0) < Math.abs(z - c) ? d0 : c; };
 function sceneScale(mode, dt){
   if ((!pinch || pinch.mode !== mode) && !zoomFree[mode]) zoomT[mode] = crispZ(mode, zoomT[mode]);
   const d = zoomT[mode] - zoomC[mode];
@@ -1138,7 +1141,7 @@ function tap(ev){
     hud.scrollFling(); if (flung){ drag = null; ev.preventDefault(); return; } }      // a scroll is never a tap
   const dragged = drag && drag.moved > 6 && (draggable() || (!hud.modal && hud.mode === 'run')); drag = null; if (dragged) return;      /* (a look round a dungeon is never a tap, iq-m5-338c) */
   // a double tap on a map goes between its usual view and twice as close
-  if (draggable()){ const nowT = performance.now(), md = hud.mode; if (nowT - lastTap < 300 && ZOOM[md]){ const d0 = ZOOM[md][2]; zoomT[md] = Math.abs(zoomT[md] - d0) > .05 ? d0 : quarterZ(md, d0*2); focus[md] = [ev.clientX * dev.dpr, ev.clientY * dev.dpr]; lastTap = 0; return; } lastTap = nowT; }
+  if (draggable()){ const nowT = performance.now(), md = hud.mode; if (nowT - lastTap < 300 && ZOOM[md]){ const d0 = zDef(md); zoomT[md] = Math.abs(zoomT[md] - d0) > .05 ? d0 : quarterZ(md, d0*2); focus[md] = [ev.clientX * dev.dpr, ev.clientY * dev.dpr]; lastTap = 0; return; } lastTap = nowT; }
   const t = ev.changedTouches ? ev.changedTouches[0] : ev;
   const x = t.clientX * dev.dpr / dev.us, y = t.clientY * dev.dpr / dev.us;
   { const h = tapHit(hud.hits, x, y, ui.width, ui.height, dev.us / dev.dpr); if (h){      // (a button's tap area grown to a thumb's size, view/tapslop.js, iq-m5-215)

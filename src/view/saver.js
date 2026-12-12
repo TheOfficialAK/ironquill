@@ -23,8 +23,13 @@ export const SMOOTH = [[0, 'STANDARD (30)'], [1, 'SMOOTH (60)']];
 export const QUALITY_SET = [[0, 'BATTERY SAVER'], [1, 'FULL QUALITY']];
 /* the frame meter (iq-m5-401, view/framemeter.js): off, the usual, or on */
 export const METER_SET = [[0, 'OFF'], [1, 'ON']];
+/* how near the camera sits in a town on a phone (iq-m5-404): WIDE (the usual, 0.8) or CLOSE, a little nearer (1x, and no
+   further out): about a third fewer of the world's pixels to fill each frame in a busy town, for a phone that struggles there */
+export const TOWN_VIEW = [[0, 'WIDE'], [1, 'CLOSE (FASTER)']];
+/* a phone or tablet (a finger, not a mouse): only there is TOWN VIEW offered and applied */
+export const isPhone = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 export function settingsOf(g){ const S = (g && g.settings) || {}; return {saver: S.saver != null ? S.saver : 1800, lock: S.lock != null ? S.lock : 3600, text: S.text === 2 ? 1 : [-1, 0, 1].includes(S.text) ? S.text : 0, smooth: S.smooth ? 1 : 0, full: S.full ? 1 : 0,
-  music: S.music !== false && S.music !== 0, fx: S.fx !== false && S.fx !== 0, vol: [1, 2, 3].includes(S.vol) ? S.vol : 2, meter: S.meter ? 1 : 0}; }      // smooth: SMOOTH (60), drawn up to 60 frames a second always (iq-m5-281, view/framepace.js)      // text: the text size (iq-m5-265, view/uiengine.js TEXT_SIZE)
+  music: S.music !== false && S.music !== 0, fx: S.fx !== false && S.fx !== 0, vol: [1, 2, 3].includes(S.vol) ? S.vol : 2, meter: S.meter ? 1 : 0, tclose: S.tclose ? 1 : 0}; }      // smooth: SMOOTH (60), drawn up to 60 frames a second always (iq-m5-281, view/framepace.js)      // text: the text size (iq-m5-265, view/uiengine.js TEXT_SIZE)
 /* sound (iq-m5-283; audio/sound.js): MUSIC and EFFECTS on (the default) or off, and the volume (audio/engine.js VOLUME) */
 export const SOUND_SWITCH = [[1, 'ON'], [0, 'OFF']];
 export function setSetting(g, k, v){ g.settings = Object.assign({}, g.settings || {}, {[k]: v}); }
