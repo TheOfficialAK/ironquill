@@ -175,12 +175,15 @@ export const CYCLES = {
   // hop and a kick, the arms swinging up and down in turn), a tankard raised in a toast
   play: [{ar: [.25, 0, 1], hd: [0, 1], tool: 'lute'}, {ar: [-.15, 0, 0], tool: 'lute'}, {ar: [.3, 0, 1], hd: [1, 1], tool: 'lute'}, {ar: [-.1, 0, 0], up: 1, tool: 'lute'}],
   serve: [{ar: [-1.25, 1, -1], tool: 'tankard'}],
+  // a fair's juggler (the user, 12 Dec, fairs: "more is always better"): the hands tossing in turn, chest high, the head up
+  // following the balls (the balls drawn over them by the town's stage, view/citymap.js buskStage)
+  juggle: [{ar: [-1.1, 0, -1], hd: [0, -1]}, {ar: [-.5, 0, 0], hd: [0, -1]}, {ar: [-1.25, 1, -1], hd: [1, -1]}, {ar: [-.4, 0, 0], hd: [0, -1], up: 1}],
   dance: [{ar: [-2.4, 0, -1], la: [1, -2], lb: [0, 0], g: [0, -1], bk: [1, 0]}, {ar: [-.4, 0, 0], la: [0, 0], lb: [0, 0], bk: [-1, -2]}, {ar: [.3, 0, 0], la: [0, 0], lb: [-1, -2], g: [0, -1], bk: [0, -3]}, {ar: [-1.6, 0, -1], la: [0, 0], lb: [0, 0], bk: [-1, 0]}],
   toast: [{ar: [-2.3, 0, -1], tool: 'tankard'}, {ar: [-2.1, 1, -1], tool: 'tankard', hd: [0, -1]}],
   // a berserker's leap: crouched to spring, tucked in the air, the axe over the head
   crouch: [{kneel: 1, ar: [-.7, -1, -1], hd: [1, 0]}], tuck: [{la: [1, -3], lb: [2, -2], ar: [-.35, -1, -3], hd: [1, 0]}]
 };
-for (const k of ['browse', 'rummage', 'kneel', 'bandage', 'sit', 'pray', 'mourn', 'wave', 'cheer', 'lift', 'give', 'salute', 'play', 'serve', 'dance', 'toast']) CYCLES[k] = CYCLES[k].map(f => Object.assign({stow: 1}, f));
+for (const k of ['browse', 'rummage', 'kneel', 'bandage', 'sit', 'pray', 'mourn', 'wave', 'cheer', 'lift', 'give', 'salute', 'play', 'juggle', 'serve', 'dance', 'toast']) CYCLES[k] = CYCLES[k].map(f => Object.assign({stow: 1}, f));
 /* doing what they say they are doing (iq-m5-083, the user, 3 Nov: "NPCs and heroes should actually do stuff, not just talk
    about it"): sat at a table with a tankard raised now and then, a meal, a book, a letter, dice, talk; stood at a counter
    pointing and paying, holding a blade out at the anvil for the smith, hands to a fire, stirring a pot, reading a notice,
@@ -275,14 +278,14 @@ export const SIT_WORK = new Set(['sit', 'sipsit', 'eatsit', 'readsit', 'writesit
 /* the poses that are also carried while walking (the legs walk, the arms keep it): a barmaid's tankard, a sack */
 export const WALK_HOLD = {serve: 'serve', sack: 'sack', pipe: 'pipe', haul: 'haul'};
 /* how fast a work's frames loop, cycles a second (the rest at .8) */
-export const WORK_RATE = {pry: 1.7, browse: .35, cheer: 1.5, wave: 1.5, sipsit: .32, sip: .32, eatsit: .55, eat: .55, readsit: .25, read: .25, writesit: 1.1, dicesit: .7, talksit: .5, talk: .55, point: .45,
+export const WORK_RATE = {juggle: 1.6, pry: 1.7, browse: .35, cheer: 1.5, wave: 1.5, sipsit: .32, sip: .32, eatsit: .55, eat: .55, readsit: .25, read: .25, writesit: 1.1, dicesit: .7, talksit: .5, talk: .55, point: .45,
   hold: .3, warm: .35, stir: .9, look: .22, bow: .25, hang: .45, brush: 1.2, beg: .3, soaksit: .3,
   shift: .12, sway: .18, chant: .3, mutter: .45, tend: .28, sniff: .35, groom: .5,
   mallet: 1.5, haul: .3, hoist: .7, saw: 1.6, fish: .3, pipe: .22, pipesit: .22, sweep: 1.1, cardsit: .3, crank: .55, pump: .9, sort: .3, wash: .8, wipe: .9, tap: .35, grind: 1.4, chop: .85, scatter: .7, mend: 1.6, leanon: .2, weavesit: .9, spinsit: 1.1};
 /* life engine activities and closing beats (anim.work) to their pose */
 export const WORK_POSE = {pry: 'pry', hammer: 'pry', build: 'pry', smash: 'pry', rummage: 'rummage', search: 'rummage', browse: 'browse', study: 'browse',
   kneel: 'kneel', bind: 'bandage', bandage: 'bandage', light: 'kneel', mourn: 'mourn', sit: 'sit', pray: 'pray', wave: 'wave', salute: 'salute',
-  cheer: 'cheer', lift: 'lift', give: 'give', carry: 'lift', play: 'play', serve: 'serve', toast: 'toast',
+  cheer: 'cheer', lift: 'lift', give: 'give', carry: 'lift', play: 'play', juggle: 'juggle', serve: 'serve', toast: 'toast',
   // iq-m5-083 (view/perform.js): doing what they say
   sipsit: 'sipsit', sip: 'sip', eatsit: 'eatsit', eat: 'eat', readsit: 'readsit', read: 'read', writesit: 'writesit', dicesit: 'dicesit', talksit: 'talksit', soaksit: 'soaksit',
   talk: 'talk', point: 'point', hold: 'hold', warm: 'warm', stir: 'stir', sack: 'sack', look: 'look', bow: 'bow', hang: 'hang', brush: 'brush', beg: 'beg', dance: 'dance',

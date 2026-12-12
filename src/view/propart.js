@@ -2568,7 +2568,7 @@ export const MODELS = {
     for (const y of [-.1, 3.1]) s.push(rod([1, y, 0], [1, y, Hr + 5], 1, 'oak'));
     s.push(cyl(1.42, .7, .06, Hr - 14, Hr + 6, 'iron'), cyl(1.42, .7, .1, Hr + 6, Hr + 7.4, 'iron', {noLine: true}));
     for (const [x0, y0, x1, y1] of [[0, .7, -.3, .7], [0, 2.3, -.3, 2.3], [2, .7, 2.3, .7], [2, 2.3, 2.3, 2.3]]) s.push(rod([x0, y0, Hw - 2], [x1, y1, 0], .35, 'rope', {noLine: true}), box(x1 - .025, y1 - .025, 0, x1 + .025, y1 + .025, 2.6, 'oak', {noLine: true}));
-    return {w: 2, h: 3, solids: turn(s, false)}; },
+    return {w: 2, h: 3, solids: turn(s, false), chim: [[1.42, .7, Hr + 7.4, 3]]}; },      // (the stove's smoke rising from its pipe, the user, 12 Dec: "things that should be animated, should be")
   // a camp's post-and-rail fence (1x1, along x; v >= 4 along y): stout posts and two rails, the top one at a person's waist
   railfence: (v) => { const s = [], r = v >= 4; for (const x of [.08, .92]) s.push(box(x - .06, .44, 0, x + .06, .56, 16, 'oak')); s.push(box(0, .47, 6, 1, .53, 7.6, 'wood', {noLine: true}), box(0, .47, 12.4, 1, .53, 14, 'wood', {noLine: true})); return {w: 1, h: 1, solids: turn(s, r)}; },
   // the keeper's camp desk (1x1): a folding trestle table, the camp's ledger open on it with an inkpot and a quill, a

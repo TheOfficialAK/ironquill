@@ -29,7 +29,7 @@ export function campLight(run, now){ const N = nightOf(run); if (!N || !N.lit ||
 /* the fire or the lantern in the depth order, and the sleepers' slow breath (a few drifting z's) */
 export function drawCampPieces(run, S, add, g, now, spr, ember){ const N = nightOf(run); if (!N || !N.lit || N.phase === 'go') return;
   const [x, y] = S(N.x, N.y), out = N.phase === 'strike' && N.pt > 8;
-  if (N.style === 'wild'){ if (!out) add(N.x + N.y + .05, () => spr(g, 'bflame' + (Math.floor(now*9) % 3), x, y - 3)); else add(N.x + N.y + .05, () => smoke(g, x, y, now, N.pt - 8)); }      // the flames licking up out of the pit (its stones and coals a 3D piece, campBuildings); put out as they strike camp, its smoke (iq-m5-285)
+  if (N.style === 'wild'){ if (!out) add(N.x + N.y + .05, () => { spr(g, 'bflame' + (Math.floor(now*9) % 3), x, y - 3); smoke(g, x, y - 12, now, 9); }); /* (and its thin smoke while it burns, the user, 12 Dec) */ else add(N.x + N.y + .05, () => smoke(g, x, y, now, N.pt - 8)); }      // the flames licking up out of the pit (its stones and coals a 3D piece, campBuildings); put out as they strike camp, its smoke (iq-m5-285)
   else add(N.x + N.y - .1, () => lantern(g, x, y, now, out));
   if (N.phase === 'sleep' && !N.inFight) for (const h of run.heroes){ if (!h.asleep || !h.bed) continue; const b = h.bed, [hx, hy] = S(b.cx - b.dx*.4, b.cy - b.dy*.4), ph = (now*.45 + h.id*.37) % 1;
     add(b.cx + b.cy + .6, () => zees(g, hx, hy - 8, ph)); } }

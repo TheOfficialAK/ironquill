@@ -2672,6 +2672,7 @@ const SAY = {
   docker: ['Heave!', 'Tide\'s turning.', 'Ship from the islands.', 'Mind your head, crate coming!', 'Rope! Who\'s got the rope?', 'Cargo\'s late. Again.', 'Wind\'s fair for the south.', 'Salt pork and tar, every day.', 'One more barrel and I\'m done.'],
   miner: ['Deep seam today.', 'Mind the carts!', 'Dust in my lungs.', 'Canary\'s still singing. Good.', 'Struck copper, they say.', 'Pit props are rotten.', 'Lamps lit? Down we go.', 'Hear that rumble? Not again.', 'Pay day can\'t come soon enough.'],
   fishwife: ['Fresh herring!', 'Eels, live eels!', 'Caught this morning!', 'Cockles and mussels!', 'Smell that? That\'s the sea!', 'Gut it for you, no charge!', 'Mackerel, shining like silver!', 'Crab, still kicking!', 'Don\'t poke the fish, buy it!'],
+  juggler: ['Three balls, never a drop!', 'Watch closely now.', 'One more and I\'ll try four.', 'A copper for the hat, friend?', 'Keep your eyes on the red one.', 'Steady hands, that\'s the trick.'],
   player: ['A song for a copper?', 'Have you heard the one about the knight?', 'Gather round, gather round!', 'Tonight: the Fall of the Ashgate!', 'A tale of wyrms and woe!', 'Applause is free. Coins are kinder.'],
   innkeeper: ['Rooms upstairs!', 'Hot stew, cold ale.', 'Boots off before the beds!', 'Full up tonight, sorry.', 'Breakfast at first light.', 'Clean straw, no fleas. Mostly.'],
   barkeep: ['What\'ll it be?', 'Another round?', 'No fighting in here.', 'Tab\'s getting long, friend.', 'Fresh barrel just tapped.', 'Last orders soon.'],
@@ -2837,6 +2838,12 @@ export class CityMap {
     for (let k = 0; k < (this.mcells.length ? E.crowd : 0); k++){ const sq = SQS.length && k % 3 === 1 ? SQS[Math.floor(k/3) % SQS.length] : null, C0 = sq ? sq.cells : this.mcells, [x, y] = C0[Math.floor(R('c' + k)*C0.length)];
       this.walkers.set('cw' + k, this.walker('cw' + k, '', [COMMON[k % COMMON.length]], x, y, {crowd: true, role: k % 5 === 0 ? 'trader' : 'common', wait: R('w' + k)*6, sq}));
       if (RL && RL.stalls.length && k % 5 === 0 && !sq) this.walkers.get('cw' + k).stall = RL.stalls[(k/5) % RL.stalls.length]; }
+    // a fair's players round the maypole (the user, 12 Dec, fairs: "more is always better"): a juggler tossing three balls
+    // and a bard with a lute, each on a patch of free ground a step or two off the pole, at it from morning to late evening
+    if (L.kind === 'fair'){ const M = (L.objs || []).find(o => o.type === 'maypole');
+      if (M) for (const [id, sp, act, dx, dy] of [['busk0', 'tf_man_c', 'juggle', -1.5, 1.6], ['busk1', 'tf_bard', 'play', 1.8, 1.3]]){ let at = null, bd = 1e9;
+        for (let oy = -2; oy <= 2; oy++) for (let ox = -2; ox <= 2; ox++){ const x = Math.floor(M.x + .5 + dx) + ox + .5, y = Math.floor(M.y + .5 + dy) + oy + .5, dd = Math.hypot(ox, oy); if (dd < bd && freeAt(x, y) && Math.hypot(x - M.x - .5, y - M.y - .5) > 1.1){ bd = dd; at = [x, y]; } }
+        if (at) this.walkers.set(id, this.walker(id, '', [sp], at[0], at[1], {busker: act, bspot: at, role: act === 'juggle' ? 'juggler' : 'bard', face: [M.x + .5, M.y + .5], wait: R(id)*3})); } }
     const streets = L.streets, sAt = k => streets.length ? streets[Math.floor(R(k)*streets.length)] : L.square;
     const animal = (id, sprite, kind, speed, at) => { const [x, y] = at; const w = this.walker(id, '', [sprite], x, y, {animal: kind, speed, wait: R(id)*8}); w.small = kind !== 'horse'; this.walkers.set(id, w); };
     for (let k = 0; k < E.cats; k++) animal('cat' + k, 'a_cat', 'cat', 1.1, sAt('cat' + k));
@@ -2963,11 +2970,19 @@ export class CityMap {
   inWinRect(x, y, ww, hh, pad){ const w = this.win; if (!w) return true; const p = pad || 0, u0 = x - (y + hh), u1 = x + ww - y, v0 = x + y, v1 = x + ww + y + hh;
     return u1 >= w.u - w.wu - p && u0 <= w.u + w.wu + p && v1 >= w.v - w.vt - p && v0 <= w.v + w.vb + p; }
   /* where a walker goes next, by the hour, the weather and who they are */
+  /* a fair's juggler's three balls (the user, 12 Dec): a shower over the hands, each ball on its own beat, red, gold and
+     blue, drawn just in front of the juggler in the depth order; only while juggling and not walking */
+  buskStage(){ const out = []; for (const id of ['busk0']){ const w = this.walkers.get(id); if (!w || w.away || w.anim.work !== 'juggle' || w.path && w.path.length) continue; const fc = w.facing < 0 ? -1 : 1, ph = (w.x*.31) % 1;
+      out.push({x: w.x, y: w.y, dk: .08, draw: (g, x, y, now) => { for (let i = 0; i < 3; i++){ const t = (now*1.1 + i/3 + ph) % 1, u = t*2, bx = u < 1 ? -5 + 10*u : 5 - 10*(u - 1), by = u < 1 ? 4*u*(1 - u)*18 : 0, X = Math.round(x + fc*bx), Y = Math.round(y - 19 - by);
+        g.fillStyle = ['#c8402a', '#e8b83a', '#3a6ac8'][i]; g.fillRect(X - 1, Y - 1, 2, 2); g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(X - 1, Y - 1, 1, 1); } }}); }
+    return out; }
   goal(w, o){
     const {night, evening, dusk, shelter, taverns} = o, bs = this.bySvc, rnd = Math.random();
     if (w.cast) return null;      // taken up by a happening (view/townstage.js), which moves them itself
     w.dance = 0;
     if (w.pub) return this.pubGoal(w, o);
+    if (w.busker){ w.bgone = !!(night || shelter); if (w.bgone){ w.anim.work = null; return null; } const B = w.bspot;      // a fair's player at the pole (a busker's patch): playing, a short rest now and then
+      if (Math.hypot(w.x - B[0], w.y - B[1]) > .4) return B.slice(); w.anim.work = rnd < .12 ? null : w.busker === 'juggle' ? 'juggle' : 'play'; w.facing = (w.face[0] - w.x - (w.face[1] - w.y)) >= 0 ? 1 : -1; w.wait = 10 + rnd*14; return null; }
     if (w.hero && w.errand){ const E = w.errand;      // sent to buy a piece on show (iq-m5-143, sim/display.js askBuy): to the stand, a word, then back to the day
       if (performance.now() > E.until) w.errand = null;
       else { const sp = E.at || (E.at = this.showSpot(E.b) || this.near(E.b)); w.doing = `buying ${E.what} at ${E.b.name || 'the shop'}`;
@@ -3163,7 +3178,7 @@ export class CityMap {
       if (w.task){ w.task = null; w.anim.work = null; }
       if (w.seated){ rise(w); if (w.hero) w.doing = null; continue; }      // up from the seat, then on
       if (w.seatGo) unseat(w, SB);      // (booked but never got there)
-      let tgt = this.goal(w, o); if (!w.seatGo) tgt = this.maybeSit(w, o, tgt) || tgt; w.away = !!w.upstairs || !tgt && (w.crowd || w.outOfTown || (w.pub && w.gone));
+      let tgt = this.goal(w, o); if (!w.seatGo) tgt = this.maybeSit(w, o, tgt) || tgt; w.away = !!w.upstairs || !tgt && (w.crowd || w.outOfTown || (w.pub && w.gone) || w.bgone);
       if (!tgt){ w.wait = 4; continue; }
       // near the camera, walk the streets; far off, they are simply there by the time anyone looks
       if (!w.snapIn && paths < 7 && (this.inWin(w.x, w.y, 10) || this.inWin(tgt[0], tgt[1], 10)) && Math.abs(tgt[0] - w.x) + Math.abs(tgt[1] - w.y) > .8){ paths++; const p = w.cart ? this.cartPath(w.x, w.y, tgt[0], tgt[1]) : findPath(this.L.d, w.x, w.y, tgt[0], tgt[1]); if (p) w.path = p; else { w.x = w.px = tgt[0]; w.y = w.py = tgt[1]; this.arrive(w); } }
@@ -3199,6 +3214,7 @@ export class CityMap {
         else if (w.hero && w.company && Math.random() < .6 && (text = heroChat(g, w.name, 'town', {place: this.place, mates: [...this.walkers.values()].filter(q => q.hero && q.company && !q.away).map(q => q.name), night, wet}))){}      // the place, the visit, the quest, the weather, each other (sim/chitchat.js, iq-m5-064)
         else if (w.lighter != null && this.dusk) text = pick(SAY.lamp);
         else if (w.minstrel && w.anim.work === 'play') text = folkMood(g, 'minstrel', MO) || pick(SAY.minstrel);
+        else if (w.busker) text = pick(w.busker === 'juggle' ? SAY.juggler : SAY.minstrel);
         else if (w.barmaid) text = pick(SAY.barmaid);
         else if (w.companion) text = pick(SAY.courtesan);
         else if (w.pub) text = folkMood(g, 'patron', MO) || pick(SAY.patron);
@@ -3407,7 +3423,7 @@ export class CityMap {
         else if (whaling && COAST.whale) art('whalecarcass', 0);
         if (!night && whaling) for (let i = 0; i < 5; i++){ const ph = i*1.7 + o.x*.3; showDraws.draws.push({x: o.x + 1, y: o.y + 1, dk: 50, draw: (gg, x, y, now) => gull(gg, x + Math.cos(now*.4 + ph)*(30 + i*9), y - 46 - i*7 + Math.sin(now*.4 + ph)*14, now + ph, true)}); } }
       if (!night) for (const o of COAST.perch){ if (!this.inWin(o.x, o.y, 2)) continue; showDraws.draws.push({x: o.x + .5, y: o.y + .5, dk: 4, draw: (gg, x, y, now) => gull(gg, x + o.dx, y - o.z, now + o.ph, false)}); } }
-    const SV = this.stage.view(); if (showDraws.objs.length) for (const o of showDraws.objs) buildings.push(o); if (showDraws.draws.length) SV.stage = SV.stage.concat(showDraws.draws); if (g){ const LS = townStage(this, g).concat(seasonTown(this, g)); if (LS.length) SV.stage = SV.stage.concat(LS); } for (const o of SV.objs){ if (!this.inWinRect(o.x, o.y, o.w, o.h, 2)) continue; buildings.push({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0}); }
+    const SV = this.stage.view(); if (showDraws.objs.length) for (const o of showDraws.objs) buildings.push(o); if (showDraws.draws.length) SV.stage = SV.stage.concat(showDraws.draws); if (g){ const LS = townStage(this, g).concat(seasonTown(this, g)); if (LS.length) SV.stage = SV.stage.concat(LS); } { const BK = this.buskStage(); if (BK.length) SV.stage = SV.stage.concat(BK); } for (const o of SV.objs){ if (!this.inWinRect(o.x, o.y, o.w, o.h, 2)) continue; buildings.push({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0}); }
     const heroes = []; for (const w of this.walkers.values()) if (!w.away && this.inWin(w.x, w.y, w.cart ? 3 : 1) && !this.inside(w)) heroes.push(w);
     heroes.push(...squiresFor(this, heroes, g));      // each hero's squire a step behind (round 6; view only)
     const tags = []; const placed = [];
