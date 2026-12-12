@@ -1048,6 +1048,7 @@ export class WorldView {
           h = (Math.imul(h, 31) + idOfB(B)*2 + (b.baked ? 1 : 0)) | 0; h = (Math.imul(h, 31) + idOfB(B.sh) + idOfB(B.scar)*7 + idOfB(sb)*13 + b.x*3 + b.y*5) | 0; }
         const key = o0[0] + ',' + o0[1] + ',' + o1[0] + ',' + o1[1] + '|' + W + 'x' + H + '|' + Math.round(sunK*64) + '|' + (SHADE.on ? 1 : 0) + '|' + BL.length + '|' + h;
         let L = this._shL; if (!L || L.c.width !== W || L.c.height !== H){ const c = document.createElement('canvas'); c.width = W; c.height = H; L = this._shL = {c, key: null}; }
+        if (L.key !== key && L.key){ const a = L.key.split('|'), z = key.split('|'), W8 = SHADOW_LAYER.why || (SHADOW_LAYER.why = {}); a.forEach((v, i) => { if (v !== z[i]) W8[i] = (W8[i] || 0) + 1; }); if (a[0] !== z[0]) SHADOW_LAYER.cam = [a[0], z[0]]; }      // (what changed, for tools/townframe.cjs)
         if (L.key !== key){ const q = L.c.getContext('2d'); q.clearRect(0, 0, W, H); q.imageSmoothingEnabled = false; q.fillStyle = 'rgba(20,16,34,.2)'; for (const b of BL) if (still(b)) shadeB(q, b); L.key = key; SHADOW_LAYER.made++; }
         g.drawImage(L.c, 0, 0); g.fillStyle = 'rgba(20,16,34,.2)'; for (const b of BL) if (!still(b)) shadeB(g, b); }
       else { g.fillStyle = 'rgba(20,16,34,.2)'; for (const b of BL) shadeB(g, b); }
