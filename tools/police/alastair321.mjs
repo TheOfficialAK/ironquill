@@ -99,6 +99,15 @@ export async function world(){
   if (!T.present) err('Nobody of the family about the Quarter with the great hall restored.');
   for (const f of leashFaults(T.samples)) err(f);
   if (T.intruder.length) err(`Someone not of the family in their house: ${T.intruder.slice(0, 3).join(', ')}.`);
+  /* (iq-m5-404) a guard whose walk to the loft's ladder never reached its foot once climbed it from across the map,
+     straight through the walls and the family's house: set up just so, the climb must not start */
+  { const HM = await imp('src/view/hallmap.js'), H = await imp('src/sim/hall.js'), { quarterGuild } = await imp('tools/police/quarter168.mjs');
+    const g2 = await quarterGuild('B', 4, {heroes: 4}), hm = new HM.HallMap(); g2.clock = 30*H.DAY + 23*H.DAY/24; hm.sync(g2, new Set()); hm.tick(g2, .1);
+    const Lf = hm.QS && hm.QS.loft, w = [...hm.walkers.values()].find(v => v.staff && !v.staff.fam && !v.animal);
+    if (!Lf || !Lf.deck || !w) err('The far climb could not be set up: no loft with a deck, or no guard.', 'tools/police/alastair321.mjs');
+    else { const far = [Lf.foot[0] - 30, Lf.foot[1] + 60]; w.x = w.px = far[0]; w.y = w.py = far[1]; w.path = []; w.seated = false; w.loftMove = null; w.onLoft = false;
+      w.job = {act: 'sleep', phase: 'sleep', climb: true, there: false, spot: {at: [Lf.top[0] + 2, Lf.top[1]]}, dur: 1e9, go: [Lf.foot[0], Lf.foot[1]]}; w.t = 0;
+      hm.tick(g2, .1); const M = w.loftMove; if (M && Math.hypot(M.pts[0][0] - Lf.foot[0], M.pts[0][1] - Lf.foot[1]) > 1.5) err(`A guard set off up the loft's ladder from ${Math.round(Math.hypot(M.pts[0][0] - Lf.foot[0], M.pts[0][1] - Lf.foot[1]))} cells away, through the walls.`, 'view/hallmap.js'); } }
   if (T.nightOut.length > 2) err(`The family out of their beds in the small hours: ${T.nightOut.slice(0, 3).join(', ')}.`);
   if (T.doorLooks && T.door/T.doorLooks < .85) err(`The sergeant kept the house's door only ${Math.round(100*T.door/T.doorLooks)}% of the time.`);
   if (T.words.length) err(`A family card's words are not plain: ${T.words.slice(0, 3).join('; ')}.`);
