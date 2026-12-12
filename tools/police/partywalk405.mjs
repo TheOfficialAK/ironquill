@@ -72,8 +72,39 @@ export async function canary(){
   return why;
 }
 
+/* a search finished where it was begun (iq-m5-405): a hero at a search ('do') never walked off it, by a puzzle's or a
+   happening's gathering or anything else; real contracts with a party of five, each search's furthest drift from where
+   it began. Measured before: 2 of 345 searches walked up to 2.2 tiles off (Sunless Abbey, seed 7359, at 32.6 s: a
+   puzzle's gathering); with WALK_TUNE.stay: 0 of 343. */
+export const SEARCH_LIM = .3;
+export async function searches(o){
+  const R = await imp('src/sim/run.js'), RL = await imp('src/sim/realm.js'), RO = await imp('tools/realopts.mjs'), n = (o && o.n) || 2, M = {n: 0, off: [], max: 0};
+  for (const gr of (o && o.grades) || [2, 4, 6]){ const pool = RL.SITES.filter(s => s.grade === gr && !s.dyn);
+    for (let s = (o && o.s0) || 0; s < n; s++){ const site = pool[s % pool.length], seed = 7000 + gr*53 + s*41, opts = RO.realOpts(site, seed);
+      opts.seed = seed; opts.level = site.level; opts.party = PARTIES[0].map(([name, cls]) => ({name, cls, lv: site.level}));
+      const run = R.newRun(opts), at = new Map();
+      while (!run.result && run.t < ((o && o.tmax) || 1500)){ R.step(run);
+        for (const h of run.heroes){ const a = h.act;
+          if (a && a.kind === 'search' && a.phase === 'do' && h.alive && !h.downed){ if (!at.has(h.id)){ at.set(h.id, {x: h.x, y: h.y, m: 0}); M.n++; } const q = at.get(h.id); q.m = Math.max(q.m, Math.hypot(h.x - q.x, h.y - q.y)); }
+          else if (at.has(h.id)){ const q = at.get(h.id); M.max = Math.max(M.max, q.m); if (q.m > SEARCH_LIM) M.off.push(`${site.name} (seed ${seed}) ${h.name} at ${run.t.toFixed(1)} s, ${q.m.toFixed(1)} tiles`); at.delete(h.id); } } } } }
+  return M;
+}
+export async function searchLive(o){
+  const M = await searches(o), at = 'src/sim/run.js', out = [];
+  if (M.off.length) out.push(F('error', 'party walk', `${M.off.length} of ${M.n} searches had their hero walked off the spot mid-search (over ${SEARCH_LIM} tiles): ${M.off.slice(0, 3).join('; ')}.`, at, 'pzApi move: one at a search finishes it where they stand (WALK_TUNE.stay)'));
+  out.push(F('info', 'party walk', `${M.n} searches watched; the furthest anyone drifted while searching ${M.max.toFixed(2)} tiles.`, at));
+  return out;
+}
+/* the search check must fail with searchers walked off as before (WALK_TUNE.stay off): the puzzle at Sunless Abbey */
+export async function searchCanary(){
+  const R = await imp('src/sim/run.js'); let M; R.WALK_TUNE.stay = false;
+  try { M = await searches({grades: [6], s0: 1, n: 2, tmax: 60}); } finally { R.WALK_TUNE.stay = true; }
+  return M.off.length ? [] : [`with searchers walked off as before iq-m5-405, none of ${M.n} searches moved over ${SEARCH_LIM} tiles`];
+}
+
 if (import.meta.url === 'file://' + process.argv[1]){
-  if (process.argv[2] === 'canary'){ console.log(await canary()); process.exit(0); }
+  if (process.argv[2] === 'canary'){ console.log(await canary(), await searchCanary()); process.exit(0); }
+  if (process.argv[2] === 'search'){ console.log(await searchLive({grades: [2, 4, 6], n: 2})); process.exit(0); }
   const r = await measure({n: +(process.argv[2] || 2), v: !!process.argv[3]});
   for (const p of r.per){ console.log(p.gr, p.site, p.seed, 'party', p.n, 'back-and-forth/min', p.rev.toFixed(2), 'held s/min', p.held.toFixed(1), 'walk min', p.walkMin.toFixed(1)); if (p.ev) console.log(p.ev.slice(0, 30).join('\n')); }
   console.log('ALL back-and-forth/min', r.all.rev.toFixed(2), 'held s/min', r.all.held.toFixed(1), 'walk min', r.all.walkMin.toFixed(1));
