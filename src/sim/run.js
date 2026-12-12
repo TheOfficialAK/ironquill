@@ -2828,11 +2828,13 @@ function foeAct(run, f){
   f.target = tgt;
   // a party fighting beside the Company is fair game too (the user's addition, 7 Nov): a melee foe with one of theirs much
   // closer than its mark turns on them (sim/others.js othersFoe; their hurt is the party's own share of strength)
-  if (!f.kit && !f.boss && !f.lt && !k.proj && f.vsO == null && run.meet){ const S = fairGame(run); if (S.length && run.meet.O && run.meet.O.hp > TAC.allyHp){ const s = S.slice().sort((a, b) => dist(a, f) - dist(b, f) || a.id - b.id)[0];
+  if (!f.kit && !f.boss && !f.lt && !k.proj && f.vsO == null && run.meet && !(f.vsNoT > run.t)){ const S = fairGame(run); if (S.length && run.meet.O && run.meet.O.hp > TAC.allyHp){ const s = S.slice().sort((a, b) => dist(a, f) - dist(b, f) || a.id - b.id)[0];
     if (dist(s, f) < 2.2 && dist(s, f) + .4 < dist(tgt, f) && !(f.taunt > 0)){ f.vsO = s.id; f.vsAlly = true; } } }
   if (f.vsAlly){ const S = fairGame(run), s = S.find(q => q.id === f.vsO);
-    if (s && run.meet && run.meet.O && run.meet.O.hp > TAC.allyHp && !(f.taunt > 0) && dist(s, f) < 3.4){ meetFoe(run, f, mApi(run)); return; }
-    f.vsO = null; f.vsAlly = false; }
+    if (s && run.meet && run.meet.O && run.meet.O.hp > TAC.allyHp && !(f.taunt > 0) && dist(s, f) < 3.4){ const d1 = dist(s, f), P = f.vsP, rg = k.range || 1.1;
+      if (d1 > rg && P && P.id === s.id && run.t - P.t > 2 && d1 > P.d - .3) f.vsNoT = run.t + 5;      /* (held off them two seconds, its own kind in the way: back to the Company a while, never standing there, iq-m5-405) */
+      else { if (!P || P.id !== s.id || d1 <= rg || d1 < P.d - .3) f.vsP = {id: s.id, d: d1, t: run.t}; meetFoe(run, f, mApi(run)); return; } }
+    f.vsO = null; f.vsAlly = false; f.vsP = null; }
   if (!(f.taunt > 0) && run.tac && run.tac.plan && run.tac.plan.held){ const pt = passTarget(run, f, heroes); if (pt){ tgt = pt; f.target = pt; } }      // a held passage: a caster's blast into it (iq-m5-171, sim/tactics.js)
   // closing in (iq-m5-327, the stillness watchdog: a servant stood two paces off its mark for ever, flanking and pressing
   // in turn about at the edge between): a melee foe not a pace nearer its mark in two seconds goes for the nearest other
@@ -2844,6 +2846,7 @@ function foeAct(run, f){
       const o = heroes.find(q => q.id === f.alt.to); if (o){ tgt = o; f.target = o; } else if (f.alt.to !== -1) f.alt.to = null; else { f.facing = (tgt.x - f.x - (tgt.y - f.y)) > 0 ? 1 : -1; f.still = 'no way to them'; f.stillT = run.t; return; } } }
   if (f.openT > run.t){ f.facing = (tgt.x - f.x - (tgt.y - f.y)) > 0 ? 1 : -1; f.still = 'spotting them'; f.stillT = run.t; return; }      // spotting them, readying, then coming on (iq-m5-327, sim/opening.js)
   if (f.kit && bossAct(run, f, k, heroes, tgt)) return;
+  if (f.m && f.role === 'healer' && !(f.taunt > 0) && dist(f, tgt) > k.range){ const c = heroes.filter(q => dist(f, q) < CORNER_D).sort((a, b) => dist(f, a) - dist(f, b) || a.id - b.id)[0]; if (c){ tgt = c; f.target = c; } }      /* (a mender with a hero at its side turns on that one, iq-m5-405) */
   if (f.m && monsterAct(run, f, k, heroes, tgt)){ f.still = 'its role'; f.stillT = run.t; return; }      // (the reason it may stand, for the stillness watchdog: sim/watchdog.js, iq-m5-232)
   if (foeGround(run, f, k, tgt, heroes, (q, x, y) => moveToward(run, q, x, y, k.speed, {near: .2}))){ f.still = 'in formation'; f.stillT = run.t; return; }      // flight, a held passage's answer, formations (iq-m5-171)
   const fr = f.affixes && f.affixes.includes('frenzied') && f.hp < f.maxHp*.5, spd = k.speed*(fr ? 1.25 : 1);
@@ -2951,6 +2954,7 @@ function famFall(run, f){
       const q = spawnMonster(run, 'front', ok ? nx : f.x, ok ? ny : f.y, f.room, f.scale, base); q.hp = q.maxHp = Math.round(q.maxHp*.3); q.k = Object.assign({}, q.k, {dmg: [q.k.dmg[0]*.4, q.k.dmg[1]*.4]}); q.minion = true; q.split = true; q.aware = true; }
     run.events.push({type: 'split', x: f.x, y: f.y, el: f.m.el}); logLine(run, `${f.name} comes apart into wisps!`, 'warn'); }
 }
+const CORNER_D = 1.6;      /* (a hero this close has cornered a foe's mender, ghostfoes289 NEAR) */
 function monsterAct(run, f, k, heroes, tgt){
   f.roleCD -= DT/blowRate(run);
   if (k.trait && famTrait(run, f, k, heroes, tgt)) return true;      // what its family does in a fight (iq-m5-081)
@@ -2968,7 +2972,7 @@ function monsterAct(run, f, k, heroes, tgt){
     if (f.roleCD <= 0){ const w = allies.filter(q => !q.kit && !q.boss && q.hp < q.maxHp*.75 && dist(f, q) < 6).sort((a, b) => a.hp/a.maxHp - b.hp/b.maxHp)[0];
       if (w){ f.roleCD = 6; f.anim.cast = .5; const n = Math.round(Math.min(w.maxHp - w.hp, (k.dmg[0] + k.dmg[1])/2*f.scale*run.mr.range(k.heal[0], k.heal[1]))); w.hp = Math.min(w.maxHp, w.hp + n); run.events.push({type: 'heal', x: w.x, y: w.y, n, id: w.id}); return true; } }
     // keep behind its own line: hold a few steps back unless cornered
-    const dd = dist(f, tgt); if (allies.length && dd > k.range && dd < 3.4){ f.facing = (tgt.x - f.x - (tgt.y - f.y)) > 0 ? 1 : -1; return true; }
+    const dd = dist(f, tgt); if (allies.length && dd > k.range && dd < 3.4 && dd >= CORNER_D){      /* (a hero at its side has cornered it: it fights, never stands by them unfought, iq-m5-405) */ f.facing = (tgt.x - f.x - (tgt.y - f.y)) > 0 ? 1 : -1; return true; }
     if (allies.length && dd >= 3.4){ moveToward(run, f, tgt.x, tgt.y, k.speed, {near: 3.2}); return true; }
   }
   // summons: two per summoner and four in a fight at most, so the heroes keep room to move (iq-m5-013)
