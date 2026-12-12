@@ -3446,7 +3446,8 @@ export class Hud {
       else NY = Math.max(this.headerB || 60, P - 2 - th); }      /* (else over the page's last row, never the pager) */
     { const cap = !isSheet(this._modal) ? (this.mode === 'realm' && this.realmMap && this.realmMap.keepOut && this.realmMap.keepOut[0] ? this.realmMap.keepOut[0].y : this.footerT) : null; if (cap && NY + th > cap - 4) NY = Math.max(this.headerB || 60, cap - 4 - th); } if (this.sceneToast && this.toastTop != null && this.mode !== 'scene' && NY + th > this.toastTop - 4) NY = Math.max(this.headerB || 60, this.toastTop - 4 - th);      /* (never over a scene's closing card, iq-m5-306) */      /* (over a scene: above its cards and chips, never on them: iq-m5-215) */
     if (this.resBox){ const B = this.resBox, top = (this.headerB || 0) + 4;      /* a contract's summary card up: the note above it, else below it, else held until it is put away (never over its lines) */
-      if (B.y - 4 - th >= top) NY = B.y - 4 - th; else if (B.y + B.h + 4 + th <= navY - 4) NY = B.y + B.h + 4; else { this.note.t = Math.min(this.note.t, .4); return; } }
+      const P = isSheet(this._modal) ? this.pagerTop : null, clear = y => P == null || y + th <= P - 2 || y >= P + 20;      /* (13 Dec) nor on a sheet's PAGE 1 OF 2 behind the card (the UI audit's haul on iPhone 17 Pro) */
+      if (B.y - 4 - th >= top && clear(B.y - 4 - th)) NY = B.y - 4 - th; else if (B.y + B.h + 4 + th <= navY - 4 && clear(B.y + B.h + 4)) NY = B.y + B.h + 4; else { this.note.t = Math.min(this.note.t, .4); return; } }
     g.globalAlpha = Math.max(0, Math.min(1, (3.2 - this.note.t)*3)); panel(g, x, NY, tw, th); lines.forEach((l, i) => T(g, l, W/2, NY + 4 + i*10, CREAM, 'center')); g.globalAlpha = 1; }
   catchUpCard(g, W, H){
     // the realm settling what time away was worth (iq-m5-072): how long you were gone and how much of it the realm lives
