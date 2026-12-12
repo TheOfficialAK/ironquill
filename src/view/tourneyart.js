@@ -59,7 +59,7 @@ export function tiltyardArt(W, H, o = {}){ W = Math.max(60, Math.round(W)); H = 
 export function tiltyardPixels(W, H, o = {}){ return paintTiltyard(W, H, (o.ours || ['#1e2a5a', '#e8b04a']).map(rgb), (o.field || []).map(c => [rgb(c[0]), rgb(c[1] || c[0])]), o.state || 'quiet', o.seed | 0, SKY.day).d; }
 
 function paintTiltyard(W, H, ours, field, st, seed, sky){ const P = painter(W, H), N = noise(hashSeed('tiltyard', seed)), r = N.r;
-  const horizon = Math.round(H*.46), crowdK = {quiet: .12, heralded: .55, riding: .7, day: 1, won: 1, lost: .9}[st] || .5;
+  const horizon = Math.round(H*.46), crowdK = {quiet: .12, heralded: .55, riding: .7, day: 1, bout: 1, won: 1, lost: .9}[st] || .5;
   // the sky: a soft fall from the height to the warm horizon, with drifting cloud
   for (let y = 0; y < horizon + 6; y++){ const t = Math.min(1, y/(horizon + 4)); for (let x = 0; x < W; x++){ let c = mix(sky[0], sky[1], t*t);
       const cl = N.f2(x/22, y/7 + 3, 4) - .55 + (1 - t)*.08; if (cl > 0) c = mix(c, [250, 246, 240], Math.min(.75, cl*3.2));
@@ -127,6 +127,27 @@ function paintTiltyard(W, H, ours, field, st, seed, sky){ const P = painter(W, H
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const e = Math.min(x, y, W - 1 - x, H - 1 - y); if (e < 3) P.set(x, y, [16, 12, 26], (3 - e)/3*.45); }
   return P; }
 
+/* a bout live in the lists (iq-m5-404): the full stands with no one in the lane (state 'bout'), and over it, frame by frame,
+   one of ours and one of theirs charging down either side of the tilt rail, nearer and bigger as they come, meeting with a
+   burst of splinters, the next pair setting off again; t in seconds. Draws onto the sheet's context at x, y */
+const SPRITE = new Map();
+function riderSprite(cols, i){ const key = cols.join() + ':' + i; let c = SPRITE.get(key); if (c) return c;
+  const P = painter(26, 28); rider(P, 12, 26, cols.map(rgb), i, noise(7)); c = P.canvas(); SPRITE.set(key, c); if (SPRITE.size > 24) SPRITE.delete(SPRITE.keys().next().value); return c; }
+export function boutArt(g, x, y, W, H, o = {}){ W = Math.max(60, Math.round(W)); H = Math.max(40, Math.round(H));
+  g.drawImage(tiltyardArt(W, H, {seed: o.seed, state: 'bout', ours: o.ours, field: o.field}), x, y);
+  const ours = (o.ours || ['#1e2a5a', '#e8b04a']), foe = (o.foe || ['#7a3a3a', '#d8c070']), horizon = Math.round(H*.46), t = o.t || 0, cyc = 3.6, p = (t % cyc)/cyc, k = Math.floor(t/cyc);
+  const at = s => { const yy = horizon + 5 + s*(H - horizon - 9), mid = W*.48 + (yy - horizon)*.9 - 3; return {x: mid, y: yy}; };
+  const old = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false;
+  const draw = (spr, s, side, flip) => { const q = at(s), sc = Math.max(.5, Math.min(1.15, .5 + .7*s)), w = Math.round(26*sc), h = Math.round(28*sc), bob = Math.round(Math.sin(t*14 + side)*sc);
+    const dx = Math.round(x + q.x + side*(4 + 4*sc) - w/2), dy = Math.round(y + q.y - h + 2 + bob);
+    if (flip){ g.save(); g.translate(dx + w, dy); g.scale(-1, 1); g.drawImage(spr, 0, 0, w, h); g.restore(); } else g.drawImage(spr, dx, dy, w, h); };
+  const sA = .1 + p*.85, sB = .95 - p*.85, near = sA > sB;      /* ours from the far end, theirs from the near end; the nearer drawn last */
+  const A = () => draw(riderSprite(ours, k % 4), sA, -1, false), B = () => draw(riderSprite(foe, (k + 1) % 4), sB, 1, true);
+  if (near){ B(); A(); } else { A(); B(); }
+  const meet = Math.abs(sA - sB); if (meet < .12){ const q = at((sA + sB)/2), n = 10, burst = 1 - meet/.12;      /* the lances meet: splinters and dust */
+    for (let i = 0; i < n; i++){ const a = i/n*Math.PI*2 + k, r = 2 + burst*7*((i*37 % 10)/10 + .4); g.fillStyle = i % 3 ? '#e8d8a8' : '#fff4d0'; g.fillRect(Math.round(x + q.x + Math.cos(a)*r), Math.round(y + q.y - 14 + Math.sin(a)*r*.7), 1, 1); } }
+  g.imageSmoothingEnabled = old; }
+
 /* one of the four on horseback, side on and riding right: a bay or a grey under a caparison in the guild's colours, a
    rider in mail with a lance and its pennant. Drawn whole over some sixteen by eighteen pixels */
 function rider(P, x, y, cols, i, N){ const coat = [[120, 78, 50], [168, 160, 150], [80, 58, 44], [146, 102, 62]][i % 4], cap = cols[i % 2], cap2 = cols[(i + 1) % 2], mail = [150, 154, 166], dark = shade(coat, -.4);
@@ -168,15 +189,22 @@ function standing(P, x, y, cols, i, pose, dir){ const c1 = cols[i % 2], c2 = col
   else { P.set(x - 3, ay + 1, mail); P.set(x + 3, ay + 1, mail); } }
 
 /* the four, each a framed bust with their name, calling and level and their record in the lists */
-export function fourCards(g, G, names, x, y, w, o = {}){ const n = names.length, gap = 4, cw = Math.floor((w - gap*(n - 1))/Math.max(1, n)), ch = PORTRAIT_H + 38, ours = (o.ours || ['#1e2a5a', '#e8b04a']);
+/* the queue's words on a card (iq-m5-404): where each of yours stands, short enough for the card, with its colour */
+export const STATE_TAG = {'AT HIGHMOOR': ['THERE', '#f2c55e'], 'RIDING': ['RIDING', '#f2c55e'], 'HOME BOUND': ['HOME', '#a39cba'], 'FOLLOWS': ['LATER', '#ffb070'], 'AT THE HALL': ['HALL', '#8fd46a'],
+  'ON THE JOURNEY': ['AWAY', '#ffb070'], 'MENDING': ['HURT', '#ffb070'], 'ON GUARD': ['GUARD', '#ffb070'], 'AWAY': ['AWAY', '#ffb070'], 'OUT OF THE LISTS': ['OUT', '#e06a6a'], 'GONE': ['GONE', '#6f6888']};
+export const ROLE_TAG = {four: null, stand: 'IN FOR', follow: 'PICK', reserve: 'RES'};
+export function fourCards(g, G, names, x, y, w, o = {}){ const n = Math.max(o.slots || 0, names.length), gap = 4, cw = Math.floor((w - gap*(n - 1))/Math.max(1, n)), tags = o.tags || null, ch = PORTRAIT_H + 38 + (tags ? 10 : 0), ours = (o.ours || ['#1e2a5a', '#e8b04a']);
   names.forEach((nm, i) => { const h = G.heroes[nm] || {name: nm, cls: 'knight', lv: 1}, cx = x + i*(cw + gap);
     g.fillStyle = '#1b1726'; g.fillRect(cx, y, cw, ch); g.fillStyle = ours[0]; g.fillRect(cx, y, cw, 2); g.fillStyle = ours[1]; g.fillRect(cx, y + 2, cw, 1);
+    const tg = tags && tags[nm]; if (tg){ const [word, col] = STATE_TAG[tg.st] || [tg.st, '#a39cba'], role = ROLE_TAG[tg.role];      /* a ribbon in its state's colour under the guild's, and its words at the card's foot */
+      g.fillStyle = col; g.fillRect(cx, y + 3, cw, 1); text(g, textWidth(word) <= cw - 4 ? word : word.slice(0, 4), cx + cw/2, y + PORTRAIT_H + 37, col, 'center'); }
     g.fillStyle = '#2a2438'; g.fillRect(cx + 1, y + ch - 1, cw - 2, 1);
     heroPortrait(g, h, null, cx + Math.floor((cw - PORTRAIT_W)/2), y + 4, 1, {t: o.t});
     const fitTo = (a, b) => textWidth(a) <= cw - 4 ? a : b, first = String(nm).split(' ')[0].toUpperCase(), R = h.tourney;
     text(g, fitTo(first, first.slice(0, Math.max(3, Math.floor((cw - 4)/6)))), cx + cw/2, y + PORTRAIT_H + 7, '#e8e2f2', 'center');
     text(g, fitTo(`${(h.cls || '').toUpperCase()} ${h.lv || 1}`, `LV ${h.lv || 1}`), cx + cw/2, y + PORTRAIT_H + 17, '#a39cba', 'center');
-    if (R && R.bouts) text(g, fitTo(`${R.won} OF ${R.bouts}`, `${R.won}/${R.bouts}`), cx + cw/2, y + PORTRAIT_H + 27, R.cups ? '#f2c55e' : '#8fd46a', 'center'); });
+    if (R && R.bouts) text(g, fitTo(`${R.won} OF ${R.bouts}`, `${R.won}/${R.bouts}`), cx + cw/2, y + PORTRAIT_H + 27, R.cups ? '#f2c55e' : '#8fd46a', 'center');
+    const role = tg && ROLE_TAG[tg.role]; if (role){ const rw = textWidth(role) + 4; if (rw <= cw){ g.fillStyle = 'rgba(16,12,26,.8)'; g.fillRect(cx + 1, y + 5, rw, 9); text(g, role, cx + 3, y + 6, '#e8e2f2'); } } });
   return ch; }
 
 /* the bracket: eight shields down the two sides in their seeded order, the bouts joined toward the cup in the middle;

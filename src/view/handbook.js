@@ -382,7 +382,7 @@ export const HANDBOOK = [
   P('tourney', 'The Guild Tourney',
     "Each season eight guilds send four heroes to Highmoor's tiltyard. Gear, skills, levels and tactics decide each bout, never luck; a win pays the King's purse.",
     [['tourney', "From rank D, on the 14th of each season's middle month. The heralds cry it a week before."],
-     ['tourneyFour', "The Steward picks the four from the heroes free at the hall, or choose them (MINE), or STAY OUT. The Company never rides."]],
+     ['tourneyFour', "The Steward picks the four from the heroes free at the hall, or queue your own (MINE), busy ones too, with two reserves, or STAY OUT. Riders within five levels of the lists' level."]],
     "The Guild screen's OTHER GUILDS, TOURNEY; the feed.",
     'tourney'),
   P('stress', 'Stress, nerve and earned traits',
