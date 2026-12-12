@@ -190,8 +190,8 @@ const SETUP = {
     if (INFO){ const ST1 = await p.evaluate(() => Object.assign({}, (globalThis.__IQ_STILLFRAME || {}).n || {})); console.log('   still frame: ' + Object.keys(ST1).map(k => k + ' ' + ((ST1[k] || 0) - (ST0[k] || 0))).join(', ')); 
       if (process.env.DIRTY){ const DS = await p.evaluate(async () => { const S = globalThis.__IQ_STILLFRAME; if (!S) return null; const AF = S.busy.after; S.busy.after = 1e9; S.debug = true; const m = {}, big = {}, fr = [];
           for (let i = 0; i < 50; i++) await new Promise(r => requestAnimationFrame(r));
-          for (let i = 0; i < 40; i++){ S.dbg = []; S.nd = 0; const n0 = Object.assign({}, S.n); await new Promise(r => requestAnimationFrame(r)); const d = k => S.n[k] - n0[k];
-            fr.push((d('full') ? 'F' : d('part') ? 'p' : d('rest') ? 'r' : d('direct') ? 'd' : '.') + Math.round((S.nd || 0)*100));
+          for (let i = 0; i < 40; i++){ S.dbg = []; S.nd = 0; S.why = []; const n0 = Object.assign({}, S.n); await new Promise(r => requestAnimationFrame(r)); const d = k => S.n[k] - n0[k];
+            fr.push((d('full') ? 'F' : d('part') ? 'p' : d('rest') ? 'r' : d('direct') ? 'd' : '.') + Math.round((S.nd || 0)*100) + '/' + (S.why || []).join('+'));
             for (const o of (S.dbg || [])){ const k = o.k + ' ' + (o.src || '?') + (o.p2 ? ' P2' : '') + (isFinite(o.bb[0]) ? '' : ' ALL'); m[k] = (m[k] || 0) + 1; if ((S.nd || 0) > .3) big[k] = (big[k] || 0) + 1; } }
           S.debug = false; S.busy.after = AF; const top = M => Object.entries(M).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => k + ' ' + v).join(' | ');
           return {fr: fr.join(' '), all: top(m), big: top(big)}; });

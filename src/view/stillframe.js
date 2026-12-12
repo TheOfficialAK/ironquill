@@ -193,6 +193,7 @@ export function stillEnd(V, R, g){
   for (const c of R.refs.keys()) c.__rf = -1;
   // each entry's key with the one before it: anything that moved in the order is new
   for (let i = 0; i < ops.length; i++){ const o = ops[i], p = i ? ops[i - 1] : null; o.h = o.c1 + ':' + o.c2 + (p ? ':' + p.c1 : ''); }
+  const opsIn = !!K.ops, sized = !K.cv || K.cv.width !== W || K.cv.height !== H;
   if (!K.cv || K.cv.width !== W || K.cv.height !== H){ K.cv = mk(W, H); K.ops = null; }
   const X = K.cv && K.cv.getContext('2d'); if (!X){ for (const o of ops){ const A = {}; lay(g, o, A); } return; }
   const first = !K.ops; let full = first || R.bad > 0, TS = STILL.tile, tw = Math.ceil(W/TS), th = Math.ceil(H/TS), mark = null, nd = 0;
@@ -204,6 +205,7 @@ export function stillEnd(V, R, g){
     for (const o of ops){ const L = old.get(o.h); if (L && L.length) L.pop(); else { dirty(o.bb); if (DBG) DBG.push(o); } }
     for (const L of old.values()) for (const o of L) dirty(o.bb);
     STILL.nd = nd/(tw*th); if (nd > STILL.maxDirty*tw*th) full = true; }
+  if (STILL.debug) (STILL.why || (STILL.why = [])).push(first ? (sized ? 'size' : opsIn ? 'first?' : 'new') : R.bad ? 'bad' : full ? 'busy' : 'ok');      // (tools only: why a frame was laid whole)
   const A = {};
   if (full){ X.save(); X.setTransform(1, 0, 0, 1, 0, 0); X.clearRect(0, 0, W, H); X.restore(); for (const o of ops) lay(X, o, A); STILL.n.full++; STILL.n.replayed += ops.length; STILL.n.dirty += 1; }
   else if (nd){ STILL.n.part++; STILL.n.dirty += nd/(tw*th);
