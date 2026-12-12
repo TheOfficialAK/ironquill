@@ -38,7 +38,7 @@ const auto = () => { try { return navigator.webdriver && !/[?&]start=1/.test(loc
 
 /* open the start page: 'cold' (a launch), 'resume' (back after a while), 'gate' (the account is needed) */
 export function openStart(reason, info){
-  Object.assign(START, {on: true, reason, t: 0, wait: 0, exit: -1, fadeIn: 0, shown: 0, still: reduced(), last: -1, key: '', hits: [], p: {}});
+  Object.assign(START, {on: true, reason, t: 0, wait: 0, gen: (START.gen || 0) + 1, exit: -1, fadeIn: 0, shown: 0, still: reduced(), last: -1, key: '', hits: [], p: {}});
   if (reason !== 'cold') for (const s of STEPS) if (s.id !== 'chronicle' && s.id !== 'cloud') START.p[s.id] = 1;
   START.leftAt = (info && info.at) || null;      // when the player left: kept while the save's card is brought up to date
   if (info) startInfo(info);
@@ -50,8 +50,11 @@ export function startInfo(info){
   if ((START.sc && START.sc.key === key) || (START.pend && START.pend.key === key)) return;
   // a scene is built a few milliseconds a frame (BUILDERS) and kept once built (Cache Storage), so a launch after the
   // first paints it whole at once; the others are built and kept in the idle time after the game is in (warmScenes)
-  const P = START.pend = {key, want, info, G: null, looking: true};
-  loadCached(key, want).then(c => { P.looking = false; if (START.pend !== P) return; if (c){ START.pend = null; place(MAKERS[want](info, c), key); } else P.G = BUILDERS[want](info); });
+  const P = START.pend = {key, want, info, G: null}; START.looking = (START.looking || 0) + 1; const L0 = {key, t: performance.now()}, gen = START.gen; (START.looks = START.looks || []).push(L0);
+  // (start-screen-401) a kept backdrop found after the game asked for another (the save moved on while it was read) still
+  // takes the stage when nothing else has, and the new one crossfades in once built: never the plain sky in between
+  loadCached(key, want).then(c => { START.looking--; L0.hit = !!c; if (c) (START.kept = START.kept || {})[key] = 1; L0.ms = Math.round(performance.now() - L0.t);
+    if (c && (START.pend === P || (!START.sc && START.gen === gen))){ if (START.pend === P) START.pend = null; place(MAKERS[want](info, c), key); } else if (!c && START.pend === P) P.G = BUILDERS[want](info); });
 }
 /* the built scene takes the stage: crossfading from the one before (or the plain sky drawn while it was built) */
 function place(sc, key){ sc.key = key; sc.live = sc.live.bind(sc); sc.canv = sc.layers.map(L => L.live ? canvasOf(SW, SH) : null);
@@ -70,7 +73,7 @@ async function saveCached(key, id, parts){
   try { if (!globalThis.caches || !parts) return; const C = await caches.open(CACHE);
     for (const q of await C.keys()) if (q.url.includes(`/__start/${id}/`) && !q.url.includes(ckey(key))) await C.delete(q);      // only the latest look of each scene is kept
     for (const n of SCENE_KINDS[id].layers){ const b = await new Promise(r => parts.L[n].toBlob(r, 'image/png')); if (b) await C.put(curl(key, id, n + '.png'), new Response(b, {headers: {'Content-Type': 'image/png'}})); }
-    await C.put(curl(key, id, 'data.json'), new Response(JSON.stringify(parts.data), {headers: {'Content-Type': 'application/json'}})); } catch (e) {} }
+    await C.put(curl(key, id, 'data.json'), new Response(JSON.stringify(parts.data), {headers: {'Content-Type': 'application/json'}})); (START.kept = START.kept || {})[key] = 1; } catch (e) {} }      // (START.kept: the backdrop now kept for the next launch, read by tools/startcold.cjs)
 export const sceneKey = (info, id) => [id, info.stage | 0, (info.cols || []).join(), info.design ? info.design.div + info.design.em : '', id === 'night' || id === 'lair' ? (info.company || []).map(m => m.cls).join() : '', info.tower ? 'U' : ''].join('|');      // (the Unending drawn into the backdrops once risen, iq-m5-400)
 /* a step's progress (0 to 1, never back) */
 export function startStep(id, p){ START.p[id] = Math.max(START.p[id] || 0, Math.min(1, p)); }
@@ -136,7 +139,7 @@ export function drawStart(ctx, ug, dev, safeTop, bottom, dt, now){
   // (start-screen-401) the first frame is the finished page: while a launch looks for the backdrop it kept (a few frames of
   // Cache Storage and decoding) nothing is painted, the page's own dark showing, rather than the plain sky crossfading to
   // the scene; never longer than HOLD_FIRST, and only before anything was shown (a first launch of a version builds it)
-  if (!S.shown && S.pend && S.pend.looking && (S.wait = (S.wait || 0) + dt) < HOLD_FIRST) return false;
+  if (!S.shown && !S.sc && START.looking > 0 && (S.wait = (S.wait || 0) + dt) < HOLD_FIRST) return false;
   S.t += S.still ? 0 : dt; if (S.prev) S.cross = Math.min(1, S.cross + dt/START_TUNE.cross); if (S.cross >= 1) S.prev = null;
   if (S.exit >= 0){ S.exit += dt; if (S.still || S.exit >= START_TUNE.fadeOut){ endStart(); return true; } }
   const p = progress(), ready = startReady(), key = [Math.round(p*31), ready, S.gate && JSON.stringify(S.gate), S.exit >= 0, S.saves ? (S.saves.other ? S.saves.other.at : 1) : 0, S.ask ? [S.ask.kind, S.ask.second, Math.round((S.ask.held || 0)*20), S.ask.busy, S.ask.err].join() : '', ug.canvas.width, ug.canvas.height, sc ? sc.key : '-', (START.info || {}).where, versionWords()].join('|');
