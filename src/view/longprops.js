@@ -103,11 +103,12 @@ export function longProps(MODELS, P){ const {box, cyl, ell, rod, sph, hh, MAT, R
       else if (t === 1){ s.push(cyl(x0 + .12, .26, .09, z, z + 2.4, 'rope'), box(x0 + .34, .14, z, x0 + .7, .4, z + 1.6, 'red'), box(x0 + .36, .15, z + 1.6, x0 + .68, .39, z + 3.2, 'cream')); }
       else { s.push(box(x0 + .02, .18, z, x0 + .16, .34, z + 4.6, 'iron'), box(x0 + .035, .19, z + .8, x0 + .145, .33, z + 3.8, 'lampglass', {noLine: true}), box(x0 + .32, .14, z, x0 + .72, .42, z + 5.6, 'wood'), box(x0 + .31, .13, z + 2.6, x0 + .73, .43, z + 3, 'oak', {noLine: true})); } }
     return {w: n, h: 1, solids: s}; };
-  const armsrack = (n, v, sd) => { const m = W(v), s = [box(.04, .34, 0, n - .04, .66, 2, m), box(.04, .4, 23, n - .04, .6, 26, m), box(.06, .42, 8, n - .06, .58, 9.6, m)];
-    for (const x of posts(n)) s.push(box(x - .05, .38, 2, x + .05, .62, 26, m));
-    const sword = x => s.push(box(x - .025, .49, 2, x + .025, .51, 19, 'steel'), box(x - .1, .48, 19, x + .1, .52, 20.4, 'iron'), cyl(x, .5, .025, 20.4, 25, 'leather'), sph(x, .5, 26, 1.4, 'gold'));
-    const spear = x => s.push(rod([x, .53, 2], [x, .47, 40], .8, m), P.cone(x, .47, .035, 0, 40, 46, 'steel'));
-    for (let k = 0; k < n; k++){ const t = Math.floor(hh(k, sd, 61 + v)*3); for (const dx of [.25, .5, .75]){ const x = k + dx; if (t === 0) sword(x); else if (t === 1) spear(x); else if (dx === .5) s.push(rod([x, .5, 2], [x, .5, 30], .9, m), box(x - .02, .44, 24, x + .16, .56, 30, 'steel')); else sword(x); } }
+  // (iq-m5-403: the rack at a man's chin, its swords 1.2 m and its spears 2.4 m; they stood 1.8 m and 3.2 m)
+  const armsrack = (n, v, sd) => { const m = W(v), s = [box(.04, .34, 0, n - .04, .66, 2, m), box(.04, .4, 17.6, n - .04, .6, 20, m), box(.06, .42, 6, n - .06, .58, 7.4, m)];
+    for (const x of posts(n)) s.push(box(x - .05, .38, 2, x + .05, .62, 20, m));
+    const sword = x => s.push(box(x - .025, .49, 2, x + .025, .51, 14, 'steel'), box(x - .09, .48, 14, x + .09, .52, 15.2, 'iron'), cyl(x, .5, .025, 15.2, 18.2, 'leather'), sph(x, .5, 19, 1.1, 'gold'));
+    const spear = x => s.push(rod([x, .53, 2], [x, .47, 31], .8, m), P.cone(x, .47, .035, 0, 31, 35, 'steel'));
+    for (let k = 0; k < n; k++){ const t = Math.floor(hh(k, sd, 61 + v)*3); for (const dx of [.25, .5, .75]){ const x = k + dx; if (t === 0) sword(x); else if (t === 1) spear(x); else if (dx === .5) s.push(rod([x, .5, 2], [x, .5, 22], .9, m), box(x - .02, .44, 17.4, x + .16, .56, 22, 'steel')); else sword(x); } }
     s.push(cyl(n - .02, .5, .3, 10, 10.6, (v & 1) ? 'red' : 'blue'), cyl(n + .01, .5, .08, 10.6, 11, 'iron'));      // a round shield hung on its end
     return {w: n, h: 1, solids: s}; };
   const workbench = (n, v, sd) => { const T = 10, m = W(v), m2 = W2(v), s = [box(.04, .2, T - 2.4, n - .04, .84, T, m)];

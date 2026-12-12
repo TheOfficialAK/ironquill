@@ -50,6 +50,15 @@ export function mixAt(g, clock){
   const m = levelsAt(g, clock); let wet = m.rain;
   for (let j = 1; j <= 14; j++){ const c = clock - j*HOUR; if (c < 0) break; const r = levelsAt(g, c).rain*Math.pow(.5, j/WX_TUNE.dry); if (r > wet) wet = r; }
   m.wet = Math.min(1, wet*1.15); const W = dayWx(g, Math.floor(clock/DAY) + 1); m.k = W.k; m.sev = W.sev; m.shelter = !!W.shelter; m.name = W.name; m.mix = true; return m; }
+/* the weather to name at a moment (the header's word, iq-m5-403, the user: the strip read "Clear" at 00:00 with rain still
+   falling): while yesterday's weather gives way to today's after midnight, name what the sky shows: yesterday's while
+   its rain is still falling on a dry day (or a wet day's rain has not come in yet), today's once it has */
+export function wxShown(g, clock = (g && g.clock) || 0){ const day = Math.floor(clock/DAY) + 1, h = (clock - (day - 1)*DAY)/HOUR, T = dayWx(g, day);
+  if (day < 2 || h >= WX_TUNE.change) return T;
+  const Y = dayWx(g, day - 1), wet = W => W.k === 'rain' || W.k === 'storm', r = levelsAt(g, clock).rain;
+  if (wet(Y) && !wet(T)) return r > .08 ? Y : T;
+  if (!wet(Y) && wet(T)) return r < .08 ? Y : T;
+  return h < WX_TUNE.change/2 ? Y : T; }
 /* a weather given as the sim gives it ({k, sev}) as a still picture (the tools, an old caller) */
 export function asMix(W){ if (!W) return Object.assign({k: 'clear', sev: 1, wet: 0, mix: true}, LV.clear); if (W.mix) return W; return Object.assign({}, levelsOf(W), {wet: levelsOf(W).rain, k: W.k, sev: W.sev || 1, shelter: !!W.shelter, mix: true}); }
 /* the picture this frame, eased: one for the whole game (every view reads the same), snapped when the clock has moved
