@@ -42,6 +42,14 @@ export const STALL = {drop: 120000, kick: 8000, again: [300000, 900000, 1800000]
    restarted once when it seems stalled, then only at the long waits of STALL.again (a stalled stream after the app comes
    back is still woken; a slow upload is let finish) */
 export const GAP = {ms: 15000};
+/* (12 Dec, the user: "it usually appears if i start the game, minimize then launch the game again shortly after. if cold
+   start it goes green without issue") a save sent as the app is put away (main.js pushes at once on hide) is on its way
+   when iOS freezes the page, and Firestore's stream freezes with it: back in the app the write sat unanswered, the light
+   amber, until the wait ran out, and a restart made while the page was still hidden froze again, so the next try waited
+   STALL.again (five minutes). Now a save that was on its way while the app was away is woken as soon as the app is seen
+   again (the connection restarted at once, once more after RESUME.again if still unanswered), and no restart is ever made
+   while the page is hidden (it is made on the way back instead). The same write goes again: nothing is lost or doubled */
+export const RESUME = {again: 12000};
 /* a write refused for a passing reason, tried again once at once before the light turns red (cloud.failed) */
 const QUIET = /internal|unavailable|aborted|failed-precondition/i, QUIET_MS = 3000;
 const wire = o => JSON.parse(JSON.stringify(o));
@@ -181,7 +189,7 @@ export class Cloud {
       }
       A.onAuthStateChanged(this.auth, u => this.onUser(u));
       for (const ev of ['online', 'focus', 'pageshow']) window.addEventListener(ev, () => this.resume(true)); this.watchNet();
-      document.addEventListener('visibilitychange', () => { if (!document.hidden) this.resume(true); });
+      document.addEventListener('visibilitychange', () => { if (document.hidden) this.onHide(); else this.resume(true); }); window.addEventListener('pagehide', () => this.onHide());
     } catch (e){ this.mode = 'error'; note('start', e.message); this.retryStart(); }
   }
 
@@ -324,7 +332,14 @@ export class Cloud {
     // and resume, the renewal and flush all waited on it for ever; a failed claim is tried again until it lands)
     clearTimeout(this.leaseTimer); this.leaseTimer = setTimeout(() => { if (!document.hidden && !this.overlay) this.claim(!this.leaseHeld && force); }, this.leaseHeld ? RENEW_MS : 10000);
   }
+  /* the app put away (or the page frozen): a save on its way is marked, to be woken when the app is seen again (RESUME) */
+  onHide(){ if (this.inflight) this.inflight.hid = true; }
+  /* the app seen again: a save that was on its way while it was away is sent again on a fresh connection, at once, and once
+     more after RESUME.again if still unanswered; then the long waits (STALL.again) as before */
+  onShow(){ const I = this.inflight; if (!I || !I.hid || (typeof document !== 'undefined' && document.hidden)) return; I.hid = false; note('push', 'woken on return');
+    this.kick(); clearTimeout(this.stallT); this.stallT = setTimeout(() => { if (this.inflight !== I) return; I.kicks++; this.kick(); this.stalled(I); }, RESUME.again); }
   resume(back){ if (!this.user) return; if (back) this.resumedAt = Date.now();      /* (back: the app came back or online; watchNet's round every 15 s is not) */
+    if (back) this.onShow();
     if (this.status === 'OFFLINE' && this.confirmed && !this.queued) this.queued = true;      /* (said offline with nothing waiting: a save sent proves the way is open again and clears the light) */
     if (this.listenDead){ this.relisten(); return; }
     if (this.F && this.F.enableNetwork && this.db && !this.kicking && (back || this.status === 'OFFLINE' || this.status === 'RETRYING')) this.F.enableNetwork(this.db).catch(() => {});      /* (nudge Firestore's own connection on the way back online; never while kick() has it off, nor from watchNet's round every 15 s while a save simply waits its turn: Firestore's network turned on and off under a write on its way is the likeliest cause of its own INTERNAL fault, the user, 27 Nov) */
@@ -368,7 +383,7 @@ export class Cloud {
     let w = null;
     try {
       const uid = this.user.uid, P = await inTime(pack(payload, null, {part: this.partCap}), CONFIRM.pack); w = this.writeSave('run', payload, true, P); this.sentAt = Date.now();      /* (packed first: handed to Firestore at once, so saves reach the cloud in the order they were made) */
-      const I = this.inflight = {w, at: Date.now(), kicks: 0}, mine = () => this.inflight === I;
+      const I = this.inflight = {w, at: Date.now(), kicks: 0, hid: typeof document !== 'undefined' && !!document.hidden}, mine = () => this.inflight === I;      /* (hid: sent while the app was away, woken on return: RESUME) */
       w.then(() => { this.heard(); if (this.user && this.user.uid === uid) this.landed(v, L.seed, payload);      /* (iq-m5-289) taken late, after the wait ran out: still ours, the base moves on */
           this.landedAt = Date.now(); this.quietTried = false; if (!mine()) return; this.inflight = null; clearTimeout(this.stallT); this.status = 'SAVED'; this.lastErr = null; this.backoff = 5000; if (this.queued) setTimeout(() => this.flush(), 0); },
         e => { if (!mine()) return; this.inflight = null; clearTimeout(this.stallT); this.failed(e); });
@@ -376,7 +391,7 @@ export class Cloud {
     } catch (e){
       if (w && e && e.code === 'deadline-exceeded' && this.inflight && this.inflight.w === w){      /* (unanswered, not refused: said, the connection woken once, then again only after the long waits) */
         this.status = this.offWord(); note('push', e.code); this.lastErr = {code: e.code, at: Date.now(), kind: 'push'};
-        this.queued = true; const now = Date.now(); if (!this.landedAt || now - (this.resumedAt || 0) < 60000 || now - this.landedAt > STALL.again[0]) this.kick();      /* (woken at once only when nothing has landed for a while or the app has just come back, where an iPhone's stream hangs; a slow upload while saves land is let run) */
+        this.queued = true; const now = Date.now(); if (typeof document !== 'undefined' && document.hidden){ this.inflight.hid = true; this.flushing = false; return; }      /* (never restarted while hidden: the new stream would freeze too; woken on return, RESUME) */ if (!this.landedAt || now - (this.resumedAt || 0) < 60000 || now - this.landedAt > STALL.again[0]) this.kick();      /* (woken at once only when nothing has landed for a while or the app has just come back, where an iPhone's stream hangs; a slow upload while saves land is let run) */
         this.stalled(this.inflight); }
       else if (!w && e && e.code === 'deadline-exceeded'){ this.queued = true; clearTimeout(this.retryT); this.retryT = setTimeout(() => this.flush(), this.backoff); }      /* (iq-m5-330c: packing slow on a busy phone is no refusal: tried again, the light amber, waiting) */
       else if (!w) this.failed(e);      /* (the pack failed: tried again after the backoff; a write refused is said by its own handler above) */
@@ -397,7 +412,7 @@ export class Cloud {
   /* (iq-m5-324a) a save still on its way after the long waits: the connection restarted again (a stream that hung when the app
      came back), never sooner, so a slow upload is never begun again from its first byte every few seconds */
   stalled(I){ clearTimeout(this.stallT); const ms = STALL.again[Math.min(I.kicks, STALL.again.length - 1)];
-    this.stallT = setTimeout(() => { if (this.inflight !== I) return; I.kicks++; this.kick(); this.stalled(I); }, ms); }
+    this.stallT = setTimeout(() => { if (this.inflight !== I) return; if (typeof document !== 'undefined' && document.hidden){ I.hid = true; return; } I.kicks++; this.kick(); this.stalled(I); }, ms); }      /* (hidden: woken on return instead, RESUME) */
   /* a save kept aside in the cloud (never deleted): 'run_backup' (the save a choice did not keep) or 'run_prelaunch' */
   async keepAside(lane, save, from){
     if (!this.user || !this.F) return false;
