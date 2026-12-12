@@ -398,7 +398,7 @@ export function registry(o = {}){
     ['preflight', 'bodies take up space, one contract', () => COL.live({n: 1, grades: [1], qgrades: [], secs: 30})], ['preflight', 'nobody left behind, one contract', () => SG.live({n: 1, cgrades: [2], grand: false, grades: [1], kinds: ['escort']})],
     ['preflight', 'fight endings, a beast and a road scene (iq-m5-330c)', () => END330C.live({quick: true})], ['preflight', 'the night\'s camp on the party\'s own side, short (iq-m5-330c)', () => DC330C.sim({quick: true})], ['preflight', 'the lair door\'s card at the door, short (iq-m5-330c)', () => DC330C.door({quick: true})], ['preflight', 'sleepers in every camp, short', () => C144.live({secs: 20})], ['preflight', 'determinism, three cases', () => PRE330.determinism()],
     ['preflight', 'the watchdogs: summary', () => WG.summary({grades: [2], scenes: 4})],
-    ['tools', 'release checks', () => tools('core')], ['tools', 'release checks: time away in the game', () => tools('away')],
+    ['tools', 'release checks', () => tools('core')], ['tools', 'release checks: time away in the game', () => tools('away')], ['tools', 'release checks: busy towns paint nothing fixed again (iq-m5-404)', () => tools('towns')],
     ...['iPhone 17 Pro', 'iPhone 16 Pro', 'iPhone 16 Pro Max', 'iPhone 17 Pro Max', 'iPhone 17 Pro installed', 'iPhone 17 Pro app'].map(ph => ['tools', `release checks: the UI audit, ${ph}`, () => tools('ui', ph)])];      /* (one phone a check, side by side on GitHub: the release checks had been the slowest of all, iq-m5-402) */
   function tools(part, phone){ const out = [], sh = c => { try { return execSync(c, {cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 3600000}); } catch (e) { return String(e.stdout || '') + String(e.stderr || ''); } };
     if (part === 'core'){
@@ -415,6 +415,8 @@ export function registry(o = {}){
         const blocks = []; for (const l of ua.split('\n')){ if (/^\S.* · \S/.test(l)) blocks.push([l.trim()]); else if (/^\s+\S/.test(l) && blocks.length) blocks[blocks.length - 1].push(l.trim()); }
         for (const b of blocks) out.push(F('error', 'ui', `The UI audit: ${b[0]}: ${b.slice(1).join(' / ')}`, 'tools/uiaudit.cjs'));
         if (!blocks.length) out.push(F('error', 'ui', `The UI audit found problems:\n${ua.split('\n').slice(-12).join('\n')}`, 'tools/uiaudit.cjs')); } }
+    if (up && part === 'towns'){ const tf = sh(`node tools/townframe.cjs ${port}`); if (!/town frame checks pass/.test(tf)) out.push(F('error', 'towns', `The busy towns' frame check failed (a settled town painted a fixed model again):\n${tf.split('\n').slice(-8).join('\n')}`, 'tools/townframe.cjs'));
+      else out.push(F('info', 'towns', `The busy towns' frames: ${tf.split('\n').filter(l => /settled in/.test(l)).map(l => l.replace(/\s+/g, ' ')).join(' / ')}`, 'tools/townframe.cjs')); }
     if (up && part === 'away'){ const aw = sh(`node tools/awaycheck.cjs /tmp/police-away ${port}`); if (!/away checks pass/.test(aw)) out.push(F('error', 'away', `The time-away check in the game failed:\n${aw.split('\n').slice(-8).join('\n')}`, 'tools/awaycheck.cjs')); }
     if (!up && part !== 'core') out.push(F('info', 'ui', `The UI audit was skipped (serve the folder with python3 -m http.server ${port}, and set PORT, to include it).`, 'tools/uiaudit.cjs'));
     return out; }
