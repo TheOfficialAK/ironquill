@@ -24,14 +24,26 @@ export function heldPoint(kind, hand, fc, sc){ const H = HELD[kind]; return [han
 const FLAME = ['#c8401e', '#e8602a', '#f8902e', '#ffb848', '#ffd868', '#fff0a0', '#fff6d0'];
 export function drawTorch(g, hand, fc, sc, now, seed){
   const s = sc || 1, sd = (typeof seed === 'number' ? seed : String(seed || '').length*7) || 0;
+  const f = Math.floor(now*10 + sd) % 4;
+  /* the torch but its sparks, painted once a flicker, scale and side and stamped (iq-m5-406, the night raid: some 40 cells a
+     torch a frame); the sparks after it, the fist never over them. A fractional scale paints as before */
+  const B = typeof document !== 'undefined' && Number.isInteger(s) && torchBody(f, s, fc > 0);
+  if (B) g.drawImage(B, Math.round(hand[0]) - TB.x0*s, Math.round(hand[1]) - TB.y0*s); else torchPaint(g, hand, fc, s, f);
+  const P = (x, y, c, w, h) => { g.fillStyle = c; const W = w || 1; g.fillRect(Math.round(hand[0] + (fc > 0 ? x : -x - W + 1)*s), Math.round(hand[1] + y*s), W*s, (h || 1)*s); };
+  for (let k = 0; k < 2; k++){ const ph = (now*1.3 + k*.5 + sd*.13) % 1; if (ph < .8) P(-4 + Math.round(Math.sin(ph*9 + k*3)), -22 - Math.round(ph*8), ph < .4 ? '#ffd868' : '#f27a2a'); }      // sparks going up
+}
+const TB = {x0: 12, y0: 26, w: 26, h: 32}, TBODY = new Map();      /* (the body's box round the fist, in the figure's pixels) */
+function torchBody(f, s, right){ const k = f + '|' + s + '|' + (right ? 1 : 0); let c = TBODY.get(k); if (c) return c;
+  c = document.createElement('canvas'); c.width = TB.w*s; c.height = TB.h*s; torchPaint(c.getContext('2d'), [TB.x0*s, TB.y0*s], right ? 1 : -1, s, f);      /* (drawlint: once a flicker and scale, kept in TBODY) */
+  TBODY.set(k, c); return c; }
+function torchPaint(g, hand, fc, s, f){
   const P = (x, y, c, w, h) => { g.fillStyle = c; const W = w || 1; g.fillRect(Math.round(hand[0] + (fc > 0 ? x : -x - W + 1)*s), Math.round(hand[1] + y*s), W*s, (h || 1)*s); };
   for (let i = 0; i <= 13; i++){ const y = 3 - i, x = -Math.round(i*4/13) - 1; P(x - 1, y, '#2a1c14'); P(x, y, '#a87444'); P(x + 1, y, i % 3 ? '#6a4426' : '#4e321c'); }      // the shaft, held out from the body and leaning away from it (the flame beside the head, never over the face), an edge of shade on its outer side
   P(-5, -10, '#4a4a56', 3, 1); P(-5, -10, '#9a9aa8');                                                     // the iron collar
   P(-6, -13, '#3a2a22', 4, 3); P(-6, -12, '#5a4030', 4, 1); P(-5, -13, '#4a3628');                           // the pitch-wrapped head
-  const f = Math.floor(now*10 + sd) % 4, sw = [0, 1, 0, -1][f], tall = f === 1 ? 1 : f === 3 ? -1 : 0;    // the flame, flickering and leaning
+  const sw = [0, 1, 0, -1][f], tall = f === 1 ? 1 : f === 3 ? -1 : 0;    // the flame, flickering and leaning
   const W = [5, 5, 4, 4, 3, 2, 2, 1]; for (let r = 0; r < W.length + tall; r++){ const w = W[Math.min(W.length - 1, r)], lean = r > 3 ? sw : r > 5 ? sw*2 : 0, x = -4 - Math.floor(w/2) + lean + (r > 5 ? sw : 0);
     P(x, -14 - r, FLAME[Math.min(FLAME.length - 1, Math.floor(r*FLAME.length/(W.length + 1)))], w, 1); if (w >= 3 && r < 5) P(x + 1, -14 - r, FLAME[Math.min(6, Math.floor(r*FLAME.length/(W.length + 1)) + 2)], w - 2, 1); }
-  for (let k = 0; k < 2; k++){ const ph = (now*1.3 + k*.5 + sd*.13) % 1; if (ph < .8) P(-4 + Math.round(Math.sin(ph*9 + k*3)), -22 - Math.round(ph*8), ph < .4 ? '#ffd868' : '#f27a2a'); }      // sparks going up
   P(-1, -1, '#7a5236', 3, 2); P(-1, -1, '#a07048', 1, 1); P(1, 0, '#5a3a24');                               // the gloved fist round the shaft
 }
 /* a hooded lantern hanging from the fist (iq-m5-137: bigger, swinging a little as they walk): its ring and bail, the iron

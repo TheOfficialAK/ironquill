@@ -49,9 +49,18 @@ export function nine(g, n, x, y, w, h, k){
     g.drawImage(pageImg(META[n]), sx + cx[i], sy + cy[j], cx[i+1] - cx[i], cy[j+1] - cy[j], dx[i], dy[j], dw, dh);
   }
 }
+/* a glow's soft disc, painted once a colour (iq-m5-406, the night raid: a gradient made for every lamp, eye and spell each
+   frame, some 200 a frame, and the still frame could not tell one from the last): the same falloff, its strength laid with
+   the alpha, scaled to the radius. Kept for the 96 colours last used */
+const GLOWS = new Map(), GLOW_R = 48;
+function glowDisc(c){ let d = GLOWS.get(c); if (d){ GLOWS.delete(c); GLOWS.set(c, d); return d; }
+  d = document.createElement('canvas'); d.width = d.height = GLOW_R*2; const q = d.getContext('2d');      /* (drawlint: once a colour, kept in GLOWS) */
+  const gr = q.createRadialGradient(GLOW_R, GLOW_R, 0, GLOW_R, GLOW_R, GLOW_R); gr.addColorStop(0, `rgba(${c},1)`); gr.addColorStop(1, `rgba(${c},0)`);
+  q.fillStyle = gr; q.fillRect(0, 0, GLOW_R*2, GLOW_R*2); GLOWS.set(c, d); if (GLOWS.size > 96) GLOWS.delete(GLOWS.keys().next().value); return d; }
 export function glow(g, x, y, r, c, a){
   if (r <= 0 || a <= 0) return;
   g.save(); g.globalCompositeOperation = 'lighter';
+  if (typeof document !== 'undefined'){ g.globalAlpha *= Math.min(1, a); g.imageSmoothingEnabled = true; g.drawImage(glowDisc(c), x - r, y - r, r*2, r*2); g.restore(); return; }
   const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${c},${a})`); gr.addColorStop(1, `rgba(${c},0)`);
   g.fillStyle = gr; g.fillRect(x - r, y - r, r*2, r*2); g.restore();
 }
