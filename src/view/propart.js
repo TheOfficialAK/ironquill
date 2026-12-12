@@ -284,8 +284,8 @@ export function paintModel(md){ const g = paintModelSteps(md); let r; while (!(r
    second: view/citymap.js warmStep paints them a few milliseconds a frame behind the arrival's cover); pixel for pixel
    the same as paintModel */
 /* how many models were painted (tools/townframe.cjs, iq-m5-404: a settled town paints none again; what is fixed is kept) */
-export const PAINTED = globalThis.__IQ_PAINTED = {n: 0, trace: null};      // (trace: a tool's list, each painting's caller)
-export function* paintModelSteps(md){ PAINTED.n++; if (PAINTED.trace && PAINTED.trace.length < 200) PAINTED.trace.push(String(new Error().stack || '').split('\n').slice(2, 5).map(l => l.replace(/^.*\/src\//, '').replace(/\)$/, '').trim()).join(' < '));
+export const PAINTED = globalThis.__IQ_PAINTED = {n: 0, trace: null, k: null, keys: new Map()};      /* (k: the painting's cache key, set by its caller just before; keys: how often each was painted, so a tool tells a first painting from one painted again) */      // (trace: a tool's list, each painting's caller)
+export function* paintModelSteps(md){ PAINTED.n++; const pk = PAINTED.k; PAINTED.k = null; if (pk) PAINTED.keys.set(pk, (PAINTED.keys.get(pk) || 0) + 1); if (PAINTED.trace && PAINTED.trace.length < 200) PAINTED.trace.push((pk ? pk + ' | ' : '') + String(new Error().stack || '').split('\n').slice(2, 5).map(l => l.replace(/^.*\/src\//, '').replace(/\)$/, '').trim()).join(' < '));
   const S = md.solids, fw = md.w, fh = md.h, sd = md.seed || 1;
   // the screen box: every solid's corners, projected
   let X0 = 1e9, Y0 = 1e9, X1 = -1e9, Y1 = -1e9, hz = 0;
@@ -4197,7 +4197,7 @@ export function* artSteps(type, v, cond, season, pose){ v = v | 0; const season0
   const nb = noBloom(type, v, season), cap = snowCapped(type, season, c);
   const k = artKey(type, v) + (c ? ':' + c : '') + (se ? '~' + se : '') + (cin ? '#c' : '') + (off ? '!u' : '') + (pose ? '%' + pose : '') + (nb ? '^g' : '') + (cap ? '*s' : ''); let A = ART.get(k);      /* (an animal's pose at its ease, iq-m5-324) */      // one painting per look and turn, however the variant says it
   if (!A){ const lk = lookOf(v), md = MODELS[type](type === 'fir' && se === 'winter' ? lk | 1 : lk, hashSeed('prop', type, lk), c, pose); md.seed = hashSeed(type, lk); if (c) md.solids = aged(md.solids, c, md.seed, md.w, md.h); if (nb) md.solids = unbloomed(md.solids); if (se) md.solids = seasonal(md.solids, se, md.seed); if (cin) md.solids = cindered(md.solids, CLOTHED.has(type)); if (off) md.solids = unlit(md.solids, type); if (cap) md.snowcap = true;
-    turnModel(md, rotOf(type, v)); A = yield* paintModelSteps(md); const B = ART.get(k); if (B) return B;      // (painted meanwhile by a frame that could not wait)
+    turnModel(md, rotOf(type, v)); PAINTED.k = 'art ' + k; A = yield* paintModelSteps(md); const B = ART.get(k); if (B) return B;      // (painted meanwhile by a frame that could not wait)
     A.type = type; A.gate = !!md.gate; A.cond = c; A.season = se; A.rot = rotOf(type, v); A.v = v; A.look = season0; A.pose = pose; ART.set(k, A); }
   return A; }
 /* a model turned rot quarters about its footprint (30 Oct, the user: "there should be more than 1 direction it faces"):
@@ -4260,7 +4260,7 @@ export function* cartSteps(v, dir, frame){ const k = v + ':' + dir + ':' + frame
   // turn the model: +x as built; +y swaps; the reverse ways mirror about the middle
   let S = md.solids; if (dir === 1 || dir === 3) S = S.map(swapXY);
   if (dir === 2 || dir === 3){ const ax = dir === 2 ? 0 : 1; S = S.map(s => mirror(s, ax, mid*2)); }
-  const P = yield* paintModelSteps({w: dir % 2 ? 1 : 4, h: dir % 2 ? 4 : 1, solids: S, seed: 9, noShadow: false}); { const B = GO.get(k); if (B) return B; }      // (painted meanwhile by a frame that could not wait)
+  PAINTED.k = 'cart ' + k; const P = yield* paintModelSteps({w: dir % 2 ? 1 : 4, h: dir % 2 ? 4 : 1, solids: S, seed: 9, noShadow: false}); { const B = GO.get(k); if (B) return B; }      // (painted meanwhile by a frame that could not wait)
   const cx = dir % 2 ? .5 : mid, cy = dir % 2 ? mid : .5; A = {cv: P.cv, ax: (cx - cy)*TW - P.ox, ay: (cx + cy)*TH - P.oy, sh: P.sh, shx: P.sh ? (cx - cy)*TW - P.sh.ox : 0, shy: P.sh ? (cx + cy)*TH - P.sh.oy : 0};
   GO.set(k, A); return A; }
 /* a coach on the move (iq-m5-196): the four ways it can face, two strides each, as cartArt */

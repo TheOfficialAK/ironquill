@@ -1,7 +1,7 @@
 // A busy town's frames (iq-m5-404; the user, 12 Dec: "prevent redrawing fixed assets ... make the towns visually look
 // alive"): each town opened at its own zoom, held at its square, and once it has settled (every building, cart and
 // animal pose painted) its frames taken with the CPU slowed like a phone's. Fails if a settled town paints any 3D model
-// again (what is fixed is painted once and kept); prints the frame times beside (p50 and p95, info, since a shared
+// again (a first painting, such as an animal's new pose, is listed, not failed) (what is fixed is painted once and kept); prints the frame times beside (p50 and p95, info, since a shared
 // machine's timings wander). Usage: node tools/townframe.cjs [port] [places]   (SLOW=4, SECS=4, SETTLE=90, CLOSE=highmoor: TOWN VIEW CLOSE checked there; CLOSE= to skip)
 const { chromium } = require('playwright');
 const PORT = process.argv[2] || process.env.PORT || '8765', PLACES = (process.argv[3] || 'town,highmoor,saltmere').split(',');
@@ -21,13 +21,14 @@ const SLOW = +(process.env.SLOW || 4), SECS = +(process.env.SECS || 4), SETTLE =
     // settled: no model painted for three seconds running (at most SETTLE seconds)
     const st = await p.evaluate(secs => new Promise(res => { const P = globalThis.__IQ_PAINTED, t0 = performance.now(); let n = P.n, at = t0;
       const tick = () => { const t = performance.now(); if (P.n !== n){ n = P.n; at = t; } if (t - at > 3000 || t - t0 > secs*1000) res({ok: t - at > 3000, s: Math.round((t - t0)/1000)}); else setTimeout(tick, 250); }; tick(); }), SETTLE);
-    await p.evaluate(() => { const P = globalThis.__IQ_PAINTED; P.n0 = P.n; P.trace = []; });
+    await p.evaluate(() => { const P = globalThis.__IQ_PAINTED; P.n0 = P.n; P.trace = []; P.keys0 = new Map(P.keys); });
     await cdp.send('Emulation.setCPUThrottlingRate', {rate: SLOW});
     const F = await frames();
     await cdp.send('Emulation.setCPUThrottlingRate', {rate: 1});
-    const P = await p.evaluate(() => { const P = globalThis.__IQ_PAINTED, r = {n: P.n - P.n0, trace: P.trace.slice(0, 6), zoom: window.__iq.zoomOf ? window.__iq.zoomOf('town') : null}; P.trace = null; return r; });
-    console.log(`${id.padEnd(10)} settled in ${st.s}s${st.ok ? '' : ' (still painting at the limit)'}; frames p50 ${F.p50}ms p95 ${F.p95}ms (${F.n} in ${SECS}s at CPU/${SLOW}); models painted while settled: ${P.n}`);
-    if (P.n){ bad++; for (const t of P.trace) console.log('   painted again: ' + t); }
+    const P = await p.evaluate(() => { const P = globalThis.__IQ_PAINTED, again = [], first = []; for (const [k, c] of P.keys){ const c0 = P.keys0.get(k) || 0; if (c > c0) (c0 ? again : first).push(k); }
+      const r = {n: P.n - P.n0, again, first, trace: P.trace.slice(0, 6)}; P.trace = null; return r; });
+    console.log(`${id.padEnd(10)} settled in ${st.s}s${st.ok ? '' : ' (still painting at the limit)'}; frames p50 ${F.p50}ms p95 ${F.p95}ms (${F.n} in ${SECS}s at CPU/${SLOW}); models painted while settled: ${P.n} (painted again: ${P.again.length}; first seen, such as an animal's new pose: ${P.first.length})`);
+    if (P.again.length || P.n > P.first.length){ bad++; for (const t of P.trace) console.log('   painted: ' + t); } else if (P.n) for (const k of P.first.slice(0, 4)) console.log('   first seen: ' + k);      // (a fixed thing painted again fails; a pose or cart seen for the first time is new, not a redraw)
   }
   // TOWN VIEW: CLOSE (a phone's SETTINGS, iq-m5-404): the busiest town again with it on; it must rest at 1x or nearer
   if (CLOSE){ await p.evaluate(() => { const q = window.__iq; q.guild.settings = Object.assign({}, q.guild.settings || {}, {tclose: 1}); q.hud.modal = null; });

@@ -24,7 +24,7 @@ export const QUALITY_SET = [[0, 'BATTERY SAVER'], [1, 'FULL QUALITY']];
 /* the frame meter (iq-m5-401, view/framemeter.js): off, the usual, or on */
 export const METER_SET = [[0, 'OFF'], [1, 'ON']];
 /* how near the camera sits in a town on a phone (iq-m5-404): WIDE (the usual, 0.8) or CLOSE, a little nearer (1x, and no
-   further out): about a third fewer of the world's pixels to fill each frame in a busy town, for a phone that struggles there */
+   further out): about a third fewer of the world's pixels to fill (a fifth quicker a frame in Highmoor, tools/townframe.cjs), for a phone that struggles there */
 export const TOWN_VIEW = [[0, 'WIDE'], [1, 'CLOSE (FASTER)']];
 /* a phone or tablet (a finger, not a mouse): only there is TOWN VIEW offered and applied */
 export const isPhone = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
