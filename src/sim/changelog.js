@@ -4,6 +4,7 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-405', date: '12 Dec', lines: ['Heavy armour redrawn: real plate with shine and trim, helmets you can tell apart, rarity in gold, silver and ember.', 'Shields redrawn with rims, bosses and crests; the heavy sets and uniques wear the new plate in their own colours.']},
   {v: 'iq-m5-404', date: '12 Dec', lines: ['Fight beside your own squads or other guilds in the Unending and the Ashfall War; you always choose who comes.', 'The Guild Tourney moves to a great oval arena: team bouts, a beast round before the final, and the joust on sign-up.', 'Things are sized true to a person; camps and fairs come alive; your estate has a stone gate lodge by rank.']},
   {v: 'iq-m5-403', date: '12 Dec', lines: ['Bigger dungeons with more foes; rivers, roads and streets wind naturally; the start page opens whole on phones.', 'Battles have weight: wind-ups, shields, sidesteps and a slow beat as a boss falls; longer fights from Grade III.', 'Shops each look their own; the Guild Tourney is fought fair for a purse; raiders break into trophy halls for relics.']},
   {v: 'iq-m5-402', date: '12 Dec', lines: ['Your progress is kept when you leave the app and come back, with no restart needed.']},

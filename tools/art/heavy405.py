@@ -19,6 +19,7 @@
 import math
 from PIL import Image
 
+import re, os, json
 def _H405():
     W, H = 26, 40
     def hx(s): return tuple(int(s[i:i + 2], 16) for i in (1, 3, 5))
@@ -387,6 +388,164 @@ def _H405():
             for cls in ('knight', 'paladin'):
                 OUT['hgl_%s_%s_%d' % (cls, rar, b)] = gloves('plate', rar, b)
                 for bk in (False, True): OUT['hbt_%s_%s_%d%s' % (cls, rar, b, '_bk' if bk else '')] = boots('plate', rar, b, bk)
+    # ---------------------------------------------------------------- shields: ho_<knight|cleric>_shield_<type>_<rar>_<band>, in their old windows
+    FIELD = {'com': (124, 88, 52), 'unc': (112, 124, 146), 'rar': (52, 86, 190), 'epi': (118, 66, 186), 'leg': (226, 170, 60), 'anc': (64, 56, 76)}
+    RIM = {'com': (98, 98, 108), 'unc': (150, 118, 76), 'rar': (214, 228, 248), 'epi': (238, 194, 90), 'leg': (255, 236, 168), 'anc': (214, 70, 46)}
+    EMB = {'com': (214, 192, 148), 'unc': (232, 232, 238), 'rar': (240, 244, 252), 'epi': (250, 232, 170), 'leg': (255, 250, 232), 'anc': (226, 84, 52)}
+    MFIELD = ('unc', 'leg', 'anc')
+
+    def sh_shape(kind, w, h):
+        if kind in ('buckler', 'targe') or kind == 'round':
+            cx, cy = (w - 1)/2, (h - 1)/2; r = min(w, h)/2 - .15
+            return {(x, y) for x in range(w) for y in range(h) if (x - cx)**2 + (y - cy)**2 <= r*r + .6}
+        if kind == 'kite':
+            half = [1.5, 2.5, 3.5] + [5]*5 + [5, 4, 4, 3, 3, 2, 2, 1, 1]
+        elif kind == 'tower':
+            half = [4] + [5]*(h - 3) + [4]
+        else:                                                          # the heater
+            half = [4] + [5]*7 + [4, 4, 3, 2, 1]
+        P = set(); cx = (w - 1)/2
+        for y, hw in enumerate(half[:h]):
+            for x in range(w):
+                if abs(x - cx) <= hw - .5: P.add((x, y))
+        return P
+
+    def shield(cls, kind, rar, b, bk, win):
+        w, h, ox, oy = win; cv = Cv()
+        P = {(x + ox, y + oy) for (x, y) in sh_shape(kind, w, h)}
+        if not P: return cv.im
+        xs = [p[0] for p in P]; ys = [p[1] for p in P]; cx = (min(xs) + max(xs))/2; cy = (min(ys) + max(ys))/2
+        rx = (max(xs) - min(xs) + 1)/2; ry = (max(ys) - min(ys) + 1)/2
+        edge = {(x, y) for (x, y) in P if any((x + dx, y + dy) not in P for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))}
+        inner = P - edge
+        Rm = ramp(RIM[rar])
+        if bk:                                                        # the back: planks, the arm straps and the grip
+            Wd = ramp((104, 74, 46))
+            shade(cv, inner, Wd, 'sphere', metal=False, c=(cx + 1, cy + 1), r=(rx, ry), tex=lambda x, y, i: i - 1 if (x - ox) % 3 == 0 and i > 1 else i)
+            L = ramp(LEATH)
+            for yy in (round(cy - ry*.35), round(cy + ry*.3)):
+                for x in range(min(xs) + 1, max(xs)):
+                    if (x, yy) in inner: cv.put(x, yy, L[2] if x > cx else L[3], L, 'c')
+        else:
+            F = ramp(FIELD[rar]); metal = rar in MFIELD
+            tex = (lambda x, y, i: i - 1 if (x - ox) % 3 == 0 and i > 1 else i) if rar == 'com' else None
+            shade(cv, inner, F, 'sphere', metal=metal, c=(cx - .4, cy - .6), r=(rx*1.1, ry*1.1), glint=False, lip=False, foot=False, tex=tex)
+            E = ramp(TRIM[rar] if b >= 3 and rar in ('rar', 'epi') else EMB[rar])       # a gilt charge at the top band where it shows against the field
+            g = GLOW.get(rar)
+            if kind in ('round', 'buckler', 'targe'):                  # the boss
+                bs = 1 if kind != 'round' else 1.6
+                boss = {(x, y) for (x, y) in inner if (x - cx)**2 + (y - cy)**2 <= bs*bs + .3}
+                shade(cv, boss, ramp(RIM[rar] if rar != 'com' else (150, 150, 160)), 'sphere', c=(cx - .3, cy - .3), r=(bs + .5, bs + .5), lip=False, foot=False)
+                if kind == 'targe' or b >= 2:                          # studs round it
+                    for dx, dy in ((0, -1), (0, 1), (-1, 0), (1, 0)):
+                        q = (round(cx + dx*rx*.62), round(cy + dy*ry*.62))
+                        if q in inner: cv.put(q[0], q[1], Rm[5] if dx + dy < 0 else Rm[3], Rm, 'm')
+                if b >= 3 and g: cv.put(round(cx), round(cy), g, None)
+            else:
+                ex, ey = round(cx), round(min(ys) + (max(ys) - min(ys))*.42)
+                if cls == 'cleric':                                   # a sun
+                    for (x, y) in ((ex, ey - 2), (ex, ey + 2), (ex - 2, ey), (ex + 2, ey)): cv.put(x, y, E[3], E, 'c')
+                    for (x, y) in ((ex, ey), (ex - 1, ey), (ex + 1, ey), (ex, ey - 1), (ex, ey + 1)): cv.put(x, y, E[4] if x <= ex and y <= ey else E[3], E, 'c')
+                    if b >= 3 and g: cv.put(ex, ey, g, None)
+                else:                                                 # a cross
+                    for y in range(ey - 2, ey + 4):
+                        if (ex, y) in inner: cv.put(ex, y, E[4] if y < ey + 1 else E[3], E, 'c')
+                    for x in (ex - 1, ex + 1): cv.put(x, ey, E[4] if x < ex else E[3], E, 'c')
+                    if b >= 3 and g: cv.put(ex, ey, g, None)
+        for (x, y) in edge:                                           # the rim, lit from the upper left
+            s = ((cx - x)/max(1, rx)*.56 + (cy - y)/max(1, ry)*.6)
+            cv.put(x, y, Rm[4] if s > .35 else Rm[3] if s > -.2 else Rm[2], Rm, 'm')
+        if b >= 2 and not bk:                                         # rivets on the rim
+            for (x, y) in ((min(xs) + 1, min(ys) + 1), (max(xs) - 1, min(ys) + 1)):
+                if (x, y) in inner: cv.put(x, y, Rm[5], Rm, 'm')
+        return cv.outline().im
+
+    M = globals().get('META') or {}
+    for n, v in M.items():
+        m = re.match(r'^ho_(knight|cleric)_shield(?:_(heater|kite|round|tower|buckler|targe))?_(com|unc|rar|epi|leg|anc)(?:_([123]))?(_bk)?$', n)
+        if not m: continue
+        cls, kind, rar, b, bk = m.group(1), m.group(2) or 'heater', m.group(3), int(m.group(4) or 2), bool(m.group(5))
+        OUT[n] = shield(cls, kind, rar, b, bk, (v[2], v[3], 13 - v[4], 34 - v[5]))
+    # ---------------------------------------------------------------- the heavy sets, uniques and named pieces: the same shapes in each one's own colours
+    import io, subprocess, colorsys, zlib
+    def base_pages():
+        """the pages as they were before this redraw (commit d71bd03f), so a set's colours are read from its own old art"""
+        try:
+            here = os.path.dirname(os.path.abspath(globals().get('__file__', '.'))) if '__file__' in globals() else '.'
+            root = globals().get('repo', '.')
+            out = []
+            for f in ('atlas.png', 'atlas2.png'):
+                b = subprocess.run(['git', '-C', root, 'show', 'd71bd03f:assets/' + f], capture_output=True, check=True).stdout
+                out.append(Image.open(io.BytesIO(b)).convert('RGBA'))
+            meta = subprocess.run(['git', '-C', root, 'show', 'd71bd03f:src/gfx/atlas-meta.js'], capture_output=True, check=True).stdout.decode()
+            return out, json.loads(re.search(r'export const META = (\{.*?\});\n', meta, re.S).group(1))
+        except Exception:
+            return globals().get('PAGES'), M
+    BP, BM = base_pages()
+    def old_px(n):
+        v = BM.get(n)
+        if not v or not BP: return []
+        pg = BP[1 if len(v) > 6 and v[6] == 1 else 0]; x, y, w, h = v[:4]
+        im = pg.crop((x, y, x + w, y + h))
+        return [c[:3] for c in im.getdata() if c[3] > 200 and 50 < sum(c[:3])/3 < 236]
+    def palette(px):
+        """the main colour (the metal) and an accent (the trim) of a piece's old art"""
+        if len(px) < 8: return None, None
+        q = {}
+        mid = [c for c in px if 70 < sum(c)/3 < 215] or px                # the main tone from the lit middle, not the shadows
+        for c in mid: k = (c[0]//32, c[1]//32, c[2]//32); q.setdefault(k, []).append(c)
+        groups = sorted(q.values(), key=len, reverse=True)
+        avg = lambda g: tuple(sum(c[i] for c in g)//len(g) for i in range(3))
+        main = avg(groups[0]); hm, lm, sm = colorsys.rgb_to_hls(*[v/255 for v in main])
+        acc = None; best = 0
+        for g in groups[1:8]:
+            a = avg(g); h, l, sat = colorsys.rgb_to_hls(*[v/255 for v in a])
+            dh = min(abs(h - hm), 1 - abs(h - hm))*360
+            score = (sat + .2)*math.sqrt(len(g))*(1 if dh > 25 or abs(l - lm) > .25 else .3)
+            if score > best and sat > .2: best, acc = score, a
+        return main, acc
+    def with_pal(cls, rar, steel, trim, f, *a):
+        keep = (STEEL['knight'][rar], STEEL['paladin'][rar], TRIM[rar], CLOTH[cls][rar], MARK[cls][rar])
+        STEEL['knight'][rar] = STEEL['paladin'][rar] = steel
+        if trim: TRIM[rar] = trim; MARK[cls][rar] = trim
+        if trim: CLOTH[cls][rar] = trim
+        try: return f(*a)
+        finally: STEEL['knight'][rar], STEEL['paladin'][rar], TRIM[rar], CLOTH[cls][rar], MARK[cls][rar] = keep
+    COVER = {}
+    try:
+        COVER = json.loads(re.search(r'export const HERO_ART = (\{.*\});', globals().get('text', ''), re.S).group(1))['cover']
+    except Exception: pass
+    def helm_kind(n, seed):
+        cov = COVER.get(re.sub(r'_bk$', '', n)) or COVER.get(n) or 'cap'
+        if re.search(r'hood|circlet|crown|lamplighter|moon|cap', n) or cov == 'open': return None
+        if cov == 'full': return 'great' if seed % 2 == 0 else 'sallet'
+        if cov == 'coif': return 'kettle'
+        return 'nasal'
+    BODY_OF = {'royalcuirass': 'plate', 'rimeforge': 'mail', 'hearthstone': 'mail', 'frostlamellar': 'lamellar'}      # (the sail brigandine is sailcloth: kept)
+    PAL = {'cinder': ((66, 58, 62), (238, 106, 40)), 'dawn': ((228, 220, 198), (226, 150, 70)), 'royalcuirass': ((222, 226, 234), (62, 98, 184)),
+           'rimeforge': ((112, 124, 152), (156, 176, 206)), 'rimeforge_anc': ((62, 66, 86), (214, 70, 46))}      # where the old art's own colours read wrongly from a count
+    groups = {}
+    for n in M:
+        m = re.match(r'^st_([a-z0-9]+)_(hb|hh|ha|hgl|hbt)_(knight|paladin)_(unc|rar|epi|leg|anc)(?:_([123]))?(_bk)?$', n)
+        if m: groups.setdefault((m.group(1), m.group(3), m.group(4)), []).append((n, m.group(2), m.group(5), bool(m.group(6))))
+    for (st, cls, rar), items in groups.items():
+        src = [n for n, k, b, bk in items if k == 'hb' and not bk] or [n for n, k, b, bk in items if k == 'ha' and not bk]
+        if not src: continue                                          # a set that is only a helm keeps its own drawn helm
+        steel, trim = PAL.get(st) or palette(sum((old_px(n) for n in src), []))
+        if not steel: continue
+        seed = zlib.crc32(st.encode())
+        for n, k, b, bk in items:
+            if k == 'hb': OUT[n] = with_pal(cls, rar, steel, trim, body, cls, 'plate', rar, bk)
+            elif k == 'ha': OUT[n] = with_pal(cls, rar, steel, trim, band, cls, rar, int(b or 2), bk, True)
+            elif k == 'hgl': OUT[n] = with_pal(cls, rar, steel, trim, gloves, 'plate', rar, int(b or 1))
+            elif k == 'hbt': OUT[n] = with_pal(cls, rar, steel, trim, boots, 'plate', rar, int(b or 1), bk)
+    for n in M:
+        m = re.match(r'^(hb)_(knight|paladin)_(u|n)_([a-z]+?)(?:_(leg|anc))?(_bk)?$', n)          # the uniques' and named helms keep their own drawn shapes
+        if not m: continue
+        k, cls, un, nm, rar, bk = m.group(1), m.group(2), m.group(3), m.group(4), m.group(5) or 'epi', bool(m.group(6))
+        steel, trim = PAL.get(nm + '_' + rar) or PAL.get(nm) or palette(old_px(re.sub(r'_bk$', '', n)))
+        if not steel: continue
+        if k == 'hb' and nm in BODY_OF: OUT[n] = with_pal(cls, rar, steel, trim, body, cls, BODY_OF[nm], rar, bk)
     return OUT
 
 HEAVY405 = _H405()
