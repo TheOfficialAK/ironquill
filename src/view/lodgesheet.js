@@ -11,6 +11,8 @@ import { ROOMS, BEDS, LODGINGS, guildBeds, oldBeds, tierOpen, tierRank, maxTier,
 import { onRetainer, RETAINER } from '../sim/steward.js';
 import { pendingRecruits } from '../sim/services.js';
 import { titled } from './sheets.js';      // a sheet's title shows its path (iq-m5-162)
+import { bedPlan, bedsIn, bedsFull, bedsFullWords } from '../sim/beds.js';      // who sleeps where, by the 26 Nov rule, and every bed taken (12 Dec)
+import { heroWhere } from '../sim/company.js';
 
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a';
 function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
@@ -23,6 +25,30 @@ export function lodgeCell(h, g, bx, by, cw, ch){
   nine(g, 'slate', bx, by, cw, ch); nl.forEach((l, j) => T(g, l, bx + 5, by + 5 + j*9, CREAM));
   const bl = `${n} OF ${beds}`; T(g, bl, bx + 5, by + ch - 12, n >= beds ? GOLD : DIM);
   h.hits.push({x: bx, y: by, w: cw, h: ch, fn: () => h.open({k: 'lodgings', prev: h.modal}), tip: 'lodgings'}); }
+
+/* who sleeps where tonight (the player, 12 Dec): the heroes at home given out by sim/beds.js bedPlan (the 26 Nov rule);
+   {by: {room: [names]}, none: [names with no bed], away: count} */
+export function sleepers(G){ const names = Object.keys(G.heroes || {}), home = names.filter(n => !heroWhere(G, n)), P = bedPlan(G, home), by = {};
+  for (const n of home) if (P[n]) (by[P[n]] = by[P[n]] || []).push(n);
+  return {by, none: home.filter(n => !P[n]), away: names.length - home.length}; }
+const andList = a => a.length <= 1 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`;
+const SHOW = 6;
+const named = L => L.length > SHOW ? `${L.slice(0, SHOW).join(', ')} and ${L.length - SHOW} more` : andList(L);
+/* the beds' lines on a sleeping room's card (the Barracks, a lodging): [label, words, tip]: the beds here and in all, who
+   sleeps here tonight, and where everyone else is; every bed taken, how many short and the quickest way to more (FULL) */
+const capsOf = G => new Set((((G.squads && G.squads.list) || []).map(q => q.leader)).filter(Boolean));
+/* every bed taken, in words (sim/beds.js bedsFull, recruits on their way counted), or '' */
+export const fullWords = G => bedsFullWords(bedsFull(G, pendingRecruits(G).length));
+export function bedLines(G, id){ const n = Object.keys(G.heroes || {}).length, S = sleepers(G), here = S.by[id] || [], out = [];
+  out.push(['BEDS', `${bedsIn(G, id)} here · ${guildBeds(G)} in all for ${n} hero${n === 1 ? '' : 'es'}.`, 'beds']);
+  if (((G.rooms || {})[id] || 0) > 0 || id === 'barracks'){ const lent = id === 'captains' ? here.filter(q => !capsOf(G).has(q)).length : 0;
+    out.push(['TONIGHT', (here.length ? `${here.length} asleep here: ${named(here)}.` : 'Nobody sleeps here tonight.') + (lent ? ` ${lent} of them in spare rooms the captains do not need, lent while every other bed is taken.` : ''), 'lodgings']); }
+  const rest = ALL.filter(r => r !== id && (S.by[r] || []).length).map(r => `${(S.by[r] || []).length} in ${r === 'captains' ? 'Captains\' Row' : 'the ' + ROOMS[r].name}`);
+  if (S.away) rest.push(`${S.away} away`);
+  if (rest.length) out.push(['ELSEWHERE', andList(rest) + '.', 'lodgings']);
+  if (S.none.length) out.push(['NO BED', `${named(S.none)} sleep${S.none.length === 1 ? 's' : ''} where they can and rest${S.none.length === 1 ? 's' : ''} more slowly: every bed is taken, Captains' Row's spare rooms too.`, 'beds']);
+  const F = fullWords(G); if (F) out.push(['FULL', F, 'bedsfull']);
+  return out; }
 
 /* what a lodging's line says: its tier, its beds now and next, or the rank that opens it */
 function lineOf(G, id){
@@ -38,6 +64,10 @@ export function lodgingsSheet(h, g, x, y, w, ht, closeBtn){
   const G = h.guild, B = [], n = Object.keys(G.heroes || {}).length, beds = guildBeds(G), perks = (G.perks || {}).barracks || 0, comes = pendingRecruits(G).length;
   panel(g, x, y, w, ht, 'LODGINGS'); closeBtn();
   B.push(h.tb(g, `${n} of ${beds} beds taken${comes ? `, and ${comes} on the way to the hall` : ''}. The barracks gives beds through five tiers for gold alone; each lodging opens at its rank. ${perks ? `The barracks' perk adds ${perks} more. ` : ''}A guild houses ${ROSTER_MAX} heroes at most.`, x + 10, w - 20, DIM, 6, 'beds'));
+  { const S = sleepers(G), parts = ALL.filter(r => (S.by[r] || []).length).map(r => `${S.by[r].length} in ${r === 'captains' ? 'Captains\' Row' : 'the ' + ROOMS[r].name}`);
+    if (S.away) parts.push(`${S.away} away`); if (S.none.length) parts.push(`${S.none.length} with no bed, resting more slowly`);
+    B.push(h.tb(g, `Tonight: ${parts.length ? andList(parts) : 'nobody at home'}.`, x + 10, w - 20, CREAM, 6, 'lodgings')); }
+  { const F = fullWords(G); if (F) B.push(h.tb(g, F, x + 10, w - 20, GOLD, 6, 'bedsfull')); }      // (every bed taken: how many short and the quickest way to more, 12 Dec)
   for (const id of ALL){ const L = lineOf(G, id), SL = wrap(L.say, w - 30), bh = 12 + SL.length*10 + 4;
     B.push({h: bh + 4, draw: by => { g.fillStyle = L.on ? '#221d2c' : '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, bh);
       h.tipT(g, L.name, x + 14, by + 1, L.on ? GOLD : CREAM, 'left', 'room:' + id); T(g, L.head, x + w - 14, by + 1, L.on ? GOLD : FAINT, 'right');

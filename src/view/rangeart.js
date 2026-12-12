@@ -396,7 +396,7 @@ const ROOF = {tile: 'tile', tilebrown: 'browntile', slate: 'slate', darkslate: '
 export const rangeMats = sp => ({wall: WALL[sp.wall], base: WALL[sp.base], roof: ROOF[sp.roofMat]});
 const SHOP = new Set(['apothecary', 'jeweller', 'tailor', 'market', 'tradepost', 'arms', 'armoury', 'bakery', 'store', 'chandlery', 'herbhouse']);
 /* a Guild Quarter building's model by its use (R10b): null keeps the old painting */
-const QKIND = {g_great: ['qhall'], g_barracks: ['quarter', 'bays'], g_bunkhouse: ['quarter', 'bays'], g_longbarracks: ['quarter', 'bays'], g_staffhouse: ['quarter', 'bays'], g_keep: ['quarter', 'tower'], g_guest: ['quarter', 'bays'], g_lodge: ['quarter', 'bays'],
+const QKIND = {g_great: ['qhall'], g_barracks: ['quarter', 'bays'], g_bunkhouse: ['quarter', 'bays'], g_dormer: ['quarter', 'bays'], g_longbarracks: ['quarter', 'bays'], g_staffhouse: ['quarter', 'bays'], g_keep: ['quarter', 'tower'], g_guest: ['quarter', 'bays'], g_lodge: ['quarter', 'bays'],
   g_captains: ['quarter', 'row'], g_mess: ['quarter', 'hall'], g_chapel: ['quarter', 'hall'], g_infirmary: ['quarter', 'hall'], g_bathhouse: ['quarter', 'hall'], g_forge: ['quarter', 'forge'], g_armoury: ['quarter', 'forge'], g_tavern: ['quarter', 'tavern'],
   g_archive: ['quarter', 'tower'], g_maproom: ['quarter', 'tower'], g_library: ['quarter', 'tower'], g_observatory: ['quarter', 'tower'], g_counting: ['quarter', 'house'], g_trophy: ['quarter', 'gallery'], g_heroes: ['quarter', 'gallery'],
   g_stables: ['quarter', 'stable'], g_menagerie: ['quarter', 'stable'], g_vault: ['quarter', 'house'], g_mess2: null};

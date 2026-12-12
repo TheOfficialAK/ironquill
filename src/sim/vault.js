@@ -50,6 +50,7 @@ export const lockSlots = g => lockSlotsAt(vaultTier(g));
 export const lockedCount = g => g.stash.filter(it => it.locked).length;
 /* the safe reserve: a sum the raiders can't reach, by level, in the guild's own money (tune) */
 import { SAFE } from './vaultfill.js';      // (the table shared with the room's dressing and its talk, iq-m5-311)
+import { touchK } from './touches.js';      // the trophy hall's watch bell and iron-bound door, the infirmary's cabinet (the owner, 12 Dec)
 export const safeGold = g => Math.round(SAFE[vaultTier(g)] * 1000 * powerAt(guildLevel(g)) / 720);
 export const exposedGold = g => Math.max(0, (g.gold || 0) - safeGold(g));
 /* what raiders can carry off: unlocked items, best first, less the best few the secret compartment hides */
@@ -234,7 +235,7 @@ function scout(g, q, r, revenge, joint){
   // the household's own scouts see them sooner: the raid is spotted two days ahead instead of one (sim/household.js)
   // (iq-m5-189: the Beggar King of Highmoor's children watching the roads see them a day sooner, never past two days;
   // the raid's odds never change, only how early the guild hears, sim/puhooks.js beggarWarn)
-  const hh = raidWarnDays(g), ahead = Math.min(2, hh + beggarWarn(g)), beg = ahead > hh;
+  const hh = raidWarnDays(g), ahead = Math.min(2, hh + beggarWarn(g)) + touchK(g, 'raidWarn'), beg = Math.min(2, hh + beggarWarn(g)) > hh;      // (the trophy hall's watch bell: a quarter day sooner, past the two days, sim/touches.js)
   R.plan = {by: q.id, name: q.name, cols: q.banner.cols, at: (g.clock || 0) + Math.round(DAY*ahead) + r.int(-3, 3)*HOUR, seen: g.clock || 0, tries: 0, ahead};
   if (joint && joint.length){ const P = R.plan; P.at = Math.max(P.at, (g.clock || 0) + DAY + 2*HOUR);      /* (a joint raid is warned a day ahead at least, iq-m5-337a) */
     P.joint = joint.map(z => ({id: z.id, name: z.name, cols: z.banner.cols})); R.jointLast = dayNo(g); jointRoads(g, P, q, joint); }
@@ -423,7 +424,7 @@ export function settleRaid(g){
   for (const d of L.inputs.defenders){ const h = g.heroes[d.name]; if (!h) continue; const grow = res.grow[d.name];
     if (grow){ const dx = xpBetween(d, grow); if (dx > 0) gainXp(h, d.name, dx, g); }
     if (res.moods[d.name] != null) h.mood = res.moods[d.name];
-    if (res.downed.includes(d.name)) h.injuredUntil = Math.max(h.injuredUntil || 0, g.clock + (.5 + r()*.5) * DAY * [1, .8, .65, .5, .45, .4][(g.rooms || {}).infirmary || 0]); }      // within a day (the user's rule, 28 Oct)
+    if (res.downed.includes(d.name)) h.injuredUntil = Math.max(h.injuredUntil || 0, g.clock + (.5 + r()*.5) * DAY * [1, .8, .65, .5, .45, .4][(g.rooms || {}).infirmary || 0] * (1 - touchK(g, 'raidMend'))); }      // (the infirmary's surgeon's cabinet)      // within a day (the user's rule, 28 Oct)
   const out = {day: dayNo(g), at: L.start, by: L.name, col: L.cols[0], won: res.won, raiders: res.raiders, fallen: res.fallen.length + res.sealed.length, downed: res.downed.filter(n => g.heroes[n]),      /* (Alastair is never a hero on the books, sim/emeritus.js) */ gold: 0, items: [], trophy: null, renown: 0, gear: []};
   if (res.won){
     out.renown = Math.round(3*gr*gr*(1 + .3*out.fallen)); RL.renown += out.renown;
@@ -448,12 +449,12 @@ export function settleRaid(g){
     out.renown = Math.min(RL.renown, Math.round(Math.min(RL.renown*.03, RAID_RENOWN_WINS*renownFor({grade: gr, floors: 1}, {won: true, floors: 1})) + 2*gr*gr)); RL.renown -= out.renown;
     // a relic on a podium carried out of the trophy hall (before iq-m5-403: half the time): it joins their guild's hoard, to be taken back
     const rl = rm ? takeRelic(g, res.relic, q && !q.cult ? q : null) : stealRelic(g, r, q && !q.cult ? q : null); if (rl){ out.relic = rl; if (q && q.cult) (fixCultRelics(g)).push(rl); }
-    R.stolen.push({by: L.by, name: L.name, col: L.cols[0], gold: out.gold, items: take, trophy: out.trophy, relic: rl || null, until: g.clock + 3*DAY});
+    R.stolen.push({by: L.by, name: L.name, col: L.cols[0], gold: out.gold, items: take, trophy: out.trophy, relic: rl || null, until: g.clock + (3 + touchK(g, 'stolenDays'))*DAY});
     if (armsHome(g, q, take)) out.armsBack = true;      /* their own arms carried home again (iq-m5-353, G13) */
     { const J = jointOf(g, L), shares = jointShares(L, out.gold), leadRec = R.stolen[R.stolen.length - 1];      /* a joint raid's takings shared among the raiders by heads (iq-m5-337a) */
       if (q){ q.gold += shares.lead; q.renown += Math.round(out.renown/2/(1 + J.length)); touchRival(g, q, -5, 'raid', 'They raided «G»\'s hall and got away with it.'); if (r() < .7) rivalChat(g, q, 'raid_won', r); }
       J.forEach((z, i) => { const cut = shares.each[i] || 0; z.gold = (z.gold || 0) + cut; z.renown = (z.renown || 0) + Math.round(out.renown/2/(1 + J.length)); touchRival(g, z, -5, 'raid', 'They raided «G»\'s hall beside other guilds and got away with it.');
-        if (cut) R.stolen.push({by: z.id, name: z.name, col: (z.banner.cols || ['#888'])[0], gold: cut, items: [], trophy: null, relic: null, until: g.clock + 3*DAY}); });
+        if (cut) R.stolen.push({by: z.id, name: z.name, col: (z.banner.cols || ['#888'])[0], gold: cut, items: [], trophy: null, relic: null, until: g.clock + (3 + touchK(g, 'stolenDays'))*DAY}); });
       if (J.length){ leadRec.gold = shares.lead; out.shares = [{name: L.name, gold: shares.lead}].concat(J.map((z, i) => ({name: z.name, gold: shares.each[i] || 0})));
         feed(g, `The joint raid's takings are shared among ${raidNames({name: L.name, joint: L.joint})} by heads: ${out.shares.map(x => `${x.name} ${whole(x.gold)}`).join(', ')} gold.`, {bad: true, col: L.cols[0], rival: L.by, jraid: true}); } }
     const lost = [out.gold ? `${whole(out.gold)} gold` : '', take.length ? `${take.length} item${take.length === 1 ? '' : 's'}` : '', out.trophy ? `the trophy of ${out.trophy.name.replace(/^The /, 'the ')}` : '', out.relic ? RELICS[out.relic][0].replace(/^The /, 'the ') : ''].filter(Boolean);

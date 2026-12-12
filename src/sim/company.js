@@ -21,7 +21,7 @@ import { hasPerk } from './houses.js';
 import { placeById, WALK_PX, cityWay } from './world.js';
 import { legAt, journeyPlan, withNights, hourOfClock } from './travel.js';
 import { priceScale } from './town.js';
-import { baseFor, campWork } from './camps.js';
+import { baseFor, campWork, campFirst } from './camps.js';
 import { chapterOpen } from './chapter.js';
 import { gamesSteer } from './games.js';
 import { rebuildSteer } from './works.js';
@@ -341,7 +341,7 @@ function smithNext(g, place){
   const pick = D => ({place: D.place, why: D.why, smith: D, purpose: {k: 'smith'}});
   if (T.smithGo && T.smithGo.from === place && T.smithGo.at === T.campAt) return pick(T.smithGo);
   const names = (T.party || []).filter(n => g.heroes[n]); if (!names.length || !wornEnough(g, names, g.clock)) return null;      // (cheap first)
-  const lv = Math.round(names.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / names.length), s = questSite(g, lv) || campWork(g, lv) || pickContract(g, lv, null, placePt(place), pickSalt(T));
+  const lv = Math.round(names.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / names.length), q0 = questSite(g, lv), s = (q0 && campFirst(g, lv, q0)) || q0 || campWork(g, lv) || pickContract(g, lv, null, placePt(place), pickSalt(T));
   const D = smithDetour(g, place, names, s ? s.id : null, {until: T.readyAt, rest: REST_H[(g.charter || {}).care || 'Balanced']*(1 - relicPower(g, 'rest'))});
   return D ? pick(D) : null;
 }
@@ -377,7 +377,8 @@ export function stewardPreview(g){
     return {place: sn.place, name: placeName(sn.wait ? from : sn.place), why, full: sn.why, stay: !!sn.wait}; }
   const names = companyParty(g).names; if (!names.length) return null;
   const lv = Math.round(names.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / names.length);
-  const q = questSite(g, lv);
+  const q = questSite(g, lv), cf = q && campFirst(g, lv, q);
+  if (cf) return {place: cf.id, name: cf.name, why: 'work near the forward camp first'};
   if (q) return {place: q.id, name: q.name, why: 'an open quest needs it cleared'};
   const cw = campWork(g, lv); if (cw) return {place: cw.id, name: cw.name, why: 'work near the forward camp'};
   const s = pickContract(g, lv, null, placePt(from), pickSalt(T)); if (!s) return null;

@@ -26,6 +26,18 @@ export async function data(){
     if (sig.size < 7) err(`${t} is drawn alike in two countries (${sig.size} of 7 forms): each country its own.`, 'src/view/propart.js'); }
   { const g8 = P.MODELS.towntower(8, 1), g0 = P.MODELS.towntower(0, 1), fire = md => md.solids.some(s => s.m === 'fire'); if (!fire(g0)) err('A watchtower has no beacon.', 'src/view/propart.js'); if (fire(g8)) err('A gatehouse\'s tower carries the watchtower\'s beacon.', 'src/view/propart.js'); }
   for (const p of ['wd_arras', 'wd_rose', 'wd_carveddoor']){ if (!WD.WALL_PIECES.includes(p)) err(`${p} is not drawn.`, 'src/view/walldeco.js'); if (!C.entry(p)) err(`${p} is not in the catalogue.`, 'src/world/catalogue.js'); if (!RU.WALL_SCALE[p]) err(`${p} has no scale rule.`, 'src/world/rules.js'); }
+  // each room's own touches (the owner, 12 Dec): three a room, each piece drawn, catalogued and held to a person, each effect
+  // named in plain words and read where the simulation works it out (sim/touches.js), never "for the look only"
+  { const TO = await imp('src/sim/touches.js'), LV = await imp('src/sim/livery.js'), seen = new Set();
+    const SRC = ['src/sim/stress.js', 'src/sim/hall.js', 'src/sim/guild.js', 'src/sim/vault.js', 'src/sim/squads.js', 'src/main.js', 'src/sim/trainers.js', 'src/sim/forge.js', 'src/sim/wear.js', 'src/sim/travel.js', 'src/sim/tales.js'].map(f => fs.readFileSync(new URL('../../' + f, import.meta.url), 'utf8')).join('\n');
+    for (const room of LV.FINISH_ROOMS){ const S = TO.TOUCHES[room] || {}; if (TO.SLOTS.some(k => !S[k])) err(`The ${room} lacks a touch in one of its three slots.`, 'src/sim/touches.js');
+      for (const k of TO.SLOTS){ const T = S[k]; if (!T) continue; const p = T.piece;
+        if (!WD.WALL_PIECES.includes(p)) err(`${room}'s ${T.name} (${p}) is not drawn.`, 'src/view/walldeco.js'); if (!C.entry(p)) err(`${p} is not in the catalogue.`, 'src/world/catalogue.js'); if (!RU.WALL_SCALE[p]) err(`${p} has no scale rule.`, 'src/world/rules.js');
+        if (seen.has(p)) err(`${p} stands for two touches: each room its own.`, 'src/sim/touches.js'); seen.add(p);
+        if (!T.eff || /look only|nothing in play/i.test(T.eff + T.what)) err(`${room}'s ${T.name} says no effect.`, 'src/sim/touches.js');
+        if (!(T.k > 0)) err(`${room}'s ${T.name} has no size.`, 'src/sim/touches.js');
+        if (!new RegExp(`touchK\\((?:g|guild), '${T.fx}'\\)`).test(SRC)) err(`${room}'s ${T.name} (${T.fx}) is read nowhere in the simulation.`, 'src/sim/touches.js'); } }
+    for (const [k, t] of Object.entries(LV.FINISH_TIPS)) if (/look only|nothing in play changes/i.test(JSON.stringify(t))) err(`The tip ${k} still says the touches are for the look only.`, 'src/sim/livery.js'); }
   const TIP = await imp('src/view/tips.js'), HB = await imp('src/view/handbook.js');
   for (const k of ['prosperity', 'workPurpose', 'worksPlaque', 'roomFinish']){ const t = TIP.tipOf(k); if (!t || !t.how) err(`The tip ${k} has no HOW.`, 'src/view/tips.js'); if (!HB.pageFor(k)) err(`The tip ${k} has no handbook page.`, 'src/view/handbook.js'); }
   const TB = await imp('src/sim/talkbank.js'), FE = TB.FEATURES['iq-m5-341']; if (!FE) err('No talk for the build.', 'src/sim/talkbank.js');
@@ -94,6 +106,20 @@ export async function sim(){
   { const {newGuild} = await imp('src/sim/guild.js'), LV = await imp('src/sim/livery.js'), {maxTier} = await imp('src/sim/hall.js'), g = newGuild(); g.realm.rank = 'C'; g.gold = 1e9; g.rooms = Object.assign({}, g.rooms, {tavern: 2});
     if (!LV.buyFinish(g, 'tavern', 'arras', 'you', maxTier('tavern')) === null) err('A finishing touch was bought before the room\'s top tier.', 'src/sim/livery.js');
     g.rooms.tavern = maxTier('tavern'); if (LV.buyFinish(g, 'tavern', 'arras', 'you', maxTier('tavern'))) err('A finishing touch could not be bought at the room\'s top tier.', 'src/sim/livery.js'); }
+  // each room's own touches do what they say (the owner, 12 Dec): an old save's slots read as each room's own, a touch up
+  // changes its reader and says so in the feed
+  { const {newGuild} = await imp('src/sim/guild.js'), LV = await imp('src/sim/livery.js'), H = await imp('src/sim/hall.js'), TR = await imp('src/sim/trainers.js'), FO = await imp('src/sim/forge.js'), TO = await imp('src/sim/touches.js'), g = newGuild();
+    g.realm.rank = 'B'; g.gold = 1e9; for (const r of LV.FINISH_ROOMS) g.rooms[r] = H.maxTier(r); g.clock = 1000*75;
+    const bill0 = H.armouryBill(g), fee0 = TR.trainerCost(g), cost0 = FO.costOf(g, 'forge').gold;
+    g.livery = Object.assign(g.livery || {}, {rooms: {chapel: {rose: {start: 0, ready: 10, by: 'you'}}, barracks: {rose: {start: 0, ready: 10, by: 'you'}}}});      // (an older save: the rose window put up in two rooms)
+    if (LV.finishesOf(g, 'chapel').join() !== 'wd_rose' || LV.finishesOf(g, 'barracks').join() !== 'wd_hearth') err(`An older save's rose windows read as ${LV.finishesOf(g, 'chapel')} in the chapel and ${LV.finishesOf(g, 'barracks')} in the barracks (want the rose window and the great hearth).`, 'src/sim/livery.js');
+    if (TO.touchK(g, 'calmHome') !== .1) err('The barracks\' great hearth, put up, does nothing.', 'src/sim/touches.js');
+    for (const [room, k] of [['armoury', 'rose'], ['archive', 'door'], ['forge', 'door']]) if (LV.buyFinish(g, room, k, 'you', H.maxTier(room))) err(`The ${room}'s touch could not be bought.`, 'src/sim/livery.js');
+    g.clock += 7*1800; LV.liveryHour(g);
+    if (!(H.armouryBill(g) < bill0)) err('The armoury\'s pegs of spare straps leave the repairs bill as it was.', 'src/sim/hall.js armouryBill');
+    if (!(TR.trainerCost(g) < fee0)) err('The archive\'s scholar\'s desk leaves a trainer\'s fee as it was.', 'src/sim/trainers.js');
+    if (!(FO.costOf(g, 'forge').gold < cost0)) err('The forge\'s charcoal bunker leaves the forge\'s prices as they were.', 'src/sim/forge.js costOf');
+    const told = Object.values(g.livery.rooms).flatMap(q => Object.values(q)).filter(q => q.told).length; if (told < 5) err(`Only ${told} of 5 touches up were told in the feed.`, 'src/sim/livery.js finishHour'); }
   return out; }
 
 /* the canary: prosperity frozen at its first step, and a work with no plaque, must both be caught */

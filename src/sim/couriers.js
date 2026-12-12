@@ -29,7 +29,7 @@ import { rng, hashSeed } from './rng.js';
 import { shelf, recruitsAt, gemsAt, bookAt, mountAt, draughtCost, DRAUGHT_CAP, fixSvc, joinGuild, bedsFree, autoBedsFree, knownPlaces, courierPlaces, inPersonOnly, servicesAt, SERVICE_USE } from './services.js';
 import { tidy } from './guild.js';
 import { STABLE } from './town.js';
-import { order as logOrder } from './camps.js';
+import { order as logOrder, theCamp, nearCamp, campGave, toCamp, campWants } from './camps.js';
 import { hhFx } from './household.js';
 import { gainRelic } from './relics.js';
 import { fixForge, MASTERS } from './forge.js';
@@ -275,14 +275,28 @@ export function sendRider(g, uids, by){ const why = whyNoRider(g); if (why) retu
   return c; }
 /* the hour: the Steward sends one when it is worth it */
 function riderHour(g){ const C = fixCouriers(g); if (fitMode(g) === 'none' || !companyAway(g) || !coStop(g)) return;
+  if (campRiderHour(g, C)) return;      // working from a forward camp: its own messenger brings the pieces out, daily and free
   if (C.list.some(c => c.kind === 'rider' && c.by === 'steward' && c.state !== 'done') || (g.clock || 0) - (C.lastRider == null ? -1e12 : C.lastRider) < RIDER.every*DAY) return;
   const H = heldForAway(g); if (!H.length || whyNoRider(g)) return; sendRider(g, H.map(it => it.uid), 'steward'); }
+/* the forward camp's messenger rides both ways (the user, 12 Dec: the camp "should matter"): with the Company working from
+   the camp, what the stash holds for it rides out to the camp with the messenger once a day, paid by the camp's keep (no
+   fee, no three days' wait); at the camp the Company puts it on when resting there, else it waits in the camp's stash */
+function campRiderHour(g, C){ const K = theCamp(g), to = coStop(g); if (!K || !(to === K.id || to === K.place || nearCamp(g, K, to))) return false;
+  const day = Math.floor((g.clock || 0)/DAY); if (K.outDay === day || C.list.some(c => c.kind === 'rider' && c.by === 'camp' && c.state === 'ride')) return true;
+  const T = g.realm.trip, sent = K.outUids || (K.outUids = []); for (const it of heldForAway(g)) it.uid = it.uid || 'i' + (g.nextItem++); const waiting = new Set((K.stash || []).map(i => i.slot)), H = heldForAway(g).filter(it => !sent.includes(it.uid) && !waiting.has(it.slot) && campWants(g, (T && T.party) || [], it)); if (!H.length) return true; K.outDay = day; for (const it of H) if (it.uid != null) sent.push(it.uid); if (sent.length > 200) sent.splice(0, sent.length - 200); const now = g.clock || 0, items = H.slice(); g.stash = g.stash.filter(it => !items.includes(it));      // a piece goes out once, never back and forth
+  const L = leg(g, 'hall', K.id, now, COURIER.pace), c = {id: C.n++, kind: 'rider', by: 'camp', place: K.id, from: 'hall', start: now, end: now + L.hours*HOUR, back: L, cargo: {items}, state: 'ride', fee: 0, sent: now};
+  C.list.push(c); feed(g, `The forward camp's messenger rides out from the hall with ${riderWhat(c)} for the Company: about ${Math.max(1, Math.round(L.hours))} hours.`);
+  return true; }
 /* the rider reaches the stop: the Company there takes the pieces; still in the dungeon or on its way there, it waits; gone
    on, it rides after it; gone home, it rides home */
 function riderAt(g, c){ const T = g.realm && g.realm.trip, now = g.clock || 0, at = c.place;
+  if (c.by === 'camp'){ const K = theCamp(g), n = ((c.cargo || {}).items || []).length;
+    if (K && K.id === at && !(T && T.phase === 'home' && T.place === at)){ for (const it of c.cargo.items) toCamp(g, it, true); campGave(g, 'brought', n);
+      c.state = 'done'; c.doneAt = now; c.text = `The forward camp's messenger brought ${riderWhat(c)} out from the hall; it waits in the camp's stash for the Company.`; c.cargo = {items: [], n}; return; }
+    if (K && K.id === at) campGave(g, 'brought', n); }
   if (T && T.phase === 'home' && T.place === at){ const K = c.cargo || {}, worn = [];
     for (const it of K.items || []){ const who = packGear(g, it, 'rider', 'brought out by the Steward\'s rider'); if (who) worn.push(`${who} puts on ${it.name}`); }
-    c.state = 'done'; c.doneAt = now; c.text = `The Steward's rider reached the Company at ${placeName(at)} with ${riderWhat(c)}${worn.length ? `: ${listOf(worn)}` : '; it goes in the pack'}.`; feed(g, c.text, {good: true});
+    c.state = 'done'; c.doneAt = now; c.text = `${c.by === 'camp' ? 'The forward camp\'s messenger' : 'The Steward\'s rider'} reached the Company at ${placeName(at)} with ${riderWhat(c)}${worn.length ? `: ${listOf(worn)}` : '; it goes in the pack'}.`; feed(g, c.text, {good: true});
     c.cargo = {items: [], n: (K.items || []).length}; return; }      // (handed over: nothing is carried twice, the pieces are the Company's now)
   if (T && ((T.phase === 'delve' && T.site === at) || ((T.phase === 'out') && (T.dest || T.site) === at))) return;      // (they come to it: it waits at the camp or the gate)
   const to = coStop(g), L = leg(g, at, to || 'hall', now, RIDER.pace);

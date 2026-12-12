@@ -58,7 +58,7 @@ if (L.some(w => w.hero === n && w.state === 'open')) continue;
     if (day < h.wishAt) continue;
     const tr = traitsOf(h), had = new Set(L.filter(w => w.hero === n).map(w => w.kind)), kinds = Object.keys(WISHES).filter(k => !had.has(k) && !(k === 'wedding' && h.wed));
     if (!kinds.length){ h.wishAt = day + 9999; continue; }
-    const kind = r.weighted(kinds.map(k => [k, 1 + 2*WISHES[k][3].filter(t => tr.includes(t)).length]));
+    const kind = h.wishVoiced && kinds.includes(h.wishVoiced) ? h.wishVoiced : r.weighted(kinds.map(k => [k, 1 + 2*WISHES[k][3].filter(t => tr.includes(t)).length])); delete h.wishVoiced;      // (a wish made at a lantern festival comes first, voiceWish)
     h.wishAt = day + r.int(WISH_TUNE.every[0], WISH_TUNE.every[1]);
     const w = {id: `${n}:${day}`, hero: n, kind, day, until: day + WISH_TUNE.wait, cost: wishCost(g, kind), state: 'open'}; L.push(w);
     treFeed(g, `${n} has a wish: ${wishText(g, w)} (${money(w.cost)} gold). It can wait a month.`);
@@ -69,7 +69,8 @@ export function whyNotWish(g, id){ const w = fixWishes(g).find(q => q.id === id)
 export function grantWish(g, id, by){
   const why = whyNotWish(g, id); if (why) return why; const w = fixWishes(g).find(q => q.id === id), h = g.heroes[w.hero];
   trePay(g, w.cost, 'wish', `${w.hero}'s wish: ${wishText(g, w)}`); w.state = 'granted'; w.by = by; hookNow(g, 'self:wish', {who: [w.hero]});
-  h.granted = (h.granted || 0) + 1; h.mood = Math.min(1, (h.mood || 0) + WISH_TUNE.lift); stressWish(h);      // (sim/stress.js) if (w.kind === 'wedding') h.wed = true;
+  h.granted = (h.granted || 0) + 1; h.mood = Math.min(1, (h.mood || 0) + WISH_TUNE.lift); stressWish(h);      // (sim/stress.js)
+  if (w.kind === 'wedding') h.wed = true;      // (iq-m5-404: this sat inside the comment above, so a granted wedding never counted)
   treFeed(g, fill(WISHES[w.kind][2], w.hero, h), {good: true}); treNote(g, 'wish', `${w.hero}'s wish granted`);
   return null;
 }
@@ -82,4 +83,18 @@ export function stewardSmallWish(g){
 export function stewardWishes(g){
   if (!treOpen(g, 'wish')) return false; const w = openWishes(g).sort((a, b) => servedTier(g, a.hero) - servedTier(g, b.hero) || a.day - b.day || (a.id < b.id ? -1 : 1))[0];      /* (resources first, iq-m5-324b) */ if (!w) return false;
   if (!stewardMay(g, 'wish', w.cost)) return false; if (grantWish(g, w.id, 'steward')) return false; stewardActed(g); return true;
+}
+/* a wish made aloud (iq-m5-404: the lantern festival, sim/attend.js): the hero's own wish by their traits, the same each
+   time for the same day (its own stream). If the guild hears wishes now (the Treasury's, from rank C) and there is room,
+   it is one of the open wishes at once, to grant like any other; else it is kept (h.wishVoiced) and is the wish they ask
+   for when they next do. Returns what they wish for, in words, or null */
+export function voiceWish(g, n, day){
+  const h = g.heroes && g.heroes[n]; if (!h) return null; const L = fixWishes(g), tr = traitsOf(h);
+  if (L.some(w => w.hero === n && w.state === 'open')){ const w = L.find(q => q.hero === n && q.state === 'open'); return wishText(g, w); }
+  const had = new Set(L.filter(w => w.hero === n).map(w => w.kind)), kinds = Object.keys(WISHES).filter(k => !had.has(k) && !(k === 'wedding' && h.wed)); if (!kinds.length) return null;
+  const r = rng(hashSeed('voicedwish', g.realm.seed, n, day)), kind = r.weighted(kinds.map(k => [k, 1 + 2*WISHES[k][3].filter(t => tr.includes(t)).length]));
+  if (treOpen(g, 'wish') && openWishes(g).length < WISH_TUNE.open){ const w = {id: `${n}:${day}`, hero: n, kind, day, until: day + WISH_TUNE.wait, cost: wishCost(g, kind), state: 'open', voiced: true};
+    if (L.some(q => q.id === w.id)) return wishText(g, L.find(q => q.id === w.id)); L.push(w); h.wishAt = Math.max(h.wishAt || 0, day + WISH_TUNE.every[0]);
+    treFeed(g, `${n} has a wish, made on a lantern: ${wishText(g, w)} (${money(w.cost)} gold). It can wait a month.`); return wishText(g, w); }
+  h.wishVoiced = kind; return fill(WISHES[kind][0], n, h);
 }

@@ -19,6 +19,7 @@ import { rng, hashSeed } from './rng.js';
 import { siteById, dayNo } from './realm.js';
 import { placeById } from './world.js';
 import { isScout } from './classes.js';
+import { touchK } from './touches.js';      // the Map Room's finishing touches (the owner, 12 Dec)
 
 export const TALE = {off: .25, firm: .1, keep: 24,
   hold: {worse: {hp: 1.1, dmg: 1.05}, better: {hp: .9, dmg: .95}},      // the floors' foes (never the master), as a real run feels them
@@ -61,7 +62,7 @@ export function taleFor(g, s, party, survey){
   if (survey) who.push(['the scholars\' survey', S.survey]);
   const sc = P.find(n => isScout(H(n).cls) || H(n).cls === 'ranger'); if (sc) who.push([sc, S.scout]);
   const vg = P.find(n => (H(n).traits || []).includes('vigilant')); if (vg) who.push([vg, S.vigilant]);
-  if (((g.rooms || {}).maproom || 0) >= 2) who.push(['the Map Room\'s charts', S.maproom]);
+  if (((g.rooms || {}).maproom || 0) >= 2) who.push(['the Map Room\'s charts', S.maproom + touchK(g, 'taleSpot')]);      // (its surveyor's instruments, sim/touches.js)
   const p = Math.min(S.cap, who.reduce((a, [, q]) => a + q, 0)), r = rng(hashSeed('talespot', g.realm.seed >>> 0, s.id, t.id));
   if (who.length && r() < p){ out.spot = true; out.by = who.sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0][0]; }
   return out;

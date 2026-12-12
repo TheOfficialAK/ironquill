@@ -19,18 +19,19 @@ import { MATERIALS } from './items.js';
 import { guardWage } from './vault.js';
 import { the } from './words.js';
 import { books, page, spend, addInto, period } from './ledger.js';
-import { campRepair } from './camps.js';
+import { campRepair, campGave } from './camps.js';
 import { stewardCourier } from './couriers.js';
 import { pendingRecruits } from './services.js';
 import { placeName } from './company.js';
 import { hhFx, householdWages, householdDay } from './household.js';
 import { treasuryDay } from './treasuryhub.js';
-import { titleOn } from './houses.js';
+import { titleOn, fairOn, GATHER } from './houses.js';
 import { PURSE } from './muster.js';      // the squads' purses (iq-m5-173)      // Knight-Captain of Varrow (Treasury II, P1)
 import { commCost } from './forge.js';      // the Company's next piece (iq-m5-201)
 import { setsDay, wireSets } from './sets.js';      // item sets (iq-m5-217)
 import { gearSpot } from './gear.js';
 import { nameHeld } from './naming.js';
+import { bedsFull, bedsFullWords } from './beds.js';      // every bed taken: how many short and the quickest beds to add (12 Dec)
 
 /* the tuning: a hero's wage is about three times a guard's post pay, and grows with the hero's level as the gold found
    does; a day's upkeep is 0.25% of what the built rooms cost, more as the guild rises (servants, stores and prices at its
@@ -102,6 +103,7 @@ export function stewardSettle(g, run){
   if (run.squadName) return;
   let cost = 0;
   for (const h of run.heroes || []) for (const it of Object.values(h.gear || {})) if (it && it.power) cost += it.power * STEWARD_TUNE.repair * (h.downed ? 2 : 1);
+  { const k = campRepair(g, run); if (k < 1) campGave(g, 'saved', Math.round(cost*armouryBill(g)*(1 - k))); }      // what the forward camp's smith saved on it (12 Dec)
   cost = Math.min(Math.round(cost*campRepair(g, run)*armouryBill(g)), Math.max(0, g.gold)); if (cost > 0){ spend(g, cost, 'repairs'); b.repairs += cost; }      // (armouryBill: the Armoury's racks keep spare gear in order, iq-m5-073)
 }
 
@@ -118,7 +120,8 @@ const ORDER = {
    once rank opens it, so the first two hundred days build as they did */
 const BEDS_WANT = 2;
 const LATE_MARGIN = 2.5;
-const BEDS_ORDER = [['barracks', 4], ['barracks', 5], ['bunkhouse', 1], ['bunkhouse', 2], ['captains', 1], ['bunkhouse', 3], ['captains', 2], ['longbarracks', 1], ['captains', 3], ['longbarracks', 2], ['keep', 1], ['longbarracks', 3], ['keep', 2], ['keep', 3]];
+const BEDS_ORDER = [['barracks', 4], ['barracks', 5], ['bunkhouse', 1], ['bunkhouse', 2], ['captains', 1], ['bunkhouse', 3], ['captains', 2], ['longbarracks', 1], ['captains', 3], ['longbarracks', 2], ['keep', 1], ['longbarracks', 3], ['keep', 2], ['keep', 3], ['bunkhouse', 4], ['bunkhouse', 5],
+  ['dormer', 1], ['dormer', 2], ['dormer', 3], ['dormer', 4], ['dormer', 5]];      /* (the Bunkhouse's tiers IV and V and the Dormer House, 12 Dec: last, so every earlier order holds; while every bed is taken the cheapest of them goes first, wishList) */
 /* tiers IV and V of every room (iq-m5-218, G3) come late too, after every room's tier III, woven between the beds: the
    rooms each Purse leans on first (Build the tavern and the yard, Arm the forge and the armoury, Save the infirmary and
    the chapel), every tier IV before any tier V */
@@ -156,16 +159,21 @@ export function wishList(g){
   // the coffers are still filling for
   // and only when the beds are nearly full (BEDS_WANT free or fewer): a bed nobody can be carried in is upkeep for nothing
   const isBeds = o => LODGINGS.includes(o.room) || (o.room === 'barracks' && o.tier > 3), isLate = o => isBeds(o) || o.tier > 3;      // (iq-m5-218: tiers IV and V of the rooms are late too)
-  if (out.some(o => !isLate(o))) return out.filter(o => !isLate(o));
-  if (guildBeds(g) - Object.keys(g.heroes || {}).length - pendingRecruits(g).length > BEDS_WANT) return out.filter(o => !isBeds(o));
-  if (out.some(isBeds)) return out.filter(isBeds);      // (iq-m5-218: beds wanted come before any tier IV or V, so the roster grows as G1 and G2 measured it)
-  return out;
+  const list = out.some(o => !isLate(o)) ? out.filter(o => !isLate(o)) : guildBeds(g) - Object.keys(g.heroes || {}).length - pendingRecruits(g).length > BEDS_WANT ? out.filter(o => !isBeds(o))
+    : out.some(isBeds) ? out.filter(isBeds) : out;      // (iq-m5-218: beds wanted come before any tier IV or V, so the roster grows as G1 and G2 measured it)
+  // every bed taken (the player, 12 Dec: "i meant reach to get MORE beds easier"): the cheapest of the beds the Purse would
+  // raise (a lodging's next tier or the Barracks' IV and V) goes first, ahead of the rooms, still only from gold over the
+  // reserve (ownPlan); the rest keep their order
+  if (bedsFull(g, pendingRecruits(g).length)){ const bc = o => { const c = projectCost(g, o.room, null); return c ? [c.gold, c.days] : [Infinity, Infinity]; };
+    const quick = out.filter(isBeds).map(o => [o, bc(o)]).sort((a, b) => a[1][0] - b[1][0] || a[1][1] - b[1][1])[0];
+    if (quick) return [Object.assign({}, quick[0], {why: quick[0].why || 'every bed is taken'}), ...list.filter(o => o !== quick[0])]; }
+  return list;
 }
 /* salvage is the only source of grave essence and ember shards, and the Arm Purse sells the epics that give them: when the
    salvage pile is short, the Steward sends to the Greywater merchants for the rest at two and a half times their worth */
 export const MAT_PRICE = {scrap: 25, dust: 60, essence: 150, ember: 375};
 /* what a material costs the guild now: the household's clerks bargain it down a little (sim/household.js) */
-export const matPrice = (g, k) => Math.round((MAT_PRICE[k] || 0) * hhFx(g).mat);
+export const matPrice = (g, k) => Math.round((MAT_PRICE[k] || 0) * hhFx(g).mat * (fairOn(g) ? GATHER.matK : 1));      // (the Harvest Fair's stalls, a fifth less while it is on: sim/houses.js, iq-m5-404)
 const shortOf = (g, c) => { const o = {}; for (const k in c.mats){ const n = c.mats[k] + (c.extra[k] || 0) - (g.materials[k] || 0); if (n > 0) o[k] = n; } return o; };
 /* what the Steward would start next and what it needs in the coffers first: {room, tier, cost, want, why, urgent, buy} */
 export function stewardPlan(g){
@@ -284,6 +292,8 @@ function stewardDay0(g){
   const up = Math.min(upkeepDue(g), Math.max(0, g.gold)); if (up > 0){ spend(g, up, 'upkeep'); b.upkeep += up; }
   // the household: its wages, the novice who asks to train, the Steward's hires by the Purse, the day's errands (sim/household.js)
   householdDay(g, {reserve: reserve(g)});
+  // every bed taken (12 Dec): said once in the feed for each count of beds, with the quickest way to more
+  { const F = bedsFull(g, pendingRecruits(g).length); if (F && S.fullAt !== F.beds){ S.fullAt = F.beds; feed(g, `${bedsFullWords(F)} (LODGINGS under BUILD.)`, {bad: true}); } else if (!F && S.fullAt) S.fullAt = 0; }
   // building: the player's queue first, built whatever the Charter's switch (the player chose it); then, while the
   // Charter lets the Steward build, its own pick by the Purse (iq-m5-144)
   const qp = queuePlan(g);

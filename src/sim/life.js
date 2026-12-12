@@ -26,7 +26,8 @@
 import { noteRecent } from './recent.js';      // RECENT (iq-m5-334z)
 import { commAct } from './commissions.js';
 import { collBoon } from './collections.js';      // the books' standing boon (iq-m5-191)
-import { stressLife } from './stress.js';
+import { stressLife, stressEase, fearCare } from './stress.js';
+import { attendGo, attendBegin, attendMore, attendHour } from './attend.js';      // going to a town's happening, and what it gives (iq-m5-404)
 import { NORTH_SIGS } from './northplaces.js';      // the north's places (M6.7, iq-m5-352)
 import { like } from './classes.js';
 import { pilgrimStamp } from './pilgrims.js';
@@ -338,6 +339,27 @@ act('quest', 'on a quest', null, [2, 3], 'day', {quest: 4}, [[1, {questStep: 1},
 act('search', 'searching the town', null, [2, 4], 'any', {quest: 4}, [[1, {questStep: 1}, '{questline}']], {cond: c => c.searchHere});
 // festivals (only on the days the people hold one)
 act('festival', 'at the festival', null, [2, 4], 'any', {fun: 2}, [[1, {mood: .2, gold: -1, bondAll: .03, regard: 1}, '{place} is holding {fest}: {hero} dances, eats {food} and loses a hat.']], {cond: c => c.fest});
+// the town's happenings that had nothing to do (iq-m5-404, sim/attend.js): gone to only while they are on, by those free
+// to go (attendOnly: never picked otherwise); what each gives beyond its story is the kind's in sim/attend.js ATTEND
+act('lanternfest', 'at the lantern festival', null, [3, 4], 'any', {fun: 2, bond: .5}, [[1, {mood: .14, gold: -.2}, '{hero} buys a paper lantern on the bank at {place}, lights it and lets it go down the river with a thousand others.'],
+  [.5, {mood: .16, rel: .08}, '{npc} shows {hero} how to fold a lantern the old way; they let them go together and watch them out of sight.']], {event: 'lanterns', attendOnly: true, say: ['Make a wish!', 'There goes mine!', 'Look how many!', 'For the ones we lost.', 'Watch them go.', 'Happy turning of the year!']});
+act('circus', 'at the circus', null, [2, 3], 'any', {fun: 2}, [[1, {mood: .12, gold: -.2}, '{hero} watches the fire-eater and the dancing bear in {district} and laughs until it hurts.'],
+  [.4, {mood: .14, gold: -.2, renown: 1}, 'The ringmaster in {district} calls {hero} up to hold the hoop for the bear; the crowd cheers the guild.']], {event: 'circus', attendOnly: true, say: ['Look at the bear!', 'He swallowed it!', 'Again!', 'Is that fire real?', 'Ha!']});
+act('saintsday', 'keeping the saint\'s day', null, [3, 4], 'any', {faith: 2}, [[1, {mood: .08}, '{hero} follows the saint\'s relics round {place} with candles and bells, and takes bread at the temple door.'],
+  [.4, {mood: .1, rel: .1}, '{npc} presses a blessed candle on {hero}: "for the dark places".']], {event: 'saintsday', attendOnly: true, say: ['Bless us all.', 'Ring them louder!', 'Bread for everyone.', 'Light a candle.']});
+act('horsefair', 'at the horse fair', null, [2, 3], 'any', {fun: 1, coin: .5}, [[1, {mood: .06}, '{hero} walks the horse lines at {place} with {npc}, looking at teeth and hocks.'],
+  [.4, {mood: .08, rel: .1}, '{npc} the {role} lets {hero} ride a grey out on the common, and talks prices for the guild.']], {event: 'horsefair', attendOnly: true, say: ['Look at her lines.', 'How old is he?', 'Too dear.', 'Walk him up for me.']});
+act('council', 'at the town council', null, [2, 3], 'any', {lore: 1, fame: .5}, [[1, {quest: 1, mood: .02}, '{hero} sits in the gallery while the council of {place} argues about the walls; afterwards {npc} has work for the guild.'],
+  [.6, {rumour: 1}, '{hero} listens to the council of {place} argue late; one of the aldermen lets slip: {rumour}']], {event: 'council', attendOnly: true, say: ['Hear, hear.', 'They\'ll be here all night.', 'Who pays for the walls?']});
+act('recruiting', 'watching another guild\'s drum', null, [2, 3], 'any', {fame: 1}, [[1, {recruit: 1}, '{rival} beat their drum in {district}; a young {cls} in the crowd would rather follow {hero}, and asks the road to the hall.']], {event: 'recruiting', attendOnly: true, say: ['Our guild pays better.', 'Ask them about their dead.', 'Come and see the hall.']});
+act('hanging', 'at the hanging', null, [1, 2], 'any', {lore: .5}, [[1, {rumour: 1, mood: -.03}, '{hero} stands in the crowd at the hanging in {district}; a watchman who knew the cutthroat\'s gang tells {hero}: {rumour}']], {event: 'execution', attendOnly: true});
+act('roofs', 'mending storm-torn roofs', null, [2, 3], 'any', {fame: 1, faith: .5}, [[1, {regard: 3, mood: .03, xp: .002}, '{hero} hauls slates and tarred canvas for the carpenters of {district} until the worst roofs are closed.'],
+  [.3, {regard: 4, mood: .04, wound: 3}, '{hero} catches a falling beam on a roof in {district}: bruised, but the family below are dry tonight.']], {event: 'storm', attendOnly: true, say: ['Hold the ladder!', 'Pass up the canvas.', 'Mind the slates!']});
+act('bailing', 'bailing out flooded cellars', null, [2, 3], 'any', {fame: 1, faith: .5}, [[1, {regard: 3, mood: .02}, '{hero} bails out cellars in {district} in a chain of neighbours with buckets until the water goes down.'],
+  [.3, {regard: 4, wound: 2}, '{hero} wades into a flooded cellar in {district} after an old man\'s goat, and comes out cut on something under the water.']], {event: 'flood', attendOnly: true, say: ['Keep them coming!', 'It\'s going down.', 'Mind the steps.']});
+act('ratting', 'ratting in the granaries', null, [2, 3], 'any', {coin: .5, fame: .6}, [[1, {regard: 2, gold: .3}, '{hero} clears a granary of {place} of rats with a lantern and a short sword; the miller pays in coin and bread.'],
+  [.3, {regard: 3, wound: 2, gold: .3}, 'A rat the size of a dog bites {hero} in the granaries of {place}; the rest of the nest goes down all the same.']], {event: 'rats', attendOnly: true, say: ['There\'s one!', 'Under the sacks!', 'Bring the lantern.']});
+act('funeral', 'at a burial', null, [2, 2], 'any', {faith: 1, bond: .5}, [[1, {mood: -.02, rel: .05}, '{hero} stands bareheaded at the burial of {dead} in {place}; the family will remember who came.']], {attendOnly: true, say: ['Rest well.', 'Go gently.']});
 // ---- more to do in every place (iq-m5-042): the places' own things, the six signatures and their buildings
 // Greywater: yarns in the Drowned Lantern's tale room, the tale night each week, the bargemen on the quay
 act('yarns', 'swapping yarns in the tale room', 'taleroom', [1, 2], 'night', {fun: 1.1, bond: .5}, [[1, {mood: .06, bondAll: .02}, '{hero} trades yarns in the Drowned Lantern\'s tale room with {npc}; the one about {site} gets bigger every time.'],
@@ -765,6 +787,7 @@ function choose(g, L, name, h, place, H, r){
   for (const a of A){
     if (a.at && !hasBuilding(P, a.at)) continue;
     if (a.when === 'night' && !night) continue; if (a.when === 'day' && night && a.id !== 'heal') continue;
+    if (a.attendOnly) continue;      // (gone to only while it is on: sim/attend.js)
     if (a.event && ctx.event !== a.event) continue;
     if (a.feast && ctx.feast !== a.feast) continue;
     if (a.cond && !a.cond(ctx)) continue;
@@ -941,6 +964,7 @@ function finish(g, L, name, a, H){
     site: siteNear(g, place, r).name, sight: pick(r, SIGHTS[P.kind] || SIGHTS.town), chore: pick(r, CHORE), fest: placeRec(L, place).festName || pick(r, FEST),
     house: HOUSES[houseFor(h, place)].name, rival: ((g.realm.rivals && g.realm.rivals.list.filter(q => q.alive)) || []).map(q => q.name)[0] || 'a rival guild', cls: pick(r, ['knight', 'ranger', 'mage', 'cleric']), known: knownAs(h, name, place)};
   const done = [];
+  if (a.hk) fx = attendMore(g, L, name, a, fx, v);      // a town's happening gone to: the kind's own gains on top (sim/attend.js, iq-m5-404)
   // the signatures' own outcomes: who is in the parlour tonight, a palm read, a tale that wins the room
   let luck2 = luck;
   if (fx.notable){ const N1 = notableTonight(g, L, place, H, h, r, v, top); fx = Object.assign({}, fx, N1.fx); text = N1.text; if (N1.luck) luck2 = N1.luck; }
@@ -970,7 +994,9 @@ function finish(g, L, name, a, H){
   { const fz = feastAt(g.realm.seed, place, H); if (fz) hookNow(g, 'feast:' + fz.k); }
   // effects
   if (fx.mood) h.mood = clamp((h.mood || 0) + fx.mood, -1, 1);
-  if (!(luck2 < 0)) stressLife(g, name, a.at);      // an evening at the tavern, a prayer, the baths: stress let out (sim/stress.js, iq-m5-190)
+  if (!(luck2 < 0)) stressLife(g, name, a.at);
+  if (fx.stress) stressEase(g, name, fx.stress);      // a happening gone to lets strain out (sim/attend.js)
+  if (fx.fear) fearCare(g, name, fx.fear);      // an evening at the tavern, a prayer, the baths: stress let out (sim/stress.js, iq-m5-190)
   if (fx.xp){ const xp = Math.round(xpNeed(h.lv || 1) * fx.xp); const up = gainXp(h, name, xp, g); L.tally.xp += xp; if (up) done.push(`${name} reaches level ${h.lv}!`); }
   if (fx.gold){ const d = Math.round(fx.gold * U * (fx.gold < 0 ? placeRec(L, place).price : 1)); const paid = fx.gold < 0 ? -Math.min(g.gold, -d) : d; move(g, paid, 'quests', 'purchases'); L.tally.gold += paid; }
   const DBG = globalThis.__LIFE_DEBUG, g0 = g.gold;      // what things cost follows the place's prices this week
@@ -980,6 +1006,7 @@ function finish(g, L, name, a, H){
   if (fx.regard > 0) noteRegard(g, place, fx.regard, H, id => placeRec(L, id), t => feed(g, t));      // a great deed for a town cools its old rival (sim/wayfare.js, towns that compete, iq-m5-189)      // a bard wins a town's heart a third more (iq-m5-066)
   commAct(g, a.id, step, stepOf(placeRec(L, place).regard));      // a tavern's evening, a standing raised: the board's commissions (sim/commissions.js)
   if (fx.bond && mate !== 'a stranger'){ const k = pairKey(name, mate); g.bonds[k] = clamp((g.bonds[k] || 0) + fx.bond, -1, 1); }
+  if (fx.bondWith) for (const m of fx.bondWith.who){ if (!g.heroes[m] || m === name) continue; const k = pairKey(name, m); g.bonds[k] = clamp((g.bonds[k] || 0) + fx.bondWith.v, -1, 1); }      // those who went together
   if (fx.bondAll) for (const m of mates){ const k = pairKey(name, m); g.bonds[k] = clamp((g.bonds[k] || 0) + fx.bondAll, -1, 1); }
   if (fx.rel && npc){ const N0 = npcRec(L, npc.id); N0.rel[name] = clamp((N0.rel[name] || 0) + fx.rel, -1, 1); N0.met = N0.met || H; N0.last = H;
     const fl = friendCheck(g, L, name, place, npc, N0.rel[name], placeRec(L, place).friend, (t, good) => feed(g, t, good ? {good: true} : {})); if (fl) done.push(fl); }      // a friend made, or lost (sim/friends.js)
@@ -1354,12 +1381,13 @@ function worldDay(g, L, H){
       // a hero's friend (sim/friends.js) names a child after them, and sends word (births reach the feed only this way)
       if (kind === 'birth'){ const hn = [...friendOfWhom(L, a.id), ...friendOfWhom(L, b.id)].find(n => g.heroes[n]);
         if (hn){ text = `${a.name} and ${b.name} have a child, and name it after ${hn}.`; g.heroes[hn].mood = clamp((g.heroes[hn].mood || 0) + FRIEND_TUNE.child, -1, 1); feed(g, `Word from ${P.name}: ${text}`, {good: true}); } }
-      if (fx.fest){ rec.fest = H + 24; rec.festName = kind === 'wed' ? `the wedding of ${a.name.split(' ')[0]} and ${b.name.split(' ')[0]}` : pick(r, FEST); if (!text) text = `${P.name} holds ${rec.festName}.`; }
+      if (fx.fest){ rec.fest = H + 24; rec.festAt = [H + 12, H + 22];      /* (its hours, for those who go: sim/attend.js) */ rec.festName = kind === 'wed' ? `the wedding of ${a.name.split(' ')[0]} and ${b.name.split(' ')[0]}` : pick(r, FEST); if (!text) text = `${P.name} holds ${rec.festName}.`; }
       L.news.push({day, place: id, text, kind}); if (L.news.length > 40) L.news.shift();
       // only what touches the guild reaches the realm feed
       const knownA = L.npcs[a.id] && Object.values(L.npcs[a.id].rel).some(v => v > .2);
       if ((kind === 'death' || kind === 'ill' || kind === 'wed') && knownA) feed(g, `Word from ${P.name}: ${text}`);
       else if (kind === 'fest' && L.place === id) feed(g, `${P.name} holds ${rec.festName} while the Company is there.`, {good: true});
+      if (kind === 'death' && (L.place === id || L.npcs[a.id])) rec.funeral = {name: a.name, h0: H + 15, h1: H + 17};      // the burial, that afternoon (sim/attend.js)
       if (kind === 'death' && L.npcs[a.id]) L.npcs[a.id].gone = day; } }
 }
 
@@ -1381,16 +1409,17 @@ export function lifeHour(g){
   // a town's happening of the day is told when it starts, if the Company is there to see it (iq-m5-033)
   for (const q of L.happen || []) if (q.tell && H >= q.h0){ if (L.place === q.place) feed(g, `${q.text} The Company is there.`, q.tell); delete q.tell; }
   const place0 = stayingAt(g), place = place0 && placeById(place0) ? place0 : null;      // a place that has gone (a fair packed up) is no stay
-  if (!place){ if (L.place) endStay(g, L, H); return; }
+  if (!place){ if (L.place) endStay(g, L, H); attendNow(g, L, H); return; }
   if (L.place !== place) beginStay(g, L, place, H);
   const T = g.realm.trip, party = (T.party || []).filter(n => g.heroes[n]);
   for (const n of Object.keys(L.acts)) if (!party.includes(n)) delete L.acts[n];      // only those here with the Company are doing things here
   placesHour(g, H, (t, good) => feed(g, t, good ? {good: true} : {}));      // the King's Lists' heralds and its crowning (sim/placescenes.js)
   for (const name of party){ const h = g.heroes[name], cur = L.acts[name];
-    if (cur && H < cur.until) continue;
-    if (cur && cur.id) finish(g, L, name, cur, H);
+    const go = attendGo(g, L, name, h, place, H, cur), goA = go && A.find(x => x.id === go.act);      // a town's happening on here, and this hero free to go (sim/attend.js, iq-m5-404)
+    if (cur && H < cur.until && !goA) continue;
+    if (cur && cur.id) finish(g, L, name, cur, H);      // (watched: what they were doing for fun ends now)
     const r = rng(hashSeed('life', g.realm.seed, H, name));
-    let a = choose(g, L, name, h, place, H, r), names = [name], sc = null;
+    let a = goA || choose(g, L, name, h, place, H, r), names = [name], sc = null;
     // a scene to watch (the deep seam, the Long Hunt, the King's Lists, a legend out in the country): who goes, and the
     // scene settled now from its own seed; the others of the Company who go with them leave what they were doing
     if (a.ps){ const fit = n => g.heroes[n] && !injured(g, g.heroes[n]);
@@ -1416,11 +1445,17 @@ export function lifeHour(g){
     const why = L.why && L.why.n === name && L.why.a === a.id ? L.why.w : whyOf(a, PLACE_TUNE.on && ownOf(placeById(place)).includes(a.id), {}); L.why = null;
     L.acts[name] = {id: a.id, title: a.title, service: at, npc: npc ? npc.id : null, say, until: H + dur, from: H, place, recent, why};
     if (a.away) L.acts[name].away = true;
+    if (sc) L.acts[name].scene = true;      // (in one of the place's own scenes: busy, sim/attend.js)
+    if (goA) attendBegin(g, L, name, go.it, L.acts[name], H);
     for (const n of names) if (n !== name){ const rc = ((L.acts[n] && L.acts[n].recent) || []).concat(a.id).slice(-3); L.acts[n] = Object.assign({}, L.acts[name], {npc: null, recent: rc, why: `with ${name}, ${why}`}); } }
   evStreet(g, L, place, H, party, K());
   arcHour(g, place);      // story arcs: visits and stays (sim/arcs.js)
   standingCheck(g, L, place, H);
+  attendNow(g, L, H);
 }
+/* the town's happenings gone to (sim/attend.js, iq-m5-404): Greywater's watched ones draw the Company down from the
+   Quarter, and what is over is settled and told; a hero who went from the Quarter finishes the kind's act here */
+function attendNow(g, L, H){ attendHour(g, L, H, (n, id, key, place) => { if (!id || !A.find(x => x.id === id)) return; finish(g, L, n, {id, title: (A.find(x => x.id === id) || {}).title, place, npc: null, hk: key, from: H, until: H}, H); }, (t, good) => feed(g, t, good ? {good: true} : {})); }
 function beginStay(g, L, place, H){
   if (L.place) endStay(g, L, H);
   L.place = place; L.since = H; L.acts = {}; L.stays++; const rec = placeRec(L, place), again = H - (rec.last || -999) > 24; rec.visits++; rec.last = H; rec.name = pn(place);      // remembered for when the place is gone
@@ -1469,7 +1504,7 @@ export function standingCheck(g, L, place, H){
 }
 function endStay(g, L, H){
   // a scene still being played out when the stay ends (the place packed up round them): those in it finish it now
-  for (const [n, a] of Object.entries(L.acts || {})) if (a && (A.find(x => x.id === a.id) || {}).ps && g.heroes[n]) finish(g, L, n, a, H);
+  for (const [n, a] of Object.entries(L.acts || {})) if (a && (a.hk || (A.find(x => x.id === a.id) || {}).ps) && g.heroes[n]) finish(g, L, n, a, H);      // (and a happening they were at: sim/attend.js)
   if (L.scene && L.scene.place === L.place) L.scene = null;
   const place = L.place; L.place = null; L.acts = {}; L.purpose = null;
   tidyQuests(g);      // a legend the Company meant to look into here goes back among the LEGENDS (iq-m5-317b)

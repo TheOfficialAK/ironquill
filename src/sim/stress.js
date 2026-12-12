@@ -22,8 +22,11 @@ import { rng, hashSeed } from './rng.js';
 import { hasTrait } from './people.js';
 import { DAY, HOUR, dayNo } from './realm.js';
 import { heroWhere } from './company.js';
+import { chapterOpen } from './chapter.js';
 import { wingOn } from './wings.js';
 import { chapelTier } from './hall.js';
+import { bedless, NO_BED } from './beds.js';      // who has no bed at home tonight (the player, 12 Dec): they rest more slowly
+import { touchK } from './touches.js';      // a room's finishing touches (the owner, 12 Dec): feather mattresses, the infirmary's window, the chapel's
 
 export const STRESS = {
   // a contract: what each thing adds (who: the hero it happened to; others: everyone else standing)
@@ -224,26 +227,39 @@ export function loseFear(g, n, G, why){ const k = G.earned.fear.k; G.earned.fear
 export function fearCare(g, n, k){ const G = g.heroes[n]; if (!G || !G.earned || !G.earned.fear) return; const F = G.earned.fear; F.care = (F.care || 0) + (k || 1); if (F.care >= STRESS.fear.care) loseFear(g, n, G, 'care'); }
 /* a town's activity lets stress out by its building (sim/life.js) */
 export function stressLife(g, n, at){ const G = g.heroes[n], d = STRESS.life[at]; if (!G || !d) return; fixStress(G); G.stress = Math.round(Math.max(0, G.stress - d)*1000)/1000; if (at === 'temple') fearCare(g, n, 1); }
+/* a town's happening gone to, a festival, the Guild Ball (sim/attend.js, sim/houses.js, iq-m5-404): so much let out */
+export function stressEase(g, n, d){ const G = g.heroes && g.heroes[n]; if (!G || !(d > 0)) return 0; fixStress(G); const was = G.stress; G.stress = Math.round(Math.max(0, G.stress - d)*1000)/1000; return was - G.stress; }
 export function stressWish(h){ fixStress(h); h.stress = Math.max(0, h.stress - STRESS.wish); }
 /* the hourly round (sim/camps.js basesHour): where each hero is lets stress out; fears pass with time */
 export function stressHour(g){
   if (!g || !g.heroes) return; const H = STRESS.hour, rooms = g.rooms || {}, bath = wingOn(g, 'bathhouse');
   const co = new Set((g.company && g.company.members) || []), bard = Object.entries(g.heroes).some(([n, h]) => co.has(n) && h.cls === 'bard');
   const cn = g.realm && g.realm.cn, day = dayNo(g);
+  const FCamp = g.realm && g.realm.camp && !g.realm.camp.packed && g.realm.camp.gave ? g.realm.camp : null, FT = g.realm && g.realm.trip;      // the forward camp, with the Company resting at it (sim/camps.js)
+  const FC = FCamp && FT && FT.phase === 'home' && FT.place === FCamp.id ? new Set([...(FT.party || []), ...(FT.carry || [])]) : null;
+  const CH = FT && FT.phase === 'home' && FT.place && chapterOpen(g, FT.place) ? new Set([...(FT.party || []), ...(FT.carry || [])]) : null;      // (sim/chapter.js)
+  // (the finishing touches: feather mattresses in the barracks, the infirmary's garden window for the wounded, the chapel's
+  // rose window on its own easing, its carved saints on a fear's days; sim/touches.js)
+  const homeK = 1 + touchK(g, 'stressHome'), woundK = 1 + touchK(g, 'woundStress'), chapelX = 1 + touchK(g, 'chapelStress'), fearDays = STRESS.fear.days*(1 - touchK(g, 'fearFade'));
+  // (where each is, once; the heroes at home with no bed tonight, sim/beds.js: on a pallet by the great hall's hearth they
+  // let stress out at NO_BED of the rate)
+  const WH = {}; for (const n of Object.keys(g.heroes)) WH[n] = heroWhere(g, n);
+  const noBed = new Set(bedless(g, Object.keys(WH).filter(n => !WH[n])));
   for (const [n, h] of Object.entries(g.heroes)){ fixStress(h);
-    if (h.earned.fear && day - (h.earned.fear.day || day) >= STRESS.fear.days){ loseFear(g, n, h, 'time'); }
+    if (h.earned.fear && day - (h.earned.fear.day || day) >= fearDays){ loseFear(g, n, h, 'time'); }
     if (h.stress <= 0) continue;
-    const w = heroWhere(g, n); let d;
-    if (!w) d = H.hall*(1 + STRESS.chapel*chapelTier(rooms.chapel || 0))*(bath ? 1 + STRESS.bath : 1);
+    const w = WH[n]; let d;
+    if (!w) d = H.hall*(1 + STRESS.chapel*chapelTier(rooms.chapel || 0)*chapelX)*(bath ? 1 + STRESS.bath : 1)*homeK*((h.injuredUntil || 0) > (g.clock || 0) ? woundK : 1)*(noBed.has(n) ? NO_BED : 1);
     else if (/CONTRACT/.test(w)) continue;      // in the dungeon: the contract carries it
     else if (/CAMP/.test(w)) d = cn && cn.party && cn.party.includes(n) && cn.restless ? H.campRough : H.camp;
     else if (/HEALERS/.test(w)) d = H.healers;
-    else if (/\bIN |WAITING/.test(w)) d = H.town;
+    else if (/\bIN |WAITING/.test(w)) d = CH && CH.has(n) ? H.hall : H.town;      // the guild's own chapter house rests the Company as the hall does (12 Dec: it was the town's rate)
     else d = H.road;
     if (co.has(n) && bard && h.cls !== 'bard') d *= 1 + STRESS.bard;
+    if (FC && FC.has(n) && h.stress > .01) (FCamp.gave.eased || (FCamp.gave.eased = [])).includes(n) || FCamp.gave.eased.push(n);      // the forward camp let it out (12 Dec: shown on its card)
     h.stress = Math.round(Math.max(0, h.stress - d)*1000)/1000; }
   // a fear tended at the hall's chapel: a day at home with a chapel counts as a little care
-  if ((rooms.chapel || 0) > 0 && Math.floor((g.clock || 0)/HOUR) % 24 === 0) for (const [n, h] of Object.entries(g.heroes)) if (h.earned && h.earned.fear && !heroWhere(g, n)) fearCare(g, n, .5);
+  if ((rooms.chapel || 0) > 0 && Math.floor((g.clock || 0)/HOUR) % 24 === 0) for (const [n, h] of Object.entries(g.heroes)) if (h.earned && h.earned.fear && !heroWhere(g, n)) fearCare(g, n, .5*(1 + touchK(g, 'fearCare')));      // (the chapel's votive candles, half again)
 }
 /* the checks' eyes (tools/police/stress197.mjs) */
 export function stressFaults(g){ const out = [];
@@ -260,7 +276,7 @@ export function stressFaults(g){ const out = [];
 /* tips (view/tips.js addTips): what each is, what it is for, and HOW */
 export const STRESS_TIPS = {
   stress: {title: 'Stress', what: 'What has built up in a hero over the trip, apart from today\'s mood: Calm, Strained, Frayed, At the edge.', forWhat: 'At the edge comes a check of nerve: they hold firm, are shaken until the next camp, or about one time in four find courage.',
-    how: 'It rises with falls, near things, traps, lost fights and dark going; it falls with wins and a lot with rest: a quiet camp, a tavern, a temple or the chapel, the bathhouse, a bard, a granted wish, days at home.', page: 'stress'},
+    how: 'It rises with falls, near things, traps, lost fights and dark going; it falls with wins and a lot with rest: a quiet camp, a tavern, a temple or the chapel, the bathhouse, a bard, a granted wish, days at home (a quarter slower with no bed).', page: 'stress'},
   nerve: {title: 'A check of nerve', what: 'At the edge of stress a hero is tested: HOLDS FIRM, SHAKEN or FINDS COURAGE.', forWhat: 'Shaken: blows a tenth weaker and slower to act until the next camp. Courage: a virtue for the rest of the contract, and stress falls well back.',
     how: 'It comes on its own; keep stress down with rest to see it less. A brave hero finds courage more often, a superstitious one is shaken more often.', page: 'stress'},
   shaken: {title: 'Shaken', what: 'A hero whose nerve went at the breaking point, marked over their head in the dungeon.', forWhat: 'Until the next camp their blows are a tenth weaker, they act a little slower and follow the plan a little less well.',
