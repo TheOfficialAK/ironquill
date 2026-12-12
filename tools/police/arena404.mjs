@@ -5,7 +5,8 @@
 //   sim   a tourney played through, hour by hour, four ways: picks away when the four ride follow when freed and take
 //         their places back; a pick never freed is held out and the stand-in fights; a pick outside the lists cannot
 //         ride; every four in the field within the band; never more than four fight; nobody left on the road; the bout
-//         live in the lists while it is fought
+//         live in the lists while it is fought; too few guilds in the band, the nearest in level called to fill the field
+//         (the coordinator's go-ahead to the suggestion, 12 Dec); a hero's own page shows their place in the queue
 import { F } from './lib.mjs';
 import fs from 'fs';
 const imp = p => import(new URL('../../' + p, import.meta.url));
@@ -23,6 +24,11 @@ export async function data(){
   if (!/V\.queue/.test(SH) || !/tags/.test(SH)) err('THE GUILD TOURNEY does not draw the queue with where each hero stands.', 'src/view/tourneysheet.js');
   if (!/boutArt\(/.test(SH) || !/onWatchBout/.test(SH)) err('THE GUILD TOURNEY does not show our bout live in the lists, or offers no WATCH.', 'src/view/tourneysheet.js');
   if (!/export function boutArt/.test(ART) || !/STATE_TAG/.test(ART)) err('The tiltyard has no live charge, or the cards no words for where a hero stands.', 'src/view/tourneyart.js');
+  if (!/field\.length < n/.test(fs.readFileSync(new URL('../../src/sim/tourney.js', import.meta.url), 'utf8'))) err('The heralds never call the nearest guilds in level when too few have four in the band.');
+  const HUD = fs.readFileSync(new URL('../../src/view/hud.js', import.meta.url), 'utf8'); if (!/queuePlace\(G, n\)/.test(HUD)) err('A hero\'s own page does not show their place in the tourney queue.', 'src/view/hud.js');
+  { const g = {heroes: {A: {lv: 30}, B: {lv: 30}, C: {lv: 30}}, realm: {tourney: {mode: 'you', pick: ['A'], reserve: ['B'], log: [], banners: []}, loans: [], rivals: {list: []}}, clock: 0};
+    try { const a = T.queuePlace(g, 'A'), b = T.queuePlace(g, 'B'), c = T.queuePlace(g, 'C');
+      if (!a || !/pick 1/.test(a.line) || !b || !/reserve 1/.test(b.line) || c) err(`A hero's queue place reads wrong: ${JSON.stringify([a, b, c])}.`); } catch (e) { err(`queuePlace failed on a small guild: ${e.message}`); } }
   const t = TIP.tipOf ? TIP.tipOf('tourneyFour') : null; if (!t || !/reserve/i.test(t.how) || !/away/i.test(t.how) || !/five levels/i.test(t.how)) err('The four\'s tip does not say how to queue, the reserves, or the band.', 'src/sim/tourney.js');
   return out; }
 
@@ -41,7 +47,11 @@ export async function sim(o){ o = o || {}; const out = [], err = (t, w) => out.p
       const C = g.realm.tourney.cur; if (C && C.show) for (const s of C.show){ const c0 = g.clock; g.clock = s.start + Math.min(5, s.time/2); const V = T.tourneyView(g); if (V.live && V.live.id === s.id && V.live.foe === s.foe) live++; g.clock = c0; } }
     const C = g.realm.tourney.cur; if (!C || !C.done) err('A tourney was never fought.');
     if ((g.realm.loans || []).some(q => q.kind === 'tourney')) err('A hero of the tourney never came home.');
-    if (C && C.lv != null) for (const f of C.field) for (const h of f.four) if (!T.inBand(h.lv, C.lv)) { err(`${f.name} sent a level ${h.lv} rider to lists of level ${C.lv} (band ${T.TOURNEY.band}).`); break; }
+    if (C && C.lv != null){ const eligible = g.realm.rivals.list.filter(q => q.alive && !q.cult && (q.heroes || []).length >= T.TOURNEY.four).length, want = Math.min(T.TOURNEY.field - (C.ours ? 1 : 0), eligible);
+      if (C.field.length < want) err(`The field had ${C.field.length} guilds where ${want} could have ridden: the nearest in level were not called to fill it.`);
+      const firstNear = C.field.findIndex(f => f.near); if (firstNear >= 0 && C.field.slice(firstNear).some(f => !f.near)) err('A guild called to fill the field came before a guild within the band.');
+      for (const f of C.field.filter(z => z.near)) if (f.four.some(h => h.lv == null) || f.four.length !== T.TOURNEY.four) err(`${f.name}, called to fill the field, does not send a full four.`); }
+    if (C && C.lv != null) for (const f of C.field.filter(z => !z.near)) for (const h of f.four) if (!T.inBand(h.lv, C.lv)) { err(`${f.name} sent a level ${h.lv} rider to lists of level ${C.lv} (band ${T.TOURNEY.band}).`); break; }
     if (C && C.ours && (C.ours.fought || []).some(n => !T.inBand(g.heroes[n].lv, C.lv))) err('One of our four fought outside the lists\' band.');
     if (C && C.ours && C.rounds.some(x => x.us) && !live) err('Our bout was never shown live on THE GUILD TOURNEY while it was fought.');
     return C; };

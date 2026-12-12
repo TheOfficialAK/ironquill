@@ -80,7 +80,8 @@ export function boutHeroes(g, C, e){ if (e.us) return e.four.map(h => g.heroes[h
 export function fourRating(H){ let out = 0, tough = 0; for (const h of H){ const F = heroFight(h); out += F.dps + .7*F.hps; tough += F.tough; } return Math.sqrt(Math.max(0, out*tough)); }
 /* another guild's four: its best by level */
 export const inBand = (lv, L) => L == null || Math.abs((lv || 1) - L) <= TOURNEY.band;
-export function fourOf(q, L){ return (q.heroes || []).filter(h => inBand(h.lv, L)).sort((a, b) => (b.lv || 1) - (a.lv || 1)).slice(0, TOURNEY.four)
+export function fourOf(q, L, near){ return (near ? (q.heroes || []).slice().sort((a, b) => Math.abs((a.lv || 1) - L) - Math.abs((b.lv || 1) - L) || (b.lv || 1) - (a.lv || 1))      /* (near: a guild called to fill the field sends its four nearest the lists' level, iq-m5-404) */
+    : (q.heroes || []).filter(h => inBand(h.lv, L)).sort((a, b) => (b.lv || 1) - (a.lv || 1))).slice(0, TOURNEY.four)
   .map((h, i) => ({name: h.name || `${['A captain', 'A blade', 'An archer', 'A sister'][i]} of ${q.name.replace(/^The /, '')}`, cls: h.cls || 'knight', lv: h.lv || 1})); }
 /* who may ride for the guild: free at the hall (sim/loans.js lendable: never the Company, a guard, a squad's, the wounded) */
 export const freeFour = g => lendable(g, true);      /* (the Games are no lending: a hero saved for the Company still rides) */
@@ -113,6 +114,13 @@ export function pickState(g, n){ const H = g.heroes[n]; if (!H) return 'GONE'; c
   if (freeFour(g).includes(n)) return 'AT THE HALL';
   if (((g.company || {}).members || []).includes(n)) return 'ON THE JOURNEY';
   if (injured(g, H)) return 'MENDING'; if (H.duty === 'guard') return 'ON GUARD'; return 'AWAY'; }
+/* one hero's place in the tourney queue, for their own page (iq-m5-404): null when they are not in it */
+const PLACE_WORDS = {'AT HIGHMOOR': 'at Highmoor', 'RIDING': 'on the road to Highmoor', 'HOME BOUND': 'on the way home', 'FOLLOWS': 'away now, and follows when free if there is time', 'AT THE HALL': 'free at the hall',
+  'ON THE JOURNEY': 'with the Company, and follows if back in time', 'MENDING': 'mending, and follows when well if there is time', 'ON GUARD': 'on guard, and follows when free if there is time', 'AWAY': 'away, and follows when back if there is time', 'OUT OF THE LISTS': 'outside the lists\' levels, so cannot ride this season'};
+export function queuePlace(g, n){ const T = R_(g) && R_(g).tourney; if (!T || !g.heroes[n]) return null; const Q = queueOf(g, fixTourney(g), ourFour(g)).find(q => q.name === n); if (!Q) return null;
+  const st = PLACE_WORDS[Q.st] || Q.st.toLowerCase(), k = T.pick.indexOf(n), r = T.reserve.indexOf(n);
+  const role = Q.role === 'four' ? (k >= 0 ? `pick ${k + 1} of your four` : 'one of the Steward\'s four') : Q.role === 'stand' ? 'standing in for a pick' : Q.role === 'follow' ? `pick ${k + 1} of your four` : `reserve ${r + 1}`;
+  return {role: Q.role, st: Q.st, line: `In the Guild Tourney queue: ${role}, ${st}.`}; }
 export function setTourneyMode(g, m){ if (TOURNEY_MODES.includes(m)) fixTourney(g).mode = m; }
 /* choose the four (THE GUILD TOURNEY sheet): a name in or out; four at most */
 export function togglePick(g, n){ const T = fixTourney(g), H = g.heroes[n]; if (!H) return 'No such hero.';
@@ -134,11 +142,20 @@ function herald(g, T, d, sn){
   const field = rivals(g).filter(q => q.alive && !q.cult).map(q => ({q, four: fourOf(q, L)})).filter(x => x.four.length >= TOURNEY.four)      /* (each guild sends its best four within the lists' band, iq-m5-404) */
     .sort((a, b) => (b.q.renown || 0) - (a.q.renown || 0) || a.q.id - b.q.id).slice(0, n)
     .map(({q, four}) => ({id: q.id, name: q.name, cols: (q.banner || {}).cols || ['#8a8a8a'], rank: q.rank || null, four}));
+  /* too few guilds with four in the band: the heralds call the guilds nearest in level to fill the field, each sending its
+     four nearest the lists' level (iq-m5-404). Same rules in the lists; the sheet names them as called */
+  if (L != null && field.length < n){ const has = new Set(field.map(x => x.id));
+    const near = rivals(g).filter(q => q.alive && !q.cult && !has.has(q.id) && (q.heroes || []).length >= TOURNEY.four).map(q => { const four = fourOf(q, L, true);
+      return {q, four, gap: four.reduce((t, h) => t + Math.abs((h.lv || 1) - L), 0)}; })
+      .sort((a, b) => a.gap - b.gap || (b.q.renown || 0) - (a.q.renown || 0) || a.q.id - b.q.id).slice(0, n - field.length);
+    for (const {q, four} of near) field.push({id: q.id, name: q.name, cols: (q.banner || {}).cols || ['#8a8a8a'], rank: q.rank || null, four, near: true}); }
   T.cur = {season: sn, day, at, lv: L, field, ours: O.names ? {names: O.names.slice(), out: false} : null, why: O.why || null, rounds: [], done: false, champ: null};
   const nm = tourneyName(day), band = L != null ? `, riders of levels ${L - TOURNEY.band} to ${L + TOURNEY.band}` : '';
   feed(g, O.names ? `The heralds cry ${nm} in Highmoor's tiltyard in a week: ${field.length + 1} guilds, four a side${band}. The «G» will send ${O.names.join(', ')}.`
     : `The heralds cry ${nm} in Highmoor's tiltyard in a week: ${field.length} guilds, four a side${band}. The «G» sends nobody: ${O.why}.`, {tourney: true});
   const outside = T.mode === 'you' ? T.pick.concat(T.reserve).filter(n => g.heroes[n] && !inBand(g.heroes[n].lv, L)) : [];      /* (iq-m5-404) */
+  const called = field.filter(x => x.near);
+  if (called.length) feed(g, `Too few guilds have four riders in those levels, so the heralds call ${called.map(x => x.name).join(', ')}, nearest in level, to fill the field.`, {tourney: true});
   if (outside.length) feed(g, `${outside.map(n => `${n} (level ${g.heroes[n].lv || 1})`).join(', ')} ${outside.length > 1 ? 'are' : 'is'} outside the lists' levels and cannot ride this season.`, {tourney: true}); }
 function ride(g, T, C){ const O = ourFour(g, C.lv); if (!O.names){ C.ours = null; C.why = O.why; feed(g, `The «G» withdraws from ${tourneyName(C.day)}: ${O.why}.`, {tourney: true}); return; }
   const queue = (O.queued || []).filter(n => !O.names.includes(n)); C.ours = {names: O.names.slice(), out: true, queue, late: []};

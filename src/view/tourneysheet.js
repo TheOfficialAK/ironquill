@@ -40,7 +40,7 @@ function tourneyBlocks(h, g, x, w, G){ const V = tourneyView(G), B = [];
   B.push(head(h, g, x, w, 'WHO PICKS THE FOUR', 'tourneyFour'));
   B.push({h: 26, draw: by => { const bw = Math.floor((w - 20 - 12)/3); TOURNEY_MODES.forEach((k, i) => btn(h, g, x + 10 + i*(bw + 6), by, bw, TOURNEY_WORD[k], () => { setTourneyMode(G, k); h.onGuild && h.onGuild(); }, V.mode === k ? GOLD : DIM, 'tourneyFour')); }});
   B.push(h.tb(g, V.ours.names ? `Would ride now: ${V.ours.names.join(', ')}.` : `Nobody would ride now: ${V.ours.why}.`, x + 10, w - 20, V.ours.names ? CREAM : AMBER, 6, 'tourneyFour'));
-  if (V.lv != null) B.push(h.tb(g, `The lists: riders of levels ${V.lv - V.band} to ${V.lv + V.band}, on both sides. The heralds set it by your four's levels when they cry the tourney, and every guild sends its best four within it.`, x + 10, w - 20, DIM, 4, 'tourneyFour'));      /* (iq-m5-404) the entry band */
+  if (V.lv != null) B.push(h.tb(g, `The lists: riders of levels ${V.lv - V.band} to ${V.lv + V.band}, on both sides. The heralds set it by your four's levels when they cry the tourney, and every guild sends its best four within it. When too few have four in it, the guilds nearest in level fill the field.`, x + 10, w - 20, DIM, 4, 'tourneyFour'));      /* (iq-m5-404) the entry band */
   { const Q = V.queue || [], tags = Object.fromEntries(Q.map(q => [q.name, q])), r0 = Q.filter(q => q.row === 0).map(q => q.name), r1 = Q.filter(q => q.row === 1).map(q => q.name);      /* the four as they ride, then your picks who follow and your reserves (iq-m5-403, 404) */
     if (r0.length) B.push({h: 90, draw: by => fourCards(g, G, r0, x + 10, by, w - 20, {ours: cols, tags, slots: TOURNEY.four})});
     if (r1.length){ B.push(h.tb(g, 'Following when free, and standing by:', x + 10, w - 20, DIM, 2, 'tourneyFour')); B.push({h: 90, draw: by => fourCards(g, G, r1, x + 10, by, w - 20, {ours: cols, tags, slots: TOURNEY.four})}); }
@@ -53,7 +53,7 @@ function tourneyBlocks(h, g, x, w, G){ const V = tourneyView(G), B = [];
     if (!L.length) B.push(h.tb(g, 'Nobody is free at the hall now: the Company keeps to its journey, and guards, squads and the wounded stay.', x + 10, w - 20, FAINT, 4)); }
   const C = V.cur;
   if (C){ B.push(head(h, g, x, w, C.done ? 'THIS SEASON\'S TOURNEY' : 'THIS SEASON\'S FIELD', 'tourney'));
-    B.push(h.tb(g, `${C.field.map(f => f.name).join(', ')}${C.ours ? ', and the «G»' : ''}.${C.ours ? ` For the «G»: ${C.ours.names.join(', ')}.` : C.why ? ` The «G» sends nobody: ${C.why}.` : ''}`, x + 10, w - 20, DIM, 4, 'tourney'));
+    B.push(h.tb(g, `${C.field.map(f => f.near ? `${f.name} (called to fill, levels ${Math.min(...f.four.map(z => z.lv))} to ${Math.max(...f.four.map(z => z.lv))})` : f.name).join(', ')}${C.ours ? ', and the «G»' : ''}.${C.ours ? ` For the «G»: ${C.ours.names.join(', ')}.` : C.why ? ` The «G» sends nobody: ${C.why}.` : ''}`, x + 10, w - 20, DIM, 4, 'tourney'));
     if (C.order && C.order.length) B.push({h: 74, draw: by => g.drawImage(bracketArt(w - 20, 70, C.order, C.rounds), x + 10, by)});      /* the bracket drawn (iq-m5-403) */
     for (const r of C.rounds) B.push(h.tb(g, `${ROUND_WORD[r.round].charAt(0).toUpperCase() + ROUND_WORD[r.round].slice(1)}: ${r.a} against ${r.b}; ${r.winner} won.`, x + 10, w - 20, r.us ? (r.won ? GREEN : AMBER) : FAINT, 2, 'tourney'));
     if (C.done && C.champName) B.push(h.tb(g, C.champ === 'us' ? 'The «G» are champions!' : `Champions: ${C.champName}.`, x + 10, w - 20, C.champ === 'us' ? GOLD : CREAM, 4, 'tourney')); }
