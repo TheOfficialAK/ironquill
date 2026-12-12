@@ -100,7 +100,7 @@ import { cultDay } from './sim/cult.js';
 import { nameRivals } from './sim/names.js';
 import { awayNames, companyPlace, fixCompany, placePt, nextStop, setNext } from './sim/company.js';
 import { TOP_FADE, TOP_GAP, topFade } from './view/topfade.js';      // the fade at the top of the screen (iq-m5-136)
-import { squadsHour, squadPt } from './sim/squads.js';
+import { squadsHour, squadPt, renameSquad, cleanSquadName } from './sim/squads.js';
 import { fixRelics, seedRivalRelics } from './sim/relics.js';
 import { happenNow, happenTitle, happenKey, PIECES } from './sim/happen.js';
 import { JOIN, canJoin, joinHappen, joined, line as jline } from './sim/townjoin.js';      // joining a town's happening (iq-m5-403)
@@ -1267,6 +1267,14 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
     const inp = document.createElement('input'); inp.id = 'iq-name'; inp.type = 'text'; inp.maxLength = 24; inp.value = guild.name || DEFAULT_NAME; inp.setAttribute('aria-label', 'Guild name'); inp.enterKeyHint = 'done';
     Object.assign(inp.style, {position: 'fixed', left: '50%', top: '30%', transform: 'translateX(-50%)', width: '70vw', maxWidth: '320px', font: '18px Jersey, monospace', padding: '10px 12px', background: '#1b1826', color: '#f2c55e', border: '2px solid #f2c55e', borderRadius: '4px', zIndex: 50, outline: 'none'});
     const done = () => { const v = inp.value.replace(/[^A-Za-z0-9 '&-]/g, '').replace(/\s+/g, ' ').trim(); inp.remove(); if (v && v !== guild.name){ renameGuild(guild, v); hud.note = {text: `The guild is now ${v}.`, t: 0}; saveGuild(); save(); } };
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') inp.blur(); }); inp.addEventListener('blur', done);
+    document.body.appendChild(inp); inp.focus(); inp.select(); };
+  // renaming a squad (iq-m5-404): the same field; a name given stays, an empty one goes back to the captain's
+  hud.onSquadRename = id => { if (document.getElementById('iq-name')) return; const q0 = ((guild.squads && guild.squads.list) || []).find(z => z.id === id); if (!q0) return;
+    const inp = document.createElement('input'); inp.id = 'iq-name'; inp.type = 'text'; inp.maxLength = 24; inp.value = q0.name || ''; inp.placeholder = 'Empty: named for its captain'; inp.setAttribute('aria-label', 'Squad name'); inp.enterKeyHint = 'done';
+    Object.assign(inp.style, {position: 'fixed', left: '50%', top: '30%', transform: 'translateX(-50%)', width: '70vw', maxWidth: '320px', font: '18px Jersey, monospace', padding: '10px 12px', background: '#1b1826', color: '#f2c55e', border: '2px solid #f2c55e', borderRadius: '4px', zIndex: 50, outline: 'none'});
+    const done = () => { const v = inp.value, was = q0.name; inp.remove(); if (cleanSquadName(v) === was) return; const r = renameSquad(guild, id, v);
+      if (r.why){ hud.note = {text: r.why, t: 0}; return; } if (r.name !== was) hud.note = {text: `The squad is now ${r.name}.`, t: 0}; save(); };
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') inp.blur(); }); inp.addEventListener('blur', done);
     document.body.appendChild(inp); inp.focus(); inp.select(); };
   window.__iq = {get view(){ return view; }, get guild(){ return guild; }, get saver(){ return SV; }, get dev(){ return dev; }, get raidCam(){ return raidCam; }, get realmMap(){ return realm; }, get run(){ return run; }, step: n => { for (let i = 0; i < n; i++){ if (!run || run.result) break; step(run); view.ingest(run); hud.ingest(run); } if (run && run.result) settleRun(); },
