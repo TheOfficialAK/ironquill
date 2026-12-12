@@ -10,6 +10,7 @@
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { titled } from './sheets.js';
+import { chip } from './header.js';
 
 export const CHRON = {keep: 200};
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', TALK = '#8f88ad';
@@ -67,7 +68,16 @@ export function chronSheet(h, g, x, y, w, ht, run){
   if (m.pg[key] == null) m.pg[key] = 1e9;      // pages open on the newest
   panel(g, x, y, w, ht, 'CHRONICLE');
   h.tabs(g, x + 10, y + 8, w - 20, CHRON_TABS, tab, k => { m.tab = k; m.pg['chron:' + k] = 1e9; });
+  /* THE PARTY under the tabs (iq-m5-405): each hero's name opens their page, and BACK comes here again. On the names
+     in the lines themselves a tap would grow every line to a thumb's height and spread the chronicle thin, so the names
+     stand here once, a thumb's tap each */
   let ly = y + 30;
+  { const G = h.guild || {}, P = (run.heroes || []).filter(q => q && q.ally == null && (G.heroes || {})[q.name]);
+    if (P.length){ const TH = h.thumb(0), rows = [[]]; let cx = 0;
+      for (const q of P){ const cw = textWidth(q.name) + 12; if (cx && cx + cw > w - 20){ rows.push([]); cx = 0; } rows[rows.length - 1].push([q, cx]); cx += cw + 6; }
+      rows.forEach((r, ri) => { for (const [q, ox] of r){ chip(h, g, x + 10 + ox, ly + ri*TH + Math.round((TH - 14)/2) - 4, q.name, () => h.open({k: 'hero', id: q.id, prev: m}), q.dead || q.downed ? '#ff9a8a' : CREAM);
+        const z = h.hits[h.hits.length - 1]; z.tip = 'chronName'; if (z.h < TH){ z.y -= (TH - z.h)/2; z.h = TH; } } });
+      ly += rows.length*TH - 2; } }
   const rows = chronRows(run, tab), floors = rows.some(r => r.f != null), B = [], seen = [];
   const KW = 12, tx = x + 10 + KW, tw = w - 20 - KW;
   let fl = null;
