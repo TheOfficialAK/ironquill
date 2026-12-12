@@ -67,13 +67,18 @@ export function lapLayer(d){
     const X0 = -m.e/sx - 40, X1 = (g.canvas.width - m.e)/sx + 40, Y0 = -m.f/sy - 40, Y1 = (g.canvas.height - m.f)/sy + 40;
     if (LAP.bank) drawBanks(g, now, S, bankLine(d), X0 + 32, X1 - 32, Y0 + 32, Y1 - 32);      // (iq-m5-209) the soft banks
     if (stillWater()) now = 0;
+    // (iq-m5-405: the foam's dashes gathered by their strength into a path each and filled once: two calls a dash was some
+    //  1,700 calls a frame along Reedmarsh's waterside)
+    const FP = typeof Path2D !== 'undefined' ? new Map() : null, fp = a => { let p = FP.get(a); if (!p) FP.set(a, p = new Path2D()); return p; };
     for (const [c, r, side, h, kind] of E){
       const [x0, y0] = S(c, r); if (x0 < X0 - 32 || x0 > X1 + 32 || y0 < Y0 - 24 || y0 > Y1) continue;
       const k0 = hsh(c, r + side*7), pt = side === 0 ? t => S(c, r + t) : side === 1 ? t => S(c + t, r) : side === 2 ? t => S(c + 1, r + t) : t => S(c + t, r + 1);
       const breathe = Math.sin(now*1.7 + k0*6.3)*LAP.breathe, dy = h + (side < 2 ? 1 : 0) + Math.max(0, breathe);
       for (let j = 0; j < LAP.per; j++){ const t = frac(now*LAP.speed*(kind === 1 ? 1.2 : 1) + j/LAP.per + k0), a = LAP.alpha*Math.sin(Math.PI*t)*(side < 2 ? 1 : .7);
-        if (a < .06) continue; const [x, y] = pt(t); g.fillStyle = FOAM + a.toFixed(2) + ')';
-        g.fillRect(Math.round(x) - 1, Math.round(y + dy), 3, 1); if (side === 0 || side === 2) g.fillRect(Math.round(x) - 3, Math.round(y + dy) + 1, 2, 1); else g.fillRect(Math.round(x) + 2, Math.round(y + dy) + 1, 2, 1); } }
+        if (a < .06) continue; const [x, y] = pt(t), X = Math.round(x), Y = Math.round(y + dy);
+        if (FP){ const p = fp(a.toFixed(2)); p.rect(X - 1, Y, 3, 1); if (side === 0 || side === 2) p.rect(X - 3, Y + 1, 2, 1); else p.rect(X + 2, Y + 1, 2, 1); continue; }
+        g.fillStyle = FOAM + a.toFixed(2) + ')'; g.fillRect(X - 1, Y, 3, 1); if (side === 0 || side === 2) g.fillRect(X - 3, Y + 1, 2, 1); else g.fillRect(X + 2, Y + 1, 2, 1); } }
+    if (FP) for (const [a, p] of FP){ g.fillStyle = FOAM + a + ')'; g.fill(p); }
     // the mooring lines: from the bow down towards the water and up to what holds it, and their shadow on the water
     const M = d.waterside.moor || [], MB = lineBoats(d);
     for (let mi = 0; mi < M.length; mi++){ const [A, B] = M[mi]; const [ax, ay] = S(A[0], A[1]); if (ax < X0 || ax > X1 || ay < Y0 || ay > Y1) continue;

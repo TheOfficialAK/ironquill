@@ -199,7 +199,7 @@ function lightOf(run, dim){ const m = run && run.ambient ? String(run.ambient).m
    nothing is laid over it here. SETTLE kept for older tools that read it */
 export const SETTLE = {rate: .5, max: .78, thaw: .06, lies: 0};
 export function drawWetGround(g, run, W0, cells, open, S, now, openSnow){
-  const M = asMix(W0), wet = M.wet || 0; if (!(wet > .03) || M.precip === 2) return;      // (snow falls on snow: no puddles; the snow that lies is the ground's own, view/snowlie.js)
+  const M = asMix(W0), wet = Math.round((M.wet || 0)*32)/32; if (!(wet > .03) || M.precip === 2) return;      // (iq-m5-405: the wetness in 32nds, so a puddle's size holds still from frame to frame as the ground wets and dries, and the still frame keeps the picture)      // (snow falls on snow: no puddles; the snow that lies is the ground's own, view/snowlie.js)
   if (SKY_BATCH.on && typeof Path2D !== 'undefined') return wetBatched(g, M, wet, cells, open, now);
   for (const [c, r, x, y] of cells){ const h0 = hash(c, r, 11); if (h0 > .16) continue; const a = Math.max(0, Math.min(1, (wet - .12 - h0/.16*.55)/.22)); if (a <= 0 || !open(c, r)) continue;
     const s = .5 + .5*a, rx = (6 + hash(r, c, 12)*5)*s, ry = rx*.42, px = x + (hash(c, r, 13) - .5)*8, py = y + 8 + (hash(r, c, 14) - .5)*3;
