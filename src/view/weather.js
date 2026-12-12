@@ -214,6 +214,19 @@ export const skyState = () => sky;      // (the policing: tools/police/weather94
 /* the sky over the open ground, drawn over the lit scene: cloud shadows (by day, where the cloud is broken), the overcast,
    fog banks and morning mist, what falls, lightning. W0: the eased picture (view/wxmix.js; a plain {k, sev} is eased
    here too); open(c, r): open ground the drops may land on; indoor(px, py): a screen point over a building's inside */
+/* the frame's drops in one picture (drawSky): pixels written into a buffer one over the other as the canvas would lay them
+   (source over), the buffer put out and drawn at once; only the pixels written are cleared after */
+export const RAIN_ONE = globalThis.__IQ_RAINONE = {on: true, frames: 0, px: 0};
+let RBUF = null;
+function rainBuf(W, H){ W = Math.round(W); H = Math.round(H); if (!RBUF || RBUF.W !== W || RBUF.H !== H){ const c = document.createElement('canvas'); c.width = W; c.height = H; const img = new ImageData(W, H); RBUF = {W, H, c, q: c.getContext('2d'), img, d: img.data, used: [], box: null, last: null}; } RBUF.box = null; return RBUF; }
+function rbPut(R, x, y, r, gg, b, a){ if (!(a > 0) || x < 0 || y < 0 || x >= R.W || y >= R.H) return; const i = (y*R.W + x)*4, d = R.d, da = d[i + 3]/255;
+  if (!da){ R.used.push(i); d[i] = r; d[i + 1] = gg; d[i + 2] = b; d[i + 3] = Math.round(Math.min(1, a)*255); }
+  else { const oa = a + da*(1 - a), k = da*(1 - a); d[i] = Math.round((r*a + d[i]*k)/oa); d[i + 1] = Math.round((gg*a + d[i + 1]*k)/oa); d[i + 2] = Math.round((b*a + d[i + 2]*k)/oa); d[i + 3] = Math.round(oa*255); }
+  const B = R.box; if (!B) R.box = [x, y, x, y]; else { if (x < B[0]) B[0] = x; if (y < B[1]) B[1] = y; if (x > B[2]) B[2] = x; if (y > B[3]) B[3] = y; } }
+function rbDraw(R, g){ const B = R.box, P = R.last, U = B && P ? [Math.min(B[0], P[0]), Math.min(B[1], P[1]), Math.max(B[2], P[2]), Math.max(B[3], P[3])] : B || P;
+  if (U) R.q.putImageData(R.img, 0, 0, U[0], U[1], U[2] - U[0] + 1, U[3] - U[1] + 1);      // (last frame's pixels, cleared below, wiped from the canvas too)
+  if (B){ g.drawImage(R.c, B[0], B[1], B[2] - B[0] + 1, B[3] - B[1] + 1, B[0], B[1], B[2] - B[0] + 1, B[3] - B[1] + 1); RAIN_ONE.frames++; RAIN_ONE.px += R.used.length; }
+  const d = R.d; for (const i of R.used){ d[i] = d[i + 1] = d[i + 2] = d[i + 3] = 0; } R.used.length = 0; R.last = B; }
 export function drawSky(g, run, W0, cells, open, S, now, W, H, indoor){
   if (!W0 || !cells.length) return; if (!sky) sky = {drops: [], st: {}, t: now};
   const M = easeMix(sky.st, asMix(W0), now), dt = Math.min(.1, Math.max(0, now - sky.t)); sky.t = now;
@@ -234,19 +247,24 @@ export function drawSky(g, run, W0, cells, open, S, now, W, H, indoor){
     return Object.assign(d || {}, {c: c + Math.random(), r: r + Math.random(), h: 30 + Math.random()*100, fl, sp: 0, ph: Math.random()*6.3, near: Math.random() < .25,
       v: fl ? 20 + Math.random()*16 + 10*wind : kind === 1 ? 120 + Math.random()*30 : 150 + 110*P + Math.random()*30, vx: fl ? 5 + 18*wind : 15 + 70*wind}); };
   while (D.length < want) D.push(fresh(null));
+  // every drop, splash and flake of the frame put into one picture and drawn at once (iq-m5-405: a downpour was a
+  // thousand and more drawing calls a frame, a pixel each, on a phone): the same pixels, laid one over the other in turn
+  const RB = RAIN_ONE.on && D.length > 40 && g.globalAlpha === 1 && g.globalCompositeOperation === 'source-over' && typeof document !== 'undefined' ? rainBuf(W, H) : null;
+  const put = RB ? (x, y, r, gg, b, a) => rbPut(RB, x, y, r, gg, b, a) : (x, y, r, gg, b, a) => { g.fillStyle = `rgba(${r},${gg},${b},${a})`; g.fillRect(x, y, 1, 1); };
   const rainA = ((.42 + .3*P)*(.35 + .65*light)).toFixed(3), flakeA = (.9*(.45 + .55*light)).toFixed(3), len = 2 + Math.round(5*P);
   for (let i = D.length - 1; i >= 0; i--){ const d = D[i];
-    if (d.sp > 0){ d.sp -= dt; const [x, y] = S(d.c, d.r), q = 1 - d.sp/.16, X1 = Math.round(x) - 1 - Math.round(q), X2 = Math.round(x) + 1 + Math.round(q), Y = Math.round(y) - 1; g.fillStyle = `rgba(196,214,240,${(.55*(1 - q)*(.4 + .6*light)).toFixed(3)})`;
-      if (!indoor || !indoor(X1 + .5, Y + .5)) g.fillRect(X1, Y, 1, 1); if (!indoor || !indoor(X2 + .5, Y + .5)) g.fillRect(X2, Y, 1, 1);      // (a splash at a doorway kept out of the room)
+    if (d.sp > 0){ d.sp -= dt; const [x, y] = S(d.c, d.r), q = 1 - d.sp/.16, X1 = Math.round(x) - 1 - Math.round(q), X2 = Math.round(x) + 1 + Math.round(q), Y = Math.round(y) - 1, sa = +(.55*(1 - q)*(.4 + .6*light)).toFixed(3);
+      if (!indoor || !indoor(X1 + .5, Y + .5)) put(X1, Y, 196, 214, 240, sa); if (!indoor || !indoor(X2 + .5, Y + .5)) put(X2, Y, 196, 214, 240, sa);      // (a splash at a doorway kept out of the room)
       if (d.sp <= 0){ if (D.length > want || !ground.length) D.splice(i, 1); else fresh(d); } continue; }
     d.h -= d.v*dt; if (d.h <= 0){ if (d.fl || kind === 2){ if (D.length > want || !ground.length) D.splice(i, 1); else fresh(d); } else d.sp = .16; continue; }
     const [lx, ly] = S(d.c, d.r), [x, y] = dropAt(d, lx, ly, now, 0);
     if (x < -8 || x > W + 8 || y < -12 || y > H + 4) continue;
     if (d.fl){ const px = Math.round(x), py = Math.round(y); if (indoor && (indoor(px + .5, py + .5) || d.near && (indoor(px + 1.5, py + .5) || indoor(px + .5, py + 1.5)))) continue; const a = Math.min(1, d.h/8);      // (a flake settles: gone as it touches the ground; a near one is three pixels, each kept outside)
-      g.fillStyle = `rgba(238,242,250,${(flakeA*a).toFixed(3)})`; g.fillRect(px, py, d.near ? 2 : 1, 1); if (d.near) g.fillRect(px, py + 1, 1, 1); continue; }
+      const fa = +(flakeA*a).toFixed(3); put(px, py, 238, 242, 250, fa); if (d.near){ put(px + 1, py, 238, 242, 250, fa); put(px, py + 1, 238, 242, 250, fa); } continue; }
     // a drop's streak trails up-wind of where it is going: its tail higher and back against the wind (never drawn indoors)
-    g.fillStyle = `rgba(180,200,236,${rainA})`; const L = kind === 1 ? 2 : len, sl = d.vx/d.v;
-    for (let j = 0; j < L; j++){ const px = Math.round(x - j*sl), py = Math.round(y - j); if (indoor && indoor(px + .5, py + .5)) continue; g.fillRect(px, py, 1, 1); } }      // (dropAt(d, lx, ly, now, j))
+    const L = kind === 1 ? 2 : len, sl = d.vx/d.v;
+    for (let j = 0; j < L; j++){ const px = Math.round(x - j*sl), py = Math.round(y - j); if (indoor && indoor(px + .5, py + .5)) continue; put(px, py, 180, 200, 236, +rainA); } }      // (dropAt(d, lx, ly, now, j))
+  if (RB) rbDraw(RB, g);
   if (D.length > want + 400) D.length = want + 400;      // (a view shrunk at once: the spare drops let go)
   // a storm: now and then the sky lights up, softly and from above
   drawFlash(g, W, H, flashAt(now, M.storm || 0)*(.65 + .35*light));      // (softer still at night, over a dark scene)
@@ -269,3 +287,12 @@ export function ashAir(g, cells, open, S, now, W, H, indoor){
     const a = Math.min(1, f.h/14)*.75, spin = Math.sin(now*4 + f.ph) > 0;
     g.fillStyle = f.k < .7 ? `rgba(176,172,166,${a.toFixed(2)})` : `rgba(70,66,64,${a.toFixed(2)})`; g.fillRect(px, py, spin ? 2 : 1, 1); }
 }
+
+/* (tools/townframe.cjs: the frame's drops laid in one picture against each pixel drawn in turn, on the same scattered pixels) */
+globalThis.__IQ_RAINCMP = () => { if (typeof document === 'undefined') return {n: -1, bad: 0}; const W = 96, H = 64, mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; const q = c.getContext('2d'); q.fillStyle = '#3a4a2e'; q.fillRect(0, 0, W, H); return [c, q]; };
+  const [c1, q1] = mk(), [c2, q2] = mk(), C = [[196, 214, 240], [238, 242, 250], [180, 200, 236]]; let seed = 7; const rnd = () => (seed = (seed*16807) % 2147483647)/2147483647, P = [];
+  for (let i = 0; i < 1500; i++){ const k = C[i % 3]; P.push([Math.floor(rnd()*(W + 4)) - 2, Math.floor(rnd()*(H + 4)) - 2, k, +(rnd()*.9 + .05).toFixed(3)]); }
+  for (const [x, y, k, a] of P){ q1.fillStyle = `rgba(${k[0]},${k[1]},${k[2]},${a})`; q1.fillRect(x, y, 1, 1); }
+  const keep = RBUF; RBUF = null; const R = rainBuf(W, H); for (const [x, y, k, a] of P) rbPut(R, x, y, k[0], k[1], k[2], a); rbDraw(R, q2); RBUF = keep;
+  const A = q1.getImageData(0, 0, W, H).data, B = q2.getImageData(0, 0, W, H).data; let bad = 0, worst = 0; for (let i = 0; i < A.length; i += 4){ let m = 0; for (let j = 0; j < 3; j++) m = Math.max(m, Math.abs(A[i + j] - B[i + j])); worst = Math.max(worst, m); if (m > 3) bad++; }
+  return {n: P.length, bad, worst}; };

@@ -22,6 +22,7 @@ const SLOW = +(process.env.SLOW || 4), SECS = +(process.env.SECS || 4), SETTLE =
   const p = await c.newPage();
   await p.goto(`http://localhost:${PORT}/?dev=1`); await p.waitForTimeout(1500); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(2500);
   await p.evaluate(() => { const q = window.__iq; q.setSpeed(1); q.hud.modal = null; });
+  if (process.env.OFF) await p.evaluate(() => { for (const k of ['__IQ_LEGWHOLE', '__IQ_SHADOWONE', '__IQ_PAINTWORKER', '__IQ_SHADOWLAYER', '__IQ_RAINONE']) if (globalThis[k]) globalThis[k].on = false; });      // (OFF=1: the three speed-ups of iq-m5-405 turned off, to set the two side by side)
   const cdp = await c.newCDPSession(p);
   const frames = (secs = SECS) => p.evaluate(secs => new Promise(res => { const fr = [], dc = [], D = globalThis.__TF; let last = performance.now(), c0 = D.calls; const t0 = last;
       const tick = () => { const t = performance.now(); fr.push(t - last); dc.push(D.calls - c0); c0 = D.calls; last = t; if (t - t0 < secs*1000) requestAnimationFrame(tick); else { fr.shift(); dc.shift(); fr.sort((a, b) => a - b); dc.sort((a, b) => a - b); res({calls: dc[dc.length >> 1], n: fr.length, p50: +fr[fr.length >> 1].toFixed(1), p95: +fr[Math.floor(fr.length*.95)].toFixed(1)}); } }; requestAnimationFrame(tick); }), secs);
@@ -30,8 +31,8 @@ const SLOW = +(process.env.SLOW || 4), SECS = +(process.env.SECS || 4), SETTLE =
     await p.waitForFunction(() => { const q = window.__iq; return q.hud.arriving == null && q.town && q.town.ready; }, null, {timeout: 180000});
     await p.evaluate(() => { const q = window.__iq; q.town.stage.follow = false; q.town.followId = null; q.town.cam = q.town.L.square.slice(); });
     // settled: no model painted for three seconds running (at most SETTLE seconds)
-    const st = await p.evaluate(secs => new Promise(res => { const P = globalThis.__IQ_PAINTED, t0 = performance.now(); let n = P.n, at = t0;
-      const tick = () => { const t = performance.now(); if (P.n !== n){ n = P.n; at = t; } if (t - at > 3000 || t - t0 > secs*1000) res({ok: t - at > 3000, s: Math.round((t - t0)/1000)}); else setTimeout(tick, 250); }; tick(); }), SETTLE);
+    const st = await p.evaluate(secs => new Promise(res => { const P = globalThis.__IQ_PAINTED, W = globalThis.__IQ_PAINTWORKER || {}, t0 = performance.now(); let n = P.n, at = t0;      /* (and no house still out in the worker, iq-m5-405) */
+      const tick = () => { const t = performance.now(); if (P.n !== n || (W.sent || 0) > (W.back || 0) + (W.failed || 0) && !W.broken){ n = P.n; at = t; } if (t - at > 3000 || t - t0 > secs*1000) res({ok: t - at > 3000, s: Math.round((t - t0)/1000)}); else setTimeout(tick, 250); }; tick(); }), SETTLE);
     // the drawing calls first, at full speed (after the slowed frames the figures' legs held back were painted at once)
     await p.evaluate(() => { globalThis.__TF.by = {}; });
     const C1 = await frames(2); const by = await p.evaluate(() => { const B = globalThis.__TF.by; globalThis.__TF.by = null; return Object.entries(B).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => k + ' ' + n).join(', '); });
@@ -56,6 +57,22 @@ const SLOW = +(process.env.SLOW || 4), SECS = +(process.env.SECS || 4), SETTLE =
     if (cvs > MAX_CV){ bad++; console.log(`   too many canvases made while settled: ${cvs} a second`); }
     if (C1.calls > MAX_CALLS){ bad++; console.log(`   too many drawing calls a frame: ${C1.calls}`); }
     if (box.left || box.s > MAX_BOX){ bad++; console.log(`   houses left as plain boxes after a pan: ${box.left} after ${box.s}s`); }
+    // legs painted whole (iq-m5-405): the same pixels as painted a row a draw, for every look kept
+    const LC = await p.evaluate(() => globalThis.__IQ_LEGCMP ? globalThis.__IQ_LEGCMP() : {n: -1, bad: 0});
+    console.log(`${''.padEnd(10)} legs painted whole: ${LC.n} strides compared with a row a draw, ${LC.bad} pixels differ`);
+    if (LC.n < 0 || LC.bad){ bad++; console.log(`   legs painted whole differ from a row a draw (${LC.bad} pixels), or the comparison is missing`); }
+    // houses painted in the worker (iq-m5-405): it paints them and none fails back to the main thread; figures' two shadows drawn as one
+    const PW = await p.evaluate(() => { const W = globalThis.__IQ_PAINTWORKER || {}; return {sent: W.sent, back: W.back, failed: W.failed, here: W.here, broken: !!W.broken}; });
+    console.log(`${''.padEnd(10)} houses painted in the worker: ${PW.sent} sent, ${PW.back} back, ${PW.failed} failed, ${PW.here} painted on the main thread${PW.broken ? ' (the worker given up)' : ''}`);
+    if (PW.broken || PW.failed){ bad++; console.log(`   the house painting worker failed (${PW.failed}) or was given up`); }
+    // a frame's rain laid in one picture (iq-m5-405): the same pixels as each drawn in turn; and how many frames it drew rain here
+    const RC = await p.evaluate(() => { const r = globalThis.__IQ_RAINCMP ? globalThis.__IQ_RAINCMP() : {n: -1, bad: 0}, R = globalThis.__IQ_RAINONE || {}; return Object.assign(r, {frames: R.frames || 0}); });
+    console.log(`${''.padEnd(10)} rain in one picture: ${RC.n} pixels laid over each other, ${RC.bad} differ from each drawn in turn (most ${RC.worst}); ${RC.frames} frames of rain so far`);
+    if (RC.n < 0 || RC.bad){ bad++; console.log('   rain laid in one picture differs from each pixel drawn in turn, or the comparison is missing'); }
+    // the buildings' shadows kept as one picture (iq-m5-405): the same pixels as each drawn in turn, and made again seldom while the view rests
+    const SL = await p.evaluate(() => new Promise(res => { const L = globalThis.__IQ_SHADOWLAYER || {made: -1}, m0 = L.made; L.why = {}; setTimeout(() => { globalThis.__IQ_SHLWANT = 1; setTimeout(() => res({made: L.made - m0, on: !!L.on, why: JSON.stringify(L.why || {}), cam: JSON.stringify(L.cam || null), cmp: globalThis.__IQ_SHLRES || null}), 300); }, 2000); }));
+    console.log(`${''.padEnd(10)} buildings' shadows kept as one picture: made ${SL.made} times in 2s at rest; ${SL.cmp ? `${SL.cmp.n} buildings, ${SL.cmp.lit} shadow pixels, ${SL.cmp.bad} differ from each drawn in turn` : 'no comparison'}; why: ${SL.why}`);
+    if (SL.on && (!SL.cmp || SL.cmp.bad > SL.cmp.lit/200 || SL.made > 20)){ bad++; console.log('   the buildings\' kept shadow picture differs from each drawn in turn, is missing, or is made again too often'); }
   }
   // TOWN VIEW: CLOSE (a phone's SETTINGS, iq-m5-404): the busiest town again with it on; it must rest at 1x or nearer
   if (CLOSE){ await p.evaluate(() => { const q = window.__iq; q.guild.settings = Object.assign({}, q.guild.settings || {}, {tclose: 1}); q.hud.modal = null; });
