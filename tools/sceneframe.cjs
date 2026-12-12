@@ -34,7 +34,7 @@ const HOOK = () => { const D = globalThis.__DF = {calls: 0, cv: 0, prof: null, c
   const P = CanvasRenderingContext2D.prototype;
   for (const k of ['drawImage', 'fillRect', 'fill', 'stroke', 'fillText', 'putImageData', 'clearRect', 'strokeRect']){ const f = P[k]; if (typeof f !== 'function') continue;
     P[k] = function(...a){ D.calls++; if (D.part) D.parts[D.part] = (D.parts[D.part] || 0) + 1;
-      if (D.prof && ++D.k % D.every === 0){ const L = who(3); const key = L[0] || '?', key2 = L.slice(0, 2).join(' < '), kl = who(1, true)[0] || '?'; D.prof.l[kl] = (D.prof.l[kl] || 0) + D.every; D.prof.a[key] = (D.prof.a[key] || 0) + D.every; D.prof.b[key2] = (D.prof.b[key2] || 0) + D.every; D.prof.k[k] = (D.prof.k[k] || 0) + D.every; }
+      if (D.prof && ++D.k % D.every === 0){ const L = who(3); const key = L[0] || '?', key2 = L.slice(0, 2).join(' < '), kl = who(2, true)[0] || '?'; D.prof.l[kl] = (D.prof.l[kl] || 0) + D.every; D.prof.a[key] = (D.prof.a[key] || 0) + D.every; D.prof.b[key2] = (D.prof.b[key2] || 0) + D.every; D.prof.k[k] = (D.prof.k[k] || 0) + D.every; }
       return f.apply(this, a); }; } };
 /* each scene's set-up, run in the page (q is window.__iq, wait(ms) waits): it returns a line about what was set up, or null */
 const SETUP = {
