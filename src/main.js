@@ -46,6 +46,7 @@ import { bossScene } from './view/bossreplay.js';      // a boss fight watched a
 import { watchable } from './sim/beyond.js';      // which happenings beyond the dungeon are offered to watch (iq-m5-289: never a squad's contract)      // what happened beyond the dungeon, staged to watch (iq-m5-067)
 import { WorldView, giantOf } from './view/world.js';
 import { Hud, coWhere } from './view/hud.js';
+import { keepChron } from './view/chronsheet.js';      // the chronicle keeps 200 lines, each with its floor (iq-m5-405)
 import { SV, initSaver, touched, keepAwake, applySettings, saverTick, saverShift, saverUi, drawSaver, settingsOf, isPhone } from './view/saver.js';      // the screen kept awake, and the screensaver (iq-m5-203)
 import { meterStart, meterEnd, METER_ROW } from './view/framemeter.js';      // the frame meter (iq-m5-401)
 import { lowRes } from './view/quality.js';      /* (the battery saver draws at 2x on a 3x screen, iq-m5-287) */
@@ -357,7 +358,7 @@ function startRun(){
   if (epicDeepNow()) return startEpicDeep();
   const T = trip(), site = siteById(T.site), opts = contractOpts(guild, site), gs = startOf(guild, site, T.party);
   const meet = meetAt(guild, site.id, opts.ent); if (meet) opts.rival = meet;
-  run = newRun(Object.assign({seed: T.seed, heard, know, growth, guild: gs}, opts));
+  run = keepChron(newRun(Object.assign({seed: T.seed, heard, know, growth, guild: gs}, opts)));
   run.site = site.id; run.ropts = opts; run.guildStart = gs; run.knowAtStart = Object.assign({}, know); run.growthAtStart = Object.assign({}, growth);
   view.cam = null; hud.toast = null; hud.showResult = null; hud.arrived = {name: site.name, t: 0};
   save();
@@ -365,7 +366,7 @@ function startRun(){
 /* a stretch of an epic's grand dungeon (sim/epic.js epicDeepOpts): a contract like any other, saved as its seed and ticks */
 function startEpicDeep(){
   const T = trip(), opts = epicDeepOpts(guild); if (!opts) return; const gs = startOf(guild, null, T.party);
-  run = newRun(Object.assign({seed: T.seed, heard, know, growth, guild: gs}, opts));
+  run = keepChron(newRun(Object.assign({seed: T.seed, heard, know, growth, guild: gs}, opts)));
   run.site = null; run.epic = opts.epic; run.ropts = opts; run.guildStart = gs; run.knowAtStart = Object.assign({}, know); run.growthAtStart = Object.assign({}, growth);
   view.cam = null; hud.toast = null; hud.showResult = null; hud.arrived = {name: opts.name, t: 0}; hud.watchScene = false; if (epicWatched) hud.modal = null;
   save();
@@ -600,7 +601,7 @@ function save(){ if (paused || swapping) return; saveGuild(); try { localStorage
 function load(){ try { return JSON.parse(localStorage.getItem(SAVE) || 'null'); } catch (e) { return null; } }
 /* replay a save's contract from its seed up to where it was */
 function replayStart(s){
-  run = newRun(Object.assign({seed: s.seed, heard, know: s.know || know, growth: s.growth || growth, guild: s.guildStart}, s.ropts));
+  run = keepChron(newRun(Object.assign({seed: s.seed, heard, know: s.know || know, growth: s.growth || growth, guild: s.guildStart}, s.ropts)));
   run.site = s.site; run.ropts = s.ropts; run.guildStart = s.guildStart || null; run.knowAtStart = s.know || Object.assign({}, know); run.growthAtStart = s.growth || Object.assign({}, growth);
   speed = s.speed ?? 1; view.cam = null; hud.toast = null; }
 /* (iq-m5-131) a contract this build cannot replay (a save from an older build whose options it no longer reads) ends
@@ -608,7 +609,7 @@ function replayStart(s){
 function replay(s){
   run = null;
   if (s.seed == null || !s.ropts) return;
-  const R = resumeRun(s, {heard, know, growth}, newRun, step); run = R.run;
+  const R = resumeRun(s, {heard, know, growth}, o => keepChron(newRun(o)), step); run = R.run;
   if (R.problem){ loadNote = R.problem; hud.note = {text: 'The game was updated: the contract begins again at the dungeon\'s door.', t: 0}; }
   if (run) speed = s.speed ?? 1; view.cam = null; hud.toast = null;
 }
@@ -1344,7 +1345,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
       town.stage.tests.push(q); pendingWatch = {key: happenKey(q), place: town.place, n: 0}; hud.happenWatch = happenKey(q); return happenKey(q); },
     // test harness: put the party straight into a contract of your choosing (uiaudit, screenshots)
     testRun: o => { const T = trip() || {}; const site = siteById(o.site || 'palewatch'); const opts = Object.assign(contractOpts(guild, site), o); const gs = startOf(guild, site, T.party && T.party.length ? T.party : Object.keys(guild.heroes).slice(0, 4));
-      run = newRun(Object.assign({seed: o.seed || 99, heard, know, growth, guild: gs}, opts)); run.ropts = opts; run.site = site.id; run.guildStart = gs;
+      run = keepChron(newRun(Object.assign({seed: o.seed || 99, heard, know, growth, guild: gs}, opts))); run.ropts = opts; run.site = site.id; run.guildStart = gs;
       guild.realm.trip = Object.assign(T, {phase: 'delve', seed: run.seed, site: site.id, party: gs.party.map(p => p.name)}); hud.modal = null; return run; }, setSpeed: v => speed = v, get safeTop(){ return safeTop; }, get campMap(){ return campMap; }, get bivouac(){ return bivouac; }, campWatch: () => campWatch(guild), strikeCamp: () => { if (!bivouac.run) return false; bivouac.forceStrike = true; return true; }, packCamp: () => { if (!campMap) return false; guild.realm.camp = null; return true; }, testCamp: o => { if (!o){ CN_TEST.rec = null; return null; } const r = testRecord(guild, o); bivouac.key = null; bivView.cam = null; hud.open({k: 'bivouac'}); return r; }, season: k => { SEASON.now = k || null; towns.clear(); return SEASON.now; }, cloud, hud,
     // test harness (the UI audit, tools/startshots.cjs): the start page now, with this backdrop, these steps done and this account state; null closes it
     startTest: o => { if (!o){ START.on = false; START.test = false; START.bare = false; START.sc = null; START.pend = null; return null; }
