@@ -213,7 +213,7 @@ export function stillEnd(V, R, g){
     const DBG = STILL.debug ? (STILL.dbg = []) : null;
     for (const o of ops){ const L = old.get(o.h); if (L && L.length) L.pop(); else { dirty(o.bb); if (DBG) DBG.push(o); } }
     for (const L of old.values()) for (const o of L) dirty(o.bb);
-    STILL.nd = nd/(tw*th); if (nd > STILL.maxDirty*tw*th) full = true; if (DBG) (STILL.dbgs || (STILL.dbgs = [])).push({nd: STILL.nd, ops: DBG}); }
+    STILL.nd = nd/(tw*th); if (nd > STILL.maxDirty*tw*th) full = true; if (DBG) (STILL.dbgs || (STILL.dbgs = [])).push({nd: STILL.nd, ops: DBG, prev: K.ops}); }
   if (STILL.debug) (STILL.why || (STILL.why = [])).push(first ? (sized ? 'size' : opsIn ? 'first?' : 'new') : R.bad ? 'bad' : full ? 'busy' : 'ok');      // (tools only: why a frame was laid whole)
   const A = {};
   if (full){ X.save(); X.setTransform(1, 0, 0, 1, 0, 0); X.clearRect(0, 0, W, H); X.restore(); for (const o of ops) lay(X, o, A); STILL.n.full++; STILL.n.replayed += ops.length; STILL.n.dirty += 1; }

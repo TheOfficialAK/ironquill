@@ -193,7 +193,15 @@ const SETUP = {
           for (let i = 0; i < 40; i++){ S.dbg = []; S.nd = 0; S.why = []; S.dbgs = []; const n0 = Object.assign({}, S.n); await new Promise(r => requestAnimationFrame(r)); const d = k => S.n[k] - n0[k];
             fr.push((d('full') ? 'F' : d('part') ? 'p' : d('rest') ? 'r' : d('direct') ? 'd' : '.') + (S.dbgs || []).map(D => Math.round(D.nd*100)).join(',') + '/' + (S.why || []).join('+'));
             for (const D of (S.dbgs || [])) for (const o of D.ops){ const k = o.k + ' ' + (o.src || '?') + (o.p2 ? ' P2' : '') + (isFinite(o.bb[0]) ? '' : ' ALL'); m[k] = (m[k] || 0) + 1; if (D.nd > .3) big[k] = (big[k] || 0) + 1; } }
-          let SAMP = []; if (DM === '2'){ for (let f = 0; f < 2; f++){ S.dbgs = []; await new Promise(r => requestAnimationFrame(r)); const D = (S.dbgs || []).find(D => D.nd > .3); if (D) SAMP.push(D.ops.filter(o => /draw\.js:36/.test(o.src || '')).slice(0, 3).map(o => JSON.stringify({t: o.st.t.map(v => +v.toFixed(3)), ga: o.st.globalAlpha, f: o.st.filter, gco: o.st.globalCompositeOperation, sh: o.st.shadowColor, cl: o.st.clips ? o.st.clips.map(c => [c.h1, c.h2, c.bb && c.bb.map(Math.round)]) : 0, img: o.img ? [o.img.width, o.img.height, o.img.__v || 0, o.img.__id || ''] : 0, a: o.a.slice(1, 9).map(v => typeof v === 'number' ? +v.toFixed(2) : v)})).join(' ;; ')); } }
+          let SAMP = []; if (DM === '2'){ for (let f = 0; f < 2; f++){ S.dbgs = []; await new Promise(r => requestAnimationFrame(r)); const D = (S.dbgs || []).find(D => D.nd > .3); if (!D) continue;
+            const pc = new Set(D.prev.map(o => o.c1 + ':' + o.c2)); let order = 0, content = 0; const diffs = {};
+            for (const o of D.ops){ if (pc.has(o.c1 + ':' + o.c2)){ order++; continue; } content++;
+              const q = D.prev.find(x => x.k === o.k && x.src === o.src && JSON.stringify(x.a) === JSON.stringify(o.a));
+              if (!q){ diffs['no twin ' + o.k + ' ' + o.src] = (diffs['no twin ' + o.k + ' ' + o.src] || 0) + 1; continue; }
+              const ks = []; for (const k of Object.keys(o.st)) if (k !== '_h' && JSON.stringify(o.st[k]) !== JSON.stringify(q.st[k])) ks.push(k + '=' + JSON.stringify(o.st[k]).slice(0, 40) + '/was ' + JSON.stringify(q.st[k]).slice(0, 40));
+              if (o.img !== q.img) ks.push('img ' + (o.img && o.img.__v) + '/' + (q.img && q.img.__v) + (o.img === q.img ? '' : ' other'));
+              const key = o.src + ': ' + (ks.join(', ') || 'same?'); diffs[key] = (diffs[key] || 0) + 1; }
+            SAMP.push('order only ' + order + ', changed ' + content + ' :: ' + Object.entries(diffs).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => v + ' x ' + k).join(' || ')); } }
           S.debug = false; S.busy.after = AF; const top = M => Object.entries(M).sort((a, b) => b[1] - a[1]).slice(0, 16).map(([k, v]) => k + ' ' + v).join(' | ');
           return {fr: fr.join(' '), all: top(m), big: top(big), samp: SAMP}; }, process.env.DIRTY);
         if (DS) console.log('   40 frames (F full, p patched, r rest, d direct; % of the view changed): ' + DS.fr + '\n   changed (counts over 40): ' + DS.all + '\n   in frames over 30%: ' + (DS.big || 'none')); if (DS && DS.samp.length) console.log('   samples, two frames:\n     ' + DS.samp.join('\n     ')); }
