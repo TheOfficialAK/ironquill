@@ -18,7 +18,7 @@ const SLOW = +(process.env.SLOW || 4), SECS = +(process.env.SECS || 4), SETTLE =
   const c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 3, hasTouch: true, isMobile: true}); 
   await c.addInitScript(() => { const D = globalThis.__TF = {cv: 0, calls: 0}; const ce = Document.prototype.createElement;
     Document.prototype.createElement = function(t, o){ if (String(t).toLowerCase() === 'canvas') D.cv++; return ce.call(this, t, o); };
-    const P = CanvasRenderingContext2D.prototype; for (const k of ['drawImage', 'fillRect', 'fill', 'stroke', 'fillText', 'putImageData', 'clearRect', 'strokeRect']){ const f = P[k]; P[k] = function(...a){ D.calls++; return f.apply(this, a); }; } });
+    const P = CanvasRenderingContext2D.prototype; for (const k of ['drawImage', 'fillRect', 'fill', 'stroke', 'fillText', 'putImageData', 'clearRect', 'strokeRect']){ const f = P[k]; P[k] = function(...a){ D.calls++; if (D.by){ const c = this.canvas, id = c.width + 'x' + c.height; D.by[id] = (D.by[id] || 0) + 1; } return f.apply(this, a); }; } });
   const p = await c.newPage();
   await p.goto(`http://localhost:${PORT}/?dev=1`); await p.waitForTimeout(1500); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(2500);
   await p.evaluate(() => { const q = window.__iq; q.setSpeed(1); q.hud.modal = null; });
@@ -41,7 +41,8 @@ const SLOW = +(process.env.SLOW || 4), SECS = +(process.env.SECS || 4), SETTLE =
     console.log(`${id.padEnd(10)} settled in ${st.s}s${st.ok ? '' : ' (still painting at the limit)'}; frames p50 ${F.p50}ms p95 ${F.p95}ms (${F.n} in ${SECS}s at CPU/${SLOW}); models painted while settled: ${P.n} (painted again: ${P.again.length}; first seen, such as an animal's new pose: ${P.first.length})`);
     if (P.again.length || P.n > P.first.length){ bad++; for (const t of P.trace) console.log('   painted: ' + t); } else if (P.n) for (const k of P.first.slice(0, 4)) console.log('   first seen: ' + k);      // (a fixed thing painted again fails; a pose or cart seen for the first time is new, not a redraw)
     // the weight: canvases made in 5 settled seconds, and the drawing calls of a frame
-    const C1 = await frames(2); F.calls = C1.calls;
+    await p.evaluate(() => { globalThis.__TF.by = {}; });
+    const C1 = await frames(2); F.calls = C1.calls; const by = await p.evaluate(() => { const B = globalThis.__TF.by; globalThis.__TF.by = null; return Object.entries(B).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => k + ' ' + n).join(', '); });
     const cv0 = await p.evaluate(() => globalThis.__TF.cv); await p.waitForTimeout(5000); const cvs = +((await p.evaluate(() => globalThis.__TF.cv) - cv0)/5).toFixed(1);
     // a jump to the house farthest from the square, at full speed (a shared machine's slowed timings wander too far for a
     // limit): seconds until no house on the screen is a plain box; one never painted (a dead painting) fails it
@@ -50,7 +51,7 @@ const SLOW = +(process.env.SLOW || 4), SECS = +(process.env.SECS || 4), SETTLE =
       const tick = () => { const v = T.closed.filter(b => T.inWinRect(b.x, b.y, b.w, b.h, 0)), n = v.filter(b => b._stood || b._key && /:stand$/.test(b._key)).length; vis = v.length; most = Math.max(most, n);
         const s = (performance.now() - t0)/1000; if ((n === 0 && s > 1) || s > lim) res({s: n ? +s.toFixed(1) : +Math.max(0, s - 1).toFixed(1), left: n, most, vis}); else setTimeout(tick, 250); }; setTimeout(tick, 250); }), MAX_BOX + 4);
     await p.evaluate(() => { const q = window.__iq; q.town.cam = q.town.L.square.slice(); });
-    console.log(`${''.padEnd(10)} weight: ${cvs} canvases made a second (at most ${MAX_CV}); ${F.calls} drawing calls a frame at full speed (at most ${MAX_CALLS}); after a pan, ${box.most} of ${box.vis} houses a plain box at most, ${box.left ? box.left + ' still after ' + box.s + 's' : 'all painted within ' + box.s + 's'} (at most ${MAX_BOX}s)`);
+    console.log(`${''.padEnd(10)} weight: ${cvs} canvases made a second (at most ${MAX_CV}); ${F.calls} drawing calls a frame at full speed (at most ${MAX_CALLS}; by canvas over 2s: ${by}); after a pan, ${box.most} of ${box.vis} houses a plain box at most, ${box.left ? box.left + ' still after ' + box.s + 's' : 'all painted within ' + box.s + 's'} (at most ${MAX_BOX}s)`);
     if (cvs > MAX_CV){ bad++; console.log(`   too many canvases made while settled: ${cvs} a second`); }
     if (F.calls > MAX_CALLS){ bad++; console.log(`   too many drawing calls a frame: ${F.calls}`); }
     if (box.left || box.s > MAX_BOX){ bad++; console.log(`   houses left as plain boxes after a pan: ${box.left} after ${box.s}s`); }
