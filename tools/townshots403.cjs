@@ -29,6 +29,7 @@ const EVENTS = (process.env.EVENTS || 'tourney,procession,horsefair,lanterns,cir
     if (WANT.has('events')) for (const ev of EVENTS){ const ok = await p.evaluate(async ev => { const q = window.__iq, t = q.town; t.cam = t.L.square.slice(); const r = await q.testHappen(ev, {luck: 1}); return r != null; }, ev).catch(() => false);
       if (!ok) continue; await p.waitForTimeout(8000); await p.evaluate(() => { const t = window.__iq.town; t.stage.follow = false; }); await shot(`${place}-ev-${ev}`);
       await p.evaluate(() => { const t = window.__iq.town; for (const [k, A] of t.stage.acts){ t.stage.end(A); t.stage.acts.delete(k); } }).catch(() => {}); }
+    if (WANT.has('street')){ await p.evaluate(() => { const t = window.__iq.town, q = t.L.square, g = t.L.gate; t.cam = [(q[0] + g[0])/2, (q[1] + g[1])/2]; }); await p.waitForTimeout(3500); await shot(`${place}-street-south`); }
     if (WANT.has('square')){ await open(place, 22); await p.evaluate(() => { const t = window.__iq.town; t.cam = t.L.square.slice(); }); await p.waitForTimeout(3500); await shot(`${place}-square-night`); } }
   if (errs.length) console.log('page errors: ' + [...new Set(errs)].slice(0, 5).join(' | '));
   await b.close();
