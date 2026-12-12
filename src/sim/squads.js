@@ -56,7 +56,27 @@ export function fixSquads(g){
   if (!Array.isArray(S.list)) S.list = [];
   if (S.nextId == null) S.nextId = 1;
   for (const q of S.list){ if (!q.record) q.record = {won: 0, lost: 0, gold: 0, renown: 0}; q.members = q.members.filter(n => g.heroes[n]); if (!(q.purse >= 0)) q.purse = 0; }
+  for (const q of S.list) nameAfterLeader(g, q, S.list);
   return S;
+}
+/* A SQUAD'S NAME FOLLOWS ITS CAPTAIN (iq-m5-404, the user, 12 Dec: "if captain changes so should the squad name no?"): a
+   squad is named for whoever leads it ("Fenwick's Lanterns"), so when the lead passes (a captain you choose, the Steward's
+   pick, a captain dismissed or gone to the Company) the name takes the new captain's surname and keeps its own word
+   ("Tuck's Lanterns"), said once in the chronicle. Run from fixSquads, so old saves are put right on load and every
+   screen reads the new name at once (they all read q.name live, by the squad's id). A name not in the guild's own
+   pattern, or one marked q.ownName, was given by hand and is kept. Two captains of one surname: the second squad takes
+   its captain's full name ("Rikke Tuck's Lanterns"), so no two squads share a name */
+const NAME_RE = new RegExp(`^(.+)'s (${KIND.join('|')})$`);
+export const squadNameFor = (leader, word) => `${leader.split(' ')[1] || leader}'s ${word}`;
+export function nameAfterLeader(g, q, list){
+  if (!q || q.ownName || !q.leader || !g.heroes[q.leader]) return false;
+  const m = NAME_RE.exec(q.name || ''); if (!m) return false;
+  let want = squadNameFor(q.leader, m[2]); if (want === q.name) return false;
+  const taken = n => (list || []).some(o => o !== q && o.name === n);
+  if (taken(want)){ const full = `${q.leader}'s ${m[2]}`; if (full === q.name) return false; if (taken(full)) return false; want = full; }
+  const was = q.name; q.name = want;
+  if (g.realm && Array.isArray(g.realm.feed)) feed(g, `${was} is now ${want}, after its captain ${q.leader}.`);
+  return true;
 }
 export const squadOf = (g, n) => fixSquads(g).list.find(q => q.members.includes(n)) || null;
 export const lead = h => (h.lv || 1) + 10*(h.acumen || .6) + (h.mood || 0);      /* (who leads a squad best; read by sim/dismiss.js too, iq-m5-280) */
@@ -138,8 +158,8 @@ function form(g, r){
     for (const seat of ['front', 'healer']) if (!pick.some(n => fills(g.heroes[n].cls, seat))){ const n = rest.find(n => fills(g.heroes[n].cls, seat) && !pick.includes(n)); if (n) pick.push(n); }      // someone at the front, someone who heals (iq-m5-066)
     const spare = free.length - SZ >= 3;      // (another squad may form from those left: a second healer stays for it, iq-m5-127)
     for (const n of rest.slice().sort((a, b) => (spare ? (heals(a) && pick.some(heals)) - (heals(b) && pick.some(heals)) : 0) || Math.abs((g.heroes[a].lv || 1) - (L.lv || 1)) - Math.abs((g.heroes[b].lv || 1) - (L.lv || 1)))) if (pick.length < SZ && !pick.includes(n)) pick.push(n);
-    const id = S.nextId++, fam = leader.split(' ')[1] || leader;
-    const q = {id, name: `${fam}'s ${KIND[hashSeed(leader, id) % KIND.length]}`, leader, members: pick, cols: PENNANT[id % PENNANT.length], trip: null, readyAt: g.clock || 0, record: {won: 0, lost: 0, gold: 0, renown: 0}, purse: 0};
+    const id = S.nextId++;
+    const q = {id, name: squadNameFor(leader, KIND[hashSeed(leader, id) % KIND.length]), leader, members: pick, cols: PENNANT[id % PENNANT.length], trip: null, readyAt: g.clock || 0, record: {won: 0, lost: 0, gold: 0, renown: 0}, purse: 0};
     S.list.push(q); feed(g, `${canCaptain(L) ? 'Captain ' : ''}${leader} forms a squad, ${q.name}, with ${and(pick.slice(1))}.`, {good: true});
     free = free.filter(n => !pick.includes(n));
   }
