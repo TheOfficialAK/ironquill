@@ -11,7 +11,7 @@
    stream: every floor is seeded by the tower, the season and the floor. */
 import { CLIMB } from './ownhook.js';
 import { EPICS, fixEpics, epicOn } from './epic.js';
-import { dayNo, levelFactor, gainXp, xpNeed, perLevel } from './realm.js';
+import { dayNo, levelFactor, gainXp, xpNeed, perLevel, DAY } from './realm.js';
 import { rng, hashSeed } from './rng.js';
 import { SETS } from './setdata.js';
 import { dropPiece, missingOf, noteFound } from './sets.js';
@@ -127,12 +127,14 @@ function fill(g){ if (!towerOpen(g)) return; const E = g.realm.epics, O = E && E
 /* a floor's contract (sim/epic.js epicDeepOpts): its own grade, level and band's conditions as Heat lays them */
 function deepOf(S){ return {grade: S.grade, level: S.level, hz: S.hz || null, conds: (S.conds || []).slice(), heat: S.conds && S.conds.length ? {n: S.conds.length, mods: S.conds.map(c => 'mod:' + c), climb: true} : null}; }
 /* after a floor (sim/epic.js epicAfterDeep): the record, the band opened by its warden, the longest climb */
-function after(g, O, S, won){ if (!won || !S || !S.n) return; const U = fixUnending(g), P = EPICS[O.id], way = P.way, key = 'you';
+function after(g, O, S, won, run){ const U = fixUnending(g), AL = (U.party && U.party.allies) || [], R0 = (run && run.result) || {};
+  for (const [n, gr] of Object.entries(R0.squadGrow || {})){ const h = g.heroes[n]; if (!h) continue; h.lv = gr.lv; h.xp = gr.xp; h.perks = gr.perks.slice(); if (gr.down) h.injuredUntil = Math.max(h.injuredUntil || 0, (g.clock || 0) + DAY); }      /* our squads' heroes on the climb grow and mend as the Company's (iq-m5-403, as a guild raid's) */
+  if (!won || !S || !S.n) return; const P = EPICS[O.id], way = P.way, key = 'you';
   O.climbed = (O.climbed || 0) + 1; const R = U.records[way] || (U.records[way] = {}), cur = R[key] || {floor: 0, run: 0};
-  const AL = (U.party && U.party.allies) || [], withN = AL.map(a => a.name);
-  for (const nm of O.party || []){ const h = g.heroes[nm]; if (!h) continue; const T = h.tower || (h.tower = {}); const was = towerTitles(h).length; if (S.n > (T[way] || 0)) T[way] = S.n; const now = towerTitles(h); if (now.length > was){ const t = now[now.length - 1]; g.realm.feed.push({day: dayNo(g), text: `${nm} is ${t.title} now: floor ${t.floor} of ${WAYS[t.way].name} reached.`, good: true}); } }      /* (the hero's titles of the Unending, U8) */
+  const withN = AL.map(a => a.name), ownN = AL.filter(a => a.own).flatMap(a => a.heroes.map(h => h.name));
+  for (const nm of (O.party || []).concat(ownN)){ const h = g.heroes[nm]; if (!h) continue; const T = h.tower || (h.tower = {}); const was = towerTitles(h).length; if (S.n > (T[way] || 0)) T[way] = S.n; const now = towerTitles(h); if (now.length > was){ const t = now[now.length - 1]; g.realm.feed.push({day: dayNo(g), text: `${nm} is ${t.title} now: floor ${t.floor} of ${WAYS[t.way].name} reached.`, good: true}); } }      /* (the hero's titles of the Unending, U8) */
   if (S.n > cur.floor){ R[key] = Object.assign({}, cur, {floor: S.n, day: dayNo(g), name: g.name || null, with: withN}); noteStone(g, way, S.n); }
-  seasonBest(g, R[key], S.n); for (const a of AL) credit(g, way, 'q' + a.id, a.name, S.n, ['«G»'].concat(withN.filter(n => n !== a.name)));
+  seasonBest(g, R[key], S.n); for (const a of AL) if (!a.own) credit(g, way, 'q' + a.id, a.name, S.n, ['«G»'].concat(withN.filter(n => n !== a.name)));
   if (O.climbed > (R[key].run || 0)) R[key].run = O.climbed;
   if (S.k === 'master' && S.band){ const tr = g.trophies || (g.trophies = []); if (!tr.some(t => t.site === 'warden:' + S.band)) tr.push({site: 'warden:' + S.band, name: `The crest of ${(S.boss && S.boss.name) || 'a warden of the Unending'}, ${WAYS[way].name}, floor ${S.n}`, grade: Math.min(8, S.grade), day: dayNo(g), look: 'warden:' + (S.crest || S.band)}); }      /* (each warden's crest for the trophy room, R10 U8) */
   if (S.k === 'master'){ const b = bandOf(S.n), op = U.bands || (U.bands = {}); op[way] = [...new Set((op[way] || []).concat([b]))].sort((a, c) => a - c);
@@ -159,8 +161,10 @@ function credit(g, way, key, name, n, withN){ const U = fixUnending(g), R = U.re
    (sim/parties.js wingAt, the guild raid's route: each outer wing led by its party to a lever, then the Company's wing to the
    floor's end); a warden's hall every party together, laid large for the crowd */
 export const CLIMB_WINGS = {spire: ['the middle stair', 'the east stair', 'the west stair'], roots: ['the middle shaft', 'the east shaft', 'the west shaft']};
+/* a squad of ours on the climb (iq-m5-403): its heroes as they are now, each floor (grown on the last, the fallen gone) */
+const ownHeroes = (g, a) => a.heroes.filter(h => g.heroes[h.name]).map(h => { const H = g.heroes[h.name]; return {name: h.name, cls: H.cls, lv: H.lv || 1, xp: H.xp || 0, perks: (H.perks || []).slice(), acumen: H.acumen, traits: H.traits, sq: a.squad}; });
 function alliesOf(g, S, way){ const U = fixUnending(g), P = U.party; if (!P || !P.allies || !P.allies.length || !WAYS[way]) return null;
-  const allies = P.allies.map(a => ({id: a.id, name: a.name, cols: a.cols, heroes: a.heroes.map(h => Object.assign({}, h))})), wings = S && S.k === 'deep' ? CLIMB_WINGS[way].slice(0, allies.length + 1) : null;
+  const allies = P.allies.map(a => ({id: a.id, name: a.name, cols: a.cols, own: a.own || undefined, heroes: a.own ? ownHeroes(g, a) : a.heroes.map(h => Object.assign({}, h))})).filter(a => a.heroes.length), wings = S && S.k === 'deep' ? CLIMB_WINGS[way].slice(0, allies.length + 1) : null;
   return {allies, short: P.allies.some(a => a.short) ? CLIMB_SHORT.k : 0, graid: wings ? {name: WAYS[way].name, wings, parties: allies.map((a, i) => ({wing: wings[i + 1], name: a.name, id: a.id, n: a.heroes.length, cls: a.heroes.map(h => h.cls), lv: a.heroes[0] ? a.heroes[0].lv : 0, pulled: null})), fell: 0, round: false, shut: false, together: true, climb: true} : null}; }
 export const CLIMB_SHORT = {k: .1};      // a Rival or raiding guild beside the Company keeps a tenth more than its heads' share
 /* a climb settled by the summary model (a great guild's own, or ours sent with one; sim/waitroom.js climbSettle): floor by
@@ -197,7 +201,8 @@ const CT = (title, what, forWhat, how) => ({title, what, forWhat, how, page: 'un
 export const CLIMB_TIPS = {
   towerLook: CT('The tower\'s look', 'The Spire\'s starlit sheen or the Roots\' violet glow laid on a piece of gear, front and back.', 'A look only: the piece does not change, in a fight or in its worth.', 'Fell the first warden up the Spire or down the Roots; then LOOK on any piece\'s card turns it on, from one to the other, and off again, free.'),
   towerTitle: CT('A title of the Unending', 'A name a hero earns in the tower: at floors 10, 25, 50, 75 and 100 up the Spire or down the Roots.', 'Prestige only: told on the hero page, in the Hall of Fame and by townsfolk; it changes nothing in a fight.', 'Climb with the hero in the Company to that floor or past it.'),
-  climbTogether: CT('A climb with other guilds', 'Up to three parties on one climb of the Unending: the Company and other guilds\' heroes, a wing a party on every ordinary floor (each outer wing led by its own party to a lever, then the Company\'s), every party together in a warden\'s hall.', 'Harder floors climbed with more hands; the record is shared by every guild in it, named together; the haul is shared by heads.', 'THE UNENDING\'s page: HOST A CLIMB, then INVITE one more guild in the waiting room (HEROES, FINDER). Or join a great guild\'s climb there with the Company, a squad or heroes you send. Never with a guild that counts you a Nemesis.'),
+  climbTogether: CT('A climb with other guilds', 'Up to three parties on one climb of the Unending: the Company and other guilds\' heroes, a wing a party on every ordinary floor (each outer wing led by its own party to a lever, then the Company\'s), every party together in a warden\'s hall.', 'Harder floors climbed with more hands; the record is shared by every guild in it, named together; the haul is shared by heads.', 'THE UNENDING\'s page: CLIMB FROM FLOOR (or GO DOWN) opens WHO CLIMBS, where you pick up to two parties, your own squads or other guilds. Or join a great guild\'s climb in the waiting room (HEROES, FINDER) with the Company, a squad or heroes you send. Never with a guild that counts you a Nemesis.'),
+  climbMuster: CT('Who climbs', 'The Company and up to two more parties for one climb of the Unending: your own squads and other guilds, each free one with PICK, each that cannot come with the reason why.', 'Your squads\' heroes earn the climb\'s XP and its titles, in their own gear; a guild beside you shares the record and the haul by heads. The Steward suggests the strongest free parties, but the choice is yours, or none.', 'THE UNENDING\'s page: CLIMB FROM FLOOR or GO DOWN FROM FLOOR. PICK and DROP, STEWARD\'S PICKS or CLEAR, then the button at the foot.'),
   spireBoard: CT('The Spire\'s board', 'Every guild\'s highest floor up the Spire, this season and all time.', 'Where the guild stands in the Unending against the others.', 'Climb higher than before, alone or with other guilds. A record made together counts for every guild in it.'),
   rootsBoard: CT('The Roots\' board', 'Every guild\'s deepest floor down the Roots, this season and all time.', 'Where the guild stands in the Unending against the others.', 'Go deeper than before, alone or with other guilds. A record made together counts for every guild in it.'),
   towerSeason: CT('This season', 'The best floor a guild has reached since the realm\'s season turned (every four weeks).', 'A fresh race each season, beside the all-time records.', 'Climb in this season: the column starts empty when the season turns.'),

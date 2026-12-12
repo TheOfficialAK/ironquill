@@ -757,7 +757,7 @@ export function epicAfterDeep(g, run){
   if (rn){ g.realm.renown = (g.realm.renown || 0) + rn; R.renown = (R.renown || 0) + rn; }
   O.paid.deepT += secs; O.paid.xp += xp; O.paid.gold += gold; O.paid.renown += rn;
   burn(g, O, secs);
-  if (P.kind === 'climb' && CLIMB.after) CLIMB.after(g, O, S, !!R.won);      /* the climb's record (sim/climb.js) */
+  if (P.kind === 'climb' && CLIMB.after) CLIMB.after(g, O, S, !!R.won, run);      /* the climb's record (sim/climb.js) */
   if (R.won){ if (S.relight) O.bud.light = Math.min(1, O.bud.light + S.relight); if (S.relight) O.lit = (O.lit || 0) + 1;
     feed(g, `${P.name}: ${S.name} is behind the Company${rn ? `, +${rn} renown` : ''}.${S.rescued ? ` They bring ${S.rescued} out with them.` : ''}`, {good: true}); if (S.rescued) O.rescued = (O.rescued || []).concat([S.rescued]);
     if (S.k === 'master'){ O.slain = true; O.saves++; const top = (run.heroes || []).filter(h => !h.ally && g.heroes[h.name]).sort((a, b) => (b.kills || 0) - (a.kills || 0) || (b.lv || 0) - (a.lv || 0))[0]; if (top) O.best = top.name;      // (who did most in the last fight: the keepsake's, R8 G24)

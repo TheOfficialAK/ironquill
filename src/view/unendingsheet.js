@@ -1,6 +1,6 @@
 /* THE UNENDING (R10, FN-U2/U3): the tower's page. Where it stands and the Foot; the guild's records each way (the highest
    floor whose stair a party reached, the longest climb in one go, the bands opened by their wardens); where a climb may
-   start and the buttons to start it, greyed with why while the Company is elsewhere (GO TO THE FOOT first); a climb under
+   start, each opening WHO CLIMBS (view/climbmustersheet.js: the Company, squads and guilds, iq-m5-403); a climb under
    way and how to watch it; the record stone's lines. Paged, never scrolled. */
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
@@ -9,8 +9,8 @@ import { chip } from './header.js';
 import { titled } from './sheets.js';
 import { stickTitles } from './mustersheet.js';
 import { towerOpen, stoneLines, FOOT_ID } from '../sim/unending.js';
-import { WAYS, startsFor, climbWhy, startClimb, climbRecords, climbId } from '../sim/climb.js';
-import { hostClimb } from '../sim/waitroom.js';      // climbs of several guilds (R10 U6)
+import { WAYS, startsFor, climbRecords } from '../sim/climb.js';
+import { climbWaiting } from '../sim/waitroom.js';      // climbs of several guilds (R10 U6); who climbs is chosen on WHO CLIMBS (view/climbmustersheet.js, iq-m5-403)
 import { epicOn, EPICS } from '../sim/epic.js';
 
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e';
@@ -26,16 +26,16 @@ export function unendingSheet(h, g, x, y, w, ht, closeBtn){
   if (O && EPICS[O.id] && EPICS[O.id].kind === 'climb'){ const P = EPICS[O.id], S = P.stages[O.si] || {};
     head('THE CLIMB UNDER WAY', 'climb'); B.push(h.tbGo(g, `The Company is on ${P.name}: ${S.name || 'on the stair'}${O.climbed ? `, ${O.climbed} floor${O.climbed === 1 ? '' : 's'} climbed this time` : ''}.`, x + 14, w - 24, CREAM, 6, 'WATCH', () => h.companyView(), null, 'climb')); }
   else if (!atFoot) B.push(h.tbGo(g, 'The Company climbs from the Foot of the Unending.', x + 14, w - 24, CREAM, 6, 'GO TO THE FOOT', () => h.onTower && h.onTower(), null, 'unendingFoot'));
+  { const W = climbWaiting(G); if (W && !O){ head('A CLIMB GATHERING', 'climbTogether'); B.push(h.tbGo(g, `${WAYS[W.way] ? WAYS[W.way].name : 'A climb'} from floor ${W.from}: the parties gather at the Foot and it sets out once every one is there.`, x + 14, w - 24, CREAM, 6, 'THE WAITING ROOM', () => h.open({k: 'waitroom', prev: h.modal}), null, 'climbTogether')); } }
   for (const R of climbRecords(G)){ head(R.name.toUpperCase(), 'climbRecord');
     B.push(h.tb(g, R.floor ? `Highest floor reached: ${R.floor}${R.day ? `, ${onDay(R.day, G)}` : ''}. Longest climb in one go: ${R.run} floor${R.run === 1 ? '' : 's'}.` : 'Not yet climbed.', x + 14, w - 24, R.floor ? CREAM : FAINT, 4, 'climbRecord'));
     const F = startsFor(G, R.way), go = WAYS[R.way].up ? 'CLIMB' : 'GO DOWN';
     if (R.with && R.with.length) B.push(h.tb(g, `Shared with ${R.with.length > 1 ? R.with.slice(0, -1).join(', ') + ' and ' + R.with[R.with.length - 1] : R.with[0]}, who climbed it beside the Company.`, x + 14, w - 24, DIM, 4, 'climbTogether'));
-    if (!O){ const f = F[F.length - 1]; B.push(h.tbGo(g, `With other guilds: a climb from floor ${f} posted in the waiting room, a wing a party on every floor.`, x + 14, w - 24, CREAM, 4, 'HOST A CLIMB',
-      () => { const r = hostClimb(G, R.way, f); h.note = {text: r || 'The climb is posted in the waiting room (HEROES, FINDER).', t: 0}; }, null, 'climbTogether')); }
-    if (O || !atFoot){ B.push(h.tb(g, `A climb may start at floor ${F.join(', floor ')}.`, x + 14, w - 24, DIM, 4, F.length > 1 ? 'warden' : 'climb')); continue; }
-    for (const f of F){ const why = climbWhy(G, R.way, f);
-      B.push(h.tbGo(g, why || (f === 1 ? (WAYS[R.way].up ? 'Up the Spire from its first floor.' : 'Down into the Roots from their first floor.') : (f - 1) % 10 === 0 ? `From floor ${f}, the band its warden opened.` : `From floor ${f}, above the last landing reached.`), x + 14, w - 24, why ? FAINT : CREAM, 4, `${go} FROM FLOOR ${f}`,
-        () => { const r = startClimb(G, R.way, f); h.note = {text: r || `${R.name}: the Company sets out from the Foot as soon as it is rested.`, t: 0}; }, null, f === 1 ? 'climb' : 'warden')); } }
+    /* WHO CLIMBS (iq-m5-403): every start floor opens the muster, the Company at the Foot or not, with squads and guilds to pick */
+    const W = climbWaiting(G);
+    if (O || W){ B.push(h.tb(g, `A climb may start at floor ${F.join(', floor ')}.`, x + 14, w - 24, DIM, 4, F.length > 1 ? 'warden' : 'climb')); continue; }
+    for (const f of F) B.push(h.tbGo(g, f === 1 ? (WAYS[R.way].up ? 'Up the Spire from its first floor.' : 'Down into the Roots from their first floor.') : (f - 1) % 10 === 0 ? `From floor ${f}, the band its warden opened.` : `From floor ${f}, above the last landing reached.`, x + 14, w - 24, CREAM, 4, `${go} FROM FLOOR ${f}`,
+      () => h.open({k: 'climbmuster', way: R.way, from: f, prev: h.modal}), null, f === 1 ? 'climb' : 'warden')); }
   const L = stoneLines(G); if (L.length){ head('THE RECORD STONE', 'recordStone');
     for (const s of L) B.push(h.tb(g, `${s.name}: ${WAYS[s.way] ? WAYS[s.way].name : s.way}, floor ${s.floor}${s.day ? `, ${onDay(s.day, G)}` : ''}.`, x + 14, w - 24, CREAM, 2, 'recordStone')); }
   h.pagedBlocks(g, 'unending', stickTitles(B), x, y + 12, w, y + ht - 8); }

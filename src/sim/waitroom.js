@@ -32,7 +32,7 @@ import { beastById, beastName, huntListing, rivalKill, BEAST, fixBeasts, squadsF
 import { KINDS, TIERS } from './beastdata.js';
 import { resolveScene } from './run.js';
 import { partyOf, charterOf, woundOf } from './placescenes.js';
-import { fixSquads } from './squads.js';
+import { fixSquads, squadLine } from './squads.js';
 import { waysTo, setWay, huntTripOf, homeFrom } from './squadway.js';      // squads from wherever they are (iq-m5-332)
 import { injured } from './hall.js';
 import { noteBeyond } from './beyond.js';
@@ -47,6 +47,7 @@ import { callsMode, stewardWould, noteSaid } from './callboard.js';
 import { WAYS, startClimb, climbWhy, startsFor, floorLevel, climbSummary } from './climb.js';      // climbs of several guilds in the Unending (R10, U6)
 import { towerOpen, rivalsClimb, FOOT_ID, UNEND } from './unending.js';
 import { mayShort } from './finder.js';      // the Steward's answer in the waiting room (iq-m5-337a)
+const awayLine = (g, q) => { try { return squadLine(g, q); } catch (e) { return 'Away now'; } };      // a squad's whereabouts in words, for the musters (iq-m5-403)
 
 export const ROOM = {
   sets: [24, 40],            // hours a rival's hunt waits in the room before it sets out
@@ -170,7 +171,7 @@ export function sendSquad(g, n, qid){
   const room = BEAST.most - L.heroes.length - roomUsed(L); if (room < 3) return 'The hunt is full.';
   if (L.k === 'climb' && partiesIn(L) >= CLIMB_ROOM.most) return 'A climb holds three parties at most.';
   const e = squadsFor(g, L).find(x => x.q.id === qid); if (!e) return 'That squad could not be there in time.';
-  const t0 = g.clock || 0, party = e.fit.slice(0, room), T = setWay(g, e, L.at, party, hashSeed('roomsquad', e.q.id, t0 | 0) >>> 0, L.sets + 4*HOUR, {room: L.n});
+  const t0 = g.clock || 0, party = e.fit.slice(0, room), T = setWay(g, e, L.at, party, hashSeed('roomsquad', e.q.id, t0 | 0) >>> 0, L.sets + 4*HOUR, {room: L.n, climb: L.k === 'climb' ? L.way : undefined});
   L.ours.squads.push({id: e.q.id, name: e.q.name, names: party.slice(), way: e.word, arrive: T.arrive});
   feed(g, `${e.q.name} ride ${e.word} to join ${poss(L.name)} ${kindWord(L)} at ${placeName(L.at)}.`, {squad: e.q.id}); return null; }
 const roomUsed = L => L.ours.squads.reduce((a, s) => a + s.names.length, 0) + L.ours.sent.length;
@@ -221,7 +222,7 @@ export function stewardRoomHour(g){ if (callsMode(g) !== 'steward') return null;
   return null; }
 
 /* ------------------------------------------------------------------ setting out (once an hour) */
-export function roomHour(g){ const T = R_(g).together; if (!T) return; const t = g.clock || 0; pledgeHour(g, T);
+export function roomHour(g){ climbSquadsHome(g); const T = R_(g).together; if (!T) return; const t = g.clock || 0; pledgeHour(g, T);
   for (const L of T.room.slice()) if (L.k === 'climb' && (L.host === 'us' || L.ours.company) && (t >= L.sets || L.go) && climbGo(g, L)) continue;
   for (const L of T.room.slice()) if (t >= L.sets && L.state !== 'ours' && !((L.host === 'us' || L.ours.company) && L.k === 'climb' && t < L.sets + 2*DAY) && !(L.host === 'us' && L.k === 'joint' && R_(g).next && R_(g).next.joint === L.n && t < L.sets + 2*DAY)) settle(g, L, false); }      /* (a joint run the guild hosts waits while the Company is bound for it, two days at most, iq-m5-330b) */
 function settle(g, L, early){
@@ -287,7 +288,7 @@ export function jointAllies(g, siteId){ const Q = rivals(g).filter(q => q.alive 
    guild perhaps shorting it (said before joining); the record shared by every guild in it, named together. A great
    guild posts its own from two weeks after the tower rose; unjoined, it climbs by the summary model (sim/climb.js
    climbSummary) on its real trip to the Ashgate */
-export const CLIMB_ROOM = {p: .2, sets: [18, 36], lv: 14, most: 3};
+export const CLIMB_ROOM = {p: .2, sets: [18, 36], lv: 14, most: 3, party: 6};
 export const kindWord = L => L.k === 'hunt' ? 'hunt' : L.k === 'climb' ? 'climb' : 'joint run';
 const listName = L => L.k === 'climb' ? `${WAYS[L.way].name} from floor ${L.from}` : siteName(L.site);
 /* the parties in a climb listing: the host, its guests, the Company, each squad, the heroes sent */
@@ -297,17 +298,56 @@ const climbFree = (g, q, t) => q && q.alive && !q.cult && standWord(q.stand || 0
 export function climbPartners(g, from, not){ const t = g.clock || 0, lv = floorLevel(from), skip = new Set(not || []);
   return rivals(g).filter(q => !skip.has(q.id) && climbFree(g, q, t) && avgLv(q) >= lv - CLIMB_ROOM.lv)
     .sort((a, b) => (isAlly(g, b.id) - isAlly(g, a.id)) || (b.stand || 0) - (a.stand || 0) || a.id - b.id); }
-/* HOST A CLIMB (THE UNENDING's page): the Company climbs from the Foot with another guild's party, and up to one more by INVITE */
-export function hostClimb(g, way, from){
+/* WHO CLIMBS (iq-m5-403, the user: "for the unending and the ashfall war, we can team up with other guilds or my own
+   squads right? please ensure the UI is intuitive and makes sense and doesnt limit us", and "there can be suggested for
+   these, but always allow me to choose"): every party that could climb beside the Company from floor `from`, the guild's
+   own squads and the other guilds, each with what it is and, when it cannot come, why in plain words; the Steward's
+   suggestion (two at most, each with its reason) is only that: any free party may be picked, or none. Keys: 'sq<id>' a
+   squad of ours, 'g<id>' a guild. A squad of ours climbs as a party of the guild's own (real heroes, their own gear, the
+   climb's XP and titles theirs, sim/climb.js after); a guild's party shares the record and the haul by heads. */
+export function climbChoices(g, way, from){
+  const t = g.clock || 0, lv = floorLevel(from), out = [], W = new Map(), held = new Set();
+  try { for (const e of waysTo(g, FOOT_ID, {})) W.set(e.q.id, e); } catch (e) {}
+  for (const L of listOf(g)) for (const s of L.ours.squads) held.add(s.id);
+  const lvOf = names => { const hs = names.map(n => g.heroes[n]).filter(Boolean); return hs.length ? Math.round(hs.reduce((a, h) => a + (h.lv || 1), 0)/hs.length) : 0; };
+  for (const q of fixSquads(g).list){ const e = W.get(q.id), names = e ? e.fit.slice(0, CLIMB_ROOM.party) : [], slv = lvOf(names.length ? names : q.members || []);
+    const unfit = (q.members || []).filter(n => g.heroes[n] && injured(g, g.heroes[n])).length;
+    const why = held.has(q.id) ? 'Already riding to a listing in the waiting room.' : huntTripOf(q) || !e ? (q.trip || (g.clock || 0) < (q.readyAt || 0) || q.resting ? `${awayLine(g, q)}: it can climb once it is home and rested.` : unfit ? `Only ${Math.max(0, (q.members || []).length - unfit)} of its heroes are fit to fight; a party needs three.` : 'It has no road to the Foot from where it is.')
+      : slv < lv - CLIMB_ROOM.lv ? `Level ${slv}: the floors from ${from} are level ${lv}, too far above it.` : null;
+    out.push({key: 'sq' + q.id, k: 'squad', id: q.id, name: q.name, own: true, lv: slv, names, cls: names.map(n => (g.heroes[n] || {}).cls), n: names.length, arrive: e ? e.arrive : null, hours: e ? Math.max(0, Math.round((e.arrive - t)/HOUR)) : null, way: e ? e.word : null, why,
+      line: why ? null : `Your squad: ${names.length} heroes, level ${slv}, at the Foot ${e.arrive <= t + HOUR ? 'now' : `in about ${Math.max(1, Math.round((e.arrive - t)/HOUR))} hours`}. Its heroes earn the climb's XP and titles.`}); }
+  for (const q of rivals(g)){ if (!q.alive || q.cult) continue; const a = isAlly(g, q.id), glv = Math.round(avgLv(q)), sw = standWord(q.stand || 0);
+    const why = sw === 'Nemesis' ? 'A Nemesis of the guild: they will not climb beside it.' : (q.heroes || []).length < 3 ? 'Too few heroes left to send a party.' : q.trip && q.trip.end >= t + 6*HOUR ? `Away on a trip of their own for about ${Math.max(1, Math.round((q.trip.end - t)/HOUR))} more hours.` : glv < lv - CLIMB_ROOM.lv ? `Level ${glv}: the floors from ${from} are level ${lv}, too far above them.` : null;
+    out.push({key: 'g' + q.id, k: 'guild', id: q.id, name: q.name, ally: a, stand: sw, lv: glv, n: Math.min(4, (q.heroes || []).length), col: col(q), short: mayShort(q), why,
+      line: why ? null : `${a ? 'A sworn ally' : sw}, level ${glv}: the record is shared with them${a ? ' and the pact warms' : ''}, the haul by heads${mayShort(q) ? ' (they may keep a little more)' : ''}.`}); }
+  // the Steward's suggestion: the two strongest free parties, a squad of ours or an ally ahead of an equal
+  const free = out.filter(c => !c.why), score = c => c.lv + (c.own ? 3 : c.ally ? 2 : 0);
+  const sug = free.slice().sort((a, b) => score(b) - score(a) || (a.own ? 0 : 1) - (b.own ? 0 : 1) || a.id - b.id).slice(0, CLIMB_ROOM.most - 1);
+  for (const c of sug) c.sugWhy = c.own ? (c.lv >= lv ? `your own squad, at the floors' level or above` : `your own squad, the strongest free party of the guild's`) : c.ally ? `a sworn ally, level ${c.lv}` : `the strongest free guild, level ${c.lv}`;
+  out.sort((a, b) => (!!a.why - !!b.why) || (a.k === b.k ? 0 : a.k === 'squad' ? -1 : 1) || (b.ally ? 1 : 0) - (a.ally ? 1 : 0) || b.lv - a.lv || a.id - b.id);
+  return {lv, choices: out, suggest: sug.map(c => c.key), most: CLIMB_ROOM.most - 1}; }
+/* HOST A CLIMB (THE UNENDING's page, WHO CLIMBS): the Company climbs from the Foot with the parties picked (keys, as
+   climbChoices; left out, the Steward's suggestion). None picked and the Company at rest at the Foot: it sets out alone
+   now; else the climb is posted in the waiting room, the Company bound for the Foot, our squads riding there by the
+   roads, and it sets out once every party is there (INVITE adds a guild while room is left). Returns null or why not */
+export function hostClimb(g, way, from, picks){
   if (!towerOpen(g)) return 'The Unending does not stand yet.'; if (!WAYS[way]) return 'No such way.';
   if (!startsFor(g, way).includes(from)) return 'A climb starts at floor 1, at a band whose warden the guild has felled, or after the last landing reached.';
   if (listOf(g).some(L => L.k === 'climb' && (L.host === 'us' || L.ours.company))) return 'The Company is in a climb in the waiting room already.';
   if ((R_(g).epics || {}).on) return 'The Company is on a journey of its own.';
-  const q = climbPartners(g, from)[0]; if (!q) return 'No guild is free to climb at that height now.';
+  const C = climbChoices(g, way, from), keys = [...new Set(picks == null ? C.suggest : picks)];
+  if (keys.length > C.most) return `A climb holds ${C.most + 1} parties at most: the Company and ${C.most} more.`;
+  const pk = []; for (const k of keys){ const c = C.choices.find(z => z.key === k); if (!c) return 'That party is not among those who could climb.'; if (c.why) return `${c.name}: ${c.why.charAt(0).toLowerCase() + c.why.slice(1)}`; pk.push(c); }
   const T = fixTogether(g), t = g.clock || 0, at = resting(g) || 'hall', h = at === FOOT_ID ? 0 : legHours(g, pathBetween(at, FOOT_ID, g) || []) || 12;
-  const L = {n: ++T.n, k: 'climb', host: 'us', name: '«G»', col: null, way, from, at: FOOT_ID, sets: t + Math.max(2, h)*HOUR, grade: 8, lv: floorLevel(from), partner: q.id, pname: q.name, pcol: col(q), heroes: allyParty(g, q, 4), short: mayShort(q), ours: {company: true, squads: [], sent: []}, made: t};
+  if (!pk.length && at === FOOT_ID){ const why = startClimb(g, way, from); if (why) return why; feed(g, `The Company climbs ${WAYS[way].name} from floor ${from}, alone.`); return null; }
+  const G = pk.filter(c => c.k === 'guild'), S = pk.filter(c => c.k === 'squad'), q = G[0] ? rivalById(g, G[0].id) : null;
+  const L = {n: ++T.n, k: 'climb', host: 'us', name: '«G»', col: null, way, from, at: FOOT_ID, sets: t + Math.max(2, h)*HOUR, grade: 8, lv: floorLevel(from), partner: q ? q.id : null, pname: q ? q.name : null, pcol: q ? col(q) : null, heroes: q ? allyParty(g, q, 4) : [], short: q ? mayShort(q) : false, ours: {company: true, squads: [], sent: []}, made: t};
+  for (const c of G.slice(1)){ const z = rivalById(g, c.id); if (z) (L.guests || (L.guests = [])).push({id: z.id, name: z.name, heroes: allyParty(g, z, 4)}); }
+  for (const c of S){ const e = waysTo(g, FOOT_ID, {}).find(x => x.q.id === c.id); if (!e) continue; const party = e.fit.slice(0, CLIMB_ROOM.party);
+    const Tr = setWay(g, e, FOOT_ID, party, hashSeed('climbsquad', e.q.id, t | 0) >>> 0, Math.max(L.sets, e.arrive) + 2*DAY, {room: L.n, climb: way});
+    L.ours.squads.push({id: e.q.id, name: e.q.name, names: party.slice(), way: e.word, arrive: Tr.arrive}); L.sets = Math.max(L.sets, Tr.arrive); }
   T.room.push(L); if (at !== FOOT_ID) R_(g).next = {place: FOOT_ID, set: t, climb: L.n}; trim(g);
-  feed(g, `The «G» hosts a climb of ${WAYS[way].name} from floor ${from}: ${q.name} will climb beside the Company, a wing a party on every floor, the haul shared by heads.`, {rival: q.id, col: col(q), room: L.n, good: true});
+  const who = pk.map(c => c.name); feed(g, `The «G» posts a climb of ${WAYS[way].name} from floor ${from}${who.length ? `: ${who.join(' and ')} will climb beside the Company, a wing a party on every floor` : ': the Company climbs once it is at the Foot, and another guild may join'}.`, q ? {rival: q.id, col: col(q), room: L.n, good: true} : {room: L.n, good: true});
   return null; }
 /* once a day from two weeks after the tower rose: a great guild posts a climb of its own */
 function climbRoomDay(g){ if (!rivalsClimb(g)) return; const T = fixTogether(g); if (T.room.some(L => L.k === 'climb' && L.host !== 'us')) return;
@@ -322,12 +362,24 @@ function climbRoomDay(g){ if (!rivalsClimb(g)) return; const T = fixTogether(g);
 export function climbWaiting(g){ const T = R_(g).together; if (!T || !T.room) return null; const t = g.clock || 0; return T.room.find(L => L.k === 'climb' && (L.host === 'us' || L.ours.company) && t < L.sets + 2*DAY) || null; }
 /* the Company's climb sets out: at the Foot and at rest, it starts with the other parties beside it (sim/climb.js startClimb's party) */
 function climbGo(g, L){ if (resting(g) !== FOOT_ID || (R_(g).epics || {}).on) return false;
-  const ids = (L.host === 'us' ? [L.partner] : [L.host]).concat((L.guests || []).map(x => x.id)), allies = [];
+  const t = g.clock || 0, ids = (L.host === 'us' ? [L.partner] : [L.host]).filter(id => id != null).concat((L.guests || []).map(x => x.id)), allies = [];
   for (const id of ids){ const q = rivalById(g, id); if (!q || !q.alive) continue; const x = id === L.partner || id === L.host ? L.heroes : ((L.guests || []).find(z => z.id === id) || {}).heroes;
     allies.push({id: q.id, name: q.name, cols: (q.banner || {}).cols || null, short: mayShort(q), heroes: (x || allyParty(g, q, 4)).map(h => ({name: h.name, cls: h.cls, lv: h.lv || 1}))}); }
+  /* the guild's own squads in it climb as parties of its own (iq-m5-403): once each is at the Foot; the climb waits half
+     a day for one still on the road, then goes without it */
+  const sq = L.ours.squads.map(s => { const Q = fixSquads(g).list.find(z => z.id === s.id), T = huntTripOf(Q); return {s, Q, T, here: !!(T && T.room === L.n && T.arrive <= t)}; }).filter(z => z.Q && z.T && z.T.room === L.n);
+  if (sq.some(z => !z.here) && t < L.sets + 12*HOUR) return false;
+  const joined = [];
+  for (const z of sq) if (z.here && allies.length < CLIMB_ROOM.most - 1){ const names = z.s.names.filter(n => g.heroes[n] && !injured(g, g.heroes[n])); if (names.length < 3) continue;
+    allies.push({id: 'sq' + z.Q.id, name: z.Q.name, own: true, squad: z.Q.id, cols: null, short: false, heroes: names.map(n => ({name: n, cls: g.heroes[n].cls, lv: g.heroes[n].lv || 1, sq: z.Q.id}))}); joined.push(z); }
   const why = startClimb(g, L.way, L.from, {room: L.n, allies}); if (why) return false;
+  for (const z of joined){ z.T.room = null; z.T.climbing = L.way; z.T.done = t + 60*DAY; z.T.end = z.T.done + 2*DAY; L.ours.squads = L.ours.squads.filter(s => s !== z.s); }      /* (they stay with the climb until it ends, climbSquadsHome) */
   listOf(g).splice(listOf(g).indexOf(L), 1); endOurs(g, L); const N = R_(g).next; if (N && N.climb === L.n) R_(g).next = null;
-  feed(g, `Every party is at the Foot: the climb of ${WAYS[L.way].name} sets out from floor ${L.from}, ${allies.map(a => a.name).concat(['the Company']).join(', ').replace(/, ([^,]*)$/, ' and $1')} together.`, {room: L.n, good: true}); return true; }
+  feed(g, allies.length ? `Every party is at the Foot: the climb of ${WAYS[L.way].name} sets out from floor ${L.from}, ${allies.map(a => a.name).concat(['the Company']).join(', ').replace(/, ([^,]*)$/, ' and $1')} together.` : `The Company is at the Foot: the climb of ${WAYS[L.way].name} sets out from floor ${L.from}.`, {room: L.n, good: true}); return true; }
+/* our squads that climbed beside the Company ride home once its climb is over (once an hour, roomHour) */
+export function climbSquadsHome(g){ const E = R_(g).epics, on = !!E && [E.on, E.go].some(z => z && String(z.id || '').startsWith('climb:')), U = R_(g).unending, P = U && U.party, t = g.clock || 0;
+  for (const Q of fixSquads(g).list){ const T = huntTripOf(Q); if (!T || !T.climbing || T.done <= t) continue;
+    if (on && P && (P.allies || []).some(a => a.squad === Q.id)) continue; homeFrom(g, Q, t); T.climbing = null; } }
 /* a climb without the Company settled as it sets out: the host and its guests, with our squad or heroes sent, by the summary model */
 function climbSettle(g, L){ if (L.host === 'us') return;
   const q = rivalById(g, L.host); if (!q || !q.alive) return endOurs(g, L);
@@ -357,8 +409,8 @@ export function lobbyOf(g, L){ const out = [], co = fixCompany(g).members.filter
   if (L.host === 'us'){ out.push(coRow()); const q = rivalById(g, L.partner); if (q) out.push(Object.assign({who: q.name, names: heroNames(L.heroes), n: L.heroes.length, lv: lvOfList(L.heroes), col: col(q), id: q.id}, guildState(g, q, L)));
     for (const x of L.guests || []){ const z = rivalById(g, x.id); if (z) out.push(Object.assign({who: z.name, names: heroNames(x.heroes), n: x.heroes.length, lv: lvOfList(x.heroes), col: col(z), id: z.id, guest: true}, guildState(g, z, L))); } }
   else { const q = rivalById(g, L.host); out.push({who: L.name, names: heroNames(L.heroes), n: L.heroes.length, lv: lvOfList(L.heroes), col: L.col, id: L.host, ready: true});
-    if (L.ours.company) out.push(coRow());
-    for (const sq of L.ours.squads){ const Q = fixSquads(g).list.find(z => z.id === sq.id), T = huntTripOf(Q); out.push({who: sq.name, names: sq.names.slice(), n: sq.names.length, lv: Math.round(sq.names.reduce((a, n) => a + ((g.heroes[n] || {}).lv || 1), 0)/Math.max(1, sq.names.length)), col: null, ours: true, ready: !!(T && T.arrive <= (g.clock || 0)), hours: T ? Math.max(0, Math.round((T.arrive - (g.clock || 0))/HOUR)) : null, way: sq.way || (T && T.way) || null, arrive: T ? T.arrive : null}); }
+    if (L.ours.company) out.push(coRow()); }
+  { for (const sq of L.ours.squads){ const Q = fixSquads(g).list.find(z => z.id === sq.id), T = huntTripOf(Q); out.push({who: sq.name, names: sq.names.slice(), n: sq.names.length, lv: Math.round(sq.names.reduce((a, n) => a + ((g.heroes[n] || {}).lv || 1), 0)/Math.max(1, sq.names.length)), col: null, ours: true, ready: !!(T && T.arrive <= (g.clock || 0)), hours: T ? Math.max(0, Math.round((T.arrive - (g.clock || 0))/HOUR)) : null, way: sq.way || (T && T.way) || null, arrive: T ? T.arrive : null}); }
     if (L.ours.sent.length){ const Ls = fixLoans(g).filter(Lo => (Lo.kind === 'together' && Lo.room === L.n) || (Lo.kind === 'finder' && L.k === 'joint' && L.ours.sent.includes(Lo.name)));
       out.push({who: L.ours.sent.join(' and '), names: L.ours.sent.slice(), n: L.ours.sent.length, lv: Math.round(L.ours.sent.reduce((a, n) => a + ((g.heroes[n] || {}).lv || 1), 0)/L.ours.sent.length), col: null, ours: true, ready: Ls.length > 0 && Ls.every(Lo => Lo.phase === 'wait' || Lo.phase === 'job'), hours: Ls.length ? Math.max(0, Math.round((Math.max(...Ls.map(Lo => Lo.end || 0)) - (g.clock || 0))/HOUR)) : null}); } }
   return out; }
@@ -369,12 +421,12 @@ export function inviteChoices(g, n){ const L = listOf(g).find(z => z.n === n); i
   return rivals(g).filter(q => q.alive && !q.cult && !inIt.has(q.id) && (!q.trip || q.trip.end < t + 6*HOUR) && (q.heroes || []).length >= 3 && (isAlly(g, q.id) || (q.stand || 0) >= ROOM.joint.friend) && Math.abs(avgLv(q) - lv) <= (isAlly(g, q.id) ? ROOM.joint.ally : ROOM.joint.lv + 4))
     .sort((a, b) => (isAlly(g, b.id) - isAlly(g, a.id)) || (b.stand || 0) - (a.stand || 0) || a.id - b.id).slice(0, 4).map(q => ({id: q.id, name: q.name, ally: isAlly(g, q.id), lv: Math.round(avgLv(q)), col: col(q)})); }
 export function invite(g, n, id){ const L = listOf(g).find(z => z.n === n); if (!L || (L.k !== 'joint' && L.k !== 'climb') || L.host !== 'us') return 'Only a joint run or a climb the guild hosts takes guests.';
-  if ((L.guests || []).length >= (L.k === 'climb' ? CLIMB_ROOM.most - 2 : LOBBY.guests)) return L.k === 'climb' ? 'A climb holds three parties at most.' : `It holds ${LOBBY.guests + 1} other guilds at most.`;
+  if (L.k === 'climb' ? partiesIn(L) >= CLIMB_ROOM.most : (L.guests || []).length >= LOBBY.guests) return L.k === 'climb' ? 'A climb holds three parties at most.' : `It holds ${LOBBY.guests + 1} other guilds at most.`;
   const c = inviteChoices(g, n).find(x => x.id === id); if (!c) return 'That guild cannot come now.'; const q = rivalById(g, id);
   (L.guests || (L.guests = [])).push({id, name: q.name, heroes: allyParty(g, q, 4)}); feed(g, `${q.name} accept the «G»'s invitation to the ${kindWord(L)} ${L.k === 'climb' ? 'of' : 'at'} ${listName(L)}.`, {rival: q.id, col: col(q), room: L.n, good: true}); return null; }
 /* LEAVE: ours out of a listing (a joint run the guild hosts is called off) */
 export function leaveListing(g, n){ const L = listOf(g).find(z => z.n === n); if (!L) return 'That listing has gone.';
-  if (L.host === 'us'){ listOf(g).splice(listOf(g).indexOf(L), 1); const N = R_(g).next; if (N && (N.joint === L.n || N.climb === L.n)) R_(g).next = null; const q = rivalById(g, L.partner);
+  if (L.host === 'us'){ endOurs(g, L); listOf(g).splice(listOf(g).indexOf(L), 1); const N = R_(g).next; if (N && (N.joint === L.n || N.climb === L.n)) R_(g).next = null; const q = rivalById(g, L.partner);
     if (q && isAlly(g, q.id)) declined(g, q.id, `The «G» called off its ${kindWord(L)} ${L.k === 'climb' ? 'of' : 'at'} ${listName(L)}.`, true, TOG.warm.room); feed(g, `The ${kindWord(L)} ${L.k === 'climb' ? 'of' : 'at'} ${listName(L)} is called off.`); return null; }
   if (!L.ours.company && !L.ours.squads.length && !L.ours.sent.length) return 'None of the guild\'s are in it.';
   if (L.ours.company){ L.ours.company = false; const N = R_(g).next; if (N && (N.joint === L.n || N.climb === L.n)) R_(g).next = null; }
@@ -404,7 +456,7 @@ export function roomView(g){
       place: L.k === 'hunt' || L.k === 'climb' ? placeName(L.at) : siteName(L.site), short: !!L.short, way: L.way, from: L.from, at: L.at, sets: L.sets, hours: Math.max(0, Math.round((L.sets - t)/HOUR)), grade: L.grade, lv: L.lv, parties, room: L.k === 'climb' ? Math.max(0, CLIMB_ROOM.most - partiesIn(L)) : Math.max(0, (L.k === 'hunt' ? BEAST.most : 16) - parties.reduce((a, p) => a + p.n, 0) - (L.guests || []).reduce((a, x) => a + x.heroes.length, 0)),
       lobby: lobbyOf(g, L), mins: Math.max(0, Math.round((L.sets - t)/HOUR*60)), invite: L.host === 'us' && ((L.k === 'joint' && (L.guests || []).length < LOBBY.guests) || (L.k === 'climb' && partiesIn(L) < CLIMB_ROOM.most)) ? inviteChoices(g, L.n) : [], leave: L.host === 'us' || L.ours.company || L.ours.squads.length > 0 || L.ours.sent.length > 0,
       setOut: L.host === 'us' && !L.go ? readyAll(g, L) : null, going: !!L.go,      /* (the lobby, iq-m5-330b) */
-      company: L.ours.company || L.host === 'us', companyWhy: L.host === 'us' ? null : companyWhy(g, L), pledge: !!L.ours.pledge, canPledge: L.host !== 'us' && !L.ours.company && !pledgeWhy(g, L), squads: L.k === 'hunt' || (L.k === 'climb' && L.host !== 'us' && partiesIn(L) < CLIMB_ROOM.most) ? squadsFor(g, L).map(e => ({id: e.q.id, name: e.q.name, way: e.word, arrive: e.arrive})) : [], sendable: L.host === 'us' ? [] : sendable(g, L), ally: q ? isAlly(g, q.id) : false, stand: q ? standWord(q.stand || 0) : null}); }
+      company: L.ours.company || L.host === 'us', companyWhy: L.host === 'us' ? null : companyWhy(g, L), pledge: !!L.ours.pledge, canPledge: L.host !== 'us' && !L.ours.company && !pledgeWhy(g, L), squads: L.k === 'hunt' || (L.k === 'climb' && partiesIn(L) < CLIMB_ROOM.most) ? squadsFor(g, L).map(e => ({id: e.q.id, name: e.q.name, way: e.word, arrive: e.arrive})) : [], sendable: L.host === 'us' ? [] : sendable(g, L), ally: q ? isAlly(g, q.id) : false, stand: q ? standWord(q.stand || 0) : null}); }
   return out; }
 export const ROOM_TIPS = {
   roomClimb: {title: 'A climb of several guilds', what: 'A climb of the Unending posted by a guild for others to join: three parties at most, a wing a party on every ordinary floor, every party together in a warden\'s hall.', forWhat: 'The record is shared by every guild in it, named together; the haul by heads (a Rival or raiding guild may keep a little more, and the listing says so).', how: 'JOIN WITH THE COMPANY (it makes for the Foot of the Unending), SEND A SQUAD or SEND HEROES; or HOST A CLIMB on THE UNENDING\'s page. The Company climbs only by your word.', page: 'together'},

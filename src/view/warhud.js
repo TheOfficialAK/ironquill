@@ -55,8 +55,9 @@ function askCard(h, g, W, bottom, war, X){
   let title, L;
   if (Q.k === 'council'){ title = 'THE WAR COUNCIL'; L = wrap('The Steward has drawn up the lines. A tap on a company sends it to the next post.', w - 20);
     const P = postsOf(war), pl = (Q.pick || (Q.pick = {places: Q.steward.places.map(p => Object.assign({}, p))})).places;
-    for (const p of pl.slice(0, 5)){ const C = war.cos[p.co]; rows.push({t: `${C.name}: ${P[p.post].name}, ${['outer', 'middle', 'last'][P[p.post].line]} line`, fn: () => { p.post = (p.post + 1) % 18; }}); }
-    if (pl.length > 5) rows.push({t: `and ${pl.length - 5} more where the Steward put them`, none: true});
+    const per = 5, pages = Math.ceil(pl.length/per), pg = Math.min(pages - 1, Q.pick.page || 0);      /* (every company, a page at a time: none left out of your reach, iq-m5-403) */
+    for (const p of pl.slice(pg*per, pg*per + per)){ const C = war.cos[p.co]; rows.push({t: `${C.name}: ${P[p.post].name}, ${['outer', 'middle', 'last'][P[p.post].line]} line`, fn: () => { p.post = (p.post + 1) % 18; }}); }
+    if (pages > 1) rows.push({t: `MORE COMPANIES (PAGE ${pg + 1} OF ${pages})`, fn: () => { Q.pick.page = (pg + 1) % pages; }});
     rows.push({t: 'TAKE THE FIELD', def: true, fn: () => answer(war, Q.pick)}); }
   else if (Q.k === 'lull'){ title = 'A LULL'; L = wrap('The next wave gathers. These posts are badly hurt:', w - 20); const P = postsOf(war);
     for (const a of Q.steward.acts.slice(0, 3)){ const C = war.cos[a.co]; rows.push({t: `${C.name} at ${P[C.post].name}`, none: true});
@@ -76,12 +77,13 @@ function askCard(h, g, W, bottom, war, X){
    time stands still while it waits, the Steward's march taken after a day if you are away */
 export function marchCard(h, g, W, H, y){
   const G = h.guild, A = G && G.realm && G.realm.ashfall; if (!A || !A.ask || A.ask.yes || A.war || h.catchUp || h._marchCard === h.hits) return y; h._marchCard = h.hits;
-  const w = Math.min(W - 16, 300), x = Math.round((W - w)/2), L = wrap('Ashgrave the Old Flame and his host gather on the road to Highmoor. The realm calls every guild to its walls: the Company, the squads at home, your allies and the houses\' knights.' + (emJoins(G, 'war') ? ' ' + EM_SAY.card : ''), w - 20);
-  const ch = 18 + L.length*10 + 4 + 2*ROW + 4; h.deciding = true;
+  const w = Math.min(W - 16, 300), x = Math.round((W - w)/2), L = wrap('Ashgrave the Old Flame and his host gather on the road to Highmoor. The realm calls every guild to its walls: the Company, your squads and guilds as you choose them (WHO RIDES), and the houses\' knights.' + (emJoins(G, 'war') ? ' ' + EM_SAY.card : ''), w - 20);
+  const ch = 18 + L.length*10 + 4 + 3*ROW + 4; h.deciding = true;
   panel(g, x, y + 8, w, ch, 'THE ASHFALL WAR'); L.forEach((l, i) => T(g, l, x + 10, y + 18 + i*10, CREAM)); h.hits.unshift({x, y: y + 8, w, h: ch, fn: () => {}, tip: 'ashfall'});
   let by = y + 18 + L.length*10 + 4;
   btn(h, g, x + 10, by, w - 20, 'MARCH ON HIGHMOOR (THE STEWARD\'S CALL)', true, () => { answerAsh(G, true, 'you'); h.note = {text: 'The Company marches on Highmoor.', t: 0}; }, 'ashfall'); by += ROW;
-  btn(h, g, x + 10, by, w - 20, 'NOT YET', false, () => { answerAsh(G, false, 'you'); h.note = {text: 'The host keeps gathering. The Steward marches tomorrow if you do not.', t: 0}; }, 'ashfall');
+  btn(h, g, x + 10, by, w - 20, 'NOT YET', false, () => { answerAsh(G, false, 'you'); h.note = {text: 'The host keeps gathering. The Steward marches tomorrow if you do not.', t: 0}; }, 'ashfall'); by += ROW;
+  btn(h, g, x + 10, by, w - 20, 'WHO RIDES', false, () => { h.open({k: 'warmuster'}); }, 'warMuster');      /* (your squads and guilds for the war, view/warmustersheet.js, iq-m5-403) */
   return y + 8 + ch; }
 
 /* the way back to the war while you look elsewhere (it waits meanwhile): a chip under the strip, AT THE WALLS OF HIGHMOOR */
