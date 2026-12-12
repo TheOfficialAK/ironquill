@@ -844,6 +844,7 @@ export class World {
     const lushK = {G: new Map(), push([x, y, r]){ for (let j = Math.floor((y - r)/8); j <= Math.floor((y + r)/8); j++) for (let i = Math.floor((x - r)/8); i <= Math.floor((x + r)/8); i++){ const k = i*65536 + j, L = this.G.get(k); if (L) L.push(x, y, r); else this.G.set(k, [x, y, r]); } },
       hit(x, y){ const L = this.G.get(Math.floor(x/8)*65536 + Math.floor(y/8)); if (L) for (let q = 0; q < L.length; q += 3) if ((x - L[q])**2 + (y - L[q + 1])**2 < L[q + 2]*L[q + 2]) return true; return false; }};
     const crags = [], steads = [], GO = 22, LOOK = {peaks: 'frost', hills: 'grey', pines: 'grey', ash: 'basalt', sand: 'sand', farm: 'moss', wood: 'moss'}, THR = {peaks: .64, hills: .63, pines: .66, ash: .62, sand: .66, farm: .72, wood: .69};
+    yield;      // (a step of the bake, bakeSteps: placing the scenery spread over frames too)
     for (let j = Math.floor(Y0/GO); j < (Y0 + CH)/GO; j++) for (let i = Math.floor(X0/GO); i < (X0 + CH)/GO; i++){
       const x = i*GO + hsh(i, j, 81)*GO, y = j*GO + hsh(j, i, 82)*GO; if (x < X0 || x >= X0 + CH || y < Y0 || y >= Y0 + CH) continue;
       const kind = kAt(x, y), thr = THR[kind]; if (thr == null) continue; const rk = n(x/70 + 51, y/70 + 3, 3) + (hsh(i, j, 83) - .5)*.12; if (rk < thr || blockedAt(x, y, 4)) continue;
@@ -858,6 +859,7 @@ export class World {
       return lushK.hit(x, y); };      // (nor in its yard)      // (nothing grows on a farm's track, iq-m5-145)
     // farmsteads out in the fields, near a lane, never on one
     const wins = [], smokes = [], GF = 58, tracks = [], beasts = [], yardsK = [];
+    yield;      // (a step of the bake, bakeSteps: placing the scenery spread over frames too)
     for (let j = Math.floor(Y0/GF); j < (Y0 + CH)/GF; j++) for (let i = Math.floor(X0/GF); i < (X0 + CH)/GF; i++){
       const x = i*GF + 10 + hsh(i, j, 91)*(GF - 20), y = j*GF + 10 + hsh(j, i, 92)*(GF - 20); if (x < X0 + 4 || x >= X0 + CH - 4 || y < Y0 + 4 || y >= Y0 + CH - 4 || hsh(i, j, 93) > .42) continue;
       if (kAt(x, y) !== 'farm' || kAt(x - 14, y - 10) !== 'farm' || kAt(x + 10, y + 8) !== 'farm' || blockedAt(x, y, 9) || onCrag(x, y) || wetAt(x, y)) continue;
@@ -880,6 +882,7 @@ export class World {
       if (!snowIn){ const n = 2 + Math.floor(hsh(i, j, 99)*3); for (let k = 0; k < n; k++){ const kind = k === n - 1 && !sheepy ? 'hen' : sheepy ? 'sheep' : 'cow';
         beasts.push([yard[0] + (hsh(i + k, j, 100) - .5)*9, yard[1] + (hsh(j, i + k, 101) - .5)*5, kind, Math.floor(hsh(k, i + j, 102)*9), hsh(i, j + k, 103)*6]); } } }
     // the farm tracks worn into the ground: packed earth with a grassy crown, under everything that stands
+    yield;      // (a step of the bake, bakeSteps: placing the scenery spread over frames too)
     for (const pts of tracks){ for (let k = 0; k < pts.length; k++){ const [tx, ty] = pts[k]; if (tx < X0 || tx >= X0 + CH || ty < Y0 || ty >= Y0 + CH) continue; const sx = Math.round(IX(tx, ty) - minIX), sy = Math.round(IY(tx, ty) - minIY);
       gg.fillStyle = P.road[k % 5 === 2 ? 3 : 2]; gg.fillRect(sx, sy, 1, 1); gg.fillStyle = P.road[1]; gg.fillRect(sx + 1, sy, 1, 1); if (k % 4 === 1){ gg.fillStyle = P.road[2]; gg.fillRect(sx - 1, sy, 1, 1); } } }
     /* the open country filled (iq-m5-195, the lushness pass the user agreed on 27 Oct): a windmill out on a rise near the
@@ -889,6 +892,7 @@ export class World {
        walled pastures, and the wild things (deer by the woods and on the hills, hares in the fields, herons by the water).
        All seeded by position, laid before the trees so the trees keep their room (lushK), never on a road, the water, a
        place, a site, a crossing or a farm's track and yard; view only (the sim never reads the map) */
+    yield;      // (a step of the bake, bakeSteps: placing the scenery spread over frames too)
     if (LS.on){
       const nearStead = (x, y, r) => steads.some(([sx, sy]) => Math.hypot(x - sx, y - sy) < r) || farmsteads.some(q => Math.hypot(x - q.x, y - q.y) < q.R + r);
       const clear = (x, y, r) => !blockedAt(x, y, r) && !onCrag(x, y) && !onCrag(x + r*.7, y) && !onCrag(x - r*.7, y) && !onCrag(x, y + r*.7) && !onCrag(x, y - r*.7);
@@ -951,7 +955,8 @@ export class World {
       // the fen's peat grounds, eel traps and withy fences; the Cinder Reach's old workings (iq-m5-209, view/realmdress209.js)
       dress209({X0, Y0, CH, gg, minIX, minIY, kAt, regionAt, n2, field: (x, y) => this.field(x, y), blockedAt, clear, keep, place, lushK, lush, LEAF, nearStead, wetAt});
     }
-    for (let j = Math.floor(Y0/Gc); j < (Y0 + CH)/Gc; j++) for (let i = Math.floor(X0/Gc); i < (X0 + CH)/Gc; i++){
+    yield; let stepN = 0;      // (a step of the bake, bakeSteps: placing the scenery spread over frames too)
+    for (let j = Math.floor(Y0/Gc); j < (Y0 + CH)/Gc; j++) for (let i = Math.floor(X0/Gc); i < (X0 + CH)/Gc; i++){ if ((++stepN & 63) === 0) yield;      // (every 64 cells a step)
       const h = hsh(i, j, this.seed), x = i*Gc + hsh(i, j, 11)*Gc, y = j*Gc + hsh(j, i, 12)*Gc; if (x < X0 || x >= X0 + CH || y < Y0 || y >= Y0 + CH) continue;
       const kind = kAt(x, y), v = Math.floor(hsh(i, j, 13)*6);
       if (kind === 'sea') continue;
@@ -1027,6 +1032,7 @@ export class World {
     }
     // mountains, on a coarser grid, biggest where the ground is highest
     const Gm = 38;
+    yield;      // (a step of the bake, bakeSteps: placing the scenery spread over frames too)
     for (let j = Math.floor(Y0/Gm); j < (Y0 + CH)/Gm; j++) for (let i = Math.floor(X0/Gm); i < (X0 + CH)/Gm; i++){
       const x = i*Gm + hsh(i, j, 21)*Gm*.8, y = j*Gm + hsh(j, i, 22)*Gm*.8; if (x < X0 || x >= X0 + CH || y < Y0 || y >= Y0 + CH) continue;
       if (kAt(x, y) !== 'peaks' || blockedAt(x, y, 6)) continue;
@@ -1035,6 +1041,7 @@ export class World {
       place(x, y, A.mountain(sz, Math.floor(hsh(i, j, 23)*5), sz === 2 || y < 1500 ? .38 : sz === 1 ? .22 : 1)); }
     // the north's dressing (M6.7, iq-m5-352): the ice sheet's front, floes on the northern sea in winter and spring, seals
     // on the skerries, summer shielings on the Fells' meadows, Steinholt's field of stones, cairns with ribbons on the ways
+    yield;      // (a step of the bake, bakeSteps: placing the scenery spread over frames too)
     if (Y0 < NORTH_EDGE){ const GN2 = 18, summer = SN.grass === 'summer' || SN.grass === 'late' || SN.grass === 'spring';
       for (let j = Math.floor(Y0/GN2); j < (Y0 + CH)/GN2; j++) for (let i = Math.floor(X0/GN2); i < (X0 + CH)/GN2; i++){
         const x = i*GN2 + hsh(i, j, 201)*GN2*.8, y = j*GN2 + hsh(j, i, 202)*GN2*.8, hh = hsh(i, j, 203); if (x < X0 || x >= X0 + CH || y < Y0 || y >= Y0 + CH) continue;
@@ -1061,6 +1068,7 @@ export class World {
     items.sort((p, q) => p.d - q.d); const tb2 = TB ? performance.now() : 0; yield;
     // every tree, rock, house and mountain casts a shadow on the ground, down and to the right, before anything stands on it
     for (const it of items){ if (it.noShadow) continue; const s = it.s, sh = shadowOf(s); if (!sh) continue; sg.globalAlpha = sh.a; sg.drawImage(sh.c, Math.round(IX(it.x, it.y) - ox - s.ax + sh.dx), Math.round(IY(it.x, it.y) - oy - s.ay + sh.dy)); }
+    yield;      // (the shadows and the pieces painted in two steps)
     sg.globalAlpha = 1;
     // (a field bound's run is lit as it is built: litOf's gradient would band it piece by piece, iq-m5-195)
     for (const it of items){ const s = it.noShadow || it.s.run ? it.s : litOf(it.s); sg.drawImage(s.c, Math.round(IX(it.x, it.y) - ox - s.ax), Math.round(IY(it.x, it.y) - oy - s.ay)); }
@@ -1506,11 +1514,11 @@ export class RealmMap {
        so each bake let go an earlier one beyond the view and the map baked a chunk every few frames for ever, still or
        panning (25 bakes in 6 s standing still, 110 in 18 s panning to and fro over 39 chunks). What is in view is baked
        as before, so the picture is the same */
-    if (this.warm && performance.now() - t0 < 4 && (this.pf = (this.pf || 0) + 1) % 4 === 0){ const ci = this.cam[0]/CH, cj = this.cam[1]/CH, near = new Set(); let best = null, bd = 1e9;
+    if (this.warm && performance.now() - t0 < 4 && ((this.pf = (this.pf || 0) + 1) % 4 === 0 || Wd.job)){      /* (a chunk ahead baked a slice a frame too, iq-m5-406: whole, it was a frame of 300-700 ms on a slow phone) */ const ci = this.cam[0]/CH, cj = this.cam[1]/CH, near = new Set(); let best = null, bd = 1e9;
       for (const [i, j] of chunksAround(ox, oy, vw, vh, PREFETCH.ring)){ const k = i + ',' + j; near.add(k); if (Wd.chunks.has(k)) continue;
         const d = (i + .5 - ci)**2 + (j + .5 - cj)**2; if (d < bd){ bd = d; best = [i, j]; } }
       const cap = Math.max(CHUNK_KEEP, vis.length + CHUNK_SPARE), room = Wd.chunks.size < cap || [...Wd.chunks.keys()].some(k => !near.has(k));
-      if (best && room && near.size < cap){ Wd.keep = near; try { Wd.chunk(best[0], best[1], true); } finally { Wd.keep = null; } } }
+      if (best && room && near.size < cap){ Wd.keep = near; try { Wd.chunk(best[0], best[1], t0 + 8); } finally { Wd.keep = null; } } }
     drawRealmLap(c, Wd, got, ox, oy, vw, vh, z, now, CH); drawLandingBoats(c, Wd, ox, oy, vw, vh, now, false);      // the water lapping at the banks, the landings' boats behind their jetties (iq-m5-209)
     if (LY) c.drawImage(LY.s, ox - LY.ox + LY.m, oy - LY.oy + LY.m, vw, vh, 0, 0, vw, vh);
     else for (const ch of got) if (ch) c.drawImage(ch.s, ch.sx - ox, ch.sy - oy);
