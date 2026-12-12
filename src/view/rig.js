@@ -53,7 +53,7 @@ export const RIG_BUDGET = {ms: 2, left: 2, at: -1};
    long as the pause lasted */
 const spend = () => { if (globalThis.__IQ_RIG_NOBUDGET) return true; const f = globalThis.__IQ_FRAMEN != null ? globalThis.__IQ_FRAMEN : Math.floor(performance.now()/16); if (f !== RIG_BUDGET.at){ RIG_BUDGET.at = f; RIG_BUDGET.left = RIG_BUDGET.ms; } return RIG_BUDGET.left > 0; };      /* (main.js counts the frames drawn) */
 const lum = (d, i) => .3*d[i] + .59*d[i + 1] + .11*d[i + 2];
-const keyOf = layers => layers.join('|') + (layers.build && layers.build !== 'normal' ? '~' + layers.build : '') + (layers.brute ? '#b' : '') + (layers.asc ? '#a' + layers.asc : '') + (layers.fit && layers.fit.length ? '^' + layers.fit.join(',') : '') + (layers.fitCol && layers.fitCol.guild ? '#g' + layers.fitCol.guild.join('') : '');      // (a hero's fittings, iq-m5-189)
+const keyOf = layers => layers.join('|') + (layers.build && layers.build !== 'normal' ? '~' + layers.build : '') + (layers.brute ? '#b' : '') + (layers.asc ? '#a' + layers.asc : '') + (layers.fit && layers.fit.length ? '^' + layers.fit.join(',') : '') + (layers.fitCol && layers.fitCol.guild ? '#g' + layers.fitCol.guild.join('') : '') + (layers.keeper ? '#k' : '');      // (a hero's fittings, iq-m5-189; a vault's keeper, keeperLayers)
 const GBK = new Map();      // a great beast's back as its own layers (iq-m5-333b)
 function lookOf(layers){
   const key = keyOf(layers); let L = LOOKS.get(key); if (L !== undefined) return L;
@@ -122,6 +122,23 @@ function fitTrim(body, weap, kinds, cols, AX, AY, m, wdx, wdy){
     else if (k === 'guild') paint(body, [row(-16), row(-15)], AX - 6, AX + 6, C);      /* a raider's guild colours across the chest (view/world.js raidLayers) */
     else if (k === 'drip' && weap){ const hx = AX + 8 + wdx, hy = AY - 13 + wdy; paint(weap, [hy - 1, hy, hy + 1], hx - 1, hx + 1, C); } }
 }
+/* a vault key's keeper (sim/keyguard.js; the user, 12 Dec: the key "supposed to be guarded"): the key itself hung at its belt,
+   a gold sash across its chest and a faint gold edge round the whole figure, painted once into the composed look (cached
+   with it, so it costs nothing a frame and adds no draw), the front and the back alike. KEEPER_MARK: the colours */
+export const KEEPER_MARK = {gold: ['#fff0a0', '#e8b83a', '#8a5a14'], rim: '#ffcf5a', rimTier: 2};
+function keeperMark(c, AX, AY, back, gait){ if (!c) return; const q = rd(c), W = c.width, H = c.height, D = q.getImageData(0, 0, W, H), d = D.data, op = (x, y) => x >= 0 && y >= 0 && x < W && y < H && d[(y*W + x)*4 + 3] > 40;
+  let top = H, x0 = W, x1 = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (op(x, y)){ if (y < top) top = y; if (x < x0) x0 = x; if (x > x1) x1 = x; } if (top >= AY) return;
+  const G = KEEPER_MARK.gold.map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))), put = (x, y, k, any) => { if (x < 0 || y < 0 || x >= W || y >= H || (!any && !op(x, y))) return; const i = (y*W + x)*4; d[i] = G[k][0]; d[i + 1] = G[k][1]; d[i + 2] = G[k][2]; d[i + 3] = 255; };
+  const h = AY - top;
+  if (!gait){ // the sash: two rows from the near shoulder to the far hip, over the figure only
+    const ys = AY - Math.round(h*.72), ye = AY - Math.round(h*.38), xs = AX + Math.round(h*.16)*(back ? -1 : 1), xe = AX - Math.round(h*.16)*(back ? -1 : 1), n = Math.max(1, ye - ys);
+    for (let k = 0; k <= n; k++){ const x = Math.round(xs + (xe - xs)*k/n), y = ys + k; put(x, y, 0); put(x, y + 1, 1); put(x, y + 2, 2); } }
+  // the key at the belt (on a beast's gait at its collar): a ring, its shank and two teeth, hung a little out from the body
+  const ky = gait ? top + Math.round(h*.4) : AY - Math.round(h*.36), kx = gait ? Math.min(x1 - 2, AX + Math.round((x1 - AX)*.55)) : AX + Math.round(h*.2)*(back ? -1 : 1);
+  for (const [dx, dy] of [[0, 0], [1, 0], [2, 0], [0, 1], [2, 1], [0, 2], [1, 2], [2, 2]]) put(kx - 1 + dx, ky + dy, dx === 1 && dy === 0 ? 0 : 1, true);
+  for (let k = 3; k <= 6; k++) put(kx, ky + k, k === 3 ? 0 : 1, true);
+  put(kx + 1, ky + 5, 2, true); put(kx + 1, ky + 6, 1, true); put(kx - 1, ky + 1, 2, true);
+  q.putImageData(D, 0, 0); }
 /* Ascension's rim of light (R9): every empty pixel against the figure takes the calling's colour, faint from Ascension I,
    brighter at VII and X (the composed frame is cached, so it costs nothing a frame) */
 function ascRim(D, W, H, col, tier){ const c = [1, 3, 5].map(i => parseInt(col.slice(i, i + 2), 16)), a = [0, 70, 110, 160][tier] || 70, d = D.data, add = [];
@@ -140,8 +157,9 @@ function buildLook(layers, key, build){
   const bodyC = names => bru ? bruteBody(n => rebuild(comp(n), B0[0], B0[1], AX, cutY), names, AX, AY) : rebuild(comp(names), B0[0], B0[1], AX, cutY);
   const body = squat(bodyC(bodyN), AY, sq && PROP.cuts[cf], cf), weap = shift(comp(weapN), B0[1] + bo, -B0[0] + dw), off = shift(comp(offN), -bo, -B0[0] + dof);
   if (fam === 'hero' && layers.fit && layers.fit.length) fitTrim(body, weap, layers.fit, layers.fitCol, AX, AY, y => (sq ? squatY(y, cf) : y) - B0[0], B0[1] + bo, -B0[0] + dw);      // a local craft's trim on the figure (sim/fitting.js)
+  if (layers.keeper) keeperMark(body, AX, AY, false, GAITS.includes(fam));      // a vault key's keeper (keeperMark)
   const L = {key, id: ++LID, fam, CW, CH, AX, AY, darkRow: -12, px: 0, shadowOf: bodyN.concat(offN), gait: GAITS.includes(fam), native: !!NATIVE[layers[0]]};
-  const D = rd(body).getImageData(0, 0, CW, CH); if (layers.asc) ascRim(D, CW, CH, layers.ascCol, layers.asc);      // Ascension's rim of light (R9)
+  const D = rd(body).getImageData(0, 0, CW, CH); if (layers.asc) ascRim(D, CW, CH, layers.ascCol, layers.asc); else if (layers.keeper) ascRim(D, CW, CH, KEEPER_MARK.rim, KEEPER_MARK.rimTier);      // Ascension's rim of light (R9)
   // the true back (iq-m5-195): the same layers' backs, built the same way (the build's rows and columns, the sturdier cut)
   // (iq-m5-209: the monsters too, their bodies and heads and the great forms, tools/art/monbacks209.py; a beast on its gait is drawn side-on and keeps it)
   const backN = !GAITS.includes(fam) && (fam === 'hero' || fam === 'person' || fam === 'child' || fam === 'mon' || fam === 'upright') ? backLayers(bodyN) : null, offB = backN && offN.length ? backLayers(offN) : null;
@@ -163,7 +181,7 @@ function buildLook(layers, key, build){
     if (fam === 'person' && STIFF.test(layers[0])) F = Object.assign({}, F, {arm: [99, 0, 0]});      // a long thing held (a spear, a pole, a fork, a staff) keeps the arm still, so it never breaks at the shoulder
     // the back is composed only when first seen from behind (backOf), so a look never seen walking away costs nothing more
     L.F = F; L.B = backN ? true : backData(L, D); L.back = !!L.B; L.trueBack = !!backN;
-    if (backN) L.mkB = () => { const DB = rd(squat(bodyC(backN), AY, sq && PROP.cuts[cf], cf)).getImageData(0, 0, CW, CH), b = L.box; if (layers.asc) ascRim(DB, CW, CH, layers.ascCol, layers.asc);
+    if (backN) L.mkB = () => { const BC = squat(bodyC(backN), AY, sq && PROP.cuts[cf], cf); if (layers.keeper) keeperMark(BC, AX, AY, true, false); const DB = rd(BC).getImageData(0, 0, CW, CH), b = L.box; if (layers.asc) ascRim(DB, CW, CH, layers.ascCol, layers.asc); else if (layers.keeper) ascRim(DB, CW, CH, KEEPER_MARK.rim, KEEPER_MARK.rimTier);
       for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) if (DB.data[(y*CW + x)*4 + 3] > 40){ b[0] = Math.min(b[0], x - AX); b[2] = Math.max(b[2], x - AX); b[1] = Math.min(b[1], y - AY); b[3] = Math.max(b[3], y - AY); }      // (the box holds the back too)
       if (off && offB && offB.join() !== offN.join()) L.OB = rd(shift(comp(offB), -bo, -B0[0] + dof)).getImageData(0, 0, CW, CH);      // an off-hand seen from behind (a quiver on the back, a shield's back)
       L.mkB = null; return DB; };
@@ -672,6 +690,11 @@ export function figureStill(layers){
   STILL.set(key, c); return c; }
 /* every look and frame made again (the shots' before and after of the proportions, tools/shots137.cjs) */
 export function rigReset(){ LOOKS.clear(); TINTS.clear(); STILL.clear(); BYARR = new WeakMap(); }
+/* a keeper's layers: the same look with its mark (keeperMark), one array kept for each, so its look is found by the array
+   itself every frame (BYARR) and never joined again */
+const KEEPL = new WeakMap();
+export function keeperLayers(layers){ if (!layers || !layers.length) return layers; let K = KEEPL.get(layers); if (K) return K;
+  K = layers.slice(); for (const k of ['build', 'brute', 'asc', 'ascCol', 'fit', 'fitCol']) if (layers[k] !== undefined) K[k] = layers[k]; K.keeper = true; KEEPL.set(layers, K); return K; }
 export const rigStats = () => ({looks: LOOKS.size, frames: [...LOOKS.map.values()].reduce((a, e) => a + (e.v && e.v.frs ? e.v.frs.size : 0), 0), built: ANIM.built, drawn: ANIM.drawn});
 /* the legs as the stride draws them (iq-m5-154), for the tools: where they turn and whether a skirt hides them */
 export function legInfo(layers){ const L = lookOf(layers); return L && L.F ? Object.assign({fam: L.fam, legs: L.F.legs, box: L.box}, legGeom(L)) : L ? {fam: L.fam, gait: true} : null; }
