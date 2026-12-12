@@ -106,6 +106,10 @@ jobs:
           CHECKS="$(node .github/ci/shard.mjs --of="$SHARDS" --shard=${{ matrix.shard }})"
           node tools/checks.mjs --tier=full --workers=2 --checks="$CHECKS" \
             --report=docs/police-report.md --json=/tmp/full-${{ matrix.shard }}.json
+      - name: Show every error in full
+        # (13 Dec) the summary line keeps only an error's first line; the whole of each is here, so a failure needs no second run to read
+        if: failure()
+        run: awk '/^## /{p = ($0 ~ /[Ee]rror|[Ff]ail/)} p' docs/police-report.md || true
       - name: Save this group's check results for the next run
         if: always()
         uses: actions/cache/save@v4
