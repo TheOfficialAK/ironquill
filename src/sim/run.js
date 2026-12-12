@@ -1511,6 +1511,7 @@ function arenaGoal(run){
   return {x: rm.cx, y: rm.cy + 1.5, why: 'arena', room: rm.id, near: 2.5};
 }
 /* ------------------------------------------------------------------ movement */
+const FEAST_WANE = .35;      /* (a master feeding on its servants mends less each time it feeds) */
 const FLANK_KEEP = .8;      /* (round the tank's flank or straight on: the choice kept a moment, else a foe on the edge of it stepped up and back each tick for good: Mirefane's splitting gulper, iq-m5-403) */
 function moveToward(run, e, tx, ty, speed, opts){
   const d = run.d;
@@ -2297,7 +2298,9 @@ function outOfLane(run, h){
   return false; }
 function holdOff(run, h, f){
   h.still = 'holding off'; h.stillT = run.t;      // (out of its reach, ready, until its guard drops: the stillness watchdog's reason, iq-m5-327)
-  const c = CLASSES[h.cls], d0 = dist(h, f) || 1, want = BACKLINE.has(c.role) ? Math.max(d0, 3) : Math.max(2.3, (KF(f).range || 1.5) + 1);
+  const c = CLASSES[h.cls], d0 = dist(h, f) || 1, want = BACKLINE.has(c.role) ? Math.min(Math.max(d0, 3), Math.max(3, c.range)) : Math.max(2.3, (KF(f).range || 1.5) + 1);
+  if (BACKLINE.has(c.role) && c.proj){ h.hoBl = los(run.d, h.x, h.y, f.x, f.y) ? 0 : (h.hoBl || 0) + DT;      /* (a bow or a staff holding off out of sight of the master goes round to ground with a shot at it, ready for when its guard drops: a ranger held off behind a pillar 9 s at Highvault, iq-m5-403) */
+    if (h.hoBl > BLIND_T){ const ap = shotSpot(run, h, f, Math.max(3.2, c.range*.85)); if (ap && Math.hypot(ap[0] - h.x, ap[1] - h.y) > .3){ moveToward(run, h, ap[0], ap[1], c.speed, {near: .3}); h.facing = (f.x - h.x - (f.y - h.y)) > 0 ? 1 : -1; return; } } }
   if (d0 < want - .2){ moveToward(run, h, f.x + (h.x - f.x)/d0*want, f.y + (h.y - f.y)/d0*want, c.speed, {near: .2}); h.facing = (f.x - h.x - (f.y - h.y)) > 0 ? 1 : -1; return; }
   const open = (x, y) => passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y) && !barred(run.d, h.x, h.y, x, y);
   if (h.hoAt && !open(h.hoAt[0], h.hoAt[1])) h.hoT = 0;      // (a wall in the way: another spot at once, never stood against it)
@@ -3206,7 +3209,7 @@ function bossAct(run, f, k, heroes, tgt){
       for (const h of heroes) addZone(run, {shape: 'circle', x: h.x, y: h.y, r: 1.25, t: 1.3, pct: .45*e, kit: f.kit, big: false, kind: 'hands'});
       startCast(run, f, mvName(f, 'hands', 'Grasping Dead'), 1.3, false, () => {}); logLine(run, f.bspec ? (({undead: 'Hands claw up through the floor!', cultist: 'Sigils of ash flare under every hero!', beast: 'The young burrow up under every hero!', construct: 'Gears grind open in the floor under every hero!', fungal: 'Mycelium bursts up under every hero!', drowned: 'Black water swirls up under every hero!', fey: 'A ring of toadstools springs up under every hero!', demon: 'Circles of hellfire open under every hero!', barrow: 'Cold hands reach up from the old graves under every hero!', sylvan: 'Roots burst up under every hero!', bound: 'The air crackles round every hero!', troll: 'Rocks shake loose over every hero!', giant: 'The ground cracks under every hero!', gloom: 'Insects boil up under every hero!', crone: 'Crows wheel down over every hero!', wraith: 'Cold mist rises under every hero!', brood: 'Webs spring up under every hero!', lurker: 'Black water wells up under every hero!'})[f.bspec.fam] || 'The floor heaves under every hero!') : 'Hands claw up through the floor!', 'warn'); return true; }
     if (T0('feast', 6) && adds.length >= 3){ f.tm.feast = 6; const a = adds.sort((p, q) => dist(f, p) - dist(f, q))[0]; a.alive = false; run.events.push({type: 'die', x: a.x, y: a.y, id: a.id});
-      const n = Math.round(f.maxHp*.1*mendK(run)); f.hp = Math.min(f.maxHp, f.hp + n); run.events.push({type: 'feast', id: f.id, n}); for (const o of heroes) teach(run, o, 'adds', .34); logLine(run, f.bspec ? `${f.name} feeds on its own servant (${mvName(f, 'feast', 'Feast')}).` : 'The Gravecaller feeds on its own servant.', 'bad'); return true; }
+      const n = Math.round(f.maxHp*.1*mendK(run)/(1 + FEAST_WANE*(f.fed || 0))); f.fed = (f.fed || 0) + 1; f.hp = Math.min(f.maxHp, f.hp + n); run.events.push({type: 'feast', id: f.id, n});      /* (each feast mends less than the last: a party cutting down servants and the master by turns at Quietbells was held 1000 s and more while it fed, never won nor lost, iq-m5-403) */ for (const o of heroes) teach(run, o, 'adds', .34); logLine(run, f.bspec ? `${f.name} feeds on its own servant (${mvName(f, 'feast', 'Feast')}).` : 'The Gravecaller feeds on its own servant.', 'bad'); return true; }
     // keeps its distance
     // (cornered, the step away going nowhere for a moment, it stands and shoots where it is: it stood with its staff down
     // against a wall while the party cut down its servants, iq-m5-327)
