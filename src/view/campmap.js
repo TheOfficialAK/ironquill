@@ -26,6 +26,9 @@ import { isFounder } from '../sim/company.js';      // (the gate guard's greetin
 const SAY = {
   keeper: ['Fire\'s banked. Kettle\'s on.', 'Mind the guy ropes.', 'Wagon\'s loaded, if we have to move.', 'Rain\'s coming. Peg it down.', 'Another day\'s keep paid.', 'Quiet night, by the look of it.'],
   smith: ['Hold still, I\'m not finished.', 'Dented, not broken.', 'Fresh edge on that one.', 'Who uses an axe like that?', 'Pass me the tongs.', 'Good steel. Mostly.'],
+  cook: ['Stew\'s on. Bowls by the barrel.', 'Who had the last of the bread?', 'Mind the kettle, it\'s hot.', 'Eat it while it\'s warm.', 'Turnips again, and be glad of them.', 'Wash your bowl before you go.'],
+  groom: ['Easy, girl. Easy.', 'That one\'s thrown a shoe.', 'Hay\'s getting low.', 'Water them before dusk.', 'Smith, a nail when you\'ve a moment.', 'Mule\'s in a mood again.'],
+  quarter: ['Two crates short. Again.', 'Sign for it, then take it.', 'Rope, oil, arrows. Noted.', 'The wagon\'s for stores, not for sleeping.', 'Count twice, hand out once.'],
   messenger: ['Back by dusk, with luck.', 'The hall sends its regards.', 'Saddlebags are full again.', 'Roads were dry, for once.', 'Who\'s for the hall?'],
   guard: ['Quiet on the road.', 'Gate\'s fast.', 'Another cart for the city.', 'Wind\'s picking up.', 'Long watch, this.', 'Nothing past the wall but bells.', 'Fence wants a new post there.', 'Eyes on the road.'],
   hero: ['Good to sit by a fire.', 'Better than the hall\'s beds? Nearly.', 'Who\'s on first watch?', 'Pass the bread.', 'My boots are still wet.', 'One more job from here.', 'The smith did good work.', 'Quiet out tonight.',
@@ -60,6 +63,13 @@ export class CampMap {
     mk('smith', 'Smith', ['tf_smith'], this.S.anvil, {role: 'smith'});
     mk('messenger', 'Messenger', ['tf_man_c'], this.S.rail, {role: 'messenger'});
     mk('horse', '', ['a_horse_b'], this.S.horse, {animal: 'horse', small: false, role: 'horse'});
+    // (the user, 12 Dec: "for forward camps be even larges tents and related NPCs ... things that should be animated,
+    // should be"): the cook between the mess tent and the pot, the groom with the horses on the forge's line, the
+    // quartermaster at the desk and the stores, the camp's dog about the yard
+    if (this.S.mess) mk('cook', 'Cook', ['tf_woman_b'], this.S.mess, {role: 'cook'});
+    if (this.S.line) mk('groom', 'Groom', ['tf_farmer'], this.S.line, {role: 'groom'});
+    if (this.S.desk) mk('quarter', 'Quartermaster', ['tf_merchant'], this.S.desk, {role: 'quarter'});
+    if (this.S.camp) mk('dog', '', ['a_dog'], this.S.camp, {animal: 'dog', small: true, role: 'dog', speed: 1.6});
     // the camp's two guards in the guild's livery (iq-m5-323, the user: "a guard standing and patrolling around guard within
     // the compound"): one at the gate by the standard, one walking the fence; by day they change over now and then, by night
     // they keep watch (never asleep), the one walking it with a lantern
@@ -100,7 +110,7 @@ export class CampMap {
     const hr = ((g.clock || 0) % DAY)/HOUR, Z = campSleeps(g.clock, names.filter(n => !((T && T.carry) || []).includes(n)));
     this.night = hr >= 21 || hr < 6;
     names.forEach(n => { const w = this.walkers.get('h_' + n); if (!w || w.hurt) return; const want = Z.has(n); if (want !== !!w.sleepy){ w.sleepy = want; w.wait = 0; } });
-    const hands = hr >= 22 || hr < 5; for (const k of ['smith', 'messenger']){ const w = this.walkers.get(k); if (w && !(k === 'messenger' && away)){ if (hands !== !!w.abed){ w.abed = hands; w.wait = 0; } } }
+    const hands = hr >= 22 || hr < 5; for (const k of ['smith', 'messenger', 'cook', 'groom', 'quarter']){ const w = this.walkers.get(k); if (w && !(k === 'messenger' && away)){ if (hands !== !!w.abed){ w.abed = hands; w.wait = 0; } } }
     this.g = g;
     // the camp's standard flies the guild's banner, its design in its livery's colours (iq-m5-066e, view/bannerart.js)
     const gk = heraldryKey(g) + guildCols(g).join(''); if (this._gk !== gk){ this._gk = gk; for (const b of this.buildings){ if (b.type === 'bannerpole') b.B = guildPole(art('bannerpole', b.v), heraldryOf(g), guildCols(g)); if (b.type === 'pavilion' || (b.type === 'bigtent' && (b.v & 3) === 1)) b.B = liveryCloth(art(b.type, b.v), guildCols(g)); } }      /* (the pavilion's stripes in the livery too, iq-m5-323) */
@@ -136,7 +146,7 @@ export class CampMap {
       if ((w.sleepy || w.abed) && !w.glide && !(w.path && w.path.length)){ if (w.seated || w.seatGo){ unseat(w, this.seats); w.seatGo = false; } if (this.toBed(w)) continue; }
       if (w.glide){ seatStep(w, dt, this.seats); continue; }      // onto a seat or up from it (view/seating.js)
       if (w.seatGo && !(w.path && w.path.length)){ land(w, this.seats); continue; }
-      if (w.path && w.path.length){ const [tx, ty] = w.path[0], dx = tx - w.x, dy = ty - w.y, dist = Math.hypot(dx, dy), sp = (w.animal ? .5 : 1.2)*dt;
+      if (w.path && w.path.length){ const [tx, ty] = w.path[0], dx = tx - w.x, dy = ty - w.y, dist = Math.hypot(dx, dy), sp = (w.animal ? (w.speed || .5) : 1.2)*dt;
         if (dist <= sp){ w.x = tx; w.y = ty; w.path.shift(); if (!w.path.length && w.useAt) this.atUse(w); } else { w.x += dx/dist*sp; w.y += dy/dist*sp; } turnTo(w, dx, dy); w.anim.walk += dt; continue; }
       if ((w.wait -= dt) > 0) continue;
       if (w.seated){ rise(w); continue; }
@@ -199,6 +209,10 @@ export class CampMap {
     if (w.role === 'keeper'){ if (r > .55 && r < .75){ const s = this.sit(w); if (s) return s; } return r < .4 ? S.wagon : r < .7 ? S.fire : r < .85 ? S.tentB : S.tentA; }
     if (w.role === 'guard') return this.guardGoal(w, r);
     if (w.role === 'messenger') return r < .6 ? S.rail : S.fire;
+    if (w.role === 'cook'){ if (r > .85){ const s = this.sit(w); if (s) return s; } return r < .45 ? S.mess : r < .75 ? S.camp : S.wagon; }
+    if (w.role === 'groom') return r < .55 ? S.line : r < .75 ? S.rail : r < .9 ? S.anvil : S.horse;
+    if (w.role === 'quarter') return r < .45 ? S.desk : r < .8 ? S.wagon : S.mess || S.tentB;
+    if (w.animal === 'dog'){ const P = [S.camp, S.mess, S.wagon, S.tentC, S.desk, S.line].filter(Boolean), p = P[Math.floor(Math.random()*P.length)]; return [p[0] + (Math.random() - .5)*.6, p[1] + (Math.random() - .5)*.4]; }
     if (w.animal) return [S.horse[0] + (Math.random() - .5)*.8, S.horse[1] + (Math.random() - .5)*.4];
     return null; }
   /* the guards (iq-m5-323): who keeps the gate and who walks the fence (by day they change over every few hours, by night

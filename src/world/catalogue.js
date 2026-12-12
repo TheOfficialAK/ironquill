@@ -212,7 +212,7 @@ M('set', 'ledgershelf pigeonholes stewarddesk'); for (const [id, w] of [['ledger
 // so the camp is seen to stand just outside them
 M('building', 'pavilion citygate raidtent tradetent buildtent'); for (const k of ['raidtent', 'tradetent', 'buildtent']) set(k, {foot: [5, 5], aff: ['camp'], solo: true});      /* (the other guilds' pavilions at the Foot, R10 U6) */ set('pavilion', {foot: [5, 5], aff: ['base', 'camp'], solo: true}); set('citygate', {foot: [3, 1], aff: ['base'], solo: true});
 M('wall', 'citywall railfence'); set('railfence', {turn: 4, aff: ['base', 'camp']});
-M('building', 'bigtent'); set('bigtent', {foot: [2, 3], aff: ['base', 'camp']}); set('citywall', {turn: 4, aff: ['base']});
+M('building', 'bigtent messtent fairbooth maypole'); set('fairbooth', {foot: [2, 2], aff: ['fair']}); set('maypole', {foot: [1, 1], aff: ['fair'], solo: true}); set('bigtent', {foot: [2, 3], aff: ['base', 'camp']}); set('messtent', {foot: [4, 3], aff: ['base', 'camp']}); set('citywall', {turn: 4, aff: ['base']});
 M('furniture', 'campdesk spit fieldforge sentrybox spearrack gatebrazier'); set('sentrybox', {turn: 4, aff: ['base']}); set('spearrack', {turn: 4, aff: ['base']}); set('gatebrazier', {aff: ['base'], light: {k: 'fire', z: 18, sched: 'dusk'}});
 M('furniture', 'campdesk spit fieldforge'); set('campdesk', {turn: 4, aff: ['base', 'camp']}); set('spit', {turn: 4, aff: ['base', 'camp'], b: 'walk', over: true});      /* (over the fire it straddles: the fire's cell is the fire's) */ set('fieldforge', {foot: [2, 1], turn: 4, aff: ['base', 'camp'], light: {k: 'fire', z: 15, sched: 'always'}});
 M('furniture', 'countingtable gloryseat'); set('countingtable', {foot: [2, 1], aff: ['guildhall']}); set('gloryseat', {foot: [2, 1], aff: ['guildhall']});
@@ -300,7 +300,7 @@ set('bier', {foot: [2, 1], turn: 4}); M('furniture', 'coffin'); set('hullribs', 
 // what a person lies on, in 3D at a person's scale (iq-m5-055, the user: "the beds' sizes are not proportionate to the
 // size of the persons"): two cells long, laid along the wall the sprite backs onto (inside3d); an anvil on its stump.
 // The sim's floor plan is unchanged: the bed's second cell is kept clear by the view that draws it
-M('furniture', 'bed cot bedroll couch bunkbed locker'); for (const id of ['bed', 'cot', 'bedroll', 'couch', 'bunkbed']) set(id, {foot: [2, 1]}); set('bunkbed', {aff: ['barracks', 'lodging']}); set('locker', {aff: ['barracks', 'lodging']});      // (the soldiers' two-tier bunk, iq-m5-334g)
+M('furniture', 'bed cot bedroll lairbed couch bunkbed locker'); for (const id of ['bed', 'cot', 'bedroll', 'lairbed', 'couch', 'bunkbed']) set(id, {foot: [2, 1]}); set('bunkbed', {aff: ['barracks', 'lodging']}); set('locker', {aff: ['barracks', 'lodging']});      // (the soldiers' two-tier bunk, iq-m5-334g)
 set('bedroll', {b: 'soft'});
 // seats anyone may sit on, and a home's things (iq-m5-068, the user's Round 12 notes): a chair at a table, a chapel pew, a
 // log and a stump by a camp's fire (src/world/seats.js says where on each a person sits and which way they face); a
@@ -440,15 +440,15 @@ for (const m of ['timberstack', 'slatestack', 'limetub', 'framestack', 'ginpole'
 export const DIRS = [[0, 1], [1, 0], [0, -1], [-1, 0]];
 const FRONT = {
   // the market's and the street's
-  snugscreen: [0, 'free'], stall: [0, 'centre'], trestle: [0, 'centre'], tradebooth: [0, 'centre'], booth: [0, 'centre'], marketcart: [0, 'centre'], handcart: [0, 'lane'], wagon: [0, 'lane'], haywain: [0, 'lane'], barrow: [0, 'lane'],
+  snugscreen: [0, 'free'], stall: [0, 'centre'], trestle: [0, 'centre'], tradebooth: [0, 'centre'], booth: [0, 'centre'], fairbooth: [0, 'centre'], maypole: [0, 'free'], marketcart: [0, 'centre'], handcart: [0, 'lane'], wagon: [0, 'lane'], haywain: [0, 'lane'], barrow: [0, 'lane'],
   bench: [2, 'centre'], settle: [2, 'centre'], stonebench: [0, 'centre'], noticeboard: [0, 'lane'], innsign: [1, 'lane'], milestone: [0, 'lane'], shrine: [0, 'lane'], pump: [0, 'lane'], lamppost: [0, 'lane'],
   trough: [0, 'wall'], hitchrail: [0, 'wall'], townwell: [0, 'free'], townfount: [0, 'free'], towntower: [0, 'free'], townstatue: [0, 'lane'], worksplaque: [0, 'lane'], gallows: [0, 'centre'], pillory: [0, 'centre'], bannerpole: [0, 'free'],
   // the yards'
   privy: [0, 'lane'], kennel: [0, 'lane'], coop: [0, 'lane'], shed: [0, 'lane'], woodstack: [0, 'wall'], tent: [v => (v & 1023) >= 4 ? 0 : 1, 'centre'],
   // the guild's gear and indoors
-  pavilion: [0, 'free'], raidtent: [0, 'free'], tradetent: [0, 'free'], buildtent: [0, 'free'], bigtent: [0, 'free'], railfence: [0, 'free'], citygate: [0, 'free'], sentrybox: [0, 'free'], spearrack: [0, 'free'], gatebrazier: [0, 'free'], citywall: [0, 'free'], campdesk: [0, 'free'], spit: [0, 'free'], fieldforge: [0, 'free'], weaponrack: [0, 'wall'], armourstand: [0, 'wall'], shieldrack: [0, 'wall'], gearchest: [0, 'wall'], quench: [0, 'free'], target: [0, 'centre'], dummy: [0, 'centre'], oven: [0, 'wall'], strongbox: [0, 'wall'],
+  pavilion: [0, 'free'], raidtent: [0, 'free'], tradetent: [0, 'free'], buildtent: [0, 'free'], bigtent: [0, 'free'], messtent: [0, 'free'], railfence: [0, 'free'], citygate: [0, 'free'], sentrybox: [0, 'free'], spearrack: [0, 'free'], gatebrazier: [0, 'free'], citywall: [0, 'free'], campdesk: [0, 'free'], spit: [0, 'free'], fieldforge: [0, 'free'], weaponrack: [0, 'wall'], armourstand: [0, 'wall'], shieldrack: [0, 'wall'], gearchest: [0, 'wall'], quench: [0, 'free'], target: [0, 'centre'], dummy: [0, 'centre'], oven: [0, 'wall'], strongbox: [0, 'wall'],
   // set by their own pattern (a run of fence, the rows of graves, a table with its benches): drawn every way, turned by the caller
-  bed: [0, 'free'], cot: [0, 'free'], bedroll: [0, 'free'], couch: [0, 'free'],
+  bed: [0, 'free'], cot: [0, 'free'], bedroll: [0, 'free'], lairbed: [0, 'free'], couch: [0, 'free'],
   // iq-m5-068: a chair is turned to its table and a pew to its altar by the caller (a point to face); a log, a stump, a pot
   // and a wheel are round enough to stand any way; a loom, a wash stand and a dresser put their backs to a wall
   ...Object.fromEntries(FEAST_IDS.map(id => [id, [0, id.startsWith('high') ? 'wall' : 'free']])),
@@ -569,6 +569,16 @@ export const BED_DK = -.02;
    cell is free the sprite stays. isFloor(x, y): a floor cell; only(x, y): which cells to do (optional). Each prop done
    is marked (p.r3) and given p.bed {cx, cy, dx, dy, look} (the bed's middle and the way from its head to its foot) so a
    sleeper lies in it. No random numbers: the same props give the same beds */
+/* (the user, 12 Dec: "why do dungeons have regular beds? if its monsters it should be something else than beds, or at least
+   dirty nasty beds / related assets") where the monsters of a lair sleep: a bunk in a dungeon is laid as their own bedding
+   (view/propart.js lairbed) by the setting's kind, each picked from its list by its cell so a guard room is not all one
+   heap: 0 soiled straw with a hide, 1 pelts, 2 a nest of kelp and rags, 3 roots and moss, 4 a filthy pallet, 5 a rotted
+   pallet under a grave-cloth. Not in the guild's own hall nor a raided hall, where people sleep in beds */
+export const LAIR_BEDS = {crypt: [5, 4], sewer: [2, 4, 0], mine: [1, 0, 5], feyhall: [3], forge: [4], frost: [1, 5], fort: [4, 5, 1], quarry: [1, 0], temple: [3, 0], wreck: [2, 5], giant: [1, 0],
+  karrow: [5, 2], rimeice: [1], weald: [3], fells: [1], crater: [5, 1], rootdeep: [3, 0], canopy: [3], eyrie: [0, 1], icecity: [1, 5], shiphowe: [5, 2], seacave: [2], lightsring: [1, 3]};
+export function lairBedding(props, set){ const L = LAIR_BEDS[set] || [0, 1];
+  for (const p of props){ if (p.type !== 'f_bunk' || p.m3 || p.r3) continue; const h = ((Math.floor(p.x)*73856093) ^ (Math.floor(p.y)*19349663)) >>> 0; p.m3 = 'lairbed'; p.m3v = L[h % L.length] + 6*((h >> 4) % 4); }
+  return props; }
 export function inside3d(props, isFloor, o){ o = o || {}; const out = [], busy = new Set(props.map(p => Math.floor(p.x) + ',' + Math.floor(p.y))), used = new Set();
   const free = (x, y) => isFloor(x, y) && !busy.has(x + ',' + y) && !used.has(x + ',' + y) && !(o.blocked && o.blocked(x, y));
   for (const p of props){ const e = C[p.type]; if (!e || !e.in3d || p.r3) continue; const x = Math.floor(p.x), y = Math.floor(p.y); if (o.only && !o.only(x, y)) continue;

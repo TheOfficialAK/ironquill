@@ -7,7 +7,7 @@
    beside it or under it. Pure numbers, no drawing (view/world.js sleeper draws by them; tools/police/sleepers285.mjs
    checks them for every bed and facing). */
 import { pieceKey } from './steady.js';      // a piece's depth as the view draws it (iq-m5-341)
-export const LIE = {bed: 12.4, cot: 11.8, bedroll: 3, couch: 16, litter: 5, leanto: 3, bunkbed: 8.5, bunktop: 24.5, loftbed: 39.6};      /* (loftbed: a pallet on the loft's boards, iq-m5-336a: view/propart.js LOFT_Z 34 + 5.6, its mattress's top) */      // (a two-tier bunk's lower and upper beds, iq-m5-334g: view/propart.js bunkbed)
+export const LIE = {bed: 12.4, cot: 11.8, bedroll: 3, lairbed: 4.5, couch: 16, litter: 5, leanto: 3, bunkbed: 8.5, bunktop: 24.5, loftbed: 39.6};      /* (loftbed: a pallet on the loft's boards, iq-m5-336a: view/propart.js LOFT_Z 34 + 5.6, its mattress's top) */      // (a two-tier bunk's lower and upper beds, iq-m5-334g: view/propart.js bunkbed)
 export const BED_LAY = {head: -.72, foot: .66, blanket: [-.22, .86], half: .33, after: .52};      // along the bed from its middle (u), the blanket's span, its half width, the sleeper's order past the bed's middle
 /* the bed's footprint in cells: its two cells along d (one across) */
 export function bedFoot(b){ const ax = Math.abs(b.dx || 0), ay = Math.abs(b.dy || 0); return {x0: b.cx - .5 - ax/2, y0: b.cy - .5 - ay/2, w: 1 + ax, h: 1 + ay}; }

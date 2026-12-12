@@ -165,6 +165,12 @@ export function buildArea(seed, map, land){
     obj('bannerpole', cx - 1, yF, 0); obj('bannerpole', cx + 2, yF, 0); obj('lamp', cx - 2, yF, 0); obj('lamp', cx + 3, yF, 0);
     // the tents along the back
     obj('pavilion', xL + 2, yB + 1, faced(0, 0)); obj('bigtent', cx, yB + 1, faced(1, 0)); obj('bigtent', cx + 4, yB + 1, faced(0, 0)); obj('weaponrack', xL + 7, yB + 1, faced(2, 0));
+    // (the user, 12 Dec: "for forward camps be even larges tents and related NPCs ... like horses") the mess tent open to
+    // the yard beside the hands' tent, a second horse line by the smith's forge where the farrier shoes them, a pack mule
+    // at the wagon, each only where the clearing has room for it
+    const mess = obj('messtent', cx + 6, yB + 3, faced(0, 0)); if (mess) spots.mess = [cx + 8, yB + 6.3];      // (two rows forward of the back fence so the camp still frames whole on the phone)
+    if (obj('hitchrail', xR - 3, cy, faced(5, 0))) spots.line = [xR - 2.5, cy + .9];
+    if (obj('packmule', xL + 3, cy + 2, faced(0, 0))) spots.mule = [xL + 3.5, cy + 3.2];
     obj('hitchrail', xR - 3, cy + 2, faced(1, 0)); obj('hitchrail', xR - 3, cy + 4, faced(3, 0));
     obj('campdesk', xL + 7, yB + 5, faced(0, 0)); obj('strongbox', xL + 1, yB + 7, 0);
     // the fire with its spit, the seats round it, the kettle
