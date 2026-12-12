@@ -1,0 +1,31 @@
+name: Diagnose long watch memory
+on:
+  push:
+    branches: [diag-mem]
+permissions:
+  contents: read
+jobs:
+  mem:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [work-404, work-404q]
+    env:
+      NODE_TOOLS: /opt/node-tools
+      NODE_PATH: /opt/node-tools/node_modules
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: .github/ci/install-tools.sh
+      - run: |
+          nohup python3 -m http.server 8766 > /tmp/http.log 2>&1 &
+          sleep 3
+          OFFLINE=0 POP=0 MEMFAST=6 STEP=15 TRACE=1 V=1 node tools/memwatch325.cjs 8766 10 /tmp/mem.json 2>&1 | tail -80 || true
