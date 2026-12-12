@@ -13,7 +13,7 @@ const EVENTS = (process.env.EVENTS || 'tourney,procession,horsefair,lanterns,cir
   const c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 2, hasTouch: true, isMobile: true}); const p = await c.newPage();
   const errs = []; p.on('pageerror', e => errs.push(String(e && e.message || e)));
   await p.goto(`http://localhost:${PORT}/?dev=1`); await p.waitForTimeout(1500); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(2500);
-  const shot = async name => { const buf = await p.screenshot({type: 'jpeg', quality: 82, clip: {x: 0, y: 150, width: 402, height: 560}});
+  const shot = async name0 => { const name = (process.env.TAG ? process.env.TAG + '-' : '') + name0; const buf = await p.screenshot({type: 'jpeg', quality: 82, clip: {x: 0, y: 150, width: 402, height: 560}});
     if (!B64){ fs.writeFileSync(`${OUT}/${name}.jpg`, buf); console.log('shot', name); return; }
     const s = buf.toString('base64'), N = 60000, n = Math.ceil(s.length/N); for (let i = 0; i < n; i++) console.log(`@@SHOT ${name} ${i + 1}/${n} ${s.slice(i*N, (i + 1)*N)}`); };
   const open = (place, hour) => p.evaluate(async ([place, hour, Z]) => { const q = window.__iq, G = q.guild, DAY = 1800; q.hud.modal = null;
