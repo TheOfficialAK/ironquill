@@ -897,7 +897,7 @@ function frameBody(now){
   SCENE_HELD.hid = hid; if (!hid) SCENE_HELD.last = sceneNow;
   /* the frame guard's scene (view/framebudget.js, iq-m5-405): a dungeon, the Unending's floors, the tourney's oval, a raid
      on the Quarter, the war, a camp, the Quarter, a town, the map, a road scene; a page over the scene is the page's */
-  const gk = hid ? 'sheet' : hud.war ? 'war' : mode === 'hall' ? (hud.raidRun ? 'raid' : 'hall') : mode === 'scene' ? (sv && sv.d && sv.d.oval ? 'arena' : 'scene')
+  const gk = hid ? 'sheet' : hud.war ? 'war' : mode === 'hall' ? (hud.raidRun ? 'raid' : zoomC.hall < .6 ? 'estate' : 'hall') : mode === 'scene' ? (sv && sv.d && sv.d.oval ? 'arena' : 'scene')
     : mode === 'run' || !['town', 'camp', 'bivouac', 'realm'].includes(mode) ? (run && run.d && run.d.oval ? 'arena' : run && (run.tower || run.deathmark) ? 'tower' : 'dungeon') : mode;
   gmark(gk);
   if (hud.war){ warFrame(vdt*speed, hid); hud.tagHits = []; }      // the Ashfall War watched (AW2 to AW4, sim/war.js, view/warview.js)

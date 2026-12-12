@@ -1008,7 +1008,9 @@ export class WorldView {
     // it (iq-m5-094: they were drawn over the people's feet, after the light)
     const skyOpen = (!!run.home || OPEN) && !run.raid, outside = (c, r) => d.sky ? !!d.sky[r*d.W + c] : !run.home || !d.fk || d.fk[r*d.W + c] >= 3;
     const inside = (c, r) => c >= 0 && r >= 0 && c < d.W && r < d.H && isFloor(c, r) && !outside(c, r) && !(d.hide && d.hide[r*d.W + c]) && exp[r*d.W + c];
-    if (skyOpen && run.sky) drawWetGround(g, run, run.sky, cells, (c, r) => isFloor(c, r) && outside(c, r) && !(d.fk && (d.fk[r*d.W + c] === 4 || d.fk[r*d.W + c] === 2)), S, now, (c, r) => isFloor(c, r) && outside(c, r));      /* (snow lies on the grass too, iq-m5-116) */      // (water stands on paths, yards and paving, not on grass or a deck's planks)
+    // (iq-m5-405: the rings on the puddles stepped eight times a second while the still frame keeps the picture: moved every
+    //  frame they changed the whole view, so the Quarter in the rain was laid whole, some 1,400 calls a frame, for ever)
+    if (skyOpen && run.sky) drawWetGround(g, run, run.sky, cells, (c, r) => isFloor(c, r) && outside(c, r) && !(d.fk && (d.fk[r*d.W + c] === 4 || d.fk[r*d.W + c] === 2)), S, REC ? Math.floor(now*8)/8 : now, (c, r) => isFloor(c, r) && outside(c, r));      /* (snow lies on the grass too, iq-m5-116) */      // (water stands on paths, yards and paving, not on grass or a deck's planks)
     // the sprawl's flat things (iq-m5-057): a chasm as a real hole (view/pitart.js, iq-m5-059: its inner faces, lip and
     // depths baked once per shape) and its bridge (deck and far rail here, under everyone; the near rail in the depth
     // order below), a passage flooded to the roof
@@ -1478,10 +1480,15 @@ export class WorldView {
     // the small buffer scaled up smoothly: straight onto the scene, or first into the full-size light when lit windows need it
     const lit = night && BL && BL.length; if (lo){ LL.setTransform(1, 0, 0, 1, 0, 0); if (lit){ L.globalCompositeOperation = 'copy'; L.imageSmoothingEnabled = true; L.imageSmoothingQuality = 'low'; L.drawImage(lo, 0, 0, lo.width*lq, lo.height*lq); L.globalCompositeOperation = 'lighter'; } }
     // lit windows at night: their glass glows and spills a little warm light on the wall round it
-    if (night) for (const b of BL){ const B = b.B; if ((b.a == null ? 1 : b.a) < .5) continue; const [tx, ty] = S(b.x, b.y), X = Math.round(tx + B.ox), Y = Math.round(ty + B.oy);
-      if (X > W || X + B.cw < 0 || Y > H || Y + B.ch < 0) continue;
-      const kb = winK(b); if (kb <= 0) continue;
-      for (const [x, y, w, h, st] of B.winRects){ L.fillStyle = st ? `rgba(255,220,170,${(.55*kb).toFixed(3)})` : `rgba(255,214,140,${(.95*kb).toFixed(3)})`; L.fillRect(X + x, Y + y, w, h); L.fillStyle = `rgba(255,170,90,${(.16*kb).toFixed(3)})`; L.fillRect(X + x - 3, Y + y - 2, w + 6, h + 5); } }
+    // (iq-m5-405: the windows gathered by how lit they are, in sixteenths, into a path each kind and filled once: two calls
+    //  a window was a thousand calls a frame in a town at night; laid 'lighter', so the order never mattered)
+    if (night){ const WP = typeof Path2D !== 'undefined' ? new Map() : null, wp = (k, q) => { const key = k*32 + q; let p = WP.get(key); if (!p) WP.set(key, p = new Path2D()); return p; };
+      for (const b of BL){ const B = b.B; if ((b.a == null ? 1 : b.a) < .5) continue; const [tx, ty] = S(b.x, b.y), X = Math.round(tx + B.ox), Y = Math.round(ty + B.oy);
+        if (X > W || X + B.cw < 0 || Y > H || Y + B.ch < 0) continue;
+        const kb = winK(b); if (kb <= 0) continue; const q = Math.max(1, Math.min(16, Math.round(kb*16)));
+        for (const [x, y, w, h, st] of B.winRects){ if (WP){ wp(st ? 1 : 0, q).rect(X + x, Y + y, w, h); wp(2, q).rect(X + x - 3, Y + y - 2, w + 6, h + 5); continue; }
+          L.fillStyle = st ? `rgba(255,220,170,${(.55*kb).toFixed(3)})` : `rgba(255,214,140,${(.95*kb).toFixed(3)})`; L.fillRect(X + x, Y + y, w, h); L.fillStyle = `rgba(255,170,90,${(.16*kb).toFixed(3)})`; L.fillRect(X + x - 3, Y + y - 2, w + 6, h + 5); } }
+      if (WP) for (const [key, p] of WP){ const k = key >> 5, kb = (key & 31)/16; L.fillStyle = k === 1 ? `rgba(255,220,170,${(.55*kb).toFixed(3)})` : k === 0 ? `rgba(255,214,140,${(.95*kb).toFixed(3)})` : `rgba(255,170,90,${(.16*kb).toFixed(3)})`; L.fill(p, 'nonzero'); } }
     const tLb = performance.now() - tL0;      // (the light's time: its building here, and its laying on after the scene, below)
     gmark('pieces');      // (everyone and everything in depth order)
     D.sort((a, b) => a[0] - b[0]);

@@ -31,7 +31,7 @@
 //   | places | towns:south | towns:north; SLOW=4 SECS=3 MAX_WORK LIGHT=1)
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const PORT = process.argv[2] || process.env.PORT || '8765', ROOT = path.join(__dirname, '..');
-const PLACES = 'fwdcamp,hall,hall@night,hall@rain,estate,realm,realm@night,realm@snow,town:town,town:highmoor,town:saltmere,town:cinderhold,town:hrimgard,town:reedmarsh,town:town@rain,town:highmoor@night,town:hrimgard@snow,scene,camp@rain,camp@snow,raid@night,guard';
+const PLACES = 'fwdcamp,hall,hall@night,hall@rain,estate,realm,realm@rain,realm@night,realm@snow,town:town,town:highmoor,town:saltmere,town:cinderhold,town:hrimgard,town:reedmarsh,town:town@rain,town:highmoor@night,town:hrimgard@snow,scene,camp@rain,camp@snow,raid@night,guard';
 const SCENES0 = process.env.SCENES === 'places' ? PLACES : (process.env.SCENES || 'dungeon:cinderfield,dungeon:ravenscar,tower,hall,camp,arena,war,raid');
 const SLOW = +(process.env.SLOW || 4), SECS = +(process.env.SECS || 3), PROFILE = !!process.env.PROFILE, INFO = !!process.env.INFO;
 const MAX_WORK = +(process.env.MAX_WORK || 24), LIGHT = !!process.env.LIGHT || /^towns:/.test(SCENES0);
@@ -90,7 +90,7 @@ const SETUP = {
     const G = globalThis.__IQ_GUARD, SH = globalThis.__IQ_SHED, n0 = G.log.length, Q = (await import('/src/view/quality.js')).Q, p0 = Q().parts; G.act = 'always'; G.test = {calls: 20, cv: 1000};
     await wait(5500); const line = G.log.slice(n0).find(l => /HALL DRAWS \\d+\\/20 .*MOST [A-Z]+/.test(l)), lv = SH.lv, p1 = Q().parts;
     G.test = null; G.act = true; SH.lv = 0; SH.wx = 1; SH.bake = 1; G.scene = null; await wait(1500);
-    return line && lv >= 1 && p1 < p0 && Q().parts === p0 && G.on ? 'the guard noted "' + line + '" and shed to step ' + lv + ' (sparks ' + p0 + ' to ' + p1 + '), and eased back' : null;`,
+    return line && lv >= 1 && p1 < p0 && Q().parts === p0 && G.on ? 'the guard noted "' + line + '" and shed to step ' + lv + ' (sparks ' + p0 + ' to ' + p1 + '), and eased back' : '!the guard failed its own test: ' + JSON.stringify({line: line || null, lv, p0, p1, after: Q().parts, log: G.log.slice(n0)});`,
   dungeon: site => `const G = q.guild, names = Object.keys(G.heroes).slice(0, 5); for (const n of names) G.heroes[n].lv = ${LV};
     G.realm.trip = Object.assign(G.realm.trip || {}, {party: names}); q.hud.modal = null; q.hud.showResult = null; let run = null, best = null;
     for (const seed of [41, 57, 73, 89, 101]){ run = q.testRun({seed, site: '${site}', weather: null}); q.setSpeed(0);
@@ -175,6 +175,7 @@ const SETUP = {
   for (const sc of SCENES){ const [spec, cond] = sc.split('@'), [kind, arg] = spec.split(':'), label = ((arg ? kind + ' ' + arg : kind) + (cond ? '@' + cond : '')).padEnd(19), b = BUD.B[BKEY[kind] || kind] || BUD.D;
     if (!SETUP[kind]){ console.log(`${label} no such scene`); bad++; continue; }
     let r = null; try { r = await p.evaluate(`(async () => { const q = window.__iq, wait = ms => new Promise(r => setTimeout(r, ms)); q.setSpeed(1); ${kind === 'camp' ? '' : COND(cond, kind === 'town' ? arg : kind === 'hall' || kind === 'raid' || kind === 'estate' ? 'hall' : kind === 'realm' && cond === 'snow' ? 'hrimgard' : null)} ${SETUP[kind](arg, cond)} })()`); } catch (e) { r = null; console.log(`${label} set-up error: ${String(e.message || e).slice(0, 160)}`); }
+    if (typeof r === 'string' && r[0] === '!'){ console.log(`${label} ${r.slice(1)}`); bad++; continue; }
     if (!r){ console.log(`${label} could not be set up busy (setup)`); bad++; continue; }
     if (cond) r += COND_WORD[cond] || '';
     if (kind === 'guard'){ console.log(`${label} ${r}`); continue; }

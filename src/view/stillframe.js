@@ -59,6 +59,7 @@ function stHash(st){ if (st._h) return st._h; const a1 = A1, a2 = A2; A1 = 0x811
   st._h = [A1, A2]; A1 = a1; A2 = a2; return st._h; }
 
 /* the recorder: a stand-in for the screen's context, with the same calls and settings */
+let SCR = null;      // (the gradients' scratch, shared: a gradient made on it fills on any canvas)
 class Recorder {
   constructor(real){ this._init(real); }
   _init(real){ this.real = real; this.canvas = real.canvas; this.ops = []; this.stack = []; this.path = []; this.pb = null; this.ph = [0, 0]; this.refs = new Map(); this.bad = 0; this._ = null;
@@ -102,7 +103,7 @@ class Recorder {
   isPointInPath(){ this.bad++; return false; }
   isPointInStroke(){ this.bad++; return false; }
   // what is made, not painted: made on a scratch context, each given a key by what it is
-  _scr(){ if (!this._s){ const c = typeof document !== 'undefined' ? document.createElement('canvas') : null; this._s = c ? c.getContext('2d') : this.real; } return this._s; }
+  _scr(){ if (!this._s){ if (!SCR){ const c = typeof document !== 'undefined' ? document.createElement('canvas') : null; SCR = c ? c.getContext('2d') : null; } this._s = SCR || this.real; } return this._s; }      // (one scratch for every recorder, iq-m5-405: a recorder is made each frame, and a canvas with it was some thirty a second, view/frameguard.js)
   createLinearGradient(...a){ return grad(this._scr().createLinearGradient(...a), 'lg' + a.join(',')); }
   createRadialGradient(...a){ return grad(this._scr().createRadialGradient(...a), 'rg' + a.join(',')); }
   createConicGradient(...a){ return grad(this._scr().createConicGradient(...a), 'cg' + a.join(',')); }
