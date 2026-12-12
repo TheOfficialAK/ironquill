@@ -4025,10 +4025,10 @@ Object.assign(MODELS, {
       for (const [x0, y0, x1, y1] of [[.06, .2, .6, .02], [.1, .82, .7, .98], [1.3, .02, 1.94, .3], [1.4, .98, 1.96, .66]]) s.push(rod([x0, y0, 2.6], [x1, y1, .4], 1.3, 'bark'));
       for (const [x, y, h] of [[.24, .18, 5], [1.82, .84, 6.4], [1.64, .14, 4.4], [.32, .86, 4], [1.95, .58, 3.2]]){ s.push(cyl(x, y, .03, 0, h, 'cream', {noLine: true}), cyl(x, y, .045, h - 1, h, 'cream', {noLine: true}), cone(x, y, .15, .03, h - .6, h + 2.6, k % 2 ? 'red' : 'ochre', {dots: ['cream', .25]})); }
       lie = 3.2; }
-    else if (look === 4){ for (const [x, y] of [[.12, .2], [.12, .8], [1.86, .2], [1.86, .8]]) s.push(box(x - .08, y - .07, 0, x + .08, y + .07, 2.4, 'brick'));
-      s.push(box(.04, .12, 2.4, 1.94, .88, 3.6, 'wood', {dots: ['soot', .08]}), ell(1, .5, 4.6, .9, .36, 1.8, 'sackcloth', {dots: ['soot', .12]}), ell(1.2, .56, 5.6, .36, .2, .6, 'char', {noLine: true, noShadow: true}), ell(.24, .5, 6, .16, .26, 1.4, 'burlap'));
+    else if (look === 4){ for (const [x, y] of [[.12, .2], [.12, .8], [1.86, .2], [1.86, .8]]) s.push(box(x - .08, y - .07, 0, x + .08, y + .07, 1.8, 'brick'));
+      s.push(box(.04, .12, 1.8, 1.94, .88, 2.8, 'wood', {dots: ['soot', .08]}), ell(1, .5, 3.8, .9, .36, 1.5, 'sackcloth', {dots: ['soot', .12]}), ell(1.2, .56, 4.7, .36, .2, .5, 'char', {noLine: true, noShadow: true}), ell(.24, .5, 5, .16, .26, 1.3, 'burlap'));
       s.push(rod([1.9, .9, .4], [2.08, .5, .3], .8, 'iron', {noLine: true}), cyl(2.08, .5, .07, 0, .9, 'iron', {noLine: true}), cyl(.06, .98, .05, 0, 2.2, 'cream', {noLine: true}), cyl(.06, .98, .08, 0, .6, 'soot', {noLine: true}));
-      lie = 6.4; }
+      lie = 5.4; }
     else { s.push(box(.08, .16, 0, .66, .84, 2, 'wood', {dots: ['moss', .1]}), box(.7, .16, 0, 1.3, .84, 1.6, 'wood', {dots: ['moss', .1]}), obox([1.62, .5, 1.6], norm3([1, 0, .16]), [0, 1, 0], norm3([-.16, 0, 1]), .3*K, .34*K, 1, 'wood'));
       s.push(ell(.9, .5, 3, .74, .32, 1.6, 'grey', {dots: ['soot', .14]}), ell(.36, .5, 3.6, .12, .2, 1, 'grey', {noLine: true}));
       longbone(1.4, .9, 1.9, .98, .7, s); longbone(.1, .04, .4, .16, .7, s); skull(1.84, .16, 1.8, 2, s); lie = 4; }
