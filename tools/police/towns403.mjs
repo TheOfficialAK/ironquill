@@ -36,21 +36,26 @@ export async function trades(o = {}){ await imp('src/view/citymap.js'); const BA
   if (!out.length) out.push(F('info', 'trades of their own', `${n} shop builds (${TRADES.length} trades, ${SIZES.length} footprints, both door sides): each inside its footprint, its door to its own street, no two trades alike.`, 'src/view/rangeart.js'));
   return out; }
 /* the main streets wander (the user, 11 Dec: "there should never be any environmental asset that is straight cut"):
-   Greywater and the small towns lay their main streets out wandering, each keeps its whole width every row from the square
-   to its gate, runs straight through its gate, and no town loses a service or more than a tenth of its homes for it */
-export async function streets(ids = ['town', 'millbrook', 'thornby', 'ashby', 'kellbridge']){ const CM = await imp('src/view/citymap.js'), out = [], err = (t, w) => out.push(F('error', 'wandering streets', t, w || 'src/view/citymap.js STREET_BEND'));
-  const was = CM.STREET_BEND.on; let n = 0;
+   every lasting place lays its main streets out wandering, the great cities too (iq-m5-404), each keeps its whole width
+   every row from the square to its gate, runs straight through its gate, and no town loses a service or more than a tenth
+   of its homes for it (laid out once: STREET_BEND amp and flat hold the few that would, so this runs every place) */
+export async function streets(ids){ const CM = await imp('src/view/citymap.js'), out = [], err = (t, w) => out.push(F('error', 'wandering streets', t, w || 'src/view/citymap.js STREET_BEND'));
+  if (!ids){ const Wd = await imp('src/sim/world.js'); ids = [...new Set([...Wd.PLACES, ...Wd.HIDDEN_PLACES, ...Wd.NORTH_PLACES].filter(p => !p.dyn).map(p => p.id))]; }
+  const was = CM.STREET_BEND.on; let n = 0; const bentIds = new Set();
   try { for (const id of ids){ CM.STREET_BEND.on = true; const A = CM.buildCity(id); CM.STREET_BEND.on = false; const B = CM.buildCity(id);
     const sv = L => new Set(L.bld.map(b => b.svc).filter(Boolean)), hc = L => L.bld.reduce((a, b) => a + (b.svc === 'home' ? b.w*b.h : 0), 0);
     for (const s of sv(B)) if (!sv(A).has(s)) err(`${id}: the ${s} is lost when its streets wander.`);
     if (hc(A) < hc(B)*.9) err(`${id}: ${Math.round(100 - 100*hc(A)/hc(B))}% of its homes lost when its streets wander.`);
-    if (!A.bent) continue; n++;
+    if (!A.bent) continue; n++; bentIds.add(id);
     const {W} = A.d, MW = (CM.STREETW[A.kind] || CM.STREETW.town)[0], gx = Math.floor(A.gate[0]), sqB = Math.ceil(A.market.y + A.market.h), gy = Math.floor(A.gate[1]);
-    let moved = 0; for (let y = sqB + 1; y < gy; y++){ let best = 0, run = 0, c0 = -1, cBest = -1; for (let x = gx - MW - 6; x <= gx + MW + 6; x++){ if (A.street[y*W + x] >= 3){ if (!run) c0 = x; run++; if (run > best){ best = run; cBest = c0; } } else run = 0; }
-      if (best < MW){ err(`${id}: its south main street is ${best} cells wide at row ${y}, not its ${MW}.`); break; } if (Math.abs(cBest - (gx - MW/2)) > .5) moved++; }
-    if (!moved) err(`${id}: its streets are meant to wander but its south main street runs dead straight.`); } }
+    const runOf = (L, y) => { let best = 0, run = 0, c0 = -1, cBest = -1; for (let x = gx - MW - 6; x <= gx + MW + 6; x++){ if (L.street[y*W + x] >= 3){ if (!run) c0 = x; run++; if (run > best){ best = run; cBest = c0; } } else run = 0; } return [best, cBest]; };
+    let moved = 0; for (let y = sqB + 1; y < gy; y++){ const [bb, cb] = runOf(B, y), [best, cBest] = runOf(A, y); if (bb < MW) continue;      // (rows where the straight street runs full width: a village's square may stand off its gate's line)
+      if (best < MW){ err(`${id}: its south main street is ${best} cells wide at row ${y}, not its ${MW}.`); break; } if (cBest !== cb) moved++; }
+    if (!moved){ n--; bentIds.delete(id); } } }      // (its south street happens to keep its line: counted as straight)
   finally { CM.STREET_BEND.on = was; }
   if (!n) err('No town laid its main streets out wandering.');
+  for (const id of ['highmoor', 'saltmere', 'cinderhold']) if (ids.includes(id) && !bentIds.has(id)) err(`${id}, a great city, keeps its main streets dead straight.`);
+  if (n < ids.length*.8) err(`Only ${n} of ${ids.length} places lay their main streets out wandering.`);
   if (!out.length) out.push(F('info', 'wandering streets', `${n} of ${ids.length} towns with wandering main streets, their whole width every row, no service lost and their homes kept.`, 'src/view/citymap.js'));
   return out; }
 /* a Company staying in a town (sim/company.js companyPlace: trip phase home) */
