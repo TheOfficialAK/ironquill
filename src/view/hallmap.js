@@ -351,8 +351,9 @@ const SHOT_KIND = {ranger: 'arrow', mage: 'fireball', knight: 'arrow', cleric: '
 /* the butts never idle by day (the user, 12 Dec: "we should always have 1 or 2 people just shooting arrows for show"): one
    or two at them from seven till dusk, out of the rain and never in a raid; heroes with a bow at their own time first,
    else the yard's two hands, who keep the yard between whiles (gathering the spent arrows) and go home at dusk */
+const UNSTICK = 1;      // seconds a member of staff may stand on a blocked cell before stepping out of it (12 Dec)
 export const SHOW = {want: 2, from: 7, to: 18.5, every: 2.5, dur: [50, 90], stuck: 6, stuckMax: 3};
-const BOWMEN = [['s_bowman1', 'Edric, a yard hand'], ['s_bowman2', 'Maud, a yard hand']];
+const BOWMEN = [['s_bowman1', 'Wystan, a yard hand'], ['s_bowman2', 'Ardith, a yard hand']];
 const SHOW_WORDS = ['Loosing arrows at the butts, for the pleasure of it.', 'At the butts with a bow, putting arrow after arrow in the straw.', 'Shooting at the butts, calling out where each one lands.'];
 const HAND_WORDS = ['Loosing a few at the butts between chores.', 'Keeping her eye in at the butts.', 'Shooting at the butts while the yard is quiet.'];
 const hasBow = w => w.cls === 'ranger' || !!(w.gear && w.gear.weapon && w.gear.weapon.kind === 'bow');
@@ -697,7 +698,7 @@ export class HallMap {
      (view/quarterday.js): asleep, up and washed, at a meal, at work, or their own time */
   jobFor(g, w, h){
     if (w.animal) return this.animalJob(g, w);
-    if (w.showPick){ w.showPick = false; const sj = this.showJob(w); if (sj) return sj; }      // sent to the butts for the show (12 Dec)
+    if (w.showPick){ w.showPick = false; const sj = this.showOn(g) && this.showJob(w); if (sj) return sj; }      // sent to the butts for the show (12 Dec)
     if (w.staff && w.staff.bowman){ const ys = (this.S.butt || []).map(q => q.at), c = ys.length ? ys[Math.floor(Math.random()*ys.length)] : this.spot('yard');      // the yard's hand between whiles
       return {spot: {at: this.famNear(w, c, 2)}, act: 'stand', pose: 'look', phase: 'work', dur: 12 + Math.random()*10, words: pick(['Gathering the spent arrows from the butts.', 'Restuffing a butt where the straw has thinned.', 'Raking the shooting line smooth.'])}; }
     const st = w.staff, hr = Math.floor(((g.clock || 0) % DAY) / (DAY/24)), S = this.S;
@@ -997,6 +998,12 @@ export class HallMap {
      hall's front, 2 outside the wall by the road and the Garrison Ward, then in again by the east grounds and the household
      lodge's door. Worked out once a layout */
   memorialPlot(){ return qmx(this.L && this.L.d).r(plot0()); }      // the memorial's plot, mirrored with the Quarter (Moving the Seat)
+  /* the nearest open cell to a walker stood on something solid, never into the family's house unless that is where they are going (12 Dec) */
+  stepOff(w){ const d = this.L.d, x0 = Math.floor(w.x), y0 = Math.floor(w.y), go = w.job && (w.job.go || (w.job.spot && w.job.spot.at)), home = go && this.roomAt(go[0], go[1]) === 'quarters';
+    for (let r = 1; r <= 3; r++){ let best = null, bd = 1e9; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++){ if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const x = x0 + dx, y = y0 + dy, i = y*d.W + x;
+        if (x < 0 || y < 0 || x >= d.W || y >= d.H || d.tiles[i] !== 1 || d.block[i] || (!home && this.roomAt(x + .5, y + .5) === 'quarters')) continue; const dd = Math.hypot(x + .5 - w.x, y + .5 - w.y); if (dd < bd){ bd = dd; best = [x + .5, y + .5]; } }
+      if (best) return best; }
+    return [w.x, w.y]; }
   wardPost(){ for (const [dx, dy] of [[-3, 0], [-3, 1], [-4, 0], [-4, 1], [-3, -1]]){ const q = this.doorPost(dx, dy); if (this.walkable(q[0], q[1])) return q; } return this.doorPost(-3, 0); }      // the ward's spot west of the family's door, off the walk in and clear of the door's lantern (12 Dec)
   doorPost(dx = 0, dy = 0){ return qmx(this.L && this.L.d).p([DOOR_POST[0] + dx, DOOR_POST[1] + dy]); }      // the family's door post (and a spot by it), mirrored with the Quarter
   rounds(){ if (this._rounds && this._rounds.L === this.L) return this._rounds.r; const d = this.L.d, Rm = this.L.rooms, MX = qmx(d), [N, Wl, E, S, Gr, Sq] = LANES.map(MX.r), c = q => [q[0] + q[2]/2, q[1] + q[3]/2];
@@ -1284,6 +1291,11 @@ export class HallMap {
       if (w.glide){ seatStep(w, dt, this.seats); continue; }      // settling onto a seat or getting up (view/seating.js, iq-m5-068)
       if (w.leave) continue;      // setting out together, or just come in (view/leave.js moves them)
       if (w.loftMove && loftStep(w, dt)) continue;      // on the loft's ladder or along its boards (iq-m5-336a)
+      /* never left standing inside something solid (12 Dec: a guard of the gate stood in a bunk of the staff house, another
+         on a great-hall table on a round): staff on their feet, not at rest, more than a moment on a blocked cell walk out
+         to the nearest open floor and plan their walk again from there (a use at its spot is left alone: a smith leans into the forge) */
+      if (w.staff && !w.seated && !w.lying && !w.downed && !w.glide && !w.upstairs && !w.onLoft && !w.bed && !(w.job && (w.job.climb || /^(sleep|sit|eat|meal|bath|loft|ownroom|use)$/.test(w.job.act || '')))){ const dB = this.L.d, iB = Math.floor(w.y)*dB.W + Math.floor(w.x);
+        if (dB.block[iB]){ if ((w._blk = (w._blk || 0) + dt) > UNSTICK){ w._blk = 0; const [bx, by] = this.stepOff(w); if (bx !== w.x || by !== w.y){ const go = w.job && (w.job.go || (w.job.spot && w.job.spot.at)), on = go && this.route({x: bx, y: by}, go[0], go[1]); w.path = [[bx, by], ...(on || [])]; } }      /* (walked out, never set down: a step off it, then the way on) */ } else w._blk = 0; }
       // a downpour come on while they are at their own time out of doors: they leave it for a roof (iq-m5-297; the first
       // look at the Quarter now finds people already at what they do, so a dry morning's pastime can meet the rain)
       if (w.job && (w.job.kind || w.job.spare) && !w.job.wetOk && (w.wetT = (w.wetT || 0) - dt) <= 0){ w.wetT = 1 + Math.random(); if (this.wet() >= 2){ const r = this.roomAt(w.x, w.y); if (r && /^(court|garden|orchard|pond|paddock|yard|range|approach|gate)$/.test(r)){ w.job.dur = Math.min(w.job.dur || 0, w.t); w.job.wetOk = true; if (w.seated && !w.glide && !rise(w)) unseat(w, this.seats); } } }
@@ -1566,9 +1578,9 @@ export class HallMap {
   swordAt(){ const s = this.sword; return !s ? null : s.where === 'chair' ? s.at : s.where === 'stand' ? this.swordStand() : null; }
   /* by day, one or two at the butts (SHOW): who is shooting counted every few seconds; short of it, a hero with a bow at
      their own time sent to them (their job ended, jobFor gives the next), else a yard hand in at the gate to do it */
-  showOn(g){ const h = this.hourF || 0, S = this.S; return !!(S && S.butt && S.butt.length && this.L.cond > 0 && h >= SHOW.from && h < SHOW.to && !(this.sky && this.sky.shelter) && !raidOn(g)); }
+  showOn(g){ const h = this.hourF || 0, S = this.S; return !!(S && S.butt && S.butt.length && this.L.cond > 0 && h >= SHOW.from && h < SHOW.to && !(this.sky && this.sky.shelter) && !(this.wet && this.wet() >= 2) && !raidOn(g)); }      /* (never in a downpour: off the range for a roof like any pastime, 12 Dec) */
   showArrows(g){ const on = this.showOn(g);
-    if (!on){ for (const [id] of BOWMEN) this.walkers.delete(id); return; }
+    if (!on){ for (const [id] of BOWMEN) this.walkers.delete(id); for (const w of this.walkers.values()){ if (w.showPick) w.showPick = false; if (w.job && w.job.show && !w.job.ended){ w.job.dur = 0; w.job.ended = true; if (w.path && !w.glide) w.path.length = 0; } } return; }      /* (the show over, or a downpour: those at the butts leave off too) */
     const want = Math.min(SHOW.want, this.S.butt.length), at = [...this.walkers.values()].filter(w => w.job && w.job.act === 'shoot' || w.showPick).length; if (at >= want) return;
     const now = g.clock || 0; if (at && this.showT != null && now - this.showT < SHOW.every && now >= this.showT) return; this.showT = now;      /* (nobody at the butts at all: filled at once, not at the next look) */
     const free = w => { const h = !w.staff && !w.animal && g.heroes[w.name]; const J = w.job; return !!(h && !injured(g, h) && h.duty !== 'guard' && J && J.phase === 'free' && !/^(sleep|meal|shoot|chat|loft|ownroom)$/.test(J.act) && !J.meal && !J.host && !w.glide && !w.leave && !w.upstairs && !w.loftMove && !w.showPick && hasBow(w)); };
