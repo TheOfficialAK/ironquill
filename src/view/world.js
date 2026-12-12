@@ -279,7 +279,7 @@ function burntStall(g, n, x, y){ const m = META[n]; if (!m || !pageImg(m).comple
    it never stops at a chunk's edge; only one reaching further than that is drawn each frame (iq-m5-404 and before: only
    a short one clear of its own chunk's far edges was baked) */
 /* the buildings' shadows kept as one picture of the screen (WorldView.draw, iq-m5-405); made: how often it was made again */
-export const SHADOW_LAYER = globalThis.__IQ_SHADOWLAYER = {on: true, made: 0, margin: 48, reach: 256};      // (margin: how far the camera may move before it is made again; reach: how far from its foot a shadow can fall)
+export const SHADOW_LAYER = globalThis.__IQ_SHADOWLAYER = {on: true, made: 0, margin: 48};      // (margin: how far the camera may move before it is made again)
 const BIDS = new WeakMap(); let BIDN = 0; const idOfB = B => { if (!B || typeof B !== 'object') return 0; let i = BIDS.get(B); if (i == null) BIDS.set(B, i = ++BIDN); return i; };
 export const SHADE_M = 4;
 const shadeReach = sh => { if (sh._reach != null) return sh._reach; let m = 0;
@@ -1044,12 +1044,19 @@ export class WorldView {
           const a0 = g.globalAlpha; g.globalAlpha = a0*sunK*(b.a == null ? 1 : Math.max(.25, b.a)); g.imageSmoothingEnabled = true; g.drawImage(SB.cv, Math.round(X), Math.round(Y), Wd, Ht); g.imageSmoothingEnabled = false; g.globalAlpha = a0; return; }
         const s = Math.min(2.4, b.B.hz/24), w = b.B.w, h = b.B.h, pts = [[w, 0], [w + s, s*.3], [w + s, h + s*.3], [s*.45, h + s*.3], [0, h]].map(([u, v]) => S(b.x + u, b.y + v));
         g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); };
-    const still = b => !b.heave && (b.a == null || b.a >= 1), SM = SHADOW_LAYER.margin, SR = SHADOW_LAYER.reach;
+    // where a building's shadow falls on the screen (as shadeB draws it), or null where it draws none
+    const shadeBox = b => { const B = b.B, [tx, ty] = S(b.x, b.y); if (B.obj){ const sh = B.sh; if (!sh || b.baked && bakedShade(b, B)) return null; const X = Math.round(tx + sh.ox), Y = Math.round(ty + sh.oy) - (b.heave || 0); return [X, Y, X + sh.cv.width, Y + sh.cv.height]; }
+      let r = null; const add = (x0, y0, x1, y1) => { r = r ? [Math.min(r[0], x0), Math.min(r[1], y0), Math.max(r[2], x1), Math.max(r[3], y1)] : [x0, y0, x1, y1]; };
+      if (B.scar){ const sc = B.scar, X = Math.round(tx + sc.ox), Y = Math.round(ty + sc.oy); add(X, Y, X + sc.cv.width, Y + sc.cv.height); }
+      const SB = SHADE.on ? shadeOf(B) : null; if (SB){ const X = tx + SB.ox, Y = ty + SB.oy; add(Math.floor(X) - 1, Math.floor(Y) - 1, Math.ceil(X + SB.cv.width*SB.k) + 1, Math.ceil(Y + SB.cv.height*SB.k) + 1); return r; }
+      const s = Math.min(2.4, B.hz/24); for (const [u, v] of [[0, 0], [B.w + s, 0], [0, B.h + s*.3], [B.w + s, B.h + s*.3]]){ const [x, y] = S(b.x + u, b.y + v); add(Math.floor(x) - 1, Math.floor(y) - 1, Math.ceil(x) + 1, Math.ceil(y) + 1); } return r; };
+    const still = b => !b.heave && (b.a == null || b.a >= 1), SM = SHADOW_LAYER.margin;
     if (BL){ const SLon = SHADOW_LAYER.on && g.globalAlpha === 1 && (W + 2*SM)*(H + 2*SM) <= 2.5e6 && typeof document !== 'undefined';
       let L = this._shL, dx = 0, dy = 0;
       if (SLon){ const o0 = S(0, 0), o1 = S(1, 0); let h = 7, n = 0;
-        // the buildings whose shadow can reach the screen (their foot within SR of it), each by its look, its shadows and its place
-        for (const b of BL) if (still(b)){ const [ax, ay] = S(b.x, b.y); if (ax < -SR || ay < -SR || ax > W + SR || ay > H + SR) continue; const B = b.B, sb = B.obj ? null : SHADE.on ? shadeOf(B) : null; n++;
+        // the buildings whose shadow falls on the screen, each by its look, its shadows and its place (one beyond its edge, coming
+        // and going from the list as the view's window settles, changes nothing seen)
+        for (const b of BL) if (still(b)){ const r = shadeBox(b); if (!r || r[0] >= W || r[1] >= H || r[2] <= 0 || r[3] <= 0) continue; const B = b.B, sb = B.obj ? null : SHADE.on ? shadeOf(B) : null; n++;
           h = (Math.imul(h, 31) + idOfB(B)*2 + (b.baked ? 1 : 0)) | 0; h = (Math.imul(h, 31) + idOfB(B.sh) + idOfB(B.scar)*7 + idOfB(sb)*13 + b.x*3 + b.y*5) | 0; }
         const key = (o1[0] - o0[0]) + ',' + (o1[1] - o0[1]) + '|' + W + 'x' + H + '|' + Math.round(sunK*64) + '|' + (SHADE.on ? 1 : 0) + '|' + n + '|' + h;
         if (!L || L.c.width !== W + 2*SM || L.c.height !== H + 2*SM){ const c = document.createElement('canvas'); c.width = W + 2*SM; c.height = H + 2*SM; L = this._shL = {c, key: null, o: [0, 0]}; }
