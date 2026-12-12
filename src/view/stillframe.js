@@ -65,11 +65,12 @@ function stHash(st){ if (st._h) return st._h; const a1 = A1, a2 = A2; A1 = 0x811
 
 /* the recorder: a stand-in for the screen's context, with the same calls and settings */
 class Recorder {
-  constructor(real){ this.real = real; this.canvas = real.canvas; this.ops = []; this.stack = []; this.path = []; this.pb = null; this.ph = [0, 0]; this.refs = new Map(); this.bad = 0; this._ = null;
+  constructor(real){ this._init(real); }
+  _init(real){ this.real = real; this.canvas = real.canvas; this.ops = []; this.stack = []; this.path = []; this.pb = null; this.ph = [0, 0]; this.refs = new Map(); this.bad = 0; this._ = null;
     const st = {t: ID6, dash: [], clips: null}; for (const k of PK){ const v = real[k]; st[k] = v === undefined ? PROPS[k] : v; }
     try { const m = real.getTransform(); st.t = [m.a, m.b, m.c, m.d, m.e, m.f]; } catch (e){}
     try { st.dash = real.getLineDash().slice(); } catch (e){}
-    this.st = st; this.st0 = st; }
+    this.st = st; this.st0 = st; return this; }
   _set(k, v){ if (this.st[k] === v) return; const s = Object.assign({}, this.st); s._h = null; s[k] = v; this.st = s; }
   save(){ this.stack.push(this.st); }
   restore(){ if (this.stack.length) this.st = this.stack.pop(); }
@@ -175,14 +176,16 @@ function verify(cv, ops, W, H){ const S = mk(W, H), X = S && S.getContext('2d');
   STILL.n.checked = (STILL.n.checked || 0) + 1; STILL.n.off = (STILL.n.off || 0) + off; }
 
 /* the frame: begin (a recorder, or null to draw as before), end (the kept picture brought up to date and laid on the screen) */
-export function stillBegin(V, g, stamp){
+/* same0: the one recorder kept for this view, made new each frame (a page's laid-out blocks are kept by the context they
+   were laid out for, collectsheet.js, and their drawing goes to that context: the same stand-in every frame) */
+export function stillBegin(V, g, stamp, same0){
   STILL.frame++; STILL.n.frames++;
   const K = V._still || (V._still = {stamp: null, cv: null, ops: null, A: null, fulls: 0, rest: 0});
   const same = K.stamp && stamp.length === K.stamp.length && stamp.every((v, i) => v === K.stamp[i]);
   K.stamp = stamp;
   if (K.rest > 0 && same){ K.rest--; K.ops = null; STILL.n.direct++; STILL.n.rest++; STILL.rec = null; return null; }      // (a busy scene resting: drawn as before)
   if (!STILL.on || !same || !g || !g.canvas){ K.ops = null; K.fulls = 0; K.rest = 0; STILL.n.direct++; STILL.rec = null; return null; }      // (the camera moved: drawn as before, the picture kept from the next frame)
-  const R = new Recorder(g); STILL.rec = R; return R; }
+  const R = same0 && K.rec && K.rec.real === g ? K.rec._init(g) : new Recorder(g); if (same0) K.rec = R; STILL.rec = R; return R; }
 export function stillEnd(V, R, g){
   STILL.rec = null; const K = V._still, W = g.canvas.width, H = g.canvas.height, ops = R.ops; STILL.n.ops += ops.length;
   for (const c of R.refs.keys()) c.__rf = -1;
@@ -214,6 +217,15 @@ export function stillEnd(V, R, g){
   if (full && !first){ if (++K.fulls >= STILL.busy.after){ K.fulls = 0; K.rest = STILL.busy.rest; } } else K.fulls = 0;      // (too busy to patch: rest)
   // the kept picture on the screen, in plain settings; then the screen given the settings the scene had reached
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.filter = 'none'; g.shadowColor = 'rgba(0, 0, 0, 0)'; g.shadowBlur = 0; g.drawImage(K.cv, 0, 0); g.restore();
+  settle(g, R); }
+/* a page's frame laid straight on the screen instead (view/hud.js, a full-screen page kept as a picture): one that paints
+   in another way than over (a glow added, a hole cut) gives another result laid on a picture of its own than on the screen
+   under it, so it is laid as before and the picture kept again from the next frame */
+export const stillPlain = R => R.ops.every(o => o.st.globalCompositeOperation === 'source-over');
+export function stillDirect(V, R, g){ STILL.rec = null; for (const c of R.refs.keys()) c.__rf = -1; if (V._still){ V._still.ops = null; V._still.stamp = null; } STILL.n.direct++;
+  const A = {}; g.save(); for (const o of R.ops) lay(g, o, A); g.restore(); settle(g, R); }
+/* the screen given the settings the recorded drawing had reached (its saves, its clip, its path) */
+function settle(g, R){
   const B = {}; for (const s of R.stack){ applySt(g, s, B); setT(g, s.t, B); if (s.clips) for (const c of s.clips){ if (c.p2) g.clip(c.p2, c.rule); else { g.beginPath(); for (const [k, a, t] of c.path){ g.setTransform(...t); g[k](...a); } g.clip(c.rule); } } g.save(); B.t = null; }
   applySt(g, R.st, B); setT(g, R.st.t, B); if (R.st.clips) for (const c of R.st.clips){ if (c.p2) g.clip(c.p2, c.rule); else { g.beginPath(); for (const [k, a, t] of c.path){ g.setTransform(...t); g[k](...a); } g.clip(c.rule); } } g.setTransform(...R.st.t); g.beginPath(); for (const [k, a, t] of R.path){ g.setTransform(...t); g[k](...a); } g.setTransform(...R.st.t); }
 if (typeof document !== 'undefined') instrumentBrowser();

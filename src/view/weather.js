@@ -199,6 +199,7 @@ function lightOf(run, dim){ const m = run && run.ambient ? String(run.ambient).m
 export const SETTLE = {rate: .5, max: .78, thaw: .06, lies: 0};
 export function drawWetGround(g, run, W0, cells, open, S, now, openSnow){
   const M = asMix(W0), wet = M.wet || 0; if (!(wet > .03) || M.precip === 2) return;      // (snow falls on snow: no puddles; the snow that lies is the ground's own, view/snowlie.js)
+  if (SKY_BATCH.on && typeof Path2D !== 'undefined') return wetBatched(g, M, wet, cells, open, now);
   for (const [c, r, x, y] of cells){ const h0 = hash(c, r, 11); if (h0 > .16) continue; const a = Math.max(0, Math.min(1, (wet - .12 - h0/.16*.55)/.22)); if (a <= 0 || !open(c, r)) continue;
     const s = .5 + .5*a, rx = (6 + hash(r, c, 12)*5)*s, ry = rx*.42, px = x + (hash(c, r, 13) - .5)*8, py = y + 8 + (hash(r, c, 14) - .5)*3;
     // a dark wet rim, the grey sky caught in the water inside it, and a brighter streak of it along the far side
@@ -207,6 +208,19 @@ export function drawWetGround(g, run, W0, cells, open, S, now, openSnow){
     g.fillStyle = `rgba(178,196,224,${(.42*a).toFixed(3)})`; g.fillRect(Math.round(px - rx*.42), Math.round(py - ry*.38), Math.max(1, Math.round(rx*.6)), 1);
     if (M.rain > .06 && M.precip !== 2){ const n = M.rain > .55 ? 2 : 1; g.lineWidth = 1;
       for (let i = 0; i < n; i++){ const t = (now*(1.1 + M.rain) + hash(r, c, 4 + i)*3) % 1; g.strokeStyle = `rgba(190,210,236,${(.42*(1 - t)*a*Math.min(1, M.rain*2)).toFixed(3)})`; g.beginPath(); g.ellipse(px + (i ? -rx*.35 : rx*.25), py, .8 + t*rx*.45, .4 + t*ry*.45, 0, 0, 7); g.stroke(); } } } }
+/* the puddles as above, each layer's shapes gathered by their strength (in sixteenths) into a path each and drawn once
+   (iq-m5-404: some five calls a puddle, a hundred puddles on a wide view in the rain) */
+function wetBatched(g, M, wet, cells, open, now){ const P = new Map(), at = (layer, a) => { const k = layer*32 + Math.max(0, Math.min(16, Math.round(a*16))); let p = P.get(k); if (!p) P.set(k, p = new Path2D()); return p; };
+  const ripple = M.rain > .06 && M.precip !== 2, n = M.rain > .55 ? 2 : 1, rk = Math.min(1, M.rain*2);
+  for (const [c, r, x, y] of cells){ const h0 = hash(c, r, 11); if (h0 > .16) continue; const a = Math.max(0, Math.min(1, (wet - .12 - h0/.16*.55)/.22)); if (a <= 0 || !open(c, r)) continue;
+    const s = .5 + .5*a, rx = (6 + hash(r, c, 12)*5)*s, ry = rx*.42, px = x + (hash(c, r, 13) - .5)*8, py = y + 8 + (hash(r, c, 14) - .5)*3;
+    let p = at(0, a); p.moveTo(px + rx, py); p.ellipse(px, py, rx, ry, 0, 0, 7);
+    p = at(1, a); p.moveTo(px + rx*.06 + rx*.78, py + ry*.08); p.ellipse(px + rx*.06, py + ry*.08, rx*.78, ry*.7, 0, 0, 7);
+    at(2, a).rect(Math.round(px - rx*.42), Math.round(py - ry*.38), Math.max(1, Math.round(rx*.6)), 1);
+    if (ripple) for (let i = 0; i < n; i++){ const t = (now*(1.1 + M.rain) + hash(r, c, 4 + i)*3) % 1, ex = px + (i ? -rx*.35 : rx*.25), erx = .8 + t*rx*.45; p = at(3, (1 - t)*a*rk); p.moveTo(ex + erx, py); p.ellipse(ex, py, erx, .4 + t*ry*.45, 0, 0, 7); } }
+  const L = [['rgba(34,44,64,', .42, 0], ['rgba(118,136,166,', .5, 0], ['rgba(178,196,224,', .42, 0], ['rgba(190,210,236,', .42, 1]]; g.lineWidth = 1;
+  for (const k of [...P.keys()].sort((a, b) => a - b)){ const layer = k >> 5, A = (k & 31)/16; if (A <= 0) continue; const [col, f, stroke] = L[layer], css = col + (f*A).toFixed(3) + ')';
+    if (stroke){ g.strokeStyle = css; g.stroke(P.get(k)); } else { g.fillStyle = css; g.fill(P.get(k)); } } }
 /* where a falling drop or flake is on the screen (lx, ly: its landing spot), and the j-th pixel of its streak behind it:
    it comes down with the wind (vx), so the streak's tail lies higher and back up-wind; a flake sways as it falls */
 export const dropAt = (d, lx, ly, now, j) => { const sl = d.vx/d.v; return [lx - d.h*sl + (d.fl ? Math.sin(now*1.7 + d.ph)*2.5 : 0) - j*sl, ly - d.h - j]; };
@@ -216,6 +230,7 @@ export const skyState = () => sky;      // (the policing: tools/police/weather94
    here too); open(c, r): open ground the drops may land on; indoor(px, py): a screen point over a building's inside */
 /* the frame's drops in one picture (drawSky): pixels written into a buffer one over the other as the canvas would lay them
    (source over), the buffer put out and drawn at once; only the pixels written are cleared after */
+export const SKY_BATCH = {on: true};      // (off: each puddle pixel drawn alone, as before iq-m5-404; the falling rain and snow go through RAIN_ONE)
 export const RAIN_ONE = globalThis.__IQ_RAINONE = {on: true, frames: 0, px: 0};
 let RBUF = null;
 function rainBuf(W, H){ W = Math.round(W); H = Math.round(H); if (!RBUF || RBUF.W !== W || RBUF.H !== H){ const c = document.createElement('canvas'); c.width = W; c.height = H; const img = new ImageData(W, H); RBUF = {W, H, c, q: c.getContext('2d'), img, d: img.data, used: [], box: null, last: null}; } RBUF.box = null; return RBUF; }

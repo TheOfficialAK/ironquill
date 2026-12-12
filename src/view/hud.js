@@ -225,6 +225,14 @@ import { storyLines, trophyByKey, trophyKey } from './trophyread.js';      // a 
 import { liveDraw } from './framepace.js';      // waiting monsters seen only as far as the party sees (iq-m5-281)
 import { callingParts, callingLine, PATH_COL, formLine } from './calling.js';      // the calling and its path, the same everywhere (iq-m5-315)
 import { heardRoads, roadTaleLines } from '../sim/roadtales.js';      // tales of the roads (iq-m5-265)      // rumours that are sometimes wrong (iq-m5-188)
+import { STILL, stillBegin, stillEnd, stillPlain, stillDirect } from './stillframe.js';      // a settled page kept as a picture (iq-m5-405)
+/* A SETTLED PAGE KEPT AS A PICTURE (iq-m5-405, the user, 12 Dec: "frame rate ensure the learning are used for all instances
+   and battles"): a hero's page, the Company, the guild's books drew some 600 calls a frame, letter by letter, though nothing
+   on them moved. Once a page has slid up and its tab has settled, its drawing goes to the Quarter's still-frame recorder
+   (view/stillframe.js): painted once into a kept picture, and again only where something on it changed (a cooldown's
+   seconds, a bar, a tile pressed), the rest copied in one go; pixel for pixel the same as drawing it whole. A page that
+   paints in another way than over (a glow added, a hole cut) is laid as before that frame. View only */
+export const SHEET_STILL = {on: true, ui: true, n: {frames: 0, direct: 0, full: 0, part: 0, ops: 0, replayed: 0, dirty: 0, snaps: 0, bad: 0, rest: 0}};
 
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', RED = '#e0605a', GREEN = '#8fd46a', AMBER_W = '#ffb070';
 /* sheets: the bar under them, the height they are measured in, and the ones that always fill the screen (they get the
@@ -423,6 +431,12 @@ export class Hud {
   constructor(){ this.toast = null; this.banner = null; this.hits = []; this.modal = null; this.note = null; this.seen = new Set(); this.anim = {sheet: 1, out: null, tab: 1, mode: 1}; }
   /* every change of sheet goes through here, so it can ease in (and the old one ease out) instead of snapping */
   get modal(){ return this._modal; }
+  /* a sheet settled over the whole scene (iq-m5-404, the user's iPhone, 12 Dec: a hero's page open over a dungeon fight drew
+     12,135 calls a frame, the dungeon's ~1,000-1,800 of them under the sheet's dim): open, slid in, its tab come in, its height
+     still and its top where the screen's sheets start, nothing fading out; main.js then leaves the scene under it as it was
+     last drawn (dimmed to a quarter under the sheet, only the sheet's 8-pixel margins show it). Read before this frame's
+     interface is drawn, so it is last frame's sheet: the frame it opens and the frame it closes both draw the scene */
+  coversScene(){ const A = this.anim || {}, G = this.sheetGeom; return !!(this._modal && isSheet(this._modal) && this.sheetFor === this._modal && G && A.sheet >= 1 && A.tab >= 1 && !A.out && !this.sheetEasing && this.sheetTop != null && this.sheetTop <= G[2] + 14.5); }
   set modal(v){ const o = this._modal; this._modal = v; if (o !== v) this.waitSeen(v); if (o === v || !this.anim) return;
     // a sheet drawn only to fade out or to be measured may find its data gone and close itself from inside its draw
     /* ({k: 'realm'}): that is no change of sheet, so it must not restart the fade (the user's point 10, 31 Oct: the grey */
@@ -513,8 +527,18 @@ export class Hud {
       if (S.off < 0 || S.off > S.max){ S.off = Math.max(0, Math.min(S.max, S.off)); S.vel = 0; } S.stick = S.off >= S.max - 1; } }
     if (this.note && (this.note.t += dt) > 3.2) this.note = null; if (this.toast && (this.toast.t += dt) > 6) this.toast = null; if (this.banner && (this.banner.t += dt) > 3.2) this.banner = null; }
 
+  /* the whole interface kept as a picture the same way (SHEET_STILL.ui, iq-m5-405): the header, the party's row, the map,
+     the bars and the page over a scene, some 100 to 330 calls a frame though little of it moves; laid again only where it
+     changed. The scene labels drawn on the interface before it stay as they are under it */
   draw(g, run, W, H, top, speed, cloud){
+    const R = SHEET_STILL.ui && this.keptBegin('_ust', g, [W, H, g && g.canvas && g.canvas.width, g && g.canvas && g.canvas.height], true);
+    try { return this.drawAll(R || g, run, W, H, top, speed, cloud); } finally { if (R) this.keptEnd('_ust', R, g); } }
+  keptBegin(key, g, stamp, same0){ const n0 = STILL.n; STILL.n = SHEET_STILL.n;
+    try { if (!SHEET_STILL.on || !STILL.on || STILL.rec || !g || !g.canvas || typeof document === 'undefined') return null; return stillBegin(this[key] || (this[key] = {}), g, stamp, same0); } finally { STILL.n = n0; } }
+  keptEnd(key, R, g){ const n0 = STILL.n; STILL.n = SHEET_STILL.n; try { const K = this[key] || (this[key] = {}); if (stillPlain(R)) stillEnd(K, R, g); else stillDirect(K, R, g); } finally { STILL.n = n0; } }
+  drawAll(g, run, W, H, top, speed, cloud){
     const A = this.anim; this.cloudRef = cloud;
+    if (!this._modal && this._pst){ if (this._pst.cv){ this._pst.cv.width = 0; this._pst.cv.height = 0; } this._pst = null; }      // (no page open: its kept picture let go, SHEET_STILL)
     this.holdTick();      // a button held down to confirm (iq-m5-280: DISMISS)
     this.deciding = false;      // set by any decision card drawn this frame: time stands still until the player answers (main.js; the user, 30 Oct)
     if (this.mode !== this.lastMode){ if (this.lastMode) A.mode = 0; this.lastMode = this.mode; }
@@ -1844,11 +1868,15 @@ export class Hud {
     // the dim behind a sheet (the user, 31 Oct: the hall brightened and dimmed between sheets): drawn once, steady while
     // any sheet is open; it eases in only when the first sheet opens over the map, never with a sheet's slide or a tab
     g.fillStyle = `rgba(7,6,10,${(.74*(A.dimHeld ? 1 : p)).toFixed(3)})`; g.fillRect(0, 0, W, H); this._dimDone = true;
-    if (p >= 1 && q >= 1){ try { return this.drawModalBody(g, run, W, H, y0, navY); } finally { this._dimDone = false; } }
+    if (p >= 1 && q >= 1){ const R = this.pageStill(g, W, H); try { return this.drawModalBody(R || g, run, W, H, y0, navY); } finally { this._dimDone = false; if (R) this.pageStill(g, W, H, R); } }
     g.save(); g.globalAlpha = Math.min(p, .55 + .45*q); g.translate(0, Math.round((1 - p)*16));
     try { this.drawModalBody(g, run, W, H, y0, navY); } finally { this._dimDone = false; } g.restore();
     const dy = Math.round((1 - p)*16); if (dy) for (const h of this.hits) h.y += dy;       // taps land where the sheet is drawn
   }
+  /* the settled page's recorder (SHEET_STILL), or null to draw as before; given R, the frame's page laid on the screen.
+     The still frame's counters are the page's own meanwhile (the Quarter's tools count the Quarter's) */
+  pageStill(g, W, H, R){ if (R){ this.keptEnd('_pst', R, g); return null; }
+    if (this._measuring || !this._modal) return null; return this.keptBegin('_pst', g, [W, H, this._modal, g.canvas && g.canvas.width, g.canvas && g.canvas.height], true); }
   /* a sheet sits at the bottom of the screen, only as tall as what it holds (it is drawn once out of sight to measure
      it), with a bar under it to go back; one that holds more than the screen fills it and pages as before */
   drawModalBody(g, run, W, H, y0, navY){
@@ -1859,7 +1887,7 @@ export class Hud {
     // the height when a tab or page changes it, so the sheet grows or shrinks instead of snapping
     if (!this._measuring && !FULL_SHEETS.has(m.k)){ const need = this.measureSheet(run, W, H, y0, navY, top0); if (need) h = Math.min(need, full); }
     const hc = this._measuring ? h : sheetHeight(this.anim, m, h), bottom = foot ? navY - 8 - SHEET_FOOT : top0 + h;
-    this._geo = [8, bottom - hc, W - 16, hc]; this._pageSlack = h - hc; this.footOn = foot; this.sheetTop = bottom - hc; if (!this._measuring){ this.sheetEasing = hc !== h; this.pagerTop = null; this.pageEnd = null; }      /* (the pager's row this frame, read by drawNote, iq-m5-319) */      /* (still easing: no quiet frame, view/framepace.js, iq-m5-281) */
+    this._geo = [8, bottom - hc, W - 16, hc]; this._pageSlack = h - hc; this.footOn = foot; this.sheetTop = bottom - hc; this.sheetFor = this._modal; if (!this._measuring){ this.sheetEasing = hc !== h; this.pagerTop = null; this.pageEnd = null; }      /* (the pager's row this frame, read by drawNote, iq-m5-319) */      /* (still easing: no quiet frame, view/framepace.js, iq-m5-281) */
     if (hc !== h){ g.save(); g.beginPath(); g.rect(0, bottom - hc - 16, W, hc + 16); g.clip(); }
     const n0 = DRAWN.n; PATH.m = m; try { this.drawSheet(g, run, W, H, y0, navY); } finally { PATH.m = null; } this._geo = null; this._pageSlack = 0;
     // a sheet that draws nothing (the user, 11 Nov, point 19: a blank sheet after a guild page): closed, back where it came
@@ -3676,14 +3704,24 @@ export class Hud {
   }
   minimap(g, run, ox, oy, bw, bh){
     const d = run.d, s = 1.7; bw = bw || 92; bh = bh || 58;
-    let minS = 1e9, maxS = -1e9, minD = 1e9, maxD = -1e9;
-    for (let r = 0; r < d.H; r++) for (let c = 0; c < d.W; c++) if (run.explored[r*d.W + c] && d.tiles[r*d.W + c]){ minS = Math.min(minS, c - r); maxS = Math.max(maxS, c - r); minD = Math.min(minD, c + r); maxD = Math.max(maxD, c + r); }
+    let minS = 1e9, maxS = -1e9, minD = 1e9, maxD = -1e9, sig = 0;
+    for (let r = 0; r < d.H; r++) for (let c = 0; c < d.W; c++){ const i = r*d.W + c; if (run.explored[i] && d.tiles[i]){ minS = Math.min(minS, c - r); maxS = Math.max(maxS, c - r); minD = Math.min(minD, c + r); maxD = Math.max(maxD, c + r); sig = (sig*31 + i*(run.visible[i] ? 7 : 3) + d.tiles[i]) | 0; } }
     if (minS > maxS) return;
     const k = Math.min(bw / ((maxS - minS + 2)*s), bh / ((maxD - minD + 2)*s/2), bw > 100 ? 3 : 1.6);
     const cxs = (minS + maxS)/2, cds = (minD + maxD)/2;
     const P = (c, r) => [Math.round(ox + (c - r - cxs)*s*k), Math.round(oy + bh/2 + 1 + (c + r - cds)*s*k/2)];
-    for (let r = 0; r < d.H; r++) for (let c = 0; c < d.W; c++){ const i = r*d.W + c, t = d.tiles[i]; if (!t || !run.explored[i]) continue;
-      const [x, y] = P(c, r); g.fillStyle = t === TILE.WATER ? '#4a7ab0' : t === TILE.STAIRS ? '#f2c55e' : t === TILE.GATE ? '#7a8290' : t === TILE.SEAL ? '#b08a5a' : run.visible[i] ? '#b8b0cc' : '#7a7394'; g.fillRect(x, y, Math.max(2, Math.round(k*1.2)), Math.max(1, Math.round(k*.6))); }
+    /* the explored ground kept as one small picture, painted again only when what is explored or in sight changes (iq-m5-404,
+       tools/dunframe.cjs: a cell a call every frame was the dungeon interface's largest cost once the chronicle's lines were
+       kept whole); the same pixels at a whole-pixel place, drawn cell by cell as before anywhere else */
+    const MM = this._mini || (this._mini = new Map()), mk = bw + 'x' + bh, x0 = ox - Math.ceil(bw/2) - 8, y0 = oy - 8;
+    let C = ox === Math.round(ox) && oy === Math.round(oy) && typeof document !== 'undefined' ? MM.get(mk) : null;
+    if (C === undefined){ if (MM.size > 3) MM.delete(MM.keys().next().value); C = {c: document.createElement('canvas'), sig: null}; C.c.width = Math.ceil(bw) + 16; C.c.height = Math.ceil(bh) + 16; MM.set(mk, C); }
+    const key = sig + '|' + d.W + '|' + d.H + '|' + run.floor + '|' + (ox - x0) + '|' + (oy - y0);
+    const q = C ? C.c.getContext('2d') : g, qx = C ? -x0 : 0, qy = C ? -y0 : 0;
+    if (!C || C.sig !== key || C.d !== d){ if (C){ q.clearRect(0, 0, C.c.width, C.c.height); C.sig = key; C.d = d; }
+      for (let r = 0; r < d.H; r++) for (let c = 0; c < d.W; c++){ const i = r*d.W + c, t = d.tiles[i]; if (!t || !run.explored[i]) continue;
+        const [x, y] = P(c, r); q.fillStyle = t === TILE.WATER ? '#4a7ab0' : t === TILE.STAIRS ? '#f2c55e' : t === TILE.GATE ? '#7a8290' : t === TILE.SEAL ? '#b08a5a' : run.visible[i] ? '#b8b0cc' : '#7a7394'; q.fillRect(x + qx, y + qy, Math.max(2, Math.round(k*1.2)), Math.max(1, Math.round(k*.6))); } }
+    if (C) g.drawImage(C.c, x0, y0);
     const dot = (x0, y0, col) => { const [x, y] = P(x0, y0); g.fillStyle = '#121018'; g.fillRect(x - 2, y - 1, 4, 3); g.fillStyle = col; g.fillRect(x - 1, y, 2, 1); };
     const seen = (x, y) => run.explored[Math.floor(y)*d.W + Math.floor(x)];   /* only the explored ground and the Company (iq-m5-362) */
     for (const h of run.heroes) if (!h.downed && !h.ally && seen(h.x, h.y)) dot(h.x, h.y, GOLD);

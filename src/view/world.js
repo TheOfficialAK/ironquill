@@ -219,8 +219,30 @@ const BACK_SHADE = 18;
    them (view/wallart.js, iq-m5-142) */
 const DECO_AT = new WeakMap();
 function decoCells(d){ let S = DECO_AT.get(d); if (!S){ S = new Set((d.deco || []).map(dc => dc.r*d.W + dc.c)); DECO_AT.set(d, S); } return S; }
+/* the capstone drawn once into a small canvas and stamped (iq-m5-404, tools/dunframe.cjs: a hall of lowered walls in a
+   Grade IV fight drew ~36 calls a capstone, the most of any one thing in the dungeon's world); the same pixels at a whole
+   pixel, drawn as before at any other place */
+let CAPSTONE = null;
+/* where the floor meets a back wall, its contact shade (view/world.js paintFloor): drawn once per kind into two small pictures,
+   the back-right edge's and the back-left edge's, each 16 by 17 */
+const CSHADE = {};
+function contactBands(on){ return on ? [[0, .34], [3, .16], [6, .07]] : [[0, .35]]; }
+function contactShade(on){ const k = on ? 1 : 0; if (CSHADE[k]) return CSHADE[k];
+  const mk = left => { const c = document.createElement('canvas'); c.width = 16; c.height = 17; const q = c.getContext('2d');
+    for (const [band, a] of contactBands(on)){ q.fillStyle = `rgba(10,8,12,${a})`; for (let i = 0; i < 16; i++) q.fillRect(left ? 15 - i : i, (i >> 1) + band, 1, 3); } return c; };
+  return CSHADE[k] = [mk(false), mk(true)]; }
+function contactShadeAt(g, list, on, isFloor, pitAt){
+  for (const [band, a] of contactBands(on)){ g.fillStyle = `rgba(10,8,12,${a})`;
+    for (const [c, r, x, y] of list){ if (!isFloor(c, r)) continue;
+      if (!isFloor(c, r - 1) && !pitAt(c, r - 1)) for (let i = 0; i < 16; i++) g.fillRect(x + i, y + (i >> 1) + band, 1, 3);
+      if (!isFloor(c - 1, r) && !pitAt(c - 1, r)) for (let i = 0; i < 16; i++) g.fillRect(x - i - 1, y + (i >> 1) + band, 1, 3); } } }
+function capstone(g, x, T){ if (x !== Math.round(x) || T !== Math.round(T) || typeof document === 'undefined') return false;
+  if (!CAPSTONE){ const c = document.createElement('canvas'); c.width = 34; c.height = 20; capstoneAt(c.getContext('2d'), 17, 1); CAPSTONE = c; }
+  g.drawImage(CAPSTONE, x - 17, T - 1); return true; }
 function cutWall(g, n, x, y, own){ g.save(); g.beginPath(); g.moveTo(x - 16, y + 8 - CUT); g.lineTo(x, y - CUT); g.lineTo(x + 16, y + 8 - CUT); g.lineTo(x + 16, y + 40); g.lineTo(x - 16, y + 40); g.closePath(); g.clip(); if (!(own && own())) spr(g, n, x, y - WALL); g.restore();
-  const T = y - CUT, dia = (k, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(x - 16, T + 8 + k); g.lineTo(x, T + k); g.lineTo(x + 16, T + 8 + k); g.lineTo(x, T + 16 + k); g.closePath(); g.fill(); };
+  if (!capstone(g, x, y - CUT)) capstoneAt(g, x, y - CUT); }
+function capstoneAt(g, x, T){
+  const dia = (k, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(x - 16, T + 8 + k); g.lineTo(x, T + k); g.lineTo(x + 16, T + 8 + k); g.lineTo(x, T + 16 + k); g.closePath(); g.fill(); };
   dia(1, '#4e4856'); dia(0, '#b4aeb8');      // the capstone: its edge in shade, then its lit top
   g.fillStyle = '#d2ccd4'; for (let k = 0; k < 16; k += 2){ g.fillRect(x - 16 + k, T + 8 - (k >> 1), 2, 1); g.fillRect(x + k, T + (k >> 1), 2, 1); }      // the light along its upper edges
   g.fillStyle = '#9690a0'; g.fillRect(x - 6, T + 10, 1, 2); g.fillRect(x + 5, T + 5, 1, 2);      // the joints between its stones
@@ -930,10 +952,13 @@ export class WorldView {
       }
       if (under) under(g);      // the carpets laid on the floor, under the back walls' contact shade and the rest (view/carpet.js, iq-m5-320)
       // where the floor meets a back wall: the contact shade, deeper and fading out a few pixels (depth everywhere, 30 Oct)
-      for (const [band, a] of SHADE.on ? [[0, .34], [3, .16], [6, .07]] : [[0, .35]]){ g.fillStyle = `rgba(10,8,12,${a})`;
-        for (const [c, r, x, y] of list){ if (!isFloor(c, r)) continue;
-          if (!isFloor(c, r - 1) && !pitAt(c, r - 1)) for (let i = 0; i < 16; i++) g.fillRect(x + i, y + (i >> 1) + band, 1, 3);
-          if (!isFloor(c - 1, r) && !pitAt(c - 1, r)) for (let i = 0; i < 16; i++) g.fillRect(x - i - 1, y + (i >> 1) + band, 1, 3); } }
+      // (each edge's three bands stamped from one small picture, iq-m5-404: a chunk baked again as the party explores drew 96
+      // calls an edge, the most of a walk's world in tools/dunframe.cjs; one colour, so the bands' order changes nothing)
+      const CS = typeof document !== 'undefined' ? contactShade(SHADE.on) : null;
+      if (CS) for (const [c, r, x, y] of list){ if (!isFloor(c, r)) continue;
+        if (!isFloor(c, r - 1) && !pitAt(c, r - 1)) g.drawImage(CS[0], x, y);
+        if (!isFloor(c - 1, r) && !pitAt(c - 1, r)) g.drawImage(CS[1], x - 16, y); }
+      else contactShadeAt(g, list, SHADE.on, isFloor, pitAt);
       for (const dc of decals){ const [x, y] = Sx(dc.c, dc.r); if (dc.type.charCodeAt(1) === 95 && dc.type[0] === 'g'){ const cv = groundArt(dc.type, dc.v); if (cv) g.drawImage(cv, x - 16, y); } else if (dc.type === 'd_ash') ashPatch(g, x, y, dc.c*7 + dc.r*13); else if (!softPatch(g, dc.type, x, y, dc.c*7 + dc.r*13)) spr(g, dc.type, x, y); } };      // (snow, earth, blood, puddles and mud as organic patches, never their cell's diamond: view/softpatch.js, the art pass of 11 Dec)      // (d_ash: a soft soot patch, not the old black splat that read as a spider, iq-m5-116)      // g_*: ground painted by view/propart.js
     // the floor is baked once into chunks and stamped each frame (a big city redraws only what moved): in the hall, the
     // towns and the cities with their low things on the ground; in dungeons and scenes too now the ground is painted
@@ -948,11 +973,16 @@ export class WorldView {
       const deadline = performance.now() + (cache.seen ? GROUND.budget : GROUND.first); cache.seen = true; if (!cache.id) cache.id = (homeB ? 'h' : 'r') + (WorldView.nid = (WorldView.nid || 0) + 1) + ':';
       // a city's things on the ground: every outdoor thing's shadow, and the low ones themselves (fences, hedges, low
       // walls, graves, flower beds with no street behind them; view/citymap.js), which no one passes behind
-      const lowThings = (q, Sx, c0, r0) => { if (!homeB || !d.low) return;
+      const lowThings = (q, Sx, c0, r0) => { if (homeB ? !d.low : !(run.raid && d.raidLow)) return; if (!homeB) return raidLow(q, Sx, c0, r0);
         const M = SHADE_M, own = o => o.x >= c0 && o.x < c0 + CH && o.y >= r0 && o.y < r0 + CH, sea = d.cinder ? 'cinder' : SEASON.now || null;
         const L2 = d.low.filter(o => o.x >= c0 - M && o.x < c0 + CH + M && o.y >= r0 - M && o.y < r0 + CH + M && ex(o.y*d.W + o.x)).sort((p1, p2) => p1.x + p1.y - p2.x - p2.y), arts = L2.map(o => art(o.type, o.v, null, sea));      /* (in the month's season: a hedge bare or snowed on, a low wall's coping under snow, iq-m5-336k) */
         L2.forEach((o, i) => { const B = arts[i]; if (!B.sh || !(bakedShade(o, B) || o.low && own(o))) return; const [sx, sy] = Sx(o.x, o.y); q.drawImage(B.sh.cv, sx + B.sh.ox, sy + B.sh.oy); });      // (a thing's shadow in every chunk it falls across, those near it included: none cut at a chunk's edge)
         L2.forEach((o, i) => { if (!o.low || !own(o)) return; const B = arts[i], [sx, sy] = Sx(o.x, o.y); q.drawImage(B.cv, sx + B.ox, sy + B.oy); }); };
+      /* a raid on our own hall (iq-m5-405): the Quarter's standing pieces never move, so their short shadows are baked into
+         its ground as the hall bakes them, not drawn each frame (some 330 calls a frame in a raid); the same pictures in the
+         same order as the loop below draws them, which skips each one baked (view/hallmap.js raidDressing: baked) */
+      const raidLow = (q, Sx, c0, r0) => { for (const o of d.raidLow){ if (o.x < c0 || o.x >= c0 + CH || o.y < r0 || o.y >= r0 + CH || !ex(Math.floor(o.y)*d.W + Math.floor(o.x))) continue; const B = o.B, sh = B && B.obj && B.sh;
+          if (!sh || !bakedShade(o, B)) continue; const [sx, sy] = Sx(o.x, o.y); q.drawImage(sh.cv, Math.round(sx + sh.ox), Math.round(sy + sh.oy)); } };
       /* outdoors, the walls' own shadows along the sun and a contact shadow at their foot, baked with the ground: a low
          wall's short one, a standing wall's long one (the old seat's standing corner: d.stand from view/hallmap.js) */
       const wallShade = (q, Sx, c0, r0, cw, chh) => { if (!homeB || !SHADE.on) return; const tW = performance.now(), WS = globalThis.__IQ_WALLSHADE; try { wallShade0(q, Sx, c0, r0, cw, chh); } finally { if (WS){ const ms = performance.now() - tW; WS.n++; WS.ms += ms; WS.max = Math.max(WS.max, ms); } } };      /* tools: its time (set globalThis.__IQ_WALLSHADE = {n: 0, ms: 0, max: 0}) */

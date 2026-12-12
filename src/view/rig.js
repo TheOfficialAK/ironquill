@@ -419,7 +419,16 @@ function frame(L, view, flip, pk, P, now){
   const dt = performance.now() - t0; ANIM.built++; ANIM.buildMs += dt; FR.set(key, C); RIG_BUDGET.left -= dt; return C;
 }
 const TINTS = new PixelLru('rig tints', 6e5, c => c ? c.width*c.height : 1);
-function tinted(f, key, col, now){ const k = key + col; let t = TINTS.get(k); if (t) return t; if (!spend(now)) return null; t = cv(f.w, f.h); const q = t.getContext('2d'); q.drawImage(f.c, f.sx, f.sy, f.w, f.h, 0, 0, f.w, f.h); q.globalCompositeOperation = 'source-in'; q.fillStyle = col; q.fillRect(0, 0, t.width, t.height); TINTS.set(k, t); return t; }
+/* a tint asked for only once (a pose flashed for a frame as a blow lands) laid on one shared canvas, drawn at once by
+   whoever asked, and kept as a canvas of its own only once it is asked for again and again (iq-m5-404: a fight made some sixty
+   canvases a second this way on a phone, each used for one frame) */
+const TINT_SEEN = new Map(); let TSC = null;
+function tintOnce(f, col){ if (!TSC || TSC.width < f.w || TSC.height < f.h) TSC = cv(Math.max(64, f.w, TSC ? TSC.width : 0), Math.max(64, f.h, TSC ? TSC.height : 0));
+  const q = TSC.getContext('2d'); q.globalCompositeOperation = 'copy'; q.drawImage(f.c, f.sx, f.sy, f.w, f.h, 0, 0, f.w, f.h); q.globalCompositeOperation = 'source-in'; q.fillStyle = col; q.fillRect(0, 0, f.w, f.h); q.globalCompositeOperation = 'source-over'; return TSC; }
+export const TINT_ONCE = {on: true, keep: 4};      // keep: the asks before it is kept (a flash lasts a few frames on one pose; a tint that stays, such as frost, is kept)
+function tinted(f, key, col, now){ const k = key + col; let t = TINTS.get(k); if (t) return t;
+  if (TINT_ONCE.on){ const n = (TINT_SEEN.get(k) || 0) + 1; if (n < TINT_ONCE.keep){ if (TINT_SEEN.size > 4096) TINT_SEEN.clear(); TINT_SEEN.set(k, n); return tintOnce(f, col); } TINT_SEEN.delete(k); }
+  if (!spend(now)) return null; t = cv(f.w, f.h); const q = t.getContext('2d'); q.drawImage(f.c, f.sx, f.sy, f.w, f.h, 0, 0, f.w, f.h); q.globalCompositeOperation = 'source-in'; q.fillStyle = col; q.fillRect(0, 0, t.width, t.height); TINTS.set(k, t); return t; }
 
 /* ------------------------------------------------------------------ the legs apart (iq-m5-154: feet that never slide) */
 /* where a look's legs are: the top of the legs as cut, the soles, the hip they turn about (rows of the look's canvas) */

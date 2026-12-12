@@ -79,6 +79,7 @@ import { dressQuarter, quarterStage, hangLivery } from './guildlivery.js';      
 /* the zoom under which the Guild Quarter's buildings stand whole (main.js ZOOM.hall: the usual view rests at .8; the
    player can pull back to .45 to admire the estate; under the usual zoom it rests where the fingers leave it) */
 export const WHOLE_Z = .7;
+export const RAID_BAKE = {on: true};      // a raid on our own hall: its standing pieces' short shadows baked into the ground (iq-m5-405, view/world.js raidLow)
 
 /* what a hero at home says now and then, by what they are doing and by their voice (sim/voices.js: voiceFor) */
 const LINES = {
@@ -1517,9 +1518,11 @@ export class HallMap {
     const whole = away ? this.rivalWhole(run) : [];      // a rival's hall stands whole when zoomed out (BC7, iq-m5-306)
     const objs = (away ? (d.objs || []) : (this.objs || [])).concat(d._r3).filter(o => !(away && d.hide && d.hide[Math.floor(o.y)*W + Math.floor(o.x)])); if (!objs.length) return whole;
     const host = away ? run.raid.host || {} : null, hostHer = host ? {div: 'plain', em: HERALDRY_EMS.includes(host.charge) ? host.charge : 'none'} : null;
+    // (our own hall: each piece's short shadow baked into the raid's ground once, view/world.js raidLow, iq-m5-405; a banner pole keeps its own, a rival's hall hides and shows its pieces)
+    if (!away && RAID_BAKE.on && !d.raidLow) d.raidLow = objs.filter(o => o.type !== 'bannerpole').map(o => ({x: o.x, y: o.y, B: art(o.type, o.v)}));
     const at = new Set(); for (const e of run.heroes.concat(run.foes)) if (e.alive !== false || e.downed) at.add(Math.floor(e.y)*W + Math.floor(e.x));
     return objs.map(o => { let a = 1; for (let y = o.y - 1; y <= o.y + o.h && a === 1; y++) for (let x = o.x - 1; x <= o.x + o.w; x++) if (at.has(y*W + x) && x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h){ a = .35; break; }
-      return {x: o.x, y: o.y, B: o.type === 'bannerpole' && host ? guildPole(art(o.type, o.v), hostHer, host.cols || ['#444', '#ccc']) : o.type === 'bannerpole' && this.g ? guildPole(art(o.type, o.v), heraldryOf(this.g), guildCols(this.g)) : art(o.type, o.v), a, birds: 0, baked: false}; }).concat(whole); }
+      return {x: o.x, y: o.y, B: o.type === 'bannerpole' && host ? guildPole(art(o.type, o.v), hostHer, host.cols || ['#444', '#ccc']) : o.type === 'bannerpole' && this.g ? guildPole(art(o.type, o.v), heraldryOf(this.g), guildCols(this.g)) : art(o.type, o.v), a, birds: 0, baked: !away && o.type !== 'bannerpole' && RAID_BAKE.on}; }).concat(whole); }
   /* another guild's hall in a raid stands whole when zoomed out past WHOLE_Z, as the Quarter does (BC7, the user, 17 Nov:
      A): each built building with its roof, the same shapes as ours (view/world/masses.js) in its country's walls and roof
      (world/rules.js PLACE_STYLE rival_*), easing up and down, its inside hidden while it stands shut. View only */
