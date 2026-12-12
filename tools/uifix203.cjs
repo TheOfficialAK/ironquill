@@ -69,7 +69,7 @@ const PORT = +(process.argv[2] || process.env.PORT || 8765), DIR = process.argv[
     if (!A.free || Math.hypot(A.cam[0] - RD.cam[0], A.cam[1] - RD.cam[1]) < 1) bad.push(`raid: a drag did not move the camera (${JSON.stringify(RD.cam)} → ${JSON.stringify(A.cam)})`);
     if (!A.look) bad.push('raid: no "looking around" line on the card');
     await shot('raid-free');
-    const T = await p.evaluate(async () => { const q = window.__iq, h = q.hud.hits.find(z => z.fn && /onRaidFollow/.test(String(z.fn))); if (!h) return 'no one in the raid to tap'; h.fn(); await new Promise(f => setTimeout(f, 300));
+    const T = await p.evaluate(async () => { const q = window.__iq, pick = () => q.hud.hits.find(z => z.fn && /onRaidFollow/.test(String(z.fn))); let h = pick(); for (let i = 0; i < 40 && !h; i++){ await new Promise(f => setTimeout(f, 250)); h = pick(); }      /* (raiders still out of sight on a slow machine: wait up to 10 s for one to tap, 12 Dec) */ if (!h) return 'no one in the raid to tap'; h.fn(); await new Promise(f => setTimeout(f, 300));
       return q.raidCam.follow != null && q.hud.raidLook && q.hud.raidLook.who ? 'ok' : 'a tap on someone did not follow them'; });
     if (T !== 'ok') bad.push('raid: ' + T);
     await shot('raid-follow');
