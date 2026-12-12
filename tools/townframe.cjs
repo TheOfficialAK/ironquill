@@ -22,7 +22,7 @@ const SLOW = +(process.env.SLOW || 4), SECS = +(process.env.SECS || 4), SETTLE =
   const p = await c.newPage();
   await p.goto(`http://localhost:${PORT}/?dev=1`); await p.waitForTimeout(1500); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(2500);
   await p.evaluate(() => { const q = window.__iq; q.setSpeed(1); q.hud.modal = null; });
-  if (process.env.OFF) await p.evaluate(() => { for (const k of ['__IQ_LEGWHOLE', '__IQ_SHADOWONE', '__IQ_PAINTWORKER', '__IQ_SHADOWLAYER', '__IQ_RAINONE', '__IQ_WETONE', '__IQ_CELLKEEP', '__IQ_ULFAST', '__IQ_WINKEEP', '__IQ_ONEFIG', '__IQ_NEARGRID']) if (globalThis[k]) globalThis[k].on = false; });      // (OFF=1: the three speed-ups of iq-m5-405 turned off, to set the two side by side)
+  if (process.env.OFF) await p.evaluate(() => { for (const k of ['__IQ_LEGWHOLE', '__IQ_SHADOWONE', '__IQ_PAINTWORKER', '__IQ_SHADOWLAYER', '__IQ_RAINONE', '__IQ_WETONE', '__IQ_CELLKEEP', '__IQ_ULFAST', '__IQ_WINKEEP', '__IQ_ONEFIG', '__IQ_NEARGRID', '__IQ_NOSAVE']) if (globalThis[k]) globalThis[k].on = false; });      // (OFF=1: the three speed-ups of iq-m5-405 turned off, to set the two side by side)
   const cdp = await c.newCDPSession(p);
   const frames = (secs = SECS) => p.evaluate(secs => new Promise(res => { const fr = [], dc = [], D = globalThis.__TF; let last = performance.now(), c0 = D.calls; const t0 = last;
       const tick = () => { const t = performance.now(); fr.push(t - last); dc.push(D.calls - c0); c0 = D.calls; last = t; if (t - t0 < secs*1000) requestAnimationFrame(tick); else { fr.shift(); dc.shift(); fr.sort((a, b) => a - b); dc.sort((a, b) => a - b); res({calls: dc[dc.length >> 1], n: fr.length, p50: +fr[fr.length >> 1].toFixed(1), p95: +fr[Math.floor(fr.length*.95)].toFixed(1)}); } }; requestAnimationFrame(tick); }), secs);
@@ -93,6 +93,11 @@ const SLOW = +(process.env.SLOW || 4), SECS = +(process.env.SECS || 4), SETTLE =
     const OF = await p.evaluate(() => { const r = globalThis.__IQ_FIGCMP ? globalThis.__IQ_FIGCMP() : {n: -1, bad: 0, px: 0}, K = globalThis.__IQ_ONEFIG || {}; return Object.assign(r, {on: !!K.on, made: K.made || 0, laid: K.laid || 0, why: JSON.stringify(K.why || {})}); });
     console.log(`${''.padEnd(10)} people standing drawn as one picture: ${OF.n} pictures compared, ${OF.bad} of ${OF.px} pixels differ from shadow and body laid in turn; so far ${OF.made} made, laid ${OF.laid} times; drawn as before: ${OF.why}`);
     if (OF.on && (OF.n <= 0 || OF.bad > OF.px/200)){ bad++; console.log('   the one-picture people differ from shadow and body laid in turn, or none was made to compare'); }
+    // a plain townsperson drawn without saving the canvas (iq-m5-406): its canvas state compared before and after for 2s of frames
+    const NS = await p.evaluate(async () => { const N = globalThis.__IQ_NOSAVE; if (!N) return {on: false, n: -1}; const n0 = N.n; N.leaks = 0; N.what = {}; N.check = true;
+      await new Promise(r => setTimeout(r, 2000)); N.check = false; return {on: N.on, n: N.n - n0, leaks: N.leaks, what: JSON.stringify(N.what)}; });
+    console.log(`${''.padEnd(10)} people drawn without saving the canvas: ${NS.n} in 2s, ${NS.leaks} left the canvas changed ${NS.leaks ? NS.what : ''}`);
+    if (NS.on && (NS.n <= 0 || NS.leaks)){ bad++; console.log('   a townsperson drawn without saving the canvas left it changed, or none was drawn so'); }
   }
   // the screen laid by the phone itself and TOWN CROWDS: FEWER (iq-m5-406), in the busiest town: the page's own picture (the
   // world and the interface sized on the page, the screen canvas over them) set beside the same frame copied up as before, block by

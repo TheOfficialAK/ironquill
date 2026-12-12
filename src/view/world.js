@@ -307,6 +307,16 @@ function burntStall(g, n, x, y){ const m = META[n]; if (!m || !pageImg(m).comple
 export const SHADOW_LAYER = globalThis.__IQ_SHADOWLAYER = {on: true, made: 0, margin: 48};      // (margin: how far the camera may move before it is made again)
 const BIDS = new WeakMap(); let BIDN = 0; const idOfB = B => { if (!B || typeof B !== 'object') return 0; let i = BIDS.get(B); if (i == null) BIDS.set(B, i = ++BIDN); return i; };
 export const SHADE_M = 4;
+/* a plain townsperson drawn without g.save()/g.restore() (iq-m5-406): of everything a figure's drawing can change, only its fill,
+   its stroke and its line width are ever left changed by a plain one (a hood in the rain, a bucket held), so those three are put
+   back by hand and the canvas's whole state is not saved and restored for each of a busy town's hundred-odd people. With
+   check on, every such figure's canvas state is compared before and after (the transform, alpha, blend, filter, smoothing,
+   shadow, font and line settings), and any difference counted in leaks: the town frame checks fail on any */
+export const NOSAVE = globalThis.__IQ_NOSAVE = {on: true, check: false, n: 0, leaks: 0, what: {}};
+const NS_KEYS = ['globalAlpha', 'globalCompositeOperation', 'filter', 'imageSmoothingEnabled', 'imageSmoothingQuality', 'shadowBlur', 'shadowColor', 'shadowOffsetX', 'shadowOffsetY', 'font', 'textAlign', 'textBaseline', 'direction', 'lineCap', 'lineJoin', 'miterLimit', 'lineDashOffset', 'fillStyle', 'strokeStyle', 'lineWidth'];
+function nsState(g){ const T = g.getTransform ? g.getTransform() : null, o = {T: T ? [T.a, T.b, T.c, T.d, T.e, T.f].join() : '', dash: g.getLineDash ? g.getLineDash().join() : ''}; for (const k of NS_KEYS) o[k] = g[k]; return o; }
+function nsEnd(g, P){ if (g.fillStyle !== P.fs) g.fillStyle = P.fs; if (g.strokeStyle !== P.ss) g.strokeStyle = P.ss; if (g.lineWidth !== P.lw) g.lineWidth = P.lw;
+  if (P.st){ const b = nsState(g); for (const k in P.st) if (P.st[k] !== b[k]){ NOSAVE.leaks++; NOSAVE.what[k] = (NOSAVE.what[k] || 0) + 1; } } }
 export const CELLKEEP = globalThis.__IQ_CELLKEEP = {on: true, made: 0, kept: 0};      // a town's cells on the screen kept while its view stands still (iq-m5-405; tools/townframe.cjs)
 /* lit windows at night kept as two pictures a building (iq-m5-406; the user's iPhone in Highmoor, 12 Dec): the glass and its warm
    spill painted once at full strength, each in its own picture (so the glass and the spill over it add up as before, unclipped),
@@ -766,8 +776,8 @@ export class WorldView {
   }
   /* what is drawn over a rigged figure (view/rig.js): the same as over the old one, the hit's flash and a monster's tint
      on the posed frame itself, the finest weapon's glow turned with the weapon arm */
-  unitOver(g, run, e, foe, dead, layers, RG, bx, by, x, y, sc, fc, now){
-    if (e.downed){ g.restore(); return; }
+  unitOver(g, run, e, foe, dead, layers, RG, bx, by, x, y, sc, fc, now, PL){
+    if (e.downed){ if (PL) nsEnd(g, PL); else g.restore(); return; }
     if (run.epicKit && !foe && e.team === 0 && !dead) drawKit(g, run.epicKit, e, bx, by, fc, sc, now, e === run.heroes.find(h => !h.downed));      // an epic journey's kit on the heroes (view/epickit.js, iq-m5-187)
     // hoods up in the rain (iq-m5-116; proposed in iq-m5-094): townsfolk out of doors pull a hood or a shawl over their heads
     // while it rains, each in a cloth of their own; under a roof or once it eases, down again
@@ -790,7 +800,7 @@ export class WorldView {
     if (!foe && !dead && !e.follower) this.heroOverlay(g, run, e, x, y, now);
     if (e.banner && !dead){ const px = Math.round(bx) + 7, py = Math.round(by) - 30; g.fillStyle = '#3a2a1a'; g.fillRect(px, py, 1, 12); g.fillStyle = e.banner[0]; g.fillRect(px + 1, py, 4, 3); g.fillStyle = e.banner[1]; g.fillRect(px + 1, py + 3, 3, 1); }
     if ((e.carry || e.prize || e.bear) && !dead) drawLoad(g, e, bx, by, now);      // a sack, a relic held up in its light, a head under an arm (view/raidload.js, iq-m5-403)
-    g.restore();
+    if (PL) nsEnd(g, PL); else g.restore();
     if (!e.follower) this.unitTop(run, e, foe, dead, x, y, g, now);      /* (a camp follower never fights: no bar, view/grandcamp.js) */
   }
   /* the dungeon's name tags eased to a third while a fight is on and back after it (iq-m5-333), once a frame */
@@ -1380,7 +1390,9 @@ export class WorldView {
              // (a sleeper in a bed: drawn over the bed, under its blanket)
         let sc = (e.bspec ? e.big : e.kind === 'boss' ? 2 : e.rank === 'champion' ? 1.5 : e.big || 1)*(e.phK || 1);      /* (a little larger each phase it turns, R10c) */      // (a built boss is drawn at its own size, sim/monsters.js)
         const gl = e.bspec && !e.mythArt && e.layers && GREAT_LOOK[e.layers.join('|')]; if (gl) sc *= GREAT_K;      // (an older family's master in its great form, iq-m5-080)
-        g.save(); if (dead) g.globalAlpha = Math.max(0, 1 - fade/1.2); else if (e.ghost) g.globalAlpha = .5 + Math.sin(now*3)*.12; else if (e.dormant) g.globalAlpha = e.lurkBite ? .35 : .72; else if (e.fadeK != null) g.globalAlpha = e.fadeK;
+        const PL = NOSAVE.on && run.town && ANIM.on && !foe && !dead && !e.ghost && !e.dormant && e.fadeK == null && !e.art && !inBed && !e.mythArt && !e.mirror && !e.downed && !e.asleep && e.kind !== 'cage' && !(e.anim && e.anim.hit > 0) && g.globalAlpha === 1 && g.globalCompositeOperation === 'source-over'
+          ? {fs: g.fillStyle, ss: g.strokeStyle, lw: g.lineWidth, st: NOSAVE.check ? nsState(g) : null} : null;      // (a plain townsperson: no save, see NOSAVE)
+        if (PL) NOSAVE.n++; else g.save(); if (dead) g.globalAlpha = Math.max(0, 1 - fade/1.2); else if (e.ghost) g.globalAlpha = .5 + Math.sin(now*3)*.12; else if (e.dormant) g.globalAlpha = e.lurkBite ? .35 : .72; else if (e.fadeK != null) g.globalAlpha = e.fadeK;
         const wa = foe && !dead ? waitAlpha(e) : 1; if (wa < 1) g.globalAlpha *= wa;      /* (a waiting foe as far as the party sees it, its contact shadow and all, iq-m5-281) */      /* (through a gate and away down the road: view/leave.js, iq-m5-194) */      // asleep in its niche, or still under the water (iq-m5-081)      // a shade on the road (sim/scene.js)
         if (e.art){ const mv = Math.hypot(e.x - e.px, e.y - e.py) > .002; if (mv){ const dx = e.x - e.px, dy = e.y - e.py; e._dir = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3); }      // a cart in 3D (view/propart.js), facing the way it goes
           const A = e.art(e._dir || 0, mv || e.odo ? Math.floor(e.odo != null ? e.odo/.3 : e.anim.walk*4) % 2 : 0);      /* its stride and its wheels by the ground it covers (e.odo, view/citymap.js) */ if (A.sh) g.drawImage(A.sh.cv, Math.round(x - A.shx), Math.round(y - A.shy)); g.drawImage(A.cv, Math.round(x - A.ax), Math.round(y - A.ay)); g.restore(); return; }
@@ -1412,7 +1424,7 @@ export class WorldView {
           if (FLK && !e.art) FLK.cur.push({id: e.id, k: +key.toFixed(3), fc, pose: RG ? RG.pose : null, view: RG ? RG.view : null, x: Math.round(bx), y: Math.round(by), hero: !!e.hero, name: e.name || null, work: e.anim && e.anim.work || null, doing: e.doing || null});
           if (myth && !dead) drawMythicFx(g, e.mythArt, bx, by, sc, fc, now);      // its shards, mist and glows over the sprite (R7b)
           if (e.mirror && RG && !dead) mirrorEyes(g, RG, bx, by, 1.1, fc, now);
-          if (RG){ this.unitOver(g, run, e, foe, dead, layers, RG, bx, by, x, y, sc, fc, now); return; } }
+          if (RG){ this.unitOver(g, run, e, foe, dead, layers, RG, bx, by, x, y, sc, fc, now, PL); return; } }
         if (moving) by -= Math.abs(Math.sin(e.anim.walk * 5.5)) * 1.6;
         else if (e.anim.work === 'pry' || e.anim.work === 'rummage' || e.anim.work === 'browse' || e.anim.work === 'search'){ by += Math.round(Math.abs(Math.sin(now*7))*1.4); bx += fc*Math.round(Math.abs(Math.sin(now*7))); }
         else if (e.anim.work === 'cheer') by -= Math.round(Math.abs(Math.sin(now*6))*3);      // a hop for joy (iq-m5-064)
@@ -1442,7 +1454,7 @@ export class WorldView {
         if (e.banner && !dead){ const px = Math.round(bx) + 7, py = Math.round(by) - 30;              // a small pennant on a pole, in their guild's colours
           g.fillStyle = '#3a2a1a'; g.fillRect(px, py, 1, 12); g.fillStyle = e.banner[0]; g.fillRect(px + 1, py, 4, 3); g.fillStyle = e.banner[1]; g.fillRect(px + 1, py + 3, 3, 1); }
         if ((e.carry || e.prize || e.bear) && !dead) drawLoad(g, e, bx, by, now);   // a sack of the guild's things, a relic held up in its light, a head under an arm (view/raidload.js, iq-m5-403)
-        g.restore();
+        if (PL) nsEnd(g, PL); else g.restore();
         if (!e.follower) this.unitTop(run, e, foe, dead, x, y, g, now);      /* (a camp follower never fights: no bar, view/grandcamp.js) */
       }, null, um);
     };
