@@ -279,7 +279,7 @@ function burntStall(g, n, x, y){ const m = META[n]; if (!m || !pageImg(m).comple
    it never stops at a chunk's edge; only one reaching further than that is drawn each frame (iq-m5-404 and before: only
    a short one clear of its own chunk's far edges was baked) */
 /* the buildings' shadows kept as one picture of the screen (WorldView.draw, iq-m5-405); made: how often it was made again */
-export const SHADOW_LAYER = globalThis.__IQ_SHADOWLAYER = {on: true, made: 0};
+export const SHADOW_LAYER = globalThis.__IQ_SHADOWLAYER = {on: true, made: 0, margin: 48, reach: 256};      // (margin: how far the camera may move before it is made again; reach: how far from its foot a shadow can fall)
 const BIDS = new WeakMap(); let BIDN = 0; const idOfB = B => { if (!B || typeof B !== 'object') return 0; let i = BIDS.get(B); if (i == null) BIDS.set(B, i = ++BIDN); return i; };
 export const SHADE_M = 4;
 const shadeReach = sh => { if (sh._reach != null) return sh._reach; let m = 0;
@@ -1030,32 +1030,41 @@ export class WorldView {
     // cities: the buildings stand closed (view/buildart.js); each throws a soft shadow to the lower right, away from the light
     const BL = run.buildings || null, hid = d.hide || null;
     const ambS = (run.ambient || '').match(/\d+/g), sunK = ambS ? Math.max(.55, Math.min(1, (+ambS[0] + +ambS[1] + +ambS[2])/3/170)) : 1;      // by night the moon's shadow, fainter
-    /* each building's shadow (shadeB); those standing still kept as one picture of the screen, made again only when the
-       view moves or one of them changes (iq-m5-405: a hundred and more shadows drawn a frame in a busy town); a building
-       that bobs on the water or fades as it opens drawn each frame over it. All of one shadow's colour, so the order is the same */
-    const shadeB = (g, b) => { if (b.B.obj){ const sh = b.B.sh; if (sh && !(b.baked && bakedShade(b, b.B))){ const [tx, ty] = S(b.x, b.y), X = Math.round(tx + sh.ox), Y = Math.round(ty + sh.oy) - (b.heave || 0); if (X < W && Y < H && X + sh.cv.width > 0 && Y + sh.cv.height > 0) g.drawImage(sh.cv, X, Y); } return; }      // a thing drawn in 3D brings its own shadow (only one on the screen is drawn, iq-m5-287)
+    /* each building's shadow (shadeB); those standing still kept as one picture a margin wider than the screen (iq-m5-405: a
+       hundred and more shadows drawn a frame in a busy town). The camera moves a whole pixel at a time, so the kept picture is
+       only drawn shifted when it moves a little, and made again when it moves past the margin, or a building near the screen
+       comes, goes or changes; a building that bobs on the water or fades as it opens drawn each frame over it */
+    let CX0 = 0, CY0 = 0, CX1 = W, CY1 = H;      // (where a shadow is worth drawing: the screen, or the kept picture's wider frame)
+    const shadeB = (g, b) => { if (b.B.obj){ const sh = b.B.sh; if (sh && !(b.baked && bakedShade(b, b.B))){ const [tx, ty] = S(b.x, b.y), X = Math.round(tx + sh.ox), Y = Math.round(ty + sh.oy) - (b.heave || 0); if (X < CX1 && Y < CY1 && X + sh.cv.width > CX0 && Y + sh.cv.height > CY0) g.drawImage(sh.cv, X, Y); } return; }      // a thing drawn in 3D brings its own shadow (only one on the screen is drawn, iq-m5-287)
         if (b.B.scar){ const [tx, ty] = S(b.x, b.y), sc = b.B.scar; g.drawImage(sc.cv, Math.round(tx + sc.ox), Math.round(ty + sc.oy)); }      // a burned house: scorched ground, ash, fallen timbers, puddles
         // its soft shadow along the sun and the contact shadow at its foot (view/buildart.js shadeOf; depth everywhere,
         // 30 Oct), fading with the building when it opens
         const SB = SHADE.on ? shadeOf(b.B) : null;
-        if (SB){ const [tx, ty] = S(b.x, b.y), X = tx + SB.ox, Y = ty + SB.oy, Wd = SB.cv.width*SB.k, Ht = SB.cv.height*SB.k; if (X > W || Y > H || X + Wd < 0 || Y + Ht < 0) return;
+        if (SB){ const [tx, ty] = S(b.x, b.y), X = tx + SB.ox, Y = ty + SB.oy, Wd = SB.cv.width*SB.k, Ht = SB.cv.height*SB.k; if (X > CX1 || Y > CY1 || X + Wd < CX0 || Y + Ht < CY0) return;
           const a0 = g.globalAlpha; g.globalAlpha = a0*sunK*(b.a == null ? 1 : Math.max(.25, b.a)); g.imageSmoothingEnabled = true; g.drawImage(SB.cv, Math.round(X), Math.round(Y), Wd, Ht); g.imageSmoothingEnabled = false; g.globalAlpha = a0; return; }
         const s = Math.min(2.4, b.B.hz/24), w = b.B.w, h = b.B.h, pts = [[w, 0], [w + s, s*.3], [w + s, h + s*.3], [s*.45, h + s*.3], [0, h]].map(([u, v]) => S(b.x + u, b.y + v));
         g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); };
-    if (BL){ const SLon = SHADOW_LAYER.on && g.globalAlpha === 1 && W*H <= 2e6 && typeof document !== 'undefined';
-      if (SLon){ const o0 = S(0, 0), o1 = S(1, 0), still = b => !b.heave && (b.a == null || b.a >= 1); let h = 7;
-        for (const b of BL) if (still(b)){ const B = b.B, sb = B.obj ? null : SHADE.on ? shadeOf(B) : null;
+    const still = b => !b.heave && (b.a == null || b.a >= 1), SM = SHADOW_LAYER.margin, SR = SHADOW_LAYER.reach;
+    if (BL){ const SLon = SHADOW_LAYER.on && g.globalAlpha === 1 && (W + 2*SM)*(H + 2*SM) <= 2.5e6 && typeof document !== 'undefined';
+      let L = this._shL, dx = 0, dy = 0;
+      if (SLon){ const o0 = S(0, 0), o1 = S(1, 0); let h = 7, n = 0;
+        // the buildings whose shadow can reach the screen (their foot within SR of it), each by its look, its shadows and its place
+        for (const b of BL) if (still(b)){ const [ax, ay] = S(b.x, b.y); if (ax < -SR || ay < -SR || ax > W + SR || ay > H + SR) continue; const B = b.B, sb = B.obj ? null : SHADE.on ? shadeOf(B) : null; n++;
           h = (Math.imul(h, 31) + idOfB(B)*2 + (b.baked ? 1 : 0)) | 0; h = (Math.imul(h, 31) + idOfB(B.sh) + idOfB(B.scar)*7 + idOfB(sb)*13 + b.x*3 + b.y*5) | 0; }
-        const key = o0[0] + ',' + o0[1] + ',' + o1[0] + ',' + o1[1] + '|' + W + 'x' + H + '|' + Math.round(sunK*64) + '|' + (SHADE.on ? 1 : 0) + '|' + BL.length + '|' + h;
-        let L = this._shL; if (!L || L.c.width !== W || L.c.height !== H){ const c = document.createElement('canvas'); c.width = W; c.height = H; L = this._shL = {c, key: null}; }
-        if (L.key !== key && L.key){ const a = L.key.split('|'), z = key.split('|'), W8 = SHADOW_LAYER.why || (SHADOW_LAYER.why = {}); a.forEach((v, i) => { if (v !== z[i]) W8[i] = (W8[i] || 0) + 1; }); if (a[0] !== z[0]) SHADOW_LAYER.cam = [a[0], z[0]]; }      // (what changed, for tools/townframe.cjs)
-        if (L.key !== key){ const q = L.c.getContext('2d'); q.clearRect(0, 0, W, H); q.imageSmoothingEnabled = false; q.fillStyle = 'rgba(20,16,34,.2)'; for (const b of BL) if (still(b)) shadeB(q, b); L.key = key; SHADOW_LAYER.made++; }
-        g.drawImage(L.c, 0, 0); g.fillStyle = 'rgba(20,16,34,.2)'; for (const b of BL) if (!still(b)) shadeB(g, b); }
+        const key = (o1[0] - o0[0]) + ',' + (o1[1] - o0[1]) + '|' + W + 'x' + H + '|' + Math.round(sunK*64) + '|' + (SHADE.on ? 1 : 0) + '|' + n + '|' + h;
+        if (!L || L.c.width !== W + 2*SM || L.c.height !== H + 2*SM){ const c = document.createElement('canvas'); c.width = W + 2*SM; c.height = H + 2*SM; L = this._shL = {c, key: null, o: [0, 0]}; }
+        dx = o0[0] - L.o[0]; dy = o0[1] - L.o[1];
+        const far = Math.abs(dx) > SM || Math.abs(dy) > SM || dx !== Math.round(dx) || dy !== Math.round(dy);
+        if (L.key && (L.key !== key || far)){ const a = L.key.split('|'), z = key.split('|'), W8 = SHADOW_LAYER.why || (SHADOW_LAYER.why = {}); a.forEach((v, i) => { if (v !== z[i]) W8[i] = (W8[i] || 0) + 1; }); if (far) W8.moved = (W8.moved || 0) + 1; }      // (what made it again, for tools/townframe.cjs)
+        if (L.key !== key || far){ const q = L.c.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, L.c.width, L.c.height); q.imageSmoothingEnabled = false; q.fillStyle = 'rgba(20,16,34,.2)'; q.translate(SM, SM);
+          CX0 = CY0 = -SM; CX1 = W + SM; CY1 = H + SM; for (const b of BL) if (still(b)) shadeB(q, b); CX0 = CY0 = 0; CX1 = W; CY1 = H; q.setTransform(1, 0, 0, 1, 0, 0);
+          L.key = key; L.o = [o0[0], o0[1]]; dx = dy = 0; SHADOW_LAYER.made++; }
+        g.drawImage(L.c, dx - SM, dy - SM); g.fillStyle = 'rgba(20,16,34,.2)'; for (const b of BL) if (!still(b)) shadeB(g, b); }
       else { g.fillStyle = 'rgba(20,16,34,.2)'; for (const b of BL) shadeB(g, b); }
       if (globalThis.__IQ_SHLWANT){ globalThis.__IQ_SHLWANT = 0; const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; const q = c.getContext('2d'); q.imageSmoothingEnabled = false; q.fillStyle = 'rgba(20,16,34,.2)'; return [c, q]; };      // (tools/townframe.cjs: the kept picture against each shadow drawn in turn, the same frame)
-        const [c1, q1] = mk(), [c2, q2] = mk(); for (const b of BL) shadeB(q1, b); const L = this._shL; if (L && SLon){ q2.drawImage(L.c, 0, 0); q2.fillStyle = 'rgba(20,16,34,.2)'; for (const b of BL) if (b.heave || !(b.a == null || b.a >= 1)) shadeB(q2, b); } else for (const b of BL) shadeB(q2, b);
+        const [c1, q1] = mk(), [c2, q2] = mk(); for (const b of BL) shadeB(q1, b); if (L && SLon){ q2.drawImage(L.c, dx - SM, dy - SM); q2.fillStyle = 'rgba(20,16,34,.2)'; for (const b of BL) if (!still(b)) shadeB(q2, b); } else for (const b of BL) shadeB(q2, b);
         const A = q1.getImageData(0, 0, W, H).data, Bd = q2.getImageData(0, 0, W, H).data; let bad = 0, lit = 0; for (let i = 0; i < A.length; i += 4){ if (A[i + 3]) lit++; for (let k = 0; k < 4; k++) if (Math.abs(A[i + k] - Bd[i + k]) > 2){ bad++; break; } }
-        globalThis.__IQ_SHLRES = {bad, lit, n: BL.length, layer: !!(L && SLon)}; } }
+        globalThis.__IQ_SHLRES = {bad, lit, n: BL.length, layer: !!(L && SLon), dx, dy}; } }
     // marked ground: the warning fills up as the hit gets closer; ash keeps burning
     const ell = (cx, cy, r) => { const [x, y] = S(cx, cy); g.beginPath(); g.ellipse(x, y, r*22.6, r*11.3, 0, 0, 7); };
     drawMarks(g, S, now); drawGrandFloor(g, S, now, !!run.inFight);      // a grand cast's scar and the room dimming round it, on the floor under every figure and warning (view/stature.js, GR)

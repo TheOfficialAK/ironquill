@@ -22,7 +22,7 @@ const SLOW = +(process.env.SLOW || 4), SECS = +(process.env.SECS || 4), SETTLE =
   const p = await c.newPage();
   await p.goto(`http://localhost:${PORT}/?dev=1`); await p.waitForTimeout(1500); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(2500);
   await p.evaluate(() => { const q = window.__iq; q.setSpeed(1); q.hud.modal = null; });
-  if (process.env.OFF) await p.evaluate(() => { for (const k of ['__IQ_LEGWHOLE', '__IQ_SHADOWONE', '__IQ_PAINTWORKER', '__IQ_SHADOWLAYER']) if (globalThis[k]) globalThis[k].on = false; });      // (OFF=1: the three speed-ups of iq-m5-405 turned off, to set the two side by side)
+  if (process.env.OFF) await p.evaluate(() => { for (const k of ['__IQ_LEGWHOLE', '__IQ_SHADOWONE', '__IQ_PAINTWORKER', '__IQ_SHADOWLAYER', '__IQ_RAINONE']) if (globalThis[k]) globalThis[k].on = false; });      // (OFF=1: the three speed-ups of iq-m5-405 turned off, to set the two side by side)
   const cdp = await c.newCDPSession(p);
   const frames = (secs = SECS) => p.evaluate(secs => new Promise(res => { const fr = [], dc = [], D = globalThis.__TF; let last = performance.now(), c0 = D.calls; const t0 = last;
       const tick = () => { const t = performance.now(); fr.push(t - last); dc.push(D.calls - c0); c0 = D.calls; last = t; if (t - t0 < secs*1000) requestAnimationFrame(tick); else { fr.shift(); dc.shift(); fr.sort((a, b) => a - b); dc.sort((a, b) => a - b); res({calls: dc[dc.length >> 1], n: fr.length, p50: +fr[fr.length >> 1].toFixed(1), p95: +fr[Math.floor(fr.length*.95)].toFixed(1)}); } }; requestAnimationFrame(tick); }), secs);
@@ -65,6 +65,10 @@ const SLOW = +(process.env.SLOW || 4), SECS = +(process.env.SECS || 4), SETTLE =
     const PW = await p.evaluate(() => { const W = globalThis.__IQ_PAINTWORKER || {}; return {sent: W.sent, back: W.back, failed: W.failed, here: W.here, broken: !!W.broken}; });
     console.log(`${''.padEnd(10)} houses painted in the worker: ${PW.sent} sent, ${PW.back} back, ${PW.failed} failed, ${PW.here} painted on the main thread${PW.broken ? ' (the worker given up)' : ''}`);
     if (PW.broken || PW.failed){ bad++; console.log(`   the house painting worker failed (${PW.failed}) or was given up`); }
+    // a frame's rain laid in one picture (iq-m5-405): the same pixels as each drawn in turn; and how many frames it drew rain here
+    const RC = await p.evaluate(() => { const r = globalThis.__IQ_RAINCMP ? globalThis.__IQ_RAINCMP() : {n: -1, bad: 0}, R = globalThis.__IQ_RAINONE || {}; return Object.assign(r, {frames: R.frames || 0}); });
+    console.log(`${''.padEnd(10)} rain in one picture: ${RC.n} pixels laid over each other, ${RC.bad} differ from each drawn in turn (most ${RC.worst}); ${RC.frames} frames of rain so far`);
+    if (RC.n < 0 || RC.bad){ bad++; console.log('   rain laid in one picture differs from each pixel drawn in turn, or the comparison is missing'); }
     // the buildings' shadows kept as one picture (iq-m5-405): the same pixels as each drawn in turn, and made again seldom while the view rests
     const SL = await p.evaluate(() => new Promise(res => { const L = globalThis.__IQ_SHADOWLAYER || {made: -1}, m0 = L.made; setTimeout(() => { globalThis.__IQ_SHLWANT = 1; setTimeout(() => res({made: L.made - m0, on: !!L.on, why: JSON.stringify(L.why || {}), cam: JSON.stringify(L.cam || null), cmp: globalThis.__IQ_SHLRES || null}), 300); }, 2000); }));
     console.log(`${''.padEnd(10)} buildings' shadows kept as one picture: made ${SL.made} times in 2s at rest; ${SL.cmp ? `${SL.cmp.n} buildings, ${SL.cmp.lit} shadow pixels, ${SL.cmp.bad} differ from each drawn in turn` : 'no comparison'}; changed ${SL.why} ${SL.cam}`);
