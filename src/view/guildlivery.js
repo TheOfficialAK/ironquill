@@ -104,10 +104,13 @@ const OAK = ['#a8784a', '#7e5634', '#583a24', '#3a261c'], IRON = ['#9aa0aa', '#6
 /* the guild's flag on its mast (a cloth in its arms, waving a column at a time); torn: slashed through, in rags */
 function mastDraw(x, y, g, torn){ const H = 74, design = heraldryOf(g), cols = guildCols(g).slice(0, 2);
   return {x, y, dk: .45, depth: 'a turned mast: lit and shaded faces, its shadow on the ground', draw: (c, sx, sy, now) => { if (!LIV.on) return; const X = Math.round(sx), Y = Math.round(sy) - 4;
-    c.fillStyle = 'rgba(20,16,34,.32)'; c.fillRect(X - 1, Y, 20, 2); c.fillRect(X + 1, Y - 1, 8, 1);      // its shadow on the ground, away from the light
-    c.fillStyle = OAK[3]; c.fillRect(X - 3, Y - 3, 7, 4); c.fillStyle = OAK[1]; c.fillRect(X - 3, Y - 4, 6, 2); c.fillStyle = OAK[0]; c.fillRect(X - 3, Y - 4, 2, 1);      // the stepped foot
-    for (let z = 4; z < H; z++){ c.fillStyle = OAK[0]; c.fillRect(X - 1, Y - z, 1, 1); c.fillStyle = OAK[1]; c.fillRect(X, Y - z, 1, 1); c.fillStyle = OAK[3]; c.fillRect(X + 1, Y - z, 1, 1); }
-    c.fillStyle = GILT[1]; c.fillRect(X - 1, Y - H - 2, 3, 2); c.fillStyle = GILT[0]; c.fillRect(X - 1, Y - H - 3, 2, 1); c.fillRect(X, Y - H - 4, 1, 1); c.fillStyle = GILT[3]; c.fillRect(X + 1, Y - H - 1, 1, 1);      // the gilt finial
+    const still = (c, X, Y) => {
+      c.fillStyle = 'rgba(20,16,34,.32)'; c.fillRect(X - 1, Y, 20, 2); c.fillRect(X + 1, Y - 1, 8, 1);      // its shadow on the ground, away from the light
+      c.fillStyle = OAK[3]; c.fillRect(X - 3, Y - 3, 7, 4); c.fillStyle = OAK[1]; c.fillRect(X - 3, Y - 4, 6, 2); c.fillStyle = OAK[0]; c.fillRect(X - 3, Y - 4, 2, 1);      // the stepped foot
+      for (let z = 4; z < H; z++){ c.fillStyle = OAK[0]; c.fillRect(X - 1, Y - z, 1, 1); c.fillStyle = OAK[1]; c.fillRect(X, Y - z, 1, 1); c.fillStyle = OAK[3]; c.fillRect(X + 1, Y - z, 1, 1); }
+      c.fillStyle = GILT[1]; c.fillRect(X - 1, Y - H - 2, 3, 2); c.fillStyle = GILT[0]; c.fillRect(X - 1, Y - H - 3, 2, 1); c.fillRect(X, Y - H - 4, 1, 1); c.fillStyle = GILT[3]; c.fillRect(X + 1, Y - H - 1, 1, 1);      // the gilt finial
+    };
+    const MC = canvasOf('mast|' + H, 24, H + 6, q => still(q, 3, H + 4)); if (MC) c.drawImage(MC, X - 3, Y - H - 4); else still(c, X, Y);      // (the mast itself painted once and kept, some two hundred little rectangles a frame before, iq-m5-404)
     const FW = 22, FH = 14, cv = cloth(design, cols, FW, FH, torn ? 'flag' : 'tail'); if (!cv) return; const wave = Math.floor(now*5);
     for (let i = 0; i < FW + 2; i++){ if (torn && i > 6 && (i*7 + 3) % 5 < 2) continue; const amp = i > 2 ? Math.round(Math.sin(now*3.2 - i*.45)*1.4*Math.min(1, i/8)) : 0, cut = torn ? Math.max(0, i - 8) : 0;
       const hh = FH + 2 - (torn ? Math.min(FH - 2, Math.floor(cut*.7) + ((i*5) % 3)) : 0); c.drawImage(cv, i, 0, 1, hh, X + 2 + i, Y - H + 2 + amp + (torn ? Math.floor(cut*.4) : 0), 1, hh); }
@@ -128,6 +131,11 @@ function shieldDraw(x, y, z, g, hacked, sl){ const design = heraldryOf(g), cols 
     if (!cv) return; const K = SLANT[key + sl] || (SLANT[key + sl] = slanted(cv, sl)), X = Math.round(sx) - 8, Y = Math.round(sy) - z - 21;      // laid on the wall's face at its 2:1 slope (walldeco.js slanted), not square to the screen
     c.globalAlpha = .35; c.globalCompositeOperation = 'source-over'; c.filter = 'brightness(0)'; c.drawImage(K, X + 2, Y + 2); c.filter = 'none'; c.globalAlpha = 1;      // its shadow on the wall, the same slope, away from the light
     c.drawImage(K, X, Y); LIV_LOG.shield++; if (hacked) LIV_LOG.torn++; }}; }
+/* a line's four kept poses by its colours, its shape and its phase (iq-m5-404): a town's stage pieces are made again every
+   frame, so poses kept with the piece itself were painted again every frame (in the home town some five hundred little
+   rectangles and a new canvas a frame); kept here, the newest few dozen lines */
+const POSES = new Map(), POSES_KEEP = 48;
+function posesOf(key){ let P = POSES.get(key); if (P){ POSES.delete(key); POSES.set(key, P); return P; } POSES.set(key, P = []); if (POSES.size > POSES_KEEP) POSES.delete(POSES.keys().next().value); return P; }
 /* a string of pennants in the two colours between two points of the grounds, swaying a little */
 function buntingDraw(a, b, z, g, ph, own){ const mx = (a[0] + b[0])/2, my = (a[1] + b[1])/2, cols = own || guildCols(g).slice(0, 2), CA = ramp(cols[0]), CB = ramp(cols[1]);
   const paint = (c, sx, sy, now) => { const P = p => [sx + ((p[0] - mx) - (p[1] - my))*16, sy + ((p[0] - mx) + (p[1] - my))*8 - z];
@@ -139,7 +147,8 @@ function buntingDraw(a, b, z, g, ph, own){ const mx = (a[0] + b[0])/2, my = (a[1
   // (phone heat, iq-m5-401: drawn once into four kept poses of its sway, not as some forty little rectangles every frame;
   // the line is the same shape wherever it is on the screen, so a pose is painted once and laid wherever it stands)
   const rel = p => [((p[0] - mx) - (p[1] - my))*16, ((p[0] - mx) + (p[1] - my))*8 - z], ra = rel(a), rb = rel(b),
-    x0 = Math.floor(Math.min(ra[0], rb[0])) - 4, x1 = Math.ceil(Math.max(ra[0], rb[0])) + 7, y0 = Math.floor(Math.min(ra[1], rb[1])) - 3, y1 = Math.ceil(Math.max(ra[1], rb[1])) + Math.max(17, z + 4), POSE = [];
+    x0 = Math.floor(Math.min(ra[0], rb[0])) - 4, x1 = Math.ceil(Math.max(ra[0], rb[0])) + 7, y0 = Math.floor(Math.min(ra[1], rb[1])) - 3, y1 = Math.ceil(Math.max(ra[1], rb[1])) + Math.max(17, z + 4),
+    POSE = posesOf(cols.join() + '|' + ra.join() + '|' + rb.join() + '|' + z + '|' + ph);
   return {x: mx, y: my, dk: .6, depth: 'cloth on a line, its soft shadow on the ground', draw: (c, sx, sy, now) => { if (!LIV.on) return;
     const q = (((Math.floor((now*1.2 + ph)/(Math.PI/2))) % 4) + 4) % 4;
     let cv = POSE[q]; if (cv === undefined && typeof document !== 'undefined'){ cv = document.createElement('canvas'); cv.width = x1 - x0; cv.height = y1 - y0; const x = cv.getContext('2d'); x.imageSmoothingEnabled = false; paint(x, -x0, -y0, ((q + .5)*Math.PI/2 - ph)/1.2); POSE[q] = cv; }
