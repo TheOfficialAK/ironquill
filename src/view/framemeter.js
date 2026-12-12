@@ -4,10 +4,11 @@
    phone's GPU), and how many drawing calls a frame made. Counting is done by wrapping the canvas's drawing calls the first
    time the meter is turned on; while it is off the wrapped calls only test one flag. View only: nothing in the game
    reads it. */
+import { passOn } from './stillframe.js';
 export const FM = globalThis.__IQ_FM = {on: false, wrapped: false, calls: 0, c0: 0, t0: 0, at: [], ms: [], n: [], shown: null};
 const CALLS = ['drawImage', 'fillRect', 'fill', 'stroke', 'fillText', 'putImageData', 'clearRect', 'strokeRect'];
 function wrap(){ if (FM.wrapped || typeof CanvasRenderingContext2D === 'undefined') return; FM.wrapped = true; const P = CanvasRenderingContext2D.prototype;
-  for (const k of CALLS){ const f = P[k]; if (typeof f !== 'function') continue; P[k] = function(...a){ if (FM.on) FM.calls++; return f.apply(this, a); }; } }
+  for (const k of CALLS){ const f = P[k]; if (typeof f !== 'function') continue; P[k] = passOn(f, () => { if (FM.on) FM.calls++; }); } }
 /* at the start of a frame that will be drawn */
 export function meterStart(on){ FM.on = !!on; if (!FM.on){ FM.at.length = FM.ms.length = FM.n.length = 0; return; } wrap(); FM.t0 = performance.now(); FM.c0 = FM.calls; }
 /* after the frame's drawing, before it is laid on the screen: its numbers kept, and the plate drawn on the interface */

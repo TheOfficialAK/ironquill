@@ -463,7 +463,7 @@ function legPair(L, view, flip, a, b, st, now){
   const A = legOf(L, view, flip, a[2], a[0], a[1], st, now), B = A && legOf(L, view, flip, b[2], b[0], b[1], st, now); if (!A || !B){ ANIM.legMs = (ANIM.legMs || 0) + performance.now() - t0; return null; }
   const x0 = Math.min(A.x, B.x), y0 = Math.min(A.y, B.y), w = Math.max(A.x + A.w, B.x + B.w) - x0, h = Math.max(A.y + A.h, B.y + B.h) - y0;
   if (y0 < 0 || y0 + h > L.CH){ M.set(key, null); return null; }
-  const pk = 'P' + view + (flip ? 'f' : ''), PG = L.pages || (L.pages = {}); let sh = PG[pk]; if (!sh || sh.x + w + 1 > 512){ sh = PG[pk] = {c: cv(512, L.CH), x: 0, frames: [], keys: [], pk}; addPx(L, 512*L.CH); legPages(L, sh); }      // (pages of a fixed size, never grown: a new pair painted sends only its page to the screen again, not a long sheet)
+  const pk = 'P', PG = L.pages || (L.pages = {}); let sh = PG[pk]; if (!sh || sh.x + w + 1 > 512){ sh = PG[pk] = {c: cv(512, L.CH), x: 0, frames: [], keys: [], pk}; addPx(L, 512*L.CH); legPages(L, sh); }      // (pages of a fixed size, never grown: a new pair painted sends only its page to the screen again, not a long sheet)
   const sx = sh.x, q = sh.c.getContext('2d'); sh.x += w + 1;
   for (const l of [A, B]) q.drawImage(l.c, l.sx, l.sy, l.w, l.h, sx + l.x - x0, l.y, l.w, l.h);      // (the far leg first, as the figure is painted)
   c = {c: sh.c, sx, sy: y0, w, h, x: x0, y: y0}; M.set(key, c); sh.keys.push(key); ANIM.pairs = (ANIM.pairs || 0) + 1; const dt = performance.now() - t0; ANIM.legMs = (ANIM.legMs || 0) + dt; RIG_BUDGET.left -= dt; return c;
@@ -480,8 +480,9 @@ function legOf(L, view, flip, which, dx, dy, st, now){
      the game crashing and reloading): a canvas of its own for every leg made some four hundred canvases a second in a busy
      town, every one kept with its look, till the phone ran out of memory for canvases and closed the page. Pages of a
      fixed size, the oldest let go past LEG_SPAGES (its legs painted again if they are wanted again); at the leg's own
-     height on the page, mirrored in place when it faces left (no second canvas) */
-  const pk = 'S' + view + (flip ? 'f' : ''), PG = L.lpages || (L.lpages = {}); let sh = PG[pk];
+     height on the page, mirrored in place when it faces left (no second canvas); every way the figure faces on the same
+     pages (one page a look to start with, not four), and so too its pairs of legs */
+  const pk = 'S', PG = L.lpages || (L.lpages = {}); let sh = PG[pk];
   if (!sh || sh.x + w + 1 > sh.c.width){ sh = PG[pk] = {c: cv(Math.max(512, w + 1), L.CH), x: 0, keys: [], pk}; addPx(L, sh.c.width*L.CH); legSPages(L, sh); }
   const sx = sh.x, q = sh.c.getContext('2d'); sh.x += w + 1;
   if (flip){ q.save(); q.translate(sx + w, 0); q.scale(-1, 1); } else { q.save(); q.translate(sx, 0); }

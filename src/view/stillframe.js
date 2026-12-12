@@ -26,9 +26,14 @@ let VER = 0;
 /* a canvas's contents' version: every call that paints into it, and every resize, moves it on */
 const PAINTS = ['drawImage', 'fillRect', 'fill', 'stroke', 'fillText', 'strokeText', 'putImageData', 'clearRect', 'strokeRect', 'reset'];
 function touch(c){ if (!c) return; if (c.__rf === STILL.frame && STILL.rec) STILL.rec.snap(c); c.__v = ++VER; }
+/* a canvas call wrapped: what runs first, then the call itself with the same arguments, passed on as they came (no array
+   made for them: some thousands of calls a frame in a busy town, each one of them twice wrapped, iq-m5-404) */
+export function passOn(f, pre){ return function(a, b, c, d, e, g, h, i, j){ pre.call(this);
+  switch (arguments.length){ case 0: return f.call(this); case 1: return f.call(this, a); case 2: return f.call(this, a, b); case 3: return f.call(this, a, b, c);
+    case 4: return f.call(this, a, b, c, d); case 5: return f.call(this, a, b, c, d, e); case 9: return f.call(this, a, b, c, d, e, g, h, i, j); default: return f.apply(this, arguments); } }; }
 export function instrument(ctxProto, canvasProtos){
   if (!ctxProto || ctxProto.__still) return; ctxProto.__still = true;
-  for (const k of PAINTS){ const f = ctxProto[k]; if (typeof f !== 'function') continue; ctxProto[k] = function(...a){ touch(this.canvas); return f.apply(this, a); }; }
+  for (const k of PAINTS){ const f = ctxProto[k]; if (typeof f !== 'function') continue; ctxProto[k] = passOn(f, function(){ touch(this.canvas); }); }
   for (const P of canvasProtos || []){ if (!P || P.__still) continue; P.__still = true;
     for (const k of ['width', 'height']){ const D = Object.getOwnPropertyDescriptor(P, k); if (!D || !D.set) continue;
       Object.defineProperty(P, k, {configurable: true, enumerable: D.enumerable, get: D.get, set(v){ touch(this); D.set.call(this, v); }}); } } }
