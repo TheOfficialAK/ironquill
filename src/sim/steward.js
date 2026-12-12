@@ -118,7 +118,7 @@ const ORDER = {
    once rank opens it, so the first two hundred days build as they did */
 const BEDS_WANT = 2;
 const LATE_MARGIN = 2.5;
-const BEDS_ORDER = [['barracks', 4], ['barracks', 5], ['bunkhouse', 1], ['bunkhouse', 2], ['captains', 1], ['bunkhouse', 3], ['captains', 2], ['longbarracks', 1], ['captains', 3], ['longbarracks', 2], ['keep', 1], ['longbarracks', 3], ['keep', 2], ['keep', 3]];
+const BEDS_ORDER = [['barracks', 4], ['barracks', 5], ['bunkhouse', 1], ['bunkhouse', 2], ['captains', 1], ['bunkhouse', 3], ['captains', 2], ['longbarracks', 1], ['captains', 3], ['longbarracks', 2], ['keep', 1], ['longbarracks', 3], ['keep', 2], ['keep', 3], ['bunkhouse', 4], ['bunkhouse', 5]];      /* (the Bunkhouse's tiers IV and V, 12 Dec: last, so every earlier order holds) */
 /* tiers IV and V of every room (iq-m5-218, G3) come late too, after every room's tier III, woven between the beds: the
    rooms each Purse leans on first (Build the tavern and the yard, Arm the forge and the armoury, Save the infirmary and
    the chapel), every tier IV before any tier V */

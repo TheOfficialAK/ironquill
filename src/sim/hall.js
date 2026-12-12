@@ -74,14 +74,18 @@ const T45 = (c3, k = 2.5) => { const [g3, m3, d3] = c3, mm = f => ({scrap: Math.
   const g4 = Math.round(g3*k/100)*100, g5 = Math.round(g4*k/100)*100; return [[g4, mm(1.4), d3 + 3], [g5, mm(1.9), d3 + 5]]; };
 export const FIVE_TIER = ['tavern', 'infirmary', 'yard', 'archive', 'forge', 'armoury', 'chapel', 'trophy'];
 for (const id of FIVE_TIER){ const C = ROOMS[id].cost; if (C.length === 3) C.push(...T45(C[2])); }
+/* the Bunkhouse's tiers IV and V (the player, 12 Dec: "can we increase the beds"): two bunks more each (four beds), each tier
+   twice the one before, at its own rank D, so a guild at D houses 48 and not 40; its range grows longer on its plot
+   (sim/hallgrid.js growFoot) */
+{ const C = ROOMS.bunkhouse.cost; if (C.length === 3) C.push(...T45(C[2], 2)); }      /* (twice tier III, then twice that: in line with the Keep's top tiers for its beds) */
 /* ---------------------------------------------------------------- beds (iq-m5-163, G1 of the guild growth)
    The roster climbs to a hundred by beds and rank: the barracks through five tiers for gold alone (8, 12, 16, 20, 24;
    four before it is built, the founders' camp), and the four lodgings as rank opens them (the Bunkhouse at rank D, Captains'
    Row at C, the Long Barracks at B, the Garrison Keep at A, its top tier at S), each objective's perk one bed more, and
    never past ROSTER_MAX. At the top of each rank: 24 at F and E (and the perks), 40 at D, 52 at C, 72 at B, 90 at A, 100
-   at S. A tier built keeps its beds for good: an older save's barracks tier keeps its number and so has more beds now
+   at S; since the Bunkhouse's tiers IV and V (12 Dec) 48 at D, 60 at C, 80 at B, 98 at A, 100 at S. A tier built keeps its beds for good: an older save's barracks tier keeps its number and so has more beds now
    (6, 8, 10 became 8, 12, 16); beds only grow (src/sim/save.js, migration 3) */
-export const BEDS = {barracks: [4, 8, 12, 16, 20, 24], bunkhouse: [0, 8, 12, 16], captains: [0, 4, 8, 12], longbarracks: [0, 10, 15, 20], keep: [0, 10, 18, 28]};
+export const BEDS = {barracks: [4, 8, 12, 16, 20, 24], bunkhouse: [0, 8, 12, 16, 20, 24], captains: [0, 4, 8, 12], longbarracks: [0, 10, 15, 20], keep: [0, 10, 18, 28]};
 export const LODGINGS = ['bunkhouse', 'captains', 'longbarracks', 'keep'];
 export const ROSTER_MAX = 100;
 /* the beds the rooms give (the barracks and the lodgings), before the perks */
@@ -123,7 +127,7 @@ export const VAULT_DEF = ['', 'One iron door.', 'An iron door; spike traps in th
 const STASH = [60, 80, 100, 120, 140, 160];
 /* 2 lock slots per level; the store room before any treasure room is built still has a strongbox for two */
 export const lockSlotsAt = t => Math.max(2, 2*t);
-/* every room goes to tier 5 (iq-m5-218, G3) but the Map Room (3) and the lodgings (3); the treasure room's five levels */
+/* every room goes to tier 5 (iq-m5-218, G3) but the Map Room (3) and the lodgings (3; the Bunkhouse 5 since 12 Dec); the treasure room's five levels */
 export const maxTier = id => ROOMS[id].cost.length;
 /* how long a wound keeps a hero out, in in-game days, by Infirmary tier: a day at most (the user's rule, 28 Oct) */
 export const MEND = TIER_FX.mend;

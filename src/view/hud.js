@@ -74,7 +74,7 @@ const endBossSlain = G => !!((G.realm && G.realm.end) || {}).bossSlain;      /* 
 import { alliesSheet, waitroomSheet, togetherCard, togetherGeom } from './togethersheet.js';
 import { tourneySheet } from './tourneysheet.js';
 import { boutById, boutLive, queuePlace } from '../sim/tourney.js';      // a bout of the Guild Tourney opened from its feed line (iq-m5-349)      // THE GUILD TOURNEY (iq-m5-344)      // guilds together: ALLIES, THE WAITING ROOM, a pact offered and an ally's call (iq-m5-291)
-import { lodgingsSheet, lodgeCell } from './lodgesheet.js';      // the beds and the lodgings (iq-m5-163, the guild growth's G1)
+import { lodgingsSheet, lodgeCell, bedLines } from './lodgesheet.js';      // the beds and the lodgings (iq-m5-163, the guild growth's G1)
 import { musterSheet, squadSheet, squadRow, headBox, groupTitle, stickTitles, JOB_WORD as JOB_UP } from './mustersheet.js';
 import { guildsGroups, housesHead, houseNext } from './guildlists.js';      // OTHER GUILDS and NOBLE HOUSES in the shared menu pattern (iq-m5-335h)
 import { runCardSheet } from './runcardsheet.js';
@@ -1179,6 +1179,8 @@ export class Hud {
     if (!t && !(G.project && G.project.room === m.id)) ly = para(R.lodging ? (tierOpen(G, m.id, 1) ? 'Not raised yet: new ground for the guild\'s growing roster.' : `Opens at rank ${tierRank(m.id, 1)}: new ground for the guild's growing roster.`) : 'Its old foundation stands in the grounds, roofless and overgrown, ready to be raised again.', x + 10, ly, w - 20, FAINT) + 4;
     this.tipT(g, 'NOW', x + 10, ly, FAINT, 'left', 'room:' + m.id); ly = para(R.eff(t), x + 46, ly, w - 56, CREAM) + 4;
     if ((G.perks || {})[m.id]) { this.tipT(g, 'PERK', x + 10, ly, FAINT, 'left', 'roomPerk'); ly = para(PERKS[m.id], x + 46, ly, w - 56, GREEN) + 4; }
+    // a sleeping room's beds and who sleeps where tonight (the player, 12 Dec: view/lodgesheet.js bedLines)
+    if (m.id === 'barracks' || R.lodging) for (const [lab, say, tip] of bedLines(G, m.id)){ const lx = Math.max(46, 16 + textWidth(lab)); this.tipT(g, lab, x + 10, ly, FAINT, 'left', tip); ly = para(say, x + lx, ly, w - 10 - lx, lab === 'NO BED' ? '#ffb070' : CREAM) + 4; }
     if (m.id === 'forge' && t){ this.button(g, x + 10, ly, w - 20, 'OPEN THE FORGE', null); this.hits[this.hits.length - 1].fn = () => this.open({k: 'forge', prev: m, back: m.back}); ly += 26; }
     if (m.id === 'trophy'){ this.button(g, x + 10, ly, w - 20, 'EVERY TROPHY AND WHERE IT HANGS', null); this.hits[this.hits.length - 1].fn = () => this.open({k: 'trophies', prev: m, back: m.back}); this.hits[this.hits.length - 1].tip = 'trophyList'; ly += 26; }      // (iq-m5-335l)
     if (m.id === 'trophy'){ this.button(g, x + 10, ly, w - 20, 'RELICS ON THEIR PODIUMS', null); this.hits[this.hits.length - 1].fn = () => this.open({k: 'relics', prev: m, back: m.back}); this.hits[this.hits.length - 1].tip = 'relics'; ly += 26; }      // (the relics stand here; their sheet is also a tab of HEROES, iq-m5-172)

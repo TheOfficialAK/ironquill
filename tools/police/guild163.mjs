@@ -2,7 +2,7 @@
 // rules. The policing's pass (and, until G2, nobody joins past the old barracks' beds but by the player's hand):
 //   data  the beds: the barracks through five tiers (8, 12, 16, 20, 24; four before it is built) and the four lodgings by
 //         rank (the Bunkhouse at D, Captains' Row at C, the Long Barracks at B, the Garrison Keep at A, its top tier at S);
-//         the most a guild can house at each rank (24 at F and E, 40 at D, 52 at C, 72 at B, 90 at A, 100 at S) and never
+//         the most a guild can house at each rank (24 at F and E, 48 at D, 60 at C, 80 at B, 98 at A, 100 at S; 40, 52, 72 and 90 before the Bunkhouse's tiers IV and V of 12 Dec) and never
 //         past a hundred with every perk; a closed lodging cannot be started or queued; the guild's level read from the
 //         old roster, never the crowd; the retainer (half a wage at home outside the Company and the squads, a guard's post pay
 //         counted); the squads held to the old barracks' beds until G2, and the raids' defenders too; the tips and the
@@ -20,13 +20,13 @@ export async function data(){
   const G = await imp('src/sim/guild.js'), H = await imp('src/sim/hall.js'), ST = await imp('src/sim/steward.js'), SQ = await imp('src/sim/squads.js'), V = await imp('src/sim/vault.js'), SV = await imp('src/sim/save.js');
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   if (!same(H.BEDS.barracks, [4, 8, 12, 16, 20, 24]) || H.maxTier('barracks') !== 5) err(`The barracks' beds are ${H.BEDS.barracks} over ${H.maxTier('barracks')} tiers, not 4 and then 8, 12, 16, 20, 24 over five.`);
-  const WANT = {bunkhouse: ['D', [0, 8, 12, 16]], captains: ['C', [0, 4, 8, 12]], longbarracks: ['B', [0, 10, 15, 20]], keep: ['A', [0, 10, 18, 28]]};
+  const WANT = {bunkhouse: ['D', [0, 8, 12, 16, 20, 24]], captains: ['C', [0, 4, 8, 12]], longbarracks: ['B', [0, 10, 15, 20]], keep: ['A', [0, 10, 18, 28]]};      // (the Bunkhouse's tiers IV and V, 12 Dec, the player: "can we increase the beds")
   for (const [id, [rk, beds]] of Object.entries(WANT)){ const R = H.ROOMS[id];
-    if (!R || !R.lodging || R.rank !== rk || !same(H.BEDS[id], beds) || H.maxTier(id) !== 3) err(`The lodging ${id} is not as signed off (rank ${rk}, beds ${beds.slice(1).join(', ')}).`); }
+    if (!R || !R.lodging || R.rank !== rk || !same(H.BEDS[id], beds) || H.maxTier(id) !== beds.length - 1) err(`The lodging ${id} is not as signed off (rank ${rk}, beds ${beds.slice(1).join(', ')}).`); }
   if (H.tierRank('keep', 3) !== 'S') err('The Garrison Keep\'s top tier does not wait for rank S.');
   for (const id of Object.keys(H.BEDS)) if (H.ROOMS[id].cost.length !== H.BEDS[id].length - 1) err(`${id}: its costs and its beds do not have the same tiers.`);
   // the most beds open at each rank
-  const TOP = {F: 24, E: 24, D: 40, C: 52, B: 72, A: 90, S: 100};
+  const TOP = {F: 24, E: 24, D: 48, C: 60, B: 80, A: 98, S: 100};      // (12 Dec: the Bunkhouse's tiers IV and V, eight more from rank D)
   for (const [rk, want] of Object.entries(TOP)){ const g = G.newGuild(); g.realm.rank = rk; g.rank = rk;
     for (const id of Object.keys(H.BEDS)){ let t = 0; while (t < H.maxTier(id) && H.tierOpen(g, id, t + 1)) t++; g.rooms[id] = t; }
     if (H.guildBeds(g) !== want) err(`At rank ${rk} the most beds open are ${H.guildBeds(g)}, not ${want}.`);

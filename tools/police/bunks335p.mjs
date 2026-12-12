@@ -9,10 +9,13 @@
 //   order    a bunk's parts and its two sleepers drawn before the one-cell thing beside its head (a locker in front of the
 //            head's side was drawn under the bunk's upper bed, the bunks seeming to stand through their lockers)
 //   walls    nothing hung on a sleeping room's back wall behind a bunk's head, a locker or the hearth
-//   sleepers who sleeps where (view/quarterday.js lodgePlan): the Company's own in the Barracks, the captains on Captains'
-//            Row, each squad in one lodging, every lodging built slept in by its share, never one full and one empty
+//   sleepers who sleeps where (view/quarterday.js lodgePlan, sim/beds.js bedPlan): the Company's own in the Barracks, the
+//            captains on Captains' Row, each squad in one lodging; since 12 Dec (the player: "can we increase the beds, or
+//            that are easier to reach?") the nearest lodging first: nobody else given a farther lodging while a nearer one
+//            has a bed free, nobody left without a bed while one is free (Captains' Row apart, the captains' alone)
 import { F } from './lib.mjs';
 const imp = p => import(new URL('../../' + p, import.meta.url));
+let BD = null;      // sim/beds.js, read once the guild's modules are in (its imports load in the game's order)
 const NAME = 'bunks in their places and slept in (iq-m5-335p)', LOD = ['barracks', 'bunkhouse', 'longbarracks', 'keep'];
 
 /* the faults of the drawn order of a bunk against the one-cell piece beside its head, read as view/world.js draws them */
@@ -33,16 +36,20 @@ export function planFaults(QD, g, home, beds){ const out = [], plan = QD.lodgePl
   for (const n of ((g.company || {}).members || [])) if (home.includes(n) && beds.barracks && plan[n] !== 'barracks') out.push(`${n} of the Company sleeps in ${plan[n] || 'nowhere'}, not the Barracks`);
   for (const q of g.squads.list){ if (beds.captains && q.leader && home.includes(q.leader) && plan[q.leader] !== 'captains' && (got.captains || 0) < beds.captains) out.push(`captain ${q.leader} is not on Captains' Row`);
     const rs = new Set(q.members.filter(n => n !== q.leader && home.includes(n)).map(n => plan[n])); if (rs.size > 1) out.push(`squad ${q.id} sleeps in ${[...rs].join(' and ')}`); }
-  const built = LOD.filter(r => beds[r]), total = built.reduce((a, r) => a + beds[r], 0), N = home.filter(n => LOD.includes(plan[n])).length;
-  if (N >= built.length*2) for (const r of built) if (!got[r]) out.push(`${r} stands empty at night while ${built.filter(q => got[q]).join(', ')} sleep ${N}`);
-  for (const r of built) if (N > 8 && beds[r] >= 8 && got[r] > beds[r]*.9 && built.some(q => q !== r && beds[q] >= 8 && (got[q] || 0) < beds[q]*.3)) out.push(`${r} is full while another lodging is nearly empty`);
-  void total; return out; }
+  // the nearest first: a hero outside the Company and the squads never walks past a nearer lodging with a bed free, and
+  // nobody is left without a bed while one is free
+  const order = BD.nearOrder(g), inSquad = new Set(g.squads.list.flatMap(q => q.members)), free = r => (beds[r] || 0) - (got[r] || 0);
+  for (const n of home){ const r = plan[n]; if (r === 'captains' || inSquad.has(n)) continue;
+    if (!r){ const q = order.find(q => free(q) > 0); if (q) out.push(`${n} has no bed while ${q} has ${free(q)} free`); continue; }
+    if (r === 'barracks' && ((g.company || {}).members || []).includes(n)) continue;
+    const near = order.slice(0, order.indexOf(r)).find(q => free(q) > 0); if (near) out.push(`${n} walks to ${r} while ${near}, nearer, has a bed free`); }
+  return out; }
 
 export async function check(){
   const out = [], err = (t, w) => out.push(F('error', NAME, t, w || 'src/sim/hallgrid.js'));
-  const G = await imp('src/sim/guild.js'), H = await imp('src/sim/hall.js'), HG = await imp('src/sim/hallgrid.js'), C = await imp('src/world/catalogue.js'), PA = await imp('src/view/propart.js'), BL = await imp('src/view/bedlay.js'), HR = await imp('src/view/hallrooms.js'), QD = await imp('src/view/quarterday.js');
+  const G = await imp('src/sim/guild.js'); BD = await imp('src/sim/beds.js'); const H = await imp('src/sim/hall.js'), HG = await imp('src/sim/hallgrid.js'), C = await imp('src/world/catalogue.js'), PA = await imp('src/view/propart.js'), BL = await imp('src/view/bedlay.js'), HR = await imp('src/view/hallrooms.js'), QD = await imp('src/view/quarterday.js');
   const lay = (id, t) => { const g = G.newGuild(); g.realm.rank = 'S'; g.rank = 'S'; Object.assign(g.rooms, {barracks: 3, bunkhouse: 1, captains: 1, longbarracks: 1, keep: 1}, {[id]: t}); return HG.buildHall(g); };
-  const cases = [...[1, 2, 3, 4, 5].map(t => ['barracks', t]), ...['bunkhouse', 'longbarracks', 'keep'].flatMap(id => [1, 2, 3].map(t => [id, t]))];
+  const cases = [...[1, 2, 3, 4, 5].map(t => ['barracks', t]), ...['bunkhouse', 'longbarracks', 'keep'].flatMap(id => [1, 2, 3].map(t => [id, t])), ['bunkhouse', 4], ['bunkhouse', 5]];      // (the Bunkhouse's tiers IV and V, 12 Dec)
   let seen = 0;
   for (const [id, t] of cases){ const L = lay(id, t), d = L.d, rm = L.rooms[id], name = `${H.ROOMS[id].name} at tier ${t}`; if (!rm || !rm.quarters){ err(`${name} was not laid to test.`); continue; } seen++;
     const inR = (x, y) => x >= rm.x && x < rm.x + rm.w && y >= rm.y && y < rm.y + rm.h;
@@ -78,13 +85,13 @@ export async function check(){
     if (!/lower bunk/.test(QD.bedWords('keep', spot))) err('A sleeper in a lower bunk is not said to be in it.', 'src/view/quarterday.js'); }
   { const src = (await import('fs')).readFileSync(new URL('../../src/view/hallmap.js', import.meta.url), 'utf8'), m = src.match(/sleepJob\(g, w, h\)[\s\S]*?const rooms = ([^\n]*)/);
     if (!m || /'captains'/.test(m[1])) err('A hero who is no captain may fall back to a bed on Captains\' Row (it is the captains\' alone).', 'src/view/hallmap.js'); }
-  if (!out.length) out.push(F('info', NAME, `${seen} lodgings at their tiers: every bunk on its own two cells inside its room, the aisle clear, its model within them, drawn before the piece beside its head; nothing hung behind them; sleepers spread by the beds.`));
+  if (!out.length) out.push(F('info', NAME, `${seen} lodgings at their tiers: every bunk on its own two cells inside its room, the aisle clear, its model within them, drawn before the piece beside its head; nothing hung behind them; sleepers in the nearest beds.`));
   return out; }
 
-/* the canary: the order before the fix, and a plan that puts everyone in the Barracks, must each be caught */
-export async function canary(){ const C = await imp('src/world/catalogue.js'), BL = await imp('src/view/bedlay.js'), QD = await imp('src/view/quarterday.js'), G = await imp('src/sim/guild.js');
+/* the canary: the order before the fix, and a plan that sends everyone to the far Bunkhouse with the Barracks free, must each be caught */
+export async function canary(){ const G = await imp('src/sim/guild.js'), C = await imp('src/world/catalogue.js'), BL = await imp('src/view/bedlay.js'), QD = await imp('src/view/quarterday.js'); BD = await imp('src/sim/beds.js');      /* (the guild's modules first: quarterday reads sim/beds.js) */
   const a = orderFaults(C, BL, true).length > 0;
   const g = G.newGuild(), home = []; for (let i = 0; i < 20; i++){ const n = 'C' + i; g.heroes[n] = {}; home.push(n); } g.squads = {list: [{id: 1, leader: 'C0', members: ['C0', 'C1', 'C2', 'C3']}]};
-  const bad = Object.assign({}, QD, {lodgePlan: (g0, h) => Object.fromEntries(h.map(n => [n, 'barracks']))}), b = planFaults(bad, g, home, {barracks: 24, bunkhouse: 16}).length > 0;
+  const bad = Object.assign({}, QD, {lodgePlan: (g0, h) => Object.fromEntries(h.slice(0, 16).map(n => [n, 'bunkhouse']))}), b = planFaults(bad, g, home, {barracks: 24, bunkhouse: 16}).length > 0;
   const c = planFaults(QD, g, home, {barracks: 24, bunkhouse: 16}).length === 0;
   return a && b && c; }

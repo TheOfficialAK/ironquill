@@ -360,7 +360,7 @@ const UP = {
   g_armoury: {3: {st: 2, tall: 1.05}, 4: {tall: 1.1}, 5: {gallery: 1, cupola: 1}},      // III a stone storey (iq-m5-336a); V the gallery of arms over its door (src/world/masses.js)
   g_chapel: {4: {cupola: 1, tall: 1.75}, 5: {rose: 1, banner: 1}},                           // IV a bell tower; V the rose window's stained glass
   g_trophy: {4: {tall: 1.75}, 5: {cupola: 1, banner: 1}},                                    // IV a gallery; V a great hall for the largest beasts
-  g_bunkhouse: {3: {st: 2}},
+  g_bunkhouse: {3: {st: 2}, 5: {banner: 1}},      // (V, 12 Dec: the guild's banner over the longest range; IV the range longer, sim/hallgrid.js growFoot)
   g_keep: {3: {banner: 1, cupola: 1}},
   g_chapter: {2: {st: 2, banner: 1, flowers: 1}, 3: {cupola: 1, gallery: 1, tall: 1.22, flag: 1, buttress: 1}}};      // (CQ5: II a storey and the guild's banner; III its lantern, gallery and flag)
 /* each city's own touch on its chapter house (CQ5): the capital's tall lights and buttresses, the port's shutters and
