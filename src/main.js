@@ -47,7 +47,7 @@ import { watchable } from './sim/beyond.js';      // which happenings beyond the
 import { WorldView, giantOf } from './view/world.js';
 import { Hud, coWhere } from './view/hud.js';
 import { SV, initSaver, touched, keepAwake, applySettings, saverTick, saverShift, saverUi, drawSaver, settingsOf } from './view/saver.js';      // the screen kept awake, and the screensaver (iq-m5-203)
-import { meterStart, meterEnd } from './view/framemeter.js';      // the frame meter (iq-m5-401)
+import { meterStart, meterEnd, METER_ROW } from './view/framemeter.js';      // the frame meter (iq-m5-401)
 import { lowRes } from './view/quality.js';      /* (the battery saver draws at 2x on a 3x screen, iq-m5-287) */
 import { drawNow, settle as settlePace, watchInput } from './view/framepace.js';      // easier on the phone: 30 frames a second, 60 under a finger, a few when nothing moves (iq-m5-281)
 import { MEM, MEMS, memTick, memTrim, onTrim, memClock } from './view/memtrim.js';      // memory kept in bounds on a long watch (iq-m5-325)
@@ -219,7 +219,7 @@ const arriving = () => { const id = hud.townPlace || 'town', c = towns.get(id);
     if (!townView.pending && !DEPTH.skipped && !c.skipped) c.prebaked = true; return true; }
   return false; };
 import { FINDER_HOOKS } from './sim/finder.js';
-let run = null, speed = 1, acc = 0, last = performance.now(), vclock = performance.now()/1000, dev = {}, safeTop = 0, paused = false, base = {v: 0, seed: null};
+let run = null, speed = 1, acc = 0, last = performance.now(), vclock = performance.now()/1000, dev = {}, safeTop = 0, startTop = 0, paused = false, base = {v: 0, seed: null};
 FINDER_HOOKS.join = joinLive;      // (the Party Finder's member joining a contract under way, iq-m5-211)
 let catchUp = null;                                           // time away still being worked through
 let warming = false;                                          // the game's first frame drawn unseen behind the start page (iq-m5-088)
@@ -754,8 +754,13 @@ function layout(){
   // iOS paints a soft fade below the status bar; keep every panel clear of it (inset + a 20pt band), and clear of the home indicator
   const probe = document.getElementById('safe'), probeB = document.getElementById('safeb');
   const insetTop = probe.getBoundingClientRect().height, insetBottom = probeB ? probeB.getBoundingClientRect().height : 0;
-  safeTop = Math.max(Math.ceil((insetTop + (insetTop > 0 ? 20 : 8)) * dpr / us), TOP_FADE + TOP_GAP);      // (and below the game's own fade at the top, iq-m5-136: view/header.js topFade)
+  safeTop = startTop = Math.max(Math.ceil((insetTop + (insetTop > 0 ? 20 : 8)) * dpr / us), TOP_FADE + TOP_GAP);      // (and below the game's own fade at the top, iq-m5-136: view/header.js topFade)
+  // (start-screen-401, the user, 12 Dec: the frame meter covered the header) while the FRAME METER is on it has a row of its
+  // own above everything the interface lays out: every screen starts METER_ROW lower, the plate in the row (never in the
+  // safe area or the top fade above it)
+  dev.meter = guild && settingsOf(guild).meter ? METER_ROW : 0; safeTop += dev.meter;
   hud.bottom = Math.ceil(insetBottom * dpr / us);
+  START.laid = {W, H, us, dpr, safeTop: startTop, bottom: hud.bottom, at: dev.at};      // what src/boot.js draws the start page at until the game takes it over (start-screen-401)
   wg.imageSmoothingEnabled = false; ug.imageSmoothingEnabled = false;
 }
 
@@ -802,7 +807,7 @@ const APP_VERSION_SEEN = () => globalThis.APP_VERSION || '';
 function frameBody(now){
   globalThis.__IQ_FRAMEN = (globalThis.__IQ_FRAMEN || 0) + 1;      /* (a frame drawn: the rig's paint budget is a frame's, view/rig.js spend, iq-m5-324a) */
   applySettings(guild);      // the player's SETTINGS (iq-m5-203)
-  if (dev && guild && (dev.tk !== textK(guild) || dev.low !== lowRes() || (START.on && dev.at !== screenKey()))) layout();      // the text size changed (iq-m5-265): the UI laid out again at its new scale; the battery saver turned on or off (iq-m5-287); the screen's size settled under the start page without a resize event (title-centre, 11 Dec)
+  if (dev && guild && (dev.tk !== textK(guild) || dev.low !== lowRes() || (START.on && dev.at !== screenKey()) || dev.meter !== (settingsOf(guild).meter ? METER_ROW : 0))) layout();      // the text size changed (iq-m5-265): the UI laid out again at its new scale; the battery saver turned on or off (iq-m5-287); the screen's size settled under the start page without a resize event (title-centre, 11 Dec)
   if (saverTick(now, !START.on && !catchUp && !warming)){ requestAnimationFrame(frame); return; }
   meterStart(guild && settingsOf(guild).meter && !START.on && !warming);      // the FRAME METER (iq-m5-401, view/framemeter.js): this frame's work and drawing calls counted from here
   if (guild && !START.on && !catchUp && now - themeAt0 > 30000){ themeAt0 = now; const ms = serverNow(); if (ms != null) themesTick(guild, ms); }      // the themed season, from the server's clock, about twice a minute (sim/themes.js)      // the screensaver's few frames a second: the next frame's step carries the time between
@@ -944,7 +949,7 @@ function frameBody(now){
   if (!warming) soundFrame({mode: hud.war ? 'war' : mode, war: hud.war ? hud.war.W : null, guild, run, scene: mode === 'scene' ? sv : null, raid: mode === 'hall' ? hud.raidRun : null, town: mode === 'town' ? lastTown : null, hall, hud, place: hud.townPlace || 'town', region: hud.realmPlace, sky: SKY, vt, saver: SV.on && SV.a >= 1});      // the score and the sounds of what is on the screen (audio/sound.js)
   { const FL = globalThis.__IQ_STEADY; if (FL && FL.on) FL.hud = true; }
   try { hud.draw(ug, run, ui.width, ui.height, safeTop, speed, cloud); if (warWatch && !hud.war && !catchUp) warChip(hud, ug, ui.width, (hud.headerB || safeTop + 40) + 4); } finally { const FL = globalThis.__IQ_STEADY; if (FL && FL.on){ FL.hud = false; FL.frames.push({t: performance.now(), mode, s: FL.s, u: FL.u}); FL.s = []; FL.u = []; if (FL.frames.length > (FL.max || 4000)) FL.frames.shift(); } }      // (the anti-flicker probe, tools/flicker215.cjs: each frame's words and figures, iq-m5-215)
-  meterEnd(ug, 2, safeTop + 2, {width: fontWidth, draw: (g, t, x, y, c) => fontText(g, t, x, y, c)});      // (the meter's plate, on the interface, iq-m5-401)
+  meterEnd(ug, 2, safeTop - dev.meter + 1, {width: fontWidth, draw: (g, t, x, y, c) => fontText(g, t, x, y, c)});      // (the meter's plate, on the interface, iq-m5-401)
   if (mode === 'run' && run && run.d && !run.result && !hud.modal) for (const t of view.tagHits || []) if (t.it && !(hud.reserve || []).some(q => t.x < q.x + q.w && q.x < t.x + t.w && t.y < q.y + q.h && q.y < t.y + t.h)) hud.hits.push({x: t.x, y: t.y, w: t.w, h: t.h, fn: () => hud.tip({item: t.it, where: 'floor'})});      // a tap on a piece lying on the floor: its card, the fight going on (iq-m5-158)
   if (!warming && !grew) townWarm(mode, dt, now);      // the town likely opened next, built in the background on the realm map and in the hall (iq-m5-135)
   if (warming) return;      // (the start page's last step: the game's first frame laid out unseen, so CONTINUE opens at once)
@@ -986,7 +991,7 @@ function startFrame(dt, now){
     if (!catchUp && (START.p.chronicle || 0) < 1){ startDone('chronicle'); startInfo(startSummary(guild)); }      // the save as it stands now: the backdrop follows it
     else if (!catchUp && (START.p.view || 0) < 1 && !cloud.gate){ warming = true; try { frame(now); } finally { warming = false; } startDone('view'); } }      // the game's first frame, laid out unseen (the realm map's or a town's first paint is the slow one)
   guild.at = Date.now(); hud.hits = START.hits; hud.tick(dt);
-  drawStart(ctx, ug, dev, safeTop, hud.bottom || 0, dt, now);
+  drawStart(ctx, ug, dev, startTop, hud.bottom || 0, dt, now);
 }
 
 /* the hall lives on while another screen is up (the user's point 16, 31 Oct): its people keep walking to their work, a

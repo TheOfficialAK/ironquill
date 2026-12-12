@@ -1,0 +1,23 @@
+// The start page's first frames and the frame meter's row (start-screen-401, 12 Dec; the user, on an iPhone 16 Pro: the
+// title past the right edge and no scene for about a second on a cold launch, "this still happens"; and "the frame meter
+// should not overlap ... on existing UI"). Static: src/boot.js draws at the size the game laid (START.laid) and notices a
+// canvas resized under it; main.js publishes what it laid and gives the meter its own row. In the browser:
+// tools/startcold.cjs (every frame from the first, at the iPhone 16 Pro's size, three saves, the CPU slowed like a phone).
+import fs from 'fs'; import path from 'path'; import { execSync } from 'child_process';
+import { ROOT, F } from './lib.mjs';
+const read = p => fs.readFileSync(path.join(ROOT, p), 'utf8');
+export async function statics(){
+  const out = [], B = read('src/boot.js'), M = read('src/main.js'), FMs = read('src/view/framemeter.js');
+  if (!/const L = START\.laid/.test(B) || !/canvas\.width !== dev\.W \|\| canvas\.height !== dev\.H/.test(B)) out.push(F('error', 'ui', 'src/boot.js no longer draws the start page at the size the game laid the canvas (START.laid), or no longer notices a canvas resized under it: on a cold launch the title runs past the right edge and the card below the foot until the game takes over.', 'src/boot.js'));
+  if (!/START\.laid = \{W, H, us, dpr, safeTop: startTop/.test(M)) out.push(F('error', 'ui', 'main.js layout no longer tells the start page what it laid (START.laid): src/boot.js would draw at its own size onto the game\'s canvas.', 'src/main.js'));
+  if (!/export const METER_ROW = \d+/.test(FMs) || !/safeTop \+= dev\.meter/.test(M) || !/meterEnd\(ug, 2, safeTop - dev\.meter \+ 1/.test(M)) out.push(F('error', 'ui', 'The frame meter no longer has a row of its own above the interface: its plate covers the header.', 'src/main.js'));
+  if (!out.length) out.push(F('info', 'ui', 'The start page draws at the size the game laid; the frame meter has its own row.', 'src/boot.js'));
+  return out; }
+export async function tools(){
+  const port = process.env.PORT; if (!port) return [F('info', 'ui', 'The start page\'s first frames were not checked (serve the folder and set PORT to include it).', 'tools/startcold.cjs')];
+  try { execSync(`curl -s -f -o /dev/null http://localhost:${port}/src/main.js`, {timeout: 3000}); } catch (e){ return [F('info', 'ui', `No game server on port ${port}: the start page's first frames were not checked.`, 'tools/startcold.cjs')]; }
+  let txt = ''; try { txt = execSync(`node tools/startcold.cjs ${port}`, {cwd: ROOT, encoding: 'utf8', timeout: 1500000, env: Object.assign({}, process.env)}); } catch (e){ txt = String(e.stdout || '') + String(e.message || ''); }
+  if (/start page first frames hold/.test(txt)) return [F('info', 'ui', 'the start page\'s first frames hold on the iPhone 16 Pro: the title centred from the first frame, the card on the screen, the frame meter clear of the interface', 'tools/startcold.cjs')];
+  const L = txt.trim().split('\n').filter(l => /^FAIL/.test(l));
+  return L.length ? L.slice(0, 8).map(l => F('error', 'ui', `start page first frames: ${l.replace(/^FAIL /, '')}`, 'tools/startcold.cjs')) : [F('error', 'ui', `the start page's first frames check did not finish: ${txt.trim().split('\n').slice(-4).join(' / ')}`, 'tools/startcold.cjs')]; }
+if (import.meta.url === `file://${process.argv[1]}`){ const r = [...await statics(), ...await tools()]; for (const f of r) console.log(`${f.sev.padEnd(5)} ${f.text}  [${f.where}]`); console.log(r.filter(f => f.sev === 'error').length ? 'FAIL' : 'ok'); }
