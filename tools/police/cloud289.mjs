@@ -18,7 +18,8 @@ export const TOOLS = [
   ['tools/cloudfresh132.mjs', 'a fresh device takes the cloud\'s guild'],
   ['tools/cloudstall292.mjs', 'a stalled connection never piles saves up'],
   ['tools/cloudslow324.mjs', 'a slow connection lands its save'],      // (iq-m5-324a: saves piled behind an unanswered one and the restarts began every upload again)
-  ['tools/cloudlimits330c.mjs', 'the cloud takes every save'],      // (iq-m5-330c: a fake Firestore with the real one's limits: a late dungeon save, a huge one, plain JSON, a tighter cloud)
+  ['tools/cloudlimits330c.mjs', 'the cloud takes every save'],
+  ['tools/cloudhide.mjs', 'a save sent as the app is put away lands on return'],      // (12 Dec, the user: put away and opened again soon after, the light stayed amber: the frozen stream woken on return)      // (iq-m5-330c: a fake Firestore with the real one's limits: a late dungeon save, a huge one, plain JSON, a tighter cloud)
 ];
 const run = (file, args = []) => new Promise(res => { const p = spawn(process.execPath, [file, ...args], {cwd: ROOT}); let out = '';
   p.stdout.on('data', d => out += d); p.stderr.on('data', d => out += d); const t = setTimeout(() => p.kill('SIGKILL'), 120000);
@@ -34,6 +35,7 @@ export async function data(){
   return out; }
 
 /* the canary: iq-m5-288's settle must be caught asking needlessly */
-export async function canary(){ const {code, out} = await run('tools/cloudresume289.mjs', ['--canary']); return code !== 0 && /FAIL/.test(out) && /the card asked/.test(out); }
+export async function canary(){ const [{code, out}, H] = await Promise.all([run('tools/cloudresume289.mjs', ['--canary']), run('tools/cloudhide.mjs', ['--canary'])]);
+  return code !== 0 && /FAIL/.test(out) && /the card asked/.test(out) && H.code !== 0 && /had not landed/.test(H.out); }      /* (and the save put away with the app, never woken on return, must be caught) */
 
 if (import.meta.url === `file://${process.argv[1]}`){ const r = await data(); for (const f of r) console.log(f.sev, f.text); console.log(r.length ? 'FAIL' : 'the cloud\'s checks pass'); console.log('canary caught:', await canary()); }
