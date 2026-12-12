@@ -140,8 +140,7 @@ const FITK = {boost: {dps: .07, hps: .12, tough: .05}, long: {dps: .05, tough: .
 /* which numbers a tied skill's power moves: a healing skill heals, a ward toughens, the rest harm */
 const HEALS = new Set(['p_light', 'c_mend', 'c_renew', 'c_beacon', 'v_mend']), WARDS = new Set(['k_bulwark', 'c_sanct', 'm_shield']);
 export function powerFit(id, v, h, carried){
-  const E = powerFor(id, v, h); if (!E) return {dps: 0, tough: 0, hps: 0}; id = E.id; v = E.v;      // (a power of another calling read as the wearer's own, powerFor)
-  const P = PWR[id]; if (!P) return {dps: 0, tough: 0, hps: 0};
+  const P = PWR[id]; if (!P || !powerFits(id, h)) return {dps: 0, tough: 0, hps: 0};      // (gearStats has already turned another calling's power into the wearer's own, powerFor)
   if (P[4] && Array.isArray(carried) && !carried.includes(P[4])) return {dps: 0, tough: 0, hps: 0};      // a skill the hero does not carry: nothing
   const K = FITK[P[3]] || {}, s = v, out = {dps: (K.dps || 0)*s, tough: (K.tough || 0)*s, hps: (K.hps || 0)*s};
   if (P[3] === 'boost' && P[4]){ if (HEALS.has(P[4])){ out.dps = 0; out.tough = 0; } else if (WARDS.has(P[4])){ out.dps = 0; out.hps = 0; } else { out.hps = 0; out.tough = 0; } }
