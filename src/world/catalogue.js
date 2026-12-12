@@ -212,7 +212,7 @@ M('set', 'ledgershelf pigeonholes stewarddesk'); for (const [id, w] of [['ledger
 // so the camp is seen to stand just outside them
 M('building', 'pavilion citygate raidtent tradetent buildtent'); for (const k of ['raidtent', 'tradetent', 'buildtent']) set(k, {foot: [5, 5], aff: ['camp'], solo: true});      /* (the other guilds' pavilions at the Foot, R10 U6) */ set('pavilion', {foot: [5, 5], aff: ['base', 'camp'], solo: true}); set('citygate', {foot: [3, 1], aff: ['base'], solo: true});
 M('wall', 'citywall railfence'); set('railfence', {turn: 4, aff: ['base', 'camp']});
-M('building', 'bigtent messtent'); set('bigtent', {foot: [2, 3], aff: ['base', 'camp']}); set('messtent', {foot: [4, 3], aff: ['base', 'camp']}); set('citywall', {turn: 4, aff: ['base']});
+M('building', 'bigtent messtent fairbooth maypole'); set('fairbooth', {foot: [2, 2], aff: ['fair']}); set('maypole', {foot: [1, 1], aff: ['fair'], solo: true}); set('bigtent', {foot: [2, 3], aff: ['base', 'camp']}); set('messtent', {foot: [4, 3], aff: ['base', 'camp']}); set('citywall', {turn: 4, aff: ['base']});
 M('furniture', 'campdesk spit fieldforge sentrybox spearrack gatebrazier'); set('sentrybox', {turn: 4, aff: ['base']}); set('spearrack', {turn: 4, aff: ['base']}); set('gatebrazier', {aff: ['base'], light: {k: 'fire', z: 18, sched: 'dusk'}});
 M('furniture', 'campdesk spit fieldforge'); set('campdesk', {turn: 4, aff: ['base', 'camp']}); set('spit', {turn: 4, aff: ['base', 'camp'], b: 'walk', over: true});      /* (over the fire it straddles: the fire's cell is the fire's) */ set('fieldforge', {foot: [2, 1], turn: 4, aff: ['base', 'camp'], light: {k: 'fire', z: 15, sched: 'always'}});
 M('furniture', 'countingtable gloryseat'); set('countingtable', {foot: [2, 1], aff: ['guildhall']}); set('gloryseat', {foot: [2, 1], aff: ['guildhall']});
@@ -440,7 +440,7 @@ for (const m of ['timberstack', 'slatestack', 'limetub', 'framestack', 'ginpole'
 export const DIRS = [[0, 1], [1, 0], [0, -1], [-1, 0]];
 const FRONT = {
   // the market's and the street's
-  snugscreen: [0, 'free'], stall: [0, 'centre'], trestle: [0, 'centre'], tradebooth: [0, 'centre'], booth: [0, 'centre'], marketcart: [0, 'centre'], handcart: [0, 'lane'], wagon: [0, 'lane'], haywain: [0, 'lane'], barrow: [0, 'lane'],
+  snugscreen: [0, 'free'], stall: [0, 'centre'], trestle: [0, 'centre'], tradebooth: [0, 'centre'], booth: [0, 'centre'], fairbooth: [0, 'centre'], maypole: [0, 'free'], marketcart: [0, 'centre'], handcart: [0, 'lane'], wagon: [0, 'lane'], haywain: [0, 'lane'], barrow: [0, 'lane'],
   bench: [2, 'centre'], settle: [2, 'centre'], stonebench: [0, 'centre'], noticeboard: [0, 'lane'], innsign: [1, 'lane'], milestone: [0, 'lane'], shrine: [0, 'lane'], pump: [0, 'lane'], lamppost: [0, 'lane'],
   trough: [0, 'wall'], hitchrail: [0, 'wall'], townwell: [0, 'free'], townfount: [0, 'free'], towntower: [0, 'free'], townstatue: [0, 'lane'], worksplaque: [0, 'lane'], gallows: [0, 'centre'], pillory: [0, 'centre'], bannerpole: [0, 'free'],
   // the yards'

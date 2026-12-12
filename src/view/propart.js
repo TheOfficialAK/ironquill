@@ -2514,6 +2514,33 @@ export const MODELS = {
   // wall tent for the forward camp (2x3): canvas walls a little over half a person high under a ridge roof about a person
   // and a half at the ridge, its door in the gable end to the front (+y), poles out at both ends, guy ropes to pegs; its
   // cloth by v % 4 (canvas, red laid again in the livery by view/campmap.js, blue, ochre)
+  /* (the user, 12 Dec: "fairs and/or travelling fairs ... should look like polished tents") a fair's booth (2x2, open to
+     the front +y): a striped canvas booth under a peaked roof with a scalloped valance, open at the front over a counter,
+     its back shelf of prizes (jars, a doll, a ribbon), a string of pennants across the front between its poles, a lantern
+     at the corner; v % 4 its stripe, v & 4 the game: prizes (0) or a coconut shy's balls and a bucket (4) */
+  fairbooth: (v) => { const s = [], m = ['red', 'blue', 'green', 'purple'][v % 4], shy = v & 4, Hw = 26, Hr = 44;
+    for (let i = 0; i < 6; i++){ const x0 = .14 + i*.287, x1 = x0 + .287, mm = i % 2 ? 'canvas' : m; s.push(box(x0, .14, 0, x1, .2, Hw, mm, {noLine: true}), gable(x0 - (i ? 0 : .06), .06, x1 + (i === 5 ? .06 : 0), 1.94, Hw, Hr, 'x', mm, {noLine: i > 0 && i < 5})); }
+    for (const x of [.14, 1.86]) s.push(box(x - .03, .14, 0, x + .03, 1.9, Hw, m, {noLine: true}));      // its side walls
+    for (let i = 0; i < 9; i++) s.push(sph(.12 + i*.22, 1.96, Hw - 1.6, 2, i % 2 ? 'gold' : m, {noLine: true}));
+    for (const [x, y] of [[.12, 1.9], [1.88, 1.9], [.12, .14], [1.88, .14]]) s.push(rod([x, y, 0], [x, y, Hw + 1], .9, 'oak'));
+    s.push(rod([1, 1, Hr], [1, 1, Hr + 8], .7, 'oak'), obox([1.16, 1, Hr + 6], [1, 0, 0], [0, 1, 0], [0, 0, 1], .16*K, .3, 2, 'gold'));
+    s.push(box(.24, 1.5, 0, 1.76, 1.82, 11, 'wood'), box(.2, 1.46, 11, 1.8, 1.86, 12.4, 'oak'), box(.26, 1.8, 2, 1.74, 1.84, 9.6, m, {noLine: true}));      // the counter, skirted
+    s.push(box(.3, .24, 12, 1.7, .5, 13.2, 'wood'), box(.3, .24, 19, 1.7, .5, 20.2, 'wood'));      // the back shelves
+    if (!shy){ for (let i = 0; i < 5; i++){ const x = .42 + i*.29; s.push(cyl(x, .37, .06, 13.2, 17, 'glass'), cyl(x, .37, .065, 17, 18, i % 2 ? 'red' : 'gold', {noLine: true})); }
+      s.push(ell(.6, .37, 23, .1, .08, 2.6, 'cloth'), sph(.6, .37, 26.4, 1.6, 'skin'), ell(1.4, .37, 22.4, .12, .08, 2, 'red'), rod([1.1, .37, 20.2], [1.1, .37, 24], 1.4, 'gold', {noLine: true})); }
+    else { for (let i = 0; i < 4; i++) s.push(rod([.5 + i*.33, .37, 13.2], [.5 + i*.33, .37, 17], .4, 'oak', {noLine: true}), sph(.5 + i*.33, .37, 18.4, 1.9, 'bark'));
+      s.push(cyl(1.5, 1.66, .1, 12.4, 15.4, 'wood'), sph(1.46, 1.64, 15.6, 1, 'cream', {noLine: true}), sph(1.54, 1.68, 15.6, 1, 'red', {noLine: true})); }
+    for (let i = 0; i < 7; i++){ const t = (i + .5)/7, x = .12 + t*1.76, z = Hw - 3 - Math.sin(t*Math.PI)*3; s.push(obox([x, 1.98, z - 1.6], [1, 0, 0], [0, 1, 0], [0, 0, 1], .06*K, .2, 1.6, ['red', 'gold', 'blue', 'green'][i % 4], {noLine: true})); }
+    s.push(rod([1.88, 1.9, Hw - 1], [2.02, 2.02, Hw - 2], .4, 'iron', {noLine: true}), box(1.97, 1.97, Hw - 8, 2.07, 2.07, Hw - 3, 'gold'));
+    return {w: 2, h: 2, solids: s}; },
+  /* the fair's maypole (1x1): a tall pole wound in a ribbon, a garland at its crown, ribbons in the fair's colours fanned
+     out to pegs round it */
+  maypole: (v) => { const s = [], C = ['red', 'gold', 'blue', 'green', 'purple', 'cream'];
+    s.push(cyl(.5, .5, .06, 0, 66, 'cream'), sph(.5, .5, 68, 2.4, 'gold'), cyl(.5, .5, .2, 60, 62.4, 'leaf', {noLine: true}));
+    for (let k = 0; k < 11; k++) s.push(rod([.5 + .06, .5, k*6], [.5 - .06, .5, k*6 + 3], .5, C[k % 2 ? 0 : 1], {noLine: true}));
+    for (let k = 0; k < 6; k++){ const a = (k + (v % 3)*.3)/6*Math.PI*2; s.push(rod([.5, .5, 61], [.5 + Math.cos(a)*.48, .5 + Math.sin(a)*.48, .4], .45, C[k], {noLine: true})); }
+    for (let k = 0; k < 5; k++){ const a = k/5*Math.PI*2; s.push(sph(.5 + Math.cos(a)*.2, .5 + Math.sin(a)*.2, 61.2, 1.1, k % 2 ? 'red' : 'cream', {noLine: true})); }
+    return {w: 1, h: 1, solids: s}; },
   /* (the user, 12 Dec: "for forward camps be even larger tents and related NPCs") the forward camp's mess tent (4x3, along
      x, open to the front +y): a long marquee on six poles, its roof in striped widths under a scalloped valance, its sides
      left open; under it a trestle table laid with bowls, a loaf and a jug, a bench each side, a water barrel and a kettle
@@ -2864,7 +2891,7 @@ export const MODELS = {
     for (const x of [.14, 1.86]) s.push(box(x - .025, -.13, 0, x + .025, -.08, 2.6, 'oak', {noLine: true}));      // the guy lines' pegs
     for (const x of [.14, 1.86]){ s.push(rod([x, .2, 0], [x, .2, 24], .8, 'oak'), rod([x, .2, 23], [x + (x < 1 ? -.08 : .08), .2, 26], .5, 'oak', {noLine: true}), rod([x, .2, 22], [x + (x < 1 ? -.3 : .3), -.1, 0], .3, 'rope', {noLine: true})); }
     for (const x of [.3, 1, 1.7]) s.push(box(x - .03, 1.84, 0, x + .03, 1.92, 3, 'oak', {noLine: true}));      // the pegs along its back
-    for (const [k, y] of [[0, .45], [1, 1.12]]){ const b = B[(v + k*3) % 4]; s.push(box(.2, y, 0, 1.8, y + .5, 1, 'leather', {noLine: true}), box(.5, y + .03, 1, 1.76, y + .47, 2.6, b), rod([.32, y + .05, 2.2], [.32, y + .45, 2.2], 2.2, 'grey')); }
+    for (const [k, y] of [[0, .45], [1, 1.12]]){ const b = B[(v + k*3) % 4]; s.push(ell(1, y + .25, .3, .8, .26, .6, 'leather', {noLine: true, noShadow: true}), ell(1.12, y + .25, 1.8, .6, .2, 2, b), ell(.58, y + .25, 2, .13, .2, 2.2, 'cream'), ell(.3, y + .25, 2, .12, .2, 2, 'cloth')); }      /* (sleeping bags, 12 Dec) */
     return {w: 2, h: 2, solids: s, dims: {clear: 21}}; },
   // a litter: two ash poles with a canvas slung between them on short cross-legs, a folded blanket at its foot (the
   // wounded the Company carries lie on it by the fire)
