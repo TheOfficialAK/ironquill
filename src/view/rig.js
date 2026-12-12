@@ -415,7 +415,16 @@ function frame(L, view, flip, pk, P, now){
   const dt = performance.now() - t0; ANIM.built++; ANIM.buildMs += dt; FR.set(key, C); RIG_BUDGET.left -= dt; return C;
 }
 const TINTS = new PixelLru('rig tints', 6e5, c => c ? c.width*c.height : 1);
-function tinted(f, key, col, now){ const k = key + col; let t = TINTS.get(k); if (t) return t; if (!spend(now)) return null; t = cv(f.w, f.h); const q = t.getContext('2d'); q.drawImage(f.c, f.sx, f.sy, f.w, f.h, 0, 0, f.w, f.h); q.globalCompositeOperation = 'source-in'; q.fillStyle = col; q.fillRect(0, 0, t.width, t.height); TINTS.set(k, t); return t; }
+/* a tint asked for only once (a pose flashed for a frame as a blow lands) laid on one shared canvas, drawn at once by
+   whoever asked, and kept as a canvas of its own only when it is asked for again (iq-m5-404: a fight made some sixty
+   canvases a second this way on a phone, each used for one frame) */
+const TINT_SEEN = new Set(); let TSC = null;
+function tintOnce(f, col){ if (!TSC || TSC.width < f.w || TSC.height < f.h) TSC = cv(Math.max(64, f.w, TSC ? TSC.width : 0), Math.max(64, f.h, TSC ? TSC.height : 0));
+  const q = TSC.getContext('2d'); q.globalCompositeOperation = 'copy'; q.drawImage(f.c, f.sx, f.sy, f.w, f.h, 0, 0, f.w, f.h); q.globalCompositeOperation = 'source-in'; q.fillStyle = col; q.fillRect(0, 0, f.w, f.h); q.globalCompositeOperation = 'source-over'; return TSC; }
+export const TINT_ONCE = {on: true};
+function tinted(f, key, col, now){ const k = key + col; let t = TINTS.get(k); if (t) return t;
+  if (TINT_ONCE.on && !TINT_SEEN.has(k)){ if (TINT_SEEN.size > 4096) TINT_SEEN.clear(); TINT_SEEN.add(k); return tintOnce(f, col); }
+  if (!spend(now)) return null; t = cv(f.w, f.h); const q = t.getContext('2d'); q.drawImage(f.c, f.sx, f.sy, f.w, f.h, 0, 0, f.w, f.h); q.globalCompositeOperation = 'source-in'; q.fillStyle = col; q.fillRect(0, 0, t.width, t.height); TINTS.set(k, t); return t; }
 
 /* ------------------------------------------------------------------ the legs apart (iq-m5-154: feet that never slide) */
 /* where a look's legs are: the top of the legs as cut, the soles, the hip they turn about (rows of the look's canvas) */
@@ -435,6 +444,7 @@ let LKN = 0; const legKey = l => l.k || (l.k = '#' + (++LKN));      // (a leg sp
    drawn: {c, x, y, w, h} in the look's canvas (mirrored when it faces left), or null */
 /* the two legs together (each as legOf below), laid once on the look's sheet of legs, so a striding figure costs one
    more drawImage than a standing one: {c, sx, sy, w, h, x, y} as drawn, or null (the budget spent, or out of reach) */
+let LEG_SCR = null; const LEG_PAGE_W = 256;      // (one shared canvas a leg is cut on; the width of a look's pages of single legs)
 const legCode = (dx, dy, st) => ((dx + 32)*64 + dy + 32)*8 + Math.min(7, st);
 /* a look's pages of leg pairs, at most LEG_PAGES (iq-m5-325: every pair of strides a figure ever took was kept, so a
    look seen walking for a long while grew a page every few minutes): past it the oldest page goes with its pairs, painted
@@ -471,14 +481,20 @@ function legOf(L, view, flip, which, dx, dy, st, now){
   if (!spend(now)) return null; const t0 = performance.now(), G = legGeom(L), span = Math.max(1, G.sole - G.hip), h0 = p.c.height;
   const at = y => { const f = Math.max(0, Math.min(1, (y - G.hip)/span)); return [Math.round(dx*f), Math.round(dy*f)]; };
   const X0 = p.x + Math.min(0, dx) - 1, Y0 = p.y + Math.min(0, dy) - st - 1, w = p.c.width + Math.abs(dx) + 2, h = h0 + Math.abs(dy) + st + 2;
-  const o = cv(w, h), q = o.getContext('2d');
+  if (Y0 < 0 || Y0 + h > L.CH){ M.set(key, null); RIG_BUDGET.left -= performance.now() - t0; return null; }      // (never past the look's canvas: a foot that far is not drawn apart)
+  if (!LEG_SCR || LEG_SCR.width < w || LEG_SCR.height < h) LEG_SCR = cv(Math.max(48, w, LEG_SCR ? LEG_SCR.width : 0), Math.max(96, h, LEG_SCR ? LEG_SCR.height : 0));
+  const o = LEG_SCR, q = o.getContext('2d'); q.clearRect(0, 0, w, h);
   for (let r = 0; r < h0; r++){ const y = p.y + r, [ox, oy] = at(y), [, ny] = at(y + 1), reach = r < h0 - 1 ? Math.max(1, ny + 1 - oy) : 1;
     for (let k = 0; k < reach; k++) q.drawImage(p.c, 0, r, p.c.width, 1, p.x + ox - X0, y + oy + k - Y0, p.c.width, 1);      // (stretched down: the row repeated to the next)
     if (r === 0) for (let k = 1; k <= st; k++) q.drawImage(p.c, 0, 0, p.c.width, 1, p.x + ox - X0, y + oy - k - Y0, p.c.width, 1); }      // (up to a body that has risen)
   // (only ever drawn onto a pair's page, legPair, never to the screen: kept as a canvas of its own, mirrored when it faces left)
-  const x = flip ? L.CW - X0 - w : X0; let out = o; if (flip){ out = cv(w, h); const r = out.getContext('2d'); r.translate(w, 0); r.scale(-1, 1); r.drawImage(o, 0, 0); }
-  c = Y0 >= 0 && Y0 + h <= L.CH ? {c: out, sx: 0, sy: 0, w, h, x, y: Y0} : null;      // (never past the look's canvas: a foot that far is not drawn apart)
-  M.set(key, c); addPx(L, w*h); RIG_BUDGET.left -= performance.now() - t0; return c;      // (kept with its look, and counted in the look's size for the looks' cache)
+  // (laid on the look's page of legs at its own height, mirrored there when it faces left: iq-m5-404, a canvas of its own
+  //  for each leg, and a second for its mirror, made some four hundred canvases a second in a busy fight)
+  const x = flip ? L.CW - X0 - w : X0; let pg = L.legPg; if (!pg || pg.x + w + 1 > LEG_PAGE_W){ pg = L.legPg = {c: cv(LEG_PAGE_W, L.CH), x: 0}; addPx(L, LEG_PAGE_W*L.CH); }
+  const px = pg.x, r2 = pg.c.getContext('2d'); pg.x += w + 1;
+  if (flip){ r2.setTransform(-1, 0, 0, 1, px + w, 0); r2.drawImage(o, 0, 0, w, h, 0, Y0, w, h); r2.setTransform(1, 0, 0, 1, 0, 0); } else r2.drawImage(o, 0, 0, w, h, px, Y0, w, h);
+  c = {c: pg.c, sx: px, sy: Y0, w, h, x, y: Y0};
+  M.set(key, c); RIG_BUDGET.left -= performance.now() - t0; return c;      // (kept with its look: its pages counted in the look's size for the looks' cache)
 }
 /* a figure's stride this frame (view/rigdata.js strideStep, strideLegs), by the ground its drawn place covers (o.wx, o.wy
    in tiles); null when it stands, is a swarm, or nothing says where it is drawn */
