@@ -2438,14 +2438,19 @@ export const MODELS = {
     return {w: 2, h: 1, solids: turn(s, rot)}; },
   // a tent (2x2): a ridge tent (v < 4) or a round pavilion with a pennant (v >= 4), its cloth by v % 4
   tent: (v) => { const s = [], m = ['canvas', 'red', 'blue', 'ochre'][v % 4];
-    if (v < 4){      /* (iq-m5-356, the user: "tents look like carton boxes": the canvas sags between the poles, in three panels, the middle lower and its eaves drawn in; the ridge pole shows over it; the front flap tied back on a dark inside; a mud-stained hem; guy lines out to pegs) */
-      s.push(gable(.15, .26, .62, 1.74, 0, 30, 'x', m), gable(.6, .42, 1.4, 1.58, 0, 23, 'x', m), gable(1.38, .26, 1.85, 1.74, 0, 30, 'x', m));      /* (iq-m5-375: the middle sags much lower and narrower, so the panels read)*/
-      for (const x of [.62, 1.38]) s.push(rod([x, .27, 1], [x, 1, 29], .35, 'soot', {noLine: true}), rod([x, 1.73, 1], [x, 1, 29], .35, 'soot', {noLine: true}));      /* the seams' folds in shade */
-      for (const y of [.31, 1.67]) s.push(box(.15, y - .02, 0, 1.85, y + .02, 2.2, 'leather', {noLine: true, noShadow: true}));
-      s.push(gable(1.84, .62, 1.9, 1.38, 0, 22, 'x', 'dark', {noLine: true}), rod([1.88, .6, 1], [2.02, .42, 20], 2.4, m, {noLine: true}), rod([1.88, 1.4, 1], [2.02, 1.58, 20], 2.4, m, {noLine: true}), rod([1.88, .58, 12], [1.88, .7, 12], .3, 'rope', {noLine: true}));
-      s.push(rod([.06, 1, 31], [1.94, 1, 31], 1.1, 'oak'), rod([1.9, 1, 0], [1.9, 1, 33], .9, 'oak'), rod([.1, 1, 0], [.1, 1, 33], .9, 'oak'));
-      for (const [x, y, ex, ey] of [[.1, 1, -.32, 1], [1.9, 1, 2.3, 1], [.42, .4, .42, .02], [1.58, .4, 1.58, .02], [.42, 1.6, .42, 1.98], [1.58, 1.6, 1.58, 1.98]]){ const z = x === .1 || x === 1.9 ? 31 : 12; s.push(rod([x, y, z], [ex, ey, 0], .3, 'rope', {noLine: true}), box(ex - .025, ey - .025, 0, ex + .025, ey + .025, 2.6, 'oak', {noLine: true})); } }
-    else { s.push(cyl(1, 1, .82, 0, 18, 'canvas'), cone(1, 1, .98, .06, 16, 40, m), cyl(1, 1, .99, 13.5, 17, m), box(.82, 1.76, 0, 1.18, 1.84, 13, 'soot', {noLine: true}), rod([1, 1, 40], [1, 1, 52], .8, 'oak'), obox([1.16, 1, 49], [1, 0, 0], [0, 1, 0], [0, 0, 1], .16*K, .4, 2.4, m === 'canvas' ? 'red' : m));
+    if (v < 4){      /* (the user, 12 Dec: "outside should be realistically designed tentages": a soldier's ridge tent, iq-m5-356's sagging panels made whole: one canvas run over the ridge pole that dips a little between its two uprights, seamed in three widths, a sod cloth of muddied hide round its foot, the front flaps tied back on a dark inside with a bedroll's end in it, the poles' heads over the ridge, guy ropes out to pegs at both ends and both sides) */
+      s.push(gable(.12, .3, 1.88, 1.7, 0, 3, 'x', 'leather', {noLine: true}));
+      s.push(gable(.14, .22, 1.86, 1.78, 0, 29, 'x', m, {cut: [ell(1, 1, 33.6, .62, .5, 5.4, m)]}));
+      for (const x of [.72, 1.28]) for (const y of [.25, 1.75]) s.push(rod([x, y, 1.6], [x, 1, 29.4], .55, m, {noLine: true, noShadow: true}));      /* (the seams between its widths, a fold standing proud) */
+      s.push(gable(1.85, .66, 1.9, 1.34, 0, 20, 'x', 'dark', {noLine: true}), box(1.5, .86, 0, 1.86, 1.14, 2.4, 'green', {noLine: true}), ell(1.62, 1, 2.6, .1, .12, 1.4, 'cream', {noLine: true}));
+      s.push(rod([1.9, .64, 1], [1.95, .5, 19], 2.2, m, {noLine: true}), rod([1.9, 1.36, 1], [1.95, 1.5, 19], 2.2, m, {noLine: true}), rod([1.96, .44, 10], [1.96, .62, 10], .35, 'rope', {noLine: true}), rod([1.96, 1.56, 10], [1.96, 1.38, 10], .35, 'rope', {noLine: true}));      /* (the flaps rolled and tied back) */
+      s.push(rod([.06, 1, 29.6], [1.94, 1, 29.6], .9, 'oak'), rod([1.9, 1, 0], [1.9, 1, 33], .9, 'oak'), rod([.1, 1, 0], [.1, 1, 33], .9, 'oak'), sph(1.9, 1, 33.4, 1.1, 'oak', {noLine: true}), sph(.1, 1, 33.4, 1.1, 'oak', {noLine: true}));
+      for (const [x, y, ex, ey, z] of [[.1, 1, -.34, 1, 32], [1.9, 1, 2.34, 1, 32], [.45, .5, .45, .04, 14], [1.55, .5, 1.55, .04, 14], [.45, 1.5, .45, 1.96, 14], [1.55, 1.5, 1.55, 1.96, 14]]) s.push(rod([x, y, z], [ex, ey, 0], .3, 'rope', {noLine: true}), box(ex - .025, ey - .025, 0, ex + .025, ey + .025, 2.6, 'oak', {noLine: true}));
+      s.push(rod([.12, 1.74, .4], [1.86, 1.78, .4], .9, 'earth', {noLine: true, noShadow: true}), ell(.4, .28, .6, .18, .06, .8, 'earth', {noLine: true, noShadow: true})); }
+    else { s.push(cyl(1, 1, .84, 0, 2, 'leather', {noLine: true}));      /* (a bell tent, 12 Dec: its roof seamed in gores, a muddied hem, the door's flaps rolled and tied) */
+      for (let k = 0; k < 10; k++){ const a = k/10*Math.PI*2 + .3; s.push(rod([1 + Math.cos(a)*.99, 1 + Math.sin(a)*.99, 17.4], [1 + Math.cos(a)*.1, 1 + Math.sin(a)*.1, 39.4], .5, m, {noLine: true, noShadow: true})); }
+      s.push(rod([.78, 1.8, 1], [.74, 1.82, 13], 1.8, 'canvas', {noLine: true}), rod([1.22, 1.8, 1], [1.26, 1.82, 13], 1.8, 'canvas', {noLine: true}));
+      s.push(cyl(1, 1, .82, 0, 18, 'canvas'), cone(1, 1, .98, .06, 16, 40, m), cyl(1, 1, .99, 13.5, 17, m), box(.82, 1.76, 0, 1.18, 1.84, 13, 'soot', {noLine: true}), rod([1, 1, 40], [1, 1, 52], .8, 'oak'), obox([1.16, 1, 49], [1, 0, 0], [0, 1, 0], [0, 0, 1], .16*K, .4, 2.4, m === 'canvas' ? 'red' : m));
       for (let k = 0; k < 8; k++){ const a = (k + .5)/8*Math.PI*2; s.push(rod([1 + Math.cos(a)*.9, 1 + Math.sin(a)*.9, 15], [1 + Math.cos(a)*.99, 1 + Math.sin(a)*.99, 0], .35, 'rope', {noLine: true})); } }
     return {w: 2, h: 2, solids: s}; },
 
@@ -2509,11 +2514,33 @@ export const MODELS = {
   // wall tent for the forward camp (2x3): canvas walls a little over half a person high under a ridge roof about a person
   // and a half at the ridge, its door in the gable end to the front (+y), poles out at both ends, guy ropes to pegs; its
   // cloth by v % 4 (canvas, red laid again in the livery by view/campmap.js, blue, ochre)
-  bigtent: (v) => { const s = [], m = ['canvas', 'red', 'blue', 'ochre'][v % 4], Hw = 15, Hr = 38;
-    s.push(box(.18, .12, 0, 1.82, 2.88, Hw, m), gable(.04, .06, 1.96, 2.94, Hw - 1, Hr, 'y', m), box(.7, 2.88, 0, 1.3, 2.91, 26, 'soot', {noLine: true}));
-    s.push(rod([.62, 2.92, 1], [.74, 2.94, 25], 2.2, m, {noLine: true}), rod([1.38, 2.92, 1], [1.26, 2.94, 25], 2.2, m, {noLine: true}));
-    for (const y of [-.08, 3.08]) s.push(rod([1, y, 0], [1, y, Hr + 5], 1, 'oak'));
-    for (const [x0, y0, x1, y1] of [[.1, .7, -.2, .7], [.1, 2.3, -.2, 2.3], [1.9, .7, 2.2, .7], [1.9, 2.3, 2.2, 2.3]]) s.push(rod([x0, y0, Hw + 2], [x1, y1, 0], .35, 'rope', {noLine: true}));
+  /* (the user, 12 Dec: "for forward camps be even larger tents and related NPCs") the forward camp's mess tent (4x3, along
+     x, open to the front +y): a long marquee on six poles, its roof in striped widths under a scalloped valance, its sides
+     left open; under it a trestle table laid with bowls, a loaf and a jug, a bench each side, a water barrel and a kettle
+     on its trivet by the back pole, a lantern hung from the ridge; guy ropes out to pegs at its corners */
+  messtent: (v) => { const s = [], m = ['red', 'blue', 'green', 'ochre'][v % 4], Hw = 22, Hr = 42, alt = v & 4 ? 1 : 0;
+    for (let i = 0; i < 8; i++){ const x0 = .1 + i*.475, x1 = x0 + .475; s.push(gable(x0, .1, x1, 2.9, Hw, Hr, 'x', (i + alt) % 2 ? 'canvas' : m, {noLine: i > 0 && i < 7})); }
+    for (let i = 0; i < 12; i++){ const x = .2 + i*.3; for (const y of [.06, 2.94]) s.push(sph(x, y, Hw - 1.6, 2, i % 2 ? 'gold' : m, {noLine: true})); }
+    for (const [x, y, h] of [[.2, .2, Hw], [3.8, .2, Hw], [.2, 2.8, Hw], [3.8, 2.8, Hw], [.2, 1.5, Hr], [3.8, 1.5, Hr]]) s.push(rod([x, y, 0], [x, y, h + (h === Hr ? 6 : 0)], 1, 'oak'));
+    s.push(obox([4.06, 1.5, Hr + 3], [1, 0, 0], [0, 1, 0], [0, 0, 1], .2*K, .3, 2.2, m));      // a pennant from the front pole
+    s.push(box(.9, 1.2, 10, 3.1, 1.8, 11.4, 'wood'), box(1, 1.3, 0, 1.12, 1.7, 10, 'oak'), box(2.88, 1.3, 0, 3, 1.7, 10, 'oak'), rod([1.06, 1.5, 3], [2.94, 1.5, 3], .7, 'oak', {noLine: true}));      // the trestle table
+    for (const y of [.86, 2.14]){ s.push(box(.95, y - .09, 5.6, 3.05, y + .09, 6.8, 'wood'), box(1.05, y - .06, 0, 1.15, y + .06, 5.6, 'oak', {noLine: true}), box(2.85, y - .06, 0, 2.95, y + .06, 5.6, 'oak', {noLine: true})); }
+    for (const [x, y] of [[1.3, 1.36], [1.9, 1.64], [2.5, 1.36], [2.8, 1.64]]) s.push(ell(x, y, 12, .08, .07, 1.2, 'wood', {noLine: true}));
+    s.push(ell(2.1, 1.42, 12.6, .16, .08, 1.6, 'bread'), cyl(1.6, 1.58, .06, 11.4, 15, 'clay'), cyl(1.6, 1.58, .03, 15, 16.2, 'clay', {noLine: true}));
+    s.push(cyl(3.5, .55, .2, 0, 12, 'oak'), cyl(3.5, .55, .21, 2, 3, 'iron', {noLine: true}), cyl(3.5, .55, .21, 9, 10, 'iron', {noLine: true}), cyl(.6, .5, .12, 0, 3.4, 'iron'), ell(.6, .5, 5.4, .13, .11, 2.4, 'iron'), rod([.6, .5, 7.6], [.72, .46, 8.4], .5, 'iron', {noLine: true}));      // the water barrel; the kettle on its trivet
+    s.push(rod([2, 1.5, Hr - 1], [2, 1.5, Hr - 8], .3, 'iron', {noLine: true}), box(1.94, 1.44, Hr - 12, 2.06, 1.56, Hr - 8, 'gold'));      // the lantern from the ridge
+    for (const [x, y, ex, ey] of [[.2, .2, -.2, -.2], [3.8, .2, 4.2, -.2], [.2, 2.8, -.2, 3.2], [3.8, 2.8, 4.2, 3.2], [.2, 1.5, -.35, 1.5]]) s.push(rod([x, y, x === .2 && y === 1.5 ? Hr + 2 : Hw], [ex, ey, 0], .35, 'rope', {noLine: true}), box(ex - .025, ey - .025, 0, ex + .025, ey + .025, 2.6, 'oak', {noLine: true}));
+    return {w: 4, h: 3, solids: s}; },
+  bigtent: (v) => { const s = [], m = ['canvas', 'red', 'blue', 'ochre'][v % 4], Hw = 15, Hr = 38;      /* (the user, 12 Dec: "polished tents ... in proper scale": a fly sheet over the roof standing out past the eaves, a porch over the door on two poles, the walls in seamed widths with a muddied hem, one side's wall rolled up to show a cot and a chest inside, a stovepipe through the fly) */
+    s.push(box(.18, .12, 0, 1.82, 2.88, Hw, m), gable(.18, .12, 1.82, 2.88, Hw - .5, Hr - 1, 'y', m, {noLine: true}));
+    s.push(gable(-.02, .02, 2.02, 2.98, Hw - 2.5, Hr + 1.5, 'y', m), box(.16, .1, 0, 1.84, 2.9, 2.2, 'leather', {noLine: true}));
+    for (const y of [.72, 1.32, 1.92, 2.5]){ s.push(rod([.17, y, 2.4], [.17, y, Hw - 2.6], .5, m, {noLine: true, noShadow: true}), rod([1.83, y, 2.4], [1.83, y, Hw - 2.6], .5, m, {noLine: true, noShadow: true}), rod([.02, y, Hw - 2], [1, y, Hr + 1.6], .5, m, {noLine: true, noShadow: true}), rod([1.98, y, Hw - 2], [1, y, Hr + 1.6], .5, m, {noLine: true, noShadow: true})); }
+    s.push(box(1.8, .9, 2.2, 1.84, 2.1, Hw - 3, 'dark', {noLine: true}), rod([1.86, .86, Hw - 2.4], [1.86, 2.14, Hw - 2.4], 1.8, m, {noLine: true}), box(1.5, 1.1, 2.2, 1.78, 1.9, 6, 'wood', {noLine: true}), box(1.6, 1.12, 6, 1.78, 1.5, 7.4, 'cream', {noLine: true}));      /* (the side rolled up: a cot and a blanket inside) */
+    s.push(box(.7, 2.88, 0, 1.3, 2.91, 26, 'soot', {noLine: true}), rod([.62, 2.92, 1], [.74, 2.94, 25], 2.2, m, {noLine: true}), rod([1.38, 2.92, 1], [1.26, 2.94, 25], 2.2, m, {noLine: true}));
+    s.push(pent(.4, 2.9, 1.6, 3.32, 30, 24, 'y', m), rod([.44, 3.28, 0], [.44, 3.28, 25], .9, 'oak'), rod([1.56, 3.28, 0], [1.56, 3.28, 25], .9, 'oak'));      /* (the porch over the door) */
+    for (const y of [-.1, 3.1]) s.push(rod([1, y, 0], [1, y, Hr + 5], 1, 'oak'));
+    s.push(cyl(1.42, .7, .06, Hr - 14, Hr + 6, 'iron'), cyl(1.42, .7, .1, Hr + 6, Hr + 7.4, 'iron', {noLine: true}));
+    for (const [x0, y0, x1, y1] of [[0, .7, -.3, .7], [0, 2.3, -.3, 2.3], [2, .7, 2.3, .7], [2, 2.3, 2.3, 2.3]]) s.push(rod([x0, y0, Hw - 2], [x1, y1, 0], .35, 'rope', {noLine: true}), box(x1 - .025, y1 - .025, 0, x1 + .025, y1 + .025, 2.6, 'oak', {noLine: true}));
     return {w: 2, h: 3, solids: turn(s, false)}; },
   // a camp's post-and-rail fence (1x1, along x; v >= 4 along y): stout posts and two rails, the top one at a person's waist
   railfence: (v) => { const s = [], r = v >= 4; for (const x of [.08, .92]) s.push(box(x - .06, .44, 0, x + .06, .56, 16, 'oak')); s.push(box(0, .47, 6, 1, .53, 7.6, 'wood', {noLine: true}), box(0, .47, 12.4, 1, .53, 14, 'wood', {noLine: true})); return {w: 1, h: 1, solids: turn(s, r)}; },
@@ -2742,9 +2769,17 @@ export const MODELS = {
     s.push(box(.17, .18, 7.5, 1.81, .8, 10.5, 'cloth'), ell(.38, .49, 11.6, .15, .24, 2.1, 'cloth'), box(.66, .16, 10, 1.83, .82, 11.8, B), box(.62, .16, 10.2, .74, .82, 12.1, 'cloth'));
     return {w: 2, h: 1, solids: s, dims: {long: (1.86 - .12)*K, lie: 11.8}}; },
   // a bedroll laid on the ground: a blanket on a hide, the rolled cloak for a pillow
-  bedroll: (v) => { const B = ['green', 'red', 'ochre', 'blue'][v % 4];
-    const s = [box(.12, .2, 0, 1.78, .8, 1.2, 'leather', {noLine: true}), box(.5, .23, 1.2, 1.74, .77, 3, B), box(.46, .23, 1.3, .58, .77, 3.4, 'cream'), rod([.3, .26, 2.6], [.3, .74, 2.6], 2.6, 'grey')];
-    return {w: 2, h: 1, solids: s, dims: {long: (1.78 - .12)*K, lie: 3}}; },
+  /* (the user, 12 Dec: "in dungeons should get realistically designed sleeping bags") a sleeping bag on its groundsheet
+     (2x1, along x, the head at x = 0): a waxed groundsheet with a rolled edge, the bag quilted in baffles and tapering to a
+     rounded foot, its top turned down to show the flannel lining, a rolled cloak for a pillow, a waterskin and the strap of a
+     pack at its head; v % 4 the bag's cloth */
+  bedroll: (v) => { const B = ['green', 'red', 'ochre', 'blue'][v % 4], L = ['cream', 'cream', 'cloth', 'cream'][v % 4], s = [];
+    s.push(ell(.98, .5, .3, .92, .4, .7, 'leather', {noLine: true, noShadow: true}), rod([.12, .86, .6], [1.84, .88, .6], .7, 'leather', {noLine: true}));
+    s.push(ell(1.08, .5, 2.1, .66, .3, 2.5, B), ell(1.62, .5, 1.8, .26, .24, 2, B), ell(.56, .5, 2.4, .16, .31, 2.6, L));
+    s.push(rod([.62, .2, 1.6], [1.86, .5, 1.2], .3, 'soot', {noLine: true, noShadow: true}));      /* (the side seam and its toggle) */
+    s.push(ell(.24, .5, 2.4, .14, .3, 2.3, 'cloth'), rod([.14, .22, 2.4], [.14, .78, 2.4], .5, 'rope', {noLine: true}));
+    s.push(ell(.16, .88, 1.6, .09, .07, 1.6, 'leather'), rod([.16, .88, 3.2], [.24, .78, 4], .35, 'rope', {noLine: true}));
+    return {w: 2, h: 1, solids: s, dims: {long: (1.86 - .1)*K, lie: 3}}; },
   // the spa's massage couch: a padded top on turned legs, a folded towel at its foot
   couch: () => { const s = [];
     for (const x of [.2, 1.72]) for (const y of [.22, .7]) s.push(box(x, y, 0, x + .08, y + .08, 13, 'oak'));
@@ -3938,6 +3973,39 @@ Object.assign(MODELS, {
     if (!(v & 1)) s.push(box(.74, .18, 0, .88, .3, 4.6, 'oak'), cyl(.81, .24, .05, 1.4, 3.4, 'iron', {noLine: true}));
     return {w: 1, h: 1, solids: s}; },
   // a beast's nest in a den (1x1): a ring of sticks and old bones round a hollow of straw and fur, a gnawed skull at its lip
+  /* (the user, 12 Dec: "why do dungeons have regular beds? if its monsters it should be something else than beds, or at
+     least dirty nasty beds") where a monster sleeps (2x1, along x, the head at x = 0), by its kind (src/main.js lairLook):
+     0 a heap of soiled straw with a hide thrown over it and gnawed bones about it (beasts, trolls, broods); 1 a pile of
+     pelts (raiders, giants' hounds); 2 a nest of rotting kelp and rags in a puddle (the drowned, lurkers); 3 a nest of roots
+     and moss sprouting toadstools (fey, sylvan, fungal, hags); 4 a filthy pallet on bricks, its straw tick stained, a chain
+     and a candle stub by it (cultists, demons, the bound); 5 a rotted plank pallet under a grave-cloth, bones about it
+     (the dead, gloom, constructs' keepers). Low and lumpy, nothing a person would call a bed */
+  lairbed: (v) => { const look = v % 6, s = [], k = (v/6 | 0) % 4; let lie = 4;
+    if (look === 0){ s.push(ell(1, .5, 1, .92, .42, 4.2, 'straw', {dots: ['soot', .07]}));
+      for (const [x, y, rx, h, m] of [[.42, .36, .34, 3.2, 'hay'], [.5, .7, .3, 2.6, 'straw'], [1.52, .34, .34, 2.8, 'straw'], [1.62, .68, .3, 3, 'hay'], [1.02, .82, .36, 2.2, 'hay'], [.98, .2, .3, 2.4, 'straw']]) s.push(ell(x, y, 1.4, rx, .18, h, m, {dots: ['soot', .05]}));
+      for (let i = 0; i < 14; i++){ const a = i*2.39 + k, r = .3 + (i % 4)*.12, x = 1 + Math.cos(a)*r*1.6, y = .5 + Math.sin(a)*r*.7; s.push(rod([x, y, 3.2 + (i % 3)], [x + Math.cos(a)*.16, y + Math.sin(a)*.08, 1.6 + (i % 3)*1.4], .45, i % 3 ? 'straw' : 'hay', {noLine: true})); }
+      s.push(ell(1.08, .48, 4.8, .5, .3, 1.2, 'mane', {dots: ['soot', .06]}), rod([1.5, .62, 4.6], [1.8, .9, 1.6], 1.4, 'mane', {noLine: true}), rod([.66, .3, 4.6], [.42, .08, 1.8], 1.3, 'mane', {noLine: true}));
+      longbone(1.66, .06, 1.98, .26, .9, s); longbone(.04, .8, .4, .96, .9, s); longbone(1.7, .96, 1.92, .7, .8, s); skull(1.88, .84, 2.2, 2.6, s);
+      for (const x of [.16, .26, .36]) s.push(rod([x, .08, .6], [x + .04, .18, 2.4], .5, 'bone', {noLine: true})); lie = 5.4; }
+    else if (look === 1){ s.push(ell(1, .5, .6, .9, .42, 1.6, 'leather', {noLine: true}));
+      for (const [x, y, rx, m] of [[.7, .46, .5, 'mane'], [1.3, .54, .5, 'leather'], [1, .48, .45, 'bark'], [.4, .5, .22, 'mane']]) s.push(ell(x, y, 2.2, rx, .34, 1.4, m, {dots: ['soot', .04]}));
+      s.push(rod([1.6, .16, 1.8], [1.96, .02, .6], 1.2, 'mane', {noLine: true}), rod([1.62, .84, 1.8], [1.98, .98, .6], 1.2, 'mane', {noLine: true}), ell(.2, .5, 3.4, .14, .22, 1.4, 'bark'));
+      longbone(1.4, .96, 1.86, .8, .8, s); lie = 3.6; }
+    else if (look === 2){ s.push(ell(1, .5, .2, .96, .46, .5, 'dwater', {noLine: true, noShadow: true}), ell(1, .5, 1, .8, .38, 2.2, 'kelp', {cut: [ell(1, .5, 3.2, .56, .24, 2)]}));
+      for (let i = 0; i < 10; i++){ const a = i/10*Math.PI*2, r = .7 + (i % 3)*.06; s.push(rod([1 + Math.cos(a)*r, .5 + Math.sin(a)*r*.48, 2.2 + (i % 2)], [1 + Math.cos(a + .7)*(r - .1), .5 + Math.sin(a + .7)*(r - .1)*.48, .6], .9, i % 3 ? 'kelp' : 'grey', {noLine: true})); }
+      s.push(ell(.9, .5, 1.6, .4, .2, .9, 'grey', {noLine: true}), ell(1.3, .44, 1.7, .22, .14, .8, 'slime', {noLine: true}), sph(1.75, .2, 1.2, 1.6, 'barnacle')); lie = 2.6; }
+    else if (look === 3){ s.push(ell(1, .5, .6, .92, .44, 2.4, 'moss', {dots: ['lichen', .1]}), ell(1, .5, 2.4, .62, .28, 1, 'leaf', {noLine: true}));
+      for (const [x0, y0, x1, y1] of [[.06, .2, .6, .02], [.1, .82, .7, .98], [1.3, .02, 1.94, .3], [1.4, .98, 1.96, .66]]) s.push(rod([x0, y0, 2.6], [x1, y1, .4], 1.3, 'bark'));
+      for (const [x, y, h] of [[.24, .18, 5], [1.82, .84, 6.4], [1.64, .14, 4.4], [.32, .86, 4], [1.95, .58, 3.2]]){ s.push(cyl(x, y, .03, 0, h, 'cream', {noLine: true}), cyl(x, y, .045, h - 1, h, 'cream', {noLine: true}), cone(x, y, .15, .03, h - .6, h + 2.6, k % 2 ? 'red' : 'ochre', {dots: ['cream', .25]})); }
+      lie = 3.2; }
+    else if (look === 4){ for (const [x, y] of [[.12, .2], [.12, .8], [1.86, .2], [1.86, .8]]) s.push(box(x - .08, y - .07, 0, x + .08, y + .07, 2.4, 'brick'));
+      s.push(box(.04, .12, 2.4, 1.94, .88, 3.6, 'wood', {dots: ['soot', .08]}), ell(1, .5, 4.6, .9, .36, 1.8, 'sackcloth', {dots: ['soot', .12]}), ell(1.2, .56, 5.6, .36, .2, .6, 'char', {noLine: true, noShadow: true}), ell(.24, .5, 6, .16, .26, 1.4, 'burlap'));
+      s.push(rod([1.9, .9, .4], [2.08, .5, .3], .8, 'iron', {noLine: true}), cyl(2.08, .5, .07, 0, .9, 'iron', {noLine: true}), cyl(.06, .98, .05, 0, 2.2, 'cream', {noLine: true}), cyl(.06, .98, .08, 0, .6, 'soot', {noLine: true}));
+      lie = 6.4; }
+    else { s.push(box(.08, .16, 0, .66, .84, 2, 'wood', {dots: ['moss', .1]}), box(.7, .16, 0, 1.3, .84, 1.6, 'wood', {dots: ['moss', .1]}), obox([1.62, .5, 1.6], norm3([1, 0, .16]), [0, 1, 0], norm3([-.16, 0, 1]), .3*K, .34*K, 1, 'wood'));
+      s.push(ell(.9, .5, 3, .74, .32, 1.6, 'grey', {dots: ['soot', .14]}), ell(.36, .5, 3.6, .12, .2, 1, 'grey', {noLine: true}));
+      longbone(1.4, .9, 1.9, .98, .7, s); longbone(.1, .04, .4, .16, .7, s); skull(1.84, .16, 1.8, 2, s); lie = 4; }
+    return {w: 2, h: 1, solids: s, dims: {long: 1.84*K, lie}}; },
   nest: (v) => { const s = []; s.push(cone(.5, .52, .32, .38, 0, 5, 'bark', {cut: [ell(.5, .52, 6.4, .27, .23, 4.4, 'bark')]}), ell(.5, .52, 2.2, .26, .22, 1.2, v % 2 ? 'mane' : 'straw', {noLine: true}));
     for (let k = 0; k < 14; k++){ const a = k/14*Math.PI*2 + (v % 3)*.3, r0 = .3 + (k % 3)*.04, r1 = .5 - (k % 2)*.06; s.push(rod([.5 + Math.cos(a)*r0, .52 + Math.sin(a)*r0*.9, 4 + (k % 3)], [.5 + Math.cos(a + .9)*r1, .52 + Math.sin(a + .9)*r1*.9, .8 + (k % 4)], .8, k % 4 === 1 ? 'bone' : k % 2 ? 'bark' : 'char')); }
     skull(.8, .8, 2, 2.2, s); longbone(.12, .66, .32, .9, .8, s);
