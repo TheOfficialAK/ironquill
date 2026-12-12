@@ -12,15 +12,21 @@ import { dayNo, siteById } from './realm.js';
 import { hashSeed, rng } from './rng.js';
 import { fixEnd } from './endgame.js';
 import { fixCompany, companyParty, companyPlace, setNext } from './company.js';
-import { fixSquads } from './squads.js';
+import { fixSquads, squadLine } from './squads.js';
 import { HOUSES, fixHouses, repTier } from './houses.js';
 import { PLACES } from './world.js';
 import { standingAt } from './places.js';
 import { allies } from './together.js';
+import { standWord } from './rivals.js';      // a guild's regard in words, for WHO RIDES (iq-m5-403)
 import { scorch } from '../world/rules.js';
 import { beastShare, rankPrize } from './beasts.js';
 import { warMemory, WAVES } from './war.js';
 import { EMB, emJoins, emWarHero, emRide } from './emeritus.js';
+import { heroFight } from './run.js';      // a hero's fight numbers from gear, path and passives, for the war (iq-m5-403)
+import { lootKit, starterKit, SLOTS } from './items.js';
+import { gradeTop, capRarity } from './realm.js';
+import { stewardSub } from './subclasses.js';
+const awayLine = (g, q) => { try { return squadLine(g, q); } catch (e) { return 'Away now'; } };      // a squad's whereabouts in words, for the musters (iq-m5-403)
 
 export const AF = {back: [12, 16], burn: 3, allies: 3, finder: 2, militia: [2, 8], bowmen: 3, ask: 1, near: 'highmoor', log: 30};
 const feed = (g, text, o) => { const R = g.realm; R.feed.push(Object.assign({day: dayNo(g), text}, o || {})); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); };
@@ -73,19 +79,58 @@ export function retireDragon(g){
   if (n) feed(g, 'Ashgrave the Old Flame has flown off to the Ashgate. He will come again, with all his host, against Highmoor.', {bad: true});
   return n; }
 
-/* the forces from the save: the Company, every squad at home, sworn allies, guilds from the Party Finder, the houses' knights
+/* the forces from the save: the Company, the squads and guilds on WHO RIDES (ashChoices: yours, else the Steward's), the houses' knights
    by their regard, the militias of the towns that count the guild Friends or better, the realm's bowmen */
+/* WHO RIDES (iq-m5-403, the user: "for the unending and the ashfall war, we can team up with other guilds or my own squads
+   right? please ensure the UI is intuitive and makes sense and doesnt limit us", and "there can be suggested for these,
+   but always allow me to choose"): every squad of the guild's and every guild that might ride to Highmoor, each with what
+   it is and, when it cannot, why in plain words; the Steward's suggestion (every squad at home, the sworn allies, then the
+   friendliest guilds: what rode before there was a choice) with a word on each. A.muster holds your own line-up (keys
+   'sq<id>', 'g<id>'), null while the Steward's stands; it can change until the war begins (warInputs reads it then).
+   A squad picked that is still away when the war begins cannot ride, and the sheet says so. */
+export const AF_GUILDS = () => AF.allies + AF.finder;
+export function ashChoices(g){ const A = fixAsh(g), H = g.heroes, P = companyParty(g), co = new Set(P.names), out = [], lvl = n => (H[n] && H[n].lv) || 1;
+  for (const q of fixSquads(g).list){ const ms = q.members.filter(n => H[n] && !co.has(n)), lv = ms.length ? Math.round(ms.reduce((s, n) => s + lvl(n), 0)/ms.length) : 0;
+    out.push({key: 'sq' + q.id, k: 'squad', id: q.id, own: true, name: q.name || `Squad ${q.id}`, lv, n: ms.length, away: !!q.trip, why: ms.length ? null : 'Every one of its heroes rides with the Company already.',
+      line: !ms.length ? null : q.trip ? `${awayLine(g, q)}: it rides only if it is home when the war begins.` : `Your squad: ${ms.length} hero${ms.length === 1 ? '' : 'es'}, level ${lv}, at home.`}); }
+  const AL = allies(g), alId = new Set(AL.map(q => q.id));
+  for (const q of ((g.realm.rivals || {}).list || [])){ if (!q.alive || q.cult) continue; const a = alId.has(q.id), hs = (q.heroes || []).slice(0, 4), lv = hs.length ? Math.round(hs.reduce((s, h) => s + h.lv, 0)/hs.length) : 0, sw = standWord(q.stand || 0);
+    out.push({key: 'g' + q.id, k: 'guild', id: q.id, ally: a, stand: sw, name: q.name, lv, n: hs.length, why: !hs.length ? 'No heroes left to send.' : !a && (q.stand || 0) < 0 ? `${sw} to the guild: they will not ride at its call.` : null,
+      line: null}); const c = out[out.length - 1]; if (!c.why) c.line = `${a ? 'A sworn ally' : sw}, level ${lv}: a party of ${hs.length}.`; }
+  const sug = [], sw = {};
+  for (const c of out) if (c.own && !c.why && !c.away){ sug.push(c.key); sw[c.key] = 'your squad, at home'; }
+  for (const q of AL.slice(0, AF.allies)){ const c = out.find(z => z.key === 'g' + q.id); if (c && !c.why){ sug.push(c.key); sw[c.key] = 'a sworn ally'; } }
+  for (const c of out.filter(z => z.k === 'guild' && !z.ally && !z.why).sort((a, b) => ((((g.realm.rivals || {}).list || []).find(q => q.id === b.id) || {}).stand || 0) - ((((g.realm.rivals || {}).list || []).find(q => q.id === a.id) || {}).stand || 0) || a.id - b.id).slice(0, AF.finder)){ sug.push(c.key); sw[c.key] = `${c.stand.toLowerCase()}, the best regard among the other guilds`; }
+  for (const c of out) if (sw[c.key]) c.sugWhy = sw[c.key];
+  out.sort((a, b) => (!!a.why - !!b.why) || (a.k === b.k ? 0 : a.k === 'squad' ? -1 : 1) || (b.ally ? 1 : 0) - (a.ally ? 1 : 0) || b.lv - a.lv || a.id - b.id);
+  const pick = A.muster && Array.isArray(A.muster.keys) ? A.muster.keys.filter(k => out.some(c => c.key === k && !c.why)) : sug;
+  return {choices: out, suggest: sug, pick, mine: !!(A.muster && Array.isArray(A.muster.keys)), guilds: AF_GUILDS()}; }
+/* your line-up for the war (null: the Steward's suggestion again). Returns null or why not */
+export function setAshMuster(g, keys){ const A = fixAsh(g); if (A.war) return 'The war has begun: those who rode are on the field.';
+  if (keys == null){ A.muster = null; return null; }
+  const C = ashChoices(g), K = [...new Set(keys)];
+  for (const k of K){ const c = C.choices.find(z => z.key === k); if (!c) return 'That party is not among those who could ride.'; if (c.why) return `${c.name}: ${c.why.charAt(0).toLowerCase() + c.why.slice(1)}`; }
+  if (K.filter(k => k.startsWith('g')).length > C.guilds) return `${C.guilds} guilds at most answer the call beside the guild's own.`;
+  A.muster = {keys: K, day: dayNo(g)}; return null; }
+/* a hero's numbers for the war (iq-m5-403, the user: "it's not about odds right it's about equipment and skills etc"):
+   the item card's own reckoning (sim/run.js heroFight: gear, path, passives, drilling, scars), the same for every hero on
+   the field. A hero of another guild wears the kit its guild really has (items.js lootKit at its rank's grades, the
+   rule a raider of theirs fights by), seeded by the guild and the hero so it is the same kit every time; an empty slot of
+   one of ours the common kit, as in a dungeon */
+export function warFight(h){ const lv = h.lv || 1, kit = starterKit(rng(hashSeed('warkit', h.name, h.cls, lv)), h.cls, lv), G = Object.assign({}, h.gear || {});
+  for (const sl of SLOTS) if (!G[sl]) G[sl] = kit[sl];      /* (an empty slot filled from the common kit, as a dungeon run fills it: sim/run.js kitFor) */
+  const F = heroFight(Object.assign({}, h, {gear: G})); return {hp: Math.round(F.hp), dps: Math.round(F.dps*100)/100, hps: Math.round(F.hps*100)/100, arm: Math.round(F.arm*1000)/1000}; }
+export function guildWarHero(q, h, i){ const r = rng(hashSeed('ashkit', q.id, i, h.cls, h.lv)), H = {name: `${q.name} ${i + 1}`, cls: h.cls, lv: h.lv || 1, traits: [], gear: h.gear || lootKit(r, h.cls, h.lv || 1, q.rank ? gradeTop(q.rank) : Math.max(1, Math.min(8, 1 + Math.floor((h.lv || 1)/12))), capRarity)};
+  H.sub = h.sub || (H.lv >= 10 ? stewardSub(H) : null); return {name: H.name, cls: h.cls, level: H.lv, fight: warFight(H)}; }
 export function warInputs(g){
   const groups = [], H = g.heroes, C = fixCompany(g), P = companyParty(g), lvl = n => (H[n] && H[n].lv) || 1;
-  const names = P.names.filter(n => H[n]);
-  groups.push({name: 'the Company', kind: 'party', ours: true, level: Math.round(names.reduce((s, n) => s + lvl(n), 0)/Math.max(1, names.length)), heroes: names.map(n => ({name: n, cls: H[n].cls, level: lvl(n), ours: true, company: C.members.includes(n)}))});
-  for (const q of fixSquads(g).list){ if (q.trip) continue; const ms = q.members.filter(n => H[n] && !names.includes(n)); if (!ms.length) continue;
-    groups.push({name: q.name || `Squad ${q.id}`, kind: 'party', ours: true, level: Math.round(ms.reduce((s, n) => s + lvl(n), 0)/ms.length), heroes: ms.map(n => ({name: n, cls: H[n].cls, level: lvl(n), ours: true}))}); }
-  for (const q of allies(g).slice(0, AF.allies)){ const hs = (q.heroes || []).slice(0, 4); if (!hs.length) continue; const lv = Math.round(hs.reduce((s, h) => s + h.lv, 0)/hs.length);
-    groups.push({name: q.name, kind: 'party', guild: q.name, level: lv, heroes: hs.map((h, i) => ({name: `${q.name} ${i + 1}`, cls: h.cls, level: h.lv}))}); }
-  const rivals = ((g.realm.rivals || {}).list || []).filter(q => q.alive && !q.cult && !allies(g).includes(q) && (q.stand || 0) >= 0).sort((a, b) => (b.stand || 0) - (a.stand || 0) || a.id - b.id);
-  for (const q of rivals.slice(0, AF.finder)){ const hs = (q.heroes || []).slice(0, 4); if (!hs.length) continue; const lv = Math.round(hs.reduce((s, h) => s + h.lv, 0)/hs.length);
-    groups.push({name: q.name, kind: 'party', guild: q.name, level: lv, heroes: hs.map((h, i) => ({name: `${q.name} ${i + 1}`, cls: h.cls, level: h.lv}))}); }
+  const names = P.names.filter(n => H[n]), pick = new Set(ashChoices(g).pick);      /* (who rides: your line-up, else the Steward's, iq-m5-403) */
+  groups.push({name: 'the Company', kind: 'party', ours: true, level: Math.round(names.reduce((s, n) => s + lvl(n), 0)/Math.max(1, names.length)), heroes: names.map(n => ({name: n, cls: H[n].cls, level: lvl(n), ours: true, company: C.members.includes(n), fight: warFight(H[n])}))});
+  for (const q of fixSquads(g).list){ if (q.trip || !pick.has('sq' + q.id)) continue; const ms = q.members.filter(n => H[n] && !names.includes(n)); if (!ms.length) continue;
+    groups.push({name: q.name || `Squad ${q.id}`, kind: 'party', ours: true, level: Math.round(ms.reduce((s, n) => s + lvl(n), 0)/ms.length), heroes: ms.map(n => ({name: n, cls: H[n].cls, level: lvl(n), ours: true, fight: warFight(H[n])}))}); }
+  const RL = ((g.realm.rivals || {}).list || []), gk = [...pick].filter(k => k.startsWith('g')).slice(0, AF_GUILDS());
+  for (const k of gk){ const q = RL.find(z => 'g' + z.id === k); if (!q || !q.alive || q.cult) continue; const hs = (q.heroes || []).slice(0, 4); if (!hs.length) continue; const lv = Math.round(hs.reduce((s, h) => s + h.lv, 0)/hs.length);
+    groups.push({name: q.name, kind: 'party', guild: q.name, level: lv, heroes: hs.map((h, i) => guildWarHero(q, h, i))}); }
   const em = emJoins(g, 'war'); if (em) groups[0].heroes.push(emWarHero(g));      /* Alastair in the Company's post (never counted in its level) */
   const lvAll = groups[0].level || 80, HS = fixHouses(g);
   for (const k of Object.keys(HOUSES)){ const t = repTier(HS.rep[k] || 0); for (let i = 0; i < Math.max(1, t - 1); i++) groups.push({name: `${HOUSES[k].name}'s knights`, kind: 'knights', level: lvAll - 10}); }
@@ -119,9 +164,10 @@ export function ashfallEnd(g, W){
 }
 /* words for the card and the tips */
 export const WARF_TIPS = {
-  ashfall: {title: 'The Ashfall War', forWhat: 'The end game\'s last battle: how the great beast\'s mark is met.', what: 'Ashgrave the Old Flame comes against Highmoor with the Ashen Cult and his brood in seven waves. The realm stands in three lines before the walls: the Company, every squad at home, your sworn allies, guilds from the Party Finder, the houses\' knights and the towns\' militias.',
+  ashfall: {title: 'The Ashfall War', forWhat: 'The end game\'s last battle: how the great beast\'s mark is met.', what: 'Ashgrave the Old Flame comes against Highmoor with the Ashen Cult and his brood in seven waves. The realm stands in three lines before the walls: the Company, the squads and guilds you choose on WHO RIDES (the Steward suggests every squad at home, your sworn allies and the friendliest guilds), the houses\' knights and the towns\' militias.',
     how: 'Reach rank S, clear the Crypt of Ash and bring all four founders, Brann, Wren, Odrin and Brynja, to level 100 (seats 5 and 6 do not count); the quest book\'s END GAME page says what is still missing. When his host gathers, march on Highmoor; the war begins once the Company rests there. Break his wings, claws, tail and jaw in any order, then the Ember Heart. Lost, he comes back in about two weeks, healed and a little stronger and smarter.', page: 'ashfall'},
   ashParts: {title: 'Ashgrave\'s parts', forWhat: 'What to break and why.', what: 'His two wings let him fly and burn a whole line; his foreclaws sweep posts and grab heroes; his tail smashes engines behind him; his jaw breathes fire and roars. Broken, each takes its moves for good.', how: 'Name a part on the strike card, or leave it to the Steward\'s call: the leader reads it like a kill order.', page: 'ashfall'},
   warPost: {title: 'A post of the line', forWhat: 'Where a company stands and holds.', what: 'Each of the three lines has six posts: the two flanks, the two centres, the engines and the reserve behind. Green holds, amber is pressed or falling back, red is badly pressed, grey is empty.', how: 'Tap a post on the strip to look at it. In a lull its card offers HOLD, FALL BACK or SEND THE RESERVE.', page: 'ashfall'},
+  warMuster: {title: 'Who rides', forWhat: 'Your say in who stands before Highmoor beside the Company.', what: 'Every squad of the guild\'s and every guild that might answer the realm\'s call: up to five guilds, any mix of allies and others, and as many of your squads as you like. The Steward suggests every squad at home, the sworn allies and the guilds that think best of you; you pick any others, or fewer. The houses\' knights, the militias and the King\'s bowmen come whatever you pick.', how: 'WHO RIDES on THE ASHFALL WAR\'s card while his host gathers, or on the quest book\'s THE END GAME until the war begins: PICK and DROP, STEWARD\'S PICKS or CLEAR. A squad away when the war begins cannot ride.'},
   emberHeart: {title: 'The Ember Heart', forWhat: 'The last part: never a weakened state.', what: 'With every outer part broken his chest splits on the Ember Heart: a full bar as large as all the parts together, and new moves as dangerous as all he lost.', how: 'Keep the strikers up with healers; every blow at the heart splashes fire back on the one who struck it.', page: 'ashfall'}};
 export { WAVES };

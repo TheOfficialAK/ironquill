@@ -56,12 +56,15 @@ export const ASH = {hp: 130000, dps: 1, burnDps: 15, sweep: 560, grab: 1400, tai
 const lvK = L => Math.pow(1.025, (L || WAR.lvBase) - WAR.lvBase);
 const D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-/* a hero for the war: their calling's numbers at their level */
+/* a hero for the war: their own fight numbers (h.fight, from gear, path and passives: sim/ashfall.js warFight, iq-m5-403,
+   the user: "it's not about odds right it's about equipment and skills etc") at their level; a hero given none (the old
+   master, or a save's war begun before) fights on their calling's numbers at their level */
 function warHero(h, id, cid){
-  const C = CLASSES[h.cls] || CLASSES.knight, em = h.emeritus ? h.emK || {dmg: 1, hp: 1} : {dmg: 1, hp: 1}, k = lvK(h.level), mid = (C.dmg[0] + C.dmg[1])/2*em.dmg, hp = C.hp*k*WAR.heroHp*em.hp;      /* (Alastair: the old master's own strength over his level's) */
+  const C = CLASSES[h.cls] || CLASSES.knight, em = h.emeritus ? h.emK || {dmg: 1, hp: 1} : {dmg: 1, hp: 1}, k = lvK(h.level), F = h.fight;      /* (Alastair: the old master's own strength over his level's) */
+  const hp = (F ? F.hp : C.hp)*k*WAR.heroHp*em.hp, dps = (F ? F.dps : (C.dmg[0] + C.dmg[1])/2/(C.rate || 1))*k*em.dmg, heal = F ? F.hps*k : C.heal ? (C.heal[0] + C.heal[1])/2/(C.healRate || 2)*k : 0;
   return {id, name: h.name, cls: h.cls, em: !!h.emeritus, level: h.level || WAR.lvBase, guild: h.guild || null, ours: !!h.ours, company: !!h.company, co: cid,
-    hp, max: hp, dps: mid/(C.rate || 1)*k, heal: C.heal ? (C.heal[0] + C.heal[1])/2/(C.healRate || 2)*k : 0, range: C.range > 3 ? WAR.ranged : WAR.melee,
-    armour: C.armour || 0, tank: C.role === 'tank', x: 0, y: 0, job: 'line', down: false, harm: 0, healed: 0};
+    hp, max: hp, dps, heal, range: C.range > 3 ? WAR.ranged : WAR.melee,
+    armour: F ? F.arm : C.armour || 0, tank: C.role === 'tank', x: 0, y: 0, job: 'line', down: false, harm: 0, healed: 0};
 }
 
 /* the defenders' companies from the inputs: each group one company (its troops and its heroes) */

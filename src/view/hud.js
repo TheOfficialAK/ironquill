@@ -11,6 +11,8 @@ import { stressWord, earnedOf, VIRTUES } from '../sim/stress.js';
 import { epicLine, epicCards, epicAskCard, epicAskGeom, epicChip, epicSheet } from './epicview.js';
 import { finaleCard } from './finale.js';
 import { unendingSheet } from './unendingsheet.js';      // THE UNENDING page (R10)
+import { climbMusterSheet } from './climbmustersheet.js';
+import { warMusterSheet } from './warmustersheet.js';      // WHO RIDES: squads and guilds for the Ashfall War (iq-m5-403)      // WHO CLIMBS: squads and guilds beside the Company in the Unending (iq-m5-403)
 import { unendingMode, setUnendingMode, UN_MODES, UN_WORDS, towerOpen } from '../sim/unending.js';      // the Unending (R10)
 import { EPICS, stageNow } from '../sim/epic.js';      // epic journeys (iq-m5-187)
 import { nextNote, dropNote, topGradeOf } from '../sim/ladder.js';
@@ -906,6 +908,7 @@ export class Hud {
         tl.forEach((l, i) => T(g, l, x + 28, by + i*10, m.met ? GOLD : CREAM)); this.tipHit(x + 12, by - 2, w - 24, tl.length*10 + 2, m.key === 'extra' ? 'end:extra:' + ((G.realm.end || {}).extra || '') : 'end:' + m.key); }}); } }
     { const why = G.realm && G.realm.rank === 'S' && !(endBossSlain(G)) ? ashWhy(G) : '';      // the Ashfall War's opening rule, in plain words
       if (why){ const tl = wrap('The Ashfall War waits: ' + why, w - 20); B.push({h: tl.length*10 + 6, draw: by => { tl.forEach((l, i) => T(g, l, x + 10, by + 2 + i*10, DIM)); this.tipHit(x + 8, by, w - 16, tl.length*10 + 4, 'ashfall'); }}); } }
+    { const A = G.realm && G.realm.ashfall; if (A && A.ask && !A.war) B.push(this.tbGo(g, A.ask.yes ? 'The Company marches on Highmoor; the war begins once it rests there. Who rides beside it can change until then.' : 'Ashgrave\'s host gathers on the road to Highmoor. Choose who rides beside the Company.', x + 10, w - 20, CREAM, 6, 'WHO RIDES', () => this.open({k: 'warmuster', prev: this.modal}), null, 'warMuster')); }      // (iq-m5-403)
     this.pagedBlocks(g, 'endgame', B, x, y, w, y + h - 8);
   }
   /* the quest book's LEGENDS (iq-m5-176; the journal's LEGENDS page before): every local legend the guild has heard,
@@ -2030,6 +2033,8 @@ export class Hud {
     } else if (m.k === 'stables'){ this.stablesSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'beyond'){ beyondSheet(this, g, x, y, w, h, closeBtn);
     } else if (m.k === 'unending'){ unendingSheet(this, g, x, y, w, h, closeBtn);      // the Unending's page (R10)
+    } else if (m.k === 'warmuster'){ warMusterSheet(this, g, x, y, w, h);      // WHO RIDES (iq-m5-403, view/warmustersheet.js)
+    } else if (m.k === 'climbmuster'){ climbMusterSheet(this, g, x, y, w, h);      // WHO CLIMBS (iq-m5-403, view/climbmustersheet.js)
     } else if (m.k === 'hunts'){ huntsSheet(this, g, x, y, w, h, closeBtn);      // the HUNTS board (iq-m5-330, view/huntsheet.js)
     } else if (m.k === 'feed'){ this.feedSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'away'){ this.awaySheet(g, x, y, w, h, closeBtn, para);
