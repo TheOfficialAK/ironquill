@@ -424,7 +424,7 @@ export class Hud {
      still and its top where the screen's sheets start, nothing fading out; main.js then leaves the scene under it as it was
      last drawn (dimmed to a quarter under the sheet, only the sheet's 8-pixel margins show it). Read before this frame's
      interface is drawn, so it is last frame's sheet: the frame it opens and the frame it closes both draw the scene */
-  coversScene(){ const A = this.anim || {}, G = this.sheetGeom; return !!(this._modal && G && A.sheet >= 1 && A.tab >= 1 && !A.out && !this.sheetEasing && this.sheetTop != null && this.sheetTop <= G[2] + 14.5); }
+  coversScene(){ const A = this.anim || {}, G = this.sheetGeom; return !!(this._modal && isSheet(this._modal) && this.sheetFor === this._modal && G && A.sheet >= 1 && A.tab >= 1 && !A.out && !this.sheetEasing && this.sheetTop != null && this.sheetTop <= G[2] + 14.5); }
   set modal(v){ const o = this._modal; this._modal = v; if (o !== v) this.waitSeen(v); if (o === v || !this.anim) return;
     // a sheet drawn only to fade out or to be measured may find its data gone and close itself from inside its draw
     /* ({k: 'realm'}): that is no change of sheet, so it must not restart the fade (the user's point 10, 31 Oct: the grey */
@@ -1829,7 +1829,7 @@ export class Hud {
     // the height when a tab or page changes it, so the sheet grows or shrinks instead of snapping
     if (!this._measuring && !FULL_SHEETS.has(m.k)){ const need = this.measureSheet(run, W, H, y0, navY, top0); if (need) h = Math.min(need, full); }
     const hc = this._measuring ? h : sheetHeight(this.anim, m, h), bottom = foot ? navY - 8 - SHEET_FOOT : top0 + h;
-    this._geo = [8, bottom - hc, W - 16, hc]; this._pageSlack = h - hc; this.footOn = foot; this.sheetTop = bottom - hc; if (!this._measuring){ this.sheetEasing = hc !== h; this.pagerTop = null; this.pageEnd = null; }      /* (the pager's row this frame, read by drawNote, iq-m5-319) */      /* (still easing: no quiet frame, view/framepace.js, iq-m5-281) */
+    this._geo = [8, bottom - hc, W - 16, hc]; this._pageSlack = h - hc; this.footOn = foot; this.sheetTop = bottom - hc; this.sheetFor = this._modal; if (!this._measuring){ this.sheetEasing = hc !== h; this.pagerTop = null; this.pageEnd = null; }      /* (the pager's row this frame, read by drawNote, iq-m5-319) */      /* (still easing: no quiet frame, view/framepace.js, iq-m5-281) */
     if (hc !== h){ g.save(); g.beginPath(); g.rect(0, bottom - hc - 16, W, hc + 16); g.clip(); }
     const n0 = DRAWN.n; PATH.m = m; try { this.drawSheet(g, run, W, H, y0, navY); } finally { PATH.m = null; } this._geo = null; this._pageSlack = 0;
     // a sheet that draws nothing (the user, 11 Nov, point 19: a blank sheet after a guild page): closed, back where it came

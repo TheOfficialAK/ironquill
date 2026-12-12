@@ -129,6 +129,7 @@ function shieldDraw(x, y, z, g, hacked, sl){ const design = heraldryOf(g), cols 
     c.globalAlpha = .35; c.globalCompositeOperation = 'source-over'; c.filter = 'brightness(0)'; c.drawImage(K, X + 2, Y + 2); c.filter = 'none'; c.globalAlpha = 1;      // its shadow on the wall, the same slope, away from the light
     c.drawImage(K, X, Y); LIV_LOG.shield++; if (hacked) LIV_LOG.torn++; }}; }
 /* a string of pennants in the two colours between two points of the grounds, swaying a little */
+const BUNTING_POSES = new Map();
 function buntingDraw(a, b, z, g, ph, own){ const mx = (a[0] + b[0])/2, my = (a[1] + b[1])/2, cols = own || guildCols(g).slice(0, 2), CA = ramp(cols[0]), CB = ramp(cols[1]);
   const paint = (c, sx, sy, now) => { const P = p => [sx + ((p[0] - mx) - (p[1] - my))*16, sy + ((p[0] - mx) + (p[1] - my))*8 - z];
     const A0 = P(a), B0 = P(b), len = Math.hypot(B0[0] - A0[0], B0[1] - A0[1]), n = Math.max(4, Math.floor(len/6)), sag = Math.min(12, len*.1), at = t => [A0[0] + (B0[0] - A0[0])*t, A0[1] + (B0[1] - A0[1])*t + sag*4*t*(1 - t) + Math.sin(now*1.2 + ph)*t*(1 - t)*2];
@@ -139,7 +140,8 @@ function buntingDraw(a, b, z, g, ph, own){ const mx = (a[0] + b[0])/2, my = (a[1
   // (phone heat, iq-m5-401: drawn once into four kept poses of its sway, not as some forty little rectangles every frame;
   // the line is the same shape wherever it is on the screen, so a pose is painted once and laid wherever it stands)
   const rel = p => [((p[0] - mx) - (p[1] - my))*16, ((p[0] - mx) + (p[1] - my))*8 - z], ra = rel(a), rb = rel(b),
-    x0 = Math.floor(Math.min(ra[0], rb[0])) - 4, x1 = Math.ceil(Math.max(ra[0], rb[0])) + 7, y0 = Math.floor(Math.min(ra[1], rb[1])) - 3, y1 = Math.ceil(Math.max(ra[1], rb[1])) + Math.max(17, z + 4), POSE = [];
+    x0 = Math.floor(Math.min(ra[0], rb[0])) - 4, x1 = Math.ceil(Math.max(ra[0], rb[0])) + 7, y0 = Math.floor(Math.min(ra[1], rb[1])) - 3, y1 = Math.ceil(Math.max(ra[1], rb[1])) + Math.max(17, z + 4), PK = cols.join('') + '|' + ra.join(',') + '|' + rb.join(',') + '|' + ph.toFixed(3),
+    POSE = BUNTING_POSES.get(PK) || (BUNTING_POSES.size >= 64 && BUNTING_POSES.delete(BUNTING_POSES.keys().next().value), BUNTING_POSES.set(PK, []), BUNTING_POSES.get(PK));      // (kept by its line and colours, not with the piece: iq-m5-404, the Quarter's stage pieces are made anew each frame, so each frame painted its four poses again, some 175 canvases a second)
   return {x: mx, y: my, dk: .6, depth: 'cloth on a line, its soft shadow on the ground', draw: (c, sx, sy, now) => { if (!LIV.on) return;
     const q = (((Math.floor((now*1.2 + ph)/(Math.PI/2))) % 4) + 4) % 4;
     let cv = POSE[q]; if (cv === undefined && typeof document !== 'undefined'){ cv = document.createElement('canvas'); cv.width = x1 - x0; cv.height = y1 - y0; const x = cv.getContext('2d'); x.imageSmoothingEnabled = false; paint(x, -x0, -y0, ((q + .5)*Math.PI/2 - ph)/1.2); POSE[q] = cv; }

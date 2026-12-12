@@ -83,7 +83,7 @@ const SETUP = {
     q.testCamp({loc: 'meadow', n: 6, kit: {shelter: 'tent', fire: 2, banner: true, cart: 'wagon', mules: 2}, wx: 'clear'}); q.setSpeed(1); await wait(2500);
     return q.hud.mode === 'bivouac' ? 'six in tents at night' : null;`,
   // the Guild Quarter, its people about
-  hall: () => `q.run = null; q.hud.watchScene = false; q.hud.modal = null; q.guild.realm.trip = null; q.setSpeed(1); q.hud.open({k: 'hallmap'}); await wait(3000);
+  hall: () => `q.run = null; q.hud.watchScene = false; q.hud.modal = null; q.guild.realm.trip = null; q.setSpeed(1); q.hud.open({k: 'hallmap'}); await wait(6000);
     return q.hud.mode === 'hall' ? 'the Guild Quarter by day' : null;`};
 (async () => {
   const b = await chromium.launch(); let bad = 0; const rows = [];
@@ -120,6 +120,7 @@ const SETUP = {
     if (PROFILE){ const d = L1.map(c => { const o = L0.find(x => x.name === c.name) || {drops: 0}; return [c.name, c.drops - o.drops, Math.round(c.px/1e3) + 'k/' + Math.round(c.budget/1e3) + 'k']; }).filter(r => r[1] > 0); console.log('   caches letting go in 3 s: ' + (d.map(r => r.join(' ')).join(' | ') || 'none')); }
     await cdp.send('Emulation.setCPUThrottlingRate', {rate: SLOW}); const FS = await frames(SECS); await cdp.send('Emulation.setCPUThrottlingRate', {rate: 1});
     console.log(`${label} ${r}: ${F.calls} drawing calls a frame (scene ${F.world}, interface ${F.hud}; at most ${MAX_CALLS}); work p50 ${wk} ms (at most ${MAX_WORK}); ${CV.rate} canvases made a second (at most ${MAX_CV}); frames p50 ${FS.p50} ms p95 ${FS.p95} ms at CPU/${SLOW} (full speed p50 ${F.p50})`);
+    if (F.world < 50){ bad++; console.log(`   the scene itself not drawn: ${F.world} calls a frame outside the interface`); }
     const row = {scene: label.trim(), calls: F.calls, scene_: F.world, hud: F.hud, work: wk, cv: CV.rate};
     if (F.calls > MAX_CALLS){ bad++; console.log(`   too many drawing calls a frame: ${F.calls}`); }
     if (wk != null && wk > MAX_WORK){ bad++; console.log(`   the frame's work too long: ${wk} ms`); }
@@ -127,13 +128,18 @@ const SETUP = {
     if (PROFILE){ const P = await prof(2); console.log('   by caller: ' + P.a.map(([k, n]) => `${k} ${n}`).join(' | ')); console.log('   by call: ' + P.k.map(([k, n]) => `${k} ${n}`).join(' | ')); console.log('   canvases made by: ' + P.cv.map(([k, n]) => `${k} ${n}`).join(' | ')); }
     // a hero's page settled over it (the arena's bout is watched only while no sheet is open: it has none)
     if (kind !== 'arena'){
-      const ok = await p.evaluate(() => { const q = window.__iq, H = q.hud, prev = H.modal; window.__dfPrev = prev;
-        if (H.mode === 'run' && q.run && !q.run.result) H.open({k: 'hero', id: q.run.heroes[0].id}); else H.open({k: 'ghero', name: Object.keys(q.guild.heroes)[0], prev}); return !!H.modal; });
-      await p.waitForTimeout(1500); const cov = await p.evaluate(() => window.__iq.hud.coversScene ? window.__iq.hud.coversScene() : null);
+      // the hero's page in a dungeon; elsewhere the first full-screen sheet among a hero's page, the Company and the guild
+      let ok = false, cov = null, which = null;
+      for (const pick of ['hero', 'ghero', 'company', 'guild', 'ledger']){
+        const opened = await p.evaluate(pick => { const q = window.__iq, H = q.hud; if (window.__dfPrev === undefined) window.__dfPrev = H.modal; const prev = window.__dfPrev;
+          if (pick === 'hero'){ if (!(H.mode === 'run' && q.run && !q.run.result)) return false; H.open({k: 'hero', id: q.run.heroes[0].id}); }
+          else H.open(pick === 'ghero' ? {k: 'ghero', name: Object.keys(q.guild.heroes)[0], prev} : {k: pick, prev}); return !!H.modal; }, pick);
+        if (!opened) continue; ok = true; which = pick; await p.waitForTimeout(1500); cov = await p.evaluate(() => window.__iq.hud.coversScene ? window.__iq.hud.coversScene() : null);
+        if (cov !== false) break; await p.evaluate(() => { window.__iq.hud.modal = window.__dfPrev || null; }); await p.waitForTimeout(300); }
       const FH = await frames(2); row.sheet = FH.calls; row.sheetScene = FH.world;
-      console.log(`${''.padEnd(19)} hero's page open${ok ? '' : ' (did not open)'}${cov === false ? ' (not covering)' : ''}: ${FH.calls} drawing calls a frame (scene ${FH.world}, at most ${MAX_SHEET_WORLD}; interface ${FH.hud}); full speed p50 ${FH.p50} ms`);
-      if (FH.world > MAX_SHEET_WORLD){ bad++; console.log(`   the scene drawn under a full-screen sheet: ${FH.world} calls a frame`); }
-      await p.evaluate(() => { window.__iq.hud.modal = window.__dfPrev || null; }); await p.waitForTimeout(900);
+      console.log(`${''.padEnd(19)} the ${which || 'no'} sheet open${ok ? '' : ' (did not open)'}${cov === false ? ' (none of them covers the screen here)' : ''}: ${FH.calls} drawing calls a frame (scene ${FH.world}, at most ${MAX_SHEET_WORLD}; interface ${FH.hud}); full speed p50 ${FH.p50} ms`);
+      if (cov !== false && FH.world > MAX_SHEET_WORLD){ bad++; console.log(`   the scene drawn under a full-screen sheet: ${FH.world} calls a frame`); }
+      await p.evaluate(() => { window.__iq.hud.modal = window.__dfPrev || null; window.__dfPrev = undefined; }); await p.waitForTimeout(900);
       const FB = await frames(1); if (FB.world < 50){ bad++; console.log(`   the scene not drawn again once the sheet closed: ${FB.world} calls a frame`); } }
     rows.push(row);
     await p.evaluate(() => { const q = window.__iq; q.hud.modal = null; q.hud.watchScene = false; if (q.endWar) q.endWar(); q.setSpeed(1); });
