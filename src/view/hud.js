@@ -2901,7 +2901,7 @@ export class Hud {
     if (prog != null){ g.fillStyle = '#121018'; g.fillRect(12, ly, iw, 4); g.fillStyle = '#8fd46a'; g.fillRect(13, ly + 1, Math.round((iw - 2)*Math.max(0, Math.min(1, prog))), 2); ly += 6; }
     this.tipHit(8, ly - 2, cw - 8, gl.length*10 + 2, 'cult'); gl.forEach(([l, c]) => { T(g, l, 12, ly, c); ly += 10; });
     this.destHit(8, ly - 2, cw - 8, nx.length*10 + 2, NS.tip || 'nextStop', true); nx.forEach(l => { T(g, l, 12, ly, N0 ? GOLD : DIM); ly += 10; });
-    let cx = 12; if (watch) cx += chip(this, g, cx, ly + 2, 'WATCH', () => { this.modal = null; this.showResult = null; }) + 6;
+    let cx = 12; if (watch){ cx += chip(this, g, cx, ly + 2, 'WATCH', () => { this.modal = null; this.showResult = null; }) + 6; this.tallLast(); }      /* (a thumb's height like QUESTS beside it: the UI audit's realm-highmoor on the iPhone 17 Pro app) */
     { const c0 = chip(this, g, cx, ly + 2, 'QUESTS', () => this.open({k: 'quests', back: 'realm'})); this.withTip('quests'); this.tallLast(); this.dotIf(g, '*', 'QUESTS', cx + c0, ly + 2); cx += c0 + 6; }      // the quest log, one tap away (iq-m5-064)
     if (HC.show){ const c0 = chip(this, g, cx, ly + 2, 'HUNTS', () => this.open({k: 'hunts', back: 'realm'})); this.withTip('huntsChip'); this.tallLast(); if (HC.dot) drawDot(g, cx + c0 - 1, ly + 3); cx += c0 + 6; }
     if (TR && (TR.phase === 'out' || TR.phase === 'back') && cx + textWidth('CHANGE DESTINATION') + 12 <= 12 + iw){ chip(this, g, cx, ly + 2, 'CHANGE DESTINATION', () => this.open({k: 'company', tab: 'next', dest: true, back: 'realm'})); this.withTip('changeDest'); this.tallLast(); }      // (on the map's card too, iq-m5-383)      // the hunts, one tap from the map (iq-m5-335g, the user: "more accessible from the main realm screen")
