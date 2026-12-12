@@ -233,6 +233,31 @@ function bigText(g, text, x, y, col, sc){
   const key = text + '|' + col; let c = BIGT.get(key);
   if (!c){ const w = textWidth(text) + 2; c = document.createElement('canvas'); c.width = w; c.height = 10; T(c.getContext('2d'), text, w/2, 1, col, 'center', '#1a0e08'); if (BIGT.size > 48) BIGT.delete(BIGT.keys().next().value); BIGT.set(key, c); }
   const s0 = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.drawImage(c, Math.round(x - c.width*sc/2), Math.round(y - (sc - 1)*8 - sc), c.width*sc, c.height*sc); g.imageSmoothingEnabled = s0; return c.width*sc; }
+/* chimney smoke kept (iq-m5-404; the user's iPhone in Highmoor: 2411 draws a frame, a dozen chimneys' puffs each its own
+   round fill): a chimney's plume is the same picture over and over, only its puffs further along; each kind's plume is
+   painted once at SMOKE_KEEP.frames steps through the time one puff takes to follow the next, and every chimney lays the
+   step it is at in one call (its own phase still its own). Each puff sways by where it is along its rise, not by the clock
+   (a puff's sway the same at the same height, so the steps join), otherwise the same puffs as smoke() and coalSmoke() */
+export const SMOKE_KEEP = globalThis.__IQ_SMOKEKEEP = {on: true, frames: 16, made: 0, laid: 0};
+const SMOKE_F = new Map();
+const SMOKE_K = {0: {n: 9, sp: .14}, 2: {n: 9, sp: .14}, 3: {n: 9, sp: .14}, 5: {n: 8, sp: .1}, 6: {n: 9, sp: .14}, 1: {n: 14, sp: .16}, 4: {n: 9, sp: .12}};
+function smokePuffs(q, kind, x, y, f){ const coal = kind === 1 || kind === 4;
+  if (coal){ const heavy = kind === 1, n = heavy ? 14 : 9, rise = heavy ? 70 : 46, lean = heavy ? 30 : 20;
+    for (let i = 0; i < n; i++){ const t = (f + i/n) % 1, sw = Math.sin(t*6.6 + 1.7), r = (heavy ? 2.6 : 2) + t*(heavy ? 12 : 8) + sw*.6*t, a = (1 - t)*(1 - t*.6)*(heavy ? .74 : .5)*Math.min(1, t*6 + .35);
+      const px = x + t*t*lean + t*6 + sw*2.2*t, py = y - 2 - t*rise + t*t*rise*.25, sh = Math.round((heavy ? 34 : 70) + t*(heavy ? 80 : 70));
+      q.fillStyle = `rgba(${sh + 4},${sh},${sh - 2},${a.toFixed(2)})`; q.beginPath(); q.arc(px, py, r, 0, 7); q.fill();
+      if (t > .15){ q.fillStyle = `rgba(${sh + 22},${sh + 18},${sh + 16},${(a*.2).toFixed(2)})`;      /* (every puff's lit side, fainter: one in three lit would blink as the steps join) */  q.beginPath(); q.arc(px - r*.35, py - r*.35, r*.55, 0, 7); q.fill(); } }
+    return; }
+  const peat = kind === 5, pine = kind === 6, n = peat ? 8 : 9, col = kind === 2 ? '240,244,250' : peat ? '150,160,174' : pine ? '214,216,222' : '158,156,166';
+  const rise = peat ? 28 : pine ? 58 : 44, lean = peat ? 30 : pine ? 6 : 16, a0 = peat ? .5 : pine ? .62 : .7;
+  for (let i = 0; i < n; i++){ const t = (f + i/n) % 1, r = 2.2 + t*(peat ? 9 : 7), a = (1 - t)*(1 - t)*a0*Math.min(1, t*5 + .4);
+    q.fillStyle = `rgba(${col},${a.toFixed(2)})`; q.beginPath(); q.arc(x + t*lean + Math.sin(t*6.9 + 2.1)*2*t, y - 2 - t*rise, r, 0, 7); q.fill(); } }
+const SMOKE_BOX = {x: 24, y: 96, w: 84, h: 112};      // (the plume's canvas: the stack's mouth at (x, y))
+function keptSmoke(g, x, y, kind, ph, now){ const K = SMOKE_K[kind]; if (!K) return false; const F = SMOKE_KEEP.frames, per = 1/K.n;
+  const u = ((now*K.sp + ph) % per + per) % per, fi = Math.min(F - 1, Math.floor(u/per*F)), key = kind*64 + fi; let c = SMOKE_F.get(key);
+  if (!c){ c = document.createElement('canvas'); c.width = SMOKE_BOX.w; c.height = SMOKE_BOX.h; const q = c.getContext('2d'); if (!q) return false; smokePuffs(q, kind, SMOKE_BOX.x, SMOKE_BOX.y, fi/F*per); SMOKE_F.set(key, c); SMOKE_KEEP.made++; }
+  g.drawImage(c, Math.round(x) - SMOKE_BOX.x, Math.round(y) - SMOKE_BOX.y); SMOKE_KEEP.laid++; return true; }
+export const STRIPRUN = globalThis.__IQ_STRIPRUN = {on: true, saved: 0};      // a building's strips side by side laid in one call (iq-m5-404; tools/townframe.cjs counts what it saves)
 const BAKE_MS = 6;      // the soft light: the time a frame may spend baking lights that stay put (the moving lights shaped in full a frame are view/quality.js's, iq-m5-287)
 /* the little stalls drawn as sprites in a town the Cult burned (iq-m5-035): two in three burn; each is drawn from its own
    sprite with the awning burned to a few ragged scraps (what is left darkened) and the rest charred in three tones */
@@ -391,7 +416,8 @@ export class WorldView {
     this.embers = this.embers.filter(e => e.t < e.life);
     for (const e of this.embers){ const k = e.t / e.life; g.globalAlpha = 1 - k; g.fillStyle = k < .3 ? '#fff0a0' : k < .65 ? '#ffb040' : '#d0502a'; g.fillRect(Math.round(e.x), Math.round(e.y), 1, 1); } g.globalAlpha = 1; }
   /* chimney smoke: puffs that rise, drift and thin out (kind 1: a forge's black smoke, 2: a bathhouse's steam) */
-  smoke(g, x, y, kind, ph, now){ if (kind === 1 || kind === 4) return this.coalSmoke(g, x, y, kind === 1, ph, now);
+  smoke(g, x, y, kind, ph, now){ if (SMOKE_KEEP.on && typeof document !== 'undefined'){ const ok = keptSmoke(g, x, y, kind, ph, now); if (ok){ if (kind === 1) this.coalSpark(g, x, y, ph, now); return; } }
+    if (kind === 1 || kind === 4) return this.coalSmoke(g, x, y, kind === 1, ph, now);
     /* by what burns (iq-m5-086): 5 the fen's peat, a thin blue-grey haze that hangs low and drifts off sideways; 6 the
        north's pine, a whiter plume climbing straight up the cold air */
     const peat = kind === 5, pine = kind === 6, n = kind === 1 ? 11 : peat ? 8 : 9, col = kind === 1 ? '46,42,48' : kind === 2 ? '240,244,250' : peat ? '150,160,174' : pine ? '214,216,222' : '158,156,166';
@@ -406,7 +432,8 @@ export class WorldView {
       const px = x + t*t*lean + t*6 + sw*2.2*t, py = y - 2 - t*rise + t*t*rise*.25, sh = Math.round((heavy ? 34 : 70) + t*(heavy ? 80 : 70));
       g.fillStyle = `rgba(${sh + 4},${sh},${sh - 2},${a.toFixed(2)})`; g.beginPath(); g.arc(px, py, r, 0, 7); g.fill();
       if (t > .15 && i % 3 === 0){ g.fillStyle = `rgba(${sh + 22},${sh + 18},${sh + 16},${(a*.45).toFixed(2)})`; g.beginPath(); g.arc(px - r*.35, py - r*.35, r*.55, 0, 7); g.fill(); } }      // the puff's lit upper side
-    if (heavy){ const t = (now*.8 + ph*3) % 1; if (t < .6){ g.fillStyle = t < .25 ? '#ffd27a' : '#e0702a'; g.fillRect(Math.round(x + t*10 + Math.sin(now*7 + ph)*2), Math.round(y - 3 - t*26), 1, 1); } } }
+    if (heavy) this.coalSpark(g, x, y, ph, now); }
+  coalSpark(g, x, y, ph, now){ const t = (now*.8 + ph*3) % 1; if (t < .6){ g.fillStyle = t < .25 ? '#ffd27a' : '#e0702a'; g.fillRect(Math.round(x + t*10 + Math.sin(now*7 + ph)*2), Math.round(y - 3 - t*26), 1, 1); } }
   /* a burned stall still smouldering after a Cult raid (age: hours since): for the first hour or two a few low flames in
      the ashes and sparks; embers glowing a while longer; a thin grey wisp of smoke for the rest of the day */
   burning(g, x, y, ph, now, age){ age = age == null ? 12 : age;
@@ -1162,8 +1189,11 @@ export class WorldView {
       if (B.obj && B.w + B.h <= 3){ add(pieceKey(b.x, b.y, B.w, B.h, b.dk), () => g.drawImage(B.cv, X, Y), b.nofade ? null : [X, Y, X + B.cv.width, Y + B.cv.height]); continue; }      /* (b.nofade: a bunk's upper bed and open side, over its own sleepers by design, never faded for them, iq-m5-334g) */      /* (b.dk: a chair drawn up to a long table a hair earlier, so its sitter is between them, iq-m5-321) */      // a one- or two-tile thing: one image
       if (B.jets) for (const [jx, jy, kind, rr] of B.jets){ const st = B.strips.find(q => jx >= q.x && jx < q.x + TW) || B.strips[0]; add(base + st.k - .004, () => this.jet(g, X + jx, Y + jy, kind, rr, now, b.x*7 + b.y)); }
       const bbox = {many: B.strips.map(st => [X + st.x, Y + st.y0, X + st.x + TW, Y + st.y1, base + st.k])};      // a building fades as a whole where its walls (its strips in front of them) hide someone
-      for (const st of B.strips){ const sx = X + st.x; if (sx > W || sx + TW < 0) continue; const k = base + st.k, hgt = st.y1 - st.y0;
-        add(k - .01, () => { const a0 = g.globalAlpha, m = fa < 1 ? Math.min(a0, fa) : a0; if (a < 1 || m !== a0) g.globalAlpha = a*m; g.drawImage(B.cv, st.x, st.y0, TW, hgt, sx, Y + st.y0, TW, hgt); if (nv && st.g){ g.globalAlpha = m*a*winK(b); g.drawImage(nv, st.x, st.y0, TW, hgt, sx, Y + st.y0, TW, hgt); g.globalAlpha = a*m; } if (em){ g.globalAlpha = m*a*ea; g.drawImage(em, st.x, st.y0, TW, hgt, sx, Y + st.y0, TW, hgt); } g.globalAlpha = a0; }, a > .5 ? bbox : null, {ob: [sx, Y + st.y0, sx + TW, Y + st.y1]});      // (fa: faint before a room peeked into, iq-m5-127 view/citymap.js PEEK_FADE; never fainter than the see-through's own)
+      // (a run of a building's strips side by side with nothing drawn between them is laid in one call, view/stripmerge: the
+      // same pixels, as each strip holds its whole column and the columns do not overlap; iq-m5-404, Highmoor's draws on a phone)
+      const span = (x0, x1, y0, y1, gl) => { const a0 = g.globalAlpha, m = fa < 1 ? Math.min(a0, fa) : a0, w = x1 - x0, hgt = y1 - y0; if (a < 1 || m !== a0) g.globalAlpha = a*m; g.drawImage(B.cv, x0, y0, w, hgt, X + x0, Y + y0, w, hgt); if (nv && gl){ g.globalAlpha = m*a*winK(b); g.drawImage(nv, x0, y0, w, hgt, X + x0, Y + y0, w, hgt); g.globalAlpha = a*m; } if (em){ g.globalAlpha = m*a*ea; g.drawImage(em, x0, y0, w, hgt, X + x0, Y + y0, w, hgt); } g.globalAlpha = a0; };
+      for (const st of B.strips){ const sx = X + st.x; if (sx > W || sx + TW < 0) continue; const k = base + st.k;
+        add(k - .01, () => span(st.x, st.x + TW, st.y0, st.y1, st.g), a > .5 ? bbox : null, {ob: [sx, Y + st.y0, sx + TW, Y + st.y1], sm: {b, st, span}});      // (fa: faint before a room peeked into, iq-m5-127 view/citymap.js PEEK_FADE; never fainter than the see-through's own)
         if (a > .5){ const ci = Math.round((sx - ox)/TW); let l = colStrips.get(ci); if (!l) colStrips.set(ci, l = []); l.push([Y + st.y0, Y + st.y1, k]); } }
       const keyAt = px => { let best = B.strips[0]; for (const st of B.strips) if (px >= st.x && px < st.x + TW){ best = st; break; } return base + best.k - .005; };
       if (a > .5) for (const [cx, cy, kind] of B.chim){ const hsh = ((b.x*31 + b.y*17 + cx) % 97)/97; if ((kind === 0 || kind === 5 || kind === 6) && hsh > .72 || kind === 4 && hsh > .6) continue;
@@ -1467,7 +1497,12 @@ export class WorldView {
     // a person lit as a whole (view/unitlight.js, iq-m5-113): each one near a light, and whatever is drawn after them over
     // them, noted in order; after the scene they are drawn again into a mask in the light at their feet
     const g0 = g, again = (q, f, FF) => { const nl = this.labels.length, nf = FLK ? FLK.cur.length : 0, pg = g; g = q; this.ulCell = true; try { if (FF){ q.save(); q.globalAlpha *= .38; f(); q.restore(); } else f(); } finally { g = pg; this.ulCell = false; this.labels.length = nl; if (FLK) FLK.cur.length = nf; } };      /* (ulCell: drawn again for the mask without the contact shadow, which lies on the floor in the floor's light: laid in a person's cell, or erased by one in front, its soft rim mixed the floor's light into the body beside it, iq-m5-351) */
-    for (const [k, f, box, m] of D){ if (di++ > (this.drawnTo || 0) && performance.now() > drawBy){ this.drawnTo = di; this.pending = true; break; } const FF = fadeFor(box, k); if (FF){ const FD = globalThis.__IQ_FADE; if (FD) FD.push({k, who: FF[5].name || FF[5].id, poi: !run.town || !!(FF[5].company || FF[5].id === run.follow), keys: Object.keys(FF[5]).filter(q => FF[5][q] === true || typeof FF[5][q] === 'string').slice(0, 12)}); g.save(); g.globalAlpha *= .38; f(); g.restore(); } else f();
+    for (let ii = 0; ii < D.length; ii++){ let [k, f, box, m] = D[ii];
+      if (STRIPRUN.on && m && m.sm){ const s0 = m.sm; let x0 = s0.st.x, x1 = x0 + TW, y0 = s0.st.y0, y1 = s0.st.y1, gl = !!s0.st.g, j = ii;      // a building's strips side by side, nothing between: one call
+        while (j + 1 < D.length){ const n = D[j + 1][3], q = n && n.sm; if (!q || q.b !== s0.b || D[j + 1][2] !== box) break; const qx = q.st.x; if (qx === x1) x1 += TW; else if (qx === x0 - TW) x0 = qx; else break;
+          y0 = Math.min(y0, q.st.y0); y1 = Math.max(y1, q.st.y1); gl = gl || !!q.st.g; j++; }
+        if (j > ii){ const sp = s0.span; f = () => sp(x0, x1, y0, y1, gl); const X0 = m.ob[0] - s0.st.x, Y0 = m.ob[1] - s0.st.y0; m = {ob: [X0 + x0, Y0 + y0, X0 + x1, Y0 + y1]}; STRIPRUN.saved += j - ii; ii = j; } }
+      if (di++ > (this.drawnTo || 0) && performance.now() > drawBy){ this.drawnTo = di; this.pending = true; break; } const FF = fadeFor(box, k); if (FF){ const FD = globalThis.__IQ_FADE; if (FD) FD.push({k, who: FF[5].name || FF[5].id, poi: !run.town || !!(FF[5].company || FF[5].id === run.follow), keys: Object.keys(FF[5]).filter(q => FF[5][q] === true || typeof FF[5][q] === 'string').slice(0, 12)}); g.save(); g.globalAlpha *= .38; f(); g.restore(); } else f();
       if (UL && (m || box && !box.many)){ if (m && m.li >= 0) notePerson(UL, q => again(q, f, FF), m); else { const ob = m ? m.ob || m.box : box; if (coversOne(UL, ob)) noteCover(UL, q => again(q, f, FF), ob); } } }
     if (REC){ g = gReal; stillEnd(this, REC, gReal); }      // (the kept picture brought up to date and laid on the screen: the light and everything after it as before)
     const tM0 = performance.now(); if (UL) finishUnitLight(UL); { const PU = globalThis.__IQ_LIGHT; if (PU) PU.ul = (PU.ul || 0) + performance.now() - tM0; } this.litApart = UL ? UL.seq.filter(q => !q.cover).map(q => q.id) : [];      // (tools: who was lit as a whole this frame)

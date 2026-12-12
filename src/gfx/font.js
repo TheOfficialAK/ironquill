@@ -59,8 +59,36 @@ const plainAt = (g, x, y) => { if (g.globalAlpha !== 1 || g.globalCompositeOpera
 function draw(g, str, x, y, col, tight, nums){
   if (RUNS.on && typeof col === 'string' && str.length > 1 && typeof document !== 'undefined' && plainAt(g, x, y)){ const c = runOf(str, col, tight, nums); if (c){ g.drawImage(c, x, y); g.fillStyle = c.fs; return; } }
   letters(g, str, x, y, col, tight, nums); }
+/* each letter as one image (iq-m5-404; the user's iPhone in a busy town: a line that cannot be kept, faded or on a scaled
+   canvas, was a fillRect for each pixel of each letter, some 470 calls a frame): the font painted once in a colour into a
+   strip of glyphs, each letter then one drawImage of its glyph. Only where the letters' own fillRects land on whole pixels
+   (no turn, a whole scale, a whole-pixel place) and are drawn plainly over, so the pixels are theirs; a faded line may
+   round a level apart, as a kept line would. GLYPHS.cap colours at most, the oldest let go first */
+export const GLYPHS = globalThis.__IQ_GLYPHS = {on: true, cap: 48, made: 0, laid: 0};
+const GX = {}; let GW = 0; for (const ch of Object.keys(G)){ GX[ch] = GW; GW += G[ch][0].length + 1; }
+const BLANK = new Set(Object.keys(G).filter(ch => !G[ch].some(row => row.includes('#'))));
+const ATL = new Map();
+function atlasOf(col){ let a = ATL.get(col); if (a){ ATL.delete(col); ATL.set(col, a); return a; }
+  if (ATL.size >= GLYPHS.cap) ATL.delete(ATL.keys().next().value);
+  a = document.createElement('canvas'); a.width = GW; a.height = H_MAX; const q = a.getContext('2d'); if (!q) return null; q.fillStyle = col;
+  for (const ch of Object.keys(G)){ const gl = G[ch], x0 = GX[ch]; for (let r = 0; r < gl.length; r++){ const row = gl[r]; for (let c = 0; c < row.length; c++) if (row[c] === '#') q.fillRect(x0 + c, r, 1, 1); } }
+  ATL.set(col, a); GLYPHS.made++; return a; }
+const glyphable = g => { if (typeof g.getTransform !== 'function' || g.globalCompositeOperation !== 'source-over' || (g.filter && g.filter !== 'none')) return false; const T = g.getTransform();
+  return T.b === 0 && T.c === 0 && T.a === T.d && T.a > 0 && Number.isInteger(T.a) && Number.isInteger(T.e) && Number.isInteger(T.f); };
+function glyphs(g, str, x, y, col, tight, mask, tint){
+  const A = atlasOf(col), B = tint ? atlasOf(tint) : null; if (!A || tint && !B) return false;
+  let cx = x, i = -1, last = col;
+  for (const ch of str){ i++;
+    if (tight && ch === ' '){ cx += 2; continue; }
+    const k = G[ch] ? ch : '?', gl = G[k], w = gl[0].length;
+    if (tint) last = mask[i] ? tint : col;
+    if (!BLANK.has(k)){ g.drawImage(tint && mask[i] ? B : A, GX[k], 0, w, gl.length, cx, y, w, gl.length); GLYPHS.laid++; }
+    cx += w + 1; }
+  g.fillStyle = last; return true; }
 function letters(g, str, x, y, col, tight, nums){
-  g.fillStyle = col; let cx = x, i = -1; const mask = nums ? numMask(str) : null, tint = mask ? numTint(col) : null;
+  const mask = nums ? numMask(str) : null, tint = mask ? numTint(col) : null;
+  if (GLYPHS.on && typeof col === 'string' && typeof document !== 'undefined' && Number.isInteger(x) && Number.isInteger(y) && glyphable(g) && glyphs(g, str, x, y, col, tight, mask, tint)) return;
+  g.fillStyle = col; let cx = x, i = -1;
   for (const ch of str){ i++;
     if (tight && ch === ' '){ cx += 2; continue; }                   // tight: word gaps of 2 px instead of 4
     if (tint) g.fillStyle = mask[i] ? tint : col;                    // numbers stand out in body text (src/gfx/legible.js)
