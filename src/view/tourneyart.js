@@ -238,3 +238,99 @@ export function bracketArt(W, H, order, rounds, o = {}){ W = Math.round(W); H = 
       P.set(cx - 5, cy - 5, gold); P.set(cx + 5, cy - 5, gold); P.set(cx - 5, cy - 4, shade(gold, -.2)); P.set(cx + 5, cy - 4, shade(gold, -.2));
       for (let j = 0; j < 3; j++) P.set(cx, cy + j, shade(gold, -.1)); for (let k = -3; k <= 3; k++) P.set(cx + k, cy + 3, shade(gold, k < 0 ? .1 : -.25)); }
     return P.canvas(); }); }
+
+/* Highmoor's oval arena (iq-m5-404; the user, 12 Dec: "the oval arena should be large enough so we feel the depth. and
+   perhaps have crowds and stuff overlooking"), painted for THE GUILD TOURNEY's head in place of the tiltyard: seen from a
+   high seat at the near rail, the sand floor in the middle, the far side's stone tiers rising away in curved rows (each
+   higher row farther, its people smaller and hazier), balconies and a colonnade along the rim with the field's banners,
+   the royal box at the far middle, gate arches with towers at either end, and the near rail's crowd dark against the light.
+   Every edge broken and dithered, nothing ruled straight. Two frames of the crowd (arms down, arms up as a wave runs round)
+   so the live view can cheer. o = {seed, state: 'quiet'|'heralded'|'riding'|'day'|'won'|'lost'|'beast', ours, field, frame} */
+export function arenaArt(W, H, o = {}){ W = Math.max(60, Math.round(W)); H = Math.max(40, Math.round(H));
+  const ours = (o.ours || ['#1e2a5a', '#e8b04a']).map(rgb), field = (o.field || []).slice(0, 7).map(c => [rgb(c[0]), rgb(c[1] || c[0])]), st = o.state || 'quiet', fr = (o.frame | 0) & 1;
+  const key = ['oval', W, H, st, o.seed | 0, fr, ours.join(), field.join('|')].join(':');
+  return keep(key, () => paintArena(W, H, ours, field, st, o.seed | 0, fr).canvas()); }
+export function arenaPixels(W, H, o = {}){ return paintArena(W, H, (o.ours || ['#1e2a5a', '#e8b04a']).map(rgb), (o.field || []).map(c => [rgb(c[0]), rgb(c[1] || c[0])]), o.state || 'quiet', o.seed | 0, (o.frame | 0) & 1).d; }
+export const ARENA_ART = {tiers: 7, sky: .1, floor: [.4, .2], rim: [.66, .62], cy: .7};
+function paintArena(W, H, ours, field, st, seed, fr){ const P = painter(W, H), N = noise(hashSeed('arena', seed)), A = ARENA_ART, sky = SKY.day;
+  const cx = W/2, cy = H*A.cy, fx = W*A.floor[0], fy = H*A.floor[1], ox = W*A.rim[0], oy = H*A.rim[1], TI = A.tiers;
+  const crowdK = {quiet: .1, heralded: .5, riding: .65, day: 1, beast: 1, won: 1, lost: .9}[st] || .5;
+  /* s: where a pixel lies between the floor's edge (0) and the rim (1), on the ellipses between them (found by halving) */
+  const sAt = (x, y) => { const u = x + .5 - cx, v = y + .5 - cy; let lo = 0, hi = 1.6; for (let k = 0; k < 14; k++){ const m = (lo + hi)/2, rx = fx + (ox - fx)*m, ry = fy + (oy - fy)*m; if ((u/rx)**2 + (v/ry)**2 > 1) lo = m; else hi = m; } return (lo + hi)/2; };
+  const inFloor = (x, y) => ((x + .5 - cx)/fx)**2 + ((y + .5 - cy)/fy)**2;
+  const stone = [150, 138, 120], stoneD = [96, 86, 80], sand = [214, 186, 132];
+  // the sky behind the rim, and a far haze of moor
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const t = y/H; let c = mix(sky[0], sky[1], Math.min(1, t*2.2)); const cl = N.f2(x/24, y/6 + 2, 4) - .55; if (cl > 0) c = mix(c, [250, 246, 240], Math.min(.7, cl*3)); P.set(x, y, c); }
+  for (let x = 0; x < W; x++){ const top = H*.2 - N.f1(x/20, 4)*H*.1; for (let y = Math.floor(top) - 1; y < H*.5; y++){ const e = top - y; if (e > 0 && e < 1) P.dith(x, y, [112, 130, 132], 1 - e); else if (y >= top) P.set(x, y, mix([112, 130, 132], sky[1], .35)); } }
+  const seats = [];      /* the crowd's places: [x, y, scale, tier] */
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const q = inFloor(x, y); if (q <= 1) continue;
+    const s = sAt(x, y), wob = (N.f2(x/5, y/3, 2) - .5)*.05; if (s + wob > 1.02) continue;      /* the rim's edge, broken by noise */
+    const far = y < cy, depth = far ? s : s*.35;      /* the far side rises away; the near side's few rows are close */
+    if (s < .1){ /* the podium wall round the sand: dressed stone, darker low, with a wandering band of shadow */ const lit = (s - .05)*3 + (N.v2(x*.6, y*.9) - .5)*.12; P.set(x, y, shade(mix(stoneD, stone, .5), lit - (far ? 0 : .25))); continue; }
+    const ts = (s - .1)/.82, tier = Math.min(TI - 1, Math.floor(ts*TI)), f = ts*TI - tier;      /* within a tier: its riser below, its seat row above */
+    const haze = far ? Math.min(.5, depth*.45) : 0, base = f < .32 ? shade(stone, -.18 + f*.4) : shade(stone, .08 - (f - .32)*.2);
+    let c = mix(base, sky[1], haze); c = shade(c, (N.v2(x*.5, y*.8 + tier*9) - .5)*.1);
+    if (s > .92){ /* the colonnade and balconies along the rim: columns every few pixels, arches between, a lit cornice */ const k = Math.floor((Math.atan2(y - cy, (x - cx)*fy/fx) + 4)*W/9) % 5, arch = s > .935 && s < .975 && k > 0; c = arch ? shade(mix([46, 40, 46], sky[1], haze*.6), -.05) : shade(mix(stone, sky[1], haze), k === 0 ? .2 : .02); if (s > .975) c = shade(mix(stone, sky[1], haze), .28); }
+    P.set(x, y, c);
+    if (s <= .92 && f >= .32 && f < .7 && ((x*7 + y*13 + tier*5) % 2 === 0)) seats.push([x, y, far ? Math.max(.45, 1.3 - depth*1.05) : 1.6, tier, far]); }
+  // the royal box at the far middle: a canopy in the King's red and gold over the fourth tier
+  { const y0 = Math.round(cy - fy - (oy - fy)*.5), w = Math.round(W*.09), x0 = Math.round(cx - w/2);
+    for (let j = 0; j < 8; j++) for (let i = -1; i <= w; i++){ const e = j < 3 ? Math.abs(i - w/2) - (w/2 - 1 + j) : -1; if (e > 0) continue; P.set(x0 + i, y0 + j, j < 3 ? shade([176, 40, 52], ((i + j) % 3 === 0) ? .15 : -.05) : shade([88, 30, 40], -.1)); }
+    for (let i = -1; i <= w; i += 2) P.set(x0 + i, y0 + 3, [232, 196, 90]); P.set(x0 + (w >> 1), y0 - 1, [232, 196, 90]); P.set(x0 + (w >> 1), y0 - 2, [232, 196, 90]); }
+  // the crowd: heads and shoulders in their colours, smaller and hazier as the rows rise away; a wave of raised arms in frame 1
+  const r = rng(hashSeed('arenacrowd', seed));
+  for (const [x, y, sc, tier, far] of seats){ if (r() > crowdK*(far ? .9 : .7)) continue; const c0 = CROWD[(r()*CROWD.length) | 0], haze = far ? Math.min(.45, (1.3 - sc)*.4) : 0, c = mix(c0, sky[1], haze), skin = mix([[226, 184, 150], [176, 128, 96], [204, 156, 120]][(r()*3) | 0], sky[1], haze);
+    const up = fr && Math.sin(x*.09 - tier*.6) > .25, sz = sc >= 1.4 ? 2 : 1;
+    if (sz === 2){ P.set(x, y, c); P.set(x + 1, y, shade(c, -.15)); P.set(x, y - 1, skin); P.set(x + 1, y - 1, shade(skin, -.1)); P.set(x, y - 2, skin); if (up){ P.set(x - 1, y - 2, skin); P.set(x + 2, y - 3, skin); } }
+    else { P.set(x, y, c); if (sc > .7) P.set(x, y - 1, skin); else P.dith(x, y - 1, skin, .5); if (up) P.set(x + (x & 1 ? 1 : -1), y - (sc > .7 ? 2 : 1), skin); } }
+  // the field's banners along the rim, hanging from the colonnade, each folding in the wind; the guild's over the royal box when it wins
+  const fl = field.length ? field : [[rgb('#7a3a3a'), rgb('#d8c070')], [rgb('#2e5a3a'), rgb('#e0e0e0')], [rgb('#4a3a7a'), rgb('#c0a060')]];
+  const flag = (x, top, h, c1, c2, w) => { for (let j = 0; j < h; j++){ const wave = Math.round(Math.sin(j*.7 + x)*.7), tip = j > h - 3 ? j - (h - 3) : 0; for (let i = tip; i < w - tip; i++) P.set(x + i + wave*.5, top + j, shade(i < w/2 ? c1 : c2, ((i + wave) % 3 === 0) ? -.18 : .04)); } P.set(x + (w >> 1), top - 1, [232, 196, 90]); };
+  for (let i = 0; i < fl.length; i++){ const a = Math.PI*(1.12 + .76*(i + .5)/fl.length), x = Math.round(cx + Math.cos(a)*ox*.9) - 3, y = Math.round(cy + Math.sin(a)*oy*.9); P.line(x + 3, y - 4, x + 3, y, [86, 64, 46]); flag(x, y - 3, 9, fl[i][0], fl[i][1], 6); }
+  if (st === 'won') flag(Math.round(cx) - 4, Math.round(cy - fy - (oy - fy)*.5) - 13, 11, ours[0], ours[1], 8);
+  // the gates at either end of the sand: a dark arch in the podium wall under a squat tower, its stones uneven
+  for (const side of [-1, 1]){ const gx = Math.round(cx + side*fx), gy = Math.round(cy), w = Math.max(5, Math.round(W*.022)), h = Math.max(6, Math.round(H*.09));
+    for (let j = -h - 6; j < 2; j++) for (let i = -w - 2; i <= w + 2; i++){ const e = Math.abs(i) - (w + 2) + (N.v2(i*.9 + side*9, j*.9) - .5)*1.5; if (e > 0) continue; const x = gx + i, y = gy + j;
+      if (j > -h && Math.abs(i) < w - Math.max(0, (j + h - 3)*-.6) && j > -h + Math.abs(i)*.6 - 2) P.set(x, y, shade([30, 24, 26], (j + h)/h*.1)); else P.set(x, y, shade(stone, (i*side > 0 ? -.15 : .08) + (N.v2(x*.7, y*.7) - .5)*.12)); }
+    for (let i = -w - 2; i <= w + 2; i += 2) P.set(gx + i, gy - h - 7, shade(stone, .15)); }
+  // the sand: warm, raked in curves round the middle, scuffed and stained, a soft shadow under the far wall
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const q = inFloor(x, y); if (q > 1.02) continue; const edge = q - 1 + (N.f2(x/3, y/2, 2) - .5)*.06; if (edge > 0) continue;
+    let c = shade(sand, (N.f2(x/9, y/4, 3) - .5)*.18); const rake = Math.sin(Math.sqrt(q)*38 + N.v2(x*.2, y*.2)*2); if (rake > .7) c = shade(c, -.06);
+    if (y < cy){ const sh = 1 - Math.sqrt(q); if (sh < .12) c = shade(c, -(.12 - sh)*2.2); }
+    if (N.f2(x/6 + 40, y/3, 2) > .72) c = mix(c, [150, 110, 80], .35);
+    P.set(x, y, c); }
+  // the beast round: the beast hunched in the middle of the sand, its shadow long
+  if (st === 'beast'){ const bx = Math.round(cx), by = Math.round(cy + fy*.2), hide = [92, 104, 84];
+    for (let k = -12; k <= 12; k++) P.dith(bx + k, by + 1, [60, 46, 30], .6 - Math.abs(k)*.04);
+    for (let j = -3; j <= 3; j++) for (let k = -19; k <= 19; k++){ const q = (k/19)**2 + (j/3.2)**2; if (q < 1) P.dith(bx + k, by + 1 + j, [150, 118, 80], (1 - q)*.85); }      // its shadow, a soft pool on the sand
+    P.ell(bx - 5, by - 3, 3, 4, shade(hide, -.2), false); P.ell(bx + 5, by - 3, 3, 4, shade(hide, -.2), false);      // legs
+    P.ell(bx, by - 12, 10, 9, hide, true); P.ell(bx - 2, by - 15, 6, 4, shade(hide, .12), false);      // the hunched back, lit from the left
+    P.ell(bx + 9, by - 19, 4.5, 4, shade(hide, .06), false); P.set(bx + 7, by - 23, [220, 210, 180]); P.set(bx + 12, by - 23, [220, 210, 180]); P.set(bx + 7, by - 22, [200, 190, 160]);      // the head and its horns
+    P.set(bx + 8, by - 19, [250, 210, 90]); P.set(bx + 11, by - 19, [250, 210, 90]); for (let k = 0; k < 4; k++) P.set(bx + 8 + k, by - 17, [40, 30, 30]);
+    for (let j = 0; j < 10; j++){ P.set(bx - 11 - (j > 6 ? j - 6 : 0), by - 14 + j, shade(hide, -.15)); P.set(bx - 10 - (j > 6 ? j - 6 : 0), by - 14 + j, shade(hide, -.05)); P.set(bx + 12, by - 13 + j, shade(hide, -.2)); P.set(bx + 13, by - 13 + j, shade(hide, -.1)); }      // long arms to the knuckles
+    for (let k = 0; k < 9; k++) P.dith(bx - 6 + k*1.5, by - 9 + (k % 2), shade(hide, -.3), .6); }
+  // the near rail: a dark parapet across the foot, broken, and the backs of the near crowd's heads against the light
+  for (let x = 0; x < W; x++){ const top = H - 4 - N.f1(x/8 + 7, 3)*3 + Math.pow((x - cx)/(W/2), 2)*2; for (let y = Math.floor(top); y < H; y++){ const e = top - y; if (e > 0 && e < 1) P.dith(x, y, [54, 46, 50], 1 - e); else if (y >= top) P.set(x, y, shade([54, 46, 50], (N.v2(x*.6, y) - .5)*.15)); } }
+  const rr = rng(hashSeed('arenanear', seed)), nn = Math.round(W/9*Math.max(.2, crowdK));
+  for (let i = 0; i < nn; i++){ const x = Math.round((i + rr()*.8)*W/nn), y = H - 2 - ((rr()*2) | 0), c = mix(CROWD[(rr()*CROWD.length) | 0], [20, 16, 24], .55), up = fr && Math.sin(x*.09) > .25;
+    P.ell(x, y, 2.6, 2.2, c, false); P.ell(x, y - 3.5, 1.6, 1.6, [40, 30, 30], false); if (up){ P.line(x + 2, y - 3, x + 3, y - 7, [60, 44, 40]); } }
+  return P; }
+
+/* a fight on the sand, drawn live over the arena for THE GUILD TOURNEY (iq-m5-404): our four from the left gate, theirs from
+   the right, closing and clashing in turns; in the beast round, our four round the beast; the crowd's wave running. The
+   joust is drawn in the tiltyard as before (boutArt) */
+const FOOT = new Map();
+function footSprite(cols, i, pose, dir){ const key = cols.join() + ':' + i + pose + dir; let c = FOOT.get(key); if (c) return c;
+  const P = painter(14, 18); standing(P, 7, 16, cols.map(rgb), i, pose, dir); c = P.canvas(); FOOT.set(key, c); if (FOOT.size > 48) FOOT.delete(FOOT.keys().next().value); return c; }
+export function arenaLive(g, x, y, W, H, o = {}){ W = Math.max(60, Math.round(W)); H = Math.max(40, Math.round(H)); const t = o.t || 0, beast = o.kind === 'beast';
+  g.drawImage(arenaArt(W, H, {seed: o.seed, state: beast ? 'beast' : 'day', ours: o.ours, field: o.field, frame: Math.floor(t*2.5) & 1}), x, y);
+  const A = ARENA_ART, cx = W/2, cy = H*A.cy, fx = W*A.floor[0], fy = H*A.floor[1], ours = o.ours || ['#1e2a5a', '#e8b04a'], foe = o.foe || ['#7a3a3a', '#d8c070'];
+  const old = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false;
+  const put = (spr, px, py) => g.drawImage(spr, Math.round(x + px - 7), Math.round(y + py - 16));
+  const cyc = 4, p = (t % cyc)/cyc, close = Math.min(1, p*2.2), clash = p > .45, F = [];
+  for (let i = 0; i < 4; i++){ const row = (i - 1.5)*fy*.32, sw = Math.sin(t*9 + i)*(clash ? 1 : 0);
+    if (beast){ const a = Math.PI*(.7 + i*.2) + Math.sin(t*.8)*.15, rr = fx*(.42 - .14*close); F.push([footSprite(ours, i, clash && (i + Math.floor(t*3)) % 2 ? 'guard' : 'stand', Math.cos(a) > 0 ? -1 : 1), cx + Math.cos(a)*rr, cy + fy*.2 + Math.sin(a)*rr*.45]); }
+    else { F.push([footSprite(ours, i, clash ? 'guard' : 'stand', 1), cx - fx*(.8 - .66*close) + sw, cy + row]); F.push([footSprite(foe, i, clash ? 'guard' : 'stand', -1), cx + fx*(.8 - .66*close) - sw, cy + row + 1]); } }
+  F.sort((a, b) => a[2] - b[2]); for (const [s, px, py] of F) put(s, px, py);
+  if (clash && !beast) for (let i = 0; i < 6; i++){ const a = i + t*7, rr = 2 + (i % 3); g.fillStyle = i % 2 ? '#fff4d0' : '#e8d8a8'; g.fillRect(Math.round(x + cx + Math.cos(a)*rr), Math.round(y + cy - 8 + Math.sin(a)*rr*.6), 1, 1); }
+  g.imageSmoothingEnabled = old; }
