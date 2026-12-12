@@ -21,7 +21,7 @@ const EVENTS = (process.env.EVENTS || 'tourney,fire,rats').split(',');
       const t = q.town; q.zoom(1.8, 'town'); t.cam = t.L.square.slice();
       for (const [k, A] of t.stage.acts){ t.stage.end(A); t.stage.acts.delete(k); }
       await q.testHappen(ev, {luck: 1}); await new Promise(r => setTimeout(r, 2500));
-      const key = [...t.stage.acts.keys()].pop(), heroes = [...t.c.walkers.values()].filter(w => w.hero).map(w => w.id.slice(2));
+      const key = [...t.stage.acts.keys()].pop(), C = t.stage.c, heroes = [...C.walkers.values()].filter(w => w.hero).map(w => w.id.slice(2));
       const TJ = await import('./src/sim/townjoin.js'); const rec = TJ.joinHappen(G, {ev, at: 'town', place}, 'probe-' + ev + day, heroes.length ? new Set(heroes) : undefined);
       const ok = rec ? t.stage.join(key, rec) : false; t.stage.follow = true;
       return {key, heroes, rec, ok, line: rec && TJ.line(rec), regard: G.life.places && G.life.places[place] && G.life.places[place].regard}; }, [PLACE, ev]).catch(e => ({err: String(e)}));
