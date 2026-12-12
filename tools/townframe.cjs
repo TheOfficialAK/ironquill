@@ -106,8 +106,9 @@ const SLOW = +(process.env.SLOW || 4), SECS = +(process.env.SECS || 4), SETTLE =
       const A = document.createElement('canvas'); A.width = img.width; A.height = img.height; const ga = A.getContext('2d'); ga.drawImage(img, 0, 0);
       const B = document.createElement('canvas'); B.width = A.width; B.height = A.height; const gb = B.getContext('2d'); gb.fillStyle = '#07060a'; gb.fillRect(0, 0, B.width, B.height); P.compose(gb, dev, A.width/W);      // (composed straight at the shot's own sharpness: each layer scaled once, as the page does)
       const a = ga.getImageData(0, 0, A.width, A.height).data, b = gb.getImageData(0, 0, A.width, A.height).data, N = 8; let blocks = 0, off = 0, worst = 0;
-      for (let by = 0; by + N <= A.height; by += N) for (let bx = 0; bx + N <= A.width; bx += N){ let d = 0; for (let y = by; y < by + N; y++) for (let x = bx; x < bx + N; x++){ const i = (y*A.width + x)*4; d += Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]); }
-        d /= N*N*3; blocks++; if (d > worst) worst = d; if (d > 12) off++; }
+      for (let by = 1; by + N + 1 <= A.height; by += N) for (let bx = 1; bx + N + 1 <= A.width; bx += N){ let best = 1e9;      // (the page's block a pixel either way at most: a world pixel's edge rounded a screen pixel apart is the same picture)
+        for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++){ let d = 0; for (let y = by; y < by + N; y++) for (let x = bx; x < bx + N; x++){ const i = (y*A.width + x)*4, j = ((y + oy)*A.width + x + ox)*4; d += Math.abs(a[j] - b[i]) + Math.abs(a[j + 1] - b[i + 1]) + Math.abs(a[j + 2] - b[i + 2]); } if (d < best) best = d; }
+        const d = best/(N*N*3); blocks++; if (d > worst) worst = d; if (d > 12) off++; }
       return {shown: P.shown, w: A.width, h: A.height, blocks, off, worst: +worst.toFixed(1)}; }, png);
     await p.evaluate(() => { window.requestAnimationFrame = window.__TFRAF; const cb = window.__TFHELD; window.__TFHELD = null; if (cb) window.requestAnimationFrame(cb); });
     await p.evaluate(() => { globalThis.__IQ_THIN.force = 1; }); await p.waitForTimeout(1500); const thin = await p.evaluate(() => globalThis.__IQ_THIN.n);
