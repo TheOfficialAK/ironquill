@@ -110,9 +110,9 @@ set('fishslab', {aff: ['fishhall', 'docks', 'market'], life: {trade: 'fish'}}); 
 set('curio_cabinet', {aff: ['archive'], solo: true, light: Object.assign({}, LIGHT.candle, {z: 44})});      // its candle lights the shelves
 // the places' own scenes (iq-m5-043): the deep seam's pit props and headframe, the hunt lodge's game pole, the tiltyard's
 // barrier, stands and the heralds' board of champions
-M('furniture', 'pitprop gamepole tiltrail stand heraldboard'); M('furniture', 'tollchain weddingarch'); set('tollchain', {foot: [1, 4]}); set('weddingarch', {foot: [1, 2]}); /* (a road scene's toll chain and a wedding's arch, iq-m5-116) */ M('building', 'headframe minehead');      // (minehead: a mine's shaft head, the old f_minehead in 3D outdoors, iq-m5-085)
+M('furniture', 'pitprop gamepole tiltrail stand grandstand heraldboard'); M('furniture', 'tollchain weddingarch'); set('tollchain', {foot: [1, 4]}); set('weddingarch', {foot: [1, 2]}); /* (a road scene's toll chain and a wedding's arch, iq-m5-116) */ M('building', 'headframe minehead');      // (minehead: a mine's shaft head, the old f_minehead in 3D outdoors, iq-m5-085)
 set('pitprop', {aff: ['pithead', 'mine', 'gallery'], light: {k: 'lamp', z: 22, sched: 'always'}}); set('gamepole', {aff: ['lodge', 'camp']}); set('tiltrail', {aff: ['tiltyard']});
-set('stand', {aff: ['tiltyard', 'arena'], foot: [3, 2]}); set('heraldboard', {aff: ['tiltyard'], foot: [2, 1], solo: true}); set('headframe', {aff: ['pithead', 'mine'], foot: [3, 3], solo: true});
+set('stand', {aff: ['tiltyard', 'arena'], foot: [3, 2]}); set('grandstand', {aff: ['tiltyard'], foot: [5, 3], solo: true});      /* (the tourney's lists, iq-m5-404) */ set('heraldboard', {aff: ['tiltyard'], foot: [2, 1], solo: true}); set('headframe', {aff: ['pithead', 'mine'], foot: [3, 3], solo: true});
 // the second batch (iq-m5-047): a ship's hull on the stocks (or afloat once launched), a rowing boat drawn up on the shore
 // (the regatta's and the lifeboat), a charcoal clamp smoking by the burners' bothy, a barrow on the downs behind the mill
 M('vehicle', 'hull skiff'); M('set', 'clamp'); M('nature', 'barrowmound');
@@ -238,7 +238,7 @@ M('street', 'trestle tradebooth'); for (const id of ['trestle', 'tradebooth']) s
 set('hitchrail', {turn: 8});
 // the 1x1 things that were drawn turned from variant 4 (their footprint does not change, but their facing does)
 for (const id of ['handcart', 'woodstack', 'hedge', 'hedgetall', 'wall_lo', 'fence', 'paling', 'bench', 'settle', 'counter', 'noticeboard', 'barrow', 'innsign', 'stonebench', 'ringrope', 'weaponrack', 'target']) set(id, {turn: 4});
-for (const id of ['tiltrail', 'gamepole', 'stand', 'heraldboard', 'pitprop', 'bellframe', 'hiderack', 'tollchain', 'weddingarch']) set(id, {turn: 4});
+for (const id of ['tiltrail', 'gamepole', 'stand', 'grandstand', 'heraldboard', 'pitprop', 'bellframe', 'hiderack', 'tollchain', 'weddingarch']) set(id, {turn: 4});
 // walked under or through; low enough to be drawn into the ground; trees and their crowns
 set('lychgate', {b: 'walk', aff: ['churchyard']});
 M('building', 'wardgate'); set('wardgate', {b: 'walk', foot: [3, 4], aff: ['hall']});      // the Garrison Ward's gate, walked through (view/hallmap.js wardGateTick, iq-m5-378)

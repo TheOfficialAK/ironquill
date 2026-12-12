@@ -58,6 +58,18 @@ export async function streets(ids){ const CM = await imp('src/view/citymap.js'),
   if (n < ids.length*.8) err(`Only ${n} of ${ids.length} places lay their main streets out wandering.`);
   if (!out.length) out.push(F('info', 'wandering streets', `${n} of ${ids.length} towns with wandering main streets, their whole width every row, no service lost and their homes kept.`, 'src/view/citymap.js'));
   return out; }
+/* the tourney's grandstands (iq-m5-404): four tiers of benches inside their 5 by 3 cells in every look, standing on the
+   ground, the town sat along them (a dozen or more heads), and the far stand turned a quarter (3 by 5) so it shows its
+   front to the eye, as view/townstage.js lists() places it */
+export async function grandstand(){ const PA = await imp('src/view/propart.js'), CAT = await imp('src/world/catalogue.js'), out = [], err = t => out.push(F('error', 'grandstands', t, 'src/view/propart.js grandstand'));
+  for (const v of [0, 1, 2, 3]){ const md = PA.buildModel('grandstand', v); let heads = 0;
+    for (const s of md.solids){ const b = s.bb; if (b[0] < -.03 || b[1] < -.03 || b[3] > md.w + .03 || b[4] > md.h + .03) { err(`Look ${v}: a part out past its ${md.w} by ${md.h} cells.`); break; } if (b[2] < -.5){ err(`Look ${v}: a part under the ground.`); break; } if (s.m === 'skin') heads++; }
+    if (heads < 12) err(`Look ${v}: only ${heads} townsfolk sat in the stand.`);
+    const T = PA.buildModel('grandstand', CAT.faced(v, 1)); if (T.w !== 3 || T.h !== 5) err(`Look ${v} turned a quarter: ${T.w} by ${T.h}, not 3 by 5.`); }
+  const ST = (await import('node:fs')).readFileSync(new URL('../../src/view/townstage.js', import.meta.url), 'utf8');
+  if (!/placeProp\(S, A, 'grandstand', lk,/.test(ST) || !/placeProp\(S, A, 'grandstand', faced\(lk \+ 1, 1\)/.test(ST)) err('The tourney no longer sets its two grandstands facing the lists.');
+  if (!out.length) out.push(F('info', 'grandstands', 'The tourney\'s grandstands: four tiers inside their cells in every look, the town sat along them, both facing the lists.', 'src/view/propart.js'));
+  return out; }
 /* a Company staying in a town (sim/company.js companyPlace: trip phase home) */
 const hero = (name, cls, lv, k, perks) => ({name, cls, lv, perks: Array.from({length: perks}, (_, i) => 'p' + i), gear: {main: {power: k*720*Math.pow(1.025, lv - 90)}, body: {power: k*720*Math.pow(1.025, lv - 90)}}});
 const guild = heroes => ({clock: 1000, life: {}, realm: {trip: {phase: 'home', place: 'saltmere', party: heroes.map(h => h.name)}, feed: []}, heroes: Object.fromEntries(heroes.map(h => [h.name, h]))});
@@ -93,4 +105,4 @@ export async function join(J){ const TJ = J || await imp('src/sim/townjoin.js'),
 export async function canary(){ const TJ = await imp('src/sim/townjoin.js'); let n = 0;
   const FLIP = Object.assign({}, TJ, {joinHappen: (g, q, key, av) => { const r = TJ.joinHappen(g, q, key, av); if (r && r.ev === 'tourney'){ n++; r.won = n % 2 === 0; r.score = r.won ? [3, 1] : [1, 3]; } return r; }});
   return (await join(FLIP)).some(f => f.sev === 'error'); }
-if (import.meta.url === `file://${process.argv[1]}`){ const all = [...await trades(), ...await join(), ...await streets()]; for (const f of all) console.log(f.sev, f.area, f.text); console.log('canary caught:', await canary()); }
+if (import.meta.url === `file://${process.argv[1]}`){ const all = [...await trades(), ...await join(), ...await streets(), ...await grandstand()]; for (const f of all) console.log(f.sev, f.area, f.text); console.log('canary caught:', await canary()); }

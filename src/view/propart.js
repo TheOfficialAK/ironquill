@@ -1848,6 +1848,29 @@ export const MODELS = {
     awning(0, .05, 3, 1.95, 47, 37, m1, m2, s);
     for (const x of [.06, 2.94]) s.push(rod([x, .07, 46], [x, .07, 56], .5, 'oak', {noLine: true}), obox([x + .12, .07, 54], [1, 0, 0], [0, 1, 0], [0, 0, 1], .12*K, .3, 2, m1));
     return {w: 3, h: 2, solids: s}; },
+  /* a tourney's grandstand (iq-m5-404; the user, 12 Dec: "in-town events should be worth watching"): four tiers of benches
+     stepping up from a railed front, a plank back wall, cloth screens at the ends in the house's colours, a canopied box
+     for the gentry in the middle of the top tiers, pennants at the back corners, the house's shields hung on the front
+     rail, and townsfolk sat along the benches (a seat in three or so left empty, by its place, the same every time). Its
+     front is +y; the lists' far stand is the same turned about (faced(v, 2)) */
+  grandstand: (v) => { const s = [], [m1, m2] = [['red', 'cream'], ['blue', 'cream'], ['green', 'gold'], ['purple', 'gold']][v % 4], W = 5;
+    const CLOTH = ['cred', 'cgreen', 'cblue', 'navy', 'teal', 'olive', 'russet', 'crimson', 'saffron', 'cpurple', 'cochre', 'ccream'];
+    const T = [[1.75, 2.35, 7], [1.15, 1.75, 13], [.55, 1.15, 19], [.05, .55, 25]];      // (a tier's front and back, and its seat's height)
+    for (const [y0, y1, z] of T){ s.push(box(.06, y0, 0, W - .06, y1, z - 2.4, 'oak'), box(0, y0 + .04, z - 2.4, W, y1, z, 'wood'), box(.02, y0, z - 2.4, W - .02, y0 + .05, z - .6, 'oak', {noLine: true})); }
+    s.push(box(0, 0, 0, W, .07, 38, 'oak'), box(0, 0, 38, W, .09, 40, 'wood'));      // the back wall and its capping
+    for (const x of [0, W - .07]) s.push(box(x, .07, 0, x + .07, 2.35, 7, 'oak'), box(x, .07, 7, x + .07, 1.75, 13, 'oak'), box(x, .07, 13, x + .07, 1.15, 19, 'oak'), box(x, .07, 19, x + .07, .55, 25, 'oak'),
+      box(x - .005, .1, 25, x + .075, .5, 34, m1, {noLine: true}), box(x - .005, .5, 19, x + .075, 1.1, 28, m2, {noLine: true}), box(x - .005, 1.1, 13, x + .075, 1.7, 22, m1, {noLine: true}));      // the ends: stepped boards, cloth screens above them
+    for (const x of [.1, 1.3, 2.5, 3.7, 4.9]) s.push(box(x - .05, 2.78, 0, x + .05, 2.88, 12, 'oak'));      // the front rail on its posts
+    s.push(box(0, 2.79, 10, W, 2.87, 12, 'wood'), box(0, 2.8, 4, W, 2.86, 5, 'oak', {noLine: true}));
+    for (const x of [.7, 1.9, 3.1, 4.3]){ const a = (x*10 | 0) % 2 ? m1 : m2; s.push(box(x - .17, 2.88, 3, x + .17, 2.92, 10.5, a), box(x - .05, 2.92, 3.4, x + .05, 2.93, 10.1, a === m1 ? m2 : m1, {noLine: true}), box(x - .17, 2.88, 10.5, x + .17, 2.92, 11, 'gold', {noLine: true})); }
+    for (const x of [1.75, 3.25]) s.push(box(x - .05, .08, 25, x + .05, .16, 54, 'oak'), box(x - .05, 1.12, 19, x + .05, 1.2, 46, 'oak'));      // the gentry's box: four posts, a striped canopy
+    awning(1.7, .08, 3.3, 1.22, 55, 46, m1, m2, s);
+    for (const x of [.05, W - .05]) s.push(rod([x, .04, 40], [x, .04, 60], .5, 'oak', {noLine: true}), obox([x + (x < 1 ? .14 : -.14), .04, 57], [1, 0, 0], [0, 1, 0], [0, 0, 1], .14*K, .3, 2.4, m1));
+    let n = 0; T.forEach(([y0, y1, z], t) => { const yc = (y0 + y1)/2 + .06; for (let k = 0; k < 8; k++){ const x = .42 + k*.59 + (t % 2)*.12; if (x > W - .3 || (t === 3 || t === 2) && x > 1.6 && x < 3.4 && k % 3 === 1) continue;
+        const h = hashSeed('gs', v & 3, t, k); if (h % 7 < 2) continue; const c = CLOTH[(h >>> 3) % CLOTH.length]; n++;      // (a seat or so in three left empty)
+        s.push(ell(x, yc + .06, z + 1.6, .13, .09, 1.6, c, {noLine: true}), ell(x, yc, z + 6.2, .12, .08, 4.6, c), ell(x, yc - .01, z + 12.6, .075, .075, 2.9, 'skin'));      // lap, body, head
+        if (h % 5 === 0) s.push(ell(x, yc - .02, z + 14.6, .085, .085, 1.4, ['straw', 'black', 'cred', 'navy'][(h >>> 7) % 4], {noLine: true})); } });      // (a hat here and there)
+    return {w: W, h: 3, solids: s}; },
   heraldboard: (v, sd) => { const s = [box(.08, .44, 0, .2, .56, 50, 'oak'), box(1.8, .44, 0, 1.92, .56, 50, 'oak'), box(.12, .5, 12, 1.88, .58, 48, 'oak'), box(.14, .58, 13, 1.86, .6, 47, 'blue', {noLine: true}), gable(-.02, .3, 2.02, .8, 49, 58, 'x', 'slate')];
     for (let k = 0; k < 16; k++){ const col = k >> 3, row = k & 7, x0 = col ? 1.05 : .22, z = 43 - row*3.6; s.push(box(x0, .6, z - 2.6, x0 + .72, .61, z, k < 3 ? 'gold' : 'cream', {noLine: true})); }
     s.push(box(.9, .56, 58, 1.1, .6, 62, 'gold'), cone(1, .58, .12, .02, 62, 66, 'gold'));
