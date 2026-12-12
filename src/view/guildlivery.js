@@ -82,9 +82,20 @@ function favour(P, A, B, view){ const back = view === 'back', x0 = back ? 3 : -3
 /* drawn after the figure (view/world.js, beside the captain's sash): e.liv = {cols, kind: 'tabard' | 'favour' | 'child'} */
 export function liveryOver(g, e, RG, fc, sc){
   const W = e && e.liv; if (!LIV.on || !W || !RG || RG.rot || e.downed || e.asleep || e.hidden) return; const cols = W.cols || ['#1e2a5a', '#e8b04a'], A = ramp(cols[0]), B = ramp(cols[1]);
-  const view = RG.view === 'back' ? 'back' : 'front', P = painter(g, Math.round(RG.x + (RG.body ? RG.body[0] : 0)), Math.round(RG.y + (RG.body ? RG.body[1] : 0)), fc, sc || 1), child = W.kind === 'child';
-  if (W.kind === 'tabard' || child) tabard(P, A, B, view, child); else favour(P, A, B, view, false);
+  const view = RG.view === 'back' ? 'back' : 'front', x0 = Math.round(RG.x + (RG.body ? RG.body[0] : 0)), y0 = Math.round(RG.y + (RG.body ? RG.body[1] : 0)), s = sc || 1, child = W.kind === 'child';
+  const paint = P => { if (W.kind === 'tabard' || child) tabard(P, A, B, view, child); else favour(P, A, B, view, false); };
+  const K = LIV_STAMP.on ? liveryStamp(cols[0] + cols[1] + W.kind + view + (fc > 0 ? 1 : 0) + s, s, fc, paint) : null;
+  if (K) g.drawImage(K.c, x0 - K.ox, y0 - K.oy); else paint(painter(g, x0, y0, fc, s));
   LIV_LOG[child ? 'child' : W.kind === 'tabard' ? 'tabard' : 'favour']++; }
+/* a livery painted once by its colours, kind, side, facing and scale and stamped (iq-m5-405: some 80 one-pixel squares a
+   wearer a frame, hundreds a frame in the Quarter): every square sits a whole number of pixels off the figure's rounded
+   point, so the stamp lays the very same pixels */
+export const LIV_STAMP = {on: true};
+const LIVC = new Map();
+function liveryStamp(key, s, fc, paint){ let K = LIVC.get(key); if (K) return K; if (typeof document === 'undefined') return null;
+  const ox = Math.ceil(10*Math.abs(s)) + 2, oy = Math.ceil(22*Math.abs(s)) + 2, c = document.createElement('canvas'); c.width = ox*2; c.height = oy + Math.ceil(4*Math.abs(s)) + 2;
+  const q = c.getContext('2d'); q.imageSmoothingEnabled = false; paint(painter(q, ox, oy, fc, s)); K = {c, ox, oy};
+  if (LIVC.size > 64) LIVC.delete(LIVC.keys().next().value); LIVC.set(key, K); return K; }
 
 /* ---------------------------------------------------------------- the Guild Quarter */
 const TAB_ROLES = new Set(['s_ward1', 's_ward2', 's_patrol1', 's_patrol2', 's_patrol3', FAMILY.door.id, FAMILY.ward.id]);

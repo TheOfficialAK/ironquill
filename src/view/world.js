@@ -937,10 +937,15 @@ export class WorldView {
       const deadline = performance.now() + (cache.seen ? GROUND.budget : GROUND.first); cache.seen = true; if (!cache.id) cache.id = (homeB ? 'h' : 'r') + (WorldView.nid = (WorldView.nid || 0) + 1) + ':';
       // a city's things on the ground: every outdoor thing's shadow, and the low ones themselves (fences, hedges, low
       // walls, graves, flower beds with no street behind them; view/citymap.js), which no one passes behind
-      const lowThings = (q, Sx, c0, r0) => { if (!homeB || !d.low) return;
+      const lowThings = (q, Sx, c0, r0) => { if (homeB ? !d.low : !(run.raid && d.raidLow)) return; if (!homeB) return raidLow(q, Sx, c0, r0);
         const L2 = d.low.filter(o => o.x >= c0 && o.x < c0 + CH && o.y >= r0 && o.y < r0 + CH && ex(o.y*d.W + o.x)).sort((p1, p2) => p1.x + p1.y - p2.x - p2.y), arts = L2.map(o => art(o.type, o.v, null, d.cinder ? 'cinder' : SEASON.now || null));      /* (in the month's season: a hedge bare or snowed on, a low wall's coping under snow, iq-m5-336k) */
         L2.forEach((o, i) => { const B = arts[i], [sx, sy] = Sx(o.x, o.y); if (B.sh && (o.low || bakedShade(o, B))) q.drawImage(B.sh.cv, sx + B.sh.ox, sy + B.sh.oy); });
         L2.forEach((o, i) => { if (!o.low) return; const B = arts[i], [sx, sy] = Sx(o.x, o.y); q.drawImage(B.cv, sx + B.ox, sy + B.oy); }); };
+      /* a raid on our own hall (iq-m5-405): the Quarter's standing pieces never move, so their short shadows are baked into
+         its ground as the hall bakes them, not drawn each frame (some 330 calls a frame in a raid); the same pictures in the
+         same order as the loop below draws them, which skips each one baked (view/hallmap.js raidDressing: baked) */
+      const raidLow = (q, Sx, c0, r0) => { for (const o of d.raidLow){ if (o.x < c0 || o.x >= c0 + CH || o.y < r0 || o.y >= r0 + CH || !ex(Math.floor(o.y)*d.W + Math.floor(o.x))) continue; const B = o.B, sh = B && B.obj && B.sh;
+          if (!sh || !bakedShade(o, B)) continue; const [sx, sy] = Sx(o.x, o.y); q.drawImage(sh.cv, Math.round(sx + sh.ox), Math.round(sy + sh.oy)); } };
       /* outdoors, the walls' own shadows along the sun and a contact shadow at their foot, baked with the ground: a low
          wall's short one, a standing wall's long one (the old seat's standing corner: d.stand from view/hallmap.js) */
       const wallShade = (q, Sx, c0, r0, cw, chh) => { if (!homeB || !SHADE.on) return; const tW = performance.now(), WS = globalThis.__IQ_WALLSHADE; try { wallShade0(q, Sx, c0, r0, cw, chh); } finally { if (WS){ const ms = performance.now() - tW; WS.n++; WS.ms += ms; WS.max = Math.max(WS.max, ms); } } };      /* tools: its time (set globalThis.__IQ_WALLSHADE = {n: 0, ms: 0, max: 0}) */

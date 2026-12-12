@@ -224,6 +224,14 @@ import { storyLines, trophyByKey, trophyKey } from './trophyread.js';      // a 
 import { liveDraw } from './framepace.js';      // waiting monsters seen only as far as the party sees (iq-m5-281)
 import { callingParts, callingLine, PATH_COL, formLine } from './calling.js';      // the calling and its path, the same everywhere (iq-m5-315)
 import { heardRoads, roadTaleLines } from '../sim/roadtales.js';      // tales of the roads (iq-m5-265)      // rumours that are sometimes wrong (iq-m5-188)
+import { STILL, stillBegin, stillEnd, stillPlain, stillDirect } from './stillframe.js';      // a settled page kept as a picture (iq-m5-405)
+/* A SETTLED PAGE KEPT AS A PICTURE (iq-m5-405, the user, 12 Dec: "frame rate ensure the learning are used for all instances
+   and battles"): a hero's page, the Company, the guild's books drew some 600 calls a frame, letter by letter, though nothing
+   on them moved. Once a page has slid up and its tab has settled, its drawing goes to the Quarter's still-frame recorder
+   (view/stillframe.js): painted once into a kept picture, and again only where something on it changed (a cooldown's
+   seconds, a bar, a tile pressed), the rest copied in one go; pixel for pixel the same as drawing it whole. A page that
+   paints in another way than over (a glow added, a hole cut) is laid as before that frame. View only */
+export const SHEET_STILL = {on: true, n: {frames: 0, direct: 0, full: 0, part: 0, ops: 0, replayed: 0, dirty: 0, snaps: 0, bad: 0, rest: 0}};
 
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', RED = '#e0605a', GREEN = '#8fd46a', AMBER_W = '#ffb070';
 /* sheets: the bar under them, the height they are measured in, and the ones that always fill the screen (they get the
@@ -517,6 +525,7 @@ export class Hud {
 
   draw(g, run, W, H, top, speed, cloud){
     const A = this.anim; this.cloudRef = cloud;
+    if (!this._modal && this._pst){ if (this._pst.cv){ this._pst.cv.width = 0; this._pst.cv.height = 0; } this._pst = null; }      // (no page open: its kept picture let go, SHEET_STILL)
     this.holdTick();      // a button held down to confirm (iq-m5-280: DISMISS)
     this.deciding = false;      // set by any decision card drawn this frame: time stands still until the player answers (main.js; the user, 30 Oct)
     if (this.mode !== this.lastMode){ if (this.lastMode) A.mode = 0; this.lastMode = this.mode; }
@@ -1814,11 +1823,19 @@ export class Hud {
     // the dim behind a sheet (the user, 31 Oct: the hall brightened and dimmed between sheets): drawn once, steady while
     // any sheet is open; it eases in only when the first sheet opens over the map, never with a sheet's slide or a tab
     g.fillStyle = `rgba(7,6,10,${(.74*(A.dimHeld ? 1 : p)).toFixed(3)})`; g.fillRect(0, 0, W, H); this._dimDone = true;
-    if (p >= 1 && q >= 1){ try { return this.drawModalBody(g, run, W, H, y0, navY); } finally { this._dimDone = false; } }
+    if (p >= 1 && q >= 1){ const R = this.pageStill(g, W, H); try { return this.drawModalBody(R || g, run, W, H, y0, navY); } finally { this._dimDone = false; if (R) this.pageStill(g, W, H, R); } }
     g.save(); g.globalAlpha = Math.min(p, .55 + .45*q); g.translate(0, Math.round((1 - p)*16));
     try { this.drawModalBody(g, run, W, H, y0, navY); } finally { this._dimDone = false; } g.restore();
     const dy = Math.round((1 - p)*16); if (dy) for (const h of this.hits) h.y += dy;       // taps land where the sheet is drawn
   }
+  /* the settled page's recorder (SHEET_STILL), or null to draw as before; given R, the frame's page laid on the screen.
+     The still frame's counters are the page's own meanwhile (the Quarter's tools count the Quarter's) */
+  pageStill(g, W, H, R){ const n0 = STILL.n; STILL.n = SHEET_STILL.n;
+    try { const K = this._pst || (this._pst = {});
+      if (R){ if (stillPlain(R)) stillEnd(K, R, g); else stillDirect(K, R, g); return null; }
+      if (!SHEET_STILL.on || !STILL.on || STILL.rec || this._measuring || !g || !g.canvas || !this._modal) return null;
+      return stillBegin(K, g, [W, H, this._modal, g.canvas.width, g.canvas.height], true); }
+    finally { STILL.n = n0; } }
   /* a sheet sits at the bottom of the screen, only as tall as what it holds (it is drawn once out of sight to measure
      it), with a bar under it to go back; one that holds more than the screen fills it and pages as before */
   drawModalBody(g, run, W, H, y0, navY){
