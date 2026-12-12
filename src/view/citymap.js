@@ -32,6 +32,10 @@ import { PLACES, SERVICES, placeById, HIDDEN_PLACES, NORTH_PLACES } from '../sim
 import { population, lifeNow } from '../sim/life.js';
 import { speak, actSay, freshPick } from '../sim/voices.js';
 import { seasonTag, makeSpec, painted, isPainted, shadeOf, tallOf, paintStep, standIn, spreads, RANGE_SPREAD } from './buildart.js';
+/* a house on the screen itself still a plain box while its painting goes on a slice a frame (the user's iPhone in Highmoor, 12 Dec:
+   "many houses drawn as flat beige boxes"): its slices go on to STAND_RUSH.ms into the frame, not 9, so it is up in about
+   half the time; those off the screen keep to 9 (iq-m5-404) */
+export const STAND_RUSH = globalThis.__IQ_STANDRUSH = {on: true, ms: 15};
 import { art, artSteps, artReady, cartArt, cartReady, cartSteps } from './propart.js';
 import { META } from '../gfx/atlas-meta.js';
 import { happenNow } from '../sim/happen.js';
@@ -3375,7 +3379,7 @@ export class CityMap {
     for (const b of near){ const {key, cond, spec} = this.lookOf(b, g, burnt, season, nowH); let B = null, S = null, sk = 1;
       if (!isPainted(key) && spreads(spec)){ const on = this.inWinRect(b.x, b.y, b.w, b.h, -3);      /* (R10b: a building in ranges painted a slice at a time within the frame's budget, the old box art standing in meanwhile) */
         if (!on && performance.now() - t0 > budget){ this.skipped = true; continue; }
-        if (!paintStep(key, spec, t0 + Math.min(budget, 9))){ this.skipped = true; if (!on && !isPainted(key + ':stand') && performance.now() - t0 > budget) continue; B = standIn(key, spec); b._stood = true; b._ezT = null; b.painted = true; b._B = B; b._key = key + ':stand'; } }
+        if (!paintStep(key, spec, t0 + (on && STAND_RUSH.on ? STAND_RUSH.ms : Math.min(budget, 9)))){ this.skipped = true; if (!on && !isPainted(key + ':stand') && performance.now() - t0 > budget) continue; B = standIn(key, spec); b._stood = true; b._ezT = null; b.painted = true; b._B = B; b._key = key + ':stand'; } }
       if (!B){ if (!isPainted(key) && performance.now() - t0 > budget && !this.inWinRect(b.x, b.y, b.w, b.h, -3)){ this.skipped = true; continue; }      // (one on the screen itself is painted now whatever it costs: never a black hole where a house will be, iq-m5-083)
         B = painted(key, spec); b.painted = true; b._B = B; b._key = key;
         if (b._stood){ if (b._ezT == null) b._ezT = now; sk = Math.min(1, (now - b._ezT)/(RANGE_SPREAD.ease*1000)); if (sk < 1 && isPainted(key + ':stand')) S = standIn(key, spec); else b._stood = false; } }      /* (eased in over its stand-in) */
