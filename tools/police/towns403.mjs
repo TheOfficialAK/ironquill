@@ -35,6 +35,24 @@ export async function trades(o = {}){ await imp('src/view/citymap.js'); const BA
     for (let j = i + 1; j < ks.length; j++) if (sigs[ks[i]] === sigs[ks[j]] && RA.TR_ALIAS?.[ks[j]] !== ks[i]) err(`The ${ks[i]} and the ${ks[j]} are built alike (the same parts in the same materials).`); }
   if (!out.length) out.push(F('info', 'trades of their own', `${n} shop builds (${TRADES.length} trades, ${SIZES.length} footprints, both door sides): each inside its footprint, its door to its own street, no two trades alike.`, 'src/view/rangeart.js'));
   return out; }
+/* the main streets wander (the user, 11 Dec: "there should never be any environmental asset that is straight cut"):
+   Greywater and the small towns lay their main streets out wandering, each keeps its whole width every row from the square
+   to its gate, runs straight through its gate, and no town loses a service or more than a tenth of its homes for it */
+export async function streets(ids = ['town', 'millbrook', 'thornby', 'ashby', 'kellbridge']){ const CM = await imp('src/view/citymap.js'), out = [], err = (t, w) => out.push(F('error', 'wandering streets', t, w || 'src/view/citymap.js STREET_BEND'));
+  const was = CM.STREET_BEND.on; let n = 0;
+  try { for (const id of ids){ CM.STREET_BEND.on = true; const A = CM.buildCity(id); CM.STREET_BEND.on = false; const B = CM.buildCity(id);
+    const sv = L => new Set(L.bld.map(b => b.svc).filter(Boolean)), hc = L => L.bld.reduce((a, b) => a + (b.svc === 'home' ? b.w*b.h : 0), 0);
+    for (const s of sv(B)) if (!sv(A).has(s)) err(`${id}: the ${s} is lost when its streets wander.`);
+    if (hc(A) < hc(B)*.9) err(`${id}: ${Math.round(100 - 100*hc(A)/hc(B))}% of its homes lost when its streets wander.`);
+    if (!A.bent) continue; n++;
+    const {W} = A.d, MW = (CM.STREETW[A.kind] || CM.STREETW.town)[0], gx = Math.floor(A.gate[0]), sqB = Math.ceil(A.market.y + A.market.h), gy = Math.floor(A.gate[1]);
+    let moved = 0; for (let y = sqB + 1; y < gy; y++){ let best = 0, run = 0, c0 = -1, cBest = -1; for (let x = gx - MW - 6; x <= gx + MW + 6; x++){ if (A.street[y*W + x] >= 3){ if (!run) c0 = x; run++; if (run > best){ best = run; cBest = c0; } } else run = 0; }
+      if (best < MW){ err(`${id}: its south main street is ${best} cells wide at row ${y}, not its ${MW}.`); break; } if (Math.abs(cBest - (gx - MW/2)) > .5) moved++; }
+    if (!moved) err(`${id}: its streets are meant to wander but its south main street runs dead straight.`); } }
+  finally { CM.STREET_BEND.on = was; }
+  if (!n) err('No town laid its main streets out wandering.');
+  if (!out.length) out.push(F('info', 'wandering streets', `${n} of ${ids.length} towns with wandering main streets, their whole width every row, no service lost and their homes kept.`, 'src/view/citymap.js'));
+  return out; }
 /* a Company staying in a town (sim/company.js companyPlace: trip phase home) */
 const hero = (name, cls, lv, k, perks) => ({name, cls, lv, perks: Array.from({length: perks}, (_, i) => 'p' + i), gear: {main: {power: k*720*Math.pow(1.025, lv - 90)}, body: {power: k*720*Math.pow(1.025, lv - 90)}}});
 const guild = heroes => ({clock: 1000, life: {}, realm: {trip: {phase: 'home', place: 'saltmere', party: heroes.map(h => h.name)}, feed: []}, heroes: Object.fromEntries(heroes.map(h => [h.name, h]))});
@@ -70,4 +88,4 @@ export async function join(J){ const TJ = J || await imp('src/sim/townjoin.js'),
 export async function canary(){ const TJ = await imp('src/sim/townjoin.js'); let n = 0;
   const FLIP = Object.assign({}, TJ, {joinHappen: (g, q, key, av) => { const r = TJ.joinHappen(g, q, key, av); if (r && r.ev === 'tourney'){ n++; r.won = n % 2 === 0; r.score = r.won ? [3, 1] : [1, 3]; } return r; }});
   return (await join(FLIP)).some(f => f.sev === 'error'); }
-if (import.meta.url === `file://${process.argv[1]}`){ const all = [...await trades(), ...await join()]; for (const f of all) console.log(f.sev, f.area, f.text); console.log('canary caught:', await canary()); }
+if (import.meta.url === `file://${process.argv[1]}`){ const all = [...await trades(), ...await join(), ...await streets()]; for (const f of all) console.log(f.sev, f.area, f.text); console.log('canary caught:', await canary()); }
