@@ -183,6 +183,10 @@ function rivalsDay(g, r){
     let stale = day - (q.lastWin ?? q.founded ?? 0) > 12 && r() < .12;          // a guild that keeps failing loses heart
     // a guild of standing weathers a bad patch (iq-m5-334h): it loses some renown and a few hands, and carries on
     if (stale && (q.great || q.heroes.length >= RIVAL_FORM.sturdy)){ stale = false; q.lastWin = day - 6; q.renown = Math.round(q.renown*(1 - RIVAL_FORM.bad)); for (let k = 0; k < 2 && q.heroes.length > RIVAL_FORM.sturdy; k++) q.heroes.pop(); q.form = Math.min(q.form, 0); if (r() < .3) feed(g, `${q.name} has a bad season: a run of failures, and a few of its hands gone.`, q, true); }
+    // a guild that cannot pay its hands lets them go rather than folding (iq-m5-405): all but its core, the best of them, walk
+    // out, their unpaid wages going with them, and it carries on as a band of veterans; the same for every guild, the great
+    // ones too (three of seven guilds of rank B and above had folded inside a fortnight on a few lost first trips)
+    if (q.gold < -wage*6 && q.heroes.length > MEMBERS.core){ q.heroes.sort((a, b) => b.lv - a.lv).splice(MEMBERS.core); q.gold = 0; rivalDeed(g, q, `Let all but its core go, unable to pay them.`); feed(g, `${q.name} cannot pay its hands: all but its veterans walk out.`, q, true); }
     if (q.weak >= 3 || q.gold < -wage*6 || stale){ q.alive = false; R.rivals.gone++; rivalDeed(g, q, `Disbanded on ${dateWord(day)}.`); feed(g, `${q.name} has disbanded${q.weak >= 3 ? ', too few left to carry on' : stale ? ' after a long run of failures' : ', its coffers empty'}.`, q, true); continue; }
   }
   // a weak guild may fold into a stronger friend
