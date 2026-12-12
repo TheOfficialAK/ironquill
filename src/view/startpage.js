@@ -21,7 +21,7 @@ import { cloth } from './bannerart.js';
 import { TWO, askWords, summaryShort } from '../sim/twosaves.js';
 import { versionPlate, versionWords } from './update.js';      // the version as a button (iq-m5-241)      // two saves, rolling: NEW GAME and SWITCH TO PREVIOUS GUILD (iq-m5-223)
 
-const HOLD_FIRST = .8;      // seconds a launch waits at most for its kept backdrop before it paints the plain sky (start-screen-401)
+const HOLD_FIRST = 2;      // seconds a launch waits at most for its kept backdrop before it paints the plain sky (start-screen-401: only while a kept one is being read; a launch with none kept paints at once)
 export const START_TUNE = {resume: 600, fps: 30, loadFps: 20, fadeOut: .2, fadeIn: .25, cross: .8, budget: 8};      // budget: milliseconds of a scene's building a frame; loadFps: the frame rate while the game loads (leaving it the time)      // resume: seconds away before the start page shows on coming back
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', RED = '#e0605a';
 /* the loading steps, each a share of the bar, in the order the game does them */
@@ -63,7 +63,8 @@ const CACHE = 'iq-start', ckey = key => encodeURIComponent((globalThis.APP_VERSI
 async function loadCached(key, id){
   try { if (!globalThis.caches || !globalThis.createImageBitmap) return null; const C = await caches.open(CACHE), m = await C.match(curl(key, id, 'data.json')); if (!m) return null;
     const data = await m.json(), L = {};
-    for (const n of SCENE_KINDS[id].layers){ const r = await C.match(curl(key, id, n + '.png')); if (!r) return null; const bm = await createImageBitmap(await r.blob()), cv = canvasOf(SW, SH); cv.getContext('2d').drawImage(bm, 0, 0); L[n] = cv; }
+    const got = await Promise.all(SCENE_KINDS[id].layers.map(async n => { const r = await C.match(curl(key, id, n + '.png')); return r ? [n, await createImageBitmap(await r.blob())] : null; }));      // (the layers decoded together, start-screen-401)
+    for (const q of got){ if (!q) return null; const cv = canvasOf(SW, SH); cv.getContext('2d').drawImage(q[1], 0, 0); L[q[0]] = cv; }
     return {L, data}; } catch (e) { return null; } }
 async function saveCached(key, id, parts){
   try { if (!globalThis.caches || !parts) return; const C = await caches.open(CACHE);
