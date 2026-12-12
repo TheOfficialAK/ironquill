@@ -142,6 +142,7 @@ class Recorder {
     const a1 = A1, a2 = A2, sh = stHash(st); A1 = sh[0]; A2 = sh[1]; mixS(k); for (const v of a) mixV(v); if (usesPath){ mixI(this.ph[0]); mixI(this.ph[1]); }
     if (img){ mixS(imgKey(img)); if (img.getContext){ img.__rf = STILL.frame; let L = this.refs.get(img); if (!L) this.refs.set(img, L = []); L.push(op); } }
     if (p2) mixI(idOf(p2) + 7e6); if (im) mixI(idOf(im) + 9e6);      // (a Path2D or a pixel buffer: by itself, never by what it holds)
+    if (STILL.debug) op.src = (new Error().stack.split('\n')[3] || '').replace(/^.*\/src\//, '').replace(/\)$/, '');      // (tools only: where it was drawn from)
     op.c1 = A1; op.c2 = A2; A1 = a1; A2 = a2; this.ops.push(op); }
   // a canvas drawn from this frame about to be painted over: what it held is kept for the entries that drew it
   snap(c){ const L = this.refs.get(c); c.__rf = -1; if (!L) return; STILL.n.snaps++; const cp = mk(c.width, c.height); if (cp && c.width && c.height){ cp.getContext('2d').drawImage(c, 0, 0); for (const op of L) op.img = cp; } this.refs.delete(c); }
