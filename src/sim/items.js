@@ -8,7 +8,7 @@ import { KNOWN_BASES } from './bases.js';
 import { SETS, setPowerV, setWakes } from './setdata.js';
 import { UNIQUES, UQ_BASE, UQ_REGION, UQ_SLOT } from './uniquedata.js';
 import { deriveType, northType } from './armourtype.js';
-import { POWERS, POW_ANC, UNIQUE_SHARE, powersFor, powerFits, powerFor, altsOf, powerText, powerValue, rangeWords } from './powers.js';
+import { POWERS, POW_ANC, UNIQUE_SHARE, powersFor, powerFits, powerFor, altsOf, setPowerFor, powerText, powerValue, rangeWords } from './powers.js';
 import { PRIZES as BEAST_PRIZES } from './beastdata.js';
 import { KEEP_SLOTS, keepSlotsFor } from './keepsakes.js';      // the keepsake slots (R8 G24): their own, beside the ten
 export { KEEP_SLOTS };
@@ -307,8 +307,8 @@ export function gearStats(h){
   const sets = setsWorn(h.gear);      // a set's bonuses (iq-m5-217): two pieces its stats, four its power (for its own callings)
   let whole = null;      // one whole-set power alive at a time (iq-m5-303, G7): the larger set, then the finer; other sets' smaller steps still count
   for (const [id, L] of Object.entries(sets)){ const S = SETS[id]; if (L.length >= 2) for (const [k, v] of Object.entries(S.two)) st[k] += v;
-    if (L.length >= setWakes(id) && powerFits(S.power, h)){ const k = L.length*10 + (SET_RANK[S.rar || 'leg'] || 0); if (!whole || k > whole.k) whole = {id, k, n: L.length}; } }      /* (an ancestral set wakes at its first step, iq-m5-353) */      /* (iq-m5-302: for the set's type of hero, home or by path) */
-  if (whole) pw[SETS[whole.id].power] = setPowerV(whole.id, whole.n);
+    if (L.length >= setWakes(id)){ const E = setPowerFor(id, L.length, h), k = L.length*10 + (SET_RANK[S.rar || 'leg'] || 0); if (E && (!whole || k > whole.k)) whole = {id, k, n: L.length, E}; } }      /* (another type's set: the wearer's own type's nearest power, sim/powers.js setPowerFor, the 12 Dec ask) */      /* (an ancestral set wakes at its first step, iq-m5-353) */      /* (iq-m5-302: for the set's type of hero, home or by path) */
+  if (whole) pw[whole.E.id] = whole.E.v;
   st.save = Math.min(2, Math.round(st.save)); st.spot = Math.min(3, Math.round(st.spot));   // gear can tip a roll, never decide it
   return {st, uq, sk, pw, sets};
 }

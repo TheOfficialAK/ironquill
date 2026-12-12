@@ -483,10 +483,10 @@ for (const k of Object.keys(KIND_WORD)) TIPS['kind:' + k] = {title: cap(KIND_WOR
 /* the lowest level that can wear a piece of this power (a hero wears up to the power of their level plus 5) */
 const levelOfPower = p => { for (let L = 1; L <= 100; L++) if (powerCap(L) >= p) return L; return 100; };
 /* an item: its rarity, kind and slot, who can wear it, the level its power belongs to, its affixes and unique power */
-export function itemTip(it){
+export function itemTip(it, hero){
   if (!it) return null;
   const rar = RAR_WORD[it.rar] || 'plain', kind = KIND_WORD[it.kind] || KIND_WORD[it.slot] || 'piece', who = whoWears(it.slot === 'ring2' ? 'ring' : it.slot, it.kind), lv = levelOfPower(it.power || 1);
-  const n = (it.affixes || []).length, PL = powerLine(it), u = PL ? [PL.name, null, PL.text] : null;      // (a unique's power, or a library power: iq-m5-199)
+  const n = (it.affixes || []).length, PL = powerLine(it, hero), u = PL ? [PL.name, null, PL.text + (PL.turned ? ` Made as a ${PL.home.cls}'s ${PL.home.name}.` : '')] : null;      /* (for the hero it is read for: another calling's power as theirs, the 12 Dec ask) */      // (a unique's power, or a library power: iq-m5-199)
   return {title: it.name, what: `${/^[aeiou]/.test(rar) ? 'An' : 'A'} ${rar} ${kind} for the ${SLOT_WORD[it.slot] || it.slot}, worn by ${who}. Power ${it.power}: ${lv > 1 ? `heroes of level ${lv} and up can wear it` : 'any level can wear it'}.`,
     forWhat: `${n ? `Its ${n} affix${n === 1 ? '' : 'es'} add${n === 1 ? 's' : ''} to the wearer` : 'It adds its power to the wearer'}${u ? (PL.own ? ', with a unique power' : ', with a legendary power') : ''}. Spare, it sells for ${sellPrice(it)} gold or salvages into materials.`,
     more: u ? `${u[0]}: ${dot(u[2])}` : undefined,
@@ -926,7 +926,7 @@ export function addTips(o){ for (const [k, v] of Object.entries(o || {})) if (v 
 export function tipOf(s){
   if (!s) return null;
   if (typeof s === 'string') return EXTRA_TIPS[s] || TIPS[s] || withHow(s, s.startsWith('skill:') ? skillTip(s.slice(6)) : s.startsWith('place:') ? placeTip(s.slice(6)) : s.startsWith('site:') ? siteTip(s.slice(5)) : null);
-  if (s.item) return itemTip(s.item);
+  if (s.item) return itemTip(s.item, s.who);
   if (s.gem) return gemTip(s.gem);
   if (s.title && s.what) return s;
   return null;
