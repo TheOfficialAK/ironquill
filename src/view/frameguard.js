@@ -29,8 +29,8 @@ const wrapOne = F => function(a, b, c, d, e, f, g, h, i){ COUNT.n++;
 let wrapped = false;
 export function guardWrap(){ if (wrapped || typeof CanvasRenderingContext2D === 'undefined') return; wrapped = true; const P = CanvasRenderingContext2D.prototype;
   for (const k of CALLS){ const f = P[k]; if (typeof f === 'function') P[k] = wrapOne(f); }
-  if (typeof Document !== 'undefined'){ const ce = Document.prototype.createElement;
-    Document.prototype.createElement = function(t, o){ if (t === 'canvas' || t === 'CANVAS'){ COUNT.cv++; if (COUNT.cvBy) cvWho(); } return ce.call(this, t, o); }; } }
+  const Doc = globalThis.Document; if (Doc){ const ce = Doc.prototype.createElement;
+    Doc.prototype.createElement = function(t, o){ if (t === 'canvas' || t === 'CANVAS'){ COUNT.cv++; if (COUNT.cvBy) cvWho(); } return ce.call(this, t, o); }; } }
 /* where a canvas was made (only while the canvases are over budget: a stack a canvas is costly) */
 function cvWho(){ const L = String(new Error().stack).split('\n'); let k = '?';
   for (const l of L){ if (/frameguard\.js/.test(l)) continue; const m = l.match(/\/src\/([^:?]+)(?:\?[^:]*)?:(\d+)/); if (m){ k = m[1].replace(/^view\//, '') + ':' + m[2]; break; } }
