@@ -74,7 +74,7 @@ import { formStats, formAny, formOf, FORM_RAID, formChronicle } from './pathform
 import { packFor, noteUse, BREAD, ROPE_ANTI } from './itemuse.js';      /* items made to matter: the packs by the dungeon's length, each use kept and seen (iq-m5-333) */
 import { EMB, EM_SKILLS, EM_TALK, emGear } from './emeritus.js';      // Alastair in battle (1 Dec)
 import { fmTick, fmSave, fmDealt, fmCrit, fmDowned, fmRead, FM_SAY, FM_ANSWER, fmFoeX, FM_FOE } from './founders.js';      // the founders' moments (1 Dec)
-import { BLOW, blowReady, blowLead, blowRate, blowLong, blowStay, blowGap, guarded, mendMark, mendCut } from './blows.js';      // blows with a body, and fights that last (11 Dec 2026)
+import { BLOW, blowReady, blowLead, blowRate, blowLong, blowStay, blowGap, guarded, mendMark, mendCut, mendRise } from './blows.js';      // blows with a body, and fights that last (11 Dec 2026)
 import { OPEN, openKind, foeBeat, heroBeat, partySees, OPEN_TALK } from './opening.js';      // fights start as fights do: a beat to spot, ready and close (iq-m5-327)      // the path's higher form at level 40 (iq-m5-319)
 export const CHARTER = {temperament: 'Steady', purse: 'Arm', care: 'Balanced', edicts: []};
 
@@ -2000,7 +2000,7 @@ function hurt(run, src, tgt, amount, kind){
   if (tgt.team === 0 && tgt.act){ tgt.act.prop.claim = 0; tgt.act = null; }      /* (the claim let go with the act: a claim left behind kept the stash from anyone, iq-m5-347) */
   if (tgt.kit && tgt.hp > 0) bossHealthTriggers(run, tgt);
   if (tgt.hp <= 0 && tgt.team === 1 && (tgt.mech || tgt.twinOf != null) && mechFall(run, tgt, src, bApi(run))) return;      // two bodies: the master held up while its twin stands (sim/bossmech.js)
-  if (tgt.hp <= 0 && tgt.ember && !tgt.rose){ tgt.rose = true; tgt.hp = 1; tgt.ashT = run.t + EMBERLING.secs; tgt.cast = null; tgt.path = null; run.events.push({type: 'ltsig', key: 'emberash', fx: ['emberflare', 'shell'], id: tgt.id, x: tgt.x, y: tgt.y, el: 'fire'}); if (!run.emberSaid){ run.emberSaid = true; logLine(run, `${tgt.name} falls in a flare of sparks, and the ash stirs. Strike it again before it rises!`, 'warn'); } return; }      // an Emberling's one trick (iq-m5-337e)
+  if (tgt.hp <= 0 && tgt.ember && !tgt.rose){ tgt.rose = true; tgt.hp = 1; tgt.ashT = run.t + EMBERLING.secs; tgt.cast = null; tgt.path = null; run.events.push({type: 'ltsig', key: 'emberash', fx: ['emberflare', 'shell'], id: tgt.id, x: tgt.x, y: tgt.y, el: 'fire'}); mendRise(tgt); if (!run.emberSaid){ run.emberSaid = true; logLine(run, `${tgt.name} falls in a flare of sparks, and the ash stirs. Strike it again before it rises!`, 'warn'); } return; }      // an Emberling's one trick (iq-m5-337e)
   if (tgt.hp <= 0){
     tgt.hp = 0;
     if (tgt.team === 1 && !(run.hv && tgt.hh)){ tgt.alive = false; run.slain++; if (src) src.kills = (src.kills || 0) + 1; run.events.push({type: 'die', x: tgt.x, y: tgt.y, id: tgt.id}); if (hero && hero.pwK) pwKill(run, hero);
@@ -2031,6 +2031,7 @@ function hurt(run, src, tgt, amount, kind){
       else logLine(run, run.raid || run.scene ? `${tgt.name} is down.` : `${tgt.name} is down: out for ${(run.mendDays || 1) >= 1 ? 'a day' : `${Math.round((run.mendDays || 1)*24)} hours`} once home.`, 'bad');
       if (!standing(run).length && !run.raid && !run.scene){ run.state = 'lost'; run.endT = 3; logLine(run, 'The last of the Company falls. The dark goes quiet.', 'bad'); run.allDown = true; }
     }
+    if (tgt.hp > 0) mendRise(tgt);      /* (stood again from a killing blow: that share is not cut as mending, both sides alike) */
   }
 }
 /* the Rising (iq-m5-353): Brann raises his weapon high, fire flares round him and he stands again with a third of his

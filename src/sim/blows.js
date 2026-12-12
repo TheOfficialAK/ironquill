@@ -116,6 +116,9 @@ export function mendMark(run){
   if (!run.mendOn) return;
   for (const L of [run.heroes, run.foes]) for (const e of L){ e.hp0 = e.alive && !e.downed ? e.hp : null; e.harm = 0; e.free = 0; }
 }
+/* a killing blow turned aside (the Rising, the Ember Heart, a Mercy, an Emberling's ash): what it stands up with is the
+   rescue's own share, not mending, so the tick's count starts again from there and nothing of it is cut back */
+export function mendRise(e){ if (e.hp0 == null) return; e.hp0 = e.hp; e.harm = 0; e.free = 0; }
 export function mendCut(run){
   if (!run.mendOn) return; const k = 1 - 1/blowStay(run);
   for (const L of [run.heroes, run.foes]) for (const e of L){
