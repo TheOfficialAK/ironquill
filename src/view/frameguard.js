@@ -46,6 +46,7 @@ export const SHED = globalThis.__IQ_SHED = {lv: 0, wx: 1, bake: 1};
 const STEPS = [{wx: 1, bake: 1}, {wx: .55, bake: 1}, {wx: .35, bake: .5}, {wx: .2, bake: .3}];
 const dev = () => typeof location !== 'undefined' && /[?&]dev=1/.test(location.search) && !/[?&]guard=1/.test(location.search);
 
+const CV_GRACE = 8000;
 export const GUARD = globalThis.__IQ_GUARD = {on: true, act: true, scene: null, t0: 0, f0: 0, cv0: 0, fc: [], parts: Object.create(null), over: 0, under: 0,
   log: [], last: null, test: null};
 const KEY = 'ironquill.perflog';
@@ -59,11 +60,11 @@ const top = O => { let k = null, v = -1, s = 0; for (const x in O){ s += O[x]; i
 /* the frame's end (main.js, after the interface): scene is the budget's key; now, performance.now() */
 export function guardFrame(scene, now){
   const G = GUARD, C = COUNT; gmark(null); if (!G.on) return;
-  if (scene !== G.scene){ G.scene = scene; G.t0 = now; G.f0 = C.n; G.cv0 = C.cv; G.fc.length = 0; G.parts = Object.create(null); C.parts = G.parts; G.over = G.under = 0; C.cvBy = null; shed(0); return; }
+  if (scene !== G.scene){ G.scene = scene; G.since = now; G.t0 = now; G.f0 = C.n; G.cv0 = C.cv; G.fc.length = 0; G.parts = Object.create(null); C.parts = G.parts; G.over = G.under = 0; C.cvBy = null; shed(0); return; }
   G.fc.push(C.n - G.f0); G.f0 = C.n; C.parts = G.parts;
   if (now - G.t0 < 1000) return;
   const secs = (now - G.t0)/1000, cvs = (C.cv - G.cv0)/secs, F = G.fc.sort((a, b) => a - b), med = F.length ? F[F.length >> 1] : 0, B = G.test || budgetOf(scene);
-  const calls = med > B.calls, cv = cvs > B.cv;
+  const calls = med > B.calls, cv = cvs > B.cv && now - (G.since || 0) > CV_GRACE;      // (a scene's first seconds make its pictures: the realm map's art, a town's models; only canvases made after that count)
   if (calls || cv){ G.under = 0; if (cv && !C.cvBy) C.cvBy = Object.create(null);
     if (++G.over >= 3){ G.over = 0;
       const [pk, pp] = top(G.parts), [ck] = C.cvBy ? top(C.cvBy) : [null], act = (G.act === 'always' || G.act && !dev()) && SHED.lv < 3;
