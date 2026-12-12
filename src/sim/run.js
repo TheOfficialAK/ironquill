@@ -519,10 +519,19 @@ export function fitGain(h, it, sl){
     if (!W[k] || !(A[k] > 0 || B[k] > 0)) continue; sum += W[k]*ch[k]; wsum += W[k]; if (W[k]*Math.abs(ch[k]) > best){ best = W[k]*Math.abs(ch[k]); main = k; } }
   let gain = wsum ? sum/wsum : 0; const s0 = score(cur, h.cls), s1 = score(it, h.cls), sr = s0 > 0 ? s1/s0 - 1 : s1 > 0 ? 1 : 0;
   if (!moved){ gain = sr; main = null; }
+  // the number the piece's card shows for this hero (sim/itemread.js readFor: a weapon's damage, else the seat's number
+  // it raises most, else the one it lowers most): a piece that lowers it is never fitted, whatever the blend (the user,
+  // 12 Dec: a mace worn at -0.4% damage a second read as a downgrade, and was one by its card)
+  const cc = {}; for (const k of ['dps', 'tough', 'hps']){ const a = A[k]*(A.ns || 1), b = B[k]*(B.ns || 1); cc[k] = a > 0 ? b/a - 1 : b > 0 ? 1 : 0; }
+  const seat = h.cls === 'cleric' ? ['hps', 'tough'] : h.cls === 'paladin' ? ['tough', 'dps', 'hps'] : isTank(h.cls) ? ['tough', 'dps'] : ['dps', 'tough'];
+  let cm = seat[0]; if (it && it.slot === 'weapon' && h.cls !== 'cleric') cm = 'dps';
+  else { const up = seat.filter(k => cc[k] > .001).sort((a, b) => cc[b] - cc[a]); if (up.length) cm = up[0]; else { let bb = -1; for (const k of seat){ const v = Math.abs(cc[k]); if (v > bb + 1e-4){ bb = v; cm = k; } } } }
+  if (cm === 'hps' && !(B.hps > 0)) cm = seat.find(k => k !== 'hps') || 'dps';
+  const down = cc[cm] < -.0005;
   // fitted: the seat's number up by more than the bar; or up at all when the piece is clearly better all round (a
   // healer's healing and the front's toughness move little with one piece, so their upgrades still come)
-  const ok = gain > FIT.bar || (moved && gain > FIT.flat && sr > FIT.bar);
-  return {slot, cur, gain, ch, main, ok, sr}; }
+  const ok = !down && (gain > FIT.bar || (moved && gain > FIT.flat && sr > FIT.bar));
+  return {slot, cur, gain, ch, main, ok, sr, down, card: cc[cm], cm}; }
 /* the Steward's set plan (iq-m5-303, the Armoury Plan's G7): a whole new gear against the old, by the same seat's numbers */
 export function fitGainGear(h, G1){
   const G0 = h.gear || {}, A = heroFight(h, G0), B = heroFight(h, G1), W = seatWeights(h.cls), ch = {}; let sum = 0, wsum = 0;
@@ -1762,13 +1771,13 @@ function obtain(run, finder, it){
   if ((it.rar === 'leg' || it.rar === 'anc') && !it.from) it.from = {how: 'found', who: finder.name};      /* where it came from, for its card (iq-m5-324a): the place and the day are set as the contract is settled (guild.js settle); words only, never read by the fight */
   if (it.set && run.setNeed && (run.setNeed[it.set.id] || []).length === 1 && run.setNeed[it.set.id][0] === it.set.p && SETS[it.set.id]){ logLine(run, `SET COMPLETE! ${finder.name} finds ${the(it.name)}: the last piece of ${SETS[it.set.id].name}.`, 'gold'); run.setNeed[it.set.id] = []; }      // (iq-m5-305)
   if (finder.ally != null){ (run.allyFinds || (run.allyFinds = [])).push({name: it.name, rar: it.rar, by: finder.name, guild: finder.guild}); logLine(run, `${finder.name} of ${the(finder.guild)} bags ${the(it.name)} for their own guild.`); run.events.push({type: 'loot', drop: it, who: finder.id}); return; }      /* (the parties beside the Company keep what they pick up, iq-m5-330b) */
-  const cands = standing(run).filter(h => h.ally == null && canUse(h.cls, it, h.lv)).map(h => { const sl = slotFor(h, it); const F = fitGain(h, it, sl); return {h, sl, up: F.gain, main: F.main}; }).filter(c => c.up > 0).sort((a, b) => b.up - a.up);
+  const cands = standing(run).filter(h => h.ally == null && canUse(h.cls, it, h.lv)).map(h => { const sl = slotFor(h, it); const F = fitGain(h, it, sl); return {h, sl, up: F.gain, main: F.main, down: F.down, card: F.card, cm: F.cm}; }).filter(c => c.up > 0 && !c.down).sort((a, b) => b.up - a.up);
   if (!cands.length){ run.items.push(it); logLine(run, `${finder.name} bags ${the(it.name)} for the guild.`, it.rar === 'leg' || it.rar === 'anc' ? 'gold' : ''); run.events.push({type: 'loot', drop: it, who: finder.id}); return; }
   let pick = cands[0]; const mine = cands.find(c => c.h === finder);
   if (mine && (mine.up >= pick.up*.6 || run.r() < .3)) pick = mine;
   const h = pick.h, old = h.gear[pick.sl];
   h.gear[pick.sl] = it; if (old){ (run.gemsBack || (run.gemsBack = [])).push(...moveGems(old, it)); run.items.push(old); } refresh(run, h); run.upgrades++;      /* its gems move to the new piece (iq-m5-353) */
-  (run.haul || (run.haul = [])).push({it, who: h.name, slot: pick.sl, old: old || null});      // THE HAUL's record (sim/haul.js, iq-m5-158): no dice, nothing read back by the fight
+  (run.haul || (run.haul = [])).push({it, who: h.name, slot: pick.sl, old: old || null, up: pick.card, main: pick.cm});      // THE HAUL's record (sim/haul.js, iq-m5-158): no dice, nothing read back by the fight
   run.events.push({type: 'equip', id: h.id, n: Math.round(pick.up*1000)/10, ic: it.ic, rar: it.rar, drop: it, from: finder.id});
   note(run, it.set ? 'set_find' : it.rar === 'leg' || it.rar === 'anc' ? 'power_find' : it.rar === 'epi' ? 'great_loot' : 'equip', {who: h, item: it.name.split(',')[0]});      /* (a legendary's own talk, iq-m5-199) */ moodEvent(run, it.rar === 'epi' || it.rar === 'leg' || it.rar === 'anc' ? 'great_loot' : 'equip', h);
   if (h !== finder) bondEvent(run, finder, h, .012);

@@ -76,6 +76,7 @@ export async function data(){
     for (let i = 0; i < 200000 && !run.result; i++) Run.step(run);      /* (the bigger dungeons take longer than 40000 steps: the haul went unchecked) */
     if (run.result){ G.settle(g, run); const H = run.result.haul || [], worn = (run.haul || []).length, olds = new Set((run.haul || []).map(w => w.old).filter(Boolean)), bag = run.result.items.filter(it => !olds.has(it)).length;
       if (H.length !== worn + bag) out.push(F('error', 'gear G1', `THE HAUL lists ${H.length} pieces; the contract wore ${worn} on the way and bagged ${bag}.`, 'src/sim/haul.js haulOf'));
+      { const dn = H.filter(r => r.who && r.up != null && r.up < -.0005); if (dn.length) out.push(F('error', 'gear G1', `${dn.length} pieces were put on in the dungeon though their card's number fell (${dn[0].it.name} on ${dn[0].who}: ${(dn[0].up*100).toFixed(1)}%).`, 'src/sim/run.js fitGain')); }      /* (never a downgrade by the card, the user, 12 Dec) */
       if (H.some(r => !r.at)) out.push(F('error', 'gear G1', 'A piece in THE HAUL has no word for where it went.', 'src/sim/haul.js whereNow'));
       out.push(F('info', 'gear G1', `A played contract's haul: ${H.length} pieces (${worn} worn on the way), ${[...new Set(H.map(r => r.at))].join(', ')}.`, 'src/sim/haul.js')); }
     else out.push(F('warn', 'gear G1', 'The haul\'s contract did not finish.', 'tools/police/gearG1.mjs')); }

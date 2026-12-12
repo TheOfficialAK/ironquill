@@ -228,8 +228,8 @@ export function resolveContract(gs, opts, seed, know){
 }
 /* a found item goes on whoever it suits best, as the party does in a real run; the rest is carried home */
 function upgrade(party, it, items, haul){
-  let best = null; for (const h of party){ if (!canUse(h.cls, it, h.lv)) continue; const sl = slotFor(h, it), up = fitGain(h, it, sl).gain; if (up > 0 && (!best || up > best.up)) best = {h, sl, up}; }      // (by the card's numbers, as the party does in a real run, iq-m5-170)
-  if (best){ const old = best.h.gear[best.sl]; best.h.gear[best.sl] = it; if (old){ moveGems(old, it, true); items.push(old); } if (haul) haul.push({it, who: best.h.name, slot: best.sl, old: old || null}); } else items.push(it);      // (THE HAUL's record, sim/haul.js)
+  let best = null; for (const h of party){ if (!canUse(h.cls, it, h.lv)) continue; const sl = slotFor(h, it), F = fitGain(h, it, sl), up = F.gain; if (up > 0 && !F.down && (!best || up > best.up)) best = {h, sl, up, card: F.card, cm: F.cm}; }      // (never a piece that lowers its card's number, the user, 12 Dec)      // (by the card's numbers, as the party does in a real run, iq-m5-170)
+  if (best){ const old = best.h.gear[best.sl]; best.h.gear[best.sl] = it; if (old){ moveGems(old, it, true); items.push(old); } if (haul) haul.push({it, who: best.h.name, slot: best.sl, old: old || null, up: best.card, main: best.cm}); } else items.push(it);      // (THE HAUL's record, sim/haul.js)
 }
 /* meeting a boss teaches the party a little of every move, as a real fight does */
 function learn(party, know, kit, f = 1){
