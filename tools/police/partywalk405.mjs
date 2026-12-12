@@ -95,15 +95,41 @@ export async function searchLive(o){
   out.push(F('info', 'party walk', `${M.n} searches watched; the furthest anyone drifted while searching ${M.max.toFixed(2)} tiles.`, at));
   return out;
 }
-/* the search check must fail with searchers walked off as before (WALK_TUNE.stay off): the puzzle at Sunless Abbey */
+/* the search check must fail with searchers walked off as before (WALK_TUNE.stay off). The case is staged, not waited
+   for (a seed that met it, Sunless Abbey 7359, stopped meeting it once other fixes changed the contract's course, the
+   405 run): real contracts are played until a hero is in the middle of a search, out of a fight, on a floor with a
+   puzzle at least 3 tiles off; then that puzzle's gathering begins (run.busy as puzzleBegin sets it) and the searcher
+   is watched for a second. With the old move they walk off toward the puzzle; with stay they finish where they are. */
+export async function staged(stay){
+  const R = await imp('src/sim/run.js'), RL = await imp('src/sim/realm.js'), RO = await imp('tools/realopts.mjs'), was = R.WALK_TUNE.stay; R.WALK_TUNE.stay = stay;
+  try {
+    for (const gr of [6, 4, 5, 3, 7, 2]){ const pool = RL.SITES.filter(s => s.grade === gr && !s.dyn);
+      for (let s = 0; s < 4; s++){ const site = pool[s % pool.length], seed = 7000 + gr*53 + s*41, opts = RO.realOpts(site, seed);
+        opts.seed = seed; opts.level = site.level; opts.party = PARTIES[0].map(([name, cls]) => ({name, cls, lv: site.level}));
+        const run = R.newRun(opts);
+        while (!run.result && run.t < 1500){ R.step(run);
+          if (run.inFight || run.busy || run.door || !(run.fade <= 0 || run.fade == null) || !run.d || !run.d.puzzles) continue;
+          const h = run.heroes.find(q => q.alive && !q.downed && q.act && q.act.kind === 'search' && q.act.phase === 'do' && q.act.dur - q.act.t > 1.2); if (!h) continue;
+          const p = run.d.puzzles.find(z => z.state === 'shut' && z.at && z.front && Math.hypot(z.at[0] - h.x, z.at[1] - h.y) > 3); if (!p) continue;
+          const up = run.heroes.filter(q => q.alive && !q.downed);
+          run.busy = {kind: 'puzzle', p, ph: 'gather', t: 0, tries: p.tries || 0, order: up.map(q => q.id), dev: 0, crossed: [], cur: null};
+          const x0 = h.x, y0 = h.y, act = h.act; let m = 0;
+          for (let k = 0; k < 20 && h.act === act; k++){ R.step(run); m = Math.max(m, Math.hypot(h.x - x0, h.y - y0)); }
+          return {m, where: `${site.name} (seed ${seed}) ${h.name} at ${run.t.toFixed(1)} s`}; } } }
+    return null;
+  } finally { R.WALK_TUNE.stay = was; }
+}
 export async function searchCanary(){
-  const R = await imp('src/sim/run.js'); let M; R.WALK_TUNE.stay = false;
-  try { M = await searches({grades: [6], s0: 1, n: 2, tmax: 60}); } finally { R.WALK_TUNE.stay = true; }
-  return M.off.length ? [] : [`with searchers walked off as before iq-m5-405, none of ${M.n} searches moved over ${SEARCH_LIM} tiles`];
+  const off = await staged(false), on = await staged(true), why = [];
+  if (!off) why.push('no contract gave a search beside a puzzle to stage the gathering on');
+  else if (off.m <= SEARCH_LIM) why.push(`with searchers walked off as before iq-m5-405, the staged gathering moved ${off.where} only ${off.m.toFixed(2)} tiles`);
+  if (on && on.m > SEARCH_LIM) why.push(`with WALK_TUNE.stay the staged gathering still walked ${on.where} ${on.m.toFixed(2)} tiles off the search`);
+  return why;
 }
 
 if (import.meta.url === 'file://' + process.argv[1]){
   if (process.argv[2] === 'canary'){ console.log(await canary(), await searchCanary()); process.exit(0); }
+  if (process.argv[2] === 'staged'){ console.log(await staged(false), await staged(true)); process.exit(0); }
   if (process.argv[2] === 'search'){ console.log(await searchLive({grades: [2, 4, 6], n: 2})); process.exit(0); }
   const r = await measure({n: +(process.argv[2] || 2), v: !!process.argv[3]});
   for (const p of r.per){ console.log(p.gr, p.site, p.seed, 'party', p.n, 'back-and-forth/min', p.rev.toFixed(2), 'held s/min', p.held.toFixed(1), 'walk min', p.walkMin.toFixed(1)); if (p.ev) console.log(p.ev.slice(0, 30).join('\n')); }
