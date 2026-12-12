@@ -1,4 +1,5 @@
 /* The live isometric view of a run. Reads the simulation, never changes it. */
+import { gmark, SHED } from './frameguard.js';      // the frame guard's layers and what it sheds (iq-m5-405)
 import { phoenixFx } from './phoenixfx.js';      // the Phoenix Ember (iq-m5-353)
 import { USE_POSE } from '../sim/itemuse.js';      // the pose of a thing used (iq-m5-333)
 import { drawMarks, shakeNow, kickShake } from './stature.js';
@@ -590,6 +591,7 @@ export class WorldView {
 
   /* text that rides on the world (damage numbers, cast names, speech) drawn on the sharper UI grid; k = world px to UI px */
   drawLabels(g, k, W){
+    gmark('labels');
     this.tagHits = [];      // the room plates and the Company's name tags, as tap targets
     // every bubble, tag and plate inside the screen and clear of the HUD's own rectangles (iq-m5-215: hud.reserve, the
     // status strip, the tab bar, the scene's cards, the dungeon's map and party panel), else unsaid for now; each one
@@ -842,6 +844,7 @@ export class WorldView {
       this.bearerId = B ? B.id : null; this.bearerLit = lit0; this.heldPrev = this.held || new Map(); this.held = new Map(); this.heldLights = []; }      // (the lights are gathered before the figures are painted: they take the hands from the frame before, a fraction of a pixel behind)
     fxFrame(W, H);      // the frame's budget of added light: flashes and glows together never wash the screen out (view/fxbudget.js, iq-m5-116)
     const BG = d.bg || (OPEN && LK.bg) || '#07060a', ROCKY = !d.bg && !d.fk && !OPEN && !run.home && ROCK.on;      // an outdoor scene stands on its own country, not in the dark
+    gmark('ground');      // the frame guard's layers (view/frameguard.js, iq-m5-405): the calls from here on are the ground's
     if (!ROCKY){ g.fillStyle = BG; g.fillRect(0, 0, W, H); }
     if (d.estate){ const deep = !!(run.cam && d.raid && run.cam[0] >= d.raid.zoneX); countryFill(g, deep, ox, oy, W, H);      // the Guild Quarter's country to every edge (view/margin.js, the user, 2 Dec)
       if (!deep){ g.fillStyle = '#8a7656'; for (const [c, r] of estateMargin(d).road){ if (c >= 0 && r >= 0 && c < d.W && r < d.H) continue; const [x, y] = this.iso(c, r), X = x + ox, Y = y + oy; if (X < -40 || X > W + 40 || Y < -20 || Y > H + 20) continue; g.beginPath(); g.moveTo(X, Y); g.lineTo(X + TW, Y + TH); g.lineTo(X, Y + 2*TH); g.lineTo(X - TW, Y + TH); g.fill(); } } }
@@ -934,7 +937,7 @@ export class WorldView {
     const cex = homeB ? null : exp, ex = i => !cex || cex[i] === 1;
     if (homeB || GROUND.on){
       const CH = 24, FC = this.floorChunks || (this.floorChunks = {}), FK = (homeB ? 'home' : 'run') + (GROUND.on ? '' : '0') + (DUNDRESS.on ? '' : 'b'), FM = FC[FK] || (FC[FK] = new WeakMap()); let cache = FM.get(d); if (!cache){ cache = new Map(); FM.set(d, cache); }
-      const deadline = performance.now() + (cache.seen ? GROUND.budget : GROUND.first); cache.seen = true; if (!cache.id) cache.id = (homeB ? 'h' : 'r') + (WorldView.nid = (WorldView.nid || 0) + 1) + ':';
+      const deadline = performance.now() + (cache.seen ? GROUND.budget*SHED.bake : GROUND.first); cache.seen = true; if (!cache.id) cache.id = (homeB ? 'h' : 'r') + (WorldView.nid = (WorldView.nid || 0) + 1) + ':';
       // a city's things on the ground: every outdoor thing's shadow, and the low ones themselves (fences, hedges, low
       // walls, graves, flower beds with no street behind them; view/citymap.js), which no one passes behind
       const lowThings = (q, Sx, c0, r0) => { if (homeB ? !d.low : !(run.raid && d.raidLow)) return; if (!homeB) return raidLow(q, Sx, c0, r0);
@@ -1036,6 +1039,7 @@ export class WorldView {
         const s = Math.min(2.4, b.B.hz/24), w = b.B.w, h = b.B.h, pts = [[w, 0], [w + s, s*.3], [w + s, h + s*.3], [s*.45, h + s*.3], [0, h]].map(([u, v]) => S(b.x + u, b.y + v));
         g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); } }
     // marked ground: the warning fills up as the hit gets closer; ash keeps burning
+    gmark('marks');      // (the floor's marks, auras, the lights gathered)
     const ell = (cx, cy, r) => { const [x, y] = S(cx, cy); g.beginPath(); g.ellipse(x, y, r*22.6, r*11.3, 0, 0, 7); };
     drawMarks(g, S, now); drawGrandFloor(g, S, now, !!run.inFight);      // a grand cast's scar and the room dimming round it, on the floor under every figure and warning (view/stature.js, GR)
     for (const z of run.zones){ drawDanger(g, z, S, now, run); towerDanger(g, z, S, now); }      // red and orange, filling before it strikes (view/foefx.js, iq-m5-098)
@@ -1401,7 +1405,8 @@ export class WorldView {
     // shadows thrown by the lights (the soft light): in the dark, and in the hall, a town or on the road from dusk, everyone
     // and every solid thing near a light throws a short soft shadow away from the strongest one or two lights that see
     // them (by day only the sun's own shadow, as ever)
-    const shadeK = soft ? (!open ? 1 : Math.max(0, Math.min(1, (140 - dim)/50))) : 0;
+    const shadeK = soft && SHED.lv < 2 ? (!open ? 1 : Math.max(0, Math.min(1, (140 - dim)/50))) : 0;      // (the frame guard's second step: no soft shadows from the lights, view/frameguard.js)
+    gmark('shadows');
     const tS0 = performance.now(), QS = Q();
     if (shadeK > 0 && LS.length){
       const throwFrom = (ex, ey, sx, sy, by, len0, w, k) => { let b1 = null, i1 = 0, b2 = null, i2 = 0;
@@ -1420,6 +1425,7 @@ export class WorldView {
         throwFrom(p.x, p.y, sx, sy, null, 10, Math.min(22, m[2]*.7), .5); } }
     { const P = globalThis.__IQ_LIGHT; if (P) P.shadow = (P.shadow || 0) + performance.now() - tS0; }      // tools: the shadows' time
     // ---------------- light
+    gmark('light');
     const tL0 = performance.now(), L = this.light.getContext('2d');
     // the hall and the town are seen whole (no torch ring, no vignette, the light lifted); only dungeons and raids keep the dark
     // the lift is full by day and smaller at night, so night still reads as night while everything stays visible
@@ -1477,6 +1483,7 @@ export class WorldView {
       const kb = winK(b); if (kb <= 0) continue;
       for (const [x, y, w, h, st] of B.winRects){ L.fillStyle = st ? `rgba(255,220,170,${(.55*kb).toFixed(3)})` : `rgba(255,214,140,${(.95*kb).toFixed(3)})`; L.fillRect(X + x, Y + y, w, h); L.fillStyle = `rgba(255,170,90,${(.16*kb).toFixed(3)})`; L.fillRect(X + x - 3, Y + y - 2, w + 6, h + 5); } }
     const tLb = performance.now() - tL0;      // (the light's time: its building here, and its laying on after the scene, below)
+    gmark('pieces');      // (everyone and everything in depth order)
     D.sort((a, b) => a[0] - b[0]);
     // two people side by side at a hair's depth from each other keep one order, by who they are, so neither flickers in front
     // of the other as they shuffle (the anti-flicker probe, tools/flicker215.cjs, iq-m5-215); people further apart than
@@ -1519,6 +1526,7 @@ export class WorldView {
     for (const [k, f, box, m] of D){ if (di++ > (this.drawnTo || 0) && performance.now() > drawBy){ this.drawnTo = di; this.pending = true; break; } const FF = fadeFor(box, k); if (FF){ const FD = globalThis.__IQ_FADE; if (FD) FD.push({k, who: FF[5].name || FF[5].id, poi: !run.town || !!(FF[5].company || FF[5].id === run.follow), keys: Object.keys(FF[5]).filter(q => FF[5][q] === true || typeof FF[5][q] === 'string').slice(0, 12)}); g.save(); g.globalAlpha *= .38; f(); g.restore(); } else f();
       if (UL && (m || box && !box.many)){ if (m && m.li >= 0) notePerson(UL, q => again(q, f, FF), m); else { const ob = m ? m.ob || m.box : box; if (coversOne(UL, ob)) noteCover(UL, q => again(q, f, FF), ob); } } }
     if (REC){ g = gReal; stillEnd(this, REC, gReal); }      // (the kept picture brought up to date and laid on the screen: the light and everything after it as before)
+    gmark('light');
     const tM0 = performance.now(); if (UL) finishUnitLight(UL); { const PU = globalThis.__IQ_LIGHT; if (PU) PU.ul = (PU.ul || 0) + performance.now() - tM0; } this.litApart = UL ? UL.seq.filter(q => !q.cover).map(q => q.id) : [];      // (tools: who was lit as a whole this frame)
 
     // the people lit apart laid over the light, only over the part of the screen where they are (UL.R): there the smaller
@@ -1538,6 +1546,7 @@ export class WorldView {
     { const P = globalThis.__IQ_LIGHT; if (P){ const ms = tLb + performance.now() - tM0; P.n++; P.ms += ms; P.max = Math.max(P.max, ms); if (P.all.length < 4000) P.all.push(ms); } }      /* tools: the light pass's time (set globalThis.__IQ_LIGHT = {n: 0, ms: 0, max: 0, all: []}) */
     if (LITDBG && LITDBG.nopost) return;      // (tools: the frame as lit, without what is drawn over the light after it)
     const overFloor = (px, py) => { const u = (px - ox)/TW, v = (py - oy)/TH, c = Math.floor((u + v)/2), r = Math.floor((v - u)/2); return isFloor(c, r) && exp[r*d.W + c]; };      // screen point to the cell under it
+    gmark('weather');
     drawWeather(g, run, W, H, now, S(cx, cy), ox, oy, cells, isFloor, S, overFloor);
     towerAbove(g, run, S, now); drawAshRise(g, run, W, H, now);      // the Oathstair's ash rising in a wave (view/towerfx.js)      // the visit's weather, as felt underground (view/weather.js)
     // ground hidden behind a building takes no puddles or splashes
@@ -1546,6 +1555,7 @@ export class WorldView {
     // out wherever it is seen over the inside of a building that is open to view (its floor, or the room's height above it)
     if (open && run.sky) drawSky(g, run, run.sky, cells, (c, r) => isFloor(c, r) && outside(c, r) && !(occ && occ[r*d.W + c]), S, now, W, H, (px, py) => skyIndoor(px, py, ox, oy, inside));
     if (open && d.cinder) ashAir(g, cells, (c, r) => isFloor(c, r) && outside(c, r) && !(occ && occ[r*d.W + c]), S, now, W, H, (px, py) => skyIndoor(px, py, ox, oy, inside));      // the Cinder Reach's ash on the air (iq-m5-085)
+    gmark('glows');
     // unexplored edges fall to black, explored but unseen floor is dimmed
     g.fillStyle = RSEC ? 'rgba(7,6,10,.28)' : 'rgba(7,6,10,.5)';      /* (the Unending's round hall lit through by its band's light, R10: what is out of sight only a little dimmer) */
     for (const [c, r, x, y] of cells){ if (vis[r*d.W + c] || !isFloor(c, r)) continue; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 16, y + 8); g.lineTo(x, y + 16); g.lineTo(x - 16, y + 8); g.closePath(); g.fill(); }

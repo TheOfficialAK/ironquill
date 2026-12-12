@@ -13,6 +13,7 @@ import { waitAlpha, WAIT } from './waitfoes.js';      // a waiting foe the party
 import { floodedRooms } from '../sim/run.js';
 import { tideRooms } from '../sim/northspecial.js';
 import { asMix, easeMix, flashAt, drawFlash } from './wxmix.js';
+import { SHED } from './frameguard.js';      // what the frame guard sheds (iq-m5-405)
 
 const FOG_COL = {fog: [184, 194, 186], mist: [170, 184, 196]};
 const OLD = {rain: 'drip', snow: 'frost', wind: 'draft'};            // saves from before iq-m5-016
@@ -108,8 +109,8 @@ export function drawWeather(g, run, W, H, now, px, ox, oy, cells, isFloor, S, ov
     if (S) for (const h of run.heroes){ if (!h.alive || h.downed) continue; const t = (now*.5 + h.id*.31) % 1; if (t > .45) continue;
       const [x, y] = S(h.x, h.y), q = t/.45; g.fillStyle = `rgba(230,238,250,${.45*(1 - q)})`; g.fillRect(Math.round(x + 3 + q*4), Math.round(y - 27 - q*5), 2, 1); g.fillRect(Math.round(x + 4 + q*5), Math.round(y - 28 - q*6), 1, 1); }
   }
-  const P = st.parts;
-  for (let i = 0; i < P.length; i++){ const p = P[i];
+  const P = st.parts, thin = SHED.wx < 1 ? Math.round(SHED.wx*20) : 20;      // (the frame guard's thinning, view/frameguard.js: so many of each twenty drawn)
+  for (let i = 0; i < P.length; i++){ const p = P[i]; if (thin < 20 && i % 20 >= thin) continue;
     p.x += p.vx*dt; p.y += p.vy*dt;
     if (overFloor && !overFloor(p.x, p.y + 10)) continue;              // only in the air of the rooms and passages, never over the dark
     if (k === 'ash'){
@@ -253,7 +254,8 @@ export function drawSky(g, run, W0, cells, open, S, now, W, H, indoor){
   // (iq-m5-404: the drops' streaks and the full flakes laid as one path each and filled once, not a fillRect a pixel: a
   //  downpour was some ten thousand calls a frame on a phone; the same pixels, one colour each, as before)
   const B = SKY_BATCH.on && typeof Path2D !== 'undefined', RP = B ? new Path2D() : null, FP = B ? new Path2D() : null, SPL = B ? [] : null; let rn = 0, fn = 0;      // (no Path2D outside a browser: the checks read the pixels one by one)
-  for (let i = D.length - 1; i >= 0; i--){ const d = D[i];
+  const thin = SHED.wx < 1 ? Math.round(SHED.wx*20) : 20;      // (the frame guard's thinning, view/frameguard.js: so many of each twenty drawn)
+  for (let i = D.length - 1; i >= 0; i--){ const d = D[i]; if (thin < 20 && i % 20 >= thin) continue;
     if (d.sp > 0){ d.sp -= dt; const [x, y] = S(d.c, d.r), q = 1 - d.sp/.16, X1 = Math.round(x) - 1 - Math.round(q), X2 = Math.round(x) + 1 + Math.round(q), Y = Math.round(y) - 1; const SP = SPL ? (SPL[Math.max(0, Math.min(8, Math.round((1 - q)*8)))] || (SPL[Math.max(0, Math.min(8, Math.round((1 - q)*8)))] = new Path2D())) : null; if (!SP) g.fillStyle = `rgba(196,214,240,${(.55*(1 - q)*(.4 + .6*light)).toFixed(3)})`;
       if (!indoor || !indoor(X1 + .5, Y + .5)){ if (SP) SP.rect(X1, Y, 1, 1); else g.fillRect(X1, Y, 1, 1); } if (!indoor || !indoor(X2 + .5, Y + .5)){ if (SP) SP.rect(X2, Y, 1, 1); else g.fillRect(X2, Y, 1, 1); }      // (a splash at a doorway kept out of the room)
       if (d.sp <= 0){ if (D.length > want || !ground.length) D.splice(i, 1); else fresh(d); } continue; }

@@ -5,22 +5,36 @@
 //   dungeon fights at two Grade IV sites, a tower warden's floor (the Unending's spire), the Guild Tourney's bout in
 //   Highmoor's oval, a raid on the Guild Quarter, the Ashfall War, a night's camp of six and the Guild Quarter itself;
 // and in each:
-//   - the drawing calls of a frame at full speed (the median; MAX_CALLS at most), the interface's apart (hud.draw) and
+//   - the drawing calls of a frame at full speed (the median; its budget at most, view/framebudget.js), the interface's apart (hud.draw) and
 //     the rest (the scene, its bakes and the frame's own composite);
-//   - the canvases made each second (MAX_CV at most: a phone has only so much canvas memory);
+//   - the canvases made each second (its budget at most: a phone has only so much canvas memory);
 //   - the time the frame's own work took at full speed (the meter's WORK p50, MAX_WORK at most: the check's machine draws
 //     in software, where filling pixels is most of the time, so this only catches a large regression; the calls and the
 //     canvases are what a phone feels) and the frame times at
 //     CPU/SLOW (p50 and p95, info: a shared machine's timings wander);
-//   - with a full-screen sheet (a hero's page) open and settled: the scene is not drawn under it (MAX_SHEET_WORLD calls a
+//   - with a full-screen sheet (a hero's page) open and settled: the scene is not drawn under it (SHEET_SCENE calls a
 //     frame at most outside the interface: the frame's composite) and is drawn again once it closes.
+// Each scene is held to its own stated budget (iq-m5-405; the user, 12 Dec: "make it so the game constantly checks that
+// this doesn't happen ever again"): src/view/framebudget.js, the same the game's own frame guard holds it to while played
+// (view/frameguard.js), its drawing calls a frame and its canvases a second. Three groups, each a release check of its
+// own in the full tier before every deploy (tools/police/registry.mjs), so a scene over its budget blocks the deploy:
+//   fights (the default): the busy fights above;
+//   places (SCENES=places): the Guild Quarter by day, at night and in the rain, the estate seen whole, the map of the
+//     realm by day, at night and in snow, the big towns by day, Greywater in the rain, Highmoor at night, Kettlewick in
+//     snow, a scene on the road in the rain, a camp in the rain and in snow, a raid at night; and the guard's own test;
+//   towns (SCENES=towns:south or towns:north): every town and village of the realm, each stood in for a few seconds
+//     (LIGHT: the calls and canvases only).
+// A scene is kind[:arg][@rain|@snow|@night]: the day found ahead on the realm's own calendar with that weather where it
+// is (a wet day with nothing frozen; a wet day that falls as snow there; a clear day at 22:00).
 // PROFILE=1 also prints who made the drawing calls (sampled by the caller's stack) and who made canvases.
 // Usage: node tools/sceneframe.cjs [port]   (SCENES=dungeon:cinderfield,dungeon:ravenscar,tower,hall,camp,arena,war,raid
-//   SLOW=4 SECS=3 MAX_CALLS MAX_CV MAX_WORK MAX_SHEET_WORLD)
+//   | places | towns:south | towns:north; SLOW=4 SECS=3 MAX_WORK LIGHT=1)
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const PORT = process.argv[2] || process.env.PORT || '8765', ROOT = path.join(__dirname, '..');
-const SCENES = (process.env.SCENES || 'dungeon:cinderfield,dungeon:ravenscar,tower,hall,camp,arena,war,raid').split(','), SLOW = +(process.env.SLOW || 4), SECS = +(process.env.SECS || 3), PROFILE = !!process.env.PROFILE, INFO = !!process.env.INFO;
-const MAX_CALLS = +(process.env.MAX_CALLS || 4000), MAX_CV = +(process.env.MAX_CV || 120), MAX_WORK = +(process.env.MAX_WORK || 24), MAX_SHEET_WORLD = +(process.env.MAX_SHEET_WORLD || 40);
+const PLACES = 'fwdcamp,hall,hall@night,hall@rain,estate,realm,realm@night,realm@snow,town:town,town:highmoor,town:saltmere,town:cinderhold,town:hrimgard,town:reedmarsh,town:town@rain,town:highmoor@night,town:kettlewick@snow,scene,scene@rain,camp@rain,camp@snow,raid@night,guard';
+const SCENES0 = process.env.SCENES === 'places' ? PLACES : (process.env.SCENES || 'dungeon:cinderfield,dungeon:ravenscar,tower,hall,camp,arena,war,raid');
+const SLOW = +(process.env.SLOW || 4), SECS = +(process.env.SECS || 3), PROFILE = !!process.env.PROFILE, INFO = !!process.env.INFO;
+const MAX_WORK = +(process.env.MAX_WORK || 24), LIGHT = !!process.env.LIGHT || /^towns:/.test(SCENES0);
 const LV = +(process.env.LV || 34);
 const corpus = label => { const dir = path.join(ROOT, 'tools/savecorpus'), b = fs.readdirSync(dir).sort((a, c) => a.localeCompare(c, undefined, {numeric: true})).reverse().find(d => fs.existsSync(path.join(dir, d, label + '.json.br')));
   const S = JSON.parse(zlib.brotliDecompressSync(fs.readFileSync(path.join(dir, b, label + '.json.br'))).toString()), keys = Object.assign({}, S.keys), now = Date.now();
@@ -36,8 +50,47 @@ const HOOK = () => { const D = globalThis.__DF = {calls: 0, cv: 0, prof: null, c
     P[k] = function(...a){ D.calls++; if (D.part) D.parts[D.part] = (D.parts[D.part] || 0) + 1;
       if (D.prof && ++D.k % D.every === 0){ const L = who(3); const key = L[0] || '?', key2 = L.slice(0, 2).join(' < '), kl = who(2, true)[0] || '?'; D.prof.l[kl] = (D.prof.l[kl] || 0) + D.every; D.prof.a[key] = (D.prof.a[key] || 0) + D.every; D.prof.b[key2] = (D.prof.b[key2] || 0) + D.every; D.prof.k[k] = (D.prof.k[k] || 0) + D.every; }
       return f.apply(this, a); }; } };
+/* a scene's weather or hour (@rain, @snow, @night): the first day ahead on the realm's own calendar with it where the
+   scene is, the clock set there (11:00, or 22:00 for the night); returns null from the set-up if no such day in two years */
+const COND = (cond, place) => !cond ? '' : `{ const g = q.guild, DAY = 1800, HR = 75, R = await import('/src/sim/realm.js'), X = await import('/src/view/wxmix.js'), d0 = Math.floor(g.clock/DAY) + 2;
+    const wet = W => W.k === 'rain' || W.k === 'storm'; let day = 0;
+    for (let d = d0; d < d0 + 720 && !day; d++){ g.clock = (d - 1)*DAY + 11*HR; const W = R.weatherAt(g, d), p = X.precipFor(g, ${place ? `'${place}'` : 'null'});
+      if (${cond === 'rain' ? 'wet(W) && (W.sev || 1) >= 2 && !p' : cond === 'snow' ? 'wet(W) && p === 2' : "W.k === 'clear'"}) day = d; }
+    if (!day) return null; g.clock = (day - 1)*DAY + Math.round(${cond === 'night' ? 22 : 11}*HR); g.realm.lastHour = Math.floor(g.clock/HR); g.realm.lastDay = Math.floor(g.clock/DAY); }`;
+/* the budget a scene is held to, where its name here is not the game's (view/framebudget.js): the night's camp by the road is
+   the Company's camp (bivouac); the forward camp is the guild's camp */
+const BKEY = {camp: 'bivouac', fwdcamp: 'camp'};
+const COND_WORD = {rain: ' in the rain', snow: ' in snow', night: ' at night'};
 /* each scene's set-up, run in the page (q is window.__iq, wait(ms) waits): it returns a line about what was set up, or null */
 const SETUP = {
+  // a town stood in, at its square at the usual zoom, its people about (as tools/roofsnow352.cjs)
+  town: place => `const g = q.guild; q.run = null; q.hud.watchScene = false; q.hud.modal = null;
+    g.realm.trip = Object.assign(g.realm.trip || {}, {phase: 'home', place: '${place}', party: Object.keys(g.heroes).slice(0, 4), carry: [], arrived: g.clock, readyAt: g.clock + 20*1800});
+    q.hud.open({k: 'town', place: '${place}'}); for (let i = 0; i < 360 && !(q.town && q.town.ready && q.town.place === '${place}' && q.hud.arriving == null); i++) await wait(250);
+    if (!(q.town && q.town.place === '${place}')) return null; q.town.cam = q.town.L.square.slice(); q.town.cam[1] += 3; q.setSpeed(1); await wait(3000);
+    return q.hud.mode === 'town' ? (q.town.name || '${place}') : null;`,
+  // the estate seen whole: the Guild Quarter pulled back as far as it goes (hallmap.js: .45, to admire the estate)
+  estate: () => `q.run = null; q.hud.watchScene = false; q.hud.modal = null; q.guild.realm.trip = null; q.setSpeed(1); q.hud.open({k: 'hallmap'}); await wait(6000); q.zoom(.45, 'hall'); await wait(5000);
+    return q.hud.mode === 'hall' ? 'the estate seen whole' : null;`,
+  // the map of the realm, the Company's map, at its usual zoom
+  realm: () => `q.run = null; q.hud.watchScene = false; q.hud.modal = null; q.hud.open({k: 'realm'}); q.setSpeed(1); await wait(6000);
+    return q.hud.mode === 'realm' ? 'the map of the realm' : null;`,
+  // a scene on the road (the pedlar's, as tools/roofsnow352.cjs)
+  scene: () => `q.run = null; q.hud.modal = null; await q.testScene('pedlar', 1); q.hud.watchScene = true; q.setSpeed(1); await wait(4000);
+    return q.hud.mode === 'scene' ? 'a pedlar on the road' : null;`,
+  // the guild's forward camp by Greywater (as tools/shots144.cjs), its people about (budget: camp)
+  fwdcamp: () => `const g = q.guild, D = await import('/src/sim/realm.js'), C = await import('/src/sim/company.js'); q.run = null; q.hud.watchScene = false; q.hud.modal = null; q.testCamp(null);
+    g.realm.camp = {id: 'camp:greywater', place: 'greywater', at: g.clock - 3*D.DAY, last: g.clock, paidDay: Math.floor(g.clock/D.DAY), setup: 0, daily: 0, stash: [], by: 'player', pt: C.placePt('greywater'), msgDay: Math.floor(g.clock/D.DAY)};
+    g.realm.trip = {phase: 'home', place: 'camp:greywater', party: ((g.company && g.company.members) || Object.keys(g.heroes)).slice(0, 6), carry: [], start: g.clock, readyAt: g.clock + 9*D.HOUR};
+    q.hud.open({k: 'camp'}); q.setSpeed(1); await wait(8000);
+    return q.hud.mode === 'camp' ? 'the forward camp by Greywater' : null;`,
+  // the frame guard's own test (view/frameguard.js): a budget far too small for the scene it is in, so in a few seconds it
+  // must note the scene and the layer that made most of the calls, and shed a step (made to act here: ?dev=1 only watches)
+  guard: () => `q.run = null; q.hud.watchScene = false; q.hud.modal = null; q.hud.open({k: 'hallmap'}); q.setSpeed(1); await wait(4000);
+    const G = globalThis.__IQ_GUARD, SH = globalThis.__IQ_SHED, n0 = G.log.length, Q = (await import('/src/view/quality.js')).Q, p0 = Q().parts; G.act = 'always'; G.test = {calls: 20, cv: 1000};
+    await wait(5500); const line = G.log.slice(n0).find(l => /HALL DRAWS \d+\/20 .*MOST [A-Z]+/.test(l)), lv = SH.lv, p1 = Q().parts;
+    G.test = null; G.act = true; SH.lv = 0; SH.wx = 1; SH.bake = 1; G.scene = null; await wait(1500);
+    return line && lv >= 1 && p1 < p0 && Q().parts === p0 && G.on ? 'the guard noted "' + line + '" and shed to step ' + lv + ' (sparks ' + p0 + ' to ' + p1 + '), and eased back' : null;`,
   dungeon: site => `const G = q.guild, names = Object.keys(G.heroes).slice(0, 5); for (const n of names) G.heroes[n].lv = ${LV};
     G.realm.trip = Object.assign(G.realm.trip || {}, {party: names}); q.hud.modal = null; q.hud.showResult = null; let run = null, best = null;
     for (const seed of [41, 57, 73, 89, 101]){ run = q.testRun({seed, site: '${site}', weather: null}); q.setSpeed(0);
@@ -80,9 +133,9 @@ const SETUP = {
   war: () => `q.run = null; q.hud.modal = null; q.hud.watchScene = false; const W = q.testWar(7919, {t: 90}); q.setSpeed(1); await wait(2500);
     return q.hud.war || W ? 'the Ashfall War, 90 s in' : null;`,
   // a night's camp of six in tents by the road (as tools/camp285.cjs)
-  camp: () => `const g = q.guild, D = await import('/src/sim/realm.js'); q.run = null; q.hud.watchScene = false; q.hud.modal = null;
+  camp: (a, cond) => `const g = q.guild, D = await import('/src/sim/realm.js'); q.run = null; q.hud.watchScene = false; q.hud.modal = null;
     const day = Math.floor(g.clock/D.DAY) + 1; g.clock = day*D.DAY + 23.5*D.HOUR; g.realm.lastHour = Math.floor(g.clock/D.HOUR) - 1; g.realm.lastDay = Math.floor(g.clock/D.DAY);
-    q.testCamp({loc: 'meadow', n: 6, kit: {shelter: 'tent', fire: 2, banner: true, cart: 'wagon', mules: 2}, wx: 'clear'}); q.setSpeed(1); await wait(2500);
+    q.testCamp({loc: 'meadow', n: 6, kit: {shelter: 'tent', fire: 2, banner: true, cart: 'wagon', mules: 2}, wx: '${cond === 'snow' ? 'snow' : cond === 'rain' ? 'rain' : 'clear'}'}); q.setSpeed(1); await wait(2500);
     return q.hud.mode === 'bivouac' ? 'six in tents at night' : null;`,
   // the Guild Quarter, its people about
   hall: () => `q.run = null; q.hud.watchScene = false; q.hud.modal = null; q.guild.realm.trip = null; q.setSpeed(1); q.hud.open({k: 'hallmap'}); await wait(10000);
@@ -112,25 +165,33 @@ const SETUP = {
   const cvRate = async secs => { const a = await p.evaluate(() => { const D = globalThis.__DF; D.cvw = {}; return D.cv; }); await p.waitForTimeout(secs*1000);
     const [b2, top] = await p.evaluate(() => { const D = globalThis.__DF, W = D.cvw; D.cvw = null; return [D.cv, Object.entries(W).sort((x, y) => y[1] - x[1]).slice(0, 5)]; });
     return {rate: +((b2 - a)/secs).toFixed(1), top}; };
-  for (const sc of SCENES){ const [kind, arg] = sc.split(':'), label = (arg ? kind + ' ' + arg : kind).padEnd(19);
+  // every scene's stated budget, as the game itself has it (view/framebudget.js)
+  const BUD = await p.evaluate(async () => { const B = await import('/src/view/framebudget.js'); return {B: B.BUDGET, D: B.DEFAULT, S: B.SHEET_SCENE}; });
+  let SCENES = SCENES0.split(',');
+  if (/^towns:/.test(SCENES0)){ const W = await import(require('url').pathToFileURL(path.join(ROOT, 'src/sim/world.js')).href);
+    SCENES = (SCENES0 === 'towns:north' ? W.NORTH_PLACES.concat(W.HIDDEN_PLACES.filter(h => !W.NORTH_PLACES.some(n => n.id === h.id))) : W.PLACES).map(P => 'town:' + P.id); }
+  const seen = {};
+  for (const sc of SCENES){ const [spec, cond] = sc.split('@'), [kind, arg] = spec.split(':'), label = ((arg ? kind + ' ' + arg : kind) + (cond ? '@' + cond : '')).padEnd(19), b = BUD.B[BKEY[kind] || kind] || BUD.D;
     if (!SETUP[kind]){ console.log(`${label} no such scene`); bad++; continue; }
-    let r = null; try { r = await p.evaluate(`(async () => { const q = window.__iq, wait = ms => new Promise(r => setTimeout(r, ms)); ${SETUP[kind](arg)} })()`); } catch (e) { r = null; console.log(`${label} set-up error: ${String(e.message || e).slice(0, 160)}`); }
+    let r = null; try { r = await p.evaluate(`(async () => { const q = window.__iq, wait = ms => new Promise(r => setTimeout(r, ms)); q.setSpeed(1); ${kind === 'camp' ? '' : COND(cond, kind === 'town' ? arg : kind === 'hall' || kind === 'raid' || kind === 'estate' ? 'hall' : null)} ${SETUP[kind](arg, cond)} })()`); } catch (e) { r = null; console.log(`${label} set-up error: ${String(e.message || e).slice(0, 160)}`); }
     if (!r){ console.log(`${label} could not be set up busy (setup)`); bad++; continue; }
+    if (cond) r += COND_WORD[cond] || '';
+    if (kind === 'guard'){ console.log(`${label} ${r}`); continue; }
     await p.waitForTimeout(1500);
     const lru = () => p.evaluate(async () => (await import('/src/gfx/lru.js')).cacheStats());
-    const F = await frames(2), L0 = PROFILE ? await lru() : null, CV = await cvRate(3), L1 = PROFILE ? await lru() : null, wk = await work(3);
+    const F = await frames(2), L0 = PROFILE ? await lru() : null, CV = await cvRate(3), L1 = PROFILE ? await lru() : null, wk = LIGHT ? null : await work(3);
     if (PROFILE){ const d = L1.map(c => { const o = L0.find(x => x.name === c.name) || {drops: 0}; return [c.name, c.drops - o.drops, Math.round(c.px/1e3) + 'k/' + Math.round(c.budget/1e3) + 'k']; }).filter(r => r[1] > 0); console.log('   caches letting go in 3 s: ' + (d.map(r => r.join(' ')).join(' | ') || 'none')); }
-    await cdp.send('Emulation.setCPUThrottlingRate', {rate: SLOW}); const FS = await frames(SECS); await cdp.send('Emulation.setCPUThrottlingRate', {rate: 1});
-    console.log(`${label} ${r}: ${F.calls} drawing calls a frame (scene ${F.world}, interface ${F.hud}; at most ${MAX_CALLS}); work p50 ${wk} ms (at most ${MAX_WORK}); ${CV.rate} canvases made a second (at most ${MAX_CV}); frames p50 ${FS.p50} ms p95 ${FS.p95} ms at CPU/${SLOW} (full speed p50 ${F.p50})`);
+    let FS = null; if (!LIGHT){ await cdp.send('Emulation.setCPUThrottlingRate', {rate: SLOW}); FS = await frames(SECS); await cdp.send('Emulation.setCPUThrottlingRate', {rate: 1}); }
+    console.log(`${label} ${r}: ${F.calls} drawing calls a frame (scene ${F.world}, interface ${F.hud}; budget ${b.calls}); ${CV.rate} canvases made a second (budget ${b.cv})${LIGHT ? '' : `; work p50 ${wk} ms (at most ${MAX_WORK}); frames p50 ${FS.p50} ms p95 ${FS.p95} ms at CPU/${SLOW}`} (full speed p50 ${F.p50})`);
     if (F.world < 50){ bad++; console.log(`   the scene itself not drawn: ${F.world} calls a frame outside the interface`); }
-    const row = {scene: label.trim(), calls: F.calls, scene_: F.world, hud: F.hud, work: wk, cv: CV.rate};
-    if (F.calls > MAX_CALLS){ bad++; console.log(`   too many drawing calls a frame: ${F.calls}`); }
+    const row = {scene: label.trim(), budget: b.calls, cvBudget: b.cv, calls: F.calls, scene_: F.world, hud: F.hud, work: wk, cv: CV.rate};
+    if (F.calls > b.calls){ bad++; console.log(`   over its budget: ${F.calls} drawing calls a frame, ${b.calls} allowed for ${b.what} (view/framebudget.js)`); }
     if (wk != null && wk > MAX_WORK){ bad++; console.log(`   the frame's work too long: ${wk} ms`); }
-    if (CV.rate > MAX_CV){ bad++; console.log(`   too many canvases made: ${CV.rate} a second, by ${CV.top.map(([k, n]) => k + ' ' + n).join(' | ')}`); }
+    if (CV.rate > b.cv){ bad++; console.log(`   over its budget: ${CV.rate} canvases made a second, ${b.cv} allowed for ${b.what} (view/framebudget.js), by ${CV.top.map(([k, n]) => k + ' ' + n).join(' | ')}`); }
     if (PROFILE && CV.top.length) console.log('   canvases made in the 3 s: ' + CV.top.map(([k, n]) => k + ' ' + n).join(' | '));
     if (PROFILE){ const P = await prof(2); console.log('   (a frame) by caller: ' + P.a.map(([k, n]) => `${k} ${n}`).join(' | ')); console.log('   by line: ' + P.l.map(([k, n]) => `${k} ${n}`).join(' | ')); console.log('   by call: ' + P.k.map(([k, n]) => `${k} ${n}`).join(' | ')); console.log('   canvases made by: ' + P.cv.map(([k, n]) => `${k} ${n}`).join(' | ')); }
     // a hero's page settled over it (the arena's bout is watched only while no sheet is open: it has none)
-    if (kind !== 'arena'){
+    if (kind !== 'arena' && !LIGHT && !cond && !seen[kind]){ seen[kind] = 1;
       // the hero's page in a dungeon; elsewhere the first full-screen sheet among a hero's page, the Company and the guild
       let ok = false, cov = null, which = null;
       for (const pick of ['hero', 'ghero', 'company', 'guild', 'ledger']){
@@ -141,8 +202,9 @@ const SETUP = {
         if (cov !== false) break; await p.evaluate(() => { window.__iq.hud.modal = window.__dfPrev || null; }); await p.waitForTimeout(300); }
       const FH = await frames(2); row.sheet = FH.calls; row.sheetScene = FH.world;
       if (PROFILE && ok){ const P = await prof(1); console.log('   sheet by line: ' + P.l.map(([k, n]) => `${k} ${n}`).join(' | ')); }
-      console.log(`${''.padEnd(19)} the ${which || 'no'} sheet open${ok ? '' : ' (did not open)'}${cov === false ? ' (none of them covers the screen here)' : ''}: ${FH.calls} drawing calls a frame (scene ${FH.world}, at most ${MAX_SHEET_WORLD}; interface ${FH.hud}); full speed p50 ${FH.p50} ms`);
-      if (cov !== false && FH.world > MAX_SHEET_WORLD){ bad++; console.log(`   the scene drawn under a full-screen sheet: ${FH.world} calls a frame`); }
+      console.log(`${''.padEnd(19)} the ${which || 'no'} sheet open${ok ? '' : ' (did not open)'}${cov === false ? ' (none of them covers the screen here)' : ''}: ${FH.calls} drawing calls a frame (budget ${BUD.B.sheet.calls}; scene ${FH.world}, at most ${BUD.S}; interface ${FH.hud}); full speed p50 ${FH.p50} ms`);
+      if (cov !== false && FH.world > BUD.S){ bad++; console.log(`   the scene drawn under a full-screen sheet: ${FH.world} calls a frame`); }
+      if (cov !== false && FH.calls > BUD.B.sheet.calls){ bad++; console.log(`   over its budget: ${FH.calls} drawing calls a frame with a full-screen page open, ${BUD.B.sheet.calls} allowed (view/framebudget.js)`); }
       await p.evaluate(() => { window.__iq.hud.modal = window.__dfPrev || null; window.__dfPrev = undefined; }); await p.waitForTimeout(900);
       const FB = await frames(1); if (FB.world < 50){ bad++; console.log(`   the scene not drawn again once the sheet closed: ${FB.world} calls a frame`); } }
     rows.push(row);

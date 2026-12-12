@@ -47,7 +47,8 @@ import { watchable } from './sim/beyond.js';      // which happenings beyond the
 import { WorldView, giantOf } from './view/world.js';
 import { Hud, coWhere } from './view/hud.js';
 import { SV, initSaver, touched, keepAwake, applySettings, saverTick, saverShift, saverUi, drawSaver, settingsOf } from './view/saver.js';      // the screen kept awake, and the screensaver (iq-m5-203)
-import { meterStart, meterEnd, METER_ROW } from './view/framemeter.js';      // the frame meter (iq-m5-401)
+import { meterStart, meterEnd, METER_ROW } from './view/framemeter.js';
+import { guardWrap, guardFrame, gmark } from './view/frameguard.js';      // the frame guard (iq-m5-405): every scene held to its budget while played      // the frame meter (iq-m5-401)
 import { lowRes } from './view/quality.js';      /* (the battery saver draws at 2x on a 3x screen, iq-m5-287) */
 import { drawNow, settle as settlePace, watchInput } from './view/framepace.js';      // easier on the phone: 30 frames a second, 60 under a finger, a few when nothing moves (iq-m5-281)
 import { MEM, MEMS, memTick, memTrim, onTrim, memClock } from './view/memtrim.js';      // memory kept in bounds on a long watch (iq-m5-325)
@@ -144,6 +145,7 @@ function warFrame(dt, hid){ const X = warWatch, war = X.live ? guild.realm.ashfa
   else if (fo){ const up = fo === X.W.ash ? 6 + (fo.z || 0)*.5 : 0; X.cam = [X.cam[0] + (fo.x - up - X.cam[0])*.05, X.cam[1] + (fo.y - up - X.cam[1])*.05]; }      /* (Ashgrave followed at his middle, not his feet: he stands twelve people high) */
   if (!hid) X.view.draw(wg, X.W, X.cam, X.z, performance.now()/1000, world.width, world.height, theSky()); }
 const ui = document.createElement('canvas'), ug = ui.getContext('2d');
+guardWrap();      // the frame guard counts every drawing call and canvas from the first frame (view/frameguard.js, iq-m5-405)
 const view = new WorldView(), sceneWV = new WorldView(), hud = new Hud(), hall = new HallMap(), hallView = new WorldView(), realm = new RealmMap(), townView = new WorldView(), campView = new WorldView(), bivView = new WorldView(), bivouac = new CampWatch();      // the Company's own camp, watched (view/campwatch.js, iq-m5-100)
 let campMap = null;                                           // the forward camp's scene (view/campmap.js), built when it is first shown
 /* every city, town and village is its own scene (view/citymap.js), built the first time it is shown; Greywater is 'town' */
@@ -893,6 +895,11 @@ function frameBody(now){
      again whenever the world canvas changes size, the scene shown changes, or the sheet moves */
   const sceneNow = hud.war ? 'war' : mode, hid = !warming && SCENE_HELD.on && SCENE_HELD.last === sceneNow && fitW === world.width && fitH === world.height && hud.coversScene() && !(sceneNow === 'run' && run && run.result);
   SCENE_HELD.hid = hid; if (!hid) SCENE_HELD.last = sceneNow;
+  /* the frame guard's scene (view/framebudget.js, iq-m5-405): a dungeon, the Unending's floors, the tourney's oval, a raid
+     on the Quarter, the war, a camp, the Quarter, a town, the map, a road scene; a page over the scene is the page's */
+  const gk = hid ? 'sheet' : hud.war ? 'war' : mode === 'hall' ? (hud.raidRun ? 'raid' : 'hall') : mode === 'scene' ? (sv && sv.d && sv.d.oval ? 'arena' : 'scene')
+    : mode === 'run' || !['town', 'camp', 'bivouac', 'realm'].includes(mode) ? (run && run.d && run.d.oval ? 'arena' : run && (run.tower || run.deathmark) ? 'tower' : 'dungeon') : mode;
+  gmark(gk);
   if (hud.war){ warFrame(vdt*speed, hid); hud.tagHits = []; }      // the Ashfall War watched (AW2 to AW4, sim/war.js, view/warview.js)
   else if (mode === 'hall'){                                       // the hall: the heroes at home, in the rooms you have built
     hall.seenT = performance.now(); hall.zoom = zoomC.hall; hall.vw = world.width; hall.vh = world.height; hall.sync(guild, new Set(outNames())); hall.vnow = vt*1000; hall.tick(guild, vdt); hallView.tick(vdt);      // (hall.zoom: zoomed out past WHOLE_Z the buildings stand whole, view/hallmap.js)
@@ -965,8 +972,10 @@ function frameBody(now){
   if (!capsAt || now - capsAt > 1000){ capsAt = now; try { globalThis.__IQ_CAPTAINS = new Set(captainsOf(guild)); } catch (e){ globalThis.__IQ_CAPTAINS = null; } }      /* (the squads' captains, marked where they are drawn: view/travelkit.js captainOver, iq-m5-324a) */
   if (!warming) soundFrame({mode: hud.war ? 'war' : mode, war: hud.war ? hud.war.W : null, guild, run, scene: mode === 'scene' ? sv : null, raid: mode === 'hall' ? hud.raidRun : null, town: mode === 'town' ? lastTown : null, hall, hud, place: hud.townPlace || 'town', region: hud.realmPlace, sky: SKY, vt, saver: SV.on && SV.a >= 1});      // the score and the sounds of what is on the screen (audio/sound.js)
   { const FL = globalThis.__IQ_STEADY; if (FL && FL.on) FL.hud = true; }
+  gmark('interface');
   try { hud.draw(ug, run, ui.width, ui.height, safeTop, speed, cloud); if (warWatch && !hud.war && !catchUp) warChip(hud, ug, ui.width, (hud.headerB || safeTop + 40) + 4); } finally { const FL = globalThis.__IQ_STEADY; if (FL && FL.on){ FL.hud = false; FL.frames.push({t: performance.now(), mode, s: FL.s, u: FL.u}); FL.s = []; FL.u = []; if (FL.frames.length > (FL.max || 4000)) FL.frames.shift(); } }      // (the anti-flicker probe, tools/flicker215.cjs: each frame's words and figures, iq-m5-215)
   meterEnd(ug, 2, safeTop - dev.meter + 1, {width: fontWidth, draw: (g, t, x, y, c) => fontText(g, t, x, y, c)});      // (the meter's plate, on the interface, iq-m5-401)
+  if (!warming) guardFrame(gk, now);      // the frame held to its scene's budget (view/frameguard.js, iq-m5-405)
   if (mode === 'run' && run && run.d && !run.result && !hud.modal) for (const t of view.tagHits || []) if (t.it && !(hud.reserve || []).some(q => t.x < q.x + q.w && q.x < t.x + t.w && t.y < q.y + q.h && q.y < t.y + t.h)) hud.hits.push({x: t.x, y: t.y, w: t.w, h: t.h, fn: () => hud.tip({item: t.it, where: 'floor'})});      // a tap on a piece lying on the floor: its card, the fight going on (iq-m5-158)
   if (!warming && !grew) townWarm(mode, dt, now);      // the town likely opened next, built in the background on the realm map and in the hall (iq-m5-135)
   if (warming) return;      // (the start page's last step: the game's first frame laid out unseen, so CONTINUE opens at once)

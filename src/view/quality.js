@@ -18,6 +18,10 @@ export const lowRes = () => QUALITY.saver && !(typeof location !== 'undefined' &
 /* each knob as the saver has it, then FULL QUALITY's (the look before iq-m5-287) */
 export const SAVER_Q = {lightStep: 0, quant: 6, partyPts: 4, rayK: .75, dyn: 8, shadows: 1, parts: 26};      // (left as they were: dyn, as with fewer shaped a frame the rest are plain pools that spill through walls; lightStep, a buffer a step coarser, as it cost a town at dusk more than it saved, tools/calm287.cjs)
 export const FULL_Q = {lightStep: 0, quant: 12, partyPts: 5, rayK: 1, dyn: 8, shadows: 2, parts: 40};
-export const Q = () => QUALITY.saver ? SAVER_Q : FULL_Q;
+/* the frame guard's steps (view/frameguard.js, iq-m5-405): a scene over its frame budget sheds the sparks and motes of
+   casts and the moving lights' shaping a step at a time; each step's knobs made once */
+import { SHED } from './frameguard.js';
+const SHEDQ = [1, .6, .4, .25].map((k, lv) => [SAVER_Q, FULL_Q].map(b => lv ? Object.assign({}, b, {parts: Math.max(6, Math.round(b.parts*k)), dyn: Math.max(2, Math.round(b.dyn*k)), partyPts: Math.min(b.partyPts, lv >= 2 ? 3 : 4)}) : b));
+export const Q = () => SHEDQ[SHED.lv][QUALITY.saver ? 0 : 1];
 /* the player's choice (main.js each frame through view/saver.js applySettings): full is FULL QUALITY */
 export function setQuality(full){ QUALITY.saver = !full; }
