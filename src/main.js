@@ -135,14 +135,14 @@ let warWatch = null;      // the Ashfall War being watched: {W, view, cam, z, ac
 /* the war under way in the save, built again from its seed and played to where it was (its ticks and the cards answered) */
 function liveWar(){ const war = guild.realm.ashfall.war, W = newWar(war.seed, war.inputs, war.mem, {}); W.replay = (war.cards || []).slice();
   while (W.tick < (war.ticks || 0) && !W.over) warStep(W); return {W, view: new WarView(), cam: [W.F.W/2, W.F.lines[0].posts[1].y], z: .6, acc: 0, live: true}; }
-function warFrame(dt){ const X = warWatch, war = X.live ? guild.realm.ashfall.war : null; X.acc += dt*(X.pace || 1); let n = 0;
+function warFrame(dt, hid){ const X = warWatch, war = X.live ? guild.realm.ashfall.war : null; X.acc += dt*(X.pace || 1); let n = 0;
   while (X.acc >= WAR.dt && n++ < 40 && !X.W.over){ warStep(X.W, {hold: !!(X.live || X.hold)}); soundWar(X.W.ev); X.acc -= WAR.dt; } if (n >= 40) X.acc = 0;
   if (war){ war.ticks = X.W.tick; war.cards = (X.W.answers || []).slice(); if (X.W.over){ const r = ashfallEnd(guild, X.W); warWatch = null; hud.note = {text: r && r.won ? 'Ashgrave the Old Flame is slain. The Ashfall War is won.' : 'The Ashfall War is lost. Ashgrave will come again.', t: 0}; saveGuild(); return; } }
   const fo = X.follow === 'ash' ? (X.W.ash.state !== 'away' ? X.W.ash : null) : X.follow && X.follow.startsWith('co:') ? X.W.cos[+X.follow.slice(3)] : null;
   const st = fo === X.W.ash && !fo.z ? X.W.heroes.filter(h => h.job === 'strike' && !h.down) : [];      /* (on the ground, the part the Company is fighting: where its strikers stand, never his middle) */
   if (st.length){ const mx = st.reduce((a, h) => a + h.x, 0)/st.length, my = st.reduce((a, h) => a + h.y, 0)/st.length; X.cam = [X.cam[0] + (mx - 2 - X.cam[0])*.05, X.cam[1] + (my - 2 - X.cam[1])*.05]; }
   else if (fo){ const up = fo === X.W.ash ? 6 + (fo.z || 0)*.5 : 0; X.cam = [X.cam[0] + (fo.x - up - X.cam[0])*.05, X.cam[1] + (fo.y - up - X.cam[1])*.05]; }      /* (Ashgrave followed at his middle, not his feet: he stands twelve people high) */
-  X.view.draw(wg, X.W, X.cam, X.z, performance.now()/1000, world.width, world.height, theSky()); }
+  if (!hid) X.view.draw(wg, X.W, X.cam, X.z, performance.now()/1000, world.width, world.height, theSky()); }
 const ui = document.createElement('canvas'), ug = ui.getContext('2d');
 const view = new WorldView(), sceneWV = new WorldView(), hud = new Hud(), hall = new HallMap(), hallView = new WorldView(), realm = new RealmMap(), townView = new WorldView(), campView = new WorldView(), bivView = new WorldView(), bivouac = new CampWatch();      // the Company's own camp, watched (view/campwatch.js, iq-m5-100)
 let campMap = null;                                           // the forward camp's scene (view/campmap.js), built when it is first shown
@@ -224,6 +224,7 @@ import { FINDER_HOOKS } from './sim/finder.js';
 let run = null, speed = 1, acc = 0, last = performance.now(), vclock = performance.now()/1000, dev = {}, safeTop = 0, startTop = 0, paused = false, base = {v: 0, seed: null};
 FINDER_HOOKS.join = joinLive;      // (the Party Finder's member joining a contract under way, iq-m5-211)
 let catchUp = null;                                           // time away still being worked through
+const SCENE_HELD = {on: true, last: null, hid: false};      // (the scene held under a covering sheet, iq-m5-404; on false: drawn as before)
 let warming = false;                                          // the game's first frame drawn unseen behind the start page (iq-m5-088)
 let pendingWatch = null;                                      // a happening to show when its town opens (view/townstage.js)
 let pendingCo = null;      // (iq-m5-275, the user: COMPANY in a town brings the camera to the Company, then holds) the town to frame them in, once
@@ -886,14 +887,20 @@ function frameBody(now){
   if (!warWatch && warOn(guild) && !catchUp){ warWatch = liveWar(); hud.warShown = true; }
   if (warWatch && warWatch.replay && (hud.warShown === false || (warWatch.W.over && (warWatch.overAt = warWatch.overAt || performance.now()) && performance.now() - warWatch.overAt > 8000))){ warWatch = null; hud.warShown = false; }      // the war watched again ends with its battle (R10)
   hud.war = warWatch && hud.warShown !== false ? warWatch : null;
-  if (hud.war){ warFrame(vdt*speed); hud.tagHits = []; }      // the Ashfall War watched (AW2 to AW4, sim/war.js, view/warview.js)
+  /* under a sheet that covers the whole scene (hud.coversScene), the scene left as it was last drawn, ticking on unseen: no
+     drawing cost while a page is read, in a dungeon, a tower, the arena, the hall, a town, a camp, the realm or the war
+     (iq-m5-404, the user's iPhone, 12 Dec: a hero's page over a fight drew 12,135 calls a frame; tools/dunframe.cjs). Drawn
+     again whenever the world canvas changes size, the scene shown changes, or the sheet moves */
+  const sceneNow = hud.war ? 'war' : mode, hid = !warming && SCENE_HELD.on && SCENE_HELD.last === sceneNow && fitW === world.width && fitH === world.height && hud.coversScene() && !(sceneNow === 'run' && run && run.result);
+  SCENE_HELD.hid = hid; if (!hid) SCENE_HELD.last = sceneNow;
+  if (hud.war){ warFrame(vdt*speed, hid); hud.tagHits = []; }      // the Ashfall War watched (AW2 to AW4, sim/war.js, view/warview.js)
   else if (mode === 'hall'){                                       // the hall: the heroes at home, in the rooms you have built
     hall.seenT = performance.now(); hall.zoom = zoomC.hall; hall.vw = world.width; hall.vh = world.height; hall.sync(guild, new Set(outNames())); hall.vnow = vt*1000; hall.tick(guild, vdt); hallView.tick(vdt);      // (hall.zoom: zoomed out past WHOLE_Z the buildings stand whole, view/hallmap.js)
     const rv = raidView(vdt); hud.raidRun = rv; hud.hallBelow = rv ? rv.cam[0] >= rv.d.raid.zoneX : hall.below;
     hall.peekId = hud.modal && hud.modal.k === 'room' ? hud.modal.id : null;      // a room's sheet open: its building stands open
     hall.skyMix = theSky(); let hv = rv; if (!hv){ hv = hall.view(); hallView.ingest(hv); hv.sky = skyAt('hall'); } else { rv.ambient = hud.hallBelow ? 'rgb(84,78,102)' : hall.ambient(); rv.buildings = hall.raidDressing(rv); }
     if (!rv) followIn('hall', [...hall.walkers.values()].filter(w => typeof w.id === 'string' && w.id.startsWith('h_')), w => hallDoing(w), w => null, dt, hall);
-    hallView.draw(wg, hv, 1, vt); hallView.minLabelY = (hud.headerB || 0) + 2; hallView.maxLabelY = hud.footerT || 0; hallView.avoid = hud.reserve || null; hallView.drawLabels(ug, k, ui.width); hud.tagHits = hallView.tagHits;
+    if (!hid){ hallView.draw(wg, hv, 1, vt); hallView.minLabelY = (hud.headerB || 0) + 2; hallView.maxLabelY = hud.footerT || 0; hallView.avoid = hud.reserve || null; hallView.drawLabels(ug, k, ui.width); } hud.tagHits = hallView.tagHits;
   } else if (mode === 'town' && arriving()){                 // a city opened for the first time: a dark cover while it is built and painted
     wg.fillStyle = '#07060a'; wg.fillRect(0, 0, world.width, world.height); hud.tagHits = [];
   } else if (mode === 'town'){                                // Greywater: the square, its people, and the guild's heroes in town
@@ -904,23 +911,23 @@ function frameBody(now){
     if (town.stage.follow && town.stage.watch){ const A = town.stage.acts.get(town.stage.watch), f = A && !A.over && (A.focus || A.spot); if (f && town.cam){ town.cam[0] += (f[0] - town.cam[0])*Math.min(1, dt*2.5); town.cam[1] += (f[1] - town.cam[1])*Math.min(1, dt*2.5); } }
     town.followId = null; followIn('town', [...town.walkers.values()].filter(w => w.hero), w => townDoing(town, w), w => townWhere(town, w), dt, town);
     const TP = globalThis.__IQ_TOWN, tq0 = TP ? performance.now() : 0; town.vw = world.width; town.vh = world.height;      // (the window drawn follows the screen: view/citymap.js setWin)
-    const tv = town.view(guild); tv.sky = skyAt(town.place || 'town'); tv.ambient = daylight(placeHour(town.place), tv.sky); const tq1 = TP ? performance.now() : 0; townView.draw(wg, tv, 1, vt); town.viewCam = townView.cam ? [townView.cam[0]/16, townView.cam[1]/8] : null;      // (the screen as drawn, for the town's window: view/citymap.js setWin)
+    const tv = town.view(guild); tv.sky = skyAt(town.place || 'town'); tv.ambient = daylight(placeHour(town.place), tv.sky); const tq1 = TP ? performance.now() : 0; if (!hid) townView.draw(wg, tv, 1, vt); town.viewCam = townView.cam ? [townView.cam[0]/16, townView.cam[1]/8] : null;      // (the screen as drawn, for the town's window: view/citymap.js setWin)
     if (TP){ const tq2 = performance.now(); TP.view.push(tq1 - tq0); TP.draw.push(tq2 - tq1); }      /* tools: the town's time a frame (tools/townperf.cjs sets globalThis.__IQ_TOWN = {view: [], draw: []}) */
-    townView.minLabelY = (hud.headerB || safeTop + 60) + 4; townView.maxLabelY = hud.footerT || 0; townView.avoid = hud.reserve || null; townView.drawLabels(ug, k, ui.width); hud.tagHits = townView.tagHits;
+    townView.minLabelY = (hud.headerB || safeTop + 60) + 4; townView.maxLabelY = hud.footerT || 0; townView.avoid = hud.reserve || null; if (!hid) townView.drawLabels(ug, k, ui.width); hud.tagHits = townView.tagHits;
   } else if (mode === 'camp'){                                // the forward camp (view/campmap.js): the guild's own, always open
     const C = theCamp(guild); if (C && (!campMap || campMap.id !== C.id || campMap.at !== C.at)){ campMap = new CampMap(C); campMap.at = C.at; campView.cam = null; }
-    if (C){ campMap.seenT = performance.now(); campMap.sync(guild); campMap.tick(guild, vdt); campView.tick(vdt); const cv = campMap.view(); { const F = campMap.cc.step(campMap.id + ':' + campMap.at, campMap.d, campMap.buildings, cv.heroes, visibleOf(dev, hud.headerB, hud.footerT), dev.ws, zoomC.camp, performance.now()); cv.cam = F.cam; if (F.z != null && Math.abs(F.z - zoomC.camp) > 1e-3 && !pinch){ zoomT.camp = zoomC.camp = F.z; } }      /* framed as the camp by the road is (view/campframe.js, iq-m5-285) */ cv.sky = skyAt(C.id); cv.ambient = daylight(hourF(), cv.sky); campView.draw(wg, cv, 1, vt); campView.minLabelY = (hud.headerB || safeTop + 60) + 4; campView.avoid = hud.reserve || null; campView.drawLabels(ug, k, ui.width); hud.tagHits = campView.tagHits; }
+    if (C){ campMap.seenT = performance.now(); campMap.sync(guild); campMap.tick(guild, vdt); campView.tick(vdt); const cv = campMap.view(); { const F = campMap.cc.step(campMap.id + ':' + campMap.at, campMap.d, campMap.buildings, cv.heroes, visibleOf(dev, hud.headerB, hud.footerT), dev.ws, zoomC.camp, performance.now()); cv.cam = F.cam; if (F.z != null && Math.abs(F.z - zoomC.camp) > 1e-3 && !pinch){ zoomT.camp = zoomC.camp = F.z; } }      /* framed as the camp by the road is (view/campframe.js, iq-m5-285) */ cv.sky = skyAt(C.id); cv.ambient = daylight(hourF(), cv.sky); if (!hid) campView.draw(wg, cv, 1, vt); campView.minLabelY = (hud.headerB || safeTop + 60) + 4; campView.avoid = hud.reserve || null; if (!hid) campView.drawLabels(ug, k, ui.width); hud.tagHits = campView.tagHits; }
     else if (campMap && !campMap.packed && performance.now() - (campMap.seenT || 0) < 1500){      // packing up for good while watched: struck on screen, then off along the road (view/campmap.js packTick, iq-m5-285)
       campMap.seenT = performance.now(); if (campMap.packTick(vdt)) campMap.packed = true; campView.tick(vdt); const cv = campMap.view(); cv.sky = skyAt(campMap.place); cv.ambient = daylight(placeHour(campMap.place), cv.sky);
       { const F = campMap.cc.step(campMap.id + ':' + campMap.at, campMap.d, campMap.buildings, cv.heroes, visibleOf(dev, hud.headerB, hud.footerT), dev.ws, zoomC.camp, performance.now()); cv.cam = F.cam; }
-      campView.draw(wg, cv, 1, vt); campView.minLabelY = (hud.headerB || safeTop + 60) + 4; campView.avoid = hud.reserve || null; campView.drawLabels(ug, k, ui.width); }
+      if (!hid) campView.draw(wg, cv, 1, vt); campView.minLabelY = (hud.headerB || safeTop + 60) + 4; campView.avoid = hud.reserve || null; if (!hid) campView.drawLabels(ug, k, ui.width); }
     else { wg.fillStyle = '#07060a'; wg.fillRect(0, 0, world.width, world.height); } hud.tagHits = [];
   } else if (mode === 'bivouac'){                            // the Company's own camp by the road or at a dungeon (view/campwatch.js)
     bivouac.seenT = performance.now(); const sr = bivouac.sync(guild);
     hud.campStrike = bivouac.run && bivouac.tail ? (bivouac.pack && !bivouac.pack.done ? 'pack' : 'go') : null;      /* (the card says what is seen as the camp is struck, iq-m5-290) */
     if (sr){ bivouac.tick(guild, vdt); bivView.tick(vdt); const R0 = bivouac.W.rec, L = R0.land, sky = CN_TEST.rec ? Object.assign(asMix({k: L.wx === 'snow' ? 'rain' : L.wx, sev: L.sev}), {precip: L.wx === 'snow' ? 2 : 0}) : skyAt(null, [R0.pt[0], R0.pt[1], L.region]), v = bivouac.view(guild, sky, daylight(hourF(), sky));      // (the sky where the camp stands: snow or sleet by the map's month, view/wxmix.js)
       { const F = bivouac.cc.step(bivouac.key, sr.d, bivouac.buildings, v.heroes, visibleOf(dev, hud.headerB, hud.footerT), dev.ws, zoomC.bivouac, performance.now()); v.cam = F.cam; if (F.z != null && Math.abs(F.z - zoomC.bivouac) > 1e-3 && !pinch){ zoomT.bivouac = zoomC.bivouac = F.z; } }      // the camp framed whole and held still (view/campframe.js, iq-m5-285)
-      bivView.draw(wg, v, 1, vt); bivView.minLabelY = (hud.headerB || safeTop + 60) + 4; bivView.maxLabelY = hud.footerT || 0; bivView.avoid = hud.reserve || null; bivView.drawLabels(ug, k, ui.width); }
+      if (!hid) bivView.draw(wg, v, 1, vt); bivView.minLabelY = (hud.headerB || safeTop + 60) + 4; bivView.maxLabelY = hud.footerT || 0; bivView.avoid = hud.reserve || null; if (!hid) bivView.drawLabels(ug, k, ui.width); }
     else { wg.fillStyle = '#07060a'; wg.fillRect(0, 0, world.width, world.height); if (hud.modal && hud.modal.k === 'bivouac'){ hud.open({k: 'realm'}); hud.note = {text: 'The Company has struck camp and moved on.', t: 0}; } }
     hud.tagHits = [];
   } else if (mode === 'realm'){                               // the realm: the map of Vellmarch, alive
@@ -933,7 +940,7 @@ function frameBody(now){
     if (realm.glide){ const p = (!realm.glide.fixed && realm.companyPt(guild)) || realm.glide.to, c = realm.cam || p, e = Math.min(1, dt*5);      // gliding to the Company (COMPANY), on to it if it walks
       realm.focus(c[0] + (p[0] - c[0])*e, c[1] + (p[1] - c[1])*e); if (Math.hypot(p[0] - realm.cam[0], p[1] - realm.cam[1]) < 1.5) realm.glide = null; }
     realm.followSq = hud.followSquad ? hud.followSquad.id : null;      /* the squad followed, its road ahead drawn (iq-m5-293) */
-    realm.draw(wg, guild, world.width, world.height, vt);
+    if (!hid) realm.draw(wg, guild, world.width, world.height, vt);
     grew = growWarm();      // a town whose works grew it is laid out in the background, so the map can draw its new quarter (src/world/grow.js)
     { const T = trip(), pt = realm.partyWorld || placePt(!T ? 'hall' : T.phase === 'home' ? (T.place || 'hall') : T.site || T.dest || 'hall'); hud.realmPlace = pt ? regionAt(pt[0], pt[1]) : 'vellmarch'; }
     hud.realmMap = realm; hud.realmK = k;
@@ -951,7 +958,6 @@ function frameBody(now){
     view.wing = run && run.allies && hud.watchWing != null && run.allies.some(A => A.id === hud.watchWing) ? hud.watchWing : null;      /* a party beside the Company followed (iq-m5-353, GR_HOOKS.watchWing) */
     /* under a sheet that covers it (hud.coversScene), the dungeon left as it was last drawn: no cost while a hero's page is read
        in a fight (iq-m5-404, tools/dunframe.cjs); drawn again the frame the world canvas changes size or the sheet moves */
-    const hid = mode === 'run' && run && !run.result && hud.coversScene() && view.drawnT && fitW === world.width && fitH === world.height; view.hidden = hid;
     if (!hid){ view.draw(wg, run, alpha, vt);
     view.avoid = mode === 'run' && !hud.modal ? hud.reserve || hud.runBoxes || null : null; view.drawLabels(ug, k, ui.width); }      // (speech keeps clear of the dungeon's cards, map and party panel, iq-m5-203)
   }

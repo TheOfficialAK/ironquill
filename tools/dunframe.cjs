@@ -14,7 +14,7 @@
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const PORT = process.argv[2] || process.env.PORT || '8765', ROOT = path.join(__dirname, '..');
 const SITES = (process.env.SITES || 'cinderfield,ravenscar').split(','), SLOW = +(process.env.SLOW || 4), SECS = +(process.env.SECS || 3), PROFILE = !!process.env.PROFILE;
-const MAX_CALLS = +(process.env.MAX_CALLS || 4000), MAX_CV = +(process.env.MAX_CV || 60), MAX_WORK = +(process.env.MAX_WORK || 12), MAX_SHEET_WORLD = +(process.env.MAX_SHEET_WORLD || 0);
+const MAX_CALLS = +(process.env.MAX_CALLS || 4000), MAX_CV = +(process.env.MAX_CV || 60), MAX_WORK = +(process.env.MAX_WORK || 16), MAX_SHEET_WORLD = +(process.env.MAX_SHEET_WORLD || 0);
 const LV = +(process.env.LV || 34);
 const corpus = label => { const dir = path.join(ROOT, 'tools/savecorpus'), b = fs.readdirSync(dir).sort((a, c) => a.localeCompare(c, undefined, {numeric: true})).reverse().find(d => fs.existsSync(path.join(dir, d, label + '.json.br')));
   const S = JSON.parse(zlib.brotliDecompressSync(fs.readFileSync(path.join(dir, b, label + '.json.br'))).toString()), keys = Object.assign({}, S.keys), now = Date.now();
@@ -25,7 +25,7 @@ const corpus = label => { const dir = path.join(ROOT, 'tools/savecorpus'), b = f
 const HOOK = () => { const D = globalThis.__DF = {calls: 0, cv: 0, prof: null, every: 4, k: 0, part: null, parts: {}};
   const who = (n, ln) => String(new Error().stack).split('\n').slice(2, 12).filter(l => !/framemeter\.js|stillframe\.js/.test(l)).slice(0, n).map(l => { const m = l.match(/at (?:(\S+) )?\(?.*\/src\/([^:]+):(\d+)/); return m ? `${m[2]}:${m[1] || '?'}${ln ? ':' + m[3] : ''}` : null; }).filter(Boolean);
   D.who = who;
-  const ce = Document.prototype.createElement; Document.prototype.createElement = function(t, o){ if (String(t).toLowerCase() === 'canvas'){ D.cv++; if (D.prof){ const k = who(3, true).join(' < ') || '?'; D.prof.cv[k] = (D.prof.cv[k] || 0) + 1; } } return ce.call(this, t, o); };
+  const ce = Document.prototype.createElement; Document.prototype.createElement = function(t, o){ if (String(t).toLowerCase() === 'canvas'){ D.cv++; if (D.prof || D.cvw){ const k = who(3, true).join(' < ') || '?'; if (D.prof) D.prof.cv[k] = (D.prof.cv[k] || 0) + 1; if (D.cvw) D.cvw[k] = (D.cvw[k] || 0) + 1; } } return ce.call(this, t, o); };
   const P = CanvasRenderingContext2D.prototype;
   for (const k of ['drawImage', 'fillRect', 'fill', 'stroke', 'fillText', 'putImageData', 'clearRect', 'strokeRect']){ const f = P[k]; if (typeof f !== 'function') continue;
     P[k] = function(...a){ D.calls++; if (D.part) D.parts[D.part] = (D.parts[D.part] || 0) + 1;
@@ -55,7 +55,10 @@ const HOOK = () => { const D = globalThis.__DF = {calls: 0, cv: 0, prof: null, e
     setTimeout(() => { const ms = M.ms.slice().sort((a, b) => a - b); S.meter = false; res(ms.length ? +ms[ms.length >> 1].toFixed(1) : null); }, secs*1000); }), secs);
   const prof = async secs => { await p.evaluate(() => { globalThis.__DF.prof = {a: {}, b: {}, k: {}, cv: {}}; }); await p.waitForTimeout(secs*1000);
     return p.evaluate(() => { const P = globalThis.__DF.prof; globalThis.__DF.prof = null; const top = (O, n) => Object.entries(O).sort((a, b) => b[1] - a[1]).slice(0, n); return {a: top(P.a, 22), b: top(P.b, 14), k: top(P.k, 8), cv: top(P.cv, 10)}; }); };
-  const cvRate = async secs => { const a = await p.evaluate(() => globalThis.__DF.cv); await p.waitForTimeout(secs*1000); return +((await p.evaluate(() => globalThis.__DF.cv) - a)/secs).toFixed(1); };
+  const cvRate = async secs => { const a = await p.evaluate(() => { const D = globalThis.__DF; D.cvw = {}; return D.cv; }); await p.waitForTimeout(secs*1000);
+    const [b, top] = await p.evaluate(() => { const D = globalThis.__DF, W = D.cvw; D.cvw = null; return [D.cv, Object.entries(W).sort((x, y) => y[1] - x[1]).slice(0, 6)]; });
+    if (PROFILE) console.log('   canvases made (rate window) by: ' + top.map(([k, n]) => `${k} ${n}`).join(' | '));
+    return +((b - a)/secs).toFixed(1); };
   for (const site of SITES){
     // a Grade IV contract with five of the Company at about his level, stepped to a fight with several foes up
     const r = await p.evaluate(async ({site, LV}) => { const q = window.__iq, G = q.guild, names = Object.keys(G.heroes).slice(0, 5); for (const n of names) G.heroes[n].lv = LV;

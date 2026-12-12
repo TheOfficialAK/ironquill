@@ -63,16 +63,22 @@ function runOf(str, col, tight, nums){
   return c; }
 const plainAt = (g, x, y) => { if ((g.globalAlpha !== 1 && !(RUNS.alpha && g.globalAlpha > 0)) || g.globalCompositeOperation !== 'source-over' || (g.filter && g.filter !== 'none') || !Number.isInteger(x) || !Number.isInteger(y)) return false; const T = g.getTransform(); return T.a === 1 && T.b === 0 && T.c === 0 && T.d === 1 && Number.isInteger(T.e) && Number.isInteger(T.f); };
 function draw(g, str, x, y, col, tight, nums){
-  if (RUNS.on && typeof col === 'string' && str.length > 1 && typeof document !== 'undefined' && plainAt(g, x, y)){ const c = runOf(str, col, tight, nums); if (c){ g.drawImage(c, x, y); g.fillStyle = c.fs; return; } RUNS.why.once++; }
-  else if (RUNS.on){ const W = RUNS.why; if (typeof col !== 'string') W.col++; else if (str.length <= 1) W.short++; else if (g.globalAlpha !== 1) W.alpha++; else W.place++; }
+  if (RUNS.on && typeof col === 'string' && str.length > 0 && str !== ' ' && typeof document !== 'undefined' && plainAt(g, x, y)){ const c = runOf(str, col, tight, nums); if (c){ g.drawImage(c, x, y); g.fillStyle = c.fs; return; } RUNS.why.once++; }
+  else if (RUNS.on){ const W = RUNS.why; if (typeof col !== 'string') W.col++; else if (!str.length || str === ' ') W.short++; else if (g.globalAlpha !== 1) W.alpha++; else W.place++; }
   letters(g, str, x, y, col, tight, nums); }
+/* a glyph's lit pixels as runs along its rows (iq-m5-404): a run is one fillRect, the same pixels as its letters one by one,
+   about half the calls for a line still written letter by letter */
+const SPANS = new Map();
+function spans(gl){ let S = SPANS.get(gl); if (S) return S; S = [];
+  for (let r = 0; r < gl.length; r++){ const row = gl[r]; for (let c = 0; c < row.length; c++) if (row[c] === '#'){ let n = 1; while (row[c + n] === '#') n++; S.push([r, c, n]); c += n - 1; } }
+  SPANS.set(gl, S); return S; }
 function letters(g, str, x, y, col, tight, nums){
   g.fillStyle = col; let cx = x, i = -1; const mask = nums ? numMask(str) : null, tint = mask ? numTint(col) : null;
   for (const ch of str){ i++;
     if (tight && ch === ' '){ cx += 2; continue; }                   // tight: word gaps of 2 px instead of 4
     if (tint) g.fillStyle = mask[i] ? tint : col;                    // numbers stand out in body text (src/gfx/legible.js)
     const gl = G[ch] || G['?'];
-    for (let r = 0; r < gl.length; r++){ const row = gl[r]; for (let c = 0; c < row.length; c++) if (row[c] === '#') g.fillRect(cx + c, y + r, 1, 1); }
+    for (const [r, c, n] of spans(gl)) g.fillRect(cx + c, y + r, n, 1);
     cx += gl[0].length + 1;
   }
 }
