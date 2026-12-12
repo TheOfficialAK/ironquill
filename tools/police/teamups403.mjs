@@ -7,13 +7,16 @@
 //   is never credited as another guild, and rides home once the climb is over (climbSquadsHome).
 //   WHO RIDES (sim/ashfall.js ashChoices, setAshMuster, warInputs): the war takes exactly the squads and guilds picked,
 //   the Steward's suggestion while nothing is picked; five guilds at most, a Rival or Nemesis refused with its reason;
-//   nothing changes once the war has begun.
-// Canary: a squad's heroes on the climb not marked as the guild's own, and a war that ignores the line-up picked.
+//   nothing changes once the war has begun. Every hero on the field fights by their own gear, path and passives (the item
+//   card's reckoning, sim/run.js heroFight via ashfall.js warFight; another guild's in the kit its rank wears), never
+//   their calling's numbers alone (the user: "it's not about odds right it's about equipment and skills etc").
+// Canary: a squad's heroes on the climb not marked as the guild's own, a war that ignores the line-up picked, and war heroes
+// who fight on their calling alone.
 import { F } from './lib.mjs';
 const imp = p => import(new URL('../../' + p, import.meta.url));
 const A0 = 'team-ups';
 async function mods(){ return {G: await imp('src/sim/guild.js'), EG: await imp('src/sim/endgame.js'), U: await imp('src/sim/unending.js'), W: await imp('src/sim/waitroom.js'), Ri: await imp('src/sim/rivals.js'),
-  RE: await imp('src/sim/realm.js'), C: await imp('src/sim/climb.js'), EP: await imp('src/sim/epic.js'), HOOK: await imp('src/sim/ownhook.js'), SQ: await imp('src/sim/squads.js'), AS: await imp('src/sim/ashfall.js')}; }
+  RE: await imp('src/sim/realm.js'), WR: await imp('src/sim/war.js'), IT: await imp('src/sim/items.js'), RNG: await imp('src/sim/rng.js'), C: await imp('src/sim/climb.js'), EP: await imp('src/sim/epic.js'), HOOK: await imp('src/sim/ownhook.js'), SQ: await imp('src/sim/squads.js'), AS: await imp('src/sim/ashfall.js')}; }
 function heroes(M, g, ids){ const base = g.heroes[Object.keys(g.heroes)[0]], S = M.SQ.fixSquads(g);
   for (const [id, name, lv, n, trip] of ids){ const ms = Array.from({length: n}, (_, i) => { const nm = `${name.split(' ')[1]} ${String.fromCharCode(65 + i)}`; g.heroes[nm] = Object.assign(JSON.parse(JSON.stringify(base)), {name: nm, lv, duty: 'party'}); return nm; });
     S.list.push({id, name, leader: ms[0], members: ms, trip: trip || null, readyAt: 0, record: {won: 0, lost: 0, gold: 0, renown: 0}, purse: 0, order: 'contracts'}); } }
@@ -73,6 +76,15 @@ export function warJudge(M, g, o = {}){ const out = [], e = (m, w) => out.push(F
   if (M.AS.setAshMuster(g, []) || parties().length) e('CLEAR still sends squads or guilds.', 'src/sim/ashfall.js warInputs');
   M.AS.setAshMuster(g, null); if (parties().join('|') !== sug.join('|')) e('STEWARD\'S PICKS does not bring the suggestion back.', 'src/sim/ashfall.js setAshMuster');
   M.AS.fixAsh(g).war = {inputs: {groups: []}}; if (!M.AS.setAshMuster(g, [])) e('the line-up changed after the war began.', 'src/sim/ashfall.js setAshMuster'); M.AS.fixAsh(g).war = null;
+  // gear decides: two of the Lanterns, the same calling and level, one in legendary kit and one in nothing of their own
+  M.AS.setAshMuster(g, ['sq1'].concat(free.map(c => c.key))); const [a, b] = ['Lanterns A', 'Lanterns B'], cls = g.heroes[a].cls; g.heroes[b].cls = cls;
+  g.heroes[a].gear = M.IT.lootKit(M.RNG.rng(7), cls, 90, 8, () => 'leg'); g.heroes[b].gear = {};
+  const I = M.AS.warInputs(g), hs = I.groups.flatMap(z => z.heroes || []);
+  if (o.flat) for (const h of hs) delete h.fight;
+  for (const h of hs) if (!h.emeritus && !h.fight) e(`${h.name} rides to the war with no numbers of their own: a calling's alone.`, 'src/sim/ashfall.js warInputs');
+  const W = M.WR.newWar(1, I), A = W.heroes.find(h => h.name === a), B = W.heroes.find(h => h.name === b);
+  if (!A || !B || !(A.dps > B.dps*1.1) || !(A.hp > B.hp)) e('a hero in legendary kit fights no better in the war than one of the same calling and level in the common kit.', 'src/sim/war.js warHero');
+  const gs = I.groups.filter(z => z.guild); if (!gs.length) e('no guild rode in the kit check.'); else if (JSON.stringify(gs) !== JSON.stringify(M.AS.warInputs(g).groups.filter(z => z.guild))) e('another guild\'s heroes come to the war in a different kit each time.', 'src/sim/ashfall.js guildWarHero');
   return out; }
 export async function data(){ const M = await mods(); return climbJudge(M, towerGuild(M)).concat(warJudge(M, warGuild(M))); }
-export async function canary(){ const M = await mods(); return [climbJudge(M, towerGuild(M), {noSq: true}).length > 0, (() => { const g = warGuild(M); return warJudge(M, g, {ignore: true}).length > 0; })()]; }
+export async function canary(){ const M = await mods(); return [climbJudge(M, towerGuild(M), {noSq: true}).length > 0, (() => { const g = warGuild(M); return warJudge(M, g, {ignore: true}).length > 0; })(), warJudge(M, warGuild(M), {flat: true}).length > 0]; }

@@ -22,6 +22,10 @@ import { scorch } from '../world/rules.js';
 import { beastShare, rankPrize } from './beasts.js';
 import { warMemory, WAVES } from './war.js';
 import { EMB, emJoins, emWarHero, emRide } from './emeritus.js';
+import { heroFight } from './run.js';      // a hero's fight numbers from gear, path and passives, for the war (iq-m5-403)
+import { lootKit, starterKit, SLOTS } from './items.js';
+import { gradeTop, capRarity } from './realm.js';
+import { stewardSub } from './subclasses.js';
 const awayLine = (g, q) => { try { return squadLine(g, q); } catch (e) { return 'Away now'; } };      // a squad's whereabouts in words, for the musters (iq-m5-403)
 
 export const AF = {back: [12, 16], burn: 3, allies: 3, finder: 2, militia: [2, 8], bowmen: 3, ask: 1, near: 'highmoor', log: 30};
@@ -108,15 +112,25 @@ export function setAshMuster(g, keys){ const A = fixAsh(g); if (A.war) return 'T
   for (const k of K){ const c = C.choices.find(z => z.key === k); if (!c) return 'That party is not among those who could ride.'; if (c.why) return `${c.name}: ${c.why.charAt(0).toLowerCase() + c.why.slice(1)}`; }
   if (K.filter(k => k.startsWith('g')).length > C.guilds) return `${C.guilds} guilds at most answer the call beside the guild's own.`;
   A.muster = {keys: K, day: dayNo(g)}; return null; }
+/* a hero's numbers for the war (iq-m5-403, the user: "it's not about odds right it's about equipment and skills etc"):
+   the item card's own reckoning (sim/run.js heroFight: gear, path, passives, drilling, scars), the same for every hero on
+   the field. A hero of another guild wears the kit its guild really has (items.js lootKit at its rank's grades, the
+   rule a raider of theirs fights by), seeded by the guild and the hero so it is the same kit every time; an empty slot of
+   one of ours the common kit, as in a dungeon */
+export function warFight(h){ const lv = h.lv || 1, kit = starterKit(rng(hashSeed('warkit', h.name, h.cls, lv)), h.cls, lv), G = Object.assign({}, h.gear || {});
+  for (const sl of SLOTS) if (!G[sl]) G[sl] = kit[sl];      /* (an empty slot filled from the common kit, as a dungeon run fills it: sim/run.js kitFor) */
+  const F = heroFight(Object.assign({}, h, {gear: G})); return {hp: Math.round(F.hp), dps: Math.round(F.dps*100)/100, hps: Math.round(F.hps*100)/100, arm: Math.round(F.arm*1000)/1000}; }
+export function guildWarHero(q, h, i){ const r = rng(hashSeed('ashkit', q.id, i, h.cls, h.lv)), H = {name: `${q.name} ${i + 1}`, cls: h.cls, lv: h.lv || 1, traits: [], gear: h.gear || lootKit(r, h.cls, h.lv || 1, q.rank ? gradeTop(q.rank) : Math.max(1, Math.min(8, 1 + Math.floor((h.lv || 1)/12))), capRarity)};
+  H.sub = h.sub || (H.lv >= 10 ? stewardSub(H) : null); return {name: H.name, cls: h.cls, level: H.lv, fight: warFight(H)}; }
 export function warInputs(g){
   const groups = [], H = g.heroes, C = fixCompany(g), P = companyParty(g), lvl = n => (H[n] && H[n].lv) || 1;
   const names = P.names.filter(n => H[n]), pick = new Set(ashChoices(g).pick);      /* (who rides: your line-up, else the Steward's, iq-m5-403) */
-  groups.push({name: 'the Company', kind: 'party', ours: true, level: Math.round(names.reduce((s, n) => s + lvl(n), 0)/Math.max(1, names.length)), heroes: names.map(n => ({name: n, cls: H[n].cls, level: lvl(n), ours: true, company: C.members.includes(n)}))});
+  groups.push({name: 'the Company', kind: 'party', ours: true, level: Math.round(names.reduce((s, n) => s + lvl(n), 0)/Math.max(1, names.length)), heroes: names.map(n => ({name: n, cls: H[n].cls, level: lvl(n), ours: true, company: C.members.includes(n), fight: warFight(H[n])}))});
   for (const q of fixSquads(g).list){ if (q.trip || !pick.has('sq' + q.id)) continue; const ms = q.members.filter(n => H[n] && !names.includes(n)); if (!ms.length) continue;
-    groups.push({name: q.name || `Squad ${q.id}`, kind: 'party', ours: true, level: Math.round(ms.reduce((s, n) => s + lvl(n), 0)/ms.length), heroes: ms.map(n => ({name: n, cls: H[n].cls, level: lvl(n), ours: true}))}); }
+    groups.push({name: q.name || `Squad ${q.id}`, kind: 'party', ours: true, level: Math.round(ms.reduce((s, n) => s + lvl(n), 0)/ms.length), heroes: ms.map(n => ({name: n, cls: H[n].cls, level: lvl(n), ours: true, fight: warFight(H[n])}))}); }
   const RL = ((g.realm.rivals || {}).list || []), gk = [...pick].filter(k => k.startsWith('g')).slice(0, AF_GUILDS());
   for (const k of gk){ const q = RL.find(z => 'g' + z.id === k); if (!q || !q.alive || q.cult) continue; const hs = (q.heroes || []).slice(0, 4); if (!hs.length) continue; const lv = Math.round(hs.reduce((s, h) => s + h.lv, 0)/hs.length);
-    groups.push({name: q.name, kind: 'party', guild: q.name, level: lv, heroes: hs.map((h, i) => ({name: `${q.name} ${i + 1}`, cls: h.cls, level: h.lv}))}); }
+    groups.push({name: q.name, kind: 'party', guild: q.name, level: lv, heroes: hs.map((h, i) => guildWarHero(q, h, i))}); }
   const em = emJoins(g, 'war'); if (em) groups[0].heroes.push(emWarHero(g));      /* Alastair in the Company's post (never counted in its level) */
   const lvAll = groups[0].level || 80, HS = fixHouses(g);
   for (const k of Object.keys(HOUSES)){ const t = repTier(HS.rep[k] || 0); for (let i = 0; i < Math.max(1, t - 1); i++) groups.push({name: `${HOUSES[k].name}'s knights`, kind: 'knights', level: lvAll - 10}); }
