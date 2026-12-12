@@ -69,7 +69,9 @@ async function meterCheck(p, fails, notes){
     const cdp = await c.newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', {rate: 4});
     await p.goto(`http://localhost:${PORT}/index.html?dev=1&start=1&sc=0`); await p.waitForTimeout(300);
     await p.evaluate(K => { localStorage.clear(); if (K) for (const [k, v] of Object.entries(K)) localStorage.setItem(k, v); }, label ? corpus(label) : null);
+    let saved = true;      // (a new guild not yet saved when the app closed is a new guild again next launch, with other colours: another backdrop, rightly built)
     for (const pass of ['cold', 'cold, backdrop kept']){
+      if (pass !== 'cold') saved = await p.evaluate(() => !!(localStorage.getItem('ironquill.start') || localStorage.getItem('ironquill.guild')));
       await p.goto(`http://localhost:${PORT}/index.html?dev=1&start=1&sc=${pass.length}`);
       let st = null; const t0 = Date.now();
       for (;;){ st = await p.evaluate(() => { const S = globalThis.__IQ_START || {}; return {owner: S.owner, ready: !!S.ready, sc: !!S.sc, pend: !!S.pend, gate: !!(S.gate && S.gate.on)}; }).catch(() => null);
@@ -88,8 +90,8 @@ async function meterCheck(p, fails, notes){
       if (!R.sc) fails.push(`${tag}: no backdrop once settled`);
       const btn = R.ui && R.hits.find(h => h.w >= 96 && h.y + h.h <= R.ui.h - R.ui.bottom && h.y > R.ui.h/2);
       if (!R.gate && !btn) fails.push(`${tag}: no CONTINUE or BEGIN on the screen once settled (${JSON.stringify(R.hits.slice(0, 3))})`);
-      if (pass !== 'cold' && F.length && F[0].sky) fails.push(`${tag}: the backdrop kept from the last launch was not there in the first frame (the plain sky for ${F.filter(f => f.sky).length} frames)`);
-      const boot = F.filter(f => f.owner === 'boot').length; notes.push(`${tag}: ${F.length} frames (${boot} before the game took over, the first at ${F.length ? F[0].ms : '-'} ms), sky only in ${F.filter(f => f.sky).length}`);
+      if (pass !== 'cold' && saved && F.length && F[0].sky) fails.push(`${tag}: the backdrop kept from the last launch was not there in the first frame (the plain sky for ${F.filter(f => f.sky).length} frames)`);
+      const boot = F.filter(f => f.owner === 'boot').length; notes.push(`${tag}: ${F.length} frames (${boot} before the game took over, the first at ${F.length ? F[0].ms : '-'} ms), sky only in ${F.filter(f => f.sky).length}${saved ? '' : ' (no save kept from the launch before: a new guild again)'}`);
       await p.evaluate(() => { globalThis.__SC.frames = []; globalThis.__SC.big = []; globalThis.__SC.draws = 0; });
     }
     if (label === 'veteran') await meterCheck(p, fails, notes);
