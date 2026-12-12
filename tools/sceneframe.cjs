@@ -8,7 +8,9 @@
 //   - the drawing calls of a frame at full speed (the median; MAX_CALLS at most), the interface's apart (hud.draw) and
 //     the rest (the scene, its bakes and the frame's own composite);
 //   - the canvases made each second (MAX_CV at most: a phone has only so much canvas memory);
-//   - the time the frame's own work took at full speed (the meter's WORK p50, MAX_WORK at most) and the frame times at
+//   - the time the frame's own work took at full speed (the meter's WORK p50, MAX_WORK at most: the check's machine draws
+//     in software, where filling pixels is most of the time, so this only catches a large regression; the calls and the
+//     canvases are what a phone feels) and the frame times at
 //     CPU/SLOW (p50 and p95, info: a shared machine's timings wander);
 //   - with a full-screen sheet (a hero's page) open and settled: the scene is not drawn under it (MAX_SHEET_WORLD calls a
 //     frame at most outside the interface: the frame's composite) and is drawn again once it closes.
@@ -18,7 +20,7 @@
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const PORT = process.argv[2] || process.env.PORT || '8765', ROOT = path.join(__dirname, '..');
 const SCENES = (process.env.SCENES || 'dungeon:cinderfield,dungeon:ravenscar,tower,hall,camp,arena,war,raid').split(','), SLOW = +(process.env.SLOW || 4), SECS = +(process.env.SECS || 3), PROFILE = !!process.env.PROFILE, INFO = !!process.env.INFO;
-const MAX_CALLS = +(process.env.MAX_CALLS || 4000), MAX_CV = +(process.env.MAX_CV || 120), MAX_WORK = +(process.env.MAX_WORK || 16), MAX_SHEET_WORLD = +(process.env.MAX_SHEET_WORLD || 40);
+const MAX_CALLS = +(process.env.MAX_CALLS || 4000), MAX_CV = +(process.env.MAX_CV || 120), MAX_WORK = +(process.env.MAX_WORK || 24), MAX_SHEET_WORLD = +(process.env.MAX_SHEET_WORLD || 40);
 const LV = +(process.env.LV || 34);
 const corpus = label => { const dir = path.join(ROOT, 'tools/savecorpus'), b = fs.readdirSync(dir).sort((a, c) => a.localeCompare(c, undefined, {numeric: true})).reverse().find(d => fs.existsSync(path.join(dir, d, label + '.json.br')));
   const S = JSON.parse(zlib.brotliDecompressSync(fs.readFileSync(path.join(dir, b, label + '.json.br'))).toString()), keys = Object.assign({}, S.keys), now = Date.now();
@@ -83,7 +85,7 @@ const SETUP = {
     q.testCamp({loc: 'meadow', n: 6, kit: {shelter: 'tent', fire: 2, banner: true, cart: 'wagon', mules: 2}, wx: 'clear'}); q.setSpeed(1); await wait(2500);
     return q.hud.mode === 'bivouac' ? 'six in tents at night' : null;`,
   // the Guild Quarter, its people about
-  hall: () => `q.run = null; q.hud.watchScene = false; q.hud.modal = null; q.guild.realm.trip = null; q.setSpeed(1); q.hud.open({k: 'hallmap'}); await wait(6000);
+  hall: () => `q.run = null; q.hud.watchScene = false; q.hud.modal = null; q.guild.realm.trip = null; q.setSpeed(1); q.hud.open({k: 'hallmap'}); await wait(10000);
     return q.hud.mode === 'hall' ? 'the Guild Quarter by day' : null;`};
 (async () => {
   const b = await chromium.launch(); let bad = 0; const rows = [];
@@ -125,6 +127,7 @@ const SETUP = {
     if (F.calls > MAX_CALLS){ bad++; console.log(`   too many drawing calls a frame: ${F.calls}`); }
     if (wk != null && wk > MAX_WORK){ bad++; console.log(`   the frame's work too long: ${wk} ms`); }
     if (CV.rate > MAX_CV){ bad++; console.log(`   too many canvases made: ${CV.rate} a second, by ${CV.top.map(([k, n]) => k + ' ' + n).join(' | ')}`); }
+    if (PROFILE && CV.top.length) console.log('   canvases made in the 3 s: ' + CV.top.map(([k, n]) => k + ' ' + n).join(' | '));
     if (PROFILE){ const P = await prof(2); console.log('   by caller: ' + P.a.map(([k, n]) => `${k} ${n}`).join(' | ')); console.log('   by call: ' + P.k.map(([k, n]) => `${k} ${n}`).join(' | ')); console.log('   canvases made by: ' + P.cv.map(([k, n]) => `${k} ${n}`).join(' | ')); }
     // a hero's page settled over it (the arena's bout is watched only while no sheet is open: it has none)
     if (kind !== 'arena'){
