@@ -206,6 +206,10 @@ const SETUP = {
           return {fr: fr.join(' '), all: top(m), big: top(big), samp: SAMP}; }, process.env.DIRTY);
         if (DS) console.log('   40 frames (F full, p patched, r rest, d direct; % of the view changed): ' + DS.fr + '\n   changed (counts over 40): ' + DS.all + '\n   in frames over 30%: ' + (DS.big || 'none')); if (DS && DS.samp.length) console.log('   samples, two frames:\n     ' + DS.samp.join('\n     ')); }
       const GP = await p.evaluate(() => { const G = globalThis.__IQ_GUARD; return {f: G.fc.length, p: Object.assign({}, G.parts)}; }); if (GP.f) console.log('   layers a frame: ' + Object.entries(GP.p).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + Math.round(v/GP.f)).join(', ')); }
+    // the still frame's own self-check (view/stillframe.js STILL.verify): each patched picture laid again whole and compared,
+    // pixel for pixel, over a second; a patch that kept a stale pixel fails (iq-m5-405)
+    const VF = await p.evaluate(async () => { const S = globalThis.__IQ_STILLFRAME; if (!S) return null; const c0 = S.n.checked || 0, o0 = S.n.off || 0; S.verify = true; await new Promise(r => setTimeout(r, 1000)); S.verify = false; return {checked: (S.n.checked || 0) - c0, off: (S.n.off || 0) - o0}; });
+    if (VF && VF.checked){ if (INFO) console.log(`   still frame self-check: ${VF.checked} patched pictures, ${VF.off} pixels off`); if (VF.off > 0){ bad++; console.log(`   the still frame's patched picture differs from the frame laid whole: ${VF.off} pixels over ${VF.checked} pictures (view/stillframe.js)`); } }
     if (F.world < 50){ bad++; console.log(`   the scene itself not drawn: ${F.world} calls a frame outside the interface`); }
     const row = {scene: label.trim(), budget: b.calls, cvBudget: b.cv, calls: F.calls, scene_: F.world, hud: F.hud, work: wk, cv: CV.rate};
     if (F.calls > b.calls){ bad++; console.log(`   over its budget: ${F.calls} drawing calls a frame, ${b.calls} allowed for ${b.what} (view/framebudget.js)`); }

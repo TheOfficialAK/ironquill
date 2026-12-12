@@ -67,6 +67,14 @@ const GLOBAL_OPS = new Set(['copy', 'source-in', 'source-out', 'destination-in',
 function stHash(st){ if (st._h) return st._h; const a1 = A1, a2 = A2; A1 = 0x811c9dc5; A2 = 0x9e3779b9;
   for (const k of PK) mixV(st[k]); mixV(st.dash); for (const t of st.t) mixN(t); mixI(st.clips ? st.clips.length : 0); if (st.clips) for (const c of st.clips){ mixI(c.h1); mixI(c.h2); }
   st._h = [A1, A2]; A1 = a1; A2 = a2; return st._h; }
+/* (iq-m5-405) a picture laid (drawImage, putImageData, clearRect) by only the settings that change how it lands: a fill colour
+   left set from before (the Quarter's sky tint, eased a little each frame) made every sprite after it new each frame, and
+   the still frame laid the whole view again: some 1,300 calls a frame in the Quarter, 2,500 on the estate */
+const IMG_PK = ['globalAlpha', 'globalCompositeOperation', 'imageSmoothingEnabled', 'imageSmoothingQuality', 'filter', 'shadowBlur', 'shadowColor', 'shadowOffsetX', 'shadowOffsetY'];
+const IMG_K = new Set(['drawImage', 'putImageData', 'clearRect']);
+function stHashImg(st){ if (st._hi) return st._hi; const a1 = A1, a2 = A2; A1 = 0x811c9dc5; A2 = 0x9e3779b9;
+  for (const k of IMG_PK) mixV(st[k]); for (const t of st.t) mixN(t); mixI(st.clips ? st.clips.length : 0); if (st.clips) for (const c of st.clips){ mixI(c.h1); mixI(c.h2); }
+  st._hi = [A1, A2]; A1 = a1; A2 = a2; return st._hi; }
 
 /* the recorder: a stand-in for the screen's context, with the same calls and settings */
 let SCR = null;      // (the gradients' scratch, shared: a gradient made on it fills on any canvas)
@@ -77,10 +85,10 @@ class Recorder {
     try { const m = real.getTransform(); st.t = [m.a, m.b, m.c, m.d, m.e, m.f]; } catch (e){}
     try { st.dash = real.getLineDash().slice(); } catch (e){}
     this.st = st; this.st0 = st; return this; }
-  _set(k, v){ if (this.st[k] === v) return; const s = Object.assign({}, this.st); s._h = null; s[k] = v; this.st = s; }
+  _set(k, v){ if (this.st[k] === v) return; const s = Object.assign({}, this.st); s._h = null; s._hi = null; s[k] = v; this.st = s; }
   save(){ this.stack.push(this.st); }
   restore(){ if (this.stack.length) this.st = this.stack.pop(); }
-  reset(){ this.stack.length = 0; this.st = Object.assign({}, this.st0, {t: ID6, dash: [], clips: null, _h: null}); for (const k of PK) this.st[k] = PROPS[k]; this.beginPath(); this._paint('clearRect', [0, 0, this.canvas.width, this.canvas.height], null, ID6); }
+  reset(){ this.stack.length = 0; this.st = Object.assign({}, this.st0, {t: ID6, dash: [], clips: null, _h: null, _hi: null}); for (const k of PK) this.st[k] = PROPS[k]; this.beginPath(); this._paint('clearRect', [0, 0, this.canvas.width, this.canvas.height], null, ID6); }
   // transforms
   setTransform(a, b, c, d, e, f){ this._set('t', a === undefined ? ID6 : typeof a === 'object' ? [a.a ?? a.m11 ?? 1, a.b ?? a.m12 ?? 0, a.c ?? a.m21 ?? 0, a.d ?? a.m22 ?? 1, a.e ?? a.m41 ?? 0, a.f ?? a.m42 ?? 0] : [a, b, c, d, e, f]); }
   resetTransform(){ this._set('t', ID6); }
@@ -148,7 +156,7 @@ class Recorder {
     if (st.clips) for (const c of st.clips) if (c.bb){ bb[0] = Math.max(bb[0], c.bb[0] - 2); bb[1] = Math.max(bb[1], c.bb[1] - 2); bb[2] = Math.min(bb[2], c.bb[2] + 2); bb[3] = Math.min(bb[3], c.bb[3] + 2); }
     const op = {k, a, st, img: img || null, p2: p2 || null, im: im || null, path: usesPath ? this.path.slice() : null, bb, h: '', c1: 0, c2: 0};
     // its key: what it is, with every setting in force, its path and its picture (and that picture's version)
-    const a1 = A1, a2 = A2, sh = stHash(st); A1 = sh[0]; A2 = sh[1]; mixS(k); for (const v of a) mixV(v); if (usesPath){ mixI(this.ph[0]); mixI(this.ph[1]); }
+    const a1 = A1, a2 = A2, sh = IMG_K.has(k) ? stHashImg(st) : stHash(st); A1 = sh[0]; A2 = sh[1]; mixS(k); for (const v of a) mixV(v); if (usesPath){ mixI(this.ph[0]); mixI(this.ph[1]); }
     if (img){ mixS(imgKey(img)); if (img.getContext){ img.__rf = STILL.frame; let L = this.refs.get(img); if (!L) this.refs.set(img, L = []); L.push(op); } }
     if (p2){ if (p2.__k != null) mixS('P' + p2.__k); else mixI(idOf(p2) + 7e6); } if (im) mixI(idOf(im) + 9e6);      // (a Path2D or a pixel buffer: by itself, never by what it holds)
     if (STILL.debug) op.src = (new Error().stack.split('\n')[3] || '').replace(/^.*\/src\//, '').replace(/\)$/, '');      // (tools only: where it was drawn from)
