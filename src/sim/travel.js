@@ -11,6 +11,7 @@ import { roadK, roadsKey } from './roads.js';
 import { roadWeigh, roadTrue, roadTalesKey } from './roadtales.js';      // tales of the roads (iq-m5-265)      // the guild's paved roads and bridges (Treasury II, W4)
 import { roadLine, groundAt } from './roadline.js';
 import { northWalk, northK, northKey, northOpen, riverFrozen, isNorthEdge, isNorthNode } from './northways.js';      // the north's ways (M6.7, iq-m5-352): open from rank C, the passes shut in winter, sleds, the ice road      // the roads' own lines (iq-m5-067): walked along the curve the map draws
+import { touchK } from './touches.js';      // the Map Room's finishing touches (the owner, 12 Dec)
 
 const FOOT = WALK_PX;                                               // map px an hour on foot
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -57,8 +58,9 @@ export function trailGoing(chord, T){ if (T && T.stair) return TRAIL_GOING.stair
 /* hours for an edge by its mode, in this weather, with the guild's mounts, over its ground (go: its going) */
 function edgeHours(g, mode, len, dir, go){
   const W = weatherAt(g), M = TRAVEL[mode]; go = go || 1;
-  if (mode === 'foot' && go < 0) return len / FOOT * W.slow * -go;      // (a trail: on foot or with mules, no mount's pace)
-  if (mode === 'foot'){ const mounts = Math.min([1, .85, .72, .6][((g.realm || {}).stable) || 0], hasPerk(g, 'coach') ? .6 : 1); return len / FOOT * W.slow * mounts * go; }
+  const chart = 1 - touchK(g, 'footFast');      // (the Map Room's great chart of the realm: the Company's own pace, sim/touches.js)
+  if (mode === 'foot' && go < 0) return len / FOOT * W.slow * -go * chart;      // (a trail: on foot or with mules, no mount's pace)
+  if (mode === 'foot'){ const mounts = Math.min([1, .85, .72, .6][((g.realm || {}).stable) || 0], hasPerk(g, 'coach') ? .6 : 1); return len / FOOT * W.slow * mounts * go * chart; }
   const sp = mode === 'boat' && dir < 0 ? M.up : M.speed;
   const wx = mode === 'ship' ? (W.k === 'storm' ? 1.7 : W.shelter ? 1.3 : 1) : mode === 'coach' ? Math.sqrt(W.slow) * Math.sqrt(go) : 1;      // ships wait out storms; coaches mind the mud and the hills less
   return len / (FOOT*sp) * wx;
@@ -67,7 +69,7 @@ function edgeHours(g, mode, len, dir, go){
    boats and ships may be used (a fare per hour of each, at local prices) */
 const PLANS = new Map();
 export function planTrip(g, a, b, paid, priceK, startPt, endPt){
-  const W = weatherAt(g), ck = [a, b, paid ? 1 : 0, W.k, W.sev, (g.realm || {}).stable || 0, hasPerk(g, 'coach') ? 1 : 0, startPt || '', endPt || '', Math.round((priceK || 1)*100), roadsKey(g), karrowWalked(g) ? 'u' : '', roadTalesKey(g), northKey(g)].join('|');
+  const W = weatherAt(g), ck = [a, b, paid ? 1 : 0, W.k, W.sev, (g.realm || {}).stable || 0, hasPerk(g, 'coach') ? 1 : 0, touchK(g, 'footFast'), startPt || '', endPt || '', Math.round((priceK || 1)*100), roadsKey(g), karrowWalked(g) ? 'u' : '', roadTalesKey(g), northKey(g)].join('|');
   if (PLANS.has(ck)) return PLANS.get(ck);
   const out = plan0(g, a, b, paid, priceK, startPt, endPt); if (PLANS.size > 500) PLANS.clear(); PLANS.set(ck, out); return out;
 }
@@ -82,7 +84,7 @@ export const FARE = {min: 40, save: 2, thrift: .02, floor: 25};
 export function journeyPlan(g, a, b, priceK, startPt, endPt){
   const foot = planTrip(g, a, b, false, 1, startPt, endPt), gold = g.gold || 0;
   if (gold < FARE.min) return foot && Object.assign(Object.create(foot), {why: 'poor'});
-  const P = planTrip(g, a, b, true, priceK, startPt, endPt);
+  const P = planTrip(g, a, b, true, (priceK || 1)*(1 - touchK(g, 'fare')), startPt, endPt);      // (the Map Room's road books: fares a tenth less, sim/touches.js)
   if (!P || !P.fare || !foot) return P || foot;
   if (((g.charter || {}).purse || 'Arm') !== 'Save') return Object.assign(Object.create(P), {why: 'quick'});      /* (Arm and Build pay the quickest way as they always have) */
   const cap = Math.max(FARE.floor, gold*FARE.thrift);

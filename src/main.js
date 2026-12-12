@@ -73,6 +73,7 @@ const joinLive = (g, name) => { const T = g.realm && g.realm.trip; if (!run || r
   const gs = startOf(g, siteById(run.site), [name]), p = gs.party.find(q => q.name === name); if (!p) return false;
   (run.ropts.joins || (run.ropts.joins = [])).push({tick: run.tick + 1, p, gh: gs.heroes[name]}); if (!(T.party || []).includes(name)) T.party.push(name); return true; };
 import { tickHall, archiveShare } from './sim/hall.js';
+import { touchK } from './sim/touches.js';      // a room's finishing touches (the owner, 12 Dec)
 import { tripStep, tripBack, contractOpts, sceneNow, partyAt, readyFor } from './sim/trip.js';
 import { nightPace } from './sim/dungeoncamp.js';      // camping inside a long dungeon (iq-m5-130)
 import { campBuildings } from './view/dungeoncamp.js';
@@ -352,7 +353,7 @@ function settleRun(){
 function homeLearning(){
   for (const [n, d] of Object.entries(guild.growthDue || {})) growth[n] = Math.min(.15, (growth[n] || 0) + d);
   guild.growthDue = {}; try { localStorage.setItem('ironquill.growth', JSON.stringify(growth)); } catch (e) {}
-  const share = archiveShare((guild.rooms || {}).archive || 0) + .1*((guild.perks || {}).archive || 0); if (!share || !run) return;
+  const share0 = archiveShare((guild.rooms || {}).archive || 0) + .1*((guild.perks || {}).archive || 0), share = share0 + Math.min(touchK(guild, 'archiveShare'), Math.max(0, 1 - share0)); if (!share || !run) return;      // (the archive's shelves of chronicles, up to all of it: sim/touches.js)
   const party = new Set(run.heroes.map(h => h.name)), home = Object.keys(guild.heroes).filter(n => !party.has(n));
   for (const [k, v] of Object.entries(know)){ const [who, mech] = k.split('.'); if (!mech || !party.has(who)) continue;
     for (const h of home){ const kk = h + '.' + mech; know[kk] = Math.max(know[kk] || 0, Math.round(v*share*100)/100); } }

@@ -24,6 +24,7 @@ import { DAY, HOUR, dayNo } from './realm.js';
 import { heroWhere } from './company.js';
 import { wingOn } from './wings.js';
 import { chapelTier } from './hall.js';
+import { touchK } from './touches.js';      // a room's finishing touches (the owner, 12 Dec): feather mattresses, the infirmary's window, the chapel's
 
 export const STRESS = {
   // a contract: what each thing adds (who: the hero it happened to; others: everyone else standing)
@@ -230,11 +231,14 @@ export function stressHour(g){
   if (!g || !g.heroes) return; const H = STRESS.hour, rooms = g.rooms || {}, bath = wingOn(g, 'bathhouse');
   const co = new Set((g.company && g.company.members) || []), bard = Object.entries(g.heroes).some(([n, h]) => co.has(n) && h.cls === 'bard');
   const cn = g.realm && g.realm.cn, day = dayNo(g);
+  // (the finishing touches: feather mattresses in the barracks, the infirmary's garden window for the wounded, the chapel's
+  // rose window on its own easing, its carved saints on a fear's days; sim/touches.js)
+  const homeK = 1 + touchK(g, 'stressHome'), woundK = 1 + touchK(g, 'woundStress'), chapelX = 1 + touchK(g, 'chapelStress'), fearDays = STRESS.fear.days*(1 - touchK(g, 'fearFade'));
   for (const [n, h] of Object.entries(g.heroes)){ fixStress(h);
-    if (h.earned.fear && day - (h.earned.fear.day || day) >= STRESS.fear.days){ loseFear(g, n, h, 'time'); }
+    if (h.earned.fear && day - (h.earned.fear.day || day) >= fearDays){ loseFear(g, n, h, 'time'); }
     if (h.stress <= 0) continue;
     const w = heroWhere(g, n); let d;
-    if (!w) d = H.hall*(1 + STRESS.chapel*chapelTier(rooms.chapel || 0))*(bath ? 1 + STRESS.bath : 1);
+    if (!w) d = H.hall*(1 + STRESS.chapel*chapelTier(rooms.chapel || 0)*chapelX)*(bath ? 1 + STRESS.bath : 1)*homeK*((h.injuredUntil || 0) > (g.clock || 0) ? woundK : 1);
     else if (/CONTRACT/.test(w)) continue;      // in the dungeon: the contract carries it
     else if (/CAMP/.test(w)) d = cn && cn.party && cn.party.includes(n) && cn.restless ? H.campRough : H.camp;
     else if (/HEALERS/.test(w)) d = H.healers;
@@ -243,7 +247,7 @@ export function stressHour(g){
     if (co.has(n) && bard && h.cls !== 'bard') d *= 1 + STRESS.bard;
     h.stress = Math.round(Math.max(0, h.stress - d)*1000)/1000; }
   // a fear tended at the hall's chapel: a day at home with a chapel counts as a little care
-  if ((rooms.chapel || 0) > 0 && Math.floor((g.clock || 0)/HOUR) % 24 === 0) for (const [n, h] of Object.entries(g.heroes)) if (h.earned && h.earned.fear && !heroWhere(g, n)) fearCare(g, n, .5);
+  if ((rooms.chapel || 0) > 0 && Math.floor((g.clock || 0)/HOUR) % 24 === 0) for (const [n, h] of Object.entries(g.heroes)) if (h.earned && h.earned.fear && !heroWhere(g, n)) fearCare(g, n, .5*(1 + touchK(g, 'fearCare')));      // (the chapel's votive candles, half again)
 }
 /* the checks' eyes (tools/police/stress197.mjs) */
 export function stressFaults(g){ const out = [];

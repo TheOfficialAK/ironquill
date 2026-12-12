@@ -13,6 +13,7 @@ import { whole } from './numfmt.js';
 import { HOUR, dayNo } from './realm.js';
 import { SKILLS, MAX_RANK, known, loadout, fightSkills, skillOf } from './skills.js';
 import { awayNames } from './company.js';
+import { touchK } from './touches.js';      // the archive's finishing touches (the owner, 12 Dec)
 import { trePrice, trePay, treFeed, treNote, stewardMay, stewardActed, treOpen, fixTreasury } from './treasury.js';
 
 export const TRAINERS = {
@@ -28,7 +29,7 @@ export const TRAINERS = {
 export const TRAINER_TUNE = {base: 10000, days: 7, need: 24, max: 2, arrive: 12};
 const nowHour = g => Math.floor((g.clock || 0) / HOUR);
 const money = v => whole(v);
-export const trainerCost = g => trePrice(g, TRAINER_TUNE.base, 1, 800);
+export const trainerCost = g => Math.round(trePrice(g, TRAINER_TUNE.base, 1, 800)*(1 - touchK(g, 'trainerCost')));      // (the archive's scholar's desk)
 export const trainerNow = g => { const T = ((g.realm || {}).tre || {}).trainer; return T && nowHour(g) < T.until ? T : null; };
 const lessonsOf = h => Object.values(h.lessons || {}).reduce((a, n) => a + n, 0);
 /* the skill a hero would take a lesson in: of the four they carry (by level, not book-only or rare), the lowest rank under 5 */
@@ -59,7 +60,7 @@ export function trainersHour(g){
   if (H >= T.until){ if (!T.done){ T.done = true; treFeed(g, `${T.who} leaves the hall${T.taught.length ? ` after a week of lessons for ${T.taught.length > 1 ? T.taught.slice(0, -1).join(', ') + ' and ' + T.taught[T.taught.length - 1] : T.taught[0]}` : ', with nobody of the calling home to teach'}.`); } return; }
   const away = new Set(awayNames(g));
   for (const [n, h] of servedEntries(g)){ if (h.cls !== T.kind || away.has(n) || T.taught.includes(n)) continue;      /* (resources first, iq-m5-324b) */
-    T.hours[n] = (T.hours[n] || 0) + 1; if (T.hours[n] < TRAINER_TUNE.need) continue;
+    T.hours[n] = (T.hours[n] || 0) + 1; if (T.hours[n] < Math.round(TRAINER_TUNE.need*(1 - touchK(g, 'lessonHours')))) continue;      // (the archive's reading lectern, sim/touches.js)
     const id = lessonFor(g, h); if (!id) continue; h.lessons = h.lessons || {}; h.lessons[id] = (h.lessons[id] || 0) + 1; T.taught.push(n);
     const S = skillOf(id); treFeed(g, `${n} takes ${T.who}'s lessons to heart: ${S.name} rises to rank ${known(h, g)[id]}.`, {good: true}); treNote(g, 'trainer', `${n}: a lesson in ${S.name}`); }
 }

@@ -31,6 +31,7 @@ import { tierOf, smithSpeed, masters } from './forge.js';
 import { awayNames, pathBetween, legHours, placeName } from './company.js';
 import { worksServices } from './works.js';
 import { armouryMend } from './hall.js';      // the Armoury beside the forge (iq-m5-073)
+import { touchK } from './touches.js';      // the armoury's finishing touches (the owner, 12 Dec)
 
 export const WEAR = {floor: .22, down: 1, lost: .75, back: .25, cap: 3, fit: 1.5};      // fit: light wear, fit to fight (iq-m5-092: half the cap)      // halved (the user, 2 Nov: "reduce the mending time")      // hours of mending work: each floor fought through, going down, a lost fight, a retreat; at most cap
 /* hours of work an hour, by who mends it */
@@ -45,8 +46,8 @@ export function wearOf(result, h){
 }
 /* the hall's pace: the forge's tier and whoever works it */
 export function hallRate(g){
-  const t = tierOf(g), A = armouryMend(g); if (!t) return RATE.hall + A;
-  return RATE.hall + RATE.forgeTier*t + Math.min(RATE.hallSmithCap, RATE.hallSmith*smithSpeed(g, awayNames(g))) + A;
+  const t = tierOf(g), A = armouryMend(g), K = 1 + touchK(g, 'hallMend'); if (!t) return (RATE.hall + A)*K;      // (the armoury's oiling bench, sim/touches.js)
+  return (RATE.hall + RATE.forgeTier*t + Math.min(RATE.hallSmithCap, RATE.hallSmith*smithSpeed(g, awayNames(g))) + A)*K;
 }
 /* a place's own smiths: a town's smithy or armoury, Cinderhold's great forge */
 function townRate(g, p){ const P = placeById(p); if (!P) return 0; const S = (P.services || []).concat(g ? worksServices(g, p) : []);
@@ -82,7 +83,7 @@ export function wearAfter(g, run){
   // everyone's mending brought up to now first: a contract settled while away moves the clock on by its length, and those
   // not in it (a squad, the hall) were left unreckoned until the next hour (iq-m5-069: the policing's late guild, seed 7077)
   wearHour(g);
-  for (const h of run.heroes || []){ const H = g.heroes[h.name]; if (!H || h.dead) continue; const w = wearOf(R, h)*(1 - roadHard(H)); if (w <= 0) continue;      // (road-hardened gear wears slower, iq-m5-170)
+  for (const h of run.heroes || []){ const H = g.heroes[h.name]; if (!H || h.dead) continue; const w = wearOf(R, h)*(1 - roadHard(H))*(1 - touchK(g, 'wearLess')); if (w <= 0) continue;      // (road-hardened gear wears slower, iq-m5-170)
     reckon(g, h.name, H); const W = H.worn || (H.worn = {left: 0, at: g.clock || 0, rate: RATE.field});
     W.left = Math.min(WEAR.cap, Math.round((W.left + w)*100)/100); W.at = g.clock || 0; W.rate = mendSpot(g, h.name).rate; W.from = run.squadName ? 'squad' : 'company'; }
 }

@@ -14,6 +14,7 @@ import { hasPerk } from './houses.js';
 import { the, The } from './words.js';
 import { spend } from './ledger.js';
 import { hhFx } from './household.js';
+import { touchK } from './touches.js';      // a room's finishing touches (the owner, 12 Dec; sim/touches.js)
 
 /* one in-game day is 30 minutes of simulation time, which is 20 minutes of play at 1x (the game runs 1.5x) */
 export const DAY = 1800;
@@ -143,7 +144,7 @@ export const ARMOURY = {mend: .15, forge: 2, bill: .05, perk: .05};
 /* the hours of mending work an hour the armoury adds at the hall (sim/wear.js hallRate) */
 export function armouryMend(g){ const t = ((g && g.rooms) || {}).armoury || 0; if (!t) return 0; return TIER_FX.armoury.mend[Math.min(5, t)]*(((g.rooms || {}).forge || 0) > 0 ? ARMOURY.forge : 1); }
 /* what the repairs bill is multiplied by (sim/steward.js stewardSettle) */
-export function armouryBill(g){ const t = ((g && g.rooms) || {}).armoury || 0; if (!t) return 1; return 1 - TIER_FX.armoury.bill[Math.min(5, t)] - (((g.perks || {}).armoury || 0) ? ARMOURY.perk : 0); }
+export function armouryBill(g){ const t = ((g && g.rooms) || {}).armoury || 0; if (!t) return 1; return 1 - TIER_FX.armoury.bill[Math.min(5, t)] - (((g.perks || {}).armoury || 0) ? ARMOURY.perk : 0) - touchK(g, 'repairBill'); }      // (and its pegs of spare straps)
 /* the beds from the barracks alone (kept for older readers; every bed in the hall is guildBeds) */
 export const rosterCap = g => BEDS.barracks[Math.min(5, (g.rooms || {}).barracks || 0)];
 export const stashCap = g => STASH[g.rooms.vault || 0];
@@ -227,19 +228,22 @@ export function tickHall(g, secs, contractHeroes){
   if (g.project){ g.project.done += days * buildSpeed(g); if (g.project.done >= g.project.days) finishProject(g); }
   forgeTick(g, secs, contractHeroes);
   const away = new Set(contractHeroes || []), cookK = hhFx(g).mood*(wingOn(g, 'bathhouse') ? WING_TUNE.calm : 1), prideK = wingOn(g, 'heroes') ? WING_TUNE.mood : 0;
+  // the finishing touches (sim/touches.js): the yard's targets, practice arms and water butt, the barracks' weapon rack and
+  // hearth, the tavern's minstrels
+  const xpT = 1 + touchK(g, 'trainXp'), acuT = 1 + touchK(g, 'trainSharp'), trainCalm = .5*(1 + touchK(g, 'trainCalm')), guardT = 1 + touchK(g, 'guardXp'), calmT = 1 + touchK(g, 'calmHome'), liftT = touchK(g, 'moodLift');
   for (const [name, h] of Object.entries(g.heroes)){
     if (away.has(name)) continue;
     // at home: training sharpens, resting (and the chapel) settles the mood
-    if (h.duty === 'train' && (g.rooms.yard || 0) > 0 && !injured(g, h)){ const f = 1 + .25*((g.perks || {}).yard || 0), per = yardFx(g.rooms.yard).acu * f; g.growthDue = g.growthDue || {}; g.growthDue[name] = (g.growthDue[name] || 0) + per*days;
-      const lv = h.lv || 1, gained = gainXp(h, name, yardFx(g.rooms.yard).xp * f * days * xpNeed(lv) / perLevel(lv), g); if (gained) note(g, `${name} trains up to level ${h.lv}.`); }
+    if (h.duty === 'train' && (g.rooms.yard || 0) > 0 && !injured(g, h)){ const f = 1 + .25*((g.perks || {}).yard || 0), per = yardFx(g.rooms.yard).acu * f * acuT; g.growthDue = g.growthDue || {}; g.growthDue[name] = (g.growthDue[name] || 0) + per*days;
+      const lv = h.lv || 1, gained = gainXp(h, name, yardFx(g.rooms.yard).xp * f * xpT * days * xpNeed(lv) / perLevel(lv), g); if (gained) note(g, `${name} trains up to level ${h.lv}.`); }
     // on guard: a quiet shift earns a little XP
-    if (h.duty === 'guard' && !injured(g, h)){ const lv = h.lv || 1, gained = gainXp(h, name, .015 * days * xpNeed(lv) / perLevel(lv), g); if (gained) note(g, `${name} reaches level ${h.lv} on guard duty.`); }
-    const calm = chapelK(g.rooms.chapel || 0) * (1 + .2*((g.perks || {}).chapel || 0)) * (h.duty === 'rest' || h.duty === 'party' ? 1 : .5) * cookK;      // the household's cooks (sim/household.js)
-    const lift = trophyLift(g) + prideK + GRANTED[Math.min(2, h.granted || 0)] + homeLift(g);      // the Trophy hall: resting moods settle a little above even, not at it (and the hall of heroes, and granted wishes)
+    if (h.duty === 'guard' && !injured(g, h)){ const lv = h.lv || 1, gained = gainXp(h, name, .015 * guardT * days * xpNeed(lv) / perLevel(lv), g); if (gained) note(g, `${name} reaches level ${h.lv} on guard duty.`); }
+    const calm = chapelK(g.rooms.chapel || 0) * (1 + .2*((g.perks || {}).chapel || 0)) * (h.duty === 'rest' || h.duty === 'party' ? 1 : h.duty === 'train' ? trainCalm : .5) * cookK * calmT;      // the household's cooks (sim/household.js)
+    const lift = trophyLift(g) + prideK + GRANTED[Math.min(2, h.granted || 0)] + homeLift(g) + liftT;      // the Trophy hall: resting moods settle a little above even, not at it (and the hall of heroes, and granted wishes)
     h.mood = lift + ((h.mood || 0) - lift) * Math.max(0, 1 - .5*days*calm);
   }
   // the tavern brings new faces
-  if ((g.rooms.tavern || 0) > 0){ const every = tavernFx(g.rooms.tavern).every * DAY;
+  if ((g.rooms.tavern || 0) > 0){ const every = tavernFx(g.rooms.tavern).every * DAY * (1 - touchK(g, 'recruitSoon'));      // (the tavern's wall of casks)
     if (!g.recruitAt || g.clock >= g.recruitAt){ g.recruitAt = g.clock + every; g.recruits = [...(g.recruits || []).filter(p => p.novice), ...freshRecruits(g)]; } }      // a novice of the household who asked to train stays on the list
 }
 
@@ -255,7 +259,7 @@ function freshRecruits(g){
   for (let i = 0; i < T.n; i++){
     const cls = anyCls(r); const nm = heroName(r, cls, used);      // a name nobody in Vellmarch has
     const a = r.pick(TRAIT_KEYS); const b = r.pick(TRAIT_KEYS.filter(k => k !== a && !(a === 'brave' && k === 'cautious') && !(a === 'cautious' && k === 'brave') && !(a === 'grumpy' && k === 'cheerful') && !(a === 'cheerful' && k === 'grumpy')));
-    const acumen = Math.round((.42 + r()*.3 + .04*((g.perks || {}).tavern || 0) + (i === 0 ? T.seasoned : 0)) * 100) / 100, gl = guildLevel(g), lv = Math.min(MAX_LV, gl + 2, Math.max(1, gl - 2, gl - 3 + r.int(0, 4) + (Math.min(3, t) - 1)));      /* (never more than two levels either side of the guild's, the user, 2 Dec) */      // (a seasoned recruit at tier V is sharper, never higher: tiers IV and V never lift recruits' levels)
+    const acumen = Math.round((.42 + r()*.3 + .04*((g.perks || {}).tavern || 0) + (i === 0 ? T.seasoned : 0) + touchK(g, 'recruitSharp')) * 100) / 100, gl = guildLevel(g), lv = Math.min(MAX_LV, gl + 2, Math.max(1, gl - 2, gl - 3 + r.int(0, 4) + (Math.min(3, t) - 1)));      /* (never more than two levels either side of the guild's, the user, 2 Dec) */      // (a seasoned recruit at tier V is sharper, never higher: tiers IV and V never lift recruits' levels)
     out.push({name: nm, cls, traits: [a, b], acumen, lv, fee: Math.round(recruitFee(acumen, lv) * (hasPerk(g, 'recruits') ? .75 : 1))});     // House Varrow's favour
   }
   return out;

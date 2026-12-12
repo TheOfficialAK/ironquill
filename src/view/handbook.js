@@ -806,7 +806,7 @@ export const HANDBOOK = [
     [['prosperity', "Each work raises a town's prosperity: more people, a new quarter, finer shops, better recruits, a new service that stays open."],
      ['workPurpose', "A watchtower warns of the Cult, a gatehouse holds, a chapel's priest mends, a market hall brings rare stock."],
      ['worksPlaque', "A plaque names the guild by every work, and its banner flies by the great ones."],
-     ['roomFinish', "A Quarter room at its top tier can be finished with an arras, a rose window or a carved door, for the look."]],
+     ['roomFinish', "A Quarter room at its top tier takes three touches of its own, each doing one small thing, like softer rest in the barracks."]],
     "A town's WORKS sheet from its card or the Treasury's WORLD tab; the rooms on HALL, BUILD.",
     'treasury'),
   P('tre-world', 'The Treasury: villages, roads and statues',
