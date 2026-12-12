@@ -1511,6 +1511,7 @@ function arenaGoal(run){
   return {x: rm.cx, y: rm.cy + 1.5, why: 'arena', room: rm.id, near: 2.5};
 }
 /* ------------------------------------------------------------------ movement */
+const FLANK_KEEP = .8;      /* (round the tank's flank or straight on: the choice kept a moment, else a foe on the edge of it stepped up and back each tick for good: Mirefane's splitting gulper, iq-m5-403) */
 function moveToward(run, e, tx, ty, speed, opts){
   const d = run.d;
   if (e.rooted) return false;                                  // holding just outside a marked area
@@ -1656,10 +1657,13 @@ function tryMove(run, e, dx, dy){
    reach, not a stack on one side) */
 function flankPoint(run, f, tgt, r){
   const base = Math.atan2(f.y - tgt.y, f.x - tgt.x); let first = null;
+  const open = (x, y) => passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y),
+    free = (x, y) => BODY.on ? !bodyList(run).some(q => q !== f && q !== tgt && Math.hypot(q.x - x, q.y - y) < bodyR(q) + bodyR(f) - BODY.tol) : !run.foes.some(q => q !== f && q.alive && Math.hypot(q.x - x, q.y - y) < .5);      // (iq-m5-065b: a spot no body stands on)
+  const K = f.fpk; if (K && K.id === tgt.id && K.until > run.t){ const x = tgt.x + Math.cos(K.a)*r, y = tgt.y + Math.sin(K.a)*r; if (open(x, y) && free(x, y)) return [x, y]; }      /* (the side picked is kept a moment while it stays free: a zealot behind its own mastiff at Blackpyre chose left and right by turns each tick and stood there, iq-m5-403) */
   for (let i = 0; i < 8; i++){ const a = base + (i % 2 ? 1 : -1)*Math.ceil(i/2)*Math.PI/4, x = tgt.x + Math.cos(a)*r, y = tgt.y + Math.sin(a)*r;
-    if (!passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) || solidAt(run, x, y)) continue;
+    if (!open(x, y)) continue;
     if (!first) first = [x, y];
-    if (BODY.on ? !bodyList(run).some(q => q !== f && q !== tgt && Math.hypot(q.x - x, q.y - y) < bodyR(q) + bodyR(f) - BODY.tol) : !run.foes.some(q => q !== f && q.alive && Math.hypot(q.x - x, q.y - y) < .5)) return [x, y]; }      // (iq-m5-065b: a spot no body stands on)
+    if (free(x, y)){ f.fpk = {id: tgt.id, a, until: run.t + FLANK_KEEP}; return [x, y]; } }
   return first || [tgt.x, tgt.y];
 }
 /* open ground all the way from one point to another, wide enough for a body (iq-m5-070): sampled every fifth of a tile,
@@ -2854,7 +2858,7 @@ function foeAct(run, f){
   const kr = k.proj ? k.range*WX(run).range : k.range;            // in fog, archers must come closer to see what they shoot
   if (f.guardAt && f.guardFor === tgt.id && (dd > kr - .05 || !sees) && Math.hypot(f.guardAt[0] - f.x, f.guardAt[1] - f.y) > .25){ moveToward(run, f, f.guardAt[0], f.guardAt[1], spd, {near: .2}); return; }      // a guard: into the way, between the hero and its master
   if (dd > kr - .05 || !sees){
-    if (!k.proj && !f.kit){ const fp = tacFlank(run, f, tgt, heroes); if (fp && passable(run.d, Math.floor(fp[0]), Math.floor(fp[1]), run.gateOpen) && !solidAt(run, fp[0], fp[1])){ moveToward(run, f, fp[0], fp[1], spd, {near: .5}); return; } }      // from Grade III a pack goes round the tank's flank (sim/tactics.js)
+    if (!k.proj && !f.kit){ const K = f.flk && f.flk.id === tgt.id && f.flk.until > run.t ? f.flk : (f.flk = {id: tgt.id, p: tacFlank(run, f, tgt, heroes), until: run.t + FLANK_KEEP}), fp = K.p; if (fp && passable(run.d, Math.floor(fp[0]), Math.floor(fp[1]), run.gateOpen) && !solidAt(run, fp[0], fp[1])){ moveToward(run, f, fp[0], fp[1], spd, {near: .5}); return; } }      // from Grade III a pack goes round the tank's flank (sim/tactics.js)
     // close in on a free side of the target: a crowd surrounds rather than queues behind its own (and leaves gaps to move through)
     f.flanking = !k.proj && sees && dd < (f.flanking ? 3.2 : 2.6) && !f.kit && (f.m || f.summoned) && !run.raid;      // (an edge between flanking and coming straight on: once round, it keeps to it)
     if (f.flanking){ const [px, py] = flankPoint(run, f, tgt, Math.max(.7, k.range*.8)); moveToward(run, f, px, py, spd, {near: .12}); pressed(run, f); return; }
