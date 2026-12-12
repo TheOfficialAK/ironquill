@@ -407,8 +407,12 @@ export class HallMap {
         const doors = (L.bld || []).filter(b => b.state === 'built' && b.doors && b.doors.length).sort((a, b) => Math.abs(a.y + a.h - G0.y) - Math.abs(b.y + b.h - G0.y)).slice(0, 3);
         for (const b of doors) for (const [dx, dy] of b.doors.slice(0, 2)){ const x = dx, y = dy + 1; if (x >= 0 && y < d.H && d.tiles[y*W + x] === 1) d.decals.push({c: x, r: y, type: 'd_ash'}); } } }
     const pass = i => (d.tiles[i] === 1 || d.tiles[i] === 3) && !d.block[i];
-    const reach = () => { const st = d.raid.entry[1]*W + d.raid.entry[0], seen = new Uint8Array(W*d.H), q = [st]; seen[st] = 1; let n = 0;
-      while (q.length){ const i = q.pop(); n++; const x = i % W; for (const j of [i + 1, i - 1, i + W, i - W]){ if (j < 0 || j >= W*d.H || seen[j] || Math.abs(j % W - x) > 1 || j % W >= zx || !pass(j)) continue; seen[j] = 1; q.push(j); } }
+    /* the floor reached from the raid's way in (the same count as before, iq-m5-406: one stack and one mark kept for every
+       piece tried, no array made a cell; a piece tried was a whole flood with an array a cell, some 0.8 s for the estate) */
+    const N = W*d.H, seen = new Int32Array(N), stk = new Int32Array(N + 4); let gen = 0;
+    const reach = () => { const st = d.raid.entry[1]*W + d.raid.entry[0]; gen++; seen[st] = gen; let sp = 0, n = 0; stk[sp++] = st;
+      const tryJ = (j, x) => { if (j < 0 || j >= N || seen[j] === gen || Math.abs(j % W - x) > 1 || j % W >= zx || !pass(j)) return; seen[j] = gen; stk[sp++] = j; };
+      while (sp){ const i = stk[--sp]; n++; const x = i % W; tryJ(i + 1, x); tryJ(i - 1, x); tryJ(i + W, x); tryJ(i - W, x); }
       return n; };
     // what must stay clear: every thing on the floor, the spots people work, rest and train at, the archers' lanes
     const held = new Set(d.props.map(p => Math.floor(p.y)*W + Math.floor(p.x))), S0 = this.spots();
