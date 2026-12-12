@@ -6,6 +6,7 @@ import { rng, hashSeed } from './rng.js';
 import { furn, faced, footOf, frontOf, entry } from '../world/catalogue.js';
 import { placer, keepLedger } from '../world/place.js';
 import { sprawlFloor } from './sprawl.js';
+import { KEYGUARD, keyRoomOf, keyStyle, keeperTitle } from './keyguard.js';
 
 /* SEAL (iq-m5-057): a puzzle's barrier (sim/puzzles.js, sim/sprawl.js): shut until the puzzle is solved, forced or crossed */
 export const T = { VOID: 0, FLOOR: 1, WATER: 2, STAIRS: 3, GATE: 4, SEAL: 5 };
@@ -14,7 +15,8 @@ export const T = { VOID: 0, FLOOR: 1, WATER: 2, STAIRS: 3, GATE: 4, SEAL: 5 };
    way down is a stairwell two cells deep (its steps, then the drop into the dark) and the room that holds it, with the floor's
    lieutenant, is grown to STAIR_ROOM where the rock round it allows. A contract keeps the version it was started with
    (run.gen, saved in its options), so a floor already being played is laid as it was; a contract with none is version 1 */
-export const DUNGEON_GEN = 2;      // (2: the bigger dungeons of 11 Dec, back with the parties playing them right; iq-m5-402)
+export const DUNGEON_GEN = 3;      // (3: the vault key earned, in a chamber of its own with a keeper over it: sim/keyguard.js, the user 12 Dec)
+//      // (2: the bigger dungeons of 11 Dec, back with the parties playing them right; iq-m5-402)
 export const STAIR_ROOM = {w: 12, h: 11};
 /* furniture: what blocks the way, what can be searched (and what it looks like afterwards), what gives light: the World
    Builder engine's catalogue (src/world/catalogue.js furn). A heap of rubble in a crypt (f_rubble_heap) blocks the way;
@@ -150,10 +152,21 @@ export function generateFloor(seed, floor, opts){
     const d = buildFloor(seed, floor, opts || {}, attempt);
     // sprawling floors (iq-m5-057, real contracts only: opts.sprawl): side wings, a secret room, a chasm and its bridge,
     // a dais, and the floor's puzzles, laid over the finished floor (sim/sprawl.js); a floor they cannot fit stays as it is
-    if (d && connected(d)) return opts && opts.sprawl ? sprawlFloor(d, seed, floor, opts, attempt) : d;
+    if (!d || !connected(d)) continue;
+    const KG = (opts && opts.gen || 1) >= KEYGUARD.gen;      // (from version 3 the vault's gate is always reached, every barrier open: sim/keyguard.js)
+    if (KG && attempt < 39 && !vaultReached(d)) continue;
+    const out = opts && opts.sprawl ? sprawlFloor(d, seed, floor, opts, attempt) : d;
+    if (KG && attempt < 39 && !vaultReached(out)) continue;
+    return out;
   }
   throw new Error('could not build a connected floor');
 }
+/* the vault's gate reached from the way in, round solid pieces, every puzzle's barrier open (a floor with no vault: yes) */
+export function vaultReached(d){
+  if (d.vault < 0 || !d.gates || !d.gates.length) return d.vault < 0;
+  const W = d.W, seen = new Uint8Array(W*d.H), st = Math.floor(d.start[1])*W + Math.floor(d.start[0]), q = [st]; seen[st] = 1;
+  while (q.length){ const i = q.pop(); for (const j of [i + 1, i - 1, i + W, i - W]){ if (seen[j] || d.block[j]) continue; const t = d.tiles[j]; if (t === T.FLOOR || t === T.STAIRS || t === T.SEAL){ seen[j] = 1; q.push(j); } } }
+  return d.gates.some(([x, y]) => seen[y*W + x + 1] || seen[y*W + x - 1] || seen[(y + 1)*W + x] || seen[(y - 1)*W + x]); }
 function connected(d){
   const seen = new Uint8Array(d.W*d.H), q = [[Math.floor(d.start[0]), Math.floor(d.start[1])]];
   seen[q[0][1]*d.W + q[0][0]] = 1;
@@ -339,7 +352,9 @@ function buildFloor(seed, floor, opts, attempt){
   if (lastFloor){ rooms[exit].type = 'boss'; } else rooms[exit].type = 'stairs';
   const free = rooms.filter(rm => rm.type === 'hall');
   r.shuffle(free);
-  const keyRoom = vault >= 0 && free.length ? free.shift() : null; if (keyRoom) keyRoom.type = 'key';
+  const KG = (opts.gen || 1) >= KEYGUARD.gen;      // (the key earned: a chamber big enough, its keeper, sim/keyguard.js)
+  const keyRoom = vault >= 0 && free.length ? (KG ? keyRoomOf(free, GR) : free.shift()) : null; if (keyRoom) keyRoom.type = 'key';
+  const kStyle = KG && keyRoom ? keyStyle(seed, floor, attempt) : null;
   // each room's use suits its size: crypts and guard halls in the big rooms, a shrine, an armoury or a library in a
   // modest one; the same mix as before, matched to size
   const roleOrder = ['shrine', 'armoury', 'crypt', 'guard', 'guard', 'crypt', 'library', 'guard'], roles = free.map((rm, i) => roleOrder[i % roleOrder.length]);
@@ -599,6 +614,9 @@ function buildFloor(seed, floor, opts, attempt){
         scatter(rm, [['d_moss', 2], ['d_puddle', 2], ['d_crack', 1]], .12); break; }
       case 'key':
         place('pedestal', cx + .5, cy + .5, {key: true, solid: true}, 'centrepiece');
+        if (kStyle === 'trap'){ const sides = r.shuffle([[0, 1], [1, 0], [-1, 0], [0, -1]]); let n = 0;      // spike plates on two of the pedestal's sides (never all four: there is a way in that is clean)
+          for (const [dx, dy] of sides){ const x = cx + dx, y = cy + dy; if (n >= KEYGUARD.plates || at(x, y) !== T.FLOOR || occupied.has(key(x, y)) || reserved.has(key(x, y)) || !inRoom(rm, x, y)) continue;
+            traps.push({type: 'spikes', x: x + .5, y: y + .5, seen: false, sprung: 0, keyPlate: true}); occupied.add(key(x, y)); n++; } }
         tryPut(rm, doors, 'f_candelabra', cx - 1, cy - 1); tryPut(rm, doors, 'f_candelabra', cx + 1, cy - 1);
         decals.push({c: cx, r: cy + 1, type: 'd_rug'});
         for (let x = Wc; x <= E; x++) if (r.chance(.25)) tryPut(rm, doors, 'f_urn', x, N);
@@ -667,7 +685,7 @@ function buildFloor(seed, floor, opts, attempt){
   const grade = opts.grade || 1;
   for (const rm of rooms){
     if (rm.type === 'entrance' || rm.type === 'vault') continue;
-    let budget = rm.type === 'boss' ? 0 : rm.type === 'stairs' ? 0 : rm.type === 'guard' ? 6 : rm.type === 'crypt' ? 5 : 3;
+    let budget = rm.type === 'boss' ? 0 : rm.type === 'stairs' ? 0 : rm.type === 'guard' ? 6 : rm.type === 'crypt' ? 5 : rm.type === 'key' && kStyle ? KEYGUARD.budget : 3;
     budget += floor * 1.5;
     budget *= rm.mass || 1;      /* (the Unending's round hall holds what a floor's rooms would, towerRooms) */
     if (WD.north) budget *= NORTH.more[Math.min(10, Math.max(4, grade))] || 1;      // (more of them in the north's halls, each lighter: NORTH)
@@ -679,6 +697,11 @@ function buildFloor(seed, floor, opts, attempt){
       foes.push({kind, x: p[0] + .5, y: p[1] + .5, room: rm.id, elite: kind === 'skel_elite'});
       budget -= cost;
     }
+    // the key's keeper: a named elite of the floor at the pedestal's side, kept at its post (sim/keyguard.js)
+    if (rm.type === 'key' && kStyle){ let p = null; for (let rr = 1; rr <= 3 && !p; rr++) for (let dy = -rr; dy <= rr && !p; dy++) for (let dx = -rr; dx <= rr; dx++){ const x = Math.floor(rm.cx) + dx, y = Math.floor(rm.cy) + dy;
+        if (Math.max(Math.abs(dx), Math.abs(dy)) === rr && inRoom(rm, x, y) && at(x, y) === T.FLOOR && !occupied.has(key(x, y)) && !reserved.has(key(x, y))){ p = [x, y]; break; } }
+      if (!p) p = anyCell(rm, 0);
+      if (p){ occupied.add(key(p[0], p[1])); foes.push({kind: 'skel_elite', x: p[0] + .5, y: p[1] + .5, room: rm.id, elite: true, keeper: keeperTitle(opts.where)}); } }
     // a lieutenant holds the way down on every floor above the last
     if (rm.type === 'stairs' && !lastFloor){ let p = anyCell(rm, 1) || anyCell(rm, 0);
       if (!p) for (let y = rm.y; y < rm.y + rm.h && !p; y++) for (let x = rm.x; x < rm.x + rm.w; x++) if (at(x, y) === T.FLOOR && !occupied.has(key(x, y))){ p = [x, y]; break; }

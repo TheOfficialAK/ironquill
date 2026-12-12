@@ -71,6 +71,7 @@ import { mwSwap, namedPiece } from './renownplay.js';      /* named epics and ma
 import { armDeal, armTake, armFall, armKill, armStep, armSnap, armCast, armTrap, armMolten, armCrit, huntFury } from './armouryfx.js';      /* the new set powers' own mechanics (iq-m5-353, the Armoury Plan's G10, G11, G16, G17) */
 import { PT, ours, crowdOf, allyWeight, moreOf, allyCut, tagColOf, wingAt, wingLead } from './parties.js';      /* parties together in one dungeon (iq-m5-330b) */
 import { formStats, formAny, formOf, FORM_RAID, formChronicle } from './pathforms.js';
+import { keepWatch, keeperOf, keeperDown, keyTaken, keyRoomLine } from './keyguard.js';      /* the vault key earned: its keeper over it (the user, 12 Dec) */
 import { packFor, noteUse, BREAD, ROPE_ANTI } from './itemuse.js';      /* items made to matter: the packs by the dungeon's length, each use kept and seen (iq-m5-333) */
 import { EMB, EM_SKILLS, EM_TALK, emGear } from './emeritus.js';      // Alastair in battle (1 Dec)
 import { fmTick, fmSave, fmDealt, fmCrit, fmDowned, fmRead, FM_SAY, FM_ANSWER, fmFoeX, FM_FOE } from './founders.js';      // the founders' moments (1 Dec)
@@ -618,7 +619,7 @@ function enterFloor(run, idx){
   if (run.survey && d.traps) for (const tp of d.traps.slice(0, 2)) tp.seen = true;      // (the same traps a fortune marks are not marked twice)
   run.roomSeen = new Uint8Array(d.rooms.length); run.sighted = new Uint8Array(d.W*d.H); run.handDone = new Uint8Array(d.rooms.length); run.handT = new Float32Array(d.rooms.length); run.handRm = -1;
   if (run.supplies.key > 0){ run.supplies.key = 0; const e = (run.ilog || (run.ilog = {})).key || (run.ilog.key = {n: 0}); e.left = (e.left || 0) + 1; logLine(run, 'The vault key above stays behind: it opens only its own floor\'s vault, and that vault was left shut.'); }      /* a floor's key belongs to its own vault (iq-m5-334t: it rode down and a second key made two on the belt) */
-  run.keyHeld = false; run.gateOpen = false; run.gateApproach = null; run.goal = null;
+  run.keyHeld = false; run.gateOpen = false; run.gateApproach = null; run.goal = null; run.keeperBy = null; run.keeperWas = null;
   run.foes = []; run.shots = []; run.drops = []; run.busy = null; run.floorStart = run.t; run.trail = [];
   if (idx > 0 && run.bb) note(run, 'new_floor', {floor: idx + 1});
   if (idx === 0 && run.heat && run.heat.n && !run.scene && !run.raid){ const L = run.heat.rift ? HEAT_LOG.rift : HEAT_LOG.in, mods = run.heat.mods.map(k => ((heatInfo(k) || {name: k}).name || '').toLowerCase()).join(', ');      // going in under Heat: the chronicle says so, and the Company talks of it (cosmetic: the line by the seed, never a stream)
@@ -627,7 +628,7 @@ function enterFloor(run, idx){
   run.badFront = null; run.descending = false; run.engaging = false; run.toDoor = false; run.stairsSeen = false; run.arenaSeen = false; run.pushOn = false; run.through = null; run.heading = [1, 1]; run.zones = [];
   run.partyPower = run.heroes.reduce((a, h) => a + kitValue(h), 0) / run.heroes.length;
   const scale = 1 + .28*run.dep;
-  if (!run.roster) for (const f of d.foes) dressBoss(run, spawnFoe(run, f.kind, f.x, f.y, f.room, {boss: !!f.boss, elite: !!f.elite, scale, lt: !!f.lt}));
+  if (!run.roster) for (const f of d.foes) keepWatch(run, f, dressBoss(run, spawnFoe(run, f.kind, f.x, f.y, f.room, {boss: !!f.boss, elite: !!f.elite, scale, lt: !!f.lt})));
   else {
     // the roster fills the floor's slots: the front line, the ranged and the elites; the champion takes an elite's place
     let champAt = -1;
@@ -635,8 +636,8 @@ function enterFloor(run, idx){
       champAt = d.foes.findIndex(f => f.kind === 'skel_elite' && !f.boss && !f.lt);
       if (champAt < 0) for (let i = d.foes.length - 1; i >= 0; i--) if (d.foes[i].kind === 'skel' && d.foes[i].room >= 0 && !d.foes[i].boss){ champAt = i; break; }
       if (champAt < 0) run.champFloor++; }
-    d.foes.forEach((f, i) => { if (f.boss || f.lt || !FOES[f.kind] || !['skel', 'skel_archer', 'skel_elite'].includes(f.kind)) dressBoss(run, spawnFoe(run, f.kind, f.x, f.y, f.room, {boss: !!f.boss, elite: !!f.elite, scale, lt: !!f.lt}));
-      else spawnMonster(run, i === champAt ? 'champion' : f.kind === 'skel_archer' ? 'ranged' : f.kind === 'skel_elite' ? 'elite' : 'front', f.x, f.y, f.room, scale); });
+    d.foes.forEach((f, i) => { if (f.boss || f.lt || !FOES[f.kind] || !['skel', 'skel_archer', 'skel_elite'].includes(f.kind)) keepWatch(run, f, dressBoss(run, spawnFoe(run, f.kind, f.x, f.y, f.room, {boss: !!f.boss, elite: !!f.elite, scale, lt: !!f.lt})));
+      else keepWatch(run, f, spawnMonster(run, i === champAt ? 'champion' : f.kind === 'skel_archer' ? 'ranged' : f.kind === 'skel_elite' ? 'elite' : 'front', f.x, f.y, f.room, scale)); });      /* (the key's keeper keeps its title: sim/keyguard.js) */
   }
   if (run.more) crowdFoes(run, d, idx, scale);      // more foes for the parties beside the Company (iq-m5-330b)
   if (run.graid) wingFloor(run, idx);
@@ -957,7 +958,7 @@ function reveal(run){
       run.roomSeen[rm] = 1; const R2 = d.rooms[rm]; run.stats.rooms++; earn(run, XPW.room);
       for (let y = R2.y - 1; y <= R2.y + R2.h; y++) for (let x = R2.x - 1; x <= R2.x + R2.w; x++) if (!(d.hidden && d.hidden[y*d.W + x])) run.explored[y*d.W + x] = 1;
       if (R2.type === 'secret') logLine(run, 'A hidden chamber, dry and untouched.', 'gold');
-      if (R2.type === 'key') logLine(run, 'A key rests on a pedestal here.');
+      if (R2.type === 'key') logLine(run, keyRoomLine(run));
       if (R2.type === 'vault') logLine(run, 'The vault. Its chest is still sealed.');
       if (R2.type === 'boss' && !run.arenaSeen){ run.arenaSeen = true; logLine(run, `${run.bossName} waits in its lair.`, 'warn'); if (run.pushOn){ decide(run, true); continue; } }
       if (['crypt', 'library', 'armoury', 'shrine', 'guard', 'vault'].includes(R2.type)) ctx(run, R2.type, 1, 10);
@@ -1177,6 +1178,7 @@ function decide(run, force){
   const ft = (run.t - run.floorStart) / floorMax(run.floorIdx, run.sprawl && run.grand), hp = avgHp(run);
   let p = (.03 + .6*frac*frac + .6*ft*ft) * ({Bold: 1.35, Steady: 1, Careful: .75})[run.charter.temperament];
   if (run.keyHeld && !run.gateOpen && d.gates.some(([x, y]) => run.explored[y*d.W + x])) p *= .4;   // a known vault and the key in hand: open it first
+  else if (run.keyHeld && !run.gateOpen && !run.vaultLeft && (run.gen || 1) >= 3) p = 0;      // (a key won from its keeper: they search on for the vault it opens before going on, unless the floor's time runs short, sim/keyguard.js)
   const T0 = run.charter.temperament; if (hp < (d.lastFloor ? (T0 === 'Bold' ? .6 : T0 === 'Careful' ? .8 : .7) : (T0 === 'Bold' ? .38 : T0 === 'Careful' ? .55 : .45))) p *= .35;                                                     // patch up before the next fight
   if (force || ft > .82) p = 1;
   if (run.r() >= p) return;
@@ -1363,7 +1365,7 @@ function pickGoal(run){
   { const tg = throughGoal(run, L); if (tg) return tg; }      /* through the door it has just opened, and into what lies behind it, before anything else (iq-m5-336h) */
   { const hg = handGoal(run, L); if (hg) return hg; }      /* a room at hand finished before moving on (iq-m5-336l) */
   const keyProp = d.props.find(p => p.key && !p.taken);
-  if (keyProp && !run.vaultLeft && (run.roomSeen[d.roomOf[Math.floor(keyProp.y)*d.W + Math.floor(keyProp.x)]] || run.keyKnown === run.floorIdx) && !run.descending && (!d.puzzles || !d.puzzles.length || gridPath(run, [L.x, L.y], [keyProp.x, keyProp.y], true))) return {x: keyProp.x, y: keyProp.y, why: 'key', near: 1.35};      // (not while a puzzle bars the way to it)
+  if (keyProp && !run.vaultLeft && (run.roomSeen[d.roomOf[Math.floor(keyProp.y)*d.W + Math.floor(keyProp.x)]] || run.keyKnown === run.floorIdx) && !run.descending && (!d.puzzles || !d.puzzles.length || gridPath(run, [L.x, L.y], [keyProp.x, keyProp.y], true))){ const kp = keeperOf(run); return kp ? {x: kp.x, y: kp.y, why: 'key', near: 1.35} : {x: keyProp.x, y: keyProp.y, why: 'key', near: 1.35}; }      // (not while a puzzle bars the way to it; at its keeper first while it stands, sim/keyguard.js)
   if (run.keyHeld && !run.gateOpen && !run.vaultLeft && d.gates.some(([x, y]) => run.explored[y*d.W + x])){
     if (!run.gateApproach){
       for (const [gx, gy] of d.gates){ for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const x = gx + dx, y = gy + dy;
@@ -2025,6 +2027,7 @@ function hurt(run, src, tgt, amount, kind){
     tgt.hp = 0;
     if (tgt.team === 1 && !(run.hv && tgt.hh)){ tgt.alive = false; run.slain++; if (src) src.kills = (src.kills || 0) + 1; run.events.push({type: 'die', x: tgt.x, y: tgt.y, id: tgt.id}); if (hero && hero.pwK) pwKill(run, hero);
       if (tgt.elite) run.stats.elites++; if (tgt.lt) run.stats.lts++; if (tgt.boss) run.stats.boss++;
+      if (tgt.keeper){ keeperDown(run, tgt, hero); logLine(run, `The ${tgt.keeper} falls. The vault key is free to take.`, 'gold'); }      /* (the key earned: sim/keyguard.js) */
       if (tgt.ember && tgt.id % EMBERLING.downEvery === 0) run.stats.down = (run.stats.down || 0) + 1;      // phoenix down off an Emberling now and then (iq-m5-337e)
       earn(run, tgt.boss ? XPW.boss : tgt.lt ? XPW.lt : tgt.elite ? XPW.elite : XPW.kill);
       dropLoot(run, tgt);
@@ -3953,7 +3956,7 @@ function trailWalk(run, h, f, L){
 }
 function onArrive(run, g){
   const d = run.d, L = leader(run);
-  if (g.why === 'key'){ const k = d.props.find(p => p.key && !p.taken); if (k){ k.taken = true; run.keyHeld = true; run.supplies.key = 1; logLine(run, `${L.name} takes the vault key.`, 'gold'); say(run, L, 'key'); ctx(run, 'key', 2, 8); } run.goal = null; }
+  if (g.why === 'key'){ const k = d.props.find(p => p.key && !p.taken); if (k && !keeperOf(run)){ k.taken = true; run.keyHeld = true; run.supplies.key = 1; logLine(run, keyTaken(run, L), 'gold'); say(run, L, 'key'); ctx(run, 'key', 2, 8); if ((run.gen || 1) >= 3 && !run.descending && !run.engaging) run.pushOn = false; } run.goal = null; }      /* (never while its keeper stands; a key won, they look for its vault before pressing on: sim/keyguard.js) */
   else if (g.why === 'gate'){ run.gateOpen = true; run.supplies.key--; noteUse(run, 'key', L); for (const [x, y] of d.gates) d.tiles[y*d.W + x] = T.FLOOR; logLine(run, 'The vault gate grinds open.'); run.events.push({type: 'gate'}); run.goal = null; ctx(run, 'vault', 2, 8); }
   else if (g.why === 'chest'){ const c = d.props.find(p => p.chest && !p.opened); if (c){ c.opened = true; logLine(run, 'The chest is opened.', 'gold'); const cg = Math.round((250 + run.floorIdx*100)*run.gs); run.gold += cg;
       run.events.push({type: 'gold', x: c.x, y: c.y, n: cg});
