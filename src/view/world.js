@@ -233,6 +233,31 @@ function bigText(g, text, x, y, col, sc){
   const key = text + '|' + col; let c = BIGT.get(key);
   if (!c){ const w = textWidth(text) + 2; c = document.createElement('canvas'); c.width = w; c.height = 10; T(c.getContext('2d'), text, w/2, 1, col, 'center', '#1a0e08'); if (BIGT.size > 48) BIGT.delete(BIGT.keys().next().value); BIGT.set(key, c); }
   const s0 = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.drawImage(c, Math.round(x - c.width*sc/2), Math.round(y - (sc - 1)*8 - sc), c.width*sc, c.height*sc); g.imageSmoothingEnabled = s0; return c.width*sc; }
+/* chimney smoke kept (iq-m5-404; the user's iPhone in Highmoor: 2411 draws a frame, a dozen chimneys' puffs each its own
+   round fill): a chimney's plume is the same picture over and over, only its puffs further along; each kind's plume is
+   painted once at SMOKE_KEEP.frames steps through the time one puff takes to follow the next, and every chimney lays the
+   step it is at in one call (its own phase still its own). Each puff sways by where it is along its rise, not by the clock
+   (a puff's sway the same at the same height, so the steps join), otherwise the same puffs as smoke() and coalSmoke() */
+export const SMOKE_KEEP = globalThis.__IQ_SMOKEKEEP = {on: true, frames: 16, made: 0, laid: 0};
+const SMOKE_F = new Map();
+const SMOKE_K = {0: {n: 9, sp: .14}, 2: {n: 9, sp: .14}, 3: {n: 9, sp: .14}, 5: {n: 8, sp: .1}, 6: {n: 9, sp: .14}, 1: {n: 14, sp: .16}, 4: {n: 9, sp: .12}};
+function smokePuffs(q, kind, x, y, f){ const coal = kind === 1 || kind === 4;
+  if (coal){ const heavy = kind === 1, n = heavy ? 14 : 9, rise = heavy ? 70 : 46, lean = heavy ? 30 : 20;
+    for (let i = 0; i < n; i++){ const t = (f + i/n) % 1, sw = Math.sin(t*6.6 + 1.7), r = (heavy ? 2.6 : 2) + t*(heavy ? 12 : 8) + sw*.6*t, a = (1 - t)*(1 - t*.6)*(heavy ? .74 : .5)*Math.min(1, t*6 + .35);
+      const px = x + t*t*lean + t*6 + sw*2.2*t, py = y - 2 - t*rise + t*t*rise*.25, sh = Math.round((heavy ? 34 : 70) + t*(heavy ? 80 : 70));
+      q.fillStyle = `rgba(${sh + 4},${sh},${sh - 2},${a.toFixed(2)})`; q.beginPath(); q.arc(px, py, r, 0, 7); q.fill();
+      if (t > .15){ q.fillStyle = `rgba(${sh + 22},${sh + 18},${sh + 16},${(a*.2).toFixed(2)})`;      /* (every puff's lit side, fainter: one in three lit would blink as the steps join) */  q.beginPath(); q.arc(px - r*.35, py - r*.35, r*.55, 0, 7); q.fill(); } }
+    return; }
+  const peat = kind === 5, pine = kind === 6, n = peat ? 8 : 9, col = kind === 2 ? '240,244,250' : peat ? '150,160,174' : pine ? '214,216,222' : '158,156,166';
+  const rise = peat ? 28 : pine ? 58 : 44, lean = peat ? 30 : pine ? 6 : 16, a0 = peat ? .5 : pine ? .62 : .7;
+  for (let i = 0; i < n; i++){ const t = (f + i/n) % 1, r = 2.2 + t*(peat ? 9 : 7), a = (1 - t)*(1 - t)*a0*Math.min(1, t*5 + .4);
+    q.fillStyle = `rgba(${col},${a.toFixed(2)})`; q.beginPath(); q.arc(x + t*lean + Math.sin(t*6.9 + 2.1)*2*t, y - 2 - t*rise, r, 0, 7); q.fill(); } }
+const SMOKE_BOX = {x: 24, y: 96, w: 84, h: 112};      // (the plume's canvas: the stack's mouth at (x, y))
+function keptSmoke(g, x, y, kind, ph, now){ const K = SMOKE_K[kind]; if (!K) return false; const F = SMOKE_KEEP.frames, per = 1/K.n;
+  const u = ((now*K.sp + ph) % per + per) % per, fi = Math.min(F - 1, Math.floor(u/per*F)), key = kind*64 + fi; let c = SMOKE_F.get(key);
+  if (!c){ c = document.createElement('canvas'); c.width = SMOKE_BOX.w; c.height = SMOKE_BOX.h; const q = c.getContext('2d'); if (!q) return false; smokePuffs(q, kind, SMOKE_BOX.x, SMOKE_BOX.y, fi/F*per); SMOKE_F.set(key, c); SMOKE_KEEP.made++; }
+  g.drawImage(c, Math.round(x) - SMOKE_BOX.x, Math.round(y) - SMOKE_BOX.y); SMOKE_KEEP.laid++; return true; }
+export const STRIPRUN = globalThis.__IQ_STRIPRUN = {on: true, saved: 0};      // a building's strips side by side laid in one call (iq-m5-404; tools/townframe.cjs counts what it saves)
 const BAKE_MS = 6;      // the soft light: the time a frame may spend baking lights that stay put (the moving lights shaped in full a frame are view/quality.js's, iq-m5-287)
 /* the little stalls drawn as sprites in a town the Cult burned (iq-m5-035): two in three burn; each is drawn from its own
    sprite with the awning burned to a few ragged scraps (what is left darkened) and the rest charred in three tones */
@@ -249,9 +274,18 @@ function burntStall(g, n, x, y){ const m = META[n]; if (!m || !pageImg(m).comple
     q.putImageData(im, 0, 0); return cv; });
   g.fillStyle = 'rgba(120,114,106,.55)'; g.beginPath(); g.ellipse(Math.round(x), Math.round(y) + 1, 13, 5, 0, 0, 7); g.fill();      // ash under it
   g.drawImage(c, Math.round(x - ax), Math.round(y - ay)); }
-/* a city thing's shadow is baked into the ground's chunk when it is short and clear of the chunk's far edges (a longer
-   one would run into the next chunk, painted over it); otherwise it is drawn each frame */
-const bakedShade = (o, B) => B.hz <= 24 && o.x % 24 < 22 && o.y % 24 < 22;
+/* a city thing's shadow is baked into the ground's chunk, drawn each frame no more (iq-m5-405: a hundred or so shadows
+   drawn a frame in a busy town): every chunk it falls across bakes it, a thing up to SHADE_M cells off the chunk too, so
+   it never stops at a chunk's edge; only one reaching further than that is drawn each frame (iq-m5-404 and before: only
+   a short one clear of its own chunk's far edges was baked) */
+/* the buildings' shadows kept as one picture of the screen (WorldView.draw, iq-m5-405); made: how often it was made again */
+export const SHADOW_LAYER = globalThis.__IQ_SHADOWLAYER = {on: true, made: 0, margin: 48};      // (margin: how far the camera may move before it is made again)
+const BIDS = new WeakMap(); let BIDN = 0; const idOfB = B => { if (!B || typeof B !== 'object') return 0; let i = BIDS.get(B); if (i == null) BIDS.set(B, i = ++BIDN); return i; };
+export const SHADE_M = 4;
+const shadeReach = sh => { if (sh._reach != null) return sh._reach; let m = 0;
+  for (const px of [sh.ox, sh.ox + sh.cv.width]) for (const py of [sh.oy, sh.oy + sh.cv.height]){ const a = px/TW, b = py/TH; m = Math.max(m, Math.abs((a + b)/2), Math.abs((b - a)/2)); }
+  return (sh._reach = m); };      // (cells from the thing to its shadow's farthest corner)
+const bakedShade = (o, B) => !!B.sh && shadeReach(B.sh) <= SHADE_M - 1;
 /* the closing actions of a road scene (iq-m5-064, the user's point 4), drawn on the figure: crouched (kneel, bind,
    bandage, search, light, mourn), sat by the fire, or with arms up (wave, salute, cheer, lift, give) */
 const POSE = {kneel: 'kneel', bind: 'kneel', bandage: 'kneel', light: 'kneel', mourn: 'low', sit: 'sit'};
@@ -391,7 +425,8 @@ export class WorldView {
     this.embers = this.embers.filter(e => e.t < e.life);
     for (const e of this.embers){ const k = e.t / e.life; g.globalAlpha = 1 - k; g.fillStyle = k < .3 ? '#fff0a0' : k < .65 ? '#ffb040' : '#d0502a'; g.fillRect(Math.round(e.x), Math.round(e.y), 1, 1); } g.globalAlpha = 1; }
   /* chimney smoke: puffs that rise, drift and thin out (kind 1: a forge's black smoke, 2: a bathhouse's steam) */
-  smoke(g, x, y, kind, ph, now){ if (kind === 1 || kind === 4) return this.coalSmoke(g, x, y, kind === 1, ph, now);
+  smoke(g, x, y, kind, ph, now){ if (SMOKE_KEEP.on && typeof document !== 'undefined'){ const ok = keptSmoke(g, x, y, kind, ph, now); if (ok){ if (kind === 1) this.coalSpark(g, x, y, ph, now); return; } }
+    if (kind === 1 || kind === 4) return this.coalSmoke(g, x, y, kind === 1, ph, now);
     /* by what burns (iq-m5-086): 5 the fen's peat, a thin blue-grey haze that hangs low and drifts off sideways; 6 the
        north's pine, a whiter plume climbing straight up the cold air */
     const peat = kind === 5, pine = kind === 6, n = kind === 1 ? 11 : peat ? 8 : 9, col = kind === 1 ? '46,42,48' : kind === 2 ? '240,244,250' : peat ? '150,160,174' : pine ? '214,216,222' : '158,156,166';
@@ -406,7 +441,8 @@ export class WorldView {
       const px = x + t*t*lean + t*6 + sw*2.2*t, py = y - 2 - t*rise + t*t*rise*.25, sh = Math.round((heavy ? 34 : 70) + t*(heavy ? 80 : 70));
       g.fillStyle = `rgba(${sh + 4},${sh},${sh - 2},${a.toFixed(2)})`; g.beginPath(); g.arc(px, py, r, 0, 7); g.fill();
       if (t > .15 && i % 3 === 0){ g.fillStyle = `rgba(${sh + 22},${sh + 18},${sh + 16},${(a*.45).toFixed(2)})`; g.beginPath(); g.arc(px - r*.35, py - r*.35, r*.55, 0, 7); g.fill(); } }      // the puff's lit upper side
-    if (heavy){ const t = (now*.8 + ph*3) % 1; if (t < .6){ g.fillStyle = t < .25 ? '#ffd27a' : '#e0702a'; g.fillRect(Math.round(x + t*10 + Math.sin(now*7 + ph)*2), Math.round(y - 3 - t*26), 1, 1); } } }
+    if (heavy) this.coalSpark(g, x, y, ph, now); }
+  coalSpark(g, x, y, ph, now){ const t = (now*.8 + ph*3) % 1; if (t < .6){ g.fillStyle = t < .25 ? '#ffd27a' : '#e0702a'; g.fillRect(Math.round(x + t*10 + Math.sin(now*7 + ph)*2), Math.round(y - 3 - t*26), 1, 1); } }
   /* a burned stall still smouldering after a Cult raid (age: hours since): for the first hour or two a few low flames in
      the ashes and sparks; embers glowing a while longer; a thin grey wisp of smoke for the rest of the day */
   burning(g, x, y, ph, now, age){ age = age == null ? 12 : age;
@@ -911,9 +947,10 @@ export class WorldView {
       // a city's things on the ground: every outdoor thing's shadow, and the low ones themselves (fences, hedges, low
       // walls, graves, flower beds with no street behind them; view/citymap.js), which no one passes behind
       const lowThings = (q, Sx, c0, r0) => { if (!homeB || !d.low) return;
-        const L2 = d.low.filter(o => o.x >= c0 && o.x < c0 + CH && o.y >= r0 && o.y < r0 + CH && ex(o.y*d.W + o.x)).sort((p1, p2) => p1.x + p1.y - p2.x - p2.y), arts = L2.map(o => art(o.type, o.v, null, d.cinder ? 'cinder' : SEASON.now || null));      /* (in the month's season: a hedge bare or snowed on, a low wall's coping under snow, iq-m5-336k) */
-        L2.forEach((o, i) => { const B = arts[i], [sx, sy] = Sx(o.x, o.y); if (B.sh && (o.low || bakedShade(o, B))) q.drawImage(B.sh.cv, sx + B.sh.ox, sy + B.sh.oy); });
-        L2.forEach((o, i) => { if (!o.low) return; const B = arts[i], [sx, sy] = Sx(o.x, o.y); q.drawImage(B.cv, sx + B.ox, sy + B.oy); }); };
+        const M = SHADE_M, own = o => o.x >= c0 && o.x < c0 + CH && o.y >= r0 && o.y < r0 + CH, sea = d.cinder ? 'cinder' : SEASON.now || null;
+        const L2 = d.low.filter(o => o.x >= c0 - M && o.x < c0 + CH + M && o.y >= r0 - M && o.y < r0 + CH + M && ex(o.y*d.W + o.x)).sort((p1, p2) => p1.x + p1.y - p2.x - p2.y), arts = L2.map(o => art(o.type, o.v, null, sea));      /* (in the month's season: a hedge bare or snowed on, a low wall's coping under snow, iq-m5-336k) */
+        L2.forEach((o, i) => { const B = arts[i]; if (!B.sh || !(bakedShade(o, B) || o.low && own(o))) return; const [sx, sy] = Sx(o.x, o.y); q.drawImage(B.sh.cv, sx + B.sh.ox, sy + B.sh.oy); });      // (a thing's shadow in every chunk it falls across, those near it included: none cut at a chunk's edge)
+        L2.forEach((o, i) => { if (!o.low || !own(o)) return; const B = arts[i], [sx, sy] = Sx(o.x, o.y); q.drawImage(B.cv, sx + B.ox, sy + B.oy); }); };
       /* outdoors, the walls' own shadows along the sun and a contact shadow at their foot, baked with the ground: a low
          wall's short one, a standing wall's long one (the old seat's standing corner: d.stand from view/hallmap.js) */
       const wallShade = (q, Sx, c0, r0, cw, chh) => { if (!homeB || !SHADE.on) return; const tW = performance.now(), WS = globalThis.__IQ_WALLSHADE; try { wallShade0(q, Sx, c0, r0, cw, chh); } finally { if (WS){ const ms = performance.now() - tW; WS.n++; WS.ms += ms; WS.max = Math.max(WS.max, ms); } } };      /* tools: its time (set globalThis.__IQ_WALLSHADE = {n: 0, ms: 0, max: 0}) */
@@ -993,16 +1030,52 @@ export class WorldView {
     // cities: the buildings stand closed (view/buildart.js); each throws a soft shadow to the lower right, away from the light
     const BL = run.buildings || null, hid = d.hide || null;
     const ambS = (run.ambient || '').match(/\d+/g), sunK = ambS ? Math.max(.55, Math.min(1, (+ambS[0] + +ambS[1] + +ambS[2])/3/170)) : 1;      // by night the moon's shadow, fainter
-    if (BL){ g.fillStyle = 'rgba(20,16,34,.2)';
-      for (const b of BL){ if (b.B.obj){ const sh = b.B.sh; if (sh && !(b.baked && bakedShade(b, b.B))){ const [tx, ty] = S(b.x, b.y), X = Math.round(tx + sh.ox), Y = Math.round(ty + sh.oy) - (b.heave || 0); if (X < W && Y < H && X + sh.cv.width > 0 && Y + sh.cv.height > 0) g.drawImage(sh.cv, X, Y); } continue; }      // a thing drawn in 3D brings its own shadow (only one on the screen is drawn, iq-m5-287)
+    /* each building's shadow (shadeB); those standing still kept as one picture a margin wider than the screen (iq-m5-405: a
+       hundred and more shadows drawn a frame in a busy town). The camera moves a whole pixel at a time, so the kept picture is
+       only drawn shifted when it moves a little, and made again when it moves past the margin, or a building near the screen
+       comes, goes or changes; a building that bobs on the water or fades as it opens drawn each frame over it */
+    let CX0 = 0, CY0 = 0, CX1 = W, CY1 = H;      // (where a shadow is worth drawing: the screen, or the kept picture's wider frame)
+    const shadeB = (g, b) => { if (b.B.obj){ const sh = b.B.sh; if (sh && !(b.baked && bakedShade(b, b.B))){ const [tx, ty] = S(b.x, b.y), X = Math.round(tx + sh.ox), Y = Math.round(ty + sh.oy) - (b.heave || 0); if (X < CX1 && Y < CY1 && X + sh.cv.width > CX0 && Y + sh.cv.height > CY0) g.drawImage(sh.cv, X, Y); } return; }      // a thing drawn in 3D brings its own shadow (only one on the screen is drawn, iq-m5-287)
         if (b.B.scar){ const [tx, ty] = S(b.x, b.y), sc = b.B.scar; g.drawImage(sc.cv, Math.round(tx + sc.ox), Math.round(ty + sc.oy)); }      // a burned house: scorched ground, ash, fallen timbers, puddles
         // its soft shadow along the sun and the contact shadow at its foot (view/buildart.js shadeOf; depth everywhere,
         // 30 Oct), fading with the building when it opens
         const SB = SHADE.on ? shadeOf(b.B) : null;
-        if (SB){ const [tx, ty] = S(b.x, b.y), X = tx + SB.ox, Y = ty + SB.oy, Wd = SB.cv.width*SB.k, Ht = SB.cv.height*SB.k; if (X > W || Y > H || X + Wd < 0 || Y + Ht < 0) continue;
-          const a0 = g.globalAlpha; g.globalAlpha = a0*sunK*(b.a == null ? 1 : Math.max(.25, b.a)); g.imageSmoothingEnabled = true; g.drawImage(SB.cv, Math.round(X), Math.round(Y), Wd, Ht); g.imageSmoothingEnabled = false; g.globalAlpha = a0; continue; }
+        if (SB){ const [tx, ty] = S(b.x, b.y), X = tx + SB.ox, Y = ty + SB.oy, Wd = SB.cv.width*SB.k, Ht = SB.cv.height*SB.k; if (X > CX1 || Y > CY1 || X + Wd < CX0 || Y + Ht < CY0) return;
+          const a0 = g.globalAlpha; g.globalAlpha = a0*sunK*(b.a == null ? 1 : Math.max(.25, b.a)); g.imageSmoothingEnabled = true; g.drawImage(SB.cv, Math.round(X), Math.round(Y), Wd, Ht); g.imageSmoothingEnabled = false; g.globalAlpha = a0; return; }
         const s = Math.min(2.4, b.B.hz/24), w = b.B.w, h = b.B.h, pts = [[w, 0], [w + s, s*.3], [w + s, h + s*.3], [s*.45, h + s*.3], [0, h]].map(([u, v]) => S(b.x + u, b.y + v));
-        g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); } }
+        g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); };
+    // where a building's shadow falls on the screen (as shadeB draws it), or null where it draws none
+    const shadeBox = b => { const B = b.B, [tx, ty] = S(b.x, b.y); if (B.obj){ const sh = B.sh; if (!sh || b.baked && bakedShade(b, B)) return null; const X = Math.round(tx + sh.ox), Y = Math.round(ty + sh.oy) - (b.heave || 0); return [X, Y, X + sh.cv.width, Y + sh.cv.height]; }
+      let r = null; const add = (x0, y0, x1, y1) => { r = r ? [Math.min(r[0], x0), Math.min(r[1], y0), Math.max(r[2], x1), Math.max(r[3], y1)] : [x0, y0, x1, y1]; };
+      if (B.scar){ const sc = B.scar, X = Math.round(tx + sc.ox), Y = Math.round(ty + sc.oy); add(X, Y, X + sc.cv.width, Y + sc.cv.height); }
+      const SB = SHADE.on ? shadeOf(B) : null; if (SB){ const X = tx + SB.ox, Y = ty + SB.oy; add(Math.floor(X) - 1, Math.floor(Y) - 1, Math.ceil(X + SB.cv.width*SB.k) + 1, Math.ceil(Y + SB.cv.height*SB.k) + 1); return r; }
+      const s = Math.min(2.4, B.hz/24); for (const [u, v] of [[0, 0], [B.w + s, 0], [0, B.h + s*.3], [B.w + s, B.h + s*.3]]){ const [x, y] = S(b.x + u, b.y + v); add(Math.floor(x) - 1, Math.floor(y) - 1, Math.ceil(x) + 1, Math.ceil(y) + 1); } return r; };
+    const still = b => !b.heave && (b.a == null || b.a >= 1), SM = SHADOW_LAYER.margin;
+    if (BL){ const SLon = SHADOW_LAYER.on && g.globalAlpha === 1 && (W + 2*SM)*(H + 2*SM) <= 2.5e6 && typeof document !== 'undefined';
+      let L = this._shL, dx = 0, dy = 0;
+      if (SLon){ const o0 = S(0, 0), o1 = S(1, 0), sig = b => { const B = b.B; return b.x + ',' + b.y + ',' + idOfB(B) + ',' + idOfB(B.sh) + ',' + idOfB(B.scar) + ',' + idOfB(B.obj ? null : SHADE.on ? shadeOf(B) : null) + (b.baked ? 'b' : ''); };
+        const key = (o1[0] - o0[0]) + ',' + (o1[1] - o0[1]) + '|' + W + 'x' + H + '|' + Math.round(sunK*64) + '|' + (SHADE.on ? 1 : 0);
+        if (!L || L.c.width !== W + 2*SM || L.c.height !== H + 2*SM){ const c = document.createElement('canvas'); c.width = W + 2*SM; c.height = H + 2*SM; L = this._shL = {c, key: null, o: [0, 0], items: new Map()}; }
+        dx = o0[0] - L.o[0]; dy = o0[1] - L.o[1];
+        let why = !L.key ? 'first' : L.key !== key ? 'view' : Math.abs(dx) > SM || Math.abs(dy) > SM || dx !== Math.round(dx) || dy !== Math.round(dy) ? 'moved' : null;
+        // the kept picture still holds every shadow that falls on the screen, unchanged, and nothing that has gone (each kept
+        // shadow's box moved with the camera; a building that comes, goes or changes on the screen has it made again; one
+        // scrolling in from the margin, already in it, does not)
+        if (!why){ let n = 0, m = 0;
+          for (const b of BL) if (still(b)){ const r = shadeBox(b); if (!r || r[0] >= W || r[1] >= H || r[2] <= 0 || r[3] <= 0) continue; n++; if (!L.items.has(sig(b))){ why = 'came'; break; } }
+          if (!why){ for (const r of L.items.values()) if (r[0] + dx < W && r[1] + dy < H && r[2] + dx > 0 && r[3] + dy > 0) m++; if (m !== n) why = 'went'; } }
+        if (why){ const W8 = SHADOW_LAYER.why || (SHADOW_LAYER.why = {}); W8[why] = (W8[why] || 0) + 1;      // (what made it again, for tools/townframe.cjs)
+          const q = L.c.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, L.c.width, L.c.height); q.imageSmoothingEnabled = false; q.fillStyle = 'rgba(20,16,34,.2)'; q.translate(SM, SM);
+          CX0 = CY0 = -SM; CX1 = W + SM; CY1 = H + SM; L.items = new Map();
+          for (const b of BL) if (still(b)){ shadeB(q, b); const r = shadeBox(b); if (r && r[0] < CX1 && r[1] < CY1 && r[2] > CX0 && r[3] > CY0) L.items.set(sig(b), r); }
+          CX0 = CY0 = 0; CX1 = W; CY1 = H; q.setTransform(1, 0, 0, 1, 0, 0);
+          L.key = key; L.o = [o0[0], o0[1]]; dx = dy = 0; SHADOW_LAYER.made++; }
+        g.drawImage(L.c, dx - SM, dy - SM); g.fillStyle = 'rgba(20,16,34,.2)'; for (const b of BL) if (!still(b)) shadeB(g, b); }
+      else { g.fillStyle = 'rgba(20,16,34,.2)'; for (const b of BL) shadeB(g, b); }
+      if (globalThis.__IQ_SHLWANT){ globalThis.__IQ_SHLWANT = 0; const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; const q = c.getContext('2d'); q.imageSmoothingEnabled = false; q.fillStyle = 'rgba(20,16,34,.2)'; return [c, q]; };      // (tools/townframe.cjs: the kept picture against each shadow drawn in turn, the same frame)
+        const [c1, q1] = mk(), [c2, q2] = mk(); for (const b of BL) shadeB(q1, b); if (L && SLon){ q2.drawImage(L.c, dx - SM, dy - SM); q2.fillStyle = 'rgba(20,16,34,.2)'; for (const b of BL) if (!still(b)) shadeB(q2, b); } else for (const b of BL) shadeB(q2, b);
+        const A = q1.getImageData(0, 0, W, H).data, Bd = q2.getImageData(0, 0, W, H).data; let bad = 0, lit = 0; for (let i = 0; i < A.length; i += 4){ if (A[i + 3]) lit++; for (let k = 0; k < 4; k++) if (Math.abs(A[i + k] - Bd[i + k]) > 2){ bad++; break; } }
+        globalThis.__IQ_SHLRES = {bad, lit, n: BL.length, layer: !!(L && SLon), dx, dy}; } }
     // marked ground: the warning fills up as the hit gets closer; ash keeps burning
     const ell = (cx, cy, r) => { const [x, y] = S(cx, cy); g.beginPath(); g.ellipse(x, y, r*22.6, r*11.3, 0, 0, 7); };
     drawMarks(g, S, now); drawGrandFloor(g, S, now, !!run.inFight);      // a grand cast's scar and the room dimming round it, on the floor under every figure and warning (view/stature.js, GR)
@@ -1162,8 +1235,11 @@ export class WorldView {
       if (B.obj && B.w + B.h <= 3){ add(pieceKey(b.x, b.y, B.w, B.h, b.dk), () => g.drawImage(B.cv, X, Y), b.nofade ? null : [X, Y, X + B.cv.width, Y + B.cv.height]); continue; }      /* (b.nofade: a bunk's upper bed and open side, over its own sleepers by design, never faded for them, iq-m5-334g) */      /* (b.dk: a chair drawn up to a long table a hair earlier, so its sitter is between them, iq-m5-321) */      // a one- or two-tile thing: one image
       if (B.jets) for (const [jx, jy, kind, rr] of B.jets){ const st = B.strips.find(q => jx >= q.x && jx < q.x + TW) || B.strips[0]; add(base + st.k - .004, () => this.jet(g, X + jx, Y + jy, kind, rr, now, b.x*7 + b.y)); }
       const bbox = {many: B.strips.map(st => [X + st.x, Y + st.y0, X + st.x + TW, Y + st.y1, base + st.k])};      // a building fades as a whole where its walls (its strips in front of them) hide someone
-      for (const st of B.strips){ const sx = X + st.x; if (sx > W || sx + TW < 0) continue; const k = base + st.k, hgt = st.y1 - st.y0;
-        add(k - .01, () => { const a0 = g.globalAlpha, m = fa < 1 ? Math.min(a0, fa) : a0; if (a < 1 || m !== a0) g.globalAlpha = a*m; g.drawImage(B.cv, st.x, st.y0, TW, hgt, sx, Y + st.y0, TW, hgt); if (nv && st.g){ g.globalAlpha = m*a*winK(b); g.drawImage(nv, st.x, st.y0, TW, hgt, sx, Y + st.y0, TW, hgt); g.globalAlpha = a*m; } if (em){ g.globalAlpha = m*a*ea; g.drawImage(em, st.x, st.y0, TW, hgt, sx, Y + st.y0, TW, hgt); } g.globalAlpha = a0; }, a > .5 ? bbox : null, {ob: [sx, Y + st.y0, sx + TW, Y + st.y1]});      // (fa: faint before a room peeked into, iq-m5-127 view/citymap.js PEEK_FADE; never fainter than the see-through's own)
+      // (a run of a building's strips side by side with nothing drawn between them is laid in one call, view/stripmerge: the
+      // same pixels, as each strip holds its whole column and the columns do not overlap; iq-m5-404, Highmoor's draws on a phone)
+      const span = (x0, x1, y0, y1, gl) => { const a0 = g.globalAlpha, m = fa < 1 ? Math.min(a0, fa) : a0, w = x1 - x0, hgt = y1 - y0; if (a < 1 || m !== a0) g.globalAlpha = a*m; g.drawImage(B.cv, x0, y0, w, hgt, X + x0, Y + y0, w, hgt); if (nv && gl){ g.globalAlpha = m*a*winK(b); g.drawImage(nv, x0, y0, w, hgt, X + x0, Y + y0, w, hgt); g.globalAlpha = a*m; } if (em){ g.globalAlpha = m*a*ea; g.drawImage(em, x0, y0, w, hgt, X + x0, Y + y0, w, hgt); } g.globalAlpha = a0; };
+      for (const st of B.strips){ const sx = X + st.x; if (sx > W || sx + TW < 0) continue; const k = base + st.k;
+        add(k - .01, () => span(st.x, st.x + TW, st.y0, st.y1, st.g), a > .5 ? bbox : null, {ob: [sx, Y + st.y0, sx + TW, Y + st.y1], sm: {b, st, span}});      // (fa: faint before a room peeked into, iq-m5-127 view/citymap.js PEEK_FADE; never fainter than the see-through's own)
         if (a > .5){ const ci = Math.round((sx - ox)/TW); let l = colStrips.get(ci); if (!l) colStrips.set(ci, l = []); l.push([Y + st.y0, Y + st.y1, k]); } }
       const keyAt = px => { let best = B.strips[0]; for (const st of B.strips) if (px >= st.x && px < st.x + TW){ best = st; break; } return base + best.k - .005; };
       if (a > .5) for (const [cx, cy, kind] of B.chim){ const hsh = ((b.x*31 + b.y*17 + cx) % 97)/97; if ((kind === 0 || kind === 5 || kind === 6) && hsh > .72 || kind === 4 && hsh > .6) continue;
@@ -1229,23 +1305,25 @@ export class WorldView {
           const A = e.art(e._dir || 0, mv || e.odo ? Math.floor(e.odo != null ? e.odo/.3 : e.anim.walk*4) % 2 : 0);      /* its stride and its wheels by the ground it covers (e.odo, view/citymap.js) */ if (A.sh) g.drawImage(A.sh.cv, Math.round(x - A.shx), Math.round(y - A.shy)); g.drawImage(A.cv, Math.round(x - A.ax), Math.round(y - A.ay)); g.restore(); return; }
         if (inBed && !e.art){ const layers = gl ? [gl] : foe && !e.gear && !e.layers ? OLD_LOOK[e.sprite] || [e.sprite] : heroLayers(e); this.sleeper(g, e, layers, S); g.restore(); return; }      // (lying in it: no shadow of a body standing on the ground, iq-m5-285)
         if (foe && e.ashT > run.t && META.ms_beast_ember_ash){ spr(g, 'ms_beast_ember_ash', x, y, fc < 0, sc); const q = .5 + .5*Math.sin(now*9 + e.id); g.globalAlpha *= .35 + .4*q; g.fillStyle = '#ffb048'; g.fillRect(Math.round(x - 1), Math.round(y - 4 - q*2), 2, 1); g.restore(); return; }      // an Emberling lying in its ash, embers breathing, until it rises or is put out (iq-m5-350)
-        if (SHADE.on && !this.ulCell){ const k = e.small ? .7 : 1, cb = contactBlob(Math.round(7*k*sc*wideOf(e)), Math.max(2, Math.round(2.6*k*sc*(wideOf(e) > 1 ? 1.4 : 1))), .55);      /* (a beast on four legs or a crawler stands on a shadow as wide as its body, R7) */ if (cb) g.drawImage(cb, Math.round(x - cb.width/2 + 1), Math.round(y - cb.height/2)); }      // a soft contact shadow: they stand on the ground
+        let BLOB = null; const flushB = () => { if (BLOB && !BLOB.done){ g.drawImage(BLOB.c, BLOB.x, BLOB.y); BLOB.done = true; } };
+        if (SHADE.on && !this.ulCell){ const k = e.small ? .7 : 1, cb = contactBlob(Math.round(7*k*sc*wideOf(e)), Math.max(2, Math.round(2.6*k*sc*(wideOf(e) > 1 ? 1.4 : 1))), .55);      /* (a beast on four legs or a crawler stands on a shadow as wide as its body, R7) */ if (cb){ const X = Math.round(x - cb.width/2 + 1), Y = Math.round(y - cb.height/2); if (ANIM.on && !e.art && !(e.mythArt && !e.downed && !(R7B_LOOKS.on && MYTH_LOOK[e.mythArt]))) BLOB = {c: cb, x: X, y: Y, done: false}; else g.drawImage(cb, X, Y); } }      /* (a rigged figure's put off: drawn with its sun shadow as one picture, view/rig.js; before anything drawn ahead of the figure) */      // a soft contact shadow: they stand on the ground
         else spr(g, e.small ? 'shadow_s' : 'shadow', x, y, false, sc);
         let bx = x, by = y;
         const mv0 = Math.hypot(e.x - e.px, e.y - e.py) > .002, moving = run.home && !e.art ? gaitOf(e, now, mv0) : mv0, rigged = ANIM.on && !e.art;      // (in a town, the hall or camp: walking by the smoothed speed, never a nudge, view/steady.js)
         if (e.mythArt && !e.downed && !(R7B_LOOKS.on && MYTH_LOOK[e.mythArt])){ if (moving) by -= Math.abs(Math.sin(e.anim.walk*4))*1.2; if (e.anim.atk > 0) bx += fc*Math.sin(e.anim.atk/.3*Math.PI)*3;      // a mythic master, drawn by hand at its great size (view/mythicart.js)
           drawMythic(g, e.mythArt, bx, by, sc, fc, now, {moving, hit: e.anim.hit, back: viewFor(e, e.x - e.px, e.y - e.py, now, moving) === 'back'});      /* (seen from behind walking up the screen, by the rig's own turn, iq-m5-261) */ if (!dead && e.aura) drawAuraFront(g, e, bx, by, sc*.9, now); if (e.kit && !dead) this.bossOverlay(g, e, x, y, sc, now); g.restore(); return; }      // the part-based rig (view/rig.js, iq-m5-065): its own steps, swings and poses
         if (rigged){ if (e.lift) by -= e.lift; if (e.leapZ) by -= Math.round(e.leapZ*22); const cr = run.qnpc === e && e.downed && run.qd && run.qd.carrier; if (cr) by -= BORNE.shoulder;      // (a captive carried over a shoulder, sim/questrun.js)
-          if (VB){ if (VB.litter){ const L = e.litter, [ax, ay] = S(e.x + L.hx*.62, e.y + L.hy*.62), [qx, qy] = S(e.x - L.hx*.62, e.y - L.hy*.62), oX = bx - S(e.x, e.y)[0], oY = by - S(e.x, e.y)[1]; drawLitter(g, [ax + oX, ay + oY], [qx + oX, qy + oY], BORNE.litter); by -= BORNE.litter + 2; } else by -= BORNE.shoulder; }      // (borne off: on a litter, or over a shoulder, iq-m5-289)
+          if (VB){ flushB(); if (VB.litter){ const L = e.litter, [ax, ay] = S(e.x + L.hx*.62, e.y + L.hy*.62), [qx, qy] = S(e.x - L.hx*.62, e.y - L.hy*.62), oX = bx - S(e.x, e.y)[0], oY = by - S(e.x, e.y)[1]; drawLitter(g, [ax + oX, ay + oY], [qx + oX, qy + oY], BORNE.litter); by -= BORNE.litter + 2; } else by -= BORNE.shoulder; }      // (borne off: on a litter, or over a shoulder, iq-m5-289)
           const myth = R7B_LOOKS.on && e.mythArt && MYTH_LOOK[e.mythArt], lay0 = e.mirror ? gearLayers(e.mirror) : myth || (gl ? [gl] : foe && !e.gear && !e.layers ? OLD_LOOK[e.sprite] || [e.sprite] : heroLayers(e)), layers = foe && (R7B_LOOKS.on && (BIG_LOOK[lay0[0]] || e.lt && LT_LOOK[lay0[0]]) || e.rank === 'champion' && e.m && CHAMP_LOOK[e.m.fam]) || lay0, sp = sc*(myth ? .94 : 1)/(NATIVE[layers[0]] || 1);      /* (sp: a sprite drawn at its own size, R7b) */
-          if ((e.downed || e.asleep) && e.bed){ this.sleeper(g, e, layers, S); g.restore(); return; }
-          if (e.sub && !foe && !e.downed && !META['hc_' + e.sub]) subCape(g, e, bx, by, fc);      // (a path's cape is drawn as a layer now, iq-m5-082)
+          if ((e.downed || e.asleep) && e.bed){ flushB(); this.sleeper(g, e, layers, S); g.restore(); return; }
+          if (e.sub && !foe && !e.downed && !META['hc_' + e.sub]){ flushB(); subCape(g, e, bx, by, fc); }      // (a path's cape is drawn as a layer now, iq-m5-082)
           const stoop = !foe && stooping(this.fx, e.id);      // stooping for a piece on the floor (view/floorloot.js)
           { const FL = globalThis.__IQ_STEADY; if (FL && FL.on) FL.u.push([e.id, fc ? 1 : 0, [x - 7*su, y - 28*su - up + 6, x + 7*su, y + 2].map(Math.round), Math.round(key*1000)/1000]); }      /* (the anti-flicker probe: facing and draw order, iq-m5-215) */
-          const kit = TRV && !foe && wearsKit(e, TRV, run); if (kit) packUnder(g, e, bx, by, fc, sc);      // (from the front, the pack behind the body)
+          const kit = TRV && !foe && wearsKit(e, TRV, run); if (kit){ flushB(); packUnder(g, e, bx, by, fc, sc); }      // (from the front, the pack behind the body)
           const UZ = !foe && !moving && this.usesBy && this.usesBy.get(e.id), UP = UZ && run.t - UZ.t >= 0 && run.t - UZ.t < USE_FX.pose ? USE_POSE[UZ.k] : null;      /* (the pose of a thing just used, iq-m5-333) */
-          if (e.mirror && !dead) g.globalAlpha *= .88 + Math.sin(now*3 + e.id)*.08;      /* (the Other Company, R10: shimmering) */
-          const RG = rigDraw(g, e, layers, bx, by, fc, e.mirror ? 1.1 : sp, moving ? now : poseNow(e, now), {moving: moving && !stoop, work: stoop ? 'rummage' : UP || (WP && WP.work) || undefined, dx: e.x - e.px, dy: e.y - e.py, wx: x0, wy: y0, fight: !!run.inFight, carrying: (run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed) || (!foe && bearsNow(run, e))});
+          if (e.mirror) flushB(); if (e.mirror && !dead) g.globalAlpha *= .88 + Math.sin(now*3 + e.id)*.08;      /* (the Other Company, R10: shimmering) */
+          const RG = rigDraw(g, e, layers, bx, by, fc, e.mirror ? 1.1 : sp, moving ? now : poseNow(e, now), {blob: BLOB, moving: moving && !stoop, work: stoop ? 'rummage' : UP || (WP && WP.work) || undefined, dx: e.x - e.px, dy: e.y - e.py, wx: x0, wy: y0, fight: !!run.inFight, carrying: (run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed) || (!foe && bearsNow(run, e))});
+          if (!RG) flushB();      // (not rigged after all: its contact shadow before the figure drawn the old way)
           if (kit && RG) packOver(g, e, bx, by, fc, sc, RG);
           if (RG && !foe && isCaptain(e)) captainOver(g, e, RG, fc, sc);      // a squad's captain: the sash and the plume (iq-m5-324a)
           if (RG && !foe && e.liv) liveryOver(g, e, RG, fc, sc);      // the guild's colours worn: a tabard or a favour (view/guildlivery.js, iq-m5-345)
@@ -1467,7 +1545,12 @@ export class WorldView {
     // a person lit as a whole (view/unitlight.js, iq-m5-113): each one near a light, and whatever is drawn after them over
     // them, noted in order; after the scene they are drawn again into a mask in the light at their feet
     const g0 = g, again = (q, f, FF) => { const nl = this.labels.length, nf = FLK ? FLK.cur.length : 0, pg = g; g = q; this.ulCell = true; try { if (FF){ q.save(); q.globalAlpha *= .38; f(); q.restore(); } else f(); } finally { g = pg; this.ulCell = false; this.labels.length = nl; if (FLK) FLK.cur.length = nf; } };      /* (ulCell: drawn again for the mask without the contact shadow, which lies on the floor in the floor's light: laid in a person's cell, or erased by one in front, its soft rim mixed the floor's light into the body beside it, iq-m5-351) */
-    for (const [k, f, box, m] of D){ if (di++ > (this.drawnTo || 0) && performance.now() > drawBy){ this.drawnTo = di; this.pending = true; break; } const FF = fadeFor(box, k); if (FF){ const FD = globalThis.__IQ_FADE; if (FD) FD.push({k, who: FF[5].name || FF[5].id, poi: !run.town || !!(FF[5].company || FF[5].id === run.follow), keys: Object.keys(FF[5]).filter(q => FF[5][q] === true || typeof FF[5][q] === 'string').slice(0, 12)}); g.save(); g.globalAlpha *= .38; f(); g.restore(); } else f();
+    for (let ii = 0; ii < D.length; ii++){ let [k, f, box, m] = D[ii];
+      if (STRIPRUN.on && m && m.sm){ const s0 = m.sm; let x0 = s0.st.x, x1 = x0 + TW, y0 = s0.st.y0, y1 = s0.st.y1, gl = !!s0.st.g, j = ii;      // a building's strips side by side, nothing between: one call
+        while (j + 1 < D.length){ const n = D[j + 1][3], q = n && n.sm; if (!q || q.b !== s0.b || D[j + 1][2] !== box) break; const qx = q.st.x; if (qx === x1) x1 += TW; else if (qx === x0 - TW) x0 = qx; else break;
+          y0 = Math.min(y0, q.st.y0); y1 = Math.max(y1, q.st.y1); gl = gl || !!q.st.g; j++; }
+        if (j > ii){ const sp = s0.span; f = () => sp(x0, x1, y0, y1, gl); const X0 = m.ob[0] - s0.st.x, Y0 = m.ob[1] - s0.st.y0; m = {ob: [X0 + x0, Y0 + y0, X0 + x1, Y0 + y1]}; STRIPRUN.saved += j - ii; ii = j; } }
+      if (di++ > (this.drawnTo || 0) && performance.now() > drawBy){ this.drawnTo = di; this.pending = true; break; } const FF = fadeFor(box, k); if (FF){ const FD = globalThis.__IQ_FADE; if (FD) FD.push({k, who: FF[5].name || FF[5].id, poi: !run.town || !!(FF[5].company || FF[5].id === run.follow), keys: Object.keys(FF[5]).filter(q => FF[5][q] === true || typeof FF[5][q] === 'string').slice(0, 12)}); g.save(); g.globalAlpha *= .38; f(); g.restore(); } else f();
       if (UL && (m || box && !box.many)){ if (m && m.li >= 0) notePerson(UL, q => again(q, f, FF), m); else { const ob = m ? m.ob || m.box : box; if (coversOne(UL, ob)) noteCover(UL, q => again(q, f, FF), ob); } } }
     if (REC){ g = gReal; stillEnd(this, REC, gReal); }      // (the kept picture brought up to date and laid on the screen: the light and everything after it as before)
     const tM0 = performance.now(); if (UL) finishUnitLight(UL); { const PU = globalThis.__IQ_LIGHT; if (PU) PU.ul = (PU.ul || 0) + performance.now() - tM0; } this.litApart = UL ? UL.seq.filter(q => !q.cover).map(q => q.id) : [];      // (tools: who was lit as a whole this frame)

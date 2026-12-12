@@ -89,7 +89,7 @@ import { rejoinOf, rejoinLine, rejoinPt } from '../sim/rejoin.js';
 import { loanOf, loanAt, loanLine } from '../sim/loans.js';
 import { canCaptain } from '../sim/muster.js';
 import { partyAt } from '../sim/trip.js';      // the Company's leg, for the mount's words (iq-m5-324a)      // a squad's captain marked (iq-m5-324a)
-import { settingsOf, setSetting, SAVER_AFTER, PHONE_LOCK, SMOOTH, QUALITY_SET, METER_SET, SOUND_SWITCH } from './saver.js';
+import { settingsOf, setSetting, SAVER_AFTER, PHONE_LOCK, SMOOTH, QUALITY_SET, METER_SET, TOWN_VIEW, isPhone, SOUND_SWITCH } from './saver.js';
 import { VOLUME } from '../audio/engine.js';      // the volume's three steps (iq-m5-283)
 import { TEXT_SIZE } from './uiengine.js';      // the text size (iq-m5-265)      // SETTINGS (iq-m5-203)
 import { IN_KINDS, OUT_KINDS, spend } from '../sim/ledger.js';
@@ -2396,7 +2396,13 @@ export class Hud {
     CL.forEach((l, i) => T(g, l, x + 8, ry + 4 + i*10, GOLD));
     this.hits.push({x, y: ry - 2, w: tw + 4, h: ch + 4, fn: () => { const k = on && next ? next.key : cur.key; this.happenWatch = k; this.happenHide = null; this.onWatchHappen && this.onWatchHappen(k); }}); this.tallLast();
     let top = ry - 2;
-    if (on && cur.text && this.happenHide !== cur.key){ const lines = wrap(cur.text, W - 32), ch = lines.length*10 + 6, RH = this.thumb(0, 28), cy = Math.round(ry + 7 - this.thumb(0)/2 - 4 - Math.max(ch, RH - 4)/2 - ch/2);
+    /* JOIN (sim/townjoin.js, iq-m5-403): one of the Company sent into it, from the chip it is watched by; once joined, the
+       story told is how it went */
+    if (on && cur.join){ const jt = `JOIN: ${cur.join}`, jw = Math.min(W - 16, textWidth(jt) + 20), TT = this.thumb(0), jy = Math.floor(ry - 2 - Math.max(0, TT - ch - 4)/2 - 16 - Math.max(0, TT - 18)/2);      /* (its tap clear of the chip's) */
+      g.fillStyle = '#0c0a12'; g.fillRect(x, jy - 1, jw + 2, 16); g.fillStyle = '#1e2c18'; g.fillRect(x + 1, jy, jw, 14); g.fillStyle = '#7ac85a'; g.fillRect(x + 1, jy, 3, 14); T(g, jt, x + 8, jy + 4, CREAM);
+      this.hits.push({x, y: jy - 2, w: jw + 4, h: 18, fn: () => { this.happenHide = null; this.onJoinHappen && this.onJoinHappen(cur.key); }}); this.tallLast(); ry = jy; top = jy - 2; }
+    const story = cur.joined || cur.text;
+    if (on && story && this.happenHide !== cur.key){ const lines = wrap(story, W - 32), ch = lines.length*10 + 6, RH = this.thumb(0, 28), cy = Math.round(ry + 7 - this.thumb(0)/2 - 4 - Math.max(ch, RH - 4)/2 - ch/2);
       g.fillStyle = '#0c0a12'; g.fillRect(8, cy - 1, W - 16, ch + 2); g.fillStyle = '#1c1924'; g.fillRect(9, cy, W - 18, ch);
       lines.forEach((l, i) => T(g, l, 16, cy + 4 + i*10, CREAM)); this.hits.push({x: 8, y: cy - 2, w: W - 16, h: ch + 4, fn: () => { this.happenHide = cur.key; }}); this.tallLast(28); top = this.hits[this.hits.length - 1].y; }
     return top; }
@@ -3048,6 +3054,10 @@ export class Hud {
     ly += 6; this.tipT(g, 'PICTURE', x + 10, ly, GOLD, 'left', 'quality'); ly += 12;
     this.tabs(g, x + 10, ly, w - 20, QUALITY_SET.map(([v, nm]) => [String(v), nm, 'quality']), String(S.full), k => { setSetting(G, 'full', +k); save(); }); ly += 22;
     para(S.full ? 'Every light and shadow drawn in full: the finest picture, but the phone works harder and grows warm in long fights. Best while it is plugged in.' : 'Lights and shadows drawn a little more simply, and fewer sparks from spells: nearly the same picture, with less work for the phone and its battery. Choose FULL QUALITY while it is plugged in.', DIM);
+    // how near the camera sits in a town, on a phone (iq-m5-404, view/saver.js TOWN_VIEW): WIDE, the usual, or CLOSE, quicker in a busy town
+    if (isPhone()){ ly += 6; this.tipT(g, 'TOWN VIEW', x + 10, ly, GOLD, 'left', 'townView'); ly += 12;
+      this.tabs(g, x + 10, ly, w - 20, TOWN_VIEW.map(([v, nm]) => [String(v), nm, 'townView']), String(S.tclose), k => { setSetting(G, 'tclose', +k); save(); }); ly += 22;
+      para(S.tclose ? 'Towns are seen a little closer and pull back no further: less to draw each frame, so a busy town moves more smoothly on a phone that struggles there.' : 'Towns are seen wide, with more of the streets around you. Choose CLOSE if a busy town feels slow on this phone.', DIM); }
     // the frame meter (iq-m5-401, view/framemeter.js): a plate at the top left with frames a second, work per frame and drawing calls
     ly += 6; this.tipT(g, 'FRAME METER', x + 10, ly, GOLD, 'left', 'frameMeter'); ly += 12;
     this.tabs(g, x + 10, ly, w - 20, METER_SET.map(([v, nm]) => [String(v), nm, 'frameMeter']), String(S.meter), k => { setSetting(G, 'meter', +k); save(); }); ly += 22;

@@ -11,9 +11,15 @@ export const COUNTRIES = {
   fen: {name: 'the Fens', wall: 'plaster', frame: 'wood', base: 'stone', roof: 'thatch', trim: 'stone', chim: 'brick', sign: 'cgreen', snow: false, jetty: false},
   quarter: {name: 'the Guild Quarter', wall: 'quarterstone', frame: 'dark', base: 'quarterstone', roof: 'darktile', trim: 'pale', chim: 'quarterstone', sign: 'crimson', snow: false, jetty: false, secMax: 3},
   cinder: {name: 'the Cinder Reach', wall: 'cinderstone', frame: 'dark', base: 'cinderstone', roof: 'cindertile', trim: 'basalt', chim: 'cinderstone', sign: 'cred', snow: false, jetty: false, shutters: 'iron', smoke: 1, grime: 1.9}};
+export const TRADE = {on: true};      // each trade its own model (iq-m5-403, M.shop's TR); off: the shared shop model, as before
 export const KINDS = ['house', 'inn', 'shop', 'temple', 'guildhall', 'greathall'];
 export const SZ = 28;      // a storey
-export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, ell, K, hexMat} = P; let X = {doors: [], chim: [], soot: []};
+export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, ell, K, hexMat} = P; const sph = (x, y, z, r, m, o) => ell(x, y, z, r/K, r/K, r, m, o); let X = {doors: [], chim: [], soot: []};
+  const flipXY = q => { const b = q.bb; q.bb = [b[1], b[0], b[2], b[4], b[3], b[5]];      /* (a solid mirrored across the diagonal x = y: its side street made its front) */
+    if (q.k === 'poly') q.pl = q.pl.map(p => [p[1], p[0], p[2], p[3]]); else if (q.k === 'cone'){ const t = q.cx; q.cx = q.cy; q.cy = t; }
+    else if (q.k === 'ell'){ q.c = [q.c[1], q.c[0], q.c[2]]; q.r = [q.r[1], q.r[0], q.r[2]]; } else if (q.k === 'rod'){ q.p = [q.p[1], q.p[0], q.p[2]]; q.a = [q.a[1], q.a[0], q.a[2]]; }
+    if (q.roof){ const R = q.roof; q.roof = Object.assign({}, R, R.cone ? {cone: [R.cone[1], R.cone[0], R.cone[2]]} : {ax: R.ax === 'x' ? 'y' : 'x'}); }      /* (its roof's courses turned with it) */
+    return q; };
   const n3 = v => { const l = Math.hypot(...v); return v.map(a => a/l); };
   /* a gabled roof's solid (ridge along ax); o.h0, o.h1 a half-hip at the low or high end: the fraction of the rise its
      hipped face takes (the verge cut back over the top of the gable). Marked roof: the course painting reads it */
@@ -133,13 +139,121 @@ export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, ell, K, hexM
     else { const tw = w >= 7 ? 2.4 : 0; range(s, 0, 0, w, d - fd, lo, 'x', C, {lit: true}); bays(s, 0, w - tw, d - fd, d, C, {min: hi, max: hi, seed: 2, lit: true}); if (tw) tower(s, w - 1.2, d - 1.2, 1.1, 118, 168, C); sign(s, Math.min(w - tw - .4, frontAt(w, 1) + .8), d + .2, 54, C); }
     doors(s, C, w, d, .5); return s; };
   // a shop: A a stone arcade on the street (the goods in its arches), a jettied storey over it and a bay window, the house behind; B a gable to the street with its shutters let down as a counter and a hanging sign, a yard wall
-  M.shop = (C, o, w, d, v, st) => { const s = [], fd = Math.min(4, d*.45), hi = Math.max(1, st), lo = Math.max(1, st - 1);
+  M.shop = (C, o, w, d, v, st) => { if (TR[X.svc] && TRADE.on) return TR[X.svc](C, o, w, d, v, st); const s = [], fd = Math.min(4, d*.45), hi = Math.max(1, st), lo = Math.max(1, st - 1);
     if (o === 'A'){ range(s, 0, 0, w, d - fd, hi, 'x', C); range(s, 0, d - fd, w, d, lo, 'x', C, {arch: true}); arcade(s, 0, w, d, SZ, C); for (let x = .45; x < w - .4; x += .8) s.push(box(x, d - .06, 4, x + .36, d + .16, 9, C.sign));
       const bx = w*.5 - .5; s.push(box(bx, d + .16, SZ + 6, bx + 1, d + .55, SZ + 22, C.wall), box(bx + .06, d + .54, SZ + 8, bx + .94, d + .56, SZ + 20, 'lampglass', {noLine: true, glass: true}), gable(bx - .05, d + .1, bx + 1.05, d + .6, SZ + 22, SZ + 30, 'y', C.roof)); }
     else { const left = frontAt(w, w) > w/2, gw = Math.min(w*.62, 4.2), g0 = left ? 0 : w - gw; range(s, g0, 0, g0 + gw, d, hi, 'y', C); const r0 = left ? gw : 0, r1 = left ? w : w - gw;
       if (r1 - r0 > .8){ const ox = left ? r1 - .2 : r0; yardKit(s, r0 + .1, d - fd + .1, r1 - .1, d - .45); s.push(box(r0, d - fd, 0, r1, d - .1, 1, 'stone', {noShadow: true, noLine: true}), box(r0, d - .3, 0, r1, d - .1, 14, C.base), box(ox, d - fd, 0, ox + .2, d - .1, 14, C.base)); range(s, r0, 0, r1, d - fd, lo, 'x', C); }      /* (the yard paved) */      /* (the yard's low wall along the street and its end, the yard open behind it) */
       s.push(box(g0 + .3, d, 6, g0 + gw - .3, d + .5, 9, C.frame), box(g0 + .3, d - .01, 9, g0 + gw - .3, d + .02, 22, 'dark', {noLine: true}), box(g0 + .3, d, 22, g0 + gw - .3, d + .3, 25, C.frame)); for (let x = g0 + .45; x < g0 + gw - .4; x += .4) s.push(box(x, d + .06, 9, x + .22, d + .4, 12, C.sign)); sign(s, left ? g0 + gw - .15 : g0 + .15, d + .1, 50, C); }
     doors(s, C, w, d); return s; };
+  /* each trade its own house (iq-m5-403; the user, 12 Dec: "for stores they should have each their own unique look instead
+     of reusing generic assets across the towns various buildings"): the shops were all one model (an arcade in a city, a
+     gable and its counter elsewhere), told apart only by the sign. Now each trade is built round what it does, its own
+     massing and its own front: the apothecary a tall gable with a bow window of coloured bottles and a walled physic garden,
+     the baker a brick oven dome and its loaves on the let-down shutter, the trader a warehouse of gables with a hoist and
+     its loft doors, the tailor a jettied front of wide windows under a striped awning with its dress forms, the jeweller a
+     dressed-stone house with gilt and barred arched windows, the weaponsmith racks of spears under a pentice, the armourer
+     a stone front with armour on its stands, the chandler rope and lanterns. Seeded by the building, so two of one trade
+     still differ (which side the gable stands, how deep the garden, the awning's colours) */
+  const AWN = [['crimson', 'ccream'], ['navy', 'ccream'], ['olive', 'saffron'], ['teal', 'ccream'], ['cpurple', 'saffron'], ['russet', 'cochre']];
+  const BOTTLE = ['green', 'red', 'blue', 'saffron', 'teal', 'cpurple'];
+  const freeA = (a0, a1) => !nearDoor('A', a0, a1);
+  const sack = (s, x, y, z = 0) => s.push(ell(x, y, z + 3.4, .17, .15, 3.6, 'sackcloth', NL), box(x - .05, y - .05, z + 6.5, x + .05, y + .05, z + 8, 'rope', NL));
+  const barrel = (s, x, y, m = 'oak') => s.push(cyl(x, y, .2, 0, 12, m), cyl(x, y, .21, 3, 4, 'iron', NL), cyl(x, y, .21, 9, 10, 'iron', NL));
+  const crate = (s, x, y, z = 0, k = .42) => s.push(box(x, y, z, x + k, y + k, z + k*15, 'wood'), box(x + .04, y + k - .01, z + 1, x + k - .04, y + k + .01, z + k*15 - 1, 'oak', NL));
+  const TR = {};
+  /* the apothecary: a tall gable to the street over its bow window (bottles of every colour on its shelves, herbs drying
+     under the pentice), the house behind, and a physic garden walled from the street in neat beds */
+  TR.apothecary = (C, o, w, d, v, st) => { const s = [], hi = Math.max(2, st), gw = Math.min(4, Math.max(2.6, w*.46)), gd = Math.min(d - 1.2, Math.max(3.2, d*.6)), fa = frontAt(w, w*.3), left = fa < w/2, g0 = left ? 0 : w - gw, g1 = g0 + gw;
+    range(s, 0, 0, w, d - gd, Math.max(1, hi - 1), 'x', C); range(s, g0, d - gd, g1, d, hi, 'y', C, {arch: true});
+    if (!X.back){ const bx0 = g0 + .3, bx1 = g1 - .3, bxa = freeA(bx0, bx0 + 1.6) ? bx0 : bx1 - 1.6, bxb = bxa + 1.6;      // (the bow window beside its door; none on a back wall)
+    s.push(box(bxa, d, 3, bxb, d + .34, 20, C.wall), box(bxa + .08, d + .33, 6, bxb - .08, d + .35, 18, 'glass', {noLine: true, glass: true}), box(bxa - .04, d, 20, bxb + .04, d + .4, 21.5, C.trim));
+    for (const [z, k0] of [[6.5, 0], [12, 2]]){ s.push(box(bxa + .1, d + .3, z - .6, bxb - .1, d + .37, z, 'oak', NL)); for (let i = 0; i < 6; i++){ const x = bxa + .22 + i*.24; s.push(cyl(x, d + .335, .05, z, z + 3.2 + (i % 3), BOTTLE[(i + k0 + v) % BOTTLE.length], {noLine: true, glass: true})); } }
+    s.push(pent(bxa - .1, d, bxb + .1, d + .62, 27, 22.5, 'y', C.roof));
+    for (let x = bxa; x < bxb; x += .2) s.push(box(x, d + .48, 18.5 - ((x*7 | 0) % 2)*1.5, x + .07, d + .55, 22, ((x*10) | 0) % 3 ? 'leaf' : 'straw', NL));      /* (herbs hung to dry) */
+    sign(s, left ? g1 - .2 : g0 + .2, d + .05, 52, C); s.push(cyl(left ? g1 - .2 : g0 + .2, d + .45, .13, 33, 37, 'bronze'), rod([left ? g1 - .2 : g0 + .2, d + .45, 35], [left ? g1 - .1 : g0 + .3, d + .45, 41], .7, 'wood', NL)); }      /* (a mortar and pestle hung under the sign) */
+    const r0 = left ? g1 : 0, r1 = left ? w : g0; if (r1 - r0 > 1.2){ const y0 = d - gd + .2;      /* the physic garden */
+      s.push(box(r0, y0, 0, r1, d - .05, .8, 'earth', {noShadow: true, noLine: true})); const gate = left ? r0 + .2 : r1 - .9;
+      for (const [a0, a1] of [[r0, gate], [gate + .7, r1]]) if (a1 - a0 > .1) s.push(box(a0, d - .25, 0, a1, d - .05, 9, C.base), box(a0 - .02, d - .27, 9, a1 + .02, d - .03, 10.5, C.trim));
+      s.push(box(left ? r1 - .2 : r0, y0, 0, left ? r1 : r0 + .2, d - .05, 9, C.base));
+      let k = 0; for (let y = y0 + .45; y < d - .55; y += .7, k++){ s.push(box(r0 + .25, y - .2, .8, r1 - .25, y + .2, 2, 'earth', NL)); for (let x = r0 + .45; x < r1 - .35; x += .34) s.push(ell(x, y, 4, .13, .13, 2.6 + ((x*13 + k) | 0) % 2, ['leaf', 'hedge', 'blossom', 'leaf', 'flowers'][(k + v) % 5], NL)); }
+      s.push(box(r0 + (r1 - r0)/2 - .05, d - gd + .5, 0, r0 + (r1 - r0)/2 + .05, d - gd + .6, 16, 'wood', NL), rod([r0 + .3, d - gd + .55, 15], [r1 - .3, d - gd + .55, 15], .5, 'wood', NL)); }      /* (a drying line across the garden's back) */
+    chimney(s, left ? w - .8 : .4, .4, SZ, SZ*hi, C); doors(s, C, w, d); return s; };
+  TR.herbhouse = (C, o, w, d, v, st) => { const s = TR.apothecary(C, o, w, d, v, st), x0 = frontAt(w, w*.3) < w/2 ? Math.min(w - 2.2, Math.max(2.8, w*.46)) + .3 : .3;      /* (the herbalist's: a glass lean-to over the garden's back bed) */
+    s.push(box(x0, d - 1.6, 0, x0 + 1.9, d - 1.0, 14, 'glass', {glass: true}), box(x0 - .03, d - 1.63, 14, x0 + 1.93, d - .97, 15, 'wood', NL)); return s; };
+  /* the bakery: its house along the street, the let-down shutter heaped with loaves, a brick oven dome built out at its
+     end with its own short stack and a glow in its mouth, sacks of flour at the door, a woodpile for the oven */
+  TR.bakery = (C, o, w, d, v, st) => { const s = [], hi = Math.max(1, st), ow = Math.min(2.2, w*.25), fd = Math.min(4, d*.55), rx = w - ow;
+    range(s, 0, d - fd, rx, d, hi, 'x', C, {arch: true}); range(s, 0, 0, Math.min(rx, w*.55), d - fd, Math.max(1, hi - 1), 'y', C);
+    const ox = rx + ow/2, oy = d - 1.15; s.push(box(rx, d - 2.3, 0, w, d, 1, 'stone', {noShadow: true, noLine: true}), box(rx + .1, oy - .85, 0, w - .1, oy + .85, 6, 'brick'), ell(ox, oy, 12, ow/2 - .1, .82, 9, 'brick'), ell(ox, oy, 12, ow/2 - .18, .74, 7.5, 'clay', NL));
+    s.push(box(ox - .3, oy + .7, 6, ox + .3, oy + .86, 12, 'brick'), box(ox - .2, oy + .85, 6.5, ox + .2, oy + .88, 11, 'ember', {noLine: true, noShadow: true, glass: true}));      /* (the oven's mouth, glowing) */
+    chimney(s, ox - .19, oy - .6, 12, 30, C); X.furnAt = [ox, oy + .9, 8];
+    for (let y = Math.max(.3, d - 4.2), j = 0; y < d - 2.5; y += .2, j++) for (let k = 0; k < 4 - (j % 2); k++) s.push(rod([rx + .35 + k*.05, y, 2.4 + k*2.6], [w - .35 - (j % 3)*.08, y, 2.4 + k*2.6], 2.4, (j + k) % 3 ? 'wood' : 'oak', NL));      /* (the oven's wood, stacked by the oven, not a deck of it) */
+    if (!X.back) for (let x = .35; x < rx - .9; x += 1.5){ if (!freeA(x, x + 1.2)) continue; s.push(box(x, d, 7, x + 1.2, d + .42, 8.5, C.frame), box(x + .02, d - .01, 9, x + 1.18, d + .02, 21, 'dark', {noLine: true}));
+      for (let i = 0; i < 4; i++) s.push(ell(x + .2 + i*.27, d + .2, 9.6, .12, .1, 1.6, 'bread', NL)); s.push(ell(x + .6, d + .3, 10.4, .1, .08, 1.3, 'bread', NL)); }
+    if (!X.back){ const fa = frontAt(w, rx/2); for (const dx of [-.75, .7]) sack(s, Math.max(.2, Math.min(rx - .2, fa + dx)), d + .2); }
+    doors(s, C, w, d); return s; };
+  /* the trader's warehouse: its gables to the street, loft doors up each one under a hoist beam with a bale on its rope,
+     the ground left open as a yard along the street for crates, barrels, sacks and a handcart */
+  TR.tradepost = (C, o, w, d, v, st) => { const s = [], hi = Math.max(2, st), yd = Math.min(1.4, d*.18), D = d - yd;
+    range(s, 0, 0, w, D, hi, 'y', C, {noWin: false}); s.push(box(0, D, 0, w, d, 1, 'stone', {noShadow: true, noLine: true}));
+    const k = Math.ceil(w/3.5), gwid = w/k; for (let i = 0; i < k; i++){ const cx = gwid*(i + .5); if (i === (v % k) || k === 1){
+        for (let f = 1; f < hi; f++) s.push(box(cx - .3, D - .01, f*SZ + 2, cx + .3, D + .03, f*SZ + 20, 'dark', {noLine: true}), box(cx - .34, D, f*SZ + 1, cx + .34, D + .09, f*SZ + 2, C.trim));
+        const zb = hi*SZ + 10; s.push(rod([cx, D - .2, zb], [cx, D + .8, zb], 1.2, 'oak'), rod([cx, D + .72, zb], [cx, D + .72, zb - 18], .4, 'rope', NL), box(cx - .2, D + .52, zb - 26, cx + .2, D + .92, zb - 18, 'wood'), rod([cx - .2, D + .72, zb - 24], [cx + .2, D + .72, zb - 24], .5, 'rope', NL)); } }      /* (a hoist and its bale) */
+    let x = .3; const pal = ['c', 'b', 's', 'c', 'b', 's', 's', 'c'];
+    for (let i = 0; x < w - .5; i++, x += .62){ if (!freeA(x - .2, x + .7)){ x += .3; continue; } const t = pal[(i + v) % pal.length];
+      if (t === 'c'){ crate(s, x, D + .25); if ((i + v) % 3 === 0) crate(s, x + .05, D + .3, 6.3, .34); } else if (t === 'b') barrel(s, x + .2, D + .55, i % 2 ? 'oak' : 'black'); else sack(s, x + .2, D + .6); }
+    doors(s, C, w, D, .9, 26); return s; };
+  TR.store = TR.tradepost;      // (the market is the square's own hall, kept as it was)
+  /* the tailor: a jettied front of wide windows under a striped awning, a dress form either side of the door, bolts of cloth
+     on a slanted table */
+  TR.tailor = (C, o, w, d, v, st) => { const s = [], hi = Math.max(2, st), A = AWN[v % AWN.length];
+    range(s, 0, 0, w, d, hi, 'x', C, {arch: !X.back});
+    if (X.back){ for (let x = .3, i = 0; x < w - .4; x += .42, i++) s.push(box(x, d + .3, 8 - (i % 3), x + .32, d + .33, 15, ['crimson', 'navy', 'saffron', 'teal', 'cpurple', 'olive', 'ccream'][(i + v) % 7], NL));      /* (a back wall: the dyed lengths hung out to dry on a line, not a shop front) */
+      s.push(rod([.15, d + .31, 15.5], [w - .15, d + .31, 15.5], .4, 'rope', NL), rod([.15, d + .31, .6], [.15, d + .31, 16], .6, 'wood', NL), rod([w - .15, d + .31, .6], [w - .15, d + .31, 16], .6, 'wood', NL)); doors(s, C, w, d); return s; }
+    for (let x = .3; x < w - 1; x += 1.25){ if (!freeA(x, x + 1)) continue; s.push(box(x, d - .01, 4, x + 1, d + .02, 21, 'glass', {noLine: true, glass: true}), box(x - .04, d, 3, x + 1.04, d + .1, 4, C.trim));
+      for (let m = 0; m < 3; m++) s.push(box(x + .12 + m*.3, d + .02, 5 + m, x + .32 + m*.3, d + .05, 16 - m, ['crimson', 'navy', 'saffron', 'teal', 'cpurple', 'olive'][(m + v + (x | 0)) % 6], NL)); }      /* (cloth hung in the window) */
+    for (let x = 0, i = 0; x < w - .05; x += .34, i++){ const m = A[i % 2], x1 = Math.min(w, x + .34);      /* (the striped awning, sloping out) */
+      s.push(box(x, d + .02, 23.5, x1, d + .25, 25, m, NL), box(x, d + .25, 22, x1, d + .5, 23.5, m, NL), box(x, d + .5, 20.5, x1, d + .72, 22, m, NL), box(x, d + .68, 17.5 + (i % 2), x1, d + .74, 20.5, m, NL)); }
+    const fa = frontAt(w, w/2); for (const dx of [-.55, .55]){ const fx = Math.max(.3, Math.min(w - .3, fa + dx)), col = A[0];      /* (dress forms) */
+      s.push(rod([fx, d + .3, .6], [fx, d + .3, 6], .6, 'wood', NL), cone(fx, d + .3, .19, .1, 5, 13, col), cone(fx, d + .3, .1, .14, 13, 17, col), sph(fx, d + .3, 19, 1.6, 'cream', NL)); }
+    { const tx = fa < w/2 ? Math.min(w - 1.6, fa + 1.1) : Math.max(.2, fa - 2.4); if (freeA(tx, tx + 1.3)){ s.push(box(tx, d + .12, 0, tx + .08, d + .2, 7, 'wood', NL), box(tx + 1.22, d + .12, 0, tx + 1.3, d + .2, 7, 'wood', NL), box(tx, d + .1, 7, tx + 1.3, d + .55, 8, 'oak'));
+      for (let i = 0; i < 6; i++) s.push(rod([tx + .12 + i*.2, d + .15, 9], [tx + .12 + i*.2, d + .5, 9], 2.2, ['crimson', 'navy', 'saffron', 'ccream', 'teal', 'olive', 'cpurple'][(i + v) % 7], NL)); } }      /* (bolts of cloth on the table) */
+    sign(s, fa < w/2 ? Math.min(w - .2, fa + .7) : Math.max(.2, fa - .7), d + .2, 50, C); doors(s, C, w, d); return s; };
+  /* the jeweller: dressed stone, never timber; arched display windows framed in gilt behind iron bars, a gilt band over
+     the ground floor, an oriel above the door, stone steps up to it */
+  TR.jeweller = (C, o, w, d, v, st) => { const s = [], hi = Math.max(2, st), St = Object.assign({}, C, {wall: C.base === 'stone' ? 'pale' : C.base, frame: null}), fa = frontAt(w, w/2);
+    range(s, 0, 0, w, d, hi, 'x', St, {arch: !X.back}); if (X.back){ chimney(s, w - .7, .3, SZ, SZ*hi, St); doors(s, St, w, d); return s; }      /* (its back: plain dressed stone) */
+    for (let x = .35; x < w - .8; x += 1.05){ if (!freeA(x, x + .7)) continue; s.push(box(x, d - .01, 5, x + .7, d + .02, 17, 'glass', {noLine: true, glass: true}), cyl(x + .35, d - .01, .35, 15, 21, 'glass', {noLine: true, glass: true}), box(x - .07, d, 4, x + .77, d + .1, 5, 'gold'), box(x - .07, d, 5, x, d + .08, 19, 'gold', NL), box(x + .7, d, 5, x + .77, d + .08, 19, 'gold', NL));
+      for (let b = x + .12; b < x + .68; b += .14) s.push(box(b, d + .07, 5, b + .03, d + .1, 19, 'iron', NL));
+      for (let i = 0; i < 3; i++) s.push(sph(x + .18 + i*.17, d + .04, 7.5, .9, ['gold', 'glint', 'bronze'][(i + v) % 3], NL)); }
+    s.push(box(0, d, SZ - 4, w, d + .12, SZ - 2.2, 'gold', NL), box(-.02, d, SZ - 2.2, w + .02, d + .16, SZ, St.trim));
+    s.push(box(fa - .45, d + .1, SZ + 6, fa + .45, d + .55, SZ + 22, St.wall), box(fa - .35, d + .54, SZ + 9, fa + .35, d + .56, SZ + 20, 'lampglass', {noLine: true, glass: true}), box(fa - .5, d + .08, SZ + 22, fa + .5, d + .6, SZ + 24, 'gold', NL), box(fa - .5, d + .08, SZ + 3, fa + .5, d + .6, SZ + 6, St.trim));      /* (the oriel) */
+    for (let k = 0; k < 2; k++) s.push(box(fa - .45 - k*.08, d + .05 + (1 - k)*.2, 0, fa + .45 + k*.08, d + .25 + (1 - k)*.2, 1.5 + (1 - k)*1.5, 'stone'));      /* (the steps) */
+    chimney(s, w - .7, .3, SZ, SZ*hi, St); doors(s, St, w, d); return s; };
+  /* the weaponsmith (arms): a pentice along the street over racks of spears and pikes, shields hung under the eaves, a
+     straw butt with its target for trying a bow */
+  TR.arms = (C, o, w, d, v, st) => { const s = [], hi = Math.max(1, st), pd = .7, D = d - pd;
+    range(s, 0, 0, w, D, hi, 'x', C); s.push(box(0, D, 0, w, d, 1, 'stone', {noShadow: true, noLine: true}), pent(-.05, D, w + .05, d + .05, 30, 21, 'y', C.roof));
+    for (let x = .2; x <= w - .1; x += 2) s.push(box(Math.min(x, w - .12), d - .08, 0, Math.min(x, w - .12) + .1, d + .02, 21, C.frame));
+    let i = 0; for (let x = .35; x < w - .5; x += 1.6, i++){ if (!freeA(x - .1, x + 1.1)) continue;
+      if (i % 2 === 0){ s.push(box(x, D + .1, 2, x + 1, D + .18, 3, 'oak', NL), box(x, D + .1, 14, x + 1, D + .18, 15, 'oak', NL)); for (let u = x + .1; u < x + 1; u += .16) s.push(rod([u, D + .15, 1], [u, D + .2, 27], .45, 'wood', NL), cone(u, D + .2, .045, .005, 27, 31, 'iron', NL)); }      /* (a rack of spears) */
+      else { s.push(box(x, D + .1, 2, x + 1, D + .18, 3, 'oak', NL)); for (let u = x + .15; u < x + 1; u += .25) s.push(rod([u, D + .15, 2], [u + .02, D + .2, 18], .5, 'iron', NL), box(u - .08, D + .14, 15.5, u + .1, D + .2, 16.5, 'bronze', NL)); } }      /* (swords stood hilt up) */
+    for (let x = .45, k = 0; x < w - .3; x += .7, k++) s.push(box(x - .2, D + .01, 18, x + .2, D + .06, 25, ['crimson', 'navy', 'saffron', 'teal'][(k + v) % 4], NL), sph(x, D + .07, 21.5, 1, 'iron', NL));      /* (shields under the eaves) */
+    doors(s, C, w, D); return s; };
+  /* the armourer: a stone front, harness on its stands either side of the door, an iron-bound door, a sooted stack */
+  TR.armoury = (C, o, w, d, v, st) => { const s = [], hi = Math.max(2, st), St = Object.assign({}, C, {wall: C.base, frame: null}), fa = frontAt(w, w/2);
+    range(s, 0, 0, w, d - .5, hi, 'x', St); s.push(box(0, d - .5, 0, w, d, 1, 'stone', {noShadow: true, noLine: true}));
+    if (!X.back) for (const dx of [-.85, .85]){ const fx = Math.max(.3, Math.min(w - .3, fa + dx)), y = d - .2;      /* (a suit of harness on its stand) */
+      s.push(box(fx - .12, y - .12, 0, fx + .12, y + .12, 1.2, 'oak', NL), rod([fx, y, 1], [fx, y, 20], .6, 'oak', NL), cone(fx - .07, y, .06, .05, 2, 9, 'steel', NL), cone(fx + .07, y, .06, .05, 2, 9, 'steel', NL), cone(fx, y, .15, .2, 9, 17, 'steel'), ell(fx - .2, y, 16, .09, .09, 1.6, 'steel', NL), ell(fx + .2, y, 16, .09, .09, 1.6, 'steel', NL), sph(fx, y, 19.5, 2.2, 'steel'), box(fx - .07, y + .14, 19, fx + .07, y + .17, 19.8, 'dark', NL)); }
+    for (let x = .5, k = 0; x < w - .3; x += .9, k++) s.push(box(x - .22, d - .5, SZ + 3, x + .22, d - .45, SZ + 11, k % 2 ? 'steel' : ['crimson', 'navy'][v % 2], NL), sph(x, d - .44, SZ + 7, 1.1, 'iron', NL));
+    for (const q of X.doors) if (q.side === 'A') for (const z of [5, 12, 19]) s.push(box(q.at - .26, d - .52, z, q.at + .26, d - .47, z + 1.2, 'iron', NL));
+    chimney(s, .4, .3, SZ, SZ*hi + 4, St); X.soot.push([.6, .5]); doors(s, St, w, d - .5); return s; };
+  /* the chandler: coils of rope, lanterns hung along the front, a tar barrel or two */
+  TR.chandlery = (C, o, w, d, v, st) => { const s = [], hi = Math.max(1, st); range(s, 0, 0, w, d - .6, hi, 'x', C); s.push(box(0, d - .6, 0, w, d, 1, 'stone', {noShadow: true, noLine: true}), pent(-.05, d - .6, w + .05, d + .05, 28, 21, 'y', C.roof));
+    for (let x = .4, i = 0; x < w - .3; x += .55, i++){ if (!freeA(x - .2, x + .3)) continue; if (i % 3 === 0) barrel(s, x, d - .25, 'black'); else for (let k = 0; k < 3; k++) s.push(cyl(x, d - .3, .2 - k*.02, k*2.2, k*2.2 + 2, 'rope', NL));
+      s.push(rod([x, d - .1, 21], [x, d - .1, 18], .3, 'iron', NL), box(x - .07, d - .17, 13.5, x + .07, d - .03, 18, 'lampglass', {noLine: true, glass: true}), box(x - .09, d - .19, 18, x + .09, d - .01, 19, 'iron', NL)); }
+    doors(s, C, w, d - .6); return s; };
   // a temple: a nave down its length with lower aisles, buttresses and tall windows; A a tower with a spire at its front; B a round apse to the street and a squat crossing tower
   M.temple = (C, o, w, d) => { const s = [], ax = w > d ? 'x' : 'y', L = ax === 'x' ? w : d, S = ax === 'x' ? d : w;      /* (the nave down the footprint's longer way) */
     const at = (u0, v0, u1, v1) => ax === 'y' ? [v0, u0, v1, u1] : [u0, v0, u1, v1], bx = (u0, v0, z0, u1, v1, z1, m, q) => { const [x0, y0, x1, y1] = at(u0, v0, u1, v1); return box(x0, y0, z0, x1, y1, z1, m, q); };
@@ -252,11 +366,19 @@ export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, ell, K, hexM
     if (land === 'north' && (x.v || 0) % 3 === 0) C.roof = 'turf';
     if (land === 'cinder'){ for (const k of ['wall', 'base']) if (C[k] === 'basalt' || C[k] === 'stone') C[k] = 'cinderstone'; if (C.roof !== 'thatch') C.roof = 'cindertile'; }      /* (the soot town: its own blackened stone and near-black slate, whatever the plan's stone)*/      /* (a third of the north's roofs turf over birch bark) */
     if ('winter' in x) C.snow = !!x.winter;      /* (snow on the ridges by the month, view/buildart.js winterOf; deep winter lies on every slope, md.snowcap) */      /* (the place's own walls and roofs: Saltmere's whitewash under blue and red, never one country's grey) */
-    const solids = M[kind](C, o, w, d, x.v || 0, x.st || 2);
+    /* a trade's front faces its own street (iq-m5-403; the user, 12 Dec: "realistic asset models that don't just rely on
+       single cell designs or single facing direction"): a shop whose door opens on its side street (B, +x) is built with
+       that side as its front and turned onto it, so its counter, awning and sign face the street it trades on, never its
+       blank end. A trade whose doors face away (onto a street behind) shows its back yard, X.back */
+    const tp = kind === 'shop' && TRADE.on && !!TR[x.svc] && !X.doors.some(q => q.side === 'A') && X.doors.some(q => q.side === 'B');
+    X.back = kind === 'shop' && !X.doors.length;
+    if (tp){ X.doors = X.doors.map(q => Object.assign({}, q, {side: q.side === 'B' ? 'A' : 'B'})); X.d = w; }
+    const solids = tp ? M[kind](C, o, d, w, x.v || 0, x.st || 2).map(flipXY) : M[kind](C, o, w, d, x.v || 0, x.st || 2);
+    if (tp){ X.doors = x.doors || []; X.d = d; for (const q of [...X.chim, ...X.soot]){ const t = q[0]; q[0] = q[1]; q[1] = t; } if (X.furnAt) X.furnAt = [X.furnAt[1], X.furnAt[0], X.furnAt[2]]; }
     if (x.retier){ const zt = Math.min(Math.max(...solids.map(q => q.bb[5])) - 10, SZ*Math.max(1, x.st || 2) + 16);      /* (a new tier going on a standing building: scaffolding up its front, poles, ledgers and boards, iq-m5-198's stages) */
       for (let px = .3; px < w; px += 1.3) solids.push(rod([px, d + .12, 0], [px, d + .12, zt], .7, 'oak', NL));
       for (let z = 14; z < zt; z += 16) solids.push(rod([.2, d + .12, z], [w - .2, d + .12, z], .6, 'oak', NL), box(.2, d + .02, z, w - .2, d + .2, z + 1.2, 'wood', NL)); }
-    const furn = [];      /* (a hot trade's furnace mouth in its wall, x.furn {side, at}: a sooted brick arch round the glow, its point for the view's flicker) */
+    const furn = X.furnAt ? [X.furnAt] : [];      /* (a hot trade's furnace mouth in its wall, x.furn {side, at}: a sooted brick arch round the glow, its point for the view's flicker) */
     if (x.furn){ const fr = X.fy && x.furn.side === 'A', side = fr ? 'B' : x.furn.side, at = fr ? X.fy/2 : x.furn.at, A = side === 'A', fy = d,      /* (a forge's front is its open bays under the lean-to: the mouth goes in its end wall) */ fb = (a0, a1, z0, z1, m, o, t = .09) => A ? box(a0, fy - .02, z0, a1, fy + t, z1, m, o) : box(w - .02, a0, z0, w + t, a1, z1, m, o);
       solids.push(fb(at - .62, at + .62, 0, 19, 'brick'), fb(at - .42, at + .42, 0, 14, 'ember', {noLine: true, noShadow: true, glass: true}, .13), fb(at - .7, at + .7, 19, 21, 'iron', NL)); furn.push(A ? [at, fy + .14, 7] : [w + .14, at, 7]); }
     for (const q of solids){ const b = q.bb; if (Math.min(b[3] - b[0], b[4] - b[1]) < .2 || b[5] - b[2] < 3) q.noShadow = true; }      /* (panes, sills, posts and rails cast no sun shadow worth the test: the walls and roofs do) */
