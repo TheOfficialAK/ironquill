@@ -444,6 +444,10 @@ export const LEG_PAGES = 10;
 export const LEGPAIR = {once: true, seen: 4096};
 function legPages(L, sh){ const Q = L.pageQ || (L.pageQ = []); Q.push(sh);
   while (Q.length > LEG_PAGES){ const old = Q.shift(); for (const k of old.keys) L.legC.delete(k); old.keys = []; if (L.pages[old.pk] === old) delete L.pages[old.pk]; addPx(L, -512*L.CH); } }
+/* the pages of single legs kept a look (iq-m5-404): past it the oldest goes with its legs */
+export const LEG_SPAGES = 6;
+function legSPages(L, sh){ const Q = L.lpageQ || (L.lpageQ = []); Q.push(sh);
+  while (Q.length > LEG_SPAGES){ const old = Q.shift(); for (const k of old.keys) L.legO.delete(k); old.keys = []; if (L.lpages[old.pk] === old) delete L.lpages[old.pk]; addPx(L, -old.c.width*L.CH); } }
 function legPair(L, view, flip, a, b, st, now){
   const M = L.legC || (L.legC = new Map()), key = (((view === 'back' ? 2 : 0) + (flip ? 1 : 0))*262144 + legCode(a[0], a[1], st))*262144 + legCode(b[0], b[1], st);      // (a number: no string made a draw)
   let c = LEGPAIR.once === 2 ? undefined : M.get(key); if (c !== undefined) return c;
@@ -471,14 +475,23 @@ function legOf(L, view, flip, which, dx, dy, st, now){
   if (!spend(now)) return null; const t0 = performance.now(), G = legGeom(L), span = Math.max(1, G.sole - G.hip), h0 = p.c.height;
   const at = y => { const f = Math.max(0, Math.min(1, (y - G.hip)/span)); return [Math.round(dx*f), Math.round(dy*f)]; };
   const X0 = p.x + Math.min(0, dx) - 1, Y0 = p.y + Math.min(0, dy) - st - 1, w = p.c.width + Math.abs(dx) + 2, h = h0 + Math.abs(dy) + st + 2;
-  const o = cv(w, h), q = o.getContext('2d');
+  if (Y0 < 0 || Y0 + h > L.CH){ M.set(key, null); return null; }      // (never past the look's canvas: a foot that far is not drawn apart)
+  /* laid on a page of the look's single legs (iq-m5-404; the user, 12 Dec: Highmoor "supremely slow" on his iPhone and
+     the game crashing and reloading): a canvas of its own for every leg made some four hundred canvases a second in a busy
+     town, every one kept with its look, till the phone ran out of memory for canvases and closed the page. Pages of a
+     fixed size, the oldest let go past LEG_SPAGES (its legs painted again if they are wanted again); at the leg's own
+     height on the page, mirrored in place when it faces left (no second canvas) */
+  const pk = 'S' + view + (flip ? 'f' : ''), PG = L.lpages || (L.lpages = {}); let sh = PG[pk];
+  if (!sh || sh.x + w + 1 > sh.c.width){ sh = PG[pk] = {c: cv(Math.max(512, w + 1), L.CH), x: 0, keys: [], pk}; addPx(L, sh.c.width*L.CH); legSPages(L, sh); }
+  const sx = sh.x, q = sh.c.getContext('2d'); sh.x += w + 1;
+  if (flip){ q.save(); q.translate(sx + w, 0); q.scale(-1, 1); } else { q.save(); q.translate(sx, 0); }
   for (let r = 0; r < h0; r++){ const y = p.y + r, [ox, oy] = at(y), [, ny] = at(y + 1), reach = r < h0 - 1 ? Math.max(1, ny + 1 - oy) : 1;
-    for (let k = 0; k < reach; k++) q.drawImage(p.c, 0, r, p.c.width, 1, p.x + ox - X0, y + oy + k - Y0, p.c.width, 1);      // (stretched down: the row repeated to the next)
-    if (r === 0) for (let k = 1; k <= st; k++) q.drawImage(p.c, 0, 0, p.c.width, 1, p.x + ox - X0, y + oy - k - Y0, p.c.width, 1); }      // (up to a body that has risen)
-  // (only ever drawn onto a pair's page, legPair, never to the screen: kept as a canvas of its own, mirrored when it faces left)
-  const x = flip ? L.CW - X0 - w : X0; let out = o; if (flip){ out = cv(w, h); const r = out.getContext('2d'); r.translate(w, 0); r.scale(-1, 1); r.drawImage(o, 0, 0); }
-  c = Y0 >= 0 && Y0 + h <= L.CH ? {c: out, sx: 0, sy: 0, w, h, x, y: Y0} : null;      // (never past the look's canvas: a foot that far is not drawn apart)
-  M.set(key, c); addPx(L, w*h); RIG_BUDGET.left -= performance.now() - t0; return c;      // (kept with its look, and counted in the look's size for the looks' cache)
+    for (let k = 0; k < reach; k++) q.drawImage(p.c, 0, r, p.c.width, 1, p.x + ox - X0, y + oy + k, p.c.width, 1);      // (stretched down: the row repeated to the next)
+    if (r === 0) for (let k = 1; k <= st; k++) q.drawImage(p.c, 0, 0, p.c.width, 1, p.x + ox - X0, y + oy - k, p.c.width, 1); }      // (up to a body that has risen)
+  q.restore();
+  const x = flip ? L.CW - X0 - w : X0;
+  c = {c: sh.c, sx, sy: Y0, w, h, x, y: Y0}; sh.keys.push(key);
+  M.set(key, c); RIG_BUDGET.left -= performance.now() - t0; return c;      // (kept with its look; its page counted in the look's size for the looks' cache)
 }
 /* a figure's stride this frame (view/rigdata.js strideStep, strideLegs), by the ground its drawn place covers (o.wx, o.wy
    in tiles); null when it stands, is a swarm, or nothing says where it is drawn */
