@@ -4163,7 +4163,7 @@ function warSay(run, f, k){ if (run.noTalk || !run.br || !WAR_SAY[k] || run.bubb
    past may take it up again. Only what is carried out through the gate is lost: the fight decides it, never a roll. Both
    ways alike, the raids on our hall (sim/vault.js) and the warband's on another guild's (sim/warband.js). Only for a raid
    whose inputs carry the relics (o.relics), so a raid fought before it replays as it was fought */
-export const RELIC_RAID = {team: 5, max: 2, prise: 4, grab: .8, carry: .92, seek: 7, fetch: 14, claim: 2, door: [0, .55, .7, .85, 1, 1.15], guard: 6, home: .7};
+export const RELIC_RAID = {team: 5, max: 2, peel: 6, prise: 4, grab: .8, carry: .92, seek: 7, fetch: 14, claim: 2, door: [0, .55, .7, .85, 1, 1.15], guard: 6, home: .7};
 const RELIC_ORDER = {rogue: 0, berserker: 1, knight: 2, paladin: 3, ranger: 4, warlock: 5, mage: 6, bard: 7, cleric: 8};
 function relicSetup(run, o, L){
   const R = run.raid, d = run.d, TR = L.rooms.trophy, inT = !!(TR && TR.tier > 0 && TR.state === 'built'), room = inT ? TR : L.rooms.great;
@@ -4218,7 +4218,7 @@ function relicGo(run, f, k, sp){
   const loose = kd => R.taken[kd] || run.foes.some(q => q.prize && q.prize.kind === kd) || R.drops.some(q => q.kind === kd) || run.heroes.some(h => h.bear && h.bear.kind === kd);      // (one of each a raid: none while another is out of its place)
   const want = !loose('relic') && run.relics.length ? 'relic' : !loose('head') && R.heads > 0 ? 'head' : null;
   if (!want){ f.goal = null; f.phase = 'out'; return; }
-  const at = want === 'relic' ? run.relics.slice().sort((a, b) => Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(b.x - f.x, b.y - f.y))[0] : {x: R.headAt[0], y: R.headAt[1]};
+  const at = want === 'relic' ? run.relics[0] : {x: R.headAt[0], y: R.headAt[1]};
   if (Math.hypot(at.x - f.x, at.y - f.y) > .9){ f.prise = 0; travel(run, f, at.x, at.y, sp, {near: .6}); return; }
   R.tin = true; if (!R.tcalled) tcall(run, R.ours ? `${f.name} is at the relics, and the hall turns to them.` : 'Raiders at the relics! The hall turns to them.'); f.anim.work = 'rummage'; f.prise = (f.prise || 0) + DT;
   if (f.prise < RELIC_RAID.prise) return;
@@ -4259,11 +4259,11 @@ function tguardAct(run, h, raiders){
   if (near.length && heroAct(run, h, near)) return;
   if (Math.hypot(h.home[0] - h.x, h.home[1] - h.y) > .4) travel(run, h, h.home[0], h.home[1], (CLASSES[h.cls] || CLASSES.knight).speed*.9, {near: .3}); else h.facing = D && D.n[0] ? D.n[0] : 1; }
 /* the hall turns to its trophy hall (iq-m5-403): when steel rings on its door, or a podium is reached where no door stands,
-   a third of the defenders free to go (never the treasure room's own guard, never the gate's wardens) make for it, the
+   a third of the defenders free to go (never the treasure room's own guard, never the gate's wardens, never one in a fight) make for it, the
    nearest first, and from then on they hold it and run down whoever carries anything off */
 function tcall(run, why){
   const R = run.raid; if (R.tcalled) return; R.tcalled = true; const at = R.tdoor ? R.tdoor.front : R.headAt;
-  const free = standing(run).filter(h => !h.warden && !h.rear && h.post !== 'guard').sort((a, b) => Math.hypot(a.x - at[0], a.y - at[1]) - Math.hypot(b.x - at[0], b.y - at[1]) || a.id - b.id);
+  const busy = h => h.target && h.target.team === 1 && h.target.alive && dist(h, h.target) < 4, free = standing(run).filter(h => !h.warden && !h.rear && h.post !== 'guard' && !busy(h)).sort((a, b) => Math.hypot(a.x - at[0], a.y - at[1]) - Math.hypot(b.x - at[0], b.y - at[1]) || a.id - b.id);
   const go = free.slice(0, Math.max(1, Math.round(free.length/3)));
   for (const h of go){ h.tdef = true; h.resp = Math.min(h.resp == null ? run.t : h.resp, run.t); h.loosed = true; }
   if (go.length && run.br && !run.noTalk) bubble(run, go[0], run.br.pick(['To the trophy hall!', 'The relics! With me!', 'They\'re at the trophy hall!']), 2.2);
@@ -4310,7 +4310,9 @@ function raiderAct(run, f){
     if (!f.mazeTo || Math.hypot(f.mazeTo[0] - f.x, f.mazeTo[1] - f.y) < .4){ for (let n = 0; n < 20; n++){ const x = M.x + run.r.int(0, M.w - 1), y = M.y + run.r.int(0, M.h - 1); if (d.tiles[y*d.W + x] === T.FLOOR){ f.mazeTo = [x + .5, y + .5]; break; } } }
     if (f.mazeTo) moveToward(run, f, f.mazeTo[0], f.mazeTo[1], sp*.8, {near: .3}); return; }
   if (f.phase === 'in'){
-    if (f.goal === 'relic' && R.relicMode){ relicGo(run, f, k, sp); return; }      // the trophy hall's party (iq-m5-403)
+    // the trophy hall's party (iq-m5-403): it goes in with the rest and peels off for the trophy hall once the hall is drawn into
+    // the fight at the vault (a few seconds after the alarm, or the vault's door down), so the hall has the fewer to send after it
+    if (f.goal === 'relic' && R.relicMode && (f.peel || (R.alarm != null && run.t - R.alarm > RELIC_RAID.peel) || run.gateOpen || (R.door && R.door.hp <= 0))){ f.peel = true; relicGo(run, f, k, sp); return; }
     if (R.door && !run.gateOpen){
       const [dx, dy] = P.door, tx = dx - .5, ty = dy + .5;
       if (zoneOf(run, f) === 0 || Math.hypot(tx - f.x, ty - f.y) > 1.2){ travel(run, f, tx, ty, sp, {near: 1}); return; }

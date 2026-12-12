@@ -15,6 +15,7 @@ const BUBBLE_NUDGE = 40;
 const DEPTH_TIE = .2;
 import { drawWeather, drawGroundWeather, drawSky, drawWetGround, skyIndoor, ashAir } from './weather.js';
 import { drawRelic } from './relicart.js';
+import { drawLoad, drawDrop, drawTrophyDoor, drawHeadStand, drawGapPlate, drawSpoils } from './raidload.js';      // what raiders carry out of the hall, and the trophy hall's door (iq-m5-403)
 import { lightShape, lightShapes, tracePath, LIGHTCAST, softPool, softShaped, movingLight, blurLight, falloff, shadowBlob, sees } from './lightcast.js';
 import { gearLayers, drawGearFx, itemIcon } from './gearart.js';
 import { drawSetFx } from './setfx.js';
@@ -705,7 +706,7 @@ export class WorldView {
     if (e.kit && !dead) this.bossOverlay(g, e, x, y, sc, now);
     if (!foe && !dead && !e.follower) this.heroOverlay(g, run, e, x, y, now);
     if (e.banner && !dead){ const px = Math.round(bx) + 7, py = Math.round(by) - 30; g.fillStyle = '#3a2a1a'; g.fillRect(px, py, 1, 12); g.fillStyle = e.banner[0]; g.fillRect(px + 1, py, 4, 3); g.fillStyle = e.banner[1]; g.fillRect(px + 1, py + 3, 3, 1); }
-    if (e.carry && !dead){ g.fillStyle = '#5a3a1a'; g.fillRect(Math.round(bx) - 7, Math.round(by) - 20, 5, 6); g.fillStyle = '#f2c55e'; g.fillRect(Math.round(bx) - 6, Math.round(by) - 21, 3, 1); }
+    if ((e.carry || e.prize || e.bear) && !dead) drawLoad(g, e, bx, by, now);      // a sack, a relic held up in its light, a head under an arm (view/raidload.js, iq-m5-403)
     g.restore();
     if (!e.follower) this.unitTop(run, e, foe, dead, x, y, g, now);      /* (a camp follower never fights: no bar, view/grandcamp.js) */
   }
@@ -1110,7 +1111,15 @@ export class WorldView {
       SD.add(dr); const [x, y] = S(dr.x, dr.y); add(dr.x + dr.y, () => drawFloorItem(g, dr, x, y, now));
       if (seenNow){ if (dr.rar === 'epi' || dr.rar === 'leg' || dr.rar === 'anc') this.labels.push({kind: 'loot', x, y: y + 4, it: dr}); this.labels.push({kind: 'drop', x, y, it: dr}); } }      // its plate, and a tap on it opens its card      // laid on the ground, glowing (view/floorloot.js)
     // relics on their podiums in the hall, glowing
-    for (const rl of run.relics || []){ const [x, y] = S(rl.x, rl.y); add(rl.x + rl.y, () => { spr(g, 'pedestal_e', x, y + 6); drawRelic(g, rl.id, x, y - 18, now); }); }
+    for (const rl of run.relics || []){ const [x, y] = S(rl.x, rl.y); add(rl.x + rl.y, () => { spr(g, 'pedestal_e', x, y + 6); if (rl.taken) drawGapPlate(g, x, y); else drawRelic(g, rl.id, x, y - 18, now); }); }      // (a relic carried off: its podium empty, a plate on it, iq-m5-403)
+    // a raid on the trophy hall (iq-m5-403, view/raidload.js): its door, the heads on their stand, a relic's empty podium, and
+    // whatever a fallen carrier dropped
+    { const RR = run.raid; if (RR && RR.relicMode){ const D = RR.tdoor;
+      if (D) D.cells.forEach((i, n) => { const c = i % d.W, r = Math.floor(i/d.W); if (!exp[i]) return; const [x, y] = S(c + .5, r + .5); add(c + r + .9, () => drawTrophyDoor(g, x, y, D.max ? Math.max(0, D.hp/D.max) : 1, n, now)); });
+      if (RR.headAt && RR.heads > 0){ const [x, y] = S(RR.headAt[0], RR.headAt[1]); add(RR.headAt[0] + RR.headAt[1], () => drawHeadStand(g, x, y, RR.heads)); }
+      for (const id in RR.pods || {}) if (!(run.relics || []).some(q => q.id === id)){ const [px0, py0] = RR.pods[id], [x, y] = S(px0, py0); add(px0 + py0, () => spr(g, 'pedestal_e', x, y + 6)); }
+      for (const p of RR.drops || []){ const [x, y] = S(p.x, p.y); add(p.x + p.y - .05, () => drawDrop(g, p, x, y, now)); } } }
+    for (const sp of run.spoils || []){ const [x, y] = S(sp.x, sp.y); add(sp.x + sp.y, () => drawSpoils(g, sp, x, y, now)); }      // a raid's spoils in the winners' trophy hall (iq-m5-403)
     // the trophies (view/hallmap.js trophySpots, iq-m5-335l): boards and plaques on the back walls, the grand piece on the far
     // wall, a rail of plaques on the front walls, cases and tiered stands down the middle, the overflow on the great hall's
     // and the hall of heroes' walls, a skull over the gate, a jaw by the well, the chest by the door
@@ -1282,7 +1291,7 @@ export class WorldView {
         if (!foe && !dead && !e.follower) this.heroOverlay(g, run, e, x, y, now);
         if (e.banner && !dead){ const px = Math.round(bx) + 7, py = Math.round(by) - 30;              // a small pennant on a pole, in their guild's colours
           g.fillStyle = '#3a2a1a'; g.fillRect(px, py, 1, 12); g.fillStyle = e.banner[0]; g.fillRect(px + 1, py, 4, 3); g.fillStyle = e.banner[1]; g.fillRect(px + 1, py + 3, 3, 1); }
-        if (e.carry && !dead){ g.fillStyle = '#5a3a1a'; g.fillRect(Math.round(bx) - 7, Math.round(by) - 20, 5, 6); g.fillStyle = '#f2c55e'; g.fillRect(Math.round(bx) - 6, Math.round(by) - 21, 3, 1); }   // a sack of the guild's things
+        if ((e.carry || e.prize || e.bear) && !dead) drawLoad(g, e, bx, by, now);   // a sack of the guild's things, a relic held up in its light, a head under an arm (view/raidload.js, iq-m5-403)
         g.restore();
         if (!e.follower) this.unitTop(run, e, foe, dead, x, y, g, now);      /* (a camp follower never fights: no bar, view/grandcamp.js) */
       }, null, um);
@@ -1415,7 +1424,7 @@ export class WorldView {
       if (soft) LL.drawImage(sp.cv, x - sp.cxs*f, y - sp.cys*f, sp.cv.width*f, sp.cv.height*f); else LL.drawImage(sp.cv, Math.round(x - sp.cxs*f), Math.round(y - sp.cys*f), Math.round(sp.cv.width*f), Math.round(sp.cv.height*f));
       LL.globalAlpha = 1; };
     for (const o of LS) olamp(o.tx, o.ty, o.x, o.y, o.r, o.rBase, o.c, o.a, o.key, o.rad);
-    for (const rl of run.relics || []){ const [x, y] = S(rl.x, rl.y); lamp(x, y - 14, 30, '255,228,170', .42 + .06*Math.sin(now*1.7 + rl.x*3)); }      /* a relic lit on its podium, breathing (iq-m5-342, the grand vault) */
+    for (const rl of run.relics || []){ if (rl.taken) continue; const [x, y] = S(rl.x, rl.y); lamp(x, y - 14, 30, '255,228,170', .42 + .06*Math.sin(now*1.7 + rl.x*3)); }      /* a relic lit on its podium, breathing (iq-m5-342, the grand vault) */
     for (const f of this.fx) if (f.k === 'pray' || f.k === 'equip'){ const e = run.heroes.find(h => h.id === f.id); if (e){ const [x, y] = S(e.x, e.y); lamp(x, y - 12, 50, '255,220,140', .8*(1 - f.t/f.life)); } }
     for (const dr of run.drops) if (!dr.taken){ const [x, y] = S(dr.x, dr.y); olamp(dr.x, dr.y, x, y, 46, 40, LOOT_RGB[dr.rar] || RG[dr.rar], .7, 'loot' + dr.id, .15); }      // a soft light, cast (iq-m5-082)
     for (const f of this.fx) if (f.k === 'pickup' && f.t < f.lie + .42){ const [x, y] = S(f.x, f.y); lamp(x, y, 40, LOOT_RGB[f.it.rar], .6); }
