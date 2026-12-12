@@ -144,6 +144,7 @@ const SETUP = {
   const b = await chromium.launch(); let bad = 0; const rows = [];
   const c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 3, hasTouch: true, isMobile: true});
   await c.addInitScript(HOOK);
+  if (process.env.NOGUARD) await c.addInitScript(() => { globalThis.__IQ_NOGUARD = true; });      // (the game's frame guard left unwrapped, to tell its own cost)
   const p = await c.newPage(), errs = []; p.on('pageerror', e => errs.push(String(e.message || e).slice(0, 200)));
   await p.goto(`http://localhost:${PORT}/?dev=1`); await p.waitForTimeout(1500);
   const keys = corpus('veteran'); await p.evaluate(K => { localStorage.clear(); for (const [k, v] of Object.entries(K)) localStorage.setItem(k, v); }, keys);
@@ -179,10 +180,12 @@ const SETUP = {
     if (kind === 'guard'){ console.log(`${label} ${r}`); continue; }
     await p.waitForTimeout(1500);
     const lru = () => p.evaluate(async () => (await import('/src/gfx/lru.js')).cacheStats());
+    const ST0 = INFO ? await p.evaluate(() => Object.assign({}, (globalThis.__IQ_STILLFRAME || {}).n || {})) : null;
     const F = await frames(2), L0 = PROFILE ? await lru() : null, CV = await cvRate(3), L1 = PROFILE ? await lru() : null, wk = LIGHT ? null : await work(3);
     if (PROFILE){ const d = L1.map(c => { const o = L0.find(x => x.name === c.name) || {drops: 0}; return [c.name, c.drops - o.drops, Math.round(c.px/1e3) + 'k/' + Math.round(c.budget/1e3) + 'k']; }).filter(r => r[1] > 0); console.log('   caches letting go in 3 s: ' + (d.map(r => r.join(' ')).join(' | ') || 'none')); }
     let FS = null; if (!LIGHT){ await cdp.send('Emulation.setCPUThrottlingRate', {rate: SLOW}); FS = await frames(SECS); await cdp.send('Emulation.setCPUThrottlingRate', {rate: 1}); }
     console.log(`${label} ${r}: ${F.calls} drawing calls a frame (scene ${F.world}, interface ${F.hud}; budget ${b.calls}); ${CV.rate} canvases made a second (budget ${b.cv})${LIGHT ? '' : `; work p50 ${wk} ms (at most ${MAX_WORK}); frames p50 ${FS.p50} ms p95 ${FS.p95} ms at CPU/${SLOW}`} (full speed p50 ${F.p50})`);
+    if (INFO){ const ST1 = await p.evaluate(() => Object.assign({}, (globalThis.__IQ_STILLFRAME || {}).n || {})); console.log('   still frame: ' + Object.keys(ST1).map(k => k + ' ' + ((ST1[k] || 0) - (ST0[k] || 0))).join(', ')); }
     if (F.world < 50){ bad++; console.log(`   the scene itself not drawn: ${F.world} calls a frame outside the interface`); }
     const row = {scene: label.trim(), budget: b.calls, cvBudget: b.cv, calls: F.calls, scene_: F.world, hud: F.hud, work: wk, cv: CV.rate};
     if (F.calls > b.calls){ bad++; console.log(`   over its budget: ${F.calls} drawing calls a frame, ${b.calls} allowed for ${b.what} (view/framebudget.js)`); }

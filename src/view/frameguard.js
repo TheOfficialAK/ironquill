@@ -27,7 +27,8 @@ const wrapOne = F => function(a, b, c, d, e, f, g, h, i){ COUNT.n++;
     case 4: return F.call(this, a, b, c, d); case 5: return F.call(this, a, b, c, d, e); case 6: return F.call(this, a, b, c, d, e, f);
     case 7: return F.call(this, a, b, c, d, e, f, g); case 8: return F.call(this, a, b, c, d, e, f, g, h); default: return F.apply(this, arguments); } };
 let wrapped = false;
-export function guardWrap(){ if (wrapped || typeof CanvasRenderingContext2D === 'undefined') return; wrapped = true; const P = CanvasRenderingContext2D.prototype;
+export function guardWrap(){ if (wrapped || typeof CanvasRenderingContext2D === 'undefined' || globalThis.__IQ_NOGUARD) return;      // (__IQ_NOGUARD: the tools, to measure the guard's own cost)
+  wrapped = true; const P = CanvasRenderingContext2D.prototype;
   for (const k of CALLS){ const f = P[k]; if (typeof f === 'function') P[k] = wrapOne(f); }
   const Doc = globalThis.Document; if (Doc){ const ce = Doc.prototype.createElement;
     Doc.prototype.createElement = function(t, o){ if (t === 'canvas' || t === 'CANVAS'){ COUNT.cv++; if (COUNT.cvBy) cvWho(); } return ce.call(this, t, o); }; } }
