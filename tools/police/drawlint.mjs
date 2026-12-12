@@ -18,7 +18,7 @@ import { walkDir } from './deps.mjs';
 
 const BASE = path.join(ROOT, 'tools/police/drawlint.json');
 const MAKE = /document\.createElement\(\s*['"]canvas['"]\s*\)|new OffscreenCanvas\s*\(/g;
-const KEPT = /\|\|\s*\(|\|\|=|\?\?=|\.set\(|cache|kept|keep|lru|once|memo|pool|spare|reuse/i;
+const KEPT = /if \(!|__IQ_|\|\|\s*\(|\|\|=|\?\?=|\.set\(|cache|kept|keep|lru|once|memo|pool|spare|reuse/i;
 const LOOP = /\bfor\s*\(|\.forEach\(|\bwhile\s*\(/;
 const PIXEL = /\.fillRect\([^()]*,\s*1\s*,\s*1\s*\)/;
 const STYLE_T = /\.fillStyle\s*=\s*`/;

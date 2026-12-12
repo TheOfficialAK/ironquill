@@ -32,7 +32,7 @@ import { HUNT_TIPS } from '../sim/hunts.js';
 import { PROSPER_TIPS } from '../sim/prosperity.js';      // town works that matter (iq-m5-341)
 import { FINISH_TIPS } from '../sim/livery.js';      // a room's finishing touches past tier V (iq-m5-341)
 import { ASH_TIPS } from '../sim/ashcult.js';
-import { NEXT_TIPS, GEAR_LIST_TIPS, BUILD_LIST_TIPS, SVC_LIST_TIPS, FINDER_LIST_TIPS, RECENT_TIPS, GUILD_LIST_TIPS } from './nexttips.js'; import { CHARTER_TIPS } from './charterparts.js';      // NEXT STOP made clear (iq-m5-334n)      // the beasts made usable (iq-m5-330)
+import { NEXT_TIPS, GEAR_LIST_TIPS, BUILD_LIST_TIPS, SVC_LIST_TIPS, FINDER_LIST_TIPS, RECENT_TIPS, GUILD_LIST_TIPS, CHRON_TIPS, HERO_PAGE_TIPS } from './nexttips.js'; import { CHARTER_TIPS } from './charterparts.js';      // NEXT STOP made clear (iq-m5-334n)      // the beasts made usable (iq-m5-330)
 import { setTips } from '../sim/sets.js';
 import { TYPE_TIPS as HERO_TYPE_TIPS } from '../sim/types.js';
 import { NAMING_TIPS, LOOK_TIPS } from '../sim/naming.js';
@@ -263,6 +263,7 @@ export const TIPS = {
   textSize: {title: 'TEXT SIZE', what: 'How large the game draws its words, buttons and cards.', forWhat: 'Smaller fits more on a page where the screen has room (a Pro Max); larger is easier to read. Nothing is cut short, and buttons keep a thumb\'s tap.'},
   saverAfter: {title: 'SCREENSAVER AFTER', what: 'How long the screen stays lit untouched before it darkens to a dim picture of the Company where it is, with the time.', forWhat: 'It saves the screen and the battery while the game runs on underneath; the picture drifts a little so nothing burns in.'},
   quality: {title: 'PICTURE', what: 'How much work the phone puts into each picture: BATTERY SAVER (the usual) draws lights and shadows a little more simply, fewer sparks from spells and, on the sharpest screens, the picture at a slightly lower sharpness; FULL QUALITY draws everything in full.', forWhat: 'BATTERY SAVER keeps the phone cooler in long fights with nearly the same picture; FULL QUALITY is for when it is plugged in. The game runs the same either way, at either FRAMES A SECOND.'},
+  townView: {title: 'TOWN VIEW', what: 'How near the camera sits in a town, on a phone: WIDE, the usual, or CLOSE, a little nearer and pulled back no further.', forWhat: 'For a phone that struggles in a busy town: CLOSE has less to draw each frame, so the town moves more smoothly. You can still pinch in closer.'},
   frameMeter: {title: 'FRAME METER', what: 'A small plate at the top left of the screen: the frames drawn in the last second, the time the game spent on each, and how many drawing calls each frame made.', forWhat: 'To see what the game asks of the phone, scene by scene. It changes nothing in the game; leave it OFF for play.'},
   smooth: {title: 'FRAMES A SECOND', what: 'How often the game draws the screen: STANDARD at 30 frames a second (60 while a finger is on the glass, a few while nothing moves), or SMOOTH at up to 60 always.', forWhat: 'STANDARD keeps the phone cool and the battery longer; SMOOTH is smoother to watch but works the phone harder. The game itself runs the same either way.'},
   soundMusic: {title: 'MUSIC', what: 'A quiet score made by the game as it plays, medieval and folk, that changes with the place and the moment: the Quarter, each town, the road, the map, each kind of dungeon, a fight, a lair, a camp at night.', forWhat: 'The feel of the place you are watching. Each place sounds like itself and never quite repeats.'},
@@ -483,10 +484,10 @@ for (const k of Object.keys(KIND_WORD)) TIPS['kind:' + k] = {title: cap(KIND_WOR
 /* the lowest level that can wear a piece of this power (a hero wears up to the power of their level plus 5) */
 const levelOfPower = p => { for (let L = 1; L <= 100; L++) if (powerCap(L) >= p) return L; return 100; };
 /* an item: its rarity, kind and slot, who can wear it, the level its power belongs to, its affixes and unique power */
-export function itemTip(it){
+export function itemTip(it, hero){
   if (!it) return null;
   const rar = RAR_WORD[it.rar] || 'plain', kind = KIND_WORD[it.kind] || KIND_WORD[it.slot] || 'piece', who = whoWears(it.slot === 'ring2' ? 'ring' : it.slot, it.kind), lv = levelOfPower(it.power || 1);
-  const n = (it.affixes || []).length, PL = powerLine(it), u = PL ? [PL.name, null, PL.text] : null;      // (a unique's power, or a library power: iq-m5-199)
+  const n = (it.affixes || []).length, PL = powerLine(it, hero), u = PL ? [PL.name, null, PL.text + (PL.turned ? ` Made as a ${PL.home.cls}'s ${PL.home.name}.` : '')] : null;      /* (for the hero it is read for: another calling's power as theirs, the 12 Dec ask) */      // (a unique's power, or a library power: iq-m5-199)
   return {title: it.name, what: `${/^[aeiou]/.test(rar) ? 'An' : 'A'} ${rar} ${kind} for the ${SLOT_WORD[it.slot] || it.slot}, worn by ${who}. Power ${it.power}: ${lv > 1 ? `heroes of level ${lv} and up can wear it` : 'any level can wear it'}.`,
     forWhat: `${n ? `Its ${n} affix${n === 1 ? '' : 'es'} add${n === 1 ? 's' : ''} to the wearer` : 'It adds its power to the wearer'}${u ? (PL.own ? ', with a unique power' : ', with a legendary power') : ''}. Spare, it sells for ${sellPrice(it)} gold or salvages into materials.`,
     more: u ? `${u[0]}: ${dot(u[2])}` : undefined,
@@ -726,6 +727,7 @@ const HOW = {
   squads: 'Put heroes on the Squads job on the HEROES list. One squad and one more for each of the Barracks\' first three tiers; past those, one for each captain, as the beds allow. THE MUSTER BOARD shows them all.',
   settings: 'SETTINGS is under HELP on the Guild screen (GUILD at the bottom). Your choices are kept with the guild.',
   textSize: 'On SETTINGS (under HELP on the Guild screen) pick SMALL, STANDARD or LARGE. It is kept with the guild and takes effect at once.',
+  townView: 'On SETTINGS (under HELP on the Guild screen) pick WIDE or CLOSE under TOWN VIEW. Only phones and tablets see it.',
   frameMeter: 'On SETTINGS (under HELP on the Guild screen) turn FRAME METER ON or OFF. It is kept with the guild and shows at once.',
   smooth: 'On SETTINGS (under HELP on the Guild screen) pick STANDARD (30), the usual, or SMOOTH (60). It is kept with the guild and takes effect at once.',
   quality: 'On SETTINGS (under HELP on the Guild screen) pick BATTERY SAVER, the usual, or FULL QUALITY. It is kept with the guild and takes effect at once.',
@@ -752,7 +754,7 @@ const HOW = {
   'order:follow': 'On THE MUSTER BOARD, CHANGE ORDER, then FOLLOW THE COMPANY. The Steward sets his strongest free squad to it while the Company is away under the Charter\'s Care: Protect.',
   squadPurse: 'Nothing to do: it fills from the squad\'s own work. A squad that wins often keeps its purse full; THE MUSTER BOARD shows each one.',
   renownPool: 'Nothing to set: it works by itself. The Company\'s contracts and quests are what move the guild\'s renown most; the squads add one pooled share.',
-  squadCard: 'Tap a squad on HEROES or THE MUSTER BOARD. CAPTAIN and CHANGE ORDER choose for it, CALL HOME turns it back, FOLLOW shows it on the map, MOVE puts a hero in another squad or none.',
+  squadCard: 'Tap a squad on HEROES or THE MUSTER BOARD. CAPTAIN and CHANGE ORDER choose for it, RENAME names it (an empty name gives it back to its captain), CALL HOME turns it back, FOLLOW shows it on the map, MOVE puts a hero in another squad or none.',
   noSquad: 'On THE MUSTER BOARD, under the squads. On the Squads job they wait for a squad with room; CHANGE JOB on their page gives another, MOVE TO SQUAD, NO SQUAD keeps them out.',
   callHome: 'Tap CALL HOME on a squad\'s card (HEROES or THE MUSTER BOARD, then the squad). It takes up its standing order again once home; a raid scouted makes the Steward call squads home himself.',
   heroFilter: 'Tap ALL, READY or HURT under the head of HEROES. The choice holds while the sheet is open.',
@@ -926,14 +928,14 @@ export function addTips(o){ for (const [k, v] of Object.entries(o || {})) if (v 
 export function tipOf(s){
   if (!s) return null;
   if (typeof s === 'string') return EXTRA_TIPS[s] || TIPS[s] || withHow(s, s.startsWith('skill:') ? skillTip(s.slice(6)) : s.startsWith('place:') ? placeTip(s.slice(6)) : s.startsWith('site:') ? siteTip(s.slice(5)) : null);
-  if (s.item) return itemTip(s.item);
+  if (s.item) return itemTip(s.item, s.who);
   if (s.gem) return gemTip(s.gem);
   if (s.title && s.what) return s;
   return null;
 }
 addTips(SCENE_TIPS);
 addTips(COLOUR_TIPS);      /* the guild's colours read (L1A, iq-m5-345) */
-addTips(NEXT_TIPS); addTips(RECENT_TIPS);      // RECENT (iq-m5-334z)
+addTips(NEXT_TIPS); addTips(RECENT_TIPS); addTips(CHRON_TIPS); addTips(HERO_PAGE_TIPS);      // RECENT (iq-m5-334z)
 addTips(GEAR_LIST_TIPS);      // THE STASH and THE FORGE made clear (iq-m5-334s)
 addTips(BUILD_LIST_TIPS);      // BUILD and YOUR BUILD QUEUE made clear (iq-m5-334w)
 addTips(SVC_LIST_TIPS);      // a town's SERVICES made clear (iq-m5-334x)

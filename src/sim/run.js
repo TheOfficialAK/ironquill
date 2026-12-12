@@ -1511,6 +1511,7 @@ function arenaGoal(run){
   return {x: rm.cx, y: rm.cy + 1.5, why: 'arena', room: rm.id, near: 2.5};
 }
 /* ------------------------------------------------------------------ movement */
+const FLANK_KEEP = .8;      /* (round the tank's flank or straight on: the choice kept a moment, else a foe on the edge of it stepped up and back each tick for good: Mirefane's splitting gulper, iq-m5-403) */
 function moveToward(run, e, tx, ty, speed, opts){
   const d = run.d;
   if (e.rooted) return false;                                  // holding just outside a marked area
@@ -1656,10 +1657,13 @@ function tryMove(run, e, dx, dy){
    reach, not a stack on one side) */
 function flankPoint(run, f, tgt, r){
   const base = Math.atan2(f.y - tgt.y, f.x - tgt.x); let first = null;
+  const open = (x, y) => passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y),
+    free = (x, y) => BODY.on ? !bodyList(run).some(q => q !== f && q !== tgt && Math.hypot(q.x - x, q.y - y) < bodyR(q) + bodyR(f) - BODY.tol) : !run.foes.some(q => q !== f && q.alive && Math.hypot(q.x - x, q.y - y) < .5);      // (iq-m5-065b: a spot no body stands on)
+  const K = f.fpk; if (K && K.id === tgt.id && K.until > run.t){ const x = tgt.x + Math.cos(K.a)*r, y = tgt.y + Math.sin(K.a)*r; if (open(x, y) && free(x, y)) return [x, y]; }      /* (the side picked is kept a moment while it stays free: a zealot behind its own mastiff at Blackpyre chose left and right by turns each tick and stood there, iq-m5-403) */
   for (let i = 0; i < 8; i++){ const a = base + (i % 2 ? 1 : -1)*Math.ceil(i/2)*Math.PI/4, x = tgt.x + Math.cos(a)*r, y = tgt.y + Math.sin(a)*r;
-    if (!passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) || solidAt(run, x, y)) continue;
+    if (!open(x, y)) continue;
     if (!first) first = [x, y];
-    if (BODY.on ? !bodyList(run).some(q => q !== f && q !== tgt && Math.hypot(q.x - x, q.y - y) < bodyR(q) + bodyR(f) - BODY.tol) : !run.foes.some(q => q !== f && q.alive && Math.hypot(q.x - x, q.y - y) < .5)) return [x, y]; }      // (iq-m5-065b: a spot no body stands on)
+    if (free(x, y)){ f.fpk = {id: tgt.id, a, until: run.t + FLANK_KEEP}; return [x, y]; } }
   return first || [tgt.x, tgt.y];
 }
 /* open ground all the way from one point to another, wide enough for a body (iq-m5-070): sampled every fifth of a tile,
@@ -2854,7 +2858,7 @@ function foeAct(run, f){
   const kr = k.proj ? k.range*WX(run).range : k.range;            // in fog, archers must come closer to see what they shoot
   if (f.guardAt && f.guardFor === tgt.id && (dd > kr - .05 || !sees) && Math.hypot(f.guardAt[0] - f.x, f.guardAt[1] - f.y) > .25){ moveToward(run, f, f.guardAt[0], f.guardAt[1], spd, {near: .2}); return; }      // a guard: into the way, between the hero and its master
   if (dd > kr - .05 || !sees){
-    if (!k.proj && !f.kit){ const fp = tacFlank(run, f, tgt, heroes); if (fp && passable(run.d, Math.floor(fp[0]), Math.floor(fp[1]), run.gateOpen) && !solidAt(run, fp[0], fp[1])){ moveToward(run, f, fp[0], fp[1], spd, {near: .5}); return; } }      // from Grade III a pack goes round the tank's flank (sim/tactics.js)
+    if (!k.proj && !f.kit){ const K = f.flk && f.flk.id === tgt.id && f.flk.until > run.t ? f.flk : (f.flk = {id: tgt.id, p: tacFlank(run, f, tgt, heroes), until: run.t + FLANK_KEEP}), fp = K.p; if (fp && passable(run.d, Math.floor(fp[0]), Math.floor(fp[1]), run.gateOpen) && !solidAt(run, fp[0], fp[1])){ moveToward(run, f, fp[0], fp[1], spd, {near: .5}); return; } }      // from Grade III a pack goes round the tank's flank (sim/tactics.js)
     // close in on a free side of the target: a crowd surrounds rather than queues behind its own (and leaves gaps to move through)
     f.flanking = !k.proj && sees && dd < (f.flanking ? 3.2 : 2.6) && !f.kit && (f.m || f.summoned) && !run.raid;      // (an edge between flanking and coming straight on: once round, it keeps to it)
     if (f.flanking){ const [px, py] = flankPoint(run, f, tgt, Math.max(.7, k.range*.8)); moveToward(run, f, px, py, spd, {near: .12}); pressed(run, f); return; }
@@ -3721,7 +3725,7 @@ function walkStep(run, heroes){
   // the stuck check below brings them on
   const mates = heroes.filter(h => h !== L);
   if (run.tick % 20 === 0) for (const h of mates){ const p = h.act ? null : findPath(d, h.x, h.y, L.x, L.y, {gateOpen: run.gateOpen}); h.fol.pd = h.act ? null : p ? p.length : Infinity; }
-  let lag = 0, lost = false; for (const h of mates){ const dd = dist(h, L), pd = h.fol.pd; if (pd === Infinity) lost = true; lag = Math.max(lag, h.act ? Math.min(dd, 5.5) + 1.5 : pd != null && pd > 8 ? Math.max(dd, Math.min(pd, 99)) : dd); }      // (the way round counts only once it is long: an ordinary file behind walks as before)
+  let lag = 0, lost = false; for (const h of mates){ const dd = dist(h, L), pd = h.fol.pd, fw = h.fol.w, own = h.act || !fw || fw.sb == null || !WALK_TUNE.file ? 0 : Math.min(WALK_TUNE.lagCap, Math.max(0, fw.sb - WALK_TUNE.lagFree)); if (pd === Infinity) lost = true; lag = Math.max(lag, (h.act ? Math.min(dd, 5.5) + 1.5 : pd != null && pd > 8 ? Math.max(dd, Math.min(pd, 99)) : dd) - own); }      /* (each measured from their own place in the file, not from the leader: the fourth and fifth of a file walk well back as they should, and the leader crawled for them, iq-m5-405) */      // (the way round counts only once it is long: an ordinary file behind walks as before)
   let pace = lag > 8 ? 0 : lag > 5.5 ? .35 : lag > 4 ? .7 : 1;
   run.waitT = pace === 0 ? (run.waitT || 0) + DT : 0;
   if (run.waitT > (lost ? 30 : 10)) pace = .35;                     // nobody waits forever
@@ -3757,17 +3761,19 @@ function walkStep(run, heroes){
   const regroup = run.walkTick !== run.tick - 1; run.walkTick = run.tick;      // (back to walking after a fight, a puzzle, a camp: everyone takes up the formation from where they stand)
   if (regroup) for (const h of heroes){ const w = walker(run, h); w.v = 0; w.wait = 0; }      // (each sets off in their own time)
   const slots = formation(run, L, heroes.filter(h => h !== L && !h.act), regroup);
+  const way = WALK_TUNE.file && WALK_TUNE.lead && !L.act && walker(run, L).v > .2 ? aheadWay(run, L) : null;      // the leader's way on, for anyone standing in it (iq-m5-405)
   for (const id of run.order){
     const h = heroes.find(q => q.id === id); if (!h || h === L) continue;      // a new leader (the knight has fallen) no longer follows itself
     if (h.act){ actStep(run, h); continue; }
     const f = h.fol, w = walker(run, h), sl = slots.get(h.id); if (!sl) continue;
-    if (f.look > 0){ f.look -= DT; w.v = Math.max(0, w.v - w.acc*1.6*DT); if (dist(h, L) < 4.5) continue; f.look = 0; }
+    if (f.look > 0){ f.look -= DT; w.v = Math.max(0, w.v - w.acc*1.6*DT); if (dist(h, L) < 4.5 && (walker(run, L).v < .2 || !WALK_TUNE.file)) continue; f.look = 0; }      // (a look round only while the leader stands: never left looking while the party walks on, iq-m5-405)
     // the slot eases where it moves (a corridor opening into a room is a drift outward, not a jump)
     if (w.sb == null || Math.abs(sl.b - w.sb) > 3){ w.sb = sl.b; w.sl = sl.l; }
     else { const k = Math.min(1, DT*WALK_TUNE.ease); w.sb += (sl.b - w.sb)*k; w.sl += (sl.l - w.sl)*k; }
     { const pt = trailPt(run, L, w.sb), nx = pt.x - pt.dy*w.sl, ny = pt.y + pt.dx*w.sl;
       const sv = w.tx == null ? 0 : Math.min(4, Math.hypot(nx - w.tx, ny - w.ty)/DT); w.sv += (sv - w.sv)*Math.min(1, DT*4);      // how fast their slot moves (they match it)
-      w.tx = nx; w.ty = ny; }
+      w.tx = nx; w.ty = ny; w.fd = [pt.dx, pt.dy]; }
+    if (way && goAhead(run, L, h, f, w, way)) continue; else if (f.ahead) f.ahead = null;      // in the leader's way in a narrow hall: they lead on or stand aside, never round him
     let tx = w.tx, ty = w.ty;
     // personal room: someone closer than a body and a half pushes where they aim aside (they go round, not through)
     { const reach = Math.max(1, Math.hypot(tx - h.x, ty - h.y));
@@ -3786,10 +3792,16 @@ function walkStep(run, heroes){
     // their own pace: a speed that drifts a little, a moment's delay before setting off, eased in and out
     const base = CLASSES[h.cls].speed*WALK*f.spd*(1 + WALK_TUNE.drift*Math.sin(run.t*w.rate + w.ph));
     w.wait = dd > w.dz ? w.wait + DT : 0;
-    const want = dd <= w.dz*.6 || (w.v < .05 && w.wait < w.react) ? 0 : Math.min(base*(dd > 2.5 ? 1.5 : 1.3), Math.max(base*.3, w.sv*(1 + WALK_TUNE.drift*Math.sin(run.t*w.rate + w.ph)) + (dd - w.dz*.5)*WALK_TUNE.gain));
+    // the walk under way (iq-m5-405, the user, 12 Dec: "heroes fumble and walk around each other just trying to navigate
+    // their way through the halls"): once their slot has been moving longer than their moment's delay, they walk on with it,
+    // never stopping in it and setting off again a second later (the stop-start that left them a body behind and slowed
+    // the leader to wait for them); one a step ahead of their slot stands for it rather than walking back to it
+    w.onT = w.sv > WALK_TUNE.onSv ? (w.onT || 0) + DT : 0;
+    const on = WALK_TUNE.file && w.onT > w.react, ahead = WALK_TUNE.file && dd < 1.5 && w.fd && (h.x - tx)*w.fd[0] + (h.y - ty)*w.fd[1] > .15;
+    const want = ahead || (!on && (dd <= w.dz*.6 || (w.v < .05 && w.wait < w.react))) ? 0 : Math.min(base*(dd > 2.5 ? 1.5 : 1.3), Math.max(on ? 0 : base*.3, w.sv*(1 + WALK_TUNE.drift*Math.sin(run.t*w.rate + w.ph)) + (dd - w.dz*.5 - (on ? WALK_TUNE.give*Math.sin(run.t*w.br*WALK_TUNE.giveRate + w.bph) : 0))*WALK_TUNE.gain));      // (under way each one's gap gives and takes a little in their own time, so no two walk in lockstep)
     w.v += Math.max(-w.acc*1.6*DT, Math.min(w.acc*DT, want - w.v));
     if (w.v > .03) moveToward(run, h, tx, ty, w.v, {near: .1, steer: w});
-    else if (w.r() < WALK_TUNE.look){ f.look = .8 + w.r()*1.8; h.facing = w.r() < .5 ? 1 : -1; }   // pause to look around
+    else if ((walker(run, L).v < .1 || !WALK_TUNE.file) && w.r() < WALK_TUNE.look){ f.look = .8 + w.r()*1.8; h.facing = w.r() < .5 ? 1 : -1; }   // pause to look around
     if (w.r() < .0015) f.gap = w.r()*.4;
   }
 }
@@ -3797,7 +3809,7 @@ function walkStep(run, heroes){
    Each walker's own ways (from their own stream, so nothing else's dice move): where they stand while waiting (dz), how
    quickly they set off (react) and get up to pace (acc), the drift of their pace (rate, ph), their heading (hd) and
    current speed (v). The formation: a slot for each by role, set along the leader's trail and kept apart by GAP. */
-export const WALK_TUNE = {settle: .08, gain: 1.3, gap: 1.15, margin: .38, wide: 2.6, room: 1.35, push: .9, turn: 5.5, ease: 3.5, drift: .07, breathe: .22, sway: .16, look: .004, order: .6, pass: 2.5};      // order, pass: taking up the walk, one more than `order` further from the leader than another is not placed ahead of them unless it saves `pass` paces of walking (iq-m5-171)
+export const WALK_TUNE = {settle: .08, gain: 1.3, gap: 1.15, margin: .38, wide: 2.6, room: 1.35, push: .9, turn: 5.5, ease: 3.5, drift: .07, breathe: .22, sway: .16, look: .004, order: .6, pass: 2.5, file: true, onSv: .25, lead: true, leadFar: 8, leadIn: .7, leadOut: 1.1, leadNarrow: 2.3, leadAside: 1.1, leadOn: 1.6, leadWait: 8, lagFree: 2.5, lagCap: 4, give: .25, giveRate: 2.6};      // order, pass: taking up the walk, one more than `order` further from the leader than another is not placed ahead of them unless it saves `pass` paces of walking (iq-m5-171)      /* iq-m5-405: file (the switch for all of it; the canary turns it off), onSv (a slot moving faster than this is a walk under way), lead* (the leader's way: in it within leadIn, out past leadOut, narrow under leadNarrow tiles across, aside where one side has leadAside, walking leadOn ahead, aside at most leadWait s), lagFree, lagCap (the leader's pace: each one's lag counted past their place in the file, past lagFree tiles back and by at most lagCap), give, giveRate (how far each one's gap gives and takes under way, in tiles, and how quickly against their breath) */
 const FAN = {scout: [.55, 1.3], front: [1.3, 1.0], ranged: [2.35, .8], healer: [2.75, .35], other: [2.1, .8]};
 const fanOf = h => isScout(h) ? FAN.scout : isFront(h) ? FAN.front : isHealer(h) ? FAN.healer : isRanged(h) ? FAN.ranged : FAN.other;
 function walker(run, h){ const f = h.fol || (h.fol = {phase: 0, rate: .5, side: 1, spd: 1, look: 0, gap: 0});
@@ -3825,7 +3837,18 @@ function formation(run, L, mates, regroup){
   // the order along the way and the side each walks on: chosen when the walk begins (or someone rejoins it) as the one
   // with the least walking to everyone's place, so nobody has to cross another to reach it (the shortest way for all
   // never crosses); then each drifts slowly back to their role's place in the order, overtaking on their own side only
-  if (regroup || list.some(s => s.w.key == null || s.w.out)){
+  // one or two rejoining a walk under way (back from a search, a word, a step aside; iq-m5-405): only they are fitted in,
+  // where they stand along the way and on the side they stand, and everyone else keeps their place and side (the whole
+  // order taken up afresh each time sent the others crossing to new places, round each other, in a narrow hall)
+  const back = regroup || !T.file ? [] : list.filter(s => s.w.key == null || s.w.out);
+  if (back.length && back.length < list.length){
+    const kept = list.filter(s => !back.includes(s)), at = new Map(list.map(s => [s, trailBack(run, L, s.h)]));
+    for (const s of back){ const me = at.get(s), bel = kept.filter(q => at.get(q).b <= me.b), abv = kept.filter(q => at.get(q).b > me.b);
+      const lo = bel.length ? Math.max(...bel.map(q => q.w.key)) : null, hi = abv.length ? Math.min(...abv.map(q => q.w.key)) : null;
+      s.w.key = lo == null ? hi - .5 : hi == null ? lo + .5 : (lo + hi)/2;
+      s.w.side = s.l >= .5 && Math.abs(me.l) > .15 ? Math.sign(me.l) : (s.w.side || s0); s.w.out = false; kept.push(s); }
+  }
+  else if (regroup || list.some(s => s.w.key == null || s.w.out)){
     const bs = list.map(s => s.b).sort((a, b) => a - b), perms = [], flex = list.filter(s => s.l >= .5), dL = new Map(list.map(s => [s, Math.hypot(s.h.x - L.x, s.h.y - L.y)]));
     const permute = (a, k) => { if (k === a.length){ perms.push(a.slice()); return; } for (let i = k; i < a.length; i++){ [a[k], a[i]] = [a[i], a[k]]; permute(a, k + 1); [a[k], a[i]] = [a[i], a[k]]; } };
     if (list.length > 7){ perms.push(list.slice().sort((a, b) => dL.get(a) - dL.get(b) || a.h.id - b.h.id)); flex.length = Math.min(flex.length, 3); }      /* (parties together, a dozen or more: the order taken as they stand, never every ordering tried, iq-m5-330b) */
@@ -3842,6 +3865,62 @@ function formation(run, L, mates, regroup){
     list.forEach((s, i) => { s.w.key = nk[i]; }); }
   list.sort((p, q) => p.w.key - q.w.key || p.h.id - q.h.id);
   return place(run, L, list.map(s => ({s, b: s.b, side: s.w.side, l: s.l})), false);
+}
+/* the leader turning back down a hall the party fills (iq-m5-405, the user, 12 Dec: "heroes fumble and walk around each
+   other just trying to navigate their way through the halls"): the slots lie along the trail behind him, so everyone
+   between him and where he now goes had to get round him in a passage a body or two wide, and they and he sidestepped
+   each other. Now one standing in his way in a narrow place walks on ahead of him along his way, in file, until there is
+   room to stand aside; there they step to the roomier side, wait till he is by, and fall in behind as before.
+   aheadWay: his way on, from where he stands, up to WALK_TUNE.leadFar tiles: his path's turns, or straight to his goal */
+function aheadWay(run, L){
+  const pts = [[L.x, L.y]], src = L.path && L.path.length ? L.path : run.goal ? [[run.goal.x, run.goal.y]] : null; if (!src) return null;
+  let acc = 0; for (const q of src){ const p = pts[pts.length - 1], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l < 1e-3) continue; pts.push([q[0], q[1]]); acc += l; if (acc > WALK_TUNE.leadFar) break; }
+  return pts.length > 1 ? pts : null;
+}
+/* where a point lies against the way: s along it (negative behind its start), e off it, the nearest point and the way's direction there */
+function alongWay(way, x, y){
+  let acc = 0, best = null;
+  for (let i = 1; i < way.length; i++){ const [ax, ay] = way[i - 1], [bx, by] = way[i], sx = bx - ax, sy = by - ay, l = Math.hypot(sx, sy);
+    let k = ((x - ax)*sx + (y - ay)*sy)/(l*l); if (i > 1 || k > 0) k = Math.max(0, k); k = Math.min(1, k);
+    const qx = ax + sx*k, qy = ay + sy*k, e = Math.hypot(x - qx, y - qy);
+    if (!best || e < best.e - 1e-6) best = {s: acc + l*k, e, x: qx, y: qy, dx: sx/l, dy: sy/l};
+    acc += l; }
+  return best;
+}
+function wayAt(way, s){
+  let acc = 0; for (let i = 1; i < way.length; i++){ const [ax, ay] = way[i - 1], [bx, by] = way[i], l = Math.hypot(bx - ax, by - ay);
+    if (acc + l >= s) return {x: ax + (bx - ax)*(s - acc)/l, y: ay + (by - ay)*(s - acc)/l}; acc += l; }
+  const e = way[way.length - 1]; return {x: e[0], y: e[1]};
+}
+/* one follower against the leader's way: true when they are in it in a narrow place and were moved on or aside here */
+function goAhead(run, L, h, f, w, way){
+  const T = WALK_TUNE, A = f.ahead, pr = alongWay(way, h.x, h.y);
+  if (A && A.aside){ if (!pr || pr.s < -.2 || run.t - A.t > T.leadWait){ f.ahead = null; return false; } }      // aside till he is by
+  else {
+    if (!pr || pr.s < .2 || pr.s > T.leadFar || pr.e > (A ? T.leadOut : T.leadIn)) return false;
+    const nx = -pr.dy, ny = pr.dx, R = sideRoom(run, pr.x, pr.y, nx, ny, 2.4), Lf = sideRoom(run, pr.x, pr.y, -nx, -ny, 2.4);
+    if (!A && R + Lf > T.leadNarrow) return false;      // (in a room the slots' own fanning out takes them aside)
+    if (!A) f.ahead = {t: run.t};
+    const off = Math.max(R, Lf);
+    if (off >= T.leadAside){ const sg = R >= Lf ? 1 : -1, k = Math.min(off - T.margin, 1.15);
+      Object.assign(f.ahead, {aside: true, t: run.t, x: pr.x + nx*sg*k, y: pr.y + ny*sg*k}); }
+    else { const q = wayAt(way, pr.s + T.leadOn); f.ahead.x = q.x; f.ahead.y = q.y; } }
+  const tx = f.ahead.x, ty = f.ahead.y, dd = Math.hypot(tx - h.x, ty - h.y), base = CLASSES[h.cls].speed*WALK*f.spd;
+  const want = dd < .12 ? 0 : Math.min(base*1.5, Math.max(base*1.2, walker(run, L).v*1.25));
+  w.v += Math.max(-w.acc*1.6*DT, Math.min(w.acc*1.4*DT, want - w.v)); w.wait = 0;
+  if (w.v > .03) moveToward(run, h, tx, ty, w.v, {near: .1, steer: w});
+  else if (f.ahead.aside) h.facing = ((L.x - h.x) - (L.y - h.y)) > 0 ? 1 : -1;      // (watching him by)
+  return true;
+}
+/* how far back along the leader's trail a hero stands (b, as the slots measure it) and to which side of it (l, the same
+   way round as a slot's l in place) */
+function trailBack(run, L, h){
+  let acc = 0, px = L.x, py = L.y, best = {b: Math.hypot(h.x - L.x, h.y - L.y), l: 0, e: Math.hypot(h.x - L.x, h.y - L.y)};
+  for (let i = run.trail.length - 1; i >= 0; i--){ const p = run.trail[i], sx = p.x - px, sy = p.y - py, seg = Math.hypot(sx, sy); if (seg < 1e-6) continue;
+    const k = Math.max(0, Math.min(1, ((h.x - px)*sx + (h.y - py)*sy)/(seg*seg))), qx = px + sx*k, qy = py + sy*k, e = Math.hypot(h.x - qx, h.y - qy);
+    if (e < best.e){ const dx = -sx/seg, dy = -sy/seg; best = {b: acc + seg*k, l: (h.x - qx)*-dy + (h.y - qy)*dx, e}; }
+    acc += seg; px = p.x; py = p.y; if (acc > 14) break; }
+  return best;
 }
 /* the slots set along the trail one by one in order, each kept GAP from those before (in a narrow place that makes
    single file or two abreast) and never ahead of the one before; a slow sway and breathing in each (still: without) */
@@ -4159,6 +4238,7 @@ const zoneOf = (run, e) => e.x >= run.d.raid.zoneX ? 1 : 0;
 /* walk toward a point, taking the treasure room's stairs when it is on the other level (hall above, vault level below) */
 function travel(run, e, tx, ty, speed, opts){
   const P = run.d.raid, z = zoneOf(run, e), zt = tx >= P.zoneX ? 1 : 0;
+  if (!e.path && e.pathT > 0 && !(e.farT > run.t) && e.pathGoal && Math.hypot(e.pathGoal[0] - tx, e.pathGoal[1] - ty) <= 1.2 && Math.hypot(tx - e.x, ty - e.y) > 2){ const d = run.d; e.farT = run.t + 2; e.path = findPath(d, e.x, e.y, tx, ty, {gateOpen: run.gateOpen, cap: d.W*d.H}); }      /* (far across the hall's grounds the usual search gives up: once more over all of it, iq-m5-403) */
   if (z === zt) return moveToward(run, e, tx, ty, speed, opts);
   const [sx, sy] = z ? P.landing : P.stairsUp;
   if (Math.hypot(sx + .5 - e.x, sy + .5 - e.y) < .9){
@@ -4189,7 +4269,7 @@ function warSay(run, f, k){ if (run.noTalk || !run.br || !WAR_SAY[k] || run.bubb
    past may take it up again. Only what is carried out through the gate is lost: the fight decides it, never a roll. Both
    ways alike, the raids on our hall (sim/vault.js) and the warband's on another guild's (sim/warband.js). Only for a raid
    whose inputs carry the relics (o.relics), so a raid fought before it replays as it was fought */
-export const RELIC_RAID = {team: 5, max: 2, peel: 6, prise: 4, grab: .8, carry: .92, seek: 7, fetch: 14, claim: 2, door: [0, .55, .7, .85, 1, 1.15], guard: 6, home: .7};
+export const RELIC_RAID = {team: 5, max: 2, peel: 6, prise: 4, grab: .8, carry: .92, seek: 7, fetch: 14, claim: 2, door: [0, .55, .7, .85, 1, 1.15], guard: 6, home: .7, leash: 8};
 const RELIC_ORDER = {rogue: 0, berserker: 1, knight: 2, paladin: 3, ranger: 4, warlock: 5, mage: 6, bard: 7, cleric: 8};
 function relicSetup(run, o, L){
   const R = run.raid, d = run.d, TR = L.rooms.trophy, inT = !!(TR && TR.tier > 0 && TR.state === 'built'), room = inT ? TR : L.rooms.great;
@@ -4230,6 +4310,8 @@ function relicSetup(run, o, L){
 }
 const prizeName = p => p.kind === 'relic' ? 'the relic' : p.kind === 'head' ? 'a trophy off the wall' : 'a sack';
 /* a raider of the trophy hall's party, on the way in: the door, then a podium (or the heads on the wall), then out with it */
+/* where the trophy party is headed: the trophy hall's door while it stands, else what is left to take inside */
+function relicAim(run){ const R = run.raid, D = R.tdoor; if (D && D.hp > 0) return D.front; const r = run.relics[0]; return r ? [r.x, r.y] : R.headAt; }
 function relicGo(run, f, k, sp){
   const R = run.raid, D = R.tdoor;
   if (D && D.hp > 0){
@@ -4321,8 +4403,9 @@ function raiderAct(run, f){
   if (k.heal && !f.hh && f.cd2 <= 0){ const mate = run.foes.filter(q => q !== f && q.alive && q.hp < q.maxHp*.65 && dist(q, f) < 6).sort((a, b) => a.hp/a.maxHp - b.hp/b.maxHp)[0];
     if (mate){ const n = Math.round(roll(run, k.heal)*f.scale); mate.hp = Math.min(mate.maxHp, mate.hp + n); f.cd2 = k.healRate; f.anim.cast = .5; run.events.push({type: 'heal', x: mate.x, y: mate.y, n, id: mate.id}); } }
   // a defender close by and in sight: fight (a raider running for the gate only fights what blocks the way)
-  const sees = h => los(d, f.x, f.y, h.x, h.y), inSight = heroes.filter(h => dist(h, f) < (f.phase === 'out' ? 1.6 : 4.5) && sees(h)), foe = ((k.proj || TAC.use.raid) && f.phase !== 'out' && inSight.length ? foeTarget(run, f, inSight, {los: (a, b) => sees(b)}) : null) || inSight.sort((a, b) => dist(a, f) - dist(b, f))[0];      // (a raider's archer or mage aims at the softest in sight, iq-m5-167; its blades by role too, iq-m5-175)
-  const T0 = f.target && f.target.team === 0 && f.target.alive && !f.target.downed && !f.target.safe && sees(f.target) ? f.target : null;      // (never a warden who has fallen back: a blow cannot reach them, iq-m5-235)
+  const aim = f.goal === 'relic' && f.peel && R.relicMode && f.phase === 'in' ? relicAim(run) : null, onWay = h => !aim || dist(h, f) < 1.6 || Math.hypot(h.x - aim[0], h.y - aim[1]) < RELIC_RAID.leash;      /* (the trophy party fights the door's guards and what blocks its way, never a defender it would chase across the yard) */
+  const sees = h => los(d, f.x, f.y, h.x, h.y), inSight = heroes.filter(h => dist(h, f) < (f.phase === 'out' ? 1.6 : 4.5) && sees(h) && onWay(h)), foe = ((k.proj || TAC.use.raid) && f.phase !== 'out' && inSight.length ? foeTarget(run, f, inSight, {los: (a, b) => sees(b)}) : null) || inSight.sort((a, b) => dist(a, f) - dist(b, f))[0];      // (a raider's archer or mage aims at the softest in sight, iq-m5-167; its blades by role too, iq-m5-175)
+  const T0 = f.target && f.target.team === 0 && f.target.alive && !f.target.downed && !f.target.safe && sees(f.target) && onWay(f.target) ? f.target : null;      // (never a warden who has fallen back: a blow cannot reach them, iq-m5-235)
   const struck = T0 && dist(T0, f) < 7 && f.phase !== 'out' ? T0 : null;
   // an empty-handed raider running for it fights what blocks the way only for a few seconds, then shoves past
   if (f.phase === 'out' && (R.relicMode || !f.carry && !f.prize) && foe) f.blockT = (f.blockT || 0) + DT;      /* (iq-m5-403: one carrying something fights a blocker a little longer, then barges past) */

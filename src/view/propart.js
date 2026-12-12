@@ -284,7 +284,14 @@ export function paintModel(md){ const g = paintModelSteps(md); let r; while (!(r
 /* the same painting a slice at a time (a great city's big things, a tower or the grand fountain, take a tenth of a
    second: view/citymap.js warmStep paints them a few milliseconds a frame behind the arrival's cover); pixel for pixel
    the same as paintModel */
-export function* paintModelSteps(md){
+/* how many models were painted (tools/townframe.cjs, iq-m5-404: a settled town paints none again; what is fixed is kept) */
+export const PAINTED = globalThis.__IQ_PAINTED = {n: 0, trace: null, k: null, keys: new Map()};      /* (k: the painting's cache key, set by its caller just before; keys: how often each was painted, so a tool tells a first painting from one painted again) */      // (trace: a tool's list, each painting's caller)
+/* a painting counted (tools: PAINTED), its key set by its caller just before */
+export function notePaint(){ PAINTED.n++; const pk = PAINTED.k; PAINTED.k = null; if (pk) PAINTED.keys.set(pk, (PAINTED.keys.get(pk) || 0) + 1); if (PAINTED.trace && PAINTED.trace.length < 200) PAINTED.trace.push((pk ? pk + ' | ' : '') + String(new Error().stack || '').split('\n').slice(3, 6).map(l => l.replace(/^.*\/src\//, '').replace(/\)$/, '').trim()).join(' < ')); }
+/* a model painted (the ray-caster): its pixels and everything read off them (modelPix, pure: no canvas, so a worker can
+   paint it too, view/paintworker.js, iq-m5-405), then laid on canvases (modelFinish) */
+export function* paintModelSteps(md){ notePaint(); const P = yield* modelPix(md); return modelFinish(P); }
+export function* modelPix(md){
   const S = md.solids, fw = md.w, fh = md.h, sd = md.seed || 1;
   // the screen box: every solid's corners, projected
   let X0 = 1e9, Y0 = 1e9, X1 = -1e9, Y1 = -1e9, hz = 0;
@@ -336,7 +343,7 @@ export function* paintModelSteps(md){
   if (md.front) for (let i = CW; i < N - 1; i++){ if ((i & 4095) === 4095) yield; const a = id[i]; if (a < 0) continue; const A = S[a];
     if (A.roof){ for (const j of [i + 1, i + CW]){ const b = id[j]; if (b >= 0 && b !== a && S[b].roof && Math.abs(T[j] - T[i]) < .12){ out[i] = pack(112, 118, 132); break; } } continue; }
     for (const j of [i - CW, i - 2*CW]) if (j >= 0 && id[j] >= 0 && S[id[j]].roof && T[j] >= T[i] - .3){ const c = out[i]; out[i] = pack((c & 255)*.72, ((c >> 8) & 255)*.72, ((c >> 16) & 255)*.78); break; } }
-  yield; const cv = document.createElement('canvas'); cv.width = CW; cv.height = CH; const q = cv.getContext('2d'), im = q.createImageData(CW, CH); new Uint32Array(im.data.buffer).set(out); q.putImageData(im, 0, 0);
+  yield;
   // window panes that light at night (a solid marked glass: R10b's ranges), and each pane's box for the street's glow
   yield; const glass = [], wr = new Map(); for (let i = 0; i < N; i++){ if ((i & 32767) === 32767) yield; if (id[i] < 0 || !out[i] || !S[id[i]].glass) continue; glass.push(i); const x = i % CW, y = (i / CW) | 0, r = wr.get(id[i]);
     if (r){ r[0] = Math.min(r[0], x); r[1] = Math.min(r[1], y); r[2] = Math.max(r[2], x); r[3] = Math.max(r[3], y); } else wr.set(id[i], [x, y, x, y]); }
@@ -346,7 +353,7 @@ export function* paintModelSteps(md){
   for (let sx = 0; sx < CW; sx += TW){ if ((sx & 127) === 0) yield; let y0 = CH, y1 = -1; for (let x = sx; x < Math.min(CW, sx + TW); x++) for (let y = 0; y < CH; y++) if (out[y*CW + x]){ if (y < y0) y0 = y; if (y > y1) y1 = y; }
     if (y1 < 0) continue; strips.push({x: sx, y0, y1: y1 + 1, k: stripKey(fw, fh, Math.round((sx + OX)/TW))}); }      /* (view/steady.js stripKey, which the depth check reads too) */
   // its shadow on the ground (drawn under everything that stands)
-  let sh = null;
+  let sh = null;      // (its pixels here, laid on a canvas by modelFinish: {sun, ao} soft or {px} plain, w, h, ox, oy)
   if (!md.noShadow && SHADE.on){
     /* depth everywhere (30 Oct): the sun's shadow from every part, soft at its edges, and the contact shadow (ambient
        occlusion) where the thing meets the ground, darkest under what stands on it or hangs low over it */
@@ -361,7 +368,7 @@ export function* paintModelSteps(md){
       // how low the nearest thing overhead is: right on the ground darkest, fading out by 14 px up
       let o = 0; for (const s2 of low){ if (x < s2.bb[0] - .02 || x > s2.bb[3] + .02 || y < s2.bb[1] - .02 || y > s2.bb[4] + .02) continue; const H = hit(s2, G, UP); if (H && H[1] > 0){ const z = Math.max(0, H[0] + .5); o = Math.max(o, 1 - z/14); if (o >= 1) break; } }
       if (o > 0){ AO[i] = o; any = true; } } }
-    if (any){ blurA(SUNF, sw, shh, 1, 2); blurA(AO, sw, shh, 2, 2); const c2 = shadeCanvas(SUNF, AO, sw, shh, .4, .62); if (c2) sh = {cv: c2, ox: SX0, oy: SY0}; } }
+    if (any){ blurA(SUNF, sw, shh, 1, 2); blurA(AO, sw, shh, 2, 2); sh = {sun: SUNF, ao: AO, w: sw, h: shh, ox: SX0, oy: SY0}; } }
   else if (!md.noShadow){ const reach = hz/24 + .2, gx0 = -.1, gy0 = -.1, gx1 = fw + reach + .3, gy1 = fh + reach*.3 + .3;
     const corners = [[gx0, gy0], [gx1, gy0], [gx0, gy1], [gx1, gy1]].map(([x, y]) => proj(x, y, 0));
     const SX0 = Math.floor(Math.min(...corners.map(c => c[0]))), SX1 = Math.ceil(Math.max(...corners.map(c => c[0]))), SY0 = Math.floor(Math.min(...corners.map(c => c[1]))), SY1 = Math.ceil(Math.max(...corners.map(c => c[1])));
@@ -369,11 +376,17 @@ export function* paintModelSteps(md){
     for (let py = 0; py < shh; py++) for (let px = 0; px < sw; px++){ const sx = px + .5 + SX0, sy = py + .5 + SY0, s = sy/8, x = (s + sx/16)/2, y = (s - sx/16)/2;
       if (x < gx0 || y < gy0 || x > gx1 || y > gy1) continue;
       const G = [x*K, y*K, .5]; for (const s2 of S){ if (s2.noShadow || s2.bb[5] <= 1 || !rayBox(s2.mb, G, LS)) continue; const H = hit(s2, G, LS); if (H && H[1] > 0 && H[0] < 1e8 && s2.bb[5] > 1){ sb[py*sw + px] = SC; any = true; break; } } }
-    if (any){ const c2 = document.createElement('canvas'); c2.width = sw; c2.height = shh; const q2 = c2.getContext('2d'), im2 = q2.createImageData(sw, shh); new Uint32Array(im2.data.buffer).set(sb); q2.putImageData(im2, 0, 0); sh = {cv: c2, ox: SX0, oy: SY0}; } }
+    if (any) sh = {px: sb, w: sw, h: shh, ox: SX0, oy: SY0}; }
   const P2 = (x, y, z) => { const [u, v] = proj(x, y, z); return [Math.round(u - OX), Math.round(v - OY)]; };
-  return {cv, ox: OX, oy: OY, cw: CW, ch: CH, strips, sh, glass, winRects, chim: (md.chim || []).map(([x, y, z, k]) => [...P2(x, y, z), k]), furnAt: (md.furn || []).map(([x, y, z]) => [...P2(x, y, z), x, y]), jets: (md.jets || []).map(([x, y, z, k, r]) => [...P2(x, y, z), k, r || 0]),
+  return {out, ox: OX, oy: OY, cw: CW, ch: CH, strips, sh, glass, winRects, chim: (md.chim || []).map(([x, y, z, k]) => [...P2(x, y, z), k]), furnAt: (md.furn || []).map(([x, y, z]) => [...P2(x, y, z), x, y]), jets: (md.jets || []).map(([x, y, z, k, r]) => [...P2(x, y, z), k, r || 0]),
     ridges: (md.perch || []).map(([x0, y0, z0, x1, y1, z1]) => [...P2(x0, y0, z0), ...P2(x1, y1, z1)]), px: CW*CH, w: fw, h: fh, hz, obj: true};
 }
+/* a model's pixels (modelPix) laid on its canvas, its shadow on its own: the painting as it was always returned */
+export function modelFinish(P){ const cv = document.createElement('canvas'); cv.width = P.cw; cv.height = P.ch; const q = cv.getContext('2d'), im = q.createImageData(P.cw, P.ch); new Uint32Array(im.data.buffer).set(P.out); q.putImageData(im, 0, 0);
+  let sh = null; const S = P.sh;
+  if (S && S.px){ const c2 = document.createElement('canvas'); c2.width = S.w; c2.height = S.h; const q2 = c2.getContext('2d'), im2 = q2.createImageData(S.w, S.h); new Uint32Array(im2.data.buffer).set(S.px); q2.putImageData(im2, 0, 0); sh = {cv: c2, ox: S.ox, oy: S.oy}; }
+  else if (S){ const c2 = shadeCanvas(S.sun, S.ao, S.w, S.h, .4, .62); if (c2) sh = {cv: c2, ox: S.ox, oy: S.oy}; }
+  const B = Object.assign({}, P, {cv, sh}); delete B.out; return B; }
 
 /* ------------------------------------------------------------------ the models */
 const swapXY = s => {         // the same thing turned a quarter (x and y swapped), for things that lie along a street either way
@@ -1862,6 +1875,29 @@ export const MODELS = {
     awning(0, .05, 3, 1.95, 47, 37, m1, m2, s);
     for (const x of [.06, 2.94]) s.push(rod([x, .07, 46], [x, .07, 56], .5, 'oak', {noLine: true}), obox([x + .12, .07, 54], [1, 0, 0], [0, 1, 0], [0, 0, 1], .12*K, .3, 2, m1));
     return {w: 3, h: 2, solids: s}; },
+  /* a tourney's grandstand (iq-m5-404; the user, 12 Dec: "in-town events should be worth watching"): four tiers of benches
+     stepping up from a railed front, a plank back wall, cloth screens at the ends in the house's colours, a canopied box
+     for the gentry in the middle of the top tiers, pennants at the back corners, the house's shields hung on the front
+     rail, and townsfolk sat along the benches (a seat in three or so left empty, by its place, the same every time). Its
+     front is +y; the lists' far stand is the same turned about (faced(v, 2)) */
+  grandstand: (v) => { const s = [], [m1, m2] = [['red', 'cream'], ['blue', 'cream'], ['green', 'gold'], ['purple', 'gold']][v % 4], W = 5;
+    const CLOTH = ['cred', 'cgreen', 'cblue', 'navy', 'teal', 'olive', 'russet', 'crimson', 'saffron', 'cpurple', 'cochre', 'ccream'];
+    const T = [[1.75, 2.35, 7], [1.15, 1.75, 13], [.55, 1.15, 19], [.05, .55, 25]];      // (a tier's front and back, and its seat's height)
+    for (const [y0, y1, z] of T){ s.push(box(.06, y0, 0, W - .06, y1, z - 2.4, 'oak'), box(0, y0 + .04, z - 2.4, W, y1, z, 'wood'), box(.02, y0, z - 2.4, W - .02, y0 + .05, z - .6, 'oak', {noLine: true})); }
+    s.push(box(0, 0, 0, W, .07, 38, 'oak'), box(0, 0, 38, W, .09, 40, 'wood'));      // the back wall and its capping
+    for (const x of [0, W - .07]) s.push(box(x, .07, 0, x + .07, 2.35, 7, 'oak'), box(x, .07, 7, x + .07, 1.75, 13, 'oak'), box(x, .07, 13, x + .07, 1.15, 19, 'oak'), box(x, .07, 19, x + .07, .55, 25, 'oak'),
+      box(x - .005, .1, 25, x + .075, .5, 34, m1, {noLine: true}), box(x - .005, .5, 19, x + .075, 1.1, 28, m2, {noLine: true}), box(x - .005, 1.1, 13, x + .075, 1.7, 22, m1, {noLine: true}));      // the ends: stepped boards, cloth screens above them
+    for (const x of [.1, 1.3, 2.5, 3.7, 4.9]) s.push(box(x - .05, 2.78, 0, x + .05, 2.88, 12, 'oak'));      // the front rail on its posts
+    s.push(box(0, 2.79, 10, W, 2.87, 12, 'wood'), box(0, 2.8, 4, W, 2.86, 5, 'oak', {noLine: true}));
+    for (const x of [.7, 1.9, 3.1, 4.3]){ const a = (x*10 | 0) % 2 ? m1 : m2; s.push(box(x - .17, 2.88, 3, x + .17, 2.92, 10.5, a), box(x - .05, 2.92, 3.4, x + .05, 2.93, 10.1, a === m1 ? m2 : m1, {noLine: true}), box(x - .17, 2.88, 10.5, x + .17, 2.92, 11, 'gold', {noLine: true})); }
+    for (const x of [1.75, 3.25]) s.push(box(x - .05, .08, 25, x + .05, .16, 54, 'oak'), box(x - .05, 1.12, 19, x + .05, 1.2, 46, 'oak'));      // the gentry's box: four posts, a striped canopy
+    awning(1.7, .08, 3.3, 1.22, 55, 46, m1, m2, s);
+    for (const x of [.05, W - .05]) s.push(rod([x, .04, 40], [x, .04, 60], .5, 'oak', {noLine: true}), obox([x + (x < 1 ? .14 : -.14), .04, 57], [1, 0, 0], [0, 1, 0], [0, 0, 1], .14*K, .3, 2.4, m1));
+    let n = 0; T.forEach(([y0, y1, z], t) => { const yc = (y0 + y1)/2 + .06; for (let k = 0; k < 8; k++){ const x = .42 + k*.59 + (t % 2)*.12; if (x > W - .3 || (t === 3 || t === 2) && x > 1.6 && x < 3.4 && k % 3 === 1) continue;
+        const h = hashSeed('gs', v & 3, t, k); if (h % 7 < 2) continue; const c = CLOTH[(h >>> 3) % CLOTH.length]; n++;      // (a seat or so in three left empty)
+        s.push(ell(x, yc + .06, z + 1.6, .13, .09, 1.6, c, {noLine: true}), ell(x, yc, z + 6.2, .12, .08, 4.6, c), ell(x, yc - .01, z + 12.6, .075, .075, 2.9, 'skin'));      // lap, body, head
+        if (h % 5 === 0) s.push(ell(x, yc - .02, z + 14.6, .085, .085, 1.4, ['straw', 'black', 'cred', 'navy'][(h >>> 7) % 4], {noLine: true})); } });      // (a hat here and there)
+    return {w: W, h: 3, solids: s}; },
   heraldboard: (v, sd) => { const s = [box(.08, .44, 0, .2, .56, 50, 'oak'), box(1.8, .44, 0, 1.92, .56, 50, 'oak'), box(.12, .5, 12, 1.88, .58, 48, 'oak'), box(.14, .58, 13, 1.86, .6, 47, 'blue', {noLine: true}), gable(-.02, .3, 2.02, .8, 49, 58, 'x', 'slate')];
     for (let k = 0; k < 16; k++){ const col = k >> 3, row = k & 7, x0 = col ? 1.05 : .22, z = 43 - row*3.6; s.push(box(x0, .6, z - 2.6, x0 + .72, .61, z, k < 3 ? 'gold' : 'cream', {noLine: true})); }
     s.push(box(.9, .56, 58, 1.1, .6, 62, 'gold'), cone(1, .58, .12, .02, 62, 66, 'gold'));
@@ -4302,7 +4338,7 @@ export function* artSteps(type, v, cond, season, pose){ v = v | 0; const season0
   const nb = noBloom(type, v, season), cap = snowCapped(type, season, c);
   const k = artKey(type, v) + (c ? ':' + c : '') + (se ? '~' + se : '') + (cin ? '#c' : '') + (off ? '!u' : '') + (pose ? '%' + pose : '') + (nb ? '^g' : '') + (cap ? '*s' : ''); let A = ART.get(k);      /* (an animal's pose at its ease, iq-m5-324) */      // one painting per look and turn, however the variant says it
   if (!A){ const lk = lookOf(v), md = MODELS[type](type === 'fir' && se === 'winter' ? lk | 1 : lk, hashSeed('prop', type, lk), c, pose); md.seed = hashSeed(type, lk); if (c) md.solids = aged(md.solids, c, md.seed, md.w, md.h); if (nb) md.solids = unbloomed(md.solids); if (se) md.solids = seasonal(md.solids, se, md.seed); if (cin) md.solids = cindered(md.solids, CLOTHED.has(type)); if (off) md.solids = unlit(md.solids, type); if (cap) md.snowcap = true;
-    turnModel(md, rotOf(type, v)); A = yield* paintModelSteps(md); const B = ART.get(k); if (B) return B;      // (painted meanwhile by a frame that could not wait)
+    turnModel(md, rotOf(type, v)); PAINTED.k = 'art ' + k; A = yield* paintModelSteps(md); const B = ART.get(k); if (B) return B;      // (painted meanwhile by a frame that could not wait)
     A.type = type; A.gate = !!md.gate; A.cond = c; A.season = se; A.rot = rotOf(type, v); A.v = v; A.look = season0; A.pose = pose; ART.set(k, A); }
   return A; }
 /* a model turned rot quarters about its footprint (30 Oct, the user: "there should be more than 1 direction it faces"):
@@ -4356,12 +4392,16 @@ export function modelFoot(type, v){ const md = buildModel(type, v | 0, 1); retur
 /* a cart on the move: the four ways it can face, two strides each. dir: 0 +x, 1 +y, 2 -x, 3 -y. Returns {cv, ax, ay}
    with (ax, ay) the point of the canvas on the ground under the cart's middle */
 const GO = new PixelLru('carts 3D', 2.5e6, A => A.cv.width*A.cv.height);      // (room for every cart's eight pictures in a big town: at 0.6 million pixels they were painted again every frame, the user's point 27)
-export function cartArt(v, dir, frame){ const k = v + ':' + dir + ':' + frame; let A = GO.get(k); if (A) return A;
+export function cartArt(v, dir, frame){ const g = cartSteps(v, dir, frame); let r; while (!(r = g.next()).done); return r.value; }
+/* the same, a slice at a time (iq-m5-404: a great city's carts were painted ahead one whole picture a frame, about 35ms
+   each on a slow phone, a hitch every frame for the first half minute in Highmoor; view/citymap.js now paints them a
+   few milliseconds a frame); pixel for pixel cartArt's */
+export function* cartSteps(v, dir, frame){ const k = v + ':' + dir + ':' + frame; let A = GO.get(k); if (A) return A;
   const md = MODELS.cartgo((v << 1 | frame) & 255, 7), mid = 1.6;
   // turn the model: +x as built; +y swaps; the reverse ways mirror about the middle
   let S = md.solids; if (dir === 1 || dir === 3) S = S.map(swapXY);
   if (dir === 2 || dir === 3){ const ax = dir === 2 ? 0 : 1; S = S.map(s => mirror(s, ax, mid*2)); }
-  const P = paintModel({w: dir % 2 ? 1 : 4, h: dir % 2 ? 4 : 1, solids: S, seed: 9, noShadow: false});
+  PAINTED.k = 'cart ' + k; const P = yield* paintModelSteps({w: dir % 2 ? 1 : 4, h: dir % 2 ? 4 : 1, solids: S, seed: 9, noShadow: false}); { const B = GO.get(k); if (B) return B; }      // (painted meanwhile by a frame that could not wait)
   const cx = dir % 2 ? .5 : mid, cy = dir % 2 ? mid : .5; A = {cv: P.cv, ax: (cx - cy)*TW - P.ox, ay: (cx + cy)*TH - P.oy, sh: P.sh, shx: P.sh ? (cx - cy)*TW - P.sh.ox : 0, shy: P.sh ? (cx + cy)*TH - P.sh.oy : 0};
   GO.set(k, A); return A; }
 /* a coach on the move (iq-m5-196): the four ways it can face, two strides each, as cartArt */

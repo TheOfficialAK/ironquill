@@ -102,7 +102,7 @@ function captainPicker(h, g, x, y, w, ht, q, m, key){ const G = h.guild, save = 
   for (const [n, why] of rows){ const hh = n ? G.heroes[n] || {} : null, on = n ? q.capt === n : !q.capt, line = n ? (why || `${hh.cls} ${hh.lv || 1}${q.leader === n ? ', leading now' : ''}`) : 'He picks the best lead among those with the knack, each time the squad is at home.', DL = wrap(line, w - 34), bh = 14 + DL.length*10 + 4;
     B.push({h: bh + 4, draw: by => { g.fillStyle = on ? '#2e4a2a' : '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, bh);
       T(g, n ? n.toUpperCase() : 'LEAVE IT TO THE STEWARD', x + 14, by + 1, why ? FAINT : on ? GOLD : CREAM); DL.forEach((l, j) => T(g, l, x + 14, by + 13 + j*10, why ? FAINT : on ? CREAM : DIM));
-      h.hits.push({x: x + 8, y: by - 2, w: w - 16, h: bh, fn: () => { if (why){ h.note = {text: `${n}: ${why}`, t: 0}; return; } const r = setCaptain(G, q.id, n); if (r){ h.note = {text: r, t: 0}; return; } save(); h.note = {text: n ? `${n} captains ${q.name}.` : `The Steward will pick ${q.name}'s captain.`, t: 0}; m.cap = null; }, tip: 'captain'}); }}); }
+      h.hits.push({x: x + 8, y: by - 2, w: w - 16, h: bh, fn: () => { if (why){ h.note = {text: `${n}: ${why}`, t: 0}; return; } const r = setCaptain(G, q.id, n); if (r){ h.note = {text: r, t: 0}; return; } fixSquads(G); save(); h.note = {text: n ? `${n} captains ${q.name}.` : `The Steward will pick ${q.name}'s captain.`, t: 0}; m.cap = null; }, tip: 'captain'}); }}); }
   h.pagedBlocks(g, key + '_cap', B, x, y + 14, w, y + ht - 8); }
 /* MOVE TO SQUAD for one member (m.mv), on the squad's card: the squads, no squad, or the Steward's to place */
 function movePicker(h, g, x, y, w, ht, n, m){ const G = h.guild, hh = G.heroes[n], S = fixSquads(G), now = squadOf(G, n), pin = sqPinOf(hh), SZ = squadSize(G), save = () => { h.onGuild && h.onGuild(); }, B = [];
@@ -177,6 +177,7 @@ export function squadSheet(h, g, x, y, w, ht){
     B.push({h: bh + 2, draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + Math.round((bh - L.length*10)/2) + 1 + i*10, col)); h.tipHit(x + 8, by, w - 24 - bw, bh, tip);
       if (btn){ chip(h, g, x + w - 10 - bw, by + Math.round(bh/2) - 7, btn, fn); if (go) h.hits[h.hits.length - 1].go = go; h.withTip(btip); h.tallLast(); } }}); };
   line(leadLine(G, q), canCaptain(G.heroes[q.leader]) ? GOLD : DIM, canCaptain(G.heroes[q.leader]) ? 'captain' : 'squads', 'CAPTAIN', () => { m.cap = q.id; }, 'captain');
+  line(q.ownName ? 'Its name is yours: it stays whoever captains it.' : 'Named for its captain: the name follows whoever leads it.', FAINT, 'squadCard', 'RENAME', () => { h.onSquadRename && h.onSquadRename(q.id); }, 'squadCard');      /* (iq-m5-404) */
   line(orderLine(q), q.raidCall ? RED : orderByYou(q) ? GOLD : CREAM, q.raidCall ? 'raidCall' : 'order:' + k, 'CHANGE ORDER', () => { m.pop = q.id; }, 'orders');
   line(purseLine(G, q), q.resting && !q.trip ? AMBER : FAINT, 'squadPurse');
   { const QQ = q.quests || {done: 0, gold: 0}; line(`${q.record.won} cleared  ·  ${q.record.lost} fell back  ·  ${QQ.done} quest${QQ.done === 1 ? '' : 's'} of their own  ·  ${money(q.record.gold + QQ.gold)} gold`, FAINT, 'squadQuests'); }
