@@ -23,9 +23,9 @@ const corpus = label => { const dir = path.join(ROOT, 'tools/savecorpus'), b = f
   keys['ironquill.guild'] = rebase(keys['ironquill.guild']); delete keys['ironquill.m1.run']; delete keys['ironquill.start'];
   return keys; };
 const HOOK = () => { const D = globalThis.__DF = {calls: 0, cv: 0, prof: null, every: 4, k: 0, part: null, parts: {}};
-  const who = n => String(new Error().stack).split('\n').slice(2, 12).filter(l => !/framemeter\.js|stillframe\.js/.test(l)).slice(0, n).map(l => { const m = l.match(/at (?:(\S+) )?\(?.*\/src\/([^:]+):(\d+)/); return m ? `${m[2]}:${m[1] || '?'}` : null; }).filter(Boolean);
+  const who = (n, ln) => String(new Error().stack).split('\n').slice(2, 12).filter(l => !/framemeter\.js|stillframe\.js/.test(l)).slice(0, n).map(l => { const m = l.match(/at (?:(\S+) )?\(?.*\/src\/([^:]+):(\d+)/); return m ? `${m[2]}:${m[1] || '?'}${ln ? ':' + m[3] : ''}` : null; }).filter(Boolean);
   D.who = who;
-  const ce = Document.prototype.createElement; Document.prototype.createElement = function(t, o){ if (String(t).toLowerCase() === 'canvas'){ D.cv++; if (D.prof){ const k = who(2).join(' < ') || '?'; D.prof.cv[k] = (D.prof.cv[k] || 0) + 1; } } return ce.call(this, t, o); };
+  const ce = Document.prototype.createElement; Document.prototype.createElement = function(t, o){ if (String(t).toLowerCase() === 'canvas'){ D.cv++; if (D.prof){ const k = who(3, true).join(' < ') || '?'; D.prof.cv[k] = (D.prof.cv[k] || 0) + 1; } } return ce.call(this, t, o); };
   const P = CanvasRenderingContext2D.prototype;
   for (const k of ['drawImage', 'fillRect', 'fill', 'stroke', 'fillText', 'putImageData', 'clearRect', 'strokeRect']){ const f = P[k]; if (typeof f !== 'function') continue;
     P[k] = function(...a){ D.calls++; if (D.part) D.parts[D.part] = (D.parts[D.part] || 0) + 1;

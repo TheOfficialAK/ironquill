@@ -3646,14 +3646,24 @@ export class Hud {
   }
   minimap(g, run, ox, oy, bw, bh){
     const d = run.d, s = 1.7; bw = bw || 92; bh = bh || 58;
-    let minS = 1e9, maxS = -1e9, minD = 1e9, maxD = -1e9;
-    for (let r = 0; r < d.H; r++) for (let c = 0; c < d.W; c++) if (run.explored[r*d.W + c] && d.tiles[r*d.W + c]){ minS = Math.min(minS, c - r); maxS = Math.max(maxS, c - r); minD = Math.min(minD, c + r); maxD = Math.max(maxD, c + r); }
+    let minS = 1e9, maxS = -1e9, minD = 1e9, maxD = -1e9, sig = 0;
+    for (let r = 0; r < d.H; r++) for (let c = 0; c < d.W; c++){ const i = r*d.W + c; if (run.explored[i] && d.tiles[i]){ minS = Math.min(minS, c - r); maxS = Math.max(maxS, c - r); minD = Math.min(minD, c + r); maxD = Math.max(maxD, c + r); sig = (sig*31 + i*(run.visible[i] ? 7 : 3) + d.tiles[i]) | 0; } }
     if (minS > maxS) return;
     const k = Math.min(bw / ((maxS - minS + 2)*s), bh / ((maxD - minD + 2)*s/2), bw > 100 ? 3 : 1.6);
     const cxs = (minS + maxS)/2, cds = (minD + maxD)/2;
     const P = (c, r) => [Math.round(ox + (c - r - cxs)*s*k), Math.round(oy + bh/2 + 1 + (c + r - cds)*s*k/2)];
-    for (let r = 0; r < d.H; r++) for (let c = 0; c < d.W; c++){ const i = r*d.W + c, t = d.tiles[i]; if (!t || !run.explored[i]) continue;
-      const [x, y] = P(c, r); g.fillStyle = t === TILE.WATER ? '#4a7ab0' : t === TILE.STAIRS ? '#f2c55e' : t === TILE.GATE ? '#7a8290' : t === TILE.SEAL ? '#b08a5a' : run.visible[i] ? '#b8b0cc' : '#7a7394'; g.fillRect(x, y, Math.max(2, Math.round(k*1.2)), Math.max(1, Math.round(k*.6))); }
+    /* the explored ground kept as one small picture, painted again only when what is explored or in sight changes (iq-m5-404,
+       tools/dunframe.cjs: a cell a call every frame was the dungeon interface's largest cost once the chronicle's lines were
+       kept whole); the same pixels at a whole-pixel place, drawn cell by cell as before anywhere else */
+    const MM = this._mini || (this._mini = new Map()), mk = bw + 'x' + bh, x0 = ox - Math.ceil(bw/2) - 8, y0 = oy - 8;
+    let C = ox === Math.round(ox) && oy === Math.round(oy) && typeof document !== 'undefined' ? MM.get(mk) : null;
+    if (C === undefined){ if (MM.size > 3) MM.delete(MM.keys().next().value); C = {c: document.createElement('canvas'), sig: null}; C.c.width = Math.ceil(bw) + 16; C.c.height = Math.ceil(bh) + 16; MM.set(mk, C); }
+    const key = sig + '|' + d.W + '|' + d.H + '|' + run.floor + '|' + (ox - x0) + '|' + (oy - y0);
+    const q = C ? C.c.getContext('2d') : g, qx = C ? -x0 : 0, qy = C ? -y0 : 0;
+    if (!C || C.sig !== key || C.d !== d){ if (C){ q.clearRect(0, 0, C.c.width, C.c.height); C.sig = key; C.d = d; }
+      for (let r = 0; r < d.H; r++) for (let c = 0; c < d.W; c++){ const i = r*d.W + c, t = d.tiles[i]; if (!t || !run.explored[i]) continue;
+        const [x, y] = P(c, r); q.fillStyle = t === TILE.WATER ? '#4a7ab0' : t === TILE.STAIRS ? '#f2c55e' : t === TILE.GATE ? '#7a8290' : t === TILE.SEAL ? '#b08a5a' : run.visible[i] ? '#b8b0cc' : '#7a7394'; q.fillRect(x + qx, y + qy, Math.max(2, Math.round(k*1.2)), Math.max(1, Math.round(k*.6))); } }
+    if (C) g.drawImage(C.c, x0, y0);
     const dot = (x0, y0, col) => { const [x, y] = P(x0, y0); g.fillStyle = '#121018'; g.fillRect(x - 2, y - 1, 4, 3); g.fillStyle = col; g.fillRect(x - 1, y, 2, 1); };
     const seen = (x, y) => run.explored[Math.floor(y)*d.W + Math.floor(x)];   /* only the explored ground and the Company (iq-m5-362) */
     for (const h of run.heroes) if (!h.downed && !h.ally && seen(h.x, h.y)) dot(h.x, h.y, GOLD);

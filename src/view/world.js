@@ -223,6 +223,19 @@ function decoCells(d){ let S = DECO_AT.get(d); if (!S){ S = new Set((d.deco || [
    Grade IV fight drew ~36 calls a capstone, the most of any one thing in the dungeon's world); the same pixels at a whole
    pixel, drawn as before at any other place */
 let CAPSTONE = null;
+/* where the floor meets a back wall, its contact shade (view/world.js paintFloor): drawn once per kind into two small pictures,
+   the back-right edge's and the back-left edge's, each 16 by 17 */
+const CSHADE = {};
+function contactBands(on){ return on ? [[0, .34], [3, .16], [6, .07]] : [[0, .35]]; }
+function contactShade(on){ const k = on ? 1 : 0; if (CSHADE[k]) return CSHADE[k];
+  const mk = left => { const c = document.createElement('canvas'); c.width = 16; c.height = 17; const q = c.getContext('2d');
+    for (const [band, a] of contactBands(on)){ q.fillStyle = `rgba(10,8,12,${a})`; for (let i = 0; i < 16; i++) q.fillRect(left ? 15 - i : i, (i >> 1) + band, 1, 3); } return c; };
+  return CSHADE[k] = [mk(false), mk(true)]; }
+function contactShadeAt(g, list, on, isFloor, pitAt){
+  for (const [band, a] of contactBands(on)){ g.fillStyle = `rgba(10,8,12,${a})`;
+    for (const [c, r, x, y] of list){ if (!isFloor(c, r)) continue;
+      if (!isFloor(c, r - 1) && !pitAt(c, r - 1)) for (let i = 0; i < 16; i++) g.fillRect(x + i, y + (i >> 1) + band, 1, 3);
+      if (!isFloor(c - 1, r) && !pitAt(c - 1, r)) for (let i = 0; i < 16; i++) g.fillRect(x - i - 1, y + (i >> 1) + band, 1, 3); } } }
 function capstone(g, x, T){ if (x !== Math.round(x) || T !== Math.round(T) || typeof document === 'undefined') return false;
   if (!CAPSTONE){ const c = document.createElement('canvas'); c.width = 34; c.height = 20; capstoneAt(c.getContext('2d'), 17, 1); CAPSTONE = c; }
   g.drawImage(CAPSTONE, x - 17, T - 1); return true; }
@@ -903,10 +916,13 @@ export class WorldView {
       }
       if (under) under(g);      // the carpets laid on the floor, under the back walls' contact shade and the rest (view/carpet.js, iq-m5-320)
       // where the floor meets a back wall: the contact shade, deeper and fading out a few pixels (depth everywhere, 30 Oct)
-      for (const [band, a] of SHADE.on ? [[0, .34], [3, .16], [6, .07]] : [[0, .35]]){ g.fillStyle = `rgba(10,8,12,${a})`;
-        for (const [c, r, x, y] of list){ if (!isFloor(c, r)) continue;
-          if (!isFloor(c, r - 1) && !pitAt(c, r - 1)) for (let i = 0; i < 16; i++) g.fillRect(x + i, y + (i >> 1) + band, 1, 3);
-          if (!isFloor(c - 1, r) && !pitAt(c - 1, r)) for (let i = 0; i < 16; i++) g.fillRect(x - i - 1, y + (i >> 1) + band, 1, 3); } }
+      // (each edge's three bands stamped from one small picture, iq-m5-404: a chunk baked again as the party explores drew 96
+      // calls an edge, the most of a walk's world in tools/dunframe.cjs; one colour, so the bands' order changes nothing)
+      const CS = typeof document !== 'undefined' ? contactShade(SHADE.on) : null;
+      if (CS) for (const [c, r, x, y] of list){ if (!isFloor(c, r)) continue;
+        if (!isFloor(c, r - 1) && !pitAt(c, r - 1)) g.drawImage(CS[0], x, y);
+        if (!isFloor(c - 1, r) && !pitAt(c - 1, r)) g.drawImage(CS[1], x - 16, y); }
+      else contactShadeAt(g, list, SHADE.on, isFloor, pitAt);
       for (const dc of decals){ const [x, y] = Sx(dc.c, dc.r); if (dc.type.charCodeAt(1) === 95 && dc.type[0] === 'g'){ const cv = groundArt(dc.type, dc.v); if (cv) g.drawImage(cv, x - 16, y); } else if (dc.type === 'd_ash') ashPatch(g, x, y, dc.c*7 + dc.r*13); else if (!softPatch(g, dc.type, x, y, dc.c*7 + dc.r*13)) spr(g, dc.type, x, y); } };      // (snow, earth, blood, puddles and mud as organic patches, never their cell's diamond: view/softpatch.js, the art pass of 11 Dec)      // (d_ash: a soft soot patch, not the old black splat that read as a spider, iq-m5-116)      // g_*: ground painted by view/propart.js
     // the floor is baked once into chunks and stamped each frame (a big city redraws only what moved): in the hall, the
     // towns and the cities with their low things on the ground; in dungeons and scenes too now the ground is painted
