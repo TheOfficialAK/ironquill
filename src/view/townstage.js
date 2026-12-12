@@ -499,8 +499,13 @@ const placeProp = (S, A, type, v, x, y, w, h, R) => { for (let r = 0; r <= (R ||
    place when the player sends one in (JOIN): the bouts then go as sim/townjoin.js settled them, a bout won at a time,
    the herald crying the tally, the winner saluted */
 function lists(S, A, x, y, hs){
-  placeProp(S, A, 'stand', 0, x - 1, y + 2.6, 3, 2, 3); placeProp(S, A, 'stand', 1, x - 1, y - 4.2, 3, 2, 3);
-  placeProp(S, A, 'tent', 0, x - 5, y - 1, 2, 2, 3); placeProp(S, A, 'tent', 1, x + 3.5, y - 1, 2, 2, 3); placeProp(S, A, 'heraldboard', 0, x + 2, y + 1.5, 2, 1, 2);
+  // the grandstands (iq-m5-404): tiers of benches with the town sat along them, one north of the lists facing them and one
+  // west, each turned to show its front to the eye (a stand to the south or east would show only its back wall); where
+  // the square has no room for one, the old small stand in its place
+  const lk = [...String(A.q.house || '')].reduce((a, c) => a + c.charCodeAt(0), 0) & 3;
+  if (!placeProp(S, A, 'grandstand', lk, x - 2.5, y - 5.8, 5, 3, 3)) placeProp(S, A, 'stand', 1, x - 1, y - 4.2, 3, 2, 3);
+  if (!placeProp(S, A, 'grandstand', faced(lk + 1, 1), x - 6, y - 2.5, 3, 5, 3)) placeProp(S, A, 'stand', 0, x - 1, y + 2.6, 3, 2, 3);
+  placeProp(S, A, 'tent', 0, x + 3.5, y - 2.5, 2, 2, 3); placeProp(S, A, 'tent', 1, x + 3.5, y + 3, 2, 2, 3); placeProp(S, A, 'heraldboard', 0, x + 2, y + 1.5, 2, 1, 2);
   A.tally = [0, 0]; const t0 = A.tick;
   A.tick = dt => { if (!A.plan) return t0(dt); if (A.done || !S.there(A.k1, 1) || !S.there(A.k2, 1)) return; A.bt = (A.bt == null ? 2 : A.bt) - dt; if (A.bt > 0) return;
     if (A.down){ A.down.downed = false; A.down = null; A.bt = 1.6; if (A.plan.length) S.say(A.hd, `${hs.name} ${A.tally[0]}, the challenger ${A.tally[1]}!`);

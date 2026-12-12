@@ -284,7 +284,9 @@ export function paintModel(md){ const g = paintModelSteps(md); let r; while (!(r
 /* the same painting a slice at a time (a great city's big things, a tower or the grand fountain, take a tenth of a
    second: view/citymap.js warmStep paints them a few milliseconds a frame behind the arrival's cover); pixel for pixel
    the same as paintModel */
-export function* paintModelSteps(md){
+/* how many models were painted (tools/townframe.cjs, iq-m5-404: a settled town paints none again; what is fixed is kept) */
+export const PAINTED = globalThis.__IQ_PAINTED = {n: 0, trace: null, k: null, keys: new Map()};      /* (k: the painting's cache key, set by its caller just before; keys: how often each was painted, so a tool tells a first painting from one painted again) */      // (trace: a tool's list, each painting's caller)
+export function* paintModelSteps(md){ PAINTED.n++; const pk = PAINTED.k; PAINTED.k = null; if (pk) PAINTED.keys.set(pk, (PAINTED.keys.get(pk) || 0) + 1); if (PAINTED.trace && PAINTED.trace.length < 200) PAINTED.trace.push((pk ? pk + ' | ' : '') + String(new Error().stack || '').split('\n').slice(2, 5).map(l => l.replace(/^.*\/src\//, '').replace(/\)$/, '').trim()).join(' < '));
   const S = md.solids, fw = md.w, fh = md.h, sd = md.seed || 1;
   // the screen box: every solid's corners, projected
   let X0 = 1e9, Y0 = 1e9, X1 = -1e9, Y1 = -1e9, hz = 0;
@@ -1862,6 +1864,29 @@ export const MODELS = {
     awning(0, .05, 3, 1.95, 47, 37, m1, m2, s);
     for (const x of [.06, 2.94]) s.push(rod([x, .07, 46], [x, .07, 56], .5, 'oak', {noLine: true}), obox([x + .12, .07, 54], [1, 0, 0], [0, 1, 0], [0, 0, 1], .12*K, .3, 2, m1));
     return {w: 3, h: 2, solids: s}; },
+  /* a tourney's grandstand (iq-m5-404; the user, 12 Dec: "in-town events should be worth watching"): four tiers of benches
+     stepping up from a railed front, a plank back wall, cloth screens at the ends in the house's colours, a canopied box
+     for the gentry in the middle of the top tiers, pennants at the back corners, the house's shields hung on the front
+     rail, and townsfolk sat along the benches (a seat in three or so left empty, by its place, the same every time). Its
+     front is +y; the lists' far stand is the same turned about (faced(v, 2)) */
+  grandstand: (v) => { const s = [], [m1, m2] = [['red', 'cream'], ['blue', 'cream'], ['green', 'gold'], ['purple', 'gold']][v % 4], W = 5;
+    const CLOTH = ['cred', 'cgreen', 'cblue', 'navy', 'teal', 'olive', 'russet', 'crimson', 'saffron', 'cpurple', 'cochre', 'ccream'];
+    const T = [[1.75, 2.35, 7], [1.15, 1.75, 13], [.55, 1.15, 19], [.05, .55, 25]];      // (a tier's front and back, and its seat's height)
+    for (const [y0, y1, z] of T){ s.push(box(.06, y0, 0, W - .06, y1, z - 2.4, 'oak'), box(0, y0 + .04, z - 2.4, W, y1, z, 'wood'), box(.02, y0, z - 2.4, W - .02, y0 + .05, z - .6, 'oak', {noLine: true})); }
+    s.push(box(0, 0, 0, W, .07, 38, 'oak'), box(0, 0, 38, W, .09, 40, 'wood'));      // the back wall and its capping
+    for (const x of [0, W - .07]) s.push(box(x, .07, 0, x + .07, 2.35, 7, 'oak'), box(x, .07, 7, x + .07, 1.75, 13, 'oak'), box(x, .07, 13, x + .07, 1.15, 19, 'oak'), box(x, .07, 19, x + .07, .55, 25, 'oak'),
+      box(x - .005, .1, 25, x + .075, .5, 34, m1, {noLine: true}), box(x - .005, .5, 19, x + .075, 1.1, 28, m2, {noLine: true}), box(x - .005, 1.1, 13, x + .075, 1.7, 22, m1, {noLine: true}));      // the ends: stepped boards, cloth screens above them
+    for (const x of [.1, 1.3, 2.5, 3.7, 4.9]) s.push(box(x - .05, 2.78, 0, x + .05, 2.88, 12, 'oak'));      // the front rail on its posts
+    s.push(box(0, 2.79, 10, W, 2.87, 12, 'wood'), box(0, 2.8, 4, W, 2.86, 5, 'oak', {noLine: true}));
+    for (const x of [.7, 1.9, 3.1, 4.3]){ const a = (x*10 | 0) % 2 ? m1 : m2; s.push(box(x - .17, 2.88, 3, x + .17, 2.92, 10.5, a), box(x - .05, 2.92, 3.4, x + .05, 2.93, 10.1, a === m1 ? m2 : m1, {noLine: true}), box(x - .17, 2.88, 10.5, x + .17, 2.92, 11, 'gold', {noLine: true})); }
+    for (const x of [1.75, 3.25]) s.push(box(x - .05, .08, 25, x + .05, .16, 54, 'oak'), box(x - .05, 1.12, 19, x + .05, 1.2, 46, 'oak'));      // the gentry's box: four posts, a striped canopy
+    awning(1.7, .08, 3.3, 1.22, 55, 46, m1, m2, s);
+    for (const x of [.05, W - .05]) s.push(rod([x, .04, 40], [x, .04, 60], .5, 'oak', {noLine: true}), obox([x + (x < 1 ? .14 : -.14), .04, 57], [1, 0, 0], [0, 1, 0], [0, 0, 1], .14*K, .3, 2.4, m1));
+    let n = 0; T.forEach(([y0, y1, z], t) => { const yc = (y0 + y1)/2 + .06; for (let k = 0; k < 8; k++){ const x = .42 + k*.59 + (t % 2)*.12; if (x > W - .3 || (t === 3 || t === 2) && x > 1.6 && x < 3.4 && k % 3 === 1) continue;
+        const h = hashSeed('gs', v & 3, t, k); if (h % 7 < 2) continue; const c = CLOTH[(h >>> 3) % CLOTH.length]; n++;      // (a seat or so in three left empty)
+        s.push(ell(x, yc + .06, z + 1.6, .13, .09, 1.6, c, {noLine: true}), ell(x, yc, z + 6.2, .12, .08, 4.6, c), ell(x, yc - .01, z + 12.6, .075, .075, 2.9, 'skin'));      // lap, body, head
+        if (h % 5 === 0) s.push(ell(x, yc - .02, z + 14.6, .085, .085, 1.4, ['straw', 'black', 'cred', 'navy'][(h >>> 7) % 4], {noLine: true})); } });      // (a hat here and there)
+    return {w: W, h: 3, solids: s}; },
   heraldboard: (v, sd) => { const s = [box(.08, .44, 0, .2, .56, 50, 'oak'), box(1.8, .44, 0, 1.92, .56, 50, 'oak'), box(.12, .5, 12, 1.88, .58, 48, 'oak'), box(.14, .58, 13, 1.86, .6, 47, 'blue', {noLine: true}), gable(-.02, .3, 2.02, .8, 49, 58, 'x', 'slate')];
     for (let k = 0; k < 16; k++){ const col = k >> 3, row = k & 7, x0 = col ? 1.05 : .22, z = 43 - row*3.6; s.push(box(x0, .6, z - 2.6, x0 + .72, .61, z, k < 3 ? 'gold' : 'cream', {noLine: true})); }
     s.push(box(.9, .56, 58, 1.1, .6, 62, 'gold'), cone(1, .58, .12, .02, 62, 66, 'gold'));
@@ -4302,7 +4327,7 @@ export function* artSteps(type, v, cond, season, pose){ v = v | 0; const season0
   const nb = noBloom(type, v, season), cap = snowCapped(type, season, c);
   const k = artKey(type, v) + (c ? ':' + c : '') + (se ? '~' + se : '') + (cin ? '#c' : '') + (off ? '!u' : '') + (pose ? '%' + pose : '') + (nb ? '^g' : '') + (cap ? '*s' : ''); let A = ART.get(k);      /* (an animal's pose at its ease, iq-m5-324) */      // one painting per look and turn, however the variant says it
   if (!A){ const lk = lookOf(v), md = MODELS[type](type === 'fir' && se === 'winter' ? lk | 1 : lk, hashSeed('prop', type, lk), c, pose); md.seed = hashSeed(type, lk); if (c) md.solids = aged(md.solids, c, md.seed, md.w, md.h); if (nb) md.solids = unbloomed(md.solids); if (se) md.solids = seasonal(md.solids, se, md.seed); if (cin) md.solids = cindered(md.solids, CLOTHED.has(type)); if (off) md.solids = unlit(md.solids, type); if (cap) md.snowcap = true;
-    turnModel(md, rotOf(type, v)); A = yield* paintModelSteps(md); const B = ART.get(k); if (B) return B;      // (painted meanwhile by a frame that could not wait)
+    turnModel(md, rotOf(type, v)); PAINTED.k = 'art ' + k; A = yield* paintModelSteps(md); const B = ART.get(k); if (B) return B;      // (painted meanwhile by a frame that could not wait)
     A.type = type; A.gate = !!md.gate; A.cond = c; A.season = se; A.rot = rotOf(type, v); A.v = v; A.look = season0; A.pose = pose; ART.set(k, A); }
   return A; }
 /* a model turned rot quarters about its footprint (30 Oct, the user: "there should be more than 1 direction it faces"):
@@ -4356,12 +4381,16 @@ export function modelFoot(type, v){ const md = buildModel(type, v | 0, 1); retur
 /* a cart on the move: the four ways it can face, two strides each. dir: 0 +x, 1 +y, 2 -x, 3 -y. Returns {cv, ax, ay}
    with (ax, ay) the point of the canvas on the ground under the cart's middle */
 const GO = new PixelLru('carts 3D', 2.5e6, A => A.cv.width*A.cv.height);      // (room for every cart's eight pictures in a big town: at 0.6 million pixels they were painted again every frame, the user's point 27)
-export function cartArt(v, dir, frame){ const k = v + ':' + dir + ':' + frame; let A = GO.get(k); if (A) return A;
+export function cartArt(v, dir, frame){ const g = cartSteps(v, dir, frame); let r; while (!(r = g.next()).done); return r.value; }
+/* the same, a slice at a time (iq-m5-404: a great city's carts were painted ahead one whole picture a frame, about 35ms
+   each on a slow phone, a hitch every frame for the first half minute in Highmoor; view/citymap.js now paints them a
+   few milliseconds a frame); pixel for pixel cartArt's */
+export function* cartSteps(v, dir, frame){ const k = v + ':' + dir + ':' + frame; let A = GO.get(k); if (A) return A;
   const md = MODELS.cartgo((v << 1 | frame) & 255, 7), mid = 1.6;
   // turn the model: +x as built; +y swaps; the reverse ways mirror about the middle
   let S = md.solids; if (dir === 1 || dir === 3) S = S.map(swapXY);
   if (dir === 2 || dir === 3){ const ax = dir === 2 ? 0 : 1; S = S.map(s => mirror(s, ax, mid*2)); }
-  const P = paintModel({w: dir % 2 ? 1 : 4, h: dir % 2 ? 4 : 1, solids: S, seed: 9, noShadow: false});
+  PAINTED.k = 'cart ' + k; const P = yield* paintModelSteps({w: dir % 2 ? 1 : 4, h: dir % 2 ? 4 : 1, solids: S, seed: 9, noShadow: false}); { const B = GO.get(k); if (B) return B; }      // (painted meanwhile by a frame that could not wait)
   const cx = dir % 2 ? .5 : mid, cy = dir % 2 ? mid : .5; A = {cv: P.cv, ax: (cx - cy)*TW - P.ox, ay: (cx + cy)*TH - P.oy, sh: P.sh, shx: P.sh ? (cx - cy)*TW - P.sh.ox : 0, shy: P.sh ? (cx + cy)*TH - P.sh.oy : 0};
   GO.set(k, A); return A; }
 /* a coach on the move (iq-m5-196): the four ways it can face, two strides each, as cartArt */

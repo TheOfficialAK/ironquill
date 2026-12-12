@@ -2140,7 +2140,8 @@ export function paintStep(key, sp, until){ if (CACHE.has(key)) return true;
   if (!sp.range || sp.round || !RANGE_SPREAD.on){ painted(key, sp); return true; }
   let j = JOBS.get(key); if (!j) JOBS.set(key, j = paintRangedSteps(sp));
   const t0 = performance.now();
-  try { for (;;){ if (performance.now() >= until) return false; const r = j.next(); if (r.done){ JOBS.delete(key); keep(key, r.value); return true; } if (performance.now() >= until) return false; } }
+  try { for (;;){ if (performance.now() >= until) return false; const r = j.next(); if (r.done){ JOBS.delete(key); if (!r.value) return false; keep(key, r.value); return true; } if (performance.now() >= until) return false; } }
+  catch (e) { JOBS.delete(key); return false; }      /* (a painting that failed, a phone short of memory for canvases: begun again on a later frame, never a dead job that stands in for good, iq-m5-404) */
   finally { if (PAINT_COST.on){ const d = performance.now() - t0; PAINT_COST.ms += d; if (d > PAINT_COST.big[1]) PAINT_COST.big = ['step:' + key, d]; } } }
 export function standIn(key, sp){ const k = key + ':stand'; let B = CACHE.get(k); if (B){ CACHE.delete(k); CACHE.set(k, B); B._t = LRU_CLOCK.t; return B; } return keep(k, blockArt(sp)); }
 /* the stand-in itself: its walls and plain ridged roofs drawn flat in its own stuff's tones (a millisecond or two, never

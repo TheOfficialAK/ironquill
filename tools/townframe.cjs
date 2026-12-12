@@ -1,0 +1,72 @@
+// A busy town's frames (iq-m5-404; the user, 12 Dec: "prevent redrawing fixed assets ... make the towns visually look
+// alive"): each town opened at its own zoom, held at its square, and once it has settled (every building, cart and
+// animal pose painted) its frames taken with the CPU slowed like a phone's. Fails if a settled town paints any 3D model
+// again (a first painting, such as an animal's new pose, is listed, not failed) (what is fixed is painted once and kept); prints the frame times beside (p50 and p95, info, since a shared
+// machine's timings wander). Usage: node tools/townframe.cjs [port] [places]   (SLOW=4, SECS=4, SETTLE=90, CLOSE=highmoor: TOWN VIEW CLOSE checked there; CLOSE= to skip)
+// The busy town's weight (iq-m5-404; the user's iPhone in Highmoor, 12 Dec: 12 frames a second, 2411 draws a frame, the
+// page now and then thrown out and reloaded): in every settled town, the canvases made each second (a phone has only so
+// much canvas memory: the figures' legs and parts made some 200 to 400 a second there, each its own canvas; MAX_CV a second at most)
+// and the drawing calls of a frame at full speed (the median, some 1550 there; MAX_CALLS at most), and after the camera
+// jumps to the house farthest from the square, how long a house on the screen stays a plain box before its painting is
+// up (MAX_BOX seconds at most at full speed)
+const { chromium } = require('playwright');
+const PORT = process.argv[2] || process.env.PORT || '8765', PLACES = (process.argv[3] || 'town,highmoor,saltmere').split(',');
+const MAX_CV = +(process.env.MAX_CV || 150), MAX_CALLS = +(process.env.MAX_CALLS || 1450), MAX_BOX = +(process.env.MAX_BOX || 20);
+const SLOW = +(process.env.SLOW || 4), SECS = +(process.env.SECS || 4), SETTLE = +(process.env.SETTLE || 90), CLOSE = process.env.CLOSE != null ? process.env.CLOSE : 'highmoor';
+(async () => {
+  const b = await chromium.launch(); let bad = 0;
+  const c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 3, hasTouch: true, isMobile: true}); 
+  await c.addInitScript(() => { const D = globalThis.__TF = {cv: 0, calls: 0}; const ce = Document.prototype.createElement;
+    Document.prototype.createElement = function(t, o){ if (String(t).toLowerCase() === 'canvas') D.cv++; return ce.call(this, t, o); };
+    const P = CanvasRenderingContext2D.prototype; for (const k of ['drawImage', 'fillRect', 'fill', 'stroke', 'fillText', 'putImageData', 'clearRect', 'strokeRect']){ const f = P[k]; P[k] = function(...a){ D.calls++; if (D.by){ const c = this.canvas, id = c.width + 'x' + c.height; D.by[id] = (D.by[id] || 0) + 1; } return f.apply(this, a); }; } });
+  const p = await c.newPage();
+  await p.goto(`http://localhost:${PORT}/?dev=1`); await p.waitForTimeout(1500); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(2500);
+  await p.evaluate(() => { const q = window.__iq; q.setSpeed(1); q.hud.modal = null; });
+  const cdp = await c.newCDPSession(p);
+  const frames = (secs = SECS) => p.evaluate(secs => new Promise(res => { const fr = [], dc = [], D = globalThis.__TF; let last = performance.now(), c0 = D.calls; const t0 = last;
+      const tick = () => { const t = performance.now(); fr.push(t - last); dc.push(D.calls - c0); c0 = D.calls; last = t; if (t - t0 < secs*1000) requestAnimationFrame(tick); else { fr.shift(); dc.shift(); fr.sort((a, b) => a - b); dc.sort((a, b) => a - b); res({calls: dc[dc.length >> 1], n: fr.length, p50: +fr[fr.length >> 1].toFixed(1), p95: +fr[Math.floor(fr.length*.95)].toFixed(1)}); } }; requestAnimationFrame(tick); }), secs);
+  for (const id of PLACES){
+    await p.evaluate(id => window.__iq.hud.open({k: 'town', place: id}), id);
+    await p.waitForFunction(() => { const q = window.__iq; return q.hud.arriving == null && q.town && q.town.ready; }, null, {timeout: 180000});
+    await p.evaluate(() => { const q = window.__iq; q.town.stage.follow = false; q.town.followId = null; q.town.cam = q.town.L.square.slice(); });
+    // settled: no model painted for three seconds running (at most SETTLE seconds)
+    const st = await p.evaluate(secs => new Promise(res => { const P = globalThis.__IQ_PAINTED, t0 = performance.now(); let n = P.n, at = t0;
+      const tick = () => { const t = performance.now(); if (P.n !== n){ n = P.n; at = t; } if (t - at > 3000 || t - t0 > secs*1000) res({ok: t - at > 3000, s: Math.round((t - t0)/1000)}); else setTimeout(tick, 250); }; tick(); }), SETTLE);
+    // the drawing calls first, at full speed (after the slowed frames the figures' legs held back were painted at once)
+    await p.evaluate(() => { globalThis.__TF.by = {}; });
+    const C1 = await frames(2); const by = await p.evaluate(() => { const B = globalThis.__TF.by; globalThis.__TF.by = null; return Object.entries(B).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => k + ' ' + n).join(', '); });
+    await p.evaluate(() => { const P = globalThis.__IQ_PAINTED; P.n0 = P.n; P.trace = []; P.keys0 = new Map(P.keys); });
+    await cdp.send('Emulation.setCPUThrottlingRate', {rate: SLOW});
+    const F = await frames();
+    await cdp.send('Emulation.setCPUThrottlingRate', {rate: 1});
+    const P = await p.evaluate(() => { const P = globalThis.__IQ_PAINTED, again = [], first = []; for (const [k, c] of P.keys){ const c0 = P.keys0.get(k) || 0; if (c > c0) (c0 ? again : first).push(k); }
+      const r = {n: P.n - P.n0, again, first, trace: P.trace.slice(0, 6)}; P.trace = null; return r; });
+    console.log(`${id.padEnd(10)} settled in ${st.s}s${st.ok ? '' : ' (still painting at the limit)'}; frames p50 ${F.p50}ms p95 ${F.p95}ms (${F.n} in ${SECS}s at CPU/${SLOW}); models painted while settled: ${P.n} (painted again: ${P.again.length}; first seen, such as an animal's new pose: ${P.first.length})`);
+    if (P.again.length || P.n > P.first.length){ bad++; for (const t of P.trace) console.log('   painted: ' + t); } else if (P.n) for (const k of P.first.slice(0, 4)) console.log('   first seen: ' + k);      // (a fixed thing painted again fails; a pose or cart seen for the first time is new, not a redraw)
+    // the weight: canvases made in 5 settled seconds, and the drawing calls of a frame
+    const cv0 = await p.evaluate(() => globalThis.__TF.cv); await p.waitForTimeout(5000); const cvs = +((await p.evaluate(() => globalThis.__TF.cv) - cv0)/5).toFixed(1);
+    // a jump to the house farthest from the square, at full speed (a shared machine's slowed timings wander too far for a
+    // limit): seconds until no house on the screen is a plain box; one never painted (a dead painting) fails it
+    const box = await p.evaluate(lim => new Promise(res => { const T = window.__iq.town, sq = T.L.square, far = T.closed.slice().sort((a, b) => Math.hypot(b.x - sq[0], b.y - sq[1]) - Math.hypot(a.x - sq[0], a.y - sq[1]))[0];
+      if (!far) return res({s: 0, most: 0, vis: 0}); T.cam = [far.x + far.w/2, far.y + far.h/2]; const t0 = performance.now(); let most = 0, vis = 0;
+      const tick = () => { const v = T.closed.filter(b => T.inWinRect(b.x, b.y, b.w, b.h, 0)), n = v.filter(b => b._stood || b._key && /:stand$/.test(b._key)).length; vis = v.length; most = Math.max(most, n);
+        const s = (performance.now() - t0)/1000; if ((n === 0 && s > 1) || s > lim) res({s: n ? +s.toFixed(1) : +Math.max(0, s - 1).toFixed(1), left: n, most, vis}); else setTimeout(tick, 250); }; setTimeout(tick, 250); }), MAX_BOX + 4);
+    await p.evaluate(() => { const q = window.__iq; q.town.cam = q.town.L.square.slice(); });
+    console.log(`${''.padEnd(10)} weight: ${cvs} canvases made a second (at most ${MAX_CV}); ${C1.calls} drawing calls a frame at full speed (at most ${MAX_CALLS}; by canvas over 2s: ${by}); after a pan, ${box.most} of ${box.vis} houses a plain box at most, ${box.left ? box.left + ' still after ' + box.s + 's' : 'all painted within ' + box.s + 's'} (at most ${MAX_BOX}s)`);
+    if (cvs > MAX_CV){ bad++; console.log(`   too many canvases made while settled: ${cvs} a second`); }
+    if (C1.calls > MAX_CALLS){ bad++; console.log(`   too many drawing calls a frame: ${C1.calls}`); }
+    if (box.left || box.s > MAX_BOX){ bad++; console.log(`   houses left as plain boxes after a pan: ${box.left} after ${box.s}s`); }
+  }
+  // TOWN VIEW: CLOSE (a phone's SETTINGS, iq-m5-404): the busiest town again with it on; it must rest at 1x or nearer
+  if (CLOSE){ await p.evaluate(() => { const q = window.__iq; q.guild.settings = Object.assign({}, q.guild.settings || {}, {tclose: 1}); q.hud.modal = null; });
+    await p.evaluate(id => window.__iq.hud.open({k: 'town', place: id}), CLOSE);
+    await p.waitForFunction(() => { const q = window.__iq; return q.hud.arriving == null && q.town && q.town.ready; }, null, {timeout: 180000});
+    await p.evaluate(() => { const q = window.__iq; q.town.stage.follow = false; q.town.followId = null; q.town.cam = q.town.L.square.slice(); });
+    await p.waitForTimeout(4000); const z = await p.evaluate(() => window.__iq.zoom(null, 'town'));
+    await cdp.send('Emulation.setCPUThrottlingRate', {rate: SLOW}); const F = await frames(); await cdp.send('Emulation.setCPUThrottlingRate', {rate: 1});
+    console.log(`${CLOSE.padEnd(10)} TOWN VIEW CLOSE: zoom ${z}; frames p50 ${F.p50}ms p95 ${F.p95}ms (${F.n} in ${SECS}s at CPU/${SLOW})`);
+    if (!(z >= .999)){ bad++; console.log('   TOWN VIEW CLOSE left the town wider than 1x'); }
+    await p.evaluate(() => { const q = window.__iq; q.guild.settings = Object.assign({}, q.guild.settings, {tclose: 0}); }); }
+  await b.close();
+  console.log(bad ? `town frame checks FAIL: ${bad} problem(s) (fixed models painted again once settled, too many canvases or drawing calls, or houses left as plain boxes)` : 'town frame checks pass');
+})();
