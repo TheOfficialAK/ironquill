@@ -177,6 +177,7 @@ export function squadSheet(h, g, x, y, w, ht){
     B.push({h: bh + 2, draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + Math.round((bh - L.length*10)/2) + 1 + i*10, col)); h.tipHit(x + 8, by, w - 24 - bw, bh, tip);
       if (btn){ chip(h, g, x + w - 10 - bw, by + Math.round(bh/2) - 7, btn, fn); if (go) h.hits[h.hits.length - 1].go = go; h.withTip(btip); h.tallLast(); } }}); };
   line(leadLine(G, q), canCaptain(G.heroes[q.leader]) ? GOLD : DIM, canCaptain(G.heroes[q.leader]) ? 'captain' : 'squads', 'CAPTAIN', () => { m.cap = q.id; }, 'captain');
+  line(q.ownName ? 'Its name is yours: it stays whoever captains it.' : 'Named for its captain: the name follows whoever leads it.', FAINT, 'squadCard', 'RENAME', () => { h.onSquadRename && h.onSquadRename(q.id); }, 'squadCard');      /* (iq-m5-404) */
   line(orderLine(q), q.raidCall ? RED : orderByYou(q) ? GOLD : CREAM, q.raidCall ? 'raidCall' : 'order:' + k, 'CHANGE ORDER', () => { m.pop = q.id; }, 'orders');
   line(purseLine(G, q), q.resting && !q.trip ? AMBER : FAINT, 'squadPurse');
   { const QQ = q.quests || {done: 0, gold: 0}; line(`${q.record.won} cleared  ·  ${q.record.lost} fell back  ·  ${QQ.done} quest${QQ.done === 1 ? '' : 's'} of their own  ·  ${money(q.record.gold + QQ.gold)} gold`, FAINT, 'squadQuests'); }

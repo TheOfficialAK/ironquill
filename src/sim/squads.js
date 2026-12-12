@@ -74,9 +74,25 @@ export function nameAfterLeader(g, q, list){
   let want = squadNameFor(q.leader, m[2]); if (want === q.name) return false;
   const taken = n => (list || []).some(o => o !== q && o.name === n);
   if (taken(want)){ const full = `${q.leader}'s ${m[2]}`; if (full === q.name) return false; if (taken(full)) return false; want = full; }
-  const was = q.name; q.name = want;
+  const was = q.name; q.name = want; q.word = m[2];
   if (g.realm && Array.isArray(g.realm.feed)) feed(g, `${was} is now ${want}, after its captain ${q.leader}.`);
   return true;
+}
+/* RENAME on the squad's card (iq-m5-404, 12 Dec): a name you give stays (q.ownName) whoever captains it; an empty name gives
+   it back to its captain, with the word it had ("Tuck's Lanterns"). Letters, digits, spaces and ' & - only, 24 at most,
+   never another squad's name. Returns {name} or {why} */
+export const cleanSquadName = t => String(t || '').replace(/[^A-Za-z0-9 '&-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24).trim();
+export function renameSquad(g, id, text){
+  const S = fixSquads(g), q = S.list.find(z => z.id === id); if (!q) return {why: 'No such squad.'};
+  const v = cleanSquadName(text), was = q.name;
+  if (!v){ const m = NAME_RE.exec(q.name || ''), word = (m && !q.ownName && m[2]) || q.word || KIND[hashSeed(q.leader || '', q.id) % KIND.length];
+    delete q.ownName; q.name = squadNameFor(q.leader, word); q.word = word;
+    if (S.list.some(o => o !== q && o.name === q.name)) q.name = `${q.leader}'s ${word}`;
+    if (q.name !== was) feed(g, `${was} is named for its captain again: ${q.name}.`); return {name: q.name}; }
+  if (v === q.name){ q.ownName = true; return {name: v}; }
+  { const o = S.list.find(o => o !== q && o.name.toLowerCase() === v.toLowerCase()); if (o) return {why: `Another squad is already called ${o.name}.`}; }
+  { const m = NAME_RE.exec(q.name || ''); if (m && !q.ownName) q.word = m[2]; }
+  q.name = v; q.ownName = true; feed(g, `${was} is now ${v}, by your word.`); return {name: v};
 }
 export const squadOf = (g, n) => fixSquads(g).list.find(q => q.members.includes(n)) || null;
 export const lead = h => (h.lv || 1) + 10*(h.acumen || .6) + (h.mood || 0);      /* (who leads a squad best; read by sim/dismiss.js too, iq-m5-280) */

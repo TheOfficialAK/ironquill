@@ -754,7 +754,7 @@ const HOW = {
   'order:follow': 'On THE MUSTER BOARD, CHANGE ORDER, then FOLLOW THE COMPANY. The Steward sets his strongest free squad to it while the Company is away under the Charter\'s Care: Protect.',
   squadPurse: 'Nothing to do: it fills from the squad\'s own work. A squad that wins often keeps its purse full; THE MUSTER BOARD shows each one.',
   renownPool: 'Nothing to set: it works by itself. The Company\'s contracts and quests are what move the guild\'s renown most; the squads add one pooled share.',
-  squadCard: 'Tap a squad on HEROES or THE MUSTER BOARD. CAPTAIN and CHANGE ORDER choose for it, CALL HOME turns it back, FOLLOW shows it on the map, MOVE puts a hero in another squad or none.',
+  squadCard: 'Tap a squad on HEROES or THE MUSTER BOARD. CAPTAIN and CHANGE ORDER choose for it, RENAME names it (an empty name gives it back to its captain), CALL HOME turns it back, FOLLOW shows it on the map, MOVE puts a hero in another squad or none.',
   noSquad: 'On THE MUSTER BOARD, under the squads. On the Squads job they wait for a squad with room; CHANGE JOB on their page gives another, MOVE TO SQUAD, NO SQUAD keeps them out.',
   callHome: 'Tap CALL HOME on a squad\'s card (HEROES or THE MUSTER BOARD, then the squad). It takes up its standing order again once home; a raid scouted makes the Steward call squads home himself.',
   heroFilter: 'Tap ALL, READY or HURT under the head of HEROES. The choice holds while the sheet is open.',
