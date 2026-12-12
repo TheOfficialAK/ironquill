@@ -26,7 +26,7 @@ const S = {
   hightable: [130, 165], herbtable: [110, 140], breadtable: [95, 115], cooltable: [55, 80], armstable: [130, 165], workbench: [80, 100], hallmodel: [150, 190], altar2: [120, 150],
   sarcophagus: [70, 120], bier: [100, 130], coffin: [45, 65], counter: [125, 150], barcounter: [125, 145], shopcounter: [125, 150], countdesk: [125, 150],
   // beds: a mattress at the knee, a headboard to the chest, a four-poster's canopy at 2.2 m
-  bed: [120, 155], cot: [110, 140], childbed: [90, 115], bunkbed: [195, 230], kingbed: [220, 250],
+  bed: [120, 155], lairbed: [8, 66], cot: [110, 140], childbed: [90, 115], bunkbed: [195, 230], kingbed: [220, 250],
   // presses, chests and shelves: a wardrobe or a cabinet a head over a man, a chest to the knee
   wardrobe: [180, 215], dresser: [170, 205], locker: [180, 215], gearchest: [70, 100], toychest: [100, 130], trophychest: [110, 140], strongbox: [70, 95], chestpile: [55, 105],
   reservecoffer: [55, 120], curio_cabinet: [190, 225], coalbin: [100, 130], showcase: [125, 150], trophycase: [160, 190], shardcase: [160, 190], jewelcase: [130, 160],
