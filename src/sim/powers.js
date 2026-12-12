@@ -140,7 +140,8 @@ const FITK = {boost: {dps: .07, hps: .12, tough: .05}, long: {dps: .05, tough: .
 /* which numbers a tied skill's power moves: a healing skill heals, a ward toughens, the rest harm */
 const HEALS = new Set(['p_light', 'c_mend', 'c_renew', 'c_beacon', 'v_mend']), WARDS = new Set(['k_bulwark', 'c_sanct', 'm_shield']);
 export function powerFit(id, v, h, carried){
-  const P = PWR[id]; if (!P || !powerFits(id, h)) return {dps: 0, tough: 0, hps: 0};
+  const E = powerFor(id, v, h); if (!E) return {dps: 0, tough: 0, hps: 0}; id = E.id; v = E.v;      // (a power of another calling read as the wearer's own, powerFor)
+  const P = PWR[id]; if (!P) return {dps: 0, tough: 0, hps: 0};
   if (P[4] && Array.isArray(carried) && !carried.includes(P[4])) return {dps: 0, tough: 0, hps: 0};      // a skill the hero does not carry: nothing
   const K = FITK[P[3]] || {}, s = v, out = {dps: (K.dps || 0)*s, tough: (K.tough || 0)*s, hps: (K.hps || 0)*s};
   if (P[3] === 'boost' && P[4]){ if (HEALS.has(P[4])){ out.dps = 0; out.tough = 0; } else if (WARDS.has(P[4])){ out.dps = 0; out.hps = 0; } else { out.hps = 0; out.tough = 0; } }
@@ -152,3 +153,37 @@ export const pageOf = cls => Object.keys(POWERS).filter(id => POWERS[id][1] === 
 export const POWER_LOOK = Object.fromEntries(Object.entries(PWR).map(([id, P]) => [id, P[9]]));
 /* the callings whose page of the Armourer's Roll is filled (every power of theirs learned), read by a fight (sim/run.js) */
 export function rollPages(g){ const R = g && g.forge && g.forge.roll; const out = new Set(); if (!R) return out; for (const c of ['knight', 'paladin', 'berserker', 'ranger', 'rogue', 'mage', 'warlock', 'cleric', 'bard']){ const P = pageOf(c); if (P.length && P.every(id => R[id])) out.add(c); } return out; }
+
+/* Powers that fit whoever wears them (the user, 12 Dec: "for legendary or other equips with skills, it should have dual
+   skill options that appear depending on the class wearing it, so it doesn't seem locked to a specific class"). A
+   library power made for one calling has a second face for every other calling: that calling's own power closest to it
+   (the same mechanic first, then the same kind of good it does, then the most slot groups shared; ties by the page's
+   order), so a knight's Iron Rally on a paladin is the paladin's own power, tied to the paladin's own skill. The strength
+   sits at the same place in the second power's range as the roll sits in the first's (an ancestral above the top alike),
+   so a fine roll is fine for everyone. Fixed tables, no dice: the same piece reads the same for anyone of a calling, the
+   guild's heroes and every other guild's alike. Sets keep their type of hero (sim/types.js), the makers', the uniques'
+   and the any-calling powers already fit everyone. */
+export const CALLINGS = ['knight', 'paladin', 'berserker', 'ranger', 'rogue', 'mage', 'warlock', 'cleric', 'bard'];
+const goodOf = P => (P[4] && HEALS.has(P[4])) || P[3] === 'mend' || P[3] === 'wardTgt' ? 'heal' : (P[4] && WARDS.has(P[4])) || P[3] === 'wardAlly' ? 'ward' : 'harm';
+const ALT = {};
+/* the faces for a piece in a slot group (gp: w, o, a or j; none: any group the power rolls in): only powers of the other
+   calling that roll in that group, so a ring's power stays one a ring could carry */
+function altTable(gp){ const key = gp || '*'; if (ALT[key]) return ALT[key]; const T = {};
+  for (const id of Object.keys(POWERS)){ const P = POWERS[id]; if (!CALLINGS.includes(P[1])) continue; T[id] = {[P[1]]: id};
+    for (const c of CALLINGS){ if (c === P[1]) continue; let best = null, bs = -1;
+      for (const q of pageOf(c)){ const Q = POWERS[q], ov = [...P[2]].filter(x => Q[2].includes(x)).length; if (gp ? !Q[2].includes(gp) : !ov) continue;
+        const sc = (Q[3] === P[3] ? 8 : 0) + (goodOf(Q) === goodOf(P) ? 4 : 0) + ov; if (sc > bs){ bs = sc; best = q; } }
+      T[id][c] = best || pageOf(c)[0]; } }
+  return (ALT[key] = T); }
+/* a power's face for each calling ({calling: power id}) on a piece of that slot, or null for one that fits everyone or a type of hero */
+export const altsOf = (id, slot) => altTable(slot ? slotGroup(slot) : null)[id] || null;
+const r3 = x => Math.round(x*1000)/1000;
+/* a strength carried from one power's range to another's: the same place in it (an ancestral's above the top alike) */
+export function alongRange(from, v, to){ const A = PWR[from], B = PWR[to]; if (!A || !B) return v; const [a, b] = A[5], [c, d] = B[5];
+  if (v <= b + 1e-9){ const t = b > a ? Math.max(0, (v - a)/(b - a)) : 1; return r3(c + t*(d - c)); }
+  const t = (v - b)/((b*POW_ANC - b) || 1); return r3(d + t*(d*POW_ANC - d)); }
+/* the power a piece's power is for this wearer (a calling or a hero) on a piece in that slot: {id, v, own} (own: its first
+   face), or null when it acts for nobody of that calling (a set's power for another type of hero) */
+export function powerFor(id, v, who, slot){ if (!PWR[id]) return null; if (powerFits(id, who)) return {id, v, own: true};
+  const cls = typeof who === 'string' ? who : who && who.cls, A = altsOf(id, slot), q = A && A[cls];
+  return q ? {id: q, v: alongRange(id, v, q), own: false} : null; }
