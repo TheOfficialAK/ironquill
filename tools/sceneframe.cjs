@@ -188,7 +188,7 @@ const SETUP = {
     const F = await frames(2), L0 = PROFILE ? await lru() : null, CV = await cvRate(3), L1 = PROFILE ? await lru() : null, wk = LIGHT ? null : await work(3);
     if (PROFILE){ const d = L1.map(c => { const o = L0.find(x => x.name === c.name) || {drops: 0}; return [c.name, c.drops - o.drops, Math.round(c.px/1e3) + 'k/' + Math.round(c.budget/1e3) + 'k']; }).filter(r => r[1] > 0); console.log('   caches letting go in 3 s: ' + (d.map(r => r.join(' ')).join(' | ') || 'none'));
       const PT = await p.evaluate(() => { const P = globalThis.__IQ_PAINTED; if (!P || !P.trace) return null; const T = P.trace, by = {}; P.trace = null;
-        for (const t of T){ const [key, st] = t.includes(' | ') ? t.split(' | ') : ['', t], fr = String(st).split('\n').slice(2, 6).map(l => (l.match(/\/src\/([^?:]+)[^:]*:(\d+)/) || []).slice(1).join(':')).filter(Boolean).join(' < '), k = key.split('|')[0] + ' @ ' + fr; by[k] = (by[k] || 0) + 1; }
+        for (const t of T){ const [key, st] = t.includes(' | ') ? t.split(' | ') : ['', t], fr = String(st).split(' < ').slice(0, 3).map(l => l.replace(/:\d+$/, '')).join(' < '), k = key.split('|')[0] + ' @ ' + fr; by[k] = (by[k] || 0) + 1; }
         return {n: P.n - P.n0, top: Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 8)}; });
       if (PT) console.log(`   models painted in 5 s: ${PT.n}` + PT.top.map(([k, v]) => `\n     ${v}x ${k}`).join('')); }
     let FS = null; if (!LIGHT){ await cdp.send('Emulation.setCPUThrottlingRate', {rate: SLOW}); FS = await frames(SECS); await cdp.send('Emulation.setCPUThrottlingRate', {rate: 1}); }
