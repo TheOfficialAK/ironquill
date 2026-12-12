@@ -231,7 +231,7 @@ import { STILL, stillBegin, stillEnd, stillPlain, stillDirect } from './stillfra
    (view/stillframe.js): painted once into a kept picture, and again only where something on it changed (a cooldown's
    seconds, a bar, a tile pressed), the rest copied in one go; pixel for pixel the same as drawing it whole. A page that
    paints in another way than over (a glow added, a hole cut) is laid as before that frame. View only */
-export const SHEET_STILL = {on: true, n: {frames: 0, direct: 0, full: 0, part: 0, ops: 0, replayed: 0, dirty: 0, snaps: 0, bad: 0, rest: 0}};
+export const SHEET_STILL = {on: true, ui: true, n: {frames: 0, direct: 0, full: 0, part: 0, ops: 0, replayed: 0, dirty: 0, snaps: 0, bad: 0, rest: 0}};
 
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', RED = '#e0605a', GREEN = '#8fd46a', AMBER_W = '#ffb070';
 /* sheets: the bar under them, the height they are measured in, and the ones that always fill the screen (they get the
@@ -523,7 +523,16 @@ export class Hud {
       if (S.off < 0 || S.off > S.max){ S.off = Math.max(0, Math.min(S.max, S.off)); S.vel = 0; } S.stick = S.off >= S.max - 1; } }
     if (this.note && (this.note.t += dt) > 3.2) this.note = null; if (this.toast && (this.toast.t += dt) > 6) this.toast = null; if (this.banner && (this.banner.t += dt) > 3.2) this.banner = null; }
 
+  /* the whole interface kept as a picture the same way (SHEET_STILL.ui, iq-m5-405): the header, the party's row, the map,
+     the bars and the page over a scene, some 100 to 330 calls a frame though little of it moves; laid again only where it
+     changed. The scene labels drawn on the interface before it stay as they are under it */
   draw(g, run, W, H, top, speed, cloud){
+    const R = SHEET_STILL.ui && this.keptBegin('_ust', g, [W, H, g && g.canvas && g.canvas.width, g && g.canvas && g.canvas.height], true);
+    try { return this.drawAll(R || g, run, W, H, top, speed, cloud); } finally { if (R) this.keptEnd('_ust', R, g); } }
+  keptBegin(key, g, stamp, same0){ const n0 = STILL.n; STILL.n = SHEET_STILL.n;
+    try { if (!SHEET_STILL.on || !STILL.on || STILL.rec || !g || !g.canvas || typeof document === 'undefined') return null; return stillBegin(this[key] || (this[key] = {}), g, stamp, same0); } finally { STILL.n = n0; } }
+  keptEnd(key, R, g){ const n0 = STILL.n; STILL.n = SHEET_STILL.n; try { const K = this[key] || (this[key] = {}); if (stillPlain(R)) stillEnd(K, R, g); else stillDirect(K, R, g); } finally { STILL.n = n0; } }
+  drawAll(g, run, W, H, top, speed, cloud){
     const A = this.anim; this.cloudRef = cloud;
     if (!this._modal && this._pst){ if (this._pst.cv){ this._pst.cv.width = 0; this._pst.cv.height = 0; } this._pst = null; }      // (no page open: its kept picture let go, SHEET_STILL)
     this.holdTick();      // a button held down to confirm (iq-m5-280: DISMISS)
@@ -1830,12 +1839,8 @@ export class Hud {
   }
   /* the settled page's recorder (SHEET_STILL), or null to draw as before; given R, the frame's page laid on the screen.
      The still frame's counters are the page's own meanwhile (the Quarter's tools count the Quarter's) */
-  pageStill(g, W, H, R){ const n0 = STILL.n; STILL.n = SHEET_STILL.n;
-    try { const K = this._pst || (this._pst = {});
-      if (R){ if (stillPlain(R)) stillEnd(K, R, g); else stillDirect(K, R, g); return null; }
-      if (!SHEET_STILL.on || !STILL.on || STILL.rec || this._measuring || !g || !g.canvas || !this._modal) return null;
-      return stillBegin(K, g, [W, H, this._modal, g.canvas.width, g.canvas.height], true); }
-    finally { STILL.n = n0; } }
+  pageStill(g, W, H, R){ if (R){ this.keptEnd('_pst', R, g); return null; }
+    if (this._measuring || !this._modal) return null; return this.keptBegin('_pst', g, [W, H, this._modal, g.canvas && g.canvas.width, g.canvas && g.canvas.height], true); }
   /* a sheet sits at the bottom of the screen, only as tall as what it holds (it is drawn once out of sight to measure
      it), with a bar under it to go back; one that holds more than the screen fills it and pages as before */
   drawModalBody(g, run, W, H, y0, navY){

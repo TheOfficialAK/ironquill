@@ -107,8 +107,8 @@ const SETUP = {
     requestAnimationFrame(tick); }), secs);
   const work = secs => p.evaluate(secs => new Promise(res => { const M = globalThis.__IQ_FM; const S = window.__iq.guild.settings = Object.assign({}, window.__iq.guild.settings || {}, {meter: true});
     setTimeout(() => { const ms = M.ms.slice().sort((a, b) => a - b); S.meter = false; res(ms.length ? +ms[ms.length >> 1].toFixed(1) : null); }, secs*1000); }), secs);
-  const prof = async secs => { await p.evaluate(() => { globalThis.__DF.prof = {a: {}, b: {}, k: {}, cv: {}, l: {}}; }); await p.waitForTimeout(secs*1000);
-    return p.evaluate(() => { const P = globalThis.__DF.prof; globalThis.__DF.prof = null; const top = (O, n) => Object.entries(O).sort((a, b) => b[1] - a[1]).slice(0, n); return {a: top(P.a, 18), k: top(P.k, 6), cv: top(P.cv, 6), l: top(P.l, 26)}; }); };
+  const prof = async secs => { await p.evaluate(() => { const D = globalThis.__DF; D.prof = {a: {}, b: {}, k: {}, cv: {}, l: {}, f: 0}; const P = D.prof, tick = () => { if (D.prof !== P) return; P.f++; requestAnimationFrame(tick); }; requestAnimationFrame(tick); }); await p.waitForTimeout(secs*1000);
+    return p.evaluate(() => { const P = globalThis.__DF.prof; globalThis.__DF.prof = null; const f = Math.max(1, P.f), top = (O, n) => Object.entries(O).sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => [k, Math.round(v/f)]); return {a: top(P.a, 18), k: top(P.k, 6), cv: top(P.cv, 6), l: top(P.l, 26)}; }); };
   const cvRate = async secs => { const a = await p.evaluate(() => { const D = globalThis.__DF; D.cvw = {}; return D.cv; }); await p.waitForTimeout(secs*1000);
     const [b2, top] = await p.evaluate(() => { const D = globalThis.__DF, W = D.cvw; D.cvw = null; return [D.cv, Object.entries(W).sort((x, y) => y[1] - x[1]).slice(0, 5)]; });
     return {rate: +((b2 - a)/secs).toFixed(1), top}; };
@@ -128,7 +128,7 @@ const SETUP = {
     if (wk != null && wk > MAX_WORK){ bad++; console.log(`   the frame's work too long: ${wk} ms`); }
     if (CV.rate > MAX_CV){ bad++; console.log(`   too many canvases made: ${CV.rate} a second, by ${CV.top.map(([k, n]) => k + ' ' + n).join(' | ')}`); }
     if (PROFILE && CV.top.length) console.log('   canvases made in the 3 s: ' + CV.top.map(([k, n]) => k + ' ' + n).join(' | '));
-    if (PROFILE){ const P = await prof(2); console.log('   by caller: ' + P.a.map(([k, n]) => `${k} ${n}`).join(' | ')); console.log('   by line: ' + P.l.map(([k, n]) => `${k} ${n}`).join(' | ')); console.log('   by call: ' + P.k.map(([k, n]) => `${k} ${n}`).join(' | ')); console.log('   canvases made by: ' + P.cv.map(([k, n]) => `${k} ${n}`).join(' | ')); }
+    if (PROFILE){ const P = await prof(2); console.log('   (a frame) by caller: ' + P.a.map(([k, n]) => `${k} ${n}`).join(' | ')); console.log('   by line: ' + P.l.map(([k, n]) => `${k} ${n}`).join(' | ')); console.log('   by call: ' + P.k.map(([k, n]) => `${k} ${n}`).join(' | ')); console.log('   canvases made by: ' + P.cv.map(([k, n]) => `${k} ${n}`).join(' | ')); }
     // a hero's page settled over it (the arena's bout is watched only while no sheet is open: it has none)
     if (kind !== 'arena'){
       // the hero's page in a dungeon; elsewhere the first full-screen sheet among a hero's page, the Company and the guild
