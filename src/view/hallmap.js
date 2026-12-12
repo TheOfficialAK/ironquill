@@ -80,7 +80,7 @@ import { dressQuarter, quarterStage, hangLivery } from './guildlivery.js';      
    player can pull back to .45 to admire the estate; under the usual zoom it rests where the fingers leave it) */
 export const WHOLE_Z = .7;
 export const RAID_BAKE = {on: true};      // a raid on our own hall: its standing pieces' short shadows baked into the ground (iq-m5-405, view/world.js raidLow)
-export const RAID_WARM = {on: true, max: 6, late: 0, last: null};      // a raid's pieces painted before it is shown, a slice a frame (raidWarm, iq-m5-406)
+export const RAID_WARM = {on: false, max: 6, late: 0, last: null};      // a raid's pieces painted before it is shown, a slice a frame (raidWarm, iq-m5-406)
 
 /* what a hero at home says now and then, by what they are doing and by their voice (sim/voices.js: voiceFor) */
 const LINES = {
