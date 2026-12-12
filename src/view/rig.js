@@ -204,7 +204,10 @@ function part(L, D, test, full){
   for (let y = L.AY + by0; y <= L.AY + by1; y++) for (let x = L.AX + bx0; x <= L.AX + bx1; x++){ const i = (y*W + x)*4; if (d[i + 3] === 0 || !test(x - L.AX, y - L.AY)) continue; keep.push(x, y); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   if (!keep.length) return null; const w = x1 - x0 + 1, h = y1 - y0 + 1, out = new ImageData(w, h), o = out.data;
   for (let k = 0; k < keep.length; k += 2){ const i = (keep[k + 1]*W + keep[k])*4, j = ((keep[k + 1] - y0)*w + keep[k] - x0)*4; o[j] = d[i]; o[j + 1] = d[i + 1]; o[j + 2] = d[i + 2]; o[j + 3] = d[i + 3]; }
-  const c = cv(w, h); c.getContext('2d').putImageData(out, 0, 0); return {c, x: x0, y: y0};
+  /* laid on the look's page of parts at its own height (iq-m5-404, Highmoor on the user's iPhone: a canvas for every part
+     of every new look, some thirty canvases a second in a busy town); a page full, the next one begun, kept with the look */
+  let pg = L.ppage; if (!pg || pg.x + w + 1 > pg.c.width){ pg = L.ppage = {c: cv(Math.max(256, w + 1), L.CH), x: 0}; }      /* (counted already in the look's size: its four sets of parts) */
+  const sx = pg.x; pg.x += w + 1; pg.c.getContext('2d').putImageData(out, sx, y0); return {c: pg.c, sx, sy: y0, w, h, x: x0, y: y0};
 }
 function figureParts(L, D, F){
   const inArm = (rx, ry) => rx >= F.arm[0] && ry >= F.arm[1] && ry <= F.arm[2], inBack = (rx, ry) => rx <= F.back[0] && ry >= F.back[1] && ry <= F.back[2];
@@ -315,8 +318,8 @@ function paint(L, view, flip, P, mode){
   const bb = [1e9, 1e9, -1e9, -1e9], ext = (x, y, w, h) => { const M = Mt; for (const [u, v] of [[x, y], [x + w, y], [x, y + h], [x + w, y + h]]){ const X = M.a*u + M.c*v + M.e, Y = M.b*u + M.d*v + M.f; if (X < bb[0]) bb[0] = X; if (Y < bb[1]) bb[1] = Y; if (X > bb[2]) bb[2] = X; if (Y > bb[3]) bb[3] = Y; } };
   const body = mode !== 'weap', weapon = mode !== 'body';
   const S = L.sets[(view === 'back' && L.B ? 'b' : 'f') + (flip ? '1' : '0')], g = R(P.g), hd = R(P.hd), bk = R(P.bk), o = R(P.o), up = P.up ? 1 : 0;
-  const put = (p, dx, dy, sy0, sy1) => { if (!p || !body) return; if (sy0 == null){ ext(p.x + dx, p.y + dy, p.c.width, p.c.height); return q.drawImage(p.c, p.x + dx, p.y + dy); }
-    const a = Math.max(0, sy0 - p.y), b = Math.min(p.c.height, sy1 - p.y + 1); if (b > a){ ext(p.x + dx, p.y + a + dy, p.c.width, b - a); q.drawImage(p.c, 0, a, p.c.width, b - a, p.x + dx, p.y + a + dy, p.c.width, b - a); } };
+  const put = (p, dx, dy, sy0, sy1) => { if (!p || !body) return; if (sy0 == null){ ext(p.x + dx, p.y + dy, p.w, p.h); return q.drawImage(p.c, p.sx, p.sy, p.w, p.h, p.x + dx, p.y + dy, p.w, p.h); }
+    const a = Math.max(0, sy0 - p.y), b = Math.min(p.h, sy1 - p.y + 1); if (b > a){ ext(p.x + dx, p.y + a + dy, p.w, b - a); q.drawImage(p.c, p.sx, p.sy + a, p.w, b - a, p.x + dx, p.y + a + dy, p.w, b - a); } };
   const cut = () => { const x0 = Math.max(0, Math.floor(bb[0])), y0 = Math.max(0, Math.floor(bb[1])), x1 = Math.min(L.CW, Math.ceil(bb[2])), y1 = Math.min(L.CH, Math.ceil(bb[3]));
     const w = Math.max(1, x1 - x0), h = Math.max(1, y1 - y0), sh = sheetFor(L, view + (flip ? 'f' : ''), w), sx = sh.x; sh.x += w + 1;
     if (x1 > x0 && y1 > y0) sh.c.getContext('2d').drawImage(c, x0, y0, w, h, sx, y0, w, h);
@@ -472,9 +475,9 @@ function legOf(L, view, flip, which, dx, dy, st, now){
   const M = L.legO || (L.legO = new Map()), key = ((((view === 'back' ? 2 : 0) + (flip ? 1 : 0))*2 + (which === 'la' ? 0 : 1)))*1e6 + legCode(dx, dy, st);
   let c = M.get(key); if (c !== undefined) return c;
   const S = L.sets[(view === 'back' && L.B ? 'b' : 'f') + (flip ? '1' : '0')], p = S && S[which]; if (!p){ M.set(key, null); return null; }
-  if (!spend(now)) return null; const t0 = performance.now(), G = legGeom(L), span = Math.max(1, G.sole - G.hip), h0 = p.c.height;
+  if (!spend(now)) return null; const t0 = performance.now(), G = legGeom(L), span = Math.max(1, G.sole - G.hip), h0 = p.h;
   const at = y => { const f = Math.max(0, Math.min(1, (y - G.hip)/span)); return [Math.round(dx*f), Math.round(dy*f)]; };
-  const X0 = p.x + Math.min(0, dx) - 1, Y0 = p.y + Math.min(0, dy) - st - 1, w = p.c.width + Math.abs(dx) + 2, h = h0 + Math.abs(dy) + st + 2;
+  const X0 = p.x + Math.min(0, dx) - 1, Y0 = p.y + Math.min(0, dy) - st - 1, w = p.w + Math.abs(dx) + 2, h = h0 + Math.abs(dy) + st + 2;
   if (Y0 < 0 || Y0 + h > L.CH){ M.set(key, null); return null; }      // (never past the look's canvas: a foot that far is not drawn apart)
   /* laid on a page of the look's single legs (iq-m5-404; the user, 12 Dec: Highmoor "supremely slow" on his iPhone and
      the game crashing and reloading): a canvas of its own for every leg made some four hundred canvases a second in a busy
@@ -487,8 +490,8 @@ function legOf(L, view, flip, which, dx, dy, st, now){
   const sx = sh.x, q = sh.c.getContext('2d'); sh.x += w + 1;
   if (flip){ q.save(); q.translate(sx + w, 0); q.scale(-1, 1); } else { q.save(); q.translate(sx, 0); }
   for (let r = 0; r < h0; r++){ const y = p.y + r, [ox, oy] = at(y), [, ny] = at(y + 1), reach = r < h0 - 1 ? Math.max(1, ny + 1 - oy) : 1;
-    for (let k = 0; k < reach; k++) q.drawImage(p.c, 0, r, p.c.width, 1, p.x + ox - X0, y + oy + k, p.c.width, 1);      // (stretched down: the row repeated to the next)
-    if (r === 0) for (let k = 1; k <= st; k++) q.drawImage(p.c, 0, 0, p.c.width, 1, p.x + ox - X0, y + oy - k, p.c.width, 1); }      // (up to a body that has risen)
+    for (let k = 0; k < reach; k++) q.drawImage(p.c, p.sx, p.sy + r, p.w, 1, p.x + ox - X0, y + oy + k, p.w, 1);      // (stretched down: the row repeated to the next)
+    if (r === 0) for (let k = 1; k <= st; k++) q.drawImage(p.c, p.sx, p.sy, p.w, 1, p.x + ox - X0, y + oy - k, p.w, 1); }      // (up to a body that has risen)
   q.restore();
   const x = flip ? L.CW - X0 - w : X0;
   c = {c: sh.c, sx, sy: Y0, w, h, x, y: Y0}; sh.keys.push(key);
