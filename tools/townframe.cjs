@@ -70,8 +70,8 @@ const SLOW = +(process.env.SLOW || 4), SECS = +(process.env.SECS || 4), SETTLE =
     console.log(`${''.padEnd(10)} rain in one picture: ${RC.n} pixels laid over each other, ${RC.bad} differ from each drawn in turn (most ${RC.worst}); ${RC.frames} frames of rain so far`);
     if (RC.n < 0 || RC.bad){ bad++; console.log('   rain laid in one picture differs from each pixel drawn in turn, or the comparison is missing'); }
     // the buildings' shadows kept as one picture (iq-m5-405): the same pixels as each drawn in turn, and made again seldom while the view rests
-    const SL = await p.evaluate(() => new Promise(res => { const L = globalThis.__IQ_SHADOWLAYER || {made: -1}, m0 = L.made; setTimeout(() => { globalThis.__IQ_SHLWANT = 1; setTimeout(() => res({made: L.made - m0, on: !!L.on, why: JSON.stringify(L.why || {}), cam: JSON.stringify(L.cam || null), cmp: globalThis.__IQ_SHLRES || null}), 300); }, 2000); }));
-    console.log(`${''.padEnd(10)} buildings' shadows kept as one picture: made ${SL.made} times in 2s at rest; ${SL.cmp ? `${SL.cmp.n} buildings, ${SL.cmp.lit} shadow pixels, ${SL.cmp.bad} differ from each drawn in turn` : 'no comparison'}; changed ${SL.why} ${SL.cam}`);
+    const SL = await p.evaluate(() => new Promise(res => { const L = globalThis.__IQ_SHADOWLAYER || {made: -1}, m0 = L.made; L.why = {}; setTimeout(() => { globalThis.__IQ_SHLWANT = 1; setTimeout(() => res({made: L.made - m0, on: !!L.on, why: JSON.stringify(L.why || {}), cam: JSON.stringify(L.cam || null), cmp: globalThis.__IQ_SHLRES || null}), 300); }, 2000); }));
+    console.log(`${''.padEnd(10)} buildings' shadows kept as one picture: made ${SL.made} times in 2s at rest; ${SL.cmp ? `${SL.cmp.n} buildings, ${SL.cmp.lit} shadow pixels, ${SL.cmp.bad} differ from each drawn in turn` : 'no comparison'}; why: ${SL.why}`);
     if (SL.on && (!SL.cmp || SL.cmp.bad > SL.cmp.lit/200 || SL.made > 20)){ bad++; console.log('   the buildings\' kept shadow picture differs from each drawn in turn, is missing, or is made again too often'); }
   }
   // TOWN VIEW: CLOSE (a phone's SETTINGS, iq-m5-404): the busiest town again with it on; it must rest at 1x or nearer

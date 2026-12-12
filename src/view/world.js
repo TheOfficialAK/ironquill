@@ -1053,18 +1053,22 @@ export class WorldView {
     const still = b => !b.heave && (b.a == null || b.a >= 1), SM = SHADOW_LAYER.margin;
     if (BL){ const SLon = SHADOW_LAYER.on && g.globalAlpha === 1 && (W + 2*SM)*(H + 2*SM) <= 2.5e6 && typeof document !== 'undefined';
       let L = this._shL, dx = 0, dy = 0;
-      if (SLon){ const o0 = S(0, 0), o1 = S(1, 0); let h = 7, n = 0;
-        // the buildings whose shadow falls on the screen, each by its look, its shadows and its place (one beyond its edge, coming
-        // and going from the list as the view's window settles, changes nothing seen)
-        for (const b of BL) if (still(b)){ const r = shadeBox(b); if (!r || r[0] >= W || r[1] >= H || r[2] <= 0 || r[3] <= 0) continue; const B = b.B, sb = B.obj ? null : SHADE.on ? shadeOf(B) : null; n++;
-          h = (Math.imul(h, 31) + idOfB(B)*2 + (b.baked ? 1 : 0)) | 0; h = (Math.imul(h, 31) + idOfB(B.sh) + idOfB(B.scar)*7 + idOfB(sb)*13 + b.x*3 + b.y*5) | 0; }
-        const key = (o1[0] - o0[0]) + ',' + (o1[1] - o0[1]) + '|' + W + 'x' + H + '|' + Math.round(sunK*64) + '|' + (SHADE.on ? 1 : 0) + '|' + n + '|' + h;
-        if (!L || L.c.width !== W + 2*SM || L.c.height !== H + 2*SM){ const c = document.createElement('canvas'); c.width = W + 2*SM; c.height = H + 2*SM; L = this._shL = {c, key: null, o: [0, 0]}; }
+      if (SLon){ const o0 = S(0, 0), o1 = S(1, 0), sig = b => { const B = b.B; return b.x + ',' + b.y + ',' + idOfB(B) + ',' + idOfB(B.sh) + ',' + idOfB(B.scar) + ',' + idOfB(B.obj ? null : SHADE.on ? shadeOf(B) : null) + (b.baked ? 'b' : ''); };
+        const key = (o1[0] - o0[0]) + ',' + (o1[1] - o0[1]) + '|' + W + 'x' + H + '|' + Math.round(sunK*64) + '|' + (SHADE.on ? 1 : 0);
+        if (!L || L.c.width !== W + 2*SM || L.c.height !== H + 2*SM){ const c = document.createElement('canvas'); c.width = W + 2*SM; c.height = H + 2*SM; L = this._shL = {c, key: null, o: [0, 0], items: new Map()}; }
         dx = o0[0] - L.o[0]; dy = o0[1] - L.o[1];
-        const far = Math.abs(dx) > SM || Math.abs(dy) > SM || dx !== Math.round(dx) || dy !== Math.round(dy);
-        if (L.key && (L.key !== key || far)){ const a = L.key.split('|'), z = key.split('|'), W8 = SHADOW_LAYER.why || (SHADOW_LAYER.why = {}); a.forEach((v, i) => { if (v !== z[i]) W8[i] = (W8[i] || 0) + 1; }); if (far) W8.moved = (W8.moved || 0) + 1; }      // (what made it again, for tools/townframe.cjs)
-        if (L.key !== key || far){ const q = L.c.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, L.c.width, L.c.height); q.imageSmoothingEnabled = false; q.fillStyle = 'rgba(20,16,34,.2)'; q.translate(SM, SM);
-          CX0 = CY0 = -SM; CX1 = W + SM; CY1 = H + SM; for (const b of BL) if (still(b)) shadeB(q, b); CX0 = CY0 = 0; CX1 = W; CY1 = H; q.setTransform(1, 0, 0, 1, 0, 0);
+        let why = !L.key ? 'first' : L.key !== key ? 'view' : Math.abs(dx) > SM || Math.abs(dy) > SM || dx !== Math.round(dx) || dy !== Math.round(dy) ? 'moved' : null;
+        // the kept picture still holds every shadow that falls on the screen, unchanged, and nothing that has gone (each kept
+        // shadow's box moved with the camera; a building that comes, goes or changes on the screen has it made again; one
+        // scrolling in from the margin, already in it, does not)
+        if (!why){ let n = 0, m = 0;
+          for (const b of BL) if (still(b)){ const r = shadeBox(b); if (!r || r[0] >= W || r[1] >= H || r[2] <= 0 || r[3] <= 0) continue; n++; if (!L.items.has(sig(b))){ why = 'came'; break; } }
+          if (!why){ for (const r of L.items.values()) if (r[0] + dx < W && r[1] + dy < H && r[2] + dx > 0 && r[3] + dy > 0) m++; if (m !== n) why = 'went'; } }
+        if (why){ const W8 = SHADOW_LAYER.why || (SHADOW_LAYER.why = {}); W8[why] = (W8[why] || 0) + 1;      // (what made it again, for tools/townframe.cjs)
+          const q = L.c.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, L.c.width, L.c.height); q.imageSmoothingEnabled = false; q.fillStyle = 'rgba(20,16,34,.2)'; q.translate(SM, SM);
+          CX0 = CY0 = -SM; CX1 = W + SM; CY1 = H + SM; L.items = new Map();
+          for (const b of BL) if (still(b)){ shadeB(q, b); const r = shadeBox(b); if (r && r[0] < CX1 && r[1] < CY1 && r[2] > CX0 && r[3] > CY0) L.items.set(sig(b), r); }
+          CX0 = CY0 = 0; CX1 = W; CY1 = H; q.setTransform(1, 0, 0, 1, 0, 0);
           L.key = key; L.o = [o0[0], o0[1]]; dx = dy = 0; SHADOW_LAYER.made++; }
         g.drawImage(L.c, dx - SM, dy - SM); g.fillStyle = 'rgba(20,16,34,.2)'; for (const b of BL) if (!still(b)) shadeB(g, b); }
       else { g.fillStyle = 'rgba(20,16,34,.2)'; for (const b of BL) shadeB(g, b); }
