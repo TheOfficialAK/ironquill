@@ -516,15 +516,15 @@ function saveFor(run, heroes, pool, L, hard){
    way, a blade on someone at the back (the healer most), a champion on anyone; masters and lieutenants are not stunned
    (their channels are cut short instead) (null: none) */
 export function dangerFoe(run, h, reach){
-  let best = null, bs = 0;
-  for (const f of run.foes || []){ if (!f.alive || f.team !== 1 || f.kind === 'cage' || f.kit || f.boss || f.lt || !f.aware || f.stunT > run.t || f.yielded || f.fleeing || f.hidden) continue;
+  let best = null, bs = 0, side = sideOf(run);      // (side-neutral: a fair bout reads theirs the same way, iq-m5-arena)
+  for (const f of run.foes || []){ if (!f.alive || f.team === side || f.kind === 'cage' || f.kit || f.boss || f.lt || !f.aware || f.stunT > run.t || f.yielded || f.fleeing || f.hidden) continue;
     const d = D(f, h); if (d > reach || !los(run.d, h.x, h.y, f.x, f.y)) continue;
     const r = foeRole(run, f), k = kf(run, f), t = f.target; let s = 0;
     const about = f.m ? (f.roleCD == null || f.roleCD < 1.2) : k.heal ? f.cd2 < 1.2 : !!(k.proj && k.aoe && f.cd < .6);
     if ((r === 'healer' || r === 'caster' || r === 'summoner') && about) s = r === 'healer' ? 2.6 : 2.4;
     if (f.cast && !f.cast.cut) s = Math.max(s, 3);
-    if (!ranged(run, f) && t && t.team === 0 && backOf(t) && D(f, t) < 2.4) s = Math.max(s, (CLASSES[t.cls] || {}).role === 'healer' ? 3 : 2.2);
-    if (f.rank === 'champion' && t && t.team === 0 && D(f, t) < 2.2) s = Math.max(s, 2);
+    if (!ranged(run, f) && t && t.team === side && backOf(t) && D(f, t) < 2.4) s = Math.max(s, (CLASSES[t.cls] || {}).role === 'healer' ? 3 : 2.2);
+    if (f.rank === 'champion' && t && t.team === side && D(f, t) < 2.2) s = Math.max(s, 2);
     if (!s) continue; s -= d*.05; if (s > bs || (s === bs && best && byId(f, best) < 0)){ bs = s; best = f; } }
   return best;
 }

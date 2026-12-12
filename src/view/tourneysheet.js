@@ -6,6 +6,8 @@
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth } from '../gfx/font.js';
 import { titled } from './sheets.js';
+import { tiltyardArt, fourCards, bracketArt } from './tourneyart.js';      // the tiltyard, the four and the bracket drawn (iq-m5-403)
+import { guildCols } from '../sim/heraldry.js';
 import { tourneyView, setTourneyMode, togglePick, TOURNEY_MODES, TOURNEY_WORD, ROUND_WORD, TOURNEY } from '../sim/tourney.js';
 import { onDay } from '../sim/calendar.js';
 
@@ -21,12 +23,16 @@ export function tourneySheet(h, g, x, y, w, ht, closeBtn){
   h.pagedBlocks(g, 'tourney', tourneyBlocks(h, g, x, w, G), x, y + 14, w, y + ht - 8);
   h.hits.push({x, y, w, h: ht, fn: () => {}}); }
 function tourneyBlocks(h, g, x, w, G){ const V = tourneyView(G), B = [];
-  B.push(h.tb(g, 'Once a season in the King\'s tiltyard at Highmoor, eight guilds send four heroes each. The bouts are four against four, fought until one side yields; nobody is hurt for long. The champion takes a cup for the trophy hall and a banner for the hall.', x + 10, w - 20, DIM, 6, 'tourney'));
+  const cols = guildCols(G).slice(0, 2), aw = w - 20;      /* (iq-m5-403) Highmoor's tiltyard as the season stands, at the sheet's head */
+  B.push({h: 96, draw: by => { g.drawImage(tiltyardArt(aw, 92, {seed: (G.realm && G.realm.seed) | 0, state: V.art, ours: cols, field: V.banners8}), x + 10, by); }});
+  B.push(h.tb(g, 'Once a season in the King\'s tiltyard at Highmoor, eight guilds send four heroes each. The bouts are four against four, fought until one side yields; nobody is hurt for long. Both sides fight by the same rules: gear, skills, levels and tactics decide each bout, never luck. Each bout won pays the King\'s purse; the champion takes three times more, a cup for the trophy hall, a banner for the hall and the title to defend.', x + 10, w - 20, DIM, 6, 'tourney'));
+  if (V.open && (V.purse || V.holder)) B.push(h.tb(g, `${V.purse ? `A bout won by the four who would ride pays ${V.purse} gold; the title, ${V.purse*TOURNEY.purse.champ} more.` : ''}${V.holder ? `${V.purse ? ' ' : ''}Holders of the title: ${V.holder}.` : ''}`, x + 10, w - 20, CREAM, 4, 'tourney'));      /* (iq-m5-403) */
   if (!V.open){ B.push(h.tb(g, `The Guild Tourney opens to the «G» at rank ${TOURNEY.rank}.`, x + 10, w - 20, FAINT, 4, 'tourney')); return B; }
   B.push(h.tb(g, `The next: ${V.name}, ${onDay(V.next, G)}${V.days > 0 ? `, in ${V.days} day${V.days === 1 ? '' : 's'}` : ', today'}. The heralds cry it a week before; the four ride three days before.`, x + 10, w - 20, CREAM, 6, 'tourney'));
   B.push(head(h, g, x, w, 'WHO PICKS THE FOUR', 'tourneyFour'));
   B.push({h: 26, draw: by => { const bw = Math.floor((w - 20 - 12)/3); TOURNEY_MODES.forEach((k, i) => btn(h, g, x + 10 + i*(bw + 6), by, bw, TOURNEY_WORD[k], () => { setTourneyMode(G, k); h.onGuild && h.onGuild(); }, V.mode === k ? GOLD : DIM, 'tourneyFour')); }});
   B.push(h.tb(g, V.ours.names ? `Would ride now: ${V.ours.names.join(', ')}.` : `Nobody would ride now: ${V.ours.why}.`, x + 10, w - 20, V.ours.names ? CREAM : AMBER, 6, 'tourneyFour'));
+  { const four = (C0 => C0 && C0.ours && !C0.done ? C0.ours.names : V.ours.names)(V.cur); if (four && four.length) B.push({h: 80, draw: by => fourCards(g, G, four, x + 10, by, w - 20, {ours: cols})}); }      /* the four, as they ride (iq-m5-403) */
   if (V.mode === 'you'){ B.push(h.tb(g, `Tap a hero free at the hall to choose them (four at most); any not free when they ride are filled by the Steward. Chosen: ${V.pick.length ? V.pick.join(', ') : 'nobody yet'}.`, x + 10, w - 20, DIM, 4, 'tourneyFour'));
     const L = V.free.concat(V.pick.filter(n => !V.free.includes(n)));
     for (let i = 0; i < L.length; i += 2){ const row = L.slice(i, i + 2);
@@ -36,6 +42,7 @@ function tourneyBlocks(h, g, x, w, G){ const V = tourneyView(G), B = [];
   const C = V.cur;
   if (C){ B.push(head(h, g, x, w, C.done ? 'THIS SEASON\'S TOURNEY' : 'THIS SEASON\'S FIELD', 'tourney'));
     B.push(h.tb(g, `${C.field.map(f => f.name).join(', ')}${C.ours ? ', and the «G»' : ''}.${C.ours ? ` For the «G»: ${C.ours.names.join(', ')}.` : C.why ? ` The «G» sends nobody: ${C.why}.` : ''}`, x + 10, w - 20, DIM, 4, 'tourney'));
+    if (C.order && C.order.length) B.push({h: 74, draw: by => g.drawImage(bracketArt(w - 20, 70, C.order, C.rounds), x + 10, by)});      /* the bracket drawn (iq-m5-403) */
     for (const r of C.rounds) B.push(h.tb(g, `${ROUND_WORD[r.round].charAt(0).toUpperCase() + ROUND_WORD[r.round].slice(1)}: ${r.a} against ${r.b}; ${r.winner} won.`, x + 10, w - 20, r.us ? (r.won ? GREEN : AMBER) : FAINT, 2, 'tourney'));
     if (C.done && C.champName) B.push(h.tb(g, C.champ === 'us' ? 'The «G» are champions!' : `Champions: ${C.champName}.`, x + 10, w - 20, C.champ === 'us' ? GOLD : CREAM, 4, 'tourney')); }
   if (V.log.length){ B.push(head(h, g, x, w, 'PAST TOURNEYS', 'tourney'));
