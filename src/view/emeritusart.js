@@ -8,24 +8,33 @@
    (view/hallmap.js imports it, and the policing loads that in node). */
 import { META } from '../gfx/atlas-meta.js';
 /* ------------------------------------------------------------------ the blade's pixels, pointing up (tip at row 0) */
-const SW_W = 11, SW_H = 28, GRIP = [5, 22];      // the grip's middle: the point it turns about and is held by (iq-m5-353: the blade a third broader, the user's note on south_22)
+/* (12 Dec, the user: "alastair's sword in game needs to be bigger it looks like a chopper now": the blade was a short slab
+   cut square at its end under a big hilt, a cleaver; now a greatsword's: a long blade to a true point, broad at the guard
+   and narrowing up its length, the whole of it a little taller than he stands, as a greatsword is) */
+export const SW_W = 11, SW_H = 35, GRIP = [5, 29];      // the grip's middle: the point it turns about and is held by
+const BLADE = 24, TIP = 5;      // the blade's rows (0 to 23), the first five its point
 const STEEL = ['#f4f7fc', '#d6dde9', '#aeb8ca', '#828ca2', '#5c6478'], GOLD = ['#fff2b0', '#f2cf62', '#c9952e', '#8e6220'], LEATHER = ['#8a5a3a', '#6a4028', '#4a2a1a'];
 const RUNE = '#bff2ff', RUNE_LIT = '#ffffff', GEM_B = ['#cfe8ff', '#5a8ce0', '#2c4a9a'], GEM_R = ['#ffd0c8', '#d84a4a', '#7a1e22'];
+/* the blade's width at a row: to a point over the first rows, then widening a column at a time down to the guard */
+const widthAt = y => y < TIP ? [1, 1, 3, 3, 5][y] : y < 9 ? 5 : y < 16 ? 6 : 7;      /* (six: the fifth's columns and one more down its right, so it widens a column at a time) */
+/* the shape, for the policing (tools/police/hallyard404.mjs): its point, its blade at the guard and the guard, in pixels */
+export const swordShape = () => ({tip: widthAt(0), blade: widthAt(BLADE - 1), guard: SW_W, length: SW_H, blade_rows: BLADE});
 function swordPixels(lit){ const P = new Array(SW_W*SW_H).fill(null), set = (x, y, c) => { if (x >= 0 && y >= 0 && x < SW_W && y < SW_H) P[y*SW_W + x] = c; };
-  /* the blade (south_22): seven wide, a slab of steel cut square across at the point, its corner clipped on the right as
-     the sheet's is; lit on the left edge, a bright bevel down the right, shaded between */
-  for (let y = 0; y < 17; y++){ const w = y < 1 ? 4 : y < 2 ? 6 : 7, x0 = 2;
-    for (let k = 0; k < w; k++){ const x = x0 + k, edge = k === 0 ? 0 : k === w - 1 ? (y > 1 ? 1 : 3) : k === w - 2 ? 3 : k === 1 ? 1 : 2; set(x, y, STEEL[edge]); } }
+  /* the blade: lit on the left edge, a bright bevel down the right, shaded between; the point's two faces meeting at the
+     ridge */
+  for (let y = 0; y < BLADE; y++){ const w = widthAt(y), x0 = w === 6 ? 3 : 5 - (w - 1)/2, soft = false;
+    for (let k = 0; k < w; k++){ const x = x0 + k, edge = w === 1 ? 1 : k === 0 ? (soft ? 2 : 0) : k === w - 1 ? (soft ? 3 : 1) : k === w - 2 ? 3 : k === 1 ? 1 : 2; set(x, y, STEEL[edge]); } }
   /* the gilded fuller down its middle, banded, and the runes either side of it */
-  for (let y = 3; y < 16; y++) set(5, y, (y % 4) < 2 ? GOLD[1] : GOLD[2]);
-  for (const y of [4, 7, 10, 13]){ set(4, y, lit ? RUNE_LIT : RUNE); set(6, y + 1, lit ? RUNE_LIT : RUNE); }
+  for (let y = TIP + 1; y < BLADE - 1; y++) set(5, y, (y % 4) < 2 ? GOLD[1] : GOLD[2]);
+  for (const y of [7, 10, 13, 16, 19]){ set(4, y, lit ? RUNE_LIT : RUNE); set(6, y + 1, lit ? RUNE_LIT : RUNE); }
   /* the ricasso, and the crossguard: eleven wide, its ends turned down, a blue stone at its heart */
-  for (let y = 17; y < 19; y++) for (let x = 2; x < 9; x++) set(x, y, x === 2 ? STEEL[1] : x === 8 ? STEEL[4] : STEEL[2]);
-  for (let x = 0; x < SW_W; x++){ set(x, 19, x < 1 || x > 9 ? GOLD[2] : GOLD[0]); set(x, 20, x < 1 || x > 9 ? GOLD[3] : GOLD[1]); }
-  set(0, 21, GOLD[3]); set(10, 21, GOLD[3]); set(5, 19, GEM_B[0]); set(4, 20, GEM_B[1]); set(5, 20, GEM_B[1]); set(6, 20, GEM_B[2]);
-  /* the grip: leather wound in bands, then the pommel: a gold ball with a red stone */
-  for (let y = 21; y < 25; y++) for (let x = 4; x < 7; x++) set(x, y, (y % 2) ? LEATHER[x === 4 ? 0 : 1] : LEATHER[x === 6 ? 2 : 1]);
-  for (const [x, y, c] of [[4, 25, GOLD[1]], [5, 25, GOLD[0]], [6, 25, GOLD[2]], [3, 26, GOLD[2]], [4, 26, GEM_R[1]], [5, 26, GEM_R[0]], [6, 26, GEM_R[2]], [7, 26, GOLD[3]], [4, 27, GOLD[2]], [5, 27, GOLD[2]], [6, 27, GOLD[3]]]) set(x, y, c);
+  const R0 = BLADE, G0 = BLADE + 2, H0 = G0 + 2, P0 = H0 + 4;
+  for (let y = R0; y < G0; y++) for (let x = 2; x < 9; x++) set(x, y, x === 2 ? STEEL[1] : x === 8 ? STEEL[4] : STEEL[2]);
+  for (let x = 0; x < SW_W; x++){ set(x, G0, x < 1 || x > 9 ? GOLD[2] : GOLD[0]); set(x, G0 + 1, x < 1 || x > 9 ? GOLD[3] : GOLD[1]); }
+  set(0, G0 + 2, GOLD[3]); set(10, G0 + 2, GOLD[3]); set(5, G0, GEM_B[0]); set(4, G0 + 1, GEM_B[1]); set(5, G0 + 1, GEM_B[1]); set(6, G0 + 1, GEM_B[2]);
+  /* the grip, long enough for both hands: leather wound in bands, then the pommel: a gold ball with a red stone */
+  for (let y = H0; y < P0; y++) for (let x = 4; x < 7; x++) set(x, y, (y % 2) ? LEATHER[x === 4 ? 0 : 1] : LEATHER[x === 6 ? 2 : 1]);
+  for (const [x, y, c] of [[4, 0, GOLD[1]], [5, 0, GOLD[0]], [6, 0, GOLD[2]], [3, 1, GOLD[2]], [4, 1, GEM_R[1]], [5, 1, GEM_R[0]], [6, 1, GEM_R[2]], [7, 1, GOLD[3]], [4, 2, GOLD[2]], [5, 2, GOLD[2]], [6, 2, GOLD[3]]]) set(x, P0 + y, c);
   return P; }
 const CACHE = new Map(), canvas = (w, h) => { if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h); const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 /* the blade turned to one of sixteen steps (step 0: pointing up), pixel by pixel; {cv, ox, oy}: the grip's place in it */
@@ -40,18 +49,22 @@ const stepOf = a => ((Math.round((a + Math.PI/2)/(Math.PI*2)*16) % 16) + 16) % 1
 /* Truehold drawn with its grip at (x, y), pointing along angle a; lit: its runes awake; glow: how much light about it */
 export function drawSword(g, x, y, a, lit, glow, now){ const S = swordAt(stepOf(a), lit);
   if (glow > 0){ g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(.5, glow*.35);
-    const tx = x + Math.cos(a)*11, ty = y + Math.sin(a)*11, r = 16; const gr = g.createRadialGradient ? g.createRadialGradient(tx, ty, 1, tx, ty, r) : null;
+    const tx = x + Math.cos(a)*17, ty = y + Math.sin(a)*17, r = 19; const gr = g.createRadialGradient ? g.createRadialGradient(tx, ty, 1, tx, ty, r) : null;
     if (gr){ gr.addColorStop(0, 'rgba(255,236,170,.9)'); gr.addColorStop(1, 'rgba(255,200,110,0)'); g.fillStyle = gr; g.fillRect(tx - r, ty - r, r*2, r*2); } g.restore(); }
   g.drawImage(S.cv, Math.round(x - S.ox), Math.round(y - S.oy)); }
 /* his layers: his own kit's, but never the gear's ordinary sword drawn (Truehold is drawn by hand where it rests) */
-export function emLayers(h, gearLayers){ const L = gearLayers(h); if (h._emK === L) return h._emL; const out = L.filter(n => h.emK || !/^hw_/.test(n))      /* (in battle, h.emK, Truehold in his hand: sim/emeritus.js) */.map(n => /^hc_/.test(n) && META['hc_emeritus'] ? 'hc_emeritus' : n);      /* his own navy and gold cape (south_22, iq-m5-353) */ out.build = L.build; out.fit = L.fit; out.fitCol = L.fitCol; h._emK = L; h._emL = out; return out; }
+export const EM_FIGHT = 'hw_berserker_sword_long_anc_3_bru';      /* Truehold in a fight: the atlas's longest pointed longsword, the gear's own (a sabre, a unique's short blade) read as a chopper, 12 Dec */
+export function emLayers(h, gearLayers){ const L = gearLayers(h); if (h._emK === L) return h._emL; const out = L.filter(n => h.emK || !/^hw_/.test(n))      /* (in battle, h.emK, Truehold in his hand: sim/emeritus.js) */.map(n => /^hc_/.test(n) && META['hc_emeritus'] ? 'hc_emeritus' : /^hw_/.test(n) && META[EM_FIGHT] ? EM_FIGHT : n);      /* his own navy and gold cape (south_22, iq-m5-353) */ out.build = L.build; out.fit = L.fit; out.fitCol = L.fitCol; h._emK = L; h._emL = out; return out; }
 /* ------------------------------------------------------------------ the Quarter: the sword where it rests */
 /* propped beside his chair (leaning a little, point down, its tip on the flags), or on its stand (lying across its arms);
    (x, y): the ground point on the screen */
 export function drawQuarterSword(g, x, y, mode, now, fc){
   const L = GRIP[1] - 1;      /* grip to tip */
-  if (mode === 'stand'){ drawSword(g, x - 10, y - 16, .04, false, 0, now); return; }
+  if (mode === 'stand'){ drawSword(g, x - (GRIP[1] - SW_H + GRIP[1])/2 - 2, y - 16, .04, false, 0, now); return; }      /* (lying across its stand's arms, its middle over the stand's) */
   const a = Math.PI/2 - .22; drawSword(g, x + 3 - Math.cos(a)*L, y - Math.sin(a)*L, a, false, 0, now); }      /* propped: point down on the flags, leaning on the chair */
+/* carried: on his shoulder as he walks, the grip in his hand at his chest and the blade up over the shoulder behind him
+   (fc: the way he faces, 1 right; sc: his figure's scale) */
+export function drawCarriedSword(g, bx, by, fc, sc, now){ const k = sc || 1, s = fc >= 0 ? 1 : -1; drawSword(g, bx + s*3*k, by - 13*k, -Math.PI/2 - s*.62, false, 0, now); }
 
 /* ------------------------------------------------------------------ Jasmine and Jovane's touches of their own */
 /* Jasmine: a slim gold circlet with a blue stone, and a shawl in the guild's blue and gold over her shoulders */
