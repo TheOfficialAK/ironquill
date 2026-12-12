@@ -159,7 +159,7 @@ const SETUP = {
   const frames = secs => p.evaluate(secs => new Promise(res => { const D = globalThis.__DF, fr = [], dc = [], dh = []; let last = performance.now(), c0 = D.calls, h0 = D.parts.hud || 0; const t0 = last;
     const tick = () => { const t = performance.now(); fr.push(t - last); dc.push(D.calls - c0); dh.push((D.parts.hud || 0) - h0); c0 = D.calls; h0 = D.parts.hud || 0; last = t;
       if (t - t0 < secs*1000) requestAnimationFrame(tick); else { const med = A => { A = A.slice(1).sort((x, y) => x - y); return A[A.length >> 1]; }, F = fr.slice(1).sort((x, y) => x - y), W = dc.map((v, i) => v - dh[i]);
-        res({n: F.length, p50: +F[F.length >> 1].toFixed(1), p95: +F[Math.floor(F.length*.95)].toFixed(1), calls: med(dc), hud: med(dh), world: med(W)}); } };
+        res({n: F.length, p50: +F[F.length >> 1].toFixed(1), p95: +F[Math.floor(F.length*.95)].toFixed(1), max: +F[F.length - 1].toFixed(1), calls: med(dc), hud: med(dh), world: med(W)}); } };
     requestAnimationFrame(tick); }), secs);
   const work = secs => p.evaluate(secs => new Promise(res => { const M = globalThis.__IQ_FM; const S = window.__iq.guild.settings = Object.assign({}, window.__iq.guild.settings || {}, {meter: true});
     setTimeout(() => { const ms = M.ms.slice().sort((a, b) => a - b); S.meter = false; res(ms.length ? +ms[ms.length >> 1].toFixed(1) : null); }, secs*1000); }), secs);
@@ -184,10 +184,15 @@ const SETUP = {
     await p.waitForTimeout(1500);
     const lru = () => p.evaluate(async () => (await import('/src/gfx/lru.js')).cacheStats());
     const ST0 = INFO ? await p.evaluate(() => Object.assign({}, (globalThis.__IQ_STILLFRAME || {}).n || {})) : null;
+    if (PROFILE) await p.evaluate(() => { const P = globalThis.__IQ_PAINTED; if (P){ P.trace = []; P.n0 = P.n; } });      // (which models were painted meanwhile, and from where)
     const F = await frames(2), L0 = PROFILE ? await lru() : null, CV = await cvRate(3), L1 = PROFILE ? await lru() : null, wk = LIGHT ? null : await work(3);
-    if (PROFILE){ const d = L1.map(c => { const o = L0.find(x => x.name === c.name) || {drops: 0}; return [c.name, c.drops - o.drops, Math.round(c.px/1e3) + 'k/' + Math.round(c.budget/1e3) + 'k']; }).filter(r => r[1] > 0); console.log('   caches letting go in 3 s: ' + (d.map(r => r.join(' ')).join(' | ') || 'none')); }
+    if (PROFILE){ const d = L1.map(c => { const o = L0.find(x => x.name === c.name) || {drops: 0}; return [c.name, c.drops - o.drops, Math.round(c.px/1e3) + 'k/' + Math.round(c.budget/1e3) + 'k']; }).filter(r => r[1] > 0); console.log('   caches letting go in 3 s: ' + (d.map(r => r.join(' ')).join(' | ') || 'none'));
+      const PT = await p.evaluate(() => { const P = globalThis.__IQ_PAINTED; if (!P || !P.trace) return null; const T = P.trace, by = {}; P.trace = null;
+        for (const t of T){ const [key, st] = t.includes(' | ') ? t.split(' | ') : ['', t], fr = String(st).split('\n').slice(2, 6).map(l => (l.match(/\/src\/([^?:]+)[^:]*:(\d+)/) || []).slice(1).join(':')).filter(Boolean).join(' < '), k = key.split('|')[0] + ' @ ' + fr; by[k] = (by[k] || 0) + 1; }
+        return {n: P.n - P.n0, top: Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 8)}; });
+      if (PT) console.log(`   models painted in 5 s: ${PT.n}` + PT.top.map(([k, v]) => `\n     ${v}x ${k}`).join('')); }
     let FS = null; if (!LIGHT){ await cdp.send('Emulation.setCPUThrottlingRate', {rate: SLOW}); FS = await frames(SECS); await cdp.send('Emulation.setCPUThrottlingRate', {rate: 1}); }
-    console.log(`${label} ${r}: ${F.calls} drawing calls a frame (scene ${F.world}, interface ${F.hud}; budget ${b.calls}); ${CV.rate} canvases made a second (budget ${b.cv})${LIGHT ? '' : `; work p50 ${wk} ms (at most ${b.work || MAX_WORK}); frames p50 ${FS.p50} ms p95 ${FS.p95} ms at CPU/${SLOW}`} (full speed p50 ${F.p50})`);
+    console.log(`${label} ${r}: ${F.calls} drawing calls a frame (scene ${F.world}, interface ${F.hud}; budget ${b.calls}); ${CV.rate} canvases made a second (budget ${b.cv})${LIGHT ? '' : `; work p50 ${wk} ms (at most ${b.work || MAX_WORK}); frames p50 ${FS.p50} ms p95 ${FS.p95} ms (longest ${FS.max}) at CPU/${SLOW}`} (full speed p50 ${F.p50})`);
     if (INFO){ const ST1 = await p.evaluate(() => Object.assign({}, (globalThis.__IQ_STILLFRAME || {}).n || {})); console.log('   still frame: ' + Object.keys(ST1).map(k => k + ' ' + ((ST1[k] || 0) - (ST0[k] || 0))).join(', ')); 
       if (process.env.DIRTY){ const DS = await p.evaluate(async DM => { const S = globalThis.__IQ_STILLFRAME; if (!S) return null; const AF = S.busy.after; S.busy.after = 1e9; S.debug = true; const m = {}, big = {}, fr = [];
           for (let i = 0; i < 50; i++) await new Promise(r => requestAnimationFrame(r));
