@@ -53,7 +53,7 @@ export function startInfo(info){
   const P = START.pend = {key, want, info, G: null}; START.looking = (START.looking || 0) + 1; const L0 = {key, t: performance.now()}, gen = START.gen; (START.looks = START.looks || []).push(L0);
   // (start-screen-401) a kept backdrop found after the game asked for another (the save moved on while it was read) still
   // takes the stage when nothing else has, and the new one crossfades in once built: never the plain sky in between
-  loadCached(key, want).then(c => { START.looking--; L0.hit = !!c; L0.ms = Math.round(performance.now() - L0.t);
+  loadCached(key, want).then(c => { START.looking--; L0.hit = !!c; if (c) (START.kept = START.kept || {})[key] = 1; L0.ms = Math.round(performance.now() - L0.t);
     if (c && (START.pend === P || (!START.sc && START.gen === gen))){ if (START.pend === P) START.pend = null; place(MAKERS[want](info, c), key); } else if (!c && START.pend === P) P.G = BUILDERS[want](info); });
 }
 /* the built scene takes the stage: crossfading from the one before (or the plain sky drawn while it was built) */
@@ -73,7 +73,7 @@ async function saveCached(key, id, parts){
   try { if (!globalThis.caches || !parts) return; const C = await caches.open(CACHE);
     for (const q of await C.keys()) if (q.url.includes(`/__start/${id}/`) && !q.url.includes(ckey(key))) await C.delete(q);      // only the latest look of each scene is kept
     for (const n of SCENE_KINDS[id].layers){ const b = await new Promise(r => parts.L[n].toBlob(r, 'image/png')); if (b) await C.put(curl(key, id, n + '.png'), new Response(b, {headers: {'Content-Type': 'image/png'}})); }
-    await C.put(curl(key, id, 'data.json'), new Response(JSON.stringify(parts.data), {headers: {'Content-Type': 'application/json'}})); } catch (e) {} }
+    await C.put(curl(key, id, 'data.json'), new Response(JSON.stringify(parts.data), {headers: {'Content-Type': 'application/json'}})); (START.kept = START.kept || {})[key] = 1; } catch (e) {} }      // (START.kept: the backdrop now kept for the next launch, read by tools/startcold.cjs)
 export const sceneKey = (info, id) => [id, info.stage | 0, (info.cols || []).join(), info.design ? info.design.div + info.design.em : '', id === 'night' || id === 'lair' ? (info.company || []).map(m => m.cls).join() : '', info.tower ? 'U' : ''].join('|');      // (the Unending drawn into the backdrops once risen, iq-m5-400)
 /* a step's progress (0 to 1, never back) */
 export function startStep(id, p){ START.p[id] = Math.max(START.p[id] || 0, Math.min(1, p)); }

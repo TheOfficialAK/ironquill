@@ -71,6 +71,8 @@ async function meterCheck(p, fails, notes){
     await p.evaluate(K => { localStorage.clear(); if (K) for (const [k, v] of Object.entries(K)) localStorage.setItem(k, v); }, label ? corpus(label) : null);
     let saved = true, lastKey = null;      // (a new guild not yet saved when the app closed is a new guild again next launch, with other colours: another backdrop, rightly built)
     for (const pass of ['cold', 'cold, backdrop kept']){
+      // (as a player would: the app stays open until the backdrop it built is kept; a reload before that, on a busy machine, is a launch with nothing kept yet)
+      if (pass !== 'cold') await p.waitForFunction(() => { const S = globalThis.__IQ_START; return !S.sc || !!(S.kept && S.kept[S.sc.key]); }, null, {timeout: 60000}).catch(() => fails.push(`${name}: the backdrop built on the first launch was never kept`));
       if (pass !== 'cold') saved = await p.evaluate(() => !!(localStorage.getItem('ironquill.start') || localStorage.getItem('ironquill.guild')));
       await p.goto(`http://localhost:${PORT}/index.html?dev=1&start=1&sc=${pass.length}`);
       let st = null; const t0 = Date.now();
