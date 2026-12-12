@@ -15,6 +15,7 @@
    the foot puts them away first), on the board or the squad's card. View only but for what the player sets through the
    sim's own calls (sim/muster.js setOrder, setCaptain; sim/squads.js moveToSquad, recall). */
 import { whole } from '../sim/numfmt.js';
+import { askFirst } from './askfirst.js';      // a new captain asked first (iq-m5-406)
 import { callLine } from '../sim/raidcall.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
@@ -102,7 +103,10 @@ function captainPicker(h, g, x, y, w, ht, q, m, key){ const G = h.guild, save = 
   for (const [n, why] of rows){ const hh = n ? G.heroes[n] || {} : null, on = n ? q.capt === n : !q.capt, line = n ? (why || `${hh.cls} ${hh.lv || 1}${q.leader === n ? ', leading now' : ''}`) : 'He picks the best lead among those with the knack, each time the squad is at home.', DL = wrap(line, w - 34), bh = 14 + DL.length*10 + 4;
     B.push({h: bh + 4, draw: by => { g.fillStyle = on ? '#2e4a2a' : '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, bh);
       T(g, n ? n.toUpperCase() : 'LEAVE IT TO THE STEWARD', x + 14, by + 1, why ? FAINT : on ? GOLD : CREAM); DL.forEach((l, j) => T(g, l, x + 14, by + 13 + j*10, why ? FAINT : on ? CREAM : DIM));
-      h.hits.push({x: x + 8, y: by - 2, w: w - 16, h: bh, fn: () => { if (why){ h.note = {text: `${n}: ${why}`, t: 0}; return; } const r = setCaptain(G, q.id, n); if (r){ h.note = {text: r, t: 0}; return; } fixSquads(G); save(); h.note = {text: n ? `${n} captains ${q.name}.` : `The Steward will pick ${q.name}'s captain.`, t: 0}; m.cap = null; }, tip: 'captain'}); }}); }
+      h.hits.push({x: x + 8, y: by - 2, w: w - 16, h: bh, fn: () => { if (why){ h.note = {text: `${n}: ${why}`, t: 0}; return; } if (on){ m.cap = null; return; }
+        const go = () => { const r = setCaptain(G, q.id, n); if (r){ h.note = {text: r, t: 0}; return; } fixSquads(G); save(); h.note = {text: n ? `${n} captains ${q.name}.` : `The Steward will pick ${q.name}'s captain.`, t: 0}; m.cap = null; };
+        if (!n || !q.leader || q.leader === n){ go(); return; }      /* (a new captain over the one leading now asks first, iq-m5-406) */
+        askFirst(h, {title: `Make ${n} captain of ${q.name}?`, lines: [`${q.leader} stops leading it.${q.ownName ? '' : ' The squad takes its new captain\'s name.'}`], yes: 'MAKE CAPTAIN', act: go}); }, tip: 'captain'}); }}); }
   h.pagedBlocks(g, key + '_cap', B, x, y + 14, w, y + ht - 8); }
 /* MOVE TO SQUAD for one member (m.mv), on the squad's card: the squads, no squad, or the Steward's to place */
 function movePicker(h, g, x, y, w, ht, n, m){ const G = h.guild, hh = G.heroes[n], S = fixSquads(G), now = squadOf(G, n), pin = sqPinOf(hh), SZ = squadSize(G), save = () => { h.onGuild && h.onGuild(); }, B = [];
