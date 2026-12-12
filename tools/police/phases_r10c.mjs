@@ -35,10 +35,9 @@ async function fight(grade, seed, o = {}){
   while (!run.result && run.t < 1500){ run.events.length = 0; Run.step(run);
     if (!boss){ boss = run.foes.find(f => f.boss && f.ph); if (boss){ R.n0 = boss.ph.marks.length; if (o.strip){ boss.ph = null; boss.gates = []; } } }
     const f = boss; if (!f) continue;
-    for (const e of run.events){ if (e.type === 'phase' && e.id === f.id) R.turns.push(e.stance); if (e.type === 'cast' && e.id === f.id && f.cast && f.cast.turn) R.casts++; }
+    for (const e of run.events){ if (e.type === 'phase' && e.id === f.id) R.turns.push(e.stance); if (e.type === 'cast' && e.id === f.id && f.cast && f.cast.turn) R.casts++; if (e.type === 'log' && (e.text || '').startsWith(f.name + ' turns. ')) R.lines++; }      /* (every line the fight wrote, not only the last 80 the scroll keeps: a long fight's turns scroll off, iq-m5-405) */
     if (f.ph){ const P0 = f.ph; if (!P0.turning && P0.i < P0.marks.length && f.alive && f.hp < f.maxHp*P0.marks[P0.i] - 1) R.skipped++;
       if (P0.i > R.names.length){ R.names.push(P.phaseName(f)); if (f.phK > 1 && f.glow) R.looks++; const A = run.tac && run.tac.ph; R.answers.push(A && A.id === f.id ? A.s : null); } } }
-  R.lines = run.log.filter(l => / turns\. /.test(l.text || l.t || l)).length;
   R.n = R.n0 || 0; R.won = !!(run.result && run.result.won); R.bossDead = !!(boss && !boss.alive); R.t = Math.round(run.t);
   R.sig = run.log.map(l => l.text || l.t || l).join('|').length + ':' + R.t;
   return R; }
