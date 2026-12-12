@@ -15,7 +15,10 @@
    View only: nothing here is read by the simulation. Days and their weather are the sim's own (weatherAt), so the
    picture is the same on every replay. */
 import { weatherAt, DAY, HOUR, NODES, HALL } from '../sim/realm.js';
-import { placeById, PLACES } from '../sim/world.js';
+import { placeById as southPlace, PLACES, NORTH_PLACES } from '../sim/world.js';
+/* a place by its id, the north's towns too (iq-m5-406: the northern towns had no falling snow, rain or mist, because the
+   south's list alone was asked and a place it did not know had none) */
+const placeById = id => southPlace(id) || NORTH_PLACES.find(q => q.id === id);
 import { seasonAt } from '../sim/calendar.js';
 import { precipFalls } from '../world/rules.js';
 
