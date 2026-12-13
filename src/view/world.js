@@ -316,11 +316,14 @@ export const WINKEEP = globalThis.__IQ_WINKEEP = {on: true, made: 0, laid: 0, mi
 function winFill(L, R, kb, X, Y, part){ for (const [x, y, w, h, st] of R){
     if (part !== 2){ L.fillStyle = st ? `rgba(255,220,170,${(.55*kb).toFixed(3)})` : `rgba(255,214,140,${(.95*kb).toFixed(3)})`; L.fillRect(X + x, Y + y, w, h); }
     if (part !== 1){ L.fillStyle = `rgba(255,170,90,${(.16*kb).toFixed(3)})`; L.fillRect(X + x - 3, Y + y - 2, w + 6, h + 5); } } }
-function winGlow(B){ if (B._wg !== undefined) return B._wg; const R = B.winRects; if (!R || !R.length || typeof document === 'undefined') return (B._wg = null);
+/* (kept in a cache of their own, the least recently lit let go past its budget, iq-m5-406: kept on each building's
+   painting they stayed with every painting kept, some three million pixels over a long watch) */
+const WINGLOW = new PixelLru('lit windows', 2e6, G => G ? G.glass.width*G.glass.height*2 : 1);
+function winGlow(B){ if (B._wg === null) return null; const id = idOfB(B); let G = WINGLOW.get(id); if (G !== undefined) return G; const R = B.winRects; if (!R || !R.length || typeof document === 'undefined') return (B._wg = null);
   for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++){ const a = R[i], b = R[j]; if (a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3]){ WINKEEP.mixed++; return (B._wg = null); } }      // (two panes over each other would add past full strength in one picture: those few filled as before)
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y, w, h] of R){ x0 = Math.min(x0, x - 3); y0 = Math.min(y0, y - 2); x1 = Math.max(x1, x + w + 3); y1 = Math.max(y1, y + h + 3); }
-  const mk = part => { const cv = document.createElement('canvas');      /* (drawlint: once a building, kept in B._wg) */ cv.width = x1 - x0; cv.height = y1 - y0; const q = cv.getContext('2d'); q.globalCompositeOperation = 'lighter'; winFill(q, R, 1, -x0, -y0, part); return cv; };
-  WINKEEP.made++; return (B._wg = {glass: mk(1), spill: mk(2), x0, y0}); }
+  const mk = part => { const cv = document.createElement('canvas');      /* (drawlint: once a building, kept in WINGLOW) */ cv.width = x1 - x0; cv.height = y1 - y0; const q = cv.getContext('2d'); q.globalCompositeOperation = 'lighter'; winFill(q, R, 1, -x0, -y0, part); return cv; };
+  WINKEEP.made++; G = {glass: mk(1), spill: mk(2), x0, y0}; WINGLOW.set(id, G); return G; }
 function winLay(L, B, kb, X, Y){ const G = WINKEEP.on ? winGlow(B) : null; if (!G){ winFill(L, B.winRects, kb, X, Y, 0); return; }
   const a0 = L.globalAlpha; L.globalAlpha = kb; L.drawImage(G.glass, X + G.x0, Y + G.y0); L.drawImage(G.spill, X + G.x0, Y + G.y0); L.globalAlpha = a0; WINKEEP.laid++; }
 globalThis.__IQ_WINCMP = () => { if (typeof document === 'undefined') return {n: -1, bad: 0};
