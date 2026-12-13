@@ -35,7 +35,7 @@ export async function watch(run, cap, untilFloor){
     if (rm >= 0 && rm !== cur){ cur = rm; const R2 = d.rooms[rm];
       const skip = R2.type === 'boss' || (rm === d.exit && !run.descending && !run.pushOn) || (d.puzzles || []).some(p => p.role === 'room' && p.room === rm && p.state !== 'open');
       const P = skip ? [] : pending(run, rm, H.kinds); held = P.length ? {rm, at: Math.round(run.t), what: P} : null; }
-    if (held && rm !== held.rm && !near(run, L, H.steps, held.rm)){
+    if (held && rm !== held.rm && !near(run, L, H.steps, held.rm) && !(run.goal && run.goal.hand === held.rm)){      /* (walking out on the way to finish that very room is not leaving it: a room split by its furniture is reached by its other door, Gloamfen Necropolis seed 3629, iq-m5-406) */
       const P = pending(run, held.rm, H.kinds);
       if (P.length && !fight && !run.engaging){ if (run.handT && run.handT[held.rm] > H.most) given.push(held); else left.push(Object.assign({floor: floor + 1, now: P, out: Math.round(run.t), why: run.goal ? run.goal.why : run.descending ? 'stairs' : '-'}, held)); }
       held = null; if (rm < 0) cur = -1; } }

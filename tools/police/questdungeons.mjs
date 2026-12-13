@@ -89,7 +89,7 @@ export async function live(o){
   for (const gr of (o && o.grades) || [1, 3, 5, 8]){ const site = RL.SITES.filter(q => q.grade === gr && !q.dyn)[1];
     for (const kind of (o && o.kinds) || ['lair', 'rescue', 'escort', 'relic']) for (let s = 1; s <= n; s++){
       const run = QT.questRun(site, kind, 100 + s); let last = null, jumps = 0;
-      while (!run.result && run.t < 9000){ R.step(run); const C = run.qnpc;
+      while (!run.result && run.t < 15000){ R.step(run); const C = run.qnpc;      /* (seven big floors at grade 8 take their time: the rescue and lair at Oswin's Tomb seed 102 end at 13,612 and 13,809 s, iq-m5-406) */
         if (C){ if (last && last.id === C.id && !C.downed && !last.downed && Math.hypot(C.x - last.x, C.y - last.y) > 1.2 && run.floorIdx === last.f) jumps++; last = {id: C.id, x: C.x, y: C.y, downed: C.downed, f: run.floorIdx}; }
         if (run.tick % 400 === 0) for (const l of run.log.slice(-8)) if (COUNTS.test(l.text)) out.push(F('error', 'quests', `The chronicle counts: "${l.text}"`, at)); }
       runs++; const Qr = run.result && run.result.quest;
