@@ -2126,13 +2126,20 @@ export function nightLayer(B){
 /* ------------------------------------------------------------------ the cache: painted when first seen, the least
    recently drawn dropped when the painted pixels pass the budget (about 6 million: some 24 MB) */
 const CACHE = new Map(); let PX = 0; const BUDGET = 6e6;
+/* a painting let go has its canvases emptied a few seconds later (iq-m5-406): let go it waited for the garbage collector,
+   which on a long watch left some three hundred of them (twenty million pixels) alive while the cache held eighty; on the
+   phone it is canvas memory that runs out and closes the page. A few seconds' grace: a frame already holding it draws it */
+const DYING = []; export const LETGO = globalThis.__IQ_BLETGO = {on: true, after: 3, n: 0};
+const empty = c => { if (c && c.width) { c.width = 0; c.height = 0; } };
+function letGo(B){ if (LETGO.on) DYING.push([B, LRU_CLOCK.t]); }
+function sweepGone(){ const t = LRU_CLOCK.t; while (DYING.length && t - DYING[0][1] >= LETGO.after){ const [B] = DYING.shift(); empty(B.cv); empty(B.night); empty(B.ember); if (B.sh) empty(B.sh.cv); if (B._shade) empty(B._shade.cv); LETGO.n++; } }
 export function painted(key, sp){
   let B = CACHE.get(key);
   if (B){ CACHE.delete(key); CACHE.set(key, B); B._t = LRU_CLOCK.t; return B; }
   const t0 = PAINT_COST.on ? performance.now() : 0; B = paint(sp); if (PAINT_COST.on){ const d = performance.now() - t0; PAINT_COST.ms += d; if (d > PAINT_COST.big[1]) PAINT_COST.big = [key, d]; } return keep(key, B); }
 function keep(key, B){ B._t = LRU_CLOCK.t; CACHE.set(key, B); PX += B.px;
-  for (const [k, v] of CACHE){ if (PX <= BUDGET) break; if (k === key) continue; CACHE.delete(k); PX -= v.px + (v.night ? v.px : 0) + (v.ember ? v.px : 0); }
-  return B;
+  for (const [k, v] of CACHE){ if (PX <= BUDGET) break; if (k === key) continue; CACHE.delete(k); PX -= v.px + (v.night ? v.px : 0) + (v.ember ? v.px : 0); letGo(v); }
+  sweepGone(); return B;
 }
 export function cachedNight(B){ if (!B.night){ B.night = nightLayer(B); PX += B.px; } return B.night; }
 export const isPainted = key => CACHE.has(key);
@@ -2191,8 +2198,8 @@ function blockArt(sp){ const R = sp.range, C = Object.assign({}, RCOUNTRY[R.land
 export const spreads = sp => !!(sp.range && !sp.round && RANGE_SPREAD.on);
 /* buildings not drawn in the last `age` seconds let go (view/memtrim.js, iq-m5-325); the pixels freed */
 export function trimPainted(age){ const before = LRU_CLOCK.t - age; let px = 0;
-  for (const [k, v] of CACHE){ if ((v._t ?? -1e9) >= before) break; CACHE.delete(k); const n = v.px + (v.night ? v.px : 0) + (v.ember ? v.px : 0); PX -= n; px += n; }
-  return px; }
+  for (const [k, v] of CACHE){ if ((v._t ?? -1e9) >= before) break; CACHE.delete(k); const n = v.px + (v.night ? v.px : 0) + (v.ember ? v.px : 0); PX -= n; px += n; letGo(v); }
+  sweepGone(); return px; }
 export const paintedStats = () => ({n: CACHE.size, px: PX, budget: BUDGET});
 
 /* ------------------------------------------------------------------ the building's shadow on the ground */
