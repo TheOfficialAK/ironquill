@@ -20,7 +20,7 @@ import { callLine } from '../sim/raidcall.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { chip } from './header.js';
-import { fixSquads, squadLine, squadCap, squadSize, squadOf, sqPinOf, moveToSquad, recall } from '../sim/squads.js';
+import { fixSquads, squadLine, squadCap, squadSize, squadOf, sqPinOf, moveToSquad, recall, seatsOf, seatPicks } from '../sim/squads.js';
 import { setCaptain, captainWhy } from '../sim/muster.js';      // the captain you choose (iq-m5-324b)
 import { ORDERS, orderOf, orderByYou, setOrder, canCaptain, captainsOf, poolSeason, leadLine, orderLine, purseLine } from '../sim/muster.js';
 import { titled } from './sheets.js';
@@ -198,6 +198,13 @@ export function squadSheet(h, g, x, y, w, ht){
   for (const n of q.members){ const hh = G.heroes[n]; if (!hh) continue; const hurt = injured(G, hh), lead = q.leader === n;
     const state = hurt ? 'Wounded' : lead ? (canCaptain(hh) ? 'The captain' : 'Leads it') : 'Fit';
     B.push(heroRow(h, g, x, w, n, {sub: `${state}${sqPinOf(hh) === q.id ? ', placed here by you' : ''}`, scol: hurt ? AMBER : lead ? GOLD : DIM, chip: 'MOVE', chipTip: 'moveSquad', chipFn: () => { m.mv = n; }, open: () => h.open({k: 'ghero', name: n, prev: m})})); }
+  // a seat the rank opened, yours to fill (iq-m5-407): the Steward suggests heroes in no squad, you ADD one or leave it open
+  { const open = SZ - q.members.length; if (open > 0 && q.members.length >= seatsOf(G, q)){
+    const P = seatPicks(G, q, 3); B.push(groupTitle(h, g, x, open === 1 ? 'AN OPEN SEAT' : `${open} OPEN SEATS`, 'moveSquad', 'yours to fill'));
+    if (!P.length) line('Nobody is free to suggest: every hero is in a squad or the Company. Nobody leaves a squad to fill this seat; MOVE a hero here yourself if you want one.', FAINT, 'moveSquad');
+    else { line(`The Steward suggests heroes in no squad. Nobody leaves another squad for it; it stays open until you ADD one${q.trip ? ' (they join when the squad is back)' : ''}.`, DIM, 'moveSquad');
+      for (const n of P){ const hh = G.heroes[n]; B.push(heroRow(h, g, x, w, n, {sub: `Level ${hh.lv || 1}, ${injured(G, hh) ? 'wounded' : 'at the hall'}, in no squad`, scol: DIM, chip: 'ADD', chipTip: 'moveSquad',
+        chipFn: () => { const said = moveToSquad(G, n, q.id); save(); h.note = {text: said, t: 0}; }, open: () => h.open({k: 'ghero', name: n, prev: m})})); } } } }
   h.pagedBlocks(g, 'squad', stickTitles(B), x, ly, w, y + ht - 8);
   h.hits.push({x, y, w, h: ht, fn: () => {}});
 }

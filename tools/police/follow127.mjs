@@ -11,7 +11,8 @@
 //          Steward a ledger season, never under any other Purse or with the Charter's switch off, never past the ceiling
 //          (trePrice), a lot won leaves the coffers at or over the Treasury's floor and is booked as the Treasury
 //   sim    squads prefer a healer seat: a squad formed with a healer among the free heroes takes one; a home squad with
-//          none takes or trades for a free one; with no healer to be had a squad still forms
+//          none takes a free one into a seat it has (never trading its own away); with no healer to be had a squad still
+//          forms; a rank's new seat moves nobody between squads and waits for the player (iq-m5-407)
 //   sim    rivals drawn to the Company's dungeon: guilds played for weeks: a party drawn there travels from its own home
 //          (inside only after its road), one guild at a time, and the continuity engine finds no break
 // Run on its own: node tools/police/follow127.mjs
@@ -108,9 +109,22 @@ export async function squads(){
   { const {g} = await make(128, ['knight', 'ranger', 'mage', 'rogue']); g.rooms.barracks = 0; SQ.squadsHour(g, {});
     if (!(g.squads.list || []).length) out.push(F('error', 'squads', 'No squad formed when no healer was to be had: a healer is preferred, never required.', at)); }
   { const {g} = await make(129, ['knight', 'ranger', 'mage', 'rogue']); g.rooms.barracks = 0; SQ.squadsHour(g, {}); const q = (g.squads.list || [])[0];
-    if (q){ q.trip = null; const nm = 'TestH Holloway9'; g.heroes[nm] = Object.assign(JSON.parse(JSON.stringify(g.heroes[q.members[0]])), {cls: 'cleric', duty: 'party', lv: 3}); SQ.squadsHour(g, {});
-      const q2 = g.squads.list.find(x => x.id === q.id); if (!q2 || !heads(q2, nm)) out.push(F('error', 'squads', 'A full squad at home with nobody who heals did not take in a free cleric.', at)); } }
-  out.push(F('info', 'squads', 'Squads take a free healer, trade for one at home, and still form without one.', at));
+    if (q){ q.trip = null; const was = q.members.slice(), nm = 'TestH Holloway9'; g.heroes[nm] = Object.assign(JSON.parse(JSON.stringify(g.heroes[q.members[0]])), {cls: 'cleric', duty: 'party', lv: 3}); SQ.squadsHour(g, {});
+      const q2 = g.squads.list.find(x => x.id === q.id); if (!q2 || was.some(n => !heads(q2, n))) out.push(F('error', 'squads', 'A full squad at home with nobody who heals traded one of its own away for a free cleric.', at, 'Heroes never leave their squad (13 Dec).')); } }
+  // seats stay put (iq-m5-407, the owner, 13 Dec): a rank's new seat moves nobody between squads; the Steward only suggests
+  // heroes in no squad, and the seat stays open until the player adds one
+  { const {g} = await make(1407, ['knight', 'cleric', 'ranger', 'mage', 'knight', 'cleric', 'rogue', 'bard']); g.rooms.barracks = 1; g.realm.rank = 'D';
+    for (let k = 0; k < 3; k++) SQ.squadsHour(g, {}); const L = g.squads.list.filter(q => q.members.some(n => n.startsWith('Test')));
+    for (const q of L) q.trip = null; const where = () => Object.fromEntries(g.squads.list.flatMap(q => q.members.map(n => [n, q.id])));
+    const w0 = where(), nm = 'TestZ Holloway9'; g.heroes[nm] = Object.assign(JSON.parse(JSON.stringify(g.heroes[L[0].members[0]])), {cls: 'cleric', duty: 'party', lv: 12});
+    g.realm.rank = 'C'; for (let k = 0; k < 3; k++){ SQ.squadsHour(g, {}); for (const q of g.squads.list) q.trip = null; } const w1 = where();
+    const moved = Object.keys(w0).filter(n => w1[n] != null && w1[n] !== w0[n]);
+    if (L.length < 2) out.push(F('warn', 'squads', `The new-seat case formed ${L.length} squad(s), not two.`, at));
+    if (moved.length) out.push(F('error', 'squads', `When rank C opened a fifth seat, ${moved.join(', ')} left their squad for another's.`, at, 'Heroes never leave their squad to fill another\'s seat (13 Dec).'));
+    if (w1[nm] != null) out.push(F('error', 'squads', `A fifth seat was filled by the Steward (${nm}) before the player chose.`, at, 'A new seat is suggested, the player picks (13 Dec).'));
+    for (const q of L){ const P = SQ.seatPicks(g, q, 3); if (P.some(n => w1[n] != null)) out.push(F('error', 'squads', `${q.name}'s open seat suggests a hero already in a squad (${P.join(', ')}).`, at)); else if (!P.includes(nm)) out.push(F('error', 'squads', `${q.name}'s open seat does not suggest the free cleric.`, at)); }
+    if (L[0]){ SQ.moveToSquad(g, nm, L[0].id); if (!L[0].members.includes(nm)) out.push(F('error', 'squads', 'ADD on an open seat did not seat the hero.', at)); } }
+  out.push(F('info', 'squads', 'Squads take a free healer, still form without one, never trade or swap their own away, and leave a rank\'s new seat for the player.', at));
   return out; }
 const heads = (q, n) => q.members.includes(n);
 
