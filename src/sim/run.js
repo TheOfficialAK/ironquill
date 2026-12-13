@@ -3227,8 +3227,9 @@ function bossAct(run, f, k, heroes, tgt){
     // against a wall while the party cut down its servants, iq-m5-327)
     const close = heroes.find(h => dist(f, h) < 3.2);
     if (close && !(f.cornerT > run.t)){ const A = f.cornerA && Math.hypot(f.x - f.cornerA[0], f.y - f.cornerA[1]) < .5 ? f.cornerA : (f.cornerA = [f.x, f.y, run.t]);
-      if (run.t - A[2] < .8){ moveToward(run, f, f.x - (close.x - f.x), f.y - (close.y - f.y), k.speed); return true; }
-      f.cornerT = run.t + 2.5; f.cornerA = null; }      // (half a pace in nearly a second: it is cornered, and fights where it stands a while)
+      const B = f.backA && run.t - f.backA[3] < .5 ? f.backA : (f.backA = [f.x, f.y, run.t, run.t]); B[3] = run.t;      /* (and three seconds of stepping away that made under a pace and a half in all is cornered too: pressed by bodies it shook back and forth by more than half a pace and never counted itself cornered, the Gravecaller standing between its spells, iq-m5-406) */
+      if (run.t - A[2] < .8 && !(run.t - B[2] > 3 && Math.hypot(f.x - B[0], f.y - B[1]) < 1.5)){ moveToward(run, f, f.x - (close.x - f.x), f.y - (close.y - f.y), k.speed); return true; }
+      f.cornerT = run.t + 2.5; f.cornerA = null; f.backA = null; }      // (half a pace in nearly a second: it is cornered, and fights where it stands a while)
     return false;
   }
   if (f.kit === 'sentinel'){

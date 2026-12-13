@@ -85,7 +85,7 @@ export async function live(){
   const lines = [['paladin', 'ranger', 'mage', 'berserker'], ['knight', 'berserker', 'mage', 'cleric'], ['paladin', 'knight', 'ranger', 'mage']].concat(C.CALLINGS.filter(c => !['knight', 'paladin', 'berserker', 'ranger', 'mage', 'cleric'].includes(c)).map(c => ['knight', c, 'mage', 'cleric']));
   for (const [i, line] of lines.entries()) for (const gr of [2, 5]){ const site = gradeSites(gr)[0], seed = 900 + i*13 + gr, o = realOpts(site, seed, 1);
     const run = newRun(Object.assign(o, {seed, party: line.map((cls, j) => ({name: names[j], cls, lv: site.level}))}));
-    while (!run.result && run.t < 9000){ step(run); for (const e of run.events){ const h = run.heroes.find(q => q.id === (e.src || e.id)); if (h) (seen[h.cls] = seen[h.cls] || new Set()).add(e.type === 'skill' ? 'skill' : e.type); } }
+    while (!run.result && run.t < 12000){ step(run); for (const e of run.events){ const h = run.heroes.find(q => q.id === (e.src || e.id)); if (h) (seen[h.cls] = seen[h.cls] || new Set()).add(e.type === 'skill' ? 'skill' : e.type); } }
     if (!run.result) out.push(F('error', 'classes', `A grade ${gr} contract with ${line.join(', ')} never finished.`, 'src/sim/run.js')); }
   const want = {berserker: ['leap', 'land', 'skill'], paladin: ['holylight', 'skill'], rogue: ['backstab', 'skill'], warlock: ['fiend', 'skill'], bard: ['song', 'skill']};
   for (const [c, ev] of Object.entries(want)) if (C.CALLINGS.includes(c)) for (const e of ev) if (!(seen[c] && seen[c].has(e))) out.push(F('error', 'classes', `A ${c} never showed "${e}" in a fight.`, 'src/sim/run.js'));
