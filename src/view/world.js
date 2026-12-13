@@ -377,6 +377,9 @@ function calledMark(g, x, y, now){ const b = Math.floor(now*4) % 2, yy = y - 5 -
 /* a floor's own tone: the mean colour of its tile in the atlas, read once (iq-m5-192: the stand-in while a ground chunk
    bakes); the tools read GROUND_FALLBACK.n to see that the stand-in was drawn */
 export const GROUND_FALLBACK = {n: 0};
+/* the stand-in kept: laid once into its chunk's canvas and drawn from there till the ground is baked (iq-m5-406: drawn a
+   diamond a cell every frame, it was some 600 ms in 4 s of a night raid at CPU/4, the frame's work over budget) */
+export const PLAINKEEP = {on: true};
 /* a giant's place (iq-m5-192, src/world/rules.js GIANT_SCALE): the size its furniture and doors are drawn at, 1 elsewhere */
 const GIANT_KINDS = new Set(GIANT_SCALE.kinds);
 /* a beast on four legs or a crawler stands on a shadow as wide as its body (R7) */
@@ -1054,7 +1057,11 @@ export class WorldView {
           // done each cell is a plain tone of its floor (iq-m5-192: the old tiles cell by cell flashed a checkerboard in the
           // Guild Quarter under a heavy load; plainFloor)
           const cw = u1 - u0, chh = v1 - v0, G = GROUND.on && (groundReady(d, c0, r0, sig) || performance.now() < deadline) ? groundChunk(d, c0, r0, CH, u0, v0, cw, chh, sig, deadline) : null;
-          if (GROUND.on && !G && was){ g.drawImage(was.cv, u0 + ox, v0 + oy); continue; }
+          if (GROUND.on && !G && was){ if (was.sk === -1) GROUND_FALLBACK.n++; g.drawImage(was.cv, u0 + ox, v0 + oy); continue; }      // (sk -1: the stand-in kept, PLAINKEEP)
+          if (GROUND.on && !G && PLAINKEEP.on){ this.pending = true; const cv = (ck && ck.cv) || document.createElement('canvas'); cv.width = cw; cv.height = chh; const q = cv.getContext('2d'); q.imageSmoothingEnabled = false;
+            plainFloor(q, list); lowThings(q, Sx, c0, r0);
+            if (ck){ ck.seen = seen; ck.sig = sig; ck.sk = -1; } else ck = {cv, seen, sig, sk: -1}; cache.set(key, ck); CANVAS.set(cache.id + key, ck, cw*chh, e => { e.cv.width = 0; e.cv.height = 0; });
+            g.drawImage(cv, u0 + ox, v0 + oy); continue; }
           if (GROUND.on && !G){ this.pending = true; plainFloor(g, list.map(([c, r, x, y]) => [c, r, x + u0 + ox, y + v0 + oy])); lowThings(g, (c, r) => { const [x, y] = Sx(c, r); return [x + u0 + ox, y + v0 + oy]; }, c0, r0); continue; }
           const cv = (ck && ck.cv) || document.createElement('canvas'); cv.width = cw; cv.height = chh; const q = cv.getContext('2d'); q.imageSmoothingEnabled = false;
           let painted = false;
