@@ -10,6 +10,8 @@ export const FOLLOW_SAY = {
     guard: ['Doorway\'s mine. Get some sleep.', 'Nothing followed us up.', 'I\'ll take the first watch on this side.', 'Clear all the way from the stair.']},
   night: {squire: ['That edge will hold now.', 'Your buckle\'s near through. I\'ll stitch it.', 'Quiet down here, isn\'t it.', 'Rest. I\'ve got the kit.'],
     guard: ['Something moved. No. Just the drip.', 'Long way down, this place.', 'Still quiet.', 'Hollis, you awake over there?']},
+  chat: {squire: ['Did they say how long today?', 'Pass me that strap, would you.', 'My feet are still wet from the last floor.', 'I packed the spare rope. I think.'],
+    guard: ['Hear that? No. Never mind.', 'Same stair, different dungeon.', 'Your turn for first watch tonight.', 'Keep your voice down. Sound carries down here.']},
   dawn: {squire: ['Packing up. Back to the stair with us.', 'Kit\'s rolled. Good luck today.', 'We\'ll be where you left us.'],
     guard: ['Back to the way in. We\'ll be waiting.', 'Off you go, then. Don\'t be late tonight.', 'We\'ll pack the fire. Go.']}};
 /* the guard's call when a night's visitor comes (the chronicle's line, sim/dungeoncamp.js: picked from the camp's own
