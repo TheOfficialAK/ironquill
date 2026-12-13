@@ -60,7 +60,7 @@ import { cacheStats } from './gfx/lru.js';
 import { soundWar, soundInit, soundFrame, soundHear, soundTap } from './audio/sound.js';      // sound and music, made in the browser (iq-m5-283)
 import { text as fontText, textWidth as fontWidth, wrap as fontWrap } from './gfx/font.js';
 import { clockText as hallClock } from './sim/hall.js';
-import { HallMap, daylight } from './view/hallmap.js';
+import { HallMap, daylight, RAID_WARM } from './view/hallmap.js';
 import { lightHour } from './sim/northways.js';      // daylight by latitude in the north (M6.7, iq-m5-352): the look only
 import { skyNow, precipFor, mistAt, WX_HERE, asMix } from './view/wxmix.js';      // the sky as it is seen, one eased picture for every view (iq-m5-094)
 import { RealmMap } from './view/realmmap.js';
@@ -436,6 +436,7 @@ const raidCam = {free: null, follow: null, at: null, glide: false};
    still frame) was laid again each frame. Now it holds while their middle stays inside a margin of the view's middle, and
    once it passes, glides to them, eased, and holds again when there. A move between the hall and the vault level below is
    a cut. View only: the raid itself (sim) never reads it */
+const RAID_CATCH = {gap: 100, ms: 24};      // a raid more than gap steps behind caught up ms a frame behind the cover (raidView)
 const RAID_HOLD = {mx: 72, my: 48, ease: 2.6, near: 4};      // the margin in world pixels across and down, the glide's pace a second, where it stops
 function raidHold(t, dt, zx){ const c = raidCam.at;
   if (!c || (c[0] >= zx) !== (t[0] >= zx)){ raidCam.at = t.slice(); raidCam.glide = false; return t.slice(); }
@@ -460,7 +461,13 @@ function raidView(dt = 0){
   if (!raidRun || raidRun.seed !== (src.seed >>> 0)){ raidRun = newRaid(src); if (raidRun.raid && raidRun.raid.away) dressRival(raidRun, guild);      /* (another guild's hall dressed before its first frame, iq-m5-276) */ hallView.cam = null; hallView.dead = new Map(); raidCam.free = null; raidCam.follow = null; raidCam.at = null; }
   if (raidAgain){ raidAgain.t += dt * (speed || 0) * PACE; if (raidRun.result && (raidAgain.over += dt) > 4){ raidAgain = null; hud.raidAgain = null; raidRun = null; hud.note = {text: 'The replay is over.', t: 0}; return null; } }
   const want = Math.floor(Math.max(0, raidAgain ? raidAgain.t : (guild.clock || 0) - L.start) / DT);
-  for (let n = 0; raidRun.tick < want && !raidRun.result && n < 4000; n++){ raidStep(raidRun); if (want - raidRun.tick < 40){ hallView.ingest(raidRun); soundHear(raidRun); } }
+  // a raid far ahead of what was last seen (opened under way, or the hall come back to) caught up behind the dark cover a
+  // slice a frame, RAID_CATCH.ms each, never all at once (some 3 ms a step on a phone: a raid a minute in was a freeze of
+  // seconds); after RAID_WARM.max seconds the rest at once as before. The raid's own steps unchanged, so nothing comes out otherwise
+  const now0 = performance.now(); if (!raidRun.catching && want - raidRun.tick > RAID_CATCH.gap && !raidRun.result) raidRun.catching = {t0: now0};
+  const C = raidRun.catching, lim = C && (now0 - C.t0)/1000 < RAID_WARM.max ? now0 + RAID_CATCH.ms : Infinity;
+  for (let n = 0; raidRun.tick < want && !raidRun.result && n < 4000; n++){ if (n && performance.now() > lim) break; raidStep(raidRun); if (want - raidRun.tick < 40){ hallView.ingest(raidRun); soundHear(raidRun); } }
+  if (C && (want - raidRun.tick < 40 || raidRun.result || lim === Infinity)) raidRun.catching = null;
   for (const f of raidRun.foes) if (!f.alive && !hallView.dead.has(f.id)) hallView.dead.set(f.id, 2);          // fell while nobody was watching
   // the camera follows the raiders, or the defenders once the raiders are gone
   // the camera follows the raiders on whichever level holds most of them (the hall above or the vault level below)
@@ -927,8 +934,14 @@ function frameBody(now){
     hall.peekId = hud.modal && hud.modal.k === 'room' ? hud.modal.id : null;      // a room's sheet open: its building stands open
     // a raid's pieces painted before it is shown (view/hallmap.js raidWarm, iq-m5-406): a dark cover meanwhile, 20 ms a frame
     // (the Quarter shown instead painted its own pieces in its own looks at once, no quicker), the raid's banner over it
-    const cold = rv && !hall.raidWarm(rv, 20);
-    hall.skyMix = theSky(); let hv = rv; if (cold){ hv = null; } else if (!hv){ hv = hall.view(); hallView.ingest(hv); hv.sky = skyAt('hall'); } else { rv.ambient = hud.hallBelow ? 'rgb(84,78,102)' : hall.ambient(); rv.buildings = hall.raidDressing(rv); }
+    let cold = rv && (!!rv.catching || !hall.raidWarm(rv, 20));
+    hall.skyMix = theSky(); let hv = rv; if (cold){ hv = null; } else if (!hv){ hv = hall.view(); hallView.ingest(hv); hv.sky = skyAt('hall'); } else { rv.ambient = hud.hallBelow ? 'rgb(84,78,102)' : hall.ambient(); rv.buildings = hall.raidDressing(rv);
+      // then its first frames drawn behind the same cover, the hall's and the estate's ground baked and its pieces laid a few
+      // a frame (run.warming in view/world.js, as a city's first opening), so the raid opens on a frame that only stamps them
+      if (!rv.prebaked){ const P = rv._pre || (rv._pre = {t0: performance.now(), pb: 0}); rv.warming = Math.max(PREBAKE.ms, P.pb); DEPTH.left = PREBAKE.lit; DEPTH.skipped = false; const tb0 = performance.now();
+        try { hallView.draw(wg, rv, 1, vt); } finally { DEPTH.left = Infinity; rv.warming = 0; }
+        P.pb = Math.min(PREBAKE.cap, Math.max(0, performance.now() - tb0 - Math.max(PREBAKE.ms, P.pb)));
+        if ((!hallView.pending && !DEPTH.skipped) || (performance.now() - P.t0)/1000 > RAID_WARM.max){ rv.prebaked = true; RAID_WARM.pre = {ms: Math.round(performance.now() - P.t0), late: !!hallView.pending}; } else { cold = true; hv = null; } } }
     if (!rv) followIn('hall', [...hall.walkers.values()].filter(w => typeof w.id === 'string' && w.id.startsWith('h_')), w => hallDoing(w), w => null, dt, hall);
     if (cold){ wg.fillStyle = '#07060a'; wg.fillRect(0, 0, world.width, world.height); hallView.tagHits = []; }
     else if (!hid){ hallView.draw(wg, hv, 1, vt); hallView.minLabelY = (hud.headerB || 0) + 2; hallView.maxLabelY = hud.footerT || 0; hallView.avoid = hud.reserve || null; hallView.drawLabels(ug, k, ui.width); } hud.tagHits = hallView.tagHits;

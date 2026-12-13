@@ -35,6 +35,9 @@ const CASES = [['30min', 1800], ['1hour', 3600], ['1day', 86400], ['3days', 3*86
       if (Date.now() - w0 > 20*60e3){ wait = 'still settling after 20 minutes'; break; }
       await p.waitForTimeout(25); }
     await p.waitForTimeout(400);
+    // (a raid under way is caught up behind its own dark cover a slice a frame, main.js raidView RAID_CATCH: the cover is
+    // only lifted once it stands at the present, so it is measured then, RAID_WARM.max seconds at most)
+    for (let k = 0; k < 160 && await p.evaluate(() => !!(window.__iq.raidRun && window.__iq.raidRun.catching)); k++) await p.waitForTimeout(50);
     const r = await p.evaluate(() => { const q = window.__iq, A = globalThis.__IQ_AWAY, g = q.guild, Rp = g.realm.report || {}, DT = .05;
       const sr = q.sceneRun, rr = q.raidRun, L = g.realm.raids && g.realm.raids.live;
       return {settleMs: A.end && A.begin ? A.end.t - A.begin.t : null, livedClock: A.end ? A.end.clock - A.begin.from : null, end: A.begin && A.begin.end, clock: A.end && A.end.clock, world: A.world || 0,
