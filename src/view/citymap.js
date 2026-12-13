@@ -2809,6 +2809,7 @@ export function peekBlockers(closed, pk){
     const share = hid/pts.length; if (share >= PEEK_FADE.off) out.set(i, share); });
   return out;
 }
+let SHOWN = null;      // the town drawn last (CityMap.view)
 export class CityMap {
   /* a city built a stage at a time (main.js, behind the arrival's cover): step(ms) builds for about ms milliseconds and says
      whether the layout is done; finish() completes it and returns the CityMap, the same as new CityMap(placeId, works) */
@@ -3417,6 +3418,7 @@ export class CityMap {
   thingLook(o, season){ const sea = !o.in ? o.season || season : null; let look = sea || (this.L.d.cinder && !o.in ? 'cinder' : null);
     const lq = o.lq || (o.from && o.from.light ? o.from : null); if (lq && lq.off) look = (look ? look + ' ' : '') + 'unlit'; return look; }
   view(g){
+    { const was = SHOWN && SHOWN.deref(); if (was !== this){ if (was) for (const b of was.closed) b._B = null; SHOWN = new WeakRef(this); } }      // (a town no longer drawn lets go of its buildings' paintings: kept, each town kept held those it had near the screen when left, beyond the paintings' budget; the cache keeps them while it can, iq-m5-406)
     const L = this.L, d = L.d; this.setWin();
     // the buildings near the camera, painted (nearest first) within a few milliseconds a frame, all at once when the city opens
     const t0 = performance.now(), budget = this.warm || this.ready ? 9 : 2500, near = [], ahead = []; this.skipped = false;      // (a city warmed behind its cover paints what is left a few ms a frame; skipped: something still waits)

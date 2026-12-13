@@ -701,7 +701,15 @@ function buildFloor(seed, floor, opts, attempt){
     if (rm.type === 'key' && kStyle){ let p = null; for (let rr = 1; rr <= 3 && !p; rr++) for (let dy = -rr; dy <= rr && !p; dy++) for (let dx = -rr; dx <= rr; dx++){ const x = Math.floor(rm.cx) + dx, y = Math.floor(rm.cy) + dy;
         if (Math.max(Math.abs(dx), Math.abs(dy)) === rr && inRoom(rm, x, y) && at(x, y) === T.FLOOR && !occupied.has(key(x, y)) && !reserved.has(key(x, y))){ p = [x, y]; break; } }
       if (!p) p = anyCell(rm, 0);
-      if (p){ occupied.add(key(p[0], p[1])); foes.push({kind: 'skel_elite', x: p[0] + .5, y: p[1] + .5, room: rm.id, elite: true, keeper: keeperTitle(opts.where)}); } }
+      /* (a chamber too crowded for a random cell, its dressing's spots held: the nearest free floor cell to its centre, held or
+         not; failing that the guard nearest the pedestal takes up the post. Never a key without its keeper; no draw taken, so a
+         floor that found a cell above is laid exactly as before) */
+      if (!p){ const cx = Math.floor(rm.cx), cy = Math.floor(rm.cy); let bd = 1e9;
+        for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++){ const dd = Math.abs(x - cx) + Math.abs(y - cy); if (dd && dd < bd && inRoom(rm, x, y) && at(x, y) === T.FLOOR && !occupied.has(key(x, y))){ bd = dd; p = [x, y]; } } }
+      const kt = keeperTitle(opts.where);
+      if (p){ occupied.add(key(p[0], p[1])); foes.push({kind: 'skel_elite', x: p[0] + .5, y: p[1] + .5, room: rm.id, elite: true, keeper: kt}); }
+      else { let best = null, bd = 1e9; for (const q of foes) if (q.room === rm.id && !q.lt && !q.boss){ const dd = Math.hypot(q.x - rm.cx, q.y - rm.cy); if (dd < bd){ bd = dd; best = q; } }
+        if (best) Object.assign(best, {kind: 'skel_elite', elite: true, keeper: kt}); } }
     // a lieutenant holds the way down on every floor above the last
     if (rm.type === 'stairs' && !lastFloor){ let p = anyCell(rm, 1) || anyCell(rm, 0);
       if (!p) for (let y = rm.y; y < rm.y + rm.h && !p; y++) for (let x = rm.x; x < rm.x + rm.w; x++) if (at(x, y) === T.FLOOR && !occupied.has(key(x, y))){ p = [x, y]; break; }
