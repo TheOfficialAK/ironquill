@@ -2074,7 +2074,10 @@ export function makeCloud(x, y, k){
   const w = (storm ? 70 + R()*40 : wet ? 56 + R()*34 : 40 + R()*44) | 0, ch = Math.round(w*(.42 + R()*.12));
   const shaft = wet ? (storm ? 22 : 15) : 0, h = ch + shaft, base = ch - 2;
   const img = document.createElement('canvas'), sh = document.createElement('canvas'); img.width = sh.width = w; img.height = sh.height = h;
-  const g = img.getContext('2d'), s = sh.getContext('2d');
+  const g = img.getContext('2d'), s = sh.getContext('2d'), gi = g.createImageData(w, h), si = s.createImageData(w, h), gd = gi.data, sd = si.data;
+  // (each pixel goes straight into the picture's own data and the picture is laid once, not one fill a pixel: a storm's
+  // clouds come and go every few seconds and each cost thousands of draws; iq-m5-407, the realm map on a phone in a storm)
+  const hexRGB = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)], put = (d, px, py, c) => { const o = (py*w + px)*4; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255; };
   // the dome first (furthest back), then the side puffs stepping down, then the wisp and the front puffs low along the base
   const P = [], domeX = w*(.42 + R()*.16), domeR = Math.min(ch*(.52 + R()*.08), w*.27), left = R() < .5;
   P.push([domeX, base - domeR*.82, domeR, 0]);
@@ -2087,7 +2090,7 @@ export function makeCloud(x, y, k){
   // one or two puffs low in front, the ones that carry a curl line
   for (let i = 0; i < 1 + (w > 70 ? 1 : 0); i++){ const r = ch*(.24 + R()*.08); P.push([domeX + (R() - .5)*w*.35, base - r*.55, r, 1]); }
   for (const q of P) q[2] = Math.max(2, Math.min(q[2], q[0] - 1, w - 2 - q[0], q[1] - 1));
-  const C = storm ? {body: '#8a8ca2', band: '#6e7088', line: '#5a5c74', rain: '#5e6078'} : wet ? {body: '#d4d8e2', band: '#b6bccb', line: '#9ea5b8', rain: '#98a0b4'} : {body: '#ffffff', band: '#e4ebf2', line: '#c9d6e2', rain: null};
+  const BLACK = [0, 0, 0], C0 = storm ? {body: '#8a8ca2', band: '#6e7088', line: '#5a5c74', rain: '#5e6078'} : wet ? {body: '#d4d8e2', band: '#b6bccb', line: '#9ea5b8', rain: '#98a0b4'} : {body: '#ffffff', band: '#e4ebf2', line: '#c9d6e2', rain: null}, C = {}; for (const k in C0) if (C0[k]) C[k] = hexRGB(C0[k]);
   const inside = (px, py, upto) => { for (let i = 0; i < upto; i++){ const [cx, cy, r] = P[i]; if ((px - cx)**2 + (py - cy)**2 < r*r) return true; } return false; };
   for (let py = 0; py <= base; py++) for (let px = 0; px < w; px++){
     let top = -1; for (let i = P.length - 1; i >= 0; i--){ const [cx, cy, r] = P[i]; if ((px + .5 - cx)**2 + (py + .5 - cy)**2 < r*r){ top = i; break; } }
@@ -2100,11 +2103,11 @@ export function makeCloud(x, y, k){
     // the shade's upper edge is scalloped: it rises under each puff of the base row and dips between them
     let scal = 0; for (const q of P) if (q[1] + q[2]*.5 > base - 2){ const dx = (px + .5 - q[0])/q[2]; if (dx > -1 && dx < 1) scal = Math.max(scal, Math.sqrt(1 - dx*dx)); }
     const top2 = base - 1 - Math.round(scal*Math.max(2, ch*.2)), shade = py > top2 || (py === top2 && ((px + py) & 1)) || (py + .5 - cy)/r > .55;
-    g.fillStyle = curl ? C.line : shade ? C.band : C.body; g.fillRect(px, py, 1, 1);
-    s.fillStyle = '#000'; s.fillRect(px, py, 1, 1); }
+    put(gd, px, py, curl ? C.line : shade ? C.band : C.body); put(sd, px, py, BLACK); }
   // rain hanging beneath in soft grey shafts, thinning towards the ground
   if (wet){ const Bm = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
     for (let px = 4; px < w - 4; px++){ const band = Math.sin(px*.23 + w) + Math.sin(px*.07 + 1.3); if (band < (storm ? -.6 : .1)) continue;
-      for (let py = base + 1; py < h; py++){ const f = (py - base)/shaft, th = Bm[py & 3][px & 3]/16; if (th < (1 - f)*(storm ? .55 : .4) && (px + py*2) % 3 === 0){ g.fillStyle = C.rain; g.fillRect(px - Math.round(f*3), py, 1, 1); } } } }
+      for (let py = base + 1; py < h; py++){ const f = (py - base)/shaft, th = Bm[py & 3][px & 3]/16; if (th < (1 - f)*(storm ? .55 : .4) && (px + py*2) % 3 === 0) put(gd, px - Math.round(f*3), py, C.rain); } } }
+  g.putImageData(gi, 0, 0); s.putImageData(si, 0, 0);
   return {x, y, w, h, img, shadow: sh, a: storm ? .95 : wet ? .92 : .9};
 }

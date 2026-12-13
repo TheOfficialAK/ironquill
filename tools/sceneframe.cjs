@@ -24,7 +24,7 @@
 //     snow, a scene on the road in the rain, a camp in the rain and in snow, a raid at night; and the guard's own test;
 //   towns (SCENES=towns:south or towns:north): every town and village of the realm, each stood in for a few seconds
 //     (LIGHT: the calls and canvases only).
-// A scene is kind[:arg][@rain|@snow|@night]: the day found ahead on the realm's own calendar with that weather where it
+// A scene is kind[:arg][@rain|@storm|@snow|@night (HOUR=18: that hour, not 11:00)]: the day found ahead on the realm's own calendar with that weather where it
 // is (a wet day with nothing frozen; a wet day that falls as snow there; a clear day at 22:00).
 // PROFILE=1 also prints who made the drawing calls (sampled by the caller's stack) and who made canvases.
 // Usage: node tools/sceneframe.cjs [port]   (SCENES=dungeon:cinderfield,dungeon:ravenscar,tower,hall,camp,arena,war,raid
@@ -56,12 +56,12 @@ const HOOK = () => { const D = globalThis.__DF = {calls: 0, cv: 0, prof: null, c
 const COND = (cond, place) => !cond ? '' : `{ const g = q.guild, DAY = 1800, HR = 75, R = await import('/src/sim/realm.js'), X = await import('/src/view/wxmix.js'), d0 = Math.floor(g.clock/DAY) + 2;
     const wet = W => W.k === 'rain' || W.k === 'storm'; let day = 0;
     for (let d = d0; d < d0 + 720 && !day; d++){ g.clock = (d - 1)*DAY + 11*HR; const W = R.weatherAt(g, d), p = X.precipFor(g, ${place ? `'${place}'` : 'null'});
-      if (${cond === 'rain' ? 'wet(W) && (W.sev || 1) >= 2 && !p' : cond === 'snow' ? 'wet(W) && p === 2' : "W.k === 'clear'"}) day = d; }
-    if (!day) return null; g.clock = (day - 1)*DAY + Math.round(${cond === 'night' ? 22 : 11}*HR); g.realm.lastHour = Math.floor(g.clock/HR); g.realm.lastDay = Math.floor(g.clock/DAY); }`;
+      if (${cond === 'rain' ? 'wet(W) && (W.sev || 1) >= 2 && !p' : cond === 'storm' ? "W.k === 'storm' && !p" : cond === 'snow' ? 'wet(W) && p === 2' : "W.k === 'clear'"}) day = d; }
+    if (!day) return null; g.clock = (day - 1)*DAY + Math.round(${+process.env.HOUR || (cond === 'night' ? 22 : 11)}*HR); g.realm.lastHour = Math.floor(g.clock/HR); g.realm.lastDay = Math.floor(g.clock/DAY); }`;
 /* the budget a scene is held to, where its name here is not the game's (view/framebudget.js): the night's camp by the road is
    the Company's camp (bivouac); the forward camp is the guild's camp */
 const BKEY = {camp: 'bivouac', fwdcamp: 'camp'};
-const COND_WORD = {rain: ' in the rain', snow: ' in snow', night: ' at night'};
+const COND_WORD = {storm: ' in a storm', rain: ' in the rain', snow: ' in snow', night: ' at night'};
 /* each scene's set-up, run in the page (q is window.__iq, wait(ms) waits): it returns a line about what was set up, or null */
 const SETUP = {
   // a town stood in, at its square at the usual zoom, its people about (as tools/roofsnow352.cjs)
