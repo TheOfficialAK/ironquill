@@ -735,7 +735,7 @@ const STATES = [
         const top = q.safeTop || 0, fade = T.filter(t => t.y < top - 1).map(t => t.str);
         // the game's own gentle fade at the top (iq-m5-136, the user's point 14): drawn on every screen, and no word under it
         // (the strip and the cards under it start below it)
-        { const tf = A.topFade || 0; if (!tf) fade.push('(the fade at the top of the screen was not drawn)'); else { for (const t of T) if (t.y < tf + 1) fade.push(`${t.str} (under the fade at the top)`); if (top < tf + 2) fade.push(`(the header starts at ${top}, inside the fade at the top, ${tf})`); } }
+        { const tf = A.topFade || 0; if (!tf){ let why = ''; try { const L = JSON.parse(localStorage.getItem('ironquill.lasterr') || 'null'); if (L && L.when > Date.now() - 5000) why = ` (a frame failed: ${L.msg} at ${L.at})`; } catch (_) {} fade.push('(the fade at the top of the screen was not drawn)' + why); }      /* (13 Dec) the frame's own error named, when one stopped the frame before the fade */ else { for (const t of T) if (t.y < tf + 1) fade.push(`${t.str} (under the fade at the top)`); if (top < tf + 2) fade.push(`(the header starts at ${top}, inside the fade at the top, ${tf})`); } }
         // one way out (iq-m5-162, the UI redesign's E1, signed off 7 Nov): every sheet on screen has the bar at its foot and no X;
         // the bar, pressed, goes where it says (BACK TO a sheet's name lands on that sheet, CLOSE on the scene behind, a choice
         // inside the sheet put away first); and the tab bar lights the tab that owns what is on screen by the table of sheets
