@@ -188,7 +188,7 @@ const SETUP = {
         const top = (O, n) => Object.entries(O).filter(([k]) => /\.js:/.test(k)).sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => `${Math.round(v)} ${k}`).join(' | ');
         console.log('   setting up, the most time (self): ' + top(self, 14)); console.log('   setting up, the most time (with callees): ' + top(tot, 22));
       await cdp.send('Emulation.setCPUThrottlingRate', {rate: 1}); const SR = await p.evaluate(async () => { const A = globalThis.__SFR || []; globalThis.__SFR = null; let RW = null; try { RW = (await import('/src/view/hallmap.js')).RAID_WARM; } catch (e) {}
-        const S = A.slice().sort((a, b) => b - a); return {n: A.length, longest: S.slice(0, 5).map(x => Math.round(x)), over250: A.filter(x => x > 250).length, over1000: A.filter(x => x > 1000).length, warm: RW ? {last: RW.last, late: RW.late} : null}; });
+        const S = A.slice().sort((a, b) => b - a); return {n: A.length, longest: S.slice(0, 5).map(x => Math.round(x)), over250: A.filter(x => x > 250).length, over1000: A.filter(x => x > 1000).length, warm: RW ? {last: RW.last, late: RW.late, pre: RW.pre} : null}; });
       console.log(`   setting up at CPU/${SLOW}: ${SR.n} frames, longest ${SR.longest.join(', ')} ms, ${SR.over250} over 250 ms, ${SR.over1000} over 1 s; raid warming ${JSON.stringify(SR.warm)}`); }
     if (cond) r += COND_WORD[cond] || '';
     if (kind === 'guard'){ console.log(`${label} ${r}`); continue; }
