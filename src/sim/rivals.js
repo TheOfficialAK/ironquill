@@ -167,10 +167,29 @@ export function rivalOdds(q, P, s, t0){
   for (const h of at) for (const k of Object.keys(MOVES)) for (const m of MOVES[k]) know[h.name + '.' + m] = 3*(q.know || 0);
   let p = 1; for (let fl = 0; fl < G.floors; fl++){ const last = fl === G.floors - 1; p *= Math.min(.99, bossOdds(at, s.level, know, last ? 'warden' : fl ? 'sentinel' : 'gravecaller', fl, s.grade, last, 1, G.floors)); }
   return p; }
+/* why a rival's trip went as it did, read from the same party and dungeon that settled it (rivalParty, rivalOdds), said
+   in the guild's record and the realm feed (the user, 13 Dec: the gear-based result seen in play, iq-m5-407). Nothing
+   when the trip was settled elsewhere (a Finder run, a day beside the Company). In words, never numbers. */
+export function tripWhy(q, P, s, t0, won){
+  if (!P.length) return ''; const seat = seats(P.map(h => h.cls)), n = P.length, tired = P.filter(h => h.rest > t0).length,
+    gap = P.reduce((a, h) => a + h.lv, 0)/n - s.level, kit = P.reduce((a, h) => a + rivalGear(h)/gearAt(h.lv), 0)/n;
+  if (!won){
+    if (!seat.healer) return 'with no healer in the party';
+    if (!seat.front) return 'with no one to hold the front';
+    if (tired*2 >= n) return 'sent in tired from the last run';
+    if (gap < -2) return 'outmatched by its guardians';
+    if (kit < .95) return 'in kit behind its level';
+    return 'worn down on the deep floors'; }
+  if (kit >= 1.02) return 'in new kit';
+  if (gap > 2) return 'well above its guardians';
+  if ((q.know || 0) >= .6) return 'knowing its guardians';
+  return ''; }
+const why = w => w ? `, ${w}` : '';
 function finishTrip(g, q, T, r){
   if (T.climb) return;      /* (a climb of the Unending: settled as it set out, sim/waitroom.js climbSettle, or played beside the Company, R10 U6) */
   const R = g.realm, s = siteById(T.site), G = GRADES[s.grade], lv = avgLv(q);
   const fight = rivalParty(q, T.start), pp = rivalOdds(q, fight, s, T.start), won = T.fwon != null ? !!T.fwon : pp >= RIVAL_TRIP.bar && !T.lost;      /* (the user, 13 Dec: not odds, equipment and skills: the party it fields against the dungeon, no dice, iq-m5-406) */
+  const said = T.fwon != null || T.lost ? '' : tripWhy(q, fight, s, T.start, won);      // (said before they rest: who was tired going in)
   for (const h of fight) h.rest = g.clock + (won ? RIVAL_TRIP.rest : RIVAL_TRIP.hurt)*DAY;      // (back from it: a day's rest after a clear, longer after a beating)      // (a run with a hero of the guild's in it ends as the Party Finder settled it: sim/finder.js)      // (a day in a dungeon that went badly for them beside the Company: turned back, beaten, robbed, sim/meet.js meetSettle, iq-m5-110)
   q.know = Math.min(.95, q.know + .02);
   // XP: the guild's curve, a contract's worth at this level
@@ -184,11 +203,12 @@ function finishTrip(g, q, T, r){
     fixQ(q); q.clears = (q.clears || 0) + 1; { const jit = (hashSeed(q.id, g.clock | 0) % 1000)/1000, min = Math.round(G.floors*(3.4 + 2.2*jit)*(1.15 - .3*Math.min(1, q.know))*10)/10;
       if (!q.fast || s.grade > q.fast.grade || (s.grade === q.fast.grade && min < q.fast.min)) q.fast = {grade: s.grade, min, site: s.id}; }
     const FC = R.firstClear || (R.firstClear = {}), firstEver = !FC[s.id] && !((R.sites[s.id] || {}).clears); if (!FC[s.id]) FC[s.id] = q.name;
-    rivalDeed(g, q, firstEver ? `First guild to clear ${s.name} (Grade ${roman(s.grade)}).` : `Cleared ${s.name} (Grade ${roman(s.grade)}).`, firstEver && s.grade >= 3 && dayNo(g) > 0);
-    if (s.grade >= 3 && !firstEver && r() < .15) feed(g, `${q.name} cleared ${s.name} (Grade ${roman(s.grade)}).`, q);
+    rivalDeed(g, q, firstEver ? `First guild to clear ${s.name} (Grade ${roman(s.grade)})${why(said)}.` : `Cleared ${s.name} (Grade ${roman(s.grade)})${why(said)}.`, firstEver && s.grade >= 3 && dayNo(g) > 0);
+    if (s.grade >= 3 && !firstEver && r() < .15) feed(g, `${q.name} cleared ${s.name} (Grade ${roman(s.grade)})${why(said)}.`, q);
     if (r() < .12) chat(g, q, 'clear', {site: s.name}, r); }
   else { q.renown += 1;
-    if (G.deathmark && fight.length){ const n = pp < RIVAL_TRIP.grim ? 2 : 1; const fell = fight.slice().sort((a, b) => rivalMight(a) - rivalMight(b) || a.lv - b.lv).slice(0, n); for (const h of fell){ const k = q.heroes.indexOf(h); if (k >= 0){ q.heroes.splice(k, 1); q.lost++; } }      /* (the weakest of the party that went in fall, one, or two when it was badly outmatched, iq-m5-406) */ rivalDeed(g, q, `Lost ${n > 1 ? 'two heroes' : 'a hero'} in the Deathmark battle at ${s.name}.`); if (r() < .5) feed(g, `${q.name} lost ${n > 1 ? 'two heroes' : 'a hero'} in the Deathmark battle at ${s.name}.`, q, true); if (r() < .4) chat(g, q, 'loss', {site: s.name, cls: r.pick(CLS), g: s.grade}, r); } }
+    if (!G.deathmark && said && s.grade >= 3) rivalDeed(g, q, `Turned back at ${s.name} (Grade ${roman(s.grade)})${why(said)}.`);      // (a beating short of a Deathmark kept on the record with its reason, iq-m5-407)
+    if (G.deathmark && fight.length){ const n = pp < RIVAL_TRIP.grim ? 2 : 1; const fell = fight.slice().sort((a, b) => rivalMight(a) - rivalMight(b) || a.lv - b.lv).slice(0, n); for (const h of fell){ const k = q.heroes.indexOf(h); if (k >= 0){ q.heroes.splice(k, 1); q.lost++; } }      /* (the weakest of the party that went in fall, one, or two when it was badly outmatched, iq-m5-406) */ rivalDeed(g, q, `Lost ${n > 1 ? 'two heroes' : 'a hero'} in the Deathmark battle at ${s.name}${why(said)}.`); if (r() < .5) feed(g, `${q.name} lost ${n > 1 ? 'two heroes' : 'a hero'} in the Deathmark battle at ${s.name}${why(said)}.`, q, true); if (r() < .4) chat(g, q, 'loss', {site: s.name, cls: r.pick(CLS), g: s.grade}, r); } }
   // rank up the same way the guild does, but without a proving clear (their history is off the books)
   let ri = rankIndex(q.rank); while (ri < RANKS.length - 1 && q.renown >= RANKS[ri + 1][1] && q.best >= ri + 1){ ri++; q.rank = RANKS[ri][0]; rivalDeed(g, q, `Rose to rank ${q.rank}.`, ri >= 3); }
 }
