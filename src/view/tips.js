@@ -500,7 +500,7 @@ export function gemTip(q){
   if (!q || !GEMS[q.k]) return null; const G0 = GEMS[q.k], v = G0.v[q.t || 0], fam = q.k === 'onyx' ? (FAMILIES[q.fam] || FAMILIES.beast).plural : null;
   const what = q.k === 'onyx' ? `+${pc(v)} damage to ${fam}` : {dmg: `+${pc(v)} damage`, armour: `+${Math.round(v*1000)/10}% armour`, hp: `+${pc(v)} health`, crit: `+${Math.round(v*1000)/10}% critical chance`}[G0.st];
   return {title: `${GEM_TIER[q.t || 0]} ${G0.name}`, what: `A gem for a socket: ${what}.`, forWhat: (q.t || 0) < 2 ? `Set it in socketed gear, or fuse three of a kind into a ${GEM_TIER[(q.t || 0) + 1].toLowerCase()} one.` : 'The finest grade. Set it in socketed gear.',
-    how: `Dropped in Grade III and harder dungeons, found in towns, quests and the deep seam, or bought at a jeweller${(q.t || 0) ? `; or fused from three ${GEM_TIER[(q.t || 0) - 1].toLowerCase()} ones` : ''}. Set it from the forge's WORK tab with the piece chosen, fuse it on MAKE, or let the Steward.`, page: 'forge'};
+    how: `Dropped in Grade III and harder dungeons, found in towns, quests and the deep seam, or bought at a jeweller${(q.t || 0) ? `; or fused from three ${GEM_TIER[(q.t || 0) - 1].toLowerCase()} ones` : ''}. Set it from the forge's IMPROVE A PIECE tab with the piece chosen, fuse it on MAKE NEW, or let the Steward.`, page: 'forge'};
 }
 for (const k of Object.keys(GEMS)) for (let t = 0; t < 3; t++) TIPS[`gem:${k}:${t}`] = gemTip({k, t, fam: 'undead'});
 for (const k of Object.keys(GEMS)) TIPS['gem:' + k] = Object.assign({}, gemTip({k, t: 0, fam: 'undead'}), {title: cap(GEMS[k].name)});
@@ -824,7 +824,7 @@ const HOW = {
   craftsmen: 'Choose HIRE TOWN CRAFTSMEN when you start the building work.',
   roomPerk: 'Accept the room\'s perk objective while it is being built, and meet it on a contract.',
   forge: 'Raise the Forge from BUILD on the HALL card, then open it from FORGE there or the hall map.',
-  forgeQueue: 'Order work on the forge\'s WORK and MAKE tabs; six jobs at most, listed on its tab THE FORGE.',
+  forgeQueue: 'Order work on the forge\'s IMPROVE A PIECE and MAKE NEW tabs; six jobs at most, listed on its tab UPGRADE THE FORGE.',
   journeyman: 'Hire one on the forge\'s tab THE FORGE, under SMITHS, for a daily wage.',
   smiths: 'Put a hero on the Smith job, hire a journeyman, or employ a master when one offers.',
   socket: 'Order SOCKET at the forge (tier 2). Gems are never lost: when a piece is replaced its gems move into the new piece\'s free sockets, and before a piece is sold, salvaged or left behind its gems come out to the pouch.',
