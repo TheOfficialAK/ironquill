@@ -79,8 +79,17 @@ export async function play(o = {}){
     for (const f of EP.epicFaults(g)) rec.faults.push(f);
     if (process.env.SEGS && O.cur && O.cur !== rec._c){ rec._c = O.cur; console.log(`${Math.round((g.clock - rec.clock0))}s si ${O.si} ${O.cur.k} ${O.cur.kind || O.cur.card || ''} ${O.cur.time ? Math.round(O.cur.time) + 's' : ''} ${O.cur.until ? Math.round(O.cur.until - g.clock) + 's' : ''}`); }
     advance(STEP);
-    // beaten again and again: the game has no end to it yet (iq-m5-333 gives up after a few), so the tool stops here
-    if (rec.wipes >= 4){ rec.faults.push(`beaten ${rec.wipes} times at stage ${E.on ? E.on.si : '?'} and carried back each time, never getting through`); break; }
+    // beaten again and again: after EPIC_TUNE.giveUp losses at one place the game walks the Company back out (iq-m5-333), and
+    // the player TAKES IT ON again once it has rested; the pilot does the same, and fails only if three goes back in never
+    // get through (a fair loss is the gear's and the stats' verdict, not a fault; a Company of six beaten four times by the
+    // Gravecaller where the earlier code saw three, iq-m5-405). A guard still stops a Company beaten without end
+    if (rec.wipes >= 12){ rec.faults.push(`beaten ${rec.wipes} times and carried back each time, never getting through`); break; }
+    if (!E.on && !E.done[id] && !CLB && !rec.left && rec.wipes){ rec.backIn = (rec.backIn || 0) + 1;
+      if (rec.backIn > 3){ rec.faults.push(`beaten ${rec.wipes} times, walked back out and took it on again ${rec.backIn - 1} times, never getting through`); break; }
+      log.push(`  walked back out after ${rec.wipes} beatings; rests and takes it on again`); const r0 = g.clock;
+      while (g.clock - r0 < RE.DAY || (EP.epicReady(g, id).length && g.clock - r0 < 14*RE.DAY)) advance(RE.HOUR);
+      EP.answerEpic(g, true, id); for (let h = 0; h < 24*14 && !E.on; h++) advance(RE.HOUR/2);
+      if (!E.on){ rec.faults.push(`taken on again after walking out, the epic never began (${g.realm.trip.phase} at ${g.realm.trip.place || g.realm.trip.dest})`); break; } }
     if (CLB && E.on && (EP.EPICS[id].stages[E.on.si] || {}).n > (o.upto || 12)){ log.push('  stopped at floor ' + EP.EPICS[id].stages[E.on.si].n); break; }
     if (rec.left && !E.on && !rec.back){ rec.back = true; log.push('  left for now at ' + (E.left[id] || {}).havenAt); EP.answerEpic(g, true, id); for (let h = 0; h < 96 && !E.on; h++) advance(RE.HOUR/2); log.push('  back in: ' + !!E.on); }
   }

@@ -90,7 +90,7 @@ export async function live(o){
       if (s === 2) party[1] = {name: 'Bel', cls: 'cleric', lv: site.level};      // no ranger: plates and bridges are harder
       const run = R.newRun({seed: 7300 + gr*53 + s, level: site.level, grade: gr, floors: G.floors, finalBoss: G.final, deathmark: G.deathmark, lts: Array.from({length: G.floors}, (_, i) => i % 2 ? 'sentinel' : 'gravecaller'), party, where: Z.placeWhere(site)});
       let fl = -1, last = '', still = 0;
-      while (!run.result && run.t < 9000){ R.step(run);
+      while (!run.result && run.t < 12000){ R.step(run);      /* (a grade VIII crypt's seven bigger floors take longer than 9,000 s: Crypt of Ash seed 7724 ends at 9,783 s, iq-m5-405) */
         if (run.floorIdx !== fl){ fl = run.floorIdx; }
         if (run.tick % 1800 === 0){ const L = run.heroes.find(h => !h.downed), p = L ? `${Math.round(L.x*2)},${Math.round(L.y*2)}` : ''; still = p === last && !run.door && !run.inFight && !(run.busy && (run.busy.kind === 'camp' || run.busy.kind === 'night')) ? still + 1 : 0; last = p; if (still >= 2) break; }      // (not in a fight: a long one with the master, the knight holding his ground three minutes, is no dead end; seed 7618 with iq-m5-405 played on to floor 5)
         if (run.d && run.d.puzzles && run.tick % 200 === 0) for (const l of run.log.slice(-6)) if (COUNTS.test(l.text)) out.push(F('error', 'puzzles', `The chronicle counts rooms: "${l.text}"`, at)); }
