@@ -196,6 +196,13 @@ const SETUP = {
     const lru = () => p.evaluate(async () => (await import('/src/gfx/lru.js')).cacheStats());
     const ST0 = INFO ? await p.evaluate(() => Object.assign({}, (globalThis.__IQ_STILLFRAME || {}).n || {})) : null;
     if (PROFILE) await p.evaluate(() => { const P = globalThis.__IQ_PAINTED; if (P){ P.trace = []; P.n0 = P.n; } });      // (which models were painted meanwhile, and from where)
+    if (process.env.CPUPROF){ await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', {interval: 500}); await cdp.send('Emulation.setCPUThrottlingRate', {rate: SLOW}); await cdp.send('Profiler.start'); await new Promise(r => setTimeout(r, 4000)); const { profile: PF } = await cdp.send('Profiler.stop'); await cdp.send('Emulation.setCPUThrottlingRate', {rate: 1});      // (a probe's own: where a running scene's time goes, at CPU/SLOW)
+      const self = {}, tot = {}, byId = new Map(PF.nodes.map(n => [n.id, n])), par = new Map(); for (const n of PF.nodes) for (const c of n.children || []) par.set(c, n.id);
+      const name = n => { const f = n.callFrame, u = (f.url.match(/\/src\/(.*)$/) || [, f.url.split('/').pop() || ''])[1]; return (f.functionName || '(anon)') + ' ' + u + ':' + (f.lineNumber + 1); };
+      const dt = {}; for (let i = 0; i < PF.samples.length; i++) dt[PF.samples[i]] = (dt[PF.samples[i]] || 0) + (PF.timeDeltas[i] || 0)/1000;
+      for (const [id, ms] of Object.entries(dt)){ const n = byId.get(+id); self[name(n)] = (self[name(n)] || 0) + ms; const seen = new Set(); for (let q = +id; q != null; q = par.get(q)){ const k = name(byId.get(q)); if (!seen.has(k)){ seen.add(k); tot[k] = (tot[k] || 0) + ms; } } }
+      const top = (O, n) => Object.entries(O).filter(([k]) => /\.js:/.test(k)).sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => `${Math.round(v)} ${k}`).join(' | ');
+      console.log('   running 4 s, the most time (self): ' + top(self, 24)); console.log('   running 4 s, the most time (with callees): ' + top(tot, 40)); }
     const F = await frames(2), L0 = PROFILE ? await lru() : null, CV = await cvRate(3), L1 = PROFILE ? await lru() : null, wk = LIGHT ? null : await work(3);
     if (PROFILE){ const d = L1.map(c => { const o = L0.find(x => x.name === c.name) || {drops: 0}; return [c.name, c.drops - o.drops, Math.round(c.px/1e3) + 'k/' + Math.round(c.budget/1e3) + 'k']; }).filter(r => r[1] > 0); console.log('   caches letting go in 3 s: ' + (d.map(r => r.join(' ')).join(' | ') || 'none'));
       const PT = await p.evaluate(() => { const P = globalThis.__IQ_PAINTED; if (!P || !P.trace) return null; const T = P.trace, by = {}; P.trace = null;
