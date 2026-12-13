@@ -153,6 +153,7 @@ const SETUP = {
   await p.reload(); await p.waitForFunction(() => window.__iq && window.__iq.guild, null, {timeout: 120000}); await p.waitForTimeout(2500);
   for (let i = 0; i < 20 && await p.evaluate(() => window.__iq.start && window.__iq.start.on); i++){ await p.keyboard.press('Enter'); await p.waitForTimeout(1500); }
   await p.evaluate(() => { const g = window.__iq.guild; g.realm.welcomed = true; setInterval(() => { const A = g.realm.seatAsk; if (A && !A.answer) A.answer = 'later'; }, 300); });
+  if (process.env.POST_EVAL) await p.evaluate(process.env.POST_EVAL);      // (a probe's own switch set in the game itself, e.g. a setting: POST_EVAL='__iq.guild.settings.tcrowd = 1')
   const cdp = await c.newCDPSession(p);
   // the interface's calls apart (hud.draw); the rest of the frame is the scene's, its bakes and the frame's composite
   await p.evaluate(() => { const H = window.__iq.hud, D = globalThis.__DF, hd = H.draw; H.draw = function(...a){ const was = D.part; D.part = 'hud'; try { return hd.apply(this, a); } finally { D.part = was; } }; });
