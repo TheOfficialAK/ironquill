@@ -7,8 +7,11 @@ import { noteRecent } from './recent.js';      // RECENT (iq-m5-334z)
 import { riftInTime } from './rifts.js';      // Hollow Rifts (M6.5): nobody sets out for one that closes first
 import { whole } from './numfmt.js';
 import { DEFAULT_NAME } from './guildname.js';      // the guild's default name (iq-m5-067e: Godhand)
-import { CALLINGS } from './classes.js';
+import { CALLINGS, fills, seats } from './classes.js';
 import { rng, hashSeed } from './rng.js';
+import { bossOdds, MOVES } from './away.js';      // a rival's trip settled as the Company's away contracts read a party: level, gear, the seats it fills, what it knows (iq-m5-406)
+import { SLOTS } from './items.js';
+import { STRESS } from './stress.js';
 import { WALK_PX } from './world.js';
 import { SITES, GRADES, RANKS, rankIndex, gradeTop, xpNeed, perLevel, powerAt, levelFactor, renownFor, entrances, entState, siteById, dayNo, DAY, HOUR, NODES, route, gradeOfLevel, roman } from './realm.js';
 import { earn, spend } from './ledger.js';
@@ -44,7 +47,7 @@ export function makeRival(R, r, lv, day){
   const used = new Set(R.rivals.list.map(q => q.name)); let name;
   for (let k = 0; k < 20; k++){ name = (r.pick(A) + r.pick(B)).replace(/^(\w+) (\w)/, '$1 $2'); if (!used.has(name)) break; }
   const style = r.pick(STYLES), n = style === 'builder' ? 5 + r.int(0, 3) : 4 + r.int(0, 2), heroes = [];
-  for (let i = 0; i < n; i++) heroes.push({cls: CLS[i % 4], lv: Math.max(1, lv + r.int(-2, 1))});
+  for (let i = 0; i < n; i++) { const l = Math.max(1, lv + r.int(-2, 1)); heroes.push({cls: CLS[i % 4], lv: l, gp: gearAt(l)*RIVAL_TRIP.gear}); }
   const avg = heroes.reduce((a, h) => a + h.lv, 0) / n, rank = Math.max(0, Math.min(6, gradeOfLevel(avg) - 1));
   // (iq-m5-218: an established guild of a higher rank begins nearer its size; a young band as it was)
   const want = rivalWant({id: R.rivals.next, rank: RANKS[rank][0], style}); for (let i = n, more = Math.round((want - n)*(.5 + .4*r())); i < n + more; i++) heroes.push({cls: CLS[i % 4], lv: Math.max(1, lv + r.int(-4, 0))});
@@ -137,11 +140,38 @@ export function planHeldTrip(g, q, siteId, ready, fid){
 export const tripIn = T => T.start + ((T.oh || 0) + (T.hold || 0))*HOUR;
 export const tripOut = T => tripIn(T) + (T.ih || 0)*HOUR;
 export const routeLen = (q, s) => Math.max(1, plen(route(q.home, s.node)) / WALK_PX);
+/* a rival guild's trips settled by the party it fields, as the Company's away contracts are (sim/away.js bossOdds): each
+   hero's level and gear, the seats the party fills, what the guild knows of the dungeon's guardians; floor by floor,
+   the chance of coming through every guardian. It clears when that reads at least `bar`, no dice: the same party in
+   the same dungeon always ends the same way. What changes it is real: who is rested (a hero back from a trip rests a day,
+   `hurt` days after a beating, and one sent out tired goes at the edge of stress), gear bought or lagging behind a
+   level, the seats filled, and the guild's knowledge (iq-m5-406, the user: "it's not about odds right it's about
+   equipment and skills"). `grim`: a Deathmark lost on less than this takes two of the party, not one.
+   `gear`: what a hero's kit is worth against plain gear of its level when it joins (gearAt); `buy`, `keep`: the guild
+   buys a hero of its party better kit when its chest holds `keep` days of wages, at fee times `buy` */
+export const RIVAL_TRIP = {bar: .5, rest: 1, hurt: 4, grim: .3, gear: .9, best: 1.05, buy: 1.5, keep: 30};
+const gearAt = lv => powerAt(Math.max(1, lv))*.82;
+export const rivalGear = h => h.gp ?? gearAt(h.lv)*RIVAL_TRIP.gear;
+export const rivalMight = h => powerAt(Math.max(1, h.lv))*rivalGear(h)/gearAt(h.lv);
+const seatsOf = ri => 4 + (ri >= 3 ? 1 : 0) + (ri >= 5 ? 1 : 0);      // (the Company's seats: a fifth at rank C, a sixth at A, sim/company.js SEAT_RANKS)
+export function rivalParty(q, at){
+  const n = Math.min(q.heroes.length, seatsOf(rankIndex(q.rank || 'F'))), up = h => !(h.rest > at);
+  const by = q.heroes.slice().sort((a, b) => up(b) - up(a) || rivalMight(b) - rivalMight(a) || b.lv - a.lv), P = by.slice(0, n);
+  for (const seat of ['healer', 'front']){ if (seats(P.map(h => h.cls))[seat]) continue;      // (a guild fields a healer and a front line when it has them rested)
+    const c = by.slice(n).find(h => up(h) && fills(h.cls, seat)); if (!c) continue;
+    let w = -1; for (let i = P.length - 1; i >= 0; i--){ const left = P.filter((_, j) => j !== i).map(h => h.cls); if (!['healer', 'front'].some(k => k !== seat && seats(P.map(h => h.cls))[k] && !seats(left)[k])){ w = i; break; } }
+    if (w >= 0) P[w] = c; }
+  return P; }
+export function rivalOdds(q, P, s, t0){
+  if (!P.length) return 0; const G = GRADES[s.grade], know = {}, at = P.map((h, i) => ({name: 'r' + i, cls: h.cls, lv: h.lv, stress: h.rest > t0 ? STRESS.away.edge : 0, gear: Object.fromEntries(SLOTS.map(k => [k, {power: rivalGear(h)}]))}));
+  for (const h of at) for (const k of Object.keys(MOVES)) for (const m of MOVES[k]) know[h.name + '.' + m] = 3*(q.know || 0);
+  let p = 1; for (let fl = 0; fl < G.floors; fl++){ const last = fl === G.floors - 1; p *= Math.min(.99, bossOdds(at, s.level, know, last ? 'warden' : fl ? 'sentinel' : 'gravecaller', fl, s.grade, last, 1, G.floors)); }
+  return p; }
 function finishTrip(g, q, T, r){
   if (T.climb) return;      /* (a climb of the Unending: settled as it set out, sim/waitroom.js climbSettle, or played beside the Company, R10 U6) */
   const R = g.realm, s = siteById(T.site), G = GRADES[s.grade], lv = avgLv(q);
-  const S = Math.log(levelFactor(lv, s.level)**2) / 2, p = 1 / (1 + Math.exp(-(-.1 + 3.5*S + 1.6*q.know - .35*Math.max(0, G.floors - 3))));
-  const roll = r() < p, won = T.fwon != null ? !!T.fwon : roll && !T.lost;      // (a run with a hero of the guild's in it ends as the Party Finder settled it: sim/finder.js)      // (a day in a dungeon that went badly for them beside the Company: turned back, beaten, robbed, sim/meet.js meetSettle, iq-m5-110)
+  const fight = rivalParty(q, T.start), pp = rivalOdds(q, fight, s, T.start), won = T.fwon != null ? !!T.fwon : pp >= RIVAL_TRIP.bar && !T.lost;      /* (the user, 13 Dec: not odds, equipment and skills: the party it fields against the dungeon, no dice, iq-m5-406) */
+  for (const h of fight) h.rest = g.clock + (won ? RIVAL_TRIP.rest : RIVAL_TRIP.hurt)*DAY;      // (back from it: a day's rest after a clear, longer after a beating)      // (a run with a hero of the guild's in it ends as the Party Finder settled it: sim/finder.js)      // (a day in a dungeon that went badly for them beside the Company: turned back, beaten, robbed, sim/meet.js meetSettle, iq-m5-110)
   q.know = Math.min(.95, q.know + .02);
   // XP: the guild's curve, a contract's worth at this level
   const xp = xpNeed(Math.max(1, Math.round(s.level))) / perLevel(s.level) * (won ? 1 : .4) * G.floors / 3;
@@ -158,7 +188,7 @@ function finishTrip(g, q, T, r){
     if (s.grade >= 3 && !firstEver && r() < .15) feed(g, `${q.name} cleared ${s.name} (Grade ${roman(s.grade)}).`, q);
     if (r() < .12) chat(g, q, 'clear', {site: s.name}, r); }
   else { q.renown += 1;
-    if (G.deathmark && r() < .6){ const n = r() < .3 ? 2 : 1; for (let k = 0; k < n && q.heroes.length; k++){ q.heroes.splice(r.int(0, q.heroes.length - 1), 1); q.lost++; } rivalDeed(g, q, `Lost ${n > 1 ? 'two heroes' : 'a hero'} in the Deathmark battle at ${s.name}.`); if (r() < .5) feed(g, `${q.name} lost ${n > 1 ? 'two heroes' : 'a hero'} in the Deathmark battle at ${s.name}.`, q, true); if (r() < .4) chat(g, q, 'loss', {site: s.name, cls: r.pick(CLS), g: s.grade}, r); } }
+    if (G.deathmark && fight.length){ const n = pp < RIVAL_TRIP.grim ? 2 : 1; const fell = fight.slice().sort((a, b) => rivalMight(a) - rivalMight(b) || a.lv - b.lv).slice(0, n); for (const h of fell){ const k = q.heroes.indexOf(h); if (k >= 0){ q.heroes.splice(k, 1); q.lost++; } }      /* (the weakest of the party that went in fall, one, or two when it was badly outmatched, iq-m5-406) */ rivalDeed(g, q, `Lost ${n > 1 ? 'two heroes' : 'a hero'} in the Deathmark battle at ${s.name}.`); if (r() < .5) feed(g, `${q.name} lost ${n > 1 ? 'two heroes' : 'a hero'} in the Deathmark battle at ${s.name}.`, q, true); if (r() < .4) chat(g, q, 'loss', {site: s.name, cls: r.pick(CLS), g: s.grade}, r); } }
   // rank up the same way the guild does, but without a proving clear (their history is off the books)
   let ri = rankIndex(q.rank); while (ri < RANKS.length - 1 && q.renown >= RANKS[ri + 1][1] && q.best >= ri + 1){ ri++; q.rank = RANKS[ri][0]; rivalDeed(g, q, `Rose to rank ${q.rank}.`, ri >= 3); }
 }
@@ -174,6 +204,9 @@ function rivalsDay(g, r){
     for (let i = q.heroes.length - 1; i >= 0; i--) if (r() < .006) q.heroes.splice(i, 1);
     const lv = avgLv(q) || 1, wage = rivalWage(q, lv); q.gold -= wage;
     const want = rivalWant(q), fee = Math.round(300 * powerAt(lv) / 720);
+    // kit (iq-m5-406): with a chest of `keep` days' wages, the guild buys the hero of its party whose kit lags most a set of its level
+    if (q.gold > wage*RIVAL_TRIP.keep + fee*RIVAL_TRIP.buy){ const P = rivalParty(q, g.clock), h = P.slice().sort((a, b) => rivalGear(a)/gearAt(a.lv) - rivalGear(b)/gearAt(b.lv))[0];
+      if (h && rivalGear(h) < gearAt(h.lv)*RIVAL_TRIP.best){ h.gp = gearAt(h.lv)*RIVAL_TRIP.best; q.gold -= Math.round(fee*RIVAL_TRIP.buy); } }
     for (let k = 0, most = 1 + Math.floor(want/30); k < most && q.heroes.length < want && q.gold > fee * 3; k++){ q.gold -= fee; q.heroes.push({cls: CLS[r.int(0, CLS.length - 1)], lv: Math.max(1, Math.round(lv) - r.int(1, 4))}); }
     // collapse: too few heroes for too long, or deep in debt
     q.weak = q.heroes.length < 3 ? (q.weak || 0) + 1 : 0;
