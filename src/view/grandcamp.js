@@ -18,7 +18,7 @@ import { SQUIRE_SPRITES, SQUIRE_LOOK } from './squireview.js';
 import { FOLLOW_SAY } from '../sim/followtalk.js';
 import { guardsWatch, nightPace, DCAMP } from '../sim/dungeoncamp.js';
 
-export const GCAMP = {on: true, guards: 2, speed: 2.4, reach: 7, pass: 4, repath: .8, look: 'tf_guard_b', near: 1.2, slow: .9, say: 3.6, nightSay: 110};
+export const GCAMP = {on: true, guards: 2, speed: 2.4, reach: 7, pass: 4, repath: .8, look: 'tf_guard_b', near: 1.2, slow: .9, say: 3.6, nightSay: 110, turn: 6, hail: 3, gone: 7};
 /* a follower says a line of its own (FOLLOW_SAY by what is going on and who it is), picked by a hash: no random stream */
 function say(S, f, kind, salt){ if (!f) return; const L = FOLLOW_SAY[kind][f.role]; S.say.push({f, text: L[hashSeed('gcsay', f.id, kind, salt) % L.length], t: GCAMP.say}); }
 export const grandHere = run => !!(GCAMP.on && run && run.d && guardsWatch(run) && !run.scene && !run.raid && !run.home);
@@ -104,6 +104,8 @@ export function campFollowers(run){ if (!grandHere(run)) return [];
   if (!S.down){ const [x, y] = S.door.at; if (run.explored && run.explored[Math.floor(y)*run.d.W + Math.floor(x)] && !foeNear(run, x, y, GCAMP.reach + 2)){ S.down = true; say(S, S.list[S.list.length - 1], 'wait', run.floorIdx); } else return []; }
   for (const b of S.say) b.t -= dt; S.say = S.say.filter(b => b.t > 0);
   const N = nightOf(run), plan = N ? campPlan(run, N) : null, struck = N && N.phase === 'strike' && N.pt > 6;
+  if (!N){ const [x, y] = S.door.at, d = Math.min(...(run.heroes || []).filter(h => !h.dead && !h.downed).map(h => Math.hypot(h.x - x, h.y - y)), 99);      // the Company passing the way in by day: a guard calls to them once a pass, so it is plain who they are
+    if (d > GCAMP.gone) S.away = true; else if (d < GCAMP.hail && S.away){ S.away = false; S.hails = (S.hails || 0) + 1; say(S, S.list.find(q => q.role === 'guard'), 'wait', run.floorIdx*31 + S.hails); } }
   const nk = N ? N.n : 0; if (N && S.nightSaid !== nk && S.list.some(f => f.anim.work)){ S.nightSaid = nk; say(S, S.list.find(f => f.anim.work), 'catch', nk); }      // the first there greets the Company
   if (!N && S.dawnSaid !== S.nightSaid && S.nightSaid){ S.dawnSaid = S.nightSaid; say(S, S.list[0], 'dawn', S.nightSaid); }      // packing up as the Company pushes on
   if (N && N.phase === 'sleep' && !N.inFight && Math.floor(run.t/GCAMP.nightSay) !== S.nightT){ S.nightT = Math.floor(run.t/GCAMP.nightSay); const f = S.list[hashSeed('gcn', S.nightT) % S.list.length]; if (f.anim.work) say(S, f, 'night', S.nightT); }
@@ -115,6 +117,8 @@ export function campFollowers(run){ if (!grandHere(run)) return [];
       tgt = R[((f.ri || 0) + k*Math.floor(R.length/2)) % R.length]; work = null; why = 'on rounds of the camp'; }
     else if (plan && !struck){ if (f.role === 'guard'){ const P = plan.posts[g++ % 2]; tgt = P.at; face = P.face; work = null; why = 'on watch at the camp\'s doorway'; }
       else { const k = S.list.filter(q => q.role === 'squire').indexOf(f); tgt = [plan.work[0] + k*.9, plan.work[1]]; work = N.phase === 'sleep' && !N.inFight ? 'sit' : 'mend'; why = work === 'sit' ? 'sat by the fire with the gear' : 'tending the gear'; } }
+    else if (f.role === 'guard'){ tgt = f.home; work = null; why = 'on watch at the way in';      /* by day a guard stands his watch at the stair, spear up, looking down one passage and then the other (the user, 13 Dec: two figures 'standing there doing nothing'); squires sit by the bundles */
+      const look = Math.floor((run.t + (hashSeed('gclook', f.id) % 7)) / GCAMP.turn) % 2; face = [S.door.at[0] + (look ? 3 : -3), S.door.at[1] + (look ? -3 : 3)]; }
     else { tgt = f.home; work = 'sit'; why = 'packed up and waiting at the way in'; face = [S.door.at[0], S.door.at[1] + 2]; }
     if (!f.tgt || Math.hypot(f.tgt[0] - tgt[0], f.tgt[1] - tgt[1]) > .3 || (!f.path && (f.repT = (f.repT || 0) - dt) <= 0)){ f.tgt = tgt; f.path = wayTo(run, f.x, f.y, tgt[0], tgt[1]); f.repT = GCAMP.repath; }
     let moved = false, held = false; const step = GCAMP.speed*dt*(rounds ? GCAMP.slow/(nightPace(run) ? DCAMP.pace : 1) : 1), F0 = awakeNear(run, f.x, f.y, GCAMP.reach + (run.inFight ? 6 : 0));      /* (wider while a fight is on: a foe's rush or leap covers several paces at once, the Kingsgrave gatewarden seed 9117) */
