@@ -65,7 +65,7 @@ export async function sim({quick} = {}){ const out = [], err = (t, w) => out.pus
 export async function canary(){ const GC = await imp('src/view/grandcamp.js'), RE = await imp('src/sim/realm.js'), TP = await imp('src/sim/trip.js'), R = await imp('src/sim/run.js'), RO = await import('../realopts.mjs');
   const site = RE.SITES.find(s => !s.dyn && TP.grandOf(s) && s.grade >= 5), opts = RO.realOpts(site, 9100, 3);
   const run = R.newRun(Object.assign({}, opts, {seed: 9100, party: [['Brann', 'paladin'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'berserker']].map(([name, cls]) => ({name, cls, lv: site.level}))}));
-  for (let k = 0; k < 400; k++) R.step(run); const L = GC.campFollowers(run); if (!L.length) return false;
+  let L = []; for (let k = 0; k < 4000 && !(k >= 400 && (L = GC.campFollowers(run)).length); k++) R.step(run); if (!L.length) return false;      /* (stepped on until the followers come down: a fight at the way in holds them back, and when one comes moves with any change to the floors) */
   const d = run.d, dark = run.explored.findIndex((v, i) => !v && d.tiles[i] === 1), foe = run.foes.find(f => f.alive), f0 = L[0];
   f0.px = f0.x = (dark % d.W) + .5; f0.py = f0.y = ((dark / d.W) | 0) + .5; f0.still = 'x';
   const a = faultsAt(run, L, GC); if (!a.some(t => /not seen/.test(t))) return false;

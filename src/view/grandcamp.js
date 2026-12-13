@@ -31,6 +31,17 @@ const awakeNear = (run, x, y, r) => { let best = null, bd = r; for (const f of r
 const foeNear = (run, x, y, r) => { const d = run.d, ex = run.explored; return run.foes.some(f => f.alive && !f.hidden && f.kind !== 'cage' && Math.hypot(f.x - x, f.y - y) < (f.aware ? r : Math.min(r, GCAMP.pass)) && (f.aware || !ex || ex[Math.floor(f.y)*d.W + Math.floor(f.x)])); };      /* (one that has not woken is passed as the Company passed it, a few tiles off: the guards once waited all night at the way in for a sleeping chitterer 7 tiles from their path, Hollowmere seed 9100) */      /* (one asleep behind a wall in a room nobody has seen is not a fight) */
 /* a cell they may stand on: open ground the party has seen, off a trap, a puzzle's cells, a chasm and the stairs */
 function okCell(run, i){ const d = run.d; return d.tiles[i] === 1 && !d.block[i] && !!(run.explored && run.explored[i]) && !(d.chasm && d.chasm[i]) && !(d.bridge && d.bridge[i]); }
+/* the next point on the way to the seen ground a follower reaches furthest ahead of an awake foe (breadth first from both,
+   within a short reach); null when where they stand is already the best of it */
+function fleeStep(run, f, foe){ const d = run.d, W = d.W, R = 16, at = (x, y) => Math.floor(y)*W + Math.floor(x);
+  const bfs = (s, prev) => { const D = new Map([[s, 0]]), q = [s]; for (let h = 0; h < q.length; h++){ const i = q[h], k = D.get(i); if (k >= R) continue;
+    for (const o of [1, -1, W, -W]){ const j = i + o; if (D.has(j) || !(okCell(run, j) || j === s)) continue; D.set(j, k + 1); if (prev) prev.set(j, i); q.push(j); } } return D; };
+  const s = at(f.x, f.y), prev = new Map(), me = bfs(s, prev), them = bfs(at(foe.x, foe.y));
+  const gain = i => (them.has(i) ? them.get(i) : R + 4) - me.get(i);
+  let best = s, bg = gain(s), bf = Math.hypot(foe.x - f.x, foe.y - f.y);
+  for (const [i] of me){ const g = gain(i), fd = Math.hypot(foe.x - (i % W + .5), foe.y - ((i / W | 0) + .5)); if (g > bg || g === bg && fd > bf){ best = i; bg = g; bf = fd; } }
+  if (best === s) return null; let i = best; while (prev.get(i) !== s) i = prev.get(i);
+  return [i % W + .5, (i / W | 0) + .5]; }
 /* the shortest way through seen, open ground (breadth first on the floor's cells); null when there is none */
 function wayTo(run, sx, sy, tx, ty){ const d = run.d, W = d.W, s = Math.floor(sy)*W + Math.floor(sx), t = Math.floor(ty)*W + Math.floor(tx); if (s === t) return [[tx, ty]];
   const prev = new Int32Array(W*d.H).fill(-1), q = [s]; prev[s] = s; let best = -1, bd = 3;      /* (the target itself, else the reachable cell nearest it within three paces) */
@@ -106,10 +117,9 @@ export function campFollowers(run){ if (!grandHere(run)) return [];
       else { const k = S.list.filter(q => q.role === 'squire').indexOf(f); tgt = [plan.work[0] + k*.9, plan.work[1]]; work = N.phase === 'sleep' && !N.inFight ? 'sit' : 'mend'; why = work === 'sit' ? 'sat by the fire with the gear' : 'tending the gear'; } }
     else { tgt = f.home; work = 'sit'; why = 'packed up and waiting at the way in'; face = [S.door.at[0], S.door.at[1] + 2]; }
     if (!f.tgt || Math.hypot(f.tgt[0] - tgt[0], f.tgt[1] - tgt[1]) > .3 || (!f.path && (f.repT = (f.repT || 0) - dt) <= 0)){ f.tgt = tgt; f.path = wayTo(run, f.x, f.y, tgt[0], tgt[1]); f.repT = GCAMP.repath; }
-    let moved = false, held = false; const step = GCAMP.speed*dt*(rounds ? GCAMP.slow/(nightPace(run) ? DCAMP.pace : 1) : 1), F0 = awakeNear(run, f.x, f.y, 4.5);
-    if (F0 && step > 0){ let best = null, bd = Math.hypot(F0.x - f.x, F0.y - f.y);      /* an awake foe coming close (a night's visitor at the camp): they step back out of its way, across seen ground */
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]){ const x = f.x + dx*.7, y = f.y + dy*.7; if (!okCell(run, Math.floor(y)*run.d.W + Math.floor(x))) continue; const dd = Math.hypot(F0.x - x, F0.y - y); if (dd > bd){ bd = dd; best = [x, y]; } }
-      if (best){ const L = Math.hypot(best[0] - f.x, best[1] - f.y); f.x += (best[0] - f.x)/L*Math.min(L, step*1.2); f.y += (best[1] - f.y)/L*Math.min(L, step*1.2); moved = true; f.path = null; f.tgt = null; } else held = true; }
+    let moved = false, held = false; const step = GCAMP.speed*dt*(rounds ? GCAMP.slow/(nightPace(run) ? DCAMP.pace : 1) : 1), F0 = awakeNear(run, f.x, f.y, GCAMP.reach);
+    if (F0 && step > 0){ const best = fleeStep(run, f, F0);      /* an awake foe coming close (a night's visitor at the camp): they make for ground they reach well before it, across seen ground, at a run (never the slow pace of their rounds: a visitor at the camp's doorway cornered a guard there, Hollowmere seed 9100) */
+      if (best){ const L = Math.hypot(best[0] - f.x, best[1] - f.y), r = GCAMP.speed*dt*1.2; f.x += (best[0] - f.x)/L*Math.min(L, r); f.y += (best[1] - f.y)/L*Math.min(L, r); moved = true; f.path = null; f.tgt = null; } else held = true; }
     else if (f.path && f.path.length && step > 0){ const [nx, ny] = f.path[0], L = Math.hypot(nx - f.x, ny - f.y);
       if (foeNear(run, nx, ny, GCAMP.reach) || run.inFight && foeNear(run, f.x, f.y, GCAMP.reach + 3)){ held = true; }      // never into a fight's reach: they wait where they are until it is done
       else if (L <= step){ f.x = nx; f.y = ny; f.path.shift(); moved = true; } else { f.x += (nx - f.x)/L*step; f.y += (ny - f.y)/L*step; moved = true; } }

@@ -24,7 +24,7 @@ export async function live(o){
   const out = [], L = await imp('tools/lairplace142.mjs'), log = console.log; let S; console.log = () => {};
   try { S = await L.livePass((o && o.grades) || [2, 5, 8], (o && o.n) || 1, 1); } finally { console.log = log; }
   if (S.passed) out.push(F('error', 'lair', `The party passed the floor's end and came back for it on ${S.passed} of ${S.floors} floors (${S.lair.passed} lairs, ${S.stair.passed} stair rooms): walked back ${(S.backPassed/S.passed).toFixed(0)} paces on average.`, 'src/sim/run.js'));
-  out.push(F('info', 'lair', `Contracts played: ${S.runs}; floors turned to their end: ${S.floors}; the end passed first: ${S.passed}.`, 'src/sim/run.js'));
+  out.push(F('info', 'lair', `Contracts played: ${S.runs}; floors turned to their end: ${S.floors}; the end passed first: ${S.passed}; sent to a won key's vault first: ${S.keyErrand || 0}.`, 'src/sim/run.js'));
   return out;
 }
 export async function data(){
