@@ -202,6 +202,13 @@ export function setGem(g, it, gem){ const i = (it.sockets || []).indexOf(null); 
   g.gems.splice(j, 1); it.sockets[i] = gem; return null; }
 export function unsetGem(g, it, i){ const q = (it.sockets || [])[i]; if (!q) return; it.sockets[i] = null; g.gems.push(q); }
 /* the gem in the pouch that suits this item's wearer best */
+/* the forge's rework (iq-m5-407, the user, 13 Dec: "i've not a clue what anything does"): what a temper leaves the
+   piece at, capped as finish() caps it, so IMPROVE A PIECE can say "power 126 to 132"; and a likely new piece for MAKE
+   NEW's hero list (the commonest rarity the forge turns out for that slot, on a fixed seed, never kept) */
+export function temperTo(g, it, who){ const k = forSlot(g, it.slot) ? 1.08 : 1.05; return Math.min(capFor(g, it, who && g.heroes[who] ? who : null), Math.round(it.power*k)); }
+export function newPieceSample(g, slot, cls){ const up = !!forSlot(g, slot), K0 = KIT[cls] || KIT.knight, s = slot === 'ring2' ? 'ring' : slot;
+  const kind = s === 'weapon' ? K0.weapon[0] : s === 'offhand' ? K0.offhand[0] : ARMOUR.includes(s) ? K0.armour : s;
+  return makeItem(rng(hashSeed('forge-sample', s, cls)), guildLevel(g), 0, up ? 'epi' : 'rar', {slot: s, kind}); }
 export function bestGemFor(g, cls, it){ if (it && emberSeat(g, it)){ const e = g.gems.find(isEmber); if (e) return e; } const pref = GEM_WANT[cls] || GEM_WANT.knight; return g.gems.filter(q => !isEmber(q)).slice().sort((a, b) => (b.t - a.t) || (pref.indexOf(a.k) - pref.indexOf(b.k)))[0] || null; }
 
 /* ---------------------------------------------------------------- the work itself */
