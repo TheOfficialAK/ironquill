@@ -396,7 +396,7 @@ export function stewardOrders(g){
 }
 /* the squad roster as the HUD shows it */
 export function squadLine(g, q){
-  const A = squadAt(g, q), s = q.trip && siteById(q.trip.site);
+  const A = squadAt(g, q), s = q.trip && (siteById(q.trip.site) || {name: q.trip.dest ? placeName(q.trip.dest) : 'the road', grade: 1});      /* (13 Dec) a trip with no site of its own (the UI audit's frame failure in the muster sheet) */
   if (!A) return injuredCount(g, q) ? `Resting at the hall (${injuredCount(g, q)} wounded)` : (g.clock || 0) < (q.readyAt || 0) ? 'Resting at the hall' : 'At the hall, ready';
   if (q.trip.recalled) return 'Turning back for the hall';
   if (q.trip.raid != null){ const nm = (((g.realm.rivals || {}).list || []).find(z => z.id === q.trip.raid) || {}).name || 'a rival guild';      // with the warband on a rival's hall (iq-m5-276)
