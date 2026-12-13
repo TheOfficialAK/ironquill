@@ -74,10 +74,10 @@ export async function livePass(grades, seeds, per){
       const li = Math.floor(L.y)*d.W + Math.floor(L.x), dd = M.Dend[li] >= 0 ? M.Dend[li] : 999;
       if (d.roomOf[li] === d.exit) M.entered = true;
       if (turned){ M.at = dd; M.done = true; const k = d.lastFloor ? S.lair : S.stair; S.floors++; k.floors++; S.back += dd; k.back += dd;
-        const errand = M.near && dd > 12 && !M.keyAtNear && run.keyHeld && (run.gen || 1) >= 3; if (errand) S.keyErrand = (S.keyErrand || 0) + 1;      /* (a vault key won after they came by the end sends them to find its vault first, sim/keyguard.js, DUNGEON_GEN 3: an errand, not the end passed by; The Quiet Bells seed 7355) */
+        const errand = M.near && dd > 12 && !M.gateAtNear && run.keyHeld && (run.gen || 1) >= 3; if (errand) S.keyErrand = (S.keyErrand || 0) + 1;      /* (a vault key in hand, won before or after they came by the end, with its vault still shut sends them to find the vault first, sim/keyguard.js, DUNGEON_GEN 3: an errand, not the end passed by; The Quiet Bells and The Mire Fane seed 7355) */
         const passed = M.near && dd > 12 && !errand; if (passed){ S.passed++; k.passed++; S.backPassed += dd; k.backP = (k.backP || 0) + dd; } if (M.entered) S.entered++; if (M.seen && dd > 12) S.seenAway++; continue; }
       if (!M.seen && M.endC.some(i => run.explored[i])) M.seen = true;
-      if (run.inFight) M.fightT = run.t; if (dd <= 3 && !(run.t - (M.fightT ?? -1e9) < 10)){ if (!M.near) M.keyAtNear = run.keyHeld; M.near = true; } M.min = Math.min(M.min, dd); }      /* (a party carried into the end's room by a fight, finishing it there and going back to the room it was clearing, has not passed the end by: only a visit of its own counts, Quietbells seed 7355, iq-m5-405) */
+      if (run.inFight) M.fightT = run.t; if (dd <= 3 && !(run.t - (M.fightT ?? -1e9) < 10)){ if (!M.near) M.gateAtNear = run.gateOpen || run.vaultLeft; M.near = true; } M.min = Math.min(M.min, dd); }      /* (a party carried into the end's room by a fight, finishing it there and going back to the room it was clearing, has not passed the end by: only a visit of its own counts, Quietbells seed 7355, iq-m5-405) */
     if (run.result && run.result.won) S.won++; S.mins += run.t/60; }
   const p = (a, b) => (100*a/Math.max(1, b)).toFixed(0) + '%';
   console.log(`live: ${S.runs} contracts (won ${S.won}, about ${(S.mins/Math.max(1, S.runs)).toFixed(0)} min each), ${S.floors} floors turned to their end, in ${((Date.now() - t0)/1000).toFixed(0)} s`);
