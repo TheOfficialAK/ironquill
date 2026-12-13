@@ -2072,7 +2072,7 @@ const plen = p => { let l = 0; for (let i = 1; i < p.length; i++) l += Math.hypo
    back): kept as pictures, 32 steps a quarter turn (the four sails look the same a quarter turn on), laid in one call */
 const MILLS = [];
 function millSails(a){ const Q = Math.PI/2, k = ((Math.round(a/Q*32) % 32) + 32) % 32; let cv = MILLS[k]; if (cv) return cv;
-  cv = document.createElement('canvas'); cv.width = cv.height = 24; const c = cv.getContext('2d'), a0 = k/32*Q;
+  cv = document.createElement('canvas'); cv.width = cv.height = 24; const c = cv.getContext('2d'), a0 = k/32*Q;      /* (drawlint: kept in MILLS, made once a step) */
   for (let i = 0; i < 4; i++){ const ang = a0 + i*Q; c.fillStyle = '#e8dcc0'; for (let s = 2; s < 10; s++) c.fillRect(Math.round(12 + Math.cos(ang)*s), Math.round(12 + Math.sin(ang)*s*.9), 1, 1); c.fillStyle = '#5a3a22'; c.fillRect(Math.round(12 + Math.cos(ang)*10), Math.round(12 + Math.sin(ang)*9), 1, 1); }
   c.fillStyle = '#3a2416'; c.fillRect(11, 11, 2, 2); return MILLS[k] = cv; }
 export function makeCloud(x, y, k){
