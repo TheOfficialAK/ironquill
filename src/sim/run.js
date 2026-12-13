@@ -2846,7 +2846,7 @@ function foeAct(run, f){
   // in turn about at the edge between): a melee foe not a pace nearer its mark in two seconds goes for the nearest other
   // hero a while; with none, held behind its own, it presses where it stands
   if (!k.proj && !f.kit && !run.raid){ const dd0 = dist(f, tgt), A = f.closeA;
-    if (dd0 <= k.range - .05 || !A || A.id !== tgt.id || dd0 < A.d - .6) f.closeA = {id: tgt.id, d: dd0, t: run.t};
+    if (dd0 <= k.range - .05 || !A || (A.id !== tgt.id && Math.hypot(f.x - A.x, f.y - A.y) > .6) || (A.id === tgt.id && dd0 < A.d - .6)) f.closeA = {id: tgt.id, d: dd0, t: run.t, x: f.x, y: f.y};      /* (its mark changing back and forth, held up by a hero's body then not, never a pace nearer either: the two seconds still count, Frost grave caller at Quietbells seed 51138, iq-m5-405) */
     else if (run.t - A.t > 2){ f.alt = {not: tgt.id, until: run.t + 5}; f.closeA = null; }
     if (f.alt && f.alt.until > run.t && tgt.id === f.alt.not && !(f.taunt > 0)){ if (!f.alt.to){ const o = heroes.filter(q => q.id !== f.alt.not).sort((a, b) => dist(f, a) - dist(f, b) || a.id - b.id).find(q => dist(f, q) < 1.6 || findPath(run.d, f.x, f.y, q.x, q.y, {gateOpen: run.gateOpen})); f.alt.to = o ? o.id : -1; }      /* (one it can walk to: across a chasm or past a shut gate none is) */
       const o = heroes.find(q => q.id === f.alt.to); if (o){ tgt = o; f.target = o; } else if (f.alt.to !== -1) f.alt.to = null; else { f.facing = (tgt.x - f.x - (tgt.y - f.y)) > 0 ? 1 : -1; f.still = 'no way to them'; f.stillT = run.t; return; } } }
