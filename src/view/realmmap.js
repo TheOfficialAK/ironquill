@@ -1532,8 +1532,7 @@ export class RealmMap {
     for (let i = 0; i < 60; i++){ const yy = this.cam[1] - 400 + ((i*97) % 800), xx = coastAt(yy) + 6 + (i*37 % 120); const [sx, sy] = S(xx, yy); if (sx < 0 || sx > vw || sy < 0 || sy > vh) continue; if (Math.sin(t*2 + i*1.3) > .6){ c.fillStyle = '#7aa6cc'; c.fillRect(sx, sy, 2, 1); } }
     const allMills = Wd.places.mills.slice(); for (const ch of got) if (ch && ch.mills) allMills.push(...ch.mills);      // (the country's own mills on their rises too, iq-m5-195)
     for (const m of allMills){ const sx = m.x - ox, sy = m.y - oy; if (sx < -20 || sx > vw + 20 || sy < -20 || sy > vh + 20) continue; const a = t*1.2 + m.ph;
-      for (let k = 0; k < 4; k++){ const ang = a + k*Math.PI/2; c.fillStyle = '#e8dcc0'; for (let s = 2; s < 10; s++) c.fillRect(Math.round(sx + Math.cos(ang)*s), Math.round(sy + Math.sin(ang)*s*.9), 1, 1); c.fillStyle = '#5a3a22'; c.fillRect(Math.round(sx + Math.cos(ang)*10), Math.round(sy + Math.sin(ang)*9), 1, 1); }
-      c.fillStyle = '#3a2416'; c.fillRect(sx - 1, sy - 1, 2, 2); }
+      const M = millSails(a); c.drawImage(M, Math.round(sx) - 12, Math.round(sy) - 12); }
     for (const sh of Wd.places.ships){ const [sx, sy] = S(sh.x, sh.y); if (sx < -40 || sx > vw + 40 || sy < -40 || sy > vh + 20) continue; const bob = Math.round(Math.sin(t*1.6 + sh.ph)); c.drawImage(sh.s.c, sx - sh.s.ax, sy - sh.s.ay + bob); }
     // the sites: the structure, then a marker of its state; uncharted ones lie under cloud
     this.labels = []; this.hits = [];
@@ -2069,12 +2068,22 @@ const plen = p => { let l = 0; for (let i = 1; i < p.length; i++) l += Math.hypo
    trails off one end; the base is flat. Crisp edges and few tones: a white body, a pale shade band along the base, and
    thin curl lines where one puff sits in front of another. Rain clouds are the same shapes in light grey, storm clouds
    in dark grey, each with rain hanging beneath in soft shafts */
+/* a windmill's four sails and hub (iq-m5-407: drawn pixel by pixel, 37 fills a mill a frame, a few hundred on the map pulled
+   back): kept as pictures, 32 steps a quarter turn (the four sails look the same a quarter turn on), laid in one call */
+const MILLS = [];
+function millSails(a){ const Q = Math.PI/2, k = ((Math.round(a/Q*32) % 32) + 32) % 32; let cv = MILLS[k]; if (cv) return cv;
+  cv = document.createElement('canvas'); cv.width = cv.height = 24; const c = cv.getContext('2d'), a0 = k/32*Q;      /* (drawlint: kept in MILLS, made once a step) */
+  for (let i = 0; i < 4; i++){ const ang = a0 + i*Q; c.fillStyle = '#e8dcc0'; for (let s = 2; s < 10; s++) c.fillRect(Math.round(12 + Math.cos(ang)*s), Math.round(12 + Math.sin(ang)*s*.9), 1, 1); c.fillStyle = '#5a3a22'; c.fillRect(Math.round(12 + Math.cos(ang)*10), Math.round(12 + Math.sin(ang)*9), 1, 1); }
+  c.fillStyle = '#3a2416'; c.fillRect(11, 11, 2, 2); return MILLS[k] = cv; }
 export function makeCloud(x, y, k){
   const storm = k === 'storm', wet = k === 'rain' || storm, R = Math.random;
   const w = (storm ? 70 + R()*40 : wet ? 56 + R()*34 : 40 + R()*44) | 0, ch = Math.round(w*(.42 + R()*.12));
   const shaft = wet ? (storm ? 22 : 15) : 0, h = ch + shaft, base = ch - 2;
   const img = document.createElement('canvas'), sh = document.createElement('canvas'); img.width = sh.width = w; img.height = sh.height = h;
-  const g = img.getContext('2d'), s = sh.getContext('2d');
+  const g = img.getContext('2d'), s = sh.getContext('2d'), gi = g.createImageData(w, h), si = s.createImageData(w, h), gd = gi.data, sd = si.data;
+  // (each pixel goes straight into the picture's own data and the picture is laid once, not one fill a pixel: a storm's
+  // clouds come and go every few seconds and each cost thousands of draws; iq-m5-407, the realm map on a phone in a storm)
+  const hexRGB = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)], put = (d, px, py, c) => { const o = (py*w + px)*4; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255; };
   // the dome first (furthest back), then the side puffs stepping down, then the wisp and the front puffs low along the base
   const P = [], domeX = w*(.42 + R()*.16), domeR = Math.min(ch*(.52 + R()*.08), w*.27), left = R() < .5;
   P.push([domeX, base - domeR*.82, domeR, 0]);
@@ -2087,7 +2096,7 @@ export function makeCloud(x, y, k){
   // one or two puffs low in front, the ones that carry a curl line
   for (let i = 0; i < 1 + (w > 70 ? 1 : 0); i++){ const r = ch*(.24 + R()*.08); P.push([domeX + (R() - .5)*w*.35, base - r*.55, r, 1]); }
   for (const q of P) q[2] = Math.max(2, Math.min(q[2], q[0] - 1, w - 2 - q[0], q[1] - 1));
-  const C = storm ? {body: '#8a8ca2', band: '#6e7088', line: '#5a5c74', rain: '#5e6078'} : wet ? {body: '#d4d8e2', band: '#b6bccb', line: '#9ea5b8', rain: '#98a0b4'} : {body: '#ffffff', band: '#e4ebf2', line: '#c9d6e2', rain: null};
+  const BLACK = [0, 0, 0], C0 = storm ? {body: '#8a8ca2', band: '#6e7088', line: '#5a5c74', rain: '#5e6078'} : wet ? {body: '#d4d8e2', band: '#b6bccb', line: '#9ea5b8', rain: '#98a0b4'} : {body: '#ffffff', band: '#e4ebf2', line: '#c9d6e2', rain: null}, C = {}; for (const k in C0) if (C0[k]) C[k] = hexRGB(C0[k]);
   const inside = (px, py, upto) => { for (let i = 0; i < upto; i++){ const [cx, cy, r] = P[i]; if ((px - cx)**2 + (py - cy)**2 < r*r) return true; } return false; };
   for (let py = 0; py <= base; py++) for (let px = 0; px < w; px++){
     let top = -1; for (let i = P.length - 1; i >= 0; i--){ const [cx, cy, r] = P[i]; if ((px + .5 - cx)**2 + (py + .5 - cy)**2 < r*r){ top = i; break; } }
@@ -2100,11 +2109,11 @@ export function makeCloud(x, y, k){
     // the shade's upper edge is scalloped: it rises under each puff of the base row and dips between them
     let scal = 0; for (const q of P) if (q[1] + q[2]*.5 > base - 2){ const dx = (px + .5 - q[0])/q[2]; if (dx > -1 && dx < 1) scal = Math.max(scal, Math.sqrt(1 - dx*dx)); }
     const top2 = base - 1 - Math.round(scal*Math.max(2, ch*.2)), shade = py > top2 || (py === top2 && ((px + py) & 1)) || (py + .5 - cy)/r > .55;
-    g.fillStyle = curl ? C.line : shade ? C.band : C.body; g.fillRect(px, py, 1, 1);
-    s.fillStyle = '#000'; s.fillRect(px, py, 1, 1); }
+    put(gd, px, py, curl ? C.line : shade ? C.band : C.body); put(sd, px, py, BLACK); }
   // rain hanging beneath in soft grey shafts, thinning towards the ground
   if (wet){ const Bm = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
     for (let px = 4; px < w - 4; px++){ const band = Math.sin(px*.23 + w) + Math.sin(px*.07 + 1.3); if (band < (storm ? -.6 : .1)) continue;
-      for (let py = base + 1; py < h; py++){ const f = (py - base)/shaft, th = Bm[py & 3][px & 3]/16; if (th < (1 - f)*(storm ? .55 : .4) && (px + py*2) % 3 === 0){ g.fillStyle = C.rain; g.fillRect(px - Math.round(f*3), py, 1, 1); } } } }
+      for (let py = base + 1; py < h; py++){ const f = (py - base)/shaft, th = Bm[py & 3][px & 3]/16; if (th < (1 - f)*(storm ? .55 : .4) && (px + py*2) % 3 === 0) put(gd, px - Math.round(f*3), py, C.rain); } } }
+  g.putImageData(gi, 0, 0); s.putImageData(si, 0, 0);
   return {x, y, w, h, img, shadow: sh, a: storm ? .95 : wet ? .92 : .9};
 }
