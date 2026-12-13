@@ -117,10 +117,11 @@ export function campFollowers(run){ if (!grandHere(run)) return [];
       else { const k = S.list.filter(q => q.role === 'squire').indexOf(f); tgt = [plan.work[0] + k*.9, plan.work[1]]; work = N.phase === 'sleep' && !N.inFight ? 'sit' : 'mend'; why = work === 'sit' ? 'sat by the fire with the gear' : 'tending the gear'; } }
     else { tgt = f.home; work = 'sit'; why = 'packed up and waiting at the way in'; face = [S.door.at[0], S.door.at[1] + 2]; }
     if (!f.tgt || Math.hypot(f.tgt[0] - tgt[0], f.tgt[1] - tgt[1]) > .3 || (!f.path && (f.repT = (f.repT || 0) - dt) <= 0)){ f.tgt = tgt; f.path = wayTo(run, f.x, f.y, tgt[0], tgt[1]); f.repT = GCAMP.repath; }
-    let moved = false, held = false; const step = GCAMP.speed*dt*(rounds ? GCAMP.slow/(nightPace(run) ? DCAMP.pace : 1) : 1), F0 = awakeNear(run, f.x, f.y, GCAMP.reach);
+    let moved = false, held = false; const step = GCAMP.speed*dt*(rounds ? GCAMP.slow/(nightPace(run) ? DCAMP.pace : 1) : 1), F0 = awakeNear(run, f.x, f.y, GCAMP.reach + (run.inFight ? 6 : 0));      /* (wider while a fight is on: a foe's rush or leap covers several paces at once, the Kingsgrave gatewarden seed 9117) */
     if (F0 && step > 0){ const best = fleeStep(run, f, F0);      /* an awake foe coming close (a night's visitor at the camp): they make for ground they reach well before it, across seen ground, at a run (never the slow pace of their rounds: a visitor at the camp's doorway cornered a guard there, Hollowmere seed 9100) */
       if (best){ const L = Math.hypot(best[0] - f.x, best[1] - f.y), r = GCAMP.speed*dt*1.2; f.x += (best[0] - f.x)/L*Math.min(L, r); f.y += (best[1] - f.y)/L*Math.min(L, r); moved = true; f.path = null; f.tgt = null; } else held = true; }
-    else if (f.path && f.path.length && step > 0){ const [nx, ny] = f.path[0], L = Math.hypot(nx - f.x, ny - f.y);
+    else if (f.path && f.path.length && step > 0){ while (f.path.length > 1 && Math.hypot(f.path[0][0] - f.x, f.path[0][1] - f.y) < 1e-4) f.path.shift();      /* (a way laid from where they stand opens on that spot: no standing a tick on it, Hollowmere seed 9100) */
+      const [nx, ny] = f.path[0], L = Math.hypot(nx - f.x, ny - f.y);
       if (foeNear(run, nx, ny, GCAMP.reach) || run.inFight && foeNear(run, f.x, f.y, GCAMP.reach + 3)){ held = true; }      // never into a fight's reach: they wait where they are until it is done
       else if (L <= step){ f.x = nx; f.y = ny; f.path.shift(); moved = true; } else { f.x += (nx - f.x)/L*step; f.y += (ny - f.y)/L*step; moved = true; } }
     if (moved && Math.hypot(f.x - f.px, f.y - f.py) < 1e-4) moved = false;      /* (a step onto where it already stood is no step) */
