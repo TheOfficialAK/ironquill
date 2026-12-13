@@ -1532,8 +1532,7 @@ export class RealmMap {
     for (let i = 0; i < 60; i++){ const yy = this.cam[1] - 400 + ((i*97) % 800), xx = coastAt(yy) + 6 + (i*37 % 120); const [sx, sy] = S(xx, yy); if (sx < 0 || sx > vw || sy < 0 || sy > vh) continue; if (Math.sin(t*2 + i*1.3) > .6){ c.fillStyle = '#7aa6cc'; c.fillRect(sx, sy, 2, 1); } }
     const allMills = Wd.places.mills.slice(); for (const ch of got) if (ch && ch.mills) allMills.push(...ch.mills);      // (the country's own mills on their rises too, iq-m5-195)
     for (const m of allMills){ const sx = m.x - ox, sy = m.y - oy; if (sx < -20 || sx > vw + 20 || sy < -20 || sy > vh + 20) continue; const a = t*1.2 + m.ph;
-      for (let k = 0; k < 4; k++){ const ang = a + k*Math.PI/2; c.fillStyle = '#e8dcc0'; for (let s = 2; s < 10; s++) c.fillRect(Math.round(sx + Math.cos(ang)*s), Math.round(sy + Math.sin(ang)*s*.9), 1, 1); c.fillStyle = '#5a3a22'; c.fillRect(Math.round(sx + Math.cos(ang)*10), Math.round(sy + Math.sin(ang)*9), 1, 1); }
-      c.fillStyle = '#3a2416'; c.fillRect(sx - 1, sy - 1, 2, 2); }
+      const M = millSails(a); c.drawImage(M, Math.round(sx) - 12, Math.round(sy) - 12); }
     for (const sh of Wd.places.ships){ const [sx, sy] = S(sh.x, sh.y); if (sx < -40 || sx > vw + 40 || sy < -40 || sy > vh + 20) continue; const bob = Math.round(Math.sin(t*1.6 + sh.ph)); c.drawImage(sh.s.c, sx - sh.s.ax, sy - sh.s.ay + bob); }
     // the sites: the structure, then a marker of its state; uncharted ones lie under cloud
     this.labels = []; this.hits = [];
@@ -2069,6 +2068,13 @@ const plen = p => { let l = 0; for (let i = 1; i < p.length; i++) l += Math.hypo
    trails off one end; the base is flat. Crisp edges and few tones: a white body, a pale shade band along the base, and
    thin curl lines where one puff sits in front of another. Rain clouds are the same shapes in light grey, storm clouds
    in dark grey, each with rain hanging beneath in soft shafts */
+/* a windmill's four sails and hub (iq-m5-407: drawn pixel by pixel, 37 fills a mill a frame, a few hundred on the map pulled
+   back): kept as pictures, 32 steps a quarter turn (the four sails look the same a quarter turn on), laid in one call */
+const MILLS = [];
+function millSails(a){ const Q = Math.PI/2, k = ((Math.round(a/Q*32) % 32) + 32) % 32; let cv = MILLS[k]; if (cv) return cv;
+  cv = document.createElement('canvas'); cv.width = cv.height = 24; const c = cv.getContext('2d'), a0 = k/32*Q;
+  for (let i = 0; i < 4; i++){ const ang = a0 + i*Q; c.fillStyle = '#e8dcc0'; for (let s = 2; s < 10; s++) c.fillRect(Math.round(12 + Math.cos(ang)*s), Math.round(12 + Math.sin(ang)*s*.9), 1, 1); c.fillStyle = '#5a3a22'; c.fillRect(Math.round(12 + Math.cos(ang)*10), Math.round(12 + Math.sin(ang)*9), 1, 1); }
+  c.fillStyle = '#3a2416'; c.fillRect(11, 11, 2, 2); return MILLS[k] = cv; }
 export function makeCloud(x, y, k){
   const storm = k === 'storm', wet = k === 'rain' || storm, R = Math.random;
   const w = (storm ? 70 + R()*40 : wet ? 56 + R()*34 : 40 + R()*44) | 0, ch = Math.round(w*(.42 + R()*.12));
