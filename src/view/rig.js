@@ -28,7 +28,18 @@ import { PROP, squatY, FAMILY, familyOf, BRUTE, NATIVE, GAITS, ATTACKS, WINDUP, 
 export const ANIM = {on: true, built: 0, looks: 0, drawn: 0, sets: 0, setMs: 0, buildMs: 0};
 const WEAP = /^(hw_|mw_)/, OFF = /^ho_/;
 /* ------------------------------------------------------------------ a look: composited once, cut into parts */
-const LOOKS = new PixelLru('rig looks', 16e6, L => L ? L.px : 1, (k, L) => { if (L && L.arrs){ for (const a of L.arrs) BYARR.delete(a); L.arrs = null; } });      // (a look let go goes from the layers' memo too: held there by a figure kept off the screen, it stayed in memory uncounted)      // (iq-m5-325: counted honestly now, its sheets and pages with it; 2.2 million as counted before held some fifty million)
+const LOOKS = new PixelLru('rig looks', 16e6, L => L ? L.px : 1, (k, L) => { if (!L) return; if (L.arrs){ for (const a of L.arrs) BYARR.delete(a); L.arrs = null; } letGo(L); });      // (a look let go goes from the layers' memo too: held there by a figure kept off the screen, it stayed in memory uncounted)      // (iq-m5-325: counted honestly now, its sheets and pages with it; 2.2 million as counted before held some fifty million)
+/* a look let go (iq-m5-406): marked dead and its grown pictures let go with it (its frames' sheets, its pages of legs and of
+   leg pairs). A figure kept off the screen in a town still kept still held it through its layers' memo (BYARR: only a
+   look's first sixteen arrays are forgotten with it), and drawn again it was put back in the cache beside the look built
+   anew under the same name, so both grew pages for good, the old one uncounted (the long watch: some thirty million
+   pixels of legs alive with the looks' cache holding under three). A figure that finds its look dead looks it up again */
+function letGo(L){ L.dead = true; if (L.frs) L.frs.clear(); L.sheets = null; L.pages = null; L.lpages = null; L.legC = null; L.legO = null; L.pageQ = null; L.lpageQ = null; L.pairSeen = null; L.ppage = null; }
+/* the last pair of legs a figure drew, kept to show while its next waits to be painted (s.lp): let go once the figure has
+   not been drawn for a few seconds, or a figure kept off the screen held its page alive after its look had let it go */
+const LPS = new Set(); let LPS_AT = 0;
+function lpSweep(f){ if (f - LPS_AT < 60) return; LPS_AT = f; for (const s of LPS) if (f - s.lpF > 180){ s.lp = null; s.lpK = null; LPS.delete(s); } }
+export const lpKept = () => LPS.size;
 /* each look keeps its frames side by side on a sheet of its own for each view and facing (one image to draw a crowd's
    many poses from; grown, and its frames moved with it, when full). Frames packed into a few big shared pages were tried
    and were slower: a page written to while it is drawn from is sent to the screen whole again */
@@ -51,6 +62,7 @@ export const RIG_BUDGET = {ms: 2, left: 2, at: -1};
 /* (iq-m5-324a) the budget is a frame's, by the clock on the wall: keyed by the view's own time it never came back while the
    game was paused (that time stands still), so every figure not yet painted was drawn the old way, bare of its gear, for as
    long as the pause lasted */
+const FRAMEN = () => globalThis.__IQ_FRAMEN != null ? globalThis.__IQ_FRAMEN : Math.floor(performance.now()/16);
 const spend = () => { if (globalThis.__IQ_RIG_NOBUDGET) return true; const f = globalThis.__IQ_FRAMEN != null ? globalThis.__IQ_FRAMEN : Math.floor(performance.now()/16); if (f !== RIG_BUDGET.at){ RIG_BUDGET.at = f; RIG_BUDGET.left = RIG_BUDGET.ms; } return RIG_BUDGET.left > 0; };      /* (main.js counts the frames drawn) */
 const lum = (d, i) => .3*d[i] + .59*d[i + 1] + .11*d[i + 2];
 const keyOf = layers => layers.join('|') + (layers.build && layers.build !== 'normal' ? '~' + layers.build : '') + (layers.brute ? '#b' : '') + (layers.asc ? '#a' + layers.asc : '') + (layers.fit && layers.fit.length ? '^' + layers.fit.join(',') : '') + (layers.fitCol && layers.fitCol.guild ? '#g' + layers.fitCol.guild.join('') : '') + (layers.keeper ? '#k' : '');      // (a hero's fittings, iq-m5-189; a vault's keeper, keeperLayers)
@@ -609,7 +621,9 @@ export function rigDraw(g, e, layers, x, y, fc, sc, now, o){ const T = globalThi
   const t = performance.now(), r = rigDraw0(g, e, layers, x, y, fc, sc, now, o); T.ms += performance.now() - t; T.n++; if (!r) T.miss++; return r; }      // (timed for tools/rigab65.cjs)
 function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
   if (!ANIM.on || !layers || !layers.length) return null;
+  lpSweep(FRAMEN());
   let L = BYARR.get(layers);      // (the same layers array as last time: its look without joining the names)
+  if (L && (L.dead || LOOKS.peekV(L.key) !== L)) L = undefined;      // (a look let go, or one built anew under its name meanwhile: looked up again, iq-m5-406)
   if (L === undefined){ const key = keyOf(layers); if (!LOOKS.has(key) && !spend(now)) return null;
     const t0 = performance.now(), had = LOOKS.has(key); L = lookOf(layers); if (!had) RIG_BUDGET.left -= performance.now() - t0; BYARR.set(layers, L); if (L){ const A = L.arrs || (L.arrs = []); if (A.length < 16) A.push(layers); } }
   if (!L) return null;
@@ -694,7 +708,7 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
   // the screen while the body passes over it (x + its offset, rounded once); lifted and swung forward in between
   let LG = null; if (SD && P.nolegs){ const g0 = R(P.g), st = Math.max(0, -g0[1]), sgn = flip ? -1 : 1;
     const leg = (which, l) => [Math.max(-31, Math.min(31, Math.round((x + l.ox - ox)/sc)*sgn)), Math.max(-31, Math.min(31, Math.round((y + l.oy - oy)/sc) - Math.round(l.lift))), which];
-    const LP = legPair(L, view, flip, leg(L.gait ? 'lb' : 'la', L.gait ? SD.at.b : SD.at.a), leg(L.gait ? 'la' : 'lb', L.gait ? SD.at.a : SD.at.b), st, now); if (LP){ s.lp = Array.isArray(LP) ? LP : [LP]; s.lpK = L.id + view + flip; } LG = LP ? s.lp : s.lp && s.lpK === L.id + view + flip ? s.lp : null; }      // (while a new pair waits for its turn to be painted, the last one is shown)
+    const LP = legPair(L, view, flip, leg(L.gait ? 'lb' : 'la', L.gait ? SD.at.b : SD.at.a), leg(L.gait ? 'la' : 'lb', L.gait ? SD.at.a : SD.at.b), st, now); if (LP){ s.lp = Array.isArray(LP) ? LP : [LP]; s.lpK = L.id + view + flip; s.lpF = FRAMEN(); LPS.add(s); } LG = LP ? s.lp : s.lp && s.lpK === L.id + view + flip ? s.lp : null; }      // (while a new pair waits for its turn to be painted, the last one is shown)
   const place = (q, img, col) => { const im = img || f.c, sx = img ? 0 : f.sx, sy = img ? 0 : f.sy, T = rot || sq;
     if (T){ q.save(); if (rot){ q.translate(ox, oy - 3); q.rotate(rot); q.translate(-ox, -(oy - 3)); } if (sq){ q.translate(ox, oy); q.scale(sq[0], sq[1]); q.translate(-ox, -oy); } }
     if (LG) for (const l of LG){ if (col){ const c = tinted(l, 'L' + legKey(l), col, now); if (c) q.drawImage(c, 0, 0, l.w, l.h, ox + (l.x - L.AX)*sc, oy + (l.y - L.AY)*sc, l.w*sc, l.h*sc); }
@@ -803,7 +817,7 @@ export function figureStill(layers){
   c = cv(W, H); const q = c.getContext('2d'); q.drawImage(comp(layers.filter(n => OFF.test(n)), sq ? Math.round(squatY(fy, fam) - fy) : 0), -bo, 0); q.drawImage(body, 0, 0); q.drawImage(comp(layers.filter(n => WEAP.test(n)), sq ? Math.round(squatY(hy, fam) - hy) : 0), bo, 0);
   STILL.set(key, c); return c; }
 /* every look and frame made again (the shots' before and after of the proportions, tools/shots137.cjs) */
-export function rigReset(){ LOOKS.clear(); TINTS.clear(); STILL.clear(); BYARR = new WeakMap(); }
+export function rigReset(){ LOOKS.clear(); TINTS.clear(); STILL.clear(); BYARR = new WeakMap(); LPS.clear(); }
 /* a keeper's layers: the same look with its mark (keeperMark), one array kept for each, so its look is found by the array
    itself every frame (BYARR) and never joined again */
 const KEEPL = new WeakMap();

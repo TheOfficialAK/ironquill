@@ -28,6 +28,7 @@ export class PixelLru {
   trimIdle(age){ const before = LRU_CLOCK.t - age; let px = 0;
     for (const [k, e] of this.map){ if (e.t >= before) break; this.map.delete(k); this.px -= e.n; px += e.n; this.idled++; if (this.onDrop) this.onDrop(k, e.v); }
     return px; }
+  peekV(k){ const e = this.map.get(k); return e ? e.v : undefined; }      // (what is kept under k, left where it is in the order)
   get size(){ return this.map.size; }
   clear(){ this.map.clear(); this.px = 0; }
 }
