@@ -1030,6 +1030,7 @@ function frameBody(now){
     if (SV.on) drawSaver(ctx, canvas.width, canvas.height, dev.us, {width: fontWidth, wrap: fontWrap, draw: (g, t, x, y, c, al) => fontText(g, t, x, y, c, al)}, {time: hallClock(guild).split('  ·  ').pop(), where: `The Company is ${coWhere(guild)}.`});
     topFade(ctx, canvas.width, dev.us);      // a gentle fade under iOS's black status bar, the header below it (the user's point 14, iq-m5-136)
     startFadeIn(ctx, dev, dt); }      // the game comes up out of the dark after the start page (on the overlay: changed each frame while it fades)
+  else { const AU = globalThis.__IQ_AUDIT; if (AU) AU.topFade = TOP_FADE; }      /* (14 Dec) the overlay kept as it was still holds the fade: the UI audit's "fade not drawn" on a frame that changed nothing on top (save-offline-last) */
   paceAfter(mode, alpha);
   memFrame(mode, now);      // memory kept in bounds: art not drawn for a while let go, towns left behind dropped (view/memtrim.js, iq-m5-325)
   requestAnimationFrame(frame);

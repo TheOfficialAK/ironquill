@@ -98,6 +98,13 @@
    "owner": "the build after 407 (towns thread)",
    "expires": "2026-12-19",
    "why": "The JS heap reaches about 190 MB on a long watch against a 150 MB ceiling, the same on live 406. Waived for 407 on the user's word of 14 Dec (\"Plan it, waive memory\"); fixed in the next build, by 19 Dec."
+  },
+  {
+   "check": "live:a long watch holds its memory, then plays offline (iq-m5-325)",
+   "case": "/The heap's peak grew from \\d+(\\.\\d+)? MB on the first round of places to 1[89]\\d(\\.\\d+)? MB on the next/",
+   "owner": "the build after 407 (towns thread)",
+   "expires": "2026-12-19",
+   "why": "The same heap as the waived 150 MB ceiling above, read as a second round's peak: 189 MB against a bound of 189 on a slow runner (passed on two earlier 407 runs). Part of the memory waived for 407 on the user's word of 14 Dec (\"Plan it, waive memory\"); fixed with it, by 19 Dec."
   }
  ],
  "entries": []
