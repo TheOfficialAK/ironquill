@@ -102,7 +102,8 @@ import { cultDay } from './sim/cult.js';
 import { nameRivals } from './sim/names.js';
 import { awayNames, companyPlace, fixCompany, placePt, nextStop, setNext } from './sim/company.js';
 import { TOP_FADE, TOP_GAP, topFade } from './view/topfade.js';      // the fade at the top of the screen (iq-m5-136)
-import { PRESENT, presentInit, presentLay, presentOver, presentHide, presentCompose } from './view/present.js';      // the screen laid by the phone itself (iq-m5-406)
+import { PRESENT, presentInit, presentLay, presentOver, presentHide, presentCompose, presentSwap } from './view/present.js';
+import { GL, BatchContext, selfTest, glFrameEnd } from './gfx/glbatch.js';      // the world drawn by the graphics chip (WebGL stage 1)      // the screen laid by the phone itself (iq-m5-406)
 import { squadsHour, squadPt, renameSquad, cleanSquadName } from './sim/squads.js';
 import { fixRelics, seedRivalRelics } from './sim/relics.js';
 import { happenNow, happenTitle, happenKey, PIECES } from './sim/happen.js';
@@ -135,7 +136,17 @@ startDone('books');      // the game's code has loaded (src/boot.js painted the 
 readServerClock();      // the server's time, read once while the art and fonts load (src/net/servertime.js; restore waits for it, briefly)
 
 const canvas = document.getElementById('screen'), ctx = canvas.getContext('2d');
-const world = document.createElement('canvas'), wg = world.getContext('2d');
+/* the world drawn by the phone's graphics chip (WebGL stage 1, gfx/glbatch.js) when the player picked it (Settings, or ?gl=1),
+   WebGL 2 is there and its start-up self-test draws as Canvas 2D does; Classic (Canvas 2D) otherwise, and the moment the
+   chip's context is lost */
+const GL_WANT = (() => { try { return /[?&]gl=1\b/.test(location.search) || localStorage.getItem('ironquill.drawing') === 'gpu'; } catch (e){ return false; } })();
+let world = document.createElement('canvas'), wg = null;
+if (GL_WANT){ GL.want = true; const why = selfTest(); if (!why){ try { wg = new BatchContext(world); GL.on = GL.ok = true; } catch (e){ GL.why = String(e && e.message || e).slice(0, 120); } } else GL.why = why;
+  if (!wg){ GL.ok = false; world = document.createElement('canvas'); }      // (a canvas given a WebGL context can never draw in 2D: a fresh one)
+  else world.addEventListener('webglcontextlost', ev => { ev.preventDefault(); toClassic('the graphics chip lost its context'); }); }
+if (!wg) wg = world.getContext('2d');
+function toClassic(why){ if (!GL.on) return; GL.on = false; GL.lost++; GL.why = why; const old = world, c = document.createElement('canvas');      // (drawlint: once, when the chip's context is lost)
+  c.width = old.width; c.height = old.height; world = c; wg = c.getContext('2d'); wg.imageSmoothingEnabled = false; presentSwap(c); }
 let warWatch = null;      // the Ashfall War being watched: {W, view, cam, z, acc, live} (AW2 to AW5)
 /* the war under way in the save, built again from its seed and played to where it was (its ticks and the cards answered) */
 function liveWar(){ const war = guild.realm.ashfall.war, W = newWar(war.seed, war.inputs, war.mem, {}); W.replay = (war.cards || []).slice();
@@ -1009,9 +1020,11 @@ function frameBody(now){
   if (!capsAt || now - capsAt > 1000){ capsAt = now; try { globalThis.__IQ_CAPTAINS = new Set(captainsOf(guild)); } catch (e){ globalThis.__IQ_CAPTAINS = null; } }      /* (the squads' captains, marked where they are drawn: view/travelkit.js captainOver, iq-m5-324a) */
   if (!warming) soundFrame({mode: hud.war ? 'war' : mode, war: hud.war ? hud.war.W : null, guild, run, scene: mode === 'scene' ? sv : null, raid: mode === 'hall' ? hud.raidRun : null, town: mode === 'town' ? lastTown : null, hall, hud, place: hud.townPlace || 'town', region: hud.realmPlace, sky: SKY, vt, saver: SV.on && SV.a >= 1});      // the score and the sounds of what is on the screen (audio/sound.js)
   { const FL = globalThis.__IQ_STEADY; if (FL && FL.on) FL.hud = true; }
+  if (GL.on) wg.finish();      // (GPU mode: the world's last calls laid on the chip before the frame is shown)
   gmark('interface');
   try { hud.draw(ug, run, ui.width, ui.height, safeTop, speed, cloud); if (warWatch && !hud.war && !catchUp) warChip(hud, ug, ui.width, (hud.headerB || safeTop + 40) + 4); } finally { const FL = globalThis.__IQ_STEADY; if (FL && FL.on){ FL.hud = false; FL.frames.push({t: performance.now(), mode, s: FL.s, u: FL.u}); FL.s = []; FL.u = []; if (FL.frames.length > (FL.max || 4000)) FL.frames.shift(); } }      // (the anti-flicker probe, tools/flicker215.cjs: each frame's words and figures, iq-m5-215)
   meterEnd(ug, 2, safeTop - dev.meter + 1, {width: fontWidth, draw: (g, t, x, y, c) => fontText(g, t, x, y, c)});      // (the meter's plate, on the interface, iq-m5-401)
+  if (GL.on) glFrameEnd();
   if (!warming) guardFrame(gk, now);      // the frame held to its scene's budget (view/frameguard.js, iq-m5-405)
   if (mode === 'run' && run && run.d && !run.result && !hud.modal) for (const t of view.tagHits || []) if (t.it && !(hud.reserve || []).some(q => t.x < q.x + q.w && q.x < t.x + t.w && t.y < q.y + q.h && q.y < t.y + t.h)) hud.hits.push({x: t.x, y: t.y, w: t.w, h: t.h, fn: () => hud.tip({item: t.it, where: 'floor'})});      // a tap on a piece lying on the floor: its card, the fight going on (iq-m5-158)
   if (!warming && !grew) townWarm(mode, dt, now);      // the town likely opened next, built in the background on the realm map and in the hall (iq-m5-135)

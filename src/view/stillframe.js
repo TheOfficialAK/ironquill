@@ -215,7 +215,7 @@ export function stillBegin(V, g, stamp, same0){
   const same = K.stamp && stamp.length === K.stamp.length && stamp.every((v, i) => v === K.stamp[i]);
   K.stamp = stamp;
   if (K.rest > 0 && same){ K.rest--; K.ops = null; STILL.n.direct++; STILL.n.rest++; STILL.rec = null; return null; }      // (a busy scene resting: drawn as before)
-  if (!STILL.on || !same || !g || !g.canvas){ K.ops = null; K.fulls = 0; K.rest = 0; STILL.n.direct++; STILL.rec = null; return null; }      // (the camera moved: drawn as before, the picture kept from the next frame)
+  if (!STILL.on || !same || !g || !g.canvas || g.__gpu){ K.ops = null; K.fulls = 0; K.rest = 0; STILL.n.direct++; STILL.rec = null; return null; }      // (the camera moved: drawn as before, the picture kept from the next frame)
   const R = same0 && K.rec && K.rec.real === g ? K.rec._init(g) : new Recorder(g); if (same0) K.rec = R; STILL.rec = R; return R; }
 export function stillEnd(V, R, g){
   STILL.rec = null; const K = V._still, W = g.canvas.width, H = g.canvas.height, ops = R.ops; STILL.n.ops += ops.length;

@@ -38,6 +38,9 @@ const SLOW = +(process.env.SLOW || 4), SECS = +(process.env.SECS || 3), PROFILE 
 const STALE_PX = 50;      // (a handful of pixels a picture is the edge of a soft shape laid in another order; a patch left stale is a patch's worth, hundreds)
 const MAX_WORK = +(process.env.MAX_WORK || 24), LIGHT = !!process.env.LIGHT || /^towns:/.test(SCENES0);
 const LV = +(process.env.LV || 34);
+// GL=1: the same scenes drawn by the graphics chip (WebGL stage 1, src/gfx/glbatch.js); each also reports the chip's batches a
+//   frame, the quads, the pictures copied to it, the calls drawn on the scratch canvas and laid as layers, and any blend it lacks
+const GPU = !!process.env.GL;
 const corpus = label => { const dir = path.join(ROOT, 'tools/savecorpus'), b = fs.readdirSync(dir).sort((a, c) => a.localeCompare(c, undefined, {numeric: true})).reverse().find(d => fs.existsSync(path.join(dir, d, label + '.json.br')));
   const S = JSON.parse(zlib.brotliDecompressSync(fs.readFileSync(path.join(dir, b, label + '.json.br'))).toString()), keys = Object.assign({}, S.keys), now = Date.now();
   const restamp = o => { if (!o) return; o.at = now - 5000; if (o.atS != null) o.atS = now - 5000; };
@@ -150,7 +153,7 @@ const SETUP = {
   await c.addInitScript(HOOK);
   if (process.env.NOGUARD) await c.addInitScript(() => { globalThis.__IQ_NOGUARD = true; });      // (the game's frame guard left unwrapped, to tell its own cost)
   const p = await c.newPage(), errs = []; p.on('pageerror', e => errs.push(String(e.message || e).slice(0, 200)));
-  await p.goto(`http://localhost:${PORT}/?dev=1`); await p.waitForTimeout(1500);
+  await p.goto(`http://localhost:${PORT}/?dev=1${GPU ? '&gl=1' : ''}`); await p.waitForTimeout(1500);
   if (process.env.PAGE_EVAL) await p.evaluate(process.env.PAGE_EVAL);      // (a probe's own switch, e.g. a drawing path turned off to tell its cost)
   const keys = corpus('veteran'); await p.evaluate(K => { localStorage.clear(); for (const [k, v] of Object.entries(K)) localStorage.setItem(k, v); }, keys);
   await p.reload(); await p.waitForFunction(() => window.__iq && window.__iq.guild, null, {timeout: 120000}); await p.waitForTimeout(2500);
@@ -215,6 +218,11 @@ const SETUP = {
       if (PT) console.log(`   models painted in 5 s: ${PT.n}` + PT.top.map(([k, v]) => `\n     ${v}x ${k}`).join('')); }
     let FS = null; if (!LIGHT){ await cdp.send('Emulation.setCPUThrottlingRate', {rate: SLOW}); FS = await frames(SECS); await cdp.send('Emulation.setCPUThrottlingRate', {rate: 1}); }
     console.log(`${label} ${r}: ${F.calls} drawing calls a frame (scene ${F.world}, interface ${F.hud}; budget ${b.calls}); ${CV.rate} canvases made a second (budget ${b.cv})${LIGHT ? '' : `; work p50 ${wk} ms (at most ${b.work || MAX_WORK}); frames p50 ${FS.p50} ms p95 ${FS.p95} ms (longest ${FS.max}) at CPU/${SLOW}`} (full speed p50 ${F.p50})`);
+    if (GPU){ const G = await p.evaluate(async () => { const G = globalThis.__IQ_GL; if (!G) return null; const acc = {batches: 0, quads: 0, uploads: 0, fall: 0, layers: 0}; let n = 0;
+        for (let i = 0; i < 30; i++){ await new Promise(r => requestAnimationFrame(r)); const L = G.last; if (L){ n++; for (const k in acc) acc[k] += L[k]; } }
+        for (const k in acc) acc[k] = n ? Math.round(acc[k]/n) : 0; return {on: G.on, why: G.why, lost: G.lost, pages: G.pages, big: G.big, texMB: G.texMB, odd: Object.assign({}, G.odd), acc}; });
+      if (!G || !G.on){ bad++; console.log(`   GPU mode not on: ${G ? G.why || 'no reason given' : 'no GL record'}`); }
+      else console.log(`   GPU: ${G.acc.batches} batches a frame, ${G.acc.quads} quads, ${G.acc.uploads} copies to the chip, ${G.acc.fall} calls on the scratch canvas in ${G.acc.layers} layers; pages ${G.pages}, own textures ${G.big}, ${G.texMB} MB${Object.keys(G.odd).length ? '; blends it lacks: ' + JSON.stringify(G.odd) : ''}${G.lost ? '; context lost ' + G.lost : ''}`); }
     if (INFO){ const ST1 = await p.evaluate(() => Object.assign({}, (globalThis.__IQ_STILLFRAME || {}).n || {})); console.log('   still frame: ' + Object.keys(ST1).map(k => k + ' ' + ((ST1[k] || 0) - (ST0[k] || 0))).join(', ')); 
       if (process.env.DIRTY){ const DS = await p.evaluate(async DM => { const S = globalThis.__IQ_STILLFRAME; if (!S) return null; const AF = S.busy.after; S.busy.after = 1e9; S.debug = true; const m = {}, big = {}, fr = [];
           for (let i = 0; i < 50; i++) await new Promise(r => requestAnimationFrame(r));
