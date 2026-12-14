@@ -135,6 +135,16 @@ export function fitPack(g){
   for (const it of drop){ const q = takeGems(it); if (q.length) packGems(g, q, `taken out of ${the(it.name)} before it was left`); }      /* gems never left behind (iq-m5-353) */
   logIt(g, `The pack was full and there was no gold for a carrier: ${drop.length === 1 ? the(drop[0].name) : `${drop.length} of the poorest pieces`} left behind at ${placeName(spot)}.`);
 }
+/* the Company rests in a town with a market to sell (14 Dec, sim/camps.js campReturn): what nobody can use is sold there, its
+   gems taken out first; returns the pieces sold */
+export function sellUseless(g, place){
+  const P = fixPack(g), Pl = placeById(place); if (!Pl || !MARKETS.some(s => (Pl.services || []).includes(s))) return 0;
+  const sold = gearIn(P).filter(it => !wantedBy(g, it) && !keptFor(g, it) && !it.maker); if (!sold.length) return 0; let gold = 0;
+  for (const it of sold){ gold += sellPrice(it); const q = takeGems(it); if (q.length) packGems(g, q, `taken out of ${the(it.name)} before it was sold`); }
+  P.items = P.items.filter(it => !sold.includes(it)); earn(g, gold, 'sales'); P.sold += sold.length;
+  feed(g, `In ${Pl.name} the Company sells ${sold.length === 1 ? the(sold[0].name) : `${sold.length} pieces nobody can use`} for ${gold} gold.`);
+  logIt(g, `Sold ${sold.length === 1 ? the(sold[0].name) : `${sold.length} pieces nobody can use`} in ${Pl.name} for ${gold} gold.`);
+  return sold.length; }
 /* is the pack within its bounds (the policing engine) */
 export function packFaults(g){
   const P = (g.company && g.company.pack) || null, out = []; if (!P) return out;
@@ -169,11 +179,17 @@ export function unpackHall(g){
 /* resting at a forward camp: the gear goes into the camp's small stash (its messenger rides on to the hall what nobody there
    wears); gems, relics and curios stay in the pack until the hall */
 export function unpackCamp(g){
-  const C = theCamp(g), P = fixPack(g); if (!C) return 0; const gear = gearIn(P); if (!gear.length) return 0;
+  const C = theCamp(g), P = fixPack(g); if (!C) return 0; const gear = gearIn(P), cur = P.items.filter(it => it.kind === 'curio'), mats = Object.entries(P.mats || {}).filter(([, v]) => v > 0);
+  if (!gear.length && !cur.length && !P.gems.length && !P.relics.length && !mats.length) return 0;
   for (const it of gear){ it.via = 'camp'; C.stash.push(it); }
-  P.items = P.items.filter(it => it.kind === 'curio');
-  logIt(g, `Unpacked at the forward camp: ${gear.length} piece${gear.length > 1 ? 's' : ''} of gear into its stash.`);
-  return gear.length;
+  // (14 Dec, the user: "unload and let the guild staff carry it back"): the rest of the load waits for the camp's carrier home
+  const H = C.haul || (C.haul = {gems: [], relics: [], curios: [], mats: {}});
+  for (const q of P.gems) H.gems.push(q.gem); for (const r of P.relics) H.relics.push({id: r.id, from: r.from}); for (const it of cur) H.curios.push(it);
+  for (const [k, v] of mats) H.mats[k] = (H.mats[k] || 0) + v;
+  const parts = [gear.length ? `${gear.length} piece${gear.length > 1 ? 's' : ''} of gear into its stash` : '', P.gems.length ? `${P.gems.length} gem${P.gems.length > 1 ? 's' : ''}` : '', P.relics.length ? `${P.relics.length === 1 ? 'a relic' : P.relics.length + ' relics'}` : '', cur.length ? `${cur.length} curio${cur.length > 1 ? 's' : ''}` : '', mats.length ? 'sacks of materials' : ''].filter(Boolean);
+  P.items = []; P.gems = []; P.relics = []; P.mats = {};
+  logIt(g, `Unpacked at the forward camp: ${listOf(parts)}; the guild's carriers take home what nobody here needs.`);
+  return gear.length + cur.length;
 }
 
 /* ---------------------------------------------------------------- robbers */

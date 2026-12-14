@@ -22,6 +22,7 @@ import { startLoan, LOAN_TUNE } from './loans.js';
 import { postAsk, answerFinder, charterFinder, FINDER } from './finder.js';      // the Party Finder: the old request for a hero is an ask for a hand on a real run (iq-m5-211, D1)      // a hero lent to another guild goes there and back (iq-m5-144; watched through sim/beyond.js)
 import { arcById } from './arcs.js';
 import { feastsAhead } from './places.js';
+import { tripEnds, baseNode, haulHome, rivalCarriersHour, rivalCampsDay } from './rivalcamps.js';      // their forward camps and carriers, by the guild's own rules (14 Dec)
 
 const A = ['Black', 'Sable', 'Iron', 'Crimson', 'Grey', 'Silver', 'Ash', 'Oak', 'Storm', 'Raven', 'Gilded', 'Hollow', 'Ember', 'Frost', 'Bone', 'Thorn', 'Wild', 'Pale', 'Red', 'Golden', 'Night', 'Salt', 'Copper', 'Willow'];
 const B = ['horn', ' Lantern', ' Wolves', ' Oath', ' Company', 'shield', ' Banner', ' Blades', 'hand', ' Crows', ' Lions', ' Spears', ' Watch', ' Pact', ' Hounds', ' Keys', ' Torches', ' Wardens', ' Knives', 'mere', 'wood', ' Stag', ' Rose', ' Anvil'];
@@ -73,7 +74,8 @@ export function rivalsHour(g){
   const day = dayNo(g), hour = Math.floor(((g.clock || 0) % DAY) / HOUR), r = rng(hashSeed('rivhour', (g.clock / HOUR) | 0, R.seed));
   for (const q of R.rivals.list){ if (!q.alive) continue;
     const T = q.trip;
-    if (T && g.clock >= T.end){ if (!T.rc) finishTrip(g, q, T, r); q.trip = null; continue; }      /* (a party its Steward called home is back with nothing from the site, iq-m5-407) */
+    if (T && g.clock >= T.end){ if (!T.rc){ const g0 = q.gold; finishTrip(g, q, T, r); if (q.camp && T.to === q.camp.node && q.gold > g0){ const won = q.gold - g0; q.gold = g0; haulHome(g, q, won); } }      /* (back at their forward camp: what they won rides home with a carrier, sim/rivalcamps.js) */
+      q.at = T.to && T.rc == null ? T.to : T.from || q.at; q.trip = null; continue; }      /* (a party its Steward called home is back with nothing from the site, iq-m5-407) */
     if (T || !isOnline(q, hour) || q.heroes.length < 3) continue;
     if (q.pfAsk && g.clock < q.pfAsk) continue;      // a guild that asked the Party Finder for a hand waits for the answer before it sets out (sim/finder.js, iq-m5-211)
     if (((R.raids || {}).plan || {}).by === q.id) continue;
@@ -93,14 +95,16 @@ export function rivalsHour(g){
     // more parties on the roads: the realm map's crowd budget holds)
     { const pl = pullTo(g, q, cands); if (pl) s = pl; }
     const ents = entrances(s), e = r.pick(ents);
-    const travel = Math.max(1, plen(route(q.home, s.node)) / WALK_PX);
+    const travel = Math.max(1, plen(route(baseNode(q), s.node)) / WALK_PX);
     // the other guilds keep the road's hours too (the user, 31 Oct): by day, camped by the road at night
-    const oL = nightLegs(travel, hourOfClock(g.clock)), ih = GRADES[s.grade].floors*.6, bL = nightLegs(travel, hourOfClock(g.clock + (oL.hours + ih)*HOUR));
+    const oL = nightLegs(travel, hourOfClock(g.clock)), ih = GRADES[s.grade].floors*.6;
     if (!riftInTime(s, g.clock + (oL.hours + ih)*HOUR)) continue;      /* (a Rift that would close before they are out: not this trip, sim/rifts.js riftInTime) */
-    q.trip = {site: s.id, ent: e.k, start: g.clock, end: g.clock + (oL.hours + ih + bL.hours)*HOUR, travel, oh: oL.hours, ih, lo: oL.legs, lb: bL.legs};
+    const E = tripEnds(g, q, s), bL = nightLegs(E.back, hourOfClock(g.clock + (oL.hours + ih)*HOUR));      // set out from their forward camp or home, back to the camp while they work its country (sim/rivalcamps.js)
+    q.trip = {site: s.id, ent: e.k, start: g.clock, end: g.clock + (oL.hours + ih + bL.hours)*HOUR, travel, oh: oL.hours, ih, lo: oL.legs, lb: bL.legs, from: E.from, to: E.to};
   }
   // once a day: wages, recruiting, collapse, merging, and new guilds forming
-  if (hour === 0 && R.rivals.day !== day){ R.rivals.day = day; rivalsDay(g, r); ambushDay(g); }
+  rivalCarriersHour(g);      // their carriers home and out to their camps (sim/rivalcamps.js)
+  if (hour === 0 && R.rivals.day !== day){ R.rivals.day = day; rivalsDay(g, r); ambushDay(g); rivalCampsDay(g); }
 }
 /* the pull towards the Company's dungeon (iq-m5-127): the site the Company is walking to for a contract, when it is fit
    work for this guild, nobody else's party is bound there, the guild's own roll (its own stream, PULL.p) says yes, and
@@ -111,7 +115,7 @@ function pullTo(g, q, cands){
   const cs = cands.find(x => x.id === T.site); if (!cs) return null;
   if (R.rivals.list.some(o => o !== q && o.alive && o.trip && o.trip.site === cs.id)) return null;
   if (rng(hashSeed('rivpull', (g.clock / HOUR) | 0, R.seed, q.id))() >= PULL.p) return null;
-  const travel = Math.max(1, plen(route(q.home, cs.node)) / WALK_PX), oh = nightLegs(travel, hourOfClock(g.clock)).hours, ih = GRADES[cs.grade].floors*.6;
+  const travel = Math.max(1, plen(route(baseNode(q), cs.node)) / WALK_PX), oh = nightLegs(travel, hourOfClock(g.clock)).hours, ih = GRADES[cs.grade].floors*.6;
   const inAt = g.clock + oh*HOUR, outAt = inAt + ih*HOUR*(1 - PULL.early);
   if (!(inAt <= T.end && T.end < outAt)) return null;
   R.rivals.pulled = (R.rivals.pulled || 0) + 1; return cs;
@@ -134,14 +138,14 @@ export function rivalAt(g, q){ const T = q.trip; if (!T) return null;
 export const RIVAL_PICK = {under: 1};
 export function planHeldTrip(g, q, siteId, ready, fid){
   const s = siteById(siteId); if (!s || q.trip || !q.alive) return null;
-  const ents = entrances(s), e = ents[(fid | 0) % ents.length], travel = Math.max(1, plen(route(q.home, s.node)) / WALK_PX);
+  const ents = entrances(s), e = ents[(fid | 0) % ents.length], from = baseNode(q), travel = Math.max(1, plen(route(from, s.node)) / WALK_PX);      /* (from their forward camp when they keep one, and back to it: sim/rivalcamps.js) */
   const oL = nightLegs(travel, hourOfClock(g.clock)), hold = Math.max(0, ((ready || 0) - g.clock)/HOUR - oL.hours), ih = GRADES[s.grade].floors*.6, bL = nightLegs(travel, hourOfClock(g.clock + (oL.hours + hold + ih)*HOUR));
-  q.trip = {site: s.id, ent: e.k, start: g.clock, end: g.clock + (oL.hours + hold + ih + bL.hours)*HOUR, travel, oh: oL.hours, hold, ih, lo: oL.legs, lb: bL.legs, finder: fid};
+  q.trip = {site: s.id, ent: e.k, start: g.clock, end: g.clock + (oL.hours + hold + ih + bL.hours)*HOUR, travel, oh: oL.hours, hold, ih, lo: oL.legs, lb: bL.legs, finder: fid, from, to: from};
   q.pfAsk = 0; return q.trip; }
 /* when a held trip goes in and comes out (clock) */
 export const tripIn = T => T.start + ((T.oh || 0) + (T.hold || 0))*HOUR;
 export const tripOut = T => tripIn(T) + (T.ih || 0)*HOUR;
-export const routeLen = (q, s) => Math.max(1, plen(route(q.home, s.node)) / WALK_PX);
+export const routeLen = (q, s) => Math.max(1, plen(route(baseNode(q), s.node)) / WALK_PX);
 /* a rival guild's trips settled by the party it fields, as the Company's away contracts are (sim/away.js bossOdds): each
    hero's level and gear, the seats the party fills, what the guild knows of the dungeon's guardians; floor by floor,
    the chance of coming through every guardian. It clears when that reads at least `bar`, no dice: the same party in

@@ -21,7 +21,7 @@ import { hasPerk } from './houses.js';
 import { placeById, WALK_PX, cityWay } from './world.js';
 import { legAt, journeyPlan, withNights, hourOfClock, roadBeside } from './travel.js';
 import { priceScale } from './town.js';
-import { baseFor, campWork, campFirst } from './camps.js';
+import { baseFor, campWork, campFirst, theCamp, campReturn } from './camps.js';
 import { chapterOpen } from './chapter.js';
 import { gamesSteer } from './games.js';
 import { rebuildSteer } from './works.js';
@@ -324,6 +324,11 @@ function nextFor(g, place, peek, far){
     if (C.since >= runLen && atBase){ if (!peek) C.since = 0; }      // (at the forward camp or a chapter house: it has rested here as at the hall, never sent home for being out a while, iq-m5-324b)
     else if (C.since >= runLen) return base ? {place: base, why: `it has been out a while, and ${bw(base)} is nearer than the hall`, purpose: REST0} : {place: 'hall', why: 'it has been out a while', purpose: REST0};
   }
+  // back to the forward camp from a dungeon worked near it (14 Dec, the user: "always favour going to the FC"): decided as
+  // the contract ended (sim/trip.js tripBack, T.toCamp); a nearer market or a temple for a scar instead, a hero saying why
+  if (place !== 'hall'){ const T = R.trip, K = theCamp(g); if (T && T.toCamp && K && T.phase === 'home' && T.place === place){ const D = campReturn(g, place, (T.party || []).concat(T.carry || []));
+    if (D){ if (!peek){ if (D.care){ (K.careTried || (K.careTried = {}))[D.care] = Math.floor((g.clock || 0) / 1800) + 1; } if (D.say && T.campSaid !== T.campAt){ T.campSaid = T.campAt; feed(g, D.say.text, {talk: true}); } }
+      return {place: D.place, why: D.why, purpose: D.care ? {k: 'mend'} : D.sell ? {k: 'sell'} : {k: 'rest', camp: true}}; } } }
   // the quest the player tracks (sim/questlog.js, iq-m5-064): after the hall's needs and the wounded, before the Steward's own picks
   const TQ = trackedNext(g, place, peek); if (TQ) return TQ;
   const RB = rebuildSteer(g, place); if (RB) return Object.assign({purpose: {k: 'rebuild'}}, RB);      

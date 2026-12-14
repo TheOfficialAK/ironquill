@@ -31,12 +31,17 @@ import { stepAt } from './places.js';
 import { DAY, HOUR, dayNo, siteById, SITES, siteLevel, blocked, pathLen, STEWARD_PICK } from './realm.js';
 import { injured } from './hall.js';
 import { priceScale } from './town.js';
-import { seatHour, fixCompany, pathBetween, legHours, placeName, campPt } from './company.js';
+import { seatHour, fixCompany, pathBetween, legHours, placeName, campPt, placePt } from './company.js';
 import { canUse, score, slotFor } from './items.js';
-import { campTemper } from './forge.js';      // the travelling smith's tempering (12 Dec, camps that matter)
+import { campTemper } from './forge.js';
+import { campLine } from './camptalk.js';      // a hero's word on the camp (14 Dec)
+import { untended, careHere } from './town.js';
+import { wantedBy } from './guild.js';
+import { keptFor } from './gear.js';
+import { PLACES } from './world.js';      // the travelling smith's tempering (12 Dec, camps that matter)
 import { spend } from './ledger.js';
 import { reserve } from './steward.js';
-import { sendMessenger, couriersHour } from './couriers.js';
+import { sendMessenger, couriersHour, sendSupplies, couriersOut } from './couriers.js';
 import { reconcile } from './ledger.js';
 import { pruneSvc } from './services.js';
 import { rejoinHour } from './rejoin.js';
@@ -54,7 +59,13 @@ import { wearHour } from './wear.js';
    idle days unused; a stash of so many pieces; the camp counts as nearer than the hall when the way there is under
    reach of the way home; its smith mends at repair of the usual price; a camp rest is stay hours; a camp's tending
    halves what is left of a wound (mend) */
-export const CAMP_TUNE = {far: 12, need: 30, setup: 55, daily: 11, idle: 4, stash: 6, reach: .6, repair: .75, stay: 4, mend: .5, minSetup: 12, minDaily: 3, restK: .75, temper: 1, runs: 3};
+export const CAMP_TUNE = {far: 12, need: 30, setup: 55, daily: 11, idle: 4, stash: 6, reach: .6, repair: .75, stay: 4, mend: .5, minSetup: 12, minDaily: 3, restK: .75, temper: 1, runs: 3,
+  sup: 6, low: 3, load: 6, supShare: .5, outing: 10, sell: 3, pack: 1.5, care: 7};
+/* (14 Dec, the user: forward camps last while the Company works their country, and it goes back to them to rest and unload):
+   sup days of stores laid in at setting up, low the days left when the guild's carrier sets out from the hall with load more;
+   supShare of the daily keep is the stores (paid as a carrier sets out), the rest the hands' wages, so a camp costs what it
+   did; outing the hours from the camp within which a trip leaves it standing; sell the pieces nobody can use that send the
+   Company to a nearer market rather than the camp */
 /* what the camp has given the guild since it went up (the user, 12 Dec: "once this camp is up it should matter and not just
    for fun. ensure it"): kept on the camp (C.gave) as it happens, shown on its card and told in the chronicle when it packs
    up. walk: hours of road saved against working from the hall; rest: hours of rest saved by the camp's fire; mended:
@@ -141,6 +152,25 @@ export function campWork(g, lv, placeId){
    as it comes; a Hollow Rift or the player's own pick still goes first). Returns the site, or null */
 export function campFirst(g, lv, qsite){ const C = theCamp(g); if (!C || (C.runs || 0) >= CAMP_TUNE.runs) return null;
   if (qsite && nearCamp(g, C, qsite.id)) return null; return campWork(g, lv); }
+/* where the Company goes from a dungeon it worked near the camp (14 Dec, the user: "we should always favour going to the FC
+   to do whatever and also unload"): back to the camp to rest, mend, be tended and unload; or, when it is the better call, a
+   market town nearer than the camp to sell what nobody can use (CAMP_TUNE.sell pieces or more in the pack), or a temple for a
+   scar the camp cannot tend (by your Purse, once a week a hero at most). {place, why, say (a hero's line), care (the hero), sell} or null */
+const MARKET = ['market', 'armoury', 'forge', 'tradepost'];
+export function campReturn(g, from, names){
+  const C = theCamp(g); if (!C || from === C.id || from === C.place) return null;
+  const toCamp = legHours(g, pathBetween(from, C.id, g)), [fx, fy] = placePt(from) || [0, 0], [cx, cy] = C.pt || placePt(C.id) || [0, 0], reach = Math.hypot(cx - fx, cy - fy)*1.1;
+  const nearer = (ok, limit) => { let best = null; for (const P of PLACES){ if (P.dyn || !ok(P)) continue; if (Math.hypot((P.x || 0) - fx, (P.y || 0) - fy) > limit) continue;
+    const h = legHours(g, pathBetween(from, P.id, g)); if (h < toCamp && (!best || h < best.h || (h === best.h && P.id < best.P.id))) best = {P, h}; } return best; };
+  const pack = (g.company && g.company.pack) || {items: []}, junk = (pack.items || []).filter(it => it.kind !== 'curio' && !wantedBy(g, it) && !keptFor(g, it)).length;
+  if (junk >= CAMP_TUNE.sell){ const M = nearer(P => (P.services || []).some(v => MARKET.includes(v)), reach);
+    if (M) return {place: M.P.id, why: `for the market in ${M.P.name}, nearer than the forward camp: the pack holds pieces nobody can use, to sell`, say: campLine(g, 'market', names), sell: true}; }
+  if ((g.charter || {}).purse !== 'Save'){ const day = dayNo(g), tried = C.careTried || {};      /* (noted by the caller as it goes, never by a look ahead: sim/company.js) */
+    const who = (names || []).find(n => untended(g, n).length && !(tried[n] != null && day - tried[n] < CAMP_TUNE.care));
+    if (who){ const T0 = nearer(P => careHere(g, P.id), Math.max(reach, Math.hypot(cx - fx, cy - fy)*3));
+      if (T0 && T0.h < legHours(g, pathBetween(from, 'hall', g))) return {care: who, place: T0.P.id, why: `for the temple in ${T0.P.name}: ${who.split(' ')[0]}'s scar wants a temple's care, which the camp cannot give`, say: campLine(g, 'care', names.filter(n => n !== who), {who})}; } }
+  return {place: C.id, why: 'back to the forward camp to rest, mend and unload', say: campLine(g, 'back', names)};
+}
 /* the camp's smith mends the Company's gear for less when the contract was worked from the camp (sim/steward.js) */
 export function campRepair(g, run){ const C = theCamp(g); if (!C || !run || run.squadName || !run.site) return 1; return nearCamp(g, C, run.site) ? CAMP_TUNE.repair : 1; }
 /* what the Company brings out of a dungeon near the camp waits there for it (sim/guild.js settle) */
@@ -164,9 +194,9 @@ export function answerCamp(g, yes){
 function setUp(g, placeId, by){
   const c = campCost(g, placeId), P = placeById(placeId), old = theCamp(g);
   if (g.gold < c.setup) return false;
-  if (old) packUp(g, `the Company has moved its camp to ${P.name}`);
+  if (old) packUp(g, `the Company has moved its camp to ${P.name}`, 'moved');
   spend(g, c.setup, 'couriers');
-  g.realm.camp = {id: campId(placeId), place: placeId, at: g.clock || 0, last: g.clock || 0, paidDay: dayNo(g), setup: c.setup, daily: c.daily, stash: [], by, pt: campPt(placeId), msgDay: dayNo(g), gave: GAVE0()};
+  g.realm.camp = {id: campId(placeId), place: placeId, at: g.clock || 0, last: g.clock || 0, paidDay: dayNo(g), setup: c.setup, daily: c.daily, stash: [], by, pt: campPt(placeId), msgDay: dayNo(g), gave: GAVE0(), sup: CAMP_TUNE.sup, haul: HAUL0()};
   const hrs = Math.round(hoursFromHall(g, placeId));
   feed(g, by === 'steward' ? `The Steward has set up a forward camp outside ${P.name}, ${hrs} hours' walk from the hall: ${money(c.setup)} gold, then ${money(c.daily)} a day. The Company can rest there instead of the long road home.`
     : `A forward camp goes up outside ${P.name}, as you asked: ${money(c.setup)} gold, then ${money(c.daily)} a day.`, {good: true});
@@ -174,13 +204,19 @@ function setUp(g, placeId, by){
   return true;
 }
 /* strike the camp: its stash rides to the hall with the messenger */
-export function packUp(g, why){
+export function packUp(g, why, kind){
   const C = theCamp(g); if (!C) return;
-  if (C.stash.length) sendMessenger(g, C, C.stash.splice(0), 'the camp\'s last loads');
+  { const H = takeHaul(C); if (C.stash.length || H) sendMessenger(g, C, C.stash.splice(0), 'the camp\'s last loads', H); }
   C.packed = true; C.packedAt = g.clock || 0; const P = placeById(C.place), parts = gaveParts(C), days = Math.max(1, Math.round(((g.clock || 0) - (C.at || 0))/DAY));
   feed(g, `The forward camp outside ${P ? P.name : 'the city'} packs up: ${why}.${parts.length ? ` What it gave in ${days === 1 ? 'its one day' : 'its ' + days + ' days'}: ${parts.join('; ')}, all for ${whole(Math.round((C.setup || 0) + (C.daily || 0)*days))} gold.` : ''}`, parts.length ? {good: true} : undefined);
   g.realm.camp = null; g.realm.lastCamp = {place: C.place, at: C.at, packedAt: C.packedAt, why, gave: C.gave || null};
+  if (kind){ const T = g.realm.trip, L = campLine(g, kind, (T && T.party) || ((g.company || {}).members) || []); if (L) feed(g, L.text, {talk: true}); }      // a hero says so (14 Dec)
 }
+/* what the Company unloads at the camp beyond its gear (gems, relics, curios, sacks of materials), waiting for the carrier */
+export const HAUL0 = () => ({gems: [], relics: [], curios: [], mats: {}});
+export const haulSize = C => { const H = (C && C.haul) || HAUL0(); return H.gems.length + H.relics.length + H.curios.length + (Object.values(H.mats).some(v => v > 0) ? 1 : 0); };
+const haulCount = H => H.gems.length + H.relics.length + H.curios.length;
+function takeHaul(C){ if (!haulSize(C)) return null; const H = C.haul; C.haul = HAUL0(); return H; }
 
 /* ---------------------------------------------------------------- the hour */
 export function campHour(g){
@@ -194,23 +230,30 @@ export function campHour(g){
     // the road saved: setting out from the camp to work near it, against setting out from the hall
     if (T && T.phase === 'out' && T.from === C.id && !T.campW && T.kind !== 'move' && T.site && working){ T.campW = true;
       campGave(g, 'walk', Math.max(0, legHours(g, pathBetween('hall', T.site, g)) - legHours(g, pathBetween(C.id, T.site, g)))); }
-    // moving on: the Company has set out for somewhere the camp does not serve
-    // (a short outing, to a feast or an errand, leaves it standing; the idle rule below strikes it if the Company stays away)
+    // leaving its country (14 Dec, the user: a camp lasts while the Company works the region): set out for the hall, or for
+    // somewhere the camp does not serve and more than an outing's hours from it (a feast, an errand or a market close by
+    // leaves it standing; the idle rule below strikes it if the Company stays away)
     if (T && T.phase === 'out' && T.start >= C.at && !working && !T.campOk){ const away = T.kind === 'move' ? T.dest : T.site;
-      const gone = T.kind === 'move' && away === 'hall' || !away || legHours(g, pathBetween('hall', away, g)) <= legHours(g, pathBetween(C.id, away, g));
-      if (gone) return packUp(g, T.kind === 'move' && away === 'hall' ? 'the Company has gone home to the hall' : 'the Company has moved on'); T.campOk = true; }
-    if ((g.clock || 0) - C.last > CAMP_TUNE.idle * DAY) return packUp(g, `nobody has used it for ${CAMP_TUNE.idle} days`);
-    if (chapterAt(g, C.place)) return packUp(g, 'the guild\'s own chapter house stands in the city now');
-    // its keep, once a day
-    if (C.paidDay !== day){ C.paidDay = day; if (g.gold >= C.daily) spend(g, C.daily, 'couriers'); else return packUp(g, 'the coffers could not pay its hands'); }
+      const home = T.kind === 'move' && away === 'hall', gone = home || !away || legHours(g, pathBetween(C.id, away, g)) > CAMP_TUNE.outing;
+      if (gone) return packUp(g, home ? 'the Company has gone home to the hall' : 'the Company has left its country', home ? 'home' : 'left'); T.campOk = true; }
+    if ((g.clock || 0) - C.last > CAMP_TUNE.idle * DAY) return packUp(g, `nobody has used it for ${CAMP_TUNE.idle} days`, 'idle');
+    if (chapterAt(g, C.place)) return packUp(g, 'the guild\'s own chapter house stands in the city now', 'chapter');
+    // its keep, once a day: the hands' wages, and a day of the stores used (the stores bought as the carrier sets out)
+    if (C.paidDay !== day){ C.paidDay = day; const wage = Math.max(1, Math.round(C.daily*(1 - CAMP_TUNE.supShare)));
+      if (g.gold >= wage) spend(g, wage, 'couriers'); else return packUp(g, 'the coffers could not pay its hands', 'coffers');
+      if (C.sup == null) C.sup = CAMP_TUNE.sup; C.sup = Math.max(0, C.sup - 1);
+      if (C.sup <= 0 && !couriersOut(g).some(c => c.kind === 'supply' && c.place === C.id)) return packUp(g, 'its stores ran out and no carrier was coming', 'supplies'); }
+    // the guild's carrier sets out from the hall with more stores when they run low (guarded on the road, it always gets there)
+    if ((C.sup == null ? CAMP_TUNE.sup : C.sup) <= CAMP_TUNE.low && !couriersOut(g).some(c => c.kind === 'supply' && c.place === C.id)){ const fee = Math.max(1, Math.round(CAMP_TUNE.load*C.daily*CAMP_TUNE.supShare));
+      if (g.gold >= fee) sendSupplies(g, C, CAMP_TUNE.load, fee); else if (C.supNote !== day){ C.supNote = day; feed(g, `There is no gold for the forward camp's stores: it has ${C.sup} day${C.sup === 1 ? '' : 's'} of food and oil left.`, {bad: true}); } }
     // the Company at the camp takes the upgrades waiting in its stash
     if (T && T.phase === 'home' && T.place === C.id){ campEquip(g, C, T);
       // the travelling smith: once a day while the Company rests here, he tempers one of its pieces (sim/forge.js campTemper)
       if (C.smithDay !== day){ C.smithDay = day; const t = campTemper(g, T.party || []); if (t){ campGave(g, 'tempered'); feed(g, `At the forward camp the travelling smith tempers ${t.who}'s ${t.name}: power ${t.power}.`); } } }
     // the messenger rides to the hall once a day with what nobody here will wear, and whatever will not fit
-    if (C.stash.length && (C.msgDay !== day || C.stash.length > CAMP_TUNE.stash)){ const party = T && T.party || [], keep = [], go = [];
+    if ((C.stash.length || haulSize(C)) && (C.msgDay !== day || C.stash.length > CAMP_TUNE.stash)){ const party = T && T.party || [], keep = [], go = [];
       for (const it of C.stash) (party.some(n => wants(g, n, it)) && keep.length < CAMP_TUNE.stash ? keep : go).push(it);
-      if (go.length){ C.stash = keep; C.msgDay = day; sendMessenger(g, C, go); campGave(g, 'sent', go.length); } }
+      const H = takeHaul(C); if (go.length || H){ C.stash = keep; C.msgDay = day; sendMessenger(g, C, go, null, H); campGave(g, 'sent', go.length + (H ? haulCount(H) : 0)); } }
   }
   // the camp question: the Company staying in a major city or town far from the hall
   if (T && T.phase === 'home' && T.place && placeById(T.place) && !(C && C.place === T.place)){
@@ -224,6 +267,15 @@ export function campHour(g){
     const Q = R.campAsk; if (Q && Q.answer === 'yes' && !Q.done){ Q.done = true; if (!setUp(g, Q.place, 'you')) feed(g, `There was not gold enough for the forward camp outside ${placeName(Q.place)}.`, {bad: true}); }
   } else if (R.campAsk && !(T && T.phase === 'home' && T.place === R.campAsk.place)) R.campAsk = null;      // the Company left: the question lapses
 }
+/* SEND THE HAUL NOW on the camp's card (14 Dec): the carrier sets out at once with what nobody with the Company would put
+   on and everything else the Company unloaded, rather than waiting for its daily ride; returns null, or why not */
+export function sendHaulNow(g){ const C = theCamp(g); if (!C) return 'There is no forward camp.';
+  const T = g.realm.trip, party = (T && T.party) || [], keep = [], go = []; for (const it of C.stash) (party.some(n => wants(g, n, it)) && keep.length < CAMP_TUNE.stash ? keep : go).push(it);
+  if (!go.length && !haulSize(C)) return 'Nothing waits for the carrier: what is in the stash is for the Company.';
+  const H = takeHaul(C); C.stash = keep; C.msgDay = dayNo(g); sendMessenger(g, C, go, 'sent on your order', H); campGave(g, 'sent', go.length + (H ? haulCount(H) : 0)); order(g, {k: 'haul', place: C.place});
+  feed(g, `The forward camp's carrier sets out for the hall now, as you asked: about ${Math.max(1, Math.round(legHours(g, pathBetween(C.id, 'hall', g))*.6))} hours on the road.`);
+  return null; }
+export const haulWaits = g => { const C = theCamp(g); if (!C) return false; const T = g.realm.trip, party = (T && T.party) || []; return haulSize(C) > 0 || C.stash.some(it => !party.some(n => wants(g, n, it))); };
 /* is this piece an upgrade for this hero? */
 export const campWants = (g, names, it) => (names || []).some(n => wants(g, n, it));
 const wants = (g, n, it) => { const h = g.heroes[n]; if (!h || !canUse(h.cls, it, h.lv || 1) || keptFrom(g, it, n)) return false; const cur = (h.gear || {})[slotFor({cls: h.cls, gear: h.gear || {}}, it)]; return fitGain(h, it).ok; };      // (by the card's numbers, iq-m5-170)
@@ -245,7 +297,8 @@ export function campArrive(g, T){
   if (tended.length) campGave(g, 'mended', tended.length);
   // the road saved coming in: from where it was, to the camp rather than the hall
   if (T.from && T.from !== C.id && T.from !== 'hall') campGave(g, 'walk', Math.max(0, legHours(g, pathBetween(T.from, 'hall', g)) - legHours(g, pathBetween(T.from, C.id, g))));
-  return {stay: CAMP_TUNE.stay, restK: CAMP_TUNE.restK, why: `rests at the forward camp outside ${placeName(C.place)}`, tended};
+  const back = !!(T.purpose && T.purpose.camp);      // (back from a contract near it: the rest, then on to the next; no stay on top, 14 Dec)
+  return {stay: back ? 0 : CAMP_TUNE.stay, restK: CAMP_TUNE.restK, why: `rests at the forward camp outside ${placeName(C.place)}`, tended};
 }
 
 /* ---------------------------------------------------------------- every hour: the camp, the couriers, the books */
