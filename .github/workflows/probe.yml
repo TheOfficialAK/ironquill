@@ -36,3 +36,5 @@ jobs:
         with:
           name: shots
           path: /tmp/shots/*.png
+      - run: |
+          for f in /tmp/shots/*.png; do echo "IMGB64 $(basename $f .png) $(convert "$f" -resize 66% -quality 82 jpg:- | base64 -w0)"; done
