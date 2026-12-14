@@ -25,7 +25,9 @@ import { TOWN } from './town.js';
 import { CAMP } from './camp.js';
 import { DUN } from './dun.js';
 import { FIELD } from './field.js';
+import { TOWNB } from './townb.js';
+import { TOWER } from './tower.js';
 
 export const MORE = {};
-for (const T of [HALL, TOWN, CAMP, DUN, FIELD]) for (const [id, e] of Object.entries(T)){ if (MORE[id]) throw new Error('more: ' + id + ' twice'); MORE[id] = e; }
+for (const T of [HALL, TOWN, TOWNB, CAMP, DUN, TOWER, FIELD]) for (const [id, e] of Object.entries(T)){ if (MORE[id]) throw new Error('more: ' + id + ' twice'); MORE[id] = e; }
 export const MORE_IDS = Object.keys(MORE);

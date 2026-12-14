@@ -503,7 +503,7 @@ set('tryworks', {light: {k: 'fire', z: 6, sched: 'always'}}); set('glassoven', {
 for (const id of ['whalearch', 'oillamp', 'firebasket', 'stavecross', 'mootpole', 'armillary', 'starstone', 'runestone']) set(id, {solo: true});
 /* twice the art (15 Dec, src/world/more/): every zone's new pieces, each its group, footprint, facings, light and what
    people will do with it */
-for (const [id, e] of Object.entries(MORE)){ M(e.g, id); set(id, Object.assign({foot: e.foot}, e.turns >= 2 ? {turn: 4} : {}));
+for (const [id, e] of Object.entries(MORE)){ if (C[id]) throw new Error('more: ' + id + ' is already in the catalogue'); M(e.g, id); set(id, Object.assign({foot: e.foot}, e.turns >= 2 ? {turn: 4} : {}));
   for (const k of ['solo', 'space', 'aff', 'biomes', 'season', 'cond', 'life', 'low']) if (e[k] != null) set(id, {[k]: e[k]});
   if (e.light) set(id, {light: typeof e.light === 'string' ? LIGHT[e.light] : e.light}); if (e.b) set(id, {b: e.b});
   FRONT[id] = e.front || [0, 'free']; }
