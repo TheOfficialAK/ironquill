@@ -2750,11 +2750,11 @@ export class Hud {
     ly = para(`The Steward buys draughts and clear upgrades here before each contract when the Purse is set to Arm, and materials when a room is short of them. New stock every two days.`, x + 10, ly, w - 20, FAINT) + 6;
     // the shop as a scene (iq-m5-185): the merchant behind the counter, the stock on the shelves; a tap brings a piece's row below
     const msel = Tn.stock.some(q => q.uid === this.modal.sel) ? this.modal.sel : (Tn.stock[0] || {}).uid, kp = keeperOf('greywater', 'market'), mm = this.modal;
-    const scene = Tn.stock.length ? [{h: SCENE_H.shop + 6, draw: by => shopScene(this, g, x + 8, by, w - 16, {seed: 'greywater:market', items: Tn.stock, shows: [], sel: msel, page: mm.bay || 0,
+    const scene = Tn.stock.length ? [{h: SCENE_H.shop + 6, draw: by => shopScene(this, g, x + 8, by, w - 16, {seed: 'greywater:market', deal: mm.deal, items: Tn.stock, shows: [], sel: msel, page: mm.bay || 0,
       keeperSpec: kp ? folkSpec(kp) : stallSpec('greywater:market'), keeperId: kp ? kp.id : 'greywater:market', onPick: it => { mm.sel = it.uid; mm.card = it.uid; }, onPage: pg => { mm.bay = pg; },
       onKeeper: () => { if (kp && this.openTalk && companyHere(G) === 'greywater') this.openTalk(kp.id); else this.note = {text: 'The merchant nods and goes back to the ledger.', t: 0}; }})}] : [];
     // one row for the piece picked, with the one verdict (view/shoprow.js, 14 Dec); bought, it goes to the stash
-    const blocks = scene.concat(Tn.stock.filter(q => q.uid === msel).map(it => { const buy = () => { const g0 = G.gold || 0, r = buyItem(G, it.uid, q => addToStash(G, q)); save(); feelBought(r === 'ok' || r === 'cost' ? r : 'sold', it.price, g0); if (r === 'ok'){ this.note = {text: `${The(it.name)} goes to the stash.`, t: 0}; this.cardOpen = null; } };
+    const blocks = scene.concat(Tn.stock.filter(q => q.uid === msel).map(it => { const buy = () => { const g0 = G.gold || 0, r = buyItem(G, it.uid, q => addToStash(G, q)); save(); if (r === 'ok') mm.deal = {n: ((mm.deal || {}).n || 0) + 1, what: 'buy'};      /* (the keeper answers the buy, as in other towns) */ feelBought(r === 'ok' || r === 'cost' ? r : 'sold', it.price, g0); if (r === 'ok'){ this.note = {text: `${The(it.name)} goes to the stash.`, t: 0}; this.cardOpen = null; } };
       const label = `${whole(it.price)} G`, off = G.gold < it.price, acts = [{label: `BUY · ${label}`, fn: buy, main: !off && rowVerdict(G, it).up}];
       if (mm.card === it.uid){ mm.card = null; this.tip({item: it, where: 'shop', acts}); }
       return shopRow(this, g, x, w, it, {btn: {label, fn: buy, off}, acts}); }));
@@ -2771,11 +2771,11 @@ export class Hud {
     const hurt = Object.entries(G.heroes).filter(([, hh]) => injured(G, hh)), offers = hurt.map(([n, hh]) => ({key: 'mend:' + n, label: n.split(' ')[0].toUpperCase(), ic: {k: 'basin'}, tip: 'mend', hh, n}));
     if (!hurt.length) B.push(this.tb(g, 'Nobody in the guild needs mending.', x + 10, w - 20, FAINT, 4));
     const sel = offers.some(q => q.key === m.sel) ? m.sel : (offers[0] || {}).key;
-    B.push({h: SCENE_H.counter + 6, draw: by => counterScene(this, g, x + 8, by, w - 16, {kind: 'temple', seed: 'greywater:temple', offers, sel, page: m.bay || 0, empty: hurt.length ? null : 'NOBODY TO MEND',
+    B.push({h: SCENE_H.counter + 6, draw: by => counterScene(this, g, x + 8, by, w - 16, {kind: 'temple', seed: 'greywater:temple', deal: m.deal, offers, sel, page: m.bay || 0, empty: hurt.length ? null : 'NOBODY TO MEND',
       keeperSpec: counterKeeperSpec('greywater:temple:ama', 'temple', 'Sister Ama'), keeperId: 'greywater:temple', onPick: q => { m.sel = q.key; }, onPage: pg => { m.bay = pg; }, onKeeper: () => { this.note = {text: 'Sister Ama looks up from the altar and smiles.', t: 0}; }})});
     for (const q of offers.filter(z => z.key === sel)){ const c = mendCost(G, q.hh), d = ((q.hh.injuredUntil - G.clock)/DAY).toFixed(1), n = q.n;
       B.push({h: 28, draw: by => { T(g, n, x + 10, by + 3, CREAM); this.tipT(g, `${d} days to mend`, x + 10, by + 13, '#ffb070', 'left', 'mend');
-        this.button(g, x + w - 92, by + 2, 82, `MEND  ${c}G`, null); this.hits[this.hits.length - 1].fn = () => { const r = mend(G, n); save(); this.note = {text: r === 'ok' ? `${n} is back on their feet.` : 'Not enough gold.', t: 0}; }; }}); }
+        this.button(g, x + w - 92, by + 2, 82, `MEND  ${c}G`, null); this.hits[this.hits.length - 1].fn = () => { const r = mend(G, n); save(); if (r === 'ok') m.deal = {n: ((m.deal || {}).n || 0) + 1, what: 'buy'}; this.note = {text: r === 'ok' ? `${n} is back on their feet.` : 'Not enough gold.', t: 0}; }; }}); }
     this.pagedBlocks(g, 'temple', B, x, y + 12, w, y + h - 8);
     this.hits.push({x, y, w, h, fn: () => {}});
   }
@@ -2786,12 +2786,12 @@ export class Hud {
     const tiers = []; for (let k = t + 1; k < STABLE.length && tiers.length < (MOUNTS_N.town || 1); k++) tiers.push(k);      /* (Greywater keeps a town's choice of the tiers above the guild's own, iq-m5-324) */
     const pick = tiers.includes(m.mt) ? m.mt : tiers[0], N = pick ? STABLE[pick] : null;
     const offers = tiers.map(k => ({key: 'mount:' + k, tier: k, label: STABLE[k].name.split(' ').pop().toUpperCase(), ic: {mule: k === 1, coat: GW_COAT[k % GW_COAT.length]}, tip: 'mount:' + k}));
-    B.push({h: SCENE_H.counter + 6, draw: by => counterScene(this, g, x + 8, by, w - 16, {kind: 'stables', seed: 'greywater:stables', offers, sel: pick ? 'mount:' + pick : null, page: 0, empty: N ? null : 'NOTHING FASTER',
+    B.push({h: SCENE_H.counter + 6, draw: by => counterScene(this, g, x + 8, by, w - 16, {kind: 'stables', seed: 'greywater:stables', deal: m.deal, offers, sel: pick ? 'mount:' + pick : null, page: 0, empty: N ? null : 'NOTHING FASTER',
       keeperSpec: counterKeeperSpec('greywater:stables', 'stables'), keeperId: 'greywater:stables', onPick: q => { m.mt = q.tier; this.tip(q.tip, null); },      /* (a tap on a horse picks it and says what it is; only BUY buys, and only the one picked) */ onPage: () => {}, onKeeper: () => { this.note = {text: 'The ostler pats the nearest horse\'s neck and nods to you.', t: 0}; }})});
     if (N){ B.push({h: 26, draw: by => { T(g, 'THIS ONE', x + 10, by, FAINT); this.tipT(g, `${N.name}: travel ${Math.round((1 - N.speed)*100)}% faster`, x + 60, by, GREEN, 'left', 'mount:' + pick);
         T(g, 'COST', x + 10, by + 12, FAINT); T(g, `${whole(N.cost)} gold`, x + 60, by + 12, CREAM); }});
       B.push({h: 28, draw: by => { const bw = 150, bx = Math.round(x + w/2 - bw/2), ok = G.gold >= N.cost, tier = pick; this.button(g, bx, by, bw, ok ? 'BUY' : 'NOT ENOUGH GOLD', null, ok ? GOLD : FAINT);
-        this.hits[this.hits.length - 1].fn = () => { if (!ok){ this.note = {text: 'Not enough gold yet.', t: 0}; return; } askFirst(this, {title: `Buy ${N.name}?`, lines: [`${whole(N.cost)} gold is spent now.`], yes: 'BUY', act: () => { const r = buyStable(G, tier); save(); this.note = {text: r === 'ok' ? `${STABLE[tier].name} joins the guild.` : r === 'cost' ? 'Not enough gold yet.' : 'The guild has that already.', t: 0}; }}); }; }}); }      /* (asked first, iq-m5-406) */
+        this.hits[this.hits.length - 1].fn = () => { if (!ok){ this.note = {text: 'Not enough gold yet.', t: 0}; return; } askFirst(this, {title: `Buy ${N.name}?`, lines: [`${whole(N.cost)} gold is spent now.`], yes: 'BUY', act: () => { const r = buyStable(G, tier); save(); if (r === 'ok') m.deal = {n: ((m.deal || {}).n || 0) + 1, what: 'buy'}; this.note = {text: r === 'ok' ? `${STABLE[tier].name} joins the guild.` : r === 'cost' ? 'Not enough gold yet.' : 'The guild has that already.', t: 0}; }}); }; }}); }      /* (asked first, iq-m5-406) */
     else B.push(this.tb(g, 'The guild travels by coach. Nothing faster can be had.', x + 10, w - 20, GOLD, 6));
     B.push(this.tb(g, 'Faster travel means more contracts a day, and less time on the road for ambushes.', x + 10, w - 20, FAINT, 4));
     this.pagedBlocks(g, 'stables', B, x, y + 12, w, y + h - 8);
