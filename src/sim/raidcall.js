@@ -45,6 +45,10 @@ export function homeBy(g, q, at){
 }
 /* the defence read against the plan: the share of READ.seeds readings the hall holds, and who would fight. `home`: the
    squads' names counted at the hall by then; `guard`: squads set to guard the hall for the reading */
+/* one call's readings remembered (iq-m5-407): a raid played from the same inputs and seed always ends the same way, so a
+   reading the Steward has already played this call (a squad that would change nothing at the gate) is not played again.
+   The same answers, sooner: the long checks ran past their time once rival guilds grew stronger and their raids bigger */
+let READ_MEMO = null;
 export function readDefence(g, P, home, guard){
   const q = raidParty(g, P); if (!q || !q.heroes || q.heroes.length < 3) return {p: 1, n: 0, defenders: []};
   const hr = hourOf(P.at), away = awayNames(g).filter(n => !home.has(n)), L = (g.squads && g.squads.list) || [];
@@ -59,8 +63,10 @@ export function readDefence(g, P, home, guard){
   const top = q.heroes.slice().sort((a, b) => b.lv - a.lv).map(h => ({cls: h.cls, lv: h.lv, name: h.name, rank: q.rank}));
   let held = 0;
   for (let k = 0; k < READ.seeds; k++){ const n = J ? Math.max(RAID_TUNE.min, most - (k % 2)) : Math.max(Math.min(q.heroes.length, RAID_TUNE.min), most - (k % 2));
-    const run = resolveRaid(clone(Object.assign({}, base, {seed: hashSeed('raidread', q.id, P.at | 0, k) >>> 0, raiders: J ? J.slice(0, n) : (R => R.concat(q.cult ? [] : raidRetinue(q, R, em).map(x => Object.assign({rank: q.rank}, x))))(top.slice(0, n))})));
-    if (run.result.won) held++; }
+    const input = clone(Object.assign({}, base, {seed: hashSeed('raidread', q.id, P.at | 0, k) >>> 0, raiders: J ? J.slice(0, n) : (R => R.concat(q.cult ? [] : raidRetinue(q, R, em).map(x => Object.assign({rank: q.rank}, x))))(top.slice(0, n))}));
+    const key = READ_MEMO && JSON.stringify(input); let won = key != null && READ_MEMO.has(key) ? READ_MEMO.get(key) : undefined;
+    if (won === undefined){ won = !!resolveRaid(input).result.won; if (key != null) READ_MEMO.set(key, won); }
+    if (won) held++; }
   return {p: held / READ.seeds, held, n: READ.seeds, defenders, most};
 }
 const strength = (g, q) => q.members.reduce((a, n) => a + ((g.heroes[n] && !injured(g, g.heroes[n])) ? (g.heroes[n].lv || 1) : 0), 0);
@@ -69,7 +75,8 @@ const and = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length
 function feed(g, text, o){ const R = g.realm; R.feed.push(Object.assign({day: dayNo(g), text}, o || {})); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); }
 /* the Steward's call, once a plan is made (from sim/squads.js squadsHour, the hour after the scouting); recall: the
    squads' own turn-back. Writes plan.read {held, n, before, called, capped, late, yours} and sets q.raidCall */
-export function raidCall(g, P, recall){
+export function raidCall(g, P, recall){ READ_MEMO = new Map(); try { return raidCallRead(g, P, recall); } finally { READ_MEMO = null; } }
+function raidCallRead(g, P, recall){
   const L = ((g.squads && g.squads.list) || []).slice().sort((a, b) => a.id - b.id), mayYours = (g.charter || {}).callSquads !== false, wc = new Set(withCompany(g));
   if (!L.length){ P.read = {held: 0, n: 0, before: 0, called: [], capped: false, late: [], yours: [], at: g.clock || 0, none: true}; return P.read; }      // no squads: nothing to call, nothing to read
   const fitOf = q => q.members.filter(n => g.heroes[n] && !injured(g, g.heroes[n]) && !wc.has(n));
