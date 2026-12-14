@@ -65,7 +65,7 @@ export function readDefence(g, P, home, guard){
   for (let k = 0; k < READ.seeds; k++){ const n = J ? Math.max(RAID_TUNE.min, most - (k % 2)) : Math.max(Math.min(q.heroes.length, RAID_TUNE.min), most - (k % 2));
     const input = clone(Object.assign({}, base, {seed: hashSeed('raidread', q.id, P.at | 0, k) >>> 0, raiders: J ? J.slice(0, n) : (R => R.concat(q.cult ? [] : raidRetinue(q, R, em).map(x => Object.assign({rank: q.rank}, x))))(top.slice(0, n))}));
     const key = READ_MEMO && JSON.stringify(input); let won = key != null && READ_MEMO.has(key) ? READ_MEMO.get(key) : undefined;
-    if (won === undefined){ won = !!resolveRaid(input).result.won; if (key != null) READ_MEMO.set(key, won); }
+    if (won === undefined){ won = !!resolveRaid(input, {wonOnly: true}).result.won; if (key != null) READ_MEMO.set(key, won); }
     if (won) held++; }
   return {p: held / READ.seeds, held, n: READ.seeds, defenders, most};
 }

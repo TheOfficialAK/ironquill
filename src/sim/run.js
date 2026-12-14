@@ -993,7 +993,7 @@ function sprawlSeen(run){
 }
 /* a hidden door opens: spotted (a perception check, in plain words), or worked by a puzzle's mechanism */
 function openSecret(run, s, h, how){
-  const d = run.d; s.found = true; d.tiles[s.door] = T.FLOOR; d.hidden[s.door] = 0; for (const i of s.cells) d.hidden[i] = 0;
+  const d = run.d; s.found = true; d.tiles[s.door] = T.FLOOR; run.pathVer = (run.pathVer || 0) + 1; d.hidden[s.door] = 0; for (const i of s.cells) d.hidden[i] = 0;
   run.stats.secrets = (run.stats.secrets || 0) + 1; earn(run, XPW.cache); run.events.push({type: 'secret', x: (s.door % d.W) + .5, y: ((s.door / d.W) | 0) + .5});
   if (how === 'spot'){ bubble(run, h, voiceLine(run, h, run.br.pick(['This wall is hollow.', 'A draught... from the stone?', 'There is a door here. Look.'])), 2.6); logLine(run, `${h.name} finds a hidden door behind a loose panel.`, 'gold'); note(run, 'cache', {who: h}); moodEvent(run, 'cache', h); }
   else logLine(run, 'Somewhere close, stone grinds on stone: the mechanism has opened a hidden door as well.', 'gold');
@@ -1006,7 +1006,7 @@ function epicApi(run){ let A = EPA.get(run); if (A) return A;
 /* the puzzles' helpers: what sim/puzzles.js stages a puzzle with (one per run) */
 const PZA = new WeakMap();
 function pzApi(run){ let A = PZA.get(run); if (A) return A;
-  const d0 = () => run.d, cellsOpen = (p, v) => { const d = d0(); for (const i of p.cells) d.tiles[i] = v; };
+  const d0 = () => run.d, cellsOpen = (p, v) => { const d = d0(); for (const i of p.cells) d.tiles[i] = v; run.pathVer = (run.pathVer || 0) + 1; };
   A = {DT, standing: () => standing(run), leader: () => leader(run), dist, grade: run.grade,
     get r(){ return run.r; }, get br(){ return run.br; }, get supplies(){ return run.supplies; }, get stats(){ return run.stats; }, use: (k, h, o) => noteUse(run, k, h, o),
     move: (h, x, y, near, k) => h.act && h.act.kind === 'search' && WALK_TUNE.stay ? false : moveToward(run, h, x, y, CLASSES[h.cls].speed*WALK*k, {near}),      /* (one at a search finishes it where they stand, then comes: a puzzle's or a happening's gathering walked them off it mid-search, up to two tiles, iq-m5-405) */
@@ -1517,6 +1517,15 @@ function arenaGoal(run){
 /* ------------------------------------------------------------------ movement */
 const FEAST_WANE = .35;      /* (a master feeding on its servants mends less each time it feeds) */
 const FLANK_KEEP = .8;      /* (round the tank's flank or straight on: the choice kept a moment, else a foe on the edge of it stepped up and back each tick for good: Mirefane's splitting gulper, iq-m5-403) */
+/* a raid's paths remembered (iq-m5-407): with no extra costs a path depends only on its two cells, the gate, the body's
+   footprint and the ground, so one already searched this raid is handed out again (a copy: walkers shift theirs). The
+   ground's changes mid-raid (a door down, the gate open) start a fresh memory (run.pathVer). Same paths, found once:
+   the Steward's play-outs made the long checks run past their time */
+function raidPath(run, d, e, tx, ty){
+  const M = run.pathMemo && run.pathMemoV === (run.pathVer || 0) && run.pathMemo.size < 50000 ? run.pathMemo : (run.pathMemoV = run.pathVer || 0, run.pathMemo = new Map());
+  const k = ((((Math.floor(e.x)*4096 + Math.floor(e.y))*4096 + Math.floor(tx))*4096 + Math.floor(ty))*2 + (run.gateOpen ? 1 : 0))*8 + (e.foot || 0);
+  let p = M.get(k); if (p === undefined){ p = findPath(d, e.x, e.y, tx, ty, {gateOpen: run.gateOpen, foot: e.foot || 0}); M.set(k, p); }
+  return p && p.slice(); }
 function moveToward(run, e, tx, ty, speed, opts){
   const d = run.d;
   if (e.rooted) return false;                                  // holding just outside a marked area
@@ -1532,7 +1541,8 @@ function moveToward(run, e, tx, ty, speed, opts){
     const knownTraps = run.d.traps.filter(t => t.seen), occ = e.occT > run.t ? occupied(run, e, tx, ty) : null;
     const tc = knownTraps.length ? (x, y) => knownTraps.some(t => Math.floor(t.x) === x && Math.floor(t.y) === y) ? 12 : 0 : null;
     const c0 = tc && occ ? (x, y) => tc(x, y) + (occ.get(y*d.W + x) || 0) : tc || (occ ? (x, y) => occ.get(y*d.W + x) || 0 : null), av = opts && opts.avoid;
-    e.path = findPath(d, e.x, e.y, tx, ty, {gateOpen: run.gateOpen, foot: e.foot || 0, cost: av ? (x, y) => (av[y*d.W + x] ? 30 : 0) + (c0 ? c0(x, y) : 0) : c0});      /* (opts.avoid: cells kept off where another way round serves, the night's camp's spans and puzzles) */
+    const cf = av ? (x, y) => (av[y*d.W + x] ? 30 : 0) + (c0 ? c0(x, y) : 0) : c0;
+    e.path = run.raid && !cf ? raidPath(run, d, e, tx, ty) : findPath(d, e.x, e.y, tx, ty, {gateOpen: run.gateOpen, foot: e.foot || 0, cost: cf});      /* (opts.avoid: cells kept off where another way round serves, the night's camp's spans and puzzles) */
     e.pathT = .6 + run.r() * .3; e.pathGoal = [tx, ty];
   }
   if (e.foot && !e.path && Math.hypot(tx - e.x, ty - e.y) > 1.5){ e.still = 'too big for the way'; e.stillT = run.t; return false; }      /* (a big body never follows into a passage it cannot fit: it waits where it stands, M6.8) */
@@ -1676,8 +1686,10 @@ function flankPoint(run, f, tgt, r){
    with the body's width either side */
 function clearLine(run, x0, y0, x1, y1){
   const dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy); if (l < .05) return true; const n = Math.ceil(l/.2), px = -dy/l*.3, py = dx/l*.3;
+  const D = run.d, go = run.gateOpen, B = D.block, W = D.W;
+  const bad = (ax, ay) => { const fx = Math.floor(ax), fy = Math.floor(ay); return !passable(D, fx, fy, go) || !!B[fy*W + fx]; };      /* (no arrays made for each step: the line checks were a raid's busiest garbage, iq-m5-407) */
   for (let i = 1; i <= n; i++){ const x = x0 + dx*i/n, y = y0 + dy*i/n;
-    for (const [ax, ay] of [[x, y], [x + px, y + py], [x - px, y - py]]) if (!passable(run.d, Math.floor(ax), Math.floor(ay), run.gateOpen) || solidAt(run, ax, ay)) return false; }
+    if (bad(x, y) || bad(x + px, y + py) || bad(x - px, y - py)) return false; }
   return true; }
 function solidAt(run, x, y){ return !!run.d.block[Math.floor(y)*run.d.W + Math.floor(x)]; }
 /* where a hero dashing at a foe lands: on the line back towards it at about r from the foe, else a little to either side,
@@ -1696,8 +1708,10 @@ function separate(run){
   if (!BODY.on || run.noBodies){ return separateOld(run); }
   const all = bodyList(run), L = run.leaderRef, n = all.length;
   const wOf = (e, other) => { const r = rankOf(run, e); if (r === RANK.fixed || e.rush) return 0;      /* a charger is never shoved off its run: it outran DASH.top when a body pushed it along (iq-m5-353) */ if (e.kit || e.boss) return .25; if (r === RANK.hold && other && friends(e, other)) return .2; if (other && friends(e, other) && e === L) return .15; return 1; };
+  const rr = all.map(bodyR);      /* (a pair further apart than their two bodies, either way, cannot touch, squeeze or push: passed over first, iq-m5-407) */
   for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++){
-    const a = all[i], b = all[j]; if (thru(run, a, b) || thru(run, b, a)) continue;
+    const a = all[i], b = all[j], R2 = rr[i] + rr[j], qx = b.x - a.x, qy = b.y - a.y; if (qx > R2 || qx < -R2 || qy > R2 || qy < -R2) continue;
+    if (thru(run, a, b) || thru(run, b, a)) continue;
     /* two friends squeezing past each other that are still shoulder in shoulder when it runs out (both stopped to strike half way through a one-tile passage, seed 4476): it holds until they are through */
     if (sqzOf(run, a, b)){ const U = Math.max(a.sqz && a.sqz.id === b.id ? a.sqz.until : 0, b.sqz && b.sqz.id === a.id ? b.sqz.until : 0);
       if (U <= run.t + .1 && Math.hypot(b.x - a.x, b.y - a.y) < bodyR(a) + bodyR(b) - BODY.tol){ const until = U + .25; a.sqz = {id: b.id, until}; b.sqz = {id: a.id, until}; } }
@@ -3970,7 +3984,7 @@ function trailWalk(run, h, f, L){
 function onArrive(run, g){
   const d = run.d, L = leader(run);
   if (g.why === 'key'){ const k = d.props.find(p => p.key && !p.taken); if (k && !keeperOf(run)){ k.taken = true; run.keyHeld = true; run.supplies.key = 1; logLine(run, keyTaken(run, L), 'gold'); say(run, L, 'key'); ctx(run, 'key', 2, 8); if ((run.gen || 1) >= 3 && !run.descending && !run.engaging) run.pushOn = false; } run.goal = null; }      /* (never while its keeper stands; a key won, they look for its vault before pressing on: sim/keyguard.js) */
-  else if (g.why === 'gate'){ run.gateOpen = true; run.supplies.key--; noteUse(run, 'key', L); for (const [x, y] of d.gates) d.tiles[y*d.W + x] = T.FLOOR; logLine(run, 'The vault gate grinds open.'); run.events.push({type: 'gate'}); run.goal = null; ctx(run, 'vault', 2, 8); }
+  else if (g.why === 'gate'){ run.gateOpen = true; run.supplies.key--; noteUse(run, 'key', L); for (const [x, y] of d.gates) d.tiles[y*d.W + x] = T.FLOOR; run.pathVer = (run.pathVer || 0) + 1; logLine(run, 'The vault gate grinds open.'); run.events.push({type: 'gate'}); run.goal = null; ctx(run, 'vault', 2, 8); }
   else if (g.why === 'chest'){ const c = d.props.find(p => p.chest && !p.opened); if (c){ c.opened = true; logLine(run, 'The chest is opened.', 'gold'); const cg = Math.round((250 + run.floorIdx*100)*run.gs); run.gold += cg;
       run.events.push({type: 'gold', x: c.x, y: c.y, n: cg});
       obtain(run, L, newItem(run, lootRarity(run, [['leg', .2], ['epi', .65], ['rar', 1]]))); } run.goal = null; }
@@ -4297,7 +4311,7 @@ function relicSetup(run, o, L){
     for (let x = room.x; x < room.x + room.w; x++){ side(x, room.y + room.h, 0, 1); side(x, room.y - 1, 0, -1); }
     for (let y = room.y; y < room.y + room.h; y++){ side(room.x - 1, y, -1, 0); side(room.x + room.w, y, 1, 0); }
     if (cells.length){ const [, , nx, ny] = cells[0], grp = cells.filter(c => c[2] === nx && c[3] === ny), cx = grp.reduce((a, c) => a + c[0], 0)/grp.length + .5, cy = grp.reduce((a, c) => a + c[1], 0)/grp.length + .5;
-      door = {cells: grp.map(c => c[1]*d.W + c[0]), hp: 0, max: 0, front: [cx + nx*1.4, cy + ny*1.4], c: [cx, cy], n: [nx, ny]}; for (const i of door.cells) d.block[i] = 1; } }
+      door = {cells: grp.map(c => c[1]*d.W + c[0]), hp: 0, max: 0, front: [cx + nx*1.4, cy + ny*1.4], c: [cx, cy], n: [nx, ny]}; for (const i of door.cells) d.block[i] = 1; run.pathVer = (run.pathVer || 0) + 1; } }
   // nobody shut in behind it (a builder at work in it, say): stood at its door
   if (door) for (const h of run.heroes) if (h.x >= room.x && h.x < room.x + room.w && h.y >= room.y && h.y < room.y + room.h){ const [x, y] = near(door.front[0], door.front[1]); h.x = h.px = x; h.y = h.py = y; h.home = [x, y]; }
   // the podiums: from the back of the hall forward, every other cell, clear of the aisle up from the door
@@ -4335,7 +4349,7 @@ function relicGo(run, f, k, sp){
     if (!R.saidT){ R.saidT = true; tcall(run, R.ours ? `${f.name} goes at the trophy hall's door, and the hall turns to it.` : 'Raiders hack at the trophy hall\'s door! The hall turns to it.'); }
     f.facing = (D.c[0] - f.x - (D.c[1] - f.y)) > 0 ? 1 : -1;
     if (f.cd <= 0){ f.cd = k.rate; f.anim.atk = .3; run.events.push({type: 'swing', id: f.id}); D.hp -= roll(run, k.dmg)*f.scale*(k.proj ? .5 : 1);
-      if (D.hp <= 0){ D.hp = 0; for (const i of D.cells) run.d.block[i] = 0; run.events.push({type: 'tdoor', x: D.c[0], y: D.c[1]}); logLine(run, 'The trophy hall\'s door gives way.', R.ours ? 'gold' : 'bad'); for (const e of run.heroes.concat(run.foes)) e.path = null; } }
+      if (D.hp <= 0){ D.hp = 0; for (const i of D.cells) run.d.block[i] = 0; run.pathVer = (run.pathVer || 0) + 1; run.events.push({type: 'tdoor', x: D.c[0], y: D.c[1]}); logLine(run, 'The trophy hall\'s door gives way.', R.ours ? 'gold' : 'bad'); for (const e of run.heroes.concat(run.foes)) e.path = null; } }
     return; }
   // in: what is left to take, the relic first (one a raid), else a head off the wall (one a raid), else out with the others
   const loose = kd => R.taken[kd] || run.foes.some(q => q.prize && q.prize.kind === kd) || R.drops.some(q => q.kind === kd) || run.heroes.some(h => h.bear && h.bear.kind === kd);      // (one of each a raid: none while another is out of its place)
@@ -4444,7 +4458,7 @@ function raiderAct(run, f){
       if (R.alarm == null) raiseAlarm(run, 'Steel rings on the vault door below. The hall wakes!');
       if (R.ours && !R.saidDoor){ R.saidDoor = true; warSay(run, f, 'door'); }
       f.facing = 1; if (f.cd <= 0){ f.cd = k.rate; f.anim.atk = .3; run.events.push({type: 'swing', id: f.id}); R.door.hp -= roll(run, k.dmg)*f.scale*(k.proj ? .5 : 1);
-        if (R.door.hp <= 0){ run.gateOpen = true; for (const [x, y] of d.gates) d.tiles[y*d.W + x] = T.FLOOR; run.events.push({type: 'gate'}); logLine(run, 'The iron door gives way.', 'bad'); for (const h of run.heroes) h.path = null; } }
+        if (R.door.hp <= 0){ run.gateOpen = true; for (const [x, y] of d.gates) d.tiles[y*d.W + x] = T.FLOOR; run.pathVer = (run.pathVer || 0) + 1; run.events.push({type: 'gate'}); logLine(run, 'The iron door gives way.', 'bad'); for (const h of run.heroes) h.path = null; } }
       return;
     }
     // the deep vault's ceiling comes down on the first raider through its passage
@@ -4540,7 +4554,7 @@ function raidCore(run){
   if (R.hh){ const hr = raiders.filter(f => f.hh); if (hr.length) onSide(run, () => tacStep(run, hr, heroes.filter(h => hr.some(f => dist(f, h) < 9 && los(d, f.x, f.y, h.x, h.y))))); }      /* (their own kill order, job 2) */
   for (const f of run.foes) if (f.alive) raiderAct(run, f);
   // traps in the approach: a raider who steps on one makes a saving throw or takes a fifth of their health
-  for (const tr of d.traps){ tr.sprung -= DT; tr.got = tr.got || {}; for (const f of run.foes) if (f.alive && tr.sprung <= 0 && !tr.got[f.id] && Math.hypot(tr.x - f.x, tr.y - f.y) < .55){ tr.sprung = 2.5; tr.got[f.id] = 1;
+  for (const tr of d.traps){ tr.sprung -= DT; tr.got = tr.got || {}; if (tr.sprung > 0) continue; for (const f of run.foes) if (f.alive && tr.sprung <= 0 && Math.abs(tr.x - f.x) < .55 && Math.abs(tr.y - f.y) < .55 && !tr.got[f.id] && Math.hypot(tr.x - f.x, tr.y - f.y) < .55){ tr.sprung = 2.5; tr.got[f.id] = 1;
     const ok = 1 + Math.floor(run.r()*20) + 2 >= 13; hurt(run, null, f, f.maxHp*(ok ? .1 : .2), 'mech'); run.events.push({type: 'trap', x: tr.x, y: tr.y}); logLine(run, ok ? 'A raider half-dodges the spikes.' : 'A raider runs onto the spikes!', 'gold'); } }
   separate(run);
   for (const s of run.shots){
@@ -4573,7 +4587,19 @@ function finishRaid(run){
   run.events.push({type: 'end', result: run.result});
 }
 /* play a raid out to the end in one go (a raid is short): the outcome the hall settles on */
-export function resolveRaid(o){ const run = newRaid(o); let n = 0; while (!run.result && n++ < 30000) raidStep(run);      /* (30000 steps: room for the away raid's longer clock, BLOW.awayClock) */ if (!run.result) finishRaid(run); return run; }
+/* a raid already lost for good: a raider out through the gate with a sack, the relic or a head (finishRaid's won reads
+   only these, and nobody comes back in once out) */
+const raidLost = R => R.escaped.some(f => f.carry) || (R.relicMode && !!(R.taken.relic || R.taken.head || R.escaped.some(f => f.prize && (f.prize.kind === 'relic' || f.prize.kind === 'head'))));
+/* a raid held for good (outside the trophy hall's raids, where a fallen bearer's drop can still be picked up): the
+   raiders broken and every one still standing running empty-handed for the gate; a raider only fills a sack on the way
+   in, so none of them can carry anything out now */
+const raidHeld = run => { const R = run.raid; return !R.relicMode && R.retreat && !raidLost(R) && run.foes.every(f => !f.alive || (f.phase === 'out' && !f.carry && !f.prize)); };
+/* opts.wonOnly: only whether the hall holds is wanted (the Steward's play-outs, sim/raidcall.js), so the fight stops the
+   moment it is lost for good; the answer is the same as playing it out (iq-m5-407: the play-outs were most of the long
+   checks' time) */
+export function resolveRaid(o, opts){ const run = newRaid(o); let n = 0;
+  if (opts && opts.wonOnly){ while (!run.result && n++ < 30000){ raidStep(run); if (run.result) break; if (raidLost(run.raid)) return {result: {won: false}, early: true}; if (raidHeld(run)) return {result: {won: true}, early: true}; } if (!run.result) finishRaid(run); return run; }
+  while (!run.result && n++ < 30000) raidStep(run);      /* (30000 steps: room for the away raid's longer clock, BLOW.awayClock) */ if (!run.result) finishRaid(run); return run; }
 /* ------------------------------------------------------------------ an event on the road, played out (sim/scene.js)
    A scene is settled from its own seed when the Company sets out (sim/events.js), like a raid: the view replays it in
    step with the hall clock, so watching it changes nothing. Fights use the heroes' own combat AI; nobody dies (the
