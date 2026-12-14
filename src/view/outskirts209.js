@@ -78,19 +78,25 @@ export function outskirts209(K){
    pieces by the roads in; today a dozen or so pieces a town, so the frame cost stays about as it was. */
 export const OUTSKIRTS_MORE = {on: true, grid: 9, groups: 3, beside: 2, road: 2};
 const OX = {
-  farm: {a: ['ox_haybarn', 'ox_granary', 'ox_hayrick', 'ox_threshfloor', 'ox_cartshed', 'ox_dovecote'], b: ['ox_haywain', 'ox_stookrow', 'ox_stooks', 'ox_haycock', 'ox_plough', 'ox_harrow', 'ox_scarecrow', 'ox_midden', 'ox_staddles', 'ox_shadoof', 'ox_woodshed']},
-  fold: {a: ['ox_sheepfold', 'ox_pigsty', 'ox_hurdlepen', 'ox_sheepdip', 'ox_shepherdhut'], b: ['ox_hurdles', 'ox_swilltub', 'ox_midden', 'ox_haycock', 'ox_cordwood']},
-  orchard: {a: ['ox_ciderpress', 'ox_beegarden', 'ox_kitchenplot', 'ox_espalier'], b: ['ox_applecrates', 'ox_ladder', 'ox_skeps', 'ox_beanrows', 'ox_espalier']},
-  mill: {wet: true, a: ['ox_watermill', 'ox_sluice'], b: ['ox_millrace', 'ox_millstones', 'ox_cartshed']},
-  shore: {wet: true, a: ['ox_boatslip', 'ox_ferrystage', 'ox_washstones', 'ox_decoypipe'], b: ['ox_upboat', 'ox_capstan', 'ox_oarstand', 'ox_tarpot', 'ox_washstones', 'ox_reedstooks', 'ox_withybundles']},
-  kilns: {a: ['ox_limekiln', 'ox_brickkiln', 'ox_potkiln', 'ox_charstack', 'ox_bloomery', 'ox_stampmill'], b: ['ox_brickhack', 'ox_cordwood', 'ox_rubble', 'ox_orebin', 'ox_logstack']},
+  farm: {a: ['ox_haybarn', 'ox_granary', 'ox_hayrick', 'ox_threshfloor', 'ox_cartshed', 'ox_dovecote', 'ox_horsegin'], b: ['ox_haywain', 'ox_winnowing', 'ox_potatoclamp', 'ox_reapersrest', 'ox_stookrow', 'ox_stooks', 'ox_haycock', 'ox_plough', 'ox_harrow', 'ox_scarecrow', 'ox_midden', 'ox_staddles', 'ox_shadoof', 'ox_woodshed']},
+  fold: {a: ['ox_sheepfold', 'ox_pigsty', 'ox_hurdlepen', 'ox_sheepdip', 'ox_shepherdhut', 'ox_shearingboard'], b: ['ox_hurdles', 'ox_fodderrack', 'ox_woolweigh', 'ox_swilltub', 'ox_midden', 'ox_haycock', 'ox_cordwood']},
+  orchard: {a: ['ox_ciderpress', 'ox_beegarden', 'ox_kitchenplot', 'ox_espalier'], b: ['ox_applecrates', 'ox_ladder', 'ox_skeps', 'ox_beanrows', 'ox_espalier', 'ox_rhubarbforcers', 'ox_compostbays', 'ox_herbspiral']},
+  mill: {wet: true, a: ['ox_watermill', 'ox_sluice', 'ox_waterlift'], b: ['ox_millrace', 'ox_millstones', 'ox_cartshed', 'ox_horsewash']},
+  shore: {wet: true, a: ['ox_boatslip', 'ox_ferrystage', 'ox_washstones', 'ox_decoypipe'], b: ['ox_upboat', 'ox_capstan', 'ox_oarstand', 'ox_tarpot', 'ox_washstones', 'ox_reedstooks', 'ox_withybundles', 'ox_seaweedrack', 'ox_kelpkiln']},
+  kilns: {a: ['ox_limekiln', 'ox_brickkiln', 'ox_potkiln', 'ox_charstack', 'ox_bloomery', 'ox_stampmill', 'ox_dryingkiln', 'ox_tarkiln', 'ox_potashpit', 'ox_charhut', 'ox_claypit'], b: ['ox_brickhack', 'ox_cordwood', 'ox_rubble', 'ox_orebin', 'ox_logstack', 'ox_earthoven', 'ox_sulphurpit']},
   quarry: {a: ['ox_quarryface', 'ox_quarrycrane'], b: ['ox_stoneblocks', 'ox_banker', 'ox_rubble']},
   yard: {a: ['ox_sawpit', 'ox_polelathe', 'ox_tanpits', 'ox_ropeground'], b: ['ox_logstack', 'ox_barkstack', 'ox_cordwood', 'ox_ropejack', 'ox_dryrack', 'ox_tenter', 'ox_withybundles']},
   graves: {a: ['ox_mausoleum', 'ox_lychgate', 'ox_gravecross'], b: ['ox_headstones', 'ox_headstones', 'ox_gravecross', 'ox_tombchest', 'ox_opengrave']},
   fair: {a: ['ox_pavilion', 'ox_fairtent', 'ox_roundabout', 'ox_stageboards', 'ox_lists'], b: ['ox_alebooth', 'ox_puppetbooth', 'ox_maypole', 'ox_skittles', 'ox_butts', 'ox_quintain', 'ox_bunting', 'ox_fairtent']},
   ruin: {a: ['ox_ruintower', 'ox_ruincorner', 'ox_ruinwall', 'ox_ruinarch'], b: ['ox_tumbled', 'ox_rubble', 'ox_tumbled']},
-  ice: {a: ['ox_icehouse'], b: ['ox_iceblocks', 'ox_cordwood', 'ox_woodshed']}};
-const ROADX = ['ox_milestone', 'ox_wayshrine', 'ox_gatebrazier', 'ox_mountblock', 'ox_tollbooth', 'ox_gibbet', 'ox_stocks', 'ox_wagonwreck'];
+  ice: {a: ['ox_icehouse'], b: ['ox_iceblocks', 'ox_cordwood', 'ox_woodshed', 'ox_snowfence', 'ox_doglines']},
+  // the second wave (twice the art, round three): the wash places by the water, the fields' edges, the gardens, the dairy, the wayside
+  wash: {wet: true, a: ['ox_lavoir', 'ox_horsewash', 'ox_flaxretting'], b: ['ox_beetlestone', 'ox_withysoak', 'ox_seaweedrack']},
+  edge: {a: ['ox_laidhedge', 'ox_cobwall', 'ox_coppice', 'ox_rabbitwarren', 'ox_lavastonewall', 'ox_snowfence'], b: ['ox_nettlebed', 'ox_molehills', 'ox_ditchbridge', 'ox_fieldgate', 'ox_stile', 'ox_sulphurpit']},
+  garden: {a: ['ox_hopgarden', 'ox_vineyardrows', 'ox_herbspiral', 'ox_fruitcage', 'ox_beebolewall', 'ox_oasthouse'], b: ['ox_hopbins', 'ox_treadingvat', 'ox_rhubarbforcers', 'ox_compostbays', 'ox_pumpkinpatch']},
+  dairy: {a: ['ox_cowbyre', 'ox_bullpen', 'ox_milkingyard', 'ox_goosegreen', 'ox_doglines'], b: ['ox_fodderrack', 'ox_poultryark', 'ox_potatoclamp', 'ox_compostbays']},
+  wayside: {a: ['ox_drovershelter', 'ox_pedlarcamp', 'ox_beacon', 'ox_holywell', 'ox_earthoven'], b: ['ox_reapersrest', 'ox_stile', 'ox_fieldgate', 'ox_relayrail']}};
+const ROADX = ['ox_milestone', 'ox_wayshrine', 'ox_gatebrazier', 'ox_mountblock', 'ox_tollbooth', 'ox_gibbet', 'ox_stocks', 'ox_wagonwreck', 'ox_relayrail', 'ox_holywell', 'ox_pedlarcamp', 'ox_drovershelter', 'ox_beacon', 'ox_fieldgate', 'ox_stile'];
 // the town's country, as the town's builder reads it (view/citymap.js buildCitySteps COUNTRY)
 function countryOf(K){ const P = K.P, kind = P.kind, region = P.region || 'vellmarch', loose = kind === 'camp' || kind === 'fair' || kind === 'village', NT = northTown(P);
   const snowy = kind === 'hold' || loose && region === 'frostspine' || region === 'rimefields' || region === 'hoarfast';

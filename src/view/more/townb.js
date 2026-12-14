@@ -796,5 +796,473 @@ export function townbModels(MODELS, MAT, P){
       s.push(box(.36, .42, 0, .64, .58, 6, m), ell(.5, .5, 6, .14, .08, 2, m), box(.42, .575, 2.4, .58, .59, 4.4, 'soot', {noLine: true}), ell(.5, .5, 0, .2, .12, .8, 'ox_ivy', {noLine: true}));
       return {w: 1, h: 1, solids: s}; },
   });
+  /* ================================================================ the second wave (twice the art, round three): more of the
+     working country round the walls: mills and lifts, kilns, the wash places, the waystations, the gardens, the farms'
+     beasts and their yards, the fields' edges, and the countries' own (the fen, the snow, the Cinder Reach, the shore).
+     Natural and worn things ragged as above: staggered stones, overlapping lumps, never one clean block */
+  Object.assign(MAT, {
+    ox_hop: {r: R5('#e4f4b0', '#c4e08a', '#9cc068', '#74984a', '#4e6c30'), tex: 'leaf'}, ox_vine: {r: R5('#b0d47a', '#8cb85a', '#6a9842', '#4c7430', '#30501e'), tex: 'leaf'},
+    ox_grape: {r: R5('#b48ad8', '#8c62b8', '#6a4294', '#4a2c6c', '#2e1a46')}, ox_flax: {r: R5('#f0dca0', '#dcc07c', '#c0a060', '#9a7e46', '#6c5630'), tex: 'straw'},
+    ox_cob: {r: R5('#e8cca0', '#d4b484', '#b8966a', '#94764e', '#6a5236'), tex: 'rough'}, ox_sulphur: {r: R5('#fffbb0', '#f6e86a', '#dcc63c', '#b09a26', '#766614'), tex: 'rough'},
+    ox_weed: {r: R5('#9c9a5a', '#7a7a3e', '#5c5c2c', '#42421e', '#2a2a12'), tex: 'leaf'}, ox_cow: {r: R5('#f4ecdc', '#e0d4bc', '#c4b498', '#9c8c72', '#6c604c')},
+    ox_cowred: {r: R5('#d89a6a', '#bc7a4c', '#9a5c36', '#764226', '#4e2a18')}, ox_nettle: {r: R5('#9cc070', '#7aa452', '#5c863c', '#42662a', '#2a461a'), tex: 'leaf'},
+    ox_rhubarb: {r: R5('#ffb0b8', '#f08490', '#d0586a', '#a03c4c', '#6c2432')}, ox_mud: {r: R5('#9e8462', '#80684a', '#644e36', '#4a3826', '#30241a'), tex: 'soil'}});
+  const horse = (s, x, y, a, m, sz) => { sz = sz || 1; const ca = Math.cos(a), sa = Math.sin(a), L = .26*sz, Wd = .07*sz, hz = 11*sz;
+    for (const [u, w] of [[.75, .6], [.75, -.6], [-.75, .6], [-.75, -.6]]) s.push(rod([x + ca*L*u - sa*Wd*w, y + sa*L*u + ca*Wd*w, 0], [x + ca*L*u - sa*Wd*w, y + sa*L*u + ca*Wd*w, hz], .7*sz, m, {noLine: true}));
+    s.push(ell(x, y, hz + 3*sz, Wd + Math.abs(ca)*L, Wd + Math.abs(sa)*L, 3.6*sz, m));
+    const nx = x + ca*L*.95, ny = y + sa*L*.95; s.push(rod([nx, ny, hz + 4*sz], [nx + ca*.12*sz, ny + sa*.12*sz, hz + 10*sz], 1.8*sz, m), rod([nx + ca*.12*sz, ny + sa*.12*sz, hz + 10*sz], [nx + ca*.26*sz, ny + sa*.26*sz, hz + 7*sz], 1.3*sz, m));
+    s.push(rod([nx - ca*.02, ny - sa*.02, hz + 5*sz], [nx + ca*.1*sz, ny + sa*.1*sz, hz + 11*sz], .7*sz, 'soot', {noLine: true}), rod([x - ca*L, y - sa*L, hz + 4*sz], [x - ca*L*1.2, y - sa*L*1.2, hz - 3*sz], .8*sz, 'soot', {noLine: true}));
+    return s; };
+  // a cow: deeper body, short legs, horns; dairy colours by look
+  const cow = (s, x, y, a, m, sz, horns) => { sz = sz || 1; const ca = Math.cos(a), sa = Math.sin(a), L = .25*sz, Wd = .09*sz, hz = 7*sz;
+    for (const [u, w] of [[.7, .6], [.7, -.6], [-.7, .6], [-.7, -.6]]) s.push(rod([x + ca*L*u - sa*Wd*w, y + sa*L*u + ca*Wd*w, 0], [x + ca*L*u - sa*Wd*w, y + sa*L*u + ca*Wd*w, hz], .8*sz, m, {noLine: true}));
+    s.push(ell(x, y, hz + 3.6*sz, Wd + Math.abs(ca)*L, Wd + Math.abs(sa)*L, 4.2*sz, m), ell(x + ca*L*.3, y + sa*L*.3, hz + 5*sz, Wd*.8 + Math.abs(ca)*L*.4, Wd*.8 + Math.abs(sa)*L*.4, 2.6*sz, 'pale', {noLine: true}));
+    const hx = x + ca*L*1.15, hy = y + sa*L*1.15; s.push(ell(hx, hy, hz + 4.4*sz, .07*sz + Math.abs(ca)*.06*sz, .07*sz + Math.abs(sa)*.06*sz, 2.4*sz, m), sph(hx + ca*.08*sz, hy + sa*.08*sz, hz + 3.4*sz, 1.3*sz, 'ox_pig', {noLine: true}));
+    if (horns) s.push(rod([hx - sa*.09*sz, hy + ca*.09*sz, hz + 7*sz], [hx + sa*.09*sz, hy - ca*.09*sz, hz + 7*sz], .5*sz, 'pale', {noLine: true}));
+    s.push(rod([x - ca*L, y - sa*L, hz + 5*sz], [x - ca*L*1.15, y - sa*L*1.15, hz - 1*sz], .4*sz, m, {noLine: true})); return s; };
+  const lumpRing = (s, cx, cy, rx, ry, n, h, m, sd, k0) => { for (let k = 0; k < n; k++){ const a = k/n*Math.PI*2 + hh(sd, k0 + k, 1)*.4, f = .9 + .2*hh(sd, k0 + k, 2); s.push(ell(cx + Math.cos(a)*rx*f, cy + Math.sin(a)*ry*f, 0, .08 + .06*hh(sd, k0 + k, 3), .07 + .05*hh(sd, k0 + k, 4), h*(.5 + .7*hh(sd, k0 + k, 5)), Array.isArray(m) ? m[k % m.length] : m, {noLine: k % 2 > 0})); } return s; };
+  Object.assign(MODELS, {
+    /* ------------------------------------------------------------------ mills and lifts */
+    // a horse gin: a pony walking its ring at the end of the sweep, the great crown wheel on its post, the drive shaft run
+    // low across the ground to the barn's wall, the ring trodden to bare earth ragged at its edges
+    ox_horsegin: (v, sd) => { const s = [], c = 1.5;
+      for (let k = 0; k < 22; k++){ const a = k/22*Math.PI*2, r = 1.12 + .1*hh(sd, k, 1); s.push(ell(c + Math.cos(a)*r, c + Math.sin(a)*r, 0, .22, .2, .4 + .3*hh(sd, k, 2), k % 3 ? 'ox_mud' : 'earth', {noLine: true, noShadow: true})); }
+      s.push(cyl(c, c, .12, 0, 22, 'oak'), cyl(c, c, .16, 0, 2, 'rstone'), cyl(c, c, .42, 18, 19.6, 'wood'), cone(c, c, .14, .02, 22, 25, 'shingle'));
+      for (let k = 0; k < 12; k++){ const a = k/12*Math.PI*2; s.push(box(c + Math.cos(a)*.38 - .03, c + Math.sin(a)*.38 - .03, 19.6, c + Math.cos(a)*.38 + .03, c + Math.sin(a)*.38 + .03, 20.8, 'oak', {noLine: true})); }
+      s.push(rod([c, c, 16], [2.75, c, 12], 1.1, 'oak'), rod([c, c, 2.4], [c, .02, 2.4], 1, 'oak'), box(c - .08, .02, 0, c + .08, .2, 3.6, 'rstone'));
+      horse(s, 2.75, c + .1, -Math.PI/2, v & 1 ? 'bay' : 'chestnut', .9); s.push(rod([2.75, c, 12], [2.75, c - .1, 11], .4, 'leather', {noLine: true}));
+      return {w: 3, h: 3, solids: s}; },
+    // a noria: a tall wheel of timber turned by the stream, clay pots lashed round its rim lifting the water into a launder at
+    // its top, the stream in its ragged bed below
+    ox_waterlift: (v, sd) => { const s = [];
+      s.push(box(.1, .6, 0, 1.9, 1.4, 1, 'water', {noLine: true, noShadow: true})); lumpRing(s, 1, 1, .95, .5, 16, 2.4, ['rstone', 'rstone2', 'turf'], sd, 0);
+      wheelYZ(s, 1, 1, 16, 15, 'wood', 8, false, .1);
+      for (let k = 0; k < 12; k++){ const a = k/12*Math.PI*2, y = 1 + Math.cos(a)*15/K, z = 16 + Math.sin(a)*15; s.push(cyl(1.14, y, .05, z - 1.4, z + 1.4, 'clay', {noLine: true})); }
+      for (const x of [.62, 1.38]) s.push(rod([x, .45, 0], [x, 1, 17], 1, 'oak'), rod([x, 1.55, 0], [x, 1, 17], 1, 'oak'));
+      s.push(box(1.18, .3, 27, 1.9, .5, 29, 'wood'), box(1.2, .32, 28, 1.88, .48, 28.8, 'water', {noLine: true}), rod([1.85, .4, 0], [1.85, .4, 27], .8, 'wood'));
+      return {w: 2, h: 2, solids: s}; },
+    /* ------------------------------------------------------------------ kilns */
+    // a corn-drying kiln: a round bowl of rough stone open at its top, the grain spread on a cloth over the bars, the stone
+    // flue run out to the stoke hole glowing at its end
+    ox_dryingkiln: (v, sd) => { const s = []; for (let k = 0; k < 14; k++){ const a = k/14*Math.PI*2, x = .55 + Math.cos(a)*.38, y = .5 + Math.sin(a)*.36; s.push(box(x - .1, y - .1, 0, x + .1, y + .1, 9 + 3*hh(sd, k, 1), ST[k % 3])); }
+      s.push(cyl(.55, .5, .32, 7, 8, 'wood', {noLine: true}), ell(.55, .5, 8, .28, .26, 1.6, 'ox_flax', {noLine: true}));
+      rag(s, .9, .35, 1.75, .65, 0, 5, 41 + v, null, .8); s.push(box(1.62, .4, 0, 1.78, .6, 3.6, 'soot', {noLine: true}), sph(1.72, .5, 1.6, 1, 'fire', {glow: true, noLine: true, noShadow: true}));
+      s.push(rod([1.82, .85, 0], [1.9, .9, 4], 1.6, 'bark', {noLine: true}), rod([1.8, .1, 0], [1.95, .2, 2], 1.4, 'bark', {noLine: true}));
+      return {w: 2, h: 1, solids: s}; },
+    // a tar kiln: a mound of turf over the stacked pine, its spout running tar into a barrel, more barrels and a stack of
+    // billets beside, the turf ragged where it meets the ground
+    ox_tarkiln: (v, sd) => { const s = []; heap(s, 1, .95, .8, .76, 14, 'turf', 61 + v, 9); s.push(cone(1, .95, .4, .1, 10, 19, 'turf'), cyl(1, .95, .08, 18, 19.6, 'char', {noLine: true}));
+      s.push(rod([1, 1.6, 3], [1, 1.86, 2], .7, 'iron'), box(.98, 1.82, 0, 1.02, 1.86, 2, 'ox_tar', {noLine: true}), cyl(1, 1.86, .12, 0, 1.4, 'ox_tar', {noLine: true}));
+      for (const [x, y] of [[1.55, 1.8], [1.75, 1.6]]) s.push(cyl(x, y, .13, 0, 7, 'oak'), cyl(x, y, .135, 1.2, 1.8, 'iron', {noLine: true}), cyl(x, y, .12, 6.6, 7, 'ox_tar', {noLine: true}));
+      for (let z = 0; z < 3; z++) for (let k = 0; k < 3 - z; k++) s.push(rod([.05, .15 + k*.16 + z*.08, 1.6 + z*2.8], [.55, .15 + k*.16 + z*.08, 1.6 + z*2.8], 1.5, 'bark'));
+      return {w: 2, h: 2, solids: s, chim: [[1, .95, 20, 1]]}; },
+    // a potash works: barrels of wood ash set on a rack over a trough to leach, the lye boiled down in an iron pot over a
+    // fire, the spent ash heaped ragged
+    ox_potashpit: (v, sd) => { const s = []; s.push(box(.1, .2, 6, .95, .8, 7, 'wood')); for (const [x, y] of [[.1, .2], [.95, .2], [.1, .8], [.95, .8]]) s.push(box(x - .03, y - .03, 0, x + .03, y + .03, 7, 'wood'));
+      for (const x of [.3, .75]) s.push(cyl(x, .5, .16, 7, 15, 'oak'), cyl(x, .5, .17, 8, 8.6, 'iron', {noLine: true}), cyl(x, .5, .15, 14.6, 15, 'ash', {noLine: true}));
+      s.push(box(.12, .35, 0, .92, .65, 2.4, 'wood', {cut: [box(.16, .4, 1, .88, .6, 4, 'wood')]}), box(.16, .4, 0, .88, .6, 1.8, 'ox_tanliquor', {noLine: true}));
+      for (const a of [0, 2.1, 4.2]) s.push(rod([1.35 + Math.cos(a)*.18, .5 + Math.sin(a)*.18, 0], [1.35, .5, 13], .4, 'wood', {noLine: true}));
+      s.push(cyl(1.35, .5, .13, 4, 8, 'iron'), cyl(1.35, .5, .11, 7.6, 8, 'ox_tanliquor', {noLine: true}), rod([1.35, .5, 13], [1.35, .5, 8], .2, 'iron', {noLine: true}), cone(1.35, .5, .12, .02, 0, 3, 'fire', {glow: true, noLine: true, noShadow: true}));
+      heap(s, 1.75, .5, .2, .38, 5, 'ash', 71 + v, 5);
+      return {w: 2, h: 1, solids: s}; },
+    // a charcoal burner's hut: a cone of poles laid over with turf, ragged where it meets the ground, its door hung with
+    // sacking; a sack of charcoal and the long rake by it
+    ox_charhut: (v, sd) => { const s = [], c = 1; s.push(cone(c, c, .72, .04, 0, 30, 'turf'), cone(c, c, .05, .02, 30, 34, 'wood'));
+      for (let k = 0; k < 5; k++){ const a = k/5*Math.PI*2 + .3; s.push(rod([c + Math.cos(a)*.6, c + Math.sin(a)*.6, 6], [c + Math.cos(a)*.08, c + Math.sin(a)*.08, 33], .5, 'wood', {noLine: true})); }
+      lumpRing(s, c, c, .72, .72, 14, 3.4, ['turf', 'grass'], sd, 0);
+      s.push(box(c - .16, 1.6, 0, c + .16, 1.7, 13, 'burlap'), box(c - .2, 1.62, 13, c + .2, 1.72, 14.4, 'wood'));
+      s.push(ell(1.75, 1.6, 3, .12, .1, 3.6, 'sackcloth'), sph(1.75, 1.6, 7, .8, 'char', {noLine: true}), rod([.2, 1.9, 0], [.35, 1.2, 22], .4, 'wood'), rod([.26, 1.93, .4], [.12, 1.86, .4], 1, 'iron', {noLine: true}));
+      return {w: 2, h: 2, solids: s}; },
+    // an oast: a round brick kiln with its tall cone roof and white cowl, its stowage barn of weatherboard alongside, the
+    // stoke hole glowing at the kiln's foot
+    ox_oasthouse: (v) => { const s = [], kx = .62, ky = .62;
+      s.push(cyl(kx, ky, .52, 0, 26, 'brick'), cyl(kx, ky, .55, 26, 27.4, 'brick'), cone(kx, ky, .55, .1, 27.4, 56, v & 1 ? 'browntile' : 'tile'));
+      s.push(box(kx - .1, ky - .1, 55, kx + .1, ky + .12, 63, 'pale'), gable(kx - .12, ky - .12, kx + .12, ky + .14, 62, 66, 'x', 'pale'), obox([kx, ky + .2, 62], [0, 1, 0], [0, 0, 1], [1, 0, 0], .1*K, 2, .2, 'pale', {noLine: true}));
+      s.push(box(kx - .12, ky + .5, 0, kx + .12, ky + .54, 4, 'soot', {noLine: true}), sph(kx, ky + .52, 1.6, 1, 'fire', {glow: true, noLine: true, noShadow: true}));
+      s.push(box(.55, 1.05, 0, 1.95, 1.95, 22, 'wood'), gable(.5, 1.0, 2.0, 2.0, 22, 33, 'x', v & 1 ? 'browntile' : 'tile'), box(1.1, 1.945, 0, 1.4, 1.955, 14, 'oak'), box(1.5, 1.945, 15, 1.75, 1.955, 19, 'soot', {noLine: true}));
+      for (let k = 0; k < 6; k++) s.push(box(.54, 1.04, 2 + k*3.4, 1.96, 1.96, 2.3 + k*3.4, 'oak', {noLine: true}));
+      return {w: 2, h: 2, solids: s, chim: [[kx, ky + .2, 63, 1]]}; },
+    // a clay pit: a hole dug in the field, its rim of thrown-up earth ragged, the wet clay and a puddle at its bottom, a plank
+    // down into it, a barrow of clay and a spade
+    ox_claypit: (v, sd) => { const s = [], c = 1; s.push(ell(c, c, 0, .62, .55, .6, 'ox_mud', {noLine: true, noShadow: true}), ell(c - .1, c + .05, .2, .3, .22, .5, 'dwater', {noLine: true, noShadow: true}), ell(c + .25, c - .15, .3, .2, .16, .8, 'clay', {noLine: true}));
+      lumpRing(s, c, c, .7, .64, 18, 4, ['earth', 'clay', 'ox_mud', 'turf'], sd, 0);
+      s.push(obox([c + .45, c + .4, 2], [.7, .7, 0], [-.7, .7, 0], [0, 0, 1], .4*K, .07*K, .4, 'wood'));
+      s.push(box(1.5, 1.6, 3, 1.9, 1.85, 4, 'wood'), box(1.5, 1.6, 4, 1.9, 1.63, 6.4, 'wood'), box(1.5, 1.82, 4, 1.9, 1.85, 6.4, 'wood'), ell(1.7, 1.72, 6, .17, .1, 2, 'clay', {noLine: true}));
+      wheelYZ(s, 1.42, 1.72, 3, 3, 'iron', 4, false, .03); s.push(rod([.25, 1.7, 0], [.3, 1.62, 12], .35, 'wood'), obox([.25, 1.72, 1.4], [1, 0, 0], [0, 0, 1], [0, 1, 0], .06*K, 1.6, .3, 'iron'));
+      return {w: 2, h: 2, solids: s}; },
+    /* ------------------------------------------------------------------ the wash places */
+    // a lavoir: a long stone basin fed by a spout, a pent roof of tiles over it on posts, the kneeling boards sloped at its
+    // edge, wet washing on the coping, a paddle and a basket
+    ox_lavoir: (v, sd) => { const s = []; s.push(box(.25, .5, 0, 2.75, 1.4, 4, 'stone', {cut: [box(.35, .6, 1, 2.65, 1.3, 8, 'stone')]}), box(.35, .6, 0, 2.65, 1.3, 3.2, 'water', {noLine: true, noShadow: true}));
+      for (const x of [.12, 1.5, 2.88]) s.push(box(x - .05, .15, 0, x + .05, .25, 28, 'oak'), box(x - .05, 1.65, 0, x + .05, 1.75, 20, 'oak')); s.push(pent(.0, .1, 3, 1.82, 30, 20, 'y', v & 1 ? 'slate' : 'tile'));
+      for (let k = 0; k < 4; k++) s.push(obox([.55 + k*.62, 1.55, 3], [1, 0, 0], [0, .6, .8], [0, -.8, .6], .24*K, 2.8, .35, 'wood'));
+      s.push(box(.08, .85, 0, .25, 1.05, 10, 'stone'), rod([.2, .95, 8], [.36, .95, 7.6], .5, 'bronze'), box(.34, .93, 4, .38, .97, 7.6, 'water', {noLine: true, noShadow: true}));
+      for (let k = 0; k < 5; k++) s.push(ell(.6 + k*.45, 1.36, 4.4, .1, .06, .9, k % 2 ? 'cream' : 'blue', {noLine: true}));
+      s.push(cone(2.85, 1.85, .1, .13, 0, 4, 'osier'), ell(2.85, 1.85, 4, .11, .11, 1.3, 'cream', {noLine: true}), obox([1.6, 1.38, 5], [1, 0, 0], [0, 0, 1], [0, 1, 0], .2*K, 1.2, .3, 'wood'));
+      return {w: 3, h: 2, solids: s}; },
+    // a battling stone at the water's edge: a broad flat stone, wet linen on it and the wooden beetle that beats it, a basket,
+    // the bank trodden ragged round it
+    ox_beetlestone: (v, sd) => { const s = []; lumpRing(s, .5, .5, .38, .34, 9, 1.4, ['ox_mud', 'turf', 'rstone2'], sd, 0);
+      s.push(ell(.5, .5, 0, .32, .24, 4, ST[v % 3]), box(.32, .38, 3.6, .66, .6, 4.4, 'cream', {noLine: true}), rod([.62, .7, 4.4], [.82, .82, 4.6], .5, 'oak', {noLine: true}), obox([.56, .66, 4.4], [.8, .6, 0], [-.6, .8, 0], [0, 0, 1], .1*K, .05*K, .7, 'oak'));
+      s.push(cone(.2, .82, .08, .1, 0, 3.4, 'osier'), ell(.2, .82, 3.4, .09, .09, 1, 'blue', {noLine: true}));
+      return {w: 1, h: 1, solids: s}; },
+    // a horse pond: a cobbled ramp leading down into still water, the bank of stones and mud ragged round it, a post with an
+    // iron ring and a bucket
+    ox_horsewash: (v, sd) => { const s = [], c = 1; s.push(ell(c, .8, 0, .78, .62, .7, 'dwater', {noLine: true, noShadow: true}), ell(c, .78, .2, .58, .44, .6, 'water', {noLine: true, noShadow: true}));
+      lumpRing(s, c, .8, .82, .66, 20, 2.4, ['rstone', 'ox_mud', 'turf', 'rstone2'], sd, 0);
+      for (let k = 0; k < 6; k++) s.push(box(.7, 1.3 + k*.11, 0, 1.3, 1.41 + k*.11, .6 + k*.25, k % 2 ? 'rstone' : 'stone', {noLine: k > 0}));
+      s.push(box(1.62, 1.55, 0, 1.72, 1.65, 11, 'oak'), cyl(1.6, 1.6, .04, 8, 8.6, 'iron', {cut: [cyl(1.6, 1.6, .025, 7, 10, 'iron')]}), cyl(1.82, 1.82, .09, 0, 4, 'oak'));
+      return {w: 2, h: 2, solids: s}; },
+    // a holy well: a little gabled stone house over the spring, steps down to the water, a cross on its gable, cups on a chain;
+    // the thorn tree beside it tied with rags
+    ox_holywell: (v, sd) => { const s = []; s.push(box(.2, .3, 0, 1.1, 1.3, 2, 'stone'), box(.3, .3, 2, .4, 1.1, 16, ST[v % 3]), box(.9, .3, 2, 1.0, 1.1, 16, ST[(v + 1) % 3]), box(.3, .3, 2, 1.0, .4, 16, ST[v % 3]));
+      s.push(gable(.24, .24, 1.06, 1.2, 16, 25, 'y', v & 1 ? 'slate' : 'stone'), box(.63, 1.18, 23, .67, 1.22, 29, 'stone'), box(.58, 1.18, 26, .72, 1.22, 27.4, 'stone'));
+      s.push(box(.4, .4, 0, .9, 1.0, 1.2, 'dwater', {noLine: true, noShadow: true}), box(.45, 1.1, 0, .85, 1.3, 1.2, 'stone'), rod([.88, .9, 10], [.9, .9, 7], .2, 'iron', {noLine: true}), cyl(.9, .9, .03, 6, 7, 'tx_copper' in MAT ? 'tx_copper' : 'bronze', {noLine: true}));
+      s.push(rod([1.55, .7, 0], [1.6, .6, 18], 1.2, 'bark'), rod([1.6, .6, 14], [1.35, .5, 24], .8, 'bark'), rod([1.6, .6, 16], [1.85, .7, 26], .8, 'bark'));
+      for (let k = 0; k < 6; k++) s.push(ell(1.6 + (hh(sd, k, 1) - .5)*.5, .6 + (hh(sd, k, 2) - .5)*.4, 22 + 6*hh(sd, k, 3), .16, .14, 3, 'hedge', {noLine: k > 0}));
+      const RC = ['red', 'blue', 'cream', 'green', 'ochre']; for (let k = 0; k < 8; k++){ const x = 1.38 + .45*hh(sd, k, 4), y = .45 + .35*hh(sd, k, 5), z = 17 + 6*hh(sd, k, 6); s.push(box(x - .015, y - .01, z - 3, x + .015, y + .01, z, RC[k % 5], {noLine: true})); }
+      return {w: 2, h: 2, solids: s}; },
+    // flax retting: a pond with ragged earth banks, bundles of flax sunk under it weighed down with stones, more stood on the
+    // bank to dry
+    ox_flaxretting: (v, sd) => { const s = [], c = 1; s.push(ell(c, .85, 0, .72, .55, .7, 'ox_tanliquor', {noLine: true, noShadow: true}));
+      lumpRing(s, c, .85, .78, .6, 18, 2.6, ['earth', 'turf', 'ox_mud'], sd, 0);
+      for (let k = 0; k < 4; k++){ const x = .55 + k*.3; s.push(rod([x, .6, .7], [x, 1.1, .7], 1.3, 'ox_flax', {noLine: true}), ell(x, .8 + (k % 2)*.12, 1.6, .07, .06, 1.2, ST[k % 3])); }
+      for (let k = 0; k < 4; k++){ const x = .3 + k*.42, y = 1.72; s.push(cone(x, y, .09, .02, 0, 11, 'ox_flax'), cyl(x, y, .05, 6, 7, 'rope', {noLine: true})); }
+      return {w: 2, h: 2, solids: s}; },
+    // a withy soaking trough: a long timber trough of water with bundles of willow rods soaking in it, a basket half made on its
+    // board, a bundle leant on the end
+    ox_withysoak: (v, sd) => { const s = []; s.push(box(.1, .3, 0, 1.5, .7, 5, 'oak', {cut: [box(.16, .36, 1, 1.44, .64, 7, 'oak')]}), box(.16, .36, 0, 1.44, .64, 4.2, 'water', {noLine: true, noShadow: true}));
+      for (let k = 0; k < 5; k++) s.push(rod([.05, .4 + k*.05, 4.4 + (k % 2)*.6], [1.55, .42 + k*.05, 4 + (k % 2)*.4], .55, 'osier', {noLine: k > 0}));
+      s.push(box(1.6, .3, 0, 1.95, .7, 4, 'wood'), cone(1.78, .5, .08, .14, 4, 9, 'osier', {cut: [cone(1.78, .5, .06, .12, 5, 10, 'osier')]}));
+      for (let k = 0; k < 8; k++){ const a = k/8*Math.PI*2; s.push(rod([1.78 + Math.cos(a)*.13, .5 + Math.sin(a)*.13, 9], [1.78 + Math.cos(a)*.16, .5 + Math.sin(a)*.16, 14], .2, 'osier', {noLine: true})); }
+      for (let k = 0; k < 6; k++) s.push(rod([.06 + k*.025, .85, 0], [.12 + k*.02, .9, 15], .4, 'osier', {noLine: true}));
+      return {w: 2, h: 1, solids: s}; },
+    /* ------------------------------------------------------------------ the waystations and the roads */
+    // a drovers' shelter: three walls of rough stone, open to the road, their ends worn ragged, a slate pent roof, a hearth
+    // glowing at the back, fodder and a trough outside
+    ox_drovershelter: (v, sd) => { const s = []; rag(s, .1, .1, 1.9, .3, 0, 22, 81 + v, null, .92); rag(s, .1, .3, .3, 1.5, 0, 20, 83 + v, null, .75); rag(s, 1.7, .3, 1.9, 1.5, 0, 20, 85 + v, null, .75);
+      s.push(pent(.02, .02, 1.98, 1.55, 26, 19, 'y', v & 1 ? 'slate' : 'turf'));
+      s.push(box(.75, .3, 0, 1.25, .55, 3, 'rstone'), ell(1, .45, 3, .16, .08, 1, 'ember', {noLine: true, noShadow: true}), sph(1, .45, 4.2, 1, 'fire', {glow: true, noLine: true, noShadow: true}));
+      s.push(ell(.5, .7, 2, .16, .14, 2.4, 'hay', {noLine: true}), box(1.3, 1.65, 0, 1.9, 1.9, 4, 'stone', {cut: [box(1.36, 1.7, 1, 1.84, 1.85, 6, 'stone')]}), box(1.36, 1.7, 0, 1.84, 1.85, 3.4, 'water', {noLine: true, noShadow: true}));
+      s.push(rod([1.55, .32, 15], [1.55, .38, 13], .2, 'iron', {noLine: true}), cyl(1.55, .4, .04, 10.4, 13, 'lampglass', {glow: true}));
+      return {w: 2, h: 2, solids: s}; },
+    // a post house's relay rail: a hitching rail on three posts, two fresh horses tied at it, a saddle over the rail and a
+    // trough at its end
+    ox_relayrail: (v) => { const s = []; for (const x of [.12, 1.5, 2.6]) s.push(box(x - .04, .08, 0, x + .04, .16, 14, 'oak')); s.push(rod([.08, .12, 13], [2.64, .12, 13], .6, 'oak'));
+      horse(s, .75, .55, Math.PI/2*3 + Math.PI, v & 1 ? 'bay' : 'chestnut', .9); horse(s, 2.05, .55, Math.PI/2*3 + Math.PI, v & 2 ? 'dapple' : 'black', .9);
+      s.push(rod([.75, .3, 19], [.75, .12, 13], .2, 'leather', {noLine: true}), rod([2.05, .3, 19], [2.05, .12, 13], .2, 'leather', {noLine: true}));
+      s.push(ell(1.3, .12, 13.6, .12, .08, 2, 'leather'), box(2.75, .2, 0, 2.95, .9, 5, 'wood', {cut: [box(2.79, .25, 1, 2.91, .85, 7, 'wood')]}), box(2.79, .25, 0, 2.91, .85, 4, 'water', {noLine: true, noShadow: true}));
+      return {w: 3, h: 1, solids: s}; },
+    // a pedlar's bivouac: a lean-to of poles and a tarred sheet, a handcart with its pack roped on, a fire ring of stones with
+    // the kettle on its tripod
+    ox_pedlarcamp: (v, sd) => { const s = []; s.push(rod([.15, .2, 0], [.15, .2, 16], .6, 'wood'), rod([1.0, .2, 0], [1.0, .2, 16], .6, 'wood'), rod([.1, .2, 16], [1.05, .2, 16], .5, 'wood'), pent(.1, .15, 1.05, 1.1, 16.6, 1, 'y', 'tarcloth'));
+      s.push(ell(.55, .55, 1, .26, .2, 1.6, 'sackcloth', {noLine: true}));
+      wheelYZ(s, 1.28, .45, 4, 4, 'wood', 6, false, .04); wheelYZ(s, 1.82, .45, 4, 4, 'wood', 6, false, .04); s.push(box(1.3, .2, 4, 1.8, .7, 5, 'wood'), box(1.32, .22, 5, 1.78, .66, 11, 'canvas'), rod([1.3, .4, 10], [1.8, .4, 10], .3, 'rope', {noLine: true}), rod([1.55, .7, 4.6], [1.55, 1.0, 0], .5, 'wood'));
+      lumpRing(s, 1.05, 1.45, .26, .24, 9, 2.2, ['rstone', 'rstone2', 'rstone3'], sd, 0);
+      s.push(ell(1.05, 1.45, .4, .16, .14, .8, 'ember', {noLine: true, noShadow: true}), cone(1.05, 1.45, .1, .01, .8, 5, 'fire', {glow: true, noLine: true, noShadow: true}));
+      for (const a of [0, 2.1, 4.2]) s.push(rod([1.05 + Math.cos(a)*.24, 1.45 + Math.sin(a)*.24, 0], [1.05, 1.45, 13], .35, 'wood', {noLine: true}));
+      s.push(rod([1.05, 1.45, 13], [1.05, 1.45, 9.4], .15, 'iron', {noLine: true}), cyl(1.05, 1.45, .08, 6.4, 9.4, 'soot'));
+      return {w: 2, h: 2, solids: s}; },
+    // a beacon on the hill: a ragged platform of piled stone, four tall timber legs braced together, the iron fire basket on
+    // the top stacked with tar barrels and faggots ready to light, a ladder up one leg
+    ox_beacon: (v, sd) => { const s = [], c = 1; for (let k = 0; k < 16; k++){ const a = k/16*Math.PI*2, r = .72 + .1*hh(sd, k, 1); s.push(box(c + Math.cos(a)*r - .14, c + Math.sin(a)*r - .14, 0, c + Math.cos(a)*r + .14, c + Math.sin(a)*r + .14, 3 + 2.4*hh(sd, k, 2), ST[k % 3])); }
+      s.push(cyl(c, c, .66, 0, 3.6, 'turf', {noLine: true}));
+      for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) s.push(rod([c + dx*.5, c + dy*.5, 3.6], [c + dx*.14, c + dy*.14, 40], 1, 'oak'));
+      s.push(rod([c - .4, c - .4, 14], [c + .4, c - .4, 14], .5, 'oak', {noLine: true}), rod([c - .4, c + .4, 14], [c + .4, c + .4, 14], .5, 'oak', {noLine: true}), rod([c - .26, c - .26, 28], [c + .26, c + .26, 28], .5, 'oak', {noLine: true}));
+      s.push(cone(c, c, .14, .26, 40, 47, 'iron', {cut: [cone(c, c, .11, .23, 41, 49, 'iron')]}), cyl(c, c, .2, 41, 46, 'ox_tar'), cyl(c, c, .21, 43, 43.6, 'iron', {noLine: true}));
+      for (let k = 0; k < 6; k++){ const a = k/6*Math.PI*2; s.push(rod([c + Math.cos(a)*.16, c + Math.sin(a)*.16, 45], [c + Math.cos(a)*.28, c + Math.sin(a)*.28, 50], .5, 'bark', {noLine: true})); }
+      for (let k = 0; k < 10; k++) s.push(rod([c + .5 - k*.036, c + .55, 3.6 + k*3.6], [c + .62 - k*.036, c + .55, 3.6 + k*3.6], .3, 'wood', {noLine: true}));
+      heap(s, 1.7, .3, .22, .2, 4, 'bark', 91 + v, 5);
+      return {w: 2, h: 2, solids: s}; },
+    /* ------------------------------------------------------------------ the fields' edges */
+    // a field gate: two rough stone gateposts, a five-barred gate hung between them with its brace, stones tumbled at their feet
+    ox_fieldgate: (v, sd) => { const s = []; for (const x of [.14, 1.86]) s.push(box(x - .1, .38, 0, x + .1, .62, 16, ST[(v + (x > 1 ? 1 : 0)) % 3]), ell(x, .5, 16, .1, .12, 1.4, ST[(v + 2) % 3]));
+      s.push(box(.27, .47, 0, .33, .53, 15, 'oak'), box(1.67, .47, 0, 1.73, .53, 14, 'oak'));
+      for (let k = 0; k < 5; k++) s.push(box(.3, .48, 2.4 + k*2.6, 1.7, .52, 3.4 + k*2.6, 'newwood'));
+      s.push(rod([.32, .5, 3], [1.68, .5, 13], .45, 'newwood'), rod([.3, .5, 9], [.24, .5, 9], .3, 'iron', {noLine: true}), rod([.3, .5, 4], [.24, .5, 4], .3, 'iron', {noLine: true}));
+      lumpRing(s, .14, .5, .2, .2, 4, 1.6, ST, sd, 0); lumpRing(s, 1.86, .5, .2, .2, 4, 1.6, ST, sd, 10);
+      return {w: 2, h: 1, solids: s}; },
+    // a hedge being laid: the stems cut half through and bent over along the line, stakes driven between, hazel binders
+    // twisted along the top, fresh shoots at the stubs, the brash heaped ragged beside
+    ox_laidhedge: (v, sd) => { const s = []; for (let k = 0; k < 14; k++){ const x = .1 + k*.2; s.push(rod([x, .45, .6], [x + .5, .5, 9 + 2*hh(sd, k, 1)], .8, 'bark', {noLine: k % 2 > 0}), ell(x + .35, .48 + (hh(sd, k, 2) - .5)*.12, 7 + 3*hh(sd, k, 3), .14, .1, 2.6, 'hedge', {noLine: true})); }
+      for (let k = 0; k < 8; k++) s.push(rod([.2 + k*.36, .5, 0], [.2 + k*.36, .5, 13], .5, 'wood', {noLine: true}));
+      for (let k = 0; k < 12; k++){ const x = .15 + k*.24; s.push(rod([x, .46, 12.6], [x + .24, .54, 12.6 + (k % 2 ? -.6 : .6)], .35, 'osier', {noLine: true})); }
+      for (let k = 0; k < 6; k++) s.push(ell(.3 + .45*k + .1*hh(sd, k, 4), .85, 0, .16, .1, 2 + 2*hh(sd, k, 5), k % 2 ? 'hedge' : 'bark', {noLine: true}));
+      return {w: 3, h: 1, solids: s}; },
+    // a plank bridge over a field ditch: two planks and a hand rail across the ditch, its banks ragged turf and mud, water in
+    // its bottom
+    ox_ditchbridge: (v, sd) => { const s = []; s.push(box(.7, 0, 0, 1.3, 1, .5, 'dwater', {noLine: true, noShadow: true}));
+      for (const x of [.65, 1.35]){ for (let k = 0; k < 6; k++) s.push(ell(x + (x < 1 ? -.06 : .06)*hh(sd, k, 1), .08 + k*.17, .3, .1, .1, 1.2 + 1.2*hh(sd, k + (x > 1 ? 9 : 0), 2), k % 2 ? 'turf' : 'ox_mud', {noLine: true})); }
+      s.push(box(.3, .36, 2, 1.7, .48, 3, 'wood'), box(.3, .5, 2, 1.7, .62, 3, 'wood'));
+      for (const x of [.4, 1.6]) s.push(box(x - .03, .3, 0, x + .03, .36, 10, 'wood')); s.push(rod([.36, .33, 9.6], [1.64, .33, 9.6], .4, 'wood'));
+      return {w: 2, h: 1, solids: s}; },
+    // nettles and docks in a field's corner: clumps of narrow nettle spires, broad dock leaves and a few dock stems gone to seed
+    ox_nettlebed: (v, sd) => { const s = []; for (let k = 0; k < 12; k++){ const x = .15 + .7*hh(sd, k, 1), y = .15 + .7*hh(sd, k, 2); s.push(cone(x, y, .07, .01, 0, 5 + 4*hh(sd, k, 3), 'ox_nettle', {noLine: k > 0})); }
+      for (let k = 0; k < 4; k++){ const x = .2 + .6*hh(sd, k, 4), y = .2 + .6*hh(sd, k, 5); s.push(ell(x, y, 1, .14, .08, 1.2, 'leaf', {noLine: true}), rod([x, y, 1], [x + .02, y, 9 + 2*hh(sd, k, 6)], .3, 'russet', {noLine: true})); }
+      return {w: 1, h: 1, solids: s}; },
+    // a hazel coppice: three old stools cut low, a forest of straight poles grown up from each, leaves at their tops; cut poles
+    // bundled and leant on a tripod, a billhook in a stump
+    ox_coppice: (v, sd) => { const s = []; for (const [cx, cy, j] of [[.5, .5, 0], [1.4, .6, 1], [.9, 1.4, 2]]){ s.push(ell(cx, cy, 0, .2, .18, 2.4, 'bark'));
+        for (let k = 0; k < 7; k++){ const a = k/7*Math.PI*2 + j, r = .1, tx = cx + Math.cos(a)*(r + .1*hh(sd, j*9 + k, 1)), ty = cy + Math.sin(a)*(r + .1*hh(sd, j*9 + k, 2)); s.push(rod([cx + Math.cos(a)*r, cy + Math.sin(a)*r, 1.6], [tx, ty, 22 + 8*hh(sd, j*9 + k, 3)], .4, 'bark', {noLine: true})); }
+        for (let k = 0; k < 4; k++) s.push(ell(cx + (hh(sd, j*9 + k, 4) - .5)*.4, cy + (hh(sd, j*9 + k, 5) - .5)*.4, 24 + 6*hh(sd, j*9 + k, 6), .16, .14, 3.4, 'hedge', {noLine: k > 0})); }
+      for (let k = 0; k < 8; k++) s.push(rod([1.55 + k*.03, 1.3 + (k % 2)*.06, 0], [1.72, 1.5, 18], .4, 'wood', {noLine: true}));
+      s.push(cyl(1.75, 1.8, .1, 0, 3, 'bark'), rod([1.75, 1.8, 3], [1.82, 1.76, 6], .3, 'oak', {noLine: true}));
+      return {w: 2, h: 2, solids: s}; },
+    // molehills in the grass: ragged heaps of fresh earth thrown up across the field's edge, a molecatcher's trap stick
+    ox_molehills: (v, sd) => { const s = []; for (let k = 0; k < 6; k++){ const x = .15 + 1.7*hh(sd, k, 1), y = .15 + .7*hh(sd, k, 2); s.push(ell(x, y, 0, .1, .09, 1.6 + 1.4*hh(sd, k, 3), 'earth', {noLine: true}));
+        for (let j = 0; j < 3; j++) s.push(ell(x + (hh(sd, k*5 + j, 4) - .5)*.14, y + (hh(sd, k*5 + j, 5) - .5)*.12, 0, .05, .04, .8 + hh(sd, k*5 + j, 6), 'ox_mud', {noLine: true})); }
+      s.push(rod([1.2, .5, 0], [1.22, .52, 6], .25, 'wood', {noLine: true}), rod([1.22, .52, 6], [1.4, .5, 4], .15, 'osier', {noLine: true}));
+      return {w: 2, h: 1, solids: s}; },
+    // a warren: a long low pillow mound of turf thrown up for the rabbits, burrows in its sides, sand scraped out at their
+    // mouths, rabbits sat up on it
+    ox_rabbitwarren: (v, sd) => { const s = []; s.push(ell(1.5, 1, 0, 1.3, .62, 7, 'turf', {cut: [box(-1, -1, -40, 4, 3, 0, 'turf')]}));
+      for (let k = 0; k < 8; k++) s.push(ell(.3 + .34*k, .45 + (k % 2)*1.1, 0, .16, .12, 1.6 + 1.6*hh(sd, k, 1), 'turf', {noLine: true}));
+      for (let k = 0; k < 6; k++){ const x = .5 + .4*k, y = k % 2 ? 1.52 : .48; s.push(ell(x, y, 2.4, .06, .04, 1.4, 'soot', {noLine: true}), ell(x, y + (k % 2 ? .12 : -.12), 0, .1, .08, .7, 'tx_sand' in MAT ? 'tx_sand' : 'earth', {noLine: true})); }
+      for (const [x, y, z] of [[1.1, .9, 6.6], [2.0, 1.1, 6], [.6, 1.5, 0]]) s.push(ell(x, y, z + 1.6, .05, .04, 1.6, 'chestnut', {noLine: true}), sph(x, y + .03, z + 3.6, .8, 'chestnut', {noLine: true}), rod([x - .01, y + .03, z + 4], [x - .02, y + .04, z + 5.6], .2, 'chestnut', {noLine: true}));
+      return {w: 3, h: 2, solids: s}; },
+    // a field's resting place at harvest: a stump with bread and cheese on a cloth, the stone jar, two scythes stood by and a
+    // straw hat on the stump
+    ox_reapersrest: (v, sd) => { const s = []; s.push(cyl(.4, .45, .14, 0, 5, 'bark'), cyl(.4, .45, .13, 5, 5.3, 'newwood', {noLine: true}), box(.24, .62, 0, .68, .9, .4, 'cream', {noLine: true}));
+      s.push(ell(.36, .74, .4, .08, .05, 1, 'bread', {noLine: true}), box(.5, .7, .4, .6, .8, 1.4, 'tx_cheese' in MAT ? 'tx_cheese' : 'cream', {noLine: true}), cyl(.7, .4, .06, 0, 3.6, 'clay'), cyl(.7, .4, .03, 3.6, 4.4, 'clay', {noLine: true}));
+      s.push(cyl(.4, .45, .12, 5.3, 5.6, 'straw'), cyl(.4, .45, .06, 5.6, 7, 'straw', {noLine: true}));
+      for (const [x, y] of [[.82, .2], [.9, .32]]) s.push(rod([x, y, 0], [x - .04, y + .02, 24], .4, 'wood'), rod([x - .04, y + .02, 16], [x + .04, y + .02, 16], .25, 'wood', {noLine: true}), obox([x - .02, y + .2, 23], [0, .96, -.28], [1, 0, 0], [0, .28, .96], .2*K, .04*K, .2, 'steel', {noLine: true}));
+      return {w: 1, h: 1, solids: s}; },
+    // a cob wall: a stone plinth, the earth wall above it weathered uneven, a thatched coping,
+    // moss in its cracks
+    ox_cobwall: (v, sd) => { const s = []; rag(s, .05, .3, 2.95, .7, 0, 4, 101 + v, null, .9);
+      s.push(box(.1, .34, 4, 2.9, .66, 15, 'ox_cob'));
+      for (let k = 0; k < 9; k++) s.push(ell(.25 + k*.32, k % 2 ? .34 : .66, 6 + 6*hh(sd, k, 1), .14, .04, 1.6 + 1.4*hh(sd, k, 2), k % 3 ? 'ox_cob' : 'moss', {noLine: true}));
+      s.push(gable(.02, .24, 2.98, .76, 15, 20, 'x', 'thatch'));
+      for (let k = 0; k < 14; k++) s.push(box(.02 + k*.21, .22, 13.6 + hh(sd, k, 3)*.8, .24 + k*.21, .24, 15.6, 'thatch', {noLine: true}));
+      return {w: 3, h: 1, solids: s}; },
+    /* ------------------------------------------------------------------ the farms' beasts and their yards */
+    // a cattle byre: an open-fronted shed, its back wall of rubble stone, timber posts at its front, a pent roof, the manger
+    // along the back and two cows at it, straw on the floor
+    ox_cowbyre: (v, sd) => { const s = []; rag(s, .05, .05, 2.95, .25, 0, 22, 111 + v, null, .95); for (const x of [.1, 1.5, 2.9]) s.push(box(x - .05, 1.75, 0, x + .05, 1.85, 18, 'oak'));
+      rag(s, .05, .25, .2, 1.8, 0, 19, 113 + v, null, .9); rag(s, 2.8, .25, 2.95, 1.8, 0, 19, 115 + v, null, .9);
+      s.push(pent(-.04, .0, 3.04, 1.95, 25, 18, 'y', v & 1 ? 'thatch' : 'tile'), box(.25, .25, 0, 2.75, .5, 7, 'wood', {cut: [box(.3, .28, 4, 2.7, .47, 9, 'wood')]}), ell(1.5, .38, 6, 1.1, .08, 1.4, 'hay', {noLine: true}));
+      for (let k = 0; k < 6; k++) s.push(ell(.4 + k*.45, 1.2 + (k % 2)*.3, 0, .25, .2, .6, 'straw', {noLine: true}));
+      cow(s, .9, 1.05, -Math.PI/2, v & 2 ? 'ox_cowred' : 'ox_cow', 1, true); cow(s, 2.1, 1.1, -Math.PI/2, v & 2 ? 'ox_cow' : 'black', 1, true);
+      return {w: 3, h: 2, solids: s}; },
+    // milking in the yard: a cow tied to a post, the three-legged milking seat and the pail under her, churns on their stand,
+    // the yoke for carrying the pails
+    ox_milkingyard: (v, sd) => { const s = []; s.push(box(.08, .4, 0, .16, .48, 12, 'oak'), rod([.16, .44, 10], [.3, .5, 14], .2, 'rope', {noLine: true}));
+      cow(s, .75, .5, Math.PI, v & 1 ? 'ox_cowred' : 'ox_cow', .95, true);
+      s.push(cyl(.8, .86, .07, 3.2, 3.8, 'oak'), rod([.76, .84, 0], [.78, .85, 3.2], .3, 'oak', {noLine: true}), rod([.84, .84, 0], [.82, .85, 3.2], .3, 'oak', {noLine: true}), rod([.8, .9, 0], [.8, .88, 3.2], .3, 'oak', {noLine: true}));
+      s.push(cyl(.8, .66, .07, 0, 3.6, 'oak'), cyl(.8, .66, .06, 3.2, 3.5, 'pale', {noLine: true}));
+      s.push(box(1.4, .2, 3, 1.95, .8, 4, 'wood')); for (const [x, y] of [[1.42, .22], [1.93, .22], [1.42, .78], [1.93, .78]]) s.push(box(x - .02, y - .02, 0, x + .02, y + .02, 3, 'wood', {noLine: true}));
+      for (const [x, y] of [[1.55, .35], [1.8, .35], [1.67, .65]]) s.push(cyl(x, y, .1, 4, 10, 'steel'), cyl(x, y, .06, 10, 11.4, 'steel'), cyl(x, y, .07, 11.4, 12.2, 'steel', {noLine: true}));
+      s.push(obox([1.7, .9, 1], [1, 0, 0], [0, 1, 0], [0, 0, 1], .26*K, .03*K, .5, 'oak'));
+      return {w: 2, h: 1, solids: s}; },
+    // a bull pen: stout posts and three heavy rails, a gate of the same, the bull inside with the ring in his nose, a trough
+    ox_bullpen: (v, sd) => { const s = [], P2 = [[.1, .1], [1, .1], [1.9, .1], [1.9, 1], [1.9, 1.9], [1, 1.9], [.1, 1.9], [.1, 1]];
+      for (const [x, y] of P2) s.push(box(x - .05, y - .05, 0, x + .05, y + .05, 15, 'oak'));
+      for (let k = 0; k < 8; k++){ const [x0, y0] = P2[k], [x1, y1] = P2[(k + 1) % 8]; for (const z of [4, 8.6, 13]) s.push(rod([x0, y0, z], [x1, y1, z], .9, k === 4 ? 'newwood' : 'oak')); }
+      for (let k = 0; k < 10; k++) s.push(ell(.3 + .14*k, .4 + 1.2*hh(sd, k, 1), 0, .14, .1, .4, 'ox_mud', {noLine: true, noShadow: true}));
+      cow(s, 1.0, 1.05, .3, v & 1 ? 'black' : 'ox_cowred', 1.15, true); s.push(cyl(1.32, 1.15, .03, 9, 9.6, 'brass', {noLine: true}));
+      s.push(box(.25, 1.55, 0, .85, 1.78, 4, 'wood', {cut: [box(.3, 1.6, 1, .8, 1.73, 6, 'wood')]}), box(.3, 1.6, 0, .8, 1.73, 3.4, 'water', {noLine: true, noShadow: true}));
+      return {w: 2, h: 2, solids: s}; },
+    // a hen ark: an A-shaped coop on skids, one half boarded with its pop hole, the other slatted for the run, carrying
+    // handles at its ends, hens pecking round it
+    ox_poultryark: (v, sd) => { const s = []; s.push(rod([.1, .25, .6], [1.9, .25, .6], .8, 'wood'), rod([.1, .75, .6], [1.9, .75, .6], .8, 'wood'));
+      s.push(gable(.15, .2, .95, .8, 1, 13, 'x', v & 1 ? 'shingle' : 'newwood'), box(.5, .79, 1.2, .64, .8, 4, 'soot', {noLine: true}));
+      for (let k = 0; k < 8; k++){ const x = 1.0 + k*.11; s.push(rod([x, .22, 1], [x, .5, 13], .3, 'wood', {noLine: true}), rod([x, .78, 1], [x, .5, 13], .3, 'wood', {noLine: true})); }
+      s.push(rod([.95, .5, 13], [1.85, .5, 13], .5, 'wood'), rod([1.85, .22, 1], [1.85, .5, 13], .5, 'wood'), rod([1.85, .78, 1], [1.85, .5, 13], .5, 'wood'));
+      for (const x of [.05, 1.95]) s.push(rod([x, .3, 6], [x, .7, 6], .4, 'wood', {noLine: true}));
+      for (const [x, y, m] of [[1.3, .5, 'pale'], [1.6, .45, 'chestnut'], [.4, .92, 'chestnut']]) s.push(ell(x, y, 2.4, .07, .05, 1.8, m, {noLine: true}), sph(x + .07, y, 3.8, .8, m, {noLine: true}), rod([x - .02, y, 2.2], [x - .02, y, 0], .15, 'ochre', {noLine: true}));
+      return {w: 2, h: 1, solids: s}; },
+    // a field hay rack: a V of slatted sides on four legs filled with hay heaped ragged over its top, a trough under it and a
+    // ewe pulling at it
+    ox_fodderrack: (v, sd) => { const s = []; for (const x of [.15, 1.85]) s.push(rod([x, .2, 0], [x, .5, 4], .6, 'wood'), rod([x, .8, 0], [x, .5, 4], .6, 'wood'), rod([x, .5, 4], [x, .2, 13], .6, 'wood'), rod([x, .5, 4], [x, .8, 13], .6, 'wood'));
+      for (let k = 0; k < 11; k++){ const x = .2 + k*.16; s.push(rod([x, .5, 4], [x, .22, 13], .3, 'wood', {noLine: true}), rod([x, .5, 4], [x, .78, 13], .3, 'wood', {noLine: true})); }
+      s.push(rod([.12, .22, 13], [1.88, .22, 13], .5, 'wood'), rod([.12, .78, 13], [1.88, .78, 13], .5, 'wood'));
+      for (let k = 0; k < 7; k++) s.push(ell(.3 + k*.23, .5 + (hh(sd, k, 1) - .5)*.1, 11, .16, .2, 3 + 2*hh(sd, k, 2), v & 1 ? 'straw' : 'hay', {noLine: k > 0}));
+      s.push(box(.4, .38, 0, 1.6, .62, 2.2, 'wood', {cut: [box(.44, .42, 1, 1.56, .58, 4, 'wood')]}));
+      sheep(s, 1.0, .95, -Math.PI/2, false);
+      return {w: 2, h: 1, solids: s}; },
+    // shearing: a floor of boards under the shade, a ewe held for the shears, fleeces rolled and tied, the wool sack hung open
+    // on its frame for the fleeces, a hurdle pen with two more waiting
+    ox_shearingboard: (v, sd) => { const s = []; s.push(box(.1, .1, 0, 1.2, 1.2, 1, 'newwood')); sheep(s, .6, .65, .4, false);
+      for (let k = 0; k < 3; k++) s.push(ell(.3 + k*.25, .25, 2.2, .1, .08, 1.4, 'ox_wool', {noLine: true}));
+      s.push(rod([.25, .95, 1], [.4, .95, 1.2], .2, 'steel', {noLine: true}));
+      for (const [x, y] of [[1.4, .15], [1.9, .15], [1.65, .6]]) s.push(rod([x, y, 0], [1.65, .3, 26], .6, 'wood'));
+      s.push(cyl(1.65, .3, .16, 6, 22, 'burlap'), cyl(1.65, .3, .18, 21.4, 22.4, 'rope', {noLine: true}), ell(1.65, .3, 22, .14, .14, 1.6, 'ox_wool', {noLine: true}));
+      hurdle(s, 1.25, 1.1, 1.95, 1.1, 9); hurdle(s, 1.25, 1.9, 1.95, 1.9, 9); hurdle(s, 1.95, 1.1, 1.95, 1.9, 9);
+      sheep(s, 1.5, 1.45, 0, false); sheep(s, 1.62, 1.7, 3, true);
+      return {w: 2, h: 2, solids: s}; },
+    // weighing the wool: a tripod of poles with a steelyard hung from it, a wool sack on its hook, the weight on the beam,
+    // two more sacks sat by
+    ox_woolweigh: (v) => { const s = []; for (const a of [0, 2.1, 4.2]) s.push(rod([.5 + Math.cos(a)*.42, .5 + Math.sin(a)*.42, 0], [.5, .5, 32], .6, 'wood'));
+      s.push(rod([.5, .5, 32], [.5, .5, 28], .25, 'iron'), rod([.38, .5, 28], [.72, .5, 28.6], .5, 'iron'), sph(.68, .5, 26.4, 1, 'iron', {noLine: true}), rod([.42, .5, 28], [.42, .5, 25], .2, 'iron', {noLine: true}));
+      s.push(cyl(.42, .5, .14, 12, 25, 'burlap'), cyl(.42, .5, .15, 24, 25, 'rope', {noLine: true}));
+      s.push(ell(.2, .82, 3.6, .12, .12, 3.6, 'burlap'), ell(.8, .82, 3.2, .12, .11, 3.2, 'sackcloth'));
+      return {w: 1, h: 1, solids: s}; },
+    /* ------------------------------------------------------------------ the gardens */
+    // a herb spiral: a spiral of dry stone rising to its middle, each turn planted with its herbs, a little pool at its foot
+    ox_herbspiral: (v, sd) => { const s = [], c = 1; for (let k = 0; k < 30; k++){ const t = k/30, a = t*Math.PI*3.6, r = .78 - .6*t, x = c + Math.cos(a)*r, y = c + Math.sin(a)*r*.95, z = 1.4 + 11*t*(.9 + .2*hh(sd, k, 1));
+        s.push(box(x - .08, y - .08, 0, x + .08, y + .08, z, ST[k % 3])); if (k % 2) s.push(ell(x - Math.cos(a)*.1, y - Math.sin(a)*.1, z, .1, .09, 1.4 + hh(sd, k, 2), k % 6 === 1 ? 'flowers' : k % 3 ? 'leaf' : 'ox_nettle', {noLine: true})); }
+      s.push(ell(c, c, 12, .12, .12, 2, 'leaf', {noLine: true}), ell(1.62, 1.62, 0, .22, .18, .5, 'water', {noLine: true, noShadow: true})); lumpRing(s, 1.62, 1.62, .24, .2, 7, 1.2, ST, sd, 40);
+      return {w: 2, h: 2, solids: s}; },
+    // a fruit cage: a frame of posts with netting over the top and round the sides, currant and gooseberry bushes in it hung
+    // with fruit, a door at its front
+    ox_fruitcage: (v, sd) => { const s = []; for (const [x, y] of [[.1, .1], [1, .1], [1.9, .1], [.1, 1.9], [1, 1.9], [1.9, 1.9], [.1, 1], [1.9, 1]]) s.push(box(x - .03, y - .03, 0, x + .03, y + .03, 24, 'wood'));
+      for (let k = 0; k <= 8; k++){ const t = .1 + k*.225; s.push(rod([t, .1, 24], [t, 1.9, 24], .12, 'rope', {noLine: true}), rod([.1, t, 24], [1.9, t, 24], .12, 'rope', {noLine: true}));
+        for (const y of [.1, 1.9]) s.push(rod([t, y, 0], [t, y, 24], .1, 'rope', {noLine: true})); for (const x of [.1, 1.9]) s.push(rod([x, t, 0], [x, t, 24], .1, 'rope', {noLine: true})); }
+      for (let k = 0; k < 4; k++) s.push(rod([.1, .1 + k*.6, 24], [1.9, .1 + k*.6, 24], .3, 'wood', {noLine: true}));
+      for (const [x, y, m] of [[.5, .5, 'red'], [1.4, .5, 'crimson'], [.5, 1.4, 'black'], [1.4, 1.4, 'green']]){ s.push(ell(x, y, 5, .28, .26, 6, 'hedge'));
+        for (let k = 0; k < 6; k++) s.push(sph(x + (hh(sd, k, 1) - .5)*.4, y + (hh(sd, k, 2) - .5)*.4, 4 + 5*hh(sd, k, 3), .5, m, {noLine: true})); }
+      s.push(box(.75, 1.88, 0, 1.25, 1.92, 18, 'wood', {cut: [box(.8, 1.8, 2, 1.2, 2, 16, 'wood')]}));
+      return {w: 2, h: 2, solids: s}; },
+    // rhubarb under forcing jars: tall clay jars with their lids over the crowns, one lifted off to show the pink stalks, big
+    // leaves of the rest, straw muck heaped ragged round them
+    ox_rhubarbforcers: (v, sd) => { const s = []; for (let k = 0; k < 7; k++) s.push(ell(.15 + k*.28, .5 + (hh(sd, k, 1) - .5)*.3, 0, .2, .16, 1.2 + hh(sd, k, 2), k % 2 ? 'straw' : 'ox_mud', {noLine: true}));
+      for (const x of [.35, .95]) s.push(cyl(x, .5, .14, 0, 9, 'clay'), cyl(x, .5, .12, 9, 10, 'clay'), cyl(x, .5, .1, 10, 10.8, 'clay'), sph(x, .5, 11.4, .7, 'clay', {noLine: true}));
+      s.push(cyl(1.62, .72, .1, 0, 1.2, 'clay'), sph(1.62, .72, 1.6, .6, 'clay', {noLine: true}));
+      for (let k = 0; k < 5; k++){ const a = k/5*Math.PI*2; s.push(rod([1.45, .45, 0], [1.45 + Math.cos(a)*.1, .45 + Math.sin(a)*.1, 8], .5, 'ox_rhubarb', {noLine: true})); }
+      for (let k = 0; k < 4; k++){ const a = k/4*Math.PI*2 + .4; s.push(ell(1.45 + Math.cos(a)*.18, .45 + Math.sin(a)*.18, 8.4, .2, .16, 1.6, 'leaf', {noLine: true})); }
+      return {w: 2, h: 1, solids: s}; },
+    // compost bays: three bays of slatted boards, each heaped ragged with its year's muck (fresh green, brown, black), a fork
+    // stuck in, a barrow by
+    ox_compostbays: (v, sd) => { const s = [], M = ['hay', 'earth', 'ox_mud'];
+      for (const x of [.08, 1.0, 1.92, 2.84]) s.push(box(x - .03, .1, 0, x + .03, .9, 10, 'wood'));
+      for (let z = 0; z < 4; z++) s.push(box(.08, .1, z*2.6, 2.84, .16, z*2.6 + 2, 'wood', {noLine: true}));
+      for (let k = 0; k < 3; k++) heap(s, .55 + k*.92, .5, .4, .32, 9 - k*1.5, M[k], 121 + v + k, 6);
+      s.push(rod([1.5, .6, 4], [1.58, .7, 18], .3, 'wood', {noLine: true}));
+      return {w: 3, h: 1, solids: s}; },
+    // a bee bole wall: a stone garden wall with its row of niches, a straw skep in each on its slab, its top ragged where the
+    // coping stones are gone
+    ox_beebolewall: (v, sd) => { const s = []; s.push(box(.05, .2, 0, 2.95, .62, 6, ST[v % 3]));
+      for (let k = 0; k < 5; k++){ const x = .05 + k*.6; s.push(box(x, .2, 6, x + .16, .62, 14, ST[(v + k) % 3]), box(x + .16, .45, 6, x + .6, .62, 14, ST[(v + k + 1) % 3]), box(x + .14, .18, 6, x + .62, .32, 6.6, 'stone'));
+        if (k < 4 || x + .45 < 2.95){ const bx = x + .38; s.push(cone(bx, .34, .16, .03, 6.6, 12.6, 'straw'), cyl(bx, .34, .14, 8.4, 9, 'rope', {noLine: true}), box(bx - .03, .19, 6.6, bx + .03, .2, 7.6, 'soot', {noLine: true})); } }
+      s.push(box(2.9, .2, 6, 2.95, .62, 14, ST[v % 3]));
+      rag(s, .05, .2, 2.95, .62, 14, 20, 131 + v, null, .45);
+      return {w: 3, h: 1, solids: s}; },
+    // a pumpkin patch at the field's edge: the vines sprawled in ragged mats of leaf, pumpkins of every size among them, a
+    // basket of the picked
+    ox_pumpkinpatch: (v, sd) => { const s = []; for (let k = 0; k < 14; k++) s.push(ell(.2 + 1.6*hh(sd, k, 1), .2 + 1.6*hh(sd, k, 2), 0, .2 + .1*hh(sd, k, 3), .16 + .08*hh(sd, k, 4), 1.6 + 1.2*hh(sd, k, 5), 'leaf', {noLine: k > 0}));
+      for (let k = 0; k < 9; k++){ const r = .9 + 1.6*hh(sd, k, 6); s.push(ell(.25 + 1.5*hh(sd, k, 7), .25 + 1.5*hh(sd, k, 8), r*.8, r/K*1.15, r/K*1.1, r*.8, k % 4 ? 'pumpkin' : 'ochre')); }
+      s.push(cone(1.8, 1.8, .12, .15, 0, 4, 'osier'), sph(1.78, 1.8, 4.6, 1.2, 'pumpkin', {noLine: true}));
+      return {w: 2, h: 2, solids: s}; },
+    // hop pickers' bins: cloth troughs slung on crossed poles, heaped with green hops, cut bines laid across them, the bushel
+    // basket for measuring
+    ox_hopbins: (v, sd) => { const s = []; for (const x of [.15, .95, 1.05, 1.85]) s.push(rod([x, .25, 0], [x, .75, 9], .5, 'wood'), rod([x, .75, 0], [x, .25, 9], .5, 'wood'));
+      for (const [x0, x1] of [[.12, .98], [1.02, 1.88]]){ s.push(rod([x0, .3, 8], [x1, .3, 8], .4, 'wood'), rod([x0, .7, 8], [x1, .7, 8], .4, 'wood'), obox([(x0 + x1)/2, .5, 6], [1, 0, 0], [0, 1, 0], [0, 0, 1], (x1 - x0)/2*K, .2*K, 2, 'canvas'));
+        for (let k = 0; k < 5; k++) s.push(ell(x0 + .12 + k*.16, .5, 8.4, .1, .14, 1.8, 'ox_hop', {noLine: true})); }
+      for (let k = 0; k < 3; k++) s.push(rod([.2 + k*.5, .2, 10], [.9 + k*.5, .8, 10.4], .4, 'ox_vine', {noLine: true}));
+      s.push(cone(1.6, .9, .09, .11, 0, 4, 'osier'), ell(1.6, .9, 4, .1, .1, 1.2, 'ox_hop', {noLine: true}));
+      return {w: 2, h: 1, solids: s}; },
+    // a hop garden: rows of tall poles leant together in pairs, the bines climbed to their tops and hung with pale hops
+    ox_hopgarden: (v, sd) => { const s = []; for (let r = 0; r < 3; r++) for (let k = 0; k < 3; k++){ const x = .5 + k*1.0, y = .35 + r*.65, tz = 40 + 4*hh(sd, r*3 + k, 1);
+        for (const d of [-.15, .15]){ s.push(rod([x + d, y, 0], [x, y, tz], .5, 'wood', {noLine: true}));
+          for (let j = 0; j < 5; j++){ const t = (j + .5)/5; s.push(ell(x + d*(1 - t), y, tz*t, .07, .07, 3.2, j % 2 ? 'ox_vine' : 'ox_hop', {noLine: true})); } }
+        s.push(ell(x, y, tz - 1, .16, .12, 3, 'ox_vine', {noLine: true})); s.push(ell(x, y, 0, .2, .12, .7, 'earth', {noLine: true, noShadow: true})); }
+      return {w: 3, h: 2, solids: s}; },
+    // vine rows: gnarled vines trained along wires between stakes, leafy, hung with dark grapes, a basket of the picked at a
+    // row's end
+    ox_vineyardrows: (v, sd) => { const s = []; for (let r = 0; r < 3; r++){ const y = .35 + r*.65;
+        for (const x of [.1, 1.5, 2.9]) s.push(box(x - .025, y - .025, 0, x + .025, y + .025, 14, 'wood'));
+        for (const z of [7, 12]) s.push(rod([.1, y, z], [2.9, y, z], .12, 'iron', {noLine: true}));
+        for (let k = 0; k < 6; k++){ const x = .3 + k*.45; s.push(rod([x, y, 0], [x + .05*(hh(sd, r*9 + k, 1) - .5), y, 7], .7, 'bark'), rod([x, y, 7], [x + .2, y, 7.6], .5, 'bark', {noLine: true}), rod([x, y, 7], [x - .2, y, 7.4], .5, 'bark', {noLine: true}));
+          s.push(ell(x, y, 10, .24, .1, 3.4, 'ox_vine', {noLine: true})); for (let j = 0; j < 2; j++) s.push(ell(x - .1 + j*.2, y + .06, 7, .03, .03, 1.6, 'ox_grape', {noLine: true})); } }
+      s.push(cone(2.85, 1.85, .1, .13, 0, 4, 'osier'), ell(2.85, 1.85, 4.2, .11, .11, 1.4, 'ox_grape', {noLine: true}));
+      return {w: 3, h: 2, solids: s}; },
+    // a treading vat: a broad shallow tub of staves full of grapes to be trodden, its spout running into a tub below, baskets
+    // of grapes and the step up to it
+    ox_treadingvat: (v, sd) => { const s = []; s.push(cyl(.7, .5, .45, 0, 9, 'oak', {cut: [cyl(.7, .5, .4, 2, 14, 'oak')]}), cyl(.7, .5, .4, 0, 7.6, 'ox_grape', {noLine: true}));
+      for (const z of [1.4, 7.4]) s.push(cyl(.7, .5, .46, z, z + .6, 'iron', {noLine: true}));
+      for (let k = 0; k < 8; k++) s.push(sph(.5 + .4*hh(sd, k, 1), .3 + .4*hh(sd, k, 2), 8, .9, 'ox_grape', {noLine: true}));
+      s.push(rod([1.12, .5, 2], [1.3, .5, 1.6], .7, 'oak'), cyl(1.36, .5, .12, 0, 3, 'oak'), cyl(1.36, .5, .1, 2.6, 3, 'tx_liquor' in MAT ? 'tx_liquor' : 'dwater', {noLine: true}));
+      s.push(box(.3, .92, 0, .7, 1.0, 4, 'wood'));
+      for (const x of [1.6, 1.84]) s.push(cone(x, .78, .08, .1, 0, 4, 'osier'), ell(x, .78, 4, .09, .09, 1.2, 'ox_grape', {noLine: true}));
+      return {w: 2, h: 1, solids: s}; },
+    /* ------------------------------------------------------------------ the countries' own: the cold, the Reach, the shore */
+    // a snow fence: a slatted fence leaning a little off the wind, the drift piled ragged against its windward side, some
+    // slats near buried
+    ox_snowfence: (v, sd) => { const s = []; for (let k = 0; k < 22; k++){ const x = .08 + k*.13; s.push(box(x, .48, 0, x + .05, .52, 11 + 1.6*hh(sd, k, 1), 'wood', {noLine: k > 0})); }
+      for (const z of [3, 9]) s.push(rod([.05, .53, z], [2.95, .53, z], .4, 'wood'));
+      for (const x of [.1, 1.5, 2.9]) s.push(rod([x, .55, 0], [x, .52, 14], .6, 'wood'));
+      for (let k = 0; k < 10; k++) s.push(ell(.15 + k*.3, .35 - .05*hh(sd, k, 2), 0, .22, .22 + .08*hh(sd, k, 3), 4 + 6*hh(sd, k, 4), 'snow', {noLine: k > 0}));
+      for (let k = 0; k < 5; k++) s.push(ell(.3 + k*.6, .7, 0, .16, .12, 1.4 + 1.4*hh(sd, k, 5), 'snow', {noLine: true}));
+      return {w: 3, h: 1, solids: s}; },
+    // a sled dogs' picket line: a rope run between stakes, little boarded kennels along it, the dogs at their places, curled
+    // or stood, the snow trodden ragged round them
+    ox_doglines: (v, sd) => { const s = []; s.push(rod([.08, .35, 1], [2.92, .35, 1], .3, 'rope', {noLine: true})); for (const x of [.08, 1.5, 2.92]) s.push(cyl(x, .35, .03, 0, 4, 'wood'));
+      for (let k = 0; k < 3; k++){ const x = .4 + k*.95; s.push(box(x - .16, .55, 0, x + .16, .9, 5, 'newwood', {cut: [box(x - .07, .85, 0, x + .07, 1, 3.4, 'newwood')]}), gable(x - .2, .52, x + .2, .93, 5, 8, 'x', 'wood'), ell(x, .73, 8, .15, .18, 1.2, 'snow', {noLine: true})); }
+      const DG = ['pale', 'soot', 'chestnut', 'grey']; for (let k = 0; k < 5; k++){ const x = .25 + k*.6, y = .3, m = DG[(k + v) % 4];
+        if (k % 2){ s.push(ell(x, y, 1.6, .1, .08, 1.6, m)); s.push(sph(x + .08, y + .03, 2.6, .9, m, {noLine: true})); }
+        else { for (const dx of [-.06, .06]) for (const dy of [-.03, .03]) s.push(rod([x + dx, y + dy, 0], [x + dx, y + dy, 3], .3, m, {noLine: true}));
+          s.push(ell(x, y, 3.8, .1, .05, 1.4, m), sph(x + .12, y, 5.4, .9, m, {noLine: true}), rod([x - .1, y, 4], [x - .14, y, 6], .3, m, {noLine: true}), rod([x + .12, y, 6.2], [x + .12, y, 7.2], .2, m, {noLine: true})); } }
+      for (let k = 0; k < 9; k++) s.push(ell(.15 + k*.33, .1 + .8*hh(sd, k, 1), 0, .14, .1, .6 + .8*hh(sd, k, 2), 'snow', {noLine: true}));
+      return {w: 3, h: 1, solids: s}; },
+    // the Cinder Reach: a field wall of lava stones: round porous stones piled two and three high, never a straight top, a
+    // gap where some have rolled out
+    ox_lavastonewall: (v, sd) => { const s = []; for (let r = 0; r < 3; r++){ const n = 11 - r*2; for (let k = 0; k < n; k++){ const x = .15 + (k + r*.5)*.26 + .04*(hh(sd, r*20 + k, 1) - .5); if (r === 2 && hh(sd, k, 9) < .3) continue; if (x > 2.85) continue;
+          const rr = .13 + .04*hh(sd, r*20 + k, 2); s.push(ell(x, .5 + .06*(hh(sd, r*20 + k, 3) - .5), 2.6 + r*4.6, rr, rr*.9, 2.8 + .8*hh(sd, r*20 + k, 4), k % 2 ? 'basalt' : 'rbasalt')); } }
+      for (let k = 0; k < 3; k++) s.push(ell(1.2 + k*.3, .85, 1.6, .12, .1, 1.8, 'rbasalt', {noLine: true}));
+      return {w: 3, h: 1, solids: s}; },
+    // the Cinder Reach: an earth oven: a pit in a ragged ring of hot black stones, the embers glowing in it, a bundle wrapped in
+    // leaves set to bake, the earth to cover it heaped by, tongs
+    ox_earthoven: (v, sd) => { const s = []; s.push(ell(.5, .5, 0, .26, .22, .6, 'ember', {noLine: true, noShadow: true}), sph(.48, .52, .8, .8, 'fire', {glow: true, noLine: true, noShadow: true}));
+      lumpRing(s, .5, .5, .3, .27, 11, 2.2, ['basalt', 'rbasalt', 'slag'], sd, 0);
+      heap(s, .82, .82, .14, .12, 3, 'ash', 141 + v, 4); s.push(ell(.52, .46, 1.6, .1, .07, 1.2, 'leaf', {noLine: true}), rod([.15, .85, .4], [.4, .7, .6], .25, 'iron', {noLine: true}));
+      return {w: 1, h: 1, solids: s}; },
+    // the Cinder Reach: a sulphur vent: a ragged crust of yellow round a fuming crack, baskets of the scraped sulphur, the long
+    // scraper and a stone windbreak
+    ox_sulphurpit: (v, sd) => { const s = []; for (let k = 0; k < 12; k++){ const x = .25 + .9*hh(sd, k, 1), y = .2 + .6*hh(sd, k, 2); s.push(ell(x, y, 0, .1 + .06*hh(sd, k, 3), .08 + .05*hh(sd, k, 4), 1 + 1.8*hh(sd, k, 5), k % 3 ? 'ox_sulphur' : 'rbasalt', {noLine: k > 0})); }
+      s.push(ell(.7, .5, 0, .14, .05, .6, 'soot', {noLine: true, noShadow: true}), ell(.7, .5, 1, .08, .04, .8, 'ox_sulphur', {glow: true, noLine: true, noShadow: true}));
+      rag(s, 1.4, .1, 1.95, .3, 0, 8, 151 + v, ['basalt', 'rbasalt'][v % 2], .7);
+      for (const x of [1.5, 1.75]) s.push(cone(x, .7, .09, .11, 0, 4, 'osier'), ell(x, .7, 4, .1, .1, 1.2, 'ox_sulphur', {noLine: true}));
+      s.push(rod([1.3, .9, 0], [.9, .6, 6], .3, 'wood', {noLine: true}));
+      return {w: 2, h: 1, solids: s}; },
+    // the shore: seaweed drying: weed draped over a low dyke of stones and over a frame of poles, a creel of more
+    ox_seaweedrack: (v, sd) => { const s = []; rag(s, .05, .55, 1.95, .85, 0, 5, 161 + v, null, .6);
+      for (let k = 0; k < 8; k++) s.push(ell(.15 + k*.24, .7 + (hh(sd, k, 1) - .5)*.1, 4.6, .14, .16, 1.4 + hh(sd, k, 2), 'ox_weed', {noLine: true}));
+      for (const x of [.15, 1.85]) s.push(rod([x, .25, 0], [x, .25, 15], .5, 'wood')); s.push(rod([.1, .25, 14.6], [1.9, .25, 14.6], .5, 'wood'));
+      for (let k = 0; k < 7; k++) s.push(box(.25 + k*.22, .23, 8 + 2*hh(sd, k, 3), .4 + k*.22, .27, 14.6, 'ox_weed', {noLine: true}));
+      s.push(cone(1.0, .05 + .04, .06, .09, 0, 4.4, 'osier'), ell(1.0, .09, 4.4, .07, .06, 1, 'ox_weed', {noLine: true}));
+      return {w: 2, h: 1, solids: s}; },
+    // the shore: a kelp kiln: a long trench lined with stones, the kelp smouldering black in it with embers showing, the dried
+    // weed heaped ragged by, the long iron rake
+    ox_kelpkiln: (v, sd) => { const s = []; rag(s, .1, .25, 1.6, .38, 0, 4, 171 + v, null, .6); rag(s, .1, .62, 1.6, .75, 0, 4, 173 + v, null, .6);
+      s.push(box(.12, .38, 0, 1.58, .62, 1.4, 'char', {noLine: true}));
+      for (let k = 0; k < 7; k++) s.push(ell(.2 + k*.2, .5, 1.4, .09, .07, .8, k % 2 ? 'ember' : 'char', {noLine: true, noShadow: true}));
+      heap(s, 1.8, .5, .14, .3, 5, 'ox_weed', 181 + v, 5);
+      s.push(rod([.2, .9, 0], [1.3, .55, 3], .3, 'iron', {noLine: true}), rod([1.3, .48, 2.6], [1.3, .62, 2.6], .4, 'iron', {noLine: true}));
+      return {w: 2, h: 1, solids: s, chim: [[.8, .5, 3, 1]]}; },
+    /* ------------------------------------------------------------------ four more of the fields' edges and the yards */
+    // a stone stile in a field wall: the wall's two ragged ends, three through-stones jutting out as steps on each side, a
+    // worn path running up to it
+    ox_stile: (v, sd) => { const s = []; rag(s, .02, .38, .82, .62, 0, 13, 191 + v, null, .8); rag(s, 1.18, .38, 1.98, .62, 0, 13, 193 + v, null, .8);
+      s.push(box(.82, .4, 0, 1.18, .6, 3, ST[v % 3]));
+      for (let k = 0; k < 3; k++){ const x = .86 + k*.1, z = 3 + k*3; s.push(box(x - .04, .22, z - 1.2, x + .06, .78, z, ST[(v + k) % 3]), box(x + .06, .3, 0, x + .1, .7, z - 1.2, ST[(v + k + 1) % 3], {noLine: true})); }
+      s.push(box(.82, .36, 11, 1.18, .64, 12.4, ST[(v + 2) % 3]));
+      for (let k = 0; k < 6; k++) s.push(ell(1 + (hh(sd, k, 1) - .5)*.2, k < 3 ? .1 + k*.06 : .74 + (k - 3)*.08, 0, .12, .06, .3, 'earth', {noLine: true, noShadow: true}));
+      return {w: 2, h: 1, solids: s}; },
+    // a goose green: a little boarded goose house with its sloped lid, a shallow pan of water sunk in the grass, ragged mud
+    // round it, the geese about, one with its neck up
+    ox_goosegreen: (v, sd) => { const s = []; s.push(box(.15, .2, 0, .75, .7, 7, 'newwood', {cut: [box(.38, .69, 0, .52, .75, 4, 'newwood')]}), pent(.1, .15, .8, .75, 10, 7, 'y', v & 1 ? 'shingle' : 'thatch'));
+      s.push(ell(1.35, 1.25, 0, .4, .3, .5, 'water', {noLine: true, noShadow: true})); lumpRing(s, 1.35, 1.25, .44, .34, 12, 1, ['ox_mud', 'turf', 'grass'], sd, 0);
+      for (const [x, y, a, up] of [[1.0, .55, .3, 1], [1.3, .7, 2.4, 0], [.6, 1.2, 1.2, 0], [1.75, .75, 3.4, 1], [.9, 1.55, 5, 0]]){ const ca = Math.cos(a), sa = Math.sin(a);
+        s.push(rod([x, y, 0], [x, y, 2], .2, 'ochre', {noLine: true}), ell(x, y, 3.4, .08 + Math.abs(ca)*.04, .08 + Math.abs(sa)*.04, 1.8, 'pale'), ell(x - ca*.1, y - sa*.1, 3.6, .04, .04, 1.2, 'grey', {noLine: true}));
+        const hx = x + ca*.16, hy = y + sa*.16; s.push(rod([x + ca*.08, y + sa*.08, 4], [hx, hy, up ? 9 : 5], .5, 'pale', {noLine: true}), sph(hx, hy, up ? 9.4 : 5.4, .8, 'pale', {noLine: true}), rod([hx, hy, up ? 9.2 : 5.2], [hx + ca*.06, hy + sa*.06, up ? 9 : 5], .3, 'pumpkin', {noLine: true})); }
+      return {w: 2, h: 2, solids: s}; },
+    // winnowing: the threshed grain heaped on a sheet, a woven fan stood on its edge, the chaff blown ragged downwind, a sieve
+    // hung on a tripod of rakes, a sack filled
+    ox_winnowing: (v, sd) => { const s = []; s.push(box(.1, .2, 0, 1.1, .8, .2, 'canvas', {noLine: true, noShadow: true}), ell(.55, .5, .2, .26, .2, 2.4, 'ox_flax', {noLine: true}));
+      for (let k = 0; k < 9; k++) s.push(ell(1.2 + .7*hh(sd, k, 1), .2 + .6*hh(sd, k, 2), 0, .1 + .08*hh(sd, k, 3), .07 + .05*hh(sd, k, 4), .4 + .7*hh(sd, k, 5), 'hay', {noLine: true, noShadow: true}));
+      s.push(obox([.35, .78, 4.6], [1, 0, 0], [0, 0, 1], [0, 1, 0], .2*K, 4.4, .3, 'osier'), rod([.35, .78, 9], [.35, .78, 10.6], .3, 'osier', {noLine: true}));
+      for (const a of [0, 2.1, 4.2]) s.push(rod([1.45 + Math.cos(a)*.2, .5 + Math.sin(a)*.2, 0], [1.45, .5, 17], .3, 'wood', {noLine: true}));
+      s.push(rod([1.45, .5, 17], [1.45, .5, 13], .15, 'rope', {noLine: true}), cyl(1.45, .5, .14, 11.6, 13, 'osier', {cut: [cyl(1.45, .5, .12, 12.2, 14, 'osier')]}));
+      s.push(ell(.95, .86, 3, .1, .09, 3, 'burlap'), cyl(.95, .86, .05, 5.6, 6.4, 'rope', {noLine: true}));
+      return {w: 2, h: 1, solids: s}; },
+    // a potato clamp: a long ridge of earth over straw over the stored crop, its sides lumpy and ragged, straw tufts poking out
+    // as vents along the top, a spade stood in it and a basket of the opened end
+    ox_potatoclamp: (v, sd) => { const s = []; for (let k = 0; k < 12; k++){ const x = .25 + k*.22; s.push(ell(x, .5 + (hh(sd, k, 1) - .5)*.06, 0, .2, .3 + .04*hh(sd, k, 2), 5.6 + 1.6*hh(sd, k, 3), k % 3 ? 'earth' : 'ox_mud', {noLine: k > 0})); }
+      for (let k = 0; k < 4; k++) s.push(cone(.5 + k*.6, .5, .06, .02, 5, 9, 'straw', {noLine: true}));
+      s.push(ell(2.7, .5, 1, .16, .2, 2.4, 'straw', {noLine: true}));
+      for (let k = 0; k < 5; k++) s.push(sph(2.66 + (hh(sd, k, 4) - .5)*.2, .4 + .2*hh(sd, k, 5), 1.6, .7, 'tx_potato' in MAT ? 'tx_potato' : 'clay', {noLine: true}));
+      s.push(rod([1.6, .72, 5], [1.62, .78, 17], .3, 'wood', {noLine: true}), cone(2.85, .88, .08, .1, 0, 3.6, 'osier'), ell(2.85, .88, 3.6, .09, .09, 1, 'clay', {noLine: true}));
+      return {w: 3, h: 1, solids: s}; },
+  });
   // more below
 }

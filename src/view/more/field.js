@@ -709,4 +709,613 @@ export function fieldModels(MODELS, MAT, P){
     s.push(rod([.1, .8, .6], [.9, .6, .6], .5, 'wood'), rod([.6, .2, .6], [.92, .45, .6], .5, 'wood', NL), cone(.92, .45, .03, .005, .3, 1.2, 'iron', NL), ell(.7, .75, 1.6, .12, .1, 2, 'iron'));
     for (let k = 0; k < 3; k++) s.push(rod([.7, .75, 2.4], [.7 + Math.cos(k*2)*.2, .75 + Math.sin(k*2)*.12, 6], .25, 'wood', NL));
     return {w: 1, h: 1, solids: s}; };
+  fieldModels2(MODELS, MAT, P, {rock, log, slab, splinters, tuft, water, frond, NL, NLS});      // (the second wave, below)
+}
+
+/* ================================================================== the second wave (twice the art, 15 Dec: the open fields
+   short of a full double): rock and scree, fallen and struck trees, root tangles, the beasts' dens and setts and their
+   trails, the hunters' traps, butts and nets, cairns, crosses and holy wells, the hills' ruins (a fold, a shieling, a
+   chapel's gable, a lime kiln, a quarry), fords and their bridges, the fen's flooded cuttings and carr, the north's drifts
+   and talus, the ash country's glass and columns, the shore's pools and pans, and a siege's wreck. Built facing +y (the
+   front, toward the eye; what stands tall keeps to the back), every natural or broken edge ragged. */
+function fieldModels2(MODELS, MAT, P, H){
+  const {box, cyl, cone, ell, rod, sph, gable, prismN, obox, R5, hh, K} = P, {rock, log, slab, splinters, tuft, water, frond, NL, NLS} = H;
+  Object.assign(MAT, {
+    fx_gorse: {r: R5('#fff2a0', '#ffd84a', '#e8b420', '#b88a14', '#7a5a0c')},                       // gorse in flower
+    fx_heather: {r: R5('#e6aadc', '#c87ebe', '#9c5c98', '#6e3e70', '#46264a'), tex: 'rough'},      // ling in bloom
+    fx_bracken: {r: R5('#f2b272', '#d68e4a', '#b26c32', '#864e22', '#583214'), tex: 'rough'},      // bracken gone rust
+    fx_sulfur: {r: R5('#fff8a8', '#f4e264', '#d6be36', '#a68e20', '#6e5c12'), tex: 'rough'},       // a vent's yellow crust
+    fx_obsid: {r: R5('#9a9ab4', '#545468', '#2c2c3a', '#18181f', '#0c0c10')},                      // volcanic glass, its edges lit
+    fx_sphag: {r: R5('#ecd48e', '#cab262', '#aa8a4a', '#7e6034', '#523c20'), tex: 'rough'},        // bog moss, ochre and rust
+    fx_salt: {r: R5('#ffffff', '#f4f2ec', '#dedad0', '#b8b2a4', '#86806e'), tex: 'rough'},         // salt dried in the pans
+    fx_lichen: {r: R5('#e2e6c2', '#c4c89e', '#a0a47c', '#787c5a', '#505438'), tex: 'rough'},       // grey-green crust on old stone
+    fx_mussel: {r: R5('#6e7694', '#4c5272', '#333752', '#202436', '#121420')},                     // mussel beds, blue-black
+    fx_beech: {r: R5('#d8d4ca', '#bab6ac', '#98948c', '#74706a', '#4e4c48'), tex: 'grain'}});      // a beech's smooth grey bark
+  const TAU = Math.PI*2, J = (sd, i, k) => hh(i, k, sd);
+  // a ragged bed (heather, bracken, a drift, a bank): a low core and lumps round it at seeded angles, never one clean edge
+  const bed = (s, cx, cy, rx, ry, h, m, sd, i, n, o) => { n = n || 7; s.push(ell(cx, cy, h*.25, rx*.74, ry*.74, h*.75, m, o));
+    for (let k = 0; k < n; k++){ const a = (k + J(sd, i, k)*.7)/n*TAU, rr = .45 + J(sd, i, k + 20)*.25, f = .3 + J(sd, i, k + 40)*.2; s.push(ell(cx + Math.cos(a)*rx*rr, cy + Math.sin(a)*ry*rr, h*.15, rx*f, ry*f, h*(.4 + J(sd, i, k + 60)*.5), m, NL)); } return s; };
+  // stones strewn over a patch (pebbles, rubble, chips, crumbs)
+  const scatter = (s, x0, y0, x1, y1, n, r, m, sd, i, z) => { for (let k = 0; k < n; k++){ const rr = r*(.55 + J(sd, i, k + 60)*.7);
+      s.push(ell(x0 + J(sd, i, k)*(x1 - x0), y0 + J(sd, i, k + 30)*(y1 - y0), (z || 0) + rr*.35, rr/K*(1 + J(sd, i, k + 90)*.4), rr/K, rr*.8, typeof m === 'string' ? m : m[k % m.length], NL)); } return s; };
+  // a block turned yaw a and tipped b about its own length: a fallen stone, a snow block, a shard, a talus block
+  const chunk = (s, x, y, z, a, b, l, w, h, m, o) => { const u = [Math.cos(a), Math.sin(a), 0], v0 = [-Math.sin(a), Math.cos(a), 0], cb = Math.cos(b), sb = Math.sin(b);
+    s.push(obox([x, y, z], u, [v0[0]*cb, v0[1]*cb, sb], [-v0[0]*sb, -v0[1]*sb, cb], l*K/2, w*K/2, h/2, m, o)); return s; };
+  // a dry-laid stone (its foot at z), and a dry-stone wall from (x0, y0) to (x1, y1): courses of seeded stones, each run
+  // its own height so the top steps and gaps where it fell, never a straight cut
+  const blk = (s, x, y, z, a, l, w, h, m) => chunk(s, x, y, z + h/2, a, 0, l, w, h, m || 'rstone2');
+  const dyke = (s, x0, y0, x1, y1, ht, th, m, sd, i, cope, lo) => { const L = Math.hypot(x1 - x0, y1 - y0), a = Math.atan2(y1 - y0, x1 - x0), n = Math.max(2, Math.round(L/.24));
+    for (let k = 0; k < n; k++){ const t = (k + .5)/n, x = x0 + (x1 - x0)*t, y = y0 + (y1 - y0)*t, top = ht*((lo == null ? .55 : lo) + J(sd, i, k)*(1 - (lo == null ? .55 : lo))), nc = Math.max(1, Math.round(top/4)), ch = top/nc;
+      for (let c = 0; c < nc; c++) blk(s, x + (J(sd, i, k*7 + c) - .5)*.04, y + (J(sd, i, k*5 + c + 3) - .5)*.04, c*ch, a + (J(sd, i, k*3 + c + 1) - .5)*.32, L/n*(1.04 + (c % 2)*.1), th*(1 - c*.06), ch*1.03, c === nc - 1 && cope && cope !== 'turf' ? cope : (J(sd, i, k*11 + c) < .25 ? 'rstone3' : m || 'rstone2'));
+      if (cope === 'turf' && J(sd, i, k + 40) < .75) s.push(ell(x, y, top + .3, L/n*.5, th*.45, 1, 'turf', NL)); } return s; };
+  // a stake, pointed (or its top broken off ragged)
+  const stake = (s, x, y, z0, h, r, m, lx, ly, broke) => { lx = lx || 0; ly = ly || 0; s.push(rod([x, y, z0], [x + lx, y + ly, h], r, m || 'wood'));
+    if (broke) s.push(cone(x + lx, y + ly, r/K*.8, .004, h - 1, h + 2.4, 'wood', NL), cone(x + lx + r/K*.4, y + ly, r/K*.5, .003, h - 1, h + 1.2, m || 'wood', NL));
+    else s.push(cone(x + lx, y + ly, r/K, .003, h, h + r*2.4, m || 'wood', NL)); return s; };
+  // a jagged top: spikes of wood (or rock) round a broken trunk's end
+  const jag = (s, x, y, r, z, n, hm, m, sd, i) => { for (let k = 0; k < n; k++){ const a = k/n*TAU + J(sd, i, k)*.5; s.push(cone(x + Math.cos(a)*r*.55, y + Math.sin(a)*r*.55, r*.42, .006, z - 1, z + 1.2 + J(sd, i, k + 9)*hm, k % 3 ? m : 'wood', NL)); } return s; };
+  // a crown of leaves: clumps round a centre, each its own size, the outline broken
+  const crown = (s, x, y, z, rx, h, m, sd, i, n) => { n = n || 6; s.push(ell(x, y, z + h*.5, rx*.7, rx*.62, h*.5, m)); for (let k = 0; k < n; k++){ const a = (k + J(sd, i, k)*.6)/n*TAU, f = .4 + J(sd, i, k + 9)*.25;
+      s.push(ell(x + Math.cos(a)*rx*.55, y + Math.sin(a)*rx*.5, z + h*(.3 + J(sd, i, k + 18)*.5), rx*f, rx*f*.9, h*(.28 + J(sd, i, k + 27)*.2), m, NL)); } return s; };
+  // a stream crossing the piece front to back (along y) between x0 and x1, its banks ragged pools
+  const streamY = (s, x0, x1, h, sd, i) => { for (let k = 0; k*.3 < h; k++){ const y = k*.3 + .15, w = (x1 - x0)/2*(.86 + J(sd, i, k)*.24), xc = (x0 + x1)/2 + (J(sd, i, k + 30) - .5)*.1;
+      s.push(ell(xc, y, .1, w, .22, .6, 'water', NLS), sph(xc + w*(J(sd, i, k + 50) < .5 ? -1 : 1)*.95, y, .4, 1.3, 'rstone2', NL)); } return s; };
+  // a headstone leant t toward b, its top rounded
+  const headstone = (s, x, y, hx, h, a, t, b, m) => { s.push(slab(x, y, -1, hx, .05, h, a, t, b, m)); const w = [Math.sin(t)*Math.cos(b), Math.sin(t)*Math.sin(b), Math.cos(t)];
+    s.push(ell(x + w[0]*(h - 1)/K, y + w[1]*(h - 1)/K, -1 + w[2]*(h - 1), hx*.98, .05, hx*K*.55, m, NL)); return s; };
+  // a hoop of rods in the x-z plane (a wheel's rim, a creel's bow, a ring cross), k from a0 to a1, some left out
+  const hoop = (s, cx, cy, cz, r, a0, a1, n, rr, m, skip) => { for (let k = 0; k < n; k++){ if (skip && skip(k)) continue; const p = a0 + (a1 - a0)*k/n, q = a0 + (a1 - a0)*(k + 1)/n;
+      s.push(rod([cx + Math.cos(p)*r/K, cy, cz + Math.sin(p)*r], [cx + Math.cos(q)*r/K, cy, cz + Math.sin(q)*r], rr, m, NL)); } return s; };
+  const hoopY = (s, cx, cy, cz, r, a0, a1, n, rr, m) => { for (let k = 0; k < n; k++){ const p = a0 + (a1 - a0)*k/n, q = a0 + (a1 - a0)*(k + 1)/n;
+      s.push(rod([cx, cy + Math.cos(p)*r/K, cz + Math.sin(p)*r], [cx, cy + Math.cos(q)*r/K, cz + Math.sin(q)*r], rr, m, NL)); } return s; };
+
+  /* ------------------------------------------------------------------ the woods: setts, earths, roots, struck and felled */
+  // a badger sett (3x2): a bank along the back, its holes' mouths toward the front, each with its heap of spoil and the old
+  // bedding dragged out on it, roots over the holes, the elder the badgers claw at its corner
+  MODELS.fx_badgersett = (v, sd) => { const s = [];
+    bed(s, 1.45, .55, 1.25, .42, 11, 'earth', sd, 1, 9); bed(s, 1.45, .45, 1.1, .32, 13, 'turf', sd, 2, 7);
+    for (let k = 0; k < 4; k++){ const x = .45 + k*.66 + (J(sd, 3, k) - .5)*.14; s.push(ell(x, .92, 4, .15, .06, 3.2, 'black', NL), ell(x, .88, 7.4, .2, .09, 1.4, 'earth', NL));
+      s.push(ell(x + (J(sd, 4, k) - .5)*.2, 1.32, .6, .26, .22, 3 + J(sd, 5, k)*1.6, 'clay'), ell(x + .05, 1.36, 3.4, .12, .1, 1, 'hay', NL)); }
+    for (let k = 0; k < 5; k++) s.push(rod([.3 + k*.55, .7, 10], [.38 + k*.55, .96, 4], .5, 'bark', NL));
+    s.push(cone(2.72, .3, .15, .11, 0, 20, 'bark'), ell(2.72, .43, 5, .1, .05, 3.6, 'wood', NL));
+    for (let k = 0; k < 3; k++) s.push(rod([2.72, .3, 18], [2.72 + (k - 1)*.22, .2 + J(sd, 6, k)*.3, 24 + k*2], .9, 'bark', NL));
+    crown(s, 2.68, .32, 22, .3, 9, 'leaf', sd, 7, 5); return {w: 3, h: 2, solids: s}; };
+  // a fox's earth (2x1): a hummock under an old broken stump, the earth's mouth in its roots, bones and a feather outside
+  MODELS.fx_foxearth = (v, sd) => { const s = [];
+    bed(s, 1, .42, .82, .32, 9, 'earth', sd, 1, 8); bed(s, 1.05, .36, .62, .22, 11, 'turf', sd, 2, 6);
+    s.push(cone(1.3, .34, .22, .17, 4, 17, 'bark')); jag(s, 1.3, .34, .17, 17, 6, 4, 'bark', sd, 3);
+    for (let k = 0; k < 6; k++){ const a = k/6*TAU + J(sd, 4, k)*.4; s.push(rod([1.3, .34, 7], [1.3 + Math.cos(a)*.36, .34 + Math.sin(a)*.28, 1], 1, 'bark', NL)); }
+    s.push(ell(.72, .7, 3, .16, .06, 3, 'black', NL), ell(.72, .66, 6, .2, .08, 1.2, 'bark', NL), ell(.7, .86, .2, .22, .1, 1.2, 'spoil', NLS));
+    for (let k = 0; k < 4; k++) s.push(rod([.3 + J(sd, 5, k)*.5, .82 + J(sd, 6, k)*.12, .4], [.4 + J(sd, 7, k)*.5, .88 + J(sd, 8, k)*.1, .4], .4, 'bone', NL));
+    s.push(ell(1.55, .86, .4, .08, .02, .4, 'cream', NL), sph(1.62, .8, .6, 1, 'rstone2', NL)); return {w: 2, h: 1, solids: s}; };
+  // a root tangle (2x2): an old beech on the lip of a bank the rain has eaten, its roots bared and arching down the face,
+  // stones caught in them
+  MODELS.fx_roottangle = (v, sd) => { const s = [];
+    bed(s, 1, .55, .86, .5, 12, 'earth', sd, 1, 9); bed(s, 1, .42, .78, .36, 14, 'turf', sd, 2, 6);
+    s.push(cone(1, .5, .34, .22, 10, 36, 'fx_beech'), ell(1, .5, 12, .4, .36, 4, 'fx_beech', NL));
+    for (let k = 0; k < 4; k++){ const a = -.9 + k*.6; s.push(rod([1, .5, 32], [1 + Math.sin(a)*.55, .45 + J(sd, 3, k)*.2, 42 + J(sd, 4, k)*4], 2.2, 'fx_beech', NL)); }
+    crown(s, 1, .55, 36, .8, 20, v & 1 ? 'autumn' : 'leaf', sd, 5, 7);
+    for (let k = 0; k < 9; k++){ const x = .25 + k*.19 + (J(sd, 6, k) - .5)*.08, mid = [x*.7 + .3, .98, 7 + J(sd, 7, k)*3], end = [x, 1.3 + J(sd, 8, k)*.5, 0];
+      s.push(rod([1 + (x - 1)*.2, .7, 11], mid, .8 + J(sd, 9, k)*.6, 'gnarl', NL), rod(mid, end, .6 + J(sd, 10, k)*.4, 'gnarl', NL)); }
+    for (let k = 0; k < 5; k++) s.push(sph(.4 + k*.3, 1.05 + J(sd, 11, k)*.3, 3 + J(sd, 12, k)*2, 1.6 + J(sd, 13, k), 'rstone2', NL));
+    scatter(s, .2, 1.4, 1.8, 1.9, 6, 1.4, 'rstone2', sd, 14); return {w: 2, h: 2, solids: s}; };
+  // a stilt-rooted tree (2x1): a tree grown on a stump that rotted away from under it, standing on arched roots over a gap
+  MODELS.fx_rootarch = (v, sd) => { const s = [ell(1, .5, .2, .5, .3, .8, 'earth', NLS)];
+    for (let k = 0; k < 7; k++){ const a = k/7*TAU + J(sd, 1, k)*.4, e = [1 + Math.cos(a)*.62, .5 + Math.sin(a)*.32, 0], m = [1 + Math.cos(a)*.4, .5 + Math.sin(a)*.22, 9 + J(sd, 2, k)*3];
+      s.push(rod([1, .5, 12], m, 1.6, 'bark', NL), rod(m, e, 1.2, 'bark', NL)); }
+    s.push(cone(1, .5, .2, .13, 11, 36, 'bark'), rod([1, .5, 28], [1.45, .4, 40], 1.4, 'bark', NL), rod([1, .5, 31], [.56, .55, 42], 1.2, 'bark', NL));
+    crown(s, 1, .48, 34, .74, 18, 'oakleaf', sd, 3, 6); s.push(ell(1, .5, 1, .14, .1, 1.2, 'black', NL)); return {w: 2, h: 1, solids: s}; };
+  // a lightning-cleft oak (2x2): the trunk split to the stump, its two halves fallen apart, the pale heart showing, a char
+  // streak down each, the crown's limbs down round it
+  MODELS.fx_cleftoak = (v, sd) => { const s = [cone(1, .9, .34, .3, 0, 9, 'bark')]; jag(s, 1, .9, .3, 9, 7, 5, 'char', sd, 1);
+    for (const [ex, ey, ez, dx] of [[.22, .7, 26, -1], [1.78, 1.12, 22, 1]]){ const p = [1 + dx*.1, .9, 8], q = [ex, ey, ez];
+      s.push(rod(p, q, 5, 'bark'), rod([p[0] - dx*.07, p[1], p[2] + 1], [q[0] - dx*.07, q[1], q[2] + 1], 3.6, 'wood', NL), rod([p[0] - dx*.02, p[1] + .1, p[2] + 2], [q[0] - dx*.02, q[1] + .1, q[2] + 2], 1.6, 'char', NL));
+      splinters(s, q, [dx*.7, .3], 4, sd, dx > 0 ? 2 : 3, 4); }
+    for (let k = 0; k < 4; k++){ const x = .3 + k*.45, y = 1.5 + J(sd, 4, k)*.3; s.push(rod([x, y, 1.6], [x + .4, y - .2, 1.2], 1.4, 'bark', NL), rod([x + .2, y - .1, 1.6], [x + .3, y + .2, 4], .6, 'bark', NL)); }
+    scatter(s, .2, 1.2, 1.8, 1.9, 8, 1.6, ['autumn', 'oakleaf'], sd, 5); return {w: 2, h: 2, solids: s}; };
+  // a felled stand (3x2): the stumps left by the woodcutters, each sawn top torn at its hinge, chips about, the brash piled,
+  // an axe left bitten into one
+  MODELS.fx_stumpfield = (v, sd) => { const s = [];
+    const P0 = [[.4, .4], [1.2, .3], [2.2, .45], [.8, 1.1], [1.75, 1.05], [2.6, 1.3]];
+    P0.forEach(([x, y], k) => { const r = .12 + J(sd, 1, k)*.07, h = 4 + J(sd, 2, k)*3; s.push(cone(x, y, r*1.25, r, 0, h, 'bark'), cone(x, y, r*.92, r*.9, h - .4, h + .3, 'wood', NL), cone(x + r*.4, y, r*.3, .01, h, h + 2 + J(sd, 3, k)*2, 'wood', NL));
+      for (let j = 0; j < 3; j++){ const a = j*2.1 + J(sd, 4, k); s.push(rod([x, y, 1], [x + Math.cos(a)*r*2.4, y + Math.sin(a)*r*2, 0], 1.1, 'bark', NL)); } });
+    s.push(rod([.6, 1.1, 5.2], [.74, 1.08, 9], .5, 'oak', NL), box(.52, 1.06, 4.4, .64, 1.12, 6.6, 'iron', NL));
+    for (let k = 0; k < 7; k++){ const x = 1.6 + J(sd, 5, k)*1, y = 1.5 + J(sd, 6, k)*.35; s.push(rod([x, y, 1 + J(sd, 7, k)*3], [x + .4, y + (J(sd, 8, k) - .5)*.3, 1 + J(sd, 9, k)*3], .7, 'bark', NL)); }
+    scatter(s, 1.6, 1.45, 2.7, 1.9, 10, 1.4, ['autumn', 'oakleaf'], sd, 11, 1.4); scatter(s, .1, .1, 2.9, 1.9, 22, .8, 'newwood', sd, 10); return {w: 3, h: 2, solids: s}; };
+  // an ancient hollow oak (2x2): a pollard of five hundred years, its girth gone hollow with a dark door into it, burrs
+  // on its bole, a few great limbs still leafing
+  MODELS.fx_hollowoak = (v, sd) => { const s = [cone(1, .9, .62, .46, 0, 30, 'gnarl'), ell(1, .9, 30, .48, .44, 4, 'gnarl', NL)];
+    s.push(ell(1, 1.46, 9, .2, .1, 9, 'black', NL), ell(.84, 1.44, 10, .06, .06, 8, 'gnarl', NL), ell(1.17, 1.42, 9, .06, .06, 8, 'gnarl', NL));
+    for (let k = 0; k < 6; k++){ const a = k/6*TAU + J(sd, 1, k); s.push(ell(1 + Math.cos(a)*.56, .9 + Math.sin(a)*.5, 6 + J(sd, 2, k)*18, .12, .1, 3, 'gnarl', NL)); }
+    for (let k = 0; k < 5; k++){ const a = k/5*TAU + J(sd, 3, k)*.5, e = [1 + Math.cos(a)*.55, .85 + Math.sin(a)*.5, 44 + J(sd, 4, k)*8]; s.push(rod([1, .9, 29], e, 3, 'gnarl', NL));
+      if (!(k === 2 && (v & 1))) crown(s, e[0], e[1], e[2] - 4, .34, 12, 'oakleaf', sd, 5 + k, 4); }
+    for (let k = 0; k < 6; k++) s.push(rod([1 + Math.cos(k)*.6, .9 + Math.sin(k)*.52, 2], [1 + Math.cos(k)*.85, .9 + Math.sin(k)*.7, 0], 2.2, 'gnarl', NL));
+    return {w: 2, h: 2, solids: s}; };
+  // a deer's lay (3x2): a bracken bed gone rust, a hollow pressed into it where the deer bedded down
+  MODELS.fx_deerlay = (v, sd) => { const s = [];
+    for (let k = 0; k < 13; k++){ const a = (k + J(sd, 1, k)*.6)/13*TAU, x = 1.5 + Math.cos(a)*1.0, y = 1 + Math.sin(a)*.64; s.push(ell(x, y, 1, .3 + J(sd, 2, k)*.12, .22 + J(sd, 3, k)*.08, 2.4 + J(sd, 4, k)*2, k % 3 ? 'fx_bracken' : 'autumn', k ? NL : undefined)); }
+    for (let k = 0; k < 34; k++){ const a = J(sd, 5, k)*TAU, r = .62 + J(sd, 6, k)*.42, x = 1.5 + Math.cos(a)*r*1.12, y = 1 + Math.sin(a)*r*.72, b = a + (J(sd, 7, k) - .5)*1.6, L = .3 + J(sd, 8, k)*.14, z = 9 + J(sd, 9, k)*5, m = k % 5 === 0 && !(v & 1) ? 'leaf' : k % 3 ? 'fx_bracken' : 'autumn';
+      s.push(rod([x, y, 1], [x + Math.cos(b)*L*.4, y + Math.sin(b)*L*.4, z], .45, m, NL), rod([x + Math.cos(b)*L*.4, y + Math.sin(b)*L*.4, z], [x + Math.cos(b)*L, y + Math.sin(b)*L, z - 3], 1.3, m, NL)); }
+    s.push(ell(1.5, 1, .4, .5, .36, 1.4, 'straw', NL), ell(1.36, .96, 1.2, .2, .14, .8, 'fx_bracken', NL));
+    return {w: 3, h: 2, solids: s}; };
+  // a stag's rub (1x1): a sapling frayed and bent where a stag cleaned his antlers, its bark hanging in strips, the ground
+  // pawed bare under it
+  MODELS.fx_rubtree = (v, sd) => { const s = [ell(.5, .62, .1, .3, .22, .6, 'earth', NLS)];
+    s.push(rod([.5, .5, 0], [.58, .46, 26], 1.2, 'bark'), rod([.505, .5, 6], [.53, .49, 16], 1.3, 'wood', NL));
+    for (let k = 0; k < 5; k++){ const a = k*1.3 + J(sd, 1, k); s.push(rod([.51 + Math.cos(a)*.05, .5 + Math.sin(a)*.04, 16], [.52 + Math.cos(a)*.08, .5 + Math.sin(a)*.06, 9 + J(sd, 2, k)*3], .35, 'bark', NL)); }
+    for (let k = 0; k < 4; k++) s.push(rod([.55, .47, 18 + k*2], [.55 + (k % 2 ? .25 : -.22), .44 + J(sd, 3, k)*.1, 22 + k*2], .45, 'bark', NL), ell(.55 + (k % 2 ? .28 : -.25), .44, 23 + k*2, .09, .07, 2, 'birchleaf', NL));
+    for (let k = 0; k < 3; k++) s.push(ell(.4 + k*.1, .7 + J(sd, 4, k)*.1, .4, .03, .05, .3, 'black', NLS));
+    return {w: 1, h: 1, solids: s}; };
+  // a salt lick (2x1): a clay bank licked into hollows by the deer, the mud before it trodden to slots
+  MODELS.fx_saltlick = (v, sd) => { const s = [];
+    bed(s, 1, .3, .86, .26, 9, 'earth', sd, 1, 7); bed(s, 1, .26, .7, .16, 11, 'turf', sd, 7, 6); s.push(ell(1, .5, 3.6, .7, .06, 3.4, 'clay', NL));
+    for (let k = 0; k < 4; k++) s.push(ell(.45 + k*.38, .55, 4 + J(sd, 2, k)*2, .14, .05, 2.4, 'fx_mud', NL));
+    for (let k = 0; k < 4; k++) s.push(ell(.3 + k*.45, .78 + J(sd, 3, k)*.08, .1, .28, .14, .5, 'fx_mud', NLS));
+    for (let k = 0; k < 10; k++){ const x = .2 + J(sd, 4, k)*1.6, y = .7 + J(sd, 5, k)*.25; s.push(ell(x, y, .5, .02, .03, .2, 'black', NLS), ell(x + .03, y, .5, .02, .03, .2, 'black', NLS)); }
+    scatter(s, .1, .1, 1.9, .3, 4, 1.6, 'rstone2', sd, 6); return {w: 2, h: 1, solids: s}; };
+  // a blackthorn thicket (2x2): a dense spiny brake on dark stems, white with blossom, or blue with sloes
+  MODELS.fx_blackthorn = (v, sd) => { const s = [];
+    for (let k = 0; k < 6; k++){ const x = .4 + J(sd, 1, k)*1.2, y = .4 + J(sd, 2, k)*1.1; s.push(rod([x, y, 0], [x + (J(sd, 3, k) - .5)*.3, y + (J(sd, 4, k) - .5)*.3, 14], 1.2, 'dark', NL)); }
+    for (let k = 0; k < 8; k++){ const x = .35 + J(sd, 5, k)*1.3, y = .35 + J(sd, 6, k)*1.2, r = .28 + J(sd, 7, k)*.16; s.push(ell(x, y, 10 + J(sd, 8, k)*8, r, r*.9, 6 + J(sd, 9, k)*3, k % 2 ? 'hedge' : 'yew', k ? NL : undefined)); }
+    for (let k = 0; k < 14; k++){ const a = J(sd, 10, k)*TAU, x = 1 + Math.cos(a)*.75, y = 1 + Math.sin(a)*.7; s.push(rod([1 + Math.cos(a)*.5, 1 + Math.sin(a)*.46, 10 + J(sd, 11, k)*8], [x, y, 8 + J(sd, 12, k)*12], .3, 'dark', NL)); }
+    for (let k = 0; k < 24; k++) s.push(sph(.3 + J(sd, 13, k)*1.4, .3 + J(sd, 14, k)*1.4, 14 + J(sd, 15, k)*10, .7, v & 1 ? 'navy' : 'cream', NLS));
+    return {w: 2, h: 2, solids: s}; };
+  // a hazel copse (2x2): three coppice stools, their rods sprung straight up, and a faggot of cut rods tied and left
+  MODELS.fx_hazelcopse = (v, sd) => { const s = [];
+    [[.55, .5], [1.45, .55], [1, 1.2]].forEach(([x, y], i) => { s.push(ell(x, y, 1, .24, .22, 3, 'gnarl'));
+      for (let k = 0; k < 10; k++){ const a = k/10*TAU + J(sd, i, k)*.4, r = .1 + J(sd, i, k + 20)*.1, e = [x + Math.cos(a)*(r + .12), y + Math.sin(a)*(r + .1), 28 + J(sd, i, k + 40)*10];
+        s.push(rod([x + Math.cos(a)*.1, y + Math.sin(a)*.1, 2], [e[0] + Math.cos(a)*.12, e[1] + Math.sin(a)*.1, e[2]], .5, 'bark', NL), ell(e[0] + Math.cos(a)*.1, e[1] + Math.sin(a)*.08, e[2] - 4, .13, .11, 5, k % 3 ? 'leaf' : 'hedge', NL), ell(e[0], e[1], e[2] - 11, .1, .09, 3.4, 'leaf', NL)); } });
+    for (let k = 0; k < 7; k++) s.push(rod([.2, 1.72 + (k % 3)*.04, 1 + Math.floor(k/3)*1.4], [1.6, 1.68 + (k % 3)*.05, 1 + Math.floor(k/3)*1.4], .7, 'bark', NL));
+    s.push(rod([.6, 1.74, -.5], [.6, 1.74, 4.6], 2.4, 'rope', NL), rod([1.2, 1.72, -.5], [1.2, 1.72, 4.6], 2.4, 'rope', NL)); return {w: 2, h: 2, solids: s}; };
+  // gorse (2x1): three spiny clumps on the hill, yellow with flower
+  MODELS.fx_gorse = (v, sd) => { const s = [];
+    [[.42, .5, .34, 13], [1.1, .42, .4, 15], [1.62, .6, .3, 11]].forEach(([x, y, r, h], i) => { s.push(ell(x, y, h*.45, r, r*.85, h*.55, 'yew'));
+      for (let k = 0; k < 5; k++){ const a = k/5*TAU + J(sd, i, k); s.push(ell(x + Math.cos(a)*r*.6, y + Math.sin(a)*r*.5, h*.4, r*.45, r*.4, h*.35, 'hedge', NL)); }
+      for (let k = 0; k < 14; k++){ const a = J(sd, i + 5, k)*TAU, e = .2 + J(sd, i + 9, k)*.7, rr = Math.sqrt(1 - e*e); s.push(sph(x + Math.cos(a)*r*rr*.95, y + Math.sin(a)*r*.85*rr*.95, h*.45 + h*.55*e, .7, v & 1 && k % 3 ? 'yew' : 'fx_gorse', NLS)); } });
+    return {w: 2, h: 1, solids: s}; };
+  // heather moor (3x2): a bed of ling in bloom, a strip of it burnt back for the grouse and greening again, grey stones in it
+  MODELS.fx_heather = (v, sd) => { const s = [];
+    bed(s, 1.5, 1, 1.3, .8, 5, 'fx_heather', sd, 1, 12); bed(s, 1.2, .8, .7, .5, 6, v & 1 ? 'fx_heather' : 'hedge', sd, 2, 6);
+    s.push(ell(2.2, 1.2, .3, .55, .55, 1, 'char', NL), ell(2.2, 1.2, .6, .4, .4, 1, 'ash', NL));
+    for (let k = 0; k < 6; k++) s.push(ell(2 + J(sd, 3, k)*.4, 1 + J(sd, 4, k)*.4, 1, .06, .05, 1.2, 'grass', NL));
+    rock(s, .55, .55, .2, .16, 7, 'stone', sd, 5, 'fx_lichen'); rock(s, 1.9, .5, .14, .12, 5, 'stone', sd, 6); return {w: 3, h: 2, solids: s}; };
+  // a burnt stand (3x2): a wildfire's leavings, the trees black snags with broken tops, one down across the ash, green
+  // shoots coming
+  MODELS.fx_burntstand = (v, sd) => { const s = [];
+    bed(s, 1.5, 1, 1.3, .8, 2, 'ash', sd, 1, 9);
+    [[.45, .4, 40], [1.3, .3, 30], [2.4, .5, 44], [.9, 1.0, 20], [2.0, 1.1, 26]].forEach(([x, y, h], k) => { s.push(cone(x, y, .13, .07, 0, h, 'char'), ell(x, y, 1, .2, .18, 2, 'char', NL)); jag(s, x, y, .08, h, 5, 4, 'char', sd, 2 + k);
+      for (let j = 0; j < 2; j++){ const a = J(sd, 8, k*2 + j)*TAU, z = h*(.4 + J(sd, 9, k*2 + j)*.4); s.push(rod([x, y, z], [x + Math.cos(a)*.25, y + Math.sin(a)*.2, z + 5], .7, 'char', NL)); } });
+    log(s, [.4, 1.5, 2.4], [2.6, 1.6, 2], 2.6, 'char'); splinters(s, [2.62, 1.6, 2], [1, 0], 2.6, sd, 9, 4);
+    for (let k = 0; k < 8; k++) s.push(ell(.3 + J(sd, 10, k)*2.4, .3 + J(sd, 11, k)*1.4, 1, .07, .06, 1.6, k % 2 ? 'grass' : 'leaf', NL));
+    return {w: 3, h: 2, solids: s}; };
+  // a pillow mound (3x1): the warreners' long made mound for the coneys, grassed, its burrows along its flank, sandy scrapes
+  MODELS.fx_pillowmound = (v, sd) => { const s = [];
+    bed(s, 1.5, .45, 1.32, .36, 8, 'earth', sd, 1, 10); bed(s, 1.5, .42, 1.2, .28, 9, 'turf', sd, 2, 8);
+    for (let k = 0; k < 5; k++){ const x = .4 + k*.55 + (J(sd, 3, k) - .5)*.14; s.push(ell(x, .78, 3, .09, .04, 2, 'black', NL), ell(x + .04, .92, .2, .16, .08, 1, 'fx_sand', NLS)); }
+    for (let k = 0; k < 4; k++) s.push(sph(.5 + k*.6 + J(sd, 4, k)*.2, .88, .5, .6, 'black', NLS)); return {w: 3, h: 1, solids: s}; };
+  // an otter's holt (2x1): an alder's roots arched over the river bank, the holt's mouth under them, the slide worn down the
+  // mud to the water, the otter's mark on a stone
+  MODELS.fx_otterholt = (v, sd) => { const s = []; water(s, 0, 2, .84, .16, sd, 1);
+    bed(s, 1, .32, .88, .26, 10, 'earth', sd, 2, 8); bed(s, 1.05, .26, .7, .18, 12, 'turf', sd, 3, 6);
+    s.push(cone(1.25, .3, .16, .12, 8, 34, 'bark')); crown(s, 1.25, .3, 32, .42, 14, 'leaf', sd, 4, 6);
+    for (let k = 0; k < 7; k++){ const x = .75 + k*.13, m = [x, .58, 6 + J(sd, 5, k)*2]; s.push(rod([1.25, .32, 10], m, 1, 'bark', NL), rod(m, [x - .05, .7, 0], .8, 'bark', NL)); }
+    s.push(ell(1.05, .58, 3, .14, .05, 3, 'black', NL), ell(.48, .62, 2.6, .12, .12, 3.4, 'fx_mud', NL), sph(1.7, .66, 1, 1.8, 'rstone2', NL), ell(1.7, .66, 2.6, .04, .03, .5, 'spoil', NL));
+    return {w: 2, h: 1, solids: s}; };
+  // a fallen crack willow (3x1): split down the middle in a gale, one half standing pale-faced, the other down in the
+  // stream and sprouting a row of new rods along its back
+  MODELS.fx_willowfall = (v, sd) => { const s = []; water(s, 0, 3, .55, .3, sd, 1);
+    s.push(cone(.35, .4, .22, .17, 0, 14, 'gnarl'), rod([.33, .4, 13], [.18, .3, 32], 3.6, 'gnarl'), rod([.39, .42, 13], [.24, .33, 31], 2.6, 'wood', NL));
+    jag(s, .18, .3, .1, 32, 4, 3, 'gnarl', sd, 2); for (let k = 0; k < 6; k++){ const a = k*1.05; s.push(rod([.2, .3, 30], [.2 + Math.cos(a)*.3, .3 + Math.sin(a)*.2, 40 + J(sd, 9, k)*4], .5, 'osier', NL)); } crown(s, .22, .3, 34, .42, 12, 'willow', sd, 3, 6);
+    log(s, [.5, .48, 10], [2.8, .58, 3], 3.6, 'gnarl', false); s.push(rod([.52, .52, 11.4], [2.8, .62, 4.6], 2.4, 'wood', NL)); splinters(s, [.5, .48, 10], [-.6, .2], 3.4, sd, 4, 5);
+    for (let k = 0; k < 9; k++){ const x = .8 + k*.22, z0 = 10 - (x - .5)*3; s.push(rod([x, .54, z0 + 2], [x + (J(sd, 5, k) - .5)*.1, .52 + (J(sd, 6, k) - .5)*.1, z0 + 12 + J(sd, 7, k)*6], .4, 'osier', NL));
+      if (k % 2) s.push(ell(x, .52, z0 + 12 + J(sd, 8, k)*5, .08, .07, 3, 'willow', NL)); }
+    return {w: 3, h: 1, solids: s}; };
+
+  /* ------------------------------------------------------------------ the hunters' traps, butts and nets */
+  // a deadfall (2x1): a heavy log propped on a figure-four of sticks over a bait, weighted with stones, to drop on whatever
+  // takes it
+  MODELS.fx_deadfall = (v, sd) => { const s = [ell(1, .5, .1, .9, .36, .5, 'turf', NLS)];
+    log(s, [.15, .5, 2.6], [1.72, .5, 8.4], 2.8, 'bark'); s.push(sph(.85, .5, 7.4, 2, 'rstone2'), sph(1.15, .48, 8.4, 1.8, 'rstone2'));
+    s.push(rod([1.58, .5, 0], [1.58, .5, 6], .5, 'newwood'), rod([1.42, .52, 1], [1.8, .5, 6.4], .45, 'newwood', NL), rod([1.36, .5, 2.4], [1.78, .5, 2.4], .45, 'newwood', NL));
+    s.push(ell(1.5, .58, .6, .07, .05, .8, 'fx_meat', NL)); return {w: 2, h: 1, solids: s}; };
+  // a pitfall (2x2): a pit dug on the run, sharpened stakes in its bottom, its cover of branches and leaves fallen in at the
+  // front where something went through
+  MODELS.fx_pitfall = (v, sd) => { const s = [ell(1, 1, .1, .56, .5, .4, 'black', NLS)];
+    for (let k = 0; k < 12; k++){ const a = (k + J(sd, 1, k)*.6)/12*TAU; s.push(ell(1 + Math.cos(a)*.7, 1 + Math.sin(a)*.64, .5, .2, .16, 2 + J(sd, 2, k)*1.6, 'earth', NL)); }
+    for (let k = 0; k < 6; k++) s.push(cone(.7 + J(sd, 3, k)*.6, 1.05 + J(sd, 4, k)*.3, .02, .003, 0, 3 + J(sd, 5, k)*2, 'newwood', NL));
+    for (let k = 0; k < 6; k++){ const y = .5 + k*.08; s.push(rod([.36, y, 2], [1.64, y + (J(sd, 6, k) - .5)*.1, 2.2], .7, 'bark', NL)); }
+    s.push(rod([.5, 1.2, 2], [.95, 1.0, -1], .7, 'bark', NL)); scatter(s, .4, .4, 1.6, .9, 9, 1.2, ['autumn', 'oakleaf'], sd, 7, 2);
+    return {w: 2, h: 2, solids: s}; };
+  // a grouse butt (2x2): a horseshoe of turf-capped dry stone on the moor, open at the back, a plank shelf inside
+  MODELS.fx_butts = (v, sd) => { const s = [ell(1, 1, .1, .6, .55, .5, 'earth', NLS)], c = [1, 1], r = .72, a0 = -Math.PI/2 + .6, a1 = -Math.PI/2 + TAU - .6, n = 7;
+    for (let k = 0; k < n; k++){ const p = a0 + (a1 - a0)*k/n, q = a0 + (a1 - a0)*(k + 1)/n; dyke(s, c[0] + Math.cos(p)*r, c[1] + Math.sin(p)*r, c[0] + Math.cos(q)*r, c[1] + Math.sin(q)*r, 15, .24, 'rstone2', sd, k + 1, 'turf', .8); }
+    s.push(box(.6, 1.48, 10, 1.4, 1.58, 11, 'oak', NL), rod([.7, 1.52, 0], [.7, 1.52, 10], .6, 'oak', NL), rod([1.3, 1.52, 0], [1.3, 1.52, 10], .6, 'oak', NL));
+    return {w: 2, h: 2, solids: s}; };
+  // a fowler's net (3x1): a net slung between two poles across a ride, its trigger line pegged out, a wooden decoy below
+  MODELS.fx_fowlnet = (v, sd) => { const s = [];
+    for (const x of [.2, 2.8]) s.push(rod([x, .45, 0], [x + (x < 1 ? .04 : -.04), .45, 29], 1, 'wood'), ell(x, .45, .4, .1, .08, 1, 'earth', NL));
+    for (let k = 0; k < 5; k++){ const z = 5 + k*5.4, sag = 1.6 + k*.3; s.push(rod([.22, .45, z], [1.5, .45, z - sag], .25, 'rope', NL), rod([1.5, .45, z - sag], [2.78, .45, z], .25, 'rope', NL)); }
+    for (let k = 1; k < 11; k++){ const x = .22 + k*.233, sag = 1.6*Math.sin(Math.PI*k/11); s.push(rod([x, .45, 5 - sag], [x, .45, 26.6 - sag*1.3], .22, 'rope', NL)); }
+    s.push(rod([2.82, .45, 29], [2.4, .9, 1], .2, 'rope', NL)); stake(s, 2.4, .9, 0, 2.4, .6, 'newwood');
+    s.push(ell(1.3, .8, 1.4, .12, .07, 1.6, 'wood'), sph(1.4, .8, 3, 1, 'wood', NL), ell(1.47, .8, 3, .04, .02, .4, 'ochre', NL)); return {w: 3, h: 1, solids: s}; };
+  // a falconer's weathering (1x1): a block perch and a bow perch on the turf before a wattle screen, a lure on its line
+  MODELS.fx_hawkblock = (v, sd) => { const s = [ell(.5, .55, .1, .44, .38, .5, 'turf', NLS)];
+    for (let k = 0; k < 6; k++) s.push(rod([.1 + k*.16, .14, 0], [.1 + k*.16, .14, 17], .55, 'wood', NL));
+    for (let k = 0; k < 5; k++) s.push(rod([.06, .14 + (k % 2)*.02, 2 + k*3.2], [.94, .14 + ((k + 1) % 2)*.02, 2 + k*3.2], .6, 'osier', NL));
+    s.push(cyl(.32, .55, .09, 0, 5, 'oak'), ell(.32, .55, 5.2, .09, .09, .8, 'leather', NL), rod([.32, .55, 5], [.32, .55, 7], .2, 'iron', NL));
+    hoopY(s, .7, .5, 0, 5, 0, Math.PI, 6, .6, 'wood'); s.push(rod([.7, .38, 4.6], [.7, .62, 4.6], .5, 'leather', NL));
+    s.push(ell(.55, .85, .5, .07, .05, .6, 'leather', NL), ell(.6, .85, .8, .05, .02, .6, 'cream', NL), rod([.55, .85, .3], [.3, .62, .3], .15, 'rope', NL));
+    return {w: 1, h: 1, solids: s}; };
+
+  /* ------------------------------------------------------------------ the hills: cairns, crosses, folds and the old works */
+  // a tumbled cairn (2x2): a burial cairn robbed and spread, its kerb of edge-set stones still ringing it
+  MODELS.fx_tumbledcairn = (v, sd) => { const s = [];
+    for (let k = 0; k < 11; k++){ const a = k/11*TAU + J(sd, 1, k)*.2; if (J(sd, 2, k) < .14) continue; s.push(slab(1 + Math.cos(a)*.78, 1 + Math.sin(a)*.72, -1, .12, .05, 4 + J(sd, 3, k)*5, a + Math.PI/2, .1 + J(sd, 4, k)*.25, a, k % 3 ? 'rstone2' : 'fx_lichen')); }
+    bed(s, 1, .95, .56, .5, 8, 'rstone2', sd, 5, 9); rock(s, 1.1, .9, .2, .18, 12, 'rstone2', sd, 6, 'fx_lichen');
+    scatter(s, .3, .3, 1.7, 1.7, 22, 2, ['rstone2', 'rstone3', 'stone'], sd, 7); return {w: 2, h: 2, solids: s}; };
+  // a cist (2x1): a stone box grave opened long ago, one side slab fallen in, its capstone slid off askew beside it
+  MODELS.fx_cist = (v, sd) => { const s = [];
+    bed(s, .8, .5, .62, .4, 3, 'turf', sd, 1, 7); s.push(ell(.75, .5, .4, .26, .14, 1, 'earth', NL));
+    s.push(slab(.75, .3, -1, .32, .04, 8, 0, .08, -Math.PI/2, 'rstone2'), slab(.75, .72, -1, .3, .04, 7, 0, .5, -Math.PI/2, 'rstone2'));
+    s.push(slab(.4, .5, -1, .2, .04, 7, Math.PI/2, .05, Math.PI, 'rstone2'), slab(1.1, .5, -1, .2, .04, 6, Math.PI/2, .12, 0, 'rstone3'));
+    chunk(s, 1.5, .52, 2, .5, .25, .62, .44, 2.6, 'fx_lichen'); tuft(s, 1.85, .25, 0, 2); tuft(s, .2, .8, 0, 2); return {w: 2, h: 1, solids: s}; };
+  // a sheepfold (3x3): a round dry-stone fold on the hill, its gate gap toward the front, a run of its wall tumbled, a
+  // rowan grown out of the back of it
+  MODELS.fx_sheepfold = (v, sd) => { const s = [ell(1.5, 1.5, .1, 1.1, 1.05, .5, 'turf', NLS)], n = 12, r = 1.22;
+    for (let k = 0; k < n; k++){ const p = Math.PI/2 + .32 + (TAU - .64)*k/n, q = Math.PI/2 + .32 + (TAU - .64)*(k + 1)/n, low = k === 3 || k === 4;
+      dyke(s, 1.5 + Math.cos(p)*r, 1.5 + Math.sin(p)*r*.96, 1.5 + Math.cos(q)*r, 1.5 + Math.sin(q)*r*.96, low ? 5 : 12, .2, 'rstone2', sd, k + 1, null, low ? .3 : .7); }
+    scatter(s, .1, .6, .55, 1.6, 10, 2, ['rstone2', 'rstone3'], sd, 20);
+    s.push(rod([1.6, .26, 6], [1.7, .2, 34], 1.6, 'bark'), rod([1.66, .22, 26], [1.4, .3, 36], .9, 'bark', NL)); crown(s, 1.62, .25, 30, .38, 12, 'leaf', sd, 21, 6);
+    for (let k = 0; k < 8; k++) s.push(sph(1.4 + J(sd, 22, k)*.45, .14 + J(sd, 23, k)*.3, 30 + J(sd, 24, k)*8, .9, 'red', NLS));
+    return {w: 3, h: 3, solids: s}; };
+  // a shieling (2x2): the summer hut of the herds, roofless, its dry-stone walls standing higher at the back, a doorway in
+  // the front, the hearth stone inside, nettles in the corner
+  MODELS.fx_shieling = (v, sd) => { const s = [ell(1, 1, .1, .6, .6, .5, 'turf', NLS)];
+    dyke(s, .25, .3, 1.75, .3, 15, .22, 'rstone2', sd, 1, 'turf', .7); dyke(s, .25, .38, .25, 1.7, 12, .22, 'rstone2', sd, 2, 'turf', .5); dyke(s, 1.75, .38, 1.75, 1.7, 11, .22, 'rstone2', sd, 3, 'turf', .4);
+    dyke(s, .33, 1.7, .82, 1.7, 7, .22, 'rstone2', sd, 4, 'turf', .5); dyke(s, 1.22, 1.7, 1.67, 1.7, 6, .22, 'rstone2', sd, 5, 'turf', .4);
+    chunk(s, 1, .7, .7, .3, .05, .42, .34, 1.4, 'stone'); s.push(ell(1, .72, 1.5, .14, .12, .4, 'char', NL), ell(1.5, .55, 2, .16, .14, 4, 'hedge', NL), ell(1.42, .62, 3, .1, .08, 3, 'yew', NL));
+    return {w: 2, h: 2, solids: s}; };
+  // an old lime kiln (2x2): a squat round kiln of rubble stone with its draw arch at the front, the ramp of earth up to its
+  // pot behind, its rim broken and grassed, a sapling in it, the last burning's lime spilt white
+  MODELS.fx_limekiln = (v, sd) => { const s = []; bed(s, 1, .34, .95, .4, 13, 'earth', sd, 9, 8); bed(s, 1, .28, .85, .32, 15, 'turf', sd, 10, 7);
+    s.push(cone(1, .92, .74, .62, 0, 21, 'rstone2'));
+    for (let k = 0; k < 12; k++){ const a = k/12*TAU + J(sd, 1, k)*.2; blk(s, 1 + Math.cos(a)*.58, .92 + Math.sin(a)*.56, 21, a + Math.PI/2, .3, .16, 1 + J(sd, 2, k)*4, k % 3 ? 'rstone2' : 'rstone3'); if (k % 2) s.push(ell(1 + Math.cos(a)*.56, .92 + Math.sin(a)*.54, 25, .1, .08, 1.6, 'turf', NL)); }
+    s.push(ell(1, 1.58, 4.6, .2, .06, 6, 'black', NL));
+    for (let k = 0; k < 7; k++){ const a = Math.PI*k/6; blk(s, 1 + Math.cos(a)*.24, 1.6, 4 + Math.sin(a)*7, 0, .12, .1, 2.4, 'rstone3'); }
+    s.push(ell(1, 1.8, .2, .3, .16, 1, 'lime', NLS), rod([.6, .6, 22], [.56, .58, 36], .6, 'bark', NL)); crown(s, .56, .58, 32, .16, 6, 'leaf', sd, 3, 4);
+    return {w: 2, h: 2, solids: s}; };
+  // an old quarry (3x2): a hillside's face worked back in benches, its lip ragged with turf, the spoil spilt before it, a
+  // squared block left with its wedge holes and a row of iron feathers still in it
+  MODELS.fx_quarry = (v, sd) => { const s = [];
+    for (let k = 0; k < 7; k++){ const x = .25 + k*.42, h1 = 14 + J(sd, 1, k)*8, h2 = h1 + 8 + J(sd, 2, k)*6;
+      chunk(s, x, .5, h1/2, (J(sd, 3, k) - .5)*.1, 0, .46, .5, h1, 'stone'); chunk(s, x + (J(sd, 4, k) - .5)*.06, .3, h1 + (h2 - h1)/2, (J(sd, 5, k) - .5)*.12, 0, .46, .4, h2 - h1, k % 2 ? 'stone' : 'rstone');
+      s.push(ell(x, .25, h2 + .6, .26, .16, 2, 'turf', NL)); }
+    bed(s, 1.5, 1.2, 1.2, .5, 5, 'rstone2', sd, 6, 10); scatter(s, .2, .9, 2.8, 1.9, 24, 2.2, ['rstone2', 'stone', 'rstone3'], sd, 7, 2);
+    chunk(s, 2.1, 1.45, 3.2, .3, 0, .7, .4, 6.4, 'stone');
+    for (let k = 0; k < 4; k++) s.push(box(1.86 + k*.14, 1.43, 6.4, 1.9 + k*.14, 1.47, 8, 'iron', NL));
+    return {w: 3, h: 2, solids: s}; };
+  // millstones (2x1): two left at the quarry, one lying with its eye cut and a crack through it, one leant on a rock half
+  // dressed
+  MODELS.fx_millstones = (v, sd) => { const s = [];
+    s.push(cyl(.55, .55, .36, 0, 3, 'stone'), cyl(.55, .55, .07, 2.8, 3.2, 'black', NL), box(.3, .53, 2.9, .8, .57, 3.2, 'dark', NL));
+    rock(s, 1.5, .22, .3, .16, 9, 'rstone2', sd, 1); s.push(rod([1.44, .36, 8], [1.48, .5, 7.2], 7.4, 'stone'), rod([1.43, .34, 8], [1.49, .52, 7.2], 1.2, 'black', NL));
+    scatter(s, .1, .8, 1.9, .98, 10, 1, ['rstone2', 'stone'], sd, 2); return {w: 2, h: 1, solids: s}; };
+  // a beacon (1x1): on its pile of stones an iron basket on a pole, the faggots stacked at its foot for the night it is lit
+  MODELS.fx_beaconpile = (v, sd) => { const s = []; bed(s, .5, .5, .36, .32, 6, 'rstone2', sd, 1, 7);
+    s.push(rod([.5, .5, 4], [.5, .5, 28], .9, 'iron'));
+    for (let k = 0; k < 8; k++){ const a = k/8*TAU; s.push(rod([.5 + Math.cos(a)*.1, .5 + Math.sin(a)*.1, 27], [.5 + Math.cos(a)*.17, .5 + Math.sin(a)*.17, 34], .4, 'iron', NL)); }
+    for (const z of [28, 33.6]) for (let k = 0; k < 8; k++){ const a = k/8*TAU, b = (k + 1)/8*TAU, r = z > 30 ? .17 : .11; s.push(rod([.5 + Math.cos(a)*r, .5 + Math.sin(a)*r, z], [.5 + Math.cos(b)*r, .5 + Math.sin(b)*r, z], .35, 'iron', NL)); }
+    s.push(ell(.5, .5, 30, .12, .12, 3, 'char', NL));
+    for (let k = 0; k < 7; k++){ const a = k/7*TAU + .3; s.push(rod([.5 + Math.cos(a)*.3, .5 + Math.sin(a)*.28, 0], [.5 + Math.cos(a)*.06, .5 + Math.sin(a)*.06, 12], .8, 'wood', NL)); }
+    return {w: 1, h: 1, solids: s}; };
+  // a high cross (1x1): a ring-headed cross of old carved stone on a rough stepped base, one arm chipped, crusted with lichen
+  MODELS.fx_highcross = (v, sd) => { const s = []; bed(s, .5, .5, .38, .36, 3, 'rstone2', sd, 1, 7);
+    for (let k = 0; k < 4; k++){ const a = k*Math.PI/2 + J(sd, 2, k)*.2; blk(s, .5 + Math.cos(a)*.15, .5 + Math.sin(a)*.15, 2.4, a, .3, .16, 3.6, 'rstone'); }
+    s.push(box(.44, .45, 6, .56, .55, 25, 'stone'), box(.42, .44, 6, .58, .56, 7, 'stone', NL));
+    s.push(box(.28, .46, 23.6, .72, .54, 27.8, 'stone'), box(.445, .46, 25, .555, .54, 34, 'stone'), ell(.29, .5, 25.4, .02, .04, 1.6, 'rstone3', NL));
+    hoop(s, .5, .5, 25.7, 6, 0, TAU, 12, 1, 'stone'); s.push(ell(.5, .5, 33, .06, .045, 1.2, 'stone', NL));
+    for (let k = 0; k < 6; k++) s.push(ell(.44 + J(sd, 3, k)*.12, .55, 8 + J(sd, 4, k)*20, .04, .01, 1.4, 'fx_lichen', NL));
+    return {w: 1, h: 1, solids: s}; };
+  // lone graves (2x1): two old headstones leaning in the long grass, one broken across with its top lying in front
+  MODELS.fx_lonegraves = (v, sd) => { const s = [];
+    s.push(ell(.55, .55, 0, .24, .34, 1.4, 'turf', NL), ell(1.4, .5, 0, .24, .32, 1.2, 'turf', NL));
+    headstone(s, .55, .22, .18, 12, 0, .18, -Math.PI/2 + .3, 'stone'); headstone(s, 1.4, .2, .17, 7, 0, .1, Math.PI/2, 'stone'); s.push(ell(.5, .19, 6, .08, .01, 2, 'fx_lichen', NL));
+    chunk(s, 1.45, .72, .6, .2, .1, .34, .2, 1.2, 'stone');
+    for (let k = 0; k < 9; k++) tuft(s, .15 + J(sd, 1, k)*1.7, .1 + J(sd, 2, k)*.8, 0, .7 + J(sd, 3, k)*.5); return {w: 2, h: 1, solids: s}; };
+  // a ruined chapel (3x3): the east gable standing with its lancet window, its top broken, the side walls fallen to stumps,
+  // the altar stone left, a young ash grown in the nave
+  MODELS.fx_ruinchapel = (v, sd) => { const s = [ell(1.5, 1.5, .1, 1.2, 1.15, .5, 'turf', NLS)];
+    for (let k = 0; k < 11; k++){ const x = .3 + (k + .5)*2.4/11, prof = 22 + 26*(1 - Math.abs(x - 1.5)/1.2), top = prof - (Math.abs(x - 1.5) < .3 ? 6 + J(sd, 1, k)*6 : J(sd, 2, k)*7), nc = Math.round(top/4), ch = top/nc;
+      for (let c = 0; c < nc; c++){ const z = c*ch; if (Math.abs(x - 1.5) < .2 && z > 16 && z < 34) continue; blk(s, x, .35 + (J(sd, 3, k*13 + c) - .5)*.03, z, (J(sd, 4, k*7 + c) - .5)*.1, 2.4/11*1.05, .3, ch*1.02, J(sd, 5, k*5 + c) < .2 ? 'rstone3' : 'rstone'); } }
+    s.push(box(1.36, .2, 15.6, 1.64, .5, 16.4, 'stone', NL));
+    dyke(s, .3, .55, .3, 2.6, 14, .28, 'rstone', sd, 6, null, .2); dyke(s, 2.7, .55, 2.7, 2.6, 12, .28, 'rstone', sd, 7, null, .15);
+    dyke(s, .42, 2.65, 1.1, 2.65, 5, .28, 'rstone', sd, 8, null, .2);
+    chunk(s, 1.5, .8, 3.4, 0, 0, .8, .4, 6.8, 'stone'); scatter(s, .5, 1.1, 2.5, 2.5, 18, 2, ['rstone', 'rstone3'], sd, 9);
+    s.push(rod([2.2, 1.9, 0], [2.24, 1.86, 30], 1.4, 'birch')); crown(s, 2.22, 1.85, 26, .4, 12, 'leaf', sd, 10, 6);
+    return {w: 3, h: 3, solids: s}; };
+  // a broken stair (2x1): a flight of stone steps up the side of a keep long gone, climbing to nothing, the stub of its
+  // wall beside it, the top step broken off
+  MODELS.fx_ruinstair = (v, sd) => { const s = [];
+    for (let k = 0; k < 6; k++){ const x = .3 + k*.2, top = 4 + k*4; chunk(s, x + .1, .5, top/2, (J(sd, 1, k) - .5)*.05, 0, .21, .5, top, k % 2 ? 'rstone' : 'rstone2'); }
+    chunk(s, 1.48, .44, 26, .1, .2, .14, .3, 2.4, 'rstone2');
+    dyke(s, 1.62, .25, 1.9, .25, 30, .3, 'rstone', sd, 2, null, .45); dyke(s, .25, .2, 1.55, .2, 22, .14, 'rstone', sd, 3, null, .2);
+    scatter(s, .1, .8, 1.9, .98, 9, 2, ['rstone', 'rstone3'], sd, 4); return {w: 2, h: 1, solids: s}; };
+  // a holy well (2x2): a spring rising in a stone-kerbed basin under a little gabled hood with a niche for the saint, a
+  // thorn beside it hung with rags for cures
+  MODELS.fx_holywell = (v, sd) => { const s = [];
+    for (let k = 0; k < 12; k++){ const a = k/12*TAU; blk(s, 1 + Math.cos(a)*.46, 1.2 + Math.sin(a)*.4, 0, a + Math.PI/2, .28, .14, 3 + J(sd, 1, k)*2, k % 4 ? 'rstone2' : 'moss'); }
+    s.push(ell(1, 1.2, .2, .38, .32, 2.4, 'water', NLS));
+    s.push(box(.6, .3, 0, .74, .82, 15, 'rstone'), box(1.26, .3, 0, 1.4, .82, 14, 'rstone'), box(.74, .3, 0, 1.26, .44, 15, 'rstone'), gable(.54, .26, 1.46, .86, 14, 22, 'y', 'slate'));
+    s.push(ell(1, .46, 8, .12, .03, 4, 'black', NL), ell(1, .47, 6.4, .05, .02, 2, 'cream', NL), ell(.72, .55, 20, .1, .12, 2, 'moss', NL), ell(1.3, .6, 18, .1, .1, 2, 'moss', NL));
+    s.push(rod([1.7, .5, 0], [1.66, .46, 20], 1.4, 'gnarl')); crown(s, 1.66, .5, 18, .3, 9, 'hedge', sd, 2, 5);
+    const RG = ['red', 'cream', 'blue', 'ochre', 'green']; for (let k = 0; k < 7; k++){ const x = 1.42 + J(sd, 3, k)*.48, y = .3 + J(sd, 4, k)*.4, z = 16 + J(sd, 5, k)*7; s.push(box(x - .02, y - .01, z - 4, x + .02, y + .01, z, RG[k % 5], NL)); }
+    return {w: 2, h: 2, solids: s}; };
+  // a ruined well (1x1): a ring of dry stones round dark water, its windlass post leant over and the crossbar down
+  MODELS.fx_ruinwell = (v, sd) => { const s = [ell(.5, .5, .2, .2, .2, .5, 'dwater', NLS)];
+    for (let k = 0; k < 10; k++){ const a = k/10*TAU; const t = 5 + J(sd, 1, k)*6; blk(s, .5 + Math.cos(a)*.32, .5 + Math.sin(a)*.32, 0, a + Math.PI/2, .22, .12, t*.55, 'rstone2'); blk(s, .5 + Math.cos(a)*.32, .5 + Math.sin(a)*.32, t*.55, a + Math.PI/2 + .1, .2, .11, t*.45, k % 3 ? 'rstone2' : 'moss'); }
+    s.push(rod([.12, .4, 0], [.2, .36, 16], 1.2, 'oak'), rod([.3, .86, .6], [.9, .72, .6], .8, 'oak', NL)); return {w: 1, h: 1, solids: s}; };
+  // bee skeps (2x1): three straw hives on a plank stand on stones, each under its straw hackle against the rain
+  MODELS.fx_skeps = (v, sd) => { const s = [];
+    for (const x of [.25, 1, 1.75]) blk(s, x, .5, 0, 0, .2, .4, 5, 'rstone2');
+    s.push(box(.12, .3, 5, 1.88, .7, 6.2, 'oak'));
+    for (const [x, i] of [[.4, 0], [1, 1], [1.6, 2]]){ s.push(cone(x, .5, .2, .06, 6.2, 15, 'straw'), cone(x, .5, .23, .02, 11, 19, 'thatch', NL));
+      for (const z of [7.8, 9.6, 11.4]) s.push(cone(x, .5, .2 - (z - 6.2)*.014 + .01, .2 - (z - 6.2)*.014, z, z + .4, 'rope', NL));
+      s.push(ell(x, .68, 6.8, .04, .02, .7, 'black', NL)); }
+    return {w: 2, h: 1, solids: s}; };
+
+  /* ------------------------------------------------------------------ fords and bridges */
+  // a clapper bridge (3x1): great slabs laid pier to pier across a stream, their edges rough as they were split
+  MODELS.fx_clapper = (v, sd) => { const s = []; streamY(s, .55, 2.45, 1, sd, 1);
+    for (const [x, i] of [[.4, 0], [1.5, 1], [2.6, 2]]){ for (let c = 0; c < 3; c++) blk(s, x + (J(sd, 2, i*3 + c) - .5)*.05, .5, c*2.8, (J(sd, 3, i*3 + c) - .5)*.3, .36, .5 - c*.04, 2.9, 'rstone2'); }
+    for (const [x0, i] of [[.45, 0], [1.55, 1]]){ chunk(s, x0 + .5, .5, 9.4, (J(sd, 4, i) - .5)*.06, (J(sd, 5, i) - .5)*.06, 1.18, .5, 2, 'stone');
+      for (let k = 0; k < 4; k++) s.push(ell(x0 + .1 + k*.3, k % 2 ? .25 : .75, 9.3, .14, .05, 1.1, 'rstone2', NL)); }
+    return {w: 3, h: 1, solids: s}; };
+  // a broken footbridge (2x1): a plank bridge over a brook, one plank still across on its stone footings, the other down in
+  // the water, a handrail post leant over and its rail sagging
+  MODELS.fx_plankbridge = (v, sd) => { const s = []; streamY(s, .4, 1.6, 1, sd, 1);
+    for (const x of [.25, 1.75]){ bed(s, x, .5, .2, .36, 4, 'rstone2', sd, x > 1 ? 3 : 2, 5); }
+    chunk(s, 1, .45, 5, 0, .02, 1.6, .16, 1.4, 'newwood'); chunk(s, 1.05, .66, 1.2, .2, .35, 1.1, .15, 1.2, 'wood');
+    s.push(rod([.22, .3, 3], [.22, .3, 15], .8, 'wood'), rod([1.78, .3, 3], [1.62, .36, 12], .8, 'wood'), rod([.22, .3, 14], [1.0, .32, 10], .5, 'wood', NL), rod([1.0, .32, 10], [1.64, .35, 11.6], .5, 'wood', NL));
+    return {w: 2, h: 1, solids: s}; };
+  // a ford's depth posts (2x1): two posts in the stream with their depths cut and banded, a guide rope slung between, a
+  // gravel spit on the near side
+  MODELS.fx_fordposts = (v, sd) => { const s = []; water(s, 0, 2, .45, .32, sd, 1);
+    for (const x of [.45, 1.55]){ s.push(rod([x, .45, 0], [x, .45, 19], 1.2, 'oak'), sph(x, .45, 19.4, 1.1, 'oak', NL));
+      for (const [z, m] of [[5, 'black'], [9, 'red'], [13, 'black']]) s.push(cyl(x, .45, 1.3/K, z, z + 1, m, NL)); }
+    s.push(rod([.45, .45, 17], [1, .45, 13.6], .4, 'rope', NL), rod([1, .45, 13.6], [1.55, .45, 17], .4, 'rope', NL));
+    scatter(s, .2, .8, 1.8, .98, 14, 1.2, ['rstone2', 'grey'], sd, 2); return {w: 2, h: 1, solids: s}; };
+  // a gravel bar (3x1): a pebble spit mid-stream, water either side, a bleached branch lodged on it from the last flood
+  MODELS.fx_gravelbar = (v, sd) => { const s = []; water(s, 0, 3, .14, .14, sd, 1); water(s, 0, 3, .88, .12, sd, 2);
+    bed(s, 1.5, .52, 1.25, .26, 2.2, 'rstone2', sd, 3, 9); scatter(s, .2, .32, 2.8, .72, 34, 1.1, ['rstone2', 'grey', 'stone'], sd, 4, 1);
+    log(s, [.6, .4, 2.6], [2.2, .62, 1.8], 1.6, 'grey'); for (let k = 0; k < 4; k++) s.push(rod([.9 + k*.35, .45 + k*.04, 2.4], [1.05 + k*.35, k % 2 ? .3 : .78, 4 + J(sd, 5, k)*3], .5, 'grey', NL));
+    return {w: 3, h: 1, solids: s}; };
+  // a ruined watermill (3x2): the mill's back wall standing ragged over its leat, the great wheel broken in the race, its
+  // rim and paddles half gone, the sluice posts and a runner stone leant on the wall
+  MODELS.fx_ruinmill = (v, sd) => { const s = []; water(s, 0, 3, 1.42, .3, sd, 1);
+    dyke(s, .15, .5, 2.4, .5, 34, .36, 'rstone', sd, 2, null, .4); dyke(s, .2, .62, .2, 1.05, 14, .3, 'rstone', sd, 3, null, .3);
+    s.push(box(.9, .44, 16, 1.2, .56, 17, 'stone', NL));
+    const cx = 1.5, cy = 1.3, cz = 12, R = 11; s.push(rod([cx, .56, cz], [cx, 1.6, cz], 1.4, 'iron'), cyl(cx, cy, .14, cz - 1.6, cz + 1.6, 'oak'));
+    hoop(s, cx, cy - .08, cz, R, 0, TAU, 14, .8, 'oak', k => k === 3 || k === 4 || k === 9); hoop(s, cx, cy + .08, cz, R, 0, TAU, 14, .8, 'oak', k => k >= 2 && k <= 5);
+    for (let k = 0; k < 8; k++){ if (k === 2 || k === 5) continue; const a = k/8*TAU; s.push(rod([cx, cy, cz], [cx + Math.cos(a)*R/K, cy, cz + Math.sin(a)*R], .7, 'oak', NL)); }
+    for (let k = 0; k < 14; k++){ if (k === 3 || k === 4 || k === 9 || k === 10) continue; const a = k/14*TAU; chunk(s, cx + Math.cos(a)*R/K, cy, cz + Math.sin(a)*R, 0, 0, .05, .22, 2.6, 'wood'); }
+    for (const x of [2.55, 2.85]) s.push(rod([x, 1.15, 0], [x, 1.15, 15], 1, 'oak'));
+    s.push(box(2.55, 1.12, 4, 2.85, 1.18, 9, 'wood', NL), rod([2.2, .78, 7], [2.24, .9, 6.4], 7, 'stone'));
+    return {w: 3, h: 2, solids: s}; };
+
+  /* ------------------------------------------------------------------ the fen: cuttings, pools, carr */
+  // a flooded peat cutting (3x2): the old diggings gone to dark water in ragged pools, the baulks of peat left between,
+  // the last cut face stepped at the back, cotton grass nodding on the baulks
+  MODELS.fx_peatflood = (v, sd) => { const s = [];
+    for (const [x, y, rx, ry] of [[.7, 1.2, .5, .5], [1.75, 1.3, .55, .45], [2.5, .9, .35, .5]]) for (let k = 0; k < 3; k++) s.push(ell(x + (J(sd, 1, k + x*10) - .5)*.2, y + (J(sd, 2, k + x*10) - .5)*.2, .1, rx*(.7 + J(sd, 3, k)*.3), ry*(.7 + J(sd, 4, k)*.3), .5, 'dwater', NLS));
+    for (let k = 0; k < 9; k++){ const x = .2 + k*.32 + (J(sd, 10, k) - .5)*.1, y = .28 + (J(sd, 11, k) - .5)*.16, h = 4 + J(sd, 5, k)*6, slump = J(sd, 12, k) < .25; if (J(sd, 13, k) < .12) continue;
+      s.push(slab(x, y, -1, .14 + J(sd, 14, k)*.08, .16 + J(sd, 15, k)*.08, h, (J(sd, 6, k) - .5)*.6, slump ? .35 : .05, Math.PI/2, 'peat'), ell(x, y - .02, h - .8, .2, .2, 1.4 + J(sd, 16, k), 'olive', NL)); }
+    for (const [x, y] of [[1.22, 1.1], [2.15, 1.5], [1.4, 1.75]]){ s.push(ell(x, y, .4, .12, .3, 3, 'peat'), ell(x, y, 2.8, .1, .26, 1, 'olive', NL)); }
+    for (let k = 0; k < 16; k++){ const x = .2 + J(sd, 7, k)*2.6, y = .55 + J(sd, 8, k)*.2; s.push(rod([x, y, 3], [x + .02, y, 7 + J(sd, 9, k)*2], .2, 'olive', NL), sph(x + .02, y, 7.4 + J(sd, 9, k)*2, .8, 'cream', NLS)); }
+    return {w: 3, h: 2, solids: s}; };
+  // a bog pool (2x2): a dark eye of water, its rim of sphagnum in rust and ochre lumps, bogbean on it, a dead birch stick
+  MODELS.fx_bogpool = (v, sd) => { const s = [ell(1, 1, .1, .5, .44, .5, 'dwater', NLS)];
+    for (let k = 0; k < 20; k++){ const a = (k + J(sd, 1, k)*.9)/20*TAU, r = .56 + J(sd, 2, k)*.3, sz = .08 + J(sd, 3, k)*.16; s.push(ell(1 + Math.cos(a)*r, 1 + Math.sin(a)*r*.88, .4, sz, sz*.9, .8 + J(sd, 4, k)*2.4, k % 4 === 1 ? 'moss' : k % 4 === 3 ? 'olive' : 'fx_sphag', NL)); }
+    for (let k = 0; k < 6; k++) s.push(ell(.8 + J(sd, 5, k)*.4, .8 + J(sd, 6, k)*.4, .5, .05, .04, .2, 'leaf', NLS));
+    s.push(rod([.4, .5, 0], [.5, .42, 16], .8, 'birch'), rod([.48, .44, 11], [.32, .36, 14], .4, 'birch', NL)); jag(s, .5, .42, .04, 16, 3, 2, 'birch', sd, 7);
+    return {w: 2, h: 2, solids: s}; };
+  // cotton grass (2x1): a wet hollow white with its nodding heads
+  MODELS.fx_cottongrass = (v, sd) => { const s = []; bed(s, 1, .5, .82, .36, 2.4, 'olive', sd, 1, 8);
+    for (let k = 0; k < 36; k++){ const x = .25 + J(sd, 2, k)*1.5, y = .2 + J(sd, 3, k)*.6, h = 6 + J(sd, 4, k)*2.4, dx = (J(sd, 5, k) - .5)*.08; s.push(rod([x, y, 1.6], [x + dx, y, h], .2, 'olive', NL), sph(x + dx, y, h + .4, .9, 'cream', NLS)); }
+    return {w: 2, h: 1, solids: s}; };
+  // alder carr (2x2): alders standing on their stilted root stools in black water
+  MODELS.fx_aldercarr = (v, sd) => { const s = [ell(1, 1, .1, .86, .82, .5, 'dwater', NLS)];
+    [[.55, .5, 40], [1.45, .7, 46], [.85, 1.4, 34]].forEach(([x, y, h], i) => {
+      for (let k = 0; k < 7; k++){ const a = k/7*TAU + J(sd, i, k)*.5, m = [x + Math.cos(a)*.18, y + Math.sin(a)*.16, 4 + J(sd, i + 3, k)*2]; s.push(rod([x, y, 7], m, 1.1, 'gnarl', NL), rod(m, [x + Math.cos(a)*.3, y + Math.sin(a)*.27, 0], .9, 'gnarl', NL)); }
+      s.push(cone(x, y, .12, .08, 5, h, 'bark')); for (let k = 0; k < 3; k++){ const a = k*2.1 + J(sd, i + 6, k); s.push(rod([x, y, h*.6], [x + Math.cos(a)*.25, y + Math.sin(a)*.22, h*.85], .6, 'bark', NL)); }
+      crown(s, x, y, h - 8, .3, 14, 'yew', sd, i + 9, 5); });
+    return {w: 2, h: 2, solids: s}; };
+  // a sunk punt (2x1): a fowler's flat-bottomed punt half under in the reeds, water in it to the thwart, its pole stuck up
+  MODELS.fx_sunkpunt = (v, sd) => { const s = [ell(1, .5, .1, .9, .4, .5, 'dwater', NLS)], tilt = .06;
+    chunk(s, 1, .5, .8, 0, 0, 1.6, .4, 1.4, 'wood'); for (const y of [.3, .7]) s.push(obox([1, y, 2.2], [Math.cos(tilt), 0, Math.sin(tilt)], [0, 1, 0], [-Math.sin(tilt), 0, Math.cos(tilt)], .82*K, .02*K, 1.8, 'wood'));
+    s.push(box(.18, .3, .6, .24, .7, 3.4, 'wood'), box(1.76, .3, .6, 1.82, .7, 4.4, 'wood'), box(.9, .3, 2.6, 1, .7, 3.2, 'wood', NL), ell(.8, .5, 1.6, .5, .16, .5, 'dwater', NLS));
+    s.push(rod([1.5, .5, 0], [1.62, .42, 26], .7, 'wood'));
+    for (let k = 0; k < 22; k++){ const x = J(sd, 1, k)*2, y = J(sd, 2, k) < .5 ? .05 + J(sd, 3, k)*.15 : .82 + J(sd, 3, k)*.15; s.push(rod([x, y, 0], [x + (J(sd, 4, k) - .5)*.1, y, 10 + J(sd, 5, k)*8], .3, k % 4 ? 'olive' : 'straw', NL)); }
+    return {w: 2, h: 1, solids: s}; };
+  // bog pine stumps (2x2): the stumps of a forest drowned in the bog and bared by the cutters, black, their roots splayed
+  MODELS.fx_bogstumps = (v, sd) => { const s = []; bed(s, 1, 1, .86, .8, 2, 'peat', sd, 1, 9);
+    [[.5, .55, 9], [1.4, .5, 6], [1.2, 1.35, 8], [.5, 1.4, 4]].forEach(([x, y, h], i) => { s.push(cone(x, y, .17, .12, 0, h, 'fx_bogwood')); jag(s, x, y, .12, h, 5, 3, 'fx_bogwood', sd, 2 + i);
+      for (let k = 0; k < 6; k++){ const a = k/6*TAU + J(sd, 6 + i, k)*.5; s.push(rod([x, y, 2], [x + Math.cos(a)*(.3 + J(sd, 10 + i, k)*.12), y + Math.sin(a)*(.26 + J(sd, 14 + i, k)*.1), .4], 1, 'fx_bogwood', NL)); } });
+    return {w: 2, h: 2, solids: s}; };
+
+  /* ------------------------------------------------------------------ the north: drifts, avalanche, ice and stone */
+  // firs drifted under (2x2): a deep drift with two young firs buried to their crowns, snow on each tier
+  MODELS.fx_snowpines = (v, sd) => { const s = []; bed(s, 1, 1, .82, .76, 12, 'snow', sd, 1, 10);
+    for (const [x, y, z0, i] of [[.7, .7, 8, 0], [1.35, 1.2, 6, 1]]){ for (let t = 0; t < 3; t++){ const z = z0 + t*5, r = .3 - t*.08; s.push(cone(x, y, r, .02, z, z + 7, 'pine'), cone(x + .02, y, r*.7, .01, z + 1.8, z + 6, 'snow', NL)); }
+      for (let k = 0; k < 4; k++){ const a = k*1.6 + J(sd, 2 + i, k); s.push(ell(x + Math.cos(a)*.24, y + Math.sin(a)*.2, z0 + 1, .1, .08, 2, 'snow', NL)); } }
+    return {w: 2, h: 2, solids: s}; };
+  // avalanche debris (3x2): the slide's tongue of tumbled snow blocks, trees snapped and carried in it, rocks and ice
+  MODELS.fx_avalanche = (v, sd) => { const s = []; bed(s, 1.5, 1, 1.32, .8, 6, 'snow', sd, 1, 11);
+    for (let k = 0; k < 12; k++){ const x = .3 + J(sd, 2, k)*2.4, y = .3 + J(sd, 3, k)*1.4, sz = .18 + J(sd, 4, k)*.2; chunk(s, x, y, 4 + J(sd, 5, k)*8, J(sd, 6, k)*TAU, (J(sd, 7, k) - .5)*1, sz*1.2, sz, sz*K*.8, k % 5 ? 'snow' : 'ice'); }
+    for (let k = 0; k < 3; k++){ const p = [.4 + k*.8, .4 + J(sd, 8, k)*.6, 6 + k*2], q = [p[0] + .7, p[1] + .5, 3 + J(sd, 9, k)*8]; log(s, p, q, 2, 'bark', false); splinters(s, p, [-.7, -.4], 2, sd, 10 + k, 4); }
+    rock(s, 2.4, .5, .22, .2, 10, 'stone', sd, 13); rock(s, .6, 1.5, .18, .14, 7, 'stone', sd, 14); return {w: 3, h: 2, solids: s}; };
+  // a frozen pond (2x2): ice with its cracks, a fishing hole chipped through it and a stick for the line, reed stubs and
+  // drifted snow round the rim
+  MODELS.fx_icepond = (v, sd) => { const s = [ell(1, 1, .1, .7, .62, .5, 'ice', NLS)];
+    for (let k = 0; k < 14; k++){ const a = (k + J(sd, 1, k)*.6)/14*TAU; s.push(ell(1 + Math.cos(a)*.8, 1 + Math.sin(a)*.72, .5, .2 + J(sd, 2, k)*.08, .16, 1.6 + J(sd, 3, k)*2.4, 'snow', NL)); }
+    for (let k = 0; k < 5; k++){ const a = J(sd, 4, k)*TAU; s.push(rod([1, 1, .62], [1 + Math.cos(a)*.6, 1 + Math.sin(a)*.5, .62], .18, 'dwater', NLS)); }
+    s.push(ell(1.25, 1.2, .4, .08, .07, .3, 'dwater', NLS)); for (let k = 0; k < 5; k++) s.push(ell(1.25 + Math.cos(k*1.3)*.1, 1.2 + Math.sin(k*1.3)*.09, .7, .04, .03, .5, 'ice', NL));
+    s.push(rod([1.45, 1.4, 0], [1.3, 1.26, 6], .4, 'wood', NL), rod([1.3, 1.26, 6], [1.26, 1.21, .5], .1, 'rope', NL));
+    for (let k = 0; k < 10; k++){ const a = Math.PI + J(sd, 5, k)*1.4; s.push(rod([1 + Math.cos(a)*.66, 1 + Math.sin(a)*.58, 0], [1 + Math.cos(a)*.66, 1 + Math.sin(a)*.58, 3 + J(sd, 6, k)*4], .25, 'straw', NL)); }
+    return {w: 2, h: 2, solids: s}; };
+  // a hunter's snow hole (2x1): a drift dug out for the night, its low mouth toward the front, skis stood up in the snow
+  MODELS.fx_snowhole = (v, sd) => { const s = []; bed(s, .85, .42, .72, .36, 13, 'snow', sd, 1, 9);
+    s.push(ell(.85, .8, 3, .16, .05, 4, 'black', NL), ell(.85, .82, 7.4, .22, .06, 1.4, 'snow', NL), ell(.85, .92, .2, .24, .1, .8, 'snow', NLS));
+    for (const [x, a] of [[1.6, .04], [1.72, -.03]]) chunk(s, x, .5, 11, a, .06, .04, .12, 24, 'wood');
+    s.push(rod([1.85, .62, 0], [1.9, .58, 18], .4, 'wood', NL), cyl(1.85, .62, .05, 3, 3.4, 'leather', NL)); return {w: 2, h: 1, solids: s}; };
+  // talus (3x2): the great angular blocks fallen from a cliff, piled steepest at the back, lichen on the oldest
+  MODELS.fx_talus = (v, sd) => { const s = [];
+    for (let k = 0; k < 24; k++){ const y = J(sd, 1, k)*1.7 + .15, x = .2 + J(sd, 2, k)*2.6, back = 1 - y/2, sz = .18 + J(sd, 3, k)*.22*(.6 + back);
+      chunk(s, x, y, sz*K*.4 + back*J(sd, 4, k)*18, J(sd, 5, k)*TAU, (J(sd, 6, k) - .5)*.8, sz*1.3, sz, sz*K*.9, k % 4 ? 'stone' : k % 8 ? 'crag' : 'fx_lichen'); }
+    scatter(s, .1, .8, 2.9, 1.9, 14, 1.6, ['stone', 'rstone2'], sd, 7); return {w: 3, h: 2, solids: s}; };
+  // a whaleback (2x1): bedrock the ice smoothed into a long back, scored along its length, its lee end plucked into steps
+  MODELS.fx_whaleback = (v, sd) => { const s = [ell(.95, .5, 0, .85, .38, 12, 'stone'), ell(.55, .42, 0, .45, .3, 9, 'stone', NL), ell(1.25, .58, 0, .45, .28, 10, 'stone', NL)];
+    for (let k = 0; k < 5; k++) chunk(s, 1.55 + k*.08, .38 + J(sd, 1, k)*.24, 10 - k*2, .4*(J(sd, 2, k) - .5), .15 + J(sd, 6, k)*.2, .18, .34, 4 + J(sd, 7, k)*3, 'crag');
+    scatter(s, 1.7, .2, 1.98, .8, 6, 1.6, 'crag', sd, 8);
+    for (let k = 0; k < 6; k++){ const y = .38 + k*.05, f = x => 12*Math.sqrt(Math.max(0, 1 - ((x - .95)/.85)**2 - ((y - .5)/.38)**2)) + .2; s.push(rod([.5, y, f(.5)], [1.2, y, f(1.2)], .18, 'dark', NL)); }
+    for (let k = 0; k < 4; k++) s.push(ell(.5 + J(sd, 3, k)*.9, .32 + J(sd, 4, k)*.36, 9 + J(sd, 5, k)*2, .1, .08, 2, 'fx_lichen', NL));
+    return {w: 2, h: 1, solids: s}; };
+  // a moraine (3x1): a ridge of grit and mixed boulders the ice dropped
+  MODELS.fx_moraine = (v, sd) => { const s = []; bed(s, 1.5, .5, 1.32, .36, 7, 'spoil', sd, 1, 11);
+    [[.4, .45, .2, 10], [.95, .55, .26, 15], [1.6, .4, .18, 9], [2.1, .55, .24, 13], [2.65, .48, .16, 8]].forEach(([x, y, r, h], k) => rock(s, x, y, r, r*.8, h, k % 2 ? 'stone' : 'crag', sd, 2 + k, 'fx_lichen'));
+    scatter(s, .1, .1, 2.9, .9, 20, 1.4, ['stone', 'rstone2', 'grey'], sd, 9); return {w: 3, h: 1, solids: s}; };
+  // a pass shrine (2x1): a cairn on the saddle with two poles and their banners, a line of prayer flags run out to a peg,
+  // a horned skull on the stones and the offerings of who came over
+  MODELS.fx_passshrine = (v, sd) => { const s = []; bed(s, .55, .5, .42, .36, 9, 'rstone2', sd, 1, 8); rock(s, .55, .5, .2, .18, 11, 'rstone2', sd, 2);
+    s.push(rod([.45, .42, 6], [.42, .4, 34], .7, 'wood'), rod([.7, .55, 6], [.74, .56, 29], .7, 'wood'));
+    chunk(s, .52, .4, 28, 0, 0, .18, .02, 9, v & 1 ? 'blue' : 'red'); chunk(s, .81, .56, 24, 0, 0, .16, .02, 8, 'cream');
+    const F = ['red', 'blue', 'cream', 'green', 'ochre']; for (let k = 0; k < 9; k++){ const t = (k + .5)/9, x = .45 + (1.85 - .45)*t, z = 33 - 27*t - Math.sin(Math.PI*t)*5; s.push(box(x - .04, .5 - .01, z - 2.6, x + .04, .5 + .01, z, F[k % 5], NL)); }
+    s.push(rod([.45, .45, 33], [1.85, .5, 3], .15, 'rope', NL)); stake(s, 1.85, .5, 0, 3, .5, 'wood');
+    s.push(ell(.6, .66, 9.6, .07, .06, 1.6, 'bone', NL), rod([.56, .66, 10.6], [.44, .7, 13], .5, 'horn', NL), rod([.64, .66, 10.6], [.76, .7, 13], .5, 'horn', NL));
+    return {w: 2, h: 1, solids: s}; };
+  // a marmot colony (2x1): the burrows' mound of earth and grey stones, its holes toward the front, the sentinel's flat rock
+  MODELS.fx_marmots = (v, sd) => { const s = []; bed(s, 1, .5, .82, .36, 5, 'earth', sd, 1, 9);
+    for (let k = 0; k < 3; k++){ const x = .45 + k*.5; s.push(ell(x, .78, 2, .08, .04, 2, 'black', NL), ell(x, .9, .2, .14, .08, .8, 'spoil', NLS)); }
+    rock(s, 1.5, .3, .26, .18, 9, 'stone', sd, 2, 'fx_lichen'); scatter(s, .2, .2, 1.8, .8, 12, 1.6, ['stone', 'rstone2'], sd, 3, 1);
+    for (let k = 0; k < 5; k++) tuft(s, .2 + J(sd, 4, k)*1.6, .15 + J(sd, 5, k)*.7, 0, 1.5); return {w: 2, h: 1, solids: s}; };
+  // a tarn (2x2): a little mountain pool ringed with boulders and moss, a rock standing up out of it
+  MODELS.fx_tarn = (v, sd) => { const s = [ell(1, 1, .1, .62, .56, .5, 'water', NLS), ell(1.05, 1.05, .2, .36, .32, .5, 'dwater', NLS)];
+    for (let k = 0; k < 8; k++){ const a = k/8*TAU + J(sd, 1, k)*.4, r = .7 + J(sd, 2, k)*.1; rock(s, 1 + Math.cos(a)*r, 1 + Math.sin(a)*r*.92, .17 + J(sd, 3, k)*.1, .14 + J(sd, 4, k)*.08, 3 + J(sd, 5, k)*4, 'stone', sd, 6 + k, k % 2 ? 'moss' : null); }
+    rock(s, .82, .9, .18, .14, 6, 'stone', sd, 20); return {w: 2, h: 2, solids: s}; };
+  // an iced ledge (2x1): a rock ledge overhanging, a row of icicles hung off its lip, glazed and drifted on top
+  MODELS.fx_iceledge = (v, sd) => { const s = []; rock(s, .6, .24, .5, .2, 14, 'crag', sd, 1); rock(s, 1.4, .26, .5, .2, 16, 'crag', sd, 2);
+    for (let k = 0; k < 4; k++) chunk(s, .3 + k*.45, .42, 12 + J(sd, 3, k)*2, (J(sd, 4, k) - .5)*.2, (J(sd, 5, k) - .5)*.2, .5, .36, 3, 'crag');
+    for (let k = 0; k < 14; k++){ const x = .15 + k*.12 + (J(sd, 6, k) - .5)*.04, L = 3 + J(sd, 7, k)*7; s.push(cone(x, .58, .004, .03, 10.6 - L, 10.8, 'ice', NL)); }
+    for (let k = 0; k < 6; k++) s.push(ell(.2 + k*.32, .4, 15 + J(sd, 9, k)*2, .18, .12, 2.4, k % 2 ? 'snow' : 'ice', NL));
+    return {w: 2, h: 1, solids: s}; };
+  // a drifted wall (3x1): a field wall half buried by a drift, the wind's crest ragged along its top, its stones out at one end
+  MODELS.fx_driftwall = (v, sd) => { const s = []; dyke(s, .15, .45, 2.85, .45, 11, .22, 'rstone2', sd, 1, null, .7);
+    bed(s, 1.75, .55, 1.15, .4, 13, 'snow', sd, 2, 10); for (let k = 0; k < 6; k++) s.push(ell(1 + k*.3, .48, 12 + J(sd, 3, k)*3, .16, .1, 2, 'snow', NL));
+    s.push(ell(.4, .45, 11.2, .24, .12, 1.4, 'snow', NL)); return {w: 3, h: 1, solids: s}; };
+
+  /* ------------------------------------------------------------------ the ash country */
+  // obsidian (2x1): a ridge where a flow cooled to glass, black shards standing on edge, their splinters about
+  MODELS.fx_obsidian = (v, sd) => { const s = [ell(1, .5, 0, .86, .36, 3, 'ash')];
+    for (let k = 0; k < 9; k++){ const x = .25 + k*.18 + (J(sd, 1, k) - .5)*.08, h = 6 + J(sd, 2, k)*10; chunk(s, x, .5 + (J(sd, 3, k) - .5)*.3, h/2, J(sd, 4, k)*TAU, (J(sd, 5, k) - .5)*.5, .2 + J(sd, 6, k)*.12, .06, h, 'fx_obsid'); }
+    scatter(s, .1, .1, 1.9, .9, 18, .8, 'fx_obsid', sd, 7); return {w: 2, h: 1, solids: s}; };
+  // basalt columns (2x2): a cluster of six-sided columns at their own heights, their tops broken, toppled lengths before them
+  MODELS.fx_basalt = (v, sd) => { const s = [];
+    for (let k = 0; k < 13; k++){ const row = Math.floor(k/4), col = k % 4, x = .35 + col*.36 + (row % 2)*.18, y = .3 + row*.3, h = (30 - row*6)*(.55 + J(sd, 1, k)*.45);
+      s.push(prismN(x, y, .17, 0, h, k % 3 ? 'basalt' : 'rbasalt', 6)); if (J(sd, 2, k) < .6) chunk(s, x + (J(sd, 3, k) - .5)*.06, y, h + .8, J(sd, 4, k)*TAU, (J(sd, 5, k) - .5)*.5, .2, .16, 2, 'basalt'); }
+    for (let k = 0; k < 3; k++){ const x = .4 + k*.5, y = 1.55 + J(sd, 6, k)*.25; chunk(s, x, y, 3, (J(sd, 7, k) - .5)*.6, 0, .55, .28, 5.6, 'basalt'); }
+    scatter(s, .1, 1.3, 1.9, 1.95, 10, 1.4, ['basalt', 'ash'], sd, 8); return {w: 2, h: 2, solids: s}; };
+  // a charred snag (1x1): a tree the flow burnt where it stood, leaning, its stubs black, ash drifted round its foot
+  MODELS.fx_charsnag = (v, sd) => { const s = []; bed(s, .5, .55, .36, .32, 2.4, 'ash', sd, 1, 7);
+    s.push(rod([.5, .5, 0], [.62, .38, 33], 2.6, 'char'), ell(.5, .5, 1, .16, .14, 2, 'char', NL)); jag(s, .62, .38, .1, 33, 4, 3, 'char', sd, 2);
+    for (let k = 0; k < 3; k++){ const t = .4 + k*.18, p = [.5 + .12*t, .5 - .12*t, 33*t], a = k*2.2 + J(sd, 3, k); s.push(rod(p, [p[0] + Math.cos(a)*.34, p[1] + Math.sin(a)*.26, p[2] + 8], 1, 'char', NL)); }
+    s.push(rod([.6, .4, 28], [.46, .3, 38], 1.4, 'char', NL)); jag(s, .46, .3, .05, 38, 3, 2, 'char', sd, 4);
+    return {w: 1, h: 1, solids: s}; };
+  // a sulphur vent (2x1): a yellow crust heaped round a breathing hole, its crystals pricking up, the ground stained round it
+  MODELS.fx_sulfur = (v, sd) => { const s = [ell(1, .5, .1, .82, .4, .5, 'ochre', NLS)];
+    for (let k = 0; k < 10; k++){ const a = (k + J(sd, 1, k)*.6)/10*TAU; s.push(ell(1 + Math.cos(a)*.3, .5 + Math.sin(a)*.2, .5, .16 + J(sd, 2, k)*.08, .12, 2 + J(sd, 3, k)*2.4, 'fx_sulfur', NL)); }
+    s.push(ell(1, .5, 1.4, .1, .07, 1.2, 'black', NL)); for (let k = 0; k < 9; k++){ const a = J(sd, 4, k)*TAU, r = .2 + J(sd, 5, k)*.2; s.push(cone(1 + Math.cos(a)*r, .5 + Math.sin(a)*r*.6, .02, .002, 2, 4 + J(sd, 6, k)*2, 'fx_sulfur', NL)); }
+    rock(s, 1.65, .4, .12, .1, 4, 'basalt', sd, 7, 'fx_sulfur'); return {w: 2, h: 1, solids: s}; };
+  // an ash-buried fence (3x1): grey ash dunes over a field, the fence posts standing out at angles, a rail and a cart wheel's
+  // rim half under
+  MODELS.fx_ashposts = (v, sd) => { const s = []; bed(s, 1.5, .5, 1.34, .36, 7, 'ash', sd, 1, 11);
+    for (let k = 0; k < 5; k++){ const x = .3 + k*.6, h = 9 + J(sd, 2, k)*5; s.push(rod([x, .45, 2], [x + (J(sd, 3, k) - .5)*.2, .45 + (J(sd, 4, k) - .5)*.1, h], 1, 'grey')); jag(s, x, .45, .05, h, 3, 1.4, 'grey', sd, 5 + k); }
+    s.push(rod([.3, .45, 9], [.9, .46, 7.6], .6, 'grey', NL)); hoopY(s, 2.2, .65, 1.5, 8, .2, Math.PI - .2, 7, .6, 'iron'); return {w: 3, h: 1, solids: s}; };
+  // a lava bomb (1x1): a twisted spindle of rock flung out of the mountain, sat in the ring of ash it threw up landing
+  MODELS.fx_lavabomb = (v, sd) => { const s = [];
+    for (let k = 0; k < 10; k++){ const a = (k + J(sd, 1, k)*.5)/10*TAU; s.push(ell(.5 + Math.cos(a)*.38, .5 + Math.sin(a)*.36, .4, .12, .1, 1.6 + J(sd, 2, k)*1.2, 'ash', NL)); }
+    s.push(ell(.5, .5, 5.4, .24, .19, 5.6, 'fx_lava'), ell(.3, .58, 4.6, .1, .06, 2.4, 'fx_lava', NL), ell(.72, .42, 6.4, .1, .06, 2.4, 'fx_lava', NL), ell(.55, .5, 9.4, .12, .1, 2, 'fx_lava', NL));
+    for (let k = 0; k < 4; k++){ const a = k*1.5 + J(sd, 3, k); s.push(rod([.5 + Math.cos(a)*.18, .5 + Math.sin(a)*.14, 3 + k], [.5 + Math.cos(a + .6)*.2, .5 + Math.sin(a + .6)*.16, 6 + k], .22, 'black', NL)); }
+    return {w: 1, h: 1, solids: s}; };
+  // a cinder cone (2x2): a little heap of scoria thrown up by a vent, its crater at the top rimmed with darker lumps
+  MODELS.fx_cinderhill = (v, sd) => { const s = [ell(1, 1, 0, .86, .8, 7, 'rbasalt'), ell(1, 1, 4, .58, .52, 9.6, 'rbasalt', NL)];
+    for (let k = 0; k < 10; k++){ const a = (k + J(sd, 1, k)*.6)/10*TAU; s.push(ell(1 + Math.cos(a)*.66, 1 + Math.sin(a)*.6, 2, .22, .2, 3 + J(sd, 2, k)*3, 'rbasalt', NL)); }
+    s.push(ell(1, 1, 13.4, .3, .26, .6, 'black', NL)); for (let k = 0; k < 9; k++){ const a = k/9*TAU; s.push(ell(1 + Math.cos(a)*.34, 1 + Math.sin(a)*.3, 12.4 + J(sd, 3, k)*1.4, .1, .08, 2 + J(sd, 4, k)*1.6, 'basalt', NL)); }
+    scatter(s, .1, 1.5, 1.9, 1.95, 12, 1.2, ['slag', 'basalt'], sd, 5); return {w: 2, h: 2, solids: s}; };
+  // a fissure (3x1): a crack in the ground, its lips heaved up ragged, the heat showing red down in it
+  MODELS.fx_fissure = (v, sd) => { const s = []; bed(s, 1.5, .14, 1.34, .14, 2, 'ash', sd, 1, 8); bed(s, 1.5, .86, 1.34, .14, 2, 'ash', sd, 11, 8);
+    s.push(ell(1.5, .5, 1.2, 1.2, .14, 1.4, 'fx_glow', {noLine: true, noShadow: true, glow: 1}), ell(1.3, .5, 1.4, .5, .09, 1.6, 'fx_glow', {noLine: true, noShadow: true, glow: 1}));
+    for (let k = 0; k < 10; k++){ const x = .25 + k*.28, w = .05 + J(sd, 2, k)*.03; for (const sg of [-1, 1]) chunk(s, x, .5 + sg*(.2 + w), 2 + J(sd, 3, k*2 + sg)*2, (J(sd, 4, k*2 + sg) - .5)*.3, sg*(.3 + J(sd, 5, k)*.3), .3, .14, 3.4 + J(sd, 6, k*2 + sg)*2.4, k % 3 ? 'basalt' : 'rbasalt'); }
+    return {w: 3, h: 1, solids: s}; };
+
+  /* ------------------------------------------------------------------ the shore */
+  // a rock pool (2x2): a shelf of shore rock round a pool, weed in it, limpets on the rock, a crab in the shallows
+  MODELS.fx_rockpool = (v, sd) => { const s = [ell(1, 1, .1, .5, .42, .5, 'water', NLS), ell(1, 1.02, .2, .3, .24, .5, 'dwater', NLS)];
+    for (let k = 0; k < 12; k++){ const a = (k + J(sd, 1, k)*.5)/12*TAU, r = .62 + J(sd, 2, k)*.16; s.push(ell(1 + Math.cos(a)*r, 1 + Math.sin(a)*r*.9, 1, .22 + J(sd, 3, k)*.1, .18, 2.4 + J(sd, 4, k)*3, 'searock', NL)); }
+    for (let k = 0; k < 6; k++) s.push(ell(.8 + J(sd, 5, k)*.4, .8 + J(sd, 6, k)*.4, .7, .06, .04, .8, 'olive', NL));
+    for (let k = 0; k < 12; k++){ const a = J(sd, 7, k)*TAU, r = .66 + J(sd, 8, k)*.14; s.push(cone(1 + Math.cos(a)*r, 1 + Math.sin(a)*r*.9, .025, .004, 3.6 + J(sd, 9, k)*2, 4.6 + J(sd, 9, k)*2, 'pale', NL)); }
+    s.push(ell(1.25, 1.2, .9, .05, .04, .6, 'red', NL)); return {w: 2, h: 2, solids: s}; };
+  // tide stakes (3x1): the black stumps of an old fish weir in the sand, two lines run together to its trap, wattle rotting
+  // between them and weed hung on them
+  MODELS.fx_tidestakes = (v, sd) => { const s = [ell(1.5, .5, .1, 1.4, .42, .5, 'fx_sand', NLS)];
+    for (let k = 0; k < 14; k++){ const side = k % 2 ? 1 : -1, t = Math.floor(k/2)/6, x = .2 + t*2.4, y = .5 + side*.34*(1 - t), h = 4 + J(sd, 1, k)*6;
+      stake(s, x, y, 0, h, 1, 'fx_bogwood', (J(sd, 2, k) - .5)*.08, 0, J(sd, 3, k) < .6); if (k % 3 === 0) s.push(ell(x, y, h*.6, .05, .04, 1.2, 'olive', NL)); }
+    for (let k = 0; k < 4; k++){ const t0 = k/6, t1 = (k + 1)/6; for (const sg of [-1, 1]) s.push(rod([.2 + t0*2.4, .5 + sg*.34*(1 - t0), 2.4], [.2 + t1*2.4, .5 + sg*.34*(1 - t1), 2.6], .6, 'osier', NL)); }
+    return {w: 3, h: 1, solids: s}; };
+  // creels (2x1): lobster creels stacked on the shingle, their bows and netting, a coil of rope and the cork floats
+  MODELS.fx_creels = (v, sd) => { const s = []; scatter(s, .05, .05, 1.95, .95, 22, 1.2, ['rstone2', 'grey'], sd, 1);
+    const creel = (x, y, z) => { s.push(box(x - .3, y - .2, z, x + .3, y + .2, z + .8, 'wood')); for (const dx of [-.26, 0, .26]) hoopY(s, x + dx, y, z + .8, .2*K, 0, Math.PI, 6, .5, 'wood');
+      for (const a of [.4, .9, 1.4, 1.75, 2.25, 2.75]) s.push(rod([x - .26, y + Math.cos(a)*.2, z + .8 + Math.sin(a)*.2*K], [x + .26, y + Math.cos(a)*.2, z + .8 + Math.sin(a)*.2*K], .3, 'rope', NL)); };
+    creel(.4, .32, 0); creel(1.06, .36, 0); creel(.72, .34, 4.8);
+    s.push(cyl(1.55, .65, .18, 0, 1.4, 'rope'), cyl(1.55, .65, .06, 1.2, 1.6, 'black', NL)); for (let k = 0; k < 3; k++) s.push(sph(1.5 + k*.12, .88, 1.4, 1.4, k % 2 ? 'cream' : 'red', NL));
+    return {w: 2, h: 1, solids: s}; };
+  // a boat noost (3x1): a hollow dug in the shingle and walled in dry stone on three sides, a small boat turned keel up in
+  // it for the winter, weighted down with stones on ropes
+  MODELS.fx_noost = (v, sd) => { const s = []; bed(s, 1.5, .4, 1.36, .4, 4, 'rstone2', sd, 1, 10);
+    dyke(s, .2, .16, 2.8, .16, 9, .18, 'rstone2', sd, 2, null, .6); dyke(s, .16, .22, .16, .8, 7, .18, 'rstone2', sd, 3, null, .5); dyke(s, 2.84, .22, 2.84, .8, 7, .18, 'rstone2', sd, 4, null, .5);
+    s.push(ell(1.5, .55, 0, 1.12, .3, 6.4, 'wood'), rod([.42, .55, 6], [2.58, .55, 6], .8, 'oak', NL));
+    for (const z of [2.4, 4.6]) s.push(rod([.5, .55 - .3*Math.sqrt(1 - (z/6.4)**2)*.96, z], [2.5, .55 - .3*Math.sqrt(1 - (z/6.4)**2)*.96, z], .2, 'dark', NL));
+    for (const x of [1, 2]) s.push(rod([x, .55, 6.4], [x, .9, .5], .2, 'rope', NL), sph(x, .92, .6, 1.4, 'rstone2', NL));
+    return {w: 3, h: 1, solids: s}; };
+  // mussel rocks (2x1): shore rocks crusted at their feet with mussel beds, barnacles white on their backs, weed strands
+  MODELS.fx_mussels = (v, sd) => { const s = [];
+    rock(s, .5, .45, .3, .24, 7, 'searock', sd, 1); rock(s, 1.3, .5, .36, .26, 9, 'searock', sd, 2); rock(s, 1.75, .3, .16, .14, 5, 'searock', sd, 3);
+    for (let k = 0; k < 46; k++){ const a = J(sd, 4, k)*TAU, c = k % 2 ? [.5, .45, .32] : [1.3, .5, .38]; s.push(ell(c[0] + Math.cos(a)*c[2], c[1] + Math.sin(a)*c[2]*.75, .6 + J(sd, 5, k)*1.4, .035, .02, .7, 'fx_mussel', NL)); }
+    for (let k = 0; k < 14; k++) s.push(sph(.3 + J(sd, 6, k)*1.3, .3 + J(sd, 7, k)*.4, 6 + J(sd, 8, k)*2.4, .5, 'pale', NLS));
+    for (let k = 0; k < 4; k++) s.push(ell(.4 + k*.4, .82, .3, .14, .04, .5, 'olive', NL)); return {w: 2, h: 1, solids: s}; };
+  // salt pans (2x2): shallow pans kerbed with rough stones, brine in them drying to a crust, a salt rake leant on its heap
+  MODELS.fx_saltpans = (v, sd) => { const s = [];
+    for (const [x0, y0, i] of [[.1, .1, 0], [1.02, .1, 1], [.1, 1.02, 2], [1.02, 1.02, 3]]){ const x1 = x0 + .82, y1 = y0 + .82;
+      s.push(ell((x0 + x1)/2, (y0 + y1)/2, .1, .34, .34, .4, i === 3 ? 'fx_salt' : 'water', NLS)); if (i === 1) s.push(ell(x0 + .5, y0 + .4, .5, .2, .14, .3, 'fx_salt', NLS));
+      for (let k = 0; k < 4; k++){ const t = (k + .5)/4; blk(s, x0 + t*(x1 - x0), y0, 0, (J(sd, i, k) - .5)*.3, .22, .1, 1.6 + J(sd, i, k + 8)*1.2, 'rstone2'); blk(s, x0, y0 + t*(y1 - y0), 0, Math.PI/2 + (J(sd, i, k + 4) - .5)*.3, .22, .1, 1.6 + J(sd, i, k + 12)*1.2, 'rstone2'); } }
+    for (let k = 0; k < 4; k++){ const t = (k + .5)/4; blk(s, 1.84, .1 + t*1.74, 0, Math.PI/2, .22, .1, 1.8, 'rstone2'); blk(s, .1 + t*1.74, 1.84, 0, 0, .22, .1, 1.8, 'rstone2'); }
+    s.push(cone(1.5, 1.5, .22, .02, 0, 6, 'fx_salt'), ell(1.42, 1.56, 1.6, .14, .1, 2, 'fx_salt', NL), rod([1.3, 1.8, 0], [1.55, 1.45, 8], .5, 'wood', NL), box(1.22, 1.72, 0, 1.4, 1.86, 1, 'wood', NL));
+    return {w: 2, h: 2, solids: s}; };
+
+  /* ------------------------------------------------------------------ what a fight in the open leaves */
+  // a burnt palisade (3x1): the stockade of a fort that was taken, its stakes black and broken to ragged heights, a run of
+  // it pulled down forward with its rail
+  MODELS.fx_palisade = (v, sd) => { const s = [ell(1.5, .45, .1, 1.4, .2, .5, 'earth', NLS)];
+    for (let k = 0; k < 12; k++){ const x = .15 + k*.2, h = (k > 6 && k < 10) ? 0 : 10 + J(sd, 1, k)*16; if (!h) continue; stake(s, x, .4, 0, h, 1.8, k % 3 ? 'wood' : 'char', 0, 0, J(sd, 2, k) < .5); if (k % 2) s.push(rod([x, .41, h*.4], [x, .41, h*.75], 1.9, 'char', NL)); }
+    s.push(rod([.1, .3, 12], [1.35, .3, 12], .9, 'oak', NL));
+    for (let k = 0; k < 3; k++){ const x = 1.6 + k*.2; s.push(rod([x, .45, 1.6], [x + .04, .95, 1.4], 1.8, k % 2 ? 'char' : 'wood')); }
+    s.push(rod([1.5, .75, 3.2], [2.3, .76, 3.2], .8, 'oak', NL)); return {w: 3, h: 1, solids: s}; };
+  // a wrecked trebuchet (3x2): a siege engine burnt and broken where it stood, one trestle down, its arm snapped and lying,
+  // the counterweight box split and its stones spilt
+  MODELS.fx_trebuchet = (v, sd) => { const s = [];
+    for (const y of [.55, 1.45]) s.push(rod([.2, y, 1.6], [2.8, y, 1.6], 1.6, 'oak'));
+    for (const x of [.4, 1.4, 2.6]) s.push(rod([x, .5, 1.6], [x, 1.5, 1.6], 1.2, 'oak', NL));
+    s.push(rod([1, .55, 1.6], [1.5, .55, 28], 1.3, 'oak'), rod([2, .55, 1.6], [1.5, .55, 28], 1.3, 'oak'), rod([1.5, .45, 28], [1.5, .9, 27], 1.4, 'iron'));
+    s.push(rod([1.1, 1.5, 1.6], [1.4, 1.7, 14], 1.3, 'char'), rod([2, 1.5, 1.6], [1.62, 1.4, 4], 1.3, 'oak')); splinters(s, [1.4, 1.7, 14], [.3, .5], 1.3, sd, 1, 3);
+    log(s, [.2, 1.85, 1], [1.4, 1.1, 5], 2, 'oak', false); splinters(s, [1.4, 1.1, 5], [.8, -.5], 2, sd, 2, 5);
+    chunk(s, 2.45, 1, 4, .2, .25, .6, .55, 8, 'oak'); scatter(s, 2.0, .7, 2.95, 1.9, 12, 2.4, ['rstone2', 'rstone3'], sd, 3);
+    s.push(rod([.25, .4, 4], [.25, .7, 4], 4, 'oak'), cyl(2.75, 1.75, .2, 0, 1.2, 'oak', NL)); return {w: 3, h: 2, solids: s}; };
 }

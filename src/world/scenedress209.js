@@ -47,14 +47,15 @@ function workingCountry(d, taken){
    ice, the coast's wrecks on the Skerry shore, the fen's bog oak, a fight's leavings; on a hunt, the hunters' gear too.
    View only: never a cell the scene is played on, never on the way the road and a stream run on out of the scene, never
    over the working country (laid first, its cells taken); flagged wild (not margin, which names the fen's and the
-   Reach's working country). NOT YET DRAWN: fieldDressOf(d) waits for the lead to wire it where a scene's things are
-   drawn (see the helper's report). Seeded by the scene's shape and map, no
+   Reach's working country). fieldDressOf(d) is drawn with a scene's things (main.js) and the margin's trees keep
+   clear of it (view/margin.js). Seeded by the scene's shape and map, no
    random numbers. FIELDDRESS.max is the density knob: a handful a scene for now, raised with the later density step. */
 export const FIELDDRESS = {on: true, max: 5, hunt: 3, ring: [2, 12], solo: 1};
 const FRONT_CM = 130;      // (past the scene's right and lower edges, drawn over it: nothing taller than this)
-const COAST = new Set(['fx_midden', 'fx_wreckribs', 'fx_wreckbow', 'fx_driftwood', 'fx_seastack', 'fx_anchor', 'fx_kelpheap', 'fx_whalebones']);
-const HUNTGEAR = new Set(['fx_hide', 'fx_deerstand', 'fx_dryrack', 'fx_hideframe', 'fx_snareline', 'fx_trophypost', 'fx_feeder', 'fx_cache', 'fx_carcass']);
-const FORDS = new Set(['fx_steppers', 'fx_collapsed', 'fx_bridgeend']), HOT = new Set(['fx_vent', 'fx_lavaflow']);
+const COAST = new Set(['fx_midden', 'fx_wreckribs', 'fx_wreckbow', 'fx_driftwood', 'fx_seastack', 'fx_anchor', 'fx_kelpheap', 'fx_whalebones',
+  'fx_rockpool', 'fx_tidestakes', 'fx_creels', 'fx_noost', 'fx_mussels', 'fx_saltpans']);      // (the second wave's shore, 15 Dec)
+const HUNTGEAR = new Set(['fx_hide', 'fx_deerstand', 'fx_dryrack', 'fx_hideframe', 'fx_snareline', 'fx_trophypost', 'fx_feeder', 'fx_cache', 'fx_carcass', 'fx_deadfall', 'fx_pitfall', 'fx_butts', 'fx_fowlnet', 'fx_hawkblock']);
+const FORDS = new Set(['fx_steppers', 'fx_collapsed', 'fx_bridgeend', 'fx_clapper', 'fx_plankbridge', 'fx_fordposts', 'fx_gravelbar', 'fx_ruinmill', 'fx_otterholt', 'fx_willowfall']), HOT = new Set(['fx_vent', 'fx_lavaflow', 'fx_sulfur', 'fx_cinderhill', 'fx_fissure']);
 const NORTH = {fells: 'alpine', deepweald: 'weald', rimefields: 'glacier', hoarfast: 'glacier', shatter: 'ash', skerry: 'snow'};
 const FIELD_SKIP = new Set(['gallery', 'lists', 'oval', 'gullrock', 'bivouac']);      // (the deep, the tiltyard, the open sea; the Company's own camp is the camp's: view/campwatch.js)
 /* the scene's country in the catalogue's biome words (src/world/rules.js countryOf, from what a scene keeps) */
