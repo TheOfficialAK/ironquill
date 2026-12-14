@@ -18,7 +18,8 @@
 import { gemWords } from '../sim/gemkeep.js';      // gems never lost (iq-m5-353)
 import { MASTERWORKS } from '../sim/renowned.js';
 import { renownLine, quirkWords, lookWords as renownLook } from '../sim/renownplay.js';      /* named epics and masterworks (iq-m5-353) */
-import { siteById } from '../sim/realm.js';
+import { siteById, GONE } from '../sim/realm.js';
+import { packTag } from '../sim/pack.js';      // a packed piece's why (the Company sheet's PACK)
 import { towerLookOpen, setTowerLook, nextTowerLook } from '../sim/climb.js';      /* the tower's look (R10 U8) */
 import { dateWord } from '../sim/calendar.js';
 import { liveDraw } from './framepace.js';      // something alive drawn: no quiet frame next (iq-m5-281)
@@ -66,7 +67,7 @@ function whoWears(it){ const c = Object.keys(KIT).filter(k => canUse(k, it)).map
 const num = v => whole(v);
 /* where a legendary or an ancestral piece came from (iq-m5-324a): found by whom, where and when; a piece without the
    record (one found before it was kept) says nothing */
-const fromWords = it => { const F = it.from; if (!F || F.how !== 'found' || F.day == null) return null; const S = F.where && siteById(F.where);
+const fromWords = it => { const F = it.from; if (!F || F.how !== 'found' || F.day == null) return null; const S = F.where && (siteById(F.where) || (GONE.has(F.where) ? {name: GONE.get(F.where)} : null));
   return `Found by ${F.who}${F.squad ? ` of ${F.squad}` : ''}${S ? ` in ${S.name}` : ''} on ${dateWord(F.day)}.`; };
 /* who made a piece, for the card (iq-m5-304): the guild's forge, a commission, a maker, a shop */
 const statWord = D => { const S = STATS[D.st]; return S ? S[2](D.v) : ''; };
@@ -237,7 +238,7 @@ export function cardRows(hud, g, G, it, o, x, w){
         rows.push({h: RH, draw: by => { const mine = b.name === who; if (mine){ g.fillStyle = 'rgba(242,197,94,.12)'; g.fillRect(X - 2, by - 2, iw + 4, RH); } TL.forEach((l, i) => T(g, l, X + 4, by + ry + i*10, col));
           if (hud && o.pick) hud.hits.push({x: X - 2, y: by - 2, w: iw + 4, h: RH, fn: () => o.pick(b.name), tip: 'bestFor'}); }}); } } }
   // the Steward's line
-  { const S = stewardWord(G, it, o.where); rule(); line(S.text, '#cfc6e4', S.tip); }
+  { const S = stewardWord(G, it, o.where); rule(); if (o.where === 'pack') line(packTag(G, it).why, '#cfc6e4', 'pack'); else line(S.text, '#cfc6e4', S.tip); }      /* (in the pack: who it is for and why, in plain words, and where it came from; the user, 14 Dec) */
   return rows;
 }
 

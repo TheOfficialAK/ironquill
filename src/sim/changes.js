@@ -27,7 +27,7 @@ import { mythicDay } from './mythic.js';
 import { graidDay } from './guildraid.js';
 import { adaptDay } from './adapt.js';
 import { yearDay, fairK } from './year.js';
-import { SITES, NODES, ROADS, GRADES, dayNo, DAY, HOUR, chart, gradeOfLevel, gainXp, xpNeed, TRANSIENT_FLOORS } from './realm.js';
+import { GONE, SITES, NODES, ROADS, GRADES, dayNo, DAY, HOUR, chart, gradeOfLevel, gainXp, xpNeed, TRANSIENT_FLOORS } from './realm.js';
 import { rawLine as roadLine, lineAt } from './roadline.js';      // the roads' own lines (iq-m5-067): a new place stands off the road as drawn (rawLine, iq-m5-067b: as before the roads were taken out of the rivers at wet waypoints, so nothing placed moves)
 import { PLACES, REGIONS, COAST, RIVERS, LAKES, placeById, regionsAt, HIDDEN_PLACES, larkspireReached, HOOKS } from './world.js';
 import { HOUSES } from './houses.js';
@@ -66,6 +66,9 @@ export function fixDyn(g){
 }
 
 /* ------------------------------------------------------------------ keeping SITES and PLACES in step with the save */
+/* a closed dungeon's name, kept after it leaves the lists (the newest 300), so what was found there still names it */
+function keepGoneName(D, s){ if (!s.name) return; const N = D.goneNames || (D.goneNames = {}); N[s.id] = s.name; GONE.set(s.id, s.name);
+  const k = Object.keys(N); if (k.length > 300) for (const id of k.slice(0, k.length - 300)){ delete N[id]; GONE.delete(id); } }
 export function syncDyn(g){ applySeat(g);      /* the hall on the roads where the guild's seat stands (sim/newseat.js) */
   for (let i = SITES.length - 1; i >= 0; i--) if (SITES[i].dyn) SITES.splice(i, 1);
   for (let i = PLACES.length - 1; i >= 0; i--) if (PLACES[i].dyn || PLACES[i].hid) PLACES.splice(i, 1);
@@ -74,6 +77,7 @@ export function syncDyn(g){ applySeat(g);      /* the hall on the roads where th
   if (larkspireReached(g)) for (const P of HIDDEN_PLACES) if (!P.north && !PLACES.includes(P)) PLACES.push(P);
   const D = g && g.realm ? fixDyn(g) : null; if (!D) return;
   for (const s of D.sites) SITES.push(s);
+  GONE.clear(); for (const [id, nm] of Object.entries(D.goneNames || {})) GONE.set(id, nm);
   for (const p of D.places) PLACES.push(p);
   // the north's places (M6.7, iq-m5-352): from rank C, after every older place and the save's own, a moving town at its ground today
   if (g && g.realm) for (const P of northListed(g)) if (!PLACES.includes(P)) PLACES.push(P);
@@ -177,11 +181,11 @@ export function worldDay(g){
            /* (cleared: gone even with the Company camped where it stood, iq-m5-324b; a Rift still showed "Cleared 1 time" on the map while it rested there) */
       feed(g, s.dyn === 'rift' ? (done ? `${s.name} has closed behind the guild; where it stood is only grass and a faint smell of storms.` : `${s.name} has closed on its own, and whatever was inside went with it.`) : done ? `${s.name} lies empty now: the guild cleared it out, and it is gone from the map.` : s.dyn === 'lair' ? `The ${FAMILIES[s.family].plural} of ${s.name} have moved on; the lair is empty.` : s.dyn === 'cave' ? `${s.name} has fallen in; the way down is gone.` : s.dyn === 'crypt' ? `Other hands have emptied ${s.name}, and the local folk have sealed it again.` : `${s.name} is picked clean; the diggers move on.`); } }
   for (const p of D.places.slice()){ if (p.until == null || day < p.until || busyPlace(g, p.id)) continue;
-    D.places.splice(D.places.indexOf(p), 1); { const i = PLACES.indexOf(p); if (i >= 0) PLACES.splice(i, 1); } /* gone from the live list at once, so nobody sets out for it (the policing engine's long run, iq-m5-041) */ changed = true; feed(g, p.dyn === 'fair' ? `${p.name} packs up its tents and moves on.` : p.dyn === 'war' ? `${p.name} breaks camp and marches.` : `${p.name} rolls on down the road.`); }
+    D.places.splice(D.places.indexOf(p), 1); keepGoneName(D, p); { const i = PLACES.indexOf(p); if (i >= 0) PLACES.splice(i, 1); } /* gone from the live list at once, so nobody sets out for it (the policing engine's long run, iq-m5-041) */ changed = true; feed(g, p.dyn === 'fair' ? `${p.name} packs up its tents and moves on.` : p.dyn === 'war' ? `${p.name} breaks camp and marches.` : `${p.name} rolls on down the road.`); }
   // gone sites leave the lists after three weeks, once nothing names them
   const named = id => busySite(g, id) || ((g.town || {}).urgent || {}).site === id || Object.values((g.houses || {}).patron || {}).some(q => q && q.site === id)
     || ((g.life || {}).quests || []).some(q => q.state === 'open' && q.steps.some(s => s.site === id));
-  for (const s of D.sites.slice()) if (s.gone && day - s.gone > 21 && !named(s.id)){ D.sites.splice(D.sites.indexOf(s), 1); delete R.sites[s.id]; changed = true; }
+  for (const s of D.sites.slice()) if (s.gone && day - s.gone > 21 && !named(s.id)){ D.sites.splice(D.sites.indexOf(s), 1); delete R.sites[s.id]; keepGoneName(D, s); changed = true; }
   // new things
   const live = k => D.places.filter(p => p.dyn === k).length + D.sites.filter(s => s.dyn === k && !s.gone).length;
   const gg = guildGrade(g), id = k => `dyn${(R.seed >>> 0).toString(36)}_${k}${++D.n}`;

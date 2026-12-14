@@ -307,7 +307,7 @@ function fixShort(g, run){ const C = g.company || (g.company = {}); C.short = SH
 /* a piece someone wants by the stash's one standard (sim/gearfirst.js keepWhy, iq-m5-324b: a real upgrade by the Steward's
    own bar for someone now, or for one of the Company within a level or two; it had been any gain at all within five
    levels for anyone, so the stash held pieces nobody would ever wear) */
-const PACK_CTX = () => ({holds: new Map(), spareTop: Object.fromEntries(CALLINGS.map(c => [c, new Set()]))});
+const PACK_CTX = () => ({holds: new Map()});
 export const wantedBy = (g, it) => !!keepWhy(g, it, PACK_CTX());
 export function clearStash(g){
   let salvaged = 0, sold = 0, gold = 0;
@@ -316,13 +316,18 @@ export function clearStash(g){
   const smith = ((g.rooms || {}).forge || 0) > 0 || smiths(g).length > 0, need = smith ? matNeed(g) : null;
   const order = g.stash.slice().sort((a, b) => VALUE_RANK[b.rar] - VALUE_RANK[a.rar]), plan = stashPlan(g);      // the richest salvage first; what stays and why (sim/gearfirst.js, iq-m5-324b)
   for (const it of order){ if (it.locked || it.keepsake || it.maker || plan.has(it.uid) || (it.forHero && g.heroes[it.forHero]) || keepSetPiece(g, it)) continue;      // (the guild's only one of a set piece is kept, iq-m5-217)      // (a piece kept for a hero is theirs: sim/gear.js)      // (a commissioned piece waits for its hero: sim/forge.js)
-    if (it.set){ salvage(g, it.uid); salvaged++; continue; }      // a second copy of a set piece: its set's seal (sim/sets.js)
-    if (wouldLearn(g, it)){ salvage(g, it.uid); salvaged++; continue; }      // a legendary nobody wants teaches the forge its power (the Armourer's Roll, iq-m5-199)
-    if (need){ const y = salvageYield(it), use = Object.keys(y).some(k => (need[k] || 0) > 0);
-      if (use){ const got = salvage(g, it.uid) || {}; for (const k in got) need[k] = (need[k] || 0) - got[k]; salvaged++; } else { gold += sell(g, it.uid); sold++; } continue; }
-    if (VALUE_RANK[it.rar] <= (g.charter.purse === 'Save' ? 0 : g.charter.purse === 'Build' ? 3 : 2)){ salvage(g, it.uid); salvaged++; } else { gold += sell(g, it.uid); sold++; } }
+    if (scrapOrSell(g, it, need, smith) === 'scrap'){ const got = salvage(g, it.uid) || {}; if (need) for (const k in got) need[k] = (need[k] || 0) - got[k]; salvaged++; } else { gold += sell(g, it.uid); sold++; } }
   if (salvaged || sold) note(g, `The Steward cleared out what nobody can use: ${salvaged ? `${salvaged} salvaged` : ''}${salvaged && sold ? ', ' : ''}${sold ? `${sold} sold for ${gold} gold` : ''}.`);
 }
+/* what becomes of a piece nobody in the guild is better off with (the user, 14 Dec: "if not, scrap, if not worth the scrap,
+   sell"): 'scrap' when its salvage is worth something to the guild (a set piece's seal, a power for the forge to learn, the
+   materials the guild needs with a smith on site; without one, by its rarity and the Purse on the Charter), else 'sell'.
+   need and smith may be passed in for a pass over many pieces */
+export function scrapOrSell(g, it, need, smith){
+  if (smith === undefined){ smith = ((g.rooms || {}).forge || 0) > 0 || smiths(g).length > 0; need = smith ? matNeed(g) : null; }
+  if (it.set || wouldLearn(g, it)) return 'scrap';
+  if (need){ const y = salvageYield(it); return Object.keys(y).some(k => (need[k] || 0) > 0) ? 'scrap' : 'sell'; }
+  return VALUE_RANK[it.rar] <= ((g.charter || {}).purse === 'Save' ? 0 : (g.charter || {}).purse === 'Build' ? 3 : 2) ? 'scrap' : 'sell'; }
 /* the Steward keeps the stash under its cap: salvage the least valuable unlocked pieces first, sell if that is not enough */
 export function tidy(g){
   clearStash(g);

@@ -40,7 +40,7 @@ export function stashGroups(G, chip){
     out.rest.push({it, who: sn ? sn.who : null, soon: !!sn}); }
   out.up.sort((a, b) => byWorth(a.it, b.it));
   return [['up', 'UPGRADES FOR SOMEONE', 'stashUpgrades', out.up], ['kept', 'KEPT FOR A HERO', 'keepFor', out.kept], ['sets', 'SET PIECES', 'itemSet', out.sets],
-    ['rest', 'THE REST · SOLD OR SALVAGED WHEN NEEDED', 'stashRest', out.rest]].filter(q => q[3].length); }
+    ['rest', 'THE REST · TO SCRAP OR SELL', 'stashRest', out.rest]].filter(q => q[3].length); }
 /* the count on each chip */
 export function chipCounts(G){ const c = {all: (G.stash || []).length, weapons: 0, armour: 0, trinkets: 0}; for (const it of G.stash || []) c[slotGroup(it)]++; return c; }
 /* how many upgrades wait (the head line) */

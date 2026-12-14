@@ -12,18 +12,17 @@
    pieces out to it (sim/couriers.js riderHour). The player's own hand always stands: a piece kept for a hero (KEEP FOR)
    is theirs, a piece chosen by you is never fitted over, the Charter's GEAR switch governs whether he fits at all.
 
-   The stash rule (keepWhy): a piece stays only when it is held for one of the Company, a real upgrade for someone now, an
-   upgrade for one of the Company within a level or two (STASH_KEEP.soon), or one of a few good spares for each calling
-   kept for new members while the stash is under about two thirds full (STASH_KEEP.spares, .room); past that the
-   weakest spares go first (sold, or salvaged when the guild needs materials). Deterministic: nothing here rolls dice. */
-import { canUse, slotFor, score } from './items.js';
+   The stash rule (keepWhy; the user, 14 Dec: "it's either better or it's not. if no, pass to the next hero that needs it
+   and it's better gear, if not, scrap, if not worth the scrap, sell"): a piece stays only when it is held for one of the
+   Company, a real upgrade for someone now, or kept for a hero by your own hand. No spares and no "later": anything else is
+   scrapped or sold (sim/guild.js scrapOrSell). Deterministic: nothing here rolls dice. */
+import { canUse, slotFor } from './items.js';
 import { FOUNDERS } from './people.js';
-import { CALLINGS } from './classes.js';
 import { fitGain } from './run.js';
 import { stewardMayFit, keptFrom, keptFor } from './gear.js';
 import { stashCap } from './hall.js';
 
-export const STASH_KEEP = {soon: 2, spares: 2, room: 2/3, spareRar: ['rar', 'epi', 'leg', 'anc']};
+export const STASH_KEEP = {soon: 0, spares: 0};      // (no later, no spares: the user, 14 Dec)
 const RAR = {com: 0, unc: 1, rar: 2, epi: 3, leg: 4, anc: 5};
 const members = g => ((g.company || {}).members || []).filter(n => g.heroes && g.heroes[n]);
 export const inCompany = (g, n) => members(g).includes(n);
@@ -37,7 +36,7 @@ function upFor(g, n, it, lvAdd, keep){ const h = g.heroes[n]; if (!h || !canUse(
 /* the stash pieces held for the Company: uid -> the member, the best for each of their slots, in the order above */
 /* a hold the Steward made (a hunt's prize) is dropped once the piece is no longer a real upgrade for its hero; never one you set by hand (iq-m5-393) */
 export function dropStaleKeeps(g){ for (const it of g.stash || []){ if (!it.keepFor || it.keepBy === 'you' || !it.beastRank) continue;
-    const h = g.heroes[it.keepFor]; if (!h || !canUse(h.cls, it, h.lv || 1)) continue;
+    const h = g.heroes[it.keepFor]; if (!h) continue; if (!canUse(h.cls, it, h.lv || 1)){ delete it.keepFor; continue; }
     if (!fitGain(h, it, slotFor({cls: h.cls, gear: h.gear || {}}, it)).ok) delete it.keepFor; } }
 export function holdsOf(g, list){ if (!list) dropStaleKeeps(g); const out = new Map(), S = list || g.stash || [];
   for (const n of members(g)){ const best = {};
@@ -56,20 +55,10 @@ export function keepWhy(g, it, ctx){ ctx = ctx || stashCtx(g);
   if (keptFor(g, it)) return {k: 'kept', who: it.keepFor};
   const w = ctx.holds.get(it.uid); if (w) return {k: 'held', who: w};
   for (const n of gearOrder(g)) if (upFor(g, n, it, 0, true)) return {k: 'now', who: n};
-  for (const n of members(g)) for (let a = 1; a <= STASH_KEEP.soon; a++) if (!canUse(g.heroes[n].cls, it, (g.heroes[n].lv || 1) + a - 1) && upFor(g, n, it, a, true)) return {k: 'soon', who: n, lv: (g.heroes[n].lv || 1) + a};
-  if (!STASH_KEEP.spareRar.includes(it.rar)) return null;
-  const cls = spareFor(g, it, ctx); return cls ? {k: 'spare', cls} : null; }
-/* a good spare for a calling: among the best few pieces in the stash a new member of that calling could wear */
-function spareFor(g, it, ctx){ if (!ctx.spareTop){ ctx.spareTop = {}; const lv = Math.max(1, ...Object.values(g.heroes || {}).map(h => h.lv || 1));
-    for (const c of CALLINGS) ctx.spareTop[c] = new Set((g.stash || []).filter(q => STASH_KEEP.spareRar.includes(q.rar) && canUse(c, q, lv) && !ctx.holds.has(q.uid) && !keptFor(g, q)).sort((a, b) => score(b, c) - score(a, c) || (RAR[b.rar] - RAR[a.rar])).slice(0, STASH_KEEP.spares).map(q => q.uid)); }
-  return CALLINGS.find(c => ctx.spareTop[c].has(it.uid)) || null; }
-/* the whole stash's plan: uid -> why it is kept (the pieces not in it go). The spares are kept, the best first, only while
-   the stash stays under about two thirds of its room (STASH_KEEP.room); the weakest go first */
-export function stashPlan(g){ const ctx = stashCtx(g), out = new Map(), spares = [];
-  for (const it of g.stash || []){ const W = keepWhy(g, it, ctx); if (!W) continue; if (W.k === 'spare') spares.push([it, W]); else out.set(it.uid, W); }
-  const room = Math.floor(ctx.cap*STASH_KEEP.room);
-  spares.sort((a, b) => (RAR[b[0].rar] - RAR[a[0].rar]) || (b[0].power - a[0].power));
-  for (const [it, W] of spares){ if (out.size + (g.stash || []).filter(q => q.locked && !out.has(q.uid)).length >= room) break; out.set(it.uid, W); }
+  return null; }
+/* the whole stash's plan: uid -> why it is kept (the pieces not in it go) */
+export function stashPlan(g){ const ctx = stashCtx(g), out = new Map();
+  for (const it of g.stash || []){ const W = keepWhy(g, it, ctx); if (W) out.set(it.uid, W); }
   return out; }
 /* the item card's line for why a piece is kept (view/hud.js stash) */
 const PLANS = new WeakMap();      /* (the stash's plan read for the card, once a change of the clock or the stash: never worked out every frame) */
@@ -77,8 +66,6 @@ export const planNow = g => { const S = g.stash || [], key = `${Math.floor((g.cl
 export function keepLine(g, it, plan){ const W = (plan || planNow(g)).get(it.uid); if (!W) return null; const fst = W.who ? W.who.split(' ')[0] : '';
   const T = g.realm && g.realm.trip, away = !!(T && T.party && !(T.phase === 'home' && (T.place || 'hall') === 'hall')) && inCompany(g, W.who || '');
   if (W.k === 'kept') return `Kept for ${fst}, by your choice.`;
-  if (W.k === 'held') return away ? `Kept for ${fst}: an upgrade when the Company is back, or the Steward's rider takes it out.` : `Kept for ${fst}: an upgrade, put on before the next contract.`;
-  if (W.k === 'now') return `Kept for ${fst}: an upgrade now.`;
-  if (W.k === 'soon') return `Kept for ${fst} at level ${W.lv}.`;
-  if (W.k === 'spare') return `Kept as a spare for a new ${W.cls}.`;
+  if (W.k === 'held') return away ? `For ${fst}: better than what they wear. The Steward's rider takes it out to the Company.` : `For ${fst}: better than what they wear, put on before the next contract.`;
+  if (W.k === 'now') return `For ${fst}: better than what they wear.`;
   return null; }
