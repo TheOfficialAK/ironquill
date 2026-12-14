@@ -576,7 +576,7 @@ export class Hud {
     // a piece's card just closed drops away over what is now showing (it takes no taps and is no part of the layout)
     if (this._cardWas && this._cardWas !== this.cardOpen){ if (!this.cardOpen && !feelSettled()){ this.cardOut = {O: this._cardWas, t0: performance.now()/1000}; feelSheet('close'); } }
     this._cardWas = this.cardOpen;
-    if (this.cardOut && !this.cardOpen && !this.catchUp){ const C = this.cardOut, keep = this.hits, box = this.cardBox, AU = globalThis.__IQ_AUDIT; globalThis.__IQ_AUDIT = null; this.cardOpen = C.O;
+    if (this.cardOut && !this.cardOpen && !this.catchUp){ const C = this.cardOut, keep = this.hits.slice(), box = this.cardBox, AU = globalThis.__IQ_AUDIT; globalThis.__IQ_AUDIT = null; this.cardOpen = C.O;      // (a card going away takes no taps: the sheet under it answers at once)
       try { if (!drawCardOpen(this, g, W, H, (top || 0) + 6, this.bottom || 0, C)) this.cardOut = null; } catch (e) { this.cardOut = null; } finally { this.cardOpen = null; this.hits = keep; this.cardBox = box; globalThis.__IQ_AUDIT = AU; } }
     else if (this.cardOpen) this.cardOut = null;
     if (this.cardOpen && !this.catchUp) drawCardOpen(this, g, W, H, (top || 0) + 6, this.bottom || 0);      // a piece's card over everything (view/itemcard.js, iq-m5-158)
