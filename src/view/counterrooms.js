@@ -19,7 +19,7 @@
    Each room is the town's own (the stone's or the plaster's tone, what stands where, how many horses, the god's colours
    from its seed). Baked once a kind, width and town; what moves is drawn live. View only. */
 import { R, ch, shade, plank, post, glow, hs, SH, SH2, WOOD, DARKWOOD, OAK, STONE, PALE, ROUGH, SOOT, IRONR, COPPER, BRASSR,
-  plasterWall, stoneWall, boardWall, floorBoards, floorFlags, skirting, windowGlass, shaft, lampGlow, flicker, lantern, candle, flame } from './interiors.js';
+  plasterWall, stoneWall, boardWall, floorBoards, floorFlags, skirting, windowGlass, shaft, lampGlow, flicker, lantern, candle, flame, fireBed } from './interiors.js';
 
 /* where each kind's window is: {x, y, w, h} of its glass (relative to the scene), or null */
 export function counterWindow(kind, w, cy){ if (kind === 'temple') return {x: w - 50, y: 12, w: 22, h: 40};
@@ -37,10 +37,22 @@ const HERB = [['#6a9a4a', '#4a7a32'], ['#8a8a3a', '#6a6a28'], ['#9a6a8a', '#6a4a
 /* ------------------------------------------------------------------ the rooms (baked) */
 function column(g, x, y, h, P){ shade(g, x + 4, y + h, 12, 3); ch(g, P[3], x - 2, y, 16, 4, 1); ch(g, P[2], x, y + 4, 12, h - 8, 0); R(g, P[0], x + 2, y + 4, 3, h - 8); R(g, P[1], x + 5, y + 4, 3, h - 8); R(g, P[3], x + 10, y + 4, 2, h - 8); ch(g, P[1], x - 2, y + h - 5, 16, 5, 1); R(g, P[0], x - 1, y + h - 5, 14, 1); }
 function archFrame(g, W, P, k = 3){ ch(g, P[3], W.x - 3, W.y - 5, W.w + 6, W.h + 7, k + 1); ch(g, P[1], W.x - 2, W.y - 4, W.w + 4, W.h + 5, k + 1); R(g, P[0], W.x - 2, W.y - 2, 1, W.h + 2); R(g, '#1a1620', W.x, W.y, W.w, W.h); shade(g, W.x - 1, W.y + W.h + 2, W.w + 4, 2); plank(g, W.x - 4, W.y + W.h, W.w + 8, 3, P, 0); }
+/* a temple's tall window: a pointed arch in two orders of stone, its glass leaded in small panes, a border of red and blue
+   round a field of gold, green and violet, and the god's figure down the middle under a gold halo (baked with the room) */
+const archHalf = (r, half) => r < 0 ? -1 : r < 12 ? Math.round(half*Math.pow((r + 1)/12, .5)) : half;
+function lancet(g, W, P, gd, seed){ const cx = W.x + (W.w >> 1), hf = W.w >> 1;
+  for (let y = W.y - 5; y < W.y + W.h; y++){ for (const [top, half, c] of [[W.y - 5, hf + 3, P[3]], [W.y - 4, hf + 2, P[1]], [W.y, hf, '#2a2430']]){ const a = archHalf(y - top, half); if (a > 0) R(g, c, cx - a, y, a*2, 1); } }      /* (drawlint: baked once a room; the arch row by row) */
+  R(g, P[0], cx - hf - 2, W.y + 8, 1, W.h - 8);
+  for (let by = W.y + 1, band = 0; by + 3 <= W.y + W.h - 1; by += 4, band++) for (let x = W.x + 1 - (band % 2)*2; x < W.x + W.w; x += 4){
+    const a = archHalf(by - W.y, hf), x0 = Math.max(x, cx - a + 1), x1 = Math.min(x + 3, cx + a - 1); if (x1 - x0 < 1) continue;
+    const d = Math.abs(x + 1.5 - cx), mid = d < 3, edge = d > hf - 4 || by < W.y + 5 || by > W.y + W.h - 6, k = hs(seed + 'pane' + x + ':' + by);
+    const c = mid && by > W.y + 6 && by < W.y + 13 ? '#f0c860' : mid && by >= W.y + 13 && by < W.y + W.h - 6 ? (band % 2 ? gd[0] : gd[1]) : edge ? (band + (x >> 2)) % 2 ? '#b83a3a' : '#3a5ab8' : ['#2e8a6a', '#d8a040', '#6a3a9a', '#2e8a6a'][k % 4];
+    R(g, c, x0, by, x1 - x0, 3); R(g, 'rgba(255,255,255,.18)', x0, by, x1 - x0, 1); }      /* (drawlint: baked once a room; the panes) */
+  shade(g, W.x - 1, W.y + W.h + 2, W.w + 4, 2); plank(g, W.x - 4, W.y + W.h, W.w + 8, 3, P, 0); }
 export const ROOM = {
   temple(g, w, H, cy, seed){ stoneWall(g, 0, 0, w, cy, PALE, seed, 9); const gd = GOD[hs(seed + 'god') % GOD.length];
     for (const cx of [Math.round(w*.3), w - 18]) column(g, cx, 0, cy, PALE);
-    const W = counterWindow('temple', w, cy); archFrame(g, W, PALE, 5);
+    const W = counterWindow('temple', w, cy); lancet(g, W, PALE, gd, seed);
     // a hanging in the god's colours on the wall by the keeper
     const tx = 50; ch(g, gd[0], tx, 10, 16, 36, 1); R(g, gd[1], tx + 2, 12, 12, 1); R(g, gd[1], tx + 7, 16, 2, 22); R(g, gd[1], tx + 4, 22, 8, 2); R(g, 'rgba(20,16,34,.28)', tx + 14, 11, 2, 35); for (let i = 0; i < 4; i++) R(g, gd[0], tx + 1 + i*4, 46, 2, 3); R(g, '#c08a2c', tx - 2, 8, 20, 2);
     // the altar, its cloth with a gold edge, two tall candlesticks, the sun disc above
@@ -65,11 +77,14 @@ export const ROOM = {
     const W = counterWindow('apothecary', w, cy); archFrame(g, W, OAK, 1);
     // herbs drying from the beam: bunches tied at the stalk, head down, each its own length and colour
     for (let x = 52, k = 0; x < W.x - 10; x += 11 + hs(seed + 'hx' + k) % 5, k++){ const c = HERB[hs(seed + 'hc' + k) % HERB.length], len = 9 + hs(seed + 'herb' + k) % 7;
-      R(g, '#5e3e22', x + 2, 6, 1, 3); ch(g, c[1], x, 9, 6, len, 1); R(g, c[0], x + 1, 9, 2, len - 2); R(g, '#c8b898', x + 1, 9, 4, 1); ch(g, c[1], x + 1, 9 + len, 4, 2, 0); }
+      R(g, '#5e3e22', x + 3, 5, 1, 4); R(g, '#c8b898', x + 2, 9, 3, 2);      /* (drawlint: baked once a room; each bunch row by row, ragged) */
+      for (let j = 0; j < len; j++){ const u = j/len, q = hs(seed + 'hr' + k + ':' + j), wd = Math.max(2, Math.round(2 + 5*Math.sin(u*Math.PI*.8)) + (q & 1)), lx = x + 3 - (wd >> 1) + ((q >> 2) % 3 === 0 ? -1 : 0);
+        R(g, c[1], lx, 11 + j, wd, 1); R(g, c[0], lx, 11 + j, Math.max(1, wd >> 1), 1); if (u > .5 && (q >> 4) % 3 === 0) R(g, c[1], lx - 1 + ((q >> 6) % 2)*(wd + 1), 11 + j, 1, 2); }
+      R(g, c[1], x + 2, 11 + len, 1, 2); R(g, c[1], x + 4, 11 + len, 1, 1 + (k % 2)); }
     // two shelves of jars, each its own glass, fill and label
     for (const sy of [40, 62]){ const sx1 = sy > 50 ? W.x - 52 : W.x - 8; plank(g, 50, sy, sx1 - 50, 3, OAK, 3, seed + sy);
       for (let x = 53, k = 0; x < sx1 - 8; x += 9 + hs(seed + 'jw' + sy + k) % 3, k++){ if (hs(seed + 'gap' + sy + k) % 9 === 0) continue; const hh = 7 + hs(seed + 'jar' + sy + k) % 6, col = JARS[hs(seed + 'jc' + sy + k) % JARS.length], jw = 6 + hs(seed + 'jw2' + k) % 2;
-        ch(g, '#d8e0e0', x, sy - hh, jw, hh, 1); R(g, col, x, sy - hh + 3, jw, hh - 3); R(g, '#f0f6f6', x + 1, sy - hh + 1, 1, hh - 2); ch(g, '#6a5a4a', x + 1, sy - hh - 2, jw - 2, 2, 0); R(g, '#efe6d0', x + 1, sy - hh + 4, jw - 2, 2); R(g, 'rgba(20,16,34,.3)', x + jw, sy - hh + 2, 1, hh - 2); } }
+        ch(g, '#d8e0e0', x, sy - hh, jw, hh, 1); R(g, col, x, sy - hh + 3, jw, hh - 3); R(g, '#f0f6f6', x + 1, sy - hh + 1, 1, 2); if (hh > 9) R(g, '#f0f6f6', x + 1, sy - hh + 8, 1, hh - 9); ch(g, '#6a5a4a', x + 1, sy - hh - 2, jw - 2, 2, 0); ch(g, '#efe6d0', x + 1, sy - hh + 4, jw - 2, 3, 1); R(g, '#8a6a4a', x + 2, sy - hh + 5, jw - 4, 1); R(g, 'rgba(20,16,34,.3)', x + jw, sy - hh + 2, 1, hh - 2); } }
     floorBoards(g, 0, cy, w, H - cy, ['#6a4c30', '#4e3622', '#3c2a1a', '#2a1c12'], seed); skirting(g, 0, cy, w, DARKWOOD, seed); },
   stables(g, w, H, cy, seed, n){ boardWall(g, 0, 0, w, cy, ['#9a7a56', '#7e5e40', '#604630', '#422e1e'], seed); plank(g, 0, 0, w, 6, DARKWOOD, 3, seed + 'beam');
     const W = counterWindow('stables', w, cy); ch(g, DARKWOOD[3], W.x - 3, W.y - 3, W.w + 6, W.h + 6, 2); R(g, '#1a1620', W.x, W.y, W.w, W.h); plank(g, W.x - 4, W.y + W.h, W.w + 8, 3, OAK, 2);
@@ -179,7 +194,7 @@ export function roomLive(g, kind, w, H, cy, LT, t, seed){ const W = counterWindo
       for (let i = 0; i < 3; i++){ const u = ((t*.3 + i/3) % 1); R(g, `rgba(230,236,240,${(.45*(1 - u)).toFixed(2)})`, fx + 3 + Math.round(Math.sin(t*2 + i)*2*u), cy - 14 - Math.round(u*16), 2 + Math.round(u*2), 2); } } }
   if (kind === 'smithy'){ const fx = w - 64, f = flicker(t, seed + 'forge'), pulse = .5 + .5*Math.sin(t*1.5);
     ch(g, `rgba(255,${Math.round(110 + 40*pulse)},40,${(.8*f).toFixed(2)})`, fx + 12, cy - 18, 24, 6, 2);
-    for (let i = 0; i < 5; i++){ const fl = Math.sin(t*8 + i*1.9), hh = 3 + Math.round((fl + 1)*2.5); R(g, fl > 0 ? '#f6a23a' : '#d84a1c', fx + 13 + i*5, cy - 18 - hh, 3, hh); R(g, '#fff0a0', fx + 14 + i*5, cy - 19, 1, 2); }
+    fireBed(g, fx + 12, cy - 17, 24, t, seed + 'forge', 8);
     for (let i = 0; i < 7; i++){ const k = hs(seed + 'sp' + i), u = ((t*.55 + (k % 100)/100) % 1); R(g, u < .6 ? '#ffd27a' : '#f6a23a', fx + 14 + k % 20 + Math.round(Math.sin(t*3 + i)*4*u), cy - 22 - Math.round(u*32), 1, 1); }
     const bx = fx + 50, op = Math.round(2 + 2*Math.sin(t*1.7)); if (bx + 10 < w){ ch(g, '#5a3a22', bx, cy - 24 + op, 11, 9 - op, 2); R(g, '#7a5232', bx, cy - 24 + op, 11, 1); R(g, OAK[2], bx + 3, cy - 28 + op, 1, 4); }
     // the quench barrel steaming now and then (when the smith has just cooled a piece)
@@ -191,10 +206,9 @@ export function roomLive(g, kind, w, H, cy, LT, t, seed){ const W = counterWindo
     const lx = Math.round(w*.3); R(g, '#4a3a2a', lx, 6, 1, 12); ch(g, '#c08a2c', lx - 4, 18, 9, 7, 2); R(g, '#ffe8a0', lx - 3, 19, 7, 5); R(g, '#9a6a1c', lx - 4, 24, 9, 1); }
   return W; }
 /* a temple's window of coloured glass: the panes lit by the sky behind them, dark after nightfall */
-const PANES = ['#c84a4a', '#4a6ad0', '#e2b04a', '#4aa070', '#8a5ac8'];
-function stained(g, W, LT, t){ const lit = Math.max(.25, LT.day*(LT.grey ? .7 : 1));
-  for (let j = 0; j < 5; j++) for (let i = 0; i < 3; i++){ const c = PANES[(i + j*2) % 5]; R(g, c, W.x + 1 + i*7, W.y + 1 + j*8, 6, 7); if (lit < .6) R(g, `rgba(14,12,34,${(.6 - lit).toFixed(2)})`, W.x + 1 + i*7, W.y + 1 + j*8, 6, 7); }      /* (drawlint: fifteen panes a frame) */
-  R(g, '#f8e8b0', W.x + 8, W.y - 2, 6, 3); R(g, PALE[3], W.x + 7, W.y, 1, W.h); R(g, PALE[3], W.x + 14, W.y, 1, W.h); if (LT.rain) R(g, 'rgba(200,214,230,.22)', W.x, W.y, W.w, W.h); }
+function stained(g, W, LT, t){ const lit = Math.max(.25, LT.day*(LT.grey ? .7 : 1)), cx = W.x + (W.w >> 1), hf = W.w >> 1;
+  if (lit < .6){ const dk = `rgba(14,12,34,${(.6 - lit).toFixed(2)})`; for (let r = 0; r < 12; r++){ const a = archHalf(r, hf); R(g, dk, cx - a, W.y + r, a*2, 1); } R(g, dk, W.x, W.y + 12, W.w, W.h - 12); }
+  if (LT.rain) R(g, 'rgba(200,214,230,.22)', W.x, W.y + 12, W.w, W.h - 12); }
 /* the coloured light a temple's window throws on its floor by day */
 export function stainedShaft(g, W, cy, LT){ if (LT.beam <= .05 || !g.createLinearGradient) return; for (let i = 0; i < 3; i++) shaft(g, W.x + i*7, W.x + i*7 + 7, W.y + W.h, cy + 30, LT, 0, ['200,90,90', '90,120,220', '230,190,90'][i]); }
 /* where each room's lamps and flames are, lit after dark: [x, y, r, colour, strength] */

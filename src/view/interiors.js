@@ -96,6 +96,13 @@ export function lampGlow(g, x, y, r, L, t, seed, col = '255,206,130', k = 1){ co
 /* a small flame (a candle, a lamp's wick): two tones and a hot core, its tip leaning with the draught */
 export function flame(g, x, y, t, seed, big){ const f = Math.sin(t*9 + hs(seed) % 50), up = f > .3 ? 1 : 0, lean = Math.sin(t*2.1 + hs(seed) % 13) > .6 ? 1 : 0;
   R(g, '#f6a23a', x, y - 3 - up - (big ? 1 : 0), 2, 3 + up + (big ? 1 : 0)); R(g, '#ffd27a', x + lean, y - 4 - up - (big ? 2 : 0), 1, 2); R(g, '#fff6c8', x, y - 2, 1, 1); }
+/* a bed of fire: tongues that taper to a point and lean with the draught, each on its own beat, deep red outside, orange
+   within and a pale core low down where it burns hottest (a hearth's, a forge's, a trench's); x, y the bed's left and base */
+export function fireBed(g, x, y, w, t, seed, tall = 8){ const k0 = hs(seed) % 97, n = Math.max(2, Math.round(w/6)), B = 7;
+  for (let i = 0; i < n; i++){ const fx = x + Math.round(i*(w - B)/(n - 1 || 1)), edge = i === 0 || i === n - 1, f = Math.sin(t*7.3 + i*2.1 + k0)*.5 + Math.sin(t*11.1 + i*1.3 + k0)*.5;
+    const hh = Math.max(4, Math.round(tall*(edge ? .55 : i % 2 ? .75 : 1) + f*2.5)), lean = Math.sin(t*3.1 + i*.9 + k0);
+    for (let r = 0; r < hh; r += 2){ const u = r/hh, wd = Math.max(1, Math.round(B*(1 - u)**.8)), cx = fx + (B >> 1) + Math.round(lean*u*u*3) - (wd >> 1);
+      R(g, '#c8401a', cx, y - r - 2, wd, 2); if (wd > 2) R(g, u < .5 ? '#f6a23a' : '#e8702a', cx + 1, y - r - 2, wd - 2, 2); if (wd > 4 && u < .35) R(g, '#ffe8a0', cx + 2, y - r - 2, wd - 4, 2); } } }
 export function candle(g, x, y, t, seed, hgt = 6, L){ R(g, '#efe6d0', x, y - hgt, 2, hgt); R(g, '#bdb5a8', x + 1, y - hgt, 1, hgt); R(g, '#d8ccb4', x - 1, y - 1, 4, 1); flame(g, x, y - hgt, t, seed); if (L) lampGlow(g, x + 1, y - hgt - 2, 14, L, t, seed, '255,214,140', .8); }
 /* a hanging lantern: its chain, the iron cage, the light inside (lit after dark or under a dark sky) */
 export function lantern(g, x, y, t, L, seed, chain = 6){ R(g, '#3a3036', x, y - chain, 1, chain); ch(g, '#2c2830', x - 3, y, 7, 2); ch(g, '#2c2830', x - 3, y + 8, 7, 2);

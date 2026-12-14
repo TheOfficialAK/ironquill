@@ -123,7 +123,7 @@ export function tavernScene(h, g, x, y, w, o){ liveDraw(); const RC = o.recruits
     const life = r ? recruitLife(i, r.key, t) : null;
     if (r){ if (on) glowIO(g, s.cx, s.ty - 12, 30, 'rgba(242,197,94,.32)');
       const lay = o.layers(r), flip = (i % 2 === 1) !== life.glance; for (const n of lay) if (META[n]) spr(g, n, OX + s.cx, OY + s.ty + 14 + life.dy, flip, 1);
-      if (on){ const by = s.ty - 52 + Math.round(Math.sin(t*3)*1.5); chIO(g, '#5a3e16', s.cx - 4, by - 1, 9, 6, 1); chIO(g, '#f2c55e', s.cx - 3, by, 7, 4, 1); R2(g, '#f2c55e', s.cx - 1, by + 4, 3, 1); R2(g, '#f2c55e', s.cx, by + 5, 1, 1); } }
+      if (on){ const by = s.ty - 30 + Math.round(Math.sin(t*3)*1.5); for (let k = 0; k < 5; k++) R2(g, '#5a3e16', s.cx - 4 + k, by - 1 + k, 9 - 2*k, 1); for (let k = 0; k < 4; k++) R2(g, k ? '#f2c55e' : '#fff0b0', s.cx - 3 + k, by - 1 + k, 7 - 2*k, 1); } }      /* a brass pointer over the one picked */
     shadeIO(g, s.cx - 26, s.ty + 18, 56, 4); chIO(g, WOOD[1], s.cx - 28, s.ty, 56, 4, 1); R2(g, WOOD[0], s.cx - 27, s.ty, 54, 1); R2(g, WOOD[2], s.cx - 26, s.ty + 4, 52, 3); chIO(g, WOOD[3], s.cx - 24, s.ty + 7, 3, 12, 0); chIO(g, WOOD[3], s.cx + 21, s.ty + 7, 3, 12, 0);
     if (r){ const side = i % 2 ? -1 : 1, mx = s.cx + (side < 0 ? -12 : 8), lift = life.sip; if (lift > .05){ const hx = s.cx + side*6, hy = s.ty - 6 - Math.round(lift*10); chIO(g, '#a8a0a0', hx - 2, hy, 5, 5, 1); R2(g, '#f0e6c0', hx - 2, hy - 1, 5, 1); }
       else { chIO(g, '#a8a0a0', mx, s.ty - 5, 5, 5, 1); R2(g, '#f0e6c0', mx, s.ty - 6, 5, 1); R2(g, '#7e7682', mx + 5, s.ty - 4, 1, 3); } }

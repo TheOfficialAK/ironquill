@@ -12,7 +12,7 @@
    Each the town's own (the panels' and the plaster's tones, the shields' colours, the bottles, who leans on the bar);
    baked once a kind, width and town. What moves is drawn live, each on its own beat. View only. */
 import { R, ch, shade, plank, post, hs, WOOD, DARKWOOD, OAK, STONE, PALE, PLASTERS, SOOT,
-  plasterWall, boardWall, floorBoards, floorFlags, skirting, windowGlass, flicker } from './interiors.js';
+  plasterWall, boardWall, floorBoards, floorFlags, skirting, windowGlass, flicker, fireBed } from './interiors.js';
 
 export const TAVERN_KINDS = ['tavern', 'inn', 'longhouse'];
 export const BACK_Y = 66;      // where the back wall meets the floor
@@ -98,8 +98,7 @@ export function hound(g, x, y, t, seed){ const k = hs(seed), ph = (k % 100)/10, 
 /* ------------------------------------------------------------------ what moves */
 /* a fire in a hearth's mouth or a trench (x..x+w at the base y): tongues on their own beat, embers, a log */
 export function fireLive(g, x, y, w, t, seed, tall){ R(g, '#5a3a22', x + 2, y - 3, w - 4, 3); R(g, '#3a2414', x + 4, y - 5, w - 10, 2);
-  const n = Math.max(3, Math.floor(w/5)); for (let i = 0; i < n; i++){ const f = Math.sin(t*8 + i*1.7 + hs(seed) % 9), hh = (tall || 8) + Math.round(f*3) - (i === 0 || i === n - 1 ? 3 : 0) + (i % 2 ? 1 : 3), fx = x + 2 + Math.round(i*(w - 6)/(n - 1 || 1));
-    R(g, '#d84a1c', fx, y - 3 - hh, 4, hh); R(g, '#f6a23a', fx + 1, y - hh, 2, hh - 3); R(g, '#fff0a0', fx + 1, y - 5, 2, 2); }
+  fireBed(g, x + 1, y - 3, w - 2, t, seed, (tall || 8) + 2);
   for (let i = 0; i < 4; i++){ const k = hs(seed + 'em' + i), u = ((t*.7 + (k % 100)/100) % 1); R(g, u < .5 ? '#ffd27a' : '#f6a23a', x + 2 + k % Math.max(1, w - 4) + Math.round(Math.sin(t*3 + i)*2*u), y - 8 - Math.round(u*18), 1, 1); } }
 /* smoke from the trench rising to the hole in the roof */
 export function smokeLive(g, x, y, t, seed){ for (let i = 0; i < 6; i++){ const u = ((t*.12 + i/6) % 1); R(g, `rgba(150,140,150,${(.32*(1 - u)).toFixed(2)})`, x + Math.round(Math.sin(t*.8 + i*1.3 + u*4)*5*u) - 2, y - Math.round(u*(y - 2)), 4 + Math.round(u*4), 3); } }

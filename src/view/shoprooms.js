@@ -16,7 +16,7 @@
    the beam, the cat's coat, the banners' colours and devices all come from the town's own seed. The room is baked once a
    kind, width and town; what moves is drawn live. View only. */
 import { R, ch, shade, plank, post, glow, hs, SH, SH2, WOOD, DARKWOOD, OAK, STONE, SOOT, IRONR, COPPER, BRASSR, PLASTERS,
-  plasterWall, stoneWall, boardWall, floorBoards, floorFlags, skirting, windowGlass, shaft, lampGlow, flicker, lantern, candle } from './interiors.js';
+  plasterWall, stoneWall, boardWall, floorBoards, floorFlags, skirting, windowGlass, shaft, lampGlow, flicker, lantern, candle, fireBed } from './interiors.js';
 import { ICON } from './buildart.js';
 import { O, at } from './interiors.js';
 /* a banner at one swing, kept (a few a room, three swings each) */
@@ -181,7 +181,7 @@ export function shopLive(g, kind, w, H, L, LT, t, seed){ const cy = L.counterY, 
   if (kind === 'forge'){ const k0 = L.keeper.x + 38, k1 = w - (w >= 260 ? 48 : 14), fw = Math.min(70, k1 - k0 - 24), fx = k1 - fw - 4;
     if (fw >= 34){ const f = flicker(t, seed + 'forge'), pulse = .5 + .5*Math.sin(t*1.6);
       ch(g, `rgba(255,${Math.round(110 + 40*pulse)},40,${(.75 + .2*f).toFixed(2)})`, fx + 10, cy - 18, fw - 20, 8, 2);
-      for (let i = 0; i < Math.floor((fw - 20)/5); i++){ const fl = Math.sin(t*8 + i*1.7 + (hs(seed) % 9)), hh = 3 + Math.round((fl + 1)*2.5); R(g, fl > 0 ? '#f6a23a' : '#d84a1c', fx + 11 + i*5, cy - 18 - hh, 3, hh); R(g, '#fff0a0', fx + 12 + i*5, cy - 19, 1, 2); }
+      fireBed(g, fx + 10, cy - 17, fw - 20, t, seed + 'forge', 9);
       for (let i = 0; i < 6; i++){ const k = hs(seed + 'sp' + i), u = ((t*.6 + (k % 100)/100) % 1), sx = fx + 12 + k % (fw - 24) + Math.round(Math.sin(t*3 + i)*3*u), sy = cy - 22 - Math.round(u*30); R(g, u < .6 ? '#ffd27a' : '#f6a23a', sx, sy, 1, 1); }
       // the bellows at the forge's side, breathing in and out
       const bx = fx + fw + 1, op = Math.round(2 + 2*Math.sin(t*1.8)); if (bx + 12 < w - 4){ ch(g, '#5a3a22', bx, cy - 26 + op, 12, 9 - op, 2); R(g, '#7a5232', bx, cy - 26 + op, 12, 1); R(g, OAK[2], bx + 2, cy - 30 + op, 1, 4); R(g, '#3a2a1a', bx - 3, cy - 21, 4, 2); } } }
