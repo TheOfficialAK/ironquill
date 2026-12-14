@@ -156,7 +156,7 @@ export function order(g, kind, it, opts){
   if (kind === 'fuse'){ const need = has(g, 'gemcutter') ? 2 : 3, take = sameGems(g, opts.gem).slice(0, need); for (const q of take) g.gems.splice(g.gems.indexOf(q), 1); gemSpent(take.length - 1, 'fused'); job.gem = {k: opts.gem.k, t: opts.gem.t + 1, fam: opts.gem.fam}; job.name = gemName(job.gem); }
   else if (kind === 'ember') job.name = 'the Phoenix Ember, for Brann';
   else if (kind === 'forge'){ job.slot = opts.slot; job.cls = opts.cls; job.name = `a new ${opts.slot === 'ring2' ? 'ring' : opts.slot} for a ${opts.cls}`; }
-  else { job.fid = mark(g, it); job.name = it.name; if (kind === 'reforge' && opts && opts.ai != null){ job.ai = opts.ai; job.ast = it.affixes[opts.ai].st; }      /* the player's own pick of the affix (CHOOSE AFFIX), else the Steward's at the end */
+  else { job.fid = mark(g, it); job.name = it.name; if (kind === 'reforge' && opts && opts.ai != null){ job.ai = opts.ai; job.ast = it.affixes[opts.ai].st; }      /* the player's own pick of the affix (WHICH AFFIX ROLLS AGAIN), else the Steward's at the end */
     if (kind === 'imprint'){ job.pid = opts.pid; job.name = `${POWERS[opts.pid][0]} on ${it.name}`; } }
   F.queue.push(job); spentOn(g, kind === 'fuse' ? 'fuse' : 'work', c.gold, kind === 'fuse' ? job.name : `${kind === 'temper' ? 'tempering' : kind === 'socket' ? 'a socket in' : kind === 'reforge' ? 'reforging' : kind === 'imprint' ? 'imprinting' : 'forging'} ${kind === 'forge' ? job.name : `${who ? who.split(' ')[0] + '\'s ' : ''}${it ? it.name : job.name}`}`);
   return null;

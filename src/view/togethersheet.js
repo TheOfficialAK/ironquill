@@ -4,10 +4,11 @@
      END THE PACT; an offer waiting with SWEAR THE PACT and NOT NOW; who might offer), COALITION (from rank A: each guild
      that counts the «G» its Nemesis, who would stand with the guild, RIDE WITH THE COALITION), RECORD (what passed with
      allies, newest first).
-   - THE WAITING ROOM (from HEROES › FINDER and ALLIES): LISTINGS (the guild's own hunts, giants and joint runs, and other
-     guilds' hunts and joint runs, each with who has joined, their strength, when it sets out and the room left: JOIN WITH
-     THE COMPANY, SEND A SQUAD, SEND HEROES), HOST A JOINT RUN (the dungeons the Company could take on, with the guild that
-     would come).
+   - THE WAITING ROOM (from HEROES › FINDER and ALLIES): CALLS (every call in one list; the guild's own hunts, giants and
+     joint runs and other guilds' hunts and joint runs are rows there, each opening its card with who has joined, their
+     strength, when it sets out and the room left: JOIN WITH THE COMPANY, ADD SQUAD, SEND HEROES), HOST A JOINT RUN (the
+     dungeons the Company could take on, with the guild that would come). The old LISTINGS tab showed the same listings a
+     second time and is folded into CALLS (menus audit, 14 Dec); a saved tab 'list' opens CALLS.
    - togetherCard: a pact offered (SWEAR THE PACT, NOT NOW) or an ally's call (ANSWER THE CALL, NOT THIS TIME), time
      standing still while it is up (hud.deciding). Never under another decision card.
    View only: answers go through the sim's functions. */
@@ -46,7 +47,7 @@ const act = (h, why, ok) => { if (why) say(h, why); else { if (ok) say(h, ok); h
 const head = (h, g, x, w, label, tip) => ({h: 16, draw: by => { h.tipT(g, label, x + 10, by + 3, GOLD, 'left', tip); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
 const bwOf = (w, label) => Math.min(w - 20, Math.max(110, textWidth(label) + 24));
 export const ALLY_TABS = [['pacts', 'PACTS', 'pact'], ['coalition', 'COALITION', 'coalition'], ['record', 'RECORD', 'warmth']];
-export const ROOM_TABS = [['calls', 'CALLS', 'callsList'], ['list', 'LISTINGS', 'waitingRoom'], ['host', 'HOST A JOINT RUN', 'jointRun']];
+export const ROOM_TABS = [['calls', 'CALLS', 'callsList'], ['host', 'HOST A JOINT RUN', 'jointRun']];      /* (LISTINGS folded into CALLS: every listing is a call row, menus audit 14 Dec) */
 
 /* ------------------------------------------------------------------ ALLIES */
 export function alliesSheet(h, g, x, y, w, ht, closeBtn){
@@ -114,7 +115,7 @@ export function waitroomSheet(h, g, x, y, w, ht, closeBtn){
   const G = h.guild, m = h.modal, tab = ROOM_TABS.some(t => t[0] === m.tab) ? m.tab : 'calls';
   panel(g, x, y, w, ht, 'THE WAITING ROOM'); closeBtn();
   h.tabs(g, x + 10, y + 12, w - 54, ROOM_TABS, tab, k => { m.tab = k; }); const y1 = y + 34;
-  const B = tab === 'calls' ? (m.pop && m.pop.k === 'call' ? callCard(h, g, x, w, m) : callsBlocks(h, g, x, w, m)) : !roomOpen(G) ? [h.tb(g, 'The waiting room opens at rank D, with the great beasts: hunts for several parties, and from rank C joint runs for any dungeon.', x + 10, w - 20, DIM, 4, 'waitingRoom')] : tab === 'host' ? hostBlocks(h, g, x, w) : listBlocks(h, g, x, w, m);
+  const B = tab === 'calls' ? (m.pop && m.pop.k === 'call' ? callCard(h, g, x, w, m) : callsBlocks(h, g, x, w, m)) : !roomOpen(G) ? [h.tb(g, 'The waiting room opens at rank D, with the great beasts: hunts for several parties, and from rank C joint runs for any dungeon.', x + 10, w - 20, DIM, 4, 'waitingRoom')] : hostBlocks(h, g, x, w);
   h.pagedBlocks(g, 'waitroom_' + tab + (tab === 'calls' && m.pop ? '_card' : ''), tab === 'calls' && !m.pop ? stickTitles(B) : B, x, y1, w, y + ht - 8);
   h.hits.push({x, y, w, h: ht, fn: () => {}}); }
 /* the countdown in plain words (iq-m5-330b) */
@@ -123,13 +124,7 @@ export const countWord = (mins, going) => going || mins <= 0 ? 'Setting out now'
 function lobbyRow(L, p, w){ const st = p.ready ? 'READY' : `ON THE WAY${p.hours ? ` (${p.hours} h)` : ''}`, room = w - 34 - textWidth(st) - 8;
   const way = p.way ? wrap(`${p.way.charAt(0).toUpperCase() + p.way.slice(1)}${p.ready ? '; there now' : ''}.`, w - 34) : [];      /* (a squad's way from wherever it was, iq-m5-332) */
   return {top: wrap(`${p.who.charAt(0).toUpperCase() + p.who.slice(1)}: ${p.n}, about level ${p.lv}`, room), names: (p.names.length ? wrap(p.names.join(', '), w - 34) : []).concat(way), st}; }
-function listBlocks(h, g, x, w, m){
-  const G = h.guild, V = roomView(G), B = [];
-  B.push(h.tb(g, 'Fights for several parties; the haul is shared by the work each guild did.', x + 10, w - 20, DIM, 6, 'waitingRoom'));      /* (one line; the rest in its tip, the owner, 14 Dec) */
-  if (!V.length) B.push(h.tb(g, 'Nothing listed now. Other guilds post hunts once a beast has roamed a while; allies post joint runs; host one on HOST A JOINT RUN, or a climb from THE UNENDING\'s page once it stands.', x + 10, w - 20, FAINT, 4));
-  for (const L of V) B.push(listingBlock(h, g, x, w, L), ...squadBlocks(h, g, x, w, L), ...guildBlocks(h, g, x, w, L), ...inviteBlocks(h, g, x, w, L));
-  return B; }
-/* one listing as a block, with its lobby and its buttons (LISTINGS, and a listing's card in CALLS, iq-m5-337a) */
+/* one listing as a block, with its lobby and its buttons (a listing's card in CALLS, iq-m5-337a) */
 function listingBlock(h, g, x, w, L, card){ const G = h.guild; { const lobby = L.lobby || L.parties.map(p => ({who: p.who, n: p.n, lv: p.lv, col: p.col, names: [], way: p.way || null, ready: !p.arrive || p.arrive <= (G.clock || 0), hours: p.arrive ? Math.max(0, Math.round((p.arrive - (G.clock || 0))/HOUR)) : null}));
     const top = wrap(`${L.title}${L.k === 'climb' ? '' : ` (Grade ${ROMAN[L.grade] || L.grade})`}${L.k === 'joint' ? '' : `, at ${L.place}`}. Hosted by ${L.hostName}${L.ours ? '' : L.ally ? ', an ally' : L.stand ? ` (${L.stand})` : ''}.${L.short ? ' They may keep a little more than their heads\' share of the haul.' : ''}`, w - 30);
     const SO = sqOpts(G, L), mins = L.mins != null ? L.mins : L.hours*60, cnt = L.hours == null ? 'Sets out when the Company is there' : (L.going || mins <= 0) && SO.some(o => o.ok && o.late) ? 'Set out: late squads can still catch up' : countWord(mins, L.going);      /* (never "setting out now" over rows that still say ADD, the owner, 14 Dec) */
@@ -159,7 +154,7 @@ function listingBlock(h, g, x, w, L, card){ const G = h.guild; { const lobby = L
 /* the squads against a listing (sim/waitroom.js squadOptions): none for a joint run (they send heroes) or a hunt of the
    guild's own (its squads are picked on the beast's card when it is sent) */
 const ownBeast = L => L.ours && L.k === 'beast';      /* (a hunt of ours: squads added late and guilds invited here too, the owner, 14 Dec) */
-/* the ADD SQUAD list open: under LISTINGS once pressed; in a call's card open unless hidden (one level less), and on the
+/* the ADD SQUAD list open: in a call's card open unless hidden (one level less), and on the
    beast's card always (the owner, 14 Dec: "how do i add squads to the hunt?") */
 const sqShown = (h, L, card) => card === 'always' || (card ? h.roomSqHid !== L.n : h.roomSq === L.n);
 const sqFlip = (h, L, card) => { if (card) h.roomSqHid = h.roomSqHid === L.n ? null : L.n; else h.roomSq = h.roomSq === L.n ? null : L.n; };

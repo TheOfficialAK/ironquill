@@ -30,7 +30,7 @@ export function graidSheet(h, g, x, y, w, ht){
     const NL = !set && i > 0 && !alt ? wrap('No other guild near its level can come now.', w - 96) : [], hh = Math.max(h.thumb(), (L.length + NL.length)*10 + 8);      /* (CHANGE with nobody to change to says so, drawn dim: the owner, 14 Dec) */
     B.push({h: hh + 3, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 1, w - 16, hh);
       L.forEach((l, k) => T(g, l, x + 14, by + 5 + k*10, i === 0 ? GOLD : CREAM)); NL.forEach((l, k) => T(g, l, x + 14, by + 5 + (L.length + k)*10, FAINT)); h.tipHit(x + 8, by - 1, w - 90, (L.length + NL.length)*10 + 8, 'graidWing');
-      if (!set && i > 0){ chip(h, g, x + w - 82, by + 3, 'CHANGE', () => { if (!alt){ h.note = {text: 'No other guild near its level can come now.', t: 0}; return; }
+      if (!set && i > 0){ chip(h, g, x + w - 18 - textWidth('OTHER GUILD'), by + 3, 'OTHER GUILD', () => {      /* (says what it changes: the guild on this wing, menus audit 14 Dec) */ if (!alt){ h.note = {text: 'No other guild near its level can come now.', t: 0}; return; }
         const cur = C.findIndex(p => P.parties[i - 1] && p.id === P.parties[i - 1].id); P.parties[i - 1] = C[(cur + 1) % C.length]; }, alt ? GOLD : FAINT); h.withTip('graidWing'); } }}); });
   B.push({h: 4, draw: () => {}});
   if (set) tb(`Set on ${dayNo(G) === set.set ? 'today' : 'an earlier day'}: the Company is bound there as its next stop.`, GREEN, 'guildRaid');

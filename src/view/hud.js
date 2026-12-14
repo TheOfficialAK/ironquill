@@ -1346,7 +1346,7 @@ export class Hud {
     // NEEDS YOU: what waits on HEROES (a path to choose, a higher form, a Party Finder request), each with its button
     if (HWS.length){ head('NEEDS YOU', null, 'waits'); for (const HW of HWS) blocks.push({h: this.waitLine(g, 0, 0, w - 20, HW, true), draw: by => this.waitLine(g, x + 10, by, w - 20, HW)}); }      // (iq-m5-184)
     crumb('THE COMPANY');
-    // THE COMPANY: where it is (QUESTS), a member out on a finder run, the next stop (CHANGE), its rows, an open seat (ADD)
+    // THE COMPANY: where it is (QUESTS), a member out on a finder run, the next stop (CHANGE NEXT STOP), its rows, an open seat (ADD)
     const coRows = co.filter(keepN);
     if (flt === 'all' || coRows.length){
       { const qw = textWidth('QUESTS') + 12, sub = coWhere(G), room = w - 20 - textWidth('THE COMPANY') - 6 - qw - 6, one = textWidth(sub) <= room, SL = one ? [sub] : wrap(sub, w - 20), hh = one ? 20 : 20 + SL.length*10;      // (tap: COMPANY, the Company where it is; iq-m5-172, FIND THE COMPANY's button gave way to the tab)
@@ -1358,9 +1358,9 @@ export class Hud {
           g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + hh - 3, w - 20, 1); }}); }
       if (flt === 'all'){ const fl = this.finderCoText(); if (fl) blocks.push(this.tb(g, fl, x + 10, w - 20, '#a8b8e8', 4, 'finderCompany')); }      // one of the Company out on a finder run: who, with whom, when back (iq-m5-211)
       // the next stop, once for the Company (the user, 31 Oct: no asking every time): the Steward's choice named, CHANGE to pick
-      if (flt === 'all'){ const NS = this.nextStopText(), cwid = textWidth('CHANGE') + 12, L = wrap(NS.text, w - 34 - cwid);
+      if (flt === 'all'){ const NS = this.nextStopText(), cwid = textWidth('CHANGE NEXT STOP') + 12, L = wrap(NS.text, w - 34 - cwid);
         const bh = Math.max(18, L.length*10 + 6); blocks.push({h: bh, draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + 2 + i*10, NS.mine ? GOLD : DIM)); this.destHit(x + 8, by, w - 30 - cwid, L.length*10 + 2, NS.tip || 'nextStop', true);
-          chip(this, g, x + w - 10 - cwid, by + 1, 'CHANGE', () => this.open({k: 'company', tab: 'next', prev: m})); this.withTip('nextStop'); { const z = this.hits[this.hits.length - 1], th = this.thumb(); if (z){ z.y = Math.round(by + bh/2 - th/2); z.h = th; } } }}); }      // (CHANGE takes the row's height: a thumb's tap, iq-m5-215)
+          chip(this, g, x + w - 10 - cwid, by + 1, 'CHANGE NEXT STOP', () => this.open({k: 'company', tab: 'next', prev: m}));      /* (says what it changes, menus audit 14 Dec) */ this.withTip('nextStop'); { const z = this.hits[this.hits.length - 1], th = this.thumb(); if (z){ z.y = Math.round(by + bh/2 - th/2); z.h = th; } } }}); }      // (CHANGE takes the row's height: a thumb's tap, iq-m5-215)
       { const b0 = blocks.length; for (const n of coRows) row(n, 'status'); for (let i = b0; i < blocks.length; i++) blocks[i].keep = 'company'; }      // the Company's rows on one page, never split (the UI engine, 28 Oct)
       // the Company's other seats (a Company of six): an open one to fill, else the rank that opens the next
       if (flt === 'all'){ const seats = seatsFor(G), have = fixCompany(G).members.length, ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'], aw = textWidth('ADD') + 12;
@@ -3295,12 +3295,12 @@ export class Hud {
         const it = e.it, wh = e.who && G.heroes[e.who], out = e.who && away.has(e.who);
         if (this.rfA && this.rfA.key === this.sel && !m.fj) m.fj = 'reforge';      // (an affix chosen: the reforge's card stays open)
         const rfA = this.rfA && this.rfA.key === this.sel ? this.rfA.ai : null;
-        // the chosen piece, with CHANGE to choose another
-        { const cw = textWidth('CHANGE') + 12, sub = `${e.who ? (out ? `${e.who}, away: the work waits for them` : `worn by ${e.who}`) : 'in the stash'}  ·  power ${it.power}  ·  tempered ${it.temper || 0} of ${maxTempers(G, it)}${maxSockets(G, it) ? `  ·  sockets ${(it.sockets || []).length} of ${maxSockets(G, it)}` : ''}`, nl = wrap(it.name, w - 60 - cw), sl = wrap(sub, w - 72 - cw), bh = Math.max(30, (nl.length + sl.length)*10 + 8);
+        // the chosen piece, with OTHER PIECE to choose another (it said only CHANGE, menus audit 14 Dec)
+        { const cw = textWidth('OTHER PIECE') + 12, sub = `${e.who ? (out ? `${e.who}, away: the work waits for them` : `worn by ${e.who}`) : 'in the stash'}  ·  power ${it.power}  ·  tempered ${it.temper || 0} of ${maxTempers(G, it)}${maxSockets(G, it) ? `  ·  sockets ${(it.sockets || []).length} of ${maxSockets(G, it)}` : ''}`, nl = wrap(it.name, w - 60 - cw), sl = wrap(sub, w - 72 - cw), bh = Math.max(30, (nl.length + sl.length)*10 + 8);
           B.push({h: bh + 4, draw: by => { g.fillStyle = '#2e2a1a'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = GOLD; g.fillRect(x + 8, by, 3, bh);
             blit(g, 'sslot', x + 14, by + Math.round(bh/2) - 12); if (it.rar !== 'com') blit(g, 'sring_' + it.rar, x + 14, by + Math.round(bh/2) - 12); blit(g, itemIcon(it), x + 15, by + Math.round(bh/2) - 11);
             nl.forEach((l, i) => T(g, l, x + 46, by + 4 + i*10, RCOL[it.rar])); sl.forEach((l, i) => T(g, l, x + 46, by + 4 + (nl.length + i)*10, DIM)); this.tipHit(x + 8, by, w - 24 - cw, bh, {item: it});
-            chip(this, g, x + w - 14 - cw, by + Math.round(bh/2) - 7, 'CHANGE', () => { this.sel = null; m.fj = null; this.rfA = null; }); this.withTip('forgeWork'); this.tallLast(); }}); }
+            chip(this, g, x + w - 14 - cw, by + Math.round(bh/2) - 7, 'OTHER PIECE', () => { this.sel = null; m.fj = null; this.rfA = null; }); this.withTip('forgeWork'); this.tallLast(); }}); }
         // its sockets, each gem taken out with a tap
         (it.sockets || []).forEach((q, i) => { const canOut = q && !out; B.push({h: canOut ? Math.max(16, this.thumb(4)) : 12, draw: by => { g.fillStyle = q ? GEMS[q.k].col : '#2c2839'; g.fillRect(x + 12, by + 2, 5, 5);
           T(g, fit(q ? `${gemName(q)}  ${gemShort(q)}` : 'An empty socket', canOut ? w - 100 : w - 30), x + 21, by + 1, q ? CREAM : FAINT); this.tipHit(x + 8, by - 2, (canOut ? w - 100 : w - 30) + 12, 13, q ? {gem: q} : 'socket');
@@ -3344,9 +3344,18 @@ export class Hud {
             else { order(G, k, it, k === 'reforge' ? {who: e.who, ai: rfA} : {who: e.who}); say(`${RECIPES[k].name}: ${the(it.name)} goes on the queue.`); }
             m.fj = null; this.rfA = null; save(); };
           const ordLab = k === 'gem' ? 'SET IT' : k === 'refit' ? 'REFIT IT' : k === 'renew' ? 'RENEW IT' : 'ORDER IT';
-          if (k === 'reforge' && reforgeable(it).length > 1) B.push(btn2(['CHOOSE AFFIX', GOLD, () => { const RP = reforgePlan(G, it, wh || null, rfA), L = reforgeable(it).filter(i => i !== RP.steward), at = rfA == null ? -1 : L.indexOf(rfA); this.rfA = {key: this.sel, ai: at + 1 < L.length ? L[at + 1] : null}; }, 'reforgeChoose'], [ordLab, GREEN, go, 'recipe:reforge']));
-          else if (k === 'imprint' && CANDS.length > 1) B.push(btn2(['OTHER POWER', GOLD, () => { m.ipp = (pi + 1) % CANDS.length; }, 'roll'], ['IMPRINT IT', GREEN, go, 'imprint']));
-          else if (k === 'refit' && xo.WTS.length > 1) B.push(btn2(['OTHER WEIGHT', GOLD, () => { const i2 = xo.WTS.indexOf(xo.wt); this.refitTo = {key: this.sel, wt: xo.WTS[(i2 + 1) % xo.WTS.length]}; }, 'setRefit'], [ordLab, GREEN, go, 'setRefit']));
+          /* the job's own choice as a list, every option at once with the chosen one marked (menus audit, 14 Dec: the
+             CHOOSE AFFIX, OTHER POWER and OTHER WEIGHT buttons stepped through them one tap at a time) */
+          const pickList = (head, htip, rows) => { B.push(this.tb(g, head, x + 16, w - 32, GOLD, 3, htip)); for (const r of rows) B.push(frow(r)); };
+          if (k === 'reforge' && reforgeable(it).length > 1){ const RP = reforgePlan(G, it, wh || null, rfA);
+            pickList('WHICH AFFIX ROLLS AGAIN', 'reforgeChoose', reforgeable(it).map(i => ({name: affixText(it.affixes[i]), sub: i === RP.steward ? `The Steward's pick: the one ${wh ? first(e.who) : 'its wearer'} needs least` : 'Roll this one again instead', on: RP.pick === i, mark: RP.pick === i ? GOLD : null, right: RP.pick === i ? 'CHOSEN' : '', rcol: GOLD, tip: 'reforgeChoose', fn: () => { this.rfA = {key: this.sel, ai: i === RP.steward ? null : i}; }})));
+            B.push(btn(ordLab, GREEN, go, 'recipe:reforge')); }
+          else if (k === 'imprint' && CANDS.length > 1){ const RE = rollEntries(G);
+            pickList('WHICH POWER', 'imprint', CANDS.map((q, i) => ({name: POWERS[q][0], sub: (RE.find(z => z.id === q) || {}).text || '', on: i === pi, mark: i === pi ? GOLD : null, right: i === pi ? 'CHOSEN' : '', rcol: GOLD, tip: 'imprint', fn: () => { m.ipp = i; }})));
+            B.push(btn('IMPRINT IT', GREEN, go, 'imprint')); }
+          else if (k === 'refit' && xo.WTS.length > 1){
+            pickList('WHICH WEIGHT', 'setRefit', xo.WTS.map(q => { const why = refitWhy(G, it, q); return {name: `${q.charAt(0).toUpperCase() + q.slice(1)} armour`, sub: why ? why.charAt(0).toUpperCase() + why.slice(1) + '.' : `For a ${q} wearer.`, dim: !!why, on: xo.wt === q, mark: xo.wt === q ? GOLD : null, right: xo.wt === q ? 'CHOSEN' : '', rcol: GOLD, tip: 'setRefit', fn: () => { this.refitTo = {key: this.sel, wt: q}; }}; }));
+            B.push(btn(ordLab, GREEN, go, 'setRefit')); }
           else B.push(btn(ordLab, GREEN, go, tip)); }
         B.push(groupTitle(this, g, x + 2, 'THE CARD', 'itemCard'));
         for (const r of cardRows(this, g, G, it, {where: e.who ? 'worn' : 'stash', who: e.who || null}, x, w)) B.push(r);
