@@ -288,7 +288,7 @@ export function drawCardOpen(hud, g, W, H, top, bottom){
     pick: n => { O.who = n; O.tab = null; O.pg = 0; }, flip: k => { O.tab = k; }}, x, w);
   hud.hits = [];      // (rows were made, not drawn: their hits come as they draw)
   // the verdict, in the big letters (each line wrapped at the big letters' width)
-  const vcol = !V ? CREAM : V.k === 'give' ? GREEN : ['kept', 'made', 'soon', 'worn'].includes(V.k) ? GOLD : CREAM, VL = V ? wrap(V.line, Math.floor((w - 20)/1.9)) : [], VH = VL.length ? VL.length*15 + 8 : 0;
+  const vcol = !V ? CREAM : V.k === 'give' ? GREEN : ['kept', 'made', 'soon', 'worn'].includes(V.k) ? GOLD : CREAM, VL = V ? wrap(V.line, Math.floor((w - 20)/1.9)) : [], VM = V && V.most ? wrap(V.most, w - 20) : [], VH = VL.length ? VL.length*15 + VM.length*10 + 8 : 0;      /* (VM: who would gain most, under a 'next in line' verdict) */
   // the foot: the main act in brass (a shop's own, else the verdict's), the tower's look, CLOSE
   const acts = (O.acts || cardActs(hud, G, it0, V)).slice(0, 2), tl = it === it0 && (towerLookOpen(G, 'spire') || towerLookOpen(G, 'roots'));
   const TT = hud && hud.thumb ? Math.max(20, hud.thumb(0)) : 20, FOOT = TT + 8, PAGER = 24, room = Math.max(120, H - top - bottom - 20) - VH - FOOT - 14;
@@ -299,7 +299,7 @@ export function drawCardOpen(hud, g, W, H, top, bottom){
   drawFrame(g, x, py, w, ph, it.set ? 'set' : it.rar, now);
   if (globalThis.__IQ_AUDIT && globalThis.__IQ_AUDIT.boxes) globalThis.__IQ_AUDIT.boxes.push({x, y: py, w, h: ph, solid: true, kind: 'card'});
   let by = py + 10;
-  if (VL.length){ VL.forEach((l, i) => big(g, l, x + 10, by - 2 + i*15, vcol)); hud.tipHit && hud.tipHit(x + 8, by - 2, w - 16, VL.length*15, V.tip); g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + VL.length*15 + 1, w - 20, 1); by += VH; }
+  if (VL.length){ VL.forEach((l, i) => big(g, l, x + 10, by - 2 + i*15, vcol)); VM.forEach((l, i) => T(g, l, x + 10, by + VL.length*15 - 1 + i*10, DIM)); hud.tipHit && hud.tipHit(x + 8, by - 2, w - 16, VL.length*15 + VM.length*10, V.tip); g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + VL.length*15 + VM.length*10 + 1, w - 20, 1); by += VH; }
   for (const r of pages[pg]){ r.draw(by); by += r.h; }
   if (pages.length > 1) hud.pager(g, x, py + 10 + VH + bodyH - PAGER + 2, w, pg, pages.length, v => { O.pg = v; });
   const fy = py + ph - FOOT, F = acts.map(a => ({label: a.label, main: !!a.main, tip: a.tip, fn: () => { a.fn(); hud.cardOpen = null; }}));
