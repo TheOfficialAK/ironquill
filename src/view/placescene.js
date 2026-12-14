@@ -177,12 +177,13 @@ function note(g, b, sel){ const n = b.n, hh = hs(n.id), paper = n.paper || ((hh 
 /* the board scene: o {notes, sel, page, onPick(n), onPage(p), empty (words when nothing is pinned)} */
 export function boardScene(h, g, x, y, w, o){ liveDraw(); const N = o.notes || [], L0 = boardLayout(w, []), pages = Math.max(1, Math.ceil(N.length/Math.max(1, L0.per || boardLayout(w, [{id: 'a'}]).per))), per = boardLayout(w, N).per;
   const p = Math.min(o.page || 0, Math.max(0, Math.ceil(N.length/per) - 1)), L = boardLayout(w, N.slice(p*per)), H = L.H, np = Math.max(1, Math.ceil(N.length/per));
-  g.save(); g.beginPath(); g.rect(x, y, w, H); g.clip();
-  g.drawImage(at0(() => baked('board:' + w, w, H, q => boardBack(q, w, H))), x, y); OX = x; OY = y;
+  g.save(); clipScene(g, x, y, w, H);      /* (its corners cut and an iron rim, as every place's scene: the shops' polish) */
+  g.drawImage(at0(() => baked('board:' + w, w, H, q => boardBack(q, w, H))), x, y); OX = x; OY = y; ioAt(x, y);
   for (const b of L.boxes) note(g, b, o.sel === b.n.id);
   if (!N.length && o.empty){ rect(g, 'rgba(20,16,34,.4)', 12, H/2 - 8, w - 24, 16); TX(g, o.empty, w/2, H/2 - 4, '#e8e2f2', 'center'); }
   if (np > 1){ rect(g, '#3a2c1e', w - 44, H - 13, 36, 11); TX(g, `${p + 1} / ${np}  >`, w - 26, H - 12, '#f2c55e', 'center'); }
-  g.restore(); OX = 0; OY = 0;
+  { const LT = roomLight(h.guild); dusk(g, w, H, LT); if (LT.lamps) lampGlow(g, Math.round(w/2), 6, Math.round(w*.45), LT, performance.now()/1000, 'board', '255,206,130', 1.2); }
+  g.restore(); ioAt(0, 0); OX = 0; OY = 0; ironRim(g, x, y, w, H);
   for (const b of L.boxes) h.hits.push({x: x + b.x - 2, y: y + b.y - 3, w: b.w + 4, h: b.h + 5, fn: () => o.onPick(b.n), tip: b.n.tip || 'boardScene'});
   if (np > 1) h.hits.push({x: x + w - 46, y: y + H - 15, w: 40, h: 15, fn: () => o.onPage((p + 1) % np)});
   h.hits.push({x, y, w, h: H, tip: 'boardScene'});
