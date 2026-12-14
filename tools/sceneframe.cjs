@@ -27,6 +27,7 @@
 // A scene is kind[:arg][@rain|@storm|@snow|@night (HOUR=18: that hour, not 11:00)]: the day found ahead on the realm's own calendar with that weather where it
 // is (a wet day with nothing frozen; a wet day that falls as snow there; a clear day at 22:00).
 // PROFILE=1 also prints who made the drawing calls (sampled by the caller's stack) and who made canvases.
+// RAIDN=52 RAIDERS=14: the raid scene with that many defenders at home and raiders (8 and 10 unless set).
 // Usage: node tools/sceneframe.cjs [port]   (SCENES=dungeon:cinderfield,dungeon:ravenscar,tower,hall,camp,arena,war,raid
 //   | places | towns:south | towns:north; SLOW=4 SECS=3 MAX_WORK LIGHT=1)
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'), zlib = require('zlib');
@@ -124,8 +125,8 @@ const SETUP = {
     q.run = null; g.realm.trip = null; g.realm.seatAsk = null; g.realm.welcomed = true; g.realm.rank = 'B'; q.hud.watchScene = false;
     const names = ['Brann', 'Wren', 'Odrin', 'Brynja', 'Sela', 'Tor', 'Ilsa', 'Garr'], cls = ['knight', 'ranger', 'mage', 'berserker', 'cleric', 'paladin', 'rogue', 'bard'];
     const inputs = {seed: 4242, level: 30, rank: 'B', rooms: {vault: 3, barracks: 3, yard: 3, tavern: 3, archive: 3, trophy: 3, chapel: 3, infirmary: 3, forge: 3, armoury: 3, maproom: 2}, vt: 3, scouted: true, wardens: [{name: 'Gareth', cls: 'knight', lv: 28, post: 'gate', room: 'gate', role: 'warden', k: .6}],
-      defenders: names.map((n, i) => ({name: n, cls: cls[i], lv: 30, acumen: .7, post: i ? 'home' : 'guard', room: 'great', gear: kit(cls[i], 30)})),
-      raiders: ['knight', 'berserker', 'mage', 'ranger', 'cleric', 'rogue', 'knight', 'paladin', 'berserker', 'warlock'].map(cl => ({cls: cl, lv: 40})), rival: {name: 'The Iron Pact', cols: ['#a02020', '#e0c040']}};
+      defenders: Array.from({length: ${+process.env.RAIDN || 8}}, (_, i) => ({name: names[i % 8] + (i < 8 ? '' : ' ' + (i >> 3)), cls: cls[i % 8], lv: 30, acumen: .7, post: i ? 'home' : 'guard', room: 'great', gear: kit(cls[i % 8], 30)})),
+      raiders: Array.from({length: ${+process.env.RAIDERS || 10}}, (_, i) => ['knight', 'berserker', 'mage', 'ranger', 'cleric', 'rogue', 'knight', 'paladin', 'berserker', 'warlock'][i % 10]).map(cl => ({cls: cl, lv: 40})), rival: {name: 'The Iron Pact', cols: ['#a02020', '#e0c040']}};
     const RR = g.realm.raids || (g.realm.raids = {}); RR.replays = (RR.replays || []).concat([{at: 777000, day: 1, name: 'The Iron Pact', cols: inputs.rival.cols, won: false, inputs}]);
     q.hud.modal = null; q.hud.onWatchRaid(777000); q.setSpeed(4);
     let up = 0; for (let k = 0; k < 160; k++){ await wait(150); const rr = q.raidRun; if (!rr || !rr.raid) continue; const fo = (rr.foes || []).filter(f => f.alive && f.aware).length; up = fo; if (rr.inFight && fo >= 3) break; }
