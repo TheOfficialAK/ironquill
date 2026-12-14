@@ -13,7 +13,7 @@ import { isFront, isHealer, lacking, fills, seatScore } from './classes.js';
 import { arcVisit } from './arcs.js';
 import { FOUNDERS, SETTLE } from './people.js';
 import { injured, postBound } from './hall.js';
-import { HOUR, SITES, GRADES, NODES, TOWN, HALL, siteById, route, pathLen, blocked, weatherAt, pickContract, pickSalt, siteLevel, rankIndex, STEWARD_PICK } from './realm.js';
+import { GONE, HOUR, SITES, GRADES, NODES, TOWN, HALL, siteById, route, pathLen, blocked, weatherAt, pickContract, pickSalt, siteLevel, rankIndex, STEWARD_PICK } from './realm.js';
 import { arcSites } from './arcs.js';
 import { qdReadyWithCompany as qdWithCompanyReady } from './questdungeons.js';
 import { questSites } from './life.js';
@@ -176,7 +176,10 @@ const isCampId = p => typeof p === 'string' && p.startsWith('camp:');
 /* where a forward camp stands: a little way out of its city on the side towards the hall */
 export function campPt(placeId){ const P = placeById(placeId); if (!P) return [HALL.x, HALL.y]; const c = P.x != null ? [P.x, P.y] : NODES[P.node].slice(), dx = HALL.x - c[0], dy = HALL.y - c[1], d = Math.hypot(dx, dy) || 1;
   return [Math.round(c[0] + dx/d*30), Math.round(c[1] + dy/d*30)]; }
-export const placeName = p => p === 'hall' ? 'the hall' : p === 'oldseat' ? 'the old seat' : p === 'town' ? TOWN.name : isCampId(p) ? `the forward camp outside ${placeName(p.slice(5))}` : (placeById(p) || siteById(p) || {}).name || p;
+export const placeName = p => p === 'hall' ? 'the hall' : p === 'oldseat' ? 'the old seat' : p === 'town' ? TOWN.name : isCampId(p) ? `the forward camp outside ${placeName(p.slice(5))}` : (placeById(p) || siteById(p) || {}).name || GONE.get(p) || goneWord(p);
+/* a place no longer on any list, in words (never its raw id on screen, iq-m5-408): a passing dungeon by its kind */
+const GONE_KIND = {rift: 'a rift since closed', lair: 'a lair since abandoned', cave: 'a cave since fallen in', crypt: 'a crypt since sealed', ruin: 'ruins since picked clean', cell: 'a cult cell since broken up', hold: 'a stronghold since fallen', caravan: 'a caravan since moved on', war: 'a war camp since gone', fair: 'a fair since moved on', village: 'a village since gone'};
+export const goneWord = p => { if (typeof p !== 'string') return p; const m = /^dyn[0-9a-z]*_([a-z]+?)\d+$/.exec(p); if (m) return GONE_KIND[m[1]] || 'a place since gone'; return / /.test(p) || /^[A-Z]/.test(p) ? p : 'a place since gone'; };
 export const placeNode = p => isCampId(p) ? placeNode(p.slice(5)) : p === 'hall' || p === 'town' || p === 'oldseat' ? p : placeById(p) ? placeById(p).node : (siteById(p) || {node: 'hall'}).node;
 export const placePt = p => isCampId(p) ? campPt(p.slice(5)) : p === 'hall' ? [HALL.x, HALL.y] : p === 'oldseat' && NODES.oldseat ? NODES.oldseat.slice() : p === 'town' ? [TOWN.x, TOWN.y] : placeById(p) ? (placeById(p).x != null ? [placeById(p).x, placeById(p).y] : NODES[placeNode(p)].slice()) : (s => s ? [s.x, s.y] : [HALL.x, HALL.y])(siteById(p));
 /* the way from one place to another, in map pixels. With the guild given, it is planned over the roads, coach lines,

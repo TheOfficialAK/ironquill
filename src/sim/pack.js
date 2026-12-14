@@ -24,7 +24,7 @@ import { takeGems, moveGems, gemSpent } from './gemkeep.js';      // gems never 
 import { gainRelic, RELICS } from './relics.js';
 import { earn } from './ledger.js';
 import { sendCarrier, carrierFee } from './couriers.js';
-import { tidy, wantedBy } from './guild.js';
+import { tidy, wantedBy, scrapOrSell } from './guild.js';
 import { theCamp, CAMP_TUNE } from './camps.js';
 import { the, The } from './words.js';
 import { stewardMayFit, keptFrom, keptFor } from './gear.js';
@@ -87,7 +87,7 @@ export function packGear(g, it, how, from){
 }
 /* a piece bought by one of the Company for themselves (iq-m5-143, sim/display.js askBuy): into the pack kept for them
    (KEEP FOR), so nobody else is fitted with it before they put it on */
-export function packKeptFor(g, it, n, how){ const c = clean(it); if (!c.uid) c.uid = 'i' + (g.nextItem++); c.got = {at: g.clock || 0, where: companySpot(g), how: how || 'bought'}; c.keepFor = n; stow(g, c);
+export function packKeptFor(g, it, n, how){ const c = clean(it); if (!c.uid) c.uid = 'i' + (g.nextItem++); c.got = {at: g.clock || 0, where: companySpot(g), how: how || 'bought'}; c.keepFor = n; c.keepBy = 'you'; stow(g, c);
   logIt(g, `${n} buys ${the(c.name)} at ${where(g)}.`); return c; }
 /* where gear goes: into the pack while the Company is away, else the hall's stash (addToStash is passed in to keep the
    stash's own rule) */
@@ -215,17 +215,25 @@ export const packUnfitted = g => { if (!companyAway(g)) return []; return gearIn
 /* uid -> the first of those with the Company (in the order of service) who would put the piece on now */
 export const packUnfitWho = g => { const m = new Map(); if (!companyAway(g)) return m; const W = withCompany(g), co = [...gearOrder(g).filter(n => W.includes(n)), ...W.filter(n => !gearOrder(g).includes(n))];
   for (const it of packUnfitted(g)){ const n = co.find(x => better(g, x, it)); if (n) m.set(it.uid, n); } return m; };
-/* who a packed piece is for, in plain words (the Company sheet's PACK): one of the Company first, then the rest */
-export function packWhy(g, it){
-  if (it.keepFor && g.heroes[it.keepFor]) return `kept for ${it.keepFor}, by your choice`;
-  const W = withCompany(g), co = gearOrder(g).filter(n => W.includes(n));
-  for (const n of co) if (better(g, n, it)) return `for ${n}: goes on at the next stop`;
-  for (const n of co){ const h = g.heroes[n]; if (canUse(h.cls, it, h.lv || 1)) continue; for (let a = 1; a <= 5; a++) if (canUse(h.cls, it, (h.lv || 1) + a)){ const sl = slotFor({cls: h.cls, gear: h.gear || {}}, it); if (fitGain(h, it, sl).ok) return `for ${n} at level ${(h.lv || 1) + a}`; break; } }
-  for (const n of co){ const h = g.heroes[n]; if (!canUse(h.cls, it, h.lv || 1)) continue; const sl = slotFor({cls: h.cls, gear: h.gear || {}}, it), cur = (h.gear || {})[sl];
-    if (score(it, h.cls) <= score(cur, h.cls)) continue;
-    if (!stewardMayFit(g, cur)) return cur && cur.pinned ? `for ${n}, who wears a piece you chose there` : `for ${n}: gear is in your hands on the CHARTER`;
-    return `kept for ${n}: not better yet by the Steward's reckoning`; }
-  const o = packFor(g, it); return o ? `for ${o} at the hall` : null; }
-/* who in the guild a packed piece is for (the best upgrade), for the Company sheet */
-export function packFor(g, it){ let best = null; for (const [n, h] of Object.entries(g.heroes || {})){ if (!canUse(h.cls, it, h.lv || 1)) continue; const cur = (h.gear || {})[slotFor({cls: h.cls, gear: h.gear || {}}, it)], d = score(it, h.cls) - score(cur, h.cls); if (d > 0 && (!best || d > best.d)) best = {n, d}; } return best ? best.n : null; }
+/* what becomes of a packed piece, in a short tag for its row on the Company sheet's PACK, and why in plain words for when
+   the row is tapped (the item card, view/itemcard.js). One rule (the user, 14 Dec: "it's either better or it's not. if no,
+   pass to the next hero that needs it and it's better gear, if not, scrap, if not worth the scrap, sell"): on one of the
+   Company at the next stop when better for them, else to the first hero in the guild it is better for, else scrapped, or
+   sold when scrapping it gives the guild nothing it needs. A piece you kept for a hero by your own hand stays theirs.
+   {tag, why}; read once a while for each piece (it weighs every hero) */
+const TAGS = new WeakMap();
+export function packTag(g, it){ const C = TAGS.get(g) || (TAGS.set(g, new Map()), TAGS.get(g)), key = `${it.uid}|${Math.floor((g.clock || 0)/75)}|${it.keepFor || ''}`, c = C.get(it.uid);
+  if (c && c.key === key) return c.v; const v = packTagNow(g, it); C.set(it.uid, {key, v}); if (C.size > 200) C.clear(); return v; }
+function packTagNow(g, it){
+  const got = it.got || {}, how = got.how === 'bought' ? 'Bought' : got.how === 'worn' ? 'Taken off' : 'Found', at = ` ${how} at ${placeName(got.where || 'hall')}.`;
+  const out = (tag, why) => ({tag, why: why + at});
+  if (it.keepFor && g.heroes[it.keepFor] && it.keepBy === 'you') return out(`Kept for ${it.keepFor}`, `You kept it for ${it.keepFor}: nobody sells it or gives it to anyone else.`);
+  const W = withCompany(g);
+  for (const n of gearOrder(g)){ const h = g.heroes[n]; if (!h || !canUse(h.cls, it, h.lv || 1)) continue; const sl = slotFor({cls: h.cls, gear: h.gear || {}}, it), cur = (h.gear || {})[sl];
+    const F = fitGain(h, it, sl); if (!F.ok) continue; const up = cur ? `${Math.max(1, Math.round(F.gain*100))}% better for ${n} than ${the(cur.name)}` : `${n} has nothing there yet`;
+    if (!stewardMayFit(g, cur)) return out(`For ${n}, yours to put on`, `${up.replace(/^./, c => c.toUpperCase())}. ${cur && cur.pinned ? `You chose ${the(cur.name)}, so the Steward leaves it on.` : 'You handle gear yourself on the CHARTER.'}`);
+    return W.includes(n) ? out(`For ${n}, next stop`, `${up.replace(/^./, c => c.toUpperCase())}: it goes on at the next stop out of a dungeon.`) : out(`For ${n}, at the hall`, `${up.replace(/^./, c => c.toUpperCase())}: ${n} gets it when the Company is home.`); }
+  return scrapOrSell(g, it) === 'scrap' ? out('To scrap', 'Better for nobody in the guild: scrapped at the hall for materials the guild can use.') : out('To sell', 'Better for nobody in the guild, and scrapping it gives nothing the guild needs: sold in a market town or at home.'); }
+/* the tag alone (older callers and the police) */
+export const packWhy = (g, it) => packTag(g, it).tag;
 export { CAMP_TUNE };

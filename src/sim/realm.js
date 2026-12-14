@@ -225,6 +225,9 @@ export const SITES = [...SITE_ROWS, ...WORLD_SITES, ...MYTHIC_ROWS, ...NORTH_ROW
   return {id, name, grade, level, node, terrain, blurb, x: nx + ox, y: ny + oy, floors: GRADES[grade].floors, set: (SITE_SET[id] || {}).set || null, north: ny + oy < 0 || NORTH_IDS.has(id), karrow: !!(SITE_SET[id] || {}).karrow || undefined, special: (SITE_SET[id] || {}).special || undefined, unique: (SITE_SET[id] || {}).unique || undefined};      /* (north: past the old map's top, the north's dungeons, M6.8) */
 });
 export const siteById = id => SITES.find(s => s.id === id);
+/* the names of passing dungeons that have closed and left the lists (sim/changes.js keeps them in the save), so a piece
+   found there still says where (sim/company.js placeName) */
+export const GONE = new Map();
 
 /* ---------------------------------------------------------------- entrances
    Each site is a region with 3 to 6 ways in. Each entrance is its own dungeon (its own seed, a level a little off the

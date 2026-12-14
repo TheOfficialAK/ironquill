@@ -1766,7 +1766,7 @@ function gatherDrops(run){
 }
 /* a piece's gain in the chronicle, in the card's own number ("+12% damage a second"; it read a raw fraction of power) */
 const GAIN_WORD = {dps: 'damage a second', tough: 'toughness', hps: 'healing a second'};
-function gainWords(c){ return `+${NF.pct(c.up)} ${GAIN_WORD[c.main] || 'by the Steward\'s reckoning'}`; }      // (one formatter, sim/numfmt.js, iq-m5-215)
+function gainWords(c){ return `+${NF.pct(c.up)} ${GAIN_WORD[c.main] || 'all told'}`; }      // (one formatter, sim/numfmt.js, iq-m5-215)
 /* a hero comes by an item: wear it if it is better, hand it to whoever it suits best, or bag it for the guild */
 function obtain(run, finder, it){
   if ((it.rar === 'leg' || it.rar === 'anc') && !it.from) it.from = {how: 'found', who: finder.name};      /* where it came from, for its card (iq-m5-324a): the place and the day are set as the contract is settled (guild.js settle); words only, never read by the fight */

@@ -716,6 +716,7 @@ const STATES = [
           for (const b of A.fills || []) if (b.cv === t.cv && b.seq < t.seq && mx >= b.x && mx < b.x + b.w && my >= b.y && my < b.y + b.h && t.y >= b.y - 2 && t.y + t.h <= b.y + b.h + 2 && (!f || b.seq > f.seq)) f = b;
           if (f && (t.x < f.x - 1 || t.x + t.w > f.x + f.w + 1)) spill.push(`"${t.str}" runs out of its ${f.w}x${f.h} box at ${f.x},${f.y}`); }
         for (const s of spill) edge.push(s);
+        for (const t of T) if (/\bdyn[0-9a-z]*_[a-z]+\d+|\[object Object\]/.test(t.str)) edge.push(`"${t.str}" shows a raw id, not a name (iq-m5-408: a place's own name, never its id)`);
         // rows of buttons on a card evenly laid (iq-m5-330c, the user: "big uneven gaps between its button rows"): two rows of
         // plates one above the other in the same column, nothing between them, more than half again a button's height apart
         { const P = A.boxes.filter(bx => bx.n === 'plate' && bx.h >= 10 && bx.h <= 40 && bx.w < W*.7), rows = new Map();

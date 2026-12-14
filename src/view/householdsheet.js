@@ -13,13 +13,12 @@ import { onDay, dateWord } from '../sim/calendar.js';
 import { nine, blit } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { ROLES, ROLE_ORDER, HOUSEHOLD_TIPS, members, countOf, wantOf, stewardWant, beds, lodgeUp, roleOpen, staffed, householdWages, householdLine, whyNoHire, hireHelper, letGo, errandsOut, whereWord, stateOf } from '../sim/household.js';
-import { fixPack, packLine, packFor, packWhy, PACK, packCap, PACK_TIPS, companyAway } from '../sim/pack.js';
+import { fixPack, packLine, packTag, PACK, packCap, PACK_TIPS, companyAway } from '../sim/pack.js';
 import { period } from '../sim/ledger.js';
 import { gemName } from '../sim/forge.js';
 import { RELICS } from '../sim/relics.js';
 import { STAGES, hallStage } from '../sim/hallgrid.js';
 import { itemIcon } from './gearart.js';
-import { placeName } from '../sim/company.js';
 import { tipOf, HOW_COL } from './tips.js';
 import { householdHead, householdGroups } from './guildlists.js';      // the household in the shared menu pattern (iq-m5-335h)
 import { headBox, stickTitles } from './mustersheet.js';
@@ -90,14 +89,18 @@ export function packBlocks(h, g, x, w, B){
   if (h.modal.tip && PACK_TIPS[h.modal.tip]){ const m = h.modal; B.push(tipBlock(h, g, withHowOf(PACK_TIPS[m.tip], m.tip), x, w, () => { m.tip = null; })); return; }      // the brief popup, alone on the page
   const G = h.guild, m = h.modal, P = fixPack(G), gear = P.items.filter(it => it.kind !== 'curio'), cur = P.items.filter(it => it.kind === 'curio');
   const tipRow = (key, text, col, after) => { const tl = wrap(text, w - 20); return {h: tl.length*10 + (after || 0), draw: by => { tl.forEach((l, i) => T(g, l, x + 10, by + i*10, col)); h.hits.push({x: x + 6, y: by - 2, w: w - 12, h: tl.length*10 + 2, fn: () => { m.tip = key; }}); }}; };
-  B.push(tipRow('pack', packLine(G), GOLD, 4));
-  B.push(tipRow('wornAtOnce', companyAway(G) ? 'What the Company buys or finds away from the hall travels with it. A piece better than what one of them wears goes straight on; the rest is unpacked at the hall.' : 'At the hall the pack is unpacked into the stash. It fills again when the Company sets out.', FAINT, 4));
-  B.push(tipRow('packLoad', `Room for ${packCap(G).gear} pieces of gear and ${packCap(G).gems} gems (more with every rank). When it is full the Company sells what nobody can use in a market town, or pays a carrier to take the rest home.`, FAINT, 6));
-  B.push(h.tb(g, `Care for the hurt: ${careStock(G)}. ${companyAway(G) ? 'Used on the Company\'s wounded on the road, at camp and in towns.' : 'Used once the Company is on the road again.'}`, x + 10, w - 20, DIM, 6, 'care'));      // sim/care.js
-  for (const it of gear){ const who = packWhy(G, it), nl = wrap(`${it.name}  ·  ${it.power}`, w - 50), sub = wrap(`${who ? who.replace(/^./, c => c.toUpperCase()) : 'Nobody can use it: to market or the salvage pile at home'}  ·  ${it.got && it.got.how === 'bought' ? 'bought' : it.got && it.got.how === 'worn' ? 'taken off' : 'found'} at ${placeWord(it.got)}`, w - 50);
-    B.push({h: Math.max(24, (nl.length + sub.length)*10 + 4) + 3, draw: by => { blit(g, 'sslot', x + 10, by); if (it.rar !== 'com') blit(g, 'sring_' + it.rar, x + 10, by); blit(g, itemIcon(it), x + 11, by + 1);
-      nl.forEach((l, i) => T(g, l, x + 34, by + 2 + i*10, RCOL[it.rar] || CREAM)); sub.forEach((l, i) => T(g, l, x + 34, by + 2 + (nl.length + i)*10, who ? GREEN : FAINT));
-      h.hits.push({x: x + 6, y: by - 2, w: w - 12, h: Math.max(24, (nl.length + sub.length)*10 + 4), fn: () => h.tip({item: it, where: 'pack'}), tip: {item: it}}); }}); }      /* (a piece in the pack opens its card, iq-m5-324a) */
+  // the head in two short lines (the user, 14 Dec: "so confusing text diarrhoea"): the counts, then what happens to them;
+  // the longer words are in each line's popup (a tap)
+  { const cap = packCap(G), nG = gear.length, nR = P.relics.length, away = companyAway(G);
+    const head = !nG && !P.gems.length && !nR && !cur.length ? packLine(G) : [`${nG} of ${cap.gear} gear`, `${P.gems.length} of ${cap.gems} gems`, nR ? (nR === 1 ? '1 relic' : `${nR} relics`) : '', cur.length ? `${cur.length} curio${cur.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(', ') + '.';
+    B.push(tipRow('packLoad', head, GOLD, 2));
+    B.push(tipRow('wornAtOnce', away ? 'Better pieces go straight on; the rest is unpacked at the hall.' : 'At the hall the pack is unpacked into the stash.', FAINT, 2));
+    B.push(h.tb(g, `Care for the hurt: ${careStock(G)}.`, x + 10, w - 20, DIM, 6, 'care')); }      // sim/care.js
+  // each piece: its name and power, and one short tag for who it is for; why, and where it came from, on its card (a tap)
+  for (const it of gear){ const T0 = packTag(G, it), nl = wrap(`${it.name}  ·  ${it.power}`, w - 50), sub = wrap(T0.tag, w - 50), here = /next stop|^Kept|^For /.test(T0.tag), rh = Math.max(24, (nl.length + sub.length)*10 + 4);
+    B.push({h: rh + 3, draw: by => { blit(g, 'sslot', x + 10, by); if (it.rar !== 'com') blit(g, 'sring_' + it.rar, x + 10, by); blit(g, itemIcon(it), x + 11, by + 1);
+      nl.forEach((l, i) => T(g, l, x + 34, by + 2 + i*10, RCOL[it.rar] || CREAM)); sub.forEach((l, i) => T(g, l, x + 34, by + 2 + (nl.length + i)*10, here ? GREEN : FAINT));
+      h.hits.push({x: x + 6, y: by - 2, w: w - 12, h: rh, fn: () => h.tip({item: it, where: 'pack'}), tip: {item: it}}); }}); }      /* (a piece in the pack opens its card, iq-m5-324a; its why is on the card) */
   if (P.gems.length) B.push(h.tb(g, `Gems: ${P.gems.map(q => gemName(q.gem)).join(', ')}.`, x + 10, w - 20, DIM, 4));
   for (const r of P.relics) B.push(h.tb(g, `A relic for a podium in the hall: ${RELICS[r.id][0]} (${r.from}).`, x + 10, w - 20, GOLD, 4));
   if (cur.length) B.push(tipRow('cabinet', `Curios for the archive's cabinet: ${cur.map(c => c.name).join(', ')}.`, DIM, 4));
@@ -105,4 +108,3 @@ export function packBlocks(h, g, x, w, B){
   const log = P.log.slice(-4).reverse(); if (log.length){ B.push({h: 12, draw: by => T(g, 'LATELY', x + 10, by + 2, FAINT)}); for (const e of log) B.push(h.tb(g, `${onDay(e.day, G)}: ${e.text}`, x + 10, w - 20, FAINT, 2)); }
 }
 export function packPop(h, g, x, y, w, ht){ const m = h.modal; if (m.tip) h.hits.push({x, y, w, h: ht, fn: () => { m.tip = null; }}); }
-const placeWord = got => { if (!got || !got.where) return 'the road'; return got.where === 'hall' ? 'the hall' : placeName(got.where); };
