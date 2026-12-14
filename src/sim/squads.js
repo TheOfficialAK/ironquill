@@ -307,11 +307,10 @@ export function stewardJobs(g){
 }
 export function squadsHour(g, know){
   const R = g.realm, S = fixSquads(g), hr = Math.floor((g.clock || 0) / HOUR), r = rng(hashSeed('squads', hr, R.seed));
-  let settled = false; const threat = !!(R.raids && (R.raids.plan || R.raids.live));
+  let settled = false;
   if (hr % 24 === 6) stewardJobs(g);      /* the Steward's jobs for heroes in no squad (CQ4b) */
   form(g, r);
   if (hr % 24 === 6 || S.list.some(q => q.steward == null)) stewardOrders(g);      // the Steward's standing orders, each morning and for a new squad (iq-m5-173)
-  { const P = R.raids && R.raids.plan; if (P && !P.guardSet){ P.guardSet = true; if (hr % 24 !== 6) stewardOrders(g); } }      /* a raid scouted: the Steward sets a squad on guard at once, not at the next morning (iq-m5-407) */
   // a raid scouted: the Steward reads the defence and calls home just enough squads (iq-m5-197, the user's point 7; until
   // then every squad on its outward road turned back, and none called in time from anywhere else); the call ends after
   // the raid and its two days of protection
@@ -330,7 +329,7 @@ export function squadsHour(g, know){
     if (q.resting && (g.clock || 0) >= (q.readyAt || 0)) q.resting = false;
     const order = orderOf(q);
     if (!ORDERS[order].out){ atHome(g, q, order); continue; }      // guarding the hall or training: they stay at home (iq-m5-173)
-    if (threat || (g.clock || 0) < (q.readyAt || 0)) continue;
+    if ((g.clock || 0) < (q.readyAt || 0)) continue;      /* (iq-m5-407, the user, 14 Dec: "neither the steward or the heroes should not automatically return just because": squads keep taking jobs while scouts watch; the Steward's call alone holds squads home, sim/raidcall.js) */
     let mark = null; if (order === 'follow'){ mark = companyMark(g); if (!mark || (g.clock || 0) < mark.since + DAY) continue; }      // a day behind the Company, and never while it is at the hall
     const wc = withCompany(g), fit = q.members.filter(n => !injured(g, g.heroes[n]) && !wc.has(n));
     if (fit.length < 3 || r() > .6) continue; if (gearHold(g, fit)){ if (globalThis.__IQ_GEARSKIP) globalThis.__IQ_GEARSKIP.n++; continue; }      // worn gear mended before the next contract (sim/wear.js; the dice drawn first, so a squad's stream is as it was)
@@ -429,7 +428,7 @@ export function stewardOrders(g){
   const S = fixSquads(g), L = S.list.slice().sort((a, b) => a.id - b.id), n = L.length, C = g.charter || {}, purse = C.purse || 'Arm', R = g.realm, Rd = R.raids || {}, last = Rd.last;
   const want = new Map(L.map(q => [q, 'contracts']));
   if (n >= 3){
-    const threat = !!(Rd.plan || Rd.live || (last && !last.won && dayNo(g) - (last.day || 0) < 10) || cultThreat(g) >= 70);      // (a squad at home on guard while raiders come, as signed off for G2; the Steward's call for a scouted raid adds just enough more, sim/raidcall.js, iq-m5-197)
+    const threat = !!((last && !last.won && dayNo(g) - (last.day || 0) < 10) || cultThreat(g) >= 70);      // (a squad at home on guard while raiders come, as signed off for G2; the Steward's call for a scouted raid adds just enough more, sim/raidcall.js, iq-m5-197)
     const free = () => L.filter(q => want.get(q) === 'contracts' && !q.order);
     for (const q of L) if (!candidates(g, q).length) want.set(q, 'train');
     if (threat){ const home = free().sort((a, b) => (!!a.trip - !!b.trip) || squadLv(g, b) - squadLv(g, a)); for (const q of home.slice(0, n >= 8 ? 2 : 1)) want.set(q, 'guard'); }

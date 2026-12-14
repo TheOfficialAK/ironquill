@@ -56,7 +56,7 @@ export async function data(){
     if (!ord.every(o => MU.ORDERS[o])) err('A squad\'s order is none of the six.', 'src/sim/muster.js');
     if (ord.filter(o => o === 'guard').length) err('The Steward set a squad to guard the hall with no threat to it.');
     g.realm.raids = Object.assign(g.realm.raids || {}, {plan: {by: 1, name: 'x', at: g.clock + Re.DAY}}); SQ.stewardOrders(g);
-    if (!L.some(q => MU.orderOf(q) === 'guard')) err(`Raiders are coming and the Steward set no squad to guard the hall (${L.map(q => MU.orderOf(q)).join(', ')}).`);
+    if (L.some(q => MU.orderOf(q) === 'guard')) err(`Scouts are watching and the Steward's standing orders set a squad to guard the hall: only his raid call holds squads home (iq-m5-407; ${L.map(q => MU.orderOf(q)).join(', ')}).`, 'src/sim/squads.js');
     g.realm.raids.plan = null;
     MU.setOrder(g, L[0].id, 'train'); SQ.stewardOrders(g); if (MU.orderOf(L[0]) !== 'train' || !MU.orderByYou(L[0])) err('The Steward overrode the player\'s order.');
     MU.setOrder(g, L[0].id, null); if (MU.orderByYou(L[0])) err('Leaving an order to the Steward kept the player\'s.', 'src/sim/muster.js');
