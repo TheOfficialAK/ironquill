@@ -29,6 +29,8 @@ export function lastCloud(cloud, full, now = Date.now()){ const t = cloud && clo
   const ago = m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.floor(m/60)} h ${m % 60} min ago` : `${Math.floor(m/1440)} days ago`;
   const date = full ? ` on ${d.getDate()} ${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][d.getMonth()]} ${d.getFullYear()}` : '';
   return `Last cloud save ${hm}${date} (${ago}).`; }      // (iq-m5-216: the clock time away was read by, when not the server's)
+/* a cloud save refused and tried again is said quietly (amber, no red line) while a save landed this long ago (ms) */
+const SAVE_QUIET = 4*60*1000;
 function saveState0(h, cloud){
   const now = performance.now()/1000, saving = h.savedAt && now - h.savedAt < .6, err = h.saveErr;
   if (err) return {col: RED, problem: err, where: 'The guild could not be saved on this device. Free some space in the browser\'s storage, then it saves again.'};
@@ -50,6 +52,7 @@ function saveState0(h, cloud){
     if (st === 'RETRYING' && cloud.lastErr && cloud.lastErr.kind === 'read' && cloud.landedAt && Date.now() - cloud.landedAt < 600000){      /* (iq-m5-334a, the user's screenshot of 24 Nov: a read of the cloud's copy that failed was said as a save refused, red, while saves were landing: it is a read, said as one, amber) */
       const code = String(cloud.lastErr.code || '').replace(/^read: /, '').replace(/^firestore\//, '').slice(0, 24);
       return {col: AMBER, problem: `Reading the cloud's copy again${code ? ` (${code})` : ''}; your saves still reach the cloud.`, where: `Saved on this device and in the cloud for ${who}; the cloud's copy is being read again.`}; }
+    if (st === 'RETRYING' && cloud.landedAt && Date.now() - cloud.landedAt < SAVE_QUIET) return {col: AMBER, where: `Saving to the cloud for ${who}; a save is being tried again.`};      /* (iq-m5-407, the user, 14 Dec: the red line shown while a retry was about to land: red only once no save has landed for a few minutes) */
     if (st === 'RETRYING'){ const why = cloud.errorLine;      // (iq-m5-131: the real error, in plain words, with its code and time)
       const code = cloud.lastErr ? String(cloud.lastErr.code || '').replace(/^firestore\//, '').slice(0, 24) : '';      /* (iq-m5-330c: the cloud's own word on the line itself, so a screenshot says why) */
       return {col: RED, problem: `The cloud did not take the last save${code ? ` (${code})` : ''}; trying again.`, where: `Saved on this device; the cloud copy for ${who} is being retried.${why ? ` The cloud said: ${why}.` : ''}`}; }

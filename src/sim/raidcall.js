@@ -116,7 +116,14 @@ export function callLine(g){ const R = g.realm.raids || {}, P = R.plan || R.live
   const W = ['none', 'one', 'two', 'three', 'four', 'five', 'six'], num = k => W[k] || String(k), played = `played the coming raid out ${num(I.n)} times`,      /* (plain words, the user, 14 Nov: "what does 3 held of 3") */
     held = k => k >= I.n ? 'every time' : k <= 0 ? 'not once' : `in ${num(k)} of ${num(I.n)}`, only = k => k > 0 && k < I.n ? 'only ' + held(k) : held(k);
   if (n) return `The Steward called ${and(I.called.map(c => c.name))} home to guard the hall. He ${played}: without them the hall held ${held(I.before)}, with them ${held(I.held)}.`;
-  if (I.before >= READ.fair) return `The Steward ${played} and the hall held ${held(I.before)}: no squad called home.`;
+  if (I.before >= READ.fair){      /* (iq-m5-407, the user, 14 Dec: "no squad called home??? but more than half the guild is conveniently walking home": say who comes home and why) */
+    const L = ((g.squads && g.squads.list) || []).filter(q => q.trip && !q.trip.recalled), hrs = t => Math.max(1, Math.round((t - (g.clock || 0)) / HOUR));
+    const back = L.filter(q => { const b = homeBy(g, q, P.at); return b && !b.turn; }), late = L.filter(q => !back.includes(q));
+    const few = a => a.length > 4 ? a.slice(0, 3).map(q => q.name).join(', ') + ` and ${a.length - 3} more` : and(a.map(q => q.name));
+    const til = P.at > (g.clock || 0) ? ` in about ${hrs(P.at)} hours` : '';
+    const home = back.length ? ` ${few(back)} ${back.length > 1 ? 'are' : 'is'} walking home from ${back.length > 1 ? 'their' : 'its'} own job${back.length > 1 ? 's' : ''} and will be back before the raiders arrive${til}; he counted ${back.length > 1 ? 'them' : 'it'}.` : '';
+    const out = late.length ? ` ${few(late)} will still be out; ${late.length > 1 ? 'they were' : 'it was'} not needed.` : '';
+    return `No squad was called home: the Steward ${played} and the hall held ${held(I.before)} with those already at home or on their way.${home}${out} No squad sets out on a new job while scouts are watching the hall.`; }
   if (I.capped) return `The Steward ${played} and the hall held ${only(I.before)}, but a raid is fought by the watch on post and as many who answer the bell as ride at the gate (${RAID_TUNE.bell} at least), so no squad would help.`;
   return `The Steward ${played} and the hall held ${only(I.before)}, and no squad could be called home in time.`; }
 export const CALL_TIPS = {
