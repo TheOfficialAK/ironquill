@@ -3567,7 +3567,7 @@ export class Hud {
       for (const q of SQ.list){ const ml = wrap(q.members.map(n => `${n}${n === q.leader ? ' (leader)' : ''} ${(G.heroes[n] || {}).lv || ''}`).join(', '), w - 30), A = squadAt(G, q), canCall = q.trip && !q.trip.recalled && !q.trip.callHome && A && A.phase !== 'back';
         const QQ = q.quests || {done: 0, gold: 0}, sl = wrap(squadLine(G, q) + (q.trip && q.trip.callHome ? ', then home' : ''), w - (canCall ? 100 : 30)), rec = wrap(`${q.record.won} cleared  ·  ${q.record.lost} fell back  ·  ${QQ.done} quest${QQ.done === 1 ? '' : 's'} of their own  ·  ${whole((q.record.gold + QQ.gold))} gold`, w - 30), slH = Math.max(sl.length*10, canCall ? this.thumb(2) : 0), fw = textWidth('FOLLOW') + 12;
         B.push({h: 12 + ml.length*10 + slH + rec.length*10 + 10, draw: by => { g.fillStyle = q.cols[0]; g.fillRect(x + 10, by, 4, 9); g.fillStyle = q.cols[1]; g.fillRect(x + 11, by + 3, 2, 3);
-          T(g, q.name.toUpperCase(), x + 20, by + 1, CREAM); chip(this, g, x + w - 12 - fw, by - 2, 'FOLLOW', () => this.followSquadOn(q.id)); this.withTip('followSquad'); let yy = by + 12;
+          T(g, q.name.toUpperCase(), x + 20, by + 1, CREAM); chip(this, g, x + w - 12 - fw, by - 2, 'FOLLOW', () => this.followSquadOn(q.id)); this.withTip('followSquad'); this.tallLast();      /* (a thumb's height to tap, the look kept: UI audit, iq-m5-407) */ let yy = by + 12;
           ml.forEach(l => { T(g, l, x + 20, yy, DIM); yy += 10; });
           sl.forEach((l, j) => T(g, l, x + 20, yy + j*10, q.trip ? GREEN : FAINT)); yy += slH;
           rec.forEach((l, j) => T(g, l, x + 20, yy + j*10, FAINT)); this.tipHit(x + 18, yy - 2, w - 30, rec.length*10 + 2, 'squadQuests');
