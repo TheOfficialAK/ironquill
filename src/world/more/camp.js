@@ -106,7 +106,7 @@ export const CAMP = {
     use: use('grind', .45, 'grain ground for the day\'s bread', 'cook')},
   cx_bowrack: {g: 'furniture', foot: [1, 1], turns: 4, cm: [150, 190], front: [0, 'free'], zones: C, life: {use: 'work', n: 1},
     use: use('sort', .5, 'a bow taken down and strung', 'hero', 'guard')},
-  cx_pickets: {g: 'decor', foot: [1, 1], turns: 4, cm: [125, 155], front: [0, 'free'], zones: C, exempt: 'stakes driven against a rush: only looked at'},
+  cx_pickets: {g: 'decor', foot: [1, 1], turns: 4, cm: [105, 147], front: [0, 'free'], zones: C, exempt: 'stakes driven against a rush: only looked at'},
   cx_spoilheap: {g: 'decor', foot: [1, 1], turns: 4, cm: [85, 105], front: [0, 'free'], zones: C, exempt: 'earth thrown up from a pit: only looked at'},
   cx_stump: {g: 'decor', foot: [1, 1], turns: 4, cm: [45, 60], front: [0, 'free'], zones: C, exempt: 'a stump left from clearing the ground'},
   cx_medchest: {g: 'furniture', foot: [1, 1], turns: 4, cm: [65, 85], front: [0, 'free'], zones: C, life: {use: 'tend', n: 1},
@@ -120,5 +120,5 @@ export const CAMP = {
   cx_alarm: {g: 'furniture', foot: [1, 1], turns: 0, cm: [125, 160], front: [0, 'free'], solo: true, zones: C, life: {use: 'tend', n: 1},
     use: use('strike', .55, 'struck to rouse the camp', 'guard')},
   cx_lanternpole: {g: 'light', foot: [1, 1], turns: 4, cm: [155, 195], front: [0, 'free'], light: 'lantern', space: 4, zones: C, exempt: 'lit at dusk and left to burn'},
-  cx_fallenlog: {g: 'decor', foot: [1, 1], turns: 4, cm: [55, 70], front: [0, 'free'], zones: C, exempt: 'a fallen log at the camp\'s edge: leant on, only looked at'}
+  cx_fallenlog: {g: 'decor', foot: [1, 1], turns: 4, cm: [51, 66], front: [0, 'free'], zones: C, exempt: 'a fallen log at the camp\'s edge: leant on, only looked at'}
 };
