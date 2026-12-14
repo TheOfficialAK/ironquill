@@ -16,5 +16,9 @@ cat > "$DIR/package.json" <<'JSON'
 }
 JSON
 npm install --prefix "$DIR" --no-audit --no-fund --loglevel=error
-"$DIR/node_modules/.bin/playwright" install --with-deps chromium
+# (14 Dec) the runner's own packages.microsoft.com source answers 403 at times, which fails apt-get update and with it the
+# browser's system packages (two jobs lost so far); nothing here comes from it, so it is set aside, and the install is tried
+# up to three times
+sudo rm -f /etc/apt/sources.list.d/microsoft*.list /etc/apt/sources.list.d/microsoft*.sources || true
+for i in 1 2 3; do "$DIR/node_modules/.bin/playwright" install --with-deps chromium && break; [ "$i" = 3 ] && exit 1; sleep 20; done
 node -e "require('$DIR/node_modules/espree'); require('playwright'); console.log('Check tools ready')"
