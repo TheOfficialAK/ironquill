@@ -197,6 +197,10 @@ const SETUP = {
     if (cond) r += COND_WORD[cond] || '';
     if (kind === 'guard'){ console.log(`${label} ${r}`); continue; }
     await p.waitForTimeout(1500);
+    /* (14 Dec) measured once the scene has stopped painting things seen for the first time (its models, at most 10 s more):
+       on a slow runner a town's or the estate's first-sight paints ran on into the window and read as churn (towns:south
+       69 canvases a second with ten models painted once each); a scene that never stops painting is measured all the same */
+    { let last = -1, same = 0; for (let i = 0; i < 20 && same < 3; i++){ const n = await p.evaluate(() => (globalThis.__IQ_PAINTED || {}).n || 0); same = n === last ? same + 1 : 0; last = n; if (same < 3) await p.waitForTimeout(500); } }
     const lru = () => p.evaluate(async () => (await import('/src/gfx/lru.js')).cacheStats());
     const ST0 = INFO ? await p.evaluate(() => Object.assign({}, (globalThis.__IQ_STILLFRAME || {}).n || {})) : null;
     await p.evaluate(() => { const P = globalThis.__IQ_PAINTED; if (P){ P.trace = []; P.n0 = P.n; } });      // (always: a scene over its canvas budget says what was painted and which caches let go, iq-m5-407)      // (which models were painted meanwhile, and from where)

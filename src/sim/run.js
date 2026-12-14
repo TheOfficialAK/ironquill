@@ -813,7 +813,7 @@ function bubble(run, h, text, t){ if (h && h.team === 0 && !wordsFit(text, h)) r
 /* barks draw from the cosmetic stream so talk never shifts the simulation's own dice */
 function say(run, h, key){ const set = (BARK[h.cls] && BARK[h.cls][key]) || KIT_BARK[key]; if (!set) return; if (run.bubbles.some(b => b.id === h.id) || h.asleep || h.sleep) return;      // (asleep: not a word, iq-m5-144)
   // (iq-m5-114: not the same shout twice running for a hero, nor one of three words or more said lately by anyone)
-  const last = run.lastBark || (run.lastBark = {}), mine = last[h.id] || [], t = freshBark(run, set.length > 2 ? set.filter(x => !mine.includes(x)) : set); if (!t) return;
+  const last = run.lastBark || (run.lastBark = {}), mine = last[h.id] || [], t = freshBark(run, set.length > 2 ? set.filter(x => !mine.includes(x)) : set, set); if (!t) return;
   last[h.id] = [...mine, t].slice(-2); bubble(run, h, voiceLine(run, h, t), 2.2); }
 /* an antidote (iq-m5-334t): a hero with poison working in them and hurt drinks one, the poison gone at once; at most once
    in ROPE_ANTI.gap seconds a hero. No die drawn. */
