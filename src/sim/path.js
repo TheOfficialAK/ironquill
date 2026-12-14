@@ -6,6 +6,14 @@ export function passable(d, x, y, opened){
   if (d.block && d.block[i]) return false;
   return t === T.FLOOR || t === T.STAIRS || (t === T.GATE && opened);
 }
+let PATH_POOL = null;
+function newPool(N){ return {N, gen: 0, busy: false, gS: new Uint32Array(N), gV: new Float32Array(N), came: new Int32Array(N), cS: new Uint32Array(N), hf: new Float64Array(1024), hi: new Int32Array(1024)}; }
+function pool(N){
+  let P = PATH_POOL;
+  if (P && P.busy) P = newPool(N);              // (a search started from inside another gets arrays of its own)
+  else { if (!P || P.N < N) P = PATH_POOL = newPool(Math.max(N, P ? P.N : 0)); if (P.gen >= 0xfffffff0){ P.gS.fill(0); P.cS.fill(0); P.gen = 0; } }
+  P.gen++; P.busy = true; return P;
+}
 export function findPath(d, sx, sy, tx, ty, opts){
   opts = opts || {};
   sx = Math.floor(sx); sy = Math.floor(sy); tx = Math.floor(tx); ty = Math.floor(ty);
@@ -17,26 +25,42 @@ export function findPath(d, sx, sy, tx, ty, opts){
     if (!best) return null; tx = best[0]; ty = best[1];
   }
   if (sx === tx && sy === ty) return [[tx + .5, ty + .5]];
-  const g = new Float32Array(N).fill(Infinity), came = new Int32Array(N).fill(-1), closed = new Uint8Array(N);
-  const open = [], h = (x, y) => { const dx = Math.abs(x - tx), dy = Math.abs(y - ty); return Math.max(dx, dy) + .414*Math.min(dx, dy); };
-  const push = (i, f) => { open.push([f, i]); let k = open.length - 1; while (k > 0){ const p = (k - 1) >> 1; if (open[p][0] <= open[k][0]) break; [open[p], open[k]] = [open[k], open[p]]; k = p; } };
-  const pop = () => { const top = open[0], last = open.pop(); if (open.length){ open[0] = last; let k = 0; for (;;){ const a = 2*k + 1, b = a + 1; let m = k; if (a < open.length && open[a][0] < open[m][0]) m = a; if (b < open.length && open[b][0] < open[m][0]) m = b; if (m === k) break; [open[m], open[k]] = [open[k], open[m]]; k = m; } } return top; };
-  const s = sy*W + sx; g[s] = 0; push(s, h(sx, sy));
+  /* (the search's working arrays are kept and reused between calls, marked by a call number, instead of made and filled anew each time;
+     the open list is a heap in two typed arrays. Same order, same paths, far less garbage in a raid's busiest frames, iq-m5-407) */
+  const P = pool(N), gen = P.gen, gS = P.gS, gV = P.gV, came = P.came, cS = P.cS;
+  let hf = P.hf, hi = P.hi, len = 0;
+  const G = j => gS[j] === gen ? gV[j] : Infinity;
+  const h = (x, y) => { const dx = Math.abs(x - tx), dy = Math.abs(y - ty); return Math.max(dx, dy) + .414*Math.min(dx, dy); };
+  const push = (i, f) => {
+    if (len === hf.length){ const nf = new Float64Array(len*2), ni = new Int32Array(len*2); nf.set(hf); ni.set(hi); hf = P.hf = nf; hi = P.hi = ni; }
+    let k = len++; hf[k] = f; hi[k] = i;
+    while (k > 0){ const p = (k - 1) >> 1; if (hf[p] <= hf[k]) break; const tf = hf[p], ti = hi[p]; hf[p] = hf[k]; hi[p] = hi[k]; hf[k] = tf; hi[k] = ti; k = p; }
+  };
+  const pop = () => {
+    const top = hi[0]; len--;
+    if (len){ hf[0] = hf[len]; hi[0] = hi[len]; let k = 0;
+      for (;;){ const a = 2*k + 1, b = a + 1; let m = k; if (a < len && hf[a] < hf[m]) m = a; if (b < len && hf[b] < hf[m]) m = b; if (m === k) break;
+        const tf = hf[m], ti = hi[m]; hf[m] = hf[k]; hi[m] = hi[k]; hf[k] = tf; hi[k] = ti; k = m; } }
+    return top;
+  };
+  try {
+  const s = sy*W + sx; gS[s] = gen; gV[s] = 0; push(s, h(sx, sy));
   let n = 0;
   const cap = opts.cap || (d.grand ? Math.max(6000, N) : 6000);      // (a grand floor is larger: the search may look further, iq-m5-126; a caller may ask for more, opts.cap: the Guild Quarter's view, iq-m5-321)
-  while (open.length && n++ < cap){
-    const [, i] = pop(); if (closed[i]) continue; closed[i] = 1;
+  while (len && n++ < cap){
+    const i = pop(); if (cS[i] === gen) continue; cS[i] = gen;
     const x = i % W, y = (i / W) | 0;
     if (x === tx && y === ty){ const out = []; let c = i; while (c !== s){ out.push([c % W + .5, ((c / W) | 0) + .5]); c = came[c]; } return out.reverse(); }
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){
       if (!dx && !dy) continue; const nx = x + dx, ny = y + dy; if (!pass(d, nx, ny, gate)) continue;
       if (dx && dy && (!pass(d, x + dx, y, gate) || !pass(d, x, y + dy, gate))) continue;
-      const j = ny*W + nx; if (closed[j]) continue;
-      const ng = g[i] + (dx && dy ? 1.414 : 1) + (cost ? cost(nx, ny) : 0);
-      if (ng < g[j]){ g[j] = ng; came[j] = i; push(j, ng + h(nx, ny)); }
+      const j = ny*W + nx; if (cS[j] === gen) continue;
+      const ng = gV[i] + (dx && dy ? 1.414 : 1) + (cost ? cost(nx, ny) : 0);
+      if (ng < G(j)){ gS[j] = gen; gV[j] = ng; came[j] = i; push(j, ng + h(nx, ny)); }
     }
   }
   return null;
+  } finally { P.busy = false; }
 }
 /* grid line of sight through walkable and water cells */
 export function los(d, x0, y0, x1, y1){
