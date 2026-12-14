@@ -44,10 +44,10 @@ import { offerMaster } from './forge.js';
 import { relicPower } from './relics.js';
 import { coCalled, fixCompany, companyParty, nextStop, stewardNext, pathBetween, legHours, placeName, isStop, placePt, movedFrac, questSite, placeNode, setNext, placeEnds } from './company.js';
 import { spend } from './ledger.js';
-import { isCamp, campStands, campArrive, campWork, campGave, campFirst } from './camps.js';
+import { isCamp, campStands, campArrive, campWork, campGave, campFirst, theCamp, nearCamp, CAMP_TUNE as FC_TUNE } from './camps.js';
 import { releaseLeavers, rejoinOf, sendToMend } from './rejoin.js';
 import { groomed, porterSupplies } from './household.js';
-import { unpackHall, unpackCamp } from './pack.js';
+import { unpackHall, unpackCamp, sellUseless } from './pack.js';
 import { chapterOpen, chapterArrive, chaptersOpen, CHAPTER_TUNE, chapterMend } from './chapter.js';
 import { hasTemple, templePlaces } from './works.js';
 import { placeWhere, recentPuzzles, PZ, siteKindOf } from './puzzles.js';      // the dungeon's puzzles: the site's kind and what the guild met lately (iq-m5-057)
@@ -555,7 +555,8 @@ export function tripStep(g){
     if (T.raid != null && T.raidEnd){ T.readyAt = Math.max(T.readyAt, T.raidEnd + 6*HOUR); T.restUntil = Math.max(T.restUntil || 0, T.raidEnd); T.why = 'waits at the edge of the rival\'s hall with the warband'; }      // a warband's ride (sim/warband.js): it waits for the raid and rests after it
     if (base && base.tended.length) R.feed.push({day: dayNo(g), text: `At ${isCamp(place) ? 'the forward camp' : 'the chapter house'} the wounds of ${listNames(base.tended)} are cleaned and dressed.`, good: true});
     if (place === 'hall'){ fixCompany(g).since = 0; T.carry = []; unpackHall(g); }      // home: the pack is unpacked into the stash (sim/pack.js)
-    else if (base && isCamp(place)) unpackCamp(g);      // at the forward camp, the gear goes into its small stash (a chapter house keeps none: the pack stays with the Company)
+    else if (base && isCamp(place)) unpackCamp(g);      // at the forward camp, the gear goes into its small stash and the rest of the load waits for its carrier home (a chapter house keeps none: the pack stays with the Company)
+    else if (T.purpose && T.purpose.k === 'sell') sellUseless(g, place);      // come to a market to sell what nobody can use (sim/camps.js campReturn, 14 Dec)
     else if (!base && T.carry && T.carry.length && placeById(place) && hasTemple(g, place)){ const tended = T.carry.filter(n => g.heroes[n] && injured(g, g.heroes[n]));
       for (const n of tended){ const h = g.heroes[n]; h.injuredUntil = g.clock + (h.injuredUntil - g.clock)/2; }      // the temple's healers halve what is left of a wound
       if (tended.length) R.feed.push({day: dayNo(g), text: `The temple in ${placeName(place)} tends to ${listNames(tended)}.`, good: true}); }
@@ -589,9 +590,14 @@ export function tripBack(g){
   if (T.joint){ const q = ((R.rivals || {}).list || []).find(z => z.id === T.jointWith); if (q && q.trip && q.trip.joint === T.joint) jointDone(g, q, site.name, !!((R.sites[site.id] || {}).wonAt === g.clock)); delete T.joint; delete T.jointWith; }      // (a joint run settled without a meeting, as time away settles it: still shared)
   { const st = R.sites[site.id]; giantAfter(g, T, site, !!(st && st.wonAt === g.clock)); }      // something greater beyond the lair, now and then (sim/beasts.js, iq-m5-277)
   wearHour(g);      // the camp's mending pace from now (the contract's end reckoned it at the dungeon's slow pace; iq-m5-092)
+  // worked near the forward camp (14 Dec, the user: "always favour going to the FC to do whatever and also unload"): no long
+  // rest by the dungeon's mouth; the Company packs up and goes back to the camp to rest, mend, be tended and unload, when the
+  // Steward's next call would be the camp or another contract (a pick of yours, a quest elsewhere, a feast are not put off)
+  { const K = theCamp(g); if (K && FC_TUNE.favour !== false && !up && !resc && !nextStop(g) && nearCamp(g, K, site.id)){ const sn = stewardNext(g, T.place, true);
+      if (sn && (sn.place == null || sn.place === K.id)){ T.toCamp = true; T.readyAt = g.clock + FC_TUNE.pack*HOUR; T.why = `packs up at ${site.name.replace(/^The /, 'the ')} to go back to the forward camp`; } } }
   // a very hard fight: the Steward may break camp for a smith close by (sim/wear.js smithDetour, iq-m5-069), when going
   // there and resting and mending there is quicker than the camp; decided now, said on the realm card and in the feed
-  if (!nextStop(g) && !resc && wornEnough(g, T.party, g.clock)){ const sn = stewardNext(g, T.place, true);
+  if (!nextStop(g) && !resc && !T.toCamp && wornEnough(g, T.party, g.clock)){ const sn = stewardNext(g, T.place, true);      /* (going back to the camp: its smith mends) */
     if (sn && sn.smith){ T.smithGo = Object.assign({from: T.place, at: g.clock}, sn.smith); T.readyAt = g.clock; T.why = `breaks camp at ${site.name.replace(/^The /, 'the ')} for ${sn.smith.by}`; } }
 }
 /* set the Company on the road to a stop: party walks, carry are the wounded travelling with it */

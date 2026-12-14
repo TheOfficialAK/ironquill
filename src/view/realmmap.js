@@ -50,6 +50,7 @@ import { fileOf } from './companyfile.js';      // the Company's file on the roa
 import { mapCrossings, mapLandings, deckZ, placeStreets, siteSpot, roadNear, waterAt } from '../world/crossings.js';      // where the roads and streets cross water: bridges, ferries, causeways (iq-m5-067b)
 import { SITE_SET, SETTINGS } from '../sim/settings.js';      // the newer dungeons' pictures by their setting (iq-m5-067)      // the roads' own lines (iq-m5-067)
 import { routeNodes } from '../sim/realm.js';
+import { carriersOf, carrierF } from '../sim/rivalcamps.js';      // the other guilds' carriers (14 Dec)
 import { raidersAt, raidersAll } from '../sim/vault.js';      // the raiders on their road to the hall (iq-m5-197)
 import { drawBeastsOnMap } from './beastmap.js';
 import { drawTowerOnMap, TOWER_SPOT } from './towermap.js';      // the Unending at the Ashgate (R10)      // the great beasts on the map (iq-m5-277)
@@ -1686,14 +1687,14 @@ export class RealmMap {
     for (const o of ours){ const [x, y] = o.s, fl = IX(o.at.dx, o.at.dy) < 0, fr = stepFr('c' + (o.hh ? 'h' : '') + o.q.id, x, y, t, STEP_C.h), walk = o.q.kind === 'walk';
       if (o.at.mode === 'camp'){ const e = o.q, p = walk && (e.recruits || [])[0], lk = o.hh ? `${HLOOK[e.role] || 'drover'}|||${e.id % 6}` : p ? heroLook(p.cls, p.name) : `carter|||${e.id % 6}`;      // camped by the road for the night
         roadCamp(c, S, o.at.x, o.at.y, o.at.dx || 1, o.at.dy || 0, [lk], t, e.id, lit ? lamps : null, 0, sleepy);
-        this.labels.push({unit: true, own: true, x, y: y - 22, text: `${(g.name || DEFAULT_NAME).toUpperCase()} · ${o.hh ? (HROLES[e.role] ? HROLES[e.role].one.toUpperCase() : 'HELPER') : e.kind === 'walk' ? 'RECRUIT' : e.kind === 'messenger' ? 'MESSENGER' : e.kind === 'carrier' ? 'CARRIER' : 'COURIER'}`, col: A.GUILD[1]}); continue; }
+        this.labels.push({unit: true, own: true, x, y: y - 22, text: `${(g.name || DEFAULT_NAME).toUpperCase()} · ${o.hh ? (HROLES[e.role] ? HROLES[e.role].one.toUpperCase() : 'HELPER') : e.kind === 'walk' ? 'RECRUIT' : e.kind === 'messenger' || e.kind === 'supply' ? 'CARRIER' : e.kind === 'carrier' ? 'CARRIER' : 'COURIER'}`, col: A.GUILD[1]}); continue; }
       if (o.hh){ const e = o.q, still = o.at.mode === 'camp';
         if (e.role === 'scout') putSprite(c, A.horse(e.id, still ? 0 : fr, `scout|${A.GUILD[0]}|${A.GUILD[1]}|${e.id % 6}`), x, y, fl, 11);
         else putPerson(c, `${HLOOK[e.role] || 'drover'}|||${e.id % 6}`, x, y, o.at.dx, o.at.dy, t, e.id, rainy ? {rain: true} : lit ? {hold: 'lantern'} : null, lit ? lamps : null, still);
         this.labels.push({unit: true, own: true, x, y: y - 22, text: `${(g.name || DEFAULT_NAME).toUpperCase()} · ${HROLES[e.role] ? HROLES[e.role].one.toUpperCase() : 'HELPER'}`, col: A.GUILD[1]}); unitHit(this, x, y, {k: 'errand', id: e.id}); continue; }
       if (walk){ const p = (o.q.recruits || [])[0]; putPerson(c, heroLook(p ? p.cls : 'knight', p ? p.name : 'recruit'), x, y, o.at.dx, o.at.dy, t, o.q.id, rainy ? {rain: true} : null, null, o.at.mode === 'camp'); }
       else putSprite(c, A.horse(o.q.id, o.at.mode === 'camp' ? 0 : fr, `scout|${A.GUILD[0]}|${A.GUILD[1]}|${o.q.id % 6}`), x, y, fl, 11);
-      this.labels.push({unit: true, own: true, x, y: y - 22, text: `${(g.name || DEFAULT_NAME).toUpperCase()} · ${o.q.kind === 'walk' ? 'RECRUIT' : o.q.kind === 'messenger' ? 'MESSENGER' : o.q.kind === 'carrier' ? 'CARRIER' : 'COURIER'}`, col: A.GUILD[1]}); unitHit(this, x, y, {k: 'courier', id: o.q.id}); }
+      this.labels.push({unit: true, own: true, x, y: y - 22, text: `${(g.name || DEFAULT_NAME).toUpperCase()} · ${o.q.kind === 'walk' ? 'RECRUIT' : o.q.kind === 'messenger' || o.q.kind === 'supply' ? 'CARRIER' : o.q.kind === 'carrier' ? 'CARRIER' : 'COURIER'}`, col: A.GUILD[1]}); unitHit(this, x, y, {k: 'courier', id: o.q.id}); }
     // whoever the Company brought out of a quest dungeon (or an escort going home), on the roads home (sim/questdungeons.js)
     for (const w of qdWalkers(g)){ if (!w.back || !w.back.pts || w.back.pts.length < 2) continue; const at = courierAt(g, w); if (!at || at.town) continue; const [x, y] = S(at.x, at.y); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue;
       const lk = `${/priest|nun|scholar|elder/.test(w.look) ? 'pilgrim' : /miner|smith/.test(w.look) ? 'carter' : 'drover'}|||${w.id % 6}`;
@@ -1792,14 +1793,23 @@ export class RealmMap {
       else drawFile(c, S, path, ra.f, plen(path), hs.map((h, i) => ({k: 'p', look: heroLook(h.cls, h.name, cols), opt: !i ? {flag: cols} : null})), t, q.id*1.9, lit ? lamps : null, 7); }
     for (const q of (R.rivals ? R.rivals.list : [])){ if (!q.alive || !q.trip) continue; const at = rivalAt(g, q); if (!at || at.phase === 'in') continue;
       const s = siteById(q.trip.site); if (!s) continue; let path = q._path && q._pk === q.trip.start ? q._path : null;
-      if (!path){ path = routeLine(routeNodes(q.home, s.node)).concat([[s.x, s.y]]); Object.defineProperty(q, '_path', {value: path, writable: true, enumerable: false, configurable: true}); Object.defineProperty(q, '_pk', {value: q.trip.start, writable: true, enumerable: false, configurable: true}); }
-      const rp = at.phase === 'back' ? path.slice().reverse() : path, [wx, wy] = along(rp, at.f), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue;
+      if (!path){ const T0 = q.trip, a = T0.from || q.home, b = T0.rc != null ? a : T0.to || q.home; path = routeLine(routeNodes(a, s.node)).concat([[s.x, s.y]]); const pb = b === a ? path.slice().reverse() : [[s.x, s.y]].concat(routeLine(routeNodes(s.node, b)));      /* (out from their forward camp or home, back to the camp or home: sim/rivalcamps.js) */
+        Object.defineProperty(q, '_path', {value: path, writable: true, enumerable: false, configurable: true}); Object.defineProperty(q, '_pathB', {value: pb, writable: true, enumerable: false, configurable: true}); Object.defineProperty(q, '_pk', {value: q.trip.start, writable: true, enumerable: false, configurable: true}); }
+      const rp = at.phase === 'back' ? (T => T.rc != null ? path.slice().reverse() : q._pathB || path.slice().reverse())(q.trip) : path, [wx, wy] = along(rp, at.f), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue;
       if ((this._rivShown = (this._rivShown || 0) + 1) > 2) continue;      // the crowd budget: two rival parties on screen at most
       this.labels.push({unit: true, x, y: y - 22, text: q.name.toUpperCase(), col: q.banner.cols[0]}); unitHit(this, x, y, {k: 'rival', id: q.id});
       // three to six of its heroes in file in the guild's colours, the first of its knights carrying its banner
       const cols = q.banner.cols, hs = q.heroes.slice(0, 6).sort((a, b) => (isTank(b.cls) ? 1 : 0) - (isTank(a.cls) ? 1 : 0));
       if (at.mode === 'camp'){ const [, , cdx, cdy] = along(rp, at.f); roadCamp(c, S, wx, wy, cdx, cdy, hs.map(h => heroLook(h.cls, h.name, cols)), t, q.id*1.7, lit ? lamps : null, 0, sleepy); continue; }      // camped by the road for the night
       figHits(this, drawFile(c, S, rp, at.f, plen(rp), hs.map((h, i) => ({k: 'p', name: h.name, look: heroLook(h.cls, h.name, cols), opt: !i ? {flag: cols} : i === 1 && lit ? {hold: 'torch'} : null})), t, q.id*1.7, lit ? lamps : null, 7), {k: 'rival', id: q.id}); }
+    // the other guilds' carriers, out to their forward camps with stores and home with their winnings (sim/rivalcamps.js),
+    // in the same budget as their parties
+    for (const cv of carriersOf(g)){ if ((this._rivShown || 0) >= 2) break; const q = (R.rivals ? R.rivals.list : []).find(z => z.id === cv.q); if (!q || !q.alive) continue;
+      let path = cv._p; if (!path){ path = routeLine(routeNodes(cv.from, cv.to)); Object.defineProperty(cv, '_p', {value: path, writable: true, enumerable: false, configurable: true}); }
+      if (!path || path.length < 2) continue; const f = carrierF(g, cv), [wx, wy, ddx, ddy] = along(path, f), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue;
+      this._rivShown = (this._rivShown || 0) + 1; const cols = q.banner.cols, fr = stepFr('rc' + q.id + ':' + cv.start, x, y, t, STEP_C.h);
+      putSprite(c, A.horse(q.id*7 + (cv.start | 0) % 5, fr, `scout|${cols[0]}|${cols[1]}|${q.id % 6}`), x, y, IX(ddx || 0, ddy || 0) < 0, 11);
+      this.labels.push({unit: true, x, y: y - 22, text: `${q.name.toUpperCase()} · CARRIER`, col: cols[0]}); unitHit(this, x, y, {k: 'rival', id: q.id}); }
     // the guild's squads, under their own pennants, on the road to their contracts or home again
     for (const q of (g.squads && g.squads.list) || []){ const at = squadAt(g, q); if (!at || at.phase === 'delve' || !q.trip.path) continue;
       const p = q.trip.path, pb = q.trip.pathB || p.slice().reverse(), [wx, wy, ddx0] = q.trip.recalled ? along(p, (at.f0 || 0)*(1 - at.f)) : along(at.back ? pb : p, at.f), ddx = q.trip.recalled ? -ddx0 : ddx0, [x, y] = S(wx, wy);      // (a quest's road home starts where its work ended, iq-m5-071)

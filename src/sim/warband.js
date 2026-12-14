@@ -27,6 +27,7 @@
    - Captured banners (27) hang in the great hall; a rival who raids us and wins takes theirs back down.
    Deterministic: every die on a stream of its own (warhour, warraid, warscout), so contracts and the life engine replay as
    before; nothing here runs unless the guild has reached rank C. State g.realm.war, empty on an older save. */
+import { awayFromHome } from './rivalcamps.js';      // a guild's party away at its forward camp (14 Dec)
 import { emJoins, emParty, EMB, emRide } from './emeritus.js';      // Alastair in battle (1 Dec)
 import { takeArms } from './rivalarms.js';      /* a great guild's own arms (iq-m5-353) */
 import { noteRecent } from './recent.js';      // RECENT (iq-m5-334z)
@@ -106,7 +107,7 @@ const SAFE = [0, 1, 2.5, 5, 9, 15];
 export const rivalSafe = q => Math.round(SAFE[Math.min(5, hallTier(q))] * 1000 * powerAt(Math.max(1, avgLv(q))) / 720);
 export const rivalExposed = q => Math.max(0, (q.gold || 0) - rivalSafe(q));
 /* who of theirs is out on their own trip (their best four, the party the realm map shows), and who is home at a moment */
-export function outAt(q, t){ const T = q.trip; if (!T || T.end <= t || T.start > t) return []; return q.heroes.slice().map((h, i) => [h, i]).sort((a, b) => b[0].lv - a[0].lv || a[1] - b[1]).slice(0, 4).map(([, i]) => i); }
+export function outAt(q, t){ const T = q.trip; if (!T || T.end <= t || T.start > t){ if (!awayFromHome(q)) return []; }      /* (between trips at their forward camp, or where it stood, their party is not home either: sim/rivalcamps.js) */ return q.heroes.slice().map((h, i) => [h, i]).sort((a, b) => b[0].lv - a[0].lv || a[1] - b[1]).slice(0, 4).map(([, i]) => i); }
 export function homeAt(q, t){ const out = new Set(outAt(q, t)); return q.heroes.map((h, i) => [h, i]).filter(([, i]) => !out.has(i)); }
 /* their watch: on post, and up to RAID6.bell more who answer the bell (by level) */
 export function watchOf(q, t){ const H = homeAt(q, t).sort((a, b) => b[0].lv - a[0].lv || a[1] - b[1]), post = Math.max(RAID6.post.min, Math.round(q.heroes.length*RAID6.post.share));

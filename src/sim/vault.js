@@ -5,6 +5,7 @@
    Greedy ones may skim, and it shows in the ledger). Raider and nemesis rivals in the guild's power band scout the hall,
    then raid it a day later; the raid plays out on the hall map with the combat engine (run.js newRaid). A failed defence
    follows the plan's loss rules. Everything here is seeded from the hall clock, so it replays exactly. */
+import { awayFromHome } from './rivalcamps.js';      // a guild's party away at its forward camp does not raid (14 Dec)
 import { emJoins, emParty, EMB, emRide } from './emeritus.js';      // Alastair in battle (1 Dec)
 import { gemSpent } from './gemkeep.js';      // gems truly gone by design, the policing's count (iq-m5-353)
 import { armsHome } from './rivalarms.js';      /* a great guild's own arms (iq-m5-353) */
@@ -165,7 +166,7 @@ export function raidHour(g, hr, away){
   // a guild the warband raided rides back for revenge within days (iq-m5-276, the M6 design's 6A; sim/warband.js), on a
   // stream of its own so the other guilds' dice are as they were
   { const W = RL.war; if (W && W.revenge) for (const [id, V] of Object.entries(W.revenge)){ if (g.clock < V.from || g.clock > V.until) continue;
-      const q = RL.rivals.list.find(z => String(z.id) === id); if (!q || !q.alive || q.trip || q.heroes.length < 3 || ((W.truce || {})[q.id] || 0) > g.clock) continue;
+      const q = RL.rivals.list.find(z => String(z.id) === id); if (!q || !q.alive || q.trip || awayFromHome(q) || q.heroes.length < 3 || ((W.truce || {})[q.id] || 0) > g.clock) continue;      /* (a guild whose party is at its forward camp is not home to ride on the hall, sim/rivalcamps.js) */
       const rr = rng(hashSeed('revenge', hr, RL.seed, q.id)); if (rr() < REVENGE_P){ delete W.revenge[id]; scout(g, q, rr, true); return; } } }
   const gl = guildLevel(g), gs = powerAt(gl) / 720, worth = raidWorth(g);
   if (worth < 400*gs) return;                                                     // nothing worth the risk
@@ -173,7 +174,7 @@ export function raidHour(g, hr, away){
   const want = Math.min(1.5, worth / (3000*gs)) * Math.max(.3, Math.min(1.5, 1.5 - def/60));
   const truce = (RL.war && RL.war.truce) || {};
   for (const q of RL.rivals.list){
-    if (!q.alive || q.trip || q.heroes.length < 3 || q.stand >= 20 || !inBand(avgLv(q), gl) || (truce[q.id] || 0) > g.clock || northWait(g, q)) continue;      // (and never over the shut passes, R8 N-RIV)      // (a truce holds both ways, iq-m5-276)
+    if (!q.alive || q.trip || awayFromHome(q) || q.heroes.length < 3 || q.stand >= 20 || !inBand(avgLv(q), gl) || (truce[q.id] || 0) > g.clock || northWait(g, q)) continue;      // (and never over the shut passes, R8 N-RIV)      // (a truce holds both ways, iq-m5-276)
     const p = ((q.stand < -60 ? RAID_P.nemesis : 0) + (q.style === 'raider' ? RAID_P.raider : 0) + .5*RAID_P.nemesis*Math.min(2, q.grudge || 0)) * want;      // a grudge from an ambush on the road (sim/rivals.js) brings raids
     if (p && r() < p){ scout(g, q, r); return; }
   }
@@ -191,7 +192,7 @@ export function jointRaidHour(g, hr, gl, want){
   const R = g.realm.raids, RL = g.realm; if (R.plan || R.live || rankIndex(RL.rank || 'F') < rankIndex(JOINT_RAID.rank)) return false;
   const day = dayNo(g); if (day - (R.jointLast != null ? R.jointLast : -1e9) < JOINT_RAID.gap) return false;
   const truce = (RL.war && RL.war.truce) || {}, pacts = new Set((((RL.together || {}).pacts) || []).map(x => x.id));
-  const C = RL.rivals.list.filter(q => q.alive && !q.cult && !q.trip && q.heroes.length >= 3 && hostile(q) && !pacts.has(q.id) && !((truce[q.id] || 0) > g.clock))      /* (no guild's own band: the whole warband's, below, the user 26 Nov) */
+  const C = RL.rivals.list.filter(q => q.alive && !q.cult && !q.trip && !awayFromHome(q) && q.heroes.length >= 3 && hostile(q) && !pacts.has(q.id) && !((truce[q.id] || 0) > g.clock))      /* (no guild's own band: the whole warband's, below, the user 26 Nov) */
     .sort((a, b) => (a.stand || 0) - (b.stand || 0) || a.id - b.id);
   if (C.length < 2) return false;
   const r = rng(hashSeed('jointraid', hr, RL.seed)); if (r() >= JOINT_RAID.p*Math.max(.5, want || 1)) return false;

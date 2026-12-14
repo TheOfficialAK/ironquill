@@ -2453,14 +2453,16 @@ export class Hud {
     const G = this.guild, C = theCamp(G), navY = H - 40 - (this.bottom || 0), w = W - 96, T0 = G.realm.trip;      /* (narrowed for the speed box, iq-m5-290) */
     const y0 = statusStrip(this, g, W, top, {place: this.campTitle(), cloud, tip: 'forwardCamp'}) + 3, rows = [];
     const add = (t, col) => { for (const l of wrap(t, w - 16)) rows.push([l, col]); };
-    if (!C) add('The forward camp has packed up. Its last loads went to the hall with the messenger.', FAINT);
+    if (!C) add('The forward camp has packed up. Its last loads went to the hall with its carrier.', FAINT);
     else { const here = T0 && T0.phase === 'home' && T0.place === C.id, d = dayOf(G) - (Math.floor(C.at / DAY) + 1);
       add(`Set up ${d <= 0 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago'} by ${C.by === 'steward' ? 'the Steward' : 'your order'}  ·  ${whole(C.daily)} gold a day`, DIM);
       add(here ? (((G.clock || 0) % DAY)/(DAY/24) >= 22 || ((G.clock || 0) % DAY)/(DAY/24) < 5 ? 'The Company is here, asleep in the pavilion and their tent, one of them on watch by the fire.' : 'The Company is here, resting by the fire.') : `The Company is ${coWhere(G)}.`, here ? CREAM : FAINT);      // (the night, iq-m5-144)
-      add(`${C.stash.length ? `${C.stash.length} piece${C.stash.length === 1 ? '' : 's'} in the camp's stash` : 'The camp\'s stash is empty'}. The messenger rides to the hall once a day.`, FAINT);
+      add(`${C.stash.length ? `${C.stash.length} piece${C.stash.length === 1 ? '' : 's'} in the camp's stash` : 'The camp\'s stash is empty'}. Its carrier takes the haul to the hall once a day.`, FAINT);
+      { const sup = C.sup == null ? CAMP_TUNE.sup : C.sup, coming = ((G.realm.couriers || {}).list || []).some(c => c.kind === 'supply' && c.place === C.id && c.state !== 'done');      // (its stores, 14 Dec)
+        add(`Stores for ${sup} day${sup === 1 ? '' : 's'}${coming ? ', and a carrier is bringing more from the hall' : ''}.`, sup <= 1 && !coming ? AMBER_W : FAINT); }
       { const P0 = gaveParts(C), days = Math.max(1, d + 1), paid = Math.round((C.setup || 0) + (C.daily || 0)*days);      // what it has given so far (12 Dec: "it should matter")
         add(P0.length ? `So far, for ${whole(paid)} gold: ${P0.join('; ')}.` : `So far, for ${whole(paid)} gold: nothing yet. It pays off once the Company works from it.`, P0.length ? GREEN : FAINT); }
-      add(`It packs up when the Company moves on, or after ${CAMP_TUNE.idle} days unused.`, FAINT); }
+      add(`It stands while the Company works this country. It packs up when they leave, after ${CAMP_TUNE.idle} days unused, or if its stores run out.`, FAINT); }
     const CW = C && T0 && T0.phase === 'home' && T0.place === C.id ? firstOn(this.waits(), 'company') : null, cwH = this.waitLine(g, 0, 0, w - 8, CW, true), ry0 = y0 + cwH;      // (the Company's camp: COMPANY's card leads with what waits, iq-m5-184)
     const ph = cwH + 8 + rows.length*10 + (C ? 18 : 0) + 2; panel(g, 4, y0, w, ph); speedBox(this, g, 8 + w, y0, W - 12 - w); if (CW) this.waitLine(g, 8, y0 + 4, w - 8, CW); rows.forEach(([l, c], i) => T(g, l, 12, ry0 + 6 + i*10, c));
     if (C){ chip(this, g, 12, ry0 + 6 + rows.length*10 + 2, 'STASH', () => this.open({k: 'campstash', back: 'camp'})); this.withTip('campStash'); this.tipHit(8, ry0 + 4, w - 8, rows.length*10, 'forwardCamp'); }

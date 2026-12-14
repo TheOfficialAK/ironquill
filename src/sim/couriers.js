@@ -116,11 +116,23 @@ export function walkHome(g, place, rec){
   return c;
 }
 /* the forward camp's messenger rides to the hall with pieces for the stash (sim/camps.js) */
-export function sendMessenger(g, camp, items, what){
+export function sendMessenger(g, camp, items, what, haul){
   const C = fixCouriers(g), now = g.clock || 0, L = leg(g, camp.id, 'hall', now, COURIER.pace);
-  const c = {id: C.n++, kind: 'messenger', by: 'camp', place: camp.place, from: camp.id, start: now, end: now + L.hours*HOUR, back: L, cargo: {items}, state: 'back', what: what || null};
+  const c = {id: C.n++, kind: 'messenger', by: 'camp', place: camp.place, from: camp.id, start: now, end: now + L.hours*HOUR, back: L, cargo: Object.assign({items}, haul ? {gems: haul.gems, relics: haul.relics, curios: haul.curios, mats: haul.mats} : {}), state: 'back', what: what || null};
   C.list.push(c); return c;
 }
+/* the guild's carrier with stores for the forward camp (14 Dec, the user: camps kept up by the guild's carriers): from the
+   hall to the camp along the roads, its fee (the stores) paid as it sets out; guarded, it always gets there (the user: "skip
+   the attacks. assume carriers are always guarded"); on arrival the camp has days more of food and oil */
+export function sendSupplies(g, camp, days, fee){
+  const C = fixCouriers(g), now = g.clock || 0, L = leg(g, 'hall', camp.id, now, COURIER.pace);
+  if (fee) spend(g, fee, 'couriers');
+  const c = {id: C.n++, kind: 'supply', by: 'camp', place: camp.id, from: 'hall', start: now, end: now + L.hours*HOUR, back: L, cargo: {items: [], days}, state: 'ride', fee: fee || 0};
+  C.list.push(c); return c;
+}
+function supplyArrive(g, c){ const K = theCamp(g), now = g.clock || 0; c.state = 'done'; c.doneAt = now;
+  if (K && K.id === c.place){ K.sup = (K.sup == null ? 0 : K.sup) + (c.cargo.days || 0); c.text = `The guild's carrier reached the forward camp with ${c.cargo.days} days of stores.`; }
+  else c.text = `The guild's carrier found the forward camp struck, and turned for home with its stores.`; }
 
 /* a carrier hired where the Company is, taking home what will not fit in its pack (sim/pack.js): the fee is paid now,
    the pieces reach the hall's stash at the end of the ride; returns the carrier or null */
@@ -161,6 +173,7 @@ export function couriersHour(g){
   riderHour(g);      // the Steward's rider takes what the stash holds for the Company out to it (iq-m5-324b)
   for (const c of C.list){
     if (c.kind === 'rider'){ if (c.state === 'ride' && now >= c.end) riderAt(g, c); else if (c.state === 'back' && now >= c.end) arrive(g, c); continue; }
+    if (c.kind === 'supply'){ if (c.state === 'ride' && now >= c.end) supplyArrive(g, c); continue; }
     if (c.state === 'out' && now >= c.arrive) shop(g, c);
     if (c.state === 'back' && now >= c.end) arrive(g, c);
   }
@@ -203,6 +216,9 @@ function arrive(g, c){
   // won at the auction (sim/auction.js): a mastery tome for the archive shelf, a relic for a podium, a master for the forge
   for (const id of K.tomes || []){ (g.tomes = g.tomes || []).push({id, day: dayNo(g), from: 'the Highmoor auction'}); done.push('a mastery tome for the archive shelf'); }
   for (const r of K.relics || []){ gainRelic(g, r.id, r.from); done.push('a relic'); }
+  for (const it of K.curios || []){ const s = Object.assign({}, it); s.home = now; s.via = c.kind; (g.cabinet || (g.cabinet = [])).push(s); }      /* (unloaded at the forward camp, 14 Dec) */
+  { const n = (K.curios || []).length; if (n) done.push(n === 1 ? 'a curio for the archive' : `${n} curios for the archive`); }
+  { const M = Object.entries(K.mats || {}).filter(([, v]) => v > 0); for (const [k, v] of M) g.materials[k] = (g.materials[k] || 0) + v; if (M.length) done.push('sacks of materials for the forge'); }
   for (const id of K.masters || []){ const F = fixForge(g); if (!F.masters.includes(id)){ F.masters.push(id); done.push(`${MASTERS[id].name}, who takes the forge`); } }
   if (K.mount && (g.realm.stable || 0) < K.mount.tier){ g.realm.stable = K.mount.tier; done.push(K.mount.name.toLowerCase()); }
   const joined = [];
@@ -216,10 +232,10 @@ function arrive(g, c){
     : c.kind === 'rider' ? `The Steward's rider came home to the hall with ${(K.items || []).length === 1 ? 'the piece' : `the ${(K.items || []).length} pieces`} the Company was not there to take.`
     : c.kind === 'runner' ? `A Wealdkin runner came in from ${nm} with ${listOf(what) || 'what the makers made'}, and went home again by the Greenway.`
     : c.kind === 'auction' ? `The auction house's carrier from ${nm} reached the hall with ${listOf(what) || 'what the guild won'}.`
-    : c.kind === 'messenger' ? `The forward camp's messenger brought ${(K.items || []).length === 1 ? 'a piece' : `${(K.items || []).length} pieces`} to the hall${c.what ? ` (${c.what})` : ''}.`
+    : c.kind === 'messenger' ? `The forward camp's carrier brought ${listOf([(K.items || []).length ? ((K.items || []).length === 1 ? 'a piece of gear' : `${(K.items || []).length} pieces of gear`) : '', ...done.filter(Boolean)].filter(Boolean)) || 'its load'} to the hall${c.what ? ` (${c.what})` : ''}.`
     : `The courier is back from ${nm}${what.length || joined.length ? ` with ${listOf([...what, ...joined.map(n => `${n}, who joins the guild`)])}` : ', empty-handed'}.`;
-  if (c.kind !== 'messenger' || c.what) feed(g, c.text, {good: c.kind !== 'messenger' && (what.length > 0 || joined.length > 0)});      // the camp's daily rides go unremarked
-  if (['rider', 'carrier', 'messenger'].includes(c.kind)) c.cargo = Object.assign({}, K, {items: [], n: (K.items || []).length});      /* (the pieces are in the stash now, never in the saddlebags too: they keep their ids, so a piece was counted twice for a day; iq-m5-324b) */
+  if (c.kind !== 'messenger' || c.what || done.some(Boolean)) feed(g, c.text, {good: c.kind !== 'messenger' && (what.length > 0 || joined.length > 0)});      // the camp's daily rides of gear go unremarked; a relic, gems or curios coming home are told      // the camp's daily rides go unremarked
+  if (['rider', 'carrier', 'messenger'].includes(c.kind)) c.cargo = Object.assign({}, K, {items: [], gems: [], relics: [], curios: [], mats: {}, n: (K.items || []).length});      /* (the pieces are in the stash now, never in the saddlebags too: they keep their ids, so a piece was counted twice for a day; iq-m5-324b) */
 }
 
 /* where a traveller is on the map now: {x, y, dx, dy, mode, back} (map pixels) or null */
@@ -238,7 +254,8 @@ const pt = p => ({x: p[0], y: p[1], dx: 0, dy: 0, mode: 'town'});
 export function courierLine(g, c){
   const now = g.clock || 0, h = t => Math.max(1, Math.round((t - now)/HOUR)), nm = placeName(c.place);
   if (c.kind === 'walk') return `${listOf((c.recruits || []).map(p => p.name))} on the way from ${nm}: at the hall in about ${h(c.end)} h.`;
-  if (c.kind === 'messenger') return `The forward camp's messenger, riding to the hall: about ${h(c.end)} h.`;
+  if (c.kind === 'messenger') return `The forward camp's carrier, taking the Company's haul to the hall: about ${h(c.end)} h.`;
+  if (c.kind === 'supply') return `The guild's carrier, taking ${(c.cargo || {}).days || 0} days of stores out to the forward camp: there in about ${h(c.end)} h.`;
   if (c.kind === 'rider') return c.state === 'back' ? `The Steward's rider, riding home from ${nm}: at the hall in about ${h(c.end)} h.` : now >= c.end ? `The Steward's rider, waiting at ${nm} for the Company with ${riderWhat(c)}.` : `The Steward's rider, taking ${riderWhat(c)} to the Company at ${nm}: there in about ${h(c.end)} h.`;
   if (c.kind === 'carrier') return `A carrier with pieces from the Company's pack, riding to the hall from ${nm}: about ${h(c.end)} h.`;
   if (c.state === 'out') return `A courier riding to ${nm} for ${listOf(c.orders.map(lineWord))}: there in about ${h(c.arrive)} h, home in about ${h(c.end)} h.`;
@@ -285,18 +302,18 @@ function campRiderHour(g, C){ const K = theCamp(g), to = coStop(g); if (!K || !(
   const day = Math.floor((g.clock || 0)/DAY); if (K.outDay === day || C.list.some(c => c.kind === 'rider' && c.by === 'camp' && c.state === 'ride')) return true;
   const T = g.realm.trip, sent = K.outUids || (K.outUids = []); for (const it of heldForAway(g)) it.uid = it.uid || 'i' + (g.nextItem++); const waiting = new Set((K.stash || []).map(i => i.slot)), H = heldForAway(g).filter(it => !sent.includes(it.uid) && !waiting.has(it.slot) && campWants(g, (T && T.party) || [], it)); if (!H.length) return true; K.outDay = day; for (const it of H) if (it.uid != null) sent.push(it.uid); if (sent.length > 200) sent.splice(0, sent.length - 200); const now = g.clock || 0, items = H.slice(); g.stash = g.stash.filter(it => !items.includes(it));      // a piece goes out once, never back and forth
   const L = leg(g, 'hall', K.id, now, COURIER.pace), c = {id: C.n++, kind: 'rider', by: 'camp', place: K.id, from: 'hall', start: now, end: now + L.hours*HOUR, back: L, cargo: {items}, state: 'ride', fee: 0, sent: now};
-  C.list.push(c); feed(g, `The forward camp's messenger rides out from the hall with ${riderWhat(c)} for the Company: about ${Math.max(1, Math.round(L.hours))} hours.`);
+  C.list.push(c); feed(g, `The forward camp's carrier rides out from the hall with ${riderWhat(c)} for the Company: about ${Math.max(1, Math.round(L.hours))} hours.`);
   return true; }
 /* the rider reaches the stop: the Company there takes the pieces; still in the dungeon or on its way there, it waits; gone
    on, it rides after it; gone home, it rides home */
 function riderAt(g, c){ const T = g.realm && g.realm.trip, now = g.clock || 0, at = c.place;
   if (c.by === 'camp'){ const K = theCamp(g), n = ((c.cargo || {}).items || []).length;
     if (K && K.id === at && !(T && T.phase === 'home' && T.place === at)){ for (const it of c.cargo.items) toCamp(g, it, true); campGave(g, 'brought', n);
-      c.state = 'done'; c.doneAt = now; c.text = `The forward camp's messenger brought ${riderWhat(c)} out from the hall; it waits in the camp's stash for the Company.`; c.cargo = {items: [], n}; return; }
+      c.state = 'done'; c.doneAt = now; c.text = `The forward camp's carrier brought ${riderWhat(c)} out from the hall; it waits in the camp's stash for the Company.`; c.cargo = {items: [], n}; return; }
     if (K && K.id === at) campGave(g, 'brought', n); }
   if (T && T.phase === 'home' && T.place === at){ const K = c.cargo || {}, worn = [];
     for (const it of K.items || []){ const who = packGear(g, it, 'rider', 'brought out by the Steward\'s rider'); if (who) worn.push(`${who} puts on ${it.name}`); }
-    c.state = 'done'; c.doneAt = now; c.text = `${c.by === 'camp' ? 'The forward camp\'s messenger' : 'The Steward\'s rider'} reached the Company at ${placeName(at)} with ${riderWhat(c)}${worn.length ? `: ${listOf(worn)}` : '; it goes in the pack'}.`; feed(g, c.text, {good: true});
+    c.state = 'done'; c.doneAt = now; c.text = `${c.by === 'camp' ? 'The forward camp\'s carrier' : 'The Steward\'s rider'} reached the Company at ${placeName(at)} with ${riderWhat(c)}${worn.length ? `: ${listOf(worn)}` : '; it goes in the pack'}.`; feed(g, c.text, {good: true});
     c.cargo = {items: [], n: (K.items || []).length}; return; }      // (handed over: nothing is carried twice, the pieces are the Company's now)
   if (T && ((T.phase === 'delve' && T.site === at) || ((T.phase === 'out') && (T.dest || T.site) === at))) return;      // (they come to it: it waits at the camp or the gate)
   const to = coStop(g), L = leg(g, at, to || 'hall', now, RIDER.pace);
