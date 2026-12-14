@@ -201,6 +201,21 @@ function hoodPaint(g, x, y, fc, s, k){ const C = HOODS[k], P = (dx, dy, w, h, c)
 /* (each hood is painted once for its cloth, facing and scale and then laid in one call, the same pixels: a crowd in the rain
    cost seven fills a head every frame; iq-m5-407, Highmoor in the rain on a phone. x and y come in whole pixels, so
    rounding inside the small picture lands each block where it fell before) */
+/* a health bar as one kept picture (iq-m5-407): the frame, the trough, the two rows of its fill and an elite's or a boss's tab,
+   at x - 5 so the tab fits; keyed by its width, fill, side and tab (a few hundred at most) */
+const BANNERS = new Map();
+function bannerCv(c0, c1){ if (typeof document === 'undefined') return null; const key = c0 + '|' + c1; let c = BANNERS.get(key);
+  if (!c){ c = document.createElement('canvas'); c.width = 5; c.height = 12; const q = c.getContext('2d');      /* (drawlint: kept in BANNERS, made once a pair of colours) */
+    q.fillStyle = '#3a2a1a'; q.fillRect(0, 0, 1, 12); q.fillStyle = c0; q.fillRect(1, 0, 4, 3); q.fillStyle = c1; q.fillRect(1, 3, 3, 1); if (BANNERS.size > 64) BANNERS.clear(); BANNERS.set(key, c); }
+  return c; }
+const HPBAR = new Map();
+function hpBar(w, fw, foe, mk){ if (typeof document === 'undefined' || !(fw >= 0) || fw > 64) return null; const key = w*1e4 + fw*10 + (foe ? 4 : 0) + mk; let c = HPBAR.get(key);
+  if (!c){ c = document.createElement('canvas'); c.width = Math.max(w + 7, fw + 5); c.height = 4; const q = c.getContext('2d');      /* (drawlint: kept in HPBAR, made once a bar) */
+    q.fillStyle = '#121018'; q.fillRect(4, 0, w + 2, 4); q.fillStyle = '#2c2839'; q.fillRect(5, 1, w, 2);
+    q.fillStyle = foe ? '#ff8a6a' : '#9af07a'; q.fillRect(5, 1, fw, 1); q.fillStyle = foe ? '#c42a2a' : '#46a83a'; q.fillRect(5, 2, fw, 1);
+    if (mk){ q.fillStyle = '#121018'; q.fillRect(0, 0, 3, 4); q.fillStyle = mk === 2 ? '#ff6a4a' : '#7ad8ff'; q.fillRect(1, 1, 1, 2); }
+    if (HPBAR.size > 600) HPBAR.clear(); HPBAR.set(key, c); }
+  return c; }
 const HOOD_CV = new Map();
 function hood(g, x, y, fc, sc, k){ const s = sc || 1;
   if (typeof document === 'undefined' || x !== Math.round(x) || y !== Math.round(y)) return hoodPaint(g, x, y, fc, s, k);
@@ -804,7 +819,7 @@ export class WorldView {
     if (e.m || e.bspec) this.monOverlay(g, e, bx, by, sc, now, dead, layers, fc, RG);
     if (e.kit && !dead) this.bossOverlay(g, e, x, y, sc, now);
     if (!foe && !dead && !e.follower) this.heroOverlay(g, run, e, x, y, now);
-    if (e.banner && !dead){ const px = Math.round(bx) + 7, py = Math.round(by) - 30; g.fillStyle = '#3a2a1a'; g.fillRect(px, py, 1, 12); g.fillStyle = e.banner[0]; g.fillRect(px + 1, py, 4, 3); g.fillStyle = e.banner[1]; g.fillRect(px + 1, py + 3, 3, 1); }
+    if (e.banner && !dead){ const px = Math.round(bx) + 7, py = Math.round(by) - 30, BN = bannerCv(e.banner[0], e.banner[1]); if (BN) g.drawImage(BN, px, py); else { g.fillStyle = '#3a2a1a'; g.fillRect(px, py, 1, 12); g.fillStyle = e.banner[0]; g.fillRect(px + 1, py, 4, 3); g.fillStyle = e.banner[1]; g.fillRect(px + 1, py + 3, 3, 1); } }      /* (the small banner one kept picture: none of its rects overlap, so the same under any alpha, iq-m5-407) */
     if ((e.carry || e.prize || e.bear) && !dead) drawLoad(g, e, bx, by, now);      // a sack, a relic held up in its light, a head under an arm (view/raidload.js, iq-m5-403)
     g.restore();
     if (!e.follower) this.unitTop(run, e, foe, dead, x, y, g, now);      /* (a camp follower never fights: no bar, view/grandcamp.js) */
@@ -829,9 +844,11 @@ export class WorldView {
       else if (run.home && !run.town && e.staff && !e.away) this.labels.push({kind: 'hit', x, y, npc: e.id});      // someone of the Guild Quarter, tapped: who they are and what they are doing (iq-m5-143)
       else if (run.town && e.keeps && !e.away) this.labels.push({kind: 'hit', x, y, keeper: e.id, info: {pid: e.person ? e.person.id : null, name: e.name, title: e.title || e.role, svc: e.keeps.svc, bname: e.keeps.name || null}});      // the person in charge of a place: tapped, their card (iq-m5-115, view/keepercard.js)
       if (e.found && now - e.found >= 0 && now - e.found < 2.6){ const k2 = (now - e.found) % .8 / .8; g.strokeStyle = `rgba(255,214,120,${(1 - k2).toFixed(2)})`; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, 8 + k2*18, (8 + k2*18)*.5, 0, 0, 7); g.stroke(); }      // a hero just found by tapping their name      // the Company's heroes are named over their heads in the hall and in towns
-      if ((!run.home || run.bars) && !e.npc && (!foe || e.aware || e.hp < e.maxHp) && !(globalThis.__IQ_LIT && globalThis.__IQ_LIT.nobars)){ g.fillStyle = '#121018'; g.fillRect(Math.round(x - w/2) - 1, top - 1, w + 2, 4); g.fillStyle = '#2c2839'; g.fillRect(Math.round(x - w/2), top, w, 2);
-        g.fillStyle = foe ? '#ff8a6a' : '#9af07a'; g.fillRect(Math.round(x - w/2), top, Math.round(w*v), 1); g.fillStyle = foe ? '#c42a2a' : '#46a83a'; g.fillRect(Math.round(x - w/2), top + 1, Math.round(w*v), 1);
-        if (e.elite || e.boss){ g.fillStyle = '#121018'; g.fillRect(Math.round(x - w/2) - 5, top - 1, 3, 4); g.fillStyle = e.boss ? '#ff6a4a' : '#7ad8ff'; g.fillRect(Math.round(x - w/2) - 4, top, 1, 2); } }
+      if ((!run.home || run.bars) && !e.npc && (!foe || e.aware || e.hp < e.maxHp) && !(globalThis.__IQ_LIT && globalThis.__IQ_LIT.nobars)){ const bx = Math.round(x - w/2), fw = Math.round(w*v), mk = e.boss ? 2 : e.elite ? 1 : 0, BC = g.globalAlpha === 1 ? hpBar(w, fw, foe, mk) : null;
+        if (BC) g.drawImage(BC, bx - 5, top - 1);      /* (the bar laid as one kept picture, the very pixels the rects below lay: a big raid's sixty bars were three hundred calls a frame, iq-m5-407) */
+        else { g.fillStyle = '#121018'; g.fillRect(bx - 1, top - 1, w + 2, 4); g.fillStyle = '#2c2839'; g.fillRect(bx, top, w, 2);
+        g.fillStyle = foe ? '#ff8a6a' : '#9af07a'; g.fillRect(bx, top, fw, 1); g.fillStyle = foe ? '#c42a2a' : '#46a83a'; g.fillRect(bx, top + 1, fw, 1);
+        if (mk){ g.fillStyle = '#121018'; g.fillRect(bx - 5, top - 1, 3, 4); g.fillStyle = e.boss ? '#ff6a4a' : '#7ad8ff'; g.fillRect(bx - 4, top, 1, 2); } } }
       if (foe && e.aware && run.inFight && run.tac && run.tac.mark === e.id && !run.home && !(globalThis.__IQ_LIT && globalThis.__IQ_LIT.nobars)) focusMark(g, Math.round(x), top - 3, now);
       if (!foe && e.phx && !(globalThis.__IQ_LIT && globalThis.__IQ_LIT.nobars)) phoenixFx(g, e, x, y, top, now, run);      // the Phoenix Ember and the Rising (iq-m5-353)
       if (!foe && !run.home && !e.downed && (e.shaken || e.virtue) && !(globalThis.__IQ_LIT && globalThis.__IQ_LIT.nobars)){ const mx = Math.round(x + w/2) + 3; if (e.shaken) shakenMark(g, mx, top + 2, now); else virtueMark(g, mx, top + 2, now); }      // (sim/stress.js)
