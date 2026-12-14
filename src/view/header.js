@@ -4,6 +4,7 @@
    one card for what matters on that screen, with speed controls at its right where time can be sped up. The strip
    sits below the iOS top fade on every phone (main.js layout: the safe-area inset plus a margin).
    Takes the Hud (h) for its hits and helpers; draws only text and panels. Nothing here changes the guild. */
+import { purseShown, feelTarget } from './tapfeel.js';      // the purse ticks and takes the coins (14 Dec)
 import { whole } from '../sim/numfmt.js';
 import { clockLine as clockNote } from '../net/servertime.js';      // the clock time away was read by (iq-m5-216)
 import { onDay, dateWord } from '../sim/calendar.js';
@@ -66,11 +67,11 @@ function coin(g, x, y){ g.fillStyle = '#7a5a12'; g.fillRect(x, y + 1, 5, 4); g.f
 /* the strip: returns the y under it. o: {place, cloud} */
 export function statusStrip(h, g, W, top, o){
   const G = h.guild; if (!G) return top;
-  const gold0 = whole((G.gold || 0)), room = W - 42 - textWidth(gold0) - 26;
+  const purse = purseShown(G), gold0 = whole(purse), room = W - 42 - textWidth(gold0) - 26;
   // a dungeon's grade and floor beside its name (iq-m5-368), shortened when room is short, never a count of floors
   let place = String(o.place || '').toUpperCase();
   if (o.sub){ const full = `${place} · ${o.sub}`, short = `${place} · ${o.subShort || o.sub}`; place = textWidth(full) <= room ? full : textWidth(short) <= room ? short : full; }
-  const gold = whole((G.gold || 0)), S = saveState(h, o.cloud); let clock = clockLine(G);
+  const gold = whole(purse), S = saveState(h, o.cloud); let clock = clockLine(G);
   // always two lines (the user, 28 Nov: a long place name broke the strip and the save light dropped a line, so the screen
   // shifted): the place and the save light on the first, the light at the right; the gold, the day, the time and the weather
   // on the second, the same on every screen. A place too long for its line wraps onto a line more, never under the light;
@@ -90,7 +91,7 @@ export function statusStrip(h, g, W, top, o){
   // the save light at the right edge; tap it to read where the guild is kept
   const lx = W - 12; g.fillStyle = '#0a0b0e'; g.fillRect(lx - 1, ty, 6, 6); g.fillStyle = S.col; g.fillRect(lx, ty + 1, 4, 4);
   const cx = 8, cy = ty + pn*10, lineY = three ? cy + 10 : cy, gx = gr - gw;
-  coin(g, gx, lineY + 1); T(g, gold, gx + 8, lineY, GOLD); T(g, clock, cx, cy, DIM);
+  coin(g, gx, lineY + 1); T(g, gold, gx + 8, lineY, GOLD); T(g, clock, cx, cy, DIM); feelTarget('purse', {x: gx - 1, y: lineY - 1, w: gw + 1, h: 10});      /* (the purse: where paid coins fly from and earned ones land, its number ticking to its sum, view/tapfeel.js) */
   PL.forEach((L, i) => T(g, L, 8, top + 3 + (rows - PL.length + i)*10, RED));
   { const SB = top + H0 + 8, SY = Math.max(0, Math.min(top, SB - (h.thumb ? h.thumb(0) : 0))); h.hits.unshift({x: W - 40, y: SY, w: 40, h: SB - SY, fn: () => { if (!h.tip || !h.tip({title: S.problem ? 'A problem saving' : 'Saved', what: S.problem ? `${S.problem} ${S.where}` : S.where, forWhat: 'The light: green saved, amber saving, red a problem, with a line saying what.'}, {x: W - 40, y: top, w: 40, h: H0})) h.note = {text: S.where, t: 0}; }}); }
   // the strip's words have tips too (the user, 30 Oct): where you are, the gold, the day and the weather
@@ -121,7 +122,7 @@ export function speedBox(h, g, x, y, w){
   return y + 18;
 }
 /* a chip: a small plate with a label, tapped for fn; returns its width */
-export function chip(h, g, x, y, label, fn, col, ht){ const w = textWidth(label) + 12, H = ht || 14; nine(g, 'plate', x, y, w, H, 4); T(g, label, x + w/2, y + Math.round((H - 14)/2) + 4, col || GOLD, 'center'); if (fn) h.hits.push({x: x - 2, y: y - 4, w: w + 4, h: Math.max(22, H + 8), fn}); return w; }      /* (ht: a taller chip, its words in the middle: rows of chips laid evenly, iq-m5-330c) */      /* (iq-m5-275: 22 high, so a chip with no free space round it is still 40 CSS px on the 17 Pro) */
+export function chip(h, g, x, y, label, fn, col, ht){ const w = textWidth(label) + 12, H = ht || 14; nine(g, 'plate', x, y, w, H, 4); T(g, label, x + w/2, y + Math.round((H - 14)/2) + 4, col || GOLD, 'center'); if (fn) h.hits.push({x: x - 2, y: y - 4, w: w + 4, h: Math.max(22, H + 8), fn, vis: {x, y, w, h: H}}); return w; }      /* (ht: a taller chip, its words in the middle: rows of chips laid evenly, iq-m5-330c) */      /* (iq-m5-275: 22 high, so a chip with no free space round it is still 40 CSS px on the 17 Pro) */
 /* a small bar: v from 0 to 1 */
 export function bar(g, x, y, w, v, col){ g.fillStyle = '#0e1013'; g.fillRect(x, y, w, 4); g.fillStyle = col || '#c9a24a'; g.fillRect(x + 1, y + 1, Math.round((w - 2)*Math.max(0, Math.min(1, v))), 2); }
 export { CREAM, DIM, FAINT, GOLD, RED, GREEN };

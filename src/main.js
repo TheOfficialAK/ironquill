@@ -57,7 +57,8 @@ import { trimRockLayer } from './view/rockart.js';      // the dungeon's rock la
 import { trimPainted, paintedStats } from './view/buildart.js';
 import { trimGround } from './view/ground.js';
 import { cacheStats } from './gfx/lru.js';
-import { soundWar, soundInit, soundFrame, soundHear, soundTap } from './audio/sound.js';      // sound and music, made in the browser (iq-m5-283)
+import { soundWar, soundInit, soundFrame, soundHear, soundTap } from './audio/sound.js';
+import { feelDown, feelUp, feelCancel, drawFeel } from './view/tapfeel.js';      // pressed, heard, coins and words in place (the owner, 14 Dec)      // sound and music, made in the browser (iq-m5-283)
 import { text as fontText, textWidth as fontWidth, wrap as fontWrap } from './gfx/font.js';
 import { clockText as hallClock } from './sim/hall.js';
 import { HallMap, daylight, RAID_WARM } from './view/hallmap.js';
@@ -1010,7 +1011,7 @@ function frameBody(now){
   if (!warming) soundFrame({mode: hud.war ? 'war' : mode, war: hud.war ? hud.war.W : null, guild, run, scene: mode === 'scene' ? sv : null, raid: mode === 'hall' ? hud.raidRun : null, town: mode === 'town' ? lastTown : null, hall, hud, place: hud.townPlace || 'town', region: hud.realmPlace, sky: SKY, vt, saver: SV.on && SV.a >= 1});      // the score and the sounds of what is on the screen (audio/sound.js)
   { const FL = globalThis.__IQ_STEADY; if (FL && FL.on) FL.hud = true; }
   gmark('interface');
-  try { hud.draw(ug, run, ui.width, ui.height, safeTop, speed, cloud); if (warWatch && !hud.war && !catchUp) warChip(hud, ug, ui.width, (hud.headerB || safeTop + 40) + 4); } finally { const FL = globalThis.__IQ_STEADY; if (FL && FL.on){ FL.hud = false; FL.frames.push({t: performance.now(), mode, s: FL.s, u: FL.u}); FL.s = []; FL.u = []; if (FL.frames.length > (FL.max || 4000)) FL.frames.shift(); } }      // (the anti-flicker probe, tools/flicker215.cjs: each frame's words and figures, iq-m5-215)
+  try { hud.draw(ug, run, ui.width, ui.height, safeTop, speed, cloud); drawFeel(hud, ug, ui.width, ui.height);      /* how a tap answers, over the finished interface (view/tapfeel.js) */ if (warWatch && !hud.war && !catchUp) warChip(hud, ug, ui.width, (hud.headerB || safeTop + 40) + 4); } finally { const FL = globalThis.__IQ_STEADY; if (FL && FL.on){ FL.hud = false; FL.frames.push({t: performance.now(), mode, s: FL.s, u: FL.u}); FL.s = []; FL.u = []; if (FL.frames.length > (FL.max || 4000)) FL.frames.shift(); } }      // (the anti-flicker probe, tools/flicker215.cjs: each frame's words and figures, iq-m5-215)
   meterEnd(ug, 2, safeTop - dev.meter + 1, {width: fontWidth, draw: (g, t, x, y, c) => fontText(g, t, x, y, c)});      // (the meter's plate, on the interface, iq-m5-401)
   if (!warming) guardFrame(gk, now);      // the frame held to its scene's budget (view/frameguard.js, iq-m5-405)
   if (mode === 'run' && run && run.d && !run.result && !hud.modal) for (const t of view.tagHits || []) if (t.it && !(hud.reserve || []).some(q => t.x < q.x + q.w && q.x < t.x + t.w && t.y < q.y + q.h && q.y < t.y + t.h)) hud.hits.push({x: t.x, y: t.y, w: t.w, h: t.h, fn: () => hud.tip({item: t.it, where: 'floor'})});      // a tap on a piece lying on the floor: its card, the fight going on (iq-m5-158)
@@ -1159,6 +1160,7 @@ function press(ev){
   if (!START.on && hud.holdDown(ev.clientX * dev.dpr / dev.us, ev.clientY * dev.dpr / dev.us)){ try { canvas.setPointerCapture(ev.pointerId); } catch (e) {} pts.delete(ev.pointerId); drag = null; ev.preventDefault(); return; }      /* (iq-m5-280) a button held to confirm: DISMISS on a hero's page */
   if (ev.isPrimary) pts.clear();          // a fresh touch: forget any finger the browser never told us had lifted
   pts.set(ev.pointerId, [ev.clientX, ev.clientY]); drag = {x: ev.clientX, y: ev.clientY, moved: 0, t: performance.now()};
+  if (!START.on && pts.size === 1) feelDown(hud, ev.clientX * dev.dpr / dev.us, ev.clientY * dev.dpr / dev.us, ui.width, ui.height, dev.us / dev.dpr);      // the button under the finger goes down at once (view/tapfeel.js, 14 Dec)
   if (hud.mode === 'run' && hud.reserve){ const hx = ev.clientX * dev.dpr / dev.us, hy = ev.clientY * dev.dpr / dev.us; drag.onHud = hud.reserve.some(r => hx >= r.x && hx < r.x + r.w && hy >= r.y && hy < r.y + r.h); }      /* (a drag begun on the dungeon's cards never looks round, iq-m5-338) */
   if (hud.scrollAt(ev.clientX * dev.dpr / dev.us, ev.clientY * dev.dpr / dev.us)){ drag.scroll = true; const S = hud.scrollZone.S; S.vel = 0; S.held = true; }      // a finger on the feed's list scrolls it (iq-m5-203)
   clearTimeout(holdT); { const d0 = drag, hx = ev.clientX * dev.dpr / dev.us, hy = ev.clientY * dev.dpr / dev.us;
@@ -1177,7 +1179,7 @@ function move(ev){
     const z = clampZ(md, pinch.z * d / pinch.d); zoomAbout(md, z, mx * dev.dpr, my * dev.dpr); zoomT[md] = z;
     if (drag) drag.moved = 99; return; }
   if (pts.size > 1) return;
-  if (!drag) return; const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y; drag.x = ev.clientX; drag.y = ev.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
+  if (!drag) return; const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y; drag.x = ev.clientX; drag.y = ev.clientY; drag.moved += Math.abs(dx) + Math.abs(dy); if (drag.moved > 6 || pts.size > 1) feelCancel();      // (a drag, a scroll or a pinch is no press)
   if (drag.scroll){ const nt = performance.now(), dt = (nt - drag.t) / 1000; drag.t = nt; if (drag.moved > 6) hud.scrollBy(dy * dev.dpr / dev.us, dt); return; }      // the list moves with the finger, the page never does
   const sc = dev.s || dev.ws;      // a drag moves the map by as many world pixels as the finger covered at this zoom
   if (drag.moved > 6 && hud.modal && hud.modal.k === 'hallmap') (raidRun ? panRaid : hall.pan.bind(hall))(dx * dev.dpr / sc, dy * dev.dpr / sc);      // (in a raid the raid's own camera, iq-m5-203)
@@ -1192,8 +1194,8 @@ function move(ev){
   if (drag.moved > 6 && hud.followSquad && hud.modal && hud.modal.k === 'realm') hud.followSquad = null;      // and of the squad
 }
 /* a finger the browser took over (a system gesture): forget it, and end any pinch */
-function cancel(ev){ finaleUp(); if (START.on) holdUp(); else hud.holdUp(); clearTimeout(holdT); if (drag && drag.scroll) hud.scrollFling(); pts.delete(ev.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) drag = null; }
-function tap(ev){
+function cancel(ev){ feelCancel(); finaleUp(); if (START.on) holdUp(); else hud.holdUp(); clearTimeout(holdT); if (drag && drag.scroll) hud.scrollFling(); pts.delete(ev.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) drag = null; }
+function tap(ev){ feelUp();
   if (SV.swallow){ SV.swallow = false; pts.clear(); pinch = null; drag = null; ev.preventDefault(); return; }      // the touch that woke the screen
   if (FV.on){ finaleUp(); pts.clear(); pinch = null; drag = null; ev.preventDefault(); return; }
   if (START.on && holdUp()){ pts.delete(ev.pointerId); ev.preventDefault(); return; }      // (lifted: the hold ends; held long enough, it already went)

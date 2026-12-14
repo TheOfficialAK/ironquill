@@ -9,6 +9,7 @@ import { wearPiece } from '../sim/gear.js';
 import { giveReach } from '../sim/verdict.js';
 import { the } from '../sim/words.js';
 import { askFirst } from './askfirst.js';
+import { feelEarned } from './tapfeel.js';      // sold: coins fly to the purse (14 Dec)
 
 const first = n => String(n || '').split(' ')[0];
 const The = s => { const t = the(s); return t[0].toUpperCase() + t.slice(1); };
@@ -23,6 +24,6 @@ export function cardActs(hud, G, it, v){
   else if ((G.stash || []).includes(it) && !it.locked && (v.k === 'sell' || v.k === 'scrap')){
     const gems = (it.sockets || []).filter(Boolean).length, gone = `${The(it.name)} is gone for good${gems ? `, with the ${gems === 1 ? 'gem' : gems + ' gems'} set in it` : ''}.`;
     const ask = (o, fn) => fine(it) ? () => { hud.cardOpen = null; askFirst(hud, Object.assign({danger: true, act: fn}, o)); } : fn;      // (the card makes way for the ask)
-    if (v.k === 'sell') out.push({label: `SELL · ${v.gold} G`, main: true, tip: 'verdictSell', fn: ask({title: `Sell ${the(it.name)}?`, lines: [`It sells for ${v.gold} gold.`, gone], yes: 'SELL'}, () => { sell(G, it.uid); done(`Sold for ${v.gold} gold.`); })});
+    if (v.k === 'sell') out.push({label: `SELL · ${v.gold} G`, main: true, tip: 'verdictSell', fn: ask({title: `Sell ${the(it.name)}?`, lines: [`It sells for ${v.gold} gold.`, gone], yes: 'SELL'}, () => { sell(G, it.uid); feelEarned(); done(`Sold for ${v.gold} gold.`); })});
     else out.push({label: 'SCRAP IT', main: true, tip: 'verdictScrap', fn: ask({title: `Scrap ${the(it.name)}?`, lines: [`It breaks down into ${v.mats}.`, gone], yes: 'SCRAP'}, () => { salvage(G, it.uid); done(`Scrapped: ${v.mats}.`); })}); }
   return out; }
