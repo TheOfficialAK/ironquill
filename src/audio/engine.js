@@ -10,7 +10,8 @@ export const SOUND = {
   ahead: 1.2,          /* seconds of the score scheduled ahead, in one small batch */
   every: .3,           /* how often the scheduler runs, in seconds (never every frame) */
   fxMax: 10,           /* effects sounding at once */
-  musicMax: 16,        /* the score's notes sounding at once */
+  musicMax: 16,        /* the score's notes sounding at once (on the synth) */
+  recMax: 40,          /* the same on the recordings: a recorded note is one buffer and a gain, far lighter than a synth voice, so a fight's layers all fit (music after 407) */
   fade: 3.2,           /* a score's cross-fade into the next, in seconds */
   levels: {music: .4, fx: .5, amb: .45},      /* (softer, 14 Nov: the effects most of all) */
   saverDuck: 0,        /* the score under the screensaver: silent, as its effects are (the user, 13 Nov) */
@@ -45,12 +46,25 @@ export function buildGraph(ctx, dest){
   G.wet = gain(.26); G.echoIn.connect(G.delay); G.delay.connect(G.tone); G.tone.connect(G.fb); G.fb.connect(G.delay); G.tone.connect(G.wet); G.wet.connect(G.master);
   G.musicSend = gain(1); G.musicSend.connect(G.music); G.musicSend.connect(G.echoIn);
   G.fxSend = gain(.35); G.fxSend.connect(G.echoIn); G.fx.connect(G.fxSend);
+  /* the recorded instruments' own way out (music after 407, audio/samples.js): at the score's level, but past a much
+     lighter warmth (real players need no taming), with the echo lighter and a room's reverb (a convolver, its impulse
+     worked out once a context: two seconds of darkening noise) for the air a real hall or crypt gives them */
+  G.rec = gain(SOUND.levels.music); const rt = ctx.createBiquadFilter(); rt.type = 'lowpass'; rt.frequency.value = 8000; rt.Q.value = .5; G.rec.connect(rt); rt.connect(G.master);
+  G.recSend = gain(1); G.recSend.connect(G.rec); G.recEcho = gain(.45); G.recSend.connect(G.recEcho); G.recEcho.connect(G.echoIn);
+  G.verbWet = gain(.22); guard(() => { if (!ctx.createConvolver) return; G.verb = ctx.createConvolver(); G.verb.buffer = roomImpulse(ctx); G.recSend.connect(G.verb); G.verb.connect(G.verbWet); G.verbWet.connect(G.rec); });
   /* one slow vibrato shared by every flute and fiddle note (a single oscillator, not one a note) */
   G.lfo = ctx.createOscillator(); G.lfo.frequency.value = 5.2; G.vib = gain(9); G.lfo.connect(G.vib); G.lfo.start();
   return G; }
+/* a room's impulse: stereo noise falling away over two seconds, its highs dying first (a stone room, not a cathedral) */
+const IMP = new WeakMap();
+function roomImpulse(ctx){ if (IMP.has(ctx)) return IMP.get(ctx); const sr = ctx.sampleRate, n = Math.floor(sr*2), b = ctx.createBuffer(2, n, sr);
+  for (let ch = 0; ch < 2; ch++){ const d = b.getChannelData(ch); let lp = 0, x = 12345 + ch*777;
+    for (let i = 0; i < n; i++){ x = (Math.imul(x, 1103515245) + 12345) >>> 0; const w = (x/4294967296)*2 - 1, k = i/n, a = .12 + .8*k; lp += (w - lp)*(1 - a); d[i] = lp*Math.pow(1 - k, 2.6)*(i < sr*.012 ? i/(sr*.012) : 1); } }
+  IMP.set(ctx, b); return b; }
 /* the echo eased to a score's air: [time, feedback, wet, tone] */
 export function setEcho(G, e, t){ if (!G || !e) return; guard(() => { const at = t || G.ctx.currentTime, k = 1.2;
-  G.delay.delayTime.setTargetAtTime(e[0], at, k); G.fb.gain.setTargetAtTime(Math.min(.62, e[1]), at, k); G.wet.gain.setTargetAtTime(e[2], at, k); G.tone.frequency.setTargetAtTime(e[3], at, k); }); }
+  G.delay.delayTime.setTargetAtTime(e[0], at, k); G.fb.gain.setTargetAtTime(Math.min(.62, e[1]), at, k); G.wet.gain.setTargetAtTime(e[2], at, k); G.tone.frequency.setTargetAtTime(e[3], at, k);
+  if (G.verbWet) G.verbWet.gain.setTargetAtTime(Math.min(.5, .12 + e[2]*.9 + e[1]*.2), at, k); }); }
 
 /* the first touch: the context made and resumed inside it, a buffer of silence played (iOS unlocks on that), no sound */
 export function unlock(){ if (A.failed) return false; return guard(() => {
@@ -66,6 +80,7 @@ export function unlock(){ if (A.failed) return false; return guard(() => {
 export function applyLevels(){ if (!A.ctx || !A.g) return; guard(() => { const t = A.ctx.currentTime, W = A.want, G = A.g, on = !A.hidden;
   G.master.gain.setTargetAtTime(on ? W.vol : 0, t, .25);
   G.music.gain.setTargetAtTime(W.music ? SOUND.levels.music*A.duck : 0, t, .4);
+  if (G.rec) G.rec.gain.setTargetAtTime(W.music ? SOUND.levels.music*A.duck : 0, t, .4);
   const fxk = W.fx ? (A.duck < 1 ? 0 : 1) : 0; G.fx.gain.setTargetAtTime(SOUND.levels.fx*fxk, t, .2); G.amb.gain.setTargetAtTime(SOUND.levels.amb*fxk, t, .5); }); }
 /* a hidden page: the context suspended (no battery spent), resumed when the page is seen again */
 export function setHidden(h){ A.hidden = !!h; if (!A.ctx) return; applyLevels();
@@ -75,7 +90,7 @@ export function setHidden(h){ A.hidden = !!h; if (!A.ctx) return; applyLevels();
    bus runs past its cap and a count can never leak */
 const ENDS = {music: [], fx: []};
 const live_ = bus => { const t = A.ctx ? A.ctx.currentTime : 0, L = ENDS[bus]; let i = 0; while (i < L.length) if (L[i] <= t) L.splice(i, 1); else i++; A.voices[bus] = L.length; return L.length; };
-export function room(bus){ if (A.offline) return true; return live_(bus) < (bus === 'music' ? SOUND.musicMax : SOUND.fxMax); }
+export function room(bus, max){ if (A.offline) return true; return live_(bus) < (max || (bus === 'music' ? SOUND.musicMax : SOUND.fxMax)); }
 export function track(bus, src, end){ if (A.offline) return; const t = A.ctx ? A.ctx.currentTime : 0; ENDS[bus].push(end != null ? end : t + 2); const n = live_(bus); if (n > A.peak[bus]) A.peak[bus] = n; }
 export const sounding = bus => live_(bus);
 

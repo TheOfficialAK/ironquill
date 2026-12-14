@@ -15,7 +15,7 @@ import { stubCanvas } from './lush191stub.mjs';      // a working canvas stub wh
 function stubCtx(){ const node = () => { const n = new Proxy({}, {get(o, k){ if (k in o) return o[k]; if (k === 'gain' || k === 'frequency' || k === 'delayTime' || k === 'detune' || k === 'Q' || k === 'threshold' || k === 'knee' || k === 'ratio' || k === 'attack' || k === 'release' || k === 'pan') return param();
     if (k === 'connect' || k === 'disconnect' || k === 'start' || k === 'stop') return () => {}; if (k === 'buffer' || k === 'type' || k === 'loop' || k === 'loopStart' || k === 'playbackRate') return o[k]; return o[k] = () => {}; }, set(o, k, v){ o[k] = v; return true; }}); return n; },
     param = () => ({value: 0, setValueAtTime(){}, linearRampToValueAtTime(){}, exponentialRampToValueAtTime(){}, setTargetAtTime(){}, cancelScheduledValues(){}, connect(){}});
-  return {currentTime: 0, sampleRate: 44100, state: 'running', destination: node(), createGain: node, createOscillator: node, createBiquadFilter: node, createDelay: node, createDynamicsCompressor: node, createStereoPanner: node,
+  return {currentTime: 0, sampleRate: 44100, state: 'running', destination: node(), createGain: node, createOscillator: node, createBiquadFilter: node, createDelay: node, createDynamicsCompressor: node, createStereoPanner: node, createConvolver: node,
     createBufferSource: () => Object.assign(node(), {playbackRate: param()}), createBuffer: (c, n, sr) => ({getChannelData: () => new Float32Array(n), length: n, sampleRate: sr}), resume: () => Promise.resolve(), suspend: () => Promise.resolve()}; }
 
 export async function data(){ const out = [], undo = stubCanvas(); try {
@@ -58,7 +58,30 @@ export async function data(){ const out = [], undo = stubCanvas(); try {
   for (const t of types){ if (!(t in H.EVENT_SOUND)) out.push(F('error', 'sound', `the view draws the event "${t}" but audio/hear.js has no entry for it (sound it or mark it silent).`, 'src/audio/hear.js', 'Every event view/world.js ingests has an entry.')); }
   for (const t of Object.keys(H.EVENT_SOUND)){ const c = H.EVENT_SOUND[t]({type: t, sid: 'k_cleave', rar: 'leg', out: 'courage', drop: {rar: 'leg'}}); if (c && !V.FX[c.k]) out.push(F('error', 'sound', `audio/hear.js sends "${t}" to the effect "${c.k}", which audio/voices.js has no recipe for.`, 'src/audio/voices.js')); }
   for (const k of Object.values(H.SHOT_SOUND)) if (!V.FX[k.k]) out.push(F('error', 'sound', `a shot sends "${k.k}", which has no recipe.`, 'src/audio/voices.js'));
+  out.push(...await music(keys, PK, SC, C, V));
   } finally { undo(); } return out; }
+
+/* the music after 407: the written tunes, the recorded kit and its licences, the fight's layers, the audio cache */
+async function music(keys, PK, SC, C, V){ const out = [], fs = await import('node:fs'), T = await imp('src/audio/tunes.js'), SM = await imp('src/audio/samples.js'), at = p => new URL('../../' + p, import.meta.url);
+  // every tune is whole bars: a place's four phrases each fill four bars exactly, the theme eight
+  for (const m of [3, 4, 6]) for (let s = 1; s <= 60; s++){ const t = T.makeTune(s*2654435761 >>> 0, 7, m); if (t.parts.length !== 4 || t.parts.some(p => Math.abs(T.beatsOf(p) - 4*m) > 1e-6)){ out.push(F('error', 'sound', `a tune (seed ${s}, metre ${m}) has a phrase that is not four whole bars.`, 'src/audio/tunes.js', 'Every phrase fills four bars, so the tune and the harmony stay in step.')); break; } }
+  for (const m of [3, 4, 6]) if (Math.abs(T.beatsOf(T.themeFor(m)) - 8*m) > 1e-6) out.push(F('error', 'sound', `the guild's theme in metre ${m} is not eight whole bars.`, 'src/audio/tunes.js'));
+  // the kit: its list read, every file there, within the size, every held note with a loop, every recording licensed
+  let kit = null; try { kit = JSON.parse(fs.readFileSync(at(SM.KIT_DIR + 'kit.json'), 'utf8')); } catch (e) { out.push(F('error', 'sound', `assets/audio/kit.json is missing or unreadable: ${e.message}`, 'assets/audio/kit.json')); return out; }
+  let bytes = 0, secs = 0; const credits = (() => { try { return fs.readFileSync(at('docs/audio-credits.md'), 'utf8'); } catch (e) { return ''; } })();
+  for (const [name, e] of Object.entries(kit.inst)) for (const n of e.notes){ let sz = 0; try { sz = fs.statSync(at(SM.KIT_DIR + n.f)).size; } catch (er) { out.push(F('error', 'sound', `the recording ${n.f} (${name}) is in the kit's list but not in assets/audio/.`, 'assets/audio/kit.json')); continue; }
+    bytes += sz; secs += n.n/kit.rate; if (e.kind !== 'hit' && typeof n.m !== 'number') out.push(F('error', 'sound', `the recording ${n.f} has no pitch.`, 'assets/audio/kit.json'));
+    if (e.kind === 'sus' && !(n.ls > 0 && n.le > n.ls + .3 && n.le*kit.rate <= n.n + 1)) out.push(F('error', 'sound', `the held recording ${n.f} has no sound loop.`, 'assets/audio/kit.json')); }
+  if (bytes > 9*1048576) out.push(F('error', 'sound', `the recordings come to ${(bytes/1048576).toFixed(1)} MB, over the 9 MB the user agreed to (14 Dec).`, 'assets/audio/kit.json'));
+  if (!/CC0/.test(credits) || !/VCSL/.test(credits) || !/VSCO/.test(credits)) out.push(F('error', 'sound', 'docs/audio-credits.md does not name the recordings\' sources and their CC0 licence.', 'docs/audio-credits.md', 'Every outside recording is free for a commercial game and its source and licence are recorded (the brief, 14 Dec).'));
+  for (const f of fs.readdirSync(at(SM.KIT_DIR))) if (f !== 'kit.json' && !Object.values(kit.inst).some(e => e.notes.some(n => n.f === f))) out.push(F('warn', 'sound', `assets/audio/${f} is not in the kit's list (shipped for nothing).`, 'assets/audio/kit.json'));
+  // a score's kit, decoded, fits in the memory kept for it; every instrument a score or a fight's layer names can sound (a synth stand-in)
+  let worst = 0, wk = ''; for (const k of keys){ const sp = SC.specFor(k, PK), ins = C.kitOf(sp, k); for (const i of ins) if (!V.INST[i]) out.push(F('error', 'sound', `the score "${k}" uses "${i}", which has no instrument.`, 'src/audio/voices.js'));
+    const mb = ins.map(SM.recName).filter((i, j, a) => kit.inst[i] && a.indexOf(i) === j).reduce((a, i) => a + kit.inst[i].notes.reduce((b, n) => b + n.n/kit.rate, 0), 0)*SM.AUDIO.decodeRate*4/1048576; if (mb > worst){ worst = mb; wk = k; } }
+  if (worst > SM.AUDIO.capMB) out.push(F('error', 'sound', `the score "${wk}" needs ${worst.toFixed(1)} MB of decoded recordings, over the ${SM.AUDIO.capMB} MB kept.`, 'src/audio/samples.js', 'Only one place\'s instruments are kept decoded, within the cap.'));
+  // the recordings outlive a build in the service worker, and the new files are in its shell
+  const sw = fs.readFileSync(at('sw.js'), 'utf8'); if (!/k !== AUDIO_CACHE/.test(sw) || !/assets\/audio\//.test(sw)) out.push(F('error', 'sound', 'sw.js does not keep the recordings\' cache across builds.', 'sw.js', 'The 2 MB of recordings are fetched once, then kept offline.'));
+  return out; }
 
 export async function statics(){ const out = [], fs = await import('node:fs'), undo = stubCanvas(); try {
   const hud = fs.readFileSync(new URL('../../src/view/hud.js', import.meta.url), 'utf8'), saver = fs.readFileSync(new URL('../../src/view/saver.js', import.meta.url), 'utf8');

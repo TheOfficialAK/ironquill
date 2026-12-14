@@ -1,0 +1,541 @@
+{
+ "recorder": {
+  "repo": "vcsl",
+  "notes": [
+   [
+    53,
+    "Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/Sustain/AltRecorder_Sus_F3_rr1_Main.wav"
+   ],
+   [
+    56,
+    "Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/Sustain/AltRecorder_Sus_G#3_rr1_Main.wav"
+   ],
+   [
+    60,
+    "Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/Sustain/AltRecorder_Sus_C4_rr1_Main.wav"
+   ],
+   [
+    64,
+    "Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/Sustain/AltRecorder_Sus_E4_rr1_Main.wav"
+   ],
+   [
+    68,
+    "Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/Sustain/AltRecorder_Sus_G#4_rr1_Main.wav"
+   ],
+   [
+    72,
+    "Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/Sustain/AltRecorder_Sus_C5_rr1_Main.wav"
+   ],
+   [
+    76,
+    "Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/Sustain/AltRecorder_Sus_E5_rr1_Main.wav"
+   ],
+   [
+    82,
+    "Aerophones/Edge-blown Aerophones/Baroque Soprano Recorder/Sustain/SopRecorder_Sus_A#5_rr1_Main.wav"
+   ],
+   [
+    84,
+    "Aerophones/Edge-blown Aerophones/Baroque Soprano Recorder/Sustain/SopRecorder_Sus_C6_rr1_Main.wav"
+   ]
+  ]
+ },
+ "flute": {
+  "repo": "vsco",
+  "notes": [
+   [
+    60,
+    "Woodwinds/Flute/susvib/LDFlute_susvib_C4_v1_1.wav"
+   ],
+   [
+    64,
+    "Woodwinds/Flute/susvib/LDFlute_susvib_E4_v1_1.wav"
+   ],
+   [
+    69,
+    "Woodwinds/Flute/susvib/LDFlute_susvib_A4_v1_1.wav"
+   ],
+   [
+    72,
+    "Woodwinds/Flute/susvib/LDFlute_susvib_C5_v1_1.wav"
+   ],
+   [
+    76,
+    "Woodwinds/Flute/susvib/LDFlute_susvib_E5_v1_1.wav"
+   ],
+   [
+    81,
+    "Woodwinds/Flute/susvib/LDFlute_susvib_A5_v1_1.wav"
+   ],
+   [
+    84,
+    "Woodwinds/Flute/susvib/LDFlute_susvib_C6_v1_1.wav"
+   ]
+  ]
+ },
+ "harp": {
+  "repo": "vcsl",
+  "notes": [
+   [
+    38,
+    "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_D2_v2_RR1.wav"
+   ],
+   [
+    42,
+    "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_F#2_v2_RR1.wav"
+   ],
+   [
+    46,
+    "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_A#2_v2_RR1.wav"
+   ],
+   [
+    50,
+    "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_D3_v2_RR1.wav"
+   ],
+   [
+    54,
+    "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_F#3_v2_RR1.wav"
+   ],
+   [
+    58,
+    "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_A#3_v2_RR1.wav"
+   ],
+   [
+    62,
+    "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_D4_v2_RR1.wav"
+   ],
+   [
+    66,
+    "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_F#4_v2_RR1.wav"
+   ],
+   [
+    70,
+    "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_A#4_v2_RR1.wav"
+   ],
+   [
+    74,
+    "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_D5_v2_RR1.wav"
+   ],
+   [
+    78,
+    "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_F#5_v2_RR1.wav"
+   ],
+   [
+    80,
+    "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_G#5_v2_RR1.wav"
+   ]
+  ]
+ },
+ "lute": {
+  "repo": "vcsl",
+  "notes": [
+   [
+    40,
+    "Chordophones/Composite Chordophones/Strumstick/Finger/Strumstick_Finger_Str1_Main_E2_vl2_rr1.wav"
+   ],
+   [
+    43,
+    "Chordophones/Composite Chordophones/Strumstick/Finger/Strumstick_Finger_Str1_Main_G2_vl2_rr1.wav"
+   ],
+   [
+    47,
+    "Chordophones/Composite Chordophones/Strumstick/Finger/Strumstick_Finger_Str2_Main_B2_vl2_rr1.wav"
+   ],
+   [
+    52,
+    "Chordophones/Composite Chordophones/Strumstick/Finger/Strumstick_Finger_Str3_Main_E3_vl2_rr1.wav"
+   ],
+   [
+    55,
+    "Chordophones/Composite Chordophones/Strumstick/Finger/Strumstick_Finger_Str3_Main_G3_vl2_rr1.wav"
+   ],
+   [
+    59,
+    "Chordophones/Composite Chordophones/Strumstick/Finger/Strumstick_Finger_Str3_Main_B3_vl2_rr1.wav"
+   ],
+   [
+    64,
+    "Chordophones/Composite Chordophones/Strumstick/Finger/Strumstick_Finger_Str3_Main_E4_vl2_rr1.wav"
+   ],
+   [
+    67,
+    "Chordophones/Composite Chordophones/Strumstick/Finger/Strumstick_Finger_Str3_Main_G4_vl2_rr2.wav"
+   ],
+   [
+    69,
+    "Chordophones/Composite Chordophones/Strumstick/Finger/Strumstick_Finger_Str3_Main_A4_vl2_rr1.wav"
+   ]
+  ]
+ },
+ "dulcimer": {
+  "repo": "vcsl",
+  "notes": [
+   [
+    58,
+    "Chordophones/Zithers/Psaltery, Bowed and Plucked/Pluck/BowedPsaltery_A#3_Main_Pluck_rr1.wav"
+   ],
+   [
+    62,
+    "Chordophones/Zithers/Psaltery, Bowed and Plucked/Pluck/BowedPsaltery_D4_Main_Pluck_rr1.wav"
+   ],
+   [
+    66,
+    "Chordophones/Zithers/Psaltery, Bowed and Plucked/Pluck/BowedPsaltery_F#4_Main_Pluck_rr1.wav"
+   ],
+   [
+    70,
+    "Chordophones/Zithers/Psaltery, Bowed and Plucked/Pluck/BowedPsaltery_A#4_Main_Pluck_rr1.wav"
+   ],
+   [
+    74,
+    "Chordophones/Zithers/Psaltery, Bowed and Plucked/Pluck/BowedPsaltery_D5_Main_Pluck_rr1.wav"
+   ],
+   [
+    78,
+    "Chordophones/Zithers/Psaltery, Bowed and Plucked/Pluck/BowedPsaltery_F#5_Main_Pluck_rr3.wav"
+   ]
+  ]
+ },
+ "fiddle": {
+  "repo": "vsco",
+  "notes": [
+   [
+    55,
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G3_p.wav"
+   ],
+   [
+    60,
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C4_p.wav"
+   ],
+   [
+    64,
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_E4_p.wav"
+   ],
+   [
+    67,
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G4_p.wav"
+   ],
+   [
+    72,
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C5_p.wav"
+   ],
+   [
+    76,
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_E5_p.wav"
+   ],
+   [
+    79,
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G5_p.wav"
+   ],
+   [
+    84,
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C6_p.wav"
+   ],
+   [
+    88,
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_E6_p.wav"
+   ],
+   [
+    91,
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G6_p.wav"
+   ]
+  ]
+ },
+ "viol": {
+  "repo": "vsco",
+  "notes": [
+   [
+    47,
+    "Strings/Viola Section/susvib/ViolaEns_susvib_B2_v1_1.wav"
+   ],
+   [
+    53,
+    "Strings/Viola Section/susvib/ViolaEns_susvib_F3_v1_1.wav"
+   ],
+   [
+    57,
+    "Strings/Viola Section/susvib/ViolaEns_susvib_A3_v1_1.wav"
+   ],
+   [
+    60,
+    "Strings/Viola Section/susvib/ViolaEns_susvib_C4_v1_1.wav"
+   ],
+   [
+    64,
+    "Strings/Viola Section/susvib/ViolaEns_susvib_E4_v1_1.wav"
+   ],
+   [
+    67,
+    "Strings/Viola Section/susvib/ViolaEns_susvib_G4_v1_1.wav"
+   ],
+   [
+    71,
+    "Strings/Viola Section/susvib/ViolaEns_susvib_B4_v1_1.wav"
+   ],
+   [
+    74,
+    "Strings/Viola Section/susvib/ViolaEns_susvib_D5_v1_1.wav"
+   ]
+  ]
+ },
+ "cello": {
+  "repo": "vsco",
+  "notes": [
+   [
+    31,
+    "Strings/Cello Section/susvib/susvib_G1_v1_1.wav"
+   ],
+   [
+    35,
+    "Strings/Cello Section/susvib/susvib_B1_v1_1.wav"
+   ],
+   [
+    38,
+    "Strings/Cello Section/susvib/susvib_D2_v1_1.wav"
+   ],
+   [
+    41,
+    "Strings/Cello Section/susvib/susvib_F2_v1_1.wav"
+   ],
+   [
+    48,
+    "Strings/Cello Section/susvib/susvib_C3_v1_1.wav"
+   ],
+   [
+    52,
+    "Strings/Cello Section/susvib/susvib_E3_v1_1.wav"
+   ],
+   [
+    55,
+    "Strings/Cello Section/susvib/susvib_G3_v1_1.wav"
+   ],
+   [
+    59,
+    "Strings/Cello Section/susvib/susvib_B3_v1_1.wav"
+   ],
+   [
+    62,
+    "Strings/Cello Section/susvib/susvib_D4_v1_1.wav"
+   ]
+  ]
+ },
+ "shawm": {
+  "repo": "vsco",
+  "notes": [
+   [
+    58,
+    "Woodwinds/Oboe/Sus/Oboe_Sus_A#3_v3_Main.wav"
+   ],
+   [
+    62,
+    "Woodwinds/Oboe/Sus/Oboe_Sus_D4_v3_Main.wav"
+   ],
+   [
+    65,
+    "Woodwinds/Oboe/Sus/Oboe_Sus_F4_v3_Main.wav"
+   ],
+   [
+    70,
+    "Woodwinds/Oboe/Sus/Oboe_Sus_A#4_v3_Main.wav"
+   ],
+   [
+    74,
+    "Woodwinds/Oboe/Sus/Oboe_Sus_D5_v3_Main.wav"
+   ],
+   [
+    77,
+    "Woodwinds/Oboe/Sus/Oboe_Sus_F5_v3_Main.wav"
+   ]
+  ]
+ },
+ "horn": {
+  "repo": "vsco",
+  "notes": [
+   [
+    38,
+    "Brass/F Horn/sus/MOHorn_sus_D2_v2_1.wav"
+   ],
+   [
+    41,
+    "Brass/F Horn/sus/MOHorn_sus_F2_v2_1.wav"
+   ],
+   [
+    45,
+    "Brass/F Horn/sus/MOHorn_sus_A2_v2_1.wav"
+   ],
+   [
+    48,
+    "Brass/F Horn/sus/MOHorn_sus_C3_v2_1.wav"
+   ]
+  ]
+ },
+ "organ": {
+  "repo": "vcsl",
+  "notes": [
+   [
+    36,
+    "Aerophones/Edge-blown Aerophones/Renaissance Organ/8'/RenOrgan_8foot_Room_C2_rr1.wav"
+   ],
+   [
+    40,
+    "Aerophones/Edge-blown Aerophones/Renaissance Organ/8'/RenOrgan_8foot_Room_E2_rr1.wav"
+   ],
+   [
+    44,
+    "Aerophones/Edge-blown Aerophones/Renaissance Organ/8'/RenOrgan_8foot_Room_G#2_rr1.wav"
+   ],
+   [
+    48,
+    "Aerophones/Edge-blown Aerophones/Renaissance Organ/8'/RenOrgan_8foot_Room_C3_rr1.wav"
+   ],
+   [
+    52,
+    "Aerophones/Edge-blown Aerophones/Renaissance Organ/8'/RenOrgan_8foot_Room_E3_rr1.wav"
+   ],
+   [
+    56,
+    "Aerophones/Edge-blown Aerophones/Renaissance Organ/8'/RenOrgan_8foot_Room_G#3_rr1.wav"
+   ],
+   [
+    60,
+    "Aerophones/Edge-blown Aerophones/Renaissance Organ/8'/RenOrgan_8foot_Room_C4_rr1.wav"
+   ],
+   [
+    64,
+    "Aerophones/Edge-blown Aerophones/Renaissance Organ/8'/RenOrgan_8foot_Room_E4_rr1.wav"
+   ],
+   [
+    68,
+    "Aerophones/Edge-blown Aerophones/Renaissance Organ/8'/RenOrgan_8foot_Room_G#4_rr1.wav"
+   ],
+   [
+    72,
+    "Aerophones/Edge-blown Aerophones/Renaissance Organ/8'/RenOrgan_8foot_Room_C5_rr1.wav"
+   ],
+   [
+    76,
+    "Aerophones/Edge-blown Aerophones/Renaissance Organ/8'/RenOrgan_8foot_Room_E5_rr1.wav"
+   ]
+  ]
+ },
+ "bell": {
+  "repo": "vcsl",
+  "notes": [
+   [
+    60,
+    "Idiophones/Struck Idiophones/Tubular Bells 1/chimes_C4_p_rr1.wav"
+   ],
+   [
+    64,
+    "Idiophones/Struck Idiophones/Tubular Bells 1/chimes_E4_pp_rr3.wav"
+   ]
+  ]
+ },
+ "chime": {
+  "repo": "vcsl",
+  "notes": [
+   [
+    60,
+    "Idiophones/Struck Idiophones/Hand Chimes/sus_C4_r01_main.wav"
+   ],
+   [
+    64,
+    "Idiophones/Struck Idiophones/Hand Chimes/sus_E4_r01_main.wav"
+   ],
+   [
+    69,
+    "Idiophones/Struck Idiophones/Hand Chimes/sus_A4_r01_main.wav"
+   ],
+   [
+    74,
+    "Idiophones/Struck Idiophones/Hand Chimes/sus_D5_r01_main.wav"
+   ],
+   [
+    80,
+    "Idiophones/Struck Idiophones/Hand Chimes/sus_G#5_r01_main.wav"
+   ],
+   [
+    84,
+    "Idiophones/Struck Idiophones/Hand Chimes/sus_C6_r01_main.wav"
+   ]
+  ]
+ },
+ "spic": {
+  "repo": "vsco",
+  "notes": [
+   [
+    36,
+    "Strings/Viola Section/spic/Violas_spic_C2_v2_rr1.wav"
+   ],
+   [
+    40,
+    "Strings/Viola Section/spic/Violas_spic_E2_v2_rr1.wav"
+   ],
+   [
+    43,
+    "Strings/Viola Section/spic/Violas_spic_G2_v2_rr1.wav"
+   ],
+   [
+    48,
+    "Strings/Cello Section/spic/spic_C3_v2_RR1.wav"
+   ],
+   [
+    52,
+    "Strings/Cello Section/spic/spic_E3_v2_RR1.wav"
+   ],
+   [
+    55,
+    "Strings/Cello Section/spic/spic_G3_v2_RR1.wav"
+   ],
+   [
+    60,
+    "Strings/Viola Section/spic/Violas_spic_C4_v2_rr1.wav"
+   ],
+   [
+    64,
+    "Strings/Viola Section/spic/Violas_spic_E4_v2_rr1.wav"
+   ],
+   [
+    67,
+    "Strings/Viola Section/spic/Violas_spic_G4_v2_rr1.wav"
+   ],
+   [
+    71,
+    "Strings/Viola Section/spic/Violas_spic_B4_v2_rr1.wav"
+   ]
+  ]
+ },
+ "gong": {
+  "repo": "vcsl",
+  "hits": [
+   "Idiophones/Struck Idiophones/Gong 1/gong_mf.wav"
+  ]
+ },
+ "anvil": {
+  "repo": "vcsl",
+  "hits": [
+   "Idiophones/Struck Idiophones/Anvil/Anvil_Hit1_v2_rr1_Mid.wav",
+   "Idiophones/Struck Idiophones/Anvil/Anvil_Hit2_v2_rr1_Mid.wav"
+  ]
+ },
+ "bodhran": {
+  "repo": "vcsl",
+  "hits": [
+   "Membranophones/Struck Membranophones/Frame Drum/HDrumL_Hit_v2_rr1_Sum.wav",
+   "Membranophones/Struck Membranophones/Frame Drum/HDrumL_Hit_v3_rr1_Sum.wav"
+  ]
+ },
+ "tabor": {
+  "repo": "vcsl",
+  "hits": [
+   "Membranophones/Struck Membranophones/Snare Drum, Rope Tension/Hi/RopeSnare_hi_sn_Main_vl2_rr1.wav",
+   "Membranophones/Struck Membranophones/Snare Drum, Rope Tension/Low/RopeSnare_low_ns_Main_vl2_rr1.wav"
+  ]
+ },
+ "timpani": {
+  "repo": "vcsl",
+  "hits": [
+   "Membranophones/Struck Membranophones/Timpani 1/Hit/Timpani1_Hit_v4_rr1_Sum.wav"
+  ]
+ }
+}

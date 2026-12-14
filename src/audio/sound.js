@@ -9,6 +9,7 @@
 import { A, SOUND, volOf, unlock, applyLevels, setHidden, live, guard, noise, hz, seeded, buildGraph } from './engine.js';
 import { sound } from './voices.js';
 import { Player } from './composer.js';
+import { loadKit, warmAll } from './samples.js';
 import { scoreKey, specFor } from './scores.js';
 import { cuesOf, dangerOf, lairOf } from './hear.js';
 import { settingsOf } from '../view/saver.js';
@@ -127,8 +128,17 @@ function frameIn(o){ {
   steps(o, st);
   if (t < S.next) return; S.next = t + SOUND.every;
   // the score: cross-faded when the place or moment changes; the fight's danger played on the same score
+  // (music after 407: the recorded instruments' list asked for at once, and after a few minutes of play every file
+  // fetched once in the background so the service worker keeps them all for offline)
+  if (A.want.music){ loadKit(); if (!S.playedFrom) S.playedFrom = t; else if (t - S.playedFrom > 150) warmAll(); }
+  // a fight's end: whether the Company still stands (a fanfare when the danger passes where it was fought, a lament
+  // when no one is left); not for a skirmish of a few seconds, and never two close together
+  if (st.fight){ if (!S.fightFrom) S.fightFrom = t; S.alive = !(seen && seen.heroes && seen.heroes.length && !seen.heroes.some(h => h.alive !== false)); }
   const key = scoreKey(st); if (key !== S.key && A.want.music){ const sp = specFor(key, PK); for (const p of S.old) if (p.done && t > p.done) S.old.splice(S.old.indexOf(p), 1);
-    if (S.cur){ S.cur.stop(t + .05); S.old.push(S.cur); } S.cur = new Player(A.g, key, sp); S.cur.start(t + .1, S.key ? SOUND.fade : 2); S.key = key; A.key = key; }
+    const was = S.key || '', fought = S.fightFrom && t - S.fightFrom > 8 && t - (S.stingAt || -99) > 25 && (/:fight$/.test(was) || /^lair:/.test(was)) && !st.fight, outcome = !fought ? null : S.alive === false ? 'loss' : key === was.replace(/:fight$/, '') ? 'win' : null;
+    if (!st.fight) S.fightFrom = 0;
+    if (S.cur){ S.cur.stop(t + .05); S.old.push(S.cur); } S.cur = new Player(A.g, key, sp); S.cur.start(t + .1, S.key ? SOUND.fade : 2); S.key = key; A.key = key;
+    if (outcome){ S.stingAt = t; guard(() => S.cur.sting(outcome, t + .4)); } }
   if (!A.want.music && S.cur){ S.cur.stop(t); S.old.push(S.cur); S.cur = null; S.key = null; }
   if (S.cur){ S.cur.setDanger(st.danger || 0); if (A.duck > 0) S.cur.schedule(t + SOUND.ahead); else S.cur.skip(t + SOUND.ahead); }      /* (silent under the screensaver: nothing scheduled) */
   // the ambience and the place's small sounds
