@@ -103,7 +103,7 @@ export function raidCall(g, P, recall){
     guard.add(q.id); for (const n of q.members) home.add(n); cur = next;
     out.called.push({id: q.id, name: q.name, turn: hb.turn, by: hb.at, own: q.id !== 'co' && orderByYou(q) ? q.order : null, n: q.members.length}); }
   out.held = cur.held;
-  for (const c of out.called){ if (c.id === 'co'){ P.callCo = true; continue; } const q = L.find(z => z.id === c.id); q.raidCall = {by: P.name, at: P.at, was: orderOf(q)};
+  for (const c of out.called){ if (c.id === 'co'){ P.callCo = true; continue; } const q = L.find(z => z.id === c.id); q.raidCall = {by: P.name, at: P.at, seen: P.seen, was: orderOf(q)};
     if (c.turn) recall(g, q, 'the Steward calls it home to guard the hall'); }
   const who = P.cult ? 'the Ashen Cult\'s assault' : `${P.name}'s raid`, col = (P.cols || [])[0];
   if (out.called.length) feed(g, `The Steward calls ${and(out.called.map(c => c.name))} home to guard the hall against ${who}: without ${out.called.length === 1 ? 'it' : 'them'} the hall would very likely fall.${out.held >= READ.fair ? ' Now it should be a fair fight.' : ' Even so it will be hard.'}${out.late.length ? ` ${and(out.late)} cannot be home before the raiders arrive and ${out.late.length === 1 ? 'carries' : 'carry'} on with ${out.late.length === 1 ? 'its' : 'their'} orders.` : ''}`, {bad: out.held < READ.fair, col});
@@ -114,9 +114,11 @@ export function raidCall(g, P, recall){
 /* the call ends after the raid and the two days of protection (or when the scouts go with no raid): each squad back to
    its own order; hourly from sim/squads.js */
 export function raidCallHour(g){
-  const R = g.realm.raids || {}, on = !!(R.plan || R.live) || (g.clock || 0) < (R.protectUntil || 0);
-  if (on) return;
-  for (const q of (g.squads && g.squads.list) || []) if (q.raidCall){ delete q.raidCall;
+  const R = g.realm.raids || {}, t = g.clock || 0;
+  /* (a squad is held only for the raid it was called for: under way, its plan still coming, or its two days of protection;
+     a later raid scouted is the Steward's to call afresh, never a reason to keep the old call, iq-m5-407) */
+  const holds = c => !!R.live || (R.plan && (c.seen != null ? c.seen === R.plan.seen : Math.abs((R.plan.at || 0) - (c.at || 0)) < 1e-6)) || (c.at <= t && t < (R.protectUntil || 0));
+  for (const q of (g.squads && g.squads.list) || []) if (q.raidCall && !holds(q.raidCall)){ delete q.raidCall;
     { const o = ORDERS[orderOf(q)].say, L = [`${q.name} goes back to its own orders: ${o}.`, `${q.name} stands down from guarding the hall and goes back to its orders: ${o}.`, `The raid behind it, ${q.name} returns to its own orders: ${o}.`];      // (a few ways of saying it, iq-m5-202)
       feed(g, L[(String(q.id).length + dayNo(g)) % L.length]); } }
 }
