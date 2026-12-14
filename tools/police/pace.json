@@ -1,18 +1,17 @@
 {
- "from": "155778d30; seed 4100 from 263fed0 (rival trips by gear, accepted by the user 14 Dec)",
+ "from": "work-407 8e0cab6 (rival trips by gear, the party waits for everyone and takes a healer at five, the Steward's own call-backs; accepted by the user 14 Dec: \"slower new pace if legit is fine\"); seed 4100 reaches rank C just after day 500",
  "days": 500,
  "values": {
   "4100": {
-   "rankD": 144,
-   "lv20": 149,
-   "renown300": 9895,
-   "rankC": 425
+   "rankD": 115,
+   "lv20": 124,
+   "renown300": 9268
   },
   "6100": {
-   "rankD": 135,
-   "lv20": 143,
-   "renown300": 9900,
-   "rankC": 437
+   "rankD": 129,
+   "lv20": 134,
+   "renown300": 11071,
+   "rankC": 401
   }
  }
 }
