@@ -31,7 +31,8 @@ export const ASK_FIRST = {
   sellswords: 'RAIDS › HIRE A BAND',
   leave: 'THE WAITING ROOM › LEAVE or CALL IT OFF on an event or a joint run',
   graid: 'A guild raid › CALL IT OFF',
-  captain: 'THE MUSTER BOARD › CAPTAIN, then the new captain chosen'
+  captain: 'THE MUSTER BOARD › CAPTAIN, then the new captain chosen',
+  hireUnneeded: 'THE TAVERN › HIRE, for a calling no squad asked for (the Steward\'s wanted list, sim/wanted.js)'
 };
 /* the changes that already had their own confirm, left as they are */
 export const ASKED_ALREADY = ['DISMISS (hold two seconds)', 'the household\'s LET GO', 'a master\'s LET GO', 'a quest\'s GIVE IT UP', 'NEW GAME (hold)', 'the second save (hold)', 'the lair\'s door (CONFIRM)'];
