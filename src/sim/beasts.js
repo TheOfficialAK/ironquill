@@ -64,7 +64,7 @@ import { relicFound } from './pack.js';
 import { fixEnd } from './endgame.js';
 import { postHunt } from './waitroom.js';      // a rival's hunt waits in the Party Finder's waiting room before it sets out (iq-m5-291, 8c)
 import { huntAllies, shareWith } from './together.js';      // allies at the guild's hunts (iq-m5-291, 13A)
-import { noteBoss, partiesOf, huntsHour } from './hunts.js';      // the boss fights kept to watch again; the parties a hunt has (iq-m5-330)
+import { noteBoss, partiesOf, huntsHour, huntWith } from './hunts.js';      // the boss fights kept to watch again; the parties a hunt has (iq-m5-330)
 
 /* the knobs (rough on purpose: the band, never a number) */
 export const BEAST = {
@@ -364,12 +364,17 @@ export function rankPrize(g, H, won){
   if (mine.length || (heal && heal.ours)){ (F.ranks || (F.ranks = [])).push({day, what, places: mine, heal: heal && heal.ours ? heal.name : null, won, prize: out.prize && out.prize.ours ? out.prize.to : null});
     if (F.ranks.length > RANK_PRIZE.keep) F.ranks.splice(0, F.ranks.length - RANK_PRIZE.keep); }
   return out; }
+/* the guild's share of a hunt of several guilds: the harm and healing its heroes did, of all the work done (the owner, 14 Dec:
+   loot split by who did the work, the same rule for every guild); the fallback (its share by heads) when the fight kept none */
+export function workShare(g, res, fallback){ const W = (res && res.bt && res.bt.rank && res.bt.rank.work) || [], all = W.reduce((a, x) => a + x[1], 0);
+  if (!(all > 0)) return fallback; return W.filter(([n]) => g.heroes[n]).reduce((a, x) => a + x[1], 0)/all; }
 function beastEnd(g, H, won, res){
   const B = fixBeasts(g), b = beastById(g, H.id); B.hunt = null; if (!b) return null; const K = KINDS[b.kind], day = dayNo(g), P = placeById(b.near), nm = beastName(b);
   b.hunted = false;
   // allies beside the Company (iq-m5-291): each thanked, the pact warmed; the head to the guild whose heroes did the most
-  // harm, the gold shared by heads (8c, the user's answer 4 of 14 Nov, A)
-  const A = H.allies, aN = A ? (A.heroes || []).length : 0, heads = (H.names || []).length/Math.max(1, (H.names || []).length + aN);
+  // harm, the gold shared by the work done (harm and healing; heads before, 8c of 14 Nov; the owner, 14 Dec)
+  const A = H.allies, aN = A ? (A.heroes || []).length : 0, heads = workShare(g, res, (H.names || []).length/Math.max(1, (H.names || []).length + aN));      /* (by the work done now, not heads: the owner, 14 Dec) */
+  if (A) for (const x of A.list || []) huntWith(((g.realm.rivals || {}).list || []).find(z => z.id === x.id));      /* (standing allies: hunts shared are remembered) */
   if (A) for (const x of A.list || []) shareWith(g, x.id, won ? `Hunted ${K.name} beside the «G» and saw it fall.` : `Hunted ${K.name} beside the «G»; it drove them off.`, {record: {kind: 'hunt', beast: K.name, won}});
   if (!won){ b.remember++; b.offered = day; const t = res.fellBack || res.lost ? `The hunt for ${nm} is lost: the Company fell back near ${P ? P.name : 'its haunt'}, carrying its fallen. It heals, and it will remember them.` : `${cap(nm)} broke away, bleeding, before the Company could finish it. It will heal, and remember.`;
     feed(g, t, {beast: b.id, bad: true}); logB(g, t); return {won: false, text: t}; }
@@ -516,7 +521,7 @@ export function huntListing(g){ const B = g.realm && g.realm.beasts; if (!B) ret
   const out = [], T = g.realm.trip, co = (T && T.party ? T.party : (g.company || {}).members || []).length;
   if (B.hunt){ const b = beastById(g, B.hunt.id); if (b && !b.gone){ const called = (B.hunt.called || []).reduce((a, s) => a + s.names.length, 0);
     const Hh = B.hunt, al = (Hh.allies || []).reduce((a, x) => a + x.heroes.length, 0), c0 = Hh.noCo ? 0 : co;      /* (a hunt sent from the card: squads alone, a waiting room's guests, iq-m5-330) */
-    out.push({k: 'beast', id: b.id, kind: b.kind, name: beastName(b), tier: b.tier, grade: TIERS[b.tier].grade, at: b.near, sets: (Hh.room && Hh.room.sets) || Hh.start || null, host: 'us', mode: Hh.room ? Hh.room.mode : null, parties: [...(Hh.noCo ? [] : [{who: 'the Company', n: co, lv: Math.round(avgLv(g, (T && T.party ? T.party : (g.company || {}).members || []).filter(n => g.heroes[n])))}]), ...(Hh.called || []).map(s => { const Q = huntTripOf(fixSquads(g).list.find(z => z.id === s.id)); return {who: s.name, n: s.names.length, lv: Math.round(avgLv(g, s.names.filter(n => g.heroes[n]))), way: s.way || (Q && Q.way) || null, arrive: Q ? Q.arrive : null, squad: s.id}; }), ...(Hh.allies || []).map(x => ({who: x.name, n: x.heroes.length, lv: Math.round(x.heroes.reduce((q, h) => q + (h.lv || 1), 0)/Math.max(1, x.heroes.length))}))], room: Math.max(0, (Hh.pick ? BEAST.field : BEAST.most) - c0 - called - al)}); } }
+    out.push({k: 'beast', id: b.id, kind: b.kind, name: beastName(b), tier: b.tier, grade: TIERS[b.tier].grade, at: b.near, sets: (Hh.room && Hh.room.sets) || Hh.start || null, host: 'us', mode: Hh.room ? Hh.room.mode : null, parties: [...(Hh.noCo ? [] : [{who: 'the Company', n: co, lv: Math.round(avgLv(g, (T && T.party ? T.party : (g.company || {}).members || []).filter(n => g.heroes[n])))}]), ...(Hh.called || []).map(s => { const Q = huntTripOf(fixSquads(g).list.find(z => z.id === s.id)); return {who: s.name, n: s.names.length, lv: Math.round(avgLv(g, s.names.filter(n => g.heroes[n]))), way: s.late ? `${s.way || (Q && Q.way) || 'by the roads'}, late: the others wait for them there` : s.way || (Q && Q.way) || null, arrive: Q ? Q.arrive : null, squad: s.id}; }), ...(Hh.allies || []).map(x => ({who: x.name, n: x.heroes.length, lv: Math.round(x.heroes.reduce((q, h) => q + (h.lv || 1), 0)/Math.max(1, x.heroes.length)), arrive: (Hh.room && Hh.room.sets) || Hh.start || null, guest: x.id}))], room: Math.max(0, (Hh.pick ? BEAST.field : BEAST.most) - c0 - called - al)}); } }
   if (B.giant && B.giant.answer && B.giant.answer !== 'pass'){ const G = B.giant, called = (G.called || []).reduce((a, s) => a + s.names.length, 0);
     out.push({k: 'giant', id: G.site, name: G.name, grade: Math.min(8, ((siteById(G.site) || {}).grade || 5) + 1), at: G.site, sets: G.start || null, host: 'us', parties: [{who: 'the Company', n: co}, ...(G.called || []).map(s => ({who: s.name, n: s.names.length})), ...(G.allies ? [{who: G.allies.name, n: G.allies.heroes.length}] : [])], room: Math.max(0, BEAST.most - co - called - (G.allies ? G.allies.heroes.length : 0))}); }
   return out; }

@@ -105,3 +105,21 @@ export function homeFrom(g, q, until){ const T = huntTripOf(q); if (!T) return; 
 /* the way in words, with when it arrives (the hunt's card, the waiting room) */
 export function wayWords(T){ return T ? `${T.way ? T.way.charAt(0).toUpperCase() + T.way.slice(1) : 'From the hall'}` : ''; }
 
+
+/* why a squad cannot reach a place in time, in plain words (no dead ends, the owner, 14 Dec): its rest, its other work,
+   or the road; when, the words for the deadline ("before it sets out") */
+export function notFreeWhy(g, q, at, when){ const t = g.clock || 0, T = q.trip, hrs = x => Math.max(1, Math.round((x - t)/HOUR));
+  const fit = q.members.map(m => g.heroes[m]).filter(h => h && !injured(g, h)).length;
+  if (fit < 3) return `Only ${fit} fit to go; a squad needs three. The rest are mending.`;
+  if (!T && (q.resting || t < (q.readyAt || 0))) return `Resting at the hall, ready in about ${hrs(q.readyAt || t)} h; ADD it then if there is still time.`;
+  if (T && T.hunt) return 'Already riding to another hunt.';
+  if (T && (T.raid != null || T.warband)) return 'Out with the warband.';
+  if (T && (T.recalled || T.callHome)) return 'Called home to the hall.';
+  if (T && T.hold) return 'Held to guard the hall.';
+  if (T && (T.urgent || T.sq)) return 'On work from a notice board; it can join once that is done.';
+  return `${T ? 'Out on a contract; it' : 'It'} can't reach ${at} ${when}.`; }
+/* the suggested lineup (the owner, 14 Dec: suggested, but he always chooses): of the squads that can go, a healer first,
+   then the strongest, then the soonest there, as many as the room holds; their ids */
+export function suggestSquads(opts, room){ const out = []; let left = room;
+  for (const o of opts.filter(z => z.ok).sort((a, b) => (b.heal - a.heal) || (b.lv*b.n - a.lv*a.n) || (a.hours - b.hours) || a.id - b.id)){ if (left < 3) break; out.push(o.id); left -= Math.min(o.n, left); }
+  return out; }

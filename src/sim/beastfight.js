@@ -179,8 +179,9 @@ export const RANK = {top: 5};
 export function rankOf(run){ const B = run.bt, D = B.dealt || {}, Hl = B.healed || {}, name = id => { const h = run.heroes.find(q => q.id === +id); return h && !h.emeritus ? h.name : undefined; };      /* (the Master Emeritus is never ranked for a prize) */
   const dealt = Object.entries(D).map(([id, n]) => [name(id), Math.round(n)]).filter(([n, v]) => n && v > 0).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
   const healed = Object.entries(Hl).map(([id, n]) => [name(id), Math.round(n)]).filter(([n, v]) => n && v > 0).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
-  const all = dealt.reduce((s, x) => s + x[1], 0);
-  return {dealt: dealt.slice(0, RANK.top), healed: healed.slice(0, 1), all}; }
+  const all = dealt.reduce((s, x) => s + x[1], 0), w = new Map();
+  for (const [n, v] of dealt.concat(healed)) w.set(n, (w.get(n) || 0) + v);      /* (each hero's work, harm and healing: the haul is shared by it, the owner, 14 Dec) */
+  return {dealt: dealt.slice(0, RANK.top), healed: healed.slice(0, 1), all, work: [...w].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))}; }
 /* how much of a blow a beast that learned takes (choice 8b): less of the kind that felled the last of it */
 export function answerK(tgt, src, kind){ const a = tgt.answer; if (!a || !src || src.team !== 0) return 1;
   const ranged = kind === 'shot', spell = kind === 'fire' || kind === 'frost' || kind === 'shadow' || kind === 'holy' || kind === 'poison' || kind === 'spell';
