@@ -1,12 +1,12 @@
 {
- "from": "155778d30",
+ "from": "155778d30; seed 4100 from 263fed0 (rival trips by gear, accepted by the user 14 Dec)",
  "days": 500,
  "values": {
   "4100": {
-   "rankD": 126,
-   "lv20": 129,
-   "renown300": 10643,
-   "rankC": 432
+   "rankD": 144,
+   "lv20": 149,
+   "renown300": 9895,
+   "rankC": 425
   },
   "6100": {
    "rankD": 135,
