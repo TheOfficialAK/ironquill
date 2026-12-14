@@ -11,6 +11,7 @@
    (sim/town.js priceScale), by the kind of place, and by the place's own prices this week (the life engine's
    placeRec price). Greywater keeps its own merchant, temple and stables (sim/town.js); the rest of Greywater works as
    everywhere else. Reading the offers changes nothing (no state is written), so looking never changes what happens. */
+import { gearVerdict } from './verdict.js';      // one verdict for a piece (the owner, 14 Dec)
 import { standPieces } from './renownplay.js';      /* masterworks on the great towns' stands (iq-m5-353) */
 import { yearPriceK } from './year.js';      // the turning year (M6.4)
 import { anyCls } from './classes.js';
@@ -140,12 +141,9 @@ export function shelf(g, placeId, svc){
 function restockQuiet(g){ const T = fixTown(g); if (!T.stock || !T.stock.length) restock(g); }
 /* what each calling wears (sim/items.js KIT), read when used: the import is a cycle, so never copied at load (iq-m5-313) */
 function want(cls, slot, r){ const k = KIT[cls]; return {slot, kind: slot === 'weapon' ? r.pick(k.weapon) : slot === 'offhand' ? r.pick(k.offhand) : ['helm', 'chest', 'gloves', 'boots'].includes(slot) ? k.armour : slot}; }
-/* who in the guild a piece would be an upgrade for (the best), or null */
-export function upgradeFor(g, it){
-  let best = null; for (const [n, h] of Object.entries(g.heroes || {})){ if (!canUse(h.cls, it, h.lv || 1)) continue; const cur = (h.gear || {})[slotFor({cls: h.cls, gear: h.gear || {}}, it)], d = score(it, h.cls) - score(cur, h.cls);
-    if (d > 0 && (!best || d > best.up)) best = {name: n, up: d}; }
-  return best;
-}
+/* who in the guild a piece on a shelf is better for, or null: the one verdict (sim/verdict.js, the owner, 14 Dec), the
+   first it betters in the order gear goes by the Steward's own measure; up: how much stronger overall */
+export function upgradeFor(g, it){ const V = gearVerdict(g, it, 'shop'); return V && V.k === 'give' ? {name: V.who, up: V.gain} : null; }
 
 /* ---------------------------------------------------------------- recruits */
 const GOODT = Object.keys(TRAITS);

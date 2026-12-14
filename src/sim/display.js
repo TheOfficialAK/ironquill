@@ -12,7 +12,8 @@
    the shop, pays, and puts it on at once (CHOSEN BY YOU: the Steward never swaps it), or, when the pack's hands are
    full, it is kept for them in the pack. Read-only to look at: nothing here changes the guild except askBuy. */
 import { shelf, inPerson, companyIn, SERVICE_USE } from './services.js';
-import { canUse, score, slotFor } from './items.js';
+import { canUse, slotFor } from './items.js';
+import { fitGain } from './run.js';      // how much better, the one measure the Steward gives by (sim/verdict.js, 14 Dec)
 import { reserve } from './steward.js';
 import { packKeptFor } from './pack.js';
 import { wearPiece, gearSpot } from './gear.js';
@@ -27,12 +28,13 @@ export function notable(g, placeId, svc){
   const R = DISPLAY.rank, pw = it => +(String(it.power || '').replace(/[^0-9.]/g, '')) || 0;
   return items.slice().sort((a, b) => (R[b.rar] || 0) - (R[a.rar] || 0) || pw(b) - pw(a)).slice(0, DISPLAY.max).map(it => Object.assign({show: (R[it.rar] || 0) >= DISPLAY.notable ? 'rare' : 'best'}, it));
 }
-/* who of the Company here could buy a piece for themselves: [{name, slot, up (how much better than what they wear), fits}] */
+/* who of the Company here could buy a piece for themselves: [{name, slot, up (how much better than what they wear, overall:
+   the Steward's fitGain, the same measure the item card's verdict reads), fits}] */
 export function askers(g, placeId, it){
   if (!inPerson(g, placeId)) return []; const T = g.realm.trip, out = [];
   for (const n of T.party || []){ const h = g.heroes[n]; if (!h || gearSpot(g, n) !== 'company') continue;
-    const fits = canUse(h.cls, it, h.lv || 1), sl = slotFor({cls: h.cls, gear: h.gear || {}}, it), cur = (h.gear || {})[sl];
-    out.push({name: n, slot: sl, fits, up: fits ? score(it, h.cls) - score(cur, h.cls) : 0}); }
+    const fits = canUse(h.cls, it, h.lv || 1), sl = slotFor({cls: h.cls, gear: h.gear || {}}, it);
+    out.push({name: n, slot: sl, fits, up: fits ? (fitGain(h, it, sl) || {}).gain || 0 : 0}); }
   return out.sort((a, b) => b.fits - a.fits || b.up - a.up);
 }
 /* why a hero may not buy a piece, in plain words, or null when they may */
