@@ -70,7 +70,8 @@ export async function sim({quick} = {}){
       if (opt.yours && z.order && !z.raidCall.read) err(`${z.name}, on your own order, was called with the Charter saying only his own (${where}).`); }
     // on through the raid and its protection: everyone called back on their own orders, nobody anywhere without travelling
     let prev = Ct.snapshot(g); for (let h = 0; h < 24*4; h++){ advance(HOUR); for (const b of Ct.continuity(g, prev)) if (/squad/.test(b.text)) err(`Continuity: ${b.text} (${where}).`, 'src/sim/squads.js'); prev = Ct.snapshot(g); }
-    if (g.squads.list.some(z => z.raidCall)) err(`A squad is still called for a raid two days after its protection began (${where}).`);
+    /* (a call for a raid scouted since, a second raid on its way, is a fresh call and rightly stands, iq-m5-407: only a call for this raid must have ended) */
+    if (g.squads.list.some(z => z.raidCall && !(z.raidCall.seen > P.seen))) err(`A squad is still called for a raid two days after its protection began (${where}).`);
   }
   if (!calls) err('In no guild with its squads far afield did the Steward call a squad home for a raid that read as lost.');
   if (calls && !notAll) err('Every time the Steward called squads home he called every one he could: not "just enough".');
