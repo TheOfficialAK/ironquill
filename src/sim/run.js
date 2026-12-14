@@ -1415,15 +1415,30 @@ function pickGoal(run){
    floor as before. Never into the lair, nor the floor's end while it is still left till last (iq-m5-142); dropped after
    THROUGH.most seconds or once there is no way in. Deterministic: read from the floor and the run alone */
 export const THROUGH = {roles: ['way', 'shortcut', 'room'], most: 45, near: 1.2};
+/* what the party calls the barrier it opened, in its own words (the user, 14 Dec: "they turned the key then walked away!
+   if they had business they should say it so i know"): whenever they open a way and do not go through at once, the
+   leader says why and that they will be back, and when they come back for it, says so */
+const BARRIER = {grate: 'grate', trapdoor: 'trapdoor', ring: 'door', chapel: 'chapel gate'};
+const LOOK_NOUN = {runes: 'rune door', slab: 'slab', bars: 'bars', seal: 'sealed door', iron: 'iron door', water: 'flooded way', face: 'carved door', cairn: 'cairn', lampdoor: 'lamp door', lampscript: 'lamp door', shutter: 'door', cage: 'cage', stones: 'stone door', roots: 'roots', bellwheel: 'bell door'};
+const barrierOf = p => (p.kind === 'key' && BARRIER[p.variant]) || LOOK_NOUN[(PUZZLES[p.kind] && PUZZLES[p.kind].look) || ''] || 'way';
+function throughLine(run, kind, noun){ const L = leader(run); if (!L) return; logLine(run, kind === 'lair' ? `${L.name}: "The ${noun} leads to the lair. We'll be back through it once the rest of the floor is seen."` :
+  kind === 'end' ? `${L.name}: "That ${noun} is our way on. We'll come back to it once the floor is seen."` : kind === 'fight' ? `${L.name}: "The ${noun} can wait. These first, then we go through."` :
+  kind === 'back' ? `${L.name} leads them back to the ${noun}.` : `${L.name}: "We can't get past the ${noun} from here after all. On we go."`); }
+/* a fight before the way through: the leader says the way can wait, the clock stops while they fight, and the way
+   through is taken up again after it, never dropped */
+function throughTick(run){ const T = run.through; if (!(run.inFight || run.engaging || run.toDoor)) return; T.t0 += DT; if (!T.held){ T.held = true; T.n = (T.n || 0) + 1; if (T.n <= 2 && !run.inFight) throughLine(run, 'fight', T.noun || 'way'); } }      // (said when they go off after foes; a fight that comes to them at the door needs no word)      // (said at most twice for one way: a fight after a fight needs no third word)
 function throughSet(run, p){
   const d = run.d; if (!run.sprawl || !THROUGH.roles.includes(p.role) || !p.far) return;
   const rm = p.role === 'room' && p.room != null ? p.room : d.roomOf[Math.floor(p.far[1])*d.W + Math.floor(p.far[0])];
-  if (rm >= 0 && d.rooms[rm] && d.rooms[rm].type === 'boss') return;      // (the lair is the floor's last: never walked into early)
-  if (rm >= 0 && rm === d.exit){ const EZ = endZone(run); if (EZ && !run.descending) return; }      // (the end left till last)
-  run.through = {p: p.id, room: rm, far: p.far.slice(), away: (p.away || [0, 0]).slice(), t0: run.t, said: false}; }
+  if (rm >= 0 && d.rooms[rm] && d.rooms[rm].type === 'boss'){ throughLine(run, 'lair', barrierOf(p)); return; }      // (the lair is the floor's last: never walked into early; said so as it opens)
+  if (rm >= 0 && rm === d.exit){ const EZ = endZone(run); if (EZ && !run.descending){ throughLine(run, 'end', barrierOf(p)); return; } }      // (the end left till last; said so as it opens)
+  run.through = {p: p.id, room: rm, far: p.far.slice(), away: (p.away || [0, 0]).slice(), t0: run.t, said: false, noun: barrierOf(p)};
+  }
 function throughGoal(run, L){
   const T = run.through; if (!T) return null; const d = run.d;
-  if (run.engaging || run.toDoor || run.t - T.t0 > THROUGH.most){ run.through = null; return null; }
+  if (run.inFight || run.engaging || run.toDoor) return null;      // (a fight first: throughTick keeps the way through for after it)
+  if (T.held){ T.held = false; if (T.n <= 2 && Math.hypot(L.x - T.far[0], L.y - T.far[1]) > 6) throughLine(run, 'back', T.noun || 'way'); }      // (said when the fight took them away from it)
+  if (run.t - T.t0 > THROUGH.most){ run.through = null; throughLine(run, 'none', T.noun || 'way'); return null; }
   if (!T.said){ T.said = true; const t = puzzleLine(run, L, 'through'); if (t) bubble(run, L, t); }      // (the talk's own stream: cosmetic)
   const inRoom = T.room >= 0 ? cellRoom(run, L.x, L.y) === T.room : Math.hypot(L.x - T.far[0], L.y - T.far[1]) <= THROUGH.near;
   if (inRoom){
@@ -1434,7 +1449,7 @@ function throughGoal(run, L){
   if (T.room >= 0){ const R = d.rooms[T.room]; let best = null;      /* the room's open cell nearest its middle */
     for (let y = R.y; y < R.y + R.h; y++) for (let x = R.x; x < R.x + R.w; x++){ if (d.roomOf[y*d.W + x] !== T.room || !passable(d, x, y, run.gateOpen)) continue; const dd = Math.hypot(x + .5 - R.cx, y + .5 - R.cy); if (!best || dd < best.d) best = {x: x + .5, y: y + .5, d: dd}; }
     if (best){ tx = best.x; ty = best.y; } }
-  if (!gridPath(run, [L.x, L.y], [tx, ty])){ run.through = null; return null; }
+  if (!gridPath(run, [L.x, L.y], [tx, ty])){ run.through = null; throughLine(run, 'none', T.noun || 'way'); return null; }
   return {x: tx, y: ty, why: 'through', near: T.room >= 0 ? 1.5 : THROUGH.near};
 }
 /* a room at hand finished before moving on (iq-m5-336l; the user: "no need to go out of their way, but if they are
@@ -3567,7 +3582,7 @@ function speak(run){
 /* ------------------------------------------------------------------ the tick */
 export function step(run){ if (run.where && run.where.unique) uniqueTick(run, uqApi(run));      // the north's one-of-a-kind dungeons (sim/northunique.js, M6.11c)
   if (auroraDawn(run)){ run.state = 'lost'; run.endT = 3; logLine(run, 'Dawn reaches the vault: the light goes out of the walls, and the party is standing in the snow with what it carries.', 'warn'); }      // the Aurora Vault's dawn (sim/northspecial.js, M6.11b)
-  mendMark(run); stepCore(run); mendCut(run); rallyTick(run, DT); if (run.emOn) emTick(run); progressTick(run, gApi(run)); if (WD.on) watchTick(run); }
+  mendMark(run); stepCore(run); mendCut(run); if (run.through) throughTick(run); rallyTick(run, DT); if (run.emOn) emTick(run); progressTick(run, gApi(run)); if (WD.on) watchTick(run); }
 /* what the north's uniques may do (sim/northunique.js) */
 const UQA = new WeakMap();
 function uqApi(run){ let A = UQA.get(run); if (A) return A;
