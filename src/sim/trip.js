@@ -239,13 +239,24 @@ function questHold(g, T){ const A0 = (g.life && g.life.acts) || {}; let until = 
 function noteWait(g, why){ const N = nextStop(g); if (!N || !why || N.told === why) return; N.told = why; g.realm.feed.push({day: dayNo(g), text: `The Company will go to ${placeName(N.place)}, as you asked, but first it ${why}.`}); }
 /* ", then on to the pick", for a journey the Company must make first (to the healers) */
 const thenPick = g => { const N = nextStop(g); return N ? `; then on to ${placeName(N.place)}, as you asked` : ''; };
+/* on the road, why the turn for the player's pick waits, as a clause after "it", or null when it is heading there now
+   (iq-m5-407: it turns where it stands; only the Steward's own reasons or a coach's next stop hold it) */
+function roadWait(g, T, N){
+  const to = T.phase === 'back' ? 'hall' : T.dest || T.site; if ((T.site || T.dest) === N.place || to === N.place) return null;
+  if (T.change && T.change.place === N.place){ const L = legAt(T.legs || [], movedFrac(T, g.clock)); return `gets off the ${modeName(L.mode || 'coach')} at its next stop, then heads there`; }
+  if (T.raid != null) return 'rides with the warband to the rival\'s hall first';
+  if (T.mend) return 'takes the wounded to the healers first';
+  const why = changeWhy(g, N.place); if (!why) return null;
+  if (/defend/.test(why)) return 'comes home to defend the hall first';
+  if (/happening on the road/.test(why)) return 'turns for it once what is happening on the road is over';
+  return 'turns for it as soon as it can'; }
 /* why the Company has not yet set out for the player's pick, as a clause after "it" ("rests about 3 more hours first",
    "waits for Brann to mend"), or null when it is on its way there or sets out within the hour (the user's points 5 and 6,
    31 Oct: shown on GO HERE, the NEXT STOP tab and in the feed) */
 export function pickWait(g){
   const N = nextStop(g), T = g.realm && g.realm.trip; if (!N || !T) return null; const now = g.clock || 0;
   if (T.phase === 'delve') return 'goes once out of the dungeon';
-  if (T.phase === 'out' || T.phase === 'back') return (T.site || T.dest) === N.place ? null : `goes once it reaches ${placeName(T.phase === 'back' ? 'hall' : T.dest || T.site)} and has rested`;
+  if (T.phase === 'out' || T.phase === 'back') return roadWait(g, T, N);
   const S = g.life && g.life.scene, hold = sceneHold(g, T); if (hold && hold > now) return `waits for ${listNames(S.names)} to come back (the Company sets out together)`;
   const w = T.why || ''; if (/^(waits|has no|is short|stays to defend)/.test(w)) return w;
   const left = (readyFor(g, T) - now)/HOUR; if (questHold(g, T) > now && left > 0) return 'finishes the quest step it is on first';
@@ -259,9 +270,8 @@ export function pickWhen(g){
   const N = nextStop(g), T = g.realm && g.realm.trip; if (!N) return null; const now = g.clock || 0; if (!T) return 'as soon as it is ready';
   if (T.phase === 'delve') return T.quest || (T.mods && T.mods.quest) ? 'once this quest is done and it is out of the dungeon' : 'once out of the dungeon';
   if (T.phase === 'out' || T.phase === 'back'){ const to = T.phase === 'back' ? 'hall' : T.dest || T.site;
-    if (to === N.place) return 'on the way';
-    if (T.turned) return `on the way, turning back by ${placeName(to)}`;
-    return `after reaching ${placeName(to)}${T.kind === 'move' || T.phase === 'back' ? ' and resting' : ''}`; }
+    if (to === N.place) return 'on the way'; const w = roadWait(g, T, N);
+    return w ? `but first it ${w}` : 'turning for it now'; }
   const S = g.life && g.life.scene, hold = sceneHold(g, T); if (hold && hold > now) return `once ${listNames(S.names)} ${S.names.length > 1 ? 'are' : 'is'} back`;
   const w = T.why || ''; if (/^(waits|has no|is short|stays to defend)/.test(w)) return `but first it ${w}`;
   const ready = readyFor(g, T), left = (ready - now)/HOUR;
@@ -271,26 +281,24 @@ export function pickWhen(g){
   if (left > 0 && T.place && T.place !== 'hall' && placeById(T.place)) return `once this hour's business in ${placeName(T.place)} is done`;
   return 'setting out now';
 }
-/* the player picks somewhere else while the Company walks to a place (iq-m5-062, the user's point 2): when turning back
-   the way it came and going from there is quicker than walking on, resting and going from there, it turns round where it
-   stands (on foot only; a coach, boat or ship goes on to its stop, a journey to the healers too); decided once a pick */
+/* the player picks somewhere else while the Company is on the road (iq-m5-062; iq-m5-407, the user, 14 Dec: "change next
+   stop should IMMEDIATELY get the company to change their destination", never on to the old place and back): it turns
+   where it stands for the pick at once, as CHANGE DESTINATION does (changeDest: on foot from the road under its feet; on
+   a coach, boat or ship off at the vehicle's next stop). The Steward's own reasons still come first (changeWhy: the
+   wounded to the healers, home to defend the hall, the warband's ride, something happening on the road); it turns the
+   moment they are over. Inside a dungeon the pick waits for the run to end and then sets out from there. Returns the
+   turn's word ('ok' turned, 'later' off at the next stop) or false */
 function reroute(g, T){
-  const N = nextStop(g); if (!N || N.looked === T.start) return false; N.looked = T.start;
-  if (T.phase !== 'out' || T.kind !== 'move' || T.mend || T.turned || T.raid != null || !T.from || !T.path || !T.path.length || T.dest === N.place || sceneNow(g)) return false;
-  const legs = T.legs || []; if (legs.some(L => L.mode !== 'foot' && L.mode !== 'camp')) return false;
-  const f = movedFrac(T, g.clock), l = legAt(legs, f).l; if (l <= .02 || l >= .98) return false;
-  const walk = legs.length ? legs.filter(L => L.mode !== 'camp').reduce((a, L) => a + (L.h || 0), 0) : (T.end - T.start)/HOUR, backH = Math.max(.3, walk*l);
-  const via = h => N.place === h ? 0 : legHours(g, pathBetween(h, N.place, g)), on = (T.end - g.clock)/HOUR + REST[g.charter.care || 'Balanced'] + via(T.dest), back = backH + via(T.from);
-  if (!(back < on)) return false;
-  // the road walked so far, from where it stands back to where it set out
-  const P = T.path, seg = []; let tot = 0; for (let i = 1; i < P.length; i++){ const d = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); seg.push(d); tot += d; }
-  let acc = 0, here = P[0], i = 0; for (; i < seg.length; i++){ if (acc + seg[i] >= l*tot){ const k = seg[i] ? (l*tot - acc)/seg[i] : 0; here = [P[i][0] + (P[i + 1][0] - P[i][0])*k, P[i][1] + (P[i + 1][1] - P[i][1])*k]; break; } acc += seg[i]; }
-  const pts = [here]; for (let j = i; j >= 0; j--) pts.push(P[j].slice());
-  const raw = Object.assign(pts, {hours: backH, legs: [{mode: 'foot', t0: 0, t1: 1, l0: 0, l1: 1}]}), path = withNights(raw, hourOfDay(g)), hours = legHours(g, path);
-  g.realm.trip = {phase: 'out', kind: 'move', from: T.dest, dest: T.from, party: T.party, carry: T.carry || [], stand: T.stand || {}, start: g.clock, end: g.clock + hours*HOUR, events: [], mods: T.mods || {}, path, legs: path.legs || null, why: N.place === T.from ? `turns back for ${placeName(N.place)}, as you asked` : `turns back to go to ${placeName(N.place)}, as you asked`, turned: true};
-  g.realm.feed.push({day: dayNo(g), text: N.place === T.from ? `The Company turns back for ${placeName(N.place)}, as you asked.` : `The Company turns back towards ${placeName(T.from)} to go on to ${placeName(N.place)}, as you asked.`});
-  return true;
+  const N = nextStop(g); if (!N || !(T.phase === 'out' || T.phase === 'back')) return false;
+  const to = T.phase === 'back' ? 'hall' : T.dest || T.site; if (to === N.place || T.raid != null || T.mend) return false;
+  if (T.change && T.change.place === N.place) return false;      // (already getting off at the next stop for it)
+  const key = `${T.start}:${N.place}`; if (N.looked === key || changeWhy(g, N.place)) return false;
+  N.looked = key; const r = changeDest(g, N.place); return r === 'ok' || r === 'later' ? r : false;
 }
+/* a pick from NEXT STOP or the map: the next stop, and on the road a turn for it at once (iq-m5-407); 'ok' turned, 'later'
+   off at the next stop, 'next' set as the next stop (at rest, in a dungeon, or the Steward's reason first), false refused */
+export function pickNow(g, place){ if (!setNext(g, place)) return false; const T = g.realm && g.realm.trip;
+  return (T && place && reroute(g, T)) || 'next'; }
 /* CHANGE DESTINATION (iq-m5-324b, the user, 21 Nov): the Company on the road turns where it stands and heads for the new
    place from that very point, never walking on to the old one first (CHANGE NEXT STOP is the stop after this). On a hired
    coach, riverboat or ship it gets off at the vehicle's next stop and goes on from there. Inside a dungeon it cannot. The
@@ -323,10 +331,10 @@ function turnFor(g, T, place){
   if (!best) return false; const to = placeNode(place), end = placePt(place);
   let plan = null; for (const J of [best.u, best.v]){ const q = journeyPlan(g, J, to, priceScale(g), here, end); if (q && (!plan || q.hours < plan.hours)) plan = q; }
   if (!plan || plan.pts.length < 2) return false;
-  const raw = Object.assign(plan.pts.map(q => q.slice()), {hours: Math.max(.3, plan.hours), legs: plan.legs, fare: plan.fare}), path = withNights(raw, hourOfDay(g)), hours = legHours(g, path), site = siteById(place);
+  const raw = Object.assign(plan.pts.map(q => q.slice()), {hours: Math.max(.3, plan.hours), legs: plan.legs, fare: plan.fare}), path = withNights(raw, hourOfDay(g)), hours = legHours(g, path), site = siteById(place), N0 = nextStop(g), q0 = N0 && N0.place === place ? N0.quest || null : null;
   const base = {phase: 'out', from: T.phase === 'back' ? 'hall' : T.dest || T.site || T.from, party: T.party, carry: T.carry || [], stand: T.stand || {}, start: g.clock, end: g.clock + hours*HOUR, events: [], mods: T.mods || {}, path, legs: path.legs || null, changed: true};
   if (site && !isStop(place)){ const ent = pickEntrance(g, site);
-    g.realm.trip = Object.assign(base, {kind: 'contract', site: site.id, ent: ent.k, entName: ent.name, seed: visitSeed(g, site, ent.k), weather: weatherAt(g).k, why: 'your pick', picked: true}); }
+    g.realm.trip = Object.assign(base, {kind: 'contract', site: site.id, ent: ent.k, entName: ent.name, seed: visitSeed(g, site, ent.k), weather: weatherAt(g).k, why: 'your pick', picked: true}, q0 ? {quest: q0} : {}); }
   else g.realm.trip = Object.assign(base, {kind: 'move', dest: place, why: 'your pick'});
   payFare(g, path); if (nextStop(g) && nextStop(g).place === place) g.realm.next = null;
   R_feed(g, `The Company turns where it stands and makes for ${placeName(place)}, as you asked${howGo(path)}.`);

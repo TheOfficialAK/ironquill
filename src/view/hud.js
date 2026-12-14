@@ -118,7 +118,7 @@ import { SETS, SET_IDS } from '../sim/setdata.js';      // item sets (iq-m5-217)
 import { FAMILIES, ROLES, familyProgress, fixMonsters, monName, BEST_CHAMPS, BEST_DONE, namedPower, bossSpec, FRAME_MOVES, KIND_FRAME, SIGS, LT_MOVES } from '../sim/monsters.js';
 import { fixRelics, RELICS, podiums, holders, toggleShown } from '../sim/relics.js';
 import { drawRelic } from './relicart.js';
-import { WEATHER_NAME, pickWait, pickWhen, readyFor, changeDest, changeWhy } from '../sim/trip.js';
+import { WEATHER_NAME, pickWait, pickWhen, readyFor, changeDest, changeWhy, pickNow } from '../sim/trip.js';
 import { questsSheet, questCard } from './questsheet.js';
 import { questTitle, questAsk, chooseFork } from '../sim/questlog.js';
 import { questsMode, lifeNow, companyHere } from '../sim/life.js';
@@ -2767,8 +2767,8 @@ export class Hud {
   choosePick(id){ const G = this.guild, C = this.choosing; if (!C || !id) return; const nm = placeName(id), save = () => this.onGuild && this.onGuild();
     if (C.dest){ const r = changeDest(G, id); save(); if (!['ok', 'later', 'next'].includes(r)){ this.note = {text: typeof r === 'string' ? r : 'The Company can\'t turn for there.', t: 0}; return; }
       this.note = {text: r === 'ok' ? `The Company turns where it stands for ${nm}.` : r === 'later' ? `The Company gets off at the next stop and makes for ${nm}.` : goLine(G, nm), t: 0}; C.m.dest = false; }
-    else { const s = !isStop(id) && siteById(id), why = s ? blocked(G, s) : null; if (why || !setNext(G, id)){ this.note = {text: `The Company can't go to ${nm} yet${why ? `: ${why.charAt(0).toLowerCase() + why.slice(1)}` : ''}.`, t: 0}; return; }
-      save(); this.note = {text: goLine(G, nm), t: 0}; }
+    else { const s = !isStop(id) && siteById(id), why = s ? blocked(G, s) : null, r = why ? false : pickNow(G, id); if (!r){ this.note = {text: `The Company can't go to ${nm} yet${why ? `: ${why.charAt(0).toLowerCase() + why.slice(1)}` : ''}.`, t: 0}; return; }
+      save(); this.note = {text: r === 'ok' ? `The Company turns where it stands for ${nm}.` : r === 'later' ? `The Company gets off at the next stop and makes for ${nm}.` : goLine(G, nm), t: 0}; }      // (iq-m5-407: on the road it turns at once)
     this.choosing = null; C.m.tab = 'next'; this.open(C.m); }
   chooseOver(g, W, H){
     const C = this.choosing, navY = H - 40 - (this.bottom || 0), nav = new Set(this.navHits || []), top = this._chooseTop || 60, bot = top + CHOOSE_H, bw = this._chooseW || W - 96;
@@ -3557,7 +3557,8 @@ export class Hud {
     } else if (tab === 'next'){
       // CHANGE DESTINATION (iq-m5-324b): the same list, but the pick turns the Company where it stands (sim/trip.js changeDest)
       const goTo = (pl, nm, on) => { if (m.dest && pl && !on){ const r = changeDest(G, pl); save(); say(r === 'ok' ? `The Company turns where it stands for ${nm}.` : r === 'later' ? `The Company gets off at the next stop and makes for ${nm}.` : r === 'next' ? goLine(G, nm) : r); if (['ok', 'later', 'next'].includes(r)) m.dest = false; return; }
-        setNext(G, on ? null : pl); save(); say(on || !pl ? 'The Steward chooses the Company\'s next stop.' : goLine(G, nm)); };
+        if (on || !pl){ setNext(G, null); save(); say('The Steward chooses the Company\'s next stop.'); return; }
+        const r = pickNow(G, pl); save(); say(r === 'ok' ? `The Company turns where it stands for ${nm}.` : r === 'later' ? `The Company gets off at the next stop and makes for ${nm}.` : r ? goLine(G, nm) : `The Company can't go to ${nm} yet.`); };      // (iq-m5-407: on the road it turns at once)
       nextStopTab(this, g, x, ly, w, y + h - 8, m, goTo); this.hits.push({x, y, w, h, fn: () => {}}); return;      // the tab in the shared pattern of the list sheets (iq-m5-334n, view/nextstop.js)
     } else {
       B.push(this.tb(g, `Heroes on the Squads job outside the Company form squads of three to ${squadSize(G)} (up to ${squadCap(G)} now: the first few under their best hand, every one past them under a captain). On their standing orders (THE MUSTER BOARD) they choose their own contracts, a touch under their level and never a Deathmark battle, and now and then work of their own from the towns' notice boards; both pay into the guild, and none of it moves the Company's quests. Their kills count half towards the Bestiary. Seen raiders send them home. FOLLOW shows a squad on the map.`, x + 10, w - 20, FAINT, 6, 'squads'));
