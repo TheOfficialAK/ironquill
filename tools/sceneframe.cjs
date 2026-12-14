@@ -68,9 +68,11 @@ const SETUP = {
   // a town stood in, at its square at the usual zoom, its people about (as tools/roofsnow352.cjs)
   town: place => `const g = q.guild; q.run = null; q.hud.watchScene = false; q.hud.modal = null;
     g.realm.trip = Object.assign(g.realm.trip || {}, {phase: 'home', place: '${place}', party: Object.keys(g.heroes).slice(0, 4), carry: [], arrived: g.clock, readyAt: g.clock + 20*1800});
-    q.hud.open({k: 'town', place: '${place}'}); for (let i = 0; i < 360 && !(q.town && q.town.ready && q.town.place === '${place}' && q.hud.arriving == null); i++) await wait(250);
-    if (!(q.town && q.town.place === '${place}')) return null; q.town.cam = q.town.L.square.slice(); q.town.cam[1] += 3; q.setSpeed(1); await wait(3000);
-    return q.hud.mode === 'town' ? (q.town.name || '${place}') : null;`,
+    for (let k = 0; k < 4; k++){      /* a place's own scene may start while we stand in its town and bring the player to it (main.js sceneView, iq-m5-043): come back to the town as its BACK TO TOWN button does (hud.js), once a scene, and look again */
+      q.hud.watchScene = false; q.hud.sceneBack = null; q.hud.open({k: 'town', place: '${place}'}); for (let i = 0; i < 360 && !(q.town && q.town.ready && q.town.place === '${place}' && q.hud.arriving == null); i++) await wait(250);
+      if (!(q.town && q.town.place === '${place}')) return null; q.town.cam = q.town.L.square.slice(); q.town.cam[1] += 3; q.setSpeed(1); await wait(3000);
+      if (q.hud.mode === 'town') return q.town.name || '${place}'; if (q.hud.mode !== 'scene') return null; }
+    return null;`,
   // the estate seen whole: the Guild Quarter pulled back as far as it goes (hallmap.js: .45, to admire the estate)
   estate: () => `q.run = null; q.hud.watchScene = false; q.hud.modal = null; q.guild.realm.trip = null; q.setSpeed(1); q.hud.open({k: 'hallmap'}); await wait(6000); q.zoom(.45, 'hall'); await wait(5000);
     return q.hud.mode === 'hall' ? 'the estate seen whole' : null;`,
