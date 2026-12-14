@@ -13,6 +13,7 @@
    ropes, firewood, an anvil, a grindstone and long tables. Cosmetic only. */
 import { hashSeed } from '../sim/rng.js';
 import { northProps } from './northprops.js';
+import { moreProps } from './more/index.js';      /* (twice the art, 15 Dec) */
 import { longProps } from './longprops.js';
 import { gateProps } from './gateart.js';
 import { estateGateProps } from './estategate.js';      /* the guild estate's stone gate by rank (12 Dec) */
@@ -4481,7 +4482,9 @@ export const LONG_BUILD = longProps(MODELS, {box, cyl, cone, ell, rod, sph, hh, 
 /* a material from a colour of the guild's livery (R10b's banners, sim/livery.js guildCols): its five tones, made once */
 export function hexMat(hex){ const k = 'hx' + hex; if (!MAT[k]){ const [r, g, b] = hexRGB(hex); MAT[k] = {r: [1.18, 1, .82, .64, .46].map(f => [Math.min(255, r*f), Math.min(255, g*f), Math.min(255, b*f)])}; } return k; }
 export const RANGE_BUILD = rangeModels({box, cyl, cone, rod, polyOf, ell, K, hexMat});
-export const NORTH_BUILD = northProps(MODELS, MAT, {box, cyl, cone, ell, rod, sph, gable, obox, R5, hh, K});      /* (and the herders' felt and hide dwellings, view/buildart.js paintRound) */
+export const NORTH_BUILD = northProps(MODELS, MAT, {box, cyl, cone, ell, rod, sph, gable, obox, R5, hh, K});
+/* twice the art (15 Dec): every zone's new pieces, src/view/more/ */
+export const MORE_BUILD = moreProps(MODELS, MAT, {box, cyl, cone, ell, rod, sph, gable, pent, prismN, obox, wedge, gore, R5, hh, K});      /* (and the herders' felt and hide dwellings, view/buildart.js paintRound) */
 /* The Unending's centrepieces (R10, the main session: "the band's centrepiece ... each its own large 3D piece"): one great
    piece in the middle of each band's round hall, five cells by five, three or four people tall over the people round it, each made as the
    band's own thing (a bell pit, an orrery, a pool, a forge, a heart ...): tc_<band>, placed solid by sim/dungeon.js at the
