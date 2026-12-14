@@ -1146,7 +1146,7 @@ function fromEveryday(run, B, st){ const where = run.camp ? 'camp' : run.scene ?
     if (pj){ const a = hs.find(q => q.name === pj.a), b = hs.find(q => q.name === pj.b); if (a && b) return {id: 'everyday', pri: 0, topic: 'everyday', mood: null, lines: pj.lines.map((t, i) => ({h: i % 2 ? b : a, text: t}))}; }
     const gx = hs.length >= 5 && B() < FRIEND_TUNE.group ? groupEx(where === 'dungeon' ? 'camp' : where, hs.length, B, grave, said) : null;
     if (gx){ const who = [h, ...B.shuffle(mates.slice())]; return {id: 'everyday', pri: 0, topic: 'everyday', mood: null, lines: gx.map((t, i) => ({h: who[i % who.length], text: t}))}; } }
-  if (mates.length && B() < .4){ const x = everydayEx(where, v, B, grave, C); if (x){ const m = mates[Math.floor(B()*mates.length)]; return {id: 'everyday', pri: 0, topic: 'everyday', mood: null, lines: x.map((t, i) => ({h: i % 2 ? m : h, text: t}))}; } }
+  if (mates.length && B() < (mates.length <= 2 ? .7 : .4)){ const x = everydayEx(where, v, B, grave, C); if (x){ const m = mates[Math.floor(B()*mates.length)]; return {id: 'everyday', pri: 0, topic: 'everyday', mood: null, lines: x.map((t, i) => ({h: i % 2 ? m : h, text: t}))}; } }
   const L = everydaySay(where, v, grave, C); if (!L.length) return null; return {id: 'everyday', pri: 0, topic: 'everyday', mood: null, lines: [{h, text: bare(L[Math.floor(B()*L.length)])}]}; }
 
 /* the moment decides what fits (iq-m5-114, the user: talk that fits the situation): with a friend down nobody cheers a
@@ -1155,6 +1155,12 @@ const CHEERY = new Set(['power_find', 'power_fired', 'gold', 'equip', 'great_loo
 export const friendDown = run => (run.heroes || []).some(h => h.downed && h.alive && !h.dead) || (run.bb || []).some(f => f.k === 'ally_down' && run.t - f.t < 60);
 /* what is going on in this contract (sim/talkrun.js, iq-m5-202): a doorway held, a tale proved wrong, new tenants, an epic's
    long dark, a friend shaken; an exchange of two, once a contract each */
+/* the pause between one conversation and the next (iq-m5-408; the user, 14 Dec: "the heroes seem to not talk a lot when
+   it's just 3"): fewer heroes make fewer moments to talk about, so a party of three had about a quarter fewer
+   conversations than a party of five. The pause shrinks with the party, so a small party talks about as often as a big
+   one; what they say still never repeats inside its span (saidLately), and a fight still cuts in */
+export const TALK_REST = {base: 6, spread: 12, full: 5, least: .55};
+export function talkRest(run, n){ const k = Math.max(TALK_REST.least, Math.min(1, (n || TALK_REST.full)/TALK_REST.full)); return k*(TALK_REST.base + run.br()*TALK_REST.spread); }
 export const BANK_RUN = {chance: .3};
 function fromBank(run, B, st){ if (st.length < 2) return null; const L = runTopics(run, friendDown(run)); if (!L.length) return null; const x = pick(B, L), v = x.v;
   const about = v.b ? st.find(h => h.name === v.b) : null; let a, b;

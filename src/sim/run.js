@@ -19,7 +19,7 @@ import { EQUIP } from './banter.js';
 import { CLASSES, isTank, isFront, isHealer, isRanged, isScout, isCaster, usesMana, leadOf, letterOf, OLD_FOUR, RANGE_K } from './classes.js';
 import { hasTrait, restingMood, moodEvent as moodOnly, moodDrift, bondEvent, bond, SCARS, drillStats } from './people.js';
 import { stressInit, stressEvent, stressCamp, stressDmg, stressTaken, stressAct, stressMaster, stressDown, stressResult, STRESS, rallyTick } from './stress.js';
-import { note, chooseTalk, cutLine, resumeLine, talkBond, voiceLine, freshLine, battleTalk, freshBark, puzzleLine, voiceOf, TALK_FIT, answerCall, raidTalk, fightWay, friendLine } from './talk.js';
+import { note, chooseTalk, cutLine, resumeLine, talkBond, voiceLine, freshLine, battleTalk, freshBark, puzzleLine, voiceOf, TALK_FIT, answerCall, raidTalk, fightWay, friendLine, talkRest } from './talk.js';
 import { hookNote } from './talknote.js';      // the dungeon's moments told to the talk hook (TK3, iq-m5-307; talk only)
 import { FRIEND_SAY } from './friendtalk.js';
 import { tacTalk, tacLine, TAC_TALK_GAP } from './battlecalls.js';      // the plan's moments in the heroes' own voices (iq-m5-225)
@@ -3516,7 +3516,7 @@ function talkStep(run, fighting){
     tk.cur.t -= DT;
     if (tk.cur.t <= 0){
       tk.cur.i++;
-      if (tk.cur.i >= tk.cur.lines.length || tk.cur.cut){ tk.cur = null; tk.next = run.t + (run.ctx.some(c => c.pri >= 4) ? 1 : 6 + run.br()*12); return; }
+      if (tk.cur.i >= tk.cur.lines.length || tk.cur.cut){ tk.cur = null; tk.next = run.t + (run.ctx.some(c => c.pri >= 4) ? 1 : talkRest(run, ours(standing(run)).length)); return; }      /* (a party of two or three rests less between talks, so it talks as often as a big one: sim/talk.js TALK_REST, iq-m5-408) */
       speak(run);
     }
     return;
