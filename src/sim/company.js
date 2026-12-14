@@ -325,7 +325,7 @@ function nextFor(g, place, peek, far){
   // the contract ended (sim/trip.js tripBack, T.toCamp); a nearer market or a temple for a scar instead, a hero saying why
   if (place !== 'hall'){ const T = R.trip, K = theCamp(g); if (T && T.toCamp && K && T.phase === 'home' && T.place === place){ const D = campReturn(g, place, (T.party || []).concat(T.carry || []));
     if (D){ if (!peek){ if (D.care){ (K.careTried || (K.careTried = {}))[D.care] = Math.floor((g.clock || 0) / 1800) + 1; } if (D.say && T.campSaid !== T.campAt){ T.campSaid = T.campAt; feed(g, D.say.text, {talk: true}); } }
-      return {place: D.place, why: D.why, purpose: D.care ? {k: 'mend'} : D.sell ? {k: 'sell'} : {k: 'rest'}}; } } }
+      return {place: D.place, why: D.why, purpose: D.care ? {k: 'mend'} : D.sell ? {k: 'sell'} : {k: 'rest', camp: true}}; } } }
   // the quest the player tracks (sim/questlog.js, iq-m5-064): after the hall's needs and the wounded, before the Steward's own picks
   const TQ = trackedNext(g, place, peek); if (TQ) return TQ;
   const RB = rebuildSteer(g, place); if (RB) return Object.assign({purpose: {k: 'rebuild'}}, RB);      

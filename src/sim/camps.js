@@ -288,7 +288,8 @@ export function campArrive(g, T){
   if (tended.length) campGave(g, 'mended', tended.length);
   // the road saved coming in: from where it was, to the camp rather than the hall
   if (T.from && T.from !== C.id && T.from !== 'hall') campGave(g, 'walk', Math.max(0, legHours(g, pathBetween(T.from, 'hall', g)) - legHours(g, pathBetween(T.from, C.id, g))));
-  return {stay: CAMP_TUNE.stay, restK: CAMP_TUNE.restK, why: `rests at the forward camp outside ${placeName(C.place)}`, tended};
+  const back = !!(T.purpose && T.purpose.camp);      // (back from a contract near it: the rest, then on to the next; no stay on top, 14 Dec)
+  return {stay: back ? 0 : CAMP_TUNE.stay, restK: CAMP_TUNE.restK, why: `rests at the forward camp outside ${placeName(C.place)}`, tended};
 }
 
 /* ---------------------------------------------------------------- every hour: the camp, the couriers, the books */
