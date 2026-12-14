@@ -124,11 +124,14 @@ export function movingLight(L, shapes, key, Sl, wallH, x, y, r, rBase, c, a, bou
   if (cov){ COV.delete(key); COV.set(key, cov); }
   else { const w = Math.ceil(R*2*s) + 2, h = Math.ceil(R*1.24*s) + 2, W = Math.ceil(w/16)*16, H = Math.ceil(h/16)*16;
     let sp = SPARE.findIndex(q => q.width === W && q.height === H); if (sp < 0) sp = SPARE.findIndex(q => q.width >= W && q.height >= H && q.width*q.height <= 2*W*H);      /* (a mask let go is used again, not made anew each step the light takes, iq-m5-287; at sizes rounded up, so a light whose reach breathes or changes finds one: iq-m5-404, a fight's torches and spells made some fifty masks a second) */
-    const cv = sp >= 0 ? SPARE.splice(sp, 1)[0] : document.createElement('canvas');
+    /* (none of the right size: the largest spare is resized rather than a new canvas made, so a night raid's many moving
+       lights of mixed reach keep turning over the same few masks, iq-m5-407) */
+    if (sp < 0 && SPARE.length){ let bi = 0; for (let i = 1; i < SPARE.length; i++) if (SPARE[i].width*SPARE[i].height > SPARE[bi].width*SPARE[bi].height) bi = i; sp = -2 - bi; }
+    const cv = sp >= 0 ? SPARE.splice(sp, 1)[0] : sp <= -2 ? SPARE.splice(-2 - sp, 1)[0] : document.createElement('canvas');
     if (sp < 0){ cv.width = W; cv.height = H; } const m = cv.getContext('2d'); m.setTransform(1, 0, 0, 1, 0, 0); m.globalCompositeOperation = 'source-over'; m.clearRect(0, 0, cv.width, cv.height);
     m.setTransform(s, 0, 0, s, R*s + 1, R*.62*s + 1); m.globalCompositeOperation = 'lighter'; m.fillStyle = `rgba(255,255,255,${(1/shapes.length).toFixed(4)})`;
     for (const pts of shapes){ tracePath(m, pts, Sl, wallH); m.fill(); }
-    cov = {cv, w, h, s, R}; if (COV.size > 24){ const k0 = COV.keys().next().value, old = COV.get(k0); COV.delete(k0); if (old && SPARE.length < 12) SPARE.push(old.cv); } COV.set(key, cov); }
+    cov = {cv, w, h, s, R}; if (COV.size > 24){ const k0 = COV.keys().next().value, old = COV.get(k0); COV.delete(k0); if (old && SPARE.length < 24) SPARE.push(old.cv); } COV.set(key, cov); }
   const M = scratch(cov.w, cov.h), m = M.getContext('2d'); m.setTransform(1, 0, 0, 1, 0, 0);
   m.globalCompositeOperation = 'copy'; m.drawImage(cov.cv, 0, 0, cov.w, cov.h, 0, 0, cov.w, cov.h);
   m.globalCompositeOperation = 'source-in'; const k = r/rBase, ox = cov.R*cov.s + 1, oy = cov.R*.62*cov.s + 1; softPool(m, ox, oy, r*cov.s, c, a*(1 - b));
