@@ -292,9 +292,13 @@ export function homeForRaid(g, place){
   const p = pathBetween(place, 'hall', g); if (!p || !p.length) return false;
   const path = withNights(p, hourOfClock(g.clock)), hours = legHours(g, path);
   return (g.clock || 0) + hours*HOUR <= RD.plan.at; }
+/* the Company is held for the hall only when the Steward calls it from his play-outs (sim/raidcall.js, plan.callCo), or a
+   raid is under way (iq-m5-407, the user, 14 Dec: "neither the steward or the heroes should not automatically return just
+   because. the steward will decide the right number") */
+export const coCalled = g => { const RD = (g.realm && g.realm.raids) || {}; return !!(RD.live || (RD.plan && RD.plan.callCo)); };
 export function stewardNext(g, place, peek){      // (peek: only looking, for the realm card; nothing is noted)
   const RD = (g.realm && g.realm.raids) || {};
-  if (place === 'hall' || !(RD.plan || RD.live) || homeForRaid(g, place)) return nextFor(g, place, peek, false);
+  if (place === 'hall' || !coCalled(g) || homeForRaid(g, place)) return nextFor(g, place, peek, false);
   // too far to be back before the raid: the Company carries on and says why, once a raid in the feed
   const r = nextFor(g, place, peek, true);
   if (r) r.why = `${r.why}; the hall is threatened, but it is too far to be back before the raid`;
@@ -302,9 +306,9 @@ export function stewardNext(g, place, peek){      // (peek: only looking, for th
   return r; }
 function nextFor(g, place, peek, far){
   const R = g.realm, C = fixCompany(g), RD = R.raids || {};
-  if (place === 'hall' && (RD.plan || RD.live)) return {place: 'hall', wait: true, why: 'stays to defend the hall', purpose: {k: 'defend'}};
+  if (place === 'hall' && coCalled(g)) return {place: 'hall', wait: true, why: 'stays to defend the hall', purpose: {k: 'defend'}};
   if (place !== 'hall'){
-    if ((RD.plan || RD.live) && !far) return {place: 'hall', why: 'the hall is threatened', purpose: {k: 'defend'}};
+    if (coCalled(g) && !far) return {place: 'hall', why: 'the Steward calls it home to guard the hall', purpose: {k: 'defend'}};
     const hurt = C.members.filter(n => g.heroes[n] && injured(g, g.heroes[n])).length;
     const mood = C.members.reduce((a, n) => a + ((g.heroes[n] || {}).mood || 0), 0) / Math.max(1, C.members.length);
     const runLen = {Push: 4, Balanced: 3, Protect: 2}[(g.charter || {}).care || 'Balanced'];

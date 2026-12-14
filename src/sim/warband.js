@@ -42,7 +42,7 @@ import { makeItem, starterKit } from './items.js';
 import { addToStash, tidy } from './guild.js';
 import { RELICS, gainRelic } from './relics.js';
 import { fixCompany, pathBetween, legHours, placeName } from './company.js';
-import { withNights, reversePath, hourOfClock } from './travel.js';
+import { withNights, reversePath, hourOfClock, legAt } from './travel.js';
 import { fixSquads } from './squads.js';
 import { fieldable, raidMove } from './trip.js';
 import { guildCols, heraldryOf } from './heraldry.js';
@@ -248,6 +248,7 @@ export function launchRaid(g, q, o){
   const cPath = withNights(pathBetween(P.place, seat, g), hourOfClock(t0)), cAt = t0 + legHours(g, cPath)*HOUR;
   const sq = P.squads.map(s => { const raw = pathBetween('hall', seat, g), path = withNights(raw, hourOfClock(t0)); return Object.assign({}, s, {raw, path, arrive: t0 + legHours(g, path)*HOUR}); });
   const at = Math.max(cAt, ...sq.map(s => s.arrive)) + RAID6.stay*HOUR;
+  rivalCall(g, q, P, at);      // their Steward reads the coming raid and calls their party home only if the hall needs it (iq-m5-407)
   const inputs = raidInputs(g, q, P, at), run = resolveRaid(inputs), res = run.result, end = at + res.time + 2;
   raidMove(g, P.place, seat, P.company, P.carry, P.stand, `rides with the warband on ${poss(q.name)} hall`, q.id, end);
   for (const s of sq){ const Q = fixSquads(g).list.find(z => z.id === s.id); if (!Q) continue; const back = withNights(reversePath(s.raw), hourOfClock(end)), bh = legHours(g, back);
@@ -261,6 +262,21 @@ export function launchRaid(g, q, o){
   touchRival(g, q, -3, 'raid', 'A warband of «G» was seen riding on their hall.');
   return null;
 }
+/* a rival hall's Steward, the same rule as ours (sim/raidcall.js, iq-m5-407, the user, 14 Dec: "the steward will decide the
+   right number to call back so its not a wipe. but also to keep it interesting to watch"): our warband is seen riding; he
+   plays the raid out READ_RIVAL.seeds times with those who will be at home, and only if the hall would very likely fall
+   (fewer than READ_RIVAL.fair held) does he turn their party back, if it is still on its outward road and can be home
+   before the warband arrives. A party in its dungeon or too far carries on. No dice: the raid's own seeded fight */
+export const READ_RIVAL = {seeds: 3, fair: 2};
+function rivalCall(g, q, P, at){
+  const T = q.trip, t = g.clock || 0; if (!T || T.rc != null || T.end <= at || T.start > at || T.oh == null) return null;
+  const heldBy = I => { let k = 0; for (let s = 0; s < READ_RIVAL.seeds; s++){ const res = resolveRaid(Object.assign(raidInputs(g, q, P, at), {seed: hashSeed('rivread', q.id, at | 0, s) >>> 0})).result;
+    const took = (res.carried || 0) > 0 || (res.relic !== undefined && !!(res.relic || res.head)); if (!took) k++; } return k; };
+  const before = heldBy(); if (before >= READ_RIVAL.fair) return {before, called: false};
+  const tt = (t - T.start)/HOUR, back = t + (t - T.start); if (tt >= T.oh || back > at) return {before, called: false, late: true};
+  const a = legAt(T.lo, tt / Math.max(.01, T.oh)); Object.assign(T, {rc: tt, rcF: a.l, rcM: a.mode, end: back}); q.held = at + 2*HOUR;
+  feed(g, `${q.name} turn their party back to guard their hall: their Steward has seen «G»'s warband on the road.`, {rival: q.id, col: q.banner.cols[0]});
+  return {before, called: true}; }
 /* where the warband is: 'ride' (the Company and the squads on the roads), 'live' (in the hall), null with none */
 export function bandNow(g){ const W = g.realm && g.realm.war, B = W && W.band; if (!B) return null; const t = g.clock || 0; return t < B.at ? 'ride' : 'live'; }
 

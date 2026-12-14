@@ -42,7 +42,7 @@ import { ashCursed } from './ashcult.js';      // the Cult's web (iq-m5-346)
 import { taleFor } from './tales.js';
 import { offerMaster } from './forge.js';
 import { relicPower } from './relics.js';
-import { fixCompany, companyParty, nextStop, stewardNext, pathBetween, legHours, placeName, isStop, placePt, movedFrac, questSite, placeNode, setNext, placeEnds } from './company.js';
+import { coCalled, fixCompany, companyParty, nextStop, stewardNext, pathBetween, legHours, placeName, isStop, placePt, movedFrac, questSite, placeNode, setNext, placeEnds } from './company.js';
 import { spend } from './ledger.js';
 import { isCamp, campStands, campArrive, campWork, campGave, campFirst } from './camps.js';
 import { releaseLeavers, rejoinOf, sendToMend } from './rejoin.js';
@@ -456,12 +456,12 @@ export function tripStep(g){
       R.trip = Object.assign({}, T || {}, {phase: 'home', place, readyAt: g.clock + HOUR, restUntil: null, why: F.why}); noteWait(g, F.why); return null; }
     // a member on the road to join the Company here, under NEAR_JOIN hours away (a newcomer to a seat, iq-m5-093; the user,
     // 3 Nov: the Company waits at its rest stop for them): it waits, unless the hall is threatened
-    if (place !== 'hall' && !((R.raids || {}).plan || (R.raids || {}).live)){ const C2 = fixCompany(g), near = (R.rejoin || []).filter(q => C2.members.includes(q.name) && !q.home && q.to === place && ((q.phase === 'road' && q.end - g.clock <= NEAR_JOIN*HOUR) || q.phase === 'wait'));      // (arrived and joining within the hour, or on the road and near)
+    if (place !== 'hall' && !coCalled(g)){ const C2 = fixCompany(g), near = (R.rejoin || []).filter(q => C2.members.includes(q.name) && !q.home && q.to === place && ((q.phase === 'road' && q.end - g.clock <= NEAR_JOIN*HOUR) || q.phase === 'wait'));      // (arrived and joining within the hour, or on the road and near)
       if (near.length){ const until = Math.max(g.clock, ...near.map(q => q.end)); R.trip = Object.assign({}, T || {}, {phase: 'home', place, party: F.names, carry, readyAt: Math.min(until, g.clock + NEAR_JOIN*HOUR) + HOUR, restUntil: null, why: `waits for ${listNames(near.map(q => q.name))} to join it (${Math.max(1, Math.round((until - g.clock)/HOUR))} h away)`});
         noteWait(g, R.trip.why); return null; } }
     // a great beast to hunt (sim/beasts.js, iq-m5-277; the card's answer, yours or the Steward's): to the village nearest it,
     // the squads called riding out from the hall to be there in time; never while the hall is threatened
-    { const HD = huntDest(g), Bh = HD && R.beasts.hunt, AF0 = R.ashfall; if (HD && !Bh.dest && !((R.raids || {}).plan || (R.raids || {}).live) && !(AF0 && AF0.ask && AF0.ask.yes && !AF0.war)){      /* (never while the Company marches on Highmoor for the Ashfall War, sim/ashfall.js) */
+    { const HD = huntDest(g), Bh = HD && R.beasts.hunt, AF0 = R.ashfall; if (HD && !Bh.dest && !coCalled(g) && !(AF0 && AF0.ask && AF0.ask.yes && !AF0.war)){      /* (never while the Company marches on Highmoor for the Ashfall War, sim/ashfall.js) */
         if (HD.dest === place){ huntSetOut(g, place, g.clock, BEAST.most - F.names.length, place); T.readyAt = Math.max(T.readyAt || 0, R.beasts.hunt.start); return null; }
         moveTo(g, place, HD.dest, F.names, carry, F.stand, `to hunt ${beastName(HD.b)}`, true); huntSetOut(g, HD.dest, R.trip.end, BEAST.most - F.names.length, place); return 'out'; } }
     // the next stop: the player's pick, else the Steward's
