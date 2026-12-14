@@ -8,7 +8,7 @@
    Seeded from the hall clock: the same hours give the same squads and the same contracts. */
 import { hookNow } from './talkhook.js';      /* talk everywhere (TK6, iq-m5-307) */
 import { noteBack } from './backs.js';
-import { fills } from './classes.js';
+import { fills, healRank, needsHealer, HEAL_AT } from './classes.js';
 import { rng, hashSeed } from './rng.js';
 import { rankIndex } from './ranks.js';
 import { SITES, GRADES, HOUR, DAY, siteById, siteLevel, blocked, entrances, dayNo, roman, xpNeed, perLevel, gainXp } from './realm.js';
@@ -117,6 +117,9 @@ export function moveToSquad(g, name, to){
   if (to !== 'none' && to !== 'auto' && to != null && !q) return 'That squad has disbanded.';
   if (q && q.members.length >= squadSize(g) && !q.members.includes(name)) return `${q.name} is full (${squadSize(g)} heads). Move someone out first.`;
   if (to !== 'auto' && now && now !== q && now.members.length <= 3) return `${now.name} would fall below three and break up. Add someone to it first.`;
+  // a squad of five or more takes someone who heals (the owner, 14 Dec): never made five strong without one, nor left so
+  if (q && !q.members.includes(name) && needsHealer([...q.members, name].map(n => g.heroes[n].cls))) return `${q.name} would be ${q.members.length + 1} strong with nobody to heal: a squad of ${HEAL_AT} or more takes a Cleric (or a Paladin) first.`;
+  if (to !== 'auto' && now && now !== q && needsHealer(now.members.filter(n => n !== name).map(n => g.heroes[n].cls))) return `${now.name} would be left ${now.members.length - 1} strong with nobody to heal. Add a Cleric (or a Paladin) to it first.`;
   if (to === 'auto') delete h.sqPin; else h.sqPin = q ? q.id : 'none';
   if (q) h.duty = 'party';
   if (to !== 'auto' && now && now !== q && !now.trip){ now.members = now.members.filter(n => n !== name); if (now.leader === name) now.leader = now.members.slice().sort((a, b) => lead(g.heroes[b]) - lead(g.heroes[a]))[0]; }
@@ -157,9 +160,9 @@ function seatsGrow(g, S, SZ){
 export function seatPicks(g, q, k){
   const S = fixSquads(g), inSq = new Set(S.list.flatMap(z => z.members)), wc = withCompany(g), C = fixCompany(g).members;
   const lent = new Set(((g.realm && g.realm.loans) || []).map(L => L.name)), past = pastOldBeds(g), lv = q.members.length ? squadLv(g, q) : 1;
-  const heal = !q.members.some(n => fills(g.heroes[n].cls, 'healer'));
-  return Object.entries(g.heroes).filter(([n, h]) => !inSq.has(n) && !C.includes(n) && !wc.has(n) && !lent.has(n) && !past.has(n) && !postBound(h) && h.sqPin == null)
-    .sort(([a, A], [b, B]) => (heal ? fills(B.cls, 'healer') - fills(A.cls, 'healer') : 0) || Math.abs((A.lv || 1) - lv) - Math.abs((B.lv || 1) - lv) || lead(B) - lead(A) || (a < b ? -1 : 1))
+  const heal = !q.members.some(n => fills(g.heroes[n].cls, 'healer')), must = heal && q.members.length + 1 >= HEAL_AT;      // (five strong or more: only those who heal, a cleric first; the owner, 14 Dec)
+  return Object.entries(g.heroes).filter(([n, h]) => !inSq.has(n) && !C.includes(n) && !wc.has(n) && !lent.has(n) && !past.has(n) && !postBound(h) && h.sqPin == null && !(must && !fills(h.cls, 'healer')))
+    .sort(([a, A], [b, B]) => (heal ? healRank(A.cls) - healRank(B.cls) : 0) || Math.abs((A.lv || 1) - lv) - Math.abs((B.lv || 1) - lv) || lead(B) - lead(A) || (a < b ? -1 : 1))
     .slice(0, k || 3).map(([n]) => n);
 }
 /* those who left their squad for another's new seat go back (iq-m5-407, the owner, 13 Dec: "yes. unless it's to the
@@ -209,7 +212,9 @@ function form(g, r){
   // leave their squad to fill another's seat), and a seat a rank opened waits for your choice (seatPicks)
   const heals = n => fills(g.heroes[n].cls, 'healer'), hasHeal = q => q.members.some(heals), byLead = (a, b) => lead(g.heroes[b]) - lead(g.heroes[a]) || (a < b ? -1 : 1);
   const freeNow = () => [...ok].filter(n => !taken.has(n) && !wc.has(n)).sort(byLead);
-  for (const q of S.list) if (!q.trip && q.members.length < seatsOf(g, q)){ const F0 = freeNow(), h0 = hasHeal(q), n = (!h0 && F0.find(heals)) || F0.find(n => !(h0 && heals(n))) || F0[0]; if (n){ q.members.push(n); taken.add(n); } }
+  const clericFirst = L => L.filter(heals).sort((a, b) => healRank(g.heroes[a].cls) - healRank(g.heroes[b].cls));
+  for (const q of S.list) if (!q.trip && q.members.length < seatsOf(g, q)){ const F0 = freeNow(), h0 = hasHeal(q), must = !h0 && q.members.length + 1 >= HEAL_AT;      // (a fifth or sixth hand only someone who heals, when it has none: the owner, 14 Dec)
+    const n = (!h0 && clericFirst(F0)[0]) || (must ? null : F0.find(n => !(h0 && heals(n))) || F0[0]); if (n){ q.members.push(n); taken.add(n); } }
   let free = [...ok].filter(n => !taken.has(n) && !wc.has(n)).sort((a, b) => lead(g.heroes[b]) - lead(g.heroes[a]) || (a < b ? -1 : 1));
   const cap = squadCap(g), old = oldCap(g);
   while (free.length >= 3 && S.list.length < cap){
@@ -217,9 +222,9 @@ function form(g, r){
     // a captain (iq-m5-173): the free hero with the knack who leads best
     const leader = S.list.length < old ? free[0] : free.find(n => canCaptain(g.heroes[n])); if (!leader) break;
     const L = g.heroes[leader], rest = free.filter(n => n !== leader), pick = [leader];
-    for (const seat of ['front', 'healer']) if (!pick.some(n => fills(g.heroes[n].cls, seat))){ const n = rest.find(n => fills(g.heroes[n].cls, seat) && !pick.includes(n)); if (n) pick.push(n); }      // someone at the front, someone who heals (iq-m5-066)
+    for (const seat of ['front', 'healer']) if (!pick.some(n => fills(g.heroes[n].cls, seat))){ const n = (seat === 'healer' ? clericFirst(rest) : rest).find(n => fills(g.heroes[n].cls, seat) && !pick.includes(n)); if (n) pick.push(n); }      // someone at the front, someone who heals (iq-m5-066)
     const spare = free.length - SZ >= 3;      // (another squad may form from those left: a second healer stays for it, iq-m5-127)
-    for (const n of rest.slice().sort((a, b) => (spare ? (heals(a) && pick.some(heals)) - (heals(b) && pick.some(heals)) : 0) || Math.abs((g.heroes[a].lv || 1) - (L.lv || 1)) - Math.abs((g.heroes[b].lv || 1) - (L.lv || 1)))) if (pick.length < SZ && !pick.includes(n)) pick.push(n);
+    for (const n of rest.slice().sort((a, b) => (spare ? (heals(a) && pick.some(heals)) - (heals(b) && pick.some(heals)) : 0) || Math.abs((g.heroes[a].lv || 1) - (L.lv || 1)) - Math.abs((g.heroes[b].lv || 1) - (L.lv || 1)))) if (pick.length < (pick.some(heals) ? SZ : Math.min(SZ, HEAL_AT - 1)) && !pick.includes(n)) pick.push(n);      // (nobody to heal: four strong at most)
     const id = S.nextId++;
     const q = {id, name: squadNameFor(leader, KIND[hashSeed(leader, id) % KIND.length]), leader, members: pick, seats: SZ, cols: PENNANT[id % PENNANT.length], trip: null, readyAt: g.clock || 0, record: {won: 0, lost: 0, gold: 0, renown: 0}, purse: 0};
     S.list.push(q); feed(g, `${canCaptain(L) ? 'Captain ' : ''}${leader} forms a squad, ${q.name}, with ${and(pick.slice(1))}.`, {good: true});
@@ -331,8 +336,14 @@ export function squadsHour(g, know){
     if (!ORDERS[order].out){ atHome(g, q, order); continue; }      // guarding the hall or training: they stay at home (iq-m5-173)
     if ((g.clock || 0) < (q.readyAt || 0)) continue;      /* (iq-m5-407, the user, 14 Dec: "neither the steward or the heroes should not automatically return just because": squads keep taking jobs while scouts watch; the Steward's call alone holds squads home, sim/raidcall.js) */
     let mark = null; if (order === 'follow'){ mark = companyMark(g); if (!mark || (g.clock || 0) < mark.since + DAY) continue; }      // a day behind the Company, and never while it is at the hall
-    const wc = withCompany(g), fit = q.members.filter(n => !injured(g, g.heroes[n]) && !wc.has(n));
-    if (fit.length < 3 || r() > .6) continue; if (gearHold(g, fit)){ if (globalThis.__IQ_GEARSKIP) globalThis.__IQ_GEARSKIP.n++; continue; }      // worn gear mended before the next contract (sim/wear.js; the dice drawn first, so a squad's stream is as it was)
+    const wc = withCompany(g); let fit = q.members.filter(n => !injured(g, g.heroes[n]) && !wc.has(n));
+    if (fit.length < 3 || r() > .6) continue;
+    // the squad sets out together (the owner, 14 Dec: "the heroes should wait for everyone"): never while one of its own
+    // is mending or on the road home; and five strong or more only with someone who heals, else the weakest hand of the
+    // rest stays home for this contract (a front kept)
+    if (q.members.some(n => g.heroes[n] && !wc.has(n) && !fit.includes(n))) continue;
+    while (needsHealer(fit.map(n => g.heroes[n].cls))){ const keep = fit.filter(n => fills(g.heroes[n].cls, 'front')).length > 1 ? null : fit.find(n => fills(g.heroes[n].cls, 'front'));
+      const drop = fit.filter(n => n !== q.leader && n !== keep).sort((a, b) => lead(g.heroes[a]) - lead(g.heroes[b]) || (a < b ? 1 : -1))[0]; if (!drop) break; fit = fit.filter(n => n !== drop); } if (gearHold(g, fit)){ if (globalThis.__IQ_GEARSKIP) globalThis.__IQ_GEARSKIP.n++; continue; }      // worn gear mended before the next contract (sim/wear.js; the dice drawn first, so a squad's stream is as it was)
     let site = mark ? pickNear(g, q, mark.at, r) : pickFor(g, q, r, order); if (!site) continue;
     const urg = order === 'contracts' ? urgentFor(g, q) : null; if (urg) site = urg;      // an urgent notice taken up on purpose (iq-m5-327)
     // or work of their own from a town's notice board (iq-m5-071): on its own stream, so the contracts' dice are as they were;
@@ -442,7 +453,7 @@ export function stewardOrders(g){
 /* the squad roster as the HUD shows it */
 export function squadLine(g, q){
   const A = squadAt(g, q), s = q.trip && (siteById(q.trip.site) || {name: q.trip.dest ? placeName(q.trip.dest) : 'the road', grade: 1});      /* (13 Dec) a trip with no site of its own (the UI audit's frame failure in the muster sheet) */
-  if (!A) return injuredCount(g, q) ? `Resting at the hall (${injuredCount(g, q)} wounded)` : (g.clock || 0) < (q.readyAt || 0) ? 'Resting at the hall' : 'At the hall, ready';
+  if (!A) return injuredCount(g, q) ? `At the hall, waiting for ${and(q.members.filter(n => injured(g, g.heroes[n])).map(n => n.split(' ')[0]))} to mend (the squad sets out together)` : (g.clock || 0) < (q.readyAt || 0) ? 'Resting at the hall' : 'At the hall, ready';
   if (q.trip.recalled) return 'Turning back for the hall';
   if (q.trip.raid != null){ const nm = (((g.realm.rivals || {}).list || []).find(z => z.id === q.trip.raid) || {}).name || 'a rival guild';      // with the warband on a rival's hall (iq-m5-276)
     return A.mode === 'camp' ? `Camped by the road with the warband` : A.phase === 'out' ? `Riding with the warband on ${poss(nm)} hall` : A.phase === 'delve' ? `With the warband at ${poss(nm)} hall` : `Riding home from ${poss(nm)} hall`; }
