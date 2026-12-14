@@ -51,7 +51,7 @@ export const SHEETS = {
   ledger: {name: 'THE LEDGER', tab: 'guild', from: ['guildgroup', 'hallmap', 'realm', 'town', 'run'], often: true},      // (the gold in the strip opens it on every screen, iq-m5-184)
   treasury: {name: 'THE TREASURY', tab: 'guild', from: ['guild', 'banner', 'guildgroup'], often: true},
   household: {name: 'THE HOUSEHOLD', tab: 'guild', from: ['guildgroup', 'hallmap'], often: true},      // (the lodge on the hall map, iq-m5-184)
-  couriers: {name: 'COURIERS', tab: 'guild', from: ['guildgroup']},      // (in RUNNING THE GUILD since iq-m5-334p: three taps)
+  couriers: {name: 'COURIERS', tab: 'guild', from: ['guildgroup', 'svcs', 'svc']},      // (in RUNNING THE GUILD since iq-m5-334p: three taps; the basket's SEE IT from a town's services and a service, 14 Dec)
   notices: {name: 'NOTICES', tab: 'guild', from: ['guild', 'town', 'feed'], often: true},
   wall: {name: 'THE WALL', tab: 'guild', from: ['guildgroup']},
   bestiary: {name: 'THE BESTIARY', tab: 'guild', from: ['collections']},      // (a book of COLLECTIONS since iq-m5-191, 7A)

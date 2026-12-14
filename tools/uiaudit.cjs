@@ -424,7 +424,8 @@ const STATES = [
   ['handbook-skills', `q.hud.open({k: 'handbook', page: 'skills', back: 'realm'});`],
   ['handbook-vault', `q.hud.open({k: 'handbook', page: 'vault', back: 'hallmap'});`],
   ['handbook-endgame', `q.hud.open({k: 'handbook', page: 'endgame', back: 'hallmap'});`],
-  ['guild-couriers', `q.hud.open({k: 'couriers', prev: {k: 'guild'}});`],
+  ['guild-couriers', `q.hud.open({k: 'couriers', prev: {k: 'guild'}});`],      // COURIERS opens on ORDER: what is worth getting, by need (14 Dec)
+  ['couriers-towns', `q.hud.open({k: 'couriers', tab: 'towns', prev: {k: 'guild'}});`],      // COURIERS, tab BY TOWN
   ['guild-household', `const G = q.guild, H = await import('/src/sim/household.js'); G.realm.rank = 'C'; G.realm.renown = 16000; for (const r of ['barracks', 'tavern', 'infirmary', 'forge', 'archive', 'maproom', 'chapel', 'yard']) G.rooms[r] = 2; G.gold = 20000; G.charter.stewardBuilds = true;
     for (const r of H.ROLE_ORDER) for (let i = H.countOf(G, r); i < H.wantOf(G, r); i++) H.hireHelper(G, r, 'steward'); q.advance(75*20); q.hud.open({k: 'household', prev: {k: 'guild'}}); q.hud.note = null;`],
   ['guild-household-hands', `q.guild.charter.stewardBuilds = false; q.hud.open({k: 'household', prev: {k: 'guild'}});`],
@@ -464,9 +465,11 @@ const STATES = [
   ['camp-stash', `const C = q.guild.realm.camp; if (C) C.stash.push(Object.assign({}, q.guild.stash[0] || Object.values(q.guild.heroes)[0].gear.weapon, {uid: 'ctest'})); q.hud.open({k: 'campstash', back: 'camp'});`],
   ['camp-realm', `q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 600));`],
   ['courier-svcs', `Object.assign(q.guild.realm.trip, {place: 'hall'}); q.hud.basket = null; q.hud.open({k: 'svcs', place: 'highmoor', via: 'courier', back: 'hallmap'});`],
-  ['courier-tavern', `q.hud.open({k: 'svc', place: 'highmoor', svc: 'tavern', via: 'courier', back: 'hallmap'}); const S = await import('/src/sim/services.js'); const r = S.recruitsAt(q.guild, 'highmoor', 'tavern')[0]; if (r) q.hud.basket = {place: 'highmoor', lines: [{k: 'recruit', svc: 'tavern', key: r.key, name: r.name, rec: r}]};`],
-  ['courier-basket', `const S = await import('/src/sim/services.js'); const it = S.shelf(q.guild, 'highmoor', 'market')[0]; q.hud.basket = q.hud.basket || {place: 'highmoor', lines: []}; if (it) q.hud.basket.lines.push({k: 'item', svc: 'market', uid: it.uid, name: it.name}); q.hud.basket.lines.push({k: 'draughts', n: 4}); q.hud.open({k: 'svcs', place: 'highmoor', via: 'courier', back: 'hallmap'});`],
-  ['courier-sent', `const C = await import('/src/sim/couriers.js'); C.sendCourier(q.guild, 'highmoor', q.hud.basket.lines.slice(), 'you'); q.hud.basket = null; q.advance(75*10); q.hud.open({k: 'couriers', prev: {k: 'guild'}});`],
+  ['courier-svcs-open', `Object.assign(q.guild.realm.trip, {place: 'hall'}); q.hud.open({k: 'svcs', place: 'highmoor', via: 'courier', back: 'hallmap', open: 'market'});`],      // a service opened in place, its offers to ADD (14 Dec)
+  ['courier-tavern', `q.hud.open({k: 'svc', place: 'highmoor', svc: 'tavern', via: 'courier', back: 'hallmap'}); const S = await import('/src/sim/services.js'); const r = S.recruitsAt(q.guild, 'highmoor', 'tavern')[0]; if (r) q.hud.basket = {lines: [{place: 'highmoor', k: 'recruit', svc: 'tavern', key: r.key, name: r.name, rec: r}]};`],
+  ['courier-basket', `const S = await import('/src/sim/services.js'); const it = S.shelf(q.guild, 'highmoor', 'market')[0]; q.hud.basket = q.hud.basket || {lines: []}; if (it) q.hud.basket.lines.push({place: 'highmoor', k: 'item', svc: 'market', uid: it.uid, name: it.name}); q.hud.basket.lines.push({place: 'highmoor', k: 'draughts', n: 4}); q.hud.open({k: 'svcs', place: 'highmoor', via: 'courier', back: 'hallmap'});`],
+  ['courier-basket-order', `q.hud.open({k: 'couriers', tab: 'order', prev: {k: 'guild'}});`],      // the same basket at the foot of ORDER, with SEND
+  ['courier-sent', `const C = await import('/src/sim/couriers.js'); C.sendCourier(q.guild, 'highmoor', q.hud.basket.lines.filter(l => l.place === 'highmoor'), 'you'); q.hud.basket = null; q.advance(75*10); q.hud.open({k: 'couriers', prev: {k: 'guild'}});`],
   ['follow-hall', `q.hud.open({k: 'hallmap'}); await new Promise(r => setTimeout(r, 600)); const w = [...q.hall.walkers.values()].find(z => typeof z.id === 'string' && z.id.startsWith('h_')); if (w) q.hud.onFollow(w.name); await new Promise(r => setTimeout(r, 800));`],
   // iq-m5-045: the Treasury, part I (its sheet, a town's works in person and by letter, the auction, the Games, commissions, the crusade fund)
   ['treasury', `const G = q.guild, FO = await import('/src/sim/forge.js'), WK = await import('/src/sim/works.js'), CH = await import('/src/sim/chapter.js'), GA = await import('/src/sim/games.js'), CU = await import('/src/sim/cult.js'), TO = await import('/src/sim/town.js');

@@ -82,3 +82,16 @@ export function keepLine(g, it, plan){ const W = (plan || planNow(g)).get(it.uid
   if (W.k === 'soon') return `Kept for ${fst} at level ${W.lv}.`;
   if (W.k === 'spare') return `Kept as a spare for a new ${W.cls}.`;
   return null; }
+/* the shop's verdict on a piece for sale (the couriers' ORDER, the owner, 14 Dec: "it's either better or it's not. if no,
+   pass to the next hero that needs it"): the same bar as the stash's (upFor: run.js fitGain ok, the Steward's own), heroes
+   asked in the gear order, each against what they would wear once the stash's own upgrade for that slot is put on (a
+   piece the guild already has is never bought twice); {who, sl, gain} for the first it betters, or null. ctx: kept over a
+   pass ({inc}: the stash's best waiting for each hero and slot; skip: heroes and slots already given a piece in the pass) */
+const waiting = (g, n, sl) => { let best = null; for (const q of g.stash || []){ const u = upFor(g, n, q, 0, true); if (u && u.sl === sl && (!best || u.gain > best.gain)) best = {it: q, gain: u.gain}; } return best && best.it; };
+export function buyFor(g, it, ctx){ ctx = ctx || {}; const inc = ctx.inc || (ctx.inc = new Map());
+  for (const n of ctx.order || (ctx.order = gearOrder(g))){ const h = g.heroes[n]; if (!h || !canUse(h.cls, it, h.lv || 1)) continue;
+    const sl = slotFor({cls: h.cls, gear: h.gear || {}}, it), k = n + '|' + sl; if (ctx.skip && ctx.skip.has(k)) continue;
+    if (!inc.has(k)) inc.set(k, waiting(g, n, sl)); const w = inc.get(k), wear = w ? Object.assign({}, h, {gear: Object.assign({}, h.gear || {}, {[sl]: w})}) : h;
+    if (score(it, h.cls) <= score(wear.gear[sl] || null, h.cls)*.98) continue;      /* (a piece plainly weaker by the score never passes the fight's bar: skipped before the fight is read) */
+    const F = fitGain(wear, it, sl); if (F.ok) return {who: n, sl, gain: F.gain}; }
+  return null; }

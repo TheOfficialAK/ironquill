@@ -1969,7 +1969,7 @@ export class Hud {
   drawSheet(g, run, W, H, y0, navY){
     if (globalThis.__IQ_AUDIT){ globalThis.__IQ_AUDIT.texts.length = 0; globalThis.__IQ_AUDIT.boxes.length = 0; if (globalThis.__IQ_AUDIT.fills) globalThis.__IQ_AUDIT.fills.length = 0; }   // what was drawn underneath is covered
     const m = this.modal, close = () => { this.modal = m.prev ? m.prev : m.back ? this.backOf(m) : null; };
-    this.hits = []; if (!this._measuring) this.footAct = null;      // (a sheet may set its main action for the foot bar: {label, fn, tip})
+    this.hits = []; if (!this._measuring) this.footAct = null;      /* (a sheet may set its main action for the foot bar: label, fn, tip) */
     if (!this._dimDone){ g.fillStyle = 'rgba(8,9,11,.74)'; g.fillRect(0, 0, W, H); }      // (drawModal dims once for a sheet on screen)
     const [x, y, w, h] = this._geo || [8, y0 + 14 + HEAD_H, W - 16, navY - 10 - (y0 + 14 + HEAD_H)];
     // (the X in a sheet's corner is gone, iq-m5-162: the bar at the foot is the one way out; sheets still call this)

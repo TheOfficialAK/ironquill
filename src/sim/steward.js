@@ -334,6 +334,9 @@ function stewardDay0(g){
 }
 /* the calling the guild most lacks: nobody for the front or nobody who heals first (a knight or a cleric; a paladin when
    both), then a calling nobody has (iq-m5-066: the seats, sim/classes.js) */
+/* the calling the guild most lacks for its seats (a front, a healer, else a ranger or a mage), or null; read by the couriers'
+   ORDER too (view/courierorder.js) */
+export function guildLacks(g){ return lacking(g); }
 function lacking(g){ const H = Object.values(g.heroes), all = H.length, nF = H.filter(h => isFront(h.cls)).length, nH = H.filter(h => isHealer(h.cls)).length, want = all >= 7 ? 2 : 1;
   const need = [nF < want ? 'front' : null, nH < want ? 'healer' : null].filter(Boolean); if (need.length) return fillCls(need);
   for (const c of ['ranger', 'mage']) if (!H.some(h => h.cls === c)) return c; return null; }

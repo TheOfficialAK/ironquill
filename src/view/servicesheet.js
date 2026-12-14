@@ -16,8 +16,12 @@ import { onDay } from '../sim/calendar.js';
 import { nine, blit, spr, META } from '../gfx/draw.js';
 import { text as T, textWidth, wrap, splitLines } from '../gfx/font.js';
 import { placeById } from '../sim/world.js';
-import { servicesAt, SERVICE_USE, inPerson, knownPlaces, courierPlaces, inPersonOnly, fromAfarLine, shelf, recruitsAt, draughtCost, DRAUGHT_CAP, woundedHere, mendHere, honeable, honeCost, mountAt, mountsAt, noticesAt, gemsAt, bookAt, booksAt, buyHere, bedsFree, upgradeFor, serviceName, companyIn } from '../sim/services.js';
-import { courierPlan, whyNoCourier, sendCourier, couriersOut, courierLine, lineNow, walkHome, COURIER, fixCouriers, riders } from '../sim/couriers.js';
+import { servicesAt, SERVICE_USE, inPerson, knownPlaces, courierPlaces, inPersonOnly, fromAfarLine, shelf, recruitsAt, draughtCost, DRAUGHT_CAP, woundedHere, mendHere, honeable, honeCost, mountAt, mountsAt, noticesAt, gemsAt, bookAt, booksAt, buyHere, bedsFree, serviceName, companyIn } from '../sim/services.js';
+import { couriersOut, courierLine, walkHome, COURIER, fixCouriers } from '../sim/couriers.js';
+import { courierCount, fixBasket, linesAt, inBasket, toggleLine, lineTest, lineLabel, basketPlan, sendBasket, sentWords, orderNeeds, needsAt, offersAt, emptyWhy, keeperRemark } from './courierorder.js';      // the couriers' one basket and the ORDER (the owner, 14 Dec)
+import { drawFront, SIGN_H } from './svcsigns.js';      // each service's shopfront, drawn in code
+import { buyFor } from '../sim/gearfirst.js';      // the game's one gear rule: better for whom, or for no one
+import { IRON } from '../gfx/iron.js';
 import { period, ledgerLine, IN_KINDS, OUT_KINDS, KIND_NOTE, SEASON_DAYS } from '../sim/ledger.js';
 import { theCamp } from '../sim/camps.js';
 import { forgeSpendLine } from '../sim/forge.js';      // the forge's week in words (iq-m5-324b)
@@ -54,74 +58,86 @@ const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', R
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
 function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 const n = v => whole(v);
-/* every courier out: a line saying so and when the soonest is back, so the rows below are not tried in vain (no dead end:
-   a basket filled before the refusal came, the owner, 14 Dec); null while one is free */
-const allOutLine = G => { if (riders(G) < COURIER.max) return null; const R = couriersOut(G).filter(c => c.kind === 'courier' && c.end != null).map(c => (c.end - (G.clock || 0))/HOUR).sort((a, b) => a - b);
-  return `All ${COURIER.max} couriers are out${R.length ? `; the soonest is back in ${Math.max(1, Math.round(R[0]))} h` : ''}.`; };
-/* the courier's order, kept on the Hud while it is being put together (it is the player's, not the guild's, until sent) */
-const basketOf = (h, place) => { if (!h.basket || h.basket.place !== place) h.basket = {place, lines: []}; return h.basket; };
-const inBasket = (h, place, test) => basketOf(h, place).lines.some(test);
-/* one mount on an order at most: adding another takes the first off (the guild keeps one stable, iq-m5-324) */
-const dropMounts = (h, place, keep) => { const B = basketOf(h, place); B.lines = B.lines.filter(q => q.k !== 'mount' || q.tier === keep); };
-const toggle = (h, place, line, test) => { const B = basketOf(h, place), i = B.lines.findIndex(test); if (i >= 0) B.lines.splice(i, 1); else B.lines.push(line); };
+/* the couriers' basket and order (view/courierorder.js): one basket for every town, seen and sent from every couriers sheet */
+const AMBER = '#ffb070';
+const basketOf = (h, place) => ({lines: linesAt(h, place)});      /* (a town's own lines, read only) */
+/* a line on or off the basket, said in the note */
+const toggle = (h, place, line, test, label) => { const on = toggleLine(h, Object.assign({place}, line), test), t = label || lineLabel(line); say(h, on ? `On the basket: ${t}.` : `Off the basket: ${t}.`); return on; };
 /* a button whose hit runs fn */
 const btn = (h, g, x, y, w, label, fn, col) => { h.button(g, x, y, w, label, null, col); h.hits[h.hits.length - 1].fn = fn; };
 const say = (h, text) => { h.note = {text, t: 0}; };
 const why = r => ({cost: 'Not enough gold.', gone: 'Someone else got there first.', away: 'Only while the Company is here.', beds: 'No free beds at the hall. Build up the Barracks.', full: 'The Company carries all the draughts it can.'})[r] || 'That cannot be done now.';
+/* send every town of the basket that can go now; the note says what rode and what waits */
+export const sendAll = h => { const R = sendBasket(h.guild, h); h.onGuild && h.onGuild(); say(h, sentWords(R)); return R; };
+/* the foot bar's SEND while the basket holds anything (iron and brass, 14 Dec: the sheet's main action on the right) */
+const footSend = h => { const P = basketPlan(h.guild, h); if (P.lines) h.footAct = {label: P.sendable > 1 ? `SEND ${P.sendable} COURIERS` : 'SEND', fn: () => sendAll(h), tip: 'basketSend'}; return P; };
+/* the basket in one strip, on a town's services and a service: what it holds and the button to see it all (the ORDER) */
+function basketStrip(h, g, x, w, back){ const P = basketPlan(h.guild, h); if (!P.lines) return null;
+  const t = `THE BASKET: ${P.lines === 1 ? 'ONE THING' : P.lines + ' THINGS'} FROM ${P.couriers === 1 ? 'ONE TOWN' : P.couriers + ' TOWNS'}, ABOUT ${n(P.goods + P.fee)} G`;
+  return h.tbGo(g, t, x + 10, w - 20, GOLD, 6, 'SEE IT', () => { const m = h.modal; if (back && back.k === 'couriers'){ back.tab = 'order'; h.modal = back; } else h.open({k: 'couriers', tab: 'order', prev: m}); }, 'couriers', 'basket'); }
+/* one offer as a row: its icon, what it is (a piece in its rarity's colour), the line under it, and ADD with the price,
+   or REMOVE once it is on the basket. o: an offersAt or orderNeeds row; town: the town's line under it (the ORDER) */
+function offerRow(h, g, x, w, o, town){
+  const on = inBasket(h, o.line.place, lineTest(o.line)), label = on ? 'REMOVE' : `ADD ${n(o.price)} G`, bw = Math.max(64, textWidth(label) + 14), tw = w - 50 - bw;
+  const NL = wrap(o.what, tw), SL = wrap(o.sub || '', tw), WL = town ? wrap(town, tw) : [], hh = Math.max(h.thumb(0, 28) - 2, (NL.length + SL.length + WL.length)*10 + 6);
+  return {h: hh + 3, row: true, draw: by => { g.fillStyle = on ? '#1e2a1e' : IRON.row; g.fillRect(x + 8, by, w - 16, hh); g.fillStyle = on ? GREEN : o.up || o.who ? GOLD : IRON.rule; g.fillRect(x + 8, by, 3, hh);
+    const iy = by + Math.floor((hh - 22)/2); blit(g, 'sslot', x + 14, iy);
+    if (o.item){ if (o.item.rar !== 'com') blit(g, 'sring_' + o.item.rar, x + 14, iy); blit(g, itemIcon(o.item), x + 15, iy + 1); }
+    else if (o.rec) bust(g, folkSpecHero(o.rec), o.rec.name, x + 14, iy - 1, .5, {expr: 'smile', frame: false});
+    else { g.fillStyle = o.gemCol || (o.bookCls ? '#6a4a8a' : o.mount ? '#8a6a3a' : '#c84a4a'); g.fillRect(x + 20, iy + 6, 10, 10); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(x + 21, iy + 7, 3, 2); }
+    let ty = by + Math.floor((hh - (NL.length + SL.length + WL.length)*10)/2) + 1;
+    NL.forEach(l => { T(g, l, x + 42, ty, o.item ? RCOL[o.item.rar] || CREAM : CREAM); ty += 10; }); SL.forEach(l => { T(g, l, x + 42, ty, o.up || o.who ? '#c8d8a8' : FAINT); ty += 10; }); WL.forEach(l => { T(g, l, x + 42, ty, FAINT); ty += 10; });
+    h.tipHit(x + 12, by, w - 30 - bw, hh, o.tip);
+    btn(h, g, x + w - 14 - bw, by + Math.floor((hh - 20)/2), bw, label, () => toggle(h, o.line.place, o.line, lineTest(o.line)), on ? DIM : GOLD); h.withTip(on ? 'basketRemove' : 'basketAdd'); }}; }
 
 /* ---------------------------------------------------------------- a town's services */
-/* iq-m5-334x (the menus' design signed off 25 Nov, the shared pattern M3 A, the sweep M7): the head says how the services
-   can be used now (IN PERSON with the Company here, its standing and prices; BY COURIER with its fee and hours there and
-   back; or in person only), the courier's order next when it holds something, then the services as short rows in groups
-   (view/svclists.js: GEAR AND GOODS, CARE AND MENDING, PEOPLE AND WORK, THE TOWN'S OWN), each with its one fact now; a tap
-   opens the service */
+/* iq-m5-334x, reworked for the owner (14 Dec, "the design of each town service is just cheap and uninspiring"): the head
+   says how the services can be used now (IN PERSON, BY COURIER with its fee and hours, or in person only); the basket's
+   strip while it holds anything; then each service as its own little shopfront (view/svcsigns.js) in an iron frame, its
+   one fact now, a second line when it says something, and its keeper's word. By courier a tap opens the service in
+   place, its offers each one tap ADD to the basket (no level more); SEE THE SHOP opens the shop itself. In person a tap
+   opens the service. SEND on the foot bar while the basket holds anything */
 export function svcsSheet(h, g, x, y, w, ht, closeBtn){
   const G = h.guild, m = h.modal, P = placeById(m.place), person = m.via === 'person' && inPerson(G, m.place), B = [];
-  const afar = !person && inPersonOnly(P), HD = svcHead(G, m.place, m.via), RH = Math.max(h.thumb(0, 28), 20), AMBER = '#ffb070';
+  const afar = !person && inPersonOnly(P), HD = svcHead(G, m.place, m.via), courier = !person && !afar;
   panel(g, x, y, w, ht, `${P.name.toUpperCase()}${person || afar ? '' : '  ·  BY COURIER'}`); closeBtn();
+  if (courier) footSend(h);
+  { const C = courierCount(G); if (courier) B.push({h: 14, draw: by => { h.tipT(g, C.line, x + 10, by + 2, C.free ? GREEN : AMBER, 'left', 'couriersHead'); }}); }
   { const bh = headBox(h, g, x, 0, w, HD.title, HD.body, HD.tip, true); B.push({h: bh + 5, draw: by => headBox(h, g, x, by, w, HD.title, HD.body, HD.tip)}); }
   { const cv = colourShow(G, m.place); if (cv > 0) B.push(h.tb(g, `${showWord(cv)}: heroes in livery haggle a little better.`, x + 10, w - 20, FAINT, 4, 'colours')); }      /* (renown made visible, L1A) */
   if (HD.mode === 'left') B.push(h.tbGo(g, 'Order from here by courier instead.', x + 10, w - 20, FAINT, 6, 'ORDER BY COURIER', () => { m.via = 'courier'; }, 'svcs', 'couriers'));      // (there and then, iq-m5-184, F1)
-  const head = (t, tip) => B.push({h: 16, title: true, draw: by => { h.tipT(g, t, x + 10, by + 3, GOLD, 'left', tip); g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
-  // the courier's order: first while it holds something (what needs you), else a line at the foot
-  const order = () => { const K = basketOf(h, m.place), C = courierPlan(G, m.place);
-    head('THE ORDER', 'couriers');
-    if (!K.lines.length){ B.push(h.tb(g, 'Nothing yet. Open a service below and add what the courier should buy or hire.', x + 10, w - 20, FAINT, 4)); return; }
-    let est = 0; for (const o of K.lines){ const L = lineNow(G, m.place, o); est += L ? L.price : 0; const right = L ? `ABOUT ${n(L.price)} G` : 'GONE ALREADY', rw = textWidth(right) + 10, NL = wrap(lineLabel(o), w - 34 - rw), bh = Math.max(RH - 6, NL.length*10 + 5);
-      B.push({h: bh + 3, row: true, draw: by => { g.fillStyle = '#252a32'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = L ? GOLD : '#3a404c'; g.fillRect(x + 8, by, 3, bh);
-        NL.forEach((l, i) => T(g, l, x + 15, by + 3 + i*10, L ? CREAM : FAINT)); T(g, right, x + w - 14, by + 3, L ? GOLD : FAINT, 'right'); }}); }
-    const no = whyNoCourier(G, m.place, K.lines);
-    B.push(h.tb(g, `About ${n(est)} gold for the goods, paid in ${P.name}, and ${n(C.fee)} gold for the courier now. Home in about ${Math.round(C.hours)} hours.`, x + 10, w - 20, DIM, 4));
-    if (no) B.push(h.tb(g, no, x + 10, w - 20, AMBER, 4));
-    B.push({h: 26, draw: by => { const bw = Math.floor((w - 30)/2);
-      btn(h, g, x + 10, by + 2, bw, 'SEND COURIER', () => { const c = sendCourier(G, m.place, K.lines.slice(), 'you'); if (!c){ say(h, whyNoCourier(G, m.place, K.lines) || 'The courier cannot go.'); return; }
-        h.basket = null; h.onGuild && h.onGuild(); say(h, `The courier rides for ${P.name}: home in about ${Math.round(c.out.hours + COURIER.shop + c.back.hours)} hours.`); h.modal = m.prev || (m.back ? h.backOf(m) : null); }, no ? FAINT : GOLD); h.withTip && h.withTip('courierFee');
-      btn(h, g, x + 20 + bw, by + 2, bw, 'CLEAR', () => { K.lines.length = 0; }, DIM); h.withTip && h.withTip('svcOrderClear'); }}); };
-  const courier = !person && !afar, full = courier && basketOf(h, m.place).lines.length;
-  if (full) order();
-  if (!afar){ const COL = {ok: GOLD, none: FAINT, warn: AMBER}, BAR = {ok: GREEN, none: '#3a404c', warn: AMBER}, gone = courier ? allOutLine(G) : null;
-    for (const [gi, [, title, tip, L]] of svcGroups(G, m.place, person).entries()){ head(title, tip); if (gone && !gi) B.push(h.tb(g, gone, x + 10, w - 20, AMBER, 4, 'couriers'));
-      for (const r0 of L){ const r = gone ? Object.assign({}, r0, {col: 'none'}) : r0, rw = textWidth(r.right) + 10, NL = wrap(r.name, w - 34 - rw), SL = r.sub ? wrap(r.sub, w - 30) : [], bh = Math.max(RH - 2, (NL.length + SL.length)*10 + 5);
-        const go = r.svc === 'makers' ? () => h.open({k: 'makers', prev: m}) : () => h.open({k: 'svc', place: m.place, svc: r.svc, via: person ? 'person' : 'courier', prev: m});
-        B.push({h: bh + 3, row: true, draw: by => { g.fillStyle = r.col === 'none' ? '#181b20' : '#252a32'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = BAR[r.col]; g.fillRect(x + 8, by, 3, bh);
-          NL.forEach((l, i) => T(g, l, x + 15, by + 3 + i*10, r.col === 'none' ? DIM : CREAM)); T(g, r.right, x + w - 14, by + 3, COL[r.col], 'right');
-          SL.forEach((l, i) => T(g, l, x + 15, by + 3 + (NL.length + i)*10, r.col === 'warn' ? '#c08a5a' : FAINT));
-          h.hits.push({x: x + 8, y: by, w: w - 16, h: bh, fn: go, tip: r.tip}); }}); } } }
-  if (courier && !full) order();
+  if (courier){ const S = basketStrip(h, g, x, w, m.prev); if (S) B.push(S); }
+  const head = (t, tip) => B.push({h: 16, title: true, draw: by => { h.tipT(g, t, x + 10, by + 3, GOLD, 'left', tip); g.fillStyle = IRON.rule; g.fillRect(x + 10, by + 13, w - 20, 1); }});
+  if (!afar){ const COL = {ok: GOLD, none: FAINT, warn: AMBER};
+    for (const [, title, tip, L] of svcGroups(G, m.place, person)){ head(title, tip);
+      for (const r of L){ const rw = textWidth(r.right) + 6, tx = x + 66, tw = x + w - 14 - tx, open = courier && m.open === r.svc && r.svc !== 'makers';
+        const NL = wrap(r.name, tw - rw), SL = r.sub ? wrap(r.sub, tw) : [], RM = wrap(keeperRemark(G, m.place, r.svc), tw), bh = Math.max(SIGN_H + 8, (NL.length + SL.length + RM.length)*10 + 8);
+        const go = r.svc === 'makers' ? () => h.open({k: 'makers', prev: m}) : courier ? () => { m.open = open ? null : r.svc; m.pg = {}; } : () => h.open({k: 'svc', place: m.place, svc: r.svc, via: person ? 'person' : 'courier', prev: m});
+        B.push({h: bh + 4, row: true, draw: by => { nine(g, 'plate', x + 8, by, w - 16, bh, 4, open ? 'tabOn' : null);
+          drawFront(g, r.svc, x + 12, by + Math.floor((bh - SIGN_H - 4)/2));
+          let ty = by + 5; NL.forEach((l, i) => T(g, l, tx, ty + i*10, r.col === 'none' ? DIM : GOLD)); T(g, r.right, x + w - 14, ty, COL[r.col], 'right'); ty += NL.length*10;
+          SL.forEach(l => { T(g, l, tx, ty, r.col === 'warn' ? '#c08a5a' : CREAM); ty += 10; }); RM.forEach(l => { T(g, l, tx, ty, FAINT); ty += 10; });
+          h.hits.push({x: x + 8, y: by, w: w - 16, h: bh, fn: go, tip: r.tip}); }});
+        if (open){ const O = offersAt(G, m.place, r.svc) || [], up = O.filter(o => o.up).length;
+          if (!O.length) B.push(h.tb(g, emptyWhy(G, m.place, r.svc), x + 14, w - 28, FAINT, 4, r.tip));
+          for (const o of O.slice(0, 4)) B.push(offerRow(h, g, x + 4, w - 8, o));
+          if (r.svc !== 'mounts' || O.length) B.push({h: 26, draw: by => { const more = O.length > 4 ? `SEE ALL ${O.length}` : 'SEE THE SHOP', bw = textWidth(more) + 20;
+            T(g, O.length > 4 ? `${O.length - 4} more in the shop${up > 4 ? `, ${up - 4} of them better for a hero` : ''}.` : 'The shop itself, with its keeper.', x + 14, by + 7, FAINT);
+            btn(h, g, x + w - 14 - bw, by + 1, bw, more, () => h.open({k: 'svc', place: m.place, svc: r.svc, via: 'courier', prev: m}), DIM); h.withTip(r.tip); h.hits[h.hits.length - 1].go = 'svc'; }}); } } } }
   h.pagedBlocks(g, 'svcs', stickTitles(B), x, y + 12, w, y + ht - 8);
   h.hits.push({x, y, w, h: ht, fn: () => {}});
 }
-const lineLabel = o => o.k === 'draughts' ? `${o.n} healing draughts` : o.k === 'recruit' ? `Hire ${o.name}` : o.k === 'mount' ? o.name : o.name || 'An order';
 
 /* ---------------------------------------------------------------- one service */
 export function svcSheet(h, g, x, y, w, ht, closeBtn){
   const G = h.guild, m = h.modal, P = placeById(m.place), U = SERVICE_USE[m.svc] || {}, person = m.via === 'person', here = inPerson(G, m.place), B = [];
   panel(g, x, y, w, ht, serviceName(m.place, m.svc).toUpperCase()); closeBtn();
   const save = () => h.onGuild && h.onGuild();
-  { const k = person ? 0 : basketOf(h, m.place).lines.length, tl = person ? (here ? `IN PERSON IN ${P.name.toUpperCase()}` : `THE COMPANY HAS LEFT ${P.name.toUpperCase()}`) : `BY COURIER FROM THE HALL · ${k ? (k === 1 ? 'ONE THING' : k + ' THINGS') + ' ON THE ORDER' : 'NOTHING ON THE ORDER YET'}`;      // the head line (the shared pattern, iq-m5-334x)
+  { const k = person ? 0 : basketOf(h, m.place).lines.length, tl = person ? (here ? `IN PERSON IN ${P.name.toUpperCase()}` : `THE COMPANY HAS LEFT ${P.name.toUpperCase()}`) : `BY COURIER FROM THE HALL · ${k ? (k === 1 ? 'ONE THING' : k + ' THINGS') + ' FROM HERE ON THE BASKET' : 'TAP ADD TO PUT IT ON THE BASKET'}`;      // the head line (the shared pattern, iq-m5-334x)
     const bh = headBox(h, g, x, 0, w, tl, null, 'svc:' + m.svc, true); B.push({h: bh + 5, draw: by => headBox(h, g, x, by, w, tl, null, 'svc:' + m.svc)}); }
+  if (!person){ footSend(h); const C = courierCount(G); B.push({h: 14, draw: by => { h.tipT(g, C.line, x + 10, by + 2, C.free ? GREEN : AMBER, 'left', 'couriersHead'); }}); const S = basketStrip(h, g, x, w, m.prev && m.prev.prev); if (S) B.push(S); }      /* the one basket, seen from every level (the owner, 14 Dec) */
   const act = (o, label) => person ? () => { if (!here){ say(h, why('away')); return; } const r = buyHere(G, m.place, m.svc, o, it => goods(G, it, 'bought', q => addToStash(G, q)), rec => walkHome(G, m.place, rec)); /* bought in person: it travels in the Company's pack (sim/pack.js) */ save(); say(h, r === 'ok' ? label : why(r)); } : null;
-  const add = (line, test, label) => () => { toggle(h, m.place, line, test); say(h, inBasket(h, m.place, test) ? `${label} goes on the courier's order.` : `${label} comes off the order.`); };
+  const add = (line, test, label) => () => toggle(h, m.place, line, test, label);
   if (U.what === 'gear' || U.what === 'post'){ const items0 = shelf(G, m.place, m.svc), shows0 = notable(G, m.place, m.svc);
     // the shop as a scene (iq-m5-185): the keeper behind the counter, the wares on the shelves, the rack and the stands; a
     // tap on a piece opens its card and brings its row to the counter below
@@ -147,11 +163,11 @@ export function svcSheet(h, g, x, y, w, ht, closeBtn){
               btn(h, g, bx, ry, bw[i], 'ASK ' + nm, () => { const r = askBuy(G, m.place, m.svc, it.uid, a.name, (pl, sv, o, into) => buyHere(G, pl, sv, o, into, () => {})); save(); say(h, askLine(a.name, it, r)); if (r === 'ok' || r === 'kept') h.onErrand && h.onErrand(a.name, m.place, m.svc, the(it.name)); }, a.up > 0 ? GREEN : GOLD); h.withTip && h.withTip('askBuy'); bx += bw[i] + 6; }
             ry += 24; } }}); } }
     if (!items0.length) B.push(h.tb(g, 'The shelves are bare until the next delivery.', x + 10, w - 20, FAINT));
-    for (const it of items){ const up = upgradeFor(G, it), nl = wrap(it.name, w - 130), dl = wrap(`${it.power}  ·  ${up ? `+${Math.round(up.up)} for ${up.name}` : 'no upgrade'}${it.seller ? `  ·  from ${it.seller}` : ''}`, w - 130);
+    const bctx = {}; for (const it of items){ const up = buyFor(G, it, bctx), nl = wrap(it.name, w - 130), dl = wrap(`${it.power}  ·  ${up ? `better for ${up.who.split(' ')[0]}` : 'better for no one now'}${it.seller ? `  ·  from ${it.seller}` : ''}`, w - 130);
       const test = q => q.k === 'item' && q.uid === it.uid, on = !person && inBasket(h, m.place, test);
       B.push({h: Math.max(24, (nl.length + dl.length)*10 + 4), draw: by => { blit(g, 'sslot', x + 10, by); if (it.rar !== 'com') blit(g, 'sring_' + it.rar, x + 10, by); blit(g, itemIcon(it), x + 11, by + 1); h.tipHit && h.tipHit(x + 8, by - 2, w - 100, Math.max(22, (nl.length + dl.length)*10 + 2), {item: it});
         nl.forEach((l, i) => T(g, l, x + 34, by + i*10, RCOL[it.rar] || CREAM)); dl.forEach((l, i) => T(g, l, x + 34, by + (nl.length + i)*10, up ? GREEN : FAINT));
-        btn(h, g, x + w - 84, by, 74, person ? `${n(it.price)}G` : on ? 'ADDED' : `ADD ${n(it.price)}G`, person ? act({uid: it.uid}, `${The(it.name)} travels with the Company: worn at once if it suits one of them, else in the pack.`) : add({k: 'item', svc: m.svc, uid: it.uid, name: it.name}, test, The(it.name)), on ? GREEN : GOLD); }}); }
+        btn(h, g, x + w - 84, by, 74, person ? `${n(it.price)}G` : on ? 'REMOVE' : `ADD ${n(it.price)}G`, person ? act({uid: it.uid}, `${The(it.name)} travels with the Company: worn at once if it suits one of them, else in the pack.`) : add({k: 'item', svc: m.svc, uid: it.uid, name: it.name}, test, The(it.name)), on ? DIM : GOLD); }}); }
     B.push(h.tb(g, 'New stock comes in every few days.', x + 10, w - 20, FAINT, 6)); }
   else if (U.what === 'recruits'){ const R = recruitsAt(G, m.place, m.svc), free = bedsFree(G);
     B.push(h.tb(g, `${free > 0 ? `${free} bed${free === 1 ? '' : 's'} free at the hall.` : 'No bed free at the hall.'} ${person ? 'A recruit hired here makes their own way to the hall.' : 'Hired recruits ride back with the courier.'}`, x + 10, w - 20, DIM, 4, 'recruits'));
@@ -164,7 +180,7 @@ export function svcSheet(h, g, x, y, w, ht, closeBtn){
         bust(g, folkSpecHero(p), p.name, x + 12, by + 3, 1, {expr: 'smile', frame: false});
         T(g, p.name, x + 50, by + 4, CREAM); if (p.admires){ const nw = textWidth(p.name), lab = textWidth('CAME FOR THE GUILD') + nw + 6 <= w - 142 ? 'CAME FOR THE GUILD' : 'ADMIRER'; h.tipT && h.tipT(g, lab, x + 56 + nw, by + 4, GOLD, 'left', 'colourAdmirer'); } il.forEach((l, i) => T(g, l, x + 50, by + 14 + i*9, DIM)); h.traitWords(g, p.traits, x + 50, by + 24 + ex, w - 150);
         if (h.tipHit){ h.tipHit(x + 48, by + 12, w - 130, 11, 'acumen'); let tx = x + 50; if (tl.length === 1) p.traits.forEach(t => { const nm = (TRAITS[t] || [t])[0], tw = textWidth(nm); h.tipHit(tx - 2, by + 22 + ex, tw + 4, 11, 'trait:' + t); tx += tw + textWidth(' · '); }); }
-        btn(h, g, x + w - 84, by + 5, 70, person ? `${n(p.fee)}G` : on ? 'ADDED' : `ADD ${n(p.fee)}G`, person ? act({key: p.key}, `${p.name} is hired and sets out for the hall.`) : add({k: 'recruit', svc: m.svc, key: p.key, name: p.name, rec: p}, test, p.name), on ? GREEN : GOLD); }}); } }
+        btn(h, g, x + w - 84, by + 5, 70, person ? `${n(p.fee)}G` : on ? 'REMOVE' : `ADD ${n(p.fee)}G`, person ? act({key: p.key}, `${p.name} is hired and sets out for the hall.`) : add({k: 'recruit', svc: m.svc, key: p.key, name: p.name, rec: p}, test, p.name), on ? DIM : GOLD); }}); } }
   else if (COUNTER[U.what]){
     // every other counter as a place (iq-m5-208): the keeper behind the counter, the place's own furnishing, and what it
     // offers set out to tap (view/counterscene.js); a tap brings that offer's row to the counter below
@@ -172,7 +188,7 @@ export function svcSheet(h, g, x, y, w, ht, closeBtn){
     const careKinds = person ? ['dress', 'draught'].filter(k => CARE[k].svc.includes(m.svc)) : [];
     if (U.what === 'draughts'){ const c = draughtCost(G, m.place), T0 = fixTown(G), test = q => q.k === 'draughts', on = !person && inBasket(h, m.place, test);
       intro.push(h.tb(g, `Healing draughts at ${n(c)} gold each. The guild has ${T0.draughts || 0} packed for the Company's next contract (${DRAUGHT_CAP} at most).`, x + 10, w - 20, CREAM, 6, 'draughts'));
-      offers.push({key: 'draughts', label: 'HEALING', ic: {k: 'flask', col: '#c84a4a'}, tip: 'draughts', rows: () => [{h: 26, draw: by => btn(h, g, x + 10, by, 120, person ? `BUY 4  ${n(c*4)}G` : on ? 'ADDED' : `ADD 4  ${n(c*4)}G`, person ? act({n: 4}, 'Draughts packed for the Company.') : add({k: 'draughts', n: 4}, test, 'Four draughts'), on ? GREEN : GOLD)}]}); }
+      offers.push({key: 'draughts', label: 'HEALING', ic: {k: 'flask', col: '#c84a4a'}, tip: 'draughts', rows: () => [{h: 26, draw: by => btn(h, g, x + 10, by, 120, person ? `BUY 4  ${n(c*4)}G` : on ? 'REMOVE' : `ADD 4  ${n(c*4)}G`, person ? act({n: 4}, 'Draughts packed for the Company.') : add({k: 'draughts', n: 4}, test, 'Four draughts'), on ? DIM : GOLD)}]}); }
     else if (U.what === 'mend'){ const W0 = woundedHere(G, m.place);
       intro.push(h.tb(g, m.svc === 'shrine' ? 'The shrine\'s keeper cleans and dresses wounds: what is left of one heals twice as fast.' : 'The temple\'s healers mend the Company\'s wounded for an offering.', x + 10, w - 20, DIM, 6, 'mend'));
       if (!W0.length){ intro.push(h.tb(g, here ? 'Nobody with the Company here needs mending.' : 'Only the wounded who are here can be mended.', x + 10, w - 20, FAINT)); empty.v = 'NOBODY TO MEND'; }
@@ -184,20 +200,20 @@ export function svcSheet(h, g, x, y, w, ht, closeBtn){
       for (const q of L.slice(0, 12)){ const nl = wrap(`${q.hero}: ${q.it.name} (${q.it.power})`, w - 110);
         offers.push({key: 'hone:' + q.hero + ':' + q.slot, label: q.hero.split(' ')[0].toUpperCase(), ic: {k: 'item', item: q.it}, tip: {item: q.it}, rows: () => [{h: Math.max(24, nl.length*10 + 4), draw: by => { nl.forEach((l, i) => T(g, l, x + 10, by + 3 + i*10, RCOL[q.it.rar] || CREAM)); btn(h, g, x + w - 84, by, 74, `${n(c)}G`, act({hero: q.hero, slot: q.slot}, `${The(q.it.name)} is honed.`)); }}]}); } }
     else if (U.what === 'mounts'){ const ML = mountsAt(G, m.place);      /* (every tier this stables keeps above the guild's own, iq-m5-324) */
-      if (!ML.length){ intro.push(h.tb(g, (G.realm.stable || 0) >= 3 ? 'The guild travels by coach already. Nothing faster can be had.' : 'Nothing here is faster than what the guild has.', x + 10, w - 20, GOLD)); empty.v = 'NOTHING FASTER'; }
+      if (!ML.length){ intro.push(h.tb(g, emptyWhy(G, m.place, m.svc), x + 10, w - 20, GOLD)); empty.v = 'NOTHING FASTER'; }
       else intro.push(h.tb(g, ML.length > 1 ? `The stables here keep ${ML.length} ways to travel faster than the guild does now. Tap one to see it; the guild keeps one, the best it buys.` : 'Tap the stall to see what the stables can sell.', x + 10, w - 20, DIM, 6, 'mounts'));
       for (const M0 of ML){ const test = q => q.k === 'mount' && q.tier === M0.tier, on = !person && inBasket(h, m.place, test);
         offers.push({key: 'mount:' + M0.tier, label: M0.name.split(' ').pop().toUpperCase(), ic: {mule: M0.tier === 1, coat: MOUNT_COAT[M0.tier % MOUNT_COAT.length]}, tip: 'mount:' + M0.tier, rows: () => [h.tb(g, `${M0.name}: the Company travels ${Math.round((1 - M0.speed)*100)}% faster on foot. ${n(M0.price)} gold here.`, x + 10, w - 20, CREAM, 6, 'mount:' + M0.tier),
-          {h: 26, draw: by => btn(h, g, x + 10, by, 140, person ? `BUY  ${n(M0.price)}G` : on ? 'ADDED' : `ADD  ${n(M0.price)}G`, person ? act({tier: M0.tier}, `${M0.name} joins the guild.`) : () => { dropMounts(h, m.place, M0.tier); add({k: 'mount', tier: M0.tier, name: M0.name}, test, M0.name)(); }, on ? GREEN : GOLD)}]}); } }
+          {h: 26, draw: by => btn(h, g, x + 10, by, 140, person ? `BUY  ${n(M0.price)}G` : on ? 'REMOVE' : `ADD  ${n(M0.price)}G`, person ? act({tier: M0.tier}, `${M0.name} joins the guild.`) : add({k: 'mount', tier: M0.tier, name: M0.name}, test, M0.name), on ? DIM : GOLD)}]}); } }
     else if (U.what === 'gems'){ const Q = gemsAt(G, m.place);
       if (!Q.length){ intro.push(h.tb(g, 'The jeweller\'s tray is empty until the next delivery.', x + 10, w - 20, FAINT)); empty.v = 'THE TRAY IS EMPTY'; }
       for (const q of Q){ const test = z => z.k === 'gem' && z.key === q.key, on = !person && inBasket(h, m.place, test);
-        offers.push({key: q.key, label: (GEMS[q.gem.k] || {name: 'gem'}).name.toUpperCase(), ic: {k: 'gem', col: (GEMS[q.gem.k] || {}).col}, tip: {gem: q.gem}, rows: () => { const rh = Math.max(26, h.thumb(0) + 2), pd = Math.floor((rh - 20)/2); return [{h: rh, draw: by => { T(g, q.name.replace(/^./, c => c.toUpperCase()), x + 10, by + pd + 6, CREAM); h.tipHit && h.tipHit(x + 8, by + pd + 3, w - 100, 13, {gem: q.gem}); btn(h, g, x + w - 84, by + pd, 74, person ? `${n(q.price)}G` : on ? 'ADDED' : `ADD ${n(q.price)}G`, person ? act({key: q.key}, 'The gem goes in the pouch.') : add({k: 'gem', key: q.key, name: `a ${q.name}`}, test, 'The gem'), on ? GREEN : GOLD); }}]; }}); } }      /* (each price a thumb's tap apart, iq-m5-330: the tray's rows stood 26 apart and their buttons could not grow to 40 CSS px) */
+        offers.push({key: q.key, label: (GEMS[q.gem.k] || {name: 'gem'}).name.toUpperCase(), ic: {k: 'gem', col: (GEMS[q.gem.k] || {}).col}, tip: {gem: q.gem}, rows: () => { const rh = Math.max(26, h.thumb(0) + 2), pd = Math.floor((rh - 20)/2); return [{h: rh, draw: by => { T(g, q.name.replace(/^./, c => c.toUpperCase()), x + 10, by + pd + 6, CREAM); h.tipHit && h.tipHit(x + 8, by + pd + 3, w - 100, 13, {gem: q.gem}); btn(h, g, x + w - 84, by + pd, 74, person ? `${n(q.price)}G` : on ? 'REMOVE' : `ADD ${n(q.price)}G`, person ? act({key: q.key}, 'The gem goes in the pouch.') : add({k: 'gem', key: q.key, name: `a ${q.name}`}, test, 'The gem'), on ? DIM : GOLD); }}]; }}); } }      /* (each price a thumb's tap apart, iq-m5-330: the tray's rows stood 26 apart and their buttons could not grow to 40 CSS px) */
     else if (U.what === 'books'){ const BL = booksAt(G, m.place);
       if (!BL.length){ intro.push(h.tb(g, 'No skill book for sale this week.', x + 10, w - 20, FAINT)); empty.v = 'NO BOOK THIS WEEK'; }
       for (const b of BL){ const test = z => z.k === 'book' && z.key === b.key, on = !person && inBasket(h, m.place, test), ci = CLASS_INFO[b.cls];
         offers.push({key: b.key, label: (ci ? ci.name : b.cls).toUpperCase(), ic: {k: 'book', col: ci ? `rgb(${ci.col})` : null}, tip: 'skillBook', rows: () => [h.tb(g, `A ${b.cls}'s skill book, ${n(b.price)} gold. The guild's best ${b.cls} who can learn from it does.`, x + 10, w - 20, CREAM, 6, 'skillBook'),
-          {h: 26, draw: by => btn(h, g, x + 10, by, 140, person ? `BUY  ${n(b.price)}G` : on ? 'ADDED' : `ADD  ${n(b.price)}G`, person ? act({key: b.key}, 'The book is the guild\'s.') : add({k: 'book', key: b.key, name: `a ${b.cls}'s skill book`}, test, 'The book'), on ? GREEN : GOLD)}]}); } }
+          {h: 26, draw: by => btn(h, g, x + 10, by, 140, person ? `BUY  ${n(b.price)}G` : on ? 'REMOVE' : `ADD  ${n(b.price)}G`, person ? act({key: b.key}, 'The book is the guild\'s.') : add({k: 'book', key: b.key, name: `a ${b.cls}'s skill book`}, test, 'The book'), on ? DIM : GOLD)}]}); } }
     // care for the hurt (iq-m5-063, sim/care.js), on the same counter: field dressings and mending draughts, in person
     if (careKinds.length){ const K = fixCare(G); intro.push(h.tb(g, `CARE FOR THE HURT  ·  the Company carries ${careStock(G)}.`, x + 10, w - 20, GOLD, 4, 'care'));
       for (const k of careKinds){ const c = carePrice(G, m.place, k), nb = k === 'dress' ? 4 : 2, room = CARE.carry[k] - K[k], L = wrap(`${CARE_NAME[k][0].toUpperCase() + CARE_NAME[k].slice(1)} at ${n(c)} gold each (the Company carries ${CARE.carry[k]} at most).`, w - 130);
@@ -227,31 +243,60 @@ export function svcSheet(h, g, x, y, w, ht, closeBtn){
   // who works here, and what the Company has done here (the life engine), when it is here
   if (here && person){ const staff = population(m.place).filter(p => p.work === m.svc).slice(0, 4), L = fixLife(G);
     if (staff.length){ B.push({h: 4, draw: () => {}}); B.push({h: 16, title: true, draw: by => { h.tipT(g, 'WHO WORKS HERE', x + 10, by + 3, GOLD, 'left', 'svcStaff'); g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + 13, w - 20, 1); }}); for (const p of staff){ const r0 = L.npcs[p.id], best = r0 ? Object.entries(r0.rel).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0] : null; B.push(h.tb(g, `${p.name}${p.name.endsWith(' the ' + p.role) ? '' : `, ${p.role}`}${best ? `  ·  ${relWord(best[1])} to ${best[0]}` : ''}`, x + 10, w - 20, CREAM, 1)); } } }
-  if (!person){ const K = basketOf(h, m.place); B.push(h.tb(g, `On the order: ${K.lines.length ? K.lines.map(lineLabel).join(', ') : 'nothing yet'}.`, x + 10, w - 20, DIM, 4)); }
-  h.pagedBlocks(g, 'svc', stickTitles(B), x, y + 12, w, y + ht - 8);
+    h.pagedBlocks(g, 'svc', stickTitles(B), x, y + 12, w, y + ht - 8);
   h.hits.push({x, y, w, h: ht, fn: () => {}});
 }
 
-/* ---------------------------------------------------------------- the couriers (the Guild screen's COURIERS tile) */
-/* iq-m5-335h (the menu sweep M7): the head says who is on the road and the soonest home; ON THE ROAD next, each its own
-   row, the last few back after it; then SEND A COURIER TO, the town the Company is in first, then the nearest, even rows
-   with the hours and the fee on the right (view/guildlists.js) */
+/* ---------------------------------------------------------------- the couriers */
+/* the owner, 14 Dec ("couriers is one of the menus that suck most, multi level UI ... purchasing and hiring is just a
+   mess"): need first, on one sheet. The free and the out couriers in one line at the top, always; then two tabs.
+   ORDER: what is worth getting in every town a courier reaches, grouped by need (view/courierorder.js orderNeeds: better
+   gear for a hero by the game's one gear rule, recruits for the squads' gaps, gems for free sockets, skill books, draughts,
+   a faster way to travel), each row with what, for whom, the town and its hours there and back, the price and one ADD;
+   then THE BASKET, town by town (a courier each), what it costs and what must wait and why, with SEND (also on the foot
+   bar). BY TOWN: who is on the road, and every town a courier can go to, with how many things worth getting it has; a
+   town opens its services, each one opening in place */
 export function couriersTab(h, g, x, y, w, ht){
-  const G = h.guild, B = [], out = couriersOut(G), C = fixCouriers(G), HD = couriersHead(G), RH = Math.max(h.thumb(0, 28), 20);
-  { const bh = headBox(h, g, x, 0, w, HD.title, HD.body, HD.tip, true); B.push({h: bh + 5, draw: by => headBox(h, g, x, by, w, HD.title, HD.body, HD.tip)}); }
-  const head = (t, tip) => B.push({h: 16, title: true, draw: by => { h.tipT(g, t, x + 10, by + 3, GOLD, 'left', tip); g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
-  if (out.length){ head('ON THE ROAD', 'couriers');
-    for (const c of out){ const NL = wrap(courierLine(G, c), w - 30), bh = Math.max(RH - 6, NL.length*10 + 5);
-      B.push({h: bh + 3, row: true, draw: by => { g.fillStyle = '#252a32'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = GOLD; g.fillRect(x + 8, by, 3, bh);
-        NL.forEach((l, i) => T(g, l, x + 15, by + 3 + i*10, CREAM)); h.tipHit && h.tipHit(x + 8, by, w - 16, bh, 'couriers'); }}); }
-    const last = (C.log || []).slice(-3).reverse(); for (const e of last) if (e.text) B.push(h.tb(g, e.text, x + 10, w - 20, FAINT, 2)); }
-  head('SEND A COURIER TO', 'courierFee'); const gone = allOutLine(G); if (gone) B.push(h.tb(g, gone, x + 10, w - 20, '#ffb070', 4, 'couriers'));
-  for (const r of courierPlacesList(G)){ const dim = gone && !r.here, right = `${Math.round(r.hours)} H  ·  ${n(r.fee)} G`, rw = textWidth(right) + 10, NL = wrap(r.name, w - 34 - rw), SL = r.here ? ['The Company is there: use the services in person.'] : [], bh = Math.max(RH - 6, (NL.length + SL.length)*10 + 5);
-    B.push({h: bh + 3, row: true, draw: by => { g.fillStyle = dim ? '#181b20' : '#252a32'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = r.here ? GREEN : '#3a404c'; g.fillRect(x + 8, by, 3, bh);
-      NL.forEach((l, i) => T(g, l, x + 15, by + 3 + i*10, dim ? DIM : CREAM)); T(g, right, x + w - 14, by + 3, dim ? FAINT : DIM, 'right'); SL.forEach((l, i) => T(g, l, x + 15, by + 3 + (NL.length + i)*10, GREEN));
-      h.hits.push({x: x + 8, y: by, w: w - 16, h: bh, fn: () => h.open({k: 'svcs', place: r.place, via: r.here ? 'person' : 'courier', prev: h.modal}), tip: 'place:' + r.place}); }}); }
-  B.push(h.tb(g, `A courier buys, hires or orders at a town the guild knows and rides back with it, there and back in the hours shown. At most ${COURIER.max} are out at once.`, x + 10, w - 20, FAINT, 2, 'courierFee'));
-  h.pagedBlocks(g, 'couriers', stickTitles(B), x, y, w, y + ht - 8);
+  const G = h.guild, m = h.modal || {}, tab = m.tab === 'towns' ? 'towns' : 'order', B = [], C = courierCount(G), RH = Math.max(h.thumb(0, 28), 20);
+  const P = footSend(h);
+  h.tabs(g, x + 10, y - 2, w - 20, [['order', 'ORDER', 'couriersOrder'], ['towns', 'BY TOWN', 'couriersTowns']], tab, k => { m.tab = k; });
+  h.tipT(g, C.line, x + 10, y + 24, C.free ? GREEN : AMBER, 'left', 'couriersHead');
+  const head = (t, tip, right) => B.push({h: 16, title: true, draw: by => { h.tipT(g, t, x + 10, by + 3, GOLD, 'left', tip); if (right) T(g, right, x + w - 10, by + 3, DIM, 'right'); g.fillStyle = IRON.rule; g.fillRect(x + 10, by + 13, w - 20, 1); }});
+  if (tab === 'order'){ const N = orderNeeds(G); let any = 0;
+    for (const [[, title, tip, rows], whyLine] of N){ head(title, tip); any += rows.length;
+      for (const o of rows) B.push(offerRow(h, g, x, w, o, `${o.town}, ${o.svcName}  ·  ${n(Math.max(1, Math.round(o.hours)))} h there and back`));
+      if (whyLine) B.push(h.tb(g, whyLine, x + 10, w - 20, FAINT, 4, tip)); }
+    if (!any) B.push(h.tbGo(g, 'Nothing in reach is worth a courier\'s ride just now. Every town and what it sells:', x + 10, w - 20, DIM, 6, 'BY TOWN', () => { m.tab = 'towns'; }, 'couriers', 'couriersTowns'));
+    // the basket, town by town
+    B.push({h: 6, draw: () => {}}); head('THE BASKET', 'basket', P.lines ? `${P.lines === 1 ? 'ONE THING' : n(P.lines) + ' THINGS'}` : null);
+    if (!P.lines) B.push(h.tbGo(g, 'Empty. ADD what the guild needs above, or pick a town and see all it sells.', x + 10, w - 20, FAINT, 6, 'BY TOWN', () => { m.tab = 'towns'; }, 'couriers', 'couriersTowns'));
+    for (const Tn of P.towns){ const tl = `${Tn.name.toUpperCase()}  ·  ${n(Math.max(1, Math.round(Tn.hours)))} H  ·  COURIER ${n(Tn.fee)} G`, WL = Tn.why ? wrap(Tn.why, w - 30) : [];
+      B.push({h: 14 + WL.length*10, draw: by => { h.tipT(g, tl, x + 12, by + 3, Tn.why ? AMBER : CREAM, 'left', 'courierFee'); WL.forEach((l, i) => T(g, l, x + 12, by + 13 + i*10, AMBER)); }});
+      for (const r of Tn.lines){ const right = r.price == null ? 'GONE ALREADY' : `${n(r.price)} G`, rw = textWidth(right) + 8, NL = wrap(lineLabel(r.line), w - 112 - rw), bh = Math.max(RH - 2, NL.length*10 + 6);
+        B.push({h: bh + 3, row: true, draw: by => { g.fillStyle = IRON.row; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = r.price == null ? IRON.rule : GOLD; g.fillRect(x + 8, by, 3, bh);
+          const ty = by + Math.floor((bh - NL.length*10)/2) + 1; NL.forEach((l, i) => T(g, l, x + 15, ty + i*10, r.price == null ? FAINT : CREAM)); T(g, right, x + w - 92, by + Math.floor((bh - 10)/2) + 1, r.price == null ? FAINT : GOLD, 'right');
+          btn(h, g, x + w - 84, by + Math.floor((bh - 20)/2), 72, 'REMOVE', () => toggle(h, r.line.place, r.line, lineTest(r.line)), DIM); h.withTip('basketRemove'); }}); } }
+    if (P.lines){ const sum = `${P.couriers === 1 ? 'One courier' : n(P.couriers) + ' couriers'} (${n(C.free)} free). About ${n(P.goods)} gold for the goods, paid in the towns, and ${n(P.fee)} gold in fees now.`;
+      B.push(h.tb(g, sum, x + 10, w - 20, DIM, 4, 'courierFee'));
+      B.push({h: 26, draw: by => { const bw = Math.floor((w - 30)/2);
+        btn(h, g, x + 10, by + 2, bw, P.sendable > 1 ? `SEND ${P.sendable} COURIERS` : 'SEND', () => sendAll(h), P.sendable ? GOLD : FAINT); h.withTip('basketSend');
+        btn(h, g, x + 20 + bw, by + 2, bw, 'CLEAR', () => { fixBasket(h).lines = []; say(h, 'The basket is empty.'); }, DIM); h.withTip('svcOrderClear'); }}); } }
+  else { const out = couriersOut(G), CF = fixCouriers(G), HD = couriersHead(G);
+    { const bh = headBox(h, g, x, 0, w, HD.title, HD.body, HD.tip, true); B.push({h: bh + 5, draw: by => headBox(h, g, x, by, w, HD.title, HD.body, HD.tip)}); }
+    if (out.length){ head('ON THE ROAD', 'couriers');
+      for (const c of out){ const NL = wrap(courierLine(G, c), w - 30), bh = Math.max(RH - 6, NL.length*10 + 5);
+        B.push({h: bh + 3, row: true, draw: by => { g.fillStyle = IRON.row; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = GOLD; g.fillRect(x + 8, by, 3, bh);
+          NL.forEach((l, i) => T(g, l, x + 15, by + 3 + i*10, CREAM)); h.tipHit(x + 8, by, w - 16, bh, 'couriers'); }}); }
+      const last = (CF.log || []).slice(-3).reverse(); for (const e of last) if (e.text) B.push(h.tb(g, e.text, x + 10, w - 20, FAINT, 2)); }
+    head('SEND A COURIER TO', 'courierFee');
+    for (const r of courierPlacesList(G)){ const k = linesAt(h, r.place).length, wn = r.here ? 0 : needsAt(G, r.place), right = `${n(Math.max(1, Math.round(r.hours)))} H  ·  ${n(r.fee)} G`, rw = textWidth(right) + 10;
+      const sub = r.here ? 'The Company is there: use the services in person.' : [wn ? `${wn === 1 ? 'One thing' : n(wn) + ' things'} worth getting here.` : '', k ? `${k === 1 ? 'One' : n(k)} on the basket.` : ''].filter(Boolean).join(' ');
+      const NL = wrap(r.name, w - 34 - rw), SL = sub ? wrap(sub, w - 30) : [], bh = Math.max(RH - 2, (NL.length + SL.length)*10 + 6);
+      B.push({h: bh + 3, row: true, draw: by => { g.fillStyle = IRON.row; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = r.here ? GREEN : k ? GOLD : wn ? '#c8d8a8' : IRON.rule; g.fillRect(x + 8, by, 3, bh);
+        NL.forEach((l, i) => T(g, l, x + 15, by + 3 + i*10, CREAM)); T(g, right, x + w - 14, by + 3, DIM, 'right'); SL.forEach((l, i) => T(g, l, x + 15, by + 3 + (NL.length + i)*10, r.here ? GREEN : FAINT));
+        h.hits.push({x: x + 8, y: by, w: w - 16, h: bh, fn: () => h.open({k: 'svcs', place: r.place, via: r.here ? 'person' : 'courier', prev: h.modal}), tip: 'place:' + r.place}); }}); }
+    B.push(h.tb(g, `A courier buys, hires or orders at a town the guild knows and rides back with it, there and back in the hours shown. At most ${COURIER.max} are out at once.`, x + 10, w - 20, FAINT, 2, 'courierFee')); }
+  h.pagedBlocks(g, 'couriers_' + tab, stickTitles(B), x, y + 36, w, y + ht - 8);
 }
 
 /* ---------------------------------------------------------------- the ledger */
