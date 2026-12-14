@@ -73,10 +73,11 @@ export function rivalsHour(g){
   const day = dayNo(g), hour = Math.floor(((g.clock || 0) % DAY) / HOUR), r = rng(hashSeed('rivhour', (g.clock / HOUR) | 0, R.seed));
   for (const q of R.rivals.list){ if (!q.alive) continue;
     const T = q.trip;
-    if (T && g.clock >= T.end){ finishTrip(g, q, T, r); q.trip = null; continue; }
+    if (T && g.clock >= T.end){ if (!T.rc) finishTrip(g, q, T, r); q.trip = null; continue; }      /* (a party its Steward called home is back with nothing from the site, iq-m5-407) */
     if (T || !isOnline(q, hour) || q.heroes.length < 3) continue;
     if (q.pfAsk && g.clock < q.pfAsk) continue;      // a guild that asked the Party Finder for a hand waits for the answer before it sets out (sim/finder.js, iq-m5-211)
-    if (((R.raids || {}).plan || {}).by === q.id) continue;      // a guild whose scouts are watching the hall stays home for its raid (iq-m5-136: its party set out on a contract and the raid was put off again and again)
+    if (((R.raids || {}).plan || {}).by === q.id) continue;
+    if (q.held && g.clock < q.held) continue;      // called home for our warband's raid: it stays till the raid is over (sim/warband.js rivalCall, iq-m5-407)      // a guild whose scouts are watching the hall stays home for its raid (iq-m5-136: its party set out on a contract and the raid was put off again and again)
     if (r() > ({raider: .5, trader: .3, builder: .25, glory: .45})[q.style]) continue;
     // pick a site for the party's level and rank, and an entrance
     const lv = avgLv(q), ri = rankIndex(q.rank), top = lv + (q.style === 'glory' ? 2 : q.style === 'builder' ? -2 : 0);
@@ -118,6 +119,7 @@ function pullTo(g, q, cands){
 const plen = p => { let l = 0; for (let i = 1; i < p.length; i++) l += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return l; };
 /* where a rival party is on its trip: 'out' and 'back' on the road, 'in' at the dungeon */
 export function rivalAt(g, q){ const T = q.trip; if (!T) return null;
+  if (T.rc != null){ const t = ((g.clock || 0) - T.start)/HOUR; if (t >= T.rc) return {phase: 'back', f: 1 - T.rcF + T.rcF*Math.min(1, (t - T.rc)/Math.max(.01, T.rc)), mode: T.rcM}; }      // turned back on the road (sim/warband.js rivalCall)
   if (T.oh != null){ const t = ((g.clock || 0) - T.start)/HOUR, hold = T.hold || 0, bh = (T.end - T.start)/HOUR - T.oh - hold - T.ih;      // f: the share of the road covered; mode 'camp' at night
     if (t < T.oh){ const a = legAt(T.lo, t / Math.max(.01, T.oh)); return {phase: 'out', f: a.l, mode: a.mode}; }
     if (t < T.oh + hold) return {phase: 'out', f: 1, mode: 'wait'};      // holding the door for a hero of the guild's on the way (sim/finder.js, iq-m5-211)
