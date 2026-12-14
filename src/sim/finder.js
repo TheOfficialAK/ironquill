@@ -105,7 +105,7 @@ const threat = g => { const RD = (R_(g) && R_(g).raids) || {}; return !!(RD.plan
 const companyStay = g => { const T = R_(g).trip; return !T ? 'hall' : T.phase === 'home' ? (T.place || 'hall') : null; };
 const onSquad = (g, n) => ((g.squads && g.squads.list) || []).some(q => (q.members || []).includes(n));
 function awaySet(g){ const out = new Set(lentNames(g)); for (const q of R_(g).rejoin || []) out.add(q.name);
-  const T = R_(g).trip; if (T && T.party && !(T.phase === 'home')) for (const n of [...T.party, ...(T.carry || [])]) out.add(n);
+  const T = R_(g).trip; if (T && T.party && !(T.phase === 'home' && (T.place || 'hall') === 'hall')) for (const n of [...T.party, ...(T.carry || [])]) out.add(n);      /* (staying away too: one leaving the Company's seat stays with it there till the newcomer arrives, never lent from it; the extra-seats check, 14 Dec) */
   for (const s of (g.squads && g.squads.list) || []) if (s.trip) for (const n of s.trip.party || s.members) out.add(n);
   return out; }
 

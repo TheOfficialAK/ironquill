@@ -445,6 +445,12 @@ export function tripStep(g){
     const F = fieldable(g, place), carry = F.hurt && place !== 'hall' ? F.hurt : [];
     if (g.life && g.life.acts) for (const n of F.hurt || []) delete g.life.acts[n];      /* (the wounded leave the party for the carried here: nothing of the town's is theirs till they mend, as sim/life.js lifeHour keeps it, iq-m5-343) */
     if (!F.names){
+      // one of its own on the road to join it here and under NEAR_JOIN hours away: it waits for them before it carries its
+      // wounded anywhere, so they set out together (the owner, 14 Dec: "the heroes should wait for everyone"), unless the
+      // hall is threatened (found by the extra-seats check: the Company left for the healers as the newcomer neared)
+      if (place !== 'hall' && !coCalled(g)){ const near = (R.rejoin || []).filter(q => C.members.includes(q.name) && !q.home && q.to === place && ((q.phase === 'road' && q.end - g.clock <= NEAR_JOIN*HOUR) || q.phase === 'wait'));
+        if (near.length){ const until = Math.max(g.clock, ...near.map(q => q.end)); R.trip = Object.assign({}, T || {}, {phase: 'home', place, carry, readyAt: Math.min(until, g.clock + NEAR_JOIN*HOUR) + HOUR, restUntil: null, why: `waits for ${listNames(near.map(q => q.name))} to join it (${Math.max(1, Math.round((until - g.clock)/HOUR))} h away)`});
+          noteWait(g, R.trip.why); return null; } }
       // away and unable to fight: carry the wounded to the nearest temple or the hall when that is quicker than waiting
       const go = place !== 'hall' && F.hurt && F.hurt.length && !shortOnRun(g) ? mendTrip(g, place, F.hurt) : null;      /* (one of its own out on a run and too few left to carry on: it waits where it stays, the wounded mending there, the hero rejoining it there; the user's F1, iq-m5-316) */
       if (go){ moveTo(g, place, go.place, F.present.filter(n => !injured(g, g.heroes[n])), F.hurt, T && T.stand, `${listNames(F.hurt)} need${F.hurt.length > 1 ? '' : 's'} a healer${thenPick(g)}`, false, true); R.trip.purpose = {k: 'mend'}; return 'out'; }
