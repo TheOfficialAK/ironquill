@@ -44,6 +44,9 @@ export const INST = {
   bell: struck([1, 2.76, 5.4, 8.93], [1, .55, .28, .14], 2.6, .22), chime: struck([1, 3.01, 4.17], [1, .4, .2], 1.4, .16), gong: struck([1, 1.004, 2.1, 3.3], [1, .9, .3, .12], 5, .2),
   anvil: struck([1, 2.41, 3.93, 5.3], [1, .7, .45, .3], .6, .14), drip: struck([1, 2.2], [1, .3], .25, .12),
   tabor: drum(190, 95, .14, 2400, .25, .5), bodhran: drum(120, 48, .32, 700, .12, .8), heart: drum(70, 40, .22, 300, .05, .9),
+  /* (music after 407: the cello, the strings' short bowing and the kettle drum, recorded in audio/samples.js; these are
+     their stand-ins until the recordings are in) */
+  cello: bowed(800, .22), spic: (G, out, t, m, dur, v) => bowed(1400, .01)(G, out, t, m, Math.min(dur, .16), v*1.1), timpani: drum(95, 62, .9, 300, .08, 1),
 };
 export const INST_KINDS = Object.keys(INST);
 
@@ -54,7 +57,7 @@ export function drone(G, out, kind, notes, lvl, t){ const c = G.ctx, D = DRONES[
   lfo.connect(lg); lg.connect(lp.frequency); lp.connect(g); g.connect(out);
   for (const m of notes){ const o = osc(c, D[0], hz(m), t, t + 3600); o.detune.value = (oscs.length % 2 ? 6 : -4); if (D[1]){ const bp = filt(c, 'bandpass', hz(m)*D[1]*2, 1.2); o.connect(bp); bp.connect(lp); } else o.connect(lp); oscs.push(o); }
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(lvl, t + 4);
-  return {stop(at){ g.gain.cancelScheduledValues(at); g.gain.setValueAtTime(g.gain.value, at); g.gain.linearRampToValueAtTime(0, at + 2.5); for (const o of oscs.concat(lfo)) try { o.stop(at + 2.7); } catch (e) {} }}; }
+  return {g, stop(at){ g.gain.cancelScheduledValues(at); g.gain.setValueAtTime(g.gain.value, at); g.gain.linearRampToValueAtTime(0, at + 2.5); for (const o of oscs.concat(lfo)) try { o.stop(at + 2.7); } catch (e) {} }}; }
 
 /* ---- the effects: (G, out, t, v, o), each sounding once; o carries what it needs (an element, a ground, a rarity) ---- */
 function burst(G, out, t, v, type, f, q, len, sweepTo){ const c = G.ctx, n = c.createBufferSource(); n.buffer = noise(c, 'white'); n.playbackRate.value = .8 + (hashT(t) % 40)/100;
