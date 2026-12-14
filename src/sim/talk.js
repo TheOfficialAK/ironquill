@@ -1185,7 +1185,12 @@ export function resumeLine(run, h){ return pick(run.br, at(RESUME, voiceOf(h)));
    more than a word or two, when the moment passes in silence instead (iq-m5-114: no line echoing round the party).
    Returns the line, or null */
 /* a shout from a list, not one said lately (a shout of a word or two may come round again); null when all were */
-export function freshBark(run, set){ const M = vmem(run), ok = set.filter(t => !saidLately(M, t)); if (!ok.length) return null; const t = pick(run.br, ok); noteSaid(M, t); return t; }
+// (14 Dec, the talk check's variety: a short shout of one or two words, which the memory of lines does not hold, is not said
+//  again by anyone while it is among the last eight such shouts; wider, a hero's whole set, is tried before one is repeated)
+const isShort = t => t.split(' ').length < 3;
+export function freshBark(run, set, wider){ const M = vmem(run), R = run.shortBarks || (run.shortBarks = []), ok = set.filter(t => !saidLately(M, t)); if (!ok.length) return null;
+  const notRecent = L => L.filter(t => !(isShort(t) && R.includes(t))), w = wider ? notRecent(wider.filter(t => !saidLately(M, t))) : [], pool = notRecent(ok).length ? notRecent(ok) : w.length ? w : ok;
+  const t = pick(run.br, pool); noteSaid(M, t); if (isShort(t)){ R.push(t); if (R.length > 8) R.shift(); } return t; }
 export function freshLine(run, h, text){ const M = vmem(run); if (saidLately(M, text)) return null; noteSaid(M, text); return inVoice(run, h, text); }
 /* how the way two heroes talked should move their bond, applied when the contract ends */
 export function talkBond(run, c){
