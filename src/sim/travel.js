@@ -42,6 +42,18 @@ function edges(){
 }
 /* every line a journey can be laid along, with its mode (the policing: tools/police/route333.mjs, iq-m5-333) */
 export const travelLines = () => edges().map(e => ({a: e[0], b: e[1], mode: e[2], pts: e[3], under: e[7] === 'underway'}));
+/* (14 Dec, iq-m5-407, the owner's shot of the Frostspine: the Company went past a Rift to the far end of its road, then
+   cut straight back across the snow) a dungeon stands beside a road between two places: footOf is the nearest point of a
+   line to a spot, roadBeside the walkable stretch a spot stands by (sim/company.js pathBetween goes in from whichever
+   end is quicker), and roadWalk the walk from a place out along its own road to that point and off to the spot (the
+   hours are still the old straight walk's, so no journey takes longer than it did) */
+const footOf = (pts, p) => { let best = null; for (let i = 0; i + 1 < pts.length; i++){ const a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx*dx + dy*dy || 1, t = Math.max(0, Math.min(1, ((p[0] - a[0])*dx + (p[1] - a[1])*dy)/L2)), q = [a[0] + dx*t, a[1] + dy*t], d = dist(q, p); if (!best || d < best.d) best = {d, i, q}; } return best; };
+const BESIDE = 70;
+export function roadBeside(p){ let best = null; for (const e of edges()){ if (e[2] !== 'foot' || e[7] === 'underway' || e[0] > e[1] || !NODES[e[0]] || !NODES[e[1]]) continue; const f = footOf(e[3], p); if (f && f.d < BESIDE && (!best || f.d < best.d)) best = {u: e[0], v: e[1], d: f.d}; } return best; }
+function roadWalk(n, p){ let best = null;
+  for (const e of ADJ().get(n) || []){ if (e[2] !== 'foot' || e[7] === 'underway' || !e[3] || e[3].length < 2) continue; const f = footOf(e[3], p); if (f && f.d < BESIDE && (!best || f.d < best.f.d)) best = {e, f}; }
+  if (!best || dist(best.f.q, NODES[n]) < 2) return [NODES[n], p];
+  const pts = best.e[3].slice(0, best.f.i + 1).map(q => q.slice()); pts[0] = NODES[n].slice(); pts.push(best.f.q, p.slice()); return pts; }
 function nearest(pts, p){ let best = 0, bd = Infinity; pts.forEach((q, i) => { const d = dist(q, p); if (d < bd){ bd = d; best = i; } }); return best; }
 
 /* the going by the ground a road crosses (the user's note, 28 Oct): fen tracks and mountain passes are slow, ash
@@ -113,8 +125,8 @@ function plan0(g, a, b, paid, priceK, startPt, endPt, avoid){
   // walk back to the start, gathering the edges
   const steps = []; let n = b, m = end.m; while (true){ const v = best.get(key(n, m)); if (!v.prev) break; steps.unshift(v.prev[2]); [n, m] = v.prev; }
   // the short walk from where they are to the first node, and from the last node to where they are going
-  if (startPt && dist(startPt, NODES[a]) > .5) steps.unshift([null, a, 'foot', [startPt, NODES[a]], 0, dist(startPt, NODES[a]), goingOf([startPt, NODES[a]])]);
-  if (endPt && dist(endPt, NODES[b]) > .5) steps.push([b, null, 'foot', [NODES[b], endPt], 0, dist(NODES[b], endPt), goingOf([NODES[b], endPt])]);
+  if (startPt && dist(startPt, NODES[a]) > .5) steps.unshift([null, a, 'foot', roadWalk(a, startPt).reverse(), 0, dist(startPt, NODES[a]), goingOf([startPt, NODES[a]])]);      /* (along its road while the road runs by, iq-m5-407: roadWalk) */
+  if (endPt && dist(endPt, NODES[b]) > .5) steps.push([b, null, 'foot', roadWalk(b, endPt), 0, dist(NODES[b], endPt), goingOf([NODES[b], endPt])]);
   const pts = [steps.length ? steps[0][3][0] : NODES[a]], line = [pts[0]], legs = []; let hours = 0, fare = 0, len = 0;      /* (line: the same with every join kept, a road's bank to its landing's waypoint, for the map's drawing only, iq-m5-333) */
   for (const e of steps){ const [ea, eb, mode, epts, dir, hl, go] = e, el = pathLen(epts), eh = edgeHours(g, mode, hl, dir, go)*roadK(g, ea, eb, mode)*northK(g, ea, eb, mode)*(mode === 'foot' || mode === 'coach' ? roadTrue(g, ea, eb) : 1) + (legs.length && legs[legs.length - 1].mode !== mode && mode !== 'foot' ? TRAVEL[mode].board : !legs.length && mode !== 'foot' ? TRAVEL[mode].board : 0);
     for (let i = 1; i < epts.length; i++) pts.push(epts[i]);
