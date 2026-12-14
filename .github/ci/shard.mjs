@@ -4,8 +4,13 @@
 // each given to the shard with the least time so far. A check's time comes from .github/ci/check-times.json (a full
 // run's seconds, iq-m5-330), else a quarter of its full budget, as tools/checks.mjs estimates an unknown check.
 //
+// (14 Dec, Alastair: "Do that") the long relics roads (LONG below) no longer hold a deploy: they are planned into the shards as
+// before, so every other check keeps its shard (and its saved result), then taken out of the shards and run by the
+// workflow's own "long" jobs beside the deploy, full length, against the same commit.
+//
 // Usage: node .github/ci/shard.mjs --of=6 --shard=1   prints that shard's check ids joined by '|', for --checks=
 //        node .github/ci/shard.mjs --of=6 --plan      prints every shard's count and estimated seconds
+//        node .github/ci/shard.mjs --long=1           prints the first long check's id (the long jobs, one check each)
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -16,7 +21,8 @@ const { budgetOf } = await import(path.join(ROOT, 'tools/police/report.mjs'));
 const FULL_LAYERS = ['static', 'data', 'world', 'sim', 'live', 'advise', 'tools'];      /* if tools/checks.mjs cannot be read */
 
 const argv = process.argv.slice(2), val = (k, d) => { const a = argv.find(x => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : d; };
-const of = Math.max(1, +val('of', 6)), shard = +val('shard', 0), plan = argv.includes('--plan');
+const of = Math.max(1, +val('of', 6)), shard = +val('shard', 0), plan = argv.includes('--plan'), long = +val('long', 0);
+const LONG = ['advise:relics on the long road', 'advise:relics on the long road, a second realm'];
 
 /* the full tier's checks, as tools/checks.mjs picks them (its TIERS.full) */
 const src = fs.readFileSync(path.join(ROOT, 'tools/checks.mjs'), 'utf8'), m = /full:\s*\[([^\]]*)\]/.exec(src);
@@ -30,6 +36,11 @@ const est = c => times[c.id] ?? budgetOf({check: c.id, layer: c.layer}, true)/4;
 const shards = Array.from({length: of}, () => ({ids: [], secs: 0}));
 for (const c of [...checks].sort((a, b) => est(b) - est(a) || a.id.localeCompare(b.id))){
   const s = shards.reduce((lo, x) => x.secs < lo.secs ? x : lo, shards[0]); s.ids.push(c.id); s.secs += est(c); }
+
+if (long){ if (!LONG[long - 1] || !checks.some(c => c.id === LONG[long - 1])){ console.error(`No long check ${long}.`); process.exit(2); }
+  process.stdout.write(LONG[long - 1]); process.exit(0); }
+const byId = new Map(checks.map(c => [c.id, c]));
+for (const s of shards){ s.ids = s.ids.filter(id => !LONG.includes(id)); s.secs = s.ids.reduce((t, id) => t + est(byId.get(id)), 0); }      /* their shards keep the rest, as planned */
 
 if (plan){ console.log(`${checks.length} checks in ${of} shards (layers ${layers.join(', ')}):`);
   shards.forEach((s, i) => console.log(`  shard ${i + 1}: ${s.ids.length} checks, about ${Math.round(s.secs)} s of checks`)); process.exit(0); }
