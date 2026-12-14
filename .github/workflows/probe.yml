@@ -37,4 +37,4 @@ jobs:
           name: shots
           path: /tmp/shots/*.png
       - run: |
-          for f in /tmp/shots/*.png; do if command -v ffmpeg >/dev/null; then ffmpeg -loglevel error -y -i "$f" -vf scale=iw*2/3:-1 -q:v 3 /tmp/x.jpg; echo "IMGB64 $(basename $f .png) $(base64 -w0 /tmp/x.jpg)"; else echo "IMGB64 $(basename $f .png) $(base64 -w0 "$f")"; fi; done
+          for f in /tmp/shots/*.png; do n=$(basename "$f" .png); echo "SIZE $n $(stat -c %s "$f")"; base64 -w 3000 "$f" | sed "s/^/B64 $n /"; done
