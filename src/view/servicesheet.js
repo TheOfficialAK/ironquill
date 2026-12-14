@@ -82,7 +82,7 @@ function basketStrip(h, g, x, w, back){ const P = basketPlan(h.guild, h); if (!P
 /* one offer as a row: its icon, what it is (a piece in its rarity's colour), the line under it, and ADD with the price,
    or REMOVE once it is on the basket. o: an offersAt or orderNeeds row; town: the town's line under it (the ORDER) */
 function offerRow(h, g, x, w, o, town){
-  const on = inBasket(h, o.line.place, lineTest(o.line)), label = on ? 'REMOVE' : `ADD ${n(o.price)} G`, bw = Math.max(64, textWidth(label) + 14), tw = w - 50 - bw;
+  const on = inBasket(h, o.line.place, lineTest(o.line)), label = on ? 'REMOVE' : `ADD ${n(o.price)} G`, bw = Math.max(64, textWidth(label) + 14), tw = w - 58 - bw;      /* (laid as a shop's row: the words at 40, the button 12 in, view/shoprow.js, 14 Dec) */
   const NL = wrap(o.what, tw), SL = wrap(o.sub || '', tw), WL = town ? wrap(town, tw) : [], hh = Math.max(h.thumb(0, 28) - 2, (NL.length + SL.length + WL.length)*10 + 6);
   return {h: hh + 3, row: true, draw: by => { g.fillStyle = on ? '#1e2a1e' : IRON.row; g.fillRect(x + 8, by, w - 16, hh); g.fillStyle = on ? GREEN : o.up || o.who ? GOLD : IRON.rule; g.fillRect(x + 8, by, 3, hh);
     const iy = by + Math.floor((hh - 22)/2); blit(g, 'sslot', x + 14, iy);
@@ -90,9 +90,9 @@ function offerRow(h, g, x, w, o, town){
     else if (o.rec) bust(g, folkSpecHero(o.rec), o.rec.name, x + 14, iy - 1, .5, {expr: 'smile', frame: false});
     else { g.fillStyle = o.gemCol || (o.bookCls ? '#6a4a8a' : o.mount ? '#8a6a3a' : '#c84a4a'); g.fillRect(x + 20, iy + 6, 10, 10); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(x + 21, iy + 7, 3, 2); }
     let ty = by + Math.floor((hh - (NL.length + SL.length + WL.length)*10)/2) + 1;
-    NL.forEach(l => { T(g, l, x + 42, ty, o.item ? RCOL[o.item.rar] || CREAM : CREAM); ty += 10; }); SL.forEach(l => { T(g, l, x + 42, ty, o.up || o.who ? '#c8d8a8' : FAINT); ty += 10; }); WL.forEach(l => { T(g, l, x + 42, ty, FAINT); ty += 10; });
+    NL.forEach(l => { T(g, l, x + 40, ty, o.item ? RCOL[o.item.rar] || CREAM : CREAM); ty += 10; }); SL.forEach(l => { T(g, l, x + 40, ty, o.up || o.who ? '#c8d8a8' : FAINT); ty += 10; }); WL.forEach(l => { T(g, l, x + 40, ty, FAINT); ty += 10; });
     h.tipHit(x + 12, by, w - 30 - bw, hh, o.tip);
-    btn(h, g, x + w - 14 - bw, by + Math.floor((hh - 20)/2), bw, label, () => toggle(h, o.line.place, o.line, lineTest(o.line)), on ? DIM : GOLD); h.withTip(on ? 'basketRemove' : 'basketAdd'); }}; }
+    btn(h, g, x + w - 12 - bw, by + Math.floor((hh - 20)/2), bw, label, () => toggle(h, o.line.place, o.line, lineTest(o.line)), on ? DIM : GOLD); h.withTip(on ? 'basketRemove' : 'basketAdd'); }}; }
 
 /* ---------------------------------------------------------------- a town's services */
 /* iq-m5-334x, reworked for the owner (14 Dec, "the design of each town service is just cheap and uninspiring"): the head
