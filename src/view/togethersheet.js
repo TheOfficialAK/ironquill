@@ -16,7 +16,7 @@ import { askFirst } from './askfirst.js';      // leaving or calling off asked f
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { titled } from './sheets.js';
 import { togetherView, answerPact, endPact, offerWords, callWords, answerCall, TOG, WARM_WORD } from '../sim/together.js';
-import { roomView, hostJoint, jointSites, partnerFor, joinWithCompany, pledgeCompany, sendSquad, sendHeroes, roomOpen, invite, leaveListing, setOut } from '../sim/waitroom.js';
+import { roomView, hostJoint, jointSites, partnerFor, joinWithCompany, pledgeCompany, sendSquad, squadOptions, squadLeave, squadWord, sendHeroes, roomOpen, invite, leaveListing, setOut } from '../sim/waitroom.js';
 import { launchRaid } from '../sim/warband.js';
 import { askWords, giantWords } from '../sim/beasts.js';
 import { questAsk } from '../sim/questlog.js';
@@ -123,22 +123,23 @@ function listBlocks(h, g, x, w, m){
   const G = h.guild, V = roomView(G), B = [];
   B.push(h.tb(g, 'Fights for several parties. Each party travels there by the roads and they go in together at the mouth, every party on the same floors; the haul is shared by heads, and a beast\'s head goes to the guild whose heroes did the most harm.', x + 10, w - 20, DIM, 6, 'waitingRoom'));
   if (!V.length) B.push(h.tb(g, 'Nothing listed now. Other guilds post hunts once a beast has roamed a while; allies post joint runs; host one on HOST A JOINT RUN, or a climb from THE UNENDING\'s page once it stands.', x + 10, w - 20, FAINT, 4));
-  for (const L of V) B.push(listingBlock(h, g, x, w, L));
+  for (const L of V) B.push(listingBlock(h, g, x, w, L), ...squadBlocks(h, g, x, w, L));
   return B; }
 /* one listing as a block, with its lobby and its buttons (LISTINGS, and a listing's card in CALLS, iq-m5-337a) */
 function listingBlock(h, g, x, w, L){ const G = h.guild; { const lobby = L.lobby || L.parties.map(p => ({who: p.who, n: p.n, lv: p.lv, col: p.col, names: [], way: p.way || null, ready: !p.arrive || p.arrive <= (G.clock || 0), hours: p.arrive ? Math.max(0, Math.round((p.arrive - (G.clock || 0))/HOUR)) : null}));
     const top = wrap(`${L.title}${L.k === 'climb' ? '' : ` (Grade ${ROMAN[L.grade] || L.grade})`}${L.k === 'joint' ? '' : `, at ${L.place}`}. Hosted by ${L.hostName}${L.ours ? '' : L.ally ? ', an ally' : L.stand ? ` (${L.stand})` : ''}.${L.short ? ' They may keep a little more than their heads\' share of the haul.' : ''}`, w - 30);
     const cnt = L.hours == null ? 'Sets out when the Company is there' : countWord(L.mins != null ? L.mins : L.hours*60, L.going);
     const rows = lobby.map(p => lobbyRow(L, p, w)), rowsH = rows.reduce((a, r) => a + (r.top.length + r.names.length)*10 + 3, 0);
-    const sq0 = !L.ours && L.squads.length ? L.squads[0] : null, roomL = wrap(`Room for ${L.room} more.${sq0 && sq0.way ? ` ${sq0.name} could ride ${sq0.way}, there in about ${Math.max(1, Math.round((sq0.arrive - (G.clock || 0))/HOUR))} h.` : ''}`, w - 30), why = !L.ours && !L.company && L.companyWhy ? wrap(L.pledge ? 'The Company joins this as soon as it is at rest, if it can still be there in time.' : L.canPledge ? 'The Company is busy: JOIN WHEN FREE and it joins as soon as it is at rest.' : L.companyWhy, w - 30) : [];
+    const sq0 = !L.ours && L.squads.length ? L.squads[0] : null, roomL = wrap(`Room for ${L.room} more.${sq0 && sq0.way ? ` ${sq0.name} could ride ${sq0.way}, there in about ${Math.max(1, Math.round((sq0.arrive - (G.clock || 0))/HOUR))} h.` : ''}`, w - 30), SO = sqOpts(G, L), sqWhy = squadWord(L, SO), why = (sqWhy ? wrap(sqWhy, w - 30) : []).concat(!L.ours && !L.company && L.companyWhy ? wrap(L.pledge ? 'The Company joins this as soon as it is at rest, if it can still be there in time.' : L.canPledge ? 'The Company is busy: JOIN WHEN FREE and it joins as soon as it is at rest.' : L.companyWhy, w - 30) : []);
     const RS = Math.max(24, h.thumb ? h.thumb() : 24), acts = [];
     if (!L.ours && !L.company && (L.pledge || L.canPledge)) acts.push(L.pledge ? ['DON\'T JOIN', () => act(h, pledgeCompany(G, L.n, false), 'The Company will not join it.'), DIM, 'roomPledge'] : ['JOIN WHEN FREE', () => act(h, pledgeCompany(G, L.n), 'The Company joins once at rest.'), GOLD, 'roomPledge']);
     else if (!L.ours && !L.company) acts.push(['JOIN WITH THE COMPANY', () => act(h, joinWithCompany(G, L.n), 'The Company will join it.'), L.companyWhy ? FAINT : GOLD]);
-    if (!L.ours && L.squads.length){ const sq = L.squads[0]; acts.push([`SEND ${sq.name.toUpperCase()}`, () => act(h, sendSquad(G, L.n, sq.id), `${sq.name} ride out.`), GOLD, 'roomHunt', 'SEND A SQUAD']); }
+    if (SO.length) acts.push([h.roomSq === L.n ? 'HIDE SQUADS' : SO.some(o => o.ok) ? 'ADD SQUAD' : 'SQUADS', () => { h.roomSq = h.roomSq === L.n ? null : L.n; }, SO.some(o => o.ok) ? GOLD : DIM, 'roomSquads']);
     if (!L.ours && L.sendable.length){ const go = L.k === 'joint' ? L.sendable.slice(0, 1) : L.sendable.slice(0, 2), lb = `SEND ${go.join(' AND ').toUpperCase()}`; acts.push([lb, () => act(h, sendHeroes(G, L.n, go), `${go.join(' and ')} set${go.length > 1 ? '' : 's'} out.`), GOLD, null, 'SEND HEROES']); }
     if (L.invite && L.invite.length){ const c = L.invite[0]; acts.push([`INVITE ${c.name.toUpperCase()}`, () => act(h, invite(G, L.n, c.id), `${c.name} will come.`), GOLD, 'roomInvite', 'INVITE A GUILD']); }
     if (L.setOut != null) acts.push(['SET OUT', () => act(h, setOut(G, L.n), 'Every party sets out for the mouth.'), L.setOut ? GOLD : FAINT, 'roomSetOut']);
     if (L.leave && typeof L.n === 'number') acts.push([L.ours ? 'CALL IT OFF' : 'LEAVE', () => askFirst(h, {title: L.ours ? 'Call it off?' : 'Leave it?', lines: L.ours ? ['Everyone who said they would come is told it is off.', 'If an allied guild was coming, it cools a little towards the guild.'] : ['The guild\'s heroes and squads in it come out of it.'], yes: L.ours ? 'CALL IT OFF' : 'LEAVE', danger: true, act: () => act(h, leaveListing(G, L.n), L.ours ? 'It is called off.' : 'The guild\'s are out of it.')}), DIM, 'roomLeave']);      /* (asked first, iq-m5-406) */
+    if (!acts.length && !why.length) why.push(...wrap(L.going ? 'Every party is setting out: nothing more can join or leave. The fight plays out at the mouth, and the feed says how it went.' : 'Nothing to do on this one now: it waits for its parties.', w - 30));      /* (never a listing with no step and no word: the owner, 14 Dec) */
     const two = w >= 300, rowsB = two ? Math.ceil(acts.length/2) : acts.length, bh = (top.length + 1 + roomL.length + why.length)*10 + rowsH + (rowsB ? (rowsB - 1)*RS + 22 : 0) + 8;      /* (two to a row where the sheet is wide enough) */
     return {h: bh + 4, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, bh); g.fillStyle = L.col || GOLD; g.fillRect(x + 10, by + 1, 3, 6);
       top.forEach((l, i) => T(g, l, x + 17, by + i*10, CREAM)); let yy = by + top.length*10;
@@ -150,6 +151,21 @@ function listingBlock(h, g, x, w, L){ const G = h.guild; { const lobby = L.lobby
       const bw = two ? Math.floor((w - 38)/2) : Math.min(w - 30, 200);
       acts.forEach(([lb, fn, c, tip, short], i) => { const bx = two ? x + 14 + (i % 2)*(bw + 10) : x + w - 14 - bw, by2 = yy + (two ? Math.floor(i/2) : i)*RS;
         btn(h, g, bx, by2, bw, textWidth(lb) + 12 <= bw || !short ? lb : short, fn, c, tip || (L.k === 'joint' ? 'jointRun' : L.k === 'climb' ? 'roomClimb' : 'roomHunt')); h.tallLast(); }); }}; } }
+/* the squads against a listing (sim/waitroom.js squadOptions): none for a joint run (they send heroes) or a hunt of the
+   guild's own (its squads are picked on the beast's card when it is sent) */
+const sqOpts = (G, L) => L.ours || L.k === 'joint' || typeof L.n !== 'number' ? [] : squadOptions(G, L.n);
+/* the ADD SQUAD list under a listing: each squad's size, level, healer and way there, with ADD, LEAVE, or why not */
+function squadBlocks(h, g, x, w, L){
+  if (h.roomSq !== L.n) return []; const G = h.guild, SO = sqOpts(G, L), RS = Math.max(24, h.thumb ? h.thumb() : 24), B = [];
+  for (const o of SO){ const sub = `${o.n} heroes, about level ${o.lv}, ${o.heal ? 'with a healer' : 'no healer'}`, lines = wrap(o.ok ? `${o.way.charAt(0).toUpperCase() + o.way.slice(1)}, there in about ${o.hours} h.` : o.why, w - 120);
+    const bh = Math.max(RS + 4, 12 + (1 + lines.length)*10);
+    B.push({h: bh + 3, draw: by => { g.fillStyle = '#17151d'; g.fillRect(x + 16, by, w - 24, bh); g.fillStyle = o.ok || o.joined ? GREEN : '#3a3448'; g.fillRect(x + 16, by, 3, bh);
+      T(g, o.name.toUpperCase(), x + 23, by + 3, o.ok || o.joined ? CREAM : DIM); T(g, sub, x + 23, by + 13, FAINT);
+      lines.forEach((l, i) => T(g, l, x + 23, by + 23 + i*10, o.ok ? GREEN : o.joined ? GOLD : FAINT));
+      const bw = 84, bx = x + w - 12 - bw, cy = by + Math.round((bh - 20)/2);
+      if (o.ok){ btn(h, g, bx, cy, bw, 'ADD', () => act(h, sendSquad(G, L.n, o.id), `${o.name} ride out to join it.`), GOLD, 'roomSquads'); h.tallLast(); }
+      else if (o.joined){ btn(h, g, bx, cy, bw, 'LEAVE', () => askFirst(h, {title: `Take ${o.name} out?`, lines: [`${o.name} leave it and make for home.`], yes: 'LEAVE', danger: true, act: () => act(h, squadLeave(G, L.n, o.id), `${o.name} make for home.`)}), DIM, 'roomLeave'); h.tallLast(); } }}); }
+  return B; }
 /* ------------------------------------------------------------------ CALLS (iq-m5-337a, the user's P1, A) */
 /* the shared menu pattern (view/calllists.js): the head with the Steward's choice and why, then NEEDS YOU NOW, USEFUL NOW,
    THE REST and CANNOT YET as short rows; a tap opens the call's card (callCard) with its buttons */
@@ -178,7 +194,7 @@ function callCard(h, g, x, w, m){
     if (C.open) B.push(h.tb(g, `${C.name} are no ally of the «G»: answering warms their standing a little; letting it pass costs nothing.`, x + 10, w - 20, FAINT, 4, 'openCall'));
     if (isAsk(C)) two(['SAY YES', () => done(answerCall(G, C.n, true), askSaid(C, true)), GOLD, 'allyAsks'], ['NOT THIS TIME', () => done(answerCall(G, C.n, false), askSaid(C, false)), DIM, 'allyAsks']);
     else two(['ANSWER THE CALL', () => done(answerCall(G, C.n, true), 'The Company will go.'), GOLD], ['NOT THIS TIME', () => done(answerCall(G, C.n, false), 'The call is declined.'), DIM]); }
-  else if (r.ref.L){ const L = r.ref.L; B.push(listingBlock(h, g, x, w, L)); }
+  else if (r.ref.L){ const L = r.ref.L; B.push(listingBlock(h, g, x, w, L), ...squadBlocks(h, g, x, w, L)); }
   else if (r.kind === 'rift' && r.ref.s){ const s = r.ref.s, RL = riftLines(G, s);
     if (RL){ B.push(h.tb(g, `${RL.when} ${RL.pays}`, x + 10, w - 20, CREAM, 4, 'rift')); for (const c of RL.conds) B.push(h.tb(g, `${c.name}${c.what ? `: ${c.what}` : ''}`, x + 10, w - 20, DIM, 2, 'rift')); }
     two(['GO HERE NEXT', () => { if (!setNext(G, s.id)){ act(h, 'The Company can\'t go there yet.'); return; } done(null, `The Company makes for ${s.name} next.`); }, r.group === 'cannot' ? FAINT : GOLD], ['SHOW ON MAP', () => h.showPlace && h.showPlace(s.id), DIM, 'showOnMap']); }
