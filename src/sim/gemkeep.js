@@ -30,7 +30,7 @@ export function gemCount(g){
   const inIt = it => it && Array.isArray(it.sockets) ? it.sockets.filter(Boolean).length : 0;
   let n = (g.gems || []).length;
   const P = g.company && g.company.pack; if (P){ n += (P.gems || []).length; for (const it of P.items || []) n += inIt(it); }
-  const C = g.realm && g.realm.camp; if (C) for (const it of C.stash || []) n += inIt(it);
+  const C = g.realm && g.realm.camp; if (C){ for (const it of C.stash || []) n += inIt(it); n += ((C.haul && C.haul.gems) || []).length; for (const it of (C.haul && C.haul.curios) || []) n += inIt(it); }      /* (14 Dec) the camp's haul waiting for its carrier */
   for (const it of g.stash || []) n += inIt(it);
   for (const c of (g.realm && g.realm.couriers && g.realm.couriers.list) || []){ const K = c.cargo || {}; n += (K.gems || []).length; for (const it of K.items || []) n += inIt(it); }      /* on the road home */
   for (const j of (g.forge && g.forge.queue) || []) if (j.kind === 'fuse' && j.gem) n += 1;      /* a fused gem on the anvil */

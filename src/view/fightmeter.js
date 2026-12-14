@@ -20,6 +20,11 @@ function linesOf(run, G, o){ const now = performance.now(), K = KEPT.get(run);
   if (o.beast){ const sides = new Map(); for (const r of M.dmg.concat(M.heal, M.took)) sides.set(r.id, r.side); const list = [];      /* (a great beast's fight: the harm to the beast, as its prize is judged, sim/beastfight.js rankOf) */
     for (const id in o.beast){ const u = run.heroes.find(h => h.id === +id), v = o.beast[id]; if (u && !u.emeritus && v >= 1) list.push({id: +id, name: u.name, v: Math.round(v), side: sides.get(+id) || null}); }
     M.dmg = list.sort((a, b) => b.v - a.v || (a.name < b.name ? -1 : 1)); }
+  { const P = K && K.order || {}, O = {};      /* (each list keeps its last order until a hero is clearly past the one above, so two close names do not swap back and forth: the anti-flicker probe, 14 Dec) */
+    for (const k of ['dmg', 'heal', 'took']){ const prev = P[k] || [], rank = id => { const i = prev.indexOf(id); return i < 0 ? 1e9 : i; }, out = [];
+      for (const r of M[k].slice().sort((a, b) => rank(a.id) - rank(b.id) || b.v - a.v)){ let i = out.length; while (i > 0 && r.v > out[i - 1].v*1.08 + 1) i--; out.splice(i, 0, r); }
+      M[k] = out; O[k] = out.map(r => r.id); }
+    M.order = O; }
   const colOf = r => { if (!r.side) return CREAM; const u = run.heroes.find(h => h.id === r.id); return u && u.allyCols ? tagColOf(u.allyCols) : THEIRS; };
   const first = n => String(n).split(' ')[0], L = [], rows = (list, n, vcol) => { if (!list.length){ L.push({t: 'None yet', col: FAINT}); return; } list.slice(0, n).forEach((r, i) => L.push({t: `${i + 1}. ${first(r.name)}`, col: colOf(r), v: whole(r.v), vcol})); };
   L.push({t: `DAMAGE · TOP ${M.top}`, col: GOLD, head: true}); rows(M.dmg, M.top, HARM);
@@ -27,7 +32,7 @@ function linesOf(run, G, o){ const now = performance.now(), K = KEPT.get(run);
   L.push({t: 'TOOK THE BLOWS', col: GOLD, head: true}); rows(M.took, METER.took, AMBER);
   if (M.guilds.length){ L.push({t: 'BY GUILD, DAMAGE', col: GOLD, head: true}); for (const q of M.guilds.slice(0, 4)) L.push({t: q.ours ? '«G»' : q.name || 'Another guild', col: q.ours ? CREAM : THEIRS, v: whole(q.d), vcol: HARM}); }
   for (const l of L) l.s = l.v != null ? fit(l.t, FM.w - 12 - textWidth(l.v)) : l.t;      /* (each line's words fitted once, beside its number) */
-  KEPT.set(run, {at: now, fight: !!o.fight, L}); return L; }
+  KEPT.set(run, {at: now, fight: !!o.fight, L, order: M.order}); return L; }
 
 /* draws the meter at (x, y), no taller than maxH; o: {fight (this fight alone), beast (a great beast's harm by id)}.
    Returns its rectangle (for the HUD's reserve), or null when nothing was drawn */

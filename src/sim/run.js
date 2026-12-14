@@ -2862,6 +2862,9 @@ function foeAct(run, f){
   if (!tgt && f.role === 'skirmisher'){ const back = heroes.filter(h => !isTank(h)); if (back.length) tgt = back.sort((a, b) => dist(f, a) - dist(f, b))[0]; }      // skirmishers go round the shield wall
   if (!tgt) tgt = heroes.slice().sort((a, b) => (dist(f, a) - (k.proj ? a.maxHp - a.hp : 0)*.004) - (dist(f, b) - (k.proj ? b.maxHp - b.hp : 0)*.004))[0];
   { const B = f.bkBy; if (!k.proj && !(f.taunt > 0) && B && B.team === 0 && f.bkT > .5 && f.bkTick >= run.tick - 2 && heroes.includes(B)) tgt = B; }      // held up by a hero in the way: that one (bodies, iq-m5-065b)
+  { const A = f.stuckA, reach = h => dist(f, h) <= (k.range || 1) + bodyR(f) + bodyR(h);      /* (14 Dec) a foe that has got nowhere for over 1.5 s with a hero in reach and its mark out of it fights the one at hand (a wisp behind the knight in a narrow way stood 6 s, seed 2480) */
+    if (!A || Math.hypot(A[0] - f.x, A[1] - f.y) > .3) f.stuckA = [f.x, f.y, run.t];
+    else if (!k.proj && !(f.taunt > 0) && run.t - A[2] > 1.5 && tgt && !reach(tgt)){ const n = heroes.filter(reach).sort((a, b) => dist(f, a) - dist(f, b) || a.id - b.id)[0]; if (n) tgt = n; } }
   f.target = tgt;
   // a party fighting beside the Company is fair game too (the user's addition, 7 Nov): a melee foe with one of theirs much
   // closer than its mark turns on them (sim/others.js othersFoe; their hurt is the party's own share of strength)

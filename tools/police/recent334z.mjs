@@ -90,7 +90,8 @@ export async function sim(o){
     const W = clone(g), WW = WB.fixWar(W); WW.ask = {kind: 'truce', id: q.id, name: q.name, at: t, until: t + 6*HOUR, def: true}; WW.count[q.id] = {ours: 2, theirs: 2};
     same({k: 'truce', name: 'a truce refused'}, W, X => WB.answerAsk(X, false), X => WB.answerAsk(X, true)); }
   // a forward camp, a new seat
-  { const A = clone(g); A.realm.campAsk = {place: 'saltmere', stay: A.clock || 0, at: A.clock || 0, cost: {setup: 100, daily: 10}, hours: 30, answer: null};
+  { const A = clone(g); A.realm.camp = null;      /* (14 Dec) the question is only put where no camp stands; camps now last while the Company works the region, so the played guild may have one */
+    A.realm.campAsk = {place: 'saltmere', stay: A.clock || 0, at: A.clock || 0, cost: {setup: 100, daily: 10}, hours: 30, answer: null};
     same({k: 'camp', name: 'a forward camp turned down'}, A, X => CA.answerCamp(X, false), X => CA.answerCamp(X, true)); }
   { const A = clone(g), Cm = CO.fixCompany(A), n = Object.keys(A.heroes).find(z => !Cm.members.includes(z));
     if (!n) out.push(setupFail(AREA, 'No hero outside the Company to suggest for a seat.', 'src/sim/company.js'));
