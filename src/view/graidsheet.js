@@ -2,6 +2,7 @@
    CHANGE for the two other parties, SEND THE RAID or CALL IT OFF, and the guild's last raids. Opened from a grand
    dungeon's sheet (GUILD RAID); row 'graid' in view/sheets.js. Paged, never scrolled; every line in full. The choice
    being made lives on the sheet's own modal (m.plan, m.pick), never the guild, until it is sent. */
+import { sheetHead } from './ironhead.js';
 import { nine } from '../gfx/draw.js';
 import { askFirst } from './askfirst.js';      // calling it off asked first (iq-m5-406)
 import { text as T, textWidth, wrap } from '../gfx/font.js';
@@ -10,10 +11,9 @@ import { titled } from './sheets.js';
 import { dayNo } from '../sim/realm.js';
 import { GRAID_API, GR, fixGraid, raidOf, graidWhy, proposeGraid, launchGraid, cancelGraid, wingParties } from '../sim/guildraid.js';
 
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff8a7a';
+const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff8a7a';
 export { GRAID_API };
-function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
-  if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); } }
+function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 
 export function graidSheet(h, g, x, y, w, ht){
   const G = h.guild, m = h.modal, B = [], tb = (s, col, tip, after) => B.push(h.tb(g, s, x + 10, w - 20, col, after == null ? 4 : after, tip)), A = GRAID_API, D = raidOf(A, m.site), GD = fixGraid(G);
@@ -28,7 +28,7 @@ export function graidSheet(h, g, x, y, w, ht){
   P.wings.forEach((wn, i) => { const who = i === 0 ? 'The Company' : P.parties[i - 1] ? `${P.parties[i - 1].name}${P.parties[i - 1].ally ? ', an ally' : ''} (level ${P.parties[i - 1].lv})` : 'Nobody yet', L = wrap(`${wn.charAt(0).toUpperCase() + wn.slice(1)}: ${who}`, w - (set || i === 0 ? 24 : 96));
     const C = set || i === 0 ? [] : (wingParties(G, A, D.site) || []).filter(p => !P.parties.some((q, j) => j !== i - 1 && q && q.id === p.id)), alt = C.some(p => !(P.parties[i - 1] && p.id === P.parties[i - 1].id));
     const NL = !set && i > 0 && !alt ? wrap('No other guild near its level can come now.', w - 96) : [], hh = Math.max(h.thumb(), (L.length + NL.length)*10 + 8);      /* (CHANGE with nobody to change to says so, drawn dim: the owner, 14 Dec) */
-    B.push({h: hh + 3, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 1, w - 16, hh);
+    B.push({h: hh + 3, draw: by => { g.fillStyle = '#252a32'; g.fillRect(x + 8, by - 1, w - 16, hh);
       L.forEach((l, k) => T(g, l, x + 14, by + 5 + k*10, i === 0 ? GOLD : CREAM)); NL.forEach((l, k) => T(g, l, x + 14, by + 5 + (L.length + k)*10, FAINT)); h.tipHit(x + 8, by - 1, w - 90, (L.length + NL.length)*10 + 8, 'graidWing');
       if (!set && i > 0){ chip(h, g, x + w - 18 - textWidth('OTHER GUILD'), by + 3, 'OTHER GUILD', () => {      /* (says what it changes: the guild on this wing, menus audit 14 Dec) */ if (!alt){ h.note = {text: 'No other guild near its level can come now.', t: 0}; return; }
         const cur = C.findIndex(p => P.parties[i - 1] && p.id === P.parties[i - 1].id); P.parties[i - 1] = C[(cur + 1) % C.length]; }, alt ? GOLD : FAINT); h.withTip('graidWing'); } }}); });

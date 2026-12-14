@@ -9,6 +9,7 @@
      running balance and what changed most;
    - campStashSheet: the forward camp's small stash.
    Every sheet takes the Hud (h) for its helpers and draws only text, panels and the atlas's icons. */
+import { sheetHead } from './ironhead.js';
 import { whole } from '../sim/numfmt.js';
 import { CARE, CARE_NAME, CARE_ONE, fixCare, carePrice, buyCare, careStock } from '../sim/care.js';
 import { onDay } from '../sim/calendar.js';
@@ -49,12 +50,9 @@ const COUNTER = {draughts: 'apothecary', mend: 'temple', hone: 'smithy', mounts:
 const MOUNT_COAT = [['#a8784a', '#8a5a32', '#6a4222', '#3a2414'], ['#8a8078', '#6a6058', '#4a423c', '#2a2420'], ['#8a4a2a', '#6a3218', '#4a200e', '#2a1408'], ['#3a3236', '#2a2428', '#1c181c', '#100c10']];
 
 const RCOL = {com: '#bdb6cc', anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', RED = '#e0605a', GREEN = '#8fd46a';
+const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', RED = '#e0605a', GREEN = '#8fd46a';
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
-function panel(g, x, y, w, h, title){
-  nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
-  if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); }
-}
+function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 const n = v => whole(v);
 /* every courier out: a line saying so and when the soonest is back, so the rows below are not tried in vain (no dead end:
    a basket filled before the refusal came, the owner, 14 Dec); null while one is free */
@@ -84,13 +82,13 @@ export function svcsSheet(h, g, x, y, w, ht, closeBtn){
   { const bh = headBox(h, g, x, 0, w, HD.title, HD.body, HD.tip, true); B.push({h: bh + 5, draw: by => headBox(h, g, x, by, w, HD.title, HD.body, HD.tip)}); }
   { const cv = colourShow(G, m.place); if (cv > 0) B.push(h.tb(g, `${showWord(cv)}: heroes in livery haggle a little better.`, x + 10, w - 20, FAINT, 4, 'colours')); }      /* (renown made visible, L1A) */
   if (HD.mode === 'left') B.push(h.tbGo(g, 'Order from here by courier instead.', x + 10, w - 20, FAINT, 6, 'ORDER BY COURIER', () => { m.via = 'courier'; }, 'svcs', 'couriers'));      // (there and then, iq-m5-184, F1)
-  const head = (t, tip) => B.push({h: 16, title: true, draw: by => { h.tipT(g, t, x + 10, by + 3, GOLD, 'left', tip); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
+  const head = (t, tip) => B.push({h: 16, title: true, draw: by => { h.tipT(g, t, x + 10, by + 3, GOLD, 'left', tip); g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
   // the courier's order: first while it holds something (what needs you), else a line at the foot
   const order = () => { const K = basketOf(h, m.place), C = courierPlan(G, m.place);
     head('THE ORDER', 'couriers');
     if (!K.lines.length){ B.push(h.tb(g, 'Nothing yet. Open a service below and add what the courier should buy or hire.', x + 10, w - 20, FAINT, 4)); return; }
     let est = 0; for (const o of K.lines){ const L = lineNow(G, m.place, o); est += L ? L.price : 0; const right = L ? `ABOUT ${n(L.price)} G` : 'GONE ALREADY', rw = textWidth(right) + 10, NL = wrap(lineLabel(o), w - 34 - rw), bh = Math.max(RH - 6, NL.length*10 + 5);
-      B.push({h: bh + 3, row: true, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = L ? GOLD : '#3a3448'; g.fillRect(x + 8, by, 3, bh);
+      B.push({h: bh + 3, row: true, draw: by => { g.fillStyle = '#252a32'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = L ? GOLD : '#3a404c'; g.fillRect(x + 8, by, 3, bh);
         NL.forEach((l, i) => T(g, l, x + 15, by + 3 + i*10, L ? CREAM : FAINT)); T(g, right, x + w - 14, by + 3, L ? GOLD : FAINT, 'right'); }}); }
     const no = whyNoCourier(G, m.place, K.lines);
     B.push(h.tb(g, `About ${n(est)} gold for the goods, paid in ${P.name}, and ${n(C.fee)} gold for the courier now. Home in about ${Math.round(C.hours)} hours.`, x + 10, w - 20, DIM, 4));
@@ -101,11 +99,11 @@ export function svcsSheet(h, g, x, y, w, ht, closeBtn){
       btn(h, g, x + 20 + bw, by + 2, bw, 'CLEAR', () => { K.lines.length = 0; }, DIM); h.withTip && h.withTip('svcOrderClear'); }}); };
   const courier = !person && !afar, full = courier && basketOf(h, m.place).lines.length;
   if (full) order();
-  if (!afar){ const COL = {ok: GOLD, none: FAINT, warn: AMBER}, BAR = {ok: GREEN, none: '#3a3448', warn: AMBER}, gone = courier ? allOutLine(G) : null;
+  if (!afar){ const COL = {ok: GOLD, none: FAINT, warn: AMBER}, BAR = {ok: GREEN, none: '#3a404c', warn: AMBER}, gone = courier ? allOutLine(G) : null;
     for (const [gi, [, title, tip, L]] of svcGroups(G, m.place, person).entries()){ head(title, tip); if (gone && !gi) B.push(h.tb(g, gone, x + 10, w - 20, AMBER, 4, 'couriers'));
       for (const r0 of L){ const r = gone ? Object.assign({}, r0, {col: 'none'}) : r0, rw = textWidth(r.right) + 10, NL = wrap(r.name, w - 34 - rw), SL = r.sub ? wrap(r.sub, w - 30) : [], bh = Math.max(RH - 2, (NL.length + SL.length)*10 + 5);
         const go = r.svc === 'makers' ? () => h.open({k: 'makers', prev: m}) : () => h.open({k: 'svc', place: m.place, svc: r.svc, via: person ? 'person' : 'courier', prev: m});
-        B.push({h: bh + 3, row: true, draw: by => { g.fillStyle = r.col === 'none' ? '#17151d' : '#1c1924'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = BAR[r.col]; g.fillRect(x + 8, by, 3, bh);
+        B.push({h: bh + 3, row: true, draw: by => { g.fillStyle = r.col === 'none' ? '#181b20' : '#252a32'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = BAR[r.col]; g.fillRect(x + 8, by, 3, bh);
           NL.forEach((l, i) => T(g, l, x + 15, by + 3 + i*10, r.col === 'none' ? DIM : CREAM)); T(g, r.right, x + w - 14, by + 3, COL[r.col], 'right');
           SL.forEach((l, i) => T(g, l, x + 15, by + 3 + (NL.length + i)*10, r.col === 'warn' ? '#c08a5a' : FAINT));
           h.hits.push({x: x + 8, y: by, w: w - 16, h: bh, fn: go, tip: r.tip}); }}); } } }
@@ -135,7 +133,7 @@ export function svcSheet(h, g, x, y, w, ht, closeBtn){
     const items = items0.filter(q => q.uid === sel), shows = shows0.filter(q => q.uid === sel);
     // on show (iq-m5-143, the user's point 8): the pick of the shelf on its stands, and one of the Company asked to buy a
     // piece for themselves (in person only; sim/display.js)
-    if (shows.length){ B.push({h: 16, title: true, draw: by => { h.tipT(g, 'ON SHOW', x + 10, by + 3, GOLD, 'left', 'notable'); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
+    if (shows.length){ B.push({h: 16, title: true, draw: by => { h.tipT(g, 'ON SHOW', x + 10, by + 3, GOLD, 'left', 'notable'); g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
       B.push(h.tb(g, person && here ? 'The best of the shop, set out by the door. Ask one of the Company to buy a piece for themselves: they pay from the purse and put it on.' : `The best of the shop, set out by the door. Asking one of the Company to buy is for when the Company is in ${P.name}.`, x + 10, w - 20, DIM, 4, 'askBuy'));
       for (const it of shows){ const nl = wrap(it.name, w - 50), dl = wrap(`${it.power}  ·  ${n(it.price)} gold${it.show === 'rare' ? '' : '  ·  the shop\'s best'}`, w - 50);
         const A = person && here ? askers(G, m.place, it).filter(a => a.fits).slice(0, 4) : [], bw = A.map(a => Math.max(64, textWidth('ASK ' + a.name.split(' ')[0].toUpperCase()) + 18));
@@ -218,7 +216,7 @@ export function svcSheet(h, g, x, y, w, ht, closeBtn){
     B.push({h: SCENE_H.board + 6, draw: by => boardScene(h, g, x + 8, by, w - 16, {notes: S0.map(q => ({id: q.id, grade: q.grade, seal: q.id === urgent ? 'red' : null, tip: 'site:' + q.id})), sel: nsel, page: m.bay || 0,
       onPick: q => { m.sel = q.id; }, onPage: pg => { m.bay = pg; }, empty: 'Nothing posted that the guild can take.'})});
     for (const s of S0.filter(q => q.id === nsel)){ const L = wrap(`${s.name}  ·  Grade ${ROMAN[s.grade]}, level ${siteLevel(G, s)}`, w - 30);
-      B.push({h: L.length*10 + 6, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, L.length*10 + 4); L.forEach((l, i) => T(g, l, x + 14, by + i*10, CREAM));
+      B.push({h: L.length*10 + 6, draw: by => { g.fillStyle = '#252a32'; g.fillRect(x + 8, by - 2, w - 16, L.length*10 + 4); L.forEach((l, i) => T(g, l, x + 14, by + i*10, CREAM));
         h.hits.push({x: x + 8, y: by - 2, w: w - 16, h: L.length*10 + 4, fn: () => { if (!here){ say(h, why('away')); return; } setNext(G, s.id); save(); say(h, `Next stop: ${s.name}.`); }, tip: 'site:' + s.id}); }}); } }
   // care for the hurt (iq-m5-063, sim/care.js): field dressings and mending draughts, bought in person for the Company
   if (person && !COUNTER[U.what]){ const kinds = ['dress', 'draught'].filter(k => CARE[k].svc.includes(m.svc)), K = fixCare(G);
@@ -228,7 +226,7 @@ export function svcSheet(h, g, x, y, w, ht, closeBtn){
           const q = Math.max(1, Math.min(nb, room)); btn(h, g, x + w - 104, by, 94, room <= 0 ? 'FULL' : `BUY ${q}  ${n(c*q)}G`, () => { if (!here){ say(h, why('away')); return; } const r = buyCare(G, m.place, k, q); save(); say(h, r === 'ok' ? `${q === 1 ? CARE_ONE[k][0].toUpperCase() + CARE_ONE[k].slice(1) + ' goes' : q + ' ' + CARE_NAME[k] + ' go'} with the Company.` : r === 'full' ? 'The Company carries all it can.' : why(r)); }, room <= 0 ? FAINT : GOLD); }}); } } }
   // who works here, and what the Company has done here (the life engine), when it is here
   if (here && person){ const staff = population(m.place).filter(p => p.work === m.svc).slice(0, 4), L = fixLife(G);
-    if (staff.length){ B.push({h: 4, draw: () => {}}); B.push({h: 16, title: true, draw: by => { h.tipT(g, 'WHO WORKS HERE', x + 10, by + 3, GOLD, 'left', 'svcStaff'); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }}); for (const p of staff){ const r0 = L.npcs[p.id], best = r0 ? Object.entries(r0.rel).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0] : null; B.push(h.tb(g, `${p.name}${p.name.endsWith(' the ' + p.role) ? '' : `, ${p.role}`}${best ? `  ·  ${relWord(best[1])} to ${best[0]}` : ''}`, x + 10, w - 20, CREAM, 1)); } } }
+    if (staff.length){ B.push({h: 4, draw: () => {}}); B.push({h: 16, title: true, draw: by => { h.tipT(g, 'WHO WORKS HERE', x + 10, by + 3, GOLD, 'left', 'svcStaff'); g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + 13, w - 20, 1); }}); for (const p of staff){ const r0 = L.npcs[p.id], best = r0 ? Object.entries(r0.rel).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0] : null; B.push(h.tb(g, `${p.name}${p.name.endsWith(' the ' + p.role) ? '' : `, ${p.role}`}${best ? `  ·  ${relWord(best[1])} to ${best[0]}` : ''}`, x + 10, w - 20, CREAM, 1)); } } }
   if (!person){ const K = basketOf(h, m.place); B.push(h.tb(g, `On the order: ${K.lines.length ? K.lines.map(lineLabel).join(', ') : 'nothing yet'}.`, x + 10, w - 20, DIM, 4)); }
   h.pagedBlocks(g, 'svc', stickTitles(B), x, y + 12, w, y + ht - 8);
   h.hits.push({x, y, w, h: ht, fn: () => {}});
@@ -241,15 +239,15 @@ export function svcSheet(h, g, x, y, w, ht, closeBtn){
 export function couriersTab(h, g, x, y, w, ht){
   const G = h.guild, B = [], out = couriersOut(G), C = fixCouriers(G), HD = couriersHead(G), RH = Math.max(h.thumb(0, 28), 20);
   { const bh = headBox(h, g, x, 0, w, HD.title, HD.body, HD.tip, true); B.push({h: bh + 5, draw: by => headBox(h, g, x, by, w, HD.title, HD.body, HD.tip)}); }
-  const head = (t, tip) => B.push({h: 16, title: true, draw: by => { h.tipT(g, t, x + 10, by + 3, GOLD, 'left', tip); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
+  const head = (t, tip) => B.push({h: 16, title: true, draw: by => { h.tipT(g, t, x + 10, by + 3, GOLD, 'left', tip); g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
   if (out.length){ head('ON THE ROAD', 'couriers');
     for (const c of out){ const NL = wrap(courierLine(G, c), w - 30), bh = Math.max(RH - 6, NL.length*10 + 5);
-      B.push({h: bh + 3, row: true, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = GOLD; g.fillRect(x + 8, by, 3, bh);
+      B.push({h: bh + 3, row: true, draw: by => { g.fillStyle = '#252a32'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = GOLD; g.fillRect(x + 8, by, 3, bh);
         NL.forEach((l, i) => T(g, l, x + 15, by + 3 + i*10, CREAM)); h.tipHit && h.tipHit(x + 8, by, w - 16, bh, 'couriers'); }}); }
     const last = (C.log || []).slice(-3).reverse(); for (const e of last) if (e.text) B.push(h.tb(g, e.text, x + 10, w - 20, FAINT, 2)); }
   head('SEND A COURIER TO', 'courierFee'); const gone = allOutLine(G); if (gone) B.push(h.tb(g, gone, x + 10, w - 20, '#ffb070', 4, 'couriers'));
   for (const r of courierPlacesList(G)){ const dim = gone && !r.here, right = `${Math.round(r.hours)} H  ·  ${n(r.fee)} G`, rw = textWidth(right) + 10, NL = wrap(r.name, w - 34 - rw), SL = r.here ? ['The Company is there: use the services in person.'] : [], bh = Math.max(RH - 6, (NL.length + SL.length)*10 + 5);
-    B.push({h: bh + 3, row: true, draw: by => { g.fillStyle = dim ? '#17151d' : '#1c1924'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = r.here ? GREEN : '#3a3448'; g.fillRect(x + 8, by, 3, bh);
+    B.push({h: bh + 3, row: true, draw: by => { g.fillStyle = dim ? '#181b20' : '#252a32'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = r.here ? GREEN : '#3a404c'; g.fillRect(x + 8, by, 3, bh);
       NL.forEach((l, i) => T(g, l, x + 15, by + 3 + i*10, dim ? DIM : CREAM)); T(g, right, x + w - 14, by + 3, dim ? FAINT : DIM, 'right'); SL.forEach((l, i) => T(g, l, x + 15, by + 3 + (NL.length + i)*10, GREEN));
       h.hits.push({x: x + 8, y: by, w: w - 16, h: bh, fn: () => h.open({k: 'svcs', place: r.place, via: r.here ? 'person' : 'courier', prev: h.modal}), tip: 'place:' + r.place}); }}); }
   B.push(h.tb(g, `A courier buys, hires or orders at a town the guild knows and rides back with it, there and back in the hours shown. At most ${COURIER.max} are out at once.`, x + 10, w - 20, FAINT, 2, 'courierFee'));
@@ -269,10 +267,10 @@ export function ledgerSheet(h, g, x, y, w, ht, closeBtn){
   { const bh = headBox(h, g, x, 0, w, HD.title, HD.body, HD.tip, true); B.push({h: bh + 5, draw: by => headBox(h, g, x, by, w, HD.title, HD.body, HD.tip)}); }
   B.push({h: 12, draw: by => { T(g, span.toUpperCase(), x + 10, by, FAINT); h.tipHit && h.tipHit(x + 8, by - 2, w - 16, 12, 'ledger'); }});
   for (const [k, title, tip, total, L] of ledgerGroups(G, tab)){ const col = k === 'in' ? GREEN : AMBER;
-    B.push({h: 16, title: true, draw: by => { h.tipT(g, title, x + 10, by + 3, GOLD, 'left', tip); T(g, n(total), x + w - 10, by + 3, col, 'right'); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
+    B.push({h: 16, title: true, draw: by => { h.tipT(g, title, x + 10, by + 3, GOLD, 'left', tip); T(g, n(total), x + w - 10, by + 3, col, 'right'); g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
     if (!L.length) B.push(h.tb(g, k === 'in' ? 'Nothing came in.' : 'Nothing went out.', x + 10, w - 20, FAINT, 4));
     for (const r of L){ const right = `${r.v < 0 ? '-' : ''}${n(Math.abs(r.v))}`, rw = textWidth(right) + 10, NL = wrap(r.name, w - 34 - rw), bh = Math.max(RH - 6, NL.length*10 + 5);
-      B.push({h: bh + 3, row: true, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = col; g.fillRect(x + 8, by, 3, bh);
+      B.push({h: bh + 3, row: true, draw: by => { g.fillStyle = '#252a32'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = col; g.fillRect(x + 8, by, 3, bh);
         NL.forEach((l, i) => T(g, l, x + 15, by + Math.floor((bh - NL.length*10)/2) + 1 + i*10, CREAM)); T(g, right, x + w - 14, by + Math.floor((bh - 10)/2) + 1, r.v < 0 ? AMBER : DIM, 'right');
         h.tipHit && h.tipHit(x + 8, by, w - 16, bh, r.tip); }}); }
     B.push({h: 4, draw: () => {}}); }

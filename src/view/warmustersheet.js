@@ -6,6 +6,7 @@
    bowmen who come whatever is picked. Each pick is kept at once (sim/ashfall.js setAshMuster) and can change until the war
    begins; after that the sheet shows who rode. Opened from THE ASHFALL WAR's card (WHO RIDES) and the quest book's THE
    END GAME. Row 'warmuster' in view/sheets.js. Paged, never scrolled; every line in full. */
+import { sheetHead } from './ironhead.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { chip } from './header.js';
@@ -14,12 +15,11 @@ import { stickTitles } from './mustersheet.js';
 import { newSquadWhy } from '../sim/squads.js';      // (why the guild has no squad yet)
 import { fixAsh, ashChoices, setAshMuster, warInputs, AF } from '../sim/ashfall.js';
 
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff8a7a';
-function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
-  if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); } }
+const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff8a7a';
+function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 export function warMusterSheet(h, g, x, y, w, ht){
   const G = h.guild, A = fixAsh(G), B = [], tb = (s, col, tip, after) => B.push(h.tb(g, s, x + 10, w - 20, col, after == null ? 4 : after, tip));
-  const head = (t, tip) => B.push({h: 16, title: true, draw: by => { h.tipT(g, t, x + 10, by + 3, GOLD, 'left', tip); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
+  const head = (t, tip) => B.push({h: 16, title: true, draw: by => { h.tipT(g, t, x + 10, by + 3, GOLD, 'left', tip); g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
   panel(g, x, y, w, ht, 'WHO RIDES');
   if (A.war){ head('ON THE FIELD', 'warMuster'); tb('The war has begun. These rode to Highmoor:', DIM, 'warMuster');
     for (const p of (A.war.inputs || {}).groups || []) if (p.kind === 'party') tb(`${p.name}${p.ours ? '' : ', a guild'}: level ${p.level}, ${p.heroes.length} hero${p.heroes.length === 1 ? '' : 'es'}.`, p.ours ? CREAM : DIM, 'warMuster', 2);

@@ -6,6 +6,7 @@
      pattern: the head, ROAMING NEAR, HUNTS POSTED, RIFTS AND GIANTS and PAST (the boss fights to watch again).
    Drawn in the HUD's style by the UI engine's rules (one page when it fits, else pages with arrows; every line in full;
    each button a thumb's tap). View only: every press goes through the sim's own functions. */
+import { sheetHead } from './ironhead.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { onDay } from '../sim/calendar.js';
@@ -21,9 +22,8 @@ import { huntWhy, companyHuntWhy, squadChoices, cardOdds, heldOdds, oddsWord, se
 import { titled } from './sheets.js';
 import { placeName } from '../sim/company.js';
 
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff9a8a', AMBER = '#ffb070';
-function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
-  if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); } }
+const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff9a8a', AMBER = '#ffb070';
+function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 /* a button that says why it cannot be pressed when it cannot (a tap says so) */
 function btn(h, g, x, by, w, label, why, fn, tip, ok){ h.button(g, x, by, w, label, null, why ? FAINT : GOLD); const z = h.hits[h.hits.length - 1];
   z.fn = () => { if (why){ h.note = {text: why, t: 0}; return; } const r = fn(); if (r || ok) h.note = {text: r || ok, t: 0}; if (!r && h.onGuild) h.onGuild(); }; if (tip) z.tip = tip; }
@@ -107,13 +107,13 @@ export function huntsHead(G){ const v = huntsView(G), B = fixBeasts(G) || {};
 export function huntsSheet(h, g, x, y, w, ht, closeBtn){
   const G = h.guild, m = h.modal, v = huntsView(G), HD = huntsHead(G), RH = Math.max(h.thumb(0, 28), 20), B = [];
   panel(g, x, y, w, ht, 'THE HUNTS'); if (closeBtn) closeBtn();
-  const COL = {ok: GOLD, none: FAINT, warn: AMBER}, BAR = {ok: GREEN, none: '#3a3448', warn: AMBER};
+  const COL = {ok: GOLD, none: FAINT, warn: AMBER}, BAR = {ok: GREEN, none: '#3a404c', warn: AMBER};
   { const bh = headBox(h, g, x, 0, w, HD.title, HD.body, HD.tip, true); B.push({h: bh + 5, draw: by => headBox(h, g, x, by, w, HD.title, HD.body, HD.tip)}); }
-  const head = (t, tip, sub) => B.push({h: 16, title: true, draw: by => { const tw = h.tipT(g, t, x + 10, by + 3, GOLD, 'left', tip); if (sub) T(g, sub, x + 16 + tw, by + 3, FAINT); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
+  const head = (t, tip, sub) => B.push({h: 16, title: true, draw: by => { const tw = h.tipT(g, t, x + 10, by + 3, GOLD, 'left', tip); if (sub) T(g, sub, x + 16 + tw, by + 3, FAINT); g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
   /* a row: r {name, right, sub, why, col, bar, tip}; go a tap on it; act [label, fn, col, tip] a button on its right */
   const row = (r, go, act) => { const aw = act ? Math.max(textWidth(act[0]) + 12, h.thumb()) : 0, rw = textWidth(r.right) + 10, NL = wrap(r.name, w - 34 - rw - (aw ? aw + 6 : 0)), SL = r.sub ? wrap(r.sub, w - 30 - (aw ? aw + 6 : 0)) : [], WL = r.why ? wrap(r.why, w - 30 - (aw ? aw + 6 : 0)) : [];
     const bh = Math.max(act ? RH + 8 : RH - 2, (NL.length + SL.length + WL.length)*10 + 5);
-    B.push({h: bh + 3, row: true, draw: by => { g.fillStyle = r.col === 'none' ? '#17151d' : '#1c1924'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = r.bar || BAR[r.col]; g.fillRect(x + 8, by, 3, bh);
+    B.push({h: bh + 3, row: true, draw: by => { g.fillStyle = r.col === 'none' ? '#181b20' : '#252a32'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = r.bar || BAR[r.col]; g.fillRect(x + 8, by, 3, bh);
       if (go) h.hits.push({x: x + 8, y: by, w: w - 16 - (aw ? aw + 8 : 0), h: bh, fn: go, tip: r.tip}); else h.tipHit(x + 8, by, w - 16 - (aw ? aw + 8 : 0), bh, r.tip);
       NL.forEach((l, i) => T(g, l, x + 15, by + 3 + i*10, r.col === 'none' ? DIM : CREAM)); T(g, r.right, x + w - 14 - (aw ? aw + 6 : 0), by + 3, COL[r.col], 'right');
       SL.forEach((l, i) => T(g, l, x + 15, by + 3 + (NL.length + i)*10, FAINT)); WL.forEach((l, i) => T(g, l, x + 15, by + 3 + (NL.length + SL.length + i)*10, r.col === 'warn' ? '#c08a5a' : DIM));

@@ -10,6 +10,7 @@
    - raidAskCard: the Steward's question (RIDE or NOT NOW) or a truce (A TRUCE or FIGHT ON), time standing still while it
      is up (hud.deciding), the Charter's call marked.
    View only: answers go through the sim's functions. */
+import { sheetHead } from './ironhead.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { titled } from './sheets.js';
@@ -24,9 +25,8 @@ import { onDay } from '../sim/calendar.js';
 import { raidReplays } from '../sim/vault.js';
 import { whole } from '../sim/numfmt.js';
 
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff8a7a';
-function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
-  if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); } }
+const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff8a7a';
+function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 const say = (h, text) => { h.note = {text, t: 0}; };
 const btn = (h, g, x, y, w, label, fn, col, tip) => { h.button(g, x, y, w, label, null, col); const b = h.hits[h.hits.length - 1]; b.fn = fn; if (tip) b.tip = tip; };
 const act = (h, why, ok) => { if (why) say(h, why); else { if (ok) say(h, ok); h.onGuild && h.onGuild(); } };
@@ -59,7 +59,7 @@ function targetBlocks(h, g, x, w, m){
     const lines = (e.why && !e.revenge ? [e.why] : []).concat(reportLines(G, q, e.report)), L1 = lines.flatMap(t => wrap(t, w - 34));
     if (e.revenge) L1.unshift(...wrap(`Ride within ${Math.max(1, Math.round((e.revenge.until - (G.clock || 0))/75))} hours to win back what they took.`, w - 34));
     const canScout = !(e.report && !e.report.ready) && raidingOpen(G), canPlan = (!e.why || e.revenge);
-    B.push({h: L0.length*10 + L1.length*10 + 30, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, L0.length*10 + L1.length*10 + 28); g.fillStyle = col; g.fillRect(x + 8, by - 2, 3, L0.length*10 + L1.length*10 + 28);
+    B.push({h: L0.length*10 + L1.length*10 + 30, draw: by => { g.fillStyle = '#252a32'; g.fillRect(x + 8, by - 2, w - 16, L0.length*10 + L1.length*10 + 28); g.fillStyle = col; g.fillRect(x + 8, by - 2, 3, L0.length*10 + L1.length*10 + 28);
       L0.forEach((l, i) => T(g, l, x + 16, by + 1 + i*10, e.revenge ? RED : CREAM)); h.tipHit(x + 8, by - 2, w - 16, 12, 'raidTarget');
       L1.forEach((l, i) => T(g, l, x + 16, by + 1 + (L0.length + i)*10, FAINT)); const yy = by + 2 + (L0.length + L1.length)*10, bw = Math.floor((w - 40)/2);
       btn(h, g, x + 14, yy, bw, `SEND SCOUTS (${whole(scoutFee(G))})`, () => act(h, sendScouts(G, q), 'The scouts ride.'), canScout ? GOLD : FAINT, 'raidScouts');

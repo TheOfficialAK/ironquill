@@ -2,6 +2,7 @@
    where it came from in its tip), those still in the Company's pack (faint, "in the pack"), the empty places waiting
    (a dark outline), and the set's boon when whole. Opened from the archive's sheet in the Guild Quarter. Draws only;
    nothing here changes the guild. */
+import { sheetHead } from './ironhead.js';
 import { onDay, dateWord } from '../sim/calendar.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
@@ -10,9 +11,8 @@ import { tipOf } from './tips.js';
 import { drawCurio } from './curioart.js';
 import { titled } from './sheets.js';      // a sheet's title shows its path (iq-m5-162)
 
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a';
-function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
-  if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); } }
+const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a';
+function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 export function cabinetSheet(h, g, x, y, w, ht, closeBtn){
   const G = h.guild, B = [], sh = shelf(G), ca = carried(G);
   panel(g, x, y, w, ht, 'THE CABINET OF CURIOSITIES'); closeBtn();
@@ -23,7 +23,7 @@ export function cabinetSheet(h, g, x, y, w, ht, closeBtn){
       const rows = Math.ceil(got.length/per), bl = wrap(SETS[k].blurb || 'Keepsakes of the local legends that turned out true.', w - 20);
       B.push({h: 12 + bl.length*10 + rows*cell + 8, draw: by => { h.tipT(g, SETS[k].name.toUpperCase(), x + 10, by, CREAM, 'left', 'curioset:' + k); bl.forEach((l, i) => T(g, l, x + 10, by + 11 + i*10, FAINT));
         const gy = by + 12 + bl.length*10; got.forEach((c, i) => { const cx = x + 10 + (i % per)*cell + cell/2, cy = gy + Math.floor(i/per)*cell + cell/2 - 1, onS = sh.find(q => q.id === c.id), q = onS || ca.find(q => q.id === c.id);
-          g.fillStyle = '#16131e'; g.fillRect(cx - cell/2 + 1, cy - cell/2 + 1, cell - 2, cell - 2); g.fillStyle = '#2a2436'; g.fillRect(cx - cell/2 + 1, cy + cell/2 - 4, cell - 2, 2);
+          g.fillStyle = '#121418'; g.fillRect(cx - cell/2 + 1, cy - cell/2 + 1, cell - 2, cell - 2); g.fillStyle = '#2a2436'; g.fillRect(cx - cell/2 + 1, cy + cell/2 - 4, cell - 2, 2);
           g.save(); if (!onS) g.globalAlpha = .45; drawCurio(g, c.id, cx, cy - 1, 2); g.restore();
           h.tipHit(cx - cell/2, cy - cell/2, cell, cell, Object.assign({}, tipOf('curio:' + c.id), {more: onS ? `${q.from}, ${onDay(q.day, G)}.` : `In the Company's pack: ${q.from}.`})); }); }});
       continue; }
@@ -34,7 +34,7 @@ export function cabinetSheet(h, g, x, y, w, ht, closeBtn){
       bl.forEach((l, i) => T(g, l, x + 10, by + 11 + i*10, st.whole ? GREEN : FAINT));
       const gy = by + 12 + bl.length*10;
       L.forEach((c, i) => { const cx = x + 10 + (i % per)*cell + cell/2, cy = gy + Math.floor(i/per)*cell + cell/2 - 1, onS = sh.find(q => q.id === c.id), inP = !onS && ca.find(q => q.id === c.id);
-        g.fillStyle = '#16131e'; g.fillRect(cx - cell/2 + 1, cy - cell/2 + 1, cell - 2, cell - 2);
+        g.fillStyle = '#121418'; g.fillRect(cx - cell/2 + 1, cy - cell/2 + 1, cell - 2, cell - 2);
         g.fillStyle = '#2a2436'; g.fillRect(cx - cell/2 + 1, cy + cell/2 - 4, cell - 2, 2);      // the shelf's edge
         if (onS || inP){ g.save(); if (inP) g.globalAlpha = .45; drawCurio(g, c.id, cx, cy - 1, 2); g.restore();
           const base = tipOf('curio:' + c.id), q = onS || inP;

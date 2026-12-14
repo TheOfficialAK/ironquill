@@ -2,6 +2,7 @@
    while the Company is in Larkspire (or staying there on the Greenway), by the Wealdkin runner once the Greenway is open.
    Each counter says what it makes, what it does, its price and the standing it wants; nothing is bought by the Steward.
    Paged, never scrolled; every line wrapped in full. */
+import { sheetHead } from './ironhead.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { titled } from './sheets.js';
@@ -12,9 +13,8 @@ import { standingAt, STEPS } from '../sim/places.js';
 import { addToStash } from '../sim/guild.js';
 import { goods } from '../sim/pack.js';
 import { whole } from '../sim/numfmt.js';
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a';
-function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
-  if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); } }
+const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a';
+function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 const n = v => whole(v);
 const say = (h, text) => { h.note = {text, t: 0}; };
 const btn = (h, g, x, y, w, label, fn, col) => { h.button(g, x, y, w, label, null, col); h.hits[h.hits.length - 1].fn = fn; };
@@ -25,7 +25,7 @@ export function makersSheet(h, g, x, y, w, ht, closeBtn){
   B.push(h.tb(g, here ? `The Company is in Larkspire: the makers sell in person. The Wealdkin call the guild ${st.name}.` : run ? `A Wealdkin runner carries what you buy here home to the hall by the Greenway. The Wealdkin call the guild ${st.name}.` : `The makers sell only in person, while the Company is in Larkspire, until the Greenway is open.`, x + 10, w - 44, DIM, 6, 'makers'));
   for (const C of counters(G)){ const no = how ? whyNotPiece(G, C.id, how) : whyNotPiece(G, C.id, 'person'), L1 = wrap(C.what, w - 30), L0 = wrap(`${C.name}  ·  ${C.maker}`, w - 30);
     const tag = C.sold ? 'THE GUILD HAS IT' : !C.open ? `FOR THOSE CALLED ${C.step.toUpperCase()}` : `${n(C.price)} GOLD  ·  ${C.wears.toUpperCase()}`;
-    B.push({h: 10*L0.length + 10*L1.length + 34, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, 10*L0.length + 10*L1.length + 32);
+    B.push({h: 10*L0.length + 10*L1.length + 34, draw: by => { g.fillStyle = '#252a32'; g.fillRect(x + 8, by - 2, w - 16, 10*L0.length + 10*L1.length + 32);
       L0.forEach((l, i) => T(g, l, x + 14, by + 1 + i*10, C.sold ? FAINT : CREAM)); L1.forEach((l, i) => T(g, l, x + 14, by + 1 + (L0.length + i)*10, FAINT)); const yy = by + 1 + (L0.length + L1.length)*10;
       T(g, tag, x + 14, yy + 4, C.sold ? FAINT : C.open ? GOLD : DIM); h.tipHit && h.tipHit(x + 8, by - 2, w - 16, 12, 'makers');
       if (!C.sold && how){ const label = how === 'person' ? 'BUY' : 'SEND BY RUNNER', bw = textWidth(label) + 18;

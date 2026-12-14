@@ -81,7 +81,7 @@ export async function statics(){
   if (!/if \(n === 'hall'\)\{[^\n]*onHallHome/.test(H) || !/hud\.onHallHome = /.test(M)) out.push(F('error', 'ui', 'The HALL tab does not bring the view up from the vault level.', 'src/view/hud.js tabTo'));
   if (!/raidRun \? panRaid/.test(M) || !/onRaidFollow/.test(H) || !/kind: 'hit', x, y, unit: e\.id/.test(read('src/view/world.js'))) out.push(F('error', 'ui', 'A raid locks the camera (a drag must look around freely, a tap follow someone).', 'src/main.js raidView'));
   // (2, the user's photo) the item card's roll bar sits under its range, clear of the digits and their shadow (rows 0 to 7)
-  { const C = read('src/view/itemcard.js'), m = /g\.fillRect\(bx, by \+ (\d+), bwid, 1\); g\.fillStyle = top \? GOLD : '#a39cba'; g\.fillRect\(bx \+ at, by \+ (\d+), 2, 3\)/.exec(C);
+  { const C = read('src/view/itemcard.js'), m = /g\.fillRect\(bx, by \+ (\d+), bwid, 1\); g\.fillStyle = top \? GOLD : '#a8adb8'; g\.fillRect\(bx \+ at, by \+ (\d+), 2, 3\)/.exec(C);
     if (!m || +m[2] < 9 || +m[1] < 10) out.push(F('error', 'ui', `The item card's roll bar is drawn over its range's digits (the tick at by + ${m ? m[2] : '?'}; the digits and their shadow fill by to by + 8).`, 'src/view/itemcard.js')); }
   // (new, the user's photo) speech bubbles in the dungeon keep clear of the HUD's boxes and inside the screen
   if (!/this\.runBoxes = \[/.test(H) || !/view\.avoid = /.test(M) || !/this\.avoid \|\| \[\]/.test(read('src/view/world.js'))) out.push(F('error', 'ui', 'Speech bubbles in the dungeon do not keep clear of the HUD\'s boxes (the minimap, the cards, the party panel).', 'src/view/world.js drawLabels'));

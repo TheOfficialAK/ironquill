@@ -728,7 +728,7 @@ const STATES = [
             if (!between && gap > Math.max(10, ha*1.5) && gap < ha*6) edge.push(`button rows ${Math.round(gap)} apart at ${x0a},${ya} (the buttons ${ha} high): lay them evenly, the gap between rows as between buttons`); } }
         // faint words written straight over the scene with nothing under them (iq-m5-062, the user: the hall's "8 at home
         // · 4 out" sat bare on the grass): on a map screen, a line in the faint colour must sit on a plate, panel or box
-        if (!q.hud.modal || ['hallmap', 'realm', 'town', 'camp'].includes(q.hud.modal.k)) for (const t of T){ if (t.col !== '#6f6888' || !t.cv || t.alpha < .5) continue; const mx = t.x + t.w/2, my = t.y + 3;
+        if (!q.hud.modal || ['hallmap', 'realm', 'town', 'camp'].includes(q.hud.modal.k)) for (const t of T){ if (t.col !== '#707684' || !t.cv || t.alpha < .5) continue; const mx = t.x + t.w/2, my = t.y + 3;
           const backed = A.boxes.some(bx => mx >= bx.x && mx < bx.x + bx.w && my >= bx.y && my < bx.y + bx.h) || (A.under || []).some(b => b.cv === t.cv && b.seq < t.seq && mx >= b.x && mx < b.x + b.w && my >= b.y && my < b.y + b.h);
           if (!backed) edge.push(`"${t.str}" is faint text on the bare scene, with no plate under it`); }
         // nothing is drawn under the iOS top fade (the header sits below the inset plus a margin)

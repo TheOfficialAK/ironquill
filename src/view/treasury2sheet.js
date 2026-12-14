@@ -160,7 +160,7 @@ export function liveryBlocks(h, g, x, w){
   B.push(h.tb(g, seenLine(G) + ' New colours are a real choice: the realm has to learn them again.', x + 10, w - 20, FAINT, 4, 'colours'));      /* (renown made visible, L1A, iq-m5-345) */
   const per = 4, sw = Math.floor((w - 20 - (per - 1)*6)/per);
   const LV = liveryList(G); for (let row = 0; row < LV.length/per; row++) B.push({h: 30, draw: by => { LV.slice(row*per, row*per + per).forEach((q, i) => { const bx = x + 10 + i*(sw + 6), on = guildCols(G).join() === q.cols.join();
-    g.fillStyle = '#1c1924'; g.fillRect(bx, by - 2, sw, 26); g.fillStyle = q.cols[0]; g.fillRect(bx + 3, by + 1, sw - 6, 9); g.fillStyle = q.cols[1]; g.fillRect(bx + 3, by + 10, sw - 6, 4);
+    g.fillStyle = '#252a32'; g.fillRect(bx, by - 2, sw, 26); g.fillStyle = q.cols[0]; g.fillRect(bx + 3, by + 1, sw - 6, 9); g.fillStyle = q.cols[1]; g.fillRect(bx + 3, by + 10, sw - 6, 4);
     if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, by - 1.5, sw - 1, 25); }
     T(g, q.name.split(' and ')[0].toUpperCase(), bx + sw/2, by + 16, on ? GOLD : DIM, 'center');
     h.hits.push({x: bx, y: by - 2, w: sw, h: 26, fn: act(h, () => setColours(G, q.id, 'you'), `New banners in ${q.name.toLowerCase()} are ordered.`), tip: 'tre:livery'}); }); }});

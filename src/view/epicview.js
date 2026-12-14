@@ -9,14 +9,14 @@
    - epicSheet: THE WAY SO FAR: a hand-drawn route of only what has been walked, the stages passed by name, the
      companions, the kit and the budgets. Never a count, never what is left.
    View only: answers go through sim/epic.js (answerCard, answerEpic). */
+import { sheetHead } from './ironhead.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { titled } from './sheets.js';
 import { EPICS, epicOn, epicCard, answerCard, answerEpic, fixEpics, BUDGETS, BUDGET_NAME, budgetWord, stageNow, wayList, KIT, epicReady, lowBudget, cardWords } from '../sim/epic.js';
 
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', AMBER = '#ffb070', RED = '#ff8a7a';
-function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
-  if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); } }
+const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a', AMBER = '#ffb070', RED = '#ff8a7a';
+function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 const budCol = v => v >= .66 ? GREEN : v >= .34 ? CREAM : v >= .22 ? AMBER : RED;
 
 /* the stage and the budgets, under the header (returns the height used) */
@@ -63,7 +63,7 @@ export function epicAskCard(h, g, W, H, y){ const Q = epicAskGeom(h, W, y); if (
 
 /* the chip while the epic waits for the player (they are looking at another place) */
 export function epicChip(h, g, W, ry){ const G = h.guild, O = G && epicOn(G); if (!O || !h.epicHeld) return 0; const P = EPICS[O.id], txt = `${P.name.toUpperCase()} WAITS  ·  BACK TO IT`, tw = Math.min(W - 16, textWidth(txt) + 20), x = 8;
-  g.fillStyle = '#0c0a12'; g.fillRect(x, ry - 1, tw + 2, 16); g.fillStyle = '#2c2416'; g.fillRect(x + 1, ry, tw, 14); g.fillStyle = '#7ac8e8'; g.fillRect(x + 1, ry, 3, 14);
+  g.fillStyle = '#0a0b0e'; g.fillRect(x, ry - 1, tw + 2, 16); g.fillStyle = '#2c2416'; g.fillRect(x + 1, ry, tw, 14); g.fillStyle = '#7ac8e8'; g.fillRect(x + 1, ry, 3, 14);
   T(g, txt.length*5 > tw - 12 ? 'THE JOURNEY WAITS  ·  BACK TO IT' : txt, x + 8, ry + 4, GOLD); h.hits.push({x, y: ry - 2, w: tw + 4, h: 18, fn: () => h.companyView(), tip: 'epicWaits'}); return 18; }
 
 /* THE WAY SO FAR */
@@ -74,11 +74,11 @@ export function epicSheet(h, g, x, y, w, ht, closeBtn){
   const way = wayList(G, id);
   B.push(h.tb(g, `${P.name}${O ? '' : E.done[id] ? ': done' : ': left for now'}.`, x + 10, w - 20, GOLD, 4, 'epic'));
   // the route as walked, drawn by hand: a winding line through the stages passed, each a mark by its kind
-  if (way.length){ const rh = 56; B.push({h: rh + 6, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by, w - 16, rh);
+  if (way.length){ const rh = 56; B.push({h: rh + 6, draw: by => { g.fillStyle = '#252a32'; g.fillRect(x + 8, by, w - 16, rh);
     const n = way.length, pts = way.map((s, i) => [x + 22 + (n > 1 ? i*(w - 44)/(n - 1) : (w - 44)/2), by + rh/2 + Math.round(Math.sin(i*1.7 + 1)*12)]);
-    g.strokeStyle = '#a39cba'; g.lineWidth = 1; g.setLineDash && g.setLineDash([3, 2]); g.beginPath(); pts.forEach(([px, py], i) => i ? g.lineTo(px + .5, py + .5) : g.moveTo(px + .5, py + .5)); g.stroke(); g.setLineDash && g.setLineDash([]);
+    g.strokeStyle = '#a8adb8'; g.lineWidth = 1; g.setLineDash && g.setLineDash([3, 2]); g.beginPath(); pts.forEach(([px, py], i) => i ? g.lineTo(px + .5, py + .5) : g.moveTo(px + .5, py + .5)); g.stroke(); g.setLineDash && g.setLineDash([]);
     pts.forEach(([px, py], i) => { const k = way[i].k, col = k === 'haven' ? GREEN : k === 'master' ? RED : k === 'deep' ? '#7a8ac8' : GOLD;
-      g.fillStyle = '#0c0a12'; g.fillRect(px - 3, py - 3, 7, 7); g.fillStyle = col; g.fillRect(px - 2, py - 2, 5, 5); });
+      g.fillStyle = '#0a0b0e'; g.fillRect(px - 3, py - 3, 7, 7); g.fillStyle = col; g.fillRect(px - 2, py - 2, 5, 5); });
     const [lx, ly] = pts[pts.length - 1]; if (O){ g.fillStyle = CREAM; g.fillRect(lx + 4, ly - 6, 1, 8); g.fillStyle = GOLD; g.fillRect(lx + 5, ly - 6, 4, 3); } }}); }
   for (const s of way){ const L = wrap(s.words, w - 30);
     B.push({h: 12 + L.length*10 + 4, draw: by => { T(g, s.name, x + 12, by, s.k === 'haven' ? GREEN : CREAM); T(g, s.k === 'haven' ? 'HAVEN' : s.k === 'master' ? 'MASTER' : s.k === 'deep' ? 'THE DEEP' : s.k === 'set' ? 'SET PIECE' : 'TREK', x + w - 12, by, FAINT, 'right');

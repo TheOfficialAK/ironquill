@@ -3,6 +3,7 @@
    whether its colours are earned; the feasts that come every week or month with their days; then the year month by
    month, what each part of the year changes and the feasts fixed to it, and the Games once hosted (their date is yours
    to pick on the Treasury's GAMES). Opened from the Guild screen's CALENDAR tile; row 'calendar' in view/sheets.js. */
+import { sheetHead } from './ironhead.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth } from '../gfx/font.js';
 import { titled } from './sheets.js';
@@ -14,10 +15,9 @@ import { yearOn, monthWords, YEAR } from '../sim/year.js';
 import { themeView } from '../sim/themes.js';
 import { serverNow } from '../net/servertime.js';
 
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a';
+const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a';
 const nth = d => d + (d % 10 === 1 && d !== 11 ? 'st' : d % 10 === 2 && d !== 12 ? 'nd' : d % 10 === 3 && d !== 13 ? 'rd' : 'th');
-function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
-  if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); } }
+function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 const head = (h, g, x, w, label, tip) => ({h: 16, draw: by => { g.fillStyle = '#2a2536'; g.fillRect(x + 8, by + 11, w - 16, 1); h.tipT(g, label, x + 10, by + 1, GOLD, 'left', tip); }});
 /* every feast the guild knows of, with its fixed day: [{name, place, d}] */
 function feastList(G){ const seed = G.realm.seed >>> 0, out = [];

@@ -2,6 +2,7 @@
    floor whose stair a party reached, the longest climb in one go, the bands opened by their wardens); where a climb may
    start, each opening WHO CLIMBS (view/climbmustersheet.js: the Company, squads and guilds, iq-m5-403); a climb under
    way and how to watch it; the record stone's lines. Paged, never scrolled. */
+import { sheetHead } from './ironhead.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { onDay } from '../sim/calendar.js';
@@ -13,12 +14,11 @@ import { WAYS, startsFor, climbRecords } from '../sim/climb.js';
 import { climbWaiting } from '../sim/waitroom.js';      // climbs of several guilds (R10 U6); who climbs is chosen on WHO CLIMBS (view/climbmustersheet.js, iq-m5-403)
 import { epicOn, EPICS } from '../sim/epic.js';
 
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e';
-function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
-  if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); } }
+const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e';
+function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 export function unendingSheet(h, g, x, y, w, ht, closeBtn){
   const G = h.guild, B = []; panel(g, x, y, w, ht, 'THE UNENDING'); if (closeBtn) closeBtn();
-  const head = (t, tip) => B.push({h: 16, title: true, draw: by => { h.tipT(g, t, x + 10, by + 3, GOLD, 'left', tip); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
+  const head = (t, tip) => B.push({h: 16, title: true, draw: by => { h.tipT(g, t, x + 10, by + 3, GOLD, 'left', tip); g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
   if (!towerOpen(G)){ B.push(h.tbGo(g, 'The Unending stands once every mark of the end game is met, the day after the last.', x + 10, w - 20, FAINT, 6, 'THE END GAME', () => h.open({k: 'quests', tab: 'endgame', prev: h.modal}), 'quests', 'unending'));      /* (a button, not a menu path: the owner, 14 Dec) */
     h.pagedBlocks(g, 'unending', stickTitles(B), x, y + 12, w, y + ht - 8); return; }
   B.push(h.tb(g, 'At the Ashgate: the Spire into the sky and the Roots into the deep. Climbs start at the Foot of the Unending.', x + 10, w - 20, FAINT, 6, 'unending'));

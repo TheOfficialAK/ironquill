@@ -8,6 +8,7 @@
    iq-m5-185 (places as scenes, with portraits): a conversation, the keeper's bust on the left and the Company's speaker
    (its first hero in the party) on the right facing them; the keeper's face by what they remember of the guild and the
    town's standing, the hero's by mood; whoever has just spoken moves their lips. */
+import { sheetHead } from './ironhead.js';
 import { liveDraw } from './framepace.js';      // something alive drawn: no quiet frame next (iq-m5-281)
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
@@ -21,9 +22,8 @@ import { heroLayers } from './world.js';
 import { exprOfMood } from './bustrig.js';
 import { titled } from './sheets.js';      // a sheet's title shows its path (iq-m5-162)
 
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', SILVER = '#c8d0e0';
-function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
-  if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); } }
+const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', SILVER = '#c8d0e0';
+function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 export function talkCard(h, g, x, y, w, ht, closeBtn){
   const G = h.guild, m = h.modal, S = talkState(G, m.pid), B = []; h.deciding = true;      // a decision card: time waits
   panel(g, x, y, w, ht, S && S.runs ? S.runs.toUpperCase() : 'A WORD'); closeBtn();

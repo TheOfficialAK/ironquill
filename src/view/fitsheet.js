@@ -7,6 +7,7 @@
    Opened from the fitters' shop's sheet (view/lifesheet.js buildingSheet, CHOOSE THE PIECE); its row in view/sheets.js
    ('fitpick'), its one bar at the foot BACK TO the shop. Paged, never scrolled; every line in full; a long press on a piece
    opens its item card. View only but for the choice itself (sim/wayfare.js setFitFor). */
+import { sheetHead } from './ironhead.js';
 import { nine, blit } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { itemIcon } from './gearart.js';
@@ -16,10 +17,9 @@ import { companyPlace } from '../sim/company.js';
 import { fitChoices, setFitFor } from '../sim/wayfare.js';
 const SLOT_WORD = {weapon: 'weapon', offhand: 'off hand', helm: 'head', chest: 'chest', gloves: 'hands', boots: 'feet'};      // (the craft's slots, sim/fitting.js FIT)
 
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a';
+const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a';
 const RCOL = {com: '#bdb6cc', anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
-function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
-  if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); } }
+function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 /* the Company here, as the life engine has them (the trip's party in the town), else its members */
 const partyHere = (G, place) => { const T0 = G.realm && G.realm.trip; return (T0 && T0.place === place && T0.party && T0.party.length ? T0.party : (G.company && G.company.members) || []).filter(n => G.heroes[n]); };
 

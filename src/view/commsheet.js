@@ -7,14 +7,14 @@ import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap, fit } from '../gfx/font.js';
 import { commBoard, pinComm, chooseReward } from '../sim/commissions.js';
 
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', NOTE = '#d8c48a';
+const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a', NOTE = '#d8c48a';
 const leftWords = n => n <= 1 ? 'comes down today' : n === 2 ? 'comes down tomorrow' : `comes down in ${n} days`;
 /* the blocks (iq-m5-334u, the shared pattern M3 A): the met weeklies waiting on your choice first, then the weeklies, then
    the dailies, each a row: the title, PIN on the right, then what it asks and one line of how far it has come, when it
    comes down and what it pays (save is the HUD's onGuild) */
 export function commBlocks(h, g, x, w, save, o){
   o = o || {}; const G = h.guild, L = commBoard(G), B = [];
-  const head = (t, tip, sub) => B.push({h: 16, draw: by => { h.tipT(g, t, x + 10, by + 3, GOLD, 'left', tip); if (sub && textWidth(t) + textWidth(sub) + 26 <= w) T(g, sub, x + 16 + textWidth(t), by + 3, FAINT); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
+  const head = (t, tip, sub) => B.push({h: 16, draw: by => { h.tipT(g, t, x + 10, by + 3, GOLD, 'left', tip); if (sub && textWidth(t) + textWidth(sub) + 26 <= w) T(g, sub, x + 16 + textWidth(t), by + 3, FAINT); g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
   if (!L.length){ head('COMMISSIONS', 'commissions', 'small work for goods, never XP or renown'); B.push(h.tb(g, 'None on the board just now. Three go up each day and two larger ones each week.', x + 10, w - 20, FAINT, 6)); return B; }
   const RP = h.thumb ? Math.max(17, h.thumb(0, 28) + 1) : 17, PP = h.thumb ? Math.max(17, h.thumb(0)) : 17;      // (a thumb's tap: rows 28 CSS px, the PIN 40; iq-m5-215)
   const row = c => { const lab = c.done ? '' : c.pinned ? 'UNPIN' : 'PIN', pw = lab ? Math.max(textWidth(lab) + 16, 34) : 0, tl = wrap(c.title, w - 34 - pw), wl = wrap(c.what, w - 34 - pw);

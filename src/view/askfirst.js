@@ -12,7 +12,7 @@
 import { nine } from '../gfx/draw.js';
 import { text as T, wrap, fit } from '../gfx/font.js';
 
-const CREAM = '#e8e2f2', DIM = '#a39cba', GOLD = '#f2c55e', RED = '#ff9a8a';
+const CREAM = '#e6e8ec', DIM = '#a8adb8', GOLD = '#f2c55e', RED = '#ff9a8a';
 
 /* every change that asks first, and where its button is (kept for the check, tools/police/askfirst406.mjs) */
 export const ASK_FIRST = {
@@ -51,7 +51,7 @@ export function askCard(h, g, W, H, top){
   if (A.mode !== h.mode || A.modal !== h.modal){ h.ask = null; return; }      // (the screen changed under it: nothing was done)
   h.deciding = true;
   const AU = globalThis.__IQ_AUDIT; if (AU){ AU.texts.length = 0; AU.boxes.length = 0; if (AU.fills) AU.fills.length = 0; }      // (what is under the dim is covered: the UI audit)
-  g.fillStyle = 'rgba(7,6,10,.66)'; g.fillRect(0, 0, W, H);
+  g.fillStyle = 'rgba(8,9,11,.66)'; g.fillRect(0, 0, W, H);
   const pw = Math.min(W - 24, 300), px = Math.round((W - pw)/2), iw = pw - 20, rows = [];
   for (const l of wrap(A.title, iw)) rows.push([l, GOLD]);
   if (A.lines.length) rows.push(['', DIM]);

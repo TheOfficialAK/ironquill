@@ -13,7 +13,7 @@ import { dayOf } from '../sim/hall.js';
 import { wxWord, wxKey, wxShown } from './wxmix.js';
 import { pursuedBanner } from '../sim/questlog.js';      // the pursued quest's banner (iq-m5-111)      // what falls where you are looking: rain, sleet or snow (iq-m5-094)
 
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', RED = '#e0605a', GREEN = '#8fd46a', AMBER = '#f0a53c';
+const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', RED = '#e0605a', GREEN = '#8fd46a', AMBER = '#f0a53c';
 export const STRIP_H = 13;
 /* the clock as the strip shows it: 3 Thawmoot, Year 1137 · 11:20 · Overcast (minutes to the ten, so it does not flicker) */
 export function clockLine(G, noYear){ const DAYS = 1800, s = (G.clock || 0) % DAYS, hr = s / DAYS * 24, hh = Math.floor(hr), mm = Math.floor((hr - hh)*6)*10;      // (noYear: the year left out on a narrow phone, iq-m5-203)
@@ -88,7 +88,7 @@ export function statusStrip(h, g, W, top, o){
   const ty = top + 3;
   PLc.forEach((L, i) => T(g, L, 8, ty + i*10, GOLD));
   // the save light at the right edge; tap it to read where the guild is kept
-  const lx = W - 12; g.fillStyle = '#0c0a12'; g.fillRect(lx - 1, ty, 6, 6); g.fillStyle = S.col; g.fillRect(lx, ty + 1, 4, 4);
+  const lx = W - 12; g.fillStyle = '#0a0b0e'; g.fillRect(lx - 1, ty, 6, 6); g.fillStyle = S.col; g.fillRect(lx, ty + 1, 4, 4);
   const cx = 8, cy = ty + pn*10, lineY = three ? cy + 10 : cy, gx = gr - gw;
   coin(g, gx, lineY + 1); T(g, gold, gx + 8, lineY, GOLD); T(g, clock, cx, cy, DIM);
   PL.forEach((L, i) => T(g, L, 8, top + 3 + (rows - PL.length + i)*10, RED));
@@ -123,5 +123,5 @@ export function speedBox(h, g, x, y, w){
 /* a chip: a small plate with a label, tapped for fn; returns its width */
 export function chip(h, g, x, y, label, fn, col, ht){ const w = textWidth(label) + 12, H = ht || 14; nine(g, 'plate', x, y, w, H, 4); T(g, label, x + w/2, y + Math.round((H - 14)/2) + 4, col || GOLD, 'center'); if (fn) h.hits.push({x: x - 2, y: y - 4, w: w + 4, h: Math.max(22, H + 8), fn}); return w; }      /* (ht: a taller chip, its words in the middle: rows of chips laid evenly, iq-m5-330c) */      /* (iq-m5-275: 22 high, so a chip with no free space round it is still 40 CSS px on the 17 Pro) */
 /* a small bar: v from 0 to 1 */
-export function bar(g, x, y, w, v, col){ g.fillStyle = '#121018'; g.fillRect(x, y, w, 4); g.fillStyle = col || '#c9a24a'; g.fillRect(x + 1, y + 1, Math.round((w - 2)*Math.max(0, Math.min(1, v))), 2); }
+export function bar(g, x, y, w, v, col){ g.fillStyle = '#0e1013'; g.fillRect(x, y, w, 4); g.fillStyle = col || '#c9a24a'; g.fillRect(x + 1, y + 1, Math.round((w - 2)*Math.max(0, Math.min(1, v))), 2); }
 export { CREAM, DIM, FAINT, GOLD, RED, GREEN };

@@ -14,6 +14,7 @@
    The orders and the captain for one squad are chosen in the same sheet (m.pop, m.cap; a member's squad m.mv: the bar at
    the foot puts them away first), on the board or the squad's card. View only but for what the player sets through the
    sim's own calls (sim/muster.js setOrder, setCaptain; sim/squads.js moveToSquad, recall). */
+import { sheetHead } from './ironhead.js';
 import { whole } from '../sim/numfmt.js';
 import { askFirst } from './askfirst.js';      // a new captain asked first (iq-m5-406)
 import { callLine } from '../sim/raidcall.js';
@@ -36,7 +37,7 @@ import { callingLine } from './calling.js';
 import { drawPortrait } from './gearart.js';
 import { heroLayers } from './world.js';
 
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', AMBER = '#ffb070', RED = '#ff9a8a';
+const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a', AMBER = '#ffb070', RED = '#ff9a8a';
 const money = n => whole(n || 0);
 /* the board's groups, in the design's order, and each order's short word for a row's right */
 export const ORDER_GROUPS = ['contracts', 'roads', 'bestiary', 'guard', 'train', 'follow'];
@@ -45,8 +46,7 @@ export const JOB_WORD = {party: 'SQUADS', train: 'TRAIN', build: 'BUILD', smith:
 const ORDER_JOBS = ['party', 'train', 'build', 'smith', 'guard', 'rest'];
 const first = n => String(n).split(' ')[0];
 const upFirst = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
-function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
-  if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); } }
+function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 /* the head line (the shared pattern's first rule): a gold box, its title and one plain line; a tap on it opens the tip
    with the rest (its HOW and the handbook page), the ? at its corner says so. Returns its height */
 export function headBox(h, g, x, y, w, title, body, tip, measure){
@@ -82,7 +82,7 @@ export function squadRow(h, g, x, w, q, onTap, o = {}){
   const cw = o.chip ? textWidth(o.chip) + 12 : 0, rw = textWidth(rt) + 8, NL = wrap(`${q.name}  ·  ${q.members.length}`, w - 40 - Math.max(rw, cw + 6)), SL = wrap(squadSub(G, q), w - 40 - (cw ? cw + 6 : 0));
   const bh = Math.max((NL.length + SL.length)*10 + 6, h.thumb(0) + 2, cw ? 34 : 0);
   return {h: bh + 3, row: true, draw: by => {
-    g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, bh); g.fillStyle = q.raidCall ? RED : yours ? GOLD : '#4a4458'; g.fillRect(x + 8, by - 2, 3, bh);
+    g.fillStyle = '#252a32'; g.fillRect(x + 8, by - 2, w - 16, bh); g.fillStyle = q.raidCall ? RED : yours ? GOLD : '#4a4458'; g.fillRect(x + 8, by - 2, 3, bh);
     g.fillStyle = '#2a2418'; g.fillRect(x + 14, by + 1, 1, 13); g.fillStyle = q.cols[0]; g.fillRect(x + 15, by + 1, 5, 9); g.fillStyle = q.cols[1]; g.fillRect(x + 16, by + 4, 3, 3);
     NL.forEach((l, i) => T(g, l, x + 25, by + 1 + i*10, CREAM)); T(g, rt, x + w - 14, by + 1, rc, 'right');
     SL.forEach((l, i) => T(g, l, x + 25, by + 1 + (NL.length + i)*10, q.resting && !q.trip ? AMBER : q.trip ? GREEN : DIM));
@@ -94,7 +94,7 @@ function orderPicker(h, g, x, y, w, ht, q, m, key){ const G = h.guild, save = ()
   B.push(h.tb(g, `Orders for ${q.name}. A standing order holds until you change it; the Steward's choice follows the Charter day by day.`, x + 10, w - 20, DIM, 6, 'orders'));
   const opts = [...ORDER_GROUPS.map(k => [k, ORDERS[k].word, ORDERS[k].line]), [null, 'LEAVE IT TO THE STEWARD', 'He sets it each morning by the Charter: guarding while raiders threaten, hunting, the roads, following the Company.']];
   for (const [k, word, line] of opts){ const on = k ? q.order === k : !orderByYou(q), DL = wrap(line, w - 34), bh = 14 + DL.length*10 + 4;
-    B.push({h: bh + 4, draw: by => { g.fillStyle = on ? '#2e4a2a' : '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, bh);
+    B.push({h: bh + 4, draw: by => { g.fillStyle = on ? '#2e4a2a' : '#252a32'; g.fillRect(x + 8, by - 2, w - 16, bh);
       h.tipT(g, word, x + 14, by + 1, on ? GOLD : CREAM, 'left', k ? 'order:' + k : 'orders'); DL.forEach((l, j) => T(g, l, x + 14, by + 13 + j*10, on ? CREAM : DIM));
       h.hits.push({x: x + 8, y: by - 2, w: w - 16, h: bh, fn: () => { setOrder(G, q.id, k); save(); h.note = {text: k ? `${q.name} will ${ORDERS[k].say}.` : `The Steward will set ${q.name}'s orders.`, t: 0}; m.pop = null; }, tip: k ? 'order:' + k : 'orders'}); }}); }
   h.pagedBlocks(g, key + '_pick', B, x, y + 14, w, y + ht - 8); }
@@ -102,7 +102,7 @@ function captainPicker(h, g, x, y, w, ht, q, m, key){ const G = h.guild, save = 
   B.push(h.tb(g, `The captain of ${q.name}. The Steward picks the best lead among those with the knack; one you choose leads until they leave the squad, are gravely wounded or join the Company.`, x + 10, w - 20, DIM, 6, 'captain'));
   const rows = [...q.members.map(n => [n, captainWhy(G, q, n)]), [null, null]];
   for (const [n, why] of rows){ const hh = n ? G.heroes[n] || {} : null, on = n ? q.capt === n : !q.capt, line = n ? (why || `${hh.cls} ${hh.lv || 1}${q.leader === n ? ', leading now' : ''}`) : 'He picks the best lead among those with the knack, each time the squad is at home.', DL = wrap(line, w - 34), bh = 14 + DL.length*10 + 4;
-    B.push({h: bh + 4, draw: by => { g.fillStyle = on ? '#2e4a2a' : '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, bh);
+    B.push({h: bh + 4, draw: by => { g.fillStyle = on ? '#2e4a2a' : '#252a32'; g.fillRect(x + 8, by - 2, w - 16, bh);
       T(g, n ? n.toUpperCase() : 'LEAVE IT TO THE STEWARD', x + 14, by + 1, why ? FAINT : on ? GOLD : CREAM); DL.forEach((l, j) => T(g, l, x + 14, by + 13 + j*10, why ? FAINT : on ? CREAM : DIM));
       h.hits.push({x: x + 8, y: by - 2, w: w - 16, h: bh, fn: () => { if (why){ h.note = {text: `${n}: ${why}`, t: 0}; return; } if (on){ m.cap = null; return; }
         const go = () => { const r = setCaptain(G, q.id, n); if (r){ h.note = {text: r, t: 0}; return; } fixSquads(G); save(); h.note = {text: n ? `${n} captains ${q.name}.` : `The Steward will pick ${q.name}'s captain.`, t: 0}; m.cap = null; };
@@ -115,7 +115,7 @@ function movePicker(h, g, x, y, w, ht, n, m){ const G = h.guild, hh = G.heroes[n
   const opts = S.list.map(q => [q.id, q.name, `${q.members.length} of ${SZ}${q.trip ? ', out on a contract: joins when it is back' : ''}${q === now ? ' · serving here now' : ''}`, q.members.length >= SZ && !q.members.includes(n)])
     .concat([['none', 'NO SQUAD', 'Kept at the hall for its work: training, building, the forge or rest, by their job.', false], ['auto', 'THE STEWARD DECIDES', 'He places them in a squad with room, healers first where one is short.', false]]);
   for (const [id, nm, sub, full] of opts){ const L = wrap(full ? `${sub}. Full.` : sub, w - 34), on = pin === id, bh = 14 + L.length*10 + 4;
-    B.push({h: bh + 4, draw: by => { g.fillStyle = on ? '#2e4a2a' : '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, bh);
+    B.push({h: bh + 4, draw: by => { g.fillStyle = on ? '#2e4a2a' : '#252a32'; g.fillRect(x + 8, by - 2, w - 16, bh);
       T(g, nm.toUpperCase(), x + 14, by + 1, full ? FAINT : on ? GOLD : CREAM); L.forEach((l, j) => T(g, l, x + 14, by + 13 + j*10, full ? FAINT : on ? CREAM : DIM));
       h.hits.push({x: x + 8, y: by - 2, w: w - 16, h: bh, fn: () => { const said = moveToSquad(G, n, id); m.mv = null; h.note = {text: said, t: 0}; save(); }, tip: 'moveSquad'}); }}); }
   h.pagedBlocks(g, 'squad_mv', B, x, y + 14, w, y + ht - 8); }
@@ -161,8 +161,8 @@ export function heroRow(h, g, x, w, n, o){
   const G = h.guild, hh = G.heroes[n], lv = hh.lv || 1, chipW = o.chip ? textWidth(o.chip) + 12 : 0, rw = o.right ? textWidth(o.right) + 8 : 0, room = w - 52 - Math.max(chipW ? chipW + 6 : 0, rw);
   const NL = wrap(fullName(n, hh), room), CL = wrap(`LV ${lv} ${callingLine(hh)}`, room), SL = o.sub ? wrap(o.sub, w - 52 - (chipW ? chipW + 6 : 0)) : [], bh = Math.max(26, (NL.length + CL.length + SL.length)*10 + 6, h.thumb(0) + 2);
   return {h: bh + 3, row: true, draw: by => {
-    g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, bh);
-    g.fillStyle = '#16131e'; g.fillRect(x + 10, by, 22, 24); drawPortrait(g, heroLayers({cls: hh.cls, gear: hh.gear || {}, name: n}), x + 13, by + 4, 2);
+    g.fillStyle = '#252a32'; g.fillRect(x + 8, by - 2, w - 16, bh);
+    g.fillStyle = '#121418'; g.fillRect(x + 10, by, 22, 24); drawPortrait(g, heroLayers({cls: hh.cls, gear: hh.gear || {}, name: n}), x + 13, by + 4, 2);
     NL.forEach((l, i) => T(g, l, x + 38, by + 1 + i*10, CREAM)); CL.forEach((l, i) => T(g, l, x + 38, by + 1 + (NL.length + i)*10, FAINT));
     if (o.right) T(g, o.right, x + w - 14, by + 1, o.rcol || DIM, 'right');
     SL.forEach((l, i) => T(g, l, x + 38, by + 1 + (NL.length + CL.length + i)*10, o.scol || DIM));

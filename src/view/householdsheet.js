@@ -25,7 +25,7 @@ import { householdHead, householdGroups } from './guildlists.js';      // the ho
 import { headBox, stickTitles } from './mustersheet.js';
 
 const RCOL = {com: '#bdb6cc', anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a';
+const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a';
 const n1 = v => whole((Math.round(v*10)/10));
 const say = (h, text) => { h.note = {text, t: 0}; };
 
@@ -60,13 +60,13 @@ export function householdTab(h, g, x, y, w, ht){
   B.push(tipRow('lodge', lodgeUp(G) ? `The household lodge, ${STAGES[st].toLowerCase()}: ${beds(G)} beds (more as the seat grows: 6, 18, then 40).` : 'The household lodge is a roofless foundation in the west of the Quarter. It is raised once the hall is restored.', FAINT, 4));
   B.push(mine ? tipRow('wages', 'Hiring is in your hands (the Charter\'s BUILDING AND HIRING). Hire and let go below.', FAINT, 6)
     : h.tbGo(g, `The Steward hires by the Purse (${G.charter.purse}), keeping the reserve in hand. To hire and let go yourself, put hiring in your hands on the Charter.`, x + 10, w - 20, FAINT, 6, 'HIRE MYSELF', () => h.open({k: 'charter', ct: 'money', prev: h.modal}), 'charter', 'householdWages'));      // (no dead end: the Charter a button away, the owner, 14 Dec)
-  for (const [, gt, gtip, roles] of householdGroups(G)){ B.push({h: 16, title: true, draw: by => { h.tipT(g, gt, x + 10, by + 3, GOLD, 'left', gtip); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});      /* EMPLOYED, NONE HIRED YET, LATER (iq-m5-335h) */
+  for (const [, gt, gtip, roles] of householdGroups(G)){ B.push({h: 16, title: true, draw: by => { h.tipT(g, gt, x + 10, by + 3, GOLD, 'left', gtip); g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + 13, w - 20, 1); }});      /* EMPLOYED, NONE HIRED YET, LATER (iq-m5-335h) */
   for (const role of roles){ const R = ROLES[role], open = roleOpen(G, role), have = countOf(G, role), want = wantOf(G, role);
     const head = `${R.name}  ·  ${have}${want ? ` of ${mine ? want : stewardWant(G, role)}` : ''}`, wage = R.board ? 'Wage: their board, half a gold a day' : `Wage: ${R.wage} gold a day each`;
     const noHire = mine && open ? whyNoHire(G, role) : null;      /* the HIRE button greyed, and why under the row */
     const sub = wrap(open ? `${R.fx} ${wage}.${want ? ` ${Math.round(staffed(G, role)*100)}% of the effect now.` : ''}${noHire ? ` ${noHire}` : ''}` : `They come with ${R.arrive}.`, w - (mine && open ? 96 : 30));
     const bh = 12 + sub.length*10 + 4;
-    B.push({h: bh + 3, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, bh);
+    B.push({h: bh + 3, draw: by => { g.fillStyle = '#252a32'; g.fillRect(x + 8, by - 2, w - 16, bh);
       T(g, head, x + 14, by + 1, open ? CREAM : FAINT); sub.forEach((l, i) => T(g, l, x + 14, by + 11 + i*10, open ? DIM : FAINT));
       const rowHit = {x: x + 8, y: by - 2, w: w - 16, h: bh, fn: () => { m.tip = role; }};      /* (the row's own tap goes in after its buttons, so HIRE and LET GO are hit first: iq-m5-323c) */
       if (mine && open){ const bx = x + w - 78;

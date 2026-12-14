@@ -13,13 +13,14 @@
    read in full. Pages open on the newest, as the ticker does; every line in full, never cut.
    The log itself: keepChron puts each line's floor on it and keeps the newest CHRON.keep lines, done from the view when
    a contract's run is made (src/main.js), so the sim's run.js is untouched; nothing in the sim reads run.log. */
+import { sheetHead } from './ironhead.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { titled } from './sheets.js';
 import { chip } from './header.js';
 
 export const CHRON = {keep: 200};
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', TALK = '#8f88ad';
+const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a', TALK = '#8f88ad';
 const COL = {bad: '#ff9a8a', gold: GOLD, power: '#f3a85a', warn: '#ffb070', talk: TALK, good: GREEN};
 const MARK = {key: GOLD, loot: GREEN, fight: '#e0605a', talk: '#7a8fd8', other: '#5a5470'};
 export const CHRON_TABS = [['all', 'ALL', 'chronAll'], ['key', 'KEY', 'chronKey'], ['loot', 'LOOT', 'chronLoot'], ['fight', 'FIGHT', 'chronFight'], ['talk', 'TALK', 'chronTalk']];
@@ -65,8 +66,7 @@ export function chronRows(run, tab){
     i = j; }
   return out; }
 
-function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
-  if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); } }
+function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 
 /* a small picture of a line's kind, 7 by 7, at (x, y) */
 function icon(g, k, x, y){ const c = MARK[k], P = (a, b, w, h, col) => { g.fillStyle = col || c; g.fillRect(x + a, y + b, w, h); };
@@ -100,14 +100,14 @@ export function chronSheet(h, g, x, y, w, ht, run){
       rows.forEach((r, ri) => { for (const [q, ox] of r){ chip(h, g, x + 10 + ox, ly + ri*TH + Math.round((TH - 14)/2) - 4, q.name, () => h.open({k: 'hero', id: q.id, prev: m}), q.dead || q.downed ? '#ff9a8a' : CREAM);
         const z = h.hits[h.hits.length - 1]; z.tip = 'chronName'; if (z.h < TH){ z.y -= (TH - z.h)/2; z.h = TH; } } });
       ly += rows.length*TH - 6; } }
-  g.fillStyle = '#3a3448'; g.fillRect(x + 8, ly + 2, w - 16, 1); ly += 6;
+  g.fillStyle = '#3a404c'; g.fillRect(x + 8, ly + 2, w - 16, 1); ly += 6;
   /* the stream: oldest at the top, newest at the foot, each floor a divider in the middle of the column */
   const rows = chronRows(run, tab), floors = rows.some(r => r.f != null), B = [];
   const IW = 12, tx = x + 10 + IW, tw = w - 20 - IW;
   let fl = null;
   for (const r of rows){
     if (floors && r.f !== fl){ fl = r.f; const lab = `FLOOR ${fl + 1}`, lw = textWidth(lab) + 12, lx = Math.round(x + (w - lw)/2);
-      B.push({h: 20, draw: by => { g.fillStyle = '#3a3448'; g.fillRect(x + 14, by + 9, lx - x - 18, 1); g.fillRect(lx + lw + 4, by + 9, x + w - 18 - lx - lw, 1);
+      B.push({h: 20, draw: by => { g.fillStyle = '#3a404c'; g.fillRect(x + 14, by + 9, lx - x - 18, 1); g.fillRect(lx + lw + 4, by + 9, x + w - 18 - lx - lw, 1);
         bubbleBox(g, lx, by + 3, lw, 13, '#241f30', '#4a4260'); T(g, lab, lx + lw/2, by + 6, GOLD, 'center'); }}); }
     const e = r.lines[r.lines.length - 1], K = chronKinds(e), mk = markOf(K), many = r.lines.length > 1;
     const ok = `${r.f}|${r.form}`, open = many && !!m.open[ok], cnt = many ? `×${r.lines.length}` : '', cw = many ? textWidth(cnt) + 10 : 0;
@@ -123,7 +123,7 @@ export function chronSheet(h, g, x, y, w, ht, run){
     function foldPlate(by, ry, rh){ const bx = x + w - 10 - cw; nine(g, 'plate', bx, by - 3, cw, 13, 4); T(g, cnt, bx + cw/2, by, open ? GOLD : DIM, 'center');
       h.hits.push({x: x + 8, y: ry - 3, w: w - 16, h: rh + 2, fn: () => { m.open[ok] = !m.open[ok]; }, tip: 'chronFold'}); }
     if (open) for (const s of r.lines){ const SL = wrap(s.text, tw - 10);
-      B.push({h: SL.length*10 + 2, draw: by => { g.fillStyle = '#3a3448'; g.fillRect(tx + 1, by, 1, SL.length*10); SL.forEach((l, i) => T(g, l, tx + 8, by + i*10, s.kind === 'talk' ? TALK : DIM)); }}); }
+      B.push({h: SL.length*10 + 2, draw: by => { g.fillStyle = '#3a404c'; g.fillRect(tx + 1, by, 1, SL.length*10); SL.forEach((l, i) => T(g, l, tx + 8, by + i*10, s.kind === 'talk' ? TALK : DIM)); }}); }
   }
   if (!B.length) B.push({h: 12, draw: by => T(g, tab === 'all' ? 'Nothing written yet.' : 'Nothing of this kind yet on this contract.', x + 10, by, FAINT)});
   B.push({h: 4, draw: () => {}});

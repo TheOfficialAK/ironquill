@@ -7,6 +7,7 @@
      fastest clear; where its party is now; its deeds; what has passed between it and the guild, and where that leaves
      its standing; the same ambush button.
    Drawn in the HUD's style by the UI engine's rules (one page when it fits, else pages with arrows; every line in full). */
+import { sheetHead } from './ironhead.js';
 import { NEST_WORDS } from '../sim/phoenix.js';      // the phoenix's ash nest (iq-m5-337e)
 import { fileOf, placeIn } from './companyfile.js';
 import { fullName } from '../sim/people.js';      // a figure tapped in the Company's file (iq-m5-333)
@@ -38,10 +39,9 @@ import { campWatch } from '../sim/campnight.js';
 import { The } from '../sim/words.js';
 import { titled } from './sheets.js';      // a sheet's title shows its path (iq-m5-162)
 
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff9a8a';
+const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff9a8a';
 const CLS_WORD = Object.fromEntries(Object.keys(CLASS_INFO).map(c => [c, CLASS_INFO[c].name.toLowerCase()]));
-function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
-  if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); } }
+function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 const plural = (n, a, b) => `${n} ${n === 1 ? a : b || a + 's'}`;
 const listOf = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || '';
 /* the heroes of a guild in words: "6 heroes, about level 23: 2 knights, 2 rangers, a mage and a cleric" */
@@ -171,7 +171,7 @@ export function rivalSheet(h, g, x, y, w, ht, closeBtn){
   if (q.alive) B.push(h.tb(g, rivalNow(G, q), x + 10, w - 20, CREAM, 4));
   const sw = standWord(q.stand || 0), v = Math.max(0, Math.min(1, ((q.stand || 0) + 100)/200));
   B.push({h: 22, draw: by => { h.tipT(g, `STANDING: ${sw.toUpperCase()}`, x + 10, by, (q.stand || 0) <= -20 ? RED : (q.stand || 0) >= 20 ? GREEN : CREAM, 'left', 'rivalStanding');
-    g.fillStyle = '#121018'; g.fillRect(x + 10, by + 11, w - 20, 4); g.fillStyle = (q.stand || 0) <= -20 ? '#a84a3a' : (q.stand || 0) >= 20 ? '#4a7a3a' : '#6f6888'; g.fillRect(x + 10, by + 11, Math.round((w - 20)*v), 4); }});
+    g.fillStyle = '#0e1013'; g.fillRect(x + 10, by + 11, w - 20, 4); g.fillStyle = (q.stand || 0) <= -20 ? '#a84a3a' : (q.stand || 0) >= 20 ? '#4a7a3a' : '#707684'; g.fillRect(x + 10, by + 11, Math.round((w - 20)*v), 4); }});
   B.push(h.tb(g, STAND_WORD_LINE[sw] + (q.grudge ? ` They hold a grudge for ${q.grudge > 1 ? 'the ambushes' : 'the ambush'} on the road.` : ''), x + 10, w - 20, DIM, 4));
   // BETWEEN US (iq-m5-334m, signed off R2 A): each real happening, newest first, with its effect in words; what moved
   // nothing (a courtesy, a refusal) folded into one line, since only real deeds move how they feel (the user, 25 Nov)

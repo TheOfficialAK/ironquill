@@ -4,6 +4,7 @@
    - lodgingsSheet: the barracks and the four lodgings, each with its tier, its beds and the rank that opens it (a tap opens
      the room's own sheet, to raise it or queue it), the beds in all, who is on the retainer, and how the squads take heroes.
    Drawn in the HUD's style by the UI engine's rules: one page when it fits, else pages with arrows; every line in full. */
+import { sheetHead } from './ironhead.js';
 import { whole } from '../sim/numfmt.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
@@ -15,9 +16,8 @@ import { bedPlan, bedsIn, bedsFull, bedsFullWords } from '../sim/beds.js';      
 import { heroWhere } from '../sim/company.js';
 import { squadSize } from '../sim/squads.js';      // (a squad's heads grow with rank)
 
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a';
-function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
-  if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); } }
+const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a';
+function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 const ALL = ['barracks', ...LODGINGS];
 
 /* the grid's cell: LODGINGS, and the beds taken of the beds there are */
@@ -70,7 +70,7 @@ export function lodgingsSheet(h, g, x, y, w, ht, closeBtn){
   { const F = fullWords(G); if (F) B.push(h.tb(g, F, x + 10, w - 20, GOLD, 6, 'bedsfull')); }      // (every bed taken: how many short and the quickest way to more, 12 Dec)
   B.push(h.tb(g, 'Open one to raise it or add it to your build queue.', x + 10, w - 20, FAINT, 4));      /* (said before the rows it is about) */
   for (const id of ALL){ const L = lineOf(G, id), SL = wrap(L.say, w - 30), bh = 12 + SL.length*10 + 4;
-    B.push({h: bh + 4, draw: by => { g.fillStyle = L.on ? '#221d2c' : '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, bh);
+    B.push({h: bh + 4, draw: by => { g.fillStyle = L.on ? '#221d2c' : '#252a32'; g.fillRect(x + 8, by - 2, w - 16, bh);
       h.tipT(g, L.name, x + 14, by + 1, L.on ? GOLD : CREAM, 'left', 'room:' + id); T(g, L.head, x + w - 14, by + 1, L.on ? GOLD : FAINT, 'right');
       SL.forEach((l, k) => T(g, l, x + 14, by + 12 + k*10, L.on ? CREAM : DIM));
       h.hits.push({x: x + 8, y: by - 2, w: w - 16, h: bh, fn: () => h.open({k: 'room', id, prev: h.modal}), tip: 'room:' + id}); }}); }

@@ -16,7 +16,7 @@ import { cardRows } from './itemcard.js';
 import { readFor, MAIN_WORD, pctWord } from '../sim/itemread.js';
 
 const RCOL = {com: '#bdb6cc', anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff9a8a';
+const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff9a8a';
 export const SLOT_WORD = {keepsake: 'keepsake', keepsake2: 'second keepsake', keepsake3: 'third keepsake', weapon: 'weapon', offhand: 'off-hand', helm: 'helm', chest: 'chest', gloves: 'gloves', boots: 'boots', amulet: 'amulet', ring: 'ring', ring2: 'second ring', trinket: 'trinket'};
 const WHY = {where: 'Not here: gear changes hands only between heroes in the same place.', gone: 'That piece is not here any more.', fit: 'They cannot wear that.', full: 'The pack is full.'};
 /* what a piece would change on a hero, in plain words ("+12 health, -3 damage"), or '' */
@@ -91,7 +91,7 @@ export function slotPop(h, g, m, hh, n, x, y, w, ht){
   { let cur = [], ch = 0; const room = maxH - 12; const need = rows.reduce((a, r) => a + r.h, 0), lim = need > room ? room - PAGER : room;
     for (const r of rows){ if (ch + r.h > lim && cur.length){ pages.push(cur); cur = []; ch = 0; } cur.push(r); ch += r.h; } if (cur.length) pages.push(cur); }
   const pg = Math.min(m.pop.pg || 0, pages.length - 1), P = pages[pg] || [], ph = (pages.length > 1 ? Math.max(...pages.map(p => p.reduce((a, r) => a + r.h, 0))) + PAGER : P.reduce((a, r) => a + r.h, 0)) + 12, py = y + ht - ph - 14;
-  g.fillStyle = 'rgba(7,6,10,.55)'; g.fillRect(x + 2, y + 12, w - 4, ht - 14);
+  g.fillStyle = 'rgba(8,9,11,.55)'; g.fillRect(x + 2, y + 12, w - 4, ht - 14);
   { const A = globalThis.__IQ_AUDIT; if (A){ const inside = t => t && t.x != null && t.x + (t.w || 0) > px && t.x < px + pw && t.y + (t.h || 10) > py && t.y < py + ph;      // the page under the popup is covered (the UI audit)
       for (const k of ['texts', 'boxes', 'fills']) if (A[k]) for (let i = A[k].length - 1; i >= 0; i--) if (inside(A[k][i])) A[k].splice(i, 1); } }
   nine(g, 'slate', px, py, pw, ph, 4); const H = []; let by = py + 6;

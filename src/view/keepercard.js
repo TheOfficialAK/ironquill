@@ -7,6 +7,7 @@
    talk and a rumour (since iq-m5-127 heard for real: a dungeon it names goes on the realm map, a legend in the journal's
    LEGENDS, once a stay, sim/keepertalk.js hearKeeper); they have no work to give. Away from the Company it says who they are and why the rest waits.
    Time stands still while it is up. The words come from sim/keepertalk.js; this file decides nothing (hearKeeper charts, once a stay). */
+import { sheetHead } from './ironhead.js';
 import { text as T, textWidth } from '../gfx/font.js';
 import { nine } from '../gfx/draw.js';
 import { placeById } from '../sim/world.js';
@@ -17,11 +18,8 @@ import { titled } from './sheets.js';      // a sheet's title shows its path (iq
 import { setNext, nextStop } from '../sim/company.js';      // COMPANY: GO HERE NEXT, as on the realm map's place sheet
 import { pickWait } from '../sim/trip.js';
 
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#e8c870';
-function panel(g, x, y, w, h, title){
-  nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
-  if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); }
-}
+const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#e8c870';
+function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 const hourNow = G => ((G.clock || 0) % (HOUR*24))/HOUR;
 /* m: {k: 'keeper', place, info: {name, title, svc, bname}} (a keeper of the view's own; pid null) */
 export function keeperSheet(h, g, x, y, w, ht, closeBtn){

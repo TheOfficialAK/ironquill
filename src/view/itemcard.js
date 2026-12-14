@@ -49,10 +49,10 @@ import { lookWords } from './namelook.js';      // the great beasts' prizes (iq-
 export const RCOL = {com: '#bdb6cc', anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
 export const RNAME = {com: 'Common', anc: 'Ancestral', leg: 'Legendary', epi: 'Epic', rar: 'Rare', unc: 'Uncommon'};
 /* each rarity's ramp, lightest first (hue-shifted: warm lights, cool darks; never black) */
-export const RAMP = {com: ['#e8e2f2', '#bdb6cc', '#6f6888', '#3a3448'], unc: ['#d4f4b0', '#7fd06a', '#4a8a3e', '#26422c'], rar: ['#d0e6ff', '#6aaef4', '#3a6ab0', '#22355e'],
+export const RAMP = {com: ['#e6e8ec', '#bdb6cc', '#707684', '#3a404c'], unc: ['#d4f4b0', '#7fd06a', '#4a8a3e', '#26422c'], rar: ['#d0e6ff', '#6aaef4', '#3a6ab0', '#22355e'],
   epi: ['#f4d8ff', '#d08af0', '#8a4ab0', '#432862'], leg: ['#ffdcaa', '#f39a48', '#b0582a', '#5a2c22'], anc: ['#fff2bc', '#ffcf5a', '#c08a2a', '#664218'],
   set: ['#c8fff0', '#4fd0b0', '#2a8a74', '#163e3a']};      // a set piece's sea-green (iq-m5-217): the legendary band's frame in its own colour
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff9a8a', POW = '#f3a85a';
+const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff9a8a', POW = '#f3a85a';
 const SLOTW = {keepsake: 'keepsake', keepsake2: 'keepsake', keepsake3: 'keepsake', weapon: 'weapon hand', offhand: 'off hand', helm: 'head', chest: 'body', gloves: 'hands', boots: 'feet', amulet: 'neck', ring: 'finger', ring2: 'finger', trinket: 'trinket'};
 const KINDW = {keepsake: 'keepsake', sword: 'sword', axe: 'axe', bow: 'bow', staff: 'staff', mace: 'mace', shield: 'shield', quiver: 'quiver', tome: 'tome', hatchet: 'hand axe', dagger: 'dagger', lute: 'lute', plate: 'plate', leather: 'leather', cloth: 'cloth', ring: 'ring', amulet: 'amulet', trinket: 'trinket'};
 /* an affix's kind, for its mark: offence, defence, support or utility */
@@ -115,7 +115,7 @@ export function cardRows(hud, g, G, it, o, x, w){
   o = o || {}; const rows = [], iw = w - 20, X = x + 10, tip = (a, b, c, d, k) => hud && hud.tipHit && hud.tipHit(a, b, c, d, k);
   const line = (t, col, k, ind, gap) => { const L = wrap(t, iw - (ind || 0)); rows.push({h: L.length*10 + (gap || 0), draw: by => { L.forEach((l, i) => T(g, l, X + (ind || 0), by + i*10, col)); if (k) tip(X - 2, by - 2, iw + 4, L.length*10 + 2, k); }}); };
   const gap = n => rows.push({h: n, draw: () => {}});
-  const rule = () => rows.push({h: 6, draw: by => { g.fillStyle = '#3a3448'; g.fillRect(X, by + 2, iw, 1); }});
+  const rule = () => rows.push({h: 6, draw: by => { g.fillStyle = '#3a404c'; g.fillRect(X, by + 2, iw, 1); }});
   const W = wearerOf(G, it), who = o.who && G.heroes[o.who] ? o.who : W ? W.name : (bestForAll(G, it).find(b => b.lvOk && b.d > 0) || bestForAll(G, it)[0] || {}).name, hh = who && G.heroes[who];
   // the name, its icon in its ring, rarity, base and slot, power
   { const NL = []; let cur = ''; for (const wd of it.name.split(' ')){ const t = cur ? cur + ' ' + wd : wd; if (cur && textWidth(t)*1.9 > iw - 30) { NL.push(cur); cur = wd; } else cur = t; } if (cur) NL.push(cur);
@@ -161,7 +161,7 @@ export function cardRows(hud, g, G, it, o, x, w){
         if (top){ g.fillStyle = '#7a5418'; g.fillRect(rx - 4, by + 2, 4, 4); g.fillStyle = GOLD; g.fillRect(rx - 4, by + 2, 3, 3); g.fillStyle = '#fff2bc'; g.fillRect(rx - 4, by + 2, 1, 1); tip(rx - 6, by - 1, 8, 9, 'topRoll'); rx -= 8; }
         if (rt){ const tw = T(g, rt, rx, by, FAINT, 'right'), bx = rx - tw, bwid = tw, at = Math.round(rollAt(a)*(bwid - 2));
           // the bar for where the roll sits, under the range and clear of its digits and their shadow (the user's photo, 11 Nov: the tick sat over them)
-          g.fillStyle = '#3a3448'; g.fillRect(bx, by + 11, bwid, 1); g.fillStyle = top ? GOLD : '#a39cba'; g.fillRect(bx + at, by + 10, 2, 3);
+          g.fillStyle = '#3a404c'; g.fillRect(bx, by + 11, bwid, 1); g.fillStyle = top ? GOLD : '#a8adb8'; g.fillRect(bx + at, by + 10, 2, 3);
           tip(bx - 2, by - 2, tw + 4, 14, 'affixRange'); }
         if (diff){ g.fillStyle = GOLD; g.fillRect(X + iw - 2, by + 3, 2, 2); }
         tip(X - 2, by - 2, iw - rw - 4, L.length*10 + 2, a.greater ? 'greaterRoll' : 'stat:' + a.st); }});
@@ -173,7 +173,7 @@ export function cardRows(hud, g, G, it, o, x, w){
   { const PL = powerLine(it, hh); if (PL){ const L = wrap(PL.text, iw); rule();
       const R = PL.pid ? powerRange(PL.pid, PL.anc) : null, rt = PL.range, at = R ? Math.max(0, Math.min(1, (PL.v - R[0])/((R[1] - R[0]) || 1))) : 0;
       rows.push({h: 12 + L.length*10, draw: by => { const nw = T(g, PL.name.toUpperCase(), X, by, POW); tip(X - 2, by - 2, nw + 4, 12, PL.tip);
-        if (rt){ const tw = T(g, rt, X + iw, by, FAINT, 'right'), bx = X + iw - tw, bp = Math.round(at*(tw - 2)); g.fillStyle = '#3a3448'; g.fillRect(bx, by + 9, tw, 1); g.fillStyle = POW; g.fillRect(bx + bp, by + 8, 2, 3); tip(bx - 2, by - 2, tw + 4, 14, 'powerRange'); }
+        if (rt){ const tw = T(g, rt, X + iw, by, FAINT, 'right'), bx = X + iw - tw, bp = Math.round(at*(tw - 2)); g.fillStyle = '#3a404c'; g.fillRect(bx, by + 9, tw, 1); g.fillStyle = POW; g.fillRect(bx + bp, by + 8, 2, 3); tip(bx - 2, by - 2, tw + 4, 14, 'powerRange'); }
         L.forEach((l, i) => T(g, l, X, by + 12 + i*10, '#f6c896')); tip(X - 2, by + 10, iw + 4, L.length*10 + 2, PL.own ? PL.tip : 'legPower'); }});
       const A = it.pw && !PL.own ? altsOf(it.pw.id, it.slot) : null;
       if (A){ const home = POWERS[it.pw.id][1], cw = c => className(c).toLowerCase();
@@ -248,7 +248,7 @@ export function drawCardOpen(hud, g, W, H, top, bottom){
   const O = hud.cardOpen, G = hud.guild; if (!O || !G) return;
   if (globalThis.__IQ_AUDIT){ const A = globalThis.__IQ_AUDIT; A.texts.length = 0; A.boxes.length = 0; if (A.fills) A.fills.length = 0; }      // what was drawn underneath is covered
   const now = performance.now()/1000; liveDraw();
-  g.fillStyle = 'rgba(7,6,10,.66)'; g.fillRect(0, 0, W, H);
+  g.fillStyle = 'rgba(8,9,11,.66)'; g.fillRect(0, 0, W, H);
   const keep = hud.hits; hud.hits = [];
   const x = 12, w = W - 24, it0 = O.it, Wr = wearerOf(G, it0), who = O.who && G.heroes[O.who] ? O.who : Wr ? Wr.name : null;
   // what it would replace on the card's hero (for the WORN NOW tab)

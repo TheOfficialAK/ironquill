@@ -2,6 +2,7 @@
    heroes, the gate, by the well, or in the chest), finest first in each place; a stolen one where its empty hook is. A row
    tapped shows the trophy where it hangs with its story (the card of iq-m5-311). Read only: the places come from the hall
    view's own placing (view/trophyplace.js through view/hallmap.js trophyPlacement), so the list and the walls agree */
+import { sheetHead } from './ironhead.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, wrap, textWidth } from '../gfx/font.js';
 import { titled } from './sheets.js';
@@ -10,9 +11,8 @@ import { roman } from '../sim/realm.js';
 import { trophyKey } from './trophyread.js';
 import { PLACES, PLACE_NAME, placeCounts, finestFirst } from './trophyplace.js';
 
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', RED = '#ff8a7a';
-function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
-  if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); } }
+const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', RED = '#ff8a7a';
+function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 const AT = {hall: 'in the trophy hall', great: 'in the great hall', heroes: 'in the hall of heroes', gate: 'over the gate', well: 'by the well', chest: 'in the chest'};
 const ORDER = PLACES.concat(['chest', 'taken']);
 const count = (n, one, many) => n === 1 ? `one ${one}` : `${n} ${many}`;

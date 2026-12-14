@@ -46,7 +46,7 @@ export const TRE_TABS = [['books', 'BOOKS', 'treasury'], ['world', 'WORLD', 'tre
    Treasury may spend, what the Steward funds there by the Purse, what is under way), then short rows in groups by state;
    a tap on a row opens the item's page (m.pop: its cards and buttons as before, the bar's first tap puts it away), or
    the sheet it has of its own (commissions, the auction, the Games, the crusade on NOBLE HOUSES, a town's works) */
-const ROW_COL = {now: GREEN, ok: GOLD, short: ORANGE, rank: FAINT, none: FAINT}, ROW_BAR = {now: GREEN, ok: GOLD, short: ORANGE, rank: '#3a3448', none: '#3a3448'};
+const ROW_COL = {now: GREEN, ok: GOLD, short: ORANGE, rank: FAINT, none: FAINT}, ROW_BAR = {now: GREEN, ok: GOLD, short: ORANGE, rank: '#3a404c', none: '#3a404c'};
 export function treasuryTab(h, g, x, y, w, ht){
   const G = h.guild, m = h.modal, tab = m.tab && TRE_TABS.some(t => t[0] === m.tab) ? m.tab : 'books';
   if (m.pop && !(TRE_TAB_ITEMS[tab] || []).includes(m.pop)) m.pop = null;
@@ -55,7 +55,7 @@ export function treasuryTab(h, g, x, y, w, ht){
   const B = [], HD = treHead(G, tab);
   { const bh = headBox(h, g, x, 0, w, HD.title, HD.body, 'treFloor', true); B.push({h: bh + 5, draw: by => headBox(h, g, x, by, w, HD.title, HD.body, 'treFloor')}); }
   if (tab === 'books') B.push(...booksBlocks(h, g, x, w));
-  else for (const [k, title, tip, L] of treGroups(G, tab)){ B.push({h: 16, title: true, draw: by => { h.tipT(g, title, x + 10, by + 3, GOLD, 'left', tip); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
+  else for (const [k, title, tip, L] of treGroups(G, tab)){ B.push({h: 16, title: true, draw: by => { h.tipT(g, title, x + 10, by + 3, GOLD, 'left', tip); g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
     for (const r of L) B.push(treRow(h, g, x, w, r)); }
   h.pagedBlocks(g, 'treasury_' + tab, stickTitles(B), x, y, w, y + ht - 8);
 }
@@ -64,7 +64,7 @@ function treRow(h, g, x, w, r){
   const m = h.modal, RH = Math.max(h.thumb(0, 28), 20), rw = textWidth(r.right) + 10, NL = wrap(r.name, w - 34 - rw), SL = r.sub ? wrap(r.sub, w - 30) : [], bar = r.bar != null ? 6 : 0;
   const bh = Math.max(RH - 2, (NL.length + SL.length)*10 + 5 + bar);
   const go = r.open ? () => h.open(Object.assign({}, r.open, {prev: m})) : TRE_OPENS[r.key] ? () => h.open({k: TRE_OPENS[r.key], prev: m}) : () => { m.pop = r.key; };
-  return {h: bh + 3, row: true, draw: by => { g.fillStyle = r.col === 'none' || r.col === 'rank' ? '#17151d' : '#1c1924'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = ROW_BAR[r.col]; g.fillRect(x + 8, by, 3, bh);
+  return {h: bh + 3, row: true, draw: by => { g.fillStyle = r.col === 'none' || r.col === 'rank' ? '#181b20' : '#252a32'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = ROW_BAR[r.col]; g.fillRect(x + 8, by, 3, bh);
     h.hits.push({x: x + 8, y: by, w: w - 16, h: bh, fn: go, tip: r.tip}); h.tallLast(28);
     NL.forEach((l, i) => T(g, l, x + 15, by + 3 + i*10, r.col === 'none' || r.col === 'rank' ? DIM : CREAM)); T(g, r.right, x + w - 14, by + 3, ROW_COL[r.col], 'right');
     SL.forEach((l, i) => T(g, l, x + 15, by + 3 + (NL.length + i)*10, FAINT));
@@ -208,7 +208,7 @@ export function auctionSheet(h, g, x, y, w, ht, closeBtn){
     const tip = lot.k === 'gem' ? {gem: lot.gem} : lot.k === 'item' ? {item: lot.item} : lot.k === 'tome' ? 'skill:' + lot.tome : lot.k === 'relic' ? 'relic:' + lot.relic : lot.k === 'master' ? 'master:' + lot.master : null;
     const lines = [[cap(lot.name), CREAM], [`${LOT_WORD[lot.k]}  ·  reserve ${n(lot.reserve)}`, DIM], [mine ? `${by === 'steward' ? 'The Steward\'s' : 'Your'} highest bid: ${n(mine)}` : 'No bid from the guild.', mine ? GREEN : FAINT]];
     const L = []; for (const [t, col] of lines) for (const l of wrap(t, w - 134)) L.push([l, col]); const BP = h.thumb ? Math.max(24, h.thumb()) : 24, ch = Math.max(mine ? 2*BP + 2 : BP + 2, L.length*10 + 6);      /* (the two buttons a thumb's tap apart, iq-m5-215) */
-    B.push({h: ch + 4, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, ch); L.forEach(([l, col], i) => T(g, l, x + 14, by + 1 + i*10, col)); if (tip) h.tipHit(x + 8, by - 2, w - 126, ch, tip);
+    B.push({h: ch + 4, draw: by => { g.fillStyle = '#252a32'; g.fillRect(x + 8, by - 2, w - 16, ch); L.forEach(([l, col], i) => T(g, l, x + 14, by + 1 + i*10, col)); if (tip) h.tipHit(x + 8, by - 2, w - 126, ch, tip);
       btn(h, g, x + w - 110, by, 96, mine ? `RAISE ${n(next)}` : `BID ${n(next)}`, () => { const why = setBid(G, lot.id, next, 'you'); if (why) say(h, why); else { save(h); say(h, `Highest bid ${n(next)}.`); } }, G.gold >= next ? GOLD : FAINT);
       if (mine) btn(h, g, x + w - 110, by + BP, 96, 'WITHDRAW', () => { setBid(G, lot.id, 0); save(h); say(h, 'Bid withdrawn.'); }, DIM); }}); }
   const S = lastSale(G); if (S){ B.push(head(h, g, x, w, `THE LAST SALE, ${onDay(S.day, G).toUpperCase()}`));

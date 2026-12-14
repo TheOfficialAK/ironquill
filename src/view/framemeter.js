@@ -16,6 +16,6 @@ export function meterEnd(g, x, y, text){ if (!FM.on) return; const now = perform
   while (FM.at.length && now - FM.at[0] > 1000){ FM.at.shift(); FM.ms.shift(); FM.n.shift(); }
   const k = FM.at.length, avg = A => A.reduce((s, v) => s + v, 0)/Math.max(1, A.length);
   if (!FM.shown || now - FM.shown.t > 500) FM.shown = {t: now, line: `FPS ${k}   WORK ${avg(FM.ms).toFixed(1)} MS   DRAWS ${Math.round(avg(FM.n))}`};
-  const w = text.width(FM.shown.line) + 8; g.fillStyle = 'rgba(7,6,10,.72)'; g.fillRect(x, y, w, 12); text.draw(g, FM.shown.line, x + 4, y + 2, '#f2e6c8');
+  const w = text.width(FM.shown.line) + 8; g.fillStyle = 'rgba(8,9,11,.72)'; g.fillRect(x, y, w, 12); text.draw(g, FM.shown.line, x + 4, y + 2, '#f2e6c8');
   /* the guard's last notes, each a line under the plate (they sit over the header while the meter is on: it is a tool) */
   const L = guardLines(2); for (let i = 0; i < L.length; i++){ const t = L[L.length - 1 - i], lw = text.width(t) + 8; g.fillStyle = 'rgba(40,8,8,.78)'; g.fillRect(x, y + 13 + i*12, lw, 12); text.draw(g, t, x + 4, y + 15 + i*12, '#ffd2a8'); } }

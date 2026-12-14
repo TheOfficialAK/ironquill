@@ -9,6 +9,7 @@
      NOT FOR US; PURSUE NOW or WHEN IT SUITS; GIVE IT UP (its cost said first).
    Drawn by the UI engine's rules (sheets sized to content, pages with arrows, every line in full). Reads the log
    (sim/questlog.js) and calls its actions; decides nothing itself. */
+import { sheetHead } from './ironhead.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { questLog, questEntry, acceptQuest, declineQuest, dropQuest, giveUpCost, pursueQuest, whenSuits, haggle, chooseFork, GROUPS } from '../sim/questlog.js';
@@ -19,10 +20,9 @@ import { titled } from './sheets.js';      // a sheet's title shows its path (iq
 import { hoursTo, fromOf } from './nextstop.js';
 import { placeName } from '../sim/company.js';
 
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', AMBER = '#ffb070', SILVER = '#c8d0e0';
+const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a', AMBER = '#ffb070', SILVER = '#c8d0e0';
 const GROUP_COL = {pursuing: GOLD, inhand: GREEN, waiting: AMBER, offered: SILVER, past: FAINT};
-function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
-  if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); } }
+function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 /* one entry of the log, tappable */
 const waitsIn = e => e.group === 'inhand' && e.state !== 'inhand' && e.target && (e.target.wait || e.target.far);
 const chipOf = e => e.group === 'waiting' || waitsIn(e) ? e.chip || 'WAITING' : e.group === 'pursuing' ? 'PURSUING' : e.group === 'offered' ? (e.due && e.due.word ? e.due.word.toUpperCase() : 'OFFERED') : e.group === 'past' ? (e.state === 'done' ? 'DONE' : e.state === 'dropped' ? 'GIVEN UP' : 'LAPSED') : e.state === 'inhand' ? 'ON IT NOW' : 'WHEN IT SUITS';
@@ -54,7 +54,7 @@ function entryBlock(h, g, x, w, e, back){
   const tl = wrap(e.title, w - 30 - rw), sl = P.sub ? wrap(P.sub, w - 30) : [], wl = P.why ? wrap(P.why, w - 30) : [];
   const ht = Math.max(RH - 2, 4 + (tl.length + sl.length + wl.length)*10 + 3), col = P.k === 'answer' && e.ask ? GOLD : GROUP_BAR[P.k];
   return {h: ht + 3, row: true, draw: by => {
-    g.fillStyle = P.k === 'pursuing' ? '#2a2418' : e.main && live ? '#241f17' : live ? '#1c1924' : '#17151d'; g.fillRect(x + 8, by, w - 16, ht);
+    g.fillStyle = P.k === 'pursuing' ? '#2a2418' : e.main && live ? '#241f17' : live ? '#252a32' : '#181b20'; g.fillRect(x + 8, by, w - 16, ht);
     g.fillStyle = col; g.fillRect(x + 8, by, 3, ht);
     tl.forEach((l, i) => T(g, l, x + 15, by + 3 + i*10, e.main || P.k === 'pursuing' ? GOLD : live ? CREAM : DIM));
     if (P.right) T(g, P.right, x + w - 14, by + 3, P.k === 'answer' ? GOLD : e.due && e.due.late ? AMBER : live ? DIM : FAINT, 'right');
@@ -65,7 +65,7 @@ function entryBlock(h, g, x, w, e, back){
 /* the log as blocks, in its groups */
 export function questBlocks(h, g, x, w, back, place){
   const G = h.guild, here = e => !place || (e.giver && e.giver.place === place) || (e.target && e.target.place === place), log = questLog(G).filter(here), B = [];
-  const head = (t, tip) => B.push({h: 16, draw: by => { h.tipT(g, t, x + 10, by + 3, GOLD, 'left', tip); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
+  const head = (t, tip) => B.push({h: 16, draw: by => { h.tipT(g, t, x + 10, by + 3, GOLD, 'left', tip); g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
   const live = log.filter(e => e.group !== 'past');
   if (!live.length){ head('QUESTS', 'quests'); B.push(h.tb(g, place ? 'Nothing in hand here. People ask the guild for help when the Company stays in their town.' : 'Nothing yet. People ask the guild for help when the Company stays in their towns, and the story comes with the guild\'s first days.', x + 10, w - 20, FAINT, 4, 'quests')); }
   for (const [k, word, tip] of BOOK_GROUPS){ if (k === 'past') continue; const L = live.filter(e => bookGroup(e) === k); if (!L.length) continue;
@@ -73,7 +73,7 @@ export function questBlocks(h, g, x, w, back, place){
   const past = log.filter(e => e.group === 'past');
   if (past.length){      // done and lapsed quests folded away until asked for (the user, 1 Nov: they took up too much room); never a count
     const open = !!h.questPastOpen;
-    const SH = Math.max(18, h.thumb ? h.thumb() + 2 : 18); B.push({h: SH, draw: by => { by += Math.round((SH - 18)/2); g.fillStyle = '#1c1924'; g.fillRect(x + 8, by, w - 16, 15);
+    const SH = Math.max(18, h.thumb ? h.thumb() + 2 : 18); B.push({h: SH, draw: by => { by += Math.round((SH - 18)/2); g.fillStyle = '#252a32'; g.fillRect(x + 8, by, w - 16, 15);
       h.tipT(g, 'DONE AND GONE', x + 14, by + 3, GOLD, 'left', 'questGroup:past'); T(g, open ? 'HIDE' : 'SHOW', x + w - 14, by + 3, CREAM, 'right');
       h.hits.push({x: x + w/2, y: by + 8 - (SH - 2)/2, w: w/2 - 8, h: SH - 2, fn: () => { h.questPastOpen = !open; }}); }});
     if (open) for (const e of past.slice(0, 8)) B.push(entryBlock(h, g, x, w, e, back)); }

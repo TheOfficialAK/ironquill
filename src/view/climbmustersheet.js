@@ -6,6 +6,7 @@
    on each that cannot; STEWARD'S PICKS and CLEAR; the button that sets it going says what it will do. The choice lives
    on the sheet's own modal (m.pick) until it is sent (sim/waitroom.js hostClimb). Row 'climbmuster' in view/sheets.js.
    Paged, never scrolled; every line in full. */
+import { sheetHead } from './ironhead.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { chip } from './header.js';
@@ -17,9 +18,8 @@ import { FOOT_ID } from '../sim/unending.js';
 import { climbChoices, hostClimb, climbWaiting } from '../sim/waitroom.js';
 import { epicOn } from '../sim/epic.js';
 
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff8a7a';
-function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
-  if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); } }
+const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff8a7a';
+function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 /* what the button will do, in words, for the picks as they stand */
 export function climbPlanWords(G, C, pick){ const T = G.realm.trip, atFoot = !!(T && T.phase === 'home' && T.place === FOOT_ID), P = pick.map(k => C.choices.find(c => c.key === k)).filter(Boolean);
@@ -28,7 +28,7 @@ export function climbPlanWords(G, C, pick){ const T = G.realm.trip, atFoot = !!(
   return {label: 'GATHER AT THE FOOT', say: `${atFoot ? 'The Company waits at the Foot' : 'The Company makes for the Foot'}${sq.length ? `, ${sq.map(c => c.name).join(' and ')} ride${sq.length === 1 ? 's' : ''} there by the roads${hrs ? ` (about ${hrs} hours)` : ''}` : ''}, and the climb sets out once every party is there. You can follow it in the waiting room.`}; }
 export function climbMusterSheet(h, g, x, y, w, ht){
   const G = h.guild, m = h.modal, way = m.way, from = m.from, B = [], tb = (s, col, tip, after) => B.push(h.tb(g, s, x + 10, w - 20, col, after == null ? 4 : after, tip));
-  const head = (t, tip) => B.push({h: 16, title: true, draw: by => { h.tipT(g, t, x + 10, by + 3, GOLD, 'left', tip); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
+  const head = (t, tip) => B.push({h: 16, title: true, draw: by => { h.tipT(g, t, x + 10, by + 3, GOLD, 'left', tip); g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
   panel(g, x, y, w, ht, 'WHO CLIMBS');
   if (!WAYS[way]){ tb('No such way.', FAINT); h.pagedBlocks(g, 'climbmuster', B, x, y + 14, w, y + ht - 8); h.hits.push({x, y, w, h: ht, fn: () => {}}); return; }
   const C = climbChoices(G, way, from); if (!m.pick) m.pick = C.suggest.slice();
@@ -38,7 +38,7 @@ export function climbMusterSheet(h, g, x, y, w, ht){
   tb(`${WAYS[way].name} from floor ${from}: floors of level ${C.lv}. Up to three parties climb together, a stair a party on every ordinary floor and all of them together in a warden's hall; the record is shared by all, the haul by heads.`, DIM, 'climbMuster', 6);
   head('THE STAIRS', 'climbMuster');
   W.forEach((wn, i) => { const c = i === 0 ? null : P[i - 1], who = i === 0 ? 'the Company' : c ? `${c.name}${c.own ? ' (your squad)' : c.ally ? ' (an ally)' : ''}, level ${c.lv}` : 'nobody (with fewer parties, each floor has fewer stairs)', L = wrap(`${cap(wn)}: ${who}`, w - (c ? 96 : 30)), S = c && C.suggest.includes(c.key) && c.sugWhy ? wrap(`Suggested: ${c.sugWhy}.`, w - 96) : [];
-    B.push({h: Math.max(h.thumb(), (L.length + S.length)*10 + 8) + 3, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 1, w - 16, Math.max(h.thumb(), (L.length + S.length)*10 + 8));
+    B.push({h: Math.max(h.thumb(), (L.length + S.length)*10 + 8) + 3, draw: by => { g.fillStyle = '#252a32'; g.fillRect(x + 8, by - 1, w - 16, Math.max(h.thumb(), (L.length + S.length)*10 + 8));
       L.forEach((l, k) => T(g, l, x + 14, by + 5 + k*10, i === 0 ? GOLD : c ? CREAM : FAINT)); S.forEach((l, k) => T(g, l, x + 14, by + 5 + (L.length + k)*10, GREEN));
       if (c && !busy) chip(h, g, x + w - 70, by + 3, 'DROP', () => { m.pick = m.pick.filter(k => k !== c.key); }); }}); });
   B.push({h: 26, draw: by => { if (busy) return; let cx = x + 10; cx += chip(h, g, cx, by + 4, 'STEWARD\'S PICKS', () => { m.pick = C.suggest.slice(); }, isSug ? FAINT : GOLD) + 8; chip(h, g, cx, by + 4, 'CLEAR', () => { m.pick = []; }, P.length ? GOLD : FAINT); h.tipHit(x + 8, by, w - 16, 22, 'climbMuster'); }});

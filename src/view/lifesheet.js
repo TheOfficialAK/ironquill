@@ -7,6 +7,7 @@
      there lately.
    Both take the Hud instance (h) for its helpers (tb, tabs, pagedBlocks, hits, modal) and draw nothing but text and
    panels, so they need no art. */
+import { sheetHead } from './ironhead.js';
 import { questBlocks } from './questsheet.js';
 import { keeperMarks } from '../sim/keepers.js';
 import { companyHere } from '../sim/life.js';
@@ -32,11 +33,8 @@ import { bar as hbar } from './header.js';
 import { titled } from './sheets.js';      // a sheet's title shows its path (iq-m5-162)
 
 const RCOL = {com: '#bdb6cc', anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', RED = '#e0605a', GREEN = '#8fd46a';
-function panel(g, x, y, w, h, title){
-  nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
-  if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); }
-}
+const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', RED = '#e0605a', GREEN = '#8fd46a';
+function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 const hourOf = G => (G.realm && G.realm.lastHour != null) ? G.realm.lastHour : Math.floor((G.clock || 0) / HOUR);
 const placeOfId = id => id ? id.slice(0, id.lastIndexOf(':')) : null;
 const head = (h, g, x, w, text, col) => h.tb(g, text, x, w, col || FAINT, 2);
@@ -57,7 +55,7 @@ export function lifeSheet(h, g, x, y, w, ht, closeBtn, para){
       { const PW = L.place === P.id && L.purpose ? purposeWords(G, L.purpose) : null; if (PW) B.push(h.tb(g, `The Company came ${PW}.`, x + 10, w - 20, DIM, 4, 'purpose')); }      // why it is here (iq-m5-064)
       for (const [n, a] of Object.entries(N.acts)){ const p = personById(a.npc), who = p ? `with ${p.name}${p.name.endsWith(' the ' + p.role) ? '' : `, ${p.role}`}` : 'alone';
         const sub = wrap(`${a.title[0].toUpperCase() + a.title.slice(1)}${a.service && !a.title.includes((SERVICES[a.service] || a.service).toLowerCase().split(' ').pop()) ? ` (${(SERVICES[a.service] || a.service).toLowerCase()})` : ''}, ${who}${a.why ? `, ${a.why}` : ''}.`, w - 30);      // and why (iq-m5-064)
-        B.push({h: 12 + sub.length*10 + 4, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, 12 + sub.length*10); T(g, n, x + 14, by + 1, CREAM); T(g, 'FOLLOW', x + w - 14, by + 1, GOLD, 'right'); h.hits.push({x: x + 8, y: by - 2, w: w - 16, h: 12 + sub.length*10, fn: () => { h.modal = m.prev || {k: 'town', place}; h.onFollow ? h.onFollow(n) : h.onFindHero && h.onFindHero(n); }}); sub.forEach((l, j) => T(g, l, x + 14, by + 11 + j*10, DIM)); }}); }
+        B.push({h: 12 + sub.length*10 + 4, draw: by => { g.fillStyle = '#252a32'; g.fillRect(x + 8, by - 2, w - 16, 12 + sub.length*10); T(g, n, x + 14, by + 1, CREAM); T(g, 'FOLLOW', x + w - 14, by + 1, GOLD, 'right'); h.hits.push({x: x + 8, y: by - 2, w: w - 16, h: 12 + sub.length*10, fn: () => { h.modal = m.prev || {k: 'town', place}; h.onFollow ? h.onFollow(n) : h.onFindHero && h.onFindHero(n); }}); sub.forEach((l, j) => T(g, l, x + 14, by + 11 + j*10, DIM)); }}); }
       const today = L.log.filter(e => e.place === place && e.h >= L.since).slice(-8).reverse();
       if (today.length){ B.push(head(h, g, x + 10, w - 20, 'SINCE THE COMPANY ARRIVED')); for (const e of today) B.push(h.tb(g, e.text, x + 10, w - 20, e.luck > 0 ? GOLD : e.luck < 0 ? '#ff9a8a' : CREAM, 3)); }
       const news = L.news.filter(e => e.place === place).slice(-3).reverse();

@@ -8,6 +8,7 @@
      fameSheet         the Hall of Fame: the guild's first clears and deepest dungeon, the longest served, then each hero's
                        record (contracts, masters slain, honours, scars, days served).
    Paged with the arrows (pagedBlocks), never scrolled. Draws only; nothing here changes the guild. */
+import { sheetHead } from './ironhead.js';
 import { onDay } from '../sim/calendar.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
@@ -28,10 +29,9 @@ import { guildCols, heraldryOf } from '../sim/livery.js';
 import { heroPortrait } from './portrait.js';
 import { heroLayers } from './world.js';
 
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff8a7a';
+const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff8a7a';
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
-function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
-  if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); } }
+function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 const head = (h, g, x, label, tip, col) => ({h: 13, draw: by => h.tipT(g, label, x, by + 1, col || GOLD, 'left', tip)});
 const pct = v => `+${Math.round(v*100)}%`;
 

@@ -3,6 +3,7 @@
      and with MINE the heroes free at the hall to tap in and out;
    - this season's tourney as it stands: the field, the bouts fought and who won them;
    - the past tourneys, the cups and the banners won. View only: every change goes through the sim's functions. */
+import { sheetHead } from './ironhead.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth } from '../gfx/font.js';
 import { titled } from './sheets.js';
@@ -11,16 +12,15 @@ import { guildCols } from '../sim/heraldry.js';
 import { tourneyView, setTourneyMode, togglePick, setJoust, setJouster, TOURNEY_MODES, TOURNEY_WORD, ROUND_WORD, TOURNEY } from '../sim/tourney.js';
 import { onDay } from '../sim/calendar.js';
 
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', AMBER = '#ffb070';
-function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
-  if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); } }
+const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a', AMBER = '#ffb070';
+function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 const say = (h, text) => { h.note = {text, t: 0}; };
 /* where one of yours stands, in words (iq-m5-404) */
 const STATE_WORDS = {'AT HIGHMOOR': 'at Highmoor', 'RIDING': 'on the road to Highmoor', 'HOME BOUND': 'on the way home', 'FOLLOWS': 'away now; follows when free, if there is time', 'AT THE HALL': 'free at the hall',
   'ON THE JOURNEY': 'with the Company on its journey', 'MENDING': 'mending', 'ON GUARD': 'on guard', 'AWAY': 'away from the hall', 'OUT OF THE LISTS': 'outside the lists\' levels, so cannot ride', 'GONE': 'no longer with the guild'};
 const queueWords = q => `${{four: 'rides', stand: 'stands in', follow: 'your pick', reserve: 'reserve'}[q.role]}, ${STATE_WORDS[q.st] || q.st.toLowerCase()}`;
 const btn = (h, g, x, y, w, label, fn, col, tip) => { h.button(g, x, y, w, label, null, col); const b = h.hits[h.hits.length - 1]; b.fn = fn; if (tip) b.tip = tip; };
-const head = (h, g, x, w, label, tip) => ({h: 16, draw: by => { h.tipT(g, label, x + 10, by + 3, GOLD, 'left', tip); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
+const head = (h, g, x, w, label, tip) => ({h: 16, draw: by => { h.tipT(g, label, x + 10, by + 3, GOLD, 'left', tip); g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
 
 export function tourneySheet(h, g, x, y, w, ht, closeBtn){
   const G = h.guild; panel(g, x, y, w, ht, 'THE GUILD TOURNEY'); closeBtn();
