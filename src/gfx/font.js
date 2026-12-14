@@ -84,8 +84,7 @@ const ATL = new Map();
 function atlasOf(col){ let a = ATL.get(col); if (a){ ATL.delete(col); ATL.set(col, a); return a; }
   if (ATL.size >= GLYPHS.cap) ATL.delete(ATL.keys().next().value);
   a = document.createElement('canvas'); a.width = GW; a.height = H_MAX; const q = a.getContext('2d'); if (!q) return null; const M = maskAtlas();
-  if (M){ q.drawImage(M, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = col; q.fillRect(0, 0, GW, H_MAX); q.globalCompositeOperation = 'source-over'; }      /* (the letters' mask laid and filled in the colour: two calls, the same pixels as a rect a pixel, iq-m5-407: a raid's many colours made an atlas most frames) */
-  else { q.fillStyle = col; for (const ch of Object.keys(G)){ const gl = G[ch], x0 = GX[ch]; for (let r = 0; r < gl.length; r++){ const row = gl[r]; for (let c = 0; c < row.length; c++) if (row[c] === '#') q.fillRect(x0 + c, r, 1, 1); } } }
+  if (!M) return null; q.drawImage(M, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = col; q.fillRect(0, 0, GW, H_MAX); q.globalCompositeOperation = 'source-over';      /* (the letters' mask laid and filled in the colour: two calls, the same pixels as a rect a pixel, iq-m5-407: a raid's many colours made an atlas most frames) */
   q.fillStyle = col; ATL.set(col, a); GLYPHS.made++; return a; }
 let MASK = null;      /* every glyph once in opaque white: the shape each colour's atlas is filled through */
 function maskAtlas(){ if (MASK) return MASK; const m = document.createElement('canvas'); m.width = GW; m.height = H_MAX; const q = m.getContext('2d'); if (!q) return null; q.fillStyle = '#ffffff';
