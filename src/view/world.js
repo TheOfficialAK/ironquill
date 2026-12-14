@@ -411,13 +411,16 @@ const GIANT_KINDS = new Set(GIANT_SCALE.kinds);
 const wideOf = e => e.layers && /^(mgq|mq|mgc|mc)_/.test(e.layers[0]) ? 2.1 : 1;
 export const giantOf = run => !run.home && run.where && GIANT_SCALE.sets.includes(run.where.set) ? GIANT_SCALE.k : 1;
 export const giantK = (run, type) => GIANT_KINDS.has(type) ? giantOf(run) : 1;
-const FLOOR_TONE = new Map(); const ATLAS_PX = new Map();
+/* a floor's tone: the mean of its cell's opaque pixels, read once a floor from that cell alone (iq-m5-407, the long watch's
+   memory: a whole atlas page's pixels kept as an ImageData for this held some 94 MB of the heap at its peak) */
+const FLOOR_TONE = new Map(); let TONE_CV = null;
 export function floorTone(n){ let k = FLOOR_TONE.get(n); if (k !== undefined) return k; k = null; const m = META[n];
   if (!m) { FLOOR_TONE.set(n, null); return null; } const im = pageImg(m); if (!im || im.complete === false || !im.width) return null;      // (not kept till the atlas is in)
   { try {
-    let P = ATLAS_PX.get(im); if (!P){ const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const q = c.getContext('2d'); q.drawImage(im, 0, 0); P = q.getImageData(0, 0, c.width, c.height); ATLAS_PX.set(im, P); }
-    const [sx, sy, w, h] = m, D = P.data, W = P.width; let R = 0, G = 0, B = 0, N = 0;
-    for (let y = sy; y < sy + h; y++) for (let x = sx; x < sx + w; x++){ const i = (y*W + x)*4; if (D[i + 3] < 200) continue; R += D[i]; G += D[i + 1]; B += D[i + 2]; N++; }
+    const [sx, sy, w, h] = m; if (!TONE_CV) TONE_CV = document.createElement('canvas');      // (one small canvas kept, a cell's size)
+    if (TONE_CV.width < w) TONE_CV.width = w; if (TONE_CV.height < h) TONE_CV.height = h; const q = TONE_CV.getContext('2d', {willReadFrequently: true});
+    q.imageSmoothingEnabled = false; q.clearRect(0, 0, w, h); q.drawImage(im, sx, sy, w, h, 0, 0, w, h); const D = q.getImageData(0, 0, w, h).data; let R = 0, G = 0, B = 0, N = 0;
+    for (let i = 0; i < D.length; i += 4){ if (D[i + 3] < 200) continue; R += D[i]; G += D[i + 1]; B += D[i + 2]; N++; }
     if (N) k = `rgb(${Math.round(R/N)},${Math.round(G/N)},${Math.round(B/N)})`; } catch (e) { k = null; } }
   FLOOR_TONE.set(n, k); return k; }
 /* the nearest of the other side to a unit, within a few paces (a blow whose striker the events do not name: iq-m5-342) */

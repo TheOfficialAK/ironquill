@@ -13,9 +13,12 @@ import { SHADE, sunPx, blurA, shadeCanvas, DEPTH_KINDS, depthKind } from './shad
 export const DEPTH = {on: true, left: Infinity, skipped: false};      // left: behind a city's arrival cover, the milliseconds of lighting sprites left this frame (the rest drawn plain, skipped set; main.js)
 const { WEAPON, FIGURE, CASTS, PROP, WALL, STONE } = DEPTH_KINDS;      // (the classes live in src/gfx/shade.js, pure, so the policing reads the same rule: tools/police/flat216.mjs)
 
-/* each atlas page's pixels, read once (the second page by pageImg) */
-const SRCS = new Map();
-function pixels(m){ const im = pageImg(m); let d = SRCS.get(im); if (d) return d; const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const q = c.getContext('2d'); q.drawImage(im, 0, 0); d = q.getImageData(0, 0, c.width, c.height); SRCS.set(im, d); return d; }
+/* a sprite's own pixels, read from its cell of the atlas page when its lit copy is made (iq-m5-407, the long watch's
+   memory: each whole page kept as an ImageData held some 60 MB of the heap at its peak); indexed from the cell's corner */
+let CELL_CV = null;
+function pixels(m){ const im = pageImg(m), [sx, sy, w, h] = m; if (!CELL_CV) CELL_CV = document.createElement('canvas');      // (one small canvas kept, a cell's size)
+  if (CELL_CV.width < w) CELL_CV.width = w; if (CELL_CV.height < h) CELL_CV.height = h; const q = CELL_CV.getContext('2d', {willReadFrequently: true});
+  q.imageSmoothingEnabled = false; q.clearRect(0, 0, w, h); q.drawImage(im, sx, sy, w, h, 0, 0, w, h); return q.getImageData(0, 0, w, h); }
 const kind = depthKind;
 /* the lit copies, kept within a pixel budget (about 2.5 million pixels, 10 MB; iq-m5-034), the least recently drawn
    lit again when it is wanted again */
@@ -32,7 +35,7 @@ export function lit(n, flip){
 function build(n, m, flip, k){
   const [sx, sy, w, h, ax0, ay] = m, A = pixels(m), ax = flip ? w - 1 - ax0 : ax0;
   const px = new Uint8ClampedArray(w*h*4);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const si = ((sy + y)*A.width + sx + (flip ? w - 1 - x : x))*4, di = (y*w + x)*4; for (let c = 0; c < 4; c++) px[di + c] = A.data[si + c]; }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const si = (y*A.width + (flip ? w - 1 - x : x))*4, di = (y*w + x)*4; for (let c = 0; c < 4; c++) px[di + c] = A.data[si + c]; }
   const op = (x, y) => x >= 0 && y >= 0 && x < w && y < h && px[(y*w + x)*4 + 3] > 40;
   const lum = (x, y) => { const i = (y*w + x)*4; return .3*px[i] + .59*px[i + 1] + .11*px[i + 2]; };
   const dark = (x, y) => lum(x, y) < 42;                           // the outline: kept as it is
@@ -75,7 +78,7 @@ export function weaponGlow(g, n, x, y, flip, s, rar, now){
   const rgb = RGL[rar]; if (!rgb) return; const m = META[n]; if (!m) return; const key = n + (flip ? '|f|' : '|') + rar;
   let o = GLOW.get(key);
   if (o === undefined){ o = null; try { const [sx, sy, w, h] = m, A = pixels(m), c = document.createElement('canvas'); c.width = w + 2; c.height = h + 2; const q = c.getContext('2d'); q.fillStyle = `rgb(${rgb})`;
-    const op = (x2, y2) => x2 >= 0 && y2 >= 0 && x2 < w && y2 < h && A.data[((sy + y2)*A.width + sx + (flip ? w - 1 - x2 : x2))*4 + 3] > 40;
+    const op = (x2, y2) => x2 >= 0 && y2 >= 0 && x2 < w && y2 < h && A.data[(y2*A.width + (flip ? w - 1 - x2 : x2))*4 + 3] > 40;
     for (let y2 = -1; y2 <= h; y2++) for (let x2 = -1; x2 <= w; x2++) if (!op(x2, y2) && (op(x2 - 1, y2) || op(x2 + 1, y2) || op(x2, y2 - 1) || op(x2, y2 + 1))) q.fillRect(x2 + 1, y2 + 1, 1, 1);
     o = c; } catch (e) { o = null; } GLOW.set(key, o); }
   if (!o) return; const [, , w, , ax0, ay] = m, ax = flip ? w - 1 - ax0 : ax0; s = s || 1;
