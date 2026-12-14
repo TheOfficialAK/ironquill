@@ -376,6 +376,7 @@ export const TABLE_TOP = [.37, .45];
 /* the table- and desk-like pieces held to it: sprites (lowered as the atlas loads, gfx/tabletop.js TABLE_LOWER) and 3D models */
 export const TABLE_SPRITES = ['f_table', 'f_desk', 'f_maptable'], TABLE_MODELS = ['longtable', 'clothtable', 'famtable', 'feasttable2', 'feasttable5', 'feasttable8', 'hightable3', 'hightable8'];      /* (the feast's long tables, iq-m5-320: each length built alike, the shortest, a middle and the longest held) */
 import { NORTH_SCALE } from '../view/northprops.js';
+import { MORE } from './more/index.js';      /* (twice the art, 15 Dec) */
 import { LONG_IDS } from '../view/longprops.js';      /* (furniture that spans cells, U9 in R1) */      /* (the north's own props, M6.7) */
 import { sizeOf, exempt as sizeExempt, HERO_CM } from './sizes.js';      /* each piece's size in life against a hero (iq-m5-403) */
 export const SCALE = {
@@ -579,6 +580,7 @@ export const REALM_SCALE = {
 };
 /* the rules the realism engine holds the realm map to: each says what it keeps in proportion */
 Object.assign(SCALE, NORTH_SCALE);
+for (const [id, e] of Object.entries(MORE)) if (e.cm && !SCALE[id]) SCALE[id] = {h: e.cm.map(v => +(v/HERO_CM/WORLD_K).toFixed(3))};      /* (twice the art, 15 Dec: each new piece held to its size in life) */
 export const SCALE_RULES = {
   boatInRiver: 'a riverboat sails inside its river: its beam and its offset from the middle stay within the water at every point of its run',
   boatBeam: 'a riverboat is narrower than half the river it sails on',

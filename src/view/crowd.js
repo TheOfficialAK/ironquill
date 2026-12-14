@@ -116,7 +116,7 @@ export function crowdStep(d, list, dt, o){
       if (!open(x, y) || !open(x + Math.cos(a)*w._r, y + Math.sin(a)*w._r)) continue; const sc = deepAt(x, y) + .04*r; if (!best || sc < best[2]) best = [x, y, sc]; }
     if (!best || best[2] >= now) continue;
     const dx = best[0] - w.x, dy = best[1] - w.y, l = Math.hypot(dx, dy), m = Math.min(l, CROWD.pin.speed*dt);
-    w.x += dx/l*m; w.y += dy/l*m; w._shuf = .35; if (w.anim) w.anim.walk = (w.anim.walk || 0) + m; crowdStats.pinned = (crowdStats.pinned || 0) + 1; }
+    if (open(w.x + dx/l*m, w.y + dy/l*m)){ w.x += dx/l*m; w.y += dy/l*m; } else { w.x = best[0]; w.y = best[1]; } w._shuf = .35;      /* (a step that would end in furniture goes the whole way to the free spot, 15 Dec) */ if (w.anim) w.anim.walk = (w.anim.walk || 0) + m; crowdStats.pinned = (crowdStats.pinned || 0) + 1; }
   for (let i = 0; i < B.length; i++){ const w = B[i]; if (w._mv){ w._vx = w.x - w._cx; w._vy = w.y - w._cy; } w._cx = w.x; w._cy = w.y; }
   crowdStats.frames++; crowdStats.bodies += B.length; if (t0) crowdStats.ms += performance.now() - t0;
 }

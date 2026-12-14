@@ -5,6 +5,7 @@
    on it (the scene's own kinds of tree, as the month has them), thinning nowhere near the play. Baked once per scene; view
    only (nothing here is walked on or blocks a thing). Underground (the deep seam's gallery) it is the dark rock of the deep. */
 import { SEASON, seasonTree } from '../world/rules.js';
+import { fieldDressOf } from '../world/scenedress209.js';      /* (twice the art, 15 Dec: the margin's trees keep clear of the fields' new pieces) */
 const M0 = 16, TW = 16, TH = 8, CACHE = new WeakMap();
 const hh = (a, b, c) => { let h = (a*374761393 + b*668265263 + (c | 0)*2147483647) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0)/4294967296; };
 const vn = (x, y, s, sd) => { const X = Math.floor(x/s), Y = Math.floor(y/s), fx = x/s - X, fy = y/s - Y, u = fx*fx*(3 - 2*fx), v = fy*fy*(3 - 2*fy), a = hh(X, Y, sd), b = hh(X + 1, Y, sd), c = hh(X, Y + 1, sd), d = hh(X + 1, Y + 1, sd); return a + (b - a)*u + (c - a)*v + (a - b - c + d)*u*v; };
@@ -32,7 +33,7 @@ export function marginOf(d){
     const n = vn(c*4, r*4, 3, sd)*.6 + vn(c*4, r*4, 11, sd + 1)*.4 + (hh(x, y, sd) - .5)*.08, t = LK.tones[Math.max(0, Math.min(3, Math.floor(n*4.2 - .3)))], o = (y*cw + x)*4;
     px[o] = t[0]; px[o + 1] = t[1]; px[o + 2] = t[2]; px[o + 3] = 255; }
   g.putImageData(img, 0, 0);
-  const work = (d.vobjs || []).filter(o => o.margin), byWork = (c, r) => work.some(o => c > o.x - 1.6 && c < o.x + o.w + 1.6 && r > o.y - 1.6 && r < o.y + o.h + 1.6);      // (the fen's and the Reach's working country out here, iq-m5-209: the woods keep clear of it)
+  const work = (d.vobjs || []).filter(o => o.margin).concat(fieldDressOf(d)), byWork = (c, r) => work.some(o => c > o.x - 1.6 && c < o.x + o.w + 1.6 && r > o.y - 1.6 && r < o.y + o.h + 1.6);      // (the fen's and the Reach's working country out here, iq-m5-209: the woods keep clear of it)
   const trees = []; if (K.dens) for (let r = -M; r < H + M; r++) for (let c = -M; c < W + M; c++){ if (c >= 0 && r >= 0 && c < W && r < H) continue; if (work.length && byWork(c, r)) continue; if (d.marginLand && d.marginLand.some(([c0, r0, c1, r1]) => c >= c0 && c < c1 && r >= r0 && r < r1)) continue;      /* (no wood on a town's paving: the city past the forward camp's wall, iq-m5-323) */
     const away = Math.max(-c, -r, c - W + 1, r - H + 1), q = hh(c, r, sd + 5); if (q < K.dens*(away < 2 ? .5 : 1)) trees.push({c: c + .3 + hh(c, r, sd + 6)*.4, r: r + .3 + hh(c, r, sd + 7)*.4, sp: K.trees[Math.floor(hh(c, r, sd + 8)*K.trees.length)], h: hh(c, r, sd + 9)});
     else if (q < K.dens + .06 && K.under.length) trees.push({c: c + .5, r: r + .5, sp: K.under[Math.floor(hh(c, r, sd + 10)*K.under.length)], h: 1}); }
