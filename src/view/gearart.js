@@ -158,28 +158,47 @@ function boxOf(n){
 }
 const RGB = {anc: '255,190,120', leg: '255,200,110', epi: '214,150,255', rar: '160,210,255'};
 /* the finest gear in hand: a legendary or ancestral weapon glows along its outline in its colour, gently pulsing, and a
-   few motes drift up off it; a unique off-hand glows more softly; an epic weapon catches a glint now and then */
-export function drawGearFx(g, h, layers, x, y, flip, s, now){
-  s = s || 1; const gear = h.gear || {}, wpn = gear.weapon, off = gear.offhand;
+   few motes drift up off it; a unique off-hand glows more softly; an epic weapon catches a glint now and then.
+   R (iq-m5-408): where the rig drew each piece (view/rig.js gearAt: R.at(g, kind) and R.off(name)); without it (a figure
+   drawn from its layers as they stand) every piece sits on the anchor as its sprite does. Each effect is laid where its
+   own piece was drawn: before, all of them followed the weapon arm, so a shield's glow swung with the weapon and every
+   glow on a rigged figure sat a few rows above its piece */
+export function gearOutlines(h, layers){ const gear = h.gear || {}, wpn = gear.weapon, off = gear.offhand, O = [];      /* the glowing outlines: [kind, sprite, colour, strength] (tools/police/glow408.mjs) */
   const wl = layers.find(n => n.startsWith('hw_')), ol = layers.find(n => n.startsWith('ho_'));
-  if (wpn && wl && wpn.set){ weaponGlow(g, wl, x, y, flip, s, 'set', now); motes(g, wl, x, y, flip, s, '120,230,200', now, 3); }      // a set piece's weapon glows in the sets' own sea-green (sim/setdata.js SET_COL, iq-m5-353), not its rarity's
-  else if (wpn && wl && (wpn.rar === 'leg' || wpn.rar === 'anc')){ weaponGlow(g, wl, x, y, flip, s, wpn.rar, now); motes(g, wl, x, y, flip, s, RGB[wpn.rar], now, wpn.rar === 'anc' ? 4 : 3); }
-  if (off && ol && (off.unique || off.pw) && (off.rar === 'leg' || off.rar === 'anc')){ g.save(); g.globalAlpha = .55; weaponGlow(g, ol, x, y, flip, s, off.rar, now + 1.3); g.restore(); motes(g, ol, x, y, flip, s, RGB[off.rar], now + 2.1, 2); }
-  if (wpn && wl && wpn.rar === 'epi'){ const b = boxOf(wl), m = META[wl]; if (b){ const cyc = (now*.45 + (x*.013)) % 2.6; if (cyc < .35){ const k = cyc/.35, [, , w, , ax, ay] = m;
+  if (wpn && wl && wpn.set) O.push(['weap', wl, 'set', 1]);      // a set piece's weapon glows in the sets' own sea-green (sim/setdata.js SET_COL, iq-m5-353), not its rarity's
+  else if (wpn && wl && (wpn.rar === 'leg' || wpn.rar === 'anc')) O.push(['weap', wl, wpn.rar, 1]);
+  if (off && ol && (off.unique || off.pw) && (off.rar === 'leg' || off.rar === 'anc')) O.push(['off', ol, off.rar, .55]);
+  return O; }
+export function drawGearFx(g, h, layers, x, y, flip, s, now, R){
+  s = s || 1; const gear = h.gear || {}, wpn = gear.weapon, off = gear.offhand;
+  const wl = layers.find(n => n.startsWith('hw_')), ol0 = layers.find(n => n.startsWith('ho_')), ol = ol0 && R ? R.off(ol0) : ol0;
+  const on = (kind, fn) => { if (!R) return fn(g); if (kind === 'weap' && R.behind) return behind(g, R, x, y, s, fn); g.save(); R.at(g, kind); fn(g); g.restore(); };
+  for (const [kind, n, rar, k] of gearOutlines(h, layers)) on(kind, q => { const m = kind === 'off' ? ol : n, t = now + (kind === 'off' ? 1.3 : 0);
+    if (k < 1){ q.save(); q.globalAlpha = k; weaponGlow(q, m, x, y, flip, s, rar, t); q.restore(); } else weaponGlow(q, m, x, y, flip, s, rar, t);
+    motes(q, m, x, y, flip, s, rar === 'set' ? '120,230,200' : RGB[rar], now + (kind === 'off' ? 2.1 : 0), kind === 'off' ? 2 : rar === 'anc' ? 4 : 3); });
+  if (wpn && wl && wpn.rar === 'epi') on('weap', q => { const b = boxOf(wl), m = META[wl]; if (b){ const cyc = (now*.45 + (x*.013)) % 2.6; if (cyc < .35){ const k = cyc/.35, [, , w, , ax, ay] = m;
       const tx = flip ? w - 1 - b[2] : b[2], px = Math.round(x + (tx - (flip ? w - 1 - ax : ax))*s), py = Math.round(y + (b[1] + 1 - ay)*s), r = Math.sin(k*Math.PI)*2.5*s;
-      g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(255,240,255,${(Math.sin(k*Math.PI)*.9).toFixed(2)})`; g.fillRect(px - Math.round(r), py, Math.round(r*2) + 1, s); g.fillRect(px, py - Math.round(r), s, Math.round(r*2) + 1); g.restore(); } } }
-  if (wpn && wl && wpn.sky) skySheen(g, wl, x, y, flip, s, now);      // a skyiron piece (iq-m5-219)
-  for (const [slot, pre] of TOWER_LAYER){ const it = gear[slot]; if (!it || !it.tlook) continue; const n = layers.find(q => pre.some(p => q.startsWith(p))); if (!n) continue;      /* a tower look worn over the piece (R10 U8): the Spire's starlit sheen, the Roots' violet glow; a look only */
-    const T = TOWER_LOOK[it.tlook]; if (!T) continue; skySheen(g, n, x, y, flip, s, now + slot.length*.7, T.sheen); motes(g, n, x, y, flip, s, T.mote, now + slot.length*.3, slot === 'weapon' ? 3 : 2); }
-  { const cl = layers.find(n => n.startsWith('asc_crown_')); if (cl){ crownGlow(g, cl, x, y, flip, s, now); motes(g, cl, x, y, flip, s, '255,244,200', now + .4, 3); } }      // Ascension X: the crown's soft glow and rising motes (R9)
-  if (wpn && wl && wpn.finish) motes(g, wl, x, y, flip, s, wpn.finish === 'star' ? '255,236,168' : '196,232,255', now + 1.1, 2);      // rime- or star-forged (R9): a cold or a starlit drift off it
-  if (wpn && wl && wpn.beast && PRIZES[wpn.beast]) motes(g, wl, x, y, flip, s, PRIZES[wpn.beast].glow, now + .7, 3);      // a great beast's prize: its colour drifting off it (iq-m5-277)
-  if (off && ol && off.beast && PRIZES[off.beast]) motes(g, ol, x, y, flip, s, PRIZES[off.beast].glow, now + 1.9, 2);
+      q.save(); q.globalCompositeOperation = 'lighter'; q.fillStyle = `rgba(255,240,255,${(Math.sin(k*Math.PI)*.9).toFixed(2)})`; q.fillRect(px - Math.round(r), py, Math.round(r*2) + 1, s); q.fillRect(px, py - Math.round(r), s, Math.round(r*2) + 1); q.restore(); } } });
+  if (wpn && wl && wpn.sky) on('weap', q => skySheen(q, wl, x, y, flip, s, now));      // a skyiron piece (iq-m5-219)
+  for (const [slot, pre, kind] of TOWER_LAYER){ const it = gear[slot]; if (!it || !it.tlook) continue; const n0 = layers.find(q => pre.some(p => q.startsWith(p))); if (!n0) continue;      /* a tower look worn over the piece (R10 U8): the Spire's starlit sheen, the Roots' violet glow; a look only */
+    const T = TOWER_LOOK[it.tlook], n = kind === 'off' ? ol : n0; if (!T) continue; on(kind, q => { skySheen(q, n, x, y, flip, s, now + slot.length*.7, T.sheen); motes(q, n, x, y, flip, s, T.mote, now + slot.length*.3, slot === 'weapon' ? 3 : 2); }); }
+  { const cl = layers.find(n => n.startsWith('asc_crown_')); if (cl) on('head', q => { crownGlow(q, cl, x, y, flip, s, now); motes(q, cl, x, y, flip, s, '255,244,200', now + .4, 3); }); }      // Ascension X: the crown's soft glow and rising motes (R9)
+  if (wpn && wl && wpn.finish) on('weap', q => motes(q, wl, x, y, flip, s, wpn.finish === 'star' ? '255,236,168' : '196,232,255', now + 1.1, 2));      // rime- or star-forged (R9): a cold or a starlit drift off it
+  if (wpn && wl && wpn.beast && PRIZES[wpn.beast]) on('weap', q => motes(q, wl, x, y, flip, s, PRIZES[wpn.beast].glow, now + .7, 3));      // a great beast's prize: its colour drifting off it (iq-m5-277)
+  if (off && ol && off.beast && PRIZES[off.beast]) on('off', q => motes(q, ol, x, y, flip, s, PRIZES[off.beast].glow, now + 1.9, 2));
 }
+/* what glows off a weapon drawn behind the body (iq-m5-408): drawn on a picture of its own, the figure cut out of it (as it
+   covers the weapon itself), then laid added as it would have been; at its full strength where it shows */
+const BEH = {c: null};
+function behind(g, R, x, y, s, fn){ if (typeof document === 'undefined') return; const w = 112*s, h = 112*s, X = Math.round(x - 56*s), Y = Math.round(y - 84*s);
+  let c = BEH.c; if (!c || c.width < w || c.height < h){ c = BEH.c = document.createElement('canvas'); c.width = w; c.height = h; }      /* (drawlint: one kept picture, cleared a use) */
+  const q = c.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-over'; q.globalAlpha = 1; q.clearRect(0, 0, c.width, c.height); q.imageSmoothingEnabled = false;
+  q.setTransform(1, 0, 0, 1, -X, -Y); q.save(); R.at(q, 'weap'); fn(q); q.restore(); R.cover(q); q.setTransform(1, 0, 0, 1, 0, 0);
+  g.save(); g.globalCompositeOperation = 'lighter'; g.drawImage(c, 0, 0, w, h, X, Y, w, h); g.restore(); }
 /* skyiron's own look (iq-m5-219): the meteoric iron's cold blue-grey catching the light, a sheen that runs down the
    piece's length now and then (the skyiron ramp of view/propart.js: #b8c4dc lightest, #66708e its middle) */
 export const TOWER_LOOK = {spire: {name: 'the Spire\'s starlit sheen', sheen: ['255,246,216', '188,216,255'], mote: '255,244,214'}, roots: {name: 'the Roots\' violet glow', sheen: ['216,176,255', '120,68,200'], mote: '196,150,255'}};
-const TOWER_LAYER = [['weapon', ['hw_']], ['offhand', ['ho_']], ['helm', ['hh_']], ['chest', ['ha_', 'hb_']], ['gloves', ['hgl_']], ['boots', ['hbt_']]];
+const TOWER_LAYER = [['weapon', ['hw_'], 'weap'], ['offhand', ['ho_'], 'off'], ['helm', ['hh_'], 'head'], ['chest', ['ha_', 'hb_'], 'body'], ['gloves', ['hgl_'], 'body'], ['boots', ['hbt_'], 'body']];
 function skySheen(g, n, x, y, flip, s, now, col){ const b = boxOf(n), m = META[n]; if (!b || !m) return; const [, , w, , ax0, ay] = m, ax = flip ? w - 1 - ax0 : ax0;
   const cyc = (now*.38 + x*.011) % 3.2; if (cyc > 1) return; const bx0 = flip ? w - 1 - b[2] : b[0], bx1 = flip ? w - 1 - b[0] : b[2];
   const sy = b[1] + (b[3] - b[1])*cyc, sx = bx0 + (bx1 - bx0)*(flip ? cyc : 1 - cyc), px = Math.round(x + (sx - ax)*s), py = Math.round(y + (sy - ay)*s), a = Math.sin(cyc*Math.PI);

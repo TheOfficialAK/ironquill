@@ -159,6 +159,7 @@ import * as F127 from './follow127.mjs';      // the faded building before a pee
 import * as RCH from './reach.mjs';      // the table of sheets: every sheet in it, its tab, what opens it, taps from the tab bar (iq-m5-162)
 import * as A136 from './fixA136.mjs';      // the next stop held, raids that come when they say, tolls gone round, the Cult's last chapter said plainly (iq-m5-136)
 import * as LEG414 from './legs414.mjs';      // walking figures never lose their legs (iq-m5-407)
+import * as GLOW408 from './glow408.mjs';     // a glowing outline lines up with its piece (iq-m5-408)
 import * as S154 from './stride154.mjs';      // feet that never slide: steps match the ground covered (iq-m5-154)
 import * as UL113 from './unitlight.mjs';      // people lit as a whole, the whole screen (iq-m5-113)
 import * as MEM325 from './mem325.mjs';      // memory kept in bounds on a long watch (iq-m5-325)
@@ -268,6 +269,7 @@ export function registry(o = {}){
     ['data', 'numbers the user signed off', () => RC.signed()], ['static', 'time waits for decisions', () => RC.clock()], ['static', 'the realm map\'s crowd budget', () => RC.crowd()], ['static', 'a native app\'s feel', () => RC.feel()], ['static', 'no model identifiers', () => RC.modelIds()], ['live', 'buildings stay shut', () => RC.shut({secs: quick ? 6 : 12})],
     ['static', 'the table of sheets and their reach', () => RCH.stat()],
     ['data', 'walking figures never lose their legs (iq-m5-407)', () => LEG414.check()],
+  ['data', 'a glowing outline lines up with its piece (iq-m5-408)', () => GLOW408.check()],
     ['static', 'the drawing lint: no canvas made each frame, no pixel at a time in a loop (iq-m5-405)', () => DLINT.check()], ['static', 'every scene\'s frame budget checked before a deploy (iq-m5-405)', () => DLINT.reach()],
   ['static', 'the UI guards wired', () => UG215.statics()], ['data', 'tap areas grown, never shared', () => UG215.data()], ['sim', 'the chronicle in three lines', () => UG215.sim(quick ? {runs: [[12, 1, 0], [36, 5, 1]]} : {})], ['tools', 'the navigation round trip and the anti-flicker probe', () => UG215.tools()],
   ['data', 'one number formatter', () => NUM215.data()], ['static', 'numbers grouped by the formatter', () => NUM215.statics()], ['sim', 'no raw numbers on any surface', () => NUM215.sim(quick ? {days: 6, runs: [[11, 1], [41, 5]]} : {})],

@@ -175,6 +175,11 @@ function buildLook(layers, key, build){
   // the true back (iq-m5-195): the same layers' backs, built the same way (the build's rows and columns, the sturdier cut)
   // (iq-m5-209: the monsters too, their bodies and heads and the great forms, tools/art/monbacks209.py; a beast on its gait is drawn side-on and keeps it)
   const backN = !GAITS.includes(fam) && (fam === 'hero' || fam === 'person' || fam === 'child' || fam === 'mon' || fam === 'upright') ? backLayers(bodyN) : null, offB = backN && offN.length ? backLayers(offN) : null;
+  /* where each kind of piece sits in the figure against its own sprite (iq-m5-408, the user's 14 Dec screenshot: a paladin's
+     shield glowing a few pixels off the shield): the build's rows and columns, the brute's arms, the sturdier cut (squatY), for
+     what is drawn over a piece afterwards (a glowing outline, a sheen, motes: view/gearart.js drawGearFx through gearAt) */
+  const sqd = y => sq ? squatY(y, cf) - y : 0, offB0 = offB;
+  L.gsh = {weap: [B0[1] + bo, -B0[0] + dw], off: [-bo, -B0[0] + dof], head: [0, -B0[0] + sqd(-28)], body: [0, -B0[0] + sqd(-12)], offB: offB0 && offB0.join() !== offN.join() ? Object.fromEntries(offN.map((n, i) => [n, offB0[i]])) : null};
   let top = CH, bot = 0, x0 = CW, x1 = 0; for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) if (D.data[(y*CW + x)*4 + 3] > 40){ if (y < top) top = y; if (y > bot) bot = y; if (x < x0) x0 = x; if (x > x1) x1 = x; }
   L.box = [x0 - AX, top - AY, x1 - AX, bot - AY]; L.darkRow = Math.floor((top - AY)*.36);      // the lower third a little darker (as gfx/depth.js lights a figure)
   // a great beast (iq-m5-333b, tools/art/beasts333b.py) moves by its own size: its gait's and its blow's steps, written in
@@ -226,7 +231,7 @@ function setOf(L, view, flip, now){
 function crop(c, D){
   D = D || rd(c).getImageData(0, 0, c.width, c.height); const W = c.width, H = c.height; let x0 = W, y0 = H, x1 = -1, y1 = -1;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (D.data[(y*W + x)*4 + 3] > 0){ if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-  if (x1 < 0) return null; const o = cv(x1 - x0 + 1, y1 - y0 + 1); o.getContext('2d').putImageData(D, -x0, -y0, x0, y0, x1 - x0 + 1, y1 - y0 + 1); return {c: o, x: x0, y: y0};
+  if (x1 < 0) return null; const o = cv(x1 - x0 + 1, y1 - y0 + 1); o.getContext('2d').putImageData(D, -x0, -y0, x0, y0, x1 - x0 + 1, y1 - y0 + 1); return {c: o, x: x0, y: y0, sx: 0, sy: 0, w: o.width, h: o.height};      // (sx..h: laid as a part too, put: a weapon slung across the back was drawn with none, so not at all, iq-m5-408)
 }
 /* the pixels of D that pass test(rx, ry) as a part */
 function part(L, D, test, full){
@@ -688,7 +693,7 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
   // downed: the fall over a third of a second with a bounce, then lying; getting up again
   if (e.downed){ const k = s.down < 0 ? 1 : Math.min(1, (now - s.down)/.36); rot = -Math.PI/2*fc*(k < .8 ? ease(k/.8) : 1 - Math.sin((k - .8)/.2*Math.PI)*.06); P = {}; pk = 'down'; view = 'front'; }
   else if (now - s.upT < .5){ const k = (now - s.upT)/.5; if (k < .5) rot = -Math.PI/2*fc*(1 - ease(k/.5))*.7; P = Object.assign({}, CYCLES.kneel[0]); pk = 'getup'; }
-  const fk = L.id + view + (flip ? 'f' : '') + (pk || 'x'), f0 = s.fk === fk && live(s.f) ? s.f : frame(L, view, flip, pk || 'x', P, now), f = f0 || (s.fL === L && s.fFlip === flip && live(s.f) ? s.f : null); if (!f) return null; if (f0){ s.fk = fk; s.f = f; s.fL = L; s.fFlip = flip; s.fView = view; s.fNo = !!(P && P.nolegs); }      // (while a new pose waits for its turn to be painted, the last one is shown)      // (the same frame as last time: no lookup)
+  const fk = L.id + view + (flip ? 'f' : '') + (pk || 'x'), f0 = s.fk === fk && live(s.f) ? s.f : frame(L, view, flip, pk || 'x', P, now), f = f0 || (s.fL === L && s.fFlip === flip && live(s.f) ? s.f : null); if (!f) return null; if (f0){ s.fk = fk; s.f = f; s.fL = L; s.fFlip = flip; s.fView = view; s.fNo = !!(P && P.nolegs); s.fP = P; }      // (while a new pose waits for its turn to be painted, the last one is shown)      // (the same frame as last time: no lookup)
   // the shadows each layer throws (as gfx/draw.js spr), then the frame
   /* the contact shadow under its feet (o.blob, view/world.js, put off till here) and the shadows its layers throw drawn
      as one picture (iq-m5-405: two draws a figure, some eighty more a frame in a busy town); the same pixels, the contact
@@ -729,8 +734,27 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
   if (!one) place(g, null); ANIM.drawn++;
   const ar = P.ar || [0, 0, 0], F = L.F, gg = R(P.g), low = P.kneel ? (F && F.kneel || 3) : P.sit ? (F && F.sitDrop || 0) - 1 : P.low || 0;
   return {hold: F && !e.downed ? holdOf(L, P, flip, ox, oy, sc) : null, tint: (q, col) => { const t = tinted(f, L.id + view + flip + pk, col, now); if (t) place(q, t, col); }, arm: F ? {rot: ar[0]*fc, dx: (Math.round(ar[1] || 0) + gg[0])*fc*sc, dy: (Math.round(ar[2] || 0) + gg[1] + low - (P.up ? 1 : 0))*sc, px: ox + F.pivot[0]*fc*sc, py: oy + F.pivot[1]*sc} : null,
+    gear: gearAt(L, f0 ? P : s.fP || P, f0 ? view : s.fView || view, fc, sc, ox, oy, rot, sq, place),
     pose: pk, view, x: ox, y: oy, rot, body: [gg[0]*fc*sc, (gg[1] + low - (P.up ? 1 : 0))*sc]};      // (body: the torso's offset this frame, its bob in the stride, for what is worn on it: view/travelkit.js, iq-m5-209)
 }
+/* where a piece's sprite lies in the frame just drawn (iq-m5-408): at(q, kind) moves q's drawing from the figure's anchor to
+   the piece as the rig drew it, kind 'weap' (with the near arm: its turn about the shoulder), 'off' (the far hand, its own
+   offset in a guard), 'head' or 'body'; the pose is the one the frame shown was painted with (while a new pose waits for
+   its turn the last frame is shown, and what is drawn over it keeps to that); off(n): the off-hand's sprite as drawn (a
+   shield's back from behind). The weapon arm's turn (arm) was used for every piece before: a shield's glow swung with the
+   weapon, and every glow sat above its piece by the sturdier cut's rows */
+function gearAt(L, P, view, fc, sc, ox, oy, rot, sq, place){ if (!L.gsh || L.gait || !L.F || !P) return null;
+  const G = L.gsh, F = L.F, g = R(P.g), low = P.kneel ? (F.kneel || 3) : P.sit ? (F.sitDrop || 0) - 1 : P.low || 0, uy = g[1] + low, up = P.up ? 1 : 0, back = view === 'back';
+  /* behind: the weapon drawn behind the body (seen from behind, or slung across the back): what glows off it is hidden where
+     the figure covers it (cover: the frame shown, legs and all, laid as it was, to cut it out of a picture of the glow) */
+  return {view, behind: back || !!P.stow, off: n => back && G.offB && G.offB[n] || n, cover(q){ const op = q.globalCompositeOperation; q.globalCompositeOperation = 'destination-out'; place(q); q.globalCompositeOperation = op; }, at(q, kind){
+    if (rot){ q.translate(ox, oy - 3); q.rotate(rot); q.translate(-ox, -(oy - 3)); } if (sq){ q.translate(ox, oy); q.scale(sq[0], sq[1]); q.translate(-ox, -oy); }      // (as the frame is laid: place)
+    if (kind === 'weap' && P.stow){ const px = ox + F.pivot[0]*fc*sc, py = oy + F.pivot[1]*sc; q.translate((g[0] - 4)*fc*sc, (uy - 3)*sc); q.translate(px, py); q.rotate(-.75*fc); q.translate(-px, -py); }      // slung across the back (paint)
+    else if (kind === 'weap'){ const ar = P.ar || [0, 0, 0]; q.translate((Math.round(ar[1] || 0) + g[0])*fc*sc, (Math.round(ar[2] || 0) + uy - up)*sc); if (ar[0]){ const px = ox + F.pivot[0]*fc*sc, py = oy + F.pivot[1]*sc; q.translate(px, py); q.rotate(ar[0]*fc); q.translate(-px, -py); } }
+    else if (kind === 'off'){ const bk = R(P.bk), o = R(P.o); q.translate((g[0] + bk[0] + o[0])*fc*sc, (uy - up + bk[1] + o[1])*sc); }
+    else if (kind === 'head'){ const hd = R(P.hd); q.translate((g[0] + hd[0])*fc*sc, (uy - up + hd[1])*sc); }
+    else q.translate(g[0]*fc*sc, uy*sc);
+    const d = G[kind] || G.body; q.translate(d[0]*fc*sc - (fc < 0 ? sc : 0), d[1]*sc); }}; }      // (mirrored, a frame turns about the look's middle and a sprite about its own anchor pixel: a pixel apart, in the piece's own turn)
 /* the shadows a look's layers throw (gfx/depth.js lit), laid together once per facing so a figure costs one drawImage
    for them (kept on the look; made again only while the lit copies are still being made) */
 /* a figure's contact shadow and its sun shadow as one picture (rigDraw), kept with the sun shadow by the size it is
