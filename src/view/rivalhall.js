@@ -89,3 +89,16 @@ export function dressRival(run, g){
     run.spoils = at ? [Object.assign({x: at[0], y: at[1]}, SP)] : []; }
   return L;
 }
+
+/* twice the art in the other guilds' halls (the user, 15 Dec: "this includes other guilds as well"): their own pieces in
+   their livery (src/world/more/hall.js, drawn in their red and gold), only ever where the raid already has a piece, so
+   its ground, its ways and its fights are the same: a chest of theirs drawn as a livery chest, a rack of arms as their
+   weapon stand, a glory guild's high seat as its canopied throne, each standard inside their rooms as their banner stand. RIVAL_HX: the knob */
+export const RIVAL_HX = {on: true, swap: {gloryseat: 'hx_rivalthrone', gearchest: 'hx_liverychest', polerack: 'hx_rivalarms', weaponrack: 'hx_rivalarms'}, banners: true};
+const SWAPPED = new WeakMap();
+export function rivalLook(o){ const t = RIVAL_HX.on && RIVAL_HX.swap[o.type]; if (!t) return o; let q = SWAPPED.get(o); if (!q){ q = Object.assign({}, o, {type: t}); SWAPPED.set(o, q); } q.x = o.x; q.y = o.y; return q; }
+export function rivalPieces(d){ const out = []; if (!RIVAL_HX.on || !RIVAL_HX.banners || !d.cut) return out; const W = d.W;
+  for (const p of d.props){ if (p.type !== 'f_standard' || p.r3) continue; const x = Math.floor(p.x), y = Math.floor(p.y); if (!d.cut[y*W + x]) continue;
+    p.r3 = true; out.push({type: 'hx_rivalbanner', v: 0, x, y, w: 1, h: 1, from: p}); }
+  return out; }
+

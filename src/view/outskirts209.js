@@ -11,14 +11,16 @@
    road out, a yard, water (but an eel trap at its edge) or anything already set down. Its own hashes by the place and the
    cell, never the town's stream, so nothing else in the town moves. View only. */
 import { hashSeed } from '../sim/rng.js';
-import { footOf } from '../world/catalogue.js';
+import { footOf, faced } from '../world/catalogue.js';
+import { MORE } from '../world/more/index.js';
+import { northTown } from './northtown.js';
 
 export const OUTSKIRTS209 = {on: true, grid: 7, fenMax: 12, ashMax: 12};
 
 /* K: the town's builder (view/citymap.js buildCitySteps): {P, W, H, at, tiles, used, street, sky, ZN, T, PL, decal, walled,
    inside, core: [x0, y0, x1, y1], fen, ashy}. Returns {pieces} (what it laid, for the policing) */
 export function outskirts209(K){
-  const out = {pieces: []}; if (!OUTSKIRTS209.on || !(K.fen || K.ashy)) return out;
+  const out = {pieces: [], more: []}; outskirtsMore(K, out); if (!OUTSKIRTS209.on || !(K.fen || K.ashy)) return out;
   const {P, W, H, at, tiles, used, street, sky, ZN, T, PL, decal} = K, [x0, y0, x1, y1] = K.core, G = OUTSKIRTS209.grid;
   const h = (...a) => hashSeed('ok209', P.id, ...a);
   // open country: an open-air floor cell outside the town (its walls, or a margin round a village's core), on no street, unused
@@ -59,5 +61,75 @@ export function outskirts209(K){
         const len = 3 + h(bx, by, 3) % 3; let ok = true; for (let k = 0; k < len + 1 && ok; k++) ok = out1(x + k, y); if (!ok) continue;
         for (let k = 0; k < len; k++){ decal('d_rails_u', x + k, y); used[at(x + k, y)] = 1; } out.pieces.push(['rails', x, y]); laid('f_orecart', x + len, y); n++; } }
   }
+  return out;
+}
+
+/* Twice the art (the user, 15 Dec: "more different assets at least double what is current ... and to be used in existing
+   places yes"): every town's working country, round any town of any country, from the outskirts' own new pieces
+   (src/world/more/townb.js, ox_): a farmstead, a fold, an orchard, a mill or a slip at the water, the kilns, a quarry, a
+   woodyard, the graveyard, the fair's ground, an old ruin, the ice house; and on the roads in, a cell back from the road,
+   a wayside shrine, the gate's brazier, the toll, the gibbet, the stocks. Each group is an anchor piece with a few beside
+   it, each with a cell clear all round (so nothing is boxed in and no way is blocked), only on open country outside the
+   town (its walls, or a margin round a village), never on a street, a road out or water, and only the pieces whose
+   biomes name the town's country. Seeded by the place and the cell (its own hashes), so the town's own stream and the
+   fen's and the Reach's work above never move. Laid before the country's trees, which then grow round them. View only.
+   Its pieces go in out.more (the fen's and the Reach's own policing reads out.pieces).
+   Density (the knob for after WebGL, when the user wants busier places): groups per town, pieces beside each, and the
+   pieces by the roads in; today a dozen or so pieces a town, so the frame cost stays about as it was. */
+export const OUTSKIRTS_MORE = {on: true, grid: 9, groups: 3, beside: 2, road: 2};
+const OX = {
+  farm: {a: ['ox_haybarn', 'ox_granary', 'ox_hayrick', 'ox_threshfloor', 'ox_cartshed', 'ox_dovecote'], b: ['ox_haywain', 'ox_stookrow', 'ox_stooks', 'ox_haycock', 'ox_plough', 'ox_harrow', 'ox_scarecrow', 'ox_midden', 'ox_staddles', 'ox_shadoof', 'ox_woodshed']},
+  fold: {a: ['ox_sheepfold', 'ox_pigsty', 'ox_hurdlepen', 'ox_sheepdip', 'ox_shepherdhut'], b: ['ox_hurdles', 'ox_swilltub', 'ox_midden', 'ox_haycock', 'ox_cordwood']},
+  orchard: {a: ['ox_ciderpress', 'ox_beegarden', 'ox_kitchenplot', 'ox_espalier'], b: ['ox_applecrates', 'ox_ladder', 'ox_skeps', 'ox_beanrows', 'ox_espalier']},
+  mill: {wet: true, a: ['ox_watermill', 'ox_sluice'], b: ['ox_millrace', 'ox_millstones', 'ox_cartshed']},
+  shore: {wet: true, a: ['ox_boatslip', 'ox_ferrystage', 'ox_washstones', 'ox_decoypipe'], b: ['ox_upboat', 'ox_capstan', 'ox_oarstand', 'ox_tarpot', 'ox_washstones', 'ox_reedstooks', 'ox_withybundles']},
+  kilns: {a: ['ox_limekiln', 'ox_brickkiln', 'ox_potkiln', 'ox_charstack', 'ox_bloomery', 'ox_stampmill'], b: ['ox_brickhack', 'ox_cordwood', 'ox_rubble', 'ox_orebin', 'ox_logstack']},
+  quarry: {a: ['ox_quarryface', 'ox_quarrycrane'], b: ['ox_stoneblocks', 'ox_banker', 'ox_rubble']},
+  yard: {a: ['ox_sawpit', 'ox_polelathe', 'ox_tanpits', 'ox_ropeground'], b: ['ox_logstack', 'ox_barkstack', 'ox_cordwood', 'ox_ropejack', 'ox_dryrack', 'ox_tenter', 'ox_withybundles']},
+  graves: {a: ['ox_mausoleum', 'ox_lychgate', 'ox_gravecross'], b: ['ox_headstones', 'ox_headstones', 'ox_gravecross', 'ox_tombchest', 'ox_opengrave']},
+  fair: {a: ['ox_pavilion', 'ox_fairtent', 'ox_roundabout', 'ox_stageboards', 'ox_lists'], b: ['ox_alebooth', 'ox_puppetbooth', 'ox_maypole', 'ox_skittles', 'ox_butts', 'ox_quintain', 'ox_bunting', 'ox_fairtent']},
+  ruin: {a: ['ox_ruintower', 'ox_ruincorner', 'ox_ruinwall', 'ox_ruinarch'], b: ['ox_tumbled', 'ox_rubble', 'ox_tumbled']},
+  ice: {a: ['ox_icehouse'], b: ['ox_iceblocks', 'ox_cordwood', 'ox_woodshed']}};
+const ROADX = ['ox_milestone', 'ox_wayshrine', 'ox_gatebrazier', 'ox_mountblock', 'ox_tollbooth', 'ox_gibbet', 'ox_stocks', 'ox_wagonwreck'];
+// the town's country, as the town's builder reads it (view/citymap.js buildCitySteps COUNTRY)
+function countryOf(K){ const P = K.P, kind = P.kind, region = P.region || 'vellmarch', loose = kind === 'camp' || kind === 'fair' || kind === 'village', NT = northTown(P);
+  const snowy = kind === 'hold' || loose && region === 'frostspine' || region === 'rimefields' || region === 'hoarfast';
+  return NT ? NT.country : region === 'deepweald' || P.style === 'weald' ? 'weald' : region === 'fells' ? 'alpine' : region === 'rimefields' || region === 'hoarfast' ? 'glacier' : region === 'skerry' ? 'snow' : snowy ? 'snow' : K.ashy ? 'ash' : K.fen ? 'fen' : region === 'heartland' ? 'field' : 'wood'; }
+export function outskirtsMore(K, out){
+  const O = OUTSKIRTS_MORE, P = K.P; if (!O.on || P.moving || P.kind === 'camp') return out;
+  const {W, H, at, tiles, used, street, sky, ZN, T, PL} = K, [x0, y0, x1, y1] = K.core, G = O.grid, land = countryOf(K);
+  const h = (...a) => hashSeed('oxm', P.id, ...a);
+  const fits = id => { const b = (MORE[id] || {}).biomes || []; return b.includes(land) || (land === 'glacier' || land === 'tundra') && b.includes('snow'); };
+  const out1 = (x, y) => { const i = at(x, y); if (i < 0 || tiles[i] !== T.FLOOR || !sky[i] || street[i] || used[i] || ZN[i] !== 9) return false;
+    return !(K.walled ? K.inside(x, y) : x >= x0 - 6 && x < x1 + 6 && y >= y0 - 6 && y < y1 + 6); };
+  // its footprint open country, and a cell clear all round it of streets and of anything set down (no way blocked, a free side)
+  const clear = (x, y, w, hh) => { for (let yy = y - 1; yy <= y + hh; yy++) for (let xx = x - 1; xx <= x + w; xx++){ const i = at(xx, yy), inF = xx >= x && xx < x + w && yy >= y && yy < y + hh;
+    if (inF ? !out1(xx, yy) : i < 0 || street[i] || used[i] && tiles[i] !== T.WATER) return false; } return true; };
+  const near = (x, y, w, hh, r, f) => { for (let yy = y - r; yy < y + hh + r; yy++) for (let xx = x - r; xx < x + w + r; xx++){ const i = at(xx, yy); if (i >= 0 && f(i)) return true; } return false; };
+  const lay = (id, x, y, k) => { const v = faced(h(x, y, k, 1) % 4, h(x, y, k, 2) % 4), [w, hh] = footOf(id, v); if (!clear(x, y, w, hh)) return null;
+    const q = PL.put(id, x, y, v); if (q) out.more.push([id, x, y]); return q ? [w, hh] : null; };
+  // the blocks of the map, in a seeded order (never the top left first)
+  const blocks = []; for (let by = 0; by < H; by += G) for (let bx = 0; bx < W; bx += G) blocks.push([bx, by, h(bx, by)]); blocks.sort((a, b) => a[2] - b[2]);
+  const done = new Set(); let groups = 0;
+  // the water's edge first, where the town has one: a few seeded cells on the bank (a mill, a slip, the washing stones)
+  const bank = []; for (let y = 1; y < H - 1; y += 2) for (let x = 1; x < W - 1; x += 2) if (out1(x, y) && near(x, y, 1, 1, 1, i => tiles[i] === T.WATER)) bank.push([x, y, h(x, y, 'b')]);
+  bank.sort((p, q) => p[2] - q[2]); if (bank.length > 24) bank.length = 24;
+  const cand = bank.map(([x, y]) => [x - 1, y - 1, x, y, true]).concat(blocks.map(([bx, by]) => [bx, by, bx + 1 + h(bx, by, 1) % Math.max(1, G - 4), by + 1 + h(bx, by, 2) % Math.max(1, G - 4), false]));
+  for (const [bx, by, x, y, wb] of cand){ if (groups >= O.groups) break; if (wb && (done.has('mill') || done.has('shore'))) continue;
+    if (!out1(x, y)) continue;
+    const wet = wb || near(x, y, 3, 3, 2, i => tiles[i] === T.WATER);
+    const kinds = Object.keys(OX).filter(k => !done.has(k) && !!OX[k].wet === wet && OX[k].a.some(fits)); if (!kinds.length) continue;
+    const kind = kinds[h(bx, by, 3) % kinds.length], A = OX[kind].a.filter(fits), a = A[h(bx, by, 4) % A.length], f = lay(a, x, y, 0); if (!f) continue;
+    done.add(kind); groups++;
+    const B = OX[kind].b.filter(fits); let m = 0;
+    for (let t = 0; t < 12 && m < O.beside && B.length; t++){ const id = B[h(bx, by, 5, t) % B.length], side = h(bx, by, 6, t) % 4, u = h(bx, by, 7, t) % 3;
+      const [sx, sy] = side === 0 ? [x + u, y + f[1] + 1] : side === 1 ? [x + f[0] + 1, y + u] : side === 2 ? [x + u, y - 2] : [x - 2, y + u];
+      if (lay(id, sx, sy, 3 + t)) m++; } }
+  // the roads in: a cell back from the road out, past the town's walls
+  const R = ROADX.filter(fits), usedR = new Set(); let r = 0;
+  for (const [bx, by] of blocks){ if (r >= O.road || !R.length) break;
+    for (let t = 0; t < 6; t++){ const x = bx + h(bx, by, 8, t) % G, y = by + h(bx, by, 9, t) % G, id = R[h(bx, by, 10, t) % R.length];
+      if (!out1(x, y) || !near(x, y, 1, 1, 2, i => street[i] > 0)) continue;
+      if (usedR.has(id)) continue; if (lay(id, x, y, 20 + t)){ usedR.add(id); r++; break; } } }
   return out;
 }

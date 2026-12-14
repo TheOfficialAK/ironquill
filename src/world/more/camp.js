@@ -1,6 +1,7 @@
 /* Twice the art: the camp zone's new pieces (see ./index.js for an entry's fields). Data only. Their 3D models are in
-   src/view/more/camp.js; they are placed by the camps' own view-only dressing (view/campwatch.js campDress: the forward
-   camp, view/campmap.js; the Company's camp on the road, view/campwatch.js; the grand camp in a dungeon, view/grandcamp.js).
+   src/view/more/camp.js; they are placed by the camps' own view-only dressing through view/more/camp.js campDress (its
+   pools and the density knob CAMP_DRESS there): the forward camp (view/campmap.js dressForward), the Company's camp on the
+   road and another guild's camp across it (view/campwatch.js dressRoad), the grand camp in a dungeon (view/grandcamp.js).
    The user's camps (15 Dec): a camp lasts while the Company works the region, kept by its supplies; the Company rests,
    mends and unloads there and its staff carry the haul home, always under guard; the other guilds camp too, in their own
    colours. Nobody in a camp stands still like a ghost or a statue: each piece says who uses it now (use: the forward
@@ -64,8 +65,8 @@ export const CAMP = {
   cx_rivalpavilion: {g: 'set', foot: [3, 3], turns: 0, cm: [305, 380], front: [0, 'free'], solo: true, zones: R, life: {use: 'gather', n: 6}, exempt: 'another guild\'s pavilion: theirs, not the Company\'s'},
   cx_rivalwagon: {g: 'vehicle', foot: [3, 2], turns: 4, cm: [125, 155], front: [0, 'free'], zones: R, life: {use: 'work', n: 2}, exempt: 'another guild\'s wagon: theirs to load'},
   cx_rivalbanner: {g: 'decor', foot: [1, 1], turns: 0, cm: [250, 310], front: [0, 'free'], solo: true, zones: R, exempt: 'another guild\'s banner: only looked at'},
-  cx_rivalshields: {g: 'decor', foot: [1, 1], turns: 4, cm: [75, 95], front: [0, 'free'], zones: R, exempt: 'another guild\'s shields: theirs'},
-  cx_rivalchest: {g: 'decor', foot: [1, 1], turns: 4, cm: [50, 65], front: [0, 'free'], zones: R, exempt: 'another guild\'s chest, locked: theirs'},
+  cx_rivalshields: {g: 'decor', foot: [1, 1], turns: 4, cm: [75, 95], front: [0, 'free'], zones: R, life: {use: 'tend', n: 1}, exempt: 'another guild\'s shields: theirs'},
+  cx_rivalchest: {g: 'decor', foot: [1, 1], turns: 4, cm: [50, 65], front: [0, 'free'], zones: R, life: {use: 'work', n: 1}, exempt: 'another guild\'s chest, locked: theirs'},
   /* ---- single pieces about the camp */
   cx_shrine: {g: 'decor', foot: [1, 1], turns: 4, cm: [105, 130], front: [0, 'free'], light: 'shrine', solo: true, zones: C, life: {use: 'pray', n: 1},
     use: use('pray', .3, 'a candle lit and a word said before the road', 'hero', 'guard', 'keeper')},
@@ -78,7 +79,7 @@ export const CAMP = {
     use: use('sort', .45, 'a saddle lifted off and its blanket shaken out', 'groom', 'messenger')},
   cx_waterbutt: {g: 'furniture', foot: [1, 1], turns: 0, cm: [70, 95], front: [0, 'free'], zones: C, life: {use: 'gather', n: 2},
     use: use('tap', .35, 'a cup dipped and drunk', 'keeper', 'cook', 'groom', 'smith', 'guard', 'hero')},
-  cx_torchstake: {g: 'light', foot: [1, 1], turns: 0, cm: [185, 230], front: [0, 'free'], light: {k: 'fire', z: 28, sched: 'dusk'}, space: 3, zones: C, exempt: 'lit at dusk and left to burn'},
+  cx_torchstake: {g: 'light', foot: [1, 1], turns: 0, cm: [185, 230], front: [0, 'free'], light: {k: 'fire', z: 28, sched: 'dusk'}, space: 3, zones: C, life: {use: 'tend', n: 1}, exempt: 'lit at dusk and left to burn'},
   cx_crateopen: {g: 'furniture', foot: [1, 1], turns: 4, cm: [55, 70], front: [0, 'free'], zones: C, life: {use: 'work', n: 1},
     use: use('rummage', .3, 'the haul packed into it in straw', 'quarter', 'hero')},
   cx_sackheap: {g: 'furniture', foot: [1, 1], turns: 4, cm: [45, 60], front: [0, 'free'], zones: C, life: {use: 'work', n: 1},
@@ -99,7 +100,7 @@ export const CAMP = {
     use: use('wash', .3, 'shirts scrubbed on the board', 'keeper', 'cook')},
   cx_tarpot: {g: 'furniture', foot: [1, 1], turns: 4, cm: [35, 45], front: [0, 'free'], light: {k: 'fire', z: 4, sched: 'always'}, zones: C, life: {use: 'work', n: 1},
     use: use('stir', .3, 'the pitch stirred and a torch\'s head dipped', 'keeper', 'guard')},
-  cx_signpost: {g: 'street', foot: [1, 1], turns: 4, cm: [150, 185], front: [0, 'lane'], solo: true, zones: C, exempt: 'read in passing'},
+  cx_signpost: {g: 'street', foot: [1, 1], turns: 4, cm: [150, 185], front: [0, 'lane'], solo: true, zones: C, life: {use: 'read', n: 1}, exempt: 'read in passing'},
   cx_archbutt: {g: 'furniture', foot: [1, 1], turns: 4, cm: [100, 130], front: [0, 'free'], zones: C, life: {use: 'play', n: 2},
     use: use('shoot', .4, 'shot at for practice, the arrows pulled', 'hero', 'guard')},
   cx_quern: {g: 'furniture', foot: [1, 1], turns: 4, cm: [85, 110], front: [0, 'free'], zones: C, life: {use: 'work', n: 1},
@@ -108,7 +109,7 @@ export const CAMP = {
     use: use('sort', .5, 'a bow taken down and strung', 'hero', 'guard')},
   cx_pickets: {g: 'decor', foot: [1, 1], turns: 4, cm: [105, 147], front: [0, 'free'], zones: C, exempt: 'stakes driven against a rush: only looked at'},
   cx_spoilheap: {g: 'decor', foot: [1, 1], turns: 4, cm: [85, 105], front: [0, 'free'], zones: C, exempt: 'earth thrown up from a pit: only looked at'},
-  cx_stump: {g: 'decor', foot: [1, 1], turns: 4, cm: [45, 60], front: [0, 'free'], zones: C, exempt: 'a stump left from clearing the ground'},
+  cx_stump: {g: 'decor', foot: [1, 1], turns: 4, cm: [45, 60], front: [0, 'free'], zones: C, life: {use: 'sit', n: 1}, exempt: 'a stump left from clearing the ground'},
   cx_medchest: {g: 'furniture', foot: [1, 1], turns: 4, cm: [65, 85], front: [0, 'free'], zones: C, life: {use: 'tend', n: 1},
     use: use('rummage', .3, 'a bandage and a salve taken out', 'keeper')},
   cx_spitroast: {g: 'furniture', foot: [1, 1], turns: 4, cm: [60, 80], front: [0, 'free'], light: 'campfire', zones: C, life: {use: 'eat', n: 3},
@@ -119,6 +120,6 @@ export const CAMP = {
     use: use('scatter', .25, 'oats scooped into a nosebag', 'groom')},
   cx_alarm: {g: 'furniture', foot: [1, 1], turns: 0, cm: [125, 160], front: [0, 'free'], solo: true, zones: C, life: {use: 'tend', n: 1},
     use: use('strike', .55, 'struck to rouse the camp', 'guard')},
-  cx_lanternpole: {g: 'light', foot: [1, 1], turns: 4, cm: [155, 195], front: [0, 'free'], light: 'lantern', space: 4, zones: C, exempt: 'lit at dusk and left to burn'},
-  cx_fallenlog: {g: 'decor', foot: [1, 1], turns: 4, cm: [51, 66], front: [0, 'free'], zones: C, exempt: 'a fallen log at the camp\'s edge: leant on, only looked at'}
+  cx_lanternpole: {g: 'light', foot: [1, 1], turns: 4, cm: [155, 195], front: [0, 'free'], light: 'lantern', space: 4, zones: C, life: {use: 'tend', n: 1}, exempt: 'lit at dusk and left to burn'},
+  cx_fallenlog: {g: 'decor', foot: [1, 1], turns: 4, cm: [51, 66], front: [0, 'free'], zones: C, life: {use: 'sit', n: 2}, exempt: 'a fallen log at the camp\'s edge: leant on, only looked at'}
 };

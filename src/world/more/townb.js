@@ -6,6 +6,7 @@
    exempt until the living world (after WebGL) sends its workers out past the walls. */
 const OUT = ['outskirts'];
 const FARM = ['field', 'wood', 'hills', 'weald'], DRY = ['field', 'wood', 'hills', 'weald', 'alpine'], ALL = ['field', 'wood', 'hills', 'weald', 'alpine', 'fen', 'ash', 'snow'];
+const WET = ['field', 'wood', 'weald', 'fen', 'hills', 'alpine', 'snow'];      // the waterfront's: wherever a town has a shore
 const later = what => 'worked out past the walls (' + what + '); its workers come with the living world, so nobody is sent to it yet';
 // e(g, foot, cm, biomes, life, what, more): one piece, turned a quarter by the placer, facing free
 const e = (g, foot, cm, biomes, life, what, o) => Object.assign({g, foot, turns: 4, cm, front: [0, 'free'], aff: OUT, biomes, zones: ['town']}, life ? {life} : {}, g === 'nature' ? {} : {exempt: later(what)}, o || {});
@@ -29,7 +30,7 @@ export const TOWNB = {
   ox_sawpit: e('street', [3, 1], [180, 210], ['wood', 'weald', 'field', 'hills', 'fen'], {use: 'work', n: 2}, 'the top man and the pit man on the saw'),
   ox_logstack: e('street', [2, 1], [105, 135], ['wood', 'weald', 'field', 'hills', 'fen', 'snow'], {use: 'gather', n: 1}, 'a log rolled off for the saw'),
   ox_tanpits: e('set', [2, 2], [115, 150], ['field', 'fen', 'wood', 'hills'], {use: 'work', n: 2}, 'hides hooked out of the liquor and laid over the beam'),
-  ox_ropewalk: e('set', [4, 1], [150, 180], ['field', 'fen', 'wood'], {use: 'work', n: 2}, 'the spinner walking backwards paying out the yarn, the boy at the wheel'),
+  ox_ropeground: e('set', [4, 1], [150, 180], ['field', 'fen', 'wood'], {use: 'work', n: 2}, 'the spinner walking backwards paying out the yarn, the boy at the wheel'),
   ox_ropejack: e('street', [1, 1], [160, 190], ['field', 'fen', 'wood'], {use: 'work', n: 1}, 'its wheel turned'),
   ox_dryrack: e('street', [2, 1], [150, 180], ALL, {use: 'tend', n: 1}, 'things hung up to dry and taken in'),
   ox_tenter: e('street', [3, 1], [100, 130], ['field', 'wood', 'hills', 'weald'], {use: 'tend', n: 1}, 'the cloth hooked on and stretched'),
@@ -91,4 +92,35 @@ export const TOWNB = {
   ox_alebooth: e('set', [2, 1], [205, 230], DRY.concat(['fen', 'ash']), {use: 'trade', n: 2}, 'ale drawn and sold over the counter'),
   ox_bunting: e('decor', [3, 1], [235, 255], DRY.concat(['fen', 'ash']), null, 'strung for the fair'),
   ox_stageboards: e('set', [2, 2], [230, 250], DRY.concat(['fen', 'ash']), {use: 'play', n: 3}, 'the players acting on it'),
+  // the waterfront outside the walls
+  ox_washstones: e('street', [2, 1], [45, 50], WET, {use: 'work', n: 2}, 'the wash beaten with the beetle and rinsed'),
+  ox_upboat: e('vehicle', [2, 1], [80, 90], WET, {use: 'work', n: 1}, 'its hull tarred and its seams caulked'),
+  ox_tarpot: e('street', [1, 1], [85, 90], WET.concat(['ash']), {use: 'work', n: 1}, 'the tar stirred and ladled out for the boats', {light: {k: 'hearth', z: 3, sched: 'always'}}),
+  ox_capstan: e('street', [1, 1], [65, 70], WET, {use: 'work', n: 2}, 'its bars pushed round to haul a boat up the shore'),
+  ox_boatslip: e('set', [4, 2], [115, 125], WET, {use: 'work', n: 2}, 'the shipwright and a mate on the staging, fitting a strake', {solo: true, space: 12}),
+  ox_oarstand: e('street', [1, 1], [205, 225], WET, {use: 'gather', n: 1}, 'oars and a boathook taken down for the water'),
+  ox_ferrystage: e('set', [2, 2], [200, 220], WET, {use: 'gather', n: 2}, 'travellers waiting, the bell rung for the ferryman', {solo: true, space: 14}),
+  // the fen, the woods, the hills, the snow and the Reach
+  ox_reedstooks: e('nature', [1, 1], [110, 140], ['fen'], {use: 'gather', n: 1}),
+  ox_decoypipe: e('set', [3, 1], [95, 105], ['fen'], {use: 'tend', n: 1}, 'the decoyman and his dog working the ducks up the pipe', {solo: true}),
+  ox_withybundles: e('street', [1, 1], [105, 120], ['fen', 'wood', 'weald'], {use: 'gather', n: 1}, 'a bundle drawn for the basket-maker'),
+  ox_barkstack: e('street', [1, 1], [80, 90], ['wood', 'weald', 'field'], {use: 'gather', n: 1}, 'bark carried off to the tan pits'),
+  ox_polelathe: e('street', [2, 1], [210, 235], ['wood', 'weald'], {use: 'work', n: 1}, 'the bodger treading, turning a chair leg'),
+  ox_sheepdip: e('set', [2, 1], [185, 200], ['hills', 'alpine', 'weald', 'field'], {use: 'tend', n: 2}, 'the sheep driven through, ducked with the crook'),
+  ox_shepherdhut: e('home', [2, 1], [225, 250], ['hills', 'alpine', 'weald', 'field'], {use: 'sleep', n: 1}, 'the shepherd sleeping out with the flock at lambing'),
+  ox_icehouse: e('set', [2, 2], [145, 160], ['snow', 'glacier', 'alpine'], {use: 'work', n: 1}, 'the ice carried down into its pit in straw', {solo: true}),
+  ox_iceblocks: e('street', [2, 1], [85, 95], ['snow', 'glacier', 'alpine'], {use: 'work', n: 1}, 'a block barrowed to the ice house'),
+  ox_bloomery: e('set', [2, 1], [165, 185], ['ash', 'hills', 'alpine'], {use: 'work', n: 2}, 'the bellows worked, the bloom drawn and hammered', {light: {k: 'hearth', z: 6, sched: 'always'}, space: 8}),
+  ox_orebin: e('street', [1, 1], [90, 100], ['ash', 'hills', 'alpine'], {use: 'work', n: 1}, 'ore picked over and barrowed to the furnace'),
+  ox_stampmill: e('set', [2, 1], [225, 250], ['ash', 'hills', 'alpine'], {use: 'work', n: 1}, 'the ore fed under the stamps'),
+  // the old ruins out in the country
+  ox_ruinwall: e('set', [3, 1], [180, 250], ALL, {use: 'play', n: 2}, 'children clambering on it, a courting pair sat in its lee'),
+  ox_ruincorner: e('set', [2, 2], [210, 300], ALL, {use: 'play', n: 2}, 'its window climbed up to, a fire lit in its corner by a tramp'),
+  ox_ruintower: e('set', [2, 2], [260, 370], ALL, {use: 'play', n: 2}, 'its stair climbed for the view', {solo: true, space: 20}),
+  ox_ruinarch: e('set', [2, 1], [265, 295], ALL, {use: 'gather', n: 2}, 'walked under, the old stones carted off for building', {solo: true}),
+  ox_tumbled: e('nature', [1, 1], [25, 40], ALL, {use: 'gather', n: 1}),
+  // farm, road and wayside, the third round
+  ox_dovecote: e('home', [1, 1], [305, 340], FARM.concat(['fen', 'alpine']), {use: 'tend', n: 1}, 'the squabs taken from the nest holes, the birds fed', {space: 10}),
+  ox_haywain: e('vehicle', [1, 2], [175, 195], FARM.concat(['fen', 'alpine']), {use: 'work', n: 2}, 'hay pitched up onto the load and carted to the rick'),
+  ox_milestone: e('street', [1, 1], [50, 60], ALL, {use: 'gather', n: 1}, 'read by a traveller, sat on for a rest'),
 };

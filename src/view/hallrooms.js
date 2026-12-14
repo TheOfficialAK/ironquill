@@ -11,7 +11,10 @@
    same way every time. */
 
 /* the wall pieces two cells long (view/walldeco.js pieceSpan says the same; the policing holds them together) */
-import { faced } from '../world/catalogue.js';      // a great hearth turned to its wall (the user, 28 Nov)
+import { faced, DIRS, modelOf, lookOf, rotOf, CATALOGUE } from '../world/catalogue.js';
+import { MODELS } from './propart.js';
+import { pieceKey, stripKey } from './steady.js';
+import { USES, useSpots } from '../world/uses.js';      // (twice the art: a new piece nobody can reach to use taken out again)      // a great hearth turned to its wall (the user, 28 Nov)
 import { FAMILY } from '../sim/alastair.js';      // Jovane's raised chair kept for her (iq-m5-336m)
 export const SPAN = {wd_tapestry: 2, wd_rack: 2, wd_xbows: 2, wd_map: 2, wd_honours: 2, wd_plans: 2, wd_arras: 3, wd_carveddoor: 2, wd_asclikeness: 2,
   wd_hearth: 2, wd_armsrack: 2, wd_casks: 2, wd_herbrack: 2, wd_pells: 2, wd_waterbutt: 2, wd_chronicles: 2, wd_scholardesk: 2, wd_bellows: 2, wd_finetools: 2, wd_oilbench: 2, wd_saints: 2, wd_realmchart: 2, wd_irondoor: 2};      // (each room's own finishing touches, the owner 12 Dec)
@@ -194,17 +197,126 @@ export const ROOM_PAL = {lodge: 'ochre', quarters: 'royal', barracks: 'madder', 
 
 /* furnish every raised room. api: put(type, x, y, v, o) (the dress's own, with its checks), decals (the floor's list), L
    the hall's layout. Returns how many things it placed */
-export function furnishRooms(L, put, decals, taken){
+export function furnishRooms(L, put, decals, taken, PL){
   let n = 0;
   for (const B of L.bld || []){ if (B.state !== 'built') continue; const b = {x: B.ix, y: B.iy, w: B.iw, h: B.ih}, t = Math.max(1, B.tier || 1);
     const HG = B.id === 'great' && L.hearthGone;      // the east hearth taken out: the seats round it not set either (wallHearths)
+    const GH = B.id === 'great' ? grandHearth(L, B, put, PL) : null; if (GH) n += GH.n;      // the grand hearth and its inglenook in place of the little hearth and its settle (the user, 15 Dec)
     for (const [type, x, y, v, o, tier] of FURNISH[B.id] || []){ if ((tier || 0) > t) continue;
       if (HG && o && o.face && (o.face[0] < 0 ? b.w + o.face[0] : o.face[0]) === HG[0] && (o.face[1] < 0 ? b.h + o.face[1] : o.face[1]) === HG[1]) continue;
+      if (GH && o && o.face && (o.face[0] < 0 ? b.w + o.face[0] : o.face[0]) === GH.at[0] && (o.face[1] < 0 ? b.h + o.face[1] : o.face[1]) === GH.at[1]) continue;
       const [X, Y] = at(b, x, y);
       if (X < b.x || Y < b.y || X >= b.x + b.w || Y >= b.y + b.h) continue;
       const oo = o && o.face ? {face: at(b, o.face[0], o.face[1]).map(q => q + .5)} : o || null, P = put(type, X, Y, v, oo); if (P){ n++; if (o && o.own) P.own = o.own; } }      /* (a seat kept for its own: Jovane's raised chair, iq-m5-336m) */
     for (const [type, x, y, w, h] of FLOOR[B.id] || []) for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++){ const [X, Y] = at(b, x + xx, y + yy);
       if (X < b.x || Y < b.y || X >= b.x + b.w || Y >= b.y + b.h || (taken && taken(X, Y))) continue; decals.push(ROOM_PAL[B.id] && /^d_ru/.test(type) ? {c: X, r: Y, type, pal: ROOM_PAL[B.id]} : {c: X, r: Y, type}); } }
+  return n; }
+
+/* the great hall's heart (the user, 15 Dec: "the hearth (fireplace) in the big hall is TINY and with a lame couch? should
+   be grand and have people actually use it and hang around"): the sim's one-cell hearth on the hall's side wall drawn as
+   the grand hearth, three cells along the wall (its prop kept, so the hall's warm spots and the raid's grid are the same),
+   and round it an inglenook: a high settle either side turned to the fire, a wing chair at each settle's wall end, a
+   bearskin on the floor between, the log basket and the fire irons by the jambs. [type, x out from the wall, y from the
+   hearth's cell, the point it faces (the same way)]; mirrored on the east wall. HX_HEARTH_ON: the knob (false: the old
+   hearth and its settle back) */
+export const HX_HEARTH_ON = true;
+export const HX_HEARTH = [['hx_bearrug', 1, -1, null], ['hx_inglesettle', 1, -2, [1.5, 0]], ['hx_inglesettle', 1, 2, [1.5, 0]],
+  ['hx_greatchair', 0, -2, [.5, 0]], ['hx_greatchair', 0, 2, [.5, 0]], ['hx_logbasket', 0, -3, null], ['hx_fireirons', 0, 3, null], ['hx_hearthstool', 2, 1, [0, 0]]];
+const FOOTW = {hx_bearrug: 2, hx_inglesettle: 2};
+function grandHearth(L, B, put, PL){ const d = L.d, W = d.W; if (!HX_HEARTH_ON || !d) return null;
+  const p = d.props.find(q => q.type === 'f_hearth' && !q.r3 && !q.off && (Math.floor(q.x) === B.ix || Math.floor(q.x) === B.ix + B.iw - 1) && Math.floor(q.y) > B.iy + 3 && Math.floor(q.y) < B.iy + B.ih - 4); if (!p) return null;
+  const hx = Math.floor(p.x), hy = Math.floor(p.y), east = hx !== B.ix, sx = east ? -1 : 1, i = hy*W + hx, blk = d.block[i];
+  d.block[i] = 0; const U = PL && PL.G.used, ub = U ? U[i] : 0; if (U) U[i] = 0; const o = put('grandhearth', hx, hy - 1, 0, {face: [hx + .5 + sx*3, hy + .5]}); if (!o){ d.block[i] = blk; if (U) U[i] = ub; return null; }
+  p.r3 = true; p.light = null; p.type = 'gone'; p.off = true; let n = 1;      // (the sim's sprite hearth stood in for by the grand one, as wallHearths does the east one)
+  for (const [type, x, y, f] of HX_HEARTH){ const w = FOOTW[type] || 1, X = east ? hx - x - (w - 1) : hx + x, Y = hy + y;
+    if (type === 'hx_bearrug' && U) for (let yy = Y; yy < Y + 2; yy++) for (let xx = X; xx < X + 2; xx++) if (!d.block[yy*W + xx]) U[yy*W + xx] = 0;      // (laid on the hearth's own floor, where its warmers stand: it is walked on)
+    const face = f ? [hx + .5 + sx*f[0], hy + .5 + f[1]] : null; if (put(type, X, Y, 0, face ? {face} : null)) n++; }
+  return {n, at: [hx - B.ix, hy - B.iy]}; }
+
+/* twice the art in the Quarter (the user, 15 Dec: at least double the pieces, many over more than one cell): each raised
+   room takes a few of its own new pieces (src/world/more/hall.js), drawn from HX_EXTRA by a seed of the room's place, so a
+   room looks the same on every visit: [id, 'wall' (backed onto the room's north or west wall, turned into the room) or
+   'free' (out on its floor), the room's tier it waits for]. Through the dress's own put (its reach check: no way, door or
+   room is ever closed), never where a doorway's step is, after everything the rooms were already given. HX_DENSITY: the
+   knob, how many a room takes (by its id, else per), 0 for none */
+export const HX_DENSITY = {per: 3, great: 10, staffhouse: 4, lodge: 8, trophy: 6, archive: 6, tavern: 7, captains: 4, chapel: 4, infirmary: 5, bathhouse: 3, maproom: 3, quarters: 0, vault: 0, trophy_beasts: 0};
+export const HX_EXTRA = {
+  great: [['hx_armswall', 'wall'], ['hx_longdresser', 'wall'], ['hx_guildshrine', 'wall', 2], ['hx_gallery', 'wall', 3], ['hx_harnesspair', 'wall', 2], ['hx_buffet', 'wall'], ['hx_candletree', 'free'], ['hx_plinth', 'free', 3], ['hx_standard', 'free'], ['hx_candletree', 'free'], ['hx_harp', 'free', 4], ['hx_rolllectern', 'free'], ['hx_maptable', 'free', 3]],
+  tavern: [['hx_range', 'wall'], ['hx_bakeoven', 'wall'], ['hx_sink', 'wall'], ['hx_kitchentable', 'free'], ['hx_potrack', 'wall'], ['hx_spit', 'free', 2], ['hx_choppingblock', 'free'], ['hx_flourbin', 'wall'], ['hx_hamrack', 'free', 2], ['hx_cheesepress', 'wall', 3],
+    ['hx_barcounter', 'free'], ['hx_gametable', 'free'], ['hx_alecask', 'wall'], ['hx_winerack', 'wall'], ['hx_caskrack', 'wall', 2], ['hx_hearthbench', 'free']],      // (the tavern the Quarter's kitchen too)
+  tavern_store: [['hx_caskrack', 'wall'], ['hx_winerack', 'wall'], ['hx_alecask', 'wall']],
+  mess: [['hx_staffboard', 'free'], ['hx_longdresser', 'wall'], ['hx_buffet', 'wall'], ['hx_alecask', 'wall'], ['hx_flourbin', 'wall'], ['hx_sink', 'wall']],
+  staffhouse: [['hx_washcopper', 'wall'], ['hx_mangle', 'free'], ['hx_dryinghorse', 'free'], ['hx_washtubs', 'wall'], ['hx_pressingtable', 'free'], ['hx_linenpress', 'wall'], ['hx_bootrack', 'wall']],      // (the staff's laundry; their kitchen is the tavern's)
+  archive: [['hx_librarybay', 'wall'], ['hx_readingdesk', 'free'], ['hx_scrollrack', 'wall'], ['hx_bookcart', 'free'], ['hx_rolllectern', 'free'], ['hx_charttable', 'free'], ['hx_orrery', 'free'], ['hx_telescope', 'free']],
+  archive_muniment: [['hx_scrollrack', 'wall'], ['hx_planchest', 'wall']],
+  library: [['hx_librarybay', 'wall'], ['hx_scrollrack', 'wall'], ['hx_bookcart', 'free']],
+  maproom: [['hx_maptable', 'free'], ['hx_planchest', 'wall'], ['hx_charttable', 'free'], ['hx_orrery', 'free']],
+  observatory: [['hx_orrery', 'free'], ['hx_telescope', 'free']],
+  forge: [['hx_armourer', 'free'], ['hx_toolwall', 'wall']],
+  armoury: [['hx_swordrack', 'wall'], ['hx_mailstand', 'free'], ['hx_arrowbins', 'wall'], ['hx_bowrack', 'wall']],
+  counting: [['hx_countingtable', 'free'], ['hx_coffers', 'wall']],
+  trophy: [['hx_beastskull', 'free'], ['hx_trophycase', 'free'], ['hx_hornstand', 'free'], ['hx_plinth', 'free'], ['hx_harnesspair', 'wall'], ['hx_armswall', 'wall'], ['hx_swordrack', 'wall'], ['hx_standard', 'free']],
+  chapel: [['hx_votives', 'wall'], ['hx_prayerrail', 'free'], ['hx_font', 'free'], ['hx_reliquary', 'free']],
+  infirmary: [['hx_herbtable', 'wall'], ['hx_still', 'free'], ['hx_medchest', 'wall'], ['hx_bathtub', 'free'], ['hx_towelrail', 'wall']],
+  infirmary_bath: [['hx_bathbench', 'wall'], ['hx_towelrail', 'wall']],
+  barracks_wash: [['hx_washtubs', 'wall'], ['hx_bathbench', 'wall'], ['hx_towelrail', 'wall']],
+  infirmary_ward: [['hx_medchest', 'wall'], ['hx_washbasin', 'wall']],
+  bathhouse: [['hx_bathtub', 'free'], ['hx_bathstove', 'wall'], ['hx_towelrail', 'wall'], ['hx_bathbench', 'wall'], ['hx_plungepool', 'free']],
+  lodge: [['hx_hearthbench', 'free'], ['hx_firescreen', 'free'], ['hx_trunks', 'wall'], ['hx_bootrack', 'wall'], ['hx_drawers', 'wall'], ['hx_gametable', 'free'], ['hx_staffboard', 'free'], ['hx_range', 'wall'], ['hx_spit', 'free'], ['hx_potrack', 'wall'], ['hx_flourbin', 'wall'], ['hx_barcounter', 'free'], ['hx_mangle', 'free'], ['hx_cheesepress', 'wall']],
+  guest: [['hx_washbasin', 'wall'], ['hx_trunks', 'wall'], ['hx_bureau', 'wall']],
+  barracks: [['hx_bootrack', 'wall'], ['hx_trunks', 'wall'], ['hx_washbasin', 'wall'], ['hx_bathbench', 'free']],
+  bunkhouse: [['hx_bootrack', 'wall'], ['hx_trunks', 'wall'], ['hx_drawers', 'wall']],
+  longbarracks: [['hx_bootrack', 'wall'], ['hx_washbasin', 'wall'], ['hx_trunks', 'wall']],
+  dormer: [['hx_trunks', 'wall'], ['hx_drawers', 'wall'], ['hx_washbasin', 'wall'], ['hx_linenpress', 'wall']],
+  keep: [['hx_bureau', 'wall'], ['hx_drawers', 'wall'], ['hx_bootrack', 'wall']],
+  captains: [['hx_bureau', 'wall'], ['hx_drawers', 'wall'], ['hx_trunks', 'wall'], ['hx_washbasin', 'wall']],
+  gatelodge: [['hx_bootrack', 'wall'], ['hx_hearthstool', 'free']],
+  stables: [['hx_saddlerack', 'wall'], ['hx_tackchest', 'wall']],
+  menagerie: [['hx_tackchest', 'wall']],
+  heroes: [['hx_questboard', 'wall'], ['hx_plinth', 'free'], ['hx_greatchair', 'free']],
+  yard_shed: [['hx_choppingblock', 'free']]};
+const hxh = (x, y, k) => { let h = Math.imul(x + 41, 374761393) ^ Math.imul(y + 13, 668265263) ^ Math.imul((k | 0) + 3, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0)/4294967296; };
+const frontFree = (d, o) => { const W = d.W, [dx, dy] = DIRS[(o.v >> 10) & 3], cells = [];
+  if (dx) for (let y = o.y; y < o.y + o.h; y++) cells.push([dx > 0 ? o.x + o.w : o.x - 1, y]); else for (let x = o.x; x < o.x + o.w; x++) cells.push([x, dy > 0 ? o.y + o.h : o.y - 1]);
+  return cells.some(([x, y]) => x >= 0 && y >= 0 && x < W && y < d.H && d.tiles[y*W + x] === 1 && !d.block[y*W + x]); };
+export function hxDress(L, put, PL, objs, unput){ let n = 0; const d = L.d, W = d.W, propAt = new Set();
+  for (const p of d.props) if (p.type !== 'gone'){ const px = Math.floor(p.x), py = Math.floor(p.y), r = p.m3 || (CATALOGUE[p.type] && CATALOGUE[p.type].in3d) ? 1 : 0; for (let y = py - r; y <= py + r; y++) for (let x = px - r; x <= px + r; x++) propAt.add(y*W + x); }      // (a sprite made a 3D bed after, its length kept free too)      // (never over a sprite piece: a brazier, a pell, a lamp)
+  for (const o of objs || []) if (/^loft/.test(o.type)) for (let y = o.y - 2; y <= o.y + o.h + 1; y++) for (let x = o.x - 2; x <= o.x + o.w + 1; x++) propAt.add(y*W + x);      // (the lodge's loft and its beds, laid after, kept their room)
+  const onProp = o => { for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++) if (propAt.has(y*W + x)) return true; return false; };
+  for (const B of L.bld || []){ const list = HX_EXTRA[B.id]; if (B.state !== 'built' || !list) continue; const want = HX_DENSITY[B.id] != null ? HX_DENSITY[B.id] : HX_DENSITY.per; if (!want) continue;
+    const t = Math.max(1, B.tier || 1), x0 = B.ix, y0 = B.iy, w = B.iw, h = B.ih, cx = x0 + w/2, cy = y0 + h/2;
+    const nearDoor = (x, y) => (B.doors || []).some(q => Math.abs(q[0] - x) + Math.abs(q[1] - y) < 3);
+    const order = list.filter(q => (q[2] || 0) <= t).map((q, k) => [hxh(B.x, B.y, k), q]).sort((a, b) => a[0] - b[0]).map(q => q[1]); let got = 0;
+    for (const [id, where] of order){ if (got >= want) break; const cells = [];
+      const m = w < 8 || h < 6 ? 1 : 2, floor = []; for (let y = y0 + m; y < y0 + h - m; y++) for (let x = x0 + m; x < x0 + w - m; x++) if (B.id !== 'great' || ((x - x0 <= 6 || x - x0 >= w - 7) && y - y0 !== 12)) floor.push([x, y]);      // (the great hall's floor its side aisles: the feast's tables and the cross walk kept)
+      if (where === 'wall'){ for (let x = x0; x < x0 + w; x++) cells.push([x, y0]); for (let y = y0 + 1; y < y0 + h - 1; y++) cells.push([x0, y]); } else cells.push(...floor);
+      if (!cells.length) continue; const k0 = Math.floor(hxh(B.x + id.length, B.y, got)*cells.length);
+      for (let k = 0; k < cells.length; k++){ const [x, y] = cells[(k0 + k) % cells.length]; if (nearDoor(x, y)) continue;
+        const o = put(id, x, y, 0, {face: [cx, cy]}); if (!o) continue;
+        if (PL && (!frontFree(L.d, o) || onProp(o))){ (unput || PL.undo)(o); continue; }      // (and its cells let go, so a bed laid after may run there)      // (its working face kept clear: somebody can stand to it)
+        got++; n++; break; } } }      /* (a piece with no room where it belongs is left out, never forced) */
+  return n; }
+
+/* once the whole Quarter is laid: a new piece someone works at that was closed in on every side by what came after is
+   taken up again (the grand hearth and its seats never), so no piece stands that nobody can use */
+export function hxPrune(L, objs, PL){ const d = L.d, W = d.W; let n = 0; if (!PL) return n;
+  const free = (x, y) => x >= 0 && y >= 0 && x < W && y < d.H && d.tiles[y*W + x] === 1 && !d.block[y*W + x];
+  for (const o of objs.slice()) if (/^hx_/.test(o.type) && USES[o.type] && !useSpots(o, free, true).length){ PL.undo(o); n++; }
+  n += hxDepth(objs, PL);
+  return n; }
+/* a new piece that would be drawn out of its true order against a neighbour (a long piece's strips against a chair set
+   tight before it, tools/police/depth341.mjs) is taken up again: the old piece keeps its place */
+const HXD = new Map();
+function hxDims(o){ const type = modelOf(o.type), k = type + ':' + (o.v | 0); let D = HXD.get(k); if (D !== undefined) return D; const mk = MODELS[type]; D = null;
+  if (mk){ const md = mk(lookOf(o.v | 0), 1, '', 0); let hz = 0; for (const s of md.solids || []) hz = Math.max(hz, s.bb ? s.bb[5] : 0); const t = (rotOf(type, o.v | 0) & 1) === 1; D = {w: t ? md.h : md.w, h: t ? md.w : md.h, hz}; }
+  HXD.set(k, D); return D; }
+function hxPiece(o){ const D = hxDims(o); if (!D) return null; const {w, h, hz} = D, c0 = Math.round(o.x - o.y), keys = new Map();
+  for (let k = -h; k <= w - 1; k++) keys.set(c0 + k, w + h <= 3 ? pieceKey(o.x, o.y, w, h, o.dk) : o.x + o.y + stripKey(w, h, k) - .01 + (o.dk || 0));
+  return {o, x: o.x, y: o.y, w, h, keys, y0: (o.x + o.y)*8 - hz, y1: (o.x + w + o.y + h)*8}; }
+function hxWrong(a, b){ if (a.y1 <= b.y0 || b.y1 <= a.y0) return false; const E = 1e-6, aB = a.x + a.w <= b.x + E || a.y + a.h <= b.y + E, bB = b.x + b.w <= a.x + E || b.y + b.h <= a.y + E;
+  if (aB === bB) return false; const [far, near] = aB ? [a, b] : [b, a]; for (const [c, kf] of far.keys){ const kn = near.keys.get(c); if (kn != null && kf >= kn) return true; } return false; }
+function hxDepth(objs, PL){ let n = 0; const P = objs.map(hxPiece).filter(Boolean);
+  for (const a of P.filter(q => /^hx_/.test(q.o.type) && q.o.type !== 'hx_bearrug')){ if (P.some(b => b !== a && !b.gone && hxWrong(a, b))){ a.gone = true; PL.undo(a.o); n++; } }
   return n; }
 
 /* the Garrison Ward's lodgings lived in from outside (iq-m5-336b, the lodgings' extras): by each one's tier what its

@@ -8,6 +8,59 @@
    wagons drawn up, the earthworks dug; and the other guilds' tents in their own colours. Heights in px (a hero 25 px =
    175 cm, 1 px = 7 cm). A rival guild's cloth is drawn in 'red' and 'gold' only, so view/bannerart.js liveryCloth paints
    it in that guild's colours where it stands. */
+import { placer } from '../../world/place.js';
+import { hashSeed } from '../../sim/rng.js';
+
+/* ---- placing them (view only): the camps' own dressing calls campDress with its grid and what must stay open. */
+/* the density knob: how many new pieces a camp takes, by kind of camp (the later density step, after WebGL, raises these;
+   kept to a handful now so a frame costs what it did) */
+export const CAMP_DRESS = {forwardIn: 2, forwardOut: 3, road: 2, rival: 3, grand: 2};
+/* what each kind of camp draws from (a seed picks among them, so two camps differ) */
+export const CAMP_POOL = {
+  // inside the forward camp's fence: small pieces its folk use (the cook, the groom, the quartermaster, the guards)
+  forwardIn: ['cx_tallyboard', 'cx_crateopen', 'cx_sackheap', 'cx_haulchest', 'cx_shieldstake', 'cx_bowrack', 'cx_waterbutt', 'cx_quern', 'cx_washtub', 'cx_saddlerack', 'cx_fodderbin',
+    'cx_medchest', 'cx_harnesspost', 'cx_alarm', 'cx_shrine', 'cx_yokepails', 'cx_bedrolls', 'cx_spearstook', 'cx_chopblock', 'cx_cauldron', 'cx_tarpot', 'cx_lanternpole'],
+  // just outside it: the camp's bigger works, the haul, the horse lines, the wash, the earthworks
+  forwardOut: ['cx_watchtower', 'cx_well', 'cx_dryline', 'cx_earthwork', 'cx_ditch', 'cx_palisade', 'cx_ovens', 'cx_fieldkitchen', 'cx_haulsort', 'cx_farrier', 'cx_haynets', 'cx_surgeontent',
+    'cx_qmstores', 'cx_maptent', 'cx_haulcart', 'cx_laager', 'cx_firecircle', 'cx_archbutt', 'cx_latrine', 'cx_fieldsmithy', 'cx_messtent', 'cx_washplace', 'cx_armoury', 'cx_woodpile', 'cx_torchstake'],
+  // a night's camp on the road: what such a camp leaves standing, at the clearing's edge
+  road: ['cx_woodpile', 'cx_chopblock', 'cx_stump', 'cx_fallenlog', 'cx_cairn', 'cx_spoilheap', 'cx_waterbutt', 'cx_yokepails', 'cx_saddlerack', 'cx_tarpline', 'cx_dryline', 'cx_signpost'],
+  // another guild's camp across the road, painted in its colours where it stands
+  rival: ['cx_rivaltent', 'cx_rivalbanner', 'cx_rivalwagon', 'cx_rivalshields', 'cx_rivalchest', 'cx_rivalpavilion'],
+  // the grand camp in a dungeon: one cell each, never splitting a room
+  grand: ['cx_medchest', 'cx_crateopen', 'cx_sackheap', 'cx_shieldstake', 'cx_spearstook', 'cx_waterbutt', 'cx_tallyboard', 'cx_haulchest', 'cx_bedrolls', 'cx_torchstake', 'cx_cauldron']};
+/* G: the grid {W, H, tiles, block, objs, road}. o: {seed, write (put into G itself, so its walkers go round them; else into
+   copies, the sim's grid never touched), zones: [{pool, n, cell(x, y) true where it may stand, face [x, y], loose: only a solid thing round it counts}], keep: points
+   kept clear with a cell round each, reach: points that must stay joined to reach[0] over open ground}. Each piece needs open
+   ground all round it (a free side to use it from, never wedged against another) and is taken back out if it would cut a
+   way. Returns the pieces placed ({type, v, x, y, w, h}). No random numbers: hashes of the seed. */
+export function campDress(G, o){
+  const W = G.W, H = G.H, N = W*H, seed = o.seed >>> 0, block = o.write ? G.block : Uint8Array.from(G.block || new Uint8Array(N)), objs = o.write ? G.objs : [];
+  const used = new Uint8Array(N); for (let i = 0; i < N; i++) if (block[i]) used[i] = 1;
+  for (const q of G.objs || []) for (let y = q.y; y < q.y + (q.h || 1); y++) for (let x = q.x; x < q.x + (q.w || 1); x++) if (x >= 0 && y >= 0 && x < W && y < H) used[y*W + x] = 1;
+  for (const p of G.props || []) { const x = Math.floor(p.x), y = Math.floor(p.y); if (x >= 0 && y >= 0 && x < W && y < H) used[y*W + x] = 1; }
+  const keep = new Uint8Array(N); for (const [kx, ky] of o.keep || []) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){ const x = Math.floor(kx) + dx, y = Math.floor(ky) + dy; if (x >= 0 && y >= 0 && x < W && y < H) keep[y*W + x] = 1; }
+  const open = i => G.tiles[i] === 1 && !block[i];
+  const ringFree = (x, y, w, h, loose) => { for (let yy = y - 1; yy <= y + h; yy++) for (let xx = x - 1; xx <= x + w; xx++){ if (xx >= x && xx < x + w && yy >= y && yy < y + h) continue; if (xx < 0 || yy < 0 || xx >= W || yy >= H) return false; const i = yy*W + xx; if (!open(i) || !loose && used[i] && !(G.road && G.road[i])) return false; } return true; };      // (loose: a low thing beside it, grass or a bush, is no wall)
+  let R = (o.reach || []).filter(p => p).map(([x, y]) => Math.floor(y)*W + Math.floor(x)).filter(i => i >= 0 && i < N); const RS = new Set(R);
+  const flood = () => { const seen = new Uint8Array(N), q = [R[0]]; seen[R[0]] = 1;
+    for (let k = 0; k < q.length; k++){ const i = q[k], x = i % W; for (const j of [x + 1 < W ? i + 1 : -1, x > 0 ? i - 1 : -1, i + W < N ? i + W : -1, i - W]){ if (j < 0 || seen[j] || !(open(j) || RS.has(j))) continue; seen[j] = 1; q.push(j); } }
+    return seen; };
+  if (R.length > 1){ const s0 = flood(); R = R.filter(i => s0[i]); }      // (only what is reached now must stay reached: a spot out in the trees never was)
+  const joined = () => { if (R.length < 2) return true; const seen = flood(); return R.every(i => seen[i]); };
+  const P = placer({W, H, tiles: G.tiles, block, used, objs, road: G.road, view: 'camp', open: i => G.tiles[i] === 1 && !keep[i]});
+  const out = [];
+  (o.zones || []).forEach((Z, zi) => { if (!Z.n || !Z.pool || !Z.pool.length) return;
+    const cells = []; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (Z.cell(x, y)) cells.push([x, y, hashSeed('cxcell', seed, zi, x, y) >>> 0]);
+    cells.sort((a, b) => a[2] - b[2]);
+    const pool = Z.pool.slice().sort((a, b) => (hashSeed('cxpick', seed, zi, a) >>> 0) - (hashSeed('cxpick', seed, zi, b) >>> 0));      // this camp's own order of the pool
+    let got = 0;
+    for (const type of pool){ if (got >= Z.n) break; const look = hashSeed('cxlook', seed, type) % 4;
+      for (const [x, y] of cells){ const it = P.put(type, x, y, look, Z.face ? {face: Z.face} : {}); if (!it) continue;
+        if (!ringFree(it.x, it.y, it.w || 1, it.h || 1, Z.loose) || !Z.cell(it.x + (it.w || 1) - 1, it.y + (it.h || 1) - 1) || !joined()){ P.undo(it); continue; }      // (wedged, out of its zone, or cutting a way: taken back out)
+        out.push(it); got++; break; } } });
+  return out; }
+
 export function campModels(MODELS, MAT, P){
   const {box, cyl, cone, ell, rod, sph, gable, pent, obox, wedge, gore, R5, hh, K} = P;
   Object.assign(MAT, {

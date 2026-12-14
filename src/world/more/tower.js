@@ -51,7 +51,7 @@ export const TOWER = {
   ux_ashdrift: T(1, [98, 109]),      // a drift of ash with a blackened shield and a sword's hilt half buried in it
   ux_toolrack: T(1, [240, 280], {use: 'work', n: 1}),      // a blackened rack of forge tools: tongs and hammers hung, a poker fallen
   // the Root Halls
-  ux_rootsnarl: T(2, [110, 123]),      // a great snarl of roots arching in and out of the floor, knotted where they cross
+  ux_rootsnarl: T(2, [118, 130]),      // a great snarl of roots arching in and out of the floor, knotted where they cross
   ux_rootcage: T(1, [290, 340]),      // a cracked standing stone gripped and climbed by roots
   ux_cocoon: T(1, [305, 360]),      // a webbed cocoon hung from a root that bends over, strands to the floor
   // the Drowned Undercroft

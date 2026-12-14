@@ -47,6 +47,11 @@ export function dunModels(MODELS, MAT, P){
     for (let k = 0; k < n; k++){ const cx = x0 + (x1 - x0)*(k + .5)/n + (r(sd, k, 41) - .5)*.08, h = H*(.55 + .45*r(sd, k, 42)), rx = (x1 - x0)/n*.8 + .04;
       s.push(ell(cx, .14 + r(sd, k, 43)*.08, h*.5, rx, .14 + r(sd, k, 44)*.06, h*.55, k % 2 ? m : (m2 || m), {cut: [UNDER]}));
       s.push(sph(cx + (r(sd, k, 45) - .5)*.1, .2 + r(sd, k, 46)*.1, h*(.85 + r(sd, k, 47)*.15), 2 + r(sd, k, 48)*2, m2 || m, {noLine: true})); } };
+  // a rock lip out from the wall at height z: lumps of rock at their own heights and depths, snow lumped on some, never one bar
+  const lip = (s, sd, x0, x1, z, m, m2, snow) => { const n = Math.max(4, Math.round((x1 - x0)*5));
+    for (let k = 0; k < n; k++){ const cx = x0 + (x1 - x0)*(k + .5)/n + (r(sd, k, 61) - .5)*.07, dz = (r(sd, k, 62) - .5)*2.4, rx = (x1 - x0)/n*.75 + .05;
+      s.push(ell(cx, .12 + r(sd, k, 63)*.06, z + dz, rx, .12 + r(sd, k, 64)*.07, 1.6 + r(sd, k, 65)*1.6, k % 2 ? m : (m2 || m), {noLine: k % 3 === 2}));
+      if (snow && r(sd, k, 66) < .75) s.push(ell(cx + (r(sd, k, 67) - .5)*.08, .12 + r(sd, k, 68)*.05, z + dz + 1.6 + r(sd, k, 69)*.8, rx*(.5 + r(sd, k, 70)*.4), .08 + r(sd, k, 71)*.05, .8 + r(sd, k, 72)*1, 'snow', {noLine: true})); } };
   const M = MODELS;
 
   /* ---------------------------------------------------------------- the fallen: ruins, rubble, wrecked works */
@@ -76,7 +81,9 @@ export function dunModels(MODELS, MAT, P){
   M.dx_colossushead = (v) => { const s = [], m = ['lime', 'rstone', 'dark', 'marble'][v & 3];
     s.push(ell(1.05, .5, 9, .72, .42, 11, m, {cut: [UNDER]}));      // the head on its side
     s.push(ell(1.15, .86, 12, .16, .12, 4, m), ell(1.45, .84, 7, .16, .12, 2.2, m), ell(.85, .82, 15, .14, .14, 2.6, m));      // nose, lips, the brow's ridge
-    s.push(sph(.92, .88, 13.4, 1.2, 'dx_void', {noLine: true}));      // an empty eye
+    s.push(sph(.92, .88, 13.4, 1.2, 'dx_void', {noLine: true}), sph(.92, .86, 5.6, 1.1, 'dx_void', {noLine: true}));      // its empty eyes, one over the other as it lies
+    s.push(ell(.88, .85, 9.6, .07, .12, 4.4, m), ell(1.32, .88, 10.4, .05, .08, 2.6, 'dx_void', {noLine: true}), ell(1.05, .5, 19.4, .26, .16, 1.8, m));      // the nose's ridge, the mouth's line, the ear up top
+    for (let k = 0; k < 5; k++) s.push(blk(1.72 + r(43 + v, k, 1)*.12, .3 + k*.1, 4 + r(43 + v, k, 2)*8, .14, .12, 4 + r(43 + v, k, 3)*5, r(43 + v, k, 4)*3, .3, k % 2 ? m : 'mortar', {noLine: true}));      // the neck, snapped ragged
     for (let k = 0; k < 5; k++){ const a = -.9 + k*.45; s.push(rod([.42, .5 + Math.sin(a)*.3, 8 + k*2.2], [.1, .5 + Math.sin(a)*.36, 8 + k*2.6], 1.8, m), cone(.1, .5 + Math.sin(a)*.36, .06, .01, 6 + k*2.6, 10 + k*2.6, m)); }      // the crown's spikes, pointing along the floor
     s.push(dome(1.6, .3, .24, .16, 4, 'moss', {noLine: true}), dome(.65, .8, .2, .12, 3, 'moss', {noLine: true}));
     scatter(s, 47 + v, .05, 1.95, .05, .95, 8, [m, 'mortar']);
@@ -302,16 +309,20 @@ export function dunModels(MODELS, MAT, P){
   // a frozen waterfall (2x1): ice poured down the wall from a rock lip, bulging, its foot a ragged apron of ice
   M.dx_frozenfall = (v) => { const s = [];
     crag(s, 131 + v, 0, 2, 7, 'rbasalt', 'dark');
-    s.push(box(.2, .0, 28, 1.8, .2, 31, 'rbasalt'), sph(.4, .12, 31, 3, 'rbasalt'), sph(1.5, .14, 31.4, 3.4, 'dark'), ell(1, .1, 31.6, .8, .12, 2.4, 'snow'));      // the lip, snow on it
-    for (let k = 0; k < 7; k++){ const x = .3 + k*.23 + (r(131, k, 1) - .5)*.06, w = .1 + r(131, k, 2)*.06; s.push(ell(x, .18 + r(131, k, 3)*.08, 14.5, w, .1, 14.5 - r(131, k, 4)*2, k % 2 ? 'dx_ice' : 'ice')); }      // the poured columns
+    lip(s, 131 + v, .1, 1.9, 29.5, 'rbasalt', 'dark', true);      // the lip, lumped, snow on it
+    for (let k = 0; k < 7; k++){ const x = .3 + k*.23 + (r(131, k, 1) - .5)*.06, w = .08 + r(131, k, 2)*.07, top = 29 - r(131, k, 4)*3, bot = r(131, k, 10) < .35 ? 4 + r(131, k, 11)*6 : 0;      // the poured columns, each its own length
+      s.push(ell(x, .18 + r(131, k, 3)*.08, (top + bot)/2, w, .1, (top - bot)/2, k % 2 ? 'dx_ice' : 'ice'));
+      if (r(131, k, 12) < .6) s.push(ell(x + (r(131, k, 13) - .5)*.06, .24 + r(131, k, 14)*.06, 6 + r(131, k, 15)*16, w*1.3, .1, 2 + r(131, k, 16)*3, 'dx_ice', {noLine: true})); }      // (bulges where it froze thick)
     for (let k = 0; k < 6; k++) icicle(s, .4 + k*.24, .22 + r(131, k, 5)*.06, 28, 4 + r(131, k, 6)*5, .05);
     for (let k = 0; k < 7; k++) s.push(dome(.2 + k*.27, .4 + r(131, k, 7)*.25, .14 + r(131, k, 8)*.06, .14, 2 + r(131, k, 9)*3, k % 2 ? 'ice' : 'dx_ice'));      // the apron, lumped
     return {w: 2, h: 1, solids: s}; };
   // a greater frozen fall (3x1): falls joined, a dark of ice behind the middle one, spikes at their foot
   M.dx_frozenfall3 = (v) => { const s = [];
     crag(s, 137 + v, 0, 3, 10, 'rbasalt', 'dark');
-    s.push(box(.1, .0, 34, 2.9, .22, 37, 'rbasalt'), ell(1.5, .1, 37.6, 1.3, .14, 2.6, 'snow'));
-    for (let k = 0; k < 11; k++){ const x = .25 + k*.25 + (r(137, k, 1) - .5)*.08, w = .09 + r(137, k, 2)*.06, h = k === 5 ? 9 : 17.5; s.push(ell(x, .18 + r(137, k, 3)*.08, h, w, .1, h - r(137, k, 4)*2, k % 2 ? 'dx_ice' : 'ice')); }
+    lip(s, 137 + v, .05, 2.95, 35.5, 'rbasalt', 'dark', true);
+    for (let k = 0; k < 11; k++){ const x = .25 + k*.25 + (r(137, k, 1) - .5)*.08, w = .08 + r(137, k, 2)*.07, top = 35 - r(137, k, 4)*4, bot = k === 5 ? 16 : r(137, k, 10) < .3 ? 5 + r(137, k, 11)*8 : 0;
+      s.push(ell(x, .18 + r(137, k, 3)*.08, (top + bot)/2, w, .1, (top - bot)/2, k % 2 ? 'dx_ice' : 'ice'));
+      if (r(137, k, 12) < .55) s.push(ell(x + (r(137, k, 13) - .5)*.06, .24 + r(137, k, 14)*.06, 6 + r(137, k, 15)*20, w*1.3, .1, 2 + r(137, k, 16)*3, 'dx_ice', {noLine: true})); }
     s.push(ell(1.5, .32, 3, .26, .04, 5, 'dx_void', {noLine: true, noShadow: true}));
     for (let k = 0; k < 9; k++) icicle(s, .3 + k*.3, .24, 34, 5 + r(137, k, 5)*6, .055);
     for (let k = 0; k < 7; k++) spike(s, .2 + k*.4 + r(137, k, 6)*.1, .55 + r(137, k, 7)*.35, 0, 3 + r(137, k, 8)*5, .06 + r(137, k, 9)*.03);
@@ -320,9 +331,9 @@ export function dunModels(MODELS, MAT, P){
   // an icicle curtain (2x1): a rock shelf out from the wall, a fringe of icicles down to a man's chest, broken ones below
   M.dx_iciclecurtain = (v) => { const s = [];
     crag(s, 141 + v, 0, 2, 5, 'rbasalt');
-    for (let k = 0; k < 5; k++) s.push(ell(.2 + k*.4, .26, 22, .26, .26, 2.4 + r(141, k, 1)*1.4, k % 2 ? 'rbasalt' : 'dark'));      // the shelf, ragged
-    for (let k = 0; k < 8; k++) s.push(box(.1 + k*.22, .02, 0, .3 + k*.22, .12, 21, k % 2 ? 'rbasalt' : 'dark', {noLine: true}));
-    for (let k = 0; k < 5; k++) s.push(ell(.2 + k*.4, .24, 24.4, .22, .2, 1.4 + r(141, k, 9), 'snow', {noLine: true}));
+    for (let k = 0; k < 7; k++) s.push(ell(.15 + k*.28 + (r(141, k, 10) - .5)*.08, .22 + r(141, k, 11)*.1, 21.5 + (r(141, k, 12) - .5)*2.4, .2 + r(141, k, 13)*.08, .2 + r(141, k, 1)*.08, 1.8 + r(141, k, 14)*1.6, k % 2 ? 'rbasalt' : 'dark'));      // the shelf, lumped
+    for (let k = 0; k < 8; k++){ const t = 12 + r(141, k, 15)*10; s.push(ell(.15 + k*.24, .07, t/2, .14 + r(141, k, 16)*.04, .07, t/2, k % 2 ? 'rbasalt' : 'dark', {noLine: true, cut: [UNDER]})); }      // the rock under it, uneven
+    for (let k = 0; k < 6; k++) s.push(ell(.2 + k*.32 + (r(141, k, 17) - .5)*.08, .24, 23.6 + r(141, k, 18)*1.4, .12 + r(141, k, 19)*.1, .16, .9 + r(141, k, 9), 'snow', {noLine: true}));
     for (let k = 0; k < 16; k++) icicle(s, .1 + k*.12 + (r(141, k, 2) - .5)*.04, .36 + r(141, k, 3)*.14, 21, 3 + r(141, k, 4)*9, .025 + r(141, k, 5)*.03);
     for (let k = 0; k < 5; k++) s.push(blk(.2 + r(141, k, 6)*1.6, .82 + r(141, k, 7)*.12, .5, .05, .2, 1, r(141, k, 8)*3, 1.4, 'dx_ice', {noLine: true}));
     return {w: 2, h: 1, solids: s}; };
@@ -331,7 +342,8 @@ export function dunModels(MODELS, MAT, P){
   // the frozen dead (1x1): an adventurer caught in a block of ice, a hand out of it
   M.dx_frozendead = (v) => { const s = [];
     s.push(box(.36, .4, 0, .54, .6, 15, ['red', 'blue', 'green', 'russet'][v & 3]), sph(.45, .5, 18, 2.4, 'skin'), rod([.48, .5, 14], [.66, .5, 20], 1.1, 'skin'));      // the one inside, arm raised
-    s.push(blk(.5, .5, 10.5, .72, .66, 21, .2, 0, 'ice', {noLine: true}), dome(.5, .5, .46, .42, 3, 'snow'));
+    s.push(blk(.5, .5, 8.5, .56, .5, 17, .35, .1, 'ice', {noLine: true}), blk(.32, .6, 5, .44, .4, 10, -.5, -.18, 'dx_ice', {noLine: true}), blk(.66, .38, 12, .34, .32, 15, .9, .16, 'ice', {noLine: true}), blk(.4, .36, 17, .28, .26, 6, 1.4, -.25, 'dx_ice', {noLine: true}), dome(.5, .5, .46, .42, 3, 'snow'));      // the ice, three slabs fused askew, never one clean block
+    for (let k = 0; k < 4; k++) spike(s, .2 + r(149 + v, k, 1)*.6, .25 + r(149 + v, k, 2)*.5, 1, 3 + r(149 + v, k, 3)*4, .05);
     s.push(sph(.7, .5, 21.8, 1.2, 'skin'));
     return {w: 1, h: 1, solids: s}; };
   // an ice mound (2x1): drifted snow over ice, ragged, a sledge runner sticking out
@@ -372,7 +384,7 @@ export function dunModels(MODELS, MAT, P){
     s.push(dome(1, .5, .9, .42, 1, 'earth', {noLine: true}));
     return {w: 2, h: 1, solids: s}; };
   // a giant toadstool (1x1)
-  M.dx_toadstool = (v) => { const s = [], cap = ['dx_capred', 'dx_cappurp', 'ochre', 'dx_capred'][v & 3]; shroom(s, .5, .45, 20, .38, cap, 5); shroom(s, .2, .84, 5, .13, cap, 6); s.push(dome(.5, .5, .4, .4, .8, 'earth', {noLine: true})); return {w: 1, h: 1, solids: s}; };
+  M.dx_greatcap = (v) => { const s = [], cap = ['dx_capred', 'dx_cappurp', 'ochre', 'dx_capred'][v & 3]; shroom(s, .5, .45, 20, .38, cap, 5); shroom(s, .2, .84, 5, .13, cap, 6); s.push(dome(.5, .5, .4, .4, .8, 'earth', {noLine: true})); return {w: 1, h: 1, solids: s}; };
   // bracket fungus on a rotten stump (1x1), shelf over shelf
   M.dx_bracketstump = () => { const s = [cone(.5, .45, .3, .26, 0, 12, 'char'), cyl(.5, .45, .26, 12, 12.6, 'bark', {noLine: true})];
     for (let k = 0; k < 6; k++){ const a = .4 + k*.9, z = 2 + k*1.7; s.push(ell(.5 + Math.cos(a)*.3, .45 + Math.sin(a)*.27, z, .14, .12, 1, k % 2 ? 'ochre' : 'dx_stem')); }
@@ -531,8 +543,9 @@ export function dunModels(MODELS, MAT, P){
     skull(s, .4, .4, 2.6, .8); s.push(cone(1.3, .4, .08, .1, 1.2, 2.2, 'wood'));
     return {w: 2, h: 1, solids: s}; };
   // wall chains (1x1): two manacles on chains from rings in the wall (look 1: a skeleton slumped in them)
-  M.dx_wallchains = (v) => { const s = [box(.2, .0, 0, .8, .06, 24, 'dark', {noLine: true})];
-    for (const x of [.28, .72]){ s.push(cyl(x, .08, .04, 21, 22, 'iron')); chain(s, [x, .1, 21], [x + (x < .5 ? .08 : -.08), .2, 13, 1], 6); s.push(cyl(x + (x < .5 ? .08 : -.08), .22, .05, 12, 13.4, 'iron')); }
+  M.dx_wallchains = (v) => { const s = [];
+    for (let k = 0; k < 6; k++){ const x0 = .14 + (k % 2)*.36 + (r(311, k, 1) - .5)*.06, z0 = Math.floor(k/2)*8 + (r(311, k, 2) - .5)*1.4; s.push(box(x0, 0, Math.max(0, z0), x0 + .34 + r(311, k, 3)*.04, .05 + r(311, k, 4)*.03, z0 + 7.6, k % 3 ? 'dark' : 'rbasalt', {noLine: true})); }      // the wall's dressed stones it hangs from, each its own
+    for (const x of [.28, .72]){ s.push(cyl(x, .1, .06, 20.4, 22, 'iron'), cyl(x, .12, .07, 21, 21.6, 'iron', {cut: [cyl(x, .12, .04, 20, 23, 'iron')]})); chain(s, [x, .12, 21], [x + (x < .5 ? .08 : -.08), .22, 13, 1], 7); s.push(cyl(x + (x < .5 ? .08 : -.08), .24, .08, 11.6, 13.6, 'iron', {cut: [cyl(x + (x < .5 ? .08 : -.08), .24, .05, 11, 14, 'iron')]})); }      // rings, chains and the open manacles
     if (v & 1){ skull(s, .5, .3, 12, 1.1); s.push(box(.42, .14, 3, .58, .3, 10, 'dx_rag'), rod([.36, .22, 13], [.44, .26, 10], .6, 'dx_bone'), rod([.64, .22, 13], [.56, .26, 10], .6, 'dx_bone')); bone(s, [.4, .5, 1], [.48, .8, 1]); bone(s, [.6, .5, 1], [.62, .82, 1.4]); }
     return {w: 1, h: 1, solids: s}; };
   // a row of shackles (2x1): a beam on the wall with chains and collars, a bench under it
@@ -694,7 +707,9 @@ export function dunModels(MODELS, MAT, P){
     s.push(ell(.5, .3, 14, .12, .08, 3.4, 'dx_amber'), sph(.3, .5, 6, 1.6, 'dx_amber'), dome(.5, .6, .36, .3, 1.4, 'earth', {noLine: true}));
     return {w: 1, h: 1, solids: s}; };
   // an ice throne (2x1): a seat hewn from blue ice on steps of it, spikes at its back, rime on its arms
-  M.dx_icethrone = () => { const s = [box(.2, .1, 0, 1.8, .95, 2, 'dx_ice'), box(.5, .15, 2, 1.5, .8, 8, 'ice'), box(.6, .1, 8, 1.4, .3, 24, 'ice')];
+  M.dx_icethrone = () => { const s = [box(.3, .12, 0, 1.7, .88, 1.6, 'dx_ice'), box(.5, .15, 2, 1.5, .8, 8, 'ice'), box(.6, .1, 8, 1.4, .3, 24, 'ice')];
+    for (let k = 0; k < 9; k++) s.push(dome(.22 + k*.195 + (r(303, k, 1) - .5)*.06, .3 + r(303, k, 2)*.55, .14 + r(303, k, 3)*.07, .16 + r(303, k, 4)*.08, 1.6 + r(303, k, 5)*1.8, k % 3 ? 'dx_ice' : 'snow'));      // the steps' foot, lumped ragged where the ice grew out
+    for (let k = 0; k < 5; k++) s.push(ell(.55 + k*.22 + (r(303, k, 6) - .5)*.05, .8 + r(303, k, 7)*.04, 2 + r(303, k, 8)*4, .1 + r(303, k, 9)*.05, .05, 1.5 + r(303, k, 10)*2.5, 'dx_ice', {noLine: true}));      // (and down the upper step's lip)
     for (const x of [.55, 1.45]) s.push(box(x - .1, .2, 8, x + .1, .78, 12, 'dx_ice'), ell(x, .5, 12, .1, .3, 1.2, 'snow', {noLine: true}));
     for (let k = 0; k < 7; k++) spike(s, .6 + k*.13, .2, 22, 4 + (3 - Math.abs(k - 3))*3 + r(301, k, 1)*2, .07, 'dx_ice');
     for (let k = 0; k < 6; k++) s.push(dome(.25 + k*.3, .92, .1, .05, 1 + r(301, k, 2)*2, 'snow', {noLine: true}));

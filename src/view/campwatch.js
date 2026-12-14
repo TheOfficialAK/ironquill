@@ -8,12 +8,14 @@
    a falling star, fireflies, marsh-light, the northern lights) are drawn here. */
 import { squiresFor } from './squireview.js';
 import { rankIndex } from '../sim/ranks.js';
+import { hashSeed } from '../sim/rng.js';
 import { passable } from '../sim/path.js';
 import { newScene, sceneStep } from '../sim/run.js';
 import { campWatch, routineOpts } from '../sim/campnight.js';
 import { as3d, inside3d } from '../world/catalogue.js';
 import { art } from './propart.js';
-import { guildPole } from './bannerart.js';
+import { guildPole, liveryCloth } from './bannerart.js';
+import { campDress, CAMP_DRESS, CAMP_POOL } from './more/camp.js';      // twice the art (15 Dec): the camps' new pieces
 import { guildCols, heraldryOf } from '../sim/livery.js';
 import { heroChat } from '../sim/chitchat.js';
 import { speak } from '../sim/voices.js';
@@ -67,7 +69,13 @@ export class CampWatch {
   /* the camp's 3D things (bedrolls at a person's length, the banner in the guild's colours) */
   dress(g){ const d = this.run.d;
     if (!d._r3) d._r3 = as3d(d.props, () => true).concat(inside3d(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1, {blocked: (x, y) => !!d.block[y*d.W + x]}));
-    this.allB = d.objs.filter(o => !o.low).concat(d._r3).map(o => ({x: o.x, y: o.y, B: o.type === 'bannerpole' ? guildPole(art('bannerpole', o.v), heraldryOf(g), guildCols(g)) : art(o.type, o.v), a: 1, birds: 0, baked: !o.from, type: o.type, ref: o})); this.buildings = this.allB.slice(); this.packN = -1;
+    this.allB = d.objs.filter(o => !o.low).concat(d._r3).map(o => ({x: o.x, y: o.y, B: o.type === 'bannerpole' ? guildPole(art('bannerpole', o.v), heraldryOf(g), guildCols(g)) : art(o.type, o.v), a: 1, birds: 0, baked: !o.from, type: o.type, ref: o}));
+    // twice the art (15 Dec): what a night's camp leaves standing at the clearing's edge and, when another guild has made
+    // camp across the road, its tent, banner and gear in its colours (view only: placed on copies, the scene's grid untouched)
+    const S0 = this.W && this.W.slot, rc = S0 && S0.id === 'rivalcamp' ? ((S0.o && S0.o.vars) || {}).rivalCols || ['#8a2a2a', '#d8b040'] : null, ck = (rc ? rc.join('') : '-');
+    if (!d._cx || d._cx.k !== ck) d._cx = {k: ck, list: dressRoad(d, this.key, !!rc)};
+    for (const o of d._cx.list) this.allB.push({x: o.x, y: o.y, B: o.type.startsWith('cx_rival') && rc ? liveryCloth(art(o.type, o.v), rc) : art(o.type, o.v), a: 1, birds: 0, baked: true, type: o.type, ref: o});
+    this.buildings = this.allB.slice(); this.packN = -1;
     // each bedroll's 3D bed (inside3d gave its prop p.bed): the sleeper lies in it
     this.bedOf = new Map(); const B = d.spots.beds || []; B.forEach((b, i) => { if (b.cell){ const p = d.props.find(q => Math.floor(q.x) === b.cell[0] && Math.floor(q.y) === b.cell[1] && q.bed); if (p) this.bedOf.set(i, p.bed); } else if (b.type !== 'tent') this.bedOf.set(i, b); }); }
   tick(g, dt){ const run = this.run; if (!run) return;
@@ -133,6 +141,18 @@ export class CampWatch {
     return R.slice(0, n); }
   pan(sx, sy){ const d = this.run && this.run.d; if (!d) return; this.cc.pan(sx, sy, d, performance.now()); }      // a drag looks round; the frame comes back after it (view/campframe.js, iq-m5-285)
 }
+/* the night's camp on the road dressed (twice the art, 15 Dec): a couple of pieces at the clearing's edge, past where anyone
+   sits, sleeps or walks to the road, and another guild's camp across the road when it is there; seeded by the camp, so two
+   nights' camps differ. Into copies of the grid (campDress without write): the scene's own grid is the sim's */
+export function dressRoad(d, key, rival){ const S = d.spots || {}, F = S.fire; if (!F) return []; const W = d.W, R = d.road, seed = hashSeed('cxroad', String(key || ''));
+  const nearRoad = (x, y, r) => { for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++){ const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < W && Y < d.H && R && R[Y*W + X]) return true; } return false; };
+  const pts = Object.values(S).filter(v => Array.isArray(v) && typeof v[0] === 'number'), beds = (S.beds || []).flatMap(b => [b.cell ? [b.cell[0] + .5, b.cell[1] + .5] : null, b.door, b.cx != null ? [b.cx, b.cy] : null]).filter(Boolean);
+  const keep = pts.concat(beds, S.seats || [], (S.litters || []).map(l => [l.cx, l.cy])), reach = [F, ...pts, ...beds, ...(S.seats || [])];
+  const fx = Math.floor(F[0]), edge = (x, y) => { const r = Math.hypot(x + .5 - F[0], (y + .5 - F[1])*1.15); return r > 8 && r < 12.5 && Math.abs(x - fx) > 2 && !nearRoad(x, y, 2); };
+  const A = S.across, there = (x, y) => A && Math.hypot(x + .5 - A[0], (y + .5 - A[1])*1.2) < 7.5 && y + 1 < A[1] - .5 && !nearRoad(x, y, 2);
+  const zones = [{pool: CAMP_POOL.road, n: CAMP_DRESS.road, cell: edge, face: F, loose: true}];
+  if (rival && A) zones.unshift({pool: CAMP_POOL.rival.filter(t => /tent|pavilion/.test(t)), n: 1, cell: there, face: A, loose: true}, {pool: CAMP_POOL.rival.filter(t => !/tent|pavilion/.test(t)), n: CAMP_DRESS.rival - 1, cell: there, face: A, loose: true});      // their tent first, then their gear
+  return campDress(d, {seed, keep: rival && A ? keep.concat([A, S.lane].filter(Boolean)) : keep, reach: rival && A ? reach.concat([A, S.lane].filter(Boolean)) : reach, zones}); }
 /* where the camera rests: on the fire, or between it and the dungeon's way in at a dungeon's camp */
 const camHome = d => { const f = d.spots.fire, m = d.spots.mouth; return m ? [f[0]*.6 + m[0]*.4, f[1]*.6 + m[1]*.4] : f.slice(); };
 /* where the camp was struck: the grass flattened where they lay and the tents stood, pale and pressed (iq-m5-285); the cold

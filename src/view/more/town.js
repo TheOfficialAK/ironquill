@@ -277,27 +277,27 @@ export function townModels(MODELS, MAT, P){
   // a tree with a round bench about its trunk (2x2), eight seat boards on legs
   add('tx_treebench', (look) => { const s = [], c = 1; tree(s, c, c, .9, 62, look % 2 ? 'oakleaf' : 'birchleaf');
     s.push(prismN(c, c, .42, 6, 7.2, 'oak', 8, {cut: [prismN(c, c, .22, 0, 9, 'oak', 8)]})); for (let k = 0; k < 8; k++){ const a = (k + .5)/8*Math.PI*2; s.push(box(c + Math.cos(a)*.33 - .03, c + Math.sin(a)*.33 - .03, 0, c + Math.cos(a)*.33 + .03, c + Math.sin(a)*.33 + .03, 6, 'oak')); }
-    return {w: 2, h: 2, solids: s}; });
+    return {w: 2, h: 2, solids: s, dims: {seat: 7.2}}; });
   // a vine pergola over a bench: four posts, beams and laths, the vine heavy over them
   add('tx_pergola', (look) => { const s = []; posts(s, [[.1, .15], [1.9, .15], [.1, .85], [1.9, .85]], 0, 28, .05, 'oak');
     for (const y of [.15, .85]) s.push(box(-.05, y - .04, 28, 2.05, y + .04, 30, 'oak')); for (let k = 0; k < 7; k++) s.push(box(.05 + k*.3, .0, 30, .1 + k*.3, 1.0, 31, 'oak', {noLine: true}));
-    for (let k = 0; k < 9; k++) s.push(ell(.1 + k*.23, .3 + (k % 3)*.2, 31.5, .2, .22, 2.6, look % 2 ? 'tx_vine' : 'wblossom', {noLine: true})); for (const x of [.1, 1.9]) s.push(cone(x, .15, .1, .06, 4, 28, 'tx_vine', {noLine: true}));
+    for (let k = 0; k < 9; k++) s.push(ell(.1 + k*.23, .3 + (k % 3)*.2, 31.5, .2, .22, 2.6, look % 2 || k % 3 ? 'tx_vine' : 'wblossom', {noLine: true})); for (const x of [.1, 1.9]) s.push(cone(x, .15, .1, .06, 4, 28, 'tx_vine', {noLine: true}));
     bench(s, .3, 1.7, .3, .55); s.push(box(.3, .25, 7.2, 1.7, .3, 13, 'oak'));
-    return {w: 2, h: 1, solids: s}; });
+    return {w: 2, h: 1, solids: s, dims: {seat: 7.2}}; });
   // a garden arbour: an arched trellis of hoops, climbing roses, a little bench under it
   add('tx_arbour', () => { const s = []; for (let k = 0; k <= 8; k++){ const a = k/8*Math.PI, x = 1 - Math.cos(a)*.85, z = 18 + Math.sin(a)*14; s.push(rod([x, .15, k ? z : 0], [x, .85, k ? z : 0], .5, 'wood')); }
     for (const y of [.15, .85]) for (const x of [.15, 1.85]) s.push(box(x - .03, y - .03, 0, x + .03, y + .03, 18, 'wood'));
     for (let k = 0; k < 12; k++){ const a = (k + .5)/12*Math.PI, x = 1 - Math.cos(a)*.85; s.push(ell(x, .15 + (k % 2)*.7, 17 + Math.sin(a)*14, .12, .1, 2.4, k % 3 ? 'tx_vine' : 'tx_rose', {noLine: true})); }
     bench(s, .45, 1.55, .3, .55); s.push(box(.45, .25, 7.2, 1.55, .29, 12, 'wood'));
-    return {w: 2, h: 1, solids: s}; });
+    return {w: 2, h: 1, solids: s, dims: {seat: 7.2}}; });
   // a round garden gazebo: six posts, a lattice dome grown over with leaves, a ring bench within
   add('tx_gazebo', (look) => { const s = [], c = 1; s.push(prismN(c, c, .96, 0, 1.4, 'stone', 6));
     for (let k = 0; k < 6; k++){ const a = (k + .5)/6*Math.PI*2; if (k !== 1) s.push(box(c + Math.cos(a)*.6 - .04, c + Math.sin(a)*.6 - .04, 6, c + Math.cos(a)*.6 + .04, c + Math.sin(a)*.6 + .04, 7.2, 'oak')); s.push(cyl(c + Math.cos(a)*.86, c + Math.sin(a)*.86, .05, 1.4, 30, 'wood')); }
     s.push(prismN(c, c, .7, 5.2, 6, 'oak', 6, {cut: [prismN(c, c, .5, 0, 10, 'oak', 6)]}), prismN(c, c, .94, 30, 31.5, 'wood', 6), cone(c, c, .96, .1, 31.5, 46, look % 2 ? 'tx_vine' : 'leafshingle'), sph(c, c, 47, 1.4, 'gold'));
     for (let k = 0; k < 6; k++){ const a = k/6*Math.PI*2; s.push(ell(c + Math.cos(a)*.86, c + Math.sin(a)*.86, 14 + (k % 3)*4, .12, .12, 6, 'tx_vine', {noLine: true})); }
-    return {w: 2, h: 2, solids: s, dims: {clear: 28}}; });
+    return {w: 2, h: 2, solids: s, dims: {clear: 28, seat: 7.2}}; });
   // a beer garden: a broad tree, two trestle tables with their benches under it, tankards and a jug, a cask on a stand
-  add('tx_beergarden', (look) => { const s = []; tree(s, 1.5, .55, 1.3, 70, look % 2 ? 'oakleaf' : 'willow');
+  add('tx_beergarden', (look) => { const s = []; tree(s, 1.5, .55, 1.3, 70, look % 2 ? 'oakleaf' : 'birchleaf');
     for (const x0 of [.15, 1.6]){ s.push(box(x0, 1.3, 10, x0 + 1.25, 1.85, 11.2, 'newwood')); posts(s, [[x0 + .12, 1.4], [x0 + 1.13, 1.4], [x0 + .12, 1.75], [x0 + 1.13, 1.75]], 0, 10, .03, 'oak'); bench(s, x0, x0 + 1.25, 1.05, 1.22, 'oak'); bench(s, x0, x0 + 1.25, 1.92, 2.08, 'oak');
       for (let i = 0; i < 3; i++) s.push(cyl(x0 + .25 + i*.38, 1.55 + (i % 2)*.12, .05, 11.2, 13, 'pale')); s.push(cyl(x0 + .6, 1.6, .07, 11.2, 14, 'clay')); }
     s.push(box(2.55, 2.3, 0, 2.95, 2.9, 4, 'oak')); lying(s, 2.55, 2.95, 2.6, 4, .2); s.push(rod([2.95, 2.6, 7], [3.0, 2.62, 6.4], .4, 'brass'));
@@ -305,7 +305,7 @@ export function townModels(MODELS, MAT, P){
   // an ale bench: a trestle table and its two benches, tankards and a candle in a jar
   add('tx_alebench', () => { const s = []; s.push(box(.15, .75, 10, 1.85, 1.25, 11.2, 'oak')); posts(s, [[.25, .85], [1.75, .85], [.25, 1.15], [1.75, 1.15]], 0, 10, .035, 'oak');
     bench(s, .15, 1.85, .4, .6); bench(s, .15, 1.85, 1.4, 1.6); for (let i = 0; i < 4; i++) s.push(cyl(.35 + i*.42, .88 + (i % 2)*.22, .05, 11.2, 13, 'pale')); s.push(cyl(1, 1, .05, 11.2, 13.4, 'lampglass'), sph(1, 1, 13.9, .5, 'fire', {noShadow: true, noLine: true}));
-    return {w: 2, h: 2, solids: s}; });
+    return {w: 2, h: 2, solids: s, dims: {seat: 7.2}}; });
   // a skittle alley: a plank run between low kerbs, nine pins set at the far end, two cheeses (the throwing pieces)
   add('tx_skittles', () => { const s = []; s.push(box(.0, .25, 0, 3, .75, .8, 'newwood'), box(0, .18, 0, 3, .25, 2.4, 'oak'), box(0, .75, 0, 3, .82, 2.4, 'oak'), box(2.7, .18, 0, 3, .82, 6, 'oak'));
     for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++){ const x = 2.25 + r*.13, y = .36 + c*.14; s.push(cyl(x, y, .03, .8, 4, 'pale'), sph(x, y, 4.6, .8, 'pale')); }
@@ -419,13 +419,13 @@ export function townModels(MODELS, MAT, P){
     s.push(rod([1.5, .35, 7], [1.95, .35, 3], .6, 'wood'), rod([1.5, .65, 7], [1.95, .65, 3], .6, 'wood'), rod([.3, .5, 6], [.28, .5, 0], .6, 'wood'), rod([.3, .5, 9], [.24, .5, 4], .3, 'steel'));
     return {w: 2, h: 1, solids: s}; });
 
-  return townModels2(MODELS, MAT, P, {posts, barrel, lying, crate, sack, trestle, bench, fish, flowers, wheel, heap, add, cloth});
+  return townModels2(MODELS, MAT, P, {posts, barrel, lying, crate, sack, trestle, bench, fish, flowers, wheel, heap, add, cloth, stripes, tree});
 }
 
 /* ================================================================ the working yards, the quays, and the countries' own */
 function townModels2(MODELS, MAT, P, H){
   const {box, cyl, cone, ell, rod, sph, gable, pent, prismN, obox, hh, K} = P;
-  const {posts, barrel, lying, crate, sack, trestle, bench, fish, wheel, heap, add, cloth} = H;
+  const {posts, barrel, lying, crate, sack, trestle, bench, fish, wheel, heap, add, cloth, stripes, tree} = H;
   // a dyer's vats: three round vats of indigo, madder and weld in a stone base, a pole over them with dyed cloth hanging to drip
   add('tx_dyevats', (look) => { const s = [], V = [[.5, .5, 'tx_dyeblue'], [1.45, .55, 'tx_dyered'], [.6, 1.45, 'tx_dyeyel']];
     s.push(box(.05, .05, 0, 1.95, 1.95, 1.2, 'stone'));
@@ -536,7 +536,7 @@ function townModels2(MODELS, MAT, P, H){
     s.push(box(1.45, .45, 0, 1.55, .55, 22, 'oak'), rod([1.15, .5, 21], [1.85, .5, 21], .6, 'iron'), rod([1.2, .5, 21], [1.2, .5, 8], .2, 'iron', {noLine: true}), cyl(1.2, .5, .14, 7, 8, 'iron'), cyl(1.8, .5, .12, 16, 19, 'iron'), box(1.25, .2, 0, 1.75, .45, 5, 'burlap'));
     return {w: 2, h: 1, solids: s}; });
   // a bait bench (the coast): a scrubbed plank bench, bait buckets, a gutting knife, gulls' leavings
-  add('tx_baitbench', () => { const s = []; trestle(s, .1, .25, 1.9, .75, 10, 'grey'); s.push(box(.3, .3, 10, 1.1, .7, 10.5, 'tx_fat', {noLine: true}));
+  add('tx_baitboard', () => { const s = []; trestle(s, .1, .25, 1.9, .75, 10, 'grey'); s.push(box(.3, .3, 10, 1.1, .7, 10.5, 'tx_fat', {noLine: true}));
     for (let i = 0; i < 5; i++) fish(s, .4 + i*.14, .5, 11, 1.2 + i*.2); s.push(rod([1.3, .5, 10.4], [1.55, .55, 10.4], .4, 'steel'));
     for (const x of [.35, 1.6]) s.push(cone(x, .9, .12, .14, 0, 5, 'oak'), cyl(x, .9, .12, 4.5, 5, 'tx_meat', {noLine: true}));
     s.push(ell(1.7, .25, 11.2, .06, .04, 1.2, 'tx_dove', {noLine: true})); return {w: 2, h: 1, solids: s}; });
@@ -570,7 +570,7 @@ function townModels2(MODELS, MAT, P, H){
     s.push(box(.0, .0, 0, 1.6, .08, 5, 'pittimber' in MAT ? 'pittimber' : 'wood'), rod([1.3, .6, 4], [1.6, .75, 15], .5, 'wood'), box(1.65, .25, 2, 1.98, .75, 5, 'iron'), cyl(1.7, .25, .1, 0, 2, 'iron'));
     return {w: 2, h: 1, solids: s}; });
   // a cistern (the Cinder Reach, where wells run foul): a round basalt cistern, iron lid half off, a hand pump and a pipe
-  add('tx_cistern', () => { const s = [], c = 1; s.push(cyl(c, c, .9, 0, 9, 'basalt', {cut: [cyl(c, c, .75, 4, 20, 'basalt')]}), cyl(c, c, .75, 0, 7, 'dwater', {noShadow: true, noLine: true}), cyl(c, c, .92, 8, 9.4, 'iron', {noLine: true}));
+  add('tx_cistern', () => { const s = [], c = 1; s.push(cyl(c, c, .9, 0, 9, 'basalt', {cut: [cyl(c, c, .75, 4, 20, 'basalt')]}), cyl(c, c, .75, 0, 7, 'dwater', {noShadow: true, noLine: true}), cyl(c, c, .92, 8, 9.4, 'iron', {noLine: true, cut: [cyl(c, c, .78, 4, 20, 'iron')]}));
     s.push(obox([c - .2, c - .2, 9.6], [.7, .7, 0], [-.7, .7, 0], [0, 0, 1], .5*K, .9*K, .4, 'iron'), box(1.7, 1.55, 0, 1.95, 1.8, 24, 'iron'), rod([1.82, 1.67, 22], [1.4, 1.5, 28], .6, 'iron'), rod([1.82, 1.67, 18], [1.82, 1.95, 15], .9, 'iron'), cone(1.82, 1.95, .1, .12, 0, 3, 'iron'));
     s.push(rod([.0, .3, 4], [.4, .6, 4], 1.4, 'iron')); return {w: 2, h: 2, solids: s}; });
   // an ash cart (the Cinder Reach): a tipping cart heaped with grey ash and clinker, a tarpaulin rolled at its head
@@ -579,7 +579,7 @@ function townModels2(MODELS, MAT, P, H){
     s.push(rod([1.55, .3, 8], [1.95, .3, 5], .7, 'wood'), rod([1.55, .7, 8], [1.95, .7, 5], .7, 'wood'), rod([1.5, .25, 12.5], [1.5, .75, 12.5], 1.2, 'tarcloth')); return {w: 2, h: 1, solids: s}; });
   // a slag bench (the Cinder Reach): a basalt slab laid over two lumps of glassy slag, sooted from years of sitting
   add('tx_slagbench', (look, sd) => { const s = []; for (const x of [.3, 1.7]) s.push(ell(x, .5, 2.4, .2 + hh(sd, x*10, 1)*.04, .22, 3.6, 'slag' in MAT ? 'slag' : 'tx_coke'), ell(x + .05, .45, 4.2, .14, .16, 2.2, 'slagrust' in MAT ? 'slagrust' : 'rust'));
-    s.push(obox([1, .5, 6.4], [1, 0, .02], [0, 1, 0], [-.02, 0, 1], .95*K, .3*K, .9, 'basalt')); return {w: 2, h: 1, solids: s}; });
+    s.push(obox([1, .5, 6.4], [1, 0, .02], [0, 1, 0], [-.02, 0, 1], .95*K, .3*K, .9, 'basalt')); return {w: 2, h: 1, solids: s, dims: {seat: 7}}; });
   // an eel-smoking rack (the fen): eels hung on rods over a smouldering peat trench, a wattle screen against the wind
   add('tx_eelsmoke', (look, sd) => { const s = []; for (let k = 0; k < 6; k++) s.push(ell(.3 + k*.28, .5, 0, .2, .16, 1.2 + hh(sd, k, 1)*.8, 'peat' in MAT ? 'peat' : 'tx_mud', {noLine: k > 0})); s.push(box(.25, .42, .5, 1.75, .58, 1.2, 'ember', {noLine: true}));
     posts(s, [[.15, .5], [1.85, .5]], 0, 20, .04, 'wood'); for (const z of [19, 15]){ s.push(rod([.15, .5, z], [1.85, .5, z], .5, 'wood')); for (let i = 0; i < 8; i++) s.push(rod([.3 + i*.2, .5, z], [.32 + i*.2, .52, z - 4.6], .5, 'tx_tar', {noLine: true})); }
@@ -594,36 +594,127 @@ function townModels2(MODELS, MAT, P, H){
     s.push(rod([.5, .5, 23], [.25, .45, 30], .5, 'bone' in MAT ? 'bone' : 'cream'), rod([.5, .5, 23], [.75, .55, 30], .5, 'bone' in MAT ? 'bone' : 'cream'), rod([.36, .47, 27], [.3, .6, 29], .3, 'bone' in MAT ? 'bone' : 'cream'), rod([.64, .53, 27], [.7, .4, 29], .3, 'bone' in MAT ? 'bone' : 'cream'));
     for (let k = 0; k < 6; k++){ const a = k/6*Math.PI*2; s.push(cyl(.5 + Math.cos(a)*.4, .5 + Math.sin(a)*.4, .025, 0, 1.2, 'cream', {noLine: true}), ell(.5 + Math.cos(a)*.4, .5 + Math.sin(a)*.4, 1.4, .05, .05, .6, k % 2 ? 'red' : 'ochre', {noLine: true})); }
     s.push(sph(.5, .62, 12, .6, 'fire', {noShadow: true, noLine: true})); return {w: 1, h: 1, solids: s}; });
+  /* ================================================================ round two (15 Dec): more for the towns */
+  // the common bake oven: a domed brick oven on a stone plinth, its mouth glowing, a lean-to over the baker's peel and a stack of faggots
+  add('tx_bakeoven', (look, sd) => { const s = []; s.push(box(.1, .2, 0, 1.9, 1.85, 6, 'stone'), ell(1, 1.1, 6, .78, .7, 14, 'brick', {cut: [box(.7, .25, 6, 1.3, .6, 14, 'brick')]}), box(.62, .3, 6, 1.38, .5, 13, 'brick'), box(.74, .28, 7, 1.26, .34, 11.5, 'ember', {noLine: true}));
+    s.push(cyl(1.55, 1.55, .12, 16, 26, 'brick'), ell(1.55, 1.55, 29, .1, .1, 3, 'ash', {noShadow: true, noLine: true}));
+    for (let k = 0; k < 4; k++) s.push(rod([.15 + hh(sd, k, 1)*.08, .2 + k*.12, 1 + (k % 2)*1.6], [.15 + hh(sd, k, 2)*.08, .2 + k*.12, 1 + (k % 2)*1.6].map((v, i) => i === 0 ? v + .02 : v), 1, 'bark'));
+    for (let k = 0; k < 5; k++) s.push(rod([.02, .1 + k*.08, 1.2 + (k % 2)*1.5], [.02, .1 + k*.08, 1.2 + (k % 2)*1.5].map((v, i) => i === 1 ? v + .01 : v), .9, 'bark', {noLine: k > 0}));
+    s.push(rod([1.75, .3, 0], [1.6, .45, 20], .5, 'wood'), box(1.55, .38, 19, 1.75, .52, 20, 'wood'));
+    return {w: 2, h: 2, solids: s}; });
+  // a cider mill: a round stone trough, the runner stone on its axle, the sweep for the horse, a cask and a heap of apples
+  add('tx_cidermill', (look, sd) => { const s = [], c = 1.1; s.push(cyl(c, c, .9, 0, 5, 'stone', {cut: [cyl(c, c, .7, 3, 8, 'stone')]}), cyl(c, c, .7, 0, 3.4, 'tx_liquor', {noLine: true}), cyl(c, c, .22, 3, 6, 'stone'));
+    s.push(rod([c, c, 6], [c, c, 18], 1.1, 'oak'), rod([c - .55, c - .15, 9.5], [c + .4, c + .1, 9.5], 4.5, 'granite'), rod([c, c, 16], [c + 1.0, c - .3, 12], .9, 'oak'));
+    barrel(s, 2.55, .5, 0, .2, 9); for (let k = 0; k < 6; k++) s.push(sph(2.3 + hh(sd, k, 1)*.45, 1.3 + hh(sd, k, 2)*.4, 1 + (k % 3)*1.2, 1.6, k % 2 ? 'apple' : 'pumpkin', {noLine: true}));
+    return {w: 3, h: 2, solids: s}; });
+  // a wine press: a great oak beam press on two uprights over a square trough, its screw and bar, a vat for the must
+  add('tx_winepress', (look, sd) => { const s = []; s.push(box(.2, .2, 0, 1.3, .8, 5, 'oak', {cut: [box(.3, .3, 2, 1.2, .7, 6, 'oak')]}), box(.3, .3, 2, 1.2, .7, 3.4, 'tx_madder', {noLine: true}), box(.45, .35, 3.4, 1.05, .65, 6, 'wood'));
+    for (const x of [.25, 1.25]) s.push(box(x - .06, .4, 0, x + .06, .6, 24, 'oak')); s.push(box(.1, .4, 22, 1.4, .6, 25, 'oak'), cyl(.75, .5, .06, 6, 22, 'iron'), rod([.45, .5, 20], [1.05, .5, 20], .6, 'wood'));
+    barrel(s, 1.65, .5, 0, .24, 8); s.push(cyl(1.65, .5, .21, 7.6, 8, 'tx_madder', {noLine: true}));
+    return {w: 2, h: 1, solids: s}; });
+  // a maypole: a tall striped pole on a stone ring, a garland crown at the top, ribbons down to pegs round it
+  add('tx_maypole', (look) => { const s = [], c = 1; s.push(cyl(c, c, .3, 0, 1.2, 'stone'), cyl(c, c, .06, 1.2, 62, 'cream'));
+    for (let k = 0; k < 8; k++) s.push(cyl(c, c, .065, 4 + k*7, 6.5 + k*7, k % 2 ? 'red' : 'blue', {noLine: true}));
+    s.push(cyl(c, c, .26, 56, 58, 'leaf', {cut: [cyl(c, c, .18, 54, 60, 'leaf')]}), sph(c, c, 63, 1.4, 'gold'));
+    for (let k = 0; k < 8; k++){ const a = k/8*Math.PI*2, x = c + Math.cos(a)*.9, y = c + Math.sin(a)*.9; s.push(rod([c + Math.cos(a)*.2, c + Math.sin(a)*.2, 56], [x, y, 1], .25, cloth(look, k), {noLine: true}), cyl(x, y, .03, 0, 2, 'wood', {noLine: true})); }
+    return {w: 2, h: 2, solids: s}; });
+  // archery butts: two turf butts on a bank, painted targets pinned on, arrows in them, a rack of bows at the end
+  add('tx_butts', (look, sd) => { const s = []; for (const x of [.5, 2.0]){ for (let k = 0; k < 4; k++) s.push(ell(x + (k - 1.5)*.14, .5, 2 + k%2, .22, .3, 9 + hh(sd, x*10, k)*2, k % 2 ? 'turf' : 'earth', {noLine: k > 0}));
+      s.push(rod([x, .82, 7], [x, .86, 7], 3.6, 'cream'), rod([x, .86, 7], [x, .87, 7], 2.4, 'red', {noLine: true}), rod([x, .87, 7], [x, .88, 7], 1.1, 'gold', {noLine: true})); }
+    // (the target faces +y: an obox stood upright)
+    for (let k = 0; k < 3; k++) s.push(rod([.45 + k*.08, .82, 7 + k], [.45 + k*.08, 1.0, 7 + k], .25, 'wood', {noLine: true}));
+    s.push(box(2.6, .4, 0, 2.95, .6, 12, 'oak'), rod([2.65, .45, 12], [2.65, .45, 3], .5, 'wood'), rod([2.8, .45, 12], [2.8, .45, 3], .5, 'wood'), rod([2.9, .45, 12], [2.9, .45, 3], .5, 'wood'));
+    return {w: 3, h: 1, solids: s}; });
+  // a sheep pen of wattle hurdles, a few sheep inside, a hay rack on the hurdle
+  add('tx_sheeppen', (look, sd) => { const s = []; const hurdle = (x0, y0, x1, y1) => { s.push(box(Math.min(x0, x1) - .03, Math.min(y0, y1) - .03, 0, Math.max(x0, x1) + .03, Math.max(y0, y1) + .03, 9, 'osier' in MAT ? 'osier' : 'wood')); };
+    hurdle(.1, .1, 1.9, .1); hurdle(.1, 1.9, 1.3, 1.9); hurdle(.1, .1, .1, 1.9); hurdle(1.9, .1, 1.9, 1.9);
+    for (const [x, y] of [[.1, .1], [1.9, .1], [.1, 1.9], [1.9, 1.9], [1, .1], [.1, 1], [1.9, 1]]) s.push(cyl(x, y, .04, 0, 11, 'wood'));
+    for (let k = 0; k < 4; k++){ const x = .5 + hh(sd, k, 1)*1, y = .5 + hh(sd, k, 2)*1, a = hh(sd, k, 3) > .5; s.push(ell(x, y, 5, a ? .22 : .14, a ? .14 : .22, 3, 'fleece'), sph(x + (a ? .22 : 0), y + (a ? 0 : .22), 6.5, 1.4, k % 3 ? 'black' : 'skin'));
+      for (const [dx, dy] of [[-.1, -.06], [.1, -.06], [-.1, .06], [.1, .06]]) s.push(cyl(x + dx, y + dy, .025, 0, 3, 'black', {noLine: true})); }
+    s.push(box(1.35, 1.82, 6, 1.85, 1.98, 12, 'wood'), ell(1.6, 1.9, 12, .22, .08, 2, 'hay', {noLine: true}));
+    return {w: 2, h: 2, solids: s}; });
+  // a well sweep (a shadoof): a forked post, the long pole on its pivot with a stone weight at the short end, the bucket on its rope over a little well
+  add('tx_shadoof', () => { const s = []; s.push(cyl(1.55, .5, .3, 0, 4, 'stone', {cut: [cyl(1.55, .5, .22, 1, 6, 'stone')]}), cyl(1.55, .5, .22, 0, 1.6, 'dwater', {noLine: true, noShadow: true}));
+    s.push(rod([.6, .5, 0], [.6, .5, 18], 1.2, 'bark'), rod([.6, .45, 18], [.6, .4, 21], .6, 'bark'), rod([.6, .55, 18], [.6, .6, 21], .6, 'bark'));
+    s.push(rod([.05, .5, 9], [1.6, .5, 27], .7, 'wood'), ell(.08, .5, 8.5, .13, .13, 2.2, 'stone'), rod([1.55, .5, 26], [1.55, .5, 9], .15, 'rope', {noLine: true}), cyl(1.55, .5, .09, 6, 9, 'oak'));
+    return {w: 2, h: 1, solids: s}; });
+  // a puppet booth: a tall striped booth, the little stage window with its curtains and two puppets, a bench for the children before it
+  add('tx_puppetbooth', (look) => { const s = []; const a = cloth(look), b = 'cream';
+    s.push(box(.2, .2, 0, .8, .65, 24, a, {cut: [box(.3, .5, 15, .7, .7, 22, a)]}), box(.3, .5, 15, .7, .58, 15.6, 'oak'), box(.21, .6, 0, .79, .66, 14, b, {noLine: true}));
+    for (let k = 0; k < 3; k++) s.push(box(.24 + k*.2, .64, 1, .3 + k*.2, .67, 13, a, {noLine: true}));
+    s.push(box(.28, .6, 15, .32, .68, 22, 'red', {noLine: true}), box(.68, .6, 15, .72, .68, 22, 'red', {noLine: true}), gable(.15, .15, .85, .7, 24, 29, 'x', a));
+    s.push(sph(.42, .55, 17.5, 1.1, 'skin'), ell(.42, .55, 16.2, .05, .04, 1.1, 'red', {noLine: true}), sph(.58, .55, 17.5, 1.1, 'skin'), ell(.58, .55, 16.2, .05, .04, 1.1, 'blue', {noLine: true}));
+    return {w: 1, h: 1, solids: s}; });
+  // a swing tree: a broad old tree, a rope swing from its lower bough, the grass worn bare under it
+  add('tx_swingtree', (look, sd) => { const s = [], c = 1; tree(s, c - .2, c - .2, 1.0, 66, look % 2 ? 'oakleaf' : 'birchleaf');
+    s.push(rod([c - .2, c - .2, 26], [c + .7, c + .3, 30], 1.6, 'bark'), rod([c + .45, c + .1, 29], [c + .45, c + .1, 6], .15, 'rope', {noLine: true}), rod([c + .62, c + .25, 29.5], [c + .62, c + .25, 6], .15, 'rope', {noLine: true}));
+    s.push(obox([c + .53, c + .17, 5.6], [.7, .5, 0], [-.5, .7, 0], [0, 0, 1], .3*K, .1*K, .4, 'oak'), ell(c + .5, c + .2, 0, .4, .3, .3, 'earth', {noLine: true, noShadow: true}));
+    return {w: 2, h: 2, solids: s}; });
+  // a chestnut seller's brazier: an iron drum of coals on legs, a pan of chestnuts on it, paper cones in a basket
+  add('tx_chestnuts', () => { const s = []; for (const [x, y] of [[.32, .32], [.68, .32], [.5, .68]]) s.push(rod([x, y, 0], [.5 + (x - .5)*.5, .5 + (y - .5)*.5, 8], .5, 'iron'));
+    s.push(cyl(.5, .5, .22, 8, 12, 'iron', {cut: [cyl(.5, .5, .18, 10, 14, 'iron')]}), cyl(.5, .5, .18, 10, 11, 'ember', {noLine: true}), cyl(.5, .5, .25, 12.4, 13, 'iron'), ell(.5, .5, 13.3, .18, .18, .6, 'chestnut', {noLine: true}));
+    s.push(cyl(.8, .82, .1, 0, 3, 'willow'), ...[0, 1, 2].map(k => cone(.76 + k*.04, .8, .02, .035, 3, 5, 'cream', {noLine: true})));
+    return {w: 1, h: 1, solids: s}; });
+  // a lantern string: three posts with a line of lanterns swagged between them over a lane's edge (lit at dusk)
+  add('tx_lanternline', (look) => { const s = []; for (const x of [.1, 1.5, 2.9]) s.push(cyl(x, .5, .05, 0, 28, 'wood'), sph(x, .5, 28.5, .9, 'iron'));
+    for (let k = 0; k < 2; k++){ const x0 = .1 + k*1.4, n = 4; for (let j = 0; j < n; j++){ const t0 = j/n, t1 = (j + 1)/n, z0 = 27 - Math.sin(t0*Math.PI)*5, z1 = 27 - Math.sin(t1*Math.PI)*5; s.push(rod([x0 + t0*1.4, .5, z0], [x0 + t1*1.4, .5, z1], .15, 'rope', {noLine: true})); }
+      for (let j = 1; j < 4; j++){ const t = j/4, x = x0 + t*1.4, z = 27 - Math.sin(t*Math.PI)*5; s.push(rod([x, .5, z], [x, .5, z - 2], .1, 'iron', {noLine: true}), ell(x, .5, z - 3.4, .07, .07, 1.5, (look + j) % 3 ? 'glassamber' : 'glassrose', {glow: true, noLine: true})); } }
+    return {w: 3, h: 1, solids: s}; });
+  // a watch box: a little sentry house of boards with a pent roof, a halberd leant by it, a lantern on a hook
+  add('tx_watchbox', () => { const s = []; s.push(box(.2, .2, 0, .8, .8, 22, 'newwood', {cut: [box(.28, .7, 2, .72, .9, 18, 'newwood')]}), box(.28, .28, 0, .72, .72, 1, 'wood'), pent(.12, .12, .88, .88, 26, 22, 'y', 'shingle'));
+    s.push(rod([.9, .78, 0], [.95, .85, 28], .45, 'wood'), obox([.95, .85, 26], [0, 0, 1], [1, 0, 0], [0, 1, 0], 3, .1*K, .1, 'iron'), rod([.2, .82, 18], [.12, .9, 18], .3, 'iron', {noLine: true}), cyl(.12, .9, .05, 14, 17, 'lampglass', {glow: true}));
+    return {w: 1, h: 1, solids: s}; });
+  // a cherry tree in blossom on the green, petals fallen in a ragged ring under it
+  add('tx_cherrytree', (look, sd) => { const s = [], c = 1; tree(s, c, c, .85, 52, 'blossom');
+    for (let k = 0; k < 7; k++){ const a = k/7*Math.PI*2 + hh(sd, k, 1), d = .45 + hh(sd, k, 2)*.35; s.push(ell(c + Math.cos(a)*d, c + Math.sin(a)*d, 0, .12 + hh(sd, k, 3)*.1, .1,   .25, 'blossom', {noLine: true, noShadow: true})); }
+    return {w: 2, h: 2, solids: s}; });
+  // a heap of rubble where an old house came down: broken wall stubs, ragged lumps of stone and a charred beam (never a cut edge)
+  add('tx_rubble', (look, sd) => { const s = []; heap(s, .1, .1, 1.9, 1.9, 7, 'stone', sd, 9);
+    s.push(box(.12, .15, 0, .38, 1.1 + hh(sd, 1, 1)*.4, 9 + hh(sd, 2, 2)*5, 'stone'), box(.12, .15, 9, .38, .5 + hh(sd, 3, 3)*.3, 14 + hh(sd, 4, 4)*4, 'stone'), box(.38, .12, 0, 1.0 + hh(sd, 5, 5)*.3, .36, 7 + hh(sd, 6, 6)*4, 'stone'));
+    s.push(rod([.5, 1.6, 1], [1.7, .9, 4], 1.6, 'char'), ...[0, 1, 2, 3].map(k => ell(.7 + k*.3, 1.3 - k*.15, 1, .1, .08, 1.4 + hh(sd, k, 7), 'brick', {noLine: true})));
+    return {w: 2, h: 2, solids: s}; });
+  // the cobbler's stall: boots and shoes on a stepped rack, lasts on the counter, a hide hung up, a little leather awning
+  add('tx_cobblerstall', (look) => { const s = []; posts(s, [[.1, .15], [1.9, .15], [.1, .85], [1.9, .85]], 0, 24, .04, 'oak'); s.push(pent(-.05, 0, 2.05, 1.0, 28, 22, 'y', 'leather'));
+    s.push(box(.1, .65, 0, 1.9, .95, 10, 'oak')); for (let k = 0; k < 3; k++) s.push(box(.2, .2 + k*.12, 0, 1.8, .3 + k*.12, 5 + k*4, 'wood'));
+    for (let i = 0; i < 6; i++) for (let k = 0; k < 2; k++) s.push(ell(.35 + i*.26, .25 + k*.12, 5.8 + k*4, .07, .04, 1.2, (i + look) % 2 ? 'leather' : 'black', {noLine: true}));
+    for (let i = 0; i < 4; i++) s.push(ell(.4 + i*.36, .8, 11, .1, .05, 1, 'oak', {noLine: true})); s.push(box(1.7, .12, 10, 1.85, .16, 21, 'tanbark' in MAT ? 'tanbark' : 'leather', {noLine: true}));
+    return {w: 2, h: 1, solids: s}; });
+  // the chandler's stall: candles hung by their wicks in bunches from a pole, tallow cakes and a tub on the counter, a striped awning
+  add('tx_candlestall', (look) => { const s = []; posts(s, [[.1, .15], [1.9, .15], [.1, .85], [1.9, .85]], 0, 24, .04, 'oak'); stripes(s, -.05, 2.05, 0, 1.0, 28, 22, cloth(look, 3), 'cream');
+    s.push(box(.1, .65, 0, 1.9, .95, 10, 'oak'), rod([.15, .3, 20], [1.85, .3, 20], .5, 'wood'));
+    for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) s.push(cyl(.3 + i*.35 + j*.04, .3 + (j % 2)*.04, .022, 11, 19.5, 'cream', {noLine: true}));
+    s.push(box(.3, .72, 10, .9, .9, 11.6, 'tx_fat'), cyl(1.4, .8, .14, 10, 13, 'oak'), cyl(1.4, .8, .12, 12.4, 12.8, 'tx_fat', {noLine: true}));
+    return {w: 2, h: 1, solids: s}; });
+
   return true;
 }
 
 /* ================================================================ the placing: townDress (view only) */
 /* How many of the new pieces a town takes, the knob for the later density step (the user wants busier places after
-   WebGL): SWAP is the share of the old pieces of each kind a new one stands in for (the frame cost unchanged), ADD the
+   WebGL): SWAP is the share of the old pieces of each kind a new one stands in for (the frame cost unchanged; swapMax the most in one town), ADD the
    most set pieces added to each kind of ground (the square, the greens, the yards, the quays, the shops' doors) */
-export const TOWN_MORE = {swap: .4, add: {square: 3, green: 3, yard: 5, quay: 3, door: 4}};
+export const TOWN_MORE = {swap: .3, swapMax: 18, add: {square: 3, green: 3, yard: 5, quay: 3, door: 4}};
 // a new piece may stand in for an old one of the same footprint where it stands (its front kept), by the town's country
 const SWAPS = {
-  stall: ['tx_meatstall', 'tx_breadstall', 'tx_potstall', 'tx_clothstall', 'tx_fruitstall', 'tx_spicestall', 'tx_cheesestall', 'tx_flowerstall', 'tx_cagestall', 'tx_tinkerstall', 'tx_cookstall', 'tx_alestall', 'tx_bookstall', 'tx_herbstall', 'tx_furstall', 'tx_saltstall'],
-  booth: ['tx_meatstall', 'tx_breadstall', 'tx_potstall', 'tx_clothstall', 'tx_fruitstall', 'tx_spicestall', 'tx_cheesestall', 'tx_furstall', 'tx_saltstall'],
+  stall: ['tx_meatstall', 'tx_breadstall', 'tx_potstall', 'tx_clothstall', 'tx_fruitstall', 'tx_spicestall', 'tx_cheesestall', 'tx_flowerstall', 'tx_cagestall', 'tx_tinkerstall', 'tx_cookstall', 'tx_alestall', 'tx_bookstall', 'tx_herbstall', 'tx_furstall', 'tx_saltstall', 'tx_cobblerstall', 'tx_candlestall'],
+  booth: ['tx_meatstall', 'tx_breadstall', 'tx_potstall', 'tx_clothstall', 'tx_fruitstall', 'tx_spicestall', 'tx_cheesestall', 'tx_furstall', 'tx_saltstall', 'tx_cobblerstall', 'tx_candlestall'],
   marketcart: ['tx_flowercart', 'tx_milkcart', 'tx_tinkerstall', 'tx_ashcart'],
-  pump: ['tx_streetshrine', 'tx_waterbutt', 'tx_lanternshrine', 'tx_noticepillar', 'tx_firebuckets', 'tx_icewell'], shrine: ['tx_streetshrine', 'tx_lanternshrine', 'tx_mossshrine'],
-  noticeboard: ['tx_noticepillar', 'tx_aboard'], pillory: ['tx_stocks', 'tx_measures', 'tx_marketbell'], trough: ['tx_pumptrough'],
-  rainbarrel: ['tx_waterbutt', 'tx_firebuckets', 'tx_hitchpost', 'tx_bollards'], planter: ['tx_planterbay', 'tx_sundial', 'tx_birdbath', 'tx_aboard'],
-  cratestack: ['tx_tarpcrates', 'tx_sacktruck', 'tx_fishboxes', 'tx_crabpots'], barrelstack: ['tx_tarpcrates', 'tx_sacktruck', 'tx_netheap', 'tx_ropebollard'], handcart: ['tx_sacktruck', 'tx_grinderbarrow'],
+  pump: ['tx_icewell'], shrine: ['tx_streetshrine', 'tx_lanternshrine', 'tx_mossshrine'], noticeboard: ['tx_noticepillar'], pillory: ['tx_stocks'], trough: ['tx_pumptrough'],
+  rainbarrel: ['tx_waterbutt', 'tx_firebuckets'], planter: ['tx_planterbay', 'tx_sundial', 'tx_birdbath'],
+  cratestack: ['tx_tarpcrates', 'tx_sacktruck'], barrelstack: ['tx_tarpcrates', 'tx_sacktruck'], handcart: ['tx_sacktruck', 'tx_grinderbarrow'],
   cargo: ['tx_fishboxes', 'tx_netheap', 'tx_capstan', 'tx_crabpots', 'tx_tarpot', 'tx_ropebollard'],
-  stonebench: ['tx_slagbench', 'tx_quoits'], woodstack: ['tx_skirack', 'tx_snowheap'], firewood: ['tx_snowheap', 'tx_skirack'],
-  privy: ['tx_staddlebin', 'tx_dovepost', 'tx_duckhouse'], shed: ['tx_woodshed', 'tx_henhouse', 'tx_beeskeps', 'tx_herbbeds', 'tx_caskrack', 'tx_smokehut', 'tx_eelsmoke', 'tx_wheelwright']};
+  stonebench: ['tx_slagbench'], woodstack: ['tx_skirack', 'tx_snowheap'], firewood: ['tx_snowheap', 'tx_skirack'],
+  shed: ['tx_woodshed', 'tx_henhouse', 'tx_beeskeps', 'tx_herbbeds', 'tx_caskrack', 'tx_smokehut', 'tx_eelsmoke', 'tx_wheelwright']};
 // set pieces added on open ground, by where: [id, weight]; a piece with biomes goes only to its countries
 const ADDS = {
-  square: [['tx_arcade3', 3], ['tx_markethall', 2], ['tx_coverstall', 4], ['tx_wellhouse', 2], ['tx_fountsteps', 2], ['tx_marketcross', 3], ['tx_pillory2', 1], ['tx_troughrow', 2], ['tx_wagonunload', 3], ['tx_bandstand', 1], ['tx_statuegroup', 2], ['tx_obelisk', 1], ['tx_marketbell', 1], ['tx_measures', 1], ['tx_warmfire', 3], ['tx_tallydesk', 1], ['tx_cistern', 2]],
-  green: [['tx_treebench', 3], ['tx_pergola', 2], ['tx_arbour', 2], ['tx_gazebo', 1], ['tx_beergarden', 2], ['tx_alebench', 2], ['tx_skittles', 2], ['tx_quoits', 1], ['tx_dovetower', 2], ['tx_washhouse', 1], ['tx_houseframe', 2], ['tx_bandstand', 1], ['tx_sundial', 1], ['tx_birdbath', 1], ['tx_stonetable', 1], ['tx_preachcross', 1], ['tx_warmfire', 2], ['tx_snowheap', 1], ['tx_mossshrine', 1]],
-  yard: [['tx_laundry', 3], ['tx_woodshed', 3], ['tx_henhouse', 3], ['tx_pigsty', 2], ['tx_vegbeds', 3], ['tx_herbbeds', 2], ['tx_beeskeps', 2], ['tx_dovepost', 1], ['tx_staddlebin', 1], ['tx_cartshed', 1], ['tx_caskrack', 1], ['tx_stonetable', 1], ['tx_duckhouse', 1], ['tx_sledgerack', 2], ['tx_skirack', 1], ['tx_eelsmoke', 1]],
-  craft: [['tx_dyevats', 3], ['tx_tanpits', 2], ['tx_cooperyard', 3], ['tx_sawpit', 2], ['tx_wheelwright', 2], ['tx_houseframe', 2], ['tx_caskrack', 2], ['tx_cartshed', 1], ['tx_cokeheap', 3], ['tx_ashcart', 2]],
-  quay: [['tx_fishslabs', 3], ['tx_treadcrane', 2], ['tx_cargonet', 3], ['tx_quaybarrels', 3], ['tx_anchorchain', 2], ['tx_spars', 2], ['tx_tallydesk', 2], ['tx_baitbench', 2], ['tx_smokehut', 1], ['tx_capstan', 2], ['tx_netheap', 2], ['tx_tarpot', 1], ['tx_saltstall', 1]],
+  square: [['tx_arcade3', 3], ['tx_markethall', 2], ['tx_coverstall', 4], ['tx_wellhouse', 2], ['tx_fountsteps', 2], ['tx_marketcross', 3], ['tx_pillory2', 1], ['tx_troughrow', 2], ['tx_wagonunload', 3], ['tx_bandstand', 1], ['tx_statuegroup', 2], ['tx_obelisk', 1], ['tx_marketbell', 1], ['tx_measures', 1], ['tx_warmfire', 3], ['tx_tallydesk', 1], ['tx_cistern', 2], ['tx_maypole', 1], ['tx_puppetbooth', 2], ['tx_chestnuts', 2], ['tx_watchbox', 1]],
+  green: [['tx_treebench', 3], ['tx_pergola', 2], ['tx_arbour', 2], ['tx_gazebo', 1], ['tx_beergarden', 2], ['tx_alebench', 2], ['tx_skittles', 2], ['tx_quoits', 1], ['tx_dovetower', 2], ['tx_washhouse', 1], ['tx_houseframe', 2], ['tx_bandstand', 1], ['tx_sundial', 1], ['tx_birdbath', 1], ['tx_stonetable', 1], ['tx_preachcross', 1], ['tx_warmfire', 2], ['tx_snowheap', 1], ['tx_mossshrine', 1], ['tx_maypole', 2], ['tx_butts', 1], ['tx_swingtree', 2], ['tx_cherrytree', 2], ['tx_puppetbooth', 1], ['tx_lanternline', 1], ['tx_rubble', 1]],
+  yard: [['tx_laundry', 3], ['tx_woodshed', 3], ['tx_henhouse', 3], ['tx_pigsty', 2], ['tx_vegbeds', 3], ['tx_herbbeds', 2], ['tx_beeskeps', 2], ['tx_dovepost', 1], ['tx_staddlebin', 1], ['tx_cartshed', 1], ['tx_caskrack', 1], ['tx_stonetable', 1], ['tx_duckhouse', 1], ['tx_sledgerack', 2], ['tx_skirack', 1], ['tx_eelsmoke', 1], ['tx_sheeppen', 2], ['tx_bakeoven', 1], ['tx_shadoof', 1], ['tx_winepress', 1]],
+  craft: [['tx_dyevats', 3], ['tx_tanpits', 2], ['tx_cooperyard', 3], ['tx_sawpit', 2], ['tx_wheelwright', 2], ['tx_houseframe', 2], ['tx_caskrack', 2], ['tx_cartshed', 1], ['tx_cokeheap', 3], ['tx_ashcart', 2], ['tx_bakeoven', 1], ['tx_cidermill', 1], ['tx_winepress', 1], ['tx_rubble', 1]],
+  quay: [['tx_fishslabs', 3], ['tx_treadcrane', 2], ['tx_cargonet', 3], ['tx_quaybarrels', 3], ['tx_anchorchain', 2], ['tx_spars', 2], ['tx_tallydesk', 2], ['tx_baitboard', 2], ['tx_smokehut', 1], ['tx_capstan', 2], ['tx_netheap', 2], ['tx_tarpot', 1], ['tx_saltstall', 1]],
   door: {inn: ['tx_gallowsign', 'tx_mountblock', 'tx_hitchpost', 'tx_alebench'], tavern: ['tx_gallowsign', 'tx_alebench', 'tx_aboard'], stables: ['tx_mountblock', 'tx_hitchpost', 'tx_troughrow'], smithy: ['tx_grinderbarrow', 'tx_wheelwright'],
-    bakery: ['tx_aboard', 'tx_sacktruck'], tradepost: ['tx_tarpcrates', 'tx_sacktruck', 'tx_wagonunload'], temple: ['tx_lanternshrine', 'tx_preachcross'], shrine: ['tx_streetshrine', 'tx_mossshrine'], apothecary: ['tx_herbbeds', 'tx_aboard'],
-    tailor: ['tx_aboard', 'tx_dyevats'], library: ['tx_aboard'], guild: ['tx_noticepillar', 'tx_obelisk'], bathhouse: ['tx_waterbutt'], spa: ['tx_waterbutt'], fishhall: ['tx_fishboxes', 'tx_baitbench'], jeweller: ['tx_planterbay'], bank: ['tx_planterbay', 'tx_bollards']}};
+    bakery: ['tx_aboard', 'tx_sacktruck', 'tx_bakeoven'], tradepost: ['tx_tarpcrates', 'tx_sacktruck', 'tx_wagonunload'], temple: ['tx_lanternshrine', 'tx_preachcross'], shrine: ['tx_streetshrine', 'tx_mossshrine'], apothecary: ['tx_herbbeds', 'tx_aboard'],
+    tailor: ['tx_aboard', 'tx_dyevats'], library: ['tx_aboard'], guild: ['tx_noticepillar', 'tx_obelisk', 'tx_watchbox'], bathhouse: ['tx_waterbutt'], spa: ['tx_waterbutt'], fishhall: ['tx_fishboxes', 'tx_baitboard'], jeweller: ['tx_planterbay'], bank: ['tx_planterbay', 'tx_bollards']}};
 
 /* A: what the town's layout gives (view/citymap.js): {P, kind, country, PL (the placer), objs, W, H, at, tiles, used, street,
    ZN, fk, sky, bld, yards, market, doorOut, hash, entry, footOf, faced, rotOf, frontOf, FLOOR, WATER}. Returns how many it
@@ -631,10 +722,11 @@ const ADDS = {
 export function townDress(A){
   const {P, kind, country, PL, objs, W, H, at, tiles, used, street, ZN, bld, yards, market, hash, entry, footOf, faced, rotOf, frontOf, FLOOR, WATER} = A;
   const C = TOWN_MORE, cold = /^(snow|glacier|tundra|alpine)$/.test(country), seen = new Set(), door = new Set(A.doorOut || []), out = {swap: 0, add: 0};
-  const fitsLand = id => { const e = entry(id); if (!e) return false; const b = e.biomes; return !b || b.includes(country) || (cold && b.includes('snow')); };
+  const fitsLand = id => { const e = entry(id); if (!e) return false; const b = e.biomes; if (!b) return !A.north; return b.includes(country) || (cold && b.includes('snow')); };      // (a northern place takes only the north's own)
   const pick = (L, h) => { const ok = L.filter(q => fitsLand(Array.isArray(q) ? q[0] : q)); if (!ok.length) return null; let t = 0; for (const q of ok) t += Array.isArray(q) ? q[1] : 1; let u = (h % 10007)/10007*t; for (const q of ok){ u -= Array.isArray(q) ? q[1] : 1; if (u < 0) return Array.isArray(q) ? q[0] : q; } const q = ok[0]; return Array.isArray(q) ? q[0] : q; };
   // 1. the swaps: an old piece's place taken by a new one of the same footprint, faced the same way
-  for (const o of objs){ const L = SWAPS[o.type]; if (!L || o.in || hash('txs', P.id, o.x, o.y) % 1000 >= C.swap*1000) continue;
+  const order = objs.filter(o => SWAPS[o.type] && !o.in).map(o => [hash('txo', P.id, o.x, o.y), o]).sort((a, b) => a[0] - b[0]).map(q => q[1]);      // (in a hashed order, so the swaps spread over the town)
+  for (const o of order){ if (out.swap >= C.swapMax) break; const L = SWAPS[o.type]; if (!L || (o.type === 'cargo' && !A.docks) || o.in || hash('txs', P.id, o.x, o.y) % 1000 >= C.swap*1000) continue;
     const to = pick(L, hash('txw', P.id, o.x, o.y)); if (!to) continue; const r0 = rotOf(o.type, o.v), f0 = frontOf(o.type, o.v), e = entry(to);
     const fr = e && e.front != null ? (typeof e.front === 'function' ? e.front(0) : e.front) : 0, rot = f0 == null ? r0 : (f0 - fr + 4) & 3;
     let v = null; for (const rt of [rot, (rot + 2) & 3, (rot + 1) & 3, (rot + 3) & 3]){ const vv = faced(hash('txl', P.id, o.x, o.y) % 4, rt), [w, h] = footOf(to, vv); if (w === o.w && h === o.h){ v = vv; break; } }
@@ -644,11 +736,19 @@ export function townDress(A){
   const clear = (x, y, w, h, o) => { o = o || {}; for (let yy = y - 1; yy <= y + h; yy++) for (let xx = x - 1; xx <= x + w; xx++){ const i = at(xx, yy); if (i < 0) return false; const inside = xx >= x && xx < x + w && yy >= y && yy < y + h;
       if (door.has(i)) return false; if (inside){ if (tiles[i] !== FLOOR || used[i] || (!o.street && street[i]) || (o.zn != null && ZN[i] !== o.zn)) return false; }
       else if (!o.tight && (tiles[i] !== FLOOR || used[i])) return false; else if (o.tight && tiles[i] === WATER) return false; } return true; };
-  const place = (id, x, y, rot, o) => { const v = faced(hash('txa', P.id, x, y) % 4, rot), [w, h] = footOf(id, v); if (!clear(x, y, w, h, o)) return null; const q = PL.put(id, x, y, v, o && o.face ? {face: o.face} : null); if (q){ seen.add(id); out.add++; } return q; };
+  // the way a piece at (x, y) over w x h should face (0 +y, 1 +x, 2 -y, 3 -x): to the square's middle, or to the nearest street
+  const want = (x, y, w, h, f) => { if (f === 'centre' && market){ const dx = market.x + market.w/2 - x - w/2, dy = market.y + market.h/2 - y - h/2; return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 0 : 2); }
+    if (f !== 'lane') return null; for (let r = 1; r <= 3; r++) for (const [d, xs, ys] of [[0, [x, x + w - 1], [y + h - 1 + r]], [1, [x + w - 1 + r], [y, y + h - 1]], [2, [x, x + w - 1], [y - r]], [3, [x - r], [y, y + h - 1]]]){
+      for (let yy = ys[0]; yy <= ys[ys.length - 1]; yy++) for (let xx = xs[0]; xx <= xs[xs.length - 1]; xx++){ const i = at(xx, yy); if (i >= 0 && street[i] && tiles[i] === FLOOR) return d; } } return null; };
+  // a piece put down on its own turn, or the turn that faces it the way its place wants, its footprint and a clear cell all round checked first
+  const place = (id, x, y, rot, o) => { o = o || {}; const lk = hash('txa', P.id, x, y) % 4, rots = [rot, (rot + 1) & 3, (rot + 2) & 3, (rot + 3) & 3];
+    let best = null; for (const rt of rots){ const v = faced(lk, rt), [w, h] = footOf(id, v); if (!clear(x, y, w, h, o)) continue; const d = o.face ? want(x, y, w, h, o.face) : null;
+      if (d == null || frontOf(id, v) === d){ best = v; break; } if (best == null) best = v; }
+    if (best == null) return null; const q = PL.put(id, x, y, best); if (q){ seen.add(id); out.add++; } return q; };
   const tryIn = (R, list, n, tag, o) => { let k = 0; for (let t = 0; t < 40 && k < n; t++){ const id = pick(list, hash('txp', P.id, tag, t)); if (!id) return k; const rot = hash('txr', P.id, tag, t) & 3;
       const x = R.x + hash('txx', P.id, tag, t) % Math.max(1, R.w), y = R.y + hash('txy', P.id, tag, t) % Math.max(1, R.h); if (place(id, x, y, rot, o)) k++; } return k; };
-  // the square: in its open middle ring, faced to its centre
-  if (market && kind !== 'camp' && kind !== 'fair') tryIn({x: market.x + 2, y: market.y + 2, w: market.w - 4, h: market.h - 4}, ADDS.square, C.add.square, 'sq', {street: true, face: 'centre'});
+  // the square: in its open middle ring, faced to its centre (not a round market's: its ring and the streets' ways in are kept clear)
+  if (market && kind !== 'camp' && kind !== 'fair' && !bld.some(b => b.svc === 'market' && b.round)) tryIn({x: market.x + 2, y: market.y + 2, w: market.w - 4, h: market.h - 4}, ADDS.square, C.add.square, 'sq', {street: true, face: 'centre'});
   // the greens and the other open ground inside (ZN 3 that is not a yard)
   const yardCell = new Set(); for (const Y of yards) for (let y = Y.y; y < Y.y + Y.h; y++) for (let x = Y.x; x < Y.x + Y.w; x++) yardCell.add(at(x, y));
   { let k = 0; for (let t = 0; t < 400 && k < C.add.green; t++){ const x = hash('tgx', P.id, t) % W, y = hash('tgy', P.id, t) % H, i = at(x, y); if (i < 0 || ZN[i] !== 3 || yardCell.has(i)) continue;

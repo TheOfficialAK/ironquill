@@ -25,7 +25,7 @@ import { lettingGo } from '../sim/dismiss.js';      // a hero let go walks out b
 import { seatBook, book as bookSeat, land, rise, unseat, seatStep, sweep, SIT } from './seating.js';
 import { decorOn, guildCols, liveryKey, heraldryOf, finishKey, finishesOf, FINISH_ROOMS } from '../sim/livery.js';      // the guild's livery and decor (Treasury II, H4: cosmetic)
 import { HERALDRY_EMS } from '../sim/heraldry.js';      // a rival's hall in its own colours and charge (iq-m5-276)
-import { dressRival } from './rivalhall.js';      // every guild's hall its own (iq-m5-276)
+import { dressRival, rivalLook, rivalPieces } from './rivalhall.js';      // every guild's hall its own (iq-m5-276)
 import { captainsOf } from '../sim/muster.js';      // the captains at the war table (iq-m5-276)
 import { wingsKey } from '../sim/wings.js';
 import { memorialState } from '../sim/monuments.js';
@@ -53,7 +53,7 @@ const ASC_EM = {guardian: 'tower', warlord: 'sword', templar: 'crown', lightward
 const ASC_PATH = {guardian: '#c8d6e8', warlord: '#ffc860', templar: '#ffeebe', lightwarden: '#ffd66e', bloodrager: '#dc2e34', ravager: '#ff8034', beastmaster: '#aadcff', sharpshooter: '#ff5c48', assassin: '#8ce860', trickster: '#c896ff', pyromancer: '#ff7828', frostweaver: '#aae2ff', oracle: '#d6ceff', inquisitor: '#ffdc8c', demonologist: '#be60ff', hexblade: '#7ed660', skald: '#ffce82', minstrel: '#aaf0be'};
 const hexOf = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
 const ascLook = (n, h, r) => { const L = lookOf(n, h.cls); return [ASC_CALL[h.cls] || '#e8b04a', ASC_PATH[h.sub] || '#5a3a2a', ASC_EM[h.sub] || 'star', (SKIN[L.tone] || SKIN.fair).map(hexOf), (HAIR[L.col] || HAIR.brown).map(hexOf), r, h.cls]; };
-import { furnishRooms, layRugs, hangWalls, setFinishes, setFameWall, setTakenWall, greatHall, lodgingExtras, wallHearths } from './hallrooms.js';
+import { furnishRooms, layRugs, hangWalls, setFinishes, setFameWall, setTakenWall, greatHall, lodgingExtras, wallHearths, hxDress, hxPrune } from './hallrooms.js';
 import { feastHall } from './feasthall.js';
 import { dressVault, vaultKey } from './vaultdress.js';      // the treasure room filled by what it truly holds (iq-m5-311)      // every room furnished, its back walls hung (iq-m5-073)
 import { wallOf, fameKey } from '../sim/fame.js';      // the Hall of Fame's honours on the walls (iq-m5-191)
@@ -486,7 +486,7 @@ export class HallMap {
     for (const [id, v] of [['archive', 3], ['maproom', 1], ['infirmary', 0]]) if (t(id) >= 2) byWall(id, 'pot', v, 9);
     // every raised room furnished by its use and tier, rugs and straw on its floor, and its two back walls hung with the
     // room's pieces (iq-m5-073, view/hallrooms.js; the sim's old dressing on those walls taken down, so each is drawn one way)
-    wallHearths(L); furnishRooms(L, put, d.decals); layRugs(L, d);      /* (the great hall's second hearth onto a wall that stands first, its seats with it, the user, 28 Nov) */  lodgingExtras(L, put);      /* (the ward's lodgings lived in from outside, iq-m5-336b) */
+    wallHearths(L); furnishRooms(L, put, d.decals, null, PL); layRugs(L, d);      /* (the great hall's second hearth onto a wall that stands first, its seats with it, the user, 28 Nov) */  lodgingExtras(L, put);      /* (the ward's lodgings lived in from outside, iq-m5-336b) */
     this.office = deskChairs(L, d, objs, PL, put, () => { base = reach(); });      /* (a desk faces its room's door, the user, 2 Dec) */      /* (the rooms whose carpets are whole pieces, the Master Emeritus's house, iq-m5-321) */
     if (d.back){ d.deco = d.deco.filter(q => !d.back[q.r*W + q.c]); for (const B of L.bld || []) if (B.state === 'built') hangWalls(d, B, Math.max(1, B.tier || 1));  hangLivery(L, d, this.g); }      /* (the standard behind the high seat, heraldic glass and a livery hanging in each room, iq-m5-345) */
     // the Quarter lit at night from its first stage (BC1, iq-m5-306, view/quarterlights.js): lanterns at the doors, lamp posts
@@ -500,6 +500,7 @@ export class HallMap {
     // the treasure room by what it truly holds (iq-m5-311, view/vaultdress.js): the reserve's coffers, the open gold, chests, the
     // locked pieces in their cages down in the chamber; the stash's best and the raids' spoils up in the treasure house
     const vaultR3 = dressVault(this, {L, d, W, used, held, keep, objs, put});
+    hxDress(L, put, PL, objs, o => { PL.undo(o); for (let yy = o.y; yy < o.y + o.h; yy++) for (let xx = o.x; xx < o.x + o.w; xx++) held.delete(yy*W + xx); });      // each raised room a few of its new pieces (twice the art, 15 Dec, view/hallrooms.js HX_EXTRA)
     // the treasure room's door in the great hall's back wall (the user, 2 Dec): shut, opened by whoever walks through it
     { const VB = (L.bld || []).find(b => b.id === 'vault'), GB = (L.bld || []).find(b => b.id === 'great'), D = VB && VB.state === 'built' && GB && (GB.doors || []).some(q => q[3] === -1) && VB.doors; this.tdoor = null;
       if (D && D.length){ this.tdoor = {type: 'treasuredoor', x: Math.min(...D.map(q => q[0])), y: D[0][1], w: 2, h: 2, v: 0}; this.objs.push(this.tdoor); } }
@@ -566,6 +567,7 @@ export class HallMap {
     // stumps (iq-m5-055, src/world/catalogue.js inside3d); a bed's second cell is kept clear here, in the view's own copy
     // of the grid (the sim's raids build their own and are unchanged)
     this.r3 = this.r3.concat(inside3d(d.props, (x, y) => x >= 0 && y >= 0 && x < W && y < d.H && (d.tiles[y*W + x] === 1 || d.tiles[y*W + x] === 3), {blocked: (x, y) => held.has(y*W + x), block: (x, y) => { d.block[y*W + x] = 1; }}));
+    hxPrune(L, objs, PL);      // (a new piece closed in by what came after taken up again, view/hallrooms.js)
     this.siteDress(held, keep);
     d.low = objs;          // their shadows are baked into the floor (view/world.js)
     d.objs = objs;         // and the grass is shaded under the trees (view/ground.js)
@@ -1517,7 +1519,7 @@ export class HallMap {
     const k = F.at == null ? -1 : run.t - F.at; T.v = k < 0 ? (run.heroes.some(h => h.alive && !h.downed && near(h)) ? 1 : 0) : k < FORCE_S ? (Math.floor(k*9) % 3 ? 3 : 0) : 2; }
   /* the pieces a raid stands among (raidDressing), once its feast and its props are laid on the raid's map */
   raidObjs(run){ const d = run.d, W = d.W, away = !!(run.raid && run.raid.away);
-    return (away ? (d.objs || []) : (this.objs || [])).concat(d._r3 || []).filter(o => !(away && d.hide && d.hide[Math.floor(o.y)*W + Math.floor(o.x)])); }
+    return (away ? (d.objs || []).map(rivalLook).concat(d._hx || []) : (this.objs || [])).concat(d._r3 || []).filter(o => !(away && d.hide && d.hide[Math.floor(o.y)*W + Math.floor(o.x)])); }      /* (a rival's own pieces in its livery, view/rivalhall.js) */
   /* a raid's pieces painted before it is shown (iq-m5-406, the night raid: its first frame painted some 185 of them at
      once, a freeze of seconds on a phone): ms milliseconds a frame, true once every piece is painted (or after RAID_WARM.max
      seconds, the rest painted as before). main.js shows the Quarter meanwhile. View only */
@@ -1535,7 +1537,7 @@ export class HallMap {
     R.done = true; RAID_WARM.last = {n: R.n, ms: Math.round(performance.now() - R.t0)}; return true; }
   raidDressing(run, dry){ const d = run.d, W = d.W, away = !!(run.raid && run.raid.away), B = away ? [] : (this.L && this.L.bld) || [];      // (a rival's hall, iq-m5-276: its own furniture and banners, never ours)
     if (!away) this.doorTick(null, run);
-    if (away) dressRival(run, this.g);      // its stone, its ground, its rooms cut away and its back walls hung (view/rivalhall.js)
+    if (away){ dressRival(run, this.g); if (!d._hx) d._hx = rivalPieces(d); }      // its stone, its ground, its rooms cut away and its back walls hung (view/rivalhall.js)
     if (!d._feast){ const G0 = (d.rooms || []).find(q => q.id === 'great'); d._feast = G0 && G0.state !== 'ruin' ? feastHall({d, rooms: {great: Object.assign({}, G0, {state: 'built'})}, keep: new Set()}, {c: 3, g: away ? null : this.g}) : []; }      /* (their great hall's tables as whole long boards with their benches and the high table, as ours, R8: never rows of one-cell tables) */
     if (!d._r3) d._r3 = as3d(d.props, (x, y) => x < d.raid.zoneX && !B.some(b => b.state === 'built' && x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h), true).concat(as3d(d.props.filter(p => p.type === 'statue' && !p.r3 && p.x < d.raid.zoneX), () => true), d._feast || []);
     if (dry) return null;

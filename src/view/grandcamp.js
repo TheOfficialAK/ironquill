@@ -17,8 +17,9 @@ import { hashSeed } from '../sim/rng.js';
 import { SQUIRE_SPRITES, SQUIRE_LOOK } from './squireview.js';
 import { FOLLOW_SAY } from '../sim/followtalk.js';
 import { guardsWatch, nightPace, DCAMP } from '../sim/dungeoncamp.js';
+import { CAMP_DRESS, CAMP_POOL } from './more/camp.js';      // twice the art (15 Dec): the camps' new pieces
 
-export const GCAMP = {on: true, guards: 2, speed: 2.4, reach: 7, pass: 4, repath: .8, look: 'tf_guard_b', near: 1.2, slow: .9, say: 3.6, nightSay: 110, hail: 3, gone: 7, beat: 7};
+export const GCAMP = {more: CAMP_DRESS.grand, on: true, guards: 2, speed: 2.4, reach: 7, pass: 4, repath: .8, look: 'tf_guard_b', near: 1.2, slow: .9, say: 3.6, nightSay: 110, hail: 3, gone: 7, beat: 7};
 /* a follower says a line of its own (FOLLOW_SAY by what is going on and who it is), picked by a hash: no random stream */
 function say(S, f, kind, salt){ if (!f) return; const L = FOLLOW_SAY[kind][f.role]; S.say.push({f, text: L[hashSeed('gcsay', f.id, kind, salt) % L.length], t: GCAMP.say}); }
 export const grandHere = run => !!(GCAMP.on && run && run.d && guardsWatch(run) && !run.scene && !run.raid && !run.home);
@@ -102,6 +103,13 @@ export function campPlan(run, N){ const d = run.d, W = d.W, H = d.H, key = N.n +
   const rack = add(nearPut('weaponrack', fx + 2, fy - 2, {face: 'wall'}, 4));
   const bench = add(nearPut('trestlebench', fx - 2, fy + 2, {face: [N.x, N.y]}, 4));      // the mending bench
   const rolls = []; { const b0 = bench || rack || {x: fx + 2, y: fy + 2}; for (let k = 0; k < 3; k++){ const it = nearPut('bedroll', b0.x + 1 + k, b0.y + 2, {face: 0}, 3); if (!it) break; rolls.push(add(it)); } }      // the followers' bedrolls in a row
+  /* twice the art (15 Dec): a few more of the camp's things (GCAMP.more, the density knob), one cell each, picked by the camp
+     so two nights differ, near the bench and the rack; each with open floor all round it, so it never closes a way */
+  { const free8 = (x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){ if (!dx && !dy) continue; const i = (y + dy)*W + x + dx; if (x + dx < 0 || y + dy < 0 || x + dx >= W || y + dy >= H || d.tiles[i] !== 1 || d.block[i] || block[i] || clear.has(i)) return false; } return true; };
+    const pool = CAMP_POOL.grand.slice().sort((a, b) => (hashSeed('gcmore', key, run.floorIdx | 0, a) >>> 0) - (hashSeed('gcmore', key, run.floorIdx | 0, b) >>> 0)), at0 = [bench || rack || {x: fx - 2, y: fy + 2}, rack || {x: fx + 2, y: fy - 2}];
+    let n = 0; for (const type of pool){ if (n >= GCAMP.more) break; const b0 = at0[n % 2]; let it = null;
+      for (let r = 1; r <= 4 && !it; r++) for (let dy = -r; dy <= r && !it; dy++) for (let dx = -r; dx <= r && !it; dx++){ if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || !free8(b0.x + dx, b0.y + dy)) continue; it = P.put(type, b0.x + dx, b0.y + dy, hashSeed('gclook', key, type) % 4, {face: [N.x, N.y]}); }
+      if (it){ add(it); n++; } } }
   /* where each stands: the guards just inside a doorway each, facing out; the squire at the bench */
   const mouths = (N.mouths || []).map(m => [(m % W) + .5, ((m / W) | 0) + .5]).sort((a, b) => Math.hypot(a[0] - N.x, a[1] - N.y) - Math.hypot(b[0] - N.x, b[1] - N.y));
   const doors = []; for (const m of mouths) if (!doors.some(q => Math.hypot(q[0] - m[0], q[1] - m[1]) < 2.5)) doors.push(m);

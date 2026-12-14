@@ -34,7 +34,10 @@ import { art, artReady, artSteps } from './propart.js';
 const T = {VOID: 0, FLOOR: 1};
 /* groups: false brings back iq-m5-195's one or two standing pieces a room (the shots' before); empty: the share of rooms
    left bare; perRoom: groups by the room's floor area [cells, groups]...; budget: ms a frame to paint new 3D pieces */
-export const DUNDRESS = {on: true, wall: .6, corner: .8, open: .1, standing: .7, groups: true, empty: .18, perRoom: [[14, 0], [24, 1], [60, 2], [130, 3], [1e9, 4]], most: 9, budget: 3};
+export const DUNDRESS = {on: true, wall: .6, corner: .8, open: .1, standing: .7, groups: true, empty: .18, perRoom: [[14, 0], [24, 1], [60, 2], [130, 3], [1e9, 4]], most: 9, budget: 3, more: .75};
+/* more: the density knob for twice the art's pieces (15 Dec, the dx_ groups below): their groups' weight against the old
+   ones' (0 leaves them out, 1 weighed as the old, .75 a little under so each kind still shows its own first). The number of groups a room takes is perRoom's (so the
+   frame's cost stays as it was); the later density step (after WebGL) raises perRoom and most. */
 /* what each kind gathers: flat at the walls' feet (wall), in the open floor now and then (open); stand: iq-m5-195's single
    standing piece (kept for the shots' before, DUNDRESS.groups false) */
 const KINDS = {
@@ -68,6 +71,111 @@ const KINDS = {
    way in and the lair), w: weight, p: its pieces along the wall in order ('m:' a 3D model, '@' its look; 'bookcase' the
    case for that wall), gap: cells between pieces}. A group too long for the wall's free run is cut short from its end. */
 const G = (k, r, w, p, gap) => ({k: k ? new Set(k.split(' ')) : null, r: new Set(r.split(' ')), w, p, gap: gap || 0});
+/* twice the art (15 Dec, src/view/more/dun.js): what fell, what grew, what was built and left, against the back walls of
+   every kind of dungeon (their weight times DUNDRESS.more) */
+const GX = (k, r, w, p, gap) => Object.assign(G(k, r, w, p, gap), {dx: true});
+const MOREG = [
+  // the ruined: a ceiling come down, arches and colonnades broken, statues toppled, stairs to nowhere, a bridge snapped
+  GX('crypt temple fort cult frost karrow', 'any', 2, ['m:dx_rubblefan']),
+  GX('crypt temple quarry fort karrow', 'any', 2, ['m:dx_rubblefan3']),
+  GX('crypt temple fort', 'hall ante throne shrine', 2, ['m:dx_ruinarch']),
+  GX('crypt temple', 'hall ante shrine', 2, ['m:dx_brokencolumn', 'm:dx_arcfrag', 'm:dx_statuestump'], 1),
+  GX('temple crypt', 'hall throne ante', 2, ['m:dx_columnrow']),
+  GX('temple crypt fort', 'hall ante', 1, ['m:dx_toppledstatue', 'm:dx_colossushand']),
+  GX('temple', 'hall throne shrine ante', 1, ['m:dx_colossushead']),
+  GX('temple crypt fey', 'hall shrine ante', 1, ['m:dx_driedfountain']),
+  GX('crypt temple fort', 'hall stairs store', 1, ['m:dx_brokenstair', 'm:dx_rubbleheap']),
+  GX('crypt temple fort cave', 'hall lake', 1, ['m:dx_bridgespan']),
+  // the dead: ossuary niches, coffins stood up, loculi, a dead-cart, grave candles, a row of chest tombs
+  GX('crypt', 'crypt hall ante store', 3, ['m:dx_ossuary', 'm:dx_skullheap']),
+  GX('crypt cult', 'ossuary crypt hall', 2, ['m:dx_ossuary3']),
+  GX(null, 'ossuary', 2, ['m:dx_ossuary3', 'm:dx_charnel']),
+  GX('crypt temple', 'crypt hall ante', 2, ['m:dx_uprightsarc']),
+  GX('crypt frost', 'crypt hall store', 2, ['m:dx_loculi', 'm:dx_tombslab'], 1),
+  GX('crypt cult', 'crypt store hall', 1, ['m:dx_deadcart', 'm:dx_charnel']),
+  GX('crypt temple', 'crypt shrine ante', 2, ['m:dx_gravecandles', 'm:dx_sarcrow', 'm:dx_gravecandles']),
+  GX('crypt cult den', 'any', 1, ['m:dx_skullheap', 'm:dx_charnel']),
+  // the Cult's: a ring of stones, a slab between braziers, a menhir and its idol, a throne of bones
+  GX('cult', 'shrine ante hall', 3, ['m:dx_ritualarc']),
+  GX('cult', 'shrine ante crypt', 2, ['m:dx_brazier', 'm:dx_sacrifice', 'm:dx_brazier']),
+  GX('cult', 'any shrine', 2, ['m:dx_ritualstone', 'm:dx_candletree', 'm:dx_idol'], 1),
+  GX('cult den crypt', 'boss throne', 1, ['m:dx_torchstand', 'm:dx_bonethrone', 'm:dx_torchstand']),
+  // the keepers': chains in the wall, cages, a gibbet, the rack and the maiden, a pillory; a fort's barricades and engines
+  GX('fort cult crypt', 'guard store secret', 2, ['m:dx_wallchains', 'm:dx_wallchains@1', 'm:dx_shackles']),
+  GX('fort cult', 'guard ante store', 2, ['m:dx_cagerow', 'm:dx_gibbet'], 1),
+  GX('cult fort', 'guard secret', 1, ['m:dx_rack', 'm:dx_ironmaiden']),
+  GX('fort', 'guard entrance hall', 1, ['m:dx_pillory', 'm:dx_wallchains']),
+  GX('fort', 'hall guard armoury ante', 2, ['m:dx_barricade', 'm:dx_siegestones']),
+  GX('fort', 'hall armoury ante', 1, ['m:dx_ballista']),
+  GX('fort', 'hall ante entrance', 1, ['m:dx_siegedebris', 'm:dx_siegestones']),
+  GX('crypt temple cult fort forge frost karrow', 'hall ante guard throne', 1, ['m:dx_torchstand']),
+  GX('cult forge den', 'hall ante', 1, ['m:dx_firebowl']),
+  // the forgotten: cobwebbed shelves, a scroll rack, a great web and its eggs, rotten crates
+  GX('crypt temple fort cult frost', 'library store', 2, ['m:dx_webshelf', 'm:dx_scrollrack']),
+  GX(null, 'library', 1, ['m:dx_webshelf1', 'm:dx_greatweb']),
+  GX('crypt cave den sewer', 'store secret hall', 1, ['m:dx_greatweb', 'm:dx_spidereggs']),
+  GX('crypt fort sewer wreck', 'store', 2, ['m:dx_rotcrates', 'm:dx_webshelf1']),
+  // a mine's workings: a cart on its rails, a chute, a shaft, a tool rack and powder, a kibble, spoil, a sluice, a windlass
+  GX('mine karrow', 'any gallery', 3, ['m:dx_railcart']),
+  GX('mine', 'any gallery', 2, ['m:dx_orechute', 'm:dx_kibble']),
+  GX('mine karrow', 'any', 2, ['m:dx_timbershaft', 'm:dx_pitlamp']),
+  GX('mine quarry karrow', 'any', 2, ['m:dx_toolrack', 'm:dx_powderkegs', 'm:dx_pitlamp']),
+  GX('mine quarry', 'any', 2, ['m:dx_spoilheap', 'm:dx_kibble']),
+  GX('mine', 'store hall gallery', 1, ['m:dx_sluicebox']),
+  GX('mine quarry', 'hall gallery stairs', 1, ['m:dx_windlass']),
+  GX(null, 'gallery', 2, ['m:dx_railcart', 'm:dx_pitlamp']),
+  GX('quarry', 'any', 2, ['m:dx_boulders', 'm:dx_rubbleheap']),
+  // a sewer's: a drain's mouth over its pool, a burst pipe, a rats' nest, a flooded sink, a weir, a swamped boat
+  GX('sewer', 'any cistern', 3, ['m:dx_drainmouth', 'm:dx_floodpool']),
+  GX('sewer', 'any', 2, ['m:dx_burstpipe', 'm:dx_ratnest']),
+  GX('sewer', 'hall store cistern', 2, ['m:dx_floodpool3']),
+  GX('sewer wreck', 'any cistern', 1, ['m:dx_weirsteps']),
+  GX('sewer wreck seacave', 'any', 1, ['m:dx_sunkboat', 'm:dx_eeltraps']),
+  GX(null, 'cistern', 2, ['m:dx_weirsteps', 'm:dx_drainmouth']),
+  // the frozen: falls down the wall, icicles, spikes, a rime pillar, the dead in the ice, a throne of it
+  GX('frost rimeice', 'any', 3, ['m:dx_frozenfall']),
+  GX('frost rimeice', 'hall ante lake', 2, ['m:dx_frozenfall3']),
+  GX('frost rimeice icecity', 'any', 2, ['m:dx_iciclecurtain', 'm:dx_icespikes']),
+  GX('frost rimeice', 'any', 2, ['m:dx_rimepillar', 'm:dx_icemound', 'm:dx_icespikes']),
+  GX('frost icecity rimeice', 'hall store guard', 1, ['m:dx_frozendead', 'm:dx_frozencrates']),
+  GX('icecity', 'any', 2, ['m:dx_frozencrates', 'm:dx_frozencrates@1']),
+  GX('frost icecity rimeice', 'throne boss', 1, ['m:dx_icethrone']),
+  // what grew: roots through the wall, fungus, glowcaps, moss, amber; crystal out of the rock
+  GX('cave rootdeep weald fey', 'any', 2, ['m:dx_rootwall']),
+  GX('rootdeep weald', 'any', 2, ['m:dx_rootwall3']),
+  GX('rootdeep weald cave crypt', 'any', 1, ['m:dx_hangroots', 'm:dx_mossstone']),
+  GX('fey cave rootdeep weald', 'any', 3, ['m:dx_fungus', 'm:dx_greatcap']),
+  GX('fey cave weald canopy', 'any', 2, ['m:dx_glowcaps', 'm:dx_bracketstump', 'm:dx_glowcaps']),
+  GX('fey', 'any shrine', 2, ['m:dx_mossstone', 'm:dx_driedfountain']),
+  GX('rootdeep weald', 'any', 2, ['m:dx_amberroot', 'm:dx_bracketstump']),
+  GX('cave crater fey', 'any', 2, ['m:dx_crystals']),
+  GX('cave crater', 'any lake', 2, ['m:dx_crystal1', 'm:dx_geode'], 1),
+  GX('cave crater', 'hall store', 1, ['m:dx_crystalvein']),
+  // a cave's own stone: dripstone, flowstone, boulders, a column, a shelf, a drip pool
+  GX('cave', 'any lake', 3, ['m:dx_stalagmites']),
+  GX('cave seacave', 'any lake', 2, ['m:dx_flowstone']),
+  GX('cave quarry fells', 'any', 2, ['m:dx_boulders', 'm:dx_clawrock']),
+  GX('cave', 'any', 2, ['m:dx_cavecolumn', 'm:dx_drippool'], 1),
+  GX('cave quarry', 'hall store', 1, ['m:dx_rockshelf']),
+  GX(null, 'lake', 2, ['m:dx_drippool', 'm:dx_stalagmites']),
+  // a lair's: nests of bones, a beast's ribs and skull, a carcass, a clawed rock, an eyrie's leavings
+  GX('den cave fells', 'any', 3, ['m:dx_bonenest']),
+  GX('den', 'hall store ante', 2, ['m:dx_bonenest3']),
+  GX('den cave fells', 'any', 2, ['m:dx_greatribs', 'm:dx_beastskull']),
+  GX('den fells eyrie', 'any', 2, ['m:dx_carcass', 'm:dx_clawrock']),
+  GX('den cave', 'boss', 2, ['m:dx_bonenest3']),
+  GX('eyrie fells', 'any', 2, ['m:dx_eyriebones', 'm:dx_rubbleheap']),
+  // a forge's: the crucible and bellows, the casting bed and its slag
+  GX('forge', 'any forge', 3, ['m:dx_crucible', 'm:dx_bellows']),
+  GX('forge', 'any forge', 2, ['m:dx_ingotmoulds', 'm:dx_slagheap'], 1),
+  GX(null, 'forge', 2, ['m:dx_bellows', 'm:dx_crucible', 'm:dx_ingotmoulds']),
+  GX('forge karrow', 'any', 1, ['m:dx_slagheap', 'm:dx_firebowl']),
+  // the north's: nets drying, a whale's skull, a shield wall, a rune cairn, a fallen star's crater
+  GX('wreck seacave shiphowe', 'any', 2, ['m:dx_netdrape']),
+  GX('seacave shiphowe', 'hall store lake', 2, ['m:dx_whaleskull']),
+  GX('shiphowe', 'any', 2, ['m:dx_shieldwall']),
+  GX('shiphowe lightsring', 'any shrine', 2, ['m:dx_runecairn', 'm:dx_firebowl'], 1),
+  GX('crater', 'any', 3, ['m:dx_starcrater'])];
 export const GROUPS = [
   // the dead (in 3D since the art pass of 11 Dec, never the flat sprite beside a 3D tomb): sarcophagi in a row, coffins, a bier between candle stands, an ossuary's shelves, urns
   G('crypt temple frost fort', 'crypt ossuary ante hall shrine store', 3, ['m:sarcophagus', 'm:sarcophagus@8', 'm:sarcophagus'], 1),
@@ -156,13 +264,15 @@ export const GROUPS = [
   G('crater rootdeep canopy eyrie icecity shiphowe seacave lightsring karrow rimeice weald fells', 'boss', 1, ['f_bonepile', 'f_skulls']),
   // the lair: what the master keeps (one group at most, never in the arena's middle)
   G('crypt cult fort temple frost forge sewer quarry mine fey wreck', 'boss', 1, ['f_bonepile', 'f_cage']),
-  G('cave den', 'boss', 2, ['f_bonepile', 'f_skulls'])];
+  G('cave den', 'boss', 2, ['f_bonepile', 'f_skulls']),
+  ...MOREG];
 /* the Unending's bands (R10): each band's litter from its base kind, and its own two pieces standing in its rooms */
 for (const [b, T] of Object.entries(TOWER_BANDS)){ const K0 = KINDS[T.base] || KINDS.crypt; const noSq = l => b === 'heights' ? l.filter(([n]) => !/^d_snow/.test(n)) : l;      /* (the Frozen Heights' snow painted into the floor, view/settinglook.js, never square snow decals) */ KINDS['tw_' + b] = {wall: noSq(K0.wall), open: noSq(K0.open), stand: T.props.map(n => ['m:' + n, 2])};
 }
 const ANY = new Set(['hall', 'store', 'guard', 'ante', 'stairs', 'armoury', 'crypt', 'secret', 'entrance']);      // the rooms 'any' means (never a shrine, a library, the lair, the key's room or a set piece)
 /* what stands taller than a man's shoulder (never under a wall light or banner) */
-const TALL = new Set(['m:starstone', 'm:rootknot', 'm:icestall', 'm:oarrack', 'm:lightstone', 'm:runestone', 'm:icecarve', 'm:canopyrail', 'bookcase', 'f_candelabra', 'f_rack', 'f_rack_rust', 'f_cage', 'f_standard', 'f_altar', 'f_stalag', 'm:boneshelf', 'm:pitprop', 'm:weaponrack', 'm:armourstand', 'm:sluicegate', 'm:anchor', 'm:hullribs', 'm:culvert', 'm:chainwinch', 'm:shieldrack', 'm:rimeurn']);
+const TALL = new Set(['m:dx_rubblefan3', 'm:dx_brokenstair', 'm:dx_colossushead', 'm:dx_ruinarch', 'm:dx_driedfountain', 'm:dx_brokencolumn', 'm:dx_columnrow', 'm:dx_orechute', 'm:dx_timbershaft', 'm:dx_toolrack', 'm:dx_pitlamp', 'm:dx_burstpipe', 'm:dx_frozenfall', 'm:dx_frozenfall3', 'm:dx_iciclecurtain', 'm:dx_frozendead', 'm:dx_rimepillar', 'm:dx_rootwall', 'm:dx_rootwall3', 'm:dx_hangroots', 'm:dx_fungus', 'm:dx_greatcap', 'm:dx_crystals', 'm:dx_crystal1', 'm:dx_crystalvein', 'm:dx_ossuary', 'm:dx_ossuary3', 'm:dx_bonethrone', 'm:dx_uprightsarc', 'm:dx_loculi', 'm:dx_ritualarc', 'm:dx_ritualstone', 'm:dx_idol', 'm:dx_brazier', 'm:dx_torchstand', 'm:dx_candletree', 'm:dx_gibbet', 'm:dx_cagerow', 'm:dx_wallchains', 'm:dx_shackles', 'm:dx_ironmaiden', 'm:dx_webshelf', 'm:dx_webshelf1', 'm:dx_scrollrack', 'm:dx_greatweb', 'm:dx_spidereggs', 'm:dx_greatribs', 'm:dx_stalagmites', 'm:dx_flowstone', 'm:dx_cavecolumn', 'm:dx_rockshelf', 'm:dx_bellows', 'm:dx_runecairn', 'm:dx_amberroot', 'm:dx_icethrone', 'm:dx_shieldwall', 'm:dx_netdrape',      /* (twice the art's, 15 Dec) */
+  'm:starstone', 'm:rootknot', 'm:icestall', 'm:oarrack', 'm:lightstone', 'm:runestone', 'm:icecarve', 'm:canopyrail', 'bookcase', 'f_candelabra', 'f_rack', 'f_rack_rust', 'f_cage', 'f_standard', 'f_altar', 'f_stalag', 'm:boneshelf', 'm:pitprop', 'm:weaponrack', 'm:armourstand', 'm:sluicegate', 'm:anchor', 'm:hullribs', 'm:culvert', 'm:chainwinch', 'm:shieldrack', 'm:rimeurn']);
 const SET_ROLE = {throne: 'throne', ossuary: 'ossuary', library: 'library', forge: 'forge', cistern: 'cistern', lake: 'lake', gallery: 'gallery'};
 /* the kind of a dungeon from its setting, or its site's kind and country (sim/puzzles.js placeWhere) */
 export function dressKind(where){
@@ -299,7 +409,7 @@ function placeGroups(d, rm, R, inR, standOK, at, seed, got, giant){
   let n = 0; for (const [a, k] of DUNDRESS.perRoom) if (area < a){ n = k; break; }
   if (R.role === 'boss' || R.role === 'entrance') n = Math.min(n, 1); if (R.role === 'key' || R.role === 'stairs') n = Math.min(n, 1);
   if (!n) return;
-  const fits = GROUPS.filter(q => (!q.k || q.k.has(got.kind)) && (q.r.has(R.role) || q.r.has('any') && ANY.has(R.role)));
+  const fits = GROUPS.filter(q => wOf(q) > 0 && (!q.k || q.k.has(got.kind)) && (q.r.has(R.role) || q.r.has('any') && ANY.has(R.role)));
   if (!fits.length) return;
   const free = v => v === 1 || v === 4, runs = () => { const out = [];
     for (let y = rm.y; y < rm.y + rm.h; y++){ let s = null; for (let x = rm.x; x <= rm.x + rm.w; x++){ const ok = x < rm.x + rm.w && free(standOK[y*W + x]) && at(x, y - 1) === T.VOID; if (ok && s == null) s = x; if (!ok && s != null){ out.push({wall: 'N', x0: s, y0: y, len: x - s, corner: at(s - 1, y) === T.VOID}); s = null; } } }
@@ -347,7 +457,8 @@ function towerPieces(d, TB, standOK, at, got, band){
     if (P.len > 1){ const nx = wall === 'N' ? x + 1 : x, ny = wall === 'N' ? y : y + 1; if (AR ? !(d.elev[ny*W + nx] && d.tiles[ny*W + nx] === T.FLOOR) : standOK[ny*W + nx] !== 1) continue; standOK[ny*W + nx] = 3; }
     standOK[i] = 3; taken.push([x, y]); if (rid > 0) alc.add(rid); k++; putPiece(got, P, id, wall, x, y, d.rooms[Math.max(0, rid)] || H0, false); }
 }
-const pickW = (list, u) => { let tot = 0; for (const q of list) tot += q.w; let r = u*tot; for (const q of list){ r -= q.w; if (r < 0) return q; } return list[0]; };
+const wOf = q => q.dx ? q.w*DUNDRESS.more : q.w;      // (twice the art's groups by the density knob)
+const pickW = (list, u) => { let tot = 0; for (const q of list) tot += wOf(q); let r = u*tot; for (const q of list){ r -= wOf(q); if (r < 0) return q; } return list[0]; };
 /* a piece stood against its wall, facing into the room: a sprite (the north wall's 'bookcase' its left-hand case, the west
    wall's its right; a mirrored sprite mirrored on the west wall, as the sim's placer does) or a 3D model turned to face out */
 function putPiece(got, P, id, wall, x, y, rm, giant){

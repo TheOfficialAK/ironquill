@@ -193,7 +193,7 @@ export function townbModels(MODELS, MAT, P){
       s.push(rod([.3, .1, 0], [1.6, 1.9, 20], .5, 'wood'), box(1.55, 1.85, 19, 1.65, 1.95, 21, 'iron'));
       return {w: 2, h: 2, solids: s}; },
     // a rope walk: the spinner's wheel on its stand at its head, stakes down its length with the yarns run out over their pegs
-    ox_ropewalk: (v) => { const s = [];
+    ox_ropeground: (v) => { const s = [];
       s.push(box(.08, .3, 0, .4, .7, 10, 'oak')); wheelYZ(s, .25, .5, 15, 8, 'wood', 4, false, .04);
       s.push(rod([.4, .5, 15], [.55, .5, 15], .6, 'iron'));
       for (const x of [1.2, 2.1, 3.0, 3.85]){ s.push(cyl(x, .5, .05, 0, 18, 'wood'), box(x - .03, .3, 16, x + .03, .7, 17.4, 'wood')); for (const y of [.36, .5, .64]) s.push(cyl(x, y, .02, 17.4, 19, 'wood', {noLine: true})); }
@@ -670,7 +670,7 @@ export function townbModels(MODELS, MAT, P){
     ox_ruincorner: (v) => { const s = [];
       rag(s, .05, .05, 1.95, .4, 0, 40, 91 + v, null, .2); rag(s, .05, .4, .4, 1.95, 0, 24, 93 + v, null, .15);
       s.push(box(.8, .04, 20, 1.2, .42, 30, 'soot', {noLine: true, noShadow: true}), box(.76, .03, 30, 1.24, .43, 32, 'pale'));
-      heap(s, 1.3, 1.1, .5, .5, 5, 'rstone', 5 + v, 8); s.push(ell(1.6, .45, 0, .3, .06, 12, 'ox_ivy', {noLine: true}));
+      heap(s, 1.3, 1.1, .5, .5, 5, 'rstone', 5 + v, 8); s.push(ell(1.6, .45, 0, .3, .06, 12, 'ox_ivy', {noLine: true, cut: [box(-1, -1, -60, 4, 4, 0, 'ox_ivy')]}));      // (ivy climbing from the ground, never hanging below it)
       return {w: 2, h: 2, solids: s}; },
     // a broken arch: its two piers and a springing of voussoirs from one, the other side fallen, the stones lying below
     ox_ruinarch: (v) => { const s = [];
@@ -685,7 +685,7 @@ export function townbModels(MODELS, MAT, P){
         s.push(wedge(1, 1, .95, a0, a1, 0, t, ST[i % 3], {cut: [cyl(1, 1, .7, -1, 60, 'stone')]})); if (hh(v, i, 2) < .5) s.push(wedge(1, 1, .9, a0 + .05, a1 - .05, t, t + 2.4, ST[(i + 1) % 3], {cut: [cyl(1, 1, .74, -1, 60, 'stone')]})); }
       s.push(box(.96, 1.9, 14, 1.04, 1.96, 22, 'soot', {noLine: true, noShadow: true}));
       s.push(cyl(1, 1, .7, 0, 2, 'rstone'), box(.5, .6, 2, .9, 1, 8, 'rstone2'), box(.4, 1, 8, .8, 1.3, 14, 'rstone2'));
-      heap(s, 1.7, 1.75, .25, .2, 3, 'rstone', 9 + v, 4); s.push(ell(.4, 1.6, 0, .2, .3, 26, 'ox_ivy', {noLine: true}));
+      heap(s, 1.7, 1.75, .25, .2, 3, 'rstone', 9 + v, 4); s.push(ell(.4, 1.6, 0, .2, .3, 26, 'ox_ivy', {noLine: true, cut: [box(-1, -1, -60, 4, 4, 0, 'ox_ivy')]}));
       return {w: 2, h: 2, solids: s}; },
     // tumbled stones: a few dressed blocks fallen in the grass, half sunk, mossed
     ox_tumbled: (v) => { const s = [];
@@ -773,6 +773,27 @@ export function townbModels(MODELS, MAT, P){
     ox_barkstack: (v) => { const s = [];
       for (let z = 0; z < 4; z++) for (let k = 0; k < 3; k++) s.push(rod([.12, .25 + k*.25, 1.6 + z*2.6], [.88, .25 + k*.25, 1.6 + z*2.6], 1.5, 'bark', {cut: [rod([.1, .25 + k*.25, 2.4 + z*2.6], [.9, .25 + k*.25, 2.4 + z*2.6], 1.2, 'bark')]}));
       for (const x of [.06, .94]) s.push(cyl(x, .5, .03, 0, 12, 'wood'));
+      return {w: 1, h: 1, solids: s}; },
+    // a dovecote: a round tower of rubble stone, a string course, the nest holes in rows, its conical tiled roof and the lantern the birds fly in by
+    ox_dovecote: (v) => { const s = [], m = ST[v % 3];
+      s.push(cyl(.5, .5, .4, 0, 28, m), cyl(.5, .5, .43, 0, 3, ST[(v + 1) % 3]), cyl(.5, .5, .43, 17, 18.4, 'stone'));
+      for (let r = 0; r < 2; r++) for (let k = 0; k < 5; k++){ const a = (k + r*.5)/5*Math.PI + Math.PI*.1, x = .5 + Math.cos(a)*.4, y = .5 + Math.sin(a)*.4; s.push(box(x - .03, y - .03, 21 + r*3.4, x + .03, y + .03, 22.8 + r*3.4, 'soot', {noLine: true})); }
+      s.push(box(.44, .86, 0, .56, .92, 9, 'oak'), cone(.5, .5, .5, .06, 28, 40, v & 1 ? 'slate' : 'tile'));
+      for (const [dx, dy] of [[-.06, -.06], [.06, -.06], [-.06, .06], [.06, .06]]) s.push(rod([.5 + dx, .5 + dy, 39], [.5 + dx, .5 + dy, 43], .4, 'oak', {noLine: true}));
+      s.push(cone(.5, .5, .1, .01, 43, 46, v & 1 ? 'slate' : 'tile'));
+      for (let k = 0; k < 3; k++) s.push(sph(.3 + k*.2, .88 + .04*(k & 1), .6, 1, 'pale', {noLine: true}));      // (pigeons pecking at its foot)
+      return {w: 1, h: 1, solids: s}; },
+    // a hay wain: a farm cart heaped with hay, its shafts down on the ground, a pitchfork stuck in the load
+    ox_haywain: (v) => { const s = [];
+      wheelYZ(s, .1, .55, 6, 6, 'wood', 6, false, .03); wheelYZ(s, .9, .55, 6, 6, 'wood', 6, false, .03); wheelYZ(s, .1, 1.5, 5, 5, 'wood', 6, false, .03); wheelYZ(s, .9, 1.5, 5, 5, 'wood', 6, false, .03);
+      s.push(box(.16, .25, 6, .84, 1.8, 7.4, 'wood'), box(.16, .25, 7.4, .2, 1.8, 11, 'wood'), box(.8, .25, 7.4, .84, 1.8, 11, 'wood'));
+      for (const x of [.3, .7]) s.push(rod([x, 1.8, 6.6], [x, 1.98, .8], .7, 'oak'));
+      s.push(ell(.5, 1, 11, .44, .72, 7, v & 1 ? 'straw' : 'hay'), ell(.48, .8, 15, .3, .4, 4, 'hay', {noLine: true}), ell(.55, 1.25, 14, .32, .42, 4, 'hay', {noLine: true}));
+      s.push(rod([.6, 1.1, 14], [.72, 1.2, 26], .35, 'newwood', {noLine: true}));
+      return {w: 1, h: 2, solids: s}; },
+    // a milestone by the road in: a squat stone, its top rounded, the miles to the town cut on its face
+    ox_milestone: (v) => { const s = [], m = ST[v % 3];
+      s.push(box(.36, .42, 0, .64, .58, 6, m), ell(.5, .5, 6, .14, .08, 2, m), box(.42, .575, 2.4, .58, .59, 4.4, 'soot', {noLine: true}), ell(.5, .5, 0, .2, .12, .8, 'ox_ivy', {noLine: true}));
       return {w: 1, h: 1, solids: s}; },
   });
   // more below

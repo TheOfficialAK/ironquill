@@ -83,7 +83,7 @@ export function towerModels(MODELS, MAT, P){
     for (const x of [.1, 1, 1.9]) for (const y of [.16, .84]) s.push(box(x - .05, y - .05, 0, x + .05, y + .05, 40, 'wood'));
     for (const y of [.16, .84]) s.push(box(.02, y - .05, 40, 1.98, y + .05, 43, 'wood'));
     for (let k = 0; k < 8; k++){ const x = .14 + k*.245; if (k === 5) s.push(rod([x, .12, 43], [x + .12, .7, 26], .8, 'wood')); else s.push(box(x - .03, .08, 43, x + .03, .92, 45, 'wood')); }      // one slat broken, hung down
-    for (let i = 0; i < 16; i++){ const x = .1 + hh(sd, i, 1)*1.8, y = .1 + hh(sd, i, 2)*.8; const r = 3 + hh(sd, i, 4)*2.6; s.push(ell(x, y, 45 + hh(sd, i, 3)*2.4, r/K*1.5, r/K*1.3, r*.6, i % 4 ? 'leaf' : 'hedge', O)); }      // the canopy, in flat clumps never one slab
+    for (let i = 0; i < 16; i++){ const x = .1 + hh(sd, i, 1)*1.8, y = .1 + hh(sd, i, 2)*.8; const r = 3 + hh(sd, i, 4)*2.6; s.push(ell(x, y, 44 + hh(sd, i, 3)*3, r/K*1.3, r/K*1.15, r*1.05, i % 3 ? 'leaf' : 'hedge', O)); if (i % 3 === 0) s.push(ell(x, y + .1, 40, r/K*.8, r/K*.6, r*.9, 'hedge', O)); }      // the canopy, in rounded clumps sagging over the eaves, never one slab
     for (const [x, y] of [[.1, .16], [1, .84], [1.9, .16], [1.9, .84]]) for (let k = 0; k < 4; k++) s.push(sph(x + (hh(sd, k, 5) - .5)*.1, y + .03, 6 + k*9 + hh(sd, k, 6)*4, 2.2, 'leaf', O));      // climbing the posts
     for (let i = 0; i < 7; i++){ const x = .2 + i*.26, L = 8 + hh(sd, i, 7)*14; s.push(rod([x, .86, 44], [x + .02, .9, 44 - L], .45, 'leaf', O), sph(x + .02, .9, 44 - L, 1.3, 'leaf', O)); }      // trailing tendrils
     for (const [x, z] of [[.4, 48], [1.3, 47], [1.7, 30], [.12, 20]]) s.push(sph(x, .88, z, 1.2, 'flowers', O));
@@ -247,21 +247,22 @@ export function towerModels(MODELS, MAT, P){
     s.push(obox([.4, .44, 8], [.9, .2, .38], [-.2, .98, 0], [-.37, -.08, .92], 5.2, 6, .7, 'iron'), sph(.38, .42, 9.7, 1.4, 'char'), rod([.66, .6, 6], [.78, .66, 14], .8, 'char'), rod([.74, .6, 11], [.84, .7, 10], .6, 'iron'));
     for (const [x, y, z] of [[.26, .62, 3], [.6, .3, 4], [.7, .74, 2.4]]) s.push(sph(x, y, z, .8, 'ember', ON));
     return {w: 1, h: 1, solids: s}; });
-  M('ux_toolrack', (v, sd) => { const s = [box(.1, .1, 0, .9, .3, 2, 'char')];
-    for (const x of [.14, .86]) s.push(box(x - .05, .14, 0, x + .05, .26, 36, 'char'));
-    s.push(box(.08, .14, 34, .92, .26, 37, 'char'), box(.08, .14, 18, .92, .26, 20, 'char'));
-    for (const [x, L, k] of [[.26, 14, 0], [.42, 18, 1], [.58, 12, 2], [.74, 16, 3]]){ s.push(rod([x, .3, 33], [x, .3, 33 - L], .5, 'iron'));
-      if (k % 2) s.push(rod([x, .3, 33 - L], [x + .06, .3, 33 - L - 6], .5, 'iron'), rod([x, .3, 33 - L], [x - .06, .3, 33 - L - 6], .5, 'iron')); else s.push(box(x - .07, .27, 33 - L - 2, x + .07, .33, 33 - L + 1, 'iron')); }      // tongs and hammers hung
+  M('ux_toolrack', (v, sd) => { const s = [];
+    for (const x of [.14, .86]) s.push(box(x - .05, .14, 0, x + .05, .26, 36, 'char'), rod([x, .2, 10], [x, .02, 0], .8, 'char'), rod([x, .2, 10], [x, .4, 0], .8, 'char'));      // two posts on splayed feet
+    s.push(box(.06, .14, 33, .94, .26, 37, 'char'));      // one stout rail, its pegs below: a rack, never a frame
+    for (const [x, L, k] of [[.24, 14, 0], [.4, 19, 1], [.56, 11, 2], [.72, 17, 1], [.84, 9, 0]]){ s.push(box(x - .02, .26, 31, x + .02, .34, 33, 'oak', O), rod([x, .32, 31], [x, .32, 31 - L], .7, 'iron'));
+      if (k === 1) s.push(rod([x, .32, 31 - L*.45], [x + .07, .32, 31 - L], .7, 'iron'), rod([x, .32, 31 - L*.45], [x - .07, .32, 31 - L - 1], .7, 'iron'));      // tongs, their jaws open
+      else s.push(box(x - .09, .28, 31 - L - 3, x + .09, .38, 31 - L + 1, 'iron')); }      // hammers, heads down
     s.push(rod([.2, .5, 1], [.6, .7, 1.4], .6, 'iron'), box(.56, .64, 0, .7, .78, 3, 'iron'));
     heap(s, sd, .5, .6, .4, .3, 1.6, 'ash', 4, O);
     return {w: 1, h: 1, solids: s}; });
 
   // the Root Halls: a great snarl of roots across the floor, a stone gripped by roots, a cocoon hung from a root
   M('ux_rootsnarl', (v, sd) => { const s = [];
-    for (let k = 0; k < 9; k++){ const x0 = .08 + hh(sd, k, 1)*.5, x1 = 1.4 + hh(sd, k, 2)*.55, y0 = .15 + hh(sd, k, 3)*.7, y1 = .15 + hh(sd, k, 4)*.7, zm = 5 + hh(sd, k, 5)*9, xm = (x0 + x1)/2 + (hh(sd, k, 6) - .5)*.7, ym = (y0 + y1)/2;
-      const r = 1.2 + hh(sd, k, 7)*1.6; s.push(rod([x0, y0, 0], [xm, ym, zm], r, k % 3 ? 'bark' : 'gnarl'), rod([xm, ym, zm], [x1, y1, 0], r*.85, k % 3 ? 'bark' : 'gnarl'), sph(xm, ym, zm, r*1.2, 'gnarl')); }
-    for (const [x, y, z, r] of [[.7, .5, 10, 4], [1.2, .46, 12, 4.6], [1.0, .6, 6, 3]]) s.push(ell(x, y, z, r/K*1.2, r/K, r, 'gnarl'));      // the knots where they cross
-    heap(s, sd + 3, 1, .5, .7, .36, 2, 'earth', 6, O);
+    for (let k = 0; k < 7; k++){ const x0 = .05 + hh(sd, k, 1)*.7, x1 = 1.25 + hh(sd, k, 2)*.7, y0 = k % 2 ? .08 + hh(sd, k, 3)*.3 : .62 + hh(sd, k, 3)*.3, y1 = k % 2 ? .62 + hh(sd, k, 4)*.3 : .08 + hh(sd, k, 4)*.3, zm = 3 + hh(sd, k, 5)*8, xm = (x0 + x1)/2 + (hh(sd, k, 6) - .5)*.7, ym = (y0 + y1)/2;
+      const r = .9 + hh(sd, k, 7)*1.1, z2 = zm + 4; s.push(rod([x0, y0, -1], [xm - .2, ym, z2], r, k % 3 ? 'bark' : 'gnarl'), rod([xm - .2, ym, z2], [xm + .2, ym, z2 + 1], r*.9, k % 3 ? 'bark' : 'gnarl'), rod([xm + .2, ym, z2 + 1], [x1, y1, -1], r*.8, k % 3 ? 'bark' : 'gnarl')); }      // each root an arch, out of the floor and back in, light under it
+    for (const [x, y, z, r] of [[.8, .5, 13, 2.4], [1.25, .46, 15, 2.8]]) s.push(ell(x, y, z, r/K*1.1, r/K, r, 'gnarl'));      // the knots where they cross
+    heap(s, sd + 3, .3, .5, .28, .3, 1.6, 'earth', 3, O); heap(s, sd + 5, 1.7, .5, .26, .3, 1.4, 'earth', 3, O);
     for (const [x, y, z] of [[.4, .3, 4], [1.6, .7, 3]]) s.push(sph(x, y, z, 1.4, 'moss', O));
     return {w: 2, h: 1, solids: s}; });
   M('ux_rootcage', (v, sd) => { const s = [lean(.5, .5, 0, .01, -.01, 18, 6, 5, 'stone'), lean(.52, .52, 16, -.02, .01, 4, 4, 3.2, 'stone'), lean(.6, .46, 15, .03, 0, 3, 2, 2, 'rstone3')];

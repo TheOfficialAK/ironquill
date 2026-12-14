@@ -25,6 +25,7 @@ import { T } from '../sim/dungeon.js';
 import { findPath } from '../sim/path.js';
 import { rng, hashSeed } from '../sim/rng.js';
 import { outskirts209 } from './outskirts209.js';      // the fen's peat and withies, the Reach's old workings round their towns (iq-m5-209)
+import { townDress } from './more/town.js';      // twice the art (15 Dec): the towns' new pieces, placed view-only after the layout
 import { injured } from '../sim/hall.js';
 import { DAY, HOUR, weatherAt } from '../sim/realm.js';
 import { gathering, HOUSES } from '../sim/houses.js';
@@ -418,6 +419,7 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
     bld.push(b); return b;
   };
 
+  let dressSrc = null;      // (twice the art, 15 Dec: what townDress needs from the layout, kept for after it)
   let outskirtsL = null;      // (the fen's and the Reach's working country laid round the town, iq-m5-209)
   const FEAST_RUN = {2: 'feasttable2', 3: 'feasttable3', 4: 'feasttable4', 5: 'feasttable5', 6: 'feasttable6', 7: 'feasttable7', 8: 'feasttable8'};      /* (a long table laid as one run of the tent's length) */
   const FOOT_TENT = {inn: [12, 7], temple: [10, 6], smithy: [7, 6]};      /* (the Foot's big tents: the guild's pavilion with a row of beds each side, R10) */
@@ -827,6 +829,13 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
     for (let pass = 0; pass < 3; pass++){ let n = 0; for (let i = 0; i < W*H; i++){ if (!(street[i] >= 1 && street[i] <= 3 && opn(i))) continue; const w = Math.min(hr[i], vr[i]); if (w <= 2 || w < wantW[street[i]] && fringe(i)){ street[i] = 0; n++; } } if (!n) break; } }
   // (iq-m5-195) a boat afloat that a deck laid after it now lies half over is taken back out: no boat lies half on a deck
   for (const o of objs.filter(o => (o.type === 'punt' || o.type === 'skiff') && !o.in)){ let w = 0, n = 0; for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++){ n++; if (tiles[at(x, y)] === T.WATER) w++; } if (w && w < n) PL.undo(o); }
+  /* twice the art (15 Dec, view/more/town.js townDress): the towns' new pieces, a share of the old ones' places taken by new
+     ones of the same size and a few set pieces added on open ground, every choice a hash of the place and the cell (never
+     the town's own random stream), last of the layout so the rest of the town is laid out as before. View only */
+  if (dressSrc && !camp){ const S0 = dressSrc, same = S0.W === W && S0.H === H;
+    const nearWater = (x, y, R) => { for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++){ const i = at(x + dx, y + dy); if (i >= 0 && tiles[i] === T.WATER) return true; } return false; };
+    townDress({P, kind, country: COUNTRY, north: !!NT, PL, objs, W, H, at, tiles, used, street, ZN: same ? S0.ZN : new Uint8Array(W*H).fill(9), bld, yards: same ? S0.yards : [], market, doorOut,
+      hash: (...a) => hashSeed(...a), entry, footOf, faced, rotOf: rotOfC, frontOf, FLOOR: T.FLOOR, WATER: T.WATER, docks: S0.docks, nearWater}); }
   props.forEach((p, i) => p.id = i);
   for (const p of props){ if (p.solid){ const i = at(Math.floor(p.x), Math.floor(p.y)); if (i >= 0 && tiles[i] === T.FLOOR) block[i] = 1; } const ls = lightSpec(p.type); if (ls && ls.street && sky[at(Math.floor(p.x), Math.floor(p.y))]) p.street = true; }
   for (const o of objs) if (o.type !== 'lychgate') for (let yy = o.y; yy < o.y + o.h; yy++) for (let xx = o.x; xx < o.x + o.w; xx++){ const i = at(xx, yy); if (i >= 0) block[i] = 1; }
@@ -1884,6 +1893,7 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
       for (let R = 2; R <= 9 && !PL.near(NT.centre[0], c[0], c[1], NT.centre[1], null, R); R += 2); }
     if (NT){ northOwn(NT, {W, H, at, tiles, street, used, ZN, T, market, gates, core: [x0, y0, x1, y1], hash: (...a) => hashSeed('nt', P.id, ...a), near: (m, x, y, v, R) => nearPut(m, x, y, v, null, R + 1)});
     }
+    dressSrc = {ZN, yards, W, H, docks: has('docks')};      // (twice the art: for townDress, after the rest of the town is laid out)
     /* a northern village's green (M6.7): its centrepiece and what stands round it, from view/northtown.js */
     function northGreen(g){ const cx = g.x + Math.floor(g.w/2) - 1, cy = g.y + Math.floor(g.h/2) - 1;
       PL.within({centre: [cx + 1, cy + 1], tag: 'green'}, () => { nearPut(NT.centre[0], cx, cy, NT.centre[1], null, 2);

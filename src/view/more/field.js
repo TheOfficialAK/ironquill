@@ -20,6 +20,7 @@ export function fieldModels(MODELS, MAT, P){
     fx_cap: {r: R5('#ff8a76', '#ec5a4c', '#c83c36', '#9a2a28', '#661a1a')},                         // a toadstool's red cap, blackberries' red
     fx_rag: {r: R5('#fbeec0', '#f2d88e', '#dcb660', '#b28a3e', '#7c5e26')},                         // a rag tree's faded cloths
     fx_lava: {r: R5('#6e6660', '#56504c', '#423d3c', '#302c2e', '#1e1b1e'), tex: 'rough'},          // a cooled lava tongue's ropy crust
+    fx_needle: {r: R5('#c89a64', '#a87a48', '#886034', '#644426', '#422c18'), tex: 'soil'},       // an ant hill's thatch of pine needles
     fx_glow: {r: R5('#ffe09a', '#ffb050', '#f07a2a', '#c04a18', '#7a2a10'), glow: 1}});            // a vent's heat showing in its crack
   const TAU = Math.PI*2, nrm = a => { const l = Math.hypot(...a) || 1; return a.map(v => v/l); }, cross = (a, b) => [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]];
   const NL = {noLine: true}, NLS = {noLine: true, noShadow: true};
@@ -151,8 +152,8 @@ export function fieldModels(MODELS, MAT, P){
     s.push(rod([.1, 1.9, 0], [.4, 1.5, 10], .5, 'wood', NL), box(.32, 1.44, 9, .5, 1.56, 10, 'iron', NL));
     return {w: 2, h: 2, solids: s}; };
   // an ant hill (1x1): a wood ants' dome of needles and twigs, a crumbled flank
-  MODELS.fx_anthill = (v, sd) => { const s = [ell(.5, .5, 0, .4, .38, 9, 'fx_mud'), ell(.56, .44, 6, .22, .2, 4, 'autumn', NL)];
-    for (let k = 0; k < 6; k++){ const a = k/6*TAU + hh(k, 1, sd); s.push(ell(.5 + Math.cos(a)*.3, .5 + Math.sin(a)*.28, 2.4, .13, .11, 2.4, k % 2 ? 'fx_mud' : 'autumn', NL)); }
+  MODELS.fx_anthill = (v, sd) => { const s = [cone(.5, .5, .4, .14, 0, 7, 'fx_needle'), ell(.5, .5, 7, .18, .17, 3, 'fx_needle', NL), ell(.56, .44, 5, .2, .18, 3.5, 'autumn', NL)];
+    for (let k = 0; k < 6; k++){ const a = k/6*TAU + hh(k, 1, sd); s.push(ell(.5 + Math.cos(a)*.3, .5 + Math.sin(a)*.28, 1.6, .13, .11, 2.2, k === 1 ? 'fx_mud' : 'fx_needle', NL)); }
     for (let k = 0; k < 5; k++) s.push(rod([.4 + hh(k, 2, sd)*.2, .4 + hh(k, 3, sd)*.2, 7], [.3 + hh(k, 4, sd)*.4, .3 + hh(k, 5, sd)*.4, 3], .3, 'wood', NL));
     return {w: 1, h: 1, solids: s}; };
   // a beaver dam (3x1): sticks and mud laid across a stream, the pond high behind it (to -y), the water spilling over
@@ -171,7 +172,8 @@ export function fieldModels(MODELS, MAT, P){
   // beaver-felled stumps (1x1): three stumps gnawed to points, chips round them, a birch still standing half gnawed through
   MODELS.fx_gnawed = (v, sd) => { const s = [];
     for (const [x, y, h] of [[.25, .3, 4], [.7, .3, 3], [.3, .75, 5]]) s.push(cyl(x, y, .09, 0, h, 'bark'), cone(x, y, .085, .01, h, h + 2.6, 'wood', NL));
-    s.push(cyl(.72, .74, .1, 0, 2.4, 'birch'), cone(.72, .74, .1, .04, 2.4, 3.6, 'wood', NL), cone(.72, .74, .04, .1, 3.6, 4.8, 'wood', NL), cyl(.72, .74, .1, 4.8, 22, 'birch'), ell(.72, .74, 22, .22, .2, 6, 'birchleaf', NL));
+    s.push(cyl(.72, .74, .1, 0, 2.4, 'birch'), cone(.72, .74, .1, .04, 2.4, 3.6, 'wood', NL), cone(.72, .74, .04, .1, 3.6, 4.8, 'wood', NL), cyl(.72, .74, .09, 4.8, 21, 'birch'), rod([.72, .74, 15], [.52, .64, 21], .6, 'birch', NL), rod([.72, .74, 17], [.9, .62, 22], .6, 'birch', NL));
+    for (const [x, y, z, r] of [[.72, .74, 23, .2], [.54, .64, 21, .16], [.9, .62, 22, .15], [.7, .56, 25, .14], [.8, .86, 20, .14]]) s.push(ell(x, y, z, r, r*.9, 3.6, 'birchleaf', NL));
     for (let k = 0; k < 8; k++) s.push(box(.1 + hh(k, 1, sd)*.8, .1 + hh(k, 2, sd)*.8, 0, .15 + hh(k, 1, sd)*.8, .13 + hh(k, 2, sd)*.8, .4, 'newwood', NLS));
     return {w: 1, h: 1, solids: s}; };
   // a dead snag (1x1): a tall dead tree, its bark half fallen, limbs broken short, a woodpecker's holes
@@ -232,7 +234,8 @@ export function fieldModels(MODELS, MAT, P){
     return {w: 1, h: 1, solids: s}; };
   // a split rock (2x1): a boulder cleft in two, a birch grown up out of the split and prising it open
   MODELS.fx_splitrock = (v, sd) => { const s = []; rock(s, .56, .5, .4, .38, 14, 'granite', sd, 5, 'lichen'); rock(s, 1.44, .5, .38, .38, 13, 'granite', sd, 6, 'moss');
-    s.push(cyl(1, .5, .07, 0, 30, 'birch'), rod([1, .5, 22], [.8, .4, 30], .7, 'birch', NL), ell(1, .5, 32, .3, .26, 7, 'birchleaf'), ell(.82, .44, 29, .2, .18, 4, 'birchleaf', NL));
+    s.push(cyl(1, .5, .07, 0, 30, 'birch'), rod([1, .5, 22], [.8, .4, 30], .7, 'birch', NL), rod([1, .5, 25], [1.2, .62, 32], .6, 'birch', NL));
+    for (const [x, y, z, r] of [[1, .5, 33, .3], [.78, .42, 29, .22], [1.22, .62, 31, .22], [.96, .66, 37, .2], [1.1, .36, 35, .18]]) s.push(ell(x, y, z, r, r*.88, 4.6, 'birchleaf', NL));
     return {w: 2, h: 1, solids: s}; };
   // a flat rock (1x1): a low lichened slab breaking the turf, a sunning stone
   MODELS.fx_flatrock = (v, sd) => { const s = [slab(.5, .5, -1, .36, .3, 4, .3, .08, 1, 'rstone2'), slab(.62, .42, 1, .2, .16, 3, 1.1, .1, 2, 'rstone2'), ell(.44, .54, 3, .16, .12, .5, 'lichen', NL)]; tuft(s, .14, .84, 0, 1.2); tuft(s, .86, .2, 0, 1); return {w: 1, h: 1, solids: s}; };
@@ -535,9 +538,9 @@ export function fieldModels(MODELS, MAT, P){
     for (let k = 0; k < 14; k++){ const a = k/14*TAU + hh(k, 3, sd)*.3, d = 1.15 + hh(k, 4, sd)*.2; s.push(slab(1.5 + Math.cos(a)*d, 1.5 + Math.sin(a)*d, 0, .12, .1, 3 + hh(k, 5, sd)*4, a, .4, a, m[k % 2])); }
     return {w: 3, h: 3, solids: s}; };
   // a dune (3x2): a crescent of drifted sand, its long back to the wind and its steep slip face, a ripple of crests
-  MODELS.fx_dune = (v, sd) => { const s = [];
-    for (let k = 0; k < 7; k++){ const t = k/6, x = .35 + t*2.3, y = .7 + Math.sin(t*Math.PI)*.45, h = 4 + Math.sin(t*Math.PI)*10 + hh(k, 1, sd)*1.5; s.push(ell(x, y, 0, .4, .5, h, 'fx_sand', k % 2 ? NL : undefined)); }
-    for (let k = 0; k < 5; k++) s.push(ell(.6 + k*.45, 1.6 + (hh(k, 2, sd) - .5)*.1, 0, .3, .2, 2.4 + hh(k, 3, sd), 'fx_sand', NL));
+  MODELS.fx_dune = (v, sd) => { const s = [ell(1.5, 1, 0, 1.3, .8, 4, 'fx_sand', NL)];      // a broad low skirt, the crescent laid over it in close-set swells so its back reads as one slope
+    for (let k = 0; k < 13; k++){ const t = k/12, x = .35 + t*2.3, y = .72 + Math.sin(t*Math.PI)*.42, h = 3.5 + Math.sin(t*Math.PI)*10.5 + hh(k, 1, sd)*.8; s.push(ell(x, y, 0, .46, .58, h, 'fx_sand', k === 6 ? undefined : NL)); }
+    for (let k = 0; k < 4; k++) s.push(ell(.7 + k*.55, 1.66 + (hh(k, 2, sd) - .5)*.08, 0, .42, .1, 1.6 + hh(k, 3, sd)*.6, 'fx_sand', NL));      // wind ripples on its foot
     s.push(rod([2.4, .4, 2], [2.5, .3, 5], .4, 'grey', NL), rod([2.4, .4, 2], [2.3, .25, 4.6], .4, 'grey', NL));      // a dead twig on its horn
     return {w: 3, h: 2, solids: s}; };
   // a great skull (2x1): the bleached skull of some huge beast half sunk in the grit, its horn curling up, its jaw apart
