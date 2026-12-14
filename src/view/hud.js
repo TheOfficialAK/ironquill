@@ -803,8 +803,8 @@ export class Hud {
     { const th = tick.length ? tick.length*10 + 4 : 34; this.hits.push({x: 4, y: partyY - th - 4, w: W - 8, h: th + 2, fn: () => this.open({k: 'log'})}); }      /* (the whole ticker opens the chronicle, iq-m5-324a) */
     this.hits.push(...this.navHits);
 
+    if (run.result && this.skillDue){ this.note = {text: `The contract is over, and the change to ${this.skillDue.name}'s skills takes hold: ${this.skillDue.text}`, t: 0}; this.skillDue = null; }      /* (a skill swapped during it, iq-m5-314; set before the card is drawn, so its PAGE 1 OF 2 waits for the note's place: iq-m5-407) */
     if (run.result) this.results(g, run, W, H);
-    if (run.result && this.skillDue){ this.note = {text: `The contract is over, and the change to ${this.skillDue.name}'s skills takes hold: ${this.skillDue.text}`, t: 0}; this.skillDue = null; }      /* (a skill swapped during it, iq-m5-314) */
     if (this.modal && !run.result){ this.drawModal(g, run, W, H, y0 + 5, navY); this.hits.push(...this.navHits); statusStrip(this, g, W, top, {place: run.name, cloud, tip: 'contract', ...dunStrip(run)}); }
     // a short note, above whatever is open, wrapped to the screen
     this.drawNote(g, W, navY);      // above the sheet's BACK bar when a sheet is open
@@ -3484,9 +3484,9 @@ export class Hud {
     this.hits.push({x, y, w, h, fn: () => {}});
   }
   drawNote(g, W, navY){ const PL = this.pagerLabel; this.pagerLabel = null; this.drawNote0(g, W, navY); if (PL && this.noteOnPager !== PL.y) T(g, PL.text, PL.x, PL.y + 6, CREAM, 'center'); }      /* the pager's PAGE 1 OF 2, put off while a note is up, never under a note in its row (the UI audit's hero-note) */
-  drawNote0(g, W, navY){ if (!this.note){ this.noteOnPager = null; return; } this.noteOnPager = null; const lines = wrap(this.note.text, W - 40), tw = Math.max(...lines.map(l => textWidth(l))) + 16, th = lines.length*10 + 6, x = Math.round((W - tw)/2), up = isSheet(this._modal) && this.sheetTop != null ? this.sheetTop - 16 - th : -1,
-      ny = up >= (this.headerB || 60) ? up : navY - 8 - th - (isSheet(this._modal) && this.footOn ? SHEET_FOOT + 2 : 0);      // above the sheet where there is room (never over its last rows), else above its BACK bar
-    let NY = ny; if (up < (this.headerB || 60) && isSheet(this._modal) && this.pagerTop != null && NY + th > this.pagerTop - 2 && NY < this.pagerTop + 20){      /* inside a paged sheet the note never sits on its pager (PAGE 1 OF 2 and the arrows; the UI audit's hero-note, iq-m5-319): */
+  drawNote0(g, W, navY){ if (!this.note){ this.noteOnPager = null; return; } this.noteOnPager = null; const SH = isSheet(this._modal) && !this.resBox, lines = wrap(this.note.text, W - 40), tw = Math.max(...lines.map(l => textWidth(l))) + 16, th = lines.length*10 + 6, x = Math.round((W - tw)/2), up = SH && this.sheetTop != null ? this.sheetTop - 16 - th : -1,
+      ny = up >= (this.headerB || 60) ? up : navY - 8 - th - (SH && this.footOn ? SHEET_FOOT + 2 : 0);      // above the sheet where there is room (never over its last rows), else above its BACK bar
+    let NY = ny; if (up < (this.headerB || 60) && SH && this.pagerTop != null && NY + th > this.pagerTop - 2 && NY < this.pagerTop + 20){      /* inside a paged sheet the note never sits on its pager (PAGE 1 OF 2 and the arrows; the UI audit's hero-note, iq-m5-319): */
       const P = this.pagerTop, E = this.pageEnd != null ? this.pageEnd : P, foot = navY - (this.footOn ? SHEET_FOOT + 2 : 0);
       if (P - 2 - th >= E + 2) NY = P - 2 - th;      /* in the room under the page's last rows */
       else if (P + 20 + th <= foot) NY = P + 20;      /* under the pager, above the bar */
@@ -3494,11 +3494,11 @@ export class Hud {
         const B = this.pagerBox, ww = B.w - 2*(10 + 44 + 4), L2 = wrap(this.note.text, ww - 12), tw2 = Math.min(ww, Math.max(...L2.map(l => textWidth(l))) + 12), th2 = L2.length*10 + 6, y2 = Math.round(P + 9 - th2/2);
         this.noteOnPager = P; g.globalAlpha = Math.max(0, Math.min(1, (3.2 - this.note.t)*3)); panel(g, Math.round(B.x + B.w/2 - tw2/2), y2, tw2, th2); L2.forEach((l, i) => T(g, l, B.x + B.w/2, y2 + 4 + i*10, CREAM, 'center')); g.globalAlpha = 1; return; }
       else NY = Math.max(this.headerB || 60, P - 2 - th); }      /* (else over the page's last row, never the pager) */
-    { const cap = !isSheet(this._modal) ? (this.mode === 'realm' && this.realmMap && this.realmMap.keepOut && this.realmMap.keepOut[0] ? this.realmMap.keepOut[0].y : this.footerT) : null; if (cap && NY + th > cap - 4) NY = Math.max(this.headerB || 60, cap - 4 - th); } if (this.sceneToast && this.toastTop != null && this.mode !== 'scene' && NY + th > this.toastTop - 4) NY = Math.max(this.headerB || 60, this.toastTop - 4 - th);      /* (never over a scene's closing card, iq-m5-306) */      /* (over a scene: above its cards and chips, never on them: iq-m5-215) */
+    { const cap = !SH ? (this.mode === 'realm' && this.realmMap && this.realmMap.keepOut && this.realmMap.keepOut[0] ? this.realmMap.keepOut[0].y : this.footerT) : null; if (cap && NY + th > cap - 4) NY = Math.max(this.headerB || 60, cap - 4 - th); } if (this.sceneToast && this.toastTop != null && this.mode !== 'scene' && NY + th > this.toastTop - 4) NY = Math.max(this.headerB || 60, this.toastTop - 4 - th);      /* (never over a scene's closing card, iq-m5-306) */      /* (over a scene: above its cards and chips, never on them: iq-m5-215) */
     if (this.resBox){ const B = this.resBox, top = (this.headerB || 0) + 4;      /* a contract's summary card up: the note above it, else below it, else held until it is put away (never over its lines) */
-      const P = isSheet(this._modal) ? this.pagerTop : null, clear = y => P == null || y + th <= P - 2 || y >= P + 20;      /* (13 Dec) nor on a sheet's PAGE 1 OF 2 behind the card (the UI audit's haul on iPhone 17 Pro) */
+      const P = SH ? this.pagerTop : null, clear = y => P == null || y + th <= P - 2 || y >= P + 20;      /* (13 Dec) nor on a sheet's PAGE 1 OF 2 behind the card (the UI audit's haul on iPhone 17 Pro) */
       if (B.y - 4 - th >= top && clear(B.y - 4 - th)) NY = B.y - 4 - th; else if (B.y + B.h + 4 + th <= navY - 4 && clear(B.y + B.h + 4)) NY = B.y + B.h + 4; else { this.note.t = Math.min(this.note.t, .4); return; } }
-    { const P = isSheet(this._modal) ? this.pagerTop : null; if (P != null && NY + th > P - 2 && NY < P + 20){      /* (13 Dec) whatever moved it last (a toast, the cap), never on a sheet's PAGE 1 OF 2: above the pager, else held (the UI audit's haul on iPhone 17 Pro) */
+    { const P = SH ? this.pagerTop : null; if (P != null && NY + th > P - 2 && NY < P + 20){      /* (13 Dec) whatever moved it last (a toast, the cap), never on a sheet's PAGE 1 OF 2: above the pager, else held (the UI audit's haul on iPhone 17 Pro) */
       if (P - 2 - th >= (this.headerB || 60)) NY = P - 2 - th; else { this.note.t = Math.min(this.note.t, .4); return; } } }
     g.globalAlpha = Math.max(0, Math.min(1, (3.2 - this.note.t)*3)); panel(g, x, NY, tw, th); lines.forEach((l, i) => T(g, l, W/2, NY + 4 + i*10, CREAM, 'center')); g.globalAlpha = 1; }
   catchUpCard(g, W, H){
