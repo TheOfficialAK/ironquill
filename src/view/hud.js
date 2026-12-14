@@ -3460,11 +3460,11 @@ export class Hud {
     else ly = para("No raiders about. Raider and nemesis guilds near the guild's level scout a hall a day before they strike.", x + 10, ly, w - 20, FAINT) + 6;
     { const cl = callLine(G); if (cl){ this.tipHit(x + 8, ly - 2, w - 16, 12, 'raidCall'); ly = para(cl, x + 10, ly, w - 20, GOLD) + 6; } }      // the Steward's call for the raid (iq-m5-197)
     { const bl = bellLine(G); if (bl){ this.tipHit(x + 8, ly - 2, w - 16, 12, 'militiaBell'); ly = para(bl, x + 10, ly, w - 20, DIM) + 6; } }      // the bells rung as they passed (iq-m5-216)
-    const VT = {DEFENCE: 'defence', HOME: 'homeAdvantage', GOLD: 'safeGold', STASH: 'stash', TROPHIES: 'trophies', GUARDS: 'guards', 'LAST RAID': 'raids', STOLEN: 'stolen'};
+    const VT = {DEFENCE: 'defence', BUILT: 'homeAdvantage', GOLD: 'safeGold', STASH: 'stash', TROPHIES: 'trophies', GUARDS: 'guards', 'LAST RAID': 'raids', STOLEN: 'stolen'};
     const sh = guardShift(G, hour, away), row = (k, v, col) => { this.tipT(g, k, x + 10, ly, FAINT, 'left', VT[k]); ly = para(v, x + 70, ly, w - 80, col || CREAM) + 3; };
     row('DEFENCE', `${defence(G, hour, away)}  ·  ${sh.post.length} on post, ${sh.sleep.length} asleep`);
     { const HA = homeAdvantage(G, R.plan ? G.realm.rivals.list.find(z => z.id === R.plan.by) : null, null);
-      row('HOME', `+${HA.pct}%: ${HA.parts.map(([k, v]) => `${k} ${v > 0 ? '+' : ''}${v}`).join(', ')}. Each guard on post +5%${sh.post.length ? '' : ' (none on post now)'}, good spirits +3%, fighting below +${(1.5*t).toFixed(1).replace('.0', '')}%.`, GREEN); }
+      row('BUILT', HA.parts.length ? `+${HA.pct}%: ${HA.parts.map(([k, v]) => `${k} +${v}`).join(', ')}; fighting below +${(1.5*t).toFixed(1).replace('.0', '')}%.` : `Nothing built yet${t ? `; fighting below +${(1.5*t).toFixed(1).replace('.0', '')}%` : ''}. A treasure room of level 3, walls and towers, a Morrandt ward or relics add to it.`, HA.parts.length ? GREEN : DIM); }      /* (only built defences, iq-m5-407) */
     row('GOLD', `${whole(safeGold(G))} safe in reserve  ·  ${whole(exposedGold(G))} at risk`);
     { const ly0 = ly, vm = this.modal; row('STASH', `${G.stash.length} of ${stashCap(G) + 10*((G.perks || {}).vault || 0)} items  ·  ${lockedCount(G)} of ${lockSlots(G)} lock slots used  ›`, GOLD);      /* (a tap opens HEROES › STASH, BACK TO THE TREASURE ROOM, iq-m5-324a) */
       this.hits.push({x: x + 66, y: ly0 - 3, w: w - 72, h: ly - ly0 + 2, fn: () => this.open({k: "stash", prev: vm}), tip: 'stash', go: 'stash'}); }

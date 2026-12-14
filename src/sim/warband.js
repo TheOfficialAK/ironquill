@@ -221,7 +221,7 @@ export function raidInputs(g, q, P, at){
   const hr = Math.floor((at % DAY)/HOUR), night = hr < 6 || hr >= 22, Wt = watchOf(q, at), t = hallTier(q), lv = Math.max(1, Math.round(avgLv(q)));
   const defenders = Wt.fight.map(([h, i], k) => ({name: h.name || `${q.name.split(' ').pop()} ${h.cls} ${i + 1}`, cls: h.cls, lv: h.lv || 1, xp: 0, perks: [], acumen: Math.min(.9, .5 + (q.know || .4)*.4), traits: [], mood: .1, gear: undefined,
     post: k < Wt.post ? 'guard' : night ? 'sleep' : 'home', room: k < Wt.post ? 'vault' : night ? 'barracks' : ['great', 'tavern', 'yard', 'forge'][k % 4]}));
-  const before = fixWar(g).log.filter(l => l.by === q.id && l.ours).length, pct = 12 + 2*t + 2*Math.min(3, t) - Math.min(12, 4*before) - (night ? 3 : 0);
+  const before = fixWar(g).log.filter(l => l.by === q.id && l.ours).length, pct = t >= 3 ? 3 : 0;      /* their built defences as ours (vault.js homeAdvantage): the ward of a hall of tier 3 or more (iq-m5-407: no flat home-ground boost) */
   const raiders = P.names.map(n => raiderOf(g, n)).concat(P.sell ? P.sell.list.map(s => ({name: s.name, cls: s.cls, lv: s.lv, k: RAID6.tune, ours: true, sell: true})) : [], (P.allies || []).flatMap(A => A.list.map(s => ({name: s.name, cls: s.cls, lv: s.lv, k: RAID6.tune, ours: true, ally: A.id}))));
   const em = P.coal && emJoins(g, 'coalition');      /* Alastair rides with a coalition (sim/emeritus.js): one more of ours, the hall's defenders steadier for it */
   if (em){ const A = emParty(g); raiders.push({name: A.name, cls: A.cls, lv: A.lv, k: RAID6.tune*EMB.k.dmg, ours: true, emeritus: true}); }
