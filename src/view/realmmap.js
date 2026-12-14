@@ -1653,7 +1653,7 @@ export class RealmMap {
         const cp = this.campSpot({place: K.place, pt: [2*H.x - pp[0], 2*H.y - pp[1]]}, 'rival:' + K.place), [x, y] = S(cp[0], cp[1]); if (x < -70 || x > vw + 70 || y < -70 || y > vh + 70) continue;
         const cols = q.banner.cols, gc = A.guildCamp(cols, !!Wd.roofSnow(cp[0], cp[1])); c.drawImage(gc.c, x - gc.ax, y - gc.ay);
         const [fx, fy] = [x + gc.fire[0], y + gc.fire[1]]; putSprite(c, A.campfire(Math.floor(t*9 + q.id) % 3), fx, fy + 1, false, 0); glow(c, fx, fy - 2, 10, '255,170,80', night ? .45 : .18); campLamps.push([fx, fy - 2, 2]);
-        if (night) for (const [dx, dy] of gc.lamps){ c.fillStyle = '#ffd77a'; c.fillRect(x + dx, y + dy, 1, 1); campLamps.push([x + dx, y + dy, 1]); }
+        if (night){ const lp = new Path2D(); for (const [dx, dy] of gc.lamps){ lp.rect(x + dx, y + dy, 1, 1); campLamps.push([x + dx, y + dy, 1]); } c.fillStyle = '#ffd77a'; c.fill(lp); }      /* (the lamps in one path, filled once: drawlint) */
         this.labels.push({unit: true, x, y: y + 20, text: `${q.name.toUpperCase()} · CAMP`, col: cols[0]}); unitHit(this, x, y, {k: 'rival', id: q.id}); } }
     // the places: names, tap targets, the Company's banner when it is staying there
     for (const h of Wd.places.hits){ const [x, y] = S(h.x, h.y); if (x < -h.R*2 || x > vw + h.R*2 || y < -h.R || y > vh + h.R) continue; const ry = Math.round(h.R*.55);
