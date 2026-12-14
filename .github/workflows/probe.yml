@@ -31,4 +31,8 @@ jobs:
       - run: |
           nohup python3 -m http.server "$PORT" > /tmp/http.log 2>&1 &
           for i in $(seq 1 30); do curl -s -f -o /dev/null "http://localhost:$PORT/src/main.js" && break; sleep 1; done
-      - run: node .github/ci/probe.cjs "$PORT" || true
+      - run: PHONE='iPhone 16 Pro' ALL=1 ONLY=guild-couriers,couriers-towns,courier-basket-order,courier-svcs,courier-svcs-open,courier-tavern,svcs-person,svc-market,svc-market-card,svc-armoury,svc-apothecary,svc-jeweller,svc-library,svc-stables,svc-tradepost,svc-tavern,svc-temple,svc-smithy,card-stash,card-worn,card-details,stash,company-pack,forge,forge-new,waitroom-callcard-hunt,roster node tools/uiaudit.cjs /tmp/shots || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shots
+          path: /tmp/shots/*.png
