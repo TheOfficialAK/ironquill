@@ -721,8 +721,7 @@ export class Hud {
     if (run.epic){ const eh = epicLine(this, g, 4, this.headerB + 2, W - 8); this.headerB += eh + 2; }      // an epic's stage and its budgets (iq-m5-187)
     const cy = y0 + 8 + cardH + 6 + QH, ch = 0;
     // the fight's meter under the map while a fight plays and a moment after (view/fightmeter.js); never over the lair door's card
-    if ((run.inFight || (run.talEnd != null && run.t - run.talEnd < METER.linger)) && !run.result && !(run.door && run.state === 'run' && !run.doorPick)){ const my = y0 + 120, foot = H - 40 - (this.bottom || 0) - 34 - 74 - 72;
-      this.meterBox = drawMeter(this, g, run, W - FM.w - 4, my, foot - my, {fight: true}); }
+    const meterOn = (run.inFight || (run.talEnd != null && run.t - run.talEnd < METER.linger)) && !run.result && !(run.door && run.state === 'run' && !run.doorPick);      // (drawn after the banner, below)
     // loot toast
     if (this.toast){ const dr = this.toast.drop, a = Math.min(1, (6 - this.toast.t) * 2);
       const nl = wrap(dr.name, cw - 35), dl = wrap(this.toast.up ? `${this.toast.who.toUpperCase()} EQUIPS  ·  +${this.toast.up < 9.95 ? this.toast.up : Math.round(this.toast.up)}%` : `${RNAME[dr.rar]}  ·  POWER ${dr.power}`, cw - 35);
@@ -733,7 +732,13 @@ export class Hud {
     // banner
     if (this.banner){ const b = this.banner, a = Math.min(1, b.t * 3, (3.2 - b.t) * 2); g.globalAlpha = Math.max(0, a);
       const w = Math.max(textWidth(b.sub), textWidth(b.text)*2) + 24, x = Math.round((W - w)/2), y = Math.max(Math.round(H*.30), (this.headerB || 0) + 6, this.toast && this._toastB ? this._toastB + 6 : 0);      /* (below a tall dungeon card, iq-m5-330c, and the loot toast, iq-m5-331) */
-      panel(g, x, y, w, 30); bigPixel(g, b.text, W/2, y + 3, b.text.startsWith('DEATH') ? '#ff7a6a' : GOLD); T(g, b.sub, W/2, y + 19, DIM, 'center'); g.globalAlpha = 1; }
+      panel(g, x, y, w, 30); bigPixel(g, b.text, W/2, y + 3, b.text.startsWith('DEATH') ? '#ff7a6a' : GOLD); T(g, b.sub, W/2, y + 19, DIM, 'center'); g.globalAlpha = 1;
+      this._bannerBox = {x, y, w, h: 30}; } else this._bannerBox = null;
+    // the fight's meter under the map while a fight plays and a moment after (view/fightmeter.js); never over the lair door's
+    // card, and starting under a banner that crosses its column (14 Dec, the UI audit: its rows had run through CAMPED FOR THE NIGHT)
+    if (meterOn){ const mx = W - FM.w - 4, B = this._bannerBox, foot = H - 40 - (this.bottom || 0) - 34 - 74 - 72;
+      const my = B && B.x + B.w > mx && B.y + B.h > y0 + 120 ? Math.max(y0 + 120, B.y + B.h + 4) : y0 + 120;
+      this.meterBox = drawMeter(this, g, run, mx, my, foot - my, {fight: true}); }
     // the lair door of a Deathmark battle (sim/run.js startDoor; iq-m5-330c, the user): the Steward's call said in words,
     // neither button lit; what each does under it; the bar's countdown said; left alone, the Steward's call goes ahead when it
     // runs out; a press asks first (CONFIRM / NOT YET), time standing still while it asks; CONFIRM acts at once (main.js onDoor)
