@@ -532,11 +532,11 @@ function legPaint(q, sx, p, flip, w, h, h0, at, X0, Y0, st, whole){
     if (r === 0) for (let k = 1; k <= st; k++) q.drawImage(p.c, p.sx, p.sy, p.w, 1, p.x + ox - X0, y + oy - k, p.w, 1); }      // (up to a body that has risen)
   q.restore(); }
 }
-function legOf(L, view, flip, which, dx, dy, st, now){
+function legOf(L, view, flip, which, dx, dy, st, now, force){
   const M = L.legO || (L.legO = new Map()), key = ((((view === 'back' ? 2 : 0) + (flip ? 1 : 0))*2 + (which === 'la' ? 0 : 1)))*1e6 + legCode(dx, dy, st);
   let c = M.get(key); if (c !== undefined) return c;
   const S = L.sets[(view === 'back' && L.B ? 'b' : 'f') + (flip ? '1' : '0')], p = S && S[which]; if (!p){ M.set(key, null); return null; }
-  if (!spend(now)) return null; const t0 = performance.now(), G = legGeom(L), span = Math.max(1, G.sole - G.hip), h0 = p.h;
+  if (!force && !spend(now)) return null; const t0 = performance.now(), G = legGeom(L), span = Math.max(1, G.sole - G.hip), h0 = p.h;      // (force: a figure's standing legs, painted past the budget so a body drawn without its legs is never left without them, legsUnder)
   const at = y => { const f = Math.max(0, Math.min(1, (y - G.hip)/span)); return [Math.round(dx*f), Math.round(dy*f)]; };
   const X0 = p.x + Math.min(0, dx) - 1, Y0 = p.y + Math.min(0, dy) - st - 1, w = p.w + Math.abs(dx) + 2, h = h0 + Math.abs(dy) + st + 2;
   if (Y0 < 0 || Y0 + h > L.CH){ M.set(key, null); return null; }      // (never past the look's canvas: a foot that far is not drawn apart)
@@ -688,7 +688,7 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
   // downed: the fall over a third of a second with a bounce, then lying; getting up again
   if (e.downed){ const k = s.down < 0 ? 1 : Math.min(1, (now - s.down)/.36); rot = -Math.PI/2*fc*(k < .8 ? ease(k/.8) : 1 - Math.sin((k - .8)/.2*Math.PI)*.06); P = {}; pk = 'down'; view = 'front'; }
   else if (now - s.upT < .5){ const k = (now - s.upT)/.5; if (k < .5) rot = -Math.PI/2*fc*(1 - ease(k/.5))*.7; P = Object.assign({}, CYCLES.kneel[0]); pk = 'getup'; }
-  const fk = L.id + view + (flip ? 'f' : '') + (pk || 'x'), f0 = s.fk === fk && live(s.f) ? s.f : frame(L, view, flip, pk || 'x', P, now), f = f0 || (s.fL === L && s.fFlip === flip && live(s.f) ? s.f : null); if (!f) return null; if (f0){ s.fk = fk; s.f = f; s.fL = L; s.fFlip = flip; }      // (while a new pose waits for its turn to be painted, the last one is shown)      // (the same frame as last time: no lookup)
+  const fk = L.id + view + (flip ? 'f' : '') + (pk || 'x'), f0 = s.fk === fk && live(s.f) ? s.f : frame(L, view, flip, pk || 'x', P, now), f = f0 || (s.fL === L && s.fFlip === flip && live(s.f) ? s.f : null); if (!f) return null; if (f0){ s.fk = fk; s.f = f; s.fL = L; s.fFlip = flip; s.fView = view; s.fNo = !!(P && P.nolegs); }      // (while a new pose waits for its turn to be painted, the last one is shown)      // (the same frame as last time: no lookup)
   // the shadows each layer throws (as gfx/draw.js spr), then the frame
   /* the contact shadow under its feet (o.blob, view/world.js, put off till here) and the shadows its layers throw drawn
      as one picture (iq-m5-405: two draws a figure, some eighty more a frame in a busy town); the same pixels, the contact
@@ -708,7 +708,15 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
   // the screen while the body passes over it (x + its offset, rounded once); lifted and swung forward in between
   let LG = null; if (SD && P.nolegs){ const g0 = R(P.g), st = Math.max(0, -g0[1]), sgn = flip ? -1 : 1;
     const leg = (which, l) => [Math.max(-31, Math.min(31, Math.round((x + l.ox - ox)/sc)*sgn)), Math.max(-31, Math.min(31, Math.round((y + l.oy - oy)/sc) - Math.round(l.lift))), which];
-    const LP = legPair(L, view, flip, leg(L.gait ? 'lb' : 'la', L.gait ? SD.at.b : SD.at.a), leg(L.gait ? 'la' : 'lb', L.gait ? SD.at.a : SD.at.b), st, now); if (LP){ s.lp = Array.isArray(LP) ? LP : [LP]; s.lpK = L.id + view + flip; s.lpF = FRAMEN(); LPS.add(s); } LG = LP ? s.lp : s.lp && s.lpK === L.id + view + flip ? s.lp : null; }      // (while a new pair waits for its turn to be painted, the last one is shown)
+    const LP = legPair(L, view, flip, leg(L.gait ? 'lb' : 'la', L.gait ? SD.at.b : SD.at.a), leg(L.gait ? 'la' : 'lb', L.gait ? SD.at.a : SD.at.b), st, now); if (LP){ s.lp = Array.isArray(LP) ? LP : [LP]; s.lpK = L.id + view + flip; s.lpF = FRAMEN(); LPS.add(s); } LG = LP ? s.lp : s.lp && s.lpK === L.id + view + flip ? s.lp : null; if (LG && !LP) s.lpF = FRAMEN(); }      // (kept while it is still shown: let go only once the figure has not been drawn for a while, lpSweep)
+  /* a body drawn without its legs is never left without them (the user, 14 Dec, the Guild Quarter: guards walking with no
+     legs, torsos over the ground): on a busy frame the pair for this step may wait to be painted, and the last pair shown
+     was for another way of facing (turned to walk away up the screen) or let go; or the frame itself waits and the last
+     one shown was a stride's, drawn without legs. Its standing legs then: a pair a way of facing, painted once past the
+     budget and kept with the look (legOf) */
+  const noLegs = f0 ? !!(P && P.nolegs) : !!s.fNo;
+  if (noLegs && !LG){ const v = f0 ? view : s.fView || view, fl = f0 ? flip : s.fFlip, st = SD && P.nolegs ? Math.max(0, -R(P.g)[1]) : 0, w = L.gait ? ['lb', 'la'] : ['la', 'lb'];
+    const A = legOf(L, v, fl, w[0], 0, 0, st, now, true), B = A && legOf(L, v, fl, w[1], 0, 0, st, now, true); if (A && B){ LG = [A, B]; ANIM.legStill = (ANIM.legStill || 0) + 1; } }      // (while a new pair waits for its turn to be painted, the last one is shown)
   const place = (q, img, col) => { const im = img || f.c, sx = img ? 0 : f.sx, sy = img ? 0 : f.sy, T = rot || sq;
     if (T){ q.save(); if (rot){ q.translate(ox, oy - 3); q.rotate(rot); q.translate(-ox, -(oy - 3)); } if (sq){ q.translate(ox, oy); q.scale(sq[0], sq[1]); q.translate(-ox, -oy); } }
     if (LG) for (const l of LG){ if (col){ const c = tinted(l, 'L' + legKey(l), col, now); if (c) q.drawImage(c, 0, 0, l.w, l.h, ox + (l.x - L.AX)*sc, oy + (l.y - L.AY)*sc, l.w*sc, l.h*sc); }
