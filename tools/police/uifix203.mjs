@@ -1,7 +1,7 @@
 // The user's notes of 11 Nov on the installed app (iq-m5-203), each held by a check:
 //   data   (2)  a number or range is one colour, whole: the tint's mask takes a range's joiner ("12-18%", "+12–18%",
 //               "12% to 18%", "x1.05") and a code is still left plain (iq-m5-014, A1-2); a range never breaks over two
-//               lines (gfx/font.js wrap); every affix range the item card writes is tinted whole
+//               lines (gfx/font.js wrap); every affix range the game writes is tinted whole
 //   sim    (14) the dungeon's chronicle never shows a raw number with more than two decimals (a hero's fitted gain read
 //               "+0.029947372828 power"): real contracts played, every line read by the language engine's long-decimal rule
 //   static (3)  the realm feed scrolls inside its sheet, newest at its foot, and nothing else does (the other sheets keep
@@ -26,12 +26,13 @@ export async function data(){
   for (const s of ['iq-m5-014', 'A1-2', 'm5-2']) if (spans(s).length) out.push(F('error', 'ui', `The number tint colours the code "${s}".`, 'src/gfx/legible.js numMask'));
   for (const [s, w] of [['Raises damage by roughly 12% to 18% on every swing of the blade', 80], ['the range runs 3 – 5 days here and there', 60], ['a fine roll at 12-18% of the range', 50]]){
     const L = wrap(s, w), joined = L.join('\n'); if (/\d%?\s*\n\s*(to|–|-)\s|(\bto|–|-)\s*\n\s*[+\-]?\d/.test(joined)) out.push(F('error', 'ui', `A range broke over two lines: ${JSON.stringify(L)}.`, 'src/gfx/font.js wrap keepRanges')); }
-  // every range the item card writes (view/itemcard.js rangeText: low-high%) is tinted whole
+  // every affix range the game writes (low-high%: the forge's reforge plan, the affix tips) is tinted whole. The item card
+  // no longer writes ranges: it says how well an affix rolled in a word (view/itemcard.js rollWord, the owner, 14 Dec)
   let n = 0; for (const st of Object.keys(I.STATS)) for (let t = 1; t <= 5; t++){ const R = I.affixRange({st, tier: t, v: 0}); if (!R) continue; n++;
-    const s = `${I.pc(R[0]).replace('%', '')}-${I.pc(R[1])}`, sp = spans(s); if (sp.length !== 1 || sp[0] !== s) out.push(F('error', 'ui', `The item card's range "${s}" (${st}, tier ${t}) is not tinted whole: ${JSON.stringify(sp)}.`, 'src/view/itemcard.js rangeText')); }
+    const s = `${I.pc(R[0]).replace('%', '')}-${I.pc(R[1])}`, sp = spans(s); if (sp.length !== 1 || sp[0] !== s) out.push(F('error', 'ui', `The affix range "${s}" (${st}, tier ${t}) is not tinted whole: ${JSON.stringify(sp)}.`, 'src/sim/items.js affixRange')); }
   for (const [v, want] of [[.029947372828, '3%'], [.0123, '1.2%'], [.25, '25%']]) if (I.pc(v) !== want) out.push(F('error', 'language', `pc(${v}) reads "${I.pc(v)}", not "${want}".`, 'src/sim/items.js pc'));
   if (I.gainText({gain: .029947372828, ch: {dps: .029947372828}, main: 'dps'}) !== ' (+3% damage a second)') out.push(F('error', 'language', `A fitted gain reads "${I.gainText({gain: .0299, ch: {dps: .0299}, main: 'dps'})}".`, 'src/sim/items.js gainText'));
-  out.push(F('info', 'ui', `Numbers tinted whole: ranges, codes and wrapping checked; ${n} item card ranges tinted whole.`, 'src/gfx/legible.js'));
+  out.push(F('info', 'ui', `Numbers tinted whole: ranges, codes and wrapping checked; ${n} affix ranges tinted whole.`, 'src/gfx/legible.js'));
   return out; }
 
 /* real contracts played, every chronicle line read for raw decimals (the user's point 14) */
@@ -80,9 +81,11 @@ export async function statics(){
   if (!/tip: 'heroWhere'/.test(H) || !/  showHero\(n\)\{/.test(H)) out.push(F('error', 'ui', 'A hero\'s row on the HEROES list has no way to show where they are.', 'src/view/hud.js rosterScreen'));
   if (!/if \(n === 'hall'\)\{[^\n]*onHallHome/.test(H) || !/hud\.onHallHome = /.test(M)) out.push(F('error', 'ui', 'The HALL tab does not bring the view up from the vault level.', 'src/view/hud.js tabTo'));
   if (!/raidRun \? panRaid/.test(M) || !/onRaidFollow/.test(H) || !/kind: 'hit', x, y, unit: e\.id/.test(read('src/view/world.js'))) out.push(F('error', 'ui', 'A raid locks the camera (a drag must look around freely, a tap follow someone).', 'src/main.js raidView'));
-  // (2, the user's photo) the item card's roll bar sits under its range, clear of the digits and their shadow (rows 0 to 7)
-  { const C = read('src/view/itemcard.js'), m = /g\.fillRect\(bx, by \+ (\d+), bwid, 1\); g\.fillStyle = top \? GOLD : '#a8adb8'; g\.fillRect\(bx \+ at, by \+ (\d+), 2, 3\)/.exec(C);
-    if (!m || +m[2] < 9 || +m[1] < 10) out.push(F('error', 'ui', `The item card's roll bar is drawn over its range's digits (the tick at by + ${m ? m[2] : '?'}; the digits and their shadow fill by to by + 8).`, 'src/view/itemcard.js')); }
+  // (2, the user's photo) the item card's roll bar sat over its range's digits; since 14 Dec (the owner: a card he did not
+  // know what to make of) the card draws no bar and no range at all: how well an affix or a power rolled is one word
+  { const C = read('src/view/itemcard.js');
+    if (/g\.fillRect\(bx \+ at, by \+ \d+, 2, 3\)/.test(C)) out.push(F('error', 'ui', 'The item card still draws a roll bar: how well a piece rolled is a word (rolled high, middling, rolled low, top roll).', 'src/view/itemcard.js'));
+    if (!/export const rollWord = /.test(C) || !/rollWord\(rollAt\(a\)\)/.test(C)) out.push(F('error', 'ui', 'The item card does not say in a word how well an affix rolled.', 'src/view/itemcard.js rollWord')); }
   // (new, the user's photo) speech bubbles in the dungeon keep clear of the HUD's boxes and inside the screen
   if (!/this\.runBoxes = \[/.test(H) || !/view\.avoid = /.test(M) || !/this\.avoid \|\| \[\]/.test(read('src/view/world.js'))) out.push(F('error', 'ui', 'Speech bubbles in the dungeon do not keep clear of the HUD\'s boxes (the minimap, the cards, the party panel).', 'src/view/world.js drawLabels'));
   // (found on the way, 11 Nov) no glyph of the font left inside a comment: '&' and '#' drew as '?' from iq-m5-162

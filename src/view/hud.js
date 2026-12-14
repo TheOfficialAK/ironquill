@@ -204,6 +204,8 @@ import { OBJ_TIPS, COMM_TIPS } from './objtips.js';
 addTips(FX_TIPS); addTips(OBJ_TIPS); addTips(COMM_TIPS);      /* every effect on the party panel its tip (fx:<kind>) */
 import { drawCardOpen, cardRows, RAMP, drawFrame } from './itemcard.js';
 import { readFor, MAIN_WORD, pctWord, swornOf, bestForAll, levelFor } from '../sim/itemread.js';
+import { gearVerdict, gainWord } from '../sim/verdict.js';
+import { shopRow, rowVerdict } from './shoprow.js';      // one row a piece in a shop, with its verdict (14 Dec)      // one verdict for a piece (the owner, 14 Dec)
 import { SLOT_CHIPS, chipOf, chipCounts, stashGroups, upgradesWaiting, upgradeFor, first, forgeGroups, forgeList, pieceKey, anvilWords, jobName, WHO_CHIPS, whoOf, whoCounts } from './gearlists.js';      /* THE STASH and THE FORGE made clear (iq-m5-334s) */
 import { findLive, FATE_WORD } from '../sim/haul.js';
 import { epithetsOf, withEpithet } from '../sim/epithets.js';
@@ -612,7 +614,7 @@ export class Hud {
      long press opens it. Any tap closes it. Other parts of the game call hud.tip(key | {item} | {gem} | {title, what,
      forWhat}, anchor) and mark their hits with {tip} the same way. */
   tip(subject, anchor){
-    if (subject && subject.item){ this.cardOpen = {it: subject.item, who: subject.who || null, where: subject.where || null, tab: null, pg: 0}; this.tipOpen = null; return true; }      // a piece: its full card (iq-m5-158)
+    if (subject && subject.item){ this.cardOpen = {it: subject.item, who: subject.who || null, where: subject.where || null, acts: subject.acts || null, tab: null, pg: 0, st: {all: false, det: false}}; this.tipOpen = null; return true; }      // a piece: its full card (iq-m5-158)
     const t = tipOf(subject); if (!t){ this.tipOpen = null; return false; }
     this.tipOpen = {t, a: anchor ? {x: anchor.x, y: anchor.y, w: anchor.w || 0, h: anchor.h || 0} : null, at: performance.now()/1000, pg: 0}; return true; }
   /* the Guild's Handbook at a page (view/handbook.js), over whatever sheet is open; BACK returns to it */
@@ -1834,13 +1836,12 @@ export class Hud {
      BACK TO THE STASH puts it away (sheetFoot) */
   stashPiece(g, it, x, y, w, h){
     const G = this.guild, act = fn => () => { fn(); this.onGuild && this.onGuild(); }, B = [], say = t => { this.note = {text: t, t: 0}; };
-    const BF = (this._bfa && this._bfa.uid === it.uid && this._bfa.at === Math.floor((G.clock || 0)/20) && this._bfa.n === G.stash.length) ? this._bfa.list
-      : (this._bfa = {uid: it.uid, at: Math.floor((G.clock || 0)/20), n: G.stash.length, list: bestForAll(G, it)}).list;      // (a hero's numbers with and without it, worked out once a moment)
-    const up = upgradeFor(G, it), kf = it.keepFor && G.heroes[it.keepFor] ? it.keepFor : null, target = kf || (up && up.name), TB = BF.find(b => b.name === target);
-    const gainOf = b => b && b.R && Math.abs(b.d) >= .0005 ? `${pctWord(b.d)} ${MAIN_WORD[b.main]}` : '';
+    const V = gearVerdict(G, it, 'stash'), BF = V.all;      // (one verdict, the card's and the shops' too: sim/verdict.js, the owner, 14 Dec)
+    const kf = it.keepFor && G.heroes[it.keepFor] ? it.keepFor : null, up = !kf && V.k === 'give' ? {name: V.who} : null, target = kf || (up && up.name), TB = BF.find(b => b.name === target);
+    const gainOf = b => b && !b.worn && Math.abs(b.gain) >= .0005 ? `${gainWord(b.gain)} overall` : '';
     // the head line
-    { const title = kf ? `KEPT FOR ${first(kf).toUpperCase()}` : up ? `AN UPGRADE FOR ${first(up.name).toUpperCase()}` : 'NOBODY WEARS IT BETTER', gw = gainOf(TB);
-      const body = (target && gw ? `${gw} for ${first(target)}${TB.R && TB.R.cur ? ` over ${the(TB.R.cur.name)}` : ''}. ` : '') + (keepLine(G, it) || (target ? '' : 'Keep it for a hero, sell it or salvage it.'));
+    { const title = kf ? `KEPT FOR ${first(kf).toUpperCase()}` : up ? `BETTER FOR ${first(up.name).toUpperCase()}` : 'NOBODY GAINS FROM IT', gw = gainOf(TB);
+      const body = kf || up ? (target && gw ? `${gw} for ${first(target)}. ` : '') + (keepLine(G, it) || '') : V.line;
       const bh = headBox(this, g, x, 0, w, title, body.trim(), 'stashUpgrades', true); B.push({h: bh + 5, draw: by => headBox(this, g, x, by, w, title, body.trim(), 'stashUpgrades')}); }
     // GIVE TO the hero it betters (or is kept for), first and whole-width
     if (target){ const home = gearSpot(G, target) === 'hall', ok = home && canUse(G.heroes[target].cls, it, G.heroes[target].lv || 1), away = companyAwayNow(G) && !home && fixCompany(G).members.includes(target), TH = Math.max(24, this.thumb());
@@ -1875,7 +1876,7 @@ export class Hud {
         const lab = keeping ? 'KEEP' : home && b.lvOk ? 'GIVE' : '', RH = Math.max(this.thumb(0, TAP.row), 26), cw = 62, gww = gw ? textWidth(gw) : 0;
         B.push({h: RH + 2, row: true, draw: by => { g.fillStyle = '#252a32'; g.fillRect(x + 8, by, w - 16, RH - 2);
           T(g, fit(`${b.name}  ·  ${className(hh.cls)} ${hh.lv || 1}`, w - 32 - cw), x + 14, by + 3, CREAM); T(g, fit(sub, w - 40 - cw - gww), x + 14, by + 13, FAINT);
-          if (gw) T(g, gw, x + w - 20 - cw, by + 13, b.d > 0 ? GREEN : RED, 'right');
+          if (gw) T(g, gw, x + w - 20 - cw, by + 13, b.ok ? GREEN : FAINT, 'right');
           { const py = by + Math.round((RH - 2)/2) - 10; if (lab){ nine(g, 'plate', x + w - 12 - cw + 4, py, cw - 4, 20, 4); T(g, lab, x + w - 12 - cw/2 + 2, py + 7, keeping ? GOLD : GREEN, 'center'); } else T(g, b.lvOk ? 'AWAY' : 'LATER', x + w - 12 - cw/2 + 2, py + 7, FAINT, 'center'); }
           this.hits.push({x: x + 8, y: by, w: w - 16, h: RH - 2, tip: keeping ? 'keepFor' : 'giveTo', fn: act(() => {
             if (keeping){ keepPiece(G, it.uid, b.name); this.keepMode = null; say(`${The(it.name)} is kept for ${b.name}: the Steward will not sell it or give it to anyone else.`); return; }
@@ -2740,13 +2741,13 @@ export class Hud {
     // the shop as a scene (iq-m5-185): the merchant behind the counter, the stock on the shelves; a tap brings a piece's row below
     const msel = Tn.stock.some(q => q.uid === this.modal.sel) ? this.modal.sel : (Tn.stock[0] || {}).uid, kp = keeperOf('greywater', 'market'), mm = this.modal;
     const scene = Tn.stock.length ? [{h: SCENE_H.shop + 6, draw: by => shopScene(this, g, x + 8, by, w - 16, {seed: 'greywater:market', items: Tn.stock, shows: [], sel: msel, page: mm.bay || 0,
-      keeperSpec: kp ? folkSpec(kp) : stallSpec('greywater:market'), keeperId: kp ? kp.id : 'greywater:market', onPick: it => { mm.sel = it.uid; this.tip({item: it}); }, onPage: pg => { mm.bay = pg; },
+      keeperSpec: kp ? folkSpec(kp) : stallSpec('greywater:market'), keeperId: kp ? kp.id : 'greywater:market', onPick: it => { mm.sel = it.uid; mm.card = it.uid; }, onPage: pg => { mm.bay = pg; },
       onKeeper: () => { if (kp && this.openTalk && companyHere(G) === 'greywater') this.openTalk(kp.id); else this.note = {text: 'The merchant nods and goes back to the ledger.', t: 0}; }})}] : [];
-    const blocks = scene.concat(Tn.stock.filter(q => q.uid === msel).map(it => { const b = bestFor(G, it), up = b && b.up > 0 ? `+${Math.round(b.up)} ${b.name}` : 'no upgrade', nl = wrap(it.name, w - 130), dl = wrap(`${it.power}  ·  ${up}`, w - 130);
-      return {h: Math.max(24, (nl.length + dl.length)*10 + 4), draw: by => {
-        blit(g, 'sslot', x + 10, by); if (it.rar !== 'com') blit(g, 'sring_' + it.rar, x + 10, by); blit(g, itemIcon(it), x + 11, by + 1); this.tipHit(x + 8, by - 2, w - 100, Math.max(22, (nl.length + dl.length)*10 + 2), {item: it});
-        nl.forEach((l, i) => T(g, l, x + 34, by + i*10, RCOL[it.rar])); dl.forEach((l, i) => T(g, l, x + 34, by + (nl.length + i)*10, b && b.up > 0 ? GREEN : FAINT));
-        this.button(g, x + w - 84, by, 74, `${whole(it.price)}G`, null, G.gold < it.price ? FAINT : GOLD); this.hits[this.hits.length - 1].fn = () => { const r = buyItem(G, it.uid, q => addToStash(G, q)); save(); this.note = {text: r === 'ok' ? `${The(it.name)} goes to the stash.` : r === 'cost' ? 'Not enough gold.' : 'Already sold.', t: 0}; }; }}; }));
+    // one row for the piece picked, with the one verdict (view/shoprow.js, 14 Dec); bought, it goes to the stash
+    const blocks = scene.concat(Tn.stock.filter(q => q.uid === msel).map(it => { const buy = () => { const r = buyItem(G, it.uid, q => addToStash(G, q)); save(); this.note = {text: r === 'ok' ? `${The(it.name)} goes to the stash.` : r === 'cost' ? 'Not enough gold.' : 'Already sold.', t: 0}; if (r === 'ok') this.cardOpen = null; };
+      const label = `${whole(it.price)} G`, off = G.gold < it.price, acts = [{label: `BUY · ${label}`, fn: buy, main: !off && rowVerdict(G, it).up}];
+      if (mm.card === it.uid){ mm.card = null; this.tip({item: it, where: 'shop', acts}); }
+      return shopRow(this, g, x, w, it, {btn: {label, fn: buy, off}, acts}); }));
     if (blocks.length) this.pagedBlocks(g, 'stock', blocks, x, ly, w, y + h - 8);
     if (!Tn.stock.length) para('The shelves are bare until the next delivery.', x + 10, ly, w - 20, FAINT);
     this.hits.push({x, y, w, h, fn: () => {}});

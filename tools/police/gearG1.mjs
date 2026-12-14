@@ -65,12 +65,25 @@ export async function data(){
     const before = JSON.stringify([g.heroes, g.stash, g.gold]);
     for (const n of Object.keys(g.heroes)) IR.readFor(g.heroes[n], it); IR.bestForAll(g, it); IR.stewardWord(g, it, 'stash'); IR.conditionOf(g, it);
     if (JSON.stringify([g.heroes, g.stash, g.gold]) !== before) out.push(F('error', 'gear G1', 'Reading a piece (its card) changed a hero, the stash or the gold.', 'src/sim/itemread.js')); }
+  // one verdict (the owner, 14 Dec: "it's either better or it's not. if no, pass to the next hero that needs it and it's
+  // better gear, if not, scrap, if not worth the scrap, sell"): the card, the shop's row and the pack read sim/verdict.js,
+  // better is one overall measure (the Steward's fitGain), and a piece someone gains from never reads "nobody gains"
+  { const V = await imp('src/sim/verdict.js'), S = await imp('src/sim/services.js'), g = G.newGuild(); g.realm.seed = 77; let n = 0, give = 0;
+    for (let i = 0; i < 60; i++){ const it = I.makeItem(Rg.rng(900 + i), 4 + (i % 9), 1 + (i % 3), ['com', 'unc', 'rar', 'epi'][i % 4]); it.uid = 'v' + i;
+      for (const where of ['shop', 'stash']){ if (where === 'stash') g.stash.push(it); const v = V.gearVerdict(g, it, where); n++; if (!v){ out.push(F('error', 'gear G1', `${it.name} has no verdict.`, 'src/sim/verdict.js')); continue; }
+        const gains = v.all.filter(b => b.ok), loose = ['none', 'sell', 'scrap'].includes(v.k);
+        if (v.k === 'give'){ give++; const b = v.all.find(q => q.name === v.who); if (!b || !b.ok) out.push(F('error', 'gear G1', `${it.name} reads better for ${v.who}, who does not gain from it overall.`, 'src/sim/verdict.js')); }
+        if (loose && gains.length && where === 'shop') out.push(F('error', 'gear G1', `${it.name} reads "${v.line}" while ${gains[0].name} gains from it overall.`, 'src/sim/verdict.js'));
+        if (/nobody/i.test(v.line) && v.k === 'give') out.push(F('error', 'gear G1', `${it.name}'s verdict says nobody and names who it is for: "${v.line}".`, 'src/sim/verdict.js'));
+        if (where === 'shop'){ const u = S.upgradeFor(g, it); if (!!u !== (v.k === 'give') || (u && u.name !== v.who)) out.push(F('error', 'gear G1', `The shop's row and the card disagree on ${it.name}: ${u ? 'better for ' + u.name : 'no one'} against "${v.line}".`, 'src/sim/services.js upgradeFor')); } }
+      g.stash.pop(); }
+    out.push(F('info', 'gear G1', `One verdict: ${n} readings of 60 pieces in a shop and the stash, ${give} better for someone; the card and the shop's row agree.`, 'src/sim/verdict.js')); }
   // tips and the handbook page
   for (const k of Object.keys(IR.READ_TIPS)){ const t = T.tipOf(k); if (!t || !t.how) out.push(F('error', 'gear G1', `The tip "${k}" has no HOW.`, 'src/sim/itemread.js READ_TIPS')); else if (!t.page) out.push(F('warn', 'gear G1', `The tip "${k}" leads to no handbook page.`, 'src/view/handbook.js KEY_PAGE')); }
   { const P = HB.HANDBOOK.find(p => p.id === 'reading'); if (!P || P.title !== 'Reading gear' || HB.PARTS.some(([k]) => !P[k])) out.push(F('error', 'gear G1', 'The handbook page "Reading gear" is missing or lacks one of its five parts.', 'src/view/handbook.js')); }
   { const src = read('src/view/itemcard.js') + read('src/view/hud.js') + read('src/view/floorloot.js'), keys = new Set();
     for (const m of src.matchAll(/tip\([^)]*?'([a-zA-Z]+)'\)|tip: '([a-zA-Z]+)'/g)) keys.add(m[1] || m[2]);
-    for (const k of ['itemCard', 'cardChange', 'wornNow', 'dps', 'tough', 'hps', 'bestFor', 'stewardLine', 'condition', 'socket', 'forgeMark', 'worth', 'itemWho', 'stashRule', 'haul', 'lootBeam']) if (!T.tipOf(k)) out.push(F('error', 'gear G1', `The card's tip "${k}" does not exist.`, 'src/sim/itemread.js READ_TIPS')); }
+    for (const k of ['itemCard', 'cardChange', 'wornNow', 'dps', 'tough', 'hps', 'bestFor', 'stewardLine', 'condition', 'socket', 'forgeMark', 'worth', 'itemWho', 'stashRule', 'haul', 'lootBeam', 'verdict', 'overallGain', 'verdictSell', 'verdictScrap', 'whoGains', 'cardDetails', 'rollWord']) if (!T.tipOf(k)) out.push(F('error', 'gear G1', `The card's tip "${k}" does not exist.`, 'src/sim/itemread.js READ_TIPS')); }
   // THE HAUL names every piece worn on the way and every one bagged
   { const g = G.newGuild(); g.realm.seed = 1513; const run = Run.newRun({seed: 4151, level: 6, grade: 2, party: Object.keys(g.heroes).slice(0, 4).map(n => ({name: n, cls: g.heroes[n].cls, lv: 6})), guild: g});
     for (let i = 0; i < 40000 && !run.result; i++) Run.step(run);
@@ -79,7 +92,8 @@ export async function data(){
       if (H.some(r => !r.at)) out.push(F('error', 'gear G1', 'A piece in THE HAUL has no word for where it went.', 'src/sim/haul.js whereNow'));
       out.push(F('info', 'gear G1', `A played contract's haul: ${H.length} pieces (${worn} worn on the way), ${[...new Set(H.map(r => r.at))].join(', ')}.`, 'src/sim/haul.js')); }
     else out.push(F('warn', 'gear G1', 'The haul\'s contract did not finish.', 'tools/police/gearG1.mjs')); }
-  // view only: the loot moment and the card write nothing to a run, a hero, a piece or the guild
+  // view only: the loot moment and the card write nothing to a run, a hero, a piece or the guild (the card's main button
+  // runs an act the game already has, from view/cardacts.js)
   for (const f of ['src/view/floorloot.js', 'src/view/itemcard.js', 'src/sim/itemread.js']){ const s = read(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
     const bad = s.match(/\b(run|it|h|hh|G|dr|drop)\.(?!called\b)[a-zA-Z_]+\s*(\+|-)?=(?!=)/g); if (bad) out.push(F('error', 'gear G1', `${f} writes to the game's state (${[...new Set(bad)].slice(0, 4).join(', ')}): the loot moment and the card are view only.`, f)); }
   if (!out.some(q => q.sev === 'error')) out.push(F('info', 'gear G1', 'Bases, the card\'s numbers, its tips and handbook page, THE HAUL and the view-only loot moment all hold.', at));

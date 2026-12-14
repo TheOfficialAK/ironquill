@@ -16,7 +16,7 @@ import { rng, hashSeed } from './rng.js';
 import { fitGain } from './run.js';      // the Steward fits by the card's numbers (iq-m5-170)
 import { dayNo, siteById } from './realm.js';
 import { rankIndex } from './ranks.js';
-import { canUse, score, slotFor, sellPrice } from './items.js';
+import { canUse, slotFor, sellPrice } from './items.js';
 import { placeById } from './world.js';
 import { placeName } from './company.js';
 import { addGems, gemName } from './forge.js';
@@ -222,10 +222,9 @@ export function packWhy(g, it){
   for (const n of co) if (better(g, n, it)) return `for ${n}: goes on at the next stop`;
   for (const n of co){ const h = g.heroes[n]; if (canUse(h.cls, it, h.lv || 1)) continue; for (let a = 1; a <= 5; a++) if (canUse(h.cls, it, (h.lv || 1) + a)){ const sl = slotFor({cls: h.cls, gear: h.gear || {}}, it); if (fitGain(h, it, sl).ok) return `for ${n} at level ${(h.lv || 1) + a}`; break; } }
   for (const n of co){ const h = g.heroes[n]; if (!canUse(h.cls, it, h.lv || 1)) continue; const sl = slotFor({cls: h.cls, gear: h.gear || {}}, it), cur = (h.gear || {})[sl];
-    if (score(it, h.cls) <= score(cur, h.cls)) continue;
-    if (!stewardMayFit(g, cur)) return cur && cur.pinned ? `for ${n}, who wears a piece you chose there` : `for ${n}: gear is in your hands on the CHARTER`;
-    return `kept for ${n}: not better yet by the Steward's reckoning`; }
+    if (!fitGain(h, it, sl).ok || keptFrom(g, it, n)) continue;      // (better by the one measure, as the card's verdict: sim/verdict.js, 14 Dec)
+    if (!stewardMayFit(g, cur)) return cur && cur.pinned ? `for ${n}, who wears a piece you chose there` : `for ${n}: gear is in your hands on the CHARTER`; }
   const o = packFor(g, it); return o ? `for ${o} at the hall` : null; }
-/* who in the guild a packed piece is for (the best upgrade), for the Company sheet */
-export function packFor(g, it){ let best = null; for (const [n, h] of Object.entries(g.heroes || {})){ if (!canUse(h.cls, it, h.lv || 1)) continue; const cur = (h.gear || {})[slotFor({cls: h.cls, gear: h.gear || {}}, it)], d = score(it, h.cls) - score(cur, h.cls); if (d > 0 && (!best || d > best.d)) best = {n, d}; } return best ? best.n : null; }
+/* who in the guild a packed piece is for (the best upgrade overall, by the Steward's fitGain), for the Company sheet */
+export function packFor(g, it){ let best = null; for (const [n, h] of Object.entries(g.heroes || {})){ if (!canUse(h.cls, it, h.lv || 1)) continue; const F = fitGain(h, it, slotFor({cls: h.cls, gear: h.gear || {}}, it)), d = F.gain; if (F.ok && (!best || d > best.d)) best = {n, d}; } return best ? best.n : null; }
 export { CAMP_TUNE };

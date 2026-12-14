@@ -5,7 +5,7 @@
      TRINKETS;
    - the forge's pieces to work on, worn first (the Company's, then the hall's, then those away), then the stash's;
    - the forge's head line: what is on the anvil now and when it is done. */
-import { bestFor } from '../sim/guild.js';
+import { gearVerdict } from '../sim/verdict.js';
 import { planNow } from '../sim/gearfirst.js';
 import { fixForge, findItem, smithSpeed, tierOf, RECIPES } from '../sim/forge.js';
 import { forgeFx } from '../sim/hall.js';
@@ -20,12 +20,11 @@ const RANK = {anc: 5, leg: 4, epi: 3, rar: 2, unc: 1, com: 0};
 const byWorth = (a, b) => (RANK[b.rar] - RANK[a.rar]) || ((b.power || 0) - (a.power || 0));
 export const first = n => String(n || '').split(' ')[0];
 
-/* the hero a stash piece is an upgrade for: the one the Steward's stash plan holds it for (sim/gearfirst.js: an upgrade now,
-   or held for a Company hero), else the one it betters most by his reckoning (sim/guild.js bestFor: only a hero who can
-   wear it at their level), or null. plan: the stash's plan, read once */
-export function upgradeFor(G, it, plan){ if (it.keepFor) return null; const W = (plan || planNow(G)).get(it.uid);
-  if (W && (W.k === 'held' || W.k === 'now') && G.heroes[W.who]) return {name: W.who, up: 1, plan: W.k};
-  const b = bestFor(G, it); return b && b.up > 0 ? b : null; }
+/* the hero a stash piece is an upgrade for: the one verdict (sim/verdict.js gearVerdict, the owner, 14 Dec: "it's either
+   better or it's not"): the one the Steward's stash plan holds it for, or the first in the order gear goes it betters by
+   his own measure; never a hero it only reads better for on another reckoning. plan: unused, kept for the callers */
+export function upgradeFor(G, it, plan){ void plan; if (it.keepFor) return null; const V = gearVerdict(G, it, 'stash');
+  return V && V.k === 'give' && G.heroes[V.who] ? {name: V.who, up: V.gain} : null; }
 /* a piece the plan keeps for a hero at a level to come (shown under THE REST with their name, faint), or null */
 export function soonFor(G, it, plan){ const W = (plan || planNow(G)).get(it.uid); return W && W.k === 'soon' && G.heroes[W.who] ? W : null; }
 

@@ -20,7 +20,6 @@ import { servicesAt, SERVICE_USE, inPerson, knownPlaces, courierPlaces, inPerson
 import { couriersOut, courierLine, walkHome, COURIER, fixCouriers } from '../sim/couriers.js';
 import { courierCount, fixBasket, linesAt, inBasket, toggleLine, lineTest, lineLabel, basketPlan, sendBasket, sentWords, orderNeeds, needsAt, offersAt, emptyWhy, keeperRemark } from './courierorder.js';      // the couriers' one basket and the ORDER (the owner, 14 Dec)
 import { drawFront, SIGN_H } from './svcsigns.js';      // each service's shopfront, drawn in code
-import { buyFor } from '../sim/gearfirst.js';      // the game's one gear rule: better for whom, or for no one
 import { IRON } from '../gfx/iron.js';
 import { period, ledgerLine, IN_KINDS, OUT_KINDS, KIND_NOTE, SEASON_DAYS } from '../sim/ledger.js';
 import { theCamp } from '../sim/camps.js';
@@ -35,6 +34,8 @@ import { lifeNow, fixLife, population, relWord } from '../sim/life.js';
 import { heroLayers } from './world.js';
 import { itemIcon } from './gearart.js';
 import { the, The } from '../sim/words.js';
+import { shopRow } from './shoprow.js';      // one row a piece, with its verdict (14 Dec)
+import { gearVerdict } from '../sim/verdict.js';
 import { notable, askers, askBuy, askLine, ASK_WORD } from '../sim/display.js';
 import { titled } from './sheets.js';      // a sheet's title shows its path (iq-m5-162)
 import { shopScene, tavernScene, boardScene, stallSpec, SCENE_H } from './placescene.js';      // places as scenes (iq-m5-185)
@@ -145,29 +146,25 @@ export function svcSheet(h, g, x, y, w, ht, closeBtn){
     const Nk = kp && ((G.life || {}).npcs || {})[kp.id], Mk = (Nk && Nk.mem) || {};
     B.push({h: SCENE_H.shop + 6, draw: by => shopScene(h, g, x + 8, by, w - 16, {seed: m.place + ':' + m.svc, items: items0, shows: shows0, sel, page: m.bay || 0,
       keeperSpec: kp ? folkSpec(kp) : stallSpec(m.place + ':' + m.svc), keeperId: kp ? kp.id : m.place + ':' + m.svc, keeperExpr: Mk.against ? 'wary' : Mk.helped ? 'smile' : 'neutral',
-      onPick: it => { m.sel = it.uid; h.tip({item: it}); }, onPage: pg => { m.bay = pg; }, onKeeper: () => { if (kp && person && here && h.openTalk) h.openTalk(kp.id); else say(h, kp ? (person ? `${kp.name} keeps the counter. Talking to them is for when the Company is in ${P.name}.` : `${kp.name} keeps the counter. The courier deals with them.`) : 'The keeper nods and goes back to the ledger.'); }})});
-    const items = items0.filter(q => q.uid === sel), shows = shows0.filter(q => q.uid === sel);
-    // on show (iq-m5-143, the user's point 8): the pick of the shelf on its stands, and one of the Company asked to buy a
-    // piece for themselves (in person only; sim/display.js)
-    if (shows.length){ B.push({h: 16, title: true, draw: by => { h.tipT(g, 'ON SHOW', x + 10, by + 3, GOLD, 'left', 'notable'); g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
-      B.push(h.tb(g, person && here ? 'The best of the shop, set out by the door. Ask one of the Company to buy a piece for themselves: they pay from the purse and put it on.' : `The best of the shop, set out by the door. Asking one of the Company to buy is for when the Company is in ${P.name}.`, x + 10, w - 20, DIM, 4, 'askBuy'));
-      for (const it of shows){ const nl = wrap(it.name, w - 50), dl = wrap(`${it.power}  ·  ${n(it.price)} gold${it.show === 'rare' ? '' : '  ·  the shop\'s best'}`, w - 50);
-        const A = person && here ? askers(G, m.place, it).filter(a => a.fits).slice(0, 4) : [], bw = A.map(a => Math.max(64, textWidth('ASK ' + a.name.split(' ')[0].toUpperCase()) + 18));
-        const rows = []; { let cx = 0, row = []; A.forEach((a, i) => { if (row.length && cx + bw[i] > w - 44){ rows.push(row); row = []; cx = 0; } row.push(i); cx += bw[i] + 6; }); if (row.length) rows.push(row); }
-        const noFit = person && here && !A.length ? wrap('Nobody with the Company can use it yet.', w - 50) : [];
-        const hh = Math.max(24, (nl.length + dl.length)*10 + 4) + rows.length*24 + noFit.length*10;
-        B.push({h: hh + 4, draw: by => { blit(g, 'sslot', x + 10, by); if (it.rar !== 'com') blit(g, 'sring_' + it.rar, x + 10, by); blit(g, itemIcon(it), x + 11, by + 1); h.tipHit && h.tipHit(x + 8, by - 2, w - 20, (nl.length + dl.length)*10 + 2, {item: it});
-          nl.forEach((l, i) => T(g, l, x + 34, by + i*10, RCOL[it.rar] || CREAM)); dl.forEach((l, i) => T(g, l, x + 34, by + (nl.length + i)*10, FAINT));
-          let ry = by + Math.max(24, (nl.length + dl.length)*10 + 4); noFit.forEach((l, i) => T(g, l, x + 34, ry + i*10, FAINT)); ry += noFit.length*10;
-          for (const row of rows){ let bx = x + 34; for (const i of row){ const a = A[i], nm = a.name.split(' ')[0].toUpperCase();
-              btn(h, g, bx, ry, bw[i], 'ASK ' + nm, () => { const r = askBuy(G, m.place, m.svc, it.uid, a.name, (pl, sv, o, into) => buyHere(G, pl, sv, o, into, () => {})); save(); say(h, askLine(a.name, it, r)); if (r === 'ok' || r === 'kept') h.onErrand && h.onErrand(a.name, m.place, m.svc, the(it.name)); }, a.up > 0 ? GREEN : GOLD); h.withTip && h.withTip('askBuy'); bx += bw[i] + 6; }
-            ry += 24; } }}); } }
+      onPick: it => { m.sel = it.uid; m.card = it.uid; }, onPage: pg => { m.bay = pg; }, onKeeper: () => { if (kp && person && here && h.openTalk) h.openTalk(kp.id); else say(h, kp ? (person ? `${kp.name} keeps the counter. Talking to them is for when the Company is in ${P.name}.` : `${kp.name} keeps the counter. The courier deals with them.`) : 'The keeper nods and goes back to the ledger.'); }})});
+    // one row a piece (the owner, 14 Dec: a pendant on show was listed twice, once on its stand and once on the shelf, with
+    // two different readings): every piece on one row, its verdict and its price (view/shoprow.js); a
+    // piece on show also names who of the Company here could be asked to buy it for themselves (sim/display.js)
     if (!items0.length) B.push(h.tb(g, 'The shelves are bare until the next delivery.', x + 10, w - 20, FAINT));
-    const bctx = {}; for (const it of items){ const up = buyFor(G, it, bctx), nl = wrap(it.name, w - 130), dl = wrap(`${it.power}  ·  ${up ? `better for ${up.who.split(' ')[0]}` : 'better for no one now'}${it.seller ? `  ·  from ${it.seller}` : ''}`, w - 130);
+    const seen = new Set(), rowsOf = shows0.concat(items0).filter(q => !seen.has(q.uid) && seen.add(q.uid)); let showHead = false;      /* one row a piece, every piece (the owner, 14 Dec) */
+    for (const it of rowsOf){ const onShow = shows0.some(q => q.uid === it.uid), V = gearVerdict(G, it, 'shop'), gains = new Set(V.k === 'give' ? V.gainers.filter(q => q.ok).map(q => q.name) : []);
+      const A = person && here ? askers(G, m.place, it).filter(a => a.fits).slice(0, 4) : [];
+      if (onShow && !showHead){ showHead = true; B.push({h: 16, title: true, draw: by => { h.tipT(g, 'ON SHOW', x + 10, by + 3, GOLD, 'left', 'notable'); g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
+        if (A.length) B.push(h.tb(g, 'Set out by the door. Ask one of the Company to buy it for themselves: they pay from the purse and put it on.', x + 10, w - 20, DIM, 4, 'askBuy')); }
+      const ask = a => () => { const r = askBuy(G, m.place, m.svc, it.uid, a.name, (pl, sv, o, into) => buyHere(G, pl, sv, o, into, () => {})); save(); say(h, askLine(a.name, it, r)); if (r === 'ok' || r === 'kept') h.onErrand && h.onErrand(a.name, m.place, m.svc, the(it.name)); };
       const test = q => q.k === 'item' && q.uid === it.uid, on = !person && inBasket(h, m.place, test);
-      B.push({h: Math.max(24, (nl.length + dl.length)*10 + 4), draw: by => { blit(g, 'sslot', x + 10, by); if (it.rar !== 'com') blit(g, 'sring_' + it.rar, x + 10, by); blit(g, itemIcon(it), x + 11, by + 1); h.tipHit && h.tipHit(x + 8, by - 2, w - 100, Math.max(22, (nl.length + dl.length)*10 + 2), {item: it});
-        nl.forEach((l, i) => T(g, l, x + 34, by + i*10, RCOL[it.rar] || CREAM)); dl.forEach((l, i) => T(g, l, x + 34, by + (nl.length + i)*10, up ? GREEN : FAINT));
-        btn(h, g, x + w - 84, by, 74, person ? `${n(it.price)}G` : on ? 'REMOVE' : `ADD ${n(it.price)}G`, person ? act({uid: it.uid}, `${The(it.name)} travels with the Company: worn at once if it suits one of them, else in the pack.`) : add({k: 'item', svc: m.svc, uid: it.uid, name: it.name}, test, The(it.name)), on ? DIM : GOLD); }}); }
+      const buy = person ? act({uid: it.uid}, `${The(it.name)} travels with the Company: worn at once if it suits one of them, else in the pack.`) : add({k: 'item', svc: m.svc, uid: it.uid, name: it.name}, test, The(it.name));
+      const label = person ? `${n(it.price)} G` : on ? 'ADDED' : `ADD ${n(it.price)} G`, first = nm => nm.split(' ')[0].toUpperCase();
+      // the card's main button: buy it for the one it is better for, when they are here to be asked; else the price
+      const forWho = V.k === 'give' && A.find(a => a.name === V.who), acts = forWho ? [{label: `BUY FOR ${first(V.who)} · ${n(it.price)} G`, fn: ask(forWho), main: true, tip: 'askBuy'}] : [{label, fn: buy, main: V.k === 'give', tip: person ? null : 'couriers'}];
+      if (m.card === it.uid){ m.card = null; h.tip({item: it, where: 'shop', acts}); }      // a tap on the piece in the scene opens its card, with the row's act
+      B.push(shopRow(h, g, x, w, it, {btn: {label, fn: buy, on, tip: person ? null : 'couriers'}, acts,
+        under: onShow ? A.map(a => ({label: 'ASK ' + first(a.name), fn: ask(a), col: gains.has(a.name) ? GREEN : GOLD, tip: 'askBuy'})) : []})); }
     B.push(h.tb(g, 'New stock comes in every few days.', x + 10, w - 20, FAINT, 6)); }
   else if (U.what === 'recruits'){ const R = recruitsAt(G, m.place, m.svc), free = bedsFree(G);
     B.push(h.tb(g, `${free > 0 ? `${free} bed${free === 1 ? '' : 's'} free at the hall.` : 'No bed free at the hall.'} ${person ? 'A recruit hired here makes their own way to the hall.' : 'Hired recruits ride back with the courier.'}`, x + 10, w - 20, DIM, 4, 'recruits'));
