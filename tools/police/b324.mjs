@@ -123,6 +123,13 @@ export async function guild(){
       else { if (T.dest !== 'town' || T.start !== g.clock) err('CHANGE DESTINATION did not set out for the new place from now.', 'src/sim/trip.js');
         const a = T.path[0], b = P[0]; if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 1) err('CHANGE DESTINATION started back at the hall, not where the Company stood.', 'src/sim/trip.js'); } }
     const gd = await guildWith({}); gd.realm.trip = {phase: 'delve', kind: 'contract', site: 'palewatch', party: gd.company.members.slice(), events: [], mods: {}}; if (TR.changeDest(gd, 'town') === 'ok') err('CHANGE DESTINATION turned the Company inside a dungeon.', 'src/sim/trip.js'); }
+  // NEXT STOP on the road turns the Company at once, never on to the old place first (iq-m5-407, the user, 14 Dec)
+  { const g = await guildWith({}); const P = CO.pathBetween('hall', 'saltmere', g);
+    if (P && P.length > 1){ const legs = (P.legs || []).map(L => Object.assign({}, L, {mode: 'foot'})); g.realm.trip = {phase: 'out', kind: 'move', from: 'hall', dest: 'saltmere', party: g.company.members.slice(), carry: [], start: 0, end: 20*RL.HOUR, path: P, legs: legs.length ? legs : null, events: [], mods: {}}; g.clock = 10*RL.HOUR;
+      const r = TR.pickNow(g, 'town'), T = g.realm.trip;
+      if (r !== 'ok' || T.dest !== 'town' || T.start !== g.clock) err(`A NEXT STOP pick on the road did not turn the Company at once (${r}, heading for ${T.dest}).`, 'src/sim/trip.js');
+      const g2 = await guildWith({}); g2.realm.trip = Object.assign({}, g.realm.trip, {dest: 'saltmere', start: 0, end: 20*RL.HOUR, path: P, legs: legs.length ? legs : null}); g2.clock = 10*RL.HOUR; g2.realm.next = {place: 'town', set: g2.clock};
+      const w = TR.pickWait(g2); if (w && /once it reaches/.test(w)) err(`NEXT STOP still says the Company goes after reaching the old place: "${w}".`, 'src/sim/trip.js'); } }
   // a cleared Rift gone at once; the lodge's beds
   { const s = src('src/sim/rifts.js'); if (!/s\.rift\.paid = true; s\.gone = /.test(s)) err('A cleared Rift is not gone at once.', 'src/sim/rifts.js'); }
   for (const n of [4, 12]){ const g = await guildWith({}); g.rooms = {great: 3, barracks: 3, tavern: 3, forge: 2, infirmary: 2, archive: 2, vault: 2}; const hh = g.realm.household || (g.realm.household = {}); hh.list = Array.from({length: n}, (_, i) => ({id: i, role: 'porter', name: 'P' + i}));
