@@ -19,7 +19,7 @@ function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titl
 export function unendingSheet(h, g, x, y, w, ht, closeBtn){
   const G = h.guild, B = []; panel(g, x, y, w, ht, 'THE UNENDING'); if (closeBtn) closeBtn();
   const head = (t, tip) => B.push({h: 16, title: true, draw: by => { h.tipT(g, t, x + 10, by + 3, GOLD, 'left', tip); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
-  if (!towerOpen(G)){ B.push(h.tb(g, 'The Unending stands once every mark of the end game is met (the quest book, THE END GAME), the day after the last.', x + 10, w - 20, FAINT, 6, 'unending'));
+  if (!towerOpen(G)){ B.push(h.tbGo(g, 'The Unending stands once every mark of the end game is met, the day after the last.', x + 10, w - 20, FAINT, 6, 'THE END GAME', () => h.open({k: 'quests', tab: 'endgame', prev: h.modal}), 'quests', 'unending'));      /* (a button, not a menu path: the owner, 14 Dec) */
     h.pagedBlocks(g, 'unending', stickTitles(B), x, y + 12, w, y + ht - 8); return; }
   B.push(h.tb(g, 'At the Ashgate: the Spire into the sky and the Roots into the deep. Climbs start at the Foot of the Unending.', x + 10, w - 20, FAINT, 6, 'unending'));
   const O = epicOn(G), T0 = G.realm.trip, atFoot = !!(T0 && T0.phase === 'home' && T0.place === FOOT_ID);

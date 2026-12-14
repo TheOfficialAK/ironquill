@@ -16,14 +16,14 @@ import { nine, blit, spr, META } from '../gfx/draw.js';
 import { text as T, textWidth, wrap, splitLines } from '../gfx/font.js';
 import { placeById } from '../sim/world.js';
 import { servicesAt, SERVICE_USE, inPerson, knownPlaces, courierPlaces, inPersonOnly, fromAfarLine, shelf, recruitsAt, draughtCost, DRAUGHT_CAP, woundedHere, mendHere, honeable, honeCost, mountAt, mountsAt, noticesAt, gemsAt, bookAt, booksAt, buyHere, bedsFree, upgradeFor, serviceName, companyIn } from '../sim/services.js';
-import { courierPlan, whyNoCourier, sendCourier, couriersOut, courierLine, lineNow, walkHome, COURIER, fixCouriers } from '../sim/couriers.js';
+import { courierPlan, whyNoCourier, sendCourier, couriersOut, courierLine, lineNow, walkHome, COURIER, fixCouriers, riders } from '../sim/couriers.js';
 import { period, ledgerLine, IN_KINDS, OUT_KINDS, KIND_NOTE, SEASON_DAYS } from '../sim/ledger.js';
 import { theCamp } from '../sim/camps.js';
 import { forgeSpendLine } from '../sim/forge.js';      // the forge's week in words (iq-m5-324b)
 import { fixTown } from '../sim/town.js';
 import { addToStash } from '../sim/guild.js';
 import { goods } from '../sim/pack.js';
-import { siteLevel } from '../sim/realm.js';
+import { siteLevel, HOUR } from '../sim/realm.js';
 import { setNext, placeName } from '../sim/company.js';
 import { TRAITS } from '../sim/people.js';
 import { lifeNow, fixLife, population, relWord } from '../sim/life.js';
@@ -56,6 +56,10 @@ function panel(g, x, y, w, h, title){
   if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); }
 }
 const n = v => whole(v);
+/* every courier out: a line saying so and when the soonest is back, so the rows below are not tried in vain (no dead end:
+   a basket filled before the refusal came, the owner, 14 Dec); null while one is free */
+const allOutLine = G => { if (riders(G) < COURIER.max) return null; const R = couriersOut(G).filter(c => c.kind === 'courier' && c.end != null).map(c => (c.end - (G.clock || 0))/HOUR).sort((a, b) => a - b);
+  return `All ${COURIER.max} couriers are out${R.length ? `; the soonest is back in ${Math.max(1, Math.round(R[0]))} h` : ''}.`; };
 /* the courier's order, kept on the Hud while it is being put together (it is the player's, not the guild's, until sent) */
 const basketOf = (h, place) => { if (!h.basket || h.basket.place !== place) h.basket = {place, lines: []}; return h.basket; };
 const inBasket = (h, place, test) => basketOf(h, place).lines.some(test);
@@ -97,9 +101,9 @@ export function svcsSheet(h, g, x, y, w, ht, closeBtn){
       btn(h, g, x + 20 + bw, by + 2, bw, 'CLEAR', () => { K.lines.length = 0; }, DIM); h.withTip && h.withTip('svcOrderClear'); }}); };
   const courier = !person && !afar, full = courier && basketOf(h, m.place).lines.length;
   if (full) order();
-  if (!afar){ const COL = {ok: GOLD, none: FAINT, warn: AMBER}, BAR = {ok: GREEN, none: '#3a3448', warn: AMBER};
-    for (const [, title, tip, L] of svcGroups(G, m.place, person)){ head(title, tip);
-      for (const r of L){ const rw = textWidth(r.right) + 10, NL = wrap(r.name, w - 34 - rw), SL = r.sub ? wrap(r.sub, w - 30) : [], bh = Math.max(RH - 2, (NL.length + SL.length)*10 + 5);
+  if (!afar){ const COL = {ok: GOLD, none: FAINT, warn: AMBER}, BAR = {ok: GREEN, none: '#3a3448', warn: AMBER}, gone = courier ? allOutLine(G) : null;
+    for (const [gi, [, title, tip, L]] of svcGroups(G, m.place, person).entries()){ head(title, tip); if (gone && !gi) B.push(h.tb(g, gone, x + 10, w - 20, AMBER, 4, 'couriers'));
+      for (const r0 of L){ const r = gone ? Object.assign({}, r0, {col: 'none'}) : r0, rw = textWidth(r.right) + 10, NL = wrap(r.name, w - 34 - rw), SL = r.sub ? wrap(r.sub, w - 30) : [], bh = Math.max(RH - 2, (NL.length + SL.length)*10 + 5);
         const go = r.svc === 'makers' ? () => h.open({k: 'makers', prev: m}) : () => h.open({k: 'svc', place: m.place, svc: r.svc, via: person ? 'person' : 'courier', prev: m});
         B.push({h: bh + 3, row: true, draw: by => { g.fillStyle = r.col === 'none' ? '#17151d' : '#1c1924'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = BAR[r.col]; g.fillRect(x + 8, by, 3, bh);
           NL.forEach((l, i) => T(g, l, x + 15, by + 3 + i*10, r.col === 'none' ? DIM : CREAM)); T(g, r.right, x + w - 14, by + 3, COL[r.col], 'right');
@@ -243,10 +247,10 @@ export function couriersTab(h, g, x, y, w, ht){
       B.push({h: bh + 3, row: true, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = GOLD; g.fillRect(x + 8, by, 3, bh);
         NL.forEach((l, i) => T(g, l, x + 15, by + 3 + i*10, CREAM)); h.tipHit && h.tipHit(x + 8, by, w - 16, bh, 'couriers'); }}); }
     const last = (C.log || []).slice(-3).reverse(); for (const e of last) if (e.text) B.push(h.tb(g, e.text, x + 10, w - 20, FAINT, 2)); }
-  head('SEND A COURIER TO', 'courierFee');
-  for (const r of courierPlacesList(G)){ const right = `${Math.round(r.hours)} H  ·  ${n(r.fee)} G`, rw = textWidth(right) + 10, NL = wrap(r.name, w - 34 - rw), SL = r.here ? ['The Company is there: use the services in person.'] : [], bh = Math.max(RH - 6, (NL.length + SL.length)*10 + 5);
-    B.push({h: bh + 3, row: true, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = r.here ? GREEN : '#3a3448'; g.fillRect(x + 8, by, 3, bh);
-      NL.forEach((l, i) => T(g, l, x + 15, by + 3 + i*10, CREAM)); T(g, right, x + w - 14, by + 3, DIM, 'right'); SL.forEach((l, i) => T(g, l, x + 15, by + 3 + (NL.length + i)*10, GREEN));
+  head('SEND A COURIER TO', 'courierFee'); const gone = allOutLine(G); if (gone) B.push(h.tb(g, gone, x + 10, w - 20, '#ffb070', 4, 'couriers'));
+  for (const r of courierPlacesList(G)){ const dim = gone && !r.here, right = `${Math.round(r.hours)} H  ·  ${n(r.fee)} G`, rw = textWidth(right) + 10, NL = wrap(r.name, w - 34 - rw), SL = r.here ? ['The Company is there: use the services in person.'] : [], bh = Math.max(RH - 6, (NL.length + SL.length)*10 + 5);
+    B.push({h: bh + 3, row: true, draw: by => { g.fillStyle = dim ? '#17151d' : '#1c1924'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = r.here ? GREEN : '#3a3448'; g.fillRect(x + 8, by, 3, bh);
+      NL.forEach((l, i) => T(g, l, x + 15, by + 3 + i*10, dim ? DIM : CREAM)); T(g, right, x + w - 14, by + 3, dim ? FAINT : DIM, 'right'); SL.forEach((l, i) => T(g, l, x + 15, by + 3 + (NL.length + i)*10, GREEN));
       h.hits.push({x: x + 8, y: by, w: w - 16, h: bh, fn: () => h.open({k: 'svcs', place: r.place, via: r.here ? 'person' : 'courier', prev: h.modal}), tip: 'place:' + r.place}); }}); }
   B.push(h.tb(g, `A courier buys, hires or orders at a town the guild knows and rides back with it, there and back in the hours shown. At most ${COURIER.max} are out at once.`, x + 10, w - 20, FAINT, 2, 'courierFee'));
   h.pagedBlocks(g, 'couriers', stickTitles(B), x, y, w, y + ht - 8);

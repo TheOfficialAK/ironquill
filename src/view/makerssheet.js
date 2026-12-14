@@ -43,7 +43,8 @@ export function makersSheet(h, g, x, y, w, ht, closeBtn){
       B.push({h: 22, draw: by => { const bw = Math.floor((w - 40)/4);
         btn(h, g, x + 10, by + 2, bw, 'HERO', () => { m.rh = cyc(heroes, m.rh); }, DIM); btn(h, g, x + 16 + bw, by + 2, bw, 'PIECE', () => { if (slots.length) m.rs = cyc(slots, m.rs); }, DIM);
         btn(h, g, x + 22 + 2*bw, by + 2, bw, 'RUNE', () => { m.rr = cyc(RUNES, m.rr); }, DIM);
-        btn(h, g, x + 28 + 3*bw, by + 2, bw, 'CUT IT', () => { const r = setRune(G, m.rh, m.rr, m.rs); say(h, r.text); if (r.ok) h.onGuild && h.onGuild(); }, whyNotRune(G, m.rh, m.rr, m.rs) ? FAINT : GREEN); }}); } }
+        btn(h, g, x + 28 + 3*bw, by + 2, bw, 'CUT IT', () => { const r = setRune(G, m.rh, m.rr, m.rs); say(h, r.text); if (r.ok) h.onGuild && h.onGuild(); }, whyNotRune(G, m.rh, m.rr, m.rs) ? FAINT : GREEN); }});
+      { const why = whyNotRune(G, m.rh, m.rr, m.rs); if (why) B.push(h.tb(g, why, x + 10, w - 20, FAINT, 4, 'leafRune')); } } }      /* (why CUT IT is grey, said beside it: the owner, 14 Dec) */
   h.pagedBlocks(g, 'makers', B, x, y + 12, w, y + ht - 8);
   h.hits.push({x, y, w, h: ht, fn: () => {}});
 }

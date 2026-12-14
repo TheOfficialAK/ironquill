@@ -28,7 +28,7 @@ export async function data(){
   { const TS = fs.readFileSync(new URL('../../src/view/togethersheet.js', import.meta.url), 'utf8'); if (!/ROOM_TABS = \[\['calls', 'CALLS'/.test(TS)) err('THE WAITING ROOM does not open on CALLS.', 'src/view/togethersheet.js');
     for (const k of ['callsList', 'callsNow', 'callsUseful', 'callsRest', 'callsCannot', 'openCall', 'allyDefend']){ const t = TIP.tipOf(k); if (!t || !t.how) err(`The tip ${k} has no HOW.`, 'src/view/tips.js'); }
     if (!fs.readFileSync(new URL('../../sw.js', import.meta.url), 'utf8').includes("'src/view/calllists.js'")) err('src/view/calllists.js is not in the offline shell.', 'sw.js'); }
-  const H = fs.readFileSync(new URL('../../src/view/hud.js', import.meta.url), 'utf8'); if (!/f\.room != null \|\| f\.call\) return \{k: 'waitroom'/.test(H)) err('A feed line about a call does not open the waiting room.', 'src/view/hud.js');
+  const H = fs.readFileSync(new URL('../../src/view/hud.js', import.meta.url), 'utf8'); if (!/f\.room != null\) return \{k: 'waitroom', pop: \{k: 'call'/.test(H) || !/f\.call\) return \{k: 'waitroom'/.test(H)) err('A feed line about a call does not open the waiting room.', 'src/view/hud.js');
   return out; }
 
 /* a guild at rank C with an ally whose call is open */

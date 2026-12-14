@@ -697,7 +697,7 @@ const STATES = [
         for (const o of A.whole || []) if (o.lines.some(l => A.texts.some(t => t.str.trim() === l.trim())) && !o.lines.some(l => l.includes(o.str))) dangle.push(`name broken over two lines: "${o.str}" in ${o.lines.join(' / ')}`);
         const seen = [...new Set(FD.filter(f => !f.poi).map(f => `faded for ${f.who}, who is not with the Company nor followed`))]; A.on = false; const W = A.texts.length ? A.texts[0].c : 0;
         const T = A.texts.filter(t => t.str.trim());
-        const HS = (q.hud.hits || []).map(z => ({x: z.x, y: z.y, w: z.w, h: z.h, go: z.go || null}));      // (the buttons beside the words, for the dead-end check, iq-m5-184)
+        const HS = (q.hud.hits || []).map(z => ({x: z.x, y: z.y, w: z.w, h: z.h, go: z.go || null, act: !!(z.fn && String(z.fn).replace(/\s/g, '') !== '()=>{}')}));      /* (act: a press that does something, for the offers half of the check, the menus audit 14 Dec) */      // (the buttons beside the words, for the dead-end check, iq-m5-184)
         const over = [], off = [];
         for (let i = 0; i < T.length; i++){ const a = T[i];
           if (a.x < 0 || a.x + a.w > W) off.push(a.str);

@@ -12,7 +12,10 @@ import { liveDraw } from './framepace.js';      // something alive drawn: no qui
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { talkState, askKeeper } from '../sim/keepers.js';
-import { SERVICE_USE } from '../sim/services.js';
+import { SERVICE_USE, inPersonOnly } from '../sim/services.js';
+import { setNext, nextStop } from '../sim/company.js';      // COMPANY: GO HERE NEXT, as on the realm map's place sheet
+import { pickWait } from '../sim/trip.js';
+import { placeById } from '../sim/world.js';
 import { portrait, heroPortrait } from './portrait.js';
 import { heroLayers } from './world.js';
 import { exprOfMood } from './bustrig.js';
@@ -36,7 +39,13 @@ export function talkCard(h, g, x, y, w, ht, closeBtn){
     if (hh){ const L = heroLayers({cls: hh.cls, gear: hh.gear || {}, name: who}), hx0 = x + w - 10 - PW; heroPortrait(g, Object.assign({name: who}, hh), L, hx0, by, z, {expr: exprOfMood(hh.mood), dir: -1}); h.tipHit(hx0 - 2, by - 2, PW + 4, PH + 4, 'portraits'); }
     const mx = x + 10 + PW + 8; T(g, S.p.name, mx, by, CREAM); sub.forEach((l, i) => T(g, l, mx, by + 10 + i*10, FAINT)); hl.forEach((l, i) => T(g, l, mx, by + 12 + sub.length*10 + i*10, DIM)); }});
   B.push({h: gl.length*10 + 6, draw: by => { g.fillStyle = '#1c1926'; g.fillRect(x + 10, by - 2, w - 20, gl.length*10 + 3); g.fillStyle = '#1c1926'; g.fillRect(x + 18, by - 5, 5, 3); g.fillRect(x + 19, by - 7, 3, 2); gl.forEach((l, i) => T(g, l, x + 14, by + i*10, DIM)); }});
-  if (!S.here){ B.push(h.tb(g, `Only while the Company is in ${S.placeName}. From the hall, the courier takes the guild's orders to its services.`, x + 10, w - 20, FAINT, 4)); }
+  if (!S.here){      // the way here, or the courier, never a dead end (the owner, 14 Dec)
+    const afar = !inPersonOnly(placeById(S.place)), N = nextStop(G), on = !!(N && N.place === S.place), nm = S.placeName;
+    B.push(h.tb(g, `Only while the Company is in ${nm}.${afar ? ' From the hall, the courier takes the guild\'s orders to its services.' : ''}`, x + 10, w - 20, FAINT, 4));
+    const BT = [[on ? 'NEXT STOP: CANCEL' : 'COMPANY: GO HERE NEXT', () => { if (!on && !setNext(G, S.place)){ h.note = {text: 'The Company can\'t go there yet.', t: 0}; return; } if (on) setNext(G, null);
+      const wt = pickWait(G); h.note = {text: on ? 'The Steward chooses the Company\'s next stop again.' : `The Company goes to ${nm} next${wt ? `; it ${wt}` : ', setting out as soon as it is ready'}.`, t: 0}; }, 'nextStop', on ? '#8fd46a' : GOLD]];
+    if (afar) BT.push(['ORDER BY COURIER', () => h.open({k: 'svcs', place: S.place, via: 'courier', prev: m}), 'services', CREAM]);
+    for (const [label, fn, tip, col] of BT) B.push({h: 24, draw: by => { h.button(g, x + 10, by, w - 20, label, null, col); const hit = h.hits[h.hits.length - 1]; hit.fn = () => { fn(); h.onGuild && h.onGuild(); }; hit.tip = tip; }}); }
   else {
     if (m.said) B.push(h.tb(g, m.said, x + 10, w - 20, CREAM, 6));
     B.push({h: 13, draw: by => h.tipT(g, 'ASK ABOUT', x + 10, by + 3, FAINT, 'left', 'keeper')});

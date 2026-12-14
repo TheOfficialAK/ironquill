@@ -196,7 +196,7 @@ export function squadWord(L, SO){
   if (L.k === 'joint') return null;
   if (!SO.length) return 'You have no squads yet: a squad forms from three free heroes on the Squads job.';
   if (SO.some(o => o.ok || o.joined)) return null;
-  const why = new Set(SO.map(o => o.why)); return why.size === 1 ? `No squad can join: ${SO[0].why.charAt(0).toLowerCase() + SO[0].why.slice(1)}` : 'No squad can join now; SQUADS shows why for each.'; }
+  const why = new Set(SO.map(o => o.why)); return why.size === 1 ? `No squad can join. ${SO[0].why}` : 'No squad can join now; SQUADS shows why for each.'; }
 /* one squad out of a listing it joined: it makes for home (LEAVE on its row, the owner, 14 Dec) */
 export function squadLeave(g, n, qid){ if (ownHunt(g, n)) return huntDropSquad(g, qid);
   const L = listOf(g).find(z => z.n === n); if (!L) return 'That listing has gone.'; const s = L.ours.squads.find(z => z.id === qid); if (!s) return 'That squad is not in it.';

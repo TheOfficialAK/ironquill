@@ -14,6 +14,8 @@ import { keeperWho, keeperCan, keeperTalk, hearKeeper, chartedLine } from '../si
 import { hoursOf, isOpen } from './perform.js';
 import { HOUR } from '../sim/realm.js';
 import { titled } from './sheets.js';      // a sheet's title shows its path (iq-m5-162)
+import { setNext, nextStop } from '../sim/company.js';      // COMPANY: GO HERE NEXT, as on the realm map's place sheet
+import { pickWait } from '../sim/trip.js';
 
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#e8c870';
 function panel(g, x, y, w, h, title){
@@ -33,8 +35,12 @@ export function keeperSheet(h, g, x, y, w, ht, closeBtn){
   if (!can.ok){
     h.deciding = false;
     B.push(h.tb(g, can.why, x + 10, iw, FAINT, 4));
-    B.push(h.tb(g, 'Talk and news wait for the Company: send it here from the realm map, then tap them again.', x + 10, iw, FAINT, 4));
-    B.push({h: 26, draw: by => { const bw = Math.floor((w - 30)/2); ['TALK', 'RUMOUR'].forEach((t, i) => { h.button(g, x + 10 + i*(bw + 10), by, bw, t, null, FAINT); h.hits[h.hits.length - 1].fn = () => { h.note = {text: can.why, t: 0}; }; }); }});      // greyed, and why
+    // the way here, not two dead buttons (the owner, 14 Dec): send the Company, as the realm map's place sheet does (view/hud.js placeSheet)
+    const N = nextStop(G), on = !!(N && N.place === place), nm = (P && P.name) || 'this town';
+    B.push(h.tb(g, on ? `The Company comes to ${nm} next; talk and news wait until it is here.` : 'Talk and news wait until the Company is here.', x + 10, iw, FAINT, 4));
+    B.push({h: 26, draw: by => { const bw = Math.min(190, w - 20), bx = Math.round(x + w/2 - bw/2); h.button(g, bx, by, bw, on ? 'NEXT STOP: CANCEL' : 'COMPANY: GO HERE NEXT', null, on ? '#8fd46a' : GOLD);
+      h.hits[h.hits.length - 1].fn = () => { if (!on && !setNext(G, place)){ h.note = {text: 'The Company can\'t go there yet.', t: 0}; return; } if (on) setNext(G, null); h.onGuild && h.onGuild();
+        const wt = pickWait(G); h.note = {text: on ? 'The Steward chooses the Company\'s next stop again.' : `The Company goes to ${nm} next${wt ? `; it ${wt}` : ', setting out as soon as it is ready'}.`, t: 0}; }; h.withTip('nextStop'); }});
   } else {
     h.deciding = true;      // time stands still while they are talking (a choice may be waiting)
     const closesIn = hrs && open ? hrs[1] - (hr < hrs[0] ? hr + 24 : hr) : null, S = keeperTalk(G, K, {closesIn});

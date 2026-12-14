@@ -13,6 +13,7 @@ import { pendingRecruits } from '../sim/services.js';
 import { titled } from './sheets.js';      // a sheet's title shows its path (iq-m5-162)
 import { bedPlan, bedsIn, bedsFull, bedsFullWords } from '../sim/beds.js';      // who sleeps where, by the 26 Nov rule, and every bed taken (12 Dec)
 import { heroWhere } from '../sim/company.js';
+import { squadSize } from '../sim/squads.js';      // (a squad's heads grow with rank)
 
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a';
 function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
@@ -62,11 +63,12 @@ function lineOf(G, id){
 export function lodgingsSheet(h, g, x, y, w, ht, closeBtn){
   const G = h.guild, B = [], n = Object.keys(G.heroes || {}).length, beds = guildBeds(G), perks = (G.perks || {}).barracks || 0, comes = pendingRecruits(G).length;
   panel(g, x, y, w, ht, 'LODGINGS'); closeBtn();
-  B.push(h.tb(g, `${n} of ${beds} beds taken${comes ? `, and ${comes} on the way to the hall` : ''}. The barracks gives beds through five tiers for gold alone; each lodging opens at its rank. ${perks ? `The barracks' perk adds ${perks} more. ` : ''}A guild houses ${ROSTER_MAX} heroes at most.`, x + 10, w - 20, DIM, 6, 'beds'));
+  B.push(h.tb(g, `${n} of ${beds} beds taken${comes ? `, and ${comes} on the way to the hall` : ''}${perks ? `, ${perks} of them from the barracks' perk` : ''}. A guild houses ${ROSTER_MAX} heroes at most.`, x + 10, w - 20, DIM, 6, 'beds'));      /* (two lines; the tiers are in the tip: the owner, 14 Dec) */
   { const S = sleepers(G), parts = ALL.filter(r => (S.by[r] || []).length).map(r => `${S.by[r].length} in ${r === 'captains' ? 'Captains\' Row' : 'the ' + ROOMS[r].name}`);
     if (S.away) parts.push(`${S.away} away`); if (S.none.length) parts.push(`${S.none.length} with no bed, resting more slowly`);
     B.push(h.tb(g, `Tonight: ${parts.length ? andList(parts) : 'nobody at home'}.`, x + 10, w - 20, CREAM, 6, 'lodgings')); }
   { const F = fullWords(G); if (F) B.push(h.tb(g, F, x + 10, w - 20, GOLD, 6, 'bedsfull')); }      // (every bed taken: how many short and the quickest way to more, 12 Dec)
+  B.push(h.tb(g, 'Open one to raise it or add it to your build queue.', x + 10, w - 20, FAINT, 4));      /* (said before the rows it is about) */
   for (const id of ALL){ const L = lineOf(G, id), SL = wrap(L.say, w - 30), bh = 12 + SL.length*10 + 4;
     B.push({h: bh + 4, draw: by => { g.fillStyle = L.on ? '#221d2c' : '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, bh);
       h.tipT(g, L.name, x + 14, by + 1, L.on ? GOLD : CREAM, 'left', 'room:' + id); T(g, L.head, x + w - 14, by + 1, L.on ? GOLD : FAINT, 'right');
@@ -75,10 +77,9 @@ export function lodgingsSheet(h, g, x, y, w, ht, closeBtn){
   const R = onRetainer(G).length;
   B.push(h.tb(g, R ? `${R} hero${R === 1 ? '' : 'es'} at home outside the Company and the squads draw${R === 1 ? 's' : ''} ${RETAINER === .5 ? 'half a' : 'part of a'} wage: the retainer.` : 'Nobody is on the retainer: every hero rides with the Company or a squad.', x + 10, w - 20, DIM, 4, 'retainer'));
   if (!HIRE_PAST) B.push(h.tb(g, `The squads take heroes as the old barracks held them (${oldBeds(G)} in all, in the order they joined); the rest stay at home to train, guard and build.`, x + 10, w - 20, FAINT, 4, 'squads'));
-  else B.push(h.tb(g, 'Every hero outside the Company on the Squads job serves in a squad of four, the first few under their best hand and the rest under captains, who lodge on Captains\' Row once it is raised.', x + 10, w - 20, FAINT, 4, 'captain'));
+  else B.push(h.tb(g, `Every hero outside the Company on the Squads job serves in a squad of ${['four', 'five', 'six'][squadSize(G) - 4] || squadSize(G)}, the first few under their best hand and the rest under captains, who lodge on Captains' Row once it is raised.`, x + 10, w - 20, FAINT, 4, 'captain'));
   if (HIRE_PAST) B.push({h: 26, draw: by => { const bw = Math.min(w - 20, 170), bx = Math.round(x + w/2 - bw/2); h.button(g, bx, by + 2, bw, 'THE MUSTER BOARD', null); h.hits[h.hits.length - 1].fn = () => h.open({k: 'muster', prev: h.modal}); h.withTip('muster'); }});
   if (!HIRE_PAST) B.push(h.tb(g, `The Steward, and anyone who asks to join, fill only those ${oldBeds(G)} beds for now: the beds past them are yours to fill, hiring in person.`, x + 10, w - 20, FAINT, 4, 'beds'));
-  B.push(h.tb(g, 'Open one to raise it or add it to your build queue.', x + 10, w - 20, FAINT, 4));
   h.pagedBlocks(g, 'lodgings', B, x, y + 24, w, y + ht - 8);      // (clear of the close button)
   h.hits.push({x, y, w, h: ht, fn: () => {}});
 }

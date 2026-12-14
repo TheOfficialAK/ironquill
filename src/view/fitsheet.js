@@ -29,19 +29,19 @@ export function fitSheet(h, g, x, y, w, ht, closeBtn){
   const C = fitChoices(G, m.place, partyHere(G, m.place)), F = C.F, B = [];
   if (!P || !F){ B.push(h.tb(g, 'No fitters work here.', x + 10, w - 20, FAINT)); h.pagedBlocks(g, 'fitpick', B, x, y + 20, w, y + ht - 8); h.hits.push({x, y, w, h: ht, fn: () => {}}); return; }
   B.push(h.tb(g, `The fitters of ${P.name} work ${F.what} into one piece against ${F.against} below ground, once a stay, for a small fee. Choose the piece; if you do not, the Steward picks the most exposed hero's.`, x + 10, w - 20, DIM, 6, 'fitPick'));
-  if (!here) B.push(h.tb(g, `Only in person: the Company is not in ${P.name}.`, x + 10, w - 20, FAINT, 6));
+  if (!here) B.push(h.tb(g, `The piece is chosen in person, while the Company is in ${P.name}; it is not there now.`, x + 10, w - 20, FAINT, 6));      /* (away: the rows are shown, not offered: the owner, 14 Dec) */
   else if (C.done) B.push(h.tb(g, `This stay's fitting is done. A choice now waits for the Company's next stay in ${P.name}.`, x + 10, w - 20, FAINT, 6));
   const who = C.yours || C.steward;
   B.push(h.tb(g, who ? `${C.yours ? 'Your pick' : 'The Steward\'s pick'}: ${who.n}'s ${(C.rows.find(q => q.n === who.n && q.s === who.s) || {it: {name: 'piece'}}).it.name}.` : 'Every piece it could go on is fitted already.', x + 10, w - 20, C.yours ? GOLD : CREAM, 6));
   if (!C.rows.length) B.push(h.tb(g, 'Nobody of the Company here wears a piece this craft fits.', x + 10, w - 20, FAINT, 4));
   for (const q of C.rows){ const it = q.it, mine = C.yours && C.yours.n === q.n && C.yours.s === q.s, st = C.steward && C.steward.n === q.n && C.steward.s === q.s;      // (marked even under your pick: what you would be changing)
-    const state = !q.ok ? (q.why === 'fitted' ? `Already has ${F.what}.` : `Another piece of ${q.n}'s has ${F.what}.`) : mine ? 'YOUR PICK: tap again to let the Steward choose.' : st ? (C.yours ? 'The Steward would have chosen this one.' : 'THE STEWARD\'S PICK.') : q.was ? `Has ${q.was}: this would take its place.` : 'Tap to choose it.';
-    const L1 = wrap(`${q.n}: ${it.name} (${SLOT_WORD[q.s] || q.s})`, w - 50), L2 = wrap(state, w - 50), hh = Math.max(24, (L1.length + L2.length)*10 + 4) + 4;
+    const state = !q.ok ? (q.why === 'fitted' ? `Already has ${F.what}.` : `Another piece of ${q.n}'s has ${F.what}.`) : mine ? (here ? 'YOUR PICK: tap again to let the Steward choose.' : 'YOUR PICK.') : st ? (C.yours ? 'The Steward would have chosen this one.' : 'THE STEWARD\'S PICK.') : q.was ? `Has ${q.was}: this would take its place.` : here ? 'Tap to choose it.' : '';
+    const L1 = wrap(`${q.n}: ${it.name} (${SLOT_WORD[q.s] || q.s})`, w - 50), L2 = state ? wrap(state, w - 50) : [], hh = Math.max(24, (L1.length + L2.length)*10 + 4) + 4;
     B.push({h: hh, draw: by => { const on = mine || (st && !C.yours);
       if (on) nine(g, 'plate', x + 6, by - 2, w - 12, hh - 2, 4);
       blit(g, 'sslot', x + 10, by); if (it.rar !== 'com') blit(g, 'sring_' + it.rar, x + 10, by); blit(g, itemIcon(it), x + 11, by + 1);
-      L1.forEach((l, i) => T(g, l, x + 36, by + 2 + i*10, q.ok ? RCOL[it.rar] || CREAM : FAINT));
-      L2.forEach((l, i) => T(g, l, x + 36, by + 2 + (L1.length + i)*10, mine ? GOLD : st && !C.yours ? GREEN : q.ok ? DIM : FAINT));
+      L1.forEach((l, i) => T(g, l, x + 36, by + 2 + i*10, q.ok && here ? RCOL[it.rar] || CREAM : FAINT));
+      L2.forEach((l, i) => T(g, l, x + 36, by + 2 + (L1.length + i)*10, !here ? FAINT : mine ? GOLD : st && !C.yours ? GREEN : q.ok ? DIM : FAINT));
       h.hits.push({x: x + 6, y: by - 2, w: w - 12, h: hh - 2, tip: {item: it}, fn: () => {
         if (!here){ h.note = {text: `Only in person: the Company is not in ${P.name}.`, t: 0}; return; }
         if (!q.ok){ h.note = {text: state, t: 0}; return; }

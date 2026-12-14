@@ -45,13 +45,13 @@ export function villageBlocks(h, g, x, w){
     const said = st < 2 ? `${st ? 'Grown' : 'A village'} in about ${Math.max(1, next)} day${next === 1 ? '' : 's'}.` : `An inn, a tavern, a smithy, a market and a chapel round the green${got.length ? `; endowed with ${got.length > 1 ? got.slice(0, -1).join(', ') + ' and ' + got[got.length - 1] : got[0]}` : ''}.`;
     const lines = [[`${p.name}: ${STAGE_WORD[st].toLowerCase()}`, CREAM], [said, DIM]]; if (st >= 2 && why !== 'It has all it needs for now.') lines.push([`Endow it: ${nx ? nx[3] : 'the season\'s purse, for alms, a schoolmaster and the green'}, ${n(c)} gold.`, DIM]);
     B.push(card(h, g, x, w, lines, Object.assign({bar: st < 2 ? 1 - next/(st ? VILLAGE_TUNE.grown - VILLAGE_TUNE.camp : VILLAGE_TUNE.camp) : null, tip: 'place:' + p.id},
-      st >= 2 && why !== 'It has all it needs for now.' ? {btn: 'ENDOW', bw: 60, fn: act(h, () => endowVillage(G, p.id, 'you'), `${p.name} is endowed.`), col: col(G, c, why)} : {}))); }
+      st >= 2 && why !== 'It has all it needs for now.' ? {btn: 'ENDOW', bw: 60, fn: act(h, () => endowVillage(G, p.id, 'you'), `${p.name} is endowed.`), col: col(G, c, why), why} : {}))); }
   for (const v of fixVillages(G).filter(q => !q.made)) B.push(card(h, g, x, w, [[`Settlers on the road to ${v.name}`, CREAM], [`They arrive in about ${Math.max(1, Math.round(v.arrive - hourNow(G)))} hours.`, DIM]], {tip: 'tre:village'}));
   if (fixVillages(G).length >= VILLAGE_TUNE.max){ B.push(h.tb(g, 'The guild has founded all the villages it may.', x + 10, w - 20, FAINT, 4)); return B; }
   const m = h.modal, names = villageNames(G), name = names[(m.vname || 0) % Math.max(1, names.length)], cost = villageCost(G);
   B.push(card(h, g, x, w, [[`Name: ${name}`, CREAM], [`${n(cost)} gold. Settlers come in a day or two, camp for a fortnight, then build.`, DIM]], {btn: 'NAME', bw: 56, fn: () => { m.vname = (m.vname || 0) + 1; }, col: GOLD}));
   villageSpots(G).forEach((s, k) => { const why = whyNotVillage(G, k);
-    B.push(card(h, g, x, w, [[cap(s.where), CREAM]], {btn: 'FOUND', bw: 60, fn: act(h, () => foundVillage(G, k, name, 'you'), `${name} is founded: the settlers set out.`), col: col(G, cost, why), tip: 'tre:village'})); });
+    B.push(card(h, g, x, w, [[cap(s.where), CREAM]], {btn: 'FOUND', bw: 60, fn: act(h, () => foundVillage(G, k, name, 'you'), `${name} is founded: the settlers set out.`), col: col(G, cost, why), why, tip: 'tre:village'})); });
   return B;
 }
 /* ---------------------------------------------------------------- W4 roads, bridges and waystations */
@@ -65,7 +65,7 @@ export function roadBlocks(h, g, x, w){
   const list = usedStretches(G).filter(s => !roadBusy(G, s.id) && roadOffers(G, s).length).slice(0, 6);
   if (!list.length) B.push(h.tb(g, 'Nothing more to do on the roads the guild uses.', x + 10, w - 20, FAINT, 4));
   for (const s of list){ const ks = roadOffers(G, s), lines = [[cap(stretchName(s)), CREAM], [ks.map(k => `${k === 'pave' ? 'Paving' : k === 'bridge' ? `A bridge over ${s.river.name}` : 'A waystation'} ${n(roadCost(G, s, k))}`).join('  ·  '), DIM]];
-    B.push(card(h, g, x, w, lines, {btns: ks.map(k => [k === 'pave' ? 'PAVE' : k === 'bridge' ? 'BRIDGE' : 'INN', act(h, () => fundRoad(G, s.id, k, 'you'), `${ROAD_KINDS[k]}: paid. The masons start today.`), col(G, roadCost(G, s, k), whyNotRoad(G, s.id, k))]), bw: 60, tip: 'tre:roads'})); }
+    B.push(card(h, g, x, w, lines, {btns: ks.map(k => [k === 'pave' ? 'PAVE' : k === 'bridge' ? 'BRIDGE' : 'INN', act(h, () => fundRoad(G, s.id, k, 'you'), `${ROAD_KINDS[k]}: paid. The masons start today.`), col(G, roadCost(G, s, k), whyNotRoad(G, s.id, k))]), why: ks.map(k => whyNotRoad(G, s.id, k)), bw: 60, tip: 'tre:roads'})); }
   return B;
 }
 /* ---------------------------------------------------------------- F2 monuments */
@@ -74,11 +74,11 @@ export function monumentBlocks(h, g, x, w){
   if (!treOpen(G, 'monument')) return B.concat([locked(h, g, x, w, rk('monument'))]);
   const ms = memorialState(G), M = (_ft(G) || {}).memorial;
   if (M) B.push(card(h, g, x, w, [['The founders\' memorial', CREAM], [ms === 'built' ? 'Stands in the Guild Quarter\'s square.' : ms === 'raising' ? `${dayWord(daysLeft(G, M.until))} of the masons' work to go.` : 'The masons are on their way.', DIM]], ms === 'raising' ? {bar: (hourNow(G) - M.start)/Math.max(1, M.until - M.start)} : {}));
-  else { const c = memorialCost(G); B.push(card(h, g, x, w, [['The founders\' memorial', CREAM], [`The Company in stone in the Guild Quarter's square: ${n(c)} gold, ${MONUMENT_TUNE.memorial.days} days.`, DIM]], {btn: 'RAISE', bw: 60, fn: act(h, () => fundMemorial(G, 'you'), 'The masons start on the memorial.'), col: col(G, c, whyNotMemorial(G))})); }
+  else { const c = memorialCost(G); B.push(card(h, g, x, w, [['The founders\' memorial', CREAM], [`The Company in stone in the Guild Quarter's square: ${n(c)} gold, ${MONUMENT_TUNE.memorial.days} days.`, DIM]], {btn: 'RAISE', bw: 60, fn: act(h, () => fundMemorial(G, 'you'), 'The masons start on the memorial.'), col: col(G, c, whyNotMemorial(G)), why: whyNotMemorial(G)})); }
   for (const [pl, L] of Object.entries(G.realm.works || {})) for (const q of L) if (q.kind === 'monument'){ const P = placeById(pl); if (!P) continue;
     B.push(card(h, g, x, w, [[`The statue in ${P.name}`, CREAM], [q.done != null ? 'Unveiled.' : hourNow(G) < (q.begin || 0) ? 'The letter of credit is on its way.' : `${dayWord(daysLeft(G, q.until))} to go.`, DIM]], q.done == null && hourNow(G) >= (q.begin || 0) ? {bar: (hourNow(G) - q.begin)/Math.max(1, q.until - q.begin), tip: 'tre:monument'} : {tip: 'tre:monument'})); }
   const P = monumentPlaces(G); if (!P.length) B.push(h.tb(g, 'No town the Company saved is waiting for its statue.', x + 10, w - 20, FAINT, 4));
-  for (const q of P) B.push(card(h, g, x, w, [[`A statue in ${nm(q.place)}`, CREAM], [`${n(q.cost)} gold, ${q.days} days. ${q.why}`, DIM]], {btn: 'RAISE', bw: 60, fn: act(h, () => fundMonument(G, q.place, 'you'), 'The masons are paid.'), col: col(G, q.cost, whyNotMonument(G, q.place)), tip: 'place:' + q.place}));
+  for (const q of P) B.push(card(h, g, x, w, [[`A statue in ${nm(q.place)}`, CREAM], [`${n(q.cost)} gold, ${q.days} days. ${q.why}`, DIM]], {btn: 'RAISE', bw: 60, fn: act(h, () => fundMonument(G, q.place, 'you'), 'The masons are paid.'), col: col(G, q.cost, whyNotMonument(G, q.place)), why: whyNotMonument(G, q.place), tip: 'place:' + q.place}));
   return B;
 }
 /* a town's WORKS sheet: its statue, or why it may have one */
@@ -86,7 +86,7 @@ export function statueCard(h, g, x, w, place){
   const G = h.guild, s = statueOf(G, place), P = monumentPlaces(G).find(q => q.place === place); if (!s && !P) return [];
   const B = [head(h, g, x, w, 'THE GUILD\'S STATUE', 'tre:monument')];
   if (s) B.push(card(h, g, x, w, [[s.done != null ? 'The Company stands in stone in the square.' : `Being carved: ${dayWord(daysLeft(G, s.until))} to go.`, CREAM]], {}));
-  else B.push(card(h, g, x, w, [['A statue of the Company', CREAM], [`${n(P.cost)} gold, ${P.days} days. ${P.why}`, DIM]], {btn: 'RAISE', bw: 60, fn: act(h, () => fundMonument(G, place, 'you'), 'The masons are paid.'), col: col(G, P.cost, whyNotMonument(G, place))}));
+  else B.push(card(h, g, x, w, [['A statue of the Company', CREAM], [`${n(P.cost)} gold, ${P.days} days. ${P.why}`, DIM]], {btn: 'RAISE', bw: 60, fn: act(h, () => fundMonument(G, place, 'you'), 'The masons are paid.'), col: col(G, P.cost, whyNotMonument(G, place)), why: whyNotMonument(G, place)}));
   return B;
 }
 /* ---------------------------------------------------------------- C4 wishes */
@@ -107,7 +107,7 @@ export function trainerBlocks(h, g, x, w){
   if (now){ B.push(card(h, g, x, w, [[`${now.who}, ${TRAINERS[now.kind].name}`, CREAM], [hourNow(G) < now.from ? 'Arrives in the morning.' : `At the hall for ${dayWord(daysLeft(G, now.until))} more. ${now.taught.length ? `Lessons so far: ${now.taught.join(', ')}.` : 'No lessons yet: heroes of the calling must be home a day.'}`, DIM]], {bar: Math.max(0, (hourNow(G) - now.from)/Math.max(1, now.until - now.from)), tip: 'tre:trainer'})); return B; }
   const cost = trainerCost(G);
   for (const cls of Object.keys(TRAINERS)){ const L = learners(G, cls), why = whyNotTrainer(G, cls);
-    B.push(card(h, g, x, w, [[`${cap(TRAINERS[cls].name)}  ·  ${n(cost)} gold a week`, CREAM], [L.length ? `Would teach ${L.join(', ')}, if home a day that week.` : `No ${cls} has a lesson left to take.`, DIM]], {btn: 'HIRE', bw: 56, fn: act(h, () => hireTrainer(G, cls, 'you'), 'The trainer comes in the morning.'), col: col(G, cost, why), tip: 'tre:trainer'})); }
+    B.push(card(h, g, x, w, [[`${cap(TRAINERS[cls].name)}  ·  ${n(cost)} gold a week`, CREAM], [L.length ? `Would teach ${L.join(', ')}, if home a day that week.` : `No ${cls} has a lesson left to take.`, DIM]], {btn: 'HIRE', bw: 56, fn: act(h, () => hireTrainer(G, cls, 'you'), 'The trainer comes in the morning.'), col: col(G, cost, why), why, tip: 'tre:trainer'})); }
   return B;
 }
 /* ---------------------------------------------------------------- C5 squires */
@@ -117,7 +117,7 @@ export function squireBlocks(h, g, x, w){
   const wage = squireWage(G);
   for (const nmH of fixCompany(G).members.filter(q => G.heroes[q])){ const hh = G.heroes[nmH];
     if (hh.squire) B.push(card(h, g, x, w, [[`${nmH}'s squire`, CREAM], [squireLine(G, nmH), DIM]], {tip: 'tre:squire'}));
-    else B.push(card(h, g, x, w, [[`${nmH} has no squire`, CREAM], [`${n(wage)} gold a day; binds wounds and joins the guild in time.`, DIM]], {btn: 'TAKE', bw: 56, fn: act(h, () => takeSquire(G, nmH, 'you'), `${nmH} takes a squire.`), col: col(G, 7*wage, whyNotSquire(G, nmH)), tip: 'tre:squire'})); }
+    else B.push(card(h, g, x, w, [[`${nmH} has no squire`, CREAM], [`${n(wage)} gold a day; binds wounds and joins the guild in time.`, DIM]], {btn: 'TAKE', bw: 56, fn: act(h, () => takeSquire(G, nmH, 'you'), `${nmH} takes a squire.`), col: col(G, 7*wage, whyNotSquire(G, nmH)), why: whyNotSquire(G, nmH), tip: 'tre:squire'})); }
   for (const [nmH, hh] of Object.entries(G.heroes)) if (hh.squire && !fixCompany(G).members.includes(nmH)) B.push(h.tb(g, `${nmH}'s squire: ${squireLine(G, nmH)}`, x + 10, w - 20, DIM, 2));
   return B;
 }
@@ -148,7 +148,7 @@ export function estateBlocks(h, g, x, w){
   if (Object.keys(E).length >= 4){ B.push(h.tb(g, 'The guild keeps four estates: all it may.', x + 10, w - 20, FAINT, 4)); return B; }
   const P = estatePlaces(G); if (!P.length) B.push(h.tb(g, 'No land to be had by the places the Company knows.', x + 10, w - 20, FAINT, 4));
   for (const q of P.slice(0, 4)) for (const k of q.kinds){ const c = estateCost(G, k);
-    B.push(card(h, g, x, w, [[`${ESTATES[k].name} by ${nm(q.place)}  ·  ${n(c)} gold`, CREAM], [ESTATES[k].what, DIM]], {btn: 'BUY', bw: 52, fn: act(h, () => buyEstate(G, q.place, k, 'you'), 'The land is the guild\'s.'), col: col(G, c, whyNotEstate(G, q.place, k)), tip: 'tre:estates'})); }
+    B.push(card(h, g, x, w, [[`${ESTATES[k].name} by ${nm(q.place)}  ·  ${n(c)} gold`, CREAM], [ESTATES[k].what, DIM]], {btn: 'BUY', bw: 52, fn: act(h, () => buyEstate(G, q.place, k, 'you'), 'The land is the guild\'s.'), col: col(G, c, whyNotEstate(G, q.place, k)), why: whyNotEstate(G, q.place, k), tip: 'tre:estates'})); }
   return B;
 }
 /* ---------------------------------------------------------------- H4 livery and decor */
@@ -205,6 +205,6 @@ export function ventureBlocks(h, g, x, w){
   const last = fixVentures(G).filter(v => v.state === 'done').slice(-2).reverse(); for (const v of last) B.push(h.tb(g, `To ${nm(v.to)}: ${n(v.got || 0)} gold back on a share of ${n(v.stake)}.`, x + 10, w - 20, (v.got || 0) > v.stake ? GREEN : FAINT, 2));
   const s1 = shareOf(G, 'small'), s2 = shareOf(G, 'large');
   ventureRoutes(G).forEach((R, k) => { B.push(card(h, g, x, w, [[`${R.mode === 'ship' ? 'A ship\'s cargo' : 'A caravan'} of ${R.goods}`, CREAM], [`${nm(R.from)} to ${nm(R.to)}, about ${Math.max(1, Math.round(R.hours/24))} day${Math.round(R.hours/24) > 1 ? 's' : ''}. A share of ${n(s1)} or ${n(s2)}, and the broker's 4%.`, DIM]],
-    {btns: [[`SMALL`, act(h, () => backVenture(G, k, 'small', 'you'), 'The goods are bought and loaded.'), col(G, s1, whyNotVenture(G, k, 'small'))], ['LARGE', act(h, () => backVenture(G, k, 'large', 'you'), 'The goods are bought and loaded.'), col(G, s2, whyNotVenture(G, k, 'large'))]], bw: 60, tip: 'tre:ventures'})); });
+    {btns: [[`SMALL`, act(h, () => backVenture(G, k, 'small', 'you'), 'The goods are bought and loaded.'), col(G, s1, whyNotVenture(G, k, 'small'))], ['LARGE', act(h, () => backVenture(G, k, 'large', 'you'), 'The goods are bought and loaded.'), col(G, s2, whyNotVenture(G, k, 'large'))]], why: [whyNotVenture(G, k, 'small'), whyNotVenture(G, k, 'large')], bw: 60, tip: 'tre:ventures'})); });
   return B;
 }

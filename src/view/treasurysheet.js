@@ -28,6 +28,7 @@ import { gamesPlaces, gamesCost, hostGames, freeGamesDays, whyNotGames, fixGames
 import { fixFund, crusadeDays, crusadeDaily, giveCrusade, crusadeOn, CRUSADE } from '../sim/cult.js';
 import { SCARS } from '../sim/people.js';
 import { rankIndex } from '../sim/realm.js';
+import { ritePrice, riteWhere, holdRite, rankWord } from '../sim/ascension.js';      // Ascension's rites, held on their item page
 
 import { CREAM, DIM, FAINT, GOLD, GREEN, ORANGE, n, cap, say, save, panel, btn, head, keep, soon, bar, card, hourNow, daysLeft, dayWord } from './trecards.js';
 const bar0 = bar;
@@ -79,7 +80,16 @@ function itemPage(h, g, x, w, k){
 const ITEM_BLOCKS = {works: (h, g, x, w) => worksPart(h, g, x, w, false), rebuild: (h, g, x, w) => worksPart(h, g, x, w, true),
   village: villageBlocks, roads: roadBlocks, monument: monumentBlocks, wish: wishBlocks, trainer: trainerBlocks, squire: squireBlocks,
   wings: wingBlocks, estates: estateBlocks, seat: seatBlocks, livery: liveryBlocks, patron: patronBlocks, scholars: scholarBlocks, ventures: ventureBlocks,
-  chapter: (h, g, x, w) => chapterPart(h, g, x, w), scar: (h, g, x, w) => scarPart(h, g, x, w)};
+  chapter: (h, g, x, w) => chapterPart(h, g, x, w), scar: (h, g, x, w) => scarPart(h, g, x, w), rites: (h, g, x, w) => ritePart(h, g, x, w)};
+/* an item's page for Ascension's rites: a card for each hero owed one, with HOLD THE RITE there (holdRite answers in words
+   when it is kept too, so its words are the note; no dead end: the row said HOLD THE RITE and no page had it, the owner, 14 Dec) */
+function ritePart(h, g, x, w){
+  const G = h.guild, B = [head(h, g, x, w, 'ASCENSION RITES', 'tre:rites')], O = Object.entries(G.heroes || {}).filter(([, q]) => q.asc && q.asc.rite);
+  if (!O.length) B.push(h.tb(g, 'No rite is owed. One is owed each time a hero takes an Ascension rank.', x + 10, w - 20, FAINT, 4));
+  for (const [nm, q] of O){ const r = q.asc.rite.r, cost = ritePrice(G, r), why = (G.gold || 0) < cost ? `The rite costs ${n(cost)} gold; the coffers hold ${n(G.gold || 0)}.` : null;
+    B.push(card(h, g, x, w, [[`${nm}: Ascension ${rankWord(r)}  ·  ${n(cost)} gold, at ${riteWhere(G, nm)}`, CREAM], [`A feast, the household in their best, ${nm}'s banner and colours carried in. Looks only.`, DIM], ...(why ? [[why, FAINT]] : [])],
+      {btn: 'HOLD THE RITE', bw: 92, fn: why ? () => say(h, why) : () => { const said = holdRite(G, nm, 'you'); if (!q.asc.rite) save(h); say(h, said); }, col: why ? FAINT : GOLD, tip: 'tre:rites'})); }
+  return B; }
 function booksBlocks(h, g, x, w){
   const G = h.guild, B = [], books = treBooks(G), total = books.reduce((a, [, v]) => a + v, 0), room = renownRoom(G);
   // straight to what is bought or bid on in person at the hall (iq-m5-176: three taps at most from the tab bar)
@@ -170,7 +180,7 @@ export function worksSheet(h, g, x, y, w, ht, closeBtn){
   const O = offers(G, m.place);
   if (!O.length) B.push(h.tb(g, done.length ? 'Nothing more to build here for now.' : 'Nothing the town needs that the guild could build.', x + 10, w - 20, FAINT, 4));
   for (const o of O){ const cost = o.cost + L.fee, why = whyNotWork(G, m.place, o.kind);
-    B.push(card(h, g, x, w, [[`${o.name}  ·  ${n(cost)} gold  ·  ${o.days} days`, CREAM], [o.gives, DIM]].concat(districtLine(m.place, o.kind) ? [[districtLine(m.place, o.kind), DIM]] : []), {btn: 'FUND', bw: 56, fn: why ? () => say(h, why) : fund(o.kind, o.name), col: !why && G.gold >= cost ? GOLD : FAINT, tip: districtOf(m.place, o.kind).length ? 'district' : 'tre:works'})); }
+    B.push(card(h, g, x, w, [[`${o.name}  ·  ${n(cost)} gold  ·  ${o.days} days`, CREAM], [o.gives, DIM]].concat(districtLine(m.place, o.kind) ? [[districtLine(m.place, o.kind), DIM]] : []), {btn: 'FUND', bw: 56, fn: why ? () => say(h, why) : fund(o.kind, o.name), col: !why && G.gold >= cost ? GOLD : FAINT, why, tip: districtOf(m.place, o.kind).length ? 'district' : 'tre:works'})); }
   B.push(...statueCard(h, g, x, w, m.place));      // the guild's statue, in a town the Company saved (Treasury II, F2)
   // the guild's chapter house (cities)
   const C = chapterRec(G, m.place);
@@ -231,7 +241,7 @@ export function commissionSheet(h, g, x, y, w, ht, closeBtn){
   // skyiron out of Karrowdeep (iq-m5-219): a commission forged in it has its own blue-grey look, at the usual power
   const sky = skyironHeld(G), inSky = !!(h.modal && h.modal.sky) && sky >= SKY_NEED;
   if (sky || (h.modal && h.modal.sky)) B.push(card(h, g, x, w, [[`Skyiron: the forge holds ${sky} bar${sky === 1 ? '' : 's'}`, CREAM], [inSky ? `The next piece ordered is forged in skyiron (${SKY_NEED} bars): its own look, the same power.` : `A piece in skyiron takes ${SKY_NEED} bars: its own look, the same power.`, DIM]],
-    {btn: inSky ? 'IN SKYIRON' : 'PLAIN', bw: 70, fn: () => { if (sky < SKY_NEED){ say(h, `A skyiron piece takes ${SKY_NEED} bars; the forge has ${sky}.`); return; } h.modal.sky = !h.modal.sky; }, col: sky >= SKY_NEED ? GOLD : FAINT, tip: 'skyiron'}));
+    {btn: inSky ? 'SKYIRON: ON' : 'USE SKYIRON', bw: 70,      /* (a choice, not a state word: the owner, 14 Dec) */ fn: () => { if (sky < SKY_NEED){ say(h, `A skyiron piece takes ${SKY_NEED} bars; the forge has ${sky}.`); return; } h.modal.sky = !h.modal.sky; }, col: sky >= SKY_NEED ? GOLD : FAINT, tip: 'skyiron'}));
   for (const id of F.masters){ const M = MASTERS[id]; if (!M) continue;
     B.push(head(h, g, x, w, M.name.toUpperCase(), 'master:' + id));
     if (!M.slots.length){ B.push(h.tb(g, 'A gemcutter makes no pieces of their own.', x + 10, w - 20, FAINT, 4)); continue; }

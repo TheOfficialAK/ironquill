@@ -55,10 +55,11 @@ export function householdTab(h, g, x, y, w, ht){
         h.button(g, x + 20 + bw, by, bw, 'KEEP THEM', null, GOLD); h.hits[h.hits.length - 1].fn = () => { m.letGo = null; }; }});
       h.pagedBlocks(g, 'householdgo', CB, x, y, w, y + ht - 8); return; } }
   const tipRow = (key, text, col, after) => { const tl = wrap(text, w - 20); return {h: tl.length*10 + (after || 0), draw: by => { tl.forEach((l, i) => T(g, l, x + 10, by + i*10, col)); h.hits.push({x: x + 6, y: by - 2, w: w - 12, h: tl.length*10 + 2, fn: () => { m.tip = key; }}); }}; };
-  { const HD = householdHead(G), bh = headBox(h, g, x, 0, w, HD.title, HD.body, HD.tip, true); B.push({h: bh + 5, draw: by => headBox(h, g, x, by, w, HD.title, HD.body, HD.tip)}); }      /* (who and the wages first, iq-m5-335h) */
+  { const HD = householdHead(G, mine), bh = headBox(h, g, x, 0, w, HD.title, HD.body, HD.tip, true); B.push({h: bh + 5, draw: by => headBox(h, g, x, by, w, HD.title, HD.body, HD.tip)}); }      /* (who and the wages first, iq-m5-335h) */
   B.push(tipRow('household', householdLine(G), DIM, 4));
   B.push(tipRow('lodge', lodgeUp(G) ? `The household lodge, ${STAGES[st].toLowerCase()}: ${beds(G)} beds (more as the seat grows: 6, 18, then 40).` : 'The household lodge is a roofless foundation in the west of the Quarter. It is raised once the hall is restored.', FAINT, 4));
-  B.push(tipRow('wages', mine ? 'Hiring is in your hands (the Charter\'s BUILDING AND HIRING). Hire and let go below.' : `The Steward hires by the Purse (${G.charter.purse}), keeping the reserve in hand. Set the Charter to hiring in your hands to choose yourself.`, FAINT, 6));
+  B.push(mine ? tipRow('wages', 'Hiring is in your hands (the Charter\'s BUILDING AND HIRING). Hire and let go below.', FAINT, 6)
+    : h.tbGo(g, `The Steward hires by the Purse (${G.charter.purse}), keeping the reserve in hand. To hire and let go yourself, put hiring in your hands on the Charter.`, x + 10, w - 20, FAINT, 6, 'HIRE MYSELF', () => h.open({k: 'charter', ct: 'money', prev: h.modal}), 'charter', 'householdWages'));      // (no dead end: the Charter a button away, the owner, 14 Dec)
   for (const [, gt, gtip, roles] of householdGroups(G)){ B.push({h: 16, title: true, draw: by => { h.tipT(g, gt, x + 10, by + 3, GOLD, 'left', gtip); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});      /* EMPLOYED, NONE HIRED YET, LATER (iq-m5-335h) */
   for (const role of roles){ const R = ROLES[role], open = roleOpen(G, role), have = countOf(G, role), want = wantOf(G, role);
     const head = `${R.name}  ·  ${have}${want ? ` of ${mine ? want : stewardWant(G, role)}` : ''}`, wage = R.board ? 'Wage: their board, half a gold a day' : `Wage: ${R.wage} gold a day each`;

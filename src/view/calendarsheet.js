@@ -34,7 +34,8 @@ export function calendarSheet(h, g, x, y, w, ht){
   const TV = themeView(G, serverNow());
   if (TV){ B.push(head(h, g, x, w, TV.name.toUpperCase(), 'themedSeason')); tb(`${TV.what} ${TV.left <= 1 ? 'It ends within a day.' : `It ends in ${TV.left} days.`}`, DIM, 'themedSeason', 2);
     for (const q of TV.deeds) tb(`${q.met ? 'Done: ' : ''}${q.words}`, q.met ? GREEN : CREAM, 'seasonDeed', 1);
-    tb(TV.got ? 'Its colours are the guild\'s: sew them free on the Treasury\'s LIVERY.' : `Meet any ${TV.need} for its colours.`, TV.got ? GREEN : FAINT, 'themedSeason', 6); }
+    if (TV.got) B.push(h.tbGo(g, 'Its colours are the guild\'s: sew them free on the Treasury\'s livery.', x + 10, w - 20, GREEN, 6, 'LIVERY', () => h.open({k: 'treasury', tab: 'holdings', pop: 'livery', prev: h.modal}), 'treasury', 'themedSeason'));      // (the button there and then, as BANNER's: the owner, 14 Dec)
+    else tb(`Meet any ${TV.need} for its colours.`, FAINT, 'themedSeason', 6); }
   else tb('The themed seasons follow the real calendar; the clock has not been read yet.', FAINT, 'themedSeason', 6);
   // the feasts that come round often, with their days
   const F = feastList(G).filter(f => f.known);

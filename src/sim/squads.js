@@ -231,6 +231,23 @@ function form(g, r){
     free = free.filter(n => !pick.includes(n));
   }
 }
+/* WHY NO NEW SQUAD (the owner, 14 Dec: "how do i add squads to the hunt?"): pure, changes nothing. The same rules form()
+   uses: three or more free heroes on the Squads job, and past the first squads (oldCap) one of them able to captain.
+   null when a new squad can form now; else the plain reason, the guild's squad cap included */
+export function newSquadWhy(g){
+  const S = fixSquads(g), ok = eligible(g), cap = squadCap(g), old = oldCap(g), n = S.list.length;
+  if (n >= cap){ if (n >= SQUAD_MAX) return 'The guild holds as many squads as it ever may.';
+    const beds = Math.floor(guildBeds(g)/4), caps = ok.filter(x => canCaptain(g.heroes[x])).length;
+    return n < old ? null : beds <= n && caps > n ? 'The guild holds as many squads as its beds allow: every four beds hold one squad.'
+      : caps <= n ? 'The guild holds as many squads as it has heroes who can captain (level 20 and the knack).' : 'The guild holds as many squads as it may for now.'; }
+  const taken = new Set(S.list.flatMap(q => q.members)), wc = withCompany(g);
+  for (const x of ok){ const p = g.heroes[x].sqPin; if (p != null && p !== 'none') taken.add(x); }
+  const seats = S.list.filter(q => !q.trip).reduce((a, q) => a + Math.max(0, seatsOf(g, q) - q.members.length), 0);      /* (open seats in squads at home are filled first, as form() does) */
+  const free = ok.filter(x => !taken.has(x) && !wc.has(x)), k = Math.max(0, free.length - seats);
+  if (k < 3) return `A new squad needs 3 free heroes on the Squads job; ${k ? k : 'none'} ${k === 1 ? 'is' : 'are'} free${seats && free.length ? ` once the open seats in squads at home are filled` : ''}.`;
+  if (n >= old && !free.some(x => canCaptain(g.heroes[x]))) return 'None of the free heroes on the Squads job can captain yet (level 20 and the knack).';
+  return null;
+}
 /* where a squad is on its contract: 'out' and 'back' with the fraction of the road walked, or 'delve' */
 export function squadAt(g, q){
   const T = q.trip; if (!T) return null; const t = g.clock || 0;

@@ -65,7 +65,7 @@ export const SHEETS = {
   warrecord: {name: 'THE WAR RECORD', tab: 'guild', from: ['collections']},      // the War Record (iq-m5-276, the M6 design's addition 29)      // the Guild's Annals, a page a month (iq-m5-266)
   houses: {name: 'NOBLE HOUSES', tab: 'guild', from: ['guildgroup', 'treasury>power']},
   gate: {name: 'THE GATE LODGE', tab: 'hall', from: ['hallmap']},      // recent raids both ways (iq-m5-382, view/raidsheet.js gateSheet)
-  raids: {name: 'RAIDS', tab: 'guild', from: ['guildgroup', 'rival', 'feed', 'hallmap', 'allies']},      // rival halls, the warband and the war chest (iq-m5-276, view/raidsheet.js)
+  raids: {name: 'RAIDS', tab: 'guild', from: ['guildgroup', 'rival', 'feed', 'hallmap', 'allies', 'vault']},      // rival halls, the warband and the war chest (iq-m5-276, view/raidsheet.js)
   allies: {name: 'ALLIES', tab: 'guild', from: ['guildgroup', 'feed']},
   tourney: {name: 'THE GUILD TOURNEY', tab: 'guild', from: ['guildgroup']},      // the Guild Tourney at Highmoor (iq-m5-344, view/tourneysheet.js)      // pacts, allies' calls and the coalition (iq-m5-291, view/togethersheet.js)
   waitroom: {name: 'THE WAITING ROOM', tab: 'heroes', from: ['finder', 'allies', 'feed', 'guildgroup']},      /* (a Guild tile, CALLS, iq-m5-337a) */      // the Party Finder's waiting room: hunts, giants and joint runs for several parties (iq-m5-291, 8c)
@@ -81,28 +81,28 @@ export const SHEETS = {
   commission: {name: 'THE COMMISSIONS', tab: 'guild', from: ['treasury']},
   // the hall (the HALL tab's card: BUILD, FORGE, TREASURE ROOM, TROPHIES)
   build: {name: 'BUILD', tab: 'hall', from: ['hallmap', 'buildq'], often: true},
-  room: {name: null, tab: 'hall', from: ['build', 'hallmap', 'lodgings']},
+  room: {name: null, tab: 'hall', from: ['build', 'hallmap', 'lodgings', 'recruits', 'roster']},
   buildq: {name: 'YOUR BUILD QUEUE', tab: 'hall', from: ['build', 'room', 'guildgroup']},
   lodgings: {name: 'LODGINGS', tab: 'hall', from: ['build']},      // the beds and the lodgings (iq-m5-163)
   vault: {name: 'THE TREASURE ROOM', tab: 'hall', from: ['hallmap', 'build'], often: true},
   forge: {name: 'THE FORGE', tab: 'hall', from: ['hallmap', 'room'], often: true},
   curios: {name: 'THE CABINET', tab: 'guild', from: ['collections', 'room']},      // (a book of COLLECTIONS since iq-m5-191; the archive's door where it stands)
   // heroes (the HEROES tab: HEROES · STASH · TAVERN · RELICS · FINDER, tabs of one sheet)
-  roster: {name: 'HEROES', tab: 'heroes', from: ['tab:heroes', 'vault', 'room', 'forge', 'finder'], often: true},      // (SET DUTIES on a room and the forge, iq-m5-184)
+  roster: {name: 'HEROES', tab: 'heroes', from: ['tab:heroes', 'vault', 'room', 'forge', 'finder', 'company'], often: true},      // (SET DUTIES on a room and the forge, iq-m5-184)
   ghero: {name: null, tab: 'heroes', from: ['roster', 'feed'], often: true},
   runcard: {name: 'THE RUN', tab: null, from: ['feed', 'muster', 'ghero', 'away']},      // a squad's contract, a lent day or a Party Finder run on one card (iq-m5-290, view/runcardsheet.js)
-  muster: {name: 'THE MUSTER BOARD', tab: 'heroes', from: ['roster', 'guildgroup', 'charter', 'lodgings']},      // every squad, its captain and its orders (iq-m5-173)
-  squad: {name: null, tab: 'heroes', from: ['roster', 'muster']},      // one squad's card: its captain, order, purse and heroes, each MOVE (iq-m5-334r, view/mustersheet.js squadSheet)
+  muster: {name: 'THE MUSTER BOARD', tab: 'heroes', from: ['roster', 'guildgroup', 'charter', 'lodgings', 'company', 'warmuster', 'climbmuster']},      // every squad, its captain and its orders (iq-m5-173)
+  squad: {name: null, tab: 'heroes', from: ['roster', 'muster', 'company']},      // one squad's card: its captain, order, purse and heroes, each MOVE (iq-m5-334r, view/mustersheet.js squadSheet)
   calendar: {name: 'THE CALENDAR', tab: 'guild', from: ['guildgroup']},      // the turning year (M6.4, view/calendarsheet.js)
   graid: {name: 'A GUILD RAID', tab: null, from: ['site']},      // a guild raid of three parties (M6.5, view/graidsheet.js)
   bonds: {name: 'THE GUILD\'S BONDS', tab: 'heroes', from: ['roster', 'guildgroup', 'ghero'], often: true},      // every bond in the guild, read only (iq-m5-292, view/bondsheet.js)
-  recruits: {name: 'THE TAVERN', tab: 'heroes', from: ['roster']},
+  recruits: {name: 'THE TAVERN', tab: 'heroes', from: ['roster', 'company']},
   stash: {name: 'THE STASH', tab: 'heroes', from: ['roster'], often: true},
   relics: {name: 'RELICS', tab: 'heroes', from: ['roster', 'room']},
   finder: {name: 'FINDER', tab: 'heroes', from: ['roster', 'wall'], often: true},      // the Party Finder (iq-m5-211, view/findersheet.js): HEROES › FINDER, and › OPEN IN THE FINDER on the wall
   company: {name: 'THE COMPANY', tab: null, from: ['realm', 'roster', 'town', 'group'], often: true},
   // the realm (a sheet opened from the map is the map's; from the Company's view, the Company's)
-  site: {name: null, tab: null, from: ['realm', 'place', 'feed', 'company']},      // (NEXT STOP's rows, iq-m5-334n)
+  site: {name: null, tab: null, from: ['realm', 'place', 'feed', 'company', 'notices', 'houses']},      // (NEXT STOP's rows, iq-m5-334n)
   place: {name: null, tab: null, from: ['realm', 'feed', 'company']},
   group: {name: null, tab: null, from: ['realm', 'hunts', 'company']},
   feed: {name: 'THE REALM FEED', tab: null, from: ['realm']},
@@ -113,15 +113,15 @@ export const SHEETS = {
   hunts: {name: 'THE HUNTS', tab: null, from: ['guildgroup', 'company', 'realm']},      // (tab: whichever it was opened from, the Guild screen, the map or the Company's card, iq-m5-335h)      // (iq-m5-335g: the HUNTS chip on the realm card and the Company's card)      // every beast, Hollow Rift and giant, and the boss fights to watch again (iq-m5-330, view/huntsheet.js)      // the older happenings beyond the dungeon (iq-m5-192)
   request: {name: 'THE REQUEST', tab: null, from: ['realm', 'guild', 'feed', 'roster', 'finder']},
   away: {name: 'SINCE YOU LEFT', tab: null, from: ['realm']},
-  quests: {name: 'QUESTS', tab: null, from: ['realm', 'town', 'life', 'guildgroup', 'feed', 'run', 'camp', 'bivouac', 'roster'], often: true},      // the one quest book (iq-m5-176, C1): QUESTS, COMMISSIONS (iq-m5-334u), THE STORY, LEGENDS, THE END GAME; one tap from the Company's card wherever it is (the map, its town, its camp, the dungeon), the Guild screen's QUESTS tile and HEROES (iq-m5-289, the user, 14 Nov)
-  quest: {name: 'THE QUEST', tab: null, from: ['quests', 'talk', 'realm', 'company'], often: true},
+  quests: {name: 'QUESTS', tab: null, from: ['realm', 'town', 'life', 'guildgroup', 'feed', 'run', 'camp', 'bivouac', 'roster', 'unending'], often: true},      // the one quest book (iq-m5-176, C1): QUESTS, COMMISSIONS (iq-m5-334u), THE STORY, LEGENDS, THE END GAME; one tap from the Company's card wherever it is (the map, its town, its camp, the dungeon), the Guild screen's QUESTS tile and HEROES (iq-m5-289, the user, 14 Nov)
+  quest: {name: 'THE QUEST', tab: null, from: ['quests', 'talk', 'realm', 'company', 'epic'], often: true},
   // a town and a camp (the Company's town is the COMPANY tab's, any other the map's)
   life: {name: 'THE COMPANY HERE', tab: 'company', from: ['town'], often: true},
   building: {name: null, tab: null, from: ['town']},
   fitpick: {name: 'CHOOSE THE PIECE', tab: null, from: ['building']},      // which piece a local craft fits, in person (iq-m5-216, view/fitsheet.js)
   keeper: {name: null, tab: null, from: ['town']},
   talk: {name: null, tab: null, from: ['town', 'svcs']},
-  svcs: {name: 'THE SERVICES', tab: null, from: ['town', 'couriers'], often: true},
+  svcs: {name: 'THE SERVICES', tab: null, from: ['town', 'couriers', 'talk'], often: true},
   makers: {name: 'THE MAKERS\' HALLS', tab: null, from: ['svcs', 'run']},      // Larkspire's makers (iq-m5-219, view/makerssheet.js)
   svc: {name: null, tab: null, from: ['svcs', 'town', 'talk']},
   merchant: {name: 'THE MERCHANT', tab: null, from: ['town']},
@@ -162,7 +162,7 @@ export const GUILD_TILES = [
   ['ranks', 'OTHER GUILDS', 'Rankings and rivals', 'rivals'],
   ['allies', 'ALLIES', 'Pacts and the coalition', 'pact'],      // (iq-m5-291)
   ['tourney', 'TOURNEY', 'The Guild Tourney at Highmoor', 'tourney'],      // (iq-m5-344)
-  ['waitroom', 'CALLS', 'Other guilds\' calls, the waiting room', 'waitingRoom'],      // (iq-m5-337a)
+  ['waitroom', 'WAITING ROOM', 'Other guilds\' calls, hunts and joint runs', 'waitingRoom'],      // (iq-m5-337a; named as its sheet, THE WAITING ROOM, the owner, 14 Dec)
   ['raids', 'RAIDS', 'Rival halls and the war chest', 'warRaids'],      // (iq-m5-276)
   ['collections', 'COLLECTIONS', 'Bestiary, cabinet, deeds, fame', 'collections'],
   ['banner', 'BANNER', 'The name and the design', 'banner'],
@@ -181,7 +181,7 @@ export const GUILD_GROUPS = [
   {id: 'recent', name: 'RECENT', line: 'Every card and note again: a no you gave can be taken up while the thing is still around', open: 'RECENT'},      // (iq-m5-334z)
   {id: 'run', name: 'RUNNING THE GUILD', line: 'Ledger, household, couriers, squads and more', tiles: ['LEDGER', 'HOUSEHOLD', 'COURIERS', 'MUSTER', 'BONDS', 'BUILD QUEUE']},
   {id: 'world', name: 'THE WORLD', line: 'Quests, the calendar, the wall, noble houses, hunts, the tower', tiles: ['QUESTS', 'CALENDAR', 'THE WALL', 'NOBLE HOUSES', 'HUNTS', 'THE UNENDING']},
-  {id: 'guilds', name: 'OTHER GUILDS', line: 'Rankings, allies, calls, raids and the tourney', tiles: ['OTHER GUILDS', 'ALLIES', 'CALLS', 'RAIDS', 'TOURNEY']},
+  {id: 'guilds', name: 'OTHER GUILDS', line: 'Rankings, allies, calls, raids and the tourney', tiles: ['OTHER GUILDS', 'ALLIES', 'WAITING ROOM', 'RAIDS', 'TOURNEY']},
   {id: 'books', name: 'COLLECTIONS', line: 'Bestiary, cabinet, deeds, fame, annals', open: 'COLLECTIONS'},
   {id: 'look', name: 'THE GUILD\'S LOOK', line: 'The name, the banner and the livery', tiles: ['BANNER', 'LIVERY']},
   {id: 'help', name: 'HELP', line: 'The handbook, settings and what\'s new', tiles: ['HANDBOOK', 'SETTINGS', 'WHAT\'S NEW']},

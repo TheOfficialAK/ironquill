@@ -11,6 +11,7 @@ import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { chip } from './header.js';
 import { titled } from './sheets.js';
 import { stickTitles } from './mustersheet.js';
+import { newSquadWhy } from '../sim/squads.js';      // (why the guild has no squad yet)
 import { WAYS, CLIMB_WINGS, climbWhy } from '../sim/climb.js';
 import { FOOT_ID } from '../sim/unending.js';
 import { climbChoices, hostClimb, climbWaiting } from '../sim/waitroom.js';
@@ -46,7 +47,7 @@ export function climbMusterSheet(h, g, x, y, w, ht){
     B.push({h: L.length*10 + 8, draw: by => { L.forEach((l, k) => T(g, l, x + 14, by + 3 + k*10, c.why ? FAINT : picked ? GREEN : CREAM)); h.tipHit(x + 8, by, w - 100, L.length*10 + 4, c.own ? 'climbMuster' : 'climbTogether');
       if (!c.why && !busy) chip(h, g, x + w - 70, by + 1, picked ? 'DROP' : 'PICK', () => { if (picked){ m.pick = m.pick.filter(k => k !== c.key); return; } if (m.pick.length >= C.most){ h.note = {text: `Two parties at most climb beside the Company: DROP one first.`, t: 0}; return; } m.pick = m.pick.concat([c.key]); }, picked ? DIM : GOLD); }}); };
   const S = C.choices.filter(c => c.own), Gs = C.choices.filter(c => !c.own);
-  head('YOUR SQUADS', 'climbMuster'); if (!S.length) tb('The guild has no squads yet (HEROES, SQUADS).', FAINT); S.forEach(row);
+  head('YOUR SQUADS', 'climbMuster'); if (!S.length) B.push(h.tbGo(g, `The guild has no squads yet. ${newSquadWhy(G) || 'One forms within the hour.'}`, x + 10, w - 20, FAINT, 4, 'THE MUSTER BOARD', () => h.open({k: 'muster', prev: h.modal}), 'muster', 'muster'));      /* (no dead end: the owner, 14 Dec) */ S.forEach(row);
   head('OTHER GUILDS', 'climbTogether'); if (!Gs.length) tb('No other guild stands now.', FAINT); Gs.forEach(row);
   const why = busy || (m.pick.length || !(G.realm.trip && G.realm.trip.place === FOOT_ID) ? null : climbWhy(G, way, from)), plan = climbPlanWords(G, C, m.pick);
   B.push({h: 6, draw: () => {}}); tb(why ? why : plan.say, why ? RED : DIM, 'climbMuster', 2);

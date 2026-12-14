@@ -11,7 +11,8 @@ import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { onDay } from '../sim/calendar.js';
 import { fixBeasts, beastName, liveBeasts, beastPt, BEAST } from '../sim/beasts.js';
 import { TIERS } from '../sim/beastdata.js';
-import { roomView } from '../sim/waitroom.js';
+import { roomView, squadOptions } from '../sim/waitroom.js';
+import { huntSquadList, roomLine } from './togethersheet.js';      // the squads of a hunt of ours, as in the waiting room (the owner, 14 Dec)
 import { huntGroups, fromOf } from './nextstop.js';
 import { headBox, stickTitles } from './mustersheet.js';
 import { chip } from './header.js';
@@ -27,6 +28,10 @@ function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titl
 function btn(h, g, x, by, w, label, why, fn, tip, ok){ h.button(g, x, by, w, label, null, why ? FAINT : GOLD); const z = h.hits[h.hits.length - 1];
   z.fn = () => { if (why){ h.note = {text: why, t: 0}; return; } const r = fn(); if (r || ok) h.note = {text: r || ok, t: 0}; if (!r && h.onGuild) h.onGuild(); }; if (tip) z.tip = tip; }
 
+/* the waiting room opened on one listing's own card (its key n), not on the CALLS list (the owner, 14 Dec) */
+export const roomCard = (n, m) => ({k: 'waitroom', pop: {k: 'call', key: 'room:' + n}, prev: m});
+/* another guild's hunt posted for beast b: its listing */
+export const claimed = (G, b) => (((G.realm || {}).together || {}).room || []).find(L => L.k === 'hunt' && L.beast === b.id && L.host !== 'us') || null;
 /* the card's actions for a beast b (B: the card's blocks; m: the card's modal, keeping the squads picked in m.pick) */
 export function beastBlocks(h, g, x, w, b, B, m){
   const G = h.guild, BH = fixBeasts(G), mine = BH && BH.hunt && BH.hunt.id === b.id ? BH.hunt : null;
@@ -34,10 +39,11 @@ export function beastBlocks(h, g, x, w, b, B, m){
     if (!mine.noCo && !mine.room){ const T = G.realm && G.realm.trip, when = !T ? null : T.phase === 'delve' ? `It sets off for the beast as soon as it is out of ${placeName(T.site).replace(/^The /, 'the ')}.` : T.phase === 'out' || T.phase === 'back' ? 'It is on the road to the beast now.' : 'It sets off for the beast once it has rested.';      /* (when the hunt begins, so a taken-up hunt never reads as nothing happening) */
       if (when) B.push(h.tb(g, when, x + 10, w - 20, CREAM, 3)); }
     if (p != null) B.push(h.tb(g, `How it is likely to go: ${oddsWord(p)}.`, x + 10, w - 20, CREAM, 4, 'huntOdds'));
-    if (mine.room) B.push({h: 24, draw: by => btn(h, g, x + 10, by, w - 20, 'THE WAITING ROOM', null, () => { h.open({k: 'waitroom', prev: m}); return null; }, 'huntRoom')});
+    if (mine.room) B.push({h: 24, draw: by => btn(h, g, x + 10, by, w - 20, 'THE WAITING ROOM', null, () => { h.open(roomCard('h' + b.id, m)); return null; }, 'huntRoom')});      /* (the hunt's own card, its squads open there) */
+    else { B.push({h: 12, draw: by => h.tipT(g, 'THE SQUADS IN IT', x + 10, by + 2, FAINT, 'left', 'roomSquads')}); B.push(...huntSquadList(h, g, x, w, 'h' + b.id)); }      /* (no dead end: add or take out squads here, the owner, 14 Dec: "how do i add squads to the hunt?") */
     return; }
   const why = huntWhy(G, b), cwhy = companyHuntWhy(G, b);
-  if (why && /already|another guild/i.test(why)){ B.push(h.tb(g, why, x + 10, w - 20, FAINT, 4)); if (b.claim) B.push({h: 24, draw: by => btn(h, g, x + 10, by, w - 20, 'THE WAITING ROOM', null, () => { h.open({k: 'waitroom', prev: m}); return null; }, 'waitingRoom')}); return; }
+  if (why && /already|another guild/i.test(why)){ B.push(h.tb(g, why, x + 10, w - 20, FAINT, 4)); if (b.claim){ const L = claimed(G, b); B.push({h: 24, draw: by => btn(h, g, x + 10, by, w - 20, 'THE WAITING ROOM', null, () => { h.open(L ? roomCard(L.n, m) : {k: 'waitroom', prev: m}); return null; }, 'waitingRoom')}); } return; }
   m.pick = (m.pick || []).filter(id => squadChoices(G, b, {co: !cwhy}).some(s => s.id === id));
   const S = squadChoices(G, b, {co: !cwhy}), pick = m.pick;
   B.push({h: 12, draw: by => h.tipT(g, 'TAKE UP THE HUNT', x + 10, by + 2, FAINT, 'left', 'sendCompany')});
@@ -126,8 +132,9 @@ export function huntsSheet(h, g, x, y, w, ht, closeBtn){
   head('HUNTS POSTED', 'huntPosted', v.posted.length ? null : 'none just now');
   if (!v.posted.length) B.push(h.tb(g, 'A hunt the guild opens a waiting room for, or one another guild posts, is listed here to join.', x + 10, w - 20, FAINT, 4, 'waitingRoom'));
   for (const L of v.posted){ const who = (L.parties || []).map(p => `${p.who} (${p.n}${p.lv ? `, about level ${p.lv}` : ''})`).join(', ');
-    row({name: L.title, right: L.going ? 'SET OUT' : L.hours != null ? `IN ${hrsW(L.hours).toUpperCase()}` : 'OPEN', sub: `${hostOf(L)}, at ${L.place}.`, why: who ? `Joined: ${who}.${L.room ? ` Room for ${L.room} more.` : ''}` : null, col: L.ours || L.going ? 'ok' : 'warn', tip: 'waitingRoom'},
-      () => h.open({k: 'waitroom', prev: m})); }
+    const SO = (() => { try { return squadOptions(G, L.n); } catch (e) { return []; } })(), rl = roomLine(L);
+    row({name: L.title, right: L.going ? 'SET OUT' : L.hours != null ? `IN ${hrsW(L.hours).toUpperCase()}` : 'OPEN', sub: `${hostOf(L)}, at ${L.place}.`, why: who ? `Joined: ${who}.${rl ? ` ${rl}` : ''}` : null, col: L.ours || L.going ? 'ok' : 'warn', tip: 'waitingRoom'},
+      () => h.open(roomCard(L.n, m)), SO.some(o => o.ok) ? ['ADD SQUAD', () => h.open(roomCard(L.n, m)), GOLD, 'roomSquads'] : null); }      /* (the listing's own card, its squads open: the owner, 14 Dec) */
   // RIFTS AND GIANTS: what else the board kept (iq-m5-330)
   if (v.others.length){ head('RIFTS AND GIANTS', 'huntBoard');
     for (const e of v.others) row({name: e.name, right: e.k === 'rift' ? 'RIFT' : 'GIANT', sub: `${e.where}.`, why: e.state, col: e.k === 'giant' ? 'warn' : 'ok', bar: e.k === 'rift' ? '#9a7ae0' : RED, tip: e.k === 'rift' ? 'rift' : 'giantBeyond'}, () => h.showPlace(e.at)); }

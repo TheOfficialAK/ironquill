@@ -16,7 +16,7 @@ import { askFirst } from './askfirst.js';      // leaving or calling off asked f
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { titled } from './sheets.js';
 import { togetherView, answerPact, endPact, offerWords, callWords, answerCall, TOG, WARM_WORD } from '../sim/together.js';
-import { roomView, hostJoint, jointSites, partnerFor, joinWithCompany, pledgeCompany, sendSquad, squadOptions, squadLeave, squadWord, sendHeroes, roomOpen, invite, leaveListing, setOut } from '../sim/waitroom.js';
+import { roomView, hostJoint, jointSites, partnerFor, joinWithCompany, pledgeCompany, sendSquad, squadOptions, squadLeave, squadWord, sendHeroes, roomOpen, invite, inviteChoices, leaveListing, setOut } from '../sim/waitroom.js';
 import { launchRaid } from '../sim/warband.js';
 import { huntInviteChoices, huntInvite, huntUninvite } from '../sim/hunts.js';      // a hunt of ours: guilds invited (the owner, 14 Dec)
 import { askWords, giantWords } from '../sim/beasts.js';
@@ -63,7 +63,8 @@ function pactBlocks(h, g, x, w, m, V){
   if (V.offer){ const OW = offerWords(G); B.push(head(h, g, x, w, 'AN OFFER WAITING', 'pactOffer'));
     if (OW) B.push(h.tb(g, OW.text, x + 10, w - 20, CREAM, 4, 'pactOffer'));
     B.push({h: 26, draw: by => { const bw = Math.floor((w - 30)/2); btn(h, g, x + 10, by, bw, 'SWEAR THE PACT', () => act(h, answerPact(G, true), 'The pact is sworn.'), OW && OW.full ? FAINT : GOLD, 'pactOffer');
-      btn(h, g, x + 20 + bw, by, bw, 'NOT NOW', () => act(h, answerPact(G, false), 'The offer is declined for now.'), DIM, 'pactOffer'); }}); }
+      btn(h, g, x + 20 + bw, by, bw, 'NOT NOW', () => act(h, answerPact(G, false), 'The offer is declined for now.'), DIM, 'pactOffer'); }});
+    if (OW && OW.full) B.push(h.tb(g, `The guild holds ${TOG.max} pacts: END THE PACT on one below first.`, x + 10, w - 20, FAINT, 4, 'pactOffer')); }      /* (the greyed button says why on the sheet, the owner, 14 Dec) */
   B.push(head(h, g, x, w, 'THE PACTS', 'pact'));
   if (!V.pacts.length) B.push(h.tb(g, 'None sworn yet.', x + 10, w - 20, FAINT, 4));
   for (const P of V.pacts){ const ending = m.ending === P.id, lb = ending ? 'TAP AGAIN TO END IT' : 'END THE PACT', bw = bwOf(w, lb);
@@ -89,7 +90,9 @@ function askBlocks(h, g, x, w, P, B){ const G = h.guild, pact = (G.realm.togethe
   B.push(h.tb(g, `${tierLine(pact)} ASK OF THEM:`, x + 17, w - 30, tierOf(pact) ? DIM : AMBER, 2, 'askTier'));
   const A = asksFor(G, P.id).filter(a => tierOf(pact) && ['friendly', 'warm', 'sworn'].indexOf(a.tier) <= ['friendly', 'warm', 'sworn'].indexOf(tierOf(pact)));
   for (let i = 0; i < A.length; i += 2){ const row = A.slice(i, i + 2);
-    B.push({h: 24, draw: by => { const bw = Math.floor((w - 40)/2); row.forEach((a, j) => btn(h, g, x + 17 + j*(bw + 6), by, bw, a.button, () => { if (a.why){ say(h, a.why); return; } act(h, askAlly(G, P.id, a.k), `${P.name} agree.`); }, a.why ? FAINT : GOLD, 'allyAsks')); }}); } }
+    const WL = row.filter(a => a.why).flatMap(a => wrap(`${a.button}: ${a.why}`, w - 34));      /* (a greyed ask says why under it, not only on a tap, the owner, 14 Dec) */
+    B.push({h: 24 + (WL.length ? WL.length*10 + 2 : 0), draw: by => { const bw = Math.floor((w - 40)/2); row.forEach((a, j) => btn(h, g, x + 17 + j*(bw + 6), by, bw, a.button, () => { if (a.why){ say(h, a.why); return; } act(h, askAlly(G, P.id, a.k), `${P.name} agree.`); }, a.why ? FAINT : GOLD, 'allyAsks'));
+      WL.forEach((l, i) => T(g, l, x + 17, by + 24 + i*10, FAINT)); }}); } }
 function coalBlocks(h, g, x, w, V){
   const G = h.guild, B = [];
   if (!V.coal){ B.push(h.tb(g, 'From rank A the guild\'s allies, and guilds Friendly by a good margin, will ride with the warband on a guild that counts the «G» its Nemesis. Two coalition wins break the feud.', x + 10, w - 20, DIM, 4, 'coalition')); return B; }
@@ -122,23 +125,23 @@ function lobbyRow(L, p, w){ const st = p.ready ? 'READY' : `ON THE WAY${p.hours 
   return {top: wrap(`${p.who.charAt(0).toUpperCase() + p.who.slice(1)}: ${p.n}, about level ${p.lv}`, room), names: (p.names.length ? wrap(p.names.join(', '), w - 34) : []).concat(way), st}; }
 function listBlocks(h, g, x, w, m){
   const G = h.guild, V = roomView(G), B = [];
-  B.push(h.tb(g, 'Fights for several parties. Each party travels there by the roads and they go in together at the mouth, every party on the same floors; the haul is shared by the work each guild\'s heroes did (harm and healing), and a beast\'s head goes to the guild whose heroes did the most harm.', x + 10, w - 20, DIM, 6, 'waitingRoom'));
+  B.push(h.tb(g, 'Fights for several parties; the haul is shared by the work each guild did.', x + 10, w - 20, DIM, 6, 'waitingRoom'));      /* (one line; the rest in its tip, the owner, 14 Dec) */
   if (!V.length) B.push(h.tb(g, 'Nothing listed now. Other guilds post hunts once a beast has roamed a while; allies post joint runs; host one on HOST A JOINT RUN, or a climb from THE UNENDING\'s page once it stands.', x + 10, w - 20, FAINT, 4));
-  for (const L of V) B.push(listingBlock(h, g, x, w, L), ...squadBlocks(h, g, x, w, L), ...guildBlocks(h, g, x, w, L));
+  for (const L of V) B.push(listingBlock(h, g, x, w, L), ...squadBlocks(h, g, x, w, L), ...guildBlocks(h, g, x, w, L), ...inviteBlocks(h, g, x, w, L));
   return B; }
 /* one listing as a block, with its lobby and its buttons (LISTINGS, and a listing's card in CALLS, iq-m5-337a) */
-function listingBlock(h, g, x, w, L){ const G = h.guild; { const lobby = L.lobby || L.parties.map(p => ({who: p.who, n: p.n, lv: p.lv, col: p.col, names: [], way: p.way || null, ready: !p.arrive || p.arrive <= (G.clock || 0), hours: p.arrive ? Math.max(0, Math.round((p.arrive - (G.clock || 0))/HOUR)) : null}));
+function listingBlock(h, g, x, w, L, card){ const G = h.guild; { const lobby = L.lobby || L.parties.map(p => ({who: p.who, n: p.n, lv: p.lv, col: p.col, names: [], way: p.way || null, ready: !p.arrive || p.arrive <= (G.clock || 0), hours: p.arrive ? Math.max(0, Math.round((p.arrive - (G.clock || 0))/HOUR)) : null}));
     const top = wrap(`${L.title}${L.k === 'climb' ? '' : ` (Grade ${ROMAN[L.grade] || L.grade})`}${L.k === 'joint' ? '' : `, at ${L.place}`}. Hosted by ${L.hostName}${L.ours ? '' : L.ally ? ', an ally' : L.stand ? ` (${L.stand})` : ''}.${L.short ? ' They may keep a little more than their heads\' share of the haul.' : ''}`, w - 30);
-    const cnt = L.hours == null ? 'Sets out when the Company is there' : countWord(L.mins != null ? L.mins : L.hours*60, L.going);
+    const SO = sqOpts(G, L), mins = L.mins != null ? L.mins : L.hours*60, cnt = L.hours == null ? 'Sets out when the Company is there' : (L.going || mins <= 0) && SO.some(o => o.ok && o.late) ? 'Set out: late squads can still catch up' : countWord(mins, L.going);      /* (never "setting out now" over rows that still say ADD, the owner, 14 Dec) */
     const rows = lobby.map(p => lobbyRow(L, p, w)), rowsH = rows.reduce((a, r) => a + (r.top.length + r.names.length)*10 + 3, 0);
-    const sq0 = !L.ours && L.squads.length ? L.squads[0] : null, roomL = wrap(`Room for ${L.room} more.${sq0 && sq0.way ? ` ${sq0.name} could ride ${sq0.way}, there in about ${Math.max(1, Math.round((sq0.arrive - (G.clock || 0))/HOUR))} h.` : ''}`, w - 30), SO = sqOpts(G, L), sqWhy = squadWord(L, SO), why = (sqWhy ? wrap(sqWhy, w - 30) : []).concat(!L.ours && !L.company && L.companyWhy ? wrap(L.pledge ? 'The Company joins this as soon as it is at rest, if it can still be there in time.' : L.canPledge ? 'The Company is busy: JOIN WHEN FREE and it joins as soon as it is at rest.' : L.companyWhy, w - 30) : []);
+    const sq0 = !L.ours && L.squads.length ? L.squads[0] : null, roomL = wrap(`${roomLine(L)}${sq0 && sq0.way && !L.going ? ` ${sq0.name} could ride ${sq0.way}, there in about ${Math.max(1, Math.round((sq0.arrive - (G.clock || 0))/HOUR))} h.` : ''}`.trim(), w - 30), sqWhy = squadWord(L, SO), why = (sqWhy ? wrap(sqWhy, w - 30) : []).concat(!L.ours && !L.company && L.companyWhy ? wrap(L.pledge ? 'The Company joins this as soon as it is at rest, if it can still be there in time.' : L.canPledge ? 'The Company is busy: JOIN WHEN FREE and it joins as soon as it is at rest.' : L.companyWhy, w - 30) : []);
     const RS = Math.max(24, h.thumb ? h.thumb() : 24), acts = [];
     if (!L.ours && !L.company && (L.pledge || L.canPledge)) acts.push(L.pledge ? ['DON\'T JOIN', () => act(h, pledgeCompany(G, L.n, false), 'The Company will not join it.'), DIM, 'roomPledge'] : ['JOIN WHEN FREE', () => act(h, pledgeCompany(G, L.n), 'The Company joins once at rest.'), GOLD, 'roomPledge']);
     else if (!L.ours && !L.company) acts.push(['JOIN WITH THE COMPANY', () => act(h, joinWithCompany(G, L.n), 'The Company will join it.'), L.companyWhy ? FAINT : GOLD]);
-    if (SO.length) acts.push([h.roomSq === L.n ? 'HIDE SQUADS' : SO.some(o => o.ok) ? 'ADD SQUAD' : 'SQUADS', () => { h.roomSq = h.roomSq === L.n ? null : L.n; }, SO.some(o => o.ok) ? GOLD : DIM, 'roomSquads']);
+    if (SO.length) acts.push([sqShown(h, L, card) ? 'HIDE SQUADS' : SO.some(o => o.ok) ? 'ADD SQUAD' : 'SQUADS', () => sqFlip(h, L, card), SO.some(o => o.ok) ? GOLD : DIM, 'roomSquads']);
     if (ownBeast(L) && L.mode){ const IC = huntInviteChoices(G); acts.push([h.roomInv === L.n ? 'HIDE GUILDS' : IC.some(o => o.ok) ? 'INVITE GUILDS' : 'GUILDS', () => { h.roomInv = h.roomInv === L.n ? null : L.n; }, IC.some(o => o.ok) ? GOLD : DIM, 'roomInvite']); }
     if (!L.ours && L.sendable.length){ const go = L.k === 'joint' ? L.sendable.slice(0, 1) : L.sendable.slice(0, 2), lb = `SEND ${go.join(' AND ').toUpperCase()}`; acts.push([lb, () => act(h, sendHeroes(G, L.n, go), `${go.join(' and ')} set${go.length > 1 ? '' : 's'} out.`), GOLD, null, 'SEND HEROES']); }
-    if (L.invite && L.invite.length){ const c = L.invite[0]; acts.push([`INVITE ${c.name.toUpperCase()}`, () => act(h, invite(G, L.n, c.id), `${c.name} will come.`), GOLD, 'roomInvite', 'INVITE A GUILD']); }
+    if (hostsGuests(L)) acts.push([h.roomInv === L.n ? 'HIDE GUILDS' : L.invite.length ? 'INVITE GUILDS' : 'GUILDS', () => { h.roomInv = h.roomInv === L.n ? null : L.n; }, L.invite.length ? GOLD : DIM, 'roomInvite']);      /* (every guild that could come, each with INVITE: inviteBlocks) */
     if (L.setOut != null) acts.push(['SET OUT', () => act(h, setOut(G, L.n), 'Every party sets out for the mouth.'), L.setOut ? GOLD : FAINT, 'roomSetOut']);
     if (L.leave && typeof L.n === 'number') acts.push([L.ours ? 'CALL IT OFF' : 'LEAVE', () => askFirst(h, {title: L.ours ? 'Call it off?' : 'Leave it?', lines: L.ours ? ['Everyone who said they would come is told it is off.', 'If an allied guild was coming, it cools a little towards the guild.'] : ['The guild\'s heroes and squads in it come out of it.'], yes: L.ours ? 'CALL IT OFF' : 'LEAVE', danger: true, act: () => act(h, leaveListing(G, L.n), L.ours ? 'It is called off.' : 'The guild\'s are out of it.')}), DIM, 'roomLeave']);      /* (asked first, iq-m5-406) */
     if (!acts.length && !why.length) why.push(...wrap(L.going ? 'Every party is setting out: nothing more can join or leave. The fight plays out at the mouth, and the feed says how it went.' : 'Nothing to do on this one now: it waits for its parties.', w - 30));      /* (never a listing with no step and no word: the owner, 14 Dec) */
@@ -156,10 +159,20 @@ function listingBlock(h, g, x, w, L){ const G = h.guild; { const lobby = L.lobby
 /* the squads against a listing (sim/waitroom.js squadOptions): none for a joint run (they send heroes) or a hunt of the
    guild's own (its squads are picked on the beast's card when it is sent) */
 const ownBeast = L => L.ours && L.k === 'beast';      /* (a hunt of ours: squads added late and guilds invited here too, the owner, 14 Dec) */
+/* the ADD SQUAD list open: under LISTINGS once pressed; in a call's card open unless hidden (one level less), and on the
+   beast's card always (the owner, 14 Dec: "how do i add squads to the hunt?") */
+const sqShown = (h, L, card) => card === 'always' || (card ? h.roomSqHid !== L.n : h.roomSq === L.n);
+const sqFlip = (h, L, card) => { if (card) h.roomSqHid = h.roomSqHid === L.n ? null : L.n; else h.roomSq = h.roomSq === L.n ? null : L.n; };
+/* the room left in words: heroes (parties on a climb), and when it is too few for a squad of three, what can still fill it */
+export function roomLine(L){ if (L.going || L.room == null) return ''; const n = L.room;
+  if (L.k === 'climb') return n ? `Room for ${n} more part${n === 1 ? 'y' : 'ies'}.` : 'No room left: it holds three parties.';
+  if (!n) return 'No room left.'; const hs = `Room for ${n} more hero${n === 1 ? '' : 'es'}`;
+  if (n < 3 && (L.k === 'hunt' || L.k === 'beast')) return `${hs}: too few for a squad${!L.ours && (L.sendable || []).length ? '; SEND HEROES can fill it' : ''}.`;
+  return `${hs}.`; }
 const sqOpts = (G, L) => ownBeast(L) ? squadOptions(G, L.n) : L.ours || L.k === 'joint' || typeof L.n !== 'number' ? [] : squadOptions(G, L.n);
 /* the ADD SQUAD list under a listing: each squad's size, level, healer and way there, with ADD, LEAVE, or why not */
-function squadBlocks(h, g, x, w, L){
-  if (h.roomSq !== L.n) return []; const G = h.guild, SO = sqOpts(G, L), RS = Math.max(24, h.thumb ? h.thumb() : 24), B = [];
+function squadBlocks(h, g, x, w, L, card){
+  if (!sqShown(h, L, card)) return []; const G = h.guild, SO = sqOpts(G, L), RS = Math.max(24, h.thumb ? h.thumb() : 24), B = [];
   const sug = SO.filter(o => o.pick && o.ok);      /* (the suggested lineup: one tap adds it, or pick squad by squad; never sent unasked, the owner, 14 Dec) */
   if (sug.length){ const ln = wrap(`Suggested: ${sug.map(o => o.name).join(', ')} (a healer first, then the strongest, then the soonest there).`, w - 130);
     B.push({h: Math.max(RS + 4, ln.length*10 + 6) + 3, draw: by => { ln.forEach((l, i) => T(g, l, x + 18, by + 3 + i*10, GOLD)); const bw = 104, bh = Math.max(RS + 4, ln.length*10 + 6);
@@ -187,6 +200,24 @@ function guildBlocks(h, g, x, w, L){
       if (o.ok){ btn(h, g, bx, cy, bw, 'INVITE', () => { const r = huntInvite(G, o.id); act(h, null, r || `${o.name} accept: they will be there.`); }, GOLD, 'roomInvite'); h.tallLast(); }
       else if (o.guest){ btn(h, g, bx, cy, bw, 'DROP', () => askFirst(h, {title: `Drop ${o.name}?`, lines: [`${o.name} leave the hunt, and they will remember being dropped.`], yes: 'DROP', danger: true, act: () => act(h, huntUninvite(G, o.id), `${o.name} leave the hunt.`)}), DIM, 'roomLeave'); h.tallLast(); } }}); }
   return B; }
+/* a joint run or a climb the guild hosts: every guild that could come (sim/waitroom.js inviteChoices), with INVITE on each
+   (the owner, 14 Dec: only the first guild had a button) */
+const hostsGuests = L => L.ours && (L.k === 'joint' || L.k === 'climb') && typeof L.n === 'number' && !L.going;
+function inviteBlocks(h, g, x, w, L){
+  if (h.roomInv !== L.n || !hostsGuests(L)) return []; const G = h.guild, RS = Math.max(24, h.thumb ? h.thumb() : 24), B = [];
+  if (!L.invite.length) return [h.tb(g, inviteChoices(G, L.n).length ? (L.k === 'climb' ? 'No room for another guild: a climb holds three parties.' : 'No room for another guild: it holds as many as it can.') : 'No allied or friendly guild near its level is free.', x + 18, w - 30, FAINT, 4, 'roomInvite')];
+  for (const o of L.invite){ const sub = `about level ${o.lv}, ${o.ally ? 'an ally' : 'a friendly guild'}`, lines = wrap(o.short ? 'Would come; they may keep a little more than their heads\' share.' : 'Would come, at once.', w - 120), bh = Math.max(RS + 4, 12 + (1 + lines.length)*10);
+    B.push({h: bh + 3, draw: by => { g.fillStyle = '#17151d'; g.fillRect(x + 16, by, w - 24, bh); g.fillStyle = GREEN; g.fillRect(x + 16, by, 3, bh);
+      T(g, o.name.toUpperCase(), x + 23, by + 3, CREAM); T(g, sub, x + 23, by + 13, FAINT); lines.forEach((l, i) => T(g, l, x + 23, by + 23 + i*10, GREEN));
+      const bw = 84; btn(h, g, x + w - 12 - bw, by + Math.round((bh - 20)/2), bw, 'INVITE', () => act(h, invite(G, L.n, o.id), `${o.name} will come.`), GOLD, 'roomInvite'); h.tallLast(); }}); }
+  return B; }
+/* the squads against a hunt of ours, drawn on the beast's card as in the waiting room (view/huntsheet.js beastBlocks):
+   n the listing's key ('h' and the beast's id); the room left, why none can go, then each squad with ADD, LEAVE or why */
+export function huntSquadList(h, g, x, w, n){ const G = h.guild; let L = null; try { L = roomView(G).find(z => z.n === n) || null; } catch (e) { L = null; } if (!L) return [];
+  const SO = sqOpts(G, L), sw = squadWord(L, SO), rl = roomLine(L), B = [];
+  if (rl) B.push(h.tb(g, rl, x + 10, w - 20, FAINT, 2, 'roomSquads'));
+  if (sw) B.push(h.tb(g, sw, x + 10, w - 20, AMBER, 3, 'roomSquads'));
+  return B.concat(squadBlocks(h, g, x, w, L, 'always')); }
 /* ------------------------------------------------------------------ CALLS (iq-m5-337a, the user's P1, A) */
 /* the shared menu pattern (view/calllists.js): the head with the Steward's choice and why, then NEEDS YOU NOW, USEFUL NOW,
    THE REST and CANNOT YET as short rows; a tap opens the call's card (callCard) with its buttons */
@@ -215,7 +246,7 @@ function callCard(h, g, x, w, m){
     if (C.open) B.push(h.tb(g, `${C.name} are no ally of the «G»: answering warms their standing a little; letting it pass costs nothing.`, x + 10, w - 20, FAINT, 4, 'openCall'));
     if (isAsk(C)) two(['SAY YES', () => done(answerCall(G, C.n, true), askSaid(C, true)), GOLD, 'allyAsks'], ['NOT THIS TIME', () => done(answerCall(G, C.n, false), askSaid(C, false)), DIM, 'allyAsks']);
     else two(['ANSWER THE CALL', () => done(answerCall(G, C.n, true), 'The Company will go.'), GOLD], ['NOT THIS TIME', () => done(answerCall(G, C.n, false), 'The call is declined.'), DIM]); }
-  else if (r.ref.L){ const L = r.ref.L; B.push(listingBlock(h, g, x, w, L), ...squadBlocks(h, g, x, w, L)); }
+  else if (r.ref.L){ const L = r.ref.L; B.push(listingBlock(h, g, x, w, L, true), ...squadBlocks(h, g, x, w, L, true), ...guildBlocks(h, g, x, w, L), ...inviteBlocks(h, g, x, w, L)); }      /* (INVITE GUILDS shows its guilds here too; the squads open, the owner, 14 Dec) */
   else if (r.kind === 'rift' && r.ref.s){ const s = r.ref.s, RL = riftLines(G, s);
     if (RL){ B.push(h.tb(g, `${RL.when} ${RL.pays}`, x + 10, w - 20, CREAM, 4, 'rift')); for (const c of RL.conds) B.push(h.tb(g, `${c.name}${c.what ? `: ${c.what}` : ''}`, x + 10, w - 20, DIM, 2, 'rift')); }
     two(['GO HERE NEXT', () => { if (!setNext(G, s.id)){ act(h, 'The Company can\'t go there yet.'); return; } done(null, `The Company makes for ${s.name} next.`); }, r.group === 'cannot' ? FAINT : GOLD], ['SHOW ON MAP', () => h.showPlace && h.showPlace(s.id), DIM, 'showOnMap']); }
@@ -232,7 +263,7 @@ function callCard(h, g, x, w, m){
 function hostBlocks(h, g, x, w){
   const G = h.guild, B = [];
   if (!togetherOpen(G, 'joint')){ B.push(h.tb(g, 'Joint runs open at rank C.', x + 10, w - 20, DIM, 4, 'jointRun')); return B; }
-  B.push(h.tb(g, 'A joint run: the Company and another guild\'s party work a dungeon together, every party in at the same mouth and on the same floors, the haul shared by heads. An ally comes first, else a guild that counts the «G» Friendly by a good margin.', x + 10, w - 20, DIM, 6, 'jointRun'));
+  B.push(h.tb(g, 'The Company and another guild work a dungeon together, the haul shared by heads.', x + 10, w - 20, DIM, 6, 'jointRun'));      /* (one line; the rest in its tip, the owner, 14 Dec) */
   const S = jointSites(G, 5); if (!S.length) B.push(h.tb(g, 'No dungeon near the Company\'s level is known now.', x + 10, w - 20, FAINT, 4));
   for (const s of S){ const q = partnerFor(G, s), L = wrap(`${s.name} (Grade ${ROMAN[s.grade] || s.grade}, level ${s.level}): ${q ? `${q.name} would come` : 'no allied or friendly guild is free to come'}.`, w - 30);
     B.push({h: L.length*10 + 28, draw: by => { L.forEach((l, i) => T(g, l, x + 12, by + i*10, q ? CREAM : FAINT)); h.tipHit(x + 8, by - 2, w - 16, L.length*10, 'jointRun');

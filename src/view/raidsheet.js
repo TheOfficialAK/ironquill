@@ -96,7 +96,7 @@ function chestBlocks(h, g, x, w){
     B.push(h.tb(g, `THE WALLS  ·  ${FORT_WORD[t].toUpperCase()}`, x + 10, w - 20, GOLD, 2, 'fort'));
     if (t) B.push(h.tb(g, FORT_LINE[t], x + 10, w - 20, FAINT, 2));
     if (F) B.push(h.tb(g, `The masons are at work on ${FORT_WORD[F.tier].toLowerCase()}: done ${onDay(Math.floor(F.done/1800) + 1, G)}.`, x + 10, w - 20, CREAM, 4));
-    else if (t < 3){ B.push(h.tb(g, `Next: ${FORT_WORD[t + 1].toLowerCase()}. ${FORT_LINE[t + 1]} ${CHEST.fort.days[t]} days' work.`, x + 10, w - 20, FAINT, 2)); B.push(row(`RAISE IT (${whole(fortPrice(G, t + 1))})`, 'fort', fortWhy(G) ? () => act(h, raiseFort(G), 'The masons begin.') : () => askFirst(h, {title: `Raise the walls to ${FORT_WORD[t + 1].toLowerCase()}?`, lines: [`${whole(fortPrice(G, t + 1))} gold is spent now; the masons need ${CHEST.fort.days[t]} days.`], yes: 'RAISE IT', act: () => act(h, raiseFort(G), 'The masons begin.')}), fortWhy(G) ? FAINT : GOLD)); } }
+    else if (t < 3){ B.push(h.tb(g, `Next: ${FORT_WORD[t + 1].toLowerCase()}. ${FORT_LINE[t + 1]} ${CHEST.fort.days[t]} days' work.`, x + 10, w - 20, FAINT, 2)); if (fortWhy(G)) B.push(h.tb(g, fortWhy(G), x + 10, w - 20, FAINT, 2, 'fort')); B.push(row(`RAISE IT (${whole(fortPrice(G, t + 1))})`, 'fort', fortWhy(G) ? () => act(h, raiseFort(G), 'The masons begin.') : () => askFirst(h, {title: `Raise the walls to ${FORT_WORD[t + 1].toLowerCase()}?`, lines: [`${whole(fortPrice(G, t + 1))} gold is spent now; the masons need ${CHEST.fort.days[t]} days.`], yes: 'RAISE IT', act: () => act(h, raiseFort(G), 'The masons begin.')}), fortWhy(G) ? FAINT : GOLD)); } }
   // R2
   { const on = insured(G), W = fixWar(G);
     B.push(h.tb(g, `INSURANCE ON THE VAULT  ·  ${on ? 'TAKEN' : 'NONE'}`, x + 10, w - 20, GOLD, 2, 'insure'));
@@ -109,6 +109,7 @@ function chestBlocks(h, g, x, w){
   B.push(h.tb(g, `THE WAR CHEST  ·  ${whole(chestOf(G))} GOLD`, x + 10, w - 20, GOLD, 2, 'warchest'));
   B.push(h.tb(g, 'Scouts and sellswords are paid from it before the coffers. The Steward fills it only while the Charter\'s RAIDS is THE STEWARD\'S, by the Save Purse.', x + 10, w - 20, FAINT, 2));
   B.push({h: 24, draw: by => { const bw = Math.floor((w - 30)/2); btn(h, g, x + 10, by, bw, `PUT IN ${whole(chestStep(G))}`, () => act(h, fillChest(G)), GOLD, 'warchest'); btn(h, g, x + 20 + bw, by, bw, 'TAKE IT OUT', () => act(h, emptyChest(G), 'The war chest is emptied into the coffers.'), chestOf(G) ? GOLD : FAINT, 'warchest'); }});
+  if (!chestOf(G)) B.push(h.tb(g, 'The war chest is empty: nothing to take out.', x + 10, w - 20, FAINT, 2, 'warchest'));      /* (a greyed button says why on the sheet, the owner, 14 Dec) */
   // P4
   { const S = sellswordsFor(G); B.push(h.tb(g, `SELLSWORDS  ·  ${S ? `${S.n} HIRED` : 'NONE HIRED'}`, x + 10, w - 20, GOLD, 2, 'sellswords'));
     const bf = bandFor(G); B.push(h.tb(g, `A band of ${CHEST.sell.n[0]} to ${CHEST.sell.n[1]} hired for the next raid, at ${whole(sellPrice(G))} gold each (today ${bf.n}, ${whole(bf.cost)} gold), paid from the war chest first. They ride and fight with the warband, then are paid off: never heroes of the guild.${S && S.by === 'steward' ? ' The Steward hired this band out of the war chest.' : ''}`, x + 10, w - 20, FAINT, 2));
@@ -158,6 +159,8 @@ export function gateSheet(h, g, x, y, w, ht, closeBtn){
   panel(g, x, y, w, ht, 'THE GATE LODGE'); closeBtn();
   B.push(h.tb(g, 'RECENT RAIDS', x + 10, w - 20, GOLD, 2, 'gateLodge'));
   if (!rows.length) B.push(h.tb(g, 'No raids yet, on the hall or by the warband.', x + 10, w - 20, FAINT, 2));
+  B.push(h.tbGo(g, 'The walls, insurance and sellswords.', x + 10, w - 20, FAINT, 4, 'WAR CHEST', () => h.open({k: 'raids', tab: 'chest', prev: h.modal}), 'raids', 'warchest'));      /* (the lodge leads on, never a dead end: the owner, 14 Dec) */
+  B.push(h.tbGo(g, 'The gold and treasures the raiders are after.', x + 10, w - 20, FAINT, 4, 'TREASURE ROOM', () => h.open({k: 'vault', prev: h.modal}), 'vault', 'room:vault'));
   for (const r of rows.slice(0, 12)){ const lb = 'WATCH AGAIN', bw = textWidth(lb) + 18, L = wrap(`${onDay(r.day, G)}: ${r.text}`, w - 20 - (r.watch ? bw + 6 : 0));
     B.push({h: Math.max(22, L.length*10 + 6), draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + 3 + i*10, r.col)); if (r.watch) btn(h, g, x + w - 10 - bw, by, bw, lb, r.watch, GOLD, 'raidReplay'); }}); }
   h.pagedBlocks(g, 'gate', B, x, y + 14, w, y + ht - 8);

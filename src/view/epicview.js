@@ -70,7 +70,7 @@ export function epicChip(h, g, W, ry){ const G = h.guild, O = G && epicOn(G); if
 export function epicSheet(h, g, x, y, w, ht, closeBtn){
   const G = h.guild, E = fixEpics(G), O = E.on, id = O ? O.id : Object.keys(E.left)[0] || Object.keys(E.done)[0], P = EPICS[id];
   panel(g, x, y, w, ht, 'THE WAY SO FAR'); closeBtn();
-  const B = []; if (!P){ B.push(h.tb(g, 'The guild has not set out on an epic journey yet.', x + 10, w - 20, DIM, 6, 'epic')); h.pagedBlocks(g, 'epic', B, x, y + 14, w, y + ht - 8); return; }
+  const B = []; if (!P){ B.push(h.tb(g, 'The guild has not set out on an epic journey yet.', x + 10, w - 20, DIM, 6, 'epic')); h.pagedBlocks(g, 'epic', B, x, y + 14, w, y + ht - 8); h.hits.push({x, y, w, h: ht, fn: () => {}}); return; }      /* (the sheet's catch-all, as below) */
   const way = wayList(G, id);
   B.push(h.tb(g, `${P.name}${O ? '' : E.done[id] ? ': done' : ': left for now'}.`, x + 10, w - 20, GOLD, 4, 'epic'));
   // the route as walked, drawn by hand: a winding line through the stages passed, each a mark by its kind
@@ -88,6 +88,6 @@ export function epicSheet(h, g, x, y, w, ht, closeBtn){
     B.push(h.tb(g, `Kit: ${(P.kit || []).map(k => (KIT[k] || {}).name).filter(Boolean).join(', ')}.`, x + 10, w - 20, DIM, 4, 'epicKit'));
     B.push(h.tb(g, BUDGETS.map(b => `${BUDGET_NAME[b].charAt(0) + BUDGET_NAME[b].slice(1).toLowerCase()} ${budgetWord(O.bud[b])}`).join('. ') + '.', x + 10, w - 20, CREAM, 4, 'epicBudget'));
     if (O.havenAt) B.push(h.tb(g, `The last haven: ${O.havenAt}. If the Company is beaten, those who live there carry it back.`, x + 10, w - 20, FAINT, 4, 'epicHaven')); }
-  else if (E.left[id]) B.push(h.tb(g, `The way to ${E.left[id].havenAt || 'the trailhead'} is known. TAKE IT ON in the quest book to go back in${epicReady(G, id).length ? ' once the Company is ready' : ''}.`, x + 10, w - 20, DIM, 4));
+  else if (E.left[id]) B.push(h.tbGo(g, `The way to ${E.left[id].havenAt || 'the trailhead'} is known. Take it on again to go back in${epicReady(G, id).length ? ' once the Company is ready' : ''}.`, x + 10, w - 20, DIM, 4, 'TAKE IT ON', () => h.open({k: 'quest', key: 'epic:' + id, prev: h.modal}), 'quest', 'epic'));      /* (a button, not a menu path: the owner, 14 Dec) */
   h.pagedBlocks(g, 'epic', B, x, y + 14, w, y + ht - 8);
   h.hits.push({x, y, w, h: ht, fn: () => {}}); }

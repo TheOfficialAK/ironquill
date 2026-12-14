@@ -8,7 +8,7 @@
    said on the raid itself (sim/together.js allyDefence), and listed here while a raid is scouted.
    The pure part, which the sheet draws and the policing reads: nothing here changes the guild. */
 import { fixTogether, callWords, CALL_WORD, isAlly } from '../sim/together.js';
-import { roomView, roomStewardWould } from '../sim/waitroom.js';
+import { roomView, roomStewardWould, squadOptions } from '../sim/waitroom.js';
 import { stewardWould, callsMode, stewardSaid } from '../sim/callboard.js';
 import { openRifts, riftsOpen, riftsMode, condWords, RIFT } from '../sim/rifts.js';
 import { graidOpen, fixGraid, raidDungeons, graidWhy, GRAID_API, GR } from '../sim/guildraid.js';
@@ -46,7 +46,8 @@ export function callItems(G){
   const raw = new Map(T.room.map(L => [L.n, L]));
   for (const L of V){ const key = 'room:' + L.n, kind = L.k === 'joint' ? 'joint' : L.k === 'giant' ? 'giant' : 'hunt', title = L.title, gr = `Grade ${ROMAN[L.grade] || L.grade}`;
     const cnt = countdown(L.hours), base = {key, kind, name: title, tip: kind === 'joint' ? 'jointRun' : 'roomHunt', bar: L.col || null, ref: {L}};
-    if (L.ours){ const hostJ = L.k === 'joint';
+    if (L.ours){ const hostJ = L.k === 'joint', add = L.k === 'beast' && (() => { try { return squadOptions(G, L.n).some(o => o.ok); } catch (e) { return false; } })();      /* (a squad can still be added: useful now, not in hand, the owner, 14 Dec) */
+      if (add){ out.push(Object.assign(base, {group: 'useful', right: 'ADD SQUAD', sub: `The «G»'s own · ${gr} · at ${L.place}`, why: 'A squad can still ride to it: its card lists each one with ADD.', col: 'ok'})); continue; }
       out.push(Object.assign(base, {group: hostJ && L.setOut ? 'now' : 'rest', right: hostJ && L.setOut ? 'ALL READY' : L.k === 'beast' || L.k === 'giant' ? 'IN HAND' : cnt,
         sub: hostJ ? `Hosted by the «G» · ${gr}${(L.parties || []).length > 1 ? ` · with ${L.parties.slice(1).map(p => p.who).join(', ')}` : ''}` : `The «G»'s own · ${gr} · at ${L.place}`,
         why: hostJ && L.setOut ? 'Every party is ready: SET OUT sends them now.' : '', col: hostJ && L.setOut ? 'warn' : 'ok'})); continue; }
@@ -54,7 +55,7 @@ export function callItems(G){
     const sub = `Hosted by ${L.hostName} (${host}) · ${gr}${L.k === 'joint' ? '' : ` · at ${L.place}`}`;
     if (L.company){ out.push(Object.assign(base, {group: 'rest', right: cnt, sub, why: 'The Company is in it.', col: 'ok', steward: null})); continue; }
     if (!L.companyWhy) out.push(Object.assign(base, {group: 'useful', right: cnt, sub, why: sayWord(S), col: 'ok', steward: S}));
-    else if ((L.squads || []).length || (L.sendable || []).length) out.push(Object.assign(base, {group: 'rest', right: cnt, sub, why: `${stop(L.companyWhy)} ${(L.squads || []).length ? `${L.squads[0].name} could ride` : `${L.sendable[0]} could go`}.`, col: 'none', steward: S}));
+    else if ((L.squads || []).length || (L.sendable || []).length) out.push(Object.assign(base, {group: 'rest', right: cnt, sub, why: `${stop(L.companyWhy)} ${(L.squads || []).length ? `${L.squads[0].name} could ride` : `${L.sendable[0]} could go`}.`, col: 'ok', steward: S}));      /* (squads or heroes can still go: not drawn as nothing to do, the owner, 14 Dec) */
     else out.push(Object.assign(base, {group: 'cannot', right: cnt, sub, why: stop(L.companyWhy), col: 'none', steward: S})); }
   // the Hollow Rifts
   if (riftsOpen(G)) for (const s of openRifts(G, SITES)){ const why = riftsMode(G) === 'never' ? 'The Charter\'s RIFTS says NEVER.' : blocked(G, s) ? stop(blocked(G, s)) : null;

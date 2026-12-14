@@ -43,12 +43,12 @@ export function ledgerGroups(G, tab){
 
 /* ---------------------------------------------------------------- the household */
 /* the head: {title, body, tip} */
-export function householdHead(G){
+export function householdHead(G, mine){
   const L = members(G), wage = householdWages(G);
   if (!lodgeUp(G)) return {title: 'NO HOUSEHOLD YET', body: 'The household lodge is a roofless foundation; helpers come once the hall is restored.', tip: 'household'};
   const out = L.filter(q => stateOf(G, q) !== 'home').length;
   return {title: `${plural(L.length, 'HELPER', 'HELPERS')} OF ${beds(G)} BEDS  ·  ${Math.round(wage*10)/10} G A DAY`,
-    body: L.length ? `${out ? `${out} out on an errand or on the way. ` : ''}They never fight; each kind does its own work for the guild.` : 'The lodge stands empty: hire the first helpers below.', tip: 'householdHead'}; }
+    body: L.length ? `${out ? `${out} out on an errand or on the way. ` : ''}They never fight; each kind does its own work for the guild.` : (mine ? 'The lodge stands empty: hire the first helpers below.' : 'The lodge stands empty. The Steward hires by the Purse.'), tip: 'householdHead'}; }
 /* the kinds of helper in groups: [[key, title, tip, [role]]], the empty groups left out */
 export function householdGroups(G){
   const have = [], none = [], later = [];

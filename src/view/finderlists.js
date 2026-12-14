@@ -51,7 +51,7 @@ export function askRow(G, A){
   const sub = A.offer ? `Takes one of ours to ${siteName(A.site)}, Grade ${ROMAN[A.grade] || A.grade} · ${left} h left`
     : `${cap(WANT_WORD[A.want] || 'a hand')} of level ${A.lv} or better · ${siteName(A.site)}, Grade ${ROMAN[A.grade] || A.grade} · ${left} h left`;
   const warn = [A.short ? 'They may short the share.' : '', A.young ? 'A young guild for a hard site.' : ''].filter(Boolean).join(' ');
-  const why = mine ? `Waits for your answer: choose who goes.${warn ? ' ' + warn : ''}` : fits.length ? `${fits.slice(0, 3).map(first).join(', ')}${fits.length > 3 ? ' and others' : ''} would fit.${warn ? ' ' + warn : ''}` : `Nobody of ours fits it now.${warn ? ' ' + warn : ''}`;
+  const why = mine ? `Waits for your answer: choose who goes.${warn ? ' ' + warn : ''}` : fits.length ? `${fits.slice(0, 3).map(first).join(', ')}${fits.length > 3 ? ' and others' : ''} would fit; it comes to you to answer when it is the next on the wall and a run is free.${warn ? ' ' + warn : ''}` : `Nobody of ours fits it now.${warn ? ' ' + warn : ''}`;
   return {id: A.id, name: A.guild, right: A.offer ? 'A SHARE' : `${whole(A.fee)} G`, sub, why, col: mine ? 'warn' : fits.length ? 'ok' : 'none', mine, bar: A.col || null, tip: mine ? 'request' : 'finderAsk'}; }
 
 /* a run out's row */

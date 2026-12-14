@@ -53,11 +53,11 @@ export function bannerSheet(h, g, x, y, w, ht, closeBtn){
       : h.tb(g, `${nm.charAt(0) + nm.slice(1).toLowerCase()}: earned at floor 10 of ${way}.`, x + 10, w - 20, FAINT, 4, 'bannerMark')); }
   // the name of the tile last chosen, and the colours (the livery's)
   B.push(h.tb(g, `Division: ${divName(H.div)}. Emblem: ${emName(H.em)}.`, x + 10, w - 20, CREAM, 4));
-  B.push(treOpen(G, 'livery') ? h.tbGo(g, `Colours: ${liveryName(G).toLowerCase()}, the guild's livery. New colours are sewn through the Treasury's livery.`, x + 10, w - 20, FAINT, 4, 'LIVERY', () => h.open({k: 'treasury', tab: 'holdings', prev: h.modal}), 'treasury', 'tre:livery')      // (its button there and then, iq-m5-184)
+  B.push(treOpen(G, 'livery') ? h.tbGo(g, `Colours: ${liveryName(G).toLowerCase()}, the guild's livery. New colours are sewn through the Treasury's livery.`, x + 10, w - 20, FAINT, 4, 'LIVERY', () => h.open({k: 'treasury', tab: 'holdings', pop: 'livery', prev: h.modal}), 'treasury', 'tre:livery')      // (its button there and then, iq-m5-184; to the livery's own page, not HOLDINGS' list: the owner, 14 Dec)
     : h.tb(g, `Colours: ${liveryName(G).toLowerCase()}, the guild's livery. New colours can be sewn through the Treasury once the guild reaches rank D.`, x + 10, w - 20, FAINT, 4, 'tre:livery'));
   // the guild's device on the Company's shields (iq-m5-304, the Armoury Plan's G8): a switch, look only
   { const on = !!((G.settings || {}).shieldDevice); B.push({h: 26, draw: by => { h.tipT(g, 'SHIELDS', x + 10, by + 8, DIM, 'left', 'shieldDevice');
-      h.button(g, x + w - 150, by + 2, 140, on ? 'THE GUILD\'S DEVICE' : 'PLAIN FACES', null, on ? GOLD : null); h.hits[h.hits.length - 1].fn = () => { (G.settings || (G.settings = {})).shieldDevice = !on; h.onGuild && h.onGuild(); }; h.withTip('shieldDevice'); }}); }
+      h.button(g, x + w - 150, by + 2, 140, on ? 'SHIELDS SHOW: DEVICE' : 'SHIELDS SHOW: PLAIN', null, on ? GOLD : null); h.hits[h.hits.length - 1].fn = () => { (G.settings || (G.settings = {})).shieldDevice = !on; h.onGuild && h.onGuild(); }; h.withTip('shieldDevice'); }}); }
   h.pagedBlocks(g, 'banner', B, x, y + 14, w, y + ht - 8);
   h.hits.push({x, y, w, h: ht, fn: () => {}});
   void m;
