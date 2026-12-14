@@ -49,19 +49,13 @@ y:R('.....|.....|#...#|#...#|#...#|#...#|.####|....#|.###.'), z:R('.....|.....|#
    alpha lands within one level in 255 of its letters' own pixels (the shadow's .9 is kept as 230 of 255 on its canvas),
    which no eye can see; RUNS.alpha false writes faded lines letter by letter as before. RUNS.why counts the lines still
    written letter by letter, by why (the frame check prints them) */
-export const RUNS = {on: true, alpha: true, cap: 3000, px: 2e6, seen: 6000, made: 0, hit: 0, why: {alpha: 0, place: 0, once: 0, short: 0, col: 0, rate: 0}, rate: 20};
-/* (iq-m5-407; the user's iPhone on the realm map in a storm: 149 to 172 canvases made a second, most of them kept lines,
-   text that changes every few frames kept again and again) at most RUNS.rate new kept lines a second: past it a line is
-   written by its glyphs (one drawImage a letter, no canvas made), as a line seen once is */
-let rateT = 0, rateN = 0;
+export const RUNS = {on: true, alpha: true, cap: 3000, px: 2e6, seen: 6000, made: 0, hit: 0, why: {alpha: 0, place: 0, once: 0, short: 0, col: 0}};
 const RUN = new Map(), SEEN = new Set(); let runPx = 0;
 const H_MAX = Math.max(...Object.values(G).map(gl => gl.length));
 function runOf(str, col, tight, nums){
   const key = (tight ? 'T' : 't') + (nums ? 'N' : 'n') + col + '\u0001' + str; let e = RUN.get(key);
   if (e){ RUN.delete(key); RUN.set(key, e); RUNS.hit++; return e; }      /* (e.fs: the fill the letters leave set, set again on a kept line's canvas) */
   if (!SEEN.has(key)){ if (SEEN.size >= RUNS.seen) SEEN.clear(); SEEN.add(key); return null; }      /* (a line written once, a fade's passing colour, is never kept) */
-  const now = typeof performance !== 'undefined' ? performance.now() : 0; if (now - rateT > 1000){ rateT = now; rateN = 0; }
-  if (++rateN > RUNS.rate){ RUNS.why.rate++; return null; }      /* (still marked seen: kept the next time there is room) */
   SEEN.delete(key); let w = 0; for (const ch of str) w += tight && ch === ' ' ? 2 : (G[ch] || G['?'])[0].length + 1;
   const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = H_MAX; const q = c.getContext('2d'); letters(q, str, 0, 0, col, tight, nums); c.fs = q.fillStyle;
   RUN.set(key, c); runPx += c.width*c.height; RUNS.made++;
