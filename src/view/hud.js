@@ -29,7 +29,8 @@ import { LEGIBLE } from '../gfx/font.js';
 import { speechBubble, groupTag } from '../gfx/draw.js';
 import { onDay, dateWord } from '../sim/calendar.js';
 import { drawSkill, hasSkillIcon } from './skillart.js';
-import { sheetHeight, pageSplit } from './uiengine.js';
+import { sheetHeight, pageSplit, MOTION, ease } from './uiengine.js';
+import { stillMotion, feelOpen, feelSheet, feelTarget, feelPoint, feelSettled, FEEL, feelBought, feelShort, feelDeny } from './tapfeel.js';      // how a tap answers: pressed, heard, coins and words in place (14 Dec)
 import { lifeSheet, buildingSheet } from './lifesheet.js';
 import { keeperSheet } from './keepercard.js';
 import { isSettlement, placeById, PLACES, REGIONS, SERVICES } from '../sim/world.js';
@@ -317,7 +318,7 @@ function bigPixel(g, str, cx, y, col){
   if (AU && AU.on) AU.texts.push({str, x: x0, y, w: w2, h: 14, c: g.canvas && g.canvas.width, cv: g.canvas, seq: AU.seq = (AU.seq || 0) + 1});
   return w2; }
 const packLine = (parts, w) => { const out = []; let cur = ''; for (const p of parts.filter(Boolean)){ const t = cur ? cur + '  ·  ' + p : p; if (!cur || textWidth(t) <= w) cur = t; else { out.push(cur); cur = p; } } if (cur) out.push(cur); return out.flatMap(l => wrap(l, w)); };
-const ease = p => 1 - Math.pow(1 - Math.max(0, Math.min(1, p)), 3);
+/* (the interface's one easing and its times: view/uiengine.js MOTION, 14 Dec) */
 /* what pressing GO HERE says: the pick, and why it must wait when it must (sim/trip.js pickWait; the user's points 5 and 6) */
 /* a decision card up over the realm map (a seat, a beast, a giant, a pact): PICK ON THE MAP waits under it (iq-m5-334n) */
 const seatUp0 = h => { const R = h.guild && h.guild.realm; return !!R && (!!(R.seatAsk && !R.seatAsk.answer) || !!(R.beasts && (R.beasts.ask || (R.beasts.giant && !R.beasts.giant.answer))) || !!(R.together && (R.together.offer || (R.together.calls || []).some(c => !c.answer)))); }, CHOOSE_H = 46;
@@ -452,6 +453,7 @@ export class Hud {
     // overlay left on screen after accepting a request, the fade reset every frame and its dim never lifting)
     if (this._ghost) return;
     if (isSheet(v)){ this.anim.sheet = isSheet(o) ? .35 : 0; this.anim.dimHeld = isSheet(o); }      // sheet to sheet: a shorter slide, and the dim behind stays put (31 Oct)
+    if (!this._measuring) feelSheet(isSheet(v) ? (isSheet(o) ? 'page' : 'open') : isSheet(o) ? 'close' : null);      /* (heard as it eases: up, over, down; view/tapfeel.js, 14 Dec) */
     this.anim.out = isSheet(o) && !isSheet(v) ? {m: o, t: 0} : null; this.anim.tabKey = null; }
   /* how tall a row of buttons must be (UI units) for a thumb's tap of TAP.fail CSS px on this phone, less the gap between rows (iq-m5-215) */
   /* the last hit made a thumb's height, centred on what it was (a chip drawn 14 high taps 40 CSS px; iq-m5-215) */
@@ -531,7 +533,7 @@ export class Hud {
       if (e.type === 'levelup'){ const h = run.heroes.find(q => q.id === e.id); if (h) this.banner = {text: 'LEVEL ' + e.lv, sub: e.perk ? `${h.name} takes ${LV_PERKS[e.perk][0]}` : `${h.name} grows stronger`, t: 0}; }
     }
   }
-  tick(dt){ const A = this.anim; A.dt = dt; A.sheet = Math.min(1, A.sheet + dt/.18); A.tab = Math.min(1, A.tab + dt/.14); A.mode = Math.min(1, A.mode + dt/.25); if (A.out && (A.out.t += dt/.14) >= 1) A.out = null;
+  tick(dt){ const A = this.anim; A.dt = dt; A.sheet = Math.min(1, A.sheet + dt/MOTION.open); A.tab = Math.min(1, A.tab + dt/MOTION.tab); A.mode = Math.min(1, A.mode + dt/.25); if (A.out && (A.out.t += dt/MOTION.close) >= 1) A.out = null;
     { const Z = this.scrollZone, S = Z && Z.S; if (S && !S.held && S.vel){ S.off += S.vel*dt; S.vel *= Math.exp(-SCROLL.fric*dt); if (Math.abs(S.vel) < 4) S.vel = 0;      // a flung list glides to a stop (iq-m5-203)
       if (S.off < 0 || S.off > S.max){ S.off = Math.max(0, Math.min(S.max, S.off)); S.vel = 0; } S.stick = S.off >= S.max - 1; } }
     if (this.note && (this.note.t += dt) > 3.2) this.note = null; if (this.toast && (this.toast.t += dt) > 6) this.toast = null; if (this.banner && (this.banner.t += dt) > 3.2) this.banner = null; }
@@ -566,11 +568,17 @@ export class Hud {
     // a sheet just closed fades away over what is now showing (it takes no taps)
     if (A.out && this.sheetGeom){ const keep = this.hits, cur = this._modal, sel = this.sel, p = ease(A.out.t); this._modal = A.out.m; this._ghost = true;
       const AU = globalThis.__IQ_AUDIT; globalThis.__IQ_AUDIT = null;      // the fading sheet is not part of the screen's layout
-      g.save(); g.globalAlpha = 1 - p; g.translate(0, Math.round(p*10)); try { this.drawModalBody(g, run, ...this.sheetGeom); } catch (e) { A.out = null; } g.restore(); globalThis.__IQ_AUDIT = AU;
+      g.save(); g.globalAlpha = 1 - p; g.translate(0, stillMotion() ? 0 : Math.round(p*MOTION.drop)); try { this.drawModalBody(g, run, ...this.sheetGeom); } catch (e) { A.out = null; } g.restore(); globalThis.__IQ_AUDIT = AU;
       this._ghost = false; this._modal = cur; this.sel = sel; this.hits = keep; }
     if (this.sceneToast && this.mode !== 'scene'){ const C = this.sceneToast; if (C.mode == null) C.mode = this.mode; else if (C.mode !== this.mode) this.sceneToast = null; }      /* (a scene's closing card belongs to the screen the scene gave way to: gone once the player moves on, never left over a contract's party panel or the hall's chips; a hunt's close lay over both in the UI audit, iq-m5-291) */
     if (this.sceneToast && this.mode !== 'scene' && !this.catchUp) this.sceneToastDraw(g, W, H);      // how a road scene ended, once it has faded (iq-m5-196)
     if (this.undo && !this.catchUp) this.undoBar(g, W, H);      // UNDO for a moment after letting someone go (iq-m5-324a)
+    // a piece's card just closed drops away over what is now showing (it takes no taps and is no part of the layout)
+    if (this._cardWas && this._cardWas !== this.cardOpen){ if (!this.cardOpen && !feelSettled()){ this.cardOut = {O: this._cardWas, t0: performance.now()/1000}; feelSheet('close'); } }
+    this._cardWas = this.cardOpen;
+    if (this.cardOut && !this.cardOpen && !this.catchUp){ const C = this.cardOut, keep = this.hits.slice(), box = this.cardBox, AU = globalThis.__IQ_AUDIT; globalThis.__IQ_AUDIT = null; this.cardOpen = C.O;      // (a card going away takes no taps: the sheet under it answers at once)
+      try { if (!drawCardOpen(this, g, W, H, (top || 0) + 6, this.bottom || 0, C)) this.cardOut = null; } catch (e) { this.cardOut = null; } finally { this.cardOpen = null; this.hits = keep; this.cardBox = box; globalThis.__IQ_AUDIT = AU; } }
+    else if (this.cardOpen) this.cardOut = null;
     if (this.cardOpen && !this.catchUp) drawCardOpen(this, g, W, H, (top || 0) + 6, this.bottom || 0);      // a piece's card over everything (view/itemcard.js, iq-m5-158)
     if (this.tipOpen) this.drawTipOpen(g, W, H, top);
     if (this.ask && !this.catchUp) askCard(this, g, W, H, top);      // ask first: a change hard to take back, over everything (view/askfirst.js, iq-m5-406)
@@ -614,7 +622,8 @@ export class Hud {
      long press opens it. Any tap closes it. Other parts of the game call hud.tip(key | {item} | {gem} | {title, what,
      forWhat}, anchor) and mark their hits with {tip} the same way. */
   tip(subject, anchor){
-    if (subject && subject.item){ this.cardOpen = {it: subject.item, who: subject.who || null, where: subject.where || null, acts: subject.acts || null, tab: null, pg: 0, st: {all: false, det: false}}; this.tipOpen = null; return true; }      // a piece: its full card (iq-m5-158)
+    if (subject && subject.item){ const pt = feelPoint() || (anchor ? {x: anchor.x + (anchor.w || 0)/2, y: anchor.y + (anchor.h || 0)/2} : null);      /* (it rises from where it was tapped: the shelf's piece, the row, 14 Dec) */
+      this.cardOpen = {it: subject.item, who: subject.who || null, where: subject.where || null, acts: subject.acts || null, tab: null, pg: 0, st: {all: false, det: false}, at: performance.now()/1000, from: pt}; this.cardOut = null; this.tipOpen = null; feelOpen(); return true; }      // a piece: its full card (iq-m5-158)
     const t = tipOf(subject); if (!t){ this.tipOpen = null; return false; }
     this.tipOpen = {t, a: anchor ? {x: anchor.x, y: anchor.y, w: anchor.w || 0, h: anchor.h || 0} : null, at: performance.now()/1000, pg: 0}; return true; }
   /* the Guild's Handbook at a page (view/handbook.js), over whatever sheet is open; BACK returns to it */
@@ -1902,9 +1911,9 @@ export class Hud {
     // any sheet is open; it eases in only when the first sheet opens over the map, never with a sheet's slide or a tab
     g.fillStyle = `rgba(8,9,11,${(.74*(A.dimHeld ? 1 : p)).toFixed(3)})`; g.fillRect(0, 0, W, H); this._dimDone = true;
     if (p >= 1 && q >= 1){ const R = this.pageStill(g, W, H); try { return this.drawModalBody(R || g, run, W, H, y0, navY); } finally { this._dimDone = false; if (R) this.pageStill(g, W, H, R); } }
-    g.save(); g.globalAlpha = Math.min(p, .55 + .45*q); g.translate(0, Math.round((1 - p)*16));
+    g.save(); g.globalAlpha = Math.min(p, .55 + .45*q); g.translate(0, stillMotion() ? 0 : Math.round((1 - p)*MOTION.slide));
     try { this.drawModalBody(g, run, W, H, y0, navY); } finally { this._dimDone = false; } g.restore();
-    const dy = Math.round((1 - p)*16); if (dy) for (const h of this.hits) h.y += dy;       // taps land where the sheet is drawn
+    const dy = stillMotion() ? 0 : Math.round((1 - p)*MOTION.slide); if (dy) for (const h of this.hits) h.y += dy;       // taps land where the sheet is drawn
   }
   /* the settled page's recorder (SHEET_STILL), or null to draw as before; given R, the frame's page laid on the screen.
      The still frame's counters are the page's own meanwhile (the Quarter's tools count the Quarter's) */
@@ -1960,10 +1969,11 @@ export class Hud {
       const half = Math.floor((W - 30)/2), aw = Math.min(half, textWidth(A.label) + 24), bw = Math.min(W - 30 - aw - 6, Math.max(96, textWidth(shown) + 20)), ax = W - 14 - aw;
       nine(g, 'plate', 14, fy + 2, bw, bh, 4); T(g, fit(shown, bw - 8), 14 + bw/2, ty, GOLD, 'center');
       nine(g, 'plate', ax, fy + 2, aw, bh, 4, 'brass'); T(g, fit(A.label, aw - 8), ax + aw/2, ty, INK, 'center');
-      this.hits.unshift({x: ax - 2, y: fy - 2, w: W - 8 - ax + 2, h: SHEET_FOOT + 2, fn: A.fn, tip: A.tip}, {x: 8, y: fy - 2, w: ax - 10, h: SHEET_FOOT + 2, fn});
+      this.hits.unshift({x: ax - 2, y: fy - 2, w: W - 8 - ax + 2, h: SHEET_FOOT + 2, fn: A.fn, tip: A.tip, vis: {x: ax, y: fy + 2, w: aw, h: bh}}, {x: 8, y: fy - 2, w: ax - 10, h: SHEET_FOOT + 2, fn, vis: {x: 14, y: fy + 2, w: bw, h: bh}});
+      if (A.tip === 'basketSend') feelTarget('send', {x: ax, y: fy + 2, w: aw, h: bh});      /* (the basket's SEND: where an added thing's coin lands when the basket's own line is not in view) */
     } else {
       const bw = Math.min(W - 24, Math.max(96, textWidth(shown) + 24)), bx = Math.round(W/2 - bw/2); nine(g, 'plate', bx, fy + 2, bw, bh, 4); T(g, shown, W/2, ty, GOLD, 'center');
-      this.hits.unshift({x: 8, y: fy - 2, w: W - 16, h: SHEET_FOOT + 2, fn});      // (first, so the tap round the sheet never takes it)
+      this.hits.unshift({x: 8, y: fy - 2, w: W - 16, h: SHEET_FOOT + 2, fn, vis: {x: bx, y: fy + 2, w: bw, h: bh}});      // (first, so the tap round the sheet never takes it; vis: the plate that goes down under the finger)
     }
     this.footInfo = Object.assign({fn, y: fy, of: m}, B);      // (the UI audit presses it and checks it goes where it says)
   }
@@ -2731,12 +2741,12 @@ export class Hud {
     this.tipT(g, `GOLD  ${whole(G.gold)}`, x + 10, ly, GOLD, 'left', 'gold'); this.tipT(g, `STOCK FOR ${STANDING_NAME[standing(G)].toUpperCase()} GUILDS`, x + w - 30, ly, DIM, 'right', 'standing:' + standing(G)); ly += 14;
     const p = draughtPrice(G); this.tipT(g, 'Healing draughts', x + 10, ly, CREAM, 'left', 'draughts'); wrap(`${Tn.draughts} packed  ·  ${p} gold each`, w - 110).forEach((l, i) => T(g, l, x + 10, ly + 10 + i*10, FAINT));
     this.button(g, x + w - 84, ly + 1, 74, `BUY 4  ${p*4}G`, null, G.gold < p*4 ? FAINT : GOLD);      /* (faint with too little gold, as the stables: the owner, 14 Dec) */
-    this.hits[this.hits.length - 1].fn = () => { const r = buyDraughts(G, 4); save(); this.note = {text: r === 'ok' ? 'Four draughts go with the Company on its next contract.' : 'Not enough gold.', t: 0}; };
+    this.hits[this.hits.length - 1].fn = () => { const g0 = G.gold || 0, r = buyDraughts(G, 4); save(); feelBought(r, p*4, g0); if (r === 'ok') this.note = {text: 'Four draughts go with the Company on its next contract.', t: 0}; };      /* (refused, the button says why: view/tapfeel.js, 14 Dec) */
     ly += 28;
     // materials, at the price the Steward pays when a room is short (2.5 times their worth)
     this.tipT(g, 'Materials', x + 10, ly, CREAM, 'left', 'materials'); ly += 10; { const mk = Object.keys(MAT_PRICE), bw = Math.floor((w - 20 - (mk.length - 1)*4)/mk.length);
       mk.forEach((k, i) => { const bx = x + 10 + i*(bw + 4); this.tipT(g, MATERIALS[k].split(' ')[1].replace(/^./, c => c.toUpperCase()), bx, ly, FAINT, 'left', 'mat:' + k); T(g, `${G.materials[k] || 0} held`, bx, ly + 10, DIM);
-        this.button(g, bx, ly + 21, bw, `1 · ${matPrice(G, k)}G`, null, G.gold < matPrice(G, k) ? FAINT : GOLD); this.hits[this.hits.length - 1].fn = () => { const r = buyMat(G, k, 1); save(); this.note = {text: r === 'ok' ? `One ${MATERIALS[k].toLowerCase()} bought.` : 'Not enough gold.', t: 0}; }; }); ly += 44; }
+        this.button(g, bx, ly + 21, bw, `1 · ${matPrice(G, k)}G`, null, G.gold < matPrice(G, k) ? FAINT : GOLD); this.hits[this.hits.length - 1].fn = () => { const g0 = G.gold || 0, r = buyMat(G, k, 1); save(); feelBought(r, matPrice(G, k), g0); if (r === 'ok') this.note = {text: `One ${MATERIALS[k].toLowerCase()} bought.`, t: 0}; }; }); ly += 44; }
     ly = para(`The Steward buys draughts and clear upgrades here before each contract when the Purse is set to Arm, and materials when a room is short of them. New stock every two days.`, x + 10, ly, w - 20, FAINT) + 6;
     // the shop as a scene (iq-m5-185): the merchant behind the counter, the stock on the shelves; a tap brings a piece's row below
     const msel = Tn.stock.some(q => q.uid === this.modal.sel) ? this.modal.sel : (Tn.stock[0] || {}).uid, kp = keeperOf('greywater', 'market'), mm = this.modal;
@@ -2744,7 +2754,7 @@ export class Hud {
       keeperSpec: kp ? folkSpec(kp) : stallSpec('greywater:market'), keeperId: kp ? kp.id : 'greywater:market', onPick: it => { mm.sel = it.uid; mm.card = it.uid; }, onPage: pg => { mm.bay = pg; },
       onKeeper: () => { if (kp && this.openTalk && companyHere(G) === 'greywater') this.openTalk(kp.id); else this.note = {text: 'The merchant nods and goes back to the ledger.', t: 0}; }})}] : [];
     // one row for the piece picked, with the one verdict (view/shoprow.js, 14 Dec); bought, it goes to the stash
-    const blocks = scene.concat(Tn.stock.filter(q => q.uid === msel).map(it => { const buy = () => { const r = buyItem(G, it.uid, q => addToStash(G, q)); save(); this.note = {text: r === 'ok' ? `${The(it.name)} goes to the stash.` : r === 'cost' ? 'Not enough gold.' : 'Already sold.', t: 0}; if (r === 'ok') this.cardOpen = null; };
+    const blocks = scene.concat(Tn.stock.filter(q => q.uid === msel).map(it => { const buy = () => { const g0 = G.gold || 0, r = buyItem(G, it.uid, q => addToStash(G, q)); save(); feelBought(r === 'ok' || r === 'cost' ? r : 'sold', it.price, g0); if (r === 'ok'){ this.note = {text: `${The(it.name)} goes to the stash.`, t: 0}; this.cardOpen = null; } };
       const label = `${whole(it.price)} G`, off = G.gold < it.price, acts = [{label: `BUY · ${label}`, fn: buy, main: !off && rowVerdict(G, it).up}];
       if (mm.card === it.uid){ mm.card = null; this.tip({item: it, where: 'shop', acts}); }
       return shopRow(this, g, x, w, it, {btn: {label, fn: buy, off}, acts}); }));
@@ -3219,7 +3229,7 @@ export class Hud {
       for (let it = 0; it < 8; it++){ const sum = need.reduce((a, n) => a + Math.max(n, lv), 0), low = need.filter(n => n <= lv).length; if (Math.abs(sum - room) < .5 || !low) break; lv += (room - sum)/low; } }
     const widths = need.map(n => Math.max(n, lv)), extra = 0;
     list.forEach(([k, nm], i) => { const tw = Math.floor(widths[i] + extra), on = cur === k; nine(g, 'plate', bx, y, tw, 16, 4, on ? 'tabOn' : null);
-      T(g, nm, bx + tw/2, y + 5, on ? GOLD : DIM, 'center'); const hx = bx, TH = Math.max(16, this.thumb(0)); this.hits.push({x: hx, y: y + 20 - TH, w: tw, h: TH, fn: () => set(k), tip: list[i][2], on});      /* (a thumb's tap, grown up over the title's row: iq-m5-215) */      /* (on: the tab showing, which a press leaves as it is) */ at.push([k, bx, tw]); bx += tw + gap; });
+      T(g, nm, bx + tw/2, y + 5, on ? GOLD : DIM, 'center'); const hx = bx, TH = Math.max(16, this.thumb(0)); this.hits.push({x: hx, y: y + 20 - TH, w: tw, h: TH, fn: () => set(k), tip: list[i][2], on, vis: {x: hx, y, w: tw, h: 16}});      /* (a thumb's tap, grown up over the title's row: iq-m5-215) */      /* (on: the tab showing, which a press leaves as it is) */ at.push([k, bx, tw]); bx += tw + gap; });
     return at;
   }
   /* HEROES · STASH · TAVERN · RELICS (iq-m5-172, A1: the stash, the tavern and relics are tabs of the HEROES sheet): drawn

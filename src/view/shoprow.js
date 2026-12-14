@@ -20,7 +20,7 @@ const CREAM = '#e6e8ec', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a';
 export function rowVerdict(G, it){ const V = gearVerdict(G, it, 'shop'); return V ? {text: V.k === 'give' ? V.short : 'No one gains', up: V.k === 'give', V} : {text: '', up: false, V: null}; }
 export function shopRow(h, g, x, w, it, o){
   o = o || {}; const G = h.guild, R = rowVerdict(G, it), TB = Math.max(24, h.thumb ? h.thumb(0) : 24), b = o.btn, bw = b ? Math.max(74, textWidth(b.label) + 16) : 0;
-  const NL = wrap(it.name, w - 50 - bw), SL = R.text ? wrap(R.text, w - 50 - bw) : [], rh = Math.max(TB + 6, (NL.length + SL.length)*10 + 8);
+  const NL = wrap(it.name, w - 58 - bw), SL = R.text ? wrap(R.text, w - 58 - bw) : [], rh = Math.max(TB + 6, (NL.length + SL.length)*10 + 8);
   const U = o.under || [], uw = U.map(u => Math.max(64, textWidth(u.label) + 18)), urows = []; { let cx = 0, row = []; U.forEach((u, i) => { if (row.length && cx + uw[i] > w - 44){ urows.push(row); row = []; cx = 0; } row.push(i); cx += uw[i] + 6; }); if (row.length) urows.push(row); }
   const acts = o.acts || (b && !b.off ? [{label: b.label, fn: b.fn, main: R.up, tip: b.tip}] : []);
   const open = () => h.tip({item: it, where: 'shop', acts});

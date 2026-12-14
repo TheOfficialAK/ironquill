@@ -149,6 +149,7 @@ const NUM_END = /[0-9]%?[)\].,;:]*$/, NUM_START = /^[(+\-−]?[0-9]/;
 export function keepRanges(words){ const out = [];
   for (let k = 0; k < words.length; k++){ const w = words[k];
     if (out.length && NUM_END.test(out[out.length - 1]) && /^(to|–|-|−)$/.test(w) && k + 1 < words.length && NUM_START.test(words[k + 1])){ out[out.length - 1] += ' ' + w + ' ' + words[k + 1]; k++; continue; }
+    if (out.length && /[0-9]$/.test(out[out.length - 1]) && /^G[)\].,;:!?]*$/.test(w)){ out[out.length - 1] += ' ' + w; continue; }      // a sum and its G travel together ("sell it for 73 / G." read half done)
     out.push(w); }
   return out; }
 export const BINDS = /^(a|an|the|of|to|in|on|at|by|as|or|and|is|for|I|&)$/i;

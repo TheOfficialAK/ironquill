@@ -9,6 +9,7 @@
      running balance and what changed most;
    - campStashSheet: the forward camp's small stash.
    Every sheet takes the Hud (h) for its helpers and draws only text, panels and the atlas's icons. */
+import { feelBought, feelAdded, feelPaid, feelPop, feelDeny, feelTarget } from './tapfeel.js';      // how a tap answers: coins and words in place (the owner, 14 Dec)
 import { sheetHead } from './ironhead.js';
 import { whole } from '../sim/numfmt.js';
 import { CARE, CARE_NAME, CARE_ONE, fixCare, carePrice, buyCare, careStock } from '../sim/care.js';
@@ -63,23 +64,25 @@ const n = v => whole(v);
 const AMBER = '#ffb070';
 const basketOf = (h, place) => ({lines: linesAt(h, place)});      /* (a town's own lines, read only) */
 /* a line on or off the basket, said in the note */
-const toggle = (h, place, line, test, label) => { const on = toggleLine(h, Object.assign({place}, line), test), t = label || lineLabel(line); say(h, on ? `On the basket: ${t}.` : `Off the basket: ${t}.`); return on; };
+const toggle = (h, place, line, test, label) => { const on = toggleLine(h, Object.assign({place}, line), test), t = label || lineLabel(line); if (on) feelAdded(); say(h, on ? `On the basket: ${t}.` : `Off the basket: ${t}.`); return on; };      /* (put on: a coin flies to the basket's line, which pops: view/tapfeel.js, 14 Dec) */
 /* a button whose hit runs fn */
 const btn = (h, g, x, y, w, label, fn, col) => { h.button(g, x, y, w, label, null, col); h.hits[h.hits.length - 1].fn = fn; };
 const say = (h, text) => { h.note = {text, t: 0}; };
 const why = r => ({cost: 'Not enough gold.', gone: 'Someone else got there first.', away: 'Only while the Company is here.', beds: 'No free beds at the hall. Build up the Barracks.', full: 'The Company carries all the draughts it can.'})[r] || 'That cannot be done now.';
 /* send every town of the basket that can go now; the note says what rode and what waits */
-export const sendAll = h => { const R = sendBasket(h.guild, h); h.onGuild && h.onGuild(); say(h, sentWords(R)); return R; };
+export const sendAll = h => { const R = sendBasket(h.guild, h); h.onGuild && h.onGuild(); if (R.sent.length){ feelPaid(); feelPop('basket'); } else if (R.left.length) feelDeny('CANNOT GO YET', 'NOT YET'); say(h, sentWords(R)); return R; };      /* (the couriers' fees paid: coins from the purse to SEND, 14 Dec) */
 /* the foot bar's SEND while the basket holds anything (iron and brass, 14 Dec: the sheet's main action on the right) */
 const footSend = h => { const P = basketPlan(h.guild, h); if (P.lines) h.footAct = {label: P.sendable > 1 ? `SEND ${P.sendable} COURIERS` : 'SEND', fn: () => sendAll(h), tip: 'basketSend'}; return P; };
 /* the basket in one strip, on a town's services and a service: what it holds and the button to see it all (the ORDER) */
 function basketStrip(h, g, x, w, back){ const P = basketPlan(h.guild, h); if (!P.lines) return null;
   const t = `THE BASKET: ${P.lines === 1 ? 'ONE THING' : P.lines + ' THINGS'} FROM ${P.couriers === 1 ? 'ONE TOWN' : P.couriers + ' TOWNS'}, ABOUT ${n(P.goods + P.fee)} G`;
-  return h.tbGo(g, t, x + 10, w - 20, GOLD, 6, 'SEE IT', () => { const m = h.modal; if (back && back.k === 'couriers'){ back.tab = 'order'; h.modal = back; } else h.open({k: 'couriers', tab: 'order', prev: m}); }, 'couriers', 'basket'); }
+  const B = h.tbGo(g, t, x + 10, w - 20, GOLD, 6, 'SEE IT', () => { const m = h.modal; if (back && back.k === 'couriers'){ back.tab = 'order'; h.modal = back; } else h.open({k: 'couriers', tab: 'order', prev: m}); }, 'couriers', 'basket'), d = B.draw, lead = 'THE BASKET: ';
+  B.draw = by => { const r = d(by); feelTarget('basket', {x: x + 10 + textWidth(lead) - 1, y: by - 1, w: textWidth(t.slice(lead.length).split(' FROM ')[0]) + 2, h: 10}); return r; };      /* (its count: where an added thing's coin lands, and pops, view/tapfeel.js) */
+  return B; }
 /* one offer as a row: its icon, what it is (a piece in its rarity's colour), the line under it, and ADD with the price,
    or REMOVE once it is on the basket. o: an offersAt or orderNeeds row; town: the town's line under it (the ORDER) */
 function offerRow(h, g, x, w, o, town){
-  const on = inBasket(h, o.line.place, lineTest(o.line)), label = on ? 'REMOVE' : `ADD ${n(o.price)} G`, bw = Math.max(64, textWidth(label) + 14), tw = w - 50 - bw;
+  const on = inBasket(h, o.line.place, lineTest(o.line)), label = on ? 'REMOVE' : `ADD ${n(o.price)} G`, bw = Math.max(64, textWidth(label) + 14), tw = w - 58 - bw;      /* (laid as a shop's row: the words at 40, the button 12 in, view/shoprow.js, 14 Dec) */
   const NL = wrap(o.what, tw), SL = wrap(o.sub || '', tw), WL = town ? wrap(town, tw) : [], hh = Math.max(h.thumb(0, 28) - 2, (NL.length + SL.length + WL.length)*10 + 6);
   return {h: hh + 3, row: true, draw: by => { g.fillStyle = on ? '#1e2a1e' : IRON.row; g.fillRect(x + 8, by, w - 16, hh); g.fillStyle = on ? GREEN : o.up || o.who ? GOLD : IRON.rule; g.fillRect(x + 8, by, 3, hh);
     const iy = by + Math.floor((hh - 22)/2); blit(g, 'sslot', x + 14, iy);
@@ -87,9 +90,9 @@ function offerRow(h, g, x, w, o, town){
     else if (o.rec) bust(g, folkSpecHero(o.rec), o.rec.name, x + 14, iy - 1, .5, {expr: 'smile', frame: false});
     else { g.fillStyle = o.gemCol || (o.bookCls ? '#6a4a8a' : o.mount ? '#8a6a3a' : '#c84a4a'); g.fillRect(x + 20, iy + 6, 10, 10); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(x + 21, iy + 7, 3, 2); }
     let ty = by + Math.floor((hh - (NL.length + SL.length + WL.length)*10)/2) + 1;
-    NL.forEach(l => { T(g, l, x + 42, ty, o.item ? RCOL[o.item.rar] || CREAM : CREAM); ty += 10; }); SL.forEach(l => { T(g, l, x + 42, ty, o.up || o.who ? '#c8d8a8' : FAINT); ty += 10; }); WL.forEach(l => { T(g, l, x + 42, ty, FAINT); ty += 10; });
+    NL.forEach(l => { T(g, l, x + 40, ty, o.item ? RCOL[o.item.rar] || CREAM : CREAM); ty += 10; }); SL.forEach(l => { T(g, l, x + 40, ty, o.up || o.who ? '#c8d8a8' : FAINT); ty += 10; }); WL.forEach(l => { T(g, l, x + 40, ty, FAINT); ty += 10; });
     h.tipHit(x + 12, by, w - 30 - bw, hh, o.tip);
-    btn(h, g, x + w - 14 - bw, by + Math.floor((hh - 20)/2), bw, label, () => toggle(h, o.line.place, o.line, lineTest(o.line)), on ? DIM : GOLD); h.withTip(on ? 'basketRemove' : 'basketAdd'); }}; }
+    btn(h, g, x + w - 12 - bw, by + Math.floor((hh - 20)/2), bw, label, () => toggle(h, o.line.place, o.line, lineTest(o.line)), on ? DIM : GOLD); h.withTip(on ? 'basketRemove' : 'basketAdd'); }}; }
 
 /* ---------------------------------------------------------------- a town's services */
 /* iq-m5-334x, reworked for the owner (14 Dec, "the design of each town service is just cheap and uninspiring"): the head
@@ -138,7 +141,8 @@ export function svcSheet(h, g, x, y, w, ht, closeBtn){
     const bh = headBox(h, g, x, 0, w, tl, null, 'svc:' + m.svc, true); B.push({h: bh + 5, draw: by => headBox(h, g, x, by, w, tl, null, 'svc:' + m.svc)}); }
   if (!person){ footSend(h); const C = courierCount(G); B.push({h: 14, draw: by => { h.tipT(g, C.line, x + 10, by + 2, C.free ? GREEN : AMBER, 'left', 'couriersHead'); }}); const S = basketStrip(h, g, x, w, m.prev && m.prev.prev); if (S) B.push(S); }      /* the one basket, seen from every level (the owner, 14 Dec) */
   const deal = what => { m.deal = {n: ((m.deal || {}).n || 0) + 1, what}; };      // the keeper in the scene answers a buy or a change of the basket (the shops' polish, 14 Dec)
-  const act = (o, label) => person ? () => { if (!here){ say(h, why('away')); return; } const r = buyHere(G, m.place, m.svc, o, it => goods(G, it, 'bought', q => addToStash(G, q)), rec => walkHome(G, m.place, rec)); /* bought in person: it travels in the Company's pack (sim/pack.js) */ save(); if (r === 'ok') deal('buy'); say(h, r === 'ok' ? label : why(r)); } : null;
+  const act = (o, label, cost) => person ? () => { if (!here){ feelBought('away'); say(h, why('away')); return; } const gold0 = G.gold || 0, r = buyHere(G, m.place, m.svc, o, it => goods(G, it, 'bought', q => addToStash(G, q)), rec => walkHome(G, m.place, rec)); /* bought in person: it travels in the Company's pack (sim/pack.js) */ save(); if (r === 'ok') deal('buy');
+    feelBought(r, cost, gold0); if (r !== 'cost') say(h, r === 'ok' ? label : why(r)); } : null;      /* (paid: coins from the purse to the button; refused: the button says why on itself, too little gold in place of a note: view/tapfeel.js, the owner, 14 Dec) */
   const add = (line, test, label) => () => { const was = inBasket(h, m.place, test); toggle(h, m.place, line, test, label); deal(was ? 'unbasket' : 'basket'); };
   if (U.what === 'gear' || U.what === 'post'){ const items0 = shelf(G, m.place, m.svc), shows0 = notable(G, m.place, m.svc);
     // the shop as a scene (iq-m5-185): the keeper behind the counter, the wares on the shelves, the rack and the stands; a
@@ -159,7 +163,7 @@ export function svcSheet(h, g, x, y, w, ht, closeBtn){
         if (A.length) B.push(h.tb(g, 'Set out by the door. Ask one of the Company to buy it for themselves: they pay from the purse and put it on.', x + 10, w - 20, DIM, 4, 'askBuy')); }
       const ask = a => () => { const r = askBuy(G, m.place, m.svc, it.uid, a.name, (pl, sv, o, into) => buyHere(G, pl, sv, o, into, () => {})); save(); say(h, askLine(a.name, it, r)); if (r === 'ok' || r === 'kept') h.onErrand && h.onErrand(a.name, m.place, m.svc, the(it.name)); };
       const test = q => q.k === 'item' && q.uid === it.uid, on = !person && inBasket(h, m.place, test);
-      const buy = person ? act({uid: it.uid}, `${The(it.name)} travels with the Company: worn at once if it suits one of them, else in the pack.`) : add({k: 'item', svc: m.svc, uid: it.uid, name: it.name}, test, The(it.name));
+      const buy = person ? act({uid: it.uid}, `${The(it.name)} travels with the Company: worn at once if it suits one of them, else in the pack.`, it.price) : add({k: 'item', svc: m.svc, uid: it.uid, name: it.name}, test, The(it.name));
       const label = person ? `${n(it.price)} G` : on ? 'ADDED' : `ADD ${n(it.price)} G`, first = nm => nm.split(' ')[0].toUpperCase();
       // the card's main button: buy it for the one it is better for, when they are here to be asked; else the price
       const forWho = V.k === 'give' && A.find(a => a.name === V.who), acts = forWho ? [{label: `BUY FOR ${first(V.who)} · ${n(it.price)} G`, fn: ask(forWho), main: true, tip: 'askBuy'}] : [{label, fn: buy, main: V.k === 'give', tip: person ? null : 'couriers'}];
@@ -178,7 +182,7 @@ export function svcSheet(h, g, x, y, w, ht, closeBtn){
         bust(g, folkSpecHero(p), p.name, x + 12, by + 3, 1, {expr: 'smile', frame: false});
         T(g, p.name, x + 50, by + 4, CREAM); if (p.admires){ const nw = textWidth(p.name), lab = textWidth('CAME FOR THE GUILD') + nw + 6 <= w - 142 ? 'CAME FOR THE GUILD' : 'ADMIRER'; h.tipT && h.tipT(g, lab, x + 56 + nw, by + 4, GOLD, 'left', 'colourAdmirer'); } il.forEach((l, i) => T(g, l, x + 50, by + 14 + i*9, DIM)); h.traitWords(g, p.traits, x + 50, by + 24 + ex, w - 150);
         if (h.tipHit){ h.tipHit(x + 48, by + 12, w - 130, 11, 'acumen'); let tx = x + 50; if (tl.length === 1) p.traits.forEach(t => { const nm = (TRAITS[t] || [t])[0], tw = textWidth(nm); h.tipHit(tx - 2, by + 22 + ex, tw + 4, 11, 'trait:' + t); tx += tw + textWidth(' · '); }); }
-        btn(h, g, x + w - 84, by + 5, 70, person ? `${n(p.fee)}G` : on ? 'REMOVE' : `ADD ${n(p.fee)}G`, person ? act({key: p.key}, `${p.name} is hired and sets out for the hall.`) : add({k: 'recruit', svc: m.svc, key: p.key, name: p.name, rec: p}, test, p.name), on ? DIM : GOLD); }}); } }
+        btn(h, g, x + w - 84, by + 5, 70, person ? `${n(p.fee)}G` : on ? 'REMOVE' : `ADD ${n(p.fee)}G`, person ? act({key: p.key}, `${p.name} is hired and sets out for the hall.`, p.fee) : add({k: 'recruit', svc: m.svc, key: p.key, name: p.name, rec: p}, test, p.name), on ? DIM : GOLD); }}); } }
   else if (COUNTER[U.what]){
     // every other counter as a place (iq-m5-208): the keeper behind the counter, the place's own furnishing, and what it
     // offers set out to tap (view/counterscene.js); a tap brings that offer's row to the counter below
@@ -186,32 +190,32 @@ export function svcSheet(h, g, x, y, w, ht, closeBtn){
     const careKinds = person ? ['dress', 'draught'].filter(k => CARE[k].svc.includes(m.svc)) : [];
     if (U.what === 'draughts'){ const c = draughtCost(G, m.place), T0 = fixTown(G), test = q => q.k === 'draughts', on = !person && inBasket(h, m.place, test);
       intro.push(h.tb(g, `Healing draughts at ${n(c)} gold each. The guild has ${T0.draughts || 0} packed for the Company's next contract (${DRAUGHT_CAP} at most).`, x + 10, w - 20, CREAM, 6, 'draughts'));
-      offers.push({key: 'draughts', label: 'HEALING', ic: {k: 'flask', col: '#c84a4a'}, tip: 'draughts', rows: () => [{h: 26, draw: by => btn(h, g, x + 10, by, 120, person ? `BUY 4  ${n(c*4)}G` : on ? 'REMOVE' : `ADD 4  ${n(c*4)}G`, person ? act({n: 4}, 'Draughts packed for the Company.') : add({k: 'draughts', n: 4}, test, 'Four draughts'), on ? DIM : GOLD)}]}); }
+      offers.push({key: 'draughts', label: 'HEALING', ic: {k: 'flask', col: '#c84a4a'}, tip: 'draughts', rows: () => [{h: 26, draw: by => btn(h, g, x + 10, by, 120, person ? `BUY 4  ${n(c*4)}G` : on ? 'REMOVE' : `ADD 4  ${n(c*4)}G`, person ? act({n: 4}, 'Draughts packed for the Company.', c*4) : add({k: 'draughts', n: 4}, test, 'Four draughts'), on ? DIM : GOLD)}]}); }
     else if (U.what === 'mend'){ const W0 = woundedHere(G, m.place);
       intro.push(h.tb(g, m.svc === 'shrine' ? 'The shrine\'s keeper cleans and dresses wounds: what is left of one heals twice as fast.' : 'The temple\'s healers mend the Company\'s wounded for an offering.', x + 10, w - 20, DIM, 6, 'mend'));
       if (!W0.length){ intro.push(h.tb(g, here ? 'Nobody with the Company here needs mending.' : 'Only the wounded who are here can be mended.', x + 10, w - 20, FAINT)); empty.v = 'NOBODY TO MEND'; }
       for (const nm of W0){ const c = mendHere(G, m.place, m.svc, nm), hh = G.heroes[nm], left = Math.max(0, (hh.injuredUntil - G.clock)/75);
-        offers.push({key: 'mend:' + nm, label: nm.split(' ')[0].toUpperCase(), ic: {k: 'basin'}, tip: 'mend', rows: () => [{h: 26, draw: by => { T(g, nm, x + 10, by + 3, CREAM); T(g, `${left.toFixed(1)} h to mend`, x + 10, by + 13, '#ffb070'); btn(h, g, x + w - 92, by + 2, 82, `MEND  ${n(c)}G`, act({name: nm}, `${nm} is tended.`)); }}]}); } }
+        offers.push({key: 'mend:' + nm, label: nm.split(' ')[0].toUpperCase(), ic: {k: 'basin'}, tip: 'mend', rows: () => [{h: 26, draw: by => { T(g, nm, x + 10, by + 3, CREAM); T(g, `${left.toFixed(1)} h to mend`, x + 10, by + 13, '#ffb070'); btn(h, g, x + w - 92, by + 2, 82, `MEND  ${n(c)}G`, act({name: nm}, `${nm} is tended.`, c)); }}]}); } }
     else if (U.what === 'hone'){ const L = honeable(G, m.place), c = honeCost(G, m.place);
       intro.push(h.tb(g, `The smith hones a piece once${P.services.includes('forge') ? ' (twice at the great forge)' : ''}, for ${n(c)} gold: five in a hundred more power. Deeper work is the guild forge's.`, x + 10, w - 20, DIM, 6, 'hone'));
       if (!L.length){ intro.push(h.tb(g, 'Nothing the Company carries can be honed here.', x + 10, w - 20, FAINT)); empty.v = 'NOTHING TO HONE'; }
       for (const q of L.slice(0, 12)){ const nl = wrap(`${q.hero}: ${q.it.name} (${q.it.power})`, w - 110);
-        offers.push({key: 'hone:' + q.hero + ':' + q.slot, label: q.hero.split(' ')[0].toUpperCase(), ic: {k: 'item', item: q.it}, tip: {item: q.it}, rows: () => [{h: Math.max(24, nl.length*10 + 4), draw: by => { nl.forEach((l, i) => T(g, l, x + 10, by + 3 + i*10, RCOL[q.it.rar] || CREAM)); btn(h, g, x + w - 84, by, 74, `${n(c)}G`, act({hero: q.hero, slot: q.slot}, `${The(q.it.name)} is honed.`)); }}]}); } }
+        offers.push({key: 'hone:' + q.hero + ':' + q.slot, label: q.hero.split(' ')[0].toUpperCase(), ic: {k: 'item', item: q.it}, tip: {item: q.it}, rows: () => [{h: Math.max(24, nl.length*10 + 4), draw: by => { nl.forEach((l, i) => T(g, l, x + 10, by + 3 + i*10, RCOL[q.it.rar] || CREAM)); btn(h, g, x + w - 84, by, 74, `${n(c)}G`, act({hero: q.hero, slot: q.slot}, `${The(q.it.name)} is honed.`, c)); }}]}); } }
     else if (U.what === 'mounts'){ const ML = mountsAt(G, m.place);      /* (every tier this stables keeps above the guild's own, iq-m5-324) */
       if (!ML.length){ intro.push(h.tb(g, emptyWhy(G, m.place, m.svc), x + 10, w - 20, GOLD)); empty.v = 'NOTHING FASTER'; }
       else intro.push(h.tb(g, ML.length > 1 ? `The stables here keep ${ML.length} ways to travel faster than the guild does now. Tap one to see it; the guild keeps one, the best it buys.` : 'Tap the stall to see what the stables can sell.', x + 10, w - 20, DIM, 6, 'mounts'));
       for (const M0 of ML){ const test = q => q.k === 'mount' && q.tier === M0.tier, on = !person && inBasket(h, m.place, test);
         offers.push({key: 'mount:' + M0.tier, label: M0.name.split(' ').pop().toUpperCase(), ic: {mule: M0.tier === 1, coat: MOUNT_COAT[M0.tier % MOUNT_COAT.length]}, tip: 'mount:' + M0.tier, rows: () => [h.tb(g, `${M0.name}: the Company travels ${Math.round((1 - M0.speed)*100)}% faster on foot. ${n(M0.price)} gold here.`, x + 10, w - 20, CREAM, 6, 'mount:' + M0.tier),
-          {h: 26, draw: by => btn(h, g, x + 10, by, 140, person ? `BUY  ${n(M0.price)}G` : on ? 'REMOVE' : `ADD  ${n(M0.price)}G`, person ? act({tier: M0.tier}, `${M0.name} joins the guild.`) : add({k: 'mount', tier: M0.tier, name: M0.name}, test, M0.name), on ? DIM : GOLD)}]}); } }
+          {h: 26, draw: by => btn(h, g, x + 10, by, 140, person ? `BUY  ${n(M0.price)}G` : on ? 'REMOVE' : `ADD  ${n(M0.price)}G`, person ? act({tier: M0.tier}, `${M0.name} joins the guild.`, M0.price) : add({k: 'mount', tier: M0.tier, name: M0.name}, test, M0.name), on ? DIM : GOLD)}]}); } }
     else if (U.what === 'gems'){ const Q = gemsAt(G, m.place);
       if (!Q.length){ intro.push(h.tb(g, 'The jeweller\'s tray is empty until the next delivery.', x + 10, w - 20, FAINT)); empty.v = 'THE TRAY IS EMPTY'; }
       for (const q of Q){ const test = z => z.k === 'gem' && z.key === q.key, on = !person && inBasket(h, m.place, test);
-        offers.push({key: q.key, label: (GEMS[q.gem.k] || {name: 'gem'}).name.toUpperCase(), ic: {k: 'gem', col: (GEMS[q.gem.k] || {}).col}, tip: {gem: q.gem}, rows: () => { const rh = Math.max(26, h.thumb(0) + 2), pd = Math.floor((rh - 20)/2); return [{h: rh, draw: by => { T(g, q.name.replace(/^./, c => c.toUpperCase()), x + 10, by + pd + 6, CREAM); h.tipHit && h.tipHit(x + 8, by + pd + 3, w - 100, 13, {gem: q.gem}); btn(h, g, x + w - 84, by + pd, 74, person ? `${n(q.price)}G` : on ? 'REMOVE' : `ADD ${n(q.price)}G`, person ? act({key: q.key}, 'The gem goes in the pouch.') : add({k: 'gem', key: q.key, name: `a ${q.name}`}, test, 'The gem'), on ? DIM : GOLD); }}]; }}); } }      /* (each price a thumb's tap apart, iq-m5-330: the tray's rows stood 26 apart and their buttons could not grow to 40 CSS px) */
+        offers.push({key: q.key, label: (GEMS[q.gem.k] || {name: 'gem'}).name.toUpperCase(), ic: {k: 'gem', col: (GEMS[q.gem.k] || {}).col}, tip: {gem: q.gem}, rows: () => { const rh = Math.max(26, h.thumb(0) + 2), pd = Math.floor((rh - 20)/2); return [{h: rh, draw: by => { T(g, q.name.replace(/^./, c => c.toUpperCase()), x + 10, by + pd + 6, CREAM); h.tipHit && h.tipHit(x + 8, by + pd + 3, w - 100, 13, {gem: q.gem}); btn(h, g, x + w - 84, by + pd, 74, person ? `${n(q.price)}G` : on ? 'REMOVE' : `ADD ${n(q.price)}G`, person ? act({key: q.key}, 'The gem goes in the pouch.', q.price) : add({k: 'gem', key: q.key, name: `a ${q.name}`}, test, 'The gem'), on ? DIM : GOLD); }}]; }}); } }      /* (each price a thumb's tap apart, iq-m5-330: the tray's rows stood 26 apart and their buttons could not grow to 40 CSS px) */
     else if (U.what === 'books'){ const BL = booksAt(G, m.place);
       if (!BL.length){ intro.push(h.tb(g, 'No skill book for sale this week.', x + 10, w - 20, FAINT)); empty.v = 'NO BOOK THIS WEEK'; }
       for (const b of BL){ const test = z => z.k === 'book' && z.key === b.key, on = !person && inBasket(h, m.place, test), ci = CLASS_INFO[b.cls];
         offers.push({key: b.key, label: (ci ? ci.name : b.cls).toUpperCase(), ic: {k: 'book', col: ci ? `rgb(${ci.col})` : null}, tip: 'skillBook', rows: () => [h.tb(g, `A ${b.cls}'s skill book, ${n(b.price)} gold. The guild's best ${b.cls} who can learn from it does.`, x + 10, w - 20, CREAM, 6, 'skillBook'),
-          {h: 26, draw: by => btn(h, g, x + 10, by, 140, person ? `BUY  ${n(b.price)}G` : on ? 'REMOVE' : `ADD  ${n(b.price)}G`, person ? act({key: b.key}, 'The book is the guild\'s.') : add({k: 'book', key: b.key, name: `a ${b.cls}'s skill book`}, test, 'The book'), on ? DIM : GOLD)}]}); } }
+          {h: 26, draw: by => btn(h, g, x + 10, by, 140, person ? `BUY  ${n(b.price)}G` : on ? 'REMOVE' : `ADD  ${n(b.price)}G`, person ? act({key: b.key}, 'The book is the guild\'s.', b.price) : add({k: 'book', key: b.key, name: `a ${b.cls}'s skill book`}, test, 'The book'), on ? DIM : GOLD)}]}); } }
     // care for the hurt (iq-m5-063, sim/care.js), on the same counter: field dressings and mending draughts, in person
     if (careKinds.length){ const K = fixCare(G); intro.push(h.tb(g, `CARE FOR THE HURT  ·  the Company carries ${careStock(G)}.`, x + 10, w - 20, GOLD, 4, 'care'));
       for (const k of careKinds){ const c = carePrice(G, m.place, k), nb = k === 'dress' ? 4 : 2, room = CARE.carry[k] - K[k], L = wrap(`${CARE_NAME[k][0].toUpperCase() + CARE_NAME[k].slice(1)} at ${n(c)} gold each (the Company carries ${CARE.carry[k]} at most).`, w - 130);

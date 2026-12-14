@@ -22,7 +22,9 @@ import { renownLine, quirkWords, lookWords as renownLook } from '../sim/renownpl
 import { siteById } from '../sim/realm.js';
 import { towerLookOpen, setTowerLook, nextTowerLook } from '../sim/climb.js';      /* the tower's look (R10 U8) */
 import { dateWord } from '../sim/calendar.js';
-import { liveDraw } from './framepace.js';      // something alive drawn: no quiet frame next (iq-m5-281)
+import { liveDraw } from './framepace.js';
+import { FEEL, stillMotion, feelSettled } from './tapfeel.js';      // the card rises and drops (14 Dec)
+import { MOTION, ease } from './uiengine.js';      // something alive drawn: no quiet frame next (iq-m5-281)
 import { whole } from '../sim/numfmt.js';
 import { fitWord } from '../sim/fitting.js';
 import { nine, blit, big } from '../gfx/draw.js';
@@ -271,11 +273,19 @@ export function cardRows(hud, g, G, it, o, x, w){
    then the rows; at the foot its main button in brass (view/cardacts.js, or the shop's own acts) and CLOSE. A tap
    outside closes it; the compare's columns flip to the piece worn now and back; the pager turns pages; each line opens
    its tip over it. */
-export function drawCardOpen(hud, g, W, H, top, bottom){
-  const O = hud.cardOpen, G = hud.guild; if (!O || !G) return;
+/* The card comes and goes (the owner, 14 Dec: "the item card pops up as a sudden full window"): it rises out of where it
+   was tapped (O.from: the shelf's piece, the row) over MOTION.card, opening from a small box there to its full size while
+   the dim behind fades in; closed, it drops away and fades over MOTION.cardOut (out: {t0}, drawn by hud.js with no taps
+   and no part of the layout; returns false once gone). Its taps follow it while it moves. Under the system's reduce
+   motion it only fades; the UI audit (and anything it measures) reads it at rest; a tool may pin a moment (FEEL.hold.card) */
+export function drawCardOpen(hud, g, W, H, top, bottom, out){
+  const O = hud.cardOpen, G = hud.guild; if (!O || !G) return false;
   if (globalThis.__IQ_AUDIT){ const A = globalThis.__IQ_AUDIT; A.texts.length = 0; A.boxes.length = 0; if (A.fills) A.fills.length = 0; }      // what was drawn underneath is covered
   const now = performance.now()/1000; liveDraw();
-  g.fillStyle = 'rgba(8,9,11,.66)'; g.fillRect(0, 0, W, H);
+  const pin = FEEL.hold && FEEL.hold.card != null ? Math.max(0, Math.min(1, FEEL.hold.card)) : null, rest = feelSettled() && pin == null;
+  const p = rest ? 1 : pin != null ? ease(pin) : out ? 1 - ease((now - out.t0)/MOTION.cardOut) : ease((now - (O.at || 0))/MOTION.card);
+  if (out && p <= 0) return false;
+  g.fillStyle = `rgba(8,9,11,${(.66*p).toFixed(3)})`; g.fillRect(0, 0, W, H);
   const keep = hud.hits; hud.hits = [];
   if (!O.st) O.st = {all: false, det: false};
   const x = 12, w = W - 24, it0 = O.it, V = gearVerdict(G, it0, O.where), Wr = wearerOf(G, it0);
@@ -296,21 +306,31 @@ export function drawCardOpen(hud, g, W, H, top, bottom){
     for (const r of rows){ if (ch + r.h > lim && cur2.length){ pages.push(cur2); cur2 = []; ch = 0; } cur2.push(r); ch += r.h; } if (cur2.length) pages.push(cur2); }
   const pg = Math.min(O.pg || 0, pages.length - 1), bodyH = pages.length > 1 ? Math.max(...pages.map(p => p.reduce((a, r) => a + r.h, 0))) + PAGER : pages[0].reduce((a, r) => a + r.h, 0);
   const ph = VH + bodyH + FOOT + 14, py = Math.max(top + 8, H - bottom - ph - 8);
+  // the motion: opening, a box grows from the tapped point to the card, the card's middle travelling with it; closing, it drops
+  let dy = 0, box = null; const moving = p < 1 && !stillMotion();
+  if (moving && !out){ const F = O.from || {x: W/2, y: py + ph/2}, sx = Math.max(x, Math.min(x + w - 60, F.x - 30)), sy = Math.max(top, Math.min(H - 30, F.y - 15));
+    box = {x: Math.round(sx + (x - sx)*p), y: Math.round(sy + (py - sy)*p), w: Math.round(60 + (w - 60)*p), h: Math.round(30 + (ph - 30)*p)}; dy = Math.round(box.y + box.h/2 - (py + ph/2)); }
+  else if (moving) dy = Math.round((1 - p)*Math.min(48, H - py));
+  g.save(); if (p < 1) g.globalAlpha = Math.min(1, p*1.6); if (dy) g.translate(0, dy);
+  if (box){ g.beginPath(); g.rect(box.x, box.y - dy, box.w, box.h); g.clip(); }
   drawFrame(g, x, py, w, ph, it.set ? 'set' : it.rar, now);
   if (globalThis.__IQ_AUDIT && globalThis.__IQ_AUDIT.boxes) globalThis.__IQ_AUDIT.boxes.push({x, y: py, w, h: ph, solid: true, kind: 'card'});
   let by = py + 10;
   if (VL.length){ VL.forEach((l, i) => big(g, l, x + 10, by - 2 + i*15, vcol)); VM.forEach((l, i) => T(g, l, x + 10, by + VL.length*15 - 1 + i*10, DIM)); hud.tipHit && hud.tipHit(x + 8, by - 2, w - 16, VL.length*15 + VM.length*10, V.tip); g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + VL.length*15 + VM.length*10 + 1, w - 20, 1); by += VH; }
   for (const r of pages[pg]){ r.draw(by); by += r.h; }
   if (pages.length > 1) hud.pager(g, x, py + 10 + VH + bodyH - PAGER + 2, w, pg, pages.length, v => { O.pg = v; });
-  const fy = py + ph - FOOT, F = acts.map(a => ({label: a.label, main: !!a.main, tip: a.tip, fn: () => { a.fn(); hud.cardOpen = null; }}));
+  const fy = py + ph - FOOT, F = acts.map(a => ({label: a.label, main: !!a.main, tip: a.tip, fn: () => { const d0 = FEEL.denied; a.fn(); if (FEEL.denied === d0) hud.cardOpen = null; }}));      /* (refused, it stays open and the button says why: view/tapfeel.js feelDeny) */
   if (tl) F.push({label: 'LOOK: ' + (it0.tlook === 'spire' ? 'THE SPIRE' : it0.tlook === 'roots' ? 'THE ROOTS' : 'PLAIN'), on: !!it0.tlook, tip: 'towerLook', fn: () => { setTowerLook(G, it0, nextTowerLook(G, it0)); }});      // the tower's look: free, a look only
   F.push({label: 'CLOSE', fn: () => { hud.cardOpen = null; }});
   { const gapF = 6, bw = Math.floor((w - 20 - gapF*(F.length - 1))/F.length); F.forEach((f, i) => { const bx = x + 10 + i*(bw + gapF);
       nine(g, 'plate', bx, fy, bw, TT, 4, f.main ? 'brass' : null); T(g, fit(f.label, bw - 8), bx + bw/2, fy + Math.round(TT/2) - 3, f.main ? INK : f.on || f.label === 'CLOSE' ? GOLD : CREAM, 'center');
       hud.hits.push({x: bx, y: fy, w: bw, h: TT, fn: f.fn, tip: f.tip}); }); }
+  g.restore();
   hud.hits.push({x, y: py, w, h: ph, fn: () => {}}, {x: 0, y: 0, w: W, h: H, fn: () => { hud.cardOpen = null; }});
-  const mine = hud.hits; hud.hits = keep; hud.hits.unshift(...mine);
+  const mine = hud.hits; if (dy) for (const q of mine) if (q.w < W || q.h < H) q.y += dy;      // (its taps where it is drawn while it moves)
+  hud.hits = keep; hud.hits.unshift(...mine);
   hud.cardBox = {x, y: py, w, h: ph};
+  return true;
 }
 /* a card's rows drawn in place (a slot's popup, THE HAUL's open row): returns the height used */
 export function drawCardInline(hud, g, G, it, o, x, y, w){ const rows = cardRows(hud, g, G, it, o, x, w); let by = y; for (const r of rows){ r.draw(by); by += r.h; } return by - y; }
