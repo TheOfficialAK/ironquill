@@ -267,6 +267,15 @@ export function campHour(g){
     const Q = R.campAsk; if (Q && Q.answer === 'yes' && !Q.done){ Q.done = true; if (!setUp(g, Q.place, 'you')) feed(g, `There was not gold enough for the forward camp outside ${placeName(Q.place)}.`, {bad: true}); }
   } else if (R.campAsk && !(T && T.phase === 'home' && T.place === R.campAsk.place)) R.campAsk = null;      // the Company left: the question lapses
 }
+/* SEND THE HAUL NOW on the camp's card (14 Dec): the carrier sets out at once with what nobody with the Company would put
+   on and everything else the Company unloaded, rather than waiting for its daily ride; returns null, or why not */
+export function sendHaulNow(g){ const C = theCamp(g); if (!C) return 'There is no forward camp.';
+  const T = g.realm.trip, party = (T && T.party) || [], keep = [], go = []; for (const it of C.stash) (party.some(n => wants(g, n, it)) && keep.length < CAMP_TUNE.stash ? keep : go).push(it);
+  if (!go.length && !haulSize(C)) return 'Nothing waits for the carrier: what is in the stash is for the Company.';
+  const H = takeHaul(C); C.stash = keep; C.msgDay = dayNo(g); sendMessenger(g, C, go, 'sent on your order', H); campGave(g, 'sent', go.length + (H ? haulCount(H) : 0)); order(g, {k: 'haul', place: C.place});
+  feed(g, `The forward camp's carrier sets out for the hall now, as you asked: about ${Math.max(1, Math.round(legHours(g, pathBetween(C.id, 'hall', g))*.6))} hours on the road.`);
+  return null; }
+export const haulWaits = g => { const C = theCamp(g); if (!C) return false; const T = g.realm.trip, party = (T && T.party) || []; return haulSize(C) > 0 || C.stash.some(it => !party.some(n => wants(g, n, it))); };
 /* is this piece an upgrade for this hero? */
 export const campWants = (g, names, it) => (names || []).some(n => wants(g, n, it));
 const wants = (g, n, it) => { const h = g.heroes[n]; if (!h || !canUse(h.cls, it, h.lv || 1) || keptFrom(g, it, n)) return false; const cur = (h.gear || {})[slotFor({cls: h.cls, gear: h.gear || {}}, it)]; return fitGain(h, it).ok; };      // (by the card's numbers, iq-m5-170)

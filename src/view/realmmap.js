@@ -1365,7 +1365,7 @@ export class RealmMap {
      place towards the sim's camp point (towards the hall), past its walls and suburbs, a little to one side of that road,
      on a plot of dry ground clear of water, roads and every place's ground; the first that fits, the same every time.
      The sim's point (C.pt) never moves: this is the drawing's alone */
-  campSpot(C){ const Wd = this.world, key = C.place; this._cs = this._cs || new Map(); if (this._cs.has(key)) return this._cs.get(key);
+  campSpot(C, k0){ const Wd = this.world, key = k0 || C.place; this._cs = this._cs || new Map(); if (this._cs.has(key)) return this._cs.get(key);
     const pl = placeById(C.place), H = Wd && Wd.places && Wd.places.hits.find(h => h.id === C.place); if (!pl || !H) return C.pt;
     const ps = placeStreets(pl), cx = H.x, cy = H.y, to = [C.pt[0] - cx, C.pt[1] - cy], tl = Math.hypot(...to) || 1, big = TOWNS[pl.id] && TOWNS[pl.id].suburbs;
     const dirs = (ps.dirs.length ? ps.dirs : [[to[0]/tl, to[1]/tl]]).slice().sort((p, q) => (q[0]*to[0] + q[1]*to[1]) - (p[0]*to[0] + p[1]*to[1]));
@@ -1646,6 +1646,15 @@ export class RealmMap {
       if (night) for (const [dx, dy] of gc.lamps){ c.fillStyle = '#ffd77a'; c.fillRect(x + dx, y + dy, 1, 1); glow(c, x + dx, y + dy, 6, '255,200,110', .5); campLamps.push([x + dx, y + dy, 1]); }
       if (!home) this.labels.push({x, y: y + 20, text: 'FORWARD CAMP', town: true});      // (resting there: the Company's tag over it, campScene below)
       this.hits.push({id: C.id, x: x - 32, y: y - 30, w: 64, h: 50}); } } }
+    // the other guilds' forward camps (sim/rivalcamps.js, 14 Dec): their pavilion and tents in their own colours, outside the
+    // place on the side away from the guild's own camp (one drawn a place; the first guild to have set up there)
+    { const seen = new Set(); for (const q of (R.rivals ? R.rivals.list : []).filter(z => z.alive && z.camp).sort((a, b) => (a.camp.at - b.camp.at) || (a.id - b.id))){ const K = q.camp;
+        if (seen.has(K.place)) continue; seen.add(K.place); const H = Wd.places && Wd.places.hits.find(h => h.id === K.place), pp = placePt(K.place); if (!H || !pp) continue;
+        const cp = this.campSpot({place: K.place, pt: [2*H.x - pp[0], 2*H.y - pp[1]]}, 'rival:' + K.place), [x, y] = S(cp[0], cp[1]); if (x < -70 || x > vw + 70 || y < -70 || y > vh + 70) continue;
+        const cols = q.banner.cols, gc = A.guildCamp(cols, !!Wd.roofSnow(cp[0], cp[1])); c.drawImage(gc.c, x - gc.ax, y - gc.ay);
+        const [fx, fy] = [x + gc.fire[0], y + gc.fire[1]]; putSprite(c, A.campfire(Math.floor(t*9 + q.id) % 3), fx, fy + 1, false, 0); glow(c, fx, fy - 2, 10, '255,170,80', night ? .45 : .18); campLamps.push([fx, fy - 2, 2]);
+        if (night) for (const [dx, dy] of gc.lamps){ c.fillStyle = '#ffd77a'; c.fillRect(x + dx, y + dy, 1, 1); campLamps.push([x + dx, y + dy, 1]); }
+        this.labels.push({unit: true, x, y: y + 20, text: `${q.name.toUpperCase()} · CAMP`, col: cols[0]}); unitHit(this, x, y, {k: 'rival', id: q.id}); } }
     // the places: names, tap targets, the Company's banner when it is staying there
     for (const h of Wd.places.hits){ const [x, y] = S(h.x, h.y); if (x < -h.R*2 || x > vw + h.R*2 || y < -h.R || y > vh + h.R) continue; const ry = Math.round(h.R*.55);
       this.labels.push({x, y: y + ry, text: h.name.toUpperCase(), town: true}); this.hits.push({id: h.id, x: x - h.R*.9, y: y - h.R*.6, w: h.R*1.8, h: h.R*1.15}); QP[h.id] = [x, y - Math.round(h.R*.6) - 6];

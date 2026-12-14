@@ -157,7 +157,7 @@ const coStep = (h, nR) => nR >= 3 ? Math.max(CO_STEP, h.thumb(0) + 1) : CO_STEP;
 /* a chip's own height in a card's rows: three rows or more, each chip a thumb tall less the gap, so the rows sit the same gap
    apart as the chips in a row (the user, 23 Nov: "big uneven gaps between its button rows"); else the old 14 */
 const coChipH = (h, nR) => nR >= 3 ? coStep(h, nR) - CO_GAP : 14;
-import { theCamp, CAMP_TUNE, gaveParts } from '../sim/camps.js';
+import { theCamp, CAMP_TUNE, gaveParts, sendHaulNow, haulWaits } from '../sim/camps.js';
 import { campWatch, campLine } from '../sim/campnight.js';
 import { SERVICE_USE, MOUNTS_N, inPersonOnly, fromAfarLine } from '../sim/services.js';
 import { svcsSheet, svcSheet, ledgerSheet, couriersTab, campStashSheet } from './servicesheet.js';
@@ -2465,7 +2465,9 @@ export class Hud {
       add(`It stands while the Company works this country. It packs up when they leave, after ${CAMP_TUNE.idle} days unused, or if its stores run out.`, FAINT); }
     const CW = C && T0 && T0.phase === 'home' && T0.place === C.id ? firstOn(this.waits(), 'company') : null, cwH = this.waitLine(g, 0, 0, w - 8, CW, true), ry0 = y0 + cwH;      // (the Company's camp: COMPANY's card leads with what waits, iq-m5-184)
     const ph = cwH + 8 + rows.length*10 + (C ? 18 : 0) + 2; panel(g, 4, y0, w, ph); speedBox(this, g, 8 + w, y0, W - 12 - w); if (CW) this.waitLine(g, 8, y0 + 4, w - 8, CW); rows.forEach(([l, c], i) => T(g, l, 12, ry0 + 6 + i*10, c));
-    if (C){ chip(this, g, 12, ry0 + 6 + rows.length*10 + 2, 'STASH', () => this.open({k: 'campstash', back: 'camp'})); this.withTip('campStash'); this.tipHit(8, ry0 + 4, w - 8, rows.length*10, 'forwardCamp'); }
+    if (C){ chip(this, g, 12, ry0 + 6 + rows.length*10 + 2, 'STASH', () => this.open({k: 'campstash', back: 'camp'})); this.withTip('campStash');
+      if (haulWaits(G)) { chip(this, g, 12 + textWidth('STASH') + 18, ry0 + 6 + rows.length*10 + 2, 'SEND THE HAUL NOW', () => sendHaulNow(G)); this.withTip('sendHaul'); }      // (the carrier at once, 14 Dec)
+      this.tipHit(8, ry0 + 4, w - 8, rows.length*10, 'forwardCamp'); }
     // the camp's guards tapped (iq-m5-323): their card over the foot, as the Guild Quarter's people have
     const nTop = this.npcCard(g, W, navY - 52);
     for (const t of this.tagHits || []) if (String(t.id).startsWith('hallnpc:') && t.y > y0 + ph + 4 && t.y + t.h < nTop){ const id = t.id.slice(8); this.hits.push({x: t.x - 2, y: t.y - 2, w: t.w + 4, h: t.h + 4, fn: () => { if (this.onNpc) this.onNpc(id); }, tip: 'campGuard', fig: true}); }
