@@ -15,6 +15,7 @@
 import { armouryTips } from '../sim/armourytips.js';
 import { ITEM_TIPS } from '../sim/itemuse.js';      // items made to matter (iq-m5-333)
 import { COLOUR_TIPS } from '../sim/colours.js';
+import { METER_TIPS } from '../sim/meter.js';      // the fight's meter (the owner, 14 Dec)
 import { WAR_TIPS } from '../sim/warband.js';      // raiding rival halls (iq-m5-276)
 import { whole } from '../sim/numfmt.js';
 import { STRESS_TIPS } from '../sim/stress.js';
@@ -939,6 +940,7 @@ export function tipOf(s){
 }
 addTips(SCENE_TIPS);
 addTips(COLOUR_TIPS);      /* the guild's colours read (L1A, iq-m5-345) */
+addTips(METER_TIPS);      /* the fight's meter and the contract's summary (sim/meter.js) */
 addTips(NEXT_TIPS); addTips(RECENT_TIPS); addTips(CHRON_TIPS); addTips(HERO_PAGE_TIPS);      // RECENT (iq-m5-334z)
 addTips(GEAR_LIST_TIPS);      // THE STASH and THE FORGE made clear (iq-m5-334s)
 addTips(BUILD_LIST_TIPS);      // BUILD and YOUR BUILD QUEUE made clear (iq-m5-334w)

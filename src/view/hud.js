@@ -123,6 +123,8 @@ import { questsSheet, questCard } from './questsheet.js';
 import { questTitle, questAsk, chooseFork } from '../sim/questlog.js';
 import { questsMode, lifeNow, companyHere } from '../sim/life.js';
 import { talkCard } from './talkcard.js';
+import { drawMeter, FM } from './fightmeter.js';      // the fight's meter (the owner, 14 Dec)
+import { METER } from '../sim/meter.js';
 import { SCENE_MEANS } from '../sim/scene.js';
 const SCENE_TOAST = {ms: 9000}, SCENE_FADE_MS = 1400;
 /* a road scene met by coach told as one (iq-m5-196): the Company rides on, never walks on */
@@ -598,6 +600,7 @@ export class Hud {
     if (this.mode === 'run' && this.runBoxes){ const N = ['the status strip', 'the dungeon card', 'the speed box and the map', 'the chronicle and the party panel']; this.runBoxes.forEach((b, i) => R.push(Object.assign({n: N[i] || 'a card'}, b))); }
     else { if (this.headerB) R.push({n: 'the card', x: 0, y: 0, w: W, h: this.headerB}); if (this.footerT) R.push({n: 'the cards at the foot', x: 0, y: this.footerT, w: W, h: H - this.footerT});
       if (this.mode === 'realm' && this.realmMap && this.realmMap.keepOut && this.realmMap.keepOut[0]) R.push(Object.assign({n: 'the cards at the foot'}, this.realmMap.keepOut[0])); }
+    if (this.meterBox) R.push(Object.assign({n: 'the fight\'s meter'}, this.meterBox));
     return R; }
   /* ---------------------------------------------------------------- tooltips (the user, 30 Oct, a standing rule): every
      item, resource, building, service, stat and term says what it is and what it is for in a brief card (view/tips.js
@@ -656,7 +659,7 @@ export class Hud {
   }
   drawScreen(g, run, W, H, top, speed, cloud){
     if (globalThis.__IQ_AUDIT){ globalThis.__IQ_AUDIT.texts.length = 0; globalThis.__IQ_AUDIT.boxes.length = 0; if (globalThis.__IQ_AUDIT.fills) globalThis.__IQ_AUDIT.fills.length = 0; globalThis.__IQ_AUDIT.whole = []; }   // what was drawn underneath is covered
-    this.hits = []; this.navLit = null; this.scrollZone = null; this._navOn = false; this.headerB = null; this.footerT = null; this.resBox = null;      // (headerB, footerT: set again by the scene's own card this frame)      // (set again by drawNav when the tab bar is drawn this frame; the scroll window by scrollBlocks)
+    this.hits = []; this.navLit = null; this.scrollZone = null; this._navOn = false; this.headerB = null; this.footerT = null; this.resBox = null; this.meterBox = null;      // (headerB, footerT: set again by the scene's own card this frame)      // (set again by drawNav when the tab bar is drawn this frame; the scroll window by scrollBlocks)
     if (this.choosing && this.modal && this.modal.k !== 'realm') this.choosing = null;      // (PICK ON THE MAP ends when anything else opens, iq-m5-334n)
     this._run = run;      // (the contract whose result card may wait: view/waits.js 'haul')
     CO.place = this.guild ? companyPlace(this.guild) : null;      // (a town or forward camp the Company stays in lights COMPANY, view/sheets.js)
@@ -717,6 +720,9 @@ export class Hud {
     this.headerB = y0 + 8 + Math.max(cardH + QH, 106);
     if (run.epic){ const eh = epicLine(this, g, 4, this.headerB + 2, W - 8); this.headerB += eh + 2; }      // an epic's stage and its budgets (iq-m5-187)
     const cy = y0 + 8 + cardH + 6 + QH, ch = 0;
+    // the fight's meter under the map while a fight plays and a moment after (view/fightmeter.js); never over the lair door's card
+    if ((run.inFight || (run.talEnd != null && run.t - run.talEnd < METER.linger)) && !run.result && !(run.door && run.state === 'run' && !run.doorPick)){ const my = y0 + 120, foot = H - 40 - (this.bottom || 0) - 34 - 74 - 72;
+      this.meterBox = drawMeter(this, g, run, W - FM.w - 4, my, foot - my, {fight: true}); }
     // loot toast
     if (this.toast){ const dr = this.toast.drop, a = Math.min(1, (6 - this.toast.t) * 2);
       const nl = wrap(dr.name, cw - 35), dl = wrap(this.toast.up ? `${this.toast.who.toUpperCase()} EQUIPS  ·  +${this.toast.up < 9.95 ? this.toast.up : Math.round(this.toast.up)}%` : `${RNAME[dr.rar]}  ·  POWER ${dr.power}`, cw - 35);
@@ -896,6 +902,7 @@ export class Hud {
     this.headerB = y0 + Math.max(ph, 18);
     const out = awayNames(G).filter(n => G.heroes[n]).length, home = Object.keys(G.heroes).length - out;
     const fTop = this.trophyCard(g, W, this.npcCard(g, W, this.followCard(g, W, navY - 4))); this.footerT = Math.min(fTop, navY - 14);
+    if (RR && RR.tal && !RR.result){ const my = this.headerB + 4; this.meterBox = drawMeter(this, g, RR, W - FM.w - 4, my, this.footerT - 60 - my); }      // a raid's meter, the whole raid (view/fightmeter.js)
     if (!this.follow && !this.npc && !this.trophy && !AW){ const msg = `${home} at home${out ? `  ·  ${out} out` : ''}`, ls = wrap(msg, W - 28), tw = Math.max(...ls.map(l => textWidth(l))) + 14, bh = ls.length*10 + 4, by = navY - 17 - (ls.length - 1)*10;      // on a plate like the rest of the HUD, never bare on the grass (iq-m5-062)
       nine(g, 'slate', Math.round(W/2 - tw/2), by, tw, bh, 4); ls.forEach((l, i) => T(g, l, W/2, by + 3 + i*10, DIM, 'center')); }
     const PP = this.thumb(0), cy = Math.round(Math.min(navY - 20, fTop) - PP/2) - 7;      /* (above the at-home plate) */      // (a thumb apart, iq-m5-215)
@@ -2972,19 +2979,10 @@ export class Hud {
     const sid = S.id || '', who = sid === 'beyond_beasthunt' && V.rival ? String(V.rival).toUpperCase() : sid === 'beyond_squad' ? 'THE SQUAD' : sid === 'beyond_lend' ? (V.rival ? 'WITH ' + String(V.rival).toUpperCase() : 'THE PARTY') : sid === 'beyond_cultraid' ? 'THE DEFENDERS' : sid === 'beyond_beast' ? 'THE WATCH' : nH > 6 ? 'THE HUNTERS' : 'THE COMPANY';
     panel(g, 4, partyY, W - 8, panH, textWidth(who) <= W - 40 ? who : sid === 'beyond_beasthunt' ? 'THE HUNTERS' : who);
     const colw = Math.floor((W - 20) / cols), nm = h => cols > 2 ? h.name.split(' ')[0] : h.name;      // (five or six: three to a row)
-    // a great beast's or a giant's fight: HUNTERS, TOP 5 (harm to it) and HEALERS, read live from its own tally (iq-m5-357, view only)
-    // a great beast's or a giant's fight: a small table under the header, TOP 5 DAMAGE and BEST HEALERS (iq-m5-362, view only)
+    // the fight's meter (view/fightmeter.js; a great beast's or a giant's fight, iq-m5-357 and 362, and every other fight since the
+    // owner's ask of 14 Dec): DAMAGE (a beast's by the harm to it, as its prize is judged), HEALING, TOOK THE BLOWS, BY GUILD
     const BT = run.bt && run.bt.dealt ? run.bt : null;
-    if (BT){ const pick = (t, n) => Object.entries(t || {}).map(([id, v]) => [run.heroes.find(q => q.id === +id), v]).filter(([h, v]) => h && !h.emeritus && v > 0).sort((a, b) => b[1] - a[1]).slice(0, n);
-      const top = pick(BT.dealt, 5), heal = pick(BT.healed, 3), tw = 118, tx = W - tw - 4, ty = this.headerB + 4, th = 26 + (Math.max(1, top.length) + Math.max(1, heal.length))*10;
-      g.fillStyle = 'rgba(12,10,18,.72)'; g.fillRect(tx, ty, tw, th);
-      const tag = h => h.guild && !this.guild.heroes[h.name] ? '*' : '';
-      let yy = ty + 3; T(g, 'TOP 5 DAMAGE', tx + 4, yy, GOLD); yy += 11;
-      if (!top.length){ T(g, 'None yet', tx + 4, yy, FAINT); yy += 10; }
-      top.forEach(([h, v], i) => { T(g, fit(`${i + 1}. ${h.name.split(' ')[0]}${tag(h)}`, tw - 40), tx + 4, yy, CREAM); T(g, whole(v), tx + tw - 4, yy, '#ff9a8a', 'right'); yy += 10; });
-      T(g, 'BEST HEALERS', tx + 4, yy + 1, GOLD); yy += 12;
-      if (!heal.length) T(g, 'None yet', tx + 4, yy, FAINT);
-      heal.forEach(([h, v], i) => { T(g, fit(`${i + 1}. ${h.name.split(' ')[0]}${tag(h)}`, tw - 40), tx + 4, yy, CREAM); T(g, whole(v), tx + tw - 4, yy, GREEN, 'right'); yy += 10; }); }
+    if (run.tal && !run.result){ const my = this.headerB + 4, foot = partyY - (tick.length ? tick.length*10 + 8 : 0) - 4; this.meterBox = drawMeter(this, g, run, W - FM.w - 4, my, foot - my, {beast: BT ? BT.dealt : null}); }
     run.heroes.forEach((h, i) => { const x = 10 + (i % cols)*colw, y = partyY + 8 + Math.floor(i / cols)*24, bw = colw - 34;
       blit(g, 'sslot', x, y); drawPortrait(g, heroLayers(h), x + 1, y + 1, 2);      // the head at twice its size (iq-m5-082)
       if (h.downed){ g.fillStyle = 'rgba(18,16,24,.65)'; g.fillRect(x + 1, y + 1, 16, 16); }
@@ -3014,6 +3012,7 @@ export class Hud {
       if (mine) lines.push([R.bt.hpF <= 0 ? (S.id === 'giantboss' ? 'Its head goes to the hall; the place is the guild\'s.' : 'Its head goes to the hall as a great mount, and its prize to the guild.') : 'It heals, and it will remember them.', R.bt.hpF <= 0 ? GREEN : '#ffb070']);
       const hurt = Object.entries(R.hp || {}).filter(([, v]) => v < .75).map(([n]) => n); if (hurt.length && mine) lines.push([`Hurt: ${hurt.length > 1 ? hurt.slice(0, -1).join(', ') + ' and ' + hurt[hurt.length - 1] : hurt[0]}; they mend at the camp.`, '#ffb070']);
       for (const l of rankLines(R.bt.rank, this.guild, mine, B ? B.prize || null : undefined)) lines.push(l);      // the fight's ranking (iq-m5-289): the most harm and the best healer, with their prizes
+      const tk = R.meter && (R.meter.took || [])[0]; if (tk && (R.bt.rank || {}).dealt && R.bt.rank.dealt.length) lines.push([`Took the most blows: ${tk[0]}${tk[2] ? ` (${tk[2]})` : ''}.`, '#ffb070']);      // (and who stood in front, the fight's meter, sim/meter.js)
       return lines; }
     const said = K ? K.text : R.lost ? 'The Company went down, and their attackers took what they could and left.' : R.fought ? (R.fled ? 'The fight is won; the rest ran.' : 'The fight is won.') : `${S.title.charAt(0) + S.title.slice(1).toLowerCase()}, and the Company ${S.afloat ? 'sails' : run.ride === 'coach' ? 'rides' : 'walks'} on.`;
     lines.push([said, CREAM]);
@@ -3798,7 +3797,8 @@ export class Hud {
     const w = W - 32, x = 16, iw = w - 24;
     const head = [...wrap(`Floors ${R.floors}  ·  ${R.slain} slain  ·  ${mmss(R.time)}`, iw).map(t => [t, DIM, 'contract']),
       ...wrap(`+${whole(R.gold)} gold to the coffers${R.renown ? `  ·  +${R.renown} renown` : ''}`, iw).map(t => [t, GOLD, 'gold']),
-      ...(R.stats && R.stats.levels ? wrap(Object.entries(R.grow || {}).filter(([n, q]) => { const p = (run.guildStart && run.guildStart.party || []).find(z => z.name === n); return p && q.lv > p.lv; }).map(([n, q]) => `${n} is now level ${q.lv}`).join('  ·  '), iw).map(t => [t, GREEN, 'level']) : [])];
+      ...(R.stats && R.stats.levels ? wrap(Object.entries(R.grow || {}).filter(([n, q]) => { const p = (run.guildStart && run.guildStart.party || []).find(z => z.name === n); return p && q.lv > p.lv; }).map(([n, q]) => `${n} is now level ${q.lv}`).join('  ·  '), iw).map(t => [t, GREEN, 'level']) : []),
+      ...runTallyLines(R.meter).flatMap(([t, c]) => wrap(t, iw).map(l => [l, c, 'runTally']))];      // the contract's summary from the fight's meter (sim/meter.js, the owner, 14 Dec)
     const lost = [...(R.fallen.length ? wrap('Fallen: ' + R.fallen.join(', '), iw).map(t => [t, RED]) : []), ...((R.grave || []).length ? wrap('Gravely wounded, home for a week: ' + R.grave.join(', '), iw).map(t => [t, RED]) : []), ...(R.injured.filter(n => !(R.grave || []).includes(n)).length ? wrap('Recovering: ' + R.injured.filter(n => !(R.grave || []).includes(n)).join(', '), iw).map(t => [t, '#ffb070']) : [])];
     // THE HAUL (iq-m5-158, the equipment spec's 6A): every piece found, finest first, who wears it and what it changed,
     // and where the rest went; a tap on a row opens the piece's card
@@ -3835,4 +3835,12 @@ export function haulRows(G, list){
     else { line = r.at === 'worn' ? `${r.now} wears it` : `${(FATE_WORD[r.at] || 'put away').replace(/^./, c => c.toUpperCase())}`; col = r.at === 'sold' || r.at === 'salvaged' || r.at === 'cleared' ? FAINT : DIM; }
     return {it, who: r.who, name: it.name, line: line + '.', col}; });
 }
+/* the contract's summary on its closing card (sim/meter.js meterOut): the most harm, the best healer, who took the most
+   blows, each guild's totals when another guild came */
+function runTallyLines(S){ if (!S) return []; const who = r => `${String(r[0]).split(' ')[0]}${r[2] ? ` (${r[2]})` : ''} ${whole(r[1])}`, out = [];
+  if ((S.dmg || []).length) out.push([`Most harm: ${S.dmg.slice(0, 3).map(who).join(', ')}`, CREAM]);
+  if ((S.heal || []).length) out.push([`Best healer: ${who(S.heal[0])}`, GREEN]);
+  if ((S.took || []).length) out.push([`Took the most blows: ${who(S.took[0])}`, '#ffb070']);
+  if ((S.guilds || []).length > 1) out.push([`By guild, harm done: ${S.guilds.map(q => `${q.ours ? '«G»' : q.name || 'another guild'} ${whole(q.d)}`).join(', ')}`, DIM]);
+  return out; }
 function roman(n){ return ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][n - 1] || String(n); }

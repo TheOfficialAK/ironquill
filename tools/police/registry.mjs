@@ -88,6 +88,7 @@ import * as END330C from './end330c.mjs';      // fight endings outside a dungeo
 import * as DC330C from './dcard330c.mjs';      // the dungeon's card, the night's camp, the two clocks, the lair door (iq-m5-330c)
 import * as PT330B from './raids330b.mjs';      // parties together: joint runs and guild raids on the same floors, the crowd's floors, the masters drawn great, the lobby (iq-m5-330b)
 import * as CL337 from './calls337.mjs';      // other guilds' calls and joint raids (iq-m5-337a)
+import * as MTR407 from './meter407.mjs';      // the fight's meter and the contract's summary (the owner, 14 Dec)
 import * as WK341 from './works341.mjs';      // town works that matter (iq-m5-341)
 import * as GU344 from './guilds344.mjs';      // more with other guilds, the tourney, raiders in force (iq-m5-344)
 import * as L349 from './left349.mjs';
@@ -318,6 +319,7 @@ export function registry(o = {}){
     ['data', 'guilds together: ranks, tips, talk, sheets (iq-m5-291)', () => TG291.data()], ['sim', 'guilds together: every flow, and weeks of pacts (iq-m5-291)', () => TG291.sim({quick})], ['sim', 'guilds together the same twice (iq-m5-291)', () => TG291.determinism()],
     ['data', 'town works that matter: works by country, plaques, finishing touches (iq-m5-341)', () => WK341.data()], ['world', 'town works that matter: towns laid out with the guild\'s works (iq-m5-341)', () => WK341.world()], ['sim', 'town works that matter: prosperity and what each work does (iq-m5-341)', () => WK341.sim()],
     ['data', 'renown made visible: tips, shell, wall pieces, talk (iq-m5-345)', () => LV345.data()], ['sim', 'renown made visible: small, capped, read only (iq-m5-345)', () => LV345.sim()],
+    ['data', 'the fight\'s meter: tips, shell, the top ten from four parties (the owner, 14 Dec)', () => MTR407.data()], ['sim', 'the fight\'s meter: a dungeon and a hunt, read only (the owner, 14 Dec)', () => MTR407.sim({full})],
     ['data', 'other guilds\' calls: one waiting room, the CALLS switch (iq-m5-337a)', () => CL337.data()], ['sim', 'other guilds\' calls: the Steward\'s switch and joint raids (iq-m5-337a)', () => CL337.sim()],
     ['data', 'more with other guilds: asks, the tourney, raiders in force (iq-m5-344)', () => GU344.data()], ['sim', 'more with other guilds: asks by warmth, the tourney, raiders in force (iq-m5-344)', () => GU344.sim()],
     ['data', 'the staff house, the favour\'s sash, the hoard\'s lid, watching the tourney (iq-m5-349)', () => L349.data()], ['world', 'the staff house at every rank (iq-m5-349)', () => L349.world()], ['sim', 'the Guild Tourney watched live (iq-m5-349)', () => L349.sim()],
