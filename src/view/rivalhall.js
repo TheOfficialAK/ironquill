@@ -94,11 +94,29 @@ export function dressRival(run, g){
    their livery (src/world/more/hall.js, drawn in their red and gold), only ever where the raid already has a piece, so
    its ground, its ways and its fights are the same: a chest of theirs drawn as a livery chest, a rack of arms as their
    weapon stand, a glory guild's high seat as its canopied throne, each standard inside their rooms as their banner stand. RIVAL_HX: the knob */
-export const RIVAL_HX = {on: true, swap: {gloryseat: 'hx_rivalthrone', gearchest: 'hx_liverychest', polerack: 'hx_rivalarms', weaponrack: 'hx_rivalarms'}, banners: true};
+export const RIVAL_HX = {on: true, swap: {gloryseat: 'hx_rivalthrone', gearchest: 'hx_liverychest', polerack: 'hx_rivalarms', weaponrack: 'hx_rivalarms'}, banners: true, head: true};      /* (head: its own hearth and dais of state, rivalHead) */
 const SWAPPED = new WeakMap();
 export function rivalLook(o){ const t = RIVAL_HX.on && RIVAL_HX.swap[o.type]; if (!t) return o; let q = SWAPPED.get(o); if (!q){ q = Object.assign({}, o, {type: t}); SWAPPED.set(o, q); } q.x = o.x; q.y = o.y; return q; }
 export function rivalPieces(d){ const out = []; if (!RIVAL_HX.on || !RIVAL_HX.banners || !d.cut) return out; const W = d.W;
   for (const p of d.props){ if (p.type !== 'f_standard' || p.r3) continue; const x = Math.floor(p.x), y = Math.floor(p.y); if (!d.cut[y*W + x]) continue;
     p.r3 = true; out.push({type: 'hx_rivalbanner', v: 0, x, y, w: 1, h: 1, from: p}); }
+  if (RIVAL_HX.head) out.push(...rivalHead(d, out));
+  return out; }
+/* a rival's great hall its own hearth and its dais of state (twice the art, 15 Dec): against the head wall, the hearth to
+   one side and the dais by the middle, each only where the floor before it and under it is clear of what the hall already
+   holds and away from its doors, so no walk is cut; facing down the hall (FACED, DIRS[0]); view only, seeded by the hall */
+const RV_FACED = 4096;
+function rivalHead(d, have){ const W = d.W, H = d.H, B = ((d.look && d.look.bld) || d.bld || []).find(b => b.id === 'great' && b.state === 'built'); if (!B || B.ix == null) return [];
+  const taken = new Uint8Array(W*H), mark = (x, y, w, h) => { for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) if (xx >= 0 && yy >= 0 && xx < W && yy < H) taken[yy*W + xx] = 1; };
+  for (const o of (d.objs || []).concat(have)) mark(Math.floor(o.x), Math.floor(o.y), o.w || 1, o.h || 1);
+  for (const p of d.props || []) if (p.type !== 'gone') mark(Math.floor(p.x) - 1, Math.floor(p.y) - 1, 3, 3);
+  const door = (x, y) => (B.doors || []).some(q => Math.abs(q[0] - x) + Math.abs(q[1] - y) < 4);
+  const clear = (x, y, w, h) => { for (let yy = y; yy <= y + h; yy++) for (let xx = x; xx < x + w; xx++){ const i = yy*W + xx;      /* (its cells and the row before it) */
+    if (xx < B.ix || yy < B.iy || xx >= B.ix + B.iw || yy >= B.iy + B.ih || d.tiles[i] !== 1 || (d.block && d.block[i]) || taken[i] || (d.hide && d.hide[i]) || door(xx, yy)) return false; } return true; };
+  const out = [], cx = B.ix + B.iw/2, seed = (B.ix*31 + B.iy*17) | 0;
+  const lay = (type, w, h, near) => { const xs = []; for (let x = B.ix + 1; x + w <= B.ix + B.iw - 1; x++) xs.push(x);
+    xs.sort((a, b) => near ? Math.abs(a + w/2 - cx) - Math.abs(b + w/2 - cx) : Math.abs(b + w/2 - cx) - Math.abs(a + w/2 - cx) || ((a ^ seed) & 1) - ((b ^ seed) & 1));
+    for (const x of xs) if (clear(x, B.iy, w, h)){ const o = {type, v: RV_FACED, x, y: B.iy, w, h}; mark(x, B.iy, w, h + 1); out.push(o); return o; } return null; };
+  lay('hx_rivaldais', 3, 2, true); lay('hx_rivalhearth', 2, 1, false);
   return out; }
 

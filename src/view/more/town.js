@@ -81,7 +81,7 @@ export function townModels(MODELS, MAT, P){
     stripes(s, -.05, 3.05, -.05, 2.05, 33, 25, 'canvas', look % 2 ? 'navy' : 'blue', 10); valance(s, -.05, 3.05, 2.05, 25, 'canvas', look % 2 ? 'navy' : 'blue');
     for (const y of [.5, 1.35]){ for (const x of [.5, 1.5, 2.5]) s.push(box(x - .1, y - .12, 0, x + .1, y + .12, 8, 'stone')); s.push(box(.2, y - .3, 8, 2.8, y + .3, 10, 'marble'), box(.25, y - .26, 10, 2.75, y + .26, 10.8, 'tx_ice', {noLine: true}));
       for (let i = 0; i < 9; i++) fish(s, .45 + i*.26, y + (i % 2 ? .1 : -.1), 11.3, .3 + (i % 3)*.4, i % 4 === 3 ? 'seal' : 'fish'); }
-    for (const [x, y] of [[.2, 1.85], [2.75, 1.82]]) s.push(cyl(x, y, .14, 0, 5, 'willow'), ell(x, y, 5.2, .11, .11, 1.2, 'fish', {noLine: true}));
+    for (const [x, y] of [[.2, 1.85], [2.75, 1.82]]) s.push(cyl(x, y, .14, 0, 5, 'wicker'), ell(x, y, 5.2, .11, .11, 1.2, 'fish', {noLine: true}));
     s.push(cyl(1.5, 1.85, .1, 0, 4.5, 'wood', {cut: [cyl(1.5, 1.85, .08, 1, 9, 'wood')]}), cyl(1.5, 1.85, .08, 0, 3.6, 'water', {noShadow: true, noLine: true}));
     return {w: 3, h: 2, solids: s, dims: {counter: 10.8, clear: 25}}; });
   // the trades' own stalls (2x1, a counter across the front, +y): each its trade's goods and its own frame
@@ -97,7 +97,7 @@ export function townModels(MODELS, MAT, P){
   // the baker's: a little roof, racks of loaves stepped up behind the counter, a basket of rolls on it
   add('tx_breadstall', (look) => { const s = []; stallFrame(s, look % 2 ? 'tile' : 'thatch', null, 10.4, 'roof');
     for (let r = 0; r < 3; r++){ s.push(box(.15, .15 + r*.1, 12 + r*4, 1.85, .3 + r*.1, 12.8 + r*4, 'wood')); for (let i = 0; i < 6; i++) s.push(ell(.3 + i*.28, .22 + r*.1, 13.8 + r*4, .11, .06, 1.2, 'bread')); }
-    posts(s, [[.15, .2], [1.85, .2]], 0, 24, .03, 'wood'); s.push(cyl(1.0, .76, .2, 10.4, 12.4, 'willow'), ell(.45, .75, 11.4, .14, .08, 1.1, 'bread'), ell(1.6, .74, 11.4, .14, .08, 1.1, 'bread'));
+    posts(s, [[.15, .2], [1.85, .2]], 0, 24, .03, 'wood'); s.push(cyl(1.0, .76, .2, 10.4, 12.4, 'wicker'), ell(.45, .75, 11.4, .14, .08, 1.1, 'bread'), ell(1.6, .74, 11.4, .14, .08, 1.1, 'bread'));
     for (let k = 0; k < 4; k++) s.push(sph(.92 + (k % 2)*.16, .7 + (k >> 1)*.12, 13, 1.7, 'bread'));
     return {w: 2, h: 1, solids: s, dims: {counter: 10.4, clear: 26}}; });
   // the potter's: stepped shelves of jugs and pots, big crocks on the ground in front
@@ -132,8 +132,8 @@ export function townModels(MODELS, MAT, P){
     return {w: 2, h: 1, solids: s, dims: {counter: 7, clear: 21}}; });
   // the poulterer's: wicker cages of hens stacked two high, eggs in a basket
   add('tx_cagestall', () => { const s = []; stallFrame(s, 'russet', 'cream', 7.5, 'low');
-    for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++){ const x = .3 + i*.46, z = 7.5 + j*5.4; s.push(box(x - .2, .25, z, x + .2, .75, z + 5, 'willow', {cut: [box(x - .17, .28, z + .6, x + .17, .78, z + 4.6, 'willow')]}), ell(x, .5, z + 2, .1, .08, 1.8, (i + j) % 3 ? 'tx_feath' : 'chestnut', {noLine: true}), sph(x + .08, .58, z + 3.6, 1, 'red', {noLine: true})); }
-    s.push(cyl(1.75, .8, .12, 0, 3, 'willow')); for (let k = 0; k < 3; k++) s.push(ell(1.72 + k*.04, .78, 3.4, .04, .03, .8, 'cream', {noLine: true}));
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++){ const x = .3 + i*.46, z = 7.5 + j*5.4; s.push(box(x - .2, .25, z, x + .2, .75, z + 5, 'wicker', {cut: [box(x - .17, .28, z + .6, x + .17, .78, z + 4.6, 'wicker')]}), ell(x, .5, z + 2, .1, .08, 1.8, (i + j) % 3 ? 'tx_feath' : 'chestnut', {noLine: true}), sph(x + .08, .58, z + 3.6, 1, 'red', {noLine: true})); }
+    s.push(cyl(1.75, .8, .12, 0, 3, 'wicker')); for (let k = 0; k < 3; k++) s.push(ell(1.72 + k*.04, .78, 3.4, .04, .03, .8, 'cream', {noLine: true}));
     return {w: 2, h: 1, solids: s, dims: {counter: 7.5, clear: 21}}; });
   // the tinker's barrow: a long two-wheeled barrow hung with pots, pans and ladles on a frame of poles
   add('tx_tinkerstall', () => { const s = []; s.push(box(.2, .25, 7, 1.75, .75, 8.4, 'wood'), box(.2, .25, 8.4, 1.75, .3, 11, 'wood'), box(.2, .7, 8.4, 1.75, .75, 11, 'wood'));
@@ -331,7 +331,7 @@ export function townModels(MODELS, MAT, P){
   // a laundry yard: two pairs of posts and two lines of washing (sheets, shirts), a tub and a basket of pegged things
   add('tx_laundry', (look, sd) => { const s = []; for (const x of [.1, 2.9]) s.push(box(x - .04, .45, 0, x + .04, .55, 25, 'wood'), box(x - .04, .2, 22, x + .04, .8, 23.2, 'wood'));
     for (const y of [.3, .7]){ s.push(rod([.1, y, 22.6], [2.9, y, 22], .2, 'rope', {noLine: true})); let x = .3; for (let k = 0; x < 2.6; k++){ const w = .25 + hh(sd, k + y*10, 1)*.3, d = 6 + hh(sd, k + y*10, 2)*7, m = ['canvas', 'cream', cloth(look, k), 'pale', 'tx_indigo'][(k + (y > .5 ? 2 : 0)) % 5]; s.push(box(x, y - .01, 22 - d, x + w, y + .01, 22.3, m, {noLine: true})); x += w + .08 + hh(sd, k, 3)*.1; } }
-    s.push(cyl(.5, .85, .2, 0, 4, 'oak', {cut: [cyl(.5, .85, .17, 1, 8, 'oak')]}), cyl(.5, .85, .17, 0, 3, 'water', {noShadow: true, noLine: true}), ell(2.4, .88, 1.5, .2, .1, 2, 'willow'), ell(2.4, .88, 3, .15, .07, .8, 'cream', {noLine: true}));
+    s.push(cyl(.5, .85, .2, 0, 4, 'oak', {cut: [cyl(.5, .85, .17, 1, 8, 'oak')]}), cyl(.5, .85, .17, 0, 3, 'water', {noShadow: true, noLine: true}), ell(2.4, .88, 1.5, .2, .1, 2, 'wicker'), ell(2.4, .88, 3, .15, .07, .8, 'cream', {noLine: true}));
     return {w: 3, h: 1, solids: s}; });
   // a wood shed: an open-fronted lean-to of boards on posts, logs stacked inside, a chopping block and an axe before it
   add('tx_woodshed', (look) => { const s = []; s.push(box(.05, .05, 0, 1.95, .12, 22, 'wood'), box(.05, .05, 0, .12, .9, 20, 'wood'), box(1.88, .05, 0, 1.95, .9, 20, 'wood'), pent(-.05, -.02, 2.05, 1.0, 24, 19, 'y', look % 2 ? 'slate' : 'shingle'));
@@ -495,7 +495,7 @@ function townModels2(MODELS, MAT, P, H){
     return {w: 1, h: 1, solids: s}; });
   // a net heap: a fishing net in a loose heap, its cork floats and lead line showing, a basket on it
   add('tx_netheap', (look, sd) => { const s = []; heap(s, .08, .1, .92, .9, 5, 'tx_net', sd, 6); for (let k = 0; k < 8; k++){ const a = hh(sd, k, 7)*6.28; s.push(ell(.5 + Math.cos(a)*.3, .5 + Math.sin(a)*.28, 2 + hh(sd, k, 8)*3.4, .04, .03, .8, 'ochre', {noLine: true})); }
-    s.push(cyl(.7, .3, .12, 0, 4, 'willow'), rod([.1, .8, .3], [.3, .95, .3], .4, 'iron')); return {w: 1, h: 1, solids: s}; });
+    s.push(cyl(.7, .3, .12, 0, 4, 'wicker'), rod([.1, .8, .3], [.3, .95, .3], .4, 'iron')); return {w: 1, h: 1, solids: s}; });
   // fish boxes: three shallow crates stacked crosswise, fish and ice in the top one
   add('tx_fishboxes', () => { const s = []; for (let k = 0; k < 3; k++){ const z = k*3; s.push(box(k % 2 ? .2 : .12, k % 2 ? .12 : .2, z, k % 2 ? .8 : .88, k % 2 ? .88 : .8, z + 2.8, 'newwood', {cut: [box(.22, .22, z + .8, .78, .78, z + 4, 'newwood')]})); }
     s.push(box(.22, .22, 6.8, .78, .78, 7.6, 'tx_ice', {noLine: true})); for (let i = 0; i < 4; i++) fish(s, .32 + i*.12, .5, 8.2, 1.4 + (i % 2)*.4);
@@ -653,7 +653,7 @@ function townModels2(MODELS, MAT, P, H){
   // a chestnut seller's brazier: an iron drum of coals on legs, a pan of chestnuts on it, paper cones in a basket
   add('tx_chestnuts', () => { const s = []; for (const [x, y] of [[.32, .32], [.68, .32], [.5, .68]]) s.push(rod([x, y, 0], [.5 + (x - .5)*.5, .5 + (y - .5)*.5, 8], .5, 'iron'));
     s.push(cyl(.5, .5, .22, 8, 12, 'iron', {cut: [cyl(.5, .5, .18, 10, 14, 'iron')]}), cyl(.5, .5, .18, 10, 11, 'ember', {noLine: true}), cyl(.5, .5, .25, 12.4, 13, 'iron'), ell(.5, .5, 13.3, .18, .18, .6, 'chestnut', {noLine: true}));
-    s.push(cyl(.8, .82, .1, 0, 3, 'willow'), ...[0, 1, 2].map(k => cone(.76 + k*.04, .8, .02, .035, 3, 5, 'cream', {noLine: true})));
+    s.push(cyl(.8, .82, .1, 0, 3, 'wicker'), ...[0, 1, 2].map(k => cone(.76 + k*.04, .8, .02, .035, 3, 5, 'cream', {noLine: true})));
     return {w: 1, h: 1, solids: s}; });
   // a lantern string: three posts with a line of lanterns swagged between them over a lane's edge (lit at dusk)
   add('tx_lanternline', (look) => { const s = []; for (const x of [.1, 1.5, 2.9]) s.push(cyl(x, .5, .05, 0, 28, 'wood'), sph(x, .5, 28.5, .9, 'iron'));

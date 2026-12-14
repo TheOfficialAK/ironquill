@@ -18,6 +18,7 @@
    Purely the view's: it reads the life engine's activity (lifeNow, through CityMap.life) and moves the view's own
    walkers; nothing here touches the guild or the sim. Random choices use Math.random like the rest of the town view. */
 import { findPath } from '../sim/path.js';
+import { MORE } from '../world/more/index.js';
 import { NORTH_SIGS } from '../sim/northplaces.js';      // the north's places (M6.7, iq-m5-352)
 import { T } from '../sim/dungeon.js';
 import { book as bookSeat } from './seating.js';
@@ -40,6 +41,7 @@ const W = (how, b, pose, now, way, o) => Object.assign({how, b: b ? b.split(' ')
 const TABLE = ['f_table', 'counter', 'f_bench', 'settle', 'chair', 'f_stool'], DESK = ['f_desk', 'f_lectern', 'f_bookcase_l', 'f_bookcase_r'], COUNTER = ['counter', 'f_table', 'f_desk', 'istand', 'ichest'];
 const ANVIL = ['ianvil', 'iforge', 'anvil'], ALTAR = ['f_altar', 'pew', 'f_bench', 'f_candles'], HEARTH = ['f_hearth', 'f_stove', 'cookpot', 'oven'], HORSE = ['f_hay', 'f_bucket', 'f_fence_v', 'handcart', 'hitchrail', 'trough'];
 const DUMMY = ['dummy', 'f_dummy'], BUTTS = ['target', 'f_butt'], STALL = ['stall', 'trestle', 'tradebooth', 'booth', 'marketcart', 'counter', 'f_stall_r', 'f_stall_g', 'f_stall_b', 'f_stall_y', 'baskets', 'crate', 'sacks'];
+for (const id of Object.keys(MORE)) if (/^tx_.*stall$/.test(id) || id === 'ox_alebooth') STALL.push(id);      /* (twice the art, 15 Dec: a trade's stall that took an old stall's place keeps its errands) */
 const PEW = v => ({pew: v + ' at a pew in {b}', f_bench: v + ' at a pew in {b}', f_candles: v + ' by the candles in {b}'});
 export const PERF = {
   // the common room: drinks, meals, talk, dice, cards, letters

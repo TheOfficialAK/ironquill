@@ -57,7 +57,7 @@ export function northProps(MODELS, MAT, P){
     redpaint: {r: R5('#e4685a', '#c4483c', '#a0342c', '#7a2620', '#4e1814')},
     feather: {r: R5('#eef0f2', '#ccd0d8', '#a4aab6', '#7a8290', '#4e5664'), tex: 'rough'}, kelp: {r: R5('#8a9a5a', '#6c7c42', '#525e30', '#3a4422', '#242a14'), tex: 'rough'},
     lightrune: {r: R5('#e8fff4', '#a8ffd8', '#68f0bc', '#36c896', '#1a8c6a'), glow: 1}, ringstone: {r: R5('#a8aeb8', '#8a909c', '#6e7480', '#545a66', '#383c48'), tex: 'block'},
-    willow: {r: R5('#c8a874', '#aa8a58', '#8c6e42', '#6c5230', '#46341e'), tex: 'bands'}});
+    wicker: {r: R5('#c8a874', '#aa8a58', '#8c6e42', '#6c5230', '#46341e'), tex: 'bands'}});
   const BAND = ['leather', 'iron'];
   Object.assign(MODELS, {
     // the north's dungeons (M6.8)
@@ -90,7 +90,7 @@ export function northProps(MODELS, MAT, P){
       for (let i = 0; i < 3; i++){ const x = .42 + i*.58; s.push(cyl(x, .3, .23, 14, 15.4, paint[i % 2 ? 1 : 0], {}), sph(x, .32, 14.8, 1.3, 'iron')); }
       return {w: 2, h: 1, solids: s}; },
     creelheap: (v) => { const s = [];
-      s.push(rod([.12, .5, 5], [.62, .5, 5], 5, 'willow', {cut: [rod([.08, .5, 5], [.58, .5, 5], 3.8, 'willow')]}));
+      s.push(rod([.12, .5, 5], [.62, .5, 5], 5, 'wicker', {cut: [rod([.08, .5, 5], [.58, .5, 5], 3.8, 'wicker')]}));
       for (const x of [.16, .3, .44, .58]) s.push(rod([x, .5, 5], [x + .01, .5, 5], 5.6, 'tarwood', {noLine: true, cut: [rod([x - .05, .5, 5], [x + .06, .5, 5], 5, 'tarwood')]}));
       for (let k = 0; k < 5; k++) s.push(rod([.66 + k*.05, .3 + (k % 2)*.4, .4], [.9 - k*.03, .5 + Math.sin(k)*.3, .6], 1.4, 'kelp', {noLine: true}));
       for (const [x, y] of [[.7, .8], [.2, .82], [.84, .22]]) s.push(cone(x, y, .06, .01, 0, 1.6, 'bone', {noLine: true}));
