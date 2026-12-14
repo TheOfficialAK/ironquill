@@ -196,18 +196,8 @@ const bunkAs = w => w.set === 'giant' || (w.set || 'crypt') === 'crypt' && w.kin
 /* a hood pulled up against the rain (unitOver): a cowl over the crown and the back of the head, open at the face (which
    way fc says), its cloth one of a few muted ones, lit from the upper left with a darker fold; (x, y) the head's top */
 const HOODS = [['#6a5a46', '#4e4232', '#382e24'], ['#5a6650', '#434c3b', '#2f362a'], ['#4e5668', '#3a404e', '#282c38'], ['#7a5a48', '#5a4234', '#3e2e24'], ['#6a6670', '#4e4b54', '#36343c']];
-function hoodPaint(g, x, y, fc, s, k){ const C = HOODS[k], P = (dx, dy, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x + (fc > 0 ? dx : -dx - w + 1)*s), Math.round(y + dy*s), Math.max(1, Math.round(w*s)), Math.max(1, Math.round(h*s))); };
+function hood(g, x, y, fc, sc, k){ const C = HOODS[k], s = sc || 1, P = (dx, dy, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x + (fc > 0 ? dx : -dx - w + 1)*s), Math.round(y + dy*s), Math.max(1, Math.round(w*s)), Math.max(1, Math.round(h*s))); };
   P(-2, -1, 5, 1, C[0]); P(-3, 0, 6, 1, C[0]); P(-4, 1, 3, 4, C[1]); P(-1, 1, 2, 1, C[0]); P(-4, 5, 3, 2, C[2]); P(-4, 1, 1, 6, C[2]); P(2, 0, 1, 3, C[1]); }
-/* (each hood is painted once for its cloth, facing and scale and then laid in one call, the same pixels: a crowd in the rain
-   cost seven fills a head every frame; iq-m5-407, Highmoor in the rain on a phone. x and y come in whole pixels, so
-   rounding inside the small picture lands each block where it fell before) */
-const HOOD_CV = new Map();
-function hood(g, x, y, fc, sc, k){ const s = sc || 1;
-  if (typeof document === 'undefined' || x !== Math.round(x) || y !== Math.round(y)) return hoodPaint(g, x, y, fc, s, k);
-  const key = k + (fc > 0 ? '>' : '<') + s; let c = HOOD_CV.get(key);
-  if (!c){ const ox = Math.ceil(6*s) + 2, oy = Math.ceil(2*s) + 2; c = document.createElement('canvas'); c.width = ox*2 + 2; c.height = oy + Math.ceil(8*s) + 3;
-    hoodPaint(c.getContext('2d'), ox, oy, fc, s, k); c.ox = ox; c.oy = oy; if (HOOD_CV.size > 120) HOOD_CV.clear(); HOOD_CV.set(key, c); }
-  g.drawImage(c, x - c.ox, y - c.oy); }
 /* a patch of ash and soot on the floor (iq-m5-116; the audit: the forge yard's ash "like black spiders"): soft, grey-black at
    its heart thinning to grey at its ragged edge, a few cinders; flat on the cell, no outline. (x, y): the cell's top vertex */
 const ASH = new Map();
