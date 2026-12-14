@@ -36,17 +36,16 @@ const SHOW = 6;
 const named = L => L.length > SHOW ? `${L.slice(0, SHOW).join(', ')} and ${L.length - SHOW} more` : andList(L);
 /* the beds' lines on a sleeping room's card (the Barracks, a lodging): [label, words, tip]: the beds here and in all, who
    sleeps here tonight, and where everyone else is; every bed taken, how many short and the quickest way to more (FULL) */
-const capsOf = G => new Set((((G.squads && G.squads.list) || []).map(q => q.leader)).filter(Boolean));
 /* every bed taken, in words (sim/beds.js bedsFull, recruits on their way counted), or '' */
 export const fullWords = G => bedsFullWords(bedsFull(G, pendingRecruits(G).length));
 export function bedLines(G, id){ const n = Object.keys(G.heroes || {}).length, S = sleepers(G), here = S.by[id] || [], out = [];
   out.push(['BEDS', `${bedsIn(G, id)} here · ${guildBeds(G)} in all for ${n} hero${n === 1 ? '' : 'es'}.`, 'beds']);
-  if (((G.rooms || {})[id] || 0) > 0 || id === 'barracks'){ const lent = id === 'captains' ? here.filter(q => !capsOf(G).has(q)).length : 0;
-    out.push(['TONIGHT', (here.length ? `${here.length} asleep here: ${named(here)}.` : 'Nobody sleeps here tonight.') + (lent ? ` ${lent} of them in spare rooms the captains do not need, lent while every other bed is taken.` : ''), 'lodgings']); }
+  if (((G.rooms || {})[id] || 0) > 0 || id === 'barracks'){
+    out.push(['TONIGHT', (here.length ? `${here.length} asleep here: ${named(here)}.` : 'Nobody sleeps here tonight.'), 'lodgings']); }
   const rest = ALL.filter(r => r !== id && (S.by[r] || []).length).map(r => `${(S.by[r] || []).length} in ${r === 'captains' ? 'Captains\' Row' : 'the ' + ROOMS[r].name}`);
   if (S.away) rest.push(`${S.away} away`);
   if (rest.length) out.push(['ELSEWHERE', andList(rest) + '.', 'lodgings']);
-  if (S.none.length) out.push(['NO BED', `${named(S.none)} sleep${S.none.length === 1 ? 's' : ''} where they can and rest${S.none.length === 1 ? 's' : ''} more slowly: every bed is taken, Captains' Row's spare rooms too.`, 'beds']);
+  if (S.none.length) out.push(['NO BED', `${named(S.none)} sleep${S.none.length === 1 ? 's' : ''} where they can and rest${S.none.length === 1 ? 's' : ''} more slowly: every bed is taken (Captains' Row is kept for the captains).`, 'beds']);
   const F = fullWords(G); if (F) out.push(['FULL', F, 'bedsfull']);
   return out; }
 
