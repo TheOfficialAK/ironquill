@@ -29,7 +29,9 @@ export async function data(){
   const TOP = {F: 24, E: 24, D: 72, C: 90, B: 100, A: 100, S: 100};      // (12 Dec: the Bunkhouse's tiers IV and V, and the Dormer House's 36 from rank D, its tiers IV at C and V at B)
   for (const [rk, want] of Object.entries(TOP)){ const g = G.newGuild(); g.realm.rank = rk; g.rank = rk;
     for (const id of Object.keys(H.BEDS)){ let t = 0; while (t < H.maxTier(id) && H.tierOpen(g, id, t + 1)) t++; g.rooms[id] = t; }
+    g.squads = {list: Array.from({length: 12}, (_, k) => ({id: k + 1, leader: 'Cap' + k, members: ['Cap' + k], record: {}}))};      // (a captain in each of Captains' Row's rooms: an empty one is no bed, the user, 14 Dec: "Captains only")
     if (H.guildBeds(g) !== want) err(`At rank ${rk} the most beds open are ${H.guildBeds(g)}, not ${want}.`);
+    if (g.rooms.captains){ const full = H.guildBeds(g); g.squads.list = g.squads.list.slice(0, 1); if (H.guildBeds(g) !== Math.min(H.ROSTER_MAX, full) && full < H.ROSTER_MAX && H.guildBeds(g) >= full) err(`At rank ${rk} Captains' Row's empty rooms are counted as beds (${H.guildBeds(g)}).`, 'src/sim/hall.js'); }
     g.perks.barracks = 6; if (H.guildBeds(g) > H.ROSTER_MAX) err(`Beds past a hundred (${H.guildBeds(g)}) with the barracks' perks.`); }
   // a closed lodging cannot be started or queued
   { const g = G.newGuild(); g.realm.rank = 'E'; g.gold = 1e6; g.materials = {scrap: 999, dust: 999, essence: 999, ember: 999};
