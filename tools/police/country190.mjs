@@ -2,7 +2,7 @@
 // moves). The World Builder's and the logic engine's checks on it, from the data alone (no browser):
 //   hours      every older journey takes the hours, fare and legs it took before the band (a fingerprint of 793
 //              journeys between the hall, the older places and the lasting sites, under four guilds' weather, stables
-//              and purses: tools/police/northhours.base.json, written from the build before; tools/northhours.mjs
+//              and purses: tools/police/northhours.base.json, written from the build before, refreshed 14 Dec for iq-m5-407's roadside dungeons reached from either end (none longer); tools/northhours.mjs
 //              compares every pair against a whole older tree); every new way a spur off the older graph, never two
 //              older nodes joined; south of the band's edge every region lookup reads only the five older regions
 //   trails     on dry ground (off rivers, lakes and the sea), joined at their trailheads, walked on foot (never a

@@ -12,7 +12,7 @@
    Reads only; every press goes through the sim's own functions (sim/company.js setNext, sim/trip.js changeDest). */
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
-import { SITES, GRADES, roman, siteLevel, blocked, siteById, DAY } from '../sim/realm.js';
+import { SITES, GRADES, roman, siteLevel, blocked, siteById, DAY, HOUR } from '../sim/realm.js';
 import { PLACES, REGIONS, placeById } from '../sim/world.js';
 import { nextStop, companyPlace, legHours, pathBetween, placeName, stewardPreview, companyParty } from '../sim/company.js';
 import { pickWait, grandOf, changeWhy } from '../sim/trip.js';
@@ -40,9 +40,17 @@ const hrsWord = h => h == null ? '' : h === 0 ? 'here' : h < 24 ? `${Math.max(1,
 export function fromOf(G){ const T = G.realm.trip, at = companyPlace(G); return at || (T && (T.dest || T.site)) || 'hall'; }
 /* the hours by the roads (each journey planned once a game hour: the sim's planner keeps its own cache too) */
 const HRS = {key: null, map: new Map()};
-export function hoursTo(G, from, id){ const k = from + '|' + Math.floor((G.clock || 0)/75); if (HRS.key !== k){ HRS.key = k; HRS.map.clear(); }
-  if (id === from) return 0; if (HRS.map.has(id)) return HRS.map.get(id);
-  let h = null; try { const P = pathBetween(from, id, G); h = P ? legHours(G, P) : null; } catch (e) { h = null; } HRS.map.set(id, h); return h; }
+function pathH(G, from, id){ const k = Math.floor((G.clock || 0)/75); if (HRS.key !== k){ HRS.key = k; HRS.map.clear(); }
+  if (id === from) return 0; const kk = from + '|' + id; if (HRS.map.has(kk)) return HRS.map.get(kk);
+  let h = null; try { const P = pathBetween(from, id, G); h = P ? legHours(G, P) : null; } catch (e) { h = null; } HRS.map.set(kk, h); return h; }
+/* on the road the hours are from where it stands (iq-m5-407: a pick turns it there and then): on to where it was going
+   and from there, or back the way it came and from there, whichever is quicker */
+export function hoursTo(G, from, id){ const T = G.realm.trip;
+  if (T && (T.phase === 'out' || T.phase === 'back') && !companyPlace(G)){ const to = T.phase === 'back' ? 'hall' : T.dest || T.site;
+    if (from === to){ const now = G.clock || 0, left = Math.max(0, (T.end - now)/HOUR), done = Math.max(0, (now - T.start)/HOUR); if (id === to) return left;
+      const a = pathH(G, to, id), b = T.from && T.from !== to ? pathH(G, T.from, id) : null, best = Math.min(a == null ? Infinity : left + a, b == null ? Infinity : done + b);
+      return best === Infinity ? null : best; } }
+  return pathH(G, from, id); }
 const siteRegion = s => s && s.x != null ? regionAt(s.x, s.y) : 'vellmarch';
 const placeRegion = id => id === 'hall' ? 'vellmarch' : (placeById(id) || {}).region || 'vellmarch';
 
@@ -123,7 +131,9 @@ export function tabCounts(G, log){ return {quests: questGroups(G, log).reduce((a
 
 /* ------------------------------------------------------------------ the head line */
 export function headWords(h, G, m){
-  const N = nextStop(G);
+  const N = nextStop(G), TR = G.realm.trip;
+  if (!N && TR && TR.phase === 'out' && TR.why === 'your pick' && TR.changed){ const to = TR.dest || TR.site, hrs = hoursTo(G, fromOf(G), to);      // (turned for the pick on the road: iq-m5-407)
+    return {title: `YOUR PICK: ${placeName(to).toUpperCase()}`, body: `The Company is heading there now${hrs != null && hrs >= .75 ? `, ${hrsWord(hrs)} on the road` : ''}. Pick another below or on the map to turn it again.`, mine: false}; }
   if (N){ const w = pickWait(G), t = h.nextStopText ? h.nextStopText() : null, qt = t && /for "([^"]+)"/.exec(t.text);
     return {title: `YOUR PICK: ${placeName(N.place).toUpperCase()}`, body: `${qt ? `For "${qt[1]}". ` : ''}${w ? `The Company ${w}.` : 'The Company sets out as soon as it is ready.'} STEWARD hands the choice back to him.`, mine: true}; }
   const P = safePreview(G), t = h.nextStopText ? h.nextStopText().text : '', gw = /, once its gear is fit to fight \(ready by [^)]*\)/.exec(t);

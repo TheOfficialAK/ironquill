@@ -128,7 +128,7 @@ export class CampWatch {
       if (!u.tgt){ if ((u.wait -= dt) > 0) continue; for (let k = 0; k < 8 && !u.tgt; k++){ const a = Math.random()*6.283, r = 4 + Math.random()*2, tx = f[0] + .5 + Math.cos(a)*r, ty = f[1] + .5 + Math.sin(a)*r;
           if (passable(d, Math.floor(tx), Math.floor(ty)) && Math.hypot(tx - u.x, ty - u.y) > 1.5) u.tgt = [tx, ty]; } u.anim.work = null; if (!u.tgt){ u.wait = 1; continue; } }
       const dx = u.tgt[0] - u.x, dy = u.tgt[1] - u.y, L = Math.hypot(dx, dy), st = Math.min(L, .8*dt), nx = u.x + dx/L*st, ny = u.y + dy/L*st;
-      if (L < .05 || !passable(d, Math.floor(nx), Math.floor(ny))){ u.tgt = null; u.wait = 3 + Math.random()*4; u.anim.work = night ? 'look' : null; continue; }
+      if (L < .05 || !passable(d, Math.floor(nx), Math.floor(ny))){ u.tgt = null; u.wait = 3 + Math.random()*4; u.anim.work = night ? 'look' : 'shift'; continue; }
       u.x = nx; u.y = ny; u.anim.walk += st*1.6; u.facing = dx - dy >= 0 ? 1 : -1; }
     return R.slice(0, n); }
   pan(sx, sy){ const d = this.run && this.run.d; if (!d) return; this.cc.pan(sx, sy, d, performance.now()); }      // a drag looks round; the frame comes back after it (view/campframe.js, iq-m5-285)

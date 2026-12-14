@@ -5,8 +5,8 @@
      - each captain in a room of their own on Captains' Row;
      - each squad together, the largest first, in the lodging furthest under its share of the beds;
      - everyone else one by one to whichever lodging is furthest under its share; a lodging never asked for more than its beds;
-     - (12 Dec, decided under the player's word "you have autonomy": nobody counted as housed goes bedless) a hero still
-       without a bed takes a spare room on Captains' Row, the captains keeping first claim.
+     - Captains' Row is the captains' alone (the user, 14 Dec: "Captains only"): a room there nobody leads from stays
+       empty, and is never lent to a hero without a bed (the 12 Dec lending is undone).
    A hero left over has no bed: they sleep where they can (the guest house, a pallet by the great hall's hearth) and let
    stress out more slowly at home (sim/stress.js NO_BED). Pure and deterministic: the same guild and names give the same
    plan, no dice. Every guild by the same rules. */
@@ -39,8 +39,6 @@ export function bedPlan(g, home, bedsOf){ bedsOf = bedsOf || (id => bedsIn(g, id
     for (const m of groups){ const r = best(m.length); if (r) for (const n of m) give(n, r); }
     // everyone else, one by one to the lodging furthest under its share
     for (const n of [...left].sort()){ const r = SLEEP_IN.filter(q => room(q) > 0).sort((a, b) => need(a) - need(b) || beds[b] - beds[a])[0]; if (!r) break; give(n, r); } }
-  // a spare room on Captains' Row for whoever is still without a bed (12 Dec), once every captain has theirs
-  for (const n of [...left].sort()){ if (caps >= capBeds) break; out[n] = 'captains'; left.delete(n); caps++; }
   return out; }
 /* the names at home with no bed tonight, by the sim's beds */
 export const bedless = (g, home) => { const P = bedPlan(g, home); return home.filter(n => !P[n]); };
@@ -52,7 +50,7 @@ export const bedless = (g, home) => { const P = bedPlan(g, home); return home.fi
    that adds beds, rank: the rank the next beds wait on when none can be raised now} */
 export const bedRooms = () => ['barracks', ...LODGINGS];      /* (read late: sim/hall.js is still loading when this module first runs) */
 export function bedsNext(g){ const R = (g && g.rooms) || {}, P = g && g.project; let best = null, wait = null;
-  for (const id of bedRooms()){ const t = (R[id] || 0) + 1; if (t > maxTier(id) || (P && P.room === id)) continue;
+  for (const id of bedRooms()){ const t = (R[id] || 0) + 1; if (t > maxTier(id) || (P && P.room === id) || (id === 'captains' && ((g.squads && g.squads.list) || []).filter(q => q && q.leader).length <= BEDS.captains[R.captains || 0])) continue;      // (a captains' room beds nobody but a captain: worth raising only for a captain without one)
     if (!tierOpen(g, id, t)){ const rk = tierRank(id, t); if (!wait || RANKS.indexOf(rk) < RANKS.indexOf(wait)) wait = rk; continue; }
     const c = projectCost(g, id, null), add = BEDS[id][t] - BEDS[id][t - 1]; if (!c || add <= 0) continue;      // (the list price: what the player reads on the room's sheet)
     const o = {room: id, name: ROOMS[id].name, tier: t, gold: c.gold, days: c.days, add};

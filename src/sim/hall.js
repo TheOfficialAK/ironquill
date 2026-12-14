@@ -97,7 +97,12 @@ export const ROSTER_MAX = 100;
 /* the beds the rooms give (the barracks and the lodgings), before the perks */
 export const roomBeds = g => { const R = (g && g.rooms) || {}; let n = 0; for (const id in BEDS) n += BEDS[id][Math.min(R[id] || 0, BEDS[id].length - 1)]; return n; };
 /* every bed in the hall: the rooms', and one for each barracks or lodging perk, never past a hundred */
-export const guildBeds = g => { const P = (g && g.perks) || {}; let n = P.barracks || 0; for (const id of LODGINGS) n += P[id] || 0; return Math.min(ROSTER_MAX, roomBeds(g) + n); };
+export const guildBeds = g => { const P = (g && g.perks) || {}; let n = P.barracks || 0; for (const id of LODGINGS) n += P[id] || 0; return Math.min(ROSTER_MAX, roomBeds(g) - spareCaptainRooms(g) + n); };
+/* Captains' Row is the captains' alone (the user, 14 Dec: "Captains only"): a room there that no squad's leader sleeps in
+   is no bed for anyone else, so it is not counted among the hall's beds (recruits, the every-bed-taken prompt, the Steward) */
+export function spareCaptainRooms(g){ const t = ((g && g.rooms) || {}).captains || 0; if (!t) return 0;
+  const rooms = BEDS.captains[Math.min(t, BEDS.captains.length - 1)], leaders = ((g.squads && g.squads.list) || []).filter(q => q && q.leader).length;
+  return Math.max(0, rooms - leaders); }
 /* the beds the hall had before iq-m5-163 (the old barracks, three tiers of 6, 8 and 10, and its perks): until the guild
    growth's G2 (captains, standing orders, the squads' own wages and their renown in one capped pool) the squads draw on as
    many heroes as these beds held and the raids are fought by as many, so a bigger roster rests at home on the retainer

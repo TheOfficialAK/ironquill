@@ -11,8 +11,8 @@
 //   walls    nothing hung on a sleeping room's back wall behind a bunk's head, a locker or the hearth
 //   sleepers who sleeps where (view/quarterday.js lodgePlan): the Company's own in the Barracks, the captains on Captains'
 //            Row, each squad in one lodging, every lodging built slept in by its share, never one full and one empty;
-//            (12 Dec) a spare room on Captains' Row lent only when every other bed is taken, and never a hero left
-//            bedless while one stands spare
+//            Captains' Row the captains' alone, never a room there lent to a hero who leads no squad (the user,
+//            14 Dec: "Captains only")
 import { F } from './lib.mjs';
 const imp = p => import(new URL('../../' + p, import.meta.url));
 const NAME = 'bunks in their places and slept in (iq-m5-335p)', LOD = ['barracks', 'bunkhouse', 'dormer', 'longbarracks', 'keep'];
@@ -30,9 +30,8 @@ export function orderFaults(C, BL, dkFix){ const out = [];
 /* the faults of a night's sleeping plan */
 export function planFaults(QD, g, home, beds){ const out = [], plan = QD.lodgePlan(g, home, id => beds[id] || 0), got = {};
   for (const n of home){ const r = plan[n]; if (r) got[r] = (got[r] || 0) + 1; }
-  const caps = new Set(((g.squads && g.squads.list) || []).map(q => q.leader)), full = LOD.every(r => (got[r] || 0) >= (beds[r] || 0));
-  for (const n of home) if (plan[n] === 'captains' && !caps.has(n) && (!full || home.some(c => caps.has(c) && plan[c] !== 'captains'))) out.push(`${n} is no captain but sleeps on Captains' Row while ${full ? 'a captain has no room there' : 'another bed is free'}`);
-  if ((got.captains || 0) < (beds.captains || 0)) for (const n of home) if (!plan[n]){ out.push(`${n} has no bed while Captains' Row has a spare room`); break; }
+  const caps = new Set(((g.squads && g.squads.list) || []).map(q => q.leader));
+  for (const n of home) if (plan[n] === 'captains' && !caps.has(n)) out.push(`${n} is no captain but sleeps on Captains' Row`);
   for (const r of Object.keys(got)) if (got[r] > (beds[r] || 0)) out.push(`${r} is given ${got[r]} sleepers for ${beds[r] || 0} beds`);
   for (const n of ((g.company || {}).members || [])) if (home.includes(n) && beds.barracks && plan[n] !== 'barracks') out.push(`${n} of the Company sleeps in ${plan[n] || 'nowhere'}, not the Barracks`);
   for (const q of g.squads.list){ if (beds.captains && q.leader && home.includes(q.leader) && plan[q.leader] !== 'captains' && (got.captains || 0) < beds.captains) out.push(`captain ${q.leader} is not on Captains' Row`);
@@ -82,7 +81,7 @@ export async function check(){
     if (QD.bedWords('bunkhouse', top) !== 'Asleep in the Bunkhouse, top bunk.') err(`A sleeper in a top bunk is said "${QD.bedWords('bunkhouse', top)}".`, 'src/view/quarterday.js');
     if (!/lower bunk/.test(QD.bedWords('keep', spot))) err('A sleeper in a lower bunk is not said to be in it.', 'src/view/quarterday.js'); }
   { const src = (await import('fs')).readFileSync(new URL('../../src/view/hallmap.js', import.meta.url), 'utf8'), m = src.match(/sleepJob\(g, w, h\)[\s\S]*?const rooms = ([^\n]*)/);
-    if (!m || /'captains'/.test(m[1])) err('A hero may fall back to a bed on Captains\' Row outside the night\'s plan (a spare room there is lent only by sim/beds.js bedPlan).', 'src/view/hallmap.js'); }
+    if (!m || /'captains'/.test(m[1])) err('A hero may fall back to a bed on Captains\' Row outside the night\'s plan (it is the captains\' alone, sim/beds.js bedPlan).', 'src/view/hallmap.js'); }
   if (!out.length) out.push(F('info', NAME, `${seen} lodgings at their tiers: every bunk on its own two cells inside its room, the aisle clear, its model within them, drawn before the piece beside its head; nothing hung behind them; sleepers spread by the beds.`));
   return out; }
 

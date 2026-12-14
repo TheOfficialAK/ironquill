@@ -188,12 +188,20 @@ function skySheen(g, n, x, y, flip, s, now, col){ const b = boxOf(n), m = META[n
 function crownGlow(g, n, x, y, flip, s, now){ const b = boxOf(n), m = META[n]; if (!b || !m) return; const [, , w, , ax0, ay] = m, ax = flip ? w - 1 - ax0 : ax0;
   const cx = x + ((b[0] + b[2])/2 - (flip ? w - 1 - ax : ax))*s*(flip ? -1 : 1), cy = y + ((b[1] + b[3])/2 - ay)*s, a = .16 + .06*Math.sin(now*2.2);
   g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(255,236,170,${a.toFixed(3)})`; g.beginPath(); g.ellipse(cx, cy, (b[2] - b[0] + 6)*s/2, (b[3] - b[1] + 5)*s/2, 0, 0, Math.PI*2); g.fill(); g.restore(); }
+/* a mote as one kept picture (iq-m5-407): its bright pixel and its halo added together, laid added (in 'lighter' the sum is the
+   same as the two rects laid one after the other); by colour, scale and the two strengths, as the rects' own colour strings */
+const MOTES = new Map();
+function moteCv(rgb, s, a1, a2){ if (typeof document === 'undefined') return null; const key = rgb + '|' + s + '|' + a1 + '|' + a2; let c = MOTES.get(key);
+  if (!c){ c = document.createElement('canvas'); c.width = c.height = 3*s; const q = c.getContext('2d'); q.globalCompositeOperation = 'lighter';      /* (drawlint: kept in MOTES, made once a strength) */
+    q.fillStyle = `rgba(${rgb},${a1})`; q.fillRect(s, s, s, s); q.fillStyle = `rgba(${rgb},${a2})`; q.fillRect(0, 0, 3*s, 3*s); if (MOTES.size > 1500) MOTES.clear(); MOTES.set(key, c); }
+  return c; }
 function motes(g, n, x, y, flip, s, rgb, now, k){
   const b = boxOf(n), m = META[n]; if (!b || !m) return; const [, , w, , ax0, ay] = m, ax = flip ? w - 1 - ax0 : ax0, bx0 = flip ? w - 1 - b[2] : b[0], bx1 = flip ? w - 1 - b[0] : b[2];
   g.save(); g.globalCompositeOperation = 'lighter';
   for (let i = 0; i < k; i++){ const t = now*.55 + i/k, ph = t % 1, cyc = Math.floor(t), sx = bx0 + ((cyc*7 + i*13) % Math.max(1, bx1 - bx0 + 1)), sy = b[1] + (b[3] - b[1])*(.35 + ((cyc*5 + i*3) % 7)/14);
     const px = Math.round(x + (sx - ax)*s + Math.sin(now*2 + i*2.1)*s), py = Math.round(y + (sy - ay)*s - ph*12*s), a = Math.sin(ph*Math.PI);
-    g.fillStyle = `rgba(${rgb},${(a*.9).toFixed(2)})`; g.fillRect(px, py, s, s); g.fillStyle = `rgba(${rgb},${(a*.25).toFixed(2)})`; g.fillRect(px - s, py - s, 3*s, 3*s); }
+    const a1 = (a*.9).toFixed(2), a2 = (a*.25).toFixed(2), M = moteCv(rgb, s, a1, a2); if (M){ g.drawImage(M, px - s, py - s); continue; }      /* (one kept picture a mote: the same two added rects, iq-m5-407) */
+    g.fillStyle = `rgba(${rgb},${a1})`; g.fillRect(px, py, s, s); g.fillStyle = `rgba(${rgb},${a2})`; g.fillRect(px - s, py - s, 3*s, 3*s); }
   g.restore();
 }
 useArt({gearLayers, sprTint});

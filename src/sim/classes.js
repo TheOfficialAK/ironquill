@@ -57,6 +57,12 @@ export function seats(clsList){ const c = clsList.map(cl); return {front: c.some
 export const lacking = clsList => { const s = seats(clsList); return ['front', 'healer'].filter(k => !s[k]); };
 /* does a calling fill a seat? */
 export const fills = (cls, seat) => seat === 'front' ? FRONT.has(cls) : seat === 'healer' ? HEAL.has(cls) : false;
+/* a party of HEAL_AT or more takes someone who heals: a cleric by preference, a paladin at the least (the owner, 14 Dec:
+   "at 5 or more squads should look for a healer ... preferably ... like a paladin a minimum"; squads and rivals alike).
+   healRank orders who to take for it: a cleric first, then a paladin, then anyone else */
+export const HEAL_AT = 5;
+export const healRank = cls => cl(cls) === 'cleric' ? 0 : HEAL.has(cl(cls)) ? 1 : 2;
+export const needsHealer = (clsList, n) => (n ?? clsList.length) >= HEAL_AT && !clsList.some(c => HEAL.has(cl(c)));
 /* the calling a volunteer takes when the guild lacks seats: a paladin when both are wanted, else a knight or a cleric */
 export const fillCls = need => need.includes('front') && need.includes('healer') ? 'paladin' : need.includes('front') ? 'knight' : need.includes('healer') ? 'cleric' : null;
 /* the order a party's members are best picked in for its seats: those who fill a missing seat first (both seats first) */

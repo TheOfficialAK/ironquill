@@ -77,15 +77,19 @@ function draw(g, str, x, y, col, tight, nums){
    strip of glyphs, each letter then one drawImage of its glyph. Only where the letters' own fillRects land on whole pixels
    (no turn, a whole scale, a whole-pixel place) and are drawn plainly over, so the pixels are theirs; a faded line may
    round a level apart, as a kept line would. GLYPHS.cap colours at most, the oldest let go first */
-export const GLYPHS = globalThis.__IQ_GLYPHS = {on: true, cap: 48, made: 0, laid: 0};
+export const GLYPHS = globalThis.__IQ_GLYPHS = {on: true, cap: 96, made: 0, laid: 0};
 const GX = {}; let GW = 0; for (const ch of Object.keys(G)){ GX[ch] = GW; GW += G[ch][0].length + 1; }
 const BLANK = new Set(Object.keys(G).filter(ch => !G[ch].some(row => row.includes('#'))));
 const ATL = new Map();
 function atlasOf(col){ let a = ATL.get(col); if (a){ ATL.delete(col); ATL.set(col, a); return a; }
   if (ATL.size >= GLYPHS.cap) ATL.delete(ATL.keys().next().value);
-  a = document.createElement('canvas'); a.width = GW; a.height = H_MAX; const q = a.getContext('2d'); if (!q) return null; q.fillStyle = col;
+  a = document.createElement('canvas'); a.width = GW; a.height = H_MAX; const q = a.getContext('2d'); if (!q) return null; const M = maskAtlas();
+  if (!M) return null; q.drawImage(M, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = col; q.fillRect(0, 0, GW, H_MAX); q.globalCompositeOperation = 'source-over';      /* (the letters' mask laid and filled in the colour: two calls, the same pixels as a rect a pixel, iq-m5-407: a raid's many colours made an atlas most frames) */
+  q.fillStyle = col; ATL.set(col, a); GLYPHS.made++; return a; }
+let MASK = null;      /* every glyph once in opaque white: the shape each colour's atlas is filled through */
+function maskAtlas(){ if (MASK) return MASK; const m = document.createElement('canvas'); m.width = GW; m.height = H_MAX; const q = m.getContext('2d'); if (!q) return null; q.fillStyle = '#ffffff';
   for (const ch of Object.keys(G)){ const gl = G[ch], x0 = GX[ch]; for (let r = 0; r < gl.length; r++){ const row = gl[r]; for (let c = 0; c < row.length; c++) if (row[c] === '#') q.fillRect(x0 + c, r, 1, 1); } }
-  ATL.set(col, a); GLYPHS.made++; return a; }
+  return MASK = m; }
 const glyphable = g => { if (typeof g.getTransform !== 'function' || g.globalCompositeOperation !== 'source-over' || (g.filter && g.filter !== 'none')) return false; const T = g.getTransform();
   return T.b === 0 && T.c === 0 && T.a === T.d && T.a > 0 && Number.isInteger(T.a) && Number.isInteger(T.e) && Number.isInteger(T.f); };
 function glyphs(g, str, x, y, col, tight, mask, tint){
