@@ -72,7 +72,9 @@ for (const c of todo){ const ck = `${c.id}@${modeName}`, key = c.layer === 'tool
 queue.sort((a, b) => b.est - a.est);      /* the longest first, so the pool ends together */
 /* a check that drives a browser (its module reads PORT) runs alone after the pool: starved of the processor by
    the other workers its page times out, which is the machine and not the game (the white-out check, 11 Nov) */
-const browser = j => j.c.layer === 'live' && modulesOf(j.c, ALIAS).some(m => /process\.env\.PORT/.test(fs.readFileSync(path.join(ROOT, m), 'utf8')));
+const browser = j => (j.c.layer === 'live' && modulesOf(j.c, ALIAS).some(m => /process\.env\.PORT/.test(fs.readFileSync(path.join(ROOT, m), 'utf8'))))
+  || (j.c.layer === 'tools' && /\btools\(\s*['"]scenes['"]/.test(j.c.src || ''));      /* (14 Dec) the frame checks time each scene's frame: beside another worker they measured the machine (the
+     estate 2,567 calls and the night raid 52 ms in shard 19, 320 calls and in budget alone, runs 49304159804 and 49315777695), so they run alone too */
 const alone = queue.filter(browser); for (const j of alone) queue.splice(queue.indexOf(j), 1);
 
 /* the pool */

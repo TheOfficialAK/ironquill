@@ -449,7 +449,7 @@ export function tripStep(g){
       // wounded anywhere, so they set out together (the owner, 14 Dec: "the heroes should wait for everyone"), unless the
       // hall is threatened (found by the extra-seats check: the Company left for the healers as the newcomer neared)
       if (place !== 'hall' && !coCalled(g)){ const near = (R.rejoin || []).filter(q => C.members.includes(q.name) && !q.home && q.to === place && ((q.phase === 'road' && q.end - g.clock <= NEAR_JOIN*HOUR) || q.phase === 'wait'));
-        if (near.length){ const until = Math.max(g.clock, ...near.map(q => q.end)); R.trip = Object.assign({}, T || {}, {phase: 'home', place, carry, readyAt: Math.min(until, g.clock + NEAR_JOIN*HOUR) + HOUR, restUntil: null, why: `waits for ${listNames(near.map(q => q.name))} to join it (${Math.max(1, Math.round((until - g.clock)/HOUR))} h away)`});
+        if (near.length){ const until = Math.max(g.clock, ...near.map(q => q.end)); R.trip = Object.assign({}, T || {}, {phase: 'home', place, readyAt: Math.min(until, g.clock + NEAR_JOIN*HOUR) + HOUR, restUntil: null, why: `waits for ${listNames(near.map(q => q.name))} to join it (${Math.max(1, Math.round((until - g.clock)/HOUR))} h away)`});
           noteWait(g, R.trip.why); return null; } }
       // away and unable to fight: carry the wounded to the nearest temple or the hall when that is quicker than waiting
       const go = place !== 'hall' && F.hurt && F.hurt.length && !shortOnRun(g) ? mendTrip(g, place, F.hurt) : null;      /* (one of its own out on a run and too few left to carry on: it waits where it stays, the wounded mending there, the hero rejoining it there; the user's F1, iq-m5-316) */
