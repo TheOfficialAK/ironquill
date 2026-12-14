@@ -43,6 +43,7 @@ import { the, The } from './words.js';
 import { bossOdds, bossKit, doorCall, fallbackChance, MOVES as BOSS_MOVES } from './away.js';
 import { PUZZLES, PZ, STASH, pzKey, puzzleBegin, puzzleStep, wingCall, WING_GO, WING_SKIP, placeWhere } from './puzzles.js';
 import { siteById } from './realm.js';
+import { talHurt, talHeals, talFight, talFightEnd, talGuild, meterOut } from './meter.js';      // the fight's meter, read only (the owner, 14 Dec)
 import { BODY, BIG, bigBody, bodyR, stepAround, friends, RANK } from './bodies.js';
 import { questInit, questIntro, questFloor, questGoal, questHold, questArrive, questBreak, questBusy, questTick, questChip, questResult } from './questrun.js';
 import { meetInit, meetFloor, meetTick, meetResult, meetFoe, meetEnd } from './meet.js';
@@ -2012,6 +2013,7 @@ function hurt(run, src, tgt, amount, kind){
   if (globalThis.__IQ_DEALT && hero && tgt.team === 1 && dmg > 0){ const D = globalThis.__IQ_DEALT; D[hero.cls] = (D[hero.cls] || 0) + Math.min(dmg, Math.max(0, tgt.hp)); }      // (a tool's tally of who deals the damage, tools/gradetest.mjs DEALT=1, iq-m5-137; never read by the game)
   let pyred = 0; if (tgt.pyreOK && dmg > 0){ const land = pyreTake(run, tgt, dmg, (t, k) => logLine(run, t, k)); pyred = dmg - land; dmg = land; }      // the phoenix's pyre: under a fifth it burns and cannot fall, the harm the pyre's (iq-m5-337e)
   if (run.bt && hero && tgt.id === run.bt.id && dmg + pyred > 0){ const D = run.bt.dealt || (run.bt.dealt = {}); D[hero.id] = (D[hero.id] || 0) + Math.min(dmg, Math.max(0, tgt.hp)) + pyred; }      // who hurt a great beast most (the fight's ranking, iq-m5-289; a blow on the pyre counts, iq-m5-337e)
+  if (dmg + pyred > 0) talHurt(run, src, tgt, Math.min(dmg, Math.max(0, tgt.hp)) + pyred);      /* the fight's meter (sim/meter.js): read only */
   tgt.hp -= dmg; tgt.anim.hit = .25; if (run.mendOn) tgt.harm = (tgt.harm || 0) + dmg;
   if (tgt.aura === 'thorns' && run.lad && kind !== 'thorns') thornsBack(run, src, tgt, dmg, lApi(run));
   if (isH(tgt) && tgt.cls === 'berserker' && dmg > 0 && !raw){ tgt.rage = Math.min(CLASS_TUNE.rage.max, (tgt.rage || 0) + 1); tgt.rageT = run.t; }
@@ -3598,7 +3600,7 @@ function endDrift(run){
     if (Math.abs(dx) + Math.abs(dy) > .01) f.facing = (dx - dy) > 0 ? 1 : -1; f.anim.walk = (f.anim.walk || 0) + st; f.still = 'goes back to its post'; f.stillT = run.t; } }
   else for (const h of run.heroes) if (h.alive && !h.downed){ h.target = null; if (!h.anim.work) h.anim.work = 'cheer'; h.still = 'takes it in'; h.stillT = run.t; } }
 function stepCore(run){
-  run.tick++; run.t += DT; run.events.length = 0;
+  talHeals(run); run.tick++; run.t += DT; run.events.length = 0;
   if (run.ropts && run.ropts.joins && run.ropts.joins.length) for (const J of run.ropts.joins) if (J.tick === run.tick) joinRun(run, J);      // (one of the Company back from a run, iq-m5-211)
   if (run.lad) ladderMark(run);
   if (run.tick % 20 === 0) moodDrift(run, 1);
@@ -3627,10 +3629,10 @@ function stepCore(run){
   else run.stallT = 0;
   if (fighting && run.state === 'run' && run.arena && run.deathmark && run.site){ fallBack(run); if (run.state !== 'run') return; }
   if (fighting && run.state === 'run' && run.site){ backOut(run, heroes, near); if (run.state !== 'run') return; }      // backing out when the danger is imminent and plain (iq-m5-225, the user's point 18)
-  if (fighting && !run.inFight){ run.inFight = true; run.fightNo = (run.fightNo || 0) + 1; run.fightT0 = run.t; openFight(run, heroes, near);
+  if (fighting && !run.inFight){ run.inFight = true; run.fightNo = (run.fightNo || 0) + 1; run.fightT0 = run.t; talFight(run); openFight(run, heroes, near);
     for (const h of heroes) if (h.pwK && h.pwK.unseen && h.alive && !h.downed){ h.hidden = Math.max(h.hidden || 0, run.t + h.pwK.unseen); pwFire(run, h, pwOfKind(h, 'unseen')); }      // Mistweave (iq-m5-219): unseen for the fight's first moments
     for (const h of heroes) if (h.pwK && h.pwK.fightWard && h.alive && !h.downed){ h.ward = Math.round((h.ward || 0) + h.maxHp*h.pwK.fightWard); h.wardT = 4; run.events.push({type: 'ward', id: h.id}); pwFire(run, h, pwOfKind(h, 'fightWard')); }      /* Morning Oath (iq-m5-199) */ const L = leader(run); if (L) say(run, L, 'fight'); for (const h of heroes){ h.patient = null; h.saveBash = null; h.addsCall = 0; if (h.act){ h.act.prop.claim = 0; h.act = null; h.anim.work = 0; } } }
-  if (!fighting && run.inFight){ run.inFight = false; afterFight(run); if (N) nightAfterFight(run, nApi(run)); }
+  if (!fighting && run.inFight){ run.inFight = false; talFightEnd(run); afterFight(run); if (N) nightAfterFight(run, nApi(run)); }
   // someone dropped outside a fight (a trap, burning ash): the party sees to them once things are quiet
   if (!fighting && !run.inFight && run.state === 'run' && run.tick % 40 === 0 && run.heroes.some(h => h.downed && !h.dead) && run.t - (run.lastAfter || 0) > 3){ run.lastAfter = run.t; afterFight(run); }
   if (!fighting && !N && !run.busy && run.tick % 10 === 0) catchUpTalk(run, heroes);      // a straggler catching up says so (cosmetic)
@@ -4079,7 +4081,7 @@ function finish(run){
   if (run.allies && run.gold > 0){ const cut = Math.round(run.gold*Math.min(PT.cutMax, allyCut(run.heroes) + (run.allyShort || 0))); if (cut > 0){ run.gold -= cut; run.allyGold = cut; logLine(run, run.allyShort ? `The parties beside the Company take their share of what was found, and a little more than their heads': ${cut} gold.` : `The parties beside the Company take their share of what was found, by heads: ${cut} gold.`); } }      /* (iq-m5-330b, sim/parties.js) */
   if (run.meet) meetEnd(run, mApi(run));      // others in the dungeon: the finds split, the beaten carried out (sim/meet.js, iq-m5-110); after a fall back's loss, so their share is of what came out (iq-m5-318)
   if (run.allDown) logLine(run, run.rival && run.rival.name ? `Lantern light and voices: heroes of ${run.rival.name} have found them.` : 'Hours pass. Then lantern light and voices: someone has come for them.', 'warn');
-  run.result = {warden: run.state === 'won' && run.bossName === 'The Bone Warden', fm: run.fm && run.fm.log.length ? run.fm.log.slice() : null, used: run.ilog ? JSON.parse(JSON.stringify(run.ilog)) : null, left: Object.assign({}, run.supplies), setGot: run.setGot || null, won: run.state === 'won', floors: run.floorIdx + 1, slain: run.slain, gold: run.gold, items: run.items.slice(), upgrades: run.upgrades, time: run.t,
+  run.result = {meter: meterOut(run), warden: run.state === 'won' && run.bossName === 'The Bone Warden', fm: run.fm && run.fm.log.length ? run.fm.log.slice() : null, used: run.ilog ? JSON.parse(JSON.stringify(run.ilog)) : null, left: Object.assign({}, run.supplies), setGot: run.setGot || null, won: run.state === 'won', floors: run.floorIdx + 1, slain: run.slain, gold: run.gold, items: run.items.slice(), upgrades: run.upgrades, time: run.t,
     fallen: ours(run.heroes).filter(h => h.dead).map(h => h.name), injured: ours(run.heroes).filter(h => h.downed && !h.dead).map(h => h.name), grave: ours(run.heroes).filter(h => h.grave && !h.dead).map(h => h.name),
     allies: run.allies ? run.allies.map(A => Object.assign({}, A, {down: run.heroes.filter(h => h.ally === A.id && h.downed).length})) : undefined, allyGold: run.allyGold || 0, allyFinds: run.allyFinds ? run.allyFinds.slice() : undefined, levers: run.levers ? run.levers.slice() : undefined,
     gems: (run.gems || []).slice(), gemsBack: (run.gemsBack || []).slice(), puzzles: (run.pzMet || []).slice(), doorBack: !!run.doorBack, fellBack: !!run.fellBack, backedOut: !!run.backedOut, stairBack: !!run.stairBack, boss: run.bosses && run.bosses.final && run.bossName === run.bosses.final.name ? {site: run.bosses.final.site, slain: run.state === 'won'} : null,
@@ -4493,7 +4495,7 @@ function raiderFight(run, f, tgt, k, close){
 }
 export function raidStep(run){ mendMark(run); raidCore(run); mendCut(run); }
 function raidCore(run){
-  run.tick++; run.t += DT; run.events.length = 0; if (run.emOn) emTick(run);
+  talHeals(run); run.tick++; run.t += DT; run.events.length = 0; if (run.emOn) emTick(run);
   for (const e of [...run.heroes, ...run.foes]){ e.px = e.x; e.py = e.y; for (const a in e.anim) if (a !== 'walk' && a !== 'work') e.anim[a] = Math.max(0, e.anim[a] - DT); e.pathT -= DT; }
   for (const b of run.bubbles) b.t -= DT; run.bubbles = run.bubbles.filter(b => b.t > 0);
   const R = run.raid, d = run.d; if (R.done) return;
@@ -4580,7 +4582,7 @@ function finishRaid(run){
   const won = carried === 0 && !relic && !head;      /* (a relic or a head carried out through the gate is a raid lost, iq-m5-403) */
   if (!won && !carried) logLine(run, R.ours ? `The warband gets away with ${relic ? 'the relic' : 'a trophy'} and nothing more.` : `The raiders get away with ${relic ? 'a relic' : 'a trophy'} from the hall.`, R.ours ? 'gold' : 'bad'); else
   logLine(run, R.ours ? (won ? 'The warband is beaten off.' : `The warband gets away with ${carried > 1 ? carried + ' sacks' : 'a sack'} of their things.`) : won ? 'The raid is beaten off.' : `The raiders get away with ${carried > 1 ? carried + ' sacks' : 'a sack'} of the guild's things.`, (won !== !!R.ours) ? 'gold' : 'bad');
-  run.result = {won, raiders, carried, share: raiders ? carried / raiders : 0, fallen: fell.map(f => ({cls: f.cls, lv: f.lv, name: f.name})), sealed: R.sealed.map(f => ({cls: f.cls, lv: f.lv, name: f.name})), time: run.t,
+  run.result = {meter: meterOut(run), won, raiders, carried, share: raiders ? carried / raiders : 0, fallen: fell.map(f => ({cls: f.cls, lv: f.lv, name: f.name})), sealed: R.sealed.map(f => ({cls: f.cls, lv: f.lv, name: f.name})), time: run.t,
     downed: run.heroes.filter(h => h.downed).map(h => h.name), alarm: R.alarm, door: R.door ? R.door.hp <= 0 : null,
     grow: Object.fromEntries(run.heroes.map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: h.perks.slice()}])), moods: Object.fromEntries(run.heroes.map(h => [h.name, Math.round(h.mood*100)/100])),
     ...(R.relicMode ? {relic, head, hallDoor: R.tdoor ? R.tdoor.hp <= 0 : null, tin: !!R.tin} : {})};      /* (the trophy hall: what was carried out of it, and whether its door was hacked in, iq-m5-403) */
@@ -4753,7 +4755,9 @@ export function newScene(o){
     h.hp = Math.max(1, Math.round(h.maxHp*Math.min(1, (o.hpStart || {})[p.name] != null ? o.hpStart[p.name] : 1)));
     h.x = h.px = st[0] + .3 - Math.floor(i/2)*1.1; h.y = h.py = st[1] + (i % 2 ? .55 : -.55); h.slot = i;
     run.heroes.push(h); if (h.fk) run.formOn = true;      /* (a higher form in a scene, iq-m5-319) */
+    if (p.ally != null) talGuild(run, h.id, p.ally);      /* (another guild's hunter, for the fight's meter alone: sim/meter.js) */
   });
+  { let n = 0; for (const F of o.foes || []) if (F && F.bo && F.bo.parties > n) n = F.bo.parties; if (n) run.talN = n; }      /* (the parties a hunt has, sim/hunts.js partiesOf: the meter's top ten from four) */
   partySize(run);      // (a Company of five or six on the road, iq-m5-093)
   if (S.fallen) run.heroes.forEach((h, i) => { h.downed = true; h.hp = 1; h.x = h.px = h.x + (i % 2 ? .35 : -.2); h.facing = i % 2 ? 1 : -1; });      // a Company that all went down, lying where it fell (a rescue, iq-m5-289)
   if (o.noMatch){ run.pk = 1; run.pkH = run.pkD = run.pkB = run.pkBD = 1; run.noMatch = true; }      // a great beast's hunt (iq-m5-277): the beast at its own strength, so the squads called in help
@@ -5191,6 +5195,7 @@ function beastHeals(run){ const B = run.bt; if (!run.events.length) return; cons
 export function sceneStep(run){ mendMark(run); sceneCore(run); mendCut(run); if (run.emOn) emTick(run); if (WD.on) watchTick(run); }
 function sceneCore(run){
   if (run.bt) beastHeals(run);      /* (the last tick's healing, read before its events are cleared: the fight's ranking, iq-m5-289) */
+  talHeals(run);      /* (and the fight's meter's, sim/meter.js) */
   run.tick++; run.t += DT; run.events.length = 0;
   for (const e of [...run.heroes, ...run.foes, ...run.npcs]){ e.px = e.x; e.py = e.y; for (const a in e.anim) if (a !== 'walk' && a !== 'work') e.anim[a] = Math.max(0, e.anim[a] - DT); e.pathT -= DT; }
   for (const b of run.bubbles) b.t -= DT; run.bubbles = run.bubbles.filter(b => b.t > 0);
@@ -5263,7 +5268,7 @@ function holdLine(run, L){ for (const h of run.heroes){ if (h.carried) continue;
 function finishScene(run){
   const S = run.scene, hp = {}; let min = 1;
   for (const h of run.heroes){ const f = Math.round(h.hp/h.maxHp*100)/100; hp[h.name] = f; min = Math.min(min, f); }
-  run.result = {id: S.id, hp, min, downed: [...S.downed], lost: !!S.lost, duelWon: S.duelWon, slain: run.slain, fled: S.fled || 0, fought: !!S.fight, time: Math.round(run.t*10)/10,
+  run.result = {meter: meterOut(run), id: S.id, hp, min, downed: [...S.downed], lost: !!S.lost, duelWon: S.duelWon, slain: run.slain, fled: S.fled || 0, fought: !!S.fight, time: Math.round(run.t*10)/10,
     beasts: run.foes.filter(f => !f.alive && !f.fled && f.m).map(f => ({key: monKey(f.m), fam: f.m.fam, role: f.m.role})), bt: beastOut(run), fellBack: !!S.fellBack};      // for the Bestiary (the places' own scenes); a great beast's hunt (iq-m5-277)
   run.events.push({type: 'end', result: run.result});
 }

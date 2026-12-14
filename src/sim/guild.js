@@ -34,6 +34,7 @@ import { mergeRun } from './bonds.js';      // bonds for every member (iq-m5-332
 import { joinStage } from './newtalk.js';      // a newcomer's place in the Company, for their talk (iq-m5-147)
 import { entState, GRADES } from './realm.js';
 import { The, the } from './words.js';
+import { mvpLine } from './meter.js';      // the contract's one line from the fight's meter (the owner, 14 Dec)
 import { freshRealm, chart, rankUp, renownFor, siteById, SITES, dayNo, DAY as RDAY, RANKS } from './realm.js';
 import { fixTown, urgentBonus } from './town.js';
 import { fixVault, addTrophy, lockSlots, lockedCount } from './vault.js';
@@ -267,6 +268,7 @@ export function settle(g, run){
   stewardSettle(g, run);      // the contract's gold in the day books; the Company's gear mended (sim/steward.js)
   wearAfter(g, run);      // the party's gear worn by how hard it was: mended before its next contract (sim/wear.js, iq-m5-067j)
   settleSite(g, run);
+  if (!run.squadName && g.realm && R.meter){ const s = run.site && siteById(run.site), mv = mvpLine(R.meter, the(s ? s.name : run.name || 'the dark')); if (mv){ (g.realm.feed || (g.realm.feed = [])).push({day: dayNo(g), text: mv}); if (g.realm.feed.length > 60) g.realm.feed.splice(0, g.realm.feed.length - 60); } }      /* who carried the contract, one line (sim/meter.js) */
   if (!run.squadName){ auroraSettle(g, run, {siteById, freeRelics, relicLuck, gainRelic}); woundSettle(g, run, {siteById, dayNo, fameWound}); }      // the Aurora Vault's piece of the lights, the Wound's deepest floor (sim/northspecial.js, M6.11b)
   commContract(g, run);      // the guild board's commissions (sim/commissions.js, iq-m5-203): filled only by work done
   if (!run.squadName) qdSettle(g, run);      // a quest dungeon's aim met or not (sim/questdungeons.js): its quest moves on
