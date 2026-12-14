@@ -17,6 +17,10 @@
 # each check's time in .github/ci/check-times.json). Each shard serves the game folder on PORT for the browser checks.
 # The deploy waits for every shard and the canaries; if any check fails, nothing is deployed. Each job's report is
 # kept as an artifact of the run.
+#
+# (14 Dec, Alastair's "Do that") The two long relics roads (4,500 days a realm, about four to five hours each here) no
+# longer hold the deploy: the "long" jobs run them full length, never shortened or checkpointed, against the same commit,
+# beside the shards and the deploy. A long job that fails marks the run failed and its fix goes into the next build.
 
 name: Deploy to Firebase
 
@@ -29,6 +33,10 @@ on:
         default: main
       deploy:
         description: Deploy once every check passes (untick to run the checks only)
+        type: boolean
+        default: true
+      long:
+        description: Run the long relics roads too (untick only when another run of the same commit already runs them)
         type: boolean
         default: true
   push:
@@ -120,6 +128,59 @@ jobs:
           path: |
             docs/police-report.md
             /tmp/full-${{ matrix.shard }}.json
+          if-no-files-found: ignore
+
+  long:
+    name: Long relics road ${{ matrix.long }}
+    # not in the deploy's needs: it runs beside the shards and the deploy, against the same commit
+    if: github.event_name != 'workflow_dispatch' || inputs.long
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        long: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.DEPLOY_REF }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Bring back this road's saved check result
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/checks.json
+          key: checks-long-${{ matrix.long }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            checks-long-${{ matrix.long }}-
+      - name: Run this long road, full length
+        env:
+          CHECKS_CACHE_PASSED: '1'
+          CHECKS_SLOW: '3'
+        run: |
+          CHECKS="$(node .github/ci/shard.mjs --long=${{ matrix.long }})"
+          node tools/checks.mjs --tier=full --workers=1 --checks="$CHECKS" \
+            --report=docs/police-report.md --json=/tmp/long-${{ matrix.long }}.json
+      - name: Show every error in full
+        if: failure()
+        run: awk '/^## /{p = ($0 ~ /[Ee]rror|[Ff]ail/)} p' docs/police-report.md || true
+      - name: Save this road's check result for the next run
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/checks.json
+          key: checks-long-${{ matrix.long }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: long-road-${{ matrix.long }}
+          path: |
+            docs/police-report.md
+            /tmp/long-${{ matrix.long }}.json
           if-no-files-found: ignore
 
   canary:
