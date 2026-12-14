@@ -169,7 +169,7 @@ export function wearFaults(g){
   // worn gear is only ever taken on at a contract's end and must be mended before the next one, so nobody on the way to
   // or inside a contract may still have mending left
   if (T && T.kind === 'contract' && (T.phase === 'out' || T.phase === 'delve')) for (const n of T.party || []) if (fitAt(g, n) > (T.start || 0) + 60) out.push(`${n} set out for a contract with gear worn past fit to fight`);
-  for (const q of (g.squads && g.squads.list) || []){ const S = q.trip; if (!S || S.recalled || now >= S.done) continue; for (const n of S.party || []) if (fitAt(g, n) > (S.start || 0) + 60) out.push(`${n} set out with ${q.name} with gear worn past fit to fight`); }
+  for (const q of (g.squads && g.squads.list) || []){ const S = q.trip; if (!S || S.recalled || now >= S.done) continue; for (const n of S.party || []) if (!(S.riders || []).includes(n) && fitAt(g, n) > (S.start || 0) + 60) out.push(`${n} set out with ${q.name} with gear worn past fit to fight`); }
   // held at rest for its gear (sim/trip.js T.gearWait) while every member's is fit to fight: light wear never holds (iq-m5-092)
   // (sim/trip.js tripStep lets it go the moment it is: a readyAt set by the gear's hold, T.readyAt <= T.gearWait)
   if (T && T.phase === 'home' && T.gearWait && now < (T.readyAt || 0) - 60 && T.readyAt <= T.gearWait + 1){ const P = (T.party || []).filter(n => g.heroes[n]);
