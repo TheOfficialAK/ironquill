@@ -42,7 +42,7 @@ import { ashCursed } from './ashcult.js';      // the Cult's web (iq-m5-346)
 import { taleFor } from './tales.js';
 import { offerMaster } from './forge.js';
 import { relicPower } from './relics.js';
-import { fixCompany, companyParty, nextStop, stewardNext, pathBetween, legHours, placeName, isStop, placePt, movedFrac, questSite, placeNode, setNext } from './company.js';
+import { fixCompany, companyParty, nextStop, stewardNext, pathBetween, legHours, placeName, isStop, placePt, movedFrac, questSite, placeNode, setNext, placeEnds } from './company.js';
 import { spend } from './ledger.js';
 import { isCamp, campStands, campArrive, campWork, campGave, campFirst } from './camps.js';
 import { releaseLeavers, rejoinOf, sendToMend } from './rejoin.js';
@@ -321,7 +321,7 @@ function turnFor(g, T, place){
   const P = T.path; if (!P || P.length < 2) return false; const l = legAt(T.legs || [], movedFrac(T, g.clock)).l, here = pointOn(P, Math.max(0, Math.min(1, l)));
   let best = null; for (const road of ROADS) for (let k = 0; k + 1 < road.length; k++){ const a = NODES[road[k]], b = NODES[road[k + 1]]; if (!a || !b) continue; const d = segDist(here, a, b); if (!best || d < best.d) best = {u: road[k], v: road[k + 1], d}; }
   if (!best) return false; const to = placeNode(place), end = placePt(place);
-  let plan = null; for (const J of [best.u, best.v]){ const q = journeyPlan(g, J, to, priceScale(g), here, end); if (q && (!plan || q.hours < plan.hours)) plan = q; }
+  let plan = null; { const EB = placeEnds(place, end); plan = journeyPlan(g, best.u, to, priceScale(g), here, end, {a: [best.v], b: EB.slice(1)}); }      /* (from either end of the stretch and into a roadside dungeon by either end of its road, in one search: iq-m5-407) */
   if (!plan || plan.pts.length < 2) return false;
   const raw = Object.assign(plan.pts.map(q => q.slice()), {hours: Math.max(.3, plan.hours), legs: plan.legs, fare: plan.fare}), path = withNights(raw, hourOfDay(g)), hours = legHours(g, path), site = siteById(place);
   const base = {phase: 'out', from: T.phase === 'back' ? 'hall' : T.dest || T.site || T.from, party: T.party, carry: T.carry || [], stand: T.stand || {}, start: g.clock, end: g.clock + hours*HOUR, events: [], mods: T.mods || {}, path, legs: path.legs || null, changed: true};

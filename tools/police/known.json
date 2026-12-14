@@ -91,6 +91,13 @@
    "owner": "work-raidheroes job 3",
    "expires": "2026-12-15",
    "why": "Fails the same on work-raidheroes at a3eb2889 (job 1), before job 2; a grade 1 contract that job 2's raid-only change cannot reach. To be looked at with job 3."
+  },
+  {
+   "check": "live:a long watch holds its memory, then plays offline (iq-m5-325)",
+   "case": "/The JS heap reached \\d+(\\.\\d+)? MB on a long watch \\(ceiling 150 MB\\)/",
+   "owner": "the build after 407 (towns thread)",
+   "expires": "2026-12-19",
+   "why": "The JS heap reaches about 190 MB on a long watch against a 150 MB ceiling, the same on live 406. Waived for 407 on the user's word of 14 Dec (\"Plan it, waive memory\"); fixed in the next build, by 19 Dec."
   }
  ],
  "entries": []
