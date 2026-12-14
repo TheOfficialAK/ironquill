@@ -165,6 +165,12 @@ export function fieldable(g, place){
     const stand = Object.fromEntries(Object.entries(T.stand || {}).filter(([, s]) => present.includes(s)));
     const lack = lacking(names.map(n => H(n).cls));
     if (lack.length || names.length < 3) return {names: null, hurt, present, why: hurt.length ? `waits for ${listNames(hurt)} to mend` : runWait(g) || 'is short of hands'};
+    // the Company sets out together away from the hall too (the owner, 14 Dec: "the heroes should wait for everyone"): never
+    // on to a dungeon or the next stop while one of its own mends at its camp or is away mending or on the road to it;
+    // trip()'s wait below carries the wounded to healers when that is quicker, or goes to one mending far off. Only a
+    // threat to the hall, or one of its own out on a Party Finder run (F1 as amended), lets it go on without them
+    const Rd = g.realm.raids || {}, threat = !!(Rd.plan || Rd.live), away = fixCompany(g).members.filter(n => H(n) && !present.includes(n) && (q => q && !q.home)(rejoinOf(g, n)));
+    if (!threat && (hurt.length || away.length)) return {names: null, hurt, present, why: [hurt.length ? `waits for ${listNames(hurt)} to mend` : '', away.length ? `waits for ${listNames(away)} to rejoin it` : ''].filter(Boolean).join(' and ') + ' (the Company sets out together)'};
     if (companyOutOnRun(g).length && !canCarryOn(g, names)) return {names: null, hurt, present, why: runWait(g)};      // (one of the Company out on a Party Finder run: carry on only with three, a healer and a tank; F1 as amended)
     return {names, stand, hurt, present};
   }

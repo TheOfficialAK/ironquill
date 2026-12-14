@@ -124,6 +124,21 @@ export async function squads(){
     if (w1[nm] != null) out.push(F('error', 'squads', `A fifth seat was filled by the Steward (${nm}) before the player chose.`, at, 'A new seat is suggested, the player picks (13 Dec).'));
     for (const q of L){ const P = SQ.seatPicks(g, q, 3); if (P.some(n => w1[n] != null)) out.push(F('error', 'squads', `${q.name}'s open seat suggests a hero already in a squad (${P.join(', ')}).`, at)); else if (!P.includes(nm)) out.push(F('error', 'squads', `${q.name}'s open seat does not suggest the free cleric.`, at)); }
     if (L[0]){ SQ.moveToSquad(g, nm, L[0].id); if (!L[0].members.includes(nm)) out.push(F('error', 'squads', 'ADD on an open seat did not seat the hero.', at)); } }
+  // a healer at five strong (the owner, 14 Dec): a fifth seat in a squad with nobody to heal is suggested only to those who
+  // heal, a cleric first; a hand MOVE that would break it is refused; a rival party of five with none goes four strong
+  { const {g} = await make(1408, ['knight', 'ranger', 'mage', 'rogue', 'knight', 'bard', 'ranger', 'berserker']); g.rooms.barracks = 1; g.realm.rank = 'D';
+    for (let k = 0; k < 3; k++) SQ.squadsHour(g, {}); const q = g.squads.list.find(z => z.members.some(n => n.startsWith('Test')) && !z.members.some(n => ['cleric', 'paladin'].includes(g.heroes[n].cls)));
+    if (!q) out.push(F('warn', 'squads', 'The healer-at-five case formed no squad without a healer.', at)); else { q.trip = null; g.realm.rank = 'C';
+      const base = g.heroes[q.members[0]], mk = (nm, cls) => { g.heroes[nm] = Object.assign(JSON.parse(JSON.stringify(base)), {cls, duty: 'party', lv: base.lv || 1}); delete g.heroes[nm].sqPin; return nm; };
+      const pal = mk('TestP Ashgrove8', 'paladin'), cle = mk('TestC Ashgrove7', 'cleric'), rog = mk('TestR Ashgrove6', 'rogue');
+      if (q.members.length >= 4){ const P = SQ.seatPicks(g, q, 3);
+        if (P.some(n => !['cleric', 'paladin'].includes(g.heroes[n].cls))) out.push(F('error', 'squads', `${q.name} has nobody to heal, yet its fifth seat suggests ${P.join(', ')}.`, at, 'A squad of five or more takes a healer (14 Dec).'));
+        else if (P[0] !== cle) out.push(F('error', 'squads', `${q.name}'s fifth seat suggests ${P[0]} before the free Cleric.`, at, 'A Cleric by preference, a Paladin at least (14 Dec).'));
+        if (q.members.length === 4){ SQ.moveToSquad(g, rog, q.id); if (q.members.includes(rog)) out.push(F('error', 'squads', `A hand MOVE made ${q.name} five strong with nobody to heal.`, at, 'A squad of five or more takes a healer (14 Dec).')); } } }
+    const RV = await imp('src/sim/rivals.js'), P5 = RV.rivalParty({rank: 'C', heroes: ['knight', 'ranger', 'mage', 'rogue', 'bard'].map(cls => ({cls, lv: 20, rest: 0}))}, 0);
+    if (P5.length >= 5) out.push(F('error', 'squads', 'A rival guild sent out five with nobody to heal.', 'src/sim/rivals.js rivalParty', 'Same rules for rivals (14 Dec).'));
+    const P6 = RV.rivalParty({rank: 'C', heroes: ['knight', 'ranger', 'mage', 'rogue', 'bard', 'paladin', 'cleric'].map((cls, i) => ({cls, lv: 30 - i, rest: 0}))}, 0);
+    if (!P6.some(h => h.cls === 'cleric')) out.push(F('error', 'squads', `A rival guild with a rested Cleric sent ${P6.map(h => h.cls).join(', ')}.`, 'src/sim/rivals.js rivalParty', 'A Cleric by preference (14 Dec).')); }
   out.push(F('info', 'squads', 'Squads take a free healer, still form without one, never trade or swap their own away, and leave a rank\'s new seat for the player.', at));
   return out; }
 const heads = (q, n) => q.members.includes(n);

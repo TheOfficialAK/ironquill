@@ -7,7 +7,7 @@ import { noteRecent } from './recent.js';      // RECENT (iq-m5-334z)
 import { riftInTime } from './rifts.js';      // Hollow Rifts (M6.5): nobody sets out for one that closes first
 import { whole } from './numfmt.js';
 import { DEFAULT_NAME } from './guildname.js';      // the guild's default name (iq-m5-067e: Godhand)
-import { CALLINGS, fills, seats } from './classes.js';
+import { CALLINGS, fills, seats, healRank, needsHealer } from './classes.js';
 import { rng, hashSeed } from './rng.js';
 import { bossOdds, MOVES } from './away.js';      // a rival's trip settled as the Company's away contracts read a party: level, gear, the seats it fills, what it knows (iq-m5-406)
 import { SLOTS } from './items.js';
@@ -158,9 +158,12 @@ export function rivalParty(q, at){
   const n = Math.min(q.heroes.length, seatsOf(rankIndex(q.rank || 'F'))), up = h => !(h.rest > at);
   const by = q.heroes.slice().sort((a, b) => up(b) - up(a) || rivalMight(b) - rivalMight(a) || b.lv - a.lv), P = by.slice(0, n);
   for (const seat of ['healer', 'front']){ if (seats(P.map(h => h.cls))[seat]) continue;      // (a guild fields a healer and a front line when it has them rested)
-    const c = by.slice(n).find(h => up(h) && fills(h.cls, seat)); if (!c) continue;
+    const c = by.slice(n).filter(h => up(h) && fills(h.cls, seat)).sort((a, b) => seat === 'healer' ? healRank(a.cls) - healRank(b.cls) : 0)[0]; if (!c) continue;      // (a cleric before a paladin: the owner, 14 Dec)
     let w = -1; for (let i = P.length - 1; i >= 0; i--){ const left = P.filter((_, j) => j !== i).map(h => h.cls); if (!['healer', 'front'].some(k => k !== seat && seats(P.map(h => h.cls))[k] && !seats(left)[k])){ w = i; break; } }
     if (w >= 0) P[w] = c; }
+  // five strong or more only with someone who heals, as the guild's own squads (the owner, 14 Dec): else the weakest who
+  // does not hold the front stays home
+  while (needsHealer(P.map(h => h.cls))){ const i = P.map((h, j) => j).reverse().find(j => !fills(P[j].cls, 'front') || P.filter(h => fills(h.cls, 'front')).length > 1); if (i == null) break; P.splice(i, 1); }
   return P; }
 export function rivalOdds(q, P, s, t0){
   if (!P.length) return 0; const G = GRADES[s.grade], know = {}, at = P.map((h, i) => ({name: 'r' + i, cls: h.cls, lv: h.lv, stress: h.rest > t0 ? STRESS.away.edge : 0, gear: Object.fromEntries(SLOTS.map(k => [k, {power: rivalGear(h)}]))}));
