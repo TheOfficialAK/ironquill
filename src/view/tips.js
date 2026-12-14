@@ -218,7 +218,7 @@ export const TIPS = {
   // the treasure room and raids
   treasureRoom: {title: 'The treasure room', what: 'The guild\'s vault, five levels deep, under the treasure house.', forWhat: 'Each level holds more stash, adds two lock slots, keeps more gold safe and puts doors, traps and wards in a raider\'s way.'},
   defence: {title: 'Defence', what: 'How hard the hall is to raid right now: the vault\'s level, guards on post and the home advantage.', forWhat: 'Raiders weigh it when they scout. More guards on post raise it.'},
-  homeAdvantage: {title: 'Home advantage', what: 'Defenders fight better in their own hall.', forWhat: 'Extra damage dealt and less taken in a raid: more with guards on post, good spirits, the Drowned Bell and a Morrandt ward.'},
+  homeAdvantage: {title: 'Built defences', what: 'What the hall has built to fight a raid: the ward of a treasure room of level 3 or more, the walls and towers, a Morrandt ward and relics such as the Drowned Bell.', forWhat: 'Defenders deal more and take less in a raid only for what is built. Rival halls have the same rule.'},
   safeGold: {title: 'Safe gold', what: 'Gold kept in the vault\'s reserve, which raiders cannot reach.', forWhat: 'The rest is at risk: a failed defence loses 15% to 35% of it.'},
   guards: {title: 'Guards', what: 'Heroes set to guard the treasure room, in shifts.', forWhat: 'On post, they defend the hall and raise its defence. They earn a guard\'s wage; a Greedy one may skim.'},
   raids: {title: 'Raids', what: 'A rival guild, or the Cult, attacking the hall to take gold, gear and a trophy.', forWhat: 'Scouts watch the hall a day before. A raid beaten off wins renown; one lost costs gold, items, a trophy and some renown.'},
@@ -704,7 +704,7 @@ const HOW = {
   skillBook: 'Found in dungeons (where champions or named monsters fall, and in caches), sold now and then at a library, or given in towns. It goes to a hero by itself.',
   treasureRoom: 'Build it and raise it from TREASURE ROOM on the HALL card: five levels, for gold and materials. Its chamber below shows what it truly holds: the reserve\'s sealed coffers, the open gold, the locked pieces; once the pallets are full the gold is cast in bars, and the finest pieces after the treasure house\'s own stand on racks, dummies and plinths behind the great vault door.',
   defence: 'Raise the treasure room, put guards on post and keep spirits high.',
-  homeAdvantage: 'More guards on post, good spirits, the Drowned Bell on a podium and House Morrandt\'s ward raise it.',
+  homeAdvantage: 'A treasure room of level 3, the walls and towers, the Drowned Bell on a podium and House Morrandt\'s ward raise it.',
   safeGold: 'Raise the treasure room: each level keeps more gold safe.',
   guards: 'Put heroes on the Guard job on the HEROES list, or use SET GUARDS on the treasure room\'s sheet.',
   raids: 'Raise the treasure room, set guards and lock your best pieces; when scouts are seen the Steward brings the Company home and calls home the squads the hall needs. The fight plays out by itself.',

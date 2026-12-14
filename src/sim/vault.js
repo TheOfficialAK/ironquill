@@ -387,28 +387,23 @@ function startRaid(g, hr, away){
    the heroes are in the training yard, being forewarned by the scouts and, from the Warded vault, by the ward; less if
    this rival has raided the hall before (they know its ways now) or it comes at night. Each defender adds their own:
    guards know their posts, mood steadies or shakes them, and the vault level below is fortified ground (raid code). */
+/* the hall's built defences in a raid (iq-m5-407, the user, 12 Dec: "it's not about odds right it's about equipment and skills etc";
+   14 Dec: no flat home-ground boost): only what is built and in the fight counts, the same for every hall: the ward of a
+   treasure room of level 3 or more, the Quarter's walls and towers, the Morrandt ward, relics of the hall on their podiums.
+   Knowing the ground, being forewarned, the hall's repair, drill, the raiders knowing the halls, night and being stretched
+   thin no longer change the figure: those show in the fight itself (who is on post, who sleeps, who reaches the doors) */
 export function homeAdvantage(g, q, hour){
-  const parts = [['knowing the ground', 12], ['the hall restored', 2*hallCondition(g)], ['drilled in the yard', 2*((g.rooms || {}).yard || 0)], ['forewarned by scouts', 3]];
+  const parts = [];
   if (vaultTier(g) >= 3) parts.push(['the ward', 3]);
   if (fortDef(g)) parts.push(['the walls and towers', fortDef(g)]);      // the Quarter fortified (iq-m5-276, sim/warchest.js R1)
   if (hasPerk(g, 'ward')) parts.push(['the Morrandt ward', 6]);
   if (relicPower(g, 'home')){ const ids = ((g.relics || {}).shown || []).filter(id => RELICS[id] && RELICS[id][1] === 'home'); parts.push([ids.length === 1 ? the(RELICS[ids[0]][0]) : 'relics on the podiums', relicPower(g, 'home')]); }      // (the Drowned Bell, or the Hearthstone, or several: round 6)
-  const R = g.realm.raids, before = q ? (R ? R.log.filter(l => l.by === q.name).length : 0) : 0;
-  if (before) parts.push([`${q.name} know the halls`, -Math.min(12, 4*before)]);
-  if (hour != null && (hour < 6 || hour >= 22)) parts.push(['a raid by night', -3]);
   const pct = parts.reduce((a, [, v]) => a + v, 0);
   return {mult: Math.max(1, Math.min(1.4, 1 + pct/100)), pct: Math.max(0, Math.min(40, pct)), parts: parts.filter(([, v]) => v)};
 }
-/* the hall stretched (the user, 29 Nov: "we can't just call back so many all the time ... or if the raiders are indeed
-   stronger"): the home edge is the defenders', and a hall that cannot man every door loses it. Fewer defenders than raiders
-   at the gate take up to STRETCH.thin off it, and every guild past the first coming at once from another side STRETCH.side */
-export const STRETCH = {thin: 30, side: 5};
-export function stretched(home, defenders, raiders, guilds){
-  const D = Math.max(0, defenders || 0), R = Math.max(1, raiders || 1), parts = (home.parts || []).slice();
-  if (D < R) parts.push(['stretched thin at the doors', -Math.round(STRETCH.thin*(1 - D/R))]);
-  if ((guilds || 1) > 1) parts.push(['raided from several sides', -STRETCH.side*((guilds || 1) - 1)]);
-  const pct = parts.reduce((a, [, v]) => a + v, 0);
-  return {mult: Math.max(1, Math.min(1.4, 1 + pct/100)), pct: Math.max(0, Math.min(40, pct)), parts: parts.filter(([, v]) => v)}; }
+/* (was: fewer defenders than raiders, or raided from several sides, took off the home figure; with only built defences in
+   it, numbers count in the fight itself, iq-m5-407) */
+export function stretched(home){ return home; }
 /* a joint raid's other guilds as they are now, and the gold shared by heads (the lead's warband and each of theirs) */
 const jointOf = (g, L) => ((L && L.joint) || []).map(x => ((g.realm.rivals || {}).list || []).find(z => z.id === x.id)).filter(z => z && z.alive);
 export function jointShares(L, gold){ const J = (L && L.joint) || [], lead = L && L.leadN != null ? L.leadN : 1, heads = lead + J.reduce((a, x) => a + (x.n || 1), 0);

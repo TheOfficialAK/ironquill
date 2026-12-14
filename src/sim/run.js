@@ -4107,12 +4107,11 @@ export function raiderHero(q, r){ const gr = q.rank ? gradeTop(q.rank) : Math.ma
   H.form = formOf(H); H.stats = statsOf(H); H.slots = slotsFor(H); H.loadout = loadout(H).map(z => z.id); H.passives = passivesOf(H).map(z => z.id);      /* (after the rating: the fight reads only gear, path and level, as before) */
   return {hero: H, gear: H.gear, sub: H.sub, k: Object.assign({}, FOES[RAIDER[q.cls] || 'r_knight'], {hp: Math.round(F.hp), dmg: [per*.85, per*1.15], rate: F.period, armour: F.arm, range: c.range,
     heal: c.heal ? c.heal.map(v => v*F.hps*c.healRate*2/(c.heal[0] + c.heal[1])) : FOES[RAIDER[q.cls] || 'r_knight'].heal, healRate: c.healRate || FOES[RAIDER[q.cls] || 'r_knight'].healRate})}; }
-export const HOME = 1.2, WARY = .88, WARD_FALL = .16, WARD_FLOOR = .1;      // (the Steward's party falls back at a sixth of its health, never below a tenth)
-/* a defender's home advantage now: the raid's shared figure (vault.js homeAdvantage), plus their own: a guard knows the
-   post (+5%), a good mood steadies (+3%) and a bad one shakes (-4%), and the vault level below is fortified ground
-   (+1.5% a treasure room level while fighting down there) */
-function homeOf(run, h){
-  const R = run.raid; let m = (R.home || HOME) + (h.post === 'guard' ? .05 : 0) + ((h.mood || 0) > .3 ? .03 : (h.mood || 0) < -.3 ? -.04 : 0);
+export const HOME = 1, WARY = .88, WARD_FALL = .16, WARD_FLOOR = .1;      // (the Steward's party falls back at a sixth of its health, never below a tenth)
+/* a defender's edge now: the hall's built defences (vault.js homeAdvantage), and the vault level below is fortified
+   ground (+1.5% a treasure room level while fighting down there), the same for every hall */
+function homeOf(run, h){      /* (iq-m5-407: no flat bonus for a guard on post or for mood; a guard's edge is being at the post when the raid comes) */
+  const R = run.raid; let m = R.home || HOME;
   if (h.x >= run.d.raid.zoneX) m += .015*R.vt;
   return Math.max(1, m);
 }

@@ -311,6 +311,7 @@ export function squadsHour(g, know){
   if (hr % 24 === 6) stewardJobs(g);      /* the Steward's jobs for heroes in no squad (CQ4b) */
   form(g, r);
   if (hr % 24 === 6 || S.list.some(q => q.steward == null)) stewardOrders(g);      // the Steward's standing orders, each morning and for a new squad (iq-m5-173)
+  { const P = R.raids && R.raids.plan; if (P && !P.guardSet){ P.guardSet = true; if (hr % 24 !== 6) stewardOrders(g); } }      /* a raid scouted: the Steward sets a squad on guard at once, not at the next morning (iq-m5-407) */
   // a raid scouted: the Steward reads the defence and calls home just enough squads (iq-m5-197, the user's point 7; until
   // then every squad on its outward road turned back, and none called in time from anywhere else); the call ends after
   // the raid and its two days of protection
