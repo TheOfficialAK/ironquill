@@ -88,12 +88,13 @@ class Chip {
   dims(W, H){ if (W === this.W && H === this.H) return; this.flush(); this.W = W; this.H = H; const gl = this.gl; gl.viewport(0, 0, W, H); gl.uniform2f(this.uS, 2/Math.max(1, W), 2/Math.max(1, H)); this.sc = -1; }
   /* drawing moved to a layer kept on the chip (T, a GLCanvas) or back to the screen (null) */
   target(T){ const gl = this.gl; this.flush(); if (T && (!T.fbo || T.tw !== T.width || T.th !== T.height)) this.alloc(T);
+    if (T && this.tex !== null){ gl.bindTexture(gl.TEXTURE_2D, null); this.tex = null; }      // (nothing bound to sample from may be the layer being drawn into: WebGL refuses every draw while its own texture is bound, a feedback loop)
     gl.bindFramebuffer(gl.FRAMEBUFFER, T ? T.fbo : null); this.fb = T; this.dims(T ? T.tw : this.cvW, T ? T.th : this.cvH); }
   /* a layer's texture, made or made again at its size (at least a pixel: a layer let go is kept a pixel across) */
   alloc(T){ const gl = this.gl; this.flush(); if (T.tex) gl.deleteTexture(T.tex); if (!T.fbo) T.fbo = gl.createFramebuffer();
     const w = Math.max(1, T.width), h = Math.max(1, T.height); T.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, T.tex); this.tex = null; gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h);
     gl.bindFramebuffer(gl.FRAMEBUFFER, T.fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, T.tex, 0); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb ? this.fb.fbo : null); T.tw = w; T.th = h; T.slot = {t: T.tex, layer: -1, x: 0, y: 0, w, h, iw: 1/w, ih: 1/h, flip: true};
+    gl.bindTexture(gl.TEXTURE_2D, null); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb ? this.fb.fbo : null); T.tw = w; T.th = h; T.slot = {t: T.tex, layer: -1, x: 0, y: 0, w, h, iw: 1/w, ih: 1/h, flip: true};
     this.layersT.add(T); GL.texMB = this.memMB(); }
   /* where a picture lies on the chip, copied there if it is new or was painted again since */
   slotOf(img){ if (img.__glLayer){ if (img.chip !== this) return null; if (!img.fbo || img.tw !== img.width || img.th !== img.height) this.alloc(img); return img.slot; }      // (a layer kept on the chip: drawn straight from its texture, never copied)
@@ -327,7 +328,7 @@ export function selfTest(){
       g.save(); g.globalCompositeOperation = 'multiply'; g.drawImage(l, 0, 0, W, 20, 0, 0, W, 20); g.drawImage(l, 8, 20, 30, 20, 8, 20, 30, 20); g.restore(); return q.getImageData(14, 16, 2, 2).data; };
     const a = mk(), A = a.getContext('2d'), la = scene(A, mk); const da = A.getImageData(0, 0, W, H).data;
     const b = mk(), B = new BatchContext(b, 1), lb = scene(B, () => B.layer(W, H)); const db = B.getImageData(0, 0, W, H).data; let bad = 0;
-    for (let i = 0; i < 16; i++) if (Math.abs(la[i] - lb[i]) > 3) return `the self-test's kept light read back as ${[...lb.slice(0, 4)]}, not ${[...la.slice(0, 4)]}`;
+    for (let i = 0; i < 16; i++) if (Math.abs(la[i] - lb[i]) > 3) { const gl = B.chip.gl; return `the self-test's kept light read back as ${[...lb.slice(0, 4)]}, not ${[...la.slice(0, 4)]} (GL error ${gl.getError()}, layer ${gl.checkFramebufferStatus(gl.FRAMEBUFFER)})`; }
     let at = -1; for (let i = 0; i < da.length; i += 4) if (Math.abs(da[i] - db[i]) > 3 || Math.abs(da[i + 1] - db[i + 1]) > 3 || Math.abs(da[i + 2] - db[i + 2]) > 3){ bad++; if (at < 0) at = i; }
     const ge = B.chip.gl.getError(), how = at < 0 ? '' : ` (first at ${at/4 % W},${Math.floor(at/4/W)}: ${[...da.slice(at, at + 4)]} drawn as ${[...db.slice(at, at + 4)]}; GL error ${ge})`;
     B.chip.gl.getExtension('WEBGL_lose_context')?.loseContext(); return bad <= W*H*.01 ? null : `the self-test differed in ${bad} of ${W*H} pixels${how}`; }
