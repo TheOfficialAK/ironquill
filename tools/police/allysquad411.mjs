@@ -5,7 +5,9 @@
 //   sim    a call offers every squad that can be there before it ends, each with its hours; a squad that cannot (wounded,
 //          busy) is shown with its reason; the Steward's pick first; nothing is sent until the user picks; a squad sent
 //          rides (its trip set) and the Company's own road is untouched; its fight settles the same way twice from the same
-//          state (gear, skills and levels, no dice of its own); with no squad able the card says so plainly
+//          state (gear, skills and levels, no dice of its own); with no squad able the card says so plainly; under THE
+//          STEWARD'S CALL he sends the strongest squad that can be there, never more than half the guild away on calls;
+//          the Company in the town it holds fights the night for real, the same way twice from the same state
 //   canary a squad offered while every one of it is wounded must be caught
 import { F } from './lib.mjs';
 import fs from 'fs';
@@ -57,14 +59,32 @@ async function judge(cheat){
     if (JSON.stringify(g.realm.next || null) !== next0 || JSON.stringify(g.realm.trip || null) !== trip0) err(`Sending a squad on a ${k} call moved the Company.`);
   }
   // the same state settles the same way twice (no dice of its own): run a firebreak to its end twice
-  { const res = []; for (let i = 0; i < 2; i++){ const {g, TG, C, SQ} = await setup('firebreak', [[1, 'The Lanterns', 30, 4]]); TG.answerCall(g, C.n, true, undefined, {squad: 1});
+  { const {g: g0, TG, C, SQ} = await setup('firebreak', [[1, 'The Lanterns', 30, 4]]), snap = JSON.stringify(g0), res = [];
+    for (let i = 0; i < 2; i++){ const g = JSON.parse(snap); TG.answerCall(g, C.n, true, undefined, {squad: 1});
       const q = g.squads.list.find(z => z.id === 1), end = q.trip ? q.trip.arrive + 2*RE.HOUR : g.clock; let n = 0;
       while ((g.clock || 0) < end && n++ < 400){ g.clock = (g.clock || 0) + RE.HOUR; SQ.squadsHour(g, false); }
-      res.push(JSON.stringify([q.record, q.purse, (g.squads.list.find(z => z.id === 1) || {}).trip ? 1 : 0])); }
+      if (!(q.record.won + q.record.lost)) err('A squad sent on a firebreak never fought it.');
+      res.push(JSON.stringify([q.record, q.purse])); }
     if (res[0] !== res[1]) err('The same squad on the same firebreak settled two different ways.'); }
   // no squad can go: said plainly
   { const {g, C} = await setup('firebreak', [[3, 'The Bandaged', 20, 4, true]]); const rows = CS.callAnswerers(g, C);
     if (!CS.noSquadWord(rows)) err('With no squad able, the call does not say so.'); }
+  // under THE STEWARD'S CALL: he sends the strongest squad that can be there in time, never more than half the guild away
+  { const {g, T, C, TG} = await setup('hold', [[1, 'The Lanterns', 30, 4], [2, 'The Saplings', 5, 4]]); g.charter = {calls: 'steward'}; TG.togetherHour(g);
+    const s = (T.said || [])[0], sent = g.squads.list.filter(q => q.trip && q.trip.call === C.n).map(q => q.id);
+    if (!s || !s.yes || !s.squad) err('Under THE STEWARD\'S CALL a hold call went unanswered, or the Company went, while a squad could.');
+    else if (sent.length !== 1 || (cheat !== 'weak' && sent[0] !== 1) || (cheat === 'weak' && sent[0] === 1)) err('The Steward did not send the strongest squad that can be there.'); }
+  { const {g, C} = await setup('hold', [[1, 'The Lanterns', 30, 4], [2, 'The Saplings', 30, 4]]);
+    const q2 = g.squads.list.find(z => z.id === 2); q2.trip = {call: 99, callK: 'hold', party: q2.members.slice(), start: g.clock, arrive: g.clock + 1e6, done: g.clock + 1e6, end: g.clock + 2e6, dest: 'town'};
+    const all = Object.keys(g.heroes).length, P = CS.stewardSquad(g, C); if (P && 8 > Math.floor(all/2)) err(`The Steward would send a second squad on calls with ${all} heroes in the guild, more than half of it away.`); }
+  // the Company in the town it holds fights the night for real: the same state, the same fight; no free win
+  { const W = await imp('src/sim/world.js'), {g: g0, T: T0, C} = await setup('hold', []), day = Math.floor(g0.clock/RE.DAY) + 1;
+    g0.realm.trip = {phase: 'home', place: 'town', party: Object.keys(g0.heroes).slice(0, 4), carry: [], arrived: g0.clock}; T0.calls = []; T0.cult = {place: 'town', day, id: C.id, by: 'both'};
+    const snap = JSON.stringify(g0), res = [];
+    for (let i = 0; i < 2; i++){ const g = JSON.parse(snap), H = CS.companyHold(g, {P: W.placeById('town'), C: g.realm.together.cult}, day);
+      if (!H || !(H.time > 0) || !H.o || !H.o.party.some(p => H.names.includes(p.name))) err('The Company holding a town it is in did not fight the night.');
+      res.push(H ? `${H.held}|${H.time}` : 'none'); }
+    if (res[0] !== res[1]) err('The Company holding the same town from the same state fought it two different ways.'); }
   return out; }
 
 export async function sim(){ return judge(); }

@@ -36,7 +36,9 @@ import { stageCall } from './events.js';
 import { noteBeyond, snapParty } from './beyond.js';
 import { earn } from './ledger.js';
 import { notePool } from './muster.js';
-import { resolveScene } from './run.js';
+import { resolveScene, heroFight } from './run.js';
+import { starterKit, SLOTS } from './items.js';
+import { rng } from './rng.js';
 import { SCENES } from './scene.js';
 import { rareFor } from './skills.js';
 import { shiftThreat } from './cult.js';
@@ -60,6 +62,13 @@ export function callWindow(g, C){ const t = g.clock || 0;
 /* a leg by the roads from a node, set off at a clock: points, hours, legs (camped at night) */
 function leg(g, a, b, at){ if (a === b) return {pts: [placePt(a)], hours: 0, legs: null}; const raw = pathBetween(a, b, g); if (!raw) return null;
   const p = withNights(raw, hourOfClock(at)); return {pts: p.map(z => z.slice(0, 2)), hours: legHours(g, p), legs: p.legs || null}; }
+/* a party's strength in a fight, by the item card's own reckoning (sim/run.js heroFight: gear, path, passives, levels),
+   an empty slot filled from the common kit as a run fills it (as sim/ashfall.js warFight): what it deals times what it
+   takes, so the Steward's pick is the squad best able to win, never the one with the most heads or levels alone */
+function strength(g, names){ let dps = 0, hps = 0, tough = 0;
+  for (const n of names){ const h = g.heroes[n], lv = h.lv || 1, kit = starterKit(rng(hashSeed('warkit', n, h.cls, lv)), h.cls, lv), G = Object.assign({}, h.gear || {});
+    for (const sl of SLOTS) if (!G[sl]) G[sl] = kit[sl]; const F = heroFight(Object.assign({}, h, {gear: G})); const ns = F.ns || 1; dps += (F.dps || 0)*ns; hps += (F.hps || 0)*ns; tough += (F.tough || 0)*ns; }
+  return Math.round(Math.sqrt((dps + hps*.5)*tough)*100)/100; }
 /* why a squad cannot answer now (null: it can, from where it is) */
 function busyWhy(g, q){ const T = q.trip, t = g.clock || 0;
   if (!T) return q.resting ? 'resting at the hall: its purse is near empty' : q.raidCall ? 'kept home to guard the hall against raiders' : null;
@@ -97,7 +106,7 @@ export function callAnswerers(g, C){ if (!C) return [];
 function answerersNow(g, C){
   if (!C || !isCallKind(C.k)) return []; const W = callWindow(g, C); if (!W) return []; const t = g.clock || 0, wc = withCompany(g), out = [];
   for (const q of fixSquads(g).list){ const names = q.members.filter(n => g.heroes[n]), fit = names.filter(n => !injured(g, g.heroes[n]) && !wc.has(n)), hurt = names.filter(n => injured(g, g.heroes[n])).length;
-    const lv = fit.length ? Math.round(fit.reduce((a, n) => a + (g.heroes[n].lv || 1), 0)/fit.length) : 0, power = fit.reduce((a, n) => a + (g.heroes[n].lv || 1), 0);
+    const lv = fit.length ? Math.round(fit.reduce((a, n) => a + (g.heroes[n].lv || 1), 0)/fit.length) : 0, power = strength(g, fit);
     const row = {who: 'squad', id: q.id, name: q.name, hours: null, can: false, why: null, lv, n: fit.length, hurt, power, job: null, fit};
     out.push(row); row.why = busyWhy(g, q); if (row.why) continue;
     if (fit.length < CALLSQ.least){ row.why = `only ${fit.length} fit${hurt ? `, ${hurt} mending` : ''}`; continue; }
@@ -111,6 +120,17 @@ function answerersNow(g, C){
   const co = {who: 'company', id: null, name: 'The Company', hours: C.hours, can: true, why: null, lv: 0, n: 0, hurt: 0, job: companyJob(g), pick: !ok.length};
   const later = ok.slice(1).sort((a, b) => a.hours - b.hours || b.power - a.power);
   return (ok.length ? [ok[0]] : [co]).concat(later, ok.length ? [co] : [], out.filter(z => !z.can)); }
+/* under THE STEWARD'S CALL (sim/callboard.js stewardCallsHour): the squad he sends, {id, name, hours, why}, or null (then
+   the Company by his old rules). Of the squads that can be there in time, the strongest in a fight (strength: gear,
+   skills, levels), the nearer on a tie; never one that would take more than half the guild away on calls at once (the
+   owner, 14 Dec, of raids: "we shouldnt even call back more than half the guild unless its needed"); never while
+   raiders are coming for the hall. Deterministic: no dice. */
+export function stewardSquad(g, C){
+  if (!C || !isCallKind(C.k)) return null; const RR = g.realm.raids || {}; if (RR.plan || RR.live) return null;
+  const all = Object.keys(g.heroes || {}).length, away = fixSquads(g).list.reduce((a, q) => a + (q.trip && q.trip.call != null ? (q.trip.party || []).length : 0), 0);
+  const ok = callAnswerers(g, C).filter(z => z.who === 'squad' && z.can).sort((a, b) => b.power - a.power || a.hours - b.hours || a.id - b.id);
+  for (const z of ok) if (away + z.n <= Math.floor(all/2)) return {id: z.id, name: z.name, hours: z.hours, why: `${z.name} is the strongest squad that can be there in time (about ${z.hours} hour${z.hours === 1 ? '' : 's'})`};
+  return null; }
 /* the card's words for a row: the button's and the line under it */
 export function answerLabel(z){ return `SEND ${z.who === 'company' ? 'THE COMPANY' : z.name.toUpperCase()} · ${z.hours} H`; }
 export function answerLine(z){ if (!z.can) return `${z.name}: ${z.why}.`;
@@ -177,20 +197,35 @@ export function squadHold(g, F, day){
   if (!S || !T || T.call == null || T.callK !== 'hold' || T.recalled || t < T.arrive || T.dest !== F.P.id) return null;
   const q = rivalById(g, C.id), Tg = g.realm.together; if (Tg) Tg.cult = null; T.settled = true; if (!q || !q.alive) return null;
   const names = T.party.filter(n => g.heroes[n]); if (names.length < 2) return null;
-  const party = snapFull(g, names).concat(allyParty(g, q, 4).map(h => Object.assign({}, h, {gear: {}}))), level = Math.max(1, Math.round(party.reduce((a, p) => a + p.lv, 0)/party.length)), grade = Math.max(1, Math.min(8, gradeOfLevel(level)));
-  const o = {seed: hashSeed('callhold', T.seed >>> 0, day), id: 'beyond_cultraid', map: SCENES.beyond_cultraid.map, land: {region: F.P.region}, level, party, hpStart: {}, luck: 0, branch: 'ok', grade, night: true,
-    charter: g.charter ? {care: g.charter.care, edicts: (g.charter.edicts || []).slice()} : null, foes: SCENES.beyond_cultraid.foes({grade, luck: 0}), npcs: [], title: 'THE CULT FALLS ON A TOWN', sub: `${S.name} and ${q.name} hold ${F.P.name}`,
-    vars: {hero: names[0], rival: q.name, dest: F.P.name, rivalCols: q.banner ? q.banner.cols : null}};
-  const R = resolveScene(o).result, held = !R.lost;
-  mendDowned(g, names, R.hp);
-  if (held){ for (const n of names){ const h = g.heroes[n]; gainXp(h, n, Math.round(xpNeed(h.lv || 1)*CALLSQ.holdXp), g); }
-    paid(g, S, 0, Math.round((20 + 10*(F.P.size || 1))*SQ_TUNE.renown)); shiftThreat(g, -6, `${S.name} and ${q.name} held ${F.P.name} against the Cult`);
+  const {held, o, R} = nightFight(g, F, day, names, q, S.name, hashSeed('callhold', T.seed >>> 0, day));
+  if (held){ paid(g, S, 0, Math.round((20 + 10*(F.P.size || 1))*SQ_TUNE.renown)); shiftThreat(g, -6, `${S.name} and ${q.name} held ${F.P.name} against the Cult`);
     shareWith(g, q.id, `Held ${F.P.name} against the Ashen Cult beside the «G».`, {record: {kind: 'held', place: F.P.name}}); }
   else rivalDeed(g, q, `Could not hold ${F.P.name} against the Ashen Cult, beside a squad of the «G».`, false);
   S.lastWon = held; S.record[held ? 'won' : 'lost']++;
   feed(g, held ? `The Ashen Cult fell on ${F.P.name} in the night, and ${S.name} and ${q.name} were waiting for it: the cultists were driven off.` : `The Ashen Cult fell on ${F.P.name} in the night; ${S.name} and ${q.name} could not hold it, and stalls and roofs burned.`, {good: held, bad: !held, rival: q.id, squad: S.id});
-  noteBeyond(g, {kind: 'allycall', o, time: R.time, seed: T.seed, won: held, party: snapParty(g, names), lv: level, grade, night: true, where: F.P.name, sub: o.sub, line: held ? `${S.name} and ${q.name} drove the Cult out of ${F.P.name}.` : `${S.name} and ${q.name} could not hold ${F.P.name}.`, rival: q.name, own: T.own ? 1 : undefined, squad: S.id});
+  noteBeyond(g, {kind: 'allycall', o, time: R.time, seed: T.seed, won: held, party: snapParty(g, names), lv: o.level, grade: o.grade, night: true, where: F.P.name, sub: o.sub, line: held ? `${S.name} and ${q.name} drove the Cult out of ${F.P.name}.` : `${S.name} and ${q.name} could not hold ${F.P.name}.`, rival: q.name, own: T.own ? 1 : undefined, squad: S.id});
   return {held, q, name: S.name, names}; }
+/* the Company in the town it promised to hold, on the Cult's night: the same real fight as a squad's, its own heroes
+   beside the ally's (the owner's autonomy, 16 Dec: no free wins; before, the Company there held it without a blow).
+   {held, q, names, o, time} or null (no ally left, or nobody of the Company there) */
+export function companyHold(g, F, day){
+  const Tg = g.realm.together, q = rivalById(g, F.C.id); if (Tg) Tg.cult = null; if (!q || !q.alive) return null;
+  const names = ((g.realm.trip || {}).party || []).filter(n => g.heroes[n] && !injured(g, g.heroes[n])); if (!names.length) return null;
+  const {held, o, R} = nightFight(g, F, day, names, q, 'The Company', hashSeed('cohold', F.P.id, day, g.realm.seed >>> 0));
+  if (held) shareWith(g, q.id, `Held ${F.P.name} against the Ashen Cult beside the «G».`, {record: {kind: 'held', place: F.P.name}});
+  else rivalDeed(g, q, `Could not hold ${F.P.name} against the Ashen Cult, beside the «G».`, false);
+  return {held, q, names, o, time: R.time}; }
+/* the night's fight: the heroes' full snapshot (gear, skills, levels) beside the ally's party against the Cult's raid,
+   resolved as any scene; the downed mend; the held gain the night's XP. {held, o, R} */
+function nightFight(g, F, day, names, q, who, seed){
+  const party = snapFull(g, names).concat(allyParty(g, q, 4).map(h => Object.assign({}, h, {gear: {}}))), level = Math.max(1, Math.round(party.reduce((a, p) => a + p.lv, 0)/party.length)), grade = Math.max(1, Math.min(8, gradeOfLevel(level)));
+  const o = {seed, id: 'beyond_cultraid', map: SCENES.beyond_cultraid.map, land: {region: F.P.region}, level, party, hpStart: {}, luck: 0, branch: 'ok', grade, night: true,
+    charter: g.charter ? {care: g.charter.care, edicts: (g.charter.edicts || []).slice()} : null, foes: SCENES.beyond_cultraid.foes({grade, luck: 0}), npcs: [], title: 'THE CULT FALLS ON A TOWN', sub: `${who} and ${q.name} hold ${F.P.name}`,
+    vars: {hero: names[0], rival: q.name, dest: F.P.name, rivalCols: q.banner ? q.banner.cols : null}};
+  const R = resolveScene(o).result, held = !R.lost;
+  mendDowned(g, names, R.hp);
+  if (held) for (const n of names){ const h = g.heroes[n]; gainXp(h, n, Math.round(xpNeed(h.lv || 1)*CALLSQ.holdXp), g); }
+  return {held, o, R}; }
 
 /* a squad on a call's trip, for its line on the muster sheet (sim/squads.js squadLine) */
 export function callLine(g, q, A){ const T = q.trip, at = placeName(T.dest), what = T.callK === 'hold' ? `to hold ${at} with ${T.allyName}` : T.callK === 'firebreak' ? `to Greyhedge's firebreak with ${T.allyName}` : `with ${T.allyName}'s ${T.sledge ? 'sledge train' : 'caravan'} to ${at}`;

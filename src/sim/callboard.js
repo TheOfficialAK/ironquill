@@ -9,6 +9,7 @@ import { DAY, HOUR, dayNo } from './realm.js';
 import { fixCompany } from './company.js';
 import { injured } from './hall.js';
 import { isAsk, askWould } from './allyasks.js';
+import { stewardSquad } from './callsquads.js';      // a squad of the guild sent in the Company's place (411)
 
 export const CALL_MODES = ['ask', 'steward'];
 export const CALL_WORDS = {ask: 'ASK ME', steward: 'THE STEWARD\'S CALL'};
@@ -44,6 +45,10 @@ export const HUNT_BAR = {Bold: .4, Steady: .55, Careful: 2};
 /* once an hour (sim/together.js togetherHour): under THE STEWARD'S CALL an ally's open call is answered */
 export function stewardCallsHour(g, T, answerCall, callWord){
   if (callsMode(g) !== 'steward') return null; const C = (T.calls || []).find(c => !c.answer); if (!C) return null;
+  const Q = stewardSquad(g, C);      /* the strongest squad that can be there in time goes first; the Company by the rules below only when none can (411) */
+  if (Q){ const why = answerCall(g, C.n, true, 'steward', {squad: Q.id});
+    if (!why){ const said = {n: C.n, k: C.k, name: C.name, yes: true, why: Q.why, squad: Q.name, day: dayNo(g), at: g.clock || 0}; T.said = (T.said || []).concat([said]).slice(-8);
+      feed(g, `The Steward answers ${C.name}'s call (${callWord[C.k]}) for you: he sends ${Q.name}, as ${Q.why}.`, {rival: C.id, call: true, good: true}); return said; } }
   const S = stewardWould(g, C), why = answerCall(g, C.n, S.yes, 'steward');
   const said = {n: C.n, k: C.k, name: C.name, yes: S.yes && !why, why: why || S.why, day: dayNo(g), at: g.clock || 0};
   T.said = (T.said || []).concat([said]).slice(-8);
@@ -55,7 +60,7 @@ export function noteSaid(g, T, said){ T.said = (T.said || []).concat([said]).sli
 export const stewardSaid = g => (((g.realm || {}).together || {}).said || []).slice().reverse();
 export const CALLS_TIPS = {
   callsMode: {title: 'Other guilds\' calls', what: 'Who answers when another guild calls on the «G»: a town to hold against the Cult, a caravan to ride with.', forWhat: 'ASK ME: every call waits for your answer. THE STEWARD\'S CALL: he answers within the hour and says what he chose and why.',
-    how: 'GUILD, THE CHARTER, WORK, CALLS. Under his call he also joins hunts at fair odds (never under Careful) and joint runs near the Company\'s level, never over your pick, a quest you pursue, the hall\'s defence or the wounded.', page: 'together'},
+    how: 'GUILD, THE CHARTER, WORK, CALLS. For a town, a caravan or the firebreak he sends the strongest squad that can be there in time, never more than half the guild away at once, else the Company. Under his call he also joins hunts at fair odds (never under Careful) and joint runs near the Company\'s level, never over your pick, a quest you pursue, the hall\'s defence or the wounded.', page: 'together'},
   jointRaid: {title: 'A joint raid on the hall', what: 'Two or three guilds that count the «G» a Rival or a Nemesis riding on the hall together, each warband from its own home.', forWhat: 'A rare, hard raid from rank C: what they take is shared among them by heads.',
     how: 'You are warned a day ahead at least. Keep guards on post and the vault locked; the Steward calls squads home and allies ride in to hold the hall, as for any raid.', page: 'raiding'},
   callsList: {title: 'CALLS', what: 'Every call on the «G» in one list: other guilds\' calls to hold a town or ride with a caravan, the waiting room\'s hunts, giants and joint runs, the Hollow Rifts open and a guild raid.', forWhat: 'To see at a glance what wants the Company now, what would be useful, and what cannot be done yet and why.',

@@ -144,7 +144,7 @@ const busyPlace = (g, id) => { const R = g.realm, T = R.trip; return !!((T && (T
 import { beastsDay } from './beasts.js';
 import { ashfallDay } from './ashfall.js';      /* the Ashfall War (AW5) */
 import { togetherDay, cultForced, cultHeld } from './together.js';
-import { squadHold } from './callsquads.js';      // a squad sent to hold the town for an ally (the owner, 16 Dec)
+import { squadHold, companyHold } from './callsquads.js';      // a squad sent to hold the town for an ally (the owner, 16 Dec)
 import { warnDay, squadHolds } from './cultwarn.js';      // a Cult raid on a town warned a day ahead (iq-m5-327)      // guilds together (iq-m5-291, M6.3)
 import { ashDay } from './ashcult.js';      // the Cult's web: its Heralds, cells and schemes (iq-m5-346)
 import { roomDay } from './waitroom.js';
@@ -323,6 +323,17 @@ function heldTogether(g, D, FC, day){
   if (FC.C.squad != null && !here){ const S = squadHold(g, FC, day);      /* a squad of the guild sent to hold it beside the ally (sim/callsquads.js): the night fought by its own heroes */
     if (S){ const L = fixLife(g), rec = L.places[P.id] || (L.places[P.id] = {visits: 0, regard: 0, price: 1, fest: -1, last: -1}); rec.raided = Math.floor((g.clock || 0)/HOUR) + 24; D.raids.push({day, place: P.id, held: S.held, with: S.q.name, squad: S.name});
       if (S.held) addRegard(rec, 10); else { rec.price = Math.min(1.25, rec.price + .06); afterRaid(g, P.id); friendsRaided(g, P.id, t => feed(g, t)); }
+      if (D.raids.length > 20) D.raids.splice(0, D.raids.length - 20); return; } }
+  if (here){ const H = companyHold(g, FC, day);      /* the Company there fights the night for real, by its own gear, skills and levels (no free win) */
+    if (H){ const L = fixLife(g), rec = L.places[P.id] || (L.places[P.id] = {visits: 0, regard: 0, price: 1, fest: -1, last: -1}); rec.raided = Math.floor((g.clock || 0)/HOUR) + 24;
+      D.raids.push({day, place: P.id, held: H.held, with: H.q.name});
+      const base = {kind: 'cultraid', seed: H.o.seed, o: H.o, time: H.time, party: snapParty(g, H.names).concat(H.o.party.filter(p => p.ally).map(h => ({name: h.name, cls: h.cls, lv: h.lv}))), lv: H.o.level, grade: H.o.grade, won: H.held, night: true, land: {region: P.region}, where: P.name, sub: H.o.sub};
+      if (H.held){ g.realm.renown = (g.realm.renown || 0) + Math.round(20 + 10*P.size); addRegard(rec, 14); shiftThreat(g, -6, `the Company and ${H.q.name} held ${P.name} against the Cult`); rivalSays(g, H.q, 'held_town', {town: P.name}, r);
+        noteBeyond(g, Object.assign(base, {line: `The Company and ${H.q.name} drove the Cult out of ${P.name}, side by side.`}));
+        feed(g, `The Ashen Cult fell on ${P.name} in the night, and the Company and ${H.q.name} were waiting for it, side by side: the cultists were driven off. ${P.name} will not forget either guild.`, {good: true, rival: H.q.id}); }
+      else { rec.price = Math.min(1.25, rec.price + .06); afterRaid(g, P.id);
+        noteBeyond(g, Object.assign(base, {line: `The Company and ${H.q.name} could not hold ${P.name} against the Cult.`}));
+        feed(g, `The Ashen Cult fell on ${P.name} in the night. The Company and ${H.q.name} fought for it and could not hold it: stalls and roofs burned.`, {bad: true, rival: H.q.id}); friendsRaided(g, P.id, t => feed(g, t)); }
       if (D.raids.length > 20) D.raids.splice(0, D.raids.length - 20); return; } }
   const res = cultHeld(g, FC, here, r); if (!res) return;
   const L = fixLife(g), rec = L.places[P.id] || (L.places[P.id] = {visits: 0, regard: 0, price: 1, fest: -1, last: -1});
