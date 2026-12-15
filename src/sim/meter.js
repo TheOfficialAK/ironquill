@@ -12,14 +12,16 @@
    The summary (meterOut) rides on the run's result: names and numbers, top few, never a blow's log. */
 export const METER = {on: true, top: 5, many: 10, manyAt: 4, heal: 3, took: 2, linger: 6, keep: 3};
 
-const fresh = () => ({d: {}, h: {}, t: {}, g: {}});
+const fresh = () => ({d: {}, h: {}, t: {}, s: {}, g: {}});
 export const talOf = run => run.tal || (run.tal = fresh());
 /* a hero-like unit: the Company's side (team 0) or a hero of a guild raiding (hh) */
 const heroish = u => !!u && (u.team === 0 || !!u.hh);
-/* a blow as it lands (sim/run.js hurt): n the health it takes */
-export function talHurt(run, src, tgt, n){ if (!METER.on || !(n > 0)) return; const T = run.tal || (run.tal = fresh());
-  if (heroish(src) && src.team !== tgt.team) T.d[src.id] = (T.d[src.id] || 0) + n;
-  if (heroish(tgt) && (!src || src.team !== tgt.team)) T.t[tgt.id] = (T.t[tgt.id] || 0) + n; }
+/* a blow as it lands (sim/run.js hurt): n the health it takes; soak what ward, armour, a raised shield and the like took
+   off it first (15 Dec: a hero's blows taken are the whole blow aimed at them, n + soak, with the soaked part kept
+   beside it, so a well-armoured tank no longer looks light) */
+export function talHurt(run, src, tgt, n, soak){ n = n > 0 ? n : 0; soak = soak > 0 ? soak : 0; if (!METER.on || !(n + soak > 0)) return; const T = run.tal || (run.tal = fresh());
+  if (n > 0 && heroish(src) && src.team !== tgt.team) T.d[src.id] = (T.d[src.id] || 0) + n;
+  if (heroish(tgt) && (!src || src.team !== tgt.team)){ T.t[tgt.id] = (T.t[tgt.id] || 0) + n + soak; if (soak){ const S = T.s || (T.s = {}); S[tgt.id] = (S[tgt.id] || 0) + soak; } } }
 /* the last step's healing: every heal a hero gave a hero of their side (themselves too) */
 export function talHeals(run){ if (!METER.on || !run.events.length) return; let T = null;
   for (const e of run.events){ if (e.type !== 'heal' || e.src == null || !(e.n > 0)) continue;
@@ -27,7 +29,7 @@ export function talHeals(run){ if (!METER.on || !run.events.length) return; let 
     T = T || run.tal || (run.tal = fresh()); T.h[by.id] = (T.h[by.id] || 0) + e.n; } }
 const unitOf = (run, id) => { for (const h of run.heroes) if (h.id === id) return h; if (run.raid) for (const f of run.foes) if (f.id === id) return f; return null; };
 /* a fight begins: the tally as it stood, so the meter reads this fight alone */
-export function talFight(run){ if (!METER.on) return; const T = talOf(run); run.talAt = {d: Object.assign({}, T.d), h: Object.assign({}, T.h), t: Object.assign({}, T.t)}; run.talEnd = null; }
+export function talFight(run){ if (!METER.on) return; const T = talOf(run); run.talAt = {d: Object.assign({}, T.d), h: Object.assign({}, T.h), t: Object.assign({}, T.t), s: Object.assign({}, T.s)}; run.talEnd = null; }
 export function talFightEnd(run){ if (METER.on) run.talEnd = run.t; }
 /* a scene's hero from another guild (its party's ally id) */
 export function talGuild(run, id, ally){ if (ally != null) talOf(run).g[id] = ally; }
@@ -56,14 +58,17 @@ export function meterOf(run, o){ const T = run.tal; if (!T) return null; const A
       out.push({id: +id, name: u.name, v: Math.round(v), side}); }
     return out.sort((a, b) => b.v - a.v || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)); };
   const dmg = list(T.d, A && A.d, 'd'), heal = list(T.h, A && A.h, 'h'), took = list(T.t, A && A.t, 't');
+  for (const r of took){ const v = ((T.s || {})[r.id] || 0) - (A && A.s ? A.s[r.id] || 0 : 0); r.soak = v >= 1 ? Math.round(v) : 0; }      /* (the part of each whole blow taken that was soaked) */
   const guilds = G.size > 1 ? [...G.values()].map(q => Object.assign(q, {d: Math.round(q.d), h: Math.round(q.h), t: Math.round(q.t)})).sort((a, b) => (b.ours - a.ours) || b.d - a.d) : [];
   return {dmg, heal, took, guilds, parties: partiesIn(run), top: topOf(run)}; }
 
 /* what the result keeps (sim/run.js finish, finishScene, finishRaid): names and numbers, the top few of each */
 export function meterOut(run){ const M = meterOf(run); if (!M || !(M.dmg.length || M.heal.length || M.took.length)) return null;
   const row = r => r.side ? [r.name, r.v, r.side.name || null] : [r.name, r.v];
-  return {dmg: M.dmg.slice(0, M.top).map(row), heal: M.heal.slice(0, METER.keep).map(row), took: M.took.slice(0, METER.keep).map(row),
-    guilds: M.guilds.map(q => ({name: q.name, ours: q.ours, d: q.d, h: q.h, t: q.t})), parties: M.parties}; }
+  return {dmg: M.dmg.slice(0, M.top).map(row), heal: M.heal.slice(0, METER.keep).map(row), took: M.took.slice(0, METER.keep).map(row), soak: M.took.slice(0, METER.keep).map(r => r.soak || 0),
+    guilds: M.guilds.map(q => ({name: q.name, ours: q.ours, d: q.d, h: q.h, t: q.t})), parties: M.parties,
+    tot: {d: sumOurs(M.dmg), h: sumOurs(M.heal), t: sumOurs(M.took), s: M.took.reduce((a, r) => a + (r.side ? 0 : r.soak || 0), 0)}}; }      /* (the owner, 15 Dec: "a total at the end of the dungeon too": our heroes' whole-run totals, every hero counted, not only the top) */
+const sumOurs = L => L.reduce((a, r) => a + (r.side ? 0 : r.v), 0);
 
 /* the feed's one line at a contract's end (sim/guild.js settle): who did the most harm, who kept them standing */
 export function mvpLine(S, where){ if (!S) return null; const d = (S.dmg || [])[0], h = (S.heal || [])[0], t = (S.took || [])[0], first = n => String(n).split(' ')[0];
@@ -75,8 +80,8 @@ export function mvpLine(S, where){ if (!S) return null; const d = (S.dmg || [])[
 /* the meter's tips (view/tips.js addTips; the handbook's page on contracts, view/handbook.js KEY_PAGE) */
 export const METER_TIPS = {
   fightMeter: {title: 'The fight\'s meter', forWhat: 'Shows who is carrying the fight while it plays: the harm done, the healing given and the blows taken.',
-    what: 'In every fight (a dungeon\'s rooms, a hunt, a road scene, a raid) a small table at the right lists the top five by harm done, the best healers and who took the most blows; the top ten when four parties or more stand in it. Our heroes are in cream, other guilds\' in their colour, with each guild\'s totals when another guild is there. It goes once the fight is over.',
+    what: 'In every fight (a dungeon\'s rooms, a hunt, a road scene, a raid) a small table at the right lists the top five by harm done, the best healers and who took the most blows (the whole blows aimed at them, with the part their ward, armour and shield soaked under each); the top ten when four parties or more stand in it. Our heroes are in cream, other guilds\' in their colour, with each guild\'s totals when another guild is there. In a dungeon it stays up from entering to leaving and counts the whole run, its head saying which fight is on; elsewhere it goes once the fight is over.',
     how: 'Nothing to do: it fills itself. Tap its head to hide it, and METER to bring it back. The whole contract\'s summary is on the card at its end.'},
   runTally: {title: 'The contract\'s summary', forWhat: 'Who did the most across the whole contract, for a solo run or one with other guilds.',
-    what: 'At a contract\'s end its card lists the most harm done, the best healer and who took the most blows over every fight inside, with each guild\'s totals when other guilds came. The feed keeps one line of it.',
+    what: 'At a contract\'s end its card gives the whole run\'s totals (harm done, healing given and blows taken by our heroes), then the same lists the meter ended on: the most harm, the healers and who took the blows, with each guild\'s totals when other guilds came. The feed keeps one line of it.',
     how: 'Nothing to do: every fight inside adds to it. Read it on the card when the contract ends.'}};

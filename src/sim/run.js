@@ -1977,6 +1977,7 @@ function hurt(run, src, tgt, amount, kind){
   if (run.raid && !raw){ if (hero && hero.team === 0) amount *= Math.sqrt(homeOf(run, hero));
     else if (tgt.team === 0) amount /= Math.sqrt(homeOf(run, tgt)); }      // (the edge shown is the whole edge: half on the blows the guild lands, half on those it takes; counted whole on both it had been the shown edge squared, 11 Dec 2026)                       // a hero above the dungeon's level hits harder, one below softer
   const arm = H0 ? Math.min(.6, (k.armour || 0) + stat(tgt, 'armour') + buffV(run, tgt, 'armour')) : (k.armour || 0) * (1 - Math.min(.6, stat(hero, 'pierce')));
+  const aimed = raw || !isH(tgt) ? 0 : amount;      /* the whole blow as it came at a hero, before ward, armour and shield (the meter's soaked part, sim/meter.js; read only) */
   let dmg = raw ? Math.round(amount) : run.mendOn ? chanceRound(run, amount * (1 - arm)) : Math.max(1, Math.round(amount * (1 - arm)));      // (a blow divided below a point lands by chance, not rounded up to one: else many small blows outlast the pace, sim/blows.js)
   let blocked = false, crit = false;
   if (!raw && guarded(run, tgt, kind)){ dmg = Math.round(dmg*BLOW.guardK); blocked = true; }      // a shield raised against a blow it saw coming (sim/blows.js)
@@ -2031,7 +2032,7 @@ function hurt(run, src, tgt, amount, kind){
   if (globalThis.__IQ_DEALT && hero && tgt.team === 1 && dmg > 0){ const D = globalThis.__IQ_DEALT; D[hero.cls] = (D[hero.cls] || 0) + Math.min(dmg, Math.max(0, tgt.hp)); }      // (a tool's tally of who deals the damage, tools/gradetest.mjs DEALT=1, iq-m5-137; never read by the game)
   let pyred = 0; if (tgt.pyreOK && dmg > 0){ const land = pyreTake(run, tgt, dmg, (t, k) => logLine(run, t, k)); pyred = dmg - land; dmg = land; }      // the phoenix's pyre: under a fifth it burns and cannot fall, the harm the pyre's (iq-m5-337e)
   if (run.bt && hero && tgt.id === run.bt.id && dmg + pyred > 0){ const D = run.bt.dealt || (run.bt.dealt = {}); D[hero.id] = (D[hero.id] || 0) + Math.min(dmg, Math.max(0, tgt.hp)) + pyred; }      // who hurt a great beast most (the fight's ranking, iq-m5-289; a blow on the pyre counts, iq-m5-337e)
-  if (dmg + pyred > 0) talHurt(run, src, tgt, Math.min(dmg, Math.max(0, tgt.hp)) + pyred);      /* the fight's meter (sim/meter.js): read only */
+  { const soak = aimed > 0 ? Math.max(0, Math.round(aimed) - (dmg + pyred)) : 0; if (dmg + pyred > 0 || soak > 0) talHurt(run, src, tgt, Math.max(0, Math.min(dmg, Math.max(0, tgt.hp))) + pyred, soak); }      /* the fight's meter (sim/meter.js): read only */
   tgt.hp -= dmg; tgt.anim.hit = .25; if (run.mendOn) tgt.harm = (tgt.harm || 0) + dmg;
   if (tgt.aura === 'thorns' && run.lad && kind !== 'thorns') thornsBack(run, src, tgt, dmg, lApi(run));
   if (isH(tgt) && tgt.cls === 'berserker' && dmg > 0 && !raw){ tgt.rage = Math.min(CLASS_TUNE.rage.max, (tgt.rage || 0) + 1); tgt.rageT = run.t; }

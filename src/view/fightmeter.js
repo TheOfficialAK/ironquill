@@ -1,5 +1,5 @@
 /* The fight's meter on screen (the owner, 14 Dec; the numbers from sim/meter.js): a small table at the right while a fight
-   plays: DAMAGE (the top five, the top ten with four parties or more), HEALING, TOOK THE BLOWS, and BY GUILD when another
+   plays, and in a dungeon from entering to leaving with the whole run's totals (the owner, 15 Dec): DAMAGE (the top five, the top ten with four parties or more), HEALING, TOOK THE BLOWS, and BY GUILD when another
    guild stands in it. Ours in cream, another guild's heroes in its colour. Its head hides it; METER brings it back.
    Cheap to draw: its words are rebuilt at most FM.every ms and kept, each line then a kept run of the font
    (gfx/font.js RUNS), so a frame draws a fill and a few blits. */
@@ -15,7 +15,8 @@ const KEPT = new WeakMap();
 
 /* the lines, kept a moment: [{t, col, v, vcol, head}] */
 function linesOf(run, G, o){ const now = performance.now(), K = KEPT.get(run);
-  if (K && now - K.at < FM.every && K.fight === !!o.fight) return K.L;
+  const live = o.whole ? (run.inFight ? run.fightNo || 1 : -(run.fightNo || 0)) : null;      /* (the whole run's head: the fight on, or how many were fought) */
+  if (K && now - K.at < FM.every && K.fight === !!o.fight && K.live === live) return K.L;
   const M = meterOf(run, {fight: !!o.fight}) || {dmg: [], heal: [], took: [], guilds: [], top: METER.top};
   if (o.beast){ const sides = new Map(); for (const r of M.dmg.concat(M.heal, M.took)) sides.set(r.id, r.side); const list = [];      /* (a great beast's fight: the harm to the beast, as its prize is judged, sim/beastfight.js rankOf) */
     for (const id in o.beast){ const u = run.heroes.find(h => h.id === +id), v = o.beast[id]; if (u && !u.emeritus && v >= 1) list.push({id: +id, name: u.name, v: Math.round(v), side: sides.get(+id) || null}); }
@@ -28,14 +29,17 @@ function linesOf(run, G, o){ const now = performance.now(), K = KEPT.get(run);
     M.order = O; }
   const colOf = r => { if (!r.side) return CREAM; const u = run.heroes.find(h => h.id === r.id); return u && u.allyCols ? tagColOf(u.allyCols) : THEIRS; };
   const first = n => String(n).split(' ')[0], L = [], rows = (list, n, vcol) => { if (!list.length){ L.push({t: 'None yet', col: FAINT}); return; } list.slice(0, n).forEach((r, i) => L.push({t: `${i + 1}. ${first(r.name)}`, col: colOf(r), v: whole(r.v), vcol})); };
+  if (o.whole) L.push(live > 0 ? {t: 'WHOLE RUN', col: CREAM, head: true, v: `FIGHT ${live} ON`, vcol: HARM} : {t: 'WHOLE RUN', col: CREAM, head: true, v: live < 0 ? `${-live} FOUGHT` : 'NO FIGHT YET', vcol: FAINT});      /* (a dungeon, 15 Dec: up from entering to leaving, every fight added in) */
   L.push({t: `DAMAGE · TOP ${M.top}`, col: GOLD, head: true}); rows(M.dmg, M.top, HARM);
   L.push({t: 'HEALING', col: GOLD, head: true}); rows(M.heal, METER.heal, GREEN);
-  L.push({t: 'TOOK THE BLOWS', col: GOLD, head: true}); rows(M.took, METER.took, AMBER);
+  L.push({t: 'TOOK THE BLOWS', col: GOLD, head: true});      /* (15 Dec) the whole blows aimed at each, and under each the part ward, armour and shield soaked */
+  if (!M.took.length) L.push({t: 'None yet', col: FAINT}); else M.took.slice(0, METER.took).forEach((r, i) => { L.push({t: `${i + 1}. ${first(r.name)}`, col: colOf(r), v: whole(r.v), vcol: AMBER}); if (r.soak) L.push({t: '   soaked', col: FAINT, v: whole(r.soak), vcol: FAINT}); });
   if (M.guilds.length){ L.push({t: 'BY GUILD, DAMAGE', col: GOLD, head: true}); for (const q of M.guilds.slice(0, 4)) L.push({t: q.ours ? '«G»' : q.name || 'Another guild', col: q.ours ? CREAM : THEIRS, v: whole(q.d), vcol: HARM}); }
   for (const l of L) l.s = l.v != null ? fit(l.t, FM.w - 12 - textWidth(l.v)) : l.t;      /* (each line's words fitted once, beside its number) */
-  KEPT.set(run, {at: now, fight: !!o.fight, L, order: M.order, orderAt: M.orderAt}); return L; }
+  KEPT.set(run, {at: now, fight: !!o.fight, live, L, order: M.order, orderAt: M.orderAt}); return L; }
 
-/* draws the meter at (x, y), no taller than maxH; o: {fight (this fight alone), beast (a great beast's harm by id)}.
+/* draws the meter at (x, y), no taller than maxH; o: {fight (this fight alone), whole (a dungeon's whole run, with a head
+   saying which fight is on), beast (a great beast's harm by id)}.
    Returns its rectangle (for the HUD's reserve), or null when nothing was drawn */
 export function drawMeter(hud, g, run, x, y, maxH, o = {}){
   if (!run || !run.tal) return null; const w = FM.w, tap = hud.thumb(0);
