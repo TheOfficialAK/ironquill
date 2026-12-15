@@ -10,6 +10,8 @@
 export const PRESENT = globalThis.__IQ_PRESENT = {on: !(typeof navigator !== 'undefined' && navigator.webdriver), shown: false, sig: null, laid: 0, over: 0, s: 1, dx: 0, dy: 0, ui: true};
 let W0 = null, U0 = null, SC = null;
 export function presentInit(world, ui, screen){ W0 = world; U0 = ui; SC = screen; }
+/* the world canvas changed for another (the graphics chip's context lost: Classic from then on), laid where the old one was */
+export function presentSwap(world){ const old = W0; W0 = world; if (old && old.parentNode){ world.style.cssText = old.style.cssText; world.setAttribute('aria-hidden', 'true'); old.replaceWith(world); } }
 let put = false;      // (put on the page the first time they are laid, never under a driven browser that keeps PRESENT off: its checks count the page's canvases)
 function putOn(){ if (put || typeof document === 'undefined' || !SC || !SC.parentNode) return; put = true; const world = W0, ui = U0, screen = SC;
   for (const [c, z] of [[world, 0], [ui, 1]]){ c.style.cssText = `display:none;position:fixed;left:0;top:0;right:auto;bottom:auto;pointer-events:none;image-rendering:pixelated;transform-origin:0 0;z-index:${z}`; c.setAttribute('aria-hidden', 'true'); screen.parentNode.insertBefore(c, screen); }
