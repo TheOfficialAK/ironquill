@@ -475,6 +475,7 @@ export class Hud {
   thumb(gap = 0, floor = TAP.fail){ return Math.ceil(floor*1.03/(this.cssPx || 1.07)) - gap; }
   open(m){ if (m && m.back === 'town' && !m.townAt) m.townAt = this.townPlace;      // the town it was opened in, so closing it goes back there (iq-m5-136)
     if (m && m.back === 'realm' && m.realmCo == null) m.realmCo = this.realmCo;      // the map it was opened over: the Company's (COMPANY) or the map to browse (MAP), so closing it goes back to the same (iq-m5-172)
+    if (this.cardOpen && (!m || !this.modal || m.k !== this.modal.k)){ this.cardOpen = null; this.cardOut = null; this._cardWas = null; }      // a piece's card belongs to the sheet it was opened on: another sheet opening never shows it on top (410, the guild tiles under a shop card)
     this.modal = m; this.sel = null; if (m) this.watchScene = false; if (m && m.k !== 'hallmap'){ this.npc = null; this.trophy = null; } }
   /* ---------------------------------------------------------------- what waits for you (iq-m5-184, the UI redesign's B1) */
   /* everything waiting now (view/waits.js), read at most a few times a second and again as soon as a sheet opens */
