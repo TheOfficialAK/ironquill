@@ -12,6 +12,7 @@
 import { unendingDay } from './unending.js';
 import { armsDay } from './rivalarms.js';
 import { workDone } from './workuse.js';      // what the guild's town works do in a raid (iq-m5-341)
+import { injured } from './hall.js';
 import { tourneyDay } from './tourney.js';      // the Guild Tourney once a season (iq-m5-344, 10A)
 import { checkDeeds } from './deeds.js';
 import { fixFame } from './fame.js';
@@ -144,7 +145,7 @@ const busyPlace = (g, id) => { const R = g.realm, T = R.trip; return !!((T && (T
 import { beastsDay } from './beasts.js';
 import { ashfallDay } from './ashfall.js';      /* the Ashfall War (AW5) */
 import { togetherDay, cultForced, cultHeld } from './together.js';
-import { squadHold, companyHold } from './callsquads.js';      // a squad sent to hold the town for an ally (the owner, 16 Dec)
+import { squadHold, companyHold, nightFight } from './callsquads.js';      // a squad sent to hold the town for an ally (the owner, 16 Dec)
 import { warnDay, squadHolds } from './cultwarn.js';      // a Cult raid on a town warned a day ahead (iq-m5-327)      // guilds together (iq-m5-291, M6.3)
 import { ashDay } from './ashcult.js';      // the Cult's web: its Heralds, cells and schemes (iq-m5-346)
 import { roomDay } from './waitroom.js';
@@ -295,23 +296,27 @@ function cultRaids(g, D, r, day){
   const L = fixLife(g), rec = L.places[P.id] || (L.places[P.id] = {visits: 0, regard: 0, price: 1, fest: -1, last: -1}), H = Math.floor((g.clock || 0)/HOUR);
   rec.raided = H + 24;
   // a squad that rode out to hold it (sim/cultwarn.js): held, or beaten and the raid goes on
-  const SH = here === P.id ? null : squadHolds(g, due);
+  const SH = here === P.id ? null : squadHolds(g, due);      /* fought for real (sim/cultwarn.js, iq-m5-411) */
+  if (SH) noteBeyond(g, {kind: 'cultraid', seed: SH.o.seed, o: SH.o, time: SH.time, party: snapParty(g, SH.names), lv: SH.o.level, grade: SH.o.grade, won: SH.held, night: true, land: {region: P.region}, where: P.name, sub: SH.o.sub, line: SH.held ? `${SH.q.name} drove the Cult out of ${P.name}.` : `${SH.q.name} could not hold ${P.name} against the Cult.`, squad: SH.q.id});
   if (SH && SH.held){ addRegard(rec, 6); shiftThreat(g, -3, `${SH.q.name} held ${P.name} against the Cult`); D.raids.push({day, place: P.id, held: true, squad: SH.q.name});
     feed(g, `The Ashen Cult fell on ${P.name} in the night, and ${SH.q.name} was waiting for it: the cultists were driven off.`, {good: true});
     if (D.raids.length > 20) D.raids.splice(0, D.raids.length - 20); return; }
   if (SH) feed(g, `${SH.q.name} could not hold ${P.name} against the Cult.`, {bad: true});
-  if (here === P.id){
-    const party = (T.party || []).filter(n => g.heroes[n]), hurt = r.pick(party), watch = workDone(g, P.id, 'watchtower') || workDone(g, P.id, 'gatehouse');      // (the watch of the tower the guild built fights beside it, iq-m5-341)
-    for (const n of party){ const h = g.heroes[n]; gainXp(h, n, Math.round(xpNeed(h.lv || 1)*.04), g); }
-    if (hurt && r() < (watch ? .2 : .4)) g.heroes[hurt].injuredUntil = Math.max(g.heroes[hurt].injuredUntil || 0, g.clock + r.int(6, 14)*HOUR);
+  // the Company there fights the night for real, by its own gear, skills and levels, the watch of a tower the guild built
+  // beside it (iq-m5-411: no dice, no free win); beaten, the raid goes on as if nobody held it
+  const watch = here === P.id && (workDone(g, P.id, 'watchtower') || workDone(g, P.id, 'gatehouse')), party = here === P.id ? (T.party || []).filter(n => g.heroes[n] && !injured(g, g.heroes[n])) : [];
+  const CF = party.length ? nightFight(g, P, day, party, null, 'The Company', hashSeed('cultnight', P.id, day, g.realm.seed >>> 0), watch ? townWatch(P.size, 6 + 6*(P.size || 1)) : null) : null;
+  if (CF){ noteBeyond(g, {kind: 'cultraid', seed: CF.o.seed, o: CF.o, time: CF.R.time, party: snapParty(g, party), lv: CF.o.level, grade: CF.o.grade, won: CF.held, night: true, land: {region: P.region}, where: P.name, sub: CF.o.sub, line: CF.held ? `The Company drove the Cult out of ${P.name}.` : `The Company could not hold ${P.name} against the Cult.`});
+    if (!CF.held) feed(g, `The Ashen Cult fell on ${P.name} in the night. The Company fought for it${watch ? ', with the watch from the tower the guild built,' : ''} and could not hold it.`, {bad: true}); }
+  if (CF && CF.held){
     g.realm.renown = (g.realm.renown || 0) + 20 + 10*P.size; addRegard(rec, 12); shiftThreat(g, -5, `the Company drove the Cult out of ${P.name}`);
     D.raids.push({day, place: P.id, held: true});
-    noteBeyond(g, {kind: 'cultraid', seed: hashSeed('cultraid', P.id, day), party: snapParty(g, party), lv: Math.max(1, Math.round(party.reduce((a, n) => a + (g.heroes[n].lv || 1), 0)/Math.max(1, party.length))), grade: Math.max(1, Math.min(8, gradeOfLevel(Math.max(1, Math.round(party.reduce((a, n) => a + (g.heroes[n].lv || 1), 0)/Math.max(1, party.length)))))), won: true, night: true, land: {region: P.region}, where: P.name, sub: `The Company holds ${P.name}`, line: `The Company drove the Cult out of ${P.name}.`});
-    feed(g, `The Ashen Cult fell on ${P.name} in the night, and the Company was there${watch ? ', with the watch from the tower the guild built beside it' : ''}: the cultists were driven off${hurt && g.heroes[hurt].injuredUntil > g.clock ? `, ${hurt} hurt in the fighting` : ''}. ${P.name} will not forget it.`, {good: true});
+    const hurt = party.filter(n => (g.heroes[n].injuredUntil || 0) > (g.clock || 0));
+    feed(g, `The Ashen Cult fell on ${P.name} in the night, and the Company was there${watch ? ', with the watch from the tower the guild built beside it' : ''}: the cultists were driven off${hurt.length ? `, ${hurt.join(' and ')} hurt in the fighting` : ''}. ${P.name} will not forget it.`, {good: true});
   } else {
     rec.price = Math.min(1.25, rec.price + .06); rec.regard = Math.max(-50, rec.regard - (rec.visits ? 3 : 0));
     D.raids.push({day, place: P.id, held: false}); afterRaid(g, P.id);
-    { const wl = 6 + 6*(P.size || 1); noteBeyond(g, {kind: 'cultraid', seed: hashSeed('cultraid', P.id, day), party: townWatch(P.size, wl), lv: wl, grade: Math.max(1, Math.min(8, gradeOfLevel(wl))), won: false, night: true, land: {region: P.region}, where: P.name, sub: `The watch of ${P.name}`, line: `The Ashen Cult raided ${P.name}.`}); }      // it stays scorched until rebuilt (W2)
+    if (!CF && !SH){ const wl = 6 + 6*(P.size || 1); noteBeyond(g, {kind: 'cultraid', seed: hashSeed('cultraid', P.id, day), party: townWatch(P.size, wl), lv: wl, grade: Math.max(1, Math.min(8, gradeOfLevel(wl))), won: false, night: true, land: {region: P.region}, where: P.name, sub: `The watch of ${P.name}`, line: `The Ashen Cult raided ${P.name}.`}); }      // it stays scorched until rebuilt (W2)
     feed(g, workDone(g, P.id, 'gatehouse') ? `The Ashen Cult raided ${P.name}, but the gate the guild built was shut and held: only the houses outside the walls burned, and the town will be rebuilt in half the time.` : `The Ashen Cult raided ${P.name}: stalls and roofs burned and the granary looted. Prices there are up, and the town will be weeks rebuilding unless someone pays to hurry it.`);
     friendsRaided(g, P.id, t => feed(g, t));      // the heroes' friends there are hurt, and they hear of it (sim/friends.js, iq-m5-047)
   }
@@ -343,10 +348,10 @@ function heldTogether(g, D, FC, day){
     if (here){ for (const n of party){ const h = g.heroes[n]; gainXp(h, n, Math.round(xpNeed(h.lv || 1)*.04), g); }
       g.realm.renown = (g.realm.renown || 0) + Math.round(20 + 10*P.size); addRegard(rec, 14); shiftThreat(g, -6, `the Company and ${res.q.name} held ${P.name} against the Cult`); }
     else shiftThreat(g, -3, `${res.q.name} held ${P.name} against the Cult`);
-    noteBeyond(g, {kind: 'cultraid', seed: hashSeed('cultraid', P.id, day), party: snap, lv: Math.max(1, lvU), grade: Math.max(1, Math.min(8, gradeOfLevel(Math.max(1, lvU)))), won: true, night: true, land: {region: P.region}, where: P.name, sub: here ? `The Company and ${res.q.name} hold ${P.name}` : `${res.q.name} hold ${P.name}`, line: here ? `The Company and ${res.q.name} drove the Cult out of ${P.name}, side by side.` : `${res.q.name} drove the Cult out of ${P.name}.`});
+    noteBeyond(g, {kind: 'cultraid', seed: res.o ? res.o.seed : hashSeed('cultraid', P.id, day), o: res.o, time: res.time, party: snap, lv: Math.max(1, lvU), grade: Math.max(1, Math.min(8, gradeOfLevel(Math.max(1, lvU)))), won: true, night: true, land: {region: P.region}, where: P.name, sub: here ? `The Company and ${res.q.name} hold ${P.name}` : `${res.q.name} hold ${P.name}`, line: here ? `The Company and ${res.q.name} drove the Cult out of ${P.name}, side by side.` : `${res.q.name} drove the Cult out of ${P.name}.`});
     feed(g, here ? `The Ashen Cult fell on ${P.name} in the night, and the Company and ${res.q.name} were waiting for it, side by side: the cultists were driven off. ${P.name} will not forget either guild.` : `The Ashen Cult fell on ${P.name} in the night; ${res.q.name} held it without the «G».`, {good: true, rival: res.q.id});
   } else { rec.raided = Math.floor((g.clock || 0)/HOUR) + 24; rec.price = Math.min(1.25, rec.price + .06); D.raids.push({day, place: P.id, held: false, with: res.q.name}); afterRaid(g, P.id);
-    noteBeyond(g, {kind: 'cultraid', seed: hashSeed('cultraid', P.id, day), party: snap, lv: Math.max(1, lvU), grade: Math.max(1, Math.min(8, gradeOfLevel(Math.max(1, lvU)))), won: false, night: true, land: {region: P.region}, where: P.name, sub: `${res.q.name} at ${P.name}`, line: `The Ashen Cult raided ${P.name}; ${res.q.name} could not hold it.`});
+    noteBeyond(g, {kind: 'cultraid', seed: res.o ? res.o.seed : hashSeed('cultraid', P.id, day), o: res.o, time: res.time, party: snap, lv: Math.max(1, lvU), grade: Math.max(1, Math.min(8, gradeOfLevel(Math.max(1, lvU)))), won: false, night: true, land: {region: P.region}, where: P.name, sub: `${res.q.name} at ${P.name}`, line: `The Ashen Cult raided ${P.name}; ${res.q.name} could not hold it.`});
     feed(g, `The Ashen Cult fell on ${P.name} in the night. ${res.q.name} tried to hold it without the «G» and could not: stalls and roofs burned.`, {bad: true, rival: res.q.id}); friendsRaided(g, P.id, t => feed(g, t)); }
   if (D.raids.length > 20) D.raids.splice(0, D.raids.length - 20);
 }

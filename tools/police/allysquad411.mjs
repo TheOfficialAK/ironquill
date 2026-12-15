@@ -85,6 +85,28 @@ async function judge(cheat){
       if (!H || !(H.time > 0) || !H.o || !H.o.party.some(p => H.names.includes(p.name))) err('The Company holding a town it is in did not fight the night.');
       res.push(H ? `${H.held}|${H.time}` : 'none'); }
     if (res[0] !== res[1]) err('The Company holding the same town from the same state fought it two different ways.'); }
+  // (part 3) no dice anywhere on a Cult night: an ally holding a town alone, a squad holding a warned town and the
+  // Company on a warned town all fight it by gear, skills and levels; ally heroes carry their rank's kit
+  { const W = await imp('src/sim/world.js'), CW = await imp('src/sim/cultwarn.js'), IT = await imp('src/sim/items.js'), CH = await imp('src/sim/changes.js');
+    const {g: g0, TG} = await setup('hold', [[1, 'The Lanterns', 30, 4]]), q0 = g0.realm.rivals.list.find(z => z.alive && !z.cult), day = Math.floor(g0.clock/RE.DAY) + 1;
+    const A = TG.allyFighters(g0, q0, 4);
+    if (!A.length || A.some(h => !h.gear || ['weapon', 'helm', 'chest', 'gloves', 'boots'].some(s => !h.gear[s]) || IT.SLOTS.filter(s => h.gear[s]).length < 7)) err('Ally heroes ride out without a full kit for their level and calling.');
+    const snap = JSON.stringify(g0), res = [], sq = [], co = [];
+    for (let i = 0; i < 2; i++){ const g = JSON.parse(snap), q = g.realm.rivals.list.find(z => z.id === q0.id), N = CS.allyAloneNight(g, W.placeById('town'), day, q);
+      if (!N || !(N.time > 0) || !N.o || !N.o.party.length || N.o.party.some(h => !h.gear || !Object.keys(h.gear).length)) err('An ally holding a town alone did not fight the night with its own geared heroes.');
+      res.push(N ? `${N.held}|${N.time}` : 'none');
+      const g2 = JSON.parse(snap), Q = g2.squads.list.find(z => z.id === 1); Q.trip = {hold: 'town', party: Q.members.slice(), start: g2.clock, arrive: g2.clock, done: g2.clock + 1e6, end: g2.clock + 2e6, dest: 'town'};
+      const S = CW.squadHolds(g2, {place: 'town', day, squad: 1});
+      if (!S || !(S.time > 0) || !S.o || !S.o.party.some(p => Q.members.includes(p.name))) err('A squad holding a warned town did not fight the night.');
+      sq.push(S ? `${S.held}|${S.time}` : 'none');
+      const g3 = JSON.parse(snap), d3 = RE.dayNo(g3); g3.realm.trip = {phase: 'home', place: 'town', party: Object.keys(g3.heroes).slice(0, 4), carry: [], arrived: g3.clock};
+      (g3.realm.cult || (g3.realm.cult = {})).warn = {day: d3, place: 'town', said: d3 - 1}; CH.fixDyn(g3).lastDay = d3 - 1; CH.worldDay(g3);
+      const E = (g3.realm.beyond && g3.realm.beyond.list || []).filter(e => e.kind === 'cultraid' && e.day === d3);
+      if (!E.length || !E.some(e => e.o && e.time > 0)) err('The Company on a warned town did not fight the night for real.');
+      co.push(JSON.stringify(E.map(e => [e.won, e.time]))); }
+    if (res[0] !== res[1]) err('An ally holding the same town alone from the same state fought it two different ways.');
+    if (sq[0] !== sq[1]) err('A squad holding the same warned town from the same state fought it two different ways.');
+    if (co[0] !== co[1]) err('The Company on the same warned town from the same state fought it two different ways.'); }
   return out; }
 
 export async function sim(){ return judge(); }

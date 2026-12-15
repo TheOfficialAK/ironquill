@@ -34,11 +34,11 @@
    decl: {id: day}, coal: {id, wins, since} | null, cult: {place, day, id, by} | null, caravan: {...} | null, next}. */
 import { noteRecent } from './recent.js';      // RECENT (iq-m5-334z)
 import { rng, hashSeed } from './rng.js';
-import { DAY, HOUR, dayNo, rankIndex, siteById, renownFor, rankUp } from './realm.js';
+import { DAY, HOUR, dayNo, rankIndex, siteById, renownFor, rankUp, gradeTop, capRarity } from './realm.js';
 import { placeById, PLACES } from './world.js';
 import { pathBetween, legHours, placeName } from './company.js';
 import { touchRival, standWord, avgLv, rivalSays, rivalDeed } from './rivals.js';
-import { starterKit } from './items.js';
+import { lootKit } from './items.js';
 import { noteRecord } from './warband.js';
 import { cultThreat } from './cult.js';
 import { whole } from './numfmt.js';
@@ -46,7 +46,7 @@ import { stewardCallsHour } from './callboard.js';      // the Steward answering
 import { northOpen, isNorthNode, fixNorth } from './northways.js';      /* the north's together calls (R8 N-TOG) */
 import { blightCuts } from './northplaces.js';
 import { isAsk, answerAsk, askWould, askCardWords, asksDay, asksHour } from './allyasks.js';
-import { sendToCall, callWords2, isCallKind } from './callsquads.js';      // any squad of the guild may answer a call (the owner, 16 Dec)      // asks between allies by the pact's warmth (iq-m5-344, 9A)
+import { sendToCall, callWords2, isCallKind, allyAloneNight } from './callsquads.js';      // any squad of the guild may answer a call (the owner, 16 Dec)      // asks between allies by the pact's warmth (iq-m5-344, 9A)
 
 export const TOG = {
   rank: {pact: 'D', joint: 'C', team: 'C', coal: 'A'},
@@ -61,7 +61,7 @@ export const TOG = {
   hunt: {most: 4},                                // heroes an ally sends to a hunt the guild hosts
   call: {p: .14, days: 1.5, gap: 4},              // an ally's call: a day's chance, how long the card waits, days between calls
   open: {p: .5, gap: 1, stand: -20},              // a call from a guild Neutral or better but not an ally (iq-m5-337a, P3): a day's chance, days between, the standing it needs
-  hold: {reach: 30, alone: .55},                  // hours the Company may be from the town; the ally's odds holding it alone
+  hold: {reach: 30},                              // hours the Company may be from the town (an ally alone fights the night for real, iq-m5-411)
   caravan: {pay: 2.4, reach: [5, 30], keep: 3},
   fire: {reach: 30, keep: 4, cuts: 2, under: 4},      // Greyhedge's firebreak held together (R8 N-TOG): the road's hours; days it stands; cuts a held line counts; only while fewer cuts stand   // the merchant's fee in the guild's price scale; the road's hours; days the call stands
   coal: {most: 16, wins: 2, truce: 60, renown: .15, heroes: .2},
@@ -256,14 +256,20 @@ function answerCall0(g, n, yes, by, who){
 export function cultForced(g, day){ const T = T_(g), C = T && T.cult; if (!C || C.day !== day) return null; const P = placeById(C.place); if (!P){ T.cult = null; return null; } return {P, C}; }
 /* who stands with the town: the ally's party (up to four of its best) beside whoever of the Company is there */
 export function allyParty(g, q, n){ return (q.heroes || []).slice().sort((a, b) => (b.lv || 1) - (a.lv || 1)).slice(0, n || 4).map((h, i) => ({name: h.name || `${['A captain', 'A blade', 'An archer', 'A sister'][i] || 'A hero'} of ${q.name.replace(/^The /, '')}`, cls: h.cls || 'knight', lv: h.lv || 1, ally: q.id})); }
+/* the ally's party as it fights (iq-m5-411): each in the kit its guild's rank wears, for its level and calling, as the
+   Ashfall War arms another guild's heroes (sim/ashfall.js guildWarHero); the same kit every time (its own stream) */
+export function allyKit(q, h, i){ const lv = h.lv || 1, r = rng(hashSeed('allykit', q.id, i, h.cls, lv));
+  return lootKit(r, h.cls || 'knight', lv, q.rank ? gradeTop(q.rank) : Math.max(1, Math.min(8, 1 + Math.floor(lv/12))), capRarity); }
+export function allyFighters(g, q, n){ return allyParty(g, q, n).map((h, i) => Object.assign(h, {gear: allyKit(q, h, i)})); }
 /* the night itself, decided in cultRaids from its own stream: returns {held, alone, q, heroes} and settles the pact's side */
 export function cultHeld(g, F, here, r){
   const T = fixTogether(g), C = F.C, q = rivalById(g, C.id); T.cult = null;
   if (!q || !q.alive) return null; const heroes = allyParty(g, q, 4);
   if (here){ shareWith(g, q.id, `Held ${F.P.name} against the Ashen Cult beside the «G».`, {record: {kind: 'held', place: F.P.name}});
     rivalSays(g, q, 'held_town', {town: F.P.name}, r); return {held: true, alone: false, q, heroes}; }
-  const held = r() < TOG.hold.alone; rivalDeed(g, q, held ? `Held ${F.P.name} against the Ashen Cult.` : `Could not hold ${F.P.name} against the Ashen Cult.`, false);
-  return {held, alone: true, q, heroes}; }
+  const N = allyAloneNight(g, F.P, F.C.day, q), held = N.held; void r;      /* fought for real by its own party in its rank's kit (iq-m5-411: no dice) */
+  rivalDeed(g, q, held ? `Held ${F.P.name} against the Ashen Cult.` : `Could not hold ${F.P.name} against the Ashen Cult.`, false);
+  return {held, alone: true, q, heroes: N.o.party, o: N.o, time: N.time}; }
 
 /* the Company in the town it promised to hold: it waits there for the Cult's night (sim/trip.js): {until, why} or null */
 export function holdFor(g, T){ const C = T_(g) && T_(g).cult; if (!C || C.by !== 'both' || !T || (T.place || 'hall') !== C.place) return null;
@@ -291,7 +297,7 @@ export function fireDone(g, won){ const T = fixTogether(g), C = T.fire; if (!C) 
   return {q, won}; }
 
 /* ------------------------------------------------------------------ our calls answered: the hall held (sim/vault.js) */
-const heroesOf = (g, q, n, why) => allyParty(g, q, n).map((h, i) => Object.assign(h, {xp: 0, perks: [], acumen: .6, traits: [], mood: .1, gear: starterKit(rng(hashSeed('allykit', q.id, i, why)), h.cls, h.lv)}));
+const heroesOf = (g, q, n, why) => allyParty(g, q, n).map((h, i) => Object.assign(h, {xp: 0, perks: [], acumen: .6, traits: [], mood: .1, gear: allyKit(q, h, i)}));
 /* a raid on the hall scouted: each ally whose party is home and can be at the hall before the raiders sends two to four
    (their own stream; never a guild that is itself the raider). Kept on the plan; the defenders list reads it */
 export function allyDefence(g, plan){
@@ -332,7 +338,7 @@ export function huntAllies(g, dest, start, room){
   for (const q of allies(g)){ if (left < 2) break; if (q.trip || (q.helping && t < q.helping) || (q.heroes || []).length < 3) continue;
     const home = placeById(q.home) ? q.home : 'town', h = legHours(g, pathBetween(home, dest, g) || []) || 99; if (t + h*HOUR > start + 12*HOUR) continue;
     const n = Math.min(TOG.hunt.most, left, q.heroes.length - 1); left -= n; q.helping = start + DAY;
-    out.push({id: q.id, name: q.name, heroes: allyParty(g, q, n).map(x => Object.assign(x, {gear: {}}))});
+    out.push({id: q.id, name: q.name, heroes: allyFighters(g, q, n)});
     feed(g, `${q.name} send ${n} of theirs to the hunt at ${placeName(dest)}.`, {rival: q.id, col: col(q), good: true}); }
   return out; }
 

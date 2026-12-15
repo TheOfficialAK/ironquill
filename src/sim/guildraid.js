@@ -21,7 +21,7 @@ import { rankIndex } from './ranks.js';
 import { SITES, siteById, blocked } from './realm.js';
 import { isGreat } from './trip.js';
 import { setNext } from './company.js';
-import { pacts, allyParty } from './together.js';
+import { pacts, allyParty, allyFighters } from './together.js';
 import { waysTo, setWay, homeFrom, huntTripOf } from './squadway.js';      // the guild's own squads in a wing (iq-m5-353)
 import { fixSquads } from './squads.js';
 import { gainXp, xpUnit, xpShare } from './realm.js';
@@ -91,7 +91,7 @@ export function graidOpts(g, site, seed, NF, lv){
   const here = p => { if (p.squad == null) return true; const q = (fixSquads(g).list || []).find(z => z.id === p.squad), T = q && huntTripOf(q); return !!(T && T.graid === site.id && T.arrive <= (g.clock || 0)); };      /* a squad of ours only once it is there */
   const sqHeroes = p => p.names.filter(n => g.heroes[n]).map(n => ({name: n, cls: g.heroes[n].cls, lv: g.heroes[n].lv || 1, xp: g.heroes[n].xp || 0, perks: (g.heroes[n].perks || []).slice(), acumen: g.heroes[n].acumen, traits: g.heroes[n].traits, sq: p.squad}));
   const allies = P.parties.filter(here).map(p => { const i = P.parties.indexOf(p); if (p.squad != null) return {id: p.id, name: p.name, own: true, squad: p.squad, cols: null, heroes: sqHeroes(p), wing: P.wings[i + 1]};
-    const q = L.find(z => z.id === p.id), hs = q && q.alive !== false ? allyParty(g, q, GR.party) : (p.cls || []).map((c, j) => ({name: `${['A captain', 'A blade', 'An archer', 'A sister'][j] || 'A hero'} of ${p.name.replace(/^The /, '')}`, cls: c, lv: p.lv}));
+    const q = L.find(z => z.id === p.id), hs = q && q.alive !== false ? allyFighters(g, q, GR.party) : (p.cls || []).map((c, j) => ({name: `${['A captain', 'A blade', 'An archer', 'A sister'][j] || 'A hero'} of ${p.name.replace(/^The /, '')}`, cls: c, lv: p.lv}));
     return {id: p.id, name: p.name, cols: q && q.banner ? q.banner.cols || null : null, heroes: hs.map(h => ({name: h.name, cls: h.cls, lv: h.lv || p.lv || lv})), wing: P.wings[i + 1]}; });
   const wings = P.parties.map((p, i) => { const A = allies.find(a => a.id === p.id); return {wing: P.wings[i + 1], name: p.name, id: p.id, n: A ? A.heroes.length : 0, cls: A ? A.heroes.map(h => h.cls) : [], lv: p.lv, pulled: null, squad: p.squad != null ? p.squad : undefined, names: p.squad != null && A ? A.heroes.map(h => h.name) : undefined}; });
   return {graid: {name: P.name, wings: P.wings.slice(), parties: wings, fell: 0, round: false, shut: false, together: true}, floors: Math.max(4, NF), allies, bossK: null, meet: null, em: emJoins(g, 'graid') ? emParty(g) : null}; }
