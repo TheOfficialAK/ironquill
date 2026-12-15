@@ -37,9 +37,16 @@ export const LEAVE = {
   past: 4,          // steps on down the road beyond the gate, fading out as they go
   wait: 3,          // s the gathered stand with nobody more coming up before they set out and the stragglers follow on (iq-m5-336g, the user: a group stood at the Quarter's gate "for ages"; halved 11 Dec, the user: heroes "still stand around when arriving or departing without moving on")
   waitMax: 8,       // s at most from the first of them gathered, however many are still coming (was 15)
-  arriveWait: 4,    // s the first in through the gate stand for the rest before all go about their business (11 Dec: one held in the gateway kept the whole group standing till the cap)
   file: 8,          // s at most for the whole file to set out, however many there are (each gap shortened to fit, never under gapMin)
   gapMin: .3,
+  // coming home in numbers (iq-m5-410, the owner, 15 Dec: "everyone crowding then slowly moving off but a team(s) still
+  // stand around waiting"): each squad comes in as its own group, one after another, to its own places a little further in
+  // than the leavers' (inFrom), fading in on the road just outside; never more than arriveCap seconds standing about
+  inFrom: [6, 12],
+  groupGap: 2.2,    // s between one squad's first through the gate and the next's
+  groupGapMax: 14,  // s at most for every group to start in, however many come home at once
+  arriveCap: 24,    // s: a group coming in is about its business by then, whoever is where (never taken off and sent round again)
+  fadeIn: .7,       // s from the road outside to full sight
 };
 /* what the card says (main.js townDoing, hallDoing; view/campmap.js) */
 export const LEAVE_WORDS = {
@@ -48,8 +55,7 @@ export const LEAVE_WORDS = {
   wait: 'Waiting by the way out for the others',
   out: 'Setting out',
   helped: 'Setting out, helped along by the others',
-  arrive: 'Coming in with the others',
-  arriveWait: 'Gathered with the others, just arrived',
+  arrive: 'Home, coming in through the gate',
   letgo: 'Leaving the guild for good',
 };
 /* the policing's eyes (tools/police/leave200.mjs): every walker taken off, with where and whether it could be seen */
@@ -77,7 +83,7 @@ export function gatherAt(d, gate, n, key, inward, from){
     if (best == null) best = q.length ? q[Math.min(q.length - 1, 4)] : gy*W + gx;
     const at = [best % W + .5, ((best / W) | 0) + .5];
     // the places round it, nearest first (out to two steps, then whatever is near)
-    const S = []; for (let r = 0; r <= 5 && S.length < 40; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++){ if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const x = Math.floor(at[0]) + dx, y = Math.floor(at[1]) + dy; if (free(d, x, y)) S.push([x + .5, y + .5]); }
+    const S = []; for (let r = 0, big = n > 30; r <= (big ? 8 : 5) && S.length < (big ? Math.min(140, Math.ceil(n*1.6)) : 40); r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++){ if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const x = Math.floor(at[0]) + dx, y = Math.floor(at[1]) + dy; if (free(d, x, y)) S.push([x + .5, y + .5]); }
     S.sort((a, b) => Math.hypot(a[0] - at[0], a[1] - at[1]) - Math.hypot(b[0] - at[0], b[1] - at[1]));
     G = d[K] = {at, slots: S.length ? S : [at], gate: [gx + .5, gy + .5], steps: dist[best]}; }
   return G;
@@ -95,11 +101,11 @@ export function beginLeave(map, A, ws, o){
   o = o || {}; ws = ws.filter(Boolean); if (!ws.length) return true;
   if (!LEAVE.on || !looking(map)) return false;
   const list = map._leave || (map._leave = []);
-  const order = marchOrder(ws), G = gatherAt(A.d, A.gate, order.length, A.key, A.inward, A.from), grp = {kind: 'leave', id: o.id || 'g' + list.length, who: o.who || '', members: order, t: 0, phase: 'gather', G, holdFor: LEAVE.hold[0] + Math.random()*(LEAVE.hold[1] - LEAVE.hold[0]), pace: Math.min(...order.map(w => w.hurt ? LEAVE.hurt : LEAVE.walk))};
+  const order = marchOrder(ws), G = gatherAt(A.d, A.gate, order.length, A.key, A.inward, A.from), grp = {kind: 'leave', id: o.id || 'g' + list.length, who: o.who || '', members: order, t: 0, phase: 'gather', G, holdFor: LEAVE.hold[0] + Math.random()*(LEAVE.hold[1] - LEAVE.hold[0]) + Math.max(0, o.delay || 0), pace: Math.min(...order.map(w => w.hurt ? LEAVE.hurt : LEAVE.walk))};
   // the places: the first of the file nearest the gate, never one another group gathering there now holds (iq-m5-336g:
   // the Company and the guild's other heroes leaving the Quarter at once were sent to the same cells and shoved each
   // other off them)
-  const held = new Set(); for (const q of list) if (q.G === G && q.phase === 'gather') for (const m of q.members) if (m.leave && m.leave.slot) held.add(m.leave.slot[0] + ',' + m.leave.slot[1]);
+  const held = new Set(); for (const q of list) if (q.G === G && (q.phase === 'gather' || q.phase === 'in')) for (const m of q.members) if (m.leave && m.leave.slot) held.add(m.leave.slot[0] + ',' + m.leave.slot[1]);
   const all = G.slots.slice().sort((a, b) => Math.hypot(a[0] - G.gate[0], a[1] - G.gate[1]) - Math.hypot(b[0] - G.gate[0], b[1] - G.gate[1])), open = all.filter(s => !held.has(s[0] + ',' + s[1])), slots = open.length >= order.length ? open : all;
   order.forEach((w, k) => { const prev = w.leave; if (prev && prev.grp && prev.grp !== grp) drop(prev.grp, w);
     try { A.prep && A.prep(w); } catch (e) {}
@@ -109,15 +115,28 @@ export function beginLeave(map, A, ws, o){
   if (order.length > 1) talk(A, grp, 'gather', order[0]);
   return true;
 }
-/* a group comes in by the entrance (the members just made at the gate): in, a moment gathered, then their own way */
+/* a group comes in by the entrance (the members just made at the gate): in, a moment gathered, then their own way.
+   o.delay: seconds before its first comes through (the squads coming home at once, one after another: LEAVE.groupGap);
+   its places are a little further in than the leavers' (LEAVE.inFrom) and never those another group stands on */
 export function beginArrive(map, A, ws, o){
   o = o || {}; ws = ws.filter(Boolean); if (!LEAVE.on || ws.length < 2 || !looking(map)) return false;
-  const list = map._leave || (map._leave = []), order = marchOrder(ws), G = gatherAt(A.d, A.gate, order.length, A.key, A.inward, A.from);
+  const list = map._leave || (map._leave = []), order = marchOrder(ws), G = gatherAt(A.d, A.gate, order.length, (A.key || '') + 'in', A.inward, LEAVE.inFrom);
   const grp = {kind: 'arrive', id: o.id || 'a' + list.length, who: o.who || '', members: order, t: 0, phase: 'in', G, holdFor: LEAVE.arriveHold[0] + Math.random()*(LEAVE.arriveHold[1] - LEAVE.arriveHold[0]), pace: Math.min(...order.map(w => w.hurt ? LEAVE.hurt : LEAVE.walk))};
-  const slots = G.slots.slice().sort((a, b) => Math.hypot(a[0] - G.gate[0], a[1] - G.gate[1]) - Math.hypot(b[0] - G.gate[0], b[1] - G.gate[1]));
-  order.forEach((w, k) => { w.x = w.px = G.gate[0]; w.y = w.py = G.gate[1]; w.leave = {grp, k, slot: slots[k % slots.length], state: 'wait', words: LEAVE_WORDS.arrive, at: k*LEAVE.gap}; w.path = null; w.wait = 0; });
+  const held = new Set(); for (const q of list) if (q.G === G && q.phase === 'in') for (const m of q.members) if (m.leave && m.leave.slot) held.add(m.leave.slot[0] + ',' + m.leave.slot[1]);
+  const all = G.slots.slice().sort((a, b) => Math.hypot(a[0] - G.gate[0], a[1] - G.gate[1]) - Math.hypot(b[0] - G.gate[0], b[1] - G.gate[1])), open = all.filter(q => !held.has(q[0] + ',' + q[1])), slots = open.length >= order.length ? open : all;
+  const gap = Math.max(LEAVE.gapMin, Math.min(LEAVE.gap, LEAVE.file/Math.max(1, order.length))), B = beyond(A, G), from = B || G.gate, d0 = Math.max(0, o.delay || 0);
+  order.forEach((w, k) => { w.x = w.px = from[0]; w.y = w.py = from[1]; w.fadeK = 0; w.leave = {grp, k, slot: slots[k % slots.length], state: 'wait', words: LEAVE_WORDS.arrive, at: d0 + k*gap}; w.path = null; w.wait = 0; });
   list.push(grp); return true;
 }
+/* the squads coming home at once, each its own group (keyOf(w): the squad's or the Company's name), one after another */
+export function arriveGroups(map, A, ws, keyOf, o){
+  const by = new Map(); for (const w of ws){ const k = keyOf(w) || ''; if (!by.has(k)) by.set(k, []); by.get(k).push(w); }
+  const G = [...by.values()], gap = Math.min(LEAVE.groupGap, LEAVE.groupGapMax/Math.max(1, G.length - 1)), out = [];
+  G.forEach((g, i) => { if (!beginArrive(map, A, g, Object.assign({}, o, {id: (o && o.id || 'in') + ':' + i, delay: i*gap}))) out.push(...g); });
+  return out;      // (those not played: a lone hero, or the place not looked at; they simply walk in as before)
+}
+/* how many are on the grounds still on their way out (the hall's count: HUD's "N setting out", iq-m5-410) */
+export const settingOut = map => ((map && map._leave) || []).reduce((n, q) => n + (q.kind === 'leave' ? q.members.length : 0), 0);
 /* someone of a leaving group wanted back (the Company turned back for them, or is staying after all): theirs again */
 export function cancelLeave(map, w){ const L = w && w.leave; if (!L) return; drop(L.grp, w); w.leave = null; w.path = null; w.wait = 0; w.doing = null; }
 function drop(grp, w){ const i = grp.members.indexOf(w); if (i >= 0) grp.members.splice(i, 1); }
@@ -161,6 +180,7 @@ export function leaveTick(map, A, dt){
     grp.t += dt; const G = grp.G, M = grp.members.filter(w => !A.has || A.has(w)); grp.members = M;
     if (!M.length){ list.splice(list.indexOf(grp), 1); continue; }
     // not looked at any more (the player went elsewhere), or past the cap: the rest go as the map would have them go
+    if (grp.kind === 'arrive' && (!seen || grp.t > LEAVE.cap)){ arriveDone(map, grp, true); continue; }      // (home already: in at their places, never taken off the map to come in again, 15 Dec)
     if (!seen || grp.t > LEAVE.cap){ for (const w of M) finish(map, A, grp, w, !seen ? 'unseen' : 'cap'); list.splice(list.indexOf(grp), 1); continue; }
     const hurry = grp.t > LEAVE.hurry, pace = hurry ? LEAVE.run : grp.pace;
     if (grp.kind === 'arrive'){ arriveTick(map, A, grp, dt, pace, inView); continue; }
@@ -206,17 +226,26 @@ export function leaveTick(map, A, dt){
 function arriveTick(map, A, grp, dt, pace, inView){
   const G = grp.G, M = grp.members; grp.tIn = (grp.tIn || 0) + dt;
   if (grp.phase === 'in'){ let all = true;
-    for (const w of M){ const L = w.leave; if (L.state === 'wait'){ if (grp.tIn < L.at){ all = false; continue; } L.state = 'walk'; w.path = pathTo(A, w, L.slot[0], L.slot[1]) || [L.slot.slice()]; }
-      if (L.state === 'walk'){ if (!inView(w.x, w.y) && !inView(L.slot[0], L.slot[1])){ w.x = w.px = L.slot[0]; w.y = w.py = L.slot[1]; w.path = null; L.state = 'there'; } else if (stepAlong(w, pace, dt)){ L.state = 'there'; w.path = null; } }
+    for (const w of M){ const L = w.leave; if (L.state === 'wait'){ if (grp.tIn < L.at){ all = false; continue; } L.state = 'walk'; L.inT = 0; w.path = pathTo(A, w, L.slot[0], L.slot[1]) || [L.slot.slice()]; }
+      if (L.inT != null && w.fadeK != null){ L.inT += dt; w.fadeK = L.inT >= LEAVE.fadeIn ? null : L.inT/LEAVE.fadeIn; }      // (in from the road outside, never popping up in the gateway)
+      if (L.state === 'walk'){ if (!inView(w.x, w.y) && !inView(L.slot[0], L.slot[1])){ w.x = w.px = L.slot[0]; w.y = w.py = L.slot[1]; w.path = null; w.fadeK = null; L.state = 'there'; } else if (stepAlong(w, pace, dt)){ L.state = 'there'; w.path = null; } }
       if (L.state === 'walk'){ const d0 = Math.hypot(w.x - L.slot[0], w.y - L.slot[1]);      // no headway to its place (11 Dec, the user: arrivals stood in the gateway "without moving on"): stand where it is if near, else slip past whoever is in the way
         if (L.best == null || d0 < L.best - .05){ L.best = d0; L.stuckT = 0; } else if ((L.stuckT = (L.stuckT || 0) + dt) > LEAVE.stuck){ L.stuckT = 0; L.best = null;
           if (d0 < LEAVE.stuckNear){ L.slot = [w.x, w.y]; w.path = null; L.state = 'there'; } else { w._thru = 1.5; w.path = pathTo(A, w, L.slot[0], L.slot[1]) || [L.slot.slice()]; } } }
-      if (L.state === 'there'){ L.words = LEAVE_WORDS.arriveWait; faceGate(w, {gate: [G.at[0]*2 - G.gate[0], G.at[1]*2 - G.gate[1]]}); if (L.thereAt == null) L.thereAt = grp.tIn; } else all = false; }
-    // never standing for ever: once the first in has stood LEAVE.arriveWait, the whole group goes about its business, the stragglers straight from where they are
-    if (!all){ const at = M.map(w => w.leave.thereAt).filter(t => t != null); if (at.length && grp.tIn - Math.min(...at) > LEAVE.arriveWait){ all = true; grp.ready = Math.max(grp.ready || 0, grp.holdFor); } }
-    if (all){ grp.ready = (grp.ready || 0) + dt; if (grp.ready >= grp.holdFor){ grp.phase = 'done'; if (M.length > 1) talk(A, grp, 'arrive', M[0]); } } }
-  if (grp.phase === 'done'){ for (const w of M){ w.leave = null; w.path = null; w.wait = Math.random()*.8; } map._leave.splice(map._leave.indexOf(grp), 1); }
+      if (L.state === 'there'){ if (!grp.spoke && M.length > 1){ grp.spoke = true; talk(A, grp, 'arrive', w); }
+        w.leave = null; w.path = null; w.fadeK = null; w.wait = Math.random()*.8; } else all = false; }
+    // nobody waits for anyone at home (15 Dec, the owner: parties wait for each other only "outside the town or city or
+    // hall ... to wait before starting an event of instance"): each through the gate is about their business the moment
+    // they reach their place; the group only spaces them as they file in
+    for (let i = M.length - 1; i >= 0; i--) if (!M[i].leave) M.splice(i, 1);
+    if (all || !M.length) grp.phase = 'done';
+    if (grp.phase === 'in' && grp.tIn > LEAVE.arriveCap) grp.phase = 'done'; }
+  if (grp.phase === 'done') arriveDone(map, grp, false);
 }
+/* a group in: every member theirs again, where they are (or at their place, when nobody is looking), never taken off */
+function arriveDone(map, grp, place){
+  for (const w of grp.members){ const L = w.leave; if (place && L && L.slot && L.state !== 'there'){ w.x = w.px = L.slot[0]; w.y = w.py = L.slot[1]; } w.leave = null; w.path = null; w.fadeK = null; w.wait = Math.random()*.8; }
+  const i = map._leave.indexOf(grp); if (i >= 0) map._leave.splice(i, 1); }
 function finish(map, A, grp, w, how){
   drop(grp, w); w.leave = null; w.fadeK = null;
   if (LEAVE_LOG.on) LEAVE_LOG.gone.push({id: w.id, grp: grp.id, kind: grp.kind, how, x: w.x, y: w.y, gate: G0(grp), past: grp.G.beyond ? Math.hypot(w.x - grp.G.gate[0], w.y - grp.G.gate[1]) : 0, seen: how !== 'unseen' && (A.inView ? A.inView(w.x, w.y) : true), phase: grp.phase, t: grp.t});

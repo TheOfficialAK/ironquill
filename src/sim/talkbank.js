@@ -1685,7 +1685,7 @@ export const LEAVE_SAY = {
   wait: ['Who are we waiting for?', 'Still one missing.', 'Come on, come on.', 'There they are.', 'Is that everyone?'],
   go: ['Right. Out we go.', 'Single file. Off we go.', 'All here? Then let\'s go.', 'Mind the gate.', 'Keep together on the road.'],
   hurt: ['Lean on me. Slowly.', 'Easy. We\'ll go at your pace.', 'I\'ve got your arm. Step.', 'Take your time. Nobody\'s leaving you.'],
-  arrive: ['Here at last.', 'Made it. Boots off soon.', 'Home. Or near enough.', 'Somebody find the inn.', 'Right, stop here a moment.'],
+  arrive: ['Here at last.', 'Made it. Boots off soon.', 'Home. Or near enough.', 'Somebody find the inn.', 'Right, off you go, all of you.'],
   rival: ['Move out.', 'On me, all of you.', 'Let\'s go before it rains.', 'Out the gate. Keep up.'],
   letgo: ['Well. That\'s me, then.', 'Look after each other.', 'Mind how you go, all of you.', 'I\'ll not forget this place.', 'No long faces. I\'m only leaving.'],
   // striking the camp before the road (iq-m5-285): said as they start to pack, by someone awake
