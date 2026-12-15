@@ -108,10 +108,14 @@ function rideNote(h, c, g, W){ if (!g || !g.realm) return; scan(h, g); const t =
   if (t > N.until){ S.note = null; return; }
   const a = Math.max(0, Math.min(1, (N.until - t)*2, (t - N.shown)*5));
   drawPlate(h, c, W, N, watching, a); }
-function drawPlate(h, c, W, N, watching, a){ const P = N.P;
-  const words = rideWords(P) + (watching ? ' · WATCHING' : ''), bw = Math.min(W - 16, 320), x = Math.round((W - bw)/2), y = (h.headerB || 60) + 4;
+function plateBox(h, W, N, watching){ const words = rideWords(N.P) + (watching ? ' · WATCHING' : ''), bw = Math.min(W - 16, 320), x = Math.round((W - bw)/2), y = h.rideY != null ? h.rideY : (h.headerB || 60) + 4;      // (under the realm's open cards, hud.js: the map's top cards stay readable, iq-m5-410)
   const chips = watching ? [['SKIP', 'rideSkip']] : [['WATCH', 'rideWatch'], ['SKIP', 'rideSkip']], cw = chips.reduce((s, [l]) => s + textWidth(l) + 16, 0);
-  const L = wrap(words, bw - cw - 30).slice(0, 3), hh = Math.max(24, L.length*10 + 10);
+  const L = wrap(words, bw - cw - 30).slice(0, 3), hh = Math.max(24, L.length*10 + 10); return {x, y, bw, hh, L, chips, cw}; }
+/* where the notice will stand this frame, if one is up (the realm's labels keep out of it, hud.js) */
+export function rideNoteGeom(h, W){ const N = S.note, t = nowS(); if (!N || !free(h) || N.until != null && t > N.until) return null;
+  const watching = !!(S.watch && S.watch.P.key === N.P.key), B = plateBox(h, W, N, watching); return {x: B.x, y: B.y, w: B.bw, h: B.hh}; }
+function drawPlate(h, c, W, N, watching, a){ const P = N.P;
+  const {x, y, bw, hh, L, chips, cw} = plateBox(h, W, N, watching);
   c.save(); c.globalAlpha = a; nine(c, 'slate', x, y, bw, hh);
   // the party's own colours, a pennant with a swallowtail at the left (the guild's, or the ally's)
   let cols = P.cols; if (!cols) try { cols = guildCols(S.g); } catch (e){ cols = null; } cols = cols || ['#2c4a7a', '#e8c25a']; const px = x + 7, py = y + Math.round(hh/2) - 6;

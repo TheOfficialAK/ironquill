@@ -158,7 +158,7 @@ import { SITES, GRADES, RANKS, rankIndex, siteById, siteLevel, blocked, travelHo
 import { the, The } from '../sim/words.js';
 import { statusStrip, speedBox, chip, bar as hbar, STRIP_H, clockLine } from './header.js';
 import { asYou } from '../sim/sentby.js';      // a held button is the player's own tap (sim/sentby.js, 15 Dec)
-import { rideNoteDraw, rideSettings } from './ridenote.js';      // heroes riding out on social work told, watched or skipped (15 Dec)
+import { rideNoteDraw, rideSettings, rideNoteGeom } from './ridenote.js';      // heroes riding out on social work told, watched or skipped (15 Dec)
 const CO_STEP = 18;      /* (the Company card's chip rows: a 14-high chip and a 4 gap, 13 Nov) */
 const CO_GAP = 6;      /* (the gap between chips, across a row and between rows alike, iq-m5-330c) */
 const coStep = (h, nR) => nR >= 3 ? Math.max(CO_STEP, h.thumb(0) + 1) : CO_STEP;
@@ -1818,13 +1818,14 @@ export class Hud {
     else if (R.some(p => G.gold < p.fee)) ly = para('A faint fee is more gold than the guild holds.', x + 10, ly, w - 20, FAINT) + 6;
     if (R.length) ly = para(`The Steward: ${W.line}`, x + 10, ly, w - 20, GOLD) + 4;      // the squads' wanted list (sim/wanted.js)
     if (!R.length) ly = para((G.rooms.tavern || 0) ? 'Nobody is looking for work today. New faces come in every few days.' : 'There is no Tavern yet: raise one at the hall (HALL, then BUILD) and recruits come looking for work.', x + 10, ly, w - 20, FAINT) + 6;
-    R.forEach((p, i) => { nine(g, 'slate', x + 8, ly, w - 16, 52);
+    R.forEach((p, i) => { const tag = recruitTag(G, p, W), tg = wrap(tag.text, w - 140), ch = 52 + (tg.length - 1)*9;      // the Wanted line whole, on a second line where it is long (iq-m5-410)
+      nine(g, 'slate', x + 8, ly, w - 16, ch);
       g.fillStyle = '#121418'; g.fillRect(x + 14, ly + 6, 22, 40); { const LY = heroLayers({cls: p.cls, gear: {}, name: p.name}), still = figureStill(LY); if (still) g.drawImage(still, x + 25 - 13, ly + 44 - 34); else for (const L of LY){ const mm = META[L]; if (mm) spr(g, L, x + 25, ly + 44, false, 1); } }
       T(g, p.name, x + 44, ly + 6, CREAM); { const s0 = `${p.cls.toUpperCase()}  ·  LV ${p.lv}  ·  `, aw = T(g, s0, x + 44, ly + 16, DIM); this.tipT(g, `ACUMEN ${p.acumen.toFixed(2)}`, x + 44 + aw, ly + 16, DIM, 'left', 'acumen'); }
       { let tx = x + 44; p.traits.forEach((t, j) => { const nm = TRAITS[t][0] + (j < p.traits.length - 1 ? ' · ' : ''); this.tipT(g, nm, tx, ly + 27, GOLD, 'left', 'trait:' + t); tx += textWidth(nm + ' '); }); }
-      { const tag = recruitTag(G, p, W); this.tipT(g, fit(tag.text, w - 140), x + 44, ly + 38, tag.ok ? GREEN : FAINT, 'left', 'wanted'); }      // what it answers, or that no squad needs it (sim/wanted.js)
+      tg.forEach((l, j) => this.tipT(g, l, x + 44, ly + 38 + j*9, tag.ok ? GREEN : FAINT, 'left', 'wanted'));      // what it answers, or that no squad needs it (sim/wanted.js)
       this.button(g, x + w - 84, ly + 26, 70, `${p.fee} GOLD`, null, full || G.gold < p.fee ? FAINT : GOLD); this.hits[this.hits.length - 1].fn = () => this.hireAsk(G, i, p, W);
-      ly += 56; });
+      ly += ch + 4; });
     ly = para('Recruits start in plain gear and know nothing of the bosses. Acumen is how well they read a fight; it grows with training and experience.', x + 10, ly + 2, w - 20, FAINT);
     this.hits.push({x, y, w, h, fn: () => {}});
   }
@@ -1995,10 +1996,10 @@ export class Hud {
       : m.sqpick ? () => { m.sqpick = null; } : m.mv ? () => { m.mv = null; } : m.duty ? () => { m.duty = null; } : m.swap ? () => { m.swap = null; } : m.pop ? () => { m.pop = null; } : m.cap != null ? () => { m.cap = null; } : null;      /* (the Muster board's captain choice, iq-m5-324b) */
     const dest = m.prev ? m.prev : m.back ? this.backOf(m) : null, close = () => { this.modal = dest; };
     const B = barOf(m, dest, inner), label = B.label;
-    const fn = inner || close, A = this.footAct, shown = '‹ ' + label, bh = SHEET_FOOT - 6, ty = fy + 2 + Math.round(bh/2) - 3;
+    let drawn = '‹ ' + label; const fn = inner || close, A = this.footAct, shown = drawn, bh = SHEET_FOOT - 6, ty = fy + 2 + Math.round(bh/2) - 3;
     if (A && A.label){      /* iron and brass (the owner's pick, 14 Dec): the way back on the left, the sheet's main action in brass on the right */
       const half = Math.floor((W - 30)/2), aw = Math.min(half, textWidth(A.label) + 24), bw = Math.min(W - 30 - aw - 6, Math.max(96, textWidth(shown) + 20)), ax = W - 14 - aw;
-      nine(g, 'plate', 14, fy + 2, bw, bh, 4); T(g, fit(shown, bw - 8), 14 + bw/2, ty, GOLD, 'center');
+      drawn = fit(shown, bw - 8); nine(g, 'plate', 14, fy + 2, bw, bh, 4); T(g, drawn, 14 + bw/2, ty, GOLD, 'center');
       nine(g, 'plate', ax, fy + 2, aw, bh, 4, 'brass'); T(g, fit(A.label, aw - 8), ax + aw/2, ty, INK, 'center');
       this.hits.unshift({x: ax - 2, y: fy - 2, w: W - 8 - ax + 2, h: SHEET_FOOT + 2, fn: A.fn, tip: A.tip, vis: {x: ax, y: fy + 2, w: aw, h: bh}}, {x: 8, y: fy - 2, w: ax - 10, h: SHEET_FOOT + 2, fn, vis: {x: 14, y: fy + 2, w: bw, h: bh}});
       if (A.tip === 'basketSend') feelTarget('send', {x: ax, y: fy + 2, w: aw, h: bh});      /* (the basket's SEND: where an added thing's coin lands when the basket's own line is not in view) */
@@ -2006,7 +2007,7 @@ export class Hud {
       const bw = Math.min(W - 24, Math.max(96, textWidth(shown) + 24)), bx = Math.round(W/2 - bw/2); nine(g, 'plate', bx, fy + 2, bw, bh, 4); T(g, shown, W/2, ty, GOLD, 'center');
       this.hits.unshift({x: 8, y: fy - 2, w: W - 16, h: SHEET_FOOT + 2, fn, vis: {x: bx, y: fy + 2, w: bw, h: bh}});      // (first, so the tap round the sheet never takes it; vis: the plate that goes down under the finger)
     }
-    this.footInfo = Object.assign({fn, y: fy, of: m}, B);      // (the UI audit presses it and checks it goes where it says)
+    this.footInfo = Object.assign({fn, y: fy, of: m, shown: drawn}, B);      // (the UI audit presses it and checks it goes where it says; shown: the words as drawn, the arrow before them)
   }
   drawSheet(g, run, W, H, y0, navY){
     if (globalThis.__IQ_AUDIT){ globalThis.__IQ_AUDIT.texts.length = 0; globalThis.__IQ_AUDIT.boxes.length = 0; if (globalThis.__IQ_AUDIT.fills) globalThis.__IQ_AUDIT.fills.length = 0; }   // what was drawn underneath is covered
@@ -2885,7 +2886,10 @@ export class Hud {
     const banner = this.arrived && this.live && this.arrived.t < 7 && !this.catchUp && !seatUp ? (() => { const al = wrap(`THE COMPANY REACHES ${this.arrived.name.toUpperCase()}`, W - 40), bw = Math.max(200, ...al.map(l => textWidth(l) + 24));      // (the arrival banner as it is drawn below, wider for a long name)
       return {x: Math.round(W/2 - bw/2) - 4, y: Math.max(Math.round(H*.36), cardB + 8) - 8, w: bw + 8, h: 38 + al.length*10 + 4}; })() : null;
     const cuBox = this.catchUp ? {x: Math.round(W/2 - 130), y: Math.round(H*.42) - 14, w: 260, h: 62} : null;
-    if (M){ const placed = [banner, cuBox, this.catchUp ? null : epicAskGeom(this, W, cardB + 4), this.catchUp ? null : beastAskGeom(this, W, cardB + 4), this.catchUp ? null : togetherGeom(this, W, cardB + 4), this.catchUp ? null : this.campAskGeom(W, cardB + 4) || this.seatAskGeom(W, cardB + 4), this.catchUp ? null : this.welcomeGeom(W, cardB + 4), fb, fc].filter(Boolean);      /* (the epic's card too: a town's name lay under it, iq-m5-205) */ for (let i = 0; i < placed.length; i++) placed[i] = Object.assign({}, placed[i], {y: placed[i].y - 9, h: placed[i].h + 9});      /* (a card's title plate stands 8 px over its top: a town's name kept off it too, iq-m5-343) */ M.keepOut = (M.keepOut || []).slice(0, 1).concat(placed); const free = b => !placed.some(q => b.x < q.x + q.w && q.x < b.x + b.w && b.y < q.y + q.h && q.y < b.y + b.h);
+    { const C0 = this.catchUp ? [] : [epicAskGeom(this, W, cardB + 4), beastAskGeom(this, W, cardB + 4), togetherGeom(this, W, cardB + 4), this.campAskGeom(W, cardB + 4) || this.seatAskGeom(W, cardB + 4), this.welcomeGeom(W, cardB + 4)].filter(Boolean);
+      this.rideY = C0.length ? Math.max(...C0.map(c => c.y + c.h)) + 6 : cardB + 4; }      // the riders' notice under the map's open cards, never over them (iq-m5-410)
+    const RN = rideNoteGeom(this, W);
+    if (M){ const placed = [banner, cuBox, RN, this.catchUp ? null : epicAskGeom(this, W, cardB + 4), this.catchUp ? null : beastAskGeom(this, W, cardB + 4), this.catchUp ? null : togetherGeom(this, W, cardB + 4), this.catchUp ? null : this.campAskGeom(W, cardB + 4) || this.seatAskGeom(W, cardB + 4), this.catchUp ? null : this.welcomeGeom(W, cardB + 4), fb, fc].filter(Boolean);      /* (the epic's card too: a town's name lay under it, iq-m5-205) */ for (let i = 0; i < placed.length; i++) placed[i] = Object.assign({}, placed[i], {y: placed[i].y - 9, h: placed[i].h + 9});      /* (a card's title plate stands 8 px over its top: a town's name kept off it too, iq-m5-343) */ M.keepOut = (M.keepOut || []).slice(0, 1).concat(placed); const free = b => !placed.some(q => b.x < q.x + q.w && q.x < b.x + b.w && b.y < q.y + q.h && q.y < b.y + b.h);
       const AU = globalThis.__IQ_AUDIT; if (AU && AU.on && M.regionText) for (const t of M.regionText) if (t.y >= cardB && t.y + t.h <= navY && free(t)){ const x0 = Math.max(0, t.x), x1 = Math.min(W, t.x + t.w); if (x1 > x0) AU.texts.push(Object.assign({}, t, {x: x0, w: x1 - x0, c: W})); }      // the regions' names written on the map under the labels (a name running off the map's edge is cut at it; one under a card is hidden by it), for the UI audit
       { const FLs = globalThis.__IQ_STEADY; if (FLs) FLs.hud = false; }      /* (the map's own labels move with the map: not the probe's) */
       const RL = globalThis.__IQ_LABELS, rec = (kind, b, text) => { if (RL) RL.push({kind, x: b.x, y: b.y, w: b.w, h: b.h, W, H, text, realm: true}); };      /* (the UI audit's eyes, iq-m5-215) */
@@ -3148,25 +3152,39 @@ export class Hud {
   /* SETTINGS (iq-m5-203; the user, 11 Nov): how long the screen stays lit untouched before the screensaver, and whether the
      phone may lock itself after an hour in it; kept in the save (view/saver.js settingsOf) */
   settingsSheet(g, x, y, w, h){ const G = this.guild, S = settingsOf(G), save = () => { this.onGuild && this.onGuild(); }; let ly = y + 2;
-    const M = this.modal || {}, para = (t, col, tip) => { if (M._settingsTight) return; const L = wrap(t, w - 20);      /* (13 Nov: past the room it has, SETTINGS keeps its switches and drops the lines under them, which their tips hold too) */ L.forEach((l, i) => T(g, l, x + 10, ly + i*10, col)); if (tip) this.tipHit(x + 8, ly - 2, w - 16, L.length*10 + 2, tip); ly += L.length*10 + 4; };
+    const M = this.modal || {}, para = (t, col, tip) => { const L = wrap(t, w - 20);      /* (13 Nov: past the room it has, SETTINGS keeps its switches and drops the lines under them, which their tips hold too) */ L.forEach((l, i) => T(g, l, x + 10, ly + i*10, col)); if (tip) this.tipHit(x + 8, ly - 2, w - 16, L.length*10 + 2, tip); ly += L.length*10 + 4; };
+    /* SETTINGS in pages (iq-m5-410: with DRAWING and RIDING OUT it ran past the bar even with its lines dropped): each switch
+       with the line under it, whole; the version and WHAT'S NEW at the foot of every page, so the plate is always one tap */
+    const secs = [], sec = fn => secs.push(fn), PG = M.pg || (M.pg = {}), top = ly, yMax = y + h - 8;
+    sec(g => {
     this.tipT(g, 'SCREENSAVER AFTER', x + 10, ly, GOLD, 'left', 'saverAfter'); ly += 12;
     this.tabs(g, x + 10, ly, w - 20, SAVER_AFTER.map(([v, nm]) => [String(v), nm, 'saverAfter']), String(S.saver), k => { setSetting(G, 'saver', +k); save(); }); ly += 22;
     para(S.saver ? `The screen stays lit while the game is open. After ${S.saver >= 3600 ? 'an hour' : S.saver/60 + ' minutes'} untouched it darkens to a dim picture of the Company with the time; a touch brings it back.` : 'The screen stays lit while the game is open, and never darkens on its own.', DIM);
+    });
+    sec(g => {
     ly += 6; this.tipT(g, 'LET THE PHONE LOCK', x + 10, ly, GOLD, 'left', 'phoneLock'); ly += 12;
     this.tabs(g, x + 10, ly, w - 20, PHONE_LOCK.map(([v, nm]) => [String(v), nm, 'phoneLock']), String(S.lock), k => { setSetting(G, 'lock', +k); save(); }); ly += 22;
     para(S.lock ? 'After an hour in the screensaver the game lets the phone dim and lock itself as it would, to save the battery.' : 'The phone never locks itself while the game is open. It uses more battery.', DIM);
+    });
+    sec(g => {
     // the text size (iq-m5-265, iq-m5-268; view/uiengine.js TEXT_SIZE): the whole interface drawn smaller or larger, laid out in the room it has
     ly += 6; this.tipT(g, 'TEXT SIZE', x + 10, ly, GOLD, 'left', 'textSize'); ly += 12;
     this.tabs(g, x + 10, ly, w - 20, TEXT_SIZE.map(([v, nm]) => [String(v), nm, 'textSize']), String(S.text), k => { setSetting(G, 'text', +k); save(); }); ly += 22;
     para(S.text > 0 ? 'Words, buttons and cards are drawn larger. Long sheets wrap and page sooner; nothing is cut short.' : S.text < 0 ? 'Words, buttons and cards are drawn smaller where the screen has room (a Pro Max), so more fits on a page. On a Pro they are already as small as a thumb\'s tap allows.' : 'Words, buttons and cards at their usual size. Choose another size if they are hard to read or you want more on a page.', DIM);
+    });
+    sec(g => {
     // how smoothly it is drawn (iq-m5-281, view/framepace.js): 30 frames a second, easier on the phone, or SMOOTH up to 60
     ly += 6; this.tipT(g, 'FRAMES A SECOND', x + 10, ly, GOLD, 'left', 'smooth'); ly += 12;
     this.tabs(g, x + 10, ly, w - 20, SMOOTH.map(([v, nm]) => [String(v), nm, 'smooth']), String(S.smooth), k => { setSetting(G, 'smooth', +k); save(); }); ly += 22;
     para(S.smooth ? 'Drawn up to 60 frames a second at all times: smoother to watch, but the phone works harder, uses more battery and may grow warm.' : 'Drawn at 30 frames a second, up to 60 while a finger is on the screen, and only a few while nothing moves: easier on the phone and its battery.', DIM);
+    });
+    sec(g => {
     // how much work goes into each picture (iq-m5-287, view/quality.js): the battery saver, the usual, or FULL QUALITY
     ly += 6; this.tipT(g, 'PICTURE', x + 10, ly, GOLD, 'left', 'quality'); ly += 12;
     this.tabs(g, x + 10, ly, w - 20, QUALITY_SET.map(([v, nm]) => [String(v), nm, 'quality']), String(S.full), k => { setSetting(G, 'full', +k); save(); }); ly += 22;
     para(S.full ? 'Every light and shadow drawn in full: the finest picture, but the phone works harder and grows warm in long fights. Best while it is plugged in.' : 'Lights and shadows drawn a little more simply, and fewer sparks from spells: nearly the same picture, with less work for the phone and its battery. Choose FULL QUALITY while it is plugged in.', DIM);
+    });
+    sec(g => {
     // how near the camera sits in a town, on a phone (iq-m5-404, view/saver.js TOWN_VIEW): WIDE, the usual, or CLOSE, quicker in a busy town
     if (isPhone()){ ly += 6; this.tipT(g, 'TOWN VIEW', x + 10, ly, GOLD, 'left', 'townView'); ly += 12;
       this.tabs(g, x + 10, ly, w - 20, TOWN_VIEW.map(([v, nm]) => [String(v), nm, 'townView']), String(S.tclose), k => { setSetting(G, 'tclose', +k); save(); }); ly += 22;
@@ -3175,15 +3193,21 @@ export class Hud {
       ly += 6; this.tipT(g, 'TOWN CROWDS', x + 10, ly, GOLD, 'left', 'townCrowd'); ly += 12;
       this.tabs(g, x + 10, ly, w - 20, TOWN_CROWD.map(([v, nm]) => [String(v), nm, 'townCrowd']), String(S.tcrowd), k => { setSetting(G, 'tcrowd', +k); save(); }); ly += 22;
       para(S.tcrowd ? 'Fewer nameless passers-by and porters walk the streets: less to draw each frame, so a busy town moves more smoothly. Every townsperson with a name, your heroes and every event are still there.' : 'Every passer-by walks the streets. Choose FEWER if a busy town feels slow on this phone.', DIM); }
+    });
+    sec(g => {
     // the frame meter (iq-m5-401, view/framemeter.js): a plate at the top left with frames a second, work per frame and drawing calls
     ly += 6; this.tipT(g, 'FRAME METER (FOR TESTING)', x + 10, ly, GOLD, 'left', 'frameMeter'); ly += 12;
     this.tabs(g, x + 10, ly, w - 20, METER_SET.map(([v, nm]) => [String(v), nm, 'frameMeter']), String(S.meter), k => { setSetting(G, 'meter', +k); save(); }); ly += 22;
     para(S.meter ? 'Shown at the top left: frames drawn in the last second, the time the game spent on each, and drawing calls per frame. Turn it OFF for play.' : 'Off. Turn it ON to see what each frame asks of the phone, place by place.', DIM);
+    });
+    sec(g => {
     // how the world is drawn (WebGL stage 1, gfx/glbatch.js): CLASSIC (Canvas 2D) or the graphics chip, on this device, from the game's next start
     { let cur = '1'; try { cur = localStorage.getItem('ironquill.drawing') === 'classic' ? '0' : '1'; } catch (e) {} const GLS = globalThis.__IQ_GL || {};      // (GPU by default, gfx/glbatch.js glChoice)
       ly += 6; this.tipT(g, 'DRAWING', x + 10, ly, GOLD, 'left', 'drawing'); ly += 12;
       this.tabs(g, x + 10, ly, w - 20, [['1', 'GPU', 'drawing'], ['0', 'CLASSIC', 'drawing']], cur, k => { try { if (k === '1'){ localStorage.setItem('ironquill.drawing', 'gpu'); localStorage.removeItem('ironquill.glfail'); } else localStorage.setItem('ironquill.drawing', 'classic'); } catch (e) {} save(); }); ly += 22;
       para(cur === '1' ? (GLS.on ? 'Drawn by the phone\'s graphics chip: the same picture, every light and effect kept, with far fewer drawing calls. If anything looks wrong, choose CLASSIC.' : GLS.soft && !GLS.lost && GLS.pick && !GLS.pick.forced ? 'This device\'s graphics chip is drawn by its processor, so the game is drawn as before (CLASSIC), the quicker here. Choose GPU again to use the chip anyway.' : GLS.ok === false || GLS.lost ? 'The graphics chip could not draw the game here, so it is drawn by the processor (CLASSIC) for now. Choose GPU again to try it from the game\'s next start.' : GLS.why ? `Drawn by the processor (CLASSIC): ${GLS.why}. Choose GPU again to try the chip from the game\'s next start.` : 'The graphics chip draws the world from the game\'s next start.') : (GLS.on ? 'Drawn by the processor (CLASSIC) from the game\'s next start.' : 'Drawn by the phone\'s processor, as before. Choose GPU for the graphics chip, from the game\'s next start.'), DIM); }
+    });
+    sec(g => {
     // sound (iq-m5-283; audio/sound.js): the score and the effects each on or off, and the volume; heard after the first touch
     ly += 6; { const half = Math.floor((w - 28)/2), row = (lbl, tip, k, xx) => { this.tipT(g, lbl, xx, ly, GOLD, 'left', tip);
         this.tabs(g, xx, ly + 12, half, SOUND_SWITCH.map(([v, nm]) => [String(v), nm, tip]), S[k] ? '1' : '0', v => { setSetting(G, k, v === '1'); save(); }); };
@@ -3191,7 +3215,11 @@ export class Hud {
     this.tipT(g, 'VOLUME', x + 10, ly, GOLD, 'left', 'soundVol'); ly += 12;
     this.tabs(g, x + 10, ly, w - 20, VOLUME.map(([v, nm]) => [String(v), nm, 'soundVol']), String(S.vol), k => { setSetting(G, 'vol', +k); save(); }); ly += 22;
     para(!S.music && !S.fx ? 'The game is silent.' : `${S.music ? 'A quiet score that follows the place and the moment' : 'No score'}${S.fx ? `${S.music ? ', with' : '; only'} the sounds of the world: steel, steps, fire, spells, rain and crowds` : ''}. It starts at your first touch and keeps to the phone's silent switch.`, DIM);
+    });
+    sec(g => {
     ly = rideSettings(this, g, G, x, ly + 6, w, save);      // RIDING OUT: watch or skip, by kind (view/ridenote.js, 15 Dec)
+    });
+    const foot = g => {
     // the version as a button (iq-m5-241, view/update.js): a tap looks for a newer build, saves and reloads into it
     ly += 6; this.tipT(g, 'VERSION', x + 10, ly, GOLD, 'left', 'version'); ly += 10;
     { const TB = this.thumb(0), lbl = 'WHAT\'S NEW', cw = textWidth(lbl) + 12, vy = ly + Math.round((TB - 14)/2);      /* the version and WHAT'S NEW side by side (iq-m5-315) */
@@ -3199,9 +3227,17 @@ export class Hud {
       chip(this, g, x + w - 10 - cw, vy, lbl, () => this.open({k: 'changelog', prev: this.modal})); const H = this.hits[this.hits.length - 1]; H.tip = 'changelog'; H.go = 'changelog'; ly += TB + 2; }
     { const LP = lastProblem(); if (LP && LP.msg){ const d = new Date(LP.when || 0), when = isNaN(d) ? '' : `${d.getDate()}/${d.getMonth() + 1} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;      /* the last problem the game recorded, to screenshot (view/crumb.js, iq-m5-335c) */
         const L = wrap(`LAST PROBLEM ${when}${LP.ver ? ', ' + LP.ver : ''}: ${LP.msg}`, w - 20).slice(0, 4); L.forEach((l, i) => T(g, l, x + 10, ly + 2 + i*10, '#e8907a')); this.tipHit(x + 8, ly, w - 16, L.length*10 + 4, 'lastProblem'); ly += L.length*10 + 6; } }
-    if (ly > y + h - 4 && !M._settingsTight) M._settingsTight = true;
-    return ly; }      /* (13 Nov: with the sound's switches SETTINGS ran past the bar on a Pro Max; what the version does is in its tip, VERSION) */
-  /* WHAT'S NEW (iq-m5-315; the user, 17 Nov): the newest five updates, each its version and date, then a line or three;
+    };
+    if (this._measuring){ for (const f of secs) f(g); foot(g); return ly; }      // (being measured: the whole, so the sheet is sized to the room it has)
+    const size = fn => { const keep = this.hits, AU = globalThis.__IQ_AUDIT, MS = globalThis.__IQ_MEASURE, l0 = ly; const c = this._sc || (this._sc = document.createElement('canvas')); c.width = 2; c.height = 2;
+      this.hits = []; globalThis.__IQ_AUDIT = null; globalThis.__IQ_MEASURE = null; try { fn(c.getContext('2d')); } finally { this.hits = keep; globalThis.__IQ_AUDIT = AU; globalThis.__IQ_MEASURE = MS; } const d = ly - l0; ly = l0; return d; };
+    const hs = secs.map(size), fh = size(foot), total = hs.reduce((a, b) => a + b, 0), one = total + fh <= yMax - top, room = yMax - top - fh - 26, pages = [[]]; let acc = 0;
+    if (one) pages[0] = secs.map((f, i) => i); else secs.forEach((f, i) => { if (acc + hs[i] > room && pages[pages.length - 1].length){ pages.push([]); acc = 0; } pages[pages.length - 1].push(i); acc += hs[i]; });
+    const p = Math.min(PG.settings || 0, pages.length - 1);
+    for (const i of pages[p]) secs[i](g);
+    if (!one) ly = yMax - 26 - fh; foot(g);
+    if (pages.length > 1) this.pager(g, x, yMax - 20, w, p, pages.length, v => { PG.settings = v; });
+    return ly; }      /* (13 Nov: with the sound's switches SETTINGS ran past the bar on a Pro Max; what the version does is in its tip, VERSION) */  /* WHAT'S NEW (iq-m5-315; the user, 17 Nov): the newest five updates, each its version and date, then a line or three;
      paged with the arrows when it does not fit, never scrolled (sim/changelog.js) */
   changelogSheet(g, x, y, w, h){ const B = [];
     B.push(this.tb(g, 'What the newest updates brought, newest first.', x + 10, w - 20, FAINT, 6, 'changelog'));
@@ -3524,7 +3560,7 @@ export class Hud {
     if (hallIn){ this.button(g, x + 26 + 2*bw, by, bw, this.hallBelow ? 'GO UP' : 'GO DOWN', null); this.hits[this.hits.length - 1].fn = () => { this.modal = {k: 'hallmap'}; this.onBelow && this.onBelow(); }; this.withTip('treasureRoom'); this.tallLast(); }      // the vault level below the treasure house, on the hall map (iq-m5-172: the hall card's VAULT plate moved here)
     this.hits.push({x, y, w, h, fn: () => {}});
   }
-  drawNote(g, W, navY){ const PL = this.pagerLabel; this.pagerLabel = null; rideNoteDraw(this, g, this.guild, W); this.drawNote0(g, W, navY); if (PL && this.noteOnPager !== PL.y) T(g, PL.text, PL.x, PL.y + 6, CREAM, 'center'); }      /* the pager's PAGE 1 OF 2, put off while a note is up, never under a note in its row (the UI audit's hero-note) */
+  drawNote(g, W, navY){ const PL = this.pagerLabel; this.pagerLabel = null; rideNoteDraw(this, g, this.guild, W); this.rideY = null; this.drawNote0(g, W, navY); if (PL && this.noteOnPager !== PL.y) T(g, PL.text, PL.x, PL.y + 6, CREAM, 'center'); }      /* the pager's PAGE 1 OF 2, put off while a note is up, never under a note in its row (the UI audit's hero-note) */
   drawNote0(g, W, navY){ if (!this.note){ this.noteOnPager = null; return; } this.noteOnPager = null; const SH = isSheet(this._modal) && !this.resBox, lines = wrap(this.note.text, W - 40), tw = Math.max(...lines.map(l => textWidth(l))) + 16, th = lines.length*10 + 6, x = Math.round((W - tw)/2), up = SH && this.sheetTop != null ? this.sheetTop - 16 - th : -1,
       ny = up >= (this.headerB || 60) ? up : navY - 8 - th - (SH && this.footOn ? SHEET_FOOT + 2 : 0);      // above the sheet where there is room (never over its last rows), else above its BACK bar
     let NY = ny; if (up < (this.headerB || 60) && SH && this.pagerTop != null && NY + th > this.pagerTop - 2 && NY < this.pagerTop + 20){      /* inside a paged sheet the note never sits on its pager (PAGE 1 OF 2 and the arrows; the UI audit's hero-note, iq-m5-319): */

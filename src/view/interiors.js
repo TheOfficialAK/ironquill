@@ -17,7 +17,7 @@
    One light from the upper left, everything that stands its shadow down to the right. The static room is baked once a
    kind, width and town (no light in it), so a frame draws only what lives. View only. */
 import { liveDraw } from './framepace.js';
-import { text as T, textWidth } from '../gfx/font.js';
+import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { weatherAt, DAY, HOUR } from '../sim/realm.js';
 import { BRASS, IRON } from '../gfx/iron.js';
 import { SKIN } from './bustrig.js';
@@ -156,8 +156,7 @@ export function keeperSaid(key){ const s = SAID.get(key); if (!s) return null; c
 const MET = new Map();
 export function firstSight(key, line){ const m = MET.get(key), n = nowS(); if (m != null && n - m < 2) { MET.set(key, n); return; } MET.set(key, n); if (MET.size > 40) MET.delete(MET.keys().next().value); keeperSay(key, line, 'smile'); }
 /* the bubble: words wrapped to its width, a cut-cornered paper with a tail down to the speaker at (sx, sy) */
-export function bubble(g, x, y, maxW, txt, a, sx, sy, sceneW){ const words = String(txt).split(' '), lines = []; let cur = '';
-  for (const wd of words){ const tr = cur ? cur + ' ' + wd : wd; if (textWidth(tr) > maxW - 8 && cur){ lines.push(cur); cur = wd; } else cur = tr; } if (cur) lines.push(cur);
+export function bubble(g, x, y, maxW, txt, a, sx, sy, sceneW){ const lines = wrap(String(txt), maxW - 8);      // the shared wrap: a line never ends on "the", "in" or "for" (iq-m5-410)
   const bw = Math.min(maxW, Math.max(...lines.map(l => textWidth(l))) + 8), bh = lines.length*9 + 5; let bx = Math.round(x), by = Math.round(y - bh);
   if (sceneW) bx = Math.max(4, Math.min(sceneW - bw - 4, bx)); by = Math.max(4, by);
   g.globalAlpha = a; shade(g, bx + 2, by + 2, bw, bh);
