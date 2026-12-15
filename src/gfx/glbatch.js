@@ -287,6 +287,18 @@ export class BatchContext {
     for (let r = 0; r < h; r++){ const src = (h - 1 - r)*w*4, dst = r*w*4; for (let i = 0; i < w*4; i += 4){ const a = raw[src + i + 3]; d[dst + i + 3] = a;
       if (a === 255 || a === 0){ d[dst + i] = raw[src + i]; d[dst + i + 1] = raw[src + i + 1]; d[dst + i + 2] = raw[src + i + 2]; } else { const k = 255/a; d[dst + i] = Math.min(255, Math.round(raw[src + i]*k)); d[dst + i + 1] = Math.min(255, Math.round(raw[src + i + 1]*k)); d[dst + i + 2] = Math.min(255, Math.round(raw[src + i + 2]*k)); } } }
     return out; }
+  /* boxes of this picture read back without waiting on the chip (unit light's feet, GPU mode): copied into a buffer the chip
+     fills when it gets there, taken a frame or two later by readDone; a getImageData would stop the phone each frame till
+     the chip caught up */
+  readLater(rects){ this.sync(); this.finish(); const gl = this.chip.gl; let n = 0; for (const r of rects) n += r[2]*r[3]*4; if (!n) return null;
+    const buf = gl.createBuffer(), at = []; gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buf); gl.bufferData(gl.PIXEL_PACK_BUFFER, n, gl.STREAM_READ); let off = 0;
+    for (const [x, y, w, h] of rects){ gl.readPixels(x, this.canvas.height - y - h, w, h, gl.RGBA, gl.UNSIGNED_BYTE, off); at.push(off); off += w*h*4; }
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); return {gl, buf, sync, n, at, rects}; }
+  /* the boxes' pixels once the chip has them (premultiplied, rows bottom up), null while it has not, false when it never will */
+  static readDone(R){ const gl = R.gl, st = gl.clientWaitSync(R.sync, 0, 0); if (st === gl.TIMEOUT_EXPIRED) return null;
+    gl.deleteSync(R.sync); if (st === gl.WAIT_FAILED){ gl.deleteBuffer(R.buf); return false; }
+    const out = new Uint8Array(R.n); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, R.buf); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, out); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.deleteBuffer(R.buf); return out; }
+  static readDrop(R){ if (!R) return; try { R.gl.deleteSync(R.sync); R.gl.deleteBuffer(R.buf); } catch (e) {} }
   putImageData(img, dx, dy, x = 0, y = 0, w = img.width, h = img.height){ this.sync(); COUNT.n++; this.layGroup(); const ch = this.chip, gl = ch.gl;
     const x0 = Math.max(0, Math.round(dx + x)), y0 = Math.max(0, Math.round(dy + y)), x1 = Math.min(this.canvas.width, Math.round(dx + x + w)), y1 = Math.min(this.canvas.height, Math.round(dy + y + h)); if (x1 <= x0 || y1 <= y0) return;
     ch.flush(); const s = this.s; s.save(); s.setTransform(1, 0, 0, 1, 0, 0); s.putImageData(img, dx, dy, x, y, w, h); s.restore();
