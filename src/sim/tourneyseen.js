@@ -2,7 +2,7 @@
    settled at its hour (sim/tourney.js bracket) and our bouts are then fought again before the crowd one after another
    (C.show), the heralds' words for each cried as it ends (C.tell). Every result the day settles carries when it is told:
    a round's bout (C.rounds[].at), the beast round's (C.beast.went[].at), the champions (C.champAt), each pass of the joust
-   and its winner (C.joust.passes[].at, C.joust.champAt), the archery and the melee and each melee bout (C.events[].at,
+   and its winner (C.joust.passes[].at, the passes between two other guilds C.joust.side[].at, C.joust.champAt), the archery and the melee and each melee bout (C.events[].at,
    .bouts[].at), the renown (C.renownAt), the cup's and the laurels' place in the trophy hall (trophies' seenAt), the
    banner (seenAt) and the season's line in the past tourneys (T.log[].at). What was there before the day is kept until the
    show is over (C.over): the holders of the title (C.prevHolder), the cups won (C.prevWon) and each of our riders' own
@@ -31,7 +31,7 @@ export function curSeen(g, C){ C = C || C_(g); if (!C) return null; if (!C.done)
   out.rounds = (C.rounds || []).map(r => k(r.at) ? r : {round: r.round, a: r.a, b: r.b, us: r.us, pending: true});
   if (C.beast) out.beast = Object.assign({}, C.beast, {went: C.beast.went.map(e => k(e.at) ? e : {name: e.name, us: e.us, pending: true})});
   if (!k(C.champAt)){ out.champ = null; out.champName = null; out.champPending = true; out.champPurse = null; }
-  if (C.joust){ const J = C.joust; out.joust = Object.assign({}, J, {passes: (J.passes || []).filter(p => k(p.at))}); if (!k(J.champAt)){ out.joust.champ = null; out.joust.pending = true; out.joust.purse = null; } }
+  if (C.joust){ const J = C.joust; out.joust = Object.assign({}, J, {passes: (J.passes || []).filter(p => k(p.at)), side: (J.side || []).filter(p => k(p.at))}); if (!k(J.champAt)){ out.joust.champ = null; out.joust.pending = true; out.joust.purse = null; } }
   out.events = (C.events || []).map(e => k(e.at) ? e : {k: e.k, pending: true, bouts: (e.bouts || []).filter(b => k(b.at))});
   if (!k(C.renownAt)){ out.renown = null; out.wins = null; }
   if (tourneyHiding(g)) out.purse = null;

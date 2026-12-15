@@ -626,7 +626,11 @@ Object.assign(SCENES, {tourneybeast: {map: 'oval', place: true, land: {terrain: 
   foes: () => [{kind: 'tourneyer', n: 1, at: 'set', spare: true}],
   npcs: () => [{look: 'tf_noble_m', at: 'board', name: 'Herald'}, {look: 'tf_noble_f', at: 'north'}, {look: 'tf_man_a', at: 'north'}, {look: 'tf_child_a', at: 'south'}, {look: 'tf_guard', at: 'south'}],
   beats: {any: [B('walk', 'mid'), B('npc', 0, 'mid'), B('say', 'npc0', 'The joust! {hero} for the «G», against {foe} of {guild}!'), B('say', 'foe0', 'One pass, then. Keep your seat.'), B('say', 'hero', 'After you.'), B('npc', 0, 'board'),
-    B('fight', {max: 60}), ifW('say', 'npc0', '{hero} unseats {foe}!'), ifL('say', 'npc0', 'Down goes {hero}, and {foe} takes the pass!'), ifW('act', 'hero', 'dance', 2), ifL('say', 'hero', 'Well ridden.'), B('walk', 'end')]}}});
+    B('fight', {max: 60}), ifW('say', 'npc0', '{hero} unseats {foe}!'), ifL('say', 'npc0', 'Down goes {hero}, and {foe} takes the pass!'), ifW('act', 'hero', 'dance', 2), ifL('say', 'hero', 'Well ridden.'), B('walk', 'end')]},
+  /* (a pass between two other guilds' riders, after 23f3096: the same pass, the herald naming both riders and their
+     guilds, vars.ridera and riderb; sim/tourney.js sideOpts) */
+  side: [B('walk', 'mid'), B('npc', 0, 'mid'), B('say', 'npc0', 'The joust! {ridera}, against {riderb}!'), B('say', 'foe0', 'One pass, then. Keep your seat.'), B('say', 'hero', 'After you.'), B('npc', 0, 'board'),
+    B('fight', {max: 60}), ifW('say', 'npc0', '{hero} unseats {foe}!'), ifL('say', 'npc0', 'Down goes {hero}, and {foe} takes the pass!'), ifW('act', 'hero', 'dance', 2), ifL('say', 'hero', 'Well ridden.'), B('walk', 'end')]}});
 /* the Guild Tourney's archery and melee (15 Dec; the owner: "the archery and the melee run as real fights on the combat
    engine ... same rules for every guild, gear/skills/level decide, no dice"; sim/tourneyevents.js). The archery: each
    guild's best shot or caster steps up to the second lane of the range and looses at the straw butt before it, the same

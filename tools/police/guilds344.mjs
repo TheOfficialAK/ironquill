@@ -12,13 +12,16 @@
 //          and the renowned pieces hour by hour against the day's awards, each award no sooner than its bout's end; the
 //          rest paid out after a save taken mid-show, and when the next season's heralds replace the record); every bout
 //          between two other guilds fought on the combat engine (its record kept, played again to the same winner,
-//          never in the day's show or the bouts that play by themselves, not watchable before it has aired); the day
+//          never in the day's show or the bouts that play by themselves, not watchable before it has aired), and every
+//          pass of the joust between two other guilds' riders the same (after 23f3096: one rider a side on the lists,
+//          every pass of the joust ridden, none settled by the riders' rating); the day
 //          fought ahead in the live frames (sim/tourneyprep.js) the same to the last field as the day fought at its hour
 //          (three seeds and levels, another scene stepped between its slices, a save loaded while it is under way, a
 //          hero re-geared after it: fought again at the hour), nothing left to the hour when nothing changed
 //   canary asks opened at any warmth, the Company riding in the tourney, and a warband of the whole roll, each caught;
 //          a reward paid at the day's hour before its bout airs, a reward paid twice, and other guilds' bouts settled
-//          without a fight (no record kept), each caught; a fight kept ahead that is not what fighting it gives, caught
+//          without a fight (no record kept), each caught; a fight kept ahead that is not what fighting it gives, caught;
+//          the joust's passes between other guilds settled by the riders' rating (no pass ridden, no record), caught
 import { F } from './lib.mjs';
 import fs from 'fs';
 const imp = p => import(new URL('../../' + p, import.meta.url));
@@ -80,6 +83,7 @@ export async function sim(cheat){
   { const g = await guild('B'), r = rng(344); addHeroes(g, 10, 40, starterKit, r); for (const q of g.realm.rivals.list) for (const h of q.heroes) h.lv = Math.max(h.lv || 1, 38);
     const {DAY, HOUR} = await imp('src/sim/realm.js'), {loansHour} = await imp('src/sim/loans.js'), C0 = (g.company || {}).members || [];
     if (cheat === 'company'){ const L = await imp('src/sim/loans.js'); TY.TOURNEY.four = 4; g.realm.tourney = {mode: 'you', pick: C0.slice(0, 4)}; }
+    TY.fixTourney(g).joust = true;      /* (the joust signed up: its passes between other guilds checked below, after 23f3096) */
     const SEEN = await imp('src/sim/tourneyseen.js'); let leak = null;
     g.clock = (TY.TOURNEY.herald - 1)*DAY; const xp0 = JSON.stringify(Object.fromEntries(Object.entries(g.heroes).map(([n, h]) => [n, [h.lv, h.xp]]))), ren0 = g.realm.renown || 0, tr0 = (g.trophies || []).length;
     /* paid as it airs (the build after 409): the day's awards as settled (snap), and what has landed by each hour against
@@ -156,10 +160,24 @@ export async function sim(cheat){
         for (const r of C.rounds.filter(x => !x.us)){ const w = find(r.bout); if (!w){ err(`${cap(TY.ROUND_WORD[r.round])}, ${r.a} against ${r.b}, was settled without a fight on the combat engine.`); continue; }
           const R = resolveScene(TY.sideOpts(g, C, w)).result; if ((R.lost ? r.b : r.a) !== r.winner) err(`${cap(TY.ROUND_WORD[r.round])}, ${r.a} against ${r.b}: played again it goes to ${R.lost ? r.b : r.a}, not ${r.winner}.`);
           if (own.has(w.id)) err('A bout between two other guilds is among the bouts that play by themselves.');
-          const c0 = g.clock; g.clock = w.at - 1; const early0 = TY.boutById(g, w.id); g.clock = c0; if (early0 && w.at > c0) err('A bout between two other guilds could be watched before it had aired.');
+          const c0 = g.clock; g.clock = w.at - 1; const early0 = TY.boutById(g, w.id); g.clock = c0; if (early0) err('A bout between two other guilds could be watched before it had aired.');
           const b = TY.boutById(g, w.id); if (!b || !b.o || !b.other) err(`${cap(TY.ROUND_WORD[r.round])}, ${r.a} against ${r.b}, cannot be watched once it has aired.`); }
         for (const e of ((C.beast || {}).went || []).filter(x => !x.us)){ const w = find(e.bout); if (!w || w.kind !== 'beast'){ err(`${e.name}'s beast round was settled without a fight on the combat engine.`); continue; }
           const R = resolveScene(TY.sideOpts(g, C, w)).result; if (!R.lost !== !!e.won) err(`${e.name}'s beast round, played again, ends otherwise than it was settled.`); }
+        /* the joust's passes between two other guilds (after 23f3096): every pass of the draw ridden, ours before the crowd
+           and theirs on the combat engine as ours is (the lists, one rider a side, no luck), kept, played again to the
+           same rider, never among the bouts that play by themselves, watchable only once it has aired */
+        if (!C.joust) err('The joust was signed up and never ridden.');
+        else { if (cheat === 'jrated'){ delete C.joust.side; C.watch = W.filter(q => q.kind !== 'joust'); W.splice(0, W.length, ...C.watch); }      /* (the canary: the passes between other guilds settled by the riders' rating, as before, nothing ridden or kept) */
+          const S = C.joust.side || [], n = (C.field || []).length + (C.joust.rider ? 1 : 0), rid = (C.joust.passes || []).length + S.length;
+          if (rid !== n - 1) err(`The joust's draw of ${n} riders had ${rid} passes ridden (${(C.joust.passes || []).length} of ours, ${S.length} between other guilds), not ${n - 1}: a pass was settled without being ridden.`);
+          for (const p of S){ const w = find(p.bout), at = `The joust's pass of ${p.a} (${p.ag}) against ${p.b} (${p.bg})`; if (!w || w.kind !== 'joust'){ err(`${at} was settled without being ridden on the combat engine.`); continue; }
+            const o = TY.sideOpts(g, C, w); if (!o || o.id !== 'joust' || o.map !== 'lists' || o.party.length !== 1 || o.foes.length !== 1 || o.luck !== 0 || o.party[0].name !== p.a || o.foes[0].hero.name !== p.b) { err(`${at} is not ridden as our joust is (the lists, one rider a side, no luck).`); continue; }
+            const R = resolveScene(o).result; if ((R.lost ? p.b : p.a) !== p.winner) err(`${at}: ridden again it goes to ${R.lost ? p.b : p.a}, not ${p.winner}.`);
+            if (own.has(w.id)) err(`${at} is among the bouts that play by themselves.`);
+            const c0 = g.clock; g.clock = w.at - 1; const early0 = TY.boutById(g, w.id); g.clock = c0; if (early0) err(`${at} could be watched before it had aired.`);
+            if (w.at != null && w.at > g.clock) err(`${at} had still not aired when the week was over.`);
+            const b = TY.boutById(g, w.id); if (!b || !b.o || !b.other || b.kind !== 'joust') err(`${at} cannot be watched once it has aired.`); } }
         if (W.length > TY.TOURNEY.keepBouts) err(`${W.length} bouts of other guilds kept to watch (at most ${TY.TOURNEY.keepBouts}).`); } } }
   /* the day fought ahead (the owner: no freeze at the settle hour, the same results; sim/tourneyprep.js): a season played
      twice on the same seeds and the same clock, once with the day fought only at its hour and once fought ahead a slice
@@ -215,4 +233,5 @@ export async function sim(cheat){
 export async function canary(){ const a = await sim('tier'), b = await sim('company'), c = await sim('force'), d = await sim('renown'), e = await sim('leak');
   const f = await sim('early'), h = await sim('twice'), i = await sim('rated'), j = await sim('lost');      /* (the build after 409: paid before it aired, paid twice, other guilds' bouts not fought, lost at the season's turn) */
   const k = await sim('stale');      /* (the day fought ahead: a fight kept ahead that is not what fighting it at the hour gives) */
-  return [a, b, c, d, e, f, h, i, j, k].every(L => L.some(f => f.sev === 'error')); }
+  const m = await sim('jrated');      /* (after 23f3096: the joust's passes between other guilds settled by rating, none ridden) */
+  return [a, b, c, d, e, f, h, i, j, k, m].every(L => L.some(f => f.sev === 'error')); }

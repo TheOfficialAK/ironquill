@@ -13,7 +13,8 @@
      same end on the ground's range or in its ring.
    - a bout between two other guilds, or another guild's beast round (the build after 409): the very scene the sim fought
      on the combat engine, made again from the day's record (sim/tourney.js sideOpts), with no walk down and no crowning
-     (those are ours); played only when the player asks for it on THE GUILD TOURNEY.
+     (those are ours); played only when the player asks for it on THE GUILD TOURNEY. A pass of the joust between two other
+     guilds (after 23f3096) is ridden down the tilt on the ground as ours is, in their own colours, the herald naming both.
    A live final won is crowned only once it has been fought: the crowning joins the reel then (R.more, main.js frameStep),
    so nothing in the frame tells the result before the bout has played.
    View only: who wins was settled by the sim before (sim/tourney.js, sim/tourneyevents.js); a clip only shows it, and its
@@ -39,7 +40,7 @@ const base = (o, x) => Object.assign({land: LAND, level: o.level || 1, grade: o.
 /* ---- a bout's reel: [the walk down (watched again only), the bout or the joust, the crowning (the final won)]; the
    archery and the melee their scene alone. live: the crowning kept back (more) until the final has been fought */
 export function boutReel(b, C, G, live){ const clips = [];
-  if (b.other) return {clips: [{o: b.o, time: b.time, cap: b.kind === 'beast' ? 'THE BEAST ROUND' : (ROUND_WORD[b.round] || 'THE BOUT').toUpperCase(), score: true}]};
+  if (b.other && b.kind !== 'joust') return {clips: [{o: b.o, time: b.time, cap: b.kind === 'beast' ? 'THE BEAST ROUND' : (ROUND_WORD[b.round] || 'THE BOUT').toUpperCase(), score: true}]};
   if (b.kind === 'archery' || b.kind === 'melee') return {clips: [{o: b.o, time: b.time, cap: b.kind === 'archery' ? 'THE ARCHERY' : b.last ? 'THE MELEE\'S FINAL' : 'THE MELEE', score: b.kind === 'melee'}]};
   if (b.kind === 'joust'){ const J = joustClip(b, G); if (J) clips.push(Object.assign({score: true}, J)); else clips.push({o: b.o, time: b.time, cap: 'THE JOUST', score: true}); return {clips}; }
   if (!live && TCLIPS.prelude && b.kind !== 'beast'){ const P = preludeClip(b); if (P) clips.push(P); }
@@ -61,10 +62,11 @@ function preludeClip(b){ return keep('p' + b.id + ':' + (b.o.seed >>> 0), () => 
 export function joustClip(b, G){ return keep('j' + b.id + ':' + (b.o.seed >>> 0), () => {
   const src = newScene(b.o), me = src.heroes[0], foe = src.foes[0]; if (!me) return null;
   const V = b.o.vars || {}, hero = me.name, fn = (foe && foe.name) || b.rider || V.foe || 'the other rider', guild = V.guild || b.foe || 'the other guild', T = TGROUND.joust;
-  const J = {won: !!b.won, seed: b.o.seed >>> 0, passes: 1, tm: 0, t0: 0, us: {layers: layersOf(me), cols: guildCols(G).slice(0, 2), coat: hashSeed('coat', hero) % TCLIPS.coats}, foe: {layers: foe ? layersOf(foe) : ['tf_guard'], cols: colsOf(foe && foe.banner), coat: hashSeed('coat', fn) % TCLIPS.coats}};
+  const J = {won: !!b.won, seed: b.o.seed >>> 0, passes: 1, tm: 0, t0: 0, us: {layers: layersOf(me), cols: b.side ? colsOf(b.side.cols) : guildCols(G).slice(0, 2), coat: hashSeed('coat', hero) % TCLIPS.coats}, foe: {layers: foe ? layersOf(foe) : ['tf_guard'], cols: colsOf(foe && foe.banner), coat: hashSeed('coat', fn) % TCLIPS.coats}};      /* (another guild's rider on our side of the tilt in their own colours, after 23f3096) */
+  const call = b.side ? `The joust! ${V.ridera || `${hero} of ${b.side.name}`}, against ${V.riderb || `${fn} of ${guild}`}!` : `The joust! ${hero} for the «G», against ${fn} of ${guild}!`;
   const mk = W => base(b.o, {seed: hashSeed('tjoust', b.o.seed) >>> 0, id: 'tourneyjoust', map: 'grounds_lists', party: b.o.party.slice(0, 1), npcs: [{look: 'tf_noble_m', at: 'board', name: 'Herald'}],
     vars: {hero, foe: fn, guild, joust: J}, title: 'THE JOUST', sub: b.o.sub,
-    spec: {map: 'grounds_lists', beats: {any: [['say', 'npc0', `The joust! ${hero} for the «G», against ${fn} of ${guild}!`], ['walk', 'lwest'], ['act', 'hero', 'lift', 1.2], ['wait', W],
+    spec: {map: 'grounds_lists', beats: {any: [['say', 'npc0', call], ['walk', 'lwest'], ['act', 'hero', 'lift', 1.2], ['wait', W],
       ['say', 'npc0', J.won ? `${hero} unseats ${fn}!` : `Down goes ${hero}, and ${fn} keeps the saddle!`], ['wait', 2.5]]}}});
   const c0 = clockOf(mk(1)); J.tm = c0.at[2]; J.t0 = c0.at[3];
   const room = (b.time || 40) - J.t0 - 8 - T.lead; J.passes = Math.max(1, Math.min(4, Math.floor(room/T.pass)));

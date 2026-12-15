@@ -55,7 +55,10 @@
      by the lists' level), every guild's fought on the combat engine (the others' kept to watch as their bouts are); driven back, it pays a
      bout's purse and the four ride into the final fresh, else they start it bruised (no less than TOURNEY.beast.floor of
      their health), the same on both sides. Nobody killed. After the final, the joust when the guild has signed up
-     (T.joust): one rider a guild, one on one in the King's tiltyard (the scene 'joust', the map 'lists').
+     (T.joust): one rider a guild, one on one in the King's tiltyard (the scene 'joust', the map 'lists'). Every pass is
+     ridden on the combat engine by the same rules: ours before the crowd, a pass between two other guilds kept to watch
+     (C.watch) as their bouts are, its seed from the save, the season, the round and both guilds (the owner's channel,
+     after 23f3096: "a joust pass between two other guilds ... ridden on the combat engine exactly as our joust is").
    State g.realm.tourney = {mode: 'steward' | 'you' | 'never', pick: [names], cur: {season, day, at, field, ours, rounds,
    done, champ, beast, joust, award, watch} | null, log: [...], won, banners: [...], joust: bool, jouster: name | null}. */
 import { rng, hashSeed } from './rng.js';
@@ -110,14 +113,17 @@ export function nextTourneyDay(g){ const d = dayNo(g), sd = seasonDay(d); return
    flat bonus): another guild's four are whole heroes, their kit rolled once a season from the game's own loot at the grade
    their guild's rank reaches, their path, skills and passives the Steward's way (sim/run.js raiderHero); ours are ours */
 export function boutHeroes(g, C, e){ if (e.us) return e.four.map(h => g.heroes[h.name] ? Object.assign({}, g.heroes[h.name], {name: h.name}) : h);
-  return e.four.map((h, i) => { const X = raiderHero({name: h.name, cls: h.cls, lv: h.lv, rank: e.rank || null}, rng(hashSeed('tourneyhero', g.realm.seed, C.season, e.id, i))).hero;
-    return {name: h.name, cls: h.cls, lv: h.lv || 1, gear: X.gear, sub: X.sub}; }); }
+  return e.four.map((h, i) => boutHero(g, C, e, i)); }
+/* one of another guild's four, whole (the i-th): the joust's rider is made alone, the same hero as in their four */
+function boutHero(g, C, e, i){ const h = e.four[i], X = raiderHero({name: h.name, cls: h.cls, lv: h.lv, rank: e.rank || null}, rng(hashSeed('tourneyhero', g.realm.seed, C.season, e.id, i))).hero;
+  return {name: h.name, cls: h.cls, lv: h.lv || 1, gear: X.gear, sub: X.sub}; }
 /* another guild's hero on the party's side of a scene (their bouts, their beast round, the melee): whole, as they fight on
    the other side (sim/run.js raiderHero, the heroes' own code), in their own colours */
 export function sideParty(g, C, h, cols){ const X = raiderHero({name: h.name, cls: h.cls, lv: h.lv || 1, gear: h.gear, sub: h.sub}, rng(hashSeed('tourneyparty', g.realm.seed, C.season, h.name))).hero;
   return {name: h.name, cls: h.cls, lv: h.lv || 1, xp: 0, perks: [], gear: JSON.parse(JSON.stringify(X.gear || {})), traits: [], acumen: .6, mood: 0, loadout: (X.loadout || []).slice(), books: {}, sub: X.sub || null, lessons: {}, rare: null, banner: cols}; }
 /* a four's worth in a fight, by the fight's own numbers (heroFight: what their gear, path, passives and level do): what they
-   deal and mend a second, times what it takes to bring them all down. Seeds the bracket and settles the bouts we do not fight */
+   deal and mend a second, times what it takes to bring them all down. Seeds the bracket; never settles a bout (every bout
+   is fought on the combat engine) */
 export function fourRating(H){ let out = 0, tough = 0; for (const h of H){ const F = heroFight(h); out += F.dps + .7*F.hps; tough += F.tough; } return Math.sqrt(Math.max(0, out*tough)); }
 /* another guild's four: its best by level */
 export const inBand = (lv, L) => L == null || Math.abs((lv || 1) - L) <= TOURNEY.band;
@@ -314,7 +320,8 @@ function* ourBeast(g, C, B, names){ const lv = lvOf(g, names);
     vars: {beast: B.name, foe: B.name}, title: 'THE BEAST ROUND', sub: `${tourneyName(C.day)}: the «G» against ${B.name}, before the final`, place: TOURNEY.place};
   const R = yield o, won = !R.lost;
   return {won, o, time: R.time, hp: Object.assign({}, R.hp || {})}; }
-/* a single rider's worth for the joust (the same reckoning as a four's, for one) */
+/* a single rider's worth (the same reckoning as a four's, for one): who rides the joust for a guild and how its draw is
+   seeded; never who wins a pass (every pass is ridden on the combat engine) */
 export const riderRating = h => { const F = heroFight(h); return Math.sqrt(Math.max(0, (F.dps + .7*F.hps)*F.tough)); };
 /* our jouster (iq-m5-404): your pick when they fought in the four, else the best rider of the four by the fight's numbers */
 export function jousterOf(g, here){ const T = fixTourney(g); if (T.jouster && here.includes(T.jouster) && g.heroes[T.jouster]) return T.jouster;
@@ -325,13 +332,22 @@ export function setJouster(g, n){ const T = fixTourney(g); T.jouster = n && g.he
 /* a bout or the beast round of two other guilds (the owner's channel, for the build after 409: "fight the other guilds'
    four-against-four bouts on the combat engine too"): the same scene as ours, each four whole (boutHeroes), the first named
    (the higher seed) on the party's side in their own colours (sideParty), the other as the foe; no dice, no flat bonus,
-   nobody scaled. Its record W = {id, kind: 'bout' | 'beast', round, a, b, hpA, hpB} is all that is kept (C.watch): the
-   options are made again from it and the day's record when the bout is watched, and the scene, being deterministic,
-   plays to the same end. hpA, hpB: each hero's health coming to the final, by name, from the beast round */
+   nobody scaled. A pass of the joust between two other guilds the same way (the owner's channel, after 23f3096): the
+   joust's scene on the lists as ours is, one rider a side, each whole. Its record W = {id, kind: 'bout' | 'beast' |
+   'joust', round, a, b, hpA, hpB, ra, rb} is all that is kept (C.watch): the options are made again from it and the day's
+   record when the bout is watched, and the scene, being deterministic, plays to the same end. hpA, hpB: each hero's health
+   coming to the final, by name, from the beast round; ra, rb: the joust's two riders, by name */
 const fieldOf = (C, id) => (C.field || []).find(e => String(e.id) === String(id)) || null;
 const cap1 = s => String(s).charAt(0).toUpperCase() + String(s).slice(1);
 const sideSpec = id => Object.assign({}, SCENES[id], {beats: {any: SCENES[id].side}});      /* (the herald names the two guilds, sim/scene.js) */
+/* a guild's rider for the joust: the best of its four by the fight's numbers (riderRating), or the one named on the record */
+const bestRider = H => H.map(h => ({h, r: riderRating(h)})).sort((p, q) => q.r - p.r || p.h.name.localeCompare(q.h.name))[0].h;
+const riderIn = (g, C, e, n) => { const i = n == null ? -1 : (e.four || []).findIndex(h => h.name === n); return i >= 0 ? boutHero(g, C, e, i) : bestRider(boutHeroes(g, C, e)); };
 export function sideOpts(g, C, W){ const A = fieldOf(C, W.a), B = W.kind === 'beast' ? null : fieldOf(C, W.b); if (!A || (W.kind !== 'beast' && !B)) return null;
+  if (W.kind === 'joust'){ const hA = riderIn(g, C, A, W.ra), hB = riderIn(g, C, B, W.rb), lv = Math.max(1, Math.round(((hA.lv || 1) + (hB.lv || 1))/2)), ra = riderOf({rider: hA.name, name: A.name}), rb = riderOf({rider: hB.name, name: B.name});
+    return {seed: hashSeed('tourneyjoustside', g.realm.seed, C.season, W.round, String(A.id), String(B.id)) >>> 0, id: 'joust', map: 'lists', land: {terrain: 'farm', region: 'heartland'}, level: lv, party: [sideParty(g, C, hA, (A.cols || ['#8a8a8a']).slice(0, 2))], luck: 0, grade: Math.max(1, gradeOfLevel(lv)), night: false, charter: null,
+      foes: [{kind: 'tourneyer', n: 1, at: 'set', hero: hB, name: hB.name, banner: (B.cols || ['#8a8a8a']).slice(0, 2), spare: true}], noMatch: true, npcs: SCENES.joust.npcs(), spec: sideSpec('joust'),
+      vars: {foe: hB.name, guild: B.name, hero: hA.name, side: cap1(A.name), ridera: ra, riderb: rb}, title: 'THE JOUST', sub: `${tourneyName(C.day)}, the joust: ${ra} against ${rb}`, place: TOURNEY.place}; }
   const HA = boutHeroes(g, C, A), cA = (A.cols || ['#8a8a8a']).slice(0, 2), party = HA.map(h => sideParty(g, C, h, cA)), side = cap1(A.name), land = {terrain: 'farm', region: 'heartland'};
   if (W.kind === 'beast'){ const Bt = beastOf(g, C), lv = Math.max(1, Math.round(HA.reduce((t, h) => t + (h.lv || 1), 0)/HA.length));
     return {seed: hashSeed('tourneybeastside', g.realm.seed, C.season, String(A.id)) >>> 0, id: 'tourneybeast', map: 'oval', land, level: lv, party, luck: 0, grade: Math.max(1, gradeOfLevel(lv)), night: false, charter: null,
@@ -349,11 +365,12 @@ const keepSide = (C, W) => { const L = C.watch || (C.watch = []); L.push(W); if 
 /* a bout of two other guilds as the watch frame plays it (main.js watchBout): made again from its record once it has aired
    (W.at), never before; the last few kept made */
 const SIDE_MADE = new Map();
-function sideBout(g, id){ const C = tCurOf(g), W = C && (C.watch || []).find(q => q.id === id); if (!W || W.at == null) return null;
+function sideBout(g, id){ const C = tCurOf(g), W = C && (C.watch || []).find(q => q.id === id); if (!W || W.at == null || (g.clock || 0) < W.at) return null;      /* (not before it has aired, by the clock) */
   const key = `${(g.realm || {}).seed}:${C.season}:${id}:${W.seed}`; if (SIDE_MADE.has(key)) return SIDE_MADE.get(key);
   const o = sideOpts(g, C, W); if (!o) return null; const A = fieldOf(C, W.a), B = W.kind === 'beast' ? null : fieldOf(C, W.b);
-  const b = {id, o, time: W.time, start: W.at - W.time, won: W.won, day: C.day, round: W.round, kind: W.kind === 'beast' ? 'beast' : undefined, side: {name: A.name, cols: (A.cols || []).slice(0, 2)},
+  const b = {id, o, time: W.time, start: W.at - W.time, won: W.won, day: C.day, round: W.round, kind: W.kind === 'beast' || W.kind === 'joust' ? W.kind : undefined, side: {name: A.name, cols: (A.cols || []).slice(0, 2)},
     foe: B ? B.name : beastOf(g, C).name, foeCols: B ? (B.cols || []).slice(0, 2) : null, names: o.party.map(p => p.name), other: true};
+  if (W.kind === 'joust'){ b.rider = o.foes[0].name; b.word = 'the joust'; }      /* (the other rider, as our joust names theirs) */
   if (SIDE_MADE.size >= 8) SIDE_MADE.delete(SIDE_MADE.keys().next().value); SIDE_MADE.set(key, b); return b; }
 /* the King's purse for a bout won (iq-m5-403): by the four's level, as the realm's pay is */
 export const purseOf = lv => Math.round(TOURNEY.purse.bout*powerAt(Math.max(1, lv))/720);
@@ -457,13 +474,15 @@ export function* bracketSteps(g, T, C){ C.done = true;
   /* the joust (iq-m5-404; the user, 12 Dec: "a joust can be part of it as well hero 1 on 1, but as a separate event in the
      tourney that happens once we sign up"): when the «G» has signed up (THE GUILD TOURNEY, JOUST), after the final each guild
      sends one rider, ours your jouster (else the best of the four), and they ride it out one on one in the King's tiltyard,
-     seeded by strength. Our passes are fought on the combat engine before the crowd; the others' by the same reckoning.
-     Nobody hurt; each pass won pays part of a bout's purse, the joust's champion more */
+     seeded by strength. Every pass is ridden on the combat engine by the same rules: ours before the crowd, a pass between
+     two other guilds kept to watch (C.watch, C.joust.side) as their bouts are (the owner's channel, after 23f3096: gear,
+     skills and levels decide, no dice, no flat bonus). Nobody hurt; each pass won pays part of a bout's purse, the joust's
+     champion more */
   if (T.joust && us){ const jn = jousterOf(g, here), lv = jn ? (g.heroes[jn].lv || 1) : 1;
     const J = (jn ? [{id: 'us', name: 'the «G»', rider: jn, us: true, r: riderRating(Object.assign({}, g.heroes[jn], {name: jn}))}] : [])
-      .concat(C.field.map(e => { const H = boutHeroes(g, C, e).map(h => ({h, r: riderRating(h)})).sort((p, q) => q.r - p.r || p.h.name.localeCompare(q.h.name))[0]; return {id: e.id, name: e.name, cols: e.cols, rider: H.h.name, hero: H.h, r: H.r}; }))
+      .concat(C.field.map(e => { const h = bestRider(boutHeroes(g, C, e)); return {id: e.id, name: e.name, cols: e.cols, rider: h.name, hero: h, r: riderRating(h)}; }))
       .sort((p, q) => q.r - p.r || String(p.id).localeCompare(String(q.id)));
-    C.joust = {rider: jn, passes: [], champ: null};
+    C.joust = {rider: jn, passes: [], side: [], champ: null};
     let jr = SEED.map(i => J[i] || null);
     for (let ri = 0; ri < 3 && jr.length > 1; ri++){ const next = [];
       for (let i = 0; i < jr.length; i += 2){ const a = jr[i], b = jr[i + 1]; if (!a || !b){ next.push(a || b); continue; }
@@ -474,8 +493,10 @@ export function* bracketSteps(g, T, C){ C.done = true;
           const P0 = {round: ri, foe: foe.rider, guild: foe.name, won: R.won, purse: S0.purse || 0}; C.joust.passes.push(P0);
           P0.at = cry(R.won ? `${tourneyName(C.day)}, the joust: ${jn} unseats ${who}, and the King's purse pays ${S0.purse} gold.` : `${tourneyName(C.day)}, the joust: ${who} unseats ${jn}.`, {tourney: true, good: R.won, bad: !R.won, bout: id});
           if (R.won) pay('gold', {n: S0.purse}, id); pay('joust', {name: jn, won: R.won}, id); }      /* (the pass's purse and the rider's record, paid as it is ridden) */
-        else w = riderRating(a.hero) >= riderRating(b.hero) ? a : b;
+        else { const W = {id: (T.boutN = (T.boutN || 0) + 1), kind: 'joust', round: ri, a: a.id, b: b.id, ra: a.rider, rb: b.rider};      /* two other guilds' riders: ridden on the combat engine too, kept to watch */
+          const X = yield* sideFight(g, C, W); keepSide(C, W); w = X.won ? a : b; C.joust.side.push({round: ri, a: a.rider, ag: a.name, b: b.rider, bg: b.name, winner: w.rider, bout: W.id}); }
         next.push(w); }
+      { const at = when(); for (const p of C.joust.side) if (p.round === ri && p.at == null) p.at = at; for (const W of C.watch || []) if (W.kind === 'joust' && W.round === ri && W.at == null) W.at = at; }      /* (known as the round's pass of ours ends) */
       jr = next; }
     const jc = jr.filter(Boolean)[0]; C.joust.champ = jc ? (jc.us ? 'us' : jc.name) : null; C.joust.champAt = when();
     if (jc && jc.us){ const gold = purseOf(lv)*TOURNEY.joust.champ; C.purse = (C.purse || 0) + gold; C.joust.purse = gold;
@@ -527,17 +548,17 @@ export function tourneyFaults(g){ const out = [], T = R_(g) && R_(g).tourney; if
   if (C && C.ours) for (const n of C.ours.names.concat(C.ours.late || [])) if ((g.company && g.company.members || []).includes(n) && C.ours.out && !C.done) out.push(`${n} of the Company rides in the tourney.`);
   return out; }
 export const TOURNEY_TIPS = {
-  tourney: {title: 'The Guild Tourney', what: 'Once a season on Highmoor\'s tourney ground, eight guilds send four heroes each to fight, four against four, until one is champion: a beast round before the final, a joust after it for those who sign up.', forWhat: 'Same rules for all, the bouts between other guilds too: gear, skills, levels and tactics decide each bout, never luck. A bout won pays the King\'s purse as it is fought before the crowd; the champion a bigger one, a cup, a banner and a title. The cup and each event won bring renown, never XP.',
+  tourney: {title: 'The Guild Tourney', what: 'Once a season on Highmoor\'s tourney ground, eight guilds send four heroes each to fight, four against four, until one is champion: a beast round before the final, a joust after it for those who sign up.', forWhat: 'Same rules for all, the bouts and joust passes between other guilds too: gear, skills, levels and tactics decide each bout, never luck. A bout won pays the King\'s purse as it is fought before the crowd; the champion a bigger one, a cup, a banner and a title. The cup and each event won bring renown, never XP.',
     how: 'From rank D, on the 14th of each season\'s middle month. GUILD, then ALLIES, RIVALS AND CALLS, then TOURNEY: the Steward picks four heroes free at the hall (never the Company), or choose them, or stay out. They ride three days before.', page: 'tourney'},
   tourneyFour: {title: 'The four', what: 'The guild\'s party in the tourney: four heroes free at the hall.', forWhat: 'Their gear, skills, levels and the way their callings fit together decide each bout: a healer and a tank behind two hard hitters lasts longer than four of a kind. Each hero keeps a tourney record, and one who wins often earns a name in the lists.',
     how: 'On THE GUILD TOURNEY tap heroes to queue them (MINE), at the hall or away: the first four ride, two more stand by as reserves. A pick who is away when the four ride follows when free, if there is time to reach Highmoor; a reserve, else the Steward, stands in. Every rider is within five levels of the lists\' level, set by your four.', page: 'tourney'},
   tourneyBeast: {title: 'The beast round', what: 'Before the final, each guild still in faces the same great beast in the ring of the tourney ground: a cave troll one season, an ash wyrm the next. Its strength is set by the lists\' level and is the same for every guild.', forWhat: 'Drive it back and the King\'s purse pays a bout\'s worth, and the four ride into the final fresh. Fall to it and nobody dies, but each hero starts the final with only what health they kept (never less than four tenths).',
     how: 'Nothing to choose: the four who reached the final fight it, and you can watch it live. Gear, skills and levels decide it, as in every bout.', page: 'tourney'},
-  tourneyJoust: {title: 'The joust', what: 'A separate event of the Guild Tourney: after the final, one rider of each guild rides against another one on one down the tilt in the lists of the tourney ground, to a yield.', forWhat: 'Each pass won pays part of a bout\'s purse, and the joust\'s winner a purse of its own and a lance on their tourney record. Nobody is hurt for long.',
-    how: 'THE GUILD TOURNEY, THE JOUST: SIGNED UP to enter. Your rider is the hero you pick from the four, else the best of them by their gear, skills and level.', page: 'tourney'},
+  tourneyJoust: {title: 'The joust', what: 'A separate event of the Guild Tourney: after the final, one rider of each guild rides against another one on one down the tilt in the lists of the tourney ground, to a yield.', forWhat: 'Every pass is ridden for real, ours and those between two other guilds alike: gear, skills and level decide it, never luck. Each pass won pays part of a bout\'s purse, and the joust\'s winner a purse of its own and a lance on their tourney record. Nobody is hurt for long.',
+    how: 'THE GUILD TOURNEY, THE JOUST: SIGNED UP to enter. Your rider is the hero you pick from the four, else the best of them by their gear, skills and level. Once a pass between two other guilds has been ridden, WATCH beside it plays it.', page: 'tourney'},
   tourneyBout: {title: 'A bout of the tourney', what: 'One of the guild\'s bouts in the Guild Tourney, fought before the crowd on Highmoor\'s tourney ground (in the ring; the joust down the tilt in the lists).', forWhat: 'Watch the guild\'s four fight it, live while it is on, or again afterwards. Watching changes nothing: it ends as it was fought.',
     how: 'Each of our bouts is told in the realm feed as it begins and as it ends: tap its line, or WATCH beside it, while it is fought; WATCH AGAIN afterwards. The last few are kept. While one is on, the WATCH chip on the map and in the Quarter opens it too. What it pays lands in the purse as it ends.', page: 'tourney'},
-  tourneyWatchBout: {title: 'Watch a bout', what: 'Plays a bout of this season\'s Guild Tourney on the tourney ground, exactly as it was fought on the combat engine: ours, or one between two other guilds, or another guild\'s beast round.', forWhat: 'To see how the field fought, and who we may meet next season. Gear, skills, levels and tactics decided it, the same for every guild; watching changes nothing.',
+  tourneyWatchBout: {title: 'Watch a bout', what: 'Plays a bout of this season\'s Guild Tourney on the tourney ground, exactly as it was fought on the combat engine: ours, or one between two other guilds, another guild\'s beast round or a pass of the joust between two other guilds\' riders.', forWhat: 'To see how the field fought, and who we may meet next season. Gear, skills, levels and tactics decided it, the same for every guild; watching changes nothing.',
     how: 'On THE GUILD TOURNEY, WATCH beside a bout once it has been fought before the crowd. The other guilds\' bouts never play by themselves; only when you ask here.', page: 'tourney'},
-  tourneySideBout: {title: 'Another guild\'s bout', what: 'A bout of the Guild Tourney between two other guilds, or another guild\'s beast round, fought on the combat engine by the same rules as ours: each four in their own gear, skills and levels.', forWhat: 'It decides who goes on in the bracket and who the «G» meets. It brings the «G» nothing; watching changes nothing.',
+  tourneySideBout: {title: 'Another guild\'s bout', what: 'A bout of the Guild Tourney between two other guilds, another guild\'s beast round or a pass of the joust between two other guilds\' riders, fought on the combat engine by the same rules as ours: each in their own gear, skills and levels.', forWhat: 'It decides who goes on in the bracket or the joust and who the «G» meets. It brings the «G» nothing; watching changes nothing.',
     how: 'WATCH beside it on THE GUILD TOURNEY once it has been fought.', page: 'tourney'}};
