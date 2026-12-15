@@ -156,7 +156,7 @@ const SETUP = {
   await p.goto(`http://localhost:${PORT}/?dev=1${GPU ? '&glhw=1' : '&gl=0'}`);      // (GPU: no word from the player, the chip taken by default, its software one taken as a phone's; else Classic chosen) await p.waitForTimeout(1500);
   if (process.env.PAGE_EVAL) await p.evaluate(process.env.PAGE_EVAL);      // (a probe's own switch, e.g. a drawing path turned off to tell its cost)
   const keys = corpus('veteran'); await p.evaluate(K => { localStorage.clear(); for (const [k, v] of Object.entries(K)) localStorage.setItem(k, v); }, keys);
-  await p.reload(); await p.waitForFunction(() => window.__iq && window.__iq.guild, null, {timeout: 120000}); await p.waitForTimeout(2500);
+  await p.reload(); await p.waitForFunction(() => window.__iq && window.__iq.guild, null, {timeout: 120000}).catch(async e => { console.log('START FAILED', JSON.stringify(errs), await p.evaluate(() => JSON.stringify({gl: globalThis.__IQ_GL && {on: __IQ_GL.on, why: __IQ_GL.why}, log: (globalThis.__IQ_ERRS || []).slice(0, 5)})).catch(x => String(x))); throw e; }); await p.waitForTimeout(2500);
   for (let i = 0; i < 20 && await p.evaluate(() => window.__iq.start && window.__iq.start.on); i++){ await p.keyboard.press('Enter'); await p.waitForTimeout(1500); }
   await p.evaluate(() => { const g = window.__iq.guild; g.realm.welcomed = true; setInterval(() => { const A = g.realm.seatAsk; if (A && !A.answer) A.answer = 'later'; }, 300); });
   if (process.env.POST_EVAL) await p.evaluate(process.env.POST_EVAL);      // (a probe's own switch set in the game itself, e.g. a setting: POST_EVAL='__iq.guild.settings.tcrowd = 1')
