@@ -26,7 +26,7 @@ import { guildCols, heraldryOf } from '../sim/livery.js';
 import { pieceOf, happenNow, happenTitle, happenKey } from '../sim/happen.js';
 import { HOUR } from '../sim/realm.js';
 import { speak } from '../sim/voices.js';
-import { findPath } from '../sim/path.js';
+import { findPath, WALK } from '../sim/path.js';
 import { HOUSES, gathering } from '../sim/houses.js';
 import { T } from '../sim/dungeon.js';
 import { faced, footOf, rotToward, frontOf, DIRS } from '../world/catalogue.js';
@@ -159,7 +159,7 @@ export class TownStage {
   /* walk to (x, y): cell by cell near the camera, else simply there by the time anyone looks */
   go(w, x, y, sp){ if (!w) return; if (sp) w.speed = sp; w.goal = [x, y]; const c = this.c;
     if (Math.abs(w.x - x) + Math.abs(w.y - y) < .25){ w.path = null; return; }
-    if (c.inWin(w.x, w.y, 10) || c.inWin(x, y, 10)){ let p = findPath(c.L.d, w.x, w.y, x, y);
+    if (c.inWin(w.x, w.y, 10) || c.inWin(x, y, 10)){ let p = findPath(c.L.d, w.x, w.y, x, y, WALK);
       if (p){ if (this.free(x, y)) p.push([x, y]);
         // the part of the way out of sight is walked as the town's people always walk it there: they are simply on
         // their way by the time anyone looks (citymap.js); the rest, step by step
@@ -325,7 +325,7 @@ STAGE.fire = {
     let src = null, sd = 1e9; for (const o of c.L.objs || []) if (WATER_SRC.test(o.type)){ const x = o.x + o.w/2, y = o.y + o.h/2, dd = Math.abs(x - door[0]) + Math.abs(y - door[1]); if (dd < sd){ sd = dd; src = [x, y]; } }
     if (!src || sd > 40) for (const o of c.L.objs || []) if (BARREL.test(o.type)){ const x = o.x + .5, y = o.y + .5, dd = Math.abs(x - door[0]) + Math.abs(y - door[1]); if (dd < sd){ sd = dd; src = [x, y]; } }      // else the rain barrels
     if (!src || sd > 40){ const d = c.L.d; for (let r = 1; r < 30 && (!src || sd > 40); r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++){ const X = Math.floor(door[0]) + dx, Y = Math.floor(door[1]) + dy; if (X < 0 || Y < 0 || X >= d.W || Y >= d.H) continue; if (d.tiles[Y*d.W + X] === T.WATER){ src = [X + .5, Y + .5]; sd = r; break; } } }
-    const s0 = src ? S.near(src[0], src[1], 3, true) : null, path = s0 ? findPath(c.L.d, s0[0], s0[1], door[0], door[1]) : null;
+    const s0 = src ? S.near(src[0], src[1], 3, true) : null, path = s0 ? findPath(c.L.d, s0[0], s0[1], door[0], door[1], WALK) : null;
     let pts = path && path.length > 2 && path.length < 70 ? [s0, ...path] : [S.near(door[0] + 2, door[1] + 2, 4, true) || door, door];
     if (!path || path.length < 2) pts = [S.near(door[0] + 3, door[1] + 1, 4, true) || [door[0] + 3, door[1] + 1], door];
     const n = clamp(Math.round(pts.length/1.6), 4, 9); A.line = []; for (let i = 0; i < n; i++){ const t = n > 1 ? i/(n - 1) : 0, j = Math.min(pts.length - 1, Math.round(t*(pts.length - 1)*.92)); A.line.push(pts[j].slice()); }
@@ -579,7 +579,7 @@ const CROWD = {
       const [p, q] = rnd() < .5 ? [A.k1, A.k2] : [A.k2, A.k1]; if (A.down){ A.down.downed = false; A.down = null; A.bt = 1.5; return; }
       if (A.n % 6 === 0){ q.downed = true; A.down = q; A.bt = 2.4; S.say(A.hd, 'Down! The bout is won!'); return; } S.swing(p, q); A.bt = .55 + rnd()*.4; }; A.ready = true; },
   procession(S, A, g, x, y){ const c = S.c, hs = houseOf(A.q.house), gate = c.L.gate, door = A.b && A.b.out && A.b.out[0] ? A.b.out[0] : null, sq = S.near(c.L.square[0], c.L.square[1], 6, true) || c.L.square;
-    const p1 = findPath(c.L.d, gate[0], gate[1], sq[0], sq[1]) || [], p2 = door ? findPath(c.L.d, sq[0], sq[1], door[0], door[1]) || [] : [];
+    const p1 = findPath(c.L.d, gate[0], gate[1], sq[0], sq[1], WALK) || [], p2 = door ? findPath(c.L.d, sq[0], sq[1], door[0], door[1], WALK) || [] : [];
     A.route = [gate.slice(), ...p1, ...p2]; if (A.route.length < 4){ A.dead = true; return; }
     A.len = [0]; for (let i = 1; i < A.route.length; i++) A.len.push(A.len[i - 1] + Math.hypot(A.route[i][0] - A.route[i - 1][0], A.route[i][1] - A.route[i - 1][1]));
     const mk = (look, o) => { const w = S.spawn(A, look, gate.slice(), o); w.exit = door ? door.slice() : gate.slice(); return w; };

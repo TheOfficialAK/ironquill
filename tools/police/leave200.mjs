@@ -173,15 +173,71 @@ export async function arrive(){
     if (heroes().length) err(`${heroes().length} heroes still on the grounds ${t.toFixed(0)} s after setting out.`);
     if (!plate) err('While they set out, the plate counted nobody as setting out.');
     rows.push(`${nSq} squads; out as ${groups} groups, ${worst} pairs on one spot, gone by ${t.toFixed(0)} s, ${plate} counted setting out`);
-    away = new Set(); g.realm.trip.phase = 'home'; let ag = 0, worstIn = 0; const made = new Set();
-    for (t = 0; t < LV.LEAVE.arriveCap + 8; t += dt){ step(); const L = hm._leave || hm.leaves || []; if (Array.isArray(L)) ag = Math.max(ag, L.filter(q => q.kind === 'arrive').length);
-      for (const w of heroes()) made.add(w); worstIn = Math.max(worstIn, crowd(heroes().filter(w => w.leave && w.leave.state === 'there'))); }
+    away = new Set(); g.realm.trip.phase = 'home'; let ag = 0, worstIn = 0; const made = new Set(), first = new Map(), A = hm.leaveA(), gd = w => Math.hypot(w.x - A.gate[0], w.y - A.gate[1]);
+    // (15 Dec, the owner: "everyone just appears right in front of the gate, not walking in from outside"): each is first
+    // seen on the road outside, at least LEAVE.outMin out from the gate, and walks in up it; every one in by LEAVE.cap (the
+    // squads one procession up the road, two abreast)
+    for (t = 0; t < LV.LEAVE.cap + 8 && (t < 2 || heroes().some(w => w.leave)); t += dt){ step(); const L = hm._leave || hm.leaves || []; if (Array.isArray(L)) ag = Math.max(ag, L.filter(q => q.kind === 'arrive').length);
+      for (const w of heroes()){ made.add(w); if (!first.has(w) && w.leave && w.leave.state === 'walk') first.set(w, gd(w)); } worstIn = Math.max(worstIn, crowd(heroes().filter(w => w.leave && w.leave.state === 'there'))); }
+    const near = [...first.values()].filter(k => k < (LV.LEAVE.outMin || 0) - .5).length, minIn = first.size ? Math.min(...first.values()) : 0;
+    if (LV.LEAVE.outMin && !first.size) err('Coming home, nobody was seen walking in.');
+    if (near) err(`Coming home, ${near} of ${first.size} heroes first came into sight within ${LV.LEAVE.outMin} steps of the gate, not up the road from outside.`);
     const still = heroes().filter(w => w.leave);
     if (nSq > 1 && ag < 2) err(`Coming home with ${nSq} squads, they came as ${ag} group: one crowd.`);
     if (worstIn > 2) err(`Coming home, ${worstIn} pairs of heroes stood on one spot inside the gate.`);
-    if (still.length) err(`${still.length} heroes still "${LV.leaveWords(still[0])}" ${t.toFixed(0)} s after coming home (LEAVE.arriveCap ${LV.LEAVE.arriveCap} s).`);
+    if (still.length) err(`${still.length} heroes still "${LV.leaveWords(still[0])}" ${t.toFixed(0)} s after coming home (LEAVE.cap ${LV.LEAVE.cap} s).`);
     if (made.size > names.length) err(`Coming home, ${made.size - names.length} heroes were taken off the map and sent in again.`);
-    rows.push(`home as ${ag} groups, ${worstIn} pairs on one spot, ${still.length} still coming in after ${t.toFixed(0)} s`);
+    rows.push(`home as ${ag} groups, ${worstIn} pairs on one spot, first seen ${minIn.toFixed(0)} or more steps out, ${still.length} still coming in after ${t.toFixed(0)} s`);
   } finally { Math.random = R0; }
   out.push(F('info', 'the gate by squads', rows.join('; ') + '.', AT));
+  return out; }
+
+/* walkers keep to the ways (15 Dec, the owner: guards "cutting across the grass to get down below"): four minutes of the
+   Guild Quarter by day at rank C, stage 3; of the steps every walker on the move takes, at most WAYS.all on the grass, and of
+   the guards' on their rounds at most WAYS.guards (the Garrison Ward's own ground is grass, so never none). Every guard's
+   round has no corner on the grass with a way within three steps of it */
+export const WAYS = {all: .12, guards: .12, secs: 240};
+export async function ways(o){
+  o = o || {}; stubCanvas(); const out = [], HM = await imp('src/view/hallmap.js'), H = await imp('src/sim/hall.js'), P = await imp('src/sim/path.js'), { quarterGuild } = await imp('tools/police/quarter168.mjs');
+  const R0 = Math.random, err = t => out.push(F('error', 'walkers keep to the ways', t, 'src/sim/path.js')); Math.random = seeded(1215);
+  try {
+    const g = await quarterGuild('C', 3, {}); g.clock = 30*H.DAY + 9*H.DAY/24; const hm = new HM.HallMap(), dt = 1/30; let on = 0, all = 0, gon = 0, gall = 0;
+    if (o.off) P.GROUND.on = false;
+    for (let i = 0; i < (o.secs || WAYS.secs)/dt; i++){ hm.seenT = performance.now() + 60000; hm.sync(g, new Set()); hm.tick(g, dt); g.clock += dt; const d = hm.L.d;
+      for (const w of hm.walkers.values()){ if (w.animal || w.upstairs) continue; const pv = w._wv; w._wv = [w.x, w.y]; if (!pv || Math.hypot(w.x - pv[0], w.y - pv[1]) < .01) continue;
+        const gr = d.fk[Math.floor(w.y)*d.W + Math.floor(w.x)] === 4; all++; if (gr) on++; if (w.staff && w.staff.act === 'patrol'){ gall++; if (gr) gon++; } } }
+    const a = on/Math.max(1, all), b = gon/Math.max(1, gall);
+    if (a > WAYS.all) err(`${(a*100).toFixed(1)}% of the Quarter's walking steps were on the grass (at most ${WAYS.all*100}%).`);
+    if (gall && b > WAYS.guards) err(`${(b*100).toFixed(1)}% of the guards' steps on their rounds were on the grass (at most ${WAYS.guards*100}%).`);
+    const d = hm.L.d, wayNear = q => { for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++){ const X = Math.floor(q[0]) + dx, Y = Math.floor(q[1]) + dy, i = Y*d.W + X; if (X >= 0 && Y >= 0 && X < d.W && Y < d.H && d.tiles[i] === 1 && !d.block[i] && d.fk[i] !== 4) return true; } return false; };
+    hm.rounds().forEach((L, k) => { const bad = L.filter(q => d.fk[Math.floor(q[1])*d.W + Math.floor(q[0])] === 4 && wayNear(q)); if (bad.length) err(`Guards' round ${k + 1} has ${bad.length} corners on the grass beside a way.`); });
+    out.push(F('info', 'walkers keep to the ways', `${(a*100).toFixed(1)}% of walking steps on the grass, guards on their rounds ${(b*100).toFixed(1)}%.`, 'src/sim/path.js'));
+  } finally { Math.random = R0; P.GROUND.on = true; }
+  return out; }
+/* the canary: with the grass not costed, the walkers' share on it must be caught */
+export async function waysCanary(){ const r = await ways({off: true, secs: 120}); return r.some(f => f.sev === 'error'); }
+
+/* allies at the hall (15 Dec, the owner: "everyone's crowding here why. jammed or stuck"): allies riding to hold the hall
+   against a scouted raid walk in up the road and about the Quarter (never left waiting unseen in the gateway, their
+   bodies in everyone's way), and once the raid is over gather and go out together, all gone within LEAVE.cap */
+export async function allies(){
+  stubCanvas(); const out = [], LV = await imp(AT), HM = await imp('src/view/hallmap.js'), H = await imp('src/sim/hall.js'), V = await imp('src/sim/vault.js'), { quarterGuild } = await imp('tools/police/quarter168.mjs');
+  const R0 = Math.random, err = t => out.push(F('error', 'allies at the hall', t, 'src/view/ridehall.js')); Math.random = seeded(1216); let rows = '';
+  try {
+    const g = await quarterGuild('C', 3, {}), HR = H.DAY/24; g.clock = 30*H.DAY + 22*HR; V.fixVault(g);
+    const q = {id: 'r_ally', name: 'Ash Wardens', home: 'town', banner: {cols: ['#552288', '#dddddd']}}; g.realm.rivals = g.realm.rivals || {}; g.realm.rivals.list = [q].concat(g.realm.rivals.list || []);
+    const al = [{id: q.id, name: q.name, heroes: ['Aelith', 'Borin', 'Cadoc', 'Dunstan'].map(n => ({name: n, cls: 'knight'}))}];
+    const hm = new HM.HallMap(), dt = 1/30, step = () => { hm.seenT = performance.now() + 60000; hm.sync(g, new Set()); hm.tick(g, dt); g.clock += dt; }, A = () => [...hm.walkers.entries()].filter(([k]) => k.startsWith('al_')).map(([, w]) => w);
+    for (let i = 0; i < 10/dt; i++) step();
+    g.realm.raids.plan = {at: g.clock + 2*HR, seen: g.clock - 6*HR, by: 'x', name: 'Raiders', allies: al}; let inT = null;
+    for (let t = 0; t < 40; t += dt){ step(); if (inT == null && A().length && A().every(w => !w.leave)) inT = t; }
+    if (A().length !== 4) err(`${A().length} of the 4 allies at the hall.`);
+    if (inT == null) err(`Allies still ${A().filter(w => w.leave).map(w => w.leave.state).join(', ')} 40 s after riding in: never let in.`);
+    g.realm.raids.plan = null; g.realm.raids.live = {start: g.clock, end: g.clock + 30, seen: g.clock - 6*HR, name: 'Raiders', inputs: null, allies: al};
+    for (let i = 0; i < 10/dt; i++) step();
+    g.realm.raids.live = null; let goneT = null; for (let t = 0; t < LV.LEAVE.cap + 10; t += dt){ step(); if (!A().length){ goneT = t; break; } }
+    if (goneT == null) err(`${A().length} allies still at the hall ${LV.LEAVE.cap + 10} s after the raid was over.`);
+    rows = `in by ${inT == null ? '-' : inT.toFixed(0)} s, gone ${goneT == null ? '-' : goneT.toFixed(0)} s after the raid`;
+  } finally { Math.random = R0; }
+  out.push(F('info', 'allies at the hall', rows + '.', 'src/view/ridehall.js'));
   return out; }

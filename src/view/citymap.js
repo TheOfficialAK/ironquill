@@ -22,7 +22,7 @@ import { CHAPTER_PEOPLE } from '../sim/chapter.js';
 import { heroChat, heroExchange, folkMood, followOn } from '../sim/chitchat.js';
 import { raidedNow } from '../sim/changes.js';
 import { T } from '../sim/dungeon.js';
-import { findPath } from '../sim/path.js';
+import { findPath, WALK } from '../sim/path.js';
 import { rng, hashSeed } from '../sim/rng.js';
 import { outskirts209 } from './outskirts209.js';      // the fen's peat and withies, the Reach's old workings round their towns (iq-m5-209)
 import { townDress } from './more/town.js';      // twice the art (15 Dec): the towns' new pieces, placed view-only after the layout
@@ -2987,7 +2987,7 @@ export class CityMap {
       for (const [k, w] of this.walkers){ if (!k.startsWith('h_')) continue; if (inH.has(k)){ if (w.leave && w.leave.grp.kind === 'leave') cancelLeave(this, w); continue; } if (w.leave) continue;
         if (w.outOfTown){ this.walkers.delete(k); continue; } (lettingGo(g, w.name) ? gone : w.company ? co : rest).push(w); }
       for (const [ws, id] of [[co, 'company'], [rest, 'guild'], [gone, 'letgo']]) if (ws.length && !beginLeave(this, this.leaveA(), ws, {id: id + ':' + ((g.clock || 0) | 0), who: id})) for (const w of ws) this.walkers.delete(w.id);
-      if (fresh.length > 1 && this.ready && T0 && T0.phase === 'home') beginArrive(this, this.leaveA(), fresh, {id: 'in:' + ((g.clock || 0) | 0), who: 'company'}); }
+      if (fresh.length && this.ready && T0 && T0.phase === 'home') beginArrive(this, this.leaveA(), fresh, {id: 'in:' + ((g.clock || 0) | 0), who: 'company'}); }
     for (const [n, h] of here){ const w = this.walkers.get('h_' + n); if (w){ w.gear = h.gear; w.cls = h.cls; w.name = n; w.company = here0.has(n) || hurt0.has(n); w.nameTag = w.company; w.hurt = hurt0.has(n) || injured(g, h); } }
     let now = null; try { now = lifeNow(g); } catch (e) { now = null; }
     this.life = now && now.place === this.place ? now.acts || {} : null;
@@ -3241,7 +3241,7 @@ export class CityMap {
       let tgt = this.goal(w, o); if (!w.seatGo) tgt = this.maybeSit(w, o, tgt) || tgt; w.away = !!w.upstairs || !tgt && (w.crowd || w.outOfTown || (w.pub && w.gone) || w.bgone);
       if (!tgt){ w.wait = 4; continue; }
       // near the camera, walk the streets; far off, they are simply there by the time anyone looks
-      if (!w.snapIn && paths < 7 && (this.inWin(w.x, w.y, 10) || this.inWin(tgt[0], tgt[1], 10)) && Math.abs(tgt[0] - w.x) + Math.abs(tgt[1] - w.y) > .8){ paths++; const p = w.cart ? this.cartPath(w.x, w.y, tgt[0], tgt[1]) : findPath(this.L.d, w.x, w.y, tgt[0], tgt[1]); if (p) w.path = p; else { w.x = w.px = tgt[0]; w.y = w.py = tgt[1]; this.arrive(w); } }
+      if (!w.snapIn && paths < 7 && (this.inWin(w.x, w.y, 10) || this.inWin(tgt[0], tgt[1], 10)) && Math.abs(tgt[0] - w.x) + Math.abs(tgt[1] - w.y) > .8){ paths++; const p = w.cart ? this.cartPath(w.x, w.y, tgt[0], tgt[1]) : findPath(this.L.d, w.x, w.y, tgt[0], tgt[1], WALK); if (p) w.path = p; else { w.x = w.px = tgt[0]; w.y = w.py = tgt[1]; this.arrive(w); } }
       else if (w.animal === 'horse'){ w.x = w.px = tgt[0]; w.y = w.py = tgt[1]; }
       else { w.x = w.px = tgt[0]; w.y = w.py = tgt[1]; this.arrive(w); }
       w.snapIn = false;

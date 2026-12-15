@@ -17,6 +17,7 @@
    The map calls leaveTick(map, A, dt) once a tick and skips its own steps for walkers with w.leave. */
 import { leaveLine } from '../sim/talkbank.js';
 import { findPath } from '../sim/path.js';
+const WAY = {ground: true, cap: 16000};      /* (the lanes and the road before the grass: sim/path.js GROUND) */
 import { T } from '../sim/dungeon.js';
 import { turnTo } from './steady.js';
 import { isFront, isTank, isHealer, isRanged } from '../sim/classes.js';
@@ -47,6 +48,18 @@ export const LEAVE = {
   groupGapMax: 14,  // s at most for every group to start in, however many come home at once
   arriveCap: 24,    // s: a group coming in is about its business by then, whoever is where (never taken off and sent round again)
   fadeIn: .7,       // s from the road outside to full sight
+  // the road outside (15 Dec, the owner: "everyone just appears right in front of the gate, not walking in from outside"):
+  // arrivals come up the road from the grounds' edge (or from off the screen) to the gate and in; leavers go on down it
+  // till they are off the screen or at the edge, fading only there. The road: the walkable ground outside the gate (away
+  // from the place's heart), the furthest point out within outSteps, a way (a lane, a road, a paved walk) before grass
+  outSteps: 34,     // steps out from the gate at most
+  outMin: 7,        // fewer than this outside (a camp's edge, a town gate at the map's rim): a few steps past the gate, as before
+  outS: 20,         // s at most walking the road outside, at the group's pace (the far end cut off, never the gate end)
+  outFade: 2.5,     // tiles before the road's end a leaver still in sight fades out
+  column: 1,        // tiles between ranks walking up the road (two abreast where the road takes two), so a squad never jams
+  lane: .55,        // tiles either side of the road's middle for the two abreast
+  squadSpace: 2.5,  // tiles of road between one squad's last rank and the next squad's first
+  outLeave: 6,      // s at most a leaver walks on down the road before fading (the whole tail stays inside cap)
 };
 /* what the card says (main.js townDoing, hallDoing; view/campmap.js) */
 export const LEAVE_WORDS = {
@@ -56,6 +69,7 @@ export const LEAVE_WORDS = {
   out: 'Setting out',
   helped: 'Setting out, helped along by the others',
   arrive: 'Home, coming in through the gate',
+  road: 'Home, coming up the road to the gate',
   letgo: 'Leaving the guild for good',
 };
 /* the policing's eyes (tools/police/leave200.mjs): every walker taken off, with where and whether it could be seen */
@@ -119,13 +133,24 @@ export function beginLeave(map, A, ws, o){
    o.delay: seconds before its first comes through (the squads coming home at once, one after another: LEAVE.groupGap);
    its places are a little further in than the leavers' (LEAVE.inFrom) and never those another group stands on */
 export function beginArrive(map, A, ws, o){
-  o = o || {}; ws = ws.filter(Boolean); if (!LEAVE.on || ws.length < 2 || !looking(map)) return false;
+  o = o || {}; ws = ws.filter(Boolean); if (!LEAVE.on || !ws.length || !looking(map)) return false;      /* (one alone walks in up the road too, 15 Dec) */
   const list = map._leave || (map._leave = []), order = marchOrder(ws), G = gatherAt(A.d, A.gate, order.length, (A.key || '') + 'in', A.inward, LEAVE.inFrom);
   const grp = {kind: 'arrive', id: o.id || 'a' + list.length, who: o.who || '', members: order, t: 0, phase: 'in', G, holdFor: LEAVE.arriveHold[0] + Math.random()*(LEAVE.arriveHold[1] - LEAVE.arriveHold[0]), pace: Math.min(...order.map(w => w.hurt ? LEAVE.hurt : LEAVE.walk))};
   const held = new Set(); for (const q of list) if (q.G === G && q.phase === 'in') for (const m of q.members) if (m.leave && m.leave.slot) held.add(m.leave.slot[0] + ',' + m.leave.slot[1]);
   const all = G.slots.slice().sort((a, b) => Math.hypot(a[0] - G.gate[0], a[1] - G.gate[1]) - Math.hypot(b[0] - G.gate[0], b[1] - G.gate[1])), open = all.filter(q => !held.has(q[0] + ',' + q[1])), slots = open.length >= order.length ? open : all;
-  const gap = Math.max(LEAVE.gapMin, Math.min(LEAVE.gap, LEAVE.file/Math.max(1, order.length))), B = beyond(A, G), from = B || G.gate, d0 = Math.max(0, o.delay || 0);
-  order.forEach((w, k) => { w.x = w.px = from[0]; w.y = w.py = from[1]; w.fadeK = 0; w.leave = {grp, k, slot: slots[k % slots.length], state: 'wait', words: LEAVE_WORDS.arrive, at: d0 + k*gap}; w.path = null; w.wait = 0; });
+  const gap = Math.max(LEAVE.gapMin, Math.min(LEAVE.gap, LEAVE.file/Math.max(1, order.length))), inView = A.inView || (() => true), d0 = Math.max(0, o.delay || 0);
+  let R = roadIn(A, G, grp.pace); if (R){ const k = R.findIndex(q => inView(q[0], q[1])); if (k > 1) R = R.slice(k - 1); if (R.length < 2) R = null; }      // (the stretch out of sight is not walked: they come into sight on it)
+  const B = R ? null : beyond(A, G), from = R ? R[0] : B || G.gate;
+  if (R){      // up the road two abreast in ranks LEAVE.column apart: the first squad home already on the road, the next after the last's tail at LEAVE.squadSpace (one procession, never a crowd on one spot, 15 Dec)
+    const sp = LEAVE.column, pace = grp.pace, rows = Math.ceil(order.length/2), prev = list.filter(q => q.kind === 'arrive' && q.road && q.G === G && q.phase === 'in'), free = prev.length ? Math.max(...prev.map(q => q.roadFree - q.t)) : null;
+    const lead = free == null ? Math.max(0, Math.min(wayLen(R) - 1.5, (rows - 1)*sp)) : 0, d = free == null ? d0 : Math.max(d0, free + LEAVE.squadSpace/pace);
+    let tail = 0;
+    order.forEach((w, k) => { const r = (k/2) | 0, pos = lead - r*sp, at = d + Math.max(0, -pos)/pace, P = along(A.d, R, Math.max(0, pos), order.length > 1 ? (k % 2 ? 1 : -1)*LEAVE.lane : 0); tail = Math.max(tail, at);
+      w.x = w.px = P[0][0]; w.y = w.py = P[0][1]; w.fadeK = 0; w.leave = {grp, k, slot: slots[k % slots.length], state: 'wait', words: LEAVE_WORDS.road, at, road: P.slice(1)}; w.path = null; w.wait = 0; });
+    grp.road = R; grp.roadFree = tail + sp/pace; grp.capT = LEAVE.arriveCap + LEAVE.outS + tail;
+  } else {
+    grp.capT = LEAVE.arriveCap + d0 + order.length*gap;
+    order.forEach((w, k) => { w.x = w.px = from[0]; w.y = w.py = from[1]; w.fadeK = 0; w.leave = {grp, k, slot: slots[k % slots.length], state: 'wait', words: LEAVE_WORDS.arrive, at: d0 + k*gap}; w.path = null; w.wait = 0; }); }
   list.push(grp); return true;
 }
 /* the squads coming home at once, each its own group (keyOf(w): the squad's or the Company's name), one after another */
@@ -153,9 +178,39 @@ function beyond(A, G){ if (G.beyond !== undefined) return G.beyond; G.beyond = n
   const ux = G.gate[0] - inw[0], uy = G.gate[1] - inw[1], l = Math.hypot(ux, uy) || 1;
   for (const k of [LEAVE.past, LEAVE.past - 1, LEAVE.past - 2]){ if (k < 1.5) break; const x = G.gate[0] + ux/l*k, y = G.gate[1] + uy/l*k, p = findPath(A.d, G.gate[0], G.gate[1], x, y); if (p && p.length && p.length <= k*2 && free(A.d, Math.floor(x), Math.floor(y))){ G.beyond = [Math.floor(x) + .5, Math.floor(y) + .5]; break; } }
   return G.beyond; }
+/* the road outside the gate (15 Dec): from the gate out along the walkable ground away from the place's heart to the
+   furthest point within LEAVE.outSteps, a way before grass and the further the better, and the way walked between them
+   (the grass costed, so it keeps to the road); null when there is too little outside (LEAVE.outMin). Cached with G */
+const GRASS = 4;
+export function roadOut(A, G){ if (G.road !== undefined) return G.road; G.road = null; const d = A.d, inw = A.inward; if (!inw) return null;
+  const W = d.W, N = W*d.H, dist = new Int16Array(N).fill(-1), q = [], gx = Math.floor(G.gate[0]), gy = Math.floor(G.gate[1]), g0 = Math.hypot(gx + .5 - inw[0], gy + .5 - inw[1]);
+  if (!free(d, gx, gy)) return null; dist[gy*W + gx] = 0; q.push(gy*W + gx);
+  for (let k = 0; k < q.length; k++){ const i = q[k], x = i % W, y = (i / W) | 0; if (dist[i] >= LEAVE.outSteps) continue;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const nx = x + dx, ny = y + dy; if (!free(d, nx, ny)) continue; const j = ny*W + nx; if (dist[j] >= 0) continue;
+      if (Math.hypot(nx + .5 - inw[0], ny + .5 - inw[1]) < g0 - .5) continue;      // (outside: never back in past the gate)
+      dist[j] = dist[i] + 1; q.push(j); } }
+  let best = -1, bs = -1e9; for (const i of q){ const s0 = dist[i]; if (s0 < LEAVE.outMin) continue; const x = i % W, y = (i / W) | 0, way = !d.fk || d.fk[i] !== GRASS;
+    const s = s0 + (way ? 8 : 0) + Math.hypot(x + .5 - inw[0], y + .5 - inw[1])*.25; if (s > bs){ bs = s; best = i; } }
+  if (best < 0) return null; const P = findPath(d, best % W + .5, ((best / W) | 0) + .5, G.gate[0], G.gate[1], WAY); if (!P || P.length < LEAVE.outMin) return null;
+  P.unshift([best % W + .5, ((best / W) | 0) + .5]); P[P.length - 1] = G.gate.slice(); return (G.road = P); }
+const wayLen = P => { let n = 0; for (let i = 1; i < P.length; i++) n += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); return n; };
+/* the road outside a map's way out (its adapter A), for one walking in or out alone (the hall's visitors): null when none */
+export function roadOf(A){ return roadOut(A, gatherAt(A.d, A.gate, 1, A.key, A.inward, A.from)); }
+/* outside the way out: further from the place's heart than its gate */
+export const outsideGate = (A, w) => !!A.inward && Math.hypot(w.x - A.inward[0], w.y - A.inward[1]) > Math.hypot(A.gate[0] - A.inward[0], A.gate[1] - A.inward[1]) + 1;
+/* the road from distance pos along R on (its first point where to stand), each point stepped sideways by lane (to the
+   right of the way in, negative the left) where that ground is free, else on the road's own line */
+function along(d, R, pos, lane){ let k = 0, x = R[0][0], y = R[0][1];
+  while (k < R.length - 1){ const a = R[k], b = R[k + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (pos <= l){ const f = l ? pos/l : 0; x = a[0] + (b[0] - a[0])*f; y = a[1] + (b[1] - a[1])*f; break; } pos -= l; k++; x = b[0]; y = b[1]; }
+  const pts = [[x, y]].concat(R.slice(k + 1).map(q => q.slice()));
+  if (lane) for (let i = 0; i < pts.length - 1; i++){ const a = pts[i], b = pts[Math.min(pts.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1])/l*lane, ny = (b[0] - a[0])/l*lane, X = a[0] + nx, Y = a[1] + ny;
+    if (free(d, Math.floor(X), Math.floor(Y))){ a[0] = X; a[1] = Y; } }
+  return pts; }
+/* the road in for a group walking at pace: its far end cut so the walk takes at most LEAVE.outS (from the edge to the gate) */
+function roadIn(A, G, pace, secs){ const P = roadOut(A, G); if (!P) return null; const max = (secs || LEAVE.outS)*pace; let k = 0; while (k < P.length - 2 && wayLen(P.slice(k)) > max) k++; const R = P.slice(k); return R.length >= 2 ? R : null; }
 /* still being brought out by the map (getting up from a seat is a glide the map plays) */
 const busy = (A, w) => A.busy ? A.busy(w) : !!w.glide;
-function pathTo(A, w, x, y){ const p = findPath(A.d, w.x, w.y, x, y); if (p && p.length){ p[p.length - 1] = [x, y]; return p; }
+function pathTo(A, w, x, y){ const p = findPath(A.d, w.x, w.y, x, y, WAY); if (p && p.length){ p[p.length - 1] = [x, y]; return p; }
   if (Math.hypot(w.x - x, w.y - y) < 1.5) return [[x, y]]; return null; }      /* (no way there: null, never a straight line through the walls, iq-m5-336g) */
 /* one step along the walker's path at the given speed; true when at its end */
 function stepAlong(w, sp, dt){
@@ -163,6 +218,8 @@ function stepAlong(w, sp, dt){
   while (left > 0 && w.path.length){ const [tx, ty] = w.path[0], dx = tx - w.x, dy = ty - w.y, dist = Math.hypot(dx, dy);
     if (dist <= left){ w.x = tx; w.y = ty; w.path.shift(); left -= dist; } else { w.x += dx/dist*left; w.y += dy/dist*left; left = 0; } turnTo(w, dx, dy); }
   w.anim.walk += dt; return !w.path.length; }
+/* still outside the gate (further from the place's heart than the gate)? null with no heart known */
+const passedGate = (w, G, A) => A.inward ? Math.hypot(w.x - A.inward[0], w.y - A.inward[1]) < Math.hypot(G.gate[0] - A.inward[0], G.gate[1] - A.inward[1]) + .3 : null;
 const faceGate = (w, G) => { const f = G.gate; w.facing = (f[0] - w.x - (f[1] - w.y)) >= 0 ? 1 : -1; };
 
 /* every leaving and arriving group moved one tick */
@@ -181,7 +238,10 @@ export function leaveTick(map, A, dt){
     if (!M.length){ list.splice(list.indexOf(grp), 1); continue; }
     // not looked at any more (the player went elsewhere), or past the cap: the rest go as the map would have them go
     if (grp.kind === 'arrive' && (!seen || grp.t > LEAVE.cap)){ arriveDone(map, grp, true); continue; }      // (home already: in at their places, never taken off the map to come in again, 15 Dec)
-    if (!seen || grp.t > LEAVE.cap){ for (const w of M) finish(map, A, grp, w, !seen ? 'unseen' : 'cap'); list.splice(list.indexOf(grp), 1); continue; }
+    // (those already through the gate and on down the road walk on out of sight, a few seconds at most, never popped off in
+    // sight at the cap; the rest as before, every one of them: the list is copied first, finish() takes each out of it)
+    if (!seen || grp.t > LEAVE.cap){ const keep = seen && grp.t <= LEAVE.cap + LEAVE.outLeave ? M.filter(w => w.leave && w.leave.state === 'road') : [];
+      for (const w of M.slice()) if (!keep.includes(w)) finish(map, A, grp, w, !seen ? 'unseen' : 'cap'); if (!keep.length){ list.splice(list.indexOf(grp), 1); continue; } }
     const hurry = grp.t > LEAVE.hurry, pace = hurry ? LEAVE.run : grp.pace;
     if (grp.kind === 'arrive'){ arriveTick(map, A, grp, dt, pace, inView); continue; }
     // gathering: each to its place; once all are there (or the stragglers out of sight), a moment, then out in file
@@ -216,8 +276,12 @@ export function leaveTick(map, A, dt){
       if (!inView(w.x, w.y) && !inView(G.gate[0], G.gate[1])){ finish(map, A, grp, w, 'out'); continue; }
       if (L.state === 'walk'){ const d0 = Math.hypot(w.x - G.gate[0], w.y - G.gate[1]);      // no headway to the gate (someone standing in the gateway, a warden at the gate's post, the crowd pushing back off them): slip past them, as the crowd's own last resort does (view/crowd.js _thru; iq-m5-320, found by the full tier: a hero held in the gateway till the cap)
         if (L.gbest == null || d0 < L.gbest - .05){ L.gbest = d0; L.gT = 0; } else if ((L.gT = (L.gT || 0) + dt) > LEAVE.stuck){ L.gT = 0; L.gbest = null; w._thru = 1.5; w.path = pathTo(A, w, G.gate[0], G.gate[1]) || [G.gate.slice()]; } }
-      if (L.state === 'walk' && (stepAlong(w, pace, dt) || Math.hypot(w.x - G.gate[0], w.y - G.gate[1]) < .35)){ const B = beyond(A, G);      // through the gate: on a few steps down the road beyond, fading out
-        if (!B){ finish(map, A, grp, w, 'gate'); continue; } L.state = 'past'; L.from = [w.x, w.y]; w.path = [B.slice()]; }
+      if (L.state === 'walk' && (stepAlong(w, pace, dt) || Math.hypot(w.x - G.gate[0], w.y - G.gate[1]) < .35)){ const R = roadIn(A, G, pace, LEAVE.outLeave);      // through the gate: on down the road outside till out of sight or at its end (15 Dec), else a few steps beyond, fading out
+        if (R){ L.state = 'road'; w.path = R.slice(0, -1).reverse().map(q => q.slice()); L.end = R[0]; }
+        else { const B = beyond(A, G); if (!B){ finish(map, A, grp, w, 'gate'); continue; } L.state = 'past'; L.from = [w.x, w.y]; w.path = [B.slice()]; } }
+      if (L.state === 'road'){ const done = stepAlong(w, pace, dt), left = Math.hypot(w.x - L.end[0], w.y - L.end[1]) + (w.path ? Math.max(0, wayLen([[w.x, w.y], ...w.path]) - Math.hypot(w.x - L.end[0], w.y - L.end[1])) : 0);
+        if (Math.hypot(w.x - G.gate[0], w.y - G.gate[1]) > 1.5 && !inView(w.x, w.y)){ w.fadeK = null; finish(map, A, grp, w, 'out'); continue; }      // (off the screen down the road: gone)
+        w.fadeK = left < LEAVE.outFade ? Math.max(0, left/LEAVE.outFade) : null; if (done || left < .15){ w.fadeK = null; finish(map, A, grp, w, 'past'); continue; } }
       if (L.state === 'past'){ const done = stepAlong(w, pace, dt), D = Math.hypot(G.beyond[0] - L.from[0], G.beyond[1] - L.from[1]) || 1, k = Math.min(1, Math.hypot(w.x - L.from[0], w.y - L.from[1])/D); w.fadeK = Math.max(0, 1 - k);
         if (done || k >= 1){ w.fadeK = null; finish(map, A, grp, w, 'past'); } } }
     if (!grp.members.length) list.splice(list.indexOf(grp), 1);
@@ -226,9 +290,13 @@ export function leaveTick(map, A, dt){
 function arriveTick(map, A, grp, dt, pace, inView){
   const G = grp.G, M = grp.members; grp.tIn = (grp.tIn || 0) + dt;
   if (grp.phase === 'in'){ let all = true;
-    for (const w of M){ const L = w.leave; if (L.state === 'wait'){ if (grp.tIn < L.at){ all = false; continue; } L.state = 'walk'; L.inT = 0; w.path = pathTo(A, w, L.slot[0], L.slot[1]) || [L.slot.slice()]; }
+    for (const w of M){ const L = w.leave; if (L.state === 'wait'){ if (grp.tIn < L.at){ all = false; continue; } L.state = 'walk'; L.inT = 0;
+        if (grp.road){ const inn = findPath(A.d, G.gate[0], G.gate[1], L.slot[0], L.slot[1], WAY); w.path = (L.road || []).concat(inn && inn.length ? (inn[inn.length - 1] = L.slot.slice(), inn) : [L.slot.slice()]); L.road = null;      // up the road from outside, through the gate, to its place
+          if (!inView(w.x, w.y)){ w.fadeK = null; L.inT = null; } }      // (off the screen: walks on and comes into sight up the road, its rank kept)
+        else w.path = pathTo(A, w, L.slot[0], L.slot[1]) || [L.slot.slice()]; }
       if (L.inT != null && w.fadeK != null){ L.inT += dt; w.fadeK = L.inT >= LEAVE.fadeIn ? null : L.inT/LEAVE.fadeIn; }      // (in from the road outside, never popping up in the gateway)
-      if (L.state === 'walk'){ if (!inView(w.x, w.y) && !inView(L.slot[0], L.slot[1])){ w.x = w.px = L.slot[0]; w.y = w.py = L.slot[1]; w.path = null; w.fadeK = null; L.state = 'there'; } else if (stepAlong(w, pace, dt)){ L.state = 'there'; w.path = null; } }
+      if (L.state === 'walk'){ L.words = grp.road && w.path && w.path.length && passedGate(w, G, A) === false ? LEAVE_WORDS.road : LEAVE_WORDS.arrive;
+        if (!inView(w.x, w.y) && !inView(L.slot[0], L.slot[1])){ w.x = w.px = L.slot[0]; w.y = w.py = L.slot[1]; w.path = null; w.fadeK = null; L.state = 'there'; } else if (stepAlong(w, pace, dt)){ L.state = 'there'; w.path = null; } }
       if (L.state === 'walk'){ const d0 = Math.hypot(w.x - L.slot[0], w.y - L.slot[1]);      // no headway to its place (11 Dec, the user: arrivals stood in the gateway "without moving on"): stand where it is if near, else slip past whoever is in the way
         if (L.best == null || d0 < L.best - .05){ L.best = d0; L.stuckT = 0; } else if ((L.stuckT = (L.stuckT || 0) + dt) > LEAVE.stuck){ L.stuckT = 0; L.best = null;
           if (d0 < LEAVE.stuckNear){ L.slot = [w.x, w.y]; w.path = null; L.state = 'there'; } else { w._thru = 1.5; w.path = pathTo(A, w, L.slot[0], L.slot[1]) || [L.slot.slice()]; } } }
@@ -239,7 +307,7 @@ function arriveTick(map, A, grp, dt, pace, inView){
     // they reach their place; the group only spaces them as they file in
     for (let i = M.length - 1; i >= 0; i--) if (!M[i].leave) M.splice(i, 1);
     if (all || !M.length) grp.phase = 'done';
-    if (grp.phase === 'in' && grp.tIn > LEAVE.arriveCap) grp.phase = 'done'; }
+    if (grp.phase === 'in' && grp.tIn > (grp.capT || LEAVE.arriveCap)) grp.phase = 'done'; }
   if (grp.phase === 'done') arriveDone(map, grp, false);
 }
 /* a group in: every member theirs again, where they are (or at their place, when nobody is looking), never taken off */
@@ -248,7 +316,7 @@ function arriveDone(map, grp, place){
   const i = map._leave.indexOf(grp); if (i >= 0) map._leave.splice(i, 1); }
 function finish(map, A, grp, w, how){
   drop(grp, w); w.leave = null; w.fadeK = null;
-  if (LEAVE_LOG.on) LEAVE_LOG.gone.push({id: w.id, grp: grp.id, kind: grp.kind, how, x: w.x, y: w.y, gate: G0(grp), past: grp.G.beyond ? Math.hypot(w.x - grp.G.gate[0], w.y - grp.G.gate[1]) : 0, seen: how !== 'unseen' && (A.inView ? A.inView(w.x, w.y) : true), phase: grp.phase, t: grp.t});
+  if (LEAVE_LOG.on) LEAVE_LOG.gone.push({id: w.id, grp: grp.id, kind: grp.kind, how, x: w.x, y: w.y, gate: G0(grp), past: Math.hypot(w.x - grp.G.gate[0], w.y - grp.G.gate[1]), seen: how !== 'unseen' && (A.inView ? A.inView(w.x, w.y) : true), phase: grp.phase, t: grp.t});
   A.remove(w);
 }
 const G0 = grp => grp.G.gate.slice();

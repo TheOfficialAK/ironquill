@@ -10,7 +10,7 @@ import { heroChat, heroExchange, followOn } from '../sim/chitchat.js';
 import { buildArea } from '../sim/scene.js';
 import { hashSeed } from '../sim/rng.js';
 import { placeById, REGIONS } from '../sim/world.js';
-import { findPath } from '../sim/path.js';
+import { findPath, WALK } from '../sim/path.js';
 import { as3d, inside3d } from '../world/catalogue.js';
 import { guildPole, liveryCloth } from './bannerart.js';
 import { guildCols, heraldryOf, heraldryKey } from '../sim/livery.js';
@@ -166,7 +166,7 @@ export class CampMap {
       if ((w.wait -= dt) > 0) continue;
       if (w.seated){ rise(w); continue; }
       w.useLean = null; w.useAt = null; const tgt = this.goal(w); w.anim.work = w.role === 'smith' && tgt === this.S.anvil ? 'pry' : null;
-      if (tgt && Math.hypot(tgt[0] - w.x, tgt[1] - w.y) > .6){ const p = findPath(d, w.x, w.y, tgt[0], tgt[1]); if (p) w.path = p; else if (w.seatGo) unseat(w, this.seats); }
+      if (tgt && Math.hypot(tgt[0] - w.x, tgt[1] - w.y) > .6){ const p = findPath(d, w.x, w.y, tgt[0], tgt[1], WALK); if (p) w.path = p; else if (w.seatGo) unseat(w, this.seats); }
       if (w.role === 'smith' && Math.hypot(this.S.anvil[0] - w.x, this.S.anvil[1] - w.y) < .8) w.anim.work = 'pry';
       if (w.useAt && !(w.path && w.path.length)) this.atUse(w);
       w.wait = w.animal ? 6 + Math.random()*10 : w.seatGo ? 12 + Math.random()*16 : w.role === 'guard' ? (w.duty === 'patrol' ? (w.cornerWait || 2) : 3 + Math.random()*4) : 5 + Math.random()*9; }
@@ -198,10 +198,10 @@ export class CampMap {
   said(name, text, awake, asleep){ if (this.log) this.log.push({name, text, awake: awake.slice(), asleep: asleep.slice()}); }
   /* to bed: walk to the bedroll (or the tent's door) and lie down in it; true while on the way or once lying */
   toBed(w){ const S = this.S;
-    if (w.abed){ const tgt = S.tentB; if (Math.hypot(tgt[0] - w.x, tgt[1] - w.y) > .6){ const p = findPath(this.d, w.x, w.y, tgt[0], tgt[1]); if (p){ w.path = p; return true; } } w.inTent = true; return true; }
+    if (w.abed){ const tgt = S.tentB; if (Math.hypot(tgt[0] - w.x, tgt[1] - w.y) > .6){ const p = findPath(this.d, w.x, w.y, tgt[0], tgt[1], WALK); if (p){ w.path = p; return true; } } w.inTent = true; return true; }
     const i = this.bedFor(w), b = i == null ? null : this.beds[i];
-    if (!b){ const tgt = this.tentFor(w); if (Math.hypot(tgt[0] - w.x, tgt[1] - w.y) > .6){ const p = findPath(this.d, w.x, w.y, tgt[0], tgt[1]); if (p){ w.path = p; return true; } } w.inTent = true; return true; }
-    const side = [b.cx - b.dy*.9, b.cy + b.dx*.9]; if (Math.hypot(side[0] - w.x, side[1] - w.y) > .55){ const p = findPath(this.d, w.x, w.y, side[0], side[1]); if (p && p.length){ w.path = p; return true; } }
+    if (!b){ const tgt = this.tentFor(w); if (Math.hypot(tgt[0] - w.x, tgt[1] - w.y) > .6){ const p = findPath(this.d, w.x, w.y, tgt[0], tgt[1], WALK); if (p){ w.path = p; return true; } } w.inTent = true; return true; }
+    const side = [b.cx - b.dy*.9, b.cy + b.dx*.9]; if (Math.hypot(side[0] - w.x, side[1] - w.y) > .55){ const p = findPath(this.d, w.x, w.y, side[0], side[1], WALK); if (p && p.length){ w.path = p; return true; } }
     w.lying = true; w.downed = true; w.bed = b; w.bedI = i; w.x = w.px = b.cx; w.y = w.py = b.cy; w.anim.work = null; w.anim.walk = 0; return true; }
   /* (iq-m5-323) the Company sleeps under canvas: the pavilion and its own tent turn about by who turns in, each keeping
      the one they first went to */

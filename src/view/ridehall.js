@@ -50,9 +50,11 @@ function allyWalkers(M, g, rides){
       const h = (P.heroes || [])[i] || {}, st = {id, name: n, cls: h.cls || 'knight', room: 'great', act: 'visit', say: ALLY_SAY, visitor: P.guild, why: RIDE_HALL.allyWhy, ally: true};
       const w = M.walker(id, n, st.cls, {}, gx, gy); w.staff = st; w.rival = P.guild; w.wait = 0; if (!i) w.banner = [P.cols[0], P.cols[1] || P.cols[0]];
       M.walkers.set(id, w); came.push(w); }); }
-  if (came.length > 1 && M.settled) beginArrive(M, M.leaveA(), came, {id: 'ally:' + ((g.clock || 0) | 0), who: 'guild'});
-  for (const [k, w] of [...M.walkers]) if (k.startsWith('al_') && !want.has(k)){
-    if (Math.hypot(w.x - gx, w.y - gy) < 1.6 || w.leaving && Date.now() - (w.leftAt || (w.leftAt = Date.now())) > 40000) M.walkers.delete(k);
-    else if (!w.leaving){ w.leaving = true; w.job = {spot: {at: [gx, gy]}, act: 'stand', dur: 4, go: [gx, gy]}; w.t = 0; w.path = M.route(w, gx, gy); } }
+  if (came.length && M.settled) beginArrive(M, M.leaveA(), came, {id: 'ally:' + ((g.clock || 0) | 0), who: 'guild'});
+  // the raid over (15 Dec, the owner: "everyone's crowding here why. jammed or stuck"): each guild's allies gather and go
+  // out together through the gate and on down the road (view/leave.js), never all walking at one spot in the gateway
+  const gone = new Map(); for (const [k, w] of M.walkers) if (k.startsWith('al_') && !want.has(k) && !w.leaving && !(w.leave && w.leave.grp && w.leave.grp.kind === 'leave')){
+    if (w.leave){ w.leave = null; w.fadeK = null; } w.leaving = true; const key = w.rival || k; if (!gone.has(key)) gone.set(key, []); gone.get(key).push(w); }
+  for (const [key, ws] of gone) if (!beginLeave(M, M.leaveA(), ws, {id: 'allyout:' + key + ':' + ((g.clock || 0) | 0), who: 'guild'})) for (const w of ws) M.walkers.delete(w.id);
 }
 export { alliesIn };

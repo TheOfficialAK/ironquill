@@ -33,7 +33,9 @@ export const fixedOf = w => !!(w.glide || w.task || w.hold || w.lying || w.climb
    off the way to it by the pinned stage; it slips through instead, so whoever uses a piece stands at it */
 const toPiece = w => !!(w.seatGo || w.next || (w.trade && w.trade.type) || (w.pf && w.pf.spot) || (w.job && w.job.spot && w.job.lean) || w.useAt);
 /* not a body at all: lying down (asleep, hurt, carried), gone, out of sight indoors, in the air */
-const noBody = (w, o) => !w || w.away || w.downed || w.outOfTown || w.dead || w.alive === false || w.ghost || (o.skip && o.skip(w));
+/* (and one still out on the road waiting its turn to come in, view/leave.js: not there yet, so nobody walking in bumps into
+   it; 15 Dec) */
+const noBody = (w, o) => !w || w.away || w.downed || w.outOfTown || w.dead || w.alive === false || w.ghost || (w.leave && w.leave.state === 'wait' && w.leave.grp && w.leave.grp.kind === 'arrive') || (o.skip && o.skip(w));
 
 /* d: the grid; list: the map's walkers; o: {near(x, y): in the part of the map being looked at, skip(w): leave out,
    speed(w): its walking speed}; dt the frame's seconds */
