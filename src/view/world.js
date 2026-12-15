@@ -494,8 +494,8 @@ const SNOWED = /^(d_(leaves|moss|dirt|mud|puddle|grass|weeds|flowers|stain|straw
 /* looking round a dungeon by a drag (iq-m5-338c): far, the share of the screen it may go each way; hold, seconds it stays once let go; tau, the glide back */
 export const LOOK = {far: .55, hold: .4, tau: .35};
 export class WorldView {
-  constructor(){ this.cam = null; this.fx = []; this.nums = []; this.light = document.createElement('canvas'); this.floorKey = -1; this.dead = new Map(); }
-  resize(w, h){ this.w = w; this.h = h; this.light.width = w; this.light.height = h; }
+  constructor(){ this.cam = null; this.fx = []; this.nums = []; this.light = document.createElement('canvas'); this.LC = this.light; this.floorKey = -1; this.dead = new Map(); }
+  resize(w, h){ this.w = w; this.h = h; this.LC.width = w; this.LC.height = h; }
   /* sparks rising from a fire (screen pixels this frame); rate is sparks a second */
   ember(x, y, rate){ if (!this.embers) this.embers = []; if (this.embers.length < 90 && Math.random() < rate/50) this.embers.push({x: x + (Math.random() - .5)*4, y, vx: (Math.random() - .5)*6, vy: -10 - Math.random()*14, t: 0, life: .6 + Math.random()*.9, bornAt: this._now}); }
   drawEmbers(g, now){ const dt = Math.min(.05, Math.max(0, now - (this._emT || now))); this._emT = now; this._now = now; if (!this.embers) return;
@@ -889,7 +889,7 @@ export class WorldView {
   /* the lights' own images not stamped in the last `age` seconds let go (view/memtrim.js, iq-m5-325): the pixels freed */
   trimArt(age){ const SPR = this.lightSprites, before = LRU_CLOCK.t - age; let px = 0;
     if (SPR) for (const [k, sp] of SPR){ if ((sp._t ?? -1e9) >= before) break; SPR.delete(k); px += sp.cv.width*sp.cv.height; }
-    if ((this.drawnT ?? -1e9) < before && this.light.width){ px += this.light.width*this.light.height; this.light.width = 0; this.light.height = 0; }      // (a view not drawn for a while: its screen-sized light buffer too, sized again when it is next drawn)
+    if ((this.drawnT ?? -1e9) < before && this.LC.width){ px += this.LC.width*this.LC.height; this.LC.width = 0; this.LC.height = 0; }      // (a view not drawn for a while: its screen-sized light buffer too, sized again when it is next drawn)
     return px; }
   /* looking round a dungeon (iq-m5-338c, the user: drag to look, then it comes back by itself): lookBy moves the view by world
      pixels under the finger; while the finger is down (this.lookDown, set by main.js) it stays where it was put, and once let go it
@@ -904,7 +904,9 @@ export class WorldView {
     return L; }
   draw(g, run, alpha, now){
     this.wNow = now;      /* (the view's clock, for the blows' weight: view/weight.js, iq-m5-342) */
-    this.labels = []; this.drawnT = LRU_CLOCK.t; if (this.w && this.light.width !== this.w){ this.light.width = this.w; this.light.height = this.h; }
+    this.labels = []; this.drawnT = LRU_CLOCK.t; { const gpu = !!g.__gpu; if (gpu && !(this.glLight && this.glLight.chip === g.chip)) this.glLight = g.layer();      // (GPU mode, WebGL stage 2: the light kept on the chip, drawn into and laid from there, never copied across; the Canvas 2D one in Classic)
+      const LC = this.LC = gpu ? this.glLight : this.light, other = gpu ? this.light : this.glLight; if (other && other.width){ other.width = 0; other.height = 0; }
+      if (this.w && LC.width !== this.w){ LC.width = this.w; LC.height = this.h; } }
     const FLK = run.town && globalThis.__IQ_FLICK; if (FLK){ FLK.cur = []; FLK.frames.push({t: now, u: FLK.cur}); if (FLK.frames.length > (FLK.max || 2400)) FLK.frames.shift(); }      // tools: who is drawn in what order, facing and pose, frame by frame (tools/flicker83.cjs)
     const d = run.d, W = this.w, H = this.h;
     const lerp = (e, k) => e['p' + k] + (e[k] - e['p' + k]) * alpha;
@@ -1570,7 +1572,7 @@ export class WorldView {
     { const P = globalThis.__IQ_LIGHT; if (P) P.shadow = (P.shadow || 0) + performance.now() - tS0; }      // tools: the shadows' time
     // ---------------- light
     gmark('light');
-    const tL0 = performance.now(), L = this.light.getContext('2d');
+    const tL0 = performance.now(), L = this.LC.getContext('2d');
     // the hall and the town are seen whole (no torch ring, no vignette, the light lifted); only dungeons and raids keep the dark
     // the lift is full by day and smaller at night, so night still reads as night while everything stays visible
     const liftK = .5 + .28*smoothK((165 - dim)/70),      // (eased with the light, iq-m5-094: it stepped at two moments of every dusk)
@@ -1656,7 +1658,7 @@ export class WorldView {
     if (LIGHTCAST.on && UNITLIGHT.on && !(LITDBG && LITDBG.nounit)){ const near = []; for (const it of D){ const m = it[3]; if (!m || !m.u || m.u.art) continue; m.li = -1; const b = m.box; if (b[2] < 0 || b[0] > W || b[3] < 0 || b[1] > H) continue;
         if (LS.some(o => o.x + o.r > b[0] && o.x - o.r < b[2] && o.y + o.r*.62 > b[1] && o.y - o.r*.62 - WALL < b[3])) near.push(m); }
       if (near.length){ near.sort((p, q) => Math.abs(p.x - W/2) + Math.abs(p.y - H/2) - Math.abs(q.x - W/2) - Math.abs(q.y - H/2)); const full = lit || !lo;
-        UL = beginUnitLight(W, H, full ? this.light : lo, full ? 1 : lq); for (const m of near) m.li = sampleFeet(UL, m.x, m.y); } }
+        UL = beginUnitLight(W, H, full ? this.LC : lo, full ? 1 : lq); for (const m of near) m.li = sampleFeet(UL, m.x, m.y); } }
     // see-through: faded only where it hides at least half of the person (a table before a hero's legs stays solid)
     const hidden = (bs, F) => { let a = 0; for (const b of bs) a += Math.max(0, Math.min(b[2], F[2]) - Math.max(b[0], F[0]))*Math.max(0, Math.min(b[3], F[3]) - Math.max(b[1], F[1])); return a/((F[2] - F[0])*(F[3] - F[1])); };
     const fadeFor = (box, k) => { if (!box || LITDBG && LITDBG.nofade) return null; if (box.many){ if (box.memo === undefined) box.memo = focusR.find(F => hidden(box.many.filter(b => b[4] > F[4] + .02), F) >= .5) || null; return box.memo; }
@@ -1689,9 +1691,9 @@ export class WorldView {
     if (!(LITDBG && LITDBG.nomul)){ g.save(); g.globalCompositeOperation = 'multiply';
       if (lo && !lit){ g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'low';
         if (ULR){ const [rx, ry, rw, rh] = ULR; for (const [x0, y0, w0, h0] of [[0, 0, W, ry], [0, ry + rh, W, H - ry - rh], [0, ry, rx, rh], [rx + rw, ry, W - rx - rw, rh]]){ if (w0 <= 0 || h0 <= 0) continue; g.save(); g.beginPath(); g.rect(x0, y0, w0, h0); g.clip(); g.drawImage(lo, 0, 0, lo.width*lq, lo.height*lq); g.restore(); }      // (four plain rectangles round them: cheaper than one clip with a hole)
-          g.imageSmoothingEnabled = false; g.drawImage(this.light, rx, ry, rw, rh, rx, ry, rw, rh); }
+          g.imageSmoothingEnabled = false; g.drawImage(this.LC, rx, ry, rw, rh, rx, ry, rw, rh); }
         else g.drawImage(lo, 0, 0, lo.width*lq, lo.height*lq); }
-      else g.drawImage(this.light, 0, 0); g.restore(); }
+      else g.drawImage(this.LC, 0, 0); g.restore(); }
     { const P = globalThis.__IQ_LIGHT; if (P){ const ms = tLb + performance.now() - tM0; P.n++; P.ms += ms; P.max = Math.max(P.max, ms); if (P.all.length < 4000) P.all.push(ms); } }      /* tools: the light pass's time (set globalThis.__IQ_LIGHT = {n: 0, ms: 0, max: 0, all: []}) */
     if (LITDBG && LITDBG.nopost) return;      // (tools: the frame as lit, without what is drawn over the light after it)
     const overFloor = (px, py) => { const u = (px - ox)/TW, v = (py - oy)/TH, c = Math.floor((u + v)/2), r = Math.floor((v - u)/2); return isFloor(c, r) && exp[r*d.W + c]; };      // screen point to the cell under it
