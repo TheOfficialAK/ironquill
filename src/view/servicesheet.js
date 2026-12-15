@@ -125,9 +125,11 @@ export function svcsSheet(h, g, x, y, w, ht, closeBtn){
         if (open){ const O = offersAt(G, m.place, r.svc) || [], up = O.filter(o => o.up).length;
           if (!O.length) B.push(h.tb(g, emptyWhy(G, m.place, r.svc), x + 14, w - 28, FAINT, 4, r.tip));
           for (const o of O.slice(0, 4)) B.push(offerRow(h, g, x + 4, w - 8, o));
-          if (r.svc !== 'mounts' || O.length) B.push({h: 26, draw: by => { const more = O.length > 4 ? `SEE ALL ${O.length}` : 'SEE THE SHOP', bw = textWidth(more) + 20;
-            T(g, O.length > 4 ? `${O.length - 4} more in the shop${up > 4 ? `, ${up - 4} of them better for a hero` : ''}.` : 'The shop itself, with its keeper.', x + 14, by + 7, FAINT);
-            btn(h, g, x + w - 14 - bw, by + 1, bw, more, () => h.open({k: 'svc', place: m.place, svc: r.svc, via: 'courier', prev: m}), DIM); h.withTip(r.tip); h.hits[h.hits.length - 1].go = 'svc'; }}); } } } }
+          if (r.svc !== 'mounts' || O.length){ const more = O.length > 4 ? `SEE ALL ${O.length}` : 'SEE THE SHOP', bw = textWidth(more) + 20,      /* (the line kept clear of its button, wrapped, 410) */
+              ML = wrap(O.length > 4 ? `${O.length - 4} more in the shop${up > 4 ? `, ${up - 4} of them better for a hero` : ''}.` : 'The shop itself, with its keeper.', w - 34 - bw);
+            B.push({h: Math.max(26, ML.length*10 + 8), draw: by => {
+            ML.forEach((l, i) => T(g, l, x + 14, by + (ML.length > 1 ? 4 : 7) + i*10, FAINT));
+            btn(h, g, x + w - 14 - bw, by + 1, bw, more, () => h.open({k: 'svc', place: m.place, svc: r.svc, via: 'courier', prev: m}), DIM); h.withTip(r.tip); h.hits[h.hits.length - 1].go = 'svc'; }}); } } } } }
   h.pagedBlocks(g, 'svcs', stickTitles(B), x, y + 12, w, y + ht - 8);
   h.hits.push({x, y, w, h: ht, fn: () => {}});
 }

@@ -72,13 +72,6 @@
    "why": "Fails the same on origin/main at iq-m5-342 (tools/police/talk147.mjs live, the knight-and-rogue Company's Grade III contract): nobody, founders included, says a written conversation in that contract, so neither newcomer has one; not this release's (the north's land and places touch no contract talk). The talk's next build owns it. Renewed 12 Dec on the user's word (\"Renew to 19 Dec\"): still owned and not fixed in 405-406; fixed or re-owned by 19 Dec."
   },
   {
-   "check": "live:a long watch holds its memory, then plays offline (iq-m5-325)",
-   "case": "/The canvases' peak grew from [\\d.]+ to [\\d.]+ million pixels from the first round of places to the next/",
-   "owner": "main at iq-m5-342 (the memory trim, iq-m5-325); renewed for the 405-406 release",
-   "expires": "2026-12-19",
-   "why": "Not this release's: run alone (tools/memwatch325.cjs, MEMFAST 6, STEP 15) origin/main peaks 52.2 then 71.5 Mpx against its bound of 73, this release 50.8 then 67.2 against 71.5, the same caches growing the same way (the rig's looks, the buildings, the realm map's chunks to their cap of 60); the full tier's 56 to 82 was the watch under three workers, where the second round's saltmere and millbrook peaks land with more still painted. The memory build owns the bound or the trims. Renewed 12 Dec on the user's word (\"Renew to 19 Dec\"): still owned and not fixed in 405-406; fixed or re-owned by 19 Dec."
-  },
-  {
    "check": "live:epic journeys: the pilot played to its end",
    "case": "/a party without founders/",
    "owner": "work-r4r5 (R5; next: the founderless four's own fight in the Drowned Workings); renewed for the 405-406 release",
@@ -91,34 +84,6 @@
    "owner": "work-raidheroes job 3",
    "expires": "2026-12-15",
    "why": "Fails the same on work-raidheroes at a3eb2889 (job 1), before job 2; a grade 1 contract that job 2's raid-only change cannot reach. To be looked at with job 3."
-  },
-  {
-   "check": "live:a long watch holds its memory, then plays offline (iq-m5-325)",
-   "case": "/The JS heap reached \\d+(\\.\\d+)? MB on a long watch \\(ceiling 150 MB\\)/",
-   "owner": "the build after 407 (towns thread)",
-   "expires": "2026-12-19",
-   "why": "The JS heap reaches about 190 MB on a long watch against a 150 MB ceiling, the same on live 406. Waived for 407 on the user's word of 14 Dec (\"Plan it, waive memory\"); fixed in the next build, by 19 Dec."
-  },
-  {
-   "check": "live:a long watch holds its memory, then plays offline (iq-m5-325)",
-   "case": "/The heap's peak grew from \\d+(\\.\\d+)? MB on the first round of places to 1[89]\\d(\\.\\d+)? MB on the next/",
-   "owner": "the build after 407 (towns thread)",
-   "expires": "2026-12-19",
-   "why": "The same heap as the waived 150 MB ceiling above, read as a second round's peak: 189 MB against a bound of 189 on a slow runner (passed on two earlier 407 runs). Part of the memory waived for 407 on the user's word of 14 Dec (\"Plan it, waive memory\"); fixed with it, by 19 Dec."
-  },
-  {
-   "check": "tools:release checks: the places' frames, rain, snow and night",
-   "case": "/The scenes' frame check \\(places\\) failed: .*work too long: [0-9.]+ ms, 40 allowed for a raid on the Guild Quarter.*scene frame checks FAIL: 1 problem\\(s\\)/s",
-   "owner": "410 (WebGL by default: raids drawn on the GPU)",
-   "expires": "2026-12-19",
-   "why": "Waived 15 Dec on the user's word (\"Waive it, ship now\"): the night raid's frame work over its 40 ms on the loaded runner (43.5 to 50.5 ms) for 408 and 409 only, the raid's sole problem; WebGL (410) is the speed fix under his rule (no more patch-style speed work). Measured alone with one tool on one runner: 407 27.3 ms, 408 28.9 ms. Any other frame problem still fails."
-  },
-  {
-   "check": "live:a long watch holds its memory, then plays offline (iq-m5-325)",
-   "case": "/The canvases held \\d+(\\.\\d+)? million pixels on a long watch \\(ceiling 95\\)/",
-   "owner": "410 (WebGL by default; measure the canvas ceiling in GPU mode)",
-   "expires": "2026-12-19",
-   "why": "Waived 15 Dec on Alastair's word (\"Waive it\", 10:20Z): the long watch's canvas ceiling only. 409 run 49510046173 read 96.17 Mpx against 95, the same round-to-round climb already waived to 19 Dec under his 14 Dec \"Plan it, waive memory\"; 409 adds no canvases of its own in view code."
   }
  ],
  "entries": []

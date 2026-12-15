@@ -41,6 +41,10 @@ const LV = +(process.env.LV || 34);
 // GL=1: the same scenes drawn by the graphics chip (WebGL stage 1, src/gfx/glbatch.js); each also reports the chip's batches a
 //   frame, the quads, the pictures copied to it, the calls drawn on the scratch canvas and laid as layers, and any blend it lacks
 const GPU = !!process.env.GL;
+// the work a frame takes judged only in Classic: on the GPU the release machines draw with a software chip, whose timings say
+// nothing of a phone's (the user, 15 Dec: "measure on GPU"; the counts, calls, quads and canvases, are judged as always).
+// GL_WORK=1 judges it on the GPU too, for a machine with a real chip
+const JUDGE_WORK = !GPU || process.env.GL_WORK === '1';
 const corpus = label => { const dir = path.join(ROOT, 'tools/savecorpus'), b = fs.readdirSync(dir).sort((a, c) => a.localeCompare(c, undefined, {numeric: true})).reverse().find(d => fs.existsSync(path.join(dir, d, label + '.json.br')));
   const S = JSON.parse(zlib.brotliDecompressSync(fs.readFileSync(path.join(dir, b, label + '.json.br'))).toString()), keys = Object.assign({}, S.keys), now = Date.now();
   const restamp = o => { if (!o) return; o.at = now - 5000; if (o.atS != null) o.atS = now - 5000; };
@@ -255,7 +259,7 @@ const SETUP = {
     if (F.world < 50 && GQ < 50){ bad++; console.log(`   the scene itself not drawn: ${F.world} calls a frame outside the interface${GPU ? `, ${GQ} quads on the chip` : ''}`); }      // (GPU mode: the chip's quads are the scene's own count; a kept picture is drawn in a call or two)
     const row = {scene: label.trim(), budget: b.calls, cvBudget: b.cv, calls: F.calls, scene_: F.world, hud: F.hud, work: wk, cv: CV.rate};
     if (F.calls > b.calls){ bad++; console.log(`   over its budget: ${F.calls} drawing calls a frame, ${b.calls} allowed for ${b.what} (view/framebudget.js)`); }
-    if (wk != null && wk > (b.work || MAX_WORK)){ bad++; console.log(`   the frame's work too long: ${wk} ms, ${b.work || MAX_WORK} allowed for ${b.what}`); }
+    if (wk != null && wk > (b.work || MAX_WORK) && JUDGE_WORK){ bad++; console.log(`   the frame's work too long: ${wk} ms, ${b.work || MAX_WORK} allowed for ${b.what}`); }
     if (CV.rate > b.cv){ bad++; console.log(`   over its budget: ${CV.rate} canvases made a second, ${b.cv} allowed for ${b.what} (view/framebudget.js), by ${CV.top.map(([k, n]) => k + ' ' + n).join(' | ')}`); }
     if (PROFILE && CV.top.length) console.log('   canvases made in the 3 s: ' + CV.top.map(([k, n]) => k + ' ' + n).join(' | '));
     if (PROFILE){ const P = await prof(2); console.log('   (a frame) by caller: ' + P.a.map(([k, n]) => `${k} ${n}`).join(' | ')); console.log('   by line: ' + P.l.map(([k, n]) => `${k} ${n}`).join(' | ')); console.log('   by call: ' + P.k.map(([k, n]) => `${k} ${n}`).join(' | ')); console.log('   canvases made by: ' + P.cv.map(([k, n]) => `${k} ${n}`).join(' | ')); }
@@ -275,7 +279,7 @@ const SETUP = {
       if (cov !== false && FH.world > BUD.S){ bad++; console.log(`   the scene drawn under a full-screen sheet: ${FH.world} calls a frame`); }
       if (cov !== false && FH.calls > BUD.B.sheet.calls){ bad++; console.log(`   over its budget: ${FH.calls} drawing calls a frame with a full-screen page open, ${BUD.B.sheet.calls} allowed (view/framebudget.js)`); }
       await p.evaluate(() => { window.__iq.hud.modal = window.__dfPrev || null; window.__dfPrev = undefined; }); await p.waitForTimeout(900);
-      const FB = await frames(1); if (FB.world < 50){ bad++; console.log(`   the scene not drawn again once the sheet closed: ${FB.world} calls a frame`); } }
+      const FB = await frames(1); if (FB.world < (GPU ? Math.min(50, .5*F.world) : 50)){ bad++;      /* (GPU: a scene batched into few calls, held to half its own count before the sheet) */ console.log(`   the scene not drawn again once the sheet closed: ${FB.world} calls a frame`); } }
     rows.push(row);
     await p.evaluate(() => { const q = window.__iq; q.hud.modal = null; q.hud.watchScene = false; if (q.endWar) q.endWar(); q.setSpeed(1); });
   }
