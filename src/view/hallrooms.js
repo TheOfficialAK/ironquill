@@ -305,6 +305,37 @@ export function hxPrune(L, objs, PL, also){ const d = L.d, W = d.W; let n = 0; i
   const free = (x, y) => x >= 0 && y >= 0 && x < W && y < d.H && d.tiles[y*W + x] === 1 && !d.block[y*W + x];
   for (const o of objs.slice()) if (/^hx_/.test(o.type) && USES[o.type] && !useSpots(o, free, true).length){ PL.undo(o); n++; }
   n += hxDepth(objs, PL, also);      /* (also: the 3D pieces laid outside objs, the feast's chairs among them, compared against, never taken up) */
+  n += hxReach(L, objs, PL);
+  n += hxCrowd(L, objs, PL, also);
+  return n; }
+/* a room still walkable: no more than about half its floor taken (tools/police/hallrooms.mjs wants a half at most), the new
+   pieces taken up again, the largest first, till it is (iq-m5-410: the doubled art filled a lodge or the Counting House past it) */
+function hxCrowd(L, objs, PL, also){ const d = L.d, W = d.W; let n = 0;
+  for (const B of L.bld || []){ if (B.state !== 'built') continue;
+    const inB = (x, y) => x >= B.ix && x < B.ix + B.iw && y >= B.iy && y < B.iy + B.ih;
+    for (let pass = 0; pass < 20; pass++){ const raised = new Set(), any = new Set();
+      for (const p of d.props){ const x = Math.floor(p.x), y = Math.floor(p.y); if (inB(x, y)) any.add(y*W + x); if (p.type === 'loftdeck' || p.m3 === 'loftbed') for (const dy of [0, 1]) raised.add((y + dy)*W + x); }
+      for (const o of objs.concat((also || []).filter(o => !objs.includes(o)))) for (let y = o.y; y < o.y + (o.h || 1); y++) for (let x = o.x; x < o.x + (o.w || 1); x++){ if (!inB(x, y)) continue; any.add(y*W + x); if (o.type === 'loftdeck' || o.type === 'loftbed') raised.add(y*W + x); }
+      let tot = 0, full = 0; for (let y = B.iy; y < B.iy + B.ih; y++) for (let x = B.ix; x < B.ix + B.iw; x++){ const i = y*W + x; if (raised.has(i)) continue; tot++; if (any.has(i)) full++; }
+      if (!tot || full/tot <= .52) break;
+      const mine = objs.filter(o => /^hx_/.test(o.type) && inB(o.x, o.y)).sort((a, b) => (b.w || 1)*(b.h || 1) - (a.w || 1)*(a.h || 1));
+      if (!mine.length) break; PL.undo(mine[0]); if (objs.includes(mine[0])) break; n++; } }
+  return n; }
+/* every open cell of a room reached from its door (tools/police/hallrooms.mjs): a new piece that walls a cell off, alone or
+   with what came after, is taken up again, nearest the cut-off cells first (iq-m5-410: the doubled art left a cell or
+   four of the early Quarter's rooms shut in) */
+function hxReach(L, objs, PL){ const d = L.d, W = d.W; let n = 0;
+  for (const B of L.bld || []){ if (B.state !== 'built') continue; const dr = (B.doors || [])[0]; if (!dr) continue;
+    const inB = i => { const x = i % W, y = (i / W) | 0; return x >= B.ix && x < B.ix + B.iw && y >= B.iy && y < B.iy + B.ih; }, isDoor = i => (B.doors || []).some(([x, y]) => y*W + x === i);
+    const open = i => (d.tiles[i] === 1 || d.tiles[i] === 3) && !d.block[i];
+    for (let pass = 0; pass < 12; pass++){ const start = dr[1]*W + dr[0], seen = new Set([start]), q = [start];
+      while (q.length){ const i = q.pop(); for (const j of [i + 1, i - 1, i + W, i - W]){ if (seen.has(j) || !(inB(j) || isDoor(j)) || !open(j)) continue; seen.add(j); q.push(j); } }
+      const cut = []; for (let y = B.iy; y < B.iy + B.ih; y++) for (let x = B.ix; x < B.ix + B.iw; x++){ const i = y*W + x; if (open(i) && !seen.has(i)) cut.push([x, y]); }
+      if (!cut.length) break;
+      const dist = o => Math.min(...cut.map(([x, y]) => Math.max(0, o.x - x, x - (o.x + (o.w || 1) - 1)) + Math.max(0, o.y - y, y - (o.y + (o.h || 1) - 1))));
+      const mine = objs.filter(o => /^hx_/.test(o.type) && o.x < B.ix + B.iw && o.x + (o.w || 1) > B.ix && o.y < B.iy + B.ih && o.y + (o.h || 1) > B.iy).sort((a, b) => dist(a) - dist(b));
+      if (!mine.length || dist(mine[0]) > 2) break;
+      PL.undo(mine[0]); if (objs.includes(mine[0])) break; n++; } }
   return n; }
 /* a new piece that would be drawn out of its true order against a neighbour (a long piece's strips against a chair set
    tight before it, tools/police/depth341.mjs) is taken up again: the old piece keeps its place */
