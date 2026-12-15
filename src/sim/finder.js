@@ -271,7 +271,7 @@ export function runHour(g, L){
     T.fwon = L.res.won; L.phase = 'job'; L.start = g.clock; L.jobEnd = L.outAt;
     L.beyond = (noteBeyond(g, {kind: 'finder', seed: L.seed, party: snapParty(g, [L.name]).concat((q.heroes || []).slice().sort((a, b) => b.lv - a.lv).slice(0, 3).map((z, i) => ({name: z.name || `${q.name.split(' ').pop()} ${['blade', 'bow', 'hand'][i]}`, cls: z.cls || 'knight', lv: z.lv || (h.lv || 1)}))),
       lv: (siteById(L.site) || {level: h.lv}).level, grade: (siteById(L.site) || {grade: 2}).grade, won: L.res.won, rival: L.guild, sub: `${L.name} with ${L.guild}`, line: `${L.name} runs ${siteName(L.site)} with ${L.guild}.`, site: L.site}) || {}).id || null;
-    feed(g, `${L.name} goes into ${siteName(L.site)} with ${L.guild}.`, {col: L.col}); return; }
+    feed(g, `${L.name} goes into ${siteName(L.site)} with ${L.guild}.`, {col: L.col, beyond: L.beyond}); return; }      // (WATCH on its line, the owner 15 Dec)
   if (L.phase === 'job' && g.clock >= L.jobEnd){ const res = L.res;
     if (res.grave){ h.injuredUntil = g.clock + 6*DAY; h.graveUntil = h.injuredUntil; }
     else if (res.hurt > 0) h.injuredUntil = Math.max(h.injuredUntil || 0, g.clock + Math.min(DAY*.98, res.hurt*HOUR));

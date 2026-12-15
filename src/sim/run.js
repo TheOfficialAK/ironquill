@@ -5228,7 +5228,7 @@ function sceneCore(run){
       const all = run.foes.filter(f => f.sceneKind), tot = all.reduce((a, f) => a + f.maxHp, 0), left = live.reduce((a, f) => a + f.hp, 0), down = all.filter(f => !f.alive && !f.fled).length;
       const flee = S.fight.flee != null ? S.fight.flee : .6;
       if (S.fight.judge && !S.routed && !S.lost && live.length && run.t - S.fight.start > (S.fight.max || 90) && 1 - left/Math.max(1, tot) < flee){ S.lost = true; S.routed = true; S.judged = true;      // (judge: the tourney's beast round, iq-m5-404: at its time a beast not driven back has won it; the keepers lead it off)
-        for (const f of live){ f.fleeing = true; f.exit = exitFor(run, f); } logLine(run, `Time! ${live[0].name} still stands; the keepers drive it back to its pen.`, 'bad'); }
+        for (const f of live){ f.fleeing = true; f.exit = exitFor(run, f); } logLine(run, S.fight.judgeSay ? S.fight.judgeSay.replace('{F}', live[0].name) : `Time! ${live[0].name} still stands; the keepers drive it back to its pen.`, 'bad'); }      /* (judgeSay: a contract's master that held, view/workreel.js) */
       if (!S.routed && live.length && (S.fight.stand ? run.t - S.fight.start > (S.fight.max || 90) : (1 - left/Math.max(1, tot) >= flee || down*2 >= S.total || run.t - S.fight.start > (S.fight.max || 90)))){ S.routed = true;      // (stand: a great beast fights to the end or to its time, iq-m5-277)
         // the most beaten of them throws down their weapon and kneels instead of running, where the scene has it (iq-m5-064)
         const yl = S.yields && !run.foes.some(f => f.yielded) ? live.slice().sort((a, b) => a.hp/a.maxHp - b.hp/b.maxHp).slice(0, S.yields) : [];
