@@ -713,8 +713,8 @@ export class WorldView {
     g.globalAlpha = 1;
     // the Company's name tags: stacked upward when heroes stand close, so every name stays readable (front ones first)
     { const names = this.labels.filter(l => l.kind === 'name'), lay = stackNames(names, k, textWidth, this.minLabelY, this.maxLabelY);
-      for (const {l, x0, y0, tw, th} of lay){ if (shut(x0, y0, tw, th)) continue; rec('name tag', x0, y0, tw, th, l.text);
-        keep.push({x: x0, y: y0, w: tw, h: th}); if (l.alpha != null) g.globalAlpha = l.alpha; T(g, l.text, x0 + tw/2, y0 + 1, l.col, 'center', '#1a0e08'); g.globalAlpha = 1; if (l.who) (this.tagHits = this.tagHits || []).push({id: 'hero:' + l.who, x: x0, y: y0, w: tw, h: th}); } }
+      for (const {l, x0, y0, tw, th} of lay){ if (shut(x0, y0, tw, th)) continue; const seen = l.alpha == null || l.alpha > .3; if (seen) rec('name tag', x0, y0, tw, th, l.text);      /* (a speaker's tag faded out: the bubble may cover where it was) */
+        if (seen) keep.push({x: x0, y: y0, w: tw, h: th}); if (l.alpha != null) g.globalAlpha = l.alpha; T(g, l.text, x0 + tw/2, y0 + 1, l.col, 'center', '#1a0e08'); g.globalAlpha = 1; if (l.who) (this.tagHits = this.tagHits || []).push({id: 'hero:' + l.who, x: x0, y: y0, w: tw, h: th}); } }
     // the marks over heads (iq-m5-111): a gold ! or a silver ? in a small plate; tapped, the keeper's card (hud.openTalk)
     for (const l of this.labels) if (l.kind === 'mark'){ const mx = Math.round(l.x*k), my = Math.round(l.y*k) - 14; if ((this.minLabelY && my < this.minLabelY) || (this.maxLabelY && my + 11 > this.maxLabelY)) continue;
       if (shut(mx - 5, my - 1, 11, 13)) continue; rec('mark', mx - 5, my - 1, 11, 13, l.mark);
@@ -845,6 +845,11 @@ export class WorldView {
   dunNameA(run, now){ const want = run.inFight ? DUN_NAME.fight : 1, t = now || 0;
     if (this._dnT !== t){ const dt = this._dnT == null ? 1 : Math.max(0, Math.min(.2, t - this._dnT)); this._dnT = t; this._dnA = this._dnA == null ? want : this._dnA + (want - this._dnA)*Math.min(1, dt*DUN_NAME.ease); }
     return Math.round(this._dnA*100)/100; }
+  /* a hero's own name tag over their head stepped aside while their bubble shows, faded back after (15 Dec, after the
+     user's "chat bubbles are not appearing": the names stacked over a bunched party were what crowded the speech out) */
+  speakA(run, e, now){ const S = this._spkA || (this._spkA = new Map()), t = now || 0, on = (run.bubbles || []).some(b => b.id === e.id && b.t > 0);
+    const q = S.get(e.id) || {a: 1, t}, dt = Math.max(0, Math.min(.2, t - q.t)); q.t = t;
+    q.a = on ? Math.max(0, q.a - dt*8) : Math.min(1, q.a + dt*DUN_NAME.ease*.5); S.set(e.id, q); return q.a; }
   /* over a unit's head: its health, its name, the ring when it was just found */
   unitTop(run, e, foe, dead, x, y, g, now){
     const wa = foe && !dead ? waitAlpha(e) : 1;      /* a waiting foe's bar fades with it, and is never left behind (iq-m5-281) */
@@ -854,7 +859,7 @@ export class WorldView {
         if (!dead){ const w = e.boss ? 28 : e.rank === 'champion' ? 22 : 14, pp = (!foe || e.person || e.stranger || e.npc) && !e.boss && !e.small ? headDrop() : 0, gb = foe && e.layers && GB_ART.test(e.layers[0]) && META[e.layers[0]], top = Math.round(Math.min(y - (e.boss ? 60 : e.rank === 'champion' ? 46 : e.small ? 28 : 36) + pp, gb ? y - gb[5]*(e.big || 1)*GB_TOP - (e.lift || 0) - 3 : 1e9)),      /* (a great beast or a giant drawn at its own size: its bar over its back, iq-m5-333b) */      /* (a person's bar comes down with their crown, iq-m5-137) */ v = Math.max(0, e.hp / e.maxHp);      // (on a whole pixel, iq-m5-129: a moving hero's bar between two rows was smeared, half lit by the wall behind)
       if (foe && e.rank === 'champion' && e.aware && !run.home) this.labels.push({kind: 'text', x, y: top - 2, text: e.name, col: '#ffd36a', up: 2});      // only a champion is worth naming over its head
       if (e.nameTag) this.labels.push(run.scene && !e.tag ? {kind: 'name', x, y: top, above: true, text: String(e.name).split(' ')[0], col: e.tagCol || '#f2dca0', who: e.stranger || e.staff ? null : e.name} : {kind: 'name', x, y: top + 4, text: e.tag || e.name, col: e.tagCol || '#f2dca0', who: e.stranger || e.staff ? null : e.name});      /* (in a scene, the first name over the bar, iq-m5-334f: whole names stacked into a heap over a hunt) */      // (another party: one tag, its guild's name in its colour, iq-m5-110)
-      if (!foe && !e.nameTag && e.cls && e.team === 0 && e.ally == null && !run.home && !run.scene && !run.raid && !run.camp && e.name) this.labels.push({kind: 'name', x, y: top, above: true, text: String(e.name).split(' ')[0], col: '#f2dca0', who: e.name, alpha: this.nums.some(n => n.skill && n.id === e.id && n.t < (n.life || 1)) ? 0 : this.dunNameA(run, now), bw: w});      /* (hidden while its cast's name rises over it) */      /* (over the health bar, not under it: the user, 24 Nov) */      /* the Company's first names over their heads in a dungeon, faded to a third while a fight is on (iq-m5-333) */
+      if (!foe && !e.nameTag && e.cls && e.team === 0 && e.ally == null && !run.home && !run.scene && !run.raid && !run.camp && e.name) this.labels.push({kind: 'name', x, y: top, above: true, text: String(e.name).split(' ')[0], col: '#f2dca0', who: e.name, alpha: this.nums.some(n => n.skill && n.id === e.id && n.t < (n.life || 1)) ? 0 : this.dunNameA(run, now)*this.speakA(run, e, now), bw: w});      /* (hidden while its cast's name rises over it) */      /* (over the health bar, not under it: the user, 24 Nov) */      /* the Company's first names over their heads in a dungeon, faded to a third while a fight is on (iq-m5-333) */
       if (e.mark && e.person && !e.hidden) this.labels.push({kind: 'mark', x, y: top - 2, mark: e.mark, pid: e.person.id});      // a keeper with work (!) or someone a quest wants (?), iq-m5-111
       if (run.raid && !run.home && e.id != null) this.labels.push({kind: 'hit', x, y, unit: e.id});      // a raid: anyone in it tapped to follow (the user, 11 Nov; iq-m5-203)
       else if (run.home && e.name && (e.hero || (typeof e.id === 'string' && e.id.startsWith('h_')))) this.labels.push({kind: 'hit', x, y, who: e.name});      // tap a hero anywhere on them to follow (the user, 29 Oct)
