@@ -1582,7 +1582,7 @@ export class WorldView {
        lift = c => open ? c.replace(/\d+/g, v => Math.round(255 - (255 - +v)*liftK)) : c;
     // the soft light is laid in a smaller buffer (about 260 px across) and scaled up smoothly; the old light, full size
     const QQ = Q(), lq = soft ? Math.max(1, Math.round(W/260)) + QQ.lightStep : 1; let LL = L, lo = null;      /* (the battery saver a step coarser, view/quality.js, iq-m5-287) */
-    if (lq > 1){ lo = this.lightLo || (this.lightLo = document.createElement('canvas')); const lw = Math.ceil(W/lq), lh = Math.ceil(H/lq); if (lo.width !== lw || lo.height !== lh){ lo.width = lw; lo.height = lh; } LL = lo.getContext('2d'); LL.setTransform(1/lq, 0, 0, 1/lq, 0, 0); }
+    if (lq > 1){ lo = L.__gpu ? (this.lightLoGL && this.lightLoGL.chip === L.chip ? this.lightLoGL : (this.lightLoGL = L.layer())) : this.lightLo || (this.lightLo = document.createElement('canvas'));      /* (GPU mode, WebGL stage 3: the small light buffer kept on the chip, so it is not sent there each frame) */ const lw = Math.ceil(W/lq), lh = Math.ceil(H/lq); if (lo.width !== lw || lo.height !== lh){ lo.width = lw; lo.height = lh; } LL = lo.getContext('2d'); LL.setTransform(1/lq, 0, 0, 1/lq, 0, 0); }
     LL.globalCompositeOperation = 'source-over'; LL.fillStyle = lift(run.ambient || 'rgb(74,68,88)'); LL.fillRect(0, 0, W, H);
     LL.globalCompositeOperation = 'lighter';
     // the old light (LIGHTCAST.soft off): pools in warm bands; a flame's pool breathes with it
