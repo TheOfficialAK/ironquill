@@ -15,6 +15,7 @@ import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { ROLES, ROLE_ORDER, HOUSEHOLD_TIPS, members, countOf, wantOf, stewardWant, beds, lodgeUp, roleOpen, staffed, householdWages, householdLine, whyNoHire, hireHelper, letGo, errandsOut, whereWord, stateOf } from '../sim/household.js';
 import { fixPack, packLine, PACK, packCap, PACK_TIPS, companyAway } from '../sim/pack.js';
 import { gearVerdict } from '../sim/verdict.js';      // the one verdict, as the item card's (14 Dec)
+import { placeName } from '../sim/company.js';
 import { period } from '../sim/ledger.js';
 import { gemName } from '../sim/forge.js';
 import { RELICS } from '../sim/relics.js';
@@ -109,3 +110,4 @@ export function packBlocks(h, g, x, w, B){
   const log = P.log.slice(-4).reverse(); if (log.length){ B.push({h: 12, draw: by => T(g, 'LATELY', x + 10, by + 2, FAINT)}); for (const e of log) B.push(h.tb(g, `${onDay(e.day, G)}: ${e.text}`, x + 10, w - 20, FAINT, 2)); }
 }
 export function packPop(h, g, x, y, w, ht){ const m = h.modal; if (m.tip) h.hits.push({x, y, w, h: ht, fn: () => { m.tip = null; }}); }
+const placeWord = got => { if (!got || !got.where) return 'the road'; return got.where === 'hall' ? 'the hall' : placeName(got.where); };

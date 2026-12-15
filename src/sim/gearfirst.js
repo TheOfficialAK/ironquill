@@ -16,7 +16,7 @@
    and it's better gear, if not, scrap, if not worth the scrap, sell"): a piece stays only when it is held for one of the
    Company, a real upgrade for someone now, or kept for a hero by your own hand. No spares and no "later": anything else is
    scrapped or sold (sim/guild.js scrapOrSell). Deterministic: nothing here rolls dice. */
-import { canUse, slotFor } from './items.js';
+import { canUse, slotFor, score } from './items.js';
 import { FOUNDERS } from './people.js';
 import { fitGain } from './run.js';
 import { stewardMayFit, keptFrom, keptFor } from './gear.js';
