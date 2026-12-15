@@ -293,7 +293,7 @@ export class BatchContext {
   /* the frame's end: everything waiting laid on the chip (main.js, before the browser shows the frame) */
   finish(){ this.sync(); this.layGroup(); this.chip.flush(); }
   /* a picture kept on the chip and drawn into there (the light, WebGL stage 2): a canvas to the views, its own context */
-  layer(){ return new GLCanvas(this.chip); }
+  layer(w, h){ const c = new GLCanvas(this.chip); if (w) c.width = w; if (h) c.height = h; return c; }
 }
 class GLCanvas {
   constructor(chip){ this.chip = chip; this.__glLayer = true; this._w = 0; this._h = 0; this.__v = 0; this.fbo = this.tex = this.scratchTex = null; this.tw = this.th = -1; this.slot = null; this.ctx = null; }
@@ -326,7 +326,7 @@ export function selfTest(){
       const l = mkL(), q = l.getContext('2d'); q.fillStyle = '#707888'; q.fillRect(0, 0, W, H); q.globalCompositeOperation = 'lighter'; q.drawImage(spr, 12, 14, 16, 16);      // (a light kept apart, stage 2: drawn into, then laid in 'multiply', whole and a part of it)
       g.save(); g.globalCompositeOperation = 'multiply'; g.drawImage(l, 0, 0, W, 20, 0, 0, W, 20); g.drawImage(l, 8, 20, 30, 20, 8, 20, 30, 20); g.restore(); return q.getImageData(14, 16, 2, 2).data; };
     const a = mk(), A = a.getContext('2d'), la = scene(A, mk); const da = A.getImageData(0, 0, W, H).data;
-    const b = mk(), B = new BatchContext(b, 1), lb = scene(B, () => B.layer()); const db = B.getImageData(0, 0, W, H).data; let bad = 0;
+    const b = mk(), B = new BatchContext(b, 1), lb = scene(B, () => B.layer(W, H)); const db = B.getImageData(0, 0, W, H).data; let bad = 0;
     for (let i = 0; i < 16; i++) if (Math.abs(la[i] - lb[i]) > 3) return `the self-test's kept light read back as ${[...lb.slice(0, 4)]}, not ${[...la.slice(0, 4)]}`;
     let at = -1; for (let i = 0; i < da.length; i += 4) if (Math.abs(da[i] - db[i]) > 3 || Math.abs(da[i + 1] - db[i + 1]) > 3 || Math.abs(da[i + 2] - db[i + 2]) > 3){ bad++; if (at < 0) at = i; }
     const ge = B.chip.gl.getError(), how = at < 0 ? '' : ` (first at ${at/4 % W},${Math.floor(at/4/W)}: ${[...da.slice(at, at + 4)]} drawn as ${[...db.slice(at, at + 4)]}; GL error ${ge})`;
