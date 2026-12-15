@@ -1,17 +1,18 @@
 {
- "from": "work-407 8e0cab6 (rival trips by gear, the party waits for everyone and takes a healer at five, the Steward's own call-backs; accepted by the user 14 Dec: \"slower new pace if legit is fine\"); seed 4100 reaches rank C just after day 500",
+ "from": "work-408 f3d4acae (gear goes to the hero it suits, small-party talk, pack and memory work; accepted by the user 15 Dec: \"Accept 408 pace\"); seed 4100 reaches rank C on day 466",
  "days": 500,
  "values": {
   "4100": {
-   "rankD": 115,
-   "lv20": 124,
-   "renown300": 9268
+   "rankD": 124,
+   "lv20": 127,
+   "renown300": 10437,
+   "rankC": 466
   },
   "6100": {
-   "rankD": 129,
-   "lv20": 134,
-   "renown300": 11071,
-   "rankC": 401
+   "lv20": 127,
+   "rankD": 130,
+   "renown300": 10115,
+   "rankC": 418
   }
  }
 }
