@@ -145,3 +145,43 @@ export async function canary(){ const r = await quarter({cases: [['C', 3]], bloc
   return r.some(f => f.sev === 'error'); }
 
 if (import.meta.url === `file://${process.argv[1]}`){ const r = [...await data(), ...await live(), ...await quarter()]; for (const f of r) console.log(f.sev.padEnd(5), f.text); console.log(r.filter(f => f.sev === 'error').length ? 'FAIL' : 'leaving together holds'); }
+/* the gate both ways, by squads (15 Dec, the owner: "everyone crowding then slowly moving off but a team(s) still stand
+   around waiting"). Forty heroes in their squads, rank C. Everyone sets out at once: each squad gathers as its own group,
+   no two stand on one spot (closer than CLOSE) while gathered, the plate counts them setting out. Then everyone comes
+   home at once: they come in as several groups, no two stand on one spot inside the gate, and by LEAVE.arriveCap and a
+   little none is still coming in; nobody is taken off the map and sent in again. */
+export const CLOSE = .3;
+export async function arrive(){
+  stubCanvas(); const out = [], LV = await imp(AT), HM = await imp('src/view/hallmap.js'), H = await imp('src/sim/hall.js'), SQ = await imp('src/sim/squads.js'), { quarterGuild } = await imp('tools/police/quarter168.mjs');
+  const R0 = Math.random, rows = [], err = t => out.push(F('error', 'the gate by squads', t, AT)), crowd = ws => { let n = 0; for (let i = 0; i < ws.length; i++) for (let j = i + 1; j < ws.length; j++) if (Math.hypot(ws[i].x - ws[j].x, ws[i].y - ws[j].y) < CLOSE) n++; return n; };
+  Math.random = seeded(410);
+  try {
+    const g = await quarterGuild('C', 3, {heroes: 0}), f = Object.values(g.heroes)[0], CL = ['knight', 'cleric', 'rogue', 'ranger', 'mage'];
+    for (let k = 0; k < 40; k++){ const n = 'Hero' + k; g.heroes[n] = Object.assign(JSON.parse(JSON.stringify(f)), {name: n, cls: CL[k % 5], duty: 'party', traits: [], mood: 0}); }
+    g.clock = 30*H.DAY + 10*H.DAY/24; const names = Object.keys(g.heroes), hs = names.filter(n => /^Hero/.test(n));
+    g.squads = {nextId: 7, list: [0, 1, 2, 3, 4, 5].map(i => ({id: i + 1, name: `Hero${i*6}'s Lanterns`, members: hs.slice(i*6, i*6 + 6), captain: hs[i*6]}))};
+    const S = SQ.fixSquads(g), nSq = S.list.length;
+    g.realm.trip = {phase: 'home', place: 'hall', party: names.slice(0, 4), carry: []}; let away = new Set(); const hm = new HM.HallMap(), dt = 1/30;
+    const step = () => { hm.seenT = performance.now() + 60000; hm.sync(g, away); hm.tick(g, dt); g.clock += dt; }, heroes = () => [...hm.walkers.values()].filter(w => !w.staff && !w.animal);
+    for (let i = 0; i < 12/dt; i++) step();
+    away = new Set(names); g.realm.trip.phase = 'out'; let t = 0, groups = 0, worst = 0, plate = 0;
+    for (; t < LV.LEAVE.cap + 10; t += dt){ step(); const L = hm._leave || hm.leaves || [];
+      groups = Math.max(groups, LV.settingOut ? (Array.isArray(L) ? L.filter(q => q.kind === 'leave').length : 0) : 0); plate = Math.max(plate, LV.settingOut(hm));
+      worst = Math.max(worst, crowd(heroes().filter(w => w.leave && w.leave.state === 'there' && w.leave.grp && w.leave.grp.phase === 'gather'))); if (!heroes().length) break; }
+    if (nSq > 1 && groups < 2) err(`Setting out with ${nSq} squads, they went as ${groups} group: one crowd.`);
+    if (worst > 2) err(`Setting out, ${worst} pairs of heroes stood on one spot by the gate.`);
+    if (heroes().length) err(`${heroes().length} heroes still on the grounds ${t.toFixed(0)} s after setting out.`);
+    if (!plate) err('While they set out, the plate counted nobody as setting out.');
+    rows.push(`${nSq} squads; out as ${groups} groups, ${worst} pairs on one spot, gone by ${t.toFixed(0)} s, ${plate} counted setting out`);
+    away = new Set(); g.realm.trip.phase = 'home'; let ag = 0, worstIn = 0; const made = new Set();
+    for (t = 0; t < LV.LEAVE.arriveCap + 8; t += dt){ step(); const L = hm._leave || hm.leaves || []; if (Array.isArray(L)) ag = Math.max(ag, L.filter(q => q.kind === 'arrive').length);
+      for (const w of heroes()) made.add(w); worstIn = Math.max(worstIn, crowd(heroes().filter(w => w.leave && w.leave.state === 'there'))); }
+    const still = heroes().filter(w => w.leave);
+    if (nSq > 1 && ag < 2) err(`Coming home with ${nSq} squads, they came as ${ag} group: one crowd.`);
+    if (worstIn > 2) err(`Coming home, ${worstIn} pairs of heroes stood on one spot inside the gate.`);
+    if (still.length) err(`${still.length} heroes still "${LV.leaveWords(still[0])}" ${t.toFixed(0)} s after coming home (LEAVE.arriveCap ${LV.LEAVE.arriveCap} s).`);
+    if (made.size > names.length) err(`Coming home, ${made.size - names.length} heroes were taken off the map and sent in again.`);
+    rows.push(`home as ${ag} groups, ${worstIn} pairs on one spot, ${still.length} still coming in after ${t.toFixed(0)} s`);
+  } finally { Math.random = R0; }
+  out.push(F('info', 'the gate by squads', rows.join('; ') + '.', AT));
+  return out; }
