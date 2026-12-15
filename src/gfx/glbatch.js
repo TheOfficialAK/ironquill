@@ -26,7 +26,8 @@ in vec2 aP; in vec2 aT; in vec4 aC; in float aL; in vec4 aB; uniform vec2 uS; ou
 void main(){ vT = aT; vC = aC; vL = aL; vB = aB; gl_Position = vec4(aP.x*uS.x - 1.0, 1.0 - aP.y*uS.y, 0.0, 1.0); }`;
 const FS = `#version 300 es
 precision highp float; precision highp sampler2DArray; uniform sampler2D uTex; uniform sampler2DArray uA; in highp vec2 vT; in vec4 vC; flat in float vL; flat in highp vec4 vB; out vec4 o;
-void main(){ highp vec2 h = 0.5/vec2(vL < 0.0 ? textureSize(uTex, 0) : textureSize(uA, 0).xy), t = max(vB.xy + h, min(vT, vB.zw - h));      // (kept inside its own picture, half a texel in: a smoothed edge takes the edge's colour, as Canvas 2D, never the gap beside it on the page)
+void main(){ if (vL < -500.0){ float c = vL < -1500.0 ? clamp((1.0 - length(vT))*vB.x + 0.5, 0.0, 1.0) : clamp(vB.x + 0.5 - abs(vT.y), 0.0, 1.0); o = vC*c; return; }      // (a shape drawn by the chip, WebGL stage 4: a line's or a ring's stroke, vT.y its distance across in pixels; or a filled ellipse, vT its place in the unit circle; the edge smoothed over a pixel as Canvas 2D does)
+  highp vec2 h = 0.5/vec2(vL < 0.0 ? textureSize(uTex, 0) : textureSize(uA, 0).xy), t = max(vB.xy + h, min(vT, vB.zw - h));      // (kept inside its own picture, half a texel in: a smoothed edge takes the edge's colour, as Canvas 2D, never the gap beside it on the page)
   o = (vL < 0.0 ? texture(uTex, t) : texture(uA, vec3(t, vL)))*vC; }`;
 
 /* the blends: the chip's factors for premultiplied colour, as Canvas 2D composites them */
@@ -262,23 +263,60 @@ export class BatchContext {
   pb(x, y, r){ const m = this.st.m, X = m[0]*x + m[2]*y + m[4], Y = m[1]*x + m[3]*y + m[5], R = (r || 0)*Math.max(Math.hypot(m[0], m[1]), Math.hypot(m[2], m[3])), B = this.box;
     if (!B){ this.box = [X - R, Y - R, X + R, Y + R]; return; } if (X - R < B[0]) B[0] = X - R; if (Y - R < B[1]) B[1] = Y - R; if (X + R > B[2]) B[2] = X + R; if (Y + R > B[3]) B[3] = Y + R; }
   sp(){ const m = this.st.m, M = this.sm.m; if (m[0] !== M[0] || m[1] !== M[1] || m[2] !== M[2] || m[3] !== M[3] || m[4] !== M[4] || m[5] !== M[5]){ this.s.setTransform(m[0], m[1], m[2], m[3], m[4], m[5]); this.sm.m = m.slice(); } return this.s; }
-  beginPath(){ this.s.beginPath(); this.box = null; this.rectOnly = 0; this.poly = []; }
-  closePath(){ this.s.closePath(); }
-  moveTo(x, y){ this.sp().moveTo(x, y); this.pb(x, y); this.rectOnly = -1; const P = this.poly; if (P && !P.length){ const m = this.st.m; P.push(m[0]*x + m[2]*y + m[4], m[1]*x + m[3]*y + m[5]); } else this.poly = null; }
-  lineTo(x, y){ this.sp().lineTo(x, y); this.pb(x, y); this.rectOnly = -1; const P = this.poly; if (P && P.length && P.length < 20){ const m = this.st.m; P.push(m[0]*x + m[2]*y + m[4], m[1]*x + m[3]*y + m[5]); } else this.poly = null; }
-  quadraticCurveTo(a, b, x, y){ this.poly = null; this.sp().quadraticCurveTo(a, b, x, y); this.pb(a, b); this.pb(x, y); this.rectOnly = -1; }
-  bezierCurveTo(a, b, c, d, x, y){ this.poly = null; this.sp().bezierCurveTo(a, b, c, d, x, y); this.pb(a, b); this.pb(c, d); this.pb(x, y); this.rectOnly = -1; }
-  arc(x, y, r, a0, a1, ccw){ this.poly = null; this.sp().arc(x, y, r, a0, a1, ccw); this.pb(x, y, r); this.rectOnly = -1; }
-  arcTo(a, b, c, d, r){ this.poly = null; this.sp().arcTo(a, b, c, d, r); this.pb(a, b, r); this.pb(c, d, r); this.rectOnly = -1; }
-  ellipse(x, y, rx, ry, rot, a0, a1, ccw){ this.poly = null; this.sp().ellipse(x, y, rx, ry, rot, a0, a1, ccw); this.pb(x, y, Math.max(rx, ry)); this.rectOnly = -1; }
-  rect(x, y, w, h){ this.poly = null; this.sp().rect(x, y, w, h); this.pb(x, y); this.pb(x + w, y + h); this.pb(x + w, y); this.pb(x, y + h); this.rectOnly = this.rectOnly === 0 ? 1 : -1; this.lastRect = [x, y, w, h]; }
-  roundRect(x, y, w, h, r){ this.poly = null; this.sp().roundRect(x, y, w, h, r); this.pb(x, y); this.pb(x + w, y + h); this.pb(x + w, y); this.pb(x, y + h); this.rectOnly = -1; }
+  beginPath(){ this.s.beginPath(); this.box = null; this.rectOnly = 0; this.poly = []; this.sub = []; this.cur = null; this.ell = null; this.ops = 0; }
+  closePath(){ this.s.closePath(); const C = this.cur; if (this.sub && C){ C.c = true; this.cur = {p: [C.p[0], C.p[1]], c: false}; this.sub.push(this.cur); } }
+  moveTo(x, y){ this.sp().moveTo(x, y); this.pb(x, y); this.rectOnly = -1; const P = this.poly; if (P && !P.length){ const m = this.st.m; P.push(m[0]*x + m[2]*y + m[4], m[1]*x + m[3]*y + m[5]); } else this.poly = null; this.ops++; if (this.sub){ const m = this.st.m; this.cur = {p: [m[0]*x + m[2]*y + m[4], m[1]*x + m[3]*y + m[5]], c: false}; this.sub.push(this.cur); } }
+  lineTo(x, y){ this.sp().lineTo(x, y); this.pb(x, y); this.rectOnly = -1; const P = this.poly; if (P && P.length && P.length < 20){ const m = this.st.m; P.push(m[0]*x + m[2]*y + m[4], m[1]*x + m[3]*y + m[5]); } else this.poly = null; this.ops++; if (this.sub){ const m = this.st.m, X = m[0]*x + m[2]*y + m[4], Y = m[1]*x + m[3]*y + m[5]; if (!this.cur){ this.cur = {p: [X, Y], c: false}; this.sub.push(this.cur); } else if (this.cur.p.length < 4000) this.cur.p.push(X, Y); else this.sub = null; } }
+  quadraticCurveTo(a, b, x, y){ this.poly = null; this.sub = null; this.sp().quadraticCurveTo(a, b, x, y); this.pb(a, b); this.pb(x, y); this.rectOnly = -1; }
+  bezierCurveTo(a, b, c, d, x, y){ this.poly = null; this.sub = null; this.sp().bezierCurveTo(a, b, c, d, x, y); this.pb(a, b); this.pb(c, d); this.pb(x, y); this.rectOnly = -1; }
+  arc(x, y, r, a0, a1, ccw){ this.poly = null; this.arcPts(x, y, r, r, 0, a0, a1, ccw); this.sp().arc(x, y, r, a0, a1, ccw); this.pb(x, y, r); this.rectOnly = -1; }
+  arcTo(a, b, c, d, r){ this.poly = null; this.sub = null; this.sp().arcTo(a, b, c, d, r); this.pb(a, b, r); this.pb(c, d, r); this.rectOnly = -1; }
+  ellipse(x, y, rx, ry, rot, a0, a1, ccw){ this.poly = null; this.arcPts(x, y, rx, ry, rot, a0, a1, ccw); this.sp().ellipse(x, y, rx, ry, rot, a0, a1, ccw); this.pb(x, y, Math.max(rx, ry)); this.rectOnly = -1; }
+  rect(x, y, w, h){ this.poly = null; if (this.sub){ this.moveTo0(x, y); this.cur.p.push(...this.dev(x + w, y), ...this.dev(x + w, y + h), ...this.dev(x, y + h)); this.cur.c = true; this.cur = {p: this.dev(x, y), c: false}; this.sub.push(this.cur); } this.ops++; this.sp().rect(x, y, w, h); this.pb(x, y); this.pb(x + w, y + h); this.pb(x + w, y); this.pb(x, y + h); this.rectOnly = this.rectOnly === 0 ? 1 : -1; this.lastRect = [x, y, w, h]; }
+  roundRect(x, y, w, h, r){ this.poly = null; this.sub = null; this.sp().roundRect(x, y, w, h, r); this.pb(x, y); this.pb(x + w, y + h); this.pb(x + w, y); this.pb(x, y + h); this.rectOnly = -1; }
   pathBox(p, pad){ if (p && typeof p === 'object' && p.__bb && isFinite(p.__bb[0])){ const b = p.__bb; return this.devBox(b[0], b[1], b[2], b[3], pad); }
     if (p && typeof p === 'object') return this.cut(-1e9, -1e9, 1e9, 1e9);      // (a Path2D without its box: the whole frame)
     const B = this.box; return B ? this.cut(B[0] - pad, B[1] - pad, B[2] + pad, B[3] + pad) : null; }
+  dev(x, y){ const m = this.st.m; return [m[0]*x + m[2]*y + m[4], m[1]*x + m[3]*y + m[5]]; }
+  moveTo0(x, y){ this.cur = {p: this.dev(x, y), c: false}; this.sub.push(this.cur); }
+  /* an arc or ellipse kept as the points of its outline, for the chip's strokes (WebGL stage 4); a whole ellipse begun on its own
+     also kept as itself, for a filled one */
+  arcPts(x, y, rx, ry, rot, a0, a1, ccw){ this.ops++; if (!this.sub) return; const TAU = Math.PI*2;
+    let d = a1 - a0; if (!ccw && d < 0) d = d % TAU + (d % TAU < 0 ? TAU : 0); if (ccw && d > 0) d = d % TAU - (d % TAU > 0 ? TAU : 0); if (Math.abs(a1 - a0) >= TAU - 1e-6) d = ccw ? -TAU : TAU;
+    const full = Math.abs(d) >= TAU - 1e-6, m = this.st.m, sc = Math.sqrt(Math.abs(m[0]*m[3] - m[1]*m[2])) || 1, n = Math.max(6, Math.min(96, Math.ceil(Math.abs(d)*Math.max(rx, ry)*sc/2.5))), cr = Math.cos(rot), sr = Math.sin(rot);
+    if (full && this.ops === 1) this.ell = {x, y, rx, ry, rot, m: m.slice()};
+    const fresh = !this.cur || full; if (fresh){ this.cur = {p: [], c: false}; this.sub.push(this.cur); }
+    const P = this.cur.p; for (let i = 0; i <= n; i++){ if (full && i === n) break; const a = a0 + d*i/n, ex = Math.cos(a)*rx, ey = Math.sin(a)*ry, ux = x + ex*cr - ey*sr, uy = y + ex*sr + ey*cr; P.push(m[0]*ux + m[2]*uy + m[4], m[1]*ux + m[3]*uy + m[5]); }
+    if (P.length > 4000) this.sub = null; else if (full){ this.cur.c = true; this.cur = null; } }
+  shapesOk(){ return GL.shapes !== false && !this.noShapes && this.plain(); }
+  /* a plain stroke of lines, arcs and ellipses drawn by the chip as strips of quads, joined without overlap so a glow in 'lighter'
+     brightens no corner; its edges smoothed in the shader (WebGL stage 4: the spells' and the gear's streaks, rings and sparks) */
+  strokeNative(){ const st = this.st, ss = st.strokeStyle; if (typeof ss !== 'string' || (st.dash && st.dash.length) || !this.shapesOk()) return false;
+    const m = st.m, sc = Math.sqrt(Math.abs(m[0]*m[3] - m[1]*m[2])) || 1, ws = st.lineWidth*sc; if (!(ws > 0)) return true; if (st.lineCap !== 'butt' && ws > 2.5) return false;
+    const c = colourOf(ss, this.s), a = c[3]*st.globalAlpha*Math.min(1, ws); COUNT.n++; if (a <= 0) return true; this.layGroup();
+    const ch = this.chip, we = Math.max(1, ws), hw = we/2 + .5; ch.use(ch.arr, BLEND[st.globalCompositeOperation], 0, this.scOf(), -1000); ch.B[0] = we/2;
+    const col = pack(Math.round(c[0]*a), Math.round(c[1]*a), Math.round(c[2]*a), Math.round(a*255));
+    for (const S of this.sub){ const P = S.p, n = P.length >> 1; if (n < 2 && !(S.c && n >= 2)) continue; const cl = S.c && n > 2, segs = cl ? n : n - 1;
+      const N = new Float32Array(n*2);
+      for (let i = 0; i < n; i++){ const ip = i > 0 ? i - 1 : (cl ? n - 1 : -1), inx = i < n - 1 ? i + 1 : (cl ? 0 : -1);
+        let ax = 0, ay = 0, bx = 0, by = 0; if (ip >= 0){ const dx = P[2*i] - P[2*ip], dy = P[2*i + 1] - P[2*ip + 1], l = Math.hypot(dx, dy) || 1; ax = -dy/l; ay = dx/l; }
+        if (inx >= 0){ const dx = P[2*inx] - P[2*i], dy = P[2*inx + 1] - P[2*i + 1], l = Math.hypot(dx, dy) || 1; bx = -dy/l; by = dx/l; }
+        if (ip < 0){ ax = bx; ay = by; } if (inx < 0){ bx = ax; by = ay; }
+        let nx = ax + bx, ny = ay + by, l = Math.hypot(nx, ny); if (l < 1e-6){ nx = bx; ny = by; l = 1; } nx /= l; ny /= l; const k = Math.min(4, 1/Math.max(.25, nx*bx + ny*by)); N[2*i] = nx*k; N[2*i + 1] = ny*k; }
+      for (let s = 0; s < segs; s++){ const i = s, j = (s + 1) % n, xi = P[2*i], yi = P[2*i + 1], xj = P[2*j], yj = P[2*j + 1];
+        const L = ch.n*4*FL; ch.vtx(L, xi + N[2*i]*hw, yi + N[2*i + 1]*hw, 0, hw, col); ch.vtx(L + FL, xj + N[2*j]*hw, yj + N[2*j + 1]*hw, 0, hw, col);
+        ch.vtx(L + 2*FL, xi - N[2*i]*hw, yi - N[2*i + 1]*hw, 0, -hw, col); ch.vtx(L + 3*FL, xj - N[2*j]*hw, yj - N[2*j + 1]*hw, 0, -hw, col); ch.n++; GL.f.quads++; if (ch.n >= MAXQ) ch.flush(); } }
+    return true; }
+  /* a filled ellipse (a spell's spark, a puff of smoke) drawn by the chip as one quad, its edge smoothed in the shader */
+  ellFill(){ const E = this.ell, fs = this.st.fillStyle; if (!E || this.ops !== 1 || typeof fs !== 'string' || !this.shapesOk()) return false;
+    const m = E.m, sc = Math.sqrt(Math.abs(m[0]*m[3] - m[1]*m[2])) || 1, rx = Math.max(.01, E.rx), ry = Math.max(.01, E.ry), r = Math.min(rx, ry)*sc, e = .75/sc;
+    const c = colourOf(fs, this.s), a = c[3]*this.st.globalAlpha*Math.min(1, r*r*Math.PI > 1 ? 1 : r*r*Math.PI); COUNT.n++; if (a <= 0) return true; this.layGroup();
+    const ch = this.chip; ch.use(ch.arr, BLEND[this.st.globalCompositeOperation], 0, this.scOf(), -2000); ch.B[0] = Math.max(.5, r);
+    const cr = Math.cos(E.rot), sr = Math.sin(E.rot), M = [m[0]*cr + m[2]*sr, m[1]*cr + m[3]*sr, -m[0]*sr + m[2]*cr, -m[1]*sr + m[3]*cr, m[0]*E.x + m[2]*E.y + m[4], m[1]*E.x + m[3]*E.y + m[5]];
+    const kx = (rx + e)/rx, ky = (ry + e)/ry; ch.quad(M, -(rx + e), -(ry + e), rx + e, ry + e, -kx, -ky, kx, ky, pack(Math.round(c[0]*a), Math.round(c[1]*a), Math.round(c[2]*a), Math.round(a*255))); return true; }
   /* a plain fill of one convex polygon of a few corners (a dungeon's floor tiles shaded, a flood's water: hundreds a frame) laid
      on the chip as triangles, not on the scratch canvas (WebGL stage 4); its edges the chip's, crisp as the pixel art's own */
-  polyFill(){ const Q = this.poly, n = Q ? Q.length >> 1 : 0, fs = this.st.fillStyle; if (n < 3 || n > 10 || typeof fs !== 'string' || !this.plain()) return false;
+  polyFill(){ const Q = this.poly, n = Q ? Q.length >> 1 : 0, fs = this.st.fillStyle; if (n < 3 || n > 10 || typeof fs !== 'string' || !this.shapesOk()) return false;
     let sg = 0; for (let i = 0; i < n; i++){ const j = (i + 1) % n, k = (i + 2) % n, cr = (Q[2*j] - Q[2*i])*(Q[2*k + 1] - Q[2*j + 1]) - (Q[2*j + 1] - Q[2*i + 1])*(Q[2*k] - Q[2*j]); if (Math.abs(cr) < 1e-9) continue; const s = cr > 0 ? 1 : -1; if (sg && s !== sg) return false; sg = s; }
     if (!sg) return true;      // (nothing to fill: a flat shape)
     COUNT.n++; const c = colourOf(fs, this.s), a = c[3]*this.st.globalAlpha; if (a <= 0) return true; this.layGroup();
@@ -287,8 +325,8 @@ export class BatchContext {
     if (n === 4) ch.quad4(Q[0], Q[1], Q[2], Q[3], Q[6], Q[7], Q[4], Q[5], W.u, W.v, col);
     else for (let i = 1; i < n - 1; i++) ch.quad4(Q[0], Q[1], Q[2*i], Q[2*i + 1], Q[2*i + 2], Q[2*i + 3], Q[2*i + 2], Q[2*i + 3], W.u, W.v, col);
     return true; }
-  fill(p, rule){ this.sync(); const P = typeof p === 'object' ? p : null; if (!P && this.poly && this.polyFill()) return; this.viaS(s => { if (P) s.fill(P, rule); else s.fill(p); }, this.pathBox(P, 2)); }
-  stroke(p){ this.sync(); const m = this.st.m, lw = this.st.lineWidth*Math.max(Math.hypot(m[0], m[1]), Math.hypot(m[2], m[3])) + 3, P = typeof p === 'object' ? p : null;
+  fill(p, rule){ this.sync(); const P = typeof p === 'object' ? p : null; if (!P && ((this.poly && this.polyFill()) || this.ellFill())) return; this.viaS(s => { if (P) s.fill(P, rule); else s.fill(p); }, this.pathBox(P, 2)); }
+  stroke(p){ this.sync(); if (typeof p !== 'object' && this.sub && this.strokeNative()) return; const m = this.st.m, lw = this.st.lineWidth*Math.max(Math.hypot(m[0], m[1]), Math.hypot(m[2], m[3])) + 3, P = typeof p === 'object' ? p : null;
     this.viaS(s => { if (P) s.stroke(P); else s.stroke(); }, P ? (P.__bb && isFinite(P.__bb[0]) ? this.devBox(P.__bb[0], P.__bb[1], P.__bb[2], P.__bb[3], lw) : this.cut(-1e9, -1e9, 1e9, 1e9)) : this.pathBox(null, lw)); }
   strokeRect(x, y, w, h){ this.sync(); const m = this.st.m, lw = this.st.lineWidth*Math.max(Math.hypot(m[0], m[1]), Math.hypot(m[2], m[3])) + 3; this.viaS(s => s.strokeRect(x, y, w, h), this.devBox(x, y, x + w, y + h, lw)); }
   clip(p, rule){ this.layGroup(); const s = this.sp(); if (typeof p === 'object' && p) s.clip(p, rule); else s.clip(p);
@@ -363,6 +401,19 @@ export function softChip(gl){ try { const e = gl.getExtension('WEBGL_debug_rende
   return /swiftshader|llvmpipe|softpipe|lavapipe|software|basic render/i.test(r); } catch (e){ return false; } }
 export function glFrameEnd(){ const f = GL.f; GL.last = Object.assign({}, f); f.batches = f.quads = f.uploads = f.upPx = f.fall = f.layers = f.part = 0; }
 
+/* the shapes the chip draws itself (WebGL stage 4: lines, rings, discs, small convex fills) drawn both ways at start-up; their
+   smoothed edges are the chip's own, so a pixel may differ a little, never by much. If they do, the shapes go back to the scratch
+   canvas (GL.shapes false) and GPU drawing stays on */
+function shapesTest(B, mk, W, H){ try {
+    const draw = g => { g.fillStyle = '#102030'; g.fillRect(0, 0, W, H); g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.beginPath(); g.moveTo(4, 4); g.lineTo(40, 30); g.stroke();
+      g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(240,192,96,.8)'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(24, 20, 12, 8, 0, 0, Math.PI*2); g.stroke(); g.restore();
+      g.fillStyle = '#80e0ff'; g.beginPath(); g.arc(12, 30, 5, 0, Math.PI*2); g.fill();
+      g.fillStyle = 'rgba(7,6,10,.5)'; g.beginPath(); g.moveTo(34, 24); g.lineTo(42, 28); g.lineTo(34, 32); g.lineTo(26, 28); g.closePath(); g.fill(); };
+    const a = mk(), A = a.getContext('2d'); draw(A); const da = A.getImageData(0, 0, W, H).data;
+    const b = mk(), C = new BatchContext(b, 1); draw(C); const db = C.getImageData(0, 0, W, H).data; C.chip.gl.getExtension('WEBGL_lose_context')?.loseContext();
+    let far = 0, sum = 0; for (let i = 0; i < da.length; i += 4){ const d = Math.max(Math.abs(da[i] - db[i]), Math.abs(da[i + 1] - db[i + 1]), Math.abs(da[i + 2] - db[i + 2])); sum += d; if (d > 72) far++; }
+    GL.shapesDiff = [far, Math.round(sum/(W*H)*10)/10]; return far <= W*H*.01 && sum/(W*H) < 4; }
+  catch (e){ GL.shapesDiff = String(e && e.message || e).slice(0, 120); return false; } }
 /* the start-up self-test: a small scene drawn both ways (a fill, a kept picture, a glow in 'lighter', a light in
    'multiply', a path and a line on the scratch canvas, a box clip) and compared; GPU mode only when they agree */
 export function selfTest(){
@@ -376,9 +427,10 @@ export function selfTest(){
       const l = mkL(), q = l.getContext('2d'); q.fillStyle = '#707888'; q.fillRect(0, 0, W, H); q.globalCompositeOperation = 'lighter'; q.drawImage(spr, 12, 14, 16, 16);      // (a light kept apart, stage 2: drawn into, then laid in 'multiply', whole and a part of it)
       g.save(); g.globalCompositeOperation = 'multiply'; g.drawImage(l, 0, 0, W, 20, 0, 0, W, 20); g.drawImage(l, 8, 20, 30, 20, 8, 20, 30, 20); g.restore(); return q.getImageData(14, 16, 2, 2).data; };
     const a = mk(), A = a.getContext('2d'), la = scene(A, mk); const da = A.getImageData(0, 0, W, H).data;
-    const b = mk(), B = new BatchContext(b, 1); GL.soft = softChip(B.chip.gl); const lb = scene(B, () => B.layer(W, H)); const db = B.getImageData(0, 0, W, H).data; let bad = 0;
+    const b = mk(), B = new BatchContext(b, 1); B.noShapes = true; GL.soft = softChip(B.chip.gl); const lb = scene(B, () => B.layer(W, H)); const db = B.getImageData(0, 0, W, H).data; let bad = 0;
     for (let i = 0; i < 16; i++) if (Math.abs(la[i] - lb[i]) > 3) { const gl = B.chip.gl; return `the self-test's kept light read back as ${[...lb.slice(0, 4)]}, not ${[...la.slice(0, 4)]} (GL error ${gl.getError()}, layer ${gl.checkFramebufferStatus(gl.FRAMEBUFFER)})`; }
     let at = -1; for (let i = 0; i < da.length; i += 4) if (Math.abs(da[i] - db[i]) > 3 || Math.abs(da[i + 1] - db[i + 1]) > 3 || Math.abs(da[i + 2] - db[i + 2]) > 3){ bad++; if (at < 0) at = i; }
     const ge = B.chip.gl.getError(), how = at < 0 ? '' : ` (first at ${at/4 % W},${Math.floor(at/4/W)}: ${[...da.slice(at, at + 4)]} drawn as ${[...db.slice(at, at + 4)]}; GL error ${ge})`;
+    if (bad <= W*H*.01) GL.shapes = shapesTest(B, mk, W, H);
     B.chip.gl.getExtension('WEBGL_lose_context')?.loseContext(); return bad <= W*H*.01 ? null : `the self-test differed in ${bad} of ${W*H} pixels${how}`; }
   catch (e){ return String(e && e.message || e).slice(0, 300); } }
