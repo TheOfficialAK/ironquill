@@ -141,6 +141,7 @@ export function planHeldTrip(g, q, siteId, ready, fid){
   const s = siteById(siteId); if (!s || q.trip || !q.alive) return null;
   const ents = entrances(s), e = ents[(fid | 0) % ents.length], from = baseNode(q), travel = Math.max(1, plen(route(from, s.node)) / WALK_PX);      /* (from their forward camp when they keep one, and back to it: sim/rivalcamps.js) */
   const oL = nightLegs(travel, hourOfClock(g.clock)), hold = Math.max(0, ((ready || 0) - g.clock)/HOUR - oL.hours), ih = GRADES[s.grade].floors*.6, bL = nightLegs(travel, hourOfClock(g.clock + (oL.hours + hold + ih)*HOUR));
+  if (!riftInTime(s, g.clock + (oL.hours + hold + ih)*HOUR)) return null;      /* (410: a Rift that would close before they are out is no held run either, as for their own trips) */
   q.trip = {site: s.id, ent: e.k, start: g.clock, end: g.clock + (oL.hours + hold + ih + bL.hours)*HOUR, travel, oh: oL.hours, hold, ih, lo: oL.legs, lb: bL.legs, finder: fid, from, to: from};
   q.pfAsk = 0; return q.trip; }
 /* when a held trip goes in and comes out (clock) */

@@ -761,6 +761,12 @@ export function townDress(A){
       const x = R.x + hash('txx', P.id, tag, t) % Math.max(1, R.w), y = R.y + hash('txy', P.id, tag, t) % Math.max(1, R.h); if (place(id, x, y, rot, o)) k++; } return k; };
   // the square: in its open middle ring, faced to its centre (not a round market's: its ring and the streets' ways in are kept clear)
   if (market && kind !== 'camp' && kind !== 'fair' && !bld.some(b => b.svc === 'market' && b.round)) tryIn({x: market.x + 2, y: market.y + 2, w: market.w - 4, h: market.h - 4}, ADDS.square, C.add.square, 'sq', {street: true, face: 'centre'});
+  // what already stands round the square to face its middle (410: a bench or a stall left by a door, inside the square, turned
+  // to the street; with a new piece beside them the square read as turned away): the same footprint, turned to the middle
+  if (market && kind !== 'camp' && kind !== 'fair') for (const o of objs){ if (o.in || o.x < market.x || o.x >= market.x + market.w || o.y < market.y || o.y >= market.y + market.h) continue;
+    const e = entry(o.type); if (!e || e.facing !== 'centre') continue; const d = want(o.x, o.y, o.w, o.h, 'centre'); if (d == null || frontOf(o.type, o.v) === d) continue;
+    const cx = market.x + market.w/2 - o.x - o.w/2, cy = market.y + market.h/2 - o.y - o.h/2, dot = f => [cy, cx, -cy, -cx][f];      // (the turn of the same footprint that faces the middle most)
+    let best = o.v, bd = dot(frontOf(o.type, o.v)); for (let rt = 0; rt < 4; rt++){ const v = faced(o.v & 1023, rt), [w, h] = footOf(o.type, v); if (w === o.w && h === o.h && dot(frontOf(o.type, v)) > bd + 1e-6){ best = v; bd = dot(frontOf(o.type, v)); } } o.v = best; }
   // the greens and the other open ground inside (ZN 3 that is not a yard)
   const yardCell = new Set(); for (const Y of yards) for (let y = Y.y; y < Y.y + Y.h; y++) for (let x = Y.x; x < Y.x + Y.w; x++) yardCell.add(at(x, y));
   { let k = 0; for (let t = 0; t < 400 && k < C.add.green; t++){ const x = hash('tgx', P.id, t) % W, y = hash('tgy', P.id, t) % H, i = at(x, y); if (i < 0 || ZN[i] !== 3 || yardCell.has(i)) continue;

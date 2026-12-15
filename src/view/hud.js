@@ -2009,7 +2009,7 @@ export class Hud {
       const bw = Math.min(W - 24, Math.max(96, textWidth(shown) + 24)), bx = Math.round(W/2 - bw/2); nine(g, 'plate', bx, fy + 2, bw, bh, 4); T(g, shown, W/2, ty, GOLD, 'center');
       this.hits.unshift({x: 8, y: fy - 2, w: W - 16, h: SHEET_FOOT + 2, fn, vis: {x: bx, y: fy + 2, w: bw, h: bh}});      // (first, so the tap round the sheet never takes it; vis: the plate that goes down under the finger)
     }
-    this.footInfo = Object.assign({fn, y: fy, of: m, shown: drawn}, B);      // (the UI audit presses it and checks it goes where it says; shown: the words as drawn, the arrow before them)
+    this.footInfo = Object.assign({fn, y: fy, of: m, shown: String(drawn)}, B);      /* (String: fit() gives a String object with its width, 410) */      // (the UI audit presses it and checks it goes where it says; shown: the words as drawn, the arrow before them)
   }
   drawSheet(g, run, W, H, y0, navY){
     if (globalThis.__IQ_AUDIT){ globalThis.__IQ_AUDIT.texts.length = 0; globalThis.__IQ_AUDIT.boxes.length = 0; if (globalThis.__IQ_AUDIT.fills) globalThis.__IQ_AUDIT.fills.length = 0; }   // what was drawn underneath is covered

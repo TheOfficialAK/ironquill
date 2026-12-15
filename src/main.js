@@ -610,6 +610,10 @@ function sceneFrameAt(sr, d, all){
   let X = ((m[0] - m[1]) - (px - py))*16/2, Y = ((m[0] + m[1]) - (px + py))*8/2;
   X = Math.max(-lx, Math.min(lx, X)) + (px - py)*16; Y = Math.max(-ly, Math.min(ly, Y)) + (px + py)*8;
   return [Math.max(2, Math.min(d.W - 2, (X/16 + Y/8)/2)), Math.max(2, Math.min(d.H - 2, (Y/8 - X/16)/2))]; }
+/* the Company inside the box the scene's camera keeps them in, framed at c (410: the Tourney ground's own frames) */
+function companyIn(sr, c){ const co = sr.heroes.filter(h => !h.downed && h.x != null); if (!co.length || !c) return true;
+  const k = (dev.ws || 1)*(zoomC.scene || 1), sw = (dev.W || 400)/k, sh = (dev.H || 800)/k, mx = co.reduce((a, h) => a + h.x, 0)/co.length, my = co.reduce((a, h) => a + h.y, 0)/co.length;
+  return Math.abs((mx - my - c[0] + c[1])*16) <= sw*SCENE_CAM.x && Math.abs((mx + my - c[0] - c[1])*8) <= sh*SCENE_CAM.y; }
 function sceneCamAt(sr, d, all){
   if (sceneCam.key !== d){ sceneCam.key = d; sceneCam.c = sceneFrameAt(sr, d, all); sceneCam.hand = 0; sceneCam.n = 0; return sceneCam.c; }
   if (performance.now() < sceneCam.hand) return sceneCam.c;
@@ -638,7 +642,7 @@ function sceneFrame(sr){
     return Object.assign(Object.create(sr), {heroes: [...RD.heroes, RD.coach, ...sr.npcs], foes, home: true, bars: true, cam, buildings, sky, ambient: daylight(hourF(), sky), stage: XS.stage || null, stageGround: withSceneLap(d, XS.stageGround)}); }
   { const OM = ownMount(sr); if (OM) buildings.push(OM); }      // the guild's own mule, wagon or coach, waiting where the road comes in (iq-m5-324a, view only)
   const FR = Object.assign(Object.create(sr), {heroes: [...sr.heroes, ...sr.npcs], foes, home: true, bars: true, cam, buildings, sky, ambient: daylight(hourF(), sky), stage: XS.stage || null, stageGround: withSceneLap(d, XS.stageGround)});
-  if (d.ground){ const cam0 = FR.cam; groundFrame(FR, sr, guild, performance.now()/1000); if (performance.now() < sceneCam.hand) FR.cam = cam0; else if (FR.cam !== cam0) sceneCam.c = FR.cam.slice(); }      // the Guild Tourney's ground: its crowd, banners, barrier, walkers, horses and the joust (view/tourneyground.js); the camera on the riders or the butts unless dragged
+  if (d.ground){ const cam0 = FR.cam; groundFrame(FR, sr, guild, performance.now()/1000); if (performance.now() < sceneCam.hand || (FR.cam !== cam0 && !companyIn(sr, FR.cam))) FR.cam = cam0; else if (FR.cam !== cam0) sceneCam.c = FR.cam.slice(); }      /* (410: the ground's own frame only while the Company is in it; else the scene's camera keeps them in view, the archery on a narrow phone) */      // the Guild Tourney's ground: its crowd, banners, barrier, walkers, horses and the joust (view/tourneyground.js); the camera on the riders or the butts unless dragged
   return FR; }
 /* THE GUILD TOURNEY's picture (the owner, 15 Dec: "no 2D ... all in the same instance design as a map or camp would"): the
    tourney ground itself, drawn by a world view of its own into a kept canvas at twice the sheet's size (shown at half, so
