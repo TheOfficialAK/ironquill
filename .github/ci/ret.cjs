@@ -39,3 +39,12 @@ console.log('--- nearest 4 hops, indices merged'); for (const [k, v] of [...by3]
     const key = nrm(hops.join(' < ')); const v = S.get(key) || [0, 0]; v[0] += z; v[1]++; S.set(key, v); }
   console.log('--- small lists and numbers, ' + (tot/1048576).toFixed(1) + ' MB, by holder (array links skipped)');
   for (const [k, v] of [...S].sort((a, b) => b[1][0] - a[1][0]).slice(0, 40)) console.log((v[0]/1048576).toFixed(2).padStart(8) + ' MB ' + String(v[1]).padStart(8) + '  ' + k.slice(0, 260)); }
+// what holds the frames' old scopes: for the lists held by a scope, the path past the scope chain to the first thing that is not a scope
+{ const S = new Map();
+  for (let i = 0; i < n; i++){ const t = NT[N[i*NF + iT]], nmS = String(str[N[i*NF + iN]]); if (!(t === 'array' || (t === 'object' && nmS === 'Array'))) continue; if (dist[i] < 0) continue;
+    let x = i, k = 0; while (par[x] >= 0 && k < 60){ const p = par[x], pn = String(str[N[p*NF + iN]]); if (/Context/.test(pn)) break; x = p; k++; } if (par[x] < 0 || !/Context/.test(String(str[N[par[x]*NF + iN]]))) continue;
+    const vname = en(pe[x]); let y = par[x], m = 0; while (par[y] >= 0 && /Context/.test(String(str[N[par[y]*NF + iN]])) && m < 80){ y = par[y]; m++; }
+    const hops = []; let z = y; for (let h = 0; h < 7 && par[z] >= 0; h++){ hops.push(nm(par[z]) + '.' + en(pe[z])); z = par[z]; }
+    const key = 'var ' + vname + ' | ' + m + ' scopes up | ' + hops.join(' < ').replace(/\[\d+\]/g, '[n]').replace(/@\d+/g, '@');
+    const v = S.get(key) || [0, 0]; v[0] += N[i*NF + iSz]; v[1]++; S.set(key, v); }
+  console.log('--- lists held by scopes, by what holds the scope'); for (const [k, v] of [...S].sort((a, b) => b[1][0] - a[1][0]).slice(0, 25)) console.log((v[0]/1048576).toFixed(2).padStart(8) + ' MB ' + String(v[1]).padStart(8) + '  ' + k.slice(0, 300)); }
