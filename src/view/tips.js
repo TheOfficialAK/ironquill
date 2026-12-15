@@ -27,7 +27,8 @@ import { DOWN_TIPS } from '../sim/phoenixdown.js';      // (iq-m5-353)      // t
 import { SIGHT_TIPS } from '../sim/sights.js';      // sights by the roads (iq-m5-309)
 import { TOGETHER_TIPS } from '../sim/together.js';      // guilds together (iq-m5-291)
 import { ROOM_TIPS } from '../sim/waitroom.js';
-import { CALLS_TIPS } from '../sim/callboard.js';      // the Charter's CALLS and joint raids (iq-m5-337a)
+import { CALLS_TIPS } from '../sim/callboard.js';
+import { WATCH_TIPS } from './watchtips.js';      // the watch frame: bouts and contracts played as they went (the owner, 15 Dec)      // the Charter's CALLS and joint raids (iq-m5-337a)
 import { HUNT_TIPS } from '../sim/hunts.js';
 import { PROSPER_TIPS } from '../sim/prosperity.js';      // town works that matter (iq-m5-341)
 import { FINISH_TIPS } from '../sim/livery.js';      // a room's finishing touches past tier V (iq-m5-341)
@@ -973,7 +974,7 @@ addTips(PROSPER_TIPS); addTips(FINISH_TIPS);      // town works that matter, a r
 addTips(ASH_TIPS);      /* the Cult's web, iq-m5-346 */
 addTips(HUNT_TIPS);      // the beast's card, the HUNTS board, the fights to watch again (iq-m5-330)
 addTips(SIGHT_TIPS);      // sights by the roads (iq-m5-309)
-addTips(TOGETHER_TIPS); addTips(ROOM_TIPS); addTips(CALLS_TIPS);      // pacts, allies' calls, teamwork, the coalition, the waiting room (iq-m5-291)
+addTips(TOGETHER_TIPS); addTips(ROOM_TIPS); addTips(CALLS_TIPS); addTips(WATCH_TIPS);      // pacts, allies' calls, teamwork, the coalition, the waiting room (iq-m5-291)
 addTips(setTips());      // item sets (iq-m5-217)
 addTips(NAMING_TIPS); addTips(LOOK_TIPS);      // names and looks (iq-m5-304)
 addTips(HERO_TYPE_TIPS());      // the five types of hero (iq-m5-302)

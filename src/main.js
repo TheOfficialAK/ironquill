@@ -43,7 +43,7 @@ import { floorLook } from './view/settinglook.js';
 import { propsOf } from './view/dundress.js';      // (a dungeon's view-only dressing, for its pieces in 3D under the open sky, iq-m5-216)
 import { beyondScene } from './view/beyondscene.js';
 import { bossScene } from './view/bossreplay.js';      // a boss fight watched again (iq-m5-330)
-import { watchable } from './sim/beyond.js';      // which happenings beyond the dungeon are offered to watch (iq-m5-289: never a squad's contract)      // what happened beyond the dungeon, staged to watch (iq-m5-067)
+import { watchable, beyondList } from './sim/beyond.js'; import { workReel, reelable, autoReel } from './view/workreel.js'; import { frameCtl } from './view/watchframe.js';      // the work watched as a reel, and the one watch frame (2x, SKIP), the owner 15 Dec      // which happenings beyond the dungeon are offered to watch (iq-m5-289: never a squad's contract)      // what happened beyond the dungeon, staged to watch (iq-m5-067)
 import { WorldView, giantOf } from './view/world.js';
 import { Hud, coWhere } from './view/hud.js';
 import { keepChron } from './view/chronsheet.js';      // the chronicle keeps 200 lines, each with its floor (iq-m5-405)
@@ -487,7 +487,8 @@ function raidView(dt = 0){
 const SCENE_FADE = {ms: 1400, wait: 5.5};      // a road scene's fade at its end, and how long it waits at most for the Company to climb back into its coach (iq-m5-196)
 let sceneRun = null, sceneSeen = null, sceneAuto = false, forcedScene = null, sceneLast = null;      // forcedScene: a test scene (__iq.testScene); sceneLast: the scene watched last, kept for its closing card (iq-m5-064)
 function sceneView(){
-  if (forcedScene && guild.clock - forcedScene.start > forcedScene.e.scene.time + 2) forcedScene = null;
+  if (forcedScene && forcedScene.frame) frameStep();
+  if (forcedScene && guild.clock - forcedScene.start > forcedScene.e.scene.time + (forcedScene.frame ? forcedScene.frame.hold : 2)){ if (forcedScene.frame){ frameClose(); return null; } forcedScene = null; }      // (a watch frame done: back where it was opened)
   // the road's scenes, and the places' own (iq-m5-043: the deep seam, the Long Hunt, the King's Lists, a legend out in the
   // country), played while the Company stays in a place: from the realm map or that town you are brought to it
   const N = catchUp ? null : forcedScene ? {e: forcedScene.e, at: guild.clock - forcedScene.start, place: forcedScene.place} : epicSceneNow(guild) || roadFight() || placeSceneNow(guild) || gamesSceneNow(guild) || tourneySceneNow(guild) || beastSceneNow(guild); if (!N){ sceneRun = null; hud.scenePlace = null; return null; }
@@ -501,16 +502,42 @@ function sceneView(){
   for (let n = 0; sceneRun.tick < want && !sceneRun.result && n < 4000; n++){ sceneStep(sceneRun); if (want - sceneRun.tick < 40){ sceneWV.ingest(sceneRun); soundHear(sceneRun); } }
   for (const f of sceneRun.foes) if (!f.alive && !sceneWV.dead.has(f.id)) sceneWV.dead.set(f.id, 2);          // fell while nobody was watching
   markTravel(sceneRun, !N.place && !(forcedScene && forcedScene.beyond));      // the Company's own road: packs and bedrolls on (a place's own scene and one beyond the dungeon not; view/travelkit.js, iq-m5-209)
-  if (!N.place && !N.epic) sceneLast = {run: sceneRun, e: N.e};      // a road scene (not a place's own): its closing card when it ends
+  if (!N.place && !N.epic && !(forcedScene && forcedScene.frame)) sceneLast = {run: sceneRun, e: N.e};      // (a watch frame's scene closes with its own card, view/watchframe.js)      // a road scene (not a place's own): its closing card when it ends
   return sceneRun; }
 /* watch a happening beyond the dungeon (sim/beyond.js): its scene built from its note, played from the start */
 function watchBeyond(e){ if (!e || !watchable(e)) return false; let sc = null; try { sc = beyondScene(e); } catch (err) { sc = null; } if (!sc) return false;
   forcedScene = {e: {scene: {o: sc.o, time: sc.time}, boss: e}, start: guild.clock, place: null, beyond: true}; sceneSeen = null; (hud.beyondSeen || (hud.beyondSeen = new Set())).add(e.id); hud.sceneBack = {k: 'realm'}; hud.modal = null; hud.watchScene = true; return true; }
 /* a bout of the Guild Tourney from its line in the feed (iq-m5-349; the user: "i want to watch the bouts and in the realm
    feed"): while it is fought, the live one (main.js sceneView's tourneySceneNow); afterwards played again from its start */
-function watchBout(id){ const b = boutById(guild, id); if (!b) return false; hud.sceneBack = {k: 'realm'}; hud.modal = null;
-  if (boutLive(guild, b)){ sceneSeen = b.o.seed; hud.watchScene = true; return true; }
-  forcedScene = {e: {scene: {o: b.o, time: b.time}}, start: guild.clock, place: null, beyond: true}; sceneSeen = null; hud.watchScene = true; return true; }
+function watchBout(id, back){ const b = boutById(guild, id); if (!b) return false; hud.sceneBack = back || {k: 'realm'}; hud.modal = null;
+  /* (the owner, 15 Dec: watched in the one watch frame, with 2x and SKIP; a bout under way joins it where it stands, one
+     over plays from the herald's call) */
+  const live = boutLive(guild, b), C = ((guild.realm.tourney || {}).cur) || null;
+  frameClock = null; forcedScene = {e: {scene: {o: b.o, time: b.time}}, start: live ? b.start : guild.clock, place: null, beyond: true, frame: {kind: 'bout', b, C, hold: boutHold(b, C), rate: 1}}; sceneSeen = null; hud.sceneFade = null; hud.watchScene = true; return true; }
+const boutHold = (b, C) => b.won && b.round === 2 && !b.kind && C && C.champ === 'us' ? 9 : 4.5;      // the champions crowned on the podium stand a while longer
+/* the work watched (view/workreel.js): a squad's contract, a lent hero's day, a run with another guild, as a reel of scenes
+   played one after another in the watch frame; its card at the end with the pay landing in the purse */
+function watchReel(e, back){ let R = null; try { R = workReel(e, guild); } catch (err) { R = null; } if (!R || !R.clips.length) return false;
+  const c = R.clips[0]; frameClock = null; forcedScene = {e: {scene: {o: c.o, time: c.time}}, start: guild.clock, place: null, beyond: true, frame: {kind: 'work', R, i: 0, hold: 4.5, rate: 1, id: e.id}};
+  sceneSeen = null; hud.sceneFade = null; (hud.beyondSeen || (hud.beyondSeen = new Set())).add(e.id); hud.sceneBack = back || {k: 'realm'}; hud.modal = null; hud.watchScene = true; return true; }
+/* the watch frame's clock (view/watchframe.js): 2x plays it at twice the pace, SKIP goes to its last beats; a reel's next
+   scene follows the moment one ends. View only: the scenes were settled before, so how fast they are shown changes nothing */
+let frameClock = null;
+function frameStep(){ const F = forcedScene.frame, now = guild.clock || 0, d = frameClock == null ? 0 : Math.max(0, Math.min(1, now - frameClock)); frameClock = now;
+  if (F.rate > 1) forcedScene.start -= d*(F.rate - 1);
+  if (F.kind === 'work' && F.i < F.R.clips.length - 1 && sceneRun && sceneRun.result && now - forcedScene.start >= forcedScene.e.scene.time){ F.i++; const c = F.R.clips[F.i]; forcedScene.e = {scene: {o: c.o, time: c.time}}; forcedScene.start = now; hud.sceneFade = null; } }
+function frameSkip(){ const F = forcedScene && forcedScene.frame; if (!F) return; const now = guild.clock || 0;
+  if (F.kind === 'work' && F.i < F.R.clips.length - 1){ F.i = F.R.clips.length - 1; const c = F.R.clips[F.i]; forcedScene.e = {scene: {o: c.o, time: c.time}}; }
+  forcedScene.start = Math.min(forcedScene.start, now - Math.max(0, forcedScene.e.scene.time - 6)); hud.sceneFade = null; }
+function frameClose(){ forcedScene = null; frameClock = null; hud.watchScene = false; const b = hud.sceneBack; hud.sceneBack = null; hud.open(b || {k: 'realm'}); }
+/* played by itself (the owner, 15 Dec: "defaults to watching"): our bout as it begins, or a call or notice's work as it
+   comes in, when the player is looking at the map or the Quarter and nothing else is open; each once */
+const AUTO = new Set();
+function autoWatch(){ if (catchUp || forcedScene || hud.watchScene || hud.deciding || !guild || !guild.realm) return;
+  const m = hud.modal, back = m && !m.prev && (m.k === 'realm' || m.k === 'hallmap') ? {k: m.k, co: m.co} : null; if (!back) return;
+  const now = guild.clock || 0;
+  for (const b of ((guild.realm.tourney || {}).bouts) || []){ if (AUTO.has('b' + b.id)) continue; AUTO.add('b' + b.id); if (boutLive(guild, b) && now - b.start < 30){ watchBout(b.id, back); return; } }
+  for (const e of beyondList(guild)){ if (AUTO.has('y' + e.id)) continue; AUTO.add('y' + e.id); if (autoReel(e) && now - e.at < DAY/12 && (reelable(e) || watchable(e))){ if (reelable(e)) watchReel(e, back); else watchBeyond(e); if (forcedScene) hud.sceneBack = back; return; } } }
 /* a boss fight watched again (iq-m5-330, sim/hunts.js, view/bossreplay.js): its scene built from its note, played from the start */
 function watchBoss(e){ let sc = null; try { sc = bossScene(e); } catch (err) { sc = null; } if (!sc) return false;
   forcedScene = {e: {scene: {o: sc.o, time: sc.time}}, start: guild.clock, place: null, beyond: true}; sceneSeen = null; hud.sceneBack = {k: 'realm'}; hud.modal = null; hud.watchScene = true; return true; }
@@ -897,7 +924,7 @@ function frameBody(now){
     hud.companyHappen = q && !(hud.inTown && (hud.townPlace || 'town') === cp) ? {place: cp, key: happenKey(q), title: happenTitle(q), attend: q.at === 'town' ? attendWord(guild, happenKey(q), cp) : null} : null; }
   { const CN = guild.realm.campNote; if (CN && hud.campNoteAt !== CN.at && !catchUp){ hud.campNoteAt = CN.at; if (guild.clock - CN.at < DAY/4) hud.note = {text: CN.text, t: 0}; } }      // the Steward's forward camp, told when it goes up (sim/camps.js)
   { const TN = guild.realm.treNote; if (TN && hud.treNoteAt !== TN.at && !catchUp){ hud.treNoteAt = TN.at; if (guild.clock - TN.at < DAY/4) hud.note = {text: TN.text, t: 0}; } }      // a commission handed over at the forge: the hall's moment (sim/forge.js)
-  let sv = sceneView();
+  autoWatch(); let sv = sceneView(); hud.watchCtl = forcedScene && forcedScene.frame ? frameCtl(forcedScene, guild, {skip: frameSkip, close: frameClose}) : null;
   // how it ended (iq-m5-196, the user's point 4, after iq-m5-064's card): a road scene that has played out, the Company
   // gone on towards the map's edge (by coach, everyone back aboard), fades away by itself and the map comes back with a
   // small card of how it ended (hud.sceneToast: a tap or a while closes it); only the view waits, the clock goes on
@@ -1284,7 +1311,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
     if (next){ const L = hall.namedPeople().map(w => hall.personInfo(w.id, guild)).filter(I => I && I.worth); const i = L.findIndex(I => I.id === id), n = L[(i + 1) % Math.max(1, L.length)]; if (!n) return; id = n.id; }
     const I = hall.personInfo(id, guild), w = hall.walkers.get(id); if (!I || !w) return; hud.follow = null; hud.followInfo = null;
     if (I.worth){ hud.npc = {id}; if (next) hall.cam = [w.x, w.y]; } else { hud.npc = null; w.nameUntil = now + 3.5; } };
-  hud.onWatchBeyond = e => watchBeyond(e);
+  hud.onWatchBeyond = e => watchBeyond(e); hud.onWatchReel = e => !!e && watchReel(e);      // a contract played again from its line in the feed (view/workreel.js)
   hud.onWatchBoss = e => watchBoss(e);
   hud.onFinale = () => startFinale(true);
   hud.onWarAgain = () => { const L = ((guild.realm.ashfall || {}).last) || {}, C = L.climax; if (!C || !C.snap || warOn(guild)) return false;      // WATCH THE WAR AGAIN: the climax only, from Ashgrave's unbinding to his fall, a minute or two (R10)

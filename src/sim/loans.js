@@ -78,7 +78,7 @@ export function loansHour(g){
       // the fight, to watch while they are at it (the WATCH chip on the realm card): it ends as the day will
       q.beyond = (noteBeyond(g, {kind: 'lend', seed: q.seed, party: snapParty(g, [q.name]).concat(riv ? (riv.heroes || []).filter(z => z.name).slice(0, 3).map(z => ({name: z.name, cls: z.cls || 'knight', lv: z.lv || (h.lv || 1)})) : []),
         lv: h.lv || 1, grade: 2, won: q.res.won, rival: q.guild, sub: `${q.name} with ${q.guild}`, line: q.res.won ? `${q.name} fights beside ${q.guild} at ${siteName(q.site)}.` : `${q.name} fights beside ${q.guild} at ${siteName(q.site)}, and it goes hard.`, site: q.site}) || {}).id || null;
-      feed(g, `${q.name} reaches ${siteName(q.site)} and goes in with ${q.guild}.`, {col: q.col});
+      feed(g, `${q.name} reaches ${siteName(q.site)} and goes in with ${q.guild}.`, {col: q.col, beyond: q.beyond});      // (WATCH on its line, the owner 15 Dec)
       continue; }
     if (q.phase === 'job' && g.clock >= q.jobEnd){
       const {path, h: hrs} = trek(g, q.site, 'hall'); Object.assign(q, {phase: 'back', start: g.clock, end: g.clock + hrs*HOUR, path});

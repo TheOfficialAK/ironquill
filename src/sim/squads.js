@@ -36,7 +36,7 @@ import { placePt, placeName } from './company.js';
 import { raidCall, raidCallHour } from './raidcall.js';      // the Steward calls just enough squads home for a raid (iq-m5-197)
 import { noteSquadRun, heroBefore, tagFeed, runsList } from './runcards.js';      // the run's summary card, written once it is settled (iq-m5-290)
 import { poss } from './warband.js';
-import { fixTown } from './town.js';      // the urgent notice a squad may answer (iq-m5-327)      // a name's possessive (iq-m5-276)
+import { fixTown } from './town.js'; import { HOUSES } from './houses.js';      // the urgent notice a squad may answer (iq-m5-327)      // a name's possessive (iq-m5-276)
 import { touchK } from './touches.js';      // a room's finishing touches (the owner, 12 Dec)
 
 const KIND = ['Lance', 'Band', 'Blades', 'Watch', 'Spears', 'Lanterns', 'Wardens', 'Hounds', 'Shields', 'Ravens'];
@@ -415,6 +415,8 @@ function settleSquad(g, q, know, forQuest){
   // a squad's kills count half towards the Bestiary: the chapters are the Company's to earn (and the pool shares them)
   const M = res.result.monsters; if (M && M.kills) for (const f in M.kills) M.kills[f] = Math.round(M.kills[f] / 2 * k);
   const R = g.realm, before = new Set(R.feed), applied = g.applied, gold0 = g.gold, rn0 = R.renown, was = heroBefore(g, names);      /* (who went as they were, for the run's card: iq-m5-290) */
+  const noticeOf = (() => { if (((g.town || {}).urgent || {}).site === site.id) return {notice: 'urgent'}; const P = Object.entries(((g.realm.houses || {}).patron) || {}).find(([, p]) => p && p.site === site.id && p.until > (g.clock || 0));      /* what brought them, read before the settling clears it: for the work watched (view/workreel.js, the owner 15 Dec) */
+    return P ? {notice: 'patron', house: (HOUSES[P[0]] || {}).name || null} : {}; })();
   settle(g, res); g.applied = applied;            // the Company's own settled contract keeps its guard
   squadBonds(g, q, names.filter(n => g.heroes[n]), !!res.result.won);      // squadmates closer for a contract fought together (sim/bonds.js, iq-m5-332)
   if (gs.captK) for (const n of names){ const h = g.heroes[n]; if (!h) continue; if ((h.mood || 0) < 0) h.mood = Math.round(h.mood*(1 - CAPT.calm*4)*100)/100; if (h.stress > 0) h.stress = Math.max(0, Math.round((h.stress - CAPT.calm)*1000)/1000); }      // (a captain steadies them home: spirits and stress settle a little faster, iq-m5-324b)
@@ -430,7 +432,8 @@ function settleSquad(g, q, know, forQuest){
   { const fresh = R.feed.filter(e => !before.has(e)), id = noteSquadRun(g, {q, site, res, before: was, gold: g.gold - gold0, keep: kept, renown: R.renown - rn0});
     const named = fresh.filter(e => String(e.text || '').includes(q.name)); if (id != null && !named.length){ feed(g, `${q.name} ${won ? 'cleared' : 'came back beaten from'} ${site.name}.`, {good: !!won, bad: !won}); named.push(R.feed[R.feed.length - 1]); }
     tagFeed(named, id); }
-  noteBeyond(g, {kind: 'squad', seed: T.seed >>> 0, party: snapParty(g, names), lv: opts.level, grade: site.grade, fam: ((opts.monsters || {}).list || [{}])[0].fam || 'undead', won, land: {terrain: site.terrain}, where: site.name, sub: `${q.name} at ${site.name}`, line: `${q.name} ${won ? 'cleared' : 'fell back from'} ${site.name}.`});
+  const BN = noteBeyond(g, {kind: 'squad', seed: T.seed >>> 0, party: snapParty(g, names), lv: opts.level, grade: site.grade, fam: ((opts.monsters || {}).list || [{}])[0].fam || 'undead', won, land: {terrain: site.terrain}, where: site.name, sub: `${q.name} at ${site.name}`, line: `${q.name} ${won ? 'cleared' : 'fell back from'} ${site.name}.`, site: site.id, gold: Math.max(0, q.last.gold || 0), ...noticeOf});
+  if (BN) for (const f of R.feed) if (!before.has(f) && String(f.text || '').includes(q.name)) f.beyond = BN.id;      // its feed line: WATCH (view/hud.js feedSheet, the owner 15 Dec)
   hookNow(g, forQuest ? (won ? 'squad:lairwon' : 'squad:lairlost') : won ? 'squad:won' : 'squad:lost', {who: names});      /* the squad tells its own day when home (TK6) */
   for (const n of res.result.fallen || []) q.members = q.members.filter(m => m !== n);
   void forQuest; return won;
