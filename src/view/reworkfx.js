@@ -1,0 +1,134 @@
+/* The reworked skills' own moves, drawn (skills rework, 15 Dec; the user: "all skills to be reviewed ... + fancy
+   effects"). Each new kind (sim/run.js rareCast: hook, shockwave, cleanse, detonate, flurry, blood price, trap, tempo,
+   rescue, reflect, and the forms' sunflare, hellfire and shadow cuts) gets a mark of its own on top of the cast's
+   spell layers (view/spells.js), so the job it does reads on screen: the chain that drags, the wave that throws, the
+   dots that burst. drawReworkLasting draws what stays while it lasts: an armed trap, a weakened or branded foe, a
+   reflecting shell ("what cannot be seen doesn't exist", 15 Dec). Glows, rings, lines and quads only, so the GPU
+   batch (gfx/glbatch.js) takes it all; Classic draws the same. Reads the run, never changes it. */
+import { ELEM, SIDE_COL, SPELLS } from './spellbook.js';
+import { glow } from './spells.js';
+const TAU = Math.PI*2, r0 = Math.round, T = 16;      // T: screen px per tile across (the ground's ellipse is half as tall)
+const rgba = (c, a) => `rgba(${c},${Math.max(0, Math.min(1, a)).toFixed(3)})`;
+const clamp = k => Math.max(0, Math.min(1, k)), ease = k => 1 - (1 - k)*(1 - k), bell = k => Math.sin(clamp(k)*Math.PI);
+const FR = SIDE_COL.friend.ramp, BLOOD = ['255,220,214', '255,96,84', '206,30,40', '110,16,30'], DARK = ['230,214,255', '170,120,255', '96,52,180', '40,20,70'];
+const DG = SIDE_COL.danger, TH = SIDE_COL.theirs.ramp, FEL = ['230,255,200', '140,240,90', '70,170,40', '30,80,20'], SEA = ['220,240,255', '120,190,230', '50,110,170', '20,50,90'];
+const rampOf = sid => { const L = SPELLS[sid]; return (L && ELEM[L[0]] && ELEM[L[0]].ramp) || FR; };
+function seeded(seed){ let s = (seed*2654435761) >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s/4294967296; }; }
+function ell(g, x, y, rx, ry, c, a, w){ if (!(a > .004)) return; g.strokeStyle = rgba(c, a); g.lineWidth = w || 1; g.beginPath(); g.ellipse(x, y, Math.max(.5, rx), Math.max(.5, ry), 0, 0, TAU); g.stroke(); }
+function line(g, x0, y0, x1, y1, c, a, w){ if (!(a > .004)) return; g.strokeStyle = rgba(c, a); g.lineWidth = w || 1; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }
+const dot = (g, x, y, s, c, a) => { if (!(a > .004)) return; g.fillStyle = rgba(c, a); g.fillRect(r0(x - s/2), r0(y - s/2), s, s); };
+const who = (run, id) => (run.heroes || []).find(h => h.id === id) || (run.foes || []).find(f => f.id === id);
+
+const LIFE = {reknit: .9, zeal: .8, pounce: .55, undertow: .8, blink: .6, felburst: .7, hook: .75, shove: .7, cleanse: .9, pop: .7, flurry: .8, bloodprice: .7, trapsnap: .6, reflect: .45, tempo: 1, rescue: .7, sunflare: .6, hellfire: .7, shadowcut: .5};
+let SEQ = 1;
+/* an event of a reworked move becomes an fx; false for anything else (the older cleanse, with no skill, falls through) */
+export function reworkIngest(e, fx){
+  const life = LIFE[e.type]; if (!life || (e.type === 'cleanse' && !e.sid)) return false;
+  fx.push({k: 'rwfx', type: e.type, t: 0, life, e, seed: SEQ++}); return true;
+}
+
+export function drawReworkFx(g, f, S, run){
+  const e = f.e, k = clamp(f.t/f.life), R = rampOf(e.sid), rnd = seeded(f.seed);
+  g.save(); g.globalCompositeOperation = 'lighter';
+  const D = DRAW[f.type]; if (D) D(g, e, k, S, run, R, rnd);
+  g.restore();
+}
+
+const DRAW = {
+  /* the monsters' own tricks (sim/basefoes.js): danger in warm red, their own good in crimson and violet */
+  reknit(g, e, k, S, run, R, rnd){ const f = who(run, e.id); const [x, y] = f ? S(f.x, f.y) : S(e.x, e.y), a = bell(k);
+    for (let i = 0; i < 10; i++){ const t = rnd()*TAU, d = (1 - ease(k))*(18 + rnd()*10); dot(g, x + Math.cos(t)*d, y - 14 + Math.sin(t)*d*.6, 2, i % 2 ? '236,226,200' : TH[1], a); }
+    glow(g, x, y - 14, 12, TH[2], .5*a); ell(g, x, y, 10, 5, TH[1], .6*a, 1); },
+  zeal(g, e, k, S, run){ const a = run.foes && run.foes.find(f => f.id === e.id), b = run.foes && run.foes.find(f => f.id === e.to); const [ax, ay] = a ? S(a.x, a.y) : S(e.x, e.y), [bx, by] = b ? S(b.x, b.y) : S(e.tx, e.ty), u = ease(k), A = 1 - Math.max(0, k - .6)/.4;
+    line(g, ax, ay - 14, bx, by - 14, BLOOD[2], .6*A, 2); for (let i = 0; i < 5; i++){ const t = clamp(u - i*.08); dot(g, ax + (bx - ax)*t, ay - 14 + (by - ay)*t - bell(t)*10, 2, BLOOD[i % 2], A); }
+    if (k > .5) { glow(g, bx, by - 14, 14, TH[2], .6*A); ell(g, bx, by, 10 + (k - .5)*20, 5 + (k - .5)*10, TH[1], A, 2); } },
+  pounce(g, e, k, S, run){ const [ax, ay] = S(e.x0, e.y0), [bx, by] = S(e.x1, e.y1), a = 1 - k;
+    for (let i = 0; i < 4; i++){ const t = clamp(ease(k) - i*.08); dot(g, ax + (bx - ax)*t, ay + (by - ay)*t - bell(t)*22 - 10, 3, i ? DG.hot : DG.rim, a*(1 - i/4)); }
+    if (k > .4){ const q = (k - .4)/.6; for (let i = 0; i < 3; i++) line(g, bx - 8 + i*6, by - 22, bx - 4 + i*6, by - 8, DG.rim, 1 - q, 2); ell(g, bx, by, 8 + q*16, 4 + q*8, DG.hot, 1 - q, 1); } },
+  undertow(g, e, k, S, run, R, rnd){ const [ax, ay] = S(e.x0, e.y0), [bx, by] = S(e.x1, e.y1), a = 1 - k;
+    for (let j = 0; j < 3; j++){ const t = clamp(k*1.3 - j*.12); ell(g, ax + (bx - ax)*t, ay + (by - ay)*t, 14 - j*3, 7 - j*1.5, SEA[j + 1], .8*a, 2); }
+    for (let i = 0; i < 10; i++){ const t = rnd(), q = clamp(k*1.2 - t*.3); dot(g, ax + (bx - ax)*q + (rnd() - .5)*16, ay + (by - ay)*q - rnd()*10, 2, SEA[i % 2], a); } glow(g, bx, by, 12, SEA[2], .4*a); },
+  blink(g, e, k, S, run, R, rnd){ const [ax, ay] = S(e.x0, e.y0), [bx, by] = S(e.x1, e.y1), a = 1 - k, P = ['250,240,255', '210,180,255', '150,110,230'];
+    glow(g, ax, ay - 14, 16*(1 - k), P[0], .8*a); ell(g, ax, ay - 14, 6 + k*20, 9 + k*24, P[1], a, 1);
+    for (let i = 0; i < 8; i++){ const t = clamp(k*1.4 - i*.06); dot(g, ax + (bx - ax)*t, ay - 14 + (by - ay)*t, 2, P[i % 3], a*(1 - i/8)); } if (k > .3) glow(g, bx, by - 14, 12, P[1], .6*a); },
+  felburst(g, e, k, S, run, R, rnd){ const h = who(run, e.id); const [x, y] = h ? S(h.x, h.y) : S(e.x, e.y), a = 1 - k;
+    glow(g, x, y - 12, 16 + 18*bell(k), FEL[2], .8*a); ell(g, x, y, 8 + k*36, 4 + k*18, FEL[1], a, 2); ell(g, x, y, 4 + k*24, 2 + k*12, DG.rim, .6*a, 1);
+    for (let i = 0; i < 12; i++){ const t = rnd()*TAU, d = ease(k)*(12 + rnd()*18); dot(g, x + Math.cos(t)*d, y - 12 + Math.sin(t)*d*.6 - k*10, 2, FEL[i % 3], a); } },
+  /* a chain flies out to the back-row foe, bites, and drags it in to the caster's feet */
+  hook(g, e, k, S, run, R){ const c = who(run, e.id); const [cx, cy] = c ? S(c.x, c.y) : S(e.x1, e.y1), [fx, fy] = S(e.x0, e.y0), [lx, ly] = S(e.x1, e.y1);
+    const out = k < .3, u = out ? ease(k/.3) : ease((k - .3)/.7), hx = out ? cx + (fx - cx)*u : fx + (lx - fx)*u, hy = (out ? cy + (fy - cy)*u : fy + (ly - fy)*u) - 14, a = 1 - Math.max(0, k - .8)*5;
+    const n = 14; for (let i = 0; i <= n; i++){ const t = i/n, x = cx + (hx - cx)*t, y = cy - 14 + (hy - cy + 14)*t + Math.sin(t*TAU + k*20)*2*(1 - u); dot(g, x, y, i % 2 ? 2 : 3, i % 2 ? R[1] : R[0], .9*a); }
+    glow(g, hx, hy, 10, R[1], .7*a); if (!out) for (let i = 0; i < 4; i++){ const t = (k*3 + i/4) % 1; dot(g, fx + (lx - fx)*(u - t*.2), fy - 6 + (ly - fy)*(u - t*.2) + 4, 2, '200,180,150', .5*(1 - t)*a); }
+    if (k > .28 && k < .4) ell(g, fx, fy - 10, 8 + (k - .28)*120, 5 + (k - .28)*60, R[0], 1 - (k - .28)*8, 2); },
+  /* a wave of force rolls out in a cone, the ground cracking white under its front, dust thrown off its edge */
+  shove(g, e, k, S, run, R, rnd){ const [x, y] = S(e.x, e.y), ang = Math.atan2(e.dy*.5, e.dx), reach = (e.r || 3)*T*ease(k), a = 1 - k;
+    for (let j = 0; j < 3; j++){ const rr = reach*(1 - j*.18); if (rr < 2) continue; g.strokeStyle = rgba(R[j], .9*a); g.lineWidth = 3 - j; g.beginPath();
+      for (let i = 0; i <= 12; i++){ const t = ang - .78 + i/12*1.56, px = x + Math.cos(t)*rr, py = y + Math.sin(t)*rr*.5*2; i ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke(); }
+    for (let i = 0; i < 10; i++){ const t = ang - .7 + rnd()*1.4, d = reach*(.6 + rnd()*.4); dot(g, x + Math.cos(t)*d, y + Math.sin(t)*d - rnd()*10*k, 2, '210,196,170', .7*a); }
+    glow(g, x + Math.cos(ang)*reach*.5, y + Math.sin(ang)*reach*.5, 14 + reach*.3, R[1], .5*a); },
+  /* a ring of clean light washes over the allies, motes lifting the sickness off them */
+  cleanse(g, e, k, S, run, R, rnd){ const [x, y] = S(e.x, e.y), rr = (e.r || 3)*T*ease(k), a = bell(k); const H = SIDE_COL.friend.heal;
+    ell(g, x, y, rr, rr*.5, H, .7*a, 2); ell(g, x, y, rr*.7, rr*.35, FR[0], .4*a, 1);
+    for (const h of run.heroes || []){ if (!h.alive || Math.hypot(h.x - e.x, h.y - e.y) > (e.r || 3)) continue; const [hx, hy] = S(h.x, h.y);
+      glow(g, hx, hy - 14, 12, H, .45*a); for (let i = 0; i < 5; i++){ const t = (k*1.4 + i/5) % 1; dot(g, hx - 8 + i*4, hy - 6 - t*28, 2, i % 2 ? H : FR[0], (1 - t)*a); } } },
+  /* the poisons and burns on the foe all burst at once: a swelling, then a ring of shards of the caster's element */
+  pop(g, e, k, S, run, R, rnd){ const [x, y] = S(e.x, e.y), a = 1 - k, sw = k < .25 ? k/.25 : 1;
+    glow(g, x, y - 12, 8 + 26*sw, R[2], .7*a); ell(g, x, y - 12, 6 + k*40, 4 + k*24, R[0], a, 2); ell(g, x, y, 10 + k*50, 5 + k*25, R[1], .6*a, 1);
+    for (let i = 0; i < 14; i++){ const t = rnd()*TAU, d = 6 + ease(k)*(18 + rnd()*22); dot(g, x + Math.cos(t)*d, y - 12 + Math.sin(t)*d*.6 + k*k*14, i % 3 ? 2 : 3, R[i % 3], a); } },
+  /* a run of blows, each a bright cut crossing the last, the last one the biggest */
+  flurry(g, e, k, S, run, R, rnd){ const [x, y] = S(e.x, e.y), n = Math.max(2, e.n || 4);
+    for (let i = 0; i < n; i++){ const t0 = i/n*.7, kk = (k - t0)/.3; if (kk <= 0 || kk >= 1) continue; const t = rnd()*TAU, L = 10 + i*3, cx = x + (rnd() - .5)*8, cy = y - 14 + (rnd() - .5)*8;
+      const p = ease(kk), a = 1 - kk; line(g, cx - Math.cos(t)*L, cy - Math.sin(t)*L*.6, cx - Math.cos(t)*L + Math.cos(t)*2*L*p, cy - Math.sin(t)*L*.6 + Math.sin(t)*1.2*L*p, R[0], a, 2);
+      line(g, cx - Math.cos(t)*L, cy - Math.sin(t)*L*.6 + 1, cx - Math.cos(t)*L + Math.cos(t)*2*L*p, cy - Math.sin(t)*L*.6 + Math.sin(t)*1.2*L*p + 1, R[2], .6*a, 1); glow(g, cx, cy, 8 + i*2, R[1], .4*a); } },
+  /* the caster pays in blood: drops drawn out of them and into the weapon, a red ring snapping round them */
+  bloodprice(g, e, k, S, run){ const c = who(run, e.id); const [x, y] = c ? S(c.x, c.y) : S(e.x, e.y), a = 1 - k;
+    ell(g, x, y, 10 + k*20, 5 + k*10, BLOOD[1], .8*a, 2); glow(g, x, y - 16, 12 + 10*bell(k), BLOOD[2], .6*a);
+    for (let i = 0; i < 8; i++){ const t = i/8*TAU + k*4, d = 14*(1 - ease(k)); dot(g, x + Math.cos(t)*d, y - 16 + Math.sin(t)*d*.7, 2, BLOOD[i % 2], a); } },
+  /* the trap springs: two rows of teeth slam shut, iron sparks */
+  trapsnap(g, e, k, S, run, R, rnd){ const [x, y] = S(e.x, e.y), shut = ease(Math.min(1, k/.25)), a = 1 - Math.max(0, k - .4)/.6, w = 12;
+    for (const s of [-1, 1]){ const oy = y + s*(7 - 6*shut); line(g, x - w, oy, x + w, oy, '220,214,200', .9*a, 2); for (let i = -2; i <= 2; i++) line(g, x + i*5, oy, x + i*5 + 2, oy - s*4, '255,240,210', .9*a, 1); }
+    if (k > .2) for (let i = 0; i < 8; i++){ const t = rnd()*TAU, d = (k - .2)*40*rnd(); dot(g, x + Math.cos(t)*d, y + Math.sin(t)*d*.5 - d*.4, 2, R[1], a); }
+    glow(g, x, y, 10 + 8*shut, R[1], .5*a); },
+  /* the blow comes back: the shell flares where it was struck and a spark flies back at the striker */
+  reflect(g, e, k, S, run){ const h = who(run, e.id); if (!h) return; const [x, y] = S(h.x, h.y), [sx, sy] = S(e.x, e.y), a = 1 - k, W = SIDE_COL.friend.ward;
+    ell(g, x, y - 14, 13 + k*4, 18 + k*4, W, .9*a, 2); glow(g, x, y - 14, 14, W, .5*a); const u = ease(k), px = x + (sx - x)*u, py = y - 14 + (sy - 14 - y + 14)*u;
+    line(g, x + (sx - x)*Math.max(0, u - .3), y - 14 + (sy - y)*Math.max(0, u - .3), px, py, FR[0], a, 2); glow(g, px, py, 8, FR[1], .7*a); },
+  /* time quickens: a clock's ring with its hand sweeping round, gold ticks thrown off it onto every ally in reach */
+  tempo(g, e, k, S, run){ const [x, y] = S(e.x, e.y), rr = Math.min(1, (e.r || 7)/2.5)*T*2.2, a = bell(k), t = -Math.PI/2 + k*TAU*1.5;
+    ell(g, x, y, rr, rr*.5, FR[1], .7*a, 2); for (let i = 0; i < 12; i++){ const q = i/12*TAU; dot(g, x + Math.cos(q)*rr, y + Math.sin(q)*rr*.5, i % 3 ? 2 : 3, FR[0], .8*a); }
+    line(g, x, y, x + Math.cos(t)*rr*.9, y + Math.sin(t)*rr*.45, FR[0], a, 2); glow(g, x, y, 10, FR[2], .5*a);
+    for (const h of run.heroes || []){ if (!h.alive || h.id === e.id || Math.hypot(h.x - e.x, h.y - e.y) > (e.r || 7)) continue; const [hx, hy] = S(h.x, h.y); ell(g, hx, hy - 16, 6 + k*6, 6 + k*6, FR[1], .6*a, 1); } },
+  /* a golden tether snatches the fallen-near ally out of reach and sets them down at the caster's side */
+  rescue(g, e, k, S, run){ const [ax, ay] = S(e.x0, e.y0), [bx, by] = S(e.x1, e.y1), u = ease(k), a = 1 - Math.max(0, k - .7)/.3, H = SIDE_COL.friend.heal;
+    line(g, ax, ay - 12, bx, by - 12, FR[1], .5*a, 1); const px = ax + (bx - ax)*u, py = ay - 12 + (by - ay)*u - bell(k)*18;
+    for (let i = 0; i < 6; i++){ const t = Math.max(0, u - i*.05); dot(g, ax + (bx - ax)*t, ay - 12 + (by - ay)*t - bell(t)*18, 3 - (i > 2), FR[i % 2], (1 - i/6)*a); }
+    glow(g, px, py, 14, FR[1], .6*a); if (k > .7) ell(g, bx, by, 8 + (k - .7)*40, 4 + (k - .7)*20, H, (1 - k)*3, 2); },
+  /* a paladin's sun-form: the light bursts out round them in rays */
+  sunflare(g, e, k, S, run, R){ const [x, y] = S(e.x, e.y), a = 1 - k, rr = 3*T*ease(k), C = ELEM.fire.ramp;
+    ell(g, x, y, rr, rr*.5, FR[1], .8*a, 2); glow(g, x, y - 12, 18 + 14*bell(k), FR[2], .6*a);
+    for (let i = 0; i < 12; i++){ const t = i/12*TAU, r1 = rr*.4, r2 = rr; line(g, x + Math.cos(t)*r1, y + Math.sin(t)*r1*.5, x + Math.cos(t)*r2, y + Math.sin(t)*r2*.5, i % 2 ? C[1] : FR[0], .7*a, 1); } },
+  /* a warlock's fiend-form: a bolt of hellfire falls from above onto one foe */
+  hellfire(g, e, k, S, run){ const [x, y] = S(e.x, e.y), C = ELEM.fire.ramp, fall = Math.min(1, k/.35), a = 1 - Math.max(0, k - .35)/.65;
+    if (k < .35){ const ty = y - 120 + 106*ease(fall); line(g, x, ty - 30, x, ty, C[1], .8, 3); line(g, x, ty - 30, x, ty, C[0], .9, 1); glow(g, x, ty, 10, C[2], .7); }
+    else { glow(g, x, y - 12, 22, C[2], .7*a); ell(g, x, y, 8 + (k - .35)*60, 4 + (k - .35)*30, C[1], a, 2); for (let i = 0; i < 10; i++){ const t = i/10*TAU; dot(g, x + Math.cos(t)*(k - .35)*40, y - 10 + Math.sin(t)*(k - .35)*20 - (k - .35)*20, 2, C[i % 3], a); } } },
+  /* a rogue's shadow-form: two black cuts cross on the foe and close like a mouth */
+  shadowcut(g, e, k, S, run){ const [x, y] = S(e.x, e.y), p = ease(Math.min(1, k/.4)), a = 1 - k, L = 14;
+    line(g, x - L, y - 26, x - L + 2*L*p, y - 26 + 24*p, DARK[1], a, 3); line(g, x + L, y - 26, x + L - 2*L*p, y - 26 + 24*p, DARK[1], a, 3);
+    line(g, x - L, y - 26, x - L + 2*L*p, y - 26 + 24*p, DARK[0], a, 1); line(g, x + L, y - 26, x + L - 2*L*p, y - 26 + 24*p, DARK[0], a, 1); glow(g, x, y - 14, 12, DARK[2], .6*a); }
+};
+
+/* what stays while it lasts: armed traps, weakened and branded foes, reflecting shells */
+export function drawReworkLasting(g, run, S, now){
+  const t = run.t || 0;
+  for (const z of run.traps || []){ if (!(z.until > t)) continue; const [x, y] = S(z.x, z.y), R = rampOf(z.sid), p = .5 + .5*Math.sin(now*3 + z.x);
+    ell(g, x, y, 10, 5, '200,190,170', .5, 1); for (let i = 0; i < 6; i++){ const q = i/6*TAU + now*.4; dot(g, x + Math.cos(q)*9, y + Math.sin(q)*4.5, 2, R[1], .45 + .35*p); }
+    glow(g, x, y, 8, R[2], .15 + .15*p); }
+  for (const f of run.foes || []){ if (!f.alive) continue; const W = f.weak && f.weak.until > t, B = f.brand && f.brand.until > t; if (!W && !B) continue; const [x, y] = S(f.x, f.y);
+    if (W){ for (let i = 0; i < 3; i++){ const q = ((now*.8 + i/3) % 1); line(g, x - 5 + i*5, y - 30 + q*16, x - 5 + i*5 + 2, y - 26 + q*16, '150,170,210', .6*(1 - q), 1); } ell(g, x, y, 10, 5, '120,140,190', .35, 1); }
+    if (B){ const p = .5 + .5*Math.sin(now*4 + f.x*3); glow(g, x, y - 16, 10, BLOOD[2], .2 + .15*p); for (let i = 0; i < 4; i++){ const q = i/4*TAU + now; dot(g, x + Math.cos(q)*7, y - 34 + Math.sin(q)*2, 2, BLOOD[1], .6 + .3*p); } } }
+  for (const h of run.heroes || []){ if (!h.alive || !(h.fel > 0 && h.felT > t)) continue; const [x, y] = S(h.x, h.y);
+    for (let i = 0; i < h.fel; i++){ const q = i/3*TAU + now*1.5; dot(g, x + Math.cos(q)*8, y - 30 + Math.sin(q)*3, 3, FEL[1], .8); } glow(g, x, y - 16, 8 + 4*h.fel, FEL[2], .12*h.fel); }
+  for (const f of run.foes || []){ if (!f.alive || !(f.zealT > t)) continue; const [x, y] = S(f.x, f.y), p = .5 + .5*Math.sin(now*6 + f.x); glow(g, x, y - 14, 14, TH[2], .25 + .15*p); ell(g, x, y, 10, 5, BLOOD[1], .4 + .2*p, 1); }
+  for (const h of run.heroes || []){ if (!h.alive || !(h.reflect && h.reflect.until > t)) continue; const [x, y] = S(h.x, h.y), p = .5 + .5*Math.sin(now*5 + h.x*3), W = SIDE_COL.friend.ward;
+    ell(g, x, y - 14, 12, 17, W, .3 + .2*p, 1); for (let i = 0; i < 5; i++){ const q = i/5*TAU + now*1.2; dot(g, x + Math.cos(q)*12, y - 14 + Math.sin(q)*17, 2, FR[0], .5 + .3*p); } }
+}
