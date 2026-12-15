@@ -93,15 +93,15 @@ class Chip {
     let P = this.pages[this.pages.length - 1]; if (P.x + w + PAD > PAGE){ P.y += P.h + PAD; P.x = 0; P.h = 0; }
     if (P.y + h + PAD > PAGE){ if (this.pages.length >= 6) this.resetPages(); P = this.newPage(); }
     s = {t: P.t, x: P.x, y: P.y, w, h, iw: 1/PAGE, ih: 1/PAGE, v}; P.x += w + PAD; if (h > P.h) P.h = h; this.put(s, img); this.slots.set(img, s); return s; }
-  put(s, img, again){ const gl = this.gl; this.flush(); if (GL.trace){ const st = (new Error().stack || '').split('\n').slice(3).find(l => /\/src\/(?!gfx\/glbatch)/.test(l)) || '?', m = st.match(/src\/([^?:)]+)[^:]*:(\d+)/), k = (m ? m[1] + ':' + m[2] : '?') + (s.big ? ' big' : ''); const T = GL.trace[k] || (GL.trace[k] = [0, 0, 0]); T[0]++; T[1] += s.w*s.h; T[2] = Math.max(T[2], s.w*s.h); } gl.bindTexture(gl.TEXTURE_2D, s.t); this.tex = null;
+  put(s, img, again){ const gl = this.gl; this.flush(); if (GL.trace){ const st = (new Error().stack || '').split('\n').slice(3).find(l => /\/src\/(?!gfx\/glbatch)/.test(l)) || '?', m = st.match(/src\/([^?:)]+)[^:]*:(\d+)/), k = (m ? m[1] + ':' + m[2] : '?') + (s.big ? ' big' : ''); const T = GL.trace[k] || (GL.trace[k] = [0, 0, 0]); T[0]++; this.T = T; } else this.T = null; gl.bindTexture(gl.TEXTURE_2D, s.t); this.tex = null;
     /* only the part painted since it was last sent, where its painter says which (markPainted) and nothing else has painted it
        since: a page of legs gains a leg of some 12 x 40 pixels, not a page of 512 sent again */
     const D = img.__dr; img.__dr = null; img.__upV = img.__v;
     if (again && D && img.__drV === img.__v){ const x0 = Math.max(0, D[0]), y0 = Math.max(0, D[1]), x1 = Math.min(s.w, D[2]), y1 = Math.min(s.h, D[3]), w = x1 - x0, h = y1 - y0; if (w <= 0 || h <= 0) return;
       gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, x0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, y0); gl.pixelStorei(gl.UNPACK_ROW_LENGTH, s.w);
       gl.texSubImage2D(gl.TEXTURE_2D, 0, s.x + x0, s.y + y0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, img);
-      gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0); gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0); GL.f.uploads++; GL.f.upPx += w*h; GL.f.part = (GL.f.part || 0) + 1; return; }
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, s.x, s.y, gl.RGBA, gl.UNSIGNED_BYTE, img); GL.f.uploads++; GL.f.upPx += s.w*s.h; }
+      gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0); gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0); GL.f.uploads++; GL.f.upPx += w*h; GL.f.part = (GL.f.part || 0) + 1; if (this.T){ this.T[1] += w*h; this.T[3] = (this.T[3] || 0) + 1; } return; }
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, s.x, s.y, gl.RGBA, gl.UNSIGNED_BYTE, img); GL.f.uploads++; GL.f.upPx += s.w*s.h; if (this.T){ this.T[1] += s.w*s.h; this.T[2] = Math.max(this.T[2], s.w*s.h); } }
   /* the pages full: all of them let go and filled again from what is drawn next (the long watch's towns, one after another) */
   resetPages(){ this.flush(); const gl = this.gl; for (const P of this.pages) gl.deleteTexture(P.t); this.pages = []; this.white = null; this.slots = new WeakMap(); for (const b of this.bigT) gl.deleteTexture(b.t); this.bigT.clear(); this.bigs = new WeakMap(); this.tex = null; }
   use(t, blend, smooth, sc){ const gl = this.gl;
@@ -286,7 +286,7 @@ export function markPainted(c, v0, x, y, w, h){ if (!GL.on) return; const D = c.
   else if (D){ if (x < D[0]) D[0] = x; if (y < D[1]) D[1] = y; if (x + w > D[2]) D[2] = x + w; if (y + h > D[3]) D[3] = y + h; }
   else c.__dr = [x, y, x + w, y + h];
   c.__drV = c.__v; }
-export function glFrameEnd(){ const f = GL.f; GL.last = Object.assign({}, f); f.batches = f.quads = f.uploads = f.upPx = f.fall = f.layers = 0; }
+export function glFrameEnd(){ const f = GL.f; GL.last = Object.assign({}, f); f.batches = f.quads = f.uploads = f.upPx = f.fall = f.layers = f.part = 0; }
 
 /* the start-up self-test: a small scene drawn both ways (a fill, a kept picture, a glow in 'lighter', a light in
    'multiply', a path and a line on the scratch canvas, a box clip) and compared; GPU mode only when they agree */
