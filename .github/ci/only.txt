@@ -1,1 +1,1 @@
-forge,forge-long,forge-long-back
+forge,forge-long-back
