@@ -20,12 +20,16 @@ export function blurA(a, w, h, r, n){ if (r <= 0) return a; const t = new Float3
       for (let y = 0; y < h; y++){ t[y] = s*k; s += a[Math.min(h - 1, y + r + 1)*w + x] - a[Math.max(0, y - r)*w + x]; } for (let y = 0; y < h; y++) a[y*w + x] = t[y]; } }
   return a; }
 /* sun (umbra) and ao (contact) fields, w x h, into one canvas of the shadow colour; null when nothing shows */
-export function shadeCanvas(sun, ao, w, h, ks, ka){ ks = ks == null ? SHADE.sun : ks; ka = ka == null ? SHADE.ao : ka;
-  if (typeof document === 'undefined') return null;
-  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const q = cv.getContext('2d'), im = q.createImageData(w, h), u = im.data, [R, G, B] = SHADE.rgb; let any = false;
+export function shadeImage(sun, ao, w, h, ks, ka){ ks = ks == null ? SHADE.sun : ks; ka = ka == null ? SHADE.ao : ka;
+  if (typeof ImageData === 'undefined') return null;
+  const im = new ImageData(w, h), u = im.data, [R, G, B] = SHADE.rgb; let any = false;
   for (let i = 0; i < w*h; i++){ const s = sun ? Math.min(1, sun[i]) : 0, o = ao ? Math.min(1, ao[i]) : 0, A = 1 - (1 - s*ks)*(1 - o*ka); if (A < .01) continue;
     const j = i*4; u[j] = R; u[j + 1] = G; u[j + 2] = B; u[j + 3] = Math.round(A*255); any = true; }
-  if (!any) return null; q.putImageData(im, 0, 0); return cv; }
+  return any ? im : null; }
+/* the same as a canvas (for its callers that draw on it later) */
+export function shadeCanvas(sun, ao, w, h, ks, ka){
+  if (typeof document === 'undefined') return null; const im = shadeImage(sun, ao, w, h, ks, ka); if (!im) return null;
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').putImageData(im, 0, 0); return cv; }
 /* fill a convex polygon (pts in field pixels) into an alpha field with value v (max with what is there) */
 export function fillPoly(a, w, h, pts, v){ let y0 = 1e9, y1 = -1e9; for (const p of pts){ if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; }
   const n = pts.length;

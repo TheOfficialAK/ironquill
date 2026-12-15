@@ -18,7 +18,8 @@ export const LIGHTCAST = {on: true, soft: true};
 /* cast from (lx, ly) in tile units out to R tiles; blocked(c, r) says whether a cell stops light. Returns the points
    where the rays stop, each marked when it stopped on a wall (so its face can be lit) */
 export function castLight(blocked, lx, ly, R, rays){
-  const pts = [], N = rays || RAYS; { const P = globalThis.__IQ_LIGHT; if (P) P.rays = (P.rays || 0) + N; }      /* (tools: the rays cast, tools/calm287.cjs) */
+  const N = rays || RAYS, pts = new Float32Array(N*3);      // (x, y, stopped on a wall) per ray, packed: six hundred kept shapes as lists of little lists held 7 MB of the heap (iq-m5-409 memory)
+  { const P = globalThis.__IQ_LIGHT; if (P) P.rays = (P.rays || 0) + N; }      /* (tools: the rays cast, tools/calm287.cjs) */
   for (let i = 0; i < N; i++){
     const a = i / N * Math.PI * 2, dx = Math.cos(a), dy = Math.sin(a);
     let cx = Math.floor(lx), cy = Math.floor(ly), t = 0, wall = false;
@@ -30,7 +31,7 @@ export function castLight(blocked, lx, ly, R, rays){
       if (t >= R){ t = R; break; }
       if (blocked(cx, cy)){ wall = true; break; }
     }
-    pts.push([lx + dx*t, ly + dy*t, wall]);
+    pts[i*3] = lx + dx*t; pts[i*3 + 1] = ly + dy*t; pts[i*3 + 2] = wall ? 1 : 0;
   }
   return pts;
 }
@@ -60,20 +61,22 @@ export function lightShapes(blocked, lx, ly, R, n, rad, key, rays){
 }
 /* fill the area a light reaches (on the floor, and up the wall faces its rays hit) into the current path of ctx L;
    S projects tile units to the screen, wallH is how tall a wall stands on screen */
+let TP = new Float64Array(512);
 export function tracePath(L, pts, S, wallH){
   L.beginPath();
-  const n = pts.length, P = pts.map(([x, y]) => S(x, y));
-  P.forEach(([px, py], i) => { if (i) L.lineTo(px, py); else L.moveTo(px, py); }); L.closePath();
+  const n = pts.length/3 | 0; if (TP.length < n*2) TP = new Float64Array(n*4); const P = TP, W = i => pts[i*3 + 2];
+  for (let i = 0; i < n; i++){ const q = S(pts[i*3], pts[i*3 + 1]); P[i*2] = q[0]; P[i*2 + 1] = q[1]; if (i) L.lineTo(q[0], q[1]); else L.moveTo(q[0], q[1]); }
+  L.closePath();
   if (LIGHTCAST.soft){
     // the wall faces: each run of rays that stopped on a wall is one band, along the run and back down from wallH above it
-    let i0 = 0; while (i0 < n && pts[i0][2]) i0++; if (i0 === n){ i0 = 0; }
-    for (let k = 0; k < n; k++){ const i = (i0 + k) % n; if (!pts[i][2] || pts[(i - 1 + n) % n][2] && k) continue;
-      let j = i, m = 0; while (m < n - 1 && pts[(j + 1) % n][2]){ j = (j + 1) % n; m++; } if (!m) continue;
-      L.moveTo(P[i][0], P[i][1]); for (let t = 1; t <= m; t++){ const q = P[(i + t) % n]; L.lineTo(q[0], q[1]); }
-      for (let t = m; t >= 0; t--){ const q = P[(i + t) % n]; L.lineTo(q[0], q[1] - wallH); } L.closePath(); }
+    let i0 = 0; while (i0 < n && W(i0)) i0++; if (i0 === n){ i0 = 0; }
+    for (let k = 0; k < n; k++){ const i = (i0 + k) % n; if (!W(i) || W((i - 1 + n) % n) && k) continue;
+      let j = i, m = 0; while (m < n - 1 && W((j + 1) % n)){ j = (j + 1) % n; m++; } if (!m) continue;
+      L.moveTo(P[i*2], P[i*2 + 1]); for (let t = 1; t <= m; t++){ const q = (i + t) % n; L.lineTo(P[q*2], P[q*2 + 1]); }
+      for (let t = m; t >= 0; t--){ const q = (i + t) % n; L.lineTo(P[q*2], P[q*2 + 1] - wallH); } L.closePath(); }
     return; }
-  for (let i = 0; i < n; i++){ const a = pts[i], b = pts[(i + 1) % n]; if (!a[2] || !b[2]) continue;
-    const [ax, ay] = P[i], [bx, by] = P[(i + 1) % n]; L.moveTo(ax, ay); L.lineTo(bx, by); L.lineTo(bx, by - wallH); L.lineTo(ax, ay - wallH); L.closePath(); }
+  for (let i = 0; i < n; i++){ const b = (i + 1) % n; if (!W(i) || !W(b)) continue;
+    const ax = P[i*2], ay = P[i*2 + 1], bx = P[b*2], by = P[b*2 + 1]; L.moveTo(ax, ay); L.lineTo(bx, by); L.lineTo(bx, by - wallH); L.lineTo(ax, ay - wallH); L.closePath(); }
 }
 
 /* ------------------------------------------------------------------ the falloff
