@@ -1,1 +1,1 @@
-forge,forge-long,forge-long-back,forge-who-all,forge-smiths,forge-roll
+forge,forge-long,forge-long-back
