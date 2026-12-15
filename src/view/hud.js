@@ -659,7 +659,7 @@ export class Hud {
   }
   drawScreen(g, run, W, H, top, speed, cloud){
     if (globalThis.__IQ_AUDIT){ globalThis.__IQ_AUDIT.texts.length = 0; globalThis.__IQ_AUDIT.boxes.length = 0; if (globalThis.__IQ_AUDIT.fills) globalThis.__IQ_AUDIT.fills.length = 0; globalThis.__IQ_AUDIT.whole = []; }   // what was drawn underneath is covered
-    this.hits = []; this.navLit = null; this.scrollZone = null; this._navOn = false; this.headerB = null; this.footerT = null; this.resBox = null; this.meterBox = null;      // (headerB, footerT: set again by the scene's own card this frame)      // (set again by drawNav when the tab bar is drawn this frame; the scroll window by scrollBlocks)
+    this.hits = []; this.navLit = null; this.scrollZone = null; this._navOn = false; this.headerB = null; this.footerT = null; this.resBox = null; this.meterBox = null; this.pagerLabel = null;      /* (a page label belongs to the frame that drew it: never one left by a sheet fading out, the UI audit's haul on iPhone 17 Pro) */      // (headerB, footerT: set again by the scene's own card this frame)      // (set again by drawNav when the tab bar is drawn this frame; the scroll window by scrollBlocks)
     if (this.choosing && this.modal && this.modal.k !== 'realm') this.choosing = null;      // (PICK ON THE MAP ends when anything else opens, iq-m5-334n)
     this._run = run;      // (the contract whose result card may wait: view/waits.js 'haul')
     CO.place = this.guild ? companyPlace(this.guild) : null;      // (a town or forward camp the Company stays in lights COMPANY, view/sheets.js)
@@ -3222,7 +3222,7 @@ export class Hud {
     for (const [bx, dir] of [[x + 10, -1], [x + w - 10 - bw, 1]]){ nine(g, 'plate', bx, y, bw, 18, 4); g.fillStyle = GOLD;
       const cx = bx + bw/2, cy = y + 9; for (let i = 0; i < 5; i++) g.fillRect(Math.round(cx + dir*(i - 2)), cy - (4 - i), 1, 1 + 2*(4 - i));
       { const PH = Math.max(36, this.thumb(0)); this.hits.push({x: bx - 6, y: y + 9 - PH/2, w: bw + 12, h: PH, fn: () => set((page + dir + pages) % pages)}); } }      // (a thumb's tap: what is drawn over it first keeps its own, iq-m5-215)
-    if (this.note) this.pagerLabel = {text: `PAGE ${page + 1} OF ${pages}`, x: x + w/2, y}; else T(g, `PAGE ${page + 1} OF ${pages}`, x + w/2, y + 6, CREAM, 'center');      /* (with a note up, drawNote draws it once it knows whether the note takes the pager's row) */      /* (a note that has nowhere else to go shows in the pager's row in its place, the arrows still live: drawNote, iq-m5-319) */
+    if (this.note && !this._ghost) this.pagerLabel = {text: `PAGE ${page + 1} OF ${pages}`, x: x + w/2, y}; else T(g, `PAGE ${page + 1} OF ${pages}`, x + w/2, y + 6, CREAM, 'center');      /* (with a note up, drawNote draws it once it knows whether the note takes the pager's row) */      /* (a note that has nowhere else to go shows in the pager's row in its place, the arrows still live: drawNote, iq-m5-319) */
     if (!this._measuring && !this._ghost){ this.pagerTop = this.pagerTop == null ? y : Math.min(this.pagerTop, y); this.pagerBox = {x, y, w}; }      /* (where a sheet's pager sits: a note keeps clear of it, iq-m5-319) */
   }
   /* the forge: work on gear, the gem pouch, new pieces, and who is at the anvil (smiths, a hired journeyman, a master) */
