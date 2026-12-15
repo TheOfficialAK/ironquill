@@ -48,3 +48,10 @@ console.log('--- nearest 4 hops, indices merged'); for (const [k, v] of [...by3]
     const key = 'var ' + vname + ' | ' + m + ' scopes up | ' + hops.join(' < ').replace(/\[\d+\]/g, '[n]').replace(/@\d+/g, '@');
     const v = S.get(key) || [0, 0]; v[0] += N[i*NF + iSz]; v[1]++; S.set(key, v); }
   console.log('--- lists held by scopes, by what holds the scope'); for (const [k, v] of [...S].sort((a, b) => b[1][0] - a[1][0]).slice(0, 25)) console.log((v[0]/1048576).toFixed(2).padStart(8) + ' MB ' + String(v[1]).padStart(8) + '  ' + k.slice(0, 300)); }
+// the whole path from the town walkers' scope (var streets / this) and from the run scope to the root, scopes folded
+{ const want = new Set(['streets', 'run']); const seen = new Set();
+  for (let i = 0; i < n && seen.size < 4; i++){ const t = NT[N[i*NF + iT]]; if (!(t === 'array' || t === 'object')) continue; if (dist[i] < 0 || par[i] < 0) continue;
+    const pn = String(str[N[par[i]*NF + iN]]); if (!/Context/.test(pn)) continue; const vname = en(pe[i]); if (!want.has(vname) || seen.has(vname + pe[i])) continue; seen.add(vname + pe[i]);
+    const hops = []; let z = i, lastCtx = false; for (let h = 0; h < 60 && par[z] >= 0; h++){ const p = par[z], ppn = String(str[N[p*NF + iN]]), isC = /Context/.test(ppn) && !/Native/.test(ppn);
+      if (isC && lastCtx){ z = p; continue; } lastCtx = isC; hops.push(nm(p) + '.' + en(pe[z])); z = p; }
+    console.log('--- full path of var ' + vname + ': ' + hops.join(' < ').slice(0, 2400)); } }
