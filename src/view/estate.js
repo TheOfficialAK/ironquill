@@ -69,8 +69,14 @@ export function dressEstate(x, o){
   if (rk >= 1){ outside(bOf('forge'), 81, 'woodstack', 0); outside(bOf('tavern'), 82, 'woodstack', 1); outside(bOf('great'), 83, 'firewood', 0); }
   if (c >= 2) for (const [id, s] of [['great', 84], ['lodge', 85], ['barracks', 86], ['stables', 87], ['infirmary', 88]]) outside(bOf(id), s, 'rainbarrel', 0);
   // ---- twice the art (15 Dec, src/world/more/hall.js): a woodshed by the lodge, a mounting block and a pump trough at the
-  // stables, bee skeps by the garden, a garden seat, a well house and (rank A) a cold plunge pool on the green; ESTATE_HX the knob (0: none, 1: the yards', 2: and the green's)
+  // stables, bee skeps by the garden, a garden seat, a well house and (rank A) a cold plunge pool on the green, then the second wave's below; ESTATE_HX the knob (0: none, 1: the yards', 2: and the green's)
   if (ESTATE_HX >= 1 && rk >= 1){ outside(bOf('lodge'), 91, 'hx_woodshed', 0) || outside(bOf('forge'), 95, 'hx_woodshed', 0) || outside(bOf('tavern'), 96, 'hx_woodshed', 0); outside(bOf('stables'), 92, 'hx_mountblock', 0); outside(bOf('stables'), 93, 'hx_pumptrough', 0); if (R.garden && c >= 2) outside(R.garden, 94, 'hx_skeps', 0); }
+  // the second wave (15 Dec): a dung heap by the stables, a cold frame by the garden, a saw pit by the lodge or the forge,
+  // a pigsty (rank D), the menagerie's beast pen; by the training yard as it is built the quintain and the pells, the
+  // lifting stones (its tier II) and the climbing wall (III)
+  if (ESTATE_HX >= 1 && rk >= 1){ outside(bOf('stables'), 97, 'hx_dungheap', 0); if (R.garden && c >= 2) outside(R.garden, 98, 'hx_coldframe', 0); outside(bOf('lodge'), 99, 'hx_sawpit', 0) || outside(bOf('forge'), 100, 'hx_sawpit', 0);
+    if (rk >= 2) outside(R.garden || bOf('tavern'), 101, 'hx_pigsty', 0); outside(bOf('menagerie'), 102, 'hx_beastpen', 0);
+    const Y = R.yard; if (Y && Y.tier > 0){ outside(Y, 103, 'hx_quintain', 0); outside(Y, 104, 'hx_pellrow', 0); if (Y.tier >= 2) outside(Y, 105, 'hx_liftstones', 0); if (Y.tier >= 3) outside(Y, 106, 'hx_climbwall', 0); } }
   // ---- the green: a well once the hall is kept; a seat under a tree; a dovecote with its birds by the garden at rank C
   const lawn = (k0, test) => { for (let k = 0; k < 60; k++){ const xx = 3 + Math.floor(hv(k0, k, 75)*(zx - 12)), yy = 3 + Math.floor(hv(k0 + 1, k, 75)*(H - 8));
     if (inB(xx, yy) || Object.values(R).some(q => q.grounds && xx >= q.x - 1 && xx < q.x + q.w + 1 && yy >= q.y - 1 && yy < q.y + q.h + 1)) continue; const got = test(xx, yy); if (got) return got; } return null; };
@@ -78,7 +84,8 @@ export function dressEstate(x, o){
   if (rk >= 3){ const gd = R.garden; let dv = null; if (gd) for (const [xx, yy] of [[gd.x + gd.w + 1, gd.y], [gd.x - 3, gd.y], [gd.x + gd.w + 1, gd.y + 3]]){ dv = tryPut('dovecote', xx, yy, rk % 2, {birds: 3}); if (dv) break; }
     if (!dv) lawn(5, (xx, yy) => tryPut('dovecote', xx, yy, rk % 2, {birds: 3})); }
   if (rk >= 2) for (let j = 0; j < 2 + (rk >> 1); j++) lawn(9 + j*3, (xx, yy) => tryPut('logseat', xx, yy, (j & 1) ? 4 : 0));
-  if (ESTATE_HX >= 2 && rk >= 2){ lawn(31, (xx, yy) => tryPut('hx_gardenseat', xx, yy, 0)); if (c >= 3) lawn(33, (xx, yy) => tryPut('hx_wellhouse', xx, yy, 0)); if (rk >= 4) lawn(35, (xx, yy) => tryPut('hx_plungepool', xx, yy, 0)); }
+  if (ESTATE_HX >= 2 && rk >= 2){ lawn(31, (xx, yy) => tryPut('hx_gardenseat', xx, yy, 0)); if (c >= 3) lawn(33, (xx, yy) => tryPut('hx_wellhouse', xx, yy, 0)); if (rk >= 4) lawn(35, (xx, yy) => tryPut('hx_plungepool', xx, yy, 0));
+    lawn(37, (xx, yy) => tryPut('hx_sundial', xx, yy, 0)); if (c >= 2) lawn(39, (xx, yy) => tryPut('hx_arbour', xx, yy, 0)); if (rk >= 3) lawn(41, (xx, yy) => tryPut('hx_skittles', xx, yy, 0)); }      // (and the second wave's: a sundial, the rose arbour, a skittle alley at rank C)
   // ---- log piles at the meadow's edge and rocks along the low wall outside, the estate's own stone
   let wx0 = 1e9, wx1 = -1, wy0 = 1e9, wy1 = -1; for (const ob of o.objs) if (ob.type === 'wall_lo'){ wx0 = Math.min(wx0, ob.x); wx1 = Math.max(wx1, ob.x); wy0 = Math.min(wy0, ob.y); wy1 = Math.max(wy1, ob.y); }
   if (wx1 > 0) for (let k = 0; k < ESTATE.meadowRocks; k++){ const t = hv(k, 7, 76), side = Math.floor(hv(k, 8, 76)*4), off = 1 + Math.floor(hv(k, 9, 76)*3);

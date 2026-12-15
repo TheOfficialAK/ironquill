@@ -500,7 +500,7 @@ export class HallMap {
     // the treasure room by what it truly holds (iq-m5-311, view/vaultdress.js): the reserve's coffers, the open gold, chests, the
     // locked pieces in their cages down in the chamber; the stash's best and the raids' spoils up in the treasure house
     const vaultR3 = dressVault(this, {L, d, W, used, held, keep, objs, put});
-    hxDress(L, put, PL, objs, o => { PL.undo(o); for (let yy = o.y; yy < o.y + o.h; yy++) for (let xx = o.x; xx < o.x + o.w; xx++) held.delete(yy*W + xx); });      // each raised room a few of its new pieces (twice the art, 15 Dec, view/hallrooms.js HX_EXTRA)
+    hxDress(L, put, PL, objs, o => { PL.undo(o); for (let yy = o.y; yy < o.y + o.h; yy++) for (let xx = o.x; xx < o.x + o.w; xx++) held.delete(yy*W + xx); }, this.g && this.g.realm ? this.g.realm.seed | 0 : 0);      // each raised room a few of its new pieces (twice the art, 15 Dec, view/hallrooms.js HX_EXTRA)
     // the treasure room's door in the great hall's back wall (the user, 2 Dec): shut, opened by whoever walks through it
     { const VB = (L.bld || []).find(b => b.id === 'vault'), GB = (L.bld || []).find(b => b.id === 'great'), D = VB && VB.state === 'built' && GB && (GB.doors || []).some(q => q[3] === -1) && VB.doors; this.tdoor = null;
       if (D && D.length){ this.tdoor = {type: 'treasuredoor', x: Math.min(...D.map(q => q[0])), y: D[0][1], w: 2, h: 2, v: 0}; this.objs.push(this.tdoor); } }
@@ -567,7 +567,7 @@ export class HallMap {
     // stumps (iq-m5-055, src/world/catalogue.js inside3d); a bed's second cell is kept clear here, in the view's own copy
     // of the grid (the sim's raids build their own and are unchanged)
     this.r3 = this.r3.concat(inside3d(d.props, (x, y) => x >= 0 && y >= 0 && x < W && y < d.H && (d.tiles[y*W + x] === 1 || d.tiles[y*W + x] === 3), {blocked: (x, y) => held.has(y*W + x), block: (x, y) => { d.block[y*W + x] = 1; }}));
-    hxPrune(L, objs, PL);      // (a new piece closed in by what came after taken up again, view/hallrooms.js)
+    hxPrune(L, objs, PL, this.r3);      // (a new piece closed in by what came after taken up again, view/hallrooms.js)
     this.siteDress(held, keep);
     d.low = objs;          // their shadows are baked into the floor (view/world.js)
     d.objs = objs;         // and the grass is shaded under the trees (view/ground.js)

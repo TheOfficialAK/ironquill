@@ -241,52 +241,53 @@ function grandHearth(L, B, put, PL){ const d = L.d, W = d.W; if (!HX_HEARTH_ON |
    knob, how many a room takes (by its id, else per), 0 for none */
 export const HX_DENSITY = {per: 3, great: 10, staffhouse: 4, lodge: 8, trophy: 6, archive: 6, tavern: 7, captains: 4, chapel: 4, infirmary: 5, bathhouse: 3, maproom: 3, quarters: 0, vault: 0, trophy_beasts: 0};
 export const HX_EXTRA = {
-  great: [['hx_armswall', 'wall'], ['hx_longdresser', 'wall'], ['hx_guildshrine', 'wall', 2], ['hx_gallery', 'wall', 3], ['hx_harnesspair', 'wall', 2], ['hx_buffet', 'wall'], ['hx_candletree', 'free'], ['hx_plinth', 'free', 3], ['hx_standard', 'free'], ['hx_candletree', 'free'], ['hx_harp', 'free', 4], ['hx_rolllectern', 'free'], ['hx_maptable', 'free', 3]],
+  great: [['hx_armswall', 'wall'], ['hx_longdresser', 'wall'], ['hx_guildshrine', 'wall', 2], ['hx_gallery', 'wall', 3], ['hx_harnesspair', 'wall', 2], ['hx_buffet', 'wall'], ['hx_candletree', 'free'], ['hx_plinth', 'free', 3], ['hx_standard', 'free'], ['hx_candletree', 'free'], ['hx_harp', 'free', 4], ['hx_rolllectern', 'free'], ['hx_maptable', 'free', 3], ['hx_ewerstand', 'free'], ['hx_wassailbowl', 'free', 2], ['hx_speresscreen', 'wall', 2], ['hx_carvingtable', 'free'], ['hx_hallorgan', 'wall', 3], ['hx_minstreldais', 'free', 3]],
   tavern: [['hx_range', 'wall'], ['hx_bakeoven', 'wall'], ['hx_sink', 'wall'], ['hx_kitchentable', 'free'], ['hx_potrack', 'wall'], ['hx_spit', 'free', 2], ['hx_choppingblock', 'free'], ['hx_flourbin', 'wall'], ['hx_hamrack', 'free', 2], ['hx_cheesepress', 'wall', 3],
-    ['hx_barcounter', 'free'], ['hx_gametable', 'free'], ['hx_alecask', 'wall'], ['hx_winerack', 'wall'], ['hx_caskrack', 'wall', 2], ['hx_hearthbench', 'free']],      // (the tavern the Quarter's kitchen too)
-  tavern_store: [['hx_caskrack', 'wall'], ['hx_winerack', 'wall'], ['hx_alecask', 'wall']],
-  mess: [['hx_staffboard', 'free'], ['hx_longdresser', 'wall'], ['hx_buffet', 'wall'], ['hx_alecask', 'wall'], ['hx_flourbin', 'wall'], ['hx_sink', 'wall']],
-  staffhouse: [['hx_washcopper', 'wall'], ['hx_mangle', 'free'], ['hx_dryinghorse', 'free'], ['hx_washtubs', 'wall'], ['hx_pressingtable', 'free'], ['hx_linenpress', 'wall'], ['hx_bootrack', 'wall']],      // (the staff's laundry; their kitchen is the tavern's)
-  archive: [['hx_librarybay', 'wall'], ['hx_readingdesk', 'free'], ['hx_scrollrack', 'wall'], ['hx_bookcart', 'free'], ['hx_rolllectern', 'free'], ['hx_charttable', 'free'], ['hx_orrery', 'free'], ['hx_telescope', 'free']],
-  archive_muniment: [['hx_scrollrack', 'wall'], ['hx_planchest', 'wall']],
-  library: [['hx_librarybay', 'wall'], ['hx_scrollrack', 'wall'], ['hx_bookcart', 'free']],
-  maproom: [['hx_maptable', 'free'], ['hx_planchest', 'wall'], ['hx_charttable', 'free'], ['hx_orrery', 'free']],
-  observatory: [['hx_orrery', 'free'], ['hx_telescope', 'free']],
-  forge: [['hx_armourer', 'free'], ['hx_toolwall', 'wall']],
-  armoury: [['hx_swordrack', 'wall'], ['hx_mailstand', 'free'], ['hx_arrowbins', 'wall'], ['hx_bowrack', 'wall']],
-  counting: [['hx_countingtable', 'free'], ['hx_coffers', 'wall']],
-  trophy: [['hx_beastskull', 'free'], ['hx_trophycase', 'free'], ['hx_hornstand', 'free'], ['hx_plinth', 'free'], ['hx_harnesspair', 'wall'], ['hx_armswall', 'wall'], ['hx_swordrack', 'wall'], ['hx_standard', 'free']],
-  chapel: [['hx_votives', 'wall'], ['hx_prayerrail', 'free'], ['hx_font', 'free'], ['hx_reliquary', 'free']],
-  infirmary: [['hx_herbtable', 'wall'], ['hx_still', 'free'], ['hx_medchest', 'wall'], ['hx_bathtub', 'free'], ['hx_towelrail', 'wall']],
+    ['hx_barcounter', 'free'], ['hx_gametable', 'free'], ['hx_alecask', 'wall'], ['hx_winerack', 'wall'], ['hx_caskrack', 'wall', 2], ['hx_hearthbench', 'free'], ['hx_brewcopper', 'wall', 2], ['hx_kneadtrough', 'free'], ['hx_meatsafe', 'wall'], ['hx_churn', 'free'], ['hx_boothsettle', 'free', 2]],      // (the tavern the Quarter's kitchen too)
+  tavern_store: [['hx_caskrack', 'wall'], ['hx_winerack', 'wall'], ['hx_alecask', 'wall'], ['hx_trestlestack', 'wall'], ['hx_cheeserack', 'wall'], ['hx_applerack', 'wall'], ['hx_meatsafe', 'wall']],
+  mess: [['hx_staffboard', 'free'], ['hx_longdresser', 'wall'], ['hx_buffet', 'wall'], ['hx_alecask', 'wall'], ['hx_flourbin', 'wall'], ['hx_sink', 'wall'], ['hx_messboard', 'free'], ['hx_hatchcounter', 'wall'], ['hx_messbell', 'free'], ['hx_soupkettle', 'free']],
+  staffhouse: [['hx_washcopper', 'wall'], ['hx_mangle', 'free'], ['hx_dryinghorse', 'free'], ['hx_washtubs', 'wall'], ['hx_pressingtable', 'free'], ['hx_linenpress', 'wall'], ['hx_bootrack', 'wall'], ['hx_sewingtable', 'free'], ['hx_ironingstove', 'wall'], ['hx_trucklebed', 'wall'], ['hx_laundrybaskets', 'free'], ['hx_cobblershorse', 'free']],      // (the staff's laundry; their kitchen is the tavern's)
+  archive: [['hx_librarybay', 'wall'], ['hx_readingdesk', 'free'], ['hx_scrollrack', 'wall'], ['hx_bookcart', 'free'], ['hx_rolllectern', 'free'], ['hx_charttable', 'free'], ['hx_orrery', 'free'], ['hx_telescope', 'free'], ['hx_chaineddesk', 'free', 2], ['hx_copydesk', 'free'], ['hx_bookpress', 'free'], ['hx_archivestacks', 'free', 2], ['hx_readingcarrel', 'wall']],
+  archive_muniment: [['hx_scrollrack', 'wall'], ['hx_planchest', 'wall'], ['hx_deedchest', 'wall']],
+  library: [['hx_librarybay', 'wall'], ['hx_scrollrack', 'wall'], ['hx_bookcart', 'free'], ['hx_archivestacks', 'free'], ['hx_readingcarrel', 'wall'], ['hx_chaineddesk', 'free'], ['hx_copydesk', 'free']],
+  maproom: [['hx_maptable', 'free'], ['hx_planchest', 'wall'], ['hx_charttable', 'free'], ['hx_orrery', 'free'], ['hx_astrolabe', 'free'], ['hx_sandtable', 'free'], ['hx_muralquadrant', 'wall']],
+  observatory: [['hx_orrery', 'free'], ['hx_telescope', 'free'], ['hx_astrolabe', 'free'], ['hx_muralquadrant', 'wall']],
+  forge: [['hx_armourer', 'free'], ['hx_toolwall', 'wall'], ['hx_swageblock', 'free'], ['hx_triphammer', 'free', 2], ['hx_buffwheel', 'free'], ['hx_helmstakes', 'free'], ['hx_ringtable', 'free']],
+  armoury: [['hx_swordrack', 'wall'], ['hx_mailstand', 'free'], ['hx_arrowbins', 'wall'], ['hx_bowrack', 'wall'], ['hx_bardinghorse', 'free', 2], ['hx_fletchtable', 'free'], ['hx_ballista', 'free', 3], ['hx_ringtable', 'free']],
+  counting: [['hx_countingtable', 'free'], ['hx_coffers', 'wall'], ['hx_threelockchest', 'wall'], ['hx_bulliontruck', 'free'], ['hx_platecupboard', 'wall'], ['hx_coinpress', 'free'], ['hx_guardsettle', 'wall']],
+  trophy: [['hx_beastskull', 'free'], ['hx_trophycase', 'free'], ['hx_hornstand', 'free'], ['hx_plinth', 'free'], ['hx_harnesspair', 'wall'], ['hx_armswall', 'wall'], ['hx_swordrack', 'wall'], ['hx_standard', 'free'], ['hx_wyrmbones', 'free', 2], ['hx_rearingbear', 'free'], ['hx_tuskarch', 'free'], ['hx_hideframe', 'wall']],
+  chapel: [['hx_votives', 'wall'], ['hx_prayerrail', 'free'], ['hx_font', 'free'], ['hx_reliquary', 'free'], ['hx_sedilia', 'wall', 2], ['hx_candlehearse', 'free'], ['hx_fallenstones', 'free']],
+  infirmary: [['hx_herbtable', 'wall'], ['hx_still', 'free'], ['hx_medchest', 'wall'], ['hx_bathtub', 'free'], ['hx_towelrail', 'wall'], ['hx_surgerytable', 'free'], ['hx_mortarstand', 'free'], ['hx_splintrack', 'wall'], ['hx_sickchair', 'free']],
   infirmary_bath: [['hx_bathbench', 'wall'], ['hx_towelrail', 'wall']],
-  barracks_wash: [['hx_washtubs', 'wall'], ['hx_bathbench', 'wall'], ['hx_towelrail', 'wall']],
-  infirmary_ward: [['hx_medchest', 'wall'], ['hx_washbasin', 'wall']],
-  bathhouse: [['hx_bathtub', 'free'], ['hx_bathstove', 'wall'], ['hx_towelrail', 'wall'], ['hx_bathbench', 'wall'], ['hx_plungepool', 'free']],
-  lodge: [['hx_hearthbench', 'free'], ['hx_firescreen', 'free'], ['hx_trunks', 'wall'], ['hx_bootrack', 'wall'], ['hx_drawers', 'wall'], ['hx_gametable', 'free'], ['hx_staffboard', 'free'], ['hx_range', 'wall'], ['hx_spit', 'free'], ['hx_potrack', 'wall'], ['hx_flourbin', 'wall'], ['hx_barcounter', 'free'], ['hx_mangle', 'free'], ['hx_cheesepress', 'wall']],
-  guest: [['hx_washbasin', 'wall'], ['hx_trunks', 'wall'], ['hx_bureau', 'wall']],
-  barracks: [['hx_bootrack', 'wall'], ['hx_trunks', 'wall'], ['hx_washbasin', 'wall'], ['hx_bathbench', 'free']],
-  bunkhouse: [['hx_bootrack', 'wall'], ['hx_trunks', 'wall'], ['hx_drawers', 'wall']],
-  longbarracks: [['hx_bootrack', 'wall'], ['hx_washbasin', 'wall'], ['hx_trunks', 'wall']],
-  dormer: [['hx_trunks', 'wall'], ['hx_drawers', 'wall'], ['hx_washbasin', 'wall'], ['hx_linenpress', 'wall']],
-  keep: [['hx_bureau', 'wall'], ['hx_drawers', 'wall'], ['hx_bootrack', 'wall']],
-  captains: [['hx_bureau', 'wall'], ['hx_drawers', 'wall'], ['hx_trunks', 'wall'], ['hx_washbasin', 'wall']],
-  gatelodge: [['hx_bootrack', 'wall'], ['hx_hearthstool', 'free']],
-  stables: [['hx_saddlerack', 'wall'], ['hx_tackchest', 'wall']],
-  menagerie: [['hx_tackchest', 'wall']],
-  heroes: [['hx_questboard', 'wall'], ['hx_plinth', 'free'], ['hx_greatchair', 'free']],
+  barracks_wash: [['hx_washtubs', 'wall'], ['hx_bathbench', 'wall'], ['hx_towelrail', 'wall'], ['hx_scourbarrel', 'free']],
+  infirmary_ward: [['hx_medchest', 'wall'], ['hx_washbasin', 'wall'], ['hx_curtainbed', 'wall'], ['hx_sickchair', 'free'], ['hx_splintrack', 'wall']],
+  bathhouse: [['hx_bathtub', 'free'], ['hx_bathstove', 'wall'], ['hx_towelrail', 'wall'], ['hx_bathbench', 'wall'], ['hx_plungepool', 'free'], ['hx_hipbath', 'free']],
+  lodge: [['hx_hearthbench', 'free'], ['hx_firescreen', 'free'], ['hx_trunks', 'wall'], ['hx_bootrack', 'wall'], ['hx_drawers', 'wall'], ['hx_gametable', 'free'], ['hx_staffboard', 'free'], ['hx_range', 'wall'], ['hx_spit', 'free'], ['hx_potrack', 'wall'], ['hx_flourbin', 'wall'], ['hx_barcounter', 'free'], ['hx_mangle', 'free'], ['hx_cheesepress', 'wall'], ['hx_trucklebed', 'wall'], ['hx_churn', 'free'], ['hx_kneadtrough', 'free'], ['hx_laundrybaskets', 'free']],
+  guest: [['hx_washbasin', 'wall'], ['hx_trunks', 'wall'], ['hx_bureau', 'wall'], ['hx_hipbath', 'free'], ['hx_cloakstand', 'free'], ['hx_daybed', 'wall']],
+  barracks: [['hx_bootrack', 'wall'], ['hx_trunks', 'wall'], ['hx_washbasin', 'wall'], ['hx_bathbench', 'free'], ['hx_dicebarrel', 'free'], ['hx_kitrack', 'wall'], ['hx_scourbarrel', 'free'], ['hx_strawticks', 'wall'], ['hx_dutydesk', 'wall']],
+  bunkhouse: [['hx_bootrack', 'wall'], ['hx_trunks', 'wall'], ['hx_drawers', 'wall'], ['hx_kitrack', 'wall'], ['hx_dicebarrel', 'free']],
+  longbarracks: [['hx_bootrack', 'wall'], ['hx_washbasin', 'wall'], ['hx_trunks', 'wall'], ['hx_kitrack', 'wall'], ['hx_strawticks', 'wall'], ['hx_dutydesk', 'wall']],
+  dormer: [['hx_trunks', 'wall'], ['hx_drawers', 'wall'], ['hx_washbasin', 'wall'], ['hx_linenpress', 'wall'], ['hx_hipbath', 'free'], ['hx_shavingstand', 'wall']],
+  keep: [['hx_bureau', 'wall'], ['hx_drawers', 'wall'], ['hx_bootrack', 'wall'], ['hx_councilround', 'free'], ['hx_daybed', 'wall'], ['hx_easel', 'free'], ['hx_campaignchest', 'wall']],
+  captains: [['hx_bureau', 'wall'], ['hx_drawers', 'wall'], ['hx_trunks', 'wall'], ['hx_washbasin', 'wall'], ['hx_campaignbed', 'wall'], ['hx_campaignchest', 'wall'], ['hx_shavingstand', 'wall'], ['hx_cloakstand', 'free']],
+  gatelodge: [['hx_bootrack', 'wall'], ['hx_hearthstool', 'free'], ['hx_gatewinch', 'wall'], ['hx_porterschair', 'free'], ['hx_lanternshelf', 'wall']],
+  stables: [['hx_saddlerack', 'wall'], ['hx_tackchest', 'wall'], ['hx_hayrack', 'wall'], ['hx_cornbin', 'wall'], ['hx_shoeingstocks', 'free']],
+  menagerie: [['hx_tackchest', 'wall'], ['hx_birdcage', 'free'], ['hx_beastpen', 'free'], ['hx_hawkperch', 'free']],
+  heroes: [['hx_questboard', 'wall'], ['hx_plinth', 'free'], ['hx_greatchair', 'free'], ['hx_heroarmour', 'free'], ['hx_skaldchair', 'free'], ['hx_bannerrack', 'wall'], ['hx_fallenstones', 'free']],
   yard_shed: [['hx_choppingblock', 'free']]};
 const hxh = (x, y, k) => { let h = Math.imul(x + 41, 374761393) ^ Math.imul(y + 13, 668265263) ^ Math.imul((k | 0) + 3, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0)/4294967296; };
 const frontFree = (d, o) => { const W = d.W, [dx, dy] = DIRS[(o.v >> 10) & 3], cells = [];
   if (dx) for (let y = o.y; y < o.y + o.h; y++) cells.push([dx > 0 ? o.x + o.w : o.x - 1, y]); else for (let x = o.x; x < o.x + o.w; x++) cells.push([x, dy > 0 ? o.y + o.h : o.y - 1]);
   return cells.some(([x, y]) => x >= 0 && y >= 0 && x < W && y < d.H && d.tiles[y*W + x] === 1 && !d.block[y*W + x]); };
-export function hxDress(L, put, PL, objs, unput){ let n = 0; const d = L.d, W = d.W, propAt = new Set();
+export function hxDress(L, put, PL, objs, unput, salt){ salt = salt | 0;      /* (salt: the realm's seed, so each guild's hall shows its own mix of the new pieces, never the same subset in every save; one hall the same on every visit) */
+  let n = 0; const d = L.d, W = d.W, propAt = new Set();
   for (const p of d.props) if (p.type !== 'gone'){ const px = Math.floor(p.x), py = Math.floor(p.y), r = p.m3 || (CATALOGUE[p.type] && CATALOGUE[p.type].in3d) ? 1 : 0; for (let y = py - r; y <= py + r; y++) for (let x = px - r; x <= px + r; x++) propAt.add(y*W + x); }      // (a sprite made a 3D bed after, its length kept free too)      // (never over a sprite piece: a brazier, a pell, a lamp)
   for (const o of objs || []) if (/^loft/.test(o.type)) for (let y = o.y - 2; y <= o.y + o.h + 1; y++) for (let x = o.x - 2; x <= o.x + o.w + 1; x++) propAt.add(y*W + x);      // (the lodge's loft and its beds, laid after, kept their room)
   const onProp = o => { for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++) if (propAt.has(y*W + x)) return true; return false; };
   for (const B of L.bld || []){ const list = HX_EXTRA[B.id]; if (B.state !== 'built' || !list) continue; const want = HX_DENSITY[B.id] != null ? HX_DENSITY[B.id] : HX_DENSITY.per; if (!want) continue;
     const t = Math.max(1, B.tier || 1), x0 = B.ix, y0 = B.iy, w = B.iw, h = B.ih, cx = x0 + w/2, cy = y0 + h/2;
     const nearDoor = (x, y) => (B.doors || []).some(q => Math.abs(q[0] - x) + Math.abs(q[1] - y) < 3);
-    const order = list.filter(q => (q[2] || 0) <= t).map((q, k) => [hxh(B.x, B.y, k), q]).sort((a, b) => a[0] - b[0]).map(q => q[1]); let got = 0;
+    const order = list.filter(q => (q[2] || 0) <= t).map((q, k) => [hxh(B.x + salt, B.y ^ (salt >>> 7), k), q]).sort((a, b) => a[0] - b[0]).map(q => q[1]); let got = 0;
     for (const [id, where] of order){ if (got >= want) break; const cells = [];
       const m = w < 8 || h < 6 ? 1 : 2, floor = []; for (let y = y0 + m; y < y0 + h - m; y++) for (let x = x0 + m; x < x0 + w - m; x++) if (B.id !== 'great' || ((x - x0 <= 6 || x - x0 >= w - 7) && y - y0 !== 12)) floor.push([x, y]);      // (the great hall's floor its side aisles: the feast's tables and the cross walk kept)
       if (where === 'wall'){ for (let x = x0; x < x0 + w; x++) cells.push([x, y0]); for (let y = y0 + 1; y < y0 + h - 1; y++) cells.push([x0, y]); } else cells.push(...floor);
@@ -299,10 +300,10 @@ export function hxDress(L, put, PL, objs, unput){ let n = 0; const d = L.d, W = 
 
 /* once the whole Quarter is laid: a new piece someone works at that was closed in on every side by what came after is
    taken up again (the grand hearth and its seats never), so no piece stands that nobody can use */
-export function hxPrune(L, objs, PL){ const d = L.d, W = d.W; let n = 0; if (!PL) return n;
+export function hxPrune(L, objs, PL, also){ const d = L.d, W = d.W; let n = 0; if (!PL) return n;
   const free = (x, y) => x >= 0 && y >= 0 && x < W && y < d.H && d.tiles[y*W + x] === 1 && !d.block[y*W + x];
   for (const o of objs.slice()) if (/^hx_/.test(o.type) && USES[o.type] && !useSpots(o, free, true).length){ PL.undo(o); n++; }
-  n += hxDepth(objs, PL);
+  n += hxDepth(objs, PL, also);      /* (also: the 3D pieces laid outside objs, the feast's chairs among them, compared against, never taken up) */
   return n; }
 /* a new piece that would be drawn out of its true order against a neighbour (a long piece's strips against a chair set
    tight before it, tools/police/depth341.mjs) is taken up again: the old piece keeps its place */
@@ -315,7 +316,7 @@ function hxPiece(o){ const D = hxDims(o); if (!D) return null; const {w, h, hz} 
   return {o, x: o.x, y: o.y, w, h, keys, y0: (o.x + o.y)*8 - hz, y1: (o.x + w + o.y + h)*8}; }
 function hxWrong(a, b){ if (a.y1 <= b.y0 || b.y1 <= a.y0) return false; const E = 1e-6, aB = a.x + a.w <= b.x + E || a.y + a.h <= b.y + E, bB = b.x + b.w <= a.x + E || b.y + b.h <= a.y + E;
   if (aB === bB) return false; const [far, near] = aB ? [a, b] : [b, a]; for (const [c, kf] of far.keys){ const kn = near.keys.get(c); if (kn != null && kf >= kn) return true; } return false; }
-function hxDepth(objs, PL){ let n = 0; const P = objs.map(hxPiece).filter(Boolean);
+function hxDepth(objs, PL, also){ let n = 0; const P = objs.concat((also || []).filter(o => !objs.includes(o))).map(hxPiece).filter(Boolean);
   for (const a of P.filter(q => /^hx_/.test(q.o.type) && q.o.type !== 'hx_bearrug')){ if (P.some(b => b !== a && !b.gone && hxWrong(a, b))){ a.gone = true; PL.undo(a.o); n++; } }
   return n; }
 
