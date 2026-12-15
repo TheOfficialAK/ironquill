@@ -160,7 +160,7 @@ export function sendScouts(g, q, by){
 /* what the scouts saw (truth now) and what they say (sometimes off) */
 function writeReport(g, q, S){
   const t = g.clock || 0, r = rng(hashSeed('warscout', q.id, S.sent | 0, g.realm.seed)), Wt = watchOf(q, t), out = outAt(q, t), war = ((g.rooms || {}).maproom || 0) >= 4;
-  const truth = {home: Wt.home, post: Wt.post, fight: Wt.fight.length, out: out.length, back: out.length ? q.trip.end : null, site: out.length ? q.trip.site : null, vault: rivalExposed(q), hall: hallTier(q), size: q.heroes.length, best: Math.round(topLv(q))};
+  const truth = {home: Wt.home, post: Wt.post, fight: Wt.fight.length, out: out.length, back: out.length && q.trip ? q.trip.end : null, site: out.length && q.trip ? q.trip.site : null, vault: rivalExposed(q), hall: hallTier(q), size: q.heroes.length, best: Math.round(topLv(q))};
   const off = r() < (war ? RAID6.scout.firm : RAID6.scout.wrong) ? (r() < .5 ? 'worse' : 'better') : null;      // worse: they are stronger than told; better: weaker
   const k = off === 'worse' ? .7 : off === 'better' ? 1.35 : 1, kv = off === 'worse' ? 1.4 : off === 'better' ? .65 : 1;
   const said = Object.assign({}, truth, {home: Math.max(1, Math.round(truth.home*k)), fight: Math.max(1, Math.round(truth.fight*k)), vault: Math.round(truth.vault*kv*(.85 + r()*.3))});
@@ -170,7 +170,7 @@ function writeReport(g, q, S){
 /* a SWORN ally's riders' report on a rival's hall (iq-m5-344, 9A; sim/allyasks.js): fresh and true, free, as the scouts'
    report is kept (W.scouts), its source their riders */
 export function allyReport(g, q, by){ const W = fixWar(g), t = g.clock || 0, Wt = watchOf(q, t), out = outAt(q, t);
-  const truth = {home: Wt.home, post: Wt.post, fight: Wt.fight.length, out: out.length, back: out.length ? q.trip.end : null, site: out.length ? q.trip.site : null, vault: rivalExposed(q), hall: hallTier(q), size: q.heroes.length, best: Math.round(topLv(q))};
+  const truth = {home: Wt.home, post: Wt.post, fight: Wt.fight.length, out: out.length, back: out.length && q.trip ? q.trip.end : null, site: out.length && q.trip ? q.trip.site : null, vault: rivalExposed(q), hall: hallTier(q), size: q.heroes.length, best: Math.round(topLv(q))};
   return (W.scouts[q.id] = {sent: t, at: t, by: 'ally', ready: true, day: dayNo(g), seen: t, truth, said: Object.assign({}, truth), off: null, src: `${by}'s riders`}); }
 /* a report in words, as the scouts tell it (never saying whether it is right) */
 export function reportLines(g, q, S){
