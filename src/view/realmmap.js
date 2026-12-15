@@ -1481,6 +1481,9 @@ export class RealmMap {
   /* draw the map into the world canvas; labels and tap targets are in world pixels */
   draw(out, g, VW, VH, now){
     const z = this.zoom || 1, vw = Math.ceil(VW / z), vh = Math.ceil(VH / z);
+    /* GPU mode (WebGL stage 3): the map is drawn into a picture kept on the graphics chip, so its drawing calls are the chip's, not
+       the processor's, and the finished map is no longer sent to the chip each frame; Classic keeps its own canvas */
+    { const gpu = !!(out && out.__gpu); if (gpu ? !(this.cvGL && this.cvGL.chip === out.chip) : false) this.cvGL = out.layer(); this.cv = gpu ? this.cvGL : (this.cv2 || (this.cv2 = this.cv && !this.cv.__glLayer ? this.cv : document.createElement('canvas'))); }      /* (drawlint: one kept picture) */
     if (this.cv.width !== vw || this.cv.height !== vh){ this.cv.width = vw; this.cv.height = vh; }
     const c = this.cv.getContext('2d'); c.imageSmoothingEnabled = false;
     this.ensure(g); this.vw = vw; this.vh = vh; const Wd = this.world;

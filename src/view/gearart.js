@@ -193,9 +193,11 @@ export function drawGearFx(g, h, layers, x, y, flip, s, now, R){
 }
 /* what glows off a weapon drawn behind the body (iq-m5-408): drawn on a picture of its own, the figure cut out of it (as it
    covers the weapon itself), then laid added as it would have been; at its full strength where it shows */
-const BEH = {c: null};
+const BEH = {c: null, gl: null};
 function behind(g, R, x, y, s, fn){ if (typeof document === 'undefined') return; const w = 112*s, h = 112*s, X = Math.round(x - 56*s), Y = Math.round(y - 84*s);
-  let c = BEH.c; if (!c || c.width < w || c.height < h){ c = BEH.c = document.createElement('canvas'); c.width = w; c.height = h; }      /* (drawlint: one kept picture, cleared a use) */
+  const gpu = !!g.__gpu; let c = gpu ? BEH.gl : BEH.c;      // (GPU mode, WebGL stage 3: the glow's picture kept on the chip, so it is not sent there each frame)
+  if (gpu && !(c && c.chip === g.chip)){ c = BEH.gl = g.layer(Math.ceil(w), Math.ceil(h)); }
+  if (!c || c.width < w || c.height < h){ if (gpu){ c.width = Math.max(c.width, Math.ceil(w)); c.height = Math.max(c.height, Math.ceil(h)); } else { c = BEH.c = document.createElement('canvas'); c.width = w; c.height = h; } }      /* (drawlint: one kept picture, cleared a use) */
   const q = c.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-over'; q.globalAlpha = 1; q.clearRect(0, 0, c.width, c.height); q.imageSmoothingEnabled = false;
   q.setTransform(1, 0, 0, 1, -X, -Y); q.save(); R.at(q, 'weap'); fn(q); q.restore(); R.cover(q); q.setTransform(1, 0, 0, 1, 0, 0);
   g.save(); g.globalCompositeOperation = 'lighter'; g.drawImage(c, 0, 0, w, h, X, Y, w, h); g.restore(); }
