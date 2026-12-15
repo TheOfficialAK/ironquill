@@ -4,7 +4,8 @@
    are carried like them), and a visible mark on the hero: a cape, a crest, an aura or a glow on the weapon
    (view/sublook.js). Pure data and helpers; the fighting uses the same skill kinds as sim/skills.js. */
 import { dayNo } from './realm.js';
-import { hookNow } from './talkhook.js';      /* the guild's other heroes' own moments told to the talk hook (TK6, iq-m5-307) */
+import { hookNow } from './talkhook.js';
+import { RIDE } from './subriders.js';      /* the path's mark on the calling's own skills (15 Dec) */      /* the guild's other heroes' own moments told to the talk hook (TK6, iq-m5-307) */
 
 export const SUB_LV = [10, 30, 60];
 /* [name, what it is, the traits that lean towards it, its look {cape, crest, aura, glow: 'r,g,b' or '#hex'}, its three
@@ -86,5 +87,5 @@ export function subsDay(g){
       if (R && R.feed){ R.feed.push({day, text: `${n} takes the path of the ${SUBS[id][0]}: ${SUBS[id][1].charAt(0).toLowerCase() + SUBS[id][1].slice(1)}`, good: true}); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); } } }
 }
 /* tips (view/tips.js adds them) */
-export const SUB_TIPS = Object.fromEntries(Object.entries(SUBS).map(([id, S]) => ['sub:' + id, {title: S[0], what: S[1], forWhat: `Three skills of its own, learned at levels ${SUB_LV.join(', ')}: ${Object.values(S[4]).map(r => r[0]).join(', ')}. Its mark shows on the hero.`, how: 'Chosen once, at level 10 or later, on the hero\'s page (CHOOSE A PATH); if you do not choose within a day, the Steward chooses by the hero\'s nature. It is for good.', page: 'callings'}]));
-SUB_TIPS.subclass = {title: 'Paths', what: 'At level 10 every calling splits in two: each hero takes one path for good.', forWhat: 'A path brings three skills of its own (levels 10, 30 and 60) and a mark on the hero: a cape, a crest, an aura or a glow on the weapon.', how: 'Choose on the hero\'s page once they reach level 10; otherwise the Steward chooses by their nature after a day.', page: 'callings'};
+export const SUB_TIPS = Object.fromEntries(Object.entries(SUBS).map(([id, S]) => ['sub:' + id, {title: S[0], what: S[1], forWhat: `Three skills of its own, learned at levels ${SUB_LV.join(', ')}: ${Object.values(S[4]).map(r => r[0]).join(', ')}. Its mark shows on the hero. ${RIDE[id].name}, on every skill of the calling: ${RIDE[id].what}`, how: 'Chosen once, at level 10 or later, on the hero\'s page (CHOOSE A PATH); if you do not choose within a day, the Steward chooses by the hero\'s nature. It is for good.', page: 'callings'}]));
+SUB_TIPS.subclass = {title: 'Paths', what: 'At level 10 every calling splits in two: each hero takes one path for good.', forWhat: 'A path brings three skills of its own (levels 10, 30 and 60) and a mark on the hero: a cape, a crest, an aura or a glow on the weapon. It also marks every skill of the calling with something of its own, so the two paths of one calling fight differently.', how: 'Choose on the hero\'s page once they reach level 10; otherwise the Steward chooses by their nature after a day.', page: 'callings'};

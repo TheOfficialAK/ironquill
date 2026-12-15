@@ -22,6 +22,7 @@ import { fixHeat, heatOpen, setHeat, barMod, heatInfo, heatWords, stepsAt, ALL_M
 import { AWAY_WORDS } from '../sim/awaytime.js';      // time away's worth in plain words (iq-m5-072)
 import { DEFAULT_NAME } from '../sim/guildname.js';      // the guild's default name (iq-m5-067e: Godhand)
 import { SUBS, SUBS_OF, heroSub, subReady, takeSub } from '../sim/subclasses.js';
+import { RIDE } from '../sim/subriders.js';
 import { isTank } from '../sim/classes.js';
 import { LEGIBLE } from '../gfx/font.js';
 import { speechBubble, groupTag } from '../gfx/draw.js';
@@ -1735,7 +1736,7 @@ export class Hud {
     const add = (t, col) => { for (const l of wrap(t, pw - 16)) rows.push([l, col]); };
     if (!subReady(hh)){ m.pop = null; return; }
     add(`${n} may now take a path, for good. Until you choose, the Steward will choose by ${n}'s nature after a day.`, DIM);
-    for (const s of two){ const S = SUBS[s]; add('', DIM); add(S[0].toUpperCase(), GOLD); add(S[1], CREAM); add(Object.values(S[4]).map(r => `${r[0]} (${r[1]})`).join(', '), DIM); btns.push({s, row: rows.length}); }
+    for (const s of two){ const S = SUBS[s]; add('', DIM); add(S[0].toUpperCase(), GOLD); add(S[1], CREAM); add(`${RIDE[s].name}: ${RIDE[s].what}`, GOLD); add(Object.values(S[4]).map(r => `${r[0]} (${r[1]})`).join(', '), DIM); btns.push({s, row: rows.length}); }
     const ph = rows.length*10 + 12 + two.length*24, py = Math.max(y + 16, y + h - ph - 14);
     g.fillStyle = 'rgba(7,6,10,.55)'; g.fillRect(x + 2, y + 12, w - 4, h - 14);
     nine(g, 'slate', px, py, pw, ph, 4); rows.forEach(([l, col], i) => T(g, l, px + 8, py + 6 + i*10, col));

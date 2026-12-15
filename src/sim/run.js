@@ -8,7 +8,7 @@ import * as NF from './numfmt.js';
 import { moveGems, takeGems } from './gemkeep.js';
 import { DOWN, BRANN, isEmber, linedOf } from './phoenixdown.js';      // the phoenix's down (iq-m5-353)      // gems never lost (iq-m5-353)
 import { MURMURS, talkFault } from './awake.js';      // who is awake, and talk that knows it (iq-m5-144)
-import { loadout, fightSkills, passivesOf, skillOf, rankMul, slotsFor } from './skills.js';
+import { loadout, fightSkills, passivesOf, skillOf, rankMul, slotsFor, SKILLS } from './skills.js';
 import { rng, hashSeed } from './rng.js';
 import { planPatrols, patrolStep, patrolAlerts, PATROL_TALK } from './patrol.js';
 import { generateFloor, T, GRAND, NORTH } from './dungeon.js';
@@ -64,7 +64,8 @@ import { WD, watchTick } from './watchdog.js';      // the stillness watchdog: o
 import { progressTick, studyStep, endOut } from './progress.js';
 import { fits as wordsFit } from './wordfit.js';      // words that fit the speaker: one gate for every bubble (iq-m5-232)      // the progress watchdog: something new every quarter hour, or the way forced (iq-m5-232)
 import { NORTH_TRAITS, northTrait, northHurt } from './northfoes.js';
-import { BASE_TRAITS, baseTrait, baseHurt, sporeZone } from './basefoes.js';      // the first eight families' own tricks (skills rework, 15 Dec)
+import { BASE_TRAITS, baseTrait, baseHurt, sporeZone } from './basefoes.js';
+import { subRide } from './subriders.js';      // the paths' marks on the calling's own skills (15 Dec)      // the first eight families' own tricks (skills rework, 15 Dec)
 import { tidePace, auroraDawn } from './northspecial.js';
 import { uniqueInit, uniquePace, uniqueHurt, uniqueHear, uniqueSpawn, uniqueTick } from './northunique.js';      // the north's specials (M6.11b)      // the north's seven families' tricks (M6.8)
 import { EPIC_TRAITS, EF, epicTrait, epicHurt, epicAfter, greatStep, WAKE_WORDS } from './epicfoes.js';      // the epic quests' foes and great beasts (E4)      // camping inside a long dungeon (iq-m5-130)      // others in a dungeon, the whole way (iq-m5-067, iq-m5-110)
@@ -162,6 +163,7 @@ const FOES = {
 const TUNE = {gravecaller: {hp: .85, dmg: .88, mech: 1.12}, sentinel: {hp: 1.1, dmg: .92, mech: 1.15}, warden: {hp: 1.02, dmg: .76, mech: 1.05}};
 /* a foe's numbers: built monsters carry their own, everything else uses the table above */
 const KF = f => f.k || FOES[f.kind];
+export const MON_UP = 1.1;
 bindFoes(f => FOES[f.kind]);
 /* who cuts a boss's spell short: a shield bash up close (knights and paladins; a rogue's kick) or a pinning shot from range */
 const BASH = new Set(['knight', 'paladin', 'rogue']), PIN = new Set(['ranger', 'bard', 'warlock']);      // (the bard's silencing chord and the warlock's word of binding cut a spell short from range, part B)
@@ -796,6 +798,7 @@ function spawnFoe(run, kind, x, y, room, o){
   if (run.where && run.where.north && !run.scene && !run.raid && !k.kit && !o.boss && !o.lt){ const nk = NORTH.foeK(NORTH.more[Math.min(10, Math.max(4, run.grade || 4))] || 1); hp *= nk; sc *= Math.sqrt(nk); }      /* (the north's halls hold more foes, each lighter, sim/dungeon.js NORTH, M6.8) */
   if (run.heat && run.heat.fort > 1 && !run.scene && !run.raid){ hp *= run.heat.fort; sc *= run.heat.fort; }      // Heat: Fortified (sim/heat.js)
   if (run.heat && (k.kit || o.boss || o.lt) && !run.scene && !run.raid){ hp *= run.heat.guard; sc *= run.heat.guard; }      // Heat: the floor's guardians a little stronger each step (sim/heat.js HEAT_TUNE.guard)      // a Company of five or six (partySize)      // foes hold up to skilled heroes in the early and middle grades (fading out by level 60), so the at-level tuning stays
+  if (!/^r_/.test(kind)){ hp *= MON_UP; sc *= MON_UP; }      // every monster 10% stronger, health and blows (Alastair 15 Dec: "buff monsters wholesale 10%, ignore balance"); rival heroes keep the heroes' rules
   const f = {id: run.nextId++, team: 1, kind, name: k.name, sprite: k.sprite, x, y, px: x, py: y, room,
     hp: Math.round(hp), maxHp: Math.round(hp), scale: sc, cd: run.r.range(0, 1), cd2: 4, alive: true, aware: !!o.aware, facing: -1,
     boss: !!o.boss, elite: !!o.elite, lt: !!o.lt, kit: k.kit, path: null, pathT: 0, anim: {atk: 0, hit: 0, cast: 0, walk: 0}, target: null, taunt: 0};
@@ -1947,6 +1950,7 @@ function hurt(run, src, tgt, amount, kind){
   if (!raw && H0 && k.dodge && run.r() < k.dodge){ run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: 0, image: true, team: tgt.team, kind}); return; }      // a rogue slips a blow (part B)
   if (!raw && H0 && tgt.fk && tgt.fk.slip && kind !== 'mech' && run.r() < tgt.fk.slip){ run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: 0, image: true, team: tgt.team, kind}); return; }      // Slippery: the Phantom's blows that miss (iq-m5-319)
   if (!raw && H0 && tgt.evade && tgt.evade.until > run.t && run.r() < tgt.evade.p){ run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: 0, image: true, team: tgt.team, kind}); return; }
+  if (!raw && H0 && tgt.mirrorT > run.t && src && src.team !== tgt.team){ tgt.mirrorT = 0; run.events.push({type: 'subride', sub: tgt.mirrorBy, fx: 'image', id: tgt.id, x: tgt.x, y: tgt.y}); run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: 0, image: true, team: tgt.team, kind}); return; }      // an Afterimage or an Omen takes the blow (sim/subriders.js)
   if (!raw && H0 && tgt.buffs){ const dg = buffV(run, tgt, 'dodge'); if (dg && run.r() < dg){ run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: 0, image: true, team: tgt.team, kind}); return; } }      // a Veil over the party (the skills rework, 15 Dec)
   if (!raw && H0 && !run.ramping){ const rp = matesOf(run, tgt).find(a => a !== tgt && a.rampart > run.t && a.alive && !a.downed && dist(a, tgt) < 4);
     if (rp){ amount *= .5; run.ramping = true; hurt(run, src, rp, amount, kind); run.ramping = false; } }
@@ -2656,6 +2660,7 @@ function skillStep(run, h, tgt, foesNear, allies){
     if (used && pre) pwPost(run, h, q, qq, X, pre, snap);
     if (used && armS) armCast(run, h, q, armS, armA(run));
     if (used && (h.skT || {})[q.id]) cue(run, h, 'skill', {sid: q.id});      // a skill-tied affix at work (iq-m5-170)
+    if (used && h.sub && SKILLS[h.cls] && SKILLS[h.cls][q.id]) subRide(run, h, q, X.at || X.tgt, {dist, hurt, blow: X.blow, heal: X.heal, foes: run.foes, allies: X.allies || []});      // the path's mark (sim/subriders.js)
     if (used){ skillDone(run, h, q, X); if (X.combo || X.why === 'danger') tacSay(run, h, X.combo ? 'combo' : 'stun'); q.cdT = q.cd*T.cd*cdMul(h)*(1 - Math.min(.4, (h.skT || {})[q.id] || 0))*(q.kind !== 'form' && h.form && h.form.pulse === 'archon' && h.form.until > run.t ? 0 : 1); h.skG = 1.2; h.anim.cast = .4;
       { const at = X.at || X.tgt; run.events.push({type: 'skill', id: h.id, name: q.name, sid: q.id, x: h.x, y: h.y, tx: at ? at.x : h.x, ty: at ? at.y : h.y}); if (h.cls === 'berserker'){ const bk = {b_cleave: 'slam', b_quake: 'slam', b_whirl: 'storm', b_roar: 'storm'}[q.id]; if (bk) say(run, h, bk); } }      // (a revive's mark is on the one it raised)
       if (isGrand(q.id)) grandSay(run, h, q.id);      // a friend struck by a grand skill (sim/grandtalk.js, GR; the banter stream)
