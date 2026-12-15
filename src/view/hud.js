@@ -229,7 +229,7 @@ import { stewardWanted, recruitTag, recruitFit } from '../sim/wanted.js';      /
 import { heldLine } from '../sim/refill.js';      // new tenants (iq-m5-188)
 import { openTale, taleLines, heardTales } from '../sim/tales.js';
 import { askFirst, asking, askCard } from './askfirst.js';      // one card that asks before a change hard to take back (iq-m5-406, the user)
-import { dismissBlocks, dismissPop } from './dismisssheet.js';      // DISMISS on a hero's page and the hold that confirms it (iq-m5-280)
+import { dismissBlocks, dismissPop, partyBlocks } from './dismisssheet.js';      // DISMISS on a hero's page and the hold that confirms it (iq-m5-280)
 import { waitShown } from './waitfoes.js';
 import { fmSpied, momentOf, FM_TIPS } from '../sim/founders.js';      // the founders' moments (1 Dec)
 import { drawFmIcon, FM_ICON_OF } from './founderfx.js';
@@ -1610,6 +1610,7 @@ export class Hud {
     { const F = friendsOf(G.life, n).filter(f => placeById(f.place)); if (F.length) B.push(this.tb(g, `Friends in town: ${F.map(f => `${friendName(f)} of ${placeById(f.place).name}`).join('; ')}.`, x + 10, w - 20, FAINT, 4, 'friends')); }
     if (hh.colt) B.push(this.tb(g, `Rides out with ${hh.colt.name}, a ${COATS[hh.colt.coat] || 'dun'} colt gentled at ${(placeById(hh.colt.place) || {name: 'Thornby'}).name}.`, x + 10, w - 20, FAINT, 4, 'colt'));
     { const S = ((G.realm && G.realm.ships) || []).find(s => s.hero === n); if (S) B.push(this.tb(g, `A ship bears ${n}'s name: ${S.ship}, out of Saltmere.`, x + 10, w - 20, FAINT, 4, 'namedShip')); }
+    B.push(...partyBlocks(this, g, x, w, n));      // REMOVE FROM PARTY: out of the Company's seat or the squad, kept in the guild (15 Dec, view/dismisssheet.js)
     B.push(...dismissBlocks(this, g, x, w, n));      // DISMISS, greyed with why when not now; never on a founder's page (iq-m5-280, view/dismisssheet.js)
     // (13 Nov, the user: "the new layout should also account for new info shown like more skills or pack still fitting on
     // a page"): what the page holds measured against the most the screen gives a sheet; over it, the next step closes up

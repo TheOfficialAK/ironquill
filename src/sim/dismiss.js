@@ -20,7 +20,7 @@
      Annals write the month's page with who was let go (A.cur.letGo); the feed says so; g.realm.letGo keeps the last
      few for the views (the walk out by the gate, view only) and the talk (sim/talkbank.js let_go).
    Deterministic: no dice. dismissWhy, dismissWords and giftOf only read the save; dismissHero runs only by your hand. */
-import { isFounder, fixCompany, keptWith } from './company.js';
+import { isFounder, fixCompany, keptWith, dismiss as leaveCompany } from './company.js';
 import { placeById } from './world.js';
 import { dayNo, HOUR } from './realm.js';
 import { gearSpot, storeOf } from './gear.js';
@@ -30,7 +30,8 @@ import { spend } from './ledger.js';
 import { takeOffFinder } from './finder.js';
 import { packCap } from './pack.js';
 import { sendCarrier } from './couriers.js';
-import { oldCap, lead } from './squads.js';
+import { oldCap, lead, squadOf, moveToSquad, seatsOf } from './squads.js';
+import { lacking, needsHealer } from './classes.js';
 import { canCaptain } from './muster.js';
 import { whole } from './numfmt.js';
 
@@ -160,5 +161,49 @@ export const DISMISS_TIPS = {
     how: 'On their page under HEROES, tap DISMISS and hold its button two seconds (UNDO takes it back for a few seconds). Only while they are at the hall or in a town with the Company; never a founder.', page: 'heroes'},
   undoLetGo: {title: 'Undo', what: 'For a few seconds after a hero or one of the household is let go, UNDO puts everything back exactly as it was, and time waits meanwhile.', forWhat: 'A slip of the finger never costs a hero or a helper.',
     how: 'Tap UNDO on the bar above the tabs before its line runs out. Once it has gone, or you move to another screen, the letting go stands.', page: 'heroes'},
+  partyOut: {title: 'Out of the party', what: 'Takes a hero out of the Company\'s seat or out of their squad. They stay in the guild, kept at the hall for its work, until you choose a squad or a seat for them. Nothing they own is lost.', forWhat: 'Resting a hero, making room for someone else, or changing who fights together, without letting anyone go.',
+    how: 'On their page under HEROES, tap REMOVE FROM PARTY above DISMISS and confirm. A squad out on a contract lets them go when it is back; the Company, when it next rests. Their empty squad seat is yours to fill.', page: 'heroes'},
+  partyOutNo: {title: 'Not out of the party now', what: 'A founder rides with the Company for good. The Company is never left with nobody at the front or nobody who heals, a squad never falls under three, and a squad of five or more keeps someone who heals.', forWhat: 'Nobody is left short in a fight because of a change of seats.',
+    how: 'Add someone to the Company or the squad first (the line by the button says what is missing), then tap REMOVE FROM PARTY again.', page: 'heroes'},
   dismissNo: {title: 'Not now', what: 'A hero can be let go only while they are at the hall, or in a town where the Company rests.', forWhat: 'Nobody leaves the guild halfway down a dungeon, on the road or on another guild\'s run: they come home first.',
     how: 'Wait until they are home (the line under the button says what they are doing), then hold DISMISS on their page. The founders never leave.', page: 'heroes'}};
+
+/* REMOVE FROM PARTY (the owner, 15 Dec: "i can't remove the hero from party? only dismiss from guild?"): on the hero's own
+   page, above DISMISS and apart from it, for a hero in the Company (any seat but the founders') or in a squad. The hero
+   stays in the guild, kept at the hall for its work (sqPin 'none') until you choose a squad or a seat for them. The same
+   sim calls the Company card's TAKE OUT and the squad's MOVE › NO SQUAD run (company.js dismiss, squads.js moveToSquad),
+   with the same rules: never a founder, never a Company left with nobody at the front or who heals, never a squad under
+   three or five strong with nobody who heals. A squad's seat left open is yours to fill (the owner's squad rules: the
+   Steward suggests heroes in no squad on the squad's card and you choose; he does not fill it himself). partyOf and
+   partyOutWhy only read the save; removeFromParty runs only by your hand, after the ask-first card */
+const SEAT_ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'];
+export function partyOf(g, n){ if (!g.heroes || !g.heroes[n]) return null; const C = fixCompany(g), i = C.members.indexOf(n);
+  if (i >= 0) return {k: 'company', seat: i, word: `the Company's ${SEAT_ORD[i] || 'own'} seat`};
+  const q = squadOf(g, n); return q ? {k: 'squad', q, word: q.name} : null; }
+/* why not now, as the end of a sentence after the hero's first name, or null */
+export function partyOutWhy(g, n){
+  const P = partyOf(g, n); if (!P) return 'is in no party';
+  if (P.k === 'company'){ if (isFounder(g, n)) return 'is a founder: the founders ride with the Company for good';
+    const C = fixCompany(g); if (C.members.length <= 1) return 'is the last in the Company';
+    const cls = m => (g.heroes[m] || {}).cls, before = lacking(C.members.map(cls)), lost = lacking(C.members.filter(m => m !== n).map(cls)).filter(k => !before.includes(k));
+    return lost.length ? `would leave the Company with ${lost.map(k => k === 'front' ? 'nobody at the front' : 'nobody who heals').join(' and ')}: add someone first` : null; }
+  const q = P.q, rest = q.members.filter(m => m !== n);
+  if (q.members.length <= 3) return `would leave ${q.name} under three and it would break up: add someone to it first`;
+  if (needsHealer(rest.map(m => (g.heroes[m] || {}).cls))) return `would leave ${q.name} ${rest.length} strong with nobody to heal: add a Cleric or a Paladin to it first`;
+  return null; }
+/* what the ask-first card says will happen */
+export function partyOutWords(g, n){ const P = partyOf(g, n); if (!P) return []; const f = first(n), T = T_(g);
+  const stay = `${f} stays in the guild, kept at the hall for its work until you choose a squad or a seat for them.`;
+  const away = !!(T && withTrip(g, n) && !(T.phase === 'home' && (T.place || 'hall') === 'hall'));
+  if (P.k === 'company') return [`The ${SEAT_ORD[P.seat] || 'empty'} seat of the Company stands empty until you fill it.`, away ? `${f} heads home to the hall when the Company next rests, and is kept there for its work until you choose a squad or a seat for them.` : stay];
+  return [P.q.trip ? `${P.q.name} is out on a contract: ${f} leaves it when it is back.` : `${f} leaves ${P.q.name} now.`, stay, `${P.q.name} keeps the open seat for you to fill: the Steward suggests heroes in no squad on its card.`]; }
+export function removeFromParty(g, n){
+  const why = partyOutWhy(g, n); if (why) return {ok: false, why: `Not now: ${first(n)} ${why}.`};
+  const P = partyOf(g, n), h = g.heroes[n];
+  if (P.k === 'company'){ if (!leaveCompany(g, n, {idle: true})) return {ok: false, why: 'That seat cannot be emptied now.'};
+    return {ok: true, said: `${first(n)} leaves the Company, kept at the hall until you choose a squad or a seat for them.`}; }
+  const q = P.q, kept = seatsOf(g, q), said = moveToSquad(g, n, 'none');
+  if (h.sqPin !== 'none') return {ok: false, why: said};
+  q.seats = Math.max(3, kept - 1);      // (the seat left open is yours to fill: the Steward only suggests, seatPicks)
+  feed(g, q.trip ? `${n} leaves ${q.name} when it is back, by your word.` : `${n} leaves ${q.name}, by your word, and stays at the hall.`);
+  return {ok: true, said}; }

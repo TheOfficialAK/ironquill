@@ -161,11 +161,12 @@ export function keptWith(g){
   return out;
 }
 /* EMPTY: a hero leaves an extra seat (never a founder) */
-export function dismiss(g, n){ const C = fixCompany(g), i = C.members.indexOf(n); if (i < 0 || C.members.length <= 1 || isFounder(g, n)) return false;
+export function dismiss(g, n, o){ const C = fixCompany(g), i = C.members.indexOf(n);      /* (o.idle: kept at the hall out of the squads, REMOVE FROM PARTY on the hero's page, sim/dismiss.js removeFromParty) */ if (i < 0 || C.members.length <= 1 || isFounder(g, n)) return false;
   const rest = C.members.filter(m => m !== n).map(m => g.heroes[m].cls); if (lacking(rest).some(k => !lacking(C.members.map(m => g.heroes[m].cls)).includes(k))) return false;      // (never leaves it without its seats)
   C.members.splice(i, 1); for (const q of (g.realm && g.realm.rejoin) || []) if (q.name === n) q.home = true;
   const L = C.left || (C.left = {}); L[n] = '-';      // (never kept on as a stand-in: they head home)
-  feed(g, companyOut(g) && withCoNow(g, n) ? `${n} leaves the Company and heads home to the hall when it next rests.` : `${n} leaves the Company${(g.heroes[n] || {}).duty === 'party' ? ' for the squads' : ''}.`); return true; }
+  if (o && o.idle) g.heroes[n].sqPin = 'none';      // (out of the squads too, until you choose one for them)
+  feed(g, companyOut(g) && withCoNow(g, n) ? `${n} leaves the Company and heads home to the hall when it next rests.` : `${n} leaves the Company${o && o.idle ? ', kept at the hall' : (g.heroes[n] || {}).duty === 'party' ? ' for the squads' : ''}.`); return true; }
 function feed(g, text, o){ const R = g.realm; if (!R) return; R.feed.push(Object.assign({day: Math.floor((g.clock || 0) / 1800) + 1, text}, o || {})); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); }
 
 /* ------------------------------------------------------------------ places: the hall, Greywater, a site's camp */
