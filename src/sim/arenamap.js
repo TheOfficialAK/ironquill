@@ -126,7 +126,7 @@ function layGround(seed, o, M){ const {W, H, at, fk, block, used, sand, decals, 
   { const [hx, hy] = R(GROUND.horseLine[0], GROUND.horseLine[1]); for (let k = 0; k < 3; k++){ const q = put('hitchrail', hx + k*3, hy, faced(0, 0)); if (q) g.rails.push({x: q.x, y: q.y}); }
     put('trough', hx + 1, hy + 3, faced(0, 0)); put('haystack', hx + 9, hy - 1, 0); g.horses = [[hx + 1, hy + 1.6], [hx + 4, hy + 1.6], [hx + 7, hy + 1.6]]; }
   // the archery butts to the west: four butts at the end of the range, the line twelve paces off
-  { const [ax, ay] = R(GROUND.range[0], GROUND.range[1]); for (let k = 0; k < 4; k++){ const q = put('target', ax + 7, ay - 3 + k*2, faced(0, 3)); if (q) g.butts.push([q.x + .5, q.y + .5]); }
+  { const [ax, ay] = R(GROUND.range[0], GROUND.range[1]); for (let k = 0; k < 4; k++){ const q = put('target', ax + 7, ay - 3 + k*2, faced(0, 2))      /* (turned so its round straw boss reads as a butt from the stands, its painted face toward the range; edge-on it read as a deer) */; if (q) g.butts.push([q.x + .5, q.y + .5]); }
     for (let x = ax - 8; x <= ax + 8; x++){ put('paling', x, ay - 5, 0); put('paling', x, ay + 5, 0); } for (let y = ay - 3; y <= ay + 3; y++) soil(ax - 6, y, SFK.sand);
     g.range = {ax, ay, line: ax - 6, x0: ax - 8, x1: ax + 8, y0: ay - 4, y1: ay + 4}; }
   // the food stalls along the walk between the ring and the pavilions
