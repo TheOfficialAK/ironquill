@@ -6,7 +6,8 @@
    guilds' halls, whose cloth is drawn in 'red' and 'gold' (their livery where they stand). Heights in px (a hero 25 px =
    175 cm, so 1 px = 7 cm): a seat 7, a table 11, a door 30, the great hall's beams about 56. */
 export function hallModels(MODELS, MAT, P){
-  const {box, cyl, cone, ell, rod, sph, gable, pent, prismN, obox, wedge, R5, hh, K} = P;
+  const {box, cyl, cone, ell, rod, sph, gable, pent, prismN, obox, wedge, R5, hh, K} = P, E = P.easeNext || (() => ({}));      // (each creature at its ease, view/propart.js easeNext)
+  if (P.easeLive) for (const id of ['hx_beastpen', 'hx_hawkperch', 'hx_pigsty']) P.easeLive(id);
   Object.assign(MAT, {
     hx_fur: {r: R5('#9a7656', '#7c5c40', '#62462e', '#483220', '#2c1e12'), tex: 'grain'},      // a bear's pelt
     hx_pelt: {r: R5('#e8dcc4', '#cdbd9e', '#ae9c7c', '#86765c', '#5c503e')},                     // a pale fleece or a wolf's
@@ -1266,14 +1267,16 @@ export function hallModels(MODELS, MAT, P){
     s.push(box(1.3, 1.9, 0, 1.94, 1.96, 5, 'oak'), rod([1.3, 1.93, 2.6], [1.94, 1.93, 4], .3, 'oak', NL));
     heap(s, .3, .3, 1.7, 1.4, 1, 'straw', sd, 10);
     s.push(box(1.4, .2, 0, 1.86, .5, 2, 'oak', {cut: [box(1.46, .26, 1, 1.8, .44, 3, 'oak')]}), box(1.46, .26, 1, 1.8, .44, 1.6, 'water', NN));
-    const fur = lk & 1 ? 'grey' : 'russet'; s.push(ell(.9, 1, 1.8, .3, .2, 1.3, fur), sph(.64, .9, 2.2, 1.3, fur, NL), cone(.6, .86, .04, .01, 3, 4.2, fur, NL), cone(.68, .84, .04, .01, 3, 4.2, fur, NL), rod([1.2, 1.04, 1.4], [1, 1.24, 1.2], 1.1, fur, NL), sph(.96, 1.26, 1.2, .9, 'cream', NN));
+    const fur = lk & 1 ? 'grey' : 'russet', p = E(), br = p.k ? .25 : 0, up = p.look ? .7 : 0, tl = .06*(p.tail || 0), ea = p.ear ? -.5 : 0;      // (asleep, it breathes, lifts its head a moment, twitches an ear, flicks its brush)
+    s.push(ell(.9, 1, 1.8, .3, .2, 1.3 + br, fur), sph(.64, .9 + .02*(p.look || 0), 2.2 + up, 1.3, fur, NL), cone(.6, .86, .04, .01, 3 + up, 4.2 + up + ea, fur, NL), cone(.68, .84, .04, .01, 3 + up, 4.2 + up, fur, NL), rod([1.2, 1.04, 1.4], [1, 1.24 + tl, 1.2], 1.1, fur, NL), sph(.96, 1.26 + tl, 1.2, .9, 'cream', NN));
     return {w: 2, h: 2, solids: s}; };
   // the hawks' perch (2x1): a long bow of oak on two posts over a bed of sand, three hooded hawks on it, the falconer's
   // glove and the lure hung on its end post
   MODELS.hx_hawkperch = (lk, sd) => { const s = [box(.04, .2, 0, 1.96, .8, .4, 'hx_sand')];
     for (const x of [.12, 1.88]) s.push(box(x - .05, .44, 0, x + .05, .56, 12, 'oak'));
     s.push(rod([.12, .5, 11.4], [1.88, .5, 11.4], .9, 'oak'), rod([.12, .5, 11.4], [1, .5, 12.4], .4, 'oak', NL));
-    for (let k = 0; k < 3; k++){ const x = .45 + k*.55, m = ['chestnut', 'grey', 'bay'][(k + lk) % 3]; s.push(ell(x, .5, 14.4, .1, .12, 2.6, m), ell(x, .58, 12.6, .05, .1, 1.4, m, NL), sph(x, .52, 17.4, 1.1, 'leather'), sph(x, .52, 18.6, .35, 'gold', NN));
+    for (let k = 0; k < 3; k++){ const p = E(), lean = .03*(p.look || 0), rouse = p.ear || p.cock ? .05 : 0, x = .45 + k*.55 + .04*(p.tail || 0), m = ['chestnut', 'grey', 'bay'][(k + lk) % 3];      // (each hawk shifting on the bow: a lean, a rouse of its feathers, a sidestep)
+      s.push(ell(x + lean*.5, .5, 14.4, .1 + rouse, .12 + rouse, 2.6, m), ell(x, .58, 12.6, .05, .1, 1.4, m, NL), sph(x + lean, .52, 17.4, 1.1, 'leather'), sph(x + lean, .52, 18.6, .35, 'gold', NN));
       s.push(box(x - .03, .48, 12, x + .03, .54, 12.2, 'ochre', NN)); }
     s.push(box(1.92, .52, 6, 2, .62, 9.4, 'leather', NN), rod([.08, .56, 10], [.06, .6, 6], .2, 'rope', NN), ell(.06, .6, 5.6, .04, .06, .6, 'hx_pelt', NN));
     for (let k = 0; k < 6; k++) s.push(sph(.3 + 1.4*hh(sd, k, 1), .4 + .2*hh(sd, k, 2), .4, .3, 'cream', NN));
@@ -1501,7 +1504,7 @@ export function hallModels(MODELS, MAT, P){
     for (let k = 0; k < 6; k++) s.push(box(.06 + .3*k + .1*hh(sd, k, 3), .06, 8.6, .26 + .3*k + .1*hh(sd, k, 3), 1, 9.2 + .8*hh(sd, k, 4), 'rstone3', NL));
     s.push(box(1.2, 1.7, 0, 1.86, 1.94, 1.8, 'rstone3', {cut: [box(1.26, 1.76, 1, 1.8, 1.88, 3, 'rstone3')]}));
     for (let k = 0; k < 5; k++) s.push(ell(.4 + 1.2*hh(sd, k, 5), 1.2 + .6*hh(sd, k, 6), .1, .18, .14, .3, 'hx_dung', NN));
-    s.push(ell(.8, 1.4, 2.6, .32, .18, 2, 'hx_pig'), sph(1.12, 1.44, 3, 1.6, 'hx_pig', NL), ell(1.24, 1.44, 2.8, .04, .06, .6, 'hx_pig', NN));
+    { const p = E(), k = p.k || 0, ly = .05*(p.look || 0); s.push(ell(.8, 1.4, 2.6, .32, .18, 2, 'hx_pig'), sph(1.12 + .02*k, 1.44 + ly, 3 - 1.2*k, 1.6, 'hx_pig', NL), ell(1.24 + .02*k, 1.44 + ly, 2.8 - 1.2*k, .04, .06, .6, 'hx_pig', NN), rod([.48, 1.4, 3.2], [.44, 1.4 + .05*(p.tail || 0), 4], .3, 'hx_pig', NN)); }      // (the pig rooting, looking up, flicking its tail)
     for (const [x, y] of [[.6, 1.3], [.6, 1.5], [1, 1.3], [1, 1.5]]) s.push(cyl(x, y, .04, 0, 1, 'hx_pig', NL));
     return {w: 2, h: 2, solids: s}; };
   // the skittle alley (2x1): a board laid on the lawn with nine pins set up at its end in their diamond, three balls by its

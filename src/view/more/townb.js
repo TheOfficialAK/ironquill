@@ -5,7 +5,7 @@
    anything natural or broken are ragged, never straight cut: a ruin's top, a quarry's face, a spoil heap, a drystone
    fold are staggered blocks and overlapping stones (rag, heap). Heights in px: a hero 25 px = 175 cm, so 1 px = 7 cm. */
 export function townbModels(MODELS, MAT, P){
-  const {box, cyl, cone, ell, rod, sph, gable, pent, prismN, obox, wedge, gore, R5, hh, K} = P;
+  const {box, cyl, cone, ell, rod, sph, gable, pent, prismN, obox, wedge, gore, R5, hh, K} = P, E = P.easeNext || (() => ({}));      // (each beast at its ease, view/propart.js easeNext)
   Object.assign(MAT, {
     ox_lime: {r: R5('#fbfaf4', '#eeebe0', '#d8d2c2', '#b4ac98', '#867e6c'), tex: 'rough'},            // burnt lime, white and crumbling
     ox_cut: {r: R5('#f4ecd8', '#e4d8bc', '#ccbe9e', '#a89a7a', '#7c7058'), tex: 'block'},             // fresh-cut limestone, the quarry's blocks
@@ -41,11 +41,14 @@ export function townbModels(MODELS, MAT, P){
       s.push(ell(ex, ey, 0, rx*(.3 + .2*hh(sd, k, 5)), ry*(.3 + .2*hh(sd, k, 6)), h*(.35 + .45*(1 - r)), m, {cut: flat})); }
     return s; };
   const stook = (s, x, y, m) => { s.push(cone(x, y, .13, .03, 0, 9, m || 'hay'), cyl(x, y, .07, 5, 6.4, 'straw', {noLine: true}), cone(x, y, .05, .015, 9, 12, m || 'hay', {noLine: true})); return s; };
-  const sheep = (s, x, y, a, dark) => { const ca = Math.cos(a), sa = Math.sin(a);
-    for (const [u, w] of [[.08, .05], [.08, -.05], [-.08, .05], [-.08, -.05]]) s.push(rod([x + ca*u - sa*w, y + sa*u + ca*w, 0], [x + ca*u - sa*w, y + sa*u + ca*w, 4], .5, 'soot', {noLine: true}));
-    s.push(ell(x, y, 6, .1 + Math.abs(ca)*.08, .1 + Math.abs(sa)*.08, 3.4, 'ox_wool'), sph(x + ca*.17, y + sa*.17, 7.6, 1.6, dark ? 'soot' : 'black')); return s; };
-  const pig = (s, x, y, a) => { const ca = Math.cos(a), sa = Math.sin(a);
-    s.push(ell(x, y, 3.6, .1 + Math.abs(ca)*.08, .1 + Math.abs(sa)*.08, 2.8, 'ox_pig'), sph(x + ca*.17, y + sa*.17, 3.8, 1.9, 'ox_pig'), cyl(x + ca*.24, y + sa*.24, .03, 3, 4.4, 'ox_pig', {noLine: true}));
+  // a sheep at its ease: its head down to the grass (k), turned (look), a fore hoof lifted (stamp), a hind one rested (cock)
+  const sheep = (s, x, y, a, dark) => { const ca = Math.cos(a), sa = Math.sin(a), p = E(), k = p.k || 0, lk = (p.look || 0)*.05;
+    for (const [u, w] of [[.08, .05], [.08, -.05], [-.08, .05], [-.08, -.05]]){ const up = p.stamp && u > 0 && w > 0 ? 1.4 : p.cock && u < 0 && w > 0 ? .8 : 0; s.push(rod([x + ca*u - sa*w, y + sa*u + ca*w, up], [x + ca*u - sa*w, y + sa*u + ca*w, 4], .5, 'soot', {noLine: true})); }
+    s.push(ell(x, y, 6 + (p.ear ? .2 : 0), .1 + Math.abs(ca)*.08, .1 + Math.abs(sa)*.08, 3.4, 'ox_wool'), sph(x + ca*(.17 + .03*k) - sa*lk, y + sa*(.17 + .03*k) + ca*lk, 7.6 - 4*k, 1.6, dark ? 'soot' : 'black')); return s; };
+  // a pig at its ease: rooting, its snout to the mud (k), or looking about (look), its tail flicked (tail)
+  const pig = (s, x, y, a) => { const ca = Math.cos(a), sa = Math.sin(a), p = E(), k = p.k || 0, lk = (p.look || 0)*.05, hx = x + ca*(.17 + .02*k) - sa*lk, hy = y + sa*(.17 + .02*k) + ca*lk;
+    s.push(ell(x, y, 3.6, .1 + Math.abs(ca)*.08, .1 + Math.abs(sa)*.08, 2.8, 'ox_pig'), sph(hx, hy, 3.8 - 1.4*k, 1.9, 'ox_pig'), cyl(hx + ca*.07, hy + sa*.07, .03, 3 - 1.4*k, 4.4 - 1.4*k, 'ox_pig', {noLine: true}));
+    s.push(rod([x - ca*.17, y - sa*.17, 4.4], [x - ca*.2 - sa*.04*(p.tail || 0), y - sa*.2 + ca*.04*(p.tail || 0), 5.2], .25, 'ox_pig', {noLine: true}));
     for (const [u, w] of [[.08, .05], [.08, -.05], [-.08, .05], [-.08, -.05]]) s.push(cyl(x + ca*u - sa*w, y + sa*u + ca*w, .02, 0, 1.6, 'ox_pig', {noLine: true})); return s; };
   const hurdle = (s, x0, y0, x1, y1, h) => { const L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(3, Math.round(L/.12));
     for (let i = 0; i <= n; i++){ const t = i/n; s.push(rod([x0 + (x1 - x0)*t, y0 + (y1 - y0)*t, 0], [x0 + (x1 - x0)*t, y0 + (y1 - y0)*t, h + (i % 2)], .5, 'ox_hazel', {noLine: true})); }
@@ -781,7 +784,7 @@ export function townbModels(MODELS, MAT, P){
       s.push(box(.44, .86, 0, .56, .92, 9, 'oak'), cone(.5, .5, .5, .06, 28, 40, v & 1 ? 'slate' : 'tile'));
       for (const [dx, dy] of [[-.06, -.06], [.06, -.06], [-.06, .06], [.06, .06]]) s.push(rod([.5 + dx, .5 + dy, 39], [.5 + dx, .5 + dy, 43], .4, 'oak', {noLine: true}));
       s.push(cone(.5, .5, .1, .01, 43, 46, v & 1 ? 'slate' : 'tile'));
-      for (let k = 0; k < 3; k++) s.push(sph(.3 + k*.2, .88 + .04*(k & 1), .6, 1, 'pale', {noLine: true}));      // (pigeons pecking at its foot)
+      for (let k = 0; k < 3; k++){ const p = E(); s.push(sph(.3 + k*.2 + .05*(p.look || p.tail || 0), .88 + .04*(k & 1) + .03*(p.stamp ? 1 : 0), .6 - (p.k ? .3 : 0), 1, 'pale', {noLine: true})); }      // (pigeons pecking at its foot, each hopping and pecking on its own)
       return {w: 1, h: 1, solids: s}; },
     // a hay wain: a farm cart heaped with hay, its shafts down on the ground, a pitchfork stuck in the load
     ox_haywain: (v) => { const s = [];
@@ -807,20 +810,28 @@ export function townbModels(MODELS, MAT, P){
     ox_weed: {r: R5('#9c9a5a', '#7a7a3e', '#5c5c2c', '#42421e', '#2a2a12'), tex: 'leaf'}, ox_cow: {r: R5('#f4ecdc', '#e0d4bc', '#c4b498', '#9c8c72', '#6c604c')},
     ox_cowred: {r: R5('#d89a6a', '#bc7a4c', '#9a5c36', '#764226', '#4e2a18')}, ox_nettle: {r: R5('#9cc070', '#7aa452', '#5c863c', '#42662a', '#2a461a'), tex: 'leaf'},
     ox_rhubarb: {r: R5('#ffb0b8', '#f08490', '#d0586a', '#a03c4c', '#6c2432')}, ox_mud: {r: R5('#9e8462', '#80684a', '#644e36', '#4a3826', '#30241a'), tex: 'soil'}});
-  const horse = (s, x, y, a, m, sz) => { sz = sz || 1; const ca = Math.cos(a), sa = Math.sin(a), L = .26*sz, Wd = .07*sz, hz = 11*sz;
-    for (const [u, w] of [[.75, .6], [.75, -.6], [-.75, .6], [-.75, -.6]]) s.push(rod([x + ca*L*u - sa*Wd*w, y + sa*L*u + ca*Wd*w, 0], [x + ca*L*u - sa*Wd*w, y + sa*L*u + ca*Wd*w, hz], .7*sz, m, {noLine: true}));
+  // a horse at its ease (as view/propart.js horse): grazing (k), a look about (look), a swish of the tail (tail), a fore
+  // hoof lifted to stamp (stamp), a hind hoof rested on its toe (cock), its ears back (ear); the feet that bear it never move
+  const horse = (s, x, y, a, m, sz) => { sz = sz || 1; const ca = Math.cos(a), sa = Math.sin(a), L = .26*sz, Wd = .07*sz, hz = 11*sz, p = E(), k = p.k || 0, lk = (p.look || 0)*.07*sz, tl = (p.tail || 0)*.08*sz;
+    for (const [u, w] of [[.75, .6], [.75, -.6], [-.75, .6], [-.75, -.6]]){ const up = p.stamp && u > 0 && w > 0 ? 2.6*sz : p.cock && u < 0 && w > 0 ? 1.4*sz : 0, fw = p.stamp && u > 0 && w > 0 ? .03*sz : 0;
+      s.push(rod([x + ca*L*u - sa*Wd*w, y + sa*L*u + ca*Wd*w, up], [x + ca*(L*u - fw) - sa*Wd*w, y + sa*(L*u - fw) + ca*Wd*w, hz], .7*sz, m, {noLine: true})); }
     s.push(ell(x, y, hz + 3*sz, Wd + Math.abs(ca)*L, Wd + Math.abs(sa)*L, 3.6*sz, m));
-    const nx = x + ca*L*.95, ny = y + sa*L*.95; s.push(rod([nx, ny, hz + 4*sz], [nx + ca*.12*sz, ny + sa*.12*sz, hz + 10*sz], 1.8*sz, m), rod([nx + ca*.12*sz, ny + sa*.12*sz, hz + 10*sz], [nx + ca*.26*sz, ny + sa*.26*sz, hz + 7*sz], 1.3*sz, m));
-    s.push(rod([nx - ca*.02, ny - sa*.02, hz + 5*sz], [nx + ca*.1*sz, ny + sa*.1*sz, hz + 11*sz], .7*sz, 'soot', {noLine: true}), rod([x - ca*L, y - sa*L, hz + 4*sz], [x - ca*L*1.2, y - sa*L*1.2, hz - 3*sz], .8*sz, 'soot', {noLine: true}));
+    const nx = x + ca*L*.95, ny = y + sa*L*.95, tx = nx + ca*(.12 + .04*k)*sz - sa*lk*.5, ty = ny + sa*(.12 + .04*k)*sz + ca*lk*.5, tz = hz + (10 - 6*k)*sz, ex = nx + ca*(.26 + .06*k)*sz - sa*lk, ey = ny + sa*(.26 + .06*k)*sz + ca*lk, ez = hz + 7*sz - (hz + 5*sz)*k;
+    s.push(rod([nx, ny, hz + 4*sz], [tx, ty, tz], 1.8*sz, m), rod([tx, ty, tz], [ex, ey, ez], 1.3*sz, m));
+    s.push(rod([nx - ca*.02, ny - sa*.02, hz + 5*sz], [tx - ca*.02*sz, ty - sa*.02*sz, tz + (p.ear ? .4 : 1)*sz], .7*sz, 'soot', {noLine: true}), rod([x - ca*L, y - sa*L, hz + 4*sz], [x - ca*L*1.2 - sa*tl, y - sa*L*1.2 + ca*tl, hz - 3*sz + Math.abs(tl)*12], .8*sz, 'soot', {noLine: true}));
     return s; };
   // a cow: deeper body, short legs, horns; dairy colours by look
   const cow = (s, x, y, a, m, sz, horns) => { sz = sz || 1; const ca = Math.cos(a), sa = Math.sin(a), L = .25*sz, Wd = .09*sz, hz = 7*sz;
     for (const [u, w] of [[.7, .6], [.7, -.6], [-.7, .6], [-.7, -.6]]) s.push(rod([x + ca*L*u - sa*Wd*w, y + sa*L*u + ca*Wd*w, 0], [x + ca*L*u - sa*Wd*w, y + sa*L*u + ca*Wd*w, hz], .8*sz, m, {noLine: true}));
     s.push(ell(x, y, hz + 3.6*sz, Wd + Math.abs(ca)*L, Wd + Math.abs(sa)*L, 4.2*sz, m), ell(x + ca*L*.3, y + sa*L*.3, hz + 5*sz, Wd*.8 + Math.abs(ca)*L*.4, Wd*.8 + Math.abs(sa)*L*.4, 2.6*sz, 'pale', {noLine: true}));
-    const hx = x + ca*L*1.15, hy = y + sa*L*1.15; s.push(ell(hx, hy, hz + 4.4*sz, .07*sz + Math.abs(ca)*.06*sz, .07*sz + Math.abs(sa)*.06*sz, 2.4*sz, m), sph(hx + ca*.08*sz, hy + sa*.08*sz, hz + 3.4*sz, 1.3*sz, 'ox_pig', {noLine: true}));
-    if (horns) s.push(rod([hx - sa*.09*sz, hy + ca*.09*sz, hz + 7*sz], [hx + sa*.09*sz, hy - ca*.09*sz, hz + 7*sz], .5*sz, 'pale', {noLine: true}));
-    s.push(rod([x - ca*L, y - sa*L, hz + 5*sz], [x - ca*L*1.15, y - sa*L*1.15, hz - 1*sz], .4*sz, m, {noLine: true})); return s; };
+    const p = E(), k = p.k || 0, lk = (p.look || 0)*.06*sz, tl = (p.tail || 0)*.07*sz, dz = -(hz + 1*sz)*.8*k;      // (at its ease: grazing, a look about, a swish of the tail)
+    const hx = x + ca*L*(1.15 + .25*k) - sa*lk, hy = y + sa*L*(1.15 + .25*k) + ca*lk; s.push(ell(hx, hy, hz + 4.4*sz + dz, .07*sz + Math.abs(ca)*.06*sz, .07*sz + Math.abs(sa)*.06*sz, 2.4*sz, m), sph(hx + ca*.08*sz, hy + sa*.08*sz, hz + 3.4*sz + dz, 1.3*sz, 'ox_pig', {noLine: true}));
+    if (k) s.push(rod([x + ca*L*.9, y + sa*L*.9, hz + 5*sz], [hx, hy, hz + 5*sz + dz], 1.6*sz, m));      // (the neck, stretched down to the grass)
+    if (horns) s.push(rod([hx - sa*.09*sz, hy + ca*.09*sz, hz + 7*sz + dz], [hx + sa*.09*sz, hy - ca*.09*sz, hz + 7*sz + dz], .5*sz, 'pale', {noLine: true}));
+    s.push(rod([x - ca*L, y - sa*L, hz + 5*sz], [x - ca*L*1.15 - sa*tl, y - sa*L*1.15 + ca*tl, hz - 1*sz + Math.abs(tl)*10], .4*sz, m, {noLine: true})); return s; };
   const lumpRing = (s, cx, cy, rx, ry, n, h, m, sd, k0) => { for (let k = 0; k < n; k++){ const a = k/n*Math.PI*2 + hh(sd, k0 + k, 1)*.4, f = .9 + .2*hh(sd, k0 + k, 2); s.push(ell(cx + Math.cos(a)*rx*f, cy + Math.sin(a)*ry*f, 0, .08 + .06*hh(sd, k0 + k, 3), .07 + .05*hh(sd, k0 + k, 4), h*(.5 + .7*hh(sd, k0 + k, 5)), Array.isArray(m) ? m[k % m.length] : m, {noLine: k % 2 > 0})); } return s; };
+  if (P.easeLive){ for (const id of ['ox_pigsty', 'ox_sheepfold', 'ox_hurdlepen', 'ox_sheepdip', 'ox_horsegin', 'ox_relayrail', 'ox_rabbitwarren', 'ox_milkingyard', 'ox_bullpen', 'ox_fodderrack', 'ox_shearingboard', 'ox_goosegreen', 'ox_doglines', 'ox_poultryark']) P.easeLive(id);
+    for (const id of ['ox_dovecote', 'ox_cowbyre']) P.easeLive(id, true); }      // (the beasts in these at their ease, view/world.js easeOf; a big building's few poses)
   Object.assign(MODELS, {
     /* ------------------------------------------------------------------ mills and lifts */
     // a horse gin: a pony walking its ring at the end of the sweep, the great crown wheel on its post, the drive shaft run
@@ -1018,7 +1029,8 @@ export function townbModels(MODELS, MAT, P){
     ox_rabbitwarren: (v, sd) => { const s = []; s.push(ell(1.5, 1, 0, 1.3, .62, 7, 'turf', {cut: [box(-1, -1, -40, 4, 3, 0, 'turf')]}));
       for (let k = 0; k < 8; k++) s.push(ell(.3 + .34*k, .45 + (k % 2)*1.1, 0, .16, .12, 1.6 + 1.6*hh(sd, k, 1), 'turf', {noLine: true}));
       for (let k = 0; k < 6; k++){ const x = .5 + .4*k, y = k % 2 ? 1.52 : .48; s.push(ell(x, y, 2.4, .06, .04, 1.4, 'soot', {noLine: true}), ell(x, y + (k % 2 ? .12 : -.12), 0, .1, .08, .7, 'tx_sand' in MAT ? 'tx_sand' : 'earth', {noLine: true})); }
-      for (const [x, y, z] of [[1.1, .9, 6.6], [2.0, 1.1, 6], [.6, 1.5, 0]]) s.push(ell(x, y, z + 1.6, .05, .04, 1.6, 'chestnut', {noLine: true}), sph(x, y + .03, z + 3.6, .8, 'chestnut', {noLine: true}), rod([x - .01, y + .03, z + 4], [x - .02, y + .04, z + 5.6], .2, 'chestnut', {noLine: true}));
+      for (const [x0, y, z] of [[1.1, .9, 6.6], [2.0, 1.1, 6], [.6, 1.5, 0]]){ const p = E(), x = x0 + .05*(p.tail || 0), k = p.k || 0, up = p.ear ? 1 : 0;      // (each rabbit nibbling, sitting up, hopping a step on its own)
+        s.push(ell(x, y, z + 1.6 + up*.6, .05, .04, 1.6 + up*.6, 'chestnut', {noLine: true}), sph(x + .02*(p.look || 0), y + .03 + .02*k, z + 3.6 - 1.4*k + up*1.2, .8, 'chestnut', {noLine: true}), rod([x - .01, y + .03, z + 4 - 1.4*k + up*1.2], [x - .02 - (p.look ? .02 : 0), y + .04, z + 5.6 - 1.4*k + up*1.2], .2, 'chestnut', {noLine: true})); }
       return {w: 3, h: 2, solids: s}; },
     // a field's resting place at harvest: a stump with bread and cheese on a cloth, the stone jar, two scythes stood by and a
     // straw hat on the stump
@@ -1069,7 +1081,8 @@ export function townbModels(MODELS, MAT, P){
       for (let k = 0; k < 8; k++){ const x = 1.0 + k*.11; s.push(rod([x, .22, 1], [x, .5, 13], .3, 'wood', {noLine: true}), rod([x, .78, 1], [x, .5, 13], .3, 'wood', {noLine: true})); }
       s.push(rod([.95, .5, 13], [1.85, .5, 13], .5, 'wood'), rod([1.85, .22, 1], [1.85, .5, 13], .5, 'wood'), rod([1.85, .78, 1], [1.85, .5, 13], .5, 'wood'));
       for (const x of [.05, 1.95]) s.push(rod([x, .3, 6], [x, .7, 6], .4, 'wood', {noLine: true}));
-      for (const [x, y, m] of [[1.3, .5, 'pale'], [1.6, .45, 'chestnut'], [.4, .92, 'chestnut']]) s.push(ell(x, y, 2.4, .07, .05, 1.8, m, {noLine: true}), sph(x + .07, y, 3.8, .8, m, {noLine: true}), rod([x - .02, y, 2.2], [x - .02, y, 0], .15, 'ochre', {noLine: true}));
+      for (const [x0, y, m] of [[1.3, .5, 'pale'], [1.6, .45, 'chestnut'], [.4, .92, 'chestnut']]){ const p = E(), x = x0 + .04*(p.look || 0), k = p.k || 0;      // (each hen pecking and scratching on her own)
+        s.push(ell(x, y, 2.4, .07, .05, 1.8, m, {noLine: true}), sph(x + .07 + .02*k, y, 3.8 - 1.6*k, .8, m, {noLine: true}), rod([x - .02, y, 2.2], [x - .02, y, p.stamp ? .6 : 0], .15, 'ochre', {noLine: true})); }
       return {w: 2, h: 1, solids: s}; },
     // a field hay rack: a V of slatted sides on four legs filled with hay heaped ragged over its top, a trough under it and a
     // ewe pulling at it
@@ -1188,10 +1201,10 @@ export function townbModels(MODELS, MAT, P){
     // or stood, the snow trodden ragged round them
     ox_doglines: (v, sd) => { const s = []; s.push(rod([.08, .35, 1], [2.92, .35, 1], .3, 'rope', {noLine: true})); for (const x of [.08, 1.5, 2.92]) s.push(cyl(x, .35, .03, 0, 4, 'wood'));
       for (let k = 0; k < 3; k++){ const x = .4 + k*.95; s.push(box(x - .16, .55, 0, x + .16, .9, 5, 'newwood', {cut: [box(x - .07, .85, 0, x + .07, 1, 3.4, 'newwood')]}), gable(x - .2, .52, x + .2, .93, 5, 8, 'x', 'wood'), ell(x, .73, 8, .15, .18, 1.2, 'snow', {noLine: true})); }
-      const DG = ['pale', 'soot', 'chestnut', 'grey']; for (let k = 0; k < 5; k++){ const x = .25 + k*.6, y = .3, m = DG[(k + v) % 4];
-        if (k % 2){ s.push(ell(x, y, 1.6, .1, .08, 1.6, m)); s.push(sph(x + .08, y + .03, 2.6, .9, m, {noLine: true})); }
-        else { for (const dx of [-.06, .06]) for (const dy of [-.03, .03]) s.push(rod([x + dx, y + dy, 0], [x + dx, y + dy, 3], .3, m, {noLine: true}));
-          s.push(ell(x, y, 3.8, .1, .05, 1.4, m), sph(x + .12, y, 5.4, .9, m, {noLine: true}), rod([x - .1, y, 4], [x - .14, y, 6], .3, m, {noLine: true}), rod([x + .12, y, 6.2], [x + .12, y, 7.2], .2, m, {noLine: true})); } }
+      const DG = ['pale', 'soot', 'chestnut', 'grey']; for (let k = 0; k < 5; k++){ const x = .25 + k*.6, y = .3, m = DG[(k + v) % 4], p = E(), lk = (p.look || 0)*.04, tl = (p.tail || 0)*.05;      // (each dog at its ease: a look about, a wag, its head down on its paws)
+        if (k % 2){ s.push(ell(x, y, 1.6 + (p.ear ? .2 : 0), .1, .08, 1.6, m)); s.push(sph(x + .08, y + .03 + lk, 2.6 + (p.look ? .8 : 0), .9, m, {noLine: true}), rod([x - .09, y, 1.6], [x - .13, y + .03 + tl, 1.2], .3, m, {noLine: true})); }
+        else { for (const dx of [-.06, .06]) for (const dy of [-.03, .03]) s.push(rod([x + dx, y + dy, p.stamp && dx > 0 && dy > 0 ? 1 : 0], [x + dx, y + dy, 3], .3, m, {noLine: true}));
+          s.push(ell(x, y, 3.8, .1, .05, 1.4, m), sph(x + .12, y + lk, 5.4 - 1.6*(p.k || 0), .9, m, {noLine: true}), rod([x - .1, y, 4], [x - .14, y + tl, 6], .3, m, {noLine: true}), rod([x + .12, y + lk, 6.2 - 1.6*(p.k || 0)], [x + .12 - (p.ear ? .03 : 0), y + lk, 7.2 - 1.6*(p.k || 0) - (p.ear ? .4 : 0)], .2, m, {noLine: true})); } }
       for (let k = 0; k < 9; k++) s.push(ell(.15 + k*.33, .1 + .8*hh(sd, k, 1), 0, .14, .1, .6 + .8*hh(sd, k, 2), 'snow', {noLine: true}));
       return {w: 3, h: 1, solids: s}; },
     // the Cinder Reach: a field wall of lava stones: round porous stones piled two and three high, never a straight top, a
@@ -1242,7 +1255,7 @@ export function townbModels(MODELS, MAT, P){
     // round it, the geese about, one with its neck up
     ox_goosegreen: (v, sd) => { const s = []; s.push(box(.15, .2, 0, .75, .7, 7, 'newwood', {cut: [box(.38, .69, 0, .52, .75, 4, 'newwood')]}), pent(.1, .15, .8, .75, 10, 7, 'y', v & 1 ? 'shingle' : 'thatch'));
       s.push(ell(1.35, 1.25, 0, .4, .3, .5, 'water', {noLine: true, noShadow: true})); lumpRing(s, 1.35, 1.25, .44, .34, 12, 1, ['ox_mud', 'turf', 'grass'], sd, 0);
-      for (const [x, y, a, up] of [[1.0, .55, .3, 1], [1.3, .7, 2.4, 0], [.6, 1.2, 1.2, 0], [1.75, .75, 3.4, 1], [.9, 1.55, 5, 0]]){ const ca = Math.cos(a), sa = Math.sin(a);
+      for (const [x, y, a0, up0] of [[1.0, .55, .3, 1], [1.3, .7, 2.4, 0], [.6, 1.2, 1.2, 0], [1.75, .75, 3.4, 1], [.9, 1.55, 5, 0]]){ const p = E(), a = a0 + (p.look || 0)*.5, up = p.k ? 0 : p.ear || p.cock ? 1 : up0, ca = Math.cos(a), sa = Math.sin(a);      // (each goose at its ease: grazing, its head up, turned)
         s.push(rod([x, y, 0], [x, y, 2], .2, 'ochre', {noLine: true}), ell(x, y, 3.4, .08 + Math.abs(ca)*.04, .08 + Math.abs(sa)*.04, 1.8, 'pale'), ell(x - ca*.1, y - sa*.1, 3.6, .04, .04, 1.2, 'grey', {noLine: true}));
         const hx = x + ca*.16, hy = y + sa*.16; s.push(rod([x + ca*.08, y + sa*.08, 4], [hx, hy, up ? 9 : 5], .5, 'pale', {noLine: true}), sph(hx, hy, up ? 9.4 : 5.4, .8, 'pale', {noLine: true}), rod([hx, hy, up ? 9.2 : 5.2], [hx + ca*.06, hy + sa*.06, up ? 9 : 5], .3, 'pumpkin', {noLine: true})); }
       return {w: 2, h: 2, solids: s}; },

@@ -7,7 +7,8 @@
    wilds, the hunters' gear, the wayside, the fords, the desert's grit, the north's ice, the coast's wrecks and shells,
    the fen's bog oak, and what a fight in the open leaves. Laid past a road scene's edge (src/world/scenedress209.js). */
 export function fieldModels(MODELS, MAT, P){
-  const {box, cyl, cone, ell, rod, sph, gable, prismN, obox, wedge, R5, hh, K} = P;
+  const {box, cyl, cone, ell, rod, sph, gable, prismN, obox, wedge, R5, hh, K} = P, E = P.easeNext || (() => ({}));      // (each creature at its ease, view/propart.js easeNext)
+  if (P.easeLive) P.easeLive('fx_marmots');
   Object.assign(MAT, {
     fx_sand: {r: R5('#f2dcae', '#e2c690', '#ccac74', '#a88a5a', '#786240'), tex: 'soil'},          // drifted sand, the dunes' crests pale
     fx_sandstone: {r: R5('#f0b484', '#da9466', '#bc7650', '#94583c', '#663a28'), tex: 'block'},    // the desert's banded red rock
@@ -719,7 +720,7 @@ export function fieldModels(MODELS, MAT, P){
    and talus, the ash country's glass and columns, the shore's pools and pans, and a siege's wreck. Built facing +y (the
    front, toward the eye; what stands tall keeps to the back), every natural or broken edge ragged. */
 function fieldModels2(MODELS, MAT, P, H){
-  const {box, cyl, cone, ell, rod, sph, gable, prismN, obox, R5, hh, K} = P, {rock, log, slab, splinters, tuft, water, frond, NL, NLS} = H;
+  const {box, cyl, cone, ell, rod, sph, gable, prismN, obox, R5, hh, K} = P, {rock, log, slab, splinters, tuft, water, frond, NL, NLS} = H, E = P.easeNext || (() => ({}));
   Object.assign(MAT, {
     fx_gorse: {r: R5('#fff2a0', '#ffd84a', '#e8b420', '#b88a14', '#7a5a0c')},                       // gorse in flower
     fx_heather: {r: R5('#e6aadc', '#c87ebe', '#9c5c98', '#6e3e70', '#46264a'), tex: 'rough'},      // ling in bloom
@@ -1196,7 +1197,11 @@ function fieldModels2(MODELS, MAT, P, H){
   MODELS.fx_marmots = (v, sd) => { const s = []; bed(s, 1, .5, .82, .36, 5, 'earth', sd, 1, 9);
     for (let k = 0; k < 3; k++){ const x = .45 + k*.5; s.push(ell(x, .78, 2, .08, .04, 2, 'black', NL), ell(x, .9, .2, .14, .08, .8, 'spoil', NLS)); }
     rock(s, 1.5, .3, .26, .18, 9, 'stone', sd, 2, 'fx_lichen'); scatter(s, .2, .2, 1.8, .8, 12, 1.6, ['stone', 'rstone2'], sd, 3, 1);
-    for (let k = 0; k < 5; k++) tuft(s, .2 + J(sd, 4, k)*1.6, .15 + J(sd, 5, k)*.7, 0, 1.5); return {w: 2, h: 1, solids: s}; };
+    for (let k = 0; k < 5; k++) tuft(s, .2 + J(sd, 4, k)*1.6, .15 + J(sd, 5, k)*.7, 0, 1.5);
+    { const p = E(), dn = p.k ? 1.6 : 0, lx = .04*(p.look || 0), m = v & 1 ? 'hide' : 'fur';      // the sentinel up on the mound by a hole: standing watch, looking about, dropping low; now and then a second one peeks from a hole
+      s.push(ell(1.18, .7, 4.4 - dn*.5, .06, .05, 2.6 - dn*.5, m, NL), sph(1.18 + lx, .7, 7.6 - dn, .7, m, NL), sph(1.18 + lx*1.4, .74, 7.4 - dn, .28, 'hide', NLS));
+      if (p.ear || p.stamp) s.push(sph(.45, .8, 2.3, .7, m, NL), sph(.45, .84, 2.1, .25, 'hide', NLS)); }
+    return {w: 2, h: 1, solids: s}; };
   // a tarn (2x2): a little mountain pool ringed with boulders and moss, a rock standing up out of it
   MODELS.fx_tarn = (v, sd) => { const s = [ell(1, 1, .1, .62, .56, .5, 'water', NLS), ell(1.05, 1.05, .2, .36, .32, .5, 'dwater', NLS)];
     for (let k = 0; k < 8; k++){ const a = k/8*TAU + J(sd, 1, k)*.4, r = .7 + J(sd, 2, k)*.1; rock(s, 1 + Math.cos(a)*r, 1 + Math.sin(a)*r*.92, .17 + J(sd, 3, k)*.1, .14 + J(sd, 4, k)*.08, 3 + J(sd, 5, k)*4, 'stone', sd, 6 + k, k % 2 ? 'moss' : null); }
