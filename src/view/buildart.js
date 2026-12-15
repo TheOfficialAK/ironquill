@@ -13,7 +13,8 @@ import { toneAt } from './bannerart.js';      // the guild's banner design (iq-m
 import { PLACE_STYLE as STYLE, styleOf } from '../world/rules.js';
 import { buildingLook, BOARDS } from '../world/identity.js';
 import { massesOf, massTop, townMassesOf } from '../world/masses.js';      // the mass grammar (BC2, iq-m5-307)      // each place's own forms and signs (iq-m5-269)
-import { SHADE, SUN, blurA, shadeCanvas, fillPoly, hull } from '../gfx/shade.js';
+import { SHADE, SUN, blurA, shadeCanvas, shadeImage, fillPoly, hull } from '../gfx/shade.js';
+import { picture } from '../gfx/picture.js';
 import { LRU_CLOCK } from '../gfx/lru.js';
 import { NORTH_BUILD, RANGE_BUILD, paintModel, paintModelSteps, matRGB, notePaint, modelFinish } from './propart.js';
 import { stripKey } from './steady.js';
@@ -2130,7 +2131,7 @@ const CACHE = new Map(); let PX = 0; const BUDGET = 6e6;
    which on a long watch left some three hundred of them (twenty million pixels) alive while the cache held eighty; on the
    phone it is canvas memory that runs out and closes the page. A few seconds' grace: a frame already holding it draws it */
 const DYING = []; export const LETGO = globalThis.__IQ_BLETGO = {on: true, after: 3, n: 0};
-const empty = c => { if (c && c.width) { c.width = 0; c.height = 0; } };
+const empty = c => { if (c && c.width && !c.close) { c.width = 0; c.height = 0; } };      // (a picture with no context, gfx/picture.js, is let go as it is: its pixels go with it, and a list still holding it can still draw it)
 function letGo(B){ if (LETGO.on) DYING.push([B, LRU_CLOCK.t]); }
 function sweepGone(){ const t = LRU_CLOCK.t; while (DYING.length && t - DYING[0][1] >= LETGO.after){ const [B] = DYING.shift(); empty(B.cv); empty(B.night); empty(B.ember); if (B.sh) empty(B.sh.cv); if (B._shade) empty(B._shade.cv); LETGO.n++; } }
 export function painted(key, sp){
@@ -2217,4 +2218,4 @@ export function shadeOf(B){ if (B._shade !== undefined) return B._shade; B._shad
   for (const H of hulls) fillPoly(sun, fw, fh, at(H), 1);
   fillPoly(ao, fw, fh, at(foot), 1);
   blurA(sun, fw, fh, 2, 2); blurA(ao, fw, fh, 2, 2);
-  const cv = shadeCanvas(sun, ao, fw, fh, .36, .58); B._shade = cv ? {cv, ox: X0, oy: Y0, k, id: ++SID} : null; return B._shade; }
+  const im = shadeImage(sun, ao, fw, fh, .36, .58), cv = im && picture(im); B._shade = cv ? {cv, ox: X0, oy: Y0, k, id: ++SID} : null; return B._shade; }
