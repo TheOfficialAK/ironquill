@@ -17,7 +17,7 @@
    Cosmetic only: it reads what the unit shows (moving, its walk, its attack and cast timers, hit, downed, the leap's
    height, its work) and keeps its own clock per unit in a WeakMap; the sim's state is never written. ANIM.on = false
    brings back the old drawing (view/world.js). */
-import { markPainted } from '../gfx/glbatch.js';
+import { GL, markPainted } from '../gfx/glbatch.js';
 import { META, atlas, pageImg } from '../gfx/draw.js';
 import { backLayers } from './backs.js';
 import { DEPTH, lit } from '../gfx/depth.js';
@@ -46,7 +46,7 @@ export const lpKept = () => LPS.size;
    and were slower: a page written to while it is drawn from is sent to the screen whole again */
 function sheetFor(L, k, w){
   const S = L.sheets || (L.sheets = {}); let sh = S[k];
-  if (!sh || sh.x + w + 1 > sh.c.width){ const W = Math.min(4096, Math.max(256, sh ? sh.c.width*2 : 256));
+  if (!sh || sh.x + w + 1 > sh.c.width){ const W = Math.min(GL.on ? 512 : 4096, Math.max(256, sh ? sh.c.width*2 : 256));      // (on the graphics chip sheets of 512 at most: they then share its pages, one texture for a crowd, not one a look)
     if (sh && sh.x + w + 1 <= W){ const c = cv(W, L.CH); c.getContext('2d').drawImage(sh.c, 0, 0); for (const f of sh.frames) f.c = c; addPx(L, (W - sh.c.width)*L.CH); sh.c = c; }
     else { sh = S[k] = {c: cv(W, L.CH), x: 0, frames: []}; addPx(L, W*L.CH); } }
   return sh;
