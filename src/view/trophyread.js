@@ -46,7 +46,7 @@ export function trophyStory(g, t){
   else if ((m = site.match(/^epic:(.+)$/))){ const E = EPICS[m[1]]; out.kind = 'The master of an epic journey.'; out.where = E ? `At the end of ${the(E.name)}.` : null; }
   else if (/^hunt:/.test(site)){ out.kind = 'A great beast of the Long Hunt.'; out.where = 'Taken on the Long Hunt.'; }
   else if (/^laurel:/.test(site)){ out.kind = 'A champion\'s prize.'; out.where = 'Won in the King\'s Lists.'; const w = String(t.name).match(/won by (.+)$/); if (w) out.who = `Won by ${w[1]}.`; }
-  else if (/^games:/.test(site)){ out.kind = 'A laurel of the guild\'s own Games.'; const w = String(t.name).match(/won by (.+?) in (.+)$/); if (w){ out.who = `Won by ${w[1]}.`; out.where = `At the Games in ${w[2]}.`; } }
+  else if (/^games:/.test(site)){ const tq = /Tourney/.test(String(t.name)); out.kind = tq ? 'A laurel of the Guild Tourney.' : 'A laurel of the guild\'s own Games, before they joined the Tourney.'; const w = String(t.name).match(/won by (.+?) in (.+)$/); if (w){ out.who = `Won by ${w[1]}.`; out.where = tq ? `At the Guild Tourney in ${w[2]}.` : `At the Games in ${w[2]}.`; } }      /* (the Tourney's archery and melee, the menu merges of 15 Dec) */
   else if (/^legend:/.test(site)){ out.kind = 'The beast of a local legend.'; const w = String(t.name).match(/from a legend of (.+)$/); if (w) out.where = `Hunted down from a legend of ${w[1]}.`; }
   else if (/^named:/.test(site)){ out.kind = 'A named monster, put down for good.'; }
   else if (t.from){ const q = ((R.rivals || {}).list || []).find(z => z.id === t.from); out.kind = 'Taken in a raid on another guild\'s hall.'; out.where = `From ${q ? q.name + '\'s' : 'a rival\'s'} hall.`; out.who = 'Carried home by the warband.'; }

@@ -34,7 +34,7 @@ export const TRE_TUNE = {
   season: 28};                                      // a ledger season (sim/ledger.js SEASON_DAYS)
 /* the Treasury's items, the Purse each belongs to, and their names in the books */
 export const TRE_ITEMS = {
-  works: {name: 'Town works', purse: 'Build'}, rebuild: {name: 'Rebuilding', purse: 'Build'}, chapter: {name: 'Chapter houses', purse: 'Build'}, games: {name: 'The «G» Games', purse: 'Build'},
+  works: {name: 'Town works', purse: 'Build'}, rebuild: {name: 'Rebuilding', purse: 'Build'}, chapter: {name: 'Chapter houses', purse: 'Build'}, games: {name: 'The «G» Games', purse: 'Build', retired: true},
   commission: {name: 'Commissions', purse: 'Arm'}, scar: {name: 'Scar care', purse: 'Arm'}, auction: {name: 'The auction house', purse: 'Arm'},
   crusade: {name: 'The crusade fund', purse: 'Save'},
   // Treasury II (iq-m5-046): each with its home, the rank it opens at and its Purse (docs/m5-treasury-spec.md)
@@ -106,7 +106,7 @@ export const stewardActed = g => { fixTreasury(g).lastAct = dayNo(g); };
 export function purseLine(g){
   const C = g.charter || {}, p = C.purse || 'Arm';
   if (C.stewardBuilds === false) return 'The Charter keeps the Treasury in your hands: the Steward spends nothing on it.';
-  return {Build: 'By the Purse (Build), the Steward funds town works and statues, rebuilds burned places, buys chapter houses and estates, hosts the Games, raises new wings, mends the roads, founds villages and dresses the hall, out of what is left over.',
+  return {Build: 'By the Purse (Build), the Steward funds town works and statues, rebuilds burned places, buys chapter houses and estates, raises new wings, mends the roads, founds villages and dresses the hall, out of what is left over.',
     Arm: 'By the Purse (Arm), the Steward orders commissions, has scars tended, bids at the auction, grants heroes\' wishes, hires trainers, takes squires and pays scholars, out of what is left over.',
     Save: 'By the Purse (Save), the Steward bids on one relic lot a season at the auction for the guild\'s keeping, pays into the crusade fund, plays the patron to a house that has sworn to the guild and backs trade ventures, only out of what is left over.'}[p] + (p !== 'Arm' ? ' By any Purse it grants a hero\'s small wish.' : '');
 }
@@ -138,11 +138,11 @@ export { DAY };
 
 /* ---------------------------------------------------------------- the glossary's words (view/tips.js addTips) */
 export const TREASURY_TIPS = {
-  treasury: {title: 'The Treasury', what: 'What the guild\'s spare gold can buy: works, statues, villages, roads, wings, estates, livery, commissions, trainers, squires, wishes, the auction, the Games, patronage, scholars, ventures and the crusade.',
+  treasury: {title: 'The Treasury', what: 'What the guild\'s spare gold can buy: works, statues, villages, roads, wings, estates, livery, commissions, trainers, squires, wishes, the auction, patronage, scholars, ventures and the crusade.',
     forWhat: 'Late in the game gold piles up; these turn it into regard, gear, comfort and a safer realm, never into levels.', how: 'Pay from TREASURY on the Guild screen or a town\'s WORKS; the Steward spends by the Purse out of what is left over.'},
   treFloor: {title: 'What the Steward keeps', what: 'Twice the reserve, plus what the next room on the Steward\'s list needs (or, by the Arm Purse, the price of hiring the next master who comes by).', forWhat: 'The Steward never spends Treasury gold below it, so the hall and wages always come first. He funds the Purse\'s items once a day at most, and only from the gold above it.', how: 'It rises with wages, upkeep and the guild\'s level.'},
   treRenown: {title: 'Renown from the Treasury', what: 'The Games and a rebuilt town the Company helped with give a little renown, capped each season at 2% of what the guild earned the season before.', forWhat: 'Gold never shortens the road to the end game.', how: 'Nothing to do: the cap is kept for you.'},
-  'out:treasury': {title: 'The Treasury', what: 'Gold spent from the Treasury: works, villages, roads, wings, estates, livery, commissions, trainers, squires, wishes, the auction, the Games, patronage, scholars, ventures and the crusade fund.', forWhat: 'One line in the ledger; the Treasury\'s BOOKS show it item by item.', how: 'Spent by you, or by the Steward by the Purse.'},
+  'out:treasury': {title: 'The Treasury', what: 'Gold spent from the Treasury: works, villages, roads, wings, estates, livery, commissions, trainers, squires, wishes, the auction, patronage, scholars, ventures and the crusade fund.', forWhat: 'One line in the ledger; the Treasury\'s BOOKS show it item by item.', how: 'Spent by you, or by the Steward by the Purse.'},
   'tre:works': {title: 'Town works', what: 'A well, a fountain, paved streets, a new chapel or temple roof, a watchtower, a gatehouse, a market or craft hall, built by the town\'s own workers over days.',
     forWhat: 'Regard in that town, lower prices there, a new service where it fits, fewer Cult raids behind a gatehouse or watchtower.', how: 'Fund one from the town\'s WORKS; in person while the Company is there, else by courier. One at a time per town.'},
   'tre:rebuild': {title: 'Rebuilding', what: 'A town the Ashen Cult burned stays scorched until rebuilt: by itself over weeks, or in days with the guild\'s gold.',
@@ -156,8 +156,8 @@ export const TREASURY_TIPS = {
     forWhat: 'The scar\'s downside fades for good; its upside stays.', how: 'Begin it from the Treasury (TREASURY on the Guild screen) or a temple town\'s WORKS; the hero must stay there to be tended.'},
   'tre:auction': {title: 'The auction house', what: 'A weekly sale in Highmoor of four to six rare lots: relics, mastery tomes, perfect gems, unique pieces, a master\'s contract.',
     forWhat: 'Rival guilds bid too; what is won travels to the hall by the auction house\'s carrier.', how: 'Set a highest bid on the auction sheet before sale day; you pay only if you win. The Steward bids by the Purse: Arm, on what heroes can use; Save, on one relic lot a season, only from gold above the reserve and the next room.'},
-  'tre:games': {title: 'The «G» Games', what: 'Two days of tourney, archery, a melee and a fair the guild hosts in a city, once a season. Rival guilds take part.',
-    forWhat: 'Regard in every town, more in the host city, a little renown, trophies and a story. The tourney\'s final is fought in the tiltyard on the last afternoon.', how: 'Host from the Treasury (TREASURY on the Guild screen, then GAMES); the Company competes if it is there when the Games open, and you can watch the final while it is in the city.'},
+  'tre:games': {title: 'The «G» Games', what: 'Gold the Treasury once spent hosting the «G» Games. The Games are now part of the Guild Tourney: its archery and melee are won by gear, skills and levels, never the dice.',
+    forWhat: 'A line in the books for what was spent; Games already held keep their laurels in the trophy hall.', how: 'Nothing to host now: send four to the Guild Tourney (TOURNEY under ALLIES, RIVALS AND CALLS on the Guild screen) and the archery and the melee go to the best of the field.'},
   'tre:crusade': {title: 'The crusade fund', what: 'The guild\'s purse for a realm-wide campaign against the Ashen Cult: soldiers on the roads, wardens at temples, spies.',
     forWhat: 'While it holds gold the Cult is pushed back every day, raids the roads and towns less, and the spies find its leader, the Ash Preacher, sooner: the hunt for him opens at a lower threat, or after 14 days of crusade in all.', how: 'Give to it on NOBLE HOUSES (under THE REALM AND THE YEAR on the Guild screen), beside the Cult it fights; it is spent a little each day.'},
   // Treasury II (iq-m5-046)

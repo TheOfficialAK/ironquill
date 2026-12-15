@@ -1,15 +1,14 @@
 /* The Treasury's sheets (Treasury I, iq-m5-045), drawn in the HUD's own style by the UI engine's rules (sized to what
    they hold, paged when long, text wrapped and never cut short; the HUD adds the BACK bar):
    - treasuryTab: the Guild screen's TREASURY tab: this season's books by item, what the Steward keeps and does, the works
-     under way, the chapter houses, the commissions, scar care, the auction, the Games and the crusade fund;
+     under way, the chapter houses, the commissions, scar care, the auction and the crusade fund;
    - worksSheet: a town's WORKS (m.place): its rebuilding, the works under way and offered, its chapter house, scar care
      at its temple; in person while the Company is there, else by a letter of credit that goes by courier;
    - auctionSheet: this week's lots in Highmoor, the guild's highest bids, the last sale;
-   - gamesSheet: calling the guild's Games in a city, and the last Games' results;
    - commissionSheet: a commission from each master the guild employs, for the hero it helps most;
    - crusadeBlocks: the crusade fund's meter and gifts (on NOBLE HOUSES, its one home since iq-m5-176; POWER leads there).
    Nothing here changes the guild except through the sim's own calls (fundWork, buyChapter, orderCommission,
-   beginScarCare, setBid, hostGames, giveCrusade), each of which books its gold. */
+   beginScarCare, setBid, giveCrusade), each of which books its gold. */
 import { prosperityOf } from '../sim/prosperity.js';      // town works that matter (iq-m5-341)
 import { onDay, dateWord } from '../sim/calendar.js';
 import { chip } from './header.js';
@@ -24,7 +23,6 @@ import { chapterRec, chapterOpen, chapterFits, chapterCost, chapterDaily, buyCha
 import { MASTERS, fixForge, commissionsOut, commBusy, commCost, commGain, orderCommission, slotWord, fixComm, skyironHeld, SKY_NEED } from '../sim/forge.js';
 import { untended, careHere, heroAt, beginScarCare, scarCareCost, fixScarCare } from '../sim/town.js';
 import { lotsFor, bidOn, setBid, lastSale, hoursToSale, fixAuction, AUCTION, LOT_WORD } from '../sim/auction.js';
-import { gamesPlaces, gamesCost, hostGames, freeGamesDays, whyNotGames, fixGames, lastGames, gamesOn, EVENTS } from '../sim/games.js';
 import { fixFund, crusadeDays, crusadeDaily, giveCrusade, crusadeOn, CRUSADE } from '../sim/cult.js';
 import { SCARS } from '../sim/people.js';
 import { rankIndex } from '../sim/realm.js';
@@ -93,8 +91,8 @@ function ritePart(h, g, x, w){
 function booksBlocks(h, g, x, w){
   const G = h.guild, B = [], books = treBooks(G), total = books.reduce((a, [, v]) => a + v, 0), room = renownRoom(G);
   // straight to what is bought or bid on in person at the hall (iq-m5-176: three taps at most from the tab bar)
-  { const L = [rankIndex(G.realm.rank) >= AUCTION.rank ? ['AUCTION', 'auction', 'tre:auction'] : null, ['GAMES', 'games', 'tre:games'], fixForge(G).masters.length ? ['COMMISSIONS', 'commission', 'tre:commission'] : null].filter(Boolean), bw = Math.floor((w - 20 - (L.length - 1)*6)/L.length);
-    B.push({h: 26, draw: by => L.forEach(([label, k, tip], i) => { btn(h, g, x + 10 + i*(bw + 6), by, bw, label, () => h.open({k, prev: h.modal})); h.hits[h.hits.length - 1].tip = tip; })}); }
+  { const L = [rankIndex(G.realm.rank) >= AUCTION.rank ? ['AUCTION', 'auction', 'tre:auction'] : null, fixForge(G).masters.length ? ['COMMISSIONS', 'commission', 'tre:commission'] : null].filter(Boolean), bw = Math.floor((w - 20 - (L.length - 1)*6)/L.length);
+    if (L.length) B.push({h: 26, draw: by => L.forEach(([label, k, tip], i) => { btn(h, g, x + 10 + i*(bw + 6), by, bw, label, () => h.open({k, prev: h.modal})); h.hits[h.hits.length - 1].tip = tip; })}); }
   B.push(head(h, g, x, w, 'THIS SEASON', 'out:treasury', `${n(total)} GOLD`, total ? CREAM : FAINT));
   if (!books.length) B.push(h.tb(g, 'Nothing spent from the Treasury this season.', x + 10, w - 20, FAINT, 2));
   for (const [k, v] of books.sort((a, b) => b[1] - a[1])) B.push({h: 10, draw: by => { h.tipT(g, TRE_ITEMS[k].name, x + 18, by, CREAM, 'left', 'tre:' + k); T(g, n(v), x + w - 10, by, DIM, 'right'); }});
@@ -217,21 +215,6 @@ export function auctionSheet(h, g, x, y, w, ht, closeBtn){
   h.hits.push({x, y, w, h: ht, fn: () => {}});
 }
 
-/* ---------------------------------------------------------------- the Games */
-export function gamesSheet(h, g, x, y, w, ht, closeBtn){
-  const G = h.guild, B = [], GM = fixGames(G), N = GM.next;
-  panel(g, x, y, w, ht, 'THE «G» GAMES'); closeBtn();
-  B.push(h.tb(g, 'Two days of tourney, archery, a melee and a fair, once a season, in a city of your choosing. Rival guilds send their best; the Company competes if it is there when they open. Regard everywhere, a little renown, laurels for the trophy hall.', x + 10, w - 44, DIM, 6, 'tre:games'));
-  if (N){ const P = placeById(N.place); B.push(card(h, g, x, w, [[`Called in ${P.name}`, GOLD], [hourNow(G) < N.start ? `They open in about ${Math.ceil((N.start - hourNow(G))/24)} days. The Steward brings the Company if it is in reach.` : 'On now: watch them in the town.', DIM]], {})); }
-  else for (const pl of gamesPlaces()){ const P = placeById(pl), cost = gamesCost(G, pl) + letterOf(G, pl).fee, why = whyNotGames(G, pl);
-    const m = h.modal, FD = why ? [] : freeGamesDays(G, pl, 4), pick = FD.length ? FD[Math.min(FD.length - 1, ((m.gday || {})[pl] || 0))] : null;      // a free date of your choosing (M6.4, t4 A)
-    if (pick != null) B.push({h: 24, draw: by => { const lab = `OPENS ${dateWord(pick + 1, dayNo(G)).toUpperCase()}  ›`; chip(h, g, x + 10, by + 4, lab, () => { m.gday = m.gday || {}; m.gday[pl] = (((m.gday[pl] || 0) + 1) % FD.length); }); h.withTip('gamesDate'); }});
-    B.push(card(h, g, x, w, [[`${P.name}  ·  ${n(cost)} gold`, CREAM], [why && why !== 'Not enough gold.' ? why : 'Heralds cry them for three days, then two days of Games.', DIM]], {btn: 'HOST', bw: 56, fn: () => { const r = hostGames(G, pl, 'you', pick); if (r) say(h, r); else { save(h); say(h, `The Games are called in ${P.name}.`); } }, col: why ? FAINT : GOLD, tip: 'place:' + pl})); }
-  const last = lastGames(G); if (last){ B.push(head(h, g, x, w, `LAST HELD IN ${(placeById(last.place) || {name: 'a city'}).name.toUpperCase()}, ${onDay(last.day, G).toUpperCase()}`));
-    for (const r of last.results){ const E = EVENTS.find(e => e.k === r.ev); B.push(h.tb(g, `${cap(E.name)}: ${r.winner ? `${r.winner}${r.us ? ' of the guild' : ` of ${r.guild}`}` : 'no field'}`, x + 10, w - 20, r.us ? GREEN : FAINT, 2)); } }
-  h.pagedBlocks(g, 'games', keep(B), x, y + 12, w, y + ht - 8);
-  h.hits.push({x, y, w, h: ht, fn: () => {}});
-}
 
 /* ---------------------------------------------------------------- commissions */
 export function commissionSheet(h, g, x, y, w, ht, closeBtn){

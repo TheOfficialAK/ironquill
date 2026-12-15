@@ -10,15 +10,15 @@ import { placeById, NORTH_PLACES } from './world.js';
 const REGION = {vellmarch: 'the Vellmarch', heartland: 'the Heartland', gloamfen: 'the Gloamfen', cinder: 'the Cinder Reach', frostspine: 'the Frostspine',
   fells: 'the High Fells', rimefields: 'the Rimefields', deepweald: 'the Deepweald', shatter: 'the Shatter', hoarfast: 'the Hoarfast', skerry: 'the Skerry Coast'};      // (the north's, G20)
 const DEED = {lists: 'win the crowning of the King\'s Lists at Highmoor', anvil: 'win the Anvil Trial', fair: 'go to the Harvest Fair in Greywater, where now and then one of the Company is crowned',
-  regatta: 'win the Grey regatta', hunt: 'bring down the Long Hunt\'s beast', 'games:tourney': 'win the tourney at the guild\'s own Games', 'games:archery': 'win the archery at the guild\'s own Games',
-  'games:melee': 'win the melee at the guild\'s own Games', 'games:all': 'win all three events at one of the guild\'s own Games', auction: 'win a lot at the Highmoor auction for the first time'};
+  regatta: 'win the Grey regatta', hunt: 'bring down the Long Hunt\'s beast', 'games:tourney': 'win the Guild Tourney as champions', 'games:archery': 'win the archery at the Guild Tourney',
+  'games:melee': 'win the melee at the Guild Tourney', 'games:all': 'win the cup, the archery and the melee at one Guild Tourney', auction: 'win a lot at the Highmoor auction for the first time'};
 const fill = (s, U) => { const [, v, unit] = U[6]; return s.replace(/\{v\}/g, unit === 'pc' ? (v >= 1 ? 'all' : Math.round(v*100) + '%') : unit === 's' ? `${v} seconds` : 'much'); };
 export function armouryTips(){
   const T = {
     uniquePiece: {title: 'Uniques', what: 'A legendary or ancestral piece of its own design and name, with a power seen in the fight.', forWhat: 'Each does one thing no other piece does.',
       how: 'About one legendary in five and one ancestral in three is a unique: the base it was rolled on keeps its own (a flail its Tollbreaker), and in a region\'s dungeons now and then that region\'s own. The guild never holds one twice.', page: 'named'},
     namedEpic: {title: 'Named epics', what: 'An epic piece with its own name and design, one affix sure at a good roll and a small quirk of its own.', forWhat: 'No stronger than an epic can be, and plainly a thing from somewhere.',
-      how: 'Each master of twenty southern dungeons has its own, likeliest on the guild\'s first clear; ten more are won by doing (the Lists, the Anvil Trial, the regatta, the Games and the like). Called RENOWNED! on the floor. Never twice.', page: 'named'},
+      how: 'Each master of twenty southern dungeons has its own, likeliest on the guild\'s first clear; ten more are won by doing (the Lists, the Anvil Trial, the regatta, the Tourney\'s archery and melee and the like). Called RENOWNED! on the floor. Never twice.', page: 'named'},
     masterwork: {title: 'Masterworks', what: 'An epic piece by a known maker, their mark on it, one affix sure and a small quirk.', forWhat: 'The best a town\'s workshops make, in that country\'s style.',
       how: 'Ten stand by the door of a great town\'s armoury, market or forge, bought in person with the Company there; all of them turn up now and then in their maker\'s region from Grade II, in place of an epic find. Called MASTERWORK! on the floor.', page: 'named'},
     quirk: {title: 'A quirk', what: 'A small stat a named epic or masterwork has besides its affixes.', forWhat: 'It makes the piece itself: small, inside what any base gives.', how: 'Read it on the piece\'s card. Nothing to do: it comes with the piece.', page: 'named'},

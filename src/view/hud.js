@@ -75,7 +75,7 @@ import { warHud, marchCard } from './warhud.js';
 import { ashWhy } from '../sim/ashfall.js';
 const endBossSlain = G => !!((G.realm && G.realm.end) || {}).bossSlain;      /* (the great beast's mark met: the war is won) */      // the Ashfall War's screen (AW4)      // the great beasts' cards: the hunt, a giant beyond the lair (iq-m5-277)
 import { alliesSheet, waitroomSheet, togetherCard, togetherGeom } from './togethersheet.js';
-import { tourneySheet } from './tourneysheet.js';
+import { tourneySheet } from './tourneysheet.js'; import { titlesOf, titlesLine } from '../sim/fametitles.js';
 import { boutById, boutLive, queuePlace } from '../sim/tourney.js';      // a bout of the Guild Tourney opened from its feed line (iq-m5-349)      // THE GUILD TOURNEY (iq-m5-344)      // guilds together: ALLIES, THE WAITING ROOM, a pact offered and an ally's call (iq-m5-291)
 import { lodgingsSheet, lodgeCell, bedLines, fullWords } from './lodgesheet.js';      // the beds and the lodgings (iq-m5-163, the guild growth's G1)
 import { musterSheet, squadSheet, squadRow, whyNoSquad, headBox, groupTitle, stickTitles, JOB_WORD as JOB_UP } from './mustersheet.js';
@@ -165,7 +165,7 @@ import { campWatch, campLine } from '../sim/campnight.js';
 import { SERVICE_USE, MOUNTS_N, inPersonOnly, fromAfarLine } from '../sim/services.js';
 import { svcsSheet, svcSheet, ledgerSheet, couriersTab, campStashSheet } from './servicesheet.js';
 import { makersSheet } from './makerssheet.js';
-import { raidsSheet, raidAskCard, gateSheet } from './raidsheet.js';
+import { raidsSheet, raidAskCard, gateSheet, RAIDS_MOVED } from './raidsheet.js';
 import { recentSheet, feedRecentRow } from './recentsheet.js';      // RECENT: every card and note again (iq-m5-334z)
 import { chronSheet } from './chronsheet.js';      // THE CHRONICLE in tabs (iq-m5-405)
 import { notePassing } from '../sim/recent.js';      // RAIDS: rival halls and the war chest (iq-m5-276)
@@ -177,7 +177,7 @@ import { ashLines, ashView } from '../sim/ashcult.js';      /* the Cult's web (i
 import { riftsMode, setRiftsMode, riftsOpen, RIFTS_MODES, RIFTS_WORDS, riftLines } from '../sim/rifts.js';      // Hollow Rifts (M6.5)
 import { poss, warReplay, warLive, raidsMode, setRaidsMode, raidingOpen, RAIDS_MODES, RAIDS_WORD } from '../sim/warband.js';
 import { lookLine } from '../sim/rivalhall.js';      // another guild's hall in words (iq-m5-276)
-import { treasuryTab, worksSheet, auctionSheet, gamesSheet, commissionSheet, crusadeBlocks } from './treasurysheet.js';
+import { treasuryTab, worksSheet, auctionSheet, commissionSheet, crusadeBlocks } from './treasurysheet.js';
 import { patronBlocks } from './treasury2sheet.js';
 import { TOWNS } from '../world/towns.js';
 import { AUCTION } from '../sim/auction.js';
@@ -187,7 +187,7 @@ import { careLine } from '../sim/care.js';
 import { slotChoices, keepPiece, gearSpot, SPOT_WORD, FIT_WORD, fitMode } from '../sim/gear.js';
 import { cabinetSheet } from './cabinetsheet.js';
 import { shownLog } from '../sim/changelog.js';      // WHAT'S NEW (iq-m5-315)
-import { collectionsSheet, deedsSheet, fameSheet, annalsSheet, warRecordSheet, tomesSheet } from './collectsheet.js';
+import { collectionsSheet, deedsSheet, fameSheet, annalsSheet, tomesSheet } from './collectsheet.js';
 import { trophiesSheet } from './trophysheet.js';      // TROPHIES: every trophy and where it hangs (iq-m5-335l)
 import { PRESETS, presetOf, applyPreset } from '../sim/presets.js';
 import { CHARTER_TABS, charterTabOf, CHARTER_DIALS, EDICTS, PRESET_SHORT } from './charterparts.js';      /* the Charter's tabs (iq-m5-334u) */      // Charter presets (iq-m5-266)      // collections (iq-m5-191)
@@ -1582,6 +1582,7 @@ export class Hud {
     // more to do in every place, the second batch (iq-m5-047): the hero's local names, friends in the towns, a colt, a ship
     { const E = epithetsOf(hh); if (E.length) B.push(this.tb(g, `Known as ${E.map(e => `${withEpithet(n, e.form)} in ${(placeById(e.place) || {name: 'a place now gone'}).name}`).join('; ')}.`, x + 10, w - 20, GOLD, 4, 'epithet')); }
     if (hh.tourney && hh.tourney.bouts){ const R = hh.tourney; B.push(this.tb(g, `In the Guild Tourney: ${R.won} of ${R.bouts} bout${R.bouts === 1 ? '' : 's'} won${R.cups ? `, ${R.cups} cup${R.cups === 1 ? '' : 's'}` : ''}.`, x + 10, w - 20, R.cups ? GOLD : CREAM, 4, 'tourney')); }      // the hero's own tourney record (iq-m5-403)
+    { const TL = titlesOf(G, n); if (TL.length) B.push(this.tb(g, titlesLine(TL), x + 10, w - 20, GOLD, 4, TL.some(t => t.k === 'champion') ? 'seasonTitle' : 'heroTitle')); }      // the titles worn into fights (sim/fametitles.js, the menu merges of 15 Dec)
     { const P = queuePlace(G, n); if (P){ const sw = textWidth('TOURNEY') + 12, L = wrap(P.line, w - 30 - sw);      // their place in the tourney queue, a tap to THE GUILD TOURNEY (iq-m5-404)
       B.push({h: Math.max(24, L.length*10 + 6), draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + 2 + i*10, P.st === 'OUT OF THE LISTS' ? AMBER_W : CREAM)); this.tipHit(x + 8, by, w - 26 - sw, L.length*10 + 2, 'tourneyFour');
         chip(this, g, x + w - 10 - sw, by + 2, 'TOURNEY', () => this.open({k: 'tourney', prev: m})); this.withTip('tourneyFour'); this.tallLast(); }}); } }
@@ -2122,7 +2123,7 @@ export class Hud {
     } else if (m.k === 'deeds'){ deedsSheet(this, g, x, y, w, h, closeBtn);
     } else if (m.k === 'trophies'){ trophiesSheet(this, g, x, y, w, h, closeBtn);
     } else if (m.k === 'fame'){ fameSheet(this, g, x, y, w, h, closeBtn);
-    } else if (m.k === 'warrecord'){ warRecordSheet(this, g, x, y, w, h, closeBtn);      // the War Record (view/collectsheet.js, iq-m5-276)
+    } else if (RAIDS_MOVED[m.k]){ Object.assign(m, RAIDS_MOVED[m.k](m)); raidsSheet(this, g, x, y, w, h, closeBtn);      // the War Record, the rankings and the wall moved into RAIDS and the guilds' pages (the menu merges, 15 Dec)
     } else if (m.k === 'tomes'){ tomesSheet(this, g, x, y, w, h, closeBtn);      // TOMES AND DEEDS (view/collectsheet.js, iq-m5-312)
     } else if (m.k === 'annals'){ annalsSheet(this, g, x, y, w, h, closeBtn);      // the Guild's Annals (view/collectsheet.js, iq-m5-266)
     } else if (m.k === 'banner'){ bannerSheet(this, g, x, y, w, h, closeBtn);
@@ -2130,13 +2131,12 @@ export class Hud {
     } else if (m.k === 'relics'){ this.relicSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'finder'){ finderSheet(this, g, x, y, w, h);      // HEROES › FINDER, the Party Finder (iq-m5-211, view/findersheet.js)
     } else if (m.k === 'request'){ this.requestSheet(g, x, y, w, h, closeBtn, para);
-    } else if (m.k === 'ranks'){ this.ranksSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'quests'){ questsSheet(this, g, x, y, w, h, closeBtn);      // the quest log (view/questsheet.js, iq-m5-064)
     } else if (m.k === 'quest'){ questCard(this, g, x, y, w, h, closeBtn);
     } else if (m.k === 'talk'){ talkCard(this, g, x, y, w, h, closeBtn);      // the keeper's card (view/talkcard.js, iq-m5-111)
     } else if (m.k === 'group'){ groupSheet(this, g, x, y, w, h, closeBtn);
     } else if (m.k === 'rival'){ rivalSheet(this, g, x, y, w, h, closeBtn);
-    } else if (m.k === 'notices' || m.k === 'wall' || m.k === 'bestiary' || m.k === 'houses'){ this.boardSheet(g, x, y, w, h, closeBtn, para);      // the Board's four parts (iq-m5-176)
+    } else if (m.k === 'notices' || m.k === 'bestiary' || m.k === 'houses'){ this.boardSheet(g, x, y, w, h, closeBtn, para);      // the Board's four parts (iq-m5-176)
     } else if (m.k === 'charter'){ this.charterSheet(g, x, y, w, h);      // the Guild screen's tiles (iq-m5-176): the Charter, the household, the couriers
     } else if (m.k === 'household'){ panel(g, x, y, w, h, 'THE HOUSEHOLD'); householdTab(this, g, x, y + 12, w, h - 12); householdPop(this, g, x, y, w, h); this.hits.push({x, y, w, h, fn: () => {}});
     } else if (m.k === 'settings'){ panel(g, x, y, w, h, 'SETTINGS'); this.settingsSheet(g, x, y + 12, w, h - 12); this.hits.push({x, y, w, h, fn: () => {}});
@@ -2170,7 +2170,6 @@ export class Hud {
     } else if (m.k === 'treasury'){ panel(g, x, y, w, h, 'THE TREASURY'); closeBtn(); treasuryTab(this, g, x, y + 12, w, h - 12); this.hits.push({x, y, w, h, fn: () => {}});      // the Treasury's sheets (view/treasurysheet.js)
     } else if (m.k === 'works'){ worksSheet(this, g, x, y, w, h, closeBtn);
     } else if (m.k === 'auction'){ auctionSheet(this, g, x, y, w, h, closeBtn);
-    } else if (m.k === 'games'){ gamesSheet(this, g, x, y, w, h, closeBtn);
     } else if (m.k === 'commission'){ commissionSheet(this, g, x, y, w, h, closeBtn); }
     // a tap on the dim round the sheet does what its bar does (iq-m5-162: one way out, the same everywhere); the tab bar
     // below stays live, so a tab is one tap from any sheet
@@ -2578,57 +2577,12 @@ export class Hud {
     this.button(g, x + 20 + bw, ly, bw, 'DECLINE', null, DIM); this.hits[this.hits.length - 1].fn = () => done(false); this.tallLast();
     this.hits.push({x, y, w, h: Math.min(h, ph), fn: () => {}});
   }
-  ranksSheet(g, x, y, w, h, closeBtn, para){
-    // the leaderboards (iq-m5-054, the plan's three): renown, the deepest grade cleared, the fastest clear at it; tap a
-    // guild for its page (view/groupsheet.js rivalSheet)
-    const m = this.modal; m.pg = m.pg || {}; const tab = m.tab || 'renown', Bd = boards(this.guild), rows = Bd[tab] || Bd.renown, me = rows.findIndex(r => r.you), meR = Bd.renown.findIndex(r => r.you);
-    panel(g, x, y, w, h, 'GUILDS OF VELLMARCH'); closeBtn(); let ly = y + 12;
-    const ord = n => n + (['st', 'nd', 'rd'][(n % 10) - 1] && ![11, 12, 13].includes(n % 100) ? ['st', 'nd', 'rd'][(n % 10) - 1] : 'th');
-    ly = para(`${Bd.renown.length} guilds  ·  ${this.guild.name || DEFAULT_NAME} stands ${ord(meR + 1)} by renown${tab !== 'renown' ? (me >= 0 ? `, ${ord(me + 1)} ${{deepest: 'by the deepest clear', fastest: 'by the fastest clear', spire: 'up the Spire', roots: 'down the Roots'}[tab]}` : ', not yet on this board') : ''}`, x + 10, ly, w - 44, GOLD) + 4;
-    { const G = this.guild, R = G.realm, ri = rankIndex(R.rank), nx = RANKS[ri + 1], ps = nx && provingSite(ri + 1), done = ps && R.sites[ps.id] && R.sites[ps.id].clears;
-      ly = para(nx ? `The guild is rank ${R.rank} with ${whole(R.renown)} renown. Rank ${nx[0]} needs ${whole(nx[1])} renown (${whole(Math.max(0, nx[1] - R.renown))} to go) and a clear of ${ps.name}, the hardest Grade ${roman(ri + 1)} site${done ? ' (done)' : ''}. Each rank opens the next grade of contracts.` : `The guild is rank ${R.rank}, the highest, with ${whole(R.renown)} renown.`, x + 10, ly, w - 20, CREAM) + 6; }
-    this.tabs(g, x + 10, ly, w - 20, [['renown', 'RENOWN', 'renown'], ['deepest', 'DEEPEST', 'deepestBoard'], ['fastest', 'FASTEST', 'fastestBoard']], tab, k => { m.tab = k; m.pg.ranks = -1; }); ly += 24;
-    if (Bd.tower){ this.tabs(g, x + 10, ly, w - 20, [['spire', 'THE SPIRE', 'spireBoard'], ['roots', 'THE ROOTS', 'rootsBoard']], tab, k => { m.tab = k; m.pg.ranks = -1; }); ly += 24; }      /* (the Unending's boards once it stands, a row of their own, R10 U6) */
-    // columns from the right; the name takes the rest and wraps when long
-    const COLS = {renown: [['RANK', 'rank', r => r.rank], ['MEMBERS', 'members', r => String(r.heroes || 0)], ['LV', 'level', r => String(r.lv)], ['RENOWN', 'renown', r => whole(r.renown)]],      // (MEMBERS: iq-m5-218, the guild growth's G5)
-      deepest: [['RANK', 'rank', r => r.rank], ['GRADE', 'grade', r => r.best ? roman(r.best) : '-'], ['CLEARS', 'contract', r => whole(r.clears || 0)]],
-      fastest: [['GRADE', 'grade', r => roman(r.best)], ['MINUTES', 'fastestBoard', r => String(r.fast)]],
-      spire: [['SEASON', 'towerSeason', r => r.season ? String(r.season) : '-'], ['ALL TIME', 'spireBoard', r => String(r.floor)]], roots: [['SEASON', 'towerSeason', r => r.season ? String(r.season) : '-'], ['ALL TIME', 'rootsBoard', r => String(r.floor)]]}[tab] || [];
-    const cx = []; { let at = x + w - 10; for (let i = COLS.length - 1; i >= 0; i--){ cx[i] = at; at -= Math.max(textWidth(COLS[i][0]), 22) + 10; } }
-    const nameW = cx[0] - textWidth(COLS[0][0]) - 8 - (x + 30);
-    this.tipT(g, 'GUILD', x + 22, ly, FAINT, 'left', 'rivals'); COLS.forEach(([t, tip], i) => this.tipT(g, t, cx[i], ly, FAINT, 'right', tip)); ly += 11;
-    if (m.pg.ranks == null) m.pg.ranks = -1;             // first open: the page with the guild on it
-    if (!rows.length){ para(tab === 'spire' || tab === 'roots' ? 'No guild has climbed a floor of it yet.' : 'No guild has a clear to measure yet.', x + 10, ly, w - 20, FAINT); this.hits.push({x, y, w, h, fn: () => {}}); return; }
-    // the guild's own place first, then the others by how they stand with it, each keeping its place on the board (iq-m5-335h, view/guildlists.js)
-    const blocks = [], SCOL = {you: GOLD, Ally: GREEN, Friendly: GREEN, Neutral: FAINT, Rival: '#ffb070', Nemesis: '#ff9a8a'};
-    for (const [gk, gt, gtip, L] of guildsGroups(this.guild, rows)){ blocks.push({h: 15, title: true, draw: by => { this.tipT(g, gt, x + 10, by + 3, SCOL[gk] || FAINT, 'left', gtip); T(g, String(L.length), x + w - 10, by + 3, FAINT, 'right'); g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
-      for (const {r, at} of L){ const nl = wrap(r.name, nameW), RH = Math.max(nl.length*10 + 1, this.thumb(0, 28)), oy = Math.floor((RH - nl.length*10)/2); blocks.push({h: RH, draw: by0 => { const by = by0 + oy;      /* (every row one height, its words in the middle: the guild's own row, with nothing to tap, sat short and drew its neighbours close; iq-m5-334j) */
-        if (r.you){ g.fillStyle = '#2c313a'; g.fillRect(x + 6, by0 + 1, w - 12, RH - 2); }
-        T(g, String(at), x + 18, by, FAINT, 'right'); if (r.you) flagAt(g, x + 21, by - 1, heraldryOf(this.guild), guildCols(this.guild), 4, 6); else if (r.banner) flagAt(g, x + 21, by - 1, {div: 'plain', em: r.banner.charge || 'quill'}, r.banner.cols, 4, 6);      // each guild's banner (the guild's own design, iq-m5-066e)
-        nl.forEach((l, j) => T(g, l, x + 30, by + j*10, r.you ? GOLD : r.stand <= -20 ? '#ff9a8a' : r.stand >= 20 ? GREEN : CREAM));
-        COLS.forEach(([, , f], c) => T(g, f(r), cx[c], by, DIM, 'right'));
-        if (!r.you) this.hits.push({x: x + 6, y: by0, w: w - 12, h: RH, fn: () => this.open({k: 'rival', id: r.id, prev: m}), tip: 'rivals'}); else this.tipHit(x + 6, by0, w - 12, RH, 'guildsGroup:you'); }}); } }
-    if (m.pg.ranks < 0) m.pg.ranks = 0;      /* (the guild's own row is first now, so the first page has it) */
-    this.pagedBlocks(g, 'ranks', stickTitles(blocks), x, ly, w, y + h - 22);
-    para('By how each guild stands with yours. Tap a guild for its page.', x + 10, y + h - 16, w - 20, FAINT);
-    this.hits.push({x, y, w, h, fn: () => {}});
-  }
   /* the four parts of the old board, each a tile of the Guild screen and a sheet of its own (iq-m5-176, D1: the Board split
-     up): NOTICES (the Steward's word, urgent notices, rumours, the news), THE WALL, THE BESTIARY, NOBLE HOUSES (with the
+     up): NOTICES (the Steward's word, urgent notices, rumours, the news), THE BESTIARY, NOBLE HOUSES (with the
      Ashen Cult and the crusade fund, its one home) */
   boardSheet(g, x, y, w, h, closeBtn, para){
-    const G = this.guild, R = G.realm, TR = R.trip, Tn = fixTown(G), m = this.modal, tab = {notices: 'board', wall: 'wall', bestiary: 'beasts', houses: 'houses'}[m.k] || 'board';
-    panel(g, x, y, w, h, {board: 'NOTICES', wall: 'THE WALL', beasts: 'THE BESTIARY', houses: 'NOBLE HOUSES'}[tab]); closeBtn(); let ly = y + 12;
-    if (tab === 'wall'){ const all = R.wall || [], ids = new Set(all.map(p => p.id)), top = all.filter(p => !p.re || !ids.has(p.re)), blocks = [];      /* oldest first, the newest at the foot like a forum (the user, 30 Nov) */
-      if (!all.length) blocks.push(this.tb(g, 'Nobody has posted yet.', x + 10, w - 20, FAINT));
-      // threads (iq-m5-064): a post, then the answers to it, indented under it
-      for (const p0 of top) for (const p of [p0, ...all.filter(q => q.re === p0.id)]){ const ind = p === p0 ? 0 : 12, lines = wrap(p.text, w - 30 - ind), wl = wrap(p.g ? `${p.who} · ${p.g}` : p.who.toLowerCase(), w - 34 - ind - textWidth(onDay(p.day, G)));
-        const pf = p.pf != null ? 18 : 0;      // an ask or an offer on the Party Finder (iq-m5-211): drawn with its button, so no line is a dead end
-        blocks.push({h: wl.length*10 + lines.length*10 + 3 + pf, draw: by => { if (ind){ g.fillStyle = '#3a404c'; g.fillRect(x + 12, by - 2, 1, wl.length*10 + lines.length*10 + 2 + pf); } g.fillStyle = p.col; g.fillRect(x + 10 + ind, by + 1, 3, 5); wl.forEach((l, i) => T(g, l, x + 17 + ind, by + i*10, DIM)); if (!ind) T(g, onDay(p.day, G), x + w - 10, by, FAINT, 'right');
-          lines.forEach((l, i) => T(g, l, x + 17 + ind, by + wl.length*10 + i*10, ind ? DIM : CREAM));
-          if (pf){ const lb = '› OPEN IN THE FINDER', cw = textWidth(lb) + 12; chip(this, g, x + w - 10 - cw, by + wl.length*10 + lines.length*10 + 2, lb, () => this.open({k: 'finder', prev: m})); this.hits[this.hits.length - 1].go = 'finder'; this.withTip('finder'); } }}); }
-      this.scrollBlocks(g, 'wall', blocks, x, ly, w, y + h - 8, {bottom: true});
-      this.hits.push({x, y, w, h, fn: () => {}}); return; }
+    const G = this.guild, R = G.realm, TR = R.trip, Tn = fixTown(G), m = this.modal, tab = {notices: 'board', bestiary: 'beasts', houses: 'houses'}[m.k] || 'board';
+    panel(g, x, y, w, h, {board: 'NOTICES', beasts: 'THE BESTIARY', houses: 'NOBLE HOUSES'}[tab]); closeBtn(); let ly = y + 12;
     if (tab === 'beasts'){ this.bestiary(g, x, y, w, h, ly, para); return; }
     if (tab === 'houses'){ this.housesTab(g, x, y, w, h, ly); return; }
     const B = [], hd = (t, col) => B.push({h: 11, draw: by => this.tipT(g, t, x + 10, by, col || FAINT, 'left', {'THE STEWARD': 'steward', URGENT: 'urgent', RUMOURS: 'rumours', NEWS: 'feed'}[t])});

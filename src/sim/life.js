@@ -26,6 +26,7 @@
 import { noteRecent } from './recent.js';      // RECENT (iq-m5-334z)
 import { commAct } from './commissions.js';
 import { collBoon } from './collections.js';      // the books' standing boon (iq-m5-191)
+import { seasonStanding } from './fametitles.js';      // the Tourney champions' season title (the menu merges, 15 Dec)
 import { stressLife, stressEase, fearCare } from './stress.js';
 import { attendGo, attendBegin, attendMore, attendHour } from './attend.js';      // going to a town's happening, and what it gives (iq-m5-404)
 import { NORTH_SIGS } from './northplaces.js';      // the north's places (M6.7, iq-m5-352)
@@ -1002,7 +1003,7 @@ function finish(g, L, name, a, H){
   const DBG = globalThis.__LIFE_DEBUG, g0 = g.gold;      // what things cost follows the place's prices this week
   if (fx.renown){ const n = Math.max(1, Math.round(fx.renown * Math.max(1, gradeOfLevel(h.lv || 1)/2))); g.realm.renown = (g.realm.renown || 0) + n; L.tally.renown += n; }
   if (fx.rep) addRep(g, houseFor(h, place), fx.rep, 'life');
-  if (fx.regard) addRegard(placeRec(L, place), fx.regard*(h.cls === 'bard' && fx.regard > 0 ? 1.3 : 1)*(fx.regard > 0 ? 1 + collBoon(g, 'standing', placeRegion(place)) : 1));      // the books' boon (iq-m5-191)
+  if (fx.regard) addRegard(placeRec(L, place), fx.regard*(h.cls === 'bard' && fx.regard > 0 ? 1.3 : 1)*(fx.regard > 0 ? 1 + collBoon(g, 'standing', placeRegion(place)) + seasonStanding(g) : 1));      // the books' boon (iq-m5-191)
   if (fx.regard > 0) noteRegard(g, place, fx.regard, H, id => placeRec(L, id), t => feed(g, t));      // a great deed for a town cools its old rival (sim/wayfare.js, towns that compete, iq-m5-189)      // a bard wins a town's heart a third more (iq-m5-066)
   commAct(g, a.id, step, stepOf(placeRec(L, place).regard));      // a tavern's evening, a standing raised: the board's commissions (sim/commissions.js)
   if (fx.bond && mate !== 'a stranger'){ const k = pairKey(name, mate); g.bonds[k] = clamp((g.bonds[k] || 0) + fx.bond, -1, 1); }
@@ -1462,7 +1463,7 @@ function beginStay(g, L, place, H){
   // what the Company came for (sim/trip.js T.purpose; iq-m5-064): each hero's first hours here go to it
   { const T0 = g.realm.trip, P0 = T0 && T0.place === place ? T0.purpose : null; L.purpose = P0 && PURPOSE[P0.k] ? Object.assign({}, P0, {until: H + 10, done: {}}) : {k: 'restock', until: H + 10, done: {}};
     log(L, H, place, `The Company comes to ${pn(place)} ${purposeWords(g, L.purpose)}.`, 0); }
-  if (again) addRegard(rec, 1.5*(1 + collBoon(g, 'standing', placeRegion(place))));      // standing grows with visits (iq-m5-042); the books' boon (iq-m5-191)
+  if (again) addRegard(rec, 1.5*(1 + collBoon(g, 'standing', placeRegion(place)) + seasonStanding(g)));      // standing grows with visits (iq-m5-042); the books' boon (iq-m5-191)
   const r = rng(hashSeed('lifearrive', g.realm.seed, H, place)), step = stepOf(rec.regard); questsOnArrival(g, L, place, H, r);
   log(L, H, place, `The Company takes rooms in ${pn(place)}.`, 0);
   // standing's rewards on arrival: the gossips' first word (Known), a named friend who brings local work (Freemen)

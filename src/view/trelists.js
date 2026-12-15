@@ -18,7 +18,6 @@ import { chapterRec, chapterFits, chapterCost } from '../sim/chapter.js';
 import { MASTERS, fixForge, commissionsOut, slotWord } from '../sim/forge.js';
 import { untended, fixScarCare, scarCareCost } from '../sim/town.js';
 import { lotsFor, hoursToSale, fixAuction, AUCTION } from '../sim/auction.js';
-import { gamesPlaces, gamesCost, whyNotGames, fixGames } from '../sim/games.js';
 import { crusadeDays, crusadeDaily, crusadeOn } from '../sim/cult.js';
 import { villageSpots, villageCost, whyNotVillage, guildVillages, fixVillages, VILLAGE_TUNE, endowCost, whyNotEndow } from '../sim/villages.js';
 import { usedStretches, stretchName, roadOffers, roadCost, roadBusy, fixRoads, ROAD_KINDS } from '../sim/roads.js';
@@ -39,9 +38,9 @@ import { fixCompany } from '../sim/company.js';
 import { whole } from '../sim/numfmt.js';
 
 export const TRE_TAB_ITEMS = {world: ['works', 'rebuild', 'village', 'roads', 'monument'], company: ['commission', 'scar', 'wish', 'trainer', 'squire', 'rites'],
-  holdings: ['chapter', 'wings', 'estates', 'livery', 'seat'], power: ['patron', 'scholars', 'ventures', 'auction', 'games', 'crusade']};
+  holdings: ['chapter', 'wings', 'estates', 'livery', 'seat'], power: ['patron', 'scholars', 'ventures', 'auction', 'crusade']};
 /* the item whose row opens a sheet of its own (as the old cards' buttons did) */
-export const TRE_OPENS = {commission: 'commission', auction: 'auction', games: 'games', crusade: 'houses'};
+export const TRE_OPENS = {commission: 'commission', auction: 'auction', crusade: 'houses'};
 export const TRE_GROUPS = [['now', 'UNDER WAY', 'treGroup:now'], ['fund', 'YOU CAN FUND NOW', 'treGroup:fund'], ['rank', 'OPENS AT RANK', 'treGroup:rank'], ['done', 'DONE OR NOTHING TO FUND NOW', 'treGroup:done']];
 
 const hourOf = G => G.realm.lastHour != null ? G.realm.lastHour : Math.floor((G.clock || 0)/HOUR);
@@ -183,12 +182,6 @@ export function treItem(G, k){
     if (mine.length) run(`${mine.length === 1 ? 'A bid' : mine.length + ' bids'} at Highmoor`, `SALE IN ${when}`, '', {open: {k: 'auction'}});
     if (lots.length > mine.length) fund(`SALE IN ${when}`, `${lots.length} ${lots.length === 1 ? 'lot' : 'lots'} this week in Highmoor.`);
     else if (!lots.length) out.why = 'This week\'s lots are not yet announced.';
-    return out; }
-  if (k === 'games'){ const N = fixGames(G).next;
-    if (N) run(`The Games in ${nm(N.place)}`, hourOf(G) < N.start ? `OPEN IN ${dWord(daysTo(G, N.start))}` : 'ON NOW', '', {open: {k: 'games'}});
-    const P = N ? [] : gamesPlaces().filter(pl => may(whyNotGames(G, pl)));
-    if (P.length) fund(`FROM ${g$(Math.min(...P.map(pl => gamesCost(G, pl) + letterOf(G, pl).fee)))}`, 'Once a season, in a city of your choosing.', Math.min(...P.map(pl => gamesCost(G, pl) + letterOf(G, pl).fee)));
-    else if (!N) out.why = whyNotGames(G, gamesPlaces()[0]) || 'The Games cannot be called now.';
     return out; }
   if (k === 'crusade'){ const d = crusadeDaily(G);
     if (crusadeOn(G)) run('The crusade against the Cult', `${whole(crusadeDays(G))} ${crusadeDays(G) === 1 ? "DAY" : "DAYS"} LEFT`, '', {open: {k: 'houses'}, bar: Math.min(1, crusadeDays(G)/28)});

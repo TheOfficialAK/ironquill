@@ -124,7 +124,7 @@ const STATES = [
   ['waitroom-callcard-hunt', `const G = q.guild, TG = await import('/src/sim/together.js'); TG.fixTogether(G).calls = []; q.hud.open({k: 'waitroom', tab: 'calls', pop: {k: 'call', key: 'room:950'}});`],
   ['waitroom-host', `q.hud.open({k: 'waitroom', tab: 'host'});`],
   ['finder-waitroom', `q.hud.open({k: 'finder'});`],
-  ['war-record', `q.hud.modal = null; q.hud.open({k: 'guild'}); q.hud.open({k: 'collections', prev: q.hud.modal}); q.hud.open({k: 'warrecord', prev: q.hud.modal});`],
+  ['war-record', `q.hud.modal = null; q.hud.open({k: 'guild'}); q.hud.open({k: 'raids', tab: 'record', prev: q.hud.modal});`],      // the one record of raids: RAIDS › RECORD (the War Record's book folded in, the menu merges of 15 Dec)
   ['tomes', `q.hud.modal = null; q.hud.open({k: 'guild'}); q.hud.open({k: 'collections', prev: q.hud.modal}); q.hud.open({k: 'tomes', prev: q.hud.modal});`],      // TOMES AND DEEDS (iq-m5-312)
   ['tomes-full', `const G = q.guild, S = await import('/src/sim/skills.js'), N = Object.keys(G.heroes), d = Math.floor((G.clock || 0)/1800) + 1; window.__tomesWas = window.__tomesWas || JSON.stringify({heroes: G.heroes, tomes: G.tomes || null, log: G.tomeLog || null});
     const M = c => Object.keys(S.RARE[c]).filter(id => S.RARE[c][id][1] === 'M'); N.forEach((n, i) => { const h = G.heroes[n]; h.rare = Object.assign({}, h.rare, {deeds: Object.assign({}, (h.rare || {}).deeds, {named: d, deathmark: Math.max(1, d - 3)})}); if (i === 0){ h.lv = Math.max(h.lv || 1, 82); h.rare.rite = d; h.rare.tomes = {[M(h.cls)[0]]: 3}; } });
@@ -187,10 +187,10 @@ const STATES = [
   ['svcs-left', `q.hud.basket = null; q.hud.open({k: 'svcs', place: 'saltmere', via: 'person', back: 'town'});`],      // a town's SERVICES in the shared pattern: the Company gone from it (iq-m5-334x)
   ['svc-market-courier', `q.hud.open({k: 'svc', place: 'saltmere', svc: 'market', via: 'courier', back: 'town'});`],
   ['ledger-strip', `q.hud.open({k: 'hallmap'}); await new Promise(r => setTimeout(r, 300)); q.hud.openLedger();`],
-  ['ranks', `for (let h = 0; h < 24*20; h++) q.advance(75); q.hud.open({k: 'ranks', back: 'realm'}); q.hud.note = null;`],
+  ['ranks', `for (let h = 0; h < 24*20; h++) q.advance(75); q.hud.open({k: 'raids', tab: 'guilds', back: 'realm'}); q.hud.note = null;`],      // every guild ranked: RAIDS › GUILDS (OTHER GUILDS until the menu merges of 15 Dec)
   // the other guilds and the groups on the roads (iq-m5-054)
-  ['ranks-deepest', `for (let h = 0; h < 24*20; h++) q.advance(75); q.hud.open({k: 'ranks', back: 'realm', tab: 'deepest'}); q.hud.note = null;`],
-  ['ranks-fastest', `for (let h = 0; h < 24*20; h++) q.advance(75); q.hud.open({k: 'ranks', back: 'realm', tab: 'fastest'}); q.hud.note = null;`],
+  ['ranks-deepest', `for (let h = 0; h < 24*20; h++) q.advance(75); q.hud.open({k: 'raids', tab: 'guilds', board: 'deepest', back: 'realm'}); q.hud.note = null;`],
+  ['ranks-fastest', `for (let h = 0; h < 24*20; h++) q.advance(75); q.hud.open({k: 'raids', tab: 'guilds', board: 'fastest', back: 'realm'}); q.hud.note = null;`],
   ['rival', `for (let h = 0; h < 24*20; h++) q.advance(75); const L = q.guild.realm.rivals.list.filter(z => z.alive), z = L[0]; z.hist = [{day: 3, kind: 'road', text: 'Blocked the Company on the road.', d: -4}, {day: 5, kind: 'dungeon', text: 'Fought a boss alongside the «G» in Thornfield Ossuary.', d: 10}]; z.grudge = 1; q.hud.open({k: 'rival', id: z.id, back: 'realm'}); q.hud.note = null;`],
   ['group-loan', `const g = q.guild, Ri = await import('/src/sim/rivals.js'), RL = await import('/src/sim/realm.js'); if (!Object.keys(g.heroes).some(n => !g.company.members.includes(n))){ const f = g.heroes[g.company.members[1]]; g.heroes['Tamsin Reed'] = Object.assign(JSON.parse(JSON.stringify(f)), {gear: {}, duty: 'party', injuredUntil: 0}); }
     if (!(g.realm.loans || []).length){ const r = g.realm.rivals.list.find(z => z.alive), s = RL.SITES.find(z => !z.gone && g.realm.sites[z.id] && g.realm.sites[z.id].state === 'charted'); g.realm.request = {from: r.id, name: r.name, col: r.banner.cols[0], kind: 'lend', until: g.clock + 6*RL.HOUR, site: s.id, gold: 400, text: ''}; Ri.answerRequest(g, true, () => {}, () => null); }
@@ -210,7 +210,7 @@ const STATES = [
   ['realm-feed5', `const R = q.guild.realm, d = Math.floor(q.guild.clock/1800) + 1; window.__feed0 = R.feed.length; R.feed.push({day: d, text: 'Ironbark Company cleared the Sunken Cloister at Grade IV and came home with a hoard.'}, {day: d, text: 'The Ashen Cult was seen on the road north of Greywater, three wagons and a dozen hooded riders.', bad: true}, {day: d, text: 'Brann reached level 41.', good: true}, {day: d, text: 'A new lair opened in the Gloamfen: rumours of a great serpent in the reeds below Fenwick.'}); q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 300));`],      // the feed's five lines at the map's foot (iq-m5-333)
   ['realm-feed-back', `const R = q.guild.realm; if (window.__feed0 != null) R.feed.length = window.__feed0; window.__feed0 = null; q.hud.open({k: 'realm'});`],
   ['realm-rivals', `q.hud.open({k: 'realm'}); q.realm.setZoom(1); q.realm.cam = [320, 700]; q.realm.follow = false; await new Promise(r => setTimeout(r, 700));`],
-  ['wall', `q.hud.open({k: 'wall', prev: {k: 'guild'}});`],
+  ['wall', `for (let h = 0; h < 24*4; h++) q.advance(75); const G = q.guild, W = G.realm.wall || [], p = W.slice().reverse().find(z => z.rid != null) || null, z = (p && G.realm.rivals.list.find(r => r.id === p.rid)) || G.realm.rivals.list.find(r => r.alive); q.hud.open({k: 'rival', id: z.id, prev: {k: 'raids', tab: 'guilds', prev: {k: 'guild'}}}); q.hud.note = null;`],      // the wall's talk on a guild's own page, WHAT THEY SAY (the menu merges of 15 Dec)
   ['request', `q.guild.realm.request = {from: 1, name: 'Sable Lantern', col: '#7a1e1a', kind: 'lend', until: q.guild.clock + 400, site: 'sexton', gold: 400, text: 'Sable Lantern asks to borrow a hero for a day for a run at Sexton Cellar. They offer 400 gold and owe the guild a favour.'}; q.hud.open({k: 'request', back: 'realm'});`],
   ['realm-request', `q.hud.open({k: 'realm'});`],
   ['guild-request', `q.hud.open({k: 'guild'});`],      // the Guild screen's waiting line: a request to answer (iq-m5-176)
@@ -246,7 +246,7 @@ const STATES = [
   ['recent-feed', `q.hud.open({k: 'feed', back: 'realm'});`],
   ['recent-takeup', `const RS = await import('/src/sim/recentstate.js'), x = RS.recentGroups(q.guild).open.find(z => z.e.k === 'pact'); if (x) RS.takeUp(q.guild, x.e.n); q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 600));`],
   ['recent-clean', `const G = q.guild; if (G.realm.together) G.realm.together.offer = null; G.realm.request = null; q.hud.open({k: 'realm'});`],
-  ['finder-wall', `const G = q.guild, r = G.realm.rivals.list.find(z => z.id === window.__fr.r); (G.realm.wall = G.realm.wall || []).push({id: 'pf9001', who: r.name, col: r.banner.cols[0], day: Math.floor(G.clock/1800), text: 'Wanting a healer for a run at the Long Barrow, level three or better. Fair shares by heads.', pf: 9001}); q.hud.open({k: 'wall', prev: {k: 'guild'}});`],
+  ['finder-wall', `const G = q.guild, r = G.realm.rivals.list.find(z => z.id === window.__fr.r); (G.realm.wall = G.realm.wall || []).push({id: 'pf9001', who: r.name, col: r.banner.cols[0], day: Math.floor(G.clock/1800), text: 'Wanting a healer for a run at the Long Barrow, level three or better. Fair shares by heads.', pf: 9001, rid: r.id}); q.hud.open({k: 'rival', id: r.id, prev: {k: 'raids', tab: 'guilds', prev: {k: 'guild'}}});`],      // OPEN IN THE FINDER under WHAT THEY SAY on the guild's page
   ['finder-charter', `q.hud.open({k: 'charter', prev: {k: 'guild'}}); q.hud.modal.pg = {charter: 1};`],
   ['finder-clean', `const G = q.guild, FI = await import('/src/sim/finder.js'), W = JSON.parse(window.__fw), F = FI.fixFinder(G); F.queue = W.queue; F.asks = W.asks; F.log = W.log; G.realm.loans = W.loans; G.realm.request = W.request; G.realm.wall = (G.realm.wall || []).filter(p => p.id !== 'pf9001'); if (W.mode) G.charter.finder = W.mode; q.hud.open({k: 'realm'});`],
   ['vault', `const G = q.guild; G.rooms.vault = 2; const n = Object.keys(G.heroes); G.heroes[n[0]].duty = 'guard'; G.heroes[n[1]].duty = 'guard'; q.raidSoon(20); q.hud.open({k: 'vault', back: 'hallmap'});`],
@@ -503,8 +503,7 @@ const STATES = [
   ['works-millbrook', `q.hud.open({k: 'works', place: 'millbrook', back: 'hallmap'});`],
   ['works-cinderhold', `q.hud.open({k: 'works', place: 'cinderhold', back: 'hallmap'});`],
   ['auction', `q.hud.open({k: 'auction', back: 'hallmap'});`],
-  ['games', `q.hud.open({k: 'games', back: 'hallmap'});`],
-  ['games-host', `const GA = await import('/src/sim/games.js'), GM = GA.fixGames(q.guild); GM.next = null; GM.held = []; q.hud.open({k: 'games', back: 'hallmap'});`],
+    ['tourney-events', `q.hud.open({k: 'tourney', back: 'hallmap'});`],      // the Games folded into the Tourney: its archery and melee (the menu merges of 15 Dec)
   ['commission', `q.hud.open({k: 'commission', back: 'hallmap'});`],
   ['houses-crusade', `q.hud.open({k: 'houses', back: 'hallmap'});`],
   ['header-dungeon', `q.hud.onFollow(null); q.testRun({seed: 4242, site: 'palewatch'}); q.step(40); q.hud.modal = null;`],

@@ -39,7 +39,7 @@ export function finderHead(G){
       body: `A run at ${siteName(Q.site)} (Grade ${ROMAN[Q.grade] || Q.grade})${Q.gold ? ` for ${whole(Q.gold)} gold and a share of the haul` : ', a share of the haul by heads'}. ${capLine}`, tip: 'request', ask: Q}; }
   if (runs.length){ const L = runs.slice().sort((a, b) => backIn(G, a) - backIn(G, b))[0];
     return {title: `${runs.length === 1 ? 'ONE' : runs.length} OUT ON ${runs.length === 1 ? 'A RUN' : 'RUNS'} · ${first(L.name).toUpperCase()} BACK IN ABOUT ${backIn(G, L)} H`, body: capLine, tip: 'finderRun', ask: null}; }
-  if (V.asks.length) return {title: `${V.asks.length === 1 ? 'ONE ASK' : V.asks.length + ' ASKS'} OPEN ON THE WALL`, body: `${capLine} An ask comes to you to answer when one of ours fits it.`, tip: 'finder', ask: null};
+  if (V.asks.length) return {title: `${V.asks.length === 1 ? 'ONE ASK' : V.asks.length + ' ASKS'} OPEN TO THE GUILDS`, body: `${capLine} An ask comes to you to answer when one of ours fits it.`, tip: 'finder', ask: null};
   return {title: 'NOTHING WAITS ON YOU', body: `${capLine} Guilds post their asks on the wall as they plan their trips.`, tip: 'finder', ask: null}; }
 
 /* the mode's line */

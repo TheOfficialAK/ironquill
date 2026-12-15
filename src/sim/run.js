@@ -71,6 +71,7 @@ import { mwSwap, namedPiece } from './renownplay.js';      /* named epics and ma
 import { armDeal, armTake, armFall, armKill, armStep, armSnap, armCast, armTrap, armMolten, armCrit, huntFury } from './armouryfx.js';      /* the new set powers' own mechanics (iq-m5-353, the Armoury Plan's G10, G11, G16, G17) */
 import { PT, ours, crowdOf, allyWeight, moreOf, allyCut, tagColOf, wingAt, wingLead } from './parties.js';      /* parties together in one dungeon (iq-m5-330b) */
 import { formStats, formAny, formOf, FORM_RAID, formChronicle } from './pathforms.js';
+import { titlesChronicle } from './fametitles.js';      // titles worn into the fight (the menu merges, 15 Dec)
 import { keepWatch, keeperOf, keeperDown, keyTaken, keyRoomLine } from './keyguard.js';      /* the vault key earned: its keeper over it (the user, 12 Dec) */
 import { packFor, noteUse, BREAD, ROPE_ANTI } from './itemuse.js';      /* items made to matter: the packs by the dungeon's length, each use kept and seen (iq-m5-333) */
 import { EMB, EM_SKILLS, EM_TALK, emGear } from './emeritus.js';      // Alastair in battle (1 Dec)
@@ -258,7 +259,7 @@ function buildHero(run, opts, p, gr){
       bashCD: 0, pinCD: 0, burstCD: 0, cleanseCD: 0, wardCD: 0, ward: 0, wardT: 0, rot: null, caged: 0, dodge: null,
       fol: {phase: gr() * 6.28, rate: .5 + gr()*.35, side: gr() < .5 ? -1 : 1, spd: .94 + gr()*.12, look: 0, gap: gr()*.3}};
     if (opts.gearBoost) for (const sl of SLOTS) h.gear[sl].power = Math.round(h.gear[sl].power * opts.gearBoost);
-    if (p.traits) h.traits = p.traits; if (p.scars) h.scars = p.scars.slice(); if (p.drilled) h.drilled = p.drilled; if (p.scarCare) h.scarCare = Object.assign({}, p.scarCare); if (p.granted) h.granted = p.granted;      // (a granted wish: their mood rests higher, sim/wishes.js)
+    if (p.traits) h.traits = p.traits; if (p.scars) h.scars = p.scars.slice(); if (p.drilled) h.drilled = p.drilled; if (p.scarCare) h.scarCare = Object.assign({}, p.scarCare); if (p.granted) h.granted = p.granted; if (p.titles && !opts.scene) h.titles = p.titles.map(t => Object.assign({}, t, {st: Object.assign({}, t.st)}));      /* titles worn into a contract (sim/fametitles.js; never in a scene: the lists fight by the same rules both sides) */      // (a granted wish: their mood rests higher, sim/wishes.js)
     // the hero's four skills (sim/skills.js), each with its own cooldown, first uses staggered a little
     h.skills = run.useSkills ? fightSkills(Object.assign({}, p, {cls: p.cls, lv: h.lv})).map((q, j) => Object.assign(skillOf(q.id), {rank: q.rank, rm: rankMul(q.rank), cdT: 2 + j*1.5})) : [];
     h.xk = p.xk || 1; h.buffs = []; h.dots = []; if (p.emeritus) emDress(run, h, p);      // Alastair, the Master Emeritus (sim/emeritus.js)
@@ -361,6 +362,7 @@ export function newRun(opts){
   if (run.story && STORY_LOG[run.story]) logLine(run, STORY_LOG[run.story], 'gold');      // (the story's work in between, iq-m5-328)
   if (run.quest) questIntro(run, qApi(run));
   for (const p of party) if (p.formNew){ const h = run.heroes.find(q => q.name === p.name); if (h && h.formId) logLine(run, formChronicle(h.name, h.formId), 'gold'); }      // the first contract in the form (iq-m5-319)
+  { const TH = run.heroes.filter(h => h.titles && h.titles.length && h.ally == null); if (TH.length) logLine(run, titlesChronicle(TH), 'gold'); }      // the titles worn into the fight (sim/fametitles.js)
   if (run.rival) logLine(run, ({help: `${run.rival.name}'s party is working these halls too. They offer to take the boss on together, for a share.`, race: `${run.rival.name} came in by the same door. It's a race for the vault.`, rescue: `Cries from below: a ${run.rival.name} party is trapped somewhere down there.`})[run.rival.kind], 'warn');
   return run;
 }
@@ -381,6 +383,7 @@ function refresh(run, h){
   for (const [pk, PT] of perkList(h)){ const P = PT[pk]; if (P) st[P[1]] = (st[P[1]] || 0) + P[2]; }    // milestone perks: part of the hero, not the gear
   for (const sc of h.scars || []){ const S = SCARS[sc], care = h.scarCare && h.scarCare[sc]; if (S) for (const [k, v] of Object.entries(S[2])) if (!(care && v < 0)) st[k] = (st[k] || 0) + v; }      // scars from a Deathmark fall (one tended at a temple keeps only its upside: the Treasury's scar care, sim/town.js)
   if (h.drilled) for (const [k, v] of Object.entries(drillStats(h))) st[k] = (st[k] || 0) + v;      // drilled at the towns' training yards (sim/people.js DRILL)
+  for (const t of h.titles || []) for (const [k, v] of Object.entries(t.st || {})) st[k] = (st[k] || 0) + v;      // titles from the Hall of Fame and the Tourney (sim/fametitles.js)
   for (const q of h.skills || []) if (q.kind === 'passive' && !q.always){ st[q.k] = (st[q.k] || 0) + q.power*q.rm; if (q.also) st[q.also] = (st[q.also] || 0) + q.power*q.rm; }      // passive skills
   { const F = formStats(h); h.fk = F ? F.fk : null; h.formId = F ? F.p : null; if (F) for (const [k, v] of Object.entries(F.st)) st[k] = (st[k] || 0) + v; }      // the higher form's always-on skill (iq-m5-319): never in a seat
   h.bt = gearTraits(h.gear); addTraitStats(st, h.bt);      // the bases' pace and traits (iq-m5-158, sim/bases.js)

@@ -26,7 +26,7 @@ export const BOOKS = [
   ['fame', 'THE HALL OF FAME', 'The guild\'s records and its heroes\' honours.', 'fame', () => true],
   ['annals', 'THE ANNALS', 'The guild\'s story, a page for every month.', 'annals', () => true],      // (iq-m5-266, sim/annals.js)
   ['tomes', 'TOMES AND DEEDS', 'Mastery tomes found and read, and each calling\'s deeds of legend.', 'tomeBook', () => true],      // the rare skills as the guild has come by them (iq-m5-312, sim/tomebook.js; no boon of its own)
-  ['warrecord', 'THE WAR RECORD', 'Raids made and suffered, truces and pacts.', 'warRecord', g => ((g && g.realm && g.realm.rank) && 'FEDCBAS'.indexOf(g.realm.rank) >= 3) || !!(g && g.realm && g.realm.war && (g.realm.war.record || []).length) || !!(g && g.realm && g.realm.raids && (g.realm.raids.log || []).length)]];      // (iq-m5-276, sim/warband.js noteRecord; the M6 design's addition 29)
+];      // (the War Record was the eighth book until the menu merges of 15 Dec: one record of raids now, on RAIDS, RECORD)
 export const openBooks = g => BOOKS.filter(b => b[4](g));
 
 /* each book's share of a kind: [{book, v}] (region: the contract's, for the Cabinet's regional sets) */

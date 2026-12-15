@@ -53,6 +53,7 @@ import { fixVault } from './vault.js';
 import { noteBack } from './backs.js';
 import { dateOf, MONTHS } from './calendar.js';
 import { injured } from './hall.js';
+import { tourneyEvents } from './tourneyevents.js';      // the archery and the melee, the old Games (the menu merges, 15 Dec)
 
 export const TOURNEY = {rank: 'D', season: 84, herald: 35, ride: 39, day: 42, hour: 14, field: 8, four: 4, place: 'highmoor',
   regard: {win: 4, champ: 12}, stand: {beat: 2, champ: 4}, mood: {won: .05, lost: -.03, champ: .12}, keep: 8,
@@ -368,6 +369,7 @@ function bracket(g, T, C){ C.done = true;
     if (jc && jc.us){ const gold = purseOf(lv)*TOURNEY.joust.champ; earn(g, gold, 'tourney'); C.purse = (C.purse || 0) + gold; C.joust.purse = gold; g.heroes[jn].tourney.lances = (g.heroes[jn].tourney.lances || 0) + 1;
       cry(`${jn} wins the joust of ${tourneyName(C.day)} for the «G», and the King's purse pays ${gold} gold more.`, {tourney: true, good: true}); }
     else if (jc) cry(`${riderOf(jc)} wins the joust of ${tourneyName(C.day)}.`, {tourney: true}); }
+  if (us) tourneyEvents(g, T, C, here, cry);      // the archery and the melee, by gear, skills and levels (sim/tourneyevents.js)
   if (show.length){ C.show = show; C.tell = tell; }
 }
 const bestOf = C => { const ours = C.rounds.filter(x => x.us); if (!ours.length) return null; const last = ours[ours.length - 1]; return last.won ? (last.round === 2 ? 'champions' : ROUND_WORD[last.round + 1]) : ROUND_WORD[last.round]; };

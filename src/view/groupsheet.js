@@ -28,6 +28,7 @@ import { beastBlocks } from './huntsheet.js';      // the beast's card's actions
 import { sightById, sightLines } from '../sim/sights.js';      // a sight by the road (iq-m5-309)
 import { raidersAt, raidCountdown } from '../sim/vault.js';
 import { callLine, raidParty } from '../sim/raidcall.js';
+import { chip } from './header.js';      // OPEN IN THE FINDER under WHAT THEY SAY (the menu merges, 15 Dec)
 import { bellLine } from '../sim/militiabell.js';      // the raiders on the road and the Steward's call (iq-m5-197)
 import { courierLine } from '../sim/couriers.js';
 import { errandsOut, whereWord, ROLES as HROLES } from '../sim/household.js';
@@ -154,6 +155,22 @@ export function groupSheet(h, g, x, y, w, ht, closeBtn){
   h.hits.push({x, y, w, h: ht, fn: () => {}});
 }
 
+/* WHAT THEY SAY (the menu merges, 15 Dec; the owner said yes: "the Wall merges into each rival guild's page, its chatter
+   shown there"): the wall's threads this guild took part in, its own posts and the answers under them, the newest at the
+   foot like a forum and the last few kept (THEY_SAY), each with who wrote it and when; an ask or an offer on the Party
+   Finder with its button, so no line is a dead end. Paged with the rest of the page, never scrolled */
+export const THEY_SAY = 8;
+export function theySayOf(G, q){ const all = (G.realm && G.realm.wall) || [], ids = new Set(all.map(p => p.id)), mine = new Set(all.filter(p => p.rid === q.id).map(p => p.re && ids.has(p.re) ? p.re : p.id));
+  return all.filter(p => mine.has(p.id) || (p.re && mine.has(p.re))).slice(-THEY_SAY); }
+function theySay(h, g, x, w, q, B){ const G = h.guild, L = theySayOf(G, q);
+  B.push({h: 12, draw: by => h.tipT(g, 'WHAT THEY SAY', x + 10, by + 2, FAINT, 'left', 'theySay')});
+  if (!L.length){ B.push(h.tb(g, 'Nothing on the guilds\' wall from them yet. What they post, and the answers to it, shows here.', x + 10, w - 20, FAINT, 4, 'theySay')); return; }
+  for (const p of L){ const ind = p.re ? 12 : 0, who = p.g && p.rid !== q.id ? `${p.who} · ${p.g}` : p.who, dt = onDay(p.day, G), wl = wrap(who, w - 34 - ind - textWidth(dt)), lines = wrap(p.text, w - 30 - ind), pf = p.pf != null ? 18 : 0;
+    B.push({h: wl.length*10 + lines.length*10 + 4 + pf, draw: by => { if (ind){ g.fillStyle = '#3a404c'; g.fillRect(x + 12, by - 2, 1, wl.length*10 + lines.length*10 + 2 + pf); } g.fillStyle = p.col || '#707684'; g.fillRect(x + 10 + ind, by + 1, 3, 5);
+      wl.forEach((l, i) => T(g, l, x + 17 + ind, by + i*10, DIM)); T(g, dt, x + w - 10, by, FAINT, 'right'); lines.forEach((l, i) => T(g, l, x + 17 + ind, by + wl.length*10 + i*10, ind ? DIM : CREAM)); h.tipHit(x + 8, by - 2, w - 16, wl.length*10 + lines.length*10 + 2, 'theySay');
+      if (pf){ const lb = '› OPEN IN THE FINDER', cw = textWidth(lb) + 12; chip(h, g, x + w - 10 - cw, by + wl.length*10 + lines.length*10 + 2, lb, () => h.open({k: 'finder', prev: h.modal})); h.hits[h.hits.length - 1].go = 'finder'; h.withTip('finder'); } }}); }
+  B.push({h: 4, draw: () => {}}); }
+
 /* a guild's page */
 export function rivalSheet(h, g, x, y, w, ht, closeBtn){
   const G = h.guild, m = h.modal, R = G.realm, q = ((R.rivals || {}).list || []).find(z => z.id === m.id), B = [];
@@ -185,6 +202,7 @@ export function rivalSheet(h, g, x, y, w, ht, closeBtn){
   B.push({h: 12, draw: by => T(g, 'THEIR DEEDS', x + 10, by + 4, FAINT)});
   if (!deeds.length) B.push(h.tb(g, 'Nothing the realm has heard of yet.', x + 10, w - 20, FAINT, 4));
   for (const d of deeds.slice(0, 6)) B.push(h.tb(g, `${onDay(d.day, G)}: ${d.text}`, x + 10, w - 20, DIM, 2));
+  theySay(h, g, x, w, q, B);
   if (q.alive) ambushBlocks(h, g, x, w, q, B);
   // their hall (iq-m5-276, M6.1): RAID THEIR HALL opens RAIDS planning against them, or says why not
   if (q.alive && raidingOpen(G)){ const why = whyNot(G, q), rev = stolenBy(G, q.id);

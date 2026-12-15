@@ -11,6 +11,7 @@ import { arenaArt, arenaLive, fourCards, bracketArt, boutArt } from './tourneyar
 import { guildCols } from '../sim/heraldry.js';
 import { tourneyView, setTourneyMode, togglePick, setJoust, setJouster, TOURNEY_MODES, TOURNEY_WORD, ROUND_WORD, TOURNEY } from '../sim/tourney.js';
 import { onDay } from '../sim/calendar.js';
+import { seasonLine } from '../sim/fametitles.js'; import { EVENTS_LINE } from '../sim/tourneyevents.js';      // (the menu merges, 15 Dec)
 
 const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a', AMBER = '#ffb070';
 function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
@@ -35,6 +36,7 @@ function tourneyBlocks(h, g, x, w, G){ const V = tourneyView(G), B = [];
   else B.push({h: 96, draw: by => { g.drawImage(arenaArt(aw, 92, {seed: (G.realm && G.realm.seed) | 0, state: V.art, ours: cols, field: V.banners8}), x + 10, by); }});
   B.push(h.tb(g, 'Once a season in Highmoor\'s great oval arena, eight guilds send four heroes each before the crowd. The bouts are four against four, fought until one side yields; nobody is hurt for long. Before the final, each guild still in faces a great beast on the sand: drive it back for a purse and a fresh start in the final. The joust, one rider a side in the King\'s tiltyard, is its own event for guilds that sign up. Both sides fight by the same rules: gear, skills, levels and tactics decide each bout, never luck. Each bout won pays the King\'s purse; the champion takes three times more, a cup for the trophy hall, a banner for the hall and the title to defend.', x + 10, w - 20, DIM, 6, 'tourney'));
   if (V.open && (V.purse || V.holder)) B.push(h.tb(g, `${V.purse ? `A bout won by the four who would ride pays ${V.purse} gold; the title, ${V.purse*TOURNEY.purse.champ} more.` : ''}${V.holder ? `${V.purse ? ' ' : ''}Holders of the title: ${V.holder}.` : ''}`, x + 10, w - 20, CREAM, 4, 'tourney'));      /* (iq-m5-403) */
+  B.push(h.tb(g, seasonLine(G), x + 10, w - 20, GOLD, 4, 'seasonTitle')); B.push(h.tb(g, EVENTS_LINE, x + 10, w - 20, DIM, 4, 'tourneyEvents'));      /* the season's title and the archery and melee (sim/fametitles.js, sim/tourneyevents.js; the menu merges, 15 Dec) */
   if (!V.open){ B.push(h.tb(g, `The Guild Tourney opens to the «G» at rank ${TOURNEY.rank}.`, x + 10, w - 20, FAINT, 4, 'tourney')); return B; }
   B.push(h.tb(g, `The next: ${V.name}, ${onDay(V.next, G)}${V.days > 0 ? `, in ${V.days} day${V.days === 1 ? '' : 's'}` : ', today'}. The heralds cry it a week before; the four ride three days before.`, x + 10, w - 20, CREAM, 6, 'tourney'));
   B.push(head(h, g, x, w, 'WHO PICKS THE FOUR', 'tourneyFour'));

@@ -295,14 +295,23 @@ export function warHour(g){
 }
 
 /* ---------------------------------------------------------------- the War Record (the M6 design's addition 29) */
-/* the seventh book under COLLECTIONS (view/collectsheet.js warRecordSheet) and the Annals' monthly page (sim/annals.js):
+/* RAIDS' RECORD (view/raidsheet.js; a book under COLLECTIONS until the menu merges of 15 Dec) and the Annals' monthly page (sim/annals.js):
    every raid the warband made and every raid on our hall, every truce offered and its answer, kept by day (the newest
    RAID6.record); the great beasts' hunts and the guilds' pacts write here when they come (M6.2, M6.3) */
 export function noteRecord(g, e){ const W = fixWar(g); if (!W) return; W.record.push(Object.assign({day: dayNo(g)}, e)); if (W.record.length > RAID6.record) W.record.splice(0, W.record.length - RAID6.record); }
 export const warRecord = g => ((g && g.realm && g.realm.war && g.realm.war.record) || []);
+/* the one record of raids (the menu merges, 15 Dec: the War Record and RAIDS' own lists in one): the War Record's entries,
+   with the warband's raids and the raids on the hall that it never held (an older save's, the Cult's) read in from their
+   own logs once each (a raid by its day and its guild), the renown a raid of ours brought added from the warband's log;
+   newest first. Read only: nothing is written back */
+export function raidRecord(g){ const R = (g && g.realm) || {}, W = R.war || {}, out = (W.record || []).filter(Boolean).map(e => Object.assign({}, e)), key = e => `${e.kind}:${e.day}:${e.name}`, at = new Map(out.map(e => [key(e), e]));
+  for (const l of W.log || []){ if (!l) continue; const e = {kind: 'raid', day: l.day, name: l.name, won: !!l.won, gold: l.gold || 0, items: (l.items || []).length, relic: l.relic || null}, k = key(e);
+    if (at.has(k)){ if (l.renown) at.get(k).renown = l.renown; } else { if (l.renown) e.renown = l.renown; out.push(e); at.set(k, e); } }
+  for (const l of (R.raids || {}).log || []){ if (!l) continue; const e = {kind: 'onus', day: l.day, name: l.by, held: !!l.won, gold: l.won ? 0 : l.gold || 0}, k = key(e); if (!at.has(k)){ out.push(e); at.set(k, e); } }
+  return out.map((e, i) => [e, i]).sort((a, b) => (b[0].day || 0) - (a[0].day || 0) || b[1] - a[1]).map(p => p[0]); }
 export function recordLine(e){ const n = e.name || 'a guild';
-  if (e.kind === 'raid') return e.won ? `The warband raided ${poss(n)} hall and got away with ${[e.gold ? whole(e.gold) + ' gold' : '', e.items ? `${e.items} piece${e.items === 1 ? '' : 's'}` : '', e.relic ? 'a relic' : '', 'their banner'].filter(Boolean).join(', ')}${e.back ? ', and won back what they took' : ''}.` : `The warband was beaten off at ${poss(n)} hall.`;
-  if (e.kind === 'onus') return e.held ? `${n} raided our hall and were beaten off.` : `${n} raided our hall and got away with part of its treasure.`;
+  if (e.kind === 'raid') return e.won ? `The warband raided ${poss(n)} hall and got away with ${[e.gold ? whole(e.gold) + ' gold' : '', e.items ? `${e.items} piece${e.items === 1 ? '' : 's'}` : '', e.relic ? 'a relic' : '', 'their banner'].filter(Boolean).join(', ')}${e.back ? ', and won back what they took' : ''}${e.renown ? `: ${whole(e.renown)} renown` : ''}.` : `The warband was beaten off at ${poss(n)} hall${e.renown ? `: ${whole(e.renown)} renown lost` : ''}.`;
+  if (e.kind === 'onus') return e.held ? `${n} raided our hall and were beaten off.` : `${n} raided our hall and got away with ${e.gold ? `${whole(e.gold)} gold and ` : ''}part of its treasure.`;
   if (e.kind === 'truce') return `A truce with ${n}, six weeks with no raids either way.`;
   if (e.kind === 'feud') return `${n} offered a truce; the feud went on.`;
   if (e.kind === 'pact') return `A pact sworn with ${n}.`;      // (guilds together, iq-m5-291)
@@ -471,8 +480,9 @@ export const WAR_TIPS = {
   rivalHall: {title: 'Another guild\'s hall', what: 'Every guild\'s hall is its own: its plots, walls and stone by its home country; its yards, tables and the head of its hall by its ways; its walls hung in its arms; its people in one house kit.',
     forWhat: 'What the warband breaks into: the scouts\' report says what kind of hall it is.', how: 'Watch a raid on it from WATCH on its feed line or on RAIDS, or again from RECORD with WATCH REPLAY.'},
   banners: {title: 'Banners taken in raids', what: 'A rival\'s banner carried home from a raid, hung torn in the great hall.', forWhat: 'A mark of the guild\'s raids. A rival who raids our hall and wins takes theirs back down.', how: 'Win a raid on a rival\'s hall.'},
-  warRecord: {title: 'The War Record', what: 'A book under COLLECTIONS: every raid the warband made and every raid on our hall, with what was taken, and every truce offered and how it was answered, by day, newest first.', forWhat: 'So the guild\'s wars are never forgotten; each month\'s raids and truces are written into the Annals too.', how: 'COLLECTIONS on the Guild screen, then THE WAR RECORD. It fills by itself as raids are ridden and truces made.'},
-  raidRecord: {title: 'The raids\' record', what: 'Raids the warband made and raids on our hall, truces, banners, and the last three raids kept to watch again.', forWhat: 'So nothing is forgotten.', how: 'RECORD on RAIDS. WATCH REPLAY plays a raid again exactly as it went.'},
+  warRecord: {title: 'The record of raids', what: 'One record of the guild\'s wars on RAIDS: every raid the warband made and every raid on our hall, with what was taken, and every truce, feud and pact and how it ended, by day, newest first.', forWhat: 'So the guild\'s wars are never forgotten; each month\'s raids and truces are written into the Annals too.', how: 'RAIDS under ALLIES, RIVALS AND CALLS on the Guild screen, then RECORD. It fills by itself as raids are ridden and truces made.'},
+  raidRecord: {title: 'The raids\' record', what: 'The one record of the guild\'s wars: raids the warband made and raids on our hall, truces, feuds and pacts, by day, then the truces standing, the banners, and the last three raids kept to watch again.', forWhat: 'So nothing is forgotten.', how: 'RECORD on RAIDS. WATCH REPLAY plays a raid again exactly as it went.'},
+  raidGuilds: {title: 'The guilds ranked', what: 'Every guild of the realm on one list: by renown, the deepest clear and the fastest, and up the Unending once it stands; the guild\'s own place first, then the others by how they stand with it.', forWhat: 'Who to watch, who to raid and who to befriend; standing first by renown for seven days running meets one of the end game\'s marks, and the days so far are counted here.', how: 'GUILDS on RAIDS (ALLIES, RIVALS AND CALLS on the Guild screen); tap a guild for its page.'},
   warRoom: {title: 'The War Room', what: 'The Map Room\'s fourth tier: a table with a rival\'s hall in little, the scouts\' pins and the road. The Steward and the captains are seen at it while a raid is planned.', forWhat: 'Its scouts\' reports are wrong about one time in ten, not four.', how: 'Raise the Map Room\'s fourth tier from BUILD on the HALL card, from rank C.'},
   'tre:fort': {title: 'Fortifications', what: 'The Quarter\'s walls, gatehouse, towers and traps, raised tier by tier.', forWhat: 'A stronger defence against raids.', how: 'From rank C: RAIDS under ALLIES, RIVALS AND CALLS on the Guild screen, WAR CHEST.'},
   'tre:insure': {title: 'Insurance on the vault', what: 'A weekly premium paid to insurers.', forWhat: 'Two fifths of the gold taken in a lost raid comes back.', how: 'From rank C: RAIDS under ALLIES, RIVALS AND CALLS on the Guild screen, WAR CHEST.'},

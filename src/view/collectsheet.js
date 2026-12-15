@@ -6,7 +6,7 @@
                        the chapter's boon (whole, or what it will give);
      tomesSheet        TOMES AND DEEDS (iq-m5-312): the mastery tomes, each calling's deeds of legend, the rite;
      fameSheet         the Hall of Fame: the guild's first clears and deepest dungeon, the longest served, then each hero's
-                       record (contracts, masters slain, honours, scars, days served).
+                       record (contracts, masters slain, honours, titles, scars, days served); the season's title and who holds each title.
    Paged with the arrows (pagedBlocks), never scrolled. Draws only; nothing here changes the guild. */
 import { sheetHead } from './ironhead.js';
 import { onDay } from '../sim/calendar.js';
@@ -18,7 +18,6 @@ import { CHAPTERS, chapterOpen, chapterPage, boonWords, fixDeeds } from '../sim/
 import { fixFame, heroRecords, longestServed, fame6, fameRifts } from '../sim/fame.js';
 import { className } from '../sim/classes.js';
 import { fixAnnals } from '../sim/annals.js';      // the Guild's Annals (iq-m5-266)
-import { warRecord, recordLine } from '../sim/warband.js';      // the War Record (iq-m5-276)
 import { bookLines } from '../sim/tomebook.js';      // TOMES AND DEEDS (iq-m5-312)
 import { GUILD_NAME } from '../sim/guildname.js';
 import { siteById } from '../sim/realm.js';
@@ -28,6 +27,7 @@ import { cloth } from './bannerart.js';
 import { guildCols, heraldryOf } from '../sim/livery.js';
 import { heroPortrait } from './portrait.js';
 import { heroLayers } from './world.js';
+import { seasonHeld, SEASON_TITLE, titleHolders, titlesOf } from '../sim/fametitles.js';      // titles heroes wear into fights (the menu merges, 15 Dec)
 
 const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff8a7a';
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
@@ -100,11 +100,18 @@ export function fameSheet(h, g, x, y, w, ht, closeBtn){
   { const Fn = G.realm && G.realm.finale; if (Fn && Fn.snap){ B.push(head(h, g, x + 10, 'THE UNENDING', 'unending'));      // the finale, watched again as it was that day (R10, FN-U1)
     B.push(h.tbGo(g, `Every mark of the end game met ${onDay(Fn.snap.day, G)}; the Unending rose at the Ashgate.`, x + 14, w - 24, CREAM, 6, 'WATCH AGAIN', () => h.onFinale && h.onFinale(), null, 'unending')); }
     const Lw = G.realm && G.realm.ashfall && G.realm.ashfall.last; if (Lw && Lw.won && Lw.climax){ B.push(h.tbGo(g, `The Ashfall War, won ${onDay(Lw.day, G)} before the walls of Highmoor.`, x + 14, w - 24, CREAM, 6, 'WATCH THE WAR', () => h.onWarAgain && h.onWarAgain(), null, 'ashfall')); } }
+  { const S = seasonHeld(G), TT = (G.realm && G.realm.tourney) || {};      // the season's title and the titles the records unlock (sim/fametitles.js, the menu merges of 15 Dec)
+    B.push(head(h, g, x + 10, 'THE SEASON\'S TITLE', 'seasonTitle'));
+    B.push(h.tb(g, S ? `The «G» holds it${S.day ? ` since ${onDay(S.day, G)}` : ''}: ${S.names.length ? S.names.join(', ') + ' fight as' : 'its four fight as'} ${SEASON_TITLE.form} (${SEASON_TITLE.says}), and towns warm to the guild ${Math.round(SEASON_TITLE.standing*100)}% quicker, until the next tourney is decided.`
+      : TT.holder ? 'Another guild holds it this season. Win the next Guild Tourney to take it.' : 'Nobody holds it yet. Win the Guild Tourney to hold it for a season.', x + 14, w - 24, S ? GOLD : FAINT, 6, 'seasonTitle'));
+    B.push(head(h, g, x + 10, 'TITLES', 'heroTitle'));
+    for (const {t, names} of titleHolders(G)) if (t.k !== 'champion') B.push(h.tb(g, `${t.name} (${t.need}; ${t.says}): ${names.length ? names.join(', ') : 'nobody yet'}.`, x + 14, w - 24, names.length ? CREAM : FAINT, 2, 'heroTitle'));
+    B.push({h: 4, draw: () => {}}); }
   const L = longestServed(G); if (L){ B.push(head(h, g, x + 10, 'THE LONGEST SERVED', 'fameHero')); B.push(h.tb(g, `${L.full}, ${L.served} days with the guild.`, x + 14, w - 24, CREAM, 6, 'fameHero')); }
   B.push(head(h, g, x + 10, 'THE HEROES', 'fameHero'));
   if ((F.from || 1) > 1) B.push(h.tb(g, `Contracts and masters counted since ${onDay(F.from, G)}.`, x + 14, w - 24, FAINT, 4, 'fameFrom'));
   for (const r of heroRecords(G)){ const lines = [[`${r.full}`, GOLD], [`${className(r.cls)}, level ${r.lv}. ${r.c} contract${r.c === 1 ? '' : 's'}, ${r.m} master${r.m === 1 ? '' : 's'} slain, ${r.served} day${r.served === 1 ? '' : 's'} served.`, CREAM]];
-    if (r.honours.length) lines.push([`Honours: ${r.honours.join('; ')}.`, GREEN]); if (r.scars.length) lines.push([`Scars: ${r.scars.join(', ')}.`, DIM]);
+    if (r.honours.length) lines.push([`Honours: ${r.honours.join('; ')}.`, GREEN]); { const TL = titlesOf(G, r.name); if (TL.length) lines.push([`Titles: ${TL.map(t => `${t.name}, ${t.says}`).join('; ')}.`, GOLD]); } if (r.scars.length) lines.push([`Scars: ${r.scars.join(', ')}.`, DIM]);
     const W = lines.map(([t, c]) => [wrap(t, w - 28), c]), hh = W.reduce((a, [l]) => a + l.length*10, 0);
     B.push({h: hh + 6, draw: by => { let yy = by; for (const [l, c] of W) for (const s of l){ T(g, s, x + 14, yy, c); yy += 10; } h.tipHit(x + 10, by - 2, w - 20, hh + 2, 'fameHero'); }}); }
   h.pagedBlocks(g, 'fame', B, x, y + 12, w, y + ht - 8);
@@ -139,17 +146,6 @@ function annalsBlocks(h, g, G, A, x, w){
     B.push(annalsPicture(h, g, G, x, w, P));
     for (const l of P.lines || []) B.push(h.tb(g, l, x + 14, w - 24, CREAM, 4, 'annalsPage')); });
   ANNALS_KEEP.set(g, {A, G, h, pages: A.pages, first: A.pages[0], last: A.pages[A.pages.length - 1], sig, B}); return B; }
-/* the War Record (iq-m5-276, the M6 design's addition 29): the raids and truces by day, newest first, paged */
-export function warRecordSheet(h, g, x, y, w, ht, closeBtn){
-  const G = h.guild, B = [], E = warRecord(G).slice().reverse();
-  panel(g, x, y, w, ht, 'THE WAR RECORD'); closeBtn();
-  B.push(h.tb(g, 'The guild\'s wars, by day: every raid the warband made and every raid on our hall, and every truce offered. The great beasts\' hunts and the guilds\' pacts are written here when they come.', x + 10, w - 20, FAINT, 6, 'warRecord'));
-  if (!E.length) B.push(h.tb(g, 'Nothing yet. The first raid ridden or suffered is written here.', x + 10, w - 20, DIM, 4, 'warRecord'));
-  for (const e of E){ const col = e.kind === 'raid' ? (e.won ? GREEN : RED) : e.kind === 'onus' ? (e.held ? GREEN : RED) : e.kind === 'truce' ? GOLD : DIM, dt = onDay(e.day, G), L = wrap(recordLine(e), w - 34 - textWidth(dt));
-    B.push({h: L.length*10 + 4, draw: by => { g.fillStyle = col; g.fillRect(x + 14, by + 3, 3, 3); L.forEach((l, i) => T(g, l, x + 22, by + i*10, CREAM)); T(g, dt, x + w - 10, by, FAINT, 'right'); h.tipHit(x + 10, by - 2, w - 20, L.length*10 + 2, 'warRecord'); }}); }
-  h.pagedBlocks(g, 'warrecord', B, x, y + 12, w, y + ht - 8);
-  h.hits.push({x, y, w, h: ht, fn: () => {}});
-}
 /* TOMES AND DEEDS (iq-m5-312): the mastery tomes found and read, each calling's deeds of legend and the rite, as
    sim/tomebook.js bookLines reads them (a rare skill named only once learned, a hint for a deed not yet done, never a
    count); built once while the guild's day and heroes are the same, paged by the arrows, every line whole */

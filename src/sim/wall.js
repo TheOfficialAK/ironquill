@@ -269,3 +269,6 @@ export function wallEvents(g, on, ctx){
       ['grim', (((R.cult && R.cult.threat) || 0) >= 60 ? 2 : 0) + (weatherAt(g).k === 'storm' ? 1.2 : 0)], ['merry', ((ctx.feastsNow || []).length ? 2 : 0) + (weatherAt(g).k === 'clear' ? .4 : 0)], ['places3', .5], ['country', weatherAt(g).k === 'clear' ? .6 : .2], ['ride', .4], ['heat_brag', rankIndex(q.rank) >= 2 ? .5 : 0], ['comm_board', .35]]);      // (a guild's own Heat feat, the boards' commissions: iq-m5-203)
     wallThread(g, q, key, Object.assign(b, {rar: r.pick(['rare', 'fine', 'masterwork', 'gilded']), slot: r.pick(SLOTS)}), on); }
 }
+/* the wall's talk read on each guild's own page, WHAT THEY SAY (view/groupsheet.js; the menu merges of 15 Dec folded THE WALL's own sheet in there) */
+export const SAY_TIPS = {
+  theySay: {title: 'What they say', what: 'What this guild posts on the guilds\' wall, and the answers to it, the newest at the foot, each in its own voice.', forWhat: 'A guild\'s talk shows its mood: a boast, a jab, an ask for a party on the Party Finder.', how: 'Nothing to do but read; an ask or an offer has OPEN IN THE FINDER. Open a guild from GUILDS on RAIDS.'}};
