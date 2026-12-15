@@ -30,7 +30,7 @@ import { spend } from './ledger.js';
 import { takeOffFinder } from './finder.js';
 import { packCap } from './pack.js';
 import { sendCarrier } from './couriers.js';
-import { oldCap, lead, squadOf, moveToSquad, seatsOf } from './squads.js';
+import { oldCap, lead, squadOf, moveToSquad } from './squads.js';
 import { lacking, needsHealer } from './classes.js';
 import { canCaptain } from './muster.js';
 import { whole } from './numfmt.js';
@@ -202,8 +202,7 @@ export function removeFromParty(g, n){
   const P = partyOf(g, n), h = g.heroes[n];
   if (P.k === 'company'){ if (!leaveCompany(g, n, {idle: true})) return {ok: false, why: 'That seat cannot be emptied now.'};
     return {ok: true, said: `${first(n)} leaves the Company, kept at the hall until you choose a squad or a seat for them.`}; }
-  const q = P.q, kept = seatsOf(g, q), said = moveToSquad(g, n, 'none');
+  const q = P.q, said = moveToSquad(g, n, 'none');      // (its seat stays open for you to fill: squads.js moveToSquad)
   if (h.sqPin !== 'none') return {ok: false, why: said};
-  q.seats = Math.max(3, kept - 1);      // (the seat left open is yours to fill: the Steward only suggests, seatPicks)
   feed(g, q.trip ? `${n} leaves ${q.name} when it is back, by your word.` : `${n} leaves ${q.name}, by your word, and stays at the hall.`);
   return {ok: true, said}; }

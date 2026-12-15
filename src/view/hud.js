@@ -3591,8 +3591,8 @@ export class Hud {
           const b2 = x + w - 8 - sw2, b1 = b2 - 4 - sw1;      /* (SWAP and TAKE OUT, the words askFirst uses: the owner, 14 Dec) */
           nine(g, 'plate', b1, by, sw1, 16, 4); T(g, 'SWAP', b1 + sw1/2, by + 5, GOLD, 'center'); this.hits.push({x: b1, y: by - 2, w: sw1, h: 20, fn: () => { m.swap = n; }, tip: 'seats'});
           nine(g, 'plate', b2, by, sw2, 16, 4); T(g, 'TAKE OUT', b2 + sw2/2, by + 5, GOLD, 'center'); this.hits.push({x: b2, y: by - 2, w: sw2, h: 20, tip: 'seats', fn: () => {      /* (asks first, iq-m5-406, the user: "removing anyone from the party 5 or 6 slot has confirmation first") */
-            const go = () => { if (dismiss(G, n)){ save(); say(`${n} leaves the Company; the seat stays empty until you fill it.`); } else say('That seat cannot be emptied now.'); };
-            const TR = G.realm.trip, withCo = companyOut(G) && ((TR.party || []).includes(n) || (TR.carry || []).includes(n)), home = withCo ? `${first(n)} heads home to the hall when the Company next rests.` : `${first(n)} goes back to the guild's other work.`;
+            const go = () => { if (dismiss(G, n, {idle: true})){ save(); say(`${n} leaves the Company and waits at the hall; the seat stays empty until you fill it.`); } else say('That seat cannot be emptied now.'); };
+            const TR = G.realm.trip, withCo = companyOut(G) && ((TR.party || []).includes(n) || (TR.carry || []).includes(n)), home = withCo ? `${first(n)} heads home to the hall when the Company next rests, and waits there until you choose a squad or a seat for them.` : `${first(n)} waits at the hall until you choose a squad or a seat for them.`;      /* (kept at the hall, as REMOVE FROM PARTY: the owner chooses, 15 Dec) */
             askFirst(this, {title: `Take ${n} out of the Company?`, lines: [`The ${ORD[i]} seat stands empty until you fill it.`, home], yes: 'TAKE OUT', danger: true, act: go}); }}); }}); }
       for (let i = cb0; i < B.length; i++) B[i].keep = 'company';
       // who travels with them that is not of the guild: an escort, or someone brought out of a quest dungeon (iq-m5-058)

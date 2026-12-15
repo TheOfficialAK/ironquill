@@ -21,6 +21,7 @@ export async function data(){
   if (!/P\.k === 'company' && isFounder\(G, n\)\)\) return \[\]/.test(sh)) add('a founder\'s page shows REMOVE FROM PARTY: the founders ride with the Company for good', 'src/view/dismisssheet.js');
   if (!/askFirst\(h, \{title: `Take \$\{n\} out of/.test(sh)) add('REMOVE FROM PARTY does not ask first', 'src/view/dismisssheet.js');
   if (/T\(g, lab, [^\n]*RED/.test(sh)) add('REMOVE FROM PARTY is drawn in DISMISS\'s red', 'src/view/dismisssheet.js');
+  if (!/if \(dismiss\(G, n, \{idle: true\}\)\)/.test(hud)) add('the Company card\'s TAKE OUT sends the hero back to the squads, not to wait at the hall', 'src/view/hud.js');
   return out; }
 
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -54,6 +55,10 @@ export async function sim(opts){
       const free = Object.keys(c.heroes).find(m => m !== n && !Sq.squadOf(c, m) && !Co.fixCompany(c).members.includes(m));
       if (free){ c.heroes[free].duty = 'party'; delete c.heroes[free].sqPin; }
       const len = q.members.length; Sq.squadsHour(c); if (q.members.length > len) add('the Steward filled the seat you emptied'); } }
+  // MOVE › NO SQUAD on the squad's card: the same open seat, left for you
+  { const c = home(clone(g)), q = Sq.fixSquads(c).list.find(z => z.members.length >= 4 && z.members.some(m => !Cl.needsHealer(z.members.filter(x => x !== m).map(x => c.heroes[x].cls))));
+    if (q){ const n = q.members.find(m => !Cl.needsHealer(q.members.filter(x => x !== m).map(x => c.heroes[x].cls))), kept = Sq.seatsOf(c, q); Sq.moveToSquad(c, n, 'none');
+      if (Sq.seatsOf(c, q) !== Math.max(3, kept - 1)) add('NO SQUAD on the squad\'s card leaves a seat the Steward fills himself'); } }
   // a squad of three: refused
   { const c = home(clone(g)), S = Sq.fixSquads(c), q = S.list[0];
     if (q){ while (q.members.length > 3) q.members.pop(); const n = q.members[0]; if (!D.partyOutWhy(c, n) || D.removeFromParty(c, n).ok) add('a squad of three lost a hero and would break up'); } }

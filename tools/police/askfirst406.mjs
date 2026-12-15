@@ -79,7 +79,7 @@ export async function data(){
     const S = hud.slice(hud.indexOf('  companySheet('), hud.indexOf('    } else if (tab === \'pack\')'));
     if (!/const go = \(\) => \{ if \(promote\(G, n, out\)\)/.test(C) || (C.match(/promote\(/g) || []).length !== 1) add('a seat\'s CHANGE can put someone in without asking', 'src/view/hud.js');
     if (!/if \(!out\)\{ go\(\); return; \}/.test(C)) add('filling an open seat asks, though it takes nobody out', 'src/view/hud.js');
-    if (!/const go = \(\) => \{ if \(dismiss\(G, n\)\)/.test(S) || (S.match(/dismiss\(G, n\)/g) || []).length !== 1) add('a seat\'s EMPTY can take someone out without asking', 'src/view/hud.js');
+    if (!/const go = \(\) => \{ if \(dismiss\(G, n(, \{idle: true\})?\)\)/.test(S) || (S.match(/dismiss\(G, n[,)]/g) || []).length !== 1) add('a seat\'s EMPTY can take someone out without asking', 'src/view/hud.js');
     if (!/if \(fixed\)\{ T\(g, 'FOUNDER'[^\n]*return; \}/.test(S)) add('a founder\'s seat shows EMPTY or CHANGE: the founders ride with the Company for good', 'src/view/hud.js'); }
   // a plain piece goes at a tap; a fine one asks
   if (!/const fine = \['rar', 'epi', 'leg', 'anc'\]\.includes\(it\.rar\) \|\| !!it\.set \|\| !!it\.unique/.test(hud)) add('the stash no longer tells a fine piece from a plain one', 'src/view/hud.js');
