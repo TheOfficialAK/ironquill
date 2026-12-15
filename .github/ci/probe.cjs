@@ -1,7 +1,7 @@
 const { execSync } = require('child_process'), port = process.argv[2] || '8765', fs = require('fs');
 const ONLY = fs.readFileSync(__dirname + '/only.txt', 'utf8').trim();
 console.log('==== UI audit, the failing scenes, iPhone 16 Pro ====');
-try { execSync('node tools/uiaudit.cjs /tmp/ua', {stdio: 'inherit', timeout: 1500000, env: Object.assign({}, process.env, {ONLY, PHONE: 'iPhone 16 Pro', PORT: port})}); } catch (e) { console.log('uiaudit exit ' + e.status); }
+try { execSync('node tools/uiaudit.cjs /tmp/ua', {stdio: 'inherit', timeout: 1500000, env: Object.assign({}, process.env, {ONLY, PHONE: 'iPhone 17 Pro', PORT: port})}); } catch (e) { console.log('uiaudit exit ' + e.status); }
 console.log('==== the Guild tiles on a waiting screen ====');
 (async () => { const { chromium } = require('playwright'); const b = await chromium.launch();
   const c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 3, hasTouch: true, isMobile: true}); const p = await c.newPage();
