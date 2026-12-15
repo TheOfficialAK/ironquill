@@ -142,6 +142,8 @@ class Chip {
   quad(m, x0, y0, x1, y1, u0, v0, u1, v1, col){ const a = m[0], b = m[1], c = m[2], d = m[3], e = m[4], ff = m[5]; let o = this.n*4*FL;
     this.vtx(o, a*x0 + c*y0 + e, b*x0 + d*y0 + ff, u0, v0, col); o += FL; this.vtx(o, a*x1 + c*y0 + e, b*x1 + d*y0 + ff, u1, v0, col); o += FL;
     this.vtx(o, a*x0 + c*y1 + e, b*x0 + d*y1 + ff, u0, v1, col); o += FL; this.vtx(o, a*x1 + c*y1 + e, b*x1 + d*y1 + ff, u1, v1, col); this.n++; GL.f.quads++; }
+  /* one quad from four corners as given (v0 v1 v2 v3: triangles v0 v1 v2 and v2 v1 v3), one texel of colour */
+  quad4(x0, y0, x1, y1, x2, y2, x3, y3, u, v, col){ let o = this.n*4*FL; this.vtx(o, x0, y0, u, v, col); o += FL; this.vtx(o, x1, y1, u, v, col); o += FL; this.vtx(o, x2, y2, u, v, col); o += FL; this.vtx(o, x3, y3, u, v, col); this.n++; GL.f.quads++; if (this.n >= MAXQ) this.flush(); }
   vtx(o, x, y, u, v, col){ const f = this.f32, B = this.B; f[o] = x; f[o + 1] = y; f[o + 2] = u; f[o + 3] = v; this.u32[o + 4] = col; f[o + 5] = this.L; f[o + 6] = B[0]; f[o + 7] = B[1]; f[o + 8] = B[2]; f[o + 9] = B[3]; }
   flush(){ if (!this.n) return; const gl = this.gl; gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.f32, 0, this.n*4*FL); gl.drawElements(gl.TRIANGLES, this.n*6, gl.UNSIGNED_SHORT, 0); this.n = 0; GL.f.batches++; }
   /* the scratch canvas's box laid as one quad (its texture the frame's size) */
@@ -260,21 +262,32 @@ export class BatchContext {
   pb(x, y, r){ const m = this.st.m, X = m[0]*x + m[2]*y + m[4], Y = m[1]*x + m[3]*y + m[5], R = (r || 0)*Math.max(Math.hypot(m[0], m[1]), Math.hypot(m[2], m[3])), B = this.box;
     if (!B){ this.box = [X - R, Y - R, X + R, Y + R]; return; } if (X - R < B[0]) B[0] = X - R; if (Y - R < B[1]) B[1] = Y - R; if (X + R > B[2]) B[2] = X + R; if (Y + R > B[3]) B[3] = Y + R; }
   sp(){ const m = this.st.m, M = this.sm.m; if (m[0] !== M[0] || m[1] !== M[1] || m[2] !== M[2] || m[3] !== M[3] || m[4] !== M[4] || m[5] !== M[5]){ this.s.setTransform(m[0], m[1], m[2], m[3], m[4], m[5]); this.sm.m = m.slice(); } return this.s; }
-  beginPath(){ this.s.beginPath(); this.box = null; this.rectOnly = 0; }
+  beginPath(){ this.s.beginPath(); this.box = null; this.rectOnly = 0; this.poly = []; }
   closePath(){ this.s.closePath(); }
-  moveTo(x, y){ this.sp().moveTo(x, y); this.pb(x, y); this.rectOnly = -1; }
-  lineTo(x, y){ this.sp().lineTo(x, y); this.pb(x, y); this.rectOnly = -1; }
-  quadraticCurveTo(a, b, x, y){ this.sp().quadraticCurveTo(a, b, x, y); this.pb(a, b); this.pb(x, y); this.rectOnly = -1; }
-  bezierCurveTo(a, b, c, d, x, y){ this.sp().bezierCurveTo(a, b, c, d, x, y); this.pb(a, b); this.pb(c, d); this.pb(x, y); this.rectOnly = -1; }
-  arc(x, y, r, a0, a1, ccw){ this.sp().arc(x, y, r, a0, a1, ccw); this.pb(x, y, r); this.rectOnly = -1; }
-  arcTo(a, b, c, d, r){ this.sp().arcTo(a, b, c, d, r); this.pb(a, b, r); this.pb(c, d, r); this.rectOnly = -1; }
-  ellipse(x, y, rx, ry, rot, a0, a1, ccw){ this.sp().ellipse(x, y, rx, ry, rot, a0, a1, ccw); this.pb(x, y, Math.max(rx, ry)); this.rectOnly = -1; }
-  rect(x, y, w, h){ this.sp().rect(x, y, w, h); this.pb(x, y); this.pb(x + w, y + h); this.pb(x + w, y); this.pb(x, y + h); this.rectOnly = this.rectOnly === 0 ? 1 : -1; this.lastRect = [x, y, w, h]; }
-  roundRect(x, y, w, h, r){ this.sp().roundRect(x, y, w, h, r); this.pb(x, y); this.pb(x + w, y + h); this.pb(x + w, y); this.pb(x, y + h); this.rectOnly = -1; }
+  moveTo(x, y){ this.sp().moveTo(x, y); this.pb(x, y); this.rectOnly = -1; const P = this.poly; if (P && !P.length){ const m = this.st.m; P.push(m[0]*x + m[2]*y + m[4], m[1]*x + m[3]*y + m[5]); } else this.poly = null; }
+  lineTo(x, y){ this.sp().lineTo(x, y); this.pb(x, y); this.rectOnly = -1; const P = this.poly; if (P && P.length && P.length < 20){ const m = this.st.m; P.push(m[0]*x + m[2]*y + m[4], m[1]*x + m[3]*y + m[5]); } else this.poly = null; }
+  quadraticCurveTo(a, b, x, y){ this.poly = null; this.sp().quadraticCurveTo(a, b, x, y); this.pb(a, b); this.pb(x, y); this.rectOnly = -1; }
+  bezierCurveTo(a, b, c, d, x, y){ this.poly = null; this.sp().bezierCurveTo(a, b, c, d, x, y); this.pb(a, b); this.pb(c, d); this.pb(x, y); this.rectOnly = -1; }
+  arc(x, y, r, a0, a1, ccw){ this.poly = null; this.sp().arc(x, y, r, a0, a1, ccw); this.pb(x, y, r); this.rectOnly = -1; }
+  arcTo(a, b, c, d, r){ this.poly = null; this.sp().arcTo(a, b, c, d, r); this.pb(a, b, r); this.pb(c, d, r); this.rectOnly = -1; }
+  ellipse(x, y, rx, ry, rot, a0, a1, ccw){ this.poly = null; this.sp().ellipse(x, y, rx, ry, rot, a0, a1, ccw); this.pb(x, y, Math.max(rx, ry)); this.rectOnly = -1; }
+  rect(x, y, w, h){ this.poly = null; this.sp().rect(x, y, w, h); this.pb(x, y); this.pb(x + w, y + h); this.pb(x + w, y); this.pb(x, y + h); this.rectOnly = this.rectOnly === 0 ? 1 : -1; this.lastRect = [x, y, w, h]; }
+  roundRect(x, y, w, h, r){ this.poly = null; this.sp().roundRect(x, y, w, h, r); this.pb(x, y); this.pb(x + w, y + h); this.pb(x + w, y); this.pb(x, y + h); this.rectOnly = -1; }
   pathBox(p, pad){ if (p && typeof p === 'object' && p.__bb && isFinite(p.__bb[0])){ const b = p.__bb; return this.devBox(b[0], b[1], b[2], b[3], pad); }
     if (p && typeof p === 'object') return this.cut(-1e9, -1e9, 1e9, 1e9);      // (a Path2D without its box: the whole frame)
     const B = this.box; return B ? this.cut(B[0] - pad, B[1] - pad, B[2] + pad, B[3] + pad) : null; }
-  fill(p, rule){ this.sync(); const P = typeof p === 'object' ? p : null; this.viaS(s => { if (P) s.fill(P, rule); else s.fill(p); }, this.pathBox(P, 2)); }
+  /* a plain fill of one convex polygon of a few corners (a dungeon's floor tiles shaded, a flood's water: hundreds a frame) laid
+     on the chip as triangles, not on the scratch canvas (WebGL stage 4); its edges the chip's, crisp as the pixel art's own */
+  polyFill(){ const Q = this.poly, n = Q ? Q.length >> 1 : 0, fs = this.st.fillStyle; if (n < 3 || n > 10 || typeof fs !== 'string' || !this.plain()) return false;
+    let sg = 0; for (let i = 0; i < n; i++){ const j = (i + 1) % n, k = (i + 2) % n, cr = (Q[2*j] - Q[2*i])*(Q[2*k + 1] - Q[2*j + 1]) - (Q[2*j + 1] - Q[2*i + 1])*(Q[2*k] - Q[2*j]); if (Math.abs(cr) < 1e-9) continue; const s = cr > 0 ? 1 : -1; if (sg && s !== sg) return false; sg = s; }
+    if (!sg) return true;      // (nothing to fill: a flat shape)
+    COUNT.n++; const c = colourOf(fs, this.s), a = c[3]*this.st.globalAlpha; if (a <= 0) return true; this.layGroup();
+    const ch = this.chip, W = ch.white; ch.use(W.p.t, BLEND[this.st.globalCompositeOperation], 0, this.scOf(), W.p.layer);
+    const col = pack(Math.round(c[0]*a), Math.round(c[1]*a), Math.round(c[2]*a), Math.round(a*255));
+    if (n === 4) ch.quad4(Q[0], Q[1], Q[2], Q[3], Q[6], Q[7], Q[4], Q[5], W.u, W.v, col);
+    else for (let i = 1; i < n - 1; i++) ch.quad4(Q[0], Q[1], Q[2*i], Q[2*i + 1], Q[2*i + 2], Q[2*i + 3], Q[2*i + 2], Q[2*i + 3], W.u, W.v, col);
+    return true; }
+  fill(p, rule){ this.sync(); const P = typeof p === 'object' ? p : null; if (!P && this.poly && this.polyFill()) return; this.viaS(s => { if (P) s.fill(P, rule); else s.fill(p); }, this.pathBox(P, 2)); }
   stroke(p){ this.sync(); const m = this.st.m, lw = this.st.lineWidth*Math.max(Math.hypot(m[0], m[1]), Math.hypot(m[2], m[3])) + 3, P = typeof p === 'object' ? p : null;
     this.viaS(s => { if (P) s.stroke(P); else s.stroke(); }, P ? (P.__bb && isFinite(P.__bb[0]) ? this.devBox(P.__bb[0], P.__bb[1], P.__bb[2], P.__bb[3], lw) : this.cut(-1e9, -1e9, 1e9, 1e9)) : this.pathBox(null, lw)); }
   strokeRect(x, y, w, h){ this.sync(); const m = this.st.m, lw = this.st.lineWidth*Math.max(Math.hypot(m[0], m[1]), Math.hypot(m[2], m[3])) + 3; this.viaS(s => s.strokeRect(x, y, w, h), this.devBox(x, y, x + w, y + h, lw)); }
