@@ -6,6 +6,7 @@
    - A LULL: each badly hurt post: HOLD, FALL BACK, SEND THE RESERVE.
    - ASHGRAVE LANDS: STRIKE THE WINGS, THE CLAWS, THE TAIL, THE JAW, or THE STEWARD'S CALL.
    View only: answers go through sim/war.js answer, recorded for the war's replay. */
+import { sheetHead } from './ironhead.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, wrap } from '../gfx/font.js';
 import { statusStrip, speedBox } from './header.js';
@@ -14,9 +15,9 @@ import { partBars } from './warview.js';
 import { answerAsh } from '../sim/ashfall.js';
 import { emJoins, EM_SAY } from '../sim/emeritus.js';
 
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', RED = '#e0603c', GREEN = '#7cc46a', AMBER = '#e0b040';
+const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', RED = '#e0603c', GREEN = '#7cc46a', AMBER = '#e0b040';
 const BTN = 22, ROW = 28;
-function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); if (title){ const tw = title.length*5 + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); } }
+function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 const btn = (h, g, x, y, w, t, def, fn, tip) => { nine(g, 'plate', x, y, w, BTN, 4); if (def){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(x + .5, y + .5, w - 1, BTN - 1); } T(g, t, x + w/2, y + (BTN - 6)/2, def ? GOLD : CREAM, 'center'); h.hits.unshift({x, y: y - 3, w, h: ROW, fn, tip}); };
 
 /* how a post stands, for the strip: its colour and word */

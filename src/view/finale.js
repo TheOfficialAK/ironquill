@@ -20,7 +20,7 @@ import { markBeat, beaconsBeat, riseBeat, quarterBeat, tableBeat } from './final
 
 export { BEATS, FIN_END };
 export const SKIP_HOLD = 1, FADE = .4, BUDGET = 12;
-const CREAM = '#e8e2f2', DIM = '#a39cba', GOLD = '#f2c55e';
+const CREAM = '#e6e8ec', DIM = '#a8adb8', GOLD = '#f2c55e';
 const MARK_WORD = {rank: 'RANK S', ash: 'THE CRYPT OF ASH', top: 'FIRST AMONG THE GUILDS', boss: 'ASHGRAVE SLAIN'};
 const EXTRA_WORD = {bestiary: 'THE BESTIARY FILLED', houses: 'TRUSTED BY THE THREE HOUSES', hall: 'THE HALL AT ITS FINEST', relics: 'SIX RELICS', regions: 'EVERY TALE TOLD', cult: 'THE CULT BROKEN', legend: 'THE HEIGHT OF THEIR CRAFT'};
 export const FV = globalThis.__IQ_FINALE = {on: false, t: 0, replay: false, snap: null, sc: {}, jobs: [], hold: 0, holding: false, hits: [], shot: null, g: null};
@@ -110,10 +110,10 @@ export function finaleFrame(ctx, ug, dev, dt){ if (!FV.on) return true; buildSte
   else if (id === 'rise'){ const S = FV.sc.rise; lay(cg, S, bt, (S.h - FH)*Math.min(1, Math.max(0, bt - 6.5)/4)); words.push(bt < 6.5 ? 'AT THE ASHGATE, THE GROUND SHUDDERS' : 'THE UNENDING RISES'); }
   // the fade through dark at each beat's edges; the first beat eases the world to stillness
   const fadeA = id === 'hold' ? Math.min(.85, bt/5) : Math.max(0, 1 - Math.min(bt, b1 - b0 - bt)/FADE);
-  if (fadeA > 0){ cg.fillStyle = `rgba(7,6,10,${fadeA.toFixed(3)})`; cg.fillRect(0, 0, FW, FH); }
+  if (fadeA > 0){ cg.fillStyle = `rgba(8,9,11,${fadeA.toFixed(3)})`; cg.fillRect(0, 0, FW, FH); }
   const k = Math.max(dev.W/FW, dev.H/FH), ox = Math.round((dev.W - FW*k)/2), oy = Math.round((dev.H - FH*k)/2);
   ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#07060a'; ctx.fillRect(0, 0, dev.W, dev.H);
-  if (warNow || viewNow){ if (warNow) warBeatFrame(ctx, dev, warNow, bt, Math.min(.1, dt)); else viewNow(); if (fadeA > 0){ ctx.fillStyle = `rgba(7,6,10,${fadeA.toFixed(3)})`; ctx.fillRect(0, 0, dev.W, dev.H); } }
+  if (warNow || viewNow){ if (warNow) warBeatFrame(ctx, dev, warNow, bt, Math.min(.1, dt)); else viewNow(); if (fadeA > 0){ ctx.fillStyle = `rgba(8,9,11,${fadeA.toFixed(3)})`; ctx.fillRect(0, 0, dev.W, dev.H); } }
   else ctx.drawImage(COMP.c, ox, oy, FW*k, FH*k);
 
   // the words: one line low on the screen; the founder's few words in a bubble; SKIP after the first beat
@@ -189,7 +189,7 @@ function bannerHung(I, t){ const cols = I.cols || ['#1e2a5a', '#e8b04a'], D = I.
   return c; }
 const shadeOf = c => { const n = parseInt(c.slice(1), 16), f = v => Math.round(v*.72).toString(16).padStart(2, '0'); return '#' + f(n >> 16 & 255) + f(n >> 8 & 255) + f(n & 255); };
 /* beat 7 (no views): the guild's banner in its own design fills the screen */
-function bannerLive(g, t, I){ const cols = I.cols || ['#1e2a5a', '#e8b04a'], gr = g.createLinearGradient(0, 0, 0, FH); gr.addColorStop(0, '#1a1426'); gr.addColorStop(1, '#0c0a12'); g.fillStyle = gr; g.fillRect(0, 0, FW, FH);
+function bannerLive(g, t, I){ const cols = I.cols || ['#1e2a5a', '#e8b04a'], gr = g.createLinearGradient(0, 0, 0, FH); gr.addColorStop(0, '#1a1426'); gr.addColorStop(1, '#0a0b0e'); g.fillStyle = gr; g.fillRect(0, 0, FW, FH);
   const c = cloth(I.design || {div: 'plain', em: 'quill'}, cols, 60, 120, 'tail'), s = 1.4, w = Math.round(c.width*s), h = Math.round(c.height*s), x = Math.round((FW - w)/2), y = 78;
   softLight(g, FW/2, y + h/2, 90, '255,200,120', .25 + .1*Math.sin(t*2));
   g.fillStyle = '#7a522c'; g.fillRect(x - 6, y - 4, w + 12, 3); g.fillStyle = '#f2d266'; g.fillRect(x - 8, y - 5, 3, 5); g.fillRect(x + w + 5, y - 5, 3, 5);

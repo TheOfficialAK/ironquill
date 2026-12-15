@@ -220,7 +220,7 @@ function info(d){
       wdist = new Float32Array(N); softN = new Uint8Array(N);
       for (let i = 0; i < N; i++){ wdist[i] = wet(i) ? -(Math.min(4, dw[i]) - .5) : dl[i] < 99 && soft(i) ? Math.min(4, dl[i]) - .5 : 9;
         if (wet(i)){ const x = i % W, y = (i / W) | 0; for (let k = 0; k < 8 && !softN[i]; k++){ const xx = x + [-1, 1, 0, 0, -1, 1, -1, 1][k], yy = y + [0, 0, -1, 1, -1, -1, 1, 1][k]; if (xx >= 0 && yy >= 0 && xx < W && yy < H && soft(yy*W + xx)) softN[i] = fkk[yy*W + xx] + 1; } } } } }
-  I = {ws, softN, wdist, dryOf, d, W, H, tiles, fk: d.fk || (LK && LK.fk) || null, cinder: !!d.cinder, north: d.north || null, ashF, snowOwn: d.snow || (LK && LK.snow) || null, axis, mid, half, tint: LK && LK.tint ? LK.tint[3] : 0, tintC: LK && LK.tint ? pack(LK.tint[0], LK.tint[1], LK.tint[2]) : 0, stream: d.stream || null, wd, wn, sh, ford, road: d.road || null, line: d.line || null, plaza: d.plaza || null, ground: d.line ? d.line.ground : M_GRASS, seed, dungeon: !d.fk, scene: d.kind === 'scene', ragged: !!(d.raid && d.fk)};
+  I = {ws, softN, wdist, dryOf, d, W, H, tiles, fk: d.fk || (LK && LK.fk) || null, cinder: !!d.cinder, north: d.north || null, ashF, snowOwn: d.snow || (LK && LK.snow) || null, axis, mid, half, tint: LK && LK.tint ? LK.tint[3] : 0, tintC: LK && LK.tint ? pack(LK.tint[0], LK.tint[1], LK.tint[2]) : 0, stream: d.stream || null, wd, wn, sh, ford, road: d.road || null, line: d.line || null, plaza: d.plaza || null, ground: d.line ? d.line.ground : M_GRASS, seed, dungeon: !d.fk, scene: d.kind === 'scene', ragged: !!(d.raid && d.fk), walks: walksOf(d)};
   INFO.set(d, I); return I;
 }
 /* the material of cell i (-1: no floor) */
@@ -267,6 +267,18 @@ function roadAt(L, wc, wr, s){
   if (L.cross != null){ const b = wr*.3 + L.ph*1.7, cx = L.cross + Math.sin(b)*.22, s2 = (wc - cx)/Math.sqrt(1 + (Math.cos(b)*.066)**2); if (Math.abs(s2) < Math.abs(sd)){ sd = s2; along = wr + 500; } }
   ROADS = sd; ROADHW = L.hw + (vn(along*.55, 3.7, s + 71) - .5)*.34 + (vn(along*2.3, 9.1, s + 72) - .5)*.14;
 }
+
+/* footpaths trodden across grass at any angle (the Guild Tourney's ground, iq-m5-408: sim/arenamap.js d.walks, each
+   [x0, y0, x1, y1, half width] in cells): drawn from their smooth middle lines like the road, so a path that runs across
+   the cells never shows as a staircase of diamonds; packed earth with the grass creeping in at its edges, no wheel ruts.
+   near: the cells within reach of one, worked out once a map */
+function walksOf(d){ const L = d.walks; if (!L || !L.length) return null; const W = d.W, H = d.H, near = new Uint8Array(W*H);
+  for (const [x0, y0, x1, y1, hw] of L){ const r = hw + 1.6, a = Math.max(0, Math.floor(Math.min(x0, x1) - r)), b = Math.min(W - 1, Math.ceil(Math.max(x0, x1) + r)), c = Math.max(0, Math.floor(Math.min(y0, y1) - r)), e = Math.min(H - 1, Math.ceil(Math.max(y0, y1) + r));
+    for (let y = c; y <= e; y++) for (let x = a; x <= b; x++) if (segD(x0, y0, x1, y1, x + .5, y + .5) < r) near[y*W + x] = 1; }
+  return {L, near}; }
+const segD = (x0, y0, x1, y1, x, y) => { const dx = x1 - x0, dy = y1 - y0, l2 = dx*dx + dy*dy || 1e-9, t = Math.max(0, Math.min(1, ((x - x0)*dx + (y - y0)*dy)/l2)); return Math.hypot(x - x0 - dx*t, y - y0 - dy*t); };
+/* how far inside the nearest footpath a point is (cells; negative outside it), its edge wavering a little along its length */
+function walkIn(Wk, wc, wr, s){ let best = -9; for (const [x0, y0, x1, y1, hw] of Wk.L){ const e = hw + (vn(wc*.6, wr*.6, s + 81) - .5)*.36 + (vn(wc*2.2, wr*2.2, s + 82) - .5)*.14 - segD(x0, y0, x1, y1, wc, wr); if (e > best) best = e; } return best; }
 
 /* ------------------------------------------------------------------ fields at a cell's corners */
 /* the slowly changing fields (broad patches, the green's hue, dry grass, drifts of flowers, tree shade, how near the
@@ -794,6 +806,7 @@ function paintCell(I, c, r, buf, w, h, bx, by, X0, Y0){
   // the road: only cells near enough to it look
   let nearRoad = false; const Ln = I.line;
   if (Ln && (own === M_GRASS || own === M_SAND || edge)){ roadAt(Ln, c + .5, r + .5, I.seed); nearRoad = Math.abs(ROADS) < Ln.hw + 2.4; }
+  const nearWalk = !!(I.walks && I.walks.near[i] && (own === M_GRASS || own === M_SAND));      // (a footpath across the grass, iq-m5-408)
   // the stream: its banks follow its winding middle rather than the cells
   let nearStream = false; const St = I.stream;
   if (St && own !== M_PLANK && SOFT[own]){ streamAt(St, c + .5, r + .5, I.seed); nearStream = Math.abs(STRS) < St.hw + 2.2; if (nearStream){ edge = true; if (Ln && !nearRoad){ roadAt(Ln, c + .5, r + .5, I.seed); nearRoad = Math.abs(ROADS) < Ln.hw + 2.4; } } }
@@ -807,7 +820,7 @@ function paintCell(I, c, r, buf, w, h, bx, by, X0, Y0){
   // (a soft bank's relief only where nothing built is about: a quay or a deck has its own face)
   let built = false; if (I.ws){ if (deckKind(own) >= 0) built = true; else if (own === M_WATER) for (let dy = -1; dy <= 1 && !built; dy++) for (let dx = -1; dx <= 1; dx++){ const x = c + dx, y = r + dy; if ((dx || dy) && x >= 0 && y >= 0 && x < W && y < H && (edgeKind(I, y*W + x) >= 0 || I.ws.span && I.ws.span[y*W + x])){ built = true; break; } } }
   NEED.fill(0); corners(I, c, r, NEEDS[own]); if (I.cinder){ corners(I, c, r, STONE_F); corners(I, c, r, DIRT_F); } if (rag){ corners(I, c, r, STONE_F); corners(I, c, r, GRASS_F); corners(I, c, r, DIRT_F); }
-  if (edge || nearRoad){ corners(I, c, r, GRASS_F); corners(I, c, r, DIRT_F); corners(I, c, r, WAT_F); corners(I, c, r, COB_F); }
+  if (edge || nearRoad || nearWalk){ corners(I, c, r, GRASS_F); corners(I, c, r, DIRT_F); corners(I, c, r, WAT_F); corners(I, c, r, COB_F); }
   for (let n = 0; n < TINA.length; n++){ const k = TINA[n], px = k & 31, py = k >> 5, x = bx + px, y = by + py; if (x < 0 || y < 0 || x >= w || y >= h) continue;
     const wc = c + TU[k], wr = r + TV[k], X = X0 + px, Y = Y0 + py; Q0 = QA[k]; Q1 = QB[k]; Q2 = QC[k]; Q3 = QD[k];
     let m = own, wear = 0;
@@ -829,6 +842,9 @@ function paintCell(I, c, r, buf, w, h, bx, by, X0, Y0){
     if (nearRoad && (m === M_GRASS || m === M_SAND)){ roadAt(Ln, wc, wr, I.seed); const a = Math.abs(ROADS);
       if (a < ROADHW) col = road(I, wc, wr, X, Y);
       else if (a < ROADHW + .55 && m === M_GRASS) wear = Math.max(wear, (1 - (a - ROADHW)/.55)*.7); }
+    if (col < 0 && nearWalk && m === M_GRASS){ const e = walkIn(I.walks, wc, wr, I.seed);      // a footpath: packed earth, the grass creeping in at its edges in tufts, worn grass beside it
+      if (e > 0){ const n = e < .3 ? vn(wc*2.4, wr*2.4, I.seed + 83)*.65 + h2(X, Y, I.seed + 84)*.35 : 1; if (n >= (1 - e/.3)*.95) col = dirt(I, wc, wr, X, Y, .06 + Math.min(.08, e*.06), 0); else wear = Math.max(wear, .8); }
+      else if (e > -.6) wear = Math.max(wear, (1 + e/.6)*.7); }
     if (col < 0 && I.cinder && (m === M_COBBLE || m === M_STONE || m === M_FLAG || m === M_SAND)){ col = m === M_COBBLE || m === M_STONE ? cinderCobble(I, wc, wr, X, Y) : m === M_FLAG ? cinderFlag(I, wc, wr, X, Y) : cinderDirt(I, wc, wr, X, Y); if (!I.d.sky || I.d.sky[i]) col = ashOver(I, col, wc, wr, X, Y); }      // (iq-m5-085; never ash drifted indoors)
     if (col < 0) switch (m){
       case M_GRASS: col = grass(I, wc, wr, X, Y, wear); if (I.north) col = northTone(col, NGRASS[I.north], .7); break;

@@ -37,7 +37,7 @@ export const WORD_RULES = [
   {id: 'rank-more', re: /\btap the rank for more\b/i, says: 'says "Tap the rank for more" (reworded)', sev: 'error', src: 'round 6 (31 Oct)'},
   {id: 'mark-left', re: /«[^»]*»/, says: 'leaves a mark unfilled', sev: 'error', src: 'the guild\'s name (1 Nov)'},
   {id: 'cult-tale', re: /\b(its|the Cult's|the cult's|Cult's) last tale\b/i, says: 'calls the Ashen Cult\'s final chapter "its last tale" (say plainly: the hunt for its leader, the Ash Preacher, the last chapter of the Cult\'s story)', sev: 'error', src: 'the user\'s point 17 (7 Nov)'},
-  {id: 'old-path', re: /\bGuild Board\b|\bGUILD BOARD\b|\b(CHARTER|HOUSEHOLD|COURIERS|JOURNAL|BESTIARY|HOUSES|WALL|NOTICES|TREASURY|ROOMS) tab\b|\bTHE HALL tab\b|\bJOURNAL\b|\bboard's (HOUSES|WALL|NOTICES|BESTIARY)\b|\bjournal's (LEGENDS|QUESTS)\b|\b[Tt]ap the rank on the Guild screen\b/, says: 'names a tab or plate that no longer exists (the Guild screen is tiles since iq-m5-176: CHARTER, THE STORY in the quest book, NOTICES, THE WALL, BESTIARY, NOBLE HOUSES, OTHER GUILDS...)', sev: 'error', src: 'finding your way (7 Nov): no line may name a tab or plate that no longer exists'},
+  {id: 'old-path', re: /\bGuild Board\b|\bGUILD BOARD\b|\b(CHARTER|HOUSEHOLD|COURIERS|JOURNAL|BESTIARY|HOUSES|WALL|NOTICES|TREASURY|ROOMS) tab\b|\bTHE HALL tab\b|\bJOURNAL\b|\bboard's (HOUSES|WALL|NOTICES|BESTIARY)\b|\bjournal's (LEGENDS|QUESTS)\b|\b[Tt]ap the rank on the Guild screen\b|\bRUNNING THE GUILD\b|\bTHE GUILD'S LOOK\b|\b(?:under|in) (?:THE WORLD|OTHER GUILDS|HELP) (?:on|\(on|\(the) (?:the )?Guild screen\b|\bGUILD, (?:THE WORLD|OTHER GUILDS|HELP)\b/, says: 'names a tab, plate or Guild group that no longer exists (the Guild screen is tiles since iq-m5-176: CHARTER, THE STORY in the quest book, NOTICES, THE WALL, BESTIARY, NOBLE HOUSES, OTHER GUILDS...; its groups since the menu tree pass, 15 Dec: ALLIES, RIVALS AND CALLS, SQUADS, HELPERS AND ORDERS, THE REALM AND THE YEAR, COLLECTIONS, LOOK, SETTINGS AND HELP)', sev: 'error', src: 'finding your way (7 Nov): no line may name a tab or plate that no longer exists'},
   {id: 'abilities', re: /\babilit(y|ies)\b/i, says: 'says "abilities" (the calling\'s own moves are its instincts; the user\'s word, 14 Nov)', sev: 'error', src: 'the user, 14 Nov: the hero page\'s ABILITIES renamed INSTINCTS'},
   {id: 'quests-path', re: /\bTHE STORY on the Guild screen\b|\ba town's QUESTS HERE\b|\bQUESTS HERE in a town\b/, says: 'names the quest book\'s old ways in (the Guild screen\'s tile is QUESTS and a town\'s chip QUESTS since iq-m5-289)', sev: 'error', src: 'the user, 14 Nov: "quests tab should be more easily seen and found"'},
   {id: 'long-decimal', re: /(?<![\w.])[+\-−]?\d+\.\d{3,}(?![\w.])/, says: 'shows a raw number with more than two decimals (whole numbers, or one decimal under 10, as the item card)', sev: 'error', src: 'the user\'s point 14 (11 Nov): "(+0.029947372828 power)"'},
@@ -152,7 +152,10 @@ export async function since(ref){
    sheet, a THE STORY tile, the BUILD plate). Pointing at the tab bar itself ("COMPANY at the bottom") is fine: the tab is
    the button. Tips and the Handbook's pages explain where things are and carry the HANDBOOK line; they are not held */
 export const POINTS = /\b(?:on|in|from|at|under|via|through)\s+(?:the\s+|a\s+|its\s+|your\s+|their\s+)?(?:[A-Za-z]+'s\s+)?(?:Guild screen|guild board|[A-Z][A-Za-z']*(?:\s[A-Z][A-Za-z']*){0,2}(?:'s)?\s(?:tab|tile|plate|sheet|screen)s?)\b|\(\s*[A-Z][A-Z' ]{2,}\s(?:tab|tile|plate)\)/;
-export const pointsAt = s => POINTS.test(String(s)) && !/\bat the bottom\b/i.test(String(s));
+/* (the menus audit, 14 Dec) a button named in words where it is not ("HOLD THE RITE on their page", "TAKE IT ON in the
+   quest book"), and a menu path in brackets ("(HEROES, SQUADS)"): both send the player off with no button */
+export const NAMES_PATH = /\b[A-Z][A-Z']{2,}(?: [A-Z][A-Z']*){0,3} (?:on|in) (?:their|its|his|her|the) (?:page|card|quest book)\b|\(\s*[A-Z][A-Z']{2,}(?: [A-Z']+)*(?:,\s*[A-Z][A-Z']{2,}(?: [A-Z']+)*)+\s*\)/;
+export const pointsAt = s => (POINTS.test(String(s)) || NAMES_PATH.test(String(s))) && !/\bat the bottom\b/i.test(String(s));
 /* the files whose words explain rather than send (the glossary, the Handbook and their sheets) */
 const DEAD_SKIP = /^src\/view\/(tips|handbook|handbooksheet|placetips|tipcard)\.js$/;
 /* a source line drawn with its button: the helpers that put one beside the words (hud.js tbGo, goPara, waitLine) */
@@ -176,7 +179,22 @@ export function deadRendered(texts, hits){
     const str = P.map(p => p.str.trim()).join(' '); if (!pointsAt(str)) continue;
     const y0 = P[0].y, y1 = P[P.length - 1].y + 10;
     if (!(hits || []).some(h => h.go && h.y < y1 + 24 && h.y + h.h > y0 - 24)) out.push(str); }
-  return [...new Set(out)]; }
+  return [...new Set(out.concat(offersRendered(texts, hits)))]; }
+/* no dead ends on every screen (the menus audit, the owner, 14 Dec: "how do i add squads to the hunt? its these types of
+   menu that is are unintuitive and has a dead end", then "do an audit of every feature that has a dead end menu"): a line
+   that offers something to do (room for more, an open seat, hire below, owed a rite, can join) has a button that acts
+   (a hit with a press, not a tooltip) beside it or within a few lines under it, unless the same line says why it cannot
+   be done. hits: the HUD's, each marked act when it does something */
+export const OFFERS = /\bRoom for \d+ more\b|\b(?:an |the )?open seats?\b|\b(?:hire|recruit|add|invite|choose|pick)\b[^.]{0,40}\bbelow\b|\bis owed\b|\bcan (?:join|be (?:built|raised|added|hired|held|taken up))\b|\b(?:\d+|no|one|two|three) (?:free )?(?:slots?|seats?|beds?) (?:free|open|left)\b/i;
+const REASON = /\b(?:but|cannot|can't|not (?:yet|now|free|enough)|too (?:few|late|far)|only|needs?|until|once|full|none|nobody|no room)\b/i;
+export function offersRendered(texts, hits){
+  const out = [], T = texts.filter(t => String(t.str || '').trim()).slice().sort((a, b) => a.y - b.y || a.x - b.x), used = new Set();
+  for (const t of T){ if (used.has(t)) continue; const P = [t]; used.add(t);
+    for (let k = 0; k < 6; k++){ const last = P[P.length - 1], nx = T.find(u => !used.has(u) && Math.abs(u.x - last.x) <= 1 && Math.abs(u.y - last.y - 10) <= 1); if (!nx) break; P.push(nx); used.add(nx); }
+    const str = P.map(p => p.str.trim()).join(' '); if (!OFFERS.test(str) || REASON.test(str)) continue;
+    const y0 = P[0].y, y1 = P[P.length - 1].y + 10;
+    if (!(hits || []).some(h => (h.act || h.go) && h.y < y1 + 60 && h.y + h.h > y0 - 24)) out.push(str); }
+  return out; }
 
 /* for tools/uiaudit.cjs: the lines drawn on a screen, as {str} records; returns ["rule: line"] */
 export async function rendered(lines){

@@ -17,6 +17,9 @@ import { bust, folkSpec } from './portrait.js';
 import { specOf } from './bustrig.js';
 import { lookOf } from './herolook.js';
 import { SCENE_H, shopLayout, placeWares, tavernLayout, boardLayout } from './scenelayout.js';
+import { O as IO, at as ioAt, R as R2, ch as chIO, shade as shadeIO, roomLight, clipScene, ironRim, keeperPose, keeperWork, keeperSay, keeperSaid, firstSight, greetFor, lineFor, bubble, liftOf, pickGlow, wareShadow, dusk, lampGlow, lantern, candle as candleIO, flame, flicker, glow as glowIO, hs as hsIO, brassPager, shaft } from './interiors.js';      /* the shops' polish (14 Dec) */
+import { shopKind, shopRoom, shopCounter, shopLive, shopLights, shopLamps, cat } from './shoprooms.js';
+import { TAVERN_KINDS, BACK_Y, tavernPlan, tavernRoom, tavernFront, fireLive, smokeLive, recruitLife, patronOf, petSpot, hound, windowGlass } from './taverns.js';
 export { SCENE_H, shopLayout, placeWares, tavernLayout, boardLayout };
 
 export { SCENE_TIPS } from './scenetips.js';
@@ -36,35 +39,8 @@ function baked(key, w, h, paint){ let c = BAKED.get(key); if (c) return c; c = m
 /* a plank or beam: lit top edge, body, dark underside, its shadow cast down-right on the wall */
 function plank(g, x, y, w, h, R, shadow){ if (shadow) rect(g, SH, x + 2, y + h, w, shadow); rect(g, R[1], x, y, w, h); rect(g, R[0], x, y, w, 1); rect(g, R[2], x, y + h - 1, w, 1); }
 const WOOD = ['#b88a5a', '#8a6038', '#5e3e22', '#3e2814'], DARKWOOD = ['#8a6444', '#64442c', '#46301e', '#2c1c12'], STONE = ['#a8a0a8', '#7e7682', '#5a5260', '#3a3442'];
-/* a wall's paint with a soft texture that only steps one tone (never noise) */
-function wallPaint(g, x, y, w, h, R, seed){ rect(g, R[1], x, y, w, h); for (let j = 0; j < h; j += 2) for (let i = 0; i < w; i += 2){ const v = (hs(seed + ':' + ((i/6)|0) + ',' + ((j/4)|0)) % 7); if (v === 0) rect(g, R[0], x + i, y + j, 2, 2); else if (v === 1) rect(g, R[2], x + i, y + j, 2, 2); } }
 
 /* ------------------------------------------------------------------ the shop */
-function shopBack(g, w, H, L, seed){ const cy = L.counterY, plaster = (hs(seed) % 3) === 0 ? ['#d8c8a8', '#bca888', '#96846a', '#6a5c4a'] : (hs(seed) % 3) === 1 ? ['#c8bca8', '#aa9e8a', '#847a6a', '#5c544a'] : ['#d4bc9a', '#b49c7a', '#8c785c', '#625240'];
-  wallPaint(g, 0, 0, w, cy, plaster, seed);
-  for (let x = 4; x < w; x += 64) plank(g, x, 0, 5, cy, DARKWOOD);                        // timber posts
-  plank(g, 0, 0, w, 6, DARKWOOD, 2);                                                       // the beam under the ceiling
-  rect(g, DARKWOOD[2], 0, cy - 14, w, 14); for (let x = 0; x < w; x += 9) rect(g, DARKWOOD[3], x, cy - 14, 1, 14); rect(g, DARKWOOD[1], 0, cy - 14, w, 1);   // wainscot
-  // the rack: two uprights and three pegs, on the left
-  plank(g, 8, 8, 3, 78, WOOD, 0); plank(g, 33, 8, 3, 78, WOOD, 0); for (const py of [10, 46, 82]) plank(g, 8, py, 28, 3, WOOD, 3);
-  // the shelves on brackets, their shadow on the wall
-  for (const sy of [38, 70]){ plank(g, L.sx0, sy, L.sx1 - L.sx0, 3, WOOD, 4); for (let bx = L.sx0 + 6; bx < L.sx1; bx += Math.max(40, Math.floor((L.sx1 - L.sx0)/3))){ rect(g, WOOD[2], bx, sy + 3, 2, 5); rect(g, WOOD[3], bx + 2, sy + 3, 1, 5); } }
-  // a window high on the wall at the right, light falling from it
-  const wx = w - 46; rect(g, '#3a3448', wx - 1, 8, 20, 16); rect(g, '#8ab0d0', wx, 9, 18, 14); rect(g, '#b8d4e8', wx, 9, 8, 6); rect(g, DARKWOOD[1], wx + 8, 9, 2, 14); rect(g, DARKWOOD[1], wx, 15, 18, 2);
-  rect(g, 'rgba(255,244,214,.06)', wx - 30, 24, 50, cy - 24);
-  // the floor and the counter
-  rect(g, '#4a3626', 0, cy, w, H - cy); for (let y = cy + 3; y < H; y += 5) rect(g, '#3a2a1e', 0, y, w, 1);
-  rect(g, SH, 10, cy - 2, w - 18, 4); }
-function counter(g, w, H, L){ const cy = L.counterY, x0 = 6, x1 = w - 6;
-  rect(g, SH, x0 + 3, cy + 30, x1 - x0, 5);                                                // its shadow on the floor
-  rect(g, WOOD[2], x0, cy + 4, x1 - x0, 28); for (let x = x0 + 4; x < x1 - 4; x += 34){ rect(g, WOOD[1], x, cy + 8, 28, 20); rect(g, WOOD[0], x, cy + 8, 28, 1); rect(g, WOOD[3], x, cy + 27, 28, 1); rect(g, WOOD[3], x + 27, cy + 8, 1, 20); }
-  plank(g, x0 - 2, cy, x1 - x0 + 4, 4, WOOD, 0); rect(g, WOOD[3], x0 - 2, cy + 4, x1 - x0 + 4, 1);
-  // on the counter: a ledger, the scales and a stack of coin, a candle
-  const bx = x0 + 6; rect(g, '#6a2a2a', bx, cy - 4, 14, 4); rect(g, '#efe6d0', bx + 1, cy - 5, 12, 2); rect(g, '#8a3a3a', bx, cy - 4, 14, 1);
-  const sx = bx + 22; rect(g, '#c08a2c', sx + 5, cy - 12, 1, 12); rect(g, '#f2c55e', sx, cy - 12, 11, 1); rect(g, '#c08a2c', sx, cy - 9, 4, 1); rect(g, '#c08a2c', sx + 7, cy - 8, 4, 1); rect(g, '#7a5218', sx + 3, cy - 1, 5, 1);
-  rect(g, '#f2c55e', sx + 15, cy - 3, 4, 3); rect(g, '#fff2b0', sx + 15, cy - 3, 4, 1); rect(g, '#c08a2c', sx + 16, cy - 5, 3, 2); }
-function candle(g, x, y, t){ rect(g, '#efe6d0', x, y - 6, 2, 6); rect(g, '#bdb5a8', x + 1, y - 6, 1, 6); const f = Math.sin(t*9 + x) > 0 ? 1 : 0; rect(g, '#ffd27a', x, y - 9 - f, 2, 3); rect(g, '#fff6c8', x, y - 8, 1, 1);
-  const r = 26 + f*2, G = g.createRadialGradient ? g.createRadialGradient(x + 1 + OX, y - 8 + OY, 1, x + 1 + OX, y - 8 + OY, r) : null; if (G){ G.addColorStop(0, 'rgba(255,214,140,.28)'); G.addColorStop(1, 'rgba(255,214,140,0)'); g.fillStyle = G; g.fillRect(x - r + OX, y - 8 - r + OY, r*2, r*2); } }
 /* what fills a shelf where no ware stands: jars, folded cloth, a small crate, a coil of rope (seeded by the slot, so it
    stays put); things on a shelf stand on it with their shadow, lit from the left */
 const CLOTH = [['#c8604a', '#a4442e', '#7a2e1e'], ['#5a7aa8', '#3e5a86', '#2a3e5e'], ['#a8a060', '#86803e', '#5e5a28'], ['#8a5a8a', '#6a3e6a', '#4a284a']];
@@ -75,65 +51,105 @@ function dressing(g, b, k){ const x = b.x, y = b.y + 18;
     case 1: { const c = CLOTH[(k >>> 2) % 4]; for (let i = 0; i < 3; i++){ const cc = CLOTH[((k >>> 2) + i) % 4]; rect(g, cc[1], x + 1 + i, y - 4 - i*4, 15 - i*2, 4); rect(g, cc[0], x + 1 + i, y - 4 - i*4, 15 - i*2, 1); rect(g, cc[2], x + 15 - i, y - 4 - i*4, 1, 4); } void c; break; }
     case 2: rect(g, WOOD[1], x + 2, y - 11, 14, 11); rect(g, WOOD[0], x + 2, y - 11, 14, 2); rect(g, WOOD[2], x + 2, y - 6, 14, 1); rect(g, WOOD[3], x + 15, y - 11, 1, 11); rect(g, WOOD[3], x + 8, y - 9, 1, 9); break;
     default: rect(g, '#a88a5a', x + 3, y - 8, 12, 8); rect(g, '#c8aa7a', x + 3, y - 8, 12, 2); for (let i = 0; i < 3; i++) rect(g, '#7a603a', x + 4 + i*4, y - 6, 1, 5); rect(g, '#5e4a2a', x + 14, y - 8, 1, 8); } }
-/* the shop scene at (x, y), w wide. o: {seed, items, shows, sel, page, keeper (a person), here, onPick(it), onPage(p), onKeeper()} */
-export function shopScene(h, g, x, y, w, o){ liveDraw(); const L = shopLayout(w, h.thumb ? h.thumb() : 24), H = L.H, t = performance.now()/1000;
-  g.save(); g.beginPath(); g.rect(x, y, w, H); g.clip();
-  g.drawImage(at0(() => baked('shop:' + w + ':' + o.seed, w, H, (q) => shopBack(q, w, H, L, o.seed))), x, y); OX = x; OY = y;
+/* the shop scene at (x, y), w wide. o: {seed, items, shows, sel, page, keeper (a person), here, onPick(it), onPage(p),
+   onKeeper(), deal ({n, what}: bumped by the sheet on a buy or a change of the basket, so the keeper answers it)}.
+   Each kind of shop its own room (view/shoprooms.js), lit by the hour and the weather, its keeper alive behind the
+   counter (view/interiors.js) */
+const RARE = new Set(['epic', 'leg', 'anc', 'myth', 'set']);
+const DEALT = new Map();
+export function shopScene(h, g, x, y, w, o){ liveDraw(); const pitch = h.thumb ? h.thumb() : 24, L = shopLayout(w, pitch), H = L.H, t = performance.now()/1000, kind = shopKind(o.seed), LT = roomLight(h.guild), key = 'shop:' + o.seed;
+  const room = baked('shop:' + kind + ':' + w + ':' + o.seed, w, H, q => { const a = IO.x, b = IO.y; ioAt(0, 0); try { shopRoom(q, kind, w, H, L, o.seed); } finally { ioAt(a, b); } });
+  const front = baked('shopc:' + kind + ':' + w + ':' + o.seed, w, H, q => { const a = IO.x, b = IO.y; ioAt(0, 0); try { shopCounter(q, kind, w, H, L, o.seed); } finally { ioAt(a, b); } });
+  firstSight(key, greetFor(LT, o.seed));
+  if (o.deal && o.deal.n !== DEALT.get(key)){ if (DEALT.has(key)) keeperSay(key, lineFor(o.deal.what || 'buy', kind, o.seed + o.deal.n)); DEALT.set(key, o.deal.n); }
+  const said = keeperSaid(key), K = L.keeper, Pz = keeperPose(o.keeperId || o.seed, t, said && said.talk, kind === 'market' ? ['write', 'sort', 'count'] : kind === 'tradepost' ? ['write', 'count'] : kind === 'forge' ? ['polish', 'tend'] : ['polish', 'write']);
+  g.save(); clipScene(g, x, y, w, H); g.drawImage(room, x, y); ioAt(x, y); OX = x; OY = y;
+  shopLive(g, kind, w, H, L, LT, t, o.seed);
   const P = placeWares(L, o.items || [], o.shows || [], o.page);
-  const ware = (it, b, stand) => { if (stand){ rect(g, WOOD[3], b.x + 3, b.y + 18, 12, 2); rect(g, WOOD[1], b.x + 7, b.y + 15, 4, 3); }
-    rect(g, SH, b.x + 3, b.y + 15, 14, 3); blit(g, itemIcon(it), OX + b.x + 1, OY + b.y); if (it.rar && it.rar !== 'com'){ g.globalAlpha = .55; blit(g, 'sring_' + it.rar, OX + b.x - 1, OY + b.y - 1); g.globalAlpha = 1; }
-    if (o.sel === it.uid){ g.strokeStyle = '#f2c55e'; g.lineWidth = 1; g.strokeRect(OX + b.x - 2.5, OY + b.y - 2.5, 23, 23); } };
-  { const used = new Set(P.on.map(q => q.box)); L.shelves.forEach((bx, i) => { if (!used.has(bx)){ const k = hs(o.seed + ':' + (o.page || 0) + ':' + i); if (k % 5 < 3) dressing(g, bx, k >>> 3); } }); }
+  const ware = (it, b, stand) => { const u = liftOf(key, it.uid, o.sel), dy = -Math.round(u*3);
+    if (stand){ shadeIO(g, b.x + 3, b.y + 18, 13, 2); chIO(g, WOOD[2], b.x + 3, b.y + 17, 13, 3, 1); R2(g, WOOD[0], b.x + 4, b.y + 17, 11, 1); R2(g, WOOD[1], b.x + 7, b.y + 14, 5, 3); }
+    wareShadow(g, b.x, b.y, u); pickGlow(g, b.x, b.y + dy, u, it.rar, t);
+    blit(g, itemIcon(it), OX + b.x + 1, OY + b.y + dy); if (it.rar && it.rar !== 'com'){ g.globalAlpha = .55 + .3*u; blit(g, 'sring_' + it.rar, OX + b.x - 1, OY + b.y - 1 + dy); g.globalAlpha = 1; } };
+  { const used = new Set(P.on.map(q => q.box)); L.shelves.forEach((bx, i) => { if (!used.has(bx) && kind !== 'tradepost'){ const k = hs(o.seed + ':' + (o.page || 0) + ':' + i); if (k % 5 < 3) dressing(g, bx, (k >>> 3) + (kind === 'armoury' ? 2 : kind === 'forge' ? 3 : 0)); } }); }
   for (const q of P.on) if (q.where !== 'stand') ware(q.it, q.box);
-  // the keeper behind the counter, then the counter over their waist, then what stands on it
-  const K = L.keeper; bust(g, o.keeperSpec, o.keeperId, OX + K.x, OY + K.y, 1, {frame: false, expr: o.keeperExpr || 'neutral', talk: o.talk});
-  counter(g, w, H, L); for (const q of P.on) if (q.where === 'stand') ware(q.it, q.box, true);
-  candle(g, Math.round(w*.5), L.counterY, t);
-  if (P.pages > 1){ for (const [ax, dir] of [[w - 22, 1], [w - 62, -1]]){      /* (apart: a thumb's tap each, iq-m5-215) */ const on = dir > 0 ? P.page < P.pages - 1 : P.page > 0; rect(g, on ? '#3a2c1e' : '#2a2018', ax, H - 12, 14, 10); g.fillStyle = on ? '#f2c55e' : '#6a5a3a';
-      for (let i = 0; i < 3; i++) g.fillRect(OX + ax + (dir > 0 ? 5 + i : 8 - i), OY + H - 10 + i, 1, 6 - i*2); } }
-  g.restore(); OX = 0; OY = 0;
-  // what can be tapped
-  for (const q of P.on){ const b = q.box; h.hits.push({x: x + b.x - 3, y: y + b.y - 3, w: 24, h: 24, fn: () => o.onPick(q.it), tip: {item: q.it}}); }      // (grown into the room between the slots, view/tapslop.js)
-  h.hits.push({x: x + K.x, y: y + K.y, w: K.w, h: L.counterY - K.y, fn: () => o.onKeeper && o.onKeeper(), tip: 'shopScene'});
+  // the keeper behind the counter (their weight shifting, a glance away, their small work), then the counter over their
+  // waist, their hands at the work on its top, then what stands on it
+  bust(g, o.keeperSpec, o.keeperId, OX + K.x + Pz.dx, OY + K.y + Pz.dy, 1, {frame: false, expr: said ? said.mood : (o.keeperExpr || 'neutral'), talk: o.talk || (said && said.talk), dir: Pz.dir});
+  g.drawImage(front, x, y); keeperWork(g, Pz, o.keeperSpec, K.x + 16 + Pz.dx, L.counterY, t);
+  for (const q of P.on) if (q.where === 'stand') ware(q.it, q.box, true);
+  const W = shopLights(g, kind, w, H, L, LT, t, o.seed);
+  if (W) lantern(g, W.x + Math.round(W.w/2), W.y + W.h + 12, t, LT, o.seed + 'ln', 4);
+  candleIO(g, Math.round(w*.5), L.counterY, t, o.seed + 'cd', 6);
+  dusk(g, w, H, LT); for (const [lx, ly, lr, lc] of shopLamps(kind, w, L)) lampGlow(g, lx, ly, lr, LT, t, o.seed + lx, lc, kind === 'forge' && lr > 60 ? 1.6 : 1);
+  if (said) bubble(g, K.x + 30 + Pz.dx, K.y + 10, Math.min(150, Math.round(w*.5)), said.txt, said.a, K.x + 22 + Pz.dx, K.y + 14, w);
+  if (P.pages > 1) brassPager(g, w, H, P.page, P.pages);
+  g.restore(); ioAt(0, 0); OX = 0; OY = 0; ironRim(g, x, y, w, H);
+  // what can be tapped: each ware a thumb's tap round it (grown into the room between the slots, view/tapslop.js)
+  const TW = Math.max(26, Math.min(pitch, 34)), TH = 30;
+  for (const q of P.on){ const b = q.box; h.hits.push({x: x + b.x + 9 - TW/2, y: y + b.y + 9 - TH/2, w: TW, h: TH, fn: () => { o.onPick(q.it); if (o.sel !== q.it.uid) keeperSay(key, lineFor('pick', kind, q.it.uid, RARE.has(q.it.rar)), 'smile'); }, tip: {item: q.it}}); }
+  h.hits.push({x: x + K.x, y: y + K.y, w: K.w, h: L.counterY - K.y, fn: () => { keeperSay(key, lineFor('keeper', kind, o.seed), 'neutral'); o.onKeeper && o.onKeeper(); }, tip: 'shopScene'});
   if (P.pages > 1){ const AT = Math.max(26, h.thumb ? h.thumb(0) : 26); h.hits.push({x: x + w - 40, y: y + H - AT, w: 36, h: AT, fn: () => o.onPage(Math.min(P.pages - 1, P.page + 1))}); h.hits.push({x: x + w - 80, y: y + H - AT, w: 36, h: AT, fn: () => o.onPage(Math.max(0, P.page - 1))}); }
+  if (kind === 'market' && hs(o.seed + 'haspet') % 4 !== 0){ const sx = K.x + 42 + hs(o.seed + 'sk') % 10 + 4; h.hits.push({x: x + sx, y: y + L.counterY - 38, w: 26, h: 14, fn: () => keeperSay(key, 'That\'s Moss. She runs the place, really.', 'smile'), tip: 'shopPet'}); }
   h.hits.push({x, y, w, h: H, tip: 'shopScene'});
   return {H, P}; }
-
-/* ------------------------------------------------------------------ the tavern */
-function tavernBack(g, w, H){ wallPaint(g, 0, 0, w, 70, ['#8a6a4a', '#6e5238', '#523c28', '#38281a'], 'tavern');
-  for (let x = 0; x < w; x += 7) rect(g, (x/7) % 2 ? '#5e4430' : '#664a34', x, 6, 1, 64);       // boarded wall
-  plank(g, 0, 0, w, 6, DARKWOOD, 3); for (let x = 30; x < w; x += 90) plank(g, x, 6, 6, 64, DARKWOOD);
-  // the hearth on the right, stone round a fire
-  const hx = w - 48; rect(g, STONE[2], hx - 2, 18, 44, 52); for (let j = 0; j < 52; j += 6) for (let i = 0; i < 44; i += 10) { rect(g, STONE[(i + j) % 20 < 10 ? 1 : 2], hx - 2 + i + (j % 12 ? 5 : 0), 18 + j, 9, 5); rect(g, STONE[0], hx - 2 + i + (j % 12 ? 5 : 0), 18 + j, 9, 1); }
-  rect(g, '#1a1214', hx + 8, 40, 24, 30); rect(g, STONE[0], hx - 4, 16, 48, 3); rect(g, STONE[3], hx - 4, 19, 48, 1);
-  // shelves of mugs and a barrel at the left
-  plank(g, 8, 22, 46, 3, WOOD, 3); for (let i = 0; i < 5; i++){ rect(g, '#a8a0a0', 11 + i*9, 15, 5, 7); rect(g, '#d0c8c8', 11 + i*9, 15, 2, 7); rect(g, '#7e7682', 16 + i*9, 17, 1, 3); }
-  // the floor
-  rect(g, '#3e2c1e', 0, 70, w, H - 70); for (let y = 73; y < H; y += 6) rect(g, '#33241a', 0, y, w, 1); for (let x = 0; x < w; x += 23) rect(g, '#33241a', x + ((x/23) % 2)*11, 70, 1, H - 70); }
-function fire(g, x, y, t){ for (let i = 0; i < 5; i++){ const f = Math.sin(t*8 + i*1.7), hh = 8 + Math.round(f*3) + (i % 2 ? 2 : 4); rect(g, '#d84a1c', x + i*4, y - hh, 4, hh); rect(g, '#f6a23a', x + i*4 + 1, y - hh + 3, 2, hh - 3); rect(g, '#fff0a0', x + i*4 + 1, y - 3, 2, 3); }
-  const G = g.createRadialGradient ? g.createRadialGradient(x + 10 + OX, y - 6 + OY, 2, x + 10 + OX, y - 6 + OY, 60) : null; if (G){ G.addColorStop(0, 'rgba(255,170,90,.3)'); G.addColorStop(1, 'rgba(255,170,90,0)'); g.fillStyle = G; g.fillRect(x - 50 + OX, y - 66 + OY, 120, 120); } }
-/* the tavern scene: o {recruits: [{key, name, cls}], sel, page, layers(p), onPick(p), onPage(p)} */
-export function tavernScene(h, g, x, y, w, o){ liveDraw(); const R = o.recruits || [], L = tavernLayout(w, R.length), H = L.H, t = performance.now()/1000, pages = Math.max(1, Math.ceil(R.length/L.per)), p = Math.min(o.page || 0, pages - 1);
-  g.save(); g.beginPath(); g.rect(x, y, w, H); g.clip();
-  g.drawImage(at0(() => baked('tavern:' + w, w, H, q => tavernBack(q, w, H))), x, y); OX = x; OY = y; fire(g, w - 38, 70, t);
-  const sat = R.slice(p*L.per, (p + 1)*L.per);
-  L.seats.forEach((s, i) => { const r = sat[i];
-    // the bench behind, the one sat there, the table over their legs, a mug and a candle on it
-    plank(g, s.cx - 24, s.ty - 10, 48, 3, DARKWOOD, 2);
-    if (r){ const lay = o.layers(r); for (const n of lay) if (META[n]) spr(g, n, OX + s.cx, OY + s.ty + 14, i % 2 === 1, 1);
-      if (o.sel === r.key){ g.fillStyle = '#f2c55e'; g.fillRect(OX + s.cx - 1, OY + s.ty - 44, 3, 3); g.fillRect(OX + s.cx, OY + s.ty - 41, 1, 2); } }
-    rect(g, SH, s.cx - 26, s.ty + 18, 56, 4); plank(g, s.cx - 28, s.ty, 56, 4, WOOD, 0); rect(g, WOOD[2], s.cx - 26, s.ty + 4, 52, 3); rect(g, WOOD[3], s.cx - 24, s.ty + 7, 3, 12); rect(g, WOOD[3], s.cx + 21, s.ty + 7, 3, 12);
-    if (r){ const mx = s.cx + (i % 2 ? -12 : 8); rect(g, '#a8a0a0', mx, s.ty - 5, 5, 5); rect(g, '#f0e6c0', mx, s.ty - 6, 5, 1); rect(g, '#7e7682', mx + 5, s.ty - 4, 1, 3); }
-    else { rect(g, '#7e7682', s.cx - 3, s.ty - 3, 6, 3); } });
-  candle(g, Math.round(w*.5) - 2, L.seats.length ? L.seats[0].ty : 80, t);
-  if (pages > 1){ TX(g, `${p + 1} / ${pages}`, w - 66, H - 10, '#e8e2f2', 'right');      /* (more tables by the arrows, as at every counter, a thumb's width apart, iq-m5-324a) */
-    for (const [ax, dir] of [[w - 22, 1], [w - 54, -1]]){ const on = dir > 0 ? p < pages - 1 : p > 0; rect(g, on ? '#3a2c1e' : '#2a2018', ax, H - 12, 14, 10); g.fillStyle = on ? '#f2c55e' : '#6a5a3a';
-      for (let i = 0; i < 3; i++) g.fillRect(OX + ax + (dir > 0 ? 5 + i : 8 - i), OY + H - 10 + i, 1, 6 - i*2); } }
-  g.restore(); OX = 0; OY = 0;
-  L.seats.forEach((s, i) => { const r = sat[i]; if (r) h.hits.push({x: x + s.cx - 18, y: y + s.ty - 46, w: 36, h: 66, fn: () => o.onPick(r), tip: 'tavernScene'}); });
-  if (pages > 1) { const AT = Math.max(16, h.thumb ? h.thumb(0) : 16); h.hits.push({x: x + w - 30, y: y + H - AT, w: 30, h: AT, fn: () => o.onPage(Math.min(pages - 1, p + 1)), off: p >= pages - 1}); h.hits.push({x: x + w - 62, y: y + H - AT, w: 30, h: AT, fn: () => o.onPage(Math.max(0, p - 1)), off: p <= 0}); }
+/* ------------------------------------------------------------------ the tavern, the inn, the longhouse */
+/* o {kind (tavern, inn, longhouse), seed, recruits: [{key, name, cls}], sel, page, layers(p), onPick(p), onPage(p), deal
+   ({n, what}: a count that goes up with each one hired), keeperSpec, keeperId, onKeeper()}: the room (view/taverns.js)
+   with its keeper behind the bar, the desk or the mead table, never still, and the recruits at their tables, each
+   breathing, glancing round and lifting their mug on their own beat; the one picked in a warm light */
+export function tavernScene(h, g, x, y, w, o){ liveDraw(); const RC = o.recruits || [], L = tavernLayout(w, RC.length), H = L.H, t = performance.now()/1000, pages = Math.max(1, Math.ceil(RC.length/L.per)), p = Math.min(o.page || 0, pages - 1);
+  const kind = TAVERN_KINDS.includes(o.kind) ? o.kind : 'tavern', seed = String(o.seed || 'tavern'), LT = roomLight(h.guild), key = 'tav:' + seed, Pn = tavernPlan(kind, w), K = Pn.keeper;
+  const room = baked('tav:' + kind + ':' + w + ':' + seed, w, H, q => { const a = IO.x, b = IO.y; ioAt(0, 0); try { tavernRoom(q, kind, w, H, seed); } finally { ioAt(a, b); } });
+  const front = baked('tavf:' + kind + ':' + w + ':' + seed, w, H, q => { const a = IO.x, b = IO.y; ioAt(0, 0); try { tavernFront(q, kind, w, H, seed); } finally { ioAt(a, b); } });
+  const spec = o.keeperSpec || stallSpec(seed + ':bar'), kid = o.keeperId || seed + ':bar';
+  firstSight(key, greetFor(LT, seed));
+  if (o.deal && o.deal.n !== DEALT.get(key)){ if (DEALT.has(key)) keeperSay(key, lineFor(o.deal.what || 'buy', kind, seed + o.deal.n)); DEALT.set(key, o.deal.n); }
+  const said = keeperSaid(key), Pz = keeperPose(kid, t, said && said.talk, kind === 'inn' ? ['write', 'count'] : kind === 'longhouse' ? ['tend', 'polish'] : ['polish', 'count']);
+  g.save(); clipScene(g, x, y, w, H); g.drawImage(room, x, y); ioAt(x, y); OX = x; OY = y;
+  if (Pn.win) windowGlass(g, Pn.win.x, Pn.win.y, Pn.win.w, Pn.win.h, LT, t, seed, [2, 2]);
+  if (Pn.hearth.trench){ fireLive(g, Pn.hearth.x + 4, BACK_Y - 4, Pn.hearth.w - 8, t, seed, 10); smokeLive(g, Pn.hearth.x + Math.round(Pn.hearth.w/2), BACK_Y - 18, t, seed); }
+  else fireLive(g, Pn.hearth.x + 10, BACK_Y - 1, Pn.hearth.w - 20, t, seed);
+  // the keeper behind their bar, desk or table, their hands at their work on it, and what stands on it
+  bust(g, spec, kid, OX + K.x + Pz.dx, OY + K.y + Pz.dy, 1, {frame: false, expr: said ? said.mood : 'neutral', talk: said && said.talk, dir: Pz.dir});
+  g.drawImage(front, x, y); keeperWork(g, Pz, spec, K.x + 16 + Pz.dx, Pn.top, t); onBar(g, kind, Pn, t, seed);
+  // the one standing about and the house's animal by the fire
+  { const pa = patronOf(kind, w, seed), life = recruitLife(0, seed + 'pat', t); spr(g, pa.who, OX + pa.x, OY + pa.y + life.dy, (pa.face < 0) !== life.glance, 1);
+    if (pa.mug){ const mx = pa.x + (pa.face < 0 ? -7 : 4), my = pa.y - 15 - Math.round(life.sip*9); chIO(g, '#a8a0a0', mx, my, 5, 5, 1); R2(g, '#f0e6c0', mx, my - 1, 5, 1); } }
+  { const pet = petSpot(kind, w); if (pet.n === 'a_cat') cat(g, pet.x, pet.y, t, seed); else hound(g, pet.x, pet.y, t, seed); }
+  const sat = RC.slice(p*L.per, (p + 1)*L.per);
+  L.seats.forEach((s, i) => { const r = sat[i], on = r && o.sel === r.key;
+    // the bench behind, the one sat there (their breath, a glance, their mug), the table over their legs
+    shadeIO(g, s.cx - 22, s.ty - 7, 46, 2); chIO(g, DARKWOOD[1], s.cx - 24, s.ty - 10, 48, 3, 1); R2(g, DARKWOOD[0], s.cx - 23, s.ty - 10, 46, 1);
+    const life = r ? recruitLife(i, r.key, t) : null;
+    if (r){ if (on) glowIO(g, s.cx, s.ty - 12, 30, 'rgba(242,197,94,.32)');
+      const lay = o.layers(r), flip = (i % 2 === 1) !== life.glance; for (const n of lay) if (META[n]) spr(g, n, OX + s.cx, OY + s.ty + 14 + life.dy, flip, 1);
+      if (on){ const by = s.ty - 30 + Math.round(Math.sin(t*3)*1.5); for (let k = 0; k < 5; k++) R2(g, '#5a3e16', s.cx - 4 + k, by - 1 + k, 9 - 2*k, 1); for (let k = 0; k < 4; k++) R2(g, k ? '#f2c55e' : '#fff0b0', s.cx - 3 + k, by - 1 + k, 7 - 2*k, 1); } }      /* a brass pointer over the one picked */
+    shadeIO(g, s.cx - 26, s.ty + 18, 56, 4); chIO(g, WOOD[1], s.cx - 28, s.ty, 56, 4, 1); R2(g, WOOD[0], s.cx - 27, s.ty, 54, 1); R2(g, WOOD[2], s.cx - 26, s.ty + 4, 52, 3); chIO(g, WOOD[3], s.cx - 24, s.ty + 7, 3, 12, 0); chIO(g, WOOD[3], s.cx + 21, s.ty + 7, 3, 12, 0);
+    if (r){ const side = i % 2 ? -1 : 1, mx = s.cx + (side < 0 ? -12 : 8), lift = life.sip; if (lift > .05){ const hx = s.cx + side*6, hy = s.ty - 6 - Math.round(lift*10); chIO(g, '#a8a0a0', hx - 2, hy, 5, 5, 1); R2(g, '#f0e6c0', hx - 2, hy - 1, 5, 1); }
+      else { chIO(g, '#a8a0a0', mx, s.ty - 5, 5, 5, 1); R2(g, '#f0e6c0', mx, s.ty - 6, 5, 1); R2(g, '#7e7682', mx + 5, s.ty - 4, 1, 3); } }
+    else { chIO(g, '#7e7682', s.cx - 3, s.ty - 3, 6, 3, 1); }
+    if (i === 1 || L.seats.length === 1) candleIO(g, s.cx + (r ? -2 : 6), s.ty, t, seed + 'tc' + i, 5); });
+  // the light: the day through the window, then the dark, the fire's glow and the lanterns'
+  if (Pn.win) shaft(g, Pn.win.x, Pn.win.x + Pn.win.w, Pn.win.y + Pn.win.h, H - 4, LT, t);
+  const lamps = kind === 'longhouse' ? [] : [Math.round(w*(kind === 'inn' ? .44 : .66))]; for (const lx of lamps) lantern(g, lx, 14, t, LT, seed + 'lan' + lx, 8);
+  dusk(g, w, H, LT);
+  lampGlow(g, Pn.hearth.x + Pn.hearth.w/2, BACK_Y - 8, Pn.hearth.trench ? 90 : 70, LT, t, seed + 'fire', '255,150,70', 1.7);
+  for (const lx of lamps) lampGlow(g, lx, 19, 34, LT, t, seed + 'lan' + lx);
+  L.seats.forEach((s, i) => { if (i === 1 || L.seats.length === 1) lampGlow(g, s.cx, s.ty - 8, 20, LT, t, seed + 'tc' + i, '255,214,140', .8); });
+  if (said) bubble(g, K.x + 30 + Pz.dx, K.y + 8, Math.min(150, Math.round(w*.5)), said.txt, said.a, K.x + 22 + Pz.dx, K.y + 12, w);
+  if (pages > 1) brassPager(g, w, H, p, pages);
+  g.restore(); ioAt(0, 0); OX = 0; OY = 0; ironRim(g, x, y, w, H);
+  L.seats.forEach((s, i) => { const r = sat[i]; if (r) h.hits.push({x: x + s.cx - 18, y: y + s.ty - 46, w: 36, h: 66, fn: () => { if (o.sel !== r.key) keeperSay(key, lineFor('pick', kind, r.key), 'smile'); o.onPick(r); }, tip: 'tavernScene'}); });
+  h.hits.push({x: x + K.x, y: y + K.y, w: K.w, h: Pn.top - K.y, fn: () => { keeperSay(key, lineFor('keeper', kind, seed + Math.floor(t/7)), 'neutral'); o.onKeeper && o.onKeeper(); }, tip: 'tavernKeeper'});
+  { const pet = petSpot(kind, w); h.hits.push({x: x + pet.x - 8, y: y + pet.y - 16, w: 30, h: 20, fn: () => keeperSay(key, lineFor('pet', kind, seed + Math.floor(t/5)), 'smile'), tip: 'tavernHound'}); }
+  if (pages > 1){ const AT = Math.max(26, h.thumb ? h.thumb(0) : 26); h.hits.push({x: x + w - 40, y: y + H - AT, w: 36, h: AT, fn: () => o.onPage(Math.min(pages - 1, p + 1)), off: p >= pages - 1}); h.hits.push({x: x + w - 80, y: y + H - AT, w: 36, h: AT, fn: () => o.onPage(Math.max(0, p - 1)), off: p <= 0}); }
   h.hits.push({x, y, w, h: H, tip: 'tavernScene'});
   return {H, pages, page: p}; }
+/* what stands on the bar: a mug or two and a candle; the inn's ledger and bell; the longhouse's drinking horns */
+function onBar(g, kind, P, t, seed){ const y = P.top, x1 = P.bar[1];
+  if (kind === 'inn'){ chIO(g, '#efe6d0', x1 - 24, y - 3, 16, 3, 1); R2(g, '#c8bea8', x1 - 16, y - 3, 1, 3); R2(g, '#7a2a2a', x1 - 25, y - 1, 18, 1); chIO(g, '#c08a2c', x1 - 6, y - 4, 5, 4, 1); R2(g, '#f2c55e', x1 - 5, y - 4, 2, 1); R2(g, '#5a4a3a', x1 - 4, y - 6, 1, 2); return; }
+  if (kind === 'longhouse'){ for (let i = 0; i < 2; i++){ const hx = x1 - 22 + i*10; R2(g, '#d8ccb0', hx, y - 3, 6, 2); R2(g, '#d8ccb0', hx + 5, y - 6, 2, 3); R2(g, '#8a6a3a', hx - 1, y - 3, 1, 2); } candleIO(g, 40, y, t, seed + 'bc', 5); return; }
+  chIO(g, '#a8a0a0', x1 - 20, y - 6, 6, 6, 1); R2(g, '#f0e6c0', x1 - 20, y - 7, 6, 1); R2(g, '#7e7682', x1 - 14, y - 5, 1, 3); candleIO(g, x1 - 8, y, t, seed + 'bc', 5); }
 
 /* ------------------------------------------------------------------ the notice board */
 function boardBack(g, w, H){ // the frame, then the cork in its tones
@@ -161,12 +177,13 @@ function note(g, b, sel){ const n = b.n, hh = hs(n.id), paper = n.paper || ((hh 
 /* the board scene: o {notes, sel, page, onPick(n), onPage(p), empty (words when nothing is pinned)} */
 export function boardScene(h, g, x, y, w, o){ liveDraw(); const N = o.notes || [], L0 = boardLayout(w, []), pages = Math.max(1, Math.ceil(N.length/Math.max(1, L0.per || boardLayout(w, [{id: 'a'}]).per))), per = boardLayout(w, N).per;
   const p = Math.min(o.page || 0, Math.max(0, Math.ceil(N.length/per) - 1)), L = boardLayout(w, N.slice(p*per)), H = L.H, np = Math.max(1, Math.ceil(N.length/per));
-  g.save(); g.beginPath(); g.rect(x, y, w, H); g.clip();
-  g.drawImage(at0(() => baked('board:' + w, w, H, q => boardBack(q, w, H))), x, y); OX = x; OY = y;
+  g.save(); clipScene(g, x, y, w, H);      /* (its corners cut and an iron rim, as every place's scene: the shops' polish) */
+  g.drawImage(at0(() => baked('board:' + w, w, H, q => boardBack(q, w, H))), x, y); OX = x; OY = y; ioAt(x, y);
   for (const b of L.boxes) note(g, b, o.sel === b.n.id);
   if (!N.length && o.empty){ rect(g, 'rgba(20,16,34,.4)', 12, H/2 - 8, w - 24, 16); TX(g, o.empty, w/2, H/2 - 4, '#e8e2f2', 'center'); }
   if (np > 1){ rect(g, '#3a2c1e', w - 44, H - 13, 36, 11); TX(g, `${p + 1} / ${np}  >`, w - 26, H - 12, '#f2c55e', 'center'); }
-  g.restore(); OX = 0; OY = 0;
+  { const LT = roomLight(h.guild); dusk(g, w, H, LT); if (LT.lamps) lampGlow(g, Math.round(w/2), 6, Math.round(w*.45), LT, performance.now()/1000, 'board', '255,206,130', 1.2); }
+  g.restore(); ioAt(0, 0); OX = 0; OY = 0; ironRim(g, x, y, w, H);
   for (const b of L.boxes) h.hits.push({x: x + b.x - 2, y: y + b.y - 3, w: b.w + 4, h: b.h + 5, fn: () => o.onPick(b.n), tip: b.n.tip || 'boardScene'});
   if (np > 1) h.hits.push({x: x + w - 46, y: y + H - 15, w: 40, h: 15, fn: () => o.onPage((p + 1) % np)});
   h.hits.push({x, y, w, h: H, tip: 'boardScene'});

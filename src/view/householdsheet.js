@@ -13,7 +13,8 @@ import { onDay, dateWord } from '../sim/calendar.js';
 import { nine, blit } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { ROLES, ROLE_ORDER, HOUSEHOLD_TIPS, members, countOf, wantOf, stewardWant, beds, lodgeUp, roleOpen, staffed, householdWages, householdLine, whyNoHire, hireHelper, letGo, errandsOut, whereWord, stateOf } from '../sim/household.js';
-import { fixPack, packLine, packTag, PACK, packCap, PACK_TIPS, companyAway } from '../sim/pack.js';
+import { fixPack, packLine, PACK, packCap, PACK_TIPS, companyAway } from '../sim/pack.js';
+import { gearVerdict } from '../sim/verdict.js';      // the one verdict, as the item card's (14 Dec)
 import { period } from '../sim/ledger.js';
 import { gemName } from '../sim/forge.js';
 import { RELICS } from '../sim/relics.js';
@@ -24,7 +25,7 @@ import { householdHead, householdGroups } from './guildlists.js';      // the ho
 import { headBox, stickTitles } from './mustersheet.js';
 
 const RCOL = {com: '#bdb6cc', anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a';
+const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a';
 const n1 = v => whole((Math.round(v*10)/10));
 const say = (h, text) => { h.note = {text, t: 0}; };
 
@@ -54,17 +55,18 @@ export function householdTab(h, g, x, y, w, ht){
         h.button(g, x + 20 + bw, by, bw, 'KEEP THEM', null, GOLD); h.hits[h.hits.length - 1].fn = () => { m.letGo = null; }; }});
       h.pagedBlocks(g, 'householdgo', CB, x, y, w, y + ht - 8); return; } }
   const tipRow = (key, text, col, after) => { const tl = wrap(text, w - 20); return {h: tl.length*10 + (after || 0), draw: by => { tl.forEach((l, i) => T(g, l, x + 10, by + i*10, col)); h.hits.push({x: x + 6, y: by - 2, w: w - 12, h: tl.length*10 + 2, fn: () => { m.tip = key; }}); }}; };
-  { const HD = householdHead(G), bh = headBox(h, g, x, 0, w, HD.title, HD.body, HD.tip, true); B.push({h: bh + 5, draw: by => headBox(h, g, x, by, w, HD.title, HD.body, HD.tip)}); }      /* (who and the wages first, iq-m5-335h) */
+  { const HD = householdHead(G, mine), bh = headBox(h, g, x, 0, w, HD.title, HD.body, HD.tip, true); B.push({h: bh + 5, draw: by => headBox(h, g, x, by, w, HD.title, HD.body, HD.tip)}); }      /* (who and the wages first, iq-m5-335h) */
   B.push(tipRow('household', householdLine(G), DIM, 4));
   B.push(tipRow('lodge', lodgeUp(G) ? `The household lodge, ${STAGES[st].toLowerCase()}: ${beds(G)} beds (more as the seat grows: 6, 18, then 40).` : 'The household lodge is a roofless foundation in the west of the Quarter. It is raised once the hall is restored.', FAINT, 4));
-  B.push(tipRow('wages', mine ? 'Hiring is in your hands (the Charter\'s BUILDING AND HIRING). Hire and let go below.' : `The Steward hires by the Purse (${G.charter.purse}), keeping the reserve in hand. Set the Charter to hiring in your hands to choose yourself.`, FAINT, 6));
-  for (const [, gt, gtip, roles] of householdGroups(G)){ B.push({h: 16, title: true, draw: by => { h.tipT(g, gt, x + 10, by + 3, GOLD, 'left', gtip); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});      /* EMPLOYED, NONE HIRED YET, LATER (iq-m5-335h) */
+  B.push(mine ? tipRow('wages', 'Hiring is in your hands (the Charter\'s BUILDING AND HIRING). Hire and let go below.', FAINT, 6)
+    : h.tbGo(g, `The Steward hires by the Purse (${G.charter.purse}), keeping the reserve in hand. To hire and let go yourself, put hiring in your hands on the Charter.`, x + 10, w - 20, FAINT, 6, 'HIRE MYSELF', () => h.open({k: 'charter', ct: 'money', prev: h.modal}), 'charter', 'householdWages'));      // (no dead end: the Charter a button away, the owner, 14 Dec)
+  for (const [, gt, gtip, roles] of householdGroups(G)){ B.push({h: 16, title: true, draw: by => { h.tipT(g, gt, x + 10, by + 3, GOLD, 'left', gtip); g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + 13, w - 20, 1); }});      /* EMPLOYED, NONE HIRED YET, LATER (iq-m5-335h) */
   for (const role of roles){ const R = ROLES[role], open = roleOpen(G, role), have = countOf(G, role), want = wantOf(G, role);
     const head = `${R.name}  ·  ${have}${want ? ` of ${mine ? want : stewardWant(G, role)}` : ''}`, wage = R.board ? 'Wage: their board, half a gold a day' : `Wage: ${R.wage} gold a day each`;
     const noHire = mine && open ? whyNoHire(G, role) : null;      /* the HIRE button greyed, and why under the row */
     const sub = wrap(open ? `${R.fx} ${wage}.${want ? ` ${Math.round(staffed(G, role)*100)}% of the effect now.` : ''}${noHire ? ` ${noHire}` : ''}` : `They come with ${R.arrive}.`, w - (mine && open ? 96 : 30));
     const bh = 12 + sub.length*10 + 4;
-    B.push({h: bh + 3, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, bh);
+    B.push({h: bh + 3, draw: by => { g.fillStyle = '#252a32'; g.fillRect(x + 8, by - 2, w - 16, bh);
       T(g, head, x + 14, by + 1, open ? CREAM : FAINT); sub.forEach((l, i) => T(g, l, x + 14, by + 11 + i*10, open ? DIM : FAINT));
       const rowHit = {x: x + 8, y: by - 2, w: w - 16, h: bh, fn: () => { m.tip = role; }};      /* (the row's own tap goes in after its buttons, so HIRE and LET GO are hit first: iq-m5-323c) */
       if (mine && open){ const bx = x + w - 78;
@@ -96,11 +98,10 @@ export function packBlocks(h, g, x, w, B){
     B.push(tipRow('packLoad', head, GOLD, 2));
     B.push(tipRow('wornAtOnce', away ? 'Better pieces go straight on; the rest is unpacked at the hall.' : 'At the hall the pack is unpacked into the stash.', FAINT, 2));
     B.push(h.tb(g, `Care for the hurt: ${careStock(G)}.`, x + 10, w - 20, DIM, 6, 'care')); }      // sim/care.js
-  // each piece: its name and power, and one short tag for who it is for; why, and where it came from, on its card (a tap)
-  for (const it of gear){ const T0 = packTag(G, it), nl = wrap(`${it.name}  ·  ${it.power}`, w - 50), sub = wrap(T0.tag, w - 50), here = /next stop|^Kept|^For /.test(T0.tag), rh = Math.max(24, (nl.length + sub.length)*10 + 4);
-    B.push({h: rh + 3, draw: by => { blit(g, 'sslot', x + 10, by); if (it.rar !== 'com') blit(g, 'sring_' + it.rar, x + 10, by); blit(g, itemIcon(it), x + 11, by + 1);
-      nl.forEach((l, i) => T(g, l, x + 34, by + 2 + i*10, RCOL[it.rar] || CREAM)); sub.forEach((l, i) => T(g, l, x + 34, by + 2 + (nl.length + i)*10, here ? GREEN : FAINT));
-      h.hits.push({x: x + 6, y: by - 2, w: w - 12, h: rh, fn: () => h.tip({item: it, where: 'pack'}), tip: {item: it}}); }}); }      /* (a piece in the pack opens its card, iq-m5-324a; its why is on the card) */
+  for (const it of gear){ const V = gearVerdict(G, it, 'pack'), who = V && V.k === 'give', nl = wrap(`${it.name}  ·  ${it.power}`, w - 50), sub = wrap(`${V ? V.line.replace(/\.$/, '') : 'Nobody gains from it'}  ·  ${it.got && it.got.how === 'bought' ? 'bought' : it.got && it.got.how === 'worn' ? 'taken off' : 'found'} at ${placeWord(it.got)}`, w - 50);
+    B.push({h: Math.max(24, (nl.length + sub.length)*10 + 4) + 3, draw: by => { blit(g, 'sslot', x + 10, by); if (it.rar !== 'com') blit(g, 'sring_' + it.rar, x + 10, by); blit(g, itemIcon(it), x + 11, by + 1);
+      nl.forEach((l, i) => T(g, l, x + 34, by + 2 + i*10, RCOL[it.rar] || CREAM)); sub.forEach((l, i) => T(g, l, x + 34, by + 2 + (nl.length + i)*10, who ? GREEN : FAINT));
+      h.hits.push({x: x + 6, y: by - 2, w: w - 12, h: Math.max(24, (nl.length + sub.length)*10 + 4), fn: () => h.tip({item: it, where: 'pack'}), tip: {item: it}}); }}); }      /* (a piece in the pack opens its card, iq-m5-324a; its line is the card's one verdict, sim/verdict.js, 14 Dec) */
   if (P.gems.length) B.push(h.tb(g, `Gems: ${P.gems.map(q => gemName(q.gem)).join(', ')}.`, x + 10, w - 20, DIM, 4));
   for (const r of P.relics) B.push(h.tb(g, `A relic for a podium in the hall: ${RELICS[r.id][0]} (${r.from}).`, x + 10, w - 20, GOLD, 4));
   if (cur.length) B.push(tipRow('cabinet', `Curios for the archive's cabinet: ${cur.map(c => c.name).join(', ')}.`, DIM, 4));

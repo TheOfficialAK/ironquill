@@ -10,6 +10,7 @@
    Muster board (m.squad), a hero's LAST RUN on their page (m.hero), Since you left's runs (m.id). With more than one run
    kept, EARLIER and LATER step between them, newest first. One page when it fits, else pages by arrows; every line in
    full. View only. */
+import { sheetHead } from './ironhead.js';
 import { whole } from '../sim/numfmt.js';
 import { nine, blit } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
@@ -21,10 +22,9 @@ import { titled } from './sheets.js';
 import { haulRows } from './hud.js';
 import { cardWords } from './runcardwords.js';
 
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888';
+const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684';
 const RCOL = {com: '#bdb6cc', anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
-function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
-  if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); } }
+function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 /* the runs a sheet shows, newest first */
 export function runsFor(G, m){ if (m.id != null){ const r = runById(G, m.id); return r ? [r] : []; }
   if (m.squad != null) return runsOfSquad(G, m.squad); if (m.hero) return runsOfHero(G, m.hero); return []; }

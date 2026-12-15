@@ -1,15 +1,14 @@
 /* The Treasury's sheets (Treasury I, iq-m5-045), drawn in the HUD's own style by the UI engine's rules (sized to what
    they hold, paged when long, text wrapped and never cut short; the HUD adds the BACK bar):
    - treasuryTab: the Guild screen's TREASURY tab: this season's books by item, what the Steward keeps and does, the works
-     under way, the chapter houses, the commissions, scar care, the auction, the Games and the crusade fund;
+     under way, the chapter houses, the commissions, scar care, the auction and the crusade fund;
    - worksSheet: a town's WORKS (m.place): its rebuilding, the works under way and offered, its chapter house, scar care
      at its temple; in person while the Company is there, else by a letter of credit that goes by courier;
    - auctionSheet: this week's lots in Highmoor, the guild's highest bids, the last sale;
-   - gamesSheet: calling the guild's Games in a city, and the last Games' results;
    - commissionSheet: a commission from each master the guild employs, for the hero it helps most;
    - crusadeBlocks: the crusade fund's meter and gifts (on NOBLE HOUSES, its one home since iq-m5-176; POWER leads there).
    Nothing here changes the guild except through the sim's own calls (fundWork, buyChapter, orderCommission,
-   beginScarCare, setBid, hostGames, giveCrusade), each of which books its gold. */
+   beginScarCare, setBid, giveCrusade), each of which books its gold. */
 import { prosperityOf } from '../sim/prosperity.js';      // town works that matter (iq-m5-341)
 import { onDay, dateWord } from '../sim/calendar.js';
 import { chip } from './header.js';
@@ -24,10 +23,10 @@ import { chapterRec, chapterOpen, chapterFits, chapterCost, chapterDaily, buyCha
 import { MASTERS, fixForge, commissionsOut, commBusy, commCost, commGain, orderCommission, slotWord, fixComm, skyironHeld, SKY_NEED } from '../sim/forge.js';
 import { untended, careHere, heroAt, beginScarCare, scarCareCost, fixScarCare } from '../sim/town.js';
 import { lotsFor, bidOn, setBid, lastSale, hoursToSale, fixAuction, AUCTION, LOT_WORD } from '../sim/auction.js';
-import { gamesPlaces, gamesCost, hostGames, freeGamesDays, whyNotGames, fixGames, lastGames, gamesOn, EVENTS } from '../sim/games.js';
 import { fixFund, crusadeDays, crusadeDaily, giveCrusade, crusadeOn, CRUSADE } from '../sim/cult.js';
 import { SCARS } from '../sim/people.js';
 import { rankIndex } from '../sim/realm.js';
+import { ritePrice, riteWhere, holdRite, rankWord } from '../sim/ascension.js';      // Ascension's rites, held on their item page
 
 import { CREAM, DIM, FAINT, GOLD, GREEN, ORANGE, n, cap, say, save, panel, btn, head, keep, soon, bar, card, hourNow, daysLeft, dayWord } from './trecards.js';
 const bar0 = bar;
@@ -45,7 +44,7 @@ export const TRE_TABS = [['books', 'BOOKS', 'treasury'], ['world', 'WORLD', 'tre
    Treasury may spend, what the Steward funds there by the Purse, what is under way), then short rows in groups by state;
    a tap on a row opens the item's page (m.pop: its cards and buttons as before, the bar's first tap puts it away), or
    the sheet it has of its own (commissions, the auction, the Games, the crusade on NOBLE HOUSES, a town's works) */
-const ROW_COL = {now: GREEN, ok: GOLD, short: ORANGE, rank: FAINT, none: FAINT}, ROW_BAR = {now: GREEN, ok: GOLD, short: ORANGE, rank: '#3a3448', none: '#3a3448'};
+const ROW_COL = {now: GREEN, ok: GOLD, short: ORANGE, rank: FAINT, none: FAINT}, ROW_BAR = {now: GREEN, ok: GOLD, short: ORANGE, rank: '#3a404c', none: '#3a404c'};
 export function treasuryTab(h, g, x, y, w, ht){
   const G = h.guild, m = h.modal, tab = m.tab && TRE_TABS.some(t => t[0] === m.tab) ? m.tab : 'books';
   if (m.pop && !(TRE_TAB_ITEMS[tab] || []).includes(m.pop)) m.pop = null;
@@ -54,7 +53,7 @@ export function treasuryTab(h, g, x, y, w, ht){
   const B = [], HD = treHead(G, tab);
   { const bh = headBox(h, g, x, 0, w, HD.title, HD.body, 'treFloor', true); B.push({h: bh + 5, draw: by => headBox(h, g, x, by, w, HD.title, HD.body, 'treFloor')}); }
   if (tab === 'books') B.push(...booksBlocks(h, g, x, w));
-  else for (const [k, title, tip, L] of treGroups(G, tab)){ B.push({h: 16, title: true, draw: by => { h.tipT(g, title, x + 10, by + 3, GOLD, 'left', tip); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
+  else for (const [k, title, tip, L] of treGroups(G, tab)){ B.push({h: 16, title: true, draw: by => { h.tipT(g, title, x + 10, by + 3, GOLD, 'left', tip); g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
     for (const r of L) B.push(treRow(h, g, x, w, r)); }
   h.pagedBlocks(g, 'treasury_' + tab, stickTitles(B), x, y, w, y + ht - 8);
 }
@@ -63,7 +62,7 @@ function treRow(h, g, x, w, r){
   const m = h.modal, RH = Math.max(h.thumb(0, 28), 20), rw = textWidth(r.right) + 10, NL = wrap(r.name, w - 34 - rw), SL = r.sub ? wrap(r.sub, w - 30) : [], bar = r.bar != null ? 6 : 0;
   const bh = Math.max(RH - 2, (NL.length + SL.length)*10 + 5 + bar);
   const go = r.open ? () => h.open(Object.assign({}, r.open, {prev: m})) : TRE_OPENS[r.key] ? () => h.open({k: TRE_OPENS[r.key], prev: m}) : () => { m.pop = r.key; };
-  return {h: bh + 3, row: true, draw: by => { g.fillStyle = r.col === 'none' || r.col === 'rank' ? '#17151d' : '#1c1924'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = ROW_BAR[r.col]; g.fillRect(x + 8, by, 3, bh);
+  return {h: bh + 3, row: true, draw: by => { g.fillStyle = r.col === 'none' || r.col === 'rank' ? '#181b20' : '#252a32'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = ROW_BAR[r.col]; g.fillRect(x + 8, by, 3, bh);
     h.hits.push({x: x + 8, y: by, w: w - 16, h: bh, fn: go, tip: r.tip}); h.tallLast(28);
     NL.forEach((l, i) => T(g, l, x + 15, by + 3 + i*10, r.col === 'none' || r.col === 'rank' ? DIM : CREAM)); T(g, r.right, x + w - 14, by + 3, ROW_COL[r.col], 'right');
     SL.forEach((l, i) => T(g, l, x + 15, by + 3 + (NL.length + i)*10, FAINT));
@@ -79,12 +78,21 @@ function itemPage(h, g, x, w, k){
 const ITEM_BLOCKS = {works: (h, g, x, w) => worksPart(h, g, x, w, false), rebuild: (h, g, x, w) => worksPart(h, g, x, w, true),
   village: villageBlocks, roads: roadBlocks, monument: monumentBlocks, wish: wishBlocks, trainer: trainerBlocks, squire: squireBlocks,
   wings: wingBlocks, estates: estateBlocks, seat: seatBlocks, livery: liveryBlocks, patron: patronBlocks, scholars: scholarBlocks, ventures: ventureBlocks,
-  chapter: (h, g, x, w) => chapterPart(h, g, x, w), scar: (h, g, x, w) => scarPart(h, g, x, w)};
+  chapter: (h, g, x, w) => chapterPart(h, g, x, w), scar: (h, g, x, w) => scarPart(h, g, x, w), rites: (h, g, x, w) => ritePart(h, g, x, w)};
+/* an item's page for Ascension's rites: a card for each hero owed one, with HOLD THE RITE there (holdRite answers in words
+   when it is kept too, so its words are the note; no dead end: the row said HOLD THE RITE and no page had it, the owner, 14 Dec) */
+function ritePart(h, g, x, w){
+  const G = h.guild, B = [head(h, g, x, w, 'ASCENSION RITES', 'tre:rites')], O = Object.entries(G.heroes || {}).filter(([, q]) => q.asc && q.asc.rite);
+  if (!O.length) B.push(h.tb(g, 'No rite is owed. One is owed each time a hero takes an Ascension rank.', x + 10, w - 20, FAINT, 4));
+  for (const [nm, q] of O){ const r = q.asc.rite.r, cost = ritePrice(G, r), why = (G.gold || 0) < cost ? `The rite costs ${n(cost)} gold; the coffers hold ${n(G.gold || 0)}.` : null;
+    B.push(card(h, g, x, w, [[`${nm}: Ascension ${rankWord(r)}  ·  ${n(cost)} gold, at ${riteWhere(G, nm)}`, CREAM], [`A feast, the household in their best, ${nm}'s banner and colours carried in. Looks only.`, DIM], ...(why ? [[why, FAINT]] : [])],
+      {btn: 'HOLD THE RITE', bw: 92, fn: why ? () => say(h, why) : () => { const said = holdRite(G, nm, 'you'); if (!q.asc.rite) save(h); say(h, said); }, col: why ? FAINT : GOLD, tip: 'tre:rites'})); }
+  return B; }
 function booksBlocks(h, g, x, w){
   const G = h.guild, B = [], books = treBooks(G), total = books.reduce((a, [, v]) => a + v, 0), room = renownRoom(G);
   // straight to what is bought or bid on in person at the hall (iq-m5-176: three taps at most from the tab bar)
-  { const L = [rankIndex(G.realm.rank) >= AUCTION.rank ? ['AUCTION', 'auction', 'tre:auction'] : null, ['GAMES', 'games', 'tre:games'], fixForge(G).masters.length ? ['COMMISSIONS', 'commission', 'tre:commission'] : null].filter(Boolean), bw = Math.floor((w - 20 - (L.length - 1)*6)/L.length);
-    B.push({h: 26, draw: by => L.forEach(([label, k, tip], i) => { btn(h, g, x + 10 + i*(bw + 6), by, bw, label, () => h.open({k, prev: h.modal})); h.hits[h.hits.length - 1].tip = tip; })}); }
+  { const L = [rankIndex(G.realm.rank) >= AUCTION.rank ? ['AUCTION', 'auction', 'tre:auction'] : null, fixForge(G).masters.length ? ['COMMISSIONS', 'commission', 'tre:commission'] : null].filter(Boolean), bw = Math.floor((w - 20 - (L.length - 1)*6)/L.length);
+    if (L.length) B.push({h: 26, draw: by => L.forEach(([label, k, tip], i) => { btn(h, g, x + 10 + i*(bw + 6), by, bw, label, () => h.open({k, prev: h.modal})); h.hits[h.hits.length - 1].tip = tip; })}); }
   B.push(head(h, g, x, w, 'THIS SEASON', 'out:treasury', `${n(total)} GOLD`, total ? CREAM : FAINT));
   if (!books.length) B.push(h.tb(g, 'Nothing spent from the Treasury this season.', x + 10, w - 20, FAINT, 2));
   for (const [k, v] of books.sort((a, b) => b[1] - a[1])) B.push({h: 10, draw: by => { h.tipT(g, TRE_ITEMS[k].name, x + 18, by, CREAM, 'left', 'tre:' + k); T(g, n(v), x + w - 10, by, DIM, 'right'); }});
@@ -170,7 +178,7 @@ export function worksSheet(h, g, x, y, w, ht, closeBtn){
   const O = offers(G, m.place);
   if (!O.length) B.push(h.tb(g, done.length ? 'Nothing more to build here for now.' : 'Nothing the town needs that the guild could build.', x + 10, w - 20, FAINT, 4));
   for (const o of O){ const cost = o.cost + L.fee, why = whyNotWork(G, m.place, o.kind);
-    B.push(card(h, g, x, w, [[`${o.name}  ·  ${n(cost)} gold  ·  ${o.days} days`, CREAM], [o.gives, DIM]].concat(districtLine(m.place, o.kind) ? [[districtLine(m.place, o.kind), DIM]] : []), {btn: 'FUND', bw: 56, fn: why ? () => say(h, why) : fund(o.kind, o.name), col: !why && G.gold >= cost ? GOLD : FAINT, tip: districtOf(m.place, o.kind).length ? 'district' : 'tre:works'})); }
+    B.push(card(h, g, x, w, [[`${o.name}  ·  ${n(cost)} gold  ·  ${o.days} days`, CREAM], [o.gives, DIM]].concat(districtLine(m.place, o.kind) ? [[districtLine(m.place, o.kind), DIM]] : []), {btn: 'FUND', bw: 56, fn: why ? () => say(h, why) : fund(o.kind, o.name), col: !why && G.gold >= cost ? GOLD : FAINT, why, tip: districtOf(m.place, o.kind).length ? 'district' : 'tre:works'})); }
   B.push(...statueCard(h, g, x, w, m.place));      // the guild's statue, in a town the Company saved (Treasury II, F2)
   // the guild's chapter house (cities)
   const C = chapterRec(G, m.place);
@@ -198,7 +206,7 @@ export function auctionSheet(h, g, x, y, w, ht, closeBtn){
     const tip = lot.k === 'gem' ? {gem: lot.gem} : lot.k === 'item' ? {item: lot.item} : lot.k === 'tome' ? 'skill:' + lot.tome : lot.k === 'relic' ? 'relic:' + lot.relic : lot.k === 'master' ? 'master:' + lot.master : null;
     const lines = [[cap(lot.name), CREAM], [`${LOT_WORD[lot.k]}  ·  reserve ${n(lot.reserve)}`, DIM], [mine ? `${by === 'steward' ? 'The Steward\'s' : 'Your'} highest bid: ${n(mine)}` : 'No bid from the guild.', mine ? GREEN : FAINT]];
     const L = []; for (const [t, col] of lines) for (const l of wrap(t, w - 134)) L.push([l, col]); const BP = h.thumb ? Math.max(24, h.thumb()) : 24, ch = Math.max(mine ? 2*BP + 2 : BP + 2, L.length*10 + 6);      /* (the two buttons a thumb's tap apart, iq-m5-215) */
-    B.push({h: ch + 4, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, ch); L.forEach(([l, col], i) => T(g, l, x + 14, by + 1 + i*10, col)); if (tip) h.tipHit(x + 8, by - 2, w - 126, ch, tip);
+    B.push({h: ch + 4, draw: by => { g.fillStyle = '#252a32'; g.fillRect(x + 8, by - 2, w - 16, ch); L.forEach(([l, col], i) => T(g, l, x + 14, by + 1 + i*10, col)); if (tip) h.tipHit(x + 8, by - 2, w - 126, ch, tip);
       btn(h, g, x + w - 110, by, 96, mine ? `RAISE ${n(next)}` : `BID ${n(next)}`, () => { const why = setBid(G, lot.id, next, 'you'); if (why) say(h, why); else { save(h); say(h, `Highest bid ${n(next)}.`); } }, G.gold >= next ? GOLD : FAINT);
       if (mine) btn(h, g, x + w - 110, by + BP, 96, 'WITHDRAW', () => { setBid(G, lot.id, 0); save(h); say(h, 'Bid withdrawn.'); }, DIM); }}); }
   const S = lastSale(G); if (S){ B.push(head(h, g, x, w, `THE LAST SALE, ${onDay(S.day, G).toUpperCase()}`));
@@ -207,21 +215,6 @@ export function auctionSheet(h, g, x, y, w, ht, closeBtn){
   h.hits.push({x, y, w, h: ht, fn: () => {}});
 }
 
-/* ---------------------------------------------------------------- the Games */
-export function gamesSheet(h, g, x, y, w, ht, closeBtn){
-  const G = h.guild, B = [], GM = fixGames(G), N = GM.next;
-  panel(g, x, y, w, ht, 'THE «G» GAMES'); closeBtn();
-  B.push(h.tb(g, 'Two days of tourney, archery, a melee and a fair, once a season, in a city of your choosing. Rival guilds send their best; the Company competes if it is there when they open. Regard everywhere, a little renown, laurels for the trophy hall.', x + 10, w - 44, DIM, 6, 'tre:games'));
-  if (N){ const P = placeById(N.place); B.push(card(h, g, x, w, [[`Called in ${P.name}`, GOLD], [hourNow(G) < N.start ? `They open in about ${Math.ceil((N.start - hourNow(G))/24)} days. The Steward brings the Company if it is in reach.` : 'On now: watch them in the town.', DIM]], {})); }
-  else for (const pl of gamesPlaces()){ const P = placeById(pl), cost = gamesCost(G, pl) + letterOf(G, pl).fee, why = whyNotGames(G, pl);
-    const m = h.modal, FD = why ? [] : freeGamesDays(G, pl, 4), pick = FD.length ? FD[Math.min(FD.length - 1, ((m.gday || {})[pl] || 0))] : null;      // a free date of your choosing (M6.4, t4 A)
-    if (pick != null) B.push({h: 24, draw: by => { const lab = `OPENS ${dateWord(pick + 1, dayNo(G)).toUpperCase()}  ›`; chip(h, g, x + 10, by + 4, lab, () => { m.gday = m.gday || {}; m.gday[pl] = (((m.gday[pl] || 0) + 1) % FD.length); }); h.withTip('gamesDate'); }});
-    B.push(card(h, g, x, w, [[`${P.name}  ·  ${n(cost)} gold`, CREAM], [why && why !== 'Not enough gold.' ? why : 'Heralds cry them for three days, then two days of Games.', DIM]], {btn: 'HOST', bw: 56, fn: () => { const r = hostGames(G, pl, 'you', pick); if (r) say(h, r); else { save(h); say(h, `The Games are called in ${P.name}.`); } }, col: why ? FAINT : GOLD, tip: 'place:' + pl})); }
-  const last = lastGames(G); if (last){ B.push(head(h, g, x, w, `LAST HELD IN ${(placeById(last.place) || {name: 'a city'}).name.toUpperCase()}, ${onDay(last.day, G).toUpperCase()}`));
-    for (const r of last.results){ const E = EVENTS.find(e => e.k === r.ev); B.push(h.tb(g, `${cap(E.name)}: ${r.winner ? `${r.winner}${r.us ? ' of the guild' : ` of ${r.guild}`}` : 'no field'}`, x + 10, w - 20, r.us ? GREEN : FAINT, 2)); } }
-  h.pagedBlocks(g, 'games', keep(B), x, y + 12, w, y + ht - 8);
-  h.hits.push({x, y, w, h: ht, fn: () => {}});
-}
 
 /* ---------------------------------------------------------------- commissions */
 export function commissionSheet(h, g, x, y, w, ht, closeBtn){
@@ -231,7 +224,7 @@ export function commissionSheet(h, g, x, y, w, ht, closeBtn){
   // skyiron out of Karrowdeep (iq-m5-219): a commission forged in it has its own blue-grey look, at the usual power
   const sky = skyironHeld(G), inSky = !!(h.modal && h.modal.sky) && sky >= SKY_NEED;
   if (sky || (h.modal && h.modal.sky)) B.push(card(h, g, x, w, [[`Skyiron: the forge holds ${sky} bar${sky === 1 ? '' : 's'}`, CREAM], [inSky ? `The next piece ordered is forged in skyiron (${SKY_NEED} bars): its own look, the same power.` : `A piece in skyiron takes ${SKY_NEED} bars: its own look, the same power.`, DIM]],
-    {btn: inSky ? 'IN SKYIRON' : 'PLAIN', bw: 70, fn: () => { if (sky < SKY_NEED){ say(h, `A skyiron piece takes ${SKY_NEED} bars; the forge has ${sky}.`); return; } h.modal.sky = !h.modal.sky; }, col: sky >= SKY_NEED ? GOLD : FAINT, tip: 'skyiron'}));
+    {btn: inSky ? 'SKYIRON: ON' : 'USE SKYIRON', bw: 70,      /* (a choice, not a state word: the owner, 14 Dec) */ fn: () => { if (sky < SKY_NEED){ say(h, `A skyiron piece takes ${SKY_NEED} bars; the forge has ${sky}.`); return; } h.modal.sky = !h.modal.sky; }, col: sky >= SKY_NEED ? GOLD : FAINT, tip: 'skyiron'}));
   for (const id of F.masters){ const M = MASTERS[id]; if (!M) continue;
     B.push(head(h, g, x, w, M.name.toUpperCase(), 'master:' + id));
     if (!M.slots.length){ B.push(h.tb(g, 'A gemcutter makes no pieces of their own.', x + 10, w - 20, FAINT, 4)); continue; }

@@ -7,6 +7,7 @@
    or the request. Opened from the Guild screen and from the realm feed (its RECENT row).
    Drawn by the UI engine's rules: one page when it fits, else pages with arrows; every line in full. View only but for
    TAKE IT UP NOW. */
+import { sheetHead } from './ironhead.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { titled } from './sheets.js';
@@ -15,9 +16,8 @@ import { recentGroups, recentHead, recentState, takeUp, answerLine } from '../si
 import { onDay } from '../sim/calendar.js';
 import { headBox, stickTitles } from './mustersheet.js';
 
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', AMBER = '#ffb070';
-function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
-  if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); } }
+const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a', AMBER = '#ffb070';
+function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 const GROUPS = [['open', 'STILL OPEN', 'recentOpen'], ['answered', 'ANSWERED', 'recentAnswered'], ['passed', 'PASSED', 'recentPassed'], ['notes', 'NOTES TO READ AGAIN', 'recentNote']];
 const STATE_WORD = {open: 'STILL OPEN', answered: 'ANSWERED', passed: 'PASSED', note: 'A NOTE'};
 /* a row's words: {name, right, sub, why, col} */
@@ -31,15 +31,15 @@ function toScene(h){ let b = h.modal; while (b && b.prev) b = b.prev; const d = 
 
 export function recentSheet(h, g, x, y, w, ht){
   const G = h.guild, m = h.modal, B = [], RH = Math.max(h.thumb(0, 28), 20);
-  panel(g, x, y, w, ht, 'RECENT');
+  panel(g, x, y, w, ht, 'TURNED DOWN OR MISSED');      /* (RECENT until the menu tree pass, 15 Dec: named for what it holds) */
   const sel = m.pop != null ? recentList(G).find(e => e.n === m.pop) : null; if (m.pop != null && !sel) m.pop = null;
   if (sel){ entryPage(h, g, x, y, w, ht, sel); h.hits.push({x, y, w, h: ht, fn: () => {}}); return; }
-  const HD = recentHead(G), GR = recentGroups(G), COL = {ok: GOLD, none: FAINT, read: CREAM}, BAR = {ok: GREEN, none: '#3a3448', read: '#5a5470'};
+  const HD = recentHead(G), GR = recentGroups(G), COL = {ok: GOLD, none: FAINT, read: CREAM}, BAR = {ok: GREEN, none: '#3a404c', read: '#5a5470'};
   { const bh = headBox(h, g, x, 0, w, HD.title, HD.body, 'recent', true); B.push({h: bh + 5, draw: by => headBox(h, g, x, by, w, HD.title, HD.body, 'recent')}); }
-  const head = (t, tip) => B.push({h: 16, title: true, draw: by => { h.tipT(g, t, x + 10, by + 3, GOLD, 'left', tip); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
+  const head = (t, tip) => B.push({h: 16, title: true, draw: by => { h.tipT(g, t, x + 10, by + 3, GOLD, 'left', tip); g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
   const row = (r, go, tip) => { const rw = textWidth(r.right) + 10, NL = wrap(r.name, w - 34 - rw), SL = r.sub ? wrap(r.sub, w - 30) : [], WL = r.why ? wrap(r.why, w - 30) : [];
     const bh = Math.max(RH - 2, (NL.length + SL.length + WL.length)*10 + 5);
-    B.push({h: bh + 3, row: true, draw: by => { g.fillStyle = r.col === 'none' ? '#17151d' : '#1c1924'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = BAR[r.col]; g.fillRect(x + 8, by, 3, bh);
+    B.push({h: bh + 3, row: true, draw: by => { g.fillStyle = r.col === 'none' ? '#181b20' : '#252a32'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = BAR[r.col]; g.fillRect(x + 8, by, 3, bh);
       h.hits.push({x: x + 8, y: by, w: w - 16, h: bh, fn: go, tip}); h.tallLast(28);
       NL.forEach((l, i) => T(g, l, x + 15, by + 3 + i*10, r.col === 'none' ? DIM : CREAM)); T(g, r.right, x + w - 14, by + 3, COL[r.col], 'right');
       SL.forEach((l, i) => T(g, l, x + 15, by + 3 + (NL.length + i)*10, FAINT)); WL.forEach((l, i) => T(g, l, x + 15, by + 3 + (NL.length + SL.length + i)*10, r.col === 'ok' ? '#c8d8a0' : DIM)); }}); };
@@ -72,6 +72,6 @@ function entryPage(h, g, x, y, w, ht, e){
 /* the realm feed's RECENT row (beside WATCH AGAIN): a thumb's tap, the count still open */
 export function feedRecentRow(h, g, x, w){
   const G = h.guild, L = recentList(G); if (!L.length) return null; const n = recentGroups(G).open.length, TH = Math.max(20, h.thumb(0, 28));
-  return {h: TH + 4, draw: by => { nine(g, 'plate', x + 6, by, w - 12, TH, 4); h.tipT(g, 'RECENT', x + 12, by + Math.round(TH/2) - 3, GOLD, 'left', 'recent');
+  return {h: TH + 4, draw: by => { nine(g, 'plate', x + 6, by, w - 12, TH, 4); h.tipT(g, 'TURNED DOWN OR MISSED', x + 12, by + Math.round(TH/2) - 3, GOLD, 'left', 'recent');
     T(g, `${n ? n + ' STILL OPEN' : 'CARDS AND NOTES'}  ·  OPEN`, x + w - 12, by + Math.round(TH/2) - 3, CREAM, 'right');
     h.hits.push({x: x + 6, y: by, w: w - 12, h: TH, fn: () => h.open({k: 'recent', prev: h.modal}), tip: 'recent'}); }}; }

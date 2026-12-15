@@ -7,6 +7,7 @@
      fastest clear; where its party is now; its deeds; what has passed between it and the guild, and where that leaves
      its standing; the same ambush button.
    Drawn in the HUD's style by the UI engine's rules (one page when it fits, else pages with arrows; every line in full). */
+import { sheetHead } from './ironhead.js';
 import { NEST_WORDS } from '../sim/phoenix.js';      // the phoenix's ash nest (iq-m5-337e)
 import { fileOf, placeIn } from './companyfile.js';
 import { fullName } from '../sim/people.js';      // a figure tapped in the Company's file (iq-m5-333)
@@ -27,6 +28,7 @@ import { beastBlocks } from './huntsheet.js';      // the beast's card's actions
 import { sightById, sightLines } from '../sim/sights.js';      // a sight by the road (iq-m5-309)
 import { raidersAt, raidCountdown } from '../sim/vault.js';
 import { callLine, raidParty } from '../sim/raidcall.js';
+import { chip } from './header.js';      // OPEN IN THE FINDER under WHAT THEY SAY (the menu merges, 15 Dec)
 import { bellLine } from '../sim/militiabell.js';      // the raiders on the road and the Steward's call (iq-m5-197)
 import { courierLine } from '../sim/couriers.js';
 import { errandsOut, whereWord, ROLES as HROLES } from '../sim/household.js';
@@ -37,11 +39,11 @@ import { placeName } from '../sim/company.js';
 import { campWatch } from '../sim/campnight.js';
 import { The } from '../sim/words.js';
 import { titled } from './sheets.js';      // a sheet's title shows its path (iq-m5-162)
+import { rideCardOf } from './ridenote.js';
 
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff9a8a';
+const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff9a8a';
 const CLS_WORD = Object.fromEntries(Object.keys(CLASS_INFO).map(c => [c, CLASS_INFO[c].name.toLowerCase()]));
-function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
-  if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); } }
+function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 const plural = (n, a, b) => `${n} ${n === 1 ? a : b || a + 's'}`;
 const listOf = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || '';
 /* the heroes of a guild in words: "6 heroes, about level 23: 2 knights, 2 rangers, a mage and a cleric" */
@@ -135,6 +137,7 @@ export function groupSheet(h, g, x, y, w, ht, closeBtn){
       B.push(h.tb(g, fi ? `${q.name} runs the dungeon with ${q.guild}'s party. A share of the haul${q.gold ? ', the fee' : ''} and XP come when ${q.name} is ${q.comp ? 'back with the Company' : 'home'}.` : `${q.guild} asked the guild for a hero for a day. The pay and the favour come when ${q.name} is home.`, x + 10, w - 20, DIM, 3, fi ? 'finderRun' : 'loan'));
       const e = q.beyond && beyondList(G).find(z => z.id === q.beyond);
       if (e && q.phase === 'job' && h.onWatchBeyond) B.push({h: 24, draw: by => { h.button(g, x + 10, by, w - 20, 'WATCH THEM WORK', null); h.hits[h.hits.length - 1].fn = () => { h.modal = null; h.onWatchBeyond(e); }; h.withTip(fi ? 'finderRun' : 'loan'); }}); } }
+  else if (U.k === 'ride'){ const r = rideCardOf(G, U.key); title = r.title; for (const [t, col, tip] of r.lines) B.push(h.tb(g, t, x + 10, w - 20, col, 3, tip)); }      // another guild riding to stand with you (view/ridenote.js, 15 Dec)
   else if (U.k === 'errand'){ const e = errandsOut(G).find(z => z.id === U.id); title = 'THE HOUSEHOLD';
     B.push(h.tb(g, e ? `${(HROLES[e.role] || {one: 'A helper'}).one} of the guild's household, ${whereWord(G, {id: e.who})}. Helpers never fight; every errand is a journey on the roads.` : 'Back in the Quarter.', x + 10, w - 20, CREAM, 3, 'household')); }
   else if (U.k === 'company'){ const T0 = R.trip, names = ((T0 && T0.party) || []).filter(n => G.heroes[n]); title = 'THE COMPANY';
@@ -154,6 +157,22 @@ export function groupSheet(h, g, x, y, w, ht, closeBtn){
   h.hits.push({x, y, w, h: ht, fn: () => {}});
 }
 
+/* WHAT THEY SAY (the menu merges, 15 Dec; the owner said yes: "the Wall merges into each rival guild's page, its chatter
+   shown there"): the wall's threads this guild took part in, its own posts and the answers under them, the newest at the
+   foot like a forum and the last few kept (THEY_SAY), each with who wrote it and when; an ask or an offer on the Party
+   Finder with its button, so no line is a dead end. Paged with the rest of the page, never scrolled */
+export const THEY_SAY = 8;
+export function theySayOf(G, q){ const all = (G.realm && G.realm.wall) || [], ids = new Set(all.map(p => p.id)), mine = new Set(all.filter(p => p.rid === q.id).map(p => p.re && ids.has(p.re) ? p.re : p.id));
+  return all.filter(p => mine.has(p.id) || (p.re && mine.has(p.re))).slice(-THEY_SAY); }
+function theySay(h, g, x, w, q, B){ const G = h.guild, L = theySayOf(G, q);
+  B.push({h: 12, draw: by => h.tipT(g, 'WHAT THEY SAY', x + 10, by + 2, FAINT, 'left', 'theySay')});
+  if (!L.length){ B.push(h.tb(g, 'Nothing on the guilds\' wall from them yet. What they post, and the answers to it, shows here.', x + 10, w - 20, FAINT, 4, 'theySay')); return; }
+  for (const p of L){ const ind = p.re ? 12 : 0, who = p.g && p.rid !== q.id ? `${p.who} · ${p.g}` : p.who, dt = onDay(p.day, G), wl = wrap(who, w - 34 - ind - textWidth(dt)), lines = wrap(p.text, w - 30 - ind), pf = p.pf != null ? 18 : 0;
+    B.push({h: wl.length*10 + lines.length*10 + 4 + pf, draw: by => { if (ind){ g.fillStyle = '#3a404c'; g.fillRect(x + 12, by - 2, 1, wl.length*10 + lines.length*10 + 2 + pf); } g.fillStyle = p.col || '#707684'; g.fillRect(x + 10 + ind, by + 1, 3, 5);
+      wl.forEach((l, i) => T(g, l, x + 17 + ind, by + i*10, DIM)); T(g, dt, x + w - 10, by, FAINT, 'right'); lines.forEach((l, i) => T(g, l, x + 17 + ind, by + wl.length*10 + i*10, ind ? DIM : CREAM)); h.tipHit(x + 8, by - 2, w - 16, wl.length*10 + lines.length*10 + 2, 'theySay');
+      if (pf){ const lb = '› OPEN IN THE FINDER', cw = textWidth(lb) + 12; chip(h, g, x + w - 10 - cw, by + wl.length*10 + lines.length*10 + 2, lb, () => h.open({k: 'finder', prev: h.modal})); h.hits[h.hits.length - 1].go = 'finder'; h.withTip('finder'); } }}); }
+  B.push({h: 4, draw: () => {}}); }
+
 /* a guild's page */
 export function rivalSheet(h, g, x, y, w, ht, closeBtn){
   const G = h.guild, m = h.modal, R = G.realm, q = ((R.rivals || {}).list || []).find(z => z.id === m.id), B = [];
@@ -171,7 +190,7 @@ export function rivalSheet(h, g, x, y, w, ht, closeBtn){
   if (q.alive) B.push(h.tb(g, rivalNow(G, q), x + 10, w - 20, CREAM, 4));
   const sw = standWord(q.stand || 0), v = Math.max(0, Math.min(1, ((q.stand || 0) + 100)/200));
   B.push({h: 22, draw: by => { h.tipT(g, `STANDING: ${sw.toUpperCase()}`, x + 10, by, (q.stand || 0) <= -20 ? RED : (q.stand || 0) >= 20 ? GREEN : CREAM, 'left', 'rivalStanding');
-    g.fillStyle = '#121018'; g.fillRect(x + 10, by + 11, w - 20, 4); g.fillStyle = (q.stand || 0) <= -20 ? '#a84a3a' : (q.stand || 0) >= 20 ? '#4a7a3a' : '#6f6888'; g.fillRect(x + 10, by + 11, Math.round((w - 20)*v), 4); }});
+    g.fillStyle = '#0e1013'; g.fillRect(x + 10, by + 11, w - 20, 4); g.fillStyle = (q.stand || 0) <= -20 ? '#a84a3a' : (q.stand || 0) >= 20 ? '#4a7a3a' : '#707684'; g.fillRect(x + 10, by + 11, Math.round((w - 20)*v), 4); }});
   B.push(h.tb(g, STAND_WORD_LINE[sw] + (q.grudge ? ` They hold a grudge for ${q.grudge > 1 ? 'the ambushes' : 'the ambush'} on the road.` : ''), x + 10, w - 20, DIM, 4));
   // BETWEEN US (iq-m5-334m, signed off R2 A): each real happening, newest first, with its effect in words; what moved
   // nothing (a courtesy, a refusal) folded into one line, since only real deeds move how they feel (the user, 25 Nov)
@@ -185,6 +204,7 @@ export function rivalSheet(h, g, x, y, w, ht, closeBtn){
   B.push({h: 12, draw: by => T(g, 'THEIR DEEDS', x + 10, by + 4, FAINT)});
   if (!deeds.length) B.push(h.tb(g, 'Nothing the realm has heard of yet.', x + 10, w - 20, FAINT, 4));
   for (const d of deeds.slice(0, 6)) B.push(h.tb(g, `${onDay(d.day, G)}: ${d.text}`, x + 10, w - 20, DIM, 2));
+  theySay(h, g, x, w, q, B);
   if (q.alive) ambushBlocks(h, g, x, w, q, B);
   // their hall (iq-m5-276, M6.1): RAID THEIR HALL opens RAIDS planning against them, or says why not
   if (q.alive && raidingOpen(G)){ const why = whyNot(G, q), rev = stolenBy(G, q.id);

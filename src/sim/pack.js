@@ -16,7 +16,7 @@ import { rng, hashSeed } from './rng.js';
 import { fitGain } from './run.js';      // the Steward fits by the card's numbers (iq-m5-170)
 import { dayNo, siteById } from './realm.js';
 import { rankIndex } from './ranks.js';
-import { canUse, score, slotFor, sellPrice } from './items.js';
+import { canUse, slotFor, sellPrice } from './items.js';
 import { placeById } from './world.js';
 import { placeName } from './company.js';
 import { addGems, gemName } from './forge.js';

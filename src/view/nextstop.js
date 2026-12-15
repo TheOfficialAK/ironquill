@@ -28,7 +28,7 @@ import { chip } from './header.js';
 import { pageSplit } from './uiengine.js';
 import { TAP } from './tapslop.js';
 
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', WHY = '#ffb070';
+const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a', WHY = '#ffb070';
 /* the markers by kind (the design: short-lived violet, grand gold, a quest's green; a beast's ember, a giant's red) */
 export const MARK = {short: '#9a7ae0', grand: GOLD, quest: GREEN, beast: '#e08a4a', giant: '#ff9a8a', home: '#8fb4e0'};
 export const NEXT_TABS = ['dungeons', 'towns', 'quests', 'hunts'];
@@ -118,7 +118,8 @@ export function huntGroups(G){
   for (const b of liveBeasts(G)){ const Ti = TIERS[b.tier] || {}, region = b.region, hours = hoursTo(G, from, b.near), mine = (B.hunt && B.hunt.id === b.id) || b.hunted;
     const stay = onJourney(G, b) ? `on the move to ${regionName(b.dest)}` : (q => q <= 1 ? 'leaves the region within a day' : `leaves the region in ${q} days`)(Math.max(0, (b.since || 0) + (b.stay || 0) - day));
     const who = mine ? 'the guild is hunting it' : b.claim ? `${(q => q ? q.name : 'another guild')(((G.realm.rivals || {}).list || []).find(z => z.id === b.claim))} posted a hunt for it: join it in the Waiting Room` : rivalsMay(G, b) ? (b.tier === 'great' ? 'no other guild can take it' : 'other guilds may hunt it now') : `the guild's first chance for ${Math.max(1, BEAST.rivalAfter - (day - b.born))} more days`;
-    const row = {id: b.id, k: 'beast', name: cap(beastName(b)), right: `${roman(Ti.grade || 4)} · ${Ti.lv || 36}`, region, hours, mark: 'beast', sub: [regionName(region), hrsWord(hours), stay, who], tip: 'greatBeast'};
+    const LR = b.claim && !mine ? (((G.realm || {}).together || {}).room || []).find(L => L.k === 'hunt' && L.beast === b.id && L.host !== 'us') : null;      /* (another guild's hunt: the row opens its listing's card, the owner, 14 Dec) */
+    const row = Object.assign({id: b.id, k: 'beast', name: cap(beastName(b)), right: `${roman(Ti.grade || 4)} · ${Ti.lv || 36}`, region, hours, mark: 'beast', sub: [regionName(region), hrsWord(hours), stay, who], tip: 'greatBeast'}, LR ? {room: LR.n} : {});
     (b.claim && !mine ? others : beasts).push(row); }
   const Gi = B.giant; if (Gi && !Gi.answer){ const s = siteById(Gi.site); giants.push({id: Gi.site, k: 'site', name: Gi.name, right: s ? `${roman(Math.min(8, s.grade + 1))} · ${siteLevel(G, s) + BEAST.giant.lv}` : '', mark: 'giant', sub: [s ? `beyond the lair of ${s.name.replace(/^The /, 'the ')}` : 'beyond a lair', 'its card waits for your answer'], tip: 'giantBeyond'}); }
   const near = (a, b) => (a.hours == null ? 1e9 : a.hours) - (b.hours == null ? 1e9 : b.hours);
@@ -198,18 +199,20 @@ export function nextStopTab(h, g, x, y, w, yMax, m, goTo){
 function headBox(g, x, y, w, h){ g.fillStyle = '#231d12'; g.fillRect(x, y, w, h); g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(x + .5, y + .5, w - 1, h - 1); }
 /* one row: the name on the left, the key fact on the right, the second line with what matters now; a marker by kind */
 function rowBlock(h, g, x, w, r, m, goTo, cut){
-  const rw = r.right ? textWidth(r.right) + 8 : 0, nl = wrap(r.name, w - 34 - rw), parts = r.dim ? [r.sub.filter(Boolean).join('  ·  '), r.why].filter(Boolean) : [r.sub.filter(Boolean).join('  ·  ')], sl = parts.flatMap((p, i) => wrap(p, w - 34).map(l => [l, r.dim && i === parts.length - 1 && r.why ? WHY : r.on ? GREEN : DIM]));
-  const bh = (nl.length + sl.length)*10 + 6;
+  const go = !r.dim && !r.on && r.id && r.k !== 'beast' && r.mark !== 'giant', cw = go ? textWidth('GO') + 12 : 0, cr = cw ? cw + 6 : 0;      /* (GO at the row's right: one tap to make it the next stop, the tap on the row still opens its card, the owner, 14 Dec) */
+  const rw = r.right ? textWidth(r.right) + 8 : 0, nl = wrap(r.name, w - 34 - rw - cr), parts = r.dim ? [r.sub.filter(Boolean).join('  ·  '), r.why].filter(Boolean) : [r.sub.filter(Boolean).join('  ·  ')], sl = parts.flatMap((p, i) => wrap(p, w - 34 - cr).map(l => [l, r.dim && i === parts.length - 1 && r.why ? WHY : r.on ? GREEN : DIM]));
+  const bh = Math.max(cw ? 18 : 0, (nl.length + sl.length)*10 + 6);
   return {h: bh + 3, row: true, cut, draw: by => {
-    g.fillStyle = r.on ? '#2e4a2a' : r.dim ? '#17151d' : '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, bh);
+    g.fillStyle = r.on ? '#2e4a2a' : r.dim ? '#181b20' : '#252a32'; g.fillRect(x + 8, by - 2, w - 16, bh);
     if (r.mark && MARK[r.mark]){ g.fillStyle = MARK[r.mark]; g.fillRect(x + 8, by - 2, 3, bh); }
     nl.forEach((l, i) => T(g, l, x + 16, by + 1 + i*10, r.on ? GOLD : r.dim ? DIM : CREAM));
-    if (r.right) T(g, r.right, x + w - 14, by + 1, r.dim ? FAINT : DIM, 'right');
+    if (r.right) T(g, r.right, x + w - 14 - cr, by + 1, r.dim ? FAINT : DIM, 'right');
     sl.forEach(([l, c], i) => T(g, l, x + 16, by + 1 + (nl.length + i)*10, c));
-    h.hits.push({x: x + 8, y: by - 2, w: w - 16, h: bh, tip: r.tip, fn: () => openRow(h, r, m, goTo)}); }}; }
+    h.hits.push({x: x + 8, y: by - 2, w: w - 16 - (cw ? cw + 8 : 0), h: bh, tip: r.tip, fn: () => openRow(h, r, m, goTo)});
+    if (cw){ chip(h, g, x + w - 12 - cw, by - 2 + Math.round((bh - 14)/2), 'GO', () => goTo(r.id, r.name, r.on), GOLD); const z = h.tallLast(); if (z) z.tip = 'nextStop'; } }}; }
 /* a tap: the place's own card (GO HERE NEXT on it); in CHANGE DESTINATION the turn at once */
 function openRow(h, r, m, goTo){
-  if (r.k === 'beast'){ h.open({k: 'group', unit: {k: 'beast', id: r.id}, prev: m}); return; }
+  if (r.k === 'beast'){ h.open(r.room != null ? {k: 'waitroom', pop: {k: 'call', key: 'room:' + r.room}, prev: m} : {k: 'group', unit: {k: 'beast', id: r.id}, prev: m}); return; }
   if (r.k === 'quest'){ h.open({k: 'quest', key: r.key, prev: m}); return; }
   if (m.dest){ goTo(r.id, r.name, r.on); return; }
   h.open(r.k === 'site' ? {k: 'site', id: r.id, prev: m} : {k: 'place', id: r.id, prev: m}); }

@@ -65,7 +65,7 @@ import { floorLook } from './settinglook.js';      // a dungeon's setting's wall
 import { drawWallPiece, pieceFlame } from './walldeco.js';
 import { WALLART, wallBlock, wallStyle, caveRock, wallFloor } from './wallart.js';
 import { ringOf, ringSectors } from './towerring.js';
-import { bowlOf, bakeBowl } from './arenabowl.js';      // Highmoor's oval arena: its stands, crowd and gates baked along the oval (iq-m5-404)      // the Unending's round hall walled round (R10)      // dungeon walls built, not painted (iq-m5-142)
+// the Unending's round hall walled round (R10)      // dungeon walls built, not painted (iq-m5-142)
 import { decalsOf, propsOf, DUNDRESS } from './dundress.js';
 import { softPatch } from './softpatch.js';      // ground overlays never cut to their cell (the art pass of 11 Dec)
 import { CARPET, carpetsOf, paintCarpets, isCarpetDecal } from './carpet.js';      // carpets painted into the floor (iq-m5-320)      // a dungeon's rooms dressed by its kind, view only (iq-m5-195)      // dungeon walls built, not painted (iq-m5-142)
@@ -815,7 +815,7 @@ export class WorldView {
     if (e.bound){ g.fillStyle = '#b08a52'; const ty = Math.round(by - 13); g.fillRect(Math.round(bx) - 5, ty, 10, 1); g.fillRect(Math.round(bx) - 5, ty + 3, 10, 1); g.fillStyle = '#7a5a32'; g.fillRect(Math.round(bx) + 4, ty, 1, 7); }
     if (ARMS[e.anim.work] && !RIG_ARMS[e.anim.work]) ARMS[e.anim.work](g, Math.round(bx), Math.round(by), fc, now, sc);
     if (e.hold) e.hold(g, Math.round(bx), Math.round(by), e, now, {spr, glow});
-    if (e.carryDraw && !e.downed) e.carryDraw(g, Math.round(bx), Math.round(by), e, now, fc, sc);      // what a Quarter's guard carries: a halberd, a lantern after dark (iq-m5-336a)
+    if (e.carryDraw && !e.downed) e.carryDraw(g, Math.round(bx), Math.round(by), e, now, fc, sc, RG);      // what a Quarter's guard carries: a halberd, a lantern after dark (iq-m5-336a)
     if (e.famLook === 'jasmine') drawJasmine(g, bx, by, fc, sc); else if (e.famLook === 'jovane') drawJovane(g, bx, by, fc, sc, now, Math.hypot(e.x - e.px, e.y - e.py) > .002);
     if (RG.hold && !foe){ const H = {hold: RG.hold, fc, sc}; this.held.set(e.id, H);      // the party's light in the bearer's far hand: a torch while one burns, else a lantern
       if (e.id === this.bearerId || (e.stranger && e.torch && !e.downed && !run.home)){ H.kind = e.stranger ? 'torch' : lightKind(run.where, this.bearerLit); /* (iq-m5-137: a torch, or a lantern where the kind of dungeon calls for one) */ H.src = heldPoint(H.kind, RG.hold.far, fc, sc); (H.kind === 'torch' ? drawTorch : drawLantern)(g, RG.hold.far, fc, sc, now, e.id); } }      // (another party in the dungeon carries its own torch, iq-m5-110)
@@ -1209,15 +1209,8 @@ export class WorldView {
     const RING = WST && ringOf(run, d), RSEC = RING && ringSectors(RING, WST, WALL, CUT);      // the hall's ring one curved wall, not cell by cell (view/towerring.js)
     if (RSEC){ const [hx0, hy0] = S(RING.cx, RING.cy); for (const sc of RSEC){ if (!sc.cv || !exp[Math.floor(sc.my)*d.W + Math.floor(sc.mx)]) continue; const x = hx0 + sc.ox, y = hy0 + sc.oy;
       add(sc.key, () => g.drawImage(sc.cv, x, y), sc.back ? [x, y, x + sc.cv.width, y + sc.cv.height] : null); } }
-    // Highmoor's oval arena (view/arenabowl.js, iq-m5-404): its stands in baked sectors, each culled off screen; the crowd's
-    // second frame (a wave of arms up) swapped in and out while a fight is on; a near gate tower faint over a hero behind it
-    const BWL = d.oval ? bowlOf(d) : null;
-    if (BWL){ const [hx0, hy0] = S(d.oval.cx, d.oval.cy), fr = run.inFight && Math.floor(now*3) % 2 ? 1 : 0, onS = sc => { const x = hx0 + sc.ox, y = hy0 + sc.oy; return !(x > W || y > H || x + sc.w < 0 || y + sc.h < 0); };
-      if (BWL.left){ bakeBowl(BWL, BWL.seen ? GROUND.budget : GROUND.first, onS); BWL.seen = true; }      // (painted a little a frame, those on screen first, as the ground is)
-      for (const sc of BWL.sec){ if (!sc.cv || !onS(sc)) continue; const x = Math.round(hx0 + sc.ox), y = Math.round(hy0 + sc.oy), cvf = sc.cv[fr];
-        add(sc.key, () => g.drawImage(cvf, x, y), sc.part === 'tower' && !sc.far ? [x, y, x + sc.w, y + sc.h] : null); } }
     for (const [c, r, x, y] of cells){
-      if (isFloor(c, r) || hid && hid[r*d.W + c] || d.chasm && d.chasm[r*d.W + c] || RSEC && RING.skip[r*d.W + c] || d.oval) continue;      // (an oval arena's stands: view/arenabowl.js) (a chasm's cells: its pit, drawn flat above)
+      if (isFloor(c, r) || hid && hid[r*d.W + c] || d.chasm && d.chasm[r*d.W + c] || RSEC && RING.skip[r*d.W + c]) continue;      // (a chasm's cells: its pit, drawn flat above)
       let near = false; for (let dr = -1; dr <= 1 && !near; dr++) for (let dc = -1; dc <= 1; dc++) if (isFloor(c + dc, r + dr)){ near = true; break; }
       if (!near) continue;
       const front = seenFloor(c + 1, r) || seenFloor(c, r + 1) || seenFloor(c + 1, r + 1), behind = isFloor(c - 1, r) || isFloor(c, r - 1) || isFloor(c - 1, r - 1);
@@ -1291,7 +1284,7 @@ export class WorldView {
     // the woods past a scene's edge (view/margin.js, iq-m5-116): in the depth order like any tree, only those on screen
     { const MT = MG ? MG.trees : d.estate && !(run.cam && d.raid && run.cam[0] >= d.raid.zoneX) ? estateMargin(d).trees : null; if (MT) for (const q of MT){ const [x, y] = S(q.c, q.r); if (x < -40 || x > W + 40 || y < -10 || y > H + 90) continue; const sp = marginSprite(q); add(q.c + q.r, () => spr(g, sp, x, y)); } }
     // a crowd the scene keeps for the view (the King's Lists' stands, iq-m5-116): on their tiers, cheering in their own time
-    for (const q of d.crowd || []){ const [x, y0] = S(q.x, q.y), hop = run.inFight && Math.sin(now*7 + q.ph) > .55 ? 1 : 0, y = y0 - q.z - hop; add(q.x + q.y + (q.z ? .9 : 0) + (d.oval ? 12 : 0), () => spr(g, q.look, x, y + 6, q.flip)); }
+    for (const q of d.crowd || []){ const [x, y0] = S(q.x, q.y), hop = run.inFight && Math.sin(now*7 + q.ph) > .55 ? 1 : 0, y = y0 - q.z - hop; add(q.x + q.y + (q.z ? .9 : 0), () => spr(g, q.look, x, y + 6, q.flip)); }
     // the party's campfire
     const camp = run.busy && run.busy.kind === 'camp' ? run.busy : null;
     if (camp){ const [x, y] = S(camp.x, camp.y); add(camp.x + camp.y - .2, () => { spr(g, 'campfire', x, y); spr(g, 'bflame' + (Math.floor(now*9) % 3), x, y - 1); }); }
@@ -1399,7 +1392,7 @@ export class WorldView {
     // units
     const TRV = travellers(run);      // the Company on its road: packs and bedrolls worn (view/travelkit.js, iq-m5-209)
     const unit = (e, foe) => {
-      if (e.kind === 'cage' || LITDBG && LITDBG.nounits) return; const skipMe = LITDBG && LITDBG.skip === e.id;      // (tools: one person left out, but still counted for the see-through below, so nothing else in the frame changes, iq-m5-129)
+      if (e.kind === 'cage' || e.butt || LITDBG && LITDBG.nounits) return;      /* (butt: the archery's straw butt is the range's own placed butt, drawn with the ground; its bar over it, 15 Dec) */ const skipMe = LITDBG && LITDBG.skip === e.id;      // (tools: one person left out, but still counted for the see-through below, so nothing else in the frame changes, iq-m5-129)
       let x0 = lerp(e, 'x'), y0 = lerp(e, 'y'), kx, ky; const inBed = bedOf(e), onSeat = !inBed && satOn(e);
       const VB = !foe && e.downed ? borneOf(run, e) : null; if (VB && VB.view){ x0 = lerp(VB.by, 'x') + .05; y0 = lerp(VB.by, 'y') + .05; }      // (carried out: over a friend's shoulders, iq-m5-289)
       { const DS = this.dashes && this.dashes[e.id]; if (DS){ const u = (performance.now() - DS.t0)/DS.life; if (u >= 1 || !(e.alive || e.hp > 0)) delete this.dashes[e.id]; else { const [ax, ay] = alongWay(DS.pts, DS.len*u*u*(3 - 2*u)); x0 += ax - DS.ex; y0 += ay - DS.ey; if (DS.hop){ const lift = Math.sin(Math.PI*u)*.35; x0 -= lift; y0 -= lift; } } } }      /* (a hop back rises off the ground and lands) */      /* (a charge: drawn behind where the sim put them, catching up at a sprint) */ if (run.home && !e.art){ [x0, y0] = posOf(e, x0, y0); kx = x0; ky = y0; if (!e.animal){ const ln = leanOf(e, now); x0 += ln[0]; y0 += ln[1]; } } else { kx = x0; ky = y0; }      // (kx, ky: where they stand, for their depth; the lean is drawn only, iq-m5-161)      // (leant in to the furniture they use, iq-m5-155)      // (in a town, the hall or camp: a hair's nudge never shows, view/steady.js)

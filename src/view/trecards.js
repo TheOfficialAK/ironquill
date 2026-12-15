@@ -8,7 +8,7 @@ import { HOUR } from '../sim/realm.js';
 import { titled } from './sheets.js';
 import { askFirst } from './askfirst.js';      // a spend asks first (iq-m5-406)      // a sheet's title shows its path (iq-m5-162)
 
-export const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', ORANGE = '#ffb070';
+export const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a', ORANGE = '#ffb070';
 export const n = v => whole(v);
 export const cap = s => String(s).charAt(0).toUpperCase() + String(s).slice(1);
 export const say = (h, text) => { h.note = {text, t: 0}; };
@@ -25,13 +25,16 @@ export const head = (h, g, x, w, text, tip, right, rcol) => ({h: 13, head: true,
 export const keep = L => { const out = []; for (let i = 0; i < L.length; i++){ const b = L[i], c = L[i + 1]; if (b.head && c && !c.head){ out.push({h: b.h + c.h, draw: by => { b.draw(by); c.draw(by + b.h); }}); i++; } else out.push(b); } return out; };
 export const soon = hrs => hrs >= 36 ? `in about ${Math.round(hrs/24)} days` : `in about ${Math.max(1, Math.round(hrs))} hours`;
 /* a bar of progress */
-export const bar = (g, x, y, w, f, col) => { g.fillStyle = '#121018'; g.fillRect(x, y, w, 4); g.fillStyle = col || '#c9a24a'; g.fillRect(x, y, Math.round(w*Math.max(0, Math.min(1, f))), 4); };
+export const bar = (g, x, y, w, f, col) => { g.fillStyle = '#0e1013'; g.fillRect(x, y, w, 4); g.fillStyle = col || '#c9a24a'; g.fillRect(x, y, Math.round(w*Math.max(0, Math.min(1, f))), 4); };
 /* a card: text lines on the dark band, a button (o.btn, o.fn, o.col) or a stack of them (o.btns: [[label, fn, col]]) at
-   its right, a bar of progress under the text, tappable as a whole (o.tap) or for its tip (o.tip) */
+   its right, a bar of progress under the text, tappable as a whole (o.tap) or for its tip (o.tip); o.why (a reason, or a
+   list of them, from the sim's whyNot) adds a faint line saying why a button is greyed, gold short aside since its colour
+   and price say so (no dead end: the reason on the screen, not only as a note after a press, the owner, 14 Dec) */
 export function card(h, g, x, w, lines, o){
-  o = o || {}; const list = o.btns || (o.btn ? [[o.btn, o.fn, o.col]] : []), bw = list.length ? (o.bw || 74) : 0, L = []; for (const [t, col] of lines) for (const l of wrap(t, w - 30 - (bw ? bw + 8 : 0))) L.push([l, col]);
+  o = o || {}; { const W = [...new Set([].concat(o.why || []).filter(q => q && !/^Not enough gold/.test(q)))]; if (W.length) lines = [...lines, ...W.map(q => [q, FAINT])]; }
+  const list = o.btns || (o.btn ? [[o.btn, o.fn, o.col]] : []), bw = list.length ? (o.bw || 74) : 0, L = []; for (const [t, col] of lines) for (const l of wrap(t, w - 30 - (bw ? bw + 8 : 0))) L.push([l, col]);
   const BP = h.thumb ? Math.max(24, h.thumb()) : 24, need = list.length ? list.length*BP : 0,      /* (BP: buttons a thumb's tap apart, iq-m5-215) */ ch = Math.max(need, L.length*10 + 6 + (o.bar != null ? 7 : 0));
-  return {h: ch + 4, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, ch);
+  return {h: ch + 4, draw: by => { g.fillStyle = '#252a32'; g.fillRect(x + 8, by - 2, w - 16, ch);
     L.forEach(([l, col], i) => T(g, l, x + 14, by + 1 + i*10, col));
     if (o.bar != null) bar(g, x + 14, by + L.length*10 + 3, w - 30 - (bw ? bw + 8 : 0), o.bar, o.barCol);
     if (o.tap) h.hits.push({x: x + 8, y: by - 2, w: w - 16 - (bw ? bw + 10 : 0), h: ch, fn: o.tap, tip: o.tip || null}); else if (o.tip) h.tipHit(x + 8, by - 2, w - 16 - (bw ? bw + 10 : 0), ch, o.tip);
@@ -41,7 +44,7 @@ export function card(h, g, x, w, lines, o){
 /* (iq-m5-406, the user: "any important changes always request") a button that spends the guild's gold for good (BUY,
    BUILD, FOUND and the rest) asks first, the card's own lines saying what and for how much; a greyed one (it cannot be
    done now) says why at once as it always did, and every other button (ANSWER, SEE IT, TEND...) never asks */
-export const SPEND = new Set(['BUY', 'BUILD', 'FOUND', 'ENDOW', 'FUND', 'GRANT', 'HIRE', 'TAKE', 'HOST', 'ORDER', 'RAISE', 'RAISE IT', 'REBUILD', 'STUDY', 'SURVEY', 'PAVE', 'BRIDGE', 'INN', 'GIFT', 'BALL', 'DOWRY', 'SMALL', 'LARGE']);
+export const SPEND = new Set(['BUY', 'BUILD', 'FOUND', 'ENDOW', 'FUND', 'GRANT', 'HIRE', 'TAKE', 'HOST', 'ORDER', 'RAISE', 'RAISE IT', 'REBUILD', 'STUDY', 'SURVEY', 'PAVE', 'BRIDGE', 'INN', 'GIFT', 'BALL', 'DOWRY', 'SMALL', 'LARGE', 'HOLD THE RITE']);
 export function spendAsk(h, label, fn, col, lines){
   if (!fn || !SPEND.has(label) || col === FAINT) return fn;
   return () => askFirst(h, {title: 'Spend the gold on this?', lines: [...lines.map(([t]) => t).filter(Boolean), 'The gold is spent and is not given back.'], yes: label, act: fn}); }

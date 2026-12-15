@@ -1,21 +1,25 @@
 /* RAIDS (iq-m5-276, M6.1; the sim is sim/warband.js and sim/warchest.js). Drawn in the HUD's style by the UI engine's
    rules: every line in full and wrapped, pages instead of scrolling, the bar at the sheet's foot.
+   - GUILDS: every guild ranked (the old OTHER GUILDS sheet, folded in by the menu merges of 15 Dec), the end game's
+     top-guild mark read there, a tap opening a guild's page with WHAT THEY SAY (the Wall's posts, folded in alike).
    - TARGETS: the guilds that might be raided, best first, each with its standing, why it cannot be raided now, and the
      scouts' report in their own words (never said whether it is right); SEND SCOUTS, PLAN THE RAID. Planning shows the
      Steward's warband (the Company, the squads at home, a sellsword band), how it reads against the hall in words, LEAVE
      BEHIND for a squad, HIRE SELLSWORDS and RIDE.
    - WAR CHEST: the walls, gatehouse and towers (R1), insurance on the vault and ransoms (R2), the war chest (R3) and
      sellswords (P4), each with its price and what it does.
-   - RECORD: raids made and suffered, truces, the banners on the great hall's wall, WATCH REPLAY.
+   - RECORD: the one record of raids (the War Record's book folded in): raids made and suffered, truces and pacts, the
+     banners on the great hall's wall, WATCH REPLAY.
    - raidAskCard: the Steward's question (RIDE or NOT NOW) or a truce (A TRUCE or FIGHT ON), time standing still while it
      is up (hud.deciding), the Charter's call marked.
    View only: answers go through the sim's functions. */
+import { sheetHead } from './ironhead.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { titled } from './sheets.js';
 import { askFirst } from './askfirst.js';      // spends asked first (iq-m5-406)
 import { fixWar, raidTargets, whyNot, sendScouts, scoutFee, reportLines, proposeWarband, readOdds, oddsWord, launchRaid, bandLine, warLive, warReplays, raidsMode, setRaidsMode, RAIDS_WORD, RAIDS_MODES,
-  raidingOpen, answerAsk, rivalById, seatName, RAID6, stolenBy, poss } from '../sim/warband.js';
+  raidingOpen, answerAsk, rivalById, seatName, RAID6, stolenBy, poss, raidRecord, recordLine } from '../sim/warband.js';
 import { CHEST, FORT_WORD, FORT_LINE, fortTier, fortRaising, fortPrice, fortWhy, raiseFort, insurePrice, insured, takeInsurance, stopInsurance, ransoms, ransomPrice, payRansom,
   chestOf, chestStep, fillChest, emptyChest, sellPrice, sellswordsFor, hireSellswords, bandFor, coversScouted } from '../sim/warchest.js';
 import { standWord } from '../sim/rivals.js';
@@ -23,22 +27,70 @@ import { RELICS } from '../sim/relics.js';
 import { onDay } from '../sim/calendar.js';
 import { raidReplays } from '../sim/vault.js';
 import { whole } from '../sim/numfmt.js';
+import { boards } from '../sim/rivals.js';      // the guilds ranked (GUILDS, the menu merges of 15 Dec)
+import { RANKS, rankIndex, provingSite, roman } from '../sim/realm.js';
+import { fixEnd } from '../sim/endgame.js';
+import { DEFAULT_NAME } from '../sim/guildname.js';
+import { guildsGroups } from './guildlists.js';
+import { stickTitles } from './mustersheet.js';
+import { flagAt } from './bannerart.js';
+import { guildCols, heraldryOf } from '../sim/livery.js';
 
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff8a7a';
-function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
-  if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); } }
+const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff8a7a';
+function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 const say = (h, text) => { h.note = {text, t: 0}; };
 const btn = (h, g, x, y, w, label, fn, col, tip) => { h.button(g, x, y, w, label, null, col); const b = h.hits[h.hits.length - 1]; b.fn = fn; if (tip) b.tip = tip; };
 const act = (h, why, ok) => { if (why) say(h, why); else { if (ok) say(h, ok); h.onGuild && h.onGuild(); } };
-export const RAID_TABS = [['targets', 'TARGETS', 'warRaids'], ['chest', 'WAR CHEST', 'warchest'], ['record', 'RECORD', 'raidRecord']];
+/* the sheets folded into RAIDS by the menu merges (15 Dec): a link or a sheet left open under an old name opens its place here */
+export const RAIDS_MOVED = {warrecord: () => ({k: 'raids', tab: 'record'}), ranks: m => ({k: 'raids', tab: 'guilds', board: m.tab}), wall: () => ({k: 'raids', tab: 'guilds'})};
+export const RAID_TABS = [['guilds', 'GUILDS', 'raidGuilds'], ['targets', 'TARGETS', 'warRaids'], ['chest', 'WAR CHEST', 'warchest'], ['record', 'RECORD', 'raidRecord']];
 
 export function raidsSheet(h, g, x, y, w, ht, closeBtn){
-  const G = h.guild, m = h.modal, tab = RAID_TABS.some(t => t[0] === m.tab) ? m.tab : 'targets';
+  const G = h.guild, m = h.modal, tab = RAID_TABS.some(t => t[0] === m.tab) ? m.tab : m.plan != null ? 'targets' : 'guilds';
   panel(g, x, y, w, ht, 'RAIDS'); closeBtn(); fixWar(G);
   h.tabs(g, x + 10, y + 12, w - 54, RAID_TABS, tab, k => { m.tab = k; m.plan = null; }); const y1 = y + 34;
-  const B = tab === 'targets' ? (m.plan != null ? planBlocks(h, g, x, w, m) : targetBlocks(h, g, x, w, m)) : tab === 'chest' ? chestBlocks(h, g, x, w) : recordBlocks(h, g, x, w);
-  h.pagedBlocks(g, 'raids_' + tab + (m.plan != null ? '_plan' : ''), B, x, y1, w, y + ht - 8);
+  const B = tab === 'guilds' ? guildsBlocks(h, g, x, w, m) : tab === 'targets' ? (m.plan != null ? planBlocks(h, g, x, w, m) : targetBlocks(h, g, x, w, m)) : tab === 'chest' ? chestBlocks(h, g, x, w) : recordBlocks(h, g, x, w);
+  h.pagedBlocks(g, 'raids_' + tab + (tab === 'guilds' ? '_' + (m.board || 'renown') : '') + (m.plan != null ? '_plan' : ''), B, x, y1, w, y + ht - 8);
   h.hits.push({x, y, w, h: ht, fn: () => {}});
+}
+/* GUILDS (the menu merges, 15 Dec; the owner said yes: "Rankings become the one list of guilds inside Raids"; until then
+   the OTHER GUILDS sheet, iq-m5-054): every guild ranked by renown, the deepest grade cleared and the fastest clear at it
+   (and up the Unending once it stands, R10 U6), the guild's own place first, then the others by how they stand with it
+   (view/guildlists.js); a tap opens a guild's page (view/groupsheet.js rivalSheet) with WHAT THEY SAY. The end game's mark
+   for the top of the list is read here: first by renown for seven days running, and the days so far (sim/endgame.js) */
+const ordinal = n => n + (['st', 'nd', 'rd'][(n % 10) - 1] && ![11, 12, 13].includes(n % 100) ? ['st', 'nd', 'rd'][(n % 10) - 1] : 'th');
+const BOARD_TABS = [['renown', 'RENOWN', 'renown'], ['deepest', 'DEEPEST', 'deepestBoard'], ['fastest', 'FASTEST', 'fastestBoard']], TOWER_TABS = [['spire', 'THE SPIRE', 'spireBoard'], ['roots', 'THE ROOTS', 'rootsBoard']];
+export function topLine(G, meR){ const E = fixEnd(G) || {met: {}}, name = G.name || DEFAULT_NAME;
+  if (E.met && E.met.top) return `The end game's mark is met: ${name} stood first among the guilds by renown for a week running.`;
+  if (meR === 0) return `${name} stands first by renown${E.top ? `, ${E.top === 1 ? 'one day' : `${whole(E.top)} days`} at the top so far` : ''}: seven days running there meet one of the end game's marks.`;
+  return `Stand first by renown for seven days running to meet one of the end game's marks; ${name} stands ${ordinal(meR + 1)} now.`; }
+function guildsBlocks(h, g, x, w, m){
+  const G = h.guild, R = G.realm, tab = ['renown', 'deepest', 'fastest', 'spire', 'roots'].includes(m.board) ? m.board : 'renown', Bd = boards(G), rows = Bd[tab] || Bd.renown, me = rows.findIndex(r => r.you), meR = Bd.renown.findIndex(r => r.you), B = [];
+  B.push(h.tb(g, `${Bd.renown.length} guilds  ·  ${G.name || DEFAULT_NAME} stands ${ordinal(meR + 1)} by renown${tab !== 'renown' ? (me >= 0 ? `, ${ordinal(me + 1)} ${{deepest: 'by the deepest clear', fastest: 'by the fastest clear', spire: 'up the Spire', roots: 'down the Roots'}[tab]}` : ', not yet on this board') : ''}`, x + 10, w - 20, GOLD, 2, 'leaderboard'));
+  B.push(h.tb(g, topLine(G, meR), x + 10, w - 20, (fixEnd(G) || {met: {}}).met.top ? GREEN : meR === 0 ? GOLD : DIM, 3, 'end:top'));
+  { const ri = rankIndex(R.rank), nx = RANKS[ri + 1], ps = nx && provingSite(ri + 1), done = ps && R.sites[ps.id] && R.sites[ps.id].clears;
+    B.push(h.tb(g, nx ? `The guild is rank ${R.rank} with ${whole(R.renown)} renown. Rank ${nx[0]} needs ${whole(nx[1])} renown (${whole(Math.max(0, nx[1] - R.renown))} to go) and a clear of ${ps.name}, the hardest Grade ${roman(ri + 1)} site${done ? ' (done)' : ''}. Each rank opens the next grade of contracts.` : `The guild is rank ${R.rank}, the highest, with ${whole(R.renown)} renown.`, x + 10, w - 20, DIM, 4, 'rank:' + R.rank)); }
+  B.push({h: 24, draw: by => h.tabs(g, x + 10, by, w - 20, BOARD_TABS, tab, k => { m.board = k; })});
+  if (Bd.tower) B.push({h: 24, draw: by => h.tabs(g, x + 10, by, w - 20, TOWER_TABS, tab, k => { m.board = k; })});      /* (the Unending's boards once it stands, a row of their own) */
+  const COLS = {renown: [['RANK', 'rank', r => r.rank], ['MEMBERS', 'members', r => String(r.heroes || 0)], ['LV', 'level', r => String(r.lv)], ['RENOWN', 'renown', r => whole(r.renown)]],
+    deepest: [['RANK', 'rank', r => r.rank], ['GRADE', 'grade', r => r.best ? roman(r.best) : '-'], ['CLEARS', 'contract', r => whole(r.clears || 0)]],
+    fastest: [['GRADE', 'grade', r => roman(r.best)], ['MINUTES', 'fastestBoard', r => String(r.fast)]],
+    spire: [['SEASON', 'towerSeason', r => r.season ? String(r.season) : '-'], ['ALL TIME', 'spireBoard', r => String(r.floor)]], roots: [['SEASON', 'towerSeason', r => r.season ? String(r.season) : '-'], ['ALL TIME', 'rootsBoard', r => String(r.floor)]]}[tab] || [];
+  const cx = []; { let at = x + w - 10; for (let i = COLS.length - 1; i >= 0; i--){ cx[i] = at; at -= Math.max(textWidth(COLS[i][0]), 22) + 10; } }
+  const nameW = cx[0] - textWidth(COLS[0][0]) - 8 - (x + 30);
+  if (!rows.length){ B.push(h.tb(g, tab === 'spire' || tab === 'roots' ? 'No guild has climbed a floor of it yet.' : 'No guild has a clear to measure yet.', x + 10, w - 20, FAINT, 4)); return B; }
+  const rows0 = [], SCOL = {you: GOLD, Ally: GREEN, Friendly: GREEN, Neutral: FAINT, Rival: '#ffb070', Nemesis: '#ff9a8a'};
+  rows0.push({h: 12, title: true, draw: by => { h.tipT(g, 'GUILD', x + 22, by, FAINT, 'left', 'rivals'); COLS.forEach(([t, tip], i) => h.tipT(g, t, cx[i], by, FAINT, 'right', tip)); }});
+  for (const [gk, gt, gtip, L] of guildsGroups(G, rows)){ rows0.push({h: 15, title: true, draw: by => { h.tipT(g, gt, x + 10, by + 3, SCOL[gk] || FAINT, 'left', gtip); T(g, String(L.length), x + w - 10, by + 3, FAINT, 'right'); g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
+    for (const {r, at} of L){ const nl = wrap(r.name, nameW), RH = Math.max(nl.length*10 + 1, h.thumb(0, 28)), oy = Math.floor((RH - nl.length*10)/2); rows0.push({h: RH, draw: by0 => { const by = by0 + oy;      /* (every row one height, its words in the middle, iq-m5-334j) */
+      if (r.you){ g.fillStyle = '#2c313a'; g.fillRect(x + 6, by0 + 1, w - 12, RH - 2); }
+      T(g, String(at), x + 18, by, FAINT, 'right'); if (r.you) flagAt(g, x + 21, by - 1, heraldryOf(G), guildCols(G), 4, 6); else if (r.banner) flagAt(g, x + 21, by - 1, {div: 'plain', em: r.banner.charge || 'quill'}, r.banner.cols, 4, 6);      // each guild's banner
+      nl.forEach((l, j) => T(g, l, x + 30, by + j*10, r.you ? GOLD : r.stand <= -20 ? '#ff9a8a' : r.stand >= 20 ? GREEN : CREAM));
+      COLS.forEach(([, , f], c) => T(g, f(r), cx[c], by, DIM, 'right'));
+      if (!r.you) h.hits.push({x: x + 6, y: by0, w: w - 12, h: RH, fn: () => h.open({k: 'rival', id: r.id, prev: m}), tip: 'rivals'}); else h.tipHit(x + 6, by0, w - 12, RH, 'guildsGroup:you'); }}); } }
+  B.push(...stickTitles(rows0));
+  B.push(h.tb(g, 'By how each guild stands with yours. Tap a guild for its page and what it says.', x + 10, w - 20, FAINT, 2, 'raidGuilds'));
+  return B;
 }
 /* the Charter's switch and the warband's state, on top of the targets */
 function head(h, g, x, w){
@@ -59,7 +111,7 @@ function targetBlocks(h, g, x, w, m){
     const lines = (e.why && !e.revenge ? [e.why] : []).concat(reportLines(G, q, e.report)), L1 = lines.flatMap(t => wrap(t, w - 34));
     if (e.revenge) L1.unshift(...wrap(`Ride within ${Math.max(1, Math.round((e.revenge.until - (G.clock || 0))/75))} hours to win back what they took.`, w - 34));
     const canScout = !(e.report && !e.report.ready) && raidingOpen(G), canPlan = (!e.why || e.revenge);
-    B.push({h: L0.length*10 + L1.length*10 + 30, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, L0.length*10 + L1.length*10 + 28); g.fillStyle = col; g.fillRect(x + 8, by - 2, 3, L0.length*10 + L1.length*10 + 28);
+    B.push({h: L0.length*10 + L1.length*10 + 30, draw: by => { g.fillStyle = '#252a32'; g.fillRect(x + 8, by - 2, w - 16, L0.length*10 + L1.length*10 + 28); g.fillStyle = col; g.fillRect(x + 8, by - 2, 3, L0.length*10 + L1.length*10 + 28);
       L0.forEach((l, i) => T(g, l, x + 16, by + 1 + i*10, e.revenge ? RED : CREAM)); h.tipHit(x + 8, by - 2, w - 16, 12, 'raidTarget');
       L1.forEach((l, i) => T(g, l, x + 16, by + 1 + (L0.length + i)*10, FAINT)); const yy = by + 2 + (L0.length + L1.length)*10, bw = Math.floor((w - 40)/2);
       btn(h, g, x + 14, yy, bw, `SEND SCOUTS (${whole(scoutFee(G))})`, () => act(h, sendScouts(G, q), 'The scouts ride.'), canScout ? GOLD : FAINT, 'raidScouts');
@@ -96,7 +148,7 @@ function chestBlocks(h, g, x, w){
     B.push(h.tb(g, `THE WALLS  ·  ${FORT_WORD[t].toUpperCase()}`, x + 10, w - 20, GOLD, 2, 'fort'));
     if (t) B.push(h.tb(g, FORT_LINE[t], x + 10, w - 20, FAINT, 2));
     if (F) B.push(h.tb(g, `The masons are at work on ${FORT_WORD[F.tier].toLowerCase()}: done ${onDay(Math.floor(F.done/1800) + 1, G)}.`, x + 10, w - 20, CREAM, 4));
-    else if (t < 3){ B.push(h.tb(g, `Next: ${FORT_WORD[t + 1].toLowerCase()}. ${FORT_LINE[t + 1]} ${CHEST.fort.days[t]} days' work.`, x + 10, w - 20, FAINT, 2)); B.push(row(`RAISE IT (${whole(fortPrice(G, t + 1))})`, 'fort', fortWhy(G) ? () => act(h, raiseFort(G), 'The masons begin.') : () => askFirst(h, {title: `Raise the walls to ${FORT_WORD[t + 1].toLowerCase()}?`, lines: [`${whole(fortPrice(G, t + 1))} gold is spent now; the masons need ${CHEST.fort.days[t]} days.`], yes: 'RAISE IT', act: () => act(h, raiseFort(G), 'The masons begin.')}), fortWhy(G) ? FAINT : GOLD)); } }
+    else if (t < 3){ B.push(h.tb(g, `Next: ${FORT_WORD[t + 1].toLowerCase()}. ${FORT_LINE[t + 1]} ${CHEST.fort.days[t]} days' work.`, x + 10, w - 20, FAINT, 2)); if (fortWhy(G)) B.push(h.tb(g, fortWhy(G), x + 10, w - 20, FAINT, 2, 'fort')); B.push(row(`RAISE IT (${whole(fortPrice(G, t + 1))})`, 'fort', fortWhy(G) ? () => act(h, raiseFort(G), 'The masons begin.') : () => askFirst(h, {title: `Raise the walls to ${FORT_WORD[t + 1].toLowerCase()}?`, lines: [`${whole(fortPrice(G, t + 1))} gold is spent now; the masons need ${CHEST.fort.days[t]} days.`], yes: 'RAISE IT', act: () => act(h, raiseFort(G), 'The masons begin.')}), fortWhy(G) ? FAINT : GOLD)); } }
   // R2
   { const on = insured(G), W = fixWar(G);
     B.push(h.tb(g, `INSURANCE ON THE VAULT  ·  ${on ? 'TAKEN' : 'NONE'}`, x + 10, w - 20, GOLD, 2, 'insure'));
@@ -109,20 +161,21 @@ function chestBlocks(h, g, x, w){
   B.push(h.tb(g, `THE WAR CHEST  ·  ${whole(chestOf(G))} GOLD`, x + 10, w - 20, GOLD, 2, 'warchest'));
   B.push(h.tb(g, 'Scouts and sellswords are paid from it before the coffers. The Steward fills it only while the Charter\'s RAIDS is THE STEWARD\'S, by the Save Purse.', x + 10, w - 20, FAINT, 2));
   B.push({h: 24, draw: by => { const bw = Math.floor((w - 30)/2); btn(h, g, x + 10, by, bw, `PUT IN ${whole(chestStep(G))}`, () => act(h, fillChest(G)), GOLD, 'warchest'); btn(h, g, x + 20 + bw, by, bw, 'TAKE IT OUT', () => act(h, emptyChest(G), 'The war chest is emptied into the coffers.'), chestOf(G) ? GOLD : FAINT, 'warchest'); }});
+  if (!chestOf(G)) B.push(h.tb(g, 'The war chest is empty: nothing to take out.', x + 10, w - 20, FAINT, 2, 'warchest'));      /* (a greyed button says why on the sheet, the owner, 14 Dec) */
   // P4
   { const S = sellswordsFor(G); B.push(h.tb(g, `SELLSWORDS  ·  ${S ? `${S.n} HIRED` : 'NONE HIRED'}`, x + 10, w - 20, GOLD, 2, 'sellswords'));
     const bf = bandFor(G); B.push(h.tb(g, `A band of ${CHEST.sell.n[0]} to ${CHEST.sell.n[1]} hired for the next raid, at ${whole(sellPrice(G))} gold each (today ${bf.n}, ${whole(bf.cost)} gold), paid from the war chest first. They ride and fight with the warband, then are paid off: never heroes of the guild.${S && S.by === 'steward' ? ' The Steward hired this band out of the war chest.' : ''}`, x + 10, w - 20, FAINT, 2));
     if (!S) B.push(row('HIRE A BAND', 'sellswords', () => askFirst(h, {title: 'Hire a band of sellswords?', lines: [`Today ${bf.n} of them, ${whole(bf.cost)} gold, paid from the war chest first.`, 'The gold is not given back.'], yes: 'HIRE', act: () => act(h, hireSellswords(G), 'Sellswords hired for the next raid.')}))); }
   return B;
 }
-function recordBlocks(h, g, x, w){
-  const G = h.guild, W = fixWar(G), B = [], ours = (W.log || []).slice().reverse(), theirs = ((G.realm.raids || {}).log || []).slice().reverse();
-  B.push(h.tb(g, 'RAIDS THE WARBAND MADE', x + 10, w - 20, GOLD, 2, 'raidRecord'));
-  if (!ours.length) B.push(h.tb(g, 'None yet.', x + 10, w - 20, FAINT, 2));
-  for (const l of ours.slice(0, 8)) B.push(h.tb(g, `${onDay(l.day, G)}: ${poss(l.name)} hall. ${l.won ? `Won: ${whole(l.gold)} gold, ${l.items.length} piece${l.items.length === 1 ? '' : 's'}${l.relic ? ', ' + RELICS[l.relic][0] : ''}, +${l.renown} renown.` : `Beaten off${l.renown ? `, -${l.renown} renown` : ''}.`}`, x + 10, w - 20, l.won ? GREEN : RED, 2));
-  B.push(h.tb(g, 'RAIDS ON THE HALL', x + 10, w - 20, GOLD, 2, 'warRaids'));
-  if (!theirs.length) B.push(h.tb(g, 'None yet.', x + 10, w - 20, FAINT, 2));
-  for (const l of theirs.slice(0, 6)) B.push(h.tb(g, `${onDay(l.day, G)}: ${l.by}. ${l.won ? 'The hall held.' : `They got away with ${whole(l.gold)} gold.`}`, x + 10, w - 20, l.won ? GREEN : RED, 2));
+function recordBlocks(h, g, x, w){      /* one record of raids (the menu merges of 15 Dec: the War Record's book folded in here): every raid the warband made and
+  every raid on the hall, the truces and pacts, newest first, read from the old record, the warband's log and the raids on the hall alike (sim/warband.js raidRecord) */
+  const G = h.guild, W = fixWar(G), B = [], E = raidRecord(G);
+  B.push(h.tb(g, 'THE RECORD OF RAIDS', x + 10, w - 20, GOLD, 2, 'raidRecord'));
+  B.push(h.tb(g, 'Every raid the warband made and every raid on our hall, every truce offered and every pact, by day, newest first.', x + 10, w - 20, FAINT, 4, 'warRecord'));
+  if (!E.length) B.push(h.tb(g, 'Nothing yet. The first raid ridden or suffered is written here.', x + 10, w - 20, DIM, 4, 'warRecord'));
+  for (const e of E){ const col = e.kind === 'raid' ? (e.won ? GREEN : RED) : e.kind === 'onus' ? (e.held ? GREEN : RED) : e.kind === 'truce' ? GOLD : DIM, dt = onDay(e.day, G), L = wrap(recordLine(e), w - 34 - textWidth(dt));
+    B.push({h: L.length*10 + 4, draw: by => { g.fillStyle = col; g.fillRect(x + 14, by + 3, 3, 3); L.forEach((l, i) => T(g, l, x + 22, by + i*10, CREAM)); T(g, dt, x + w - 10, by, FAINT, 'right'); h.tipHit(x + 10, by - 2, w - 20, L.length*10 + 2, 'raidRecord'); }}); }
   const tr = Object.entries(W.truce || {}).filter(([, u]) => u > (G.clock || 0)).map(([id, u]) => [rivalById(G, +id), u]).filter(([q]) => q);
   if (tr.length){ B.push(h.tb(g, 'TRUCES', x + 10, w - 20, GOLD, 2, 'truce')); for (const [q, u] of tr) B.push(h.tb(g, `${q.name}: until ${onDay(Math.floor(u/1800) + 1, G)}.`, x + 10, w - 20, CREAM, 2)); }
   if ((W.banners || []).length){ B.push(h.tb(g, 'BANNERS ON THE GREAT HALL\'S WALL', x + 10, w - 20, GOLD, 2, 'banners')); B.push(h.tb(g, W.banners.map(b => b.name).join(', ') + '.', x + 10, w - 20, CREAM, 4)); }
@@ -158,6 +211,8 @@ export function gateSheet(h, g, x, y, w, ht, closeBtn){
   panel(g, x, y, w, ht, 'THE GATE LODGE'); closeBtn();
   B.push(h.tb(g, 'RECENT RAIDS', x + 10, w - 20, GOLD, 2, 'gateLodge'));
   if (!rows.length) B.push(h.tb(g, 'No raids yet, on the hall or by the warband.', x + 10, w - 20, FAINT, 2));
+  B.push(h.tbGo(g, 'The walls, insurance and sellswords.', x + 10, w - 20, FAINT, 4, 'WAR CHEST', () => h.open({k: 'raids', tab: 'chest', prev: h.modal}), 'raids', 'warchest'));      /* (the lodge leads on, never a dead end: the owner, 14 Dec) */
+  B.push(h.tbGo(g, 'The gold and treasures the raiders are after.', x + 10, w - 20, FAINT, 4, 'TREASURE ROOM', () => h.open({k: 'vault', prev: h.modal}), 'vault', 'room:vault'));
   for (const r of rows.slice(0, 12)){ const lb = 'WATCH AGAIN', bw = textWidth(lb) + 18, L = wrap(`${onDay(r.day, G)}: ${r.text}`, w - 20 - (r.watch ? bw + 6 : 0));
     B.push({h: Math.max(22, L.length*10 + 6), draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + 3 + i*10, r.col)); if (r.watch) btn(h, g, x + w - 10 - bw, by, bw, lb, r.watch, GOLD, 'raidReplay'); }}); }
   h.pagedBlocks(g, 'gate', B, x, y + 14, w, y + ht - 8);

@@ -49,6 +49,13 @@ export async function stat(){
     if (!where) out.push(F('error', 'sheets', `The Guild screen's ${t[1]} tile stands in no group and not on the screen itself.`, at));
     if (!R) out.push(F('error', 'sheets', `The Guild screen's ${t[1]} tile opens '${t[0]}', which has no row.`, at));
     else if (!(R.from || []).includes(opener)) out.push(F('error', 'sheets', `The Guild screen's ${t[1]} tile opens '${t[0]}', whose row does not say ${opener === 'guild' ? 'the Guild screen' : 'a group of the Guild screen'} opens it.`, at)); }
+  // (the menu tree pass, 15 Dec) the table says no more than the screen does: a row opened from a group of the Guild
+  // screen has a tile on some group's own sheet, and one opened from the Guild screen has a tile there (top or a group
+  // that opens it), so a tile moved or dropped cannot leave a way in only the table believes
+  if (S.GUILD_GROUPS){ const onGroup = new Set(), onTop = new Set();
+    for (const t of S.GUILD_TILES || []){ const where = S.groupOfTile(t[1]), G = S.guildGroup(where); if (where === 'top' || (G && G.open)) onTop.add(t[0]); else if (where) onGroup.add(t[0]); }
+    for (const [k, R] of Object.entries(S.SHEETS)){ if ((R.from || []).includes('guildgroup') && !onGroup.has(k)) out.push(F('error', 'sheets', `'${k}' says a group of the Guild screen opens it, but no group holds its tile.`, at, 'Drop guildgroup from its row, or give it a tile in a group.'));
+      if (k !== 'guildgroup' && (R.from || []).includes('guild') && S.GUILD_TILES.some(t => t[0] === k) && !onTop.has(k) && !onGroup.has(k)) out.push(F('error', 'sheets', `'${k}' says the Guild screen opens it, but its tile stands nowhere.`, at)); } }
   for (const G of S.GUILD_GROUPS || []) for (const n of (G.tiles || []).concat(G.open ? [G.open] : [])) if (!S.guildTile(n)) out.push(F('error', 'sheets', `The Guild screen's group ${G.name} names a tile ${n} that is not in GUILD_TILES.`, at));
   if (S.GUILD_GROUPS){ const seen = new Map(); for (const n of (S.GUILD_TOP || []).concat(...S.GUILD_GROUPS.map(G => (G.tiles || []).concat(G.open ? [G.open] : [])))){ if (seen.has(n)) out.push(F('error', 'sheets', `The Guild screen's ${n} tile stands in two places.`, at)); seen.set(n, 1); } }
   const deep = rows.filter(([, d]) => d != null).sort((a, b) => b[1] - a[1]), by = {};

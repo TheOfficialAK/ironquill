@@ -8,14 +8,14 @@ import { text as T, textWidth, wrap, fit } from '../gfx/font.js';
 import { dismissWhy, dismissWords, dismissHero, DISMISS } from '../sim/dismiss.js';
 import { isFounder } from '../sim/company.js';
 
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', AMBER = '#ffb070', RED = '#ff9a8a';
+const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', AMBER = '#ffb070', RED = '#ff9a8a';
 const first = n => String(n).split(' ')[0];
 
 /* the hero page's blocks: a line when it cannot be done now, and the button */
 export function dismissBlocks(h, g, x, w, n){
   const G = h.guild; if (!G.heroes[n] || isFounder(G, n)) return [];
   const why = dismissWhy(G, n), BH = Math.max(24, h.thumb ? h.thumb() : 24), L = why ? wrap(`Not now: ${first(n)} ${why}.`, w - 20) : wrap(`${first(n)} may be let go from the guild for good.`, w - 20);
-  return [{h: 6, draw: by => { g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 2, w - 20, 1); }},
+  return [{h: 6, draw: by => { g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + 2, w - 20, 1); }},
     {h: L.length*10 + BH + 6, draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + i*10, why ? AMBER : FAINT)); h.tipHit(x + 8, by - 2, w - 16, L.length*10 + 2, why ? 'dismissNo' : 'dismiss');
       const bw = Math.min(w - 20, 160), bx = Math.round(x + w/2 - bw/2), yy = by + L.length*10 + 4, oy = yy + Math.round((BH - 20)/2);
       nine(g, 'plate', bx, oy, bw, 20, 4); T(g, 'DISMISS', bx + bw/2, oy + 7, why ? FAINT : RED, 'center');
@@ -28,7 +28,7 @@ export function dismissPop(h, g, m, hh, n, x, y, w, ht){
   for (const l of wrap(W.title, iw)) rows.push([l, GOLD]); rows.push(['', DIM]);
   W.lines.forEach((t, i) => { for (const l of wrap(t, iw)) rows.push([l, i === 0 ? CREAM : DIM]); });
   const ph = rows.length*10 + 14 + 2*BH + 8, py = Math.max(y + 16, y + ht - ph - 14);
-  g.fillStyle = 'rgba(7,6,10,.6)'; g.fillRect(x + 2, y + 12, w - 4, ht - 14);
+  g.fillStyle = 'rgba(8,9,11,.6)'; g.fillRect(x + 2, y + 12, w - 4, ht - 14);
   { const A = globalThis.__IQ_AUDIT; if (A){ const inside = t => t && t.x != null && t.x + (t.w || 0) > x && t.x < x + w && t.y + (t.h || 10) > y + 12 && t.y < y + ht;      // the page under the card is covered (the UI audit)
       for (const k of ['texts', 'boxes', 'fills']) if (A[k]) for (let i = A[k].length - 1; i >= 0; i--) if (inside(A[k][i])) A[k].splice(i, 1); } }
   nine(g, 'slate', px, py, pw, ph, 4); rows.forEach(([l, col], i) => { if (l) T(g, l, px + 8, py + 7 + i*10, col); });

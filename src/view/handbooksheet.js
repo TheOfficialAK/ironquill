@@ -11,6 +11,7 @@
      term, tinted in the line, or the page it names), WHERE, and GO THERE when one screen holds it. Common questions
      shows each question with its answer; a tap opens its page.
    The words are view/handbook.js. Draws only; nothing here changes the guild (GO THERE opens a sheet or a tab). */
+import { sheetHead } from './ironhead.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { chip } from './header.js';
@@ -18,9 +19,8 @@ import { HANDBOOK, pageById, goOf, HB_GROUPS, hbGroup, groupOfPage } from './han
 import { tipOf } from './tips.js';
 import { titled } from './sheets.js';      // a sheet's title shows its path (iq-m5-162)
 
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', TERM = '#9ccbd8';
-function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
-  if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); } }
+const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', TERM = '#9ccbd8';
+function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 /* the word of a key point its tip is about: the tip's title as it stands in the line, else its first long word */
 export function termIn(key, line){
   if (!key || key[0] === '>') return null; const t = tipOf(key); if (!t || !t.title) return null;
@@ -58,7 +58,7 @@ export function handbookSheet(h, g, x, y, w, ht, closeBtn){
     const Gp = hbGroup(m.grp);
     B.push({h: 22, draw: by => { chip(h, g, x + 10, by + 2, 'CONTENTS', () => toGroup(null)); }});
     const gl = wrap(Gp.name, w - 20);
-    B.push({h: gl.length*10 + 6, draw: by => { gl.forEach((l, j) => T(g, l, x + 10, by + j*10, GOLD)); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + gl.length*10 + 1, w - 20, 1); }});
+    B.push({h: gl.length*10 + 6, draw: by => { gl.forEach((l, j) => T(g, l, x + 10, by + j*10, GOLD)); g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + gl.length*10 + 1, w - 20, 1); }});
     for (const id of Gp.pages){ const p = pageById(id); if (p) B.push(row(p.title, null, CREAM, () => go(id))); }
     h.pagedBlocks(g, 'hb_grp_' + Gp.id, B, x, y + 12, w, y + ht - 8);
     h.hits.push({x, y, w, h: ht, fn: () => {}}); return; }
@@ -69,7 +69,7 @@ export function handbookSheet(h, g, x, y, w, ht, closeBtn){
       chip(h, g, x + w - 30 - nw, by + 2, 'NEXT', () => go(next.id)); chip(h, g, x + w - 36 - nw - pw, by + 2, 'PREVIOUS', () => go(prev.id)); } }});
   if (Gp){ const gl = wrap(Gp.name, w - 20); B.push({h: gl.length*10 + 1, draw: by => gl.forEach((l, j) => T(g, l, x + 10, by + j*10, FAINT))}); }
   const tl = wrap(P.title.toUpperCase(), w - 20);
-  B.push({h: tl.length*10 + 6, draw: by => { tl.forEach((l, j) => T(g, l, x + 10, by + j*10, GOLD)); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + tl.length*10 + 1, w - 20, 1); }});
+  B.push({h: tl.length*10 + 6, draw: by => { tl.forEach((l, j) => T(g, l, x + 10, by + j*10, GOLD)); g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + tl.length*10 + 1, w - 20, 1); }});
   const part = (label, text, col) => { const L = wrap(text, w - 20); B.push({h: 12 + L.length*10 + 5, draw: by => { T(g, label, x + 10, by, FAINT); L.forEach((l, j) => T(g, l, x + 10, by + 11 + j*10, col)); }}); };
   part('WHAT IT IS', P.what, CREAM);
   if (P.qa) for (const [q, a, id] of P.qa){ const Q = wrap(q, w - 32), A = wrap(a, w - 32), to = pageById(id), L = wrap('› ' + (to ? to.title.toUpperCase() : ''), w - 32), rh = (Q.length + A.length + L.length)*10 + 8;

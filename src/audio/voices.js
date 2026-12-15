@@ -126,6 +126,12 @@ export const FX = {
     o.connect(bp); bp.connect(g); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v*.12, t + .04); g.gain.linearRampToValueAtTime(0, t + .32); g.connect(out); return o; },
   tap: (G, out, t, v) => tone(G, out, t, v*.12, 'sine', 1250, .035, 900),
   page: (G, out, t, v) => burst(G, out, t, v*.12, 'highpass', 3500, .7, .07, 6000),
+  /* the interface's own small sounds (the owner, 14 Dec: "what happens when i tap something, it's all just not polished"):
+     soft and short, under the effects' switch and volume like every other (audio/sound.js soundUi) */
+  coin: (G, out, t, v) => { const f = 2900 + hashT(t) % 700; return ring(G, out, t, v*.2, f, [1, 1.52], .16); },      // one coin landing in the purse or the basket
+  open: (G, out, t, v) => { burst(G, out, t, v*.08, 'bandpass', 1400, 1.2, .12, 3200); return tone(G, out, t + .01, v*.07, 'sine', 520, .11, 760); },      // a card or sheet coming up: a soft rising slide
+  close: (G, out, t, v) => { burst(G, out, t, v*.07, 'bandpass', 2600, 1.2, .1, 1100); return tone(G, out, t, v*.06, 'sine', 700, .1, 470); },      // and going down
+  denied: (G, out, t, v) => { tone(G, out, t, v*.16, 'triangle', 190, .09, 150); return tone(G, out, t + .11, v*.14, 'triangle', 160, .12, 120); },      // two low soft knocks: it cannot be done
 };
 export const FX_KINDS = Object.keys(FX);
 /* an effect sounded where it is: a little quieter by distance, panned left or right, under the bus's cap */

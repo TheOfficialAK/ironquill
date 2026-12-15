@@ -347,13 +347,16 @@ const fixQ = q => { if (!q.deeds) q.deeds = []; if (!q.hist) q.hist = []; if (q.
 /* a deed of a guild's, kept for its page (and told in the feed when tell is set) */
 export function rivalDeed(g, q, text, tell){ fixQ(q); q.deeds.push({day: dayNo(g), text}); if (q.deeds.length > 10) q.deeds.splice(0, q.deeds.length - 10); if (tell) feed(g, text, q); }
 /* something that passed between a guild and the player's guild: its standing moves by d, it is remembered (kind: road, town,
-   dungeon, request, raid, ambush, help), and when the standing crosses into a new word the realm hears of it */
-export function touchRival(g, q, d, kind, text){
+   dungeon, request, raid, ambush, help), and when the standing crosses into a new word the realm hears of it
+   (say: where the line goes instead of straight into the feed, the Guild Tourney's crier, so a standing won in a bout is told
+   as that bout ends before the crowd, 15 Dec) */
+export function touchRival(g, q, d, kind, text, say){
   if (!q || q.cult) return; fixQ(q); const was = standWord(q.stand || 0);
   q.stand = Math.max(-100, Math.min(100, Math.round((q.stand || 0) + (d || 0))));
   q.hist.push({day: dayNo(g), kind, text, d: d || 0}); if (q.hist.length > 12) q.hist.splice(0, q.hist.length - 12);
   const now = standWord(q.stand); if (now !== was){ const worse = (d || 0) < 0;
-    feed(g, worse ? `${q.name} now count the «G» as ${now === 'Nemesis' ? 'their nemesis' : now === 'Rival' ? 'a rival' : now.toLowerCase()}.` : `${q.name} think better of the «G»: ${now === 'Ally' ? 'allies now' : now === 'Friendly' ? 'friends now' : 'no longer enemies'}.`, q, worse); }
+    const line = worse ? `${q.name} now count the «G» as ${now === 'Nemesis' ? 'their nemesis' : now === 'Rival' ? 'a rival' : now.toLowerCase()}.` : `${q.name} think better of the «G»: ${now === 'Ally' ? 'allies now' : now === 'Friendly' ? 'friends now' : 'no longer enemies'}.`;
+    if (say) say(line, {rival: q.id, col: q.banner ? q.banner.cols[0] : undefined, bad: worse}); else feed(g, line, q, worse); }
 }
 /* the leaderboards: renown (the board), the deepest grade cleared (then clears), and the fastest clear at that grade */
 export function boards(g){

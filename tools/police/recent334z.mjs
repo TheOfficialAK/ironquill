@@ -37,7 +37,7 @@ export async function data(){
     if (!RC.NOTE_KINDS.includes(k) && !RS.reopenable(k) && !RS.READ_ONLY[k]) err(`The kind ${k} neither reopens nor says why it is read only.`); }
   if (!/answerLine\(e\) \|\| ''|recentGroups/.test(read('src/view/recentsheet.js'))) err('The sheet does not draw the groups.', 'src/view/recentsheet.js');
   if (!SH.SHEETS.recent || !SH.SHEETS.recent.often) err('RECENT has no row in the table of sheets (used often: two taps).', 'src/view/sheets.js');
-  if (!SH.GUILD_TILES.some(t => t[0] === 'recent') || !SH.GUILD_GROUPS.some(G => G.open === 'RECENT')) err('RECENT is not on the Guild screen.', 'src/view/sheets.js');
+  if (!SH.GUILD_TILES.some(t => t[0] === 'recent') || !SH.GUILD_GROUPS.some(G => G.open && (SH.guildTile(G.open) || [])[0] === 'recent')) err('RECENT is not on the Guild screen.', 'src/view/sheets.js');
   const D = SH.reach(); if (!(D.recent <= 2)) err(`RECENT is ${D.recent} taps from the tab bar, more than two.`, 'src/view/sheets.js');
   if (!/feedRecentRow\(this/.test(read('src/view/hud.js'))) err('The realm feed has no RECENT row.', 'src/view/hud.js feedSheet');
   for (const k of ['recent', 'recentOpen', 'recentAnswered', 'recentPassed', 'recentNote', 'recentTakeUp']){ const t = TIP.tipOf(k); if (!t || !t.how) err(`The tip ${k} has no HOW.`, 'src/view/nexttips.js RECENT_TIPS'); }

@@ -7,7 +7,9 @@
      service and its one fact now (what it has, a price), a second line only when it says something (an upgrade for a
      hero, prices dear or cheap here, no bed free). */
 import { placeById } from '../sim/world.js';
-import { servicesAt, inPerson, inPersonOnly, fromAfarLine, serviceName, shelf, recruitsAt, draughtCost, woundedHere, honeable, mountsAt, gemsAt, booksAt, noticesAt, bedsFree, upgradeFor, priceK } from '../sim/services.js';
+import { servicesAt, inPerson, inPersonOnly, fromAfarLine, serviceName, shelf, recruitsAt, draughtCost, woundedHere, honeable, mountsAt, gemsAt, booksAt, noticesAt, bedsFree, priceK } from '../sim/services.js';
+import { buyFor } from '../sim/gearfirst.js';
+import { STABLE } from '../sim/town.js';
 import { courierPlan } from '../sim/couriers.js';
 import { standingAt, STEP_PRICE } from '../sim/places.js';
 import { CARE } from '../sim/care.js';
@@ -31,8 +33,10 @@ export function svcRow(G, place, S, person){
   const w = S.what, row = (right, col, sub) => ({svc: S.svc, name: serviceName(place, S.svc), right, col, sub: sub || '', tip: 'svc:' + S.svc});
   const pw = () => priceWord(G, place, S.svc);
   if (w === 'gear' || w === 'post'){ const L = shelf(G, place, S.svc); if (!L.length) return row('BARE SHELVES', 'none', 'New stock comes in every few days.');
-    let best = null; for (const it of L){ const u = upgradeFor(G, it); if (u && (!best || u.up > best.up)) best = {up: u.up, name: u.name}; }
-    return row(plural(L.length, w === 'post' ? 'FIND' : 'PIECE', w === 'post' ? 'FINDS' : 'PIECES'), 'ok', [best ? `An upgrade for ${first(best.name)}.` : '', pw() || ''].filter(Boolean).join(' ')); }
+    /* better for whom by the game's one gear rule (sim/gearfirst.js buyFor, the Steward's bar; the owner, 14 Dec: "it's
+       either better or it's not"), never the old score's guess */
+    const ctx = {}, who = []; for (const it of L){ const V = buyFor(G, it, ctx); if (V && !who.includes(first(V.who))) who.push(first(V.who)); }
+    return row(plural(L.length, w === 'post' ? 'FIND' : 'PIECE', w === 'post' ? 'FINDS' : 'PIECES'), 'ok', [who.length ? `Better gear for ${who.length > 2 ? `${who.slice(0, 2).join(', ')} and others` : who.join(' and ')}.` : 'Nothing better for the guild now.', pw() || ''].filter(Boolean).join(' ')); }
   if (w === 'recruits'){ const R = recruitsAt(G, place, S.svc), free = bedsFree(G);
     if (!R.length) return row('NOBODY NOW', 'none', (G.realm.renown || 0) < 300 ? 'The guild is not known well enough here yet.' : '');
     return row(`${R.length} LOOKING`, free > 0 ? 'ok' : 'warn', free > 0 ? '' : 'No bed free at the hall: build up the Barracks.'); }
@@ -41,7 +45,7 @@ export function svcRow(G, place, S, person){
   if (w === 'mend'){ const W = person ? woundedHere(G, place) : []; const care = person && CARE.dress.svc.includes(S.svc) ? 'Field dressings for the road too.' : '';
     return row(W.length ? `${W.length} TO MEND` : 'NOBODY HURT', W.length ? 'warn' : 'none', W.length ? `${W.map(first).join(', ')} ${W.length === 1 ? 'is' : 'are'} hurt.${care ? ' ' + care : ''}` : care); }
   if (w === 'hone'){ const L = person ? honeable(G, place) : []; return row(L.length ? plural(L.length, 'PIECE TO HONE', 'PIECES TO HONE') : 'NOTHING TO HONE', L.length ? 'ok' : 'none'); }
-  if (w === 'mounts'){ const M = mountsAt(G, place); if (!M.length) return row('NOTHING FASTER', 'none');
+  if (w === 'mounts'){ const M = mountsAt(G, place); if (!M.length) return row('NOTHING FASTER', 'none', (G.realm.stable || 0) >= STABLE.length - 1 ? 'The guild\'s own coach is the fastest way there is.' : 'Nothing in these stalls beats what the guild rides now.');
     return row(`FROM ${whole(Math.min(...M.map(q => q.price)))} G`, 'ok', `${plural(M.length, 'way', 'ways')} to travel faster than the guild does now.`); }
   if (w === 'gems'){ const Q = gemsAt(G, place); return row(Q.length ? plural(Q.length, 'GEM', 'GEMS') : 'TRAY EMPTY', Q.length ? 'ok' : 'none'); }
   if (w === 'books'){ const B = booksAt(G, place); return row(B.length ? plural(B.length, 'BOOK', 'BOOKS') : 'NONE THIS WEEK', B.length ? 'ok' : 'none'); }

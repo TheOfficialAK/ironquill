@@ -107,8 +107,8 @@ export const DEEDS = [
   D('heroes', 'towns', 'Heroes of a town', 'A town holds the guild as its heroes: the highest standing a place gives.', 'Raise one town\'s standing all the way: visits, good turns, quests and its own feasts.', 'Some town could one day call the guild its heroes.', g => standing(g, 4)),
   D('rebuilt', 'towns', 'A burned town rebuilt', 'A town the Cult burned stands again, and the Company worked beside its builders.', 'Fund a rebuilding (the TREASURY, or the town\'s WORKS) and have the Company stay to help while it goes up.', 'A burned town could be raised again with the guild\'s own hands.',
     g => Object.values((g.realm && g.realm.works) || {}).some(L => (L || []).some(w => w && w.kind === 'rebuild' && w.done != null && (w.help || 0) >= 4))),
-  D('games', 'towns', 'The Games hosted', 'The guild hosted the «G» Games in a city of the realm.', 'Host the Games from the TREASURY (rank C and up).', 'A city could host games in the guild\'s name.',
-    g => (((g.realm && g.realm.games) || {}).held || []).length > 0),
+  D('games', 'towns', 'A laurel at the Tourney', 'A hero of the guild won the archery or the melee at the Guild Tourney (or the guild hosted the old «G» Games).', 'From rank D send four to the Guild Tourney at Highmoor: the archery and the melee go to the best of the field by gear, skills and levels.', 'The Guild Tourney has laurels to win besides its cup.',
+    g => (((g.realm && g.realm.games) || {}).held || []).length > 0 || (((g.realm && g.realm.tourney) || {}).laurels || 0) > 0),      /* (the Games merged into the Tourney, 15 Dec: an old save's Games held still count) */
   D('raid', 'battles', 'A raid on the hall held', 'Raiders came for the treasure room and were beaten off.', 'Keep guards in the treasure room and the hall manned; a raid that is held counts.', 'Raiders may yet test the hall.', g => raids(g).some(e => e && e.won)),
   D('raidclean', 'battles', 'A raid held with nobody down', 'A raid on the hall beaten off without a single defender knocked down.', 'Hold a raid with no guard downed: more guards, a higher treasure room and the Company at home help.', 'A raid could be held cleaner still.',
     g => raids(g).some(e => e && e.won && !(e.downed || []).length)),
@@ -159,7 +159,7 @@ export const DEEDS = [
   D('champion', 'battles', 'A champion of the Lists', 'A hero of the guild was crowned in the King\'s Lists at Highmoor.', 'Stay in Highmoor in a festival month; knights and fighters ride in the Lists, and the best three are crowned.', 'The King\'s Lists have yet to crown a hero of the guild.',
     g => heroDeed(g, 'champion')),
   /* the War chapter (CG1, M6.1 raiding rival halls, sim/warband.js) */
-  D('war_raid', 'war', 'A rival hall raided', 'The warband rode on a rival guild\'s hall and got away with its takings.', 'From rank C, scout a rival hall on RAIDS under OTHER GUILDS on the Guild screen and ride on it, or let the Steward by the Charter\'s RAIDS.', 'Another guild\'s hall stands unraided by the «G».',
+  D('war_raid', 'war', 'A rival hall raided', 'The warband rode on a rival guild\'s hall and got away with its takings.', 'From rank C, scout a rival hall on RAIDS under ALLIES, RIVALS AND CALLS on the Guild screen and ride on it, or let the Steward by the Charter\'s RAIDS.', 'Another guild\'s hall stands unraided by the «G».',
     g => recs(g, 'raid').some(e => e.won) || warLog(g).some(l => l.won)),
   D('war_clean', 'war', 'A raid with nobody down', 'The warband raided a rival hall and came home without a single raider knocked down.', 'Ride on a hall the scouts read as thinly held, with a strong warband; the War Room\'s scouts are rarely wrong.', 'A raid could be ridden cleaner.',
     g => noted(g, 'war_clean') || warLog(g).some(l => l.won && !(l.fell || []).length)),
@@ -173,7 +173,7 @@ export const DEEDS = [
     g => { const R = record(g); return R.some((e, i) => e.kind === 'onus' && e.held && R.slice(0, i).some(x => x.kind === 'raid' && x.id === e.id)); }),
   D('war_truce', 'war', 'A truce made', 'After raids both ways, the «G» and a rival guild made a truce.', 'Two raids each way with one guild bring a truce to the table; take it on its card.', 'A feud could end in a truce.',
     g => recs(g, 'truce').length > 0),
-  D('war_walls', 'war', 'The hall\'s walls raised', 'The Guild Quarter has walls, a gatehouse or towers raised against raiders.', 'From rank C, raise the hall\'s walls from the WAR CHEST on RAIDS under OTHER GUILDS on the Guild screen, or let the Steward by the Purse.', 'The hall\'s old wall could stand higher.',
+  D('war_walls', 'war', 'The hall\'s walls raised', 'The Guild Quarter has walls, a gatehouse or towers raised against raiders.', 'From rank C, raise the hall\'s walls from the WAR CHEST on RAIDS under ALLIES, RIVALS AND CALLS on the Guild screen, or let the Steward by the Purse.', 'The hall\'s old wall could stand higher.',
     g => (war(g).fort || 0) > 0),
   /* the Together chapter (CG1, M6.3 guilds together, sim/together.js, sim/waitroom.js) */
   D('tog_pact', 'together', 'A pact sworn', 'The «G» swore a pact with another guild.', 'From rank D a guild that counts the «G» Friendly may offer a pact; SWEAR THE PACT on its card or on ALLIES.', 'A friendly guild may yet offer a pact.',
@@ -206,7 +206,7 @@ export const DEEDS = [
     g => unBest(g, 'spire') >= 100 || unBest(g, 'roots') >= 100),
   D('un_far', 'unending', 'Into the far reaches', 'The Company climbed past the hundredth floor, where two countries meet under a strange sky.', 'Fell the hundredth floor\'s warden and climb on.', 'Past the hundredth floor, the Keepers say, the countries run together.',
     g => unBest(g, 'spire') > 100 || unBest(g, 'roots') > 100),
-  D('un_season', 'unending', 'The season\'s best', 'The guild held the highest climb of a themed season, up the Spire or down the Roots.', 'In a themed season climb higher than every other guild that season: THE SPIRE and THE ROOTS on OTHER GUILDS show it.', 'Each season the boards start again.',
+  D('un_season', 'unending', 'The season\'s best', 'The guild held the highest climb of a themed season, up the Spire or down the Roots.', 'In a themed season climb higher than every other guild that season: THE SPIRE and THE ROOTS under RAIDS, GUILDS show it.', 'Each season the boards start again.',
     g => ['spire', 'roots'].some(w => { const R = unRec(g, w), y = R.you; return y && y.sfloor > 0 && Object.entries(R).every(([k, r]) => k === 'you' || !r || r.sn !== y.sn || (r.sfloor || 0) <= y.sfloor); })),
   D('un_echo', 'unending', 'An echo answered', 'A hero at Ascension X closed their own tale on the stair of the Unending.', 'Once the Unending stands, a hero at Ascension X has their own tale come back as an echo: TAKE IT ON under A HERO\'S OWN in the quest book.', 'Some tales are not quite finished.',
     g => Object.values(g.heroes || {}).some(h => h && h.asc && h.asc.echo)),

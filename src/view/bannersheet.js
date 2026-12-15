@@ -8,6 +8,7 @@
    - the colours: the livery's (bought in the Treasury from rank D, never here: that gold sink is kept).
    - the guild's NAME with RENAME at its top (iq-m5-176: the name and the banner in one place, the proposal's BANNER).
    A tap on a tile changes the design at once, for nothing (sim/livery.js setHeraldry). Cosmetic only. */
+import { sheetHead } from './ironhead.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { DIVISIONS, PLAYER_EMBLEMS, cloth, flagAt, divName, emName } from './bannerart.js';
@@ -16,9 +17,8 @@ import { treOpen } from '../sim/treasury.js';
 import { titled } from './sheets.js';
 import { DEFAULT_NAME } from '../sim/guildname.js';      // a sheet's title shows its path (iq-m5-162)
 
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e';
-function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
-  if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); } }
+const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e';
+function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 /* the design in words: "Per pale, a wolf's head" */
 export const bannerWords = G => { const H = heraldryOf(G), e = H.em === 'none' ? '' : emName(H.em).replace(/^A /, 'a ').replace(/^An /, 'an ');
   return H.div === 'plain' ? (e ? e.charAt(0).toUpperCase() + e.slice(1) + ' on a plain field' : 'A plain field') : divName(H.div) + (e ? ', ' + e : ''); };
@@ -53,11 +53,11 @@ export function bannerSheet(h, g, x, y, w, ht, closeBtn){
       : h.tb(g, `${nm.charAt(0) + nm.slice(1).toLowerCase()}: earned at floor 10 of ${way}.`, x + 10, w - 20, FAINT, 4, 'bannerMark')); }
   // the name of the tile last chosen, and the colours (the livery's)
   B.push(h.tb(g, `Division: ${divName(H.div)}. Emblem: ${emName(H.em)}.`, x + 10, w - 20, CREAM, 4));
-  B.push(treOpen(G, 'livery') ? h.tbGo(g, `Colours: ${liveryName(G).toLowerCase()}, the guild's livery. New colours are sewn through the Treasury's livery.`, x + 10, w - 20, FAINT, 4, 'LIVERY', () => h.open({k: 'treasury', tab: 'holdings', prev: h.modal}), 'treasury', 'tre:livery')      // (its button there and then, iq-m5-184)
+  B.push(treOpen(G, 'livery') ? h.tbGo(g, `Colours: ${liveryName(G).toLowerCase()}, the guild's livery. New colours are sewn through the Treasury's livery.`, x + 10, w - 20, FAINT, 4, 'LIVERY', () => h.open({k: 'treasury', tab: 'holdings', pop: 'livery', prev: h.modal}), 'treasury', 'tre:livery')      // (its button there and then, iq-m5-184; to the livery's own page, not HOLDINGS' list: the owner, 14 Dec)
     : h.tb(g, `Colours: ${liveryName(G).toLowerCase()}, the guild's livery. New colours can be sewn through the Treasury once the guild reaches rank D.`, x + 10, w - 20, FAINT, 4, 'tre:livery'));
   // the guild's device on the Company's shields (iq-m5-304, the Armoury Plan's G8): a switch, look only
   { const on = !!((G.settings || {}).shieldDevice); B.push({h: 26, draw: by => { h.tipT(g, 'SHIELDS', x + 10, by + 8, DIM, 'left', 'shieldDevice');
-      h.button(g, x + w - 150, by + 2, 140, on ? 'THE GUILD\'S DEVICE' : 'PLAIN FACES', null, on ? GOLD : null); h.hits[h.hits.length - 1].fn = () => { (G.settings || (G.settings = {})).shieldDevice = !on; h.onGuild && h.onGuild(); }; h.withTip('shieldDevice'); }}); }
+      h.button(g, x + w - 150, by + 2, 140, on ? 'SHIELDS SHOW: DEVICE' : 'SHIELDS SHOW: PLAIN', null, on ? GOLD : null); h.hits[h.hits.length - 1].fn = () => { (G.settings || (G.settings = {})).shieldDevice = !on; h.onGuild && h.onGuild(); }; h.withTip('shieldDevice'); }}); }
   h.pagedBlocks(g, 'banner', B, x, y + 14, w, y + ht - 8);
   h.hits.push({x, y, w, h: ht, fn: () => {}});
   void m;

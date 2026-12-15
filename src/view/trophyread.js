@@ -7,6 +7,7 @@
    realm says it cleared first: view/rivalhall.js dressRival). */
 import { siteById, GRADES, roman } from '../sim/realm.js';
 import { dateWord } from '../sim/calendar.js';
+import { trophiesSeen } from '../sim/tourneyseen.js';      // (nothing before its bout has played, 15 Dec)
 import { isGreat, trophyTier } from '../sim/vault.js';
 import { bossSpec } from '../sim/monsters.js';
 import { EPICS } from '../sim/epic.js';
@@ -46,7 +47,7 @@ export function trophyStory(g, t){
   else if ((m = site.match(/^epic:(.+)$/))){ const E = EPICS[m[1]]; out.kind = 'The master of an epic journey.'; out.where = E ? `At the end of ${the(E.name)}.` : null; }
   else if (/^hunt:/.test(site)){ out.kind = 'A great beast of the Long Hunt.'; out.where = 'Taken on the Long Hunt.'; }
   else if (/^laurel:/.test(site)){ out.kind = 'A champion\'s prize.'; out.where = 'Won in the King\'s Lists.'; const w = String(t.name).match(/won by (.+)$/); if (w) out.who = `Won by ${w[1]}.`; }
-  else if (/^games:/.test(site)){ out.kind = 'A laurel of the guild\'s own Games.'; const w = String(t.name).match(/won by (.+?) in (.+)$/); if (w){ out.who = `Won by ${w[1]}.`; out.where = `At the Games in ${w[2]}.`; } }
+  else if (/^games:/.test(site)){ const tq = /Tourney/.test(String(t.name)); out.kind = tq ? 'A laurel of the Guild Tourney.' : 'A laurel of the guild\'s own Games, before they joined the Tourney.'; const w = String(t.name).match(/won by (.+?) in (.+)$/); if (w){ out.who = `Won by ${w[1]}.`; out.where = tq ? `At the Guild Tourney in ${w[2]}.` : `At the Games in ${w[2]}.`; } }      /* (the Tourney's archery and melee, the menu merges of 15 Dec) */
   else if (/^legend:/.test(site)){ out.kind = 'The beast of a local legend.'; const w = String(t.name).match(/from a legend of (.+)$/); if (w) out.where = `Hunted down from a legend of ${w[1]}.`; }
   else if (/^named:/.test(site)){ out.kind = 'A named monster, put down for good.'; }
   else if (t.from){ const q = ((R.rivals || {}).list || []).find(z => z.id === t.from); out.kind = 'Taken in a raid on another guild\'s hall.'; out.where = `From ${q ? q.name + '\'s' : 'a rival\'s'} hall.`; out.who = 'Carried home by the warband.'; }
@@ -64,7 +65,7 @@ export function storyLines(g, t){ const S = trophyStory(g, t), L = [];
   return L; }
 /* a trophy's key for a tap (its site and its day: one trophy each) and the record behind a key */
 export const trophyKey = t => `${t.site || t.name}@${t.day || 0}`;
-export function trophyByKey(g, key){ const all = (g && g.trophies) || []; let t = all.find(x => trophyKey(x) === key); if (t) return t;
+export function trophyByKey(g, key){ const all = trophiesSeen(g);      /* (a cup or laurel shown once its bout has played, 15 Dec) */ let t = all.find(x => trophyKey(x) === key); if (t) return t;
   const R = (g && g.realm && g.realm.raids) || {}; for (const s of R.stolen || []) if (s.trophy && trophyKey(s.trophy) === key) return Object.assign({}, s.trophy, {taken: true, by: s.name}); return null; }
 /* the heads a rival guild hangs in its own hall: the masters of the dungeons the realm says it cleared first (the realm's
    first clears, sim/rivals.js R.firstClear), the deepest first, up to n; looks from the master's own family (bossSpec) */

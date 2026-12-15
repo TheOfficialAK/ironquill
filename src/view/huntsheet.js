@@ -6,12 +6,14 @@
      pattern: the head, ROAMING NEAR, HUNTS POSTED, RIFTS AND GIANTS and PAST (the boss fights to watch again).
    Drawn in the HUD's style by the UI engine's rules (one page when it fits, else pages with arrows; every line in full;
    each button a thumb's tap). View only: every press goes through the sim's own functions. */
+import { sheetHead } from './ironhead.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { onDay } from '../sim/calendar.js';
 import { fixBeasts, beastName, liveBeasts, beastPt, BEAST } from '../sim/beasts.js';
 import { TIERS } from '../sim/beastdata.js';
-import { roomView } from '../sim/waitroom.js';
+import { roomView, squadOptions } from '../sim/waitroom.js';
+import { huntSquadList, roomLine } from './togethersheet.js';      // the squads of a hunt of ours, as in the waiting room (the owner, 14 Dec)
 import { huntGroups, fromOf } from './nextstop.js';
 import { headBox, stickTitles } from './mustersheet.js';
 import { chip } from './header.js';
@@ -20,13 +22,16 @@ import { huntWhy, companyHuntWhy, squadChoices, cardOdds, heldOdds, oddsWord, se
 import { titled } from './sheets.js';
 import { placeName } from '../sim/company.js';
 
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff9a8a', AMBER = '#ffb070';
-function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
-  if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); } }
+const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff9a8a', AMBER = '#ffb070';
+function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 /* a button that says why it cannot be pressed when it cannot (a tap says so) */
 function btn(h, g, x, by, w, label, why, fn, tip, ok){ h.button(g, x, by, w, label, null, why ? FAINT : GOLD); const z = h.hits[h.hits.length - 1];
   z.fn = () => { if (why){ h.note = {text: why, t: 0}; return; } const r = fn(); if (r || ok) h.note = {text: r || ok, t: 0}; if (!r && h.onGuild) h.onGuild(); }; if (tip) z.tip = tip; }
 
+/* the waiting room opened on one listing's own card (its key n), not on the CALLS list (the owner, 14 Dec) */
+export const roomCard = (n, m) => ({k: 'waitroom', pop: {k: 'call', key: 'room:' + n}, prev: m});
+/* another guild's hunt posted for beast b: its listing */
+export const claimed = (G, b) => (((G.realm || {}).together || {}).room || []).find(L => L.k === 'hunt' && L.beast === b.id && L.host !== 'us') || null;
 /* the card's actions for a beast b (B: the card's blocks; m: the card's modal, keeping the squads picked in m.pick) */
 export function beastBlocks(h, g, x, w, b, B, m){
   const G = h.guild, BH = fixBeasts(G), mine = BH && BH.hunt && BH.hunt.id === b.id ? BH.hunt : null;
@@ -34,10 +39,11 @@ export function beastBlocks(h, g, x, w, b, B, m){
     if (!mine.noCo && !mine.room){ const T = G.realm && G.realm.trip, when = !T ? null : T.phase === 'delve' ? `It sets off for the beast as soon as it is out of ${placeName(T.site).replace(/^The /, 'the ')}.` : T.phase === 'out' || T.phase === 'back' ? 'It is on the road to the beast now.' : 'It sets off for the beast once it has rested.';      /* (when the hunt begins, so a taken-up hunt never reads as nothing happening) */
       if (when) B.push(h.tb(g, when, x + 10, w - 20, CREAM, 3)); }
     if (p != null) B.push(h.tb(g, `How it is likely to go: ${oddsWord(p)}.`, x + 10, w - 20, CREAM, 4, 'huntOdds'));
-    if (mine.room) B.push({h: 24, draw: by => btn(h, g, x + 10, by, w - 20, 'THE WAITING ROOM', null, () => { h.open({k: 'waitroom', prev: m}); return null; }, 'huntRoom')});
+    if (mine.room) B.push({h: 24, draw: by => btn(h, g, x + 10, by, w - 20, 'THE WAITING ROOM', null, () => { h.open(roomCard('h' + b.id, m)); return null; }, 'huntRoom')});      /* (the hunt's own card, its squads open there) */
+    else { B.push({h: 12, draw: by => h.tipT(g, 'THE SQUADS IN IT', x + 10, by + 2, FAINT, 'left', 'roomSquads')}); B.push(...huntSquadList(h, g, x, w, 'h' + b.id)); }      /* (no dead end: add or take out squads here, the owner, 14 Dec: "how do i add squads to the hunt?") */
     return; }
   const why = huntWhy(G, b), cwhy = companyHuntWhy(G, b);
-  if (why && /already|another guild/i.test(why)){ B.push(h.tb(g, why, x + 10, w - 20, FAINT, 4)); if (b.claim) B.push({h: 24, draw: by => btn(h, g, x + 10, by, w - 20, 'THE WAITING ROOM', null, () => { h.open({k: 'waitroom', prev: m}); return null; }, 'waitingRoom')}); return; }
+  if (why && /already|another guild/i.test(why)){ B.push(h.tb(g, why, x + 10, w - 20, FAINT, 4)); if (b.claim){ const L = claimed(G, b); B.push({h: 24, draw: by => btn(h, g, x + 10, by, w - 20, 'THE WAITING ROOM', null, () => { h.open(L ? roomCard(L.n, m) : {k: 'waitroom', prev: m}); return null; }, 'waitingRoom')}); } return; }
   m.pick = (m.pick || []).filter(id => squadChoices(G, b, {co: !cwhy}).some(s => s.id === id));
   const S = squadChoices(G, b, {co: !cwhy}), pick = m.pick;
   B.push({h: 12, draw: by => h.tipT(g, 'TAKE UP THE HUNT', x + 10, by + 2, FAINT, 'left', 'sendCompany')});
@@ -101,13 +107,13 @@ export function huntsHead(G){ const v = huntsView(G), B = fixBeasts(G) || {};
 export function huntsSheet(h, g, x, y, w, ht, closeBtn){
   const G = h.guild, m = h.modal, v = huntsView(G), HD = huntsHead(G), RH = Math.max(h.thumb(0, 28), 20), B = [];
   panel(g, x, y, w, ht, 'THE HUNTS'); if (closeBtn) closeBtn();
-  const COL = {ok: GOLD, none: FAINT, warn: AMBER}, BAR = {ok: GREEN, none: '#3a3448', warn: AMBER};
+  const COL = {ok: GOLD, none: FAINT, warn: AMBER}, BAR = {ok: GREEN, none: '#3a404c', warn: AMBER};
   { const bh = headBox(h, g, x, 0, w, HD.title, HD.body, HD.tip, true); B.push({h: bh + 5, draw: by => headBox(h, g, x, by, w, HD.title, HD.body, HD.tip)}); }
-  const head = (t, tip, sub) => B.push({h: 16, title: true, draw: by => { const tw = h.tipT(g, t, x + 10, by + 3, GOLD, 'left', tip); if (sub) T(g, sub, x + 16 + tw, by + 3, FAINT); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
+  const head = (t, tip, sub) => B.push({h: 16, title: true, draw: by => { const tw = h.tipT(g, t, x + 10, by + 3, GOLD, 'left', tip); if (sub) T(g, sub, x + 16 + tw, by + 3, FAINT); g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
   /* a row: r {name, right, sub, why, col, bar, tip}; go a tap on it; act [label, fn, col, tip] a button on its right */
   const row = (r, go, act) => { const aw = act ? Math.max(textWidth(act[0]) + 12, h.thumb()) : 0, rw = textWidth(r.right) + 10, NL = wrap(r.name, w - 34 - rw - (aw ? aw + 6 : 0)), SL = r.sub ? wrap(r.sub, w - 30 - (aw ? aw + 6 : 0)) : [], WL = r.why ? wrap(r.why, w - 30 - (aw ? aw + 6 : 0)) : [];
     const bh = Math.max(act ? RH + 8 : RH - 2, (NL.length + SL.length + WL.length)*10 + 5);
-    B.push({h: bh + 3, row: true, draw: by => { g.fillStyle = r.col === 'none' ? '#17151d' : '#1c1924'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = r.bar || BAR[r.col]; g.fillRect(x + 8, by, 3, bh);
+    B.push({h: bh + 3, row: true, draw: by => { g.fillStyle = r.col === 'none' ? '#181b20' : '#252a32'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = r.bar || BAR[r.col]; g.fillRect(x + 8, by, 3, bh);
       if (go) h.hits.push({x: x + 8, y: by, w: w - 16 - (aw ? aw + 8 : 0), h: bh, fn: go, tip: r.tip}); else h.tipHit(x + 8, by, w - 16 - (aw ? aw + 8 : 0), bh, r.tip);
       NL.forEach((l, i) => T(g, l, x + 15, by + 3 + i*10, r.col === 'none' ? DIM : CREAM)); T(g, r.right, x + w - 14 - (aw ? aw + 6 : 0), by + 3, COL[r.col], 'right');
       SL.forEach((l, i) => T(g, l, x + 15, by + 3 + (NL.length + i)*10, FAINT)); WL.forEach((l, i) => T(g, l, x + 15, by + 3 + (NL.length + SL.length + i)*10, r.col === 'warn' ? '#c08a5a' : DIM));
@@ -126,8 +132,9 @@ export function huntsSheet(h, g, x, y, w, ht, closeBtn){
   head('HUNTS POSTED', 'huntPosted', v.posted.length ? null : 'none just now');
   if (!v.posted.length) B.push(h.tb(g, 'A hunt the guild opens a waiting room for, or one another guild posts, is listed here to join.', x + 10, w - 20, FAINT, 4, 'waitingRoom'));
   for (const L of v.posted){ const who = (L.parties || []).map(p => `${p.who} (${p.n}${p.lv ? `, about level ${p.lv}` : ''})`).join(', ');
-    row({name: L.title, right: L.going ? 'SET OUT' : L.hours != null ? `IN ${hrsW(L.hours).toUpperCase()}` : 'OPEN', sub: `${hostOf(L)}, at ${L.place}.`, why: who ? `Joined: ${who}.${L.room ? ` Room for ${L.room} more.` : ''}` : null, col: L.ours || L.going ? 'ok' : 'warn', tip: 'waitingRoom'},
-      () => h.open({k: 'waitroom', prev: m})); }
+    const SO = (() => { try { return squadOptions(G, L.n); } catch (e) { return []; } })(), rl = roomLine(L);
+    row({name: L.title, right: L.going ? 'SET OUT' : L.hours != null ? `IN ${hrsW(L.hours).toUpperCase()}` : 'OPEN', sub: `${hostOf(L)}, at ${L.place}.`, why: who ? `Joined: ${who}.${rl ? ` ${rl}` : ''}` : null, col: L.ours || L.going ? 'ok' : 'warn', tip: 'waitingRoom'},
+      () => h.open(roomCard(L.n, m)), SO.some(o => o.ok) ? ['ADD SQUAD', () => h.open(roomCard(L.n, m)), GOLD, 'roomSquads'] : null); }      /* (the listing's own card, its squads open: the owner, 14 Dec) */
   // RIFTS AND GIANTS: what else the board kept (iq-m5-330)
   if (v.others.length){ head('RIFTS AND GIANTS', 'huntBoard');
     for (const e of v.others) row({name: e.name, right: e.k === 'rift' ? 'RIFT' : 'GIANT', sub: `${e.where}.`, why: e.state, col: e.k === 'giant' ? 'warn' : 'ok', bar: e.k === 'rift' ? '#9a7ae0' : RED, tip: e.k === 'rift' ? 'rift' : 'giantBeyond'}, () => h.showPlace(e.at)); }

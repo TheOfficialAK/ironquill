@@ -1,7 +1,8 @@
 /* A hero's gear slot, in the player's hands (iq-m5-063; the user's points 5, 20 and 24): the popup on the hero page when a
-   slot is tapped. The worn piece with its words; TAKE OFF, GIVE TO, SWAP and ALLOW UPGRADES; then WHAT FITS HERE: every
+   slot is tapped. The worn piece with its words; TAKE OFF and ALLOW UPGRADES; HAND IT TO: the heroes here who could wear it,
+   each with GIVE and SWAP on the slot itself (the menus audit, 14 Dec); then WHAT FITS HERE: every
    piece that fits from the stash, the pack and the other heroes in the same place, each with what it would change and
-   WEAR, SWAP or TAKE. GIVE TO and SWAP list the heroes here who can wear it. It pages itself (never a scroll bar) when the
+   WEAR, SWAP or TAKE. The GIVE TO and SWAP lists (m.pop.sub) are kept for an old open state only. It pages itself (never a scroll bar) when the
    list is longer than the room. The rules are in sim/gear.js; this only draws and calls them. */
 import { nine, blit } from '../gfx/draw.js';
 import { text as T, textWidth, wrap, fit } from '../gfx/font.js';
@@ -15,7 +16,7 @@ import { cardRows } from './itemcard.js';
 import { readFor, MAIN_WORD, pctWord } from '../sim/itemread.js';
 
 const RCOL = {com: '#bdb6cc', anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff9a8a';
+const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff9a8a';
 export const SLOT_WORD = {keepsake: 'keepsake', keepsake2: 'second keepsake', keepsake3: 'third keepsake', weapon: 'weapon', offhand: 'off-hand', helm: 'helm', chest: 'chest', gloves: 'gloves', boots: 'boots', amulet: 'amulet', ring: 'ring', ring2: 'second ring', trinket: 'trinket'};
 const WHY = {where: 'Not here: gear changes hands only between heroes in the same place.', gone: 'That piece is not here any more.', fit: 'They cannot wear that.', full: 'The pack is full.'};
 /* what a piece would change on a hero, in plain words ("+12 health, -3 damage"), or '' */
@@ -54,10 +55,19 @@ export function slotPop(h, g, m, hh, n, x, y, w, ht){
     const T0 = it ? takersOf(G, n, sl) : [];
     const acts = [];
     if (it) acts.push({label: 'TAKE OFF', fn: () => done(takeOff(G, n, sl), `${n} takes off ${the(it.name)}: it goes into ${STORE_WORD[spot]}.`), tip: 'takeOff'});
-    if (it && T0.length) acts.push({label: 'GIVE TO', fn: () => { m.pop = {k: 'slot', id: sl, sub: 'give'}; }, tip: 'giveTo'});
-    if (it && T0.some(t => t.swap)) acts.push({label: 'SWAP', fn: () => { m.pop = {k: 'slot', id: sl, sub: 'swap'}; }, tip: 'swapWith'});
     if (it && it.pinned) acts.push({label: 'ALLOW UPGRADES', col: DIM, fn: () => done(allowUpgrades(G, n, sl, true), `The Steward may fit something better over ${the(it.name)}.`), tip: 'chosen'});
     if (acts.length) buttons(acts, 2);
+    /* the menus audit (14 Dec, "unintuitive and has a dead end"): the heroes here who could wear the worn piece are listed on
+       the slot itself, each with GIVE and, where they wear something this hero could wear back, SWAP: one level, not a
+       GIVE TO or SWAP list opened first */
+    if (it && T0.length){ line(`HAND ${The(it.name).toUpperCase()} TO`, GOLD, 'giveTo');
+      for (const t of T0){ const o = G.heroes[t.name], cl = changeLine(o, t.slot, it), back = t.swap && t.back ? changeLine(hh, sl, t.back) : '';
+        const txt = `${t.name}: ${cl || 'no change'}${t.swap && t.back ? `; swap and ${n} gets ${the(t.back.name)}${back ? ` (${back})` : ''}` : t.back ? `; ${the(t.back.name)} goes into ${STORE_WORD[spot]}` : ''}.`, BW = t.swap ? 108 : 58, L2 = wrap(txt, iw - BW - 10);
+        const RH = Math.max(h.thumb ? h.thumb() + 1 : 24, L2.length*10 + 4); rows.push({h: RH, draw: (by, H) => { L2.forEach((l, i) => T(g, l, px + 8, by + 2 + i*10, i === 0 && better(cl) ? GREEN : DIM));
+          const B = [['GIVE', false, 'giveTo']].concat(t.swap ? [['SWAP', true, 'swapWith']] : []); let bx = px + pw - 8 - B.length*54 + 4;
+          for (const [lab, sw, tip] of B){ nine(g, 'plate', bx, by, 50, 20, 4); T(g, lab, bx + 25, by + 7, GOLD, 'center');
+            H.push({x: bx, y: by - 1, w: 50, h: RH, fn: () => done(givePiece(G, n, sl, t.name, sw), sw ? `${n} and ${t.name} swap: ${t.name} wears ${the(it.name)}.` : `${n} gives ${the(it.name)} to ${t.name}.`), tip}); bx += 54; } }}); }
+      rows.push({h: 3, draw: () => {}}); }
     /* iq-m5-334s (the menus' design, M3 A): the best for this hero first with its gain in numbers, then the rest grouped
        by where each piece is (IN THE STASH · IN THE PACK · WORN BY), and the pieces weaker than what is worn at the foot,
        greyed */
@@ -81,7 +91,7 @@ export function slotPop(h, g, m, hh, n, x, y, w, ht){
   { let cur = [], ch = 0; const room = maxH - 12; const need = rows.reduce((a, r) => a + r.h, 0), lim = need > room ? room - PAGER : room;
     for (const r of rows){ if (ch + r.h > lim && cur.length){ pages.push(cur); cur = []; ch = 0; } cur.push(r); ch += r.h; } if (cur.length) pages.push(cur); }
   const pg = Math.min(m.pop.pg || 0, pages.length - 1), P = pages[pg] || [], ph = (pages.length > 1 ? Math.max(...pages.map(p => p.reduce((a, r) => a + r.h, 0))) + PAGER : P.reduce((a, r) => a + r.h, 0)) + 12, py = y + ht - ph - 14;
-  g.fillStyle = 'rgba(7,6,10,.55)'; g.fillRect(x + 2, y + 12, w - 4, ht - 14);
+  g.fillStyle = 'rgba(8,9,11,.55)'; g.fillRect(x + 2, y + 12, w - 4, ht - 14);
   { const A = globalThis.__IQ_AUDIT; if (A){ const inside = t => t && t.x != null && t.x + (t.w || 0) > px && t.x < px + pw && t.y + (t.h || 10) > py && t.y < py + ph;      // the page under the popup is covered (the UI audit)
       for (const k of ['texts', 'boxes', 'fills']) if (A[k]) for (let i = A[k].length - 1; i >= 0; i--) if (inside(A[k][i])) A[k].splice(i, 1); } }
   nine(g, 'slate', px, py, pw, ph, 4); const H = []; let by = py + 6;

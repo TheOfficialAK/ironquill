@@ -20,7 +20,8 @@ import { buildHall, LANES, EAST_LANES, memorialPlot as plot0, WARD_GATE, MUSTER,
 import { squiresFor } from './squireview.js';
 import { turnTo } from './steady.js';
 import { crowdStep } from './crowd.js';
-import { beginLeave, beginArrive, cancelLeave, leaveTick } from './leave.js';      // setting out together by the gate (iq-m5-194)
+import { beginLeave, beginArrive, cancelLeave, leaveTick } from './leave.js';
+import { rideHall } from './ridehall.js';      // rides seen (15 Dec)      // setting out together by the gate (iq-m5-194)
 import { lettingGo } from '../sim/dismiss.js';      // a hero let go walks out by the gate (iq-m5-280, view only)
 import { seatBook, book as bookSeat, land, rise, unseat, seatStep, sweep, SIT } from './seating.js';
 import { decorOn, guildCols, liveryKey, heraldryOf, finishKey, finishesOf, FINISH_ROOMS } from '../sim/livery.js';      // the guild's livery and decor (Treasury II, H4: cosmetic)
@@ -33,6 +34,7 @@ import { trainerNow, TRAINERS } from '../sim/trainers.js';
 import { weatherAt, dayNo } from '../sim/realm.js';
 import { guardShift, trophyLook, trophyTier } from '../sim/vault.js';
 import { spotsOf, placeTrophies, trophyClass, doorCells } from './trophyplace.js';      // where every trophy hangs (iq-m5-335l)
+import { trophiesSeen, bannersSeen } from '../sim/tourneyseen.js';      // the tourney's cup, laurels and banner hung once their bout has played (15 Dec)
 import { glowOf, trophyKey } from './trophyread.js';      // the trophy hall's glow, taps and the great hall's best few (iq-m5-311)
 export { buildHall };
 import { moodWord } from '../sim/people.js';
@@ -1194,7 +1196,7 @@ export class HallMap {
     // the Hall of Fame's honours (iq-m5-191): a new honour re-hangs the back walls only, so nobody's day is reset
     { const fk = fameKey(g); if (fk !== this.fameK){ this.fameK = fk; setFameWall(wallOf(g)); if (key === this.key && this.L) this.rehang(); } }
     // the banners taken in raids (iq-m5-276, addition 27): a new one hung, or one a rival won back taken down, re-hangs the walls only
-    { const TB = (((g.realm && g.realm.war) || {}).banners || []).concat((((g.realm && g.realm.tourney) || {}).banners || []).map(b => ({by: 'tourney' + b.day, cols: ['#b8862a', '#f2e6b8'], charge: 'none'}))), tk = TB.map(b => b.by).join();      /* (the Guild Tourney's banners hang beside those taken in raids, iq-m5-344) */ if (tk !== this.takenK){ this.takenK = tk; setTaken(TB.slice(-4)); setTakenWall(Math.min(4, TB.length)); if (key === this.key && this.L) this.rehang(); } }
+    { const TB = (((g.realm && g.realm.war) || {}).banners || []).concat(bannersSeen(g).map(b => ({by: 'tourney' + b.day, cols: ['#b8862a', '#f2e6b8'], charge: 'none'}))), tk = TB.map(b => b.by).join();      /* (the Guild Tourney's banners hang beside those taken in raids, iq-m5-344) */ if (tk !== this.takenK){ this.takenK = tk; setTaken(TB.slice(-4)); setTakenWall(Math.min(4, TB.length)); if (key === this.key && this.L) this.rehang(); } }
     // Ascension's own (R9): each Ascended hero's banner in the great hall from VII, their likeness in the hall of heroes from X
     { const H = Object.entries(g.heroes || {}).map(([n, h]) => [n, h, (h.asc && h.asc.rank) || 0]).filter(x => x[2] >= 7).sort((a, b) => b[2] - a[2] || (a[0] < b[0] ? -1 : 1));
       const B = H.slice(0, 2), X = H.filter(x => x[2] >= 10).slice(0, 2), ak = B.concat(X).map(x => x[0] + x[2] + (x[1].sub || '')).join();
@@ -1259,6 +1261,7 @@ export class HallMap {
         for (const [ws, id] of [[A, 'company'], [B, 'guild'], [LG, 'letgo']]) if (ws.length && !beginLeave(this, this.leaveA(), ws, {id: id + ':' + ck, who: id})) for (const w of ws) this.walkers.delete(w.name); }
       if (fresh.length > 1 && this.settled) beginArrive(this, this.leaveA(), fresh, {id: 'in:' + ((g.clock || 0) | 0), who: 'guild'}); }
     for (const [n, h] of home){ const w = this.walkers.get(n); w.gear = h.gear; w.cls = h.cls; w.mood = h.mood; }
+    rideHall(this, g, fresh);      // rides seen (15 Dec): the standard out through the gate, the homecoming worn, allies come to hold the hall (view/ridehall.js)
     // the first look at the Quarter (iq-m5-168): everyone found where their day has them now, asleep in their beds or up in
     // the loft at night, never all walking there at once; later arrivals walk in
     if (!this.settled){ this.settled = true; for (const [k, w] of this.walkers){ if (w.animal || w.job) continue; const h = w.staff ? null : g.heroes[k]; if (!w.staff && !h) continue;
@@ -1461,7 +1464,7 @@ export class HallMap {
      back walls, the hall of heroes', the gate and the well; the chest by the door only for what nothing can hold. Without
      a trophy hall, a short rack by the great hall's hearth and the great hall's walls. Worked out when what is held changes */
   trophyPlacement(){ const L = this.L, g = this.g; if (!g || !L) return null;
-    const RR = (g.realm && g.realm.raids) || {}, taken = (RR.stolen || []).filter(s => s.trophy).map(s => Object.assign({}, s.trophy, {taken: true, by: s.name})), list = (g.trophies || []).concat(taken);
+    const RR = (g.realm && g.realm.raids) || {}, taken = (RR.stolen || []).filter(s => s.trophy).map(s => Object.assign({}, s.trophy, {taken: true, by: s.name})), list = trophiesSeen(g).concat(taken);      /* (a cup or laurel hung once its bout has played, sim/tourneyseen.js, 15 Dec) */
     const tier = Math.min(5, (g.rooms || {}).trophy || 0), key = JSON.stringify([list.map(t => trophyKey(t) + (t.taken ? '!' : '') + (t.look || '')), tier, L.cond || 0, this.key, (g.relics || {}).shown || []]);
     if (this._tp && this._tp.key === key) return this._tp; const d = L.d, W = d.W, ok = this.freeFloor(), podium = new Set(this.podiumSpots().map(p => Math.floor(p.y)*W + Math.floor(p.x)));
     const propAt = new Set(d.props.map(p => Math.floor(p.y)*W + Math.floor(p.x))), free = i => ok(i) && !podium.has(i) && !propAt.has(i);
@@ -1788,7 +1791,7 @@ export class HallMap {
     for (const b of this.closed || []){ const shut = !!b.painted && b.openK <= 0;
       if (shut !== b.hidden){ b.hidden = shut; for (let y = b.y; y < b.y + b.h; y++) d.hide.fill(shut ? 1 : 0, y*d.W + b.x, y*d.W + b.x + b.w); } }
     const liftOf = id => { const b = (this.closed || []).find(q => q.id === id); return b && b.painted && b.openK < .5 ? Math.round(b.spec.hz*.9 + 14) : 0; };
-    const tags = Object.values(L.rooms).filter(r => r.max).map(r => { const lift = liftOf(r.id), down = r.id === 'trophy' && !lift && (this.g && (this.g.trophies || []).length);      /* (the trophy hall's plate over its front corner while its walls are down, so the grand piece on its far wall is seen, iq-m5-335l) */
+    const tags = Object.values(L.rooms).filter(r => r.max).map(r => { const lift = liftOf(r.id), down = r.id === 'trophy' && !lift && (this.g && trophiesSeen(this.g).length);      /* (the trophy hall's plate over its front corner while its walls are down, so the grand piece on its far wall is seen, iq-m5-335l) */
       return {id: r.id, name: r.name, tier: r.tier, max: r.max, busy: r.busy, x: down ? r.x + r.w - 1 : r.x + r.w/2, y: down ? r.y + r.h - 1 : r.y, lift}; });
     this.doorTick([...this.walkers.values()].filter(w => !w.upstairs), null);
     if (this.egate){ const G = this.egate, h = this.hourF || 0, cx = G.x + 2, cy = G.y + 1.5; G.v = estateGateV(G.st, h >= 6 && h < 20 || [...this.walkers.values()].some(w => Math.abs(w.x - cx) < 2.8 && Math.abs(w.y - cy) < 2.6)); }

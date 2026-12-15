@@ -26,6 +26,7 @@ import { siteRegion, riftCurio, findCurioId } from './curios.js';
 import { collBoon } from './collections.js';      // the books' boons under one cap (iq-m5-191)
 import { checkDeeds, markDeed } from './deeds.js';
 import { fameAfter, fameRift, fameWound } from './fame.js';
+import { wornTitles } from './fametitles.js';      // titles worn into fights (the menu merges, 15 Dec)
 import { SLOTS, canUse, score, slotFor, sellPrice, salvageYield, gainText } from './items.js';
 import { DAY, stashCap, chooseParty, focusOf, checkObjectives, injured, MEND, forgeFx } from './hall.js';
 import { traitsOf, FOUNDERS, PERSONA, SCARS } from './people.js';
@@ -182,6 +183,7 @@ function callings66(n){
 export function startOf(g, site, names){
   names = names || chooseParty(g, site);
   const party = names.length ? names.map(n => { const h = g.heroes[n]; return {name: n, cls: h.cls, lv: h.lv, xp: h.xp || 0, perks: (h.perks || []).slice(), marks: marksOf(h), ascR: (h.asc && h.asc.rank) || 0, acumen: h.acumen, traits: h.traits, scars: (h.scars || []).slice(), drilled: h.drilled || 0, scarCare: Object.assign({}, h.scarCare || {}), books: Object.assign({}, h.books || {}), sub: h.sub || null, lessons: Object.assign({}, h.lessons || {}), granted: h.granted || 0, rare: rareFor(g, h), loadout: (h.loadout || []).slice(), join: joinStage(g, n), formNew: !!h.formNew, xk: xpK(g, n)}; }) : null;      /* (formNew: the first contract in a higher form, its chronicle line; taken off in settle, iq-m5-319) */
+  for (const p of party){ const TT = wornTitles(g, p.name); if (TT.length) p.titles = TT; }      // the titles the Hall of Fame and the Tourney give, worn into the contract (sim/fametitles.js)
   const woundedIn = names.filter(n => injured(g, g.heroes[n]));
   const best = Math.max(1, ...Object.values(g.heroes).map(h => h.lv || 1));
   return {heroes: clone(g.heroes), charter: clone(g.charter), bonds: clone(g.bonds), memory: clone(g.memory.slice(-12)), party, focus: focusOf(g), woundedIn, best, bestiary: withRelics(g, bestiaryBonus(g)), mendDays: Math.round(MEND[(g.rooms || {}).infirmary || 0] * (1 - .2*((g.perks || {}).infirmary || 0)) * (1 - relicPower(g, 'mend')) * (1 - collBoon(g, 'mend')) * (1 - touchK(g, 'mend')) * 100) / 100,
@@ -311,14 +313,26 @@ function fixShort(g, run){ const C = g.company || (g.company = {}); C.short = SH
    levels for anyone, so the stash held pieces nobody would ever wear) */
 const PACK_CTX = () => ({holds: new Map()});
 export const wantedBy = (g, it) => !!keepWhy(g, it, PACK_CTX());
+/* what becomes of a piece nobody keeps, by the one rule (clearStash, and the item card's verdict, sim/verdict.js): 'seal'
+   a second copy of a set piece salvaged for its set's seal (sim/sets.js); 'learn' a legendary nobody wants salvaged to
+   teach the forge its power (the Armourer's Roll, iq-m5-199); with a smith on site, 'salvage' when it yields materials
+   the guild needs (need: clearNeed), else 'sell'; without one, by its rarity against the Purse */
+export function clearWay(g, it, need){
+  if (it.set) return 'seal'; if (wouldLearn(g, it)) return 'learn';
+  if (need) return Object.keys(salvageYield(it)).some(k => (need[k] || 0) > 0) ? 'salvage' : 'sell';
+  return VALUE_RANK[it.rar] <= ((g.charter || {}).purse === 'Save' ? 0 : (g.charter || {}).purse === 'Build' ? 3 : 2) ? 'salvage' : 'sell'; }
+/* the materials the guild needs, when a smith is on site to salvage for them (the forge built, or someone at the anvil) */
+export const clearNeed = g => (((g.rooms || {}).forge || 0) > 0 || smiths(g).length > 0) ? matNeed(g) : null;
 export function clearStash(g){
   let salvaged = 0, sold = 0, gold = 0;
   // with a smith on site (the forge built, or someone at the anvil) the logic engine salvages what yields materials the
   // guild needs (the next rooms, the forge's working stock) and sells the rest; without one, the old rule by rarity
-  const smith = ((g.rooms || {}).forge || 0) > 0 || smiths(g).length > 0, need = smith ? matNeed(g) : null;
+  const need = clearNeed(g);
   const order = g.stash.slice().sort((a, b) => VALUE_RANK[b.rar] - VALUE_RANK[a.rar]), plan = stashPlan(g);      // the richest salvage first; what stays and why (sim/gearfirst.js, iq-m5-324b)
   for (const it of order){ if (it.locked || it.keepsake || it.maker || plan.has(it.uid) || (it.forHero && g.heroes[it.forHero]) || keepSetPiece(g, it)) continue;      // (the guild's only one of a set piece is kept, iq-m5-217)      // (a piece kept for a hero is theirs: sim/gear.js)      // (a commissioned piece waits for its hero: sim/forge.js)
-    if (scrapOrSell(g, it, need, smith) === 'scrap'){ const got = salvage(g, it.uid) || {}; if (need) for (const k in got) need[k] = (need[k] || 0) - got[k]; salvaged++; } else { gold += sell(g, it.uid); sold++; } }
+    const way = clearWay(g, it, need);      // (the one rule, read by the item card's verdict too: sim/verdict.js)
+    if (way === 'sell'){ gold += sell(g, it.uid); sold++; continue; }
+    const got = salvage(g, it.uid) || {}; if (way === 'salvage' && need) for (const k in got) need[k] = (need[k] || 0) - got[k]; salvaged++; }
   if (salvaged || sold) note(g, `The Steward cleared out what nobody can use: ${salvaged ? `${salvaged} salvaged` : ''}${salvaged && sold ? ', ' : ''}${sold ? `${sold} sold for ${gold} gold` : ''}.`);
 }
 /* what becomes of a piece nobody in the guild is better off with (the user, 14 Dec: "if not, scrap, if not worth the scrap,

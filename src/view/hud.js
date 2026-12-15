@@ -1,4 +1,6 @@
 /* Slate panels over the live run, drawn on the UI pixel grid. Returns tap targets. */
+import { sheetHead, HEAD_H } from './ironhead.js';
+import { INK } from '../gfx/iron.js';
 import { crumbBegin, crumb, lastProblem } from './crumb.js';      // where HEROES stopped, if it ever does (iq-m5-335c)
 import { wholeSetOf } from './setfx.js';
 import { trophyChestTip } from './trophyplace.js';      // the chest of trophies with no place yet (iq-m5-337b)
@@ -27,7 +29,8 @@ import { LEGIBLE } from '../gfx/font.js';
 import { speechBubble, groupTag } from '../gfx/draw.js';
 import { onDay, dateWord } from '../sim/calendar.js';
 import { drawSkill, hasSkillIcon } from './skillart.js';
-import { sheetHeight, pageSplit } from './uiengine.js';
+import { sheetHeight, pageSplit, MOTION, ease } from './uiengine.js';
+import { stillMotion, feelOpen, feelSheet, feelTarget, feelPoint, feelSettled, FEEL, feelBought, feelShort, feelDeny } from './tapfeel.js';      // how a tap answers: pressed, heard, coins and words in place (14 Dec)
 import { lifeSheet, buildingSheet } from './lifesheet.js';
 import { keeperSheet } from './keepercard.js';
 import { isSettlement, placeById, PLACES, REGIONS, SERVICES } from '../sim/world.js';
@@ -47,7 +50,7 @@ import { boardScene, shopScene, stallSpec, tavernScene, SCENE_H } from './places
 import { counterScene, counterKeeperSpec } from './counterscene.js';      // Greywater's temple and stables as places (iq-m5-208)
 /* an accepted objective's progress under its reward: a thin bar, then its line (iq-m5-335k, the user: "it should show
    progress of the bonus quest") */
-function objBar(g, PG, PL, x, y, w){ if (!PG) return; g.fillStyle = '#121018'; g.fillRect(x, y + 1, w, 3); g.fillStyle = '#c9a24a'; g.fillRect(x, y + 1, Math.round(w*PG.frac), 3);
+function objBar(g, PG, PL, x, y, w){ if (!PG) return; g.fillStyle = '#0e1013'; g.fillRect(x, y + 1, w, 3); g.fillStyle = '#c9a24a'; g.fillRect(x, y + 1, Math.round(w*PG.frac), 3);
   PL.forEach((l, i) => T(g, l, x, y + 5 + i*10, DIM)); }
 const GW_COAT = [['#a8784a', '#8a5a32', '#6a4222', '#3a2414'], ['#8a8078', '#6a6058', '#4a423c', '#2a2420'], ['#8a4a2a', '#6a3218', '#4a200e', '#2a1408'], ['#3a3236', '#2a2428', '#1c181c', '#100c10']];
 import { folkSpec } from './portrait.js';
@@ -72,10 +75,10 @@ import { warHud, marchCard } from './warhud.js';
 import { ashWhy } from '../sim/ashfall.js';
 const endBossSlain = G => !!((G.realm && G.realm.end) || {}).bossSlain;      /* (the great beast's mark met: the war is won) */      // the Ashfall War's screen (AW4)      // the great beasts' cards: the hunt, a giant beyond the lair (iq-m5-277)
 import { alliesSheet, waitroomSheet, togetherCard, togetherGeom } from './togethersheet.js';
-import { tourneySheet } from './tourneysheet.js';
+import { tourneySheet } from './tourneysheet.js'; import { titlesOf, titlesLine } from '../sim/fametitles.js'; import { recordSeen, trophiesSeen } from '../sim/tourneyseen.js';      // the tourney as it may be seen: nothing before its bout has played (15 Dec)
 import { boutById, boutLive, queuePlace } from '../sim/tourney.js';      // a bout of the Guild Tourney opened from its feed line (iq-m5-349)      // THE GUILD TOURNEY (iq-m5-344)      // guilds together: ALLIES, THE WAITING ROOM, a pact offered and an ally's call (iq-m5-291)
 import { lodgingsSheet, lodgeCell, bedLines, fullWords } from './lodgesheet.js';      // the beds and the lodgings (iq-m5-163, the guild growth's G1)
-import { musterSheet, squadSheet, squadRow, headBox, groupTitle, stickTitles, JOB_WORD as JOB_UP } from './mustersheet.js';
+import { musterSheet, squadSheet, squadRow, whyNoSquad, headBox, groupTitle, stickTitles, JOB_WORD as JOB_UP } from './mustersheet.js';
 import { guildsGroups, housesHead, houseNext } from './guildlists.js';      // OTHER GUILDS and NOBLE HOUSES in the shared menu pattern (iq-m5-335h)
 import { runCardSheet } from './runcardsheet.js';
 import { lastRunLine, squadAwayLine } from './runcardwords.js';      // a squad's, a lent hero's or a Party Finder run's summary card (iq-m5-290)
@@ -107,6 +110,7 @@ import { chooseParty, guildLevel } from '../sim/hall.js';
 import { pickContract } from '../sim/realm.js';
 import { HOUSES, REP_TIERS, repTier, fixHouses, gathering, patronFor } from '../sim/houses.js';
 import { beyondNow, beyondList, BEYOND, WATCHABLE } from '../sim/beyond.js';
+import { watchTop, watchEnd } from './watchframe.js'; import { reelable } from './workreel.js';      // the one watch frame: bouts and contracts played as they went (the owner, 15 Dec)
 import { packStrip } from './packstrip.js';      // beyond the dungeon, to watch (iq-m5-067)
 import { cultThreat, cultEffects, CULT_AT, fixCult } from '../sim/cult.js';
 import { cultWarned } from '../sim/cultwarn.js';      // the Cult's fires seen near a town (iq-m5-327)
@@ -148,11 +152,13 @@ import { fixPack, companyAway as companyAwayNow } from '../sim/pack.js';      /*
 import { sendRider, whyNoRider } from '../sim/couriers.js';      /* SEND TO THE COMPANY (iq-m5-324b) */
 import { keepLine } from '../sim/gearfirst.js';      /* why the stash keeps a piece (iq-m5-324b) */
 import { companyOut, companyParty, fixCompany, promote, dismiss, swapWhy, swapWhat, seatsFor, isFounder, BASE_SEATS, SEAT_RANKS, answerSeat, setNext, nextStop, stewardNext, placeName, heroWhere, COMPANY_MAX, awayNames, companyPlace, pathBetween, legHours, movedFrac } from '../sim/company.js';
-import { fixSquads, squadLine, squadAt, recall, squadCap, squadOf, squadState, squadSize, moveToSquad, sqPinOf } from '../sim/squads.js';
+import { fixSquads, squadLine, squadAt, recall, squadCap, squadOf, squadState, squadSize, moveToSquad, sqPinOf, seatsOf, newSquadWhy } from '../sim/squads.js';
 import { SQQ_KINDS } from '../sim/squadquests.js';
 import { SITES, GRADES, RANKS, rankIndex, siteById, siteLevel, blocked, travelHours, weatherAt, provingSite, xpNeed, HOUR, PERKS as LV_PERKS } from '../sim/realm.js';
 import { the, The } from '../sim/words.js';
 import { statusStrip, speedBox, chip, bar as hbar, STRIP_H, clockLine } from './header.js';
+import { asYou } from '../sim/sentby.js';      // a held button is the player's own tap (sim/sentby.js, 15 Dec)
+import { rideNoteDraw, rideSettings } from './ridenote.js';      // heroes riding out on social work told, watched or skipped (15 Dec)
 const CO_STEP = 18;      /* (the Company card's chip rows: a 14-high chip and a 4 gap, 13 Nov) */
 const CO_GAP = 6;      /* (the gap between chips, across a row and between rows alike, iq-m5-330c) */
 const coStep = (h, nR) => nR >= 3 ? Math.max(CO_STEP, h.thumb(0) + 1) : CO_STEP;
@@ -164,7 +170,7 @@ import { campWatch, campLine } from '../sim/campnight.js';
 import { SERVICE_USE, MOUNTS_N, inPersonOnly, fromAfarLine } from '../sim/services.js';
 import { svcsSheet, svcSheet, ledgerSheet, couriersTab, campStashSheet } from './servicesheet.js';
 import { makersSheet } from './makerssheet.js';
-import { raidsSheet, raidAskCard, gateSheet } from './raidsheet.js';
+import { raidsSheet, raidAskCard, gateSheet, RAIDS_MOVED } from './raidsheet.js';
 import { recentSheet, feedRecentRow } from './recentsheet.js';      // RECENT: every card and note again (iq-m5-334z)
 import { chronSheet } from './chronsheet.js';      // THE CHRONICLE in tabs (iq-m5-405)
 import { notePassing } from '../sim/recent.js';      // RAIDS: rival halls and the war chest (iq-m5-276)
@@ -176,7 +182,7 @@ import { ashLines, ashView } from '../sim/ashcult.js';      /* the Cult's web (i
 import { riftsMode, setRiftsMode, riftsOpen, RIFTS_MODES, RIFTS_WORDS, riftLines } from '../sim/rifts.js';      // Hollow Rifts (M6.5)
 import { poss, warReplay, warLive, raidsMode, setRaidsMode, raidingOpen, RAIDS_MODES, RAIDS_WORD } from '../sim/warband.js';
 import { lookLine } from '../sim/rivalhall.js';      // another guild's hall in words (iq-m5-276)
-import { treasuryTab, worksSheet, auctionSheet, gamesSheet, commissionSheet, crusadeBlocks } from './treasurysheet.js';
+import { treasuryTab, worksSheet, auctionSheet, commissionSheet, crusadeBlocks } from './treasurysheet.js';
 import { patronBlocks } from './treasury2sheet.js';
 import { TOWNS } from '../world/towns.js';
 import { AUCTION } from '../sim/auction.js';
@@ -186,7 +192,7 @@ import { careLine } from '../sim/care.js';
 import { slotChoices, keepPiece, gearSpot, SPOT_WORD, FIT_WORD, fitMode } from '../sim/gear.js';
 import { cabinetSheet } from './cabinetsheet.js';
 import { shownLog } from '../sim/changelog.js';      // WHAT'S NEW (iq-m5-315)
-import { collectionsSheet, deedsSheet, fameSheet, annalsSheet, warRecordSheet, tomesSheet } from './collectsheet.js';
+import { collectionsSheet, deedsSheet, fameSheet, annalsSheet, tomesSheet } from './collectsheet.js';
 import { trophiesSheet } from './trophysheet.js';      // TROPHIES: every trophy and where it hangs (iq-m5-335l)
 import { PRESETS, presetOf, applyPreset } from '../sim/presets.js';
 import { CHARTER_TABS, charterTabOf, CHARTER_DIALS, EDICTS, PRESET_SHORT } from './charterparts.js';      /* the Charter's tabs (iq-m5-334u) */      // Charter presets (iq-m5-266)      // collections (iq-m5-191)
@@ -204,6 +210,8 @@ import { OBJ_TIPS, COMM_TIPS } from './objtips.js';
 addTips(FX_TIPS); addTips(OBJ_TIPS); addTips(COMM_TIPS);      /* every effect on the party panel its tip (fx:<kind>) */
 import { drawCardOpen, cardRows, RAMP, drawFrame } from './itemcard.js';
 import { readFor, MAIN_WORD, pctWord, swornOf, bestForAll, levelFor } from '../sim/itemread.js';
+import { gearVerdict, gainWord } from '../sim/verdict.js';
+import { shopRow, rowVerdict } from './shoprow.js';      // one row a piece in a shop, with its verdict (14 Dec)      // one verdict for a piece (the owner, 14 Dec)
 import { SLOT_CHIPS, chipOf, chipCounts, stashGroups, upgradesWaiting, upgradeFor, first, forgeGroups, forgeList, pieceKey, anvilWords, jobName, WHO_CHIPS, whoOf, whoCounts } from './gearlists.js';      /* THE STASH and THE FORGE made clear (iq-m5-334s) */
 import { findLive, FATE_WORD } from '../sim/haul.js';
 import { epithetsOf, withEpithet } from '../sim/epithets.js';
@@ -238,17 +246,14 @@ import { STILL, stillBegin, stillEnd, stillPlain, stillDirect } from './stillfra
    paints in another way than over (a glow added, a hole cut) is laid as before that frame. View only */
 export const SHEET_STILL = {on: true, ui: true, n: {frames: 0, direct: 0, full: 0, part: 0, ops: 0, replayed: 0, dirty: 0, snaps: 0, bad: 0, rest: 0}};
 
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', RED = '#e0605a', GREEN = '#8fd46a', AMBER_W = '#ffb070';
+const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', RED = '#e0605a', GREEN = '#8fd46a', AMBER_W = '#ffb070';
 /* sheets: the bar under them, the height they are measured in, and the ones that always fill the screen (they get the
    bar too, iq-m5-162: one way out of every sheet, the X gone; the dungeon's map is measured like the rest) */
 const SHEET_FOOT = 24, SHEET_BIG = 3000, FULL_SHEETS = new Set(['stash', 'hero', 'log']);
 const RCOL = {com: '#bdb6cc', anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
 const RNAME = {com: 'COMMON', anc: 'ANCESTRAL', leg: 'LEGENDARY', epi: 'EPIC', rar: 'RARE', unc: 'UNCOMMON'};
 
-function panel(g, x, y, w, h, title){
-  nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);      // a sheet's title shows its path (iq-m5-162)
-  if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); }
-}
+function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 /* an item's full description: name, rarity, slot and power, every affix, and its unique power. Returns the next free line. */
 /* a piece's power in a list's words, for its wearer when one is known (who: a hero; sim/items.js powerLine): another
    calling's power read as theirs, with what it was made as after it */
@@ -319,7 +324,7 @@ function bigPixel(g, str, cx, y, col){
   if (AU && AU.on) AU.texts.push({str, x: x0, y, w: w2, h: 14, c: g.canvas && g.canvas.width, cv: g.canvas, seq: AU.seq = (AU.seq || 0) + 1});
   return w2; }
 const packLine = (parts, w) => { const out = []; let cur = ''; for (const p of parts.filter(Boolean)){ const t = cur ? cur + '  ·  ' + p : p; if (!cur || textWidth(t) <= w) cur = t; else { out.push(cur); cur = p; } } if (cur) out.push(cur); return out.flatMap(l => wrap(l, w)); };
-const ease = p => 1 - Math.pow(1 - Math.max(0, Math.min(1, p)), 3);
+/* (the interface's one easing and its times: view/uiengine.js MOTION, 14 Dec) */
 /* what pressing GO HERE says: the pick, and why it must wait when it must (sim/trip.js pickWait; the user's points 5 and 6) */
 /* a decision card up over the realm map (a seat, a beast, a giant, a pact): PICK ON THE MAP waits under it (iq-m5-334n) */
 const seatUp0 = h => { const R = h.guild && h.guild.realm; return !!R && (!!(R.seatAsk && !R.seatAsk.answer) || !!(R.beasts && (R.beasts.ask || (R.beasts.giant && !R.beasts.giant.answer))) || !!(R.together && (R.together.offer || (R.together.calls || []).some(c => !c.answer)))); }, CHOOSE_H = 46;
@@ -341,7 +346,7 @@ function raiseNow(G){ if (G.project) return null; const opt = {materials: G.char
    rival's request still open, the rival guild it names, a dungeon, a town, one of the guild's heroes, else the quest book
    for a quest or a tale, NOTICES for an urgent notice. null when it names nothing that has a sheet. View only */
 const FEED_SUBJ = new WeakMap();
-function feedSubject(G, f){ if (!f || f.replay != null || f.war != null || f.bout != null) return null; if (f.raids) return {k: 'raids', tip: 'warRaids'}; if (f.room != null || f.call) return {k: 'waitroom', tip: 'waitingRoom'};      /* (other guilds' calls in one place, iq-m5-337a) */ if (FEED_SUBJ.has(f)) return FEED_SUBJ.get(f);
+function feedSubject(G, f){ if (!f || f.replay != null || f.war != null || f.bout != null) return null; if (f.raids) return {k: 'raids', tip: 'warRaids'}; if (f.room != null) return {k: 'waitroom', pop: {k: 'call', key: 'room:' + f.room}, tip: 'waitingRoom'}; if (f.call) return {k: 'waitroom', tip: 'waitingRoom'};      /* (straight to the listing it names: no dead end, the owner, 14 Dec) */      /* (other guilds' calls in one place, iq-m5-337a) */ if (FEED_SUBJ.has(f)) return FEED_SUBJ.get(f);
   if (f.card != null){ const c = {k: 'runcard', id: f.card, tip: 'runCard'}; FEED_SUBJ.set(f, c); return c; }      // a squad's, a lent hero's or a Party Finder run's card (iq-m5-290)
   const t = String(f.text || ''), R = G.realm, has = n => n && n.length > 3 && t.includes(String(n).replace(/^The /, '')); let s = null;
   if (R.request && /asks a favour|request/i.test(t) && has(R.request.name)) s = {k: 'request', tip: 'request'};
@@ -371,7 +376,13 @@ const DUTY_TEXT = {party: () => 'Serves in a squad that takes its own contracts,
   build: () => 'Works on the hall\'s building site: building goes faster.', smith: () => 'Works the forge: crafting goes faster.', rest: () => 'Rests at the hall: spirits recover faster.',
   guard: (G, hh) => `Guards the treasure room in shifts, for ${guardWage(hh)} gold a day.`};
 const dutyWhy = (G, d) => d === 'train' && !(G.rooms || {}).yard ? '(Needs a Training yard to count.)' : d === 'smith' && !(G.rooms || {}).forge ? '(Needs a Forge.)' : d === 'build' && !G.project ? '(Nothing is being built right now.)' : '';
-const DUTY_NOTE = {party: (G, n) => `${n} joins the squads.`, train: (G, n) => (G.rooms.yard ? `${n} trains at the hall.` : `${n} trains, but needs a Training yard for it to count.`), build: (G, n) => `${n} works on the building site.`,
+/* a hero on the Squads job in no squad: whose choice keeps them out (view/mustersheet.js whyNoSquad), and when they
+   wait for room, why no squad has any (sim/squads.js newSquadWhy) (the owner, 14 Dec) */
+function squadWait(G, n){ const why = whyNoSquad(G, n), up = why.charAt(0).toUpperCase() + why.slice(1);
+  if (!/^waits for a squad/.test(why) || fixSquads(G).list.some(q => q.members.length < seatsOf(G, q))) return up;
+  const nw = newSquadWhy(G); return nw ? `Waits for a squad with room. ${nw}` : up; }
+const DUTY_NOTE = {party: (G, n) => { const q = squadOf(G, n); if (q) return `${n} stays with ${q.name}.`;      /* (honest: no squad may have room, the owner, 14 Dec) */
+    const room = fixSquads(G).list.some(q => q.members.length < seatsOf(G, q)), nw = !room && newSquadWhy(G); return nw ? `${n} is on the Squads job, but no squad has room. ${nw}` : `${n} joins the squads: the Steward places them in one with room.`; }, train: (G, n) => (G.rooms.yard ? `${n} trains at the hall.` : `${n} trains, but needs a Training yard for it to count.`), build: (G, n) => `${n} works on the building site.`,
   smith: (G, n) => (G.rooms.forge ? `${n} works the forge.` : `${n} would work the forge once one is built.`), rest: (G, n) => `${n} rests at the hall.`, guard: (G, n, hh) => `${n} guards the treasure room for ${guardWage(hh)} gold a day.`};
 /* gear strength: the average power of what a hero wears */
 const gearPower = hh => { const v = Object.values(hh.gear || {}).filter(Boolean).map(it => it.power || 0); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : 0; };
@@ -391,6 +402,7 @@ function heroActivity(G, n, hh, out, shift){
   if (injured(G, hh)){ const hrs = Math.max(1, Math.round((hh.injuredUntil - G.clock) / DAY * 24)); return `Wounded: mending, ${hrs} hour${hrs === 1 ? '' : 's'} to go`; }
   const d = hh.duty || 'party';
   if (d === 'guard') return shift.post.includes(n) ? 'On guard at the treasure room' : 'Off shift, asleep';
+  if (d === 'party' && !squadOf(G, n) && !fixCompany(G).members.includes(n)) return squadWait(G, n);      /* (on the Squads job but in no squad: why, not "resting": the owner, 14 Dec) */
   return {party: 'Resting between contracts', train: G.rooms.yard ? 'Training in the yard' : 'Training (no yard yet)', build: G.project ? 'Working on the building site' : 'Waiting for building work',
     smith: G.rooms.forge ? 'At the forge' : 'Waiting for a forge', rest: 'Resting'}[d] || 'At the hall';
 }
@@ -413,7 +425,7 @@ const UNDO = {secs: 10};      // how long UNDO stands after someone is let go (i
 const STRESS_COL = ['#8fd46a', '#e8d070', '#ffb070', '#ff7060'];
 function stressBar(H, g, x, y, w, v, mark){ const i = Math.max(0, Math.min(3, Math.floor((v || 0)*4)));
   H.tipT(g, 'STRESS', x, y, FAINT, 'left', 'stress'); const px = x + 42;
-  for (let k = 0; k < 4; k++){ g.fillStyle = '#121018'; g.fillRect(px + k*9, y, 8, 7); g.fillStyle = k <= i && v > 0.001 ? STRESS_COL[i] : '#2a2634'; g.fillRect(px + k*9 + 1, y + 1, 6, 5); }
+  for (let k = 0; k < 4; k++){ g.fillStyle = '#0e1013'; g.fillRect(px + k*9, y, 8, 7); g.fillStyle = k <= i && v > 0.001 ? STRESS_COL[i] : '#2a2634'; g.fillRect(px + k*9 + 1, y + 1, 6, 5); }
   T(g, stressWord(v), px + 42, y, STRESS_COL[i]);
   if (mark){ const t = mark === 'shaken' ? 'SHAKEN' : VIRTUES[mark.slice(7)][0].toUpperCase(); H.tipT(g, t, x + w, y, mark === 'shaken' ? '#ff7060' : GOLD, 'right', mark); } }
 
@@ -424,7 +436,7 @@ function drawPin(g, x, y){ g.fillStyle = '#2a1a08'; g.fillRect(x - 1, y - 1, 7, 
 export const SCROLL = {fric: 4.5, min: 40, vmax: 2400, over: 0};
 /* a small padlock for a skill slot not open yet (iq-m5-331), centred on (cx, cy) */
 function lockIcon(g, cx, cy){ cx = Math.round(cx); cy = Math.round(cy); g.fillStyle = '#4a4458'; g.fillRect(cx - 3, cy - 5, 1, 4); g.fillRect(cx + 2, cy - 5, 1, 4); g.fillRect(cx - 2, cy - 6, 4, 1);
-  g.fillStyle = '#6a6478'; g.fillRect(cx - 4, cy - 1, 8, 6); g.fillStyle = '#2c2839'; g.fillRect(cx - 1, cy + 1, 2, 2); }
+  g.fillStyle = '#6a6478'; g.fillRect(cx - 4, cy - 1, 8, 6); g.fillStyle = '#2c313a'; g.fillRect(cx - 1, cy + 1, 2, 2); }
 /* the party panel's effects or level, held a second either way so a short buff never blinks the level (iq-m5-345, the flicker probe) */
 const FX_HOLD = new WeakMap();
 function fxHeld(h, list){ const now = performance.now(), st = FX_HOLD.get(h) || {on: false, t: -1e9, last: []}, want = list.length > 0;
@@ -447,6 +459,7 @@ export class Hud {
     // overlay left on screen after accepting a request, the fade reset every frame and its dim never lifting)
     if (this._ghost) return;
     if (isSheet(v)){ this.anim.sheet = isSheet(o) ? .35 : 0; this.anim.dimHeld = isSheet(o); }      // sheet to sheet: a shorter slide, and the dim behind stays put (31 Oct)
+    if (!this._measuring) feelSheet(isSheet(v) ? (isSheet(o) ? 'page' : 'open') : isSheet(o) ? 'close' : null);      /* (heard as it eases: up, over, down; view/tapfeel.js, 14 Dec) */
     this.anim.out = isSheet(o) && !isSheet(v) ? {m: o, t: 0} : null; this.anim.tabKey = null; }
   /* how tall a row of buttons must be (UI units) for a thumb's tap of TAP.fail CSS px on this phone, less the gap between rows (iq-m5-215) */
   /* the last hit made a thumb's height, centred on what it was (a chip drawn 14 high taps 40 CSS px; iq-m5-215) */
@@ -458,7 +471,7 @@ export class Hud {
   holdUp(){ const H = this.holding; this.holding = null; return !!H; }
   holdFrac(key){ const H = this.holding; return H && H.key === key ? Math.min(1, (performance.now() - H.t0)/1000/H.secs) : 0; }
   holdTick(){ const H = this.holding; if (!H || H.done) return; if (!this.hits.some(q => q.holdKey === H.key)){ this.holding = null; return; }
-    if ((performance.now() - H.t0)/1000 < H.secs) return; H.done = true; try { H.fn(); } catch (e){ this.note = {text: 'That did not go through: nothing was changed.', t: 0}; } }
+    if ((performance.now() - H.t0)/1000 < H.secs) return; H.done = true; try { asYou(H.fn); } catch (e){ this.note = {text: 'That did not go through: nothing was changed.', t: 0}; } }
   thumb(gap = 0, floor = TAP.fail){ return Math.ceil(floor*1.03/(this.cssPx || 1.07)) - gap; }
   open(m){ if (m && m.back === 'town' && !m.townAt) m.townAt = this.townPlace;      // the town it was opened in, so closing it goes back there (iq-m5-136)
     if (m && m.back === 'realm' && m.realmCo == null) m.realmCo = this.realmCo;      // the map it was opened over: the Company's (COMPANY) or the map to browse (MAP), so closing it goes back to the same (iq-m5-172)
@@ -526,7 +539,7 @@ export class Hud {
       if (e.type === 'levelup'){ const h = run.heroes.find(q => q.id === e.id); if (h) this.banner = {text: 'LEVEL ' + e.lv, sub: e.perk ? `${h.name} takes ${LV_PERKS[e.perk][0]}` : `${h.name} grows stronger`, t: 0}; }
     }
   }
-  tick(dt){ const A = this.anim; A.dt = dt; A.sheet = Math.min(1, A.sheet + dt/.18); A.tab = Math.min(1, A.tab + dt/.14); A.mode = Math.min(1, A.mode + dt/.25); if (A.out && (A.out.t += dt/.14) >= 1) A.out = null;
+  tick(dt){ const A = this.anim; A.dt = dt; A.sheet = Math.min(1, A.sheet + dt/MOTION.open); A.tab = Math.min(1, A.tab + dt/MOTION.tab); A.mode = Math.min(1, A.mode + dt/.25); if (A.out && (A.out.t += dt/MOTION.close) >= 1) A.out = null;
     { const Z = this.scrollZone, S = Z && Z.S; if (S && !S.held && S.vel){ S.off += S.vel*dt; S.vel *= Math.exp(-SCROLL.fric*dt); if (Math.abs(S.vel) < 4) S.vel = 0;      // a flung list glides to a stop (iq-m5-203)
       if (S.off < 0 || S.off > S.max){ S.off = Math.max(0, Math.min(S.max, S.off)); S.vel = 0; } S.stick = S.off >= S.max - 1; } }
     if (this.note && (this.note.t += dt) > 3.2) this.note = null; if (this.toast && (this.toast.t += dt) > 6) this.toast = null; if (this.banner && (this.banner.t += dt) > 3.2) this.banner = null; }
@@ -551,21 +564,27 @@ export class Hud {
     if (this.catchUp){ A.mode = 0; this.hits = []; g.fillStyle = '#07060a'; g.fillRect(0, 0, W, H); this.catchUpCard(g, W, H); if (cloud && cloud.overlay) this.cloudOverlay(g, cloud.overlay, W, H); return; }
     if (this.mode === 'town' && this.arriving){ A.mode = 0; g.fillStyle = '#07060a'; g.fillRect(0, 0, W, H); T(g, `Entering ${placeName(this.arriving)}`, W/2, H/2 - 4, DIM, 'center'); return; }
     // a change of scene (realm, hall, town, dungeon) fades in from dark rather than cutting
-    if (A.mode < 1){ g.fillStyle = `rgba(7,6,10,${(.85*(1 - ease(A.mode))).toFixed(3)})`; g.fillRect(0, 0, W, H); }
+    if (A.mode < 1){ g.fillStyle = `rgba(8,9,11,${(.85*(1 - ease(A.mode))).toFixed(3)})`; g.fillRect(0, 0, W, H); }
     this.drawScreen(g, run, W, H, top, speed, cloud);
     // a quest's choice waiting (iq-m5-111): over the realm, the town or the hall, above everything, the screen dimmed behind
     // it (time stands still while it is up); only over the place's own view, never over an open sheet
     if (['realm', 'town', 'hall'].includes(this.mode) && this.modal && ['realm', 'town', 'hallmap'].includes(this.modal.k) && !this.catchUp){ const Q = this.questAskGeom(W, H, 0);
       if (Q){ if (globalThis.__IQ_AUDIT){ globalThis.__IQ_AUDIT.texts.length = 0; globalThis.__IQ_AUDIT.boxes.length = 0; if (globalThis.__IQ_AUDIT.fills) globalThis.__IQ_AUDIT.fills.length = 0; }      // what is under the dim is covered
-        g.fillStyle = 'rgba(7,6,10,.62)'; g.fillRect(0, 0, W, H); this.hits = [{x: 0, y: 0, w: W, h: H, bg: true, fn: () => {}}];      /* (what is under the dim takes no taps, iq-m5-215) */ this.questAskCard(g, W, H, Math.max((top || 0) + 20, Math.round((H - Q.h)/2) - 10)); { const bi = this.hits.findIndex(q => q.bg); if (bi >= 0) this.hits.push(...this.hits.splice(bi, 1)); } } }      /* (the dim behind everything: it had moved the card's last answer behind the card instead, so READ IT FIRST never answered a tap, iq-m5-324a) */      /* (the card's buttons before the dim behind them) */
+        g.fillStyle = 'rgba(8,9,11,.62)'; g.fillRect(0, 0, W, H); this.hits = [{x: 0, y: 0, w: W, h: H, bg: true, fn: () => {}}];      /* (what is under the dim takes no taps, iq-m5-215) */ this.questAskCard(g, W, H, Math.max((top || 0) + 20, Math.round((H - Q.h)/2) - 10)); { const bi = this.hits.findIndex(q => q.bg); if (bi >= 0) this.hits.push(...this.hits.splice(bi, 1)); } } }      /* (the dim behind everything: it had moved the card's last answer behind the card instead, so READ IT FIRST never answered a tap, iq-m5-324a) */      /* (the card's buttons before the dim behind them) */
     // a sheet just closed fades away over what is now showing (it takes no taps)
     if (A.out && this.sheetGeom){ const keep = this.hits, cur = this._modal, sel = this.sel, p = ease(A.out.t); this._modal = A.out.m; this._ghost = true;
       const AU = globalThis.__IQ_AUDIT; globalThis.__IQ_AUDIT = null;      // the fading sheet is not part of the screen's layout
-      g.save(); g.globalAlpha = 1 - p; g.translate(0, Math.round(p*10)); try { this.drawModalBody(g, run, ...this.sheetGeom); } catch (e) { A.out = null; } g.restore(); globalThis.__IQ_AUDIT = AU;
+      g.save(); g.globalAlpha = 1 - p; g.translate(0, stillMotion() ? 0 : Math.round(p*MOTION.drop)); try { this.drawModalBody(g, run, ...this.sheetGeom); } catch (e) { A.out = null; } g.restore(); globalThis.__IQ_AUDIT = AU;
       this._ghost = false; this._modal = cur; this.sel = sel; this.hits = keep; }
     if (this.sceneToast && this.mode !== 'scene'){ const C = this.sceneToast; if (C.mode == null) C.mode = this.mode; else if (C.mode !== this.mode) this.sceneToast = null; }      /* (a scene's closing card belongs to the screen the scene gave way to: gone once the player moves on, never left over a contract's party panel or the hall's chips; a hunt's close lay over both in the UI audit, iq-m5-291) */
     if (this.sceneToast && this.mode !== 'scene' && !this.catchUp) this.sceneToastDraw(g, W, H);      // how a road scene ended, once it has faded (iq-m5-196)
     if (this.undo && !this.catchUp) this.undoBar(g, W, H);      // UNDO for a moment after letting someone go (iq-m5-324a)
+    // a piece's card just closed drops away over what is now showing (it takes no taps and is no part of the layout)
+    if (this._cardWas && this._cardWas !== this.cardOpen){ if (!this.cardOpen && !feelSettled()){ this.cardOut = {O: this._cardWas, t0: performance.now()/1000}; feelSheet('close'); } }
+    this._cardWas = this.cardOpen;
+    if (this.cardOut && !this.cardOpen && !this.catchUp){ const C = this.cardOut, keep = this.hits.slice(), box = this.cardBox, AU = globalThis.__IQ_AUDIT; globalThis.__IQ_AUDIT = null; this.cardOpen = C.O;      // (a card going away takes no taps: the sheet under it answers at once)
+      try { if (!drawCardOpen(this, g, W, H, (top || 0) + 6, this.bottom || 0, C)) this.cardOut = null; } catch (e) { this.cardOut = null; } finally { this.cardOpen = null; this.hits = keep; this.cardBox = box; globalThis.__IQ_AUDIT = AU; } }
+    else if (this.cardOpen) this.cardOut = null;
     if (this.cardOpen && !this.catchUp) drawCardOpen(this, g, W, H, (top || 0) + 6, this.bottom || 0);      // a piece's card over everything (view/itemcard.js, iq-m5-158)
     if (this.tipOpen) this.drawTipOpen(g, W, H, top);
     if (this.ask && !this.catchUp) askCard(this, g, W, H, top);      // ask first: a change hard to take back, over everything (view/askfirst.js, iq-m5-406)
@@ -580,10 +599,10 @@ export class Hud {
   undoBar(g, W, H){ const U = this.undo, left = UNDO.secs - (performance.now() - U.t0)/1000; if (left <= 0 || this.mode !== U.mode){ this.undo = null; return; }
     this.deciding = true;      /* (time stands still while it can be undone: the moment is kept whole) */
     const navY = H - 40 - (this.bottom || 0), L = wrap(U.text, W - 120), th = Math.max(L.length*10 + 10, this.thumb(0) + 4), y = navY - 10 - th - (isSheet(this._modal) && this.footOn ? SHEET_FOOT + 2 : 0), x = 8, w = W - 16, bw = 70;      /* (above a sheet's bar, never over it) */
-    g.fillStyle = '#0c0a12'; g.fillRect(x - 1, y - 1, w + 2, th + 2); g.fillStyle = '#211d2c'; g.fillRect(x, y, w, th);
+    g.fillStyle = '#0a0b0e'; g.fillRect(x - 1, y - 1, w + 2, th + 2); g.fillStyle = '#211d2c'; g.fillRect(x, y, w, th);
     L.forEach((l, i) => T(g, l, x + 8, y + Math.round((th - L.length*10)/2) + 1 + i*10, CREAM));
     const by = y + Math.round((th - 20)/2); nine(g, 'plate', x + w - bw - 6, by, bw, 20, 4); T(g, 'UNDO', x + w - bw/2 - 6, by + 7, GOLD, 'center');
-    g.fillStyle = '#3a3448'; g.fillRect(x, y + th - 2, w, 2); g.fillStyle = GOLD; g.fillRect(x, y + th - 2, Math.round(w*left/UNDO.secs), 2);
+    g.fillStyle = '#3a404c'; g.fillRect(x, y + th - 2, w, 2); g.fillStyle = GOLD; g.fillRect(x, y + th - 2, Math.round(w*left/UNDO.secs), 2);
     this.hits.unshift({x: x + w - bw - 6, y: y, w: bw, h: th, fn: () => this.undoNow(), tip: 'undoLetGo'}, {x, y, w, h: th, fn: () => {}});
     this.hits.push(this.hits.splice(1, 1)[0]); }      /* (UNDO first; the bar's body behind every other button, so it never takes a tap meant for them) */
   undoNow(){ const U = this.undo, G = this.guild; if (!U || !G) return; this.undo = null; const S = JSON.parse(U.snap);
@@ -610,7 +629,8 @@ export class Hud {
      long press opens it. Any tap closes it. Other parts of the game call hud.tip(key | {item} | {gem} | {title, what,
      forWhat}, anchor) and mark their hits with {tip} the same way. */
   tip(subject, anchor){
-    if (subject && subject.item){ this.cardOpen = {it: subject.item, who: subject.who || null, where: subject.where || null, tab: null, pg: 0}; this.tipOpen = null; return true; }      // a piece: its full card (iq-m5-158)
+    if (subject && subject.item){ const pt = feelPoint() || (anchor ? {x: anchor.x + (anchor.w || 0)/2, y: anchor.y + (anchor.h || 0)/2} : null);      /* (it rises from where it was tapped: the shelf's piece, the row, 14 Dec) */
+      this.cardOpen = {it: subject.item, who: subject.who || null, where: subject.where || null, acts: subject.acts || null, tab: null, pg: 0, st: {all: false, det: false}, at: performance.now()/1000, from: pt}; this.cardOut = null; this.tipOpen = null; feelOpen(); return true; }      // a piece: its full card (iq-m5-158)
     const t = tipOf(subject); if (!t){ this.tipOpen = null; return false; }
     this.tipOpen = {t, a: anchor ? {x: anchor.x, y: anchor.y, w: anchor.w || 0, h: anchor.h || 0} : null, at: performance.now()/1000, pg: 0}; return true; }
   /* the Guild's Handbook at a page (view/handbook.js), over whatever sheet is open; BACK returns to it */
@@ -764,7 +784,7 @@ export class Hud {
         SUB[k].forEach((l, j) => T(g, l, bx + bw/2, by + 20 + j*10, FAINT, 'center'));
         this.hits.unshift({x: bx, y: by - 2, w: bw, h: 20 + sn*10, fn: () => { this.doorAsk = k; }}); });
       const ly = by + 20 + sn*10 + 2; ll.forEach((l, i) => T(g, l, x + 10, ly + i*10, DIM));
-      const bay = ly + ll.length*10 + 1; g.fillStyle = '#3a3448'; g.fillRect(x + 10, bay, w - 20, 2); g.fillStyle = GOLD; g.fillRect(x + 10, bay, Math.round((w - 20)*Math.max(0, D.t)/12), 2); } }
+      const bay = ly + ll.length*10 + 1; g.fillStyle = '#3a404c'; g.fillRect(x + 10, bay, w - 20, 2); g.fillStyle = GOLD; g.fillRect(x + 10, bay, Math.round((w - 20)*Math.max(0, D.t)/12), 2); } }
     else this.doorAsk = null;
 
     if (run.epic) epicCards(this, g, W, H);
@@ -793,15 +813,15 @@ export class Hud {
       if (FXL && FXL.length && roomFx < FX_SIZE + 1){ /* (a name too long to leave a chip's room beside it: none drawn over it; what is on them is on their page, R7 the Pro Max's Bartholomew) */ }
       else if (FXL){ if (FXL.length){ const P = FX_SIZE + 1, room = roomFx, fit = Math.max(1, Math.min(6, Math.floor(room/P))), more = FXL.length > fit ? FXL.length - (fit - 1) : 0, show = more ? FXL.slice(FXL.length - (fit - 1)) : FXL;      /* (what is on the hero, newest last, on the name's line in place of the level: the user, 30 Nov) */
         let ex = x + 22 + bw - (show.length + (more ? 1 : 0))*P + 1; const x0 = ex; show.forEach(e => { drawFx(g, e, ex, y - 3); ex += P; });
-        if (more){ g.fillStyle = '#121018'; g.fillRect(ex, y - 3, FX_SIZE, FX_SIZE); T(g, '+' + more, ex + FX_SIZE/2, y - 1, CREAM, 'center'); }
+        if (more){ g.fillStyle = '#0e1013'; g.fillRect(ex, y - 3, FX_SIZE, FX_SIZE); T(g, '+' + more, ex + FX_SIZE/2, y - 1, CREAM, 'center'); }
         fxRows.push({h, list: FXL, x0: x0 - 2, x1: x + 22 + bw + 2, y}); } }
       else { const rs = cols > 2 ? (h.dead || h.grave || h.downed ? '' : String(h.lv)) : h.dead ? 'FALLEN' : h.grave ? 'WOUNDED' : h.downed ? 'DOWN' : 'Lv ' + h.lv;      // (left out where a long name leaves no room: the level is on the hero's page, iq-m5-215)
         if (rs && textWidth(nm(h)) + 6 + textWidth(rs) <= bw) T(g, rs, x + 22 + bw, y, h.dead ? RED : FAINT, 'right'); }
-      g.fillStyle = '#121018'; g.fillRect(x + 22, y + 10, bw, 5); g.fillStyle = '#3a1418'; g.fillRect(x + 23, y + 11, bw - 2, 3);
+      g.fillStyle = '#0e1013'; g.fillRect(x + 22, y + 10, bw, 5); g.fillStyle = '#3a1418'; g.fillRect(x + 23, y + 11, bw - 2, 3);
       const v = Math.max(0, h.hp / h.maxHp); g.fillStyle = '#c83a3a'; g.fillRect(x + 23, y + 11, Math.round((bw - 2)*v), 3); g.fillStyle = '#ee6a5a'; g.fillRect(x + 23, y + 11, Math.round((bw - 2)*v), 1);
       const rc = {knight: '#e8b04a', ranger: '#7fd06a', mage: '#6aa8f0', cleric: '#6aa8f0', paladin: '#f6cc58', berserker: '#e8603a', rogue: '#c0c0d0', warlock: '#8ad060', bard: '#e896c8'}[h.cls];
       const rv = h.cls === 'mage' || h.cls === 'cleric' ? Math.max(.1, 1 - Math.max(0, h.cd2 || 0) / 2.2) : h.cls === 'berserker' ? Math.max(.1, 1 - Math.max(0, h.leapCD || 0) / 9) : isTank(h) ? Math.max(.1, 1 - Math.max(0, h.cd2 || 0) / 9) : Math.max(.1, 1 - Math.max(0, h.cd) / 1.05);
-      g.fillStyle = '#121018'; g.fillRect(x + 22, y + 15, bw, 3); g.fillStyle = '#1c2034'; g.fillRect(x + 23, y + 16, bw - 2, 1); g.fillStyle = rc; g.fillRect(x + 23, y + 16, Math.round((bw - 2)*rv), 1);
+      g.fillStyle = '#0e1013'; g.fillRect(x + 22, y + 15, bw, 3); g.fillStyle = '#1c2034'; g.fillRect(x + 23, y + 16, bw - 2, 1); g.fillStyle = rc; g.fillRect(x + 23, y + 16, Math.round((bw - 2)*rv), 1);
     });
     panel(g, 4, beltY, W - 8, 28);
     const S = run.supplies, BK = beltKeys(S), belt = BK.map(k => ['c_' + k, S[k] || 0]);
@@ -830,15 +850,16 @@ export class Hud {
   /* the tab bar along the bottom; also sets the tab tap targets (this.navHits). iq-m5-172 (the UI redesign's second
      build, the user's A1): COMPANY · HEROES · MAP · HALL · GUILD */
   drawNav(g, W, H, navY){
-    nine(g, 'slate', 0, navY, W, H - navY + 6); this.navY = navY; this._navOn = true;
+    nine(g, 'slate', 0, navY, W, H - navY + 6, 5, 'nav'); this.navY = navY; this._navOn = true;
     // the tab that owns what is on screen, from the table of sheets (view/sheets.js, iq-m5-162): the sheet's own, else
     // what opened it, else the screen behind
     const act = TABS.indexOf(tabOf(this.modal, this.mode)); this.navLit = TABS[act];
     const WT = tabsWaiting(this.waits()); this.navDots = [...WT];
     TABS.forEach((n, i) => { const cx = Math.round(W/10 + i*W/5), on = i === act, col = on ? GOLD : FAINT;
+      if (on) nine(g, 'plate', Math.round(cx - W/10) + 3, navY + 3, Math.round(W/5) - 6, 33, 4, 'tabOn');
       if (n === 'guild'){ const ic = bannerIcon(col); g.drawImage(ic, Math.round(cx - ic.width/2), navY + 8); }
       else { const tab = NAV_ICON[n], [, , w] = META[tab]; g.drawImage(tinted(tab, col), Math.round(cx - w/2), navY + 8); }
-      T(g, TAB_WORD[n], cx, navY + 24, col, 'center'); if (on){ g.fillStyle = GOLD; g.fillRect(cx - 10, navY + 2, 20, 1); }
+      T(g, TAB_WORD[n], cx, navY + 24, col, 'center');
       if (WT.has(n)) drawDot(g, cx + 10, navY + 8); });      // something waits on that tab (iq-m5-184, B1: a dot, never a count)
     this.navHits = [];
     TABS.forEach((n, i) => { const cx = Math.round(W/10 + i*W/5), fn = () => this.tabTo(n);
@@ -895,7 +916,7 @@ export class Hud {
     let ly = y0 + 6;
     rows.forEach((r, i) => { T(g, r.l, 12, ly, r.col); if (bar && i === bar0) T(g, `${bar.left.toFixed(1)} DAYS LEFT`, 4 + w - 8, ly, DIM, 'right'); ly += 10; });
     if (lookAt >= 0){ chip(this, g, 4 + w - 8 - textWidth('FOLLOW THE RAID') - 12, ly, 'FOLLOW THE RAID', () => { this.onRaidFree && this.onRaidFree(); }); ly += 18; }
-    if (bar){ g.fillStyle = '#121018'; g.fillRect(12, ly, w - 16, 4); g.fillStyle = '#c9a24a'; g.fillRect(13, ly + 1, Math.round((w - 18)*bar.f), 2); ly += 8; }
+    if (bar){ g.fillStyle = '#0e1013'; g.fillRect(12, ly, w - 16, 4); g.fillStyle = '#c9a24a'; g.fillRect(13, ly + 1, Math.round((w - 18)*bar.f), 2); ly += 8; }
     if (HW){ this.waitLine(g, 8, ly - 1, w - 8, HW); ly += hwH; }
     if (bl.length){ bl.forEach((l, i) => T(g, l, 12, ly + 2 + i*10, DIM)); chip(this, g, 4 + w - 8 - textWidth('UP TO THE HALL') - 12, ly + bl.length*10 + 4, 'UP TO THE HALL', () => { this.onBelow && this.onBelow(); }); this.withTip('treasureRoom'); ly += bl.length*10 + 22; }
     ly += 2;
@@ -934,10 +955,10 @@ export class Hud {
      tales under way, the story first, and the tale so far; never a count of what is left */
   storyPage(g, x, y, w, h){
     const G = this.guild, J = journal(G), B = [];      // (town quests are on the QUESTS tab, iq-m5-176)
-    const head = (t, sub) => B.push({h: 16, draw: by => { this.tipT(g, t, x + 10, by + 3, GOLD, 'left', t === 'THE END GAME' ? 'endGame' : 'journal'); if (sub) T(g, sub, x + 16 + textWidth(t), by + 3, FAINT); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
+    const head = (t, sub) => B.push({h: 16, draw: by => { this.tipT(g, t, x + 10, by + 3, GOLD, 'left', t === 'THE END GAME' ? 'endGame' : 'journal'); if (sub) T(g, sub, x + 16 + textWidth(t), by + 3, FAINT); g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
     head('UNDER WAY', J.open.length ? '' : 'nothing yet: word will come');      // no counts: the road to the end stays unknown (the user, 28 Oct)
     for (const q of J.open){ const tl = wrap(q.title, w - 28), nl = wrap(q.now, w - 28), wl = wrap(`${q.where ? q.where + '. ' : ''}${q.taken ? 'The Steward follows it.' : 'The Steward leaves it to you: send the Company there.'}`, w - 28);
-      B.push({h: 14 + tl.length*10 + nl.length*10 + wl.length*10 + 8, draw: by => { g.fillStyle = q.kind === 'main' ? '#2a2418' : '#1c1924'; g.fillRect(x + 8, by, w - 16, 10 + tl.length*10 + nl.length*10 + wl.length*10 + 6);
+      B.push({h: 14 + tl.length*10 + nl.length*10 + wl.length*10 + 8, draw: by => { g.fillStyle = q.kind === 'main' ? '#2a2418' : '#252a32'; g.fillRect(x + 8, by, w - 16, 10 + tl.length*10 + nl.length*10 + wl.length*10 + 6);
         this.tipT(g, KIND_WORD[q.kind], x + 14, by + 3, q.kind === 'main' ? GOLD : FAINT, 'left', 'journal'); 
         tl.forEach((l, i) => T(g, l, x + 14, by + 13 + i*10, q.kind === 'main' ? GOLD : CREAM)); const y1 = by + 13 + tl.length*10;
         nl.forEach((l, i) => T(g, l, x + 14, y1 + i*10, CREAM)); wl.forEach((l, i) => T(g, l, x + 14, y1 + nl.length*10 + i*10, FAINT));
@@ -952,7 +973,7 @@ export class Hud {
     const G = this.guild, B = [];
     B.push(this.tb(g, 'What the guild must one day do. Each mark is ticked the day it is met, and kept.', x + 10, w - 20, FAINT, 6, 'endGame'));
     const EM = endMarks(G); if (!EM.length) B.push(this.tb(g, 'The road to the end is not yet clear: word will come as the guild grows.', x + 10, w - 20, DIM, 4, 'endGame'));
-    { for (const m of EM){ const tl = wrap(m.text, w - 40); B.push({h: tl.length*10 + 4, draw: by => { g.fillStyle = m.met ? GOLD : '#3a3448'; g.fillRect(x + 14, by + 2, 7, 7); if (!m.met){ g.fillStyle = '#1c1924'; g.fillRect(x + 15, by + 3, 5, 5); }
+    { for (const m of EM){ const tl = wrap(m.text, w - 40); B.push({h: tl.length*10 + 4, draw: by => { g.fillStyle = m.met ? GOLD : '#3a404c'; g.fillRect(x + 14, by + 2, 7, 7); if (!m.met){ g.fillStyle = '#252a32'; g.fillRect(x + 15, by + 3, 5, 5); }
         tl.forEach((l, i) => T(g, l, x + 28, by + i*10, m.met ? GOLD : CREAM)); this.tipHit(x + 12, by - 2, w - 24, tl.length*10 + 2, m.key === 'extra' ? 'end:extra:' + ((G.realm.end || {}).extra || '') : 'end:' + m.key); }}); } }
     { const why = G.realm && G.realm.rank === 'S' && !(endBossSlain(G)) ? ashWhy(G) : '';      // the Ashfall War's opening rule, in plain words
       if (why){ const tl = wrap('The Ashfall War waits: ' + why, w - 20); B.push({h: tl.length*10 + 6, draw: by => { tl.forEach((l, i) => T(g, l, x + 10, by + 2 + i*10, DIM)); this.tipHit(x + 8, by, w - 16, tl.length*10 + 4, 'ashfall'); }}); } }
@@ -969,7 +990,7 @@ export class Hud {
     { const TL = heardTales(G).filter(t => !place || t.place === place).map(t => taleLines(G, t));
       if (TL.length){ B.push({h: 14, draw: by => this.tipT(g, 'RUMOURS OF DUNGEONS', x + 10, by + 3, GOLD, 'left', 'tale')});
         for (const L of TL){ const nl = wrap(L.name, w - 28), hl = wrap(L.head, w - 28), el = wrap(L.end, w - 28), col = L.truth === 'better' ? GREEN : L.truth === 'worse' ? '#ffb070' : L.settled ? DIM : FAINT;
-          B.push({h: 10 + (nl.length + hl.length + el.length)*10 + 6, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by, w - 16, 6 + (nl.length + hl.length + el.length)*10 + 4);
+          B.push({h: 10 + (nl.length + hl.length + el.length)*10 + 6, draw: by => { g.fillStyle = '#252a32'; g.fillRect(x + 8, by, w - 16, 6 + (nl.length + hl.length + el.length)*10 + 4);
             nl.forEach((l, i) => T(g, l, x + 14, by + 3 + i*10, CREAM)); hl.forEach((l, i) => T(g, l, x + 14, by + 3 + (nl.length + i)*10, DIM)); el.forEach((l, i) => T(g, l, x + 14, by + 3 + (nl.length + hl.length + i)*10, col));
             this.tipHit(x + 8, by, w - 16, 6 + (nl.length + hl.length + el.length)*10, 'tale'); }}); }
         B.push({h: 6, draw: () => {}}); } }
@@ -977,13 +998,13 @@ export class Hud {
     { const TL = heardRoads(G).filter(t => !place || t.place === place).map(t => roadTaleLines(G, t));
       if (TL.length){ B.push({h: 14, draw: by => this.tipT(g, 'TALES OF THE ROADS', x + 10, by + 3, GOLD, 'left', 'roadTale')});
         for (const L of TL){ const nl = wrap(L.name, w - 28), hl = wrap(L.head, w - 28), el = wrap(L.end, w - 28), col = L.settled ? DIM : FAINT;
-          B.push({h: 10 + (nl.length + hl.length + el.length)*10 + 6, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by, w - 16, 6 + (nl.length + hl.length + el.length)*10 + 4);
+          B.push({h: 10 + (nl.length + hl.length + el.length)*10 + 6, draw: by => { g.fillStyle = '#252a32'; g.fillRect(x + 8, by, w - 16, 6 + (nl.length + hl.length + el.length)*10 + 4);
             nl.forEach((l, i) => T(g, l, x + 14, by + 3 + i*10, CREAM)); hl.forEach((l, i) => T(g, l, x + 14, by + 3 + (nl.length + i)*10, DIM)); el.forEach((l, i) => T(g, l, x + 14, by + 3 + (nl.length + hl.length + i)*10, col));
             this.tipHit(x + 8, by, w - 16, 6 + (nl.length + hl.length + el.length)*10, 'roadTale'); }}); }
         B.push({h: 6, draw: () => {}}); } }
     if (!Lg.length) B.push(this.tb(g, place ? 'No legend of this place heard yet. The Company hears them in the inns and on the quays, and looks into them when it stays.' : 'No legends heard yet. Every place has its own; the Company hears them in the inns and on the quays, and looks into them when it stays.', x + 10, w - 20, DIM, 4, 'legends'));
     for (const {q, rec} of Lg){ const tl = wrap(q.name, w - 28), nl = wrap(legendLine(G, q, rec), w - 28), done = !['heard', 'looking'].includes(rec.state), col = rec.state === 'true' ? GOLD : done ? DIM : CREAM;
-      B.push({h: 14 + tl.length*10 + nl.length*10 + 6, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by, w - 16, 10 + tl.length*10 + nl.length*10 + 4);
+      B.push({h: 14 + tl.length*10 + nl.length*10 + 6, draw: by => { g.fillStyle = '#252a32'; g.fillRect(x + 8, by, w - 16, 10 + tl.length*10 + nl.length*10 + 4);
         this.tipT(g, (placeById(q.place) || {name: rec.name || 'A place now gone'}).name.toUpperCase(), x + 14, by + 3, FAINT, 'left', 'legend:' + rec.state);
         tl.forEach((l, i) => T(g, l, x + 14, by + 13 + i*10, col)); nl.forEach((l, i) => T(g, l, x + 14, by + 13 + tl.length*10 + i*10, done ? FAINT : DIM)); }}); }
     // the hidden ways in the guild knows (iq-m5-116; the audit: only on each site's own sheet), and the cabinet, from here
@@ -997,8 +1018,9 @@ export class Hud {
      each part of the guild, one tap each (GUILD_TILES in view/sheets.js). Its old tabs went: the hall's rooms are on the
      HALL tab's BUILD (iq-m5-172), the Charter, the household and the couriers are sheets of their own, the journal is the
      quest book's THE STORY, and the four parts of the old board are tiles. Grouped down in iq-m5-334p (the user, 25 Nov:
-     "the guild tab has a million buttons as well"): the Charter, the Treasury and Notices one tap each (GUILD_TOP), the
-     rest a row for each group (GUILD_GROUPS) opening its own small sheet (guildGroupSheet); a dot on a tile shows on its
+     "the guild tab has a million buttons as well"): the most used one tap each (GUILD_TOP: the Charter, the Treasury and
+     Notices, and since the menu tree pass of 15 Dec the quest book, the hunts and the ledger), the rest a row for each
+     group (GUILD_GROUPS) opening its own small sheet (guildGroupSheet); a dot on a tile shows on its
      group's row */
   guildScreen(g, run, x, y, w, h, closeBtn){
     const G = this.guild, m = this.modal;
@@ -1013,17 +1035,18 @@ export class Hud {
       const W = weekBooks(G); if (W){ const net = Math.round(W.inc - (W.wages + W.guards + W.upkeep + W.repairs)), nt = `${net >= 0 ? '+' : '-'}${whole(Math.abs(net))} THIS WEEK`;
         if (x + 10 + gw + sw + rw + 12 + textWidth(nt) <= x + w - 10) this.tipT(g, nt, x + w - 10, y + 24, net >= 0 ? GREEN : '#ffb070', 'right', 'thisWeek'); } }
     const ps = nx && provingSite(ri + 1), req = nx ? wrap(`Rank ${nx[0]} needs ${whole(Math.max(0, nx[1] - R.renown))} more renown${ps && R.sites[ps.id] && R.sites[ps.id].clears ? '' : ` and a clear of ${ps.name}`}.`, w - 20) : wrap('The guild holds the highest rank.', w - 20);
-    if (nx){ const lo = RANKS[ri][1], v = Math.min(1, (R.renown - lo) / (nx[1] - lo)); g.fillStyle = '#121018'; g.fillRect(x + 10, y + 36, w - 20, 4); g.fillStyle = '#c9a24a'; g.fillRect(x + 11, y + 37, Math.round((w - 22)*v), 2); }
+    if (nx){ const lo = RANKS[ri][1], v = Math.min(1, (R.renown - lo) / (nx[1] - lo)); g.fillStyle = '#0e1013'; g.fillRect(x + 10, y + 36, w - 20, 4); g.fillStyle = '#c9a24a'; g.fillRect(x + 11, y + 37, Math.round((w - 22)*v), 2); }
     req.forEach((l, i) => T(g, l, x + 10, y + 44 + i*10, FAINT)); let ly = y + 46 + req.length*10;
     // anything waiting for the guild (view/waits.js, iq-m5-184: a rival's request to answer, an urgent notice): one line, with its button
     { const WG = firstOn(this.waits(), 'guild'); if (WG) ly += this.waitLine(g, x + 8, ly, w - 16, WG); }
     // the three used most, one tap each, then a row for each group of the rest (iq-m5-334p, the user, 25 Nov: "the guild
     // tab has a million buttons as well"; the shared pattern M3 A: a row says its name and one line, a tap opens it)
     const B = [], W0 = this.waits(), dotted = t => chipWaits(W0, t[0] === 'quests' ? '*' : 'guild', t[1]);
-    { const cw = Math.floor((w - 20 - 2*4)/3), row = GUILD_TOP.map(n => guildTile(n)).filter(Boolean).map(t => [t, wrap(t[1], cw - 10), wrap(t[2], cw - 10)]), th = Math.max(this.thumb(4), Math.max(...row.map(([, a, b2]) => a.length + b2.length))*10 + 8);
-      B.push({h: th + 6, draw: by => row.forEach(([t, nl, sl], j) => { const bx = x + 10 + j*(cw + 4); nine(g, 'plate', bx, by, cw, th, 4); if (dotted(t)) drawDot(g, bx + cw - 3, by + 2);
-        nl.forEach((l, k) => T(g, l, bx + 5, by + 4 + k*10, GOLD)); sl.forEach((l, k) => T(g, l, bx + 5, by + 4 + (nl.length + k)*10, DIM));
-        this.hits.push({x: bx, y: by, w: cw, h: th, fn: () => this.open(Object.assign({k: t[0], prev: m}, t[4] || {})), tip: t[3]}); })}); }
+    { const cw = Math.floor((w - 20 - 2*4)/3), all = GUILD_TOP.map(n => guildTile(n)).filter(Boolean).map(t => [t, wrap(t[1], cw - 10), wrap(t[2], cw - 10)]);      /* (three to a row: six since the menu tree pass, 15 Dec) */
+      for (let r0 = 0; r0 < all.length; r0 += 3){ const row = all.slice(r0, r0 + 3), th = Math.max(this.thumb(4), Math.max(...row.map(([, a, b2]) => a.length + b2.length))*10 + 8);
+        B.push({h: th + 6, draw: by => row.forEach(([t, nl, sl], j) => { const bx = x + 10 + j*(cw + 4); nine(g, 'plate', bx, by, cw, th, 4); if (dotted(t)) drawDot(g, bx + cw - 3, by + 2);
+          nl.forEach((l, k) => T(g, l, bx + 5, by + 4 + k*10, GOLD)); sl.forEach((l, k) => T(g, l, bx + 5, by + 4 + (nl.length + k)*10, DIM));
+          this.hits.push({x: bx, y: by, w: cw, h: th, fn: () => this.open(Object.assign({k: t[0], prev: m}, t[4] || {})), tip: t[3]}); })}); } }
     for (const Gp of GUILD_GROUPS){ const nl = wrap(Gp.name, w - 44), ll = wrap(Gp.line, w - 44), rh = Math.max(this.thumb(2), (nl.length + ll.length)*10 + 8),
         one = Gp.open && guildTile(Gp.open), dot = (one ? [one] : (Gp.tiles || []).map(guildTile).filter(Boolean)).some(dotted);
       B.push({h: rh + 3, draw: by => { nine(g, 'plate', x + 10, by, w - 20, rh, 4); if (dot) drawDot(g, x + w - 14, by + 3);
@@ -1095,10 +1118,11 @@ export class Hud {
             T(g, String(i), bx + bw/2, yy + Math.round(TB/2) - 3, !open ? FAINT : sel ? GOLD : i > cap ? FAINT : DIM, 'center');
             this.hits.push({x: bx, y: yy, w: bw, h: TB, fn: () => { if (!open){ this.note = {text: `The Heat dial opens at rank ${HEAT_TUNE.rank}.`, t: 0}; return; } setHeat(G, i); save(); }, tip: 'heat'}); }
           dl.forEach((l, i) => T(g, l, x + 10, yy + TB + 3 + i*10, FAINT)); }});
-        if (open){ B.push({h: 12, draw: by => this.tipT(g, 'MODIFIERS (TAP TO BAR)', x + 10, by, FAINT, 'left', 'heatBar')});
+        if (open){ B.push({h: 12, draw: by => this.tipT(g, 'HEAT MODIFIERS: TAP ONE TO FORBID IT', x + 10, by, FAINT, 'left', 'heatBar')});
           for (let r = 0; r < Math.ceil(pool.length / 2); r++) B.push({h: MP, draw: by => { pool.slice(r*2, r*2 + 2).forEach((k, j) => { const I = heatInfo(k), bx = x + 10 + j*(cw3 + 4), barred = C.heatBar.includes(k), wait = I.hook && !HEAT_HOOKS[I.hook];
             nine(g, 'plate', bx, by, cw3, MP - 2, 3); T(g, fit((barred ? 'BARRED: ' : '') + I.name.toUpperCase(), cw3 - 6), bx + cw3/2, by + Math.round((MP - 2)/2) - 3, barred ? RED : wait ? FAINT : DIM, 'center');
-            this.hits.push({x: bx, y: by, w: cw3, h: MP - 2, fn: () => { barMod(G, k, !barred); save(); }, tip: 'heat:' + k}); }); }}); } }
+            this.hits.push({x: bx, y: by, w: cw3, h: MP - 2, fn: () => { barMod(G, k, !barred); save(); }, tip: 'heat:' + k}); }); }});
+          { const W8 = pool.filter(k => { const I = heatInfo(k); return I.hook && !HEAT_HOOKS[I.hook]; }).map(k => heatInfo(k).name); if (W8.length) B.push(this.tb(g, `Not in the game yet, so faint: ${W8.join(', ')}.`, x + 10, w - 20, FAINT, 4, 'heatBar')); } } }      /* (a faint modifier says why: the owner, 14 Dec) */
     } else if (tab === 'money'){
       dial('purse', 'PURSE', 'purse');
       { const on = C.stewardBuilds !== false; sw('BUILDING AND HIRING', 'buildHire', [['THE STEWARD', true, 'steward:on'], ['IN YOUR HANDS', false, 'steward:off']], on, v => { C.stewardBuilds = v; },
@@ -1111,14 +1135,14 @@ export class Hud {
       { const on = C.feasts !== false; sw('FEASTS AND FESTIVALS', 'feasts', [['THE STEWARD MAY GO', true, 'feasts:on'], ['ONLY IF I PICK', false, 'feasts:off']], on, v => { C.feasts = v; },
         on ? 'Now and then he takes the Company to a feast in reach, and says why.' : 'He never steers the Company to a feast; pick one as the next stop.'); }
       { const v0 = (C.epics || 'ask') !== 'never' ? 'ask' : 'never'; sw('EPIC JOURNEYS', 'epicsCharter', [['ASK ME', 'ask', 'epicsCharter:ask'], ['NEVER SUGGEST', 'never', 'epicsCharter:never']], v0, v => { C.epics = v; },
-        v0 === 'ask' ? 'Osric asks on a card when the Company is ready; your yes begins one.' : 'Osric never suggests one; TAKE IT ON in the quest book instead.'); }
+        v0 === 'ask' ? 'Osric asks on a card when the Company is ready; your yes begins one.' : 'Osric never suggests one; you take one on yourself from its page in the quest book.'); }
       { const M = finderMode(G); sw('PARTY FINDER', 'finderMode', [['OFF', 'off', 'finderMode'], ['YOUR CHOICE ONLY', 'you', 'finderMode'], ['THE STEWARD\'S', 'steward', 'finderMode']], M, v => { setFinderMode(G, v); this.note = {text: {off: 'The Party Finder is off.', you: 'Only the heroes you choose go out on the Party Finder.', steward: 'The Steward keeps the Party Finder\'s queue.'}[v], t: 0}; },
         ({off: 'No offers go up and nobody is queued but the heroes you put on.', you: 'Only the heroes you put on the queue go out on other guilds\' runs.', steward: 'He keeps a few heroes from outside the Company on it; add your own.'})[M]); }
-      { const on = C.callSquads !== false; sw('SQUADS IN A RAID', 'raidCall', [['ANY SQUAD', true, 'raidCall:on'], ['ONLY HIS OWN', false, 'raidCall:off']], on, v => { C.callSquads = v; },
+      { const on = C.callSquads !== false; sw('SQUADS IN A RAID', 'raidCall', [['ANY SQUAD', true, 'raidCall:on'], ['ONLY THE STEWARD\'S', false, 'raidCall:off']], on, v => { C.callSquads = v; },
         on ? 'When raiders come he may call home any squad, yours too.' : 'When raiders come he calls home only squads on his own orders.'); }
       { const M0 = raidsMode(G); sw('RAIDS', 'raidsCharter', RAIDS_MODES.map(v => [RAIDS_WORD[v], v, 'raids:' + v]), M0, v => { setRaidsMode(G, v); },
         ({ask: 'He asks on a card before the warband rides on a rival hall.', steward: 'He sends the warband himself, only on Rivals and Nemeses, scouts first.', never: 'The warband never rides on a rival hall.'})[M0] + (raidingOpen(G) ? '' : ' Opens at rank C.')); }
-      { const M0 = callsMode(G); sw('CALLS', 'callsMode', CALL_MODES.map(v => [CALL_WORDS[v], v, 'callsMode']), M0, v => { setCallsMode(G, v); },
+      { const M0 = callsMode(G); sw('ALLIES\' CALLS', 'callsMode', CALL_MODES.map(v => [CALL_WORDS[v], v, 'callsMode']), M0, v => { setCallsMode(G, v); },
         M0 === 'steward' ? 'He answers an ally\'s call himself within the hour, and says what he chose and why.' : 'Every call from another guild waits for your answer.'); }
       { const M0 = riftsMode(G); sw('RIFTS', 'riftsMode', RIFTS_MODES.map(v => [RIFTS_WORDS[v], v, 'riftsMode']), M0, v => { setRiftsMode(G, v); },
         ({steward: 'He takes a Hollow Rift near the Company\'s level when nothing presses.', ask: 'The Company goes into a Rift only when you send it; squads still may.', never: 'Nobody from the guild goes into the Rifts, squads included.'})[M0] + (riftsOpen(G) ? '' : ' Opens at rank D.')); }
@@ -1143,11 +1167,11 @@ export class Hud {
     const HD = buildHead(G);
     { const bh = headBox(this, g, x, 0, w, HD.title, HD.body, P ? 'building' : 'buildReady', true) + (HD.frac != null ? 8 : 0);
       B.push({h: bh + 5, draw: by => { const hb = headBox(this, g, x, by, w, HD.title, HD.body, P ? 'building' : 'buildReady');
-        if (HD.frac != null){ const bw = w - 20; g.fillStyle = '#121018'; g.fillRect(x + 10, by + hb + 2, bw, 5); g.fillStyle = '#c9a24a'; g.fillRect(x + 11, by + hb + 3, Math.round((bw - 2)*HD.frac), 3); } }}); }
+        if (HD.frac != null){ const bw = w - 20; g.fillStyle = '#0e1013'; g.fillRect(x + 10, by + hb + 2, bw, 5); g.fillStyle = '#c9a24a'; g.fillRect(x + 11, by + hb + 3, Math.round((bw - 2)*HD.frac), 3); } }}); }
     // the work's optional objectives, one short row each with ACCEPT
     if (P) for (const o of P.objectives){ const O = OBJECTIVES[o.id], rw = o.reward === 'rush' ? 'Reward: 40% of the build done at once' : `Reward: ${PERKS[P.room] || 'a lasting boon for the room'}`, st = o.done ? 'DONE' : o.accepted ? 'ACCEPTED' : null;
       const bw0 = textWidth(st || 'ACCEPT') + 12, OL = wrap(O.text, w - 34 - bw0), RL = wrap(rw, w - 34 - bw0), PG = objectiveProgress(o), PL = PG ? wrap(PG.text, w - 34 - bw0) : [], oh = Math.max(RH - 2, (OL.length + RL.length + PL.length)*10 + 6 + (PG ? 5 : 0));
-      B.push({h: oh + 3, row: true, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by, w - 16, oh); g.fillStyle = o.done ? GREEN : o.accepted ? GOLD : '#3a3448'; g.fillRect(x + 8, by, 3, oh);
+      B.push({h: oh + 3, row: true, draw: by => { g.fillStyle = '#252a32'; g.fillRect(x + 8, by, w - 16, oh); g.fillStyle = o.done ? GREEN : o.accepted ? GOLD : '#3a404c'; g.fillRect(x + 8, by, 3, oh);
         OL.forEach((l, i) => T(g, l, x + 15, by + 3 + i*10, o.done ? GREEN : CREAM)); RL.forEach((l, i) => T(g, l, x + 15, by + 3 + (OL.length + i)*10, FAINT)); objBar(g, PG, PL, x + 15, by + 3 + (OL.length + RL.length)*10, w - 34 - bw0); this.tipHit(x + 8, by, w - 24 - bw0, oh, 'obj:' + o.id);
         if (st) T(g, st, x + w - 14, by + 3, o.done ? GREEN : GOLD, 'right');
         else { chip(this, g, x + w - 12 - bw0, by + Math.round((oh - 14)/2), 'ACCEPT', () => { o.accepted = true; save(); this.note = {text: 'The Steward will work towards it.', t: 0}; }); this.withTip('objectives'); this.tallLast(); } }}); }
@@ -1162,15 +1186,15 @@ export class Hud {
     // the rooms in groups
     const SILVER = '#c8d0e0', rowBlock = r => { const COL = {ok: GREEN, gold: '#ffb070', rank: SILVER, top: FAINT}, rw = textWidth(r.right) + 10, nw = textWidth(r.name), tw = textWidth(' · ' + r.tierText), one = 15 + nw + tw <= w - 30 - rw;
       const SL = r.sub ? wrap(r.sub, w - 30) : [], lines = (one ? 1 : 2) + SL.length, bh = Math.max(RH - 2, lines*10 + 5);
-      return {h: bh + 3, row: true, draw: by => { g.fillStyle = r.k === 'top' ? '#17151d' : '#1c1924'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = COL[r.col]; g.fillRect(x + 8, by, 3, bh);
+      return {h: bh + 3, row: true, draw: by => { g.fillStyle = r.k === 'top' ? '#181b20' : '#252a32'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = COL[r.col]; g.fillRect(x + 8, by, 3, bh);
         T(g, r.name, x + 15, by + 3, r.k === 'top' ? DIM : CREAM); if (one) T(g, ' · ' + r.tierText, x + 15 + nw, by + 3, FAINT); else T(g, r.tierText, x + 15, by + 13, FAINT);
         T(g, r.right, x + w - 14, by + 3, r.col === 'gold' ? '#ffb070' : r.col === 'rank' ? SILVER : r.k === 'top' ? FAINT : GOLD, 'right');
         SL.forEach((l, i) => T(g, l, x + 15, by + 3 + ((one ? 1 : 2) + i)*10, r.col === 'gold' ? '#c08a5a' : FAINT));
         this.hits.push({x: x + 8, y: by, w: w - 16, h: bh, fn: r.go || (() => this.open({k: r.id === 'vault' ? 'vault' : 'room', id: r.id, prev: m})), tip: r.tip || 'room:' + r.id}); }}; };
-    const head = (t, tip) => B.push({h: 16, title: true, draw: by => { this.tipT(g, t, x + 10, by + 3, GOLD, 'left', tip); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
+    const head = (t, tip) => B.push({h: 16, title: true, draw: by => { this.tipT(g, t, x + 10, by + 3, GOLD, 'left', tip); g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
     for (const [k, title, tip, L] of buildGroups(G)){
       if (k === 'top'){ const open = !!this.buildTopOpen, SH = Math.max(18, this.thumb() + 2);      // folded away until asked for, as the quest book's DONE AND GONE (a thumb's tap)
-        B.push({h: SH, title: open, draw: by => { const ty = by + Math.round((SH - 16)/2); this.tipT(g, title, x + 10, ty + 3, GOLD, 'left', tip); T(g, open ? 'HIDE' : 'SHOW', x + w - 12, ty + 3, CREAM, 'right'); g.fillStyle = '#3a3448'; g.fillRect(x + 10, ty + 13, w - 20, 1);
+        B.push({h: SH, title: open, draw: by => { const ty = by + Math.round((SH - 16)/2); this.tipT(g, title, x + 10, ty + 3, GOLD, 'left', tip); T(g, open ? 'HIDE' : 'SHOW', x + w - 12, ty + 3, CREAM, 'right'); g.fillStyle = '#3a404c'; g.fillRect(x + 10, ty + 13, w - 20, 1);
           this.hits.push({x: x + w/2, y: by, w: w/2 - 8, h: SH, fn: () => { this.buildTopOpen = !open; }}); }});
         if (open) for (const r of L) B.push(rowBlock(r)); continue; }
       head(title, tip); for (const r of L) B.push(rowBlock(r)); }
@@ -1210,12 +1234,12 @@ export class Hud {
     if (G.project && G.project.room === m.id){ const P = G.project, HD = buildHead(G); let ly = y + 12;
       T(g, t ? `${m.id === 'vault' ? 'LEVEL' : 'TIER'} ${t} OF ${maxTier(m.id)}` : 'BEING RAISED', x + w - 30, ly, GOLD, 'right'); ly = para(R.what, x + 10, ly, w - 50 - textWidth('BEING RAISED'), DIM) + 6;
       ly += headBox(this, g, x, ly, w, HD.title, HD.body, 'building') + 2;
-      { const bw = w - 20; g.fillStyle = '#121018'; g.fillRect(x + 10, ly, bw, 5); g.fillStyle = '#c9a24a'; g.fillRect(x + 11, ly + 1, Math.round((bw - 2)*HD.frac), 3); ly += 12; }
+      { const bw = w - 20; g.fillStyle = '#0e1013'; g.fillRect(x + 10, ly, bw, 5); g.fillStyle = '#c9a24a'; g.fillRect(x + 11, ly + 1, Math.round((bw - 2)*HD.frac), 3); ly += 12; }
       this.tipT(g, 'NOW', x + 10, ly, FAINT, 'left', 'room:' + m.id); ly = para(R.eff(t), x + 46, ly, w - 56, CREAM) + 4;
       T(g, 'ONCE BUILT', x + 10, ly, FAINT); ly = para(R.eff(t + 1), x + 70, ly, w - 80, GREEN) + 6;
       for (const o of P.objectives){ const O = OBJECTIVES[o.id], rw = o.reward === 'rush' ? 'Reward: 40% of the build done at once' : `Reward: ${PERKS[P.room] || 'a lasting boon for the room'}`, st = o.done ? 'DONE' : o.accepted ? 'ACCEPTED' : 'ACCEPT';
         const sw = textWidth(st) + 12, OL = wrap(O.text, w - 34 - sw), RL = wrap(rw, w - 34 - sw), PG = objectiveProgress(o), PL = PG ? wrap(PG.text, w - 34 - sw) : [], oh = (OL.length + RL.length + PL.length)*10 + 6 + (PG ? 5 : 0);
-        g.fillStyle = '#1c1924'; g.fillRect(x + 8, ly, w - 16, oh); g.fillStyle = o.done ? GREEN : o.accepted ? GOLD : '#3a3448'; g.fillRect(x + 8, ly, 3, oh);
+        g.fillStyle = '#252a32'; g.fillRect(x + 8, ly, w - 16, oh); g.fillStyle = o.done ? GREEN : o.accepted ? GOLD : '#3a404c'; g.fillRect(x + 8, ly, 3, oh);
         OL.forEach((l, i) => T(g, l, x + 15, ly + 3 + i*10, o.done ? GREEN : CREAM)); RL.forEach((l, i) => T(g, l, x + 15, ly + 3 + (OL.length + i)*10, FAINT)); objBar(g, PG, PL, x + 15, ly + 3 + (OL.length + RL.length)*10, w - 34 - sw); this.tipHit(x + 8, ly, w - 24 - sw, oh, 'obj:' + o.id);
         if (o.done || o.accepted) T(g, st, x + w - 14, ly + 3, o.done ? GREEN : GOLD, 'right');
         else { chip(this, g, x + w - 12 - sw, ly + Math.round((oh - 14)/2), 'ACCEPT', () => { o.accepted = true; save(); this.note = {text: 'The Steward will work towards it.', t: 0}; }); this.withTip('objectives'); }
@@ -1241,7 +1265,7 @@ export class Hud {
       if (FINISH_ROOMS.includes(m.id)){ this.tipT(g, 'FINISHING TOUCHES', x + 10, ly, FAINT, 'left', 'roomFinish:' + m.id); ly += 12;
         for (const k of FINISH_ORDER){ const F = finishOf(m.id, k), q = ((G.livery || {}).rooms || {})[m.id], got = q && q[k], up = finishOn(G, m.id, k), why = got ? null : whyNotFinish(G, m.id, k, maxTier(m.id)), cost = finishCost(G, k);
           const st = up ? 'UP' : got ? 'BEING PUT UP' : `${whole(cost)} GOLD`, sw = textWidth(st) + 12, E = wrap(F.eff[0].toUpperCase() + F.eff.slice(1) + '.', w - 34 - sw), L = wrap(F.what, w - 34 - sw), bh = 14 + (E.length + L.length)*10;
-          g.fillStyle = '#1c1924'; g.fillRect(x + 8, ly, w - 16, bh); g.fillStyle = up ? GREEN : got ? GOLD : '#3a3448'; g.fillRect(x + 8, ly, 3, bh);
+          g.fillStyle = '#252a32'; g.fillRect(x + 8, ly, w - 16, bh); g.fillStyle = up ? GREEN : got ? GOLD : '#3a404c'; g.fillRect(x + 8, ly, 3, bh);
           T(g, F.name, x + 15, ly + 3, up ? GREEN : CREAM); E.forEach((l, i) => T(g, l, x + 15, ly + 13 + i*10, up ? GREEN : DIM)); L.forEach((l, i) => T(g, l, x + 15, ly + 13 + (E.length + i)*10, FAINT)); this.tipHit(x + 8, ly, w - 24 - sw, bh, 'roomFinish:' + m.id);
           if (got) T(g, st, x + w - 14, ly + 3, up ? GREEN : GOLD, 'right');
           else { chip(this, g, x + w - 12 - sw, ly + Math.round((bh - 14)/2), st, () => { const buy = () => { const no = buyFinish(G, m.id, k, 'you', maxTier(m.id)); if (no) this.note = {text: no, t: 0}; else { save(); this.note = {text: `${F.name}: ordered. Up in about ${F.days} days.`, t: 0}; } };
@@ -1325,7 +1349,7 @@ export class Hud {
     const rest = names.filter(n => !co.includes(n) && !inSq.has(n)), away = rest.filter(n => awayOf(n)), hall = rest.filter(n => !awayOf(n));
     const PW = 70, px = x + w - 10 - PW;
     const head = (label, sub, tip) => blocks.push({h: 16, title: true, draw: by => {
-      const tw = this.tipT(g, label, x + 10, by + 3, GOLD, 'left', tip); if (sub && 16 + tw + textWidth(sub) <= w - 20) T(g, sub, x + 16 + tw, by + 3, FAINT); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
+      const tw = this.tipT(g, label, x + 10, by + 3, GOLD, 'left', tip); if (sub && 16 + tw + textWidth(sub) <= w - 20) T(g, sub, x + 16 + tw, by + 3, FAINT); g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
     /* (iq-m5-324a, the user: "every row laid out the same": the level and calling beside the name only when every name on the
        list leaves room for them, else under the bar on every row, never a short name's row laid out unlike the rest) */
     const CLALL = names.some(n => { const hh = G.heroes[n], lv = hh.lv || 1; return x + 36 + textWidth(fullName(n, hh)) + 12 + textWidth(`LV ${lv}`) + textWidth(callingLine(hh)) > px - 12 - textWidth(`GEAR ${gearPower(hh)}`); }) ? 10 : 0;
@@ -1335,10 +1359,10 @@ export class Hud {
     const row = (n, right) => { crumb(`the row of ${n} (${right})`); const hh = G.heroes[n], lv = hh.lv || 1, xf = lv >= 100 ? 1 : Math.max(0, Math.min(1, (hh.xp || 0) / xpNeed(lv))), gp = gearPower(hh), hurt = injured(G, hh);
       const wl = !hurt && wornLine(G, n), wh = wl && heldByGear(G, n), aw = px - 6 - (x + 36), act = capWords(G, n, heroActivity(G, n, hh, out, shift).replace(right === 'status' ? / \(heals in \d+ h\)$/ : /$^/, '')) + (wl ? `; ${wl}` : ''), al = wrap(act, aw), fn = fullName(n, hh), cw0 = callingLine(hh), cl = CLALL, rh = Math.max(this.thumb(), 24 + cl + al.length*10 + 2);      // worn gear (sim/wear.js); cl: a long name leaves no room for the calling beside it, so it goes on a line of its own under the bar (the UI audit, iq-m5-084)
       blocks.push({h: rh, row: true, draw: ry => {
-        g.fillStyle = '#16131e'; g.fillRect(x + 8, ry, 22, 26); drawPortrait(g, heroLayers({cls: hh.cls, gear: hh.gear || {}, name: n}), x + 11, ry + 5, 2); if (subReady(hh) || (formOf(hh) && hh.formSeen === formOf(hh) && !isSeen('form:' + n + ':' + formOf(hh)))) drawDot(g, x + 29, ry + 2);      // the face icon with their gear on it, as before (the user, 25 Nov); a path to choose waits on their page, or a higher form to see (iq-m5-319)
+        g.fillStyle = '#121418'; g.fillRect(x + 8, ry, 22, 26); drawPortrait(g, heroLayers({cls: hh.cls, gear: hh.gear || {}, name: n}), x + 11, ry + 5, 2); if (subReady(hh) || (formOf(hh) && hh.formSeen === formOf(hh) && !isSeen('form:' + n + ':' + formOf(hh)))) drawDot(g, x + 29, ry + 2);      // the face icon with their gear on it, as before (the user, 25 Nov); a path to choose waits on their page, or a higher form to see (iq-m5-319)
         drawPin(g, x + 24, ry + 18);      // the portrait, tapped: where they are (iq-m5-203)
         T(g, cl ? fit(fn, px - 12 - (x + 36)) : fn, x + 36, ry + 2, CREAM); if (cl){ T(g, `LV ${lv}`, x + 36, ry + 20, GOLD); T(g, cw0, x + 42 + textWidth(`LV ${lv}`), ry + 20, FAINT); } else { T(g, `LV ${lv}`, x + 36 + textWidth(fn) + 6, ry + 2, GOLD); T(g, cw0, x + 36 + textWidth(fn) + 12 + textWidth(`LV ${lv}`), ry + 2, FAINT); }      /* (the calling and its path, iq-m5-315) */ T(g, `GEAR ${gp}`, px - 6, ry + (cl ? 20 : 2), DIM, 'right');      /* (with the level on its own line, GEAR beside it: the name has the top line to itself, iq-m5-324a) */
-        g.fillStyle = '#121018'; g.fillRect(x + 36, ry + 12, aw, 4); g.fillStyle = '#8fd46a'; g.fillRect(x + 37, ry + 13, Math.round((aw - 2)*xf), 2);
+        g.fillStyle = '#0e1013'; g.fillRect(x + 36, ry + 12, aw, 4); g.fillStyle = '#8fd46a'; g.fillRect(x + 37, ry + 13, Math.round((aw - 2)*xf), 2);
         al.forEach((l, i) => T(g, l, x + 36, ry + 20 + cl + i*10, hurt ? '#ffb070' : out.has(n) ? GREEN : FAINT));
         if (right === 'status'){ const hrs = Math.max(1, Math.round(((hh.injuredUntil || 0) - G.clock) / DAY * 24));
           if (hurt) box(ry, 'WOUNDED', `heals in ${hrs} h`, '#ffb070', '#2e2016', '#6a4a2a');
@@ -1355,7 +1379,7 @@ export class Hud {
     // NEEDS YOU: what waits on HEROES (a path to choose, a higher form, a Party Finder request), each with its button
     if (HWS.length){ head('NEEDS YOU', null, 'waits'); for (const HW of HWS) blocks.push({h: this.waitLine(g, 0, 0, w - 20, HW, true), draw: by => this.waitLine(g, x + 10, by, w - 20, HW)}); }      // (iq-m5-184)
     crumb('THE COMPANY');
-    // THE COMPANY: where it is (QUESTS), a member out on a finder run, the next stop (CHANGE), its rows, an open seat (ADD)
+    // THE COMPANY: where it is (QUESTS), a member out on a finder run, the next stop (CHANGE NEXT STOP), its rows, an open seat (ADD)
     const coRows = co.filter(keepN);
     if (flt === 'all' || coRows.length){
       { const qw = textWidth('QUESTS') + 12, sub = coWhere(G), room = w - 20 - textWidth('THE COMPANY') - 6 - qw - 6, one = textWidth(sub) <= room, SL = one ? [sub] : wrap(sub, w - 20), hh = one ? 20 : 20 + SL.length*10;      // (tap: COMPANY, the Company where it is; iq-m5-172, FIND THE COMPANY's button gave way to the tab)
@@ -1364,12 +1388,12 @@ export class Hud {
           this.hits.push({x: x + 8, y: by, w: w - 16 - qw - 6, h: hh - 4, fn: () => this.companyView(), tip: 'findCompany'});
           this.tipT(g, 'THE COMPANY', x + 10, by + 5, GOLD, 'left', 'company');
           if (one) T(g, sub, x + 16 + textWidth('THE COMPANY'), by + 5, FAINT); else SL.forEach((l, i) => T(g, l, x + 10, by + 17 + i*10, FAINT));
-          g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + hh - 3, w - 20, 1); }}); }
+          g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + hh - 3, w - 20, 1); }}); }
       if (flt === 'all'){ const fl = this.finderCoText(); if (fl) blocks.push(this.tb(g, fl, x + 10, w - 20, '#a8b8e8', 4, 'finderCompany')); }      // one of the Company out on a finder run: who, with whom, when back (iq-m5-211)
       // the next stop, once for the Company (the user, 31 Oct: no asking every time): the Steward's choice named, CHANGE to pick
-      if (flt === 'all'){ const NS = this.nextStopText(), cwid = textWidth('CHANGE') + 12, L = wrap(NS.text, w - 34 - cwid);
+      if (flt === 'all'){ const NS = this.nextStopText(), cwid = textWidth('CHANGE NEXT STOP') + 12, L = wrap(NS.text, w - 34 - cwid);
         const bh = Math.max(18, L.length*10 + 6); blocks.push({h: bh, draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + 2 + i*10, NS.mine ? GOLD : DIM)); this.destHit(x + 8, by, w - 30 - cwid, L.length*10 + 2, NS.tip || 'nextStop', true);
-          chip(this, g, x + w - 10 - cwid, by + 1, 'CHANGE', () => this.open({k: 'company', tab: 'next', prev: m})); this.withTip('nextStop'); { const z = this.hits[this.hits.length - 1], th = this.thumb(); if (z){ z.y = Math.round(by + bh/2 - th/2); z.h = th; } } }}); }      // (CHANGE takes the row's height: a thumb's tap, iq-m5-215)
+          chip(this, g, x + w - 10 - cwid, by + 1, 'CHANGE NEXT STOP', () => this.open({k: 'company', tab: 'next', prev: m}));      /* (says what it changes, menus audit 14 Dec) */ this.withTip('nextStop'); { const z = this.hits[this.hits.length - 1], th = this.thumb(); if (z){ z.y = Math.round(by + bh/2 - th/2); z.h = th; } } }}); }      // (CHANGE takes the row's height: a thumb's tap, iq-m5-215)
       { const b0 = blocks.length; for (const n of coRows) row(n, 'status'); for (let i = b0; i < blocks.length; i++) blocks[i].keep = 'company'; }      // the Company's rows on one page, never split (the UI engine, 28 Oct)
       // the Company's other seats (a Company of six): an open one to fill, else the rank that opens the next
       if (flt === 'all'){ const seats = seatsFor(G), have = fixCompany(G).members.length, ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'], aw = textWidth('ADD') + 12;
@@ -1385,8 +1409,9 @@ export class Hud {
         const bx = x + w - 10 - bw0, mx = bx - 6 - mw;
         chip(this, g, mx, by + 2, 'MUSTER', () => this.open({k: 'muster', prev: this.modal})); this.withTip('muster'); this.tallLast();
         chip(this, g, bx, by + 2, 'BONDS', () => this.open({k: 'bonds', prev: this.modal})); this.withTip('bondsSheet'); this.tallLast();      // every bond in the guild (iq-m5-292, view/bondsheet.js)
-        g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 19, w - 20, 1); }}); }
-    if (!sq.length) blocks.push(this.tb(g, 'Heroes beyond the Company form squads of 3 or 4 and take their own contracts.', x + 10, w - 20, FAINT, 4));
+        g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + 19, w - 20, 1); }}); }
+    if (!sq.length) blocks.push(this.tb(g, `Heroes beyond the Company form squads of 3 to ${squadSize(G)} and take their own contracts.`, x + 10, w - 20, FAINT, 4));      /* (squads grow with rank, sim/squads.js squadSize) */
+    if (sq.length < squadCap(G)){ const nw = newSquadWhy(G); if (nw) blocks.push(this.tb(g, nw, x + 10, w - 20, FAINT, 4, 'squadRoom')); }      /* (room for more squads, and why none forms yet: the owner, 14 Dec) */
     for (const q of sq){ const mm = q.members.filter(n => G.heroes[n] && !co.includes(n) && keepN(n)); if (flt !== 'all' && !mm.length) continue;
       crumb(`the squad ${q.name}`);
       blocks.push(squadRow(this, g, x, w, q, () => this.open({k: 'squad', id: q.id, prev: m}), {chip: 'FOLLOW', fn: () => this.followSquadOn(q.id), tip: 'followSquad'}));      // tap: its card; FOLLOW: the realm map follows the squad (iq-m5-071)
@@ -1404,8 +1429,8 @@ export class Hud {
     { const al = away.filter(keepN); if (al.length){ head('AWAY', 'back on their own', 'heroesAway'); for (const n of al) row(n, 'away'); } }
     if (flt !== 'all' && !blocks.some(b => b.row)) blocks.push(this.tb(g, flt === 'hurt' ? 'Nobody is hurt.' : 'Nobody is fit to go just now.', x + 10, w - 20, FAINT, 4, 'heroFilter'));
     const t = G.rooms.tavern || 0;
-    if (m.prev && flt === 'all') blocks.push({h: 26, draw: by => { const bw = 170, bx = Math.round(x + w/2 - bw/2); this.button(g, bx, by + 4, bw, t ? `TAVERN  ·  ${(G.recruits || []).length} RECRUITS` : 'TAVERN  ·  BUILD ONE FIRST', null, t ? GOLD : FAINT);
-      this.hits[this.hits.length - 1].fn = () => { if (!t){ this.note = {text: 'Build a Tavern in the hall to find recruits.', t: 0}; return; } this.open({k: 'recruits', prev: this.modal}); }; }});
+    if (m.prev && flt === 'all') blocks.push({h: 26, draw: by => { const bw = 170, bx = Math.round(x + w/2 - bw/2); this.button(g, bx, by + 4, bw, t ? `TAVERN  ·  ${(G.recruits || []).length} RECRUITS` : 'TAVERN  ·  BUILD ONE FIRST', null, GOLD);
+      this.hits[this.hits.length - 1].fn = () => { if (!t){ this.open({k: 'room', id: 'tavern', prev: this.modal}); return; } this.open({k: 'recruits', prev: this.modal}); }; }});      /* (BUILD ONE FIRST opens the Tavern's room, to build it: the owner, 14 Dec) */
     { const key = 'roster_' + flt; crumb('laying out the pages'); const SB = stickTitles(blocks); crumb('drawing the page'); this.pagedBlocks(g, key, SB, x, ly, w, y + h - 8); crumb('done'); }
     this.hits.push({x, y, w, h, fn: () => {}});
   }
@@ -1471,7 +1496,7 @@ export class Hud {
         this.tipT(g, lvT, x + w - 10, yy, GOLD, 'right', 'level'); yy += 12;
         if (CP.sub && !subBeside){ this.tipT(g, fit(CP.sub, cw), bx, yy - 1, PATH_COL, 'left', CP.tip); yy += 11; }
         for (const l of formL){ this.tipT(g, l, bx, yy - 1, FAINT, 'left', 'sub:' + CP.id); yy += 11; }      /* (a higher form: the path's own name, iq-m5-319) */
-        g.fillStyle = '#121018'; g.fillRect(bx, yy, cw, 4); g.fillStyle = '#8fd46a'; g.fillRect(bx + 1, yy + 1, Math.round((cw - 2)*(lv >= 100 ? 1 : Math.min(1, (hv.xp || 0)/xpNeed(lv)))), 2); yy += 7;
+        g.fillStyle = '#0e1013'; g.fillRect(bx, yy, cw, 4); g.fillStyle = '#8fd46a'; g.fillRect(bx + 1, yy + 1, Math.round((cw - 2)*(lv >= 100 ? 1 : Math.min(1, (hv.xp || 0)/xpNeed(lv)))), 2); yy += 7;
         this.tipT(g, pct, bx, yy, FAINT, 'left', 'xp'); yy += 12;
         for (const line of SL){ line.forEach(([pc, ox, sg], j) => { const px = bx + ox; if (j && line[j - 1][2] !== sg) T(g, sep, px - textWidth(sep), yy, FAINT); T(g, pc, px, yy, sg[1]);
             if (sg[3]) this.hits.push({x: px - 2, y: yy - 3, w: textWidth(pc) + 4, h: 14, fn: sg[3], tip: sg[2]}); else this.tipHit(px - 2, yy - 2, textWidth(pc) + 4, 12, sg[2]); }); yy += 11; }
@@ -1480,7 +1505,7 @@ export class Hud {
     // in a contract: their health now, and what they have slain
     if (hr){ const hpT = `${Math.max(0, Math.round(hr.hp*ns))} / ${Math.round(hr.maxHp*ns)}`, kT = `KILLS ${hr.kills || 0}`;
       B.push({h: 15, draw: by => { const lw = this.tipT(g, 'HEALTH', x + 10, by + 1, FAINT, 'left', 'health'), kw = this.tipT(g, kT, x + w - 10, by + 1, DIM, 'right', 'kills'), tw = textWidth(hpT), bx = x + 16 + lw, bw = Math.max(24, x + w - 10 - kw - 12 - tw - 6 - bx);
-        g.fillStyle = '#121018'; g.fillRect(bx, by, bw, 8); g.fillStyle = '#3a1418'; g.fillRect(bx + 1, by + 1, bw - 2, 6);
+        g.fillStyle = '#0e1013'; g.fillRect(bx, by, bw, 8); g.fillStyle = '#3a1418'; g.fillRect(bx + 1, by + 1, bw - 2, 6);
         g.fillStyle = hr.dead || hr.downed ? '#6a2a2a' : '#c83a3a'; g.fillRect(bx + 1, by + 1, Math.round((bw - 2)*Math.max(0, Math.min(1, hr.hp/hr.maxHp))), 6);
         T(g, hpT, bx + bw + 6, by + 1, CREAM); }});
       if (hr.rot) B.push(this.tb(g, 'Grave rot: it eats at their health until a temple or the guild\'s healers clean it.', x + 10, w - 20, GREEN, 2, 'heroStatus')); }
@@ -1501,7 +1526,7 @@ export class Hud {
     // the hero's stats (sim/herostats.js, M6.6): a grid of columns, each its name over its word; never a word on its own line
     { const S = statsOf(Object.assign({}, hh)), items = HSTATS.map(k => [STAT_NAME[k].toUpperCase(), statWord(S[k]), k]), CW0 = (w - 20)/5;
       const per = items.every(([a, b]) => Math.max(textWidth(a), textWidth(b)) <= CW0 - 4) ? 5 : 3, CWn = (w - 20)/per, rws = Math.ceil(items.length/per);
-      B.push({h: rws*22 + 2, draw: by => items.forEach(([a, b, k], i) => { const cx = x + 10 + (i % per)*CWn, cy = by + Math.floor(i/per)*22; g.fillStyle = '#16131e'; g.fillRect(cx, cy - 1, CWn - 3, 20);
+      B.push({h: rws*22 + 2, draw: by => items.forEach(([a, b, k], i) => { const cx = x + 10 + (i % per)*CWn, cy = by + Math.floor(i/per)*22; g.fillStyle = '#121418'; g.fillRect(cx, cy - 1, CWn - 3, 20);
         T(g, a, cx + 3, cy + 1, FAINT); T(g, b, cx + 3, cy + 10, CREAM); this.tipHit(cx, cy - 2, CWn - 3, 22, 'stat:' + k); })}); }
       // loyalty (sim/loyalty.js, M6.6): never the founders or seats 5 and 6; a hero near its floor asks for a word or a raise
       if (hasLoyalty(G, n)){ const lv0 = loyaltyOf(G, n), ask = G.realm.loyal && G.realm.loyal.ask && G.realm.loyal.ask.hero === n;
@@ -1517,7 +1542,7 @@ export class Hud {
     // (13 Nov, the user: "close up this sheet so everything will always fit on 1 page ... the equipment section since there
     // are gaps"): the five pieces each side in two columns, three rows a thumb apart, instead of one column of five
     const GR = 3, GC = 34, at = i => i < 3 ? [0, i] : [1, i - 2.5];      /* (balanced either side, iq-m5-334h: three at the edge, two between them and the hero, set halfway between the rows) */
-    B.push({h: GR*SR + 12, draw: by => { g.fillStyle = '#16131e'; g.fillRect(x + 8, by, w - 16, GR*SR + 8);
+    B.push({h: GR*SR + 12, draw: by => { g.fillStyle = '#121418'; g.fillRect(x + 8, by, w - 16, GR*SR + 8);
       const slot = (sl, sx, sy, inR) => { const it = gear[sl]; blit(g, 'bslot', sx, sy); if (it){ if (frameFor(it)) blit(g, 'bring_' + frameFor(it), sx, sy); blit(g, itemIcon(it), sx + 5, sy + 5); }      /* (no number by each piece, iq-m5-334h: its card on a tap says it) */
         else { const ek = META['ic_' + EMPTY_IC[sl]]; if (ek){ g.save(); g.globalAlpha = .22; g.drawImage(pageImg(ek), ek[0], ek[1], 16, 16, sx + 5, sy + 5, 16, 16); g.restore(); } }
         if (better(sl)){ g.fillStyle = GREEN; g.fillRect(sx + 2, sy + 4, 3, 1); g.fillRect(sx + 1, sy + 5, 5, 1); g.fillRect(sx + 3, sy + 2, 1, 2); }
@@ -1537,7 +1562,7 @@ export class Hud {
           .concat(hr.acumen != null ? [['ACUMEN', hr.acumen.toFixed(2) + (learned > .004 ? ` +${learned.toFixed(2)}` : ''), 'acumen']] : []); }
       else { const S0 = heroSheetStats(Object.assign({}, hh, {gear})); cells = [['HEALTH', String(S0.hp), 'health'], ['DAMAGE', `${S0.dmg} a blow`, 'damage'], ['ARMOUR', `${S0.armour}%`, 'armour']].concat(S0.heal ? [['HEALS', `${S0.heal} a prayer`, 'heals']] : []); }
       const per = cells.length, CWn = (w - 20)/per;      /* (the numbers in the same grid as the stats, never a word wrapped on its own, iq-m5-334h) */
-      B.push({h: 24, draw: by => cells.forEach(([a, v, k], i) => { const cx = x + 10 + i*CWn; g.fillStyle = '#16131e'; g.fillRect(cx, by, CWn - 3, 20);
+      B.push({h: 24, draw: by => cells.forEach(([a, v, k], i) => { const cx = x + 10 + i*CWn; g.fillStyle = '#121418'; g.fillRect(cx, by, CWn - 3, 20);
         T(g, a, cx + 3, by + 2, FAINT); T(g, fit(v, CWn - 8), cx + 3, by + 11, CREAM); this.tipHit(cx, by - 1, CWn - 3, 22, k); })}); }
     // the squad, and MOVE TO SQUAD (iq-m5-334l): a hero outside the Company, its squad or none and whose choice that is
     if (!inCo){ const pin = sqPinOf(hh), pq = pin !== 'auto' && pin !== 'none' ? fixSquads(G).list.find(z => z.id === pin) : null, bw = textWidth('MOVE TO SQUAD') + 12;
@@ -1576,7 +1601,8 @@ export class Hud {
       if (sworn){ const sw = swornOf(G, n); B.push(this.tb(g, sw.length ? `Sworn friend: ${n}'s gear strikes harder beside ${sw.length > 1 ? sw.slice(0, -1).join(', ') + ' or ' + sw[sw.length - 1] : sw[0]}.` : `Sworn friend: ${n} has no close friend yet for the gear to fight beside.`, x + 10, w - 20, FAINT, 4, 'swornWho')); } }
     // more to do in every place, the second batch (iq-m5-047): the hero's local names, friends in the towns, a colt, a ship
     { const E = epithetsOf(hh); if (E.length) B.push(this.tb(g, `Known as ${E.map(e => `${withEpithet(n, e.form)} in ${(placeById(e.place) || {name: 'a place now gone'}).name}`).join('; ')}.`, x + 10, w - 20, GOLD, 4, 'epithet')); }
-    if (hh.tourney && hh.tourney.bouts){ const R = hh.tourney; B.push(this.tb(g, `In the Guild Tourney: ${R.won} of ${R.bouts} bout${R.bouts === 1 ? '' : 's'} won${R.cups ? `, ${R.cups} cup${R.cups === 1 ? '' : 's'}` : ''}.`, x + 10, w - 20, R.cups ? GOLD : CREAM, 4, 'tourney')); }      // the hero's own tourney record (iq-m5-403)
+    { const R = recordSeen(G, n); if (R && R.bouts) B.push(this.tb(g, `In the Guild Tourney: ${R.won} of ${R.bouts} bout${R.bouts === 1 ? '' : 's'} won${R.cups ? `, ${R.cups} cup${R.cups === 1 ? '' : 's'}` : ''}.`, x + 10, w - 20, R.cups ? GOLD : CREAM, 4, 'tourney')); }      // the hero's own tourney record (iq-m5-403), as it stood before the day until the day's show is over (15 Dec)
+    { const TL = titlesOf(G, n, true); if (TL.length) B.push(this.tb(g, titlesLine(TL), x + 10, w - 20, GOLD, 4, TL.some(t => t.k === 'champion') ? 'seasonTitle' : 'heroTitle')); }      // the titles worn into fights (sim/fametitles.js, the menu merges of 15 Dec)
     { const P = queuePlace(G, n); if (P){ const sw = textWidth('TOURNEY') + 12, L = wrap(P.line, w - 30 - sw);      // their place in the tourney queue, a tap to THE GUILD TOURNEY (iq-m5-404)
       B.push({h: Math.max(24, L.length*10 + 6), draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + 2 + i*10, P.st === 'OUT OF THE LISTS' ? AMBER_W : CREAM)); this.tipHit(x + 8, by, w - 26 - sw, L.length*10 + 2, 'tourneyFour');
         chip(this, g, x + w - 10 - sw, by + 2, 'TOURNEY', () => this.open({k: 'tourney', prev: m})); this.withTip('tourneyFour'); this.tallLast(); }}); } }
@@ -1625,7 +1651,7 @@ export class Hud {
     this.skillSaid = said;
     { const n4 = Ld.length, nOpen = slotsFor(hh), lab = m.swapIn ? `All ${['', 'one', 'two', 'three', 'four', 'five', 'six'][nOpen] || nOpen} are full: tap the slot ${(skillOf(m.swapIn) || {}).name} should take` : `${n4} of ${nOpen} slots filled`;
       const LL = wrap(lab, w - 30 - textWidth('CARRIED'));
-      B.push({h: 6 + LL.length*10 + 4, draw: by => { this.tipT(g, 'CARRIED', x + 10, by + 3, GOLD, 'left', 'skills'); LL.forEach((l, k) => this.tipT(g, l, x + 16 + textWidth('CARRIED'), by + 3 + k*10, m.swapIn ? AMBER_W : FAINT, 'left', 'carried')); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 3 + LL.length*10 + 1, w - 20, 1); }}); }
+      B.push({h: 6 + LL.length*10 + 4, draw: by => { this.tipT(g, 'CARRIED', x + 10, by + 3, GOLD, 'left', 'skills'); LL.forEach((l, k) => this.tipT(g, l, x + 16 + textWidth('CARRIED'), by + 3 + k*10, m.swapIn ? AMBER_W : FAINT, 'left', 'carried')); g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + 3 + LL.length*10 + 1, w - 20, 1); }}); }
     if (!all.some(S => K[S.id])) B.push(this.tb(g, `No skill known yet: the first comes at level ${(nextSkill(hh) || {lv: 1}).lv}.`, x + 10, w - 20, FAINT, 4, 'skills'));
     const flashOn = (sx, sy, sw, sh, i) => { const F = m.flash; if (!F || F.i !== i) return; const a = 1 - (performance.now() - F.t)/600; if (a <= 0){ m.flash = null; return; } g.fillStyle = `rgba(242,197,94,${(.45*a).toFixed(3)})`; g.fillRect(sx, sy, sw, sh); };
     const lit = (sx, sy, sw, sh) => { if (!m.swapIn) return; const a = .55 + .45*Math.sin(performance.now()/180); g.strokeStyle = `rgba(255,176,112,${a.toFixed(3)})`; g.lineWidth = 1; g.strokeRect(sx - .5, sy - .5, sw + 1, sh + 1); };
@@ -1634,9 +1660,9 @@ export class Hud {
     // held to one page: one row of four squares, numbered, a free one dashed (the name in the tap)
     if (fit.carried){ const SQ = Math.max(34, this.thumb());
       B.push({h: 44, draw: by => show.forEach((o, j) => { const sx = x + 10 + j*(SQ + 6), z = o.use && o.next ? o.use : o.z, S = z && skillOf(z.id);
-        if (S){ iconAt(S, sx + 2, by + 2); for (let r = 0; r < 5; r++){ g.fillStyle = r < (z.rank || 1) ? GOLD : '#2c2839'; g.fillRect(sx + 1 + r*6, by + 34, 4, 3); } }
-        else if (o.lock){ g.fillStyle = '#100e16'; g.fillRect(sx + 2, by + 2, 26, 26); g.strokeStyle = '#2c2839'; g.strokeRect(sx + 2.5, by + 2.5, 25, 25); lockIcon(g, sx + 15, by + 15); T(g, `LV ${o.lock}`, sx + 15, by + 31, FAINT, 'center'); }
-        else { g.fillStyle = '#16131e'; g.fillRect(sx + 2, by + 2, 26, 26); g.strokeStyle = '#4a4458'; g.setLineDash && g.setLineDash([2, 2]); g.strokeRect(sx + 2.5, by + 2.5, 25, 25); g.setLineDash && g.setLineDash([]); T(g, 'free', sx + 15, by + 31, FAINT, 'center'); }
+        if (S){ iconAt(S, sx + 2, by + 2); for (let r = 0; r < 5; r++){ g.fillStyle = r < (z.rank || 1) ? GOLD : '#2c313a'; g.fillRect(sx + 1 + r*6, by + 34, 4, 3); } }
+        else if (o.lock){ g.fillStyle = '#100e16'; g.fillRect(sx + 2, by + 2, 26, 26); g.strokeStyle = '#2c313a'; g.strokeRect(sx + 2.5, by + 2.5, 25, 25); lockIcon(g, sx + 15, by + 15); T(g, `LV ${o.lock}`, sx + 15, by + 31, FAINT, 'center'); }
+        else { g.fillStyle = '#121418'; g.fillRect(sx + 2, by + 2, 26, 26); g.strokeStyle = '#4a4458'; g.setLineDash && g.setLineDash([2, 2]); g.strokeRect(sx + 2.5, by + 2.5, 25, 25); g.setLineDash && g.setLineDash([]); T(g, 'free', sx + 15, by + 31, FAINT, 'center'); }
         T(g, String(j + 1), sx + 4, by + 3, S ? CREAM : FAINT); if (o.next && live) { g.fillStyle = AMBER_W; g.fillRect(sx + 24, by + 2, 4, 4); } else if (o.z && o.z.by === 'you'){ g.fillStyle = GOLD; g.beginPath(); g.moveTo(sx + 28, by + 2); g.lineTo(sx + 28, by + 8); g.lineTo(sx + 22, by + 2); g.fill(); }      /* (gold corner: chosen by you) */
         if (S && m.skill === S.id){ g.strokeStyle = CREAM; g.strokeRect(sx + .5, by + .5, 29, 29); } lit(sx, by, 30, 30); flashOn(sx, by, 30, 30, o.i);
         this.hits.push({x: sx - 2, y: by - 2, w: SQ, h: 44, fn: () => slotTap(o), tip: S ? 'skill:' + S.id : o.lock ? 'lockedSlot' : 'freeSlot'}); })}); }
@@ -1652,10 +1678,10 @@ export class Hud {
           nine(g, S ? 'plate' : 'slate', sx, by, cw, rh, 4); if (S && m.skill === S.id){ g.strokeStyle = CREAM; g.lineWidth = 1; g.strokeRect(sx + .5, by + .5, cw - 1, rh - 1); }
           T(g, String(p.o.i + 1), sx + 4, by + 4, S ? FAINT : '#4a4458');
           if (S){ iconAt(S, sx + 14, by + 4); p.nl.forEach((l, k) => T(g, l, sx + 44, by + 5 + k*10, S.tier ? GOLD : CREAM));
-            const ry = by + 8 + p.nl.length*10; for (let r = 0; r < 5; r++){ g.fillStyle = r < (p.z.rank || 1) ? GOLD : '#2c2839'; g.fillRect(sx + 44 + r*6, ry, 4, 3); }
+            const ry = by + 8 + p.nl.length*10; for (let r = 0; r < 5; r++){ g.fillStyle = r < (p.z.rank || 1) ? GOLD : '#2c313a'; g.fillRect(sx + 44 + r*6, ry, 4, 3); }
             if (live && p.z){ const left = Math.max(0, p.z.cdT || 0); T(g, left > 0 ? `${Math.ceil(left)}s` : 'READY', sx + cw - 6, ry - 2, left > 0 ? DIM : GREEN, 'right'); }
             p.extra.forEach(([l, col], k) => col === GOLD ? T(g, l, sx + 44, ry + 6, col) : T(g, l, sx + 6, by + p.top + k*10, col)); }
-          else if (p.lock){ g.strokeStyle = '#2c2839'; g.lineWidth = 1; g.strokeRect(sx + 14.5, by + 4.5, 25, 25); lockIcon(g, sx + 27, by + 17); T(g, 'LOCKED', sx + 44, by + 5, '#6a6478'); p.nl.forEach((l, k) => T(g, l, sx + 44, by + 15 + k*10, FAINT)); }
+          else if (p.lock){ g.strokeStyle = '#2c313a'; g.lineWidth = 1; g.strokeRect(sx + 14.5, by + 4.5, 25, 25); lockIcon(g, sx + 27, by + 17); T(g, 'LOCKED', sx + 44, by + 5, '#6a6478'); p.nl.forEach((l, k) => T(g, l, sx + 44, by + 15 + k*10, FAINT)); }
           else { g.strokeStyle = '#4a4458'; g.lineWidth = 1; g.setLineDash && g.setLineDash([2, 2]); g.strokeRect(sx + 14.5, by + 4.5, 25, 25); g.setLineDash && g.setLineDash([]); T(g, 'free slot', sx + 44, by + 9, FAINT);
             p.extra.forEach(([l, col], k) => T(g, l, sx + 6, by + 34 + k*10, col)); }
           lit(sx, by, cw, rh); flashOn(sx, by, cw, rh, p.o.i);
@@ -1665,16 +1691,16 @@ export class Hud {
     { const FMo = momentOf(hh.name ? hh : Object.assign({name}, hh)); if (FMo){ const nm = wrap(FMo.name, w - 70);
       B.push({h: 14, draw: by => this.tipT(g, 'A FOUNDER\'S SIGNATURE', x + 10, by + 3, GOLD, 'left', 'founders')});
       B.push({h: Math.max(34, nm.length*10 + 14), draw: by => { g.fillStyle = '#22301e'; g.fillRect(x + 10, by, 30, 30); g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(x + 10.5, by + .5, 29, 29); drawFmIcon(g, FM_ICON_OF[FMo.key], x + 13, by + 3, 1.5);
-        nm.forEach((l, k) => T(g, l, x + 46, by + 3 + k*10, GOLD)); ['I', '40', '80'].forEach((t, k) => { const on = FMo.tier > k, bx = x + 46 + k*22; g.fillStyle = on ? GOLD : '#2c2839'; g.fillRect(bx, by + 6 + nm.length*10, 18, 3); T(g, t, bx + 9, by + 11 + nm.length*10, on ? CREAM : FAINT, 'center'); });
+        nm.forEach((l, k) => T(g, l, x + 46, by + 3 + k*10, GOLD)); ['I', '40', '80'].forEach((t, k) => { const on = FMo.tier > k, bx = x + 46 + k*22; g.fillStyle = on ? GOLD : '#2c313a'; g.fillRect(bx, by + 6 + nm.length*10, 18, 3); T(g, t, bx + 9, by + 11 + nm.length*10, on ? CREAM : FAINT, 'center'); });
         this.tipHit(x + 8, by - 2, w - 16, Math.max(34, nm.length*10 + 14), 'moment:' + FMo.key);      /* a tap opens what it does (the user, 2 Dec) */ }}); } }
     // passives (iq-m5-318, the user, 18 Nov): always on once known, never in a slot; their own row, those to come with their level
     if (pas.length){ B.push({h: 14, draw: by => this.tipT(g, 'PASSIVE · ALWAYS ON', x + 10, by + 3, GOLD, 'left', 'passiveSkills')});
       const SPp = Math.max(34, this.thumb()), perP = Math.max(1, Math.floor((w - 20 + 4)/SPp)), rowsP = Math.ceil(pas.length/perP);
       B.push({h: rowsP*44 + 2, draw: by => pas.forEach((S, i) => { const sx = x + 10 + (i % perP)*SPp, sy = by + Math.floor(i/perP)*44, kn = K[S.id];
-        g.fillStyle = kn ? '#22301e' : '#16131e'; g.fillRect(sx, sy, 30, 30); g.strokeStyle = kn ? GOLD : '#2c2839'; g.lineWidth = 1; g.strokeRect(sx + .5, sy + .5, 29, 29);
+        g.fillStyle = kn ? '#22301e' : '#121418'; g.fillRect(sx, sy, 30, 30); g.strokeStyle = kn ? GOLD : '#2c313a'; g.lineWidth = 1; g.strokeRect(sx + .5, sy + .5, 29, 29);
         if (hasSkillIcon(S.id)){ g.save(); if (!kn) g.globalAlpha = .3; drawSkill(g, S.id, sx + 3, sy + 3, 2); g.restore(); }
         else T(g, S.name.split(' ').map(z => z[0]).join('').slice(0, 2).toUpperCase(), sx + 15, sy + 11, kn ? CREAM : FAINT, 'center');
-        if (kn && !S.always) for (let r = 0; r < 5; r++){ g.fillStyle = r < K[S.id] ? GOLD : '#2c2839'; g.fillRect(sx + 1 + r*6, sy + 34, 4, 3); }      /* (a higher form's always-on skill has no ranks, iq-m5-319) */
+        if (kn && !S.always) for (let r = 0; r < 5; r++){ g.fillStyle = r < K[S.id] ? GOLD : '#2c313a'; g.fillRect(sx + 1 + r*6, sy + 34, 4, 3); }      /* (a higher form's always-on skill has no ranks, iq-m5-319) */
         else if (!kn) T(g, S.lv ? `LV ${S.lv}` : 'BOOK', sx + 15, sy + 33, FAINT, 'center');
         if (m.skill === S.id){ g.strokeStyle = CREAM; g.strokeRect(sx - 1.5, sy - 1.5, 33, 33); }
         this.hits.push({x: sx - 2, y: sy - 2, w: SPp, h: 42, fn: () => pick(S.id), tip: 'skill:' + S.id}); })}); }
@@ -1685,12 +1711,12 @@ export class Hud {
     if (fit.rest && list.length > per){ const kept = list.filter(S => K[S.id]).concat(list.filter(S => !K[S.id])).slice(0, per - 1); moreN = list.length - kept.length; list = kept.concat([{more: true}]); }      /* (held to one page: the known first, then the next to come, the rest behind +N) */
     const rowsN = Math.ceil(list.length/per);
     if (list.length) B.push({h: rowsN*44 + 2, draw: by => list.forEach((S, i) => { const sx = x + 10 + (i % per)*SP, sy = by + Math.floor(i/per)*44, kn = K[S.id];
-      if (S.more){ g.fillStyle = '#16131e'; g.fillRect(sx, sy, 30, 30); g.strokeStyle = '#3a3448'; g.lineWidth = 1; g.strokeRect(sx + .5, sy + .5, 29, 29); T(g, `+${moreN}`, sx + 15, sy + 11, DIM, 'center'); T(g, 'MORE', sx + 15, sy + 33, FAINT, 'center');
+      if (S.more){ g.fillStyle = '#121418'; g.fillRect(sx, sy, 30, 30); g.strokeStyle = '#3a404c'; g.lineWidth = 1; g.strokeRect(sx + .5, sy + .5, 29, 29); T(g, `+${moreN}`, sx + 15, sy + 11, DIM, 'center'); T(g, 'MORE', sx + 15, sy + 33, FAINT, 'center');
         this.hits.push({x: sx - 2, y: sy - 2, w: SP, h: 42, fn: () => { m.allSkills = true; }, tip: 'skills'}); return; }
-      g.fillStyle = '#16131e'; g.fillRect(sx, sy, 30, 30); g.strokeStyle = S.tier ? (kn ? TIERC[S.tier] : '#3a3448') : kn ? '#5a5468' : '#2c2839'; g.lineWidth = 1; g.strokeRect(sx + .5, sy + .5, 29, 29);
+      g.fillStyle = '#121418'; g.fillRect(sx, sy, 30, 30); g.strokeStyle = S.tier ? (kn ? TIERC[S.tier] : '#3a404c') : kn ? '#5a5468' : '#2c313a'; g.lineWidth = 1; g.strokeRect(sx + .5, sy + .5, 29, 29);
       if (hasSkillIcon(S.id)){ g.save(); if (!kn) g.globalAlpha = .3; drawSkill(g, S.id, sx + 3, sy + 3, 2); g.restore(); }
       else T(g, S.name.split(' ').map(z => z[0]).join('').slice(0, 2).toUpperCase(), sx + 15, sy + 11, kn ? CREAM : FAINT, 'center');
-      if (kn) for (let r = 0; r < 5; r++){ g.fillStyle = r < K[S.id] ? DIM : '#2c2839'; g.fillRect(sx + 1 + r*6, sy + 34, 4, 3); }   // rank pips, 1 to 5
+      if (kn) for (let r = 0; r < 5; r++){ g.fillStyle = r < K[S.id] ? DIM : '#2c313a'; g.fillRect(sx + 1 + r*6, sy + 34, 4, 3); }   // rank pips, 1 to 5
       else T(g, S.tier ? ({M: 'TOME', L: 'DEED', A: 'LV 100'})[S.tier] : S.lv ? `LV ${S.lv}` : 'BOOK', sx + 15, sy + 33, FAINT, 'center');
       if (m.skill === S.id){ g.strokeStyle = CREAM; g.strokeRect(sx - 1.5, sy - 1.5, 33, 33); }
       this.hits.push({x: sx - 2, y: sy - 2, w: SP, h: 42, fn: () => pick(S.id), tip: 'skill:' + S.id}); })});
@@ -1722,15 +1748,18 @@ export class Hud {
       const free = SL.findIndex(z => !z);
       if (passive) btn = null;
       else if (kn && on) btn = {label: 'SET IT DOWN', col: DIM, fn: () => { setDownSkill(hh, S.id, G); m.pop = null; said(`${n} sets down ${S.name}: slot ${at + 1} is free${nx}.`, at); }};
-      else if (kn) btn = {label: free >= 0 ? `CARRY IT IN SLOT ${free + 1}` : 'CARRY IT: CHOOSE A SLOT', col: GOLD, fn: () => { m.pop = null;
-        if (free >= 0){ carrySkill(hh, S.id, G, free); said(`${n} carries ${S.name} in slot ${free + 1}${nx}.`, free); } else { m.swapIn = S.id; this.note = {text: `Tap the slot ${S.name} should take.`, t: 0}; } }}; }
+      else if (kn && free >= 0) btn = {label: `CARRY IT IN SLOT ${free + 1}`, col: GOLD, fn: () => { m.pop = null; carrySkill(hh, S.id, G, free); said(`${n} carries ${S.name} in slot ${free + 1}${nx}.`, free); }};
+      else if (kn){ add(`Every slot is full. Choose the slot it takes: ${SL.map((z, i) => `${i + 1}, ${(z && skillOf(z.id) || {}).name || 'empty'}`).join('; ')}.`, FAINT);      /* (the slots on the popup itself, not a toast: the owner, 14 Dec) */
+        btn = {col: GOLD, row: SL.map((z, i) => ({label: `SLOT ${i + 1}`, fn: () => { const r = carrySkill(hh, S.id, G, i); m.pop = null; if (r && r.ok === false){ this.note = {text: `${S.name} cannot go in slot ${i + 1}.`, t: 0}; return; } said(`${n} carries ${S.name} in slot ${i + 1}${r.was ? ` in place of ${(skillOf(r.was) || {}).name}` : ''}${nx}.`, i); }}))}; } }
     const ph = rows.length*10 + 12 + (btn ? 26 : 0), py = y + h - ph - 14;
-    g.fillStyle = 'rgba(7,6,10,.55)'; g.fillRect(x + 2, y + 12, w - 4, h - 14);
+    g.fillStyle = 'rgba(8,9,11,.55)'; g.fillRect(x + 2, y + 12, w - 4, h - 14);
     { const A = globalThis.__IQ_AUDIT; if (A){ const inside = t => t && t.x != null && t.x + (t.w || 0) > px && t.x < px + pw && t.y + (t.h || 10) > py && t.y < py + ph;      // the page under the popup is covered (the UI audit)
         for (const k of ['texts', 'boxes', 'fills']) if (A[k]) for (let i = A[k].length - 1; i >= 0; i--) if (inside(A[k][i])) A[k].splice(i, 1); } }
     nine(g, 'slate', px, py, pw, ph, 4); rows.forEach(([l, col], i) => T(g, l, px + 8, py + 6 + i*10, col));
     const H = [];
-    if (btn){ const bx = px + 8, bw = pw - 16, by = py + rows.length*10 + 10; nine(g, 'plate', bx, by, bw, 20, 4); T(g, fit(btn.label, bw - 8), bx + bw/2, by + 7, btn.col, 'center'); H.push({x: bx, y: by, w: bw, h: 20, fn: btn.fn}); }
+    if (btn && btn.row){ const n0 = btn.row.length, by = py + rows.length*10 + 10, bw = Math.floor((pw - 16 - (n0 - 1)*4)/n0);      /* (a row of slot buttons) */
+      btn.row.forEach((b, i) => { const bx = px + 8 + i*(bw + 4); nine(g, 'plate', bx, by, bw, 20, 4); T(g, b.label, bx + bw/2, by + 7, btn.col, 'center'); H.push({x: bx, y: by, w: bw, h: 20, fn: b.fn}); }); }
+    else if (btn){ const bx = px + 8, bw = pw - 16, by = py + rows.length*10 + 10; nine(g, 'plate', bx, by, bw, 20, 4); T(g, fit(btn.label, bw - 8), bx + bw/2, by + 7, btn.col, 'center'); H.push({x: bx, y: by, w: bw, h: 20, fn: btn.fn}); }
     H.push({x: px, y: py, w: pw, h: ph, fn: () => {}}, {x, y, w, h, fn: () => { m.pop = null; }});
     this.hits.unshift(...H);
   }
@@ -1742,7 +1771,7 @@ export class Hud {
     add(`${n} may now take a path, for good. Until you choose, the Steward will choose by ${n}'s nature after a day.`, DIM);
     for (const s of two){ const S = SUBS[s]; add('', DIM); add(S[0].toUpperCase(), GOLD); add(S[1], CREAM); add(Object.values(S[4]).map(r => `${r[0]} (${r[1]})`).join(', '), DIM); btns.push({s, row: rows.length}); }
     const ph = rows.length*10 + 12 + two.length*24, py = Math.max(y + 16, y + h - ph - 14);
-    g.fillStyle = 'rgba(7,6,10,.55)'; g.fillRect(x + 2, y + 12, w - 4, h - 14);
+    g.fillStyle = 'rgba(8,9,11,.55)'; g.fillRect(x + 2, y + 12, w - 4, h - 14);
     nine(g, 'slate', px, py, pw, ph, 4); rows.forEach(([l, col], i) => T(g, l, px + 8, py + 6 + i*10, col));
     const H = []; btns.forEach((b, i) => { const bx = px + 8, bw = pw - 16, by = py + rows.length*10 + 8 + i*24; nine(g, 'plate', bx, by, bw, 20, 4); T(g, fit(`TAKE THE PATH OF THE ${SUBS[b.s][0].toUpperCase()}`, bw - 8), bx + bw/2, by + 7, GOLD, 'center');
       H.push({x: bx, y: by, w: bw, h: 20, fn: () => askFirst(this, {title: `${n}: the path of the ${SUBS[b.s][0]}?`, lines: [`${n} takes it for good: it cannot be changed later.`, `Its skills: ${Object.values(SUBS[b.s][4]).map(r => r[0]).join(', ')}.`], yes: 'TAKE THE PATH', act: () => { if (takeSub(hh, b.s)){ hookNow(G, 'self:path', {who: [n]}); hh.loadout = []; hh.loadoutSet = false; this.onGuild && this.onGuild(); this.note = {text: `${n} takes the path of the ${SUBS[b.s][0]}.`, t: 0}; } m.pop = null; }})}); });      /* (a path is for good: asked first, iq-m5-406) */
@@ -1753,7 +1782,9 @@ export class Hud {
      below with their bust, calling, traits and HIRE (iq-m5-324a) */
   hallTavern(g, x, y, w, h, para){ const G = this.guild, m = this.modal, R = G.recruits || [], save = () => { this.onGuild && this.onGuild(); };
     this.tipT(g, `GOLD  ${whole(G.gold)}`, x + 10, y + 2, GOLD, 'left', 'gold'); this.tipT(g, `${Object.keys(G.heroes).length} OF ${guildBeds(G)} BEDS`, x + w - 30, y + 2, DIM, 'right', 'beds');
-    let ly = y + 16; if (!R.length){ para('Nobody is looking for work today. New faces come in every few days.', x + 10, ly, w - 20, FAINT); return; }
+    let ly = y + 16; const full = Object.keys(G.heroes).length >= guildBeds(G);      /* (no bed or too little gold said before the press, with the way to more beds: the owner, 14 Dec) */
+    if (full) ly = this.goPara(g, 'Every bed is taken. A bigger Barracks gives more.', x + 10, ly, w - 20, FAINT, 'BARRACKS', () => this.open({k: 'room', id: 'barracks', prev: m}), 'room') + 6;
+    if (!R.length){ para('Nobody is looking for work today. New faces come in every few days.', x + 10, ly, w - 20, FAINT); return; }
     const key = p => p.name, sel = R.some(p => key(p) === m.sel) ? m.sel : key(R[0]);
     const S = tavernScene(this, g, x + 8, ly, w - 16, {recruits: R.map(p => Object.assign({key: key(p)}, p)), sel, page: m.bay || 0, layers: p => heroLayers({cls: p.cls, gear: {}, name: p.name}),
       onPick: p => { m.sel = p.key; }, onPage: pg => { m.bay = pg; } });
@@ -1762,8 +1793,8 @@ export class Hud {
       nine(g, 'slate', x + 8, ly, w - 16, bh); bust(g, heroSpec({name: p.name, cls: p.cls}, []), p.name, x + 12, ly + 3, 1, {expr: 'smile', frame: false});
       T(g, p.name, x + 50, ly + 6, CREAM); il.forEach((l, j) => T(g, l, x + 50, ly + 16 + j*9, DIM)); const ty = this.traitWords(g, p.traits, x + 50, ly + 27 + ex, w - 150);
       tg.forEach((l, j) => this.tipT(g, l, x + 50, ty + j*9, tag.ok ? GREEN : FAINT, 'left', 'wanted'));
-      this.button(g, x + w - 84, ly + 8, 70, `HIRE ${whole(p.fee)}G`, null); this.withTip('recruits'); this.hits[this.hits.length - 1].fn = () => this.hireAsk(G, i, p, W, () => { m.sel = null; });
-      ly += bh + 6; }
+      const poor = G.gold < p.fee; this.button(g, x + w - 84, ly + 8, 70, `HIRE ${whole(p.fee)}G`, null, full || poor ? FAINT : GOLD); this.withTip('recruits'); this.hits[this.hits.length - 1].fn = () => this.hireAsk(G, i, p, W, () => { m.sel = null; });
+      ly += bh + 6; if (poor && !full) ly = para(`Too little gold for ${p.name}'s fee of ${whole(p.fee)}.`, x + 10, ly, w - 20, FAINT) + 6; }
     para('Recruits start in plain gear and know nothing of the bosses. Acumen is how well they read a fight; it grows with training and experience.', x + 10, ly, w - 20, FAINT); }
   /* HIRE at the tavern: at once for a calling a squad asked for; a plain line first for one nobody needs (the owner, 14 Dec:
      "so i don't end up hiring 20 bards by accident"; never a block, he chooses) */
@@ -1782,15 +1813,17 @@ export class Hud {
     panel(g, x, y, w, h, 'TAVERN'); closeBtn();
     { const th = this.heroTabs(g, x, y, w, 'recruits'); y += th; h -= th; }      // (iq-m5-172)
     this.tipT(g, `GOLD  ${whole(G.gold)}`, x + 10, y + 12, GOLD, 'left', 'gold'); this.tipT(g, `${Object.keys(G.heroes).length} OF ${guildBeds(G)} BEDS`, x + w - 30, y + 12, DIM, 'right', 'beds');
-    let ly = y + 28; const R = G.recruits || [], W = stewardWanted(G);
+    let ly = y + 28; const R = G.recruits || [], W = stewardWanted(G), full = Object.keys(G.heroes).length >= guildBeds(G);
+    if (full) ly = this.goPara(g, 'Every bed is taken. A bigger Barracks gives more.', x + 10, ly, w - 20, FAINT, 'BARRACKS', () => this.open({k: 'room', id: 'barracks', prev: this.modal}), 'room') + 6;      /* (said before the press: the owner, 14 Dec) */
+    else if (R.some(p => G.gold < p.fee)) ly = para('A faint fee is more gold than the guild holds.', x + 10, ly, w - 20, FAINT) + 6;
     if (R.length) ly = para(`The Steward: ${W.line}`, x + 10, ly, w - 20, GOLD) + 4;      // the squads' wanted list (sim/wanted.js)
     if (!R.length) ly = para((G.rooms.tavern || 0) ? 'Nobody is looking for work today. New faces come in every few days.' : 'There is no Tavern yet: raise one at the hall (HALL, then BUILD) and recruits come looking for work.', x + 10, ly, w - 20, FAINT) + 6;
     R.forEach((p, i) => { nine(g, 'slate', x + 8, ly, w - 16, 52);
-      g.fillStyle = '#16131e'; g.fillRect(x + 14, ly + 6, 22, 40); { const LY = heroLayers({cls: p.cls, gear: {}, name: p.name}), still = figureStill(LY); if (still) g.drawImage(still, x + 25 - 13, ly + 44 - 34); else for (const L of LY){ const mm = META[L]; if (mm) spr(g, L, x + 25, ly + 44, false, 1); } }
+      g.fillStyle = '#121418'; g.fillRect(x + 14, ly + 6, 22, 40); { const LY = heroLayers({cls: p.cls, gear: {}, name: p.name}), still = figureStill(LY); if (still) g.drawImage(still, x + 25 - 13, ly + 44 - 34); else for (const L of LY){ const mm = META[L]; if (mm) spr(g, L, x + 25, ly + 44, false, 1); } }
       T(g, p.name, x + 44, ly + 6, CREAM); { const s0 = `${p.cls.toUpperCase()}  ·  LV ${p.lv}  ·  `, aw = T(g, s0, x + 44, ly + 16, DIM); this.tipT(g, `ACUMEN ${p.acumen.toFixed(2)}`, x + 44 + aw, ly + 16, DIM, 'left', 'acumen'); }
       { let tx = x + 44; p.traits.forEach((t, j) => { const nm = TRAITS[t][0] + (j < p.traits.length - 1 ? ' · ' : ''); this.tipT(g, nm, tx, ly + 27, GOLD, 'left', 'trait:' + t); tx += textWidth(nm + ' '); }); }
       { const tag = recruitTag(G, p, W); this.tipT(g, fit(tag.text, w - 140), x + 44, ly + 38, tag.ok ? GREEN : FAINT, 'left', 'wanted'); }      // what it answers, or that no squad needs it (sim/wanted.js)
-      this.button(g, x + w - 84, ly + 26, 70, `${p.fee} GOLD`, null); this.hits[this.hits.length - 1].fn = () => this.hireAsk(G, i, p, W);
+      this.button(g, x + w - 84, ly + 26, 70, `${p.fee} GOLD`, null, full || G.gold < p.fee ? FAINT : GOLD); this.hits[this.hits.length - 1].fn = () => this.hireAsk(G, i, p, W);
       ly += 56; });
     ly = para('Recruits start in plain gear and know nothing of the bosses. Acumen is how well they read a fight; it grows with training and experience.', x + 10, ly + 2, w - 20, FAINT);
     this.hits.push({x, y, w, h, fn: () => {}});
@@ -1843,13 +1876,12 @@ export class Hud {
      BACK TO THE STASH puts it away (sheetFoot) */
   stashPiece(g, it, x, y, w, h){
     const G = this.guild, act = fn => () => { fn(); this.onGuild && this.onGuild(); }, B = [], say = t => { this.note = {text: t, t: 0}; };
-    const BF = (this._bfa && this._bfa.uid === it.uid && this._bfa.at === Math.floor((G.clock || 0)/20) && this._bfa.n === G.stash.length) ? this._bfa.list
-      : (this._bfa = {uid: it.uid, at: Math.floor((G.clock || 0)/20), n: G.stash.length, list: bestForAll(G, it)}).list;      // (a hero's numbers with and without it, worked out once a moment)
-    const up = upgradeFor(G, it), kf = it.keepFor && G.heroes[it.keepFor] ? it.keepFor : null, target = kf || (up && up.name), TB = BF.find(b => b.name === target);
-    const gainOf = b => b && b.R && Math.abs(b.d) >= .0005 ? `${pctWord(b.d)} ${MAIN_WORD[b.main]}` : '';
+    const V = gearVerdict(G, it, 'stash'), BF = V.all;      // (one verdict, the card's and the shops' too: sim/verdict.js, the owner, 14 Dec)
+    const kf = it.keepFor && G.heroes[it.keepFor] ? it.keepFor : null, up = !kf && V.k === 'give' ? {name: V.who} : null, target = kf || (up && up.name), TB = BF.find(b => b.name === target);
+    const gainOf = b => b && !b.worn && Math.abs(b.gain) >= .0005 ? `${gainWord(b.gain)} overall` : '';
     // the head line
-    { const title = kf ? `KEPT FOR ${first(kf).toUpperCase()}` : up ? `AN UPGRADE FOR ${first(up.name).toUpperCase()}` : 'NOBODY WEARS IT BETTER', gw = gainOf(TB);
-      const body = (target && gw ? `${gw} for ${first(target)}${TB.R && TB.R.cur ? ` over ${the(TB.R.cur.name)}` : ''}. ` : '') + (keepLine(G, it) || (target ? '' : 'Keep it for a hero, sell it or salvage it.'));
+    { const title = kf ? `KEPT FOR ${first(kf).toUpperCase()}` : up ? `BETTER FOR ${first(up.name).toUpperCase()}` : 'NOBODY GAINS FROM IT', gw = gainOf(TB);
+      const body = kf || up ? (target && gw ? `${gw} for ${first(target)}. ` : '') + (keepLine(G, it) || '') : V.line;
       const bh = headBox(this, g, x, 0, w, title, body.trim(), 'stashUpgrades', true); B.push({h: bh + 5, draw: by => headBox(this, g, x, by, w, title, body.trim(), 'stashUpgrades')}); }
     // GIVE TO the hero it betters (or is kept for), first and whole-width
     if (target){ const home = gearSpot(G, target) === 'hall', ok = home && canUse(G.heroes[target].cls, it, G.heroes[target].lv || 1), away = companyAwayNow(G) && !home && fixCompany(G).members.includes(target), TH = Math.max(24, this.thumb());
@@ -1882,9 +1914,9 @@ export class Hud {
       if (who.length) B.push(groupTitle(this, g, x + 2, keeping ? 'KEEP IT FOR' : 'WHO CAN WEAR IT', keeping ? 'keepFor' : 'bestFor', `· ${who.length}`));
       for (const b of who){ const hh = G.heroes[b.name], home = gearSpot(G, b.name) === 'hall', gw = gainOf(b), sub = !b.lvOk ? `from level ${b.from}` : home ? (gw ? 'at the hall' : 'at the hall, no change') : SPOT_WORD[gearSpot(G, b.name)] || 'away';
         const lab = keeping ? 'KEEP' : home && b.lvOk ? 'GIVE' : '', RH = Math.max(this.thumb(0, TAP.row), 26), cw = 62, gww = gw ? textWidth(gw) : 0;
-        B.push({h: RH + 2, row: true, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by, w - 16, RH - 2);
+        B.push({h: RH + 2, row: true, draw: by => { g.fillStyle = '#252a32'; g.fillRect(x + 8, by, w - 16, RH - 2);
           T(g, fit(`${b.name}  ·  ${className(hh.cls)} ${hh.lv || 1}`, w - 32 - cw), x + 14, by + 3, CREAM); T(g, fit(sub, w - 40 - cw - gww), x + 14, by + 13, FAINT);
-          if (gw) T(g, gw, x + w - 20 - cw, by + 13, b.d > 0 ? GREEN : RED, 'right');
+          if (gw) T(g, gw, x + w - 20 - cw, by + 13, b.ok ? GREEN : FAINT, 'right');
           { const py = by + Math.round((RH - 2)/2) - 10; if (lab){ nine(g, 'plate', x + w - 12 - cw + 4, py, cw - 4, 20, 4); T(g, lab, x + w - 12 - cw/2 + 2, py + 7, keeping ? GOLD : GREEN, 'center'); } else T(g, b.lvOk ? 'AWAY' : 'LATER', x + w - 12 - cw/2 + 2, py + 7, FAINT, 'center'); }
           this.hits.push({x: x + 8, y: by, w: w - 16, h: RH - 2, tip: keeping ? 'keepFor' : 'giveTo', fn: act(() => {
             if (keeping){ keepPiece(G, it.uid, b.name); this.keepMode = null; say(`${The(it.name)} is kept for ${b.name}: the Steward will not sell it or give it to anyone else.`); return; }
@@ -1908,11 +1940,11 @@ export class Hud {
     const p = ease(A.sheet), q = ease(A.tab);
     // the dim behind a sheet (the user, 31 Oct: the hall brightened and dimmed between sheets): drawn once, steady while
     // any sheet is open; it eases in only when the first sheet opens over the map, never with a sheet's slide or a tab
-    g.fillStyle = `rgba(7,6,10,${(.74*(A.dimHeld ? 1 : p)).toFixed(3)})`; g.fillRect(0, 0, W, H); this._dimDone = true;
+    g.fillStyle = `rgba(8,9,11,${(.74*(A.dimHeld ? 1 : p)).toFixed(3)})`; g.fillRect(0, 0, W, H); this._dimDone = true;
     if (p >= 1 && q >= 1){ const R = this.pageStill(g, W, H); try { return this.drawModalBody(R || g, run, W, H, y0, navY); } finally { this._dimDone = false; if (R) this.pageStill(g, W, H, R); } }
-    g.save(); g.globalAlpha = Math.min(p, .55 + .45*q); g.translate(0, Math.round((1 - p)*16));
+    g.save(); g.globalAlpha = Math.min(p, .55 + .45*q); g.translate(0, stillMotion() ? 0 : Math.round((1 - p)*MOTION.slide));
     try { this.drawModalBody(g, run, W, H, y0, navY); } finally { this._dimDone = false; } g.restore();
-    const dy = Math.round((1 - p)*16); if (dy) for (const h of this.hits) h.y += dy;       // taps land where the sheet is drawn
+    const dy = stillMotion() ? 0 : Math.round((1 - p)*MOTION.slide); if (dy) for (const h of this.hits) h.y += dy;       // taps land where the sheet is drawn
   }
   /* the settled page's recorder (SHEET_STILL), or null to draw as before; given R, the frame's page laid on the screen.
      The still frame's counters are the page's own meanwhile (the Quarter's tools count the Quarter's) */
@@ -1921,7 +1953,7 @@ export class Hud {
   /* a sheet sits at the bottom of the screen, only as tall as what it holds (it is drawn once out of sight to measure
      it), with a bar under it to go back; one that holds more than the screen fills it and pages as before */
   drawModalBody(g, run, W, H, y0, navY){
-    const m = this.modal, top0 = y0 + 14, full = navY - 8 - SHEET_FOOT - top0; this.sheetFull = full;
+    const m = this.modal, top0 = y0 + 14 + HEAD_H, full = navY - 8 - SHEET_FOOT - top0; this.sheetFull = full;
     // every sheet has the bar at its foot (iq-m5-162, one way out): one that fills the screen fills it above the bar
     let h = full, foot = true;
     // a sheet is as tall as what it holds, up to the room above its BACK bar (then it pages there); the UI engine eases
@@ -1929,8 +1961,9 @@ export class Hud {
     if (!this._measuring && !FULL_SHEETS.has(m.k)){ const need = this.measureSheet(run, W, H, y0, navY, top0); if (need) h = Math.min(need, full); }
     const hc = this._measuring ? h : sheetHeight(this.anim, m, h), bottom = foot ? navY - 8 - SHEET_FOOT : top0 + h;
     this._geo = [8, bottom - hc, W - 16, hc]; this._pageSlack = h - hc; this.footOn = foot; this.sheetTop = bottom - hc; this.sheetFor = this._modal; if (!this._measuring){ this.sheetEasing = hc !== h; this.pagerTop = null; this.pageEnd = null; }      /* (the pager's row this frame, read by drawNote, iq-m5-319) */      /* (still easing: no quiet frame, view/framepace.js, iq-m5-281) */
-    if (hc !== h){ g.save(); g.beginPath(); g.rect(0, bottom - hc - 16, W, hc + 16); g.clip(); }
+    if (hc !== h){ g.save(); g.beginPath(); g.rect(0, bottom - hc - 16 - HEAD_H, W, hc + 16 + HEAD_H); g.clip(); }
     const n0 = DRAWN.n; PATH.m = m; try { this.drawSheet(g, run, W, H, y0, navY); } finally { PATH.m = null; } this._geo = null; this._pageSlack = 0;
+    { const bi = this.hits.findIndex(q => q.bg); if (bi >= 0) this.hits.splice(bi, 0, {x: 8, y: bottom - hc - HEAD_H, w: W - 16, h: HEAD_H, fn: () => {}}); }      // (a tap on the sheet's head is not a tap round the sheet: iron and brass, 14 Dec)
     // a sheet that draws nothing (the user, 11 Nov, point 19: a blank sheet after a guild page): closed, back where it came
     // from, and the fault noted for the checks (hud.faults, tools/navtrip215.cjs; iq-m5-215)
     if (DRAWN.n === n0 && !this._measuring && !this._ghost && this.modal === m){ const dest = m.prev ? m.prev : m.back ? this.backOf(m) : null;
@@ -1958,19 +1991,29 @@ export class Hud {
     nine(g, 'slate', 8, fy, W - 16, SHEET_FOOT - 2);
     const inner = m.k === 'stash' && this.sel && (this.guild.stash || []).some(q => q.uid === this.sel) ? () => { this.sel = null; this.keepMode = null; }      /* (a stash piece opened, and the forge's chosen piece or job: iq-m5-334s) */
       : m.k === 'forge' && (m.fj || (this.sel && forgeTabOf(m) === 'work')) ? () => { if (m.fj) m.fj = null; else this.sel = null; }
+      : m.k === 'raids' && m.plan != null ? () => { m.plan = null; m.skip = []; }      /* (RAIDS' plan back to its targets, not out of RAIDS: the owner, 14 Dec) */
       : m.sqpick ? () => { m.sqpick = null; } : m.mv ? () => { m.mv = null; } : m.duty ? () => { m.duty = null; } : m.swap ? () => { m.swap = null; } : m.pop ? () => { m.pop = null; } : m.cap != null ? () => { m.cap = null; } : null;      /* (the Muster board's captain choice, iq-m5-324b) */
     const dest = m.prev ? m.prev : m.back ? this.backOf(m) : null, close = () => { this.modal = dest; };
     const B = barOf(m, dest, inner), label = B.label;
-    const bw = Math.min(W - 24, Math.max(96, textWidth(label) + 24)), bx = Math.round(W/2 - bw/2); nine(g, 'plate', bx, fy + 2, bw, SHEET_FOOT - 6, 4); T(g, label, W/2, fy + 2 + Math.round((SHEET_FOOT - 6)/2) - 3, GOLD, 'center');
-    const fn = inner || close; this.hits.unshift({x: 8, y: fy - 2, w: W - 16, h: SHEET_FOOT + 2, fn});      // (first, so the tap round the sheet never takes it)
+    const fn = inner || close, A = this.footAct, shown = '‹ ' + label, bh = SHEET_FOOT - 6, ty = fy + 2 + Math.round(bh/2) - 3;
+    if (A && A.label){      /* iron and brass (the owner's pick, 14 Dec): the way back on the left, the sheet's main action in brass on the right */
+      const half = Math.floor((W - 30)/2), aw = Math.min(half, textWidth(A.label) + 24), bw = Math.min(W - 30 - aw - 6, Math.max(96, textWidth(shown) + 20)), ax = W - 14 - aw;
+      nine(g, 'plate', 14, fy + 2, bw, bh, 4); T(g, fit(shown, bw - 8), 14 + bw/2, ty, GOLD, 'center');
+      nine(g, 'plate', ax, fy + 2, aw, bh, 4, 'brass'); T(g, fit(A.label, aw - 8), ax + aw/2, ty, INK, 'center');
+      this.hits.unshift({x: ax - 2, y: fy - 2, w: W - 8 - ax + 2, h: SHEET_FOOT + 2, fn: A.fn, tip: A.tip, vis: {x: ax, y: fy + 2, w: aw, h: bh}}, {x: 8, y: fy - 2, w: ax - 10, h: SHEET_FOOT + 2, fn, vis: {x: 14, y: fy + 2, w: bw, h: bh}});
+      if (A.tip === 'basketSend') feelTarget('send', {x: ax, y: fy + 2, w: aw, h: bh});      /* (the basket's SEND: where an added thing's coin lands when the basket's own line is not in view) */
+    } else {
+      const bw = Math.min(W - 24, Math.max(96, textWidth(shown) + 24)), bx = Math.round(W/2 - bw/2); nine(g, 'plate', bx, fy + 2, bw, bh, 4); T(g, shown, W/2, ty, GOLD, 'center');
+      this.hits.unshift({x: 8, y: fy - 2, w: W - 16, h: SHEET_FOOT + 2, fn, vis: {x: bx, y: fy + 2, w: bw, h: bh}});      // (first, so the tap round the sheet never takes it; vis: the plate that goes down under the finger)
+    }
     this.footInfo = Object.assign({fn, y: fy, of: m}, B);      // (the UI audit presses it and checks it goes where it says)
   }
   drawSheet(g, run, W, H, y0, navY){
     if (globalThis.__IQ_AUDIT){ globalThis.__IQ_AUDIT.texts.length = 0; globalThis.__IQ_AUDIT.boxes.length = 0; if (globalThis.__IQ_AUDIT.fills) globalThis.__IQ_AUDIT.fills.length = 0; }   // what was drawn underneath is covered
     const m = this.modal, close = () => { this.modal = m.prev ? m.prev : m.back ? this.backOf(m) : null; };
-    this.hits = [];
-    if (!this._dimDone){ g.fillStyle = 'rgba(7,6,10,.74)'; g.fillRect(0, 0, W, H); }      // (drawModal dims once for a sheet on screen)
-    const [x, y, w, h] = this._geo || [8, y0 + 14, W - 16, navY - 10 - (y0 + 14)];
+    this.hits = []; if (!this._measuring) this.footAct = null;      /* (a sheet may set its main action for the foot bar: label, fn, tip) */
+    if (!this._dimDone){ g.fillStyle = 'rgba(8,9,11,.74)'; g.fillRect(0, 0, W, H); }      // (drawModal dims once for a sheet on screen)
+    const [x, y, w, h] = this._geo || [8, y0 + 14 + HEAD_H, W - 16, navY - 10 - (y0 + 14 + HEAD_H)];
     // (the X in a sheet's corner is gone, iq-m5-162: the bar at the foot is the one way out; sheets still call this)
     const closeBtn = () => {};
     const para = (text, px, py, pw, col) => { const lines = wrap(text, pw); lines.forEach((l, i) => T(g, l, px, py + i*10, col || DIM)); return py + lines.length*10; };
@@ -1985,7 +2028,7 @@ export class Hud {
       this.hits.push({x: x - 6, y: y + 9 - Math.max(30, this.thumb())/2, w: 34, h: Math.max(30, this.thumb()), fn: () => this.open({k: 'hero', id: heroes[(idx + heroes.length - 1) % heroes.length].id, prev: m.prev})});
       this.hits.push({x: x + 32, y: y + 9 - Math.max(30, this.thumb())/2, w: 34, h: Math.max(30, this.thumb()), fn: () => this.open({k: 'hero', id: heroes[(idx + 1) % heroes.length].id, prev: m.prev})});
       // the hero as they look right now, twice size
-      g.fillStyle = '#16131e'; g.fillRect(x + 8, y + 20, 64, 84);
+      g.fillStyle = '#121418'; g.fillRect(x + 8, y + 20, 64, 84);
       { const LY = heroLayers(hr), still = figureStill(LY); if (still) g.drawImage(still, x + 40 - 26, y + 92 - 68, 52, 80); else for (const n of LY) spr(g, n, x + 40, y + 92, false, 2); }      /* as the world and the guild's hero page draw them (view/rig.js figureStill): each layer by its anchor, so the cropped armour, gloves and boots sit on the body, not behind it (iq-m5-317) */
       if (hr.downed){ g.fillStyle = 'rgba(18,16,24,.6)'; g.fillRect(x + 8, y + 20, 64, 84); }
       const cx = x + 80; let ly = y + 22;
@@ -1995,11 +2038,11 @@ export class Hud {
       { let hx = cx + this.tipT(g, CP.cls.toUpperCase(), cx, ly, GOLD, 'left', 'class:' + hr.cls); hx += T(g, sep, hx, ly, GOLD);
         if (CP.sub){ hx += this.tipT(g, CP.sub.toUpperCase(), hx, ly, PATH_COL, 'left', CP.tip); hx += T(g, sep, hx, ly, GOLD); } this.tipT(g, lvT, hx, ly, GOLD, 'left', 'level'); }
       if (!stLow) T(g, status, x + w - 10, ly, stCol, 'right'); ly += 12;
-      g.fillStyle = '#121018'; g.fillRect(cx, ly, w - 90, 6); g.fillStyle = '#3a1418'; g.fillRect(cx + 1, ly + 1, w - 92, 4);
+      g.fillStyle = '#0e1013'; g.fillRect(cx, ly, w - 90, 6); g.fillStyle = '#3a1418'; g.fillRect(cx + 1, ly + 1, w - 92, 4);
       g.fillStyle = '#c83a3a'; g.fillRect(cx + 1, ly + 1, Math.round((w - 92)*Math.max(0, hr.hp/hr.maxHp)), 4);
       const ns = run.ns || 1, need = xpNeed(hr.lv || 1);
       T(g, `${Math.max(0, Math.round(hr.hp*ns))} / ${Math.round(hr.maxHp*ns)}`, x + w - 10, ly + 8, DIM, 'right');
-      g.fillStyle = '#121018'; g.fillRect(cx, ly + 9, 44, 3); g.fillStyle = '#6a5ac8'; g.fillRect(cx + 1, ly + 10, Math.round(42*Math.min(1, (hr.xp || 0)/need)), 1); T(g, 'XP', cx + 48, ly + 8, FAINT); if (stLow) T(g, status, cx + 62, ly + 8, stCol); ly += 18;
+      g.fillStyle = '#0e1013'; g.fillRect(cx, ly + 9, 44, 3); g.fillStyle = '#6a5ac8'; g.fillRect(cx + 1, ly + 10, Math.round(42*Math.min(1, (hr.xp || 0)/need)), 1); T(g, 'XP', cx + 48, ly + 8, FAINT); if (stLow) T(g, status, cx + 62, ly + 8, stCol); ly += 18;
       const dmg = c.dmg.map(v => Math.round(v*hr.mult*(hr.lvF || 1)*ns*(1 + ((hr.st && hr.st.dmg) || 0))));
       const learned = hr.acumen - (hr.baseAcumen || hr.acumen);
       [['POWER', String(hr.power)], ['DAMAGE', `${dmg[0]}-${dmg[1]}`], ['ARMOUR', Math.round(Math.min(.6, c.armour + ((hr.st && hr.st.armour) || 0))*100) + '%'], ['ACUMEN', hr.acumen.toFixed(2) + (learned > .004 ? `  (+${learned.toFixed(2)})` : '')], ['KILLS', String(hr.kills || 0)]]
@@ -2108,7 +2151,7 @@ export class Hud {
     } else if (m.k === 'deeds'){ deedsSheet(this, g, x, y, w, h, closeBtn);
     } else if (m.k === 'trophies'){ trophiesSheet(this, g, x, y, w, h, closeBtn);
     } else if (m.k === 'fame'){ fameSheet(this, g, x, y, w, h, closeBtn);
-    } else if (m.k === 'warrecord'){ warRecordSheet(this, g, x, y, w, h, closeBtn);      // the War Record (view/collectsheet.js, iq-m5-276)
+    } else if (RAIDS_MOVED[m.k]){ Object.assign(m, RAIDS_MOVED[m.k](m)); raidsSheet(this, g, x, y, w, h, closeBtn);      // the War Record, the rankings and the wall moved into RAIDS and the guilds' pages (the menu merges, 15 Dec)
     } else if (m.k === 'tomes'){ tomesSheet(this, g, x, y, w, h, closeBtn);      // TOMES AND DEEDS (view/collectsheet.js, iq-m5-312)
     } else if (m.k === 'annals'){ annalsSheet(this, g, x, y, w, h, closeBtn);      // the Guild's Annals (view/collectsheet.js, iq-m5-266)
     } else if (m.k === 'banner'){ bannerSheet(this, g, x, y, w, h, closeBtn);
@@ -2116,13 +2159,12 @@ export class Hud {
     } else if (m.k === 'relics'){ this.relicSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'finder'){ finderSheet(this, g, x, y, w, h);      // HEROES › FINDER, the Party Finder (iq-m5-211, view/findersheet.js)
     } else if (m.k === 'request'){ this.requestSheet(g, x, y, w, h, closeBtn, para);
-    } else if (m.k === 'ranks'){ this.ranksSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'quests'){ questsSheet(this, g, x, y, w, h, closeBtn);      // the quest log (view/questsheet.js, iq-m5-064)
     } else if (m.k === 'quest'){ questCard(this, g, x, y, w, h, closeBtn);
     } else if (m.k === 'talk'){ talkCard(this, g, x, y, w, h, closeBtn);      // the keeper's card (view/talkcard.js, iq-m5-111)
     } else if (m.k === 'group'){ groupSheet(this, g, x, y, w, h, closeBtn);
     } else if (m.k === 'rival'){ rivalSheet(this, g, x, y, w, h, closeBtn);
-    } else if (m.k === 'notices' || m.k === 'wall' || m.k === 'bestiary' || m.k === 'houses'){ this.boardSheet(g, x, y, w, h, closeBtn, para);      // the Board's four parts (iq-m5-176)
+    } else if (m.k === 'notices' || m.k === 'bestiary' || m.k === 'houses'){ this.boardSheet(g, x, y, w, h, closeBtn, para);      // the Board's four parts (iq-m5-176)
     } else if (m.k === 'charter'){ this.charterSheet(g, x, y, w, h);      // the Guild screen's tiles (iq-m5-176): the Charter, the household, the couriers
     } else if (m.k === 'household'){ panel(g, x, y, w, h, 'THE HOUSEHOLD'); householdTab(this, g, x, y + 12, w, h - 12); householdPop(this, g, x, y, w, h); this.hits.push({x, y, w, h, fn: () => {}});
     } else if (m.k === 'settings'){ panel(g, x, y, w, h, 'SETTINGS'); this.settingsSheet(g, x, y + 12, w, h - 12); this.hits.push({x, y, w, h, fn: () => {}});
@@ -2156,7 +2198,6 @@ export class Hud {
     } else if (m.k === 'treasury'){ panel(g, x, y, w, h, 'THE TREASURY'); closeBtn(); treasuryTab(this, g, x, y + 12, w, h - 12); this.hits.push({x, y, w, h, fn: () => {}});      // the Treasury's sheets (view/treasurysheet.js)
     } else if (m.k === 'works'){ worksSheet(this, g, x, y, w, h, closeBtn);
     } else if (m.k === 'auction'){ auctionSheet(this, g, x, y, w, h, closeBtn);
-    } else if (m.k === 'games'){ gamesSheet(this, g, x, y, w, h, closeBtn);
     } else if (m.k === 'commission'){ commissionSheet(this, g, x, y, w, h, closeBtn); }
     // a tap on the dim round the sheet does what its bar does (iq-m5-162: one way out, the same everywhere); the tab bar
     // below stays live, so a tab is one tap from any sheet
@@ -2226,7 +2267,7 @@ export class Hud {
     let chipTop = this.happenChip(g, W, Math.round(Math.min(here ? c0 : c0 - PP, fTop - PP/2)) - 7);      // a street or town event playing here: watch it, and read what happened
     // one of the place's own scenes playing now (the deep seam, the Long Hunt, a bout of the King's Lists, a legend): watch it
     if (this.sceneLive && this.scenePlace === place && !this.watchScene){ const txt = `${this.sceneLive.toUpperCase()}  ·  WATCH`, CL = wrap(txt, W - 28), ch = CL.length*10 + 4, tw = Math.min(W - 16, Math.max(...CL.map(l => textWidth(l))) + 20), x0 = 8, ry = chipTop + 2 - PP - (ch - 14);
-      g.fillStyle = '#0c0a12'; g.fillRect(x0, ry - 1, tw + 2, ch + 2); g.fillStyle = '#2c2416'; g.fillRect(x0 + 1, ry, tw, ch); g.fillStyle = '#e8b04a'; g.fillRect(x0 + 1, ry, 3, ch);
+      g.fillStyle = '#0a0b0e'; g.fillRect(x0, ry - 1, tw + 2, ch + 2); g.fillStyle = '#2c2416'; g.fillRect(x0 + 1, ry, tw, ch); g.fillStyle = '#e8b04a'; g.fillRect(x0 + 1, ry, 3, ch);
       CL.forEach((l, i) => T(g, l, x0 + 8, ry + 4 + i*10, GOLD)); this.hits.push({x: x0, y: ry - 2, w: tw + 4, h: ch + 4, fn: () => { this.sceneBack = {k: 'town', place}; this.watchScene = true; this.modal = null; }}); this.tallLast(); chipTop = ry - 2; }
     finaleCard(this, g, W, H, y0 + ph + 6); epicAskCard(this, g, W, H, y0 + ph + 6); beastAskCard(this, g, W, H, y0 + ph + 6); if (!this.deciding) marchCard(this, g, W, H, y0 + ph + 6); this.campAskCard(g, W, H, y0 + ph + 6); this.ladderNoteCard(g, W, H, y0 + ph + 6); if (!this.deciding) raidAskCard(this, g, W, H, y0 + ph + 6); if (!this.deciding) togetherCard(this, g, W, H, y0 + ph + 6);      // the Steward's raid or a truce (iq-m5-276); a pact or a call (iq-m5-291)
     this.drawNav(g, W, H, navY); this.hits.push(...this.navHits);
@@ -2264,7 +2305,7 @@ export class Hud {
     const ch = 16 + (title.length - 1)*10 + lines.reduce((a, q) => a + q.ws.length*10, 0) + 4 + Math.max(26, TB + 6), y = bottom - ch;
     panel(g, 8, y, w, ch); title.forEach((l, i) => T(g, l, 16, y + 5 + i*10, GOLD)); let ly = y + 16 + (title.length - 1)*10 + 2;
     for (const {l, ws} of lines) for (const s0 of ws){ T(g, s0, 16, ly, l.warn ? AMBER_W : l.faint ? FAINT : l.dim ? DIM : CREAM); ly += 10; }
-    const by = y + ch - 4 - TB/2 - 8, bw = Math.floor((w - 28)/2), all = (G.trophies || []).map(trophyKey);
+    const by = y + ch - 4 - TB/2 - 8, bw = Math.floor((w - 28)/2), all = trophiesSeen(G).map(trophyKey);
     [['CLOSE', () => { this.trophy = null; }], ['NEXT TROPHY', () => { const i = all.indexOf(key); this.trophy = all.length ? all[(i + 1) % all.length] : null; }]].forEach(([tx, fn], i) => { const bx = 16 + i*(bw + 12);
       nine(g, 'plate', bx, by, bw, 16, 4); T(g, tx, bx + bw/2, by + 5, GOLD, 'center'); this.hits.push({x: bx - 2, y: by + 8 - TB/2, w: bw + 4, h: TB, fn}); });
     this.hits.push({x: 8, y, w, h: ch, fn: () => {}, tip: shard ? 'shardCase' : 'trophyCard', keep: true});
@@ -2443,7 +2484,7 @@ export class Hud {
   bivouacChip(g, W, ry){
     const CW = this.guild && this.guild.realm && campWatch(this.guild); if (!CW) return 0; const where = CW.rec.kind === 'site' ? 'AT CAMP BY THE DUNGEON' : 'AT CAMP BY THE ROAD';
     const txt = `${where}${CW.slot ? ': ' + CW.title : ''}  ·  WATCH`, CL = wrap(txt, W - 28), ch = CL.length*10 + 4, _up = (ry -= ch - 14), tw = Math.min(W - 16, Math.max(...CL.map(l => textWidth(l))) + 20), x = 8;
-    g.fillStyle = '#0c0a12'; g.fillRect(x, ry - 1, tw + 2, ch + 2); g.fillStyle = '#1e2430'; g.fillRect(x + 1, ry, tw, ch); g.fillStyle = '#e88a3a'; g.fillRect(x + 1, ry, 3, ch);
+    g.fillStyle = '#0a0b0e'; g.fillRect(x, ry - 1, tw + 2, ch + 2); g.fillStyle = '#1e2430'; g.fillRect(x + 1, ry, tw, ch); g.fillStyle = '#e88a3a'; g.fillRect(x + 1, ry, 3, ch);
     CL.forEach((l, i) => T(g, l, x + 8, ry + 4 + i*10, GOLD)); this.hits.push({x, y: ry - 2, w: tw + 4, h: ch + 4, fn: () => this.open({k: 'bivouac'}), tip: 'companyCamp'}); return ch + 4; }
   bivouacTitle(){ const CW = this.guild && campWatch(this.guild); return !CW ? 'The Company\'s camp' : CW.rec.kind === 'site' ? `Camp at ${(siteById(CW.rec.site) || {}).name || 'the dungeon'}` : 'Camp by the road'; }
   /* the Company's camp, watched (view/campwatch.js draws it; layout A): the strip, a card saying where and what is going
@@ -2508,18 +2549,18 @@ export class Hud {
   happenChip(g, W, ry){
     const L = this.townHappen || []; if (!L.length) return ry - 2 + this.thumb(0); const cur = L[0], on = this.happenWatch === cur.key, next = L.find(q => q.key !== cur.key);
     const txt = `IN TOWN: ${cur.title}  ·  ${on ? (next ? 'NEXT' : 'WATCHING') : 'WATCH'}${cur.attend ? '  ·  ' + cur.attend : ''}`, CL = wrap(txt, W - 28),      /* (who of the Company is there and for what, or why nobody is: sim/attend.js, iq-m5-404) */ ch = CL.length*10 + 4, _up = (ry -= ch - 14), tw = Math.min(W - 16, Math.max(...CL.map(l => textWidth(l))) + 20), x = 8;
-    g.fillStyle = '#0c0a12'; g.fillRect(x, ry - 1, tw + 2, ch + 2); g.fillStyle = '#2c2416'; g.fillRect(x + 1, ry, tw, ch); g.fillStyle = '#e8b04a'; g.fillRect(x + 1, ry, 3, ch);
+    g.fillStyle = '#0a0b0e'; g.fillRect(x, ry - 1, tw + 2, ch + 2); g.fillStyle = '#2c2416'; g.fillRect(x + 1, ry, tw, ch); g.fillStyle = '#e8b04a'; g.fillRect(x + 1, ry, 3, ch);
     CL.forEach((l, i) => T(g, l, x + 8, ry + 4 + i*10, GOLD));
     this.hits.push({x, y: ry - 2, w: tw + 4, h: ch + 4, fn: () => { const k = on && next ? next.key : cur.key; this.happenWatch = k; this.happenHide = null; this.onWatchHappen && this.onWatchHappen(k); }}); this.tallLast();
     let top = ry - 2;
     /* JOIN (sim/townjoin.js, iq-m5-403): one of the Company sent into it, from the chip it is watched by; once joined, the
        story told is how it went */
     if (on && cur.join){ const jt = `JOIN: ${cur.join}`, jw = Math.min(W - 16, textWidth(jt) + 20), TT = this.thumb(0), jy = Math.floor(ry - 2 - Math.max(0, TT - ch - 4)/2 - 16 - Math.max(0, TT - 18)/2);      /* (its tap clear of the chip's) */
-      g.fillStyle = '#0c0a12'; g.fillRect(x, jy - 1, jw + 2, 16); g.fillStyle = '#1e2c18'; g.fillRect(x + 1, jy, jw, 14); g.fillStyle = '#7ac85a'; g.fillRect(x + 1, jy, 3, 14); T(g, jt, x + 8, jy + 4, CREAM);
+      g.fillStyle = '#0a0b0e'; g.fillRect(x, jy - 1, jw + 2, 16); g.fillStyle = '#1e2c18'; g.fillRect(x + 1, jy, jw, 14); g.fillStyle = '#7ac85a'; g.fillRect(x + 1, jy, 3, 14); T(g, jt, x + 8, jy + 4, CREAM);
       this.hits.push({x, y: jy - 2, w: jw + 4, h: 18, fn: () => { this.happenHide = null; this.onJoinHappen && this.onJoinHappen(cur.key); }}); this.tallLast(); ry = jy; top = jy - 2; }
     const story = cur.joined || (cur.went ? `${cur.text} ${cur.went}` : cur.text);      // (once over, what those who went came away with)
     if (on && story && this.happenHide !== cur.key){ const lines = wrap(story, W - 32), ch = lines.length*10 + 6, RH = this.thumb(0, 28), cy = Math.round(ry + 7 - this.thumb(0)/2 - 4 - Math.max(ch, RH - 4)/2 - ch/2);
-      g.fillStyle = '#0c0a12'; g.fillRect(8, cy - 1, W - 16, ch + 2); g.fillStyle = '#1c1924'; g.fillRect(9, cy, W - 18, ch);
+      g.fillStyle = '#0a0b0e'; g.fillRect(8, cy - 1, W - 16, ch + 2); g.fillStyle = '#252a32'; g.fillRect(9, cy, W - 18, ch);
       lines.forEach((l, i) => T(g, l, 16, cy + 4 + i*10, CREAM)); this.hits.push({x: 8, y: cy - 2, w: W - 16, h: ch + 4, fn: () => { this.happenHide = cur.key; }}); this.tallLast(28); top = this.hits[this.hits.length - 1].y; }
     return top; }
 
@@ -2568,57 +2609,12 @@ export class Hud {
     this.button(g, x + 20 + bw, ly, bw, 'DECLINE', null, DIM); this.hits[this.hits.length - 1].fn = () => done(false); this.tallLast();
     this.hits.push({x, y, w, h: Math.min(h, ph), fn: () => {}});
   }
-  ranksSheet(g, x, y, w, h, closeBtn, para){
-    // the leaderboards (iq-m5-054, the plan's three): renown, the deepest grade cleared, the fastest clear at it; tap a
-    // guild for its page (view/groupsheet.js rivalSheet)
-    const m = this.modal; m.pg = m.pg || {}; const tab = m.tab || 'renown', Bd = boards(this.guild), rows = Bd[tab] || Bd.renown, me = rows.findIndex(r => r.you), meR = Bd.renown.findIndex(r => r.you);
-    panel(g, x, y, w, h, 'GUILDS OF VELLMARCH'); closeBtn(); let ly = y + 12;
-    const ord = n => n + (['st', 'nd', 'rd'][(n % 10) - 1] && ![11, 12, 13].includes(n % 100) ? ['st', 'nd', 'rd'][(n % 10) - 1] : 'th');
-    ly = para(`${Bd.renown.length} guilds  ·  ${this.guild.name || DEFAULT_NAME} stands ${ord(meR + 1)} by renown${tab !== 'renown' ? (me >= 0 ? `, ${ord(me + 1)} ${{deepest: 'by the deepest clear', fastest: 'by the fastest clear', spire: 'up the Spire', roots: 'down the Roots'}[tab]}` : ', not yet on this board') : ''}`, x + 10, ly, w - 44, GOLD) + 4;
-    { const G = this.guild, R = G.realm, ri = rankIndex(R.rank), nx = RANKS[ri + 1], ps = nx && provingSite(ri + 1), done = ps && R.sites[ps.id] && R.sites[ps.id].clears;
-      ly = para(nx ? `The guild is rank ${R.rank} with ${whole(R.renown)} renown. Rank ${nx[0]} needs ${whole(nx[1])} renown (${whole(Math.max(0, nx[1] - R.renown))} to go) and a clear of ${ps.name}, the hardest Grade ${roman(ri + 1)} site${done ? ' (done)' : ''}. Each rank opens the next grade of contracts.` : `The guild is rank ${R.rank}, the highest, with ${whole(R.renown)} renown.`, x + 10, ly, w - 20, CREAM) + 6; }
-    this.tabs(g, x + 10, ly, w - 20, [['renown', 'RENOWN', 'renown'], ['deepest', 'DEEPEST', 'deepestBoard'], ['fastest', 'FASTEST', 'fastestBoard']], tab, k => { m.tab = k; m.pg.ranks = -1; }); ly += 24;
-    if (Bd.tower){ this.tabs(g, x + 10, ly, w - 20, [['spire', 'THE SPIRE', 'spireBoard'], ['roots', 'THE ROOTS', 'rootsBoard']], tab, k => { m.tab = k; m.pg.ranks = -1; }); ly += 24; }      /* (the Unending's boards once it stands, a row of their own, R10 U6) */
-    // columns from the right; the name takes the rest and wraps when long
-    const COLS = {renown: [['RANK', 'rank', r => r.rank], ['MEMBERS', 'members', r => String(r.heroes || 0)], ['LV', 'level', r => String(r.lv)], ['RENOWN', 'renown', r => whole(r.renown)]],      // (MEMBERS: iq-m5-218, the guild growth's G5)
-      deepest: [['RANK', 'rank', r => r.rank], ['GRADE', 'grade', r => r.best ? roman(r.best) : '-'], ['CLEARS', 'contract', r => whole(r.clears || 0)]],
-      fastest: [['GRADE', 'grade', r => roman(r.best)], ['MINUTES', 'fastestBoard', r => String(r.fast)]],
-      spire: [['SEASON', 'towerSeason', r => r.season ? String(r.season) : '-'], ['ALL TIME', 'spireBoard', r => String(r.floor)]], roots: [['SEASON', 'towerSeason', r => r.season ? String(r.season) : '-'], ['ALL TIME', 'rootsBoard', r => String(r.floor)]]}[tab] || [];
-    const cx = []; { let at = x + w - 10; for (let i = COLS.length - 1; i >= 0; i--){ cx[i] = at; at -= Math.max(textWidth(COLS[i][0]), 22) + 10; } }
-    const nameW = cx[0] - textWidth(COLS[0][0]) - 8 - (x + 30);
-    this.tipT(g, 'GUILD', x + 22, ly, FAINT, 'left', 'rivals'); COLS.forEach(([t, tip], i) => this.tipT(g, t, cx[i], ly, FAINT, 'right', tip)); ly += 11;
-    if (m.pg.ranks == null) m.pg.ranks = -1;             // first open: the page with the guild on it
-    if (!rows.length){ para(tab === 'spire' || tab === 'roots' ? 'No guild has climbed a floor of it yet.' : 'No guild has a clear to measure yet.', x + 10, ly, w - 20, FAINT); this.hits.push({x, y, w, h, fn: () => {}}); return; }
-    // the guild's own place first, then the others by how they stand with it, each keeping its place on the board (iq-m5-335h, view/guildlists.js)
-    const blocks = [], SCOL = {you: GOLD, Ally: GREEN, Friendly: GREEN, Neutral: FAINT, Rival: '#ffb070', Nemesis: '#ff9a8a'};
-    for (const [gk, gt, gtip, L] of guildsGroups(this.guild, rows)){ blocks.push({h: 15, title: true, draw: by => { this.tipT(g, gt, x + 10, by + 3, SCOL[gk] || FAINT, 'left', gtip); T(g, String(L.length), x + w - 10, by + 3, FAINT, 'right'); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
-      for (const {r, at} of L){ const nl = wrap(r.name, nameW), RH = Math.max(nl.length*10 + 1, this.thumb(0, 28)), oy = Math.floor((RH - nl.length*10)/2); blocks.push({h: RH, draw: by0 => { const by = by0 + oy;      /* (every row one height, its words in the middle: the guild's own row, with nothing to tap, sat short and drew its neighbours close; iq-m5-334j) */
-        if (r.you){ g.fillStyle = '#2c2839'; g.fillRect(x + 6, by0 + 1, w - 12, RH - 2); }
-        T(g, String(at), x + 18, by, FAINT, 'right'); if (r.you) flagAt(g, x + 21, by - 1, heraldryOf(this.guild), guildCols(this.guild), 4, 6); else if (r.banner) flagAt(g, x + 21, by - 1, {div: 'plain', em: r.banner.charge || 'quill'}, r.banner.cols, 4, 6);      // each guild's banner (the guild's own design, iq-m5-066e)
-        nl.forEach((l, j) => T(g, l, x + 30, by + j*10, r.you ? GOLD : r.stand <= -20 ? '#ff9a8a' : r.stand >= 20 ? GREEN : CREAM));
-        COLS.forEach(([, , f], c) => T(g, f(r), cx[c], by, DIM, 'right'));
-        if (!r.you) this.hits.push({x: x + 6, y: by0, w: w - 12, h: RH, fn: () => this.open({k: 'rival', id: r.id, prev: m}), tip: 'rivals'}); else this.tipHit(x + 6, by0, w - 12, RH, 'guildsGroup:you'); }}); } }
-    if (m.pg.ranks < 0) m.pg.ranks = 0;      /* (the guild's own row is first now, so the first page has it) */
-    this.pagedBlocks(g, 'ranks', stickTitles(blocks), x, ly, w, y + h - 22);
-    para('By how each guild stands with yours. Tap a guild for its page.', x + 10, y + h - 16, w - 20, FAINT);
-    this.hits.push({x, y, w, h, fn: () => {}});
-  }
   /* the four parts of the old board, each a tile of the Guild screen and a sheet of its own (iq-m5-176, D1: the Board split
-     up): NOTICES (the Steward's word, urgent notices, rumours, the news), THE WALL, THE BESTIARY, NOBLE HOUSES (with the
+     up): NOTICES (the Steward's word, urgent notices, rumours, the news), THE BESTIARY, NOBLE HOUSES (with the
      Ashen Cult and the crusade fund, its one home) */
   boardSheet(g, x, y, w, h, closeBtn, para){
-    const G = this.guild, R = G.realm, TR = R.trip, Tn = fixTown(G), m = this.modal, tab = {notices: 'board', wall: 'wall', bestiary: 'beasts', houses: 'houses'}[m.k] || 'board';
-    panel(g, x, y, w, h, {board: 'NOTICES', wall: 'THE WALL', beasts: 'THE BESTIARY', houses: 'NOBLE HOUSES'}[tab]); closeBtn(); let ly = y + 12;
-    if (tab === 'wall'){ const all = R.wall || [], ids = new Set(all.map(p => p.id)), top = all.filter(p => !p.re || !ids.has(p.re)), blocks = [];      /* oldest first, the newest at the foot like a forum (the user, 30 Nov) */
-      if (!all.length) blocks.push(this.tb(g, 'Nobody has posted yet.', x + 10, w - 20, FAINT));
-      // threads (iq-m5-064): a post, then the answers to it, indented under it
-      for (const p0 of top) for (const p of [p0, ...all.filter(q => q.re === p0.id)]){ const ind = p === p0 ? 0 : 12, lines = wrap(p.text, w - 30 - ind), wl = wrap(p.g ? `${p.who} · ${p.g}` : p.who.toLowerCase(), w - 34 - ind - textWidth(onDay(p.day, G)));
-        const pf = p.pf != null ? 18 : 0;      // an ask or an offer on the Party Finder (iq-m5-211): drawn with its button, so no line is a dead end
-        blocks.push({h: wl.length*10 + lines.length*10 + 3 + pf, draw: by => { if (ind){ g.fillStyle = '#3a3448'; g.fillRect(x + 12, by - 2, 1, wl.length*10 + lines.length*10 + 2 + pf); } g.fillStyle = p.col; g.fillRect(x + 10 + ind, by + 1, 3, 5); wl.forEach((l, i) => T(g, l, x + 17 + ind, by + i*10, DIM)); if (!ind) T(g, onDay(p.day, G), x + w - 10, by, FAINT, 'right');
-          lines.forEach((l, i) => T(g, l, x + 17 + ind, by + wl.length*10 + i*10, ind ? DIM : CREAM));
-          if (pf){ const lb = '› OPEN IN THE FINDER', cw = textWidth(lb) + 12; chip(this, g, x + w - 10 - cw, by + wl.length*10 + lines.length*10 + 2, lb, () => this.open({k: 'finder', prev: m})); this.hits[this.hits.length - 1].go = 'finder'; this.withTip('finder'); } }}); }
-      this.scrollBlocks(g, 'wall', blocks, x, ly, w, y + h - 8, {bottom: true});
-      this.hits.push({x, y, w, h, fn: () => {}}); return; }
+    const G = this.guild, R = G.realm, TR = R.trip, Tn = fixTown(G), m = this.modal, tab = {notices: 'board', bestiary: 'beasts', houses: 'houses'}[m.k] || 'board';
+    panel(g, x, y, w, h, {board: 'NOTICES', beasts: 'THE BESTIARY', houses: 'NOBLE HOUSES'}[tab]); closeBtn(); let ly = y + 12;
     if (tab === 'beasts'){ this.bestiary(g, x, y, w, h, ly, para); return; }
     if (tab === 'houses'){ this.housesTab(g, x, y, w, h, ly); return; }
     const B = [], hd = (t, col) => B.push({h: 11, draw: by => this.tipT(g, t, x + 10, by, col || FAINT, 'left', {'THE STEWARD': 'steward', URGENT: 'urgent', RUMOURS: 'rumours', NEWS: 'feed'}[t])});
@@ -2636,7 +2632,9 @@ export class Hud {
     else if (nsel === 'cultlast' && LR){ hd('THE ASHEN CULT', '#ff8a6a'); B.push(this.tb(g, 'The Cult has gathered everything it has left in the hills above the hall. Its last raid comes within the day. The Steward calls home what he needs to hold it.', x + 10, w - 20, CREAM, 4)); }
     else if (nsel === 'cultwarn' && CW){ hd('THE ASHEN CULT', '#ff8a6a'); const P = placeById(CW.place); B.push(this.tb(g, `Cult fires seen in the hills near ${P.name}. The Cult means to fall on it tomorrow night.${CW.squad ? ' A squad has ridden out to hold it.' : ''} The Steward takes the Company there when it is near enough.`, x + 10, w - 20, CREAM, 4)); }
     else if (nsel === 'urgent' && Tn.urgent){ hd('URGENT', '#ff8a6a'); const s2 = siteById(Tn.urgent.site), left = Math.max(0, (Tn.urgent.until - G.clock) / DAY), a = wrap(`${s2.name}  ·  Grade ${roman(s2.grade)}`, w - 30), b = wrap(`${Tn.urgent.why} Cleared within ${left.toFixed(1)} days: half again the gold and renown.`, w - 30);
-      B.push({h: (a.length + b.length)*10 + 8, draw: by => { g.fillStyle = '#7a1e1a'; g.fillRect(x + 10, by, 3, (a.length + b.length)*10); a.forEach((l, i) => T(g, l, x + 18, by + i*10, CREAM)); b.forEach((l, i) => T(g, l, x + 18, by + (a.length + i)*10, DIM)); }});  B.push(this.mapBlock(g, x, w, s2.id)); }
+      B.push({h: (a.length + b.length)*10 + 8, draw: by => { g.fillStyle = '#7a1e1a'; g.fillRect(x + 10, by, 3, (a.length + b.length)*10); a.forEach((l, i) => T(g, l, x + 18, by + i*10, CREAM)); b.forEach((l, i) => T(g, l, x + 18, by + (a.length + i)*10, DIM)); }});
+      B.push({h: 24, draw: by => { const bw = Math.floor((w - 28)/2); this.button(g, x + 10, by, bw, 'OPEN SITE', null, GOLD); Object.assign(this.hits[this.hits.length - 1], {fn: () => this.open({k: 'site', id: s2.id, prev: m}), tip: 'site:' + s2.id, go: 'site'});      /* (the site's own card, with GO HERE NEXT: no dead end, the owner, 14 Dec) */
+        this.button(g, x + 18 + bw, by, bw, 'SHOW ON MAP', null, GOLD); Object.assign(this.hits[this.hits.length - 1], {fn: () => this.showPlace(s2.id), tip: 'showOnMap'}); }}); }
     else { const s2 = rum.find(q => 'rum:' + q.id === nsel); hd('RUMOURS');
       if (s2) B.push(this.tb(g, `Travellers talk of a Grade ${roman(s2.grade)} site out past ${s2.terrain === 'marsh' ? 'the fen' : s2.terrain === 'wood' ? 'the woods' : s2.terrain === 'hills' ? 'the hills' : s2.terrain === 'ash' ? 'the ash fields' : s2.terrain === 'peaks' ? 'the peaks' : 'the farms'}. The guild needs rank ${GRADES[s2.grade].rank} to be offered it.`, x + 10, w - 20, DIM, 3)); if (s2) B.push(this.mapBlock(g, x, w, s2.id)); }
     if (!Tn.urgent) B.push(this.tb(g, 'Nothing urgent pinned up today. Notices go up every few days.', x + 10, w - 20, FAINT, 4));
@@ -2648,24 +2646,25 @@ export class Hud {
   }
   /* the realm's powers: the Ashen Cult's threat, the three noble houses and their favour, and the gatherings to come */
   housesTab(g, x, y, w, h, ly){
-    const G = this.guild, C = fixCult(G), H = fixHouses(G), B = [], day = dayOf(G), roman3 = b => b.map(n => roman(n)).join(', ');
+    const G = this.guild, C = fixCult(G), H = fixHouses(G), B = [], day = dayOf(G), hm = this.modal, roman3 = b => b.map(n => roman(n)).join(', ');
     { const HD = housesHead(G), bh = headBox(this, g, x, 0, w, HD.title, HD.body, HD.tip, true); B.push({h: bh + 5, draw: by => headBox(this, g, x, by, w, HD.title, HD.body, HD.tip)}); }      /* the houses' favour first, each with what its next step gives (iq-m5-335h) */
     for (const [k, hs] of Object.entries(HOUSES)){ const v = H.rep[k] || 0, t = repTier(v), next = REP_TIERS[t + 1], P = H.patron[k], left = P ? Math.max(0, (P.until - G.clock) / DAY) : 0;
       const L = [[`${REP_TIERS[t][1]}  ·  ${v}${next ? ` / ${next[0]}` : ''}  ·  Grades ${roman3(hs.band)}`, DIM], [`"${hs.words}"`, FAINT],
         ...(v >= 600 || t < 2 ? [[`${v >= 600 ? 'Perk' : 'At Trusted'}: ${hs.perkText}`, v >= 600 ? GREEN : FAINT]] : []),      /* (at Favoured the next step says it, iq-m5-335h) */
         ...((nx => nx ? [[`Next: ${nx.name} at ${nx.at} favour (${nx.left} to go). ${nx.gives}`, CREAM]] : [['Sworn: the highest favour a house gives.', GREEN]])(houseNext(k, v))),
         ...(P ? [[`Patron contract: clear ${siteById(P.site).name} within ${left.toFixed(1)} days (half again the gold).`, GOLD]] : [])].flatMap(([t2, c]) => wrap(t2, w - 30).map(l => [l, c]));
-      B.push({h: 14 + 8 + L.length*10 + 8, draw: by => { g.fillStyle = hs.cols[0]; g.fillRect(x + 10, by, 4, 9); g.fillStyle = hs.cols[1]; g.fillRect(x + 11, by + 3, 2, 3); this.tipT(g, hs.name.toUpperCase(), x + 20, by + 1, CREAM, 'left', 'house:' + k);
+      B.push({h: 14 + 8 + L.length*10 + 8 + (P ? 22 : 0), draw: by => { g.fillStyle = hs.cols[0]; g.fillRect(x + 10, by, 4, 9); g.fillStyle = hs.cols[1]; g.fillRect(x + 11, by + 3, 2, 3); this.tipT(g, hs.name.toUpperCase(), x + 20, by + 1, CREAM, 'left', 'house:' + k);
         this.tipHit(x + 18, by + 20, w - 28, 12, 'rep:' + t); if (P) this.tipHit(x + 18, by + 20 + (L.length - 1)*10, w - 28, 12, 'patron'); this.tipHit(x + 18, by + 32, w - 28, (L.length - 1)*10, 'houseNext');
-        const bw = w - 20, lo = REP_TIERS[t][0], hi = next ? next[0] : 1000, f = next ? (v - lo) / (hi - lo) : 1; g.fillStyle = '#121018'; g.fillRect(x + 10, by + 13, bw, 4); g.fillStyle = hs.cols[1]; g.fillRect(x + 10, by + 13, Math.round(bw*f), 4);
-        L.forEach(([l, c], i) => T(g, l, x + 20, by + 22 + i*10, c)); }}); }
+        const bw = w - 20, lo = REP_TIERS[t][0], hi = next ? next[0] : 1000, f = next ? (v - lo) / (hi - lo) : 1; g.fillStyle = '#0e1013'; g.fillRect(x + 10, by + 13, bw, 4); g.fillStyle = hs.cols[1]; g.fillRect(x + 10, by + 13, Math.round(bw*f), 4);
+        L.forEach(([l, c], i) => T(g, l, x + 20, by + 22 + i*10, c));
+        if (P){ chip(this, g, x + 20, by + 24 + L.length*10, 'OPEN SITE', () => this.open({k: 'site', id: P.site, prev: hm})); this.withTip('patron'); this.hits[this.hits.length - 1].go = 'site'; } }}); }      /* (the patron's site, with GO HERE NEXT: the owner, 14 Dec) */
     B.push({h: 6, draw: () => {}});
     B.push({h: 12, draw: by => { this.tipT(g, 'THE ASHEN CULT', x + 10, by, '#ff9a8a', 'left', 'cult'); T(g, `${Math.round(C.threat)} / 100`, x + w - 10, by, C.threat >= 70 ? '#ff9a8a' : C.threat >= 40 ? '#ffb070' : DIM, 'right'); }});
-    B.push({h: 12, draw: by => { const bw = w - 20; g.fillStyle = '#121018'; g.fillRect(x + 10, by, bw, 5); g.fillStyle = C.threat >= 70 ? '#c83a3a' : C.threat >= 40 ? '#d07a3a' : '#7a5a8a'; g.fillRect(x + 10, by, Math.round(bw*C.threat/100), 5);
-      for (const v of [CULT_AT.roads, CULT_AT.prices, CULT_AT.gathers]){ g.fillStyle = '#e8e2f2'; g.fillRect(x + 10 + Math.round(bw*v/100), by - 1, 1, 7); } }});
+    B.push({h: 12, draw: by => { const bw = w - 20; g.fillStyle = '#0e1013'; g.fillRect(x + 10, by, bw, 5); g.fillStyle = C.threat >= 70 ? '#c83a3a' : C.threat >= 40 ? '#d07a3a' : '#7a5a8a'; g.fillRect(x + 10, by, Math.round(bw*C.threat/100), 5);
+      for (const v of [CULT_AT.roads, CULT_AT.prices, CULT_AT.gathers]){ g.fillStyle = '#e6e8ec'; g.fillRect(x + 10 + Math.round(bw*v/100), by - 1, 1, 7); } }});
     const ce = cultEffects(G);
     B.push(this.tb(g, ce.length ? `Now: ${ce.join('; ')}.` : 'Quiet for now.', x + 10, w - 20, ce.length ? '#ffb070' : DIM, 2));
-    B.push(this.tb(g, `It rises every day, faster as the guild's renown grows and while stirred sites go uncleared. Clearing Grade II and higher sites, answering urgent notices and cutting down cultists push it back; while the crusade fund holds gold it is pushed back every day instead of rising. At 40 it raids the roads, at 70 it drives up Greywater's prices, at 100 it assaults the hall.${C.assaults ? ` Assaults so far: ${C.assaults}, ${C.held} held.` : ''}`, x + 10, w - 20, FAINT, 8));
+    B.push(this.tb(g, `It rises every day. Clears, urgent notices and the crusade fund push it back.${C.assaults ? ` Assaults so far: ${C.assaults}, ${C.held} held.` : ''}`, x + 10, w - 20, FAINT, 8, 'cult'));      /* (the rest in the 'cult' tip: the owner, 14 Dec) */
     { const AV = ashView(G);      /* THE CULT'S WEB (sim/ashcult.js, iq-m5-346): what the guild has uncovered, never a count of what is left */
       if (AV){ B.push({h: 6, draw: () => {}}); B.push({h: 12, draw: by => this.tipT(g, 'THE CULT\'S WEB', x + 10, by, '#ff9a8a', 'left', 'ashWeb')});
         if (!AV.open && AV.over == null) B.push(this.tb(g, `From rank ${AV.rank} the Cult's faces come to light: its Heralds and their cells on the map.`, x + 10, w - 20, DIM, 2, 'ashWeb'));
@@ -2698,10 +2697,10 @@ export class Hud {
         this.tipT(g, FAMILIES[fam].name.toUpperCase(), x + 10, yy, P.done ? GOLD : CREAM, 'left', 'fam:' + fam);
         this.tipT(g, P.done ? `COMPLETE  +${Math.round(P.bonus*100)}%` : P.tier ? `${P.name.toUpperCase()}  +${Math.round(P.bonus*100)}%` : 'NO TIER YET', x + w - 10, yy, P.done ? GOLD : P.tier ? GREEN : FAINT, 'right', P.tier && !P.done ? 'btier:' + (P.tier - 1) : 'bestiary'); yy += 11;
         const bw = w - 20, v = P.next ? Math.max(0, Math.min(1, (P.kills - P.prev) / (P.next - P.prev))) : 1;          // kills towards the next tier
-        g.fillStyle = '#121018'; g.fillRect(x + 10, yy, bw, 4); g.fillStyle = P.done ? '#c9a24a' : '#4a7a3a'; g.fillRect(x + 10, yy, Math.round(bw*v), 4); yy += 7;
+        g.fillStyle = '#0e1013'; g.fillRect(x + 10, yy, bw, 4); g.fillStyle = P.done ? '#c9a24a' : '#4a7a3a'; g.fillRect(x + 10, yy, Math.round(bw*v), 4); yy += 7;
         T(g, P.next ? `${whole(P.kills)} / ${whole(P.next)} slain` : `${whole(P.kills)} slain`, x + 10, yy, DIM);
         this.tipT(g, `CHAMPIONS ${Math.min(P.champs, BEST_CHAMPS)}/${BEST_CHAMPS}`, x + w - 10, yy, P.champs >= BEST_CHAMPS ? GREEN : FAINT, 'right', 'champion'); yy += 11;
-        ROLES.forEach((r, i) => { const bx = x + 10 + i*(cw + 3), on = P.roles.includes(r); g.fillStyle = on ? '#2e4a2a' : '#1c1924'; g.fillRect(bx, yy, cw, 11); g.fillStyle = on ? '#5a8a4a' : '#2c2839'; g.fillRect(bx, yy + 10, cw, 1);
+        ROLES.forEach((r, i) => { const bx = x + 10 + i*(cw + 3), on = P.roles.includes(r); g.fillStyle = on ? '#2e4a2a' : '#252a32'; g.fillRect(bx, yy, cw, 11); g.fillStyle = on ? '#5a8a4a' : '#2c313a'; g.fillRect(bx, yy + 10, cw, 1);
           T(g, fit(SHORT[r], cw - 2), bx + cw/2, yy + 3, on ? GREEN : FAINT, 'center'); this.tipHit(bx, yy - 1, cw, 13, 'role:' + r); }); }});
       { const al = adaptLine(G, fam); if (al) B.push(this.tb(g, al, x + 10, w - 20, '#ffb070', 4, 'adapt')); } }      // a family that has adapted to the Company (sim/adapt.js, M6.5)
     // the masters of the sites the guild has put down (sim/monsters.js recordBoss, iq-m5-054)
@@ -2729,23 +2728,24 @@ export class Hud {
     panel(g, x, y, w, h, 'MERCHANT'); closeBtn(); let ly = y + 12;
     this.tipT(g, `GOLD  ${whole(G.gold)}`, x + 10, ly, GOLD, 'left', 'gold'); this.tipT(g, `STOCK FOR ${STANDING_NAME[standing(G)].toUpperCase()} GUILDS`, x + w - 30, ly, DIM, 'right', 'standing:' + standing(G)); ly += 14;
     const p = draughtPrice(G); this.tipT(g, 'Healing draughts', x + 10, ly, CREAM, 'left', 'draughts'); wrap(`${Tn.draughts} packed  ·  ${p} gold each`, w - 110).forEach((l, i) => T(g, l, x + 10, ly + 10 + i*10, FAINT));
-    this.button(g, x + w - 84, ly + 1, 74, `BUY 4  ${p*4}G`, null); this.hits[this.hits.length - 1].fn = () => { const r = buyDraughts(G, 4); save(); this.note = {text: r === 'ok' ? 'Four draughts go with the Company on its next contract.' : 'Not enough gold.', t: 0}; };
+    this.button(g, x + w - 84, ly + 1, 74, `BUY 4  ${p*4}G`, null, G.gold < p*4 ? FAINT : GOLD);      /* (faint with too little gold, as the stables: the owner, 14 Dec) */
+    this.hits[this.hits.length - 1].fn = () => { const g0 = G.gold || 0, r = buyDraughts(G, 4); save(); feelBought(r, p*4, g0); if (r === 'ok') this.note = {text: 'Four draughts go with the Company on its next contract.', t: 0}; };      /* (refused, the button says why: view/tapfeel.js, 14 Dec) */
     ly += 28;
     // materials, at the price the Steward pays when a room is short (2.5 times their worth)
     this.tipT(g, 'Materials', x + 10, ly, CREAM, 'left', 'materials'); ly += 10; { const mk = Object.keys(MAT_PRICE), bw = Math.floor((w - 20 - (mk.length - 1)*4)/mk.length);
       mk.forEach((k, i) => { const bx = x + 10 + i*(bw + 4); this.tipT(g, MATERIALS[k].split(' ')[1].replace(/^./, c => c.toUpperCase()), bx, ly, FAINT, 'left', 'mat:' + k); T(g, `${G.materials[k] || 0} held`, bx, ly + 10, DIM);
-        this.button(g, bx, ly + 21, bw, `1 · ${matPrice(G, k)}G`, null); this.hits[this.hits.length - 1].fn = () => { const r = buyMat(G, k, 1); save(); this.note = {text: r === 'ok' ? `One ${MATERIALS[k].toLowerCase()} bought.` : 'Not enough gold.', t: 0}; }; }); ly += 44; }
+        this.button(g, bx, ly + 21, bw, `1 · ${matPrice(G, k)}G`, null, G.gold < matPrice(G, k) ? FAINT : GOLD); this.hits[this.hits.length - 1].fn = () => { const g0 = G.gold || 0, r = buyMat(G, k, 1); save(); feelBought(r, matPrice(G, k), g0); if (r === 'ok') this.note = {text: `One ${MATERIALS[k].toLowerCase()} bought.`, t: 0}; }; }); ly += 44; }
     ly = para(`The Steward buys draughts and clear upgrades here before each contract when the Purse is set to Arm, and materials when a room is short of them. New stock every two days.`, x + 10, ly, w - 20, FAINT) + 6;
     // the shop as a scene (iq-m5-185): the merchant behind the counter, the stock on the shelves; a tap brings a piece's row below
     const msel = Tn.stock.some(q => q.uid === this.modal.sel) ? this.modal.sel : (Tn.stock[0] || {}).uid, kp = keeperOf('greywater', 'market'), mm = this.modal;
-    const scene = Tn.stock.length ? [{h: SCENE_H.shop + 6, draw: by => shopScene(this, g, x + 8, by, w - 16, {seed: 'greywater:market', items: Tn.stock, shows: [], sel: msel, page: mm.bay || 0,
-      keeperSpec: kp ? folkSpec(kp) : stallSpec('greywater:market'), keeperId: kp ? kp.id : 'greywater:market', onPick: it => { mm.sel = it.uid; this.tip({item: it}); }, onPage: pg => { mm.bay = pg; },
+    const scene = Tn.stock.length ? [{h: SCENE_H.shop + 6, draw: by => shopScene(this, g, x + 8, by, w - 16, {seed: 'greywater:market', deal: mm.deal, items: Tn.stock, shows: [], sel: msel, page: mm.bay || 0,
+      keeperSpec: kp ? folkSpec(kp) : stallSpec('greywater:market'), keeperId: kp ? kp.id : 'greywater:market', onPick: it => { mm.sel = it.uid; mm.card = it.uid; }, onPage: pg => { mm.bay = pg; },
       onKeeper: () => { if (kp && this.openTalk && companyHere(G) === 'greywater') this.openTalk(kp.id); else this.note = {text: 'The merchant nods and goes back to the ledger.', t: 0}; }})}] : [];
-    const blocks = scene.concat(Tn.stock.filter(q => q.uid === msel).map(it => { const b = bestFor(G, it), up = b && b.up > 0 ? `+${Math.round(b.up)} ${b.name}` : 'no upgrade', nl = wrap(it.name, w - 130), dl = wrap(`${it.power}  ·  ${up}`, w - 130);
-      return {h: Math.max(24, (nl.length + dl.length)*10 + 4), draw: by => {
-        blit(g, 'sslot', x + 10, by); if (it.rar !== 'com') blit(g, 'sring_' + it.rar, x + 10, by); blit(g, itemIcon(it), x + 11, by + 1); this.tipHit(x + 8, by - 2, w - 100, Math.max(22, (nl.length + dl.length)*10 + 2), {item: it});
-        nl.forEach((l, i) => T(g, l, x + 34, by + i*10, RCOL[it.rar])); dl.forEach((l, i) => T(g, l, x + 34, by + (nl.length + i)*10, b && b.up > 0 ? GREEN : FAINT));
-        this.button(g, x + w - 84, by, 74, `${whole(it.price)}G`, null); this.hits[this.hits.length - 1].fn = () => { const r = buyItem(G, it.uid, q => addToStash(G, q)); save(); this.note = {text: r === 'ok' ? `${The(it.name)} goes to the stash.` : r === 'cost' ? 'Not enough gold.' : 'Already sold.', t: 0}; }; }}; }));
+    // one row for the piece picked, with the one verdict (view/shoprow.js, 14 Dec); bought, it goes to the stash
+    const blocks = scene.concat(Tn.stock.filter(q => q.uid === msel).map(it => { const buy = () => { const g0 = G.gold || 0, r = buyItem(G, it.uid, q => addToStash(G, q)); save(); if (r === 'ok') mm.deal = {n: ((mm.deal || {}).n || 0) + 1, what: 'buy'};      /* (the keeper answers the buy, as in other towns) */ feelBought(r === 'ok' || r === 'cost' ? r : 'sold', it.price, g0); if (r === 'ok'){ this.note = {text: `${The(it.name)} goes to the stash.`, t: 0}; this.cardOpen = null; } };
+      const label = `${whole(it.price)} G`, off = G.gold < it.price, acts = [{label: `BUY · ${label}`, fn: buy, main: !off && rowVerdict(G, it).up}];
+      if (mm.card === it.uid){ mm.card = null; this.tip({item: it, where: 'shop', acts}); }
+      return shopRow(this, g, x, w, it, {btn: {label, fn: buy, off}, acts}); }));
     if (blocks.length) this.pagedBlocks(g, 'stock', blocks, x, ly, w, y + h - 8);
     if (!Tn.stock.length) para('The shelves are bare until the next delivery.', x + 10, ly, w - 20, FAINT);
     this.hits.push({x, y, w, h, fn: () => {}});
@@ -2759,11 +2759,11 @@ export class Hud {
     const hurt = Object.entries(G.heroes).filter(([, hh]) => injured(G, hh)), offers = hurt.map(([n, hh]) => ({key: 'mend:' + n, label: n.split(' ')[0].toUpperCase(), ic: {k: 'basin'}, tip: 'mend', hh, n}));
     if (!hurt.length) B.push(this.tb(g, 'Nobody in the guild needs mending.', x + 10, w - 20, FAINT, 4));
     const sel = offers.some(q => q.key === m.sel) ? m.sel : (offers[0] || {}).key;
-    B.push({h: SCENE_H.counter + 6, draw: by => counterScene(this, g, x + 8, by, w - 16, {kind: 'temple', seed: 'greywater:temple', offers, sel, page: m.bay || 0, empty: hurt.length ? null : 'NOBODY TO MEND',
+    B.push({h: SCENE_H.counter + 6, draw: by => counterScene(this, g, x + 8, by, w - 16, {kind: 'temple', seed: 'greywater:temple', deal: m.deal, offers, sel, page: m.bay || 0, empty: hurt.length ? null : 'NOBODY TO MEND',
       keeperSpec: counterKeeperSpec('greywater:temple:ama', 'temple', 'Sister Ama'), keeperId: 'greywater:temple', onPick: q => { m.sel = q.key; }, onPage: pg => { m.bay = pg; }, onKeeper: () => { this.note = {text: 'Sister Ama looks up from the altar and smiles.', t: 0}; }})});
     for (const q of offers.filter(z => z.key === sel)){ const c = mendCost(G, q.hh), d = ((q.hh.injuredUntil - G.clock)/DAY).toFixed(1), n = q.n;
       B.push({h: 28, draw: by => { T(g, n, x + 10, by + 3, CREAM); this.tipT(g, `${d} days to mend`, x + 10, by + 13, '#ffb070', 'left', 'mend');
-        this.button(g, x + w - 92, by + 2, 82, `MEND  ${c}G`, null); this.hits[this.hits.length - 1].fn = () => { const r = mend(G, n); save(); this.note = {text: r === 'ok' ? `${n} is back on their feet.` : 'Not enough gold.', t: 0}; }; }}); }
+        this.button(g, x + w - 92, by + 2, 82, `MEND  ${c}G`, null); this.hits[this.hits.length - 1].fn = () => { const r = mend(G, n); save(); if (r === 'ok') m.deal = {n: ((m.deal || {}).n || 0) + 1, what: 'buy'}; this.note = {text: r === 'ok' ? `${n} is back on their feet.` : 'Not enough gold.', t: 0}; }; }}); }
     this.pagedBlocks(g, 'temple', B, x, y + 12, w, y + h - 8);
     this.hits.push({x, y, w, h, fn: () => {}});
   }
@@ -2774,12 +2774,12 @@ export class Hud {
     const tiers = []; for (let k = t + 1; k < STABLE.length && tiers.length < (MOUNTS_N.town || 1); k++) tiers.push(k);      /* (Greywater keeps a town's choice of the tiers above the guild's own, iq-m5-324) */
     const pick = tiers.includes(m.mt) ? m.mt : tiers[0], N = pick ? STABLE[pick] : null;
     const offers = tiers.map(k => ({key: 'mount:' + k, tier: k, label: STABLE[k].name.split(' ').pop().toUpperCase(), ic: {mule: k === 1, coat: GW_COAT[k % GW_COAT.length]}, tip: 'mount:' + k}));
-    B.push({h: SCENE_H.counter + 6, draw: by => counterScene(this, g, x + 8, by, w - 16, {kind: 'stables', seed: 'greywater:stables', offers, sel: pick ? 'mount:' + pick : null, page: 0, empty: N ? null : 'NOTHING FASTER',
+    B.push({h: SCENE_H.counter + 6, draw: by => counterScene(this, g, x + 8, by, w - 16, {kind: 'stables', seed: 'greywater:stables', deal: m.deal, offers, sel: pick ? 'mount:' + pick : null, page: 0, empty: N ? null : 'NOTHING FASTER',
       keeperSpec: counterKeeperSpec('greywater:stables', 'stables'), keeperId: 'greywater:stables', onPick: q => { m.mt = q.tier; this.tip(q.tip, null); },      /* (a tap on a horse picks it and says what it is; only BUY buys, and only the one picked) */ onPage: () => {}, onKeeper: () => { this.note = {text: 'The ostler pats the nearest horse\'s neck and nods to you.', t: 0}; }})});
     if (N){ B.push({h: 26, draw: by => { T(g, 'THIS ONE', x + 10, by, FAINT); this.tipT(g, `${N.name}: travel ${Math.round((1 - N.speed)*100)}% faster`, x + 60, by, GREEN, 'left', 'mount:' + pick);
         T(g, 'COST', x + 10, by + 12, FAINT); T(g, `${whole(N.cost)} gold`, x + 60, by + 12, CREAM); }});
       B.push({h: 28, draw: by => { const bw = 150, bx = Math.round(x + w/2 - bw/2), ok = G.gold >= N.cost, tier = pick; this.button(g, bx, by, bw, ok ? 'BUY' : 'NOT ENOUGH GOLD', null, ok ? GOLD : FAINT);
-        this.hits[this.hits.length - 1].fn = () => { if (!ok){ this.note = {text: 'Not enough gold yet.', t: 0}; return; } askFirst(this, {title: `Buy ${N.name}?`, lines: [`${whole(N.cost)} gold is spent now.`], yes: 'BUY', act: () => { const r = buyStable(G, tier); save(); this.note = {text: r === 'ok' ? `${STABLE[tier].name} joins the guild.` : r === 'cost' ? 'Not enough gold yet.' : 'The guild has that already.', t: 0}; }}); }; }}); }      /* (asked first, iq-m5-406) */
+        this.hits[this.hits.length - 1].fn = () => { if (!ok){ this.note = {text: 'Not enough gold yet.', t: 0}; return; } askFirst(this, {title: `Buy ${N.name}?`, lines: [`${whole(N.cost)} gold is spent now.`], yes: 'BUY', act: () => { const r = buyStable(G, tier); save(); if (r === 'ok') m.deal = {n: ((m.deal || {}).n || 0) + 1, what: 'buy'}; this.note = {text: r === 'ok' ? `${STABLE[tier].name} joins the guild.` : r === 'cost' ? 'Not enough gold yet.' : 'The guild has that already.', t: 0}; }}); }; }}); }      /* (asked first, iq-m5-406) */
     else B.push(this.tb(g, 'The guild travels by coach. Nothing faster can be had.', x + 10, w - 20, GOLD, 6));
     B.push(this.tb(g, 'Faster travel means more contracts a day, and less time on the road for ambushes.', x + 10, w - 20, FAINT, 4));
     this.pagedBlocks(g, 'stables', B, x, y + 12, w, y + h - 8);
@@ -2910,7 +2910,7 @@ export class Hud {
       // what just happened on the road, over the party
       // (only while the party is on screen)
       const b = M.labels.find(l => l.bubble && l.x*k > -90 && l.x*k < W + 90 && l.y*k > cardB && l.y*k < navY); if (b){ const lines = wrap(b.text, 150), bw = Math.max(...lines.map(l => textWidth(l))) + 10, bh = lines.length*10 + 4, bx = Math.round(b.x*k - bw/2), by = Math.round(b.y*k) - bh - 5;
-        if (by > cardB && free({x: bx, y: by, w: bw, h: bh})){ rec('bubble', {x: bx, y: by, w: bw, h: bh + 4}, b.text); speechBubble(g, bx, by, bw, bh, b.x*k); lines.forEach((l, i) => T(g, l, bx + 5, by + 3 + i*10, '#2c2839', 'left', false)); } }      // a speech bubble with its tail, never a plate (31 Oct)
+        if (by > cardB && free({x: bx, y: by, w: bw, h: bh})){ rec('bubble', {x: bx, y: by, w: bw, h: bh + 4}, b.text); speechBubble(g, bx, by, bw, bh, b.x*k); lines.forEach((l, i) => T(g, l, bx + 5, by + 3 + i*10, '#2c313a', 'left', false)); } }      // a speech bubble with its tail, never a plate (31 Oct)
       { const FLs = globalThis.__IQ_STEADY; if (FLs && FLs.on) FLs.hud = true; }
       const townR = M.hits.filter(h => !/^(unit|qk|quest|camp):/.test(String(h.id))).map(h => ({x: h.x*k, y: h.y*k, w: h.w*k, h: h.h*k + 12}));      /* (13 Dec) a band of the Company's or a raid's figures standing in a town leaves the town's own tap to the town: their tip waits till they are on the road (the UI audit's raid-realm on iPhone 16 Pro, MILLBROOK under a raid's figures); (15 Dec) so too at a dungeon's site or the hall (the UI audit's beast-card on iPhone 16 Pro Max, the site's I · 5 under a band) */
       for (const h of M.hits){ const hx = h.x*k, hy = h.y*k, hw = h.w*k, hh = h.h*k; if (hy < cardB || hy + hh > (sqC ? sqC.y : navY - fh)) continue;
@@ -2924,7 +2924,7 @@ export class Hud {
     if (CM){ let ly = y0 + 6; this.tipT(g, 'THE COMPANY', 12, ly, GOLD, 'left', 'company'); T(g, coSt, 4 + cw - 8, ly, coSt === 'IN A DUNGEON' ? GOLD : GREEN, 'right'); ly += 11;
       if (WL){ this.waitLine(g, 8, ly - 2, cw - 8, WL); ly += wlH; }
       pl.forEach((l, i) => T(g, l, 12, ly + i*10, CREAM)); { const to = TR && (TR.phase === 'out' || TR.phase === 'back') ? this.companyDest() : null; this.hits.push({x: 8, y: ly - 3, w: cw - 8, h: pl.length*10 + 4, fn: () => to ? this.glideTo(to) : this.onCompanyMap && this.onCompanyMap(), tip: 'company'}); } this.tallLast(28); ly += pl.length*10;      // (tap: the map glides back to the Company)
-      if (prog != null){ g.fillStyle = '#121018'; g.fillRect(12, ly, iw, 4); g.fillStyle = '#8fd46a'; g.fillRect(13, ly + 1, Math.round((iw - 2)*Math.max(0, Math.min(1, prog))), 2); ly += 6; }
+      if (prog != null){ g.fillStyle = '#0e1013'; g.fillRect(12, ly, iw, 4); g.fillStyle = '#8fd46a'; g.fillRect(13, ly + 1, Math.round((iw - 2)*Math.max(0, Math.min(1, prog))), 2); ly += 6; }
       if (fnL.length){ this.tipHit(8, ly - 2, cw - 8, fnL.length*10 + 2, 'finderCompany'); fnL.forEach(l => { T(g, l, 12, ly, '#a8b8e8'); ly += 10; }); }
       const tipAt = this.hits.length;      /* (the chips' taps go in ahead of the next-stop line's tip, so a tap over it presses the top row) */
       this.destHit(8, ly - 2, cw - 8, nx.length*10 + 2, NS.tip || 'nextStop', true); nx.forEach(l => { T(g, l, 12, ly, N0 ? GOLD : DIM); ly += 10; });
@@ -2947,7 +2947,7 @@ export class Hud {
     ly += 10; pl.forEach((l, i) => T(g, l, 12, ly + i*10, CREAM));
     { const to = TR && (TR.phase === 'out' || TR.phase === 'back') ? this.companyDest() : null; this.hits.push({x: 8, y: ly - 3, w: cw - 8, h: pl.length*10 + 4, fn: () => to ? this.glideTo(to) : this.companyView(), tip: 'findCompany'}); } this.tallLast(28);      // tap where the Company is: COMPANY (iq-m5-172)
     ly += pl.length*10;
-    if (prog != null){ g.fillStyle = '#121018'; g.fillRect(12, ly, iw, 4); g.fillStyle = '#8fd46a'; g.fillRect(13, ly + 1, Math.round((iw - 2)*Math.max(0, Math.min(1, prog))), 2); ly += 6; }
+    if (prog != null){ g.fillStyle = '#0e1013'; g.fillRect(12, ly, iw, 4); g.fillStyle = '#8fd46a'; g.fillRect(13, ly + 1, Math.round((iw - 2)*Math.max(0, Math.min(1, prog))), 2); ly += 6; }
     this.tipHit(8, ly - 2, cw - 8, gl.length*10 + 2, 'cult'); gl.forEach(([l, c]) => { T(g, l, 12, ly, c); ly += 10; });
     this.destHit(8, ly - 2, cw - 8, nx.length*10 + 2, NS.tip || 'nextStop', true); nx.forEach(l => { T(g, l, 12, ly, N0 ? GOLD : DIM); ly += 10; });
     let cx = 12; if (watch){ cx += chip(this, g, cx, ly + 2, 'WATCH', () => { this.modal = null; this.showResult = null; }) + 6; this.tallLast(); }      /* (a thumb's height like QUESTS beside it: the UI audit's realm-highmoor on the iPhone 17 Pro app) */
@@ -2965,7 +2965,7 @@ export class Hud {
     const slot = k => Math.round(navY - fh - 3 - PP/2 - k*PP) - 7;      // the chips over the feed a thumb apart (iq-m5-215)
     const toastUp = !!this.sceneToast && this.mode !== 'scene' && !this.catchUp;      /* (a scene's closing card stands where the chips and the feed's line are: they wait under it until it goes, iq-m5-289) */
     const EQ0 = this.catchUp ? null : epicAskGeom(this, W, cardB + 4), under = y => !!(EQ0 && y + 16 > EQ0.y && y - 2 < EQ0.y + EQ0.h);      /* (a chip in the epic's card's way waits under it, as the feed's line does: the 11 Nov notes found GILDED BLADES' request under the card, 12 Dec) */
-    if (R.request && !toastUp && !under(slot(0))){ const Q = R.request, ry = slot(0), tw = Math.min(W - 16, textWidth(`REQUEST FROM ${Q.name.toUpperCase()}`) + 20); g.fillStyle = '#0c0a12'; g.fillRect(8, ry - 1, tw + 2, 16); g.fillStyle = '#2c2839'; g.fillRect(9, ry, tw, 14); g.fillStyle = Q.col; g.fillRect(9, ry, 3, 14);
+    if (R.request && !toastUp && !under(slot(0))){ const Q = R.request, ry = slot(0), tw = Math.min(W - 16, textWidth(`REQUEST FROM ${Q.name.toUpperCase()}`) + 20); g.fillStyle = '#0a0b0e'; g.fillRect(8, ry - 1, tw + 2, 16); g.fillStyle = '#2c313a'; g.fillRect(9, ry, tw, 14); g.fillStyle = Q.col; g.fillRect(9, ry, 3, 14);
       T(g, fit(`REQUEST FROM ${Q.name.toUpperCase()}`, tw - 12), 16, ry + 4, GOLD); this.hits.push({x: 8, y: ry - 2, w: tw + 4, h: 18, fn: () => this.open({k: 'request', back: 'realm'}), tip: 'request'}); this.tallLast(); }
     if (!toastUp){ const s1 = slot(R.request ? 1 : 0), s2 = slot((R.request ? 1 : 0) + (this.threat() ? 1 : 0)); if (!under(s1)) this.threatChip(g, W, s1, 'realm'); if (!sqC && !under(s2)) this.eventChip(g, W, s2); }      // (a followed squad's card has its own WATCH)
     // the feed: the latest line; tap for the rest
@@ -2990,6 +2990,7 @@ export class Hud {
     this.headerB = y0 + Math.max(ph, 18);
     const EPIC = /^epic:/.test(S.id || '');      // an epic's scene (iq-m5-187): its stage and budgets under the header, its cards, and the way so far
     if (EPIC){ const eh = epicLine(this, g, 4, this.headerB + 2, W - 8); this.headerB += eh + 2; }
+    if (this.watchCtl) this.headerB += watchTop(this, g, run, W, this.headerB + 2) + 2;      // the watch frame's ribbon (view/watchframe.js)
     const nH = run.heroes.length, cols = nH > 6 ? 4 : nH > 4 ? 3 : 2, rowsN = Math.max(2, Math.ceil(nH/cols)), panH = 12 + rowsN*24;      // (a great beast's hunt: up to twelve, four to a row, iq-m5-277)
     const navY = H - 34 - (this.bottom || 0), partyY = navY - panH - 6;
     const tick = []; for (let i = run.log.length - 1; i >= 0 && tick.length < FEED_LINES; i--){ const l = run.log[i];
@@ -3010,7 +3011,7 @@ export class Hud {
       if (h.downed){ g.fillStyle = 'rgba(18,16,24,.65)'; g.fillRect(x + 1, y + 1, 16, 16); }
       const lvT = cols > 2 ? (h.downed ? '' : String(h.lv)) : h.downed ? 'DOWN' : 'Lv ' + h.lv, room = bw - (lvT ? textWidth(lvT) + 3 : 0), showLv = textWidth(nm(h)) <= room;      /* a long name keeps its whole width and the level gives way (iq-m5-290) */
       T(g, nm(h), x + 22, y, h.downed ? FAINT : CREAM); if (showLv) T(g, lvT, x + 22 + bw, y, FAINT, 'right');      // (three to a row: the name's colour says who is down)
-      g.fillStyle = '#121018'; g.fillRect(x + 22, y + 10, bw, 5); g.fillStyle = '#3a1418'; g.fillRect(x + 23, y + 11, bw - 2, 3);
+      g.fillStyle = '#0e1013'; g.fillRect(x + 22, y + 10, bw, 5); g.fillStyle = '#3a1418'; g.fillRect(x + 23, y + 11, bw - 2, 3);
       const v = Math.max(0, h.hp / h.maxHp); g.fillStyle = '#c83a3a'; g.fillRect(x + 23, y + 11, Math.round((bw - 2)*v), 3); g.fillStyle = '#ee6a5a'; g.fillRect(x + 23, y + 11, Math.round((bw - 2)*v), 1); });
     // how it ended (iq-m5-064, the user's point 4): once the scene has played out, a card says what was gained or lost,
     // who was hurt and what it means; CONTINUE goes back
@@ -3019,9 +3020,10 @@ export class Hud {
         nine(g, 'plate', bx, navY + 6, bws, 18, 4); T(g, t, bx + bws/2, navY + 11, i ? DIM : GOLD, 'center'); this.hits.push({x: bx - 2, y: navY + 2, w: bws + 4, h: 26, fn, tip: i ? 'epicWaits' : 'epicWay'}); });
       this.drawNote(g, W, navY); return; }
     // a place's own scene (iq-m5-043): back to its town; a road scene: back to the map
+    const WC = this.watchCtl; if (WC) watchEnd(this, g, run, W, H, navY);      // its card at the end: what it paid, the champions crowned
     const back = S.place ? 'BACK TO THE TOWN' : 'BACK TO THE MAP', bw0 = Math.max(100, textWidth(back) + 16);
     nine(g, 'plate', W/2 - bw0/2, navY + 6, bw0, 18, 4); T(g, back, W/2, navY + 11, GOLD, 'center');
-    this.hits.push({x: W/2 - bw0/2 - 4, y: navY + 2, w: bw0 + 8, h: 26, fn: () => { this.watchScene = false; this.sceneBack = null; this.open(S.place ? {k: 'town', place: S.place} : {k: 'realm'}); }});
+    this.hits.push({x: W/2 - bw0/2 - 4, y: navY + 2, w: bw0 + 8, h: 26, fn: () => { if (WC) return WC.close(); this.watchScene = false; this.sceneBack = null; this.open(S.place ? {k: 'town', place: S.place} : {k: 'realm'}); }});
     this.drawNote(g, W, navY);
   }
   /* how a road scene ended (iq-m5-064; since iq-m5-196, the user's point 4, a small card over the map once the scene has
@@ -3063,31 +3065,31 @@ export class Hud {
     this.hits.unshift({x: 8, y: y - 10, w, h: ch + 10, fn: () => { this.sceneToast = null; }, tip: S.afloat ? 'waterEvents' : 'sceneOutcome'}); }
   /* the scene fading away at its end (iq-m5-196) */
   sceneFadeOver(g, W, H, run){ const F = this.sceneFade; if (!F || F.run !== run) return;
-    const p = Math.min(1, (performance.now() - F.t0)/SCENE_FADE_MS); g.fillStyle = `rgba(7,6,10,${(.95*ease(p)).toFixed(3)})`; g.fillRect(0, 0, W, H); this.hits = []; }
+    const p = Math.min(1, (performance.now() - F.t0)/SCENE_FADE_MS); g.fillStyle = `rgba(8,9,11,${(.95*ease(p)).toFixed(3)})`; g.fillRect(0, 0, W, H); this.hits = []; }
   eventChip(g, W, ry){
     if (this.epicHeld){ const eh = epicChip(this, g, W, ry); if (eh) return eh; }      // an epic waiting for the player (iq-m5-187)
     if (this.sceneLive && !this.watchScene && !(this.sceneRun && /^epic:/.test(this.sceneRun.scene.id || ''))){ const txt = `${this.scenePlace ? `IN ${String(placeName(this.scenePlace)).toUpperCase()}` : this.sceneRun && this.sceneRun.scene.afloat ? 'ON THE WATER' : 'ON THE ROAD'}: ${this.sceneLive.toUpperCase()}  ·  WATCH`, CL = wrap(txt, W - 28), ch = CL.length*10 + 4, _up = (ry -= ch - 14), tw = Math.min(W - 16, Math.max(...CL.map(l => textWidth(l))) + 20), x = 8;
-      g.fillStyle = '#0c0a12'; g.fillRect(x, ry - 1, tw + 2, ch + 2); g.fillStyle = '#2c2416'; g.fillRect(x + 1, ry, tw, ch); g.fillStyle = '#e8b04a'; g.fillRect(x + 1, ry, 3, ch);
+      g.fillStyle = '#0a0b0e'; g.fillRect(x, ry - 1, tw + 2, ch + 2); g.fillStyle = '#2c2416'; g.fillRect(x + 1, ry, tw, ch); g.fillStyle = '#e8b04a'; g.fillRect(x + 1, ry, 3, ch);
       CL.forEach((l, i) => T(g, l, x + 8, ry + 4 + i*10, GOLD)); this.hits.push({x, y: ry - 2, w: tw + 4, h: ch + 4, fn: () => { this.watchScene = true; this.modal = null; }}); this.tallLast(); return ch + 4; }
     { const BE = this.guild && this.guild.realm && beyondNow(this.guild, this.beyondSeen || (this.beyondSeen = new Set()));      // what happened beyond the dungeon (sim/beyond.js, iq-m5-067)
       if (BE && this.onWatchBeyond){ const txt = `${(BE.sub || 'Beyond the dungeon').toUpperCase()}  ·  WATCH`, CL = wrap(txt, W - 28), ch = CL.length*10 + 4, _up = (ry -= ch - 14), tw = Math.min(W - 16, Math.max(...CL.map(l => textWidth(l))) + 20), x = 8;
-        g.fillStyle = '#0c0a12'; g.fillRect(x, ry - 1, tw + 2, ch + 2); g.fillStyle = '#1e2a26'; g.fillRect(x + 1, ry, tw, ch); g.fillStyle = ((this.guild.realm.loans || []).some(L => L.beyond === BE.id && L.phase === 'job')) ? '#e8b04a' : BE.won ? '#7ac87a' : '#d86a4a'; g.fillRect(x + 1, ry, 3, ch);      // (a lent hero still at it: no colour of the outcome yet, iq-m5-144)
+        g.fillStyle = '#0a0b0e'; g.fillRect(x, ry - 1, tw + 2, ch + 2); g.fillStyle = '#1e2a26'; g.fillRect(x + 1, ry, tw, ch); g.fillStyle = ((this.guild.realm.loans || []).some(L => L.beyond === BE.id && L.phase === 'job')) ? '#e8b04a' : BE.won ? '#7ac87a' : '#d86a4a'; g.fillRect(x + 1, ry, 3, ch);      // (a lent hero still at it: no colour of the outcome yet, iq-m5-144)
         CL.forEach((l, i) => T(g, l, x + 8, ry + 4 + i*10, GOLD)); this.hits.push({x, y: ry - 2, w: tw + 4, h: ch + 4, fn: () => { if (!this.onWatchBeyond(BE)) this.beyondSeen.add(BE.id); }}); this.tallLast(); return ch + 4; } }
     const E = this.guild && this.guild.realm && gathering(this.guild); if (!E) return this.companyChip(g, W, ry);
     const txt = E.kind === 'ball' ? `${HOUSES[E.host].name.replace('House ', '').toUpperCase()} GUILD BALL IN GREYWATER  ·  WATCH` : 'HARVEST FAIR IN GREYWATER  ·  WATCH', CL = wrap(txt, W - 28), ch = CL.length*10 + 4, _up = (ry -= ch - 14), tw = Math.min(W - 16, Math.max(...CL.map(l => textWidth(l))) + 20), x = 8;
-    g.fillStyle = '#0c0a12'; g.fillRect(x, ry - 1, tw + 2, ch + 2); g.fillStyle = '#262236'; g.fillRect(x + 1, ry, tw, ch); g.fillStyle = E.kind === 'ball' ? HOUSES[E.host].cols[1] : '#e8b04a'; g.fillRect(x + 1, ry, 3, ch);
+    g.fillStyle = '#0a0b0e'; g.fillRect(x, ry - 1, tw + 2, ch + 2); g.fillStyle = '#262236'; g.fillRect(x + 1, ry, tw, ch); g.fillStyle = E.kind === 'ball' ? HOUSES[E.host].cols[1] : '#e8b04a'; g.fillRect(x + 1, ry, 3, ch);
     CL.forEach((l, i) => T(g, l, x + 8, ry + 4 + i*10, GOLD)); this.hits.push({x, y: ry - 2, w: tw + 4, h: ch + 4, fn: () => { if (this.onWatchHappen) this.onWatchHappen(`town:${E.from/HOUR}:gather:${E.kind}`, 'town'); else this.open({k: 'town', place: 'town'}); }}); this.tallLast(); return ch + 4; }      // (iq-m5-143: to the square, watching the great day itself)
   /* the Company's town has something going on (view/townstage.js): IN THORNBY: A BRAWL  ·  WATCH */
   companyChip(g, W, ry){
     const C = this.companyHappen; if (!C) return this.bivouacChip(g, W, ry); const txt = `IN ${String(placeName(C.place)).toUpperCase()}: ${C.title}  ·  WATCH${C.attend ? '  ·  ' + C.attend : ''}`, CL = wrap(txt, W - 28), ch = CL.length*10 + 4, _up = (ry -= ch - 14), tw = Math.min(W - 16, Math.max(...CL.map(l => textWidth(l))) + 20), x = 8;
-    g.fillStyle = '#0c0a12'; g.fillRect(x, ry - 1, tw + 2, ch + 2); g.fillStyle = '#2c2416'; g.fillRect(x + 1, ry, tw, ch); g.fillStyle = '#e8b04a'; g.fillRect(x + 1, ry, 3, ch);
+    g.fillStyle = '#0a0b0e'; g.fillRect(x, ry - 1, tw + 2, ch + 2); g.fillStyle = '#2c2416'; g.fillRect(x + 1, ry, tw, ch); g.fillStyle = '#e8b04a'; g.fillRect(x + 1, ry, 3, ch);
     CL.forEach((l, i) => T(g, l, x + 8, ry + 4 + i*10, GOLD)); this.hits.push({x, y: ry - 2, w: tw + 4, h: ch + 4, fn: () => { this.happenWatch = C.key; this.happenHide = null; this.onWatchHappen && this.onWatchHappen(C.key, C.place); }}); this.tallLast(); return ch + 4; }
   threatChip(g, W, ry, back){
     const R = this.threat(); if (!R) return; const G = this.guild, live = !!R.live, Q = live ? R.live : R.plan;
     const cult = Q.cult || Q.by === 'cult', CD = raidCountdown(G), when = CD ? CD.words.toUpperCase() : 'ANY MOMENT';      // (one countdown everywhere, sim/vault.js, iq-m5-136)
     const txt = live ? (cult ? 'THE ASHEN CULT ASSAULTS THE HALL  ·  WATCH' : `RAID ON THE HALL  ·  ${Q.name.toUpperCase()}  ·  WATCH`) : cult ? `CULTISTS GATHER  ·  ASSAULT ${when}` : `SCOUTS SEEN  ·  ${Q.name.toUpperCase()}  ·  ${when}`;
     const CL = wrap(txt, W - 28), ch = CL.length*10 + 4, _up = (ry -= ch - 14), tw = Math.min(W - 16, Math.max(...CL.map(l => textWidth(l))) + 20), x = W - 8 - tw - 2;
-    g.fillStyle = '#0c0a12'; g.fillRect(x, ry - 1, tw + 2, ch + 2); g.fillStyle = live ? '#3a1418' : '#2c2416'; g.fillRect(x + 1, ry, tw, ch); g.fillStyle = (Q.cols || ['#c42a2a'])[0]; g.fillRect(x + 1, ry, 3, ch);
+    g.fillStyle = '#0a0b0e'; g.fillRect(x, ry - 1, tw + 2, ch + 2); g.fillStyle = live ? '#3a1418' : '#2c2416'; g.fillRect(x + 1, ry, tw, ch); g.fillStyle = (Q.cols || ['#c42a2a'])[0]; g.fillRect(x + 1, ry, 3, ch);
     CL.forEach((l, i) => T(g, l, x + 8, ry + 4 + i*10, live ? '#ff9a8a' : GOLD));
     this.hits.push({x, y: ry - 2, w: tw + 4, h: ch + 4, fn: () => live ? (this.onWatchLive ? this.onWatchLive() : this.open({k: 'hallmap'})) : this.open({k: 'vault', back}), tip: cult ? 'cult' : live ? 'raids' : 'scouts'}); this.tallLast();
   }
@@ -3174,7 +3176,7 @@ export class Hud {
       this.tabs(g, x + 10, ly, w - 20, TOWN_CROWD.map(([v, nm]) => [String(v), nm, 'townCrowd']), String(S.tcrowd), k => { setSetting(G, 'tcrowd', +k); save(); }); ly += 22;
       para(S.tcrowd ? 'Fewer nameless passers-by and porters walk the streets: less to draw each frame, so a busy town moves more smoothly. Every townsperson with a name, your heroes and every event are still there.' : 'Every passer-by walks the streets. Choose FEWER if a busy town feels slow on this phone.', DIM); }
     // the frame meter (iq-m5-401, view/framemeter.js): a plate at the top left with frames a second, work per frame and drawing calls
-    ly += 6; this.tipT(g, 'FRAME METER', x + 10, ly, GOLD, 'left', 'frameMeter'); ly += 12;
+    ly += 6; this.tipT(g, 'FRAME METER (FOR TESTING)', x + 10, ly, GOLD, 'left', 'frameMeter'); ly += 12;
     this.tabs(g, x + 10, ly, w - 20, METER_SET.map(([v, nm]) => [String(v), nm, 'frameMeter']), String(S.meter), k => { setSetting(G, 'meter', +k); save(); }); ly += 22;
     para(S.meter ? 'Shown at the top left: frames drawn in the last second, the time the game spent on each, and drawing calls per frame. Turn it OFF for play.' : 'Off. Turn it ON to see what each frame asks of the phone, place by place.', DIM);
     // how the world is drawn (WebGL stage 1, gfx/glbatch.js): CLASSIC (Canvas 2D) or the graphics chip, on this device, from the game's next start
@@ -3189,6 +3191,7 @@ export class Hud {
     this.tipT(g, 'VOLUME', x + 10, ly, GOLD, 'left', 'soundVol'); ly += 12;
     this.tabs(g, x + 10, ly, w - 20, VOLUME.map(([v, nm]) => [String(v), nm, 'soundVol']), String(S.vol), k => { setSetting(G, 'vol', +k); save(); }); ly += 22;
     para(!S.music && !S.fx ? 'The game is silent.' : `${S.music ? 'A quiet score that follows the place and the moment' : 'No score'}${S.fx ? `${S.music ? ', with' : '; only'} the sounds of the world: steel, steps, fire, spells, rain and crowds` : ''}. It starts at your first touch and keeps to the phone's silent switch.`, DIM);
+    ly = rideSettings(this, g, G, x, ly + 6, w, save);      // RIDING OUT: watch or skip, by kind (view/ridenote.js, 15 Dec)
     // the version as a button (iq-m5-241, view/update.js): a tap looks for a newer build, saves and reloads into it
     ly += 6; this.tipT(g, 'VERSION', x + 10, ly, GOLD, 'left', 'version'); ly += 10;
     { const TB = this.thumb(0), lbl = 'WHAT\'S NEW', cw = textWidth(lbl) + 12, vy = ly + Math.round((TB - 14)/2);      /* the version and WHAT'S NEW side by side (iq-m5-315) */
@@ -3213,8 +3216,8 @@ export class Hud {
     let lv = 0; if (need.reduce((a, n) => a + n, 0) < room){ lv = room/list.length;
       for (let it = 0; it < 8; it++){ const sum = need.reduce((a, n) => a + Math.max(n, lv), 0), low = need.filter(n => n <= lv).length; if (Math.abs(sum - room) < .5 || !low) break; lv += (room - sum)/low; } }
     const widths = need.map(n => Math.max(n, lv)), extra = 0;
-    list.forEach(([k, nm], i) => { const tw = Math.floor(widths[i] + extra), on = cur === k; nine(g, 'plate', bx, y, tw, 16, 4); if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, y + .5, tw - 1, 15); }
-      T(g, nm, bx + tw/2, y + 5, on ? GOLD : FAINT, 'center'); const hx = bx, TH = Math.max(16, this.thumb(0)); this.hits.push({x: hx, y: y + 20 - TH, w: tw, h: TH, fn: () => set(k), tip: list[i][2], on});      /* (a thumb's tap, grown up over the title's row: iq-m5-215) */      /* (on: the tab showing, which a press leaves as it is) */ at.push([k, bx, tw]); bx += tw + gap; });
+    list.forEach(([k, nm], i) => { const tw = Math.floor(widths[i] + extra), on = cur === k; nine(g, 'plate', bx, y, tw, 16, 4, on ? 'tabOn' : null);
+      T(g, nm, bx + tw/2, y + 5, on ? GOLD : DIM, 'center'); const hx = bx, TH = Math.max(16, this.thumb(0)); this.hits.push({x: hx, y: y + 20 - TH, w: tw, h: TH, fn: () => set(k), tip: list[i][2], on, vis: {x: hx, y, w: tw, h: 16}});      /* (a thumb's tap, grown up over the title's row: iq-m5-215) */      /* (on: the tab showing, which a press leaves as it is) */ at.push([k, bx, tw]); bx += tw + gap; });
     return at;
   }
   /* HEROES · STASH · TAVERN · RELICS (iq-m5-172, A1: the stash, the tavern and relics are tabs of the HEROES sheet): drawn
@@ -3254,6 +3257,7 @@ export class Hud {
     const G = this.guild, F = fixForge(G), m = this.modal, tab = forgeTabOf(m), save = () => this.onGuild && this.onGuild(), t = forgeTier(G);
     const say = why => { this.note = {text: why, t: 0}; };
     panel(g, x, y, w, h, 'FORGE'); closeBtn(); let ly = y + 8;
+    if (tab !== 'make' && !m.fj && !this.sel) this.footAct = {label: 'MAKE SOMETHING', fn: () => { m.tab = 'make'; }, tip: 'forge'};      // (the foot bar's main action, iron and brass: 14 Dec)
     { const AW = anvilWords(G); ly += headBox(this, g, x, ly, w, AW.title, AW.body, F.queue.length ? 'forgeQueue' : 'forge') + 5; }
     const away = new Set(awayNames(G)), sp = smithSpeed(G, [...away]), fast = forgeFx(t).fast || 1, FOOT = 24;
     const costTxt = c => [c.gold ? `${whole(c.gold)} gold` : '', ...Object.entries(c.mats).filter(([, v]) => v).map(([k, v]) => `${v} ${k === 'ember' ? (v === 1 ? 'Ember shard' : 'Ember shards') : k === 'down' ? 'phoenix down' : k}`)].filter(Boolean).join(', ');
@@ -3261,14 +3265,14 @@ export class Hud {
     // the foot: the gold and the materials, each its tip (every tab)
     const foot = () => { const fy = y + h - 8 - FOOT + 8; let mx = x + 10; mx += this.tipT(g, `GOLD ${whole(G.gold)}`, mx, fy, GOLD, 'left', 'gold'); mx += T(g, '  ·  ', mx, fy, FAINT);
       Object.entries(MATERIALS).forEach(([k, nm], i) => { const t0 = `${nm.split(' ')[1]} ${G.materials[k] || 0}`; if (mx + textWidth(t0) > x + w - 8) return; const tw = T(g, t0, mx, fy, FAINT); this.tipHit(mx - 2, fy - 3, tw + 4, 13, 'mat:' + k); mx += tw; if (i < 3) mx += T(g, '  ·  ', mx, fy, FAINT); }); };
-    if (!t){ ly = para('Build the forge in the hall first (HALL, BUILD). Tier 1 tempers gear and fuses gems; tier 2 reforges and cuts sockets; tier 3 forges new pieces and imprints; tiers 4 and 5 work two orders at once.', x + 10, ly, w - 20, FAINT) + 6;
+    if (!t){ ly = para('Build the forge in the hall first. Tier 1 tempers gear and fuses gems; tier 2 reforges and cuts sockets; tier 3 forges new pieces and imprints; tiers 4 and 5 work two orders at once.', x + 10, ly, w - 20, FAINT) + 6;
       this.button(g, x + 10, ly, w - 20, 'RAISE THE FORGE', null, GOLD); this.hits[this.hits.length - 1].fn = () => this.open({k: 'room', id: 'forge', prev: m}); this.hits.push({x, y, w, h, fn: () => {}}); return; }
-    this.tabs(g, x + 10, ly, w - 20, [['work', 'IMPROVE A PIECE', 'forgeWork'], ['make', 'MAKE NEW', 'forgeMake'], ['forge', F.queue.length ? `UPGRADE THE FORGE ${F.queue.length}` : 'UPGRADE THE FORGE', 'forgeHouse']], tab, k => { if (k === tab) return; m.tab = k; this.sel = null; m.fj = null; });
+    this.tabs(g, x + 10, ly, w - 20, [['work', 'IMPROVE A PIECE', 'forgeWork'], ['make', 'MAKE NEW', 'forgeMake'], ['forge', F.queue.length ? `QUEUE AND SMITHS ${F.queue.length}` : 'QUEUE AND SMITHS', 'forgeHouse']], tab, k => { if (k === tab) return; m.tab = k; this.sel = null; m.fj = null; });
     ly += 22;
     const B = [], RH = Math.max(this.thumb(0, TAP.row), 24);
     /* a row of the pattern: an icon in its ring (a piece), the name, a second line, the key fact on the right; dim with why */
     const frow = o => { const iw = o.it ? 30 : 0, rw = o.right ? textWidth(o.right) + 8 : 0, nl = wrap(o.name, w - 34 - iw - rw), sl = o.sub ? wrap(o.sub, w - 34 - iw) : [], bh = Math.max(RH - 2, (nl.length + sl.length)*10 + 6, o.it ? (o.compact ? 26 : 28) : 0);
-      return {h: bh + 3, row: true, draw: by => { g.fillStyle = o.on ? '#2e2a1a' : o.dim ? '#17151d' : '#1c1924'; g.fillRect(x + 8, by, w - 16, bh); if (o.mark){ g.fillStyle = o.mark; g.fillRect(x + 8, by, 3, bh); }
+      return {h: bh + 3, row: true, draw: by => { g.fillStyle = o.on ? '#3a2f1a' : o.dim ? '#181b20' : '#252a32'; g.fillRect(x + 8, by, w - 16, bh); if (o.mark){ g.fillStyle = o.mark; g.fillRect(x + 8, by, 3, bh); }
         if (o.it){ blit(g, 'sslot', x + 14, by + Math.round(bh/2) - 12); if (o.it.rar !== 'com') blit(g, 'sring_' + o.it.rar, x + 14, by + Math.round(bh/2) - 12); blit(g, itemIcon(o.it), x + 15, by + Math.round(bh/2) - 11); }
         const ty = o.compact ? by + Math.round((bh - nl.length*10)/2) + 1 : by + 3; nl.forEach((l, i) => T(g, l, x + 16 + iw, ty + i*10, o.dim ? DIM : o.col || CREAM)); if (o.right) T(g, o.right, x + w - 14, o.compact ? by + Math.round(bh/2) - 4 : by + 3, o.dim ? FAINT : o.rcol || DIM, 'right');
         sl.forEach((l, i) => T(g, l, x + 16 + iw, by + 3 + (nl.length + i)*10, o.dim && i === sl.length - 1 && o.why ? '#ffb070' : o.scol || FAINT));
@@ -3300,14 +3304,14 @@ export class Hud {
         const it = e.it, wh = e.who && G.heroes[e.who], out = e.who && away.has(e.who);
         if (this.rfA && this.rfA.key === this.sel && !m.fj) m.fj = 'reforge';      // (an affix chosen: the reforge's card stays open)
         const rfA = this.rfA && this.rfA.key === this.sel ? this.rfA.ai : null;
-        // the chosen piece, with CHANGE to choose another
-        { const cw = textWidth('CHANGE') + 12, sub = `${e.who ? (out ? `${e.who}, away: the work waits for them` : `worn by ${e.who}`) : 'in the stash'}  ·  power ${it.power}  ·  tempered ${it.temper || 0} of ${maxTempers(G, it)}${maxSockets(G, it) ? `  ·  sockets ${(it.sockets || []).length} of ${maxSockets(G, it)}` : ''}`, nl = wrap(it.name, w - 60 - cw), sl = wrap(sub, w - 72 - cw), bh = Math.max(30, (nl.length + sl.length)*10 + 8);
-          B.push({h: bh + 4, draw: by => { g.fillStyle = '#2e2a1a'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = GOLD; g.fillRect(x + 8, by, 3, bh);
+        // the chosen piece, with OTHER PIECE to choose another (it said only CHANGE, menus audit 14 Dec)
+        { const cw = textWidth('OTHER PIECE') + 12, sub = `${e.who ? (out ? `${e.who}, away: the work waits for them` : `worn by ${e.who}`) : 'in the stash'}  ·  power ${it.power}  ·  tempered ${it.temper || 0} of ${maxTempers(G, it)}${maxSockets(G, it) ? `  ·  sockets ${(it.sockets || []).length} of ${maxSockets(G, it)}` : ''}`, nl = wrap(it.name, w - 60 - cw), sl = wrap(sub, w - 72 - cw), bh = Math.max(30, (nl.length + sl.length)*10 + 8);
+          B.push({h: bh + 4, draw: by => { g.fillStyle = '#3a2f1a'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = GOLD; g.fillRect(x + 8, by, 3, bh);
             blit(g, 'sslot', x + 14, by + Math.round(bh/2) - 12); if (it.rar !== 'com') blit(g, 'sring_' + it.rar, x + 14, by + Math.round(bh/2) - 12); blit(g, itemIcon(it), x + 15, by + Math.round(bh/2) - 11);
             nl.forEach((l, i) => T(g, l, x + 46, by + 4 + i*10, RCOL[it.rar])); sl.forEach((l, i) => T(g, l, x + 46, by + 4 + (nl.length + i)*10, DIM)); this.tipHit(x + 8, by, w - 24 - cw, bh, {item: it});
-            chip(this, g, x + w - 14 - cw, by + Math.round(bh/2) - 7, 'CHANGE', () => { this.sel = null; m.fj = null; this.rfA = null; }); this.withTip('forgeWork'); this.tallLast(); }}); }
+            chip(this, g, x + w - 14 - cw, by + Math.round(bh/2) - 7, 'OTHER PIECE', () => { this.sel = null; m.fj = null; this.rfA = null; }); this.withTip('forgeWork'); this.tallLast(); }}); }
         // its sockets, each gem taken out with a tap
-        (it.sockets || []).forEach((q, i) => { const canOut = q && !out; B.push({h: canOut ? Math.max(16, this.thumb(4)) : 12, draw: by => { g.fillStyle = q ? GEMS[q.k].col : '#2c2839'; g.fillRect(x + 12, by + 2, 5, 5);
+        (it.sockets || []).forEach((q, i) => { const canOut = q && !out; B.push({h: canOut ? Math.max(16, this.thumb(4)) : 12, draw: by => { g.fillStyle = q ? GEMS[q.k].col : '#2c313a'; g.fillRect(x + 12, by + 2, 5, 5);
           T(g, fit(q ? `${gemName(q)}  ${gemShort(q)}` : 'An empty socket', canOut ? w - 100 : w - 30), x + 21, by + 1, q ? CREAM : FAINT); this.tipHit(x + 8, by - 2, (canOut ? w - 100 : w - 30) + 12, 13, q ? {gem: q} : 'socket');
           if (canOut){ T(g, 'TAKE OUT', x + w - 12, by + 1, DIM, 'right'); this.hits.push({x: x + w - 76, y: by - 6, w: 70, h: Math.max(16, this.thumb(4)), fn: () => { unsetGem(G, it, i); save(); say(`${gemName(q)} taken out: back in the pouch.`); }, tip: 'socket'}); } }}); });
         // what the forge can do to it: each job with what it changes, its time and price; dim with why it cannot
@@ -3349,9 +3353,18 @@ export class Hud {
             else { order(G, k, it, k === 'reforge' ? {who: e.who, ai: rfA} : {who: e.who}); say(`${RECIPES[k].name}: ${the(it.name)} goes on the queue.`); }
             m.fj = null; this.rfA = null; save(); };
           const ordLab = k === 'gem' ? 'SET IT' : k === 'refit' ? 'REFIT IT' : k === 'renew' ? 'RENEW IT' : 'ORDER IT';
-          if (k === 'reforge' && reforgeable(it).length > 1) B.push(btn2(['CHOOSE AFFIX', GOLD, () => { const RP = reforgePlan(G, it, wh || null, rfA), L = reforgeable(it).filter(i => i !== RP.steward), at = rfA == null ? -1 : L.indexOf(rfA); this.rfA = {key: this.sel, ai: at + 1 < L.length ? L[at + 1] : null}; }, 'reforgeChoose'], [ordLab, GREEN, go, 'recipe:reforge']));
-          else if (k === 'imprint' && CANDS.length > 1) B.push(btn2(['OTHER POWER', GOLD, () => { m.ipp = (pi + 1) % CANDS.length; }, 'roll'], ['IMPRINT IT', GREEN, go, 'imprint']));
-          else if (k === 'refit' && xo.WTS.length > 1) B.push(btn2(['OTHER WEIGHT', GOLD, () => { const i2 = xo.WTS.indexOf(xo.wt); this.refitTo = {key: this.sel, wt: xo.WTS[(i2 + 1) % xo.WTS.length]}; }, 'setRefit'], [ordLab, GREEN, go, 'setRefit']));
+          /* the job's own choice as a list, every option at once with the chosen one marked (menus audit, 14 Dec: the
+             CHOOSE AFFIX, OTHER POWER and OTHER WEIGHT buttons stepped through them one tap at a time) */
+          const pickList = (head, htip, rows) => { B.push(this.tb(g, head, x + 16, w - 32, GOLD, 3, htip)); for (const r of rows) B.push(frow(r)); };
+          if (k === 'reforge' && reforgeable(it).length > 1){ const RP = reforgePlan(G, it, wh || null, rfA);
+            pickList('WHICH AFFIX ROLLS AGAIN', 'reforgeChoose', reforgeable(it).map(i => ({name: affixText(it.affixes[i]), sub: i === RP.steward ? `The Steward's pick: the one ${wh ? first(e.who) : 'its wearer'} needs least` : 'Roll this one again instead', on: RP.pick === i, mark: RP.pick === i ? GOLD : null, right: RP.pick === i ? 'CHOSEN' : '', rcol: GOLD, tip: 'reforgeChoose', fn: () => { this.rfA = {key: this.sel, ai: i === RP.steward ? null : i}; }})));
+            B.push(btn(ordLab, GREEN, go, 'recipe:reforge')); }
+          else if (k === 'imprint' && CANDS.length > 1){ const RE = rollEntries(G);
+            pickList('WHICH POWER', 'imprint', CANDS.map((q, i) => ({name: POWERS[q][0], sub: (RE.find(z => z.id === q) || {}).text || '', on: i === pi, mark: i === pi ? GOLD : null, right: i === pi ? 'CHOSEN' : '', rcol: GOLD, tip: 'imprint', fn: () => { m.ipp = i; }})));
+            B.push(btn('IMPRINT IT', GREEN, go, 'imprint')); }
+          else if (k === 'refit' && xo.WTS.length > 1){
+            pickList('WHICH WEIGHT', 'setRefit', xo.WTS.map(q => { const why = refitWhy(G, it, q); return {name: `${q.charAt(0).toUpperCase() + q.slice(1)} armour`, sub: why ? why.charAt(0).toUpperCase() + why.slice(1) + '.' : `For a ${q} wearer.`, dim: !!why, on: xo.wt === q, mark: xo.wt === q ? GOLD : null, right: xo.wt === q ? 'CHOSEN' : '', rcol: GOLD, tip: 'setRefit', fn: () => { this.refitTo = {key: this.sel, wt: q}; }}; }));
+            B.push(btn(ordLab, GREEN, go, 'setRefit')); }
           else B.push(btn(ordLab, GREEN, go, tip)); }
         B.push(groupTitle(this, g, x + 2, 'THE CARD', 'itemCard'));
         for (const r of cardRows(this, g, G, it, {where: e.who ? 'worn' : 'stash', who: e.who || null}, x, w)) B.push(r);
@@ -3494,14 +3507,16 @@ export class Hud {
     row('GOLD', `${whole(safeGold(G))} safe in reserve  ·  ${whole(exposedGold(G))} at risk`);
     { const ly0 = ly, vm = this.modal; row('STASH', `${G.stash.length} of ${stashCap(G) + 10*((G.perks || {}).vault || 0)} items  ·  ${lockedCount(G)} of ${lockSlots(G)} lock slots used  ›`, GOLD);      /* (a tap opens HEROES › STASH, BACK TO THE TREASURE ROOM, iq-m5-324a) */
       this.hits.push({x: x + 66, y: ly0 - 3, w: w - 72, h: ly - ly0 + 2, fn: () => this.open({k: "stash", prev: vm}), tip: 'stash', go: 'stash'}); }
-    row('TROPHIES', G.trophies.length ? `${G.trophies.length}  ·  latest: ${G.trophies[G.trophies.length - 1].name}` : 'None yet. A first clear of a site hangs its boss\'s trophy here.');
+    { const TS = trophiesSeen(G); row('TROPHIES', TS.length ? `${TS.length}  ·  latest: ${TS[TS.length - 1].name}` : 'None yet. A first clear of a site hangs its boss\'s trophy here.'); }      /* (a cup or laurel shown once its bout has played, 15 Dec) */
     const guards = Object.entries(G.heroes).filter(([, hh]) => hh.duty === 'guard');
     row('GUARDS', guards.length ? guards.map(([n, hh]) => `${n} (${injured(G, hh) ? 'wounded' : away.includes(n) ? 'out' : sh.post.includes(n) ? 'on post' : 'asleep'})`).join(', ') + `  ·  ${guards.reduce((a, [, hh]) => a + guardWage(hh), 0)} gold a day` : 'Nobody yet: SET GUARDS below puts heroes on guard duty.', guards.length ? CREAM : FAINT);
     const L = R.last; if (L) row('LAST RAID', L.won ? `${onDay(L.day, G)}: ${L.by} beaten off (+${L.renown} renown${L.gear.length ? `, ${L.gear.length} pieces of their gear` : ''}).` : `${onDay(L.day, G)}: ${L.by} took ${whole(L.gold)} gold and ${L.items.length} items${L.trophy ? ' and a trophy' : ''}.`, L.won ? GREEN : '#ff9a8a');
+    { const vm = this.modal; for (const S of R.stolen){ if (ly + 24 > y + h - 74) break; const cw0 = textWidth('WIN IT BACK') + 12, ly0 = ly;      /* what a rival took, with the way to win it back, drawn before the replays (no dead end: the owner, 14 Dec) */
+      this.tipT(g, 'STOLEN', x + 10, ly, FAINT, 'left', 'stolen'); ly = para(`${S.name} holds ${whole(S.gold)} gold, ${S.items.length} items${S.trophy ? ' and a trophy' : ''}. ${((S.until - G.clock)/DAY).toFixed(1)} days to take it back.`, x + 70, ly, w - 90 - cw0, GOLD) + 3;
+      chip(this, g, x + w - 10 - cw0, ly0 - 3, 'WIN IT BACK', () => this.open({k: 'raids', tab: 'targets', plan: S.by, prev: vm})); this.withTip('stolen'); this.hits[this.hits.length - 1].go = 'raids'; this.tallLast(); ly = Math.max(ly, ly0 + this.thumb(0)); } }
     // the raids kept to be watched again (iq-m5-136, the user's point 18), newest first
     for (const E of raidReplays(G).slice().reverse()){ if (ly + 26 > y + h - 74) break;      /* (only those that leave the buttons clear of the bar, iq-m5-324a) */ const cw0 = textWidth('WATCH REPLAY') + 12, L0 = wrap(`${onDay(E.day, G)}: ${E.name}, ${E.won ? 'beaten off' : 'got in'}`, w - 90 - cw0);
       this.tipT(g, 'REPLAY', x + 10, ly, FAINT, 'left', 'raidReplay'); L0.forEach((l, i) => T(g, l, x + 70, ly + i*10, DIM)); chip(this, g, x + w - 10 - cw0, ly - 3, 'WATCH REPLAY', () => { this.onWatchRaid && this.onWatchRaid(E.at); }); this.withTip('raidReplay'); this.tallLast(); ly += Math.max(this.thumb(0), L0.length*10 + 4); }
-    for (const S of R.stolen) if (ly + 24 <= y + h - 74) row('STOLEN', `${S.name} holds ${whole(S.gold)} gold, ${S.items.length} items${S.trophy ? ' and a trophy' : ''}. ${((S.until - G.clock)/DAY).toFixed(1)} days to take it back (raids on rival halls come in M6).`, GOLD);
     const led = R.ledger.slice(-3).reverse().slice(0, Math.max(0, Math.floor((y + h - 74 - ly - 13)/20))); if (led.length){      /* (only as many lines as leave the buttons clear of the bar: a long one had pushed SET GUARDS under it, iq-m5-324a) */ ly += 2; this.tipT(g, 'LEDGER', x + 10, ly, FAINT, 'left', 'ledger'); ly += 11; for (const e of led) ly = para(`${onDay(e.day, G)}  ·  ${e.text}${e.gold ? `  ${e.gold > 0 ? '+' : ''}${whole(e.gold)}` : ''}`, x + 10, ly, w - 20, e.bad ? '#ffb070' : DIM) + 1; }
     const hallIn = this.inHall, nb = hallIn ? 3 : 2, bw = Math.floor((w - 20 - (nb - 1)*8) / nb), by = Math.min(Math.max(ly + 14, y + h - 60), y + h - 60);      /* (never under the bar at the foot, iq-m5-324a) */      // (clear of the bar at the foot, a thumb's tap: iq-m5-215)
     this.button(g, x + 10, by, bw, t >= maxTier('vault') ? 'FULLY BUILT' : t ? 'UPGRADE' : 'BUILD', null, t >= maxTier('vault') ? FAINT : GOLD); this.hits[this.hits.length - 1].fn = () => { if (t < maxTier('vault')) this.open({k: 'room', id: 'vault', prev: this.modal}); };
@@ -3509,7 +3524,7 @@ export class Hud {
     if (hallIn){ this.button(g, x + 26 + 2*bw, by, bw, this.hallBelow ? 'GO UP' : 'GO DOWN', null); this.hits[this.hits.length - 1].fn = () => { this.modal = {k: 'hallmap'}; this.onBelow && this.onBelow(); }; this.withTip('treasureRoom'); this.tallLast(); }      // the vault level below the treasure house, on the hall map (iq-m5-172: the hall card's VAULT plate moved here)
     this.hits.push({x, y, w, h, fn: () => {}});
   }
-  drawNote(g, W, navY){ const PL = this.pagerLabel; this.pagerLabel = null; this.drawNote0(g, W, navY); if (PL && this.noteOnPager !== PL.y) T(g, PL.text, PL.x, PL.y + 6, CREAM, 'center'); }      /* the pager's PAGE 1 OF 2, put off while a note is up, never under a note in its row (the UI audit's hero-note) */
+  drawNote(g, W, navY){ const PL = this.pagerLabel; this.pagerLabel = null; rideNoteDraw(this, g, this.guild, W); this.drawNote0(g, W, navY); if (PL && this.noteOnPager !== PL.y) T(g, PL.text, PL.x, PL.y + 6, CREAM, 'center'); }      /* the pager's PAGE 1 OF 2, put off while a note is up, never under a note in its row (the UI audit's hero-note) */
   drawNote0(g, W, navY){ if (!this.note){ this.noteOnPager = null; return; } this.noteOnPager = null; const SH = isSheet(this._modal) && !this.resBox, lines = wrap(this.note.text, W - 40), tw = Math.max(...lines.map(l => textWidth(l))) + 16, th = lines.length*10 + 6, x = Math.round((W - tw)/2), up = SH && this.sheetTop != null ? this.sheetTop - 16 - th : -1,
       ny = up >= (this.headerB || 60) ? up : navY - 8 - th - (SH && this.footOn ? SHEET_FOOT + 2 : 0);      // above the sheet where there is room (never over its last rows), else above its BACK bar
     let NY = ny; if (up < (this.headerB || 60) && SH && this.pagerTop != null && NY + th > this.pagerTop - 2 && NY < this.pagerTop + 20){      /* inside a paged sheet the note never sits on its pager (PAGE 1 OF 2 and the arrows; the UI audit's hero-note, iq-m5-319): */
@@ -3534,7 +3549,7 @@ export class Hud {
     const lines = wrap(`You were away ${hrs(C.real || C.total/1.5)}; the realm lives ${hrs(C.total/1.5)} of it.`, bw - 16), h = 34 + lines.length*10;
     panel(g, x, y, bw, h, 'WHILE YOU WERE AWAY');
     lines.forEach((l, i) => T(g, l, W/2, y + 10 + i*10, CREAM, 'center'));
-    const by = y + 14 + lines.length*10; g.fillStyle = '#121018'; g.fillRect(x + 12, by, bw - 24, 5); g.fillStyle = GOLD; g.fillRect(x + 13, by + 1, Math.round((bw - 26)*v), 3);
+    const by = y + 14 + lines.length*10; g.fillStyle = '#0e1013'; g.fillRect(x + 12, by, bw - 24, 5); g.fillStyle = GOLD; g.fillRect(x + 13, by + 1, Math.round((bw - 26)*v), 3);
   }
   /* the Company: the four the player follows and guides, where they go next, and the guild's squads */
   companySheet(g, x, y, w, h, closeBtn, para){
@@ -3553,7 +3568,7 @@ export class Hud {
             if (!out){ go(); return; }      /* (filling an open seat takes nobody out: no need to ask) */
             const what = swapWhat(G, n, out), seat = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'][C.members.indexOf(out)] || 'their';      /* (taking someone out of their seat asks first, iq-m5-406, the user) */
             askFirst(this, {title: `Put ${n} in ${out}'s seat?`, lines: [`${out} leaves the ${seat} seat of the Company and ${n} takes it.`, what ? what[0].toUpperCase() + what.slice(1) : ''].filter(Boolean), yes: `PUT ${first(n).toUpperCase()} IN`, danger: true, act: go}); }}); }}); }
-      if (!cands.length) B.push(this.tb(g, 'Every hero is already in the Company. Recruit more at the hall.', x + 10, w - 20, FAINT));
+      if (!cands.length) B.push(this.tbGo(g, 'Every hero is already in the Company. Hire more at the tavern.', x + 10, w - 20, FAINT, 4, 'RECRUITS', () => this.open({k: 'recruits', prev: m}), 'recruits'));      /* (no dead end: the owner, 14 Dec) */
       this.pagedBlocks(g, 'swap', B, x, ly, w, y + h - 8);
       this.hits.push({x, y, w, h, fn: () => {}}); return;
     }
@@ -3569,11 +3584,12 @@ export class Hud {
         if (!n && i >= seats){ const L = wrap(`The ${ORD[i]} seat opens at rank ${SEAT_RANKS[i]}.`, w - 40);      // (a seat the rank has not opened yet)
           B.push({h: L.length*10 + 8, draw: by => { g.fillStyle = '#16141c'; g.fillRect(x + 8, by - 2, w - 16, L.length*10 + 5); L.forEach((l, j) => T(g, l, x + 14, by + 1 + j*10, FAINT)); this.hits.push({x: x + 8, y: by - 2, w: w - 16, h: L.length*10 + 5, fn: () => {}, tip: 'seats'}); }}); continue; }
         if (!n){ B.push({h: 26, draw: by => { this.button(g, x + 10, by, w - 20, `ADD A HERO TO THE ${ORD[i].toUpperCase()} SEAT`); this.hits[this.hits.length - 1].fn = () => { m.swap = '+'; }; this.withTip('seats'); }}); continue; }
-        const hh = G.heroes[n], fixed = isFounder(G, n), bw = fixed ? 0 : 108, where = heroWhere(G, n) || (injured(G, hh) ? `WOUNDED ${((hh.injuredUntil - G.clock)/DAY).toFixed(1)} DAYS` : 'AT THE HALL'), sub = wrap(`${callingLine(hh)}, LV ${hh.lv || 1}  ·  ${where}${hand[n] ? `  ·  ${hand[n]} keeps the seat` : stand[n] ? `  ·  ${stand[n]} stands in` : ''}`, w - 36 - (fixed ? 60 : bw));
-        B.push({h: 12 + sub.length*10 + 4, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, 12 + sub.length*10); T(g, n, x + 14, by + 1, CREAM); sub.forEach((l, j) => T(g, l, x + 14, by + 11 + j*10, injured(G, hh) ? '#ffb070' : FAINT));
+        const sw1 = Math.max(54, textWidth('SWAP') + 12), sw2 = Math.max(54, textWidth('TAKE OUT') + 12), hh = G.heroes[n], fixed = isFounder(G, n), bw = fixed ? 0 : sw1 + sw2, where = heroWhere(G, n) || (injured(G, hh) ? `WOUNDED ${((hh.injuredUntil - G.clock)/DAY).toFixed(1)} DAYS` : 'AT THE HALL'), sub = wrap(`${callingLine(hh)}, LV ${hh.lv || 1}  ·  ${where}${hand[n] ? `  ·  ${hand[n]} keeps the seat` : stand[n] ? `  ·  ${stand[n]} stands in` : ''}`, w - 36 - (fixed ? 60 : bw));
+        B.push({h: 12 + sub.length*10 + 4, draw: by => { g.fillStyle = '#252a32'; g.fillRect(x + 8, by - 2, w - 16, 12 + sub.length*10); T(g, n, x + 14, by + 1, CREAM); sub.forEach((l, j) => T(g, l, x + 14, by + 11 + j*10, injured(G, hh) ? '#ffb070' : FAINT));
           if (fixed){ T(g, 'FOUNDER', x + w - 14, by + 1, DIM, 'right'); this.hits.push({x: x + w - 70, y: by - 2, w: 62, h: 14, fn: () => {}, tip: 'founder'}); return; }      // (the founders ride with it for good)
-          nine(g, 'plate', x + w - 120, by, 54, 16, 4); T(g, 'CHANGE', x + w - 93, by + 5, GOLD, 'center'); this.hits.push({x: x + w - 120, y: by - 2, w: 54, h: 20, fn: () => { m.swap = n; }});
-          nine(g, 'plate', x + w - 62, by, 54, 16, 4); T(g, 'EMPTY', x + w - 35, by + 5, GOLD, 'center'); this.hits.push({x: x + w - 62, y: by - 2, w: 54, h: 20, fn: () => {      /* (asks first, iq-m5-406, the user: "removing anyone from the party 5 or 6 slot has confirmation first") */
+          const b2 = x + w - 8 - sw2, b1 = b2 - 4 - sw1;      /* (SWAP and TAKE OUT, the words askFirst uses: the owner, 14 Dec) */
+          nine(g, 'plate', b1, by, sw1, 16, 4); T(g, 'SWAP', b1 + sw1/2, by + 5, GOLD, 'center'); this.hits.push({x: b1, y: by - 2, w: sw1, h: 20, fn: () => { m.swap = n; }, tip: 'seats'});
+          nine(g, 'plate', b2, by, sw2, 16, 4); T(g, 'TAKE OUT', b2 + sw2/2, by + 5, GOLD, 'center'); this.hits.push({x: b2, y: by - 2, w: sw2, h: 20, tip: 'seats', fn: () => {      /* (asks first, iq-m5-406, the user: "removing anyone from the party 5 or 6 slot has confirmation first") */
             const go = () => { if (dismiss(G, n)){ save(); say(`${n} leaves the Company; the seat stays empty until you fill it.`); } else say('That seat cannot be emptied now.'); };
             const TR = G.realm.trip, withCo = companyOut(G) && ((TR.party || []).includes(n) || (TR.carry || []).includes(n)), home = withCo ? `${first(n)} heads home to the hall when the Company next rests.` : `${first(n)} goes back to the guild's other work.`;
             askFirst(this, {title: `Take ${n} out of the Company?`, lines: [`The ${ORD[i]} seat stands empty until you fill it.`, home], yes: 'TAKE OUT', danger: true, act: go}); }}); }}); }
@@ -3588,17 +3604,10 @@ export class Hud {
         const r = pickNow(G, pl); save(); say(r === 'ok' ? `The Company turns where it stands for ${nm}.` : r === 'later' ? `The Company gets off at the next stop and makes for ${nm}.` : r ? goLine(G, nm) : `The Company can't go to ${nm} yet.`); };      // (iq-m5-407: on the road it turns at once)
       nextStopTab(this, g, x, ly, w, y + h - 8, m, goTo); this.hits.push({x, y, w, h, fn: () => {}}); return;      // the tab in the shared pattern of the list sheets (iq-m5-334n, view/nextstop.js)
     } else {
-      B.push(this.tb(g, `Heroes on the Squads job outside the Company form squads of three to ${squadSize(G)} (up to ${squadCap(G)} now: the first few under their best hand, every one past them under a captain). On their standing orders (THE MUSTER BOARD) they choose their own contracts, a touch under their level and never a Deathmark battle, and now and then work of their own from the towns' notice boards; both pay into the guild, and none of it moves the Company's quests. Their kills count half towards the Bestiary. Seen raiders send them home. FOLLOW shows a squad on the map.`, x + 10, w - 20, FAINT, 6, 'squads'));
-      if (!SQ.list.length) B.push(this.tb(g, 'No squads yet: a squad needs three free heroes on the Squads job. Recruit more at the hall.', x + 10, w - 20, DIM));
-      for (const q of SQ.list){ const ml = wrap(q.members.map(n => `${n}${n === q.leader ? ' (leader)' : ''} ${(G.heroes[n] || {}).lv || ''}`).join(', '), w - 30), A = squadAt(G, q), canCall = q.trip && !q.trip.recalled && !q.trip.callHome && A && A.phase !== 'back';
-        const QQ = q.quests || {done: 0, gold: 0}, sl = wrap(squadLine(G, q) + (q.trip && q.trip.callHome ? ', then home' : ''), w - (canCall ? 100 : 30)), rec = wrap(`${q.record.won} cleared  ·  ${q.record.lost} fell back  ·  ${QQ.done} quest${QQ.done === 1 ? '' : 's'} of their own  ·  ${whole((q.record.gold + QQ.gold))} gold`, w - 30), slH = Math.max(sl.length*10, canCall ? this.thumb(2) : 0), fw = textWidth('FOLLOW') + 12;
-        B.push({h: 12 + ml.length*10 + slH + rec.length*10 + 10, draw: by => { g.fillStyle = q.cols[0]; g.fillRect(x + 10, by, 4, 9); g.fillStyle = q.cols[1]; g.fillRect(x + 11, by + 3, 2, 3);
-          T(g, q.name.toUpperCase(), x + 20, by + 1, CREAM); chip(this, g, x + w - 12 - fw, by - 2, 'FOLLOW', () => this.followSquadOn(q.id)); this.withTip('followSquad'); this.tallLast();      /* (a thumb's height to tap, the look kept: UI audit, iq-m5-407) */ let yy = by + 12;
-          ml.forEach(l => { T(g, l, x + 20, yy, DIM); yy += 10; });
-          sl.forEach((l, j) => T(g, l, x + 20, yy + j*10, q.trip ? GREEN : FAINT)); yy += slH;
-          rec.forEach((l, j) => T(g, l, x + 20, yy + j*10, FAINT)); this.tipHit(x + 18, yy - 2, w - 30, rec.length*10 + 2, 'squadQuests');
-          if (canCall){ const cy0 = by + 10 + ml.length*10 + Math.round((slH - 16)/2); nine(g, 'plate', x + w - 80, cy0, 68, 16, 4); T(g, 'CALL HOME', x + w - 46, cy0 + 5, GOLD, 'center');
-            this.hits.push({x: x + w - 80, y: by + 10 + ml.length*10, w: 68, h: slH, fn: () => { const back = recall(G, q, 'called home'); save(); say(back ? `${q.name} turns back for the hall.` : `${q.name} comes home once this contract is done.`); }}); } }}); }
+      B.push(this.tbGo(g, 'Every squad, its captain and its orders.', x + 10, w - 20, DIM, 6, 'THE MUSTER BOARD', () => this.open({k: 'muster', prev: m}), 'muster'));      /* (the board on top, the long words in the 'squads' tip: the owner, 14 Dec) */
+      B.push(this.tb(g, `Heroes on the Squads job outside the Company form squads of three to ${squadSize(G)}, up to ${squadCap(G)} now. Each takes its own contracts on its standing orders.`, x + 10, w - 20, FAINT, 6, 'squads'));
+      if (!SQ.list.length) B.push(this.tbGo(g, newSquadWhy(G) || 'No squads yet: one forms when three free heroes on the Squads job are at home.', x + 10, w - 20, DIM, 4, 'SET DUTIES', () => this.open({k: 'roster', prev: m}), 'roster'));
+      for (const q of SQ.list) B.push(squadRow(this, g, x, w, q, () => this.open({k: 'squad', id: q.id, prev: m}), {chip: 'FOLLOW', fn: () => this.followSquadOn(q.id), tip: 'followSquad'}));      // a tap opens the squad's card: CALL HOME, captain, orders, last runs (view/mustersheet.js)
     }
     this.pagedBlocks(g, 'co_' + tab, B, x, ly, w, y + h - 8);
     if (tab === 'pack') packPop(this, g, x, y, w, h);      // a tap anywhere on the sheet closes the pack's popup
@@ -3612,10 +3621,11 @@ export class Hud {
     B.push(this.tb(g, `Relics are one of a kind. On a podium in the hall, each gives the whole guild its power. A boss, a champion or a named monster may carry one, but nothing is ever certain. Raiders who get in may carry one off, and what a rival or the Cult loses goes back out into the realm. Podiums: ${X.shown.length} of ${podiums(G)} (two more for each Trophy hall tier).`, x + 10, w - 20, FAINT, 6, 'podium'));
     if (!X.owned.length) B.push(this.tb(g, 'The guild holds no relic yet.', x + 10, w - 20, DIM, 6));
     for (const o of X.owned){ const R = RELICS[o.id], on = X.shown.includes(o.id), nl = wrap(R[0], w - 120), pl = wrap(R[3], w - 50), ll = wrap(`${R[4]} ${o.from}, ${onDay(o.day, G)}.`, w - 50);
-      const bh = 6 + (nl.length + pl.length + ll.length)*10 + 22;
-      B.push({h: bh + 4, draw: by => { g.fillStyle = '#16131e'; g.fillRect(x + 8, by, w - 16, bh); drawRelic(g, o.id, x + 24, by + 18, now, 2);
+      const lab = on ? 'TAKE DOWN' : 'PUT ON A PODIUM', bw = Math.max(104, textWidth(lab) + 12), full = !on && X.shown.length >= podiums(G), fl = full ? wrap('Every podium is taken.', w - 64 - bw) : [];      /* (the button says what it does; a full hall says so on the card: the owner, 14 Dec) */
+      const bh = 6 + (nl.length + pl.length + ll.length)*10 + 22 + Math.max(0, fl.length - 1)*10;
+      B.push({h: bh + 4, draw: by => { g.fillStyle = '#121418'; g.fillRect(x + 8, by, w - 16, bh); drawRelic(g, o.id, x + 24, by + 18, now, 2);
         let yy = by + 4; this.tipHit(x + 8, by, w - 16, (nl.length + pl.length + ll.length)*10 + 4, 'relic:' + o.id); nl.forEach(l => { T(g, l, x + 44, yy, R[5][0]); yy += 10; }); pl.forEach(l => { T(g, l, x + 44, yy, on ? GREEN : DIM); yy += 10; }); ll.forEach(l => { T(g, l, x + 44, yy, FAINT); yy += 10; });
-        const bw = 104, bx = x + w - 14 - bw; nine(g, 'plate', bx, yy + 2, bw, 16, 4); T(g, on ? 'ON A PODIUM' : 'IN THE VAULT', bx + bw/2, yy + 7, on ? GOLD : FAINT, 'center');
+        const bx = x + w - 14 - bw; nine(g, 'plate', bx, yy + 2, bw, 16, 4); T(g, lab, bx + bw/2, yy + 7, full ? FAINT : GOLD, 'center'); fl.forEach((l, j) => T(g, l, x + 44, yy + 7 + j*10, FAINT));
         this.hits.push({x: bx, y: yy, w: bw, h: 20, tip: 'podium', fn: () => { const r = toggleShown(G, o.id); save(); say(r === 'full' ? 'Every podium is taken. Take one relic down first, or build up the Trophy hall.' : r === 'up' ? `${R[0]} stands on a podium: ${R[3]}` : `${R[0]} goes to the vault. Its power sleeps.`); }}); }}); }
     const hold = holders(G), RV = (G.realm.rivals && G.realm.rivals.list) || [], theirs = Object.entries(hold).filter(([, by]) => by !== 'guild' && by !== 'cult');
     if (theirs.length){ B.push({h: 12, draw: by => T(g, 'HELD BY OTHER GUILDS', x + 10, by + 2, FAINT)});
@@ -3638,8 +3648,9 @@ export class Hud {
     const at = companyPlace(G);
     if (at === id) ly = para('The Company is here now.', x + 10, ly, w - 20, GREEN) + 4;
     else { const from = at || (T0 && (T0.dest || T0.site)) || 'hall', hrs = legHours(G, pathBetween(from, id, G)); ly = para(`About ${Math.max(1, Math.round(hrs))} hours from the Company${at ? '' : ' (once it is done where it is going)'}.`, x + 10, ly, w - 20, DIM) + 4; }
-    const N = nextStop(G), on = N && N.place === id, bw = Math.min(170, w - 20), bx = Math.round(x + w/2 - bw/2); ly += 4;
-    if (at !== id){ this.button(g, bx, ly, bw, on ? 'NEXT STOP: CANCEL' : 'COMPANY: GO HERE NEXT', null, on ? GREEN : GOLD);
+    const N = nextStop(G), on = N && N.place === id, bw = Math.min(170, w - 20), bx = Math.round(x + w/2 - bw/2), why = S && blocked(G, S); ly += 4;
+    if (at !== id && why) ly = para(`The Company can't take it yet: ${why.toLowerCase()}.`, x + 10, ly, w - 20, '#ffb070') + 6;      /* (the reason, not a refused press: as the site's own sheet, the owner, 14 Dec) */
+    else if (at !== id){ this.button(g, bx, ly, bw, on ? 'NEXT STOP: CANCEL' : 'COMPANY: GO HERE NEXT', null, on ? GREEN : GOLD);
       this.hits[this.hits.length - 1].fn = () => { if (!on && !setNext(G, id)){ this.note = {text: 'The Company can\'t go there yet.', t: 0}; return; } if (on) setNext(G, null); this.onGuild && this.onGuild(); this.note = {text: on ? 'The Steward chooses the Company\'s next stop again.' : goLine(G, name), t: 0}; }; ly += 26; }
     if (P){ this.button(g, bx, ly, bw, 'LOOK IN', null, DIM); this.hits[this.hits.length - 1].fn = () => this.open({k: 'town', place: id}); ly += 26; }
     else if (S){ this.button(g, bx, ly, bw, 'THE SITE', null, DIM); this.hits[this.hits.length - 1].fn = () => this.open({k: 'site', id, back: 'realm'}); ly += 26; }
@@ -3687,11 +3698,11 @@ export class Hud {
     const F = this.guild.realm.feed; panel(g, x, y, w, h, 'REALM FEED'); closeBtn();
     let ly = y + 14; const rows = [];
     // the realm's calendar (31 Oct): each day's lines under its date, "3 Thawmoot", instead of a Day N column
-    let last = null; for (let i = 0; i < F.length; i++){ const f = F[i],      /* oldest at the top, the newest at the foot (the user, 11 Nov) */ col = f.bad ? '#ff9a8a' : f.good ? GREEN : '#cfc6e4', rep = f.replay != null && (raidReplay(this.guild, f.replay) || ((this.guild.realm.raids || {}).live || {}).start === f.replay) ? f.replay : f.war != null && (warReplay(this.guild, f.war) || (warLive(this.guild) || {}).at === f.war) ? 'w' + f.war : f.bout != null && boutById(this.guild, f.bout) ? 'b' + f.bout : null,      /* (a bout of the Guild Tourney: WATCH while fought, WATCH AGAIN after, iq-m5-349) */      /* (our warband's raid on a rival's hall, iq-m5-276) */ sj = !rep && FEED_LIVE(this.guild, feedSubject(this.guild, f)) ? feedSubject(this.guild, f) : null; const ln = wrap(f.text, w - 36 - (rep ? textWidth('WATCH REPLAY') + 18 : sj ? 12 : 0));      // a raid kept to be watched again: WATCH REPLAY beside its line (iq-m5-136)
+    let last = null; for (let i = 0; i < F.length; i++){ const f = F[i],      /* oldest at the top, the newest at the foot (the user, 11 Nov) */ col = f.bad ? '#ff9a8a' : f.good ? GREEN : '#cfc6e4', rep = f.replay != null && (raidReplay(this.guild, f.replay) || ((this.guild.realm.raids || {}).live || {}).start === f.replay) ? f.replay : f.war != null && (warReplay(this.guild, f.war) || (warLive(this.guild) || {}).at === f.war) ? 'w' + f.war : f.bout != null && boutById(this.guild, f.bout) ? 'b' + f.bout : f.beyond != null && beyondList(this.guild).some(e => e.id === f.beyond && reelable(e)) ? 'y' + f.beyond : null,      /* (a contract, a lent hero's day, a joint run: WATCH plays its reel, view/workreel.js) */      /* (a bout of the Guild Tourney: WATCH while fought, WATCH AGAIN after, iq-m5-349) */      /* (our warband's raid on a rival's hall, iq-m5-276) */ sj = !rep && FEED_LIVE(this.guild, feedSubject(this.guild, f)) ? feedSubject(this.guild, f) : null; const ln = wrap(f.text, w - 36 - (rep ? textWidth('WATCH REPLAY') + 18 : sj ? 12 : 0));      // a raid kept to be watched again: WATCH REPLAY beside its line (iq-m5-136)
       if (f.day !== last){ last = f.day; rows.push([onDay(f.day, this.guild).toUpperCase(), null, FAINT, null]); } rows.push([null, ln, col, f.col, rep, sj]); }
     const fm = this.modal, WA = feedWatchRow(this, g, x, w); if (WA){ WA.draw(ly); ly += WA.h; }
     { const RC = feedRecentRow(this, g, x, w); if (RC){ RC.draw(ly); ly += RC.h; } }      // RECENT beside WATCH AGAIN (iq-m5-334z)      // WATCH AGAIN on top, kept still above the list (iq-m5-192)
-    this.scrollBlocks(g, 'feed', rows.map(([d, ln, col, dot, rep, sj]) => d ? {h: 12, draw: by => { T(g, d, x + 10, by + 1, GOLD); g.fillStyle = '#3a3448'; g.fillRect(x + 14 + textWidth(d), by + 4, Math.max(0, w - 24 - textWidth(d) - 4), 1); }} : (rep ? {h: Math.max(ln.length*10 + 3, this.thumb(0)), draw: by => { if (dot){ g.fillStyle = dot; g.fillRect(x + 12, by + 1, 3, 5); } ln.forEach((l, i) => T(g, l, x + 20, by + i*10, col)); const bout = typeof rep === 'string' && rep[0] === 'b', war = typeof rep === 'string' && !bout, live = bout ? boutLive(this.guild, boutById(this.guild, +rep.slice(1))) : war ? (warLive(this.guild) || {}).at === +rep.slice(1) : ((this.guild.realm.raids || {}).live || {}).start === rep, lb = bout ? (live ? 'WATCH' : 'WATCH AGAIN') : live ? 'WATCH' : 'WATCH REPLAY', cw0 = textWidth(lb) + 12; chip(this, g, x + w - 10 - cw0, by - 2, lb, () => { if (bout) return this.onWatchBout && this.onWatchBout(+rep.slice(1)); if (war) return this.onWatchWar && this.onWatchWar(+rep.slice(1), live); if (live) this.onWatchLive ? this.onWatchLive() : this.open({k: 'hallmap'}); else this.onWatchRaid && this.onWatchRaid(rep); }); this.withTip(bout ? 'tourneyBout' : live ? 'raids' : 'raidReplay'); if (bout) this.hits.push({x: x + 8, y: by - 2, w: Math.max(20, w - 26 - cw0), h: ln.length*10 + 3, fn: () => this.onWatchBout && this.onWatchBout(+rep.slice(1))}); }} : {h: ln.length*10 + 3, draw: by => { if (dot){ g.fillStyle = dot; g.fillRect(x + 12, by + 1, 3, 5); } ln.forEach((l, i) => T(g, l, x + 20, by + i*10, col));
+    this.scrollBlocks(g, 'feed', rows.map(([d, ln, col, dot, rep, sj]) => d ? {h: 12, draw: by => { T(g, d, x + 10, by + 1, GOLD); g.fillStyle = '#3a404c'; g.fillRect(x + 14 + textWidth(d), by + 4, Math.max(0, w - 24 - textWidth(d) - 4), 1); }} : (rep ? {h: Math.max(ln.length*10 + 3, this.thumb(0)), draw: by => { if (dot){ g.fillStyle = dot; g.fillRect(x + 12, by + 1, 3, 5); } ln.forEach((l, i) => T(g, l, x + 20, by + i*10, col)); const bout = typeof rep === 'string' && rep[0] === 'b', work = typeof rep === 'string' && rep[0] === 'y', war = typeof rep === 'string' && !bout && !work, live = work ? true : bout ? boutLive(this.guild, boutById(this.guild, +rep.slice(1))) : war ? (warLive(this.guild) || {}).at === +rep.slice(1) : ((this.guild.realm.raids || {}).live || {}).start === rep, lb = bout ? (live ? 'WATCH' : 'WATCH AGAIN') : live ? 'WATCH' : 'WATCH REPLAY', cw0 = textWidth(lb) + 12; chip(this, g, x + w - 10 - cw0, by - 2, lb, () => { if (work) return this.onWatchReel && this.onWatchReel(beyondList(this.guild).find(e => e.id === +rep.slice(1))); if (bout) return this.onWatchBout && this.onWatchBout(+rep.slice(1)); if (war) return this.onWatchWar && this.onWatchWar(+rep.slice(1), live); if (live) this.onWatchLive ? this.onWatchLive() : this.open({k: 'hallmap'}); else this.onWatchRaid && this.onWatchRaid(rep); }); this.withTip(work ? 'watchWork' : bout ? 'tourneyBout' : live ? 'raids' : 'raidReplay'); if (bout) this.hits.push({x: x + 8, y: by - 2, w: Math.max(20, w - 26 - cw0), h: ln.length*10 + 3, fn: () => this.onWatchBout && this.onWatchBout(+rep.slice(1))}); }} : {h: ln.length*10 + 3, draw: by => { if (dot){ g.fillStyle = dot; g.fillRect(x + 12, by + 1, 3, 5); } ln.forEach((l, i) => T(g, l, x + 20, by + i*10, col));
         if (sj){ T(g, '›', x + w - 14, by, GOLD, 'right'); this.hits.push({x: x + 8, y: by - 2, w: w - 16, h: ln.length*10 + 3, fn: () => this.open(Object.assign({}, sj, {tip: undefined, prev: fm})), tip: sj.tip || undefined, go: sj.k}); } }})), x, ly, w, y + h - 8, {bottom: true});      // (a line opens what it is about, iq-m5-184; scrolled, newest at the foot, iq-m5-203)
     if (!rows.length && !WA) para('Nothing has happened yet.', x + 10, ly, w - 20, FAINT);
     this.hits.push({x, y, w, h, fn: () => {}});
@@ -3741,11 +3752,11 @@ export class Hud {
     this.pagedBlocks(g, 'away', blocks, x, ly, w, y + h - 8);
     this.hits.push({x, y, w, h, fn: () => {}});
   }
-  button(g, x, y, w, label, act, col){ nine(g, 'plate', x, y, w, 20, 4); T(g, fit(label, w - 6), x + w/2, y + 7, col || GOLD, 'center'); this.hits.push({x, y, w, h: 20, act}); }      // a label too long for its button is flagged by the audit
+  button(g, x, y, w, label, act, col){ const main = !col || col === GOLD; nine(g, 'plate', x, y, w, 20, 4, main ? 'brass' : null); T(g, fit(label, w - 6), x + w/2, y + 7, main ? INK : col, 'center'); this.hits.push({x, y, w, h: 20, act}); }      // a label too long for its button is flagged by the audit
   cloudOverlay(g, o, W, H){
     if (globalThis.__IQ_AUDIT){ globalThis.__IQ_AUDIT.texts.length = 0; globalThis.__IQ_AUDIT.boxes.length = 0; if (globalThis.__IQ_AUDIT.fills) globalThis.__IQ_AUDIT.fills.length = 0; }   // what was drawn underneath is covered
     this.hits = [];   // nothing else is tappable while a decision is open
-    g.fillStyle = 'rgba(7,6,10,.8)'; g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(8,9,11,.8)'; g.fillRect(0, 0, W, H);
     const w = W - 32, x = 16;
     if (o.kind === 'elsewhere'){
       const h = 92, y = Math.round((H - h)/2); panel(g, x, y, w, h, 'GUILD IN USE');
@@ -3778,14 +3789,14 @@ export class Hud {
     panel(g, 4, y0 + 8, cw, ph, f.lt ? 'LIEUTENANT' : 'DEATHMARK');
     let yy = y0 + 17; nm.forEach((l, i) => T(g, l, 12, yy + i*10, f.lt ? GOLD : '#ff8a6a')); if (nameRow) T(g, status, 4 + cw - 8, yy + (nm.length - 1)*10, sCol, 'right'); yy += nm.length*10 + 1;
     const bx = 12, by = yy, w = cw - 16;
-    g.fillStyle = '#121018'; g.fillRect(bx - 1, by - 1, w + 2, 7); g.fillStyle = '#3a1418'; g.fillRect(bx, by, w, 5);
+    g.fillStyle = '#0e1013'; g.fillRect(bx - 1, by - 1, w + 2, 7); g.fillStyle = '#3a1418'; g.fillRect(bx, by, w, 5);
     g.fillStyle = '#c83a3a'; g.fillRect(bx, by, Math.round(w*v), 5); g.fillStyle = '#ee6a5a'; g.fillRect(bx, by, Math.round(w*v), 1);
     if (f.shield > 0){ g.fillStyle = 'rgba(120,200,255,.85)'; g.fillRect(bx, by + 3, Math.round(w*Math.min(1, f.shield / f.maxHp)), 2); }
-    if (f.kit === 'warden') for (const t of [.7, .4]){ g.fillStyle = f.gates && f.gates.includes(t) ? '#e8e2f2' : '#6f6888'; g.fillRect(bx + Math.round(w*t), by - 2, 1, 9); }
+    if (f.kit === 'warden') for (const t of [.7, .4]){ g.fillStyle = f.gates && f.gates.includes(t) ? '#e6e8ec' : '#707684'; g.fillRect(bx + Math.round(w*t), by - 2, 1, 9); }
     yy = by + 9;
     info.forEach((l, i) => T(g, l, 12, yy + i*10, f.cast ? (f.cast.inter ? GOLD : '#ff9a8a') : DIM)); if (infoRow) T(g, status, 4 + cw - 8, yy + (info.length - 1)*10, sCol, 'right'); yy += info.length*10;
     if (own){ T(g, status, 12, yy, sCol); yy += 10; }
-    if (f.cast){ const cv = 1 - f.cast.t / f.cast.dur; g.fillStyle = '#121018'; g.fillRect(bx - 1, yy, w + 2, 4); g.fillStyle = f.cast.inter ? GOLD : RED; g.fillRect(bx, yy + 1, Math.round(w*cv), 2); }
+    if (f.cast){ const cv = 1 - f.cast.t / f.cast.dur; g.fillStyle = '#0e1013'; g.fillRect(bx - 1, yy, w + 2, 4); g.fillStyle = f.cast.inter ? GOLD : RED; g.fillRect(bx, yy + 1, Math.round(w*cv), 2); }
     return ph;
   }
   minimap(g, run, ox, oy, bw, bh){
@@ -3808,7 +3819,7 @@ export class Hud {
       for (let r = 0; r < d.H; r++) for (let c = 0; c < d.W; c++){ const i = r*d.W + c, t = d.tiles[i]; if (!t || !run.explored[i]) continue;
         const [x, y] = P(c, r); q.fillStyle = t === TILE.WATER ? '#4a7ab0' : t === TILE.STAIRS ? '#f2c55e' : t === TILE.GATE ? '#7a8290' : t === TILE.SEAL ? '#b08a5a' : run.visible[i] ? '#b8b0cc' : '#7a7394'; q.fillRect(x + qx, y + qy, Math.max(2, Math.round(k*1.2)), Math.max(1, Math.round(k*.6))); } }
     if (C) g.drawImage(C.c, x0, y0);
-    const dot = (x0, y0, col) => { const [x, y] = P(x0, y0); g.fillStyle = '#121018'; g.fillRect(x - 2, y - 1, 4, 3); g.fillStyle = col; g.fillRect(x - 1, y, 2, 1); };
+    const dot = (x0, y0, col) => { const [x, y] = P(x0, y0); g.fillStyle = '#0e1013'; g.fillRect(x - 2, y - 1, 4, 3); g.fillStyle = col; g.fillRect(x - 1, y, 2, 1); };
     const seen = (x, y) => run.explored[Math.floor(y)*d.W + Math.floor(x)];   /* only the explored ground and the Company (iq-m5-362) */
     for (const h of run.heroes) if (!h.downed && !h.ally && seen(h.x, h.y)) dot(h.x, h.y, GOLD);
   }
@@ -3820,7 +3831,7 @@ export class Hud {
     // party's portraits, the belt, the chronicle) were still listed ahead of the card's, so with a long haul CONTINUE sat
     // over one of them and the tap opened a hero's page or a supply under the card, unseen; under the card only the tabs stay
     { const nav = new Set(this.navHits || []); this.hits = this.hits.filter(z => nav.has(z)); }
-    g.fillStyle = 'rgba(7,6,10,.72)'; g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(8,9,11,.72)'; g.fillRect(0, 0, W, H);
     const w = W - 32, x = 16, iw = w - 24;
     const head = [...wrap(`Floors ${R.floors}  ·  ${R.slain} slain  ·  ${mmss(R.time)}`, iw).map(t => [t, DIM, 'contract']),
       ...wrap(`+${whole(R.gold)} gold to the coffers${R.renown ? `  ·  +${R.renown} renown` : ''}`, iw).map(t => [t, GOLD, 'gold']),

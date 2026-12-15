@@ -72,6 +72,7 @@ import { mwSwap, namedPiece } from './renownplay.js';      /* named epics and ma
 import { armDeal, armTake, armFall, armKill, armStep, armSnap, armCast, armTrap, armMolten, armCrit, huntFury } from './armouryfx.js';      /* the new set powers' own mechanics (iq-m5-353, the Armoury Plan's G10, G11, G16, G17) */
 import { PT, ours, crowdOf, allyWeight, moreOf, allyCut, tagColOf, wingAt, wingLead } from './parties.js';      /* parties together in one dungeon (iq-m5-330b) */
 import { formStats, formAny, formOf, FORM_RAID, formChronicle } from './pathforms.js';
+import { titlesChronicle } from './fametitles.js';      // titles worn into the fight (the menu merges, 15 Dec)
 import { keepWatch, keeperOf, keeperDown, keyTaken, keyRoomLine } from './keyguard.js';      /* the vault key earned: its keeper over it (the user, 12 Dec) */
 import { packFor, noteUse, BREAD, ROPE_ANTI } from './itemuse.js';      /* items made to matter: the packs by the dungeon's length, each use kept and seen (iq-m5-333) */
 import { EMB, EM_SKILLS, EM_TALK, emGear } from './emeritus.js';      // Alastair in battle (1 Dec)
@@ -259,7 +260,7 @@ function buildHero(run, opts, p, gr){
       bashCD: 0, pinCD: 0, burstCD: 0, cleanseCD: 0, wardCD: 0, ward: 0, wardT: 0, rot: null, caged: 0, dodge: null,
       fol: {phase: gr() * 6.28, rate: .5 + gr()*.35, side: gr() < .5 ? -1 : 1, spd: .94 + gr()*.12, look: 0, gap: gr()*.3}};
     if (opts.gearBoost) for (const sl of SLOTS) h.gear[sl].power = Math.round(h.gear[sl].power * opts.gearBoost);
-    if (p.traits) h.traits = p.traits; if (p.scars) h.scars = p.scars.slice(); if (p.drilled) h.drilled = p.drilled; if (p.scarCare) h.scarCare = Object.assign({}, p.scarCare); if (p.granted) h.granted = p.granted;      // (a granted wish: their mood rests higher, sim/wishes.js)
+    if (p.traits) h.traits = p.traits; if (p.scars) h.scars = p.scars.slice(); if (p.drilled) h.drilled = p.drilled; if (p.scarCare) h.scarCare = Object.assign({}, p.scarCare); if (p.granted) h.granted = p.granted; if (p.titles && !opts.scene) h.titles = p.titles.map(t => Object.assign({}, t, {st: Object.assign({}, t.st)}));      /* titles worn into a contract (sim/fametitles.js; never in a scene: the lists fight by the same rules both sides) */      // (a granted wish: their mood rests higher, sim/wishes.js)
     // the hero's four skills (sim/skills.js), each with its own cooldown, first uses staggered a little
     h.skills = run.useSkills ? fightSkills(Object.assign({}, p, {cls: p.cls, lv: h.lv})).map((q, j) => Object.assign(skillOf(q.id), {rank: q.rank, rm: rankMul(q.rank), cdT: 2 + j*1.5})) : [];
     h.xk = p.xk || 1; h.buffs = []; h.dots = []; if (p.emeritus) emDress(run, h, p);      // Alastair, the Master Emeritus (sim/emeritus.js)
@@ -362,6 +363,7 @@ export function newRun(opts){
   if (run.story && STORY_LOG[run.story]) logLine(run, STORY_LOG[run.story], 'gold');      // (the story's work in between, iq-m5-328)
   if (run.quest) questIntro(run, qApi(run));
   for (const p of party) if (p.formNew){ const h = run.heroes.find(q => q.name === p.name); if (h && h.formId) logLine(run, formChronicle(h.name, h.formId), 'gold'); }      // the first contract in the form (iq-m5-319)
+  { const TH = run.heroes.filter(h => h.titles && h.titles.length && h.ally == null); if (TH.length) logLine(run, titlesChronicle(TH), 'gold'); }      // the titles worn into the fight (sim/fametitles.js)
   if (run.rival) logLine(run, ({help: `${run.rival.name}'s party is working these halls too. They offer to take the boss on together, for a share.`, race: `${run.rival.name} came in by the same door. It's a race for the vault.`, rescue: `Cries from below: a ${run.rival.name} party is trapped somewhere down there.`})[run.rival.kind], 'warn');
   return run;
 }
@@ -382,6 +384,7 @@ function refresh(run, h){
   for (const [pk, PT] of perkList(h)){ const P = PT[pk]; if (P) st[P[1]] = (st[P[1]] || 0) + P[2]; }    // milestone perks: part of the hero, not the gear
   for (const sc of h.scars || []){ const S = SCARS[sc], care = h.scarCare && h.scarCare[sc]; if (S) for (const [k, v] of Object.entries(S[2])) if (!(care && v < 0)) st[k] = (st[k] || 0) + v; }      // scars from a Deathmark fall (one tended at a temple keeps only its upside: the Treasury's scar care, sim/town.js)
   if (h.drilled) for (const [k, v] of Object.entries(drillStats(h))) st[k] = (st[k] || 0) + v;      // drilled at the towns' training yards (sim/people.js DRILL)
+  for (const t of h.titles || []) for (const [k, v] of Object.entries(t.st || {})) st[k] = (st[k] || 0) + v;      // titles from the Hall of Fame and the Tourney (sim/fametitles.js)
   for (const q of h.skills || []) if (q.kind === 'passive' && !q.always){ st[q.k] = (st[q.k] || 0) + q.power*q.rm; if (q.also) st[q.also] = (st[q.also] || 0) + q.power*q.rm; }      // passive skills
   { const F = formStats(h); h.fk = F ? F.fk : null; h.formId = F ? F.p : null; if (F) for (const [k, v] of Object.entries(F.st)) st[k] = (st[k] || 0) + v; }      // the higher form's always-on skill (iq-m5-319): never in a seat
   h.bt = gearTraits(h.gear); addTraitStats(st, h.bt);      // the bases' pace and traits (iq-m5-158, sim/bases.js)
@@ -2060,7 +2063,7 @@ function hurt(run, src, tgt, amount, kind){
   if (tgt.hp <= 0 && tgt.ember && !tgt.rose){ tgt.rose = true; tgt.hp = 1; tgt.ashT = run.t + EMBERLING.secs; tgt.cast = null; tgt.path = null; run.events.push({type: 'ltsig', key: 'emberash', fx: ['emberflare', 'shell'], id: tgt.id, x: tgt.x, y: tgt.y, el: 'fire'}); mendRise(tgt); if (!run.emberSaid){ run.emberSaid = true; logLine(run, `${tgt.name} falls in a flare of sparks, and the ash stirs. Strike it again before it rises!`, 'warn'); } return; }      // an Emberling's one trick (iq-m5-337e)
   if (tgt.hp <= 0){
     tgt.hp = 0;
-    if (tgt.team === 1 && !(run.hv && tgt.hh)){ tgt.alive = false; run.slain++; if (src) src.kills = (src.kills || 0) + 1; run.events.push({type: 'die', x: tgt.x, y: tgt.y, id: tgt.id}); if (hero && hero.pwK) pwKill(run, hero);
+    if (tgt.team === 1 && !(run.hv && tgt.hh)){ tgt.alive = false; run.slain++; if (tgt.butt && run.scene && run.scene.buttT == null) run.scene.buttT = run.t;      /* (the archery: when the butt came down, 15 Dec) */ if (src) src.kills = (src.kills || 0) + 1; run.events.push({type: 'die', x: tgt.x, y: tgt.y, id: tgt.id}); if (hero && hero.pwK) pwKill(run, hero);
       if (tgt.elite) run.stats.elites++; if (tgt.lt) run.stats.lts++; if (tgt.boss) run.stats.boss++;
       if (tgt.keeper){ keeperDown(run, tgt, hero); logLine(run, `The ${tgt.keeper} falls. The vault key is free to take.`, 'gold'); }      /* (the key earned: sim/keyguard.js) */
       if (tgt.ember && tgt.id % EMBERLING.downEvery === 0) run.stats.down = (run.stats.down || 0) + 1;      // phoenix down off an Emberling now and then (iq-m5-337e)
@@ -4671,6 +4674,10 @@ const SCENE_FOE = {
   champion: {kinds: ['r_knight'], hp: 2, dmg: 1.15, name: null},
   // the Guild Tourney (iq-m5-344): one of another guild's four, by its own calling and level, yielding when beaten
   tourneyer: {kinds: ['r_knight'], hp: 1, dmg: 1, name: null},
+  // the Guild Tourney's archery (15 Dec): a straw butt on its stand at the end of the range, its straw fixed by the lists'
+  // level and the same for every archer (sim/tourneyevents.js buttOf gives it whole, g.fix). It never moves and never hits
+  // back; it is drawn as the range's own butt (the placed 'target'), the blows and the bar on its face
+  strawbutt: {butt: true, hp: 1, dmg: 0, name: 'The straw butt'},
   // the Guild Tourney's beast round (iq-m5-404): a great beast on the sand, its strength fixed by the lists' level and the same
   // for every guild (sim/tourney.js beastOf gives it whole, g.fix), driven back to its pen when beaten, never killing anyone
   arenatroll: {mon: {fam: 'troll', look: 'troll', role: 'brute', el: 'physical'}, hp: 30, dmg: 6, name: 'The cave troll', big: 2.3},
@@ -4775,7 +4782,7 @@ export function newScene(o){
       gear: kitFor({guild: {heroes: {[p.name]: {gear: p.gear}}}}, p, gr, p.lv || run.level), acumen: p.acumen || .65, baseAcumen: p.acumen || .65,
       bashCD: 0, pinCD: 0, burstCD: 0, cleanseCD: 0, wardCD: 0, ward: 0, wardT: 0, rot: null, caged: 0, dodge: null, fol: {phase: 0, rate: .5, side: 1, spd: 1, look: 0, gap: 0}};
     h.skills = fightSkills(Object.assign({}, p, {cls: p.cls, lv: h.lv})).map((q, j) => Object.assign(skillOf(q.id), {rank: q.rank, rm: rankMul(q.rank), cdT: 2 + j*1.5}));
-    h.buffs = []; h.dots = []; if (p.emeritus) emDress(run, h, p); h.mood = p.mood != null ? p.mood : restingMood(h); refresh(run, h);
+    h.buffs = []; h.dots = []; if (p.emeritus) emDress(run, h, p); h.mood = p.mood != null ? p.mood : restingMood(h); refresh(run, h); if (p.banner) h.banner = p.banner.slice(0, 2);      /* (banner: another guild's hero on the party's side of a tourney event, in their own colours, 15 Dec) */
     h.hp = Math.max(1, Math.round(h.maxHp*Math.min(1, (o.hpStart || {})[p.name] != null ? o.hpStart[p.name] : 1)));
     h.x = h.px = st[0] + .3 - Math.floor(i/2)*1.1; h.y = h.py = st[1] + (i % 2 ? .55 : -.55); h.slot = i;
     run.heroes.push(h); if (h.fk) run.formOn = true;      /* (a higher form in a scene, iq-m5-319) */
@@ -4812,6 +4819,8 @@ export function newScene(o){
         if (F.big) f.big = F.big; if (F.tint) f.tint = F.tint; else if (m.el !== 'physical' && ELEMENT[m.el]) f.tint = ELEMENT[m.el].tint;
         if (g.fix){ f.k = Object.assign({}, f.k, {dmg: [g.fix.hit*.85, g.fix.hit*1.15], rate: g.fix.rate, armour: 0}); f.maxHp = f.hp = Math.max(1, Math.round(g.fix.hp)); f.scale = 1; f.fixed = true; }      /* (fix: the tourney's beast at its own strength, the same for every guild, iq-m5-404) */
         if (g.spare) f.spare = true; }
+      else if (F.butt){ const k = {hp: 1, dmg: [0, 0], rate: 99, speed: 0, range: 0, armour: 0, name: g.name || F.name};      /* (the archery's butt: straw at its own strength, never moving or striking, 15 Dec) */
+        f = spawnFoe(run, 'mon', at[0], at[1], 0, {k, scale: 1}); f.butt = true; f.name = k.name; f.rank = 'normal'; f.affixes = []; f.layers = []; f.maxHp = f.hp = Math.max(1, Math.round((g.fix && g.fix.hp) || 1)); f.scale = 1; f.fixed = true; }
       else if (g.hero){ const hk = raiderHero(g.hero, rng(hashSeed(seed, 'boutkit', g.hero.name || i))), kind = RAIDER[g.hero.cls] || 'r_knight';      /* another guild's hero, whole (the Guild Tourney, iq-m5-403): their own kit, path, skills and passives, fought by the heroes' own code (heroRaider, onSide), never matched to the Company */
         run.hv = run.hv || {hh: true, sup1: null, tac1: undefined};
         f = spawnFoe(run, kind, at[0], at[1], 0, {k: Object.assign({}, hk.k, {name: g.hero.name}), scale: 1}); f.cls = g.hero.cls; f.lv = g.hero.lv || 1; f.gear = hk.gear; f.hero = hk.hero; f.sub = hk.sub; f.name = g.hero.name;
@@ -5033,6 +5042,7 @@ function ferryBeat(run, S, sd = 1){
 /* a foe in a scene: fights the nearest of the Company (in a duel, only the one who stepped up), runs when it is beaten */
 function sceneFoe(run, f){
   if (f.kind === 'cage'){ cageStep(run, f); return; }      // a web on a hero in a great beast's fight (2 Dec)
+  if (f.butt){ if (f.fleeing){ run.scene.straw = Math.round(Math.max(0, f.hp)/Math.max(1, f.maxHp)*1000)/1000; f.alive = false; f.fled = true; return; } f.still = 'a straw butt on its stand'; f.stillT = run.t; return; }      // the archery's butt stands where it is set; at the judges' time the keepers take it down (15 Dec)
   if (f.hh && !f.fleeing && !f.yielded){ boutHero(run, f); return; }      // another guild's hero in a fair bout (the Guild Tourney, iq-m5-403)
   const k = KF(f), bR = blowRate(run); f.cd -= DT/bR; f.cd2 -= DT/bR; f.taunt -= DT;
   if (f.thornsDue >= 1){ const n = f.thornsDue; f.thornsDue = 0; hurt(run, null, f, n, 'mech'); if (!f.alive) return; }
@@ -5086,10 +5096,12 @@ function boutEnd(run, S, H){
     const tot = (L, all) => L.reduce((a, e) => a + Math.max(0, e.hp), 0)/Math.max(1, all.reduce((a, e) => a + e.maxHp, 0));
     const a = tot(H, run.heroes), b = tot(them, run.foes.filter(f => f.hh));
     won = a > b ? true : a < b ? false : H.length > them.length ? true : H.length < them.length ? false : false; S.judged = true;
-    logLine(run, won ? 'Time! The judges give the bout to the «G».' : 'Time! The judges give the bout against the «G».', won ? 'gold' : 'bad'); }
+    const G = (S.vars && S.vars.side) || 'the «G»';      /* (side: two other guilds' bout in the tourney's melee, named for whose it is, 15 Dec) */
+    logLine(run, won ? `Time! The judges give the bout to ${G}.` : `Time! The judges give the bout against ${G}.`, won ? 'gold' : 'bad'); }
   if (won === true){ S.routed = true; for (const f of run.foes) if (f.alive){ f.yielded = true; f.anim.work = 'kneel'; f.target = null; run.slain++; } if (!S.judged) logLine(run, 'The last of them throws down their weapon and kneels.', 'gold'); }
   else if (won === false){ S.lost = true; S.routed = true; for (const f of run.foes) if (f.alive){ f.downed = false; f.yielded = false; f.anim.work = 0; f.fleeing = true; f.linger = 2; f.exit = exitFor(run, f); }
-    logLine(run, S.judged ? 'They salute the «G» and walk off.' : 'The «G» are all down; the other four salute and walk off.', 'bad'); }
+    const G = (S.vars && S.vars.side) || 'the «G»', G1 = G.charAt(0).toUpperCase() + G.slice(1);
+    logLine(run, S.judged ? `They salute ${G} and walk off.` : (S.vars && S.vars.side) ? `${G1} are beaten; the other salutes and walks off.` : 'The «G» are all down; the other four salute and walk off.', 'bad'); }
 }
 /* the far side of the map from the Company: where a beaten foe runs */
 function exitFor(run, f, reach){ const V = run.d.vessel;
@@ -5257,7 +5269,7 @@ function sceneCore(run){
       const all = run.foes.filter(f => f.sceneKind), tot = all.reduce((a, f) => a + f.maxHp, 0), left = live.reduce((a, f) => a + f.hp, 0), down = all.filter(f => !f.alive && !f.fled).length;
       const flee = S.fight.flee != null ? S.fight.flee : .6;
       if (S.fight.judge && !S.routed && !S.lost && live.length && run.t - S.fight.start > (S.fight.max || 90) && 1 - left/Math.max(1, tot) < flee){ S.lost = true; S.routed = true; S.judged = true;      // (judge: the tourney's beast round, iq-m5-404: at its time a beast not driven back has won it; the keepers lead it off)
-        for (const f of live){ f.fleeing = true; f.exit = exitFor(run, f); } logLine(run, `Time! ${live[0].name} still stands; the keepers drive it back to its pen.`, 'bad'); }
+        for (const f of live){ f.fleeing = true; f.exit = exitFor(run, f); } logLine(run, S.fight.judgeSay ? S.fight.judgeSay.replace('{F}', live[0].name) : `Time! ${live[0].name} still stands; the keepers drive it back to its pen.`, 'bad'); }      /* (judgeSay: a contract's master that held, view/workreel.js) */
       if (!S.routed && live.length && (S.fight.stand ? run.t - S.fight.start > (S.fight.max || 90) : (1 - left/Math.max(1, tot) >= flee || down*2 >= S.total || run.t - S.fight.start > (S.fight.max || 90)))){ S.routed = true;      // (stand: a great beast fights to the end or to its time, iq-m5-277)
         // the most beaten of them throws down their weapon and kneels instead of running, where the scene has it (iq-m5-064)
         const yl = S.yields && !run.foes.some(f => f.yielded) ? live.slice().sort((a, b) => a.hp/a.maxHp - b.hp/b.maxHp).slice(0, S.yields) : [];
@@ -5293,9 +5305,17 @@ function finishScene(run){
   const S = run.scene, hp = {}; let min = 1;
   for (const h of run.heroes){ const f = Math.round(h.hp/h.maxHp*100)/100; hp[h.name] = f; min = Math.min(min, f); }
   run.result = {meter: meterOut(run), id: S.id, hp, min, downed: [...S.downed], lost: !!S.lost, duelWon: S.duelWon, slain: run.slain, fled: S.fled || 0, fought: !!S.fight, time: Math.round(run.t*10)/10,
-    beasts: run.foes.filter(f => !f.alive && !f.fled && f.m).map(f => ({key: monKey(f.m), fam: f.m.fam, role: f.m.role})), bt: beastOut(run), fellBack: !!S.fellBack};      // for the Bestiary (the places' own scenes); a great beast's hunt (iq-m5-277)
+    beasts: run.foes.filter(f => !f.alive && !f.fled && f.m).map(f => ({key: monKey(f.m), fam: f.m.fam, role: f.m.role})), bt: beastOut(run), fellBack: !!S.fellBack,
+    ...(S.buttT != null || S.straw != null ? {butt: S.buttT != null && S.fight ? Math.round((S.buttT - S.fight.start)*100)/100 : null, straw: S.buttT != null ? 0 : S.straw} : {})};      /* (the archery, 15 Dec: seconds from the herald's word to the butt down, and the straw left when it stood) */      // for the Bestiary (the places' own scenes); a great beast's hunt (iq-m5-277)
   run.events.push({type: 'end', result: run.result});
 }
+/* a scene played out a slice at a time (the Guild Tourney's day fought ahead in the live frames, sim/tourneyprep.js): the
+   very steps resolveScene takes, in the same order, so it settles on the same end however it is sliced. step(ms) plays on
+   for about ms of the frame (Infinity: to the end) and says whether it has ended; run.result once it has */
+export function sceneSteps(o){ const run = newScene(o), most = Math.max(4000, Math.ceil(((run.scene && run.scene.cap) || SCENE_CAP)/DT) + 400); let n = 0;      // (most: a scene with a longer limit, Gull Rock's, iq-m5-216)
+  return {run, step(ms){ const t0 = ms === Infinity ? 0 : performance.now();
+    while (!run.result && n < most){ n++; sceneStep(run); if (ms !== Infinity && performance.now() - t0 >= ms) break; }
+    if (!run.result && n >= most) finishScene(run); return !!run.result; }}; }
 /* play a scene out in one go (when the Company sets out): what it settles on */
-export function resolveScene(o){ const run = newScene(o), most = Math.max(4000, Math.ceil(((run.scene && run.scene.cap) || SCENE_CAP)/DT) + 400); let n = 0; while (!run.result && n++ < most) sceneStep(run); if (!run.result) finishScene(run); return run; }      // (most: a scene with a longer limit, Gull Rock's, iq-m5-216)
+export function resolveScene(o){ const S = sceneSteps(o); S.step(Infinity); return S.run; }
 export { CLASSES, FOES, frontier, pickGoal, stageBoss, SCENE_FOE, BARK };

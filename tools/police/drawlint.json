@@ -4,7 +4,6 @@
 "src/gfx/font.js":{"canvas":1,"pixel":1},
 "src/gfx/shade.js":{"canvas":1,"pixel":0},
 "src/main.js":{"canvas":3,"pixel":0},
-"src/view/arenabowl.js":{"canvas":2,"pixel":1},
 "src/view/auraart.js":{"canvas":0,"pixel":5},
 "src/view/bannerart.js":{"canvas":4,"pixel":1},
 "src/view/beastmap.js":{"canvas":0,"pixel":2},

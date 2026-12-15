@@ -1899,6 +1899,76 @@ export const MODELS = {
         s.push(ell(x, yc + .06, z + 1.6, .13, .09, 1.6, c, {noLine: true}), ell(x, yc, z + 6.2, .12, .08, 4.6, c), ell(x, yc - .01, z + 12.6, .075, .075, 2.9, 'skin'));      // lap, body, head
         if (h % 5 === 0) s.push(ell(x, yc - .02, z + 14.6, .085, .085, 1.4, ['straw', 'black', 'cred', 'navy'][(h >>> 7) % 4], {noLine: true})); } });      // (a hat here and there)
     return {w: W, h: 3, solids: s}; },
+  /* the King's stand at the tourney ground (the owner, 15 Dec: the joust "all in the same instance design as a map or camp
+     would"): a dressed-stone plinth with two steps up at its front, a plank gallery on it, the cloth of estate in purple
+     hung behind a gilt throne and two lesser chairs, the King sat in purple and crowned and his lady beside him, a front
+     rail hung with purple cloths fringed in gold under a crowned shield, four posts carrying a striped purple-and-gold
+     canopy with a gilt crown on its ridge, and the royal standards on tall poles at its back corners. Front +y (6x4) */
+  kingstand: (v) => { const s = [], W = 6, D = 3.2;
+    s.push(box(0, .2, 0, W, D, 9, 'trimstone'), box(-.04, .16, 8, W + .04, D + .04, 10, 'trimstone', {noLine: true}));      // the plinth and its coping
+    s.push(box(2.2, D, 0, 3.8, D + .38, 6, 'trimstone'), box(2.2, D + .38, 0, 3.8, D + .76, 3, 'trimstone'));      // two steps up at its front
+    s.push(box(.06, .24, 10, W - .06, D - .04, 11.5, 'wood'));      // the gallery's planks
+    s.push(box(.3, .22, 11, W - .3, .32, 50, 'cpurple'), box(.3, .22, 48, W - .3, .34, 50.5, 'gold', {noLine: true}));      // the cloth of estate behind
+    for (let k = 0; k < 6; k++) s.push(box(.6 + k*.9, .32, 20, .64 + k*.9, .33, 46, 'gold', {noLine: true}));      // its gold seams
+    // the throne: a high gilt back, a purple cushion, arms; a lesser chair each side
+    s.push(box(2.62, .45, 11, 3.38, .62, 36, 'gold'), cone(3, .54, .16, .02, 36, 42, 'gold'), box(2.56, .5, 11, 3.44, 1.24, 18, 'gold'), box(2.62, .56, 18, 3.38, 1.2, 19.5, 'cpurple', {noLine: true}));
+    for (const x of [2.56, 3.36]) s.push(box(x, .6, 18, x + .08, 1.24, 23, 'gold'));
+    for (const x of [1.35, 4.65]) s.push(box(x - .3, .5, 11, x + .3, .64, 28, 'oak'), box(x - .32, .52, 11, x + .32, 1.1, 17, 'oak'), box(x - .28, .58, 17, x + .28, 1.06, 18.2, 'crimson', {noLine: true}));
+    // the King, crowned, and his lady (sat, as the grandstand's folk are)
+    s.push(ell(3, .98, 21, .16, .12, 1.8, 'cpurple', {noLine: true}), ell(3, .8, 25.6, .17, .11, 5.2, 'cpurple'), box(2.86, .7, 22, 3.14, .74, 29, 'gold', {noLine: true}), ell(3, .78, 33, .1, .1, 3.2, 'skin'), cyl(3, .78, .1, 35, 37.6, 'gold'));
+    for (let k = 0; k < 5; k++){ const a = k/5*Math.PI*2; s.push(sph(3 + Math.cos(a)*.09, .78 + Math.sin(a)*.09, 38.4, .9, 'gold', {noLine: true})); }
+    s.push(ell(4.65, .92, 20, .17, .12, 1.8, 'crimson', {noLine: true}), ell(4.65, .76, 24.8, .15, .1, 5, 'crimson'), ell(4.65, .74, 31.8, .09, .09, 3, 'skin'), ell(4.65, .7, 33.6, .1, .09, 1.6, 'straw', {noLine: true}), cyl(4.65, .74, .07, 34.6, 35.6, 'gold', {noLine: true}));
+    // the front rail on its posts, hung with purple cloths fringed in gold, a crowned shield in the middle
+    for (const x of [.08, 1.5, 3, 4.5, W - .08]) s.push(box(x - .05, D - .14, 10, x + .05, D - .04, 21, 'oak'));
+    s.push(box(0, D - .16, 19, W, D - .02, 21, 'wood'));
+    for (const [x0, x1] of [[.14, 1.44], [1.56, 2.94], [3.06, 4.44], [4.56, W - .14]]) s.push(box(x0, D - .01, 8.5, x1, D + .01, 19, 'cpurple', {noLine: true}), box(x0, D, 8, x1, D + .02, 9, 'gold', {noLine: true}));
+    s.push(ell(3, D + .03, 14, .3, .03, 5.2, 'gold'), ell(3, D + .05, 14, .22, .02, 3.8, 'purple', {noLine: true}), box(2.84, D + .02, 19, 3.16, D + .05, 21.5, 'gold', {noLine: true}));
+    // the canopy: four posts, a striped purple and gold roof, a gilt crown on its ridge
+    for (const [x, y] of [[.12, .3], [W - .12, .3], [.12, D - .1], [W - .12, D - .1]]) s.push(box(x - .05, y - .05, 10, x + .05, y + .05, 58, 'gold'));
+    awning(0, .2, W, D + .1, 66, 55, 'purple', 'gold', s);
+    s.push(box(-.02, D + .06, 52.5, W + .02, D + .12, 55.5, 'gold', {noLine: true}));
+    s.push(cyl(3, 1.7, .22, 64, 68, 'gold'), cone(3, 1.7, .22, .04, 68, 73, 'gold'), sph(3, 1.7, 74, 1.6, 'red', {noLine: true}));
+    // the royal standards at its back corners
+    for (const x of [.1, W - .1]) s.push(rod([x, .12, 10], [x, .12, 92], .6, 'oak', {noLine: true}), sph(x, .12, 93, 1.2, 'gold', {noLine: true}), obox([x + (x < 1 ? .3 : -.3), .12, 84], [1, 0, 0], [0, 1, 0], [0, 0, 1], .3*K, .3, 6, 'purple'), obox([x + (x < 1 ? .3 : -.3), .1, 84], [1, 0, 0], [0, 1, 0], [0, 0, 1], .1*K, .32, 2, 'gold', {noLine: true}));
+    return {w: W, h: 4, solids: s}; },
+  /* a jousting destrier (the owner, 15 Dec: the joust played in the tourney ground itself): a heavy horse along +x,
+     barded for the lists: a caparison over its back and quarters hanging to its knees in the rider's livery (red and gold
+     here, laid again in a guild's colours by view/bannerart.js liveryCloth), a crinet down its neck, a steel chanfron on
+     its face, a high-backed war saddle; its legs by the gallop's four beats (v & 3) or standing square (v & 4), the
+     cloth swinging with the stride; its coat by (v >> 3) & 3. Never placed: drawn moving by view/tourneyground.js
+     (destrierArt below) */
+  destrier: (v) => { const s = [], fr = v & 3, still = !!(v & 4), coat = ['bay', 'chestnut', 'dapple', 'black'][(v >> 3) & 3], H = 25, L = 2, x0 = .3, y = .5, mx = x0 + L/2;
+    const G = still ? [[0, 0], [0, 0], [0, 0], [0, 0]] : [[[-.32, -.1], [.12, .3], [.34, .26], [-.1, -.3]], [[-.18, .18], [.3, .1], [.1, -.2], [-.3, .14]], [[.2, .3], [.1, -.24], [-.28, -.1], [.22, .26]], [[.32, .06], [-.22, -.3], [-.16, .2], [.3, .3]]][fr];      // [thigh, cannon] swing of hind near, hind far, fore near, fore far
+    const lift = still ? 0 : [1.5, 3, 2, .5][fr], z = H + lift, sw = still ? 0 : [.05, -.03, -.06, .02][fr];
+    for (const [lx, ly, i] of [[x0 + L*.16, y - .15, 0], [x0 + L*.16, y + .15, 1], [x0 + L*.82, y - .15, 2], [x0 + L*.82, y + .15, 3]]){ const [a, b] = G[i], kx = lx + a*.6, kz = 10 + lift*.4, fx = kx + b*.6, fz = Math.max(0, (still ? 0 : 1.6 + Math.abs(b)*5) - lift*.2);
+      s.push(rod([lx, ly, z - 6], [kx, ly, kz], 3, coat), rod([kx, ly, kz], [fx, ly, fz + 1.6], 1.8, coat), box(fx - .07, ly - .06, fz, fx + .08, ly + .06, fz + 2, 'black'), ell(fx, ly, fz + 2.8, .08, .07, 1.3, 'cream', {noLine: true})); }      // legs, feathered at the fetlock
+    s.push(ell(mx, y, z, L*.48, .3, 9, coat));                                                                    // the barrel
+    const hx = x0 + L*1.1, hz = z + 15;
+    s.push(rod([x0 + L*.84, y, z + 3], [x0 + L*1.0, y, z + 15], 6, coat), ell(hx, y, hz, .3, .12, 4, coat), ell(hx + .22, y, hz - 2.8, .13, .1, 3, coat));      // neck, head, muzzle
+    s.push(ell(hx + .04, y, hz + 1, .27, .135, 3.4, 'steel'), rod([hx - .12, y, hz + 4], [hx - .2, y, hz + 8.5], 1.6, 'red', {noLine: true}));      // the chanfron and its plume
+    for (const dy of [-.07, .07]) s.push(rod([hx - .14, y + dy, hz + 3], [hx - .16, y + dy, hz + 6], 1, coat));      // ears
+    s.push(rod([x0 + L*.72, y, z + 10], [x0 + L*.98, y, z + 19], 4, 'red', {noLine: true}), rod([x0 + L*.74, y, z + 6.5], [x0 + L*.96, y, z + 14], 2.4, 'gold', {noLine: true}));      // the crinet down its neck
+    s.push(rod([x0 + .04, y, z + 4], [x0 - .42, y + sw*2, z - 7 - lift], 2.4, 'mane'));                          // the tail streaming
+    // the caparison: a drape over its back and quarters to the knees, swinging with the stride, a gold hem and a gold band round it
+    const hem = 10 + lift*.5, cut = [box(x0 - 1, y - 1, -20, x0 + L + 1, y + 1, hem, 'red')];
+    s.push(ell(mx - .02, y + sw, z - 3, L*.55, .34, 14, 'red', {cut}), ell(mx - .02, y + sw, z - 3, L*.555, .345, 14.1, 'gold', {noLine: true, cut: [box(x0 - 1, y - 1, -20, x0 + L + 1, y + 1, hem - .5, 'red'), box(x0 - 1, y - 1, hem + 1.6, x0 + L + 1, y + 1, 60, 'red')]}));
+    s.push(box(mx - .1, y - .36 + sw, hem, mx + .1, y + .36 + sw, z + 5, 'gold', {noLine: true, cut: [ell(mx - .02, y + sw, z - 3, L*.5, .3, 12.5, 'red')]}));
+    s.push(box(x0 + L*.44, y - .22, z + 8, x0 + L*.62, y + .22, z + 10, 'leather'), box(x0 + L*.4, y - .15, z + 9, x0 + L*.45, y + .15, z + 15, 'leather'), box(x0 + L*.61, y - .13, z + 9, x0 + L*.66, y + .13, z + 12, 'leather'));      // the war saddle: seat, high cantle, pommel
+    for (const sd of [-1, 1]) s.push(rod([x0 + L*.53, y + sd*.34, z + 8], [x0 + L*.53, y + sd*.36, z - 3], .5, 'leather', {noLine: true}), box(x0 + L*.5, y + sd*.36 - .03, z - 4, x0 + L*.56, y + sd*.36 + .03, z - 3, 'steel', {noLine: true}));      // stirrups
+    return {w: 3, h: 1, solids: s}; },
+  /* the herald's box at the top of the ring's far arc: a booth raised on four posts with a ladder up its side, a half-wall
+     at its front hung with blue cloth and a gold trumpet-banner, a shingled peaked roof, a pennant on its gable. Front +y (3x2) */
+  heraldbox: (v) => { const s = [];
+    for (const [x, y] of [[.2, .3], [2.8, .3], [.2, 1.7], [2.8, 1.7]]) s.push(box(x - .07, y - .07, 0, x + .07, y + .07, 24, 'oak'));
+    s.push(rod([.2, 1.7, 2], [2.8, .3, 20], .6, 'oak', {noLine: true}), rod([.2, .3, 2], [2.8, 1.7, 20], .6, 'oak', {noLine: true}));      // the braces
+    s.push(box(.05, .15, 22, 2.95, 1.85, 24.5, 'wood'), box(.1, .2, 24.5, 2.9, .3, 46, 'oak'), box(.1, 1.72, 24.5, 2.9, 1.82, 34, 'oak'), box(.1, 1.83, 25, 2.9, 1.85, 33.4, 'cblue', {noLine: true}));
+    s.push(box(.06, .2, 24.5, .16, 1.8, 34, 'oak'), box(2.84, .2, 24.5, 2.94, 1.8, 34, 'oak'));
+    for (const x of [.4, 2.6]) s.push(box(x - .05, 1.76, 34, x + .05, 1.84, 46, 'oak'));
+    s.push(box(1.2, 1.85, 22, 1.8, 1.88, 33.6, 'gold', {noLine: true}), box(1.3, 1.87, 24, 1.7, 1.9, 32, 'cblue', {noLine: true}));      // the trumpet-banner
+    s.push(gable(-.12, .02, 3.12, 1.98, 46, 58, 'x', 'shingle'));
+    for (const y of [.55, 1.45]) s.push(rod([3.25, y, 0], [3.25, y, 24], .5, 'oak', {noLine: true})); for (let k = 1; k < 6; k++) s.push(rod([3.25, .55, k*4], [3.25, 1.45, k*4], .4, 'oak', {noLine: true}));      // the ladder
+    s.push(rod([1.5, 1, 56], [1.5, 1, 70], .5, 'oak', {noLine: true}), obox([1.75, 1, 67], [1, 0, 0], [0, 1, 0], [0, 0, 1], .25*K, .3, 2.6, 'cblue'));
+    return {w: 3, h: 2, solids: s}; },
   heraldboard: (v, sd) => { const s = [box(.08, .44, 0, .2, .56, 50, 'oak'), box(1.8, .44, 0, 1.92, .56, 50, 'oak'), box(.12, .5, 12, 1.88, .58, 48, 'oak'), box(.14, .58, 13, 1.86, .6, 47, 'blue', {noLine: true}), gable(-.02, .3, 2.02, .8, 49, 58, 'x', 'slate')];
     for (let k = 0; k < 16; k++){ const col = k >> 3, row = k & 7, x0 = col ? 1.05 : .22, z = 43 - row*3.6; s.push(box(x0, .6, z - 2.6, x0 + .72, .61, z, k < 3 ? 'gold' : 'cream', {noLine: true})); }
     s.push(box(.9, .56, 58, 1.1, .6, 62, 'gold'), cone(1, .58, .12, .02, 62, 66, 'gold'));
@@ -4405,6 +4475,17 @@ export function* cartSteps(v, dir, frame){ const k = v + ':' + dir + ':' + frame
   PAINTED.k = 'cart ' + k; const P = yield* paintModelSteps({w: dir % 2 ? 1 : 4, h: dir % 2 ? 4 : 1, solids: S, seed: 9, noShadow: false}); { const B = GO.get(k); if (B) return B; }      // (painted meanwhile by a frame that could not wait)
   const cx = dir % 2 ? .5 : mid, cy = dir % 2 ? mid : .5; A = {cv: P.cv, ax: (cx - cy)*TW - P.ox, ay: (cx + cy)*TH - P.oy, sh: P.sh, shx: P.sh ? (cx - cy)*TW - P.sh.ox : 0, shy: P.sh ? (cx + cy)*TH - P.sh.oy : 0};
   GO.set(k, A); return A; }
+/* a jousting destrier on the move (view/tourneyground.js): look as MODELS.destrier's v, facing dir (0 +x as built, 1 +y,
+   2 -x, 3 -y; the reverse ways mirrored about the middle, as cartArt), painted once and kept; anchor (ax, ay) the horse's
+   middle on the ground, its shadow apart. destrierSteps paints it a slice at a time */
+export function destrierArt(look, dir){ const g = destrierSteps(look, dir); let r; while (!(r = g.next()).done); return r.value; }
+export function* destrierSteps(look, dir){ const k = 'ds' + look + ':' + dir; let A = GO.get(k); if (A) return A;
+  const md = MODELS.destrier(look & 255), mid = 1.5; let S = md.solids; if (dir === 1 || dir === 3) S = S.map(swapXY);
+  if (dir === 2 || dir === 3){ const ax = dir === 2 ? 0 : 1; S = S.map(q => mirror(q, ax, mid*2)); }
+  PAINTED.k = 'destrier ' + k; const P = yield* paintModelSteps({w: dir % 2 ? 1 : 3, h: dir % 2 ? 3 : 1, solids: S, seed: 11, noShadow: false}); { const B = GO.get(k); if (B) return B; }
+  const cx = dir % 2 ? .5 : mid, cy = dir % 2 ? mid : .5; A = {cv: P.cv, ax: (cx - cy)*TW - P.ox, ay: (cx + cy)*TH - P.oy, sh: P.sh, shx: P.sh ? (cx - cy)*TW - P.sh.ox : 0, shy: P.sh ? (cx + cy)*TH - P.sh.oy : 0};
+  GO.set(k, A); return A; }
+export const destrierReady = (look, dir) => GO.has('ds' + look + ':' + dir);
 /* a coach on the move (iq-m5-196): the four ways it can face, two strides each, as cartArt */
 export function coachArt(v, dir, frame){ const k = 'coach:' + v + ':' + dir + ':' + frame; let A = GO.get(k); if (A) return A;
   const md = MODELS.coachgo((v << 1 | frame) & 255, 7), mid = 1.6;

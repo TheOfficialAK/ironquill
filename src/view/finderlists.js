@@ -39,7 +39,7 @@ export function finderHead(G){
       body: `A run at ${siteName(Q.site)} (Grade ${ROMAN[Q.grade] || Q.grade})${Q.gold ? ` for ${whole(Q.gold)} gold and a share of the haul` : ', a share of the haul by heads'}. ${capLine}`, tip: 'request', ask: Q}; }
   if (runs.length){ const L = runs.slice().sort((a, b) => backIn(G, a) - backIn(G, b))[0];
     return {title: `${runs.length === 1 ? 'ONE' : runs.length} OUT ON ${runs.length === 1 ? 'A RUN' : 'RUNS'} · ${first(L.name).toUpperCase()} BACK IN ABOUT ${backIn(G, L)} H`, body: capLine, tip: 'finderRun', ask: null}; }
-  if (V.asks.length) return {title: `${V.asks.length === 1 ? 'ONE ASK' : V.asks.length + ' ASKS'} OPEN ON THE WALL`, body: `${capLine} An ask comes to you to answer when one of ours fits it.`, tip: 'finder', ask: null};
+  if (V.asks.length) return {title: `${V.asks.length === 1 ? 'ONE ASK' : V.asks.length + ' ASKS'} OPEN TO THE GUILDS`, body: `${capLine} An ask comes to you to answer when one of ours fits it.`, tip: 'finder', ask: null};
   return {title: 'NOTHING WAITS ON YOU', body: `${capLine} Guilds post their asks on the wall as they plan their trips.`, tip: 'finder', ask: null}; }
 
 /* the mode's line */
@@ -51,7 +51,7 @@ export function askRow(G, A){
   const sub = A.offer ? `Takes one of ours to ${siteName(A.site)}, Grade ${ROMAN[A.grade] || A.grade} · ${left} h left`
     : `${cap(WANT_WORD[A.want] || 'a hand')} of level ${A.lv} or better · ${siteName(A.site)}, Grade ${ROMAN[A.grade] || A.grade} · ${left} h left`;
   const warn = [A.short ? 'They may short the share.' : '', A.young ? 'A young guild for a hard site.' : ''].filter(Boolean).join(' ');
-  const why = mine ? `Waits for your answer: choose who goes.${warn ? ' ' + warn : ''}` : fits.length ? `${fits.slice(0, 3).map(first).join(', ')}${fits.length > 3 ? ' and others' : ''} would fit.${warn ? ' ' + warn : ''}` : `Nobody of ours fits it now.${warn ? ' ' + warn : ''}`;
+  const why = mine ? `Waits for your answer: choose who goes.${warn ? ' ' + warn : ''}` : fits.length ? `${fits.slice(0, 3).map(first).join(', ')}${fits.length > 3 ? ' and others' : ''} would fit; it comes to you to answer when it is the next on the wall and a run is free.${warn ? ' ' + warn : ''}` : `Nobody of ours fits it now.${warn ? ' ' + warn : ''}`;
   return {id: A.id, name: A.guild, right: A.offer ? 'A SHARE' : `${whole(A.fee)} G`, sub, why, col: mine ? 'warn' : fits.length ? 'ok' : 'none', mine, bar: A.col || null, tip: mine ? 'request' : 'finderAsk'}; }
 
 /* a run out's row */

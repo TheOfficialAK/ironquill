@@ -5,15 +5,16 @@
    - A giant beyond a cleared dungeon (12): COMPANY ALONE, CALL SQUADS, ENLIST A GUILD (greyed with why when no squad is
      free or no guild counts the «G» Friendly).
    One card at a time: none while the camp, seat, epic or quest cards are up. */
+import { sheetHead } from './ironhead.js';
 import { emJoins, EM_SAY } from '../sim/emeritus.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, wrap } from '../gfx/font.js';
 import { askWords, giantWords, answerBeast, answerGiant } from '../sim/beasts.js';
 import { questAsk } from '../sim/questlog.js';
 
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e';
+const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e';
 const STEWARD = ' (THE STEWARD\'S CALL)';
-function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); if (title){ const tw = title.length*5 + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); } }
+function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 const busy = h => { const G = h.guild, R = G && G.realm; if (!R || h.catchUp) return true; return !!((R.campAsk && !R.campAsk.answer) || (R.seatAsk && !R.seatAsk.answer) || (R.epics && R.epics.ask && !R.epics.ask.answer) || questAsk(G)); };
 /* the card's words and buttons (null when there is none to show) */
 const BTN = 22, ROW = 28;      /* a button a thumb's height, a list row's 28 CSS px with the gap (iq-m5-290) */

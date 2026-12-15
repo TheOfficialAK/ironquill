@@ -4,6 +4,10 @@
 //     joined) or its reason; a listing where no squad can be added carries one line that says why (sim/waitroom.js
 //     squadOptions, squadWord); ADD then LEAVE work; a hunt setting out says it is too late.
 //   calls(): every row of THE WAITING ROOM's CALLS (view/calllists.js) that cannot be acted on says why.
+//   squads(): the room for squads is honest (the menus audit, 14 Dec: "do an audit of every feature that has a dead end
+//     menu"): when the guild has room for more squads than it has, sim/squads.js newSquadWhy gives the reason no new one
+//     forms, and says nothing only when the next hour does form one or fills a seat (a played guild, then four free
+//     heroes put on the Squads job).
 import { F } from './lib.mjs';
 import { setupFail } from './honest.mjs';
 import { player } from './sim.mjs';
@@ -93,4 +97,25 @@ export async function calls(){
   out.push(F('info', 'logic', `CALLS: ${rows.length} rows, each one you cannot act on says why.`, where));
   return out; }
 
-if (import.meta.url === `file://${process.argv[1]}`){ for (const f of [...await waitroom(), ...await huntroom(), ...await calls()]) console.log(f.sev, f.area, f.text); }
+export async function squads(){
+  const out = [], Sq = await imp('src/sim/squads.js'), where = 'src/sim/squads.js newSquadWhy';
+  const {g, advance, M} = await player(4103), HOUR = M.Re.HOUR; for (let h = 0; h < 20*24; h++) advance(HOUR);
+  let looked = 0, quiet = 0, missed = 0; const said = new Set();
+  for (let h = 0; h < 40*24; h++){ const S = Sq.fixSquads(g), n0 = S.list.length, seat0 = S.list.reduce((a, q) => a + q.members.length, 0), w = Sq.newSquadWhy(g);
+    if (n0 < Sq.squadCap(g)){ looked++; if (w) said.add(w); else quiet++; }
+    advance(HOUR);
+    if (n0 < Sq.squadCap(g) && !w){ const S1 = Sq.fixSquads(g); if (!(S1.list.length > n0 || S1.list.reduce((a, q) => a + q.members.length, 0) > seat0)) missed++; } }
+  if (!looked) out.push(F('warn', 'logic', 'In 40 days the guild never had room for another squad; the reason was not exercised.', where));
+  if (missed > Math.max(2, looked*.05)) out.push(F('error', 'logic', `The room for squads said nothing ${missed} times of ${looked} while no squad formed and no seat filled: the player sees room with no reason.`, where, 'No dead ends (14 Dec).'));
+  for (const w of said) if (!/[A-Za-z]{3,} [a-z]{2,}.*\.$/.test(w)) out.push(F('error', 'logic', `The reason no squad forms is not a plain sentence: "${w}".`, where));
+  // the reason's other side: free heroes enough for a new squad, and it forms within the hour with no reason shown
+  { const C = M.Co.fixCompany(g), out1 = Object.keys(g.heroes).find(n => !C.members.includes(n)) || Object.keys(g.heroes)[0], base = JSON.parse(JSON.stringify(g.heroes[out1]));
+    const S = Sq.fixSquads(g), inSq = new Set(S.list.flatMap(q => q.members)); for (const q of S.list) q.seats = q.members.length;
+    for (const nm of ['Edda', 'Brannoc', 'Ysolde', 'Tamsin']) if (!g.heroes[nm]) g.heroes[nm] = Object.assign(JSON.parse(JSON.stringify(base)), {name: nm, duty: 'party', lv: 25, sqPin: undefined});
+    const n0 = S.list.length, w = Sq.newSquadWhy(g); advance(HOUR); const n1 = Sq.fixSquads(g).list.length;
+    if (n0 < Sq.squadCap(g) && w && n1 > n0) out.push(F('error', 'logic', `With four free heroes on the Squads job a squad formed, yet the reason said "${w}".`, where, 'No dead ends (14 Dec).'));
+    if (!w && n1 <= n0) out.push(F('error', 'logic', 'With four free heroes on the Squads job no reason was given and no squad formed.', where, 'No dead ends (14 Dec).')); }
+  out.push(F('info', 'logic', `The room for squads: ${looked} hours with room for more, ${looked - quiet} with a reason (${said.size} kinds), ${quiet - missed} with a squad formed or a seat filled the next hour.`, where));
+  return out; }
+
+if (import.meta.url === `file://${process.argv[1]}`){ for (const f of [...await waitroom(), ...await huntroom(), ...await calls(), ...await squads()]) console.log(f.sev, f.area, f.text); }

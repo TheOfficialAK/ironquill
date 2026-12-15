@@ -1,7 +1,7 @@
 /* The user's notes of 11 Nov (iq-m5-203), pressed in the real game: node tools/uifix203.cjs [port] [shotdir]
    - the realm feed: the newest line at the foot, opening scrolled to it, a finger's drag scrolls the list (never the page)
      and a fling glides on; a drag is never a tap
-   - a rival guild's page closed goes back to the sheet it was opened from (OTHER GUILDS, a realm group card)
+   - a rival guild's page closed goes back to the sheet it was opened from (RAIDS' GUILDS, a realm group card)
    - the HALL tab from the vault level goes up to the hall
    - in a raid a drag looks around freely and a tap on someone follows them
    - the HEROES list: a hero's portrait shows where they are
@@ -43,14 +43,14 @@ const PORT = +(process.argv[2] || process.env.PORT || 8765), DIR = process.argv[
     if (!(g1 > o1 + travel*1.15 || (g1 >= mx - 1 && o1 + travel < mx - 1))) bad.push(`feed: a fling did not glide past the finger's own travel (${Math.round(o1)} + ${Math.round(travel)} → ${Math.round(g1)})`);
     await shot('feed-scrolled'); }
 
-  // 2. a rival guild's page, closed, goes back to OTHER GUILDS
+  // 2. a rival guild's page, closed, goes back to RAIDS' GUILDS (OTHER GUILDS until the menu merges of 15 Dec)
   const R = await p.evaluate(async () => { const q = window.__iq, G = q.guild, r = ((G.realm.rivals || {}).list || [])[0]; if (!r) return 'no rival';
-    q.hud.open({k: 'ranks', back: 'hallmap'}); await new Promise(f => requestAnimationFrame(() => requestAnimationFrame(f)));
+    q.hud.open({k: 'raids', tab: 'guilds', back: 'hallmap'}); await new Promise(f => requestAnimationFrame(() => requestAnimationFrame(f)));
     const hit = q.hud.hits.find(h => h.tip === 'rivals' && h.fn && /\bk: 'rival'/.test(String(h.fn)));
-    if (!hit) return 'no rival row to tap on OTHER GUILDS'; hit.fn(); await new Promise(f => requestAnimationFrame(() => requestAnimationFrame(f)));
+    if (!hit) return 'no rival row to tap on RAIDS, GUILDS'; hit.fn(); await new Promise(f => requestAnimationFrame(() => requestAnimationFrame(f)));
     if (!q.hud.modal || q.hud.modal.k !== 'rival') return 'the rival page did not open'; const F = q.hud.footInfo; if (!F) return 'no bar';
     const label = F.label; F.fn(); await new Promise(f => requestAnimationFrame(() => requestAnimationFrame(f)));
-    const M = q.hud.modal; return M && M.k === 'ranks' && typeof M.k === 'string' ? 'ok' : `closing the rival page went to ${M ? JSON.stringify(Object.keys(M)) + ' k=' + typeof M.k : 'nothing'} (its bar said ${label})`; });
+    const M = q.hud.modal; return M && M.k === 'raids' && M.tab === 'guilds' && typeof M.k === 'string' ? 'ok' : `closing the rival page went to ${M ? JSON.stringify(Object.keys(M)) + ' k=' + typeof M.k : 'nothing'} (its bar said ${label})`; });
   if (R !== 'ok') bad.push('rival: ' + R);
 
   // 3. the HALL tab from the vault level

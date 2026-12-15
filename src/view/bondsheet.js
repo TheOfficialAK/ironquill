@@ -5,26 +5,26 @@
    (filtered to them); row 'bonds' in view/sheets.js. Drawn by the UI engine's rules: one page when it fits, else pages
    with arrows, never a scroll; every line in full. The filter's choice (m.hero) and the chooser (m.pop) live on the
    sheet's own modal, never the guild. */
+import { sheetHead } from './ironhead.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { chip, bar } from './header.js';
 import { titled } from './sheets.js';
 import { STEPS, STEP_DOES, companyPairs, friendships, strains, heroPairs, neutralCount, filterList, stepCounts, nameOf, isFounder, heroTies } from '../sim/bondread.js';
 
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e';
-export const WORD_COL = {Close: '#f2c55e', Friendly: '#8fd46a', Neutral: '#a39cba', Cool: '#9ccbd8', 'At odds': '#ff8a7a'};
-const BAR_COL = {Close: '#c9a24a', Friendly: '#6aa84f', Neutral: '#6f6888', Cool: '#5f8fa8', 'At odds': '#c0504a'};
+const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e';
+export const WORD_COL = {Close: '#f2c55e', Friendly: '#8fd46a', Neutral: '#a8adb8', Cool: '#9ccbd8', 'At odds': '#ff8a7a'};
+const BAR_COL = {Close: '#c9a24a', Friendly: '#6aa84f', Neutral: '#707684', Cool: '#5f8fa8', 'At odds': '#c0504a'};
 const BAR_W = 56;
 
-function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
-  if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); } }
+function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 
 /* a heading with its tip */
 function head(h, g, x, w, label, tip){ return {h: 16, draw: by => { g.fillStyle = '#2a2536'; g.fillRect(x + 8, by + 11, w - 16, 1); h.tipT(g, label, x + 10, by + 1, GOLD, 'left', tip); }}; }
 /* a pair: the names on the left (whole, wrapped), the word on the right with a small bar under it */
 function pairRow(h, g, x, w, G, p, who){
   const ww = Math.max(BAR_W, textWidth(p.word)) + 8, label = who ? nameOf(G, who) : `${nameOf(G, p.a)} and ${nameOf(G, p.b)}`, L = wrap(label, w - 28 - ww), rh = Math.max(18, L.length*10 + 6);
-  return {h: rh + 2, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, rh);
+  return {h: rh + 2, draw: by => { g.fillStyle = '#252a32'; g.fillRect(x + 8, by - 2, w - 16, rh);
     L.forEach((l, i) => T(g, l, x + 13, by + 2 + i*10, CREAM));
     T(g, p.word, x + w - 13, by + 1, WORD_COL[p.word] || DIM, 'right'); bar(g, x + w - 13 - BAR_W, by + 11, BAR_W, p.bar, BAR_COL[p.word]);
     h.tipHit(x + 8, by - 2, w - 16, rh, 'bond:' + p.word); }};
@@ -46,7 +46,7 @@ export function bondsSheet(h, g, x, y, w, ht){
   if (m.pop === 'pick'){
     tb('Choose a hero to see every bond they have.', DIM, 'bondsFilter', 6);
     for (const n of filterList(G)){ const L = wrap(nameOf(G, n) + (isFounder(n) ? ', a founder' : ''), w - 40), rh = Math.max(h.thumb(), L.length*10 + 8), on = m.hero === n;
-      B.push({h: rh + 3, draw: by => { g.fillStyle = on ? '#2e4a2a' : '#1c1924'; g.fillRect(x + 8, by - 1, w - 16, rh);
+      B.push({h: rh + 3, draw: by => { g.fillStyle = on ? '#2e4a2a' : '#252a32'; g.fillRect(x + 8, by - 1, w - 16, rh);
         L.forEach((l, i) => T(g, l, x + 14, by + Math.round((rh - L.length*10)/2) + i*10, on ? GOLD : CREAM));
         h.hits.push({x: x + 8, y: by - 1, w: w - 16, h: rh, fn: () => { m.hero = n; m.pop = null; }, tip: 'bondsFilter'}); }}); }
     h.pagedBlocks(g, 'bonds_pick', B, x, y + 14, w, y + ht - 8);

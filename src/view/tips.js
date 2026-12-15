@@ -28,7 +28,8 @@ import { DOWN_TIPS } from '../sim/phoenixdown.js';      // (iq-m5-353)      // t
 import { SIGHT_TIPS } from '../sim/sights.js';      // sights by the roads (iq-m5-309)
 import { TOGETHER_TIPS } from '../sim/together.js';      // guilds together (iq-m5-291)
 import { ROOM_TIPS } from '../sim/waitroom.js';
-import { CALLS_TIPS } from '../sim/callboard.js';      // the Charter's CALLS and joint raids (iq-m5-337a)
+import { CALLS_TIPS } from '../sim/callboard.js';
+import { WATCH_TIPS } from './watchtips.js';      // the watch frame: bouts and contracts played as they went (the owner, 15 Dec)      // the Charter's CALLS and joint raids (iq-m5-337a)
 import { HUNT_TIPS } from '../sim/hunts.js';
 import { PROSPER_TIPS } from '../sim/prosperity.js';      // town works that matter (iq-m5-341)
 import { FINISH_TIPS } from '../sim/livery.js';      // a room's finishing touches past tier V (iq-m5-341)
@@ -97,6 +98,7 @@ import { KEEPER_TIPS } from '../sim/keepertalk.js';
 import { CALL_TIPS } from '../sim/raidcall.js';
 import { ASK_TIPS } from '../sim/allyasks.js';      // asks between allies (iq-m5-344)
 import { TOURNEY_TIPS } from '../sim/tourney.js';      // the Guild Tourney (iq-m5-344)
+import { EVENT_TIPS } from '../sim/tourneyevents.js'; import { SAY_TIPS } from '../sim/wall.js'; import { TITLE_TIPS } from '../sim/fametitles.js';      // the Games folded into the Tourney, and the titles heroes wear (the menu merges, 15 Dec)
 import { FORCE_TIPS } from '../sim/vault.js';      // raiders in force (iq-m5-344)
 import { STAFF_TIPS } from '../sim/staffhouse.js';      // the staff house (iq-m5-349)
 import { EM_TIPS as EMB_TIPS } from '../sim/emeritus.js';
@@ -109,6 +111,7 @@ import { TALE_TIPS } from '../sim/tales.js';      // dungeons that fill again, r
 import { ROADTALE_TIPS } from '../sim/roadtales.js';      // tales of the roads (iq-m5-265)
 import { WEAR_TIPS } from '../sim/wear.js';
 import { READ_TIPS } from '../sim/itemread.js';
+import { VERDICT_TIPS } from '../sim/verdict.js';      // the item card's one verdict (14 Dec)
 import { CAMP_TIPS } from '../sim/campnight.js';
 import { DCAMP_TIPS } from '../sim/dungeoncamp.js';
 import { DCARD_TIPS } from './dungeoncard.js';      // the dungeon's card, line by line (iq-m5-330c)
@@ -122,6 +125,7 @@ import { DISMISS_TIPS } from '../sim/dismiss.js';      // letting a hero go (iq-
 import { BOND_TIPS } from '../sim/bondread.js';      /* THE GUILD'S BONDS (iq-m5-292) */
 import { PRESET_TIPS } from '../sim/presets.js'; import { ANNALS_TIPS } from '../sim/annals.js';      // Charter presets and the Annals (iq-m5-266)      // the Party Finder (iq-m5-211)
 import { placeTips } from './placetips.js';
+import { RIDE_TIPS } from './ridetips.js';      // heroes riding out on social work, told and watched (15 Dec)
 import { puzzleTips } from '../sim/puzzles.js';
 import { qdTips } from '../sim/questdungeons.js';
 import { DISTRICT_BLD, districtHow } from '../sim/districts.js';
@@ -231,7 +235,7 @@ export const TIPS = {
   protection: {title: 'Protection', what: 'Two days after a raid when no guild may raid the hall again.', forWhat: 'Time to mend, rebuild and take back what was stolen.'},
   stolen: {title: 'Stolen goods', what: 'What raiders carried off, held in their hall.', forWhat: 'There are three days to take it back with a revenge raid.'},
   // the realm's powers
-  cult: {title: 'The Ashen Cult', what: 'A cult gathering in the realm\'s shadows; its threat runs from 0 to 100.', forWhat: `At ${CULT_AT.roads} it raids the roads, at ${CULT_AT.prices} it drives up prices, at ${CULT_AT.assault} it assaults the hall. Grade II and higher clears, urgent notices answered and the crusade fund push it back; its fires warn of a town raid a day ahead.`},
+  cult: {title: 'The Ashen Cult', what: 'A cult gathering in the realm\'s shadows; its threat runs from 0 to 100. It rises every day, faster as the guild\'s renown grows and while stirred sites go uncleared; cutting down cultists pushes it back, and while the crusade fund holds gold it falls each day instead of rising.', forWhat: `At ${CULT_AT.roads} it raids the roads, at ${CULT_AT.prices} it drives up prices, at ${CULT_AT.assault} it assaults the hall. Grade II and higher clears, urgent notices answered and the crusade fund push it back; its fires warn of a town raid a day ahead.`},
   houses: {title: 'Noble houses', what: 'Three noble houses of the realm, each with its own band of grades.', forWhat: 'Clearing their sites wins their favour: patron contracts from Acquainted, and a lasting perk at Trusted.'},
   patron: {title: 'Patron contracts', what: 'A house asks the guild to clear one of its sites within a few days.', forWhat: 'Done in time: half again the gold, and more of the house\'s favour.'},
   ball: {title: 'The Guild Ball', what: 'A noble house\'s ball in Greywater\'s square, with rival guilds as guests.', forWhat: 'Heroes at home go along: the host house\'s favour, a lift in spirits, a little strain let out, closer bonds, and Greywater thinks better of the guild.'},
@@ -262,14 +266,14 @@ export const TIPS = {
   standIn: {title: 'Stand-ins', what: 'A hero who fills an empty seat in the Company.', forWhat: 'Only fills empty seats: the Company waits for its own wounded rather than replace them.'},
   squadRoom: {title: 'Room for squads', what: 'How many squads the guild has, and how many it has room for. The Company is not one of them: it stands apart.', forWhat: 'The room comes from the Barracks (one squad, and one more for each of its first three tiers) and one more for each captain past those. A squad forms when three free heroes on the Squads job are at home.'},
   lastProblem: {title: 'Last problem', what: 'The last thing that went wrong on this phone: a frame that could not be drawn, or a sheet the game stopped on.', forWhat: 'A screenshot of it tells the guild\'s makers exactly where to look. It is kept only on this phone.'},
-  squads: {title: 'Squads', what: 'Parties of three or four heroes outside the Company, on the Squads job, each under a captain once the guild has a few.', forWhat: 'They work on their standing orders: contracts a touch under their level (never a Deathmark), quests of their own, the hall\'s watch, training. They pay their own wages and hand the guild a share.'},
+  squads: {title: 'Squads', what: 'Parties of three heroes or more (up to six as the guild grows) outside the Company, on the Squads job, each under a captain once the guild has a few.', forWhat: 'They work on their standing orders: contracts a touch under their level (never a Deathmark), quests of their own, the hall\'s watch, training. They pay their own wages and hand the guild a share. Their kills count half for the Bestiary, and raiders they see send them home.'},
   settings: {title: 'SETTINGS', what: 'How the screen behaves while the game is open: when the screensaver comes on, and whether the phone may lock itself.', forWhat: 'The screen is kept lit while you watch; these choose when it rests.'},
   textSize: {title: 'TEXT SIZE', what: 'How large the game draws its words, buttons and cards.', forWhat: 'Smaller fits more on a page where the screen has room (a Pro Max); larger is easier to read. Nothing is cut short, and buttons keep a thumb\'s tap.'},
   saverAfter: {title: 'SCREENSAVER AFTER', what: 'How long the screen stays lit untouched before it darkens to a dim picture of the Company where it is, with the time.', forWhat: 'It saves the screen and the battery while the game runs on underneath; the picture drifts a little so nothing burns in.'},
   quality: {title: 'PICTURE', what: 'How much work the phone puts into each picture: BATTERY SAVER (the usual) draws lights and shadows a little more simply, fewer sparks from spells and, on the sharpest screens, the picture at a slightly lower sharpness; FULL QUALITY draws everything in full.', forWhat: 'BATTERY SAVER keeps the phone cooler in long fights with nearly the same picture; FULL QUALITY is for when it is plugged in. The game runs the same either way, at either FRAMES A SECOND.'},
   townView: {title: 'TOWN VIEW', what: 'How near the camera sits in a town, on a phone: WIDE, the usual, or CLOSE, a little nearer and pulled back no further.', forWhat: 'For a phone that struggles in a busy town: CLOSE has less to draw each frame, so the town moves more smoothly. You can still pinch in closer.'},
   townCrowd: {title: 'TOWN CROWDS', what: 'How many people walk a town\'s streets, on a phone: ALL, the usual, or FEWER, with the nameless passers-by and porters thinned.', forWhat: 'For a phone that struggles in a busy town: FEWER has less to draw each frame. Every named townsperson, your heroes, rivals and the town\'s events are still there.'},
-  drawing: {title: 'DRAWING', what: 'How this device draws the world: CLASSIC, as always, or GPU (TEST), by the phone\'s graphics chip. The picture is the same, every light and effect kept.', forWhat: 'To try smoother towns, maps and fights while the graphics chip is being tested. It takes effect when the game next opens, and goes back to CLASSIC by itself if the chip cannot draw it.'},
+  drawing: {title: 'DRAWING', what: 'How this device draws the world: GPU, the usual, by the phone\'s graphics chip, or CLASSIC, the old way. The picture is the same, every light and effect kept.', forWhat: 'GPU gives smoother towns, maps and fights. It takes effect when the game next opens, and the game goes back to CLASSIC by itself if the chip cannot draw it.'},
   frameMeter: {title: 'FRAME METER', what: 'A small plate at the top left of the screen: the frames drawn in the last second, the time the game spent on each, and how many drawing calls each frame made.', forWhat: 'To see what the game asks of the phone, scene by scene. It changes nothing in the game; leave it OFF for play.'},
   smooth: {title: 'FRAMES A SECOND', what: 'How often the game draws the screen: STANDARD at 30 frames a second (60 while a finger is on the glass, a few while nothing moves), or SMOOTH at up to 60 always.', forWhat: 'STANDARD keeps the phone cool and the battery longer; SMOOTH is smoother to watch but works the phone harder. The game itself runs the same either way.'},
   soundMusic: {title: 'MUSIC', what: 'A quiet score made by the game as it plays, medieval and folk, that changes with the place and the moment: the Quarter, each town, the road, the map, each kind of dungeon, a fight, a lair, a camp at night.', forWhat: 'The feel of the place you are watching. Each place sounds like itself and never quite repeats.'},
@@ -347,7 +351,7 @@ export const TIPS = {
   'questState:lapsed': {title: 'Lapsed', what: 'A quest that ran out of time, or whose people or place are gone.', forWhat: 'Nothing more to do; others will come.'},
   'questState:dropped': {title: 'Given up', what: 'A quest you gave up or turned down. A story\'s tale stays in the log to take up again; a town quest\'s giver remembers.', forWhat: 'Frees the Company\'s hands for others.'},
   trackQuest: {title: 'Pursuing a quest', what: 'The one quest you want done next. The Steward works on it before his own picks, once the hall is safe and the wounded are seen to.', forWhat: 'Puts one quest first without picking each stop yourself.'},
-  purpose: {title: 'Why the Company came', what: 'Every visit has a reason: to restock, to mend, to rest, for a quest, a feast or the Games, or because you sent it. Each hero\'s first hours there go to it, at the buildings that serve it.', forWhat: 'So nobody wanders without a reason; then the place\'s own things.'},
+  purpose: {title: 'Why the Company came', what: 'Every visit has a reason: to restock, to mend, to rest, for a quest, a feast, or because you sent it. Each hero\'s first hours there go to it, at the buildings that serve it.', forWhat: 'So nobody wanders without a reason; then the place\'s own things.'},
   waterEvents: {title: 'On the water', what: 'Things that happen on a riverboat or a ship, and on the quay as the Company boards: pirates, a man overboard, fog, a squall, a stowaway, something in the sea, customs men, a traveller stranded.', forWhat: 'They keep long journeys by water alive; rarer than the road\'s, and nobody is lost or anything gone overboard for good.'},
   sceneOutcome: {title: 'How it ended', what: 'The end of something on the road: what the Company gained or lost, who was hurt, and what it means.', forWhat: 'The same as the line in the realm feed, told when it happens.'},
   // time and the save
@@ -358,11 +362,10 @@ export const TIPS = {
   sinceYouLeft: {title: 'Since you left', what: 'What happened while you were away: contracts, gold, renown, levels and building.', forWhat: 'Time away slows after the first half hour: a day away is worth about an hour of play (about three days in the realm), each further day about an hour more, up to four days. It is settled at once when you come back, never replayed.'},
   feed: {title: 'The realm feed', what: 'News of the realm, day by day.', forWhat: 'The guild\'s deeds, rival guilds, the Cult and the roads.'},
   // the Guild screen's groups (iq-m5-334p): each row opens a small sheet of its tiles
-  'ggroup:run': {title: 'Running the guild', what: 'The ledger, the household, couriers, the Muster board, the guild\'s bonds and your build queue.', forWhat: 'The day-to-day running of the guild, each one tap from this group.'},
-  'ggroup:world': {title: 'The world', what: 'The quest book, the calendar, the guilds\' wall, the noble houses and the hunts.', forWhat: 'What is happening in the realm and what the guild might take up.'},
-  'ggroup:guilds': {title: 'Other guilds', what: 'The rankings of the guilds, the guild\'s allies and pacts, and raids on rival halls.', forWhat: 'How «G» stands among the other guilds, and what it does with them.'},
-  'ggroup:look': {title: 'The guild\'s look', what: 'The guild\'s name and banner, and the livery\'s colours and decor.', forWhat: 'How «G» shows itself; looks only, never a change to the play.'},
-  'ggroup:help': {title: 'Help', what: 'The Guild\'s Handbook, the settings and what each update brought.', forWhat: 'How to play, how the screen behaves, and what is new.'},
+  'ggroup:run': {title: 'Squads, helpers and orders', what: 'The Muster board, the guild\'s bonds, the household, couriers and your build queue.', forWhat: 'The guild\'s people and its orders: who rides in which squad, who gets on, who keeps the Quarter, what is sent for and what is built next.'},
+  'ggroup:world': {title: 'The realm and the year', what: 'The calendar, the noble houses and the Unending.', forWhat: 'What the year brings, the houses\' favour and the crusade fund, and the tower\'s climbs.'},
+  'ggroup:guilds': {title: 'Allies, rivals and calls', what: 'Other guilds\' calls to answer, your pacts, raids on rival halls, the Guild Tourney, the rankings and the guilds\' wall.', forWhat: 'Everything «G» does with the other guilds, with what waits for an answer first.'},
+  'ggroup:help': {title: 'Look, settings and help', what: 'The guild\'s name and banner, the livery, the settings, the Guild\'s Handbook and what each update brought.', forWhat: 'How «G» shows itself, how the screen behaves, how to play and what is new.'},
   handbook: {title: 'The Guild\'s Handbook', what: 'A short page for every part of the game: what it is, what you do, what the guild does on its own, how to progress, and where to look.', forWhat: 'How to play Ironquill and how to finish each part of it, starting with how it plays.'},
   // the hall
   hall: {title: 'The hall', what: 'The guild\'s old seat: the great hall and the rooms raised round it.', forWhat: 'Home: rooms give beds, recruits, mending, training, the forge, the vault and more.'},
@@ -635,14 +638,14 @@ const HOW = {
   gold: 'Contracts bring most of it; the squads\' share, sales, events and quests add more. You spend it on rooms, recruits, the forge, couriers and shops; the Steward pays wages and upkeep by itself. Tap the gold at the top for the ledger.',
   renown: 'Clear contracts, harder grades and first clears above all; deeds, events and the squads (a quarter of theirs) add more. It only grows, though a lost raid costs a little.',
   rank: 'Earn the renown and clear the proving site the next rank asks for; the guild then rises by itself. The Guild screen shows what the next rank needs.',
-  leaderboard: 'Outdo the other guilds in renown: harder grades and first clears. Open OTHER GUILDS on the Guild screen to see the list.',
+  leaderboard: 'Outdo the other guilds in renown: harder grades and first clears. Open RAIDS under ALLIES, RIVALS AND CALLS on the Guild screen; its GUILDS tab is the list.',
   standing: `Greywater\'s grows by itself with renown, from Strangers to Legendary at ${whole(STANDING[STANDING.length - 1])}. Every other town keeps a standing of its own, shown on its card.`,
   provingClear: 'Make the named site the Company\'s next stop and clear it once. The Guild screen names it under the rank bar.',
   level: 'Experience from contracts (harder grades give more), the road, quests and the Training yard raises it by itself. Nothing to buy.',
   xp: 'Earned on contracts, on the road, in quests and on the Training job with a Training yard. It fills by itself.',
   acumen: 'It grows by itself with experience; the Training job (with a Training yard) and the Archive help it along.',
   mood: 'Rest at the hall lifts it; a Chapel, a Tavern, trophies in a Trophy hall, feasts and the household\'s cooks lift it faster. Wounds and unpaid wages lower it.',
-  bonds: 'They grow as heroes fight and live side by side (contracts, stays in town, nights at camp) and ease back towards Neutral after every contract. Every bond is on THE GUILD\'S BONDS (HEROES, or BONDS under RUNNING THE GUILD).',
+  bonds: 'They grow as heroes fight and live side by side (contracts, stays in town, nights at camp) and ease back towards Neutral after every contract. Every bond is on THE GUILD\'S BONDS (HEROES, or BONDS on the Guild screen).',
   traits: 'Every hero has two from the start, and they never change; a fall in a Deathmark battle may add a scar. Read them on the hero\'s page.',
   scars: 'Only from a fall in a Deathmark battle. A scar stays for good.',
   gearPower: 'Better pieces raise it: drops from harder grades, the shops, and tempering at the forge.',
@@ -683,16 +686,16 @@ const HOW = {
   upkeep: 'Paid by itself every day, and it grows with the rooms; household novices cut it by a tenth.',
   repairs: 'Paid by itself when the Company comes back; a forward camp\'s smith mends for less.',
   reserve: 'Kept by itself: nothing to set. It grows with the wages and upkeep.',
-  ledger: 'Open LEDGER under RUNNING THE GUILD on the Guild screen, or tap the gold there: today, this week and this month.',
-  thisWeek: 'Open LEDGER under RUNNING THE GUILD on the Guild screen for the full books.',
-  couriers: 'On COURIERS (under RUNNING THE GUILD on the Guild screen) pick a town the guild knows, choose what to buy or hire and send one. Three can ride at once.',
+  ledger: 'Open LEDGER on the Guild screen, or tap the gold there: today, this week and this month.',
+  thisWeek: 'Open LEDGER on the Guild screen for the full books.',
+  couriers: 'On COURIERS (under SQUADS, HELPERS AND ORDERS on the Guild screen) pick a town the guild knows, choose what to buy or hire and send one. Three can ride at once.',
   courierFee: 'Paid when the courier sets out. Household couriers make it a quarter less; clerks make the order 5% cheaper.',
   forwardCamp: 'When the Company stays in a city or town far from the hall, a card asks whether to set one up; farther still the Steward sets one up and tells you.',
   campStash: 'It fills by itself from dungeons near the camp; open STASH on the camp\'s card to see it.',
   messenger: 'Comes with every forward camp and rides by itself; you see it on the realm map.',
   sendHaul: 'Tap SEND THE HAUL NOW on the forward camp\'s card; it shows while something waits for the carrier.',
   chapterHouse: 'Buy one in the Treasury (TREASURY on the Guild screen): one each in Highmoor, Saltmere, Cinderhold and Hrimgard, fitted out in 10 days. The Steward may buy one by the Build purse.',
-  services: 'Open SERVICES on a town\'s card while the Company stays there, or send a courier from COURIERS under RUNNING THE GUILD on the Guild screen.',
+  services: 'Open SERVICES on a town\'s card while the Company stays there, or send a courier from COURIERS under SQUADS, HELPERS AND ORDERS on the Guild screen.',
   inPerson: 'Make the town the Company\'s next stop; while it stays there, SERVICES opens over the counter.',
   draughts: 'Buy them at an apothecary or the Greywater merchant, in person or by courier; the Steward stocks up before each contract.',
   wanted: 'Read it on THE MUSTER BOARD, a squad\'s card or the tavern. Hiring a calling nobody asked for shows one line first; you still choose.',
@@ -718,14 +721,14 @@ const HOW = {
   gateLodge: 'Tap the gate lodge in the Guild Quarter. WATCH AGAIN plays a raid whose replay is still kept.',
   raidReplay: 'Tap WATCH REPLAY beside the raid\'s line in the realm feed, or on the treasure room\'s sheet (TREASURE ROOM on the HALL card). The last three raids are kept, and can be watched even while another raid is on; leaving the hall ends the replay.',
   protection: 'Comes by itself after every raid.',
-  stolen: 'Taking it back means raiding the thieves\' hall, which is not open yet: after three days it is gone for good.',
+  stolen: 'Take it back with a raid on the thieves\' hall: WIN IT BACK in the treasure room plans it. After three days it is gone for good.',
   cult: 'Clear Grade II and harder sites, stirring ones most of all, answer urgent notices, and keep the Cinderfield Brand on a podium.',
-  houses: 'Clear sites in their bands, answer their patron contracts and go to their balls. See NOBLE HOUSES under THE WORLD on the Guild screen.',
+  houses: 'Clear sites in their bands, answer their patron contracts and go to their balls. See NOBLE HOUSES under THE REALM AND THE YEAR on the Guild screen.',
   patron: 'Clear the named site before the time runs out: make it the Company\'s next stop.',
   ball: 'Heroes at home go by themselves whenever a house holds one, about every ten days.',
   fair: 'Heroes at home go by themselves when the fair comes to Greywater.',
-  rivals: 'Nothing to set: outdo them. Open OTHER GUILDS on the Guild screen to see every guild.',
-  wall: 'Read it on THE WALL (under THE WORLD on the Guild screen).',
+  rivals: 'Nothing to set: outdo them. Open RAIDS under ALLIES, RIVALS AND CALLS on the Guild screen; GUILDS lists every guild, and a tap opens its page.',
+  wall: 'Read it on each guild\'s page under WHAT THEY SAY: RAIDS, then GUILDS, then tap the guild.',
   request: 'Open it from the realm card, or for a run from HEROES and its FINDER tab, and accept or decline within six hours, or the Charter answers.',
   company: 'Fill the extra seats on the Company sheet (a chip on the COMPANY card, or ADD on the HEROES list); pick its next stop there or from READY. A newcomer travels to the Company; one who leaves a seat keeps it until then, then goes home.',
   seats: 'Raise the guild\'s rank: C opens the fifth seat, A the sixth. The Steward suggests who should fill a new seat; ADD, CHANGE or EMPTY it on the Company sheet. An empty seat stays empty.',
@@ -734,19 +737,19 @@ const HOW = {
   squadRoom: 'Raise the Barracks a tier for more room, and keep heroes of level 20 with the knack for leading: each becomes a captain and brings room for one more squad. Fill it by putting free heroes on the Squads job on the HEROES list.',
   lastProblem: 'Nothing to do in the game: if something froze or went wrong, take a screenshot of this line and send it. The next problem takes its place.',
   squads: 'Put heroes on the Squads job on the HEROES list. One squad and one more for each of the Barracks\' first three tiers; past those, one for each captain, as the beds allow. THE MUSTER BOARD shows them all.',
-  settings: 'SETTINGS is under HELP on the Guild screen (GUILD at the bottom). Your choices are kept with the guild.',
-  textSize: 'On SETTINGS (under HELP on the Guild screen) pick SMALL, STANDARD or LARGE. It is kept with the guild and takes effect at once.',
-  townView: 'On SETTINGS (under HELP on the Guild screen) pick WIDE or CLOSE under TOWN VIEW. Only phones and tablets see it.',
-  townCrowd: 'On SETTINGS (under HELP on the Guild screen) pick ALL or FEWER under TOWN CROWDS. Only phones and tablets see it.',
-  drawing: 'On SETTINGS (under HELP on the Guild screen) choose CLASSIC or GPU (TEST) under DRAWING, then close and open the game.',
-  frameMeter: 'On SETTINGS (under HELP on the Guild screen) turn FRAME METER ON or OFF. It is kept with the guild and shows at once.',
-  smooth: 'On SETTINGS (under HELP on the Guild screen) pick STANDARD (30), the usual, or SMOOTH (60). It is kept with the guild and takes effect at once.',
-  quality: 'On SETTINGS (under HELP on the Guild screen) pick BATTERY SAVER, the usual, or FULL QUALITY. It is kept with the guild and takes effect at once.',
-  saverAfter: 'On SETTINGS (under HELP on the Guild screen) pick 15 MIN, 30 MIN (the usual), 1 HOUR or NEVER. Any touch wakes the screen and does nothing else.',
-  phoneLock: 'On SETTINGS (under HELP on the Guild screen) pick AFTER AN HOUR (the usual) or NEVER.',
-  soundMusic: 'On SETTINGS (under HELP on the Guild screen) set MUSIC to ON (the usual) or OFF. Sound starts with your first touch after the game opens; the phone\'s silent switch keeps it quiet.',
-  soundFx: 'On SETTINGS (under HELP on the Guild screen) set EFFECTS to ON (the usual) or OFF. They and the music go silent under the screensaver and stop while the game is hidden.',
-  soundVol: 'On SETTINGS (under HELP on the Guild screen) pick QUIET, MEDIUM (the usual) or LOUD.',
+  settings: 'SETTINGS is under LOOK, SETTINGS AND HELP on the Guild screen (GUILD at the bottom). Your choices are kept with the guild.',
+  textSize: 'On SETTINGS (under LOOK, SETTINGS AND HELP on the Guild screen) pick SMALL, STANDARD or LARGE. It is kept with the guild and takes effect at once.',
+  townView: 'On SETTINGS (under LOOK, SETTINGS AND HELP on the Guild screen) pick WIDE or CLOSE under TOWN VIEW. Only phones and tablets see it.',
+  townCrowd: 'On SETTINGS (under LOOK, SETTINGS AND HELP on the Guild screen) pick ALL or FEWER under TOWN CROWDS. Only phones and tablets see it.',
+  drawing: 'On SETTINGS (under LOOK, SETTINGS AND HELP on the Guild screen) choose GPU, the usual, or CLASSIC under DRAWING. GPU draws the world on your phone\'s graphics chip; CLASSIC is the old way, and the game falls back to it by itself if the chip fails.',
+  frameMeter: 'On SETTINGS (under LOOK, SETTINGS AND HELP on the Guild screen) turn FRAME METER ON or OFF. It is kept with the guild and shows at once.',
+  smooth: 'On SETTINGS (under LOOK, SETTINGS AND HELP on the Guild screen) pick STANDARD (30), the usual, or SMOOTH (60). It is kept with the guild and takes effect at once.',
+  quality: 'On SETTINGS (under LOOK, SETTINGS AND HELP on the Guild screen) pick BATTERY SAVER, the usual, or FULL QUALITY. It is kept with the guild and takes effect at once.',
+  saverAfter: 'On SETTINGS (under LOOK, SETTINGS AND HELP on the Guild screen) pick 15 MIN, 30 MIN (the usual), 1 HOUR or NEVER. Any touch wakes the screen and does nothing else.',
+  phoneLock: 'On SETTINGS (under LOOK, SETTINGS AND HELP on the Guild screen) pick AFTER AN HOUR (the usual) or NEVER.',
+  soundMusic: 'On SETTINGS (under LOOK, SETTINGS AND HELP on the Guild screen) set MUSIC to ON (the usual) or OFF. Sound starts with your first touch after the game opens; the phone\'s silent switch keeps it quiet.',
+  soundFx: 'On SETTINGS (under LOOK, SETTINGS AND HELP on the Guild screen) set EFFECTS to ON (the usual) or OFF. They and the music go silent under the screensaver and stop while the game is hidden.',
+  soundVol: 'On SETTINGS (under LOOK, SETTINGS AND HELP on the Guild screen) pick QUIET, MEDIUM (the usual) or LOUD.',
   heroWhere: 'Tap the portrait on a hero\'s row on the HEROES list. The rest of the row opens their page. Drag to look around; that lets go of them.',
   findCompany: 'Tap COMPANY at the bottom, or THE COMPANY on the HEROES list. In a town its card has SERVICES, QUESTS and PEOPLE; on the road CHANGE NEXT STOP, QUESTS, PACK and SQUADS.',
   tabHeroes: 'Tap HEROES at the bottom, then a hero for their page, or STASH, TAVERN or RELICS at its top.',
@@ -755,7 +758,7 @@ const HOW = {
   waits: 'Tap the button on the line: it goes straight there. The dot goes when it is dealt with (the request answered, the room started, the path chosen, the haul read), or once you have opened the quest book or NOTICES.',
   tabGuild: 'Tap GUILD at the bottom; each tile on it opens one part of the guild, and the gold opens the ledger.',
   captain: 'A hero on the Squads job can captain at level 20 with the knack (good wits, steady traits). The Steward picks each squad\'s captain; to choose another, tap CAPTAIN on THE MUSTER BOARD. Raise Captains\' Row (rank C) to house them.',
-  muster: 'Open THE MUSTER BOARD on the HEROES list, MUSTER under RUNNING THE GUILD on the Guild screen, the Charter or LODGINGS. Tap CHANGE ORDER by a squad to give it a standing order.',
+  muster: 'Open THE MUSTER BOARD on the HEROES list, MUSTER under SQUADS, HELPERS AND ORDERS on the Guild screen, the Charter or LODGINGS. Tap CHANGE ORDER by a squad to give it a standing order.',
   orders: 'On THE MUSTER BOARD, tap CHANGE ORDER by a squad and pick one, or LEAVE IT TO THE STEWARD. With fewer than three squads the Steward has them all take contracts.',
   'order:contracts': 'On THE MUSTER BOARD, CHANGE ORDER, then TAKE CONTRACTS. The Steward\'s choice for most squads.',
   'order:bestiary': 'On THE MUSTER BOARD, CHANGE ORDER, then HUNT FOR THE BESTIARY. The Steward sets one squad in three or four to it while the Bestiary is unfinished.',
@@ -804,7 +807,7 @@ const HOW = {
   stirring: 'Clear it to settle it, and the Cult\'s threat falls too.',
   quiet: 'Wait a while, or pick another site.',
   mapRoom: 'Raise it from BUILD on the HALL card: tier 1 charts Grade IV, tier 2 Grade VI, tier 3 Grade VIII.',
-  journal: 'THE STORY in the quest book (QUESTS under THE WORLD on the Guild screen or on the Company\'s card). Send the Company where a tale wants it, or let the Steward follow tales by the temperament.',
+  journal: 'THE STORY in the quest book (QUESTS on the Guild screen or on the Company\'s card). Send the Company where a tale wants it, or let the Steward follow tales by the temperament.',
   endGame: 'Read the marks on THE END GAME in the quest book; each is ticked the day it is met.',
   townQuest: 'Asked in the towns where the Company stays, or ask a keeper for WORK. The Steward takes them up by the Charter\'s QUESTS switch while there is room; the rest wait in the QUESTS sheet for your answer.',
   quests: 'QUESTS on the Company\'s card wherever it is (the dungeon too), on the Guild screen or on HEROES. Tap a quest for its card: ACCEPT, HAGGLE or NOT FOR US an offer; PURSUE NOW or WHEN IT SUITS one in hand; GIVE IT UP.',
@@ -831,7 +834,7 @@ const HOW = {
   craftsmen: 'Choose HIRE TOWN CRAFTSMEN when you start the building work.',
   roomPerk: 'Accept the room\'s perk objective while it is being built, and meet it on a contract.',
   forge: 'Raise the Forge from BUILD on the HALL card, then open it from FORGE there or the hall map.',
-  forgeQueue: 'Order work on the forge\'s IMPROVE A PIECE and MAKE NEW tabs; six jobs at most, listed on its tab UPGRADE THE FORGE.',
+  forgeQueue: 'Order work on the forge\'s IMPROVE A PIECE and MAKE NEW tabs; six jobs at most, listed on its tab QUEUE AND SMITHS.',
   journeyman: 'Hire one on the forge\'s tab THE FORGE, under SMITHS, for a daily wage.',
   smiths: 'Put a hero on the Smith job, hire a journeyman, or employ a master when one offers.',
   socket: 'Order SOCKET at the forge (tier 2). Gems are never lost: when a piece is replaced its gems move into the new piece\'s free sockets, and before a piece is sold, salvaged or left behind its gems come out to the pouch.',
@@ -841,7 +844,7 @@ const HOW = {
   curios: 'Only found while the Company stays in a place and takes part in its own trades and feasts, such as tale night at the Drowned Lantern or the Eel Run; each curio belongs to one place or region. You cannot buy one.',
   cabinet: 'Open COLLECTIONS on the Guild screen, then THE CABINET (or THE CABINET OF CURIOSITIES on the Archive\'s sheet in the hall). The Company finds curios on its stays; they ride home in its pack.',
   curioSet: 'Stay in the places of its region and take part in their trades and feasts; the cabinet shows which are still out there.',
-  household: 'The Steward hires within the Purse; with BUILDING AND HIRING in your hands, HIRE and LET GO on the HOUSEHOLD (under RUNNING THE GUILD on the Guild screen).',
+  household: 'The Steward hires within the Purse; with BUILDING AND HIRING in your hands, HIRE and LET GO on the HOUSEHOLD (under SQUADS, HELPERS AND ORDERS on the Guild screen).',
   householdLodge: 'Raised by itself once the hall is restored; more beds come as the seat grows.',
   lodge: 'Raised by itself once the hall is restored; more beds come as the seat grows.',
   householdWages: 'Paid by itself each day; let helpers go on the HOUSEHOLD to pay less.',
@@ -859,17 +862,16 @@ const HOW = {
   legends: 'Let the Company stay in the place. Read those heard on LEGENDS in the quest book.',
   fortune: 'Stay at a travelling fair: each hero may have their palm read once a fair.',
   handbook: 'Open HELP on the Guild screen, then HANDBOOK; the handbook line of a tip opens its own page.',
-  'ggroup:run': 'Tap RUNNING THE GUILD on the Guild screen, then the part you want.',
-  'ggroup:world': 'Tap THE WORLD on the Guild screen, then the part you want.',
-  'ggroup:guilds': 'Tap OTHER GUILDS on the Guild screen, then the rankings, ALLIES or RAIDS.',
-  'ggroup:look': 'Tap THE GUILD\'S LOOK on the Guild screen: BANNER changes the design for nothing, LIVERY buys colours in the Treasury.',
-  'ggroup:help': 'Tap HELP on the Guild screen, then HANDBOOK, SETTINGS or WHAT\'S NEW.'};
+  'ggroup:run': 'Tap SQUADS, HELPERS AND ORDERS on the Guild screen, then the part you want.',
+  'ggroup:world': 'Tap THE REALM AND THE YEAR on the Guild screen, then the part you want.',
+  'ggroup:guilds': 'Tap ALLIES, RIVALS AND CALLS on the Guild screen: WAITING ROOM to answer calls, ALLIES, RAIDS (the guilds ranked, raids and their record) or TOURNEY.',
+  'ggroup:help': 'Tap LOOK, SETTINGS AND HELP on the Guild screen: BANNER changes the design for nothing, LIVERY buys colours in the Treasury; then SETTINGS, HANDBOOK or WHAT\'S NEW.'};
 /* the helpers: [what brings them] (sim/household.js ROLES.arrive) */
 const HELPER_KEY = {novice: 'novice', porter: 'porter', cook: 'cook', clerk: 'clerk', courier: 'courier', scout: 'scout', healer: 'aide', apprentice: 'apprentice', groom: 'groom', gardener: 'gardener', steward: 'chapter'};
 const SUPPLY_HOW = {pot_hp: 'Bought at an apothecary or the Greywater merchant; the Steward stocks up before each contract.', key: 'Found on the floor: one for each gated vault, opening only that vault. An old scroll can show where it lies.', rope: 'Packed by itself before every contract, more for a deeper dungeon; tied across a bad crossing on its own.', antidote: 'Packed by themselves before every contract, a few and more for every floor; drunk on their own when poison bites.', scroll: 'Found in libraries and on desks in the dungeon.'};
 const END_HOW = {rank: 'Earn the renown and the proving clears, rank by rank; the Guild screen shows what the next rank asks.',
   ash: 'The Crypt of Ash is a Grade VIII site: reach rank S, raise the Map Room to tier 3, and make it the Company\'s next stop.',
-  top: 'Outdo every rival in renown and stay ahead for seven days; open OTHER GUILDS on the Guild screen to see the list.',
+  top: 'Outdo every rival in renown and stay ahead for seven days; RAIDS, GUILDS on the Guild screen shows the list and the days at the top so far.',
   boss: 'It has not walked the realm yet; the feed will say when it comes.'};
 const EXTRA_HOW = {bestiary: 'Complete the undead, cultists and grave beasts (top tier, every role, three champions); bring the five newer families to their top tier with every role beaten in the dungeons that breed them. See the BESTIARY.', houses: 'Win 600 favour with each house: clear its sites, answer its patron contracts, go to its balls.',
   hall: 'Raise every room to its best tier; the great hall mends with them.', relics: 'Win relics from bosses, champions, named monsters and leads, and keep raiders from them.',
@@ -903,7 +905,7 @@ export function howFor(key, t){
     case 'region': return 'Make one of its places the Company\'s next stop; the quickest way by road, coach, riverboat or ship is taken.';
     case 'svc': case 'bld': { const U = SERVICE_USE[a];
       if (!SERVICES[a] && t && t.what) return 'Opens while a hero of the Company is in it or at its door; the Company uses it on its own while it stays.';
-      return U ? (U.personal ? 'Open it from SERVICES on the town\'s card while the Company is there.' : 'Open it from SERVICES while the Company is in town, or send a courier from COURIERS under RUNNING THE GUILD on the Guild screen.') : 'The Company\'s heroes go there on their own while it stays.'; }
+      return U ? (U.personal ? 'Open it from SERVICES on the town\'s card while the Company is there.' : 'Open it from SERVICES while the Company is in town, or send a courier from COURIERS under SQUADS, HELPERS AND ORDERS on the Guild screen.') : 'The Company\'s heroes go there on their own while it stays.'; }
     case 'room': if (ROOMS[a] && ROOMS[a].lodging) return `Opens at rank ${ROOMS[a].rank}${ROOMS[a].rankTier ? ` (${Object.entries(ROOMS[a].rankTier).map(([k, v]) => `tier ${k} at rank ${v}`).join(', ')})` : ''}: raise it from LODGINGS on the HALL tab's BUILD, for gold, with materials paying up to 40%. It goes to tier ${maxTier(a)}.`;
       return `Raise it on its old foundation from BUILD on the HALL card, or tap its plate on the hall map: gold, with materials paying up to 40%. It goes to ${a === 'vault' ? 'level' : 'tier'} ${maxTier(a)}.`;
     case 'trait': return 'A hero has it from the start, and it never changes.';
@@ -956,13 +958,14 @@ addTips(GUILD_LIST_TIPS);      // the Guild screen's running sheets made clear (
 addTips(CHARTER_TIPS);      // THE CHARTER's tabs (iq-m5-334u)
 addTips(UPDATE_TIPS);
 addTips(armouryTips());      /* the Armoury Plan's southern part (iq-m5-353) */
+addTips(RIDE_TIPS);      // riding out: the notice, WATCH, SKIP and SETTINGS' RIDING OUT (view/ridenote.js, 15 Dec)
 addTips(placeTips());      // more to do in every place (iq-m5-042): curios, the cabinet, a town's standing, the signatures, the feasts
 addTips(TREASURY_TIPS); addTips(SEAT_TIPS);
 addTips(EPIC_TIPS);
 addTips(MAKER_TIPS);      // Larkspire's makers (iq-m5-219)
 addTips(WAR_TIPS);      // raids on rival halls and the war chest (iq-m5-276)
 addTips(BANNER_TIPS);      // the guild's banner designer (iq-m5-066e)
-addTips(EM_TIPS); addTips(STAFF_TIPS); addTips(TROPHY_TIPS); addTips(TROPHY_PLACE_TIPS); addTips(ROADTALE_TIPS); addTips(GEAR_TIPS); addTips(KEEP_TIPS); addTips(READ_TIPS); addTips(CARE_TIPS); addTips(DISPLAY_TIPS); addTips(PILGRIM_TIPS); addTips(WEAR_TIPS); addTips(CAMP_TIPS); addTips(DCAMP_TIPS); addTips(KEEPER_TIPS); addTips(REFILL_TIPS); addTips(TALE_TIPS); addTips(deedTips()); addTips(FAME_TIPS); addTips(COLL_TIPS); addTips(CALL_TIPS); addTips(BELL_TIPS); addTips(ASK_TIPS); addTips(TOURNEY_TIPS); addTips(FORCE_TIPS);      // the Company's camp (iq-m5-100)
+addTips(EM_TIPS); addTips(STAFF_TIPS); addTips(TROPHY_TIPS); addTips(TROPHY_PLACE_TIPS); addTips(ROADTALE_TIPS); addTips(GEAR_TIPS); addTips(KEEP_TIPS); addTips(READ_TIPS); addTips(VERDICT_TIPS); addTips(CARE_TIPS); addTips(DISPLAY_TIPS); addTips(PILGRIM_TIPS); addTips(WEAR_TIPS); addTips(CAMP_TIPS); addTips(DCAMP_TIPS); addTips(KEEPER_TIPS); addTips(REFILL_TIPS); addTips(TALE_TIPS); addTips(deedTips()); addTips(FAME_TIPS); addTips(COLL_TIPS); addTips(CALL_TIPS); addTips(BELL_TIPS); addTips(ASK_TIPS); addTips(TOURNEY_TIPS); addTips(EVENT_TIPS); addTips(TITLE_TIPS); addTips(SAY_TIPS); addTips(FORCE_TIPS);      // the Company's camp (iq-m5-100)
 addTips({'use:g_emeritus': EM_TIPS.emHouse, 'use:g_chapter': {title: 'The guild\'s chapter house', what: 'The guild\'s own house in a city, in the Quarter\'s grey stone: a hall and high table, bunks, a strongroom, the steward\'s desk and a stable yard.', forWhat: 'The Company rests and mends there as at the hall; it grows a storey and a chapel at rank B and its lantern at rank A.', how: 'Buy one from a city\'s WORKS; the masons raise each stage for free as the guild\'s rank grows.'}}); addTips(EMB_TIPS);      /* Alastair in battle (1 Dec) */      /* (the house as the Quarter's building, iq-m5-321) */
       // (worn gear, iq-m5-067j)      // gear in the player's hands and care for the hurt (iq-m5-063)
 addTips(TOME_TIPS);      // TOMES AND DEEDS under COLLECTIONS (iq-m5-312)
@@ -979,7 +982,7 @@ addTips(PROSPER_TIPS); addTips(FINISH_TIPS);      // town works that matter, a r
 addTips(ASH_TIPS);      /* the Cult's web, iq-m5-346 */
 addTips(HUNT_TIPS);      // the beast's card, the HUNTS board, the fights to watch again (iq-m5-330)
 addTips(SIGHT_TIPS);      // sights by the roads (iq-m5-309)
-addTips(TOGETHER_TIPS); addTips(ROOM_TIPS); addTips(CALLS_TIPS);      // pacts, allies' calls, teamwork, the coalition, the waiting room (iq-m5-291)
+addTips(TOGETHER_TIPS); addTips(ROOM_TIPS); addTips(CALLS_TIPS); addTips(WATCH_TIPS);      // pacts, allies' calls, teamwork, the coalition, the waiting room (iq-m5-291)
 addTips(setTips());      // item sets (iq-m5-217)
 addTips(NAMING_TIPS); addTips(LOOK_TIPS);      // names and looks (iq-m5-304)
 addTips(HERO_TYPE_TIPS());      // the five types of hero (iq-m5-302)
@@ -1007,9 +1010,9 @@ export const HOW_COL = '#9ccbd8';      // the HOW part's colour (a cool pale blu
 export const TIP_W = 236;           // the card's widest (UI pixels); narrower on a narrow screen
 export function tipLines(tip, cw){
   const iw = cw - 16, rows = [], add = (s, col, gap) => { if (!s) return; wrap(String(s), iw).forEach((l, i) => rows.push({l, col, gap: i === 0 ? gap : 0})); };
-  add(tip.title, '#f2c55e', 0); add(tip.what, '#e8e2f2', 3); add(tip.forWhat, '#a39cba', 3);
+  add(tip.title, '#f2c55e', 0); add(tip.what, '#e6e8ec', 3); add(tip.forWhat, '#a8adb8', 3);
   for (const e of tip.list || []){ const n = rows.length; wrap(String(e.name), iw - 16).forEach((l, i) => rows.push({l, col: e.col || '#f2c55e', gap: i ? 0 : 5, ind: 16}));      /* a list of things, a line each with its icon (the party panel's effects) */
-    rows[n].ic = e.ic; wrap(String(e.text), iw - 16).forEach(l => rows.push({l, col: '#e8e2f2', gap: 0, ind: 16})); }
+    rows[n].ic = e.ic; wrap(String(e.text), iw - 16).forEach(l => rows.push({l, col: '#e6e8ec', gap: 0, ind: 16})); }
   if (tip.how){ const n = rows.length; add(tip.how, HOW_COL, 5); if (rows[n]) rows[n].rule = true; }      // HOW: a thin rule above, its own colour
   add(tip.more, '#f3a85a', 3);
   const P = tip.page && pageById(tip.page); if (P){ const n = rows.length; add(`HANDBOOK: ${P.title.toUpperCase()}`, '#f2c55e', 4); for (let i = n; i < rows.length; i++) rows[i].link = tip.page; }

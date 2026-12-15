@@ -5,6 +5,7 @@
      entries before it), UP, DOWN and REMOVE, and a line on how the Steward works it under the Charter;
    - queuePlate: the HALL tab's plate (how many are queued and what the first waits on), a tap opens the sheet.
    Drawn in the HUD's style by the UI engine's rules: one page when it fits, else pages with arrows; every line in full. */
+import { sheetHead } from './ironhead.js';
 import { whole } from '../sim/numfmt.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
@@ -14,10 +15,9 @@ import { titled } from './sheets.js';
 import { headBox, stickTitles } from './mustersheet.js';      // the shared pattern's head line (iq-m5-334w)
 import { chip } from './header.js';      // a sheet's title shows its path (iq-m5-162)
 
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', AMBER = '#ffb070';
+const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a', AMBER = '#ffb070';
 const WAIT_COL = {build: GREEN, site: DIM, gold: AMBER, reserve: AMBER, tier: DIM, turn: FAINT, rank: DIM};
-function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
-  if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); } }
+function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 
 /* how the Steward works the queue under the Charter's switch */
@@ -46,12 +46,12 @@ export function buildQueueSheet(h, g, x, y, w, ht, closeBtn){
   { const bh = headBox(h, g, x, 0, w, HD.title, HD.body, 'buildQueue', true); B.push({h: bh + 5, draw: by => headBox(h, g, x, by, w, HD.title, HD.body, 'buildQueue')}); }
   if (!S.length) B.push(h.tbGo(g, 'Open a room and choose ADD TO YOUR QUEUE.', x + 10, w - 20, FAINT, 6, 'THE ROOMS', () => h.open(m.prev && m.prev.k === 'build' ? m.prev : {k: 'build', back: 'hallmap'}), 'build'));      // (the rooms, a button away, iq-m5-184)
   const button = (bx, by, bw, lb, fn, col) => { nine(g, 'plate', bx, by, bw, 14, 4); T(g, lb, bx + bw/2, by + 4, col, 'center'); h.hits.push({x: bx - 2, y: by - 4, w: bw + 4, h: 22, fn}); };      // a chip as wide as a thumb
-  const head = (t, tip) => B.push({h: 16, title: true, draw: by => { h.tipT(g, t, x + 10, by + 3, GOLD, 'left', tip); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
+  const head = (t, tip) => B.push({h: 16, title: true, draw: by => { h.tipT(g, t, x + 10, by + 3, GOLD, 'left', tip); g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
   const BTN = [['UP', -1], ['DOWN', 1], ['REMOVE', 0]], bws = BTN.map(([l]) => Math.max(textWidth(l) + 12, h.thumb())), BW = bws.reduce((a, b) => a + b, 0) + 2*4;
   S.forEach((e, i) => { if (i === 0) head('NEXT UP', 'buildQueueNext'); if (i === 1) head('AFTER IT, IN YOUR ORDER', 'buildQueueAfter');
     const right = `${whole(e.cost)} g`, rw = textWidth(right) + 8, nm = `${i + 1}.  ${cap(e.name)}`, NL = wrap(nm, w - 34 - BW - rw), L = wrap(e.why + (e.buy ? ' The short materials sent for are counted.' : ''), w - 34 - BW);
     const bh = Math.max(RH + 8, (NL.length + L.length)*10 + 7);
-    B.push({h: bh + 3, row: true, draw: by => { g.fillStyle = i ? '#1c1924' : '#221d2c'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = WAIT_COL[e.wait] || DIM; g.fillRect(x + 8, by, 3, bh);
+    B.push({h: bh + 3, row: true, draw: by => { g.fillStyle = i ? '#252a32' : '#221d2c'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = WAIT_COL[e.wait] || DIM; g.fillRect(x + 8, by, 3, bh);
       h.hits.push({x: x + 8, y: by, w: w - 22 - BW, h: bh, fn: () => h.open({k: e.room === 'vault' ? 'vault' : 'room', id: e.room, prev: m}), tip: 'room:' + e.room});
       NL.forEach((l, k) => T(g, l, x + 15, by + 3 + k*10, i ? CREAM : GOLD)); T(g, right, x + w - 18 - BW, by + 3, DIM, 'right');
       L.forEach((l, k) => T(g, l, x + 15, by + 3 + (NL.length + k)*10, WAIT_COL[e.wait] || DIM));

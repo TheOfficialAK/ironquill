@@ -1,7 +1,7 @@
 // The Guild Tourney's entry band, your own queue and the live bout (iq-m5-404; the user, 12 Dec: "for the arena, i want to
 // also be able to queue my heroes of choice, not online if they are idling in the hall"):
 //   data  the band and the reserves are set; THE GUILD TOURNEY shows the band, every hero to queue (not only those free),
-//         the queue's cards with where each stands, and the bout live in the lists with WATCH; the tips say how
+//         the queue's cards with where each stands, and the bout live on the tourney ground with WATCH; the tips say how
 //   sim   a tourney played through, hour by hour, four ways: picks away when the four ride follow when freed and take
 //         their places back; a pick never freed is held out and the stand-in fights; a pick outside the lists cannot
 //         ride; every four in the field within the band; never more than four fight; nobody left on the road; the bout
@@ -22,8 +22,10 @@ export async function data(){
   if (!/V\.lv/.test(SH) || !/V\.band/.test(SH)) err('THE GUILD TOURNEY does not show the lists\' band.', 'src/view/tourneysheet.js');
   if (!/Object\.keys\(G\.heroes/.test(SH)) err('THE GUILD TOURNEY lists only the heroes free at the hall to choose from.', 'src/view/tourneysheet.js');
   if (!/V\.queue/.test(SH) || !/tags/.test(SH)) err('THE GUILD TOURNEY does not draw the queue with where each hero stands.', 'src/view/tourneysheet.js');
-  if (!/boutArt\(/.test(SH) || !/onWatchBout/.test(SH)) err('THE GUILD TOURNEY does not show our bout live in the lists, or offers no WATCH.', 'src/view/tourneysheet.js');
-  if (!/export function boutArt/.test(ART) || !/STATE_TAG/.test(ART)) err('The tiltyard has no live charge, or the cards no words for where a hero stands.', 'src/view/tourneyart.js');
+  if (!/groundPic\([^)]*\bL\b/.test(SH) || !/onWatchBout/.test(SH)) err('THE GUILD TOURNEY does not show our bout live on the tourney ground, or offers no WATCH.', 'src/view/tourneysheet.js');      /* (15 Dec: the ground itself, drawn by the world view, main.js groundPic) */
+  { const MN = fs.readFileSync(new URL('../../src/main.js', import.meta.url), 'utf8'), TG = fs.readFileSync(new URL('../../src/view/tourneyground.js', import.meta.url), 'utf8');
+    if (!/function groundPic\(w, h, live/.test(MN) || !/liveClipOf\(guild, live\.id\)/.test(MN)) err('The tourney ground\'s picture does not play our bout live as it is fought.', 'src/main.js');
+    if (!/export function joustAt/.test(TG) || !/STATE_TAG/.test(ART)) err('The ground has no joust ridden down the tilt, or the cards no words for where a hero stands.', 'src/view/tourneyground.js'); }
   if (!/field\.length < n/.test(fs.readFileSync(new URL('../../src/sim/tourney.js', import.meta.url), 'utf8'))) err('The heralds never call the nearest guilds in level when too few have four in the band.');
   const HUD = fs.readFileSync(new URL('../../src/view/hud.js', import.meta.url), 'utf8'); if (!/queuePlace\(G, n\)/.test(HUD)) err('A hero\'s own page does not show their place in the tourney queue.', 'src/view/hud.js');
   { const g = {heroes: {A: {lv: 30}, B: {lv: 30}, C: {lv: 30}}, realm: {tourney: {mode: 'you', pick: ['A'], reserve: ['B'], log: [], banners: []}, loans: [], rivals: {list: []}}, clock: 0};

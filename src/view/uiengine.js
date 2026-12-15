@@ -28,6 +28,16 @@ export const TEXT_FLOOR = 320;
 export const TEXT_MIN = 16/15;
 export const uiScaleFor = (base, W, g, dpr = 1) => { const k = textK(g);
   return k >= 1 ? Math.max(base, Math.min(base*k, W/TEXT_FLOOR)) : Math.min(base, Math.max(base*k, TEXT_MIN*dpr)); };
+/* one motion for the whole interface (the owner, 14 Dec: "what happens when i tap something, it's all just not polished"):
+   every sheet, the item card and every tap ease the same way (out-cubic: quick off the mark, soft to rest), for these
+   seconds. A sheet slides up MOTION.slide units as it opens (a sheet replacing a sheet from .35 of the way) and drops
+   MOTION.drop as it fades away; the item card rises from where it was tapped over MOTION.card and drops away over
+   MOTION.cardOut; a pressed button stays down at least MOTION.press. With the system's reduce motion nothing slides,
+   shakes or flies: it fades (view/tapfeel.js stillMotion) */
+export const MOTION = {open: .18, close: .14, tab: .14, slide: 16, drop: 10, card: .24, cardOut: .16, press: .12, shake: .4, deny: 1.6, fly: .46, pop: .26, tick: .55};
+export const ease = p => 1 - Math.pow(1 - Math.max(0, Math.min(1, p)), 3);
+/* the padding every sheet keeps: a tight gap, the inner margin, the outer one (UI units) */
+export const PAD = {tight: 8, inner: 10, outer: 16};
 const SPEED = 14;            // the height closes this share of the gap per second (about a fifth of a second to settle)
 /* the height to draw sheet m at this frame, easing towards target; a newly opened sheet starts at its full height
    (it already slides in), and a sheet whose target changes eases from where it is */

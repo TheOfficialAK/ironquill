@@ -24,7 +24,7 @@ const OUT = process.argv[2] || '/tmp/shotsR10', PRE = process.argv[3] || 'tog', 
     return {why, n: L ? W.partiesIn(L) : 0}; });
   console.log(JSON.stringify(r));
   const shot = async (name, js, ms) => { await p.evaluate(js); for (let i = 0; i < 8; i++){ await p.mouse.move(100 + i*15, 400); await p.waitForTimeout(ms || 250); } await p.screenshot({path: `${OUT}/${PRE}-${name}.png`}); console.log(name + ' ok'); };
-  await shot('room', `(() => { const q = window.__iq; q.hud.modal = {k: 'waitroom', tab: 'list'}; })()`);
+  await shot('room', `(() => { const q = window.__iq; q.hud.modal = {k: 'waitroom', tab: 'calls', pop: {k: 'call', key: 'room:950'}}; })()`);
   await shot('spire', `(() => { const q = window.__iq; q.hud.modal = {k: 'ranks', tab: 'spire'}; })()`);
   await shot('unending', `(() => { const q = window.__iq; q.hud.modal = {k: 'unending'}; })()`);
   await shot('foot', `(async () => { const q = window.__iq, U = await import('/src/sim/unending.js'); q.hud.modal = null; q.hud.open({k: 'town', place: U.FOOT_ID}); })()`, 600);

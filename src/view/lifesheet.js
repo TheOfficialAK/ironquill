@@ -1,12 +1,13 @@
 /* The life engine's sheets (iq-m5-017), drawn in the HUD's own style and by the UI engine's rules (concise, sized to
    what they hold, paged when long; the HUD adds the BACK bar). Two sheets:
    - lifeSheet: the Company in a place. Tabs NOW (what each member is doing and with whom, today's story, the talk of
-     the town), QUESTS (opens the one quest book, kept to this town, iq-m5-176), PEOPLE (who the
+     the town), QUESTS (this town's quests from the one quest book, iq-m5-176, then THE QUEST BOOK), PEOPLE (who the
      guild knows, where, and how they feel about each hero).
    - buildingSheet: one building in a city: who works there, what the Company is doing there now, and what happened
      there lately.
    Both take the Hud instance (h) for its helpers (tb, tabs, pagedBlocks, hits, modal) and draw nothing but text and
    panels, so they need no art. */
+import { sheetHead } from './ironhead.js';
 import { questBlocks } from './questsheet.js';
 import { keeperMarks } from '../sim/keepers.js';
 import { companyHere } from '../sim/life.js';
@@ -32,11 +33,8 @@ import { bar as hbar } from './header.js';
 import { titled } from './sheets.js';      // a sheet's title shows its path (iq-m5-162)
 
 const RCOL = {com: '#bdb6cc', anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', RED = '#e0605a', GREEN = '#8fd46a';
-function panel(g, x, y, w, h, title){
-  nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
-  if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); }
-}
+const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', RED = '#e0605a', GREEN = '#8fd46a';
+function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 const hourOf = G => (G.realm && G.realm.lastHour != null) ? G.realm.lastHour : Math.floor((G.clock || 0) / HOUR);
 const placeOfId = id => id ? id.slice(0, id.lastIndexOf(':')) : null;
 const head = (h, g, x, w, text, col) => h.tb(g, text, x, w, col || FAINT, 2);
@@ -47,7 +45,7 @@ export function lifeSheet(h, g, x, y, w, ht, closeBtn, para){
   const G = h.guild, m = h.modal, L = fixLife(G), N = lifeNow(G), place = m.place || (N && N.place) || L.place, P = placeById(place);
   panel(g, x, y, w, ht, P ? P.name.toUpperCase() : 'ON THE ROAD'); closeBtn();
   let ly = y + 10; const tab = m.tab || 'now', open = L.quests.filter(q => q.state === 'open');
-  h.tabs(g, x + 10, ly, w - 54, [['now', 'NOW'], ['quests', 'QUESTS'], ['people', 'PEOPLE']], tab, k => { if (k === 'quests') h.open({k: 'quests', place, prev: m}); else m.tab = k; }); ly += 22;      // (QUESTS opens the one quest book kept to this town, iq-m5-176)
+  h.tabs(g, x + 10, ly, w - 54, [['now', 'NOW'], ['quests', 'QUESTS'], ['people', 'PEOPLE']], tab, k => { m.tab = k; }); ly += 22;      // (QUESTS a real tab: this town's quests, then THE QUEST BOOK for the rest: the owner, 14 Dec)
   const B = [], H = hourOf(G);
   if (tab === 'now'){
     if (!P || !N){ B.push(h.tb(g, P ? `The Company is not in ${P.name} now. It last stayed ${L.places[place] && L.places[place].last >= 0 ? `${Math.max(1, Math.round((H - L.places[place].last)/24))} days ago` : 'never'}.` : 'The Company is not staying in a town or city now. When it does, you can watch what each of them gets up to here.', x + 10, w - 20, DIM, 6)); }
@@ -57,15 +55,16 @@ export function lifeSheet(h, g, x, y, w, ht, closeBtn, para){
       { const PW = L.place === P.id && L.purpose ? purposeWords(G, L.purpose) : null; if (PW) B.push(h.tb(g, `The Company came ${PW}.`, x + 10, w - 20, DIM, 4, 'purpose')); }      // why it is here (iq-m5-064)
       for (const [n, a] of Object.entries(N.acts)){ const p = personById(a.npc), who = p ? `with ${p.name}${p.name.endsWith(' the ' + p.role) ? '' : `, ${p.role}`}` : 'alone';
         const sub = wrap(`${a.title[0].toUpperCase() + a.title.slice(1)}${a.service && !a.title.includes((SERVICES[a.service] || a.service).toLowerCase().split(' ').pop()) ? ` (${(SERVICES[a.service] || a.service).toLowerCase()})` : ''}, ${who}${a.why ? `, ${a.why}` : ''}.`, w - 30);      // and why (iq-m5-064)
-        B.push({h: 12 + sub.length*10 + 4, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, 12 + sub.length*10); T(g, n, x + 14, by + 1, CREAM); T(g, 'FOLLOW', x + w - 14, by + 1, GOLD, 'right'); h.hits.push({x: x + 8, y: by - 2, w: w - 16, h: 12 + sub.length*10, fn: () => { h.modal = m.prev || {k: 'town', place}; h.onFollow ? h.onFollow(n) : h.onFindHero && h.onFindHero(n); }}); sub.forEach((l, j) => T(g, l, x + 14, by + 11 + j*10, DIM)); }}); }
+        B.push({h: 12 + sub.length*10 + 4, draw: by => { g.fillStyle = '#252a32'; g.fillRect(x + 8, by - 2, w - 16, 12 + sub.length*10); T(g, n, x + 14, by + 1, CREAM); T(g, 'FOLLOW', x + w - 14, by + 1, GOLD, 'right'); h.hits.push({x: x + 8, y: by - 2, w: w - 16, h: 12 + sub.length*10, fn: () => { h.modal = m.prev || {k: 'town', place}; h.onFollow ? h.onFollow(n) : h.onFindHero && h.onFindHero(n); }}); sub.forEach((l, j) => T(g, l, x + 14, by + 11 + j*10, DIM)); }}); }
       const today = L.log.filter(e => e.place === place && e.h >= L.since).slice(-8).reverse();
       if (today.length){ B.push(head(h, g, x + 10, w - 20, 'SINCE THE COMPANY ARRIVED')); for (const e of today) B.push(h.tb(g, e.text, x + 10, w - 20, e.luck > 0 ? GOLD : e.luck < 0 ? '#ff9a8a' : CREAM, 3)); }
       const news = L.news.filter(e => e.place === place).slice(-3).reverse();
       if (news.length){ B.push(head(h, g, x + 10, w - 20, 'TALK OF THE TOWN')); for (const e of news) B.push(h.tb(g, e.text, x + 10, w - 20, DIM, 3)); }
       const rec = L.places[place]; if (rec) B.push(h.tb(g, `${P.name} thinks ${rec.regard > 20 ? 'the world of' : rec.regard > 5 ? 'well of' : rec.regard > -5 ? 'little either way of' : 'poorly of'} the guild${rec.price > 1.05 ? '; prices are up this week' : rec.price < .95 ? '; prices are down this week' : ''}.`, x + 10, w - 20, FAINT, 2));
     }
-  } else if (tab === 'quests'){      // the one quest book's QUESTS kept to this town (iq-m5-176: the tab opens the book itself)
+  } else if (tab === 'quests'){      // the one quest book's QUESTS kept to this town (iq-m5-176)
     B.push(...questBlocks(h, g, x, w, m, place));
+    B.push({h: 26, draw: by => { h.button(g, x + 10, by + 2, w - 20, 'THE QUEST BOOK', null); h.hits[h.hits.length - 1].fn = () => h.open({k: 'quests', prev: m}); h.hits[h.hits.length - 1].tip = 'quests'; }});
   } else {
     const C = Object.keys(G.heroes), known = Object.entries(L.npcs).filter(([id, n]) => personById(id) && Object.keys(n.rel).length).map(([id, n]) => [personById(id), n])
       .sort((a, b) => Math.max(...Object.values(b[1].rel).map(Math.abs)) - Math.max(...Object.values(a[1].rel).map(Math.abs)));

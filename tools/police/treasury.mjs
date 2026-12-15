@@ -23,6 +23,8 @@ export async function data(){
   // words and tips
   for (const k of Object.keys(TR.TRE_ITEMS)){ const t = T.tipOf('tre:' + k); if (!t) out.push(F('error', 'treasury', `The Treasury item ${k} has no tip.`, 'src/sim/treasury.js TREASURY_TIPS'));
     else if (!t.how) out.push(F('warn', 'treasury', `The tip for ${k} does not say how to use it.`, 'src/sim/treasury.js TREASURY_TIPS')); }
+  { const g = G.newGuild(); g.realm.seed = 4; const Gm = GA.fixGames(g); Gm.next = {place: 'highmoor', start: 99, end: 150, by: 'you', season: 0, cost: 5000}; const gold0 = g.gold; GA.gamesHour(g);      /* an old save's Games called and never held: called off, the gold back (the menu merges, 15 Dec) */
+    if (Gm.next || g.gold !== gold0 + 5000) out.push(F('error', 'treasury', 'Games called in an old save are not called off with their gold given back.', 'src/sim/games.js gamesHour')); }
   for (const k of ['treasury', 'treFloor', 'treRenown', 'out:treasury']) if (!T.tipOf(k)) out.push(F('error', 'treasury', `No tip for "${k}".`, 'src/sim/treasury.js'));
   if (!LE.OUT_KINDS.treasury) out.push(F('error', 'treasury', 'The ledger has no Treasury kind: Treasury spending would land in Other.', 'src/sim/ledger.js OUT_KINDS'));
   for (const [k, w] of Object.entries(WK.WORKS)){ if (!WW.WORK_KINDS[k]) out.push(F('error', 'treasury', `The work ${k} has no kind in the World Builder: it could be paid for and never seen.`, 'src/world/works.js WORK_KINDS'));
@@ -60,7 +62,8 @@ export async function data(){
 async function lists335a(){
   const out = [], TL = await imp('src/view/trelists.js'), TR = await imp('src/sim/treasury.js'), T = await imp('src/view/tips.js'), G = await imp('src/sim/guild.js'), RE = await imp('src/sim/realm.js'), at = 'src/view/trelists.js';
   const listed = Object.values(TL.TRE_TAB_ITEMS).flat(), war = new Set(['fort', 'insure', 'ransom', 'chest', 'raids']);
-  for (const k of Object.keys(TR.TRE_ITEMS)) if (!war.has(k) && !listed.includes(k)) out.push(F('error', 'treasury', `The Treasury item ${k} is on no tab of the Treasury.`, at + ' TRE_TAB_ITEMS'));
+  for (const k of Object.keys(TR.TRE_ITEMS)){ if (TR.TRE_ITEMS[k].retired){ if (listed.includes(k)) out.push(F('error', 'treasury', `The retired Treasury item ${k} is still offered on a tab.`, at + ' TRE_TAB_ITEMS')); continue; }
+    if (!war.has(k) && !listed.includes(k)) out.push(F('error', 'treasury', `The Treasury item ${k} is on no tab of the Treasury.`, at + ' TRE_TAB_ITEMS')); }
   for (const [, , tip] of TL.TRE_GROUPS){ const t = T.tipOf(tip); if (!t || !t.how) out.push(F('error', 'treasury', `The Treasury's group tip ${tip} is missing or has no HOW.`, 'src/view/nexttips.js')); }
   for (const rank of ['F', 'C', 'A']){ const g = G.newGuild(); g.realm.seed = 9; g.realm.rank = rank; g.gold = 500000; RE.chart && RE.chart(g);
     for (const tab of ['books', ...Object.keys(TL.TRE_TAB_ITEMS)]){ const H = TL.treHead(g, tab);
@@ -144,8 +147,9 @@ export async function sim(opts){
       // the player's hand on every item
       const h0 = Object.keys(g.heroes)[0]; g.heroes[h0].scars = ['scar_limp'];
       const r = [WK.fundWork(g, 'town', 'gatehouse', 'you'), (WK.afterRaid(g, 'millbrook'), WK.fundWork(g, 'millbrook', 'rebuild', 'you')), CH.buyChapter(g, 'saltmere', 'you'),
-        FO.orderCommission(g, 'hulda', h0, 'weapon', 'you'), TO.beginScarCare(g, h0, 'scar_limp', 'hall', 'you'), GA.hostGames(g, 'highmoor', 'you'), CU.giveCrusade(g, 50000, 'you')];
-      r.forEach((x, i) => { if (x) add('error', `The player's ${['town work', 'rebuilding', 'chapter house', 'commission', 'scar care', 'Games', 'crusade gift'][i]} was refused: ${x}`, where); });
+        FO.orderCommission(g, 'hulda', h0, 'weapon', 'you'), TO.beginScarCare(g, h0, 'scar_limp', 'hall', 'you'), CU.giveCrusade(g, 50000, 'you')];
+      r.forEach((x, i) => { if (x) add('error', `The player's ${['town work', 'rebuilding', 'chapter house', 'commission', 'scar care', 'crusade gift'][i]} was refused: ${x}`, where); });
+      if (!GA.hostGames(g, 'highmoor', 'you') || GA.fixGames(g).next) add('error', 'The Games can still be called from the Treasury: they are the Guild Tourney\'s archery and melee now (the menu merges, 15 Dec).', where);
       // and Treasury II (iq-m5-046): every item by the player's hand, none of it giving levels or XP
       const lv0 = JSON.stringify(Object.values(g.heroes).map(h => [h.lv, h.xp])); for (const e of await t2acts(g)) add('error', e, where);
       if (JSON.stringify(Object.values(g.heroes).map(h => [h.lv, h.xp])) !== lv0) add('error', 'A Treasury II act changed a hero\'s level or XP: gold never buys levels.', where); }
@@ -186,7 +190,7 @@ export async function sim(opts){
       if (!CH.chapterOpen(g, 'saltmere')) add('error', 'The chapter house in Saltmere never opened.', where);
       if (!(g.realm.works.town || []).some(w => w.kind === 'gatehouse' && w.done != null)) add('error', 'The gatehouse in Greywater was never finished.', where);
       if (WK.scorched(g, 'millbrook')) add('error', 'Millbrook was rebuilt with the guild\'s gold but is still scorched.', where);
-      if (!GA.fixGames(g).held.length) add('error', 'The Games were called but never held.', where);
+      if (GA.fixGames(g).next) add('error', 'Games stand called in the Treasury, though the Games are retired.', where);
       if (!AU.fixAuction(g).results.length) add('error', 'No auction was held in the weeks played.', where);
       for (const e of await t2done(g)) add('error', e, where); }
     else if (!Object.values(T.spent).some(v => v > 0)) add('warn', `The Steward spent nothing on the Treasury by the ${purse} Purse in ${days} days with gold to spare.`, where); }
