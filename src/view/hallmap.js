@@ -20,7 +20,8 @@ import { buildHall, LANES, EAST_LANES, memorialPlot as plot0, WARD_GATE, MUSTER,
 import { squiresFor } from './squireview.js';
 import { turnTo } from './steady.js';
 import { crowdStep } from './crowd.js';
-import { beginLeave, beginArrive, cancelLeave, leaveTick } from './leave.js';      // setting out together by the gate (iq-m5-194)
+import { beginLeave, beginArrive, cancelLeave, leaveTick } from './leave.js';
+import { rideHall } from './ridehall.js';      // rides seen (15 Dec)      // setting out together by the gate (iq-m5-194)
 import { lettingGo } from '../sim/dismiss.js';      // a hero let go walks out by the gate (iq-m5-280, view only)
 import { seatBook, book as bookSeat, land, rise, unseat, seatStep, sweep, SIT } from './seating.js';
 import { decorOn, guildCols, liveryKey, heraldryOf, finishKey, finishesOf, FINISH_ROOMS } from '../sim/livery.js';      // the guild's livery and decor (Treasury II, H4: cosmetic)
@@ -1259,6 +1260,7 @@ export class HallMap {
         for (const [ws, id] of [[A, 'company'], [B, 'guild'], [LG, 'letgo']]) if (ws.length && !beginLeave(this, this.leaveA(), ws, {id: id + ':' + ck, who: id})) for (const w of ws) this.walkers.delete(w.name); }
       if (fresh.length > 1 && this.settled) beginArrive(this, this.leaveA(), fresh, {id: 'in:' + ((g.clock || 0) | 0), who: 'guild'}); }
     for (const [n, h] of home){ const w = this.walkers.get(n); w.gear = h.gear; w.cls = h.cls; w.mood = h.mood; }
+    rideHall(this, g, fresh);      // rides seen (15 Dec): the standard out through the gate, the homecoming worn, allies come to hold the hall (view/ridehall.js)
     // the first look at the Quarter (iq-m5-168): everyone found where their day has them now, asleep in their beds or up in
     // the loft at night, never all walking there at once; later arrivals walk in
     if (!this.settled){ this.settled = true; for (const [k, w] of this.walkers){ if (w.animal || w.job) continue; const h = w.staff ? null : g.heroes[k]; if (!w.staff && !h) continue;

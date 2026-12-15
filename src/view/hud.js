@@ -154,6 +154,7 @@ import { SQQ_KINDS } from '../sim/squadquests.js';
 import { SITES, GRADES, RANKS, rankIndex, siteById, siteLevel, blocked, travelHours, weatherAt, provingSite, xpNeed, HOUR, PERKS as LV_PERKS } from '../sim/realm.js';
 import { the, The } from '../sim/words.js';
 import { statusStrip, speedBox, chip, bar as hbar, STRIP_H, clockLine } from './header.js';
+import { rideNoteDraw, rideSettings } from './ridenote.js';      // heroes riding out on social work told, watched or skipped (15 Dec)
 const CO_STEP = 18;      /* (the Company card's chip rows: a 14-high chip and a 4 gap, 13 Nov) */
 const CO_GAP = 6;      /* (the gap between chips, across a row and between rows alike, iq-m5-330c) */
 const coStep = (h, nR) => nR >= 3 ? Math.max(CO_STEP, h.thumb(0) + 1) : CO_STEP;
@@ -3160,6 +3161,7 @@ export class Hud {
     this.tipT(g, 'VOLUME', x + 10, ly, GOLD, 'left', 'soundVol'); ly += 12;
     this.tabs(g, x + 10, ly, w - 20, VOLUME.map(([v, nm]) => [String(v), nm, 'soundVol']), String(S.vol), k => { setSetting(G, 'vol', +k); save(); }); ly += 22;
     para(!S.music && !S.fx ? 'The game is silent.' : `${S.music ? 'A quiet score that follows the place and the moment' : 'No score'}${S.fx ? `${S.music ? ', with' : '; only'} the sounds of the world: steel, steps, fire, spells, rain and crowds` : ''}. It starts at your first touch and keeps to the phone's silent switch.`, DIM);
+    ly = rideSettings(this, g, G, x, ly + 6, w, save);      // RIDING OUT: watch or skip, by kind (view/ridenote.js, 15 Dec)
     // the version as a button (iq-m5-241, view/update.js): a tap looks for a newer build, saves and reloads into it
     ly += 6; this.tipT(g, 'VERSION', x + 10, ly, GOLD, 'left', 'version'); ly += 10;
     { const TB = this.thumb(0), lbl = 'WHAT\'S NEW', cw = textWidth(lbl) + 12, vy = ly + Math.round((TB - 14)/2);      /* the version and WHAT'S NEW side by side (iq-m5-315) */
@@ -3492,7 +3494,7 @@ export class Hud {
     if (hallIn){ this.button(g, x + 26 + 2*bw, by, bw, this.hallBelow ? 'GO UP' : 'GO DOWN', null); this.hits[this.hits.length - 1].fn = () => { this.modal = {k: 'hallmap'}; this.onBelow && this.onBelow(); }; this.withTip('treasureRoom'); this.tallLast(); }      // the vault level below the treasure house, on the hall map (iq-m5-172: the hall card's VAULT plate moved here)
     this.hits.push({x, y, w, h, fn: () => {}});
   }
-  drawNote(g, W, navY){ const PL = this.pagerLabel; this.pagerLabel = null; this.drawNote0(g, W, navY); if (PL && this.noteOnPager !== PL.y) T(g, PL.text, PL.x, PL.y + 6, CREAM, 'center'); }      /* the pager's PAGE 1 OF 2, put off while a note is up, never under a note in its row (the UI audit's hero-note) */
+  drawNote(g, W, navY){ const PL = this.pagerLabel; this.pagerLabel = null; rideNoteDraw(this, g, this.guild, W); this.drawNote0(g, W, navY); if (PL && this.noteOnPager !== PL.y) T(g, PL.text, PL.x, PL.y + 6, CREAM, 'center'); }      /* the pager's PAGE 1 OF 2, put off while a note is up, never under a note in its row (the UI audit's hero-note) */
   drawNote0(g, W, navY){ if (!this.note){ this.noteOnPager = null; return; } this.noteOnPager = null; const SH = isSheet(this._modal) && !this.resBox, lines = wrap(this.note.text, W - 40), tw = Math.max(...lines.map(l => textWidth(l))) + 16, th = lines.length*10 + 6, x = Math.round((W - tw)/2), up = SH && this.sheetTop != null ? this.sheetTop - 16 - th : -1,
       ny = up >= (this.headerB || 60) ? up : navY - 8 - th - (SH && this.footOn ? SHEET_FOOT + 2 : 0);      // above the sheet where there is room (never over its last rows), else above its BACK bar
     let NY = ny; if (up < (this.headerB || 60) && SH && this.pagerTop != null && NY + th > this.pagerTop - 2 && NY < this.pagerTop + 20){      /* inside a paged sheet the note never sits on its pager (PAGE 1 OF 2 and the arrows; the UI audit's hero-note, iq-m5-319): */

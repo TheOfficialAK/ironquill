@@ -123,6 +123,7 @@ import { DISMISS_TIPS } from '../sim/dismiss.js';      // letting a hero go (iq-
 import { BOND_TIPS } from '../sim/bondread.js';      /* THE GUILD'S BONDS (iq-m5-292) */
 import { PRESET_TIPS } from '../sim/presets.js'; import { ANNALS_TIPS } from '../sim/annals.js';      // Charter presets and the Annals (iq-m5-266)      // the Party Finder (iq-m5-211)
 import { placeTips } from './placetips.js';
+import { RIDE_TIPS } from './ridetips.js';      // heroes riding out on social work, told and watched (15 Dec)
 import { puzzleTips } from '../sim/puzzles.js';
 import { qdTips } from '../sim/questdungeons.js';
 import { DISTRICT_BLD, districtHow } from '../sim/districts.js';
@@ -948,6 +949,7 @@ addTips(GUILD_LIST_TIPS);      // the Guild screen's running sheets made clear (
 addTips(CHARTER_TIPS);      // THE CHARTER's tabs (iq-m5-334u)
 addTips(UPDATE_TIPS);
 addTips(armouryTips());      /* the Armoury Plan's southern part (iq-m5-353) */
+addTips(RIDE_TIPS);      // riding out: the notice, WATCH, SKIP and SETTINGS' RIDING OUT (view/ridenote.js, 15 Dec)
 addTips(placeTips());      // more to do in every place (iq-m5-042): curios, the cabinet, a town's standing, the signatures, the feasts
 addTips(TREASURY_TIPS); addTips(SEAT_TIPS);
 addTips(EPIC_TIPS);

@@ -58,7 +58,9 @@ import { venturesOut, ventureAt } from '../sim/ventures.js';
 import { qdMarks, qdWalkers } from '../sim/questdungeons.js';
 import { mapKitOf as kitOf } from './travelkit.js';      // packs and bedrolls on the Company's walkers (iq-m5-209)
 import { rejoinPt, rejoinCamped } from '../sim/rejoin.js';
-import { loanAt } from '../sim/loans.js';      // a hero lent to another guild, on the map (iq-m5-144)
+import { loanAt } from '../sim/loans.js';
+import { ridesOf, rideAt, rideMarks } from './rides.js';      // rides seen (15 Dec)
+import { drawRides } from './rideart.js';      // a hero lent to another guild, on the map (iq-m5-144)
 import { ferryName } from '../sim/roadcross.js';      // the ferry's name, as its road scene has it (iq-m5-216)
 import { guildCols, decorOn, heraldryOf, heraldryKey } from '../sim/livery.js';
 import { flagAt } from './bannerart.js';      // the guild's banner, its design in its livery's colours (iq-m5-066e)
@@ -1709,7 +1711,11 @@ export class RealmMap {
       this.labels.push({unit: true, own: true, x, y: y - 22, text: `${q.name.toUpperCase()} · ${q.phase === 'healers' ? 'TO THE HEALERS' : q.home || q.to === 'hall' ? 'GOING HOME' : 'TO THE COMPANY'}`, col: A.GUILD[1]}); }
     // a hero lent to another guild (sim/loans.js, iq-m5-144): walking there or home by the road (camped by it at night),
     // or at the dungeon's mouth beside the other guild's banner while they work; a tap gives their card (and WATCH)
-    for (const q of (g.realm && g.realm.loans) || []){ const h = g.heroes[q.name]; if (!h) continue; const A0 = loanAt(g, q); if (!A0.pt) continue;
+    // (15 Dec, the owner: "what cannot be seen... doesnt exist") a party sent out on the guild's social work rides as one
+    // file with its standard, and allies ride in to the hall or the hunt (view/rides.js, view/rideart.js); the lent hero's
+    // own drawing below only for one aboard a coach or a boat
+    const rideDone = drawRides(this, c, S, g, t, ridesOf(g), {vw, vh, lit, rainy, sleepy, lamps, rideAt, stepFr, STEP_C, putSprite, putPerson, roadCamp, unitHit, heroLook, flag: decorOn(g, 'standard') ? [A.GUILD[0], A.GUILD[1], 's', heraldryKey(g)] : [A.GUILD[0], A.GUILD[1], '', heraldryKey(g)], marks: (n, P) => rideMarks(g, P, n)});
+    for (const q of (g.realm && g.realm.loans) || []){ const h = g.heroes[q.name]; if (!h || rideDone.has(q.id)) continue; const A0 = loanAt(g, q); if (!A0.pt) continue;
       let a = A0.pt; if (A0.mode === 'site') a = [a[0] + 9, a[1] + 6];
       const [x, y] = S(a[0], a[1]); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue; const lk = heroLook(h.cls, q.name);
       if (A0.mode === 'camp') roadCamp(c, S, a[0], a[1], 1, 0, [lk], t, q.id*5.3, lit ? lamps : null, 0, sleepy);
