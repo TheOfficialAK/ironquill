@@ -16,7 +16,8 @@ import { markPainted, BatchContext } from '../gfx/glbatch.js';
 
 export const UNITLIGHT = {on: true, max: 48};      // a debug switch (__iq.unitLight(on)); at most this many people a frame are lit apart
 
-let M = null, C = null, DIRTY = null, AV = null;
+let M = null, C = null, AV = null, MG = null, CG = null;      // (MG, CG: GPU mode's mask and cells, kept on the chip as layers, so the mask is no longer copied up each frame, iq-m5-410+)
+const onChip = (c, src, w, h, grow) => sized(c && c.chip === src.chip ? c : src.getContext('2d').layer(w, h), w, h, grow);
 /* the light where they stand is the floor's light round their feet averaged (UL_FEET texels either way of the one at their
    feet, wider along the ground than across it), never a single texel: a neighbour's soft shadow or a flame's flicker
    crossing that one texel threw a person whole from light to dark and back frame by frame (the lighting check's crypt,
@@ -58,8 +59,8 @@ export function finishUnitLight(S){
   const P = S.seq.filter(s => !s.cover); if (!P.length) return null;
   // the cells: shelves across a sheet 1024 wide
   let x = 0, y = 0, row = 0; for (const s of P){ const [, , w, h] = s.r; if (x + w > 1024){ x = 0; y += row + 1; row = 0; } s.c = [x, y]; x += w + 1; row = Math.max(row, h); }
-  C = sized(C, 1024, y + row + 1, true); const c = ctx2(C); c.clearRect(0, 0, 1024, y + row + 1);
-  for (const s of P){ const [bx, by, w, h] = s.r, [cx, cy] = s.c; c.save(); c.beginPath(); c.rect(cx, cy, w, h); c.clip(); c.translate(cx - bx, cy - by); s.draw(c); c.restore(); ctx2(C); }
+  const gpu = !!S.src.__glLayer, Cc = gpu ? (CG = onChip(CG, S.src, 1024, y + row + 1, true)) : (C = sized(C, 1024, y + row + 1, true)); const c = ctx2(Cc); c.clearRect(0, 0, 1024, y + row + 1);
+  for (const s of P){ const [bx, by, w, h] = s.r, [cx, cy] = s.c; c.save(); c.beginPath(); c.rect(cx, cy, w, h); c.clip(); c.translate(cx - bx, cy - by); s.draw(c); c.restore(); ctx2(Cc); }
   // each one's light: the patch round their feet in the light buffer, averaged down to one pixel apiece
   AV = sized(AV, Math.max(1, S.n), 1, true); const av = ctx2(AV); av.clearRect(0, 0, AV.width, 1); av.imageSmoothingEnabled = true; av.imageSmoothingQuality = 'high';
   if (S.src.__glLayer) feetOnChip(S, av, P); else if (PEND){ BatchContext.readDrop(PEND.R); PEND = null; }      // (GPU mode: the light lies on the chip; each patch read back and averaged, the same average)
@@ -69,13 +70,14 @@ export function finishUnitLight(S){
   // where they are: the union of their cells' places, on even pixels (a smaller light buffer's texels line up with it)
   let x0 = S.W, y0 = S.H, x1 = 0, y1 = 0; for (const s of P){ const [bx, by, w, h] = s.r; x0 = Math.min(x0, bx); y0 = Math.min(y0, by); x1 = Math.max(x1, bx + w); y1 = Math.max(y1, by + h); }
   const q = Math.max(1, S.lq); x0 = Math.floor(x0/q)*q; y0 = Math.floor(y0/q)*q; x1 = Math.min(S.W, Math.ceil(x1/q)*q); y1 = Math.min(S.H, Math.ceil(y1/q)*q); S.R = [x0, y0, x1 - x0, y1 - y0];
-  const fresh = !M || M.width !== S.W || M.height !== S.H; M = sized(M, S.W, S.H); const m = ctx2(M); m.imageSmoothingEnabled = false; const v0 = M.__v, was = DIRTY;      // (v0, was: what this frame paints, told to the chip below)
-  if (fresh) m.clearRect(0, 0, S.W, S.H); else { if (DIRTY) m.clearRect(...DIRTY); m.clearRect(...S.R); } DIRTY = S.R;
-  for (const s of S.seq){ if (!s.cover){ const [bx, by, w, h] = s.r, [cx, cy] = s.c; m.drawImage(C, cx, cy, w, h, bx, by, w, h); continue; }
-    m.save(); m.globalCompositeOperation = 'destination-out'; if (ULFAST.on) eraseOn(m, s.draw); else s.draw(eraser(m)); m.restore(); ctx2(M); }
-  { const R = S.R, P2 = fresh || !was ? R : [Math.min(R[0], was[0]), Math.min(R[1], was[1]), Math.max(R[0] + R[2], was[0] + was[2]), Math.max(R[1] + R[3], was[1] + was[3])];      // (GPU mode: only the part painted this frame sent to the chip, not the whole screen-sized mask)
+  const old = gpu ? MG : M, fresh = !old || old.width !== S.W || old.height !== S.H || (gpu && old.chip !== S.src.chip);
+  const Mc = gpu ? (MG = onChip(MG, S.src, S.W, S.H)) : (M = sized(M, S.W, S.H)); const m = ctx2(Mc); m.imageSmoothingEnabled = false; const v0 = Mc.__v, was = fresh ? null : Mc.__dirty;      // (v0, was: what this frame paints, told to the chip below)
+  if (fresh) m.clearRect(0, 0, S.W, S.H); else { if (was) m.clearRect(...was); m.clearRect(...S.R); } Mc.__dirty = S.R;
+  for (const s of S.seq){ if (!s.cover){ const [bx, by, w, h] = s.r, [cx, cy] = s.c; m.drawImage(Cc, cx, cy, w, h, bx, by, w, h); continue; }
+    m.save(); m.globalCompositeOperation = 'destination-out'; if (ULFAST.on) eraseOn(m, s.draw); else s.draw(eraser(m)); m.restore(); ctx2(Mc); }
+  if (!gpu){ const R = S.R, P2 = fresh || !was ? R : [Math.min(R[0], was[0]), Math.min(R[1], was[1]), Math.max(R[0] + R[2], was[0] + was[2]), Math.max(R[1] + R[3], was[1] + was[3])];      // (GPU mode: only the part painted this frame sent to the chip, not the whole screen-sized mask)
     if (fresh || !was) markPainted(M, v0, 0, 0, S.W, S.H); else markPainted(M, v0, P2[0], P2[1], P2[2] - P2[0], P2[3] - P2[1]); }
-  S.used = true; return (S.M = M);
+  S.used = true; return (S.M = Mc);
 }
 let PEND = null, FEET = new Map();      // (GPU mode: the feet read back without waiting, a frame or two late: what is on its way, and the last light by person)
 const feetBox = (S, i) => { const [tx, ty] = S.at[i], ax = Math.max(0, tx - UL_FEET.x), ay = Math.max(0, ty - UL_FEET.y), bx = Math.min(S.src.width, tx + UL_FEET.x + 1), by = Math.min(S.src.height, ty + UL_FEET.y + 1); return bx > ax && by > ay ? [ax, ay, bx - ax, by - ay] : null; };

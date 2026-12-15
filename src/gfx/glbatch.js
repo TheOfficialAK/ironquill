@@ -32,7 +32,7 @@ void main(){ if (vL < -2500.0){ float k = clamp(-vL - 3000.0, 0.0, 0.999), t = c
   o = (vL < 0.0 ? texture(uTex, t) : texture(uA, vec3(t, vL)))*vC; }`;
 
 /* the blends: the chip's factors for premultiplied colour, as Canvas 2D composites them */
-const BLEND = {'source-over': 0, 'lighter': 1, 'multiply': 2, 'destination-over': 3, 'source-atop': 4, 'destination-out': 5, 'screen': 6, 'copy': 9};      // ('copy': the box drawn replaces what was there; the light's full-size copy of its smaller buffer, which covers it all)
+const BLEND = {'source-over': 0, 'lighter': 1, 'multiply': 2, 'destination-over': 3, 'source-atop': 4, 'destination-out': 5, 'screen': 6, 'destination-in': 7, 'copy': 9};      // ('copy': the box drawn replaces what was there; the light's full-size copy of its smaller buffer, which covers it all)
 function setBlend(gl, b){ switch (b){
   case 1: gl.blendFunc(gl.ONE, gl.ONE); break;
   case 2: gl.blendFuncSeparate(gl.DST_COLOR, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); break;
@@ -40,6 +40,7 @@ function setBlend(gl, b){ switch (b){
   case 4: gl.blendFunc(gl.DST_ALPHA, gl.ONE_MINUS_SRC_ALPHA); break;
   case 5: gl.blendFunc(gl.ZERO, gl.ONE_MINUS_SRC_ALPHA); break;
   case 6: gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_COLOR, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); break;
+  case 7: gl.blendFunc(gl.ZERO, gl.SRC_ALPHA); break;      // ('destination-in' over the box drawn: a moving light's pool cut by its coverage, view/lightcast.js)
   case 9: gl.blendFunc(gl.ONE, gl.ZERO); break;      // a replace (clearRect, putImageData)
   default: gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); } }
 
