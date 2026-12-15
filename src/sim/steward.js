@@ -8,6 +8,7 @@
    Every coin in and out is kept in a week of day books (g.realm.steward.days) for the Guild screen. Nothing here rolls
    dice, and none of it touches a contract, so replays stay exact. */
 import { whole } from './numfmt.js';
+import { stewardWanted, recruitFit } from './wanted.js';      // the squads' wanted list (the owner, 14 Dec)
 import { commissionsDay } from './commissions.js';
 import { subsDay } from './subclasses.js';
 import { isFront, isHealer, fillCls } from './classes.js';
@@ -263,13 +264,16 @@ export function gearFund(g){ const C = (((g.company || {}).members) || []).map(n
 export const HIRE_WEEK = {Build: 3, Arm: 2, Save: 1};
 export const STEWARD_HEAL_LEAN = .8;     // (iq-m5-127 proposed, the user signed it off 4 Nov, on since iq-m5-129: a healer for the squads, while none of them can heal; squads setting out with a healer 55% to 98%)
 const GOOD = {vigilant: .25, loyal: .25, strong: .2, brave: .15, cheerful: .15, pious: .1, curious: .1}, BAD = {lazy: -.35, greedy: -.25, grumpy: -.2, superstitious: -.05};
+export const WANT_LEAN = {hard: 1.2, soft: .6, none: -.8};      // (sim/wanted.js: the Steward hires by the same list you see)
 function pickRecruit(g){
   const count = c => Object.values(g.heroes).filter(h => h.cls === c).length, n = Object.keys(g.heroes).length;
   // the squads prefer someone who heals (iq-m5-127): while nobody outside the Company on party duty can heal, a healer
   // among the recruits is worth a little more (a lean, never a rule: the best recruit still wins; .8 since iq-m5-129)
   const CM = new Set((g.company && g.company.members) || []), sqHeal = Object.entries(g.heroes).some(([nm, h]) => !CM.has(nm) && h.duty === 'party' && isHealer(h.cls));
-  const score = p => { const have = count(p.cls), want = (isFront(p.cls) || isHealer(p.cls)) ? Math.ceil((n + 1) / 4) + .3 : Math.ceil((n + 1) / 4);
+  const W = stewardWanted(g);      // the squads' wanted list (the owner, 14 Dec: "so i don't end up hiring 20 bards"): a recruit a squad asked for first
+  const score = p => { const f = recruitFit(g, p, W), have = count(p.cls), want = (isFront(p.cls) || isHealer(p.cls)) ? Math.ceil((n + 1) / 4) + .3 : Math.ceil((n + 1) / 4);
     let s = (want - have) * .8 + (p.acumen || .5) * 2 - Math.abs((p.lv || 1) - guildLevel(g)) * .03 + (!sqHeal && isHealer(p.cls) ? STEWARD_HEAL_LEAN : 0);
+    s += f ? (f.hard ? WANT_LEAN.hard : WANT_LEAN.soft) : WANT_LEAN.none;
     for (const t of p.traits || []) s += GOOD[t] || BAD[t] || 0; return s; };
   return (g.recruits || []).map((p, i) => ({p, i, s: score(p)})).sort((a, b) => b.s - a.s)[0] || null;
 }

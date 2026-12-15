@@ -8,6 +8,7 @@ import { riftInTime } from './rifts.js';      // Hollow Rifts (M6.5): nobody set
 import { whole } from './numfmt.js';
 import { DEFAULT_NAME } from './guildname.js';      // the guild's default name (iq-m5-067e: Godhand)
 import { CALLINGS, fills, seats, healRank, needsHealer } from './classes.js';
+import { rivalHireCls } from './wanted.js';      // a rival hires what its squads lack (the owner, 14 Dec)
 import { rng, hashSeed } from './rng.js';
 import { bossOdds, MOVES } from './away.js';      // a rival's trip settled as the Company's away contracts read a party: level, gear, the seats it fills, what it knows (iq-m5-406)
 import { SLOTS } from './items.js';
@@ -236,7 +237,7 @@ function rivalsDay(g, r){
     // kit (iq-m5-406): with a chest of `keep` days' wages, the guild buys the hero of its party whose kit lags most a set of its level
     if (q.gold > wage*RIVAL_TRIP.keep + fee*RIVAL_TRIP.buy){ const P = rivalParty(q, g.clock), h = P.slice().sort((a, b) => rivalGear(a)/gearAt(a.lv) - rivalGear(b)/gearAt(b.lv))[0];
       if (h && rivalGear(h) < gearAt(h.lv)*RIVAL_TRIP.best){ h.gp = gearAt(h.lv)*RIVAL_TRIP.best; q.gold -= Math.round(fee*RIVAL_TRIP.buy); } }
-    for (let k = 0, most = 1 + Math.floor(want/30); k < most && q.heroes.length < want && q.gold > fee * 3; k++){ q.gold -= fee; q.heroes.push({cls: CLS[r.int(0, CLS.length - 1)], lv: Math.max(1, Math.round(lv) - r.int(1, 4))}); }
+    for (let k = 0, most = 1 + Math.floor(want/30); k < most && q.heroes.length < want && q.gold > fee * 3; k++){ q.gold -= fee; q.heroes.push({cls: rivalHireCls(q, r), lv: Math.max(1, Math.round(lv) - r.int(1, 4))}); }      // what its squads lack, as the Steward's WANTED list reads ours (sim/wanted.js)
     // collapse: too few heroes for too long, or deep in debt
     q.weak = q.heroes.length < 3 ? (q.weak || 0) + 1 : 0;
     // its season (iq-m5-334h, the user: "other (a few) guilds should organically grow as well"): a form that drifts day by

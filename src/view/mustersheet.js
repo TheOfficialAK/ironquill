@@ -28,6 +28,7 @@ import { titled } from './sheets.js';
 import { runsOfSquad } from '../sim/runcards.js';
 import { lastRunLine } from './runcardwords.js';      // a squad's last runs, each on its card (iq-m5-290)
 import { fixCompany } from '../sim/company.js';
+import { stewardWanted, squadWantLine } from '../sim/wanted.js';      // what each squad lacks, rolled up (the owner, 14 Dec)
 import { loanOf } from '../sim/loans.js';
 import { rejoinOf } from '../sim/rejoin.js';
 import { injured } from '../sim/hall.js';
@@ -141,6 +142,7 @@ export function musterSheet(h, g, x, y, w, ht){
     : 'Three heroes outside the Company on the Squads job form one.';
   let ly = y + 12; ly += headBox(h, g, x, ly, w, title, body, 'muster') + 4;
   { const cl = callLine(G); if (cl) B.push(h.tb(g, cl, x + 10, w - 20, GOLD, 6, 'raidCall')); }      // the Steward's call for a raid (iq-m5-197)
+  if (L.length) B.push(h.tbGo(g, `The Steward: ${stewardWanted(G).line}`, x + 10, w - 20, GOLD, 6, 'TAVERN', () => h.open({k: 'recruits', prev: m}), 'recruits', 'wanted'));      // the squads' wanted list (sim/wanted.js)
   for (const [, word, tip, qs] of musterGroups(G)){ B.push(groupTitle(h, g, x, word, tip));
     for (const q of qs) B.push(squadRow(h, g, x, w, q, () => h.open({k: 'squad', id: q.id, prev: m}))); }
   // the heroes in no squad, each with their job and whose choice keeps them out
@@ -185,6 +187,7 @@ export function squadSheet(h, g, x, y, w, ht){
   line(q.ownName ? 'Its name is yours: it stays whoever captains it.' : 'Named for its captain: the name follows whoever leads it.', FAINT, 'squadCard', 'RENAME', () => { h.onSquadRename && h.onSquadRename(q.id); }, 'squadCard');      /* (iq-m5-404) */
   line(orderLine(q), q.raidCall ? RED : orderByYou(q) ? GOLD : CREAM, q.raidCall ? 'raidCall' : 'order:' + k, 'CHANGE ORDER', () => { m.pop = q.id; }, 'orders');
   line(purseLine(G, q), q.resting && !q.trip ? AMBER : FAINT, 'squadPurse');
+  { const wl = squadWantLine(G, q); if (wl) line(`The Steward: ${wl}`, GOLD, 'wanted', 'TAVERN', () => h.open({k: 'recruits', prev: m}), 'recruits', 'recruits'); }      // what it lacks (sim/wanted.js)
   { const QQ = q.quests || {done: 0, gold: 0}; line(`${q.record.won} cleared  ·  ${q.record.lost} fell back  ·  ${QQ.done} quest${QQ.done === 1 ? '' : 's'} of their own  ·  ${money(q.record.gold + QQ.gold)} gold`, FAINT, 'squadQuests'); }
   { const RR = runsOfSquad(G, q.id), past = RR.length || (q.record.won + q.record.lost) > 0;      /* (iq-m5-290) */
     if (past) line(`Last run: ${lastRunLine(G, RR[0])}.`, RR.length ? DIM : FAINT, 'runCard', 'LAST RUNS', () => h.open({k: 'runcard', squad: q.id, prev: m}), 'runCard', 'runcard'); }

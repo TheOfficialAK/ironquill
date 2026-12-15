@@ -217,6 +217,7 @@ import { formOf, formOnOf, FORMS } from '../sim/pathforms.js';      // the path'
 import { finderSheet, finderHeroBlocks, MODE_LINE as FINDER_LINE, carryWithout } from './findersheet.js';      // the Party Finder's screens (iq-m5-211, PF3)
 import { waitLineFinder, finderMode, setFinderMode, FINDER_MODES, pickHero, canCarryOn } from '../sim/finder.js';
 import { className } from '../sim/classes.js';
+import { stewardWanted, recruitTag, recruitFit } from '../sim/wanted.js';      // what the squads lack, at the tavern (the owner, 14 Dec)
 import { heldLine } from '../sim/refill.js';      // new tenants (iq-m5-188)
 import { openTale, taleLines, heardTales } from '../sim/tales.js';
 import { askFirst, asking, askCard } from './askfirst.js';      // one card that asks before a change hard to take back (iq-m5-406, the user)
@@ -1757,13 +1758,20 @@ export class Hud {
     const S = tavernScene(this, g, x + 8, ly, w - 16, {recruits: R.map(p => Object.assign({key: key(p)}, p)), sel, page: m.bay || 0, layers: p => heroLayers({cls: p.cls, gear: {}, name: p.name}),
       onPick: p => { m.sel = p.key; }, onPage: pg => { m.bay = pg; } });
     ly += S.H + 6; const i = R.findIndex(p => key(p) === sel), p = R[i];
-    if (p){ const tl = wrap(p.traits.map(tr => (TRAITS[tr] || [tr])[0]).join(' · '), w - 150), il = wrap(`${p.cls.toUpperCase()}  ·  LV ${p.lv}  ·  ACUMEN ${p.acumen.toFixed(2)}`, w - 142), ex = (il.length - 1)*9, bh = Math.max(42, 30 + tl.length*9 + ex);
+    if (p){ const W = stewardWanted(G), tag = recruitTag(G, p, W), tg = wrap(tag.text, w - 142), tl = wrap(p.traits.map(tr => (TRAITS[tr] || [tr])[0]).join(' · '), w - 150), il = wrap(`${p.cls.toUpperCase()}  ·  LV ${p.lv}  ·  ACUMEN ${p.acumen.toFixed(2)}`, w - 142), ex = (il.length - 1)*9, bh = Math.max(42, 30 + tl.length*9 + ex) + tg.length*9;
       nine(g, 'slate', x + 8, ly, w - 16, bh); bust(g, heroSpec({name: p.name, cls: p.cls}, []), p.name, x + 12, ly + 3, 1, {expr: 'smile', frame: false});
-      T(g, p.name, x + 50, ly + 6, CREAM); il.forEach((l, j) => T(g, l, x + 50, ly + 16 + j*9, DIM)); this.traitWords(g, p.traits, x + 50, ly + 27 + ex, w - 150);
-      this.button(g, x + w - 84, ly + 8, 70, `HIRE ${whole(p.fee)}G`, null); this.withTip('recruits'); this.hits[this.hits.length - 1].fn = () => { const r = hire(G, i); save(); if (r === 'ok') m.sel = null;
-        this.note = {text: r === 'ok' ? `${p.name} joins the guild.` : r === 'full' ? 'No free beds. Build up the Barracks.' : r === 'cost' ? 'Not enough gold.' : 'They are no longer looking for work.', t: 0}; };
+      T(g, p.name, x + 50, ly + 6, CREAM); il.forEach((l, j) => T(g, l, x + 50, ly + 16 + j*9, DIM)); const ty = this.traitWords(g, p.traits, x + 50, ly + 27 + ex, w - 150);
+      tg.forEach((l, j) => this.tipT(g, l, x + 50, ty + j*9, tag.ok ? GREEN : FAINT, 'left', 'wanted'));
+      this.button(g, x + w - 84, ly + 8, 70, `HIRE ${whole(p.fee)}G`, null); this.withTip('recruits'); this.hits[this.hits.length - 1].fn = () => this.hireAsk(G, i, p, W, () => { m.sel = null; });
       ly += bh + 6; }
     para('Recruits start in plain gear and know nothing of the bosses. Acumen is how well they read a fight; it grows with training and experience.', x + 10, ly, w - 20, FAINT); }
+  /* HIRE at the tavern: at once for a calling a squad asked for; a plain line first for one nobody needs (the owner, 14 Dec:
+     "so i don't end up hiring 20 bards by accident"; never a block, he chooses) */
+  hireAsk(G, i, p, W, done){
+    const go = () => { const r = hire(G, i); this.onGuild && this.onGuild(); if (r === 'ok' && done) done();
+      this.note = {text: r === 'ok' ? `${p.name} joins the guild.` : r === 'full' ? 'No free beds. Build up the Barracks.' : r === 'cost' ? 'Not enough gold.' : 'They are no longer looking for work.', t: 0}; };
+    if (recruitFit(G, p, W)) return go();
+    askFirst(this, {title: `Hire a ${className(p.cls)} no squad needs?`, lines: [`The Steward: ${W.line}`, `${p.name} would wait in no squad until a seat suits them.`], yes: `HIRE ${whole(p.fee)}G`, act: go}); }
   traitWords(g, traits, x, y, w){ let tx = x, ty = y;
     (traits || []).forEach((t, j) => { const nm = (TRAITS[t] || [t])[0] + (j < traits.length - 1 ? ' · ' : ''), tw = textWidth(nm);
       if (tx > x && tx + tw > x + w){ tx = x; ty += 9; }
@@ -1774,14 +1782,15 @@ export class Hud {
     panel(g, x, y, w, h, 'TAVERN'); closeBtn();
     { const th = this.heroTabs(g, x, y, w, 'recruits'); y += th; h -= th; }      // (iq-m5-172)
     this.tipT(g, `GOLD  ${whole(G.gold)}`, x + 10, y + 12, GOLD, 'left', 'gold'); this.tipT(g, `${Object.keys(G.heroes).length} OF ${guildBeds(G)} BEDS`, x + w - 30, y + 12, DIM, 'right', 'beds');
-    let ly = y + 28; const R = G.recruits || [];
+    let ly = y + 28; const R = G.recruits || [], W = stewardWanted(G);
+    if (R.length) ly = para(`The Steward: ${W.line}`, x + 10, ly, w - 20, GOLD) + 4;      // the squads' wanted list (sim/wanted.js)
     if (!R.length) ly = para((G.rooms.tavern || 0) ? 'Nobody is looking for work today. New faces come in every few days.' : 'There is no Tavern yet: raise one at the hall (HALL, then BUILD) and recruits come looking for work.', x + 10, ly, w - 20, FAINT) + 6;
     R.forEach((p, i) => { nine(g, 'slate', x + 8, ly, w - 16, 52);
       g.fillStyle = '#16131e'; g.fillRect(x + 14, ly + 6, 22, 40); { const LY = heroLayers({cls: p.cls, gear: {}, name: p.name}), still = figureStill(LY); if (still) g.drawImage(still, x + 25 - 13, ly + 44 - 34); else for (const L of LY){ const mm = META[L]; if (mm) spr(g, L, x + 25, ly + 44, false, 1); } }
       T(g, p.name, x + 44, ly + 6, CREAM); { const s0 = `${p.cls.toUpperCase()}  ·  LV ${p.lv}  ·  `, aw = T(g, s0, x + 44, ly + 16, DIM); this.tipT(g, `ACUMEN ${p.acumen.toFixed(2)}`, x + 44 + aw, ly + 16, DIM, 'left', 'acumen'); }
       { let tx = x + 44; p.traits.forEach((t, j) => { const nm = TRAITS[t][0] + (j < p.traits.length - 1 ? ' · ' : ''); this.tipT(g, nm, tx, ly + 27, GOLD, 'left', 'trait:' + t); tx += textWidth(nm + ' '); }); }
-      this.button(g, x + w - 84, ly + 26, 70, `${p.fee} GOLD`, null); this.hits[this.hits.length - 1].fn = () => { const r = hire(G, i); save();
-        this.note = {text: r === 'ok' ? `${p.name} joins the guild.` : r === 'full' ? 'No free beds. Build up the Barracks.' : r === 'cost' ? 'Not enough gold.' : '...', t: 0}; };
+      { const tag = recruitTag(G, p, W); this.tipT(g, fit(tag.text, w - 140), x + 44, ly + 38, tag.ok ? GREEN : FAINT, 'left', 'wanted'); }      // what it answers, or that no squad needs it (sim/wanted.js)
+      this.button(g, x + w - 84, ly + 26, 70, `${p.fee} GOLD`, null); this.hits[this.hits.length - 1].fn = () => this.hireAsk(G, i, p, W);
       ly += 56; });
     ly = para('Recruits start in plain gear and know nothing of the bosses. Acumen is how well they read a fight; it grows with training and experience.', x + 10, ly + 2, w - 20, FAINT);
     this.hits.push({x, y, w, h, fn: () => {}});
