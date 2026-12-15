@@ -2462,6 +2462,11 @@ function heroAct(run, h, foesNear){
         if (on.length){ h.cryT = run.t + W.cd*cdMul(h); for (const f of on){ f.target = h; f.taunt = W.dur; } tgt = on[0]; run.events.push({type: 'taunt', id: h.id, cry: true}); say(run, h, 'taunt'); } } }
     else tgt = (c.role === 'skirmisher' && guardTarget(run, h, list)) || pt || list.slice().sort((a, b) => dist(h, a) - dist(h, b))[0];      // a rogue guarding the back line cuts off what reaches it
   }
+  // the blades go after a shooter picking off the back line (15 Dec): the rogue always, a front fighter when no foe is at
+  // him or at one of the back line within his reach of it (he holds the front first)
+  if (!cage && tgt && (c.role === 'skirmisher' || isFront(h)) && !(tgt.target && tgt.target.team === h.team && !isFront(tgt.target) && !KF(tgt).proj && dist(tgt, tgt.target) < 2.2)){
+    const busy = isFront(h) && pool.some(f => f.alive && f.kind !== 'cage' && !KF(f).proj && f.target && f.target.team === h.team && (f.target === h || !isFront(f.target)) && dist(f, h) < 3.5);
+    if (!busy){ const sh = backShooter(run, h, pool, standing(run)); if (sh && sh !== tgt){ tgt = sh; if (!h.huntT || run.t - h.huntT > 4) run.events.push({type: 'hunt', id: h.id, fid: sh.id}); h.huntT = run.t; } } }
   // held up by a foe in the way (bodies, iq-m5-065b): a melee hero fights the one in front of them
   if (!cage && !BACKLINE.has(c.role) && h.bkBy && h.bkBy.team !== h.team && h.bkBy.alive && h.bkT > .5 && h.bkTick >= run.tick - 2 && pool.includes(h.bkBy)) tgt = h.bkBy;
   // a foe at their side while what they want is out of reach (a summoned mote between a mage and a caged friend, seed 6128): that one first, never stood still under its blows (iq-m5-344);
@@ -2931,6 +2936,17 @@ export const ENGAGE = {slack: .35, opp: 2, cry: {r: 4, near: 2.2, dur: 2.5, cd: 
 function meleeReach(a){ if (a.team === 0){ const c = CLASSES[a.cls]; return c && !c.proj ? c.range + ((a.bt && a.bt.reach) || 0) : 0; } const k = KF(a); return k.proj ? 0 : (k.range || 1); }
 function holds(a, b){ const r = meleeReach(a); return r > 0 && a.target === b && dist(a, b) <= r + bodyR(a) + bodyR(b) + ENGAGE.slack; }
 function frontFoe(run, f){ return f.kind !== 'cage' && !KF(f).proj && !f.hh && (f.lt || f.kit || f.boss || ['brute', 'lieutenant', 'guard'].includes(foeRole(run, f))); }
+/* a shooter picking off the back line (15 Dec, the coordinator's next step on the user's point): an archer or caster of the
+   other side whose mark is one of the back line, in sight and near enough to run down. Both sides use it: the heroes'
+   rogue and their front fighters when nothing holds them, the monsters' skirmishers */
+export const HUNT = {r: 7};
+function backShooter(run, a, enemies, mates){
+  let best = null, bd = HUNT.r;
+  for (const e of enemies){ if (!e.alive || e.downed || e.kind === 'cage' || e.kit || e.boss) continue;
+    const proj = e.team === 0 ? !!(CLASSES[e.cls] && CLASSES[e.cls].proj) || isRanged(e) : !!KF(e).proj; if (!proj) continue;
+    const m = e.target; if (!m || m.team !== a.team || !mates.includes(m) || (m.team === 0 ? isFront(m) : frontFoe(run, m)) || m === a) continue;
+    const d = dist(a, e); if (d < bd && los(run.d, a.x, a.y, e.x, e.y)){ bd = d; best = e; } }
+  return best; }
 function heldBy(run, f, heroes){ let best = null, bd = 99; for (const h of heroes) if (isFront(h) && !(h.stunT > run.t) && holds(h, f)){ const d = dist(h, f); if (d < bd){ bd = d; best = h; } } return best; }
 function frontPairs(run){ const P = [], H = standing(run);
   for (const h of H) if (isFront(h) && h.target && h.target.team === 1 && h.target.alive && holds(h, h.target)) P.push([h, h.target]);
@@ -2975,6 +2991,7 @@ function foeAct(run, f){
   if (!tgt) tgt = heroes.slice().sort((a, b) => (dist(f, a) - (k.proj ? a.maxHp - a.hp : 0)*.004) - (dist(f, b) - (k.proj ? b.maxHp - b.hp : 0)*.004))[0];
   { const B = f.bkBy; if (!k.proj && !(f.taunt > 0) && B && B.team === 0 && f.bkT > .5 && f.bkTick >= run.tick - 2 && heroes.includes(B)) tgt = B; }      // held up by a hero in the way: that one (bodies, iq-m5-065b)
   { const E = !(f.taunt > 0) ? heldBy(run, f, heroes) : null; if (E && E !== tgt){ const hunts = !k.proj && !f.kit && !f.lt && !f.boss && (run.grade || 1) >= 3 && ['skirmisher', 'minion'].includes(foeRole(run, f)); if (!hunts) tgt = E; } }      // held by the front (15 Dec): it fights the shield in its face; a pack beast hunting the soft may break away, and pays the parting blow
+  if (!(f.taunt > 0) && !k.proj && !f.kit && !f.boss && !f.lt && foeRole(run, f) === 'skirmisher' && !heldBy(run, f, heroes) && !(tgt && tgt.target && tgt.target.team === f.team && dist(tgt, f) < 1.6)){ const sh = backShooter(run, f, heroes, run.foes.filter(q => q.alive)); if (sh) tgt = sh; }      // a skirmisher runs down the bow or staff picking off its own back (15 Dec, the same rule as the heroes' rogue)
   { const A = f.stuckA, reach = h => dist(f, h) <= (k.range || 1) + bodyR(f) + bodyR(h);      /* (14 Dec) a foe that has got nowhere for over 1.5 s with a hero in reach and its mark out of it fights the one at hand (a wisp behind the knight in a narrow way stood 6 s, seed 2480) */
     if (!A || Math.hypot(A[0] - f.x, A[1] - f.y) > .3) f.stuckA = [f.x, f.y, run.t];
     else if (!k.proj && !(f.taunt > 0) && run.t - A[2] > 1.5 && tgt && !reach(tgt)){ f.still = 'pressing for its mark'; f.stillT = run.t; } }      /* (15 Dec: it keeps its mark, as before 409; turning it on the hero at hand left a Company of six beaten eight times in the Karrow pilot) */

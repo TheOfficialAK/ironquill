@@ -20,7 +20,7 @@ function line(g, x0, y0, x1, y1, c, a, w){ if (!(a > .004)) return; g.strokeStyl
 const dot = (g, x, y, s, c, a) => { if (!(a > .004)) return; g.fillStyle = rgba(c, a); g.fillRect(r0(x - s/2), r0(y - s/2), s, s); };
 const who = (run, id) => (run.heroes || []).find(h => h.id === id) || (run.foes || []).find(f => f.id === id);
 
-const LIFE = {parting: .45, reknit: .9, zeal: .8, pounce: .55, undertow: .8, blink: .6, felburst: .7, hook: .75, shove: .7, cleanse: .9, pop: .7, flurry: .8, bloodprice: .7, trapsnap: .6, reflect: .45, tempo: 1, rescue: .7, sunflare: .6, hellfire: .7, shadowcut: .5, subride: .7};
+const LIFE = {hunt: .7, parting: .45, reknit: .9, zeal: .8, pounce: .55, undertow: .8, blink: .6, felburst: .7, hook: .75, shove: .7, cleanse: .9, pop: .7, flurry: .8, bloodprice: .7, trapsnap: .6, reflect: .45, tempo: 1, rescue: .7, sunflare: .6, hellfire: .7, shadowcut: .5, subride: .7};
 let SEQ = 1;
 /* an event of a reworked move becomes an fx; false for anything else (the older cleanse, with no skill, falls through) */
 export function reworkIngest(e, fx){
@@ -36,6 +36,11 @@ export function drawReworkFx(g, f, S, run){
 }
 
 const DRAW = {
+  /* a blade marks a shooter to run down (sim/run.js backShooter): a quick gold glint from the hero to the archer, and a
+     ring round the mark */
+  hunt(g, e, k, S, run){ const a0 = who(run, e.id), b0 = who(run, e.fid); if (!a0 || !b0) return; const [ax, ay] = S(a0.x, a0.y), [bx, by] = S(b0.x, b0.y), a = 1 - k, p = ease(Math.min(1, k*2.5));
+    g.strokeStyle = rgba('255,226,150', .7*a); g.lineWidth = 2; g.setLineDash([6, 5]); g.beginPath(); g.moveTo(ax, ay - 14); g.lineTo(ax + (bx - ax)*p, ay - 14 + (by - ay)*p); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = rgba('255,200,110', .85*a); g.lineWidth = 2; g.beginPath(); g.ellipse(bx, by, 14 + 6*k, 7 + 3*k, 0, 0, Math.PI*2); g.stroke(); glow(g, bx, by - 10, 12, '255,210,130', .4*a); },
   /* a parting blow (sim/run.js partingBlows): the front fighter's steel catches the one who turned away, a bright crescent
      cut from his side and sparks off it; gold for a hero's, red for a monster's */
   parting(g, e, k, S, run, R, rnd){ const a0 = who(run, e.id), [x, y] = S(e.x, e.y), [ax, ay] = a0 ? S(a0.x, a0.y) : [x - 20, y], ang = Math.atan2(y - ay, x - ax), a = 1 - k, col = e.team === 0 ? ['255,236,170', '240,190,90'] : ['255,170,150', '210,60,50'], r = 16 + 10*ease(k);
