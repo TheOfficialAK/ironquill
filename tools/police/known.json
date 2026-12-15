@@ -107,7 +107,7 @@
    "why": "The same heap as the waived 150 MB ceiling above, read as a second round's peak: 189 MB against a bound of 189 on a slow runner (passed on two earlier 407 runs). Part of the memory waived for 407 on the user's word of 14 Dec (\"Plan it, waive memory\"); fixed with it, by 19 Dec."
   },
   {
-   "check": "tools:release checks",
+   "check": "tools:release checks: the places' frames, rain, snow and night",
    "case": "/The scenes' frame check \\(places\\) failed: .*work too long: [0-9.]+ ms, 40 allowed for a raid on the Guild Quarter.*scene frame checks FAIL: 1 problem\\(s\\)/",
    "owner": "410 (WebGL by default: raids drawn on the GPU)",
    "expires": "2026-12-19",
