@@ -61,7 +61,7 @@ const freshState = () => Object.assign({m: [1, 0, 0, 1, 0, 0], sc: null, cx: fal
 
 /* the chip's side: the program, the list of corners, the texture pages */
 class Chip {
-  constructor(cv){
+  constructor(cv, layers){
     const gl = cv.getContext('webgl2', {alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: true, powerPreference: 'high-performance'});
     if (!gl) throw new Error('no WebGL 2'); this.gl = gl; this.cv = cv;
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
@@ -78,12 +78,12 @@ class Chip {
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.enable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
     this.slots = new WeakMap(); this.pages = []; this.bigs = new WeakMap(); this.bigT = new Set(); this.bigGone = new FinalizationRegistry(b => { if (this.bigT.delete(b) && !this.lost) this.gl.deleteTexture(b.t); GL.big = this.bigT.size; });      // (a big picture's texture goes when the picture itself does: held here it kept every canvas it had ever drawn alive) this.white = null; this.tex = null; this.blend = -1; this.smooth = -1; this.sc = null; this.W = 0; this.H = 0;
     this.scratchTex = null; this.sW = 0; this.sH = 0; this.L = -1;
-    this.arr = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.arr); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA8, PAGE, PAGE, LAYERS); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.arr);      // (unit 0 the pages for good, unit 1 whatever single texture is drawn from)
+    this.arr = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.arr); while (gl.getError()); this.LAYERS = layers || LAYERS; gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA8, PAGE, PAGE, this.LAYERS); { const e = gl.getError(); if (e) throw new Error('the pages could not be made (GL error ' + e + ')'); } gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.arr);      // (unit 0 the pages for good, unit 1 whatever single texture is drawn from)
     this.newPage(); }
   newPage(){ const gl = this.gl, P = {t: this.arr, layer: this.pages.length, x: 0, y: 0, h: 0, live: 0}; this.pages.push(P); GL.pages = this.pages.length; GL.texMB = this.memMB();
     if (!this.white){ const w = new Uint8Array(4*4*4).fill(255); this.flush(); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, P.layer, 4, 4, 1, gl.RGBA, gl.UNSIGNED_BYTE, w); this.white = {p: P, u: 2/PAGE, v: 2/PAGE}; P.x = 4 + PAD; P.h = 4; }
     return P; }
-  memMB(){ let px = LAYERS*PAGE*PAGE; for (const b of this.bigT) px += b.w*b.h; return Math.round(px*4/1048576); }
+  memMB(){ let px = this.LAYERS*PAGE*PAGE; for (const b of this.bigT) px += b.w*b.h; return Math.round(px*4/1048576); }
   size(W, H){ if (W === this.W && H === this.H) return; this.flush(); this.W = W; this.H = H; const gl = this.gl; gl.viewport(0, 0, W, H); gl.uniform2f(this.uS, 2/Math.max(1, W), 2/Math.max(1, H)); }
   /* where a picture lies on the chip, copied there if it is new or was painted again since */
   slotOf(img){ const w = img.width | 0, h = img.height | 0; if (!(w > 0 && h > 0) || img.complete === false) return null; const v = img.__v || 0; let s = this.slots.get(img);
@@ -92,7 +92,7 @@ class Chip {
       if (b.w !== w || b.h !== h){ this.flush(); gl.bindTexture(gl.TEXTURE_2D, b.t); this.tex = null; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); b.w = w; b.h = h; GL.big = this.bigT.size; GL.texMB = this.memMB(); }
       s = {t: b.t, layer: -1, big: true, x: 0, y: 0, w, h, iw: 1/w, ih: 1/h, v}; this.put(s, img); this.slots.set(img, s); return s; }
     let P = this.pages[this.pages.length - 1]; if (P.x + w + PAD > PAGE){ P.y += P.h + PAD; P.x = 0; P.h = 0; }
-    if (P.y + h + PAD > PAGE){ if (this.pages.length >= LAYERS) this.resetPages(); P = this.newPage(); }
+    if (P.y + h + PAD > PAGE){ if (this.pages.length >= this.LAYERS) this.resetPages(); P = this.newPage(); }
     s = {t: P.t, layer: P.layer, x: P.x, y: P.y, w, h, iw: 1/PAGE, ih: 1/PAGE, v}; P.x += w + PAD; if (h > P.h) P.h = h; this.put(s, img); this.slots.set(img, s); return s; }
   put(s, img, again){ const gl = this.gl; this.flush(); if (GL.trace){ const st = (new Error().stack || '').split('\n').slice(3).find(l => /\/src\/(?!gfx\/glbatch)/.test(l)) || '?', m = st.match(/src\/([^?:)]+)[^:]*:(\d+)/), k = (m ? m[1] + ':' + m[2] : '?') + (s.big ? ' big' : ''); const T = GL.trace[k] || (GL.trace[k] = [0, 0, 0]); T[0]++; this.T = T; } else this.T = null; 
     /* only the part painted since it was last sent, where its painter says which (markPainted) and nothing else has painted it
@@ -138,7 +138,7 @@ const pack = (r, g, b, a) => ((a << 24) | (b << 16) | (g << 8) | r) >>> 0;
 /* the Canvas-2D-shaped context the views draw on in GPU mode */
 export class BatchContext {
   get __gpu(){ return true; }      // (the still frame keeps no picture of a frame the chip draws: view/stillframe.js)
-  constructor(cv){ this.canvas = cv; this.chip = new Chip(cv);
+  constructor(cv, layers){ this.canvas = cv; this.chip = new Chip(cv, layers);
     this.S = document.createElement('canvas'); this.s = this.S.getContext('2d', {willReadFrequently: false});      // (drawlint: the scratch canvas, made once a GPU context and kept)
     this.st = freshState(); this.stack = []; this.sm = null; this.smStack = []; this.path = null; this.box = null; this.grp = null; this.cv0 = -1; this.sync(); }
   /* the canvas resized (main.js fitWorld): as Canvas 2D, every setting back to its start */
@@ -302,7 +302,8 @@ export function selfTest(){
       g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(36, 22); g.lineTo(46, 38); g.stroke();
       g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = '#8090c0'; g.fillRect(24, 0, 24, 40); g.restore(); };
     const a = mk(), A = a.getContext('2d'); scene(A); const da = A.getImageData(0, 0, W, H).data;
-    const b = mk(), B = new BatchContext(b); scene(B); const db = B.getImageData(0, 0, W, H).data; let bad = 0;
-    for (let i = 0; i < da.length; i += 4) if (Math.abs(da[i] - db[i]) > 3 || Math.abs(da[i + 1] - db[i + 1]) > 3 || Math.abs(da[i + 2] - db[i + 2]) > 3) bad++;
-    B.chip.gl.getExtension('WEBGL_lose_context')?.loseContext(); return bad <= W*H*.01 ? null : `the self-test differed in ${bad} of ${W*H} pixels`; }
-  catch (e){ return String(e && e.message || e).slice(0, 120); } }
+    const b = mk(), B = new BatchContext(b, 1); scene(B); const db = B.getImageData(0, 0, W, H).data; let bad = 0;
+    let at = -1; for (let i = 0; i < da.length; i += 4) if (Math.abs(da[i] - db[i]) > 3 || Math.abs(da[i + 1] - db[i + 1]) > 3 || Math.abs(da[i + 2] - db[i + 2]) > 3){ bad++; if (at < 0) at = i; }
+    const ge = B.chip.gl.getError(), how = at < 0 ? '' : ` (first at ${at/4 % W},${Math.floor(at/4/W)}: ${[...da.slice(at, at + 4)]} drawn as ${[...db.slice(at, at + 4)]}; GL error ${ge})`;
+    B.chip.gl.getExtension('WEBGL_lose_context')?.loseContext(); return bad <= W*H*.01 ? null : `the self-test differed in ${bad} of ${W*H} pixels${how}`; }
+  catch (e){ return String(e && e.message || e).slice(0, 300); } }
