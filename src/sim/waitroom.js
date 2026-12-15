@@ -20,6 +20,7 @@
    sets, grade, lv, heroes (the host's party), ours: {company, squads: [{id, name, names}], sent: [names]}, partner}].
    Every draw on its own seeded stream; a guild that never opens the room plays as before but for the rivals' hunts, which
    now wait a day or so in the room before they set out (settled by the same odds when nobody of the guild's joins). */
+import { markOwn } from './sentby.js';      // whose send: the player's own tap, or the Steward's (the owner, 15 Dec)
 import { rng, hashSeed } from './rng.js';
 import { fameJoint } from './fame.js';      // the Hall of Fame's joint runs (CG1)
 import { DAY, HOUR, dayNo, siteById, rankIndex, SITES, gradeTop, gainXp, xpNeed, perLevel, weatherAt, renownFor, rankUp } from './realm.js';
@@ -148,7 +149,7 @@ export function joinWithCompany(g, n){
   const q = rivalById(g, L.host); if (!q) return 'That guild is no more.';
   if (L.k === 'hunt'){ const b = beastById(g, L.beast); if (!b || b.gone) return 'The beast is gone.';
     const B = fixBeasts(g); b.hunted = true; b.claim = 0; L.ours.company = true; L.state = 'ours';
-    B.hunt = {id: b.id, squads: false, by: 'you', at: g.clock || 0, host: q.id, hostName: q.name, room: L.n, allies: [{id: q.id, name: q.name, heroes: L.heroes.slice()}], start0: L.sets};
+    B.hunt = markOwn({id: b.id, squads: false, by: 'you', at: g.clock || 0, host: q.id, hostName: q.name, room: L.n, allies: [{id: q.id, name: q.name, heroes: L.heroes.slice()}], start0: L.sets});      /* (own: 1 only by the player's own tap, never the Steward's call, sim/sentby.js) */
     listOf(g).splice(listOf(g).indexOf(L), 1);
     feed(g, `The Company joins ${poss(q.name)} hunt for ${beastName(b)}; it makes for ${placeName(b.near)} once it has rested.`, {rival: q.id, col: col(q), good: true}); return null; }
   if (L.k === 'climb' && partiesIn(L) >= CLIMB_ROOM.most) return 'A climb holds three parties at most.';
@@ -212,7 +213,7 @@ export function sendSquad(g, n, qid){ if (ownHunt(g, n)) return huntAddSquad(g, 
   const e = squadsFor(g, L).find(x => x.q.id === qid); if (!e) return 'That squad could not be there in time.';
   const late = e.arrive > L.sets; if (late) L.fight = Math.max(L.fight || 0, e.arrive);      /* (late join: the host's party tracks the beast and the fight waits for them, a day at most) */
   const t0 = g.clock || 0, party = e.fit.slice(0, room), T = setWay(g, e, L.at, party, hashSeed('roomsquad', e.q.id, t0 | 0) >>> 0, fightAt(L) + 4*HOUR, {room: L.n, climb: L.k === 'climb' ? L.way : undefined});
-  L.ours.squads.push(Object.assign({id: e.q.id, name: e.q.name, names: party.slice(), way: e.word, arrive: T.arrive}, late ? {late: true} : {}));
+  L.ours.squads.push(markOwn(Object.assign({id: e.q.id, name: e.q.name, names: party.slice(), way: e.word, arrive: T.arrive}, late ? {late: true} : {})));
   feed(g, late ? `${e.q.name} ride ${e.word} for ${placeName(L.at)}, late for ${poss(L.name)} ${kindWord(L)}: they catch up at the site in about ${Math.max(1, Math.round((T.arrive - t0)/HOUR))} hours.` : `${e.q.name} ride ${e.word} to join ${poss(L.name)} ${kindWord(L)} at ${placeName(L.at)}.`, {squad: e.q.id}); return null; }
 const roomUsed = L => L.ours.squads.reduce((a, s) => a + s.names.length, 0) + L.ours.sent.length;
 /* who may be sent: free heroes at the hall (as a lent hero: not of the Company, no guard post, no squad on a trip) */
@@ -229,7 +230,7 @@ export function sendHeroes(g, n, names){
   const room = Math.min(ROOM.send - L.ours.sent.length, BEAST.most - L.heroes.length - roomUsed(L)); if (room <= 0) return 'The hunt is full.';
   const Lo = fixLoans(g);
   for (const nm of go.slice(0, room)){ const {path, h} = trek(g, 'hall', L.at), id = (g.realm.loanN = (g.realm.loanN || 0) + 1);
-    Lo.push({id, name: nm, kind: 'together', room: L.n, climb: L.k === 'climb' ? 1 : 0, from: q.id, guild: q.name, col: col(q), site: L.at, phase: 'out', start: g.clock || 0, end: (g.clock || 0) + h*HOUR, path, seed: hashSeed('roomhero', id, g.realm.seed | 0) >>> 0});
+    Lo.push(markOwn({id, name: nm, kind: 'together', room: L.n, climb: L.k === 'climb' ? 1 : 0, from: q.id, guild: q.name, col: col(q), site: L.at, phase: 'out', start: g.clock || 0, end: (g.clock || 0) + h*HOUR, path, seed: hashSeed('roomhero', id, g.realm.seed | 0) >>> 0}));
     L.ours.sent.push(nm); }
   feed(g, `${go.slice(0, room).join(', ')} set${go.length > 1 ? '' : 's'} out to join ${poss(L.name)} ${kindWord(L)} at ${placeName(L.at)}.`, {rival: q.id, col: col(q)}); return null; }
 /* a hero sent to a hunt: out, waiting at the village, the fight, home (sim/loans.js loansHour hands kind 'together' here) */
@@ -284,8 +285,9 @@ function settle(g, L, early){
     luck: 0, grade: TIERS[b.tier].grade, night: false, charter: charterOf(g), noMatch: true, foes: [{kind: 'wb_' + b.kind, n: 1, at: 'set', bo: {learned: b.learned, answer: b.answer, remember: b.remember, parties: 1 + L.ours.squads.length + (L.ours.sent.length ? 1 : 0)}}], vars: {hero: ours[0], dest: P ? P.name : 'the wilds', beast: K.name},
     title: 'A HUNT OF SEVERAL GUILDS', sub: `${L.name} and the «G» hunt ${K.name}`, place: b.near, logTitle: `${poss(L.name)} hunt for ${beastName(b)}.`};
   const res = resolveScene(o).result, won = !!(res.bt && res.bt.hpF <= 0);
-  noteBeyond(g, {kind: 'roomhunt', seed, beast: b.kind, rival: L.name, party: o.party.map(p => ({name: p.name, cls: p.cls, lv: p.lv})), scene: o, lv: TIERS[b.tier].lv, grade: TIERS[b.tier].grade, won, land: o.land, where: P ? P.name : 'the wilds', sub: o.sub,
-    line: won ? `${L.name} and the «G» brought down ${K.name}.` : `${L.name} and the «G» went after ${K.name} and were driven off.`});
+  const own = L.ours.squads.some(s => s.own) || fixLoans(g).some(Lo => Lo.kind === 'together' && Lo.room === L.n && Lo.own);      /* (any of ours sent by the player himself: his own, sim/sentby.js) */
+  noteBeyond(g, Object.assign({kind: 'roomhunt', seed, beast: b.kind, rival: L.name, party: o.party.map(p => ({name: p.name, cls: p.cls, lv: p.lv})), scene: o, lv: TIERS[b.tier].lv, grade: TIERS[b.tier].grade, won, land: o.land, where: P ? P.name : 'the wilds', sub: o.sub,
+    line: won ? `${L.name} and the «G» brought down ${K.name}.` : `${L.name} and the «G» went after ${K.name} and were driven off.`}, own ? {own: 1} : {}));
   noteBoss(g, {k: 'beast', o, won, names: ours, beast: b.kind, tier: b.tier, host: L.name});      /* (kept to watch again, iq-m5-330) */
   for (const n of ours){ const h = g.heroes[n]; const w = woundOf(res, n); if (w) h.injuredUntil = Math.max(h.injuredUntil || 0, (g.clock || 0) + w*HOUR); if (won) gainXp(h, n, ROOM.xp*xpNeed(h.lv || 1)/perLevel(h.lv || 1), g); }
   const heads = workShare(g, res, ours.length/Math.max(1, ours.length + L.heroes.length));      /* (the haul by the share of the work done, harm and healing, the same rule for every guild: the owner, 14 Dec) */

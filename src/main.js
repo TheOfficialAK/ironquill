@@ -229,7 +229,8 @@ const arriving = () => { const id = hud.townPlace || 'town', c = towns.get(id);
     if (!townView.pending && !DEPTH.skipped && !c.skipped) c.prebaked = true; return true; }
   return false; };
 import { FINDER_HOOKS } from './sim/finder.js';
-import { rideCam } from './view/ridenote.js';      // heroes riding out on social work watched (15 Dec)
+import { rideCam, autoPlays, REEL_SET } from './view/ridenote.js';      // heroes riding out on social work watched (15 Dec); what plays by itself (only the player's own sends, by kind)
+import { asYou, asClock } from './sim/sentby.js';      // whose send: the player's own tap, or the hall clock and the Steward (15 Dec)
 let run = null, speed = 1, acc = 0, last = performance.now(), vclock = performance.now()/1000, dev = {}, safeTop = 0, startTop = 0, paused = false, base = {v: 0, seed: null};
 FINDER_HOOKS.join = joinLive;      // (the Party Finder's member joining a contract under way, iq-m5-211)
 let catchUp = null;                                           // time away still being worked through
@@ -405,8 +406,10 @@ const entryOf = r => ({day: dayNo(guild), site: r.site, name: r.name || (siteByI
 /* the guild's answer to a rival's request: an item for a bought chest goes to the stash */
 function answer(yes){ answerRequest(guild, yes, it => addToStash(guild, it), Q => { const r = rng(hashSeed('chest', Q.from, Q.until | 0)), lv = Math.max(1, Math.round(siteById(Q.site).level));
   return makeItem(r, lv, 1, r.weighted([['unc', 3], ['rar', 4], ['epi', 2], ['leg', .4]])); }); saveGuild(); }
-/* move the hall clock on by sim seconds: the hall, the road, and the next contract when a party arrives */
-function advance(secs){
+/* move the hall clock on by sim seconds: the hall, the road, and the next contract when a party arrives (never the
+   player's own sends, whatever moved the clock: sim/sentby.js) */
+function advance(secs){ asClock(() => advance0(secs)); }
+function advance0(secs){
   if (secs > 0) tickHall(guild, secs, outNames());
   const day = dayNo(guild); if (guild.realm.lastDay !== day){ guild.realm.lastDay = day; realmDay(guild); townDay(guild); vaultDay(guild); forgeDay(guild); housesDay(guild); cultDay(guild); worldDay(guild); stewardDay(guild); }
   // the realm's other guilds, an in-game hour at a time
@@ -536,14 +539,16 @@ function frameSkip(){ const F = forcedScene && forcedScene.frame; if (!F) return
   if (F.R && F.i < F.R.clips.length - 1){ F.i = F.R.clips.length - 1; const c = F.R.clips[F.i]; forcedScene.e = {scene: {o: c.o, time: c.time}}; }
   forcedScene.start = Math.min(forcedScene.start, now - Math.max(0, forcedScene.e.scene.time - 6)); hud.sceneFade = null; }
 function frameClose(){ forcedScene = null; frameClock = null; hud.watchScene = false; const b = hud.sceneBack; hud.sceneBack = null; hud.open(b || {k: 'realm'}); }
-/* played by itself (the owner, 15 Dec: "defaults to watching"): our bout as it begins, or a call or notice's work as it
-   comes in, when the player is looking at the map or the Quarter and nothing else is open; each once */
+/* played by itself (the owner, 15 Dec: "defaults to watching"; then, that day: only what he sends himself): our bout as it
+   begins, or the work of a call or a notice as it comes in, when the player sent them himself (sim/sentby.js), their kind is
+   on WATCH under RIDING OUT, and the player is looking at the map or the Quarter with nothing else open; each once. The
+   Steward's sends are only told, with WATCH on their line in the feed (unless THE STEWARD'S SENDS is on WATCH) */
 const AUTO = new Set();
 function autoWatch(){ if (catchUp || forcedScene || hud.watchScene || hud.deciding || !guild || !guild.realm) return;
   const m = hud.modal, back = m && !m.prev && (m.k === 'realm' || m.k === 'hallmap') ? {k: m.k, co: m.co} : null; if (!back) return;
   const now = guild.clock || 0;
-  for (const b of ((guild.realm.tourney || {}).bouts) || []){ if (AUTO.has('b' + b.id)) continue; AUTO.add('b' + b.id); if (boutLive(guild, b) && now - b.start < 30){ watchBout(b.id, back); return; } }
-  for (const e of beyondList(guild)){ if (AUTO.has('y' + e.id)) continue; AUTO.add('y' + e.id); if (autoReel(e) && now - e.at < DAY/12 && (reelable(e) || watchable(e))){ if (reelable(e)) watchReel(e, back); else watchBeyond(e); if (forcedScene) hud.sceneBack = back; return; } } }
+  for (const b of ((guild.realm.tourney || {}).bouts) || []){ if (AUTO.has('b' + b.id)) continue; AUTO.add('b' + b.id); if (boutLive(guild, b) && now - b.start < 30 && autoPlays(guild, 'tourney', b.own)){ watchBout(b.id, back); return; } }
+  for (const e of beyondList(guild)){ if (AUTO.has('y' + e.id)) continue; AUTO.add('y' + e.id); if (autoReel(e) && autoPlays(guild, REEL_SET[e.kind], e.own) && now - e.at < DAY/12 && (reelable(e) || watchable(e))){ if (reelable(e)) watchReel(e, back); else watchBeyond(e); if (forcedScene) hud.sceneBack = back; return; } } }
 /* a boss fight watched again (iq-m5-330, sim/hunts.js, view/bossreplay.js): its scene built from its note, played from the start */
 function watchBoss(e){ let sc = null; try { sc = bossScene(e); } catch (err) { sc = null; } if (!sc) return false;
   forcedScene = {e: {scene: {o: sc.o, time: sc.time}}, start: guild.clock, place: null, beyond: true}; sceneSeen = null; hud.sceneBack = {k: 'realm'}; hud.modal = null; hud.watchScene = true; return true; }
@@ -1285,7 +1290,7 @@ function tap(ev){ feelUp();
   const t = ev.changedTouches ? ev.changedTouches[0] : ev;
   const x = t.clientX * dev.dpr / dev.us, y = t.clientY * dev.dpr / dev.us;
   { const h = tapHit(hud.hits, x, y, ui.width, ui.height, dev.us / dev.dpr); if (h){      // (a button's tap area grown to a thumb's size, view/tapslop.js, iq-m5-215)
-    if (h.fn){ soundTap(); h.fn(); ev.preventDefault(); return; }
+    if (h.fn){ soundTap(); asYou(h.fn); ev.preventDefault(); return; }      /* (what a tap sets going is the player's own send, sim/sentby.js) */
     if (hud.tapTip(h)){ ev.preventDefault(); return; }      // a term, stat or icon: its tip
     if (h.act === 'speed'){ speed = h.v; save(); }
     if (h.act === 'signin') cloud.signIn();

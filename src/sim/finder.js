@@ -31,6 +31,7 @@
    battle is gravely wounded and goes to the healers.
    State g.realm.finder = {queue: [{name, you, at}], asks: [...], offer: {...} | null, n, log: [...], stand: {id: [season,
    gained]}, last: {name: clock}}. Deterministic: every draw on its own seeded stream; the sim never reads the view. */
+import { markOwn } from './sentby.js';      // whose send: the player's own tap, or the Steward's (the owner, 15 Dec)
 import { DAY, HOUR, dayNo, siteById, GRADES, powerAt, xpNeed, perLevel, renownFor, rankIndex, gradeTop, gainXp, SITES, capRarity } from './realm.js';
 import { finderBonds } from './bonds.js';      // (iq-m5-332)
 import { rng, hashSeed } from './rng.js';
@@ -223,7 +224,7 @@ export function startRun(g, n, q, siteId, o){
   const id = (R_(g).loanN = (R_(g).loanN || 0) + 1), T = planHeldTrip(g, q, siteId, arrive, id); if (!T) return null;
   const seed = hashSeed('finder', id, q.id | 0, R_(g).seed | 0) >>> 0;
   const run = {id, name: n, kind: 'finder', by: o.by || 'ask', from: q.id, guild: q.name, col: q.banner.cols[0], site: siteId, home: from, comp, gold: o.fee | 0, phase: 'out', start: g.clock, end: arrive, path, seed, inAt: tripIn(T), outAt: tripOut(T), short: mayShort(q)};
-  L.push(run);
+  L.push(markOwn(run));      /* (own: 1 when the player sent them himself, sim/sentby.js) */
   if (comp){ const TT = R_(g).trip; if (TT){ TT.party = (TT.party || []).filter(x => x !== n); if (g.life && g.life.acts) delete g.life.acts[n];      /* (out of the party at the hall too, iq-m5-306: the Company resting at home kept them on its list) */
       if (from === 'hall') { /* (at the hall the party is chosen afresh as it sets out; nobody rides to it) */ } else {
       // a stand-in may help out (the user, 11 Nov): the fittest free hero at the hall for the seat sets out by the roads
@@ -269,8 +270,8 @@ export function runHour(g, L){
     if (!T || !q.alive){ fallThrough(g, L, `${L.guild} fell apart before the run; ${L.name} turns back from ${siteName(L.site)}`); return; }
     L.res = settleRun(g, L); if (!L.res){ fallThrough(g, L, `the run at ${siteName(L.site)} fell through`); return; }
     T.fwon = L.res.won; L.phase = 'job'; L.start = g.clock; L.jobEnd = L.outAt;
-    L.beyond = (noteBeyond(g, {kind: 'finder', seed: L.seed, party: snapParty(g, [L.name]).concat((q.heroes || []).slice().sort((a, b) => b.lv - a.lv).slice(0, 3).map((z, i) => ({name: z.name || `${q.name.split(' ').pop()} ${['blade', 'bow', 'hand'][i]}`, cls: z.cls || 'knight', lv: z.lv || (h.lv || 1)}))),
-      lv: (siteById(L.site) || {level: h.lv}).level, grade: (siteById(L.site) || {grade: 2}).grade, won: L.res.won, rival: L.guild, sub: `${L.name} with ${L.guild}`, line: `${L.name} runs ${siteName(L.site)} with ${L.guild}.`, site: L.site}) || {}).id || null;
+    L.beyond = (noteBeyond(g, Object.assign({kind: 'finder', seed: L.seed, party: snapParty(g, [L.name]).concat((q.heroes || []).slice().sort((a, b) => b.lv - a.lv).slice(0, 3).map((z, i) => ({name: z.name || `${q.name.split(' ').pop()} ${['blade', 'bow', 'hand'][i]}`, cls: z.cls || 'knight', lv: z.lv || (h.lv || 1)}))),
+      lv: (siteById(L.site) || {level: h.lv}).level, grade: (siteById(L.site) || {grade: 2}).grade, won: L.res.won, rival: L.guild, sub: `${L.name} with ${L.guild}`, line: `${L.name} runs ${siteName(L.site)} with ${L.guild}.`, site: L.site}, L.own ? {own: 1} : {})) || {}).id || null;      /* (the run's own mark carried to its note, sim/sentby.js) */
     feed(g, `${L.name} goes into ${siteName(L.site)} with ${L.guild}.`, {col: L.col, beyond: L.beyond}); return; }      // (WATCH on its line, the owner 15 Dec)
   if (L.phase === 'job' && g.clock >= L.jobEnd){ const res = L.res;
     if (res.grave){ h.injuredUntil = g.clock + 6*DAY; h.graveUntil = h.injuredUntil; }

@@ -23,6 +23,7 @@
        watching changes nothing.
    Saves: g.realm.beasts.hunt gains noCo, pick, pre, called and room; g.realm.bossFights {n, list, great} starts empty.
    Deterministic: every draw on its own seeded stream; nothing here reads the view. */
+import { markOwn } from './sentby.js';      // whose send: the player's own tap, or the Steward's (the owner, 15 Dec)
 import { rng, hashSeed } from './rng.js';
 import { DAY, HOUR, dayNo, rankIndex, SITES, siteById } from './realm.js';
 import { placeById } from './world.js';
@@ -116,7 +117,7 @@ export function sendCompany(g, id, pick){
   const B = fixBeasts(g), t = g.clock || 0, called = dispatch(g, b, pick, BEAST.field - fitCo(g).length, 0, true);
   answered(g, b, called.length ? 'squads' : 'alone'); b.hunted = true; b.passed = false;
   if (g.realm) g.realm.next = b.near ? {place: b.near, set: t} : null;      /* the hunt replaces an earlier pick (iq-m5-355) */
-  B.hunt = {id: b.id, squads: called.length > 0, pick: called.length ? called.map(s => s.id) : null, pre: true, called, by: 'you', at: t, card: true, what: beastName(b)};
+  B.hunt = markOwn({id: b.id, squads: called.length > 0, pick: called.length ? called.map(s => s.id) : null, pre: true, called, by: 'you', at: t, card: true, what: beastName(b)});      /* (own: 1 by the player's own tap, sim/sentby.js) */
   const T = g.realm && g.realm.trip, inside = !!T && T.phase === 'del' + 've', turn = T && (T.phase === 'out' || T.phase === 'back') && b.near && !changeWhy(g, b.near) ? changeDest(g, b.near) : null;      /* on the road: it turns now, as CHANGE DESTINATION does (iq-m5-383) */
   feed(g, `The «G» will hunt ${beastName(b)}${called.length ? `, with ${called.map(s => s.name).join(' and ')} riding ahead` : ''}. The Company ${turn === 'ok' ? 'turns for' : turn === 'later' ? 'gets off at the next stop and makes for' : 'makes for'} ${placeName(b.near)}${turn ? ' now' : inside ? ' straight after the dungeon' : ' once it has rested'}.`, {beast: b.id, good: true});
   return null; }
@@ -131,7 +132,7 @@ export function sendSquads(g, id, pick){
   const called = dispatch(g, b, pick, 99); if (!called.length) return 'None of those squads can ride now.';
   const B = fixBeasts(g), t = g.clock || 0, start = Math.max(...called.map(s => { const T = huntTripOf(fixSquads(g).list.find(z => z.id === s.id)); return T ? T.arrive : t; }));
   answered(g, b, 'squads'); b.hunted = true; b.passed = false;
-  B.hunt = {id: b.id, noCo: true, squads: true, pick: called.map(s => s.id), pre: true, called, by: 'you', at: t, start, card: true, what: beastName(b)};
+  B.hunt = markOwn({id: b.id, noCo: true, squads: true, pick: called.map(s => s.id), pre: true, called, by: 'you', at: t, start, card: true, what: beastName(b)});
   feed(g, `The «G» sends ${called.map(s => s.name).join(' and ')} after ${beastName(b)}, without the Company; they hunt it once the last of them reaches ${placeName(b.near)}.`, {beast: b.id, good: true});
   return null; }
 /* OPEN A WAITING ROOM (mode 'public' or 'invite'): the Company's hunt, waiting a day or so for other guilds to join */

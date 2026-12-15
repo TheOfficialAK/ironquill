@@ -118,6 +118,7 @@ import * as HRM from './hallrooms.mjs';      // the Guild Quarter's rooms (iq-m5
 import * as AWY from './away.mjs';      // time away's worth and no replay on return (iq-m5-072)
 import * as SVC from './savecompat.mjs';
 import * as AF406 from './askfirst406.mjs';      // asking first before a change hard to take back (iq-m5-406)
+import * as WO15 from './watchown.mjs';      // watching only your own sends; the Steward's kept in the feed to watch (the owner, 15 Dec)
 import * as DIS280 from './dismiss280.mjs';      // letting a hero go: DISMISS on the hero page (iq-m5-280)
 import * as RC290 from './runcard290.mjs';      // the run cards: a squad's contract, a lent day, a Party Finder run (iq-m5-290)
 import * as TWO223 from './twosaves.mjs';      // two saves, rolling: NEW GAME and SWITCH TO PREVIOUS GUILD (iq-m5-223)      // every earlier build's saves load and play on (iq-m5-131)
@@ -397,6 +398,7 @@ export function registry(o = {}){
     ['live', 'a toll not paid goes round', () => A136.tollRound({guilds: quick ? 2 : 3, trips: quick ? 5 : 8})], ['data', 'the Cult\'s last chapter said plainly', () => A136.cultWords()],
     ['static', 'two saves: the start page\'s buttons and the hold', () => TWO223.statics()], ['sim', 'two saves: exactly two, never one lost, never without the hold', () => TWO223.sim()],
     ['data', 'asking first: the card, every change that asks, nothing the game does itself', () => AF406.data()],
+    ['data', 'watching your own sends: marked by a tap, never by the clock, the words', () => WO15.data()], ['sim', 'watching your own sends: a tap marks, the clock does not, the decision', () => WO15.sim()],
     ['data', 'letting a hero go: the hold, the card, tips, talk', () => DIS280.data()], ['sim', 'letting a hero go: refused and allowed, gear, ledger, squads, nothing left dangling', () => DIS280.sim()], ['sim', 'letting a hero go: reading it never changes the save', () => DIS280.determinism()],
     ['data', 'run cards: tips, handbook, sheets, openings, trim', () => RC290.data()], ['sim', 'run cards: every kind written, read whole, opened from the feed, bounded', () => RC290.sim({days: quick ? 40 : 60})], ['sim', 'run cards: the record never changes the sim', () => RC290.determinism({days: quick ? 20 : 30})],
     ['data', 'the save corpus and migrations', () => SVC.data()], ['sim', 'earlier builds\' saves load and play on', () => SVC.sim({days: quick ? 2 : 4})], ['tools', 'earlier builds\' saves in the real game', () => SVC.tools()],
