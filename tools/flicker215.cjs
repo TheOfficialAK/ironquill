@@ -46,6 +46,7 @@ const over = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
     const slots = new Map(); R.forEach((f, i) => { const here = new Map(); for (const e of f.s || []){ const [k, v] = e.split('\t'); here.set(k, (here.get(k) ? here.get(k) + ' | ' : '') + v); }
       for (const k of here.keys()) if (!slots.has(k)) slots.set(k, []);
       for (const [k, seq] of slots) seq.push([f.t, here.has(k) ? here.get(k) : '']); });
+    if (process.env.FLKDBG) for (const [k, seq] of slots) if (flicks(seq).length){ const x0 = k.split(',')[0]; for (const [k2, s2] of slots) if (k2.split(',')[0] === x0 || Math.abs(+k2.split(',')[1] - +k.split(',')[1]) < 2){ const ch = []; let pv = null; for (const [t, v] of s2) if (v !== pv){ ch.push(Math.round(t) + ':' + v); pv = v; } console.log('FLKDBG', name, k, '|', k2, ch.slice(0, 40).join(' ; ')); } }
     for (const [k, seq] of slots){ for (const F of flicks(seq).slice(0, 2)) bad.push(`${name}: the words at ${k} went "${F.a || '(nothing)'}" to "${F.b || '(nothing)'}" and back within ${F.ms} ms`); }
     // facing, by figure
     const face = new Map(); for (const f of R) for (const [id, fc] of f.u || []){ if (!face.has(id)) face.set(id, []); face.get(id).push([f.t, fc]); }
