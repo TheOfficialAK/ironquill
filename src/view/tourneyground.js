@@ -283,9 +283,9 @@ export function groundLife(sr, G, now, sky){ const d = sr && sr.d; if (!TGROUND.
   return {stage, extras, hide, cam, lights}; }
 
 /* ---------------------------------------------------------------- the tourney sheet's picture of the ground */
-/* the ground as the sheet shows it (view/tourneysheet.js): a picture of the ring and the lists drawn once by the world
-   view into a kept canvas (painted by the caller a little at a time: groundShot), the flags and the crowd drawn live over it */
-export const THUMB = {w: 680, h: 300, cam: [62, 46]};
+/* the ground as the sheet shows it (view/tourneysheet.js, main.js groundPic): the world view's own frame of this ground, kept
+   once its ground is baked (a bout of ours live plays as fought) */
+export const THUMB = {cam: [4, 6]};      // the sheet's picture framed on the King's stand and the ring's north rail (cells from the stand's corner)
 /* a scene's frame on the ground (main.js sceneFrame): the pavilions and poles in their guilds' colours, the life added to
    the stage and the lights, the walkers and the field's entrants added to the people, our rider hidden while mounted (the
    horse and rider are drawn whole by the stage), and the camera on the riders or the butts while they ride or shoot */

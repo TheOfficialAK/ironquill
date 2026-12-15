@@ -102,3 +102,15 @@ function meleeClip(C, G, F, me){ return keep('m' + C.season + ':' + C.day + ':' 
     spec: {map: 'oval', beats: {any: [['say', 'npc0', 'The melee! Each guild\'s best into the ring, and the last on their feet wins!'], ['walk', 'mid'], ...fightBeats, ['say', 'npc0', win.us ? `${win.name} stands alone, for the «G»!` : `${win.name} of ${win.guild} wins the melee!`],
       win.us ? ['act', 'hero', 'dance', 2] : ['act', 'hero', 'cheer', 2], ['wait', 1.5]]}}});
   const c = clockOf(o); X.t0 = c.at[2]; return {o, time: c.end + .5, cap: 'THE MELEE'}; }); }
+
+/* ---- the ground as THE GUILD TOURNEY's sheet shows it (main.js groundPic): our four, else our best, standing out by our
+   pavilion, the herald at his board, the crowd at their idle life round the ring and the lists; nothing fought */
+export function groundIdle(G, names){ const H = (G && G.heroes) || {}, L = (names || []).filter(n => H[n]).slice(0, 4);
+  const pick = L.length ? L : Object.keys(H).sort((a, b) => (H[b].lv || 1) - (H[a].lv || 1) || (a < b ? -1 : 1)).slice(0, 4), party = pick.length ? partyOf(G, pick) : [];
+  const lv = party.length ? Math.max(1, ...pick.map(n => H[n].lv || 1)) : 1;
+  return base({level: lv, grade: 1}, {seed: hashSeed('tidle', ((G && G.realm && G.realm.seed) | 0)) >>> 0, id: 'tourneyidle', map: 'grounds', party, npcs: [{look: 'tf_noble_m', at: 'board', name: 'Herald'}],
+    vars: {hero: (party[0] || {}).name}, title: 'THE GUILD TOURNEY', sub: 'The tourney ground',
+    spec: {map: 'grounds', beats: {any: [['wait', 900]]}}}); }
+/* a live bout of ours as the sheet's picture plays it: the joust as it is ridden on the ground, any other bout as fought */
+export function liveClipOf(G, id){ const T = (G && G.realm && G.realm.tourney) || {}, b = (T.bouts || []).find(q => q.id === id); if (!b || !b.o) return null;
+  if (b.kind === 'joust'){ const J = joustClip(b, G); return J ? J.o : b.o; } return b.o; }
