@@ -1,18 +1,17 @@
 {
- "from": "work-408 f3d4acae (gear goes to the hero it suits, small-party talk, pack and memory work; accepted by the user 15 Dec: \"Accept 408 pace\"); seed 4100 reaches rank C on day 466",
+ "from": "e302a0a6",
  "days": 500,
  "values": {
   "4100": {
-   "rankD": 124,
-   "lv20": 127,
-   "renown300": 10437,
-   "rankC": 466
+   "rankD": 129,
+   "lv20": 134,
+   "renown300": 10108,
+   "rankC": 432
   },
   "6100": {
-   "lv20": 127,
-   "rankD": 130,
-   "renown300": 10115,
-   "rankC": 418
+   "rankD": 139,
+   "lv20": 142,
+   "renown300": 8370
   }
  }
 }

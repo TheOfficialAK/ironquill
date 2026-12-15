@@ -80,7 +80,8 @@ export function statusStrip(h, g, W, top, o){
   // and clear of the light's tap; the second line the day, the time and the weather alone
   // (iq-m5-383, the user: the place its own first line) the gold back on the second line, at its right after the clock;
   // a narrow phone's clock leaves out the year, then the gold takes a row of its own under it
-  const gw = textWidth(gold) + 8, gr = W - 8, PLc = wrap(place, W - 42 - 8), pn = PLc.length, pw = Math.max(0, ...PLc.map(textWidth));
+  const gw = textWidth(gold.replace(/\d/g, '0')) + 8,      /* (410: placed as if every digit were full width, so the purse's ticking number keeps its left edge when a 1 comes or goes: the anti-flicker probe, realm map) */
+    gr = W - 8, PLc = wrap(place, W - 42 - 8), pn = PLc.length, pw = Math.max(0, ...PLc.map(textWidth));
   if (8 + textWidth(clock) + 12 + gw > gr) clock = clockLine(G, true);
   const cw = textWidth(clock), three = 8 + cw + 12 + gw > gr;
   const PL = S.problem ? wrap(S.problem, W - 16) : [], rows = pn + 1 + (three ? 1 : 0) + PL.length, H0 = STRIP_H + (rows - 1)*10;      // (a problem in full, never cut short)
