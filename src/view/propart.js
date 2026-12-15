@@ -21,9 +21,10 @@ import { dunProps } from './dunlong.js';
 import { rangeModels } from './rangeart.js';      /* (R10b: a town building's ranges, view/buildart.js paintRanged) */      /* (the dungeons' pieces made whole, R1-B and R1-E) */      /* (traps as mechanisms, R1-C) */      /* (a barrier as one gate across its passage, R1-D) */      /* (furniture that spans cells, U9 in R1) */      /* (the north's own props, M6.7) */
 import { footOf, modelOf, rotOf, lookOf } from '../world/catalogue.js';
 import { PixelLru } from '../gfx/lru.js';
+import { picture, pixPicture } from '../gfx/picture.js';
 import { stripKey } from './steady.js';      // a strip's depth, shared with the depth check (iq-m5-341)
 import { stallDecode } from '../world/identity.js';      // a place's own stalls: cloth, shape, goods (iq-m5-269)
-import { SHADE, blurA, shadeCanvas } from '../gfx/shade.js';
+import { SHADE, blurA, shadeCanvas, shadeImage } from '../gfx/shade.js';
 import { TROPHY_MAT } from './trophyart.js';
 import { TROPHY_MODELS } from './trophy3d.js';      // the trophies as models (iq-m5-337b), looked up when built      // the trophies' own ramps, for their models (iq-m5-337b)
 
@@ -382,10 +383,10 @@ export function* modelPix(md){
     ridges: (md.perch || []).map(([x0, y0, z0, x1, y1, z1]) => [...P2(x0, y0, z0), ...P2(x1, y1, z1)]), px: CW*CH, w: fw, h: fh, hz, obj: true};
 }
 /* a model's pixels (modelPix) laid on its canvas, its shadow on its own: the painting as it was always returned */
-export function modelFinish(P){ const cv = document.createElement('canvas'); cv.width = P.cw; cv.height = P.ch; const q = cv.getContext('2d'), im = q.createImageData(P.cw, P.ch); new Uint32Array(im.data.buffer).set(P.out); q.putImageData(im, 0, 0);
+export function modelFinish(P){ const cv = pixPicture(P.out, P.cw, P.ch);      // (a picture with no context of its own: gfx/picture.js, iq-m5-409 memory)
   let sh = null; const S = P.sh;
-  if (S && S.px){ const c2 = document.createElement('canvas'); c2.width = S.w; c2.height = S.h; const q2 = c2.getContext('2d'), im2 = q2.createImageData(S.w, S.h); new Uint32Array(im2.data.buffer).set(S.px); q2.putImageData(im2, 0, 0); sh = {cv: c2, ox: S.ox, oy: S.oy}; }
-  else if (S){ const c2 = shadeCanvas(S.sun, S.ao, S.w, S.h, .4, .62); if (c2) sh = {cv: c2, ox: S.ox, oy: S.oy}; }
+  if (S && S.px){ sh = {cv: pixPicture(S.px, S.w, S.h), ox: S.ox, oy: S.oy}; }
+  else if (S){ const im = shadeImage(S.sun, S.ao, S.w, S.h, .4, .62); if (im) sh = {cv: picture(im), ox: S.ox, oy: S.oy}; }
   const B = Object.assign({}, P, {cv, sh}); delete B.out; return B; }
 
 /* ------------------------------------------------------------------ the models */
