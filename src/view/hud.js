@@ -998,8 +998,9 @@ export class Hud {
      each part of the guild, one tap each (GUILD_TILES in view/sheets.js). Its old tabs went: the hall's rooms are on the
      HALL tab's BUILD (iq-m5-172), the Charter, the household and the couriers are sheets of their own, the journal is the
      quest book's THE STORY, and the four parts of the old board are tiles. Grouped down in iq-m5-334p (the user, 25 Nov:
-     "the guild tab has a million buttons as well"): the Charter, the Treasury and Notices one tap each (GUILD_TOP), the
-     rest a row for each group (GUILD_GROUPS) opening its own small sheet (guildGroupSheet); a dot on a tile shows on its
+     "the guild tab has a million buttons as well"): the most used one tap each (GUILD_TOP: the Charter, the Treasury and
+     Notices, and since the menu tree pass of 15 Dec the quest book, the hunts and the ledger), the rest a row for each
+     group (GUILD_GROUPS) opening its own small sheet (guildGroupSheet); a dot on a tile shows on its
      group's row */
   guildScreen(g, run, x, y, w, h, closeBtn){
     const G = this.guild, m = this.modal;
@@ -1021,10 +1022,11 @@ export class Hud {
     // the three used most, one tap each, then a row for each group of the rest (iq-m5-334p, the user, 25 Nov: "the guild
     // tab has a million buttons as well"; the shared pattern M3 A: a row says its name and one line, a tap opens it)
     const B = [], W0 = this.waits(), dotted = t => chipWaits(W0, t[0] === 'quests' ? '*' : 'guild', t[1]);
-    { const cw = Math.floor((w - 20 - 2*4)/3), row = GUILD_TOP.map(n => guildTile(n)).filter(Boolean).map(t => [t, wrap(t[1], cw - 10), wrap(t[2], cw - 10)]), th = Math.max(this.thumb(4), Math.max(...row.map(([, a, b2]) => a.length + b2.length))*10 + 8);
-      B.push({h: th + 6, draw: by => row.forEach(([t, nl, sl], j) => { const bx = x + 10 + j*(cw + 4); nine(g, 'plate', bx, by, cw, th, 4); if (dotted(t)) drawDot(g, bx + cw - 3, by + 2);
-        nl.forEach((l, k) => T(g, l, bx + 5, by + 4 + k*10, GOLD)); sl.forEach((l, k) => T(g, l, bx + 5, by + 4 + (nl.length + k)*10, DIM));
-        this.hits.push({x: bx, y: by, w: cw, h: th, fn: () => this.open(Object.assign({k: t[0], prev: m}, t[4] || {})), tip: t[3]}); })}); }
+    { const cw = Math.floor((w - 20 - 2*4)/3), all = GUILD_TOP.map(n => guildTile(n)).filter(Boolean).map(t => [t, wrap(t[1], cw - 10), wrap(t[2], cw - 10)]);      /* (three to a row: six since the menu tree pass, 15 Dec) */
+      for (let r0 = 0; r0 < all.length; r0 += 3){ const row = all.slice(r0, r0 + 3), th = Math.max(this.thumb(4), Math.max(...row.map(([, a, b2]) => a.length + b2.length))*10 + 8);
+        B.push({h: th + 6, draw: by => row.forEach(([t, nl, sl], j) => { const bx = x + 10 + j*(cw + 4); nine(g, 'plate', bx, by, cw, th, 4); if (dotted(t)) drawDot(g, bx + cw - 3, by + 2);
+          nl.forEach((l, k) => T(g, l, bx + 5, by + 4 + k*10, GOLD)); sl.forEach((l, k) => T(g, l, bx + 5, by + 4 + (nl.length + k)*10, DIM));
+          this.hits.push({x: bx, y: by, w: cw, h: th, fn: () => this.open(Object.assign({k: t[0], prev: m}, t[4] || {})), tip: t[3]}); })}); } }
     for (const Gp of GUILD_GROUPS){ const nl = wrap(Gp.name, w - 44), ll = wrap(Gp.line, w - 44), rh = Math.max(this.thumb(2), (nl.length + ll.length)*10 + 8),
         one = Gp.open && guildTile(Gp.open), dot = (one ? [one] : (Gp.tiles || []).map(guildTile).filter(Boolean)).some(dotted);
       B.push({h: rh + 3, draw: by => { nine(g, 'plate', x + 10, by, w - 20, rh, 4); if (dot) drawDot(g, x + w - 14, by + 3);

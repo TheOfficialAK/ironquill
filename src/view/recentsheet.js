@@ -31,7 +31,7 @@ function toScene(h){ let b = h.modal; while (b && b.prev) b = b.prev; const d = 
 
 export function recentSheet(h, g, x, y, w, ht){
   const G = h.guild, m = h.modal, B = [], RH = Math.max(h.thumb(0, 28), 20);
-  panel(g, x, y, w, ht, 'RECENT');
+  panel(g, x, y, w, ht, 'TURNED DOWN OR MISSED');      /* (RECENT until the menu tree pass, 15 Dec: named for what it holds) */
   const sel = m.pop != null ? recentList(G).find(e => e.n === m.pop) : null; if (m.pop != null && !sel) m.pop = null;
   if (sel){ entryPage(h, g, x, y, w, ht, sel); h.hits.push({x, y, w, h: ht, fn: () => {}}); return; }
   const HD = recentHead(G), GR = recentGroups(G), COL = {ok: GOLD, none: FAINT, read: CREAM}, BAR = {ok: GREEN, none: '#3a404c', read: '#5a5470'};
@@ -72,6 +72,6 @@ function entryPage(h, g, x, y, w, ht, e){
 /* the realm feed's RECENT row (beside WATCH AGAIN): a thumb's tap, the count still open */
 export function feedRecentRow(h, g, x, w){
   const G = h.guild, L = recentList(G); if (!L.length) return null; const n = recentGroups(G).open.length, TH = Math.max(20, h.thumb(0, 28));
-  return {h: TH + 4, draw: by => { nine(g, 'plate', x + 6, by, w - 12, TH, 4); h.tipT(g, 'RECENT', x + 12, by + Math.round(TH/2) - 3, GOLD, 'left', 'recent');
+  return {h: TH + 4, draw: by => { nine(g, 'plate', x + 6, by, w - 12, TH, 4); h.tipT(g, 'TURNED DOWN OR MISSED', x + 12, by + Math.round(TH/2) - 3, GOLD, 'left', 'recent');
     T(g, `${n ? n + ' STILL OPEN' : 'CARDS AND NOTES'}  ·  OPEN`, x + w - 12, by + Math.round(TH/2) - 3, CREAM, 'right');
     h.hits.push({x: x + 6, y: by, w: w - 12, h: TH, fn: () => h.open({k: 'recent', prev: h.modal}), tip: 'recent'}); }}; }

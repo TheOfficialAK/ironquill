@@ -52,6 +52,8 @@ const STATES = [
   ['guild', `if (q.run) q.run.door = null; q.hud.open({k: 'guild'}); q.guild.charter.edicts = ['servants', 'cleric', 'potions']; q.hud.edictInfo = 'Clear servants first: Kill a boss\\'s summoned servants before the boss.';`],
   ['guild-group', `q.hud.modal = null; q.hud.open({k: 'guild'}); q.hud.open({k: 'guildgroup', grp: 'run', prev: q.hud.modal});`],      // a group of the Guild screen's tiles (iq-m5-334p)
   ['guild-group-help', `q.hud.modal = null; q.hud.open({k: 'guild'}); q.hud.open({k: 'guildgroup', grp: 'help', prev: q.hud.modal});`],
+  ['guild-group-guilds', `q.hud.modal = null; q.hud.open({k: 'guild'}); q.hud.open({k: 'guildgroup', grp: 'guilds', prev: q.hud.modal});`],      // (the menu tree pass, 15 Dec: every group of the Guild screen audited)
+  ['guild-group-world', `q.hud.modal = null; q.hud.open({k: 'guild'}); q.hud.open({k: 'guildgroup', grp: 'world', prev: q.hud.modal});`],
   ['roster', `q.hud.open({k: 'roster'});`],
   ['hall', `const G = q.guild; G.gold = 9000; G.materials = {scrap: 40, dust: 20, essence: 4, ember: 1}; G.rooms = {barracks: 1, tavern: 2, vault: 1}; if (!G.project){ const m = await import('/src/sim/hall.js'); m.startProject(G, 'infirmary', {materials: true}); G.project.objectives[0].accepted = true; } q.hud.open({k: 'build', back: 'hallmap'});`],
   ['room', `q.hud.open({k: 'room', id: 'archive'});`],
