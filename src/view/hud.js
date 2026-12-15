@@ -737,11 +737,12 @@ export class Hud {
     // the fight's meter under the map while a fight plays and a moment after (view/fightmeter.js); never over the lair door's
     // card, and starting under a banner that crosses its column (14 Dec, the UI audit: its rows had run through CAMPED FOR THE NIGHT)
     if (meterOn){ const mx = W - FM.w - 4, B = this._bannerBox, foot = H - 40 - (this.bottom || 0) - 34 - 74 - 72;
-      const want = B && B.x + B.w > mx && B.y + B.h > y0 + 120 ? Math.max(y0 + 120, B.y + B.h + 4) : y0 + 120, now = performance.now(), MY = this._meterY;
-      /* (15 Dec) it moves down at once for a banner, but back up only once it has been clear a while: a banner coming and going
-         no longer moves its rows past one spot and back (the anti-flicker probe's "46" to "44" and back, a dungeon) */
-      const my = !MY || want >= MY.y ? want : now - MY.at > 1500 ? want : MY.y; if (!MY || my !== MY.y || want >= MY.y) this._meterY = {y: my, at: want >= my ? now : MY.at};
-      this.meterBox = drawMeter(this, g, run, mx, my, foot - my, {fight: true}); }
+      const want = B && B.x + B.w > mx && B.y + B.h > y0 + 120 ? Math.max(y0 + 120, B.y + B.h + 4) : y0 + 120, MY = this._meterY;
+      /* (15 Dec) it moves down at once for a banner and stays there till the fight is over: a banner coming and going no longer
+         moves its rows past one spot and back (the anti-flicker probe's "46" to "44" and "24" to "18" and back, a dungeon; a hold
+         of 1.5 s still let the next banner push it back down) */
+      const my = MY && MY.run === run ? Math.max(want, MY.y) : want; this._meterY = {y: my, run};
+      this.meterBox = drawMeter(this, g, run, mx, my, foot - my, {fight: true}); } else this._meterY = null;
     // the lair door of a Deathmark battle (sim/run.js startDoor; iq-m5-330c, the user): the Steward's call said in words,
     // neither button lit; what each does under it; the bar's countdown said; left alone, the Steward's call goes ahead when it
     // runs out; a press asks first (CONFIRM / NOT YET), time standing still while it asks; CONFIRM acts at once (main.js onDoor)
