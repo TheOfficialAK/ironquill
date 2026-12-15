@@ -122,6 +122,9 @@ export function moveToSquad(g, name, to){
   if (to !== 'auto' && now && now !== q && needsHealer(now.members.filter(n => n !== name).map(n => g.heroes[n].cls))) return `${now.name} would be left ${now.members.length - 1} strong with nobody to heal. Add a Cleric (or a Paladin) to it first.`;
   if (to === 'auto') delete h.sqPin; else h.sqPin = q ? q.id : 'none';
   if (q) h.duty = 'party';
+  // the seat a hero leaves by your hand stays open for you to fill (the owner, 15 Dec, "always allow me to choose"): the
+  // Steward suggests heroes in no squad on its card (seatPicks), never fills it himself
+  if (to !== 'auto' && now && now !== q && now.members.includes(name)) now.seats = Math.max(3, seatsOf(g, now) - 1);
   if (to !== 'auto' && now && now !== q && !now.trip){ now.members = now.members.filter(n => n !== name); if (now.leader === name) now.leader = now.members.slice().sort((a, b) => lead(g.heroes[b]) - lead(g.heroes[a]))[0]; }
   if (q && !q.trip && !(now && now !== q && now.trip) && !q.members.includes(name)){ q.members.push(name); if (q.members.length > seatsOf(g, q)) q.seats = q.members.length; }      /* (a seat you fill is kept filled, iq-m5-407) */
   if (to === 'auto') return `${first} is the Steward's to place.`;

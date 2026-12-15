@@ -123,6 +123,7 @@ import * as AF406 from './askfirst406.mjs';      // asking first before a change
 import * as ID408 from './ids408.mjs';      // the PACK at a glance: no raw ids, no spares (iq-m5-408)
 import * as WO15 from './watchown.mjs';      // watching only your own sends; the Steward's kept in the feed to watch (the owner, 15 Dec)
 import * as DIS280 from './dismiss280.mjs';      // letting a hero go: DISMISS on the hero page (iq-m5-280)
+import * as PO410 from './partyout410.mjs';      // REMOVE FROM PARTY on the hero page (15 Dec)
 import * as RC290 from './runcard290.mjs';      // the run cards: a squad's contract, a lent day, a Party Finder run (iq-m5-290)
 import * as TWO223 from './twosaves.mjs';      // two saves, rolling: NEW GAME and SWITCH TO PREVIOUS GUILD (iq-m5-223)      // every earlier build's saves load and play on (iq-m5-131)
 import * as WR92 from './wear92.mjs';
@@ -407,7 +408,7 @@ export function registry(o = {}){
     ['data', 'asking first: the card, every change that asks, nothing the game does itself', () => AF406.data()],
     ['data', 'the pack at a glance: real place names, never raw ids; better for someone, else scrap, else sell (iq-m5-408)', () => ID408.data()],
     ['data', 'watching your own sends: marked by a tap, never by the clock, the words', () => WO15.data()], ['sim', 'watching your own sends: a tap marks, the clock does not, the decision', () => WO15.sim()],
-    ['data', 'letting a hero go: the hold, the card, tips, talk', () => DIS280.data()], ['sim', 'letting a hero go: refused and allowed, gear, ledger, squads, nothing left dangling', () => DIS280.sim()], ['sim', 'letting a hero go: reading it never changes the save', () => DIS280.determinism()],
+    ['data', 'letting a hero go: the hold, the card, tips, talk', () => DIS280.data()], ['sim', 'letting a hero go: refused and allowed, gear, ledger, squads, nothing left dangling', () => DIS280.sim()], ['sim', 'letting a hero go: reading it never changes the save', () => DIS280.determinism()], ['data', 'out of the party: the button above DISMISS, asked first, tips', () => PO410.data()], ['sim', 'out of the party: Company and squad heroes stay in the guild, the seat waits for you', () => PO410.sim()],
     ['data', 'run cards: tips, handbook, sheets, openings, trim', () => RC290.data()], ['sim', 'run cards: every kind written, read whole, opened from the feed, bounded', () => RC290.sim({days: quick ? 40 : 60})], ['sim', 'run cards: the record never changes the sim', () => RC290.determinism({days: quick ? 20 : 30})],
     ['data', 'the save corpus and migrations', () => SVC.data()], ['sim', 'earlier builds\' saves load and play on', () => SVC.sim({days: quick ? 2 : 4})], ['tools', 'earlier builds\' saves in the real game', () => SVC.tools()],
     ['data', 'great days, goods on show, the Quarter\'s people', () => D143.data()], ['world', 'shops bigger and fitted out, the waterside', () => D143.world()], ['data', 'the water\'s edge in towns: the lap and its settings', () => WA191.data()], ['world', 'the water\'s edge in towns', () => WA191.world({quick})], ['data', 'the water lapping and the boats bobbing', () => WA191.lap()], ['world', 'the lap at soft banks and on the realm map', () => WA191.lapWorld({quick})],
