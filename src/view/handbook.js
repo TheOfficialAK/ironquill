@@ -533,7 +533,7 @@ export const HANDBOOK = [
     [['forgeWork', "IMPROVE A PIECE: choose a piece, then a job that says what it changes, its price and time, and ORDER IT."],
      ['reforgeChoose', "A reforge says what it rolls before you pay; its card lists the affixes, so tap the one to roll."],
      ['forgeMake', "MAKE NEW: a slot, then a hero from the list by gain; a set piece from seals; gems; three of a kind fuse into the next grade."],
-     ['forgeHouse', "UPGRADE THE FORGE: the queue, the smiths and masters, and the Armourer's Roll learned from salvaged legendaries."]],
+     ['forgeHouse', "THE FORGE: raise it a tier (cost, what it gives), the queue, the smiths and masters, and the Armourer's Roll."]],
     "The Forge on the hall map, or OPEN THE FORGE on its room's sheet; its tabs WORK, MAKE and THE FORGE.",
     'forge'),
   P('hall', 'The hall: the Guild Quarter',

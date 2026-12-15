@@ -3241,7 +3241,7 @@ export class Hud {
       Object.entries(MATERIALS).forEach(([k, nm], i) => { const t0 = `${nm.split(' ')[1]} ${G.materials[k] || 0}`; if (mx + textWidth(t0) > x + w - 8) return; const tw = T(g, t0, mx, fy, FAINT); this.tipHit(mx - 2, fy - 3, tw + 4, 13, 'mat:' + k); mx += tw; if (i < 3) mx += T(g, '  ·  ', mx, fy, FAINT); }); };
     if (!t){ ly = para('Build the forge in the hall first. Tier 1 tempers gear and fuses gems; tier 2 reforges and cuts sockets; tier 3 forges new pieces and imprints; tiers 4 and 5 work two orders at once.', x + 10, ly, w - 20, FAINT) + 6;
       this.button(g, x + 10, ly, w - 20, 'RAISE THE FORGE', null, GOLD); this.hits[this.hits.length - 1].fn = () => this.open({k: 'room', id: 'forge', prev: m}); this.hits.push({x, y, w, h, fn: () => {}}); return; }
-    this.tabs(g, x + 10, ly, w - 20, [['work', 'IMPROVE A PIECE', 'forgeWork'], ['make', 'MAKE NEW', 'forgeMake'], ['forge', F.queue.length ? `QUEUE AND SMITHS ${F.queue.length}` : 'QUEUE AND SMITHS', 'forgeHouse']], tab, k => { if (k === tab) return; m.tab = k; this.sel = null; m.fj = null; });
+    this.tabs(g, x + 10, ly, w - 20, [['work', 'IMPROVE A PIECE', 'forgeWork'], ['make', 'MAKE NEW', 'forgeMake'], ['forge', F.queue.length ? `THE FORGE ${F.queue.length}` : 'THE FORGE', 'forgeHouse']], tab, k => { if (k === tab) return; m.tab = k; this.sel = null; m.fj = null; });
     ly += 22;
     const B = [], RH = Math.max(this.thumb(0, TAP.row), 24);
     /* a row of the pattern: an icon in its ring (a piece), the name, a second line, the key fact on the right; dim with why */
@@ -3415,6 +3415,27 @@ export class Hud {
           fn: () => { if (why){ say(why + '.'); return; } order(G, 'ember', null, {}); save(); say('The forge takes the order: the Phoenix Ember, for Brann.'); }})); }
     }
     if (tab === 'forge'){
+      /* THE FORGE ITSELF first (the user, 15 Dec: "upgrade the forge but nothing here allows me to": the old button showed
+         only below tier 3, though the forge has five): its tier, what it gives now and next, the cost against what the guild
+         holds, and one button that raises it, asked first as BUILD asks; greyed with the reason when it can't be raised yet */
+      { const mx = maxTier('forge'), P = G.project, here = !!P && P.room === 'forge', site = () => this.open({k: 'room', id: 'forge', prev: m});
+        title('THE FORGE', 'room:forge', `· TIER ${t} OF ${mx}`);
+        B.push(this.tb(g, `Now: ${ROOMS.forge.eff(t)}.`, x + 10, w - 20, DIM, 4, 'room:forge'));
+        if (here) B.push(this.tbGo(g, `Being raised to tier ${P.tier}: ${Math.min(P.days, Math.floor(P.done || 0))} of ${P.days} days of work done. Then: ${ROOMS.forge.eff(P.tier)}.`, x + 10, w - 20, GREEN, 4, 'THE SITE', site, 'room', 'room:forge'));
+        else if (t >= mx) B.push(this.tb(g, `Fully built: all ${mx} tiers of the forge are raised.`, x + 10, w - 20, GREEN, 4, 'room:forge'));
+        else { const opt = {materials: (G.charter || {}).purse === 'Build', craftsmen: false}, c = projectCost(G, 'forge', opt), nx = t + 1;
+          const mats = Object.entries(c.mats).map(([k, v]) => [k, v + (c.extra[k] || 0)]).filter(([, v]) => v > 0), mw = (k, v) => k === 'ember' ? (v === 1 ? 'Ember shard' : 'Ember shards') : k === 'down' ? 'phoenix down' : k;
+          const short = [c.gold > (G.gold || 0) ? `${whole(c.gold - (G.gold || 0))} gold` : null, ...mats.filter(([k, v]) => ((G.materials || {})[k] || 0) < v).map(([k, v]) => `${v - ((G.materials || {})[k] || 0)} ${mw(k, v)}`)].filter(Boolean);
+          const shut = !tierOpen(G, 'forge', nx), busy = !!P, ok = !shut && !busy && !short.length;
+          const why = shut ? `Tier ${nx} opens at rank ${tierRank('forge', nx)}.` : busy ? `The builders are on ${the(ROOMS[P.room].name)}; the forge can be raised once that is done.` : short.length ? `Short of ${short.join(' and ')}.` : null;
+          const costLine = `${whole(c.gold)} gold${mats.length ? ', ' + mats.map(([k, v]) => `${v} ${mw(k, v)}`).join(', ') : ''}  ·  about ${c.days} days of work`;
+          B.push(this.tb(g, `Tier ${nx}: ${ROOMS.forge.eff(nx)}.`, x + 10, w - 20, GREEN, 2, 'room:forge'));
+          B.push(this.tb(g, `Costs ${costLine}.`, x + 10, w - 20, CREAM, 4, 'materials'));
+          B.push(btn(ok ? `RAISE THE FORGE TO TIER ${nx}` : 'CAN\'T RAISE IT YET', ok ? GOLD : FAINT, () => { if (!ok){ say(why); return; }
+            askFirst(this, {title: `Raise the forge to tier ${nx}?`, lines: [`${whole(c.gold)} gold${mats.length ? ` and ${mats.map(([k, v]) => `${v} ${mw(k, v)}`).join(', ')}` : ''} are spent now. Work takes about ${c.days} days.`, 'Once begun, the gold is not given back.'], yes: 'RAISE IT',
+              act: () => { const r = startProject(G, 'forge', opt); save(); say(r === 'ok' ? `Work begins on the forge, tier ${nx}.` : why || 'The forge can\'t be raised just now.'); }}); }, 'room:forge'));
+          if (why) B.push(this.tb(g, why, x + 10, w - 20, '#ff9a8a', 2, 'room:forge'));
+          B.push(this.tbGo(g, 'Hire town craftsmen to build faster, or add it to your build queue.', x + 10, w - 20, FAINT, 4, 'MORE WAYS', site, 'room', 'building')); } }
       // THE QUEUE: each job, whose piece, how far on
       title('THE QUEUE', 'forgeQueue', `· ${F.queue.length} of 6`);
       if (!F.queue.length) B.push(this.tb(g, 'Empty. Choose a piece on IMPROVE A PIECE, or make one on MAKE NEW; the Steward also fills the queue by the Purse (Arm: sets gems, then sockets and tempers the Company\'s best gear).', x + 10, w - 20, FAINT, 4, 'forgeQueue'));
@@ -3443,7 +3464,7 @@ export class Hud {
             this.button(g, x + 10, bb, bw, 'EMPLOY', null); this.hits[this.hits.length - 1].fn = () => { const r = hireMaster(G); save(); say(r || `${OM.name} joins the guild.`); };
             this.button(g, x + 14 + bw, bb, bw, 'DECLINE', null, DIM); this.hits[this.hits.length - 1].fn = () => { declineMaster(G); save(); }; }}); }
         else if (masters(G).length < 4) B.push(this.tb(g, 'Now and then a legendary weaponsmith, armourer, gemcutter or runesmith passes through Greywater, or shares a fire with the Company on the road. Each can be employed for good.', x + 10, w - 20, FAINT, 4, 'smiths'));
-        if (t < 3) B.push(btn('UPGRADE THE FORGE', DIM, () => this.open({k: 'room', id: 'forge', prev: m}), 'room:forge')); }
+      }
       // THE ARMOURER'S ROLL: the powers learned, by calling; IMPRINT one on an epic piece from WORK
       { const E = rollEntries(G), C = imprintable(G);
         title('THE ARMOURER\'S ROLL', 'roll', E.length ? `· ${E.length}` : null);

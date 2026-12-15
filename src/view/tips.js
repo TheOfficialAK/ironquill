@@ -827,7 +827,7 @@ const HOW = {
   craftsmen: 'Choose HIRE TOWN CRAFTSMEN when you start the building work.',
   roomPerk: 'Accept the room\'s perk objective while it is being built, and meet it on a contract.',
   forge: 'Raise the Forge from BUILD on the HALL card, then open it from FORGE there or the hall map.',
-  forgeQueue: 'Order work on the forge\'s IMPROVE A PIECE and MAKE NEW tabs; six jobs at most, listed on its tab QUEUE AND SMITHS.',
+  forgeQueue: 'Order work on the forge\'s IMPROVE A PIECE and MAKE NEW tabs; six jobs at most, listed on its tab THE FORGE.',
   journeyman: 'Hire one on the forge\'s tab THE FORGE, under SMITHS, for a daily wage.',
   smiths: 'Put a hero on the Smith job, hire a journeyman, or employ a master when one offers.',
   socket: 'Order SOCKET at the forge (tier 2). Gems are never lost: when a piece is replaced its gems move into the new piece\'s free sockets, and before a piece is sold, salvaged or left behind its gems come out to the pouch.',
