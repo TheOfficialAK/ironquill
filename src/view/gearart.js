@@ -172,7 +172,9 @@ export function gearOutlines(h, layers){ const gear = h.gear || {}, wpn = gear.w
 export function drawGearFx(g, h, layers, x, y, flip, s, now, R){
   s = s || 1; const gear = h.gear || {}, wpn = gear.weapon, off = gear.offhand;
   const wl = layers.find(n => n.startsWith('hw_')), ol0 = layers.find(n => n.startsWith('ho_')), ol = ol0 && R ? R.off(ol0) : ol0;
-  const on = (kind, fn) => { if (!R) return fn(g); if (kind === 'weap' && R.behind) return behind(g, R, x, y, s, fn); g.save(); R.at(g, kind); fn(g); g.restore(); };
+  /* (15 Dec) each piece's effects gathered and laid in one pass a piece: one move to the piece, and behind the body one picture
+     for them all, not one for each (the night raid's frame work: 28 ms against 22 with a pass for every effect) */
+  const Q = new Map(), on = (kind, fn) => { if (!R) return fn(g); let L = Q.get(kind); if (!L) Q.set(kind, L = []); L.push(fn); };
   for (const [kind, n, rar, k] of gearOutlines(h, layers)) on(kind, q => { const m = kind === 'off' ? ol : n, t = now + (kind === 'off' ? 1.3 : 0);
     if (k < 1){ q.save(); q.globalAlpha = k; weaponGlow(q, m, x, y, flip, s, rar, t); q.restore(); } else weaponGlow(q, m, x, y, flip, s, rar, t);
     motes(q, m, x, y, flip, s, rar === 'set' ? '120,230,200' : RGB[rar], now + (kind === 'off' ? 2.1 : 0), kind === 'off' ? 2 : rar === 'anc' ? 4 : 3); });
@@ -186,6 +188,8 @@ export function drawGearFx(g, h, layers, x, y, flip, s, now, R){
   if (wpn && wl && wpn.finish) on('weap', q => motes(q, wl, x, y, flip, s, wpn.finish === 'star' ? '255,236,168' : '196,232,255', now + 1.1, 2));      // rime- or star-forged (R9): a cold or a starlit drift off it
   if (wpn && wl && wpn.beast && PRIZES[wpn.beast]) on('weap', q => motes(q, wl, x, y, flip, s, PRIZES[wpn.beast].glow, now + .7, 3));      // a great beast's prize: its colour drifting off it (iq-m5-277)
   if (off && ol && off.beast && PRIZES[off.beast]) on('off', q => motes(q, ol, x, y, flip, s, PRIZES[off.beast].glow, now + 1.9, 2));
+  for (const [kind, L] of Q){ if (kind === 'weap' && R.behind){ behind(g, R, x, y, s, q => { for (const fn of L){ q.globalCompositeOperation = 'lighter'; fn(q); } }); continue; }      // (added on the one picture, as each was added on the scene)
+    g.save(); R.at(g, kind); for (const fn of L) fn(g); g.restore(); }
 }
 /* what glows off a weapon drawn behind the body (iq-m5-408): drawn on a picture of its own, the figure cut out of it (as it
    covers the weapon itself), then laid added as it would have been; at its full strength where it shows */
