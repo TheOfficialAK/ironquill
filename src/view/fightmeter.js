@@ -23,8 +23,8 @@ function linesOf(run, G, o){ const now = performance.now(), K = KEPT.get(run);
   { const P = K && K.order || {}, O = {}, C = M.orderAt = Object.assign({}, K && K.orderAt);      /* (each list keeps its last order until a hero is clearly past the one above, so two close names do not swap back and forth: the anti-flicker probe, 14 Dec) */
     for (const k of ['dmg', 'heal', 'took']){ const prev = P[k] || [], rank = id => { const i = prev.indexOf(id); return i < 0 ? 1e9 : i; }, out = [];
       const hold = prev.length && now - (C[k] || 0) < FM.hold;      /* (15 Dec) a list that just changed order keeps it a moment: two names never swap and swap back inside the anti-flicker probe's second */
-      for (const r of M[k].slice().sort((a, b) => rank(a.id) - rank(b.id) || b.v - a.v)){ let i = out.length; if (!hold || rank(r.id) === 1e9) while (i > 0 && r.v > out[i - 1].v*1.08 + 1 && !(hold && rank(out[i - 1].id) < 1e9)) i--; out.splice(i, 0, r); }
-      M[k] = out; O[k] = out.map(r => r.id); if (O[k].slice(0, prev.length).join() !== prev.slice(0, O[k].length).join()) C[k] = now; }
+      for (const r of M[k].slice().sort((a, b) => rank(a.id) - rank(b.id) || b.v - a.v)){ let i = out.length; if (!hold) while (i > 0 && r.v > out[i - 1].v*1.08 + 1 && !(hold && rank(out[i - 1].id) < 1e9)) i--; out.splice(i, 0, r); }
+      M[k] = out; O[k] = out.map(r => r.id);      /* (a name new to a held list waits at its foot till the hold ends, so the rows above it never shift down and back, 410) */ if (O[k].slice(0, prev.length).join() !== prev.slice(0, O[k].length).join()) C[k] = now; }
     M.order = O; }
   const colOf = r => { if (!r.side) return CREAM; const u = run.heroes.find(h => h.id === r.id); return u && u.allyCols ? tagColOf(u.allyCols) : THEIRS; };
   const first = n => String(n).split(' ')[0], L = [], rows = (list, n, vcol) => { if (!list.length){ L.push({t: 'None yet', col: FAINT}); return; } list.slice(0, n).forEach((r, i) => L.push({t: `${i + 1}. ${first(r.name)}`, col: colOf(r), v: whole(r.v), vcol})); };

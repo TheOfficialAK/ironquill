@@ -559,7 +559,7 @@ export class Hud {
     const A = this.anim; this.cloudRef = cloud;
     if (!this._modal && this._pst){ if (this._pst.cv){ this._pst.cv.width = 0; this._pst.cv.height = 0; } this._pst = null; }      // (no page open: its kept picture let go, SHEET_STILL)
     this.holdTick();      // a button held down to confirm (iq-m5-280: DISMISS)
-    this.deciding = false;      // set by any decision card drawn this frame: time stands still until the player answers (main.js; the user, 30 Oct)
+    this.deciding = false; this.cardFloor = 0;      // set by any decision card drawn this frame: time stands still until the player answers (main.js; the user, 30 Oct)
     if (this.mode !== this.lastMode){ if (this.lastMode) A.mode = 0; this.lastMode = this.mode; }
     // time away being settled (iq-m5-072): the cover alone, over a dark screen; the scene fades in afterwards
     if (this.catchUp){ A.mode = 0; this.hits = []; g.fillStyle = '#07060a'; g.fillRect(0, 0, W, H); this.catchUpCard(g, W, H); if (cloud && cloud.overlay) this.cloudOverlay(g, cloud.overlay, W, H); return; }
@@ -1393,7 +1393,7 @@ export class Hud {
       if (flt === 'all'){ const fl = this.finderCoText(); if (fl) blocks.push(this.tb(g, fl, x + 10, w - 20, '#a8b8e8', 4, 'finderCompany')); }      // one of the Company out on a finder run: who, with whom, when back (iq-m5-211)
       // the next stop, once for the Company (the user, 31 Oct: no asking every time): the Steward's choice named, CHANGE to pick
       if (flt === 'all'){ const NS = this.nextStopText(), cwid = textWidth('CHANGE NEXT STOP') + 12, L = wrap(NS.text, w - 34 - cwid);
-        const bh = Math.max(18, L.length*10 + 6); blocks.push({h: bh, draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + 2 + i*10, NS.mine ? GOLD : DIM)); this.destHit(x + 8, by, w - 30 - cwid, L.length*10 + 2, NS.tip || 'nextStop', true);
+        const th0 = this.thumb(), bh = Math.max(18, th0 + 2, L.length*10 + 6); blocks.push({h: bh, draw: by => { const ly = by + Math.max(0, Math.round((bh - 6 - L.length*10)/2)); L.forEach((l, i) => T(g, l, x + 10, ly + 2 + i*10, NS.mine ? GOLD : DIM)); this.destHit(x + 8, by, w - 30 - cwid, Math.max(th0, L.length*10 + 2), NS.tip || 'nextStop', true);      /* (410: a thumb's tap however few its lines) */
           chip(this, g, x + w - 10 - cwid, by + 1, 'CHANGE NEXT STOP', () => this.open({k: 'company', tab: 'next', prev: m}));      /* (says what it changes, menus audit 14 Dec) */ this.withTip('nextStop'); { const z = this.hits[this.hits.length - 1], th = this.thumb(); if (z){ z.y = Math.round(by + bh/2 - th/2); z.h = th; } } }}); }      // (CHANGE takes the row's height: a thumb's tap, iq-m5-215)
       { const b0 = blocks.length; for (const n of coRows) row(n, 'status'); for (let i = b0; i < blocks.length; i++) blocks[i].keep = 'company'; }      // the Company's rows on one page, never split (the UI engine, 28 Oct)
       // the Company's other seats (a Company of six): an open one to fill, else the rank that opens the next
@@ -2003,7 +2003,7 @@ export class Hud {
       const half = Math.floor((W - 30)/2), aw = Math.min(half, textWidth(A.label) + 24), bw = Math.min(W - 30 - aw - 6, Math.max(96, textWidth(shown) + 20)), ax = W - 14 - aw;
       drawn = fit(shown, bw - 8); nine(g, 'plate', 14, fy + 2, bw, bh, 4); T(g, drawn, 14 + bw/2, ty, GOLD, 'center');
       nine(g, 'plate', ax, fy + 2, aw, bh, 4, 'brass'); T(g, fit(A.label, aw - 8), ax + aw/2, ty, INK, 'center');
-      this.hits.unshift({x: ax - 2, y: fy - 2, w: W - 8 - ax + 2, h: SHEET_FOOT + 2, fn: A.fn, tip: A.tip, vis: {x: ax, y: fy + 2, w: aw, h: bh}}, {x: 8, y: fy - 2, w: ax - 10, h: SHEET_FOOT + 2, fn, vis: {x: 14, y: fy + 2, w: bw, h: bh}});
+      const AH = Math.max(SHEET_FOOT + 2, this.thumb(0)); this.hits.unshift({x: ax - 2, y: fy + SHEET_FOOT - AH, w: W - 8 - ax + 2, h: AH, fn: A.fn, tip: A.tip, vis: {x: ax, y: fy + 2, w: aw, h: bh}}, {x: 8, y: fy - 2, w: ax - 10, h: SHEET_FOOT + 2, fn, vis: {x: 14, y: fy + 2, w: bw, h: bh}});
       if (A.tip === 'basketSend') feelTarget('send', {x: ax, y: fy + 2, w: aw, h: bh});      /* (the basket's SEND: where an added thing's coin lands when the basket's own line is not in view) */
     } else {
       const bw = Math.min(W - 24, Math.max(96, textWidth(shown) + 24)), bx = Math.round(W/2 - bw/2); nine(g, 'plate', bx, fy + 2, bw, bh, 4); T(g, shown, W/2, ty, GOLD, 'center');
@@ -2386,7 +2386,7 @@ export class Hud {
     return {x, y: y - 1, w, h: 18 + L.length*10 + 26 + 10, L}; }
   campAskCard(g, W, H, y){
     const Q = this.campAskGeom(W, y); if (!Q) return this.seatAskCard(g, W, H, y); const {x, w, L} = Q; this.deciding = true;
-    const ch = 18 + L.length*10 + 26; panel(g, x, y + 8, w, ch, 'A FORWARD CAMP?');
+    const ch = 18 + L.length*10 + 26; panel(g, x, y + 8, w, ch, 'A FORWARD CAMP?'); this.cardFloor = Math.max(this.cardFloor || 0, y + 8 + ch);      // (the riders' notice goes under it on every map, iq-m5-410)
     L.forEach((l, i) => T(g, l, x + 10, y + 18 + i*10, CREAM));
     const by = y + 8 + ch - 22, bw = Math.floor((w - 30)/2);
     this.hits.unshift({x, y: y + 8, w, h: ch, fn: () => {}});      // the card takes the taps that miss its buttons; its buttons go in front of it (iq-m5-113: they were behind it and could not be pressed)
@@ -2402,7 +2402,7 @@ export class Hud {
     return {x, y: y - 1, w, h: 18 + L.length*10 + 26 + 10, L, A}; }
   seatAskCard(g, W, H, y){
     const Q = this.seatAskGeom(W, y); if (!Q) return y; this.deciding = true; const {x, w, L, A} = Q, G = this.guild, hh = A.n && G.heroes[A.n];
-    const ch = 18 + L.length*10 + 26; panel(g, x, y + 8, w, ch, 'A NEW SEAT');
+    const ch = 18 + L.length*10 + 26; panel(g, x, y + 8, w, ch, 'A NEW SEAT'); this.cardFloor = Math.max(this.cardFloor || 0, y + 8 + ch);
     L.forEach((l, i) => T(g, l, x + 10, y + 18 + i*10, CREAM));
     const by = y + 8 + ch - 22, opts = [[hh ? 'TAKE ' + A.n.split(' ')[0].toUpperCase() : null, 'take'], ['CHOOSE', 'choose'], ['LATER', 'later']].filter(o => o[0]), bw = Math.floor((w - 20 - 6*(opts.length - 1))/opts.length);
     this.hits.unshift({x, y: y + 8, w, h: ch, fn: () => {}});      /* (the card behind its buttons: it was put in front of them, so neither CHOOSE nor LATER answered a tap, iq-m5-324a) */

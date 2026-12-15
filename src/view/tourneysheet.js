@@ -43,7 +43,7 @@ function tourneyBlocks(h, g, x, w, G){ const V = tourneyView(G), B = [];
     if (cv){ const s0 = g.imageSmoothingEnabled; g.imageSmoothingEnabled = true; g.drawImage(cv, x + 10, by, aw, PH); g.imageSmoothingEnabled = s0; }
     else { g.fillStyle = '#1a1c22'; g.fillRect(x + 10, by, aw, PH); T(g, 'THE TOURNEY GROUND', x + 10 + aw/2, by + PH/2 - 4, FAINT, 'center'); }
     g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + PH, aw, 1);
-    h.hits.push({x: x + 10, y: by, w: aw, h: PH, fn: () => { if (L && h.onWatchBout) h.onWatchBout(L.id); }, tip: 'tourneyGround'}); };
+    if (L && h.onWatchBout) h.hits.push({x: x + 10, y: by, w: aw, h: PH, fn: () => h.onWatchBout(L.id), tip: 'tourneyGround'}); };      /* (a press only when a bout of ours is on to watch: an empty ground took a tap and did nothing, 410) */
   if (V.live){ const L = V.live;      /* a bout of ours live on the ground: the ring, or the joust down the tilt, as it runs, and WATCH (iq-m5-404) */
     B.push({h: PH + 4, draw: by => { pic(by, L); T(g, `LIVE: ${L.round.toUpperCase()}`, x + 14, by + 3, GOLD); }});
     B.push(h.tb(g, L.kind === 'beast' ? `In the ring now: ${L.names.join(', ')} against ${L.foe}, the beast round.` : L.kind === 'archery' ? `At the butts now: ${L.names[0]}${L.side ? ` of ${L.side}` : ''}, the archery.` : L.kind === 'melee' ? `In the ring now: ${L.names[0]}${L.side ? ` of ${L.side}` : ''} against ${L.rider || L.foe}, the melee.` : L.kind === 'joust' ? `Down the tilt now: ${L.names[0]} against ${L.rider || L.foe}, the joust.` : `In the ring now: ${L.names.join(', ')} against ${L.foe}, ${L.round}.`, x + 10, w - 20, CREAM, 2, 'tourneyBout'));
