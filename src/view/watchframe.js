@@ -1,20 +1,19 @@
 /* The watch frame (the owner, 15 Dec: "my interactions like tourneys are not visually seen... im just tapping shit and
    sending heroes but i see none of it, hence.. what cannot be seen... doesnt exist", and "i want depth"). One frame round
-   every piece of the guild's work played out on the scene engine: a bout of the Guild Tourney in the oval arena (sim/
-   tourney.js stages it), a contract taken from a notice, a lent hero's day or a run with another guild (view/workreel.js:
+   every piece of the guild's work played out on the scene engine: a bout of the Guild Tourney, the joust, the archery or
+   the melee on Highmoor's tourney ground, an iso instance like a camp (sim/tourney.js stages it, view/tourneyclips.js
+   plays it, view/tourneyground.js gives it its crowd and its lists), a contract taken from a notice, a lent hero's day or a run with another guild (view/workreel.js:
    the way in, the master, the haul or the road home). main.js plays the scenes and keeps the frame's clock (2x, SKIP, the
    reel's next scene); this file draws what the frame adds over the scene:
    - the ribbon: WATCHING, what it is, the part playing, 2x and SKIP, and how far it has played;
    - a bout's scoreboard: our four's health against theirs, the day's rounds as pips, the herald's call as it opens;
-   - the end: the bout's plate with the King's purse, the champions crowned on the dais with the cup and their sashes, or
-     the work's card with what it paid, the coins flying into the purse once (view/tapfeel.js).
-   View only: everything shown was settled by the sim before it plays, so watching, 2x or SKIP changes nothing. Static
-   layers (the dais and its sky) are painted once and kept; what moves (confetti, the cup's glint, the coins) moves each
-   frame at full richness, each piece on its own phase. */
+   - the end: the bout's plate with the King's purse, the champions' plate once they are crowned before the King's stand
+     on the ground itself (never a flat picture: the crowning is the reel's last scene), the archery's or the melee's
+     result, or the work's card with what it paid, the coins flying into the purse once (view/tapfeel.js).
+   View only: everything shown was settled by the sim before it plays, so watching, 2x or SKIP changes nothing. What
+   moves (the pennants, the coins) moves each frame at full richness, each piece on its own phase. */
 import { text as T, textWidth, fit } from '../gfx/font.js';
 import { nine } from '../gfx/draw.js';
-import { figureStill } from './rig.js';
-import { heroLayers } from './world.js';
 import { guildCols } from '../sim/heraldry.js';
 import { HOUSES } from '../sim/houses.js';
 import { ROUND_WORD } from '../sim/tourney.js';
@@ -32,16 +31,19 @@ const roundWord = b => b.kind === 'beast' ? 'the beast round' : b.kind === 'jous
 export function frameCtl(FS, G, act){ const F = FS.frame, C = F.ctl || (F.ctl = {F, fast(){ F.rate = F.rate > 1 ? 1 : 2; liveDraw(); }});
   C.kind = F.kind; C.at = (G.clock || 0) - FS.start; C.time = FS.e.scene.time; C.skip = act.skip; C.close = act.close; C.G = G; return C; }
 const champFinal = C => { const b = C.F.b, K = C.F.C; return C.kind === 'bout' && b.won && b.round === 2 && !b.kind && K && K.champ === 'us'; };
-const atEnd = C => C.kind === 'work' ? C.F.i >= C.F.R.clips.length - 1 && C.at >= C.time : C.at >= C.time;
+const atEnd = C => C.F.R ? C.F.i >= C.F.R.clips.length - 1 && C.at >= C.time : C.at >= C.time;
+const clipOf = C => C.F.R ? C.F.R.clips[C.F.i] || null : null;      // the scene of a reel playing now
+const EVENT_WORD = {archery: 'THE ARCHERY', melee: 'THE MELEE'};
 /* how much has played, 0..1 (a reel: its scenes before this one and this one's share) */
-function played(C){ if (C.kind !== 'work') return Math.max(0, Math.min(1, C.at/Math.max(1, C.time)));
+function played(C){ if (!C.F.R) return Math.max(0, Math.min(1, C.at/Math.max(1, C.time)));
   const cl = C.F.R.clips; let all = 0, done = 0; cl.forEach((c, i) => { all += c.time; if (i < C.F.i) done += c.time; }); return Math.max(0, Math.min(1, (done + Math.min(C.at, C.time))/Math.max(1, all))); }
 
 /* ---- the top: ribbon, scoreboard, the herald ---- */
 export function watchTop(hud, g, run, W, y){ const C = hud.watchCtl; if (!C) return 0; const F = C.F, w = W - 8, rh = WATCH.ribbon;
   nine(g, 'plate', 4, y, w, rh, 4);
   const sk = 'SKIP', fs = F.rate > 1 ? '1x' : '2x', skw = textWidth(sk) + 14, fw = textWidth(fs) + 14, cx2 = 4 + w - 6 - skw, cx1 = cx2 - 4 - fw, done = atEnd(C);
-  const title = C.kind === 'bout' ? `THE GUILD TOURNEY: ${roundWord(F.b).toUpperCase()}` : F.R.title, part = C.kind === 'bout' ? (F.b.kind === 'beast' ? `«G» against ${F.b.foe}` : `«G» against ${F.b.foe || 'the field'}`) : `${F.R.clips[F.i].cap}, ${F.i + 1} OF ${F.R.clips.length}`;
+  const cl = clipOf(C), many = !!(F.R && F.R.clips.length > 1), title = C.kind === 'bout' ? `THE GUILD TOURNEY: ${roundWord(F.b).toUpperCase()}` : C.kind === 'event' ? `THE GUILD TOURNEY: ${EVENT_WORD[F.ev] || 'THE DAY'}` : F.R.title;
+  const part = C.kind === 'bout' ? (many && cl ? `${cl.cap}, ${F.i + 1} OF ${F.R.clips.length}` : F.b.kind === 'beast' ? `«G» against ${F.b.foe}` : `«G» against ${F.b.foe || 'the field'}`) : C.kind === 'event' ? 'The field\'s best of each guild' : `${F.R.clips[F.i].cap}, ${F.i + 1} OF ${F.R.clips.length}`;
   T(g, 'WATCHING', 12, y + 4, GOLD); T(g, fit(title, cx1 - 18 - textWidth('WATCHING') - 6), 18 + textWidth('WATCHING'), y + 4, CREAM); T(g, fit(cap1(part), cx1 - 18), 12, y + 14, DIM);
   if (!done){ [[cx1, fw, fs, () => C.fast(), 'watchFast'], [cx2, skw, sk, () => C.skip(), 'watchSkip']].forEach(([x, bw, t, fn, tip]) => { nine(g, 'slate', x, y + 4, bw, 16, 3); T(g, t, x + bw/2, y + 8, t === '1x' ? GREEN : GOLD, 'center');
     hud.hits.push({x: x - 2, y: y, w: bw + 4, h: rh, fn, tip}); }); }
@@ -50,7 +52,7 @@ export function watchTop(hud, g, run, W, y){ const C = hud.watchCtl; if (!C) ret
   const by = y + rh + 1, bw0 = w - 8, p = played(C); g.fillStyle = '#14121c'; g.fillRect(9, by, bw0 - 2, 3); g.fillRect(8, by + 1, bw0, 1);
   const pw = Math.round((bw0 - 2)*p); if (pw > 0){ g.fillStyle = '#b8862e'; g.fillRect(9, by, pw, 3); g.fillStyle = GOLD; g.fillRect(9, by, pw, 1); g.fillStyle = '#fff2c0'; g.fillRect(8 + pw, by, 1, 3); }
   let used = rh + 5;
-  if (C.kind === 'bout'){ used += scoreboard(hud, g, run, W, y + used, C) + 2; if (C.at < WATCH.herald) herald(g, W, y + used + 30, C); }
+  if (C.kind === 'bout'){ const sc = !cl || (cl.score && cl.o && cl.o.id !== 'tourneyjoust'); if (sc) used += scoreboard(hud, g, run, W, y + used, C) + 2; if (C.at < WATCH.herald && F.i === 0) herald(g, W, y + used + 30, C); }      /* (the scoreboard while the bout itself is fought; the joust's riders are seen on the tilt, not in bars) */
   return used; }
 
 /* our four's health against theirs, and the day's rounds as pips (each marked from the bouts already fought that day) */
@@ -85,7 +87,7 @@ function herald(g, W, y, C){ const F = C.F, b = F.b, a = Math.min(1, C.at/.5, (W
 /* ---- the end ---- */
 /* drawn once the last scene has played: true when the frame's card stands (the HUD keeps its back button under it) */
 export function watchEnd(hud, g, run, W, H, navY){ const C = hud.watchCtl; if (!C || !atEnd(C)) return false; const k = Math.min(1, (C.at - C.time)/.4);
-  g.globalAlpha = k; try { if (champFinal(C)) crowning(hud, g, run, W, navY, C); else if (C.kind === 'bout') boutCard(hud, g, W, navY, C); else workCard(hud, g, W, navY, C); } finally { g.globalAlpha = 1; }
+  g.globalAlpha = k; try { if (champFinal(C)) champCard(hud, g, W, navY, C); else if (C.kind === 'bout') boutCard(hud, g, W, navY, C); else if (C.kind === 'event') eventCard(hud, g, W, navY, C); else workCard(hud, g, W, navY, C); } finally { g.globalAlpha = 1; }
   liveDraw(); return true; }
 /* coins from the card's line to the purse, once a watch */
 function paid(C, r, n){ if (C.F.paid) return; C.F.paid = true; const t = nowS(); for (let i = 0; i < n; i++) FEEL.flights.push({from: r, to: 'purse', pop: 'purse', t0: t + .25 + i*.07, i, last: i === n - 1}); liveDraw(); }
@@ -105,45 +107,15 @@ function workCard(hud, g, W, navY, C){ const R0 = C.F.R, H0 = HOUSES[R0.house] |
   if (R0.gold > 0) goldLine(g, W/2, R.y + 45, R0.gold, C, R.w); else T(g, 'Nothing paid this time.', W/2, R.y + 45, FAINT, 'center');
   hud.hits.push({x: R.x, y: R.y, w: R.w, h, fn: () => {}, tip: 'watchWork'}); }
 
-/* the champions crowned: our four on the stone dais, the guild's sashes, the cup raised by the one in the middle, confetti
-   falling, each piece on its own phase; the dais and its light painted once and kept */
-const DAIS = new Map();
-function daisArt(w, h){ const key = w + 'x' + h; let c = DAIS.get(key); if (c) return c;
-  c = typeof OffscreenCanvas !== 'undefined' && typeof document === 'undefined' ? new OffscreenCanvas(w, h) : document.createElement('canvas'); c.width = w; c.height = h; DAIS.set(key, c);      // (made once a size and kept)
-  const q = c.getContext('2d'), cx = w/2, cy = h - 22, rx = w/2 - 10, ry = 13;
-  const SKYB = ['#2a2440', '#352c4e', '#45375a', '#5a4462', '#76545e'];
-  SKYB.forEach((col, i) => { q.fillStyle = col; q.beginPath(); q.ellipse(cx, cy, w/2 - 2 - i*w*.06, cy - 2 - i*(cy - 30)*.17, 0, 0, Math.PI*2); q.fill(); });      // the evening behind, an arch in bands (never a box's ruled edge)
-  q.fillStyle = 'rgba(242,197,94,.10)'; q.beginPath(); q.ellipse(cx, cy - 40, rx*.8, 46, 0, 0, Math.PI*2); q.fill();      // the torches' warmth behind the four
-  q.fillStyle = SHADOW + '.5)'; q.beginPath(); q.ellipse(cx + 8, cy + 9, rx, ry, 0, 0, Math.PI*2); q.fill();      // the dais's cast shadow, away from the light
-  [[0, '#3c3a46'], [-3, '#55525e'], [-6, '#77727c'], [-9, '#9a948e']].forEach(([dy, col]) => { q.fillStyle = col; q.beginPath(); q.ellipse(cx, cy + dy, rx - (dy ? 2 : 0), ry, 0, 0, Math.PI*2); q.fill(); });      // three steps of stone, lit from above
-  q.fillStyle = '#b8b0a2'; q.beginPath(); q.ellipse(cx - rx*.25, cy - 11, rx*.55, ry*.45, 0, 0, Math.PI*2); q.fill();      // the lit plane, upper left
-  q.fillStyle = '#7a2a30'; q.beginPath(); q.ellipse(cx, cy - 9, rx*.7, ry*.55, 0, 0, Math.PI*2); q.fill(); q.fillStyle = '#9a3a3a'; q.beginPath(); q.ellipse(cx - 4, cy - 10, rx*.6, ry*.4, 0, 0, Math.PI*2); q.fill();      // the red cloth laid on it
-  q.fillStyle = '#2a2632'; for (let i = 0; i < 9; i++){ const a = Math.PI*(.12 + i*.095); q.fillRect(Math.round(cx + Math.cos(a)*rx) - 1, Math.round(cy + Math.sin(a)*ry*.9) - 1, 2, 2); }      // (drawlint: painted once a size) joints of the stones along the front
-  return c; }
-const CONF = ['#f2c55e', '#e8e2d2', '#c0533a', '#3d6db3', '#6aa35a', '#d9894a', '#8a4fa0'];
-function crowning(hud, g, run, W, navY, C){ const G = C.G, K = C.F.C || {}, cols = guildCols(G), t = nowS(), four = run.heroes.filter(h => !h.guest).slice(0, 4);
-  const s = W - 24 >= 4*56 + 30 ? 2 : 1, fw = 26*s, ah = 40*s + 64, w = Math.min(W - 16, Math.max(4*fw + 60, 220)), x = Math.round(W/2 - w/2), y = navY - ah - 36;
-  g.fillStyle = SHADOW + '.45)'; g.beginPath(); g.ellipse(W/2 + 5, y + ah + 30, w/2, 6, 0, 0, Math.PI*2); g.fill(); nine(g, 'plate', x - 4, y - 16, w + 8, ah + 44, 4);
-  const art = daisArt(w, ah); g.drawImage(art, x, y);
-  const gap = Math.floor((w - 40 - 4*fw)/3), x0 = x + 20, feetY = y + ah - 30;
-  four.forEach((h, i) => { const st = figureStill(heroLayers(h)), fx = x0 + i*(fw + gap), lift = i === 1 ? Math.round(Math.sin(t*2 + i)*1) : 0;
-    g.fillStyle = SHADOW + '.32)'; g.beginPath(); g.ellipse(fx + 13*s + 6*s, feetY + 2*s, 9*s, 2.5*s, -.15, 0, Math.PI*2); g.fill();      // the cast shadow, down and right
-    g.fillStyle = SHADOW + '.6)'; g.beginPath(); g.ellipse(fx + 13*s, feetY, 7*s, 2*s, 0, 0, Math.PI*2); g.fill();      // the contact shadow
-    if (st) g.drawImage(st, fx, feetY - 34*s - lift, 26*s, 40*s);
-    // the guild's sash, shoulder to hip
-    const sx = fx, sy = feetY - 34*s - lift; g.fillStyle = cols[0]; g.beginPath(); g.moveTo(sx + 8*s, sy + 17*s); g.lineTo(sx + 11*s, sy + 17*s); g.lineTo(sx + 19*s, sy + 26*s); g.lineTo(sx + 16*s, sy + 26*s); g.closePath(); g.fill();
-    g.fillStyle = cols[1]; g.beginPath(); g.moveTo(sx + 9*s, sy + 17*s); g.lineTo(sx + 10*s, sy + 17*s); g.lineTo(sx + 18*s, sy + 26*s); g.lineTo(sx + 17*s, sy + 26*s); g.closePath(); g.fill();
-    T(g, fit(h.name.split(' ')[0], fw + gap - 4), fx + 13*s, feetY + 5, CREAM, 'center'); });
-  // the cup, raised over the second of the four, glinting
-  if (four.length > 1){ const fx = x0 + (fw + gap), cx = fx + 17*s, cy = feetY - 10*s + Math.round(Math.sin(t*2)*1);      // held up before the chest
-    g.fillStyle = '#8a5a1a'; g.fillRect(cx - 4*s, cy - 6*s, 8*s, 1*s); g.fillStyle = '#c89436'; g.beginPath(); g.moveTo(cx - 4*s, cy - 5*s); g.lineTo(cx + 4*s, cy - 5*s); g.lineTo(cx + 2*s, cy - 1*s); g.lineTo(cx - 2*s, cy - 1*s); g.closePath(); g.fill();
-    g.fillStyle = GOLD; g.fillRect(cx - 3*s, cy - 5*s, 2*s, 3*s); g.fillStyle = '#c89436'; g.fillRect(cx - s/2, cy - 1*s, s, 2*s); g.fillRect(cx - 2*s, cy + s, 4*s, s);
-    g.fillRect(cx - 6*s, cy - 5*s, s, 2*s); g.fillRect(cx + 5*s, cy - 5*s, s, 2*s);      // the handles
-    const gl = (t*1.3) % 3; if (gl < .5){ g.fillStyle = '#fff6d8'; g.fillRect(cx - 2*s, cy - 6*s - 2, 1, 5); g.fillRect(cx - 2*s - 2, cy - 6*s, 5, 1); } }
-  // confetti, each piece its own fall, sway and colour
-  for (let i = 0; i < 46; i++){ const ph = ((i*73) % 97)/97, sp = 18 + (i*37) % 23, cy0 = ((t*sp + ph*ah*1.7) % (ah - 34)), cx0 = x + 6 + ((i*53) % 89)/89*(w - 12) + Math.sin(t*1.7 + i)*4;
-    g.fillStyle = CONF[i % CONF.length]; g.fillRect(Math.round(cx0), Math.round(y + 2 + cy0), (Math.sin(t*5 + i) > 0) ? 2 : 1, 2); }
-  // the words: who, the cup, the purse
-  const ty = y + ah + 2; T(g, 'CHAMPIONS OF THE GUILD TOURNEY', W/2, y - 11, GOLD, 'center'); T(g, fit(`The «G» take the cup to the trophy hall`, w - 12), W/2, ty, CREAM, 'center');
-  if (K.champPurse) goldLine(g, W/2, ty + 12, K.champPurse, C, w); else if (C.F.b.purse) goldLine(g, W/2, ty + 12, C.F.b.purse, C, w);
-  hud.hits.push({x: x - 4, y: y - 16, w: w + 8, h: ah + 44, fn: () => {}, tip: 'tourney'}); }
+/* the champions crowned: they were crowned before the King's stand on the ground itself (the reel's last scene, view/
+   tourneyclips.js), so the plate only names them and pays the King's purse for the title */
+function champCard(hud, g, W, navY, C){ const K = C.F.C || {}, h = 52, R = card(g, W, navY, h), t = nowS(), cols = guildCols(C.G);
+  pennant(g, R.x + 10, R.y + 6, cols[0], cols[1], 1, t); pennant(g, R.x + R.w - 10, R.y + 6, cols[0], cols[1], -1, t + 1.7);
+  T(g, 'CHAMPIONS OF THE GUILD TOURNEY', W/2, R.y + 7, GOLD, 'center'); T(g, fit('The «G» take the cup to the trophy hall', R.w - 44), W/2, R.y + 19, CREAM, 'center');
+  const n = K.champPurse || C.F.b.purse; if (n){ T(g, 'THE KING\'S PURSE', W/2, R.y + 31, FAINT, 'center'); goldLine(g, W/2, R.y + 41, n, C, R.w); }
+  hud.hits.push({x: R.x, y: R.y, w: R.w, h, fn: () => {}, tip: 'tourney'}); }
+/* the archery's or the melee's result, as the sim decided it (sim/tourneyevents.js) */
+function eventCard(hud, g, W, navY, C){ const E = C.F.E || {}, w0 = {name: E.winner, guild: E.guild}, us = !!E.us, h = 42, R = card(g, W, navY, h);
+  const head = us ? `${w0.name || 'Ours'} wins ${C.F.ev === 'melee' ? 'the melee' : 'the archery'} for the «G»!` : `${w0.name || 'Another'}${w0.guild ? ` of ${w0.guild}` : ''} wins ${C.F.ev === 'melee' ? 'the melee' : 'the archery'}`;
+  T(g, fit(head, R.w - 16), W/2, R.y + 7, us ? GOLD : CREAM, 'center'); T(g, fit(us ? 'The laurel goes to the trophy hall.' : 'Ours gave the crowd a fair show.', R.w - 16), W/2, R.y + 19, DIM, 'center');
+  hud.hits.push({x: R.x, y: R.y, w: R.w, h, fn: () => {}, tip: 'tourneyEvents'}); }

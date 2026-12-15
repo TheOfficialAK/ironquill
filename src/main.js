@@ -119,7 +119,7 @@ import { campWatch, testRecord, CN_TEST } from './sim/campnight.js';
 import { regionAt } from './sim/services.js';
 import { lifeNow, personById, placeSceneNow } from './sim/life.js';
 import { gamesSceneNow } from './sim/games.js';
-import { tourneySceneNow, tourneyTell, boutById, boutLive } from './sim/tourney.js';      // the Guild Tourney's bouts fought before the crowd (iq-m5-349)      // the Games' tourney final, fought in the tiltyard (round 6)
+import { tourneySceneNow, tourneyTell, boutById, boutLive } from './sim/tourney.js'; import { groundFrame } from './view/tourneyground.js'; import { boutReel, eventReel, viewOf as tourneyViewOf } from './view/tourneyclips.js';      // the Guild Tourney watched on its own ground, an iso instance like a camp (the owner, 15 Dec)      // the Guild Tourney's bouts fought before the crowd (iq-m5-349)      // the Games' tourney final, fought in the tiltyard (round 6)
 import { beastSceneNow } from './sim/beasts.js';      // a great beast's hunt or a giant beyond the lair, watched in step with the clock (iq-m5-277)
 import { checkUpdate } from './view/update.js';      // the version as a button (iq-m5-241)
 import { START, START_TUNE, STEPS, openStart, startInfo, startStep, startDone, drawStart, startReady, startContinue, startFadeIn, uiScaleOf, holdDown, holdUp } from './view/startpage.js';      // the start page (iq-m5-088)
@@ -492,7 +492,7 @@ function sceneView(){
   // the road's scenes, and the places' own (iq-m5-043: the deep seam, the Long Hunt, the King's Lists, a legend out in the
   // country), played while the Company stays in a place: from the realm map or that town you are brought to it
   const N = catchUp ? null : forcedScene ? {e: forcedScene.e, at: guild.clock - forcedScene.start, place: forcedScene.place} : epicSceneNow(guild) || roadFight() || placeSceneNow(guild) || gamesSceneNow(guild) || tourneySceneNow(guild) || beastSceneNow(guild); if (!N){ sceneRun = null; hud.scenePlace = null; return null; }
-  const o = N.e.scene.o; hud.scenePlace = N.place || null;
+  const o = N.e.scene.o.id === 'joust' ? tourneyViewOf(N.e.scene.o, guild) : N.e.scene.o; hud.scenePlace = N.place || null;      /* (a joust joined live: ridden down the tilt on the tourney ground, view/tourneyclips.js; the sim's own bout decided it) */
   const sceneKey = (o.seed >>> 0) + '|' + o.id + '|' + (o.map || '') + '|' + (o.land ? o.land.terrain + '/' + o.land.region : '');      // (two test scenes may share a seed: iq-m5-146)
   if (!sceneRun || sceneRun.key !== sceneKey){ sceneRun = newScene(o); sceneRun.key = sceneKey; sceneWV.cam = null; sceneWV.dead = new Map();
     if (N.epic){ sceneSeen = o.seed; if (epicWatched || !hud.modal){ hud.modal = null; hud.watchScene = true; sceneAuto = false; hud.sceneBack = {k: 'realm', co: true}; } }      // an epic's next scene follows on where the player watches it
@@ -513,8 +513,14 @@ function watchBout(id, back){ const b = boutById(guild, id); if (!b) return fals
   /* (the owner, 15 Dec: watched in the one watch frame, with 2x and SKIP; a bout under way joins it where it stands, one
      over plays from the herald's call) */
   const live = boutLive(guild, b), C = ((guild.realm.tourney || {}).cur) || null;
-  frameClock = null; forcedScene = {e: {scene: {o: b.o, time: b.time}}, start: live ? b.start : guild.clock, place: null, beyond: true, frame: {kind: 'bout', b, C, hold: boutHold(b, C), rate: 1}}; sceneSeen = null; hud.sceneFade = null; hud.watchScene = true; return true; }
-const boutHold = (b, C) => b.won && b.round === 2 && !b.kind && C && C.champ === 'us' ? 9 : 4.5;      // the champions crowned on the podium stand a while longer
+  /* (played on the tourney ground, view/tourneyclips.js: watched again, the four walk down from our pavilion first; a joust is
+     ridden down the tilt; the final won ends in the champions crowned before the King's stand) */
+  let R = null; try { R = boutReel(b, C, guild, live); } catch (err) { R = null; } if (!R || !R.clips.length) R = {clips: [{o: b.o, time: b.time, cap: 'THE BOUT', score: true}]};
+  const c0 = R.clips[0]; frameClock = null; forcedScene = {e: {scene: {o: c0.o, time: c0.time}}, start: live ? b.start : guild.clock, place: null, beyond: true, frame: {kind: 'bout', b, C, R, i: 0, hold: 4.5, rate: 1}}; sceneSeen = null; hud.sceneFade = null; hud.watchScene = true; return true; }
+/* the archery or the melee of the tourney day (sim/tourneyevents.js), watched on the ground: the field's best of each
+   guild, ours among them, the result as the sim decided it (view/tourneyclips.js eventReel) */
+function watchEvent(k, back){ const C = ((guild.realm.tourney || {}).cur) || null; let R = null; try { R = eventReel(k, C, guild); } catch (err) { R = null; } if (!R) return false;
+  const c0 = R.clips[0]; hud.sceneBack = back || {k: 'realm'}; hud.modal = null; frameClock = null; forcedScene = {e: {scene: {o: c0.o, time: c0.time}}, start: guild.clock, place: null, beyond: true, frame: {kind: 'event', ev: k, E: R.E, R, i: 0, hold: 4.5, rate: 1}}; sceneSeen = null; hud.sceneFade = null; hud.watchScene = true; return true; }
 /* the work watched (view/workreel.js): a squad's contract, a lent hero's day, a run with another guild, as a reel of scenes
    played one after another in the watch frame; its card at the end with the pay landing in the purse */
 function watchReel(e, back){ let R = null; try { R = workReel(e, guild); } catch (err) { R = null; } if (!R || !R.clips.length) return false;
@@ -525,9 +531,9 @@ function watchReel(e, back){ let R = null; try { R = workReel(e, guild); } catch
 let frameClock = null;
 function frameStep(){ const F = forcedScene.frame, now = guild.clock || 0, d = frameClock == null ? 0 : Math.max(0, Math.min(1, now - frameClock)); frameClock = now;
   if (F.rate > 1) forcedScene.start -= d*(F.rate - 1);
-  if (F.kind === 'work' && F.i < F.R.clips.length - 1 && sceneRun && sceneRun.result && now - forcedScene.start >= forcedScene.e.scene.time){ F.i++; const c = F.R.clips[F.i]; forcedScene.e = {scene: {o: c.o, time: c.time}}; forcedScene.start = now; hud.sceneFade = null; } }
+  if (F.R && F.i < F.R.clips.length - 1 && sceneRun && sceneRun.result && now - forcedScene.start >= forcedScene.e.scene.time){ F.i++; const c = F.R.clips[F.i]; forcedScene.e = {scene: {o: c.o, time: c.time}}; forcedScene.start = now; hud.sceneFade = null; } }
 function frameSkip(){ const F = forcedScene && forcedScene.frame; if (!F) return; const now = guild.clock || 0;
-  if (F.kind === 'work' && F.i < F.R.clips.length - 1){ F.i = F.R.clips.length - 1; const c = F.R.clips[F.i]; forcedScene.e = {scene: {o: c.o, time: c.time}}; }
+  if (F.R && F.i < F.R.clips.length - 1){ F.i = F.R.clips.length - 1; const c = F.R.clips[F.i]; forcedScene.e = {scene: {o: c.o, time: c.time}}; }
   forcedScene.start = Math.min(forcedScene.start, now - Math.max(0, forcedScene.e.scene.time - 6)); hud.sceneFade = null; }
 function frameClose(){ forcedScene = null; frameClock = null; hud.watchScene = false; const b = hud.sceneBack; hud.sceneBack = null; hud.open(b || {k: 'realm'}); }
 /* played by itself (the owner, 15 Dec: "defaults to watching"): our bout as it begins, or a call or notice's work as it
@@ -589,7 +595,7 @@ function sceneFrame(sr){
   const cam = sceneCamAt(sr, d, all);
   for (const h of sr.heroes) h.nameTag = true;
   if (!d._r3) d._r3 = as3d(d.props, () => true).concat(inside3d(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1));      // (bedrolls at a person's length, iq-m5-055) the scene's hay, fences and benches in 3D like its carts and haystacks (src/world/catalogue.js)
-  const pp = realm.partyPt ? realm.partyPt(guild) : null, sky = skyAt(null, pp ? [pp[0], pp[1], regionAt(pp[0], pp[1])] : null), buildings = d.objs.filter(o => !o.low && !o.live).concat(d._r3, d.vobjs || [])      /* (live: drawn by its own view, a ferry's bell rung, view/crossart.js) */.map(o => ({x: o.x, y: o.y, B: art(o.type, o.v, null, d.sky && !d.sky[Math.floor(o.y)*d.W + Math.floor(o.x)] ? null : SEASON.now), a: 1, birds: 0, baked: !o.from}));      /* (in the month's season out of doors: snow on what stands in winter, iq-m5-336k) */
+  const pp = realm.partyPt ? realm.partyPt(guild) : null, sky = skyAt(null, pp ? [pp[0], pp[1], regionAt(pp[0], pp[1])] : null), buildings = d.objs.filter(o => !o.low && !o.live).concat(d._r3, d.vobjs || [])      /* (live: drawn by its own view, a ferry's bell rung, view/crossart.js) */.map(o => ({type: o.type, x: o.x, y: o.y, B: art(o.type, o.v, null, d.sky && !d.sky[Math.floor(o.y)*d.W + Math.floor(o.x)] ? null : SEASON.now), a: 1, birds: 0, baked: !o.from}));      /* (in the month's season out of doors: snow on what stands in winter, iq-m5-336k) */
   // underground (the deep seam's gallery): no sky, a dark ambient and the lamps on the props, the party's own light
   if (d.under) return Object.assign(Object.create(sr), {heroes: [...sr.heroes, ...sr.npcs], foes, home: false, bars: true, cam, buildings, sky: {k: 'clear', sev: 0}, ambient: 'rgb(70,62,82)'});
   const XS = crossStage(sr, sky, vclock) || {};      // a river's ferry, its rope and the ferryman's pole (view/crossart.js, iq-m5-146)
@@ -598,7 +604,9 @@ function sceneFrame(sr){
   if (RD){ const P = RD.alighting ? [...sr.heroes, RD.coach] : [...RD.heroes.filter(h => !h.downed), ...foes.filter(f => f.alive), ...sr.npcs, RD.coach, RD.coach], cam2 = RD.aboard ? [RD.coach.x, RD.coach.y] : [P.reduce((a, e) => a + e.x, 0)/P.length, P.reduce((a, e) => a + e.y, 0)/P.length];      // (the coach in view: the party and the coach while they climb down, then weighed twice, and followed once all are aboard)
     return Object.assign(Object.create(sr), {heroes: [...RD.heroes, RD.coach, ...sr.npcs], foes, home: true, bars: true, cam, buildings, sky, ambient: daylight(hourF(), sky), stage: XS.stage || null, stageGround: withSceneLap(d, XS.stageGround)}); }
   { const OM = ownMount(sr); if (OM) buildings.push(OM); }      // the guild's own mule, wagon or coach, waiting where the road comes in (iq-m5-324a, view only)
-  return Object.assign(Object.create(sr), {heroes: [...sr.heroes, ...sr.npcs], foes, home: true, bars: true, cam, buildings, sky, ambient: daylight(hourF(), sky), stage: XS.stage || null, stageGround: withSceneLap(d, XS.stageGround)}); }
+  const FR = Object.assign(Object.create(sr), {heroes: [...sr.heroes, ...sr.npcs], foes, home: true, bars: true, cam, buildings, sky, ambient: daylight(hourF(), sky), stage: XS.stage || null, stageGround: withSceneLap(d, XS.stageGround)});
+  if (d.ground){ const cam0 = FR.cam; groundFrame(FR, sr, guild, performance.now()/1000); if (performance.now() < sceneCam.hand) FR.cam = cam0; else if (FR.cam !== cam0) sceneCam.c = FR.cam.slice(); }      // the Guild Tourney's ground: its crowd, banners, barrier, walkers, horses and the joust (view/tourneyground.js); the camera on the riders or the butts unless dragged
+  return FR; }
 /* (iq-m5-324a) the guild's own mount in the Company's road scene met on foot (sim/town.js STABLE, read by sim/travel.js on the
    legs it walks): the pack mule, the covered wagon or the guild's coach drawn up a little behind where the road comes in,
    beside the way, as the Company left it to deal with what it met; never in the way of the scene's own people (a lane off
@@ -953,8 +961,8 @@ function frameBody(now){
   SCENE_HELD.hid = hid; if (!hid) SCENE_HELD.last = sceneNow;
   /* the frame guard's scene (view/framebudget.js, iq-m5-405): a dungeon, the Unending's floors, the tourney's oval, a raid
      on the Quarter, the war, a camp, the Quarter, a town, the map, a road scene; a page over the scene is the page's */
-  const gk = hid ? 'sheet' : hud.war ? 'war' : mode === 'hall' ? (hud.raidRun ? 'raid' : zoomC.hall < .6 ? 'estate' : 'hall') : mode === 'scene' ? (sv && sv.d && sv.d.oval ? 'arena' : 'scene')
-    : mode === 'run' || !['town', 'camp', 'bivouac', 'realm'].includes(mode) ? (run && run.d && run.d.oval ? 'arena' : run && (run.tower || run.deathmark) ? 'tower' : 'dungeon') : mode;
+  const gk = hid ? 'sheet' : hud.war ? 'war' : mode === 'hall' ? (hud.raidRun ? 'raid' : zoomC.hall < .6 ? 'estate' : 'hall') : mode === 'scene' ? (sv && sv.d && (sv.d.oval || sv.d.ring) ? 'arena' : 'scene')
+    : mode === 'run' || !['town', 'camp', 'bivouac', 'realm'].includes(mode) ? (run && run.d && (run.d.oval || run.d.ring) ? 'arena' : run && (run.tower || run.deathmark) ? 'tower' : 'dungeon') : mode;
   gmark(gk);
   if (hud.war){ warFrame(vdt*speed, hid); hud.tagHits = []; }      // the Ashfall War watched (AW2 to AW4, sim/war.js, view/warview.js)
   else if (mode === 'hall'){                                       // the hall: the heroes at home, in the rooms you have built
@@ -1319,7 +1327,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
     warWatch = {W, view: new WarView(), cam: [W.ash.x, W.ash.y], z: .9, acc: 0, live: false, hold: true, replay: true, follow: 'ash', pace: Math.max(1, secs/100)}; hud.modal = null; hud.tabTo && hud.tabTo('company'); hud.warShown = true; return true; };
   hud.onTower = () => { const listed = placeOf(FOOT_ID), ok = listed && setNext(guild, FOOT_ID); hud.glideTo(listed ? FOOT_ID : 'ashgate');      // GO TO THE TOWER: the Foot the Company's next stop (R10, FN-U2)
     hud.note = {text: ok ? 'The Company makes for the Foot of the Unending once it has rested.' : 'The Keepers are still pitching their lodge at the tower\'s foot; the Foot opens tomorrow.', t: 0}; };
-  hud.onWatchBout = id => watchBout(id);      // a bout of the Guild Tourney from its feed line: live while fought, else again (iq-m5-349)      // a boss fight watched again from the HUNTS board (iq-m5-330)
+  hud.onWatchBout = id => watchBout(id); hud.onWatchEvent = k => watchEvent(k);      /* (the archery and the melee watched on the tourney ground, 15 Dec) */      // a bout of the Guild Tourney from its feed line: live while fought, else again (iq-m5-349)      // a boss fight watched again from the HUNTS board (iq-m5-330)
   hud.onWatchRaid = at => watchRaid(at);
   // the version as a button (iq-m5-241, view/update.js): a newer build saved into, then reloaded; never while time away
   // is settling or the two saves are being swapped
