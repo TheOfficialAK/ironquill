@@ -12,6 +12,7 @@
    Each way is a path of map points starting where the squad stands, with its legs (moving, camped, waiting) as the
    realm map's squads read them (sim/squads.js squadAt, squadPt), and its arrival. Deterministic: nothing here draws a
    die. */
+import { markOwn } from './sentby.js';      // whose send: the player's own tap, or the Steward's (the owner, 15 Dec)
 import { HOUR, along, pathLen } from './realm.js';
 import { pathBetween, legHours, placeName, placePt } from './company.js';
 import { withNights, reversePath, hourOfClock } from './travel.js';
@@ -94,7 +95,7 @@ export function setWay(g, W, dest, party, seed, done, extra){
   const q = W.q, riders = W.kind !== 'hall' && W.kind !== 'after' && q.trip ? (q.trip.party || q.members).filter(n => q.members.includes(n) && !party.includes(n)) : [];      /* (the hurt ride along rather than vanish home, 28 Nov) */
   party = party.concat(riders); const home = pathBetween('hall', dest, g), back = home ? withNights(reversePath(home), hourOfClock(done)) : null;
   const trip = Object.assign({hunt: true, dest, party, seed, start: W.start, arrive: W.arrive, done: Math.max(done, W.arrive), end: 0, path: W.path, legs: W.legs, pathB: home ? reversePath(home).map(z => z.slice(0, 2)) : null, legsB: back ? back.legs || null : null, settled: true, way: W.word, wayKind: W.withCo ? 'co' : W.kind}, riders.length ? {riders} : {}, extra || {});      // (riders ride along and never fight: sim/wear.js wearFaults)
-  trip.end = trip.done + (back ? legHours(g, back) : 0)*HOUR;
+  trip.end = trip.done + (back ? legHours(g, back) : 0)*HOUR; markOwn(trip);      /* (a squad the player sent himself: own: 1, sim/sentby.js) */
   if (W.kind === 'after' && q.trip){ q.huntNext = trip; } else { q.trip = trip; q.huntNext = null; }
   return trip; }
 /* the hunt trip of a squad: its trip, or the one waiting for it to finish a dungeon */

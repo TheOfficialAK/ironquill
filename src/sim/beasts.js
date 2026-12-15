@@ -24,6 +24,7 @@
    fit it, after whoever was called has travelled there.
    Hard but fair: nobody is lost; a hunt lost costs wounds of hours, mood and time. Seeded: each day's and hour's own stream,
    so the same guild gives the same beasts. Saves: g.realm.beasts starts empty and fills in as the guild reaches rank D. */
+import { markOwn } from './sentby.js';      // whose send: the player's own tap, or the Steward's (the owner, 15 Dec)
 import { emJoins, emParty, EMB, emRide } from './emeritus.js';      // Alastair in battle (1 Dec)
 import { noteRecent } from './recent.js';
 import { townR } from '../world/rules.js';
@@ -263,7 +264,7 @@ export function answerBeast(g, call, by){
   noteRecent(g, {k: 'beast', key: 'beast:' + b.id, title: cap(beastName(b)), text: `Word came of ${beastName(b)} near ${(placeById(b.near) || {}).name || 'the roads'}, about ${Math.max(1, A.hours || 0)} hours away; the guild could hunt it first. The Steward would ${A.def === 'pass' ? 'let it go' : A.def === 'squads' ? 'hunt it with squads' : 'hunt it with the Company'}: ${A.why}.`,
     ans: call === 'pass' ? 'LET IT GO' : call === 'squads' ? 'HUNT WITH SQUADS' : 'HUNT IT', by: by || 'you', no: call === 'pass', ref: {id: b.id, tries: b.tries || 0, ask: A}});      /* RECENT (iq-m5-334z): written after the answer is made, read by nothing in the sim */
   if (call === 'pass'){ b.passed = true; feed(g, b.tier === 'great' ? `The «G» is not ready for ${beastName(b)} yet${by === 'steward' ? ', as the Steward judged' : ''}. No other guild can take it; it will wait.` : `The «G» lets ${beastName(b)} go${by === 'steward' ? ', as the Steward judged' : ''}. Other guilds will go after it now.`, {beast: b.id}); return 'pass'; }
-  b.hunted = true; B.hunt = {id: b.id, squads: call === 'squads', by: by || 'you', at: g.clock || 0};
+  b.hunted = true; B.hunt = markOwn({id: b.id, squads: call === 'squads', by: by || 'you', at: g.clock || 0});      /* (own: 1 only by the player's own tap, sim/sentby.js) */
   feed(g, `The «G» will hunt ${beastName(b)}${call === 'squads' ? ', with squads called in' : ''}. The Company makes for ${(placeById(b.near) || {}).name || 'its haunt'} once it has rested.`, {beast: b.id, good: true});
   return call; }
 

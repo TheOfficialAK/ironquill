@@ -5,12 +5,16 @@
    - THE NOTICE: when heroes set out on social work (the Tourney, a hunt or climb, a run or a day lent, a squad to a
      notice or an ally's call), come home from it, or allies ride to stand with the guild, a short plate under the header
      says so ("Wren and Brann ride for Highmoor") with WATCH and SKIP.
-   - WATCHING, the usual: the first moment of a departure is shown at once on the map the player is on (never over a
-     page, a dungeon, a scene, a raid or the war; a page open holds it until it is put away, a short while at most): the
-     Quarter, its heroes up from their seats and out through the gate behind the standard, then the realm map, the party
-     riding the road. SKIP (or a drag) lets go and goes back to where you were.
-   - SETTINGS: watch or skip ride-outs for each kind, CALLS, NOTICES, TOURNEY and HUNTS (g.settings.ride; watch, the usual).
-     Skipped kinds are still told, with WATCH to see them.
+   - WATCHING, for the player's own sends (the owner, 15 Dec: watch by default only what he sends himself; sim/sentby.js):
+     the first moment of a departure he set going is shown at once on the map the player is on (never over a page, a
+     dungeon, a scene, a raid or the war; a page open holds it until it is put away, a short while at most): the Quarter,
+     its heroes up from their seats and out through the gate behind the standard, then the realm map, the party riding the
+     road. SKIP (or a drag) lets go and goes back to where you were. What the Steward or any other automatic process sends
+     on its own (an old save's parties too) is only told, with WATCH to see it.
+   - SETTINGS: watch or skip ride-outs for each kind, CALLS, NOTICES, TOURNEY and HUNTS (g.settings.ride; watch, the usual),
+     and THE STEWARD'S SENDS (g.settings.ride.steward; skip, the usual), which plays the Steward's too in the kinds on
+     watch. Skipped kinds are still told, with WATCH to see them. The same choice holds for the work played in the watch
+     frame (main.js autoWatch, autoPlays here).
    View only: nothing here changes who rides, where or when; the settings are the player's own (view/saver.js). */
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
@@ -36,8 +40,16 @@ const WORLD = new Set(['realm', 'hallmap', 'town', 'camp', 'bivouac']);
 const S = {g: null, seen: null, last: 0, list: [], note: null, watch: null};
 const nowS = () => performance.now()/1000;
 
+/* the rule in the player's words (SETTINGS, the tips) */
+export const RIDE_SAY = 'Plays when you send heroes yourself. The Steward\'s sends are in the feed to watch.';
 /* the player's choice for a kind: true to watch (the usual) */
 export function rideWatchOn(g, kind){ const R = (g && g.settings && g.settings.ride) || {}; return R[kind] !== 0; }
+/* the player's choice for the Steward's sends: true to watch them too (skip, the usual) */
+export function rideStewardOn(g){ const R = (g && g.settings && g.settings.ride) || {}; return R.steward === 1; }
+/* does it play by itself: its kind on WATCH, and the player's own send (or THE STEWARD'S SENDS on WATCH) */
+export const autoPlays = (g, kind, own) => !!kind && rideWatchOn(g, kind) && (!!own || rideStewardOn(g));
+/* the kind each piece of work played in the watch frame falls under (sim/beyond.js notes; main.js autoWatch) */
+export const REEL_SET = {lend: 'calls', finder: 'calls', roomhunt: 'hunts', squad: 'notices'};
 
 /* the HUD's world views, with nothing over them (a page, a dungeon, a scene, a raid, the war, the catch-up) */
 function free(h){ const m = h._modal !== undefined ? h._modal : h.modal; return !h.war && !h.catchUp && !h.raidRun && ['hall', 'realm', 'town', 'camp', 'bivouac'].includes(h.mode) && (!m || WORLD.has(m.k)); }
@@ -50,7 +62,7 @@ function scan(h, g){ const t = nowS(); if (S.g === g && t - S.last < RIDE_NOTE.e
   const clock = g.clock || 0;
   for (const P of rides){ if (S.seen.has(P.key)) continue; S.seen.add(P.key);
     if (P.phase === 'there' || clock - evT(P) > RIDE.fresh) continue;
-    S.list.push({P, at: t, auto: (P.phase === 'out' && !P.ally || P.phase === 'in') && rideWatchOn(g, P.kind)}); }
+    S.list.push({P, at: t, auto: (P.phase === 'out' && !P.ally || P.phase === 'in') && autoPlays(g, P.kind, P.own)}); }
   if (S.seen.size > 400) S.seen = new Set(rides.map(P => P.key));
   while (S.list.length > RIDE_NOTE.queue) S.list.shift();
   if (S.watch){ const P = rides.find(q => q.key === S.watch.P.key) || (S.watch.P.src === 'loan' ? rides.find(q => q.src === 'loan' && q.loan === S.watch.P.loan && q.site === S.watch.P.site && q.phase === S.watch.P.phase) : null); if (P) S.watch.P = P; } }
@@ -120,12 +132,16 @@ export function rideNoteDraw(h, c, g, W){ rideNote(h, c, g, W); }
 /* ------------------------------------------------------------------ SETTINGS: watch or skip, by kind */
 export function rideSettings(h, c, g, x, ly, w, save){
   h.tipT(c, 'RIDING OUT: WATCH OR SKIP', x + 10, ly, GOLD, 'left', 'rideSets'); ly += 14;
-  const half = Math.floor((w - 28)/2);
-  for (let r = 0; r < 2; r++){
-    for (let i = 0; i < 2; i++){ const [k, lbl] = RIDE_SETS[r*2 + i], xx = x + 10 + i*(half + 8);
-      h.tipT(c, lbl, xx, ly, CREAM, 'left', 'rideSets');
-      h.tabs(c, xx, ly + 12, half, [['1', 'WATCH', 'rideSets'], ['0', 'SKIP', 'rideSets']], rideWatchOn(g, k) ? '1' : '0', v => { const R = Object.assign({}, (g.settings && g.settings.ride) || {}); R[k] = v === '1' ? 1 : 0; setSetting(g, 'ride', R); save(); }); }
-    ly += 34; }
+  // three to a row, in the room the four kinds had (two rows): CALLS, NOTICES, TOURNEY; HUNTS, then THE STEWARD'S SENDS
+  // (told and kept in the feed to watch, the usual; or played by themselves too in the kinds on watch), its words running on
+  const cw = Math.floor((w - 36)/3), set = (k, v) => { const R = Object.assign({}, (g.settings && g.settings.ride) || {}); R[k] = v === '1' ? 1 : 0; setSetting(g, 'ride', R); save(); };
+  const cells = RIDE_SETS.map(([k, lbl]) => [lbl, 'rideSets', rideWatchOn(g, k), v => set(k, v)]).concat([['THE STEWARD\'S SENDS', 'rideSteward', rideStewardOn(g), v => set('steward', v)]]);
+  cells.forEach(([lbl, tip, on, fn], i) => { const xx = x + 10 + (i % 3)*(cw + 8), yy = ly + Math.floor(i/3)*34;
+    h.tipT(c, lbl, xx, yy, CREAM, 'left', tip);
+    h.tabs(c, xx, yy + 12, cw, [['1', 'WATCH', tip], ['0', 'SKIP', tip]], on ? '1' : '0', fn); });
+  ly += 68;
+  // the line under them, as SETTINGS' others (dropped when the sheet runs out of room; the tips say it too)
+  if (!(h.modal || {})._settingsTight){ const L = wrap(RIDE_SAY, w - 20); L.forEach((l, i) => T(c, l, x + 10, ly + i*10, DIM)); h.tipHit(x + 8, ly - 2, w - 16, L.length*10 + 2, 'rideSets'); ly += L.length*10 + 4; }
   return ly; }
 
 /* the card of a party on the map that is not the guild's own (another guild's, riding to stand with you): view/groupsheet.js */

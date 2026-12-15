@@ -180,7 +180,7 @@ function herald(g, T, d, sn){
   if (called.length) feed(g, `Too few guilds have four riders in those levels, so the heralds call ${called.map(x => x.name).join(', ')}, nearest in level, to fill the field.`, {tourney: true});
   if (outside.length) feed(g, `${outside.map(n => `${n} (level ${g.heroes[n].lv || 1})`).join(', ')} ${outside.length > 1 ? 'are' : 'is'} outside the lists' levels and cannot ride this season.`, {tourney: true}); }
 function ride(g, T, C){ const O = ourFour(g, C.lv); if (!O.names){ C.ours = null; C.why = O.why; feed(g, `The «G» withdraws from ${tourneyName(C.day)}: ${O.why}.`, {tourney: true}); return; }
-  const queue = (O.queued || []).filter(n => !O.names.includes(n)); C.ours = {names: O.names.slice(), out: true, queue, late: []};
+  const queue = (O.queued || []).filter(n => !O.names.includes(n)); C.ours = Object.assign({names: O.names.slice(), out: true, queue, late: []}, T.mode === 'you' ? {own: 1} : {});      /* (the four you picked yourself ride as your own send, the Steward's pick as his: sim/sentby.js) */
   const h = sendOff(g, C, O.names);
   feed(g, `${O.names.join(', ')} ride for Highmoor and ${tourneyName(C.day)} (about ${Math.max(1, Math.round(h))} hours by the roads).`, {tourney: true});
   if (queue.length){ const sub = O.names.filter(n => !(T.pick || []).includes(n));      /* (iq-m5-404) the queued picks */
@@ -188,7 +188,7 @@ function ride(g, T, C){ const O = ourFour(g, C.lv); if (!O.names){ C.ours = null
 /* riders set out from the hall for Highmoor (journeys of the loans' kind 'tourney'); the hours on the road */
 function sendOff(g, C, names){ const L = (g.realm.loans || (g.realm.loans = [])), {path, h} = trek(g, 'hall', TOURNEY.place);
   for (const n of names){ const id = (g.realm.loanN = (g.realm.loanN || 0) + 1);
-    L.push({id, name: n, kind: 'tourney', season: C.season, site: TOURNEY.place, phase: 'out', start: g.clock, end: g.clock + h*HOUR, path, home: 'hall', to: 'hall', t0: g.clock}); }
+    L.push(Object.assign({id, name: n, kind: 'tourney', season: C.season, site: TOURNEY.place, phase: 'out', start: g.clock, end: g.clock + h*HOUR, path, home: 'hall', to: 'hall', t0: g.clock}, C.ours && C.ours.own ? {own: 1} : {})); }
   return h; }
 /* the queue, hourly (iq-m5-404): a queued pick who is free at the hall rides at once while the road still gets them there
    before the bouts; one who cannot make it in time drops out of the queue, and the stand-in keeps the place */
@@ -314,7 +314,7 @@ function bracket(g, T, C){ C.done = true;
   const SEED = [0, 7, 3, 4, 1, 6, 2, 5]; let round = SEED.map(i => E[i] || null);
   C.order = round.map(e => e ? {name: e.name, cols: (e.cols || []).slice(0, 2), us: !!e.us} : null);      /* the bracket as drawn on THE GUILD TOURNEY (iq-m5-403) */
   const hk = new Map(); let ourHs = null;      /* (iq-m5-404) what the beast round leaves each finalist: their health fraction, and ours by name */
-  const stage = (S0, startLine, oo) => { S0.start = tAt; if (show.length) tell.push({at: tAt, text: startLine, o: oo}); else feed(g, startLine, oo); show.push(S0); (T.bouts || (T.bouts = [])).push(S0); if (T.bouts.length > TOURNEY.keepBouts) T.bouts.splice(0, T.bouts.length - TOURNEY.keepBouts); tAt += S0.time + TOURNEY.gap; };
+  const stage = (S0, startLine, oo) => { if (C.ours && C.ours.own) S0.own = 1;      /* (a bout of the four you picked: your own, played by itself, main.js autoWatch) */ S0.start = tAt; if (show.length) tell.push({at: tAt, text: startLine, o: oo}); else feed(g, startLine, oo); show.push(S0); (T.bouts || (T.bouts = [])).push(S0); if (T.bouts.length > TOURNEY.keepBouts) T.bouts.splice(0, T.bouts.length - TOURNEY.keepBouts); tAt += S0.time + TOURNEY.gap; };
   for (let ri = 0; ri < 3 && round.length > 1; ri++){ const next = [];
     /* the beast round (iq-m5-404): before the final, each guild still in faces the same great beast on the sand. Driven back,
        it pays the King's purse and the guild rides into the final fresh; beaten by it, the guild's four are knocked down

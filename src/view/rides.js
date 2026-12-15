@@ -12,7 +12,8 @@
 
    A ride: {key, kind (the setting it falls under: 'calls' | 'notices' | 'tourney' | 'hunts'), what (a word for the work),
    names, ids, phase ('out' | 'there' | 'back' | 'in'), path, start, end, site, to (a place's name), guild (the other
-   guild's name), cols (the banner's colours: ours or the ally's), ally (true for another guild's people), squad (id)} */
+   guild's name), cols (the banner's colours: ours or the ally's), ally (true for another guild's people), squad (id), own
+   (true when the player sent them himself, sim/sentby.js: only those play by themselves, view/ridenote.js autoPlays)} */
 import { DAY, HOUR, siteById, along, NODES, route } from '../sim/realm.js';
 import { legAt } from '../sim/travel.js';
 import { placeName, placePt, pathBetween } from '../sim/company.js';
@@ -51,13 +52,13 @@ export function ridesOf(g){
       P = {key, src: 'loan', kind: k, what: q.kind === 'together' && q.climb ? 'a climb' : LOAN_WHAT[q.kind] || 'a day\'s work', names: [], ids: [], phase, path: there ? null : q.path, start: q.start || 0, end: q.end || 0,
         site: q.site, to: q.kind === 'tourney' ? 'Highmoor' : nameOfSite(q.site), guild: q.guild || null, gcol: q.col || null, loan: q.kind || 'rival', t0: q.t0 || q.start || 0};
       by.set(key, P); out.push(P); }
-    P.names.push(q.name); P.ids.push(q.id); }
+    P.names.push(q.name); P.ids.push(q.id); if (q.own) P.own = true; }
   // squads on a notice board's work or holding a town for an ally (their trip, sim/squads.js): told and followed, the
   // squad itself already drawn on the map by its own layer
   for (const s of (g.squads && g.squads.list) || []){ const T = s.trip; if (!T || !(T.urgent || T.sq || T.hold)) continue;
     const key = `S:${s.id}:${Math.round(T.start || T.t0 || 0)}`;
     out.push({key, src: 'squad', squad: s.id, kind: T.hold ? 'calls' : 'notices', what: T.hold ? 'a town to hold' : T.urgent ? 'an urgent notice' : 'a notice board\'s work', names: (T.party || s.members || []).slice(), ids: [],
-      phase: T.done && now(g) >= T.done ? 'back' : 'out', path: null, start: T.start || T.t0 || 0, end: T.done || 0, site: T.site, to: nameOfSite(T.site || T.dest), guild: null, t0: T.start || T.t0 || 0, sqName: s.name}); }
+      phase: T.done && now(g) >= T.done ? 'back' : 'out', path: null, start: T.start || T.t0 || 0, end: T.done || 0, site: T.site, to: nameOfSite(T.site || T.dest), guild: null, t0: T.start || T.t0 || 0, sqName: s.name, own: !!T.own}); }
   out.push(...alliesIn(g));
   return out; }
 
@@ -80,13 +81,13 @@ export function alliesIn(g){
       const at = live ? P.start || t : P.at || t, arrive = Math.max((P.seen || t) + HOUR, Math.min(at - RIDE.allyLead, (P.seen || t) + Math.max(2, len/WALK)*HOUR)), start = Math.max(P.seen || 0, arrive - Math.max(2, len/WALK)*HOUR);
       const names = (A.heroes || []).map(h => h.name).filter(Boolean);
       out.push({key: `A:${A.id}:${Math.round(P.seen || P.at || 0)}`, src: 'ally', ally: true, kind: 'calls', what: 'the hall\'s defence', names, heroes: A.heroes || [], ids: [], phase: t < arrive ? 'out' : 'in',
-        path, start, end: arrive, site: 'hall', to: 'the hall', guild: A.name, cols: (q && q.banner && q.banner.cols) || ['#8a8a8a', '#e8dcc0'], until: live ? P.end || at + DAY : at + DAY, raid: true, t0: start}); } }
+        path, start, end: arrive, site: 'hall', to: 'the hall', guild: A.name, cols: (q && q.banner && q.banner.cols) || ['#8a8a8a', '#e8dcc0'], until: live ? P.end || at + DAY : at + DAY, raid: true, t0: start, own: false}); } }      /* (allies who ride to hold the hall come of themselves: never the player's own send) */
   const H = (R_(g).beasts || {}).hunt;
   if (H && H.allies && H.dest && H.start){ for (const A of H.allies){ const q = rivalOf(g, A.id), home = q ? q.home : 'town', path = roadOf(home, H.dest);
       let len = 0; for (let i = 1; i < path.length; i++) len += Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]);
       const arrive = H.start - HOUR, start = arrive - Math.max(2, len/WALK)*HOUR; if (t > H.start + 3*HOUR) continue;
       out.push({key: `B:${A.id}:${Math.round(H.start)}`, src: 'ally', ally: true, kind: 'hunts', what: 'your beast hunt', names: (A.heroes || []).map(h => h.name).filter(Boolean), heroes: A.heroes || [], ids: [],
-        phase: t < start ? 'wait' : t < arrive ? 'out' : 'there', path, start, end: arrive, site: H.dest, to: placeName(H.dest), guild: A.name, cols: (q && q.banner && q.banner.cols) || ['#8a8a8a', '#e8dcc0'], t0: start}); } }
+        phase: t < start ? 'wait' : t < arrive ? 'out' : 'there', path, start, end: arrive, site: H.dest, to: placeName(H.dest), guild: A.name, cols: (q && q.banner && q.banner.cols) || ['#8a8a8a', '#e8dcc0'], t0: start, own: !!H.own}); } }      /* (to a hunt the player called himself: his own) */
   return out.filter(P => P.phase !== 'wait'); }
 
 /* ------------------------------------------------------------------ where a party is */

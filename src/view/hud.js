@@ -155,6 +155,7 @@ import { SQQ_KINDS } from '../sim/squadquests.js';
 import { SITES, GRADES, RANKS, rankIndex, siteById, siteLevel, blocked, travelHours, weatherAt, provingSite, xpNeed, HOUR, PERKS as LV_PERKS } from '../sim/realm.js';
 import { the, The } from '../sim/words.js';
 import { statusStrip, speedBox, chip, bar as hbar, STRIP_H, clockLine } from './header.js';
+import { asYou } from '../sim/sentby.js';      // a held button is the player's own tap (sim/sentby.js, 15 Dec)
 import { rideNoteDraw, rideSettings } from './ridenote.js';      // heroes riding out on social work told, watched or skipped (15 Dec)
 const CO_STEP = 18;      /* (the Company card's chip rows: a 14-high chip and a 4 gap, 13 Nov) */
 const CO_GAP = 6;      /* (the gap between chips, across a row and between rows alike, iq-m5-330c) */
@@ -467,7 +468,7 @@ export class Hud {
   holdUp(){ const H = this.holding; this.holding = null; return !!H; }
   holdFrac(key){ const H = this.holding; return H && H.key === key ? Math.min(1, (performance.now() - H.t0)/1000/H.secs) : 0; }
   holdTick(){ const H = this.holding; if (!H || H.done) return; if (!this.hits.some(q => q.holdKey === H.key)){ this.holding = null; return; }
-    if ((performance.now() - H.t0)/1000 < H.secs) return; H.done = true; try { H.fn(); } catch (e){ this.note = {text: 'That did not go through: nothing was changed.', t: 0}; } }
+    if ((performance.now() - H.t0)/1000 < H.secs) return; H.done = true; try { asYou(H.fn); } catch (e){ this.note = {text: 'That did not go through: nothing was changed.', t: 0}; } }
   thumb(gap = 0, floor = TAP.fail){ return Math.ceil(floor*1.03/(this.cssPx || 1.07)) - gap; }
   open(m){ if (m && m.back === 'town' && !m.townAt) m.townAt = this.townPlace;      // the town it was opened in, so closing it goes back there (iq-m5-136)
     if (m && m.back === 'realm' && m.realmCo == null) m.realmCo = this.realmCo;      // the map it was opened over: the Company's (COMPANY) or the map to browse (MAP), so closing it goes back to the same (iq-m5-172)
