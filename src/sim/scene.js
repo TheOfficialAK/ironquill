@@ -605,7 +605,11 @@ Object.assign(SCENES, {tourney: {map: 'oval', place: true, yields: 4, land: {ter
   foes: () => [{kind: 'tourneyer', n: 4, at: 'set', spare: true}],
   npcs: () => [{look: 'tf_noble_m', at: 'board', name: 'Herald'}, {look: 'tf_noble_f', at: 'north'}, {look: 'tf_man_a', at: 'north'}, {look: 'tf_woman_b', at: 'north'}, {look: 'tf_man_c', at: 'north'}, {look: 'tf_child_a', at: 'south'}, {look: 'tf_woman_a', at: 'south'}, {look: 'tf_guard', at: 'south'}],
   beats: {any: [B('walk', 'mid'), B('npc', 0, 'mid'), B('say', 'npc0', 'The Guild Tourney! The «G» against {foe}, for {round}!'), B('say', 'foe0', 'Four against four. Come on, then.'), B('say', 'lead', 'Together, and keep your feet.'),
-    B('fight', {flee: .7, max: 90}), ifW('say', 'npc0', 'The «G» take the bout!'), ifL('say', 'npc0', 'The bout goes to {foe}!'), ifW('act', 'all', 'dance', 2), ifL('say', 'lead', 'Well fought. Up, all of you.'), B('npc', 0, 'board'), B('walk', 'end')]}}});
+    B('fight', {flee: .7, max: 90}), ifW('say', 'npc0', 'The «G» take the bout!'), ifL('say', 'npc0', 'The bout goes to {foe}!'), ifW('act', 'all', 'dance', 2), ifL('say', 'lead', 'Well fought. Up, all of you.'), B('npc', 0, 'board'), B('walk', 'end')]},
+  /* (a bout between two other guilds, the build after 409: the same bout, the herald naming whose four are on the party's
+     side, vars.side; sim/tourney.js sideOpts) */
+  side: [B('walk', 'mid'), B('npc', 0, 'mid'), B('say', 'npc0', 'The Guild Tourney! {side} against {foe}, for {round}!'), B('say', 'foe0', 'Four against four. Come on, then.'), B('say', 'lead', 'Together, and keep your feet.'),
+    B('fight', {flee: .7, max: 90}), ifW('say', 'npc0', 'The bout goes to {side}!'), ifL('say', 'npc0', 'The bout goes to {foe}!'), ifW('act', 'all', 'dance', 2), ifL('say', 'lead', 'Well fought. Up, all of you.'), B('npc', 0, 'board'), B('walk', 'end')]}});
 /* the Guild Tourney's beast round and its joust (iq-m5-404; the user, 12 Dec, on the coordinator's plan: "yes, go ahead"; "a
    joust can be part of it as well hero 1 on 1, but as a separate event in the tourney"): every guild still in before the
    final faces the same great beast on the sand, one at a time (its strength fixed by the lists' level, the same for all);
@@ -615,7 +619,9 @@ Object.assign(SCENES, {tourneybeast: {map: 'oval', place: true, land: {terrain: 
   foes: () => [{kind: 'arenatroll', n: 1, at: 'pit', spare: true}],
   npcs: () => [{look: 'tf_noble_m', at: 'board', name: 'Herald'}, {look: 'tf_guard', at: 'north'}, {look: 'tf_guard', at: 'south'}],
   beats: {any: [B('walk', 'mid'), B('npc', 0, 'mid'), B('say', 'npc0', 'Before the final, the beast! The «G» against {foe}!'), B('say', 'lead', 'Spread out. Do not stand in front of it.'), B('npc', 0, 'board'),
-    B('fight', {flee: .8, max: 100, judge: true}), ['if', 'held', ['say', 'npc0', 'The «G» drive {foe} back to its pen! The King\'s purse, and they ride into the final fresh!']], ['if', 'fell', ['say', 'npc0', 'Still standing! The keepers drive {foe} back to its pen.']], ['if', 'held', ['act', 'all', 'dance', 2]], ['if', 'fell', ['say', 'lead', 'Up. Nobody stays down.']], B('walk', 'end')]}},
+    B('fight', {flee: .8, max: 100, judge: true}), ['if', 'held', ['say', 'npc0', 'The «G» drive {foe} back to its pen! The King\'s purse, and they ride into the final fresh!']], ['if', 'fell', ['say', 'npc0', 'Still standing! The keepers drive {foe} back to its pen.']], ['if', 'held', ['act', 'all', 'dance', 2]], ['if', 'fell', ['say', 'lead', 'Up. Nobody stays down.']], B('walk', 'end')]},
+  side: [B('walk', 'mid'), B('npc', 0, 'mid'), B('say', 'npc0', 'Before the final, the beast! {side} against {foe}!'), B('say', 'lead', 'Spread out. Do not stand in front of it.'), B('npc', 0, 'board'),
+    B('fight', {flee: .8, max: 100, judge: true}), ['if', 'held', ['say', 'npc0', '{side} drive {foe} back to its pen! The King\'s purse, and they ride into the final fresh!']], ['if', 'fell', ['say', 'npc0', 'Still standing! The keepers drive {foe} back to its pen.']], ['if', 'held', ['act', 'all', 'dance', 2]], ['if', 'fell', ['say', 'lead', 'Up. Nobody stays down.']], B('walk', 'end')]},
   joust: {map: 'lists', place: true, land: {terrain: 'farm', region: 'heartland'}, vars: {foe: 'the other rider', guild: 'the other guild'},
   foes: () => [{kind: 'tourneyer', n: 1, at: 'set', spare: true}],
   npcs: () => [{look: 'tf_noble_m', at: 'board', name: 'Herald'}, {look: 'tf_noble_f', at: 'north'}, {look: 'tf_man_a', at: 'north'}, {look: 'tf_child_a', at: 'south'}, {look: 'tf_guard', at: 'south'}],

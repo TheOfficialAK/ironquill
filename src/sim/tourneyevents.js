@@ -28,18 +28,16 @@
      «G» wins at a tourney (the cup and each event) brings the guild renown as the old Games did (sim/tourney.js, the
      bracket's close: TOURNEY.renown, within the season's renown cap, sim/treasury.js treRenown). Never XP.
    No dice and no flat bonus; titles are never worn here (sim/fametitles.js). Deterministic: everything from the save.
-   Each result carries when it is told (at, seenAt), so nothing shows it before its scene has played (sim/tourneyseen.js). */
+   Each result carries when it is told (at, seenAt), so nothing shows it before its scene has played (sim/tourneyseen.js),
+   and what a win brings (the purse, the laurel, the renowned piece, the mood, Highmoor's regard) waits on the day's
+   record until then and is paid as it airs (the bracket's pay, sim/tourney.js payAward; the build after 409). */
 import { heroFight, resolveScene, raiderHero } from './run.js';
 import { rng, hashSeed } from './rng.js';
-import { earn } from './ledger.js';
 import { whole } from './numfmt.js';
 import { dayNo, gradeOfLevel } from './realm.js';
-import { addRegard } from './places.js';
-import { fixVault } from './vault.js';
-import { awardNamed } from './renownplay.js';
 import { SCENES } from './scene.js';
 import { partyOf, charterOf } from './placescenes.js';
-import { TOURNEY, boutHeroes, purseOf, riderRating, tourneyName } from './tourney.js';
+import { TOURNEY, boutHeroes, purseOf, riderRating, tourneyName, sideParty } from './tourney.js';
 
 export const TOURNEY_EVENTS = [
   {k: 'archery', name: 'the archery', laurel: 'Archery', cls: ['ranger', 'mage', 'rogue', 'warlock', 'bard'], by: 'the quickest to bring the straw butt down'},
@@ -60,14 +58,11 @@ export function eventField(g, C, here, ev){ const out = [];
   const pick = (H, guild, us, id, cols) => { const L = H.filter(h => h && (!ev.cls || ev.cls.includes(h.cls))).map(h => ({h, r: Math.round(riderRating(h)*100)/100}))
     .sort((a, b) => b.r - a.r || (b.h.lv || 1) - (a.h.lv || 1) || a.h.name.localeCompare(b.h.name)); if (!L[0]) return; const h = L[0].h;
     out.push({id, guild, us, cols, name: h.name, cls: h.cls, lv: h.lv || 1, r: L[0].r, hero: {name: h.name, cls: h.cls, lv: h.lv || 1, gear: h.gear, sub: h.sub || null},
-      party: us ? partyOf(g, [h.name])[0] : partyFor(g, C, h, cols)}); };
+      party: us ? partyOf(g, [h.name])[0] : sideParty(g, C, h, cols)}); };
   if (here && here.length) pick(here.filter(n => g.heroes[n]).map(n => Object.assign({}, g.heroes[n], {name: n})), 'the «G»', true, 'us', null);
   for (const e of C.field || []) pick(boutHeroes(g, C, e), e.name, false, e.id, (e.cols || ['#8a8a8a']).slice(0, 2));
   return out.sort((a, b) => b.r - a.r || b.lv - a.lv || String(a.id).localeCompare(String(b.id))); }
-/* another guild's hero on the party's side of a scene: whole, as they fight on the other side (sim/run.js raiderHero, the
-   heroes' own code), in their own colours */
-function partyFor(g, C, h, cols){ const X = raiderHero({name: h.name, cls: h.cls, lv: h.lv || 1, gear: h.gear, sub: h.sub}, rng(hashSeed('tourneyparty', g.realm.seed, C.season, h.name))).hero;
-  return {name: h.name, cls: h.cls, lv: h.lv || 1, xp: 0, perks: [], gear: JSON.parse(JSON.stringify(X.gear || {})), traits: [], acumen: .6, mood: 0, loadout: (X.loadout || []).slice(), books: {}, sub: X.sub || null, lessons: {}, rare: null, banner: cols}; }
+/* (another guild's hero on the party's side of a scene: sim/tourney.js sideParty, shared with their bouts and beast round) */
 
 /* one archer at the butts on the combat engine: {o, time, t (seconds to the butt down, or null), straw (left when it stood)} */
 function shoot(g, C, E, B){ const L = B.lv;
@@ -85,8 +80,9 @@ const scoreOf = x => x.t != null ? x.t : 1e6 + x.straw;      // (a butt brought 
 
 /* after the joust (sim/tourney.js bracket): the archery and the melee, staged and told through the bracket's own crier.
    stage(S0, line, o) keeps a scene of ours to watch (its start set there); cry(text, o) tells a line as the last kept
-   scene ends and gives back when; when() is that time. Returns the events the «G» won */
-export function tourneyEvents(g, T, C, here, cry, stage, when){ if (!C || !here || !here.length) return []; const D = dayNo(g), nm = tourneyName(C.day), won = [];
+   scene ends and gives back when; when() is that time; pay(k, x, b) keeps a reward to be paid then (sim/tourney.js
+   payAward). Returns the events the «G» won */
+export function tourneyEvents(g, T, C, here, cry, stage, when, pay){ if (!C || !here || !here.length) return []; const D = dayNo(g), nm = tourneyName(C.day), won = [];
   C.events = [];
   const keep = (kind, word, x, E, extra) => { const id = (T.boutN = (T.boutN || 0) + 1), line = extra.line;
     const S0 = Object.assign({id, o: x.o, time: x.time, won: false, day: C.day, round: 0, kind, word, names: [E.name], side: E.us ? null : {name: E.guild, cols: E.cols}}, extra); delete S0.line;
@@ -115,18 +111,18 @@ export function tourneyEvents(g, T, C, here, cry, stage, when){ if (!C || !here 
       w = jr.filter(Boolean)[0]; second = lo || F.find(e => e !== w);
       const at = when(); for (const r0 of rec.bouts) if (r0.at == null) r0.at = at; }      /* (the bouts nobody watched are known as the melee's last kept bout ends) */
     Object.assign(rec, {winner: w.name, guild: w.guild, us: w.us, second: second.name, secondGuild: second.guild}); C.events.push(rec);
-    if (w.us){ const h = g.heroes[w.name]; won.push(ev.k);
-      const gold = Math.round(purseOf(w.lv)*EVENT_TUNE.purse); earn(g, gold, 'tourney'); C.purse = (C.purse || 0) + gold; rec.purse = gold; if (ourLast) ourLast.purse = gold;
+    if (w.us){ won.push(ev.k);
+      const gold = Math.round(purseOf(w.lv)*EVENT_TUNE.purse); C.purse = (C.purse || 0) + gold; rec.purse = gold; if (ourLast) ourLast.purse = gold;
       rec.at = cry(`${nm}, ${ev.name}: ${w.name} wins it for the «G», ahead of ${second.name} of ${second.guild}${ev.k === 'archery' ? `, ${markWord(rec.field[0])}` : ''}. The King's purse pays ${whole(gold)} gold, and the ${ev.laurel} Laurel goes to the trophy hall.`, {tourney: true, good: true, ...(rec.bout ? {bout: rec.bout} : {})});
-      fixVault(g); g.trophies.push({site: `games:t${C.season}:${ev.k}`, name: `The ${ev.laurel} Laurel of ${nm}, won by ${w.name} in Highmoor`, grade: Math.max(1, Math.min(8, gradeOfLevel(w.lv))), day: D, look: 'laurel', seenAt: rec.at});
-      T.laurels = (T.laurels || 0) + 1; const R = h.tourney || (h.tourney = {bouts: 0, won: 0, cups: 0}); R.laurels = (R.laurels || 0) + 1;
-      h.mood = Math.min(1, (h.mood || 0) + EVENT_TUNE.mood); addRegard(((g.life || {}).places || {})[TOURNEY.place], TOURNEY.regard.win);
-      awardNamed(g, 'games:' + ev.k, w.name, s => cry(s, {tourney: true, good: true})); }
+      /* paid as it airs: the purse, the laurel for the trophy hall, the winner's lift, Highmoor's regard, the renowned piece */
+      const b = ourLast ? ourLast.id : rec.bout; pay('gold', {n: gold}, b);
+      pay('laurel', {name: w.name, trophy: {site: `games:t${C.season}:${ev.k}`, name: `The ${ev.laurel} Laurel of ${nm}, won by ${w.name} in Highmoor`, grade: Math.max(1, Math.min(8, gradeOfLevel(w.lv))), day: D, look: 'laurel', seenAt: rec.at}}, b);
+      pay('mood', {names: [w.name], d: EVENT_TUNE.mood}, b); pay('regard', {n: TOURNEY.regard.win}, b); pay('named', {deed: 'games:' + ev.k, name: w.name}, b); }
     else { const me = ev.k === 'archery' ? (rec.field || []).findIndex(e => e.us) : -1;
       rec.at = cry(`${nm}, ${ev.name}: ${w.name} of ${w.guild} wins it${ev.k === 'archery' ? `, ${markWord(rec.field[0])}` : ''}${me >= 0 ? `; the «G»'s ${rec.field[me].name} comes ${placeWord(me)}${rec.field[me].t != null ? ` in ${secs(rec.field[me].t)}` : ''}` : ''}.`, {tourney: true, ...(rec.bout ? {bout: rec.bout} : {})}); } }
   if (C.champ === 'us'){ const best = here.filter(n => g.heroes[n]).map(n => ({n, r: riderRating(Object.assign({}, g.heroes[n], {name: n}))})).sort((a, b) => b.r - a.r || a.n.localeCompare(b.n))[0];
-    if (best) awardNamed(g, 'games:tourney', best.n, s => cry(s, {tourney: true, good: true}));
-    if (won.length === TOURNEY_EVENTS.length) awardNamed(g, 'games:all', best ? best.n : null, s => cry(s, {tourney: true, good: true})); }
+    if (best) pay('named', {deed: 'games:tourney', name: best.n});
+    if (won.length === TOURNEY_EVENTS.length) pay('named', {deed: 'games:all', name: best ? best.n : null}); }
   return won; }
 const placeWord = i => ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth'][i] || 'in the field';
 const secs = t => `${Math.round(t*10)/10} seconds`;
@@ -134,6 +130,6 @@ const markWord = x => x && x.t != null ? `bringing the butt down in ${secs(x.t)}
 
 export const EVENT_TIPS = {
   tourneyEvents: {title: 'The archery and the melee', what: 'After the joust, fought for real on the tourney ground: each guild\'s best shot or caster looses at the same straw butt, the quickest to bring it down winning; each guild\'s best fighter goes one on one in the melee, to a final.',
-    forWhat: 'Gear, skills and level decide, the same for every guild, no dice. A win pays a bout\'s purse and a laurel for the trophy hall (the first time, a renowned laurel piece) and brings the guild renown, within the season\'s cap.', how: 'Send four; a ranger, mage, rogue, warlock or bard among them shoots. Watch our turn at the butts and our melee bouts live.'}};
+    forWhat: 'Gear, skills and level decide, the same for every guild, no dice. A win pays a bout\'s purse and a laurel for the trophy hall (the first time, a renowned laurel piece) and brings the guild renown, within the season\'s cap, each as it is fought before the crowd.', how: 'Send four; a ranger, mage, rogue, warlock or bard among them shoots. Watch our turn at the butts and our melee bouts live.'}};
 /* the line on THE GUILD TOURNEY's sheet */
 export const EVENTS_LINE = 'After the joust, the archery and the melee, fought for real: each guild\'s best shot at the same straw butt, the quickest to bring it down winning, and each guild\'s best fighter one on one in the ring, decided by gear, skills and level. Each pays a bout\'s purse and a laurel for the trophy hall, and every win (the cup too) brings the guild renown.';

@@ -1,7 +1,9 @@
 /* THE GUILD TOURNEY (iq-m5-344, design 10A; the sim is sim/tourney.js). One sheet, paged, never scrolled:
    - who picks the four (THE STEWARD'S, MINE, STAY OUT), when the next tourney is, the four who would ride (or why none),
      and with MINE the heroes free at the hall to tap in and out;
-   - this season's tourney as it stands: the field, the bouts fought and who won them;
+   - this season's tourney as it stands: the field, the bouts fought and who won them, each with WATCH once it has aired
+     (ours and those between two other guilds alike, the build after 409: every bout is fought on the combat engine, and
+     another guild's plays only when asked for here);
    - the past tourneys, the cups and the banners won. View only: every change goes through the sim's functions. */
 import { sheetHead } from './ironhead.js';
 import { nine } from '../gfx/draw.js';
@@ -26,6 +28,9 @@ const evMark = e => e.k === 'archery' && e.field && e.field[0] ? (e.field[0].t !
   : e.k === 'melee' && e.second ? `, beating ${e.second} of ${e.secondGuild} in the final` : '';
 const queueWords = q => `${{four: 'rides', stand: 'stands in', follow: 'your pick', reserve: 'reserve'}[q.role]}, ${STATE_WORDS[q.st] || q.st.toLowerCase()}`;
 const btn = (h, g, x, y, w, label, fn, col, tip) => { h.button(g, x, y, w, label, null, col); const b = h.hits[h.hits.length - 1]; b.fn = fn; if (tip) b.tip = tip; };
+/* a line of this season's tourney with WATCH at its right: a bout that has aired, played in the watch frame (main.js watchBout) */
+const watchRow = (h, g, x, w, text, col, tip, id) => { const bw = 52, t = h.tb(g, text, x + 10, w - 26 - bw, col, 2, tip);
+  return {h: Math.max(t.h, 22), draw: by => { t.draw(by); btn(h, g, x + w - 10 - bw, by, bw, 'WATCH', () => { if (!(h.onWatchBout && h.onWatchBout(id))) say(h, 'That bout is no longer kept to watch.'); }, DIM, 'tourneyWatchBout'); }}; };
 const head = (h, g, x, w, label, tip) => ({h: 16, draw: by => { h.tipT(g, label, x + 10, by + 3, GOLD, 'left', tip); g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
 
 export function tourneySheet(h, g, x, y, w, ht, closeBtn){
@@ -44,7 +49,7 @@ function tourneyBlocks(h, g, x, w, G){ const V = tourneyView(G), B = [];
     B.push(h.tb(g, L.kind === 'beast' ? `In the ring now: ${L.names.join(', ')} against ${L.foe}, the beast round.` : L.kind === 'archery' ? `At the butts now: ${L.names[0]}${L.side ? ` of ${L.side}` : ''}, the archery.` : L.kind === 'melee' ? `In the ring now: ${L.names[0]}${L.side ? ` of ${L.side}` : ''} against ${L.rider || L.foe}, the melee.` : L.kind === 'joust' ? `Down the tilt now: ${L.names[0]} against ${L.rider || L.foe}, the joust.` : `In the ring now: ${L.names.join(', ')} against ${L.foe}, ${L.round}.`, x + 10, w - 20, CREAM, 2, 'tourneyBout'));
     B.push({h: 22, draw: by => btn(h, g, x + 10, by, w - 20, 'WATCH THE BOUT', () => { h.onWatchBout && h.onWatchBout(L.id); }, GOLD, 'tourneyBout')}); }
   else B.push({h: PH + 4, draw: by => pic(by, null)});
-  B.push(h.tb(g, 'Once a season on Highmoor\'s tourney ground, eight guilds pitch their pavilions and send four heroes each into the ring before the crowd and the King\'s stand. The bouts are four against four, fought until one side yields; nobody is hurt for long. Before the final, each guild still in faces a great beast in the ring: drive it back for a purse and a fresh start in the final. The joust, one rider a side down the tilt in the lists, is its own event for guilds that sign up. Both sides fight by the same rules: gear, skills, levels and tactics decide each bout, never luck. Each bout won pays the King\'s purse; the champion takes three times more, a cup for the trophy hall, a banner for the hall and the title to defend.', x + 10, w - 20, DIM, 6, 'tourney'));
+  B.push(h.tb(g, 'Once a season on Highmoor\'s tourney ground, eight guilds pitch their pavilions and send four heroes each into the ring before the crowd and the King\'s stand. The bouts are four against four, fought until one side yields; nobody is hurt for long. Before the final, each guild still in faces a great beast in the ring: drive it back for a purse and a fresh start in the final. The joust, one rider a side down the tilt in the lists, is its own event for guilds that sign up. Both sides fight by the same rules: gear, skills, levels and tactics decide each bout, never luck, and the bouts between other guilds are fought the same way. Each bout won pays the King\'s purse as it is fought before the crowd; the champion takes three times more, a cup for the trophy hall, a banner for the hall and the title to defend.', x + 10, w - 20, DIM, 6, 'tourney'));
   if (V.open && (V.purse || V.holder)) B.push(h.tb(g, `${V.purse ? `A bout won by the four who would ride pays ${V.purse} gold; the title, ${V.purse*TOURNEY.purse.champ} more.` : ''}${V.holder ? `${V.purse ? ' ' : ''}Holders of the title: ${V.holder}.` : ''}`, x + 10, w - 20, CREAM, 4, 'tourney'));      /* (iq-m5-403) */
   B.push(h.tb(g, seasonLine(G), x + 10, w - 20, GOLD, 4, 'seasonTitle')); B.push(h.tb(g, EVENTS_LINE, x + 10, w - 20, DIM, 4, 'tourneyEvents'));      /* the season's title and the archery and melee (sim/fametitles.js, sim/tourneyevents.js; the menu merges, 15 Dec) */
   if (!V.open){ B.push(h.tb(g, `The Guild Tourney opens to the «G» at rank ${TOURNEY.rank}.`, x + 10, w - 20, FAINT, 4, 'tourney')); return B; }
@@ -76,8 +81,11 @@ function tourneyBlocks(h, g, x, w, G){ const V = tourneyView(G), B = [];
     if (C.order && C.order.length) B.push({h: 74, draw: by => g.drawImage(bracketArt(w - 20, 70, C.order, C.rounds), x + 10, by)});      /* the bracket drawn (iq-m5-403) */
     /* (15 Dec, the owner: "a bout's result stays hidden until it has played"): a result not yet played before the crowd is
        shown as still to come, the pairing only (sim/tourneyseen.js curSeen) */
-    for (const r of C.rounds) B.push(h.tb(g, `${ROUND_WORD[r.round].charAt(0).toUpperCase() + ROUND_WORD[r.round].slice(1)}: ${r.a} against ${r.b}; ${r.pending ? (r.us ? 'to be fought before the crowd' : 'its result to come') : `${r.winner} won`}.`, x + 10, w - 20, r.pending ? DIM : r.us ? (r.won ? GREEN : AMBER) : FAINT, 2, 'tourney'));
-    if (C.beast){ const us0 = C.beast.went.find(e => e.us); B.push(h.tb(g, `The beast round, ${C.beast.name}: ${C.beast.went.map(e => `${e.name} ${e.pending ? 'still to face it' : e.won ? 'drove it back' : 'fell to it'}`).join('; ')}.`, x + 10, w - 20, us0 && !us0.pending ? (us0.won ? GREEN : AMBER) : FAINT, 2, 'tourneyBeast')); }
+    for (const r of C.rounds){ const line = `${ROUND_WORD[r.round].charAt(0).toUpperCase() + ROUND_WORD[r.round].slice(1)}: ${r.a} against ${r.b}; ${r.pending ? (r.us ? 'to be fought before the crowd' : 'its result to come') : `${r.winner} won`}.`, col = r.pending ? DIM : r.us ? (r.won ? GREEN : AMBER) : FAINT;
+      B.push(!r.pending && r.bout != null ? watchRow(h, g, x, w, line, col, 'tourney', r.bout) : h.tb(g, line, x + 10, w - 20, col, 2, 'tourney')); }      /* (WATCH once it has aired, the build after 409) */
+    if (C.beast){ const us0 = C.beast.went.find(e => e.us); B.push(h.tb(g, `The beast round, ${C.beast.name}:`, x + 10, w - 20, us0 && !us0.pending ? (us0.won ? GREEN : AMBER) : FAINT, 2, 'tourneyBeast'));
+      for (const e of C.beast.went){ const line = `${e.name} ${e.pending ? 'still to face it' : e.won ? 'drove it back' : 'fell to it'}.`, col = e.pending ? DIM : e.us ? (e.won ? GREEN : AMBER) : FAINT;
+        B.push(!e.pending && e.bout != null ? watchRow(h, g, x, w, line, col, 'tourneyBeast', e.bout) : h.tb(g, line, x + 10, w - 20, col, 2, 'tourneyBeast')); } }
     if (C.done && C.champName) B.push(h.tb(g, C.champ === 'us' ? 'The «G» are champions!' : `Champions: ${C.champName}.`, x + 10, w - 20, C.champ === 'us' ? GOLD : CREAM, 4, 'tourney'));
     else if (C.done && C.champPending) B.push(h.tb(g, 'The champions: still to be decided before the crowd.', x + 10, w - 20, DIM, 4, 'tourney'));
     if (C.done && C.renown) B.push(h.tb(g, `What the «G» won here brought the guild ${C.renown} renown.`, x + 10, w - 20, GOLD, 2, 'tourneyEvents'));

@@ -11,6 +11,9 @@
      replays"): our archer's turn at the butts, the archery's best when it is not ours, our melee bouts and the melee's
      final, each the very scene the sim fought on the combat engine (sim/tourneyevents.js), replayed from its options to the
      same end on the ground's range or in its ring.
+   - a bout between two other guilds, or another guild's beast round (the build after 409): the very scene the sim fought
+     on the combat engine, made again from the day's record (sim/tourney.js sideOpts), with no walk down and no crowning
+     (those are ours); played only when the player asks for it on THE GUILD TOURNEY.
    A live final won is crowned only once it has been fought: the crowning joins the reel then (R.more, main.js frameStep),
    so nothing in the frame tells the result before the bout has played.
    View only: who wins was settled by the sim before (sim/tourney.js, sim/tourneyevents.js); a clip only shows it, and its
@@ -36,6 +39,7 @@ const base = (o, x) => Object.assign({land: LAND, level: o.level || 1, grade: o.
 /* ---- a bout's reel: [the walk down (watched again only), the bout or the joust, the crowning (the final won)]; the
    archery and the melee their scene alone. live: the crowning kept back (more) until the final has been fought */
 export function boutReel(b, C, G, live){ const clips = [];
+  if (b.other) return {clips: [{o: b.o, time: b.time, cap: b.kind === 'beast' ? 'THE BEAST ROUND' : (ROUND_WORD[b.round] || 'THE BOUT').toUpperCase(), score: true}]};
   if (b.kind === 'archery' || b.kind === 'melee') return {clips: [{o: b.o, time: b.time, cap: b.kind === 'archery' ? 'THE ARCHERY' : b.last ? 'THE MELEE\'S FINAL' : 'THE MELEE', score: b.kind === 'melee'}]};
   if (b.kind === 'joust'){ const J = joustClip(b, G); if (J) clips.push(Object.assign({score: true}, J)); else clips.push({o: b.o, time: b.time, cap: 'THE JOUST', score: true}); return {clips}; }
   if (!live && TCLIPS.prelude && b.kind !== 'beast'){ const P = preludeClip(b); if (P) clips.push(P); }
