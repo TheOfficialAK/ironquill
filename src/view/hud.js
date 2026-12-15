@@ -275,20 +275,21 @@ function forgeTabOf(m){ return FORGE_TAB[m && m.tab] || 'work'; }
 function slot(g, x, y, ic, count){ blit(g, 'sslot', x, y); if (ic) blit(g, ic, x + 1, y + 1); if (count != null) T(g, String(count), x + 17, y + 11, count ? CREAM : RED, 'right'); }
 const SUPPLY = {
   pot_hp: ['Healing draught', 'Restores 45% of a hero\'s health. A hero drinks one on their own when they drop below 30%.'],
-  pot_mp: ['Mana draught', 'In a boss fight or against a big pack, the mage or cleric drinks one so their strongest skill is ready again at once. Each caster drinks at most one a fight.'],
-  bandage: ['Bandages', 'After a fight, heroes below 45% health bind their wounds. If the cleric is down, two bandages haul a fallen hero back up.'],
+  pot_mp: ['Mana draught', 'At the master, or at a lieutenant while the master\'s draughts stay packed, a spell-user drinks one so their strongest skill is ready again at once. Each drinks at most one a fight.'],
+  bandage: ['Bandages', 'After a fight, heroes below 45% health bind their wounds. With no healer standing, two bandages haul a fallen hero back up. A party with a cleric or paladin packs only a few.'],
   bread: ['Bread', 'Eaten when the party stops to rest: half a loaf each at a breather, a supper at a night\'s camp. Short of bread, they mend more slowly and grumble.'],
-  torch: ['Torches', 'Lit in fog, mist, flooded halls and on the deeper floors. A torch burns for a few minutes: fog and mist hide less, and the party spots traps and hidden caches more easily.'],
-  scroll: ['Old scrolls', 'Found in libraries and on desks. When the party has wandered a while without finding the way on, a hero reads one: it is a plan of the floor showing the stairs or the lair, the vault key and the vault gate. One a floor.'],
+  torch: ['Torches', 'Lit in fog, mist and flooded halls, and packed only when the going below is dark. A torch burns for a few minutes: fog and mist hide less, and the party spots traps and hidden caches more easily.'],
+  scroll: ['Old scrolls', 'One packed for a long dungeon, more found on desks and shelves. When the party has wandered a while without finding the way on, a hero reads one: it is a plan of the floor showing the stairs or the lair, the vault key and the vault gate. One a floor; more than the floors ahead are sold.'],
   key: ['Vault key', 'Opens the gated vault on this floor, and only that one. The party uses it as soon as it finds the vault; going down with it unused, the key stays behind.'],
-  rope: ['Rope', 'At a rotten bridge or a snow bridge, whoever tests it ties a rope across as a handline: each hero crosses surer, and a slip hurts half as much. Once tied, it stays there.'],
-  antidote: ['Antidotes', 'A hero with poison working in them and under 70% health drinks one on their own: the poison is gone at once.'],
-  bomb: ['Powder bombs', 'The ranger or the knight lobs one into a tight pack of three or more foes a few paces away, hurting every foe in the blast. One a fight.']
+  rope: ['Rope', 'Packed only where a bad crossing can be met. At a rotten bridge or a snow bridge, whoever tests it ties a rope across as a handline: each hero crosses surer, and a slip hurts half as much. Once tied, it stays there.'],
+  antidote: ['Remedies', 'Against venom and the Bone Warden\'s grave rot, packed only when they are met. A poisoned hero under 70% health drinks one; a hero with grave rot drinks one when no healer can lift it in a moment. Either is gone at once.'],
+  bomb: ['Fire pots', 'Thrown by a scout or a front-liner into a tight pack of three or more, burning every foe in the blast, or at a troll or anything else that mends, so it cannot knit its wounds. The last is kept for the master\'s floor. One a fight.']
 };
 const FEED_LINES = 5;      // the realm feed's lines at the map's foot (iq-m5-333)
 const SUP_KEYS = ['pot_hp', 'pot_mp', 'bandage', 'bread', 'torch', 'rope', 'antidote', 'bomb', 'scroll'];
 /* the belt's nine slots (iq-m5-334t): the last is the vault key while one is held on its floor, else the old scrolls */
-const beltKeys = S => S.key > 0 ? SUP_KEYS.slice(0, 8).concat('key') : SUP_KEYS;
+/* (15 Dec, the Steward's list) only what was packed, is held or was used shows: a kind this dungeon does not call for takes no slot */
+const beltKeys = (S, run) => { const K = SUP_KEYS.filter(k => !(run && run.plan) || (S[k] || 0) > 0 || (run.plan[k] || 0) > 0 || ((run.ilog || {})[k] || {}).n); return S.key > 0 ? K.slice(0, 8).concat('key') : K; };
 const BOSSINFO = {
   gravecaller: [['Call the Dead', 'Raises servants. While two stand, it takes half damage.'], ['Death Bolt', 'A long cast that hits one hero for 70% of their health. Interrupt it.'], ['Feast', 'Eats one of its servants to heal 10%.'], ['Grasping Dead', 'Below half health: marks the ground under every hero. Move.']],
   sentinel: [['Ash Sweep', 'A quick line toward its target for 55% of health. Step aside.'], ['Ash Charge', 'Charges the farthest hero for 45%. Step out of the line.'], ['Ember Brand', 'Marks a hero; when it bursts, everyone near them takes 65%. Spread out.'], ['Bulwark', 'Each fifth of its health lost: spikes for 6 seconds. Hits reflect 6% back. Hold fire.'], ['Ember Stomp', 'Below half health: a circle for 70% that leaves burning ash.']],
@@ -824,8 +825,8 @@ export class Hud {
       g.fillStyle = '#0e1013'; g.fillRect(x + 22, y + 15, bw, 3); g.fillStyle = '#1c2034'; g.fillRect(x + 23, y + 16, bw - 2, 1); g.fillStyle = rc; g.fillRect(x + 23, y + 16, Math.round((bw - 2)*rv), 1);
     });
     panel(g, 4, beltY, W - 8, 28);
-    const S = run.supplies, BK = beltKeys(S), belt = BK.map(k => ['c_' + k, S[k] || 0]);
-    const step = Math.floor((W - 24) / belt.length);
+    const S = run.supplies, BK = beltKeys(S, run), belt = BK.map(k => ['c_' + k, S[k] || 0]);
+    const step = Math.min(44, Math.floor((W - 24) / belt.length));      /* (a short belt keeps its slots side by side) */
     belt.forEach(([ic, n], i) => { const sx = 12 + i*step + Math.floor((step - 18)/2); slot(g, sx, beltY + 5, ic, n); const k = BK[i]; if (LOW[k] != null && (run.ilog || {})[k] && n <= LOW[k]){ g.fillStyle = n ? '#e8a040' : '#c8483a'; g.fillRect(sx, beltY + 23, 18, 1); } });      /* (running low: an amber line under it, red when none are left, iq-m5-333) */
     this.drawNav(g, W, H, navY);
 
@@ -2119,7 +2120,7 @@ export class Hud {
       this.stash(g, run, x, y, w, h, closeBtn);
     } else if (m.k === 'supply' || m.k === 'contract'){
       let title, lines = [], col = CREAM, head = '';
-      if (m.k === 'supply'){ const [nm, desc] = SUPPLY[m.key]; title = 'SUPPLIES'; head = `${nm}  ·  ${run.supplies[m.key] || 0}`; lines = [desc, ...useLines(run, m.key)]; }      /* (what it did this contract, iq-m5-333: sim/itemuse.js) */
+      if (m.k === 'supply'){ const [nm, desc] = SUPPLY[m.key]; title = 'SUPPLIES'; head = `${nm}  ·  ${run.supplies[m.key] || 0}`; lines = [desc, ...(run.packWhy && run.packWhy[m.key] ? [`Packed ${run.plan[m.key]}: ${run.packWhy[m.key]}.`] : []), ...useLines(run, m.key)]; }      /* (what it did this contract, iq-m5-333: sim/itemuse.js) */
       else { title = 'CONTRACT'; head = run.name; lines = [`Grade ${roman(run.grade)}, level ${run.level}.${run.floors > 1 ? ' A lieutenant holds each way down, and how deep it goes is found by going down.' : ''}`, run.deathmarkOn ? `The last floor is a Deathmark battle against ${run.bossName.replace(/^The /, 'the ')}: any hero who falls there is gravely wounded, carried home and out for a week, with a scar to show for it.` : `${run.bossName} waits on the last floor. Heroes who fall here are hurt, not lost.`, `Gold so far: ${whole(run.gold)}. Items for the guild: ${run.items.length}.`]; if (run.heat) lines.splice(2, 0, `${heatWords(run.heat)}. About ${Math.round(HEAT_TUNE.gold*100*run.heat.n)}% more gold and materials at the end, and finer finds.`); }
       const ph = 46 + lines.reduce((a, l) => a + wrap(l, w - 20).length*10 + 4, 0), py = y;      // the sheet sits at the bottom, sized to this panel
       panel(g, x, py, w, ph, title); closeBtn.call(this);

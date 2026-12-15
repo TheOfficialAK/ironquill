@@ -199,7 +199,8 @@ import * as SEATM from './seat.mjs';      // Moving the Seat (29 Nov design)    
 import * as GCAMP from './grandcamp.mjs';      /* the camp followers in a grand dungeon (the user, 1 Dec) */
 import * as BONDS332 from './bonds332.mjs';
 import * as ROUTE333 from './route333.mjs';      // the realm map's route line laid on its road (iq-m5-333)
-import * as KIT334T from './kit334t.mjs';      // the kit refreshed: rope, antidotes, a key to its own floor (iq-m5-334t)
+import * as KIT334T from './kit334t.mjs';
+import * as PACKS411 from './packs411.mjs';      // the Steward's packing list: packed by place and party, finds to what is short, spares sold (15 Dec)      // the kit refreshed: rope, antidotes, a key to its own floor (iq-m5-334t)
 import * as REC334Z from './recent334z.mjs';      // RECENT: every card and note again, a no taken up again (iq-m5-334z)
 import * as UI333 from './ui333.mjs';      // iq-m5-333's view and items checks      // bonds for every member, squads to a hunt from the field (iq-m5-332)
 import * as PASSIVE318 from './passive318.mjs';      // passives always on, never in a slot (iq-m5-318)      // the four skill slots in the player's hands (iq-m5-314)
@@ -367,6 +368,7 @@ export function registry(o = {}){
     ['data', 'Moving the Seat: three sites, the item at rank A, the words', () => SEATM.data()], ['sim', 'Moving the Seat: paid in parts, rooms raised, the hall moved, once only', () => SEATM.sim()],
     ['data', 'bonds for every member: the settle merges its own pairs, the squads\' odds capped, the drift, the sheet (iq-m5-332)', () => BONDS332.data()], ['sim', 'bonds for every member: pairs outside the Company, a squad sent to a hunt from the field by the roads (iq-m5-332)', () => BONDS332.sim()],
     ['data', 'the kit refreshed: rope, antidotes, nine slots, the key only while held (iq-m5-334t)', () => KIT334T.data()], ['sim', 'the kit refreshed: never two keys, rope and antidotes used where they belong (iq-m5-334t)', () => KIT334T.sim()],
+    ['data', 'the Steward\'s packing list: by the place and the party, each with its reason (15 Dec)', () => PACKS411.data()], ['sim', 'the Steward\'s packing list in real contracts: finds to what is short, spares sold (15 Dec)', () => PACKS411.sim()],
     ['data', 'RECENT: every card and note recorded, two taps away, tips with HOW (iq-m5-334z)', () => REC334Z.data()], ['sim', 'RECENT: a no taken up again is a yes then, passed stays passed, bounded, recording changes nothing (iq-m5-334z)', o => REC334Z.sim(o)],
     ['data', 'the route line laid on its road: no loops, no shortcut, every kind of journey (iq-m5-333)', () => ROUTE333.data()], ['data', 'iq-m5-333: zoom in quarters, the belt, the names over heads, the HEROES list, the wagon\'s file, the feed\'s five lines, portraits from the gear (iq-m5-333)', () => UI333.data()], ['sim', 'items made to matter: every use seen, bread at camp, packs by the dungeon\'s length, each item\'s record (iq-m5-333)', () => UI333.sim()],
     ['data', 'passives always on: never in a slot, applied when not carried (iq-m5-318)', () => PASSIVE318.data()],
