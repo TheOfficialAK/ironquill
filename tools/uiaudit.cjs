@@ -822,6 +822,7 @@ const STATES = [
           for (const z of TS.tapRects(q.hud.hits, Wc, Hc, u)){ const h = z.hit; if (h.x < 0 || h.y < 0 || h.x + h.w > Wc || h.y + h.h > Hc) continue;      // (a map's thing half off the screen: pan to it)
             const row = h.w >= .6*Wc, floor = row ? TS.TAP.row : TS.TAP.fail, cw = Math.round(z.w*u), ch = Math.round(z.h*u), m = Math.min(cw, ch);
             const what = (T.find(t => t.x >= h.x - 2 && t.x + t.w <= h.x + h.w + 2 && t.y >= h.y - 2 && t.y + t.h <= h.y + h.h + 2) || {}).str || (typeof h.tip === 'string' ? h.tip : '');
+            if (m < floor && !h.fig) console.log('TAPDBG ' + (what || h.tip || '?') + ' ' + [h.x, h.y, h.w, h.h].map(Math.round) + ' grown ' + [z.x, z.y, z.w, z.h].map(Math.round) + ' u ' + u.toFixed(3) + ' near: ' + q.hud.hits.filter(o => o !== h && (o.fn || o.act) && o.w*o.h < .3*Wc*Hc && Math.abs(o.x + o.w/2 - h.x - h.w/2) < 60 && Math.abs(o.y + o.h/2 - h.y - h.h/2) < 50).map(o => (typeof o.tip === 'string' ? o.tip : '') + '@' + [o.x, o.y, o.w, o.h].map(Math.round)).join(' | '));
             if (m < floor && !h.fig) tap.push({k: `${row ? 'row' : 'button'}|${String(what || h.tip || '').slice(0, 30).replace(/\d+/g, '#')}`, line: `a ${row ? 'list row' : 'button'} ${what ? '"' + String(what).slice(0, 30) + '" ' : ''}at ${Math.round(h.x)},${Math.round(h.y)} taps ${cw}x${ch} CSS px (under ${floor})`});
             else if (m < TS.TAP.min) tapWarn.push(m); } }
         // every button reached through the real tap path (iq-m5-324a, the user, 21 Nov: on one screen neither of two buttons
