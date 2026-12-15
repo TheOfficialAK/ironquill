@@ -19,7 +19,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 const ROUND = ['town:town', 'realm', 'town:highmoor', 'hall', 'town:saltmere', 'run:catacombs', 'town:cinderhold', 'realm', 'town:hrimgard', 'town:reedmarsh', 'hall',
   'town:millbrook', 'run:palewatch', 'town:fenwick', 'town:thornby', 'realm', 'town:gullhaven', 'hall', 'town:coldwater', 'run:ashfen', 'town:ashby', 'town:kellbridge', 'town:varrowmill', 'realm'];
 const INIT = `(() => { const R = [], TR = ${TRACE ? 'true' : 'false'}, DEEP = ${+(process.env.DEEP || 1)};
-  const site = () => { if (!TR) return '?'; const s = (new Error().stack || '').split('\\n').slice(3); const at = []; for (const l of s){ const m = l.match(/\\/(src\\/[^:?]+)(?:\\?[^:]*)?:(\\d+)/); if (m){ at.push(m[1] + ':' + m[2]); if (at.length >= DEEP) break; } } return at.length ? at.join(' < ') : '?'; };
+  const site = () => { if (!TR) return '?'; const s = (new Error().stack || '').split('\\n').slice(3); const at = []; for (const l of s){ const m = l.match(/\\/(src\\/[^:?]+)(?:\\?[^:]*)?:(\\d+)/); if (m && !/frameguard|stillframe/.test(m[1])){ at.push(m[1] + ':' + m[2]); if (at.length >= DEEP) break; } } return at.length ? at.join(' < ') : '?'; };
   const keep = c => { R.push({w: new WeakRef(c), at: site()}); return c; };
   const ce = Document.prototype.createElement; Document.prototype.createElement = function(t, o){ const e = ce.call(this, t, o); if (String(t).toLowerCase() === 'canvas') keep(e); return e; };
   if (globalThis.OffscreenCanvas){ const OC = OffscreenCanvas; globalThis.OffscreenCanvas = class extends OC { constructor(w, h){ super(w, h); keep(this); } }; }
@@ -66,6 +66,7 @@ async function watch(port, minutes, o = {}){
     const until = Date.now() + STEP*1000; let pans = 0; while (Date.now() < until){ if (pans < 2 && what !== 'run'){ await pan(p, 1); pans++; } else await wait(1000);
       if ((Date.now() - t0)/1000 >= nextS){ const r = await sample(p, cdp, t0); r.at = what; r.round = Math.floor((i - 1)/(o.round || ROUND).length); rows.push(r); log(r); nextS += 60; } } }
   const r = await sample(p, cdp, t0); r.at = 'end'; rows.push(r); log(r);
+  if (process.env.SNAP){ const fd = require('fs').openSync(process.env.SNAP, 'w'); cdp.on('HeapProfiler.addHeapSnapshotChunk', e => require('fs').writeSync(fd, e.chunk)); await cdp.send('HeapProfiler.takeHeapSnapshot', {reportProgress: false}); require('fs').closeSync(fd); console.log('snapshot written'); }
   let pops = null; if (o.pop) pops = await popCheck(p);
   let offline = null; if (o.offline) offline = await offlineCheck(c, p, port);
   await b.close(); return {rows, errs, offline, pops}; }
