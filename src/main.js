@@ -229,6 +229,7 @@ const arriving = () => { const id = hud.townPlace || 'town', c = towns.get(id);
     if (!townView.pending && !DEPTH.skipped && !c.skipped) c.prebaked = true; return true; }
   return false; };
 import { FINDER_HOOKS } from './sim/finder.js';
+import { rideCam } from './view/ridenote.js';      // heroes riding out on social work watched (15 Dec)
 let run = null, speed = 1, acc = 0, last = performance.now(), vclock = performance.now()/1000, dev = {}, safeTop = 0, startTop = 0, paused = false, base = {v: 0, seed: null};
 FINDER_HOOKS.join = joinLive;      // (the Party Finder's member joining a contract under way, iq-m5-211)
 let catchUp = null;                                           // time away still being worked through
@@ -944,6 +945,7 @@ function frameBody(now){
         P.pb = Math.min(PREBAKE.cap, Math.max(0, performance.now() - tb0 - Math.max(PREBAKE.ms, P.pb)));
         if ((!hallView.pending && !DEPTH.skipped) || (performance.now() - P.t0)/1000 > RAID_WARM.max){ rv.prebaked = true; RAID_WARM.pre = {ms: Math.round(performance.now() - P.t0), late: !!hallView.pending}; } else { cold = true; hv = null; } } }
     if (!rv) followIn('hall', [...hall.walkers.values()].filter(w => typeof w.id === 'string' && w.id.startsWith('h_')), w => hallDoing(w), w => null, dt, hall);
+    if (!rv) rideCam(hud, guild, 'hall', hall, dt);      // a party riding out watched: the camera after it to the gate (view/ridenote.js)
     if (cold){ wg.fillStyle = '#07060a'; wg.fillRect(0, 0, world.width, world.height); hallView.tagHits = []; }
     else if (!hid){ hallView.draw(wg, hv, 1, vt); hallView.minLabelY = (hud.headerB || 0) + 2; hallView.maxLabelY = hud.footerT || 0; hallView.avoid = hud.reserve || null; hallView.drawLabels(ug, k, ui.width); } hud.tagHits = hallView.tagHits;
   } else if (mode === 'town' && arriving()){                 // a city opened for the first time: a dark cover while it is built and painted
@@ -984,6 +986,7 @@ function frameBody(now){
       if (!q) hud.followSquad = null; else { const p = squadPt(guild, q), c = realm.cam || p, e = Math.min(1, dt*4); realm.focus(c[0] + (p[0] - c[0])*e, c[1] + (p[1] - c[1])*e); } }
     if (realm.glide){ const p = (!realm.glide.fixed && realm.companyPt(guild)) || realm.glide.to, c = realm.cam || p, e = Math.min(1, dt*5);      // gliding to the Company (COMPANY), on to it if it walks
       realm.focus(c[0] + (p[0] - c[0])*e, c[1] + (p[1] - c[1])*e); if (Math.hypot(p[0] - realm.cam[0], p[1] - realm.cam[1]) < 1.5) realm.glide = null; }
+    rideCam(hud, guild, 'realm', realm, dt);      // a party riding out watched: the map after it on the road (view/ridenote.js)
     realm.followSq = hud.followSquad ? hud.followSquad.id : null;      /* the squad followed, its road ahead drawn (iq-m5-293) */
     if (!hid) realm.draw(wg, guild, world.width, world.height, vt);
     grew = growWarm();      // a town whose works grew it is laid out in the background, so the map can draw its new quarter (src/world/grow.js)

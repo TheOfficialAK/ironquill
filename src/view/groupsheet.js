@@ -38,6 +38,7 @@ import { placeName } from '../sim/company.js';
 import { campWatch } from '../sim/campnight.js';
 import { The } from '../sim/words.js';
 import { titled } from './sheets.js';      // a sheet's title shows its path (iq-m5-162)
+import { rideCardOf } from './ridenote.js';
 
 const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff9a8a';
 const CLS_WORD = Object.fromEntries(Object.keys(CLASS_INFO).map(c => [c, CLASS_INFO[c].name.toLowerCase()]));
@@ -135,6 +136,7 @@ export function groupSheet(h, g, x, y, w, ht, closeBtn){
       B.push(h.tb(g, fi ? `${q.name} runs the dungeon with ${q.guild}'s party. A share of the haul${q.gold ? ', the fee' : ''} and XP come when ${q.name} is ${q.comp ? 'back with the Company' : 'home'}.` : `${q.guild} asked the guild for a hero for a day. The pay and the favour come when ${q.name} is home.`, x + 10, w - 20, DIM, 3, fi ? 'finderRun' : 'loan'));
       const e = q.beyond && beyondList(G).find(z => z.id === q.beyond);
       if (e && q.phase === 'job' && h.onWatchBeyond) B.push({h: 24, draw: by => { h.button(g, x + 10, by, w - 20, 'WATCH THEM WORK', null); h.hits[h.hits.length - 1].fn = () => { h.modal = null; h.onWatchBeyond(e); }; h.withTip(fi ? 'finderRun' : 'loan'); }}); } }
+  else if (U.k === 'ride'){ const r = rideCardOf(G, U.key); title = r.title; for (const [t, col, tip] of r.lines) B.push(h.tb(g, t, x + 10, w - 20, col, 3, tip)); }      // another guild riding to stand with you (view/ridenote.js, 15 Dec)
   else if (U.k === 'errand'){ const e = errandsOut(G).find(z => z.id === U.id); title = 'THE HOUSEHOLD';
     B.push(h.tb(g, e ? `${(HROLES[e.role] || {one: 'A helper'}).one} of the guild's household, ${whereWord(G, {id: e.who})}. Helpers never fight; every errand is a journey on the roads.` : 'Back in the Quarter.', x + 10, w - 20, CREAM, 3, 'household')); }
   else if (U.k === 'company'){ const T0 = R.trip, names = ((T0 && T0.party) || []).filter(n => G.heroes[n]); title = 'THE COMPANY';
