@@ -119,7 +119,7 @@ import { campWatch, testRecord, CN_TEST } from './sim/campnight.js';
 import { regionAt } from './sim/services.js';
 import { lifeNow, personById, placeSceneNow } from './sim/life.js';
 import { gamesSceneNow } from './sim/games.js';
-import { tourneySceneNow, tourneyTell, boutById, boutLive, tourneySkip } from './sim/tourney.js'; import { groundFrame, THUMB as GROUND_THUMB } from './view/tourneyground.js'; import { boutReel, viewOf as tourneyViewOf, groundIdle, liveClipOf } from './view/tourneyclips.js';      // the Guild Tourney watched on its own ground, an iso instance like a camp (the owner, 15 Dec)      // the Guild Tourney's bouts fought before the crowd (iq-m5-349)      // the Games' tourney final, fought in the tiltyard (round 6)
+import { tourneySceneNow, tourneyTell, boutById, boutLive, tourneySkip } from './sim/tourney.js'; import { tourneyPrep } from './sim/tourneyprep.js'; import { groundFrame, THUMB as GROUND_THUMB } from './view/tourneyground.js'; import { boutReel, viewOf as tourneyViewOf, groundIdle, liveClipOf } from './view/tourneyclips.js';      // the Guild Tourney watched on its own ground, an iso instance like a camp (the owner, 15 Dec)      // the Guild Tourney's bouts fought before the crowd (iq-m5-349)      // the Games' tourney final, fought in the tiltyard (round 6)
 import { beastSceneNow } from './sim/beasts.js';      // a great beast's hunt or a giant beyond the lair, watched in step with the clock (iq-m5-277)
 import { checkUpdate } from './view/update.js';      // the version as a button (iq-m5-241)
 import { START, START_TUNE, STEPS, openStart, startInfo, startStep, startDone, drawStart, startReady, startContinue, startFadeIn, uiScaleOf, holdDown, holdUp } from './view/startpage.js';      // the start page (iq-m5-088)
@@ -950,6 +950,7 @@ function frameBody(now){
   if (FV.on){ presentHide(); dev.bottom = hud.bottom || 0; soundFrame({start: true, guild, saver: false}); finaleFrame(ctx, ug, dev, dt); if (!FV.on) finaleDone(); requestAnimationFrame(frame); return; }      // the finale: time stands still while it plays (R10, FN-U1)
   if (finaleDue(guild) && !hud.war && !hud.watchScene && !(live() && hud.mode === 'run' && !(run && run.result)) && !hud.deciding) startFinale(false);      // at the next quiet moment (U2 A)
   hallTime();
+  tourneyPrep(guild, dt);      /* (the Guild Tourney's day fought ahead, a share of each live frame, so its hour holds no frame for a second: sim/tourneyprep.js) */
   // paused (speed 0 in the header's speed box; the user's point 7): the whole game stands still, not only the clock: the
   // scenes' people, carts, animals, bubbles, effects, clouds, weather and fire are drawn frozen at the moment of pausing.
   // Only the interface (sheets, notes, the camera) keeps moving. vdt and vt are the views' own time step and clock

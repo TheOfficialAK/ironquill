@@ -31,7 +31,7 @@
    Each result carries when it is told (at, seenAt), so nothing shows it before its scene has played (sim/tourneyseen.js),
    and what a win brings (the purse, the laurel, the renowned piece, the mood, Highmoor's regard) waits on the day's
    record until then and is paid as it airs (the bracket's pay, sim/tourney.js payAward; the build after 409). */
-import { heroFight, resolveScene, raiderHero } from './run.js';
+import { heroFight, raiderHero } from './run.js';
 import { rng, hashSeed } from './rng.js';
 import { whole } from './numfmt.js';
 import { dayNo, gradeOfLevel } from './realm.js';
@@ -64,25 +64,28 @@ export function eventField(g, C, here, ev){ const out = [];
   return out.sort((a, b) => b.r - a.r || b.lv - a.lv || String(a.id).localeCompare(String(b.id))); }
 /* (another guild's hero on the party's side of a scene: sim/tourney.js sideParty, shared with their bouts and beast round) */
 
-/* one archer at the butts on the combat engine: {o, time, t (seconds to the butt down, or null), straw (left when it stood)} */
-function shoot(g, C, E, B){ const L = B.lv;
+/* one archer at the butts on the combat engine (a step: yields the options, takes back the result): {o, time, t (seconds
+   to the butt down, or null), straw (left when it stood)} */
+function* shoot(g, C, E, B){ const L = B.lv;
   const o = {seed: hashSeed('tourneyarchery', g.realm.seed, C.season) >>> 0, id: 'tourneybutts', map: 'grounds_range', land: LAND, level: L, party: [E.party], luck: 0, grade: Math.max(1, gradeOfLevel(L)), night: false, charter: E.us ? charterOf(g) : null,
     foes: [{kind: 'strawbutt', n: 1, at: 'butt1', fix: {hp: B.hp}}], noMatch: true, npcs: SCENES.tourneybutts.npcs(),
     vars: {hero: E.name, guild: E.guild}, title: 'THE ARCHERY', sub: `${tourneyName(C.day)}, the archery: ${E.name} of ${E.guild}`, place: TOURNEY.place};
-  const R = resolveScene(o).result; return {o, time: R.time, t: R.butt != null ? R.butt : null, straw: R.butt != null ? 0 : (R.straw != null ? R.straw : 1)}; }
-/* one melee bout on the combat engine, A on the party's side and B the other: {o, time, aWon} */
-function bout(g, C, A, B, ri){ const lv = Math.max(1, Math.round((A.lv + B.lv)/2));
+  const R = yield o; return {o, time: R.time, t: R.butt != null ? R.butt : null, straw: R.butt != null ? 0 : (R.straw != null ? R.straw : 1)}; }
+/* one melee bout on the combat engine, A on the party's side and B the other (a step, as shoot): {o, time, aWon} */
+function* bout(g, C, A, B, ri){ const lv = Math.max(1, Math.round((A.lv + B.lv)/2));
   const o = {seed: hashSeed('tourneymelee', g.realm.seed, C.season, ri, String(A.id), String(B.id)) >>> 0, id: 'tourneymelee', map: 'oval', land: LAND, level: lv, party: [A.party], luck: 0, grade: Math.max(1, gradeOfLevel(lv)), night: false, charter: A.us ? charterOf(g) : null,
     foes: [{kind: 'tourneyer', n: 1, at: 'set', hero: B.hero, name: B.name, banner: B.cols || ['#8a8a8a', '#d8d8d8'], spare: true}], noMatch: true, npcs: SCENES.tourneymelee.npcs(),
     vars: {hero: A.name, hguild: A.guild, foe: B.name, guild: B.guild, side: A.name}, title: 'THE MELEE', sub: `${tourneyName(C.day)}, the melee: ${A.name} of ${A.guild} against ${B.name} of ${B.guild}`, place: TOURNEY.place};
-  const R = resolveScene(o).result; return {o, time: R.time, aWon: !R.lost}; }
+  const R = yield o; return {o, time: R.time, aWon: !R.lost}; }
 const scoreOf = x => x.t != null ? x.t : 1e6 + x.straw;      // (a butt brought down by its time; else after every one brought down, by the straw left)
 
 /* after the joust (sim/tourney.js bracket): the archery and the melee, staged and told through the bracket's own crier.
    stage(S0, line, o) keeps a scene of ours to watch (its start set there); cry(text, o) tells a line as the last kept
    scene ends and gives back when; when() is that time; pay(k, x, b) keeps a reward to be paid then (sim/tourney.js
-   payAward). Returns the events the «G» won */
-export function tourneyEvents(g, T, C, here, cry, stage, when, pay){ if (!C || !here || !here.length) return []; const D = dayNo(g), nm = tourneyName(C.day), won = [];
+   payAward). Steps of the bracket's own (sim/tourney.js bracketSteps, yield*): each shot and bout yields its options and
+   takes back the scene's result, fought there and then or ahead in the live frames (sim/tourneyprep.js), the same either
+   way. Returns the events the «G» won */
+export function* tourneyEvents(g, T, C, here, cry, stage, when, pay){ if (!C || !here || !here.length) return []; const D = dayNo(g), nm = tourneyName(C.day), won = [];
   C.events = [];
   const keep = (kind, word, x, E, extra) => { const id = (T.boutN = (T.boutN || 0) + 1), line = extra.line;
     const S0 = Object.assign({id, o: x.o, time: x.time, won: false, day: C.day, round: 0, kind, word, names: [E.name], side: E.us ? null : {name: E.guild, cols: E.cols}}, extra); delete S0.line;
@@ -90,7 +93,7 @@ export function tourneyEvents(g, T, C, here, cry, stage, when, pay){ if (!C || !
   for (const ev of TOURNEY_EVENTS){ const F = eventField(g, C, here, ev); if (F.length < 2){ C.events.push({k: ev.k, winner: null, at: when()}); continue; }
     let w, second, ourLast = null; const rec = {k: ev.k};      /* (ourLast: our scene that ends the event won, its plate paying the purse) */
     if (ev.k === 'archery'){ const B = buttOf(C.lv != null ? C.lv : F.reduce((a, e) => a + e.lv, 0)/F.length);
-      const shots = F.map(E => Object.assign({E}, shoot(g, C, E, B))).sort((a, b) => scoreOf(a) - scoreOf(b) || b.E.lv - a.E.lv || a.E.name.localeCompare(b.E.name));
+      const shots = []; for (const E of F) shots.push(Object.assign({E}, yield* shoot(g, C, E, B))); shots.sort((a, b) => scoreOf(a) - scoreOf(b) || b.E.lv - a.E.lv || a.E.name.localeCompare(b.E.name));
       w = shots[0].E; second = shots[1].E; rec.butt = B.hp; rec.field = shots.map(x => ({name: x.E.name, guild: x.E.guild, us: x.E.us, lv: x.E.lv, cls: x.E.cls, t: x.t, straw: Math.round(x.straw*100)/100}));
       const mine = shots.find(x => x.E.us);      /* (ours at the butts, and the best of the field when it is not ours, kept to watch) */
       if (mine){ const S0 = keep('archery', ev.name, mine, mine.E, {won: mine.E === w, line: `${mine.E.name} steps up to the butts for the «G».`, mark: mine.t, straw: mine.straw}); if (mine.E === w) ourLast = S0;
@@ -100,7 +103,7 @@ export function tourneyEvents(g, T, C, here, cry, stage, when, pay){ if (!C || !
       for (let ri = 0; jr.length > 1; ri++){ const next = [], last = jr.length === 2;
         for (let i = 0; i < jr.length; i += 2){ let a = jr[i], b = jr[i + 1]; if (!a || !b){ next.push(a || b); continue; }
           if (b.us){ const t = a; a = b; b = t; }      // (the «G» on the party's side, else the higher seed)
-          const x = bout(g, C, a, b, ri), wi = x.aWon ? a : b; lo = x.aWon ? b : a; next.push(wi);
+          const x = yield* bout(g, C, a, b, ri), wi = x.aWon ? a : b; lo = x.aWon ? b : a; next.push(wi);
           const r0 = {round: ri, a: a.name, ag: a.guild, b: b.name, bg: b.guild, w: wi.name, wg: wi.guild, us: !!a.us, won: a.us ? x.aWon : null, last};
           if (a.us || last){ const S0 = keep('melee', ev.name, x, a, {won: x.aWon, round: ri, foe: b.guild, rider: b.name, last, foeCols: b.cols || null,
             line: `${a.name}${a.us ? '' : ` of ${a.guild}`} against ${b.name} of ${b.guild}${last ? ', the final' : ''}, in the ring now.`}); r0.id = S0.id; if (a.us && last && x.aWon) ourLast = S0;

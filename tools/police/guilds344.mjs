@@ -12,10 +12,13 @@
 //          and the renowned pieces hour by hour against the day's awards, each award no sooner than its bout's end; the
 //          rest paid out after a save taken mid-show, and when the next season's heralds replace the record); every bout
 //          between two other guilds fought on the combat engine (its record kept, played again to the same winner,
-//          never in the day's show or the bouts that play by themselves, not watchable before it has aired)
+//          never in the day's show or the bouts that play by themselves, not watchable before it has aired); the day
+//          fought ahead in the live frames (sim/tourneyprep.js) the same to the last field as the day fought at its hour
+//          (three seeds and levels, another scene stepped between its slices, a save loaded while it is under way, a
+//          hero re-geared after it: fought again at the hour), nothing left to the hour when nothing changed
 //   canary asks opened at any warmth, the Company riding in the tourney, and a warband of the whole roll, each caught;
 //          a reward paid at the day's hour before its bout airs, a reward paid twice, and other guilds' bouts settled
-//          without a fight (no record kept), each caught
+//          without a fight (no record kept), each caught; a fight kept ahead that is not what fighting it gives, caught
 import { F } from './lib.mjs';
 import fs from 'fs';
 const imp = p => import(new URL('../../' + p, import.meta.url));
@@ -30,7 +33,7 @@ export async function data(){
   const D = S.reach(); if (!(D.tourney <= 3)) err(`THE GUILD TOURNEY is ${D.tourney} taps from the tab bar.`, 'src/view/sheets.js');
   for (const k of Object.keys(A.ASK_TIPS).concat(Object.keys(TY.TOURNEY_TIPS), Object.keys(V.FORCE_TIPS))){ const t = TIP.tipOf(k); if (!t || !t.how) err(`The tip ${k} has no HOW.`, 'src/view/tips.js'); if (!HB.pageFor(k)) err(`The tip ${k} has no handbook page.`, 'src/view/handbook.js'); }
   const sw = fs.readFileSync(new URL('../../sw.js', import.meta.url), 'utf8');
-  for (const f of ['src/sim/allyasks.js', 'src/sim/tourney.js', 'src/sim/tourneyevents.js', 'src/sim/tourneyseen.js', 'src/view/tourneysheet.js']) if (!sw.includes(`'${f}'`)) err(`${f} is not in the offline shell.`, 'sw.js');
+  for (const f of ['src/sim/allyasks.js', 'src/sim/tourney.js', 'src/sim/tourneyevents.js', 'src/sim/tourneyseen.js', 'src/sim/tourneyprep.js', 'src/view/tourneysheet.js']) if (!sw.includes(`'${f}'`)) err(`${f} is not in the offline shell.`, 'sw.js');
   /* the renown a win brings, told where the player reads it (15 Dec, the owner: tourney wins give guild renown, never XP) */
   { const EV = await imp('src/sim/tourneyevents.js'), t = TIP.tipOf('tourney'), e = TIP.tipOf('tourneyEvents');
     if (!t || !/renown/i.test(t.forWhat || '') || /never renown/i.test(`${t.what} ${t.forWhat} ${t.how}`)) err('The tourney\'s tip does not say that the cup and the events won bring renown.');
@@ -43,8 +46,8 @@ export async function data(){
   for (const k of Object.keys(A.ASKS)) if (!A.TIERS.includes(A.ASKS[k].tier)) err(`The ask ${k} has no step.`);
   return out; }
 
-async function guild(rank){ const {newGuild} = await imp('src/sim/guild.js'), {freshRivals} = await imp('src/sim/rivals.js');
-  const g = newGuild(); g.realm.rank = rank || 'B'; g.realm.seed = 344; freshRivals(g.realm); g.gold = 500000;
+async function guild(rank, seed){ const {newGuild} = await imp('src/sim/guild.js'), {freshRivals} = await imp('src/sim/rivals.js');
+  const g = newGuild(); g.realm.rank = rank || 'B'; g.realm.seed = seed || 344; freshRivals(g.realm); g.gold = 500000;
   for (const q of g.realm.rivals.list) q.trip = null; return g; }
 function addHeroes(g, n, lv, kit, r){ const CLS = ['knight', 'ranger', 'mage', 'cleric', 'paladin', 'rogue'];
   for (let i = 0; i < n; i++) g.heroes[`Tester ${i} Ash${i}`] = {cls: CLS[i % 6], lv, xp: 0, perks: [], acumen: .6, traits: [], gear: kit(r, CLS[i % 6], lv), mood: 0, duty: 'party'}; }
@@ -158,6 +161,39 @@ export async function sim(cheat){
         for (const e of ((C.beast || {}).went || []).filter(x => !x.us)){ const w = find(e.bout); if (!w || w.kind !== 'beast'){ err(`${e.name}'s beast round was settled without a fight on the combat engine.`); continue; }
           const R = resolveScene(TY.sideOpts(g, C, w)).result; if (!R.lost !== !!e.won) err(`${e.name}'s beast round, played again, ends otherwise than it was settled.`); }
         if (W.length > TY.TOURNEY.keepBouts) err(`${W.length} bouts of other guilds kept to watch (at most ${TY.TOURNEY.keepBouts}).`); } } }
+  /* the day fought ahead (the owner: no freeze at the settle hour, the same results; sim/tourneyprep.js): a season played
+     twice on the same seeds and the same clock, once with the day fought only at its hour and once fought ahead a slice
+     a frame in the hours before (another scene stepped between the slices, the guild saved and loaded while it is under
+     way); everything it leaves (the record, the show, the bouts kept, the awards, the feed, the purse, the renown, the
+     trophies, the heroes' records) must be the same, and nothing fought at the hour. Then once more with a hero of the
+     four re-geared after the day was fought ahead: the hour fights what changed, and the day is still what fighting it
+     at its hour gives */
+  if (!cheat || cheat === 'stale'){ const PR = await imp('src/sim/tourneyprep.js'), RN = await imp('src/sim/run.js'), {loadGuild} = await imp('src/sim/save.js'), {DAY, HOUR} = await imp('src/sim/realm.js'), {loansHour} = await imp('src/sim/loans.js');
+    for (const [seed, lv, joust, regear] of cheat ? [[9, 30, true, false]] : [[9, 30, true, false], [13, 44, false, false], [17, 30, true, true]]){
+      let side = null;      /* (an unrelated scene stepped between the slices: the first bout of the first play) */
+      const play = async ahead => { let g = await guild('B', seed); addHeroes(g, 10, lv, starterKit, rng(seed)); for (const q of g.realm.rivals.list) for (const h of q.heroes) h.lv = Math.max(1, lv + ((h.lv || 1) % 5) - 2);
+        TY.fixTourney(g).joust = joust; g.clock = (TY.TOURNEY.herald - 1)*DAY; let last = null, busy = false, loaded = false, geared = false, X = null; const FR = 12;
+        for (let hr = 0; hr < 14*24; hr++){
+          for (let f = 0; f < FR; f++){ g.clock += HOUR/FR; const C = (g.realm.tourney || {}).cur;
+            if (C && !C.done && !loaded && g.clock >= C.at - (PR.PREP.lead - 2)*HOUR){ loaded = true; if (ahead) busy = PR.prepState().busy; g = loadGuild(JSON.stringify(g), null).guild; }      /* (a save taken while the day is fought ahead, loaded) */
+            if (regear && C && !C.done && !geared && g.clock >= C.at - HOUR/2){ geared = true; const n = (C.ours || {}).names && C.ours.names[0], h = n && g.heroes[n];      /* (a hero of the four re-geared after the day was fought ahead) */
+              if (h) for (const k of Object.keys(h.gear || {}).slice(0, 2)) delete h.gear[k]; }
+            if (!ahead) continue;
+            if (side){ if (!X || X.step(1)) X = RN.sceneSteps(side); }
+            PR.tourneyPrep(g, .25);
+            if (cheat === 'stale' && C && !C.done && g.clock >= C.at - HOUR/4 && PR.prepKept().size && !PR.prepState().busy){ const R0 = [...PR.prepKept().values()][0]; if (!R0.staled){ R0.staled = true; R0.lost = !R0.lost; } } }      /* (the canary: a fight kept ahead that is not what fighting it gives) */
+          if (hr % 24 === 0) TY.tourneyDay(g); loansHour(g); const C0 = (g.realm.tourney || {}).cur, was = C0 && C0.done; TY.tourneyHour(g);
+          const C1 = g.realm.tourney.cur; if (C1 && C1.done && !was && C1 === C0){ last = PR.prepState().last; if (!side && (TY.fixTourney(g).bouts || []).length) side = TY.fixTourney(g).bouts[0].o; } }
+        const T = g.realm.tourney, recs = Object.fromEntries(Object.entries(g.heroes).map(([n, h]) => [n, h.tourney || null]));
+        return {print: JSON.stringify({T, feed: g.realm.feed, gold: g.gold, renown: g.realm.renown || 0, trophies: g.trophies || [], recs, stash: (g.stash || []).length}), last, busy, done: !!(T.cur && T.cur.done)}; };
+      const A = await play(false), B = await play(true), at = `seed ${seed}, level ${lv}${joust ? ', the joust signed up' : ''}${regear ? ', a hero re-geared after' : ''}`;
+      if (!A.done || !B.done){ err(`The tourney was never fought (${at}).`); continue; }
+      if (!B.busy) err(`The guild was not saved while the day was being fought ahead (${at}): the check missed its moment.`);
+      if (!B.last || !B.last.hits) err(`Nothing of the tourney's day was fought ahead (${at}).`);
+      else if (!regear && B.last.fought) err(`${B.last.fought} of the tourney's fights were left to its hour though nothing changed (${at}).`);
+      else if (regear && !B.last.fought) err(`A hero re-geared after the day was fought ahead, yet nothing was fought again at the hour (${at}).`);
+      if (A.print !== B.print){ let i = 0; while (i < A.print.length && A.print[i] === B.print[i]) i++;
+        err(`The tourney's day fought ahead is not the day fought at its hour (${at}): they part at «${A.print.slice(Math.max(0, i - 60), i + 40)}» against «${B.print.slice(Math.max(0, i - 60), i + 40)}».`, 'src/sim/tourneyprep.js'); } } }
   // a record replaced by the next season's heralds mid-show: what it still owed is paid then, never lost (the build after 409)
   if (!cheat || cheat === 'lost'){ const g = await guild('B'), r = rng(345); addHeroes(g, 10, 40, starterKit, r); for (const q of g.realm.rivals.list) for (const h of q.heroes) h.lv = Math.max(h.lv || 1, 38);
     const {DAY, HOUR} = await imp('src/sim/realm.js'), {loansHour} = await imp('src/sim/loans.js'), gold0 = g.gold, recs = () => Object.values(g.heroes).reduce((t, h) => t + ((h.tourney || {}).bouts || 0) + ((h.tourney || {}).cups || 0), 0), rc0 = recs(); let C = null;
@@ -178,4 +214,5 @@ export async function sim(cheat){
   return out; }
 export async function canary(){ const a = await sim('tier'), b = await sim('company'), c = await sim('force'), d = await sim('renown'), e = await sim('leak');
   const f = await sim('early'), h = await sim('twice'), i = await sim('rated'), j = await sim('lost');      /* (the build after 409: paid before it aired, paid twice, other guilds' bouts not fought, lost at the season's turn) */
-  return [a, b, c, d, e, f, h, i, j].every(L => L.some(f => f.sev === 'error')); }
+  const k = await sim('stale');      /* (the day fought ahead: a fight kept ahead that is not what fighting it at the hour gives) */
+  return [a, b, c, d, e, f, h, i, j, k].every(L => L.some(f => f.sev === 'error')); }
