@@ -55,9 +55,9 @@ export function ridesOf(g){
     P.names.push(q.name); P.ids.push(q.id); if (q.own) P.own = true; }
   // squads on a notice board's work or holding a town for an ally (their trip, sim/squads.js): told and followed, the
   // squad itself already drawn on the map by its own layer
-  for (const s of (g.squads && g.squads.list) || []){ const T = s.trip; if (!T || !(T.urgent || T.sq || T.hold)) continue;
+  for (const s of (g.squads && g.squads.list) || []){ const T = s.trip; if (!T || !(T.urgent || T.sq || T.hold || T.call != null)) continue;
     const key = `S:${s.id}:${Math.round(T.start || T.t0 || 0)}`;
-    out.push({key, src: 'squad', squad: s.id, kind: T.hold ? 'calls' : 'notices', what: T.hold ? 'a town to hold' : T.urgent ? 'an urgent notice' : 'a notice board\'s work', names: (T.party || s.members || []).slice(), ids: [],
+    out.push({key, src: 'squad', squad: s.id, kind: T.hold || T.call != null ? 'calls' : 'notices', what: T.call != null ? (T.callK === 'hold' ? 'a town to hold' : T.callK === 'firebreak' ? 'Greyhedge\'s firebreak' : T.sledge ? 'a sledge train to guard' : 'a caravan to guard') : T.hold ? 'a town to hold' : T.urgent ? 'an urgent notice' : 'a notice board\'s work', names: (T.party || s.members || []).slice(), ids: [],
       phase: T.done && now(g) >= T.done ? 'back' : 'out', path: null, start: T.start || T.t0 || 0, end: T.done || 0, site: T.site, to: nameOfSite(T.site || T.dest), guild: null, t0: T.start || T.t0 || 0, sqName: s.name, own: !!T.own}); }
   out.push(...alliesIn(g));
   return out; }

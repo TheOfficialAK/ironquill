@@ -45,7 +45,8 @@ import { whole } from './numfmt.js';
 import { stewardCallsHour } from './callboard.js';      // the Steward answering calls under the Charter's CALLS (iq-m5-337a)
 import { northOpen, isNorthNode, fixNorth } from './northways.js';      /* the north's together calls (R8 N-TOG) */
 import { blightCuts } from './northplaces.js';
-import { isAsk, answerAsk, askWould, askCardWords, asksDay, asksHour } from './allyasks.js';      // asks between allies by the pact's warmth (iq-m5-344, 9A)
+import { isAsk, answerAsk, askWould, askCardWords, asksDay, asksHour } from './allyasks.js';
+import { sendToCall, callWords2, isCallKind } from './callsquads.js';      // any squad of the guild may answer a call (the owner, 16 Dec)      // asks between allies by the pact's warmth (iq-m5-344, 9A)
 
 export const TOG = {
   rank: {pact: 'D', joint: 'C', team: 'C', coal: 'A'},
@@ -177,6 +178,8 @@ export function togetherHour(g){
     if (C.k === 'hold') T.cult = {place: C.place, day: C.day, id: C.id, by: 'ally'}; }      // they hold it alone
   if (T.caravan && t > T.caravan.until && !T.caravan.set){ T.caravan = null; }
   if (T.fire && t > T.fire.until && !T.fire.set){ T.fire = null; }
+  if (T.caravan && T.caravan.squad != null && t > T.caravan.until + 2*DAY) T.caravan = null;      // (a squad's, long past: never left standing, sim/callsquads.js)
+  if (T.fire && T.fire.squad != null && t > T.fire.until + 2*DAY) T.fire = null;
   stewardCallsHour(g, T, answerCall, CALL_WORD);
   asksHour(g);
 }
@@ -221,14 +224,22 @@ export function makeCall(g, q, r, open){      /* (exported for the policing, too
   return true; }
 export const openCall = g => ((T_(g) || {}).calls || []).find(C => !C.answer) || null;
 /* your answer to a call (the card): yes goes, no declines. Returns null or why not */
-export function answerCall(g, n, yes, by){ const T0 = fixTogether(g), C0 = T0.calls.find(c => c.n === n && !c.answer), P0 = C0 && pactOf(g, C0.id), w0 = P0 ? P0.warm : null, cool0 = P0 ? P0.cool : undefined, cult0 = T0.cult ? Object.assign({}, T0.cult) : null, words0 = C0 ? callWords(g) : null;
-  const why = answerCall0(g, n, yes, by);      /* RECENT (iq-m5-334z): a NOT THIS TIME may be taken up again while the call stands */
+export function answerCall(g, n, yes, by, who){ const T0 = fixTogether(g), C0 = T0.calls.find(c => c.n === n && !c.answer), P0 = C0 && pactOf(g, C0.id), w0 = P0 ? P0.warm : null, cool0 = P0 ? P0.cool : undefined, cult0 = T0.cult ? Object.assign({}, T0.cult) : null, words0 = C0 ? callWords(g) : null;
+  const sq = who && who.squad != null ? (((g.squads || {}).list || []).find(z => z.id === who.squad) || null) : null;
+  const why = answerCall0(g, n, yes, by, who);      /* RECENT (iq-m5-334z): a NOT THIS TIME may be taken up again while the call stands */
   if (C0) noteRecent(g, {k: 'call', key: 'call:' + C0.n, title: words0 && words0.C === C0 ? words0.title : `A call from ${C0.name}`, text: words0 && words0.C === C0 ? words0.text : `${C0.name} called on the «G»: ${CALL_WORD[C0.k]}.`,
-    ans: yes ? 'ANSWER THE CALL' : 'NOT THIS TIME', by: by || 'you', no: !yes, ref: {C: Object.assign({}, C0, {answer: null}), warm: P0 ? P0.warm - w0 : 0, cool: cool0 === undefined ? null : cool0, cult: cult0, cultSet: !yes && C0.k === 'hold'}});
+    ans: yes ? (sq ? `SENT ${sq.name.toUpperCase()}` : 'ANSWER THE CALL') : 'NOT THIS TIME', by: by || 'you', no: !yes, ref: {C: Object.assign({}, C0, {answer: null}), warm: P0 ? P0.warm - w0 : 0, cool: cool0 === undefined ? null : cool0, cult: cult0, cultSet: !yes && C0.k === 'hold'}});
   return why; }
-function answerCall0(g, n, yes, by){
+function answerCall0(g, n, yes, by, who){
   const T = fixTogether(g), C = T.calls.find(c => c.n === n && !c.answer); if (!C) return 'That call has passed.';
   if (isAsk(C)){ C.answer = yes ? 'yes' : 'no'; T.calls.splice(T.calls.indexOf(C), 1); return answerAsk(g, C, yes, by); }      // an ally's ask (iq-m5-344)
+  if (yes && who && who.squad != null && isCallKind(C.k)){      /* a squad of the guild answers it, not the Company (the owner, 16 Dec: "the guild is huge"; sim/callsquads.js) */
+    const no = sendToCall(g, C, who.squad); if (no) return no; const q0 = rivalById(g, C.id), S = ((g.squads || {}).list || []).find(z => z.id === who.squad), t = g.clock || 0;
+    C.answer = 'yes'; T.calls.splice(T.calls.indexOf(C), 1);
+    if (C.k === 'hold') T.cult = {place: C.place, day: C.day, id: C.id, by: 'squad', squad: S.id};
+    else if (C.k === 'caravan') T.caravan = {id: C.id, name: C.name, from: C.from, to: C.to, at: t, until: t + TOG.caravan.keep*DAY, set: true, sledge: !!C.sledge, squad: S.id};
+    else T.fire = {id: C.id, name: C.name, at: t, until: t + TOG.fire.keep*DAY, set: true, squad: S.id};
+    feed(g, callWords2(C, S), {rival: C.id, col: col(q0), good: true, squad: S.id}); return null; }
   const q = rivalById(g, C.id); C.answer = yes ? 'yes' : 'no'; T.calls.splice(T.calls.indexOf(C), 1);
   if (!yes){ declined(g, C.id, `The «G» would not answer their call (${CALL_WORD[C.k]}).`, false); feed(g, `The «G» sends ${C.name} its regrets: it cannot answer this call.`, {rival: C.id, col: col(q)});
     if (C.k === 'hold') T.cult = {place: C.place, day: C.day, id: C.id, by: 'ally'}; return null; }
@@ -362,9 +373,9 @@ export function offerWords(g){ const T = T_(g), O = T && T.offer; if (!O) return
 export function callWords(g, C0){ const C = C0 && C0.n != null ? C0 : C0 && C0.ally ? ((T_(g) || {}).calls || []).find(c => !c.answer && !c.open) : openCall(g); if (!C) return null; if (isAsk(C)) return askCardWords(g, C); const q = rivalById(g, C.id), P = placeById(C.place || C.to), hrs = Math.max(1, Math.round((C.until - (g.clock || 0))/HOUR));
   const who = C.open ? 'A GUILD CALLS' : 'AN ALLY CALLS';
   return {C, title: C.k === 'hold' ? `${who}: HOLD THE TOWN` : C.k === 'firebreak' ? `${who}: THE FIREBREAK` : C.sledge ? `${who}: THE SLEDGE TRAIN` : `${who}: THE CARAVAN`,
-    text: C.k === 'firebreak' ? `The Blight presses on Greyhedge's firebreak, and ${C.name} ask the «G» to stand on the line with them and the villagers. A held line pushes its grey edge back from the stockade. The Company is about ${C.hours} hours away. The call waits ${hrs} hours.`
+    text: C.k === 'firebreak' ? `The Blight presses on Greyhedge's firebreak, and ${C.name} ask the «G» to stand on the line with them and the villagers. A held line pushes its grey edge back from the stockade. The call waits ${hrs} hours.`
       : C.sledge ? `A sledge-master in ${placeName(C.from)} asks the «G» and ${C.name} to run beside his sledge train to ${P ? P.name : 'the next town'}, about ${C.hours} hours over the snow, for a good fee. The call waits ${hrs} hours.`
-      : C.k === 'hold' ? `The Ashen Cult will fall on ${P ? P.name : 'a town'} within two nights, say ${poss(C.name)} scouts, and they ask the «G» to hold it with them. The Company is about ${C.hours} hours away. The call waits ${hrs} hours.`
+      : C.k === 'hold' ? `The Ashen Cult will fall on ${P ? P.name : 'a town'} within two nights, say ${poss(C.name)} scouts, and they ask the «G» to hold it with them. The call waits ${hrs} hours.`
       : `A merchant in ${placeName(C.from)} asks the «G» and ${C.name} to ride with his wagons to ${P ? P.name : 'the next town'}, about ${C.hours} hours on, for a good fee. The call waits ${hrs} hours.`, q}; }
 /* the guild's pacts and calls as the continuity and the policing read them */
 export function togetherFaults(g){ const out = [], T = T_(g); if (!T || !Array.isArray(T.pacts)) return out;
@@ -379,7 +390,7 @@ export const TOGETHER_TIPS = {
   pact: {title: 'A pact', what: 'A sworn alliance with another guild: each answers the other\'s calls.', forWhat: 'Allies help hold the hall when raiders come, ride in the warband on raids, send their best to the guild\'s beast hunts and share joint runs; an ally never raids the hall.', how: 'From rank D a guild that counts the «G» Friendly may offer one on a card; swear it there or on ALLIES (two at most). Answer their calls and share runs to keep it warm; decline their calls or leave them unanswered and it sours (quiet weeks only cool it).', page: 'together'},
   pactOffer: {title: 'A pact offered', what: 'A friendly guild asks to swear a pact.', forWhat: 'A pact brings help in raids, hunts and joint runs.', how: 'SWEAR THE PACT or NOT NOW on the card or on ALLIES; the offer waits two days, then lapses. The Steward never swears or ends a pact for you.', page: 'together'},
   warmth: {title: 'A pact\'s warmth', what: 'How close an alliance is: close, steady, cooling or souring.', forWhat: 'A pact that sours ends, and the ally thinks less of the guild.', how: 'Every call answered, hunt, joint run, raid or defence shared warms it; a call declined or left unanswered cools it. Weeks with nothing shared cool it to cooling and no further: only calls turned down or left unanswered can sour and end it.', page: 'together'},
-  allyCall: {title: 'An ally\'s call', what: 'An ally asks for help: a town to hold against the Cult, or a caravan to ride with.', forWhat: 'Answering warms the pact and brings what the work brings: a town\'s thanks, a merchant\'s fee.', how: 'From rank C. Answer on the card (time waits while it is up); the Company goes there as its next stop. Left unanswered while you are away, it lapses and cools the pact.', page: 'together'},
+  allyCall: {title: 'An ally\'s call', what: 'An ally asks for help: a town to hold against the Cult, or a caravan to ride with.', forWhat: 'Answering warms the pact and brings what the work brings: a town\'s thanks, a merchant\'s fee.', how: 'From rank C. Pick who answers on the card (time waits while it is up): any squad that can be there in time, with its hours, who is fit and what it is doing, the Steward\'s pick first; or the Company, as its next stop. A squad sent rides there and does the work itself, its own heroes and gear beside the ally. Left unanswered while you are away, it lapses and cools the pact.', page: 'together'},
   holdTown: {title: 'A town held together', what: 'The Ashen Cult falls on a town an ally\'s scouts named, and the guild and the ally hold it side by side.', forWhat: 'A held town\'s thanks and renown, as when the Company holds one alone, and a warmer pact.', how: 'Answer the ally\'s call to hold it; the Company must be in the town that night. If you cannot, the ally tries alone.', page: 'together'},
   jointCaravan: {title: 'A caravan escorted together', what: 'The guild and an ally ride with a merchant\'s wagons to the next town, and fight off whoever comes for them.', forWhat: 'The merchant\'s fee and a warmer pact.', how: 'Answer the ally\'s call while the Company rests in a town; the caravan\'s town becomes its next stop, and the road scene is fought with the ally\'s riders.', page: 'together'},
   jointSledge: {title: 'A sledge train escorted together', what: 'In the north the guild and an ally run beside a sledge-master\'s train over the snow, and fight off the wolves that come for the dogs.', forWhat: 'The sledge-master\'s fee and a warmer pact.', how: 'Answer the ally\'s call while the Company rests in a northern town; the train\'s town becomes its next stop, and the road scene is fought with the ally\'s runners.', page: 'together'},

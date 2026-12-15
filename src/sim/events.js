@@ -534,6 +534,16 @@ export function stageSight(g, S, party, seed){
   stageScenes(g, [e], c, {id: S.near, name: S.name}, r);
   if (e.scene) e.scene.o.logTitle = `${S.name.replace(/^the /, 'The ')}.`;      /* (the sight's own name kept as written in the log, never lowered) */
   return e.scene ? {scene: e.scene, won: e.won !== false, vars: e.vars, turnBack: false} : null; }
+/* an ally's call answered by a squad of the guild (the owner, 16 Dec: "calls like this shouldn't be limited to the company.
+   the guild is huge", sim/callsquads.js): the same joint scene the Company fights on its road ('jointfirebreak',
+   'jointcaravan', 'jointsledge'), staged and settled the same way with the squad's own heroes, their real gear, skills and
+   levels, and the ally's riders beside them; from its own stream. Returns {scene, won, vars, res} or null */
+export function stageCall(g, id, names, A, dest, seed){
+  const P = placeById(dest.id), c = ctxOf(g, 'road', {terrain: null, region: P ? P.region : null, party: (names || []).filter(n => g.heroes[n])}); if (!c.party.length) return null;
+  const E = eventById(id); if (!E) return null; const r = rng(hashSeed('callscene', seed >>> 0, id)), q = RIV(g).find(z => z.id === A.id) || null;
+  c.rival = q; const res = resolve(c, E, r); c.rival = null;
+  const e = {id, at: 0, res, detour: 0, allies: A, rivalId: A.id, call: true}; stageScenes(g, [e], c, dest, r);
+  return e.scene ? {scene: e.scene, won: e.won !== false, vars: e.vars, res: e.res, hp: e.hp || null} : null; }
 function stageScenes(g, out, c, dest, r){
   if (!c.party.length) return; const site = siteById(dest.id); let hpStart = {};
   out.forEach((e, idx) => {
@@ -557,7 +567,7 @@ function stageScenes(g, out, c, dest, r){
       foes: id === 'waylay' && rv ? ambushParty(g, rv, level).heroes.map(h => ({kind: 'rival', n: 1, cls: h.cls, at: 'end'})) : S.foes ? S.foes(sc) : [], npcs: S.npcs ? S.npcs(sc) : [], vars: Object.assign({rivalCols: rv && rv.banner ? rv.banner.cols : null}, e.vars)};
     if (res.foeK) o.foeK = res.foeK;      // an ambushed guild's heroes fight at their own level against the Company's
     const R = resolveScene(o).result;
-    e.scene = {o, time: R.time, fought: !!R.fought}; e.halt = R.time;      /* (fought: iq-m5-296, only a fight is shown as a scene) */
+    e.scene = {o, time: R.time, fought: !!R.fought}; e.halt = R.time; if (e.call) e.hp = R.hp;      /* (a squad's answer to a call keeps who went down, sim/callsquads.js) */      /* (fought: iq-m5-296, only a fight is shown as a scene) */
     if (R.fought){ res.fx = Object.assign({}, res.fx); delete res.fx.hp; res.hpOf = {};
       for (const [n, f] of Object.entries(R.hp)) res.hpOf[n] = Math.round((1 - (1 - f)*.6)*100)/100;      // bandaged and walked off a little before the next stop
       hpStart = Object.assign({}, res.hpOf); }

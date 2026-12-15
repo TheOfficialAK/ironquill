@@ -49,7 +49,7 @@ export function rideStewardOn(g){ const R = (g && g.settings && g.settings.ride)
 /* does it play by itself: its kind on WATCH, and the player's own send (or THE STEWARD'S SENDS on WATCH) */
 export const autoPlays = (g, kind, own) => !!kind && rideWatchOn(g, kind) && (!!own || rideStewardOn(g));
 /* the kind each piece of work played in the watch frame falls under (sim/beyond.js notes; main.js autoWatch) */
-export const REEL_SET = {lend: 'calls', finder: 'calls', roomhunt: 'hunts', squad: 'notices'};
+export const REEL_SET = {lend: 'calls', finder: 'calls', roomhunt: 'hunts', squad: 'notices', allycall: 'calls'};
 
 /* the HUD's world views, with nothing over them (a page, a dungeon, a scene, a raid, the war, the catch-up) */
 function free(h){ const m = h._modal !== undefined ? h._modal : h.modal; return !h.war && !h.catchUp && !h.raidRun && ['hall', 'realm', 'town', 'camp', 'bivouac'].includes(h.mode) && (!m || WORLD.has(m.k)); }

@@ -28,7 +28,7 @@ export function noteBeyond(g, e){ if (!g || !g.realm) return null; const B = fix
    still kept, as before, for the feed's own words. A rescue (carried out of the dungeon by whoever came) and a Cult raid
    on a town are real scenes and stay. A lent hero's day and a Party Finder run are kept to watch as the 7 Nov rule (point
    21, and the Party Finder's C1) has them: the user is asked whether they go too */
-export const WATCHABLE = {squad: false, lend: false, finder: false, rescue: true, cultraid: true};
+export const WATCHABLE = {squad: false, lend: false, finder: false, rescue: true, cultraid: true, allycall: true};      // (allycall: a squad sent on an ally's call, its scene kept as fought, sim/callsquads.js)
 export const watchable = e => !!e && WATCHABLE[e.kind] !== false;
 /* the newest one the player may still want to watch (seen: the ids watched this session, kept by the HUD) */
 export function beyondNow(g, seen){ const B = (g && g.realm && g.realm.beyond) || null; if (!B) return null;
@@ -42,7 +42,7 @@ export const beyondList = g => (((g || {}).realm || {}).beyond || {}).list || []
 export const WATCH_LIST = {show: 6};
 export function watchList(g){ const loans = ((g && g.realm) || {}).loans || [];
   return beyondList(g).filter(watchable).slice().reverse().slice(0, WATCH_LIST.show).map(e => ({e, still: loans.some(L => L.beyond === e.id && L.phase === 'job')})); }
-export const BEYOND_TITLE = {squad: 'A SQUAD AT THE DUNGEON\'S MOUTH', lend: 'A HERO LENT TO ANOTHER GUILD', finder: 'A RUN WITH ANOTHER GUILD', rescue: 'CARRIED OUT', cultraid: 'THE CULT FALLS ON A TOWN', beast: 'A BEAST FALLS ON A VILLAGE', beasthunt: 'ANOTHER GUILD\'S HUNT'};      // (the great beasts, iq-m5-277)
+export const BEYOND_TITLE = {squad: 'A SQUAD AT THE DUNGEON\'S MOUTH', lend: 'A HERO LENT TO ANOTHER GUILD', finder: 'A RUN WITH ANOTHER GUILD', rescue: 'CARRIED OUT', cultraid: 'THE CULT FALLS ON A TOWN', allycall: 'AN ALLY\'S CALL ANSWERED', beast: 'A BEAST FALLS ON A VILLAGE', beasthunt: 'ANOTHER GUILD\'S HUNT'};      // (the great beasts, iq-m5-277)
 const WATCH = [{name: 'Captain Hale', cls: 'knight'}, {name: 'Sergeant Brask', cls: 'knight'}, {name: 'Watchman Tull', cls: 'ranger'}, {name: 'Sister Anwen', cls: 'cleric'}];
 /* the watch of a town, as a party (lv by the town's size) */
 export const townWatch = (size, lv) => WATCH.slice(0, Math.max(3, Math.min(4, 2 + (size || 1)))).map(w => Object.assign({lv}, w));

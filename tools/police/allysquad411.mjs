@@ -1,0 +1,71 @@
+// Any squad of the guild answers an ally's call, not only the Company (the user, 15 Dec: "calls like this shouldn't be
+// limited to the company. the guild is huge"). The policing's pass:
+//   data   sim/callsquads.js in the offline shell; the call's tip says squads can go; the card and the sheets read the
+//          answerers (view/togethersheet.js)
+//   sim    a call offers every squad that can be there before it ends, each with its hours; a squad that cannot (wounded,
+//          busy) is shown with its reason; the Steward's pick first; nothing is sent until the user picks; a squad sent
+//          rides (its trip set) and the Company's own road is untouched; its fight settles the same way twice from the same
+//          state (gear, skills and levels, no dice of its own); with no squad able the card says so plainly
+//   canary a squad offered while every one of it is wounded must be caught
+import { F } from './lib.mjs';
+import fs from 'fs';
+const imp = p => import(new URL('../../' + p, import.meta.url));
+const AREA = 'ally calls answered by any squad (411)', AT = 'src/sim/callsquads.js';
+
+export async function data(){
+  const out = [], err = (t, w) => out.push(F('error', AREA, t, w || AT));
+  if (!fs.readFileSync(new URL('../../sw.js', import.meta.url), 'utf8').includes(`'${AT}'`)) err(`${AT} is not in the offline shell.`, 'sw.js');
+  const TG = await imp('src/sim/together.js'), how = ((TG.TOGETHER_TIPS || {}).allyCall || {}).how || '';
+  if (!/squad/i.test(how)) err('The ally call\'s tip does not say a squad can answer it.', 'src/sim/together.js');
+  const TS = fs.readFileSync(new URL('../../src/view/togethersheet.js', import.meta.url), 'utf8');
+  if (!/callAnswerers\(/.test(TS)) err('The call\'s card does not offer the squads.', 'src/view/togethersheet.js');
+  return out; }
+
+/* a rank C guild with an ally whose call (k) is open, and squads: [id, name, lv, n, hurt] */
+async function setup(k, squads){
+  const G = await imp('src/sim/guild.js'), Ri = await imp('src/sim/rivals.js'), TG = await imp('src/sim/together.js'), SQ = await imp('src/sim/squads.js');
+  const g = G.newGuild(); g.realm.rank = 'C'; Ri.freshRivals(g.realm); const q = g.realm.rivals.list.find(z => z.alive && !z.cult), T = TG.fixTogether(g);
+  T.pacts.push({id: q.id, name: q.name, since: 1, warm: 70, last: 1, shared: 0});
+  const C = {n: ++T.n, k, id: q.id, name: q.name, hours: 29, at: g.clock, until: g.clock + 4*86400, day: Math.floor(g.clock/86400) + 4, answer: null};
+  if (k === 'caravan'){ C.from = 'town'; C.to = 'v_greyhedge'; } if (k === 'hold') C.place = 'town';
+  T.calls.push(C);
+  const base = g.heroes[Object.keys(g.heroes)[0]], S = SQ.fixSquads(g);
+  for (const [id, name, lv, n, hurt] of squads){ const ms = Array.from({length: n}, (_, i) => { const nm = `${name.split(' ')[1]} ${String.fromCharCode(65 + i)}`;
+      g.heroes[nm] = Object.assign(JSON.parse(JSON.stringify(base)), {name: nm, lv, duty: 'party'}); if (hurt) g.heroes[nm].injuredUntil = 1e12; return nm; });
+    S.list.push({id, name, leader: ms[0], members: ms, trip: null, readyAt: 0, record: {won: 0, lost: 0, gold: 0, renown: 0}, purse: 0, order: 'contracts'}); }
+  return {g, T, C, TG, SQ}; }
+
+async function judge(cheat){
+  const out = [], err = t => out.push(F('error', AREA, t, AT)), CS = await imp(AT), RE = await imp('src/sim/realm.js');
+  for (const k of ['firebreak', 'caravan', 'hold']){
+    const {g, T, C, TG} = await setup(k, [[1, 'The Lanterns', 30, 4], [2, 'The Saplings', 12, 4], [3, 'The Bandaged', 20, 4, true]]);
+    let rows = CS.callAnswerers(g, C); if (cheat === 'hurt') rows = rows.map(z => z.id === 3 ? Object.assign({}, z, {can: true, why: null}) : z);
+    const L = rows.find(z => z.id === 1), Sa = rows.find(z => z.id === 2), B = rows.find(z => z.id === 3);
+    if (!L || !L.can || !(L.hours > 0)) err(`A free squad is not offered for a ${k} call with its hours.`);
+    if (!Sa) err(`A second free squad is missing from a ${k} call.`);
+    if (!B) err(`A wounded squad is not listed on a ${k} call.`); else if (B.can) err(`A squad with every one of it wounded is offered for a ${k} call.`); else if (!B.why) err(`A squad that cannot go gives no reason on a ${k} call.`);
+    if (!rows.some(z => z.who === 'company')) err(`The Company is not among the answers to a ${k} call.`);
+    const first = rows[0]; if (!first || first.who !== 'squad' || !first.pick) err(`The Steward's pick does not come first on a ${k} call.`);
+    if (CS.noSquadWord(rows)) err(`A ${k} call says no squad can go while one can.`);
+    // nothing sent until the user picks
+    if (g.squads.list.some(q => q.trip)) err(`A squad rode out on a ${k} call before anyone picked it.`);
+    const next0 = JSON.stringify(g.realm.next || null), trip0 = JSON.stringify(g.realm.trip || null);
+    TG.answerCall(g, C.n, true, undefined, {squad: 1});
+    const q = g.squads.list.find(z => z.id === 1);
+    if (!q.trip || q.trip.call !== C.n) err(`The squad picked for a ${k} call did not ride.`);
+    if (T.calls.some(c => c.n === C.n && !c.answer)) err(`A ${k} call answered by a squad is still waiting.`);
+    if (JSON.stringify(g.realm.next || null) !== next0 || JSON.stringify(g.realm.trip || null) !== trip0) err(`Sending a squad on a ${k} call moved the Company.`);
+  }
+  // the same state settles the same way twice (no dice of its own): run a firebreak to its end twice
+  { const res = []; for (let i = 0; i < 2; i++){ const {g, TG, C, SQ} = await setup('firebreak', [[1, 'The Lanterns', 30, 4]]); TG.answerCall(g, C.n, true, undefined, {squad: 1});
+      const q = g.squads.list.find(z => z.id === 1), end = q.trip ? q.trip.arrive + 2*RE.HOUR : g.clock; let n = 0;
+      while ((g.clock || 0) < end && n++ < 400){ g.clock = (g.clock || 0) + RE.HOUR; SQ.squadsHour(g, false); }
+      res.push(JSON.stringify([q.record, q.purse, (g.squads.list.find(z => z.id === 1) || {}).trip ? 1 : 0])); }
+    if (res[0] !== res[1]) err('The same squad on the same firebreak settled two different ways.'); }
+  // no squad can go: said plainly
+  { const {g, C} = await setup('firebreak', [[3, 'The Bandaged', 20, 4, true]]); const rows = CS.callAnswerers(g, C);
+    if (!CS.noSquadWord(rows)) err('With no squad able, the call does not say so.'); }
+  return out; }
+
+export async function sim(){ return judge(); }
+export async function canary(){ return [(await judge('hurt')).length > 0]; }

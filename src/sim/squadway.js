@@ -37,7 +37,7 @@ const fitOf = (g, names) => (names || []).filter(n => g.heroes[n] && !injured(g,
 export function startOf(g, q){
   const t = g.clock || 0, T = q.trip;
   if (!T){ if (q.resting || t < (q.readyAt || 0)) return null; return {pts: [placePt('hall')], hours: 0, node: 'hall', at: t, word: 'from the hall', kind: 'hall'}; }
-  if (T.hunt || T.raid != null || T.recalled || T.callHome || T.hold || T.urgent || T.warband) return null;
+  if (T.hunt || T.raid != null || T.recalled || T.callHome || T.hold || T.urgent || T.warband || T.call != null) return null;      /* (answering an ally's call: never turned off it, sim/callsquads.js) */
   const A = squadAt(g, q); if (!A) return null;
   if (A.phase === 'delve'){ const node = T.dest || T.site; if (!node) return null;
     return {pts: [placePt(node)], hours: 0, node, at: T.done, word: `from ${placeName(node)}, once ${T.sq && T.sq.kind !== 'lair' ? 'its work there' : 'its contract'} is done`, kind: 'after'}; }

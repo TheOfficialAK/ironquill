@@ -144,6 +144,7 @@ const busyPlace = (g, id) => { const R = g.realm, T = R.trip; return !!((T && (T
 import { beastsDay } from './beasts.js';
 import { ashfallDay } from './ashfall.js';      /* the Ashfall War (AW5) */
 import { togetherDay, cultForced, cultHeld } from './together.js';
+import { squadHold } from './callsquads.js';      // a squad sent to hold the town for an ally (the owner, 16 Dec)
 import { warnDay, squadHolds } from './cultwarn.js';      // a Cult raid on a town warned a day ahead (iq-m5-327)      // guilds together (iq-m5-291, M6.3)
 import { ashDay } from './ashcult.js';      // the Cult's web: its Heralds, cells and schemes (iq-m5-346)
 import { roomDay } from './waitroom.js';
@@ -319,6 +320,10 @@ function cultRaids(g, D, r, day){
 /* the town held together (iq-m5-291): the Company there with the ally's party beside it, or the ally alone */
 function heldTogether(g, D, FC, day){
   const P = FC.P, r = rng(hashSeed('cultheld', P.id, day, g.realm.seed)), T = g.realm.trip, here = !!(T && T.phase === 'home' && T.place === P.id);
+  if (FC.C.squad != null && !here){ const S = squadHold(g, FC, day);      /* a squad of the guild sent to hold it beside the ally (sim/callsquads.js): the night fought by its own heroes */
+    if (S){ const L = fixLife(g), rec = L.places[P.id] || (L.places[P.id] = {visits: 0, regard: 0, price: 1, fest: -1, last: -1}); rec.raided = Math.floor((g.clock || 0)/HOUR) + 24; D.raids.push({day, place: P.id, held: S.held, with: S.q.name, squad: S.name});
+      if (S.held) addRegard(rec, 10); else { rec.price = Math.min(1.25, rec.price + .06); afterRaid(g, P.id); friendsRaided(g, P.id, t => feed(g, t)); }
+      if (D.raids.length > 20) D.raids.splice(0, D.raids.length - 20); return; } }
   const res = cultHeld(g, FC, here, r); if (!res) return;
   const L = fixLife(g), rec = L.places[P.id] || (L.places[P.id] = {visits: 0, regard: 0, price: 1, fest: -1, last: -1});
   const party = here ? (T.party || []).filter(n => g.heroes[n]) : [], lvU = party.length ? Math.round(party.reduce((a, n) => a + (g.heroes[n].lv || 1), 0)/party.length) : Math.round(res.heroes.reduce((a, h) => a + h.lv, 0)/Math.max(1, res.heroes.length));
