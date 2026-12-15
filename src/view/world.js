@@ -496,6 +496,10 @@ function easeOf(b, now, may){ const B = b.B; if (EASE_RM || !B || !B.obj || B.po
 const SNOWED = /^(d_(leaves|moss|dirt|mud|puddle|grass|weeds|flowers|stain|straw|crack)|g_(veg|crop))/;
 /* looking round a dungeon by a drag (iq-m5-338c): far, the share of the screen it may go each way; hold, seconds it stays once let go; tau, the glide back */
 export const LOOK = {far: .55, hold: .4, tau: .35};
+/* (memory, 15 Dec) a floor chunk's canvas given up when the store lets it go: made once here, out of the frame's draw, so the
+   store never keeps a frame's whole scope (and with it the frame's people, a town's carts and the old town) alive */
+const DROP_CHUNK = e => { e.cv.width = 0; e.cv.height = 0; };
+
 export class WorldView {
   constructor(){ this.cam = null; this.fx = []; this.nums = []; this.light = document.createElement('canvas'); this.floorKey = -1; this.dead = new Map(); }
   resize(w, h){ this.w = w; this.h = h; this.light.width = w; this.light.height = h; }
@@ -1090,7 +1094,7 @@ export class WorldView {
           if (GROUND.on && !G && was){ if (was.sk === -1) GROUND_FALLBACK.n++; g.drawImage(was.cv, u0 + ox, v0 + oy); continue; }      // (sk -1: the stand-in kept, PLAINKEEP)
           if (GROUND.on && !G && PLAINKEEP.on){ this.pending = true; const cv = (ck && ck.cv) || document.createElement('canvas'); cv.width = cw; cv.height = chh; const q = cv.getContext('2d'); q.imageSmoothingEnabled = false;
             plainFloor(q, list); lowThings(q, Sx, c0, r0);
-            if (ck){ ck.seen = seen; ck.sig = sig; ck.sk = -1; } else ck = {cv, seen, sig, sk: -1}; cache.set(key, ck); CANVAS.set(cache.id + key, ck, cw*chh, e => { e.cv.width = 0; e.cv.height = 0; });
+            if (ck){ ck.seen = seen; ck.sig = sig; ck.sk = -1; } else ck = {cv, seen, sig, sk: -1}; cache.set(key, ck); CANVAS.set(cache.id + key, ck, cw*chh, DROP_CHUNK);
             g.drawImage(cv, u0 + ox, v0 + oy); continue; }
           if (GROUND.on && !G){ this.pending = true; plainFloor(g, list.map(([c, r, x, y]) => [c, r, x + u0 + ox, y + v0 + oy])); lowThings(g, (c, r) => { const [x, y] = Sx(c, r); return [x + u0 + ox, y + v0 + oy]; }, c0, r0); continue; }
           const cv = (ck && ck.cv) || document.createElement('canvas'); cv.width = cw; cv.height = chh; const q = cv.getContext('2d'); q.imageSmoothingEnabled = false;
@@ -1102,7 +1106,7 @@ export class WorldView {
           wallShade(q, Sx, c0, r0, cw, chh);
           lowThings(q, Sx, c0, r0);
           // the same entry when its canvas is reused: a new entry made the cache let go of the old one, blanking this very canvas
-          if (ck){ ck.seen = seen; ck.sig = sig; ck.sk = snk; } else ck = {cv, seen, sig, sk: snk}; cache.set(key, ck); if (GROUND.on) CANVAS.set(cache.id + key, ck, cw*chh, e => { e.cv.width = 0; e.cv.height = 0; }); }
+          if (ck){ ck.seen = seen; ck.sig = sig; ck.sk = snk; } else ck = {cv, seen, sig, sk: snk}; cache.set(key, ck); if (GROUND.on) CANVAS.set(cache.id + key, ck, cw*chh, DROP_CHUNK); }
         else if (GROUND.on) CANVAS.get(cache.id + key);
         g.drawImage(ck.cv, u0 + ox, v0 + oy); }
     } else paintFloor(g, cells, S, decalsOf(d, run).filter(dc => { if (!exp[dc.r*d.W + dc.c]) return false; const [x, y] = S(dc.c, dc.r); return !(x < -40 || x > W + 40 || y < -30 || y > H + 30); }));
