@@ -2327,7 +2327,13 @@ function reachSpot(run, h, tgt, rg){
 /* a foe its friends already stand round: two or more of the party at blade's reach of it, and this hero behind them */
 function ringed(run, h, tgt){
   let n = 0; for (const q of run.heroes) if (q !== h && q.alive && !q.downed && dist(q, tgt) < 1.25 && dist(q, tgt) < dist(h, tgt)) n++;
-  return n >= 2; }
+  if (n >= 2) return true;
+  /* (15 Dec) a foe in a corner: every open side of it taken by a friend nearer than this hero (a great centipede against two
+     walls, one friend at each open side: a rogue behind them stood with no reason, hollowmere seed 6143) */
+  const cx = Math.floor(tgt.x), cy = Math.floor(tgt.y); let open = 0;
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const x = cx + dx, y = cy + dy; if (!passable(run.d, x, y, run.gateOpen)) continue;
+    if (!run.heroes.some(q => q !== h && q.alive && !q.downed && Math.floor(q.x) === x && Math.floor(q.y) === y && dist(q, tgt) < dist(h, tgt))) open++; }
+  return open === 0; }
 function outOfLane(run, h){
   for (const a of standing(run)){ if (a === h || !isRanged(a) || !a.target || !a.target.alive || a.target.team === a.team) continue; if (!tacInLane(a, a.target, [h])) continue;
     const dx = a.target.x - a.x, dy = a.target.y - a.y, l = Math.hypot(dx, dy) || 1, sd = ((h.x - a.x)*dy - (h.y - a.y)*dx) >= 0 ? 1 : -1;

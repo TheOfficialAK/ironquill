@@ -31,6 +31,9 @@ const awakeNear = (run, x, y, r) => { let best = null, bd = r; for (const f of r
 const foeNear = (run, x, y, r) => { const d = run.d, ex = run.explored; return run.foes.some(f => f.alive && !f.hidden && f.kind !== 'cage' && Math.hypot(f.x - x, f.y - y) < (f.aware ? r : Math.min(r, GCAMP.pass)) && (f.aware || !ex || ex[Math.floor(f.y)*d.W + Math.floor(f.x)])); };      /* (one that has not woken is passed as the Company passed it, a few tiles off: the guards once waited all night at the way in for a sleeping chitterer 7 tiles from their path, Hollowmere seed 9100) */      /* (one asleep behind a wall in a room nobody has seen is not a fight) */
 /* a cell they may stand on: open ground the party has seen, off a trap, a puzzle's cells, a chasm and the stairs */
 function okCell(run, i){ const d = run.d; return d.tiles[i] === 1 && !d.block[i] && !!(run.explored && run.explored[i]) && !(d.chasm && d.chasm[i]) && !(d.bridge && d.bridge[i]); }
+/* a cell they may walk over on the way: those, and a bridge the party has crossed (never stopped on: the night's camp across a
+   bridge left them at the way in all night, Kingsgrave seed 9117, 15 Dec) */
+const passCell = (run, i) => okCell(run, i) || !!(run.d.bridge && run.d.bridge[i] && run.d.tiles[i] === 1 && !run.d.block[i] && run.explored && run.explored[i] && !(run.d.chasm && run.d.chasm[i]));
 /* the next point on the way to the seen ground a follower reaches furthest ahead of an awake foe (breadth first from both,
    within a short reach); null when where they stand is already the best of it */
 function fleeStep(run, f, foe){ const d = run.d, W = d.W, R = 16, at = (x, y) => Math.floor(y)*W + Math.floor(x);
@@ -45,8 +48,8 @@ function fleeStep(run, f, foe){ const d = run.d, W = d.W, R = 16, at = (x, y) =>
 /* the shortest way through seen, open ground (breadth first on the floor's cells); null when there is none */
 function wayTo(run, sx, sy, tx, ty){ const d = run.d, W = d.W, s = Math.floor(sy)*W + Math.floor(sx), t = Math.floor(ty)*W + Math.floor(tx); if (s === t) return [[tx, ty]];
   const prev = new Int32Array(W*d.H).fill(-1), q = [s]; prev[s] = s; let best = -1, bd = 3;      /* (the target itself, else the reachable cell nearest it within three paces) */
-  for (let k = 0; k < q.length; k++){ const c = q[k], cx = c % W, cy = (c / W) | 0, dd = Math.hypot(cx + .5 - tx, cy + .5 - ty); if (c === t){ best = c; break; } if (dd < bd){ bd = dd; best = c; }
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const n = (cy + dy)*W + cx + dx; if (cx + dx < 0 || cx + dx >= W || prev[n] >= 0 || !okCell(run, n)) continue; prev[n] = c; q.push(n); } }
+  for (let k = 0; k < q.length; k++){ const c = q[k], cx = c % W, cy = (c / W) | 0, dd = Math.hypot(cx + .5 - tx, cy + .5 - ty); const ok = c === s || okCell(run, c); if (c === t && ok){ best = c; break; } if (ok && dd < bd){ bd = dd; best = c; }
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const n = (cy + dy)*W + cx + dx; if (cx + dx < 0 || cx + dx >= W || prev[n] >= 0 || !passCell(run, n)) continue; prev[n] = c; q.push(n); } }
   if (best < 0) return null; if (best === s) return []; const out = []; for (let c = best; c !== s; c = prev[c]) out.push([(c % W) + .5, ((c / W) | 0) + .5]); out.reverse(); if (best === t) out[out.length - 1] = [tx, ty]; return out; }
 /* the floor's way in: the stair the party came down by, a step in from it, and the spots round it where they wait */
 function wayIn(run){ const d = run.d, [x, y] = d.start || [run.heroes[0].x, run.heroes[0].y], out = [], W = d.W;
