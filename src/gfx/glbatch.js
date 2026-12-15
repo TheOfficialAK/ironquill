@@ -222,6 +222,7 @@ export class BatchContext {
     if (G && (!groupable || G.comp !== comp)) this.layGroup();
     this.toS(); const s = this.s; if (s.globalCompositeOperation !== (groupable ? comp : 'source-over')) s.globalCompositeOperation = groupable ? comp : 'source-over';
     fn(s); GL.f.fall++;
+    if (GL.trace){ const st = (new Error().stack || '').split('\n').slice(2).find(l => /\/src\/(?!gfx\/glbatch)/.test(l)) || '?', m = st.match(/src\/([^?:)]+)[^:]*:(\d+)/), k = (m ? m[1] + ':' + m[2] : '?') + ' ' + comp; const A = GL.fallAt || (GL.fallAt = {}); A[k] = (A[k] || 0) + 1; }      // (the checks: who draws on the scratch canvas)
     if (!this.grp) this.grp = {comp, b: [box[0], box[1], box[2], box[3]]}; else { const B = this.grp.b; if (box[0] < B[0]) B[0] = box[0]; if (box[1] < B[1]) B[1] = box[1]; if (box[2] > B[2]) B[2] = box[2]; if (box[3] > B[3]) B[3] = box[3]; }
     if (!groupable) this.layGroup(); }
   layGroup(){ const G = this.grp; if (!G) return; this.grp = null; const [x0, y0, x1, y1] = G.b, b = BLEND[G.comp] ?? 0;
