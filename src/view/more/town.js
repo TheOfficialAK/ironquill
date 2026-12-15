@@ -800,12 +800,12 @@ function townModels3(MODELS, MAT, P, H){
   const basket = (s, x, y, z, r, h, m) => s.push(cone(x, y, r*.78, r, z, z + h, m || 'osier', {cut: [cone(x, y, r*.6, r*.86, z + 1, z + h + 2, 'osier')]}), cyl(x, y, r*1.03, z + h - .8, z + h, 'wicker', {noLine: true}));
   const jar = (s, x, y, z, r, h, m, top) => s.push(cyl(x, y, r, z, z + h*.8, m), cyl(x, y, r*.6, z + h*.8, z + h, m, {noLine: true}), cyl(x, y, r*.66, z + h, z + h + .6, top || 'oak', {noLine: true}));
   // a beast in the round (a goat, a horse): its body, legs, neck and head, facing a (radians in the x-y plane); s: size
-  const beast = (s, x, y, a, m, sz, o) => { o = o || {}; const ca = Math.cos(a), sa = Math.sin(a), L = .22*sz, Wd = .08*sz, hz = 9*sz;
-    for (const [u, w] of [[.7, .5], [.7, -.5], [-.7, .5], [-.7, -.5]]) s.push(rod([x + ca*L*u - sa*Wd*w, y + sa*L*u + ca*Wd*w, 0], [x + ca*L*u - sa*Wd*w, y + sa*L*u + ca*Wd*w, hz], .55*sz, m, {noLine: true}));
-    s.push(ell(x, y, hz + 2.4*sz, Wd + Math.abs(ca)*L*.9, Wd + Math.abs(sa)*L*.9, 3*sz, m));
-    const nx = x + ca*L*1.05, ny = y + sa*L*1.05; s.push(rod([nx, ny, hz + 3*sz], [nx + ca*.08*sz, ny + sa*.08*sz, hz + 7*sz], 1.3*sz, m), ell(nx + ca*.13*sz, ny + sa*.13*sz, hz + 7.4*sz, .06*sz + Math.abs(ca)*.04*sz, .06*sz + Math.abs(sa)*.04*sz, 1.6*sz, o.head || m));
-    s.push(rod([x - ca*L, y - sa*L, hz + 3.6*sz], [x - ca*L*1.25, y - sa*L*1.25, hz + .6*sz], .5*sz, o.tail || m, {noLine: true}));
-    if (o.horns) s.push(rod([nx + ca*.1*sz, ny + sa*.1*sz, hz + 8.6*sz], [nx - ca*.02*sz, ny - sa*.02*sz, hz + 10.6*sz], .35*sz, o.horns, {noLine: true}));
+  const beast = (s, x, y, a, m, sz, o) => { o = o || {}; const z0 = o.z || 0, ca = Math.cos(a), sa = Math.sin(a), L = .22*sz, Wd = .08*sz, hz = 9*sz;
+    for (const [u, w] of [[.7, .5], [.7, -.5], [-.7, .5], [-.7, -.5]]) s.push(rod([x + ca*L*u - sa*Wd*w, y + sa*L*u + ca*Wd*w, z0], [x + ca*L*u - sa*Wd*w, y + sa*L*u + ca*Wd*w, z0 + hz], .55*sz, m, {noLine: true}));
+    s.push(ell(x, y, z0 + hz + 2.4*sz, Wd + Math.abs(ca)*L*.9, Wd + Math.abs(sa)*L*.9, 3*sz, m));
+    const nx = x + ca*L*1.05, ny = y + sa*L*1.05; s.push(rod([nx, ny, z0 + hz + 3*sz], [nx + ca*.08*sz, ny + sa*.08*sz, z0 + hz + 7*sz], 1.3*sz, m), ell(nx + ca*.13*sz, ny + sa*.13*sz, z0 + hz + 7.4*sz, .06*sz + Math.abs(ca)*.04*sz, .06*sz + Math.abs(sa)*.04*sz, 1.6*sz, o.head || m));
+    s.push(rod([x - ca*L, y - sa*L, z0 + hz + 3.6*sz], [x - ca*L*1.25, y - sa*L*1.25, z0 + hz + .6*sz], .5*sz, o.tail || m, {noLine: true}));
+    if (o.horns) s.push(rod([nx + ca*.1*sz, ny + sa*.1*sz, z0 + hz + 8.6*sz], [nx - ca*.02*sz, ny - sa*.02*sz, z0 + hz + 10.6*sz], .35*sz, o.horns, {noLine: true}));
     return s; };
 
   /* ---------------------------------------------------------------- the market: more trades' stalls */
@@ -1272,11 +1272,12 @@ function townModels3(MODELS, MAT, P, H){
     return {w: 1, h: 1, solids: s}; });
   // a goat pen: a wattle fence round a patch of trodden ground, a hay rack on the back of it, a goat on her block and a kid,
   // the milking pail
-  add('tx_goatpen', (look, sd) => { const s = [], wat = (x0, y0, x1, y1) => { const L = Math.hypot(x1 - x0, y1 - y0), n = Math.round(L/.14); for (let i = 0; i <= n; i++){ const t = i/n; s.push(rod([x0 + (x1 - x0)*t, y0 + (y1 - y0)*t, 0], [x0 + (x1 - x0)*t, y0 + (y1 - y0)*t, 10 + (i % 2)], .45, 'osier', {noLine: true})); } s.push(obox([(x0 + x1)/2, (y0 + y1)/2, 6], [(x1 - x0)/L, (y1 - y0)/L, 0], [-(y1 - y0)/L, (x1 - x0)/L, 0], [0, 0, 1], L*K/2, .6, 3.6, 'osier')); };
+  add('tx_goatpen', (look, sd) => { const s = [], wat = (x0, y0, x1, y1) => { const L = Math.hypot(x1 - x0, y1 - y0), n = Math.round(L/.14); for (let i = 0; i <= n; i++){ const t = i/n; s.push(rod([x0 + (x1 - x0)*t, y0 + (y1 - y0)*t, 0], [x0 + (x1 - x0)*t, y0 + (y1 - y0)*t, 7 + (i % 2)], .45, 'osier', {noLine: true})); } s.push(obox([(x0 + x1)/2, (y0 + y1)/2, 6], [(x1 - x0)/L, (y1 - y0)/L, 0], [-(y1 - y0)/L, (x1 - x0)/L, 0], [0, 0, 1], L*K/2, .6, 3.6, 'osier')); };
     wat(.08, .1, 1.92, .1); wat(.08, .1, .08, .9); wat(1.92, .1, 1.92, .9); wat(.08, .9, .7, .9); wat(1.3, .9, 1.92, .9);
     s.push(box(.3, .14, 7, 1.1, .32, 14, 'wood', {cut: [box(.36, .18, 9, 1.04, .4, 16, 'wood')]}), ell(.7, .24, 12.6, .34, .08, 2.6, 'hay', {noLine: true}));
-    beast(s, 1.4, .5, Math.PI, look % 2 ? 'tx_goat' : 'chestnut', .8, {horns: 'pale', head: look % 2 ? 'tx_goat' : 'chestnut'});
-    beast(s, .6, .62, .4, 'tx_goat', .5, {});
+    s.push(box(1.12, .32, 0, 1.68, .68, 3, 'oak'));      // the milking block she stands on, so she shows over the wattle (15 Dec: readable at 1x)
+    beast(s, 1.4, .5, Math.PI, 'tx_goat', .75, {horns: 'oak', head: look % 2 ? 'chestnut' : 'tx_goat', tail: 'tx_goat', z: 3}); s.push(rod([1.25, .5, 3 + 10.6], [1.24, .5, 3 + 9.0], .3, 'chestnut', {noLine: true}));      // a white nanny, her dark horns and beard
+    beast(s, .6, .62, .4, look % 2 ? 'chestnut' : 'tx_goat', .62, {head: 'tx_goat'});
     s.push(cyl(1.72, .72, .08, 0, 3.6, 'oak'), cyl(1.72, .72, .07, 3.2, 3.5, 'pale', {noLine: true}));
     return {w: 2, h: 1, solids: s}; });
   // cold frames: two brick-walled frames with their glass lights, one propped open on a stick, seedlings in rows under them,

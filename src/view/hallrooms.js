@@ -241,7 +241,7 @@ function grandHearth(L, B, put, PL){ const d = L.d, W = d.W; if (!HX_HEARTH_ON |
    knob, how many a room takes (by its id, else per), 0 for none */
 export const HX_DENSITY = {per: 3, great: 10, staffhouse: 4, lodge: 8, trophy: 6, archive: 6, tavern: 7, captains: 4, chapel: 4, infirmary: 5, bathhouse: 3, maproom: 3, quarters: 0, vault: 0, trophy_beasts: 0};
 export const HX_EXTRA = {
-  great: [['hx_armswall', 'wall'], ['hx_longdresser', 'wall'], ['hx_guildshrine', 'wall', 2], ['hx_gallery', 'wall', 3], ['hx_harnesspair', 'wall', 2], ['hx_buffet', 'wall'], ['hx_candletree', 'free'], ['hx_plinth', 'free', 3], ['hx_standard', 'free'], ['hx_candletree', 'free'], ['hx_harp', 'free', 4], ['hx_rolllectern', 'free'], ['hx_maptable', 'free', 3], ['hx_ewerstand', 'free'], ['hx_wassailbowl', 'free', 2], ['hx_speresscreen', 'wall', 2], ['hx_carvingtable', 'free'], ['hx_hallorgan', 'wall', 3], ['hx_minstreldais', 'free', 3]],
+  great: [['hx_sandtable', 'free', 2], ['hx_armswall', 'wall'], ['hx_longdresser', 'wall'], ['hx_guildshrine', 'wall', 2], ['hx_gallery', 'wall', 3], ['hx_harnesspair', 'wall', 2], ['hx_buffet', 'wall'], ['hx_candletree', 'free'], ['hx_plinth', 'free', 3], ['hx_standard', 'free'], ['hx_candletree', 'free'], ['hx_harp', 'free', 4], ['hx_rolllectern', 'free'], ['hx_maptable', 'free', 3], ['hx_ewerstand', 'free'], ['hx_wassailbowl', 'free', 2], ['hx_speresscreen', 'wall', 2], ['hx_carvingtable', 'free'], ['hx_hallorgan', 'wall', 3], ['hx_minstreldais', 'free', 3]],
   tavern: [['hx_range', 'wall'], ['hx_bakeoven', 'wall'], ['hx_sink', 'wall'], ['hx_kitchentable', 'free'], ['hx_potrack', 'wall'], ['hx_spit', 'free', 2], ['hx_choppingblock', 'free'], ['hx_flourbin', 'wall'], ['hx_hamrack', 'free', 2], ['hx_cheesepress', 'wall', 3],
     ['hx_barcounter', 'free'], ['hx_gametable', 'free'], ['hx_alecask', 'wall'], ['hx_winerack', 'wall'], ['hx_caskrack', 'wall', 2], ['hx_hearthbench', 'free'], ['hx_brewcopper', 'wall', 2], ['hx_kneadtrough', 'free'], ['hx_meatsafe', 'wall'], ['hx_churn', 'free'], ['hx_boothsettle', 'free', 2]],      // (the tavern the Quarter's kitchen too)
   tavern_store: [['hx_caskrack', 'wall'], ['hx_winerack', 'wall'], ['hx_alecask', 'wall'], ['hx_trestlestack', 'wall'], ['hx_cheeserack', 'wall'], ['hx_applerack', 'wall'], ['hx_meatsafe', 'wall']],
@@ -250,7 +250,7 @@ export const HX_EXTRA = {
   archive: [['hx_librarybay', 'wall'], ['hx_readingdesk', 'free'], ['hx_scrollrack', 'wall'], ['hx_bookcart', 'free'], ['hx_rolllectern', 'free'], ['hx_charttable', 'free'], ['hx_orrery', 'free'], ['hx_telescope', 'free'], ['hx_chaineddesk', 'free', 2], ['hx_copydesk', 'free'], ['hx_bookpress', 'free'], ['hx_archivestacks', 'free', 2], ['hx_readingcarrel', 'wall']],
   archive_muniment: [['hx_scrollrack', 'wall'], ['hx_planchest', 'wall'], ['hx_deedchest', 'wall']],
   library: [['hx_librarybay', 'wall'], ['hx_scrollrack', 'wall'], ['hx_bookcart', 'free'], ['hx_archivestacks', 'free'], ['hx_readingcarrel', 'wall'], ['hx_chaineddesk', 'free'], ['hx_copydesk', 'free']],
-  maproom: [['hx_maptable', 'free'], ['hx_planchest', 'wall'], ['hx_charttable', 'free'], ['hx_orrery', 'free'], ['hx_astrolabe', 'free'], ['hx_sandtable', 'free'], ['hx_muralquadrant', 'wall']],
+  maproom: [['hx_planchest', 'wall'], ['hx_orrery', 'free'], ['hx_astrolabe', 'free'], ['hx_telescope', 'free'], ['hx_muralquadrant', 'wall']],      /* (15 Dec: its war table fills the floor, so pieces that fit its walls and corners; the sand table to the great hall) */
   observatory: [['hx_orrery', 'free'], ['hx_telescope', 'free'], ['hx_astrolabe', 'free'], ['hx_muralquadrant', 'wall']],
   forge: [['hx_armourer', 'free'], ['hx_toolwall', 'wall'], ['hx_swageblock', 'free'], ['hx_triphammer', 'free', 2], ['hx_buffwheel', 'free'], ['hx_helmstakes', 'free'], ['hx_ringtable', 'free']],
   armoury: [['hx_swordrack', 'wall'], ['hx_mailstand', 'free'], ['hx_arrowbins', 'wall'], ['hx_bowrack', 'wall'], ['hx_bardinghorse', 'free', 2], ['hx_fletchtable', 'free'], ['hx_ballista', 'free', 3], ['hx_ringtable', 'free']],
@@ -275,6 +275,7 @@ export const HX_EXTRA = {
   menagerie: [['hx_tackchest', 'wall'], ['hx_birdcage', 'free'], ['hx_beastpen', 'free'], ['hx_hawkperch', 'free']],
   heroes: [['hx_questboard', 'wall'], ['hx_plinth', 'free'], ['hx_greatchair', 'free'], ['hx_heroarmour', 'free'], ['hx_skaldchair', 'free'], ['hx_bannerrack', 'wall'], ['hx_fallenstones', 'free']],
   yard_shed: [['hx_choppingblock', 'free']]};
+const entryFoot = id => { const e = CATALOGUE[id]; return e && e.foot ? e.foot[0]*e.foot[1] : 1; };
 const hxh = (x, y, k) => { let h = Math.imul(x + 41, 374761393) ^ Math.imul(y + 13, 668265263) ^ Math.imul((k | 0) + 3, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0)/4294967296; };
 const frontFree = (d, o) => { const W = d.W, [dx, dy] = DIRS[(o.v >> 10) & 3], cells = [];
   if (dx) for (let y = o.y; y < o.y + o.h; y++) cells.push([dx > 0 ? o.x + o.w : o.x - 1, y]); else for (let x = o.x; x < o.x + o.w; x++) cells.push([x, dy > 0 ? o.y + o.h : o.y - 1]);
@@ -290,7 +291,7 @@ export function hxDress(L, put, PL, objs, unput, salt){ salt = salt | 0;      /*
     const order = list.filter(q => (q[2] || 0) <= t).map((q, k) => [hxh(B.x + salt, B.y ^ (salt >>> 7), k), q]).sort((a, b) => a[0] - b[0]).map(q => q[1]); let got = 0;
     for (const [id, where] of order){ if (got >= want) break; const cells = [];
       const m = w < 8 || h < 6 ? 1 : 2, floor = []; for (let y = y0 + m; y < y0 + h - m; y++) for (let x = x0 + m; x < x0 + w - m; x++) if (B.id !== 'great' || ((x - x0 <= 6 || x - x0 >= w - 7) && y - y0 !== 12)) floor.push([x, y]);      // (the great hall's floor its side aisles: the feast's tables and the cross walk kept)
-      if (where === 'wall'){ for (let x = x0; x < x0 + w; x++) cells.push([x, y0]); for (let y = y0 + 1; y < y0 + h - 1; y++) cells.push([x0, y]); } else cells.push(...floor);
+      if (where === 'wall'){ for (let x = x0; x < x0 + w; x++) cells.push([x, y0]); for (let y = y0 + 1; y < y0 + h - 1; y++) cells.push([x0, y]); } else { cells.push(...floor); if (m === 1 && /^hx_/.test(id) && (entryFoot(id) || 1) === 1) for (let y = y0 + 1; y < y0 + h - 1; y++) cells.push([x0 + w - 1, y]); }      /* (a small room's one-cell pieces may also stand along its far side wall, its floor so often filled by its own table) */
       if (!cells.length) continue; const k0 = Math.floor(hxh(B.x + id.length, B.y, got)*cells.length);
       for (let k = 0; k < cells.length; k++){ const [x, y] = cells[(k0 + k) % cells.length]; if (nearDoor(x, y)) continue;
         const o = put(id, x, y, 0, {face: [cx, cy]}); if (!o) continue;

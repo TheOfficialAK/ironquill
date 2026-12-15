@@ -974,12 +974,17 @@ export function hallModels(MODELS, MAT, P){
     return {w: 2, h: 1, solids: s}; };
   // the barding horse (2x1): a wooden horse made to carry a warhorse's harness, dressed in its caparison of the guild's
   // colours, a steel chanfron on its face and the crupper's plate over its rump
-  MODELS.hx_bardinghorse = (lk) => { const s = [], c = CL[lk & 3];
-    for (const x of [.4, 1.55]) for (const y of [.36, .64]) s.push(rod([x, y, 10], [x + (x < 1 ? -.08 : .08), y + (y < .5 ? -.08 : .08), 0], .9, 'oak', NL));
-    s.push(ell(1, .5, 12.4, .8, .24, 3, 'oak'), rod([1.7, .5, 13], [1.9, .5, 19], 1.8, 'oak'), box(1.78, .4, 18, 2, .6, 21, 'oak'), box(1.82, .42, 18.6, 2, .58, 21.4, 'steel', NL), cone(1.9, .5, .05, .01, 21.4, 23, 'steel', NL));
-    s.push(box(.24, .24, 6, 1.76, .26, 13, c), box(.24, .74, 6, 1.76, .76, 13, c), gable(.22, .22, 1.78, .78, 13, 15.6, 'x', c, NL));
-    s.push(box(.3, .22, 6, 1.7, .25, 7, 'gold', NN), box(.3, .75, 6, 1.7, .78, 7, 'gold', NN), box(.9, .73, 8.4, 1.2, .78, 11.8, 'gold', NL));
-    s.push(ell(.4, .5, 14.4, .32, .24, 1.6, 'steel'), ell(1.3, .5, 15.4, .26, .22, 1, 'leather'), box(1.24, .28, 10, 1.36, .3, 15, 'leather', NL));
+  MODELS.hx_bardinghorse = (lk) => { const s = [], c = CL[lk & 3];      /* (redrawn 15 Dec: a horse first, its neck and head high, legs and tail showing; the cloth only on its back) */
+    for (const x of [.42, 1.5]) for (const y of [.36, .64]) s.push(rod([x, y, 11.5], [x + (x < 1 ? -.1 : .1), y + (y < .5 ? -.06 : .06), 0], .95, 'oak', NL), cyl(x + (x < 1 ? -.1 : .1), y + (y < .5 ? -.06 : .06), .07, 0, 1, 'iron', NN));      // (four splayed legs, iron-shod)
+    s.push(ell(.98, .5, 13.4, .74, .22, 2.6, 'oak'));      // the barrel of its body
+    s.push(rod([1.5, .5, 14.2], [1.78, .5, 20.4], 2.2, 'oak'), rod([1.72, .5, 20.6], [1.97, .5, 17.6], 1.7, 'oak'), ell(1.74, .5, 20.8, .1, .09, 1.3, 'oak'));      // the neck reared high, the long head bowed forward, the poll
+    s.push(cone(1.7, .43, .04, .01, 21.6, 23.4, 'oak', NL), cone(1.7, .57, .04, .01, 21.6, 23.4, 'oak', NL));      // its two ears
+    for (let k = 0; k < 6; k++) s.push(rod([1.5 + k*.045, .5, 15.4 + k*1.0], [1.44 + k*.045, .5, 16.4 + k*1.0], .5, 'hx_pelt', NN));      // the mane down its neck
+    s.push(rod([.24, .5, 14], [.1, .5, 11], .8, 'hx_pelt', NL), rod([.1, .5, 11], [.06, .5, 7.6], .55, 'hx_pelt', NL));      // the tail of horsehair
+    s.push(obox([1.86, .5, 19.2], [.36, 0, -.93], [0, 1, 0], [.93, 0, .36], 2.8, 1.6, .35, 'steel'), ell(1.9, .5, 21.2, .05, .05, .4, 'gold', NN));      // the chanfron down its face, a boss on the brow
+    s.push(box(.34, .26, 10.6, 1.56, .28, 14.2, c), box(.34, .72, 10.6, 1.56, .74, 14.2, c), ell(.95, .5, 15.6, .55, .26, .8, c, NL));      // the caparison on its back only, the legs below it free
+    s.push(box(.36, .25, 10.4, 1.54, .29, 10.8, 'gold', NN), box(.36, .71, 10.4, 1.54, .75, 10.8, 'gold', NN), box(.86, .72, 11.4, 1.08, .76, 13.6, 'gold', NL));      // its gold hem and the guild's badge
+    s.push(ell(.5, .5, 15.2, .18, .17, .6, 'steel'), ell(1.18, .5, 16.1, .2, .18, .9, 'leather'));      // the crupper's plate, the saddle's seat
     return {w: 2, h: 1, solids: s}; };
   // the fletcher's board (2x1): a long sloping board on trestles, shafts laid along it to be fletched, a bundle of shafts
   // stood in a sheaf, a pot of grey goose feathers, the glue pot warming on a little brazier

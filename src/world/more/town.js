@@ -370,7 +370,7 @@ export const TOWN = {
     exempt: 'linen laid out and wetted to bleach in the sun; the washerwomen come with the living world'},
   tx_rabbithutch: {g: 'home', foot: [1, 1], turns: 4, cm: [154, 168], front: [0, 'free'], zones: Z, life: {use: 'tend', n: 1},
     use: U('rummage', 0.35, 'the rabbits fed with greens and their straw changed', '', 1)},
-  tx_goatpen: {g: 'home', foot: [2, 1], turns: 4, cm: [107, 117], front: [0, 'free'], zones: Z, life: {use: 'tend', n: 1},
+  tx_goatpen: {g: 'home', foot: [2, 1], turns: 4, cm: [120, 132], front: [0, 'free'], zones: Z, life: {use: 'tend', n: 1},
     use: U('scatter', 0.2, 'hay forked into the rack, the goat milked into the pail', 'farmer|goatherd|dairy|milk', 1)},
   tx_coldframe: {g: 'decor', foot: [2, 1], turns: 4, cm: [88, 96], front: [0, 'free'], zones: Z, life: {use: 'tend', n: 1},
     use: U('kneel', 0.15, 'seedlings pricked out, the lights propped open to the sun', 'gardener|farmer|herb', 1)},
