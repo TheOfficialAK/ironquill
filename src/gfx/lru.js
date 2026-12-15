@@ -5,7 +5,10 @@
    each cache is.
    iq-m5-325 (the user, 19 Nov: the game slowed after a long watch on the phone): each entry remembers when it was last
    asked for (LRU_CLOCK.t, seconds, set once a frame by view/memtrim.js), so art not drawn for a while can be let go
-   (trimIdle, trimLru); what is on screen is asked for every frame, so it is never the one dropped */
+   (trimIdle, trimLru); what is on screen is asked for every frame, so it is never the one dropped.
+   WebGL stage 3 (the user's iPhone in Highmoor, 15 Dec: 80 pictures of buildings and props painted again every frame): a
+   cache never lets go of what was asked for this very moment, even past its budget, so a view that needs more than the
+   budget holds keeps it all painted once, not painting the oldest of it again each frame; trimIdle lets it go once unseen */
 const ALL = [];
 export const LRU_CLOCK = {t: 0};
 export class PixelLru {
@@ -14,14 +17,14 @@ export class PixelLru {
   get(k){ if (!this.map.has(k)) return undefined; const e = this.map.get(k); this.map.delete(k); this.map.set(k, e); e.t = LRU_CLOCK.t; return e.v; }
   set(k, v){ const old = this.map.get(k); if (old){ this.px -= old.n; this.map.delete(k); }
     const n = Math.max(1, this.sizeOf(v) | 0); this.map.set(k, {v, n, t: LRU_CLOCK.t}); this.px += n;
-    for (const [k2, e] of this.map){ if (this.px <= this.budget) break; if (k2 === k) continue; this.map.delete(k2); this.px -= e.n; this.drops++; if (this.onDrop) this.onDrop(k2, e.v); }
+    for (const [k2, e] of this.map){ if (this.px <= this.budget || (e.t === LRU_CLOCK.t && LRU_CLOCK.t > 0)) break; if (k2 === k) continue; this.map.delete(k2); this.px -= e.n; this.drops++; if (this.onDrop) this.onDrop(k2, e.v); }
     return v; }
   /* used without being asked for (a holder drawing what it was given): kept fresh, and counted again if it had been dropped */
   touch(k, v){ const e = this.map.get(k); if (e){ if (e.t !== LRU_CLOCK.t){ this.map.delete(k); this.map.set(k, e); e.t = LRU_CLOCK.t; } return; } if (v !== undefined) this.set(k, v); }
   /* what k holds grew by n pixels after it was kept (a look's sheets and pages filling): counted, and the least recently
      used beyond the budget let go (never k itself) */
   grow(k, n){ const e = this.map.get(k); if (!e || !n) return; e.n += n; this.px += n;
-    if (this.px > this.budget) for (const [k2, e2] of this.map){ if (this.px <= this.budget) break; if (k2 === k) continue; this.map.delete(k2); this.px -= e2.n; this.drops++; if (this.onDrop) this.onDrop(k2, e2.v); } }
+    if (this.px > this.budget) for (const [k2, e2] of this.map){ if (this.px <= this.budget || (e2.t === LRU_CLOCK.t && LRU_CLOCK.t > 0)) break; if (k2 === k) continue; this.map.delete(k2); this.px -= e2.n; this.drops++; if (this.onDrop) this.onDrop(k2, e2.v); } }
   /* the value for k, made (and kept) when missing */
   take(k, make){ if (this.map.has(k)) return this.get(k); return this.set(k, make()); }
   /* let go of what was not asked for in the last `age` seconds (oldest first: the map is in the order of last use) */

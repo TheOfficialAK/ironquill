@@ -38,6 +38,9 @@ const SLOW = +(process.env.SLOW || 4), SECS = +(process.env.SECS || 3), PROFILE 
 const STALE_PX = 50;      // (a handful of pixels a picture is the edge of a soft shape laid in another order; a patch left stale is a patch's worth, hundreds)
 const MAX_WORK = +(process.env.MAX_WORK || 24), LIGHT = !!process.env.LIGHT || /^towns:/.test(SCENES0);
 const LV = +(process.env.LV || 34);
+// GL=1: the same scenes drawn by the graphics chip (WebGL stage 1, src/gfx/glbatch.js); each also reports the chip's batches a
+//   frame, the quads, the pictures copied to it, the calls drawn on the scratch canvas and laid as layers, and any blend it lacks
+const GPU = !!process.env.GL;
 const corpus = label => { const dir = path.join(ROOT, 'tools/savecorpus'), b = fs.readdirSync(dir).sort((a, c) => a.localeCompare(c, undefined, {numeric: true})).reverse().find(d => fs.existsSync(path.join(dir, d, label + '.json.br')));
   const S = JSON.parse(zlib.brotliDecompressSync(fs.readFileSync(path.join(dir, b, label + '.json.br'))).toString()), keys = Object.assign({}, S.keys), now = Date.now();
   const restamp = o => { if (!o) return; o.at = now - 5000; if (o.atS != null) o.atS = now - 5000; };
@@ -150,7 +153,7 @@ const SETUP = {
   await c.addInitScript(HOOK);
   if (process.env.NOGUARD) await c.addInitScript(() => { globalThis.__IQ_NOGUARD = true; });      // (the game's frame guard left unwrapped, to tell its own cost)
   const p = await c.newPage(), errs = []; p.on('pageerror', e => errs.push(String(e.message || e).slice(0, 200)));
-  await p.goto(`http://localhost:${PORT}/?dev=1`); await p.waitForTimeout(1500);
+  await p.goto(`http://localhost:${PORT}/?dev=1${GPU ? '&glhw=1' : '&gl=0'}`);      // (GPU: no word from the player, the chip taken by default, its software one taken as a phone's; else Classic chosen) await p.waitForTimeout(1500);
   if (process.env.PAGE_EVAL) await p.evaluate(process.env.PAGE_EVAL);      // (a probe's own switch, e.g. a drawing path turned off to tell its cost)
   const keys = corpus('veteran'); await p.evaluate(K => { localStorage.clear(); for (const [k, v] of Object.entries(K)) localStorage.setItem(k, v); }, keys);
   await p.reload(); await p.waitForFunction(() => window.__iq && window.__iq.guild, null, {timeout: 120000}); await p.waitForTimeout(2500);
@@ -219,6 +222,13 @@ const SETUP = {
       if (PT) console.log(`   models painted in 5 s: ${PT.n}` + PT.top.map(([k, v]) => `\n     ${v}x ${k}`).join('')); }
     let FS = null; if (!LIGHT){ await cdp.send('Emulation.setCPUThrottlingRate', {rate: SLOW}); FS = await frames(SECS); await cdp.send('Emulation.setCPUThrottlingRate', {rate: 1}); }
     console.log(`${label} ${r}: ${F.calls} drawing calls a frame (scene ${F.world}, interface ${F.hud}; budget ${b.calls}); ${CV.rate} canvases made a second (budget ${b.cv})${LIGHT ? '' : `; work p50 ${wk} ms (at most ${b.work || MAX_WORK}); frames p50 ${FS.p50} ms p95 ${FS.p95} ms (longest ${FS.max}) at CPU/${SLOW}`} (full speed p50 ${F.p50})`);
+    let GQ = 0; if (GPU){ const G = await p.evaluate(async () => { const G = globalThis.__IQ_GL; if (!G) return null; const acc = {batches: 0, quads: 0, uploads: 0, fall: 0, layers: 0, part: 0, upPx: 0}; let n = 0;
+        G.brk = {tex: 0, blend: 0, smooth: 0, clip: 0}; G.trace = {}; G.texAt = {}; G.fallAt = {};
+        for (let i = 0; i < 30; i++){ await new Promise(r => requestAnimationFrame(r)); const L = G.last; if (L){ n++; for (const k in acc) acc[k] += L[k] || 0; } }
+        const why = Object.fromEntries(Object.entries(G.brk).map(([k, v]) => [k, n ? Math.round(v/n) : 0])), ta = Object.entries(G.texAt || {}).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, v]) => `${k} ${(v/(n || 1)).toFixed(1)}`), fa = Object.entries(G.fallAt || {}).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, v]) => `${k} ${(v/(n || 1)).toFixed(1)}`), tr = Object.entries(G.trace).sort((a, b) => b[1][1] - a[1][1]).slice(0, 12).map(([k, v]) => `${k} ${(v[0]/(n || 1)).toFixed(1)}/frame ${Math.round(v[1]/(n || 1)/1e3)}k px`); G.trace = null;
+        for (const k in acc) acc[k] = n ? Math.round(acc[k]/n) : 0; G.texAt = null; G.fallAt = null; return {flushWhy: why, texAt: ta, fallAt: fa, ups: tr, on: G.on, why: G.why, lost: G.lost, pages: G.pages, layers: G.layers, resets: G.resets, shapes: G.shapes, shapesDiff: G.shapesDiff, big: G.big, texMB: G.texMB, odd: Object.assign({}, G.odd), acc}; });
+      GQ = G && G.on ? G.acc.quads : 0; if (!G || !G.on){ bad++; console.log(`   GPU mode not on: ${G ? G.why || 'no reason given' : 'no GL record'}`); }
+      else console.log(`   GPU: ${G.acc.batches} batches a frame, ${G.acc.quads} quads, ${G.acc.uploads} copies to the chip (${G.acc.part || 0} of them only the part painted, ${Math.round((G.acc.upPx || 0)/1e3)}k px), ${G.acc.fall} calls on the scratch canvas in ${G.acc.layers} layers; pages ${G.pages} of ${G.layers || 6} (emptied ${G.resets || 0} times so far), shapes on the chip ${G.shapes === false ? "no" : "yes"} (${JSON.stringify(G.shapesDiff)}), own textures ${G.big}, ${G.texMB} MB${Object.keys(G.odd).length ? '; blends it lacks: ' + JSON.stringify(G.odd) : ''}${G.lost ? '; context lost ' + G.lost : ''}`); console.log('   GPU batches broken by: ' + JSON.stringify(G.flushWhy)); if (G.texAt && G.texAt.length) console.log('   GPU picture changes by: ' + G.texAt.join(' | ')); if (G.fallAt && G.fallAt.length) console.log('   GPU scratch canvas by: ' + G.fallAt.join(' | ')); for (const u of G.ups) console.log('   GPU copies: ' + u); }
     if (INFO){ const ST1 = await p.evaluate(() => Object.assign({}, (globalThis.__IQ_STILLFRAME || {}).n || {})); console.log('   still frame: ' + Object.keys(ST1).map(k => k + ' ' + ((ST1[k] || 0) - (ST0[k] || 0))).join(', ')); 
       if (process.env.DIRTY){ const DS = await p.evaluate(async DM => { const S = globalThis.__IQ_STILLFRAME; if (!S) return null; const AF = S.busy.after; S.busy.after = 1e9; S.debug = true; const m = {}, big = {}, fr = [];
           for (let i = 0; i < 50; i++) await new Promise(r => requestAnimationFrame(r));
@@ -242,7 +252,7 @@ const SETUP = {
     // pixel for pixel, over a second; a patch left stale fails (iq-m5-405)
     const VF = await p.evaluate(async () => { const S = globalThis.__IQ_STILLFRAME; if (!S) return null; const c0 = S.n.checked || 0, o0 = S.n.off || 0; S.verify = true; await new Promise(r => setTimeout(r, 1000)); S.verify = false; return {checked: (S.n.checked || 0) - c0, off: (S.n.off || 0) - o0}; });
     if (VF && VF.checked){ if (INFO) console.log(`   still frame self-check: ${VF.checked} patched pictures, ${VF.off} pixels off`); if (VF.off > VF.checked*STALE_PX){ bad++; console.log(`   the still frame's patched picture differs from the frame laid whole: ${VF.off} pixels over ${VF.checked} pictures, ${STALE_PX} a picture allowed (view/stillframe.js)`); } }
-    if (F.world < 50){ bad++; console.log(`   the scene itself not drawn: ${F.world} calls a frame outside the interface`); }
+    if (F.world < 50 && GQ < 50){ bad++; console.log(`   the scene itself not drawn: ${F.world} calls a frame outside the interface${GPU ? `, ${GQ} quads on the chip` : ''}`); }      // (GPU mode: the chip's quads are the scene's own count; a kept picture is drawn in a call or two)
     const row = {scene: label.trim(), budget: b.calls, cvBudget: b.cv, calls: F.calls, scene_: F.world, hud: F.hud, work: wk, cv: CV.rate};
     if (F.calls > b.calls){ bad++; console.log(`   over its budget: ${F.calls} drawing calls a frame, ${b.calls} allowed for ${b.what} (view/framebudget.js)`); }
     if (wk != null && wk > (b.work || MAX_WORK)){ bad++; console.log(`   the frame's work too long: ${wk} ms, ${b.work || MAX_WORK} allowed for ${b.what}`); }
@@ -270,6 +280,15 @@ const SETUP = {
     await p.evaluate(() => { const q = window.__iq; q.hud.modal = null; q.hud.watchScene = false; if (q.endWar) q.endWar(); q.setSpeed(1); });
   }
   if (INFO) console.log('ROWS ' + JSON.stringify(rows));
+  // GPU by default, and Classic the moment the chip is lost (the user, 15 Dec: "WebGL, if it works, it should be the default")
+  if (GPU){ const R = await p.evaluate(async () => { const G = globalThis.__IQ_GL, T = globalThis.__IQ_GLTEST; if (!G || !T) return null;
+      const r = {byDefault: !!(G.on && G.pick && !G.pick.forced), lost: T.lose()}; for (let i = 0; i < 40; i++) await new Promise(q => requestAnimationFrame(q));
+      r.on = G.on; r.why = G.why; r.fails = +localStorage.getItem('ironquill.glfail') || 0; return r; });
+    if (!R){ bad++; console.log('   GPU by default: no GL record or test hook'); }
+    else { if (!R.byDefault){ bad++; console.log(`   GPU not chosen by default: ${R.why || 'no reason given'}`); }
+      if (!R.lost || R.on || R.fails < 1){ bad++; console.log(`   the chip lost, Classic did not take over: lost ${R.lost}, GPU still on ${R.on}, failures remembered ${R.fails}`); }
+      else { const FC = await frames(1); if (FC.world < 50){ bad++; console.log(`   the chip lost, Classic drew no scene: ${FC.world} calls a frame`); }
+        else console.log(`GPU by default        chosen with no word from the player; the chip lost, Classic took over (${FC.world} calls a frame), the failure remembered`); } } }
   if (errs.length){ bad++; console.log('page errors: ' + errs.slice(0, 4).join(' / ')); }
   await b.close();
   console.log(bad ? `scene frame checks FAIL: ${bad} problem(s)` : 'scene frame checks pass');

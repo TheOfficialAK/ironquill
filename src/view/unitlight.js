@@ -12,6 +12,7 @@
    the cells are tinted with their light at once (one texel of the light buffer each, stretched over the cell), and the
    order is replayed onto a mask: a person's cell laid on, a thing in front drawn as an eraser. Each scratch canvas is
    written, then read, once a frame. Cosmetic only. */
+import { markPainted, BatchContext } from '../gfx/glbatch.js';
 
 export const UNITLIGHT = {on: true, max: 48};      // a debug switch (__iq.unitLight(on)); at most this many people a frame are lit apart
 
@@ -61,16 +62,39 @@ export function finishUnitLight(S){
   for (const s of P){ const [bx, by, w, h] = s.r, [cx, cy] = s.c; c.save(); c.beginPath(); c.rect(cx, cy, w, h); c.clip(); c.translate(cx - bx, cy - by); s.draw(c); c.restore(); ctx2(C); }
   // each one's light: the patch round their feet in the light buffer, averaged down to one pixel apiece
   AV = sized(AV, Math.max(1, S.n), 1, true); const av = ctx2(AV); av.clearRect(0, 0, AV.width, 1); av.imageSmoothingEnabled = true; av.imageSmoothingQuality = 'high';
-  for (let i = 0; i < S.n; i++){ const [tx, ty] = S.at[i], ax = Math.max(0, tx - UL_FEET.x), ay = Math.max(0, ty - UL_FEET.y), bx = Math.min(S.src.width, tx + UL_FEET.x + 1), by = Math.min(S.src.height, ty + UL_FEET.y + 1);
+  if (S.src.__glLayer) feetOnChip(S, av, P); else if (PEND){ BatchContext.readDrop(PEND.R); PEND = null; }      // (GPU mode: the light lies on the chip; each patch read back and averaged, the same average)
+  else for (let i = 0; i < S.n; i++){ const [tx, ty] = S.at[i], ax = Math.max(0, tx - UL_FEET.x), ay = Math.max(0, ty - UL_FEET.y), bx = Math.min(S.src.width, tx + UL_FEET.x + 1), by = Math.min(S.src.height, ty + UL_FEET.y + 1);
     if (bx > ax && by > ay) av.drawImage(S.src, ax, ay, bx - ax, by - ay, i, 0, 1, 1); }
   c.globalCompositeOperation = 'source-atop'; c.imageSmoothingEnabled = false; for (const s of P){ const [, , w, h] = s.r, [cx, cy] = s.c; c.drawImage(AV, s.li, 0, 1, 1, cx, cy, w, h); } c.globalCompositeOperation = 'source-over';
   // where they are: the union of their cells' places, on even pixels (a smaller light buffer's texels line up with it)
   let x0 = S.W, y0 = S.H, x1 = 0, y1 = 0; for (const s of P){ const [bx, by, w, h] = s.r; x0 = Math.min(x0, bx); y0 = Math.min(y0, by); x1 = Math.max(x1, bx + w); y1 = Math.max(y1, by + h); }
   const q = Math.max(1, S.lq); x0 = Math.floor(x0/q)*q; y0 = Math.floor(y0/q)*q; x1 = Math.min(S.W, Math.ceil(x1/q)*q); y1 = Math.min(S.H, Math.ceil(y1/q)*q); S.R = [x0, y0, x1 - x0, y1 - y0];
-  const fresh = !M || M.width !== S.W || M.height !== S.H; M = sized(M, S.W, S.H); const m = ctx2(M); m.imageSmoothingEnabled = false;
+  const fresh = !M || M.width !== S.W || M.height !== S.H; M = sized(M, S.W, S.H); const m = ctx2(M); m.imageSmoothingEnabled = false; const v0 = M.__v, was = DIRTY;      // (v0, was: what this frame paints, told to the chip below)
   if (fresh) m.clearRect(0, 0, S.W, S.H); else { if (DIRTY) m.clearRect(...DIRTY); m.clearRect(...S.R); } DIRTY = S.R;
   for (const s of S.seq){ if (!s.cover){ const [bx, by, w, h] = s.r, [cx, cy] = s.c; m.drawImage(C, cx, cy, w, h, bx, by, w, h); continue; }
     m.save(); m.globalCompositeOperation = 'destination-out'; if (ULFAST.on) eraseOn(m, s.draw); else s.draw(eraser(m)); m.restore(); ctx2(M); }
+  { const R = S.R, P2 = fresh || !was ? R : [Math.min(R[0], was[0]), Math.min(R[1], was[1]), Math.max(R[0] + R[2], was[0] + was[2]), Math.max(R[1] + R[3], was[1] + was[3])];      // (GPU mode: only the part painted this frame sent to the chip, not the whole screen-sized mask)
+    if (fresh || !was) markPainted(M, v0, 0, 0, S.W, S.H); else markPainted(M, v0, P2[0], P2[1], P2[2] - P2[0], P2[3] - P2[1]); }
   S.used = true; return (S.M = M);
 }
+let PEND = null, FEET = new Map();      // (GPU mode: the feet read back without waiting, a frame or two late: what is on its way, and the last light by person)
+const feetBox = (S, i) => { const [tx, ty] = S.at[i], ax = Math.max(0, tx - UL_FEET.x), ay = Math.max(0, ty - UL_FEET.y), bx = Math.min(S.src.width, tx + UL_FEET.x + 1), by = Math.min(S.src.height, ty + UL_FEET.y + 1); return bx > ax && by > ay ? [ax, ay, bx - ax, by - ay] : null; };
+/* a patch averaged as Canvas 2D draws it down (premultiplied, then back to straight colour): pre, the pixels already premultiplied
+   (as the chip keeps them) */
+const avg = (d, o, k, pre) => { let r = 0, g = 0, b = 0, a = 0; for (let j = o; j < o + k*4; j += 4){ const A = d[j + 3], f = pre ? 1 : A/255; r += d[j]*f; g += d[j + 1]*f; b += d[j + 2]*f; a += A; }
+  return a > 0 ? [r*255/a, g*255/a, b*255/a, a/k] : [0, 0, 0, 0]; };
+/* the light round each one's feet read from a light kept on the chip (GPU mode), the patch's pixels averaged as drawing it down to
+   one pixel does. Read without waiting on the chip (readLater): this frame's patches go on their way and the last ones that
+   came back light everyone they were read for; only someone new to the light is read at once, the frame they first appear */
+function feetOnChip(S, av, P){ const q = S.src.getContext('2d'), n = Math.max(1, S.n), out = av.createImageData(n, 1), o = out.data;
+  if (PEND){ const d = BatchContext.readDone(PEND.R); if (d){ const F = new Map(); PEND.ids.forEach((id, k) => { const [, , w, h] = PEND.R.rects[k]; F.set(id, avg(d, PEND.R.at[k], w*h, true)); }); FEET = F; PEND = null; }
+    else if (d === false || ++PEND.age > 8){ BatchContext.readDrop(PEND.R); PEND = null; } }      // (a context lost, or the chip far behind: asked again)
+  const idOf = []; for (const s of P) if (s.li != null) idOf[s.li] = s.id;
+  const rects = [], ids = [];
+  for (let i = 0; i < S.n; i++){ const r = feetBox(S, i); if (!r) continue; const id = idOf[i]; let v = id != null ? FEET.get(id) : null;
+    if (!v){ const d = q.getImageData(...r).data; v = avg(d, 0, r[2]*r[3], false); if (id != null) FEET.set(id, v); }
+    o[i*4] = Math.round(v[0]); o[i*4 + 1] = Math.round(v[1]); o[i*4 + 2] = Math.round(v[2]); o[i*4 + 3] = Math.round(v[3]);
+    if (id != null){ rects.push(r); ids.push(id); } }
+  if (!PEND && rects.length){ const R = q.readLater(rects); if (R) PEND = {R, ids, age: 0}; }
+  av.putImageData(out, 0, 0); }
 export const unitLightCanvases = () => ({M, C});      // tools: the frame's mask and its cells

@@ -102,7 +102,8 @@ import { cultDay } from './sim/cult.js';
 import { nameRivals } from './sim/names.js';
 import { awayNames, companyPlace, fixCompany, placePt, nextStop, setNext } from './sim/company.js';
 import { TOP_FADE, TOP_GAP, topFade } from './view/topfade.js';      // the fade at the top of the screen (iq-m5-136)
-import { PRESENT, presentInit, presentLay, presentOver, presentHide, presentCompose } from './view/present.js';      // the screen laid by the phone itself (iq-m5-406)
+import { PRESENT, presentInit, presentLay, presentOver, presentHide, presentCompose, presentSwap } from './view/present.js';
+import { GL, BatchContext, selfTest, glFrameEnd, glChoice } from './gfx/glbatch.js';      // the world drawn by the graphics chip (WebGL stage 1)      // the screen laid by the phone itself (iq-m5-406)
 import { squadsHour, squadPt, renameSquad, cleanSquadName } from './sim/squads.js';
 import { fixRelics, seedRivalRelics } from './sim/relics.js';
 import { happenNow, happenTitle, happenKey, PIECES } from './sim/happen.js';
@@ -135,7 +136,28 @@ startDone('books');      // the game's code has loaded (src/boot.js painted the 
 readServerClock();      // the server's time, read once while the art and fonts load (src/net/servertime.js; restore waits for it, briefly)
 
 const canvas = document.getElementById('screen'), ctx = canvas.getContext('2d');
-const world = document.createElement('canvas'), wg = world.getContext('2d');
+/* the world drawn by the phone's graphics chip (WebGL stage 1, gfx/glbatch.js) when the player picked it (Settings, or ?gl=1),
+   WebGL 2 is there and its start-up self-test draws as Canvas 2D does; Classic (Canvas 2D) otherwise, and the moment the
+   chip's context is lost */
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e){ return null; } };
+const GL_PICK = glChoice({q: location.search, pref: lsGet('ironquill.drawing'), fails: +lsGet('ironquill.glfail') || 0});      // (GPU by default wherever it works, gfx/glbatch.js glChoice)
+/* a failure of the chip on this device remembered: twice, and the game starts in Classic until the player picks GPU again */
+const glFail = () => { try { localStorage.setItem('ironquill.glfail', String((+localStorage.getItem('ironquill.glfail') || 0) + 1)); } catch (e) {} };
+const HW_TEST = /[?&]dev=1\b/.test(location.search) && /[?&]glhw=1\b/.test(location.search);      // (the checks' machine has no chip of its own: told to take its software one as a phone's, tools/sceneframe.cjs)
+let world = document.createElement('canvas'), wg = null;
+GL.pick = GL_PICK; if (!GL_PICK.want) GL.why = GL_PICK.why;
+if (GL_PICK.want){ GL.want = true; const why = selfTest();
+  if (!why && GL.soft && !GL_PICK.forced && !HW_TEST) GL.why = `this device's graphics chip is drawn by its processor (${GL.renderer}), so Classic is the quicker`;
+  else if (!why){ try { wg = new BatchContext(world); GL.on = GL.ok = true; } catch (e){ GL.why = String(e && e.message || e).slice(0, 120); glFail(); } }
+  else { GL.why = why; glFail(); }
+  if (!wg){ GL.ok = false; world = document.createElement('canvas'); }      // (a canvas given a WebGL context can never draw in 2D: a fresh one)
+  else world.addEventListener('webglcontextlost', ev => { ev.preventDefault(); toClassic('the graphics chip lost its context'); }); }
+if (!wg) wg = world.getContext('2d');
+if (/[?&]dev=1\b/.test(location.search)) globalThis.__IQ_GLTEST = {lose: () => { const x = GL.on && wg.chip.gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); return !!x; }, fail: () => { if (GL.on) toClassic('a frame failed on the graphics chip (a test)'); }};      // (the checks' hands on the chip: lose it, or fail a frame, and see Classic take over)
+let glAsk = 0;
+/* back to Classic at once, for the rest of this session (the chip's context lost, a frame failed on it, or it reported an error); remembered */
+function toClassic(why){ if (!GL.on) return; GL.on = false; GL.lost++; GL.why = why; glFail(); const old = world, c = document.createElement('canvas');      // (drawlint: once, when the chip's context is lost)
+  c.width = old.width; c.height = old.height; world = c; wg = c.getContext('2d'); wg.imageSmoothingEnabled = false; presentSwap(c); }
 let warWatch = null;      // the Ashfall War being watched: {W, view, cam, z, acc, live} (AW2 to AW5)
 /* the war under way in the save, built again from its seed and played to where it was (its ticks and the cards answered) */
 function liveWar(){ const war = guild.realm.ashfall.war, W = newWar(war.seed, war.inputs, war.mem, {}); W.replay = (war.cards || []).slice();
@@ -838,6 +860,7 @@ function frame(now){
     FRAME_ERR.last = {msg, at, ver: APP_VERSION_SEEN(), mode: hud && hud.mode, when: Date.now()};
     try { localStorage.setItem('ironquill.lasterr', JSON.stringify(FRAME_ERR.last)); } catch (_) {}
     try { console.error('frame error', e); } catch (_) {}
+    if (GL.on && /gfx\/glbatch\.js/.test(String((e && e.stack) || ''))) toClassic('a frame failed on the graphics chip: ' + msg.slice(0, 80));      // (GPU mode: Classic from the next frame on)
     if (FRAME_ERR.n === 1 && hud) hud.note = {text: `Something went wrong drawing that frame; the game carried on. (${msg.slice(0, 60)})`, t: 0};
     if (!warming) requestAnimationFrame(frame); }
 }
@@ -1009,9 +1032,11 @@ function frameBody(now){
   if (!capsAt || now - capsAt > 1000){ capsAt = now; try { globalThis.__IQ_CAPTAINS = new Set(captainsOf(guild)); } catch (e){ globalThis.__IQ_CAPTAINS = null; } }      /* (the squads' captains, marked where they are drawn: view/travelkit.js captainOver, iq-m5-324a) */
   if (!warming) soundFrame({mode: hud.war ? 'war' : mode, war: hud.war ? hud.war.W : null, guild, run, scene: mode === 'scene' ? sv : null, raid: mode === 'hall' ? hud.raidRun : null, town: mode === 'town' ? lastTown : null, hall, hud, place: hud.townPlace || 'town', region: hud.realmPlace, sky: SKY, vt, saver: SV.on && SV.a >= 1});      // the score and the sounds of what is on the screen (audio/sound.js)
   { const FL = globalThis.__IQ_STEADY; if (FL && FL.on) FL.hud = true; }
+  if (GL.on) wg.finish();      // (GPU mode: the world's last calls laid on the chip before the frame is shown)
   gmark('interface');
   try { hud.draw(ug, run, ui.width, ui.height, safeTop, speed, cloud); if (warWatch && !hud.war && !catchUp) warChip(hud, ug, ui.width, (hud.headerB || safeTop + 40) + 4); } finally { const FL = globalThis.__IQ_STEADY; if (FL && FL.on){ FL.hud = false; FL.frames.push({t: performance.now(), mode, s: FL.s, u: FL.u}); FL.s = []; FL.u = []; if (FL.frames.length > (FL.max || 4000)) FL.frames.shift(); } }      // (the anti-flicker probe, tools/flicker215.cjs: each frame's words and figures, iq-m5-215)
   meterEnd(ug, 2, safeTop - dev.meter + 1, {width: fontWidth, draw: (g, t, x, y, c) => fontText(g, t, x, y, c)});      // (the meter's plate, on the interface, iq-m5-401)
+  if (GL.on){ glFrameEnd(); if (++glAsk >= 120){ glAsk = 0; const gl = wg.chip.gl, er = gl.getError(); if (er && er !== gl.CONTEXT_LOST_WEBGL) toClassic(`the graphics chip reported error ${er}`); } }      // (asked twice a minute or so: an error the chip reports means a wrong picture, so Classic)
   if (!warming) guardFrame(gk, now);      // the frame held to its scene's budget (view/frameguard.js, iq-m5-405)
   if (mode === 'run' && run && run.d && !run.result && !hud.modal) for (const t of view.tagHits || []) if (t.it && !(hud.reserve || []).some(q => t.x < q.x + q.w && q.x < t.x + t.w && t.y < q.y + q.h && q.y < t.y + t.h)) hud.hits.push({x: t.x, y: t.y, w: t.w, h: t.h, fn: () => hud.tip({item: t.it, where: 'floor'})});      // a tap on a piece lying on the floor: its card, the fight going on (iq-m5-158)
   if (!warming && !grew) townWarm(mode, dt, now);      // the town likely opened next, built in the background on the realm map and in the hall (iq-m5-135)
