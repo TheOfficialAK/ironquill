@@ -17,8 +17,8 @@ import { tourneyDay } from './tourney.js';      // the Guild Tourney once a seas
 import { checkDeeds } from './deeds.js';
 import { fixFame } from './fame.js';
 import { annalsDay } from './annals.js';      // the Guild's Annals (iq-m5-266)
-import { raidCheck, afterRaid } from './works.js';
-import { militiaTurns } from './puhooks.js';      // Greywater's militia (iq-m5-189)
+import { raidCheck, afterRaid, raidGuard } from './works.js';
+import { militiaTurns, militiaLevel, PU_TUNE } from './puhooks.js';      // Greywater's militia (iq-m5-189)
 import { arcDay } from './arcs.js';
 import { endDay } from './endgame.js';
 import { relicsDay } from './relics.js';
@@ -145,7 +145,7 @@ const busyPlace = (g, id) => { const R = g.realm, T = R.trip; return !!((T && (T
 import { beastsDay } from './beasts.js';
 import { ashfallDay } from './ashfall.js';      /* the Ashfall War (AW5) */
 import { togetherDay, cultForced, cultHeld } from './together.js';
-import { squadHold, companyHold, nightFight } from './callsquads.js';      // a squad sent to hold the town for an ally (the owner, 16 Dec)
+import { squadHold, companyHold, nightFight, townNight, armed, militiaBand } from './callsquads.js';      // a squad sent to hold the town for an ally (the owner, 16 Dec)
 import { warnDay, squadHolds } from './cultwarn.js';      // a Cult raid on a town warned a day ahead (iq-m5-327)      // guilds together (iq-m5-291, M6.3)
 import { ashDay } from './ashcult.js';      // the Cult's web: its Heralds, cells and schemes (iq-m5-346)
 import { roomDay } from './waitroom.js';
@@ -287,12 +287,9 @@ function cultRaids(g, D, r, day){
   const due = warnDay(g, day); if (!due) return;
   const T = g.realm.trip, here = T && T.phase === 'home' ? T.place : null;
   const P = placeById(due.place); if (!P) return;
-  // the Treasury's works (sim/works.js): a place being rebuilt is never raided again until it is done, and a gatehouse or
-  // a watchtower the guild built turns some raids away
-  { const no = raidCheck(g, P.id, day); if (no){ if (no === 'guarded') feed(g, `The Ashen Cult came for ${P.name} in the night, found the watch the guild paid for on the walls, and melted back into the dark.`, {good: true}); return; } }
-  // a steady militia the guild drilled beats off a raid on Greywater while the Company is away (iq-m5-189, sim/puhooks.js)
-  if (here !== P.id && militiaTurns(g, P.id, day)){
-    feed(g, `The Ashen Cult came for ${P.name} in the night; the militia the guild drilled rang the watch bell, levelled its pikes on the green and drove them off. The stalls stand.`, {good: true}); return; }
+  // the Treasury's works (sim/works.js): a place being rebuilt is never raided again until it is done. A gatehouse or a
+  // watchtower the guild built, and Greywater's drilled militia, no longer turn raids away by chance: they fight it (below)
+  if (raidCheck(g, P.id, day)) return;
   const L = fixLife(g), rec = L.places[P.id] || (L.places[P.id] = {visits: 0, regard: 0, price: 1, fest: -1, last: -1}), H = Math.floor((g.clock || 0)/HOUR);
   rec.raided = H + 24;
   // a squad that rode out to hold it (sim/cultwarn.js): held, or beaten and the raid goes on
@@ -304,10 +301,18 @@ function cultRaids(g, D, r, day){
   if (SH) feed(g, `${SH.q.name} could not hold ${P.name} against the Cult.`, {bad: true});
   // the Company there fights the night for real, by its own gear, skills and levels, the watch of a tower the guild built
   // beside it (iq-m5-411: no dice, no free win); beaten, the raid goes on as if nobody held it
-  const watch = here === P.id && (workDone(g, P.id, 'watchtower') || workDone(g, P.id, 'gatehouse')), party = here === P.id ? (T.party || []).filter(n => g.heroes[n] && !injured(g, g.heroes[n])) : [];
-  const CF = party.length ? nightFight(g, P, day, party, null, 'The Company', hashSeed('cultnight', P.id, day, g.realm.seed >>> 0), watch ? townWatch(P.size, 6 + 6*(P.size || 1)) : null) : null;
+  const boost = raidGuard(g, P.id), wl = 6 + 6*(P.size || 1), watch = here === P.id && boost > 0, party = here === P.id ? (T.party || []).filter(n => g.heroes[n] && !injured(g, g.heroes[n])) : [];
+  const CF = party.length ? nightFight(g, P, day, party, null, 'The Company', hashSeed('cultnight', P.id, day, g.realm.seed >>> 0), watch ? armed(townWatch(P.size, wl + boost), `watch:${P.id}`) : null) : null;
   if (CF){ noteBeyond(g, {kind: 'cultraid', seed: CF.o.seed, o: CF.o, time: CF.R.time, party: snapParty(g, party), lv: CF.o.level, grade: CF.o.grade, won: CF.held, night: true, land: {region: P.region}, where: P.name, sub: CF.o.sub, line: CF.held ? `The Company drove the Cult out of ${P.name}.` : `The Company could not hold ${P.name} against the Cult.`});
     if (!CF.held) feed(g, `The Ashen Cult fell on ${P.name} in the night. The Company fought for it${watch ? ', with the watch from the tower the guild built,' : ''} and could not hold it.`, {bad: true}); }
+  // nobody of the guild there (or the squad beaten): the tower's or gate's watch and Greywater's militia fight the night
+  // for real, by their own arms (iq-m5-411: no turning away by chance)
+  const TN = here !== P.id && !(SH && SH.held) ? townNight(g, P, day, boost > 0 ? townWatch(P.size, wl + boost) : [], militiaTurns(g, P.id) ? militiaBand(militiaLevel(g), PU_TUNE.militia.band) : []) : null;
+  if (TN){ noteBeyond(g, {kind: 'cultraid', seed: TN.o.seed, o: TN.o, time: TN.time, party: TN.o.party.map(h => ({name: h.name, cls: h.cls, lv: h.lv})), lv: TN.o.level, grade: TN.o.grade, won: TN.held, night: true, land: {region: P.region}, where: P.name, sub: TN.o.sub, line: TN.held ? `${TN.who} drove the Cult away from ${P.name}.` : `${TN.who} could not hold ${P.name} against the Cult.`});
+    if (TN.held){ addRegard(rec, 4); D.raids.push({day, place: P.id, held: true, by: TN.watch ? 'watch' : 'militia'});
+      feed(g, TN.militia && !TN.watch ? `The Ashen Cult came for ${P.name} in the night; the militia the guild drilled rang the watch bell, levelled its pikes on the green and fought them off. The stalls stand.` : `The Ashen Cult came for ${P.name} in the night and met the watch the guild paid for on the walls${TN.militia ? ', the militia beside it' : ''}: they fought the cultists off.`, {good: true});
+      if (D.raids.length > 20) D.raids.splice(0, D.raids.length - 20); return; }
+    feed(g, `${TN.who} fought the Ashen Cult at ${P.name} and could not hold it.`, {bad: true}); }
   if (CF && CF.held){
     g.realm.renown = (g.realm.renown || 0) + 20 + 10*P.size; addRegard(rec, 12); shiftThreat(g, -5, `the Company drove the Cult out of ${P.name}`);
     D.raids.push({day, place: P.id, held: true});
@@ -316,7 +321,7 @@ function cultRaids(g, D, r, day){
   } else {
     rec.price = Math.min(1.25, rec.price + .06); rec.regard = Math.max(-50, rec.regard - (rec.visits ? 3 : 0));
     D.raids.push({day, place: P.id, held: false}); afterRaid(g, P.id);
-    if (!CF && !SH){ const wl = 6 + 6*(P.size || 1); noteBeyond(g, {kind: 'cultraid', seed: hashSeed('cultraid', P.id, day), party: townWatch(P.size, wl), lv: wl, grade: Math.max(1, Math.min(8, gradeOfLevel(wl))), won: false, night: true, land: {region: P.region}, where: P.name, sub: `The watch of ${P.name}`, line: `The Ashen Cult raided ${P.name}.`}); }      // it stays scorched until rebuilt (W2)
+    if (!CF && !SH && !TN){ noteBeyond(g, {kind: 'cultraid', seed: hashSeed('cultraid', P.id, day), party: townWatch(P.size, wl), lv: wl, grade: Math.max(1, Math.min(8, gradeOfLevel(wl))), won: false, night: true, land: {region: P.region}, where: P.name, sub: `The watch of ${P.name}`, line: `The Ashen Cult raided ${P.name}.`}); }      // it stays scorched until rebuilt (W2)
     feed(g, workDone(g, P.id, 'gatehouse') ? `The Ashen Cult raided ${P.name}, but the gate the guild built was shut and held: only the houses outside the walls burned, and the town will be rebuilt in half the time.` : `The Ashen Cult raided ${P.name}: stalls and roofs burned and the granary looted. Prices there are up, and the town will be weeks rebuilding unless someone pays to hurry it.`);
     friendsRaided(g, P.id, t => feed(g, t));      // the heroes' friends there are hurt, and they hear of it (sim/friends.js, iq-m5-047)
   }

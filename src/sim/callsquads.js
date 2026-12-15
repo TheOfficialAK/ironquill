@@ -20,7 +20,7 @@
    Each is noted to watch (sim/beyond.js, kind 'allycall', the scene kept as it was fought); a squad the player sent
    himself plays by default (sim/sentby.js own). A squad called home for a raid on its way leaves the call to the ally
    alone. Deterministic but for the scene's own seed. */
-import { HOUR, DAY, dayNo, siteById, gradeOfLevel, gainXp, xpNeed } from './realm.js';
+import { HOUR, DAY, dayNo, siteById, gradeOfLevel, gainXp, xpNeed, capRarity } from './realm.js';
 import { placeById } from './world.js';
 import { pathBetween, legHours, placeName, placePt } from './company.js';
 import { withNights, hourOfClock } from './travel.js';
@@ -37,7 +37,7 @@ import { noteBeyond, snapParty } from './beyond.js';
 import { earn } from './ledger.js';
 import { notePool } from './muster.js';
 import { resolveScene, heroFight } from './run.js';
-import { starterKit, SLOTS } from './items.js';
+import { starterKit, SLOTS, lootKit } from './items.js';
 import { rng } from './rng.js';
 import { SCENES } from './scene.js';
 import { rareFor } from './skills.js';
@@ -224,12 +224,24 @@ export function nightFight(g, P, day, names, q, who, seed, extra){
   const level = Math.max(1, Math.round(party.reduce((a, p) => a + p.lv, 0)/Math.max(1, party.length))), grade = Math.max(1, Math.min(8, gradeOfLevel(level)));
   const o = {seed, id: 'beyond_cultraid', map: SCENES.beyond_cultraid.map, land: {region: P.region}, level, party, hpStart: {}, luck: 0, branch: 'ok', grade, night: true,
     charter: names.length && g.charter ? {care: g.charter.care, edicts: (g.charter.edicts || []).slice()} : null, foes: SCENES.beyond_cultraid.foes({grade, luck: 0}), npcs: [], title: 'THE CULT FALLS ON A TOWN',
-    sub: q && who ? `${who} and ${q.name} hold ${P.name}` : `${who || (q && q.name) || 'The watch'} hold${who && /^The Company$/.test(who) ? 's' : ''} ${P.name}`,
-    vars: {hero: names[0] || (allies[0] || {}).name, rival: q ? q.name : '', dest: P.name, rivalCols: q && q.banner ? q.banner.cols : null}};
+    sub: q && who ? `${who} and ${q.name} hold ${P.name}` : `${who || (q && q.name) || 'The watch'} hold${who && /^(The Company|The watch|The militia)$/.test(who) ? 's' : ''} ${P.name}`,
+    vars: {hero: names[0] || (allies[0] || {}).name || ((extra || [])[0] || {}).name, rival: q ? q.name : '', dest: P.name, rivalCols: q && q.banner ? q.banner.cols : null}};
   const R = resolveScene(o).result, held = !R.lost;
   mendDowned(g, names, R.hp);
   if (held) for (const n of names){ const h = g.heroes[n]; gainXp(h, n, Math.round(xpNeed(h.lv || 1)*CALLSQ.holdXp), g); }
   return {held, o, R}; }
+/* a town's own defenders, armed for their level (iq-m5-411): the watch of a tower or a gate the guild built, and Greywater's
+   drilled militia. Each carries a kit for its calling at its level, drawn on a seeded stream, so a replay is the same */
+const MILITIA = [{name: 'Pikeman Odo', cls: 'knight'}, {name: 'Pikewoman Edda', cls: 'knight'}, {name: 'Bowman Garret', cls: 'ranger'}, {name: 'Goodwife Hesk', cls: 'cleric'}];
+export const armed = (list, key) => list.map((h, i) => Object.assign({}, h, {gear: h.gear || lootKit(rng(hashSeed('townkit', key, i, h.cls, h.lv)), h.cls || 'knight', h.lv, Math.max(1, Math.min(8, gradeOfLevel(h.lv))), capRarity)}));
+export const militiaBand = (lv, n) => MILITIA.slice(0, Math.max(1, Math.min(MILITIA.length, n || 3))).map(m => Object.assign({lv: Math.round(lv)}, m));
+/* the town's night with nobody of the guild there: its tower's or gate's watch and its militia fight the Cult for real,
+   by their own gear, skills and levels (no turning away by chance); null when the town has neither */
+export function townNight(g, P, day, watch, militia){
+  if (!watch.length && !militia.length) return null;
+  const extra = armed(watch, `watch:${P.id}`).concat(armed(militia, `militia:${P.id}`)), who = watch.length && militia.length ? 'The watch and the militia' : watch.length ? 'The watch' : 'The militia';
+  const {held, o, R} = nightFight(g, P, day, [], null, who, hashSeed('townnight', P.id, day, g.realm.seed >>> 0), extra);
+  return {held, o, time: R.time, who, watch: !!watch.length, militia: !!militia.length}; }
 /* an ally holding a town alone on the Cult's night (sim/together.js cultHeld): its own party, fought for real */
 export function allyAloneNight(g, P, day, q){ const {held, o, R} = nightFight(g, P, day, [], q, null, hashSeed('allyhold', P.id, day, q.id, g.realm.seed >>> 0)); return {held, o, time: R.time}; }
 

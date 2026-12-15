@@ -107,6 +107,19 @@ async function judge(cheat){
     if (res[0] !== res[1]) err('An ally holding the same town alone from the same state fought it two different ways.');
     if (sq[0] !== sq[1]) err('A squad holding the same warned town from the same state fought it two different ways.');
     if (co[0] !== co[1]) err('The Company on the same warned town from the same state fought it two different ways.'); }
+  // (part 4) a tower's or gate's watch and Greywater's militia fight the Cult for real, armed for their level; never a
+  // raid turned away by chance
+  { const G = await imp('src/sim/guild.js'), CH = await imp('src/sim/changes.js'), WK = await imp('src/sim/works.js');
+    for (const mode of ['watchtower', 'gatehouse', 'militia']){
+      const g0 = G.newGuild(), d0 = RE.dayNo(g0); g0.realm.trip = {phase: 'home', place: 'highmoor', party: Object.keys(g0.heroes).slice(0, 4), carry: [], arrived: g0.clock};
+      if (mode === 'militia') (g0.realm.pu || (g0.realm.pu = {})).militia = {lv: 8, day: d0}; else (g0.realm.works || (g0.realm.works = {})).town = [{id: 1, kind: mode, done: 1}];
+      if (mode !== 'militia' && WK.raidCheck(g0, 'town', d0)) err(`A ${mode} the guild built still turns a Cult raid away without a fight.`);
+      const snap = JSON.stringify(g0), res = [];
+      for (let i = 0; i < 2; i++){ const g = JSON.parse(snap), d = RE.dayNo(g); (g.realm.cult || (g.realm.cult = {})).warn = {day: d, place: 'town', said: d - 1}; CH.fixDyn(g).lastDay = d - 1; CH.worldDay(g);
+        const E = (g.realm.beyond && g.realm.beyond.list || []).filter(e => e.kind === 'cultraid' && e.day === d);
+        if (!E.length || !E.every(e => e.o && e.time > 0) || !E[0].o.party.length || E[0].o.party.some(h => !h.gear || !h.gear.weapon || !h.gear.chest)) err(`The ${mode === 'militia' ? 'militia' : `watch of a ${mode}`} did not fight the Cult for real, armed for its level.`);
+        res.push(JSON.stringify(E.map(e => [e.won, e.time]))); }
+      if (res[0] !== res[1]) err(`The ${mode === 'militia' ? 'militia' : `watch of a ${mode}`} fought the same night two different ways.`); } }
   return out; }
 
 export async function sim(){ return judge(); }

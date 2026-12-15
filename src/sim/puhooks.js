@@ -3,7 +3,8 @@
    events and the journey can read them without the life engine's chain of imports. Nothing here draws a random number
    but seeded hashes, so a replay is the same.
      beggarWarn   the Beggar King's children: a rival's scouts at the hall seen a day sooner (sim/vault.js scout)
-     militiaTurns a steady Greywater militia beats off a Cult raid there with the Company away (sim/changes.js cultRaids)
+     militiaTurns a steady Greywater militia stands to fight a Cult raid there with the Company away (sim/changes.js
+                  cultRaids; the fight itself is real, sim/callsquads.js townNight, iq-m5-411)
      flourK       the flour saved at Millbrook: bread and supplies a tenth cheaper in Greywater and Highmoor (priceK, life)
      cairnK       the ash-road cairns: the Cinder Reach's roads a little quicker (sim/roads.js roadK)
      roadDangerK  the cairns, the pass log, the fell guides' walk and the Wealdkin's word: dangers on those roads a little
@@ -21,7 +22,7 @@ export const PU_TUNE = {
   furnace: {walk: .6, brave: .1, cautious: -.1},
   ice: {crack: .1, hook: .1},
   holm: {day: .1, rank: .02, win: .5, front: .1, brave: .05, strong: .05, recruit: .35},
-  militia: {steady: 6, max: 10, slack: 7, turn: .6, per: .05, turnMax: .8},
+  militia: {steady: 6, max: 10, slack: 7, band: 4, lv: 6, per: 2},
   flour: {days: 5, k: .9, swept: .15},
   hedge: {win: .15, strong: .15, cut: .12},
   drove: {guard: .5, rustlers: .3, beat: .65},
@@ -54,8 +55,9 @@ export const beggarWarn = g => { const B = pu(g) && pu(g).beggar; return B && B.
 /* the militia's level today: what it was drilled to, slackening a step for each week left alone */
 export function militiaLv(g){ const M = pu(g) && pu(g).militia; if (!M) return 0; return Math.max(0, M.lv - Math.floor(Math.max(0, dayNo(g) - M.day)/PU_TUNE.militia.slack)); }
 export const militiaSteady = g => militiaLv(g) >= PU_TUNE.militia.steady;
-export function militiaTurns(g, placeId, day){ if (placeId !== 'town') return false; const lv = militiaLv(g), T = PU_TUNE.militia; if (lv < T.steady) return false;
-  return hashSeed('militia', g.realm.seed, day) % 1000 < Math.min(T.turnMax, T.turn + (lv - T.steady)*T.per)*1000; }
+export function militiaTurns(g, placeId){ return placeId === 'town' && militiaLv(g) >= PU_TUNE.militia.steady; }
+/* the militia's fighters, by how well drilled it is (no dice: a level from the drill) */
+export const militiaLevel = g => PU_TUNE.militia.lv + PU_TUNE.militia.per*militiaLv(g);
 /* bread and supplies after the flour was saved: what = a service ('market', 'inn', 'tavern', 'general') or a life activity ('meal', 'market', 'marketday') */
 const FLOUR = new Set(['market', 'inn', 'tavern', 'general', 'meal', 'marketday']);
 export const flourOn = g => { const F = pu(g) && pu(g).flour; return !!(F && F.until >= dayNo(g)); };

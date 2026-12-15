@@ -174,7 +174,7 @@ export const SIGS = {
     forWhat: 'A curio, now and then a lead on a relic, a part of the drowned bell\'s story. If the water comes back early, anything dropped is fished out the next month.'},
   'gw-militia': {name: 'Drilling the Greywater militia', place: 'town', bld: 'militiahall',
     what: 'Heroes of the guild who fight at the front drill Greywater\'s militia on the green: shield walls, pikes and the watch bell.',
-    forWhat: 'Experience for the teacher and the town\'s regard. A steady militia beats off a Cult raid on Greywater even while the Company is away; left alone, it slackens. It never fights in the hall\'s raids.'},
+    forWhat: 'Experience for the teacher and the town\'s regard. A steady militia fights a Cult raid on Greywater even while the Company is away, the better drilled the stronger; left alone, it slackens. It never fights in the hall\'s raids.'},
   'mb-mill-wheel': {name: 'The mill wheel in flood', place: 'millbrook', bld: 'sluicehouse',
     what: 'In heavy rain the brook floods, the wheel jams with branches and the millrace runs wild, and strong heroes wade in with poles and ropes.',
     forWhat: 'The flour is saved: bread and supplies stay cheap in Greywater and Highmoor for a few days, and Millbrook is grateful. Swept off their feet: an hour or two.'},
