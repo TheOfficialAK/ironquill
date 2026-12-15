@@ -287,7 +287,7 @@ export const HANDBOOK = [
     "Each hero has a calling, a level from 1 to 100, two traits, a mood, bonds, ten pieces of gear and skills.",
     [['jobs', "On HEROES give each a job; a hero in no squad you leave alone gets one from the Steward each morning."],
      ['carried', "Open a hero to choose the four skills they carry: CARRY IT or SET IT DOWN."],
-     ['recruits', "Hire recruits once a Tavern stands; hold DISMISS on a page to let a hero go for good."],
+     ['recruits', "Hire recruits once a Tavern stands. On a hero's page, REMOVE FROM PARTY keeps them in the guild; hold DISMISS to let them go for good."],
      ['level', "Each level hits harder, lasts longer, opens skills and stronger gear; the highest need the hardest grades."]],
     "HEROES at the bottom; tap a hero for their page; STASH, TAVERN and RELICS at its top.",
     'roster'),

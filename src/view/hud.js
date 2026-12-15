@@ -229,7 +229,7 @@ import { stewardWanted, recruitTag, recruitFit } from '../sim/wanted.js';      /
 import { heldLine } from '../sim/refill.js';      // new tenants (iq-m5-188)
 import { openTale, taleLines, heardTales } from '../sim/tales.js';
 import { askFirst, asking, askCard } from './askfirst.js';      // one card that asks before a change hard to take back (iq-m5-406, the user)
-import { dismissBlocks, dismissPop } from './dismisssheet.js';      // DISMISS on a hero's page and the hold that confirms it (iq-m5-280)
+import { dismissBlocks, dismissPop, partyBlocks } from './dismisssheet.js';      // DISMISS on a hero's page and the hold that confirms it (iq-m5-280)
 import { waitShown } from './waitfoes.js';
 import { fmSpied, momentOf, FM_TIPS } from '../sim/founders.js';      // the founders' moments (1 Dec)
 import { drawFmIcon, FM_ICON_OF } from './founderfx.js';
@@ -475,6 +475,7 @@ export class Hud {
   thumb(gap = 0, floor = TAP.fail){ return Math.ceil(floor*1.03/(this.cssPx || 1.07)) - gap; }
   open(m){ if (m && m.back === 'town' && !m.townAt) m.townAt = this.townPlace;      // the town it was opened in, so closing it goes back there (iq-m5-136)
     if (m && m.back === 'realm' && m.realmCo == null) m.realmCo = this.realmCo;      // the map it was opened over: the Company's (COMPANY) or the map to browse (MAP), so closing it goes back to the same (iq-m5-172)
+    if (this.cardOpen && (!m || !this.modal || m.k !== this.modal.k)){ this.cardOpen = null; this.cardOut = null; this._cardWas = null; }      // a piece's card belongs to the sheet it was opened on: another sheet opening never shows it on top (410, the guild tiles under a shop card)
     this.modal = m; this.sel = null; if (m) this.watchScene = false; if (m && m.k !== 'hallmap'){ this.npc = null; this.trophy = null; } }
   /* ---------------------------------------------------------------- what waits for you (iq-m5-184, the UI redesign's B1) */
   /* everything waiting now (view/waits.js), read at most a few times a second and again as soon as a sheet opens */
@@ -1610,6 +1611,7 @@ export class Hud {
     { const F = friendsOf(G.life, n).filter(f => placeById(f.place)); if (F.length) B.push(this.tb(g, `Friends in town: ${F.map(f => `${friendName(f)} of ${placeById(f.place).name}`).join('; ')}.`, x + 10, w - 20, FAINT, 4, 'friends')); }
     if (hh.colt) B.push(this.tb(g, `Rides out with ${hh.colt.name}, a ${COATS[hh.colt.coat] || 'dun'} colt gentled at ${(placeById(hh.colt.place) || {name: 'Thornby'}).name}.`, x + 10, w - 20, FAINT, 4, 'colt'));
     { const S = ((G.realm && G.realm.ships) || []).find(s => s.hero === n); if (S) B.push(this.tb(g, `A ship bears ${n}'s name: ${S.ship}, out of Saltmere.`, x + 10, w - 20, FAINT, 4, 'namedShip')); }
+    B.push(...partyBlocks(this, g, x, w, n));      // REMOVE FROM PARTY: out of the Company's seat or the squad, kept in the guild (15 Dec, view/dismisssheet.js)
     B.push(...dismissBlocks(this, g, x, w, n));      // DISMISS, greyed with why when not now; never on a founder's page (iq-m5-280, view/dismisssheet.js)
     // (13 Nov, the user: "the new layout should also account for new info shown like more skills or pack still fitting on
     // a page"): what the page holds measured against the most the screen gives a sheet; over it, the next step closes up
@@ -3009,7 +3011,8 @@ export class Hud {
     // the fight's meter (view/fightmeter.js; a great beast's or a giant's fight, iq-m5-357 and 362, and every other fight since the
     // owner's ask of 14 Dec): DAMAGE (a beast's by the harm to it, as its prize is judged), HEALING, TOOK THE BLOWS, BY GUILD
     const BT = run.bt && run.bt.dealt ? run.bt : null;
-    if (run.tal && !run.result){ const my = this.headerB + 4, foot = partyY - (tick.length ? tick.length*10 + 8 : 0) - 4; this.meterBox = drawMeter(this, g, run, W - FM.w - 4, my, foot - my, {beast: BT ? BT.dealt : null}); }
+    if (run.tal && !run.result){ const MR = this._meterRunY, my = MR && MR.run === run ? Math.max(this.headerB + 4, MR.y) : this.headerB + 4, foot = partyY - (tick.length ? tick.length*10 + 8 : 0) - 4; this._meterRunY = {y: my, run};      /* (410: it moves down at once for a taller card and stays there for the run, so its rows never move a spot and back: the anti-flicker probe's "4" to "15", a dungeon) */
+      this.meterBox = drawMeter(this, g, run, W - FM.w - 4, my, foot - my, {beast: BT ? BT.dealt : null}); }
     run.heroes.forEach((h, i) => { const x = 10 + (i % cols)*colw, y = partyY + 8 + Math.floor(i / cols)*24, bw = colw - 34;
       blit(g, 'sslot', x, y); drawPortrait(g, heroLayers(h), x + 1, y + 1, 2);      // the head at twice its size (iq-m5-082)
       if (h.downed){ g.fillStyle = 'rgba(18,16,24,.65)'; g.fillRect(x + 1, y + 1, 16, 16); }
@@ -3539,11 +3542,11 @@ export class Hud {
     const sh = guardShift(G, hour, away), row = (k, v, col) => { this.tipT(g, k, x + 10, ly, FAINT, 'left', VT[k]); ly = para(v, x + 70, ly, w - 80, col || CREAM) + 3; };
     row('DEFENCE', `${defence(G, hour, away)}  ·  ${sh.post.length} on post, ${sh.sleep.length} asleep`);
     { const HA = homeAdvantage(G, R.plan ? G.realm.rivals.list.find(z => z.id === R.plan.by) : null, null);
-      row('BUILT', HA.parts.length ? `+${HA.pct}%: ${HA.parts.map(([k, v]) => `${k} +${v}`).join(', ')}; fighting below +${(1.5*t).toFixed(1).replace('.0', '')}%.` : `Nothing built yet${t ? `; fighting below +${(1.5*t).toFixed(1).replace('.0', '')}%` : ''}. A treasure room of level 3, walls and towers, a Morrandt ward or relics add to it.`, HA.parts.length ? GREEN : DIM); }      /* (only built defences, iq-m5-407) */
+      row('BUILT', HA.parts.length ? `+${HA.pct}%: ${HA.parts.map(([k, v]) => `${k} +${v}`).join(', ')}; fighting below +${(1.5*t).toFixed(1).replace('.0', '')}%.` : `Nothing built yet${t ? `; fighting below +${(1.5*t).toFixed(1).replace('.0', '')}%` : ''}.`, HA.parts.length ? GREEN : DIM); }      /* (only built defences, iq-m5-407) */
     row('GOLD', `${whole(safeGold(G))} safe in reserve  ·  ${whole(exposedGold(G))} at risk`);
     { const ly0 = ly, vm = this.modal; row('STASH', `${G.stash.length} of ${stashCap(G) + 10*((G.perks || {}).vault || 0)} items  ·  ${lockedCount(G)} of ${lockSlots(G)} lock slots used  ›`, GOLD);      /* (a tap opens HEROES › STASH, BACK TO THE TREASURE ROOM, iq-m5-324a) */
-      this.hits.push({x: x + 66, y: ly0 - 3, w: w - 72, h: ly - ly0 + 2, fn: () => this.open({k: "stash", prev: vm}), tip: 'stash', go: 'stash'}); }
-    { const TS = trophiesSeen(G); row('TROPHIES', TS.length ? `${TS.length}  ·  latest: ${TS[TS.length - 1].name}` : 'None yet. A first clear of a site hangs its boss\'s trophy here.'); }      /* (a cup or laurel shown once its bout has played, 15 Dec) */
+      { const hh = Math.max(ly - ly0 + 2, this.thumb(0, TAP.row)); this.hits.push({x: x + 66, y: ly0 - 3 - Math.max(0, hh - (ly - ly0 + 2))/2, w: w - 72, h: hh, fn: () => this.open({k: "stash", prev: vm}), tip: 'stash', go: 'stash'}); } }      /* (a list row's tap at the least, 410) */
+    { const TS = trophiesSeen(G); row('TROPHIES', TS.length ? `${TS.length}  ·  latest: ${TS[TS.length - 1].name}` : 'None yet: a first clear hangs its boss\'s here.'); }      /* (a cup or laurel shown once its bout has played, 15 Dec) */
     const guards = Object.entries(G.heroes).filter(([, hh]) => hh.duty === 'guard');
     row('GUARDS', guards.length ? guards.map(([n, hh]) => `${n} (${injured(G, hh) ? 'wounded' : away.includes(n) ? 'out' : sh.post.includes(n) ? 'on post' : 'asleep'})`).join(', ') + `  ·  ${guards.reduce((a, [, hh]) => a + guardWage(hh), 0)} gold a day` : 'Nobody yet: SET GUARDS below puts heroes on guard duty.', guards.length ? CREAM : FAINT);
     const L = R.last; if (L) row('LAST RAID', L.won ? `${onDay(L.day, G)}: ${L.by} beaten off (+${L.renown} renown${L.gear.length ? `, ${L.gear.length} pieces of their gear` : ''}).` : `${onDay(L.day, G)}: ${L.by} took ${whole(L.gold)} gold and ${L.items.length} items${L.trophy ? ' and a trophy' : ''}.`, L.won ? GREEN : '#ff9a8a');
@@ -3626,8 +3629,8 @@ export class Hud {
           const b2 = x + w - 8 - sw2, b1 = b2 - 4 - sw1;      /* (SWAP and TAKE OUT, the words askFirst uses: the owner, 14 Dec) */
           nine(g, 'plate', b1, by, sw1, 16, 4); T(g, 'SWAP', b1 + sw1/2, by + 5, GOLD, 'center'); this.hits.push({x: b1, y: by - 2, w: sw1, h: 20, fn: () => { m.swap = n; }, tip: 'seats'});
           nine(g, 'plate', b2, by, sw2, 16, 4); T(g, 'TAKE OUT', b2 + sw2/2, by + 5, GOLD, 'center'); this.hits.push({x: b2, y: by - 2, w: sw2, h: 20, tip: 'seats', fn: () => {      /* (asks first, iq-m5-406, the user: "removing anyone from the party 5 or 6 slot has confirmation first") */
-            const go = () => { if (dismiss(G, n)){ save(); say(`${n} leaves the Company; the seat stays empty until you fill it.`); } else say('That seat cannot be emptied now.'); };
-            const TR = G.realm.trip, withCo = companyOut(G) && ((TR.party || []).includes(n) || (TR.carry || []).includes(n)), home = withCo ? `${first(n)} heads home to the hall when the Company next rests.` : `${first(n)} goes back to the guild's other work.`;
+            const go = () => { if (dismiss(G, n, {idle: true})){ save(); say(`${n} leaves the Company and waits at the hall; the seat stays empty until you fill it.`); } else say('That seat cannot be emptied now.'); };
+            const TR = G.realm.trip, withCo = companyOut(G) && ((TR.party || []).includes(n) || (TR.carry || []).includes(n)), home = withCo ? `${first(n)} heads home to the hall when the Company next rests, and waits there until you choose a squad or a seat for them.` : `${first(n)} waits at the hall until you choose a squad or a seat for them.`;      /* (kept at the hall, as REMOVE FROM PARTY: the owner chooses, 15 Dec) */
             askFirst(this, {title: `Take ${n} out of the Company?`, lines: [`The ${ORD[i]} seat stands empty until you fill it.`, home], yes: 'TAKE OUT', danger: true, act: go}); }}); }}); }
       for (let i = cb0; i < B.length; i++) B[i].keep = 'company';
       // who travels with them that is not of the guild: an escort, or someone brought out of a quest dungeon (iq-m5-058)

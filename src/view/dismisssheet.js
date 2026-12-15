@@ -5,11 +5,29 @@
    founders' pages have no button: they never leave. View only: the guild changes only in dismissHero. */
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap, fit } from '../gfx/font.js';
-import { dismissWhy, dismissWords, dismissHero, DISMISS } from '../sim/dismiss.js';
+import { dismissWhy, dismissWords, dismissHero, DISMISS, partyOf, partyOutWhy, partyOutWords, removeFromParty } from '../sim/dismiss.js';
+import { askFirst } from './askfirst.js';
 import { isFounder } from '../sim/company.js';
 
 const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', AMBER = '#ffb070', RED = '#ff9a8a';
 const first = n => String(n).split(' ')[0];
+
+/* REMOVE FROM PARTY (the owner, 15 Dec: "i can't remove the hero from party? only dismiss from guild?"): above DISMISS,
+   with its own rule between them and the button in gold, not DISMISS's red. The line says which party they are in, and
+   when it cannot be done now, why; the tap asks first (view/askfirst.js) and runs sim/dismiss.js removeFromParty. A hero
+   in no party and a founder have no button (the founders ride with the Company for good) */
+export function partyBlocks(h, g, x, w, n){
+  const G = h.guild, P = partyOf(G, n); if (!P || (P.k === 'company' && isFounder(G, n))) return [];
+  const why = partyOutWhy(G, n), BH = Math.max(24, h.thumb ? h.thumb() : 24), lab = 'REMOVE FROM PARTY';
+  const where = P.k === 'company' ? `In ${P.word}.` : `In ${P.word}${P.q.trip ? ', out on a contract' : ''}.`;
+  const L = wrap(why ? `${where} Not now: ${first(n)} ${why}.` : `${where} Out of the party, ${first(n)} stays in the guild.`, w - 20);
+  return [{h: 6, draw: by => { g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + 2, w - 20, 1); }},
+    {h: L.length*10 + BH + 6, draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + i*10, why ? AMBER : DIM)); h.tipHit(x + 8, by - 2, w - 16, L.length*10 + 2, why ? 'partyOutNo' : 'partyOut');
+      const bw = Math.min(w - 20, Math.max(160, textWidth(lab) + 16)), bx = Math.round(x + w/2 - bw/2), yy = by + L.length*10 + 4, oy = yy + Math.round((BH - 20)/2);
+      nine(g, 'plate', bx, oy, bw, 20, 4); T(g, lab, bx + bw/2, oy + 7, why ? FAINT : GOLD, 'center');
+      h.hits.push({x: bx, y: yy, w: bw, h: BH, tip: why ? 'partyOutNo' : 'partyOut', fn: () => { if (why){ h.note = {text: `Not now: ${first(n)} ${why}.`, t: 0}; return; }
+        askFirst(h, {title: `Take ${n} out of ${P.k === 'company' ? 'the Company' : P.word}?`, lines: partyOutWords(G, n), yes: 'REMOVE', act: () => {
+          const r = removeFromParty(G, n); h.note = {text: r.ok ? r.said : r.why, t: 0}; if (r.ok) h.onGuild && h.onGuild(); }}); }}); }}]; }
 
 /* the hero page's blocks: a line when it cannot be done now, and the button */
 export function dismissBlocks(h, g, x, w, n){
