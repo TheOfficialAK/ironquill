@@ -125,7 +125,7 @@ function drawPlate(h, c, W, N, watching, a){ const P = N.P;
   L.forEach((l, i) => T(c, l, x + 20, y + Math.round((hh - L.length*10)/2) + 2 + i*10, CREAM));
   let bx = x + bw - 6 - cw + 4;
   for (const [lbl, tip] of chips){ const fn = lbl === 'WATCH' ? () => { N.until = nowS() + RIDE_NOTE.show; startWatch(h, S.g, P); } : () => { if (S.watch && S.watch.P.key === P.key) endWatch(h, true); S.note = null; };
-    const w = chip(h, c, bx, y + Math.round((hh - 14)/2), lbl, fn, lbl === 'WATCH' ? GOLD : DIM); const H = h.hits[h.hits.length - 1]; if (H) H.tip = tip; bx += w + 4; }
+    const w = chip(h, c, bx, y + Math.round((hh - 14)/2), lbl, fn, lbl === 'WATCH' ? GOLD : DIM); const H = h.hits[h.hits.length - 1]; if (H) H.tip = tip; if (h.tallLast) h.tallLast(); bx += w + 4; }      /* (a thumb tall, 410) */
   // the words themselves: a tap watches, as WATCH does
   if (!watching) h.hits.push({x, y, w: bw - cw - 6, h: hh, fn: () => { N.until = nowS() + RIDE_NOTE.show; startWatch(h, S.g, P); }, tip: 'rideNotice'});
   c.restore(); }

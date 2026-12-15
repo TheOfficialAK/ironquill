@@ -5120,6 +5120,8 @@ function exitFor(run, f, reach){ const V = run.d.vessel;
     if (x <= 0 || y <= 0 || x >= W - 1 || y >= H - 1){ const dd = Math.hypot(x + .5 - cx, y + .5 - cy); if (dd > bd){ bd = dd; best = [x + .5, y + .5]; } }
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H || seen[ny*W + nx] || !passable(d, nx, ny)) continue; seen[ny*W + nx] = 1; q.push(nx, ny); } }
   if (best) return best;
+  const sg = d.spots && d.spots.set;      /* (a ground walled all round, the Tourney's ring: no edge to reach, so off by its own gate, the way it came in; 15 Dec, the melee's foe stood at the rail) */
+  if (Array.isArray(sg) && typeof sg[0] === 'number' && passable(d, Math.floor(sg[0]), Math.floor(sg[1]))) return [sg[0], sg[1]];
   const edges = [[f.x, .5], [f.x, run.d.H - .5], [.5, f.y], [run.d.W - .5, f.y]].filter(([x, y]) => passable(run.d, Math.floor(x), Math.floor(y)));
   return (edges.length ? edges : [[run.d.W - .5, f.y]]).sort((a, b) => Math.hypot(b[0] - cx, b[1] - cy) - Math.hypot(a[0] - cx, a[1] - cy))[0]; }
 /* a carry-out (iq-m5-289, the user, 14 Nov: "the instance scene of being dragged out of dungeon after failing should depict

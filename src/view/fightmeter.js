@@ -9,13 +9,14 @@ import { whole } from '../sim/numfmt.js';
 import { meterOf, METER } from '../sim/meter.js';
 import { tagColOf } from '../sim/parties.js';
 
-export const FM = {every: 250, w: 124, row: 10, hold: 1500};      // (hold: ms a list keeps an order it just took)
+export const FM = {every: 250, w: 124, row: 10, hold: 1500, steady: 1200};      // (hold: ms a list keeps an order it just took)
 const CREAM = '#e8e2f2', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', HARM = '#ff9a8a', AMBER = '#ffb070', THEIRS = '#9ec8e8';
 const KEPT = new WeakMap();
 
 /* the lines, kept a moment: [{t, col, v, vcol, head}] */
 function linesOf(run, G, o){ const now = performance.now(), K = KEPT.get(run);
-  const live = o.whole ? (run.inFight ? run.fightNo || 1 : -(run.fightNo || 0)) : null;      /* (the whole run's head: the fight on, or how many were fought) */
+  let live = o.whole ? (run.inFight ? run.fightNo || 1 : -(run.fightNo || 0)) : null;
+  if (live != null && live < 0 && K && K.live > 0 && -live === K.live && now - (K.onAt || 0) < FM.steady) live = K.live;      /* (a lull inside a fight, its foes not yet all in: FIGHT n ON held, never ON, FOUGHT, ON within the anti-flicker probe's second, 410) */      /* (the whole run's head: the fight on, or how many were fought) */
   if (K && now - K.at < FM.every && K.fight === !!o.fight && K.live === live) return K.L;
   const M = meterOf(run, {fight: !!o.fight}) || {dmg: [], heal: [], took: [], guilds: [], top: METER.top};
   if (o.beast){ const sides = new Map(); for (const r of M.dmg.concat(M.heal, M.took)) sides.set(r.id, r.side); const list = [];      /* (a great beast's fight: the harm to the beast, as its prize is judged, sim/beastfight.js rankOf) */
@@ -28,15 +29,21 @@ function linesOf(run, G, o){ const now = performance.now(), K = KEPT.get(run);
       M[k] = out; O[k] = out.map(r => r.id);      /* (a name new to a held list waits at its foot till the hold ends, so the rows above it never shift down and back, 410) */ if (O[k].slice(0, prev.length).join() !== prev.slice(0, O[k].length).join()) C[k] = now; }
     M.order = O; }
   const colOf = r => { if (!r.side) return CREAM; const u = run.heroes.find(h => h.id === r.id); return u && u.allyCols ? tagColOf(u.allyCols) : THEIRS; };
-  const first = n => String(n).split(' ')[0], L = [], rows = (list, n, vcol) => { if (!list.length){ L.push({t: 'None yet', col: FAINT}); return; } list.slice(0, n).forEach((r, i) => L.push({t: `${i + 1}. ${first(r.name)}`, col: colOf(r), v: whole(r.v), vcol})); };
+  let L = [];
+  const first = n => String(n).split(' ')[0], rows = (list, n, vcol) => { if (!list.length){ L.push({t: 'None yet', col: FAINT}); return; } list.slice(0, n).forEach((r, i) => L.push({t: `${i + 1}. ${first(r.name)}`, col: colOf(r), v: whole(r.v), vcol, k: vcol + ':' + r.id})); };
   if (o.whole) L.push(live > 0 ? {t: 'WHOLE RUN', col: CREAM, head: true, v: `FIGHT ${live} ON`, vcol: HARM} : {t: 'WHOLE RUN', col: CREAM, head: true, v: live < 0 ? `${-live} FOUGHT` : 'NO FIGHT YET', vcol: FAINT});      /* (a dungeon, 15 Dec: up from entering to leaving, every fight added in) */
   L.push({t: `DAMAGE · TOP ${M.top}`, col: GOLD, head: true}); rows(M.dmg, M.top, HARM);
   L.push({t: 'HEALING', col: GOLD, head: true}); rows(M.heal, METER.heal, GREEN);
   L.push({t: 'TOOK THE BLOWS', col: GOLD, head: true});      /* (15 Dec) the whole blows aimed at each, and under each the part ward, armour and shield soaked */
-  if (!M.took.length) L.push({t: 'None yet', col: FAINT}); else M.took.slice(0, METER.took).forEach((r, i) => { L.push({t: `${i + 1}. ${first(r.name)}`, col: colOf(r), v: whole(r.v), vcol: AMBER}); if (r.soak) L.push({t: '   soaked', col: FAINT, v: whole(r.soak), vcol: FAINT}); });
-  if (M.guilds.length){ L.push({t: 'BY GUILD, DAMAGE', col: GOLD, head: true}); for (const q of M.guilds.slice(0, 4)) L.push({t: q.ours ? '«G»' : q.name || 'Another guild', col: q.ours ? CREAM : THEIRS, v: whole(q.d), vcol: HARM}); }
+  if (!M.took.length) L.push({t: 'None yet', col: FAINT}); else M.took.slice(0, METER.took).forEach((r, i) => { L.push({t: `${i + 1}. ${first(r.name)}`, col: colOf(r), v: whole(r.v), vcol: AMBER, k: 'took:' + r.id}); if (r.soak) L.push({t: '   soaked', col: FAINT, v: whole(r.soak), vcol: FAINT, k: 'soak:' + r.id}); });
+  if (M.guilds.length){ L.push({t: 'BY GUILD, DAMAGE', col: GOLD, head: true}); for (const q of M.guilds.slice(0, 4)) L.push({t: q.ours ? '«G»' : q.name || 'Another guild', col: q.ours ? CREAM : THEIRS, v: whole(q.d), vcol: HARM, k: 'guild:' + (q.ours ? 'ours' : q.id)}); }
+  for (const l of L) if (!l.k) l.k = 'h:' + l.t;
+  /* (410) the rows' places change at most once in FM.steady: a row that came or went, or two that swapped, stands as it was till then, its number kept up to date, so no slot shows A, B and A again inside the anti-flicker probe's second */
+  let keys = L.map(l => l.k).join('|'), keysAt = now;
+  if (K && K.keys && keys !== K.keys && now - K.keysAt < FM.steady){ const by = new Map(L.map(l => [l.k, l])); L = K.L.map(l => { const n = by.get(l.k); return n ? Object.assign({}, l, {v: n.v}) : l; }); keys = K.keys; keysAt = K.keysAt; }
+  else if (K && K.keys === keys) keysAt = K.keysAt;
   for (const l of L) l.s = l.v != null ? fit(l.t, FM.w - 12 - textWidth(l.v)) : l.t;      /* (each line's words fitted once, beside its number) */
-  KEPT.set(run, {at: now, fight: !!o.fight, live, L, order: M.order, orderAt: M.orderAt}); return L; }
+  KEPT.set(run, {at: now, fight: !!o.fight, live, onAt: run.inFight ? now : K ? K.onAt : 0, keys, keysAt, L, order: M.order, orderAt: M.orderAt}); return L; }
 
 /* draws the meter at (x, y), no taller than maxH; o: {fight (this fight alone), whole (a dungeon's whole run, with a head
    saying which fight is on), beast (a great beast's harm by id)}.

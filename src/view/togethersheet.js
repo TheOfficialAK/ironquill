@@ -174,10 +174,10 @@ function squadBlocks(h, g, x, w, L, card){
     B.push({h: Math.max(RS + 4, ln.length*10 + 6) + 3, draw: by => { ln.forEach((l, i) => T(g, l, x + 18, by + 3 + i*10, GOLD)); const bw = 104, bh = Math.max(RS + 4, ln.length*10 + 6);
       btn(h, g, x + w - 12 - bw, by + Math.round((bh - 20)/2), bw, 'ADD SUGGESTED', () => { let r = null; for (const o of sug){ r = sendSquad(G, L.n, o.id) || r; } act(h, r, `${sug.map(o => o.name).join(' and ')} ride out.`); }, GOLD, 'roomSquads'); h.tallLast(); }}); }
   for (const o of SO){ const sub = `${o.n} heroes, about level ${o.lv}, ${o.heal ? 'with a healer' : 'no healer'}${o.pick ? ' · SUGGESTED' : ''}`, lines = wrap(o.ok ? `${o.way.charAt(0).toUpperCase() + o.way.slice(1)}, there in about ${o.hours} h${o.late ? ', after it sets out: the others wait for it at the site' : ''}.` : o.why, w - 120);
-    const bh = Math.max(RS + 4, 12 + (1 + lines.length)*10);
+    const SL = wrap(sub, w - 120), bh = Math.max(RS + 4, 12 + (SL.length + lines.length)*10);      /* (its line wrapped clear of the button, 410) */
     B.push({h: bh + 3, draw: by => { g.fillStyle = '#181b20'; g.fillRect(x + 16, by, w - 24, bh); g.fillStyle = o.ok || o.joined ? GREEN : '#3a404c'; g.fillRect(x + 16, by, 3, bh);
-      T(g, o.name.toUpperCase(), x + 23, by + 3, o.ok || o.joined ? CREAM : DIM); T(g, sub, x + 23, by + 13, FAINT);
-      lines.forEach((l, i) => T(g, l, x + 23, by + 23 + i*10, o.ok ? GREEN : o.joined ? GOLD : FAINT));
+      T(g, o.name.toUpperCase(), x + 23, by + 3, o.ok || o.joined ? CREAM : DIM); SL.forEach((l, i) => T(g, l, x + 23, by + 13 + i*10, FAINT));
+      lines.forEach((l, i) => T(g, l, x + 23, by + 13 + (SL.length + i)*10, o.ok ? GREEN : o.joined ? GOLD : FAINT));
       const bw = 84, bx = x + w - 12 - bw, cy = by + Math.round((bh - 20)/2);
       if (o.ok){ btn(h, g, bx, cy, bw, 'ADD', () => act(h, sendSquad(G, L.n, o.id), `${o.name} ride out to join it.`), GOLD, 'roomSquads'); h.tallLast(); }
       else if (o.joined){ btn(h, g, bx, cy, bw, 'LEAVE', () => askFirst(h, {title: `Take ${o.name} out?`, lines: [`${o.name} leave it and make for home.`], yes: 'LEAVE', danger: true, act: () => act(h, squadLeave(G, L.n, o.id), `${o.name} make for home.`)}), DIM, 'roomLeave'); h.tallLast(); } }}); }
