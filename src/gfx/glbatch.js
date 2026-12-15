@@ -20,13 +20,13 @@ import { COUNT } from '../view/frameguard.js';
 export const GL = globalThis.__IQ_GL = {brk: {tex: 0, blend: 0, smooth: 0, clip: 0}, trace: null, want: false, on: false, ok: null, why: null, lost: 0,
   f: {batches: 0, quads: 0, uploads: 0, upPx: 0, fall: 0, layers: 0}, last: null, pages: 0, big: 0, texMB: 0, odd: Object.create(null)};
 
-const PAGE = 2048, PAD = 2, SMALL = 512, MAXQ = 16000, STRIDE = 20, FL = STRIDE/4;
+const PAGE = 2048, PAD = 2, SMALL = 512, MAXQ = 16000, STRIDE = 24, FL = STRIDE/4, LAYERS = 6;      // (the shared pages: LAYERS of one layered texture, so moving from page to page never breaks a batch)
 const VS = `#version 300 es
-in vec2 aP; in vec2 aT; in vec4 aC; uniform vec2 uS; out highp vec2 vT; out vec4 vC;
-void main(){ vT = aT; vC = aC; gl_Position = vec4(aP.x*uS.x - 1.0, 1.0 - aP.y*uS.y, 0.0, 1.0); }`;
+in vec2 aP; in vec2 aT; in vec4 aC; in float aL; uniform vec2 uS; out highp vec2 vT; out vec4 vC; flat out float vL;
+void main(){ vT = aT; vC = aC; vL = aL; gl_Position = vec4(aP.x*uS.x - 1.0, 1.0 - aP.y*uS.y, 0.0, 1.0); }`;
 const FS = `#version 300 es
-precision highp float; uniform sampler2D uTex; in highp vec2 vT; in vec4 vC; out vec4 o;
-void main(){ o = texture(uTex, vT)*vC; }`;
+precision highp float; precision highp sampler2DArray; uniform sampler2D uTex; uniform sampler2DArray uA; in highp vec2 vT; in vec4 vC; flat in float vL; out vec4 o;
+void main(){ o = (vL < 0.0 ? texture(uTex, vT) : texture(uA, vec3(vT, vL)))*vC; }`;
 
 /* the blends: the chip's factors for premultiplied colour, as Canvas 2D composites them */
 const BLEND = {'source-over': 0, 'lighter': 1, 'multiply': 2, 'destination-over': 3, 'source-atop': 4, 'destination-out': 5, 'screen': 6};
@@ -65,58 +65,61 @@ class Chip {
     const gl = cv.getContext('webgl2', {alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: true, powerPreference: 'high-performance'});
     if (!gl) throw new Error('no WebGL 2'); this.gl = gl; this.cv = cv;
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
-    const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS)); gl.bindAttribLocation(p, 0, 'aP'); gl.bindAttribLocation(p, 1, 'aT'); gl.bindAttribLocation(p, 2, 'aC');
-    gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); gl.useProgram(p); this.uS = gl.getUniformLocation(p, 'uS'); gl.uniform1i(gl.getUniformLocation(p, 'uTex'), 0);
+    const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS)); gl.bindAttribLocation(p, 0, 'aP'); gl.bindAttribLocation(p, 1, 'aT'); gl.bindAttribLocation(p, 2, 'aC'); gl.bindAttribLocation(p, 3, 'aL');
+    gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); gl.useProgram(p); this.uS = gl.getUniformLocation(p, 'uS'); gl.uniform1i(gl.getUniformLocation(p, 'uTex'), 1); gl.uniform1i(gl.getUniformLocation(p, 'uA'), 0);
     this.buf = new ArrayBuffer(MAXQ*4*STRIDE); this.f32 = new Float32Array(this.buf); this.u32 = new Uint32Array(this.buf); this.n = 0;
     const vao = gl.createVertexArray(); gl.bindVertexArray(vao); this.vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.vb); gl.bufferData(gl.ARRAY_BUFFER, this.buf.byteLength, gl.DYNAMIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, STRIDE, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, STRIDE, 8);
-    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, STRIDE, 16);
+    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, STRIDE, 16); gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, STRIDE, 20);
     const ix = new Uint16Array(MAXQ*6); for (let q = 0, v = 0; q < MAXQ; q++, v += 4){ const i = q*6; ix[i] = v; ix[i + 1] = v + 1; ix[i + 2] = v + 2; ix[i + 3] = v + 2; ix[i + 4] = v + 1; ix[i + 5] = v + 3; }
     this.ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW);
     this.near = gl.createSampler(); this.lin = gl.createSampler();
     for (const [s, f] of [[this.near, gl.NEAREST], [this.lin, gl.LINEAR]]){ gl.samplerParameteri(s, gl.TEXTURE_MIN_FILTER, f); gl.samplerParameteri(s, gl.TEXTURE_MAG_FILTER, f); gl.samplerParameteri(s, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.samplerParameteri(s, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.enable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
     this.slots = new WeakMap(); this.pages = []; this.bigs = new WeakMap(); this.bigT = new Set(); this.bigGone = new FinalizationRegistry(b => { if (this.bigT.delete(b) && !this.lost) this.gl.deleteTexture(b.t); GL.big = this.bigT.size; });      // (a big picture's texture goes when the picture itself does: held here it kept every canvas it had ever drawn alive) this.white = null; this.tex = null; this.blend = -1; this.smooth = -1; this.sc = null; this.W = 0; this.H = 0;
-    this.scratchTex = null; this.sW = 0; this.sH = 0; this.newPage(); }
-  newPage(){ const gl = this.gl, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, PAGE, PAGE);
-    const P = {t, x: 0, y: 0, h: 0, live: 0}; this.pages.push(P); GL.pages = this.pages.length; GL.texMB = this.memMB(); this.tex = null;
-    if (!this.white){ const w = new Uint8Array(4*4*4).fill(255); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 4, 4, gl.RGBA, gl.UNSIGNED_BYTE, w); this.white = {p: P, u: 2/PAGE, v: 2/PAGE}; P.x = 4 + PAD; P.h = 4; }
+    this.scratchTex = null; this.sW = 0; this.sH = 0; this.L = -1;
+    this.arr = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.arr); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA8, PAGE, PAGE, LAYERS); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.arr);      // (unit 0 the pages for good, unit 1 whatever single texture is drawn from)
+    this.newPage(); }
+  newPage(){ const gl = this.gl, P = {t: this.arr, layer: this.pages.length, x: 0, y: 0, h: 0, live: 0}; this.pages.push(P); GL.pages = this.pages.length; GL.texMB = this.memMB();
+    if (!this.white){ const w = new Uint8Array(4*4*4).fill(255); this.flush(); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, P.layer, 4, 4, 1, gl.RGBA, gl.UNSIGNED_BYTE, w); this.white = {p: P, u: 2/PAGE, v: 2/PAGE}; P.x = 4 + PAD; P.h = 4; }
     return P; }
-  memMB(){ let px = this.pages.length*PAGE*PAGE; for (const b of this.bigT) px += b.w*b.h; return Math.round(px*4/1048576); }
+  memMB(){ let px = LAYERS*PAGE*PAGE; for (const b of this.bigT) px += b.w*b.h; return Math.round(px*4/1048576); }
   size(W, H){ if (W === this.W && H === this.H) return; this.flush(); this.W = W; this.H = H; const gl = this.gl; gl.viewport(0, 0, W, H); gl.uniform2f(this.uS, 2/Math.max(1, W), 2/Math.max(1, H)); }
   /* where a picture lies on the chip, copied there if it is new or was painted again since */
   slotOf(img){ const w = img.width | 0, h = img.height | 0; if (!(w > 0 && h > 0) || img.complete === false) return null; const v = img.__v || 0; let s = this.slots.get(img);
     if (s && s.w === w && s.h === h){ if (s.v !== v){ this.put(s, img, true); s.v = v; } return s; }
     if (w > SMALL || h > SMALL){ const gl = this.gl; let b = this.bigs.get(img); if (!b){ b = {t: gl.createTexture(), w: 0, h: 0}; this.bigs.set(img, b); this.bigT.add(b); this.bigGone.register(img, b); }
       if (b.w !== w || b.h !== h){ this.flush(); gl.bindTexture(gl.TEXTURE_2D, b.t); this.tex = null; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); b.w = w; b.h = h; GL.big = this.bigT.size; GL.texMB = this.memMB(); }
-      s = {t: b.t, big: true, x: 0, y: 0, w, h, iw: 1/w, ih: 1/h, v}; this.put(s, img); this.slots.set(img, s); return s; }
+      s = {t: b.t, layer: -1, big: true, x: 0, y: 0, w, h, iw: 1/w, ih: 1/h, v}; this.put(s, img); this.slots.set(img, s); return s; }
     let P = this.pages[this.pages.length - 1]; if (P.x + w + PAD > PAGE){ P.y += P.h + PAD; P.x = 0; P.h = 0; }
-    if (P.y + h + PAD > PAGE){ if (this.pages.length >= 6) this.resetPages(); P = this.newPage(); }
-    s = {t: P.t, x: P.x, y: P.y, w, h, iw: 1/PAGE, ih: 1/PAGE, v}; P.x += w + PAD; if (h > P.h) P.h = h; this.put(s, img); this.slots.set(img, s); return s; }
-  put(s, img, again){ const gl = this.gl; this.flush(); if (GL.trace){ const st = (new Error().stack || '').split('\n').slice(3).find(l => /\/src\/(?!gfx\/glbatch)/.test(l)) || '?', m = st.match(/src\/([^?:)]+)[^:]*:(\d+)/), k = (m ? m[1] + ':' + m[2] : '?') + (s.big ? ' big' : ''); const T = GL.trace[k] || (GL.trace[k] = [0, 0, 0]); T[0]++; this.T = T; } else this.T = null; gl.bindTexture(gl.TEXTURE_2D, s.t); this.tex = null;
+    if (P.y + h + PAD > PAGE){ if (this.pages.length >= LAYERS) this.resetPages(); P = this.newPage(); }
+    s = {t: P.t, layer: P.layer, x: P.x, y: P.y, w, h, iw: 1/PAGE, ih: 1/PAGE, v}; P.x += w + PAD; if (h > P.h) P.h = h; this.put(s, img); this.slots.set(img, s); return s; }
+  put(s, img, again){ const gl = this.gl; this.flush(); if (GL.trace){ const st = (new Error().stack || '').split('\n').slice(3).find(l => /\/src\/(?!gfx\/glbatch)/.test(l)) || '?', m = st.match(/src\/([^?:)]+)[^:]*:(\d+)/), k = (m ? m[1] + ':' + m[2] : '?') + (s.big ? ' big' : ''); const T = GL.trace[k] || (GL.trace[k] = [0, 0, 0]); T[0]++; this.T = T; } else this.T = null; 
     /* only the part painted since it was last sent, where its painter says which (markPainted) and nothing else has painted it
        since: a page of legs gains a leg of some 12 x 40 pixels, not a page of 512 sent again */
     const D = img.__dr; img.__dr = null; img.__upV = img.__v;
     if (again && D && img.__drV === img.__v){ const x0 = Math.max(0, D[0]), y0 = Math.max(0, D[1]), x1 = Math.min(s.w, D[2]), y1 = Math.min(s.h, D[3]), w = x1 - x0, h = y1 - y0; if (w <= 0 || h <= 0) return;
       gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, x0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, y0); gl.pixelStorei(gl.UNPACK_ROW_LENGTH, s.w);
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, s.x + x0, s.y + y0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      this.up(s, s.x + x0, s.y + y0, w, h, img);
       gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0); gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0); GL.f.uploads++; GL.f.upPx += w*h; GL.f.part = (GL.f.part || 0) + 1; if (this.T){ this.T[1] += w*h; this.T[3] = (this.T[3] || 0) + 1; } return; }
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, s.x, s.y, gl.RGBA, gl.UNSIGNED_BYTE, img); GL.f.uploads++; GL.f.upPx += s.w*s.h; if (this.T){ this.T[1] += s.w*s.h; this.T[2] = Math.max(this.T[2], s.w*s.h); } }
+    this.up(s, s.x, s.y, s.w, s.h, img); GL.f.uploads++; GL.f.upPx += s.w*s.h; if (this.T){ this.T[1] += s.w*s.h; this.T[2] = Math.max(this.T[2], s.w*s.h); } }
+  up(s, x, y, w, h, img){ const gl = this.gl; if (s.layer >= 0) gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, x, y, s.layer, w, h, 1, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    else { gl.bindTexture(gl.TEXTURE_2D, s.t); this.tex = null; gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, w, h, gl.RGBA, gl.UNSIGNED_BYTE, img); } }
   /* the pages full: all of them let go and filled again from what is drawn next (the long watch's towns, one after another) */
-  resetPages(){ this.flush(); const gl = this.gl; for (const P of this.pages) gl.deleteTexture(P.t); this.pages = []; this.white = null; this.slots = new WeakMap(); for (const b of this.bigT) gl.deleteTexture(b.t); this.bigT.clear(); this.bigs = new WeakMap(); this.tex = null; }
-  use(t, blend, smooth, sc){ const gl = this.gl;
+  resetPages(){ this.flush(); const gl = this.gl; this.pages = []; this.white = null; this.slots = new WeakMap(); for (const b of this.bigT) gl.deleteTexture(b.t); this.bigT.clear(); this.bigs = new WeakMap(); this.tex = null; }
+  use(t, blend, smooth, sc, layer){ const gl = this.gl; this.L = layer == null ? -1 : layer; if (t === this.arr) t = this.tex;      // (the pages are always there, on their own unit: drawing from one never changes what else is bound)
     if (t !== this.tex || blend !== this.blend || smooth !== this.smooth || sc !== this.sc){ if (this.n){ const W = GL.brk; W[t !== this.tex ? 'tex' : blend !== this.blend ? 'blend' : smooth !== this.smooth ? 'smooth' : 'clip']++; } this.flush();
       if (t !== this.tex){ gl.bindTexture(gl.TEXTURE_2D, t); this.tex = t; }
       if (blend !== this.blend){ setBlend(gl, blend); this.blend = blend; }
-      if (smooth !== this.smooth){ gl.bindSampler(0, smooth ? this.lin : this.near); this.smooth = smooth; }
+      if (smooth !== this.smooth){ const S = smooth ? this.lin : this.near; gl.bindSampler(0, S); gl.bindSampler(1, S); this.smooth = smooth; }
       if (sc !== this.sc){ if (sc){ gl.enable(gl.SCISSOR_TEST); gl.scissor(sc[0], this.H - sc[3], Math.max(0, sc[2] - sc[0]), Math.max(0, sc[3] - sc[1])); } else gl.disable(gl.SCISSOR_TEST); this.sc = sc; } }
     if (this.n >= MAXQ) this.flush(); }
   /* one quad: corners from the box (x0, y0)-(x1, y1) through m, the texture box (u0, v0)-(u1, v1), colour packed */
   quad(m, x0, y0, x1, y1, u0, v0, u1, v1, col){ const f = this.f32, u = this.u32, a = m[0], b = m[1], c = m[2], d = m[3], e = m[4], ff = m[5]; let o = this.n*4*FL;
-    f[o] = a*x0 + c*y0 + e; f[o + 1] = b*x0 + d*y0 + ff; f[o + 2] = u0; f[o + 3] = v0; u[o + 4] = col; o += FL;
-    f[o] = a*x1 + c*y0 + e; f[o + 1] = b*x1 + d*y0 + ff; f[o + 2] = u1; f[o + 3] = v0; u[o + 4] = col; o += FL;
-    f[o] = a*x0 + c*y1 + e; f[o + 1] = b*x0 + d*y1 + ff; f[o + 2] = u0; f[o + 3] = v1; u[o + 4] = col; o += FL;
-    f[o] = a*x1 + c*y1 + e; f[o + 1] = b*x1 + d*y1 + ff; f[o + 2] = u1; f[o + 3] = v1; u[o + 4] = col; this.n++; GL.f.quads++; }
+    const L = this.L; f[o] = a*x0 + c*y0 + e; f[o + 1] = b*x0 + d*y0 + ff; f[o + 2] = u0; f[o + 3] = v0; u[o + 4] = col; f[o + 5] = L; o += FL;
+    f[o] = a*x1 + c*y0 + e; f[o + 1] = b*x1 + d*y0 + ff; f[o + 2] = u1; f[o + 3] = v0; u[o + 4] = col; f[o + 5] = L; o += FL;
+    f[o] = a*x0 + c*y1 + e; f[o + 1] = b*x0 + d*y1 + ff; f[o + 2] = u0; f[o + 3] = v1; u[o + 4] = col; f[o + 5] = L; o += FL;
+    f[o] = a*x1 + c*y1 + e; f[o + 1] = b*x1 + d*y1 + ff; f[o + 2] = u1; f[o + 3] = v1; u[o + 4] = col; f[o + 5] = L; this.n++; GL.f.quads++; }
   flush(){ if (!this.n) return; const gl = this.gl; gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.f32, 0, this.n*4*FL); gl.drawElements(gl.TRIANGLES, this.n*6, gl.UNSIGNED_SHORT, 0); this.n = 0; GL.f.batches++; }
   /* the scratch canvas's box laid as one quad (its texture the frame's size) */
   scratch(src, x0, y0, x1, y1, blend){ const gl = this.gl, w = x1 - x0, h = y1 - y0; if (w <= 0 || h <= 0) return;
@@ -126,7 +129,7 @@ class Chip {
     gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, x0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, y0); gl.pixelStorei(gl.UNPACK_ROW_LENGTH, src.width);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, x0, y0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, src);
     gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0); gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0); GL.f.uploads++; GL.f.upPx += w*h; GL.f.layers++;
-    this.use(this.scratchTex, blend, 0, null); const iw = 1/this.W, ih = 1/this.H; this.quad(ID, x0, y0, x1, y1, x0*iw, y0*ih, x1*iw, y1*ih, 0xffffffff); }
+    this.use(this.scratchTex, blend, 0, null, -1); const iw = 1/this.W, ih = 1/this.H; this.quad(ID, x0, y0, x1, y1, x0*iw, y0*ih, x1*iw, y1*ih, 0xffffffff); }
   lose(){ this.slots = new WeakMap(); this.pages = []; this.bigT.clear(); this.bigs = new WeakMap(); this.white = null; this.scratchTex = null; this.tex = null; this.blend = this.smooth = -1; this.sc = null; this.n = 0; }
 }
 const ID = [1, 0, 0, 1, 0, 0];
@@ -206,13 +209,13 @@ export class BatchContext {
     const fs = this.st.fillStyle;
     if (typeof fs !== 'string' || !this.plain()){ return this.viaS(s => s.fillRect(x, y, w, h), this.devBox(x, y, x + w, y + h, 1)); }
     COUNT.n++; const c = colourOf(fs, this.s), a = c[3]*this.st.globalAlpha; if (a <= 0) return; this.layGroup();
-    const ch = this.chip, W = ch.white; ch.use(W.p.t, BLEND[this.st.globalCompositeOperation], 0, this.scOf());
+    const ch = this.chip, W = ch.white; ch.use(W.p.t, BLEND[this.st.globalCompositeOperation], 0, this.scOf(), W.p.layer);
     const A = Math.round(a*255); ch.quad(this.st.m, x, y, x + w, y + h, W.u, W.v, W.u, W.v, pack(Math.round(c[0]*a), Math.round(c[1]*a), Math.round(c[2]*a), A)); }
   clearRect(x, y, w, h){ this.sync(); if (!(w && h)) return; if (w < 0){ x += w; w = -w; } if (h < 0){ y += h; h = -h; }
     if (this.st.cx){ const B = this.devBox(x, y, x + w, y + h, 1); if (!B) return; this.layGroup(); this.toS(); const s = this.s;      // (under a clip that is not a box: its mask laid as 'destination-out')
       s.save(); s.globalCompositeOperation = 'source-over'; s.globalAlpha = 1; s.fillStyle = '#000'; s.fillRect(x, y, w, h); s.restore(); GL.f.fall++;
       this.chip.scratch(this.S, B[0], B[1], B[2], B[3], 5); s.save(); s.setTransform(1, 0, 0, 1, 0, 0); s.clearRect(B[0], B[1], B[2] - B[0], B[3] - B[1]); s.restore(); return; }
-    COUNT.n++; this.layGroup(); const ch = this.chip, W = ch.white; ch.use(W.p.t, 9, 0, this.scOf()); ch.quad(this.st.m, x, y, x + w, y + h, W.u, W.v, W.u, W.v, 0); }
+    COUNT.n++; this.layGroup(); const ch = this.chip, W = ch.white; ch.use(W.p.t, 9, 0, this.scOf(), W.p.layer); ch.quad(this.st.m, x, y, x + w, y + h, W.u, W.v, W.u, W.v, 0); }
   drawImage(img, a, b, c, d, e, f, g, h){ this.sync(); if (!img) return; const n = arguments.length; let sx = 0, sy = 0, sw, sh, dx, dy, dw, dh;
     const iw = img.videoWidth || img.naturalWidth || img.width || 0, ih = img.videoHeight || img.naturalHeight || img.height || 0;
     if (n <= 3){ sw = iw; sh = ih; dx = a; dy = b; dw = iw; dh = ih; } else if (n <= 5){ sw = iw; sh = ih; dx = a; dy = b; dw = c; dh = d; } else { sx = a; sy = b; sw = c; sh = d; dx = e; dy = f; dw = g; dh = h; }
@@ -224,7 +227,7 @@ export class BatchContext {
     if (sx + sw > iw){ const k = (sx + sw - iw)/sw; dw -= dw*k; sw = iw - sx; } if (sy + sh > ih){ const k = (sy + sh - ih)/sh; dh -= dh*k; sh = ih - sy; }
     if (!(sw > 0 && sh > 0 && dw > 0 && dh > 0) || this.st.globalAlpha <= 0) return;
     COUNT.n++; this.layGroup(); const ch = this.chip, S = ch.slotOf(img); if (!S) return;
-    ch.use(S.t, BLEND[this.st.globalCompositeOperation], this.st.imageSmoothingEnabled ? 1 : 0, this.scOf()); const A = Math.round(this.st.globalAlpha*255);
+    ch.use(S.t, BLEND[this.st.globalCompositeOperation], this.st.imageSmoothingEnabled ? 1 : 0, this.scOf(), S.layer); const A = Math.round(this.st.globalAlpha*255);
     ch.quad(this.st.m, dx, dy, dx + dw, dy + dh, (S.x + sx)*S.iw, (S.y + sy)*S.ih, (S.x + sx + sw)*S.iw, (S.y + sy + sh)*S.ih, pack(A, A, A, A)); }
   // ---- paths: kept on the scratch canvas as Canvas 2D keeps them (each point through the transform as it is given), with their box
   pb(x, y, r){ const m = this.st.m, X = m[0]*x + m[2]*y + m[4], Y = m[1]*x + m[3]*y + m[5], R = (r || 0)*Math.max(Math.hypot(m[0], m[1]), Math.hypot(m[2], m[3])), B = this.box;
