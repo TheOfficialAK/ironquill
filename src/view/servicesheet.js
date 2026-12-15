@@ -92,7 +92,7 @@ function offerRow(h, g, x, w, o, town){
     let ty = by + Math.floor((hh - (NL.length + SL.length + WL.length)*10)/2) + 1;
     NL.forEach(l => { T(g, l, x + 40, ty, o.item ? RCOL[o.item.rar] || CREAM : CREAM); ty += 10; }); SL.forEach(l => { T(g, l, x + 40, ty, o.up || o.who ? '#c8d8a8' : FAINT); ty += 10; }); WL.forEach(l => { T(g, l, x + 40, ty, FAINT); ty += 10; });
     h.tipHit(x + 12, by, w - 30 - bw, hh, o.tip);
-    btn(h, g, x + w - 12 - bw, by + Math.floor((hh - 20)/2), bw, label, () => toggle(h, o.line.place, o.line, lineTest(o.line)), on ? DIM : GOLD); h.withTip(on ? 'basketRemove' : 'basketAdd'); }}; }
+    btn(h, g, x + w - 12 - bw, by + Math.floor((hh - 20)/2), bw, label, () => toggle(h, o.line.place, o.line, lineTest(o.line)), on ? DIM : GOLD); h.withTip(on ? 'basketRemove' : 'basketAdd'); h.tallLast(); }}; }
 
 /* ---------------------------------------------------------------- a town's services */
 /* iq-m5-334x, reworked for the owner (14 Dec, "the design of each town service is just cheap and uninspiring"): the head
@@ -129,7 +129,7 @@ export function svcsSheet(h, g, x, y, w, ht, closeBtn){
               ML = wrap(O.length > 4 ? `${O.length - 4} more in the shop${up > 4 ? `, ${up - 4} of them better for a hero` : ''}.` : 'The shop itself, with its keeper.', w - 34 - bw);
             B.push({h: Math.max(26, ML.length*10 + 8), draw: by => {
             ML.forEach((l, i) => T(g, l, x + 14, by + (ML.length > 1 ? 4 : 7) + i*10, FAINT));
-            btn(h, g, x + w - 14 - bw, by + 1, bw, more, () => h.open({k: 'svc', place: m.place, svc: r.svc, via: 'courier', prev: m}), DIM); h.withTip(r.tip); h.hits[h.hits.length - 1].go = 'svc'; }}); } } } } }
+            btn(h, g, x + w - 14 - bw, by + 1, bw, more, () => h.open({k: 'svc', place: m.place, svc: r.svc, via: 'courier', prev: m}), DIM); h.withTip(r.tip); h.hits[h.hits.length - 1].go = 'svc'; h.tallLast(); }}); } } } } }
   h.pagedBlocks(g, 'svcs', stickTitles(B), x, y + 12, w, y + ht - 8);
   h.hits.push({x, y, w, h: ht, fn: () => {}});
 }

@@ -766,6 +766,7 @@ exec(open('/home/claude/ironquill/tools/art/beasts333b.py').read())  # the great
 exec(open('/home/claude/ironquill/tools/art/kit334t.py').read())  # the kit's rope and antidote icons (iq-m5-334t), last so nothing moves
 exec(open('/home/claude/ironquill/tools/art/phoenix337.py').read())  # the phoenix: the Emberling, the grown bird, the Undying Flame, its prizes and its ash nest (iq-m5-337f), appended last so nothing moves
 exec(open('/home/claude/ironquill/tools/art/north352.py').read())  # the north's own people in its dress (iq-m5-352), last so nothing moves
+exec(open('/home/claude/ironquill/tools/art/statue410.py').read())  # the statue as a standing stone effigy on a stepped plinth, weathered (15 Dec, the owner: it read as a person on a bench), replaced in place so nothing moves
 # ------------------------------------------------------------------ pack the atlas
 names = list(SPR.keys())
 pad = 1; x = y = rowh = 0; W = 512; meta = {}

@@ -559,7 +559,7 @@ export class Hud {
     const A = this.anim; this.cloudRef = cloud;
     if (!this._modal && this._pst){ if (this._pst.cv){ this._pst.cv.width = 0; this._pst.cv.height = 0; } this._pst = null; }      // (no page open: its kept picture let go, SHEET_STILL)
     this.holdTick();      // a button held down to confirm (iq-m5-280: DISMISS)
-    this.deciding = false;      // set by any decision card drawn this frame: time stands still until the player answers (main.js; the user, 30 Oct)
+    this.deciding = false; this.cardFloor = 0;      // set by any decision card drawn this frame: time stands still until the player answers (main.js; the user, 30 Oct)
     if (this.mode !== this.lastMode){ if (this.lastMode) A.mode = 0; this.lastMode = this.mode; }
     // time away being settled (iq-m5-072): the cover alone, over a dark screen; the scene fades in afterwards
     if (this.catchUp){ A.mode = 0; this.hits = []; g.fillStyle = '#07060a'; g.fillRect(0, 0, W, H); this.catchUpCard(g, W, H); if (cloud && cloud.overlay) this.cloudOverlay(g, cloud.overlay, W, H); return; }
@@ -742,8 +742,9 @@ export class Hud {
     this.headerB = y0 + 8 + Math.max(cardH + QH, 106);
     if (run.epic){ const eh = epicLine(this, g, 4, this.headerB + 2, W - 8); this.headerB += eh + 2; }      // an epic's stage and its budgets (iq-m5-187)
     const cy = y0 + 8 + cardH + 6 + QH, ch = 0;
-    // the fight's meter under the map while a fight plays and a moment after (view/fightmeter.js); never over the lair door's card
-    const meterOn = (run.inFight || (run.talEnd != null && run.t - run.talEnd < METER.linger)) && !run.result && !(run.door && run.state === 'run' && !run.doorPick);      // (drawn after the banner, below)
+    // the meter under the map from entering to leaving, the whole run's totals (view/fightmeter.js; the owner, 15 Dec: "the dps
+    // heal etc should stay up for the entire dungeon"); never over the lair door's card
+    const meterOn = !!run.tal && !run.result && !(run.door && run.state === 'run' && !run.doorPick);      // (drawn after the banner, below)
     // loot toast
     if (this.toast){ const dr = this.toast.drop, a = Math.min(1, (6 - this.toast.t) * 2);
       const nl = wrap(dr.name, cw - 35), dl = wrap(this.toast.up ? `${this.toast.who.toUpperCase()} EQUIPS  ·  +${this.toast.up < 9.95 ? this.toast.up : Math.round(this.toast.up)}%` : `${RNAME[dr.rar]}  ·  POWER ${dr.power}`, cw - 35);
@@ -753,18 +754,17 @@ export class Hud {
       nl.forEach((l, i) => T(g, l, 31, ty + 5 + i*10, RCOL[dr.rar])); dl.forEach((l, i) => T(g, l, 31, ty + 5 + (nl.length + i)*10, this.toast.up ? GREEN : DIM)); g.globalAlpha = 1; }
     // banner
     if (this.banner){ const b = this.banner, a = Math.min(1, b.t * 3, (3.2 - b.t) * 2); g.globalAlpha = Math.max(0, a);
-      const w = Math.max(textWidth(b.sub), textWidth(b.text)*2) + 24, x = Math.round((W - w)/2), y = Math.max(Math.round(H*.30), (this.headerB || 0) + 6, this.toast && this._toastB ? this._toastB + 6 : 0);      /* (below a tall dungeon card, iq-m5-330c, and the loot toast, iq-m5-331) */
-      panel(g, x, y, w, 30); bigPixel(g, b.text, W/2, y + 3, b.text.startsWith('DEATH') ? '#ff7a6a' : GOLD); T(g, b.sub, W/2, y + 19, DIM, 'center'); g.globalAlpha = 1;
+      const w = Math.max(textWidth(b.sub), textWidth(b.text)*2) + 24; let x = Math.round((W - w)/2), y = Math.max(Math.round(H*.30), (this.headerB || 0) + 6, this.toast && this._toastB ? this._toastB + 6 : 0);      /* (below a tall dungeon card, iq-m5-330c, and the loot toast, iq-m5-331) */
+      /* (15 Dec, the owner: the meter "under menu no idea why its floating below") the meter stays docked under the map and
+         the banner makes room: moved left clear of its column where it fits, else set just under it */
+      { const mb = meterOn && this._meterDock; if (mb && x + w > mb.x - 4 && y < mb.y + mb.h + 4 && y + 30 > mb.y - 4){ if (w <= mb.x - 8) x = Math.max(4, mb.x - 4 - w); else y = mb.y + mb.h + 4; } }
+      const bc = x + w/2; panel(g, x, y, w, 30); bigPixel(g, b.text, bc, y + 3, b.text.startsWith('DEATH') ? '#ff7a6a' : GOLD); T(g, b.sub, bc, y + 19, DIM, 'center'); g.globalAlpha = 1;
       this._bannerBox = {x, y, w, h: 30}; } else this._bannerBox = null;
-    // the fight's meter under the map while a fight plays and a moment after (view/fightmeter.js); never over the lair door's
-    // card, and starting under a banner that crosses its column (14 Dec, the UI audit: its rows had run through CAMPED FOR THE NIGHT)
-    if (meterOn){ const mx = W - FM.w - 4, B = this._bannerBox, foot = H - 40 - (this.bottom || 0) - 34 - 74 - 72;
-      const want = B && B.x + B.w > mx && B.y + B.h > y0 + 120 ? Math.max(y0 + 120, B.y + B.h + 4) : y0 + 120, MY = this._meterY;
-      /* (15 Dec) it moves down at once for a banner and stays there till the fight is over: a banner coming and going no longer
-         moves its rows past one spot and back (the anti-flicker probe's "46" to "44" and "24" to "18" and back, a dungeon; a hold
-         of 1.5 s still let the next banner push it back down) */
-      const my = MY && MY.run === run ? Math.max(want, MY.y) : want; this._meterY = {y: my, run};
-      this.meterBox = drawMeter(this, g, run, mx, my, foot - my, {fight: true}); } else this._meterY = null;
+    // the fight's meter docked right under the map and the speed box from entering to leaving (view/fightmeter.js), never
+    // over the lair door's card; it never moves: a banner that would cross its column makes room instead (above). (15 Dec, the
+    // owner's photo: it had been pushed down under a fight's banner and held there the whole fight, floating mid-screen)
+    if (meterOn){ const mx = W - FM.w - 4, my = y0 + 120, foot = H - 40 - (this.bottom || 0) - 34 - 74 - 72;
+      this.meterBox = this._meterDock = drawMeter(this, g, run, mx, my, foot - my, {whole: true}); }      /* (_meterDock: last frame's, for the banner drawn before it) */
     // the lair door of a Deathmark battle (sim/run.js startDoor; iq-m5-330c, the user): the Steward's call said in words,
     // neither button lit; what each does under it; the bar's countdown said; left alone, the Steward's call goes ahead when it
     // runs out; a press asks first (CONFIRM / NOT YET), time standing still while it asks; CONFIRM acts at once (main.js onDoor)
@@ -1393,7 +1393,7 @@ export class Hud {
       if (flt === 'all'){ const fl = this.finderCoText(); if (fl) blocks.push(this.tb(g, fl, x + 10, w - 20, '#a8b8e8', 4, 'finderCompany')); }      // one of the Company out on a finder run: who, with whom, when back (iq-m5-211)
       // the next stop, once for the Company (the user, 31 Oct: no asking every time): the Steward's choice named, CHANGE to pick
       if (flt === 'all'){ const NS = this.nextStopText(), cwid = textWidth('CHANGE NEXT STOP') + 12, L = wrap(NS.text, w - 34 - cwid);
-        const bh = Math.max(18, L.length*10 + 6); blocks.push({h: bh, draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + 2 + i*10, NS.mine ? GOLD : DIM)); this.destHit(x + 8, by, w - 30 - cwid, L.length*10 + 2, NS.tip || 'nextStop', true);
+        const th0 = this.thumb(), bh = Math.max(18, th0 + 2, L.length*10 + 6); blocks.push({h: bh, draw: by => { const ly = by + Math.max(0, Math.round((bh - 6 - L.length*10)/2)); L.forEach((l, i) => T(g, l, x + 10, ly + 2 + i*10, NS.mine ? GOLD : DIM)); this.destHit(x + 8, by, w - 30 - cwid, Math.max(th0, L.length*10 + 2), NS.tip || 'nextStop', true);      /* (410: a thumb's tap however few its lines) */
           chip(this, g, x + w - 10 - cwid, by + 1, 'CHANGE NEXT STOP', () => this.open({k: 'company', tab: 'next', prev: m}));      /* (says what it changes, menus audit 14 Dec) */ this.withTip('nextStop'); { const z = this.hits[this.hits.length - 1], th = this.thumb(); if (z){ z.y = Math.round(by + bh/2 - th/2); z.h = th; } } }}); }      // (CHANGE takes the row's height: a thumb's tap, iq-m5-215)
       { const b0 = blocks.length; for (const n of coRows) row(n, 'status'); for (let i = b0; i < blocks.length; i++) blocks[i].keep = 'company'; }      // the Company's rows on one page, never split (the UI engine, 28 Oct)
       // the Company's other seats (a Company of six): an open one to fill, else the rank that opens the next
@@ -2003,7 +2003,7 @@ export class Hud {
       const half = Math.floor((W - 30)/2), aw = Math.min(half, textWidth(A.label) + 24), bw = Math.min(W - 30 - aw - 6, Math.max(96, textWidth(shown) + 20)), ax = W - 14 - aw;
       drawn = fit(shown, bw - 8); nine(g, 'plate', 14, fy + 2, bw, bh, 4); T(g, drawn, 14 + bw/2, ty, GOLD, 'center');
       nine(g, 'plate', ax, fy + 2, aw, bh, 4, 'brass'); T(g, fit(A.label, aw - 8), ax + aw/2, ty, INK, 'center');
-      this.hits.unshift({x: ax - 2, y: fy - 2, w: W - 8 - ax + 2, h: SHEET_FOOT + 2, fn: A.fn, tip: A.tip, vis: {x: ax, y: fy + 2, w: aw, h: bh}}, {x: 8, y: fy - 2, w: ax - 10, h: SHEET_FOOT + 2, fn, vis: {x: 14, y: fy + 2, w: bw, h: bh}});
+      const AH = Math.max(SHEET_FOOT + 2, this.thumb(0)); this.hits.unshift({x: ax - 2, y: fy + SHEET_FOOT - AH, w: W - 8 - ax + 2, h: AH, fn: A.fn, tip: A.tip, vis: {x: ax, y: fy + 2, w: aw, h: bh}}, {x: 8, y: fy - 2, w: ax - 10, h: SHEET_FOOT + 2, fn, vis: {x: 14, y: fy + 2, w: bw, h: bh}});
       if (A.tip === 'basketSend') feelTarget('send', {x: ax, y: fy + 2, w: aw, h: bh});      /* (the basket's SEND: where an added thing's coin lands when the basket's own line is not in view) */
     } else {
       const bw = Math.min(W - 24, Math.max(96, textWidth(shown) + 24)), bx = Math.round(W/2 - bw/2); nine(g, 'plate', bx, fy + 2, bw, bh, 4); T(g, shown, W/2, ty, GOLD, 'center');
@@ -2386,7 +2386,7 @@ export class Hud {
     return {x, y: y - 1, w, h: 18 + L.length*10 + 26 + 10, L}; }
   campAskCard(g, W, H, y){
     const Q = this.campAskGeom(W, y); if (!Q) return this.seatAskCard(g, W, H, y); const {x, w, L} = Q; this.deciding = true;
-    const ch = 18 + L.length*10 + 26; panel(g, x, y + 8, w, ch, 'A FORWARD CAMP?');
+    const ch = 18 + L.length*10 + 26; panel(g, x, y + 8, w, ch, 'A FORWARD CAMP?'); this.cardFloor = Math.max(this.cardFloor || 0, y + 8 + ch);      // (the riders' notice goes under it on every map, iq-m5-410)
     L.forEach((l, i) => T(g, l, x + 10, y + 18 + i*10, CREAM));
     const by = y + 8 + ch - 22, bw = Math.floor((w - 30)/2);
     this.hits.unshift({x, y: y + 8, w, h: ch, fn: () => {}});      // the card takes the taps that miss its buttons; its buttons go in front of it (iq-m5-113: they were behind it and could not be pressed)
@@ -2402,7 +2402,7 @@ export class Hud {
     return {x, y: y - 1, w, h: 18 + L.length*10 + 26 + 10, L, A}; }
   seatAskCard(g, W, H, y){
     const Q = this.seatAskGeom(W, y); if (!Q) return y; this.deciding = true; const {x, w, L, A} = Q, G = this.guild, hh = A.n && G.heroes[A.n];
-    const ch = 18 + L.length*10 + 26; panel(g, x, y + 8, w, ch, 'A NEW SEAT');
+    const ch = 18 + L.length*10 + 26; panel(g, x, y + 8, w, ch, 'A NEW SEAT'); this.cardFloor = Math.max(this.cardFloor || 0, y + 8 + ch);
     L.forEach((l, i) => T(g, l, x + 10, y + 18 + i*10, CREAM));
     const by = y + 8 + ch - 22, opts = [[hh ? 'TAKE ' + A.n.split(' ')[0].toUpperCase() : null, 'take'], ['CHOOSE', 'choose'], ['LATER', 'later']].filter(o => o[0]), bw = Math.floor((w - 20 - 6*(opts.length - 1))/opts.length);
     this.hits.unshift({x, y: y + 8, w, h: ch, fn: () => {}});      /* (the card behind its buttons: it was put in front of them, so neither CHOOSE nor LATER answered a tap, iq-m5-324a) */
@@ -3915,9 +3915,13 @@ export function haulRows(G, list){
 /* the contract's summary on its closing card (sim/meter.js meterOut): the most harm, the best healer, who took the most
    blows, each guild's totals when another guild came */
 function runTallyLines(S){ if (!S) return []; const who = r => `${String(r[0]).split(' ')[0]}${r[2] ? ` (${r[2]})` : ''} ${whole(r[1])}`, out = [];
-  if ((S.dmg || []).length) out.push([`Most harm: ${S.dmg.slice(0, 3).map(who).join(', ')}`, CREAM]);
-  if ((S.heal || []).length) out.push([`Best healer: ${who(S.heal[0])}`, GREEN]);
-  if ((S.took || []).length) out.push([`Took the most blows: ${who(S.took[0])}`, '#ffb070']);
+  /* (15 Dec, the owner: "a total at the end of the dungeon too"): the whole run's totals first, then the lists as the meter
+     ended on them (a summary kept before 15 Dec has no totals and its three names, as it was) */
+  if (S.tot) out.push([`Whole run: ${whole(S.tot.d)} harm done · ${whole(S.tot.h)} healed · ${whole(S.tot.t)} blows taken${S.tot.s ? ` (${whole(S.tot.s)} soaked)` : ''}`, GOLD]);
+  if ((S.dmg || []).length) out.push([`Harm: ${(S.tot ? S.dmg : S.dmg.slice(0, 3)).map(who).join(', ')}`, CREAM]);
+  if ((S.heal || []).length) out.push([S.tot ? `Healing: ${S.heal.map(who).join(', ')}` : `Best healer: ${who(S.heal[0])}`, GREEN]);
+  { const sk = i => (S.soak || [])[i] ? ` (${whole(S.soak[i])} soaked)` : '';      /* (15 Dec: the whole blows taken, and the part soaked) */
+    if ((S.took || []).length) out.push([S.tot ? `Took the blows: ${S.took.map((r, i) => who(r) + sk(i)).join(', ')}` : `Took the most blows: ${who(S.took[0])}${sk(0)}`, '#ffb070']); }
   if ((S.guilds || []).length > 1) out.push([`By guild, harm done: ${S.guilds.map(q => `${q.ours ? '«G»' : q.name || 'another guild'} ${whole(q.d)}`).join(', ')}`, DIM]);
   return out; }
 function roman(n){ return ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][n - 1] || String(n); }
