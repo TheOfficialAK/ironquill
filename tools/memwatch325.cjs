@@ -53,7 +53,7 @@ async function pan(p, n){ for (let i = 0; i < n; i++){ const x0 = 120 + (i*67) %
 async function watch(port, minutes, o = {}){
   const b = await chromium.launch(); const c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 3, hasTouch: false, isMobile: false});
   await c.addInitScript(INIT); const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e).slice(0, 300)));
-  await p.goto(`http://localhost:${port}/?dev=1&fps=free${o.offline ? "&sw=1" : ""}`); await p.waitForFunction(() => window.__iq && window.__iq.hud, null, {timeout: 120000});
+  await p.goto(`http://localhost:${port}/?dev=1&fps=free${o.offline ? "&sw=1" : ""}${process.env.GPU === "1" ? "&glhw=1" : ""}`);      /* (GPU=1: the long watch with the graphics chip drawing, WebGL stage 5) */ await p.waitForFunction(() => window.__iq && window.__iq.hud, null, {timeout: 120000});
   await p.evaluate(() => { try { localStorage.clear(); } catch (e) {} }); await p.reload();
   await p.waitForFunction(() => window.__iq && window.__iq.hud && !(window.__iq.start && window.__iq.start.on), null, {timeout: 180000}).catch(async () => { await p.evaluate(() => window.__iq.startTest && window.__iq.startTest(null)); });
   await wait(1500); const cdp = await c.newCDPSession(p); if (SLOW > 1) await cdp.send('Emulation.setCPUThrottlingRate', {rate: SLOW});

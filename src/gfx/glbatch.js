@@ -26,7 +26,8 @@ in vec2 aP; in vec2 aT; in vec4 aC; in float aL; in vec4 aB; uniform vec2 uS; ou
 void main(){ vT = aT; vC = aC; vL = aL; vB = aB; gl_Position = vec4(aP.x*uS.x - 1.0, 1.0 - aP.y*uS.y, 0.0, 1.0); }`;
 const FS = `#version 300 es
 precision highp float; precision highp sampler2DArray; uniform sampler2D uTex; uniform sampler2DArray uA; in highp vec2 vT; in vec4 vC; flat in float vL; flat in highp vec4 vB; out vec4 o;
-void main(){ if (vL < -500.0){ float c = vL < -1500.0 ? clamp((1.0 - length(vT))*vB.x + 0.5, 0.0, 1.0) : clamp(vB.x + 0.5 - abs(vT.y), 0.0, 1.0); o = vC*c; return; }      // (a shape drawn by the chip, WebGL stage 4: a line's or a ring's stroke, vT.y its distance across in pixels; or a filled ellipse, vT its place in the unit circle; the edge smoothed over a pixel as Canvas 2D does)
+void main(){ if (vL < -2500.0){ float k = clamp(-vL - 3000.0, 0.0, 0.999), t = clamp((length(vT) - k)/(1.0 - k), 0.0, 1.0); vec4 c = mix(vC, vB, t); o = vec4(c.rgb*c.a, c.a); return; }      // (a glow's radial gradient of two stops, WebGL stage 4: vC the inner colour, vB the outer, both unpremultiplied as Canvas 2D mixes them; k the inner radius over the outer)
+  if (vL < -500.0){ float c = vL < -1500.0 ? clamp((1.0 - length(vT))*vB.x + 0.5, 0.0, 1.0) : clamp(vB.x + 0.5 - abs(vT.y), 0.0, 1.0); o = vC*c; return; }      // (a shape drawn by the chip, WebGL stage 4: a line's or a ring's stroke, vT.y its distance across in pixels; or a filled ellipse, vT its place in the unit circle; the edge smoothed over a pixel as Canvas 2D does)
   highp vec2 h = 0.5/vec2(vL < 0.0 ? textureSize(uTex, 0) : textureSize(uA, 0).xy), t = max(vB.xy + h, min(vT, vB.zw - h));      // (kept inside its own picture, half a texel in: a smoothed edge takes the edge's colour, as Canvas 2D, never the gap beside it on the page)
   o = (vL < 0.0 ? texture(uTex, t) : texture(uA, vec3(t, vL)))*vC; }`;
 
@@ -160,6 +161,7 @@ class Chip {
 }
 const ID = [1, 0, 0, 1, 0, 0];
 const pack = (r, g, b, a) => ((a << 24) | (b << 16) | (g << 8) | r) >>> 0;
+const GRAD = new WeakMap();      // (the glows made here: their centre, radii and stops, WebGL stage 4)
 
 /* the Canvas-2D-shaped context the views draw on in GPU mode */
 export class BatchContext {
@@ -236,6 +238,7 @@ export class BatchContext {
   // ---- the calls that draw
   fillRect(x, y, w, h){ this.sync(); if (!(w && h) || this.st.globalAlpha <= 0) return; if (w < 0){ x += w; w = -w; } if (h < 0){ y += h; h = -h; }
     const fs = this.st.fillStyle;
+    if (typeof fs !== 'string' && this.gradRect(fs, x, y, w, h)) return;
     if (typeof fs !== 'string' || !this.plain()){ return this.viaS(s => s.fillRect(x, y, w, h), this.devBox(x, y, x + w, y + h, 1)); }
     COUNT.n++; const c = colourOf(fs, this.s), a = c[3]*this.st.globalAlpha; if (a <= 0) return; this.layGroup();
     const ch = this.chip, W = ch.white; ch.use(W.p.t, BLEND[this.st.globalCompositeOperation], 0, this.scOf(), W.p.layer);
@@ -292,7 +295,7 @@ export class BatchContext {
   /* a plain stroke of lines, arcs and ellipses drawn by the chip as strips of quads, joined without overlap so a glow in 'lighter'
      brightens no corner; its edges smoothed in the shader (WebGL stage 4: the spells' and the gear's streaks, rings and sparks) */
   strokeNative(){ const st = this.st, ss = st.strokeStyle; if (typeof ss !== 'string' || (st.dash && st.dash.length) || !this.shapesOk()) return false;
-    const m = st.m, sc = Math.sqrt(Math.abs(m[0]*m[3] - m[1]*m[2])) || 1, ws = st.lineWidth*sc; if (!(ws > 0)) return true; if (st.lineCap !== 'butt' && ws > 2.5) return false;
+    const m = st.m, sc = Math.sqrt(Math.abs(m[0]*m[3] - m[1]*m[2])) || 1, ws = st.lineWidth*sc; if (!(ws > 0)) return true; const cap = st.lineCap === 'round' ? 1 : st.lineCap === 'square' ? 2 : 0;
     const c = colourOf(ss, this.s), a = c[3]*st.globalAlpha*Math.min(1, ws); COUNT.n++; if (a <= 0) return true; this.layGroup();
     const ch = this.chip, we = Math.max(1, ws), hw = we/2 + .5; ch.use(ch.arr, BLEND[st.globalCompositeOperation], 0, this.scOf(), -1000); ch.B[0] = we/2;
     const col = pack(Math.round(c[0]*a), Math.round(c[1]*a), Math.round(c[2]*a), Math.round(a*255));
@@ -305,8 +308,20 @@ export class BatchContext {
         let nx = ax + bx, ny = ay + by, l = Math.hypot(nx, ny); if (l < 1e-6){ nx = bx; ny = by; l = 1; } nx /= l; ny /= l; const k = Math.min(4, 1/Math.max(.25, nx*bx + ny*by)); N[2*i] = nx*k; N[2*i + 1] = ny*k; }
       for (let s = 0; s < segs; s++){ const i = s, j = (s + 1) % n, xi = P[2*i], yi = P[2*i + 1], xj = P[2*j], yj = P[2*j + 1];
         const L = ch.n*4*FL; ch.vtx(L, xi + N[2*i]*hw, yi + N[2*i + 1]*hw, 0, hw, col); ch.vtx(L + FL, xj + N[2*j]*hw, yj + N[2*j + 1]*hw, 0, hw, col);
-        ch.vtx(L + 2*FL, xi - N[2*i]*hw, yi - N[2*i + 1]*hw, 0, -hw, col); ch.vtx(L + 3*FL, xj - N[2*j]*hw, yj - N[2*j + 1]*hw, 0, -hw, col); ch.n++; GL.f.quads++; if (ch.n >= MAXQ) ch.flush(); } }
+        ch.vtx(L + 2*FL, xi - N[2*i]*hw, yi - N[2*i + 1]*hw, 0, -hw, col); ch.vtx(L + 3*FL, xj - N[2*j]*hw, yj - N[2*j + 1]*hw, 0, -hw, col); ch.n++; GL.f.quads++; if (ch.n >= MAXQ) ch.flush(); }
+      if (cap && !cl){ for (const [e, o] of [[0, 1], [n - 1, n - 2]]){ const ex = P[2*e], ey = P[2*e + 1], dx = ex - P[2*o], dy = ey - P[2*o + 1], l = Math.hypot(dx, dy); if (!(l > 1e-6)) continue;
+          const ux = dx/l, uy = dy/l, vx = -uy, vy = ux, r = we/2, L = ch.n*4*FL;      // (the line's end carried on past its last point: a round cap as half a disc, a square one as the strip run on, neither over the strip)
+          if (cap === 1){ ch.L = -2000; ch.B[0] = r; const q = hw/r; ch.vtx(L, ex + vx*hw, ey + vy*hw, 0, q, col); ch.vtx(L + FL, ex + vx*hw + ux*hw, ey + vy*hw + uy*hw, q, q, col);
+            ch.vtx(L + 2*FL, ex - vx*hw, ey - vy*hw, 0, -q, col); ch.vtx(L + 3*FL, ex - vx*hw + ux*hw, ey - vy*hw + uy*hw, q, -q, col); ch.L = -1000; ch.B[0] = r; }
+          else { ch.vtx(L, ex + vx*hw, ey + vy*hw, 0, hw, col); ch.vtx(L + FL, ex + vx*hw + ux*r, ey + vy*hw + uy*r, 0, hw, col); ch.vtx(L + 2*FL, ex - vx*hw, ey - vy*hw, 0, -hw, col); ch.vtx(L + 3*FL, ex - vx*hw + ux*r, ey - vy*hw + uy*r, 0, -hw, col); }
+          ch.n++; GL.f.quads++; if (ch.n >= MAXQ) ch.flush(); } } }
     return true; }
+  /* a box filled with a glow (a radial gradient of one centre and two stops, at 0 and 1: the spells', the skills' and the gear's
+     glows, dozens a frame) drawn by the chip as one quad, the gradient worked out in the shader (WebGL stage 4) */
+  gradRect(fs, x, y, w, h){ const M = GRAD.get(fs); if (!M || M.st.length !== 2 || !this.shapesOk()) return false; const [s0, s1] = M.st[0][0] <= M.st[1][0] ? M.st : [M.st[1], M.st[0]]; if (s0[0] !== 0 || s1[0] !== 1) return false;
+    const c0 = colourOf(s0[1], this.s), c1 = colourOf(s1[1], this.s), ga = this.st.globalAlpha; if (!c0 || !c1) return false; COUNT.n++; if (c0[3] <= 0 && c1[3] <= 0) return true; this.layGroup();
+    const ch = this.chip, k = M.r0/M.r1; ch.use(ch.arr, BLEND[this.st.globalCompositeOperation], 0, this.scOf(), -3000 - k); const B = ch.B; B[0] = c1[0]/255; B[1] = c1[1]/255; B[2] = c1[2]/255; B[3] = c1[3]*ga;
+    const ir = 1/M.r1; ch.quad(this.st.m, x, y, x + w, y + h, (x - M.x)*ir, (y - M.y)*ir, (x + w - M.x)*ir, (y + h - M.y)*ir, pack(c0[0], c0[1], c0[2], Math.round(c0[3]*ga*255))); return true; }
   /* a filled ellipse (a spell's spark, a puff of smoke) drawn by the chip as one quad, its edge smoothed in the shader */
   ellFill(){ const E = this.ell, fs = this.st.fillStyle; if (!E || this.ops !== 1 || typeof fs !== 'string' || !this.shapesOk()) return false;
     const m = E.m, sc = Math.sqrt(Math.abs(m[0]*m[3] - m[1]*m[2])) || 1, rx = Math.max(.01, E.rx), ry = Math.max(.01, E.ry), r = Math.min(rx, ry)*sc, e = .75/sc;
@@ -341,7 +356,8 @@ export class BatchContext {
   fillText(t, x, y, mw){ this.sync(); const B = this.textBox(t, x, y); this.viaS(s => mw == null ? s.fillText(t, x, y) : s.fillText(t, x, y, mw), B); }
   strokeText(t, x, y, mw){ this.sync(); const B = this.textBox(t, x, y); this.viaS(s => mw == null ? s.strokeText(t, x, y) : s.strokeText(t, x, y, mw), B); }
   // ---- styles made by the scratch canvas (they serve any context)
-  createLinearGradient(...a){ return this.s.createLinearGradient(...a); } createRadialGradient(...a){ return this.s.createRadialGradient(...a); }
+  createLinearGradient(...a){ return this.s.createLinearGradient(...a); } createRadialGradient(...a){ const G = this.s.createRadialGradient(...a); if (a.length === 6 && a[0] === a[3] && a[1] === a[4] && a[5] > a[2] && a[2] >= 0){ const M = {x: a[0], y: a[1], r0: a[2], r1: a[5], st: []}; GRAD.set(G, M);      // (a glow: one centre, two circles. Its stops noted as they are added, so the chip can draw it, WebGL stage 4)
+      const add0 = G.addColorStop; G.addColorStop = function(o, c){ add0.call(this, o, c); M.st.push([+o, String(c)]); }; } return G; }
   createConicGradient(...a){ return this.s.createConicGradient(...a); } createPattern(...a){ return this.s.createPattern(...a); }
   createImageData(...a){ return this.s.createImageData(...a); }
   // ---- reading and putting pixels
@@ -408,6 +424,8 @@ function shapesTest(B, mk, W, H){ try {
     const draw = g => { g.fillStyle = '#102030'; g.fillRect(0, 0, W, H); g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.beginPath(); g.moveTo(4, 4); g.lineTo(40, 30); g.stroke();
       g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(240,192,96,.8)'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(24, 20, 12, 8, 0, 0, Math.PI*2); g.stroke(); g.restore();
       g.fillStyle = '#80e0ff'; g.beginPath(); g.arc(12, 30, 5, 0, Math.PI*2); g.fill();
+      g.save(); g.globalCompositeOperation = 'lighter'; const G = g.createRadialGradient(36, 10, 0, 36, 10, 9); G.addColorStop(0, 'rgba(255,236,190,.8)'); G.addColorStop(1, 'rgba(255,150,60,0)'); g.fillStyle = G; g.fillRect(27, 1, 18, 18);
+      g.lineCap = 'round'; g.strokeStyle = 'rgba(160,220,255,.7)'; g.lineWidth = 4; g.beginPath(); g.ellipse(20, 12, 10, 7, 0, .3, 2.2); g.stroke(); g.restore();
       g.fillStyle = 'rgba(7,6,10,.5)'; g.beginPath(); g.moveTo(34, 24); g.lineTo(42, 28); g.lineTo(34, 32); g.lineTo(26, 28); g.closePath(); g.fill(); };
     const a = mk(), A = a.getContext('2d'); draw(A); const da = A.getImageData(0, 0, W, H).data;
     const b = mk(), C = new BatchContext(b, 1); draw(C); const db = C.getImageData(0, 0, W, H).data; C.chip.gl.getExtension('WEBGL_lose_context')?.loseContext();
