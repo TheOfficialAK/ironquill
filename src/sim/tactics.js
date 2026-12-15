@@ -487,8 +487,8 @@ export function inLane(a, t, bodies){ const dx = t.x - a.x, dy = t.y - a.y, l = 
    champion on someone); a mark goes on the called foe and a heavy blow waits a moment for a mark on its way; the big
    skills are kept back as a master's or lieutenant's door nears, and spent in its fight; in an easy fight nothing is held.
    Every hold has an end (TAC.stunHold, TAC.combo), and none outlasts a hard fight turning bad. */
-const OFFK = new Set(['strike', 'splash', 'chain', 'whirl', 'blast', 'multi', 'dot', 'line', 'judge', 'shatter', 'form', 'meteors', 'roomshot', 'spirits', 'timestop', 'tomb', 'vortex', 'unmake', 'zone', 'leapin', 'leapshot', 'fiendfury', 'pact', 'frenzy', 'buff', 'avenge', 'tauntall']);
-const HEAVYK = new Set(['strike', 'splash', 'chain', 'blast', 'line', 'judge', 'unmake', 'meteors', 'roomshot', 'dot']);
+const OFFK = new Set(['flurry', 'bloodprice', 'shockwave', 'hook', 'detonate', 'strike', 'splash', 'chain', 'whirl', 'blast', 'multi', 'dot', 'line', 'judge', 'shatter', 'form', 'meteors', 'roomshot', 'spirits', 'timestop', 'tomb', 'vortex', 'unmake', 'zone', 'leapin', 'leapshot', 'fiendfury', 'pact', 'frenzy', 'buff', 'avenge', 'tauntall']);
+const HEAVYK = new Set(['flurry', 'bloodprice', 'detonate', 'strike', 'splash', 'chain', 'blast', 'line', 'judge', 'unmake', 'meteors', 'roomshot', 'dot']);
 export const STUNK = new Set(['stun', 'charm', 'tomb']);
 const MARKS = new Set(['mark', 'judge', 'shatter']);      // what lays a foe open (the paladin's hammer and the breakers mark as they strike)
 const OPENK = new Set(['buff', 'mark']);

@@ -64,6 +64,7 @@ import { WD, watchTick } from './watchdog.js';      // the stillness watchdog: o
 import { progressTick, studyStep, endOut } from './progress.js';
 import { fits as wordsFit } from './wordfit.js';      // words that fit the speaker: one gate for every bubble (iq-m5-232)      // the progress watchdog: something new every quarter hour, or the way forced (iq-m5-232)
 import { NORTH_TRAITS, northTrait, northHurt } from './northfoes.js';
+import { BASE_TRAITS, baseTrait, baseHurt, sporeZone } from './basefoes.js';      // the first eight families' own tricks (skills rework, 15 Dec)
 import { tidePace, auroraDawn } from './northspecial.js';
 import { uniqueInit, uniquePace, uniqueHurt, uniqueHear, uniqueSpawn, uniqueTick } from './northunique.js';      // the north's specials (M6.11b)      // the north's seven families' tricks (M6.8)
 import { EPIC_TRAITS, EF, epicTrait, epicHurt, epicAfter, greatStep, WAKE_WORDS } from './epicfoes.js';      // the epic quests' foes and great beasts (E4)      // camping inside a long dungeon (iq-m5-130)      // others in a dungeon, the whole way (iq-m5-067, iq-m5-110)
@@ -536,7 +537,7 @@ function heroOffense(run, h){
   return heroOffense0(run, h) * (1 + skillOffense(h));        // bosses match the skills too: they make a fight faster, never safer
 }
 /* how much a hero's active skills add to their damage, roughly */
-const skillOffense = h => (h.skills || []).reduce((a, q) => a + (q.rare ? .05*q.rm : 0) + (['strike', 'splash', 'chain', 'whirl', 'blast', 'multi', 'dot', 'dash', 'mark', 'leapin', 'line', 'judge'].includes(q.kind) || ((q.kind === 'buff' || q.kind === 'frenzy') && (q.k === 'dmg' || q.k === 'aspd')) ? .03*q.rm : 0), 0);
+const skillOffense = h => (h.skills || []).reduce((a, q) => a + (q.rare ? .05*q.rm : 0) + (['strike', 'splash', 'chain', 'whirl', 'blast', 'multi', 'dot', 'dash', 'mark', 'leapin', 'line', 'judge', 'flurry', 'bloodprice', 'shockwave', 'hook', 'detonate'].includes(q.kind) || ((q.kind === 'buff' || q.kind === 'frenzy') && (q.k === 'dmg' || q.k === 'aspd')) ? .03*q.rm : 0), 0);
 function heroOffense0(run, h){
   const st = h.st || {}, c = CLASSES[h.cls];
   const crit = .18 + (st.crit || 0) + (has(h, 'unwritten') ? .1 : 0), cm = (has(h, 'gauntlets') ? 2.4 : 1.9) + (st.critDmg || 0);
@@ -1937,7 +1938,8 @@ function hurt(run, src, tgt, amount, kind){
   if ((tgt.shellT || tgt.tipT) && hero) amount *= shellK(run, tgt, amount, kind, (t, k) => logLine(run, t, k));      // the Ironshell drawn into its shell, or tipped open (2 Dec)
   if (hero && run.bt && tgt.team === 1 && (hero.dimT > run.t || run.foes.some(f => f.haze)) && goesWide(run, hero, kind)){ run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: 0, image: true, team: tgt.team, kind}); return; }      // the phoenix's Heat Haze, its Ash Wings' dimmed sight (iq-m5-337e)
   if (run.epic || run.efoes){ const ek = epicHurt(run, src, tgt, kind, epicApi(run)); if (!ek){ run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: 0, immune: true, team: tgt.team, kind}); return; } amount *= ek; }      // the epics' foes: light, blessings, rime; a great beast under the rock (E4)
-  if (NORTH_TRAITS.has((tgt.k || {}).trait) || NORTH_TRAITS.has(((src || {}).k || {}).trait)) amount *= northHurt(run, src, tgt, kind);      // glass, plates, the tide, the Gaunt's cold (sim/northfoes.js, M6.8)
+  if (NORTH_TRAITS.has((tgt.k || {}).trait) || NORTH_TRAITS.has(((src || {}).k || {}).trait)) amount *= northHurt(run, src, tgt, kind);
+  if (BASE_TRAITS.has(((src || {}).k || {}).trait)) amount *= baseHurt(run, src, tgt, kind);      // a cultist's zeal, a demon's fel brand (sim/basefoes.js)      // glass, plates, the tide, the Gaunt's cold (sim/northfoes.js, M6.8)
   if (run.where && run.where.unique) amount *= uniqueHurt(run, src, tgt);      // the Cathedral's choir, Moonhollow's dark moon (M6.11c)
   if (run.lad) amount *= hitK(run, src, tgt);      // a shrine's blessing or chill, false-hallowed light (iq-m5-077)
   // rare skills: Mirror Images take the blow, the Last Rampart shares it, Moonshadow's shot from the dark
@@ -1945,6 +1947,7 @@ function hurt(run, src, tgt, amount, kind){
   if (!raw && H0 && k.dodge && run.r() < k.dodge){ run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: 0, image: true, team: tgt.team, kind}); return; }      // a rogue slips a blow (part B)
   if (!raw && H0 && tgt.fk && tgt.fk.slip && kind !== 'mech' && run.r() < tgt.fk.slip){ run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: 0, image: true, team: tgt.team, kind}); return; }      // Slippery: the Phantom's blows that miss (iq-m5-319)
   if (!raw && H0 && tgt.evade && tgt.evade.until > run.t && run.r() < tgt.evade.p){ run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: 0, image: true, team: tgt.team, kind}); return; }
+  if (!raw && H0 && tgt.buffs){ const dg = buffV(run, tgt, 'dodge'); if (dg && run.r() < dg){ run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: 0, image: true, team: tgt.team, kind}); return; } }      // a Veil over the party (the skills rework, 15 Dec)
   if (!raw && H0 && !run.ramping){ const rp = matesOf(run, tgt).find(a => a !== tgt && a.rampart > run.t && a.alive && !a.downed && dist(a, tgt) < 4);
     if (rp){ amount *= .5; run.ramping = true; hurt(run, src, rp, amount, kind); run.ramping = false; } }
   if (!raw && hero && hero.nextShot){ amount *= hero.nextShot; hero.nextShot = 0; }
@@ -1961,6 +1964,9 @@ function hurt(run, src, tgt, amount, kind){
   if (!raw && isH(tgt) && tgt.ash && (kind === 'fire' || (src && src.k && src.k.el === 'fire') || (src && src.el === 'fire'))) amount *= 1 - DOWN.ward;      // an ash-feather lining (iq-m5-353)
   if (!raw && hero && hero.buffs) amount *= 1 + buffV(run, hero, 'dmg');
   if (!raw && tgt.vuln && tgt.vuln.until > run.t) amount *= 1 + tgt.vuln.v;
+  if (!raw && H0 && src && src.weak && src.weak.until > run.t) amount *= 1 - src.weak.v;      // a weakened foe: Sunder, Hex of Frailty, War Cry (the skills rework, 15 Dec)
+  if (!raw && hero && tgt.brand && tgt.brand.until > run.t){ const n = Math.round(amount*tgt.brand.v); if (n > 0){ hero.hp = Math.min(hero.maxHp, hero.hp + n); run.events.push({type: 'heal', x: hero.x, y: hero.y, n, id: hero.id, src: hero.id, brand: true}); } }      // a branded foe feeds those who strike it
+  if (!raw && H0 && tgt.reflect && tgt.reflect.until > run.t && kind === 'melee' && src && src.alive && src.team !== tgt.team && !run.reflecting){ run.reflecting = true; run.events.push({type: 'reflect', id: tgt.id, x: src.x, y: src.y}); hurt(run, tgt, src, amount*tgt.reflect.v, 'thorns'); run.reflecting = false; }      // Riposte, the Bear-shirt, Rimewall, Soul Shield
   if (run.formOn) amount *= formTaken(run, src, tgt, kind, raw);      // the higher forms' always-on skills on either side of a blow (iq-m5-319)
   if ((tgt.team === 0 || tgt.hh) && tgt.buffs) amount *= 1 - Math.min(.5, buffV(run, tgt, 'dr'));
   if ((!raw || kind === 'mech') && H0){ const pal = auraOn(run, tgt); if (pal) amount *= 1 - pal; if (tgt.rage) amount *= 1 - tgt.rage*CLASS_TUNE.rage.dr; }      // (the aura and rage soften a great foe's blows of power too)      // a paladin's aura near them; a berserker's rage dulls the pain
@@ -1989,7 +1995,7 @@ function hurt(run, src, tgt, amount, kind){
       if (tgt.pwK && tgt.pwK.riposte && src.alive && src.team !== tgt.team && !run.countering && run.r() < tgt.pwK.riposte){ run.countering = true; tgt.anim.atk = .3; hurt(run, tgt, src, (CLASSES[tgt.cls].dmg[0] + CLASSES[tgt.cls].dmg[1])/2*(tgt.mult || 1), 'melee'); run.countering = false; pwFire(run, tgt, pwOfKind(tgt, 'riposte'), {fid: src.id, tx: src.x, ty: src.y}); }
       if (tgt.pwK && tgt.pwK.thorns && dmg > 0 && src.alive && src.team !== tgt.team){ src.thornsDue = (src.thornsDue || 0) + dmg*tgt.pwK.thorns; pwFire(run, tgt, pwOfKind(tgt, 'thorns'), {fid: src.id, tx: src.x, ty: src.y}); } }      // Riposte (iq-m5-199); Thornward (iq-m5-219, Larkspire's makers)
     if (hero){
-      const cc = (.18 + stat(hero, 'crit') + ((hero.bt || {}).keen || 0) + ((hero.bt || {}).arming || 0))*(has(hero, 'nightfang') && tgt.target && tgt.target !== hero ? 1.5 : 1) + (has(hero, 'unwritten') && (kind === 'shot' || kind === 'fire') && isCaster(hero) ? .15 : 0);
+      const cc = (.18 + stat(hero, 'crit') + ((hero.bt || {}).keen || 0) + ((hero.bt || {}).arming || 0) + (hero.buffs ? buffV(run, hero, 'crit') : 0))*(has(hero, 'nightfang') && tgt.target && tgt.target !== hero ? 1.5 : 1) + (has(hero, 'unwritten') && (kind === 'shot' || kind === 'fire') && isCaster(hero) ? .15 : 0);
       crit = run.r() < cc; if (tgt.vuln && tgt.vuln.crit && tgt.vuln.until > run.t) crit = true; if (fmCrit(run, hero, kind)) crit = true;      /* Last Light (sim/founders.js) */
       if (hero.fk && hero.fk.still && kind === 'shot'){ if (!(run.t - (hero.stillT == null ? -99 : hero.stillT) < 8)) crit = true; hero.stillT = run.t; }      // Stillness: the Marksman's first shot of a fight (iq-m5-319)
       const PK = hero.pwK; if (PK && PK.firstCrit && kind === 'shot' && tgt.hp >= tgt.maxHp){ crit = true; dmg = Math.round(dmg*(1 + PK.firstCrit)); pwFire(run, hero, pwOfKind(hero, 'firstCrit'), {fid: tgt.id, tx: tgt.x, ty: tgt.y}); }      // Patient Hunter (iq-m5-199)
@@ -2572,10 +2578,13 @@ function selfAheadOf(run, h){
   for (const f of run.foes){ const cs = f.alive && f.cast; if (cs && cs.target === h.id && !cs.cut && cs.t < TAC.ahead && noticed(run, h, cs, castM(cs))) return true; }
   return run.zones.some(z => z.follow === h.id && z.t > 0 && z.t < TAC.ahead && noticed(run, h, z, zm(z)));
 }
+const BIGFORM = new Set(['slam', 'sunflare', 'rend', 'hellfire']);      // the forms that grow the hero: more damage and armour, and a pulse of their own
+const BACKROLE = new Set(['caster', 'healer', 'summoner', 'archer']);      // the foes a hook drags first (the skills rework, 15 Dec)
+const MIGHT = f => (f.kit ? 4 : 0) + (f.boss || f.lt ? 3 : 0) + (f.elite || f.rank === 'champion' ? 2 : 0) + f.hp/Math.max(1, f.maxHp);
 const HEALK = new Set(['heal', 'hot', 'beacon', 'last', 'ward', 'wardall', 'choir', 'martyr', 'raise', 'miracle', 'revive']);
-const UTILK = new Set(['buff', 'mark', 'stun', 'leap', 'shatter', 'avenge', 'tauntall', 'rampart', 'vanish', 'timestop', 'evade', 'mercy', 'intercept', 'echo', 'frenzy', 'deathless', 'leapin', 'fiendfury', 'pact', 'charm']);
+const UTILK = new Set(['weaken', 'brand', 'reflect', 'cleanse', 'tempo', 'rescue', 'trap', 'detonate', 'buff', 'mark', 'stun', 'leap', 'shatter', 'avenge', 'tauntall', 'rampart', 'vanish', 'timestop', 'evade', 'mercy', 'intercept', 'echo', 'frenzy', 'deathless', 'leapin', 'fiendfury', 'pact', 'charm']);
 /* skills that do not take the place of the hero's next swing */
-const FREEK = new Set(['buff', 'ward', 'mark', 'wardall', 'leap', 'hot', 'last', 'form', 'avenge', 'tauntall', 'rampart', 'vanish', 'evade', 'mercy', 'choir', 'martyr', 'intercept', 'miracle', 'frenzy', 'deathless', 'leapin', 'fiendfury', 'pact']);
+const FREEK = new Set(['weaken', 'brand', 'reflect', 'cleanse', 'tempo', 'buff', 'ward', 'mark', 'wardall', 'leap', 'hot', 'last', 'form', 'avenge', 'tauntall', 'rampart', 'vanish', 'evade', 'mercy', 'choir', 'martyr', 'intercept', 'miracle', 'frenzy', 'deathless', 'leapin', 'fiendfury', 'pact']);
 function castOne(run, h, q, X){
   if (q.em) return emCast(run, h, q, X);      // Alastair's own three (sim/emeritus.js)
   const {c, T, blow, heal, kindOf, reach, near, hurtAllies, allies, tgt} = X;
@@ -2596,7 +2605,7 @@ function castOne(run, h, q, X){
     else if (q.kind === 'blast' && q.fiend){ if (!(h.cls === 'warlock' && !((h.fiendT || 0) > 1.5))) return false; const F = CLASS_TUNE.warlock.fiend, at = near.filter(f => dist(h, f) < F.reach).sort((a, b) => dist(h, a) - dist(h, b))[0];      // the Fiendbinder's Fiend's Pyre (iq-m5-319): the fiend bursts where it fights, and is gone a while
       if (at){ const R = q.r || 1.8, hit = near.filter(f => dist(f, at) < R); if (hit.length >= 2 || at.kit){ const dm = blow()*P; for (const f of hit) hurt(run, h, f, dm, 'fire'); h.fiendT = 4; X.at = at; run.events.push({type: 'fiendpyre', id: h.id, x: at.x, y: at.y, r: R}); used = true; } } }
     else if (q.kind === 'blast' && inReach){ const R = q.r || 1.6, hit = near.filter(f => dist(f, tgt) < R); if (hit.length >= 2 || tgt.kit){ const dm = blow()*P; for (const f of hit) hurt(run, h, f, dm, kindOf); used = true; } }
-    else if (q.kind === 'multi'){ const hit = near.filter(f => dist(h, f) <= reach && los(run.d, h.x, h.y, f.x, f.y)).slice(0, q.n || 3); if (hit.length >= 2){ const dm = blow()*P; for (const f of hit) hurt(run, h, f, dm, kindOf); used = true; } }
+    else if (q.kind === 'multi'){ const hit = near.filter(f => dist(h, f) <= reach && los(run.d, h.x, h.y, f.x, f.y)).slice(0, q.n || 3); if (hit.length >= 2){ const dm = blow()*P; for (const f of hit){ hurt(run, h, f, dm, kindOf); if (q.poison && f.alive){ f.dots = f.dots || []; f.dots.push({dps: dm*q.poison/4, until: run.t + 4, src: h.id, poison: true}); } } used = true; } }
     else if (q.kind === 'buff' && near.length && !allies.some(a => (a.buffs || []).some(b => b.k === q.k && b.until > run.t))){ for (const a of allies) if (dist(h, a) < 7){ a.buffs.push({k: q.k, v: P, until: run.t + (q.dur || 6), sid: q.id}); if (q.leech) a.buffs.push({k: 'leech', v: q.leech*q.rm, until: run.t + (q.dur || 6), sid: q.id}); if (q.ward){ a.ward = Math.round((a.ward || 0) + a.maxHp*q.ward*q.rm); a.wardT = 4; run.events.push({type: 'ward', id: a.id}); } } if (friendsAt(run, h.x, h.y, 7).length) friendBuff(run, q.k, P, run.t + (q.dur || 6)); used = true; }      /* (Rally the Host's ward, the Song of the Fallen's leech: iq-m5-319) */
     else if (q.kind === 'ward' && ((h.hp < h.maxHp*.7 && near.length) || X.selfAhead)){ if (X.selfAhead && h.hp >= h.maxHp*.7) tacAudit('ahead', run, h, 'self', run.t); h.ward = Math.round((h.ward || 0) + h.maxHp*P); h.wardT = 4; run.events.push({type: 'ward', id: h.id}); used = true; }
     else if (q.kind === 'wardall' && (hurtAllies.length || X.ahead)){ if (X.ahead){ X.ahead.z.aheadDone = true; tacAudit('ahead', run, X.ahead.a, 'wardall', run.t); } for (const a of allies) if (dist(h, a) < 6){ a.ward = Math.round((a.ward || 0) + a.maxHp*P); a.wardT = 4; run.events.push({type: 'ward', id: a.id}); } for (const s of friendsAt(run, h.x, h.y, 6)) friendWard(run, h, s, refHp(run)*P); used = true; }
@@ -2681,8 +2690,8 @@ function rareCast(run, h, q, X, P, inReach){
       for (const f of close){ f.target = h; f.taunt = 4; } h.buffs.push({k: 'dr', v: P, until: t + 5}); run.events.push({type: 'taunt', id: h.id}); return true; }
     case 'rampart': if (!hurtAllies.length || near.length < 2) return false; h.rampart = t + (q.dur || 6); return true;
     case 'form': { if (!(near.length >= 3 || near.some(great))) return false; if (q.pulse === 'dawn' && !hurtAllies.length) return false;
-      h.form = {pulse: q.pulse, until: t + q.dur, next: t, every: q.every, id: q.id, dm: blow()*T.dmg*q.rm*(q.pulse === 'slam' ? .5 : q.power || .5), hp: heal()*T.heal*q.rm*(q.power || .3)};
-      if (q.pulse === 'slam'){ h.buffs.push({k: 'dmg', v: q.power, until: t + q.dur}); h.buffs.push({k: 'armour', v: .3, until: t + q.dur}); }
+      h.form = {pulse: q.pulse, until: t + q.dur, next: t, every: q.every, id: q.id, dm: blow()*T.dmg*q.rm*(BIGFORM.has(q.pulse) ? .5 : q.power || .5), hp: heal()*T.heal*q.rm*(q.power || .3)};
+      if (BIGFORM.has(q.pulse)){ h.buffs.push({k: 'dmg', v: q.power, until: t + q.dur}); h.buffs.push({k: 'armour', v: .3, until: t + q.dur}); }
       return true; }
     case 'leapshot': { const f = near.find(z => !KF(z).proj && dist(h, z) < 1.3); if (!f) return false; const d0 = Math.max(.01, dist(h, f));
       for (const k of [2.5, 1.8, 1.2]){ const nx = h.x + (h.x - f.x)/d0*k, ny = h.y + (h.y - f.y)/d0*k; if (passable(run.d, Math.floor(nx), Math.floor(ny), run.gateOpen) && !solidAt(run, nx, ny) && lineClear(run.d, h.x, h.y, nx, ny, run.gateOpen) && walkTo(run, h, nx, ny)){ moveFx(run, h, nx, ny, 'hop'); h.x = nx; h.y = ny; h.path = null; break; } }
@@ -2718,6 +2727,54 @@ function rareCast(run, h, q, X, P, inReach){
     case 'mercy': if (!near.length || !allies.some(a => a.hp < a.maxHp*.25 && dist(h, a) < 8)) return false; run.mercyUntil = t + q.power; return true;
     case 'martyr': { const a = hurtAllies[0]; if (!a || a.hp > a.maxHp*.35 || h.hp < h.maxHp*.6) return false; const n = Math.round(h.hp*.5); h.hp -= n; a.hp = Math.min(a.maxHp, a.hp + n);
       run.events.push({type: 'heal', x: a.x, y: a.y, n, id: a.id, src: h.id}); for (const b of allies) if (dist(h, b) < 6){ b.ward = Math.round((b.ward || 0) + b.maxHp*.1); b.wardT = 4; } return true; }
+    /* ---- the skills rework (15 Dec 2026): twelve jobs no skill did before, each its own on screen ---- */
+    case 'hook': { const pool = near.filter(f => seen(f, q.r || 7) && dist(h, f) > 2.2 && !great(f)).sort((a, b) => (BACKROLE.has(b.role) - BACKROLE.has(a.role)) || dist(h, b) - dist(h, a)); const f = pool[0];
+      if (!f) return false; const at = landing(run, h, f, .9); if (!at) return false;      // the foe furthest back, a caster or a mender first, dragged to his side
+      run.events.push({type: 'hook', id: h.id, sid: q.id, x0: f.x, y0: f.y, x1: at[0], y1: at[1]}); f.x = f.px = at[0]; f.y = f.py = at[1]; f.path = null; f.target = h;
+      hurt(run, h, f, blow()*P, kindOf); f.stunT = Math.max(f.stunT || 0, t + 1); X.at = f; return true; }
+    case 'shockwave': { const aim = tgt && tgt.kind !== 'cage' ? tgt : near.slice().sort((a, b) => dist(h, a) - dist(h, b))[0]; if (!aim || dist(h, aim) > (q.r || 3)) return false;
+      const ax = aim.x - h.x, ay = aim.y - h.y, L = Math.hypot(ax, ay) || 1, ux = ax/L, uy = ay/L;      // a cone of 90 degrees before the hero
+      const hit = near.filter(f => { const px = f.x - h.x, py = f.y - h.y, d = Math.hypot(px, py) || 1; return d <= (q.r || 3) && (px*ux + py*uy)/d > .7; });
+      if (hit.length < (great(aim) ? 1 : 2)) return false; const dm = blow()*P;
+      for (const f of hit){ hurt(run, h, f, dm, kindOf); if (!f.alive || great(f)) continue; f.stunT = Math.max(f.stunT || 0, t + .8);
+        const px = f.x - h.x, py = f.y - h.y, d = Math.hypot(px, py) || 1; for (const k of [1, .6, .3]){ const nx = f.x + px/d*(q.push || 1.5)*k, ny = f.y + py/d*(q.push || 1.5)*k;
+          if (passable(run.d, Math.floor(nx), Math.floor(ny), run.gateOpen) && !solidAt(run, nx, ny) && lineClear(run.d, f.x, f.y, nx, ny, run.gateOpen)){ f.x = f.px = nx; f.y = f.py = ny; f.path = null; break; } } }
+      run.events.push({type: 'shove', id: h.id, sid: q.id, x: h.x, y: h.y, dx: ux, dy: uy, r: q.r || 3}); X.at = aim; return true; }
+    case 'cleanse': { const R = q.r || 5, bad = a => a.burn || a.poison || a.chill > t || a.rot || (a.dots || []).some(d => d.dps && d.until > t);
+      const pool = allies.filter(a => dist(h, a) < R && !a.downed); if (!(pool.some(bad) || hurtAllies.filter(a => dist(h, a) < R).length >= 2)) return false;
+      for (const a of pool){ a.burn = null; a.poison = null; a.chill = 0; a.rot = null; if (a.dots) a.dots = a.dots.filter(d => !d.dps); a.ward = Math.round((a.ward || 0) + a.maxHp*P); a.wardT = 4; }
+      run.events.push({type: 'cleanse', id: h.id, sid: q.id, x: h.x, y: h.y, r: R}); X.at = h; return true; }
+    case 'weaken': { const u = t + (q.dur || 6);
+      if (q.r){ const cx = q.at && inReach ? tgt.x : h.x, cy = q.at && inReach ? tgt.y : h.y, ring = crowd(cx, cy, q.r).filter(f => !(f.weak && f.weak.until > t)); if (!(ring.length >= 2 || ring.some(great))) return false;
+        for (const f of ring) f.weak = {v: P, until: u}; X.at = q.at && inReach ? tgt : h; return true; }
+      if (!inReach || (tgt.weak && tgt.weak.until > t) || !(great(tgt) || tgt.elite || tgt.lt || tgt.target)) return false; tgt.weak = {v: P, until: u}; return true; }
+    case 'detonate': { const left = f => (f.dots || []).reduce((a, d) => a + (d.dps && d.until > t ? d.dps*(d.until - t) : 0), 0);
+      const c0 = q.self ? h : tgt; if (!c0 || (!q.self && !inReach)) return false; const pool = q.r ? crowd(c0.x, c0.y, q.r) : [tgt], sum = pool.reduce((a, f) => a + left(f), 0);
+      if (sum < blow()*.8) return false; let all = 0;      // worth it only when there is a blow's worth to set off
+      for (const f of pool){ const n = left(f)*P; if (!n) continue; f.dots = f.dots.filter(d => !d.dps); hurt(run, h, f, n, kindOf); all += n; run.events.push({type: 'pop', x: f.x, y: f.y, sid: q.id}); }
+      if (q.leech){ const n = Math.round(all*q.leech); h.hp = Math.min(h.maxHp, h.hp + n); leechFx(run, pool[0] || tgt, h, n, drainStyle(h)); } X.at = c0; return true; }
+    case 'brand': { const f = q.mighty ? near.filter(f => seen(f, 8)).sort((a, b) => MIGHT(b) - MIGHT(a))[0] : inReach ? tgt : null;
+      if (!f || (f.brand && f.brand.until > t) || !(great(f) || f.elite || f.lt || f.hp > f.maxHp*.5)) return false; f.brand = {v: P, until: t + (q.dur || 6)};
+      if (q.vuln) f.vuln = {v: q.vuln, until: t + (q.dur || 6)}; X.at = f; return true; }
+    case 'reflect': { const on = near.filter(f => f.target === h && dist(f, h) < 2.2); if (!(on.length >= 2 || on.some(great) || (on.length && h.hp < h.maxHp*.6))) return false;
+      h.reflect = {v: P, until: t + (q.dur || 5)}; X.at = h; return true; }
+    case 'flurry': { if (!inReach) return false; const n = q.n || 4; let all = 0;
+      for (let i = 0; i < n && tgt.alive; i++){ const dm = blow()*P*(1 + i*(q.step || .15)); hurt(run, h, tgt, dm, kindOf); all += dm; }
+      if (q.leech){ const m = Math.round(all*q.leech*(h.lvF || 1)); h.hp = Math.min(h.maxHp, h.hp + m); leechFx(run, tgt, h, m, drainStyle(h)); }
+      run.events.push({type: 'flurry', id: h.id, sid: q.id, x: tgt.x, y: tgt.y, n}); return true; }
+    case 'bloodprice': { if (!inReach || h.hp < h.maxHp*.45 || !(great(tgt) || tgt.hp > blow()*2)) return false; const pay = Math.round(h.maxHp*(q.pay || .12));
+      const k = 1 + Math.min(1, 1 - h.hp/h.maxHp); h.hp -= pay; hurt(run, h, tgt, blow()*P*k, kindOf); run.events.push({type: 'bloodprice', id: h.id, x: h.x, y: h.y, n: pay}); return true; }
+    case 'trap': { const f = near.filter(f => f.aware && !f.trapped && dist(h, f) < 7 && dist(h, f) > 1.4).sort((a, b) => dist(h, a) - dist(h, b))[0]; if (!f) return false;
+      const k = Math.min(1, 1.1/Math.max(.01, dist(h, f))), x = f.x + (h.x - f.x)*k, y = f.y + (h.y - f.y)*k;      // in its path, a pace before it reaches her
+      (run.traps = (run.traps || []).filter(z => z.until > t)).push({x, y, until: t + (q.dur || 14), root: q.power, dm: blow()*T.dmg*q.rm*(q.dmg || .8), bleed: q.bleed ? blow()*T.dmg*q.rm*q.bleed : 0, src: h.id, sid: q.id});
+      X.at = {x, y}; return true; }
+    case 'tempo': { const pool = allies.filter(a => a !== h && dist(h, a) < (q.r || 7) && !a.downed && (a.skills || []).some(z => z.kind !== 'passive' && z.cdT > q.power)); if (!pool.length || !near.length) return false;
+      for (const a of pool.concat([h])) for (const z of a.skills || []) if (z !== q && z.kind !== 'passive' && z.cdT > 0) z.cdT = Math.max(0, z.cdT - q.power);
+      run.events.push({type: 'tempo', id: h.id, sid: q.id, x: h.x, y: h.y, r: q.r || 7}); X.at = h; return true; }
+    case 'rescue': { const a = allies.filter(a => a !== h && !a.downed && dist(h, a) < (q.r || 7) && dist(h, a) > 2 && a.hp < a.maxHp*.45 && near.some(f => dist(f, a) < 1.8)).sort((x, y) => x.hp/x.maxHp - y.hp/y.maxHp)[0];
+      if (!a) return false; const at = landing(run, a, h, .9); if (!at) return false;
+      run.events.push({type: 'rescue', id: h.id, sid: q.id, x0: a.x, y0: a.y, x1: at[0], y1: at[1], aid: a.id}); a.x = a.px = at[0]; a.y = a.py = at[1]; a.path = null;
+      a.ward = Math.round((a.ward || 0) + a.maxHp*P); a.wardT = 5; X.at = a; return true; }
     case 'miracle': { if (h.miracled) return false; const ds = run.heroes.filter(a => a.downed && !a.dead); if (ds.length < 2) return false; h.miracled = true;
       for (const d of ds){ d.downed = false; d.hp = Math.round(d.maxHp*q.power); run.events.push({type: 'heal', x: d.x, y: d.y, n: d.hp, id: d.id, src: h.id}); } logLine(run, `A miracle! Light pours from ${h.name} and the fallen stand again.`, 'gold'); return true; }
   }
@@ -2798,12 +2855,21 @@ function rareFx(run){
   for (const h of run.heroes){ if (!h.alive || h.downed) continue;
     const F = h.form; if (F && F.until > t && t >= F.next){ F.next = t + F.every*blowRate(run);      // (its pulses come round at the fight's pace, as every other cooldown: sim/blows.js)
       if (F.pulse === 'slam'){ for (const f of foesAlive) if (dist(h, f) < 2) hurt(run, h, f, F.dm, 'melee'); }
+      else if (F.pulse === 'sunflare'){ for (const f of foesAlive) if (dist(h, f) < 3){ hurt(run, h, f, F.dm, 'fire'); f.vuln = {v: .1, until: t + 2.2}; } run.events.push({type: 'sunflare', id: h.id, x: h.x, y: h.y}); }      // the skills rework (15 Dec): Avatar of Dawn
+      else if (F.pulse === 'rend'){ for (const f of foesAlive) if (dist(h, f) < 2){ hurt(run, h, f, F.dm*.5, 'melee'); f.dots = f.dots || []; f.dots.push({dps: F.dm*.5/3, until: t + 3, src: h.id, bleed: true}); } }      // Wrath: cut open, bleeding
+      else if (F.pulse === 'hellfire'){ const pool = foesAlive.filter(f => dist(h, f) < 7 && los(run.d, h.x, h.y, f.x, f.y)), f = pool.length ? pool[Math.floor(run.r()*pool.length)] : null;
+        if (f){ hurt(run, h, f, F.dm*1.6, 'fire'); const n = Math.round(F.dm*.3); h.hp = Math.min(h.maxHp, h.hp + n); run.events.push({type: 'hellfire', id: h.id, x: f.x, y: f.y}); } }      // Demon Lord
+      else if (F.pulse === 'shadows'){ const pool = foesAlive.filter(f => dist(h, f) < 4).sort((a, b) => a.hp/a.maxHp - b.hp/b.maxHp).reverse().slice(0, 2); for (const f of pool){ hurt(run, h, f, F.dm, 'melee'); run.events.push({type: 'shadowcut', id: h.id, x: f.x, y: f.y}); } }      // Shadow Cuts
       else if (F.pulse === 'arrows'){ for (const f of foesAlive.filter(f => dist(h, f) < 7 && los(run.d, h.x, h.y, f.x, f.y)).sort((a, b) => dist(h, a) - dist(h, b)).slice(0, 2)) hurt(run, h, f, F.dm, 'shot'); }
       else if (F.pulse === 'blades'){ for (const f of foesAlive.filter(f => dist(h, f) < 2.2).sort((a, b) => dist(h, a) - dist(h, b)).slice(0, 2)) hurt(run, h, f, F.dm, 'melee'); }      // the rogue's Dance of Blades (part B)
       else if (F.pulse === 'archon'){ for (const q of h.skills || []) if (q.kind !== 'form') q.cdT = Math.min(q.cdT, 0); h.skG = Math.min(h.skG || 0, .3); }
       else if (F.pulse === 'dawn'){ for (const a of run.heroes) if (a.alive && !a.downed && dist(h, a) < 5){ const n = Math.round(F.hp); a.hp = Math.min(a.maxHp, a.hp + n); run.events.push({type: 'heal', x: a.x, y: a.y, n, id: a.id, src: h.id}); }
         for (const f of foesAlive) if (dist(h, f) < 2.5) hurt(run, h, f, F.dm, 'fire'); } }
     const S = h.spirits; if (S && S.until > t && t >= S.next){ S.next = t + .7; const f = foesAlive.filter(f => dist(h, f) < 7).sort((a, b) => dist(h, a) - dist(h, b))[0]; if (f){ hurt(run, h, f, S.dm, 'melee'); S.tid = f.id; S.bt = t; S.n = (S.n || 0) + 1; } } }      /* (tid, bt, n: who was bitten and when, for the view's beasts running at it, iq-m5-296) */
+  if (run.traps && run.traps.length){ run.traps = run.traps.filter(z => z.until > t && !z.sprung);      // snares, frost runes and rigged traps (the skills rework, 15 Dec)
+    for (const z of run.traps){ const f = foesAlive.find(f => f.team === 1 && Math.hypot(f.x - z.x, f.y - z.y) < .75); if (!f) continue; z.sprung = true; const src = run.heroes.find(q => q.id === z.src);
+      f.stunT = Math.max(f.stunT || 0, t + ((f.kit || f.boss) ? z.root*.3 : z.root)); if (src) hurt(run, src, f, z.dm, 'melee'); if (z.bleed && f.alive){ f.dots = f.dots || []; f.dots.push({dps: z.bleed/4, until: t + 4, src: z.src, bleed: true}); }
+      run.events.push({type: 'trapsnap', x: z.x, y: z.y, sid: z.sid}); } }
   if (run.hzones && run.hzones.length){ run.hzones = run.hzones.filter(z => z.until > t);
     for (const z of run.hzones) if (t >= z.next){ z.next = t + 1; const src = run.heroes.find(q => q.id === z.src);
       for (const f of foesAlive) if (Math.hypot(f.x - z.x, f.y - z.y) < z.r) hurt(run, src, f, z.dm, z.kind);
@@ -2971,7 +3037,8 @@ function dormantStep(run, f, heroes){
 function famTrait(run, f, k, heroes, tgt){
   const T = k.trait, d = tgt ? dist(f, tgt) : 99;
   if (EPIC_TRAITS.has(T)) return epicTrait(run, f, k, heroes, tgt, epicApi(run));      // the epic quests' four (sim/epicfoes.js, E4)
-  if (NORTH_TRAITS.has(T)) return northTrait(run, f, k, heroes, tgt, epicApi(run));      // the north's seven (sim/northfoes.js, M6.8)
+  if (NORTH_TRAITS.has(T)) return northTrait(run, f, k, heroes, tgt, epicApi(run));
+  if (BASE_TRAITS.has(T)) return baseTrait(run, f, k, heroes, tgt, epicApi(run));      // the first eight's (sim/basefoes.js)      // the north's seven (sim/northfoes.js, M6.8)
   if ((T === 'regen' && !(f.burnT > run.t)) || (T === 'sun' && run.sky)){ if (f.hp < f.maxHp){ f.regAcc = (f.regAcc || 0) + f.maxHp*(T === 'regen' ? FT.regen : FT.sun)*DT; if (f.regAcc >= 1){ const n = Math.floor(f.regAcc); f.regAcc -= n; f.hp = Math.min(f.maxHp, f.hp + n); if (run.tick % 20 === 0) run.events.push({type: 'heal', x: f.x, y: f.y, n, id: f.id}); } } }
   f.famCD = (f.famCD == null ? 4 + run.mr.range(0, 4) : f.famCD) - DT;
   if (f.famCD > 0 || !tgt) return false;
@@ -2994,6 +3061,7 @@ function famTrait(run, f, k, heroes, tgt){
 /* what a family does when one falls */
 function famFall(run, f){
   const T = f.k.trait;
+  if (T === 'spores' && !f.minion) addZone(run, sporeZone(f));      // a fungal growth bursts in spores (sim/basefoes.js)
   if (T === 'burst' && !f.minion) addZone(run, {kind: 'burst', fx: 'elburst', shape: 'circle', x: f.x, y: f.y, r: 1.4, t: 1, pct: .07, el: f.k.el === 'physical' ? null : f.k.el});
   if (T === 'split' && f.m && f.m.look === 'mother' && !f.split){ const base = {fam: 'wraith', look: 'motes', role: 'skirmisher', el: f.m.el, head: 0};
     for (const s of [-1, 1]){ const nx = f.x + s*.5, ny = f.y - s*.3, ok = passable(run.d, Math.floor(nx), Math.floor(ny), run.gateOpen);

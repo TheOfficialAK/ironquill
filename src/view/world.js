@@ -33,6 +33,7 @@ import { SHADE, SUN, contactBlob, blurA, fillPoly, hull, shadeCanvas } from '../
 import { wallArt, standArt, drawArt, standSlots, trophyFrame } from './trophy3d.js';      // trophies modelled in the room's own angle (iq-m5-337b)
 import { drawPyreBrazier, drawMount, drawStanding, drawGreatMount, drawShelf, drawPlaque, drawMountMd, drawPlaqueTrophy, drawRail, drawCase, drawTierStand, drawGateArch, drawJaw, CASE_SLOTS, STAND_SLOTS, drawShardCase, SHARD_SLOTS } from './trophyart.js';
 import { foeIngest, drawFoeFx, drawDanger, dangerRim, foeShield, foeOnHero, phoenixState, FOE_FX, THEIRS } from './foefx.js';
+import { reworkIngest, drawReworkFx, drawReworkLasting } from './reworkfx.js';      // the reworked skills' own moves (15 Dec)
 import { towerDanger, towerAbove, towerIngest, drawTowerFx, drawAshRise } from './towerfx.js';      // the Unending's band hazards (R10 U4)
 import { affixIngest, drawAffixFx, drawAffixMarks } from './affixfx.js';
 import { emLayers, drawJasmine, drawJovane } from './emeritusart.js';      // Alastair, Master Emeritus, and his family (iq-m5-321)
@@ -610,6 +611,7 @@ export class WorldView {
       if (Math.hypot(R.x0 + dx*f - x, R.y0 + dy*f - y) > 1.8) return 0; const life = Math.min(1150, 260 + 150*Math.sqrt(L2)), u = f <= 0 ? 0 : f >= 1 ? 1 : (() => { let a = 0, b = 1; for (let i = 0; i < 12; i++){ const m = (a + b)/2; if (m*m*(3 - 2*m) < f) a = m; else b = m; } return (a + b)/2; })();
       return performance.now() + life*u; };      /* (when the drawn charger, eased as the view draws it, passes that point) */
     for (const e of run.events){
+      if (reworkIngest(e, this.fx)) continue;      // a reworked skill's move: chain, wave, burst, trap (view/reworkfx.js)
       if (foeIngest(e, this.fx, this.nums, run)) continue;
       if (founderIngest(e, this.fx, this.nums, this.wNow)) continue;
       if (emIngest(e, this.fx, this.nums, this.wNow)) continue;      // Alastair's casts (view/emeritusfx.js)      // a founder's moment (view/founderfx.js)
@@ -1785,6 +1787,7 @@ export class WorldView {
       else if (f.k === 'coins'){ const [x, y] = S(f.x, f.y); for (const [vx, vy, c] of f.parts){ const tt = Math.min(f.t, .9), px = x + vx*tt*18, py = y - 6 - (vy*tt*30 - 30*tt*tt*.9); g.globalAlpha = Math.min(1, (1 - k)*2); g.fillStyle = c < .5 ? '#f2c55e' : '#fff0a8'; g.fillRect(Math.round(px), Math.round(py), 2, 1 + (c > .8 ? 1 : 0)); } g.globalAlpha = 1; }
       else if (f.k === 'skillfx') drawSkillFx(g, f, S, run, now, LPOS);
       else if (f.k === 'foefx') drawFoeFx(g, f, S, run, now, LPOS);
+      else if (f.k === 'rwfx') drawReworkFx(g, f, S, run);
       else if (f.k === 'towerfx') drawTowerFx(g, f, S, run);
       else if (f.k === 'pickup') drawPickup(g, f, S, run, now, h => S(lerp(h, 'x'), lerp(h, 'y')));
       else if (f.k === 'classfx') drawClassFx(g, f, S, run, now);
@@ -1813,7 +1816,7 @@ export class WorldView {
         else if (f.k === 'taunt'){ g.strokeStyle = `rgba(255,214,120,${.8*(1 - k)})`; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y, 8 + k*30, (8 + k*30)*.5, 0, 0, 7); g.stroke(); } }
     }
     drawGrandGlow(g, S, now, !!run.inFight);      // embers, glowing cracks and glints on the great casts' marks
-    if (run.heroes && run.foes) drawLasting(g, run, S, now);      // zones, forms, spirit beasts, ice tombs and the like (view/skillfx.js)
+    if (run.heroes && run.foes){ drawLasting(g, run, S, now); drawReworkLasting(g, run, S, now); }      // zones, forms, spirit beasts, ice tombs and the like (view/skillfx.js)
     for (const z of run.zones || []) dangerRim(g, z, S, now, run);      // the warnings' rims again over every cast: a warning never under a skill (view/foefx.js, GR1)
     if (!run.home) fxGovern(g, !!run.inFight);      // the budget damped if a fight's frame still runs bright (view/fxbudget.js, iq-m5-122)
     // floating numbers and speech bubbles

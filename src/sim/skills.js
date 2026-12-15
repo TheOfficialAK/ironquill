@@ -27,7 +27,7 @@ export const SKILLS = {
     k_charge:  ['Shield Charge', 9, 'dash', 12, 1.2, 'Charges a foe up to 6 paces away: 120% of a blow and a short stagger.'],
     k_guard:   ['Guardian', 12, 'passive', 0, .05, 'Always: +5% armour and +5% health.', {k: 'armour', also: 'hp'}],
     k_whirl:   ['Whirlwind', 16, 'whirl', 10, .9, 'Spins through everything around him for 90% of a blow.'],
-    k_sunder:  ['Sunder', 20, 'mark', 14, .12, 'Cracks the target\'s guard: it takes 12% more damage for 6 seconds.'],
+    k_sunder:  ['Sunder', 20, 'weaken', 14, 0.2, 'Smashes the target\'s weapon arm: it deals 20% less damage for 6 seconds.', {dur: 6}],
     k_last:    ['Last Stand', 25, 'last', 60, .25, 'Below 30% health, finds 25% of it again.'],
     k_oath:    ['Oath of Iron', 0, 'buff', 24, .1, 'The party gains 10% armour for 8 seconds.', {k: 'armour', dur: 8}],
     k_kingfall:['Kingsfall', 0, 'strike', 15, 2.5, 'A finishing blow for 250% on a foe below 30% health.', {below: .3}]
@@ -36,7 +36,7 @@ export const SKILLS = {
     r_double:  ['Double Shot', 1, 'chain', 6, .7, 'A second arrow at another foe for 70% of a shot.', {n: 1}],
     r_mark:    ['Hunter\'s Mark', 3, 'mark', 14, .1, 'The target takes 10% more damage for 8 seconds.', {dur: 8}],
     r_volley:  ['Volley', 6, 'multi', 12, .6, 'Up to four foes in range take 60% of a shot.', {n: 4}],
-    r_snare:   ['Snare', 9, 'stun', 16, 2, 'Pins the target in place for 2 seconds (less for bosses).'],
+    r_snare:   ['Snare', 9, 'trap', 14, 2.2, 'Sets a snare in a foe\'s path: the first to step in is pinned for 2.2 seconds (less for great foes) and takes 80% of a shot.', {dmg: 0.8, dur: 14}],
     r_eagle:   ['Eagle Eye', 12, 'passive', 0, .05, 'Always: +5% critical chance.', {k: 'crit'}],
     r_barbs:   ['Barbed Arrows', 16, 'dot', 10, .8, 'The target bleeds for 80% of a shot over 4 seconds.'],
     r_tumble:  ['Tumble', 20, 'leap', 10, 2.5, 'Leaps clear of a foe at close quarters.'],
@@ -52,7 +52,7 @@ export const SKILLS = {
     m_focus:   ['Arcane Focus', 12, 'passive', 0, .06, 'Always: +6% damage.', {k: 'dmg'}],
     m_blink:   ['Blink', 16, 'leap', 12, 3, 'Steps through the air away from a foe at close quarters.'],
     m_hex:     ['Hex of Frailty', 20, 'mark', 16, .15, 'The target takes 15% more damage for 6 seconds.'],
-    m_storm:   ['Ember Storm', 25, 'whirl', 24, .7, 'Fire falls on every foe within 5 paces for 70% of a spell.', {r: 5}],
+    m_storm:   ['Firestorm', 25, 'roomshot', 24, 0.9, 'Fire falls from the ceiling on every foe she can see, for 90% of a spell.'],
     m_haste:   ['Haste of Ages', 0, 'buff', 26, .15, 'The party attacks 15% faster for 8 seconds.', {k: 'aspd', dur: 8}],
     m_soul:    ['Soulfire', 0, 'strike', 18, 2.6, 'Burns the target for 260% of a spell.']
   },
@@ -67,7 +67,7 @@ export const SKILLS = {
     c_judge:   ['Judgement', 20, 'blast', 14, 1, 'Everything around the target takes 100% of a blow.', {r: 1.6}],
     c_beacon:  ['Beacon of Light', 25, 'beacon', 40, .6, 'The most hurt ally heals for 60% of their health.'],
     c_aegis:   ['Aegis of Saint Orra', 0, 'buff', 30, .15, 'The party takes 15% less damage for 6 seconds.', {k: 'dr', dur: 6}],
-    c_dawn:    ['Dawnfire', 0, 'heal', 22, .5, 'Heals every ally within 5 paces for 50% of a heal and burns foes near her for 80%.', {burn: .8}]
+    c_dawn:    ['Dawn', 0, 'cleanse', 22, 0.1, 'Dawn light washes the party: every ally within 5 paces is cleansed of burns, poison, chills and stuns and warded for 10% of their health.', {r: 5}]
   },
   // iq-m5-066: the paladin (the front and healing: gold and white light) and the berserker (the front: blood-red and ember)
   paladin: {      // iq-m5-137 (the user, 7 Nov: "leans too much on healing and not enough on damage"): a holy warrior who deals real damage (smites, a charge, a radiant sweep, a storm, a judgement on the mightiest foe), keeping two tools of mercy (Holy Light, Lay on Hands) so he still covers the healing when no cleric is there
@@ -84,7 +84,7 @@ export const SKILLS = {
   },
   berserker: {
     b_cleave:  ['Skullsplitter Slam', 1, 'blast', 6, .95, 'A two-handed overhead slam that shatters the ground: the target and every foe round it take 95% of a blow.', {r: 1.6}],
-    b_roar:    ['Warcry of Ruin', 3, 'whirl', 18, .35, 'A howl that shakes the bones: every foe near her takes 35% of a blow and staggers, and the party deals 10% more damage for 6 seconds.', {r: 3, stun: .9, buff: .1, dur: 6}],
+    b_roar:    ['War Cry', 3, 'weaken', 18, 0.2, 'A howl that shakes the bones: every foe within 3 paces loses its nerve and deals 20% less damage for 6 seconds.', {r: 3, dur: 6}],
     b_quake:   ['Earthshaker', 6, 'whirl', 14, .7, 'Stamps the ground: everything around her takes 70% of a blow and staggers.', {stun: .6}],
     b_frenzy:  ['Frenzy', 9, 'frenzy', 18, .25, 'Her own fury: she swings 25% faster for 6 seconds.', {k: 'aspd', dur: 6}],
     b_hide:    ['Thick Hide', 12, 'passive', 0, .07, 'Always: +7% health.', {k: 'hp'}],
@@ -105,17 +105,17 @@ export const SKILLS = {
     g_step:    ['Shadowstep', 20, 'dash', 10, 1.4, 'Steps through the shadows to a foe up to 6 paces away and strikes for 140%.'],
     g_death:   ['Death Mark', 25, 'mark', 16, .2, 'Marks the target: it takes 20% more damage for 6 seconds.'],
     g_evade:   ['Evasion', 0, 'evade', 22, .5, 'For 5 seconds half the blows aimed at her miss.', {dur: 5}],
-    g_assass:  ['Assassinate', 0, 'strike', 16, 3.2, 'A finishing blow for 320% on a foe below 30% health.', {below: .3}]
+    g_assass:  ['Assassinate', 0, 'judge', 18, 2.6, 'Strikes the mightiest foe in sight from nowhere: 260% of a blow, and it takes 15% more damage for 6 seconds.', {mark: 0.15, dur: 6}]
   },
   warlock: {
     w_curse:   ['Curse of Agony', 1, 'dot', 8, 1.1, 'A curse that eats the target for 110% of a spell over 4 seconds.'],
     w_drain:   ['Drain Life', 3, 'strike', 9, 1.2, 'Draws the life out of the target: 120% of a spell, half of it back to him.', {drain: .5}],
     w_fury:    ['Fiend\'s Fury', 6, 'fiendfury', 18, 1, 'His fiend fights twice as hard for 6 seconds.', {dur: 6}],
-    w_hex:     ['Hex of Weakness', 9, 'mark', 14, .12, 'The target takes 12% more damage for 6 seconds.'],
+    w_hex:     ['Hex of Frailty', 9, 'weaken', 14, 0.2, 'The target\'s arms turn weak: it deals 20% less damage for 6 seconds.', {dur: 6}],
     w_pact:    ['Blood Pact', 12, 'pact', 30, .2, 'Pays a tenth of his health: his skills come round at once and he deals 20% more for 6 seconds.', {dur: 6}],
-    w_rain:    ['Rain of Fire', 16, 'blast', 16, 1.2, 'Green fire falls round the target: everything there takes 120% of a spell.', {r: 2}],
+    w_rain:    ['Rain of Fel', 16, 'meteors', 18, 0.9, 'Three gouts of green fire fall on the thickest knots of foes, each for 90% of a spell.', {n: 3}],
     w_terror:  ['Terror', 20, 'timestop', 30, 1.5, 'Every foe he can see cowers for 1.5 seconds (great foes a moment).'],
-    w_doom:    ['Doom', 25, 'dot', 22, 2.6, 'Dooms the target: 260% of a spell over 4 seconds.'],
+    w_doom:    ['Doom', 25, 'detonate', 20, 1.6, 'Every curse, burn and poison on the target comes due at once, for 60% more than was left.'],
     w_siphon:  ['Siphon Soul', 0, 'chain', 10, .7, 'A siphon from the target to two more for 70% of a spell; 30% of every hit comes back to him.', {n: 2, drain: .3}],
     w_ward:    ['Shadow Ward', 0, 'ward', 18, .25, 'When hurt, a ward of shadow takes 25% of his health in blows.']
   },
@@ -142,88 +142,88 @@ export const SKILLS = {
    [name, tier, level, kind, cooldown s, power, what it does, more] */
 export const RARE = {
   knight: {
-    k_rimewall: ['Rimewall', 'M', 65, 'rampart', 34, .35, 'Raises a wall of rime before his friends: for 4 seconds he takes a third of every blow aimed at an ally within 4 paces.', {dur: 4, north: true}],
-    k_banner:   ['Banner of the «G»', 'M', 60, 'buff', 26, .15, 'Plants the guild banner: the party takes 15% less damage for 8 seconds.', {k: 'dr', dur: 8}],
+    k_rimewall: ['Rimewall', 'M', 65, 'reflect', 30, 0.4, 'Wraps himself in biting rime: for 5 seconds 40% of every blow that lands on him in close fighting bites back as frost.', {dur: 5, north: true}],
+    k_banner:   ['Banner of the Guild', 'M', 60, 'zone', 26, 0.15, 'Plants the guild banner: for 8 seconds allies within 2 paces of it take 15% less damage, and foes who strike them are scorched.', {aegis: true, r: 1.6, dur: 8, retort: 0.25}],
     k_unbroken: ['Unbroken', 'M', 70, 'intercept', 0, 1, 'Once a floor, takes the killing blow meant for an ally within 4 paces.'],
-    k_quake:    ['Earthsplitter', 'M', 80, 'line', 16, 1.6, 'Splits the ground ahead: every foe in a line of 5 paces takes 160% of a blow and staggers.', {len: 5, stun: 1}],
+    k_quake:    ['Quake', 'M', 80, 'shockwave', 16, 1.4, 'Stamps a shockwave ahead of him: every foe in front within 3 paces takes 140% of a blow and is thrown back.', {r: 3, push: 1.5}],
     k_wbreak:   ['Wardenbreaker', 'L', 50, 'shatter', 22, .2, 'Shatters a great foe\'s shield and guard: it reels and takes 20% more damage for 6 seconds.', {deed: 'named'}],
     k_lion:     ['Lionheart', 'L', 50, 'avenge', 30, .25, 'When an ally falls he roars: the party deals 25% more damage for 6 seconds.', {deed: 'deathmark'}],
     k_crown:    ['Kingsguard', 'L', 50, 'tauntall', 24, .3, 'Every foe within 6 paces turns on him, and he takes 30% less damage for 5 seconds.', {deed: 'relic:crown'}],
-    k_oldkings: ['Wall of the Old Kings', 'L', 50, 'rampart', 40, .5, 'For 4 seconds he takes half of every blow aimed at an ally within 4 paces, as the old kings\' guard stood before them.', {deed: 'mythic', dur: 4}],
+    k_oldkings: ['Old Kings\' Shield', 'L', 50, 'rescue', 36, 0.2, 'Pulls the most hurt ally out of the press to his side and wards them for 20% of their health.', {r: 7, deed: 'mythic'}],
     k_titan:    ['Oathsworn Titan', 'A', 100, 'form', 45, .4, 'Twice his size for 8 seconds: 40% more damage, 30% more armour, and every second the ground shakes around him.', {dur: 8, pulse: 'slam', every: 1}],
     k_rampart:  ['Last Rampart', 'A', 100, 'rampart', 40, .5, 'For 6 seconds he takes half of every blow aimed at an ally within 4 paces.', {dur: 6}]
   },
   ranger: {
-    r_snowblind: ['Snow-Blind Volley', 'M', 65, 'roomshot', 26, 1.1, 'A volley loosed high into a whirl of snow: it finds every foe she can see for 110% of a shot.', {north: true}],
+    r_snowblind: ['Snowblind', 'M', 65, 'weaken', 24, 0.2, 'Looses a volley into the sky that comes down as a whirl of snow: foes within 3 paces of the target are blinded and deal 20% less damage for 6 seconds.', {r: 3, at: true, dur: 6, north: true}],
     r_ghost:    ['Ghost Arrow', 'M', 60, 'line', 12, 1.8, 'An arrow that passes through every foe in a line, through armour, for 180% of a shot.', {len: 9, pierce: true}],
     r_rite:     ['Hunter\'s Rite', 'M', 70, 'mark', 20, .1, 'Marks a foe: every blow the party lands on it is a critical hit for 6 seconds.', {dur: 6, crit: true}],
     r_falcon:   ['Falcon\'s Flight', 'M', 80, 'leapshot', 14, .9, 'Springs clear of a foe at close quarters and looses three arrows in the air for 90% each.', {n: 3}],
     r_starfall: ['Starfall Quiver', 'L', 50, 'zone', 24, .5, 'Arrows of light rain on the target\'s ground for 5 seconds: 50% of a shot each second.', {deed: 'named', r: 2, dur: 5}],
-    r_wild:     ['Wild Hunt', 'L', 50, 'spirits', 30, .5, 'Spirit wolves and hawks fight beside her for 10 seconds, striking for 50% of a shot.', {deed: 'bestiary', dur: 10}],
+    r_wild:     ['Call of the Wild', 'L', 50, 'cleanse', 30, 0.08, 'The spirits of the wood wash over the party: every ally within 5 paces is cleansed of burns, poison, chills and stuns and warded for 8% of their health.', {r: 5, deed: 'bestiary'}],
     r_moon:     ['Moonshadow', 'L', 50, 'vanish', 26, 3, 'Slips into shadow: foes lose her for 4 seconds, and her next shot deals 300%.', {deed: 'relic:mirror'}],
-    r_hollow:   ['Arrow of the Hollow', 'L', 50, 'line', 14, 1.6, 'An arrow that learned the way through a Rift: it passes through every foe in a line, through armour, for 160% of a shot.', {deed: 'rifthard', len: 9, pierce: true}],
+    r_hollow:   ['Hollow Arrow', 'L', 50, 'detonate', 14, 1.5, 'An arrow that learned the way through a Rift: every bleed and poison on the target goes off at once, for half again what was left of it.', {deed: 'rifthard'}],
     r_tree:     ['Arrow of the World-Tree', 'A', 100, 'roomshot', 30, 2.5, 'One arrow that finds every foe she can see, for 250% of a shot.'],
     r_eternal:  ['Eternal Hunt', 'A', 100, 'form', 40, .6, 'For 10 seconds every shot leaps on to two more foes for 60%.', {dur: 10, pulse: 'arrows', every: .8}]
   },
   mage: {
-    m_shatterfall: ['Shatterfall', 'M', 65, 'meteors', 32, 1, 'Four shards of the fallen star come down on the thickest knots of foes, each for 100% of a spell.', {n: 4, north: true}],
+    m_shatterfall: ['Shatterfall', 'M', 65, 'shockwave', 26, 1.3, 'A shard of the fallen star bursts before her: every foe ahead within 3 paces takes 130% of a spell and is thrown back.', {r: 3, push: 1.6, north: true}],
     m_tstop:    ['Time Stop', 'M', 60, 'timestop', 32, 2.5, 'Every foe she can see is frozen for 2.5 seconds (great foes a moment).'],
     m_bsun:     ['Black Sun', 'M', 70, 'vortex', 22, .9, 'A dark sphere drags the foes around the target together and burns them for 90% of a spell over 4 seconds.', {r: 3}],
     m_images:   ['Mirror Images', 'M', 80, 'evade', 24, .6, 'Three images of her: for 5 seconds six blows in ten aimed at her strike only an image.', {dur: 5}],
     m_echo:     ['Hollow\'s Echo', 'L', 50, 'echo', 18, 1, 'Casts again the last skill an ally used, as her own.', {deed: 'named'}],
     m_tomb:     ['Glacial Tomb', 'L', 50, 'tomb', 24, 2, 'Seals a foe in ice for 4 seconds; then the ice bursts for 200% of a spell on all around.', {deed: 'bestiary'}],
     m_sky:      ['Falling Sky', 'L', 50, 'meteors', 34, 1.2, 'Three stars fall on the thickest knots of foes over 3 seconds, each for 120% of a spell.', {deed: 'relic:ember', n: 3}],
-    m_starbind: ['Starbinder', 'L', 50, 'vortex', 22, .8, 'Binds the stars round the target: the foes about it are dragged together and burn for 80% of a spell over 4 seconds.', {deed: 'mythic', r: 3}],
+    m_starbind: ['Starbind', 'L', 50, 'hook', 18, 1, 'A chain of stars drags the foe furthest back to her: 100% of a spell, and it staggers.', {r: 8, deed: 'mythic'}],
     m_archon:   ['Archon Form', 'A', 100, 'form', 50, 0, 'She rises and floats: for 6 seconds her skills need no rest.', {dur: 6, pulse: 'archon', every: .25}],
     m_unmake:   ['Unmaking', 'A', 100, 'unmake', 40, .15, 'A lesser foe below half its health simply ceases; a great foe loses 15% of its health.']
   },
   cleric: {
-    c_hearth:   ['Hearthlight', 'M', 65, 'zone', 26, .3, 'Kindles the hearth-fire of Hrimgard on the ground for 6 seconds: allies by it heal, foes in it burn.', {r: 2.5, dur: 6, holy: true, north: true}],
-    c_raise:    ['Resurrection', 'M', 60, 'raise', 60, .4, 'Raises a fallen ally at 40% health, once a contract.'],
+    c_hearth:   ['Hearth of Hrimgard', 'M', 65, 'zone', 26, 0.2, 'Kindles the hearth-fire of Hrimgard round her for 6 seconds: allies within 2 paces take 20% less damage, and foes who strike them burn.', {aegis: true, r: 1.6, dur: 6, retort: 0.3, north: true}],
+    c_raise:    ['Rebuke', 'M', 60, 'shockwave', 20, 1.2, 'A blast of holy light before her: every foe ahead within 3 paces takes 120% of a blow and is thrown back.', {r: 3, push: 1.5}],
     c_choir:    ['Choir of Saints', 'M', 70, 'choir', 30, .9, 'Heals the whole party for 90% of a heal over 6 seconds and washes out burns and poison.'],
     c_ground:   ['Hallowed Ground', 'M', 80, 'zone', 26, .35, 'Hallows the ground for 6 seconds: allies on it heal, foes on it burn.', {r: 2.5, dur: 6, holy: true}],
     c_mercy:    ['Orra\'s Mercy', 'L', 50, 'mercy', 50, 3, 'For 3 seconds nobody in the party can fall.', {deed: 'named'}],
     c_martyr:   ['Martyr\'s Vow', 'L', 50, 'martyr', 36, .5, 'Gives half her health to the most hurt ally and wards the party for 10% of their health.', {deed: 'deathmark'}],
     c_lantern:  ['Lantern of the Lost', 'L', 50, 'buff', 30, .15, 'For 6 seconds every blow the party lands heals them for 15% of it.', {deed: 'relic:lantern', k: 'leech', dur: 6}],
-    c_elder:    ['Elder Benison', 'L', 50, 'choir', 30, .8, 'A blessing older than the temples: the party heals for 80% of a heal over 6 seconds, and burns and poison wash out.', {deed: 'elder'}],
+    c_elder:    ['Elder Judgement', 'L', 50, 'judge', 22, 2, 'Light from the oldest temples on the mightiest foe in sight: 200% of a blow, and it takes 15% more damage for 6 seconds.', {mark: 0.15, dur: 6, deed: 'elder'}],
     c_avatar:   ['Avatar of Dawn', 'A', 100, 'form', 50, .3, 'Wings of light for 8 seconds: every second she heals all around her and smites the foes beside her.', {dur: 8, pulse: 'dawn', every: 1}],
     c_miracle:  ['Miracle', 'A', 100, 'miracle', 0, .3, 'Once a contract, when two of the party are down, raises every fallen ally at 30% health.']
   },
   paladin: {
-    p_aurora:   ['Aurora Judgement', 'M', 65, 'judge', 20, 2, 'Green light out of the north sky on the mightiest foe in sight: 200% of a blow, and it takes 15% more damage from everyone for 6 seconds.', {mark: .15, dur: 6, reach: 6, north: true}],
+    p_aurora:   ['Aurora', 'M', 65, 'weaken', 20, 0.2, 'Green light out of the north sky on the foes within 3 paces of the target: they deal 20% less damage for 6 seconds.', {r: 3, at: true, dur: 6, north: true}],
     p_wings:    ['Wings of Valour', 'M', 60, 'form', 45, .25, 'Golden wings for 8 seconds: every second he heals all around him and smites the foes beside him.', {dur: 8, pulse: 'dawn', every: 1}],
     p_bulwark:  ['Bulwark of Faith', 'M', 70, 'tauntall', 24, .3, 'Every foe within 6 paces turns on him, and he takes 30% less damage for 5 seconds.'],
     p_hammers:  ['Hammers of the Dawn', 'M', 80, 'meteors', 30, 1, 'Three hammers of light fall on the thickest knots of foes, each for 100% of a blow.', {n: 3}],
     p_sacred:   ['Sacred Oath', 'L', 50, 'intercept', 0, 1, 'Once a floor, takes the killing blow meant for an ally within 4 paces.', {deed: 'named'}],
     p_verdict:  ['Final Verdict', 'L', 50, 'strike', 15, 3, 'A finishing blow of light for 300% on a foe below 30% health.', {deed: 'deathmark', below: .3}],
     p_sunlance: ['Sunlance', 'L', 50, 'line', 16, 1.5, 'A lance of sunlight: every foe in a line of 6 paces takes 150% of a blow and staggers.', {deed: 'relic:crown', len: 6, stun: .8}],
-    p_mythbane: ['Mythbreaker', 'L', 50, 'judge', 18, 2.4, 'A hammer of dawn at the mightiest foe in sight: 240% of a blow, and it takes 20% more damage from everyone for 6 seconds.', {deed: 'mythic', mark: .2, dur: 6, reach: 6}],
-    p_avatar:   ['Avatar of the Dawn', 'A', 100, 'form', 50, .4, 'For 8 seconds he burns like the sun: 40% more damage, 30% more armour, and the ground blazes round him.', {dur: 8, pulse: 'slam', every: 1}],
+    p_mythbane: ['Mythbane', 'L', 50, 'brand', 18, 0.12, 'Brands the mightiest foe in sight with dawn: for 6 seconds every blow the party lands on it heals the hero who lands it for 12%, and it takes 15% more damage.', {dur: 6, vuln: 0.15, mighty: true, deed: 'mythic'}],
+    p_avatar:   ['Avatar of Dawn', 'A', 100, 'form', 50, 0.4, 'For 8 seconds he burns like the sun: 40% more damage, 30% more armour, and every two seconds a flare of sunlight scorches every foe within 3 paces and lays them open.', {pulse: 'sunflare', every: 2, dur: 8}],
     p_interv:   ['Divine Intervention', 'A', 100, 'miracle', 0, .35, 'Once a contract, when two of the party are down, raises every fallen ally at 35% health.']
   },
   berserker: {
-    b_bearsark: ['Bearsark', 'M', 65, 'frenzy', 28, .15, 'The bear-shirt rage of the north: for 8 seconds 15% of every blow she lands heals her.', {k: 'leech', dur: 8, north: true}],
+    b_bearsark: ['Bear-shirt', 'M', 65, 'reflect', 28, 0.45, 'The bear-shirt rage of the north: for 6 seconds 45% of every blow that lands on her in close fighting is torn back into the one who struck.', {dur: 6, north: true}],
     b_rampage:  ['Rampage', 'M', 60, 'form', 40, .35, 'For 8 seconds she grows huge with fury: 35% more damage, 30% more armour, and the ground shakes round her.', {dur: 8, pulse: 'slam', every: 1}],
-    b_bloodfr:  ['Blood Frenzy', 'M', 70, 'frenzy', 26, .2, 'Bloodlust: for 8 seconds 20% more of every blow she lands heals her.', {k: 'leech', dur: 8}],
+    b_bloodfr:  ['Blood Toll', 'M', 70, 'bloodprice', 16, 2, 'Pays 12% of her health for one blow of 200%, more for every wound she already carries (up to twice that).', {pay: 0.12}],
     b_skyfall:  ['Skyfall Leap', 'M', 80, 'leapin', 14, 1.8, 'A leap high into the air that lands with a quake: 180% of her leap\'s blow, wider.'],
-    b_deathless:['Deathless', 'L', 50, 'deathless', 50, 0, 'Below 35% health, for 6 seconds nothing can bring her down.', {deed: 'deathmark', dur: 6}],
+    b_deathless:['Rage Unbound', 'L', 50, 'cleanse', 30, 0.12, 'Shrugs off every stun, chill and poison, hers and those within 3 paces, and wards herself and them for 12% of their health.', {r: 3, deed: 'deathmark'}],
     b_wolf:     ['Wolf Spirit', 'L', 50, 'spirits', 30, .5, 'A great red wolf fights beside her for 10 seconds, biting for 50% of a blow.', {deed: 'bestiary', dur: 10}],
     b_skull:    ['Skullsplitter', 'L', 50, 'shatter', 22, .2, 'Splits a great foe\'s guard: it reels and takes 20% more damage for 6 seconds.', {deed: 'named'}],
-    b_elder:    ['Blood of the Elder Beasts', 'L', 50, 'frenzy', 28, .18, 'The fury of the old beasts: for 8 seconds 18% of every blow she lands heals her.', {deed: 'elder', k: 'leech', dur: 8}],
-    b_wrath:    ['Avatar of Wrath', 'A', 100, 'form', 45, .5, 'For 8 seconds she is wrath itself: 50% more damage, 30% more armour, every second the ground breaks round her.', {dur: 8, pulse: 'slam', every: 1}],
+    b_elder:    ['Grip of the Old Beasts', 'L', 50, 'hook', 18, 1, 'Seizes the foe furthest back and hauls it to her: 100% of a blow, and it staggers.', {r: 6, deed: 'elder'}],
+    b_wrath:    ['Wrath', 'A', 100, 'form', 45, 0.5, 'For 8 seconds she is wrath itself: 50% more damage, 30% more armour, and every second every foe within 2 paces is cut open and bleeds.', {pulse: 'rend', every: 1, dur: 8}],
     b_vengeance:['Vengeance Unbound', 'A', 100, 'avenge', 30, .3, 'When an ally falls she howls: the party deals 30% more damage for 6 seconds.']
   },
   rogue: {
-    g_whiteout: ['Whiteout', 'M', 65, 'evade', 24, .5, 'Drops into a flurry of snow: for 5 seconds half the blows aimed at her find only the white.', {dur: 5, north: true}],
+    g_whiteout: ['Whiteout', 'M', 65, 'weaken', 24, 0.25, 'Throws a flurry of snow round her: every foe within 3 paces is blinded and deals 25% less damage for 5 seconds.', {r: 3, dur: 5, north: true}],
     g_blades:   ['Dance of Blades', 'M', 60, 'form', 40, .5, 'For 8 seconds she is a whirl of steel: twice a second she cuts the two foes nearest her for 50% of a blow.', {dur: 8, pulse: 'blades', every: .5}],
-    g_ghost:    ['Ghost Walk', 'M', 70, 'evade', 26, .7, 'For 6 seconds seven blows in ten aimed at her find nothing.', {dur: 6}],
-    g_lotus:    ['Black Lotus', 'M', 80, 'zone', 24, .5, 'A cloud of black poison on the target\'s ground for 5 seconds: 50% of a blow each second.', {r: 2.2, dur: 5}],
+    g_ghost:    ['Turn the Blade', 'M', 70, 'reflect', 24, 0.5, 'For 5 seconds she turns blades aside: half of every blow that lands on her in close fighting goes back into the one who struck.', {dur: 5}],
+    g_lotus:    ['Black Lotus', 'M', 80, 'multi', 18, 0.7, 'Poisoned blades at up to four foes: 70% of a blow each, and they sicken for as much again over 4 seconds.', {n: 4, poison: 1}],
     g_king:     ['Kingslayer', 'L', 50, 'shatter', 22, .25, 'Finds the gap in a great foe\'s guard: it reels and takes 25% more damage for 6 seconds.', {deed: 'named'}],
-    g_vanish:   ['Vanishing Act', 'L', 50, 'vanish', 24, 3, 'Gone: foes lose her for 4 seconds, and her next blow deals 300%.', {deed: 'relic:mirror'}],
-    g_twins:    ['Shadow Twins', 'L', 50, 'spirits', 30, .5, 'Two shadows of her fight beside her for 10 seconds, for 50% of a blow.', {deed: 'bestiary', dur: 10}],
-    g_riftstep: ['Riftstep', 'L', 50, 'evade', 26, .6, 'She steps half out of the world: for 5 seconds six blows in ten aimed at her find nothing.', {deed: 'rifthard', dur: 5}],
+    g_vanish:   ['Thousand Cuts', 'L', 50, 'flurry', 20, 0.55, 'Gone and back in a blink: five cuts on the target, each 15% harder than the last, from 55% of a blow.', {n: 5, step: 0.15, deed: 'relic:mirror'}],
+    g_twins:    ['Twin Fangs', 'L', 50, 'chain', 12, 0.9, 'A thrown pair of blades that bound from foe to foe: up to three take 90% of a blow.', {n: 2, deed: 'bestiary'}],
+    g_riftstep: ['Riftstep', 'L', 50, 'hook', 18, 1.1, 'Steps half out of the world and drags the foe furthest back through with her: 110% of a blow, and it staggers.', {r: 7, deed: 'rifthard'}],
     g_reaper:   ['The Reaper', 'A', 100, 'unmake', 40, .15, 'A lesser foe below half its health simply falls; a great foe loses 15% of its health.'],
-    g_cuts:     ['A Thousand Cuts', 'A', 100, 'form', 45, .7, 'For 8 seconds, twice a second, she cuts the two foes nearest her for 70% of a blow.', {dur: 8, pulse: 'blades', every: .5}]
+    g_cuts:     ['Shadow Cuts', 'A', 100, 'form', 45, 0.7, 'For 8 seconds shadows of her blade strike from nowhere: every second the two foes within 4 paces she has hurt least are cut for 70% of a blow.', {pulse: 'shadows', every: 1, dur: 8}]
   },
   warlock: {
     w_gauntbind: ['The Gaunt\'s Binding', 'M', 65, 'tomb', 24, 1.8, 'Binds a foe in the Gaunt\'s iron cold for 4 seconds; then the cold bursts for 180% of a spell on all around.', {north: true}],
@@ -232,20 +232,20 @@ export const RARE = {
     w_eclipse:  ['Eclipse', 'M', 80, 'vortex', 22, .9, 'A black sun drags the foes round the target together and burns them for 90% over 4 seconds.', {r: 3}],
     w_deep:     ['Pact of the Deep', 'L', 50, 'deathless', 50, 0, 'Below 35% health, for 5 seconds nothing can bring him down.', {deed: 'deathmark', dur: 5}],
     w_plague:   ['Plague of Ash', 'L', 50, 'zone', 24, .5, 'A plague on the target\'s ground for 5 seconds: 50% of a spell each second.', {deed: 'relic:ember', r: 2.5, dur: 5}],
-    w_bind:     ['Soulbind', 'L', 50, 'tomb', 24, 2, 'Binds a foe for 4 seconds; then its soul bursts for 200% of a spell on all around.', {deed: 'named'}],
-    w_maw:      ['The Hollow Maw', 'L', 50, 'roomshot', 30, 1.3, 'The Hollow opens behind him: every foe he can see loses 130% of a spell.', {deed: 'rifthard'}],
-    w_lord:     ['Demon Lord', 'A', 100, 'form', 50, .45, 'For 8 seconds he takes a demon\'s shape: 45% more damage, 30% more armour, and the ground burns round him.', {dur: 8, pulse: 'slam', every: 1}],
+    w_bind:     ['Soul Shield', 'L', 50, 'reflect', 24, 0.4, 'Wraps himself in bound souls: for 5 seconds 40% of every blow that lands on him in close fighting is torn back into the one who struck.', {dur: 5, deed: 'named'}],
+    w_maw:      ['The Maw', 'L', 50, 'hook', 20, 1.2, 'The Hollow opens and drags the foe furthest back to his feet: 120% of a spell, and it staggers.', {r: 8, deed: 'rifthard'}],
+    w_lord:     ['Demon Lord', 'A', 100, 'form', 50, 0.45, 'For 8 seconds he takes a demon\'s shape: 45% more damage, 30% more armour, and every second hellfire falls on a foe in sight and a share of it heals him.', {pulse: 'hellfire', every: 1, dur: 8}],
     w_void:     ['The Void', 'A', 100, 'unmake', 40, .15, 'A lesser foe below half its health is swallowed whole; a great foe loses 15% of its health.']
   },
   bard: {
-    v_skaldsaga: ['The Skald\'s Saga', 'M', 65, 'buff', 26, .12, 'A saga of the old north sung over the fight: the party deals 12% more damage for 8 seconds.', {k: 'dmg', dur: 8, north: true}],
-    v_legend:   ['Song of Legends', 'M', 60, 'buff', 26, .2, 'The party deals 20% more damage for 8 seconds.', {k: 'dmg', dur: 8}],
+    v_skaldsaga: ['Skald\'s Saga', 'M', 65, 'tempo', 28, 3, 'A saga of the old north: the skills of every ally within 7 paces come round 3 seconds sooner.', {r: 7, north: true}],
+    v_legend:   ['Legend', 'M', 60, 'buff', 26, 0.15, 'Sings the party into legend: for 8 seconds they land 15% more critical hits.', {k: 'crit', dur: 8}],
     v_siren:    ['Siren\'s Call', 'M', 70, 'timestop', 30, 2, 'Every foe she can see stops to listen for 2 seconds (great foes a moment).'],
     v_chorus:   ['Grand Chorus', 'M', 80, 'choir', 30, .8, 'Heals the whole party for 80% of a heal over 6 seconds and washes out burns and poison.'],
     v_epic:     ['Epic of the «G»', 'L', 50, 'avenge', 30, .25, 'When an ally falls she sings their saga: the party deals 25% more damage for 6 seconds.', {deed: 'deathmark'}],
-    v_mirth:    ['Mirthquake', 'L', 50, 'whirl', 22, 1.2, 'A chord that shakes the ground: every foe within 3 paces takes 120% and staggers.', {deed: 'named', r: 3, stun: 1}],
+    v_mirth:    ['Mockery', 'L', 50, 'weaken', 20, 0.2, 'A cruel verse: every foe within 3 paces loses heart and deals 20% less damage for 6 seconds.', {r: 3, dur: 6, deed: 'named'}],
     v_muse:     ['The Muse', 'L', 50, 'echo', 18, 1, 'Sings again the last skill an ally used, as her own.', {deed: 'relic:lantern'}],
-    v_elder:    ['Lay of the Elder Beasts', 'L', 50, 'timestop', 30, 1.8, 'She sings of the old beasts: every foe she can see stands still to listen for 1.8 seconds (great foes a moment).', {deed: 'elder'}],
+    v_elder:    ['Song of the Old Beasts', 'L', 50, 'hook', 20, 0.8, 'A tune the old beasts knew: the foe furthest back walks to her in a dream and takes 80% of a blow.', {r: 8, deed: 'elder'}],
     v_saga:     ['The Endless Saga', 'A', 100, 'form', 50, .3, 'For 8 seconds her song heals all around her each second and burns the foes beside her.', {dur: 8, pulse: 'dawn', every: 1}],
     v_finale:   ['Grand Finale', 'A', 100, 'roomshot', 34, 2, 'The last chord: every foe she can see takes 200% of a blow.']
   }
@@ -271,7 +271,7 @@ import { FORM_SKILLS, FORMS, formOf, FORM_ON, CROWN_OF, CROWN_LV, ascRankOf } fr
    they have to show; never over a skill the player set, and the rare ones still first) */
 const FORM_PRI = 26;
 /* how much the Steward values a skill in the four: the rare first, then the party heal, crowd damage, a strong blow */
-const KIND_V = {judge: 2.3, fiendfury: 1.6, pact: 1.5, charm: 1.3, frenzy: 1.75, leapin: 2, deathless: 1.1, zone: 2, line: 2, heal: 3, revive: 2, beacon: 2.4, splash: 2.2, chain: 2.2, whirl: 2.2, blast: 2.2, multi: 2.2, strike: 1.9, dash: 1.8, dot: 1.8, buff: 1.7, hot: 1.6, wardall: 1.6, ward: 1.3, mark: 1.3, stun: 1.3, passive: 1.2, last: 1.1, leap: .9};
+const KIND_V = {hook: 1.9, shockwave: 2.2, cleanse: 1.8, weaken: 2.1, detonate: 2.1, brand: 1.9, reflect: 1.8, flurry: 2.2, bloodprice: 2.1, trap: 1.9, tempo: 1.9, rescue: 1.8, roomshot: 2.2, judge: 2.3, fiendfury: 1.6, pact: 1.5, charm: 1.3, frenzy: 1.75, leapin: 2, deathless: 1.1, zone: 2, line: 2, heal: 3, revive: 2, beacon: 2.4, splash: 2.2, chain: 2.2, whirl: 2.2, blast: 2.2, multi: 2.2, strike: 1.9, dash: 1.8, dot: 1.8, buff: 1.7, hot: 1.6, wardall: 1.6, ward: 1.3, mark: 1.3, stun: 1.3, passive: 1.2, last: 1.1, leap: .9};
 export const skillOf = id => { for (const cls in SKILLS) if (SKILLS[cls][id]) return Object.assign({id, cls}, toObj(SKILLS[cls][id]));
   for (const cls in RARE) if (RARE[cls][id]){ const [name, tier, lv, kind, cd, power, desc, o] = RARE[cls][id]; return Object.assign({id, cls, name, tier, rare: true, lv, kind, cd, power, desc}, o || {}); }
   if (SUB_SKILLS[id]){ const Q = SUB_SKILLS[id]; return Object.assign({id, cls: null, sub: Q.sub, subName: SUBS[Q.sub][0]}, toObj(Q.row)); }      // a subclass's own (part B, sim/subclasses.js)

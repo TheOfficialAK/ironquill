@@ -23,15 +23,31 @@ const GREAT_KINDS = new Set(['crypt', 'abbey', 'mine', 'gate', 'fort', 'temple',
 const isGreat = site => !!site && (site.north ? !!(SITE_SET[site.id] || {}).grand : site.grade >= 3 && !site.dyn && GREAT_KINDS.has(siteKindOf(site)) && hashSeed(site.id, 'great') % 5 < 2);      /* (the north's twelve grand ones by name, sim/northdungeons.js, M6.8) */      // the mythic masters (iq-m5-077)      // the families each dungeon's setting breeds (iq-m5-067)
 
 export const FAMILIES = {
-  undead:  {name: 'Undead', plural: 'undead', elements: [['physical', 4], ['frost', 2], ['shadow', 2]], weak: {fire: .2}},
-  cultist: {name: 'Cultists', plural: 'cultists', elements: [['physical', 3], ['fire', 2], ['shadow', 2], ['poison', 1]], weak: {}},
-  beast:   {name: 'Grave beasts', plural: 'grave beasts', elements: [['physical', 4], ['poison', 3], ['frost', 1]], weak: {fire: .1}},
+  undead:  {name: 'Undead', plural: 'undead', elements: [['physical', 4], ['frost', 2], ['shadow', 2]], weak: {fire: .2}, trait: 'reknit', x: 1.04,
+    what: 'The restless dead of old crypts and battlefields: skeletons, ghouls and the like. Badly hurt, an undead pulls its bones back together once.',
+    how: 'Fire on one keeps its bones from knitting.'},
+  cultist: {name: 'Cultists', plural: 'cultists', elements: [['physical', 3], ['fire', 2], ['shadow', 2], ['poison', 1]], weak: {}, trait: 'zeal', x: 1.03,
+    what: 'Robed worshippers of dark things. A cultist will cut its own palm and give its blood to a kin fighting beside it, who then hits harder for a few seconds.',
+    how: 'Bring down the one giving blood first.'},
+  beast:   {name: 'Grave beasts', plural: 'grave beasts', elements: [['physical', 4], ['poison', 3], ['frost', 1]], weak: {fire: .1}, trait: 'pack', x: 1.04,
+    what: 'Hounds, rats and worse that have fed on the dead. They hunt as a pack: while one holds a hero, another leaps on the same hero from a few paces off.',
+    how: 'Keep heroes close together so no one is pulled down alone.'},
   // the plan's other five (iq-m5-067), each bred by its own dungeons' settings (sim/settings.js)
-  construct: {name: 'Constructs', plural: 'constructs', elements: [['physical', 4], ['fire', 1], ['frost', 1]], weak: {}},
-  fungal:  {name: 'Fungal growths', plural: 'fungal growths', elements: [['poison', 4], ['physical', 2], ['shadow', 1]], weak: {fire: .25}},
-  drowned: {name: 'The drowned', plural: 'drowned', elements: [['frost', 3], ['physical', 3], ['poison', 1]], weak: {}},
-  fey:     {name: 'The fey', plural: 'fey', elements: [['shadow', 3], ['frost', 2], ['physical', 1]], weak: {}},
-  demon:   {name: 'Demons', plural: 'demons', elements: [['fire', 4], ['shadow', 2], ['physical', 1]], weak: {}},
+  construct: {name: 'Constructs', plural: 'constructs', elements: [['physical', 4], ['fire', 1], ['frost', 1]], weak: {}, trait: 'vent', x: 1.04,
+    what: 'Iron and stone made to move by old craft. Steam builds in their vents and blasts down a marked line in front of them.',
+    how: 'Step out of the marked line when the vents hiss.'},
+  fungal:  {name: 'Fungal growths', plural: 'fungal growths', elements: [['poison', 4], ['physical', 2], ['shadow', 1]], weak: {fire: .25}, trait: 'spores', x: 1.03,
+    what: 'Mushrooms and moulds grown big and hungry. One that falls bursts into a cloud of spores where it stood.',
+    how: 'Step back from one that is about to fall; fire burns them well.'},
+  drowned: {name: 'The drowned', plural: 'drowned', elements: [['frost', 3], ['physical', 3], ['poison', 1]], weak: {}, trait: 'undertow', x: 1.04,
+    what: 'Sailors and fishers the sea kept. Black water rises round a hero a few paces off and drags them in, cold to the bone.',
+    how: 'Fight them up close or out of their sight.'},
+  fey:     {name: 'The fey', plural: 'fey', elements: [['shadow', 3], ['frost', 2], ['physical', 1]], weak: {}, trait: 'glamour', x: 1.03,
+    what: 'Bright cruel folk of the old woods. Hit up close, one flashes like a mirror and is suddenly a few paces away, the hero dazzled for a breath.',
+    how: 'Bows and spells catch them where blades cannot.'},
+  demon:   {name: 'Demons', plural: 'demons', elements: [['fire', 4], ['shadow', 2], ['physical', 1]], weak: {}, trait: 'fel', x: 1.04,
+    what: 'Things from the fire below. Their blows leave a green fel brand on a hero; at three brands it bursts on the hero and anyone beside them.',
+    how: 'Spread out when a hero glows green.'},
   /* iq-m5-081 (the user, 2 Nov: "more types of monsters/bosses (and their skills)", after the great bestiaries of fantasy;
      every design and name our own). grade: the first grade of dungeon they are met in (sim/settings.js says where);
      trait: what each does in a fight (sim/run.js famTrait); x: what that trick is worth, so the slot-cost scaling keeps
@@ -498,6 +514,7 @@ export const MASTER_MOVES = {barrow: {key: 'lash', name: 'Frost Breath'}, sylvan
   wraith: {key: 'call', name: 'Let the Wisps Fly'}, brood: {key: 'call', name: 'Hatch the Young'}, lurker: {key: 'lash', name: 'Snapping Lunge'},
   crag: {key: 'lash', name: 'Leap from the Heights'}, lightless: {key: 'call', name: 'Call the Blind Ones'}, blight: {key: 'burst', name: 'Rot Bloom'}, rimeborn: {key: 'burst', name: 'Breath of Winter'},
   boar: {key: 'lash', name: 'Gore Rush'}, bear: {key: 'burst', name: 'Mauling Roar'}, wolf: {key: 'call', name: 'Call the Pack'}, hellhound: {key: 'lash', name: 'Fire Breath'}, stag: {key: 'mend', name: 'Moonlit Mending'},
+  undead: {key: 'burst', name: 'Bone Storm'}, cultist: {key: 'lash', name: 'Ritual Flame'}, construct: {key: 'lash', name: 'Steam Lance'}, fungal: {key: 'burst', name: 'Choking Bloom'}, demon: {key: 'lash', name: 'Hellfire Lash'},      // the first five (skills rework, 15 Dec)
   centipede: {key: 'lash', name: 'Venom Lash'}, beetle: {key: 'burst', name: 'Shell Burst'}, cog: {key: 'lash', name: 'Spark Arc'}, slug: {key: 'burst', name: 'Acid Pool'}, crab: {key: 'mend', name: 'Shed the Shell'}};
 export const MASTER_HP = 1;
 const masterMove = (fam, look, el, frame) => { const M0 = MASTER_MOVES[fam] || MASTER_MOVES[look]; if (!M0) return null; const key = M0.key === 'call' && frame === 'caller' ? 'burst' : M0.key; return {key, name: key === M0.key ? M0.name : (FAM_WORDS[fam] || {}).slam || M0.name, el, master: true}; };      // (a caller already raises servants: a burst instead)

@@ -143,7 +143,7 @@ export const ATTACKS = {
    classes' and powers' effects: FIGHT_FX, view/world.js tick) take this much longer on screen. The view only: a blow
    at its slowest (the strum, .69 s) still ends inside the quickest interval between blows, so the sim's pace is kept */
 export const FIGHT_SLOW = 1.15;
-export const FIGHT_FX = new Set(['slash', 'hit', 'burst', 'chain', 'pull', 'auramend', 'taunt', 'slam', 'interrupt', 'bolt', 'zonehit', 'ltsig', 'skillfx', 'foefx', 'classfx', 'afx', 'pw', 'blue', 'orange', 'heal', 'ward', 'cleanse', 'leech']);
+export const FIGHT_FX = new Set(['slash', 'hit', 'burst', 'chain', 'pull', 'auramend', 'taunt', 'slam', 'interrupt', 'bolt', 'zonehit', 'ltsig', 'skillfx', 'foefx', 'classfx', 'afx', 'pw', 'blue', 'orange', 'heal', 'ward', 'cleanse', 'leech', 'rwfx']);
 for (const A of Object.values(ATTACKS)) A.dur *= FIGHT_SLOW;
 /* the wind-up before a blow (read from the sim's countdown to the next one): the weapon drawn back, the bow drawn */
 export const WINDUP = {heave: {ar: [-2.2, -1, -2], g: [-1, -1], hd: [-1, -1]}, slash: {ar: [-.6, 0, -1]}, over: {ar: [-2, -2, -3], g: [-1, -1], hd: [-1, -1]}, smash: {ar: [-1.6, -1, -2], g: [-1, 0]}, stab: {ar: [.2, -2, 0], g: [-1, 0]},

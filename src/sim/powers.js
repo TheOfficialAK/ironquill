@@ -25,7 +25,7 @@ import { KEEP_POWERS } from './keepsakes.js';      // the epics' keepsakes (R8 G
 export const POWERS = {
   // knight: Cleave, Rallying Cry, Bulwark, Sunder
   oathwall:  ['Oath of the Wall', 'knight', 'ao', 'wardAlly', 'k_bulwark', [.3, .45], 'pc', 'Bulwark also wards the most hurt ally beside him for {v} of it.', 'shields {a} too', 'wall'],
-  sunder:    ['Sundering Edge', 'knight', 'w', 'boost', 'k_sunder', [.35, .55], 'pc', 'Sunder cracks the foe\'s guard {v} wider.', 'cracks the guard wide open', 'crack'],
+  sunder:    ['Sundering Edge', 'knight', 'w', 'boost', 'k_sunder', [.35, .55], 'pc', 'Sunder saps the foe\'s blows {v} more.', 'saps its blows', 'crack'],
   twincleave:['Twin Cleave', 'knight', 'w', 'echo', 'k_cleave', [.35, .5], 'pc', 'Cleave sweeps again a second later for {v} of its strength.', 'sweeps again', 'echo'],
   ironrally: ['Iron Rally', 'knight', 'aj', 'long', 'k_rally', [.4, .6], 'pc', 'Rallying Cry lasts {v} longer.', 'holds the line longer', 'banner'],
   // paladin: Radiant Smite, Holy Light, Divine Storm, Hammer of Judgement
@@ -41,7 +41,7 @@ export const POWERS = {
   // ranger: Double Shot, Snare, Barbed Arrows; the first shot
   split:     ['Split Fletching', 'ranger', 'wo', 'more', 'r_double', [.1, .2], 'pc', 'Double Shot looses one more arrow, each {v} harder.', 'looses a third arrow', 'arrows'],
   patient:   ['Patient Hunter', 'ranger', 'wj', 'firstCrit', null, [.2, .35], 'pc', 'Her first shot at an unhurt foe always strikes critically, and {v} harder.', 'finds the mark first', 'eye'],
-  snare:     ['Clinging Snare', 'ranger', 'a', 'boost', 'r_snare', [.4, .6], 'pc', 'Snare holds the foe {v} longer.', 'holds fast', 'roots'],
+  snare:     ['Clinging Snare', 'ranger', 'a', 'boost', 'r_snare', [.4, .6], 'pc', 'Snare holds the foe that walks into it {v} longer.', 'holds fast', 'roots'],
   barbs:     ['Serrated Barbs', 'ranger', 'oj', 'boost', 'r_barbs', [.35, .5], 'pc', 'Barbed Arrows bleed the foe for {v} more.', 'bites deep', 'blood'],
   // rogue: Backstab, Envenom, Fan of Knives, Death Mark
   viper:     ['Viper\'s Kiss', 'rogue', 'w', 'echo', 'g_backstab', [.35, .5], 'pc', 'Backstab strikes again a moment later for {v} of its strength.', 'strikes twice', 'fang'],
@@ -56,8 +56,8 @@ export const POWERS = {
   // warlock: Curse of Agony, Drain Life, Rain of Fire, Doom
   hunger:    ['Hungering Pact', 'warlock', 'wj', 'mend', 'w_drain', [.3, .45], 'pc', 'Drain Life also heals the most hurt ally for {v} of what it drew.', 'feeds {a} too', 'drain'],
   agony:     ['Lingering Agony', 'warlock', 'o', 'boost', 'w_curse', [.35, .5], 'pc', 'Curse of Agony eats the foe for {v} more.', 'lingers', 'venom'],
-  deluge:    ['Green Deluge', 'warlock', 'w', 'wide', 'w_rain', [.25, .4], 'pc', 'Rain of Fire falls {v} wider.', 'falls wide', 'ring'],
-  twodoom:   ['Twofold Doom', 'warlock', 'aj', 'echo', 'w_doom', [.35, .5], 'pc', 'Doom falls again a second later at {v} of its strength.', 'dooms it twice', 'drain'],
+  deluge:    ['Green Deluge', 'warlock', 'w', 'wide', 'w_rain', [.25, .4], 'pc', 'Rain of Fel falls {v} wider.', 'falls wide', 'ring'],
+  twodoom:   ['Twofold Doom', 'warlock', 'aj', 'boost', 'w_doom', [.35, .5], 'pc', 'Doom bursts the foe\'s poisons and burns for {v} more.', 'bursts it twice as hard', 'drain'],
   // cleric: Prayer of Mending, Renew, Sanctuary, Beacon of Light
   beacon:    ['Beacon\'s Echo', 'cleric', 'aj', 'wardTgt', 'c_beacon', [.12, .18], 'pc', 'Beacon of Light also wards its target for {v} of their health.', 'wards {a} too', 'wall'],
   wideprayer:['Wide Prayer', 'cleric', 'wo', 'boost', 'c_mend', [.25, .4], 'pc', 'Prayer of Mending heals {v} more.', 'carries further', 'mend'],
