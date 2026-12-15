@@ -7,16 +7,18 @@
    - the joust: our rider walks in through the lists' gap and mounts; the passes ridden down the tilt on barded destriers,
      as many as the bout's time allows, the last one throwing the rider the sim beat (b.won);
    - the champions crowned: our four walk up before the King's stand, sashes, the cup raised, confetti, the ground on its feet;
-   - the archery and the melee: the field's best of each guild at the butts or in the ring, the result and the order as the
-     sim decided them (sim/tourneyevents.js eventField), the guild's own hero walking and shooting or fighting on the rig in
-     their own gear; the others drawn beside them in theirs.
+   - the archery and the melee (15 Dec, the owner: "replace the acted/animated archery and melee clips with these real scene
+     replays"): our archer's turn at the butts, the archery's best when it is not ours, our melee bouts and the melee's
+     final, each the very scene the sim fought on the combat engine (sim/tourneyevents.js), replayed from its options to the
+     same end on the ground's range or in its ring.
+   A live final won is crowned only once it has been fought: the crowning joins the reel then (R.more, main.js frameStep),
+   so nothing in the frame tells the result before the bout has played.
    View only: who wins was settled by the sim before (sim/tourney.js, sim/tourneyevents.js); a clip only shows it, and its
-   beats are timed once by running it (deterministic) so the riders, the arrows and the yields keep to the clip's clock. */
+   beats are timed once by running it (deterministic) so the riders and the lances keep to the clip's clock. */
 import { newScene, sceneStep } from '../sim/run.js';
 import { hashSeed } from '../sim/rng.js';
 import { partyOf } from '../sim/placescenes.js';
-import { boutHeroes, ROUND_WORD } from '../sim/tourney.js';
-import { eventField, TOURNEY_EVENTS } from '../sim/tourneyevents.js';
+import { ROUND_WORD } from '../sim/tourney.js';
 import { guildCols } from '../sim/heraldry.js';
 import { heroLayers } from './world.js';
 import { TGROUND } from './tourneyground.js';
@@ -31,13 +33,15 @@ const layersOf = h => { try { return heroLayers(h).slice(); } catch (e) { return
 const colsOf = c => [(c && c[0]) || '#7a2a30', (c && c[1]) || '#e8dcb8'];
 const base = (o, x) => Object.assign({land: LAND, level: o.level || 1, grade: o.grade || 1, luck: 0, night: false, charter: o.charter, noMatch: true, foes: [], place: o.place || PLACE}, x);
 
-/* ---- a bout's reel: [the walk down (watched again only), the bout or the joust, the crowning (the final won)] */
+/* ---- a bout's reel: [the walk down (watched again only), the bout or the joust, the crowning (the final won)]; the
+   archery and the melee their scene alone. live: the crowning kept back (more) until the final has been fought */
 export function boutReel(b, C, G, live){ const clips = [];
+  if (b.kind === 'archery' || b.kind === 'melee') return {clips: [{o: b.o, time: b.time, cap: b.kind === 'archery' ? 'THE ARCHERY' : b.last ? 'THE MELEE\'S FINAL' : 'THE MELEE', score: b.kind === 'melee'}]};
   if (b.kind === 'joust'){ const J = joustClip(b, G); if (J) clips.push(Object.assign({score: true}, J)); else clips.push({o: b.o, time: b.time, cap: 'THE JOUST', score: true}); return {clips}; }
   if (!live && TCLIPS.prelude && b.kind !== 'beast'){ const P = preludeClip(b); if (P) clips.push(P); }
   clips.push({o: b.o, time: b.time, cap: b.kind === 'beast' ? 'THE BEAST ROUND' : (ROUND_WORD[b.round] || 'THE BOUT').toUpperCase(), score: true});
-  if (b.won && b.round === 2 && !b.kind && C && C.champ === 'us'){ const K = crownClip(b, G); if (K) clips.push(K); }
-  return {clips}; }
+  let more = null; if (b.won && b.round === 2 && !b.kind && C && C.champ === 'us'){ const K = crownClip(b, G); if (K){ if (live) more = K; else clips.push(K); } }
+  return {clips, more}; }
 /* what the view plays for a scene the sim staged: the joust's bout as it is ridden on the ground (a live joust joined from the realm) */
 export function viewOf(o, G){ if (!o || o.id !== 'joust') return o; const T = (G && G.realm && G.realm.tourney) || {}, b = (T.bouts || []).find(q => q.o === o || (q.o && q.o.seed === o.seed && q.kind === 'joust'));
   if (!b) return o; const J = joustClip(b, G); return J ? J.o : o; }
@@ -71,37 +75,6 @@ function crownClip(b, G){ return keep('c' + b.id + ':' + (b.o.seed >>> 0), () =>
     spec: {map: 'oval', beats: {any: [['npc', 0, 'king'], ['walk', 'king'], ['say', 'npc0', 'Champions of the Guild Tourney: the «G»!'], ['act', 'all', 'cheer', 2.5], ['act', 'lead', 'lift', 3], ['say', 'lead', 'For the «G»!'], ['act', 'all', 'dance', 2.5], ['wait', 2]]}}});
   const c = clockOf(o); K.t0 = c.at[2]; K.cup = c.at[4];
   return {o, time: c.end + .5, cap: 'THE CHAMPIONS CROWNED'}; }); }
-
-/* ---- the archery and the melee: their reel, or null when the «G» sent nobody to it */
-export function eventReel(k, C, G){ const ev = TOURNEY_EVENTS.find(q => q.k === k), E = (C && C.events || []).find(q => q.k === k); if (!ev || !E || !E.winner) return null;
-  const T = (G.realm && G.realm.tourney) || {}, ours = (T.bouts || []).filter(b => b.day === C.day && !b.kind && b.names && b.names.length), here = ours.length ? ours[ours.length - 1].names : null;
-  const F = eventField(G, C, here, ev); const me = F.find(q => q.us); if (!me || !G.heroes[me.name]) return null;
-  const clip = k === 'archery' ? archeryClip(C, G, F, me) : meleeClip(C, G, F, me); return clip ? {clips: [clip], k, E} : null; }
-/* each entrant's look, in their own gear: ours from the guild, the others from their guild's four */
-function entrants(C, G, F, n){ const L = F.slice(0, n); if (!L.some(q => q.us)) L[L.length - 1] = F.find(q => q.us);
-  return L.map(q => { const e = (C.field || []).find(f => f.id === q.id), H = q.us ? null : e ? boutHeroes(G, C, e).find(h => h && h.name === q.name) : null;
-    return {name: q.name, guild: q.guild, us: q.us, rank: F.indexOf(q), cls: q.cls, layers: q.us ? null : layersOf(H || {cls: q.cls, lv: q.lv, gear: {}}), cols: q.us ? guildCols(G).slice(0, 2) : colsOf(e && e.cols)}; }); }
-function archeryClip(C, G, F, me){ return keep('a' + C.season + ':' + C.day + ':' + me.name, () => {
-  const L = entrants(C, G, F, 4), A = TGROUND.archery, k = L.findIndex(q => q.us), win = F[0];
-  L.forEach((q, i) => { q.lane = i; q.bolt = q.cls === 'mage' ? '#8ac8ff' : q.cls === 'warlock' ? '#c07af0' : null;      // (a mage's bolt or a warlock's at the butts instead of an arrow)
-    q.shots = Array.from({length: A.ends*3}, (_, s) => { const h = (hashSeed('arrow', q.name, s) % 1000)/1000; return Math.max(0, Math.min(1, 1 - q.rank*.16 - h*.28 + (q.rank === 0 ? .12 : 0))); }); });
-  const X = {lanes: L, t0: 0}, party = partyOf(G, [me.name]);
-  const o = base({level: me.lv, grade: 1}, {seed: hashSeed('tarchery', C.season, C.day, me.name) >>> 0, id: 'tourneyarchery', map: 'grounds_range', party, npcs: [{look: 'tf_noble_m', at: 'shootB', name: 'Herald'}],
-    vars: {hero: me.name, arch: X}, title: 'THE ARCHERY', sub: `The field's best at the butts`,
-    spec: {map: 'grounds_range', beats: {any: [['say', 'npc0', 'The archery! Each guild\'s best to the line!'], ['walk', 'lane' + k], ['wait', A.lead + A.ends*3*A.shot + 1.5], ['say', 'npc0', win.us ? `${win.name} wins it for the «G»!` : `${win.name} of ${win.guild} wins the archery!`],
-      win.us ? ['act', 'hero', 'dance', 2] : ['act', 'hero', 'cheer', 2], ['wait', 1.5]]}}});
-  const c = clockOf(o); X.t0 = c.at[2]; return {o, time: c.end + .5, cap: 'THE ARCHERY'}; }); }
-function meleeClip(C, G, F, me){ return keep('m' + C.season + ':' + C.day + ':' + me.name, () => {
-  const L = entrants(C, G, F, 6), M = TGROUND.melee, n = L.length, win = F[0], my = L.find(q => q.us);
-  // yields in the sim's order: the last of the field first, a bout's length apart; the winner never
-  L.slice().sort((a, b) => b.rank - a.rank).forEach((q, j) => { q.outAt = q.rank === 0 ? null : (j + 1)*M.bout; });
-  const others = L.filter(q => !q.us), X = {others, t0: 0}, party = partyOf(G, [me.name]), myOut = my.outAt, end = M.bout*(n - 1) + 2;
-  const fightBeats = myOut != null ? [['wait', myOut + M.lead], ['act', 'hero', 'kneel', Math.max(1, end - myOut)]] : [['wait', end + M.lead]];
-  const o = base({level: me.lv, grade: 1}, {seed: hashSeed('tmelee', C.season, C.day, me.name) >>> 0, id: 'tourneymelee', map: 'oval', party, npcs: [{look: 'tf_noble_m', at: 'board', name: 'Herald'}],
-    vars: {hero: me.name, melee: X}, title: 'THE MELEE', sub: `The field's best in the ring`,
-    spec: {map: 'oval', beats: {any: [['say', 'npc0', 'The melee! Each guild\'s best into the ring, and the last on their feet wins!'], ['walk', 'mid'], ...fightBeats, ['say', 'npc0', win.us ? `${win.name} stands alone, for the «G»!` : `${win.name} of ${win.guild} wins the melee!`],
-      win.us ? ['act', 'hero', 'dance', 2] : ['act', 'hero', 'cheer', 2], ['wait', 1.5]]}}});
-  const c = clockOf(o); X.t0 = c.at[2]; return {o, time: c.end + .5, cap: 'THE MELEE'}; }); }
 
 /* ---- the ground as THE GUILD TOURNEY's sheet shows it (main.js groundPic): our four, else our best, standing out by our
    pavilion, the herald at his board, the crowd at their idle life round the ring and the lists; nothing fought */

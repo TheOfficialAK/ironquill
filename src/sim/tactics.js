@@ -828,7 +828,7 @@ export const CALLS = {
 /* what kind of call a new focus earns (null: none: a plain foe close by needs no call) */
 export function callKind(run, f){ const r = foeRole(run, f); return r === 'healer' || r === 'caster' || r === 'summoner' || r === 'archer' ? r : (f.rank === 'champion' || f.elite) ? 'focus' : null; }
 /* the families that speak a call aloud (people and the cults); the rest only in the chronicle */
-export const speaks = f => !!(f.stranger || f.meetOf != null || f.sceneKind || (f.kind && f.kind.startsWith('r_')) || (f.m && ['cultist', 'crone', 'demon', 'gloom'].includes(f.m.fam)));
+export const speaks = f => !f.butt && !!(f.stranger || f.meetOf != null || f.sceneKind || (f.kind && f.kind.startsWith('r_')) || (f.m && ['cultist', 'crone', 'demon', 'gloom'].includes(f.m.fam)));
 /* words for a tip, the handbook and the Charter (the two new edicts, the focus mark) */
 export const TACTICS_TIPS = {
   doors: 'A standing order to the Company: when the foes are a little stronger than the party, or their archers shoot from out of reach, stop at the doorway and fight them as they come through.',

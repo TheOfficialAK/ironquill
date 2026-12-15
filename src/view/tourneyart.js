@@ -11,6 +11,7 @@
 import { rng, hashSeed } from '../sim/rng.js';
 import { heroPortrait, PORTRAIT_W, PORTRAIT_H } from './portrait.js';
 import { text, textWidth } from '../gfx/font.js';
+import { recordSeen } from '../sim/tourneyseen.js';      // a rider's record as it may be seen (15 Dec)
 
 const CACHE = new Map(), CAP = 12;
 const mk = (w, h) => { const c = (typeof OffscreenCanvas !== 'undefined' && typeof document === 'undefined') ? new OffscreenCanvas(w, h) : document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -56,7 +57,7 @@ export function fourCards(g, G, names, x, y, w, o = {}){ const n = Math.max(o.sl
       g.fillStyle = col; g.fillRect(cx, y + 3, cw, 1); text(g, textWidth(word) <= cw - 4 ? word : word.slice(0, 4), cx + cw/2, y + PORTRAIT_H + 37, col, 'center'); }
     g.fillStyle = '#2a2438'; g.fillRect(cx + 1, y + ch - 1, cw - 2, 1);
     heroPortrait(g, h, null, cx + Math.floor((cw - PORTRAIT_W)/2), y + 4, 1, {t: o.t});
-    const fitTo = (a, b) => textWidth(a) <= cw - 4 ? a : b, first = String(nm).split(' ')[0].toUpperCase(), R = h.tourney;
+    const fitTo = (a, b) => textWidth(a) <= cw - 4 ? a : b, first = String(nm).split(' ')[0].toUpperCase(), R = G.heroes[nm] ? recordSeen(G, nm) : h.tourney;      /* (as it stood before the day until its show is over, 15 Dec) */
     text(g, fitTo(first, first.slice(0, Math.max(3, Math.floor((cw - 4)/6)))), cx + cw/2, y + PORTRAIT_H + 7, '#e8e2f2', 'center');
     text(g, fitTo(`${(h.cls || '').toUpperCase()} ${h.lv || 1}`, `LV ${h.lv || 1}`), cx + cw/2, y + PORTRAIT_H + 17, '#a39cba', 'center');
     if (R && R.bouts) text(g, fitTo(`${R.won} OF ${R.bouts}`, `${R.won}/${R.bouts}`), cx + cw/2, y + PORTRAIT_H + 27, R.cups ? '#f2c55e' : '#8fd46a', 'center');
@@ -64,13 +65,14 @@ export function fourCards(g, G, names, x, y, w, o = {}){ const n = Math.max(o.sl
   return ch; }
 
 /* the bracket: eight shields down the two sides in their seeded order, the bouts joined toward the cup in the middle;
-   order = [{name, cols, us} | null] x 8, rounds = [{round, a, b, winner}] as the sim keeps them */
+   order = [{name, cols, us} | null] x 8, rounds = [{round, a, b, winner}] as the sim keeps them, a bout not yet played
+   before the crowd without its winner (sim/tourneyseen.js curSeen: the pairing only, 15 Dec) */
 export function bracketArt(W, H, order, rounds, o = {}){ W = Math.round(W); H = Math.round(H);
   const key = ['brk', W, H, JSON.stringify(order || []), JSON.stringify((rounds || []).map(q => [q.round, q.winner]))].join(':');
   return keep(key, () => { const P = painter(W, H), N = noise(hashSeed('bracket', W, H)), gold = [232, 196, 90], dim = [72, 64, 92], us = [150, 210, 255];
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) P.set(x, y, mix([26, 22, 38], [36, 30, 52], N.f2(x/14, y/10, 3)));
     const E = (order || []).slice(0, 8); while (E.length < 8) E.push(null);
-    const won = new Set(); const winOf = (ri, a, b) => { const q = (rounds || []).find(z => z.round === ri && ((z.a === a && z.b === b) || (z.a === b && z.b === a))); return q ? q.winner : null; };
+    const won = new Set(); const winOf = (ri, a, b) => { const q = (rounds || []).find(z => z.round === ri && ((z.a === a && z.b === b) || (z.a === b && z.b === a))); return q ? (q.winner || '?') : null; };      /* ('?': a bout not yet played before the crowd, its winner not told, 15 Dec) */
     // the shields: four a side, each split in its guild's two colours with a gold rim
     const sh = 9, rowH = (H - 6)/4, slots = []; for (let i = 0; i < 8; i++){ const left = i < 4, row = i % 4, cx = left ? 7 : W - 8, cy = Math.round(3 + rowH*row + rowH/2);
       const e = E[i]; slots.push({x: cx, y: cy, name: e ? e.name : null, us: e && e.us});
@@ -81,15 +83,15 @@ export function bracketArt(W, H, order, rounds, o = {}){ W = Math.round(W); H = 
     let cur = slots.map(s => ({x: s.x, y: s.y, name: s.name, us: s.us}));
     for (let ri = 0; ri < 3 && cur.length > 1; ri++){ const next = [];
       for (let i = 0; i < cur.length; i += 2){ const a = cur[i], b = cur[i + 1], left = a.x < W/2, step = (W/2 - 14)/3, nx = left ? Math.round(14 + step*(ri + 1)) : Math.round(W - 15 - step*(ri + 1)), ny = Math.round((a.y + b.y)/2);
-        const w = a.name && b.name ? winOf(ri, a.name, b.name) : (a.name || b.name), lineTo = (p, c) => { const sx = p.x + (left ? 5 : -5); P.line(sx, p.y, nx, p.y, c); P.line(nx, p.y, nx, ny, c); };
-        for (const p of [a, b]){ const isW = w && p.name === w; lineTo(p, isW ? (p.us ? us : gold) : dim); }
+        const w = a.name === '?' || b.name === '?' ? '?' : a.name && b.name ? (winOf(ri, a.name, b.name) || '?') : (a.name || b.name), lineTo = (p, c) => { const sx = p.x + (left ? 5 : -5); P.line(sx, p.y, nx, p.y, c); P.line(nx, p.y, nx, ny, c); };
+        for (const p of [a, b]){ const isW = w && w !== '?' && p.name === w; lineTo(p, isW ? (p.us ? us : gold) : dim); }
         next.push({x: nx, y: ny, name: w, us: (a.name === w && a.us) || (b.name === w && b.us)}); }
       cur = next; }
     // the final: the two halves meet at the cup
     { const cx = Math.round(W/2), cy = Math.round(H/2), champ = (rounds || []).find(q => q.round === 2);
-      if (cur.length === 2){ for (const p of cur){ const isW = champ && p.name === champ.winner; P.line(p.x, p.y, cx + (p.x < cx ? -6 : 6), cy, isW ? (p.us ? us : gold) : dim); } }
+      if (cur.length === 2){ for (const p of cur){ const isW = champ && champ.winner && p.name === champ.winner; P.line(p.x, p.y, cx + (p.x < cx ? -6 : 6), cy, isW ? (p.us ? us : gold) : dim); } }
       // the cup: a gold bowl on a stem, lit from the left, a soft glow when it is won
-      if (champ) for (let y = -12; y <= 12; y++) for (let x = -12; x <= 12; x++){ const q = (x*x + y*y)/144; if (q < 1) P.dith(cx + x, cy + y, gold, (1 - q)*.35); }
+      if (champ && champ.winner) for (let y = -12; y <= 12; y++) for (let x = -12; x <= 12; x++){ const q = (x*x + y*y)/144; if (q < 1) P.dith(cx + x, cy + y, gold, (1 - q)*.35); }
       for (let j = 0; j < 6; j++){ const half = 4 - Math.floor(j/2); for (let k = -half; k <= half; k++) P.set(cx + k, cy - 6 + j, shade(gold, k < 0 ? .25 : -.15 - j*.03)); }
       P.set(cx - 5, cy - 5, gold); P.set(cx + 5, cy - 5, gold); P.set(cx - 5, cy - 4, shade(gold, -.2)); P.set(cx + 5, cy - 4, shade(gold, -.2));
       for (let j = 0; j < 3; j++) P.set(cx, cy + j, shade(gold, -.1)); for (let k = -3; k <= 3; k++) P.set(cx + k, cy + 3, shade(gold, k < 0 ? .1 : -.25)); }

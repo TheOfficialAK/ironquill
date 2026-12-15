@@ -92,22 +92,29 @@ export async function sim(cheat){ const out = [], err = (t, w) => out.push(F('er
   const g = guildB(newGuild, freshRivals), r = rng(349), CLS = ['knight', 'ranger', 'mage', 'cleric', 'paladin', 'rogue'];
   for (let i = 0; i < 10; i++) g.heroes[`Tester ${i} Ash${i}`] = {cls: CLS[i % 6], lv: 44, xp: 0, perks: [], acumen: .6, traits: [], gear: starterKit(r, CLS[i % 6], 44), mood: 0, duty: 'party'};
   for (const q of g.realm.rivals.list) for (const h of q.heroes) h.lv = Math.max(h.lv || 1, 34);
-  g.clock = (TY.TOURNEY.herald - 1)*DAY; let shown = 0, seen = 0, early = 0, gone = 0, chipOnly = true;
+  g.clock = (TY.TOURNEY.herald - 1)*DAY; let shown = 0, evShown = 0, seen = 0, early = 0, gone = 0, chipOnly = true;
   for (let hr = 0; hr < 14*24*4; hr++){ for (let q = 0; q < 4; q++){ g.clock += HOUR/4; const C = (g.realm.tourney || {}).cur;
       const N = TY.tourneySceneNow(g); if (N){ seen++; if (!N.chip || N.place !== 'highmoor') chipOnly = false; }
-      if (C && C.show){ const ours = C.rounds.filter(x => x.us); for (let k = 0; k < C.show.length; k++){ const s = C.show[k], ended = g.clock >= s.start + s.time, line = (g.realm.feed || []).some(f => f.tourney && ours[k] && f.text.includes(ours[k].won ? ` beat ${ours[k].a === 'the «G»' ? ours[k].b : ours[k].a}` : ` beat the «G»`));
+      if (C && C.show){ const ours = C.rounds.filter(x => x.us), main = C.show.filter(s => !s.kind); for (let k = 0; k < main.length; k++){ const s = main[k], ended = g.clock >= s.start + s.time, line = (g.realm.feed || []).some(f => f.tourney && ours[k] && f.text.includes(ours[k].won ? ` beat ${ours[k].a === 'the «G»' ? ours[k].b : ours[k].a}` : ` beat the «G»`));
         if (line && !ended) early++; }
         if (g.clock < C.show[C.show.length - 1].start + C.show[C.show.length - 1].time && (g.realm.loans || []).some(q => q.kind === 'tourney' && q.phase !== 'wait')) gone++; } }
     if (hr % 24 === 0) TY.tourneyDay(g); loansHour(g); TY.tourneyHour(g);
     const C = (g.realm.tourney || {}).cur; if (cheat === 'early' && C && C.tell){ while (C.tell.length){ const x = C.tell.shift(); g.realm.feed.push({day: 1, text: x.text, tourney: true}); } }
-    if (C && C.show && !C._checked){ C._checked = true; const ours = C.rounds.filter(x => x.us);
-      if (C.show.length !== ours.length) err(`${ours.length} bouts of ours were fought but ${C.show.length} are kept to be watched.`);
-      for (let k = 0; k < C.show.length; k++){ const s = C.show[k], o = s.o, want = cheat === 'other' && k === 0 ? !ours[k].won : !!ours[k].won;      /* (the canary: a bout shown as the other side won it) */ shown++;
+    if (C && C.show && !C._checked){ C._checked = true; const ours = C.rounds.filter(x => x.us), main = C.show.filter(s => !s.kind);      /* (the main bracket's bouts; the beast, the joust and the events kept beside them) */
+      if (main.length !== ours.length) err(`${ours.length} bouts of ours were fought but ${main.length} are kept to be watched.`);
+      for (let k = 0; k < main.length; k++){ const s = main[k], o = s.o, want = cheat === 'other' && k === 0 ? !ours[k].won : !!ours[k].won;      /* (the canary: a bout shown as the other side won it) */ shown++;
         for (const oo of [o, JSON.parse(JSON.stringify(o))]){ const run = RN.newScene(oo); let n = 0; while (!run.result && n++ < 40000) RN.sceneStep(run);
           if (!run.result){ err(`A bout of the tourney shown never ends (${s.o.sub}).`); continue; }
-          if (!run.result.lost !== want) err(`A bout of the tourney shown ends otherwise than it was settled (${s.o.sub}).`); } } } }
+          if (!run.result.lost !== want) err(`A bout of the tourney shown ends otherwise than it was settled (${s.o.sub}).`); } }
+      /* the archery and the melee kept to watch (15 Dec, the owner: fought for real): replayed from their kept options, a
+         melee bout ends with the same side standing, a shot at the butts brings it down at the same second it was settled */
+      for (const s of C.show.filter(s => s.kind === 'archery' || s.kind === 'melee')){ evShown++;
+        for (const oo of [s.o, JSON.parse(JSON.stringify(s.o))]){ const run = RN.newScene(oo); let n = 0; while (!run.result && n++ < 40000) RN.sceneStep(run);
+          if (!run.result){ err(`The ${s.kind} shown never ends (${s.o.sub}).`); continue; }
+          if (s.kind === 'melee' && !run.result.lost !== !!s.won) err(`A melee bout shown ends otherwise than it was settled (${s.o.sub}).`);
+          if (s.kind === 'archery' && (run.result.butt == null ? null : run.result.butt) !== (s.mark == null ? null : s.mark)) err(`A shot at the butts shown ends at another second than it was settled (${s.o.sub}).`); } } } }
   const C = (g.realm.tourney || {}).cur; if (!C || !C.done) err('The tourney was never fought.');
-  if (!shown) err('No bout of ours was kept to be watched in the tiltyard.'); if (!seen) err('The tourney\'s bouts were never offered to watch.');
+  if (!shown) err('No bout of ours was kept to be watched in the tiltyard.'); if (!evShown) err('Neither the archery nor the melee was kept to be watched on the tourney ground.'); if (!seen) err('The tourney\'s bouts were never offered to watch.');
   if (!chipOnly) err('A bout of the tourney was offered other than by the WATCH chip in Highmoor.', 'src/main.js');
   if (early) err(`The feed told a bout of the tourney ${early} times before it had been fought.`);
   if (gone) err('The four rode home before their last bout had been fought before the crowd.');

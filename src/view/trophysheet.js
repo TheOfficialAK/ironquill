@@ -9,6 +9,7 @@ import { titled } from './sheets.js';
 import { onDay } from '../sim/calendar.js';
 import { roman } from '../sim/realm.js';
 import { trophyKey } from './trophyread.js';
+import { trophiesSeen } from '../sim/tourneyseen.js';      // (nothing before its bout has played, 15 Dec)
 import { PLACES, PLACE_NAME, placeCounts, finestFirst } from './trophyplace.js';
 
 const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', RED = '#ff8a7a';
@@ -19,7 +20,7 @@ const count = (n, one, many) => n === 1 ? `one ${one}` : `${n} ${many}`;
 export function trophiesSheet(h, g, x, y, w, ht, closeBtn){
   const G = h.guild, m = h.modal, P = h.trophyPlacement ? h.trophyPlacement() : null, B = [];
   panel(g, x, y, w, ht, 'TROPHIES'); closeBtn();
-  const all = ((P && P.list) || (G.trophies || [])).slice();
+  const all = ((P && P.list) || trophiesSeen(G)).slice();      /* (a cup or laurel shown once its bout has played, sim/tourneyseen.js, 15 Dec) */
   if (!all.length){ B.push(h.tb(g, 'None yet. The first clear of a dungeon hangs its master\'s head in the trophy hall; named monsters, great beasts, the Long Hunt and the King\'s Lists add more.', x + 10, w - 20, FAINT, 4, 'trophyList')); }
   else {
     const where = t => { if (!P) return 'hall'; if (t.taken) return 'taken'; const a = P.at.get(trophyKey(t)); return a ? a.spot.where : 'chest'; };

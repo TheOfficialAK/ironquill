@@ -24,9 +24,17 @@
      level of the four, ledger 'tourney') and the champion's purse on top; the regard of Highmoor and a little of the
      beaten guild's respect; the champion's cup for the trophy hall (look 'tourney'), a banner for the hall and the title
      to defend next season; and each hero's own record (h.tourney: bouts, won, cups), with a name in the lists ('the
-     Lance') for a hero who wins often. What it costs: the four are away from the hall for the week of the ride, and a
-     lost bout is a little mood. Never renown, never XP (the user's caps), never a hero lost. Deterministic: everything
-     from the save and its seeds.
+     Lance') for a hero who wins often; and renown for what the «G» wins (the owner, 15 Dec: "tourney wins give guild
+     renown"): the cup, the archery and the melee each count, TOURNEY.renown.base + .win a win as the old Games gave,
+     within the season's renown cap (sim/treasury.js treRenown). What it costs: the four are away from the hall for the
+     week of the ride, and a lost bout is a little mood. Never XP (the user's cap), never a hero lost. Deterministic:
+     everything from the save and its seeds.
+   - After the joust, the archery and the melee (sim/tourneyevents.js): real fights on the combat engine for every guild,
+     ours kept to watch with the bouts.
+   - Nothing seen tells a result before its bout has played (the owner, 15 Dec): the day is settled at its hour, but each
+     result carries when it is told, and every view reads it through sim/tourneyseen.js, so the sheet, the trophy hall,
+     the banners, the titles, the heroes' records and the feed show a bout as still to come until it has been fought
+     before the crowd.
    - The oval arena (iq-m5-404; the user, 12 Dec, on the plan: "yes, go ahead"; "the oval arena should be large enough so
      we feel the depth. and perhaps have crowds and stuff overlooking"): the bouts are fought on the sand of Highmoor's
      great oval arena (sim/arenamap.js, the scene map 'oval'), under stone tiers and balconies of crowd, with gates at each
@@ -54,14 +62,17 @@ import { noteBack } from './backs.js';
 import { dateOf, MONTHS } from './calendar.js';
 import { injured } from './hall.js';
 import { tourneyEvents } from './tourneyevents.js';      // the archery and the melee, the old Games (the menu merges, 15 Dec)
+import { treRenown } from './treasury.js';      // what the «G» wins brings renown (15 Dec)
+import { curSeen, logSeen, bannersSeen, holderSeen, wonSeen, knownAt } from './tourneyseen.js';      // nothing seen tells a result before its bout has played (15 Dec)
 
 export const TOURNEY = {rank: 'D', season: 84, herald: 35, ride: 39, day: 42, hour: 14, field: 8, four: 4, place: 'highmoor',
   regard: {win: 4, champ: 12}, stand: {beat: 2, champ: 4}, mood: {won: .05, lost: -.03, champ: .12}, keep: 8,
   purse: {bout: 2400, champ: 3},                 // (iq-m5-403) the King's purse: a bout won pays bout x the level's power/720 (about 550 at 30, a quarter of a Grade III contract); the champion's purse champ bouts more
-  gap: 40, showFor: 1800, keepBouts: 6,
+  gap: 40, showFor: 1800, keepBouts: 16,
   band: 5, reserves: 2,
   beast: {kill: 40, last: 36, rate: 1.6, floor: .4, purse: 1, drive: .8, judge: 100},      // (iq-m5-404) the beast round: how long the lists' reference four takes to drive the beast back (kill s) and it to knock them down (last s); its blow every rate s; a four beaten by it starts the final with each hero at no less than floor of their health; beating it pays purse bouts' worth
-  joust: {purse: .5, champ: 2}};      // (iq-m5-404) the joust: each pass won pays purse of a bout's purse, its champion champ bouts' worth      // (iq-m5-404) every rider within band levels of the lists' level; up to reserves picked to stand in                       // (iq-m5-349) game seconds between our bouts shown in the tiltyard; how long a played bout is kept to watch
+  joust: {purse: .5, champ: 2},
+  renown: {base: 8, win: 8}};      // (15 Dec) what the «G» wins at a tourney brings renown as the old Games did: base + win for each of the cup, the archery and the melee won, within the season's cap (sim/treasury.js treRenown)      // (iq-m5-404) the joust: each pass won pays purse of a bout's purse, its champion champ bouts' worth      // (iq-m5-404) every rider within band levels of the lists' level; up to reserves picked to stand in                       // (iq-m5-349) game seconds between our bouts shown in the tiltyard; how long a played bout is kept to watch
 export const TOURNEY_MODES = ['steward', 'you', 'never'];
 export const TOURNEY_WORD = {steward: 'THE STEWARD\'S', you: 'MINE', never: 'STAY OUT'};
 export const ROUND_WORD = ['the first round', 'the half-final', 'the final'];
@@ -275,17 +286,23 @@ const rateNow = (e, hk) => (e.rate || 0)*Math.sqrt(hk && hk.has(e.id) ? hk.get(e
 export const purseOf = lv => Math.round(TOURNEY.purse.bout*powerAt(Math.max(1, lv))/720);
 const lvOf = (g, names) => Math.max(1, Math.round(names.reduce((a, n) => a + ((g.heroes[n] || {}).lv || 1), 0)/Math.max(1, names.length)));
 /* each hero's own tourney record (iq-m5-403): bouts fought, won, cups; shown on their page */
-function record(g, n, won, cup){ const h = g.heroes[n]; if (!h) return; const R = h.tourney || (h.tourney = {bouts: 0, won: 0, cups: 0});
+function record(g, n, won, cup, say){ const h = g.heroes[n]; if (!h) return; const R = h.tourney || (h.tourney = {bouts: 0, won: 0, cups: 0});
   if (cup) R.cups++; else { R.bouts++; if (won) R.won++; }
-  if (won && !cup && g.life){ const P = (g.life.places || {})[TOURNEY.place]; noteDeed(g, g.life, n, TOURNEY.place, 'tourney', 1, stepOf((P || {}).regard || 0), (t, good) => feed(g, t, good ? {good: true, tourney: true} : {tourney: true})); } }
+  if (won && !cup && g.life){ const P = (g.life.places || {})[TOURNEY.place]; noteDeed(g, g.life, n, TOURNEY.place, 'tourney', 1, stepOf((P || {}).regard || 0), (t, good) => (say || ((x, o) => feed(g, x, o)))(t, good ? {good: true, tourney: true} : {tourney: true})); } }      /* (say: told as the bout ends before the crowd, 15 Dec) */
 function bracket(g, T, C){ C.done = true;
   const show = [], tell = []; let tAt = g.clock || 0;
-  const cry = (text, o) => { if (show.length) tell.push({at: tAt - TOURNEY.gap, text, o}); else feed(g, text, o); };      /* (said as its bout ends before the crowd, iq-m5-349) */
+  const when = () => show.length ? tAt - TOURNEY.gap : (g.clock || 0);      /* (when a result is told: as the last bout kept to watch ends, 15 Dec) */
+  const cry = (text, o) => { const at = when(); if (show.length) tell.push({at, text, o}); else feed(g, text, o); return at; };      /* (said as its bout ends before the crowd, iq-m5-349) */
+  /* nothing seen tells a result before its bout has played (the owner, 15 Dec): what the sheet, the hall and the heroes'
+     pages showed before the day (each of ours' tourney record, the holder, the cups won) kept until the show is over
+     (sim/tourneyseen.js) */
+  C.prevHolder = T.holder || null; C.prevWon = T.won || 0; C.pre = {};
   const there = C.ours ? C.ours.names.concat(C.ours.late || []).filter(n => { const L = (g.realm.loans || []).find(q => q.kind === 'tourney' && q.name === n); return L && L.phase === 'wait'; }) : [];
   /* the four who fight (iq-m5-404): your picks who reached Highmoor, then your reserves, then the rest; any over four watch from the stands */
   const rank = n => { const i = T.mode === 'you' ? T.pick.indexOf(n) : -1, j = T.mode === 'you' ? T.reserve.indexOf(n) : -1; return i >= 0 ? i : j >= 0 ? 10 + j : 20 + there.indexOf(n); };
   const here = there.slice().sort((a, b) => rank(a) - rank(b)).slice(0, TOURNEY.four), aside = there.filter(n => !here.includes(n));
   if (C.ours) C.ours.fought = here.slice();
+  for (const n of there) if (g.heroes[n]) C.pre[n] = JSON.parse(JSON.stringify(g.heroes[n].tourney || {bouts: 0, won: 0, cups: 0}));
   if (aside.length) feed(g, `${tourneyName(C.day)}: ${aside.join(', ')} stand${aside.length > 1 ? '' : 's'} aside for ${here.filter(n => (C.ours.late || []).includes(n)).join(', ') || 'the four'} and watch${aside.length > 1 ? '' : 'es'} from the stands.`, {tourney: true});
   const us = C.ours && here.length ? {id: 'us', name: 'the «G»', four: here.map(n => ({name: n, cls: g.heroes[n].cls, lv: g.heroes[n].lv || 1})), us: true} : null;
   if (C.ours && !us) feed(g, `The «G»'s four did not reach Highmoor in time: they forfeit ${tourneyName(C.day)}.`, {tourney: true, bad: true});
@@ -297,7 +314,7 @@ function bracket(g, T, C){ C.done = true;
   const SEED = [0, 7, 3, 4, 1, 6, 2, 5]; let round = SEED.map(i => E[i] || null);
   C.order = round.map(e => e ? {name: e.name, cols: (e.cols || []).slice(0, 2), us: !!e.us} : null);      /* the bracket as drawn on THE GUILD TOURNEY (iq-m5-403) */
   const hk = new Map(); let ourHs = null;      /* (iq-m5-404) what the beast round leaves each finalist: their health fraction, and ours by name */
-  const stage = (S0, startLine, oo) => { if (show.length) tell.push({at: tAt, text: startLine, o: oo}); else feed(g, startLine, oo); show.push(S0); (T.bouts || (T.bouts = [])).push(S0); if (T.bouts.length > TOURNEY.keepBouts) T.bouts.splice(0, T.bouts.length - TOURNEY.keepBouts); tAt += S0.time + TOURNEY.gap; };
+  const stage = (S0, startLine, oo) => { S0.start = tAt; if (show.length) tell.push({at: tAt, text: startLine, o: oo}); else feed(g, startLine, oo); show.push(S0); (T.bouts || (T.bouts = [])).push(S0); if (T.bouts.length > TOURNEY.keepBouts) T.bouts.splice(0, T.bouts.length - TOURNEY.keepBouts); tAt += S0.time + TOURNEY.gap; };
   for (let ri = 0; ri < 3 && round.length > 1; ri++){ const next = [];
     /* the beast round (iq-m5-404): before the final, each guild still in faces the same great beast on the sand. Driven back,
        it pays the King's purse and the guild rides into the final fresh; beaten by it, the guild's four are knocked down
@@ -313,8 +330,8 @@ function bracket(g, T, C){ C.done = true;
           cry(won ? `${tourneyName(C.day)}, the beast round: ${here.join(', ')} drive ${B.name} back to its pen! The King's purse pays ${S0.purse} gold, and they ride into the final fresh.`
             : `${tourneyName(C.day)}, the beast round: the «G»'s four cannot drive ${B.name} back; the keepers lead it off, and they ride into the final bruised.`, {tourney: true, good: won, bad: !won, bout: id}); }
         else { const X = beastBout(boutHeroes(g, C, e), B); won = X.won; if (!won) hk.set(e.id, X.left); }
-        C.beast.went.push({name: e.name, us: !!e.us, won}); }
-      const oth = C.beast.went.filter(x => !x.us);
+        C.beast.went.push({name: e.name, us: !!e.us, won, at: e.us ? when() : null}); }
+      const oth = C.beast.went.filter(x => !x.us), bAt = when(); for (const x of oth) x.at = bAt;
       if (oth.length) cry(`${tourneyName(C.day)}, the beast round: ${oth.map(x => `${x.name} ${x.won ? `drive ${B.name} back` : `fall to ${B.name}`}`).join('; ')}.`, {tourney: true}); }
     for (let i = 0; i < round.length; i += 2){ const a = round[i], b = round[i + 1];
       if (!a || !b){ next.push(a || b); continue; }
@@ -322,25 +339,27 @@ function bracket(g, T, C){ C.done = true;
       if (a.us || b.us){ const foe0 = a.us ? b : a, foe = hk.has(foe0.id) ? Object.assign({}, foe0, {hpk: hk.get(foe0.id)}) : foe0, B = ourBout(g, C, foe, ri, here, {hpStart: ri === 2 ? ourHs : null}); w = B.won ? (a.us ? a : b) : foe0; fought = true; rec.us = true; rec.won = B.won; rec.seed = B.o.seed; rec.downed = B.downed;
         const id = (T.boutN = (T.boutN || 0) + 1), S0 = {id, o: B.o, time: B.time, start: tAt, won: B.won, day: C.day, round: ri, foe: foe.name, names: here.slice()};      /* fought again before the crowd, in turn (iq-m5-349) */
         stage(S0, `${tourneyName(C.day)}, ${ROUND_WORD[ri]}: ${here.join(', ')} against ${foe.name}, in the arena now.`, {tourney: true, bout: id});      /* (told in the feed as it begins: its line opens the bout, the user, 29 Nov) */
-        const q = rivalById(g, foe.id);
-        if (B.won){ addRegard(((g.life || {}).places || {})[TOURNEY.place], TOURNEY.regard.win); if (q) touchRival(g, q, TOURNEY.stand.beat, 'help', 'Beaten fairly by the «G» in the Guild Tourney.');
+        const q = rivalById(g, foe.id), later = [];
+        if (B.won){ addRegard(((g.life || {}).places || {})[TOURNEY.place], TOURNEY.regard.win); if (q) touchRival(g, q, TOURNEY.stand.beat, 'help', 'Beaten fairly by the «G» in the Guild Tourney.', (t, o) => later.push([t, o]));
           const gold = purseOf(lvOf(g, here)); earn(g, gold, 'tourney'); rec.purse = gold; S0.purse = gold; C.purse = (C.purse || 0) + gold; }      /* the King's purse (iq-m5-403) */
-        for (const n of here) record(g, n, B.won, false);
         for (const n of here) if (g.heroes[n]) g.heroes[n].mood = Math.max(-1, Math.min(1, (g.heroes[n].mood || 0) + (B.won ? TOURNEY.mood.won : TOURNEY.mood.lost)));
-        cry(B.won ? `${tourneyName(C.day)}, ${ROUND_WORD[ri]}: ${here.join(', ')} beat ${foe.name} before the crowd, and the King's purse pays ${rec.purse} gold.` : `${tourneyName(C.day)}, ${ROUND_WORD[ri]}: ${foe.name} beat the «G»'s four; they yield, bruised, and the crowd cheers them off.`, {tourney: true, good: B.won, bad: !B.won, bout: id}); }
+        rec.at = cry(B.won ? `${tourneyName(C.day)}, ${ROUND_WORD[ri]}: ${here.join(', ')} beat ${foe.name} before the crowd, and the King's purse pays ${rec.purse} gold.` : `${tourneyName(C.day)}, ${ROUND_WORD[ri]}: ${foe.name} beat the «G»'s four; they yield, bruised, and the crowd cheers them off.`, {tourney: true, good: B.won, bad: !B.won, bout: id});
+        for (const n of here) record(g, n, B.won, false, cry); for (const [t, o] of later) cry(t, Object.assign({tourney: true}, o)); }      /* (a deed, a guild's changed regard: told as the bout ends, 15 Dec) */
       else w = otherBout(a, b, hk);
       rec.winner = w.name; C.rounds.push(rec); next.push(w); }
+    { const at = when(); for (const r of C.rounds) if (r.round === ri && r.at == null) r.at = at; }      /* (the bouts we did not fight: known as the round's bout of ours ends, 15 Dec) */
     round = next; }
-  const champ = round.filter(Boolean)[0]; C.champ = champ ? (champ.us ? 'us' : champ.id) : null; C.champName = champ ? champ.name : null; T.holder = C.champ;
-  T.log.push({season: C.season, day: C.day, champ: C.champName, us: !!(champ && champ.us), went: us ? here.slice() : [], best: bestOf(C)}); if (T.log.length > TOURNEY.keep) T.log.splice(0, T.log.length - TOURNEY.keep);
+  const champ = round.filter(Boolean)[0]; C.champ = champ ? (champ.us ? 'us' : champ.id) : null; C.champName = champ ? champ.name : null; T.holder = C.champ; C.champAt = when();
+  T.log.push({season: C.season, day: C.day, champ: C.champName, us: !!(champ && champ.us), went: us ? here.slice() : [], best: bestOf(C), at: C.champAt}); if (T.log.length > TOURNEY.keep) T.log.splice(0, T.log.length - TOURNEY.keep);
   if (champ && champ.us){ T.won++; fixVault(g); const nm = tourneyName(C.day), D = dateOf(C.day);
-    g.trophies.push({site: 'tourney:' + C.day, name: `The tourney's cup, ${nm} of Year ${D.year}`, grade: Math.max(1, gradeOfLevel(Math.round(here.reduce((a, n) => a + (g.heroes[n].lv || 1), 0)/here.length))), day: dayNo(g), look: 'tourney'});
-    T.banners.push({day: C.day, name: `${SEASON_WORD[D.season]} Tourney banner, Year ${D.year}`, names: here.slice()});
+    g.trophies.push({site: 'tourney:' + C.day, name: `The tourney's cup, ${nm} of Year ${D.year}`, grade: Math.max(1, gradeOfLevel(Math.round(here.reduce((a, n) => a + (g.heroes[n].lv || 1), 0)/here.length))), day: dayNo(g), look: 'tourney', seenAt: C.champAt});
+    T.banners.push({day: C.day, name: `${SEASON_WORD[D.season]} Tourney banner, Year ${D.year}`, names: here.slice(), seenAt: C.champAt});
     addRegard(((g.life || {}).places || {})[TOURNEY.place], TOURNEY.regard.champ);
     for (const n of here) if (g.heroes[n]) g.heroes[n].mood = Math.min(1, (g.heroes[n].mood || 0) + TOURNEY.mood.champ);
     { const gold = purseOf(lvOf(g, here))*TOURNEY.purse.champ; earn(g, gold, 'tourney'); C.purse = (C.purse || 0) + gold; C.champPurse = gold; for (const n of here) record(g, n, true, true); }      /* the champion's purse, and a cup on each one's record (iq-m5-403) */
-    for (const x of C.field){ const q = rivalById(g, x.id); if (q) touchRival(g, q, TOURNEY.stand.champ, 'help', 'The «G» won the Guild Tourney.'); }
-    cry(`The «G» win ${nm}! ${here.join(', ')} take the cup for the trophy hall, the tourney's banner for the hall and the champion's purse of ${C.champPurse} gold.`, {tourney: true, good: true}); }
+    const later = []; for (const x of C.field){ const q = rivalById(g, x.id); if (q) touchRival(g, q, TOURNEY.stand.champ, 'help', 'The «G» won the Guild Tourney.', (t, o) => later.push([t, o])); }
+    cry(`The «G» win ${nm}! ${here.join(', ')} take the cup for the trophy hall, the tourney's banner for the hall and the champion's purse of ${C.champPurse} gold.`, {tourney: true, good: true});
+    for (const [t, o] of later) cry(t, Object.assign({tourney: true}, o)); }
   else if (champ) cry(`${champ.name} win ${tourneyName(C.day)} on Highmoor's tourney ground.`, {tourney: true});
   /* the joust (iq-m5-404; the user, 12 Dec: "a joust can be part of it as well hero 1 on 1, but as a separate event in the
      tourney that happens once we sign up"): when the «G» has signed up (THE GUILD TOURNEY, JOUST), after the final each guild
@@ -360,16 +379,22 @@ function bracket(g, T, C){ C.done = true;
           stage(S0, `${tourneyName(C.day)}, the joust: ${jn} against ${who}, down the tilt now.`, {tourney: true, bout: id});
           if (R.won){ const gold = Math.round(purseOf(lv)*TOURNEY.joust.purse); earn(g, gold, 'tourney'); S0.purse = gold; C.purse = (C.purse || 0) + gold; }
           const J0 = g.heroes[jn].tourney || (g.heroes[jn].tourney = {bouts: 0, won: 0, cups: 0}); J0.jousts = (J0.jousts || 0) + 1; if (R.won) J0.unseated = (J0.unseated || 0) + 1;
-          C.joust.passes.push({round: ri, foe: foe.rider, guild: foe.name, won: R.won, purse: S0.purse || 0});
-          cry(R.won ? `${tourneyName(C.day)}, the joust: ${jn} unseats ${who}, and the King's purse pays ${S0.purse} gold.` : `${tourneyName(C.day)}, the joust: ${who} unseats ${jn}.`, {tourney: true, good: R.won, bad: !R.won, bout: id}); }
+          const P0 = {round: ri, foe: foe.rider, guild: foe.name, won: R.won, purse: S0.purse || 0}; C.joust.passes.push(P0);
+          P0.at = cry(R.won ? `${tourneyName(C.day)}, the joust: ${jn} unseats ${who}, and the King's purse pays ${S0.purse} gold.` : `${tourneyName(C.day)}, the joust: ${who} unseats ${jn}.`, {tourney: true, good: R.won, bad: !R.won, bout: id}); }
         else w = riderRating(a.hero) >= riderRating(b.hero) ? a : b;
         next.push(w); }
       jr = next; }
-    const jc = jr.filter(Boolean)[0]; C.joust.champ = jc ? (jc.us ? 'us' : jc.name) : null;
+    const jc = jr.filter(Boolean)[0]; C.joust.champ = jc ? (jc.us ? 'us' : jc.name) : null; C.joust.champAt = when();
     if (jc && jc.us){ const gold = purseOf(lv)*TOURNEY.joust.champ; earn(g, gold, 'tourney'); C.purse = (C.purse || 0) + gold; C.joust.purse = gold; g.heroes[jn].tourney.lances = (g.heroes[jn].tourney.lances || 0) + 1;
       cry(`${jn} wins the joust of ${tourneyName(C.day)} for the «G», and the King's purse pays ${gold} gold more.`, {tourney: true, good: true}); }
     else if (jc) cry(`${riderOf(jc)} wins the joust of ${tourneyName(C.day)}.`, {tourney: true}); }
-  if (us) tourneyEvents(g, T, C, here, cry);      // the archery and the melee, by gear, skills and levels (sim/tourneyevents.js)
+  const evWon = us ? tourneyEvents(g, T, C, here, cry, stage, when) : [];      // the archery and the melee, fought on the combat engine (sim/tourneyevents.js)
+  /* renown (the owner, 15 Dec: "tourney wins give guild renown"): what the «G» won at this tourney, the cup and each event,
+     as the old Games gave it (TOURNEY.renown: base + win a win), within the season's renown cap */
+  const wins = (C.champ === 'us' ? 1 : 0) + evWon.length;
+  if (wins){ const want = TOURNEY.renown.base + TOURNEY.renown.win*wins, rn = treRenown(g, want); C.wins = wins; C.renown = rn;
+    C.renownAt = cry(rn ? `${tourneyName(C.day)} brings the «G» renown: ${wins} won (the cup, the archery and the melee count), +${rn} renown.` : `${tourneyName(C.day)} would bring the «G» renown for ${wins} won, but the season's renown cap is already reached.`, {tourney: true, good: !!rn}); }
+  C.over = when();      /* (the show's end: what was kept until then is shown as now, sim/tourneyseen.js) */
   if (show.length){ C.show = show; C.tell = tell; }
 }
 const bestOf = C => { const ours = C.rounds.filter(x => x.us); if (!ours.length) return null; const last = ours[ours.length - 1]; return last.won ? (last.round === 2 ? 'champions' : ROUND_WORD[last.round + 1]) : ROUND_WORD[last.round]; };
@@ -378,16 +403,17 @@ const bestOf = C => { const ours = C.rounds.filter(x => x.us); if (!ours.length)
 /* what the tiltyard's picture shows on THE GUILD TOURNEY (iq-m5-403): a bout before the crowd now, the champions or the
    beaten for three days after, the four riding to Highmoor, the crowd gathering once it is cried, else the quiet lists */
 export function artOf(g){ if (!tourneyOpen(g)) return 'quiet'; if (tourneyShowing(g)) return 'day'; const N = tourneyNow(g), C = R_(g).tourney.cur; if (!N) return 'quiet';
-  if (N.done && N.fresh && C && C.ours) return N.won ? 'won' : 'lost'; return N.riding ? 'riding' : N.heralded ? 'heralded' : 'quiet'; }
+  if (N.done && N.fresh && C && C.ours && !N.pending) return N.won ? 'won' : 'lost'; return N.riding ? 'riding' : N.heralded ? 'heralded' : 'quiet'; }
 export function tourneyView(g){ const T = fixTourney(g), d = dayNo(g), next = nextTourneyDay(g), O = ourFour(g);
-  return {open: tourneyOpen(g), mode: T.mode, pick: T.pick.slice(), free: freeFour(g), next, days: next - d, name: tourneyName(next), cur: T.cur, ours: O, log: T.log.slice().reverse(), won: T.won, banners: T.banners.slice().reverse(), month: MONTHS[dateOf(next).month].name,
+  const hs = holderSeen(g);      /* (as it may be seen: a result not yet played before the crowd left to come, sim/tourneyseen.js, 15 Dec) */
+  return {open: tourneyOpen(g), mode: T.mode, pick: T.pick.slice(), free: freeFour(g), next, days: next - d, name: tourneyName(next), cur: curSeen(g, T.cur), ours: O, log: logSeen(g).slice().reverse(), won: wonSeen(g), banners: bannersSeen(g).slice().reverse(), month: MONTHS[dateOf(next).month].name,
     art: artOf(g), banners8: (T.cur ? T.cur.field : rivals(g).filter(q => q.alive && !q.cult).slice(0, 7)).map(q => (q.cols || (q.banner || {}).cols || ['#8a8a8a']).slice(0, 2)),
     live: liveBout(g), lv: bandOf(g), band: TOURNEY.band, reserve: T.reserve.slice(), queue: queueOf(g, T, O),      /* (iq-m5-404) the lists' band, your reserves, and where each of yours stands */
-    purse: O.names ? purseOf(lvOf(g, O.names)) : null, joust: T.joust, jouster: T.jouster || null, beast: beastOf(g, {lv: bandOf(g), season: seasonNo(next)}).name, holder: T.holder === 'us' ? 'the «G»' : T.holder ? ((rivalById(g, T.holder) || {}).name || null) : null}; }      /* (iq-m5-403: what a bout won would pay the four who would ride, and who defends the title) */
+    purse: O.names ? purseOf(lvOf(g, O.names)) : null, joust: T.joust, jouster: T.jouster || null, beast: beastOf(g, {lv: bandOf(g), season: seasonNo(next)}).name, holder: hs === 'us' ? 'the «G»' : hs ? ((rivalById(g, hs) || {}).name || null) : null}; }      /* (iq-m5-403: what a bout won would pay the four who would ride, and who defends the title) */
 /* our bout being fought in the lists now (iq-m5-404, THE GUILD TOURNEY's live picture): {id, foe, cols, round, at, time} or null */
 function liveBout(g){ const C = tCurOf(g); if (!C || !C.show) return null; const now = g.clock || 0;
   for (const s of C.show){ if (now >= s.start && now <= s.start + s.time){ const f = (C.field || []).find(z => z.name === s.foe);
-    return {id: s.id, foe: s.foe, cols: f ? (f.cols || []).slice(0, 2) : ['#8a8a8a', '#d8d8d8'], round: s.word || ROUND_WORD[s.round] || '', kind: s.kind || 'bout', rider: s.rider || null, at: now - s.start, time: s.time, names: (s.names || []).slice()}; } }
+    return {id: s.id, foe: s.foe, cols: f ? (f.cols || []).slice(0, 2) : ['#8a8a8a', '#d8d8d8'], round: s.word || ROUND_WORD[s.round] || '', kind: s.kind || 'bout', rider: s.rider || null, side: s.side ? s.side.name : null, at: now - s.start, time: s.time, names: (s.names || []).slice()}; } }
   return null; }
 /* the queue as THE GUILD TOURNEY shows it (iq-m5-404): first the four who ride (or would now), each with where they stand,
    then your picks who follow and your reserves standing by: [{name, row: 0 | 1, role: 'four' | 'stand' | 'follow' | 'reserve', st}] */
@@ -398,7 +424,8 @@ function queueOf(g, T, O){ const C = tCurOf(g), live = C && C.ours && !C.done &&
   if (you) for (const n of T.reserve) if (!ride.includes(n) && g.heroes[n]) out.push({name: n, row: 1, role: 'reserve', st: pickState(g, n)});
   return out; }
 export function tourneyNow(g){ const T = R_(g) && R_(g).tourney, C = T && T.cur; if (!C) return null; const sd = seasonDay(dayNo(g));
-  return {heralded: !C.done && sd >= TOURNEY.herald, riding: !!(C.ours && C.ours.out && !C.done), done: C.done, champ: C.champ, won: C.champ === 'us', fresh: C.done && dayNo(g) - C.day <= 3}; }
+  const seen = !C.done || knownAt(g, C.champAt);      /* (the champions not told before their final has played, 15 Dec) */
+  return {heralded: !C.done && sd >= TOURNEY.herald, riding: !!(C.ours && C.ours.out && !C.done), done: C.done, champ: seen ? C.champ : null, won: seen && C.champ === 'us', fresh: C.done && dayNo(g) - C.day <= 3, pending: !seen}; }
 export function tourneyFaults(g){ const out = [], T = R_(g) && R_(g).tourney; if (!T) return out;
   if (T.pick && T.pick.length > TOURNEY.four) out.push(`${T.pick.length} picked for the tourney, more than four.`);
   const C = T.cur; if (C && C.ours && C.ours.names.length > TOURNEY.four) out.push('More than four ride for the guild.');
@@ -407,7 +434,7 @@ export function tourneyFaults(g){ const out = [], T = R_(g) && R_(g).tourney; if
   if (C && C.ours) for (const n of C.ours.names.concat(C.ours.late || [])) if ((g.company && g.company.members || []).includes(n) && C.ours.out && !C.done) out.push(`${n} of the Company rides in the tourney.`);
   return out; }
 export const TOURNEY_TIPS = {
-  tourney: {title: 'The Guild Tourney', what: 'Once a season, on Highmoor\'s tourney ground, eight guilds send four heroes each and fight it out in bouts, four against four, until one is champion. A beast round comes before the final, and a joust after it for those who sign up.', forWhat: 'It is where the guild\'s heroes are tested against other guilds\' heroes under the same rules: gear, skills, levels and tactics decide each bout, never luck. Each bout won pays the King\'s purse and brings Highmoor\'s regard and the beaten guild\'s respect; the champion takes a bigger purse, a cup for the trophy hall, a banner for the hall and a title to defend next season. Never renown or XP; nobody is hurt for long.',
+  tourney: {title: 'The Guild Tourney', what: 'Once a season on Highmoor\'s tourney ground, eight guilds send four heroes each to fight, four against four, until one is champion: a beast round before the final, a joust after it for those who sign up.', forWhat: 'Same rules for all: gear, skills, levels and tactics decide each bout, never luck. A bout won pays the King\'s purse; the champion a bigger one, a cup, a banner and a title. The cup and each event won bring renown, never XP.',
     how: 'From rank D, on the 14th of each season\'s middle month. GUILD, then ALLIES, RIVALS AND CALLS, then TOURNEY: the Steward picks four heroes free at the hall (never the Company), or choose them, or stay out. They ride three days before.', page: 'tourney'},
   tourneyFour: {title: 'The four', what: 'The guild\'s party in the tourney: four heroes free at the hall.', forWhat: 'Their gear, skills, levels and the way their callings fit together decide each bout: a healer and a tank behind two hard hitters lasts longer than four of a kind. Each hero keeps a tourney record, and one who wins often earns a name in the lists.',
     how: 'On THE GUILD TOURNEY tap heroes to queue them (MINE), at the hall or away: the first four ride, two more stand by as reserves. A pick who is away when the four ride follows when free, if there is time to reach Highmoor; a reserve, else the Steward, stands in. Every rider is within five levels of the lists\' level, set by your four.', page: 'tourney'},

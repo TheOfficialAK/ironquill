@@ -621,6 +621,23 @@ Object.assign(SCENES, {tourneybeast: {map: 'oval', place: true, land: {terrain: 
   npcs: () => [{look: 'tf_noble_m', at: 'board', name: 'Herald'}, {look: 'tf_noble_f', at: 'north'}, {look: 'tf_man_a', at: 'north'}, {look: 'tf_child_a', at: 'south'}, {look: 'tf_guard', at: 'south'}],
   beats: {any: [B('walk', 'mid'), B('npc', 0, 'mid'), B('say', 'npc0', 'The joust! {hero} for the «G», against {foe} of {guild}!'), B('say', 'foe0', 'One pass, then. Keep your seat.'), B('say', 'hero', 'After you.'), B('npc', 0, 'board'),
     B('fight', {max: 60}), ifW('say', 'npc0', '{hero} unseats {foe}!'), ifL('say', 'npc0', 'Down goes {hero}, and {foe} takes the pass!'), ifW('act', 'hero', 'dance', 2), ifL('say', 'hero', 'Well ridden.'), B('walk', 'end')]}}});
+/* the Guild Tourney's archery and melee (15 Dec; the owner: "the archery and the melee run as real fights on the combat
+   engine ... same rules for every guild, gear/skills/level decide, no dice"; sim/tourneyevents.js). The archery: each
+   guild's best shot or caster steps up to the second lane of the range and looses at the straw butt before it, the same
+   butt at the same strength for every archer; the judges time it from the herald's word to the butt down, and at their
+   time a butt still standing is taken down by the keepers and the straw left is marked. The melee: one on one in the
+   great ring, each guild's best fighter against another's, to a yield or the judges' time (the same fair bout as the
+   four's, sim/run.js boutEnd) */
+Object.assign(SCENES, {tourneybutts: {map: 'grounds_range', place: true, land: {terrain: 'farm', region: 'heartland'}, vars: {hero: 'the archer', guild: 'the guild'},
+  foes: () => [{kind: 'strawbutt', n: 1, at: 'butt1'}],
+  npcs: () => [{look: 'tf_noble_m', at: 'shoot', name: 'Herald'}, {look: 'tf_man_a', at: 'shootB'}, {look: 'tf_child_a', at: 'shootB'}, {look: 'tf_woman_b', at: 'shootB'}],
+  beats: {any: [B('walk', 'lane1'), B('say', 'npc0', 'The archery! {hero} of {guild} to the line!'), B('say', 'hero', 'Ready.'),
+    B('fight', {flee: 1, max: 45, judge: true, stand: true, judgeSay: 'Time! {F} still stands; the judges mark the straw left.'}), ifW('say', 'npc0', '{hero} brings the butt down!'), ifW('act', 'hero', 'dance', 2), ifL('say', 'hero', 'Not quick enough.'), B('walk', 'shootB')]}},
+  tourneymelee: {map: 'oval', place: true, land: {terrain: 'farm', region: 'heartland'}, vars: {hero: 'the fighter', hguild: 'the guild', foe: 'the other', guild: 'the other guild'},
+  foes: () => [{kind: 'tourneyer', n: 1, at: 'set', spare: true}],
+  npcs: () => [{look: 'tf_noble_m', at: 'board', name: 'Herald'}, {look: 'tf_noble_f', at: 'north'}, {look: 'tf_man_a', at: 'north'}, {look: 'tf_child_a', at: 'south'}, {look: 'tf_guard', at: 'south'}],
+  beats: {any: [B('walk', 'mid'), B('npc', 0, 'mid'), B('say', 'npc0', 'The melee! {hero} of {hguild} against {foe} of {guild}!'), B('say', 'foe0', 'Have at you.'), B('say', 'hero', 'Come on, then.'), B('npc', 0, 'board'),
+    B('fight', {max: 60}), ifW('say', 'npc0', '{hero} takes the bout!'), ifL('say', 'npc0', '{foe} takes the bout!'), ifW('act', 'hero', 'dance', 2), ifL('say', 'hero', 'Well fought.'), B('walk', 'end')]}}});
 /* beyond the dungeon (iq-m5-067, sim/beyond.js): what the sim settled elsewhere, staged to be watched, ending as it ended */
 const BYD_CLOSE = {held: [B('say', 'lead', 'Count heads. Then on.')], fell: [B('say', 'lead', ['Back to the road. Carry who cannot walk.', 'Up. All of you. We carry them out.', 'Nobody stays here. Lift them.'])]};
 Object.assign(SCENES, {
@@ -674,7 +691,7 @@ Object.assign(SCENES, {
 });
 Object.assign(SCENE_TITLE_MORE, {explore_manor: 'THE RUIN OF WYKE HALL', explore_seacave: 'INTO GULL HOLE', explore_chapel: 'ST BREDE\'S CHAPEL'});
 Object.assign(SCENE_TITLE_MORE, {beyond_squad: 'A SQUAD AT THE DUNGEON\'S MOUTH', beyond_lend: 'A HERO LENT TO ANOTHER GUILD', beyond_rescue: 'CARRIED OUT', beyond_cultraid: 'THE CULT FALLS ON A TOWN'});
-Object.assign(SCENE_TITLE_MORE, {tourneybeast: 'THE BEAST ROUND', joust: 'THE JOUST', gullrock: 'A DAY\'S SAIL TO GULL ROCK', seam: 'THE DEEP SEAM', longhunt: 'THE LONG HUNT', lists: 'THE KING\'S LISTS', legend: 'A LOCAL LEGEND', gamesfinal: 'THE TOURNEY FINAL', tourney: 'THE GUILD TOURNEY'});
+Object.assign(SCENE_TITLE_MORE, {tourneybeast: 'THE BEAST ROUND', joust: 'THE JOUST', tourneybutts: 'THE ARCHERY', tourneymelee: 'THE MELEE', gullrock: 'A DAY\'S SAIL TO GULL ROCK', seam: 'THE DEEP SEAM', longhunt: 'THE LONG HUNT', lists: 'THE KING\'S LISTS', legend: 'A LOCAL LEGEND', gamesfinal: 'THE TOURNEY FINAL', tourney: 'THE GUILD TOURNEY'});
 /* weather lines, trivial finds and passing moments stay text (the user's "unless it's like finding gold") */
 /* ------------------------------------------------------------------ the closings (iq-m5-064, the user's point 4: "every
    road event has a definite ending and fitting animation, a meaningful conclusion"). Each scene ends on what it came to:
@@ -841,4 +858,4 @@ export const SCENE_TITLE = {ambush: 'AMBUSH ON THE ROAD', wolves: 'WOLVES IN THE
   oldsoldier: 'AN OLD SOLDIER', ferryman: 'THE FERRYMAN', poachers: 'THE POACHERS', waylay: 'AN AMBUSH LAID', jointcaravan: 'A CARAVAN, TWO GUILDS', jointsledge: 'A SLEDGE TRAIN, TWO GUILDS', jointfirebreak: 'THE FIREBREAK, TWO GUILDS'};
 export const sceneTitle = id => id.startsWith('arc:') ? 'ON THE STORY\'S TRAIL' : SCENE_TITLE[id] || SCENE_TITLE_MORE[id] || 'ON THE ROAD';
 /* the places' own scenes, which the Company watches in a town rather than on the road */
-export const PLACE_SCENES = ['seam', 'longhunt', 'lists', 'legend', 'gamesfinal', 'gullrock', 'beasthunt', 'giantboss', 'tourney', 'tourneybeast', 'joust'];      /* (a great beast's hunt at its village, a giant beyond a dungeon's lair: watched from the town or the camp, iq-m5-277) */
+export const PLACE_SCENES = ['seam', 'longhunt', 'lists', 'legend', 'gamesfinal', 'gullrock', 'beasthunt', 'giantboss', 'tourney', 'tourneybeast', 'joust', 'tourneybutts', 'tourneymelee'];      /* (a great beast's hunt at its village, a giant beyond a dungeon's lair: watched from the town or the camp, iq-m5-277) */

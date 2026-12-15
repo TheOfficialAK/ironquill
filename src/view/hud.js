@@ -75,7 +75,7 @@ import { warHud, marchCard } from './warhud.js';
 import { ashWhy } from '../sim/ashfall.js';
 const endBossSlain = G => !!((G.realm && G.realm.end) || {}).bossSlain;      /* (the great beast's mark met: the war is won) */      // the Ashfall War's screen (AW4)      // the great beasts' cards: the hunt, a giant beyond the lair (iq-m5-277)
 import { alliesSheet, waitroomSheet, togetherCard, togetherGeom } from './togethersheet.js';
-import { tourneySheet } from './tourneysheet.js'; import { titlesOf, titlesLine } from '../sim/fametitles.js';
+import { tourneySheet } from './tourneysheet.js'; import { titlesOf, titlesLine } from '../sim/fametitles.js'; import { recordSeen, trophiesSeen } from '../sim/tourneyseen.js';      // the tourney as it may be seen: nothing before its bout has played (15 Dec)
 import { boutById, boutLive, queuePlace } from '../sim/tourney.js';      // a bout of the Guild Tourney opened from its feed line (iq-m5-349)      // THE GUILD TOURNEY (iq-m5-344)      // guilds together: ALLIES, THE WAITING ROOM, a pact offered and an ally's call (iq-m5-291)
 import { lodgingsSheet, lodgeCell, bedLines, fullWords } from './lodgesheet.js';      // the beds and the lodgings (iq-m5-163, the guild growth's G1)
 import { musterSheet, squadSheet, squadRow, whyNoSquad, headBox, groupTitle, stickTitles, JOB_WORD as JOB_UP } from './mustersheet.js';
@@ -1583,8 +1583,8 @@ export class Hud {
       if (sworn){ const sw = swornOf(G, n); B.push(this.tb(g, sw.length ? `Sworn friend: ${n}'s gear strikes harder beside ${sw.length > 1 ? sw.slice(0, -1).join(', ') + ' or ' + sw[sw.length - 1] : sw[0]}.` : `Sworn friend: ${n} has no close friend yet for the gear to fight beside.`, x + 10, w - 20, FAINT, 4, 'swornWho')); } }
     // more to do in every place, the second batch (iq-m5-047): the hero's local names, friends in the towns, a colt, a ship
     { const E = epithetsOf(hh); if (E.length) B.push(this.tb(g, `Known as ${E.map(e => `${withEpithet(n, e.form)} in ${(placeById(e.place) || {name: 'a place now gone'}).name}`).join('; ')}.`, x + 10, w - 20, GOLD, 4, 'epithet')); }
-    if (hh.tourney && hh.tourney.bouts){ const R = hh.tourney; B.push(this.tb(g, `In the Guild Tourney: ${R.won} of ${R.bouts} bout${R.bouts === 1 ? '' : 's'} won${R.cups ? `, ${R.cups} cup${R.cups === 1 ? '' : 's'}` : ''}.`, x + 10, w - 20, R.cups ? GOLD : CREAM, 4, 'tourney')); }      // the hero's own tourney record (iq-m5-403)
-    { const TL = titlesOf(G, n); if (TL.length) B.push(this.tb(g, titlesLine(TL), x + 10, w - 20, GOLD, 4, TL.some(t => t.k === 'champion') ? 'seasonTitle' : 'heroTitle')); }      // the titles worn into fights (sim/fametitles.js, the menu merges of 15 Dec)
+    { const R = recordSeen(G, n); if (R && R.bouts) B.push(this.tb(g, `In the Guild Tourney: ${R.won} of ${R.bouts} bout${R.bouts === 1 ? '' : 's'} won${R.cups ? `, ${R.cups} cup${R.cups === 1 ? '' : 's'}` : ''}.`, x + 10, w - 20, R.cups ? GOLD : CREAM, 4, 'tourney')); }      // the hero's own tourney record (iq-m5-403), as it stood before the day until the day's show is over (15 Dec)
+    { const TL = titlesOf(G, n, true); if (TL.length) B.push(this.tb(g, titlesLine(TL), x + 10, w - 20, GOLD, 4, TL.some(t => t.k === 'champion') ? 'seasonTitle' : 'heroTitle')); }      // the titles worn into fights (sim/fametitles.js, the menu merges of 15 Dec)
     { const P = queuePlace(G, n); if (P){ const sw = textWidth('TOURNEY') + 12, L = wrap(P.line, w - 30 - sw);      // their place in the tourney queue, a tap to THE GUILD TOURNEY (iq-m5-404)
       B.push({h: Math.max(24, L.length*10 + 6), draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + 2 + i*10, P.st === 'OUT OF THE LISTS' ? AMBER_W : CREAM)); this.tipHit(x + 8, by, w - 26 - sw, L.length*10 + 2, 'tourneyFour');
         chip(this, g, x + w - 10 - sw, by + 2, 'TOURNEY', () => this.open({k: 'tourney', prev: m})); this.withTip('tourneyFour'); this.tallLast(); }}); } }
@@ -2279,7 +2279,7 @@ export class Hud {
     const ch = 16 + (title.length - 1)*10 + lines.reduce((a, q) => a + q.ws.length*10, 0) + 4 + Math.max(26, TB + 6), y = bottom - ch;
     panel(g, 8, y, w, ch); title.forEach((l, i) => T(g, l, 16, y + 5 + i*10, GOLD)); let ly = y + 16 + (title.length - 1)*10 + 2;
     for (const {l, ws} of lines) for (const s0 of ws){ T(g, s0, 16, ly, l.warn ? AMBER_W : l.faint ? FAINT : l.dim ? DIM : CREAM); ly += 10; }
-    const by = y + ch - 4 - TB/2 - 8, bw = Math.floor((w - 28)/2), all = (G.trophies || []).map(trophyKey);
+    const by = y + ch - 4 - TB/2 - 8, bw = Math.floor((w - 28)/2), all = trophiesSeen(G).map(trophyKey);
     [['CLOSE', () => { this.trophy = null; }], ['NEXT TROPHY', () => { const i = all.indexOf(key); this.trophy = all.length ? all[(i + 1) % all.length] : null; }]].forEach(([tx, fn], i) => { const bx = 16 + i*(bw + 12);
       nine(g, 'plate', bx, by, bw, 16, 4); T(g, tx, bx + bw/2, by + 5, GOLD, 'center'); this.hits.push({x: bx - 2, y: by + 8 - TB/2, w: bw + 4, h: TB, fn}); });
     this.hits.push({x: 8, y, w, h: ch, fn: () => {}, tip: shard ? 'shardCase' : 'trophyCard', keep: true});
@@ -3480,7 +3480,7 @@ export class Hud {
     row('GOLD', `${whole(safeGold(G))} safe in reserve  ·  ${whole(exposedGold(G))} at risk`);
     { const ly0 = ly, vm = this.modal; row('STASH', `${G.stash.length} of ${stashCap(G) + 10*((G.perks || {}).vault || 0)} items  ·  ${lockedCount(G)} of ${lockSlots(G)} lock slots used  ›`, GOLD);      /* (a tap opens HEROES › STASH, BACK TO THE TREASURE ROOM, iq-m5-324a) */
       this.hits.push({x: x + 66, y: ly0 - 3, w: w - 72, h: ly - ly0 + 2, fn: () => this.open({k: "stash", prev: vm}), tip: 'stash', go: 'stash'}); }
-    row('TROPHIES', G.trophies.length ? `${G.trophies.length}  ·  latest: ${G.trophies[G.trophies.length - 1].name}` : 'None yet. A first clear of a site hangs its boss\'s trophy here.');
+    { const TS = trophiesSeen(G); row('TROPHIES', TS.length ? `${TS.length}  ·  latest: ${TS[TS.length - 1].name}` : 'None yet. A first clear of a site hangs its boss\'s trophy here.'); }      /* (a cup or laurel shown once its bout has played, 15 Dec) */
     const guards = Object.entries(G.heroes).filter(([, hh]) => hh.duty === 'guard');
     row('GUARDS', guards.length ? guards.map(([n, hh]) => `${n} (${injured(G, hh) ? 'wounded' : away.includes(n) ? 'out' : sh.post.includes(n) ? 'on post' : 'asleep'})`).join(', ') + `  ·  ${guards.reduce((a, [, hh]) => a + guardWage(hh), 0)} gold a day` : 'Nobody yet: SET GUARDS below puts heroes on guard duty.', guards.length ? CREAM : FAINT);
     const L = R.last; if (L) row('LAST RAID', L.won ? `${onDay(L.day, G)}: ${L.by} beaten off (+${L.renown} renown${L.gear.length ? `, ${L.gear.length} pieces of their gear` : ''}).` : `${onDay(L.day, G)}: ${L.by} took ${whole(L.gold)} gold and ${L.items.length} items${L.trophy ? ' and a trophy' : ''}.`, L.won ? GREEN : '#ff9a8a');

@@ -119,7 +119,7 @@ import { campWatch, testRecord, CN_TEST } from './sim/campnight.js';
 import { regionAt } from './sim/services.js';
 import { lifeNow, personById, placeSceneNow } from './sim/life.js';
 import { gamesSceneNow } from './sim/games.js';
-import { tourneySceneNow, tourneyTell, boutById, boutLive } from './sim/tourney.js'; import { groundFrame, THUMB as GROUND_THUMB } from './view/tourneyground.js'; import { boutReel, eventReel, viewOf as tourneyViewOf, groundIdle, liveClipOf } from './view/tourneyclips.js';      // the Guild Tourney watched on its own ground, an iso instance like a camp (the owner, 15 Dec)      // the Guild Tourney's bouts fought before the crowd (iq-m5-349)      // the Games' tourney final, fought in the tiltyard (round 6)
+import { tourneySceneNow, tourneyTell, boutById, boutLive } from './sim/tourney.js'; import { groundFrame, THUMB as GROUND_THUMB } from './view/tourneyground.js'; import { boutReel, viewOf as tourneyViewOf, groundIdle, liveClipOf } from './view/tourneyclips.js';      // the Guild Tourney watched on its own ground, an iso instance like a camp (the owner, 15 Dec)      // the Guild Tourney's bouts fought before the crowd (iq-m5-349)      // the Games' tourney final, fought in the tiltyard (round 6)
 import { beastSceneNow } from './sim/beasts.js';      // a great beast's hunt or a giant beyond the lair, watched in step with the clock (iq-m5-277)
 import { checkUpdate } from './view/update.js';      // the version as a button (iq-m5-241)
 import { START, START_TUNE, STEPS, openStart, startInfo, startStep, startDone, drawStart, startReady, startContinue, startFadeIn, uiScaleOf, holdDown, holdUp } from './view/startpage.js';      // the start page (iq-m5-088)
@@ -517,10 +517,12 @@ function watchBout(id, back){ const b = boutById(guild, id); if (!b) return fals
      ridden down the tilt; the final won ends in the champions crowned before the King's stand) */
   let R = null; try { R = boutReel(b, C, guild, live); } catch (err) { R = null; } if (!R || !R.clips.length) R = {clips: [{o: b.o, time: b.time, cap: 'THE BOUT', score: true}]};
   const c0 = R.clips[0]; frameClock = null; forcedScene = {e: {scene: {o: c0.o, time: c0.time}}, start: live ? b.start : guild.clock, place: null, beyond: true, frame: {kind: 'bout', b, C, R, i: 0, hold: 4.5, rate: 1}}; sceneSeen = null; hud.sceneFade = null; hud.watchScene = true; return true; }
-/* the archery or the melee of the tourney day (sim/tourneyevents.js), watched on the ground: the field's best of each
-   guild, ours among them, the result as the sim decided it (view/tourneyclips.js eventReel) */
-function watchEvent(k, back){ const C = ((guild.realm.tourney || {}).cur) || null; let R = null; try { R = eventReel(k, C, guild); } catch (err) { R = null; } if (!R) return false;
-  const c0 = R.clips[0]; hud.sceneBack = back || {k: 'realm'}; hud.modal = null; frameClock = null; forcedScene = {e: {scene: {o: c0.o, time: c0.time}}, start: guild.clock, place: null, beyond: true, frame: {kind: 'event', ev: k, E: R.E, R, i: 0, hold: 4.5, rate: 1}}; sceneSeen = null; hud.sceneFade = null; hud.watchScene = true; return true; }
+/* the archery or the melee of the tourney day (sim/tourneyevents.js), watched on the ground (15 Dec: real scenes on the
+   combat engine, kept like the bouts): our last one of it that has begun before the crowd (else the field's best), as a
+   bout; never one still to come, so nothing is seen before it has played */
+function watchEvent(k, back){ const C = ((guild.realm.tourney || {}).cur) || null, now = guild.clock || 0; if (!C) return false;
+  const L = ((guild.realm.tourney || {}).bouts || []).filter(b => b.kind === k && b.day === C.day && b.start <= now); if (!L.length) return false;
+  const b = L.filter(q => !q.side).pop() || L[L.length - 1]; return watchBout(b.id, back); }
 /* the work watched (view/workreel.js): a squad's contract, a lent hero's day, a run with another guild, as a reel of scenes
    played one after another in the watch frame; its card at the end with the pay landing in the purse */
 function watchReel(e, back){ let R = null; try { R = workReel(e, guild); } catch (err) { R = null; } if (!R || !R.clips.length) return false;
@@ -529,10 +531,12 @@ function watchReel(e, back){ let R = null; try { R = workReel(e, guild); } catch
 /* the watch frame's clock (view/watchframe.js): 2x plays it at twice the pace, SKIP goes to its last beats; a reel's next
    scene follows the moment one ends. View only: the scenes were settled before, so how fast they are shown changes nothing */
 let frameClock = null;
+const aheadOf = (F, now) => !!(F && F.b && now < F.b.start + F.b.time);      /* (a bout still being fought before the crowd: never run ahead of it, so nothing is seen before it has played, 15 Dec) */
 function frameStep(){ const F = forcedScene.frame, now = guild.clock || 0, d = frameClock == null ? 0 : Math.max(0, Math.min(1, now - frameClock)); frameClock = now;
-  if (F.rate > 1) forcedScene.start -= d*(F.rate - 1);
+  if (F.rate > 1 && !aheadOf(F, now)) forcedScene.start -= d*(F.rate - 1);
+  if (F.R && F.R.more && F.i === F.R.clips.length - 1 && sceneRun && sceneRun.result && now - forcedScene.start >= forcedScene.e.scene.time){ F.R.clips.push(F.R.more); F.R.more = null; }      /* (a live final won: crowned once it has been fought, 15 Dec) */
   if (F.R && F.i < F.R.clips.length - 1 && sceneRun && sceneRun.result && now - forcedScene.start >= forcedScene.e.scene.time){ F.i++; const c = F.R.clips[F.i]; forcedScene.e = {scene: {o: c.o, time: c.time}}; forcedScene.start = now; hud.sceneFade = null; } }
-function frameSkip(){ const F = forcedScene && forcedScene.frame; if (!F) return; const now = guild.clock || 0;
+function frameSkip(){ const F = forcedScene && forcedScene.frame; if (!F) return; const now = guild.clock || 0; if (aheadOf(F, now)) return;
   if (F.R && F.i < F.R.clips.length - 1){ F.i = F.R.clips.length - 1; const c = F.R.clips[F.i]; forcedScene.e = {scene: {o: c.o, time: c.time}}; }
   forcedScene.start = Math.min(forcedScene.start, now - Math.max(0, forcedScene.e.scene.time - 6)); hud.sceneFade = null; }
 function frameClose(){ forcedScene = null; frameClock = null; hud.watchScene = false; const b = hud.sceneBack; hud.sceneBack = null; hud.open(b || {k: 'realm'}); }

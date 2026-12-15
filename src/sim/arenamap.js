@@ -153,6 +153,7 @@ function layGround(seed, o, M){ const {W, H, at, fk, block, used, sand, decals, 
     mount: [g.horses[0][0] + .5, g.horses[0][1] + 1.2], board: [lx + 3.5, ly + 6.2], north: [lx - 6, ly + 6.5], south: [lx + 6, ly + 6.5],
     gapS: [lx + .5, ly + 6.6], lwest: [x0 + 1.5, ly + 2.2], least: [x1 - 1.5, ly - 2.2], shoot: [A.line + .5, A.ay + .5], shootB: [A.line - 2.5, A.ay + 4]};
   for (let k = 0; k < 4; k++) spots['lane' + k] = [A.line + .2, A.ay - 2.5 + 2*k];      // (the archers' four lanes, one butt each)
+  g.butts.forEach((b, k) => { spots['butt' + k] = [b[0] - .9, b[1]]; });      // (before each butt's painted face: where the archery's straw is struck, sim/tourneyevents.js, 15 Dec)
   g.walks = walks; return {foot, spots, ground: g}; }
 /* the arena's measures (the policing): the sand walked from our gate to theirs and to the middle; open cells; every spot on it */
 export function arenaReport(d){ const {W, H} = d, ok = i => d.tiles[i] === T.FLOOR && !d.block[i], seen = new Uint8Array(W*H), q = [], s = d.spots;

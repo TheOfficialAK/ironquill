@@ -27,7 +27,7 @@ import { cloth } from './bannerart.js';
 import { guildCols, heraldryOf } from '../sim/livery.js';
 import { heroPortrait } from './portrait.js';
 import { heroLayers } from './world.js';
-import { seasonHeld, SEASON_TITLE, titleHolders, titlesOf } from '../sim/fametitles.js';      // titles heroes wear into fights (the menu merges, 15 Dec)
+import { seasonHeld, SEASON_TITLE, titleHolders, titlesOf } from '../sim/fametitles.js'; import { holderSeen } from '../sim/tourneyseen.js';      /* (as seen: a final not yet played before the crowd not yet won, 15 Dec) */      // titles heroes wear into fights (the menu merges, 15 Dec)
 
 const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff8a7a';
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
@@ -100,18 +100,18 @@ export function fameSheet(h, g, x, y, w, ht, closeBtn){
   { const Fn = G.realm && G.realm.finale; if (Fn && Fn.snap){ B.push(head(h, g, x + 10, 'THE UNENDING', 'unending'));      // the finale, watched again as it was that day (R10, FN-U1)
     B.push(h.tbGo(g, `Every mark of the end game met ${onDay(Fn.snap.day, G)}; the Unending rose at the Ashgate.`, x + 14, w - 24, CREAM, 6, 'WATCH AGAIN', () => h.onFinale && h.onFinale(), null, 'unending')); }
     const Lw = G.realm && G.realm.ashfall && G.realm.ashfall.last; if (Lw && Lw.won && Lw.climax){ B.push(h.tbGo(g, `The Ashfall War, won ${onDay(Lw.day, G)} before the walls of Highmoor.`, x + 14, w - 24, CREAM, 6, 'WATCH THE WAR', () => h.onWarAgain && h.onWarAgain(), null, 'ashfall')); } }
-  { const S = seasonHeld(G), TT = (G.realm && G.realm.tourney) || {};      // the season's title and the titles the records unlock (sim/fametitles.js, the menu merges of 15 Dec)
+  { const S = seasonHeld(G, true), held = holderSeen(G);      // the season's title and the titles the records unlock (sim/fametitles.js, the menu merges of 15 Dec)
     B.push(head(h, g, x + 10, 'THE SEASON\'S TITLE', 'seasonTitle'));
     B.push(h.tb(g, S ? `The «G» holds it${S.day ? ` since ${onDay(S.day, G)}` : ''}: ${S.names.length ? S.names.join(', ') + ' fight as' : 'its four fight as'} ${SEASON_TITLE.form} (${SEASON_TITLE.says}), and towns warm to the guild ${Math.round(SEASON_TITLE.standing*100)}% quicker, until the next tourney is decided.`
-      : TT.holder ? 'Another guild holds it this season. Win the next Guild Tourney to take it.' : 'Nobody holds it yet. Win the Guild Tourney to hold it for a season.', x + 14, w - 24, S ? GOLD : FAINT, 6, 'seasonTitle'));
+      : held ? 'Another guild holds it this season. Win the next Guild Tourney to take it.' : 'Nobody holds it yet. Win the Guild Tourney to hold it for a season.', x + 14, w - 24, S ? GOLD : FAINT, 6, 'seasonTitle'));
     B.push(head(h, g, x + 10, 'TITLES', 'heroTitle'));
-    for (const {t, names} of titleHolders(G)) if (t.k !== 'champion') B.push(h.tb(g, `${t.name} (${t.need}; ${t.says}): ${names.length ? names.join(', ') : 'nobody yet'}.`, x + 14, w - 24, names.length ? CREAM : FAINT, 2, 'heroTitle'));
+    for (const {t, names} of titleHolders(G, true)) if (t.k !== 'champion') B.push(h.tb(g, `${t.name} (${t.need}; ${t.says}): ${names.length ? names.join(', ') : 'nobody yet'}.`, x + 14, w - 24, names.length ? CREAM : FAINT, 2, 'heroTitle'));
     B.push({h: 4, draw: () => {}}); }
   const L = longestServed(G); if (L){ B.push(head(h, g, x + 10, 'THE LONGEST SERVED', 'fameHero')); B.push(h.tb(g, `${L.full}, ${L.served} days with the guild.`, x + 14, w - 24, CREAM, 6, 'fameHero')); }
   B.push(head(h, g, x + 10, 'THE HEROES', 'fameHero'));
   if ((F.from || 1) > 1) B.push(h.tb(g, `Contracts and masters counted since ${onDay(F.from, G)}.`, x + 14, w - 24, FAINT, 4, 'fameFrom'));
   for (const r of heroRecords(G)){ const lines = [[`${r.full}`, GOLD], [`${className(r.cls)}, level ${r.lv}. ${r.c} contract${r.c === 1 ? '' : 's'}, ${r.m} master${r.m === 1 ? '' : 's'} slain, ${r.served} day${r.served === 1 ? '' : 's'} served.`, CREAM]];
-    if (r.honours.length) lines.push([`Honours: ${r.honours.join('; ')}.`, GREEN]); { const TL = titlesOf(G, r.name); if (TL.length) lines.push([`Titles: ${TL.map(t => `${t.name}, ${t.says}`).join('; ')}.`, GOLD]); } if (r.scars.length) lines.push([`Scars: ${r.scars.join(', ')}.`, DIM]);
+    if (r.honours.length) lines.push([`Honours: ${r.honours.join('; ')}.`, GREEN]); { const TL = titlesOf(G, r.name, true); if (TL.length) lines.push([`Titles: ${TL.map(t => `${t.name}, ${t.says}`).join('; ')}.`, GOLD]); } if (r.scars.length) lines.push([`Scars: ${r.scars.join(', ')}.`, DIM]);
     const W = lines.map(([t, c]) => [wrap(t, w - 28), c]), hh = W.reduce((a, [l]) => a + l.length*10, 0);
     B.push({h: hh + 6, draw: by => { let yy = by; for (const [l, c] of W) for (const s of l){ T(g, s, x + 14, yy, c); yy += 10; } h.tipHit(x + 10, by - 2, w - 20, hh + 2, 'fameHero'); }}); }
   h.pagedBlocks(g, 'fame', B, x, y + 12, w, y + ht - 8);

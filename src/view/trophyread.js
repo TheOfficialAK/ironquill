@@ -7,6 +7,7 @@
    realm says it cleared first: view/rivalhall.js dressRival). */
 import { siteById, GRADES, roman } from '../sim/realm.js';
 import { dateWord } from '../sim/calendar.js';
+import { trophiesSeen } from '../sim/tourneyseen.js';      // (nothing before its bout has played, 15 Dec)
 import { isGreat, trophyTier } from '../sim/vault.js';
 import { bossSpec } from '../sim/monsters.js';
 import { EPICS } from '../sim/epic.js';
@@ -64,7 +65,7 @@ export function storyLines(g, t){ const S = trophyStory(g, t), L = [];
   return L; }
 /* a trophy's key for a tap (its site and its day: one trophy each) and the record behind a key */
 export const trophyKey = t => `${t.site || t.name}@${t.day || 0}`;
-export function trophyByKey(g, key){ const all = (g && g.trophies) || []; let t = all.find(x => trophyKey(x) === key); if (t) return t;
+export function trophyByKey(g, key){ const all = trophiesSeen(g);      /* (a cup or laurel shown once its bout has played, 15 Dec) */ let t = all.find(x => trophyKey(x) === key); if (t) return t;
   const R = (g && g.realm && g.realm.raids) || {}; for (const s of R.stolen || []) if (s.trophy && trophyKey(s.trophy) === key) return Object.assign({}, s.trophy, {taken: true, by: s.name}); return null; }
 /* the heads a rival guild hangs in its own hall: the masters of the dungeons the realm says it cleared first (the realm's
    first clears, sim/rivals.js R.firstClear), the deepest first, up to n; looks from the master's own family (bossSpec) */

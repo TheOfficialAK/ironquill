@@ -383,7 +383,7 @@ export const HANDBOOK = [
     "Each season eight guilds send four heroes to Highmoor's tourney ground. Gear, skills, levels and tactics decide each bout, never luck; a win pays the King's purse.",
     [['tourney', "From rank D, on the 15th of each season's middle month. The heralds cry it a week before."],
      ['tourneyFour', "The Steward picks four free at the hall, or queue your own (MINE), busy ones too, with two reserves, or STAY OUT. Riders within five levels of the lists' level."],
-     ['tourneyEvents', "The beast round before the final, the joust if you sign up (THE JOUST), then the archery and the melee, the old Games: each won by gear, skills and level, never the dice."],
+     ['tourneyEvents', "Beast round, joust (THE JOUST), then archery at the straw butt and the one-on-one melee, fought for real: gear, skills and level, never dice. Each win brings renown."],
      ['seasonTitle', "The champions hold the season's title until the next tourney: towns warm 5% quicker, and the four fight as Tourney Champion, 2% more damage."]],
     "The Guild screen's ALLIES, RIVALS AND CALLS, TOURNEY; the feed; THE HALL OF FAME.",
     'tourney'),

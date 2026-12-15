@@ -12,8 +12,9 @@
      to the lists, guards at the ring's gates, children running (real walking figures, the rig's own);
    - the joust: two barded destriers in their guilds' colours (view/propart.js destrierArt) charging down the tilt, the
      riders in their own gear with their lances couched, lances breaking, and the rider the sim beat thrown from the saddle;
-   - the archery: the field's best at the line loosing at the butts; the melee: the field's best in the ring, yielding in
-     the order the sim ranked them;
+   - the archery and the melee (15 Dec): real scenes on the combat engine (sim/tourneyevents.js), the archer at the butts
+     and the melee's bout in the ring; here only the crowd on its feet at each blow on the straw, the straw shot away
+     scattered before the butt, and the camera on the range;
    - the crowning: the champions before the King's stand with their sashes, the cup raised, confetti over them and the
      whole ground on its feet.
    The pavilions and the banner poles are hung in each guild's own colours and arms (view/bannerart.js). The lanterns on
@@ -29,7 +30,7 @@ import { hashSeed } from '../sim/rng.js';
 import { ovalXY, GROUND } from '../sim/arenamap.js';
 
 export const TGROUND = {on: true, rail: .9, rows: 3, rowGap: .85, step: .78, gates: 2.6, nearFill: .55, wind: .5, cheer: 1.6, crowdMax: 320,
-  joust: {lead: 2.6, pass: 7, couch: .8, run: 3.2, reach: 3.1, fall: .7, lie: 3, rise: 1.6}, archery: {lead: 2.2, ends: 3, shot: 2.4, flight: .62}, melee: {lead: 2.5, bout: 5},
+  joust: {lead: 2.6, pass: 7, couch: .8, run: 3.2, reach: 3.1, fall: .7, lie: 3, rise: 1.6},
   confetti: 90, cupAt: 2.4};
 const TW = 16, TH = 8;
 const LOOKS = ['tf_man_a', 'tf_man_b', 'tf_man_c', 'tf_man_d', 'tf_woman_a', 'tf_woman_b', 'tf_woman_c', 'tf_woman_d', 'tf_merchant', 'tf_noble_m', 'tf_noble_f', 'tf_farmer', 'tf_elder', 'tf_child_a', 'tf_child_b', 'tf_scholar', 'tf_wench'];
@@ -224,7 +225,7 @@ export function groundLife(sr, G, now, sky){ const d = sr && sr.d; if (!TGROUND.
   for (const b of Pl.banners){ const q = GG[b.slot]; if (!q) continue; stage.push({x: b.x, y: b.y, dk: 0, draw: (g, x, y, nw) => banner(g, x, y, nw, q.cols, wind, b.slot*1.7)}); }
   for (const tn of gd.tents){ const q = GG[tn.slot] || GG[0]; stage.push({x: tn.x + 2.5, y: tn.y + 2.5, dk: .1, draw: (g, x, y, nw) => pennant(g, x + 1, y - 88, nw, q.cols, wind, tn.slot, 8)}); }
   // the crowd
-  const crown = sid === 'tourneycrown', joust = sid === 'tourneyjoust' && V.joust, arch = sid === 'tourneyarchery' && V.arch, melee = sid === 'tourneymelee' && V.melee;
+  const crown = sid === 'tourneycrown', joust = sid === 'tourneyjoust' && V.joust, butts = sid === 'tourneybutts';      /* (the archery and the melee are real scenes now, 15 Dec: the melee's bout in the ring as any bout, the archery at the butts) */
   if (crown) st.hype.ring = 1;
   for (const q of Pl.crowd){ stage.push({x: q.x, y: q.y, dk: 0, draw: (g, x, y, nw, H) => drawFolk(g, q, x, y, nw, st.hype[q.area] || 0, H.spr)}); }
   for (const q of Pl.stands){ stage.push({x: q.x, y: q.y, dk: 1.2, draw: (g, x, y, nw, H) => { const hy = q.area === 'lists' ? st.hype.lists : st.hype.ring; if (hy < .3 || h01('su', q.k, Math.floor(nw*.4)) > hy*.7) return; drawFolk(g, q, x, y - q.z, nw, hy, H.spr); }}); }
@@ -252,24 +253,16 @@ export function groundLife(sr, G, now, sky){ const d = sr && sr.d; if (!TGROUND.
       if (P.strike.age >= 0 && P.strike.age < .1) st.hype.lists = 1; }
     st.hype.lists = Math.max(st.hype.lists, P.after != null && P.after < 6 ? .8 : .15);
     cam = mounted ? [(P.us.x + P.foe.x)/2, L.ly + 1] : null; }
-  // ---- the archery: the field's best at the line, loosing at the butts
-  if (arch){ const A = arch, gr = gd.range, T = TGROUND.archery, t0 = A.t0, me = sr.heroes[0];
-    A.lanes.forEach((ln, i) => { const lx = gr.line + .2, ly = gr.ay - 2.5 + i*2, butt = gd.butts[i] || gd.butts[0];
-      if (!ln.us){ const u = ln.u || (ln.u = unitOf('tg_a' + i, ln.name, ln.layers)); u.px = u.x || lx; u.py = u.y || ly; u.x = lx; u.y = ly; u.facing = 1; u.anim.work = null; extras.push(u); } else if (me && t >= t0) { ln.u = me; me.facing = 1; }
-      if (t < t0) return; for (let s = 0; s < T.ends*3; s++){ const ts = t0 + T.lead + s*T.shot + i*.37, a = t - ts; if (a < 0) continue; const sc = ln.shots[s] || 0, [bx, by] = [butt[0] + .2, butt[1]];
-        if (a < .25 && ln.u) ln.u.anim.atk = .25 - a; const jx = (h01('ax', i, s) - .5)*(1 - sc)*.5, jy = (h01('ay', i, s) - .5)*(1 - sc)*12;
-        if (a < T.flight){ const k = a/T.flight; stage.push({x: lx + (bx - lx)*k, y: ly + (by - ly)*k, dk: 2, draw: (g, x, y) => { const z = 20 + Math.sin(k*Math.PI)*16 - k*4; if (ln.bolt){ g.fillStyle = ln.bolt; g.beginPath(); g.arc(x, y - z, 2.5, 0, Math.PI*2); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(Math.round(x), Math.round(y - z), 1, 1); return; } g.strokeStyle = '#5a4630'; g.lineWidth = 1; g.beginPath(); g.moveTo(x - 4, y - z + 1); g.lineTo(x + 3, y - z - 1); g.stroke(); g.fillStyle = '#f0f0f0'; g.fillRect(Math.round(x - 5), Math.round(y - z), 2, 2); }}); }
-        else if (!ln.bolt) stage.push({x: bx - .05, y: by + .02, dk: 1.4, draw: (g, x, y) => { g.strokeStyle = '#5a4630'; g.lineWidth = 1; g.beginPath(); g.moveTo(Math.round(x + jx*16) - 4, Math.round(y - 16 + jy) + 1); g.lineTo(Math.round(x + jx*16), Math.round(y - 16 + jy)); g.stroke(); g.fillStyle = '#f0f0f0'; g.fillRect(Math.round(x + jx*16) - 5, Math.round(y - 16 + jy), 2, 2); }});
-        if (a >= T.flight && a < T.flight + .2 && sc > .9) st.hype.range = 1; } });
-    st.hype.range = Math.max(st.hype.range, .1); cam = [gr.ax - 1, gr.ay + 2]; }
-  // ---- the melee: the field's best in the ring, yielding in the order the sim ranked them
-  if (melee){ const M = melee, t0 = M.t0, o = d.ring, me = sr.heroes[0];
-    if (me && t >= t0 + TGROUND.melee.lead && me.anim.work !== 'kneel'){ if (Math.sin((t - t0)*3.3) > .9) me.anim.atk = .2; me.facing = Math.sin((t - t0)*.7) > 0 ? 1 : -1; }      // (ours trading blows in the middle until they yield, the beat's kneel)
-    M.others.forEach((m, i) => { const u = m.u || (m.u = unitOf('tg_m' + i, m.name, m.layers)), a = (i + .5)/M.others.length*Math.PI*2, ring = 3.2, [hx, hy] = ovalXY(o, ring*Math.cos(a)*1.5, ring*Math.sin(a));
-      const r = t - t0 - TGROUND.melee.lead, out = m.outAt != null && r >= m.outAt, sp = r >= 0 && !out ? Math.sin(r*2.2 + i*1.3) : 0;
-      u.px = u.x || hx; u.py = u.y || hy; u.x = hx + sp*.6*Math.cos(a + 1.6); u.y = hy + sp*.6*Math.sin(a + 1.6); u.facing = Math.cos(a) > 0 ? -1 : 1; u.anim.work = out ? 'kneel' : null;
-      if (r >= 0 && !out && Math.sin(r*3.1 + i) > .93) u.anim.atk = .2; if (r >= 0 && !out && Math.sin(r*2.7 + i*2) > .95){ u.anim.hit = .15; st.hype.ring = 1; } extras.push(u); });
-    st.hype.ring = Math.max(st.hype.ring, .3); }
+  // ---- the archery (15 Dec, a real turn at the butts on the combat engine, sim/tourneyevents.js): the crowd along the range
+  // on its toes, on its feet at each blow on the straw and when the butt comes down; the straw shot away scattered before
+  // the butt's face, stirring in the wind; the camera on the range
+  if (butts){ const gr = gd.range, B = sr.foes.find(f => f.butt);
+    st.hype.range = Math.max(st.hype.range, sr.inFight ? .3 : .1); if (B && B.anim && B.anim.hit > 0) st.hype.range = 1;
+    if (B && (B.hp < B.maxHp || !B.alive)){ const k = B.alive ? 1 - B.hp/Math.max(1, B.maxHp) : 1, n = Math.round(6 + k*34), bx = B.x, by = B.y;
+      stage.push({x: bx - .3, y: by + .2, dk: .02, draw: (g, x, y, nw) => { for (let i = 0; i < n; i++){ const u = h01('st', i), v = h01('sv', i), sw = Math.sin(nw*1.7*wind + i)*(.6 + wind);
+        g.fillStyle = i % 3 ? '#d8c068' : '#b89a48'; g.fillRect(Math.round(x - 14 + u*26 + sw), Math.round(y - 4 + v*8 - (i % 5 === 0 ? 1 : 0)), i % 4 ? 2 : 1, 1); } }}); }
+    if (B && !B.alive && !B.fled) st.hype.range = Math.max(st.hype.range, .9);
+    cam = [gr.ax - 1, gr.ay + 1]; }
   // ---- the crowning: sashes on the champions, the cup raised, confetti over them, the ground on its feet
   if (crown){ const C0 = V.crown || {}, here = sr.heroes.filter(h => !h.downed), at = t >= (C0.t0 || 0) ? C0.t0 || 0 : null, cols = C0.cols || GG[0].cols;
     for (const h of here){ stage.push({x: h.x, y: h.y, dk: .45, draw: (g, x, y) => { if (at == null) return; g.strokeStyle = cols[1]; g.lineWidth = 2; g.beginPath(); g.moveTo(Math.round(x) - 5, Math.round(y) - 23); g.lineTo(Math.round(x) + 4, Math.round(y) - 12); g.stroke();

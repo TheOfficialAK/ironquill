@@ -23,7 +23,8 @@ export async function data(){
   const HB = fs.readFileSync(new URL('../../src/view/handbook.js', import.meta.url), 'utf8'), pg = HB.slice(HB.indexOf("P('tourney'"), HB.indexOf("P('tourney'") + 900);
   if (!/never luck/.test(pg) || !/purse/.test(pg)) err('The handbook\'s tourney page does not say what decides a bout and what it pays.', 'src/view/handbook.js');
   const SH = fs.readFileSync(new URL('../../src/view/tourneysheet.js', import.meta.url), 'utf8'); if (!/V\.purse/.test(SH) || !/V\.holder/.test(SH)) err('THE GUILD TOURNEY does not show the purse or who holds the title.', 'src/view/tourneysheet.js');
-  const HU = fs.readFileSync(new URL('../../src/view/hud.js', import.meta.url), 'utf8'); if (!/hh\.tourney/.test(HU)) err('A hero\'s page does not show their tourney record.', 'src/view/hud.js');
+  const HU = fs.readFileSync(new URL('../../src/view/hud.js', import.meta.url), 'utf8'); if (!/recordSeen\(G, n\)/.test(HU)) err('A hero\'s page does not show their tourney record (as it may be seen: recordSeen).', 'src/view/hud.js');      // the record shown is the one before the day until its bouts have played (15 Dec)
+  { const SE = fs.readFileSync(new URL('../../src/sim/tourneyseen.js', import.meta.url), 'utf8'); if (!/export function recordSeen[^\n]*h\.tourney/.test(SE)) err('recordSeen does not read the hero\'s own tourney record.', 'src/sim/tourneyseen.js'); }
   if (typeof globalThis.Image === 'undefined') globalThis.Image = class {};      /* (before the imports: the view's art makes images when loaded) */
   // the picture (15 Dec, the owner: "no 2D like some previews"): THE GUILD TOURNEY shows the tourney ground itself, every
   // guild's pavilion in its own colours, ours first and in ours; no flat tiltyard or arena painting left anywhere
