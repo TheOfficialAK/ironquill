@@ -493,9 +493,12 @@ export const LEGPAIR = {once: true, seen: 4096};
 /* (15 Dec) a page let go is kept a moment and its canvas used again for the look's next page, cleared, once every figure
    has had time to draw its legs from a newer page (SPARE_MS): the same legs painted, but a busy town no longer makes a new
    canvas for every page it turns over (the south's towns made 83 a second, 60 allowed, rig.js legPair and legOf) */
-export const SPARE = {ms: 1500, keep: 2};
-const retire = (L, c) => { const S = L.spare || (L.spare = []); S.push({c, t: performance.now()}); while (S.length > SPARE.keep){ const o = S.shift(); addPx(L, -o.c.width*o.c.height); } };
-const pageOf = (L, w) => { const S = L.spare, now = performance.now(); if (S) for (let i = 0; i < S.length; i++){ const o = S[i]; if (now - o.t >= SPARE.ms && o.c.width >= w && o.c.height === L.CH){ S.splice(i, 1); o.c.getContext('2d').clearRect(0, 0, o.c.width, o.c.height); return o.c; } }
+export const SPARE = {ms: 1500, keep: 2, life: 6000};      // (a look keeps at most keep spare pages, and none past life: a look gone quiet holds no spare)
+const SPARES = [];      // every look's spares, oldest first, so a quiet look's are let go too
+const trimSpares = now => { while (SPARES.length && now - SPARES[0].t > SPARE.life){ const o = SPARES.shift(), S = o.L.spare, i = S ? S.indexOf(o) : -1; if (i >= 0){ S.splice(i, 1); addPx(o.L, -o.c.width*o.c.height); } } };
+const retire = (L, c) => { const now = performance.now(), S = L.spare || (L.spare = []), o = {L, c, t: now}; S.push(o); SPARES.push(o);
+  while (S.length > SPARE.keep){ const x = S.shift(), j = SPARES.indexOf(x); if (j >= 0) SPARES.splice(j, 1); addPx(L, -x.c.width*x.c.height); } trimSpares(now); };
+const pageOf = (L, w) => { const now = performance.now(); trimSpares(now); const S = L.spare; if (S) for (let i = 0; i < S.length; i++){ const o = S[i]; if (now - o.t >= SPARE.ms && o.c.width >= w && o.c.height === L.CH){ S.splice(i, 1); const j = SPARES.indexOf(o); if (j >= 0) SPARES.splice(j, 1); o.c.getContext('2d').clearRect(0, 0, o.c.width, o.c.height); return o.c; } }
   addPx(L, w*L.CH); return cv(w, L.CH); };
 function legPages(L, sh){ const Q = L.pageQ || (L.pageQ = []); Q.push(sh);
   while (Q.length > LEG_PAGES){ const old = Q.shift(); for (const k of old.keys) L.legC.delete(k); old.keys = []; if (L.pages[old.pk] === old) delete L.pages[old.pk]; retire(L, old.c); } }
