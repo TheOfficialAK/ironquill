@@ -153,7 +153,7 @@ const SETUP = {
   await c.addInitScript(HOOK);
   if (process.env.NOGUARD) await c.addInitScript(() => { globalThis.__IQ_NOGUARD = true; });      // (the game's frame guard left unwrapped, to tell its own cost)
   const p = await c.newPage(), errs = []; p.on('pageerror', e => errs.push(String(e.message || e).slice(0, 200)));
-  await p.goto(`http://localhost:${PORT}/?dev=1${GPU ? '&gl=1' : ''}`); await p.waitForTimeout(1500);
+  await p.goto(`http://localhost:${PORT}/?dev=1${GPU ? '&glhw=1' : '&gl=0'}`);      // (GPU: no word from the player, the chip taken by default, its software one taken as a phone's; else Classic chosen) await p.waitForTimeout(1500);
   if (process.env.PAGE_EVAL) await p.evaluate(process.env.PAGE_EVAL);      // (a probe's own switch, e.g. a drawing path turned off to tell its cost)
   const keys = corpus('veteran'); await p.evaluate(K => { localStorage.clear(); for (const [k, v] of Object.entries(K)) localStorage.setItem(k, v); }, keys);
   await p.reload(); await p.waitForFunction(() => window.__iq && window.__iq.guild, null, {timeout: 120000}); await p.waitForTimeout(2500);
@@ -280,6 +280,15 @@ const SETUP = {
     await p.evaluate(() => { const q = window.__iq; q.hud.modal = null; q.hud.watchScene = false; if (q.endWar) q.endWar(); q.setSpeed(1); });
   }
   if (INFO) console.log('ROWS ' + JSON.stringify(rows));
+  // GPU by default, and Classic the moment the chip is lost (the user, 15 Dec: "WebGL, if it works, it should be the default")
+  if (GPU){ const R = await p.evaluate(async () => { const G = globalThis.__IQ_GL, T = globalThis.__IQ_GLTEST; if (!G || !T) return null;
+      const r = {byDefault: !!(G.on && G.pick && !G.pick.forced), lost: T.lose()}; for (let i = 0; i < 40; i++) await new Promise(q => requestAnimationFrame(q));
+      r.on = G.on; r.why = G.why; r.fails = +localStorage.getItem('ironquill.glfail') || 0; return r; });
+    if (!R){ bad++; console.log('   GPU by default: no GL record or test hook'); }
+    else { if (!R.byDefault){ bad++; console.log(`   GPU not chosen by default: ${R.why || 'no reason given'}`); }
+      if (!R.lost || R.on || R.fails < 1){ bad++; console.log(`   the chip lost, Classic did not take over: lost ${R.lost}, GPU still on ${R.on}, failures remembered ${R.fails}`); }
+      else { const FC = await frames(1); if (FC.world < 50){ bad++; console.log(`   the chip lost, Classic drew no scene: ${FC.world} calls a frame`); }
+        else console.log(`GPU by default        chosen with no word from the player; the chip lost, Classic took over (${FC.world} calls a frame), the failure remembered`); } } }
   if (errs.length){ bad++; console.log('page errors: ' + errs.slice(0, 4).join(' / ')); }
   await b.close();
   console.log(bad ? `scene frame checks FAIL: ${bad} problem(s)` : 'scene frame checks pass');

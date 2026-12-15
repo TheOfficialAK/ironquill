@@ -312,6 +312,18 @@ export function markPainted(c, v0, x, y, w, h){ if (!GL.on) return; const D = c.
   else if (D){ if (x < D[0]) D[0] = x; if (y < D[1]) D[1] = y; if (x + w > D[2]) D[2] = x + w; if (y + h > D[3]) D[3] = y + h; }
   else c.__dr = [x, y, x + w, y + h];
   c.__drV = c.__v; }
+/* GPU or Classic at the game's start (main.js): the graphics chip by default wherever it draws as Canvas 2D does; Classic when the
+   player chose it in Settings (or ?gl=0), when this device's chip failed twice before (ironquill.glfail), or when the chip is one
+   the processor draws for (soft, read after the self-test): there Classic is the quicker. GPU picked in Settings (or ?gl=1) is tried
+   whatever came before. want: try the chip; forced: the player's own pick, tried even on a soft chip */
+export function glChoice({q = '', pref = null, fails = 0} = {}){
+  if (/[?&]gl=0\b/.test(q) || pref === 'classic') return {want: false, forced: true, why: 'Classic chosen in Settings'};
+  if (/[?&]gl=1\b/.test(q) || pref === 'gpu') return {want: true, forced: true};
+  if (fails >= 2) return {want: false, forced: false, why: 'the graphics chip failed on this device twice before'};
+  return {want: true, forced: false}; }
+/* a chip drawn by the processor (a software renderer): its name read where the browser gives it */
+export function softChip(gl){ try { const e = gl.getExtension('WEBGL_debug_renderer_info'), r = String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || ''); GL.renderer = r.slice(0, 80);
+  return /swiftshader|llvmpipe|softpipe|lavapipe|software|basic render/i.test(r); } catch (e){ return false; } }
 export function glFrameEnd(){ const f = GL.f; GL.last = Object.assign({}, f); f.batches = f.quads = f.uploads = f.upPx = f.fall = f.layers = f.part = 0; }
 
 /* the start-up self-test: a small scene drawn both ways (a fill, a kept picture, a glow in 'lighter', a light in
@@ -327,7 +339,7 @@ export function selfTest(){
       const l = mkL(), q = l.getContext('2d'); q.fillStyle = '#707888'; q.fillRect(0, 0, W, H); q.globalCompositeOperation = 'lighter'; q.drawImage(spr, 12, 14, 16, 16);      // (a light kept apart, stage 2: drawn into, then laid in 'multiply', whole and a part of it)
       g.save(); g.globalCompositeOperation = 'multiply'; g.drawImage(l, 0, 0, W, 20, 0, 0, W, 20); g.drawImage(l, 8, 20, 30, 20, 8, 20, 30, 20); g.restore(); return q.getImageData(14, 16, 2, 2).data; };
     const a = mk(), A = a.getContext('2d'), la = scene(A, mk); const da = A.getImageData(0, 0, W, H).data;
-    const b = mk(), B = new BatchContext(b, 1), lb = scene(B, () => B.layer(W, H)); const db = B.getImageData(0, 0, W, H).data; let bad = 0;
+    const b = mk(), B = new BatchContext(b, 1); GL.soft = softChip(B.chip.gl); const lb = scene(B, () => B.layer(W, H)); const db = B.getImageData(0, 0, W, H).data; let bad = 0;
     for (let i = 0; i < 16; i++) if (Math.abs(la[i] - lb[i]) > 3) { const gl = B.chip.gl; return `the self-test's kept light read back as ${[...lb.slice(0, 4)]}, not ${[...la.slice(0, 4)]} (GL error ${gl.getError()}, layer ${gl.checkFramebufferStatus(gl.FRAMEBUFFER)})`; }
     let at = -1; for (let i = 0; i < da.length; i += 4) if (Math.abs(da[i] - db[i]) > 3 || Math.abs(da[i + 1] - db[i + 1]) > 3 || Math.abs(da[i + 2] - db[i + 2]) > 3){ bad++; if (at < 0) at = i; }
     const ge = B.chip.gl.getError(), how = at < 0 ? '' : ` (first at ${at/4 % W},${Math.floor(at/4/W)}: ${[...da.slice(at, at + 4)]} drawn as ${[...db.slice(at, at + 4)]}; GL error ${ge})`;
