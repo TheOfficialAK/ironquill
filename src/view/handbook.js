@@ -380,7 +380,7 @@ export const HANDBOOK = [
     "The Guild screen's ALLIES (PACTS) and CALLS.",
     'allies'),
   P('tourney', 'The Guild Tourney',
-    "Each season eight guilds send four heroes to Highmoor's tourney ground, pitch their pavilions and fight in the ring before the King's stand. Gear, skills, levels and tactics decide each bout, never luck; a win pays the King's purse.",
+    "Each season eight guilds send four heroes to Highmoor's tourney ground. Gear, skills, levels and tactics decide each bout, never luck; a win pays the King's purse.",
     [['tourney', "From rank D, on the 15th of each season's middle month. The heralds cry it a week before."],
      ['tourneyFour', "The Steward picks four free at the hall, or queue your own (MINE), busy ones too, with two reserves, or STAY OUT. Riders within five levels of the lists' level."],
      ['tourneyEvents', "The beast round before the final, the joust if you sign up (THE JOUST), then the archery and the melee, the old Games: each won by gear, skills and level, never the dice."],

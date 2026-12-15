@@ -177,6 +177,8 @@ export const BEDS = {f_bunk: 'slept in, a hero or a helper at night', f_cot: 'la
 /* drawn things only to look at (nobody would use them; the reasons said) */
 export const EXEMPT = {
   grandstand: 'the Lists\' tiered benches: the crowd seated on them is painted with them, watching the bouts (iq-m5-404)',
+  kingstand: 'the King\'s stand at the head of the tourney ground\'s ring: a royal box watched from, the champions crowned before it (15 Dec)',
+  heraldbox: 'the herald\'s box over the lists: a raised booth the herald cries from, drawn with its lanterns (15 Dec)',
   ...Object.fromEntries('oathstair belfries gardens cloisters stormcrown heights orrery shattered sunward crown underash roothalls undercroft orchards lightless lungs veins mirror cistern heart'.split(' ').map(b => ['tc_' + b, 'the centrepiece of a band\'s round hall in the Unending: fought round, looked at, never used'])),      // (R10)
   // R1's dungeon pieces whole: barriers worked through the puzzles' own staging, traps sprung by the sim, set pieces looked at
   ...Object.fromEntries(['gate2', 'gate3', 'gate4', 'gate5', 'gate6'].map(id => [id, 'a puzzle\'s gate: worked at through the puzzle\'s own staging, then walked through'])),
