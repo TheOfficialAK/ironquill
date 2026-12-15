@@ -1,11 +1,15 @@
-/* The Guild Tourney's oval arena at Highmoor (iq-m5-404; the user, 12 Dec: "the oval arena should be large enough so we
-   feel the depth. and perhaps have crowds and stuff overlooking"): the King's sand, an oval laid long across the eye, ringed
-   by a stone podium wall and the tiers of the stands rising away behind it, a gate at each end where the fours come in.
-   The sim's part is only the ground: the sand floor the fights walk on (FLOOR, sanded), the stands' ring (VOID: nobody
-   walks there; the view draws the tiers along the true oval, view/arenabowl.js, never cell by cell) and the paved square
-   outside it (cobble, out of reach). The oval is laid in the screen's own axes (u across, v into the picture: u = (x - y)/√2,
-   v = (x + y)/√2), so it is drawn as an oval and its gates stand at the left and right ends.
-   d.oval carries the measures the view needs. Seeded only for its floor marks: the same arena every time, as a real one is. */
+/* The Guild Tourney's ground at Highmoor (iq-m5-404, the oval arena; the owner, 15 Dec: "no 2D like some previews ive seen
+   before, if there is a jousting it should be all in the same instance design as a map or camp would"): one ground laid
+   through the World Builder's placer like a camp or a town, its props in 3D: the ring (the King's sand, an oval laid long
+   across the eye, inside a painted barrier) with the King's stand at its head and grandstands on its shoulders; the lists
+   to the east with the tilt down the middle, their stands, the herald's box, the heralds' board and the horse lines; the
+   guilds' pavilions in a row on the near side with the stalls between them; the squires' camp and the archery range to
+   the west; footpaths (d.walks, smooth segments the ground painter lays, view/ground.js) and trees round about.
+   The ring is laid in the screen's own axes (u across, v into the picture: u = (x - y)/√2, v = (x + y)/√2), so it is drawn
+   as an oval and its gates stand at the left and right ends; d.ring carries its measures, d.ground the rest of the layout.
+   Maps: 'oval' (the bouts and the beast round: only the ring's sand is walked, cell for cell as in the old oval arena, so
+   every bout is fought exactly as before) and 'grounds', 'grounds_lists', 'grounds_range' (the day's other doings walk
+   the whole ground, view/tourneyclips.js). Seeded only for its marks and dressing: the same ground every time. */
 import { T } from './dungeon.js';
 import { rng, hashSeed } from './rng.js';
 import { lightSpec, lightOf } from '../world/catalogue.js';
@@ -156,4 +160,4 @@ export function arenaReport(d){ const {W, H} = d, ok = i => d.tiles[i] === T.FLO
   while (q.length){ const i = q.pop(), x = i % W, y = (i - x)/W; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue; const j = ny*W + nx; if (!seen[j] && ok(j)){ seen[j] = 1; q.push(j); } } }
   let open = 0; for (let i = 0; i < W*H; i++) if (seen[i]) open++;
   const bad = Object.entries(s).filter(([k, p]) => k !== 'cover' && Array.isArray(p) && typeof p[0] === 'number' && !seen[id(p)]).map(([k]) => k).concat((s.cover || []).filter(p => !seen[id(p)]).map(() => 'cover'));
-  return {open, bad, outside: [...Array(W*H).keys()].some(i => seen[i] && ovalR(d.ring || d.oval, i % W + .5, Math.floor(i/W) + .5) > 1.02)}; }
+  return {open, bad, outside: [...Array(W*H).keys()].some(i => seen[i] && ovalR(d.ring, i % W + .5, Math.floor(i/W) + .5) > 1.02)}; }

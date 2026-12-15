@@ -24,12 +24,16 @@ export async function data(){
   if (!/never luck/.test(pg) || !/purse/.test(pg)) err('The handbook\'s tourney page does not say what decides a bout and what it pays.', 'src/view/handbook.js');
   const SH = fs.readFileSync(new URL('../../src/view/tourneysheet.js', import.meta.url), 'utf8'); if (!/V\.purse/.test(SH) || !/V\.holder/.test(SH)) err('THE GUILD TOURNEY does not show the purse or who holds the title.', 'src/view/tourneysheet.js');
   const HU = fs.readFileSync(new URL('../../src/view/hud.js', import.meta.url), 'utf8'); if (!/hh\.tourney/.test(HU)) err('A hero\'s page does not show their tourney record.', 'src/view/hud.js');
-  // the pictures: the tiltyard drawn for every state of the season, each its own, the guild's colours in every one
-  { const A = await imp('src/view/tourneyart.js'), states = ['quiet', 'heralded', 'riding', 'day', 'won', 'lost'], px = states.map(st => A.tiltyardPixels(160, 92, {seed: 1, state: st, ours: ['#123456', '#fedcba'], field: [['#aa2222', '#eeeeee']]}));
-    states.forEach((st, i) => { if (i && px[i].every((v, k) => v === px[0][k])) err(`The tiltyard drawn for '${st}' is the same as the quiet lists.`, 'src/view/tourneyart.js'); });
-    const has = (d, c) => { for (let k = 0; k < d.length; k += 4) if (Math.abs(d[k] - c[0]) < 4 && Math.abs(d[k + 1] - c[1]) < 4 && Math.abs(d[k + 2] - c[2]) < 4) return true; return false; };
-    for (const st of ['riding', 'won']) if (!has(px[states.indexOf(st)], [0xfe, 0xdc, 0xba])) err(`The tiltyard drawn for '${st}' does not carry the guild's colours.`, 'src/view/tourneyart.js');
-    const T = await imp(AT); for (const st of [T.artOf({})]) if (!states.includes(st)) err(`artOf gives '${st}', a state the tiltyard does not draw.`); }
+  if (typeof globalThis.Image === 'undefined') globalThis.Image = class {};      /* (before the imports: the view's art makes images when loaded) */
+  // the picture (15 Dec, the owner: "no 2D like some previews"): THE GUILD TOURNEY shows the tourney ground itself, every
+  // guild's pavilion in its own colours, ours first and in ours; no flat tiltyard or arena painting left anywhere
+  { const TG = await imp('src/view/tourneyground.js'), {newGuild} = await imp('src/sim/guild.js'), {freshRivals} = await imp('src/sim/rivals.js'), {guildCols} = await imp('src/sim/livery.js'), AM = await imp('src/sim/arenamap.js');
+    const g = newGuild(); g.realm.seed = 3; freshRivals(g.realm); const GG = TG.groundGuilds(g), mine = guildCols(g).slice(0, 2);
+    if (!GG.length || !GG[0].us || GG[0].cols.join() !== mine.join()) err('The tourney ground does not hang the «G»\'s own pavilion first, in the «G»\'s colours.', 'src/view/tourneyground.js');
+    if (GG.length !== AM.GROUND.tents.length) err(`The tourney ground hangs ${GG.length} guilds' colours on ${AM.GROUND.tents.length} pavilions.`, 'src/view/tourneyground.js');
+    const seen = new Set(GG.map(q => q.cols.join())); if (seen.size < Math.min(GG.length, 5)) err(`The tourney ground's pavilions share their colours: ${seen.size} kinds among ${GG.length} guilds.`, 'src/view/tourneyground.js');
+    const SH = fs.readFileSync(new URL('../../src/view/tourneysheet.js', import.meta.url), 'utf8'); if (!/h\.groundPic\(/.test(SH)) err('THE GUILD TOURNEY does not show the tourney ground.', 'src/view/tourneysheet.js');
+    for (const f of ['src/view/tourneyart.js', 'src/view/tourneysheet.js', 'src/view/watchframe.js']){ const t = fs.readFileSync(new URL('../../' + f, import.meta.url), 'utf8'); if (/tiltyardArt|arenaArt|arenaLive|boutArt|daisArt/.test(t)) err('A flat 2D tiltyard, arena or dais is still drawn for the tourney.', f); } }
   return out; }
 
 /* one bout: ours against theirs, four a side, at the tourney's own scene */

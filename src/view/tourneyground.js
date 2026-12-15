@@ -184,7 +184,7 @@ function splinters(g, X, Y, age, seed, cols){ if (age < 0 || age > .9) return; f
 
 /* ---------------------------------------------------------------- the joust: where everything is at scene time t */
 /* J (sim's numbers, view/tourneyclips.js): {passes, won, us: {layers, cols, coat}, foe: {layers, cols, coat}, t0} */
-function joustAt(gd, J, t, mounted){ const L = gd.lists, T = TGROUND.joust, xa = L.x0 + 1.5, xb = L.x1 - 1.5, ys = L.ly + 1.35, yn = L.ly - 1.35, mid = L.lx + .5;
+export function joustAt(gd, J, t, mounted){ const L = gd.lists, T = TGROUND.joust, xa = L.x0 + 1.5, xb = L.x1 - 1.5, ys = L.ly + 1.35, yn = L.ly - 1.35, mid = L.lx + .5;
   const out = {us: null, foe: null, strike: null, fallen: null};
   if (!mounted){ out.us = {x: xa, y: ys, dir: 0, still: true, mounted: false}; out.foe = {x: xb, y: yn, dir: 2, still: true, mounted: true, couch: 0}; return out; }
   const r = t - J.t0 - T.lead, N = J.passes;
@@ -201,6 +201,11 @@ function joustAt(gd, J, t, mounted){ const L = gd.lists, T = TGROUND.joust, xa =
   if (last && hit){ const who = out[loser], a = q - hitT, side = loser === 'us' ? ys + 1.6 : yn - 1.6, fx0 = mid + (loser === 'us' ? -1 : 1)*(west ? -1 : 1)*.4;
     who.mounted = false; who.rider = {fall: Math.min(1, a/T.fall), x: fx0, y: side, age: a}; out.fallen = loser; }
   return out; }
+
+/* for the checks (tools/police/oval404.mjs): what the ground keeps for its life, by kind */
+export function groundReport(d){ if (!d || !d.ground || !d.ring) return null; const Pl = placesOf(d), R = railOf(d), area = {};
+  for (const q of Pl.crowd) area[q.area] = (area[q.area] || 0) + 1;
+  return {crowd: Pl.crowd.length, stands: Pl.stands.length, banners: Pl.banners.length, segs: R.segs.length, area, places: Pl.crowd.map(q => [q.x, q.y]), walkers: walkersOf(d).list.length}; }
 
 /* ---------------------------------------------------------------- this frame's life on the ground */
 /* sr: the scene's run; G: the guild; now: the view's clock (s); sky: the frame's sky. Returns {stage, extras, hide, cam,
