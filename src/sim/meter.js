@@ -63,7 +63,9 @@ export function meterOf(run, o){ const T = run.tal; if (!T) return null; const A
 export function meterOut(run){ const M = meterOf(run); if (!M || !(M.dmg.length || M.heal.length || M.took.length)) return null;
   const row = r => r.side ? [r.name, r.v, r.side.name || null] : [r.name, r.v];
   return {dmg: M.dmg.slice(0, M.top).map(row), heal: M.heal.slice(0, METER.keep).map(row), took: M.took.slice(0, METER.keep).map(row),
-    guilds: M.guilds.map(q => ({name: q.name, ours: q.ours, d: q.d, h: q.h, t: q.t})), parties: M.parties}; }
+    guilds: M.guilds.map(q => ({name: q.name, ours: q.ours, d: q.d, h: q.h, t: q.t})), parties: M.parties,
+    tot: {d: sumOurs(M.dmg), h: sumOurs(M.heal), t: sumOurs(M.took)}}; }      /* (the owner, 15 Dec: "a total at the end of the dungeon too": our heroes' whole-run totals, every hero counted, not only the top) */
+const sumOurs = L => L.reduce((a, r) => a + (r.side ? 0 : r.v), 0);
 
 /* the feed's one line at a contract's end (sim/guild.js settle): who did the most harm, who kept them standing */
 export function mvpLine(S, where){ if (!S) return null; const d = (S.dmg || [])[0], h = (S.heal || [])[0], t = (S.took || [])[0], first = n => String(n).split(' ')[0];
@@ -75,8 +77,8 @@ export function mvpLine(S, where){ if (!S) return null; const d = (S.dmg || [])[
 /* the meter's tips (view/tips.js addTips; the handbook's page on contracts, view/handbook.js KEY_PAGE) */
 export const METER_TIPS = {
   fightMeter: {title: 'The fight\'s meter', forWhat: 'Shows who is carrying the fight while it plays: the harm done, the healing given and the blows taken.',
-    what: 'In every fight (a dungeon\'s rooms, a hunt, a road scene, a raid) a small table at the right lists the top five by harm done, the best healers and who took the most blows; the top ten when four parties or more stand in it. Our heroes are in cream, other guilds\' in their colour, with each guild\'s totals when another guild is there. It goes once the fight is over.',
+    what: 'In every fight (a dungeon\'s rooms, a hunt, a road scene, a raid) a small table at the right lists the top five by harm done, the best healers and who took the most blows; the top ten when four parties or more stand in it. Our heroes are in cream, other guilds\' in their colour, with each guild\'s totals when another guild is there. In a dungeon it stays up from entering to leaving and counts the whole run, its head saying which fight is on; elsewhere it goes once the fight is over.',
     how: 'Nothing to do: it fills itself. Tap its head to hide it, and METER to bring it back. The whole contract\'s summary is on the card at its end.'},
   runTally: {title: 'The contract\'s summary', forWhat: 'Who did the most across the whole contract, for a solo run or one with other guilds.',
-    what: 'At a contract\'s end its card lists the most harm done, the best healer and who took the most blows over every fight inside, with each guild\'s totals when other guilds came. The feed keeps one line of it.',
+    what: 'At a contract\'s end its card gives the whole run\'s totals (harm done, healing given and blows taken by our heroes), then the same lists the meter ended on: the most harm, the healers and who took the blows, with each guild\'s totals when other guilds came. The feed keeps one line of it.',
     how: 'Nothing to do: every fight inside adds to it. Read it on the card when the contract ends.'}};

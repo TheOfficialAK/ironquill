@@ -741,8 +741,9 @@ export class Hud {
     this.headerB = y0 + 8 + Math.max(cardH + QH, 106);
     if (run.epic){ const eh = epicLine(this, g, 4, this.headerB + 2, W - 8); this.headerB += eh + 2; }      // an epic's stage and its budgets (iq-m5-187)
     const cy = y0 + 8 + cardH + 6 + QH, ch = 0;
-    // the fight's meter under the map while a fight plays and a moment after (view/fightmeter.js); never over the lair door's card
-    const meterOn = (run.inFight || (run.talEnd != null && run.t - run.talEnd < METER.linger)) && !run.result && !(run.door && run.state === 'run' && !run.doorPick);      // (drawn after the banner, below)
+    // the meter under the map from entering to leaving, the whole run's totals (view/fightmeter.js; the owner, 15 Dec: "the dps
+    // heal etc should stay up for the entire dungeon"); never over the lair door's card
+    const meterOn = !!run.tal && !run.result && !(run.door && run.state === 'run' && !run.doorPick);      // (drawn after the banner, below)
     // loot toast
     if (this.toast){ const dr = this.toast.drop, a = Math.min(1, (6 - this.toast.t) * 2);
       const nl = wrap(dr.name, cw - 35), dl = wrap(this.toast.up ? `${this.toast.who.toUpperCase()} EQUIPS  ·  +${this.toast.up < 9.95 ? this.toast.up : Math.round(this.toast.up)}%` : `${RNAME[dr.rar]}  ·  POWER ${dr.power}`, cw - 35);
@@ -762,8 +763,11 @@ export class Hud {
       /* (15 Dec) it moves down at once for a banner and stays there till the fight is over: a banner coming and going no longer
          moves its rows past one spot and back (the anti-flicker probe's "46" to "44" and "24" to "18" and back, a dungeon; a hold
          of 1.5 s still let the next banner push it back down) */
-      const my = MY && MY.run === run ? Math.max(want, MY.y) : want; this._meterY = {y: my, run};
-      this.meterBox = drawMeter(this, g, run, mx, my, foot - my, {fight: true}); } else this._meterY = null;
+      /* (15 Dec, up the whole dungeon) the spot it was pushed to is held through a fight and its linger; between fights, with no
+         banner across it, it goes back up under the map, so it never moves while a fight plays */
+      const fighting = run.inFight || (run.talEnd != null && run.t - run.talEnd < METER.linger);
+      const my = MY && MY.run === run && (fighting || want > y0 + 120) ? Math.max(want, MY.y) : want; this._meterY = {y: my, run};
+      this.meterBox = drawMeter(this, g, run, mx, my, foot - my, {whole: true}); } else this._meterY = null;
     // the lair door of a Deathmark battle (sim/run.js startDoor; iq-m5-330c, the user): the Steward's call said in words,
     // neither button lit; what each does under it; the bar's countdown said; left alone, the Steward's call goes ahead when it
     // runs out; a press asks first (CONFIRM / NOT YET), time standing still while it asks; CONFIRM acts at once (main.js onDoor)
@@ -3912,9 +3916,12 @@ export function haulRows(G, list){
 /* the contract's summary on its closing card (sim/meter.js meterOut): the most harm, the best healer, who took the most
    blows, each guild's totals when another guild came */
 function runTallyLines(S){ if (!S) return []; const who = r => `${String(r[0]).split(' ')[0]}${r[2] ? ` (${r[2]})` : ''} ${whole(r[1])}`, out = [];
-  if ((S.dmg || []).length) out.push([`Most harm: ${S.dmg.slice(0, 3).map(who).join(', ')}`, CREAM]);
-  if ((S.heal || []).length) out.push([`Best healer: ${who(S.heal[0])}`, GREEN]);
-  if ((S.took || []).length) out.push([`Took the most blows: ${who(S.took[0])}`, '#ffb070']);
+  /* (15 Dec, the owner: "a total at the end of the dungeon too"): the whole run's totals first, then the lists as the meter
+     ended on them (a summary kept before 15 Dec has no totals and its three names, as it was) */
+  if (S.tot) out.push([`Whole run: ${whole(S.tot.d)} harm done · ${whole(S.tot.h)} healed · ${whole(S.tot.t)} blows taken`, GOLD]);
+  if ((S.dmg || []).length) out.push([`Harm: ${(S.tot ? S.dmg : S.dmg.slice(0, 3)).map(who).join(', ')}`, CREAM]);
+  if ((S.heal || []).length) out.push([S.tot ? `Healing: ${S.heal.map(who).join(', ')}` : `Best healer: ${who(S.heal[0])}`, GREEN]);
+  if ((S.took || []).length) out.push([S.tot ? `Took the blows: ${S.took.map(who).join(', ')}` : `Took the most blows: ${who(S.took[0])}`, '#ffb070']);
   if ((S.guilds || []).length > 1) out.push([`By guild, harm done: ${S.guilds.map(q => `${q.ours ? '«G»' : q.name || 'another guild'} ${whole(q.d)}`).join(', ')}`, DIM]);
   return out; }
 function roman(n){ return ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][n - 1] || String(n); }
