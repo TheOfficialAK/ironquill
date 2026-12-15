@@ -17,7 +17,7 @@
    or the player's choice. GL (globalThis.__IQ_GL) holds the counts the frame meter and the checks read. */
 import { COUNT } from '../view/frameguard.js';
 
-export const GL = globalThis.__IQ_GL = {why: {tex: 0, blend: 0, smooth: 0, clip: 0}, trace: null, want: false, on: false, ok: null, why: null, lost: 0,
+export const GL = globalThis.__IQ_GL = {brk: {tex: 0, blend: 0, smooth: 0, clip: 0}, trace: null, want: false, on: false, ok: null, why: null, lost: 0,
   f: {batches: 0, quads: 0, uploads: 0, upPx: 0, fall: 0, layers: 0}, last: null, pages: 0, big: 0, texMB: 0, odd: Object.create(null)};
 
 const PAGE = 2048, PAD = 2, SMALL = 512, MAXQ = 16000, STRIDE = 20, FL = STRIDE/4;
@@ -97,7 +97,7 @@ class Chip {
   /* the pages full: all of them let go and filled again from what is drawn next (the long watch's towns, one after another) */
   resetPages(){ this.flush(); const gl = this.gl; for (const P of this.pages) gl.deleteTexture(P.t); this.pages = []; this.white = null; this.slots = new WeakMap(); for (const b of this.bigs.values()) gl.deleteTexture(b.t); this.bigs.clear(); this.tex = null; }
   use(t, blend, smooth, sc){ const gl = this.gl;
-    if (t !== this.tex || blend !== this.blend || smooth !== this.smooth || sc !== this.sc){ if (this.n){ const W = GL.why; W[t !== this.tex ? 'tex' : blend !== this.blend ? 'blend' : smooth !== this.smooth ? 'smooth' : 'clip']++; } this.flush();
+    if (t !== this.tex || blend !== this.blend || smooth !== this.smooth || sc !== this.sc){ if (this.n){ const W = GL.brk; W[t !== this.tex ? 'tex' : blend !== this.blend ? 'blend' : smooth !== this.smooth ? 'smooth' : 'clip']++; } this.flush();
       if (t !== this.tex){ gl.bindTexture(gl.TEXTURE_2D, t); this.tex = t; }
       if (blend !== this.blend){ setBlend(gl, blend); this.blend = blend; }
       if (smooth !== this.smooth){ gl.bindSampler(0, smooth ? this.lin : this.near); this.smooth = smooth; }

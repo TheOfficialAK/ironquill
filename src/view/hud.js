@@ -3156,6 +3156,11 @@ export class Hud {
     ly += 6; this.tipT(g, 'FRAME METER', x + 10, ly, GOLD, 'left', 'frameMeter'); ly += 12;
     this.tabs(g, x + 10, ly, w - 20, METER_SET.map(([v, nm]) => [String(v), nm, 'frameMeter']), String(S.meter), k => { setSetting(G, 'meter', +k); save(); }); ly += 22;
     para(S.meter ? 'Shown at the top left: frames drawn in the last second, the time the game spent on each, and drawing calls per frame. Turn it OFF for play.' : 'Off. Turn it ON to see what each frame asks of the phone, place by place.', DIM);
+    // how the world is drawn (WebGL stage 1, gfx/glbatch.js): CLASSIC (Canvas 2D) or the graphics chip, on this device, from the game's next start
+    { let cur = '0'; try { cur = localStorage.getItem('ironquill.drawing') === 'gpu' ? '1' : '0'; } catch (e) {} const GLS = globalThis.__IQ_GL || {};
+      ly += 6; this.tipT(g, 'DRAWING', x + 10, ly, GOLD, 'left', 'drawing'); ly += 12;
+      this.tabs(g, x + 10, ly, w - 20, [['0', 'CLASSIC', 'drawing'], ['1', 'GPU (TEST)', 'drawing']], cur, k => { try { if (k === '1') localStorage.setItem('ironquill.drawing', 'gpu'); else localStorage.removeItem('ironquill.drawing'); } catch (e) {} save(); }); ly += 22;
+      para(cur === '1' ? (GLS.on ? 'The world is drawn by the phone\'s graphics chip: the same picture, every light and effect kept, with far fewer drawing calls. A test: if anything looks wrong, choose CLASSIC.' : GLS.want && GLS.ok === false ? 'The graphics chip could not draw the game here, so it is drawn as before (CLASSIC).' : 'The graphics chip draws the world from the game\'s next start. Close and open the game to try it.') : (GLS.on ? 'Drawn as before from the game\'s next start.' : 'Drawn as before, by the phone\'s main processor. Choose GPU (TEST) to try the graphics chip, from the game\'s next start.'), DIM); }
     // sound (iq-m5-283; audio/sound.js): the score and the effects each on or off, and the volume; heard after the first touch
     ly += 6; { const half = Math.floor((w - 28)/2), row = (lbl, tip, k, xx) => { this.tipT(g, lbl, xx, ly, GOLD, 'left', tip);
         this.tabs(g, xx, ly + 12, half, SOUND_SWITCH.map(([v, nm]) => [String(v), nm, tip]), S[k] ? '1' : '0', v => { setSetting(G, k, v === '1'); save(); }); };
