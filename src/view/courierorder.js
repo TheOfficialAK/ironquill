@@ -4,7 +4,7 @@
    - courierCount: the free and the out couriers in one line, on every couriers sheet;
    - orderNeeds: what is worth getting across every town a courier can reach, grouped by need: gear that is better for a
      hero (sim/gearfirst.js buyFor, the stash's own bar: better for the first hero in the gear order, else passed to the
-     next; never a piece that is not better), recruits for the gaps (the Steward's own sim/steward.js guildLacks, and each
+     next; never a piece that is not better), recruits for the gaps (the squads' Wanted list, sim/wanted.js stewardWanted, for each
      squad's free seat without its front or its healer), gems for free sockets in the Company's gear, skill books for a
      calling the guild has, healing draughts while the pack is short, and a faster way to travel; each row with what, for
      whom, the town, the hours there and back and the price;
@@ -16,9 +16,8 @@ import { placeById } from '../sim/world.js';
 import { courierPlaces, servicesAt, SERVICE_USE, shelf, recruitsAt, draughtCost, DRAUGHT_CAP, gemsAt, booksAt, mountsAt, bedsFree, serviceName } from '../sim/services.js';
 import { courierPlan, couriersOut, COURIER, lineNow, whyNoCourier, sendCourier, riders } from '../sim/couriers.js';
 import { buyFor, gearOrder } from '../sim/gearfirst.js';
-import { guildLacks } from '../sim/steward.js';
-import { isFront, isHealer, lacking } from '../sim/classes.js';
-import { seatsOf } from '../sim/squads.js';
+import { stewardWanted, fitsRole, ROLES } from '../sim/wanted.js';      // the squads' Wanted list: the recruits the ORDER list offers fill its asks (14 Dec)
+import { isFront, isHealer } from '../sim/classes.js';
 import { servedTier } from '../sim/served.js';
 import { fixTown, STABLE } from '../sim/town.js';
 import { GEMS } from '../sim/forge.js';
@@ -117,12 +116,10 @@ function needsNow(G){
       .map(({q, V}) => row({key: 'g:' + q.it.uid, what: `${first(V.who)}: ${an('better ' + pieceWord(q.it))}`, who: V.who, item: q.it, rar: q.it.rar, sub: q.it.name, svcName: serviceName(q.pl, q.svc), tip: {item: q.it}}, {place: q.pl, k: 'item', svc: q.svc, uid: q.it.uid, name: q.it.name})).filter(Boolean);
     if (rows.length) out.push([['gear', 'BETTER GEAR FOR THE HEROES', 'orderGear', rows], null]);
     else out.push([['gear', 'BETTER GEAR FOR THE HEROES', 'orderGear', []], 'Nothing on any shelf the couriers reach is better than what the heroes wear or the stash already holds for them.']); }
-  // recruits for the gaps: the guild's own lack (the Steward's), then each squad with a free seat and no front or healer
-  { const free = bedsFree(G), gaps = [];
-    const want = guildLacks(G); if (want){ const fit = want === 'knight' ? isFront : want === 'cleric' ? isHealer : want === 'paladin' ? (c => isFront(c) && isHealer(c)) : (c => c === want);
-      gaps.push({fit, why: want === 'knight' ? 'the guild is short of heroes for the front' : want === 'cleric' ? 'the guild is short of healers' : want === 'paladin' ? 'the guild is short at the front and of healers' : `the guild has no ${want}`}); }
-    for (const q of ((G.squads || {}).list || [])){ const cls = (q.members || []).map(n => G.heroes[n] && G.heroes[n].cls).filter(Boolean); if (cls.length >= seatsOf(G, q)) continue;
-      for (const s of lacking(cls)) gaps.push({fit: s === 'front' ? isFront : isHealer, why: `${q.name} has a free seat and no ${s === 'front' ? 'one at the front' : 'healer'}`}); }
+  // recruits for the gaps: the Wanted list's asks still open after the heroes in no squad are seated (sim/wanted.js), hard
+  // asks first, the squad's own first, a new squad's after
+  { const free = bedsFree(G), W = stewardWanted(G), gaps = W.hire.slice().sort((a, b) => (b.hard - a.hard) || ((a.q ? 0 : 1) - (b.q ? 0 : 1)))
+      .map(w => ({fit: c => fitsRole(c, w.role), why: `${w.q ? w.q.name : 'a new squad'} wants ${an(ROLES[w.role].word)}${w.hard ? '' : ' (would help)'}`}));
     const pool = []; for (const pl of places) for (const S of svcsOf(pl, 'recruits')) for (const p of recruitsAt(G, pl, S.svc)) pool.push({p, pl, svc: S.svc});
     pool.sort((a, b) => (b.p.lv - a.p.lv) || (b.p.acumen - a.p.acumen) || (P(a.pl).hours - P(b.pl).hours));
     const used = new Set(), rows = [], mk = (e, why) => row({key: 'r:' + e.p.key, what: `${e.p.name}, ${an(e.p.cls)} at level ${e.p.lv}`, who: null, rec: e.p, sub: why.replace(/^./, c => c.toUpperCase()) + '.', svcName: serviceName(e.pl, e.svc), tip: 'class:' + e.p.cls}, {place: e.pl, k: 'recruit', svc: e.svc, key: e.p.key, name: e.p.name, rec: e.p});
