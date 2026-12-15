@@ -276,6 +276,7 @@ const SETUP = {
       if (cov !== false && FH.calls > BUD.B.sheet.calls){ bad++; console.log(`   over its budget: ${FH.calls} drawing calls a frame with a full-screen page open, ${BUD.B.sheet.calls} allowed (view/framebudget.js)`); }
       await p.evaluate(() => { window.__iq.hud.modal = window.__dfPrev || null; window.__dfPrev = undefined; }); await p.waitForTimeout(900);
       const FB = await frames(1); if (FB.world < 50){ bad++; console.log(`   the scene not drawn again once the sheet closed: ${FB.world} calls a frame`); } }
+    if (process.env.SHOT){ await p.evaluate(() => window.__iq.setSpeed(0)); await p.waitForTimeout(400); const buf = await p.screenshot({type: 'jpeg', quality: 72}), s = buf.toString('base64'); for (let k = 0; k*3000 < s.length; k++) console.log('@@SHOT ' + (GPU ? 'gpu' : 'classic') + '-' + kind + ' ' + k + ' ' + s.slice(k*3000, (k + 1)*3000)); await p.evaluate(() => window.__iq.setSpeed(1)); }
     rows.push(row);
     await p.evaluate(() => { const q = window.__iq; q.hud.modal = null; q.hud.watchScene = false; if (q.endWar) q.endWar(); q.setSpeed(1); });
   }
