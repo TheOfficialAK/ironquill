@@ -1074,6 +1074,15 @@ export class HallMap {
   /* someone else of the watch on the treasure room's door (heroOnly: a hero on guard duty) */
   atVaultDoor(w, heroOnly){ const P = this.vaultPost(); return !!P && [...this.walkers.values()].some(o => o !== w && o.job && o.job.vdoor && (!heroOnly || !o.staff) && Math.hypot(o.x - P[0], o.y - P[1]) < 1.2); }
   /* a guard standing a door: the Counting House's under its eave, the treasure room's in the great hall, a held line's idle */
+  /* a stand of the walk's own stone under a fixed door post (15 Dec, the owner on guards on the grass): the Counting House's
+     guard and the Master Emeritus's door warden stood their whole watch on the turf beside the door's walk; their cell
+     and the cells back to the walk (at most three, in a short spur off it, as the lanes run) laid in that walk's stone,
+     so the post stands on paving without anyone standing in the walk itself */
+  stands(){ const d = this.L.d; if (!d.fk) return; const W = d.W, GR = 4, open = i => d.tiles[i] === 1 && !d.block[i];
+    for (const P of [this.countPost(), this.doorPost()]){ if (!P) continue; const X = Math.floor(P[0]), Y = Math.floor(P[1]), i0 = Y*W + X; if (!open(i0) || d.fk[i0] !== GR) continue;
+      let best = null; for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) for (let n = 1; n <= 3; n++){ const x = X + dx*n, y = Y + dy*n, i = y*W + x; if (x < 0 || y < 0 || x >= W || y >= d.H || !open(i)) break;
+        if (d.fk[i] !== GR){ if (!best || n < best.n) best = {n, dx, dy, k: d.fk[i]}; break; } }
+      if (!best) continue; for (let n = 0; n < best.n; n++) d.fk[(Y + best.dy*n)*W + X + best.dx*n] = best.k; } }
   doorStand(P, post, o){ const vault = post === 'vault', wet = !vault && this.sky && this.sky.shelter, night = this.hour < 6 || this.hour >= 20;
     return {spot: {at: P.slice(), face: vault || post === 'trophy' ? {x: P[0], y: P[1] + 2} : {x: P[0] + (post === 'ward' ? -2 : 2), y: P[1]}}, act: 'stand', pose: 'look', dur: o && o.hero ? 20 : 6, phase: 'work', door: true, vdoor: vault, wet,
       words: vault ? (night ? 'On the night watch outside the treasure room\'s door, a hand on the haft.' : 'On guard outside the treasure room\'s door, facing out into the great hall.')
@@ -1230,7 +1239,7 @@ export class HallMap {
     // after a raid on the hall (iq-m5-276, addition 31): the damage seen until it is mended, with the masons at the gate and the household sweeping up
     { const A = ((g.realm && g.realm.raids) || {}).after; this.after = A && (g.clock || 0) < A.until ? A : null; }
     if (key !== this.key){ { const was = this.sites || [], now = sitesOf(g, null); if (was.some(q => !now.some(n => n.room === q.room)) && this.key) this.justDone = {until: (g.clock || 0) + DAY}; }      // a room, wing or the memorial just finished: talked about for a day (iq-m5-198)
-      this.key = key; this.L = buildHall(g, seatCountry(g) ? {country: seatCountry(g), site: (g.realm.seat || {}).site, mirror: seatMirror(g)} : undefined);      /* (the new seat in its own country's stone, sim/newseat.js) */ this.objs = (this.L.d.objs || []).slice(); this.coopAt = null; this.closeUp(); this.dress(); this.S = this.keepWalkable(this.spots()); this.U = this.uses(); this.QS = this.quarterSpots(); this.seats = seatBook(this.L.d, this.objs.concat(this.r3 || []), {walk: (x, y) => this.walkable(x, y)}); this.shots = []; for (const w of this.walkers.values()){ unseat(w, null); w.path = null; w.wait = 0; w.job = null; } this.cam = null; }
+      this.key = key; this.L = buildHall(g, seatCountry(g) ? {country: seatCountry(g), site: (g.realm.seat || {}).site, mirror: seatMirror(g)} : undefined);      /* (the new seat in its own country's stone, sim/newseat.js) */ this.objs = (this.L.d.objs || []).slice(); this.coopAt = null; this.closeUp(); this.dress(); this.stands(); this.S = this.keepWalkable(this.spots()); this.U = this.uses(); this.QS = this.quarterSpots(); this.seats = seatBook(this.L.d, this.objs.concat(this.r3 || []), {walk: (x, y) => this.walkable(x, y)}); this.shots = []; for (const w of this.walkers.values()){ unseat(w, null); w.path = null; w.wait = 0; w.job = null; } this.cam = null; }
     const hr = Math.floor(((g.clock || 0) % DAY) / (DAY/24)); this.hour = hr; this.hourF = ((g.clock || 0) % DAY) / (DAY/24); setNight(hr < 6 || hr >= 20); this.sky = weatherAt(g); this.shift = guardShift(g, hr, [...away]);
     const home = Object.entries(g.heroes || {}).filter(([n]) => !away.has(n)), R = this.L.rooms;
     const gate = () => { const [x, y] = this.spot('gate'); return [x, y]; };
