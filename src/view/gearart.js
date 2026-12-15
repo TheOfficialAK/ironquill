@@ -194,13 +194,9 @@ export function drawGearFx(g, h, layers, x, y, flip, s, now, R){
 /* what glows off a weapon drawn behind the body (iq-m5-408): drawn on a picture of its own, the figure cut out of it (as it
    covers the weapon itself), then laid added as it would have been; at its full strength where it shows */
 const BEH = {c: null};
-/* (15 Dec) the picture only as large as the figure and its reach (R.bb: the look's box, a weapon's swing and the motes' rise
-   about it), cleared and laid by that much, not a square of 112 a scale every time: the same glow, a third of the pixels
-   (the night raid's frame work, 28 ms against 407's 22); a figure turned over (downed) keeps the square */
-function behind(g, R, x, y, s, fn){ if (typeof document === 'undefined') return; const B = R.bb;
-  const X = B ? Math.floor(B[0]) : Math.round(x - 56*s), Y = B ? Math.floor(B[1]) : Math.round(y - 84*s), w = B ? Math.ceil(B[2]) - X : 112*s, h = B ? Math.ceil(B[3]) - Y : 112*s; if (!(w > 0 && h > 0)) return;
+function behind(g, R, x, y, s, fn){ if (typeof document === 'undefined') return; const w = 112*s, h = 112*s, X = Math.round(x - 56*s), Y = Math.round(y - 84*s);
   let c = BEH.c; if (!c || c.width < w || c.height < h){ c = BEH.c = document.createElement('canvas'); c.width = w; c.height = h; }      /* (drawlint: one kept picture, cleared a use) */
-  const q = c.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-over'; q.globalAlpha = 1; q.clearRect(0, 0, w, h); q.imageSmoothingEnabled = false;
+  const q = c.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-over'; q.globalAlpha = 1; q.clearRect(0, 0, c.width, c.height); q.imageSmoothingEnabled = false;
   q.setTransform(1, 0, 0, 1, -X, -Y); q.save(); R.at(q, 'weap'); fn(q); q.restore(); R.cover(q); q.setTransform(1, 0, 0, 1, 0, 0);
   g.save(); g.globalCompositeOperation = 'lighter'; g.drawImage(c, 0, 0, w, h, X, Y, w, h); g.restore(); }
 /* skyiron's own look (iq-m5-219): the meteoric iron's cold blue-grey catching the light, a sheen that runs down the
