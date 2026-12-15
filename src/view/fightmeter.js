@@ -32,7 +32,8 @@ function linesOf(run, G, o){ const now = performance.now(), K = KEPT.get(run);
   if (o.whole) L.push(live > 0 ? {t: 'WHOLE RUN', col: CREAM, head: true, v: `FIGHT ${live} ON`, vcol: HARM} : {t: 'WHOLE RUN', col: CREAM, head: true, v: live < 0 ? `${-live} FOUGHT` : 'NO FIGHT YET', vcol: FAINT});      /* (a dungeon, 15 Dec: up from entering to leaving, every fight added in) */
   L.push({t: `DAMAGE · TOP ${M.top}`, col: GOLD, head: true}); rows(M.dmg, M.top, HARM);
   L.push({t: 'HEALING', col: GOLD, head: true}); rows(M.heal, METER.heal, GREEN);
-  L.push({t: 'TOOK THE BLOWS', col: GOLD, head: true}); rows(M.took, METER.took, AMBER);
+  L.push({t: 'TOOK THE BLOWS', col: GOLD, head: true});      /* (15 Dec) the whole blows aimed at each, and under each the part ward, armour and shield soaked */
+  if (!M.took.length) L.push({t: 'None yet', col: FAINT}); else M.took.slice(0, METER.took).forEach((r, i) => { L.push({t: `${i + 1}. ${first(r.name)}`, col: colOf(r), v: whole(r.v), vcol: AMBER}); if (r.soak) L.push({t: '   soaked', col: FAINT, v: whole(r.soak), vcol: FAINT}); });
   if (M.guilds.length){ L.push({t: 'BY GUILD, DAMAGE', col: GOLD, head: true}); for (const q of M.guilds.slice(0, 4)) L.push({t: q.ours ? '«G»' : q.name || 'Another guild', col: q.ours ? CREAM : THEIRS, v: whole(q.d), vcol: HARM}); }
   for (const l of L) l.s = l.v != null ? fit(l.t, FM.w - 12 - textWidth(l.v)) : l.t;      /* (each line's words fitted once, beside its number) */
   KEPT.set(run, {at: now, fight: !!o.fight, live, L, order: M.order, orderAt: M.orderAt}); return L; }

@@ -3918,10 +3918,11 @@ export function haulRows(G, list){
 function runTallyLines(S){ if (!S) return []; const who = r => `${String(r[0]).split(' ')[0]}${r[2] ? ` (${r[2]})` : ''} ${whole(r[1])}`, out = [];
   /* (15 Dec, the owner: "a total at the end of the dungeon too"): the whole run's totals first, then the lists as the meter
      ended on them (a summary kept before 15 Dec has no totals and its three names, as it was) */
-  if (S.tot) out.push([`Whole run: ${whole(S.tot.d)} harm done · ${whole(S.tot.h)} healed · ${whole(S.tot.t)} blows taken`, GOLD]);
+  if (S.tot) out.push([`Whole run: ${whole(S.tot.d)} harm done · ${whole(S.tot.h)} healed · ${whole(S.tot.t)} blows taken${S.tot.s ? ` (${whole(S.tot.s)} soaked)` : ''}`, GOLD]);
   if ((S.dmg || []).length) out.push([`Harm: ${(S.tot ? S.dmg : S.dmg.slice(0, 3)).map(who).join(', ')}`, CREAM]);
   if ((S.heal || []).length) out.push([S.tot ? `Healing: ${S.heal.map(who).join(', ')}` : `Best healer: ${who(S.heal[0])}`, GREEN]);
-  if ((S.took || []).length) out.push([S.tot ? `Took the blows: ${S.took.map(who).join(', ')}` : `Took the most blows: ${who(S.took[0])}`, '#ffb070']);
+  { const sk = i => (S.soak || [])[i] ? ` (${whole(S.soak[i])} soaked)` : '';      /* (15 Dec: the whole blows taken, and the part soaked) */
+    if ((S.took || []).length) out.push([S.tot ? `Took the blows: ${S.took.map((r, i) => who(r) + sk(i)).join(', ')}` : `Took the most blows: ${who(S.took[0])}${sk(0)}`, '#ffb070']); }
   if ((S.guilds || []).length > 1) out.push([`By guild, harm done: ${S.guilds.map(q => `${q.ours ? '«G»' : q.name || 'another guild'} ${whole(q.d)}`).join(', ')}`, DIM]);
   return out; }
 function roman(n){ return ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][n - 1] || String(n); }
