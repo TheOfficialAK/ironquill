@@ -753,21 +753,17 @@ export class Hud {
       nl.forEach((l, i) => T(g, l, 31, ty + 5 + i*10, RCOL[dr.rar])); dl.forEach((l, i) => T(g, l, 31, ty + 5 + (nl.length + i)*10, this.toast.up ? GREEN : DIM)); g.globalAlpha = 1; }
     // banner
     if (this.banner){ const b = this.banner, a = Math.min(1, b.t * 3, (3.2 - b.t) * 2); g.globalAlpha = Math.max(0, a);
-      const w = Math.max(textWidth(b.sub), textWidth(b.text)*2) + 24, x = Math.round((W - w)/2), y = Math.max(Math.round(H*.30), (this.headerB || 0) + 6, this.toast && this._toastB ? this._toastB + 6 : 0);      /* (below a tall dungeon card, iq-m5-330c, and the loot toast, iq-m5-331) */
-      panel(g, x, y, w, 30); bigPixel(g, b.text, W/2, y + 3, b.text.startsWith('DEATH') ? '#ff7a6a' : GOLD); T(g, b.sub, W/2, y + 19, DIM, 'center'); g.globalAlpha = 1;
+      const w = Math.max(textWidth(b.sub), textWidth(b.text)*2) + 24; let x = Math.round((W - w)/2), y = Math.max(Math.round(H*.30), (this.headerB || 0) + 6, this.toast && this._toastB ? this._toastB + 6 : 0);      /* (below a tall dungeon card, iq-m5-330c, and the loot toast, iq-m5-331) */
+      /* (15 Dec, the owner: the meter "under menu no idea why its floating below") the meter stays docked under the map and
+         the banner makes room: moved left clear of its column where it fits, else set just under it */
+      { const mb = meterOn && this._meterDock; if (mb && x + w > mb.x - 4 && y < mb.y + mb.h + 4 && y + 30 > mb.y - 4){ if (w <= mb.x - 8) x = Math.max(4, mb.x - 4 - w); else y = mb.y + mb.h + 4; } }
+      const bc = x + w/2; panel(g, x, y, w, 30); bigPixel(g, b.text, bc, y + 3, b.text.startsWith('DEATH') ? '#ff7a6a' : GOLD); T(g, b.sub, bc, y + 19, DIM, 'center'); g.globalAlpha = 1;
       this._bannerBox = {x, y, w, h: 30}; } else this._bannerBox = null;
-    // the fight's meter under the map while a fight plays and a moment after (view/fightmeter.js); never over the lair door's
-    // card, and starting under a banner that crosses its column (14 Dec, the UI audit: its rows had run through CAMPED FOR THE NIGHT)
-    if (meterOn){ const mx = W - FM.w - 4, B = this._bannerBox, foot = H - 40 - (this.bottom || 0) - 34 - 74 - 72;
-      const want = B && B.x + B.w > mx && B.y + B.h > y0 + 120 ? Math.max(y0 + 120, B.y + B.h + 4) : y0 + 120, MY = this._meterY;
-      /* (15 Dec) it moves down at once for a banner and stays there till the fight is over: a banner coming and going no longer
-         moves its rows past one spot and back (the anti-flicker probe's "46" to "44" and "24" to "18" and back, a dungeon; a hold
-         of 1.5 s still let the next banner push it back down) */
-      /* (15 Dec, up the whole dungeon) the spot it was pushed to is held through a fight and its linger; between fights, with no
-         banner across it, it goes back up under the map, so it never moves while a fight plays */
-      const fighting = run.inFight || (run.talEnd != null && run.t - run.talEnd < METER.linger);
-      const my = MY && MY.run === run && (fighting || want > y0 + 120) ? Math.max(want, MY.y) : want; this._meterY = {y: my, run};
-      this.meterBox = drawMeter(this, g, run, mx, my, foot - my, {whole: true}); } else this._meterY = null;
+    // the fight's meter docked right under the map and the speed box from entering to leaving (view/fightmeter.js), never
+    // over the lair door's card; it never moves: a banner that would cross its column makes room instead (above). (15 Dec, the
+    // owner's photo: it had been pushed down under a fight's banner and held there the whole fight, floating mid-screen)
+    if (meterOn){ const mx = W - FM.w - 4, my = y0 + 120, foot = H - 40 - (this.bottom || 0) - 34 - 74 - 72;
+      this.meterBox = this._meterDock = drawMeter(this, g, run, mx, my, foot - my, {whole: true}); }      /* (_meterDock: last frame's, for the banner drawn before it) */
     // the lair door of a Deathmark battle (sim/run.js startDoor; iq-m5-330c, the user): the Steward's call said in words,
     // neither button lit; what each does under it; the bar's countdown said; left alone, the Steward's call goes ahead when it
     // runs out; a press asks first (CONFIRM / NOT YET), time standing still while it asks; CONFIRM acts at once (main.js onDoor)
