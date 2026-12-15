@@ -283,6 +283,12 @@ export const poseOf = (type) => (USES[type] && USES[type].pose) || null;
 /* the kinds anyone on an errand out of doors may use (wells, pumps, troughs, the washing line, woodstacks, coops...) */
 export const FOLK = new Set(Object.entries(USES).filter(([, u]) => u.folk).map(([k]) => k));
 /* the kinds the Guild Quarter's people of a work use */
+/* the new pieces of a room's work (twice the art, 15 Dec): whoever works in a room of the Guild Quarter (its staff and
+   household, by their work) also sees to the new pieces there that are worked, tended, gathered at or traded over (the
+   copper, the kneading trough, the counting table, the sawpit), as they do the room's older furniture; the pieces for
+   leisure (play, read, pray, sit, eat) are the heroes' at their ease (view/hallmap.js freeJob) */
+const ROOM_WORK = new Set(['work', 'tend', 'gather', 'trade', 'draw', 'warm']);
+export function roomWorkKinds(){ const out = new Set(); for (const [id, e] of Object.entries(MORE)) if (e.use && USES[id] && USES[id].hall && e.life && ROOM_WORK.has(e.life.use) && !/^(strike|shoot)$/.test(USES[id].pose)) out.add(id); return out; }
 export function hallKinds(key){ const out = new Set(); for (const [k, u] of Object.entries(USES)) if (u.hall && u.hall.includes(key)) out.add(k); return out; }
 
 /* the free cells round a placed thing {type, x, y, w, h, v} (a model) or a sprite prop {type, x, y} a user stands on to
