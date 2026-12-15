@@ -3,6 +3,7 @@
    tone and air (view/settinglook.js floorLook) and three pieces of its own standing in its rooms (view/dundress.js, the
    models in view/propart.js). A far band (sim/climb.js farBand) dresses as the first band of its pairing (`crest`).
    Pure data; view only. */
+import { TOWER } from '../world/more/tower.js';      // twice the art (15 Dec): each band's three new pieces
 const W = (ramp, o) => Object.assign({ramp, fp: .5, gap: 1, fxGlow: true}, o);
 const glow = c => [0, 0, c];      // (a window's light, drawn over it: view/wallart.js)
 /* each band's wall (R10, the user: "round walls, since it's a tower"): a thick wall of coursed masonry in the band's own
@@ -54,6 +55,14 @@ export const TOWER_BANDS = {
   mirror: {floor: [44, 42, 58, .36], air: 'rgb(40,38,58)', props: ['blackmirror', 'glassshards', 'veiledmirror'], base: 'crypt'},
   cistern: {floor: [70, 84, 100, .3], air: 'rgb(54,64,84)', props: ['moonbasin', 'shellheap', 'tidecolumn'], base: 'sewer'},
   heart: {floor: [86, 64, 104, .34], air: 'rgb(60,40,80)', props: ['heartvein', 'mawstone', 'heartsac'], base: 'crypt'}};
+/* twice the art (15 Dec): each band's three new pieces (src/world/more/tower.js, in the bands' order, three a band; models in
+   view/more/tower.js) stand with its first three round the hall's wall and in its alcoves, taken in turn with them (old,
+   new, old, new ...) so a hall shows both; TOWER_MORE is the density knob (how many of the three join: the later density
+   step after WebGL may stand more a floor). View only: view/dundress.js towerPieces reads props as before */
+export const TOWER_MORE = 3;
+{ const ids = Object.keys(TOWER), bands = Object.keys(TOWER_BANDS); if (ids.length !== bands.length*3) throw new Error('towerdress: three new pieces a band');
+  bands.forEach((b, k) => { const T = TOWER_BANDS[b], more = ids.slice(k*3, k*3 + 3).slice(0, TOWER_MORE), old = T.props.slice(); T.more = more; T.props = [];
+    for (let i = 0; i < Math.max(old.length, more.length); i++){ if (old[i]) T.props.push(old[i]); if (more[i]) T.props.push(more[i]); } }); }
 /* each band's light inside its tower (R10, the user found the halls too dark to read): its air raised to a brightness by
    the way, keeping its tint; the Spire open to the sky's light, the Roots dim but readable, the Furnace Veins a red glow */
 const AMB = {spire: 222, roots: 160}, SPIRE = ['oathstair', 'belfries', 'gardens', 'cloisters', 'stormcrown', 'heights', 'orrery', 'shattered', 'sunward', 'crown'];

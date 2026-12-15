@@ -69,6 +69,7 @@ import { flagAt } from './bannerart.js';      // the guild's banner, its design 
 const gflag = (c, g, x, y, W, H, wv = 0) => flagAt(c, x - 1, y - 1, heraldryOf(g), A.GUILD, W, H, wv);
 const REALM_WOODS = realmWoods();
 import * as A from './realmart.js';
+import { MASS, massSteps, drawWind } from './realm/mass.js';      // the woods' canopies and the ranges as whole masses, the wind over the crowns (15 Dec)
 import { SIGHTS, sightPos, sightNow } from '../sim/sights.js';      // sights by the roads (iq-m5-309)
 import { dress209, hedgeOdds } from './realmdress209.js';      // the fen's and the Cinder Reach's working country, the Heartland's hedges lighter (iq-m5-209)
 import { RLAP, drawRealmLap, drawLandingBoats } from './realmlap.js';
@@ -766,7 +767,7 @@ export class World {
     // the scenery: one item at most in each 7-pixel cell, by the ground, kept off water, roads, places and sites
     const sc = document.createElement('canvas'); sc.width = W + PADX*2; sc.height = H + PADT + PADB; const sg = sc.getContext('2d'), items = [];
     const xing = this.crossings.filter(q => q.x > X0 - 40 && q.x < X0 + CH + 40 && q.y > Y0 - 40 && q.y < Y0 + CH + 40);
-    const ox = minIX - PADX, oy = minIY - PADT, place = (x, y, s, d) => items.push({x, y, s, d: d == null ? x + y : d});
+    const ox = minIX - PADX, oy = minIY - PADT; let massCover = null; const place = (x, y, s, d) => { if (massCover && massCover(x, y)) return; items.push({x, y, s, d: d == null ? x + y : d}); };      /* (nothing single stands where a wood's canopy or a range stands as one mass: view/realm/mass.js) */
     const blockedAt = (x, y, m) => { for (const z of zones) if (Math.hypot(x - z.x, y - z.y) < z.r + m) return true; for (const s of SITES) if (!s.gone && Math.hypot(x - s.x, y - s.y) < 26 + m) return true; for (const p of PLACES) if (p.dyn && Number.isFinite(p.x) && Math.hypot(x - p.x, y - p.y) < 34 + m) return true;
       for (const [x1, y1, x2, y2] of roads) if (segDist(x, y, x1, y1, x2, y2) < 5 + m) return true; for (const [x1, y1, x2, y2] of trailsHere) if (segDist(x, y, x1, y1, x2, y2) < 3 + m) return true;
       for (const [gx, gy] of this.gates) if (Math.hypot(x - gx, y - gy) < 22 + m) return true; if (Math.hypot(x - NORTH_MARKS.whitecrown[0], y - NORTH_MARKS.whitecrown[1]) < 34 + m) return true; for (const SG of SIGHTS) if (Math.hypot(x - SG.x, y - SG.y) < 24 + m) return true; for (const [x1, y1, x2, y2, w] of rivers) if (segDist(x, y, x1, y1, x2, y2) < w + 4 + m) return true;
@@ -829,6 +830,23 @@ export class World {
     const farmsteads = PL.hits.filter(q => q.kind === 'village' && Math.abs(q.x - X0 - CH/2) < CH/2 + q.R + 40 && Math.abs(q.y - Y0 - CH/2) < CH/2 + q.R + 40);
     // poplar avenues along some roads on the way into villages and towns, and here and there in open country: one side
     // or both, by the stretch of road
+    /* the standing country painted as whole masses (view/realm/mass.js; the user, 15 Dec: "less like a bunch of stickers
+       stuck on a wall ... a static 3D layers bunch of trees depending if there's a path through it or not"): a wood's thick
+       one canopy, a range one ridged mass, opened wherever a way, a place or a site keeps its room; reckoned over wide
+       margins so a crown or a ridge on the chunk's border is the same from both sides */
+    let MC = null;
+    if (MASS.on){ const P2 = 80, wide = list => list.filter(q => Math.max(q[0], q[2]) > X0 - P2 && Math.min(q[0], q[2]) < X0 + CH + P2 && Math.max(q[1], q[3]) > Y0 - P2 && Math.min(q[1], q[3]) < Y0 + CH + P2), inB = (x, y, r) => x + r > X0 - P2 && x - r < X0 + CH + P2 && y + r > Y0 - P2 && y - r < Y0 + CH + P2;
+      const disc = [], seg = [];
+      for (const z of PL.zones) if (inB(z.x, z.y, z.r)) disc.push([z.x, z.y, z.r]); for (const q of SITES) if (!q.gone && inB(q.x, q.y, 26)) disc.push([q.x, q.y, 26]); for (const q of PLACES) if (q.dyn && Number.isFinite(q.x) && inB(q.x, q.y, 34)) disc.push([q.x, q.y, 34]);
+      for (const [gx, gy] of this.gates) if (inB(gx, gy, 22)) disc.push([gx, gy, 22]); disc.push([NORTH_MARKS.whitecrown[0], NORTH_MARKS.whitecrown[1], 34]); for (const SG of SIGHTS) if (inB(SG.x, SG.y, 24)) disc.push([SG.x, SG.y, 24]);
+      for (const [x1, y1, x2, y2] of wide(this.roads)) seg.push([x1, y1, x2, y2, 5]); for (const [x1, y1, x2, y2] of wide(this.trails || [])) seg.push([x1, y1, x2, y2, 3]); for (const [x1, y1, x2, y2, w] of wide(this.rivers)) seg.push([x1, y1, x2, y2, w + 4]);
+      for (const q of this.crossings) if (inB(q.x, q.y, 60)) seg.push([q.a[0], q.a[1], q.b[0], q.b[1], 12]);
+      const front = PL.zones.filter(z => z.place && inB(z.x, z.y, z.r + 90)).map(z => ({x: z.x, y: z.y, y0: -10, y1: z.r + 90, xr: z.r + 80}));
+      const NS = SITES.filter(q => q.x > X0 - 120 && q.x < X0 + CH + 120 && q.y > Y0 - 120 && q.y < Y0 + CH + 120), kindNear = (x, y) => { const k = this.nearSites; this.nearSites = NS; try { return this.kindAt(x, y); } finally { this.nearSites = k; } };
+      MC = yield* massSteps({X0, Y0, CH, ox, oy, W: sc.width, H: sc.height, kindAt: kindNear, regionAt, n, n2, dens: (x, y) => n2(x/36 + 13, y/36 + 7, 2), obst: {disc, seg}, lakeAt: (x, y) => this.lakeAt(x, y), front,
+        leaf: (x, y, h, reg) => bareAt(x, y) ? -1 : leafPal(x, y, h, reg, h < .6 ? 1 : 0), tone: toneAt, snowy: snowyAt, snowAt: (x, y) => this.snowCover(x, y), winter: SN.grass === 'winter',
+        cinderAsh: (x, y) => regionAt(x, y) === 'cinder' && [[18, 0], [-18, 0], [0, 18], [0, -18]].some(([a, b]) => kindNear(x + a, y + b) === 'ash')});      /* (a step of the bake each, spread over frames) */
+      if (MC) massCover = MC.cover; }
     const avenue = [];
     for (const [x1, y1, x2, y2] of roads){ const L = Math.hypot(x2 - x1, y2 - y1); if (L < 30) continue; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, hs = hsh(Math.round(x1 + x2), Math.round(y1 + y2), 69);
       if (hs > .55) continue; const sides = hs < .2 ? [-1, 1] : hs < .38 ? [-1] : [1];
@@ -1036,7 +1054,7 @@ export class World {
     // mountains, on a coarser grid, biggest where the ground is highest
     const Gm = 38;
     yield;      // (a step of the bake, bakeSteps: placing the scenery spread over frames too)
-    for (let j = Math.floor(Y0/Gm); j < (Y0 + CH)/Gm; j++) for (let i = Math.floor(X0/Gm); i < (X0 + CH)/Gm; i++){
+    if (!(MASS.on && MASS.peaks)) for (let j = Math.floor(Y0/Gm); j < (Y0 + CH)/Gm; j++) for (let i = Math.floor(X0/Gm); i < (X0 + CH)/Gm; i++){      /* (the ranges painted as one mass when MASS.peaks: view/realm/mass.js) */
       const x = i*Gm + hsh(i, j, 21)*Gm*.8, y = j*Gm + hsh(j, i, 22)*Gm*.8; if (x < X0 || x >= X0 + CH || y < Y0 || y >= Y0 + CH) continue;
       if (kAt(x, y) !== 'peaks' || blockedAt(x, y, 6)) continue;
       if (zones.some(z => z.place && y > z.y - 10 && y - z.y < z.r + 90 && Math.abs(x - z.x) < z.r + 80)) continue; const ridge = n(x/170 + 30, y/170, 3); if (ridge < .5 || hsh(i, j, 24) < .3) continue;      // the mountains stand in ranges along ridges, with high moor between      // (never a mountain in front of a place, hiding its houses: iq-m5-189, Morrandt under the peaks)
@@ -1068,8 +1086,10 @@ export class World {
     for (const f of this.ferries) if (f.x >= X0 && f.x < X0 + CH && f.y >= Y0 && f.y < Y0 + CH) for (const [e, sg] of [[f.a, 1], [f.b, -1]]) items.push({x: e[0], y: e[1], s: A.slipway(f.ux*sg, f.uy*sg), d: e[0] + e[1], noShadow: 'own'});      // a ferry's slipway on each bank
     for (const L of this.landings) if (L.x >= X0 && L.x < X0 + CH && L.y >= Y0 && L.y < Y0 + CH){ items.push({x: L.x, y: L.y, s: A.jetty(L.len, L.ux, L.uy), d: L.x + L.y + (L.ux + L.uy)*L.len/2, noShadow: 'own'});
       if (!RLAP.on){ const bt = Math.max(4.6, L.len*.6), bx = L.x + L.ux*bt - L.uy*5, by = L.y + L.uy*bt + L.ux*5; /* the rowing boat alongside, afloat (police: rowInRiver) */ items.push({x: bx, y: by, s: A.vessel('rowboat', L.len, A.headOf(L.ux, L.uy)), d: bx + by, noShadow: 'own'}); } }      // (iq-m5-209: else drawn live, bobbing: view/realmlap.js)
+    if (MC) for (const b of MC.bands) items.push({x: 0, y: 0, s: {c: b.c, ax: -(ox + b.x), ay: -(oy + b.y)}, d: b.d, noShadow: 'own', mass: b});      /* (the masses' depth bands sort with the pieces) */
     items.sort((p, q) => p.d - q.d); const tb2 = TB ? performance.now() : 0; yield;
     // every tree, rock, house and mountain casts a shadow on the ground, down and to the right, before anything stands on it
+    if (MC && MC.shadow) sg.drawImage(MC.shadow.c, MC.shadow.x, MC.shadow.y);      // the masses' one soft shadow
     for (const it of items){ if (it.noShadow) continue; const s = it.s, sh = shadowOf(s); if (!sh) continue; sg.globalAlpha = sh.a; sg.drawImage(sh.c, Math.round(IX(it.x, it.y) - ox - s.ax + sh.dx), Math.round(IY(it.x, it.y) - oy - s.ay + sh.dy)); }
     yield;      // (the shadows and the pieces painted in two steps)
     sg.globalAlpha = 1;
@@ -1077,9 +1097,10 @@ export class World {
     for (const it of items){ const s = it.noShadow || it.s.run ? it.s : litOf(it.s); sg.drawImage(s.c, Math.round(IX(it.x, it.y) - ox - s.ax), Math.round(IY(it.x, it.y) - oy - s.ay)); }
     // the tall things (trees, rocks, houses, mountains) kept so a unit walking behind one is hidden by it (occlude)
     const tall = items.filter(it => !it.noShadow && it.s && it.s.c && it.s.c.height >= 12).map(it => ({ix: IX(it.x, it.y), iy: IY(it.x, it.y), s: litOf(it.s)}));
-    if (TB){ const tb3 = performance.now(); TB.ground = (TB.ground || 0) + tb1 - tb0; TB.place = (TB.place || 0) + tb2 - tb1; TB.paint = (TB.paint || 0) + tb3 - tb2; TB.n = (TB.n || 0) + 1; TB.items = (TB.items || 0) + items.length; }
-    const probe = globalThis.__IQ_LUSHPROBE ? {items: items.map(it => [it.x, it.y]), depth: items.map(it => [it.noShadow || 0, it.s && it.s.c ? it.s.c.height : 0, !!(it.s && it.s.run), it.s && it.s.own || null]), steads: steads.length, kAt, field: (x, y) => !!this.field(x, y).k, roads, rivers} : null;      // (the policing's eyes: tools/police/lush191realm.mjs)
-    return {g: gc, s: sc, gx: minIX, gy: minIY, sx: ox, sy: oy, tall, wins, smokes, beasts, X0, Y0, lush, game, mills, probe};
+    if (MC) for (const b of MC.bands) if (b.c.height >= 6) tall.push({ix: ox + b.x, iy: b.front/2, s: {c: b.c, ax: 0, ay: b.front/2 - (oy + b.y)}});      // (a traveller behind a wood or a range is hidden by it)
+    if (TB){ const tb3 = performance.now(); TB.ground = (TB.ground || 0) + tb1 - tb0; TB.place = (TB.place || 0) + tb2 - tb1; TB.paint = (TB.paint || 0) + tb3 - tb2; TB.n = (TB.n || 0) + 1; if (MC){ TB.mass = (TB.mass || 0) + MC.ms; TB.bands = (TB.bands || 0) + MC.bands.length; } TB.items = (TB.items || 0) + items.length; }
+    const probe = globalThis.__IQ_LUSHPROBE ? {items: items.filter(it => !it.mass).map(it => [it.x, it.y]).concat(MC ? MC.probe : []), depth: items.filter(it => !it.mass).map(it => [it.noShadow || 0, it.s && it.s.c ? it.s.c.height : 0, !!(it.s && it.s.run), it.s && it.s.own || null]), steads: steads.length, kAt, field: (x, y) => !!this.field(x, y).k, roads, rivers} : null;      // (the policing's eyes: tools/police/lush191realm.mjs)
+    return {g: gc, s: sc, gx: minIX, gy: minIY, sx: ox, sy: oy, tall, wins, smokes, beasts, X0, Y0, lush, game, mills, probe, mass: MC ? {sheen: MC.sheen, bands: MC.bands.length, crowns: MC.crowns, ms: MC.ms} : null};
   }
   /* the oldest chunks let go past the cap, never one in view (iq-m5-292: zoomed right out a phone's screen holds about 73
      chunks, more than the old fixed 60, so each new bake threw away one still on screen and the land showed bare squares
@@ -1532,6 +1553,7 @@ export class RealmMap {
     this.extraSmoke = []; for (const ch of got) if (ch && ch.smokes) for (const q of ch.smokes) this.extraSmoke.push(q);      // the farmsteads' chimneys (iq-m5-087)
     { const bk = blightK(g); if (bk !== BLIGHT.k && this.world){ BLIGHT.k = bk; this.world.bcache && this.world.bcache.clear(); this.world.chunks.clear(); this.world.order = []; this.world.job = null; } }
     const t = now, hour = lightHour(((g.clock || 0) % DAY) / HOUR, this.cam ? this.cam[1] : 0, seasonAt(Math.floor((g.clock || 0)/DAY) + 1).month), night = hour < 5 || hour >= 21, dusk = (hour >= 18 && hour < 21) || (hour >= 5 && hour < 7);
+    { const wk = (1 - nightK(hour))*(1 - .5*duskK(hour)); if (MASS.wind && wk > .02) for (const ch of got) if (ch && ch.mass && ch.mass.sheen.length) drawWind(c, ch.mass.sheen, ch.sx - ox, ch.sy - oy, vw, vh, t, wk); }      // the wind over the woods' crowns (view/realm/mass.js: a few soft bands of light, a fillRect a crossed run)
     // water glints on the rivers and the sea near the coast, sails turning, ships riding the swell
     for (let i = 0; i < 40; i++){ const rv = RIVERS[i % RIVERS.length], k = (i*.618 + t*.02) % 1, seg = Math.floor(k*(rv.pts.length - 1)), f = (k*(rv.pts.length - 1)) % 1, [x1, y1] = rv.pts[seg], [x2, y2] = rv.pts[seg + 1];
       const [sx, sy] = S(x1 + (x2 - x1)*f, y1 + (y2 - y1)*f); if (sx < 0 || sx > vw || sy < 0 || sy > vh) continue; if (Math.sin(t*3 + i) > .3){ c.fillStyle = '#9cc4e4'; c.fillRect(sx - 1, sy, 2, 1); } }

@@ -1,7 +1,8 @@
 import { NORTH_SIGS } from '../sim/northplaces.js';
 import { NORTH_PROPS } from '../view/northprops.js';
 import { LONG_IDS } from '../view/longprops.js';
-import { DUN_LONG } from '../view/dunlong.js';      /* (the dungeons' pieces whole, R1) */      /* (furniture that spans cells, U9 in R1) */      // the north's own props (M6.7)      // the north's places (M6.7, iq-m5-352)
+import { DUN_LONG } from '../view/dunlong.js';
+import { MORE } from './more/index.js';      /* (twice the art, 15 Dec: every zone's new pieces) */      /* (the dungeons' pieces whole, R1) */      /* (furniture that spans cells, U9 in R1) */      // the north's own props (M6.7)      // the north's places (M6.7, iq-m5-352)
 /* The World Builder engine's catalogue (iq-m5-034, the user, 29 Oct: "a world builder engine, which governs the
    creation of (new) environmental assets like buildings, decor, nature, and everything in between, and how and where
    it is placed"). One entry per asset: what it is, how each view draws it, the ground it takes, whether it blocks the
@@ -500,6 +501,12 @@ for (const [g, L] of Object.entries(NORTH_PROPS)) for (const [id, [w, h, turns]]
 set('oillamp', {light: LIGHT.lantern, space: 4}); set('firebasket', {light: {k: 'fire', z: 28, sched: 'dusk'}, space: 4}); set('longfire', {light: {k: 'fire', z: 6, sched: 'always'}});
 set('tryworks', {light: {k: 'fire', z: 6, sched: 'always'}}); set('glassoven', {light: {k: 'fire', z: 9, sched: 'always'}});
 for (const id of ['whalearch', 'oillamp', 'firebasket', 'stavecross', 'mootpole', 'armillary', 'starstone', 'runestone']) set(id, {solo: true});
+/* twice the art (15 Dec, src/world/more/): every zone's new pieces, each its group, footprint, facings, light and what
+   people will do with it */
+for (const [id, e] of Object.entries(MORE)){ if (C[id]) throw new Error('more: ' + id + ' is already in the catalogue'); M(e.g, id); set(id, Object.assign({foot: e.foot}, e.turns >= 2 ? {turn: 4} : {}));
+  for (const k of ['solo', 'space', 'aff', 'biomes', 'season', 'cond', 'life', 'low']) if (e[k] != null) set(id, {[k]: e[k]});
+  if (e.light) set(id, {light: typeof e.light === 'string' ? LIGHT[e.light] : e.light}); if (e.b) set(id, {b: e.b});
+  FRONT[id] = e.front || [0, 'free']; }
 for (const [id, [front, facing, mirror]] of Object.entries(FRONT)) set(id, mirror ? {front, facing, mirror: true} : {front, facing});
 
 /* ------------------------------------------------------------------ the reading side */

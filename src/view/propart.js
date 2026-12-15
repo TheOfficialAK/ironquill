@@ -13,6 +13,7 @@
    ropes, firewood, an anvil, a grindstone and long tables. Cosmetic only. */
 import { hashSeed } from '../sim/rng.js';
 import { northProps } from './northprops.js';
+import { moreProps } from './more/index.js';      /* (twice the art, 15 Dec) */
 import { longProps } from './longprops.js';
 import { gateProps } from './gateart.js';
 import { estateGateProps } from './estategate.js';      /* the guild estate's stone gate by rank (12 Dec) */
@@ -435,6 +436,16 @@ const EASE_LEN = EASE_RUN.reduce((a, q) => a + q[1], 0);
 export function idlePose(now, ph){ const T = (now + ph*EASE_LEN) % EASE_LEN; let t = T; for (const [i, d] of EASE_RUN){ if (t < d) return i; t -= d; } return 0; }
 /* the models with an animal standing in them, and whether this variant has one (view/world.js draws them at their ease) */
 export const AT_EASE_MODELS = {hitchrail: v => lookOf(v) % 2 === 1, packmule: () => true};
+/* (twice the art, 15 Dec, the user: "anything living is not static right, there are tiny movements etc?") the creatures
+   in the new pieces (view/more): the pose being painted, which each creature drawn takes in turn by easeNext, so in a
+   piece with several no two move alike and at any beat some keep still; pose 0 (the piece as first painted) is every
+   creature at rest. A piece whose creatures are small on a big building paints fewer poses (EASE_FEW), its picture
+   being large: the 12 poses folded onto 6 */
+const EASE_NOW = {p: 0, i: 0};
+export const EASE_FEW = [0, 1, 2, 4, 4, 4, 6, 7, 0, 1, 0, 4];
+export function easeNext(){ const p = EASE_NOW.p, i = EASE_NOW.i++; if (!p) return {}; if (!i) return EASE_POSES[p] || {};
+  const h = Math.imul(p*31 + i*7 + 3, 2654435761) >>> 0; return (h >>> 9) % 5 < 2 ? {} : EASE_POSES[(p + i*5) % EASE_POSES.length] || {}; }
+export function easeLive(id, few){ AT_EASE_MODELS[id] = few ? () => EASE_FEW : () => true; }
 /* a pack mule (iq-m5-100) along +x: shorter than a horse, long ears and a pale muzzle, a pack saddle with two panniers
    and a rolled bundle on top */
 function mule(x0, y, coat, out, p){ const H = 16, L = 1.1, mx = x0 + L/2; p = p || {};
@@ -4408,7 +4419,7 @@ export function* artSteps(type, v, cond, season, pose){ v = v | 0; const season0
   const c = cond === 'burned' || cond === 'ruined' ? cond : '', cin = season === 'cinder', se = !cin && season && SEASONAL.has(type) && season !== 'summer' ? season : '';
   const nb = noBloom(type, v, season), cap = snowCapped(type, season, c);
   const k = artKey(type, v) + (c ? ':' + c : '') + (se ? '~' + se : '') + (cin ? '#c' : '') + (off ? '!u' : '') + (pose ? '%' + pose : '') + (nb ? '^g' : '') + (cap ? '*s' : ''); let A = ART.get(k);      /* (an animal's pose at its ease, iq-m5-324) */      // one painting per look and turn, however the variant says it
-  if (!A){ const lk = lookOf(v), md = MODELS[type](type === 'fir' && se === 'winter' ? lk | 1 : lk, hashSeed('prop', type, lk), c, pose); md.seed = hashSeed(type, lk); if (c) md.solids = aged(md.solids, c, md.seed, md.w, md.h); if (nb) md.solids = unbloomed(md.solids); if (se) md.solids = seasonal(md.solids, se, md.seed); if (cin) md.solids = cindered(md.solids, CLOTHED.has(type)); if (off) md.solids = unlit(md.solids, type); if (cap) md.snowcap = true;
+  if (!A){ const lk = lookOf(v); EASE_NOW.p = pose; EASE_NOW.i = 0; let md; try { md = MODELS[type](type === 'fir' && se === 'winter' ? lk | 1 : lk, hashSeed('prop', type, lk), c, pose); } finally { EASE_NOW.p = 0; } md.seed = hashSeed(type, lk); if (c) md.solids = aged(md.solids, c, md.seed, md.w, md.h); if (nb) md.solids = unbloomed(md.solids); if (se) md.solids = seasonal(md.solids, se, md.seed); if (cin) md.solids = cindered(md.solids, CLOTHED.has(type)); if (off) md.solids = unlit(md.solids, type); if (cap) md.snowcap = true;
     turnModel(md, rotOf(type, v)); PAINTED.k = 'art ' + k; A = yield* paintModelSteps(md); const B = ART.get(k); if (B) return B;      // (painted meanwhile by a frame that could not wait)
     A.type = type; A.gate = !!md.gate; A.cond = c; A.season = se; A.rot = rotOf(type, v); A.v = v; A.look = season0; A.pose = pose; ART.set(k, A); }
   return A; }
@@ -4563,7 +4574,9 @@ export const LONG_BUILD = longProps(MODELS, {box, cyl, cone, ell, rod, sph, hh, 
 /* a material from a colour of the guild's livery (R10b's banners, sim/livery.js guildCols): its five tones, made once */
 export function hexMat(hex){ const k = 'hx' + hex; if (!MAT[k]){ const [r, g, b] = hexRGB(hex); MAT[k] = {r: [1.18, 1, .82, .64, .46].map(f => [Math.min(255, r*f), Math.min(255, g*f), Math.min(255, b*f)])}; } return k; }
 export const RANGE_BUILD = rangeModels({box, cyl, cone, rod, polyOf, ell, K, hexMat});
-export const NORTH_BUILD = northProps(MODELS, MAT, {box, cyl, cone, ell, rod, sph, gable, obox, R5, hh, K});      /* (and the herders' felt and hide dwellings, view/buildart.js paintRound) */
+export const NORTH_BUILD = northProps(MODELS, MAT, {box, cyl, cone, ell, rod, sph, gable, obox, R5, hh, K});
+/* twice the art (15 Dec): every zone's new pieces, src/view/more/ */
+export const MORE_BUILD = moreProps(MODELS, MAT, {box, cyl, cone, ell, rod, sph, gable, pent, prismN, obox, wedge, gore, R5, hh, K, easeNext, easeLive});      /* (and the herders' felt and hide dwellings, view/buildart.js paintRound) */
 /* The Unending's centrepieces (R10, the main session: "the band's centrepiece ... each its own large 3D piece"): one great
    piece in the middle of each band's round hall, five cells by five, three or four people tall over the people round it, each made as the
    band's own thing (a bell pit, an orrery, a pool, a forge, a heart ...): tc_<band>, placed solid by sim/dungeon.js at the

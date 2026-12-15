@@ -52,6 +52,8 @@ const S = {
   // the street's furniture people stand by
   bench: [95, 110], settle: [95, 110], stonebench: [40, 55], crate: [60, 170], barrelstack: [100, 190], sacks: [90, 115], trough: [35, 60], rainbarrel: [70, 125], barrow: [70, 130]};
 /* a piece's line: by its own name, or by its family (feasttable5 is a feasttable, armsrack3 an armsrack) */
+import { MORE } from './more/index.js';      /* (twice the art, 15 Dec: data only as this is) */
+for (const [id, e] of Object.entries(MORE)) if (e.cm) S[id] = e.cm;
 export function sizeOf(id){ return S[id] || S[String(id).replace(/\d+$/, '')] || null; }
 export const SIZES = S;
 export const exempt = id => Object.values(EXEMPT).some(L => L.includes(id));

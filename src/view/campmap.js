@@ -52,6 +52,20 @@ import { CampCam } from './campframe.js';      // framed whole and held still (i
 import { planStrike, strikeStep } from './campstrike.js';      // packed up on screen before they go (iq-m5-285)
 import { drawStruck } from './campwatch.js';
 import { USES, useSpots, noteUse } from '../world/uses.js';      // the furniture in use (iq-m5-155)
+import { campDress, CAMP_DRESS, CAMP_POOL } from './more/camp.js';      // twice the art (15 Dec): the camps' new pieces
+/* the forward camp dressed (view only: this grid is the view's own, built here): a few small pieces inside the fence, a few
+   of the camp's bigger works just outside it (the earthworks, the wash, the horse lines, a watchtower), seeded by the camp so
+   two camps differ; never on the road, the gate's way or a spot anyone walks to, and every spot still reached from the fire */
+export function dressForward(d, S, seed){ const F = d.objs.filter(o => o.type === 'railfence'); if (!F.length || !S.fire) return [];
+  const x0 = Math.min(...F.map(o => o.x)), x1 = Math.max(...F.map(o => o.x)), y0 = Math.min(...F.map(o => o.y)), y1 = Math.max(...F.map(o => o.y)), R = d.road, W = d.W;
+  const nearRoad = (x, y, r) => { for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++){ const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < W && Y < d.H && R && R[Y*W + X]) return true; } return false; };
+  const gaps = []; for (let x = x0; x <= x1; x++) for (const y of [y0, y1]) if (!d.objs.some(o => o.x <= x && x < o.x + (o.w || 1) && o.y <= y && y < o.y + (o.h || 1))) gaps.push([x + .5, y + .5]);      // the gate's opening(s) in the fence
+  const pts = Object.values(S).filter(v => Array.isArray(v) && typeof v[0] === 'number'), keep = pts.concat(S.patrol || [], S.seats || [], gaps);
+  let road = null; for (let x = W - 1; x > W - 6 && !road; x--) for (let y = 0; y < d.H; y++) if (R && R[y*W + x] && d.tiles[y*W + x] === 1 && !d.block[y*W + x]){ road = [x + .5, y + .5]; break; }
+  const gate = gaps.length ? gaps[0] : null, out = gate ? [gate[0], gate[1] + (gate[1] > S.fire[1] ? 1.2 : -1.2)] : null;
+  const reach = [S.fire, ...pts, ...(S.patrol || []), ...(S.seats || []), out, road].filter(Boolean);
+  const inside = (x, y) => x > x0 && x < x1 && y > y0 && y < y1, band = (x, y) => !inside(x, y) && x >= x0 - 6 && x <= x1 + 6 && y >= y0 - 5 && y <= y1 + 4 && (x < x0 - 1 || x > x1 + 1 || y < y0 - 1 || y > y1 + 1) && !nearRoad(x, y, 2) && !(gate && Math.abs(x + .5 - gate[0]) < 3 && (y > y1 ? y - y1 : y0 - y) < 5);
+  return campDress(d, {seed, write: true, keep, reach, zones: [{pool: CAMP_POOL.forwardIn, n: CAMP_DRESS.forwardIn, cell: inside, face: S.fire}, {pool: CAMP_POOL.forwardOut, n: CAMP_DRESS.forwardOut, cell: band, face: S.fire}]}); }
 export class CampMap {
   constructor(camp){
     this.id = camp.id; this.place = camp.place; const P = placeById(camp.place) || {region: 'vellmarch'}, R = REGIONS[P.region] || REGIONS.vellmarch;
@@ -81,6 +95,7 @@ export class CampMap {
       this.S.patrol = this.S.patrol.map((p, k) => snap(k === 0 ? [p[0] + 3, this.S.fire[1]] : p)); }
     if (this.S.post){ const h0 = hashSeed('campguards', camp.place) >>> 0, n1 = GUARD_NAMES[h0 % GUARD_NAMES.length], n2 = GUARD_NAMES[(h0 >>> 4) % GUARD_NAMES.length] === n1 ? GUARD_NAMES[(h0 % GUARD_NAMES.length + 3) % GUARD_NAMES.length] : GUARD_NAMES[(h0 >>> 4) % GUARD_NAMES.length];
       for (const [id, nm, lay, at, k] of [['guard1', n1, 'hs_scout', this.S.post, 0], ['guard2', n2, 'hs_scout_b', this.S.patrol[0], 1]]){ const w = mk(id, nm, [lay], at, {role: 'guard', staff: true, gk: k, pi: 0, nameTag: false}); w.hold = (G, X, Y, e, now, o) => guardHold(G, X, Y, e, now, o, this.night); } }
+    this.more = dressForward(d, this.S, hashSeed('cxforward', camp.place, camp.at | 0));      // twice the art (15 Dec): the camp's own new pieces, a handful, put into its own grid so its folk walk round and use them
     if (!d._r3) d._r3 = as3d(d.props, () => true).concat(inside3d(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1));      // (bedrolls at a person's length, iq-m5-055)
     this.seats = seatBook(d, d.objs.concat(d._r3));      // the log and the stumps round the fire (iq-m5-068)
     // the bedrolls round the fire, each a 3D bed at a person's length (inside3d gave its prop p.bed): who sleeps where at

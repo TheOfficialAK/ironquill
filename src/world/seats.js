@@ -9,7 +9,8 @@
    the sim's own seats (a road scene's beats) are untouched. No DOM: the policing reads it (tools/police/seats.mjs). */
 import { CATALOGUE, footOf, frontOf, rotOf, DIRS } from './catalogue.js';
 import { LONG_IDS } from '../view/longprops.js';      /* (furniture that spans cells, U9 in R1) */
-import { pieceKey } from '../view/steady.js';      // a piece's depth as the view draws it (iq-m5-341)
+import { pieceKey } from '../view/steady.js';
+import { MORE } from './more/index.js';      /* (twice the art, 15 Dec: a new seat's own record) */      // a piece's depth as the view draws it (iq-m5-341)
 
 /* A seat: spots [[u, v], ...] in the thing's cells as built; ring {c: [u, v], r, n} for a round rim (n spots round it);
    face 'front' (the way its front faces), 'out' (away from its middle), 'any' (turned at the time to what is near);
@@ -140,3 +141,4 @@ export class SeatBook {
   of(id){ return this.who.get(id) || null; }
   taken(s){ return this.by.has(s.id); }
 }
+for (const [id, e] of Object.entries(MORE)) if (e.seat) SEATS[id] = e.seat;      /* (twice the art, 15 Dec) */

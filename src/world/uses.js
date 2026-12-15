@@ -12,7 +12,8 @@
    it (view/world.js sleeper). Nothing here is random and nothing reaches the sim. No DOM. */
 import { CATALOGUE, footOf, frontOf, DIRS } from './catalogue.js';
 import { SEATS } from './seats.js';
-import { LONG_IDS } from '../view/longprops.js';      /* (furniture that spans cells, U9 in R1) */
+import { LONG_IDS } from '../view/longprops.js';
+import { MORE } from './more/index.js';      /* (twice the art, 15 Dec) */      /* (furniture that spans cells, U9 in R1) */
 
 /* how far a user is drawn towards the piece once at it (tiles): their hands on it, their feet still on their own cell */
 export const USE_TUNE = {lean: .3, reach: 1.6, folkR: 14, folk: .16, hallUse: .45, rot: [10, 22]};
@@ -268,6 +269,8 @@ export const EXEMPT = {
 /* every catalogue entry a person could be expected to use: the groups of things that stand in rooms, yards and streets
    (furniture, decor, street things, lights, homes of animals, vehicles, set pieces); nature, walls, buildings, decals
    and ground are not furniture */
+/* twice the art (15 Dec): each new piece's use, bed or reason from its own table (src/world/more/) */
+for (const [id, e] of Object.entries(MORE)){ if (e.use) USES[id] = U(...e.use); if (e.bed) BEDS[id] = e.bed; if (e.exempt) EXEMPT[id] = e.exempt; }
 export const FURN_GROUPS = new Set(['furniture', 'decor', 'street', 'light', 'home', 'vehicle', 'set']);
 export const isFurn = id => { const e = CATALOGUE[id]; return !!e && FURN_GROUPS.has(e.g) && !e.unused && e.k !== 'wall' && e.k !== 'wd'; };
 /* how a kind is used: 'seat', 'bed', 'use', 'exempt' or null (a gap: the policing fails it) */

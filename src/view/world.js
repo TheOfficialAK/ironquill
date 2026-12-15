@@ -486,8 +486,8 @@ function alongWay(pts, at){ for (let i = 1; i < pts.length; i++){ const [ax, ay]
    own clock (view/propart.js idlePose: grazing, a swish of the tail, a look about, a hoof cocked, a stamp), painted once
    a pose; still under reduce motion; a pose not painted yet shows the last one until it is */
 const EASE_RM = (() => { try { return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e){ return false; } })();
-function easeOf(b, now, may){ const B = b.B; if (EASE_RM || !B || !B.obj || B.pose || !AT_EASE_MODELS[B.type] || !AT_EASE_MODELS[B.type](B.v)) return B;
-  const ph = (((Math.floor(b.x)*73856093) ^ (Math.floor(b.y)*19349663)) >>> 0) % 997/997, p = idlePose(now, ph);
+function easeOf(b, now, may){ const B = b.B, E = !EASE_RM && B && B.obj && !B.pose && AT_EASE_MODELS[B.type] ? AT_EASE_MODELS[B.type](B.v) : null; if (!E) return B;
+  const ph = (((Math.floor(b.x)*73856093) ^ (Math.floor(b.y)*19349663)) >>> 0) % 997/997, p0 = idlePose(now, ph), p = Array.isArray(E) ? E[p0] | 0 : p0;      // (a big piece's few poses, view/propart.js EASE_FEW)
   if (!p){ b.easeB = null; return B; }
   if (artReady(B.type, B.v, B.cond || null, B.look, p) || may()){ b.easeB = art(B.type, B.v, B.cond || null, B.look, p); }
   return b.easeB || B; }
