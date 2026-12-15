@@ -12,6 +12,7 @@ import { liveryOver } from './guildlivery.js';
 import { speechBubble } from '../gfx/draw.js';
 /* how far a speech bubble is nudged in from the screen's edge before it is left unsaid (iq-m5-203) */
 const BUBBLE_NUDGE = 40;
+const BUBBLE_RISE = 120;      // the most a bubble is lifted over the tags and bubbles above its speaker (UI px), so it never floats off to another part of the screen
 /* people nearer than this in depth (tiles) keep one order between them, by who they are (iq-m5-215) */
 const DEPTH_TIE = .2;
 import { drawWeather, drawGroundWeather, drawSky, drawWetGround, skyIndoor, ashAir } from './weather.js';
@@ -768,8 +769,17 @@ export class WorldView {
       // never cut by the screen's edge (the user's photo, 11 Nov): nudged in a little, else unsaid for now
       { const over = bx < 2 ? 2 - bx : bx + tw > W - 2 ? (W - 2) - (bx + tw) : 0; if (Math.abs(over) > BUBBLE_NUDGE){ g.globalAlpha = 1; continue; } bx += over; }
       const clash = () => placed.concat(keep, this.avoid || []).find(q => bx < q.x + q.w + 2 && bx + tw + 2 > q.x && by < q.y + q.h + 3 && by + th + TAIL + 2 > q.y);
-      for (let n = 0; n < 6; n++){ const hit = clash(); if (!hit) break; by = hit.y - th - 4; }
-      if (clash() || by < 0 || (this.minLabelY && by < this.minLabelY)){ g.globalAlpha = 1; continue; }      // no clear room near the speaker: unsaid for now
+      /* lifted just clear of what it meets, its tail counted (15 Dec, the user: "chat bubbles are not appearing" in a dungeon:
+         the lift left the tail 3 px into the tag it rose over, so a bubble that met the name tags over the party's heads,
+         every one since the names went up in dungeons, never cleared them and went unsaid); if lifting finds no room (a HUD
+         box above it, the meter under the map among them), tried once beside that box instead, never more than a short way
+         from its speaker; else unsaid for now */
+      const lift = () => { for (let n = 0; n < 8; n++){ const hit = clash(); if (!hit) return; by = hit.y - th - TAIL - 3; } };
+      const fits = () => !clash() && by >= 0 && by0 - by <= BUBBLE_RISE && !(this.minLabelY && by < this.minLabelY) && bx >= 2 && bx + tw <= W - 2;
+      const bx0 = bx, by0 = by; lift();
+      if (!fits()){ const AVB = (this.avoid || []).filter(q => bx0 < q.x + q.w + 2 && bx0 + tw + 2 > q.x && q.y < by0 + th + TAIL + 2);
+        for (const q of AVB){ for (const nx of [q.x - tw - 3, q.x + q.w + 3]){ if (Math.abs(nx - bx0) > tw/2 + BUBBLE_NUDGE) continue; bx = nx; by = by0; lift(); if (fits()) break; } if (fits()) break; } }
+      if (!fits()){ g.globalAlpha = 1; continue; }      // no clear room near the speaker: unsaid for now
       placed.push({x: bx, y: by, w: tw, h: th + TAIL});
       speechBubble(g, bx, by, tw, th, Math.max(bx + 6, Math.min(bx + tw - 6, x)));
       rec('bubble', bx, by, tw, th + TAIL, lines.join(' '));
