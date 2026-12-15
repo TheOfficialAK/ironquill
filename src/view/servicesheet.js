@@ -279,7 +279,7 @@ export function couriersTab(h, g, x, y, w, ht){
       for (const r of Tn.lines){ const right = r.price == null ? 'GONE ALREADY' : `${n(r.price)} G`, rw = textWidth(right) + 8, NL = wrap(lineLabel(r.line), w - 112 - rw), bh = Math.max(RH - 2, NL.length*10 + 6);
         B.push({h: bh + 3, row: true, draw: by => { g.fillStyle = IRON.row; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = r.price == null ? IRON.rule : GOLD; g.fillRect(x + 8, by, 3, bh);
           const ty = by + Math.floor((bh - NL.length*10)/2) + 1; NL.forEach((l, i) => T(g, l, x + 15, ty + i*10, r.price == null ? FAINT : CREAM)); T(g, right, x + w - 92, by + Math.floor((bh - 10)/2) + 1, r.price == null ? FAINT : GOLD, 'right');
-          btn(h, g, x + w - 84, by + Math.floor((bh - 20)/2), 72, 'REMOVE', () => toggle(h, r.line.place, r.line, lineTest(r.line)), DIM); h.withTip('basketRemove'); }}); } }
+          btn(h, g, x + w - 84, by + Math.floor((bh - 20)/2), 72, 'REMOVE', () => toggle(h, r.line.place, r.line, lineTest(r.line)), DIM); h.withTip('basketRemove'); h.tallLast(); }}); } }
     if (P.lines){ const sum = `${P.couriers === 1 ? 'One courier' : n(P.couriers) + ' couriers'} (${n(C.free)} free). About ${n(P.goods)} gold for the goods, paid in the towns, and ${n(P.fee)} gold in fees now.`;
       B.push(h.tb(g, sum, x + 10, w - 20, DIM, 4, 'courierFee'));
       B.push({h: 26, draw: by => { const bw = Math.floor((w - 30)/2);

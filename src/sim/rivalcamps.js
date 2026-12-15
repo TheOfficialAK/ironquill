@@ -31,9 +31,11 @@ export function tripEnds(g, q, s){
   return {from, to: q.home, out: hrs(from, s.node), back: toHome};
 }
 /* the major place a camp would go up at for work at s: the nearest to it (on the map) that is well nearer than home */
-const MAJOR = () => MAJOR.L || (MAJOR.L = PLACES.filter(P => !P.dyn && CAMP_KINDS.has(P.kind) && P.node && NODES[P.node]));
-function campPlace(q, s, toHome){ const key = q.home + '>' + s.id, K = campPlace.K || (campPlace.K = new Map()); if (K.has(key)) return K.get(key);      /* (the map does not change: worked out once a pair) */
-  const L = MAJOR().filter(P => P.node !== q.home).map(P => ({P, d: Math.hypot((P.x || 0) - s.x, (P.y || 0) - s.y)})).sort((a, b) => a.d - b.d || (a.P.id < b.P.id ? -1 : 1));
+const MAJOR = () => PLACES.filter(P => !P.dyn && CAMP_KINDS.has(P.kind) && P.node && NODES[P.node]);      /* (410: read each time, never kept from the first realm that asked: which places have a node on the map follows the realm, the north's once it is open) */
+function campPlace(q, s, toHome){ const M = MAJOR(), key = `${q.home}>${s.id}@${s.node}:${Math.round(s.x || 0)},${Math.round(s.y || 0)}:${toHome.toFixed(2)}:${M.length}:${M.map(P => P.id).join(',')}`, K = campPlace.K || (campPlace.K = new Map()); if (K.has(key)) return K.get(key);      /* (worked out once a pair. 410: the key is the place itself, where it stands and the road home, never its id alone: a Rift or camp
+     of one realm shares its id with another's somewhere else, and a second guild in the same page, the checks' or two saves', took the first one's camp; run 49643734184) */
+  if (K.size > 400) K.clear();
+  const L = M.filter(P => P.node !== q.home).map(P => ({P, d: Math.hypot((P.x || 0) - s.x, (P.y || 0) - s.y)})).sort((a, b) => a.d - b.d || (a.P.id < b.P.id ? -1 : 1));
   let out = null; for (const {P} of L.slice(0, 4)) if (hrs(P.node, s.node) < toHome*CAMP_TUNE.reach){ out = P; break; }      /* (the nearest of the four nearest on the map that is well nearer by road than home) */
   K.set(key, out); return out; }
 

@@ -9,7 +9,7 @@ import { whole } from '../sim/numfmt.js';
 import { meterOf, METER } from '../sim/meter.js';
 import { tagColOf } from '../sim/parties.js';
 
-export const FM = {every: 250, w: 124, row: 10, hold: 1500, steady: 1200};      // (hold: ms a list keeps an order it just took)
+export const FM = {every: 250, w: 124, row: 10, hold: 1500, steady: 1200, calm: 900};      // (hold: ms a list keeps an order it just took)
 const CREAM = '#e8e2f2', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', HARM = '#ff9a8a', AMBER = '#ffb070', THEIRS = '#9ec8e8';
 const KEPT = new WeakMap();
 
@@ -39,11 +39,16 @@ function linesOf(run, G, o){ const now = performance.now(), K = KEPT.get(run);
   if (M.guilds.length){ L.push({t: 'BY GUILD, DAMAGE', col: GOLD, head: true}); for (const q of M.guilds.slice(0, 4)) L.push({t: q.ours ? '«G»' : q.name || 'Another guild', col: q.ours ? CREAM : THEIRS, v: whole(q.d), vcol: HARM, k: 'guild:' + (q.ours ? 'ours' : q.id)}); }
   for (const l of L) if (!l.k) l.k = 'h:' + l.t;
   /* (410) the rows' places change at most once in FM.steady: a row that came or went, or two that swapped, stands as it was till then, its number kept up to date, so no slot shows A, B and A again inside the anti-flicker probe's second */
-  let keys = L.map(l => l.k).join('|'), keysAt = now;
-  if (K && K.keys && keys !== K.keys && now - K.keysAt < FM.steady){ const by = new Map(L.map(l => [l.k, l])); L = K.L.map(l => { const n = by.get(l.k); return n ? Object.assign({}, l, {v: n.v}) : l; }); keys = K.keys; keysAt = K.keysAt; }
-  else if (K && K.keys === keys) keysAt = K.keysAt;
+  /* (410, probe run 49652662735) and a number never changes inside FM.calm of a reorder, nor a reorder inside FM.calm of a number:
+     a slot that showed Wren's 66, then 70, then Odrin's 66 read as a flicker. A due reorder waits for the numbers to be still a moment; just after one, the numbers hold */
+  let keys = L.map(l => l.k).join('|'), keysAt = now, valsAt = K ? K.valsAt || 0 : 0;
+  const same = (A, B) => A.length === B.length && A.every((l, i) => l.v === B[i].v), held = () => { L = K.L; keys = K.keys; keysAt = K.keysAt; };
+  if (K && K.keys && keys !== K.keys && (now - K.keysAt < FM.steady || now - (K.valsAt || 0) < FM.calm)){
+    if (now - K.keysAt < FM.calm || now - K.keysAt >= FM.steady) held();      /* (just reordered, or a reorder due and waiting for the numbers to settle: all as shown) */
+    else { const by = new Map(L.map(l => [l.k, l])); L = K.L.map(l => { const n = by.get(l.k); return n ? Object.assign({}, l, {v: n.v}) : l; }); keys = K.keys; keysAt = K.keysAt; if (!same(L, K.L)) valsAt = now; } }
+  else if (K && K.keys === keys){ if (now - K.keysAt < FM.calm) held(); else { keysAt = K.keysAt; if (!same(L, K.L)) valsAt = now; } }
   for (const l of L) l.s = l.v != null ? fit(l.t, FM.w - 12 - textWidth(l.v)) : l.t;      /* (each line's words fitted once, beside its number) */
-  KEPT.set(run, {at: now, fight: !!o.fight, live, onAt: run.inFight ? now : K ? K.onAt : 0, keys, keysAt, L, order: M.order, orderAt: M.orderAt}); return L; }
+  KEPT.set(run, {at: now, fight: !!o.fight, live, onAt: run.inFight ? now : K ? K.onAt : 0, keys, keysAt, valsAt, L, order: M.order, orderAt: M.orderAt}); return L; }
 
 /* draws the meter at (x, y), no taller than maxH; o: {fight (this fight alone), whole (a dungeon's whole run, with a head
    saying which fight is on), beast (a great beast's harm by id)}.
