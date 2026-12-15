@@ -17,6 +17,7 @@
    Cosmetic only: it reads what the unit shows (moving, its walk, its attack and cast timers, hit, downed, the leap's
    height, its work) and keeps its own clock per unit in a WeakMap; the sim's state is never written. ANIM.on = false
    brings back the old drawing (view/world.js). */
+import { markPainted } from '../gfx/glbatch.js';
 import { META, atlas, pageImg } from '../gfx/draw.js';
 import { backLayers } from './backs.js';
 import { DEPTH, lit } from '../gfx/depth.js';
@@ -353,7 +354,7 @@ function paint(L, view, flip, P, mode){
     const a = Math.max(0, sy0 - p.y), b = Math.min(p.h, sy1 - p.y + 1); if (b > a){ ext(p.x + dx, p.y + a + dy, p.w, b - a); q.drawImage(p.c, p.sx, p.sy + a, p.w, b - a, p.x + dx, p.y + a + dy, p.w, b - a); } };
   const cut = () => { const x0 = Math.max(0, Math.floor(bb[0])), y0 = Math.max(0, Math.floor(bb[1])), x1 = Math.min(L.CW, Math.ceil(bb[2])), y1 = Math.min(L.CH, Math.ceil(bb[3]));
     const w = Math.max(1, x1 - x0), h = Math.max(1, y1 - y0), sh = sheetFor(L, view + (flip ? 'f' : ''), w), sx = sh.x; sh.x += w + 1;
-    if (x1 > x0 && y1 > y0) sh.c.getContext('2d').drawImage(c, x0, y0, w, h, sx, y0, w, h);
+    if (x1 > x0 && y1 > y0){ const v0 = sh.c.__v; sh.c.getContext('2d').drawImage(c, x0, y0, w, h, sx, y0, w, h); markPainted(sh.c, v0, sx, y0, w, h); }      // (the chip sends the new frame alone, not its sheet)
     const F = {c: sh.c, sx, sy: y0, w, h, x: x0, y: y0}; sh.frames.push(F); return F; };
   const legY = L.F ? L.AY + L.F.legs : 0, sd = L.F && L.F.sitDrop || 0, kd = L.F && L.F.kneel || 3, low = P.kneel ? kd : P.sit ? sd - 1 : P.low || 0, uy = g[1] + low;
   // the near arm and the weapon about the shoulder (behind the body when seen from behind)
@@ -507,8 +508,9 @@ function legPair(L, view, flip, a, b, st, now){
   const x0 = Math.min(A.x, B.x), y0 = Math.min(A.y, B.y), w = Math.max(A.x + A.w, B.x + B.w) - x0, h = Math.max(A.y + A.h, B.y + B.h) - y0;
   if (y0 < 0 || y0 + h > L.CH){ M.set(key, null); return null; }
   const pk = 'P', PG = L.pages || (L.pages = {}); let sh = PG[pk]; if (!sh || sh.x + w + 1 > 512){ sh = PG[pk] = {c: cv(512, L.CH), x: 0, frames: [], keys: [], pk}; addPx(L, 512*L.CH); legPages(L, sh); }      // (pages of a fixed size, never grown: a new pair painted sends only its page to the screen again, not a long sheet)
-  const sx = sh.x, q = sh.c.getContext('2d'); sh.x += w + 1;
+  const sx = sh.x, q = sh.c.getContext('2d'), v0 = sh.c.__v; sh.x += w + 1;
   for (const l of [A, B]) q.drawImage(l.c, l.sx, l.sy, l.w, l.h, sx + l.x - x0, l.y, l.w, l.h);      // (the far leg first, as the figure is painted)
+  markPainted(sh.c, v0, sx, 0, w, L.CH);      // (the graphics chip sends this pair alone, not its page)
   c = {c: sh.c, sx, sy: y0, w, h, x: x0, y: y0}; M.set(key, c); sh.keys.push(key); ANIM.pairs = (ANIM.pairs || 0) + 1; const dt = performance.now() - t0; ANIM.legMs = (ANIM.legMs || 0) + dt; RIG_BUDGET.left -= dt; return c;
 }
 /* a leg bent to its foot laid on page q at column sx (legOf) */
@@ -548,8 +550,8 @@ function legOf(L, view, flip, which, dx, dy, st, now, force){
      pages (one page a look to start with, not four), and so too its pairs of legs */
   const pk = 'S', PG = L.lpages || (L.lpages = {}); let sh = PG[pk];
   if (!sh || sh.x + w + 1 > sh.c.width){ sh = PG[pk] = {c: cv(Math.max(512, w + 1), L.CH), x: 0, keys: [], pk}; addPx(L, sh.c.width*L.CH); legSPages(L, sh); }
-  const sx = sh.x, q = sh.c.getContext('2d'); sh.x += w + 1;
-  legPaint(q, sx, p, flip, w, h, h0, at, X0, Y0, st, p.img && LEGWHOLE.on);
+  const sx = sh.x, q = sh.c.getContext('2d'), v0 = sh.c.__v; sh.x += w + 1;
+  legPaint(q, sx, p, flip, w, h, h0, at, X0, Y0, st, p.img && LEGWHOLE.on); markPainted(sh.c, v0, sx, 0, w, L.CH);
   const x = flip ? L.CW - X0 - w : X0;
   c = {c: sh.c, sx, sy: Y0, w, h, x, y: Y0}; sh.keys.push(key);
   M.set(key, c); RIG_BUDGET.left -= performance.now() - t0; return c;      // (kept with its look; its page counted in the look's size for the looks' cache)

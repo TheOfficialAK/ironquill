@@ -76,26 +76,34 @@ class Chip {
     this.near = gl.createSampler(); this.lin = gl.createSampler();
     for (const [s, f] of [[this.near, gl.NEAREST], [this.lin, gl.LINEAR]]){ gl.samplerParameteri(s, gl.TEXTURE_MIN_FILTER, f); gl.samplerParameteri(s, gl.TEXTURE_MAG_FILTER, f); gl.samplerParameteri(s, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.samplerParameteri(s, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.enable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
-    this.slots = new WeakMap(); this.pages = []; this.bigs = new Map(); this.white = null; this.tex = null; this.blend = -1; this.smooth = -1; this.sc = null; this.W = 0; this.H = 0;
+    this.slots = new WeakMap(); this.pages = []; this.bigs = new WeakMap(); this.bigT = new Set(); this.bigGone = new FinalizationRegistry(b => { if (this.bigT.delete(b) && !this.lost) this.gl.deleteTexture(b.t); GL.big = this.bigT.size; });      // (a big picture's texture goes when the picture itself does: held here it kept every canvas it had ever drawn alive) this.white = null; this.tex = null; this.blend = -1; this.smooth = -1; this.sc = null; this.W = 0; this.H = 0;
     this.scratchTex = null; this.sW = 0; this.sH = 0; this.newPage(); }
   newPage(){ const gl = this.gl, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, PAGE, PAGE);
     const P = {t, x: 0, y: 0, h: 0, live: 0}; this.pages.push(P); GL.pages = this.pages.length; GL.texMB = this.memMB(); this.tex = null;
     if (!this.white){ const w = new Uint8Array(4*4*4).fill(255); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 4, 4, gl.RGBA, gl.UNSIGNED_BYTE, w); this.white = {p: P, u: 2/PAGE, v: 2/PAGE}; P.x = 4 + PAD; P.h = 4; }
     return P; }
-  memMB(){ let px = this.pages.length*PAGE*PAGE; for (const b of this.bigs.values()) px += b.w*b.h; return Math.round(px*4/1048576); }
+  memMB(){ let px = this.pages.length*PAGE*PAGE; for (const b of this.bigT) px += b.w*b.h; return Math.round(px*4/1048576); }
   size(W, H){ if (W === this.W && H === this.H) return; this.flush(); this.W = W; this.H = H; const gl = this.gl; gl.viewport(0, 0, W, H); gl.uniform2f(this.uS, 2/Math.max(1, W), 2/Math.max(1, H)); }
   /* where a picture lies on the chip, copied there if it is new or was painted again since */
   slotOf(img){ const w = img.width | 0, h = img.height | 0; if (!(w > 0 && h > 0) || img.complete === false) return null; const v = img.__v || 0; let s = this.slots.get(img);
-    if (s && s.w === w && s.h === h){ if (s.v !== v){ this.put(s, img); s.v = v; } return s; }
-    if (w > SMALL || h > SMALL){ const gl = this.gl; let b = this.bigs.get(img); if (!b){ b = {t: gl.createTexture(), w: 0, h: 0}; this.bigs.set(img, b); }
-      if (b.w !== w || b.h !== h){ this.flush(); gl.bindTexture(gl.TEXTURE_2D, b.t); this.tex = null; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); b.w = w; b.h = h; GL.big = this.bigs.size; GL.texMB = this.memMB(); }
+    if (s && s.w === w && s.h === h){ if (s.v !== v){ this.put(s, img, true); s.v = v; } return s; }
+    if (w > SMALL || h > SMALL){ const gl = this.gl; let b = this.bigs.get(img); if (!b){ b = {t: gl.createTexture(), w: 0, h: 0}; this.bigs.set(img, b); this.bigT.add(b); this.bigGone.register(img, b); }
+      if (b.w !== w || b.h !== h){ this.flush(); gl.bindTexture(gl.TEXTURE_2D, b.t); this.tex = null; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); b.w = w; b.h = h; GL.big = this.bigT.size; GL.texMB = this.memMB(); }
       s = {t: b.t, big: true, x: 0, y: 0, w, h, iw: 1/w, ih: 1/h, v}; this.put(s, img); this.slots.set(img, s); return s; }
     let P = this.pages[this.pages.length - 1]; if (P.x + w + PAD > PAGE){ P.y += P.h + PAD; P.x = 0; P.h = 0; }
     if (P.y + h + PAD > PAGE){ if (this.pages.length >= 6) this.resetPages(); P = this.newPage(); }
     s = {t: P.t, x: P.x, y: P.y, w, h, iw: 1/PAGE, ih: 1/PAGE, v}; P.x += w + PAD; if (h > P.h) P.h = h; this.put(s, img); this.slots.set(img, s); return s; }
-  put(s, img){ const gl = this.gl; this.flush(); if (GL.trace){ const st = (new Error().stack || '').split('\n').slice(3).find(l => /\/src\/(?!gfx\/glbatch)/.test(l)) || '?', m = st.match(/src\/([^?:)]+)[^:]*:(\d+)/), k = (m ? m[1] + ':' + m[2] : '?') + (s.big ? ' big' : ''); const T = GL.trace[k] || (GL.trace[k] = [0, 0, 0]); T[0]++; T[1] += s.w*s.h; T[2] = Math.max(T[2], s.w*s.h); } gl.bindTexture(gl.TEXTURE_2D, s.t); this.tex = null; gl.texSubImage2D(gl.TEXTURE_2D, 0, s.x, s.y, gl.RGBA, gl.UNSIGNED_BYTE, img); GL.f.uploads++; GL.f.upPx += s.w*s.h; }
+  put(s, img, again){ const gl = this.gl; this.flush(); if (GL.trace){ const st = (new Error().stack || '').split('\n').slice(3).find(l => /\/src\/(?!gfx\/glbatch)/.test(l)) || '?', m = st.match(/src\/([^?:)]+)[^:]*:(\d+)/), k = (m ? m[1] + ':' + m[2] : '?') + (s.big ? ' big' : ''); const T = GL.trace[k] || (GL.trace[k] = [0, 0, 0]); T[0]++; T[1] += s.w*s.h; T[2] = Math.max(T[2], s.w*s.h); } gl.bindTexture(gl.TEXTURE_2D, s.t); this.tex = null;
+    /* only the part painted since it was last sent, where its painter says which (markPainted) and nothing else has painted it
+       since: a page of legs gains a leg of some 12 x 40 pixels, not a page of 512 sent again */
+    const D = img.__dr; img.__dr = null; img.__upV = img.__v;
+    if (again && D && img.__drV === img.__v){ const x0 = Math.max(0, D[0]), y0 = Math.max(0, D[1]), x1 = Math.min(s.w, D[2]), y1 = Math.min(s.h, D[3]), w = x1 - x0, h = y1 - y0; if (w <= 0 || h <= 0) return;
+      gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, x0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, y0); gl.pixelStorei(gl.UNPACK_ROW_LENGTH, s.w);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, s.x + x0, s.y + y0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0); gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0); GL.f.uploads++; GL.f.upPx += w*h; GL.f.part = (GL.f.part || 0) + 1; return; }
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, s.x, s.y, gl.RGBA, gl.UNSIGNED_BYTE, img); GL.f.uploads++; GL.f.upPx += s.w*s.h; }
   /* the pages full: all of them let go and filled again from what is drawn next (the long watch's towns, one after another) */
-  resetPages(){ this.flush(); const gl = this.gl; for (const P of this.pages) gl.deleteTexture(P.t); this.pages = []; this.white = null; this.slots = new WeakMap(); for (const b of this.bigs.values()) gl.deleteTexture(b.t); this.bigs.clear(); this.tex = null; }
+  resetPages(){ this.flush(); const gl = this.gl; for (const P of this.pages) gl.deleteTexture(P.t); this.pages = []; this.white = null; this.slots = new WeakMap(); for (const b of this.bigT) gl.deleteTexture(b.t); this.bigT.clear(); this.bigs = new WeakMap(); this.tex = null; }
   use(t, blend, smooth, sc){ const gl = this.gl;
     if (t !== this.tex || blend !== this.blend || smooth !== this.smooth || sc !== this.sc){ if (this.n){ const W = GL.brk; W[t !== this.tex ? 'tex' : blend !== this.blend ? 'blend' : smooth !== this.smooth ? 'smooth' : 'clip']++; } this.flush();
       if (t !== this.tex){ gl.bindTexture(gl.TEXTURE_2D, t); this.tex = t; }
@@ -119,7 +127,7 @@ class Chip {
     gl.texSubImage2D(gl.TEXTURE_2D, 0, x0, y0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, src);
     gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0); gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0); GL.f.uploads++; GL.f.upPx += w*h; GL.f.layers++;
     this.use(this.scratchTex, blend, 0, null); const iw = 1/this.W, ih = 1/this.H; this.quad(ID, x0, y0, x1, y1, x0*iw, y0*ih, x1*iw, y1*ih, 0xffffffff); }
-  lose(){ this.slots = new WeakMap(); this.pages = []; this.bigs.clear(); this.white = null; this.scratchTex = null; this.tex = null; this.blend = this.smooth = -1; this.sc = null; this.n = 0; }
+  lose(){ this.slots = new WeakMap(); this.pages = []; this.bigT.clear(); this.bigs = new WeakMap(); this.white = null; this.scratchTex = null; this.tex = null; this.blend = this.smooth = -1; this.sc = null; this.n = 0; }
 }
 const ID = [1, 0, 0, 1, 0, 0];
 const pack = (r, g, b, a) => ((a << 24) | (b << 16) | (g << 8) | r) >>> 0;
@@ -270,6 +278,14 @@ export class BatchContext {
 }
 
 /* the frame's counts, read once a frame by the frame meter (and reset) */
+/* a painter's word on what it painted into a canvas (x, y, w, h), called after its paint: the chip then sends that part alone */
+/* a painter's word on what it painted into a canvas (x, y, w, h): v0 the canvas's version (__v) read before its paint. The chip then
+   sends that part alone; if anything else painted it since the chip last had it, the whole of it */
+export function markPainted(c, v0, x, y, w, h){ if (!GL.on) return; const D = c.__dr, base = D ? c.__drV : c.__upV;
+  if (base !== v0) c.__dr = [0, 0, 1e9, 1e9];
+  else if (D){ if (x < D[0]) D[0] = x; if (y < D[1]) D[1] = y; if (x + w > D[2]) D[2] = x + w; if (y + h > D[3]) D[3] = y + h; }
+  else c.__dr = [x, y, x + w, y + h];
+  c.__drV = c.__v; }
 export function glFrameEnd(){ const f = GL.f; GL.last = Object.assign({}, f); f.batches = f.quads = f.uploads = f.upPx = f.fall = f.layers = 0; }
 
 /* the start-up self-test: a small scene drawn both ways (a fill, a kept picture, a glow in 'lighter', a light in
