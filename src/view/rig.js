@@ -490,12 +490,19 @@ const legCode = (dx, dy, st) => ((dx + 32)*64 + dy + 32)*8 + Math.min(7, st);
 export const LEG_PAGES = 10;
 /* a pair laid on a page only once it is asked for a second time (legPair, iq-m5-340); seen: the pairs remembered a look; once 2 (tools) every pair drawn as its two legs */
 export const LEGPAIR = {once: true, seen: 4096};
+/* (15 Dec) a page let go is kept a moment and its canvas used again for the look's next page, cleared, once every figure
+   has had time to draw its legs from a newer page (SPARE_MS): the same legs painted, but a busy town no longer makes a new
+   canvas for every page it turns over (the south's towns made 83 a second, 60 allowed, rig.js legPair and legOf) */
+export const SPARE = {ms: 1500, keep: 2};
+const retire = (L, c) => { const S = L.spare || (L.spare = []); S.push({c, t: performance.now()}); while (S.length > SPARE.keep){ const o = S.shift(); addPx(L, -o.c.width*o.c.height); } };
+const pageOf = (L, w) => { const S = L.spare, now = performance.now(); if (S) for (let i = 0; i < S.length; i++){ const o = S[i]; if (now - o.t >= SPARE.ms && o.c.width >= w && o.c.height === L.CH){ S.splice(i, 1); o.c.getContext('2d').clearRect(0, 0, o.c.width, o.c.height); return o.c; } }
+  addPx(L, w*L.CH); return cv(w, L.CH); };
 function legPages(L, sh){ const Q = L.pageQ || (L.pageQ = []); Q.push(sh);
-  while (Q.length > LEG_PAGES){ const old = Q.shift(); for (const k of old.keys) L.legC.delete(k); old.keys = []; if (L.pages[old.pk] === old) delete L.pages[old.pk]; addPx(L, -512*L.CH); } }
+  while (Q.length > LEG_PAGES){ const old = Q.shift(); for (const k of old.keys) L.legC.delete(k); old.keys = []; if (L.pages[old.pk] === old) delete L.pages[old.pk]; retire(L, old.c); } }
 /* the pages of single legs kept a look (iq-m5-404): past it the oldest goes with its legs */
 export const LEG_SPAGES = 6;
 function legSPages(L, sh){ const Q = L.lpageQ || (L.lpageQ = []); Q.push(sh);
-  while (Q.length > LEG_SPAGES){ const old = Q.shift(); for (const k of old.keys) L.legO.delete(k); old.keys = []; if (L.lpages[old.pk] === old) delete L.lpages[old.pk]; addPx(L, -old.c.width*L.CH); } }
+  while (Q.length > LEG_SPAGES){ const old = Q.shift(); for (const k of old.keys) L.legO.delete(k); old.keys = []; if (L.lpages[old.pk] === old) delete L.lpages[old.pk]; retire(L, old.c); } }
 function legPair(L, view, flip, a, b, st, now){
   const M = L.legC || (L.legC = new Map()), key = (((view === 'back' ? 2 : 0) + (flip ? 1 : 0))*262144 + legCode(a[0], a[1], st))*262144 + legCode(b[0], b[1], st);      // (a number: no string made a draw)
   let c = LEGPAIR.once === 2 ? undefined : M.get(key); if (c !== undefined) return c;
@@ -511,7 +518,7 @@ function legPair(L, view, flip, a, b, st, now){
   const A = legOf(L, view, flip, a[2], a[0], a[1], st, now), B = A && legOf(L, view, flip, b[2], b[0], b[1], st, now); if (!A || !B){ ANIM.legMs = (ANIM.legMs || 0) + performance.now() - t0; return null; }
   const x0 = Math.min(A.x, B.x), y0 = Math.min(A.y, B.y), w = Math.max(A.x + A.w, B.x + B.w) - x0, h = Math.max(A.y + A.h, B.y + B.h) - y0;
   if (y0 < 0 || y0 + h > L.CH){ M.set(key, null); return null; }
-  const pk = 'P', PG = L.pages || (L.pages = {}); let sh = PG[pk]; if (!sh || sh.x + w + 1 > 512){ sh = PG[pk] = {c: cv(512, L.CH), x: 0, frames: [], keys: [], pk}; addPx(L, 512*L.CH); legPages(L, sh); }      // (pages of a fixed size, never grown: a new pair painted sends only its page to the screen again, not a long sheet)
+  const pk = 'P', PG = L.pages || (L.pages = {}); let sh = PG[pk]; if (!sh || sh.x + w + 1 > 512){ sh = PG[pk] = {c: pageOf(L, 512), x: 0, frames: [], keys: [], pk}; legPages(L, sh); }      // (pages of a fixed size, never grown: a new pair painted sends only its page to the screen again, not a long sheet)
   const sx = sh.x, q = sh.c.getContext('2d'); sh.x += w + 1;
   for (const l of [A, B]) q.drawImage(l.c, l.sx, l.sy, l.w, l.h, sx + l.x - x0, l.y, l.w, l.h);      // (the far leg first, as the figure is painted)
   c = {c: sh.c, sx, sy: y0, w, h, x: x0, y: y0}; M.set(key, c); sh.keys.push(key); ANIM.pairs = (ANIM.pairs || 0) + 1; const dt = performance.now() - t0; ANIM.legMs = (ANIM.legMs || 0) + dt; RIG_BUDGET.left -= dt; return c;
@@ -552,7 +559,7 @@ function legOf(L, view, flip, which, dx, dy, st, now, force){
      height on the page, mirrored in place when it faces left (no second canvas); every way the figure faces on the same
      pages (one page a look to start with, not four), and so too its pairs of legs */
   const pk = 'S', PG = L.lpages || (L.lpages = {}); let sh = PG[pk];
-  if (!sh || sh.x + w + 1 > sh.c.width){ sh = PG[pk] = {c: cv(Math.max(512, w + 1), L.CH), x: 0, keys: [], pk}; addPx(L, sh.c.width*L.CH); legSPages(L, sh); }
+  if (!sh || sh.x + w + 1 > sh.c.width){ sh = PG[pk] = {c: pageOf(L, Math.max(512, w + 1)), x: 0, keys: [], pk}; legSPages(L, sh); }
   const sx = sh.x, q = sh.c.getContext('2d'); sh.x += w + 1;
   legPaint(q, sx, p, flip, w, h, h0, at, X0, Y0, st, p.img && LEGWHOLE.on);
   const x = flip ? L.CW - X0 - w : X0;
