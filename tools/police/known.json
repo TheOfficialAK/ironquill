@@ -108,7 +108,7 @@
   },
   {
    "check": "tools:release checks: the places' frames, rain, snow and night",
-   "case": "/The scenes' frame check \\(places\\) failed: .*work too long: [0-9.]+ ms, 40 allowed for a raid on the Guild Quarter.*scene frame checks FAIL: 1 problem\\(s\\)/",
+   "case": "/The scenes' frame check \\(places\\) failed: .*work too long: [0-9.]+ ms, 40 allowed for a raid on the Guild Quarter.*scene frame checks FAIL: 1 problem\\(s\\)/s",
    "owner": "410 (WebGL by default: raids drawn on the GPU)",
    "expires": "2026-12-19",
    "why": "Waived 15 Dec on the user's word (\"Waive it, ship now\"): the night raid's frame work over its 40 ms on the loaded runner (43.5 to 50.5 ms) for 408 and 409 only, the raid's sole problem; WebGL (410) is the speed fix under his rule (no more patch-style speed work). Measured alone with one tool on one runner: 407 27.3 ms, 408 28.9 ms. Any other frame problem still fails."
