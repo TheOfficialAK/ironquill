@@ -771,7 +771,7 @@ function gearAt(L, P, view, fc, sc, ox, oy, rot, sq, place){ if (!L.gsh || L.gai
    for them (kept on the look; made again only while the lit copies are still being made) */
 /* a figure's contact shadow and its sun shadow as one picture (rigDraw), kept with the sun shadow by the size it is
    drawn at and where the contact shadow sits from it; a few kept a shadow, the oldest let go */
-export const SHADOW_ONE = globalThis.__IQ_SHADOWONE = {on: true};
+export const SHADOW_ONE = globalThis.__IQ_SHADOWONE = {on: true, keep: 16};      /* (410, keep: the pictures of a look's shadow with its contact shadow kept, by where the two fall a pixel apart; six were let go and made again as a walker's sub-pixel steps and scale went round, some 9 new canvases a second in the Guild Quarter in the rain, probe run 49681) */
 /* a townsperson standing still drawn as one picture (iq-m5-406): its contact and sun shadow (shadowWithBlob) with its body
    frame laid over it, kept by the frame, the shadow and where the shadow sits from the figure's foot; in a busy town a
    third of the people stand (at a stall, a door, a happening), one draw each instead of two. The same pixels: the body is
@@ -807,7 +807,7 @@ function shadowWithBlob(SH, sc, B, X, Y, smooth){
   if (x1 - x0 > 256 || y1 - y0 > 256) return null;
   const k = cv(x1 - x0, y1 - y0), q = k.getContext('2d'); q.imageSmoothingEnabled = smooth;
   q.drawImage(B.c, rx - x0, ry - y0); q.drawImage(SH.c, -x0, -y0, sw, sh);
-  if (M.size >= 6) M.delete(M.keys().next().value); c = {c: k, x: x0, y: y0}; M.set(key, c); return c; }
+  if (M.size >= SHADOW_ONE.keep) M.delete(M.keys().next().value); c = {c: k, x: x0, y: y0}; M.set(key, c); return c; }
 function shadowOf(L, flip, layers, now){
   const k = flip ? 'shf' : 'sh'; if (L[k] !== undefined) return L[k]; if (L[k + 't'] === now) return null; L[k + 't'] = now;      // (tried once a frame while the lit copies are still being made)
   const list = []; for (const n of L.gait ? [layers[0]] : L.shadowOf){ const S = lit(n, flip); if (S === null && DEPTH.skipped) return null; if (S && S.sh) list.push([S, Math.round(-S.ax) - S.sp, Math.round(-S.ay) - S.sp]); }
