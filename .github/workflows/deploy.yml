@@ -21,6 +21,7 @@
 # (14 Dec, Alastair's "Do that") The two long relics roads (4,500 days a realm, about four to five hours each here) no
 # longer hold the deploy: the "long" jobs run them full length, never shortened or checkpointed, against the same commit,
 # beside the shards and the deploy. A long job that fails marks the run failed and its fix goes into the next build.
+# (19 Dec, Alastair's "Deploy now") The Treasury's long road joins them as the third long job.
 
 name: Deploy to Firebase
 
@@ -108,6 +109,7 @@ jobs:
         run: |
           node .github/ci/shard.mjs --of="$SHARDS" --plan
           CHECKS="$(node .github/ci/shard.mjs --of="$SHARDS" --shard=${{ matrix.shard }})"
+          if [ -z "$CHECKS" ]; then echo "This shard has no checks left: its long check runs as a long job."; exit 0; fi
           node tools/checks.mjs --tier=full --workers=2 --checks="$CHECKS" \
             --report=docs/police-report.md --json=/tmp/full-${{ matrix.shard }}.json
       - name: Show every error in full
@@ -131,7 +133,7 @@ jobs:
           if-no-files-found: ignore
 
   long:
-    name: Long relics road ${{ matrix.long }}
+    name: Long road ${{ matrix.long }}
     # not in the deploy's needs: it runs beside the shards and the deploy, against the same commit
     if: github.event_name != 'workflow_dispatch' || inputs.long
     runs-on: ubuntu-latest
@@ -139,7 +141,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        long: [1, 2]
+        long: [1, 2, 3]      # (19 Dec, Alastair's "Deploy now") 3: the Treasury's long road, which holds no deploy either
     steps:
       - uses: actions/checkout@v4
         with:

@@ -22,7 +22,7 @@ const FULL_LAYERS = ['static', 'data', 'world', 'sim', 'live', 'advise', 'tools'
 
 const argv = process.argv.slice(2), val = (k, d) => { const a = argv.find(x => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : d; };
 const of = Math.max(1, +val('of', 6)), shard = +val('shard', 0), plan = argv.includes('--plan'), long = +val('long', 0);
-const LONG = ['advise:relics on the long road', 'advise:relics on the long road, a second realm'];
+const LONG = ['advise:relics on the long road', 'advise:relics on the long road, a second realm', 'advise:the Treasury on the long road'];      /* (19 Dec, Alastair's "Deploy now": the Treasury's long road holds no deploy either, run as the third long job) */
 
 /* the full tier's checks, as tools/checks.mjs picks them (its TIERS.full) */
 const src = fs.readFileSync(path.join(ROOT, 'tools/checks.mjs'), 'utf8'), m = /full:\s*\[([^\]]*)\]/.exec(src);
@@ -45,5 +45,5 @@ for (const s of shards){ s.ids = s.ids.filter(id => !LONG.includes(id)); s.secs 
 if (plan){ console.log(`${checks.length} checks in ${of} shards (layers ${layers.join(', ')}):`);
   shards.forEach((s, i) => console.log(`  shard ${i + 1}: ${s.ids.length} checks, about ${Math.round(s.secs)} s of checks`)); process.exit(0); }
 if (!(shard >= 1 && shard <= of)){ console.error(`--shard must be 1 to ${of}.`); process.exit(2); }
-if (!shards[shard - 1].ids.length){ console.error(`Shard ${shard} has no checks.`); process.exit(2); }
+if (!shards[shard - 1].ids.length){ console.error(`Shard ${shard} has no checks left (its long check runs as a long job).`); process.exit(0); }      /* (an empty shard passes: the workflow skips it) */
 process.stdout.write(shards[shard - 1].ids.join('|'));
