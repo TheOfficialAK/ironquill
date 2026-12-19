@@ -712,7 +712,8 @@ export class World {
     const DG = 6, DN = Math.ceil(CH/DG) + 2, dgrid = (segs, wOf) => { const g = new Float32Array(DN*DN).fill(99); if (!segs.length) return g;
       for (let j = 0; j < DN; j++) for (let i = 0; i < DN; i++){ const x = X0 + i*DG, y = Y0 + j*DG; let m = 99; for (const q of segs){ const d = segDist(x, y, q[0], q[1], q[2], q[3]) - wOf(q); if (d < m) m = d; } g[j*DN + i] = m; } return g; };
     const roadG = dgrid(roads, () => 0), riverG = dgrid(rivers, q => q[4]), dAt = (g, x, y) => g[Math.min(DN - 1, Math.round((y - Y0)/DG))*DN + Math.min(DN - 1, Math.round((x - X0)/DG))];
-    for (let py = 0; py < H; py++){ if (py && (py & 31) === 0) yield;      // (a slice of rows a step, bakeSteps)
+    yield;      // (412: the grids above a step of their own; the user's iPhone 19 Dec, 92 to 109 ms frames on the map while it filled)
+    for (let py = 0; py < H; py++){ if (py && (py & 3) === 0) yield;      // (a slice of rows a step, bakeSteps; 412: 4 rows, not 32: a slice of 32 took up to 68 ms in Node, more on a phone)
       // the pixels of this row that lie inside the chunk's square
       const b = minIY + py + .5, aLo = Math.max(2*(X0 - b), 2*(b - Y0 - CH)), aHi = Math.min(2*(X0 + CH - b), 2*(b - Y0));
       const pxLo = Math.max(0, Math.ceil(aLo - minIX - .5)), pxHi = Math.min(W - 1, Math.floor(aHi - minIX - .5));

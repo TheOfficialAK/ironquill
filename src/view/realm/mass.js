@@ -132,7 +132,7 @@ export function* massSteps(E){
     const line = (y < 1500 ? 24 : 34) - (E.winter ? 12 : 0) + (E.n2(x/11 + 5, y/11, 2) - .5)*14; return z > line; };
   const sheen = [];
   const dMin = X0 + Y0, dMax = X0 + Y0 + 2*CH - 2;
-  for (let d = dMax; d >= dMin; d--){
+  for (let d = dMax; d >= dMin; d--){ if (d < dMax && ((dMax - d) & 63) === 0) yield;      // (412: the front-to-back render a step every 64 diagonals, so no step of a wooded chunk's bake is a long frame on a phone)
     const xa = Math.max(X0, d - (Y0 + CH - 1)), xb = Math.min(X0 + CH - 1, d - Y0);
     for (let x = xa; x <= xb; x++){ const y = d - x, zi = (y - ZY0)*ZW + (x - ZX0), z = Z[zi]; if (z <= 0) continue; const who = WHO[zi];
       const sx = x - y - ox, gyF = (x + y)/2 - oy, gy = Math.floor(gyF), top = Math.round(gyF - z);
