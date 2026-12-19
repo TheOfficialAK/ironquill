@@ -11,7 +11,9 @@
 export const TRAP_KINDS = ['spikes', 'blade', 'darts'], TRAP_FRAMES = 6;
 const hc = (x, y) => { let h = Math.imul(x + 31, 374761393) ^ Math.imul(y + 17, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0)/4294967296; };
 /* the trap's kind by its cell (a third each), and the frame from the sim's countdown (3 s to 0): out fast, back slow */
-export const trapKind = tr => TRAP_KINDS[Math.floor(hc(Math.floor(tr.x), Math.floor(tr.y))*3)];
+/* (412: the plates of one trap laid as a row or a field, sim/dungeon.js TRAPS, are one mechanism, the kind of its first
+   plate's cell; a field in the open floor of a hall is spikes or blades, never darts with no wall to shoot from) */
+export const trapKind = tr => { const k = TRAP_KINDS[Math.floor(hc(tr.gx != null ? tr.gx : Math.floor(tr.x), tr.gy != null ? tr.gy : Math.floor(tr.y))*3)]; return tr.field && k === 'darts' ? 'spikes' : k; };
 export function trapFrame(tr){ const left = tr.sprung || 0; if (left <= 0) return 0; const t = 3 - left; return t < .25 ? 1 + Math.floor(t/.25*3) : Math.max(1, TRAP_FRAMES - Math.floor((t - .25)/2.75*(TRAP_FRAMES - 1))); }
 export function trapProps(MODELS, P){ const {box, cyl, cone, rod, sph} = P;
   const STONE = ['stone', 'bark', 'pale', 'basalt', 'marble', 'basalt', 'stone', 'brick'];

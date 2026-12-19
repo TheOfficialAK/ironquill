@@ -968,7 +968,7 @@ function fromFacts(run, B, st){
    happened, a friend there wearing its scar, a newcomer to tell it to), at most once a contract, and each memory only in
    one contract of RECALL.span, by its words and the contract's count, so it never comes round again inside that span
    (deterministic: no state kept, a replay says the same). Cosmetic: the banter stream */
-export const RECALL = {span: 30, chance: .55, pick: .15, matters: /\b(went down on floor|the retreat from|when we lost|nearly died|put down)\b/};
+export const RECALL = {span: 30, chance: .55, pick: .15, matters: /\b(went down at depth|went down on floor|the retreat from|when we lost|nearly died|put down)\b/};
 const hashT = t => { let x = 2166136261; for (let i = 0; i < t.length; i++){ x ^= t.charCodeAt(i); x = Math.imul(x, 16777619); } return x >>> 0; };
 export function recallable(run, st){ const M = run.memory || []; if (!M.length || (run.talk && run.talk.recalled)) return [];
   const cur = Math.max(0, ...M.map(m => m.n || 0)) + 1, here = String(run.name || '').replace(/^the /i, '').toLowerCase(), newcomer = (st || []).some(h => h.join);

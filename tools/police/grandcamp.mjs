@@ -1,6 +1,6 @@
 // The camp followers in a grand dungeon (the user, 1 Dec): the Company's squires and two guards wait at the floor's way in
 // by day and come up to the night's camp, never into a fight's reach, never on ground the party has not seen, never in a
-// plain dungeon; in a grand camp the guards keep the watch (no hero on watch, a guard always on rounds); a still follower always has its reason (u.still, as the stillness watchdog asks); the camp's own pieces
+// plain dungeon; in a grand camp the guards keep the watch (no hero on watch, a guard always on rounds, both at the camp once the Company sleeps, 412); a still follower always has its reason (u.still, as the stillness watchdog asks); the camp's own pieces
 // laid; their talk in the bank; and a contract plays exactly the same with them drawn or not (view only).
 //   data   the talk bank's FEATURES and its exchanges, the followers' own lines, the camp's models in the catalogue
 //   sim    grand contracts played with the followers moved every tick, and a plain one
@@ -27,6 +27,7 @@ export function faultsAt(run, list, GC){ const out = [], d = run.d, N = run.busy
     if (!run.explored || !run.explored[i]) out.push(`${f.name} on ground the party has not seen`);
     for (const e of run.foes) if (e.alive && !e.hidden && e.kind !== 'cage' && e.aware && Math.hypot(e.x - f.x, e.y - f.y) < 3){ out.push(`${f.name} within a fight's reach`); break; }
     const moving = Math.hypot(f.x - f.px, f.y - f.py) > 1e-4;
+    if (f.role === 'guard' && N && N.phase === 'sleep' && N.t > 120 && !/held back|waiting for the way/.test(f.still || '') && Math.hypot(f.x - N.x, f.y - N.y) > 14) out.push(`${f.name} far from the camp the guards keep at night`);      /* (412: walking all night at the rounds' slow pace from the way in, never seen at the fire, while the chronicle said the guards took the watch) */
     if (!moving && !f.still) out.push(`${f.name} stands still with no reason`);
     if (moving) continue; const excused = /held back|waiting for the way/.test(f.still || '');
     if (N && N.phase === 'sleep' && N.t > 120 && !excused && Math.hypot(f.x - N.x, f.y - N.y) > 10) out.push(`${f.name} not at the camp at night`);
