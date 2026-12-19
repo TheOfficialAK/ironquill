@@ -37,8 +37,8 @@ export async function measure(secs = FLOOR.secs){
       if (e.type === 'windup') lastW.set(e.id, run.t); else if (e.type === 'swing'){ m.strikes++; const w = lastW.get(e.id); if (w != null && run.t - w < 1.5) m.winds++; } else if (e.type === 'guard') m.guards++; else if (e.type === 'sidestep') m.sides++;
     }
     for (const h of run.heroes){ const was = prevA.get(h.id) || 0, now = h.anim ? Math.max(h.anim.atk || 0, h.anim.cast || 0) : 0; prevA.set(h.id, now);      // (a blow or a cast begun this tick: a long cast held is one)
-      if (now > was + .01 && (h.anim.atk > .29 || h.anim.cast > .34)){ const l = lastH.get(h.id); if (l != null && run.t - l < 8) gH.push(run.t - l); lastH.set(h.id, run.t); } }
-    for (const f of run.foes){ if (f.anim && f.anim.atk > .29 && f.castHit !== run.t){ const l = lastF.get(f.id); if (l != null && run.t - l < 8) gF.push(run.t - l); lastF.set(f.id, run.t); }
+      if (now > was + .01 && (h.anim.atk > .29 || h.anim.cast > .34)){ const l = lastH.get(h.id); if (l != null && run.t - l < 8) gH.push(+(run.t - l).toFixed(6)); lastH.set(h.id, run.t); } }
+    for (const f of run.foes){ if (f.anim && f.anim.atk > .29 && f.castHit !== run.t){ const l = lastF.get(f.id); if (l != null && run.t - l < 8) gF.push(+(run.t - l).toFixed(6)); lastF.set(f.id, run.t); }
       const h0 = hp0.get(f.id); if (h0 != null && f.hp < h0 && !first.has(f.id)) first.set(f.id, run.t);
       if (h0 != null && !f.alive && first.has(f.id) && !f.kit && !f.boss && !f.lt && !f.elite){ m.ttk.push(run.t - first.get(f.id)); first.delete(f.id); } }
   }
