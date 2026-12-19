@@ -250,6 +250,14 @@ const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', R
 /* sheets: the bar under them, the height they are measured in, and the ones that always fill the screen (they get the
    bar too, iq-m5-162: one way out of every sheet, the X gone; the dungeon's map is measured like the rest) */
 const SHEET_FOOT = 24, SHEET_BIG = 3000, FULL_SHEETS = new Set(['stash', 'hero', 'log']);
+/* a block that ends in a row of buttons never ends a page (412, the UI audit's even button rows: the forge's RAISE or a
+   journeyman's HIRE left alone at a page's foot, the pager's arrows a wide gap under it): kept with the block after it,
+   joining that block's keep group if it has one (pageSplit, view/uiengine.js) */
+function glueButtons(B){
+  for (let i = 0; i + 1 < B.length; i++){ if (!B[i].btnRow) continue; const a = B[i].keep, b = B[i + 1].keep;
+    if (a && b && a !== b){ for (let j = i + 1; j < B.length && B[j].keep === b; j++) B[j].keep = a; }
+    else if (a) B[i + 1].keep = a; else if (b) B[i].keep = b; else B[i].keep = B[i + 1].keep = 'btnRow' + i; }
+  return B; }
 const RCOL = {com: '#bdb6cc', anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
 const RNAME = {com: 'COMMON', anc: 'ANCESTRAL', leg: 'LEGENDARY', epi: 'EPIC', rar: 'RARE', unc: 'UNCOMMON'};
 
@@ -3375,8 +3383,8 @@ export class Hud {
         sl.forEach((l, i) => T(g, l, x + 16 + iw, by + 3 + (nl.length + i)*10, o.dim && i === sl.length - 1 && o.why ? '#ffb070' : o.scol || FAINT));
         if (o.fn || o.tip) this.hits.push({x: x + 8, y: by, w: w - 16, h: bh, fn: o.fn || null, tip: o.tip}); }}; };
     const title = (t0, tip, sub) => B.push(groupTitle(this, g, x + 2, t0, tip, sub));
-    const btn = (lab, col, fn, tip, bw0) => ({h: 26, draw: by => { const bw = bw0 || w - 20; this.button(g, x + 10, by + 3, bw, lab, null, col || GOLD); this.hits[this.hits.length - 1].fn = fn; this.withTip(tip); this.tallLast(); }});
-    const btn2 = (a, b) => ({h: 26, draw: by => { const bw = Math.floor((w - 24)/2); for (const [i, [lab, col, fn, tip]] of [a, b].entries()){ this.button(g, x + 10 + i*(bw + 4), by + 3, bw, lab, null, col || GOLD); this.hits[this.hits.length - 1].fn = fn; this.withTip(tip); this.tallLast(); } }});
+    const btn = (lab, col, fn, tip, bw0) => ({h: 26, btnRow: true, draw: by => { const bw = bw0 || w - 20; this.button(g, x + 10, by + 3, bw, lab, null, col || GOLD); this.hits[this.hits.length - 1].fn = fn; this.withTip(tip); this.tallLast(); }});
+    const btn2 = (a, b) => ({h: 26, btnRow: true, draw: by => { const bw = Math.floor((w - 24)/2); for (const [i, [lab, col, fn, tip]] of [a, b].entries()){ this.button(g, x + 10 + i*(bw + 4), by + 3, bw, lab, null, col || GOLD); this.hits[this.hits.length - 1].fn = fn; this.withTip(tip); this.tallLast(); } }});
     if (tab === 'work'){
       const all = forgeList(G, 'all'), e = this.sel ? all.find(q => pieceKey(q) === this.sel) : null; if (this.sel && !e){ this.sel = null; m.fj = null; }
       if (!e){
@@ -3541,7 +3549,7 @@ export class Hud {
       /* THE FORGE ITSELF first (the user, 15 Dec: "upgrade the forge but nothing here allows me to": the old button showed
          only below tier 3, though the forge has five): its tier, what it gives now and next, the cost against what the guild
          holds, and one button that raises it, asked first as BUILD asks; greyed with the reason when it can't be raised yet */
-      { const mx = maxTier('forge'), P = G.project, here = !!P && P.room === 'forge', site = () => this.open({k: 'room', id: 'forge', prev: m});
+      { const mx = maxTier('forge'), P = G.project, here = !!P && P.room === 'forge', site = () => this.open({k: 'room', id: 'forge', prev: m}), b0 = B.length;
         title('THE FORGE', 'room:forge', `· TIER ${t} OF ${mx}`);
         B.push(this.tb(g, `Now: ${ROOMS.forge.eff(t)}.`, x + 10, w - 20, DIM, 4, 'room:forge'));
         if (here) B.push(this.tbGo(g, `Being raised to tier ${P.tier}: ${Math.min(P.days, Math.floor(P.done || 0))} of ${P.days} days of work done. Then: ${ROOMS.forge.eff(P.tier)}.`, x + 10, w - 20, GREEN, 4, 'THE SITE', site, 'room', 'room:forge'));
@@ -3558,7 +3566,8 @@ export class Hud {
             askFirst(this, {title: `Raise the forge to tier ${nx}?`, lines: [`${whole(c.gold)} gold${mats.length ? ` and ${mats.map(([k, v]) => `${v} ${mw(k, v)}`).join(', ')}` : ''} are spent now. Work takes about ${c.days} days.`, 'Once begun, the gold is not given back.'], yes: 'RAISE IT',
               act: () => { const r = startProject(G, 'forge', opt); save(); say(r === 'ok' ? `Work begins on the forge, tier ${nx}.` : why || 'The forge can\'t be raised just now.'); }}); }, 'room:forge'));
           if (why) B.push(this.tb(g, why, x + 10, w - 20, '#ff9a8a', 2, 'room:forge'));
-          B.push(this.tbGo(g, 'Hire town craftsmen to build faster, or add it to your build queue.', x + 10, w - 20, FAINT, 4, 'MORE WAYS', site, 'room', 'building')); } }
+          B.push(this.tbGo(g, 'Hire town craftsmen to build faster, or add it to your build queue.', x + 10, w - 20, FAINT, 4, 'MORE WAYS', site, 'room', 'building')); }
+        for (let i = b0; i < B.length; i++) B[i].keep = 'forgeHouse'; }      // (the forge's tier, its cost and RAISE on one page, never split: 412)
       // THE QUEUE: each job, whose piece, how far on
       title('THE QUEUE', 'forgeQueue', `· ${F.queue.length} of 6`);
       if (!F.queue.length) B.push(this.tb(g, 'Empty. Choose a piece on IMPROVE A PIECE, or make one on MAKE NEW; the Steward also fills the queue by the Purse (Arm: sets gems, then sockets and tempers the Company\'s best gear).', x + 10, w - 20, FAINT, 4, 'forgeQueue'));
@@ -3575,14 +3584,14 @@ export class Hud {
           { const on = saveForgeOn(G); B.push(btn(on ? 'STEWARD\'S FORGE WORK: ON, WITHIN THE CEILING' : 'STEWARD\'S FORGE WORK: OFF WHILE SAVING', on ? GREEN : GOLD, () => { setSaveForge(G, !on); save(); say(!on ? 'The Steward works the forge again, within a third of the week\'s income.' : 'The Steward orders no forge work while the Charter saves. Your own orders still go ahead.'); }, 'saveForge')); } }
         B.push({h: 13, draw: by => this.tipT(g, `MASTER CRAFTSMEN  ·  ${masterWage(G)} GOLD A DAY, ${Math.round(masterWage(G)*RETAINER_K)} WHILE IDLE`, x + 10, by + 2, FAINT, 'left', 'smiths')});
         for (const M of masters(G)){ const L = wrap(`${M.craft}: ${M.what} Twice as fast as any smith.`, w - 20);
-          B.push({h: 12 + L.length*10 + 26, draw: by => { this.tipT(g, M.name, x + 10, by, GOLD, 'left', 'master:' + M.id); L.forEach((l, i) => T(g, l, x + 10, by + 10 + i*10, DIM));
+          B.push({h: 12 + L.length*10 + 26, btnRow: true, draw: by => { this.tipT(g, M.name, x + 10, by, GOLD, 'left', 'master:' + M.id); L.forEach((l, i) => T(g, l, x + 10, by + 10 + i*10, DIM));
             const bb = by + 12 + L.length*10, fm = this.modal;      /* (asked first, then UNDO a few seconds: iq-m5-324a) */
             if (fm.letMaster !== M.id){ this.button(g, x + 10, bb, w - 20, 'LET GO', null, DIM); this.hits[this.hits.length - 1].fn = () => { fm.letMaster = M.id; }; }
             else { const bw = Math.floor((w - 30)/2); this.button(g, x + 10, bb, bw, `LET ${M.name.split(' ')[0].toUpperCase()} GO`, null, '#ff9a8a'); this.hits[this.hits.length - 1].fn = () => { fm.letMaster = null; this.withUndo(`${M.name} has left the guild.`, () => (dismissMaster(G, M.id), true)); save(); };
               this.button(g, x + 20 + bw, bb, bw, 'KEEP THEM', null, GOLD); this.hits[this.hits.length - 1].fn = () => { fm.letMaster = null; }; } }}); }
         const O = F.offer;
         if (O){ const OM = MASTERS[O.id], L = wrap(`A legendary ${OM.craft}, met ${O.where === 'road' ? 'on the road' : 'in Greywater'}: ${OM.what} Twice as fast as any smith. Employed by the guild for good, for ${masterWage(G)} gold a day (a quarter of it while the anvil is cold), until let go. The offer stands ${Math.max(0, (O.until - G.clock)/DAY).toFixed(1)} more days, then the Purse decides.`, w - 20);
-          B.push({h: 12 + L.length*10 + 26, draw: by => { this.tipT(g, OM.name, x + 10, by, GOLD, 'left', 'master:' + O.id); L.forEach((l, i) => T(g, l, x + 10, by + 10 + i*10, CREAM));
+          B.push({h: 12 + L.length*10 + 26, btnRow: true, draw: by => { this.tipT(g, OM.name, x + 10, by, GOLD, 'left', 'master:' + O.id); L.forEach((l, i) => T(g, l, x + 10, by + 10 + i*10, CREAM));
             const bb = by + 12 + L.length*10, bw = Math.floor((w - 24) / 2);
             this.button(g, x + 10, bb, bw, 'EMPLOY', null); this.hits[this.hits.length - 1].fn = () => { const r = hireMaster(G); save(); say(r || `${OM.name} joins the guild.`); };
             this.button(g, x + 14 + bw, bb, bw, 'DECLINE', null, DIM); this.hits[this.hits.length - 1].fn = () => { declineMaster(G); save(); }; }}); }
@@ -3600,7 +3609,7 @@ export class Hud {
         else { B.push(this.tb(g, `${C.length === 1 ? 'One epic piece takes' : C.length + ' epic pieces take'} a learned power: IMPRINT on IMPROVE A PIECE, with the piece chosen.`, x + 10, w - 20, DIM, 2, 'imprint'));
           B.push(btn('IMPRINT A POWER', GOLD, () => { m.tab = 'work'; this.sel = pieceKey(C[0]); m.fj = 'imprint'; m.ipp = 0; }, 'imprint')); } }
     }
-    this.pagedBlocks(g, 'forge_' + tab + (tab === 'work' ? (this.sel ? '_pc' : '_' + chipOf(m.ff) + '_' + whoOf(m.fw)) : ''), stickTitles(B), x, ly, w, y + h - 8 - FOOT);
+    this.pagedBlocks(g, 'forge_' + tab + (tab === 'work' ? (this.sel ? '_pc' : '_' + chipOf(m.ff) + '_' + whoOf(m.fw)) : ''), glueButtons(stickTitles(B)), x, ly, w, y + h - 8 - FOOT);
     foot();
     this.hits.push({x, y, w, h, fn: () => {}});
   }
