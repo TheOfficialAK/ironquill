@@ -225,6 +225,7 @@ import * as D341 from './depth341.mjs';      // pieces drawn in their true order
 import * as I336J from './inside336j.mjs';      // every guild building inside the Quarter's wall (iq-m5-336j)
 import * as SP330 from './spans330.mjs';      // furniture that spans cells (U9 in R1)
 import * as DP330 from './dunpieces330.mjs';      // dungeon pieces whole (R1)
+import * as TR412 from './traps412.mjs';      // traps where the way must cross them, larger in larger rooms (412)
 import * as SW7 from './sweep7.mjs';
 import * as WFX from './warfx.mjs';      // the war field drawn whole (1 Dec)      // the visual sweep's checks (R7)
 import * as R336B from './runs336b.mjs';      // the Quarter rework, part 2 (iq-m5-336b)
@@ -317,6 +318,7 @@ export function registry(o = {}){
     ['data', 'town life: performances and poses', () => TL.data()], ['live', 'town life: no flicker', () => TL.flicker({secs: quick ? 15 : 40})], ['live', 'town life: staff keep their hours', () => TL.staff()], ['live', 'town life: doing what they say', () => TL.perform({secs: quick ? 40 : 60, n: quick ? 40 : 0})],
     ['world', 'furniture that spans cells', () => SP330.world({quick})],
     ['world', 'dungeon pieces whole', () => DP330.world()],
+    ['world', 'traps where the way must cross them, larger in larger rooms (412)', () => TR412.world()],
     ['world', 'the sweep: nobody inside furniture', () => SW7.world({quick})],
     ['data', 'the sweep: bosses and mobs in 3D', () => SW7.mobs()], ['data', 'the sweep: names over a huddle', () => SW7.names()], ['data', 'the north lit (N9b)', () => SW7.north9b()], ['static', 'the sweep: a scene\'s edge in its country', () => SW7.margin()],
     ['data', 'the war field drawn whole', () => WFX.check()],

@@ -10,6 +10,7 @@ import * as Q348 from './quarter348.mjs';
 import * as D341 from './depth341.mjs';      // (iq-m5-341)      // (iq-m5-348)
 import * as SP330 from './spans330.mjs';      // (U9 in R1)
 import * as DP330 from './dunpieces330.mjs';      // (R1)
+import * as TR412 from './traps412.mjs';      // (412)
 import * as SW7 from './sweep7.mjs';
 import * as WFX from './warfx.mjs';      // (R7)
 import * as R336B from './runs336b.mjs';      // (iq-m5-336b)
@@ -200,6 +201,7 @@ export const CANARIES = [
   {name: 'a guard standing idle', guards: 'live:the guild\'s guards on their rounds (iq-m5-336a)', fn: async () => (await G336A.canary()) ? [] : fail('a guard standing idle', 'a guard left standing with no job was not caught.', 'tools/police/guards336a.mjs')},
   {name: 'a guard walked through a wall', guards: 'live:guards never walk through anything (iq-m5-397)', fn: async () => (await GP397.canary()) ? [] : fail('a guard walked through a wall', 'a guard put inside a wall was not caught.', 'tools/police/guardpaths397.mjs')},
   {name: 'a bar of counter cubes', guards: 'world:furniture that spans cells', fn: async () => (await SP330.canary()) ? [] : fail('a bar of counter cubes', 'a bar of three counter cubes or two chairs side by side was not caught, or two chairs back to back were')},
+  {name: 'a lone trap plate in the open', guards: 'world:traps where the way must cross them, larger in larger rooms (412)', fn: async () => (await TR412.canary()) ? [] : fail('a lone trap plate in the open', 'a single plate laid in a room\'s open floor, or a passage row cut short with a way past it, was not caught', 'tools/police/traps412.mjs')},
   {name: 'two tombs cut to one cell', guards: 'world:dungeon pieces whole', fn: async () => (await DP330.canary()) ? [] : fail('two tombs cut to one cell', 'two one-cell sarcophagi side by side or a three-cell seal drawn as three doors were not caught, or two urns side by side were')},
   {name: 'a patron in the candelabra', guards: 'world:the sweep: nobody inside furniture', fn: async () => (await SW7.canary()) ? [] : fail('a patron in the candelabra', 'a walker deep in a solid cell was not caught, or one against its edge was')},
   {name: 'a gap in the war\'s wall', guards: 'data:the war field drawn whole', fn: async () => WFX.canary() ? [] : fail('a gap in the war\'s wall', 'a run with a cell missing or a shadowless model was not caught')},
