@@ -223,7 +223,7 @@ export function nightFight(g, P, day, names, q, who, seed, extra){
   const allies = q ? allyFighters(g, q, 4) : [], party = snapFull(g, names).concat(allies, extra || []);      /* (extra: the watch of a tower the guild built, beside them) */
   const level = Math.max(1, Math.round(party.reduce((a, p) => a + p.lv, 0)/Math.max(1, party.length))), grade = Math.max(1, Math.min(8, gradeOfLevel(level)));
   const o = {seed, id: 'beyond_cultraid', map: SCENES.beyond_cultraid.map, land: {region: P.region}, level, party, hpStart: {}, luck: 0, branch: 'ok', grade, night: true,
-    charter: names.length && g.charter ? {care: g.charter.care, edicts: (g.charter.edicts || []).slice()} : null, foes: SCENES.beyond_cultraid.foes({grade, luck: 0}), npcs: [], title: 'THE CULT FALLS ON A TOWN',
+    charter: names.length && g.charter ? {care: g.charter.care, edicts: (g.charter.edicts || []).slice()} : null, foes: SCENES.beyond_cultraid.foes({grade, luck: 0}), npcs: [], title: `THE CULT FALLS ON ${String(P.name || 'A TOWN').toUpperCase()}`,      /* (the town named: 412, the user 19 Dec) */
     sub: q && who ? `${who} and ${q.name} hold ${P.name}` : `${who || (q && q.name) || 'The watch'} hold${who && /^(The Company|The watch|The militia)$/.test(who) ? 's' : ''} ${P.name}`,
     vars: {hero: names[0] || (allies[0] || {}).name || ((extra || [])[0] || {}).name, rival: q ? q.name : '', dest: P.name, rivalCols: q && q.banner ? q.banner.cols : null}};
   const R = resolveScene(o).result, held = !R.lost;

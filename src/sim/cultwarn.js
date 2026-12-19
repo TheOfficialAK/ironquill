@@ -10,12 +10,14 @@ import { workDone } from './workuse.js';
 import { DAY, HOUR, dayNo } from './realm.js';
 import { PLACES, placeById } from './world.js';
 import { cultThreat, crusadeOn, CRUSADE } from './cult.js';
-import { pathBetween, legHours } from './company.js';
+import { pathBetween, legHours, companyPlace, setNext } from './company.js';
 import { REBUILD_CALL } from './works.js';
 import { injured } from './hall.js';
 import { orderOf } from './muster.js';
 import { withNights, hourOfClock } from './travel.js';
-import { nightFight } from './callsquads.js';      // every night on a town one real fight (iq-m5-411)
+import { nightFight, callAnswerers } from './callsquads.js';      // every night on a town one real fight (iq-m5-411); who can reach it in time (412)
+import { markOwn } from './sentby.js';
+import { cellNear, heraldWord } from './ashcult.js';
 
 export const CULT_WARN = {at: 60, odds: .15, here: .35, night: 2, margin: 2};
 const feed = (g, text, o) => { const R = g.realm; R.feed.push(Object.assign({day: dayNo(g), text}, o || {})); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); };
@@ -63,4 +65,50 @@ export function squadHolds(g, W){
   const P = placeById(W.place), names = (q.trip.party || q.members).filter(n => g.heroes[n] && !injured(g, g.heroes[n])); q.trip.settled = true; if (!P || !names.length) return null;
   const {held, o, R} = nightFight(g, P, W.day, names, null, q.name, hashSeed('cultwarnhold', W.place, W.day, g.realm.seed));
   q.lastWon = held; if (q.record) q.record[held ? 'won' : 'lost']++;
-  return {held, q, o, time: R.time, names}; }
+  return {held, q, o, time: R.time, names, own: !!q.trip.own}; }
+
+/* ---------------------------------------------------------------- the notice, and SEND HELP (412, the user 19 Dec: the
+   notice of the Cult falling on a town names the town and why; "can I help?": SEND HELP when a squad of the guild, or the
+   Company, can reach it before the night). Who can reach it is read by the very machinery an ally's call to hold a town
+   uses (sim/callsquads.js callAnswerers: each squad's road from where it is, its hours, who is fit, why it cannot go; the
+   Steward's pick the strongest that can be there in time); the Company by the Steward's own reach for a warned town
+   (cultSteer above). The Steward suggests (his pick first); the player picks who goes, or nobody (the user, 12 Dec: "always
+   allow me to choose"). A squad the warning already sent on its own (sendSquad above, as before) is said, and holds the town
+   alone. A squad sent rides out as that one does and fights the night for real (squadHolds). Nobody able: said plainly. */
+export const warnTitle = P => `THE CULT FALLS ON ${String((P && P.name) || 'A TOWN').toUpperCase()}`;
+/* why the Cult comes, in words: what a raid does, when, and the cell its fires come from, if one is near */
+export function warnWhy(g, W){ const P = W && placeById(W.place); if (!P) return '';
+  const when = W.day - dayNo(g) >= 2 ? 'the night after next' : W.day > dayNo(g) ? 'tomorrow night' : 'tonight';
+  const gate = workDone(g, P.id, 'gatehouse'), C = cellNear(g, P);
+  return `Its fires are in the hills near ${P.name}: it means to fall on the town ${when}, ${gate ? 'to burn what lies outside the gate the guild built' : 'to burn its stalls and roofs and loot its granary'}. Prices there will rise and it will be weeks rebuilding unless it is held.${C ? ` The raiders come out of ${C.s.name}, a cell of ${C.H ? heraldWord(C.H) : 'a Herald of the Cult'}.` : ''}`; }
+/* the warning as a call to hold a town, for the machinery that reads who can reach it in time */
+const warnCall = W => ({n: `cw:${W.day}:${W.place}`, k: 'hold', place: W.place, day: W.day, warn: true});
+/* the Company: may it reach the town before the night, by the Steward's own rules for a warned town ({can, why, hours}) */
+function companyRow(g, W){ const P = placeById(W.place), from = companyPlace(g), H = (g.clock || 0)/HOUR, at = raidHourOf(W);
+  const row = {who: 'company', name: 'The Company', can: false, why: null, hours: null, pick: false};
+  if (!from){ row.why = 'out on a contract or on the road: the Steward brings it once it is free, if it is near enough'; return row; }
+  if (from === W.place){ row.can = true; row.hours = 0; row.here = true; return row; }
+  const care = (g.charter || {}).care || 'Balanced', reach = care === 'Push' ? REBUILD_CALL.push : REBUILD_CALL.reach, hrs = legHours(g, pathBetween(from, W.place, g) || []);
+  row.hours = Math.max(1, Math.round(hrs || 0));
+  if (!hrs && from !== W.place) row.why = `no road to ${P ? P.name : 'the town'}`;
+  else if (hrs > reach) row.why = `${row.hours} hours away, past the Charter's reach for a warned town (${reach} h)`;
+  else if (H + hrs > at - 1) row.why = `can't be there in time (${row.hours} h away)`;
+  else row.can = true;
+  return row; }
+/* who can send help: {W, P, rows (the squads, the Steward's pick first), company, sent (a squad already riding), none} or null */
+export function warnHelp(g, W){ W = W || cultWarned(g); const P = W && placeById(W.place); if (!P) return null;
+  const sent = W.squad != null ? ((g.squads && g.squads.list) || []).find(q => q.id === W.squad && q.trip && q.trip.hold === W.place) || null : null;
+  const rows = callAnswerers(g, warnCall(W)).filter(z => z.who === 'squad'), company = companyRow(g, W), can = rows.filter(z => z.can);
+  if (sent) for (const z of rows) if (z.can){ z.can = false; z.pick = false; z.why = `${sent.name} rides already: one squad holds a town`; }
+  if (!sent && !can.length && company.can) company.pick = true;
+  return {W, P, rows, company, sent, none: !sent && !rows.some(z => z.can) && !company.can}; }
+/* SEND HELP: who = {squad: id} or {company: true}. Returns null or why not */
+export function sendHelp(g, who){ const W = cultWarned(g); if (!W) return 'The Cult\'s raid has passed.'; const V = warnHelp(g, W), P = V && V.P; if (!P) return 'That town is gone.';
+  if (who && who.company){ if (!V.company.can) return `The Company cannot: ${V.company.why}.`; if (V.company.here) return `The Company is in ${P.name} already, and stays for the night.`;
+    if (!setNext(g, W.place)) return `The Company cannot make for ${P.name}.`; feed(g, `The Company makes for ${P.name}, to stand with it against the Cult tonight.`, {good: true}); return null; }
+  if (V.sent) return `${V.sent.name} rides for ${P.name} already.`;
+  const z = V.rows.find(y => who && y.id === who.squad); if (!z) return 'That squad is no longer in the guild.'; if (!z.can) return `${z.name} cannot go: ${z.why}.`;
+  const q = g.squads.list.find(y => y.id === z.id), t0 = g.clock || 0, arrive = z.way.start + z.way.hours*HOUR, done = raidHourOf(W)*HOUR + 2*HOUR;
+  const raw = pathBetween(P.id, 'hall', g) || [], back = withNights(raw, hourOfClock(done)), bh = legHours(g, back) || 1;
+  q.trip = markOwn({hold: P.id, dest: P.id, party: z.fit.slice(), start: t0, arrive, done, end: done + bh*HOUR, path: z.way.path, legs: z.way.legs || null, legsB: back.legs || null, order: orderOf(q)});
+  W.squad = q.id; feed(g, `${q.name} rides out to hold ${P.name} against the Cult tonight.`, {good: true, squad: q.id}); return null; }
