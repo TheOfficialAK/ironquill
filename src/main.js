@@ -107,7 +107,7 @@ import { nameRivals } from './sim/names.js';
 import { awayNames, companyPlace, fixCompany, placePt, nextStop, setNext } from './sim/company.js';
 import { TOP_FADE, TOP_GAP, topFade } from './view/topfade.js';      // the fade at the top of the screen (iq-m5-136)
 import { PRESENT, presentInit, presentLay, presentOver, presentHide, presentCompose, presentSwap } from './view/present.js';
-import { GL, BatchContext, selfTest, glFrameEnd, glChoice } from './gfx/glbatch.js';      // the world drawn by the graphics chip (WebGL stage 1)      // the screen laid by the phone itself (iq-m5-406)
+import { GL, BatchContext, selfTest, glFrameEnd, glChoice, gpuSleep, onGpuPressure } from './gfx/glbatch.js';      // the world drawn by the graphics chip (WebGL stage 1)      // the screen laid by the phone itself (iq-m5-406)
 import { squadsHour, squadPt, renameSquad, cleanSquadName } from './sim/squads.js';
 import { fixRelics, seedRivalRelics } from './sim/relics.js';
 import { happenNow, happenTitle, happenKey, PIECES } from './sim/happen.js';
@@ -1209,6 +1209,11 @@ onTrim('rock', () => memMode !== 'run' ? trimRockLayer() : 0);      /* the dunge
 onTrim('realmlayer', () => memMode !== 'realm' ? realm.trimLayer() : 0);      /* the realm map's chunks as two layers (view/realmmap.js chunkLayer, iq-m5-340) */
 onTrim('lights', age => [view, sceneWV, hallView, townView, campView, bivView].reduce((a, v) => a + v.trimArt(age), 0));
 onTrim('camp', () => { if (campMap && hud.mode !== 'camp' && !theCamp(guild)) campMap = null; return 0; });      // (a forward camp packed up: its scene goes with it)
+/* the graphics chip's ceiling (gfx/glbatch.js GPU_MEM, 412; the user's iPhone 19 Dec: the game closed with 256 and 263 MB on the
+   chip): past it the realm map lets go the chunks it keeps on the chip and is not showing (all of them while another scene is
+   shown), then, if that was not enough, the art not drawn for MEM_GPU.age seconds (the same trims as a long watch's, sooner) */
+const MEM_GPU = {age: 20};
+onGpuPressure((need, why) => { const mb = realm.gpuPress(need, why, memMode === 'realm'); if (why === 'ceiling' && mb < need) memTrim('gpu', MEM_GPU.age); return mb; });
 /* once a drawn frame: the scene (a town by its place, a dungeon by its contract), the frame's own cost */
 function memFrame(mode, now){ memMode = mode; const key = mode === 'town' ? 'town:' + (hud.townPlace || 'town') : mode === 'run' ? 'run:' + (run ? run.seed : '') : mode;
   memTick(key, now/1000, performance.now() - now); }
@@ -1367,7 +1372,12 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
   SV.onWake = () => { const K = SV.kept; SV.kept = null; if (K){ hud.modal = K.modal; hud.follow = K.follow; hud.followSquad = K.followSquad; } };
   canvas.addEventListener('pointercancel', cancel); canvas.addEventListener('lostpointercapture', cancel);
   document.addEventListener('gesturestart', e => e.preventDefault());
-  document.addEventListener('visibilitychange', async () => { if (document.hidden){ lastForce = true; guild.leftAt = Date.now(); guild.leftAtS = stampS(); save(); cloud.push(true);      /* (put away: the cloud's copy goes now, not after its spacing, iq-m5-324a) */ }
+  document.addEventListener('visibilitychange', async () => { if (document.hidden){ lastForce = true; guild.leftAt = Date.now(); guild.leftAtS = stampS(); save(); cloud.push(true);      /* (put away: the cloud's copy goes now, not after its spacing, iq-m5-324a) */
+      /* (412, the user's iPhone 19 Dec: switching apps in Highmoor and coming back closed the game): put away, the art not drawn
+         for MEM_GPU.age seconds let go and the chip gives back what is not on the last frame (gfx/glbatch.js Chip.sleep), so a
+         phone short of memory has less of ours to end the page for; what was on the screen stays, so coming back paints and
+         copies up nothing at once, only what is drawn anew as it comes */
+      try { memTrim('hidden', MEM_GPU.age); if (GL.on) gpuSleep(); } catch (e){ console.warn('(memory) put away:', e); } }
     else if (!paused){ const left = guild.leftAt || Date.now(), leftS = guild.leftAtS; guild.at = Date.now(); last = performance.now();
       await readServerClock(1500);      // (iq-m5-216: the server's clock read again; the phone's clock may have been moved while away)
       const away = awayFrom(left, leftS); guild.leftAt = null; guild.leftAtS = null;

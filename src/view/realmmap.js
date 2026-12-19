@@ -455,7 +455,7 @@ export const CHUNK_LAYER = {on: true, margin: 128};
    chip too. Classic keeps its canvases as before. soft: while a chunk in view is still to paint, a soft wash of its own ground
    under it (its kinds sampled on a grid of nine, each a soft round blot) in place of the map's flat green with the painted
    chunks' stepped edges against it (the user's rule: no straight-cut edges in the country) */
-export const CHUNK_GPU = {on: true, soft: true};
+export const CHUNK_GPU = {on: true, soft: true, lean: 8000};      // (lean: after the chip's ceiling let chunks go, this many ms with none baked ahead of a pan, 412)
 /* a chunk's two canvases copied to the chip as layers and let go (CHUNK_GPU; out: the GPU context drawn on) */
 function toChip(c, out){ if (!c || c.chip === out.chip) return c; for (const k of ['g', 's']){ const C = c[k]; if (!C || C.__glLayer) continue; c[k] = out.keepOnChip(C); C.width = 0; C.height = 0; } c.chip = out.chip; return c; }
 /* the soft wash under a chunk still to paint (CHUNK_GPU.soft): a blot of each ground's colour, made once a colour and kept */
@@ -1114,7 +1114,7 @@ export class World {
     for (const f of this.ferries) if (f.x >= X0 && f.x < X0 + CH && f.y >= Y0 && f.y < Y0 + CH) for (const [e, sg] of [[f.a, 1], [f.b, -1]]) items.push({x: e[0], y: e[1], s: A.slipway(f.ux*sg, f.uy*sg), d: e[0] + e[1], noShadow: 'own'});      // a ferry's slipway on each bank
     for (const L of this.landings) if (L.x >= X0 && L.x < X0 + CH && L.y >= Y0 && L.y < Y0 + CH){ items.push({x: L.x, y: L.y, s: A.jetty(L.len, L.ux, L.uy), d: L.x + L.y + (L.ux + L.uy)*L.len/2, noShadow: 'own'});
       if (!RLAP.on){ const bt = Math.max(4.6, L.len*.6), bx = L.x + L.ux*bt - L.uy*5, by = L.y + L.uy*bt + L.ux*5; /* the rowing boat alongside, afloat (police: rowInRiver) */ items.push({x: bx, y: by, s: A.vessel('rowboat', L.len, A.headOf(L.ux, L.uy)), d: bx + by, noShadow: 'own'}); } }      // (iq-m5-209: else drawn live, bobbing: view/realmlap.js)
-    if (MC) for (const b of MC.bands) items.push({x: 0, y: 0, s: {c: b.c, ax: -(ox + b.x), ay: -(oy + b.y)}, d: b.d, noShadow: 'own', mass: b});      /* (the masses' depth bands sort with the pieces) */
+    if (MC) for (const b of MC.bands) items.push({x: 0, y: 0, s: {c: b.c, sx: b.sx, sy: b.sy, w: b.w, h: b.h, ax: -(ox + b.x), ay: -(oy + b.y)}, d: b.d, noShadow: 'own', mass: b});      /* (the masses' depth bands sort with the pieces; each a box on its chunk's one sheet, 412) */
     items.sort((p, q) => p.d - q.d); const tb2 = TB ? performance.now() : 0; yield;
     // every tree, rock, house and mountain casts a shadow on the ground, down and to the right, before anything stands on it
     if (MC && MC.shadow) sg.drawImage(MC.shadow.c, MC.shadow.x, MC.shadow.y);      // the masses' one soft shadow
@@ -1122,10 +1122,10 @@ export class World {
     yield;      // (the shadows and the pieces painted in two steps)
     sg.globalAlpha = 1;
     // (a field bound's run is lit as it is built: litOf's gradient would band it piece by piece, iq-m5-195)
-    for (const it of items){ const s = it.noShadow || it.s.run ? it.s : litOf(it.s); sg.drawImage(s.c, Math.round(IX(it.x, it.y) - ox - s.ax), Math.round(IY(it.x, it.y) - oy - s.ay)); }
+    for (const it of items){ const s = it.noShadow || it.s.run ? it.s : litOf(it.s), X = Math.round(IX(it.x, it.y) - ox - s.ax), Y = Math.round(IY(it.x, it.y) - oy - s.ay); if (s.sx != null) sg.drawImage(s.c, s.sx, s.sy, s.w, s.h, X, Y, s.w, s.h); else sg.drawImage(s.c, X, Y); }      // (a mass's band: its box on the sheet, 412)
     // the tall things (trees, rocks, houses, mountains) kept so a unit walking behind one is hidden by it (occlude)
     const tall = items.filter(it => !it.noShadow && it.s && it.s.c && it.s.c.height >= 12).map(it => ({ix: IX(it.x, it.y), iy: IY(it.x, it.y), s: litOf(it.s)}));
-    if (MC) for (const b of MC.bands) if (b.c.height >= 6) tall.push({ix: ox + b.x, iy: b.front/2, s: {c: b.c, ax: 0, ay: b.front/2 - (oy + b.y)}});      // (a traveller behind a wood or a range is hidden by it)
+    if (MC) for (const b of MC.bands) if (b.h >= 6) tall.push({ix: ox + b.x, iy: b.front/2, s: {c: b.c, sx: b.sx, sy: b.sy, w: b.w, h: b.h, ax: 0, ay: b.front/2 - (oy + b.y)}});      // (a traveller behind a wood or a range is hidden by it)
     if (TB){ const tb3 = performance.now(); TB.ground = (TB.ground || 0) + tb1 - tb0; TB.place = (TB.place || 0) + tb2 - tb1; TB.paint = (TB.paint || 0) + tb3 - tb2; TB.n = (TB.n || 0) + 1; if (MC){ TB.mass = (TB.mass || 0) + MC.ms; TB.bands = (TB.bands || 0) + MC.bands.length; } TB.items = (TB.items || 0) + items.length; }
     const probe = globalThis.__IQ_LUSHPROBE ? {items: items.filter(it => !it.mass).map(it => [it.x, it.y]).concat(MC ? MC.probe : []), depth: items.filter(it => !it.mass).map(it => [it.noShadow || 0, it.s && it.s.c ? it.s.c.height : 0, !!(it.s && it.s.run), it.s && it.s.own || null]), steads: steads.length, kAt, field: (x, y) => !!this.field(x, y).k, roads, rivers} : null;      // (the policing's eyes: tools/police/lush191realm.mjs)
     return {g: gc, s: sc, gx: minIX, gy: minIY, sx: ox, sy: oy, tall, wins, smokes, beasts, X0, Y0, lush, game, mills, probe, mass: MC ? {sheen: MC.sheen, bands: MC.bands.length, crowns: MC.crowns, ms: MC.ms} : null};
@@ -1215,12 +1215,13 @@ function occlude(c, chunks, ox, oy, units, skip){
   const inSkip = it => skip && skip.some(([x0, y0, x1, y1]) => { const wx = it.iy + it.ix/2, wy = it.iy - it.ix/2; return wx > x0 && wx < x1 && wy > y0 && wy < y1; });      /* (a tree standing where the forward camp is pitched is under it, never drawn over its people: iq-m5-323) */
   const hit = (u, x, y, w, h) => !(u.x + u.w <= x || u.x >= x + w || u.y + u.h <= y || u.y >= y + h);
   for (const ch of chunks){ if (!ch || !ch.tall) continue;
-    for (const it of ch.tall){ const fy = it.iy - oy, x = Math.round(it.ix - ox - it.s.ax), y = Math.round(fy - it.s.ay), w = it.s.c.width, h = it.s.c.height;
+    for (const it of ch.tall){ const fy = it.iy - oy, x = Math.round(it.ix - ox - it.s.ax), y = Math.round(fy - it.s.ay), w = it.s.w ?? it.s.c.width, h = it.s.h ?? it.s.c.height;      // (a mass's band: its box on its sheet, 412)
       if (units.some(u => fy > u.fy && hit(u, x, y, w, h)) && !inSkip(it)) over.push({it, x, y, w, h, fy}); } }
   over.sort((a, b) => a.fy - b.fy);
   for (const o of over){ const front = units.filter(u => u.fy >= o.fy && hit(u, o.x, o.y, o.w, o.h));
-    if (front.length){ c.save(); c.beginPath(); c.rect(o.x, o.y, o.w, o.h); for (const u of front) c.rect(u.x, u.y, u.w, u.h); c.clip('evenodd'); c.drawImage(o.it.s.c, o.x, o.y); c.restore(); }
-    else c.drawImage(o.it.s.c, o.x, o.y); }
+    const S = o.it.s, lay = () => S.sx != null ? c.drawImage(S.c, S.sx, S.sy, o.w, o.h, o.x, o.y, o.w, o.h) : c.drawImage(S.c, o.x, o.y);
+    if (front.length){ c.save(); c.beginPath(); c.rect(o.x, o.y, o.w, o.h); for (const u of front) c.rect(u.x, u.y, u.w, u.h); c.clip('evenodd'); lay(); c.restore(); }
+    else lay(); }
 }
 /* feet that never slide on the realm map (iq-m5-154, the user, 7 Nov: "they look almost like rollerblading"): a walker's,
    a rider's or a mule's four steps go by the ground it covers on the map, not by the clock (they were seven frames a
@@ -1530,6 +1531,18 @@ export class RealmMap {
     for (const [, ch] of lay) gg.drawImage(ch.g, ch.gx - X0, ch.gy - Y0);
     for (const [, ch] of lay) sg.drawImage(ch.s, ch.sx - X0, ch.sy - Y0);
     L.refs = new Map(lay.map(q => [q[2], q[1]])); Object.assign(L, {ox, oy, vw, vh, m}); const T = globalThis.__IQ_RLAY; if (T) T.lay = (T.lay || 0) + 1; return L; }
+  /* the graphics chip's ceiling (gfx/glbatch.js onGpuPressure, 412; the user's iPhone 19 Dec: 256 MB on the chip on this map,
+     263 MB entering Highmoor with the map's chunks still held there): the chunks kept on the chip let go, the least lately
+     used first, until need MB are freed; never one in view while the map is shown (shown), and for a while after, no chunk
+     baked ahead of a pan (CHUNK_GPU.lean ms), so what was let go is not baked again at once. Not shown: the two layers of
+     the view too. Classic keeps its canvases (the ceiling is the chip's). Returns the MB let go */
+  gpuPress(need, why, shown){ const Wd = this.world; if (!Wd) return 0; let px = 0;
+    if (!shown) px += this.trimLayer();
+    const view = shown && Wd.inView || new Set();
+    for (const k of Wd.order.slice()){ if (px*4/1048576 >= need) break; const c = Wd.chunks.get(k); if (!c || !c.chip || view.has(k)) continue;
+      for (const q of ['g', 's']){ const L = c[q]; if (L && L.__glLayer) px += L.width*L.height; } Wd.letGo(k); }
+    Wd.order = Wd.order.filter(k => Wd.chunks.has(k)); if (Wd.job && !Wd.chunks.has(Wd.job.k) && !view.has(Wd.job.k)) Wd.job = null; Wd.leanAt = performance.now();
+    return px*4/1048576; }
   /* let the layers go (the memory trim, view/memtrim.js) */
   trimLayer(){ const L = this.layer; if (!L) return 0; let px = 0; for (const k of ['g', 's']) if (L[k]){ px += L[k].width*L[k].height; L[k].width = 0; L[k].height = 0; L[k] = null; } L.refs = null; return px; }
   precipCols(vw0){ const n = Math.ceil(vw0/40), Wd = this.world, o = this.vo; if (!Wd || !o) return new Array(n).fill(0);
@@ -1586,7 +1599,7 @@ export class RealmMap {
        so each bake let go an earlier one beyond the view and the map baked a chunk every few frames for ever, still or
        panning (25 bakes in 6 s standing still, 110 in 18 s panning to and fro over 39 chunks). What is in view is baked
        as before, so the picture is the same */
-    if (this.warm && performance.now() - t0 < 4 && ((this.pf = (this.pf || 0) + 1) % 4 === 0 || Wd.job)){      /* (a chunk ahead baked a slice a frame too, iq-m5-406: whole, it was a frame of 300-700 ms on a slow phone) */ const ci = this.cam[0]/CH, cj = this.cam[1]/CH, near = new Set(); let best = null, bd = 1e9;
+    if (this.warm && performance.now() - t0 < 4 && performance.now() - (Wd.leanAt ?? -1e9) > CHUNK_GPU.lean && ((this.pf = (this.pf || 0) + 1) % 4 === 0 || Wd.job)){      /* (a chunk ahead baked a slice a frame too, iq-m5-406: whole, it was a frame of 300-700 ms on a slow phone) */ const ci = this.cam[0]/CH, cj = this.cam[1]/CH, near = new Set(); let best = null, bd = 1e9;
       for (const [i, j] of chunksAround(ox, oy, vw, vh, PREFETCH.ring)){ const k = i + ',' + j; near.add(k); if (Wd.chunks.has(k)) continue;
         const d = (i + .5 - ci)**2 + (j + .5 - cj)**2; if (d < bd){ bd = d; best = [i, j]; } }
       const cap = Math.max(CHUNK_KEEP, vis.length + CHUNK_SPARE), room = Wd.chunks.size < cap || [...Wd.chunks.keys()].some(k => !near.has(k));
