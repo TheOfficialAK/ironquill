@@ -159,7 +159,7 @@ export const raidWorth = g => exposedGold(g) + exposedItems(g).slice(0, 5).reduc
 export function raidHour(g, hr, away){
   const R = fixVault(g), RL = g.realm; if (!R || !RL.rivals) return;
   if (RL.war || rankIndex(RL.rank || 'F') >= 3) warHour(g);      // our raids on rival halls: scouts back, the warband's raid begun and settled, the Steward's look (iq-m5-276, sim/warband.js)
-  if (R.live){ if (g.clock >= R.live.end) settleRaid(g); return; }
+  if (R.live || R.justSettled){ R.justSettled = false; if (R.live && g.clock >= R.live.end) settleRaid(g); return; }      /* (settled already this hour by raidDue: the hour as it was) */
   if (R.plan){ if (R.plan.road && !R.plan.cult) bellHour(g, R.plan, raidersAt(g), (RL.rivals.list || []).find(z => z.id === R.plan.by));      // the towns on their road ring their bells as they pass (words only: the raid's fight and hour unchanged)
     if (g.clock >= R.plan.at) startRaid(g, hr, away); return; }
   if (g.clock < (R.protectUntil || 0)) return;
@@ -411,6 +411,10 @@ export function jointShares(L, gold){ const J = (L && L.joint) || [], lead = L &
   const each = J.map(x => Math.floor(gold*(x.n || 1)/Math.max(1, heads))); return {lead: gold - each.reduce((a, b) => a + b, 0), each}; }
 /* XP between two (level, xp) points on the curve */
 function xpBetween(a, b){ let s = 0; for (let L = a.lv; L < b.lv; L++) s += xpNeed(L); return s - (a.xp || 0) + (b.xp || 0); }
+/* a raid over and its beat played (15 Dec, the owner: "the post raid lingers for too long"): settled at once, not at the
+   next hour; the hour's own raid step then does nothing more that hour, as when it settled the raid itself */
+export const RAID_BEAT = 6;      // hall-clock seconds after the raid's end (some four seconds at 1x) its last line stays up
+export function raidDue(g){ const R = g.realm && g.realm.raids; if (!R || !R.live || (g.clock || 0) < R.live.end + RAID_BEAT) return false; settleRaid(g); R.justSettled = true; return true; }
 /* the raid is over: the plan's loss rules for a failed defence, renown and the raiders' gear for a won one */
 export function settleRaid(g){
   const R = fixVault(g), L = R.live; if (!L) return; R.live = null;

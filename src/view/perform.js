@@ -17,7 +17,7 @@
 
    Purely the view's: it reads the life engine's activity (lifeNow, through CityMap.life) and moves the view's own
    walkers; nothing here touches the guild or the sim. Random choices use Math.random like the rest of the town view. */
-import { findPath } from '../sim/path.js';
+import { findPath, WALK } from '../sim/path.js';
 import { MORE } from '../world/more/index.js';
 import { NORTH_SIGS } from '../sim/northplaces.js';      // the north's places (M6.7, iq-m5-352)
 import { T } from '../sim/dungeon.js';
@@ -447,7 +447,7 @@ function entry(map, B, w){ if (!B || B.sq || B.out && B.out.length) return map.d
 function walkTo(map, w, at){
   if (!at) return false; w.seatGo = w.seatGo || null;
   if (Math.hypot(at[0] - w.x, at[1] - w.y) < .3){ w.path = null; return false; }
-  if (map.inWin(w.x, w.y, 12) || map.inWin(at[0], at[1], 12)){ const p = findPath(map.L.d, w.x, w.y, at[0], at[1]); if (p){ w.path = p; return true; } }
+  if (map.inWin(w.x, w.y, 12) || map.inWin(at[0], at[1], 12)){ const p = findPath(map.L.d, w.x, w.y, at[0], at[1], WALK); if (p){ w.path = p; return true; } }
   w.x = w.px = at[0]; w.y = w.py = at[1]; w.path = null; return false;
 }
 

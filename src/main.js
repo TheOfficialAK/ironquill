@@ -94,7 +94,7 @@ import { CityMap } from './view/citymap.js';
 import { perfWords } from './view/perform.js';      // the follow card's words from what is seen (iq-m5-083)
 import { lifeHour } from './sim/life.js';
 import { worldDay, postHour } from './sim/changes.js';
-import { raidHour, vaultDay, fixVault, raidReplay, raidRoad } from './sim/vault.js';
+import { raidHour, vaultDay, fixVault, raidReplay, raidRoad, raidDue } from './sim/vault.js';
 import { warReplay, poss } from './sim/warband.js';      // our raids on rival halls (iq-m5-276)
 import { dressRival } from './view/rivalhall.js';      // every guild's hall its own (iq-m5-276)
 import { forgeDay } from './sim/forge.js';
@@ -440,6 +440,7 @@ function advance0(secs){
   for (let k = 0; guild.realm.lastHour < hr && k < 48; k++){ guild.realm.lastHour++; fixCompany(guild); fixRelics(guild); seedRivalRelics(guild); if (squadsHour(guild, know)) saveKnow(); lifeHour(guild); postHour(guild, it => addToStash(guild, it)); basesHour(guild); rivalsHour(guild); wallHour(guild); raidHour(guild, guild.realm.lastHour, outNames()); housesHour(guild, outNames()); }
   nameRivals(guild);
   tourneyTell(guild);      /* (the Guild Tourney's bouts told in the feed as they begin and end, iq-m5-349) */
+  raidDue(guild);      /* (a raid beaten off or lost: over once its last line has been up a moment, never left up till the hour, 15 Dec) */
   raidNews();
   if (guild.realm.request && guild.clock > guild.realm.request.until) answer(charterAnswer(guild)); guild.realm.lastHour = hr;
   for (let k = 0; k < 4; k++){ const r = tripStep(guild); if (!r) break;

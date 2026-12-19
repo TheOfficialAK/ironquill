@@ -14,10 +14,22 @@ function pool(N){
   else { if (!P || P.N < N) P = PATH_POOL = newPool(Math.max(N, P ? P.N : 0)); if (P.gen >= 0xfffffff0){ P.gS.fill(0); P.cS.fill(0); P.gen = 0; } }
   P.gen++; P.busy = true; return P;
 }
+/* walkers keep to the ways (15 Dec, the owner: guards "cutting across the grass to get down below"): with opts.ground a
+   step onto grass (the grids' floor kind 4, hallgrid FK.grass, scene SFK.grass, the towns' FK.grass) costs GROUND.grass
+   more, so a walker takes the lane, the road or the paved walk round unless the grass saves far more than that; a short
+   cut over a corner still happens, as people do. The views' walkers only: the sim's own paths (fights, raids, dungeons)
+   never pass it, so no result changes. A search that runs out of room with the cost on is tried once without it */
+export const GROUND = {on: true, grass: .9, kind: 4};
+export const WALK = Object.freeze({ground: true});      /* (the views' walkers' options) */
 export function findPath(d, sx, sy, tx, ty, opts){
   opts = opts || {};
+  if (opts.ground && GROUND.on && d.fk){ const r = search(d, sx, sy, tx, ty, opts, d.fk); if (r !== CAPPED) return r; }
+  const r = search(d, sx, sy, tx, ty, opts, null); return r === CAPPED ? null : r;
+}
+const CAPPED = {};
+function search(d, sx, sy, tx, ty, opts, fk){
   sx = Math.floor(sx); sy = Math.floor(sy); tx = Math.floor(tx); ty = Math.floor(ty);
-  const W = d.W, N = W*d.H, gate = !!opts.gateOpen, cost = opts.cost, F = opts.foot || 0;
+  const W = d.W, N = W*d.H, gate = !!opts.gateOpen, cost = opts.cost, F = opts.foot || 0, GK = GROUND.kind, GC = GROUND.grass;
   const pass = !F ? passable : (dd, x, y, o) => { for (let j = -F; j <= F; j++) for (let i = -F; i <= F; i++) if (!passable(dd, x + i, y + j, o)) return false; return true; };      /* (a big body's footprint, a cell either side: every cell of it open, M6.8 sim/bodies.js BIG) */
   if (F && !pass(d, sx, sy, gate)){ let b = null; for (let j = -F; j <= F && !b; j++) for (let i = -F; i <= F; i++) if (pass(d, sx + i, sy + j, gate)){ b = [sx + i, sy + j]; break; } if (b){ sx = b[0]; sy = b[1]; } }
   if (!pass(d, tx, ty, gate)){ // aim at the nearest passable cell instead
@@ -55,11 +67,11 @@ export function findPath(d, sx, sy, tx, ty, opts){
       if (!dx && !dy) continue; const nx = x + dx, ny = y + dy; if (!pass(d, nx, ny, gate)) continue;
       if (dx && dy && (!pass(d, x + dx, y, gate) || !pass(d, x, y + dy, gate))) continue;
       const j = ny*W + nx; if (cS[j] === gen) continue;
-      const ng = gV[i] + (dx && dy ? 1.414 : 1) + (cost ? cost(nx, ny) : 0);
+      const ng = gV[i] + (dx && dy ? 1.414 : 1) + (cost ? cost(nx, ny) : 0) + (fk && fk[ny*W + nx] === GK ? GC : 0);
       if (ng < G(j)){ gS[j] = gen; gV[j] = ng; came[j] = i; push(j, ng + h(nx, ny)); }
     }
   }
-  return null;
+  return len && fk ? CAPPED : null;      /* (out of room with the grass costed: tried again plainly; never found at all: null) */
   } finally { P.busy = false; }
 }
 /* grid line of sight through walkable and water cells */

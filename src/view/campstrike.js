@@ -8,7 +8,7 @@
    where they lay. A short span (STRIKE.cap at most, tens of seconds at the scene's pace), behind the sim by no more:
    anything not done by then is packed at once. View only: the run is the view's own copy (newScene from its options),
    nothing here reaches the sim. Pure (no drawing), so the policing plays it headless (tools/police/camp285.mjs). */
-import { findPath } from '../sim/path.js';
+import { findPath, WALK } from '../sim/path.js';
 export const STRIKE = {wake: [.3, 1.8], bed: 2.6, tent: 3.6, leanto: 3, fire: 2.8, pot: 1.4, banner: 1.8, litter: 1.6, kit: 1.8, load: 2.4, drop: .7, speed: 1.7, cap: 45, reach: .32};      // seconds each job takes (bed: rolled and tied; fire: doused), the walk (tiles a second), the cap
 /* the poses of each job (view/rigdata.js CYCLES): rolling and tying a bedroll knelt, pulling pegs and canvas by hauling, the
    fire doused knelt, the pot lifted, the banner hoisted down, the load heaved onto the cart or the mule; carried on the
@@ -71,7 +71,7 @@ export function planStrike(run, o){ o = o || {}; const d = run.d, S = d.spots ||
 export function strikeStep(P, run, dt){ if (P.done) return true; P.t += dt; const S = run.d.spots || {};
   // a walk round what stands (src/sim/path.js, worked out once a leg), the last step straight to the spot
   const walk = (h, to, st) => { h.px = h.x; h.py = h.y; if (Math.hypot(to[0] - h.x, to[1] - h.y) <= STRIKE.reach){ st.path = null; return true; }
-    if (!st.path || st.pathTo !== to){ st.pathTo = to; st.path = (findPath(run.d, h.x, h.y, to[0], to[1]) || []).slice(0, -1); st.path.push(to); }
+    if (!st.path || st.pathTo !== to){ st.pathTo = to; st.path = (findPath(run.d, h.x, h.y, to[0], to[1], WALK) || []).slice(0, -1); st.path.push(to); }
     const wp = st.path[0], dx = wp[0] - h.x, dy = wp[1] - h.y, L = Math.hypot(dx, dy), sp = STRIKE.speed*dt;
     if (L <= sp){ h.x = wp[0]; h.y = wp[1]; st.path.shift(); } else { h.x += dx/L*sp; h.y += dy/L*sp; }
     h.anim.walk = (h.anim.walk || 0) + dt; if (Math.abs(dx - dy) > .05) h.facing = dx - dy > 0 ? 1 : -1;
