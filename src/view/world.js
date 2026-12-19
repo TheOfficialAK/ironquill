@@ -10,11 +10,26 @@ import { drawKit } from './epickit.js';
 import { travellers, wearsKit, packUnder, packOver, isCaptain, captainOver } from './travelkit.js';
 import { liveryOver } from './guildlivery.js';
 import { speechBubble } from '../gfx/draw.js';
-/* how far a speech bubble is nudged in from the screen's edge before it is left unsaid (iq-m5-203) */
-const BUBBLE_NUDGE = 40;
 /* (412) the room two floating words keep between them (UI px): side by side, a word's space; one over another, a pixel */
 export const FLOAT_GAP = {x: 4, y: 1};
-const BUBBLE_RISE = 120;      // the most a bubble is lifted over the tags and bubbles above its speaker (UI px), so it never floats off to another part of the screen
+/* (412, the user 19 Dec: "text bubble sitting weirdly above", a bubble lifted up to 120 px over the name tags with its tail
+   on the empty floor, and in a fight four bubbles stacked in a tower over the skill names; "more speech bubbles is fine and
+   natural.. just need to fix how they appear") speech is laid first and the tags and callouts make way for it. Each bubble
+   keeps its tail's tip on its own speaker's head (near: UI px over the head point, within ~12 the UI audit holds it to);
+   several at once fan out to the left and right of their speakers, then a short way up on a longer tail (rise at most),
+   never in one column; bubbles begun together come in turn, stagger seconds apart, each fading in over fade seconds. No
+   line is dropped: one with no room yet waits its turn and comes when there is room, after its speaker's own time if need
+   be (late: the most kept waiting so) */
+export const SPEECH = {near: 7, rise: 42, stagger: .2, fade: .15, lifts: [0, 6, 12, 20, 30, 42], sides: [.5, .3, .7, .1, .9, 0, 1], out: [0, 12, 24, 36], outLifts: [0, 6, 12, 20, 30], late: 12};
+/* the places a bubble tw wide may take over its speaker, the nearest first: off is where the bubble's left edge stands from
+   the speaker's head (UI px), lift how far up it stands on a longer tail, dir which side of the head it leans to (-1 left,
+   0 over it, 1 right). First over the head with the tail somewhere along its foot (sides: .5 the middle, 0 its left end, so
+   the bubble out to the right), then the same a little higher; then wholly beside the head, a short way out (out), its tail
+   slanting down to the head, for a speaker in a huddle whose neighbours' bubbles stand over them */
+export function speechSpots(tw){ const K = speechSpots.kept || (speechSpots.kept = new Map()); if (K.has(tw)) return K.get(tw); if (K.size > 200) K.clear(); const out = [], r = Math.max(0, tw - 12), dir = off => Math.abs(off + tw/2) <= 4 ? 0 : off + tw/2 < 0 ? -1 : 1;
+  for (const lift of SPEECH.lifts) for (const q of SPEECH.sides){ const off = Math.round(-6 - r*q); out.push({off, lift, dir: dir(off), cost: lift*1.2 + Math.abs(q - .5)*r*.6}); }
+  for (const lift of SPEECH.outLifts) for (const o of SPEECH.out) for (const off of [10 + o, -10 - tw - o]) out.push({off, lift, dir: dir(off), cost: 14 + o*.8 + lift*1.2 + r*.3});
+  out.sort((a, b) => a.cost - b.cost); K.set(tw, out); return out; }      // (kept by width: the same few widths come every frame)
 /* people nearer than this in depth (tiles) keep one order between them, by who they are (iq-m5-215) */
 const DEPTH_TIE = .2;
 import { drawWeather, drawGroundWeather, drawSky, drawWetGround, skyIndoor, ashAir } from './weather.js';
@@ -89,12 +104,22 @@ function freshPiece(cv, w, h){ const q = cv.getContext('2d'); if (cv.__glLayer){
 /* the Company's name tags, stacked upward when heroes stand close so every name stays readable (front ones first); a
    hero's bar (l.bw, a dungeon's) is ground no other name is laid over, so in a huddle the names climb above every bar (VS1,
    2 Dec). Pure: labels {x, y, text, above, bw} in world units, k the scale; [{l, x0, y0, tw, th}] in screen pixels */
+/* (412) a bubble's longer tail, from under its own short one at (x0, y0) to its tip at (x1, y1) on the speaker's head,
+   straight down or slanting: a narrow rimmed line, narrowing to a point as speechBubble's tail does (gfx/draw.js) */
+export function speechTail(g, x0, y0, x1, y1, fill, edge){ fill = fill || '#e8e2f2'; edge = edge || '#121018'; const dx = x1 - x0, dy = y1 - y0, n = Math.max(1, Math.abs(dx), Math.abs(dy));
+  for (const [col, wide, thin] of [[edge, 5, 3], [fill, 3, 1]]){ g.fillStyle = col; for (let i = 0; i <= n; i++){ const t = i/n, w = t > .8 ? thin : wide, px = Math.round(x0 + dx*t), py = Math.round(y0 + dy*t); g.fillRect(px - (w >> 1), py - (w >> 1), w, w); } } }
 export function stackNames(names, k, tw0, minY, maxY){ const placed = [], out = [], S = names.slice().sort((a, b) => b.y - a.y);
   for (const l of S) if (l.bw) placed.push({x: Math.round((l.x - l.bw/2)*k) - 1, y: Math.round(l.y*k) - 1, w: Math.round(l.bw*k) + 2, h: Math.round(4*k) + 2});
-  for (const l of S){ const tw = tw0(l.text) + 4, th = 9, x0 = Math.round(l.x*k - tw/2); let y0 = l.above ? Math.round(l.y*k) - th - 1 : Math.round(l.y*k) - 3; if ((maxY && y0 + th > maxY) || (minY && y0 < minY)) continue;
-    for (let n = 0; n < 14; n++){ const hit = placed.find(q => x0 < q.x + q.w && x0 + tw > q.x && y0 < q.y + q.h && y0 + th > q.y); if (!hit) break; y0 = hit.y - th - 1; }
+  for (const l of S){ const tw = tw0(l.text) + 4, th = 9; let x0 = Math.round(l.x*k - tw/2), y0 = l.above ? Math.round(l.y*k) - th - 1 : Math.round(l.y*k) - 3; if ((maxY && y0 + th > maxY) || (minY && y0 < minY)) continue;
+    for (let n = 0; n < 14; n++){ const hit = placed.find(q => x0 < q.x + q.w && x0 + tw > q.x && y0 < q.y + q.h && y0 + th > q.y); if (!hit) break;
+      /* (412, the user 19 Dec: two heroes' names sat one on the other) first a short step aside, clear of the one it meets by
+         two pixels, if that spot is free; else up over it as before */
+      if (n === 0){ const fr = d => !placed.some(q => x0 + d < q.x + q.w && x0 + d + tw > q.x && y0 < q.y + q.h && y0 + th > q.y), d = [hit.x + hit.w + 2 - x0, hit.x - 2 - tw - x0].sort((a, b) => Math.abs(a) - Math.abs(b)).find(d => Math.abs(d) <= NAME_SIDE && fr(d));
+        if (d != null){ x0 += d; break; } }
+      y0 = hit.y - th - 1; }
     placed.push({x: x0, y: y0, w: tw, h: th}); out.push({l, x0, y0, tw, th}); }
   return out; }
+const NAME_SIDE = 10;      // how far a name tag may step aside from over its hero (UI px) before it climbs instead (412)
 export const DUN_NAME = {fight: 1/3, ease: 6};
 export const USE_FX = {life: .9, pose: 1.1};      // a thing used: the effect's life and the pose held (seconds, iq-m5-333)
 /* the small effect of each thing used (iq-m5-333): a draught's colour rising from the lips, a bandage's white turns, a
@@ -705,6 +730,12 @@ export class WorldView {
     const Hc = g.canvas.height, AV = this.avoid || [], REC = globalThis.__IQ_LABELS;
     const shut = (x, y, w, h) => x < 0 || y < 0 || x + w > W || y + h > Hc || AV.some(q => x < q.x + q.w && q.x < x + w && y < q.y + q.h && q.y < y + h);
     const rec = (kind, x, y, w, h, text) => { if (REC) REC.push({kind, x, y, w, h, W, H: Hc, text}); };
+    /* (412) the UI audit's eyes on this frame's words (tools/uiaudit.cjs): each bubble with its tail's tip and its speaker's
+       head (speech), and each bubble, skill name and name tag seen (tboxes), so a tail off its speaker or two of them drawn
+       over each other in a fight is caught */
+    const AUD = globalThis.__IQ_AUDIT, AU = AUD && AUD.on ? AUD : null; if (AU){ AU.speech = []; AU.tboxes = []; }
+    const tbox = (kind, x, y, w, h, text) => { if (AU) AU.tboxes.push({kind, x, y, w, h, text}); };
+    this._lnow = (typeof performance !== 'undefined' ? performance.now() : Date.now())/1000;
     const keep = [];      // what speech must keep clear of (the user, 31 Oct): building and room plates, the Company's name tags
     // floating words and numbers never drawn over each other (iq-m5-324a, the user: a skill's name over a damage number,
     // neither readable): laid from the lowest up, each one that would cross one already laid lifted just clear above it
@@ -714,22 +745,42 @@ export class WorldView {
        moves with its speaker a pixel a frame at most, so last frame's place, with a margin, is where it is), and two floats
        keep FLOAT_GAP apart, so two words side by side never read as one line run together. A float meeting either is
        lifted clear above it, as before; with no room it is unsaid this frame. The bubbles never move for a float */
-    const BUB = (this._bubbleBox || []).map(q => ({x: q.x - 3, y: q.y - 3, w: q.w + 6, h: q.h + 5}));
+    /* (412, the user 19 Dec) speech laid first, this frame's: the floats, the name tags and the dice make way for it (last
+       frame's bubbles still kept clear of, as before) */
+    const SP = this.laySpeech(k, W, Hc), SPB = [];
+    for (const s of SP) for (const q of s.boxes) SPB.push(q);      // each bubble, its short tail and its longer one
+    const under = (x, y, w, h, m) => SPB.some(q => x < q.x + q.w + m && q.x - m < x + w && y < q.y + q.h + m && q.y - m < y + h);
+    const BUB = SPB.concat(this._bubbleBox || []).map(q => ({x: q.x - 3, y: q.y - 3, w: q.w + 6, h: q.h + 5}));
     { const fl = this.labels.filter(l => l.kind === 'text').map(l => { const sc = l.sc > 1 ? l.sc : 1, w = (textWidth(l.text) + 2)*sc, h = 10*sc;      /* (a big one's picture is ten rows a scale: 9*sc + 1 left its last row a pixel over the next, 412) */
-        return {l, sc, w, h, x: Math.round(l.x*k), y: Math.round(l.y*k) - (l.up || 0)}; }).sort((a, b) => b.y - a.y || a.x - b.x), laid = [];
+        return {l, sc, w, h, x: Math.round(l.x*k), y: Math.round(l.y*k) - (l.up || 0)}; }).sort((a, b) => (b.l.call ? 1 : 0) - (a.l.call ? 1 : 0) || b.y - a.y || a.x - b.x), laid = [];      /* (a skill's name laid before the numbers, 412) */
       const said = [];      /* (the same words twice close together are said once: a skill's name over each foe it reaches stacked into a tower) */
       for (const F of fl){ const top = () => F.y - (F.sc - 1)*8 - F.sc; this._floats = laid;
         if (said.some(q => q.text === F.l.text && Math.abs(q.x - F.x) < 48 && Math.abs(q.y - F.y) < 48)){ F.l.skip = true; continue; } said.push({text: F.l.text, x: F.x, y: F.y});
-        let n = 0; for (; n < 32; n++){ const t0 = top(), gx = FLOAT_GAP.x, gy = FLOAT_GAP.y, hit = laid.find(q => F.x - F.w/2 < q.x + q.w + gx && q.x - gx < F.x + F.w/2 && t0 < q.y + q.h + gy && q.y - gy < t0 + F.h) || BUB.find(q => F.x - F.w/2 < q.x + q.w && q.x < F.x + F.w/2 && t0 < q.y + q.h && q.y < t0 + F.h); if (!hit) break; F.y -= (t0 + F.h) - hit.y + (BUB.includes(hit) ? 1 : 1 + gy); }
-        if (n >= 32 || AV.some(q => F.x - F.w/2 < q.x + q.w && q.x < F.x + F.w/2 && top() < q.y + q.h && q.y < top() + F.h)){ F.l.skip = true; continue; }      /* (no room left above, or in the HUD's own boxes, the chronicle and party panel among them: unsaid this frame rather than drawn over another) */
-        laid.push({x: F.x - F.w/2, y: top(), w: F.w, h: F.h}); F.l.drawY = F.y; (globalThis.__IQ_FLOATS || {}).on && globalThis.__IQ_FLOATS.boxes.push({x: F.x - F.w/2, y: top(), w: F.w, h: F.h, text: F.l.text}); } }
-    for (const l of this.labels) if (l.kind === 'text' && !l.skip){ g.globalAlpha = l.alpha == null ? 1 : l.alpha; const lx = Math.round(l.x*k), ly = l.drawY != null ? l.drawY : Math.round(l.y*k) - (l.up || 0), lw = l.sc > 1 ? bigText(g, l.text, lx, ly, l.col, l.sc) : T(g, l.text, lx, ly, l.col, 'center', '#1a0e08');      // (a big hit twice the size, iq-m5-287)
+        const hitAt = () => { const t0 = top(), gx = FLOAT_GAP.x, gy = FLOAT_GAP.y; return laid.find(q => F.x - F.w/2 < q.x + q.w + gx && q.x - gx < F.x + F.w/2 && t0 < q.y + q.h + gy && q.y - gy < t0 + F.h) || BUB.find(q => F.x - F.w/2 < q.x + q.w && q.x < F.x + F.w/2 && t0 < q.y + q.h && q.y < t0 + F.h); };
+        const inAV = () => AV.some(q => F.x - F.w/2 < q.x + q.w && q.x < F.x + F.w/2 && top() < q.y + q.h && q.y < top() + F.h);
+        /* (412, the user 19 Dec: MIRA STOOPS, PATIENT HUNTER, DOUBLE SHOT and IGNITE climbed in one column, over each other and
+           under the bubbles) a skill's name stays beside its caster: where it rises, else a step to its right or left, else a
+           row or two up, beside too; with none of those free and a bubble over it, it fades under the bubble */
+        let ok = !hitAt() && !inAV();
+        if (!ok && F.l.call){ const x0 = F.x, y0 = F.y, side = Math.round(F.w/2 + 6);
+          for (const dy of [0, 12, 24]){ for (const dx of [0, side, -side]){ if (!dx && !dy) continue; F.x = x0 + dx; F.y = y0 - dy; if (F.x - F.w/2 >= 1 && F.x + F.w/2 <= W - 1 && !hitAt() && !inAV()){ ok = true; break; } } if (ok) break; }
+          if (!ok){ F.x = x0; F.y = y0; if (BUB.some(q => F.x - F.w/2 < q.x + q.w && q.x < F.x + F.w/2 && top() < q.y + q.h && q.y < top() + F.h)){ F.l.fade = true; F.l.drawX = F.x; F.l.drawY = F.y; continue; } } }
+        if (!ok){ let n = 0; for (; n < 32; n++){ const hit = hitAt(); if (!hit) break; F.y -= (top() + F.h) - hit.y + (BUB.includes(hit) ? 1 : 1 + FLOAT_GAP.y); }
+          if (n >= 32 || inAV()){ F.l.skip = true; continue; } }      /* (no room left above, or in the HUD's own boxes, the chronicle and party panel among them: unsaid this frame rather than drawn over another) */
+        laid.push({x: F.x - F.w/2, y: top(), w: F.w, h: F.h}); F.l.drawX = F.x; F.l.drawY = F.y; (globalThis.__IQ_FLOATS || {}).on && globalThis.__IQ_FLOATS.boxes.push({x: F.x - F.w/2, y: top(), w: F.w, h: F.h, text: F.l.text});
+        if (F.l.call && (F.l.alpha == null || F.l.alpha > .3)) tbox('callout', F.x - F.w/2, top(), F.w, F.h, F.l.text); } }
+    for (const l of this.labels) if (l.kind === 'text' && !l.skip){ g.globalAlpha = (l.alpha == null ? 1 : l.alpha)*(l.fade ? .2 : 1); const lx = l.drawX != null ? Math.round(l.drawX) : Math.round(l.x*k), ly = l.drawY != null ? l.drawY : Math.round(l.y*k) - (l.up || 0), lw = l.sc > 1 ? bigText(g, l.text, lx, ly, l.col, l.sc) : T(g, l.text, lx, ly, l.col, 'center', '#1a0e08');      // (a big hit twice the size, iq-m5-287)
       if (l.hold) keep.push({x: lx - lw/2 - 2, y: ly - 2, w: lw + 4, h: 11}); }      // a level-up stays clear of speech
     g.globalAlpha = 1;
     // the Company's name tags: stacked upward when heroes stand close, so every name stays readable (front ones first)
     { const names = this.labels.filter(l => l.kind === 'name'), lay = stackNames(names, k, textWidth, this.minLabelY, this.maxLabelY);
-      for (const {l, x0, y0, tw, th} of lay){ if (shut(x0, y0, tw, th)) continue; const seen = l.alpha == null || l.alpha > .3; if (seen) rec('name tag', x0, y0, tw, th, l.text);      /* (a speaker's tag faded out: the bubble may cover where it was) */
-        if (seen) keep.push({x: x0, y: y0, w: tw, h: th}); if (l.alpha != null) g.globalAlpha = l.alpha; T(g, l.text, x0 + tw/2, y0 + 1, l.col, 'center', '#1a0e08'); g.globalAlpha = 1; if (l.who) (this.tagHits = this.tagHits || []).push({id: 'hero:' + l.who, x: x0, y: y0, w: tw, h: th}); } }
+      /* (412, the user 19 Dec) any name tag a bubble covers fades while the bubble shows, whoever's it is, not only the
+         speaker's own; so does one a skill's name or another tag already drawn would sit on: two names never one on the other */
+      const shownN = [], fl = this._floats || [], on = (x, y, w, h, q) => x < q.x + q.w && q.x < x + w && y < q.y + q.h && q.y < y + h;
+      for (const {l, x0, y0, tw, th} of lay){ if (shut(x0, y0, tw, th)) continue;
+        const cov = under(x0, y0, tw, th, 1) || fl.some(q => on(x0, y0, tw, th, q)) || shownN.some(q => on(x0, y0, tw, th, q)), al = (l.alpha == null ? 1 : l.alpha)*this.coverA('n:' + (l.who || l.text), cov), seen = !cov && al > .3;
+        if (seen){ rec('name tag', x0, y0, tw, th, l.text); tbox('name tag', x0, y0, tw, th, l.text); shownN.push({x: x0, y: y0, w: tw, h: th}); }      /* (a speaker's tag faded out: the bubble may cover where it was) */
+        if (seen) keep.push({x: x0, y: y0, w: tw, h: th}); if (al < 1) g.globalAlpha = al; if (al > .02) T(g, l.text, x0 + tw/2, y0 + 1, l.col, 'center', '#1a0e08'); g.globalAlpha = 1; if (l.who) (this.tagHits = this.tagHits || []).push({id: 'hero:' + l.who, x: x0, y: y0, w: tw, h: th}); } }
     // the marks over heads (iq-m5-111): a gold ! or a silver ? in a small plate; tapped, the keeper's card (hud.openTalk)
     for (const l of this.labels) if (l.kind === 'mark'){ const mx = Math.round(l.x*k), my = Math.round(l.y*k) - 14; if ((this.minLabelY && my < this.minLabelY) || (this.maxLabelY && my + 11 > this.maxLabelY)) continue;
       if (shut(mx - 5, my - 1, 11, 13)) continue; rec('mark', mx - 5, my - 1, 11, 13, l.mark);
@@ -752,7 +803,7 @@ export class WorldView {
       g.save(); g.globalAlpha = al; big(g, word, x - Math.round(textWidth(word)*.95), y, col); g.restore(); }
     for (const l of this.labels) if (l.kind === 'roll'){
       const tw = textWidth(l.text) + 16, th = 11; let bx = Math.max(2, Math.min(W - tw - 2, Math.round(l.x*k - tw/2))), by = Math.round(l.y*k) - 18;
-      let n = 0; for (; n < 16; n++){ const hit = tags.find(q => bx < q.x + q.w + 2 && bx + tw + 2 > q.x && by < q.y + q.h + 2 && by + th + 2 > q.y) || (this._floats || []).find(q => bx < q.x + q.w + 1 && bx + tw + 1 > q.x && by < q.y + q.h + 1 && by + th + 1 > q.y); if (!hit) break; by = hit.y - th - 2; }      /* (clear of the floating words and numbers too, iq-m5-324a) */
+      let n = 0; for (; n < 16; n++){ const hit = tags.find(q => bx < q.x + q.w + 2 && bx + tw + 2 > q.x && by < q.y + q.h + 2 && by + th + 2 > q.y) || (this._floats || []).find(q => bx < q.x + q.w + 1 && bx + tw + 1 > q.x && by < q.y + q.h + 1 && by + th + 1 > q.y) || SPB.find(q => bx < q.x + q.w + 1 && bx + tw + 1 > q.x && by < q.y + q.h + 1 && by + th + 1 > q.y); if (!hit) break; by = hit.y - th - 2; }      /* (and of this frame's speech, 412) */      /* (clear of the floating words and numbers too, iq-m5-324a) */
       if (n >= 16) continue;      /* (no room left: unsaid this frame rather than drawn over another) */
       if (shut(bx - 1, by - 1, tw + 2, th + 2)) continue; rec('dice tag', bx - 1, by - 1, tw + 2, th + 2, l.text); (globalThis.__IQ_FLOATS || {}).on && globalThis.__IQ_FLOATS.boxes.push({x: bx - 1, y: by - 1, w: tw + 2, h: th + 2, text: l.text});
       tags.push({x: bx, y: by, w: tw, h: th}); keep.push({x: bx - 1, y: by - 1, w: tw + 2, h: th + 2});      // speech keeps clear of a roll's tag
@@ -773,37 +824,74 @@ export class WorldView {
       if (pips){ const n = l.max || 3; for (let i = 0; i < n; i++){ g.fillStyle = i < l.tier ? '#f2c55e' : '#3a3448'; g.fillRect(Math.round(bx + tw/2 - (n*7 - 2)/2 + i*7), by + 13, 5, 3); } }
       if (l.busy){ g.fillStyle = '#f2c55e'; g.fillRect(bx, by + th - 1, tw, 1); }
       this.tagHits.push({id: l.id, x: bx, y: by, w: tw, h: th, tip: l.tip}); keep.push({x: bx - 1, y: by - 1, w: tw + 2, h: th + 2}); }
-    const placed = [];
-    for (const b of this.labels.filter(l => l.kind === 'bubble').sort((p, q) => q.hy - p.hy)){
-      if (b.t < 0) continue;      // an answer waiting its turn (iq-m5-078): said once its t passes nought
-      const lines = wrap(b.text, 118), tw = Math.max(...lines.map(l => textWidth(l))) + 8, th = lines.length*9 + 3, TAIL = 5;      // a rounded bubble with its tail to the speaker (31 Oct): never shaped like a place's plate
-      const x = Math.round(b.x*k), y = Math.round(b.y*k);
-      if (x + tw/2 < 0 || x - tw/2 > W || y < 0 || y > g.canvas.height || (this.maxLabelY && y > this.maxLabelY)) continue;      // the bubble is wholly off screen (or its speaker behind the bottom cards): unsaid
-      g.globalAlpha = Math.min(1, b.t*4);
-      let bx = Math.round(x - tw/2), by = y - 6 - th - TAIL;      // stays over its speaker, never slid along the edge as the view pans (the user, 3 Nov)
-      // never cut by the screen's edge (the user's photo, 11 Nov): nudged in a little, else unsaid for now
-      { const over = bx < 2 ? 2 - bx : bx + tw > W - 2 ? (W - 2) - (bx + tw) : 0; if (Math.abs(over) > BUBBLE_NUDGE){ g.globalAlpha = 1; continue; } bx += over; }
-      const clash = () => placed.concat(keep, this.avoid || []).find(q => bx < q.x + q.w + 2 && bx + tw + 2 > q.x && by < q.y + q.h + 3 && by + th + TAIL + 2 > q.y);
-      /* lifted just clear of what it meets, its tail counted (15 Dec, the user: "chat bubbles are not appearing" in a dungeon:
-         the lift left the tail 3 px into the tag it rose over, so a bubble that met the name tags over the party's heads,
-         every one since the names went up in dungeons, never cleared them and went unsaid); if lifting finds no room (a HUD
-         box above it, the meter under the map among them), tried once beside that box instead, never more than a short way
-         from its speaker; else unsaid for now */
-      const lift = () => { for (let n = 0; n < 8; n++){ const hit = clash(); if (!hit) return; by = hit.y - th - TAIL - 3; } };
-      const fits = () => !clash() && by >= 0 && by0 - by <= BUBBLE_RISE && !(this.minLabelY && by < this.minLabelY) && bx >= 2 && bx + tw <= W - 2;
-      const bx0 = bx, by0 = by; lift();
-      if (!fits()){ const AVB = (this.avoid || []).filter(q => bx0 < q.x + q.w + 2 && bx0 + tw + 2 > q.x && q.y < by0 + th + TAIL + 2);
-        for (const q of AVB){ for (const nx of [q.x - tw - 3, q.x + q.w + 3]){ if (Math.abs(nx - bx0) > tw/2 + BUBBLE_NUDGE) continue; bx = nx; by = by0; lift(); if (fits()) break; } if (fits()) break; } }
-      if (!fits()){ g.globalAlpha = 1; continue; }      // no clear room near the speaker: unsaid for now
-      placed.push({x: bx, y: by, w: tw, h: th + TAIL});
-      speechBubble(g, bx, by, tw, th, Math.max(bx + 6, Math.min(bx + tw - 6, x)));
-      rec('bubble', bx, by, tw, th + TAIL, lines.join(' '));
-      { const A = globalThis.__IQ_BUBBLES; if (A) A.push({x: bx, y: by, w: tw, h: th + TAIL, W, H: g.canvas.height, avoid: (this.avoid || []).slice()}); }      // (the policing's eyes)
+    /* the speech, drawn last over everything it was laid clear of (laySpeech, 412): each bubble tight over its speaker, a
+       longer tail down to the head where it stands a little higher, coming in on its turn */
+    for (const sp of SP){ const {b, lines, tw, th, bx, tx, hx} = sp, by = sp.by + sp.rise, tipY = sp.tipY + sp.rise;
+      g.globalAlpha = sp.a; speechBubble(g, bx, by, tw, th, tx);
+      if (sp.tail) speechTail(g, tx, by + th + 3, hx, tipY);
+      rec('bubble', bx, by, tw, th + 4, lines.join(' ')); tbox('bubble', bx, by, tw, th, lines.join(' '));
+      const tl = sp.boxes.slice(2).map(q => ({x: q.x, y: q.y + sp.rise, w: q.w, h: q.h})); for (const q of tl) rec('bubble', q.x, q.y, q.w, q.h, '');      // (its longer tail, a piece at a time: each kept clear of the HUD)
+      if (AU) AU.speech.push({x: bx, y: by, w: tw, h: th, tip: sp.tail ? {x: hx, y: tipY} : {x: tx, y: by + th + 4}, head: {x: sp.hx, y: sp.hy}, text: b.text});
+      { const A = globalThis.__IQ_BUBBLES; if (A) for (const q of [{x: bx, y: by, w: tw, h: th + 4}].concat(tl)) A.push({x: q.x, y: q.y, w: q.w, h: q.h, W, H: g.canvas.height, avoid: (this.avoid || []).slice()}); }      // (the policing's eyes)
       lines.forEach((ln, i) => T(g, ln, bx + tw/2, by + 2 + i*9, '#2c2839', 'center', false));
-      g.globalAlpha = 1;
-    }
+      g.globalAlpha = 1; }
+    const placed = SP.map(q => ({x: q.bx, y: q.by, w: q.tw, h: q.th + 4}));
     this._bubbleBox = placed;      /* (next frame's floats keep clear of these, 412) */
   }
+  /* (412, the user 19 Dec: "more speech bubbles is fine and natural.. just need to fix how they appear") where this frame's
+     speech goes, before anything else is laid: [{b, lines, tw, th, bx, by, tx, lift, hx, hy, a, rise}] in UI px.
+     Each bubble's turn: one begun with others comes SPEECH.stagger seconds after the one before it, fading in over
+     SPEECH.fade; the ones already showing are laid first and keep their place while it stays free, so a new one fits round
+     them. Each takes the nearest free spot of speechSpots: its tail's tip SPEECH.near over its speaker's head, the bubble
+     out to the left or right of it, then a short way up on a longer tail; never over another bubble or its tail, the HUD's
+     boxes or a room's or a piece's plate. One with no free spot is not dropped: it waits, and comes when there is room */
+  laySpeech(k, W, Hc){
+    const now = this._lnow || 0, ST = this._spT || (this._spT = new Map()), here = new Set(), A = [];
+    for (const b of this.labels) if (b.kind === 'bubble' && !(b.t < 0)){      // (an answer waiting its turn, iq-m5-078: said once its t passes nought)
+      const key = (b.who != null ? b.who : Math.round(b.x)) + '|' + b.text; here.add(key); let st = ST.get(key);
+      if (!st){ st = {at: Math.max(now, (this._spLast != null ? this._spLast : -9) + SPEECH.stagger), who: b.who, text: b.text, late: b.late || null}; this._spLast = st.at; ST.set(key, st); }
+      if (b.late){ b.late.left -= st.from != null ? Math.max(0, Math.min(.2, now - (b.late.t || now))) : 0; b.late.t = now; }      // (a line said late counts its time from when it shows)
+      A.push({b, st, key, hx: Math.round(b.x*k), hy: Math.round(b.y*k)}); }
+    // a line whose time ran out before there was room for it is kept, and said late (render puts it back over its speaker)
+    for (const [key, st] of [...ST]) if (!here.has(key)){ if (st.from == null && !st.late && st.who != null){ const L = this._late || (this._late = []); L.push({id: st.who, text: st.text, left: Math.min(4, 1.4 + String(st.text).length*.04)}); if (L.length > SPEECH.late) L.shift(); } ST.delete(key); }
+    // what speech keeps clear of: the HUD's own boxes, and the plates of the rooms and the pieces on the floor
+    const obst = (this.avoid || []).slice();
+    for (const l of this.labels) if (l.kind === 'tag'){ const pips = !(l.tier < 0) && l.tier > 0, tw = Math.max(textWidth(l.text), 26) + 10, th = pips ? 19 : 13; obst.push({x: Math.round(l.x*k - tw/2) - 1, y: Math.round(l.y*k) - th - 1, w: tw + 2, h: th + 2}); }
+      else if (l.kind === 'loot'){ const pw = textWidth(l.it.name || '') + 14; obst.push({x: Math.round(l.x*k - pw/2), y: Math.round(l.y*k), w: pw, h: 13}); }
+    const out = [], taken = [], minY = Math.max(0, this.minLabelY || 0), maxY = this.maxLabelY || Hc;
+    const meets = (a, q, m) => a.x < q.x + q.w + m && q.x - m < a.x + a.w && a.y < q.y + q.h + m && q.y - m < a.y + a.h;
+    // which way each speaker's words lean: away from the other speakers near them, so a huddle's bubbles fan out (ties by turn)
+    A.forEach((p, i) => { let s = 0; A.forEach((o, j) => { if (o === p || Math.abs(o.hx - p.hx) > 90 || Math.abs(o.hy - p.hy) > 60) return; s += Math.sign(p.hx - o.hx) || (i < j ? -1 : 1); }); p.pref = Math.sign(s); });      // (over the head itself costs a speaker in a huddle about as much as the far side; those still to come counted, so the first keeps room for them)
+    const B = A.filter(p => p.st.at <= now);
+    B.sort((p, q) => (p.st.from != null ? 0 : 1) - (q.st.from != null ? 0 : 1) || p.st.at - q.st.at || q.b.hy - p.b.hy);
+    /* each other speaker's way up from their head is kept for their own tail while they are still to be laid: a bubble over
+       it costs more (so the outer speakers' words lean outward and the middle ones rise between them, fanned, not stacked) */
+    const lane = P => ({x: P.hx - 3, y: P.hy - SPEECH.near - 58, w: 7, h: 58}), laid = new Set();
+    for (const P of B){ const {b, st, hx, hy} = P;
+      const lines = wrap(b.text, 118), tw = Math.max(...lines.map(l => textWidth(l))) + 8, th = lines.length*9 + 3;      // a rounded bubble with its tail to the speaker (31 Oct): never shaped like a place's plate
+      const tipY = hy - SPEECH.near;
+      if (hx < 4 || hx > W - 4 || hy < 0 || hy > Hc || hy > maxY + SPEECH.near) continue;      // the speaker off screen (or behind the bottom cards): unsaid while they are
+      const spots = speechSpots(tw);
+      const lanes = A.filter(o => o !== P && !laid.has(o)).map(lane);
+      let got = null;
+      for (const c of st.spot ? [st.spot].concat(spots) : spots){ if (got && c.cost >= got.cost) break;      // (the spots come nearest first and a cost only grows: none further on can do better)
+        const bx = hx + c.off, by = tipY - 4 - c.lift - th, tx = Math.max(bx + 6, Math.min(bx + tw - 6, hx));
+        if (bx < 2 || bx + tw > W - 2 || by < minY || tipY > maxY) continue;
+        const body = {x: bx, y: by, w: tw, h: th, k: 'b'}, bits = [body, {x: tx - 3, y: by + th, w: 7, h: 4, k: 't'}], tail = c.lift > 0 || tx !== hx;
+        if (tail){ const x0 = tx, y0 = by + th + 3, n = Math.max(1, Math.ceil(Math.hypot(hx - x0, tipY - y0)/2)); for (let i = 1; i <= n; i++) bits.push({x: Math.round(x0 + (hx - x0)*i/n) - 2, y: Math.round(y0 + (tipY - y0)*i/n) - 2, w: 4, h: 4, k: 't'}); }
+        if (bits.some(a => taken.some(q => meets(a, q, a.k === 'b' && q.k === 'b' ? 2 : 1)))) continue;
+        if (bits.some(a => obst.some(q => meets(a, q, a.k === 'b' ? 2 : 0)))) continue;
+        const cost = (c === st.spot ? -999 : c.cost + (P.pref ? (c.dir === P.pref ? 0 : c.dir === 0 ? 18 : 26) : 0)) + 30*lanes.filter(q => bits.some(a => meets(a, q, 0))).length;      // (one already showing keeps its place while it is free)
+        if (!got || cost < got.cost) got = {c, bx, by, tx, tail, bits, cost}; if (c === st.spot) break; }
+      if (!got) continue;
+      laid.add(P);      // no room near the speaker this frame: it waits its turn (its fade starts when it is first drawn)
+      st.spot = got.c; if (st.from == null) st.from = now; for (const q of got.bits) taken.push(q);
+      const ap = Math.max(0, Math.min(1, (now - st.from)/SPEECH.fade));
+      out.push({b, lines, tw, th, bx: got.bx, by: got.by, tx: got.tx, tail: got.tail, lift: got.c.lift, hx, hy, tipY, boxes: got.bits, a: Math.min(ap, Math.max(0, Math.min(1, b.t*4))), rise: Math.round((1 - ap)*3)}); }
+    return out; }
+  /* a tag that makes way: eased out quickly while something is over it, back slowly after (412); 0..1 */
+  coverA(key, cov){ const M = this._covA || (this._covA = new Map()), t = this._lnow || 0, q = M.get(key) || {a: 1, t}, dt = Math.max(0, Math.min(.2, t - q.t)); q.t = t;
+    q.a = cov ? Math.max(0, q.a - dt*10) : Math.min(1, q.a + dt*4); M.set(key, q); if (M.size > 400) M.clear(); return q.a; }
   /* boss state on its body: shell, shield, stagger, bulwark spikes, and the cast bar */
   bossOverlay(g, e, x, y, sc, now){
     const top = y - (sc >= 1.6 ? Math.round(34*sc) : 40);
@@ -1842,7 +1930,7 @@ export class WorldView {
       if (n.follow && n.ids && n.ids.length > 1){ const es = run.heroes.filter(h => n.ids.includes(h.id)); if (es.length){ n.x = es.reduce((a, h) => a + h.x, 0)/es.length; n.y = Math.min(...es.map(h => h.y)); } } else if (n.follow){ const e = (n.foe ? run.foes : run.heroes).find(h => h.id === n.id) || (run.qnpc && run.qnpc.id === n.id ? run.qnpc : null); if (e){ n.x = e.x; n.y = e.y; } }
       const L = n.life || .9, [x, y] = S(n.x, n.y); const up = (n.roll ? Math.min(n.t, .4) : n.dmg || n.heal ? (n.t < .8 ? n.t : .8 + (n.t - .8)*.35) : n.t) * 26 + (n.dy || 0), a = n.t > L - .3 ? 1 - (n.t - (L - .3))/.3 : 1; g.globalAlpha = Math.max(0, a);
       const col = n.col ? n.col : n.skill ? '#8fd0ff' : n.roll ? (n.nat ? (n.ok ? '#ffd24a' : '#ff5a4a') : n.ok ? '#9af07a' : '#ff9a8a') : n.gold ? '#ffd24a' : n.heal ? '#9af07a' : n.team === 0 ? '#ff7a6a' : n.crit ? '#ffc24a' : n.blocked ? '#a8dcff' : '#fff0d6';
-      const NL = numLook(n); this.labels.push({kind: n.roll ? 'roll' : 'text', x: x + n.dx, y: y - 44 - up, text: n.blocked && !n.wordOf ? 'BLOCK' : String(n.n), col, alpha: Math.max(0, a)*NL.a, hold: !!n.lvl, sc: NL.sc}); g.globalAlpha = 1; }      // (a big hit twice the size, a small one fainter: view/floatnums.js)
+      const NL = numLook(n); this.labels.push({kind: n.roll ? 'roll' : 'text', x: x + n.dx, y: y - 44 - up, text: n.blocked && !n.wordOf ? 'BLOCK' : String(n.n), col, alpha: Math.max(0, a)*NL.a, hold: !!n.lvl, sc: NL.sc, call: !!n.skill}); g.globalAlpha = 1; }      // (a big hit twice the size, a small one fainter: view/floatnums.js)
     // vignette (dungeons and raids)
     if (!open){ const vk = W + 'x' + H + (d.under ? 'u' : ''), VG = this._vig || (this._vig = {}); let vc = VG.k === vk ? VG.cv : null;      /* (phone heat, iq-m5-401: the dark round the edges painted once per screen size into a kept picture, not shaded afresh every frame) */
       if (!vc && typeof document !== 'undefined'){ vc = VG.cv || document.createElement('canvas'); vc.width = W; vc.height = H; const q = vc.getContext('2d'), v = q.createRadialGradient(W/2, H*.47, Math.min(W, H)*.25, W/2, H*.47, Math.max(W, H)*.62); v.addColorStop(0, 'rgba(7,6,10,0)'); v.addColorStop(1, d.under ? 'rgba(22,18,17,.85)' : 'rgba(7,6,10,.85)'); q.fillStyle = v; q.fillRect(0, 0, W, H); VG.k = vk; VG.cv = vc; }      /* (underground in a scene the dark is the rock's, never the page's black: iq-m5-122) */
@@ -1850,8 +1938,14 @@ export class WorldView {
     // speech is drawn later on the UI layer (drawLabels) so it stays readable however far out the camera sits
     // the hall: a name plate on every room
     for (const t of run.tags || []){ const [x, y] = S(t.x, t.y); this.labels.push({kind: 'tag', x, y: y - 30 - (t.lift || 0), id: t.id, text: t.name.toUpperCase(), tier: t.tier, max: t.max, busy: t.busy, tip: t.tip}); }
-    for (const b of run.bubbles){ const h = run.heroes.find(q => q.id === b.id) || (run.qnpc && run.qnpc.id === b.id ? run.qnpc : null) || (run.strangers || []).find(q => q.id === b.id && q.alive); if (!h || h.downed && !h.talks) continue; const [x, y] = S(lerp(h, 'x'), lerp(h, 'y'));
-      this.labels.push({kind: 'bubble', x, y: y - 38 + headDrop(), text: b.text, t: b.t, hy: h.y}); }
-    for (const b of followerSays(run)){ const [x, y] = S(lerp(b.f, 'x'), lerp(b.f, 'y')); this.labels.push({kind: 'bubble', x, y: y - 34 + headDrop(), text: b.text, t: b.t, hy: b.f.y}); }      /* a camp follower's own words (view/grandcamp.js) */
+    const spk = id => run.heroes.find(q => q.id === id) || (run.qnpc && run.qnpc.id === id ? run.qnpc : null) || (run.strangers || []).find(q => q.id === id && q.alive), talking = new Set();
+    for (const b of run.bubbles){ talking.add(b.id); const h = spk(b.id); if (!h || h.downed && !h.talks) continue; const [x, y] = S(lerp(h, 'x'), lerp(h, 'y'));
+      this.labels.push({kind: 'bubble', x, y: y - 38 + headDrop(), text: b.text, t: b.t, hy: h.y, who: h.id}); }      /* (who: the speaker, for the bubble's own turn and place, 412) */
+    /* a line that found no room in its own time, said late once there is (laySpeech, 412), unless its speaker is saying
+       something else now; one whose speaker is gone or down goes with them */
+    if (this._late && this._late.length){ this._late = this._late.filter(L => L.left > 0 && !L.gone);
+      for (const L of this._late){ if (talking.has(L.id)) continue; const h = spk(L.id); if (!h || h.downed && !h.talks){ L.gone = true; continue; } const [x, y] = S(lerp(h, 'x'), lerp(h, 'y'));
+        this.labels.push({kind: 'bubble', x, y: y - 38 + headDrop(), text: L.text, t: L.left, hy: h.y, who: h.id, late: L}); } }
+    for (const b of followerSays(run)){ const [x, y] = S(lerp(b.f, 'x'), lerp(b.f, 'y')); this.labels.push({kind: 'bubble', x, y: y - 34 + headDrop(), text: b.text, t: b.t, hy: b.f.y, who: 'f:' + (b.f.id != null ? b.f.id : b.f.name)}); }      /* a camp follower's own words (view/grandcamp.js) */
   }
 }
