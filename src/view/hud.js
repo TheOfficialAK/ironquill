@@ -112,8 +112,8 @@ import { HOUSES, REP_TIERS, repTier, fixHouses, gathering, patronFor } from '../
 import { beyondNow, beyondList, BEYOND, WATCHABLE } from '../sim/beyond.js';
 import { watchTop, watchEnd } from './watchframe.js'; import { reelable } from './workreel.js';      // the one watch frame: bouts and contracts played as they went (the owner, 15 Dec)
 import { packStrip } from './packstrip.js';      // beyond the dungeon, to watch (iq-m5-067)
-import { cultThreat, cultEffects, CULT_AT, fixCult } from '../sim/cult.js';
-import { cultWarned } from '../sim/cultwarn.js';      // the Cult's fires seen near a town (iq-m5-327)
+import { cultThreat, cultEffects, CULT_AT, fixCult, CULT_SQ, squadBlowLeft } from '../sim/cult.js';      // (the squads' tenth and their day's cap, 412)
+import { cultWarned, warnHelp, warnTitle, warnWhy, sendHelp } from '../sim/cultwarn.js';      // the Cult's fires seen near a town (iq-m5-327); its notice names the town and why, with SEND HELP (412)
 import { DOWN, emberHeld } from '../sim/phoenixdown.js';      // the phoenix's down (iq-m5-353)
 import { gemShort, fixForge, tierOf as forgeTier, smithSpeed, smiths, journeymanWage, masterWage, RETAINER_K, masters, masterFor, dismissMaster, MASTERS, RECIPES, GEMS, gemName, gemText, costOf, whyNot, whyNotNew, order, setGem, unsetGem, bestGemFor, reforgeable, maxTempers, maxSockets, findItem, hireMaster, declineMaster, setJourneyman, rollEntries, imprintable, imprintWhy, reforgePlan, pageFilled, forgeSaveLine, saveForgeOn, setSaveForge, temperTo, newPieceSample } from '../sim/forge.js';
 import { POWERS, pageOf } from '../sim/powers.js';
@@ -152,7 +152,7 @@ import { fixPack, companyAway as companyAwayNow } from '../sim/pack.js';      /*
 import { sendRider, whyNoRider } from '../sim/couriers.js';      /* SEND TO THE COMPANY (iq-m5-324b) */
 import { keepLine } from '../sim/gearfirst.js';      /* why the stash keeps a piece (iq-m5-324b) */
 import { companyOut, companyParty, fixCompany, promote, dismiss, swapWhy, swapWhat, seatsFor, isFounder, BASE_SEATS, SEAT_RANKS, answerSeat, setNext, nextStop, stewardNext, placeName, heroWhere, COMPANY_MAX, awayNames, companyPlace, pathBetween, legHours, movedFrac } from '../sim/company.js';
-import { fixSquads, squadLine, squadAt, recall, squadCap, squadOf, squadState, squadSize, moveToSquad, sqPinOf, seatsOf, newSquadWhy } from '../sim/squads.js';
+import { fixSquads, squadLine, squadAt, recall, squadCap, squadOf, squadState, squadSize, moveToSquad, sqPinOf, seatsOf, newSquadWhy, urgentSquads, sendUrgent } from '../sim/squads.js';
 import { SQQ_KINDS } from '../sim/squadquests.js';
 import { SITES, GRADES, RANKS, rankIndex, siteById, siteLevel, blocked, travelHours, weatherAt, provingSite, xpNeed, HOUR, PERKS as LV_PERKS } from '../sim/realm.js';
 import { the, The } from '../sim/words.js';
@@ -2634,11 +2634,12 @@ export class Hud {
     if (nsel === 'steward'){ hd('THE STEWARD'); const [line] = this.partyLine(); B.push(this.tb(g, line, x + 10, w - 20, CREAM, 2));
       B.push(this.tb(g, `${this.nextStopText().text} The Charter's temperament is ${G.charter.temperament}.`, x + 10, w - 20, DIM, 8)); }      // named with why (31 Oct)
     else if (nsel === 'cultlast' && LR){ hd('THE ASHEN CULT', '#ff8a6a'); B.push(this.tb(g, 'The Cult has gathered everything it has left in the hills above the hall. Its last raid comes within the day. The Steward calls home what he needs to hold it.', x + 10, w - 20, CREAM, 4)); }
-    else if (nsel === 'cultwarn' && CW){ hd('THE ASHEN CULT', '#ff8a6a'); const P = placeById(CW.place); B.push(this.tb(g, `Cult fires seen in the hills near ${P.name}. The Cult means to fall on it tomorrow night.${CW.squad ? ' A squad has ridden out to hold it.' : ''} The Steward takes the Company there when it is near enough.`, x + 10, w - 20, CREAM, 4)); }
+    else if (nsel === 'cultwarn' && CW){ this.cultWarnBlocks(g, x, w, CW, B); }      /* the town named and why, and SEND HELP (412, the user 19 Dec) */
     else if (nsel === 'urgent' && Tn.urgent){ hd('URGENT', '#ff8a6a'); const s2 = siteById(Tn.urgent.site), left = Math.max(0, (Tn.urgent.until - G.clock) / DAY), a = wrap(`${s2.name}  ·  Grade ${roman(s2.grade)}`, w - 30), b = wrap(`${Tn.urgent.why} Cleared within ${left.toFixed(1)} days: half again the gold and renown.`, w - 30);
       B.push({h: (a.length + b.length)*10 + 8, draw: by => { g.fillStyle = '#7a1e1a'; g.fillRect(x + 10, by, 3, (a.length + b.length)*10); a.forEach((l, i) => T(g, l, x + 18, by + i*10, CREAM)); b.forEach((l, i) => T(g, l, x + 18, by + (a.length + i)*10, DIM)); }});
       B.push({h: 24, draw: by => { const bw = Math.floor((w - 28)/2); this.button(g, x + 10, by, bw, 'OPEN SITE', null, GOLD); Object.assign(this.hits[this.hits.length - 1], {fn: () => this.open({k: 'site', id: s2.id, prev: m}), tip: 'site:' + s2.id, go: 'site'});      /* (the site's own card, with GO HERE NEXT: no dead end, the owner, 14 Dec) */
-        this.button(g, x + 18 + bw, by, bw, 'SHOW ON MAP', null, GOLD); Object.assign(this.hits[this.hits.length - 1], {fn: () => this.showPlace(s2.id), tip: 'showOnMap'}); }}); }
+        this.button(g, x + 18 + bw, by, bw, 'SHOW ON MAP', null, GOLD); Object.assign(this.hits[this.hits.length - 1], {fn: () => this.showPlace(s2.id), tip: 'showOnMap'}); }});
+      this.urgentSquadBlocks(g, x, w, B); }      /* a squad for it, the Steward's pick first (412, the user 19 Dec) */
     else { const s2 = rum.find(q => 'rum:' + q.id === nsel); hd('RUMOURS');
       if (s2) B.push(this.tb(g, `Travellers talk of a Grade ${roman(s2.grade)} site out past ${s2.terrain === 'marsh' ? 'the fen' : s2.terrain === 'wood' ? 'the woods' : s2.terrain === 'hills' ? 'the hills' : s2.terrain === 'ash' ? 'the ash fields' : s2.terrain === 'peaks' ? 'the peaks' : 'the farms'}. The guild needs rank ${GRADES[s2.grade].rank} to be offered it.`, x + 10, w - 20, DIM, 3)); if (s2) B.push(this.mapBlock(g, x, w, s2.id)); }
     if (!Tn.urgent) B.push(this.tb(g, 'Nothing urgent pinned up today. Notices go up every few days.', x + 10, w - 20, FAINT, 4));
@@ -2648,6 +2649,45 @@ export class Hud {
     this.pagedBlocks(g, 'board', B, x, ly, w, y + h - 8);
     this.hits.push({x, y, w, h, fn: () => {}});
   }
+  /* the urgent notice's squads (sim/squads.js urgentSquads; 412, the user 19 Dec: a weaker urgent notice is taken by another
+     squad, not left for the Company): the Steward's pick first, the best fit by level, then every other squad that can take
+     it, each with SEND; those that cannot and why; the Company stays the player's own pick (OPEN SITE, GO HERE NEXT). The
+     Steward only suggests (the user, 12 Dec: "always allow me to choose") */
+  urgentSquadBlocks(g, x, w, B){
+    const G = this.guild, V = urgentSquads(G); if (!V) return; const ok = V.rows.filter(z => z.can), no = V.rows.filter(z => !z.can);
+    B.push({h: 12, draw: by => this.tipT(g, 'A SQUAD FOR IT', x + 10, by, GOLD, 'left', 'urgentSquad')});
+    if (V.taken){ B.push(this.tb(g, `${V.taken.name} has taken it up and is on its way.`, x + 10, w - 20, GREEN, 4, 'urgentSquad')); return; }
+    if (V.company){ B.push(this.tb(g, 'The Company is bound there itself.', x + 10, w - 20, DIM, 4, 'urgentSquad')); return; }
+    if (!ok.length) B.push(this.tb(g, V.rows.length ? 'No squad can take it now.' : 'The guild has no squads yet.', x + 10, w - 20, AMBER_W, 3, 'urgentSquad'));
+    for (const z of ok){ const L = wrap([z.pick ? 'The Steward\'s pick: the nearest fit by level' : null, `${z.n} fit, level ${z.lv} for a level ${V.L} site`, 'at the hall'].filter(Boolean).join(' · '), w - 28);
+      B.push({h: 24 + L.length*10 + 2, draw: by => { this.button(g, x + 10, by, w - 20, `SEND ${z.name.toUpperCase()} · ${z.hours} H`, null, z.pick ? GOLD : CREAM);
+        Object.assign(this.hits[this.hits.length - 1], {fn: () => { const why = sendUrgent(G, z.id); this.note = {text: why || `${z.name} takes up the urgent notice: about ${z.hours} hours there and through it.`, t: 0}; if (!why) this.onGuild && this.onGuild(); }, tip: 'urgentSquad'});
+        L.forEach((l, i) => T(g, l, x + 14, by + 23 + i*10, z.pick ? GOLD : DIM)); }}); }
+    for (const z of no.slice(0, 4)) B.push(this.tb(g, `${z.name}: ${z.why}.`, x + 10, w - 20, FAINT, 2, 'urgentSquad'));
+    if (no.length > 4) B.push(this.tb(g, `And ${no.length - 4} more squad${no.length - 4 === 1 ? '' : 's'} that cannot take it.`, x + 10, w - 20, FAINT, 2, 'urgentSquad'));
+    B.push({h: 4, draw: () => {}}); }
+  /* the Cult's fires seen near a town (sim/cultwarn.js): its title names the town, the line says why the Cult comes and
+     when; then SEND HELP (412, the user 19 Dec, "can I help?"): every squad that can be there before the night, the
+     Steward's pick first, and the Company when it is near enough; those that cannot and why; nobody able said plainly.
+     The Steward only suggests: the player picks (the user, 12 Dec: "always allow me to choose") */
+  cultWarnBlocks(g, x, w, CW, B){
+    const G = this.guild, V = warnHelp(G, CW); if (!V) return; const P = V.P, red = '#ff8a6a';
+    for (const l of wrap(warnTitle(P), w - 20)) B.push({h: 11, draw: by => this.tipT(g, l, x + 10, by, red, 'left', 'cult')});
+    B.push(this.tb(g, warnWhy(G, CW), x + 10, w - 20, CREAM, 4, 'cult'));
+    const send = (who, ok) => { const why = sendHelp(G, who); this.note = {text: why || ok, t: 0}; if (!why) this.onGuild && this.onGuild(); };
+    if (V.sent) B.push(this.tb(g, `${V.sent.name} has ridden out to hold ${P.name}${V.company.here ? ', and the Company is there' : ''}.`, x + 10, w - 20, GREEN, 4, 'cultHelp'));
+    if (V.none){ B.push(this.tb(g, `Nobody of the guild can reach ${P.name} before the Cult's night. Its watch and its own people will have to hold it.`, x + 10, w - 20, '#ffb070', 4, 'cultHelp')); }
+    else { B.push({h: 12, draw: by => this.tipT(g, 'SEND HELP', x + 10, by, GOLD, 'left', 'cultHelp')});
+      const ok = V.rows.filter(z => z.can), co = V.company, rows = ok.filter(z => z.pick).concat(co.pick ? [co] : [], ok.filter(z => !z.pick), co.can && !co.pick ? [co] : []);
+      for (const z of rows){ const sq = z.who === 'squad', lab = co === z && co.here ? 'THE COMPANY IS THERE' : `SEND ${sq ? z.name.toUpperCase() : 'THE COMPANY'} · ${z.hours} H`;
+        const L = wrap([z.pick ? 'The Steward\'s pick' : null, sq ? `${z.n} fit, level ${z.lv}` : null, sq && z.hurt ? `${z.hurt} mending` : null, sq ? z.job : co.here ? `in ${P.name} already: it stays for the night` : 'as its next stop'].filter(Boolean).join(' · '), w - 28);
+        B.push({h: 24 + L.length*10 + 2, draw: by => { this.button(g, x + 10, by, w - 20, lab, null, z.pick ? GOLD : CREAM); Object.assign(this.hits[this.hits.length - 1], {fn: () => send(sq ? {squad: z.id} : {company: true}, sq ? `${z.name} rides out for ${P.name}: about ${z.hours} hours.` : `The Company makes for ${P.name}.`), tip: 'cultHelp'});
+          L.forEach((l, i) => T(g, l, x + 14, by + 23 + i*10, z.pick ? GOLD : DIM)); }}); }
+      if (!ok.length && !V.sent) B.push(this.tb(g, `No squad can reach ${P.name} before the night.`, x + 10, w - 20, '#ffb070', 3, 'cultHelp')); }
+    for (const z of V.rows.filter(y => !y.can).slice(0, 4)) B.push(this.tb(g, `${z.name}: ${z.why}.`, x + 10, w - 20, FAINT, 2, 'cultHelp'));
+    if (V.rows.filter(y => !y.can).length > 4){ const n = V.rows.filter(y => !y.can).length - 4; B.push(this.tb(g, `And ${n} more squad${n === 1 ? '' : 's'} that cannot go.`, x + 10, w - 20, FAINT, 2, 'cultHelp')); }
+    if (!V.company.can) B.push(this.tb(g, `The Company: ${V.company.why}.`, x + 10, w - 20, FAINT, 4, 'cultHelp'));
+    B.push({h: 4, draw: () => {}}); }
   /* the realm's powers: the Ashen Cult's threat, the three noble houses and their favour, and the gatherings to come */
   housesTab(g, x, y, w, h, ly){
     const G = this.guild, C = fixCult(G), H = fixHouses(G), B = [], day = dayOf(G), hm = this.modal, roman3 = b => b.map(n => roman(n)).join(', ');
@@ -2668,7 +2708,7 @@ export class Hud {
       for (const v of [CULT_AT.roads, CULT_AT.prices, CULT_AT.gathers]){ g.fillStyle = '#e6e8ec'; g.fillRect(x + 10 + Math.round(bw*v/100), by - 1, 1, 7); } }});
     const ce = cultEffects(G);
     B.push(this.tb(g, ce.length ? `Now: ${ce.join('; ')}.` : 'Quiet for now.', x + 10, w - 20, ce.length ? '#ffb070' : DIM, 2));
-    B.push(this.tb(g, `It rises every day. Clears, urgent notices and the crusade fund push it back.${C.assaults ? ` Assaults so far: ${C.assaults}, ${C.held} held.` : ''}`, x + 10, w - 20, FAINT, 8, 'cult'));      /* (the rest in the 'cult' tip: the owner, 14 Dec) */
+    B.push(this.tb(g, `It rises every day. Clears, urgent notices and the crusade fund push it back; a squad's win a tenth as far as the Company's, and all the squads together at most ${CULT_SQ.cap} a day (${squadBlowLeft(G)} left today).${C.assaults ? ` Assaults so far: ${C.assaults}, ${C.held} held.` : ''}`, x + 10, w - 20, FAINT, 8, 'cult'));      /* (the rest in the 'cult' tip: the owner, 14 Dec) */
     { const AV = ashView(G);      /* THE CULT'S WEB (sim/ashcult.js, iq-m5-346): what the guild has uncovered, never a count of what is left */
       if (AV){ B.push({h: 6, draw: () => {}}); B.push({h: 12, draw: by => this.tipT(g, 'THE CULT\'S WEB', x + 10, by, '#ff9a8a', 'left', 'ashWeb')});
         if (!AV.open && AV.over == null) B.push(this.tb(g, `From rank ${AV.rank} the Cult's faces come to light: its Heralds and their cells on the map.`, x + 10, w - 20, DIM, 2, 'ashWeb'));
