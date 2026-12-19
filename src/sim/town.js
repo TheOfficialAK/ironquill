@@ -10,7 +10,7 @@ import { rng, hashSeed } from './rng.js';
 import { makeItem, sellPrice, canUse, score, slotFor, SLOTS, KIT } from './items.js';
 import { powerAt, SITES, siteById, blocked, dayNo, DAY, HOUR, siteLevel } from './realm.js';
 import { injured, guildLevel } from './hall.js';
-import { priceMult, shiftThreat } from './cult.js';
+import { priceMult, shiftThreat, squadBlow } from './cult.js';
 import { the, The } from './words.js';
 import { spend } from './ledger.js';
 import { hhFx } from './household.js';
@@ -90,12 +90,11 @@ export function townDay(g){
   restock(g);
 }
 const URGENT = ['A farmer\'s boy went in after a dare.', 'Lights were seen moving at night.', 'A merchant\'s cart vanished on the road past it.', 'The dead were heard singing.', 'A priest asks for it to be cleansed before the feast day.', 'Two hunters never came back.'];
-export const URGENT_SQ_CULT = 2;
 /* a cleared urgent contract pays its bonus */
 export function urgentBonus(g, siteId, won, bySquad){
   const T = fixTown(g); if (!won || !T.urgent || T.urgent.site !== siteId || T.urgent.until < g.clock) return 1;
   if (bySquad) T.urgentNext = T.urgent.until;      // (a squad's answer frees the board no sooner than the notice would have come down: the next is posted as often as before, iq-m5-327)
-  T.urgent = null; shiftThreat(g, bySquad ? -URGENT_SQ_CULT : -6, 'urgent'); return 1.5;      // (a squad's answer pushes the Cult back as a Grade II win does, the Company's the full six: iq-m5-327)
+  T.urgent = null; if (bySquad) squadBlow(g, -6, ((siteById(siteId) || {}).grade || 2)/3, 'urgent'); else shiftThreat(g, -6, 'urgent'); return 1.5;      // (the Company's the full six: iq-m5-327; a squad's a tenth of it, weighed by the site's grade against a Grade III, under the squads' daily cap: 412, the user 19 Dec, until then two)
 }
 function note(g, text){ g.notes = g.notes || []; g.notes.push({t: Date.now(), text}); if (g.notes.length > 20) g.notes.shift(); }
 export { siteLevel, HOUR };

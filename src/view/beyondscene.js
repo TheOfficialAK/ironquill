@@ -4,11 +4,11 @@
 import { hashSeed } from '../sim/rng.js';
 import { resolveScene } from '../sim/run.js';
 import { SCENES } from '../sim/scene.js';
-import { BEYOND, BEYOND_TITLE as TITLE } from '../sim/beyond.js';
+import { BEYOND, BEYOND_TITLE as TITLE, beyondTitle } from '../sim/beyond.js';
 import { KINDS } from '../sim/beastdata.js';      // (a rival's hunt fought on the beast's own ground, iq-m5-277)
 /* the scene's options for a note: its foes at k of their usual strength */
 function optsOf(e, k){
-  const base = {seed: hashSeed('beyond', e.id, e.seed >>> 0, Math.round(k*100)), level: e.lv || 1, grade: e.grade || 1, party: e.party, luck: e.won ? 1 : -1, night: !!e.night, land: e.land || null, title: TITLE[e.kind] || (e.kind === 'finder' ? 'A RUN WITH ANOTHER GUILD' : 'BEYOND THE DUNGEON'), sub: e.sub || null, foeK: Math.round(k*100)/100,
+  const base = {seed: hashSeed('beyond', e.id, e.seed >>> 0, Math.round(k*100)), level: e.lv || 1, grade: e.grade || 1, party: e.party, luck: e.won ? 1 : -1, night: !!e.night, land: e.land || null, title: e.kind === 'cultraid' ? beyondTitle(e) : TITLE[e.kind] || (e.kind === 'finder' ? 'A RUN WITH ANOTHER GUILD' : 'BEYOND THE DUNGEON'), sub: e.sub || null, foeK: Math.round(k*100)/100,
     vars: {hero: (e.party[0] || {}).name, rival: e.rival || '', dest: e.where || ''}};
   const foes = id => SCENES[id].foes({fam: e.fam, grade: e.grade || 1, luck: base.luck});
   if (e.kind === 'squad') return Object.assign(base, {id: 'beyond_squad', foes: foes('beyond_squad')});

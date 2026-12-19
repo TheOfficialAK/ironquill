@@ -34,7 +34,7 @@ import { PLACES, REGIONS, COAST, RIVERS, LAKES, placeById, regionsAt, HIDDEN_PLA
 import { HOUSES } from './houses.js';
 import { FAMILIES } from './monsters.js';
 import { makeItem, sellPrice, canUse, score, slotFor } from './items.js';
-import { cultThreat, shiftThreat, crusadeOn, CRUSADE } from './cult.js';
+import { cultThreat, shiftThreat, crusadeOn, CRUSADE, squadBlow, foesK } from './cult.js';
 import { fixLife } from './life.js';
 import { addRegard } from './places.js';
 import { the, The } from './words.js';
@@ -294,8 +294,8 @@ function cultRaids(g, D, r, day){
   rec.raided = H + 24;
   // a squad that rode out to hold it (sim/cultwarn.js): held, or beaten and the raid goes on
   const SH = here === P.id ? null : squadHolds(g, due);      /* fought for real (sim/cultwarn.js, iq-m5-411) */
-  if (SH) noteBeyond(g, {kind: 'cultraid', seed: SH.o.seed, o: SH.o, time: SH.time, party: snapParty(g, SH.names), lv: SH.o.level, grade: SH.o.grade, won: SH.held, night: true, land: {region: P.region}, where: P.name, sub: SH.o.sub, line: SH.held ? `${SH.q.name} drove the Cult out of ${P.name}.` : `${SH.q.name} could not hold ${P.name} against the Cult.`, squad: SH.q.id});
-  if (SH && SH.held){ addRegard(rec, 6); shiftThreat(g, -3, `${SH.q.name} held ${P.name} against the Cult`); D.raids.push({day, place: P.id, held: true, squad: SH.q.name});
+  if (SH) noteBeyond(g, {kind: 'cultraid', seed: SH.o.seed, o: SH.o, time: SH.time, party: snapParty(g, SH.names), lv: SH.o.level, grade: SH.o.grade, won: SH.held, night: true, land: {region: P.region}, where: P.name, sub: SH.o.sub, line: SH.held ? `${SH.q.name} drove the Cult out of ${P.name}.` : `${SH.q.name} could not hold ${P.name} against the Cult.`, squad: SH.q.id, own: SH.own ? 1 : undefined});      /* (a squad the player sent, SEND HELP: watched by default, 412) */
+  if (SH && SH.held){ addRegard(rec, 6); squadBlow(g, -5, foesK(SH.o), `${SH.q.name} held ${P.name} against the Cult`);      /* (a tenth of the Company's holding it, by the size of the raid, under the squads' daily cap: 412) */ D.raids.push({day, place: P.id, held: true, squad: SH.q.name});
     feed(g, `The Ashen Cult fell on ${P.name} in the night, and ${SH.q.name} was waiting for it: the cultists were driven off.`, {good: true});
     if (D.raids.length > 20) D.raids.splice(0, D.raids.length - 20); return; }
   if (SH) feed(g, `${SH.q.name} could not hold ${P.name} against the Cult.`, {bad: true});

@@ -6,7 +6,7 @@
 import { sheetHead } from './ironhead.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
-import { watchList, BEYOND_TITLE } from '../sim/beyond.js';
+import { watchList, beyondTitle } from '../sim/beyond.js';
 import { onDay } from '../sim/calendar.js';
 import { titled } from './sheets.js';
 
@@ -27,7 +27,7 @@ export function beyondSheet(h, g, x, y, w, ht, closeBtn){
   const B = [h.tb(g, 'What happened beyond the dungeon lately: squads at a dungeon\'s mouth, heroes lent to other guilds, rescues and the Cult\'s raids on towns. Watch any from its start; it plays out as it happened.', x + 10, w - 20, DIM, 6, 'watchAgain')];
   if (!L.length) B.push(h.tb(g, 'Nothing has happened beyond the dungeon yet.', x + 10, w - 20, FAINT, 4));
   for (const {e, still} of L){
-    const title = BEYOND_TITLE[e.kind] || 'BEYOND THE DUNGEON', who = wrap(`${e.sub || e.where || ''}${e.day != null ? `, ${onDay(e.day, G)}` : ''}.`, w - 30), how = wrap((e.line ? e.line + ' ' : '') + ended(e, still), w - 30);
+    const title = beyondTitle(e), who = wrap(`${e.sub || e.where || ''}${e.day != null ? `, ${onDay(e.day, G)}` : ''}.`, w - 30), how = wrap((e.line ? e.line + ' ' : '') + ended(e, still), w - 30);
     const bh = 12 + (who.length + how.length)*10 + 22;
     B.push({h: bh + 4, draw: by => { g.fillStyle = '#252a32'; g.fillRect(x + 8, by - 2, w - 16, bh);
       g.fillStyle = still ? GOLD : e.won ? GREEN : RED; g.fillRect(x + 8, by - 2, 3, bh);
