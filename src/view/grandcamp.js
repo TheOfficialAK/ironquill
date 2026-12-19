@@ -19,7 +19,17 @@ import { FOLLOW_SAY } from '../sim/followtalk.js';
 import { guardsWatch, nightPace, DCAMP } from '../sim/dungeoncamp.js';
 import { CAMP_DRESS, CAMP_POOL } from './more/camp.js';      // twice the art (15 Dec): the camps' new pieces
 
-export const GCAMP = {more: CAMP_DRESS.grand, on: true, guards: 2, speed: 2.4, reach: 7, pass: 4, repath: .8, look: 'tf_guard_b', near: 1.2, slow: .9, say: 3.6, nightSay: 110, hail: 3, gone: 7, beat: 7};
+export const GCAMP = {more: CAMP_DRESS.grand, on: true, guards: 2, speed: 2.4, reach: 7, pass: 4, repath: .8, look: 'tf_guard_b', near: 1.2, slow: .9, say: 3.6, nightSay: 110, hail: 3, gone: 7, beat: 7, swap: 45, postMax: 9};
+/* (412, the user, 16-18 Dec: the chronicle said "the guards take the watch" at a grand camp, and no guard was there to see:
+   they set out from the way in only when the camp was pitched, and once the Company slept they walked at the slow pace
+   of their rounds, scaled down for the night's quick time, so they crept the length of the floor all night and were
+   never seen at the fire. Now they come up at a walk, quickened with the night's time like everyone else, and the slow
+   pace is for the camp alone, once they have reached it (f.atCamp). At the camp the two keep the watch between them, one
+   on rounds and one standing at its doorway, changing over every GCAMP.swap seconds of the night as it is watched (their
+   own offsets, so never together); the one standing is never a statue: it shifts its weight, looks down the passage and
+   back over the sleepers, leans on its spear, warms its hands, each on a beat of its own, by the night as it is watched
+   (by the run's clock the night's quick time would have them twitch). GCAMP.postMax: a doorway further than this from
+   the fire is watched from the edge of the light instead.) */
 /* a follower says a line of its own (FOLLOW_SAY by what is going on and who it is), picked by a hash: no random stream */
 function say(S, f, kind, salt){ if (!f) return; const L = FOLLOW_SAY[kind][f.role]; S.say.push({f, text: L[hashSeed('gcsay', f.id, kind, salt) % L.length], t: GCAMP.say}); }
 export const grandHere = run => !!(GCAMP.on && run && run.d && guardsWatch(run) && !run.scene && !run.raid && !run.home);
@@ -61,7 +71,7 @@ function wayIn(run){ const d = run.d, [x, y] = d.start || [run.heroes[0].x, run.
 /* what a follower is doing now when nobody needs them (the user, 14 Dec: 'they shouldn't stand still like ghosts or statue
    either'): each keeps a beat of its own, its length and its start offset from its name, so no two change together; which
    chore fills each beat is picked by a hash of the follower and the beat (no random stream, the same on any replay) */
-function beatOf(run, f, acts){ const P = GCAMP.beat + hashSeed('gcbp', f.id) % 5, t = run.t + hashSeed('gcbo', f.id) % 17, seg = Math.floor(t/P);
+function beatOf(run, f, acts, at){ const P = GCAMP.beat + hashSeed('gcbp', f.id) % 5, t = (at != null ? at : run.t) + hashSeed('gcbo', f.id) % 17, seg = Math.floor(t/P);
   return {seg, act: acts[hashSeed('gcba', f.id, seg) % acts.length], half: (t % P)/P >= .5, q: (t % P)/P}; }
 function dayBeat(run, S, f){ const D = S.door, home = f.home, near = D.spots.filter(p => Math.hypot(p[0] - home[0], p[1] - home[1]) <= 2.3 && Math.hypot(p[0] - home[0], p[1] - home[1]) > .8 && run.explored && run.explored[Math.floor(p[1])*run.d.W + Math.floor(p[0])]);
   const others = S.list.filter(q => q !== f), pal = others.length ? others[hashSeed('gcpal', f.id) % others.length] : null, out = [D.at[0] + (f.x >= D.at[0] ? 3 : -3), D.at[1] + (f.y >= D.at[1] ? 3 : -3)];
@@ -124,6 +134,8 @@ export function campPlan(run, N){ const d = run.d, W = d.W, H = d.H, key = N.n +
   const edge = []; for (let k = 0; k < 8; k++){ const a = k*Math.PI/4, x = N.x + Math.cos(a)*3.6, y = N.y + Math.sin(a)*3.6, i = Math.floor(y)*W + Math.floor(x); if (inRoom(i) && okCell(run, i) && !clear.has(i)) edge.push([x, y]); }
   const P0 = post(0), P1 = post(1), round = [P0.at, ...edge.slice(0, 4), P1.at, ...edge.slice(4), [N.x + .9, N.y + .9]];
   const plan = {key, pieces, posts: [P0, P1], work, rolls, round}; S.plan = plan; return plan; }
+/* the point at the edge of the camp's light nearest a doorway too far from the fire to stand watch at (GCAMP.postMax) */
+function nearEdge(plan, at, N){ let best = null, bd = Infinity; for (const q of plan.round){ if (Math.hypot(q[0] - N.x, q[1] - N.y) > GCAMP.postMax) continue; const dd = Math.hypot(q[0] - at[0], q[1] - at[1]); if (dd < bd){ bd = dd; best = q; } } return best || [N.x + .9, N.y + .9]; }
 /* this frame's followers, moved by the run's time since the last frame; [] when not a grand dungeon */
 export function campFollowers(run){ if (!grandHere(run)) return [];
   let S = ST.get(run); if (!S){ S = {floor: -1, list: followersOf(run), plan: null}; ST.set(run, S); }
@@ -141,14 +153,22 @@ export function campFollowers(run){ if (!grandHere(run)) return [];
   if (N && N.alarmAt != null && S.alarm !== N.alarmAt){ S.alarm = N.alarmAt; say(S, S.list.find(f => f.role === 'guard'), 'call', Math.floor(N.alarmAt)); }      // the guard on rounds shouts the camp awake
   let g = 0; for (const f of S.list){ f.px = f.x; f.py = f.y;
     let tgt, face = null, work = null, why;
-    const rounds = plan && !struck && f.role === 'guard' && N.phase === 'sleep' && !N.inFight && guardsWatch(run);
-    if (rounds){ const R = plan.round, k = g++, at = R[((f.ri || 0) + k*Math.floor(R.length/2)) % R.length]; if (Math.hypot(at[0] - f.x, at[1] - f.y) < .4) f.ri = (f.ri || 0) + 1;      /* (slow rounds of the camp, the two guards on opposite sides of it) */
+    const k = f.role === 'guard' ? g++ : -1, quick = nightPace(run) ? DCAMP.pace : 1, tw = run.t/quick;      // (tw: the night as it is watched)
+    if (plan && f.campKey !== plan.key){ f.campKey = plan.key; f.atCamp = false; }
+    const sleepWatch = plan && !struck && f.role === 'guard' && N.phase === 'sleep' && !N.inFight && guardsWatch(run);
+    const P = plan && k >= 0 ? plan.posts[k % 2] : null, post = P ? (Math.hypot(P.at[0] - N.x, P.at[1] - N.y) <= GCAMP.postMax ? P.at : nearEdge(plan, P.at, N)) : null;
+    if (P && !f.atCamp && Math.hypot(post[0] - f.x, post[1] - f.y) < GCAMP.near + .3 || P && plan.round.some(q => Math.hypot(q[0] - f.x, q[1] - f.y) < GCAMP.near)) f.atCamp = true;
+    const duty = sleepWatch && f.atCamp ? ((k + Math.floor((tw + hashSeed('gcsw', plan.key) % 13)/GCAMP.swap)) % 2 === 0 ? 'rounds' : 'stand') : null;
+    const rounds = duty === 'rounds';
+    if (rounds){ const R = plan.round, at = R[((f.ri || 0) + k*Math.floor(R.length/2)) % R.length]; if (Math.hypot(at[0] - f.x, at[1] - f.y) < .4) f.ri = (f.ri || 0) + 1;      /* (slow rounds of the camp) */
       tgt = R[((f.ri || 0) + k*Math.floor(R.length/2)) % R.length]; work = null; why = 'on rounds of the camp'; }
-    else if (plan && !struck){ if (f.role === 'guard'){ const P = plan.posts[g++ % 2], A = beatOf(run, f, ['shift', 'look', 'leanon', 'warm', 'shift']); tgt = P.at; face = A.act === 'look' && A.half ? [2*P.at[0] - P.face[0], 2*P.at[1] - P.face[1]] : P.face; work = A.act; why = 'on watch at the camp\'s doorway'; }
-      else { const k = S.list.filter(q => q.role === 'squire').indexOf(f); tgt = [plan.work[0] + k*.9, plan.work[1]]; work = N.phase === 'sleep' && !N.inFight ? ['sit', 'sit', 'mend', 'warm', 'talksit'][hashSeed('gcns', f.id, beatOf(run, f, [0]).seg) % 5] : 'mend'; why = work === 'sit' ? 'sat by the fire with the gear' : 'tending the gear'; } }
+    else if (duty === 'stand'){ const A = beatOf(run, f, ['shift', 'look', 'look', 'leanon', 'warm', 'shift'], tw), back = [2*post[0] - P.face[0], 2*post[1] - P.face[1]];
+      tgt = post; work = A.act; face = A.act === 'look' ? (A.half ? back : P.face) : A.act === 'warm' ? [N.x, N.y] : (A.seg % 3 ? P.face : back); why = A.act === 'look' ? 'on watch at the camp\'s doorway, looking down the passage' : 'on watch at the camp\'s doorway'; }
+    else if (plan && !struck){ if (f.role === 'guard'){ const A = beatOf(run, f, ['shift', 'look', 'leanon', 'warm', 'shift'], tw); tgt = post; face = A.act === 'look' && A.half ? [2*post[0] - P.face[0], 2*post[1] - P.face[1]] : P.face; work = A.act; why = f.atCamp ? 'on watch at the camp\'s doorway' : 'coming up to the camp'; }
+      else { const q = S.list.filter(o => o.role === 'squire').indexOf(f); tgt = [plan.work[0] + q*.9, plan.work[1]]; work = N.phase === 'sleep' && !N.inFight ? ['sit', 'sit', 'mend', 'warm', 'talksit'][hashSeed('gcns', f.id, beatOf(run, f, [0], tw).seg) % 5] : 'mend'; why = work === 'sit' ? 'sat by the fire with the gear' : 'tending the gear'; } }
     else { const B = dayBeat(run, S, f); tgt = B.tgt; work = B.work; face = B.face; why = B.why; }
     if (!f.tgt || Math.hypot(f.tgt[0] - tgt[0], f.tgt[1] - tgt[1]) > .3 || (!f.path && (f.repT = (f.repT || 0) - dt) <= 0)){ f.tgt = tgt; f.path = wayTo(run, f.x, f.y, tgt[0], tgt[1]); f.repT = GCAMP.repath; }
-    let moved = false, held = false; const step = GCAMP.speed*dt*(rounds ? GCAMP.slow/(nightPace(run) ? DCAMP.pace : 1) : 1), F0 = awakeNear(run, f.x, f.y, GCAMP.reach + (run.inFight ? 6 : 0));      /* (wider while a fight is on: a foe's rush or leap covers several paces at once, the Kingsgrave gatewarden seed 9117) */
+    let moved = false, held = false; const step = GCAMP.speed*dt*(plan && f.atCamp && N.phase === 'sleep' ? GCAMP.slow/quick : 1), F0 = awakeNear(run, f.x, f.y, GCAMP.reach + (run.inFight ? 6 : 0));      /* (wider while a fight is on: a foe's rush or leap covers several paces at once, the Kingsgrave gatewarden seed 9117) */
     if (F0 && step > 0){ const best = fleeStep(run, f, F0);      /* an awake foe coming close (a night's visitor at the camp): they make for ground they reach well before it, across seen ground, at a run (never the slow pace of their rounds: a visitor at the camp's doorway cornered a guard there, Hollowmere seed 9100) */
       if (best){ const L = Math.hypot(best[0] - f.x, best[1] - f.y), r = GCAMP.speed*dt*1.2; f.x += (best[0] - f.x)/L*Math.min(L, r); f.y += (best[1] - f.y)/L*Math.min(L, r); moved = true; f.path = null; f.tgt = null; } else held = true; }
     else if (f.path && f.path.length && step > 0){ while (f.path.length > 1 && Math.hypot(f.path[0][0] - f.x, f.path[0][1] - f.y) < 1e-4) f.path.shift();      /* (a way laid from where they stand opens on that spot: no standing a tick on it, Hollowmere seed 9100) */
