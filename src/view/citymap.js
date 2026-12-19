@@ -2971,7 +2971,7 @@ export class CityMap {
     // the guild's own: in Greywater, heroes resting at home; anywhere, the Company when it is staying here (its wounded too, resting)
     // the marks over heads (iq-m5-111, sim/keepers.js): a gold ! over a keeper with work, a silver ? over someone a quest
     // wants; only while the Company is here (refreshed now and then: reading the marks walks the quests)
-    if (!this._mkT || performance.now() - this._mkT > 1500){ this._mkT = performance.now(); let MK = {}; try { MK = keeperMarks(g, this.place); } catch (e) {} for (const w of this.walkers.values()) if (w.person) w.mark = MK[w.person.id] || null; }
+    if (!this._mkT || this.ms() - this._mkT > 1500){ this._mkT = this.ms(); let MK = {}; try { MK = keeperMarks(g, this.place); } catch (e) {} for (const w of this.walkers.values()) if (w.person) w.mark = MK[w.person.id] || null; }
     const T0 = g.realm && g.realm.trip, staying = T0 && T0.phase === 'home' && (T0.place || 'hall') === this.place;
     const here0 = staying ? new Set(T0.party || []) : new Set(), hurt0 = staying ? new Set(T0.carry || []) : new Set();
     const here = Object.entries(g.heroes || {}).filter(([n, h]) => here0.has(n) || hurt0.has(n) || (this.place === 'town' && !away.has(n) && !injured(g, h) && (E ? h.duty !== 'guard' : h.duty === 'rest' || h.duty === 'party')));
@@ -2991,7 +2991,7 @@ export class CityMap {
     for (const [n, h] of here){ const w = this.walkers.get('h_' + n); if (w){ w.gear = h.gear; w.cls = h.cls; w.name = n; w.company = here0.has(n) || hurt0.has(n); w.nameTag = w.company; w.hurt = hurt0.has(n) || injured(g, h); } }
     let now = null; try { now = lifeNow(g); } catch (e) { now = null; }
     this.life = now && now.place === this.place ? now.acts || {} : null;
-    { const t = performance.now(); if (!this._livT || t - this._livT > 500){ this._livT = t; let fe = null; try { fe = feastAt(g.realm.seed, this.place, Math.floor((g.clock || 0)/75)); } catch (e) { fe = null; } this.colShow = dressTown(this, g, !!fe); } }      // the town's people in the guild's colours, by how well it is known here (iq-m5-345)
+    { const t = this.ms(); if (!this._livT || t - this._livT > 500){ this._livT = t; let fe = null; try { fe = feastAt(g.realm.seed, this.place, Math.floor((g.clock || 0)/75)); } catch (e) { fe = null; } this.colShow = dressTown(this, g, !!fe); } }      // the town's people in the guild's colours, by how well it is known here (iq-m5-345)
   }
   /* the town to view/leave.js (iq-m5-194): its grid, its gate, who is still here, how they go */
   leaveA(){ const d = this.L.d; if (this._la && this._la.d === d) return this._la;
@@ -3044,9 +3044,9 @@ export class CityMap {
     if (w.busker){ w.bgone = !!(night || shelter); if (w.bgone){ w.anim.work = null; return null; } const B = w.bspot;      // a fair's player at the pole (a busker's patch): playing, a short rest now and then
       if (Math.hypot(w.x - B[0], w.y - B[1]) > .4) return B.slice(); w.anim.work = rnd < .12 ? null : w.busker === 'juggle' ? 'juggle' : 'play'; w.facing = (w.face[0] - w.x - (w.face[1] - w.y)) >= 0 ? 1 : -1; w.wait = 10 + rnd*14; return null; }
     if (w.hero && w.errand){ const E = w.errand;      // sent to buy a piece on show (iq-m5-143, sim/display.js askBuy): to the stand, a word, then back to the day
-      if (performance.now() > E.until) w.errand = null;
+      if (this.ms() > E.until) w.errand = null;
       else { const sp = E.at || (E.at = this.showSpot(E.b) || this.near(E.b)); w.doing = `buying ${E.what} at ${E.b.name || 'the shop'}`;
-        if (Math.hypot(w.x - sp[0], w.y - sp[1]) < 1.3){ if (!E.said){ E.said = true; this.stage.say(w, pick(['I\'ll take it.', 'This one. Wrap it, would you?', 'Worth every coin.', 'Just what I was after.']), this.g); E.until = Math.min(E.until, performance.now() + 9000); } w.wait = 3; return null; }
+        if (Math.hypot(w.x - sp[0], w.y - sp[1]) < 1.3){ if (!E.said){ E.said = true; this.stage.say(w, pick(['I\'ll take it.', 'This one. Wrap it, would you?', 'Worth every coin.', 'Just what I was after.']), this.g); E.until = Math.min(E.until, this.ms() + 9000); } w.wait = 3; return null; }
         return sp.slice(); } }
     if (w.hero){ const a = this.life && this.life[w.name];
       // lodging (iq-m5-076, the user: "the tavern is also where heroes would stay"): the life engine's night's sleep is at
@@ -3106,10 +3106,14 @@ export class CityMap {
      looking over a stall's goods, a word with a neighbour, or sitting a while on a bench (maybeSit); the rest go about the
      streets and home */
   /* where a ship is being launched now (a Company hero at the launch: the life engine's 'launch' at the shipwrights) */
-  launchAt(){ const now = performance.now(); if (this._lch && now - this._lch.t < 1000) return this._lch.B; let B = null;
+  /* the town's own clock in milliseconds (412): what the townsfolk do keeps time by the town's ticks, never by the device's
+     clock (a keeper's marks, the day's dress, an errand's time, the square's crowd, the launch were timed by performance.now:
+     the same town played differently on a slower machine, and the town life check failed on GitHub's alone) */
+  ms(){ return this.clock*1000; }
+  launchAt(){ const now = this.ms(); if (this._lch && now - this._lch.t < 1000) return this._lch.B; let B = null;
     for (const [n, a] of Object.entries(this.life || {})) if (a && a.act === 'launch' && a.service && this.bySvc[a.service]){ B = this.bySvc[a.service][0]; break; }
     this._lch = {t: now, B}; return B; }
-  sqRoom(w){ const h = this.hour == null ? 12 : this.hour, k = h >= 8 && h < 13 ? .1 : h >= 13 && h < 18 ? .065 : .04, cap = Math.max(3, Math.round(this.mcells.length*k)), now = performance.now();
+  sqRoom(w){ const h = this.hour == null ? 12 : this.hour, k = h >= 8 && h < 13 ? .1 : h >= 13 && h < 18 ? .065 : .04, cap = Math.max(3, Math.round(this.mcells.length*k)), now = this.ms();
     if (!this._sqN || now - this._sqN.t > 500){ let n = 0; for (const q of this.walkers.values()) if (q.onSq && q.person && Math.abs(q.x - q.onSq[0]) + Math.abs(q.y - q.onSq[1]) < 2.5) n++; this._sqN = {t: now, n}; }
     w.onSq = null; return this._sqN.n < cap; }
   toSquare(w){ const c = pick(this.mcells).slice(), stall = this.L.round || (this.stalls && this.stalls.length) ? Math.random() < .5 : Math.random() < .25;
@@ -3334,7 +3338,7 @@ export class CityMap {
     return out; }
   /* a hero sent to buy (iq-m5-143): to the shop's stands of goods on show, else its counter */
   errand(n, svc, what){ const w = this.walkers.get('h_' + n), Bs = this.bySvc[svc] || []; if (!w || !Bs.length) return false; const b = nearestB(Bs, w);
-    w.errand = {b, what: what || 'a piece', until: performance.now() + 45000}; w.path = null; w.goal = null; w.task = null; w.next = null; w.wait = 0; w.sitFor = 0; return true; }
+    w.errand = {b, what: what || 'a piece', until: this.ms() + 45000}; w.path = null; w.goal = null; w.task = null; w.next = null; w.wait = 0; w.sitFor = 0; return true; }
   showSpot(b){ const d = this.L.d, free = (x, y) => { const i = Math.floor(y)*d.W + Math.floor(x); return x >= b.ix && x < b.ix + b.iw && y >= b.iy && y < b.iy + b.ih && d.tiles[i] === T.FLOOR && !d.block[i]; };
     for (const s of b.shows || []) for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1], [1, 1]]) if (free(s.x + dx, s.y + dy)) return [s.x + dx + .5, s.y + dy + .5]; return null; }
   taskSpot(b, w){
