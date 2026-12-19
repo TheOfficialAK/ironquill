@@ -3155,7 +3155,7 @@ export class Hud {
   /* SETTINGS (iq-m5-203; the user, 11 Nov): how long the screen stays lit untouched before the screensaver, and whether the
      phone may lock itself after an hour in it; kept in the save (view/saver.js settingsOf) */
   settingsSheet(g, x, y, w, h){ const G = this.guild, S = settingsOf(G), save = () => { this.onGuild && this.onGuild(); }; let ly = y + 2;
-    const M = this.modal || {}, para = (t, col, tip) => { const L = wrap(t, w - 20);      /* (13 Nov: past the room it has, SETTINGS keeps its switches and drops the lines under them, which their tips hold too) */ L.forEach((l, i) => T(g, l, x + 10, ly + i*10, col)); if (tip) this.tipHit(x + 8, ly - 2, w - 16, L.length*10 + 2, tip); ly += L.length*10 + 4; };
+    const M = this.modal || {}, PC = {g}, para = (t, col, tip) => { const L = wrap(t, w - 20);      /* (13 Nov: past the room it has, SETTINGS keeps its switches and drops the lines under them, which their tips hold too) */ L.forEach((l, i) => T(PC.g, l, x + 10, ly + i*10, col));      /* (411: on the canvas the section is drawn on; a section measured for its page drew its lines on the screen, every page's lines over the top of the sheet: the user's iPhone, 19 Dec) */ if (tip) this.tipHit(x + 8, ly - 2, w - 16, L.length*10 + 2, tip); ly += L.length*10 + 4; };
     /* SETTINGS in pages (iq-m5-410: with DRAWING and RIDING OUT it ran past the bar even with its lines dropped): each switch
        with the line under it, whole; the version and WHAT'S NEW at the foot of every page, so the plate is always one tap */
     const secs = [], sec = fn => secs.push(fn), PG = M.pg || (M.pg = {}), top = ly, yMax = y + h - 8;
@@ -3228,12 +3228,14 @@ export class Hud {
     { const TB = this.thumb(0), lbl = 'WHAT\'S NEW', cw = textWidth(lbl) + 12, vy = ly + Math.round((TB - 14)/2);      /* the version and WHAT'S NEW side by side (iq-m5-315) */
       versionPlate(g, x + 10 + Math.floor((w - 28 - cw)/2), vy, TB, this.hits, () => this.onVersion && this.onVersion(), T, textWidth);
       chip(this, g, x + w - 10 - cw, vy, lbl, () => this.open({k: 'changelog', prev: this.modal})); const H = this.hits[this.hits.length - 1]; H.tip = 'changelog'; H.go = 'changelog'; ly += TB + 2; }
+    { const GLs = globalThis.__IQ_GL || {}, line = GLs.on ? `DRAWN ON THE GRAPHICS CHIP (GPU)${GLs.texMB ? ' · ' + GLs.texMB + ' MB' : ''}` : `DRAWN THE CLASSIC WAY${GLs.why ? ': ' + GLs.why : ''}`;      /* (411) which renderer this phone is using, to read off a screenshot (the user's iPhone, 19 Dec: "still feels sluggish") */
+      const L = wrap(line, w - 20).slice(0, 2); L.forEach((l, i) => T(g, l, x + 10, ly + 2 + i*10, GLs.on ? DIM : '#e8907a')); ly += L.length*10 + 4; }
     { const LP = lastProblem(); if (LP && LP.msg){ const d = new Date(LP.when || 0), when = isNaN(d) ? '' : `${d.getDate()}/${d.getMonth() + 1} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;      /* the last problem the game recorded, to screenshot (view/crumb.js, iq-m5-335c) */
         const L = wrap(`LAST PROBLEM ${when}${LP.ver ? ', ' + LP.ver : ''}: ${LP.msg}`, w - 20).slice(0, 4); L.forEach((l, i) => T(g, l, x + 10, ly + 2 + i*10, '#e8907a')); this.tipHit(x + 8, ly, w - 16, L.length*10 + 4, 'lastProblem'); ly += L.length*10 + 6; } }
     };
     if (this._measuring){ for (const f of secs) f(g); foot(g); return ly; }      // (being measured: the whole, so the sheet is sized to the room it has)
     const size = fn => { const keep = this.hits, AU = globalThis.__IQ_AUDIT, MS = globalThis.__IQ_MEASURE, l0 = ly; const c = this._sc || (this._sc = document.createElement('canvas')); c.width = 2; c.height = 2;
-      this.hits = []; globalThis.__IQ_AUDIT = null; globalThis.__IQ_MEASURE = null; try { fn(c.getContext('2d')); } finally { this.hits = keep; globalThis.__IQ_AUDIT = AU; globalThis.__IQ_MEASURE = MS; } const d = ly - l0; ly = l0; return d; };
+      this.hits = []; globalThis.__IQ_AUDIT = null; globalThis.__IQ_MEASURE = null; const g0 = PC.g, MV = globalThis.__IQ_MEASURING || (globalThis.__IQ_MEASURING = {stray: 0, last: '', cv: null}); MV.cv = c; PC.g = c.getContext('2d'); try { fn(PC.g); } finally { PC.g = g0; MV.cv = null; this.hits = keep; globalThis.__IQ_AUDIT = AU; globalThis.__IQ_MEASURE = MS; } const d = ly - l0; ly = l0; return d; };
     const hs = secs.map(size), fh = size(foot), total = hs.reduce((a, b) => a + b, 0), one = total + fh <= yMax - top, room = yMax - top - fh - 26, pages = [[]]; let acc = 0;
     if (one) pages[0] = secs.map((f, i) => i); else secs.forEach((f, i) => { if (acc + hs[i] > room && pages[pages.length - 1].length){ pages.push([]); acc = 0; } pages[pages.length - 1].push(i); acc += hs[i]; });
     const p = Math.min(PG.settings || 0, pages.length - 1);

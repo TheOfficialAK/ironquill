@@ -874,6 +874,7 @@ const STATES = [
               else if (!changed) press.push(`"${String(what).slice(0, 30)}" at ${key} changes nothing when pressed`);
               if (JSON.stringify(G) !== gs) back(G, JSON.parse(gs)); H._modal = m0; for (const k of FIELDS) H[k] = keep[k]; if (H.pg && deep(H.pg) !== pg0) back(H.pg, JSON.parse(pg0)); } }
           finally { for (const k of ons) H[k] = orig[k]; H._ghost = ghost; H._modal = m0; } }
+        { const MV = globalThis.__IQ_MEASURING; if (MV && MV.stray){ edge.push(`words written on the screen while a sheet was only being measured (${MV.stray} lines, the last "${String(MV.last).slice(0, 40)}"): they stand over the page (411, the user's SETTINGS)`); MV.stray = 0; } }
         return {hudBox, tap, tapWarn: tapWarn.length, chron, press: reach.concat(press), nav, foot, over, off, edge: [...new Set(edge)], missing: [...A.missing], cut: [...new Set(A.cut || [])], fade, tipsBad, seen, dangle, said: T.map(t => t.str).concat(labelSaid), deadT: T.map(t => ({str: t.str, x: t.x, y: t.y, w: t.w})), deadH: HS, dots: (A.dots || []).length, book: !!(q.hud.modal && q.hud.modal.k === 'handbook')};
       }, [js, process.env.TIPS !== '0', PRESS]); } catch (e) { problems++; console.log(`${phone} · ${name}
    error: ${String(e).split('\n')[0]}`); continue; }

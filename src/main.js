@@ -3,8 +3,10 @@
    next contract. A live contract is a seeded run that replays exactly; time away is caught up on return (the contract
    under way in full detail, later ones by the summary model) and reported in "Since you left". */
 import { fieldDressOf } from './world/scenedress209.js';      /* (twice the art, 15 Dec: the open fields' new pieces past a scene's edge, view only, cached per scene) */
-import { crumbBoot, crumbEnd } from './view/crumb.js';      // where a frame stopped, kept for SETTINGS (iq-m5-335c)
+import { crumbBoot, crumbEnd, lifeBeat, lifeClean } from './view/crumb.js';      // where a frame stopped, kept for SETTINGS (iq-m5-335c)
 crumbBoot();
+/* (411) the page put away or left as it should be: no crash note (view/crumb.js lifeBeat) */
+try { window.addEventListener('pagehide', lifeClean); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') lifeClean(); }); } catch (_) {}
 import { captainsOf } from './sim/muster.js';      // the captains marked (iq-m5-324a)
 import { SETFX, wholeSetOf } from './view/setfx.js';
 import { SET_IDS as SET_IDS_MAIN } from './sim/setdata.js';
@@ -1143,6 +1145,8 @@ function frameBody(now){
     startFadeIn(ctx, dev, dt); }      // the game comes up out of the dark after the start page (on the overlay: changed each frame while it fades)
   else { const AU = globalThis.__IQ_AUDIT; if (AU) AU.topFade = TOP_FADE; }      /* (14 Dec) the overlay kept as it was still holds the fade: the UI audit's "fade not drawn" on a frame that changed nothing on top (save-offline-last) */
   paceAfter(mode, alpha);
+  lifeBeat(now, () => { let kept = 0; try { for (const c of cacheStats()) kept += c.px || 0; } catch (_) {} const pm = performance && performance.memory;
+    return {scene: mode + (hud.modal && hud.modal.k ? ' (' + hud.modal.k + ')' : ''), renderer: GL.on ? 'on the graphics chip' : 'the classic way' + (GL.why ? ' (' + String(GL.why).slice(0, 60) + ')' : ''), texMB: GL.on ? GL.texMB : null, keptMpx: Math.round(kept/1e5)/10, heapMB: pm && pm.usedJSHeapSize ? Math.round(pm.usedJSHeapSize/1048576) : null}; });      // a note of where the game is, kept every few seconds: a page the phone ends shows it as LAST PROBLEM (view/crumb.js, 411)
   memFrame(mode, now);      // memory kept in bounds: art not drawn for a while let go, towns left behind dropped (view/memtrim.js, iq-m5-325)
   requestAnimationFrame(frame);
 }
