@@ -23,6 +23,8 @@ async function piecesFrom(list, hide, W){ const PA = await imp('src/view/propart
   for (const o of list){ if (hide && hide[Math.floor(o.y)*W + Math.floor(o.x)]) continue; const type = CA.modelOf(o.type), mk = PA.MODELS[type]; if (!mk) continue;
     const dk0 = type + ':' + (o.v | 0); let D = dims.get(dk0);
     if (!D){ const md = mk(CA.lookOf(o.v | 0), 1, '', 0); let hz = 0; for (const s of md.solids || []) hz = Math.max(hz, s.bb ? s.bb[5] : 0); const turned = (CA.rotOf(type, o.v | 0) & 1) === 1; D = {w: turned ? md.h : md.w, h: turned ? md.w : md.h, hz}; dims.set(dk0, D); }
+    const sn = ST.segN(type, D.w, D.h); if (sn){ for (const [dx, dy, sw, sh] of ST.segRects(D.w, D.h, sn)){ const x = o.x + dx, y = o.y + dy, keys = new Map(), c0 = Math.round(x - y);      /* (a long feast board or bench drawn in two-cell sections, each its own piece: 412) */
+        for (let k = -sh; k <= sw - 1; k++) keys.set(c0 + k, ST.pieceKey(x, y, sw, sh, o.dk)); out.push({o, type: o.type, x, y, w: sw, h: sh, hz: D.hz, keys, y0: (x + y)*8 - D.hz, y1: (x + sw + y + sh)*8}); } continue; }
     const {w, h, hz} = D, c0 = Math.round(o.x - o.y), keys = new Map();
     for (let k = -h; k <= w - 1; k++) keys.set(c0 + k, w + h <= 3 ? ST.pieceKey(o.x, o.y, w, h, o.dk) : o.x + o.y + ST.stripKey(w, h, k) - .01 + (o.dk || 0));
     out.push({o, type: o.type, x: o.x, y: o.y, w, h, hz, keys, y0: (o.x + o.y)*8 - hz, y1: (o.x + w + o.y + h)*8}); }

@@ -102,3 +102,21 @@ export const pieceKey = (x, y, w, h, dk) => x + y + w + h - 1 - .01 - (w + h ===
 export function stripKey(fw, fh, k){ k = Math.max(-fh, Math.min(fw - 1, k)); let best = -1e9;
   for (const d of [k, k + 1]){ const j = Math.min(fh - 1, fw - 1 - d); if (j >= Math.max(0, -d)) best = Math.max(best, 2*j + d); }
   return (best < -1e8 ? fw + fh - 2 : best) + 1; }
+/* A long feast board or bench drawn in two-cell sections (412; the user, 19 Dec, of the great hall: 16 FPS, 4,000 drawing
+   calls, the long tables cut into a strip for every half cell of the screen, each its own call wherever anything else
+   sorts between two strips). Such a piece is painted whole (view/propart.js modelPix, so no seam shows between its
+   sections) and its pixels shared out by the cell of the piece each one shows; each section is then one image at the
+   depth of a two-cell piece (pieceKey), the order the depth check already holds two-cell pieces to. Two cells is the
+   longest section that keeps a diner on the far bench behind the board and one on the near bench in front of it (the
+   far bench's places and the near bench's sit a cell either side of the board). The places on such a bench take their
+   section's depth (world/seats.js), so a diner is always drawn after the section they sit on. Returns each section
+   [dx, dy, w, h] of a piece fw x fh cut every s cells along its long side */
+export function segRects(fw, fh, s){ const out = [], along = fh > fw, n = along ? fh : fw;
+  for (let a = 0; a < n; a += s){ const l = Math.min(s, n - a); out.push(along ? [0, a, fw, l] : [a, 0, l, fh]); }
+  return out; }
+/* the section of such a piece at (x, y) (a cell of it): [x0, y0, w, h] in the map's cells */
+export function segAt(px, py, fw, fh, s, x, y){ const along = fh > fw, a = Math.floor(along ? y - py : x - px), a0 = Math.max(0, a - (a % s)), n = along ? fh : fw, l = Math.min(s, n - a0);
+  return along ? [px, py + a0, fw, l] : [px + a0, py, l, fh]; }
+/* which pieces are drawn in sections, and how long each is (0: none). PIECE_SEG.on off: the long strips as before */
+export const PIECE_SEG = {on: true, n: 2, re: /^(feasttable|feastbench)\d$/};
+export const segN = (type, w, h) => PIECE_SEG.on && w + h > 3 && PIECE_SEG.re.test(type) ? PIECE_SEG.n : 0;
