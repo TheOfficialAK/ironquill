@@ -21,7 +21,8 @@
 # (14 Dec, Alastair's "Do that") The two long relics roads (4,500 days a realm, about four to five hours each here) no
 # longer hold the deploy: the "long" jobs run them full length, never shortened or checkpointed, against the same commit,
 # beside the shards and the deploy. A long job that fails marks the run failed and its fix goes into the next build.
-# (19 Dec, Alastair's "Deploy now") The Treasury's long road joins them as the third long job.
+# (19 Dec, Alastair's "Deploy now") The Treasury's long road joins them as the third long job; and ("run only when there's a
+# new deploy and once only") all three run once, after a deploy that put a new build live, against that build.
 
 name: Deploy to Firebase
 
@@ -134,8 +135,10 @@ jobs:
 
   long:
     name: Long road ${{ matrix.long }}
-    # not in the deploy's needs: it runs beside the shards and the deploy, against the same commit
-    if: github.event_name != 'workflow_dispatch' || inputs.long
+    # (19 Dec, Alastair: "run only when there's a new deploy and once only") after a deploy that went live, once,
+    # against the commit just deployed; never before or beside it, never for a run that deployed nothing
+    needs: [deploy]
+    if: needs.deploy.outputs.deployed == 'true' && (github.event_name != 'workflow_dispatch' || inputs.long)
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
@@ -235,6 +238,8 @@ jobs:
     if: (github.event_name == 'workflow_dispatch' && inputs.deploy) || startsWith(github.ref, 'refs/tags/deploy/')
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      deployed: ${{ steps.done.outputs.deployed }}      # (true only when this run put the build live: the long roads run after it)
     steps:
       - uses: actions/checkout@v4
         with:
@@ -267,5 +272,8 @@ jobs:
           npx --yes firebase-tools@13.29.1 deploy --only hosting,firestore:rules --project ironquill-eaa9f \
             --token "$FIREBASE_TOKEN" --non-interactive
       - name: Done
+        id: done
         if: steps.ver.outputs.skip != 'true'
-        run: echo "Live at https://ironquill-eaa9f.web.app" >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          echo "Live at https://ironquill-eaa9f.web.app" >> "$GITHUB_STEP_SUMMARY"
+          echo "deployed=true" >> "$GITHUB_OUTPUT"
