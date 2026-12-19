@@ -49,6 +49,6 @@ export function timeStats(){ const out = {}; for (const [sc, P] of Object.entrie
     for (const [k, R] of Object.entries(P)) o[k] = {n: R.n, p50: pct(R.a, R.n, .5), p95: pct(R.a, R.n, .95), p99: pct(R.a, R.n, .99), max: Math.round(R.max*10)/10, over50: R.over50, over100: R.over100}; }
   return {scenes: out, wants: Object.assign({}, TIMES.wants), wantChanges: TIMES.changes}; }
 /* every save written to local storage timed (its own keys only), whatever wrote it: the write itself, as it was */
-try { const S = typeof Storage !== 'undefined' && Storage.prototype, set = S && S.setItem;
-  if (set && !set.__iqTimed){ const timed = function(k, v){ const t = pnow(); try { return set.call(this, k, v); } finally { if (typeof k === 'string' && k.startsWith('ironquill')) tnote('save', pnow() - t); } };
+try { const St = globalThis.Storage, S = typeof St === 'function' && St.prototype, set = S && S.setItem;
+  if (set && !set.__iqTimed){ const timed = function(k, v){ const t = pnow(); try { return set.call(this, k, v); } finally { if (typeof k === 'string' && k.startsWith('ironquill.')) tnote('save', pnow() - t); } };
     timed.__iqTimed = true; S.setItem = timed; } } catch (e) {}
