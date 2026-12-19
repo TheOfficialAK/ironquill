@@ -11,7 +11,7 @@
    wrapped the way a typesetter would and never cut short; the title and every word below the iOS top fade; the
    frame rate capped at 30 a second; reduce motion (the system setting) shows one still frame and only redraws when the
    bar moves. Cosmetic: nothing here reads the random streams or changes the guild. */
-import { topFade } from './topfade.js';      // the gentle fade at the top (iq-m5-136)
+import { topFade, TOP_FADE } from './topfade.js';      // the gentle fade at the top (iq-m5-136)
 import { MAKERS, BUILDERS, SCENE_KINDS, SCENE_WAS, SW, SH } from './startscenes.js';
 import { TITLE, titleImage, canvasOf, R } from './startkit.js';
 import { text, textWidth, wrap } from '../gfx/font.js';
@@ -149,10 +149,10 @@ export function drawStart(ctx, ug, dev, safeTop, bottom, dt, now){
   const S = START; buildStep(); holdStep(); const sc = S.sc;
   // (start-screen-401) the first frame is the finished page: while a launch looks for the backdrop it kept (a few frames of
   // Cache Storage and decoding) nothing is painted, the page's own dark showing, rather than the plain sky crossfading to
-  // the scene; never longer than HOLD_FIRST, and only before anything was shown (a first launch of a version builds it)
-  if (!S.shown && !S.sc && START.looking > 0 && (S.wait = (S.wait || 0) + dt) < HOLD_FIRST) return false;
+  // the scene; never longer than HOLD_FIRST, and only before anything was shown (a first launch of a version builds it); 410: a launch only, never the gate or a resume opened over the game, which kept the screen dark without its fade (UI audit, save-offline-last)
+  if (!S.shown && !S.sc && S.reason === 'cold' && START.looking > 0 && (S.wait = (S.wait || 0) + dt) < HOLD_FIRST) return false;
   S.t += S.still ? 0 : dt; if (S.prev) S.cross = Math.min(1, S.cross + dt/START_TUNE.cross); if (S.cross >= 1) S.prev = null;
-  if (S.exit >= 0){ S.exit += dt; if (S.still || S.exit >= START_TUNE.fadeOut){ endStart(); return true; } }
+  if (S.exit >= 0){ S.exit += dt; if (S.still || S.exit >= START_TUNE.fadeOut){ endStart(); { const A = globalThis.__IQ_AUDIT; if (A) A.topFade = TOP_FADE; }      /* (410) the page's last frame, fade and all, stays on screen till the game's first: the UI audit's "fade not drawn" on the frame the start page closed (save-offline-last, the gate) */ return true; } }
   const p = progress(), ready = startReady(), key = [Math.round(p*31), ready, S.gate && JSON.stringify(S.gate), S.exit >= 0, S.saves ? (S.saves.other ? S.saves.other.at : 1) : 0, S.ask ? [S.ask.kind, S.ask.second, Math.round((S.ask.held || 0)*20), S.ask.busy, S.ask.err].join() : '', ug.canvas.width, ug.canvas.height, sc ? sc.key : '-', (START.info || {}).where, versionWords()].join('|');
   const audit = globalThis.__IQ_AUDIT && globalThis.__IQ_AUDIT.on;      // (the UI audit reads every frame it asks for)
   if (!audit && S.still && S.key === key && S.last >= 0) return false;
