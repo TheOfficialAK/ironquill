@@ -168,7 +168,7 @@ function note(g, b, sel){ const n = b.n, hh = hs(n.id), paper = n.paper || ((hh 
   rect(g, '#5a4a3a', b.x + 5, b.y + 8, Math.min(b.w - 12, 18 + (hh % 12)), 2);
   for (let i = 0; i < 3; i++){ const lw = b.w - 12 - ((hh >>> (i*3)) % 14); if (b.y + 15 + i*5 < b.y + b.h - 4) rect(g, '#8a7a66', b.x + 5, b.y + 15 + i*5, Math.max(8, lw), 1); }
   // the grade's stamp: an inked ring with its numeral, bottom right
-  if (n.grade){ const sx = b.x + b.w - 14, sy = b.y + b.h - 13; g.strokeStyle = 'rgba(150,40,30,.85)'; g.lineWidth = 1; g.strokeRect(OX + sx + .5, OY + sy + .5, 11, 9); TX(g, ROMAN[n.grade] || String(n.grade), sx + 6, sy + 1, '#9a2a1e', 'center'); }
+  if (n.grade){ const sx = b.x + b.w - 14, sy = b.y + b.h - 13; g.strokeStyle = 'rgba(122,30,20,.85)'; g.lineWidth = 1; g.strokeRect(OX + sx + .5, OY + sy + .5, 11, 9); TX(g, ROMAN[n.grade] || String(n.grade), sx + 6, sy + 1, '#7a1e14', 'center'); }      /* (412: the stamp's ink a deeper red of the same hue, its numeral 6.5 to 1 on the paper, was #9a2a1e at under 4.5 in the board's light) */
   else if (n.mark) TX(g, n.mark, b.x + b.w - 7, b.y + b.h - 12, '#5a4a3a', 'center');
   // what holds it up: a wax seal at the top, or a pin
   const S = SEAL[n.seal]; if (S){ const cx = b.x + Math.round(b.w/2), cy = b.y + 2; rect(g, S[2], cx - 3, cy - 2, 7, 6); rect(g, S[1], cx - 3, cy - 3, 6, 6); rect(g, S[0], cx - 2, cy - 2, 2, 2); rect(g, S[2], cx + 1, cy + 3, 2, 3); }

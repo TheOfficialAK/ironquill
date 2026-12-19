@@ -29,7 +29,7 @@ import { LEGIBLE } from '../gfx/font.js';
 import { speechBubble, groupTag } from '../gfx/draw.js';
 import { onDay, dateWord } from '../sim/calendar.js';
 import { drawSkill, hasSkillIcon } from './skillart.js';
-import { sheetHeight, pageSplit, MOTION, ease } from './uiengine.js';
+import { sheetHeight, pageSplit, MOTION, ease, readableOn } from './uiengine.js';
 import { stillMotion, feelOpen, feelSheet, feelTarget, feelPoint, feelSettled, FEEL, feelBought, feelShort, feelDeny } from './tapfeel.js';      // how a tap answers: pressed, heard, coins and words in place (14 Dec)
 import { lifeSheet, buildingSheet } from './lifesheet.js';
 import { keeperSheet } from './keepercard.js';
@@ -444,6 +444,16 @@ function fxHeld(h, list){ const now = performance.now(), st = FX_HOLD.get(h) || 
   if (want !== st.on && now - st.t >= 1000){ st.on = want; st.t = now; } if (want) st.last = list; FX_HOLD.set(h, st);
   return st.on ? (want ? list : st.last) : null; }
 
+/* the chronicle never shrinks within a second of its last change (412, the flicker probe: an entry two lines long, kept
+   whole or not at all, reached the top and was dropped whole when the next line came in under a second later, leaving
+   the top line blank again: "The Steward packed ..." up 964 ms). A frame that would draw fewer lines than the frame
+   before, under TICK_HOLD.ms after the lines last changed, draws those lines once more: the new line comes when the second
+   is up, never later. As the party panel's effects are held (FX_HOLD); o[key] keeps it per ticker, begun again per run */
+const TICK_HOLD = {ms: 1000};
+function tickHeld(o, key, run, tick){ const now = performance.now(), H = o[key], sig = tick.map(t => t[0]).join('\n');
+  if (H && H.run === run){ if (sig === H.sig){ H.tick = tick; return tick; } if (tick.length < H.tick.length && now - H.t < TICK_HOLD.ms) return H.tick; }
+  o[key] = {run, tick, sig, t: now}; return tick; }
+
 export class Hud {
   constructor(){ this.toast = null; this.banner = null; this.hits = []; this.modal = null; this.note = null; this.seen = new Set(); this.anim = {sheet: 1, out: null, tab: 1, mode: 1}; }
   /* every change of sheet goes through here, so it can ease in (and the old one ease out) instead of snapping */
@@ -796,9 +806,10 @@ export class Hud {
     // bottom: ticker, party, supplies, nav
     const navY = H - 40 - (this.bottom || 0), beltY = navY - 34, partyY = beltY - 74;      // (the party's rows 40 apart, a thumb's tap each: iq-m5-215; the belt tight under the party panel, iq-m5-333)
     // the chronicle ticker: the latest entries in full, newest at the bottom, up to six lines (the user, 19 Nov; three before)
-    const TICK = 6, tick = []; for (let i = run.log.length - 1; i >= 0 && tick.length < TICK; i--){ const l = run.log[i]; if (l.kind === 'talk') continue;
+    const TICK = 6; let tick = []; for (let i = run.log.length - 1; i >= 0 && tick.length < TICK; i--){ const l = run.log[i]; if (l.kind === 'talk') continue;
       const col = l.kind === 'bad' ? '#ff9a8a' : l.kind === 'gold' ? GOLD : l.kind === 'power' ? '#f3a85a' : l.kind === 'warn' ? '#ffb070' : '#cfc6e4', ls = wrap(l.text, W - 16);
       if (tick.length && tick.length + ls.length > TICK) break; const older = tick.length > 0; for (let j = ls.length - 1; j >= 0; j--) tick.unshift([ls[j], col, older ? .6 : 1]); }
+    tick = tickHeld(this, '_tickRun', run, tick);      // (412: never shorter again within a second, tickHeld)
     this.tickInfo = {n: tick.length, max: TICK, lines: tick.map(t => t[0]), room: W - 16};      /* (the UI audit's line check, iq-m5-215; six lines since iq-m5-324a) */
     if (tick.length){ const th = tick.length*10 + 4; g.fillStyle = 'rgba(12,10,18,.6)'; g.fillRect(4, partyY - th - 4, W - 8, th);
       tick.forEach(([ln, col, al], i) => { g.globalAlpha = al; T(g, ln, 8, partyY - th - 2 + i*10, col); }); g.globalAlpha = 1; }
@@ -837,7 +848,7 @@ export class Hud {
     // tap targets: party portraits, the supply belt, the cards, the ticker and the map
     for (const R of fxRows){ const w = Math.max(this.thumb(), R.x1 - R.x0), x0 = R.x1 - w; this.hits.push({x: x0, y: R.y - 18, w, h: 40, fn: () => this.tip(fxListTip(R.h, effectsOf(run, R.h)), {x: x0, y: R.y - 18, w, h: 40}), tip: fxListTip(R.h, R.list)}); }      /* (a tap on a hero's effects: all of them on the tip card, each with its icon, who gave it and the time left) */
     PH.forEach((h, i) => { const x = 10 + (i % cols)*colw, ty = beltY - 84 + Math.floor(i / cols)*40; this.hits.push({x: x - 3, y: ty, w: colw - 2, h: 40, fn: () => this.open({k: 'hero', id: h.id})}); });      /* (a row's tap 40 tall whatever the panel's own height: the two rows and the belt share the space above the tabs, iq-m5-333) */
-    belt.forEach((b, i) => { const x = 12 + i*step + Math.floor((step - 18)/2); this.hits.push({x: x - 3, y: beltY - 4, w: 24, h: 38, fn: () => this.open({k: 'supply', key: BK[i]}), tip: 'supply:' + BK[i]}); });
+    belt.forEach((b, i) => { this.hits.push({x: 12 + i*step, y: beltY - 4, w: step, h: 38, fn: () => this.open({k: 'supply', key: BK[i]}), tip: 'supply:' + BK[i]}); });      /* (412: each slot's tap its whole step of the belt, side by side and never overlapping: a slot's 24 grown into the gaps was cut short to 37 to 39 CSS px where a hero's effects chip above sat diagonally beside it, view/tapslop.js splitting the corner) */
     if (this.toast) this.hits.push({x: 4, y: cy, w: cw, h: 26, fn: () => this.tip({item: this.toast.drop}), tip: {item: this.toast.drop}});
     this.hits.push({x: 4, y: y0 + 8, w: cw, h: cardH, fn: () => this.open(boss ? {k: 'boss', id: boss.id} : {k: 'contract'}), tip: boss ? (boss.lt ? 'lieutenant' : run.deathmarkOn ? 'deathmark' : 'boss') : 'grade:' + run.grade});
     this.hits.push({x: W - 107, y: y0 + 30, w: 103, h: 86, fn: () => this.open({k: 'map'}), tip: 'floors'});
@@ -1855,7 +1866,7 @@ export class Hud {
     // the chips by slot, each with its count
     const cur = chipOf(m.sf), CC = chipCounts(G);
     { let cx = x + 10; for (const [k, lb0] of SLOT_CHIPS){ const lb = `${lb0} ${CC[k]}`, on = cur === k, cw0 = textWidth(lb) + 12; if (cx + cw0 > x + w - 8) break;
-        chip(this, g, cx, ly, lb, () => { m.sf = k; this.sel = null; }, on ? GOLD : CC[k] ? FAINT : '#4a445a'); if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(cx + .5, ly + .5, cw0 - 1, 13); } this.withTip('stashFilter'); this.tallLast(); cx += cw0 + 4; } }
+        chip(this, g, cx, ly, lb, () => { m.sf = k; this.sel = null; }, on ? GOLD : CC[k] ? FAINT : '#9b98a4');      /* (an empty kind quieter than FAINT, its hue kept, and 4.6 to 1 on the chip: 412's contrast check, was #4a445a at 1.4) */ if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(cx + .5, ly + .5, cw0 - 1, 13); } this.withTip('stashFilter'); this.tallLast(); cx += cw0 + 4; } }
     ly += 20;
     // the groups: a title, then rows of tiles six to a row, each with a word under it
     const SG = stashGroups(G, cur), nw = Math.max(0, ...SG.flatMap(q => q[3]).filter(e => e.who).map(e => textWidth(first(e.who))));      /* (the words under the tiles in full: fewer to a row when a name is long, iq-m5-335a) */
@@ -3043,9 +3054,10 @@ export class Hud {
     if (this.watchCtl) this.headerB += watchTop(this, g, run, W, this.headerB + 2) + 2;      // the watch frame's ribbon (view/watchframe.js)
     const nH = run.heroes.length, cols = nH > 6 ? 4 : nH > 4 ? 3 : 2, rowsN = Math.max(2, Math.ceil(nH/cols)), panH = 12 + rowsN*24;      // (a great beast's hunt: up to twelve, four to a row, iq-m5-277)
     const navY = H - 34 - (this.bottom || 0), partyY = navY - panH - 6;
-    const tick = []; for (let i = run.log.length - 1; i >= 0 && tick.length < FEED_LINES; i--){ const l = run.log[i];
+    let tick = []; for (let i = run.log.length - 1; i >= 0 && tick.length < FEED_LINES; i--){ const l = run.log[i];
       const col = l.kind === 'bad' ? '#ff9a8a' : l.kind === 'gold' ? GOLD : l.kind === 'power' ? '#f3a85a' : l.kind === 'warn' ? '#ffb070' : '#cfc6e4', ls = wrap(l.text, W - 16);
       if (tick.length && tick.length + ls.length > FEED_LINES) break; const older = tick.length > 0; for (let j = ls.length - 1; j >= 0; j--) tick.unshift([ls[j], col, older ? .6 : 1]); }
+    tick = tickHeld(this, '_tickScene', run, tick);      // (412: as the dungeon's chronicle, tickHeld)
     if (tick.length){ const tk = tick.length*10 + 4; g.fillStyle = 'rgba(12,10,18,.6)'; g.fillRect(4, partyY - tk - 4, W - 8, tk);
       tick.forEach(([ln, col, al], i) => { g.globalAlpha = al; T(g, ln, 8, partyY - tk - 2 + i*10, col); }); g.globalAlpha = 1; }
     /* (iq-m5-334f, the user's shot of another guild's hunt: the panel named that guild, never THE COMPANY over others) */
@@ -3709,7 +3721,7 @@ export class Hud {
       const lab = on ? 'TAKE DOWN' : 'PUT ON A PODIUM', bw = Math.max(104, textWidth(lab) + 12), full = !on && X.shown.length >= podiums(G), fl = full ? wrap('Every podium is taken.', w - 64 - bw) : [];      /* (the button says what it does; a full hall says so on the card: the owner, 14 Dec) */
       const bh = 6 + (nl.length + pl.length + ll.length)*10 + 22 + Math.max(0, fl.length - 1)*10;
       B.push({h: bh + 4, draw: by => { g.fillStyle = '#121418'; g.fillRect(x + 8, by, w - 16, bh); drawRelic(g, o.id, x + 24, by + 18, now, 2);
-        let yy = by + 4; this.tipHit(x + 8, by, w - 16, (nl.length + pl.length + ll.length)*10 + 4, 'relic:' + o.id); nl.forEach(l => { T(g, l, x + 44, yy, R[5][0]); yy += 10; }); pl.forEach(l => { T(g, l, x + 44, yy, on ? GREEN : DIM); yy += 10; }); ll.forEach(l => { T(g, l, x + 44, yy, FAINT); yy += 10; });
+        let yy = by + 4; this.tipHit(x + 8, by, w - 16, (nl.length + pl.length + ll.length)*10 + 4, 'relic:' + o.id); nl.forEach(l => { T(g, l, x + 44, yy, readableOn(R[5][0], '#121418')); yy += 10; });      /* (the relic's own colour, lifted where it is too dark to read on its row: 412's contrast check, the Banner's blue and the Tongs' copper among sixteen) */ pl.forEach(l => { T(g, l, x + 44, yy, on ? GREEN : DIM); yy += 10; }); ll.forEach(l => { T(g, l, x + 44, yy, FAINT); yy += 10; });
         const bx = x + w - 14 - bw; nine(g, 'plate', bx, yy + 2, bw, 16, 4); T(g, lab, bx + bw/2, yy + 7, full ? FAINT : GOLD, 'center'); fl.forEach((l, j) => T(g, l, x + 44, yy + 7 + j*10, FAINT));
         this.hits.push({x: bx, y: yy, w: bw, h: 20, tip: 'podium', fn: () => { const r = toggleShown(G, o.id); save(); say(r === 'full' ? 'Every podium is taken. Take one relic down first, or build up the Trophy hall.' : r === 'up' ? `${R[0]} stands on a podium: ${R[3]}` : `${R[0]} goes to the vault. Its power sleeps.`); }}); }}); }
     const hold = holders(G), RV = (G.realm.rivals && G.realm.rivals.list) || [], theirs = Object.entries(hold).filter(([, by]) => by !== 'guild' && by !== 'cult');

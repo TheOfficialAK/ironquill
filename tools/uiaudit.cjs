@@ -753,9 +753,23 @@ const STATES = [
           const lum = c => { const f = v => { v /= 255; return v <= .03928 ? v/12.92 : Math.pow((v + .055)/1.055, 2.4); }; return .2126*f(c[0]) + .7152*f(c[1]) + .0722*f(c[2]); };
           const ratio = (a, b) => { const la = lum(a), lb = lum(b); return (Math.max(la, lb) + .05)/(Math.min(la, lb) + .05); }, near = (a, b, d) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) <= d;
           const toHex = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
-          const onPanel = t => { const mx = t.x + t.w/2, my = t.y + 3; return A.boxes.some(bx => (bx.n === 'slate' || bx.n === 'plate') && mx >= bx.x && mx < bx.x + bx.w && my >= bx.y && my < bx.y + bx.h) || (A.under || []).some(b => b.cv === t.cv && b.seq < t.seq && mx >= b.x && mx < b.x + b.w && my >= b.y && my < b.y + b.h); };
+          // (412, the audit's own correction) judged on a settled frame only. A sheet slides and fades in over MOTION.open
+          // (view/hud.js drawModal: its words drawn at min(ease(sheet), .55 + .45 ease(tab)), so .62, .75 or .84 a frame or
+          // two after it opens or after a tab changes), a sheet closing fades out over what is under it, and a shopkeeper's
+          // bubble fades in over .18 s (view/interiors.js bubble, its words marked fading for the audit). A state is read a
+          // couple of frames after it is set up, so those words were measured part-way in, at an alpha the screen never
+          // rests at. When the read frame is caught in any of these, frames are let go by (up to 1.5 s) until the sheet has
+          // settled and no bubble is fading, and that frame's words are judged instead, at full strength and with the same
+          // 4.5 to 1. Nothing else changes: every other check keeps the frame it read (its hits and labels put back), and a
+          // word drawn faint on purpose (a settled alpha under 1) is judged as drawn. Words under a sheet's dim are covered
+          // already (view/hud.js drawSheet empties the audit's words when the sheet is drawn over them)
+          let CA = A, CT = T; { const N = q.hud.anim || {}, moving = () => N.sheet < 1 || N.tab < 1 || !!N.out;
+            if (moving() || T.some(t => t.fading)){ const KEEP = ['hits', 'footInfo', 'reserve', 'navLit', 'tickInfo'], kept = KEEP.map(k => q.hud[k]), L0 = globalThis.__IQ_LABELS, t0 = performance.now(); globalThis.__IQ_LABELS = null;
+              try { do { const A2 = globalThis.__IQ_AUDIT = {on: true, texts: [], boxes: [], missing: new Set()}; await new Promise(r => requestAnimationFrame(r)); A2.on = false; CA = A2; CT = A2.texts.filter(t => t.str.trim()); } while ((moving() || CT.some(t => t.fading)) && performance.now() - t0 < 1500); }
+              finally { globalThis.__IQ_AUDIT = A; globalThis.__IQ_LABELS = L0; KEEP.forEach((k, i) => { q.hud[k] = kept[i]; }); } } }
+          const onPanel = t => { const mx = t.x + t.w/2, my = t.y + 3; return CA.boxes.some(bx => (bx.n === 'slate' || bx.n === 'plate') && mx >= bx.x && mx < bx.x + bx.w && my >= bx.y && my < bx.y + bx.h) || (CA.under || []).some(b => b.cv === t.cv && b.seq < t.seq && mx >= b.x && mx < b.x + b.w && my >= b.y && my < b.y + b.h); };
           const done = new Set();
-          for (const t of T){ const c0 = hex(t.col), key = t.str + '|' + t.x + '|' + t.y; if (!c0 || !t.cv || !t.cv.getContext || !(t.alpha > .05) || done.has(key) || !onPanel(t)) continue; done.add(key);
+          for (const t of CT){ const c0 = hex(t.col), key = t.str + '|' + t.x + '|' + t.y; if (!c0 || !t.cv || !t.cv.getContext || !(t.alpha > .05) || done.has(key) || !onPanel(t)) continue; done.add(key);
             const m = t.tf || [1, 1, 0, 0], X = Math.floor(t.x*m[0] + m[2]) - 1, Y = Math.floor(t.y*m[1] + m[3]) - 1, Wd = Math.ceil(t.w*m[0]) + 2, Ht = Math.ceil(7*m[1]) + 2;
             if (X < 0 || Y < 0 || X + Wd > t.cv.width || Y + Ht > t.cv.height || Wd < 3) continue;
             let px = null; try { const cx = t.cv.getContext('2d'); px = cx && cx.getImageData(X, Y, Wd, Ht).data; } catch (e) {} if (!px) continue;

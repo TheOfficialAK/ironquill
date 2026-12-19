@@ -61,3 +61,15 @@ export function pageSplit(blocks, room){
     pages[pages.length - 1].push(b); hh += b.h; }
   return pages; }
 
+
+/* a colour that names something (a relic's own, a rarity's) written as words on a dark ground: the same hue lifted toward
+   white, in steps of a twentieth, until it reads at least 4.5 to 1 against the ground (WCAG's relative luminance, as the
+   UI audit's contrast check measures it, 412). Mixing with white keeps the hue exactly; a colour that already reads is
+   given back unchanged. Both as #rrggbb; anything else is given back as it came */
+const READ_ON = new Map();
+export function readableOn(col, bg, min = 4.5){ const k = col + bg + min; if (READ_ON.has(k)) return READ_ON.get(k);
+  const hx = c => /^#[0-9a-f]{6}$/i.test(c || '') ? [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)) : null, a = hx(col), b = hx(bg); if (!a || !b) return col;
+  const lum = c => { const f = v => { v /= 255; return v <= .03928 ? v/12.92 : Math.pow((v + .055)/1.055, 2.4); }; return .2126*f(c[0]) + .7152*f(c[1]) + .0722*f(c[2]); }, lb = lum(b);
+  const ratio = c => { const l = lum(c); return (Math.max(l, lb) + .05)/(Math.min(l, lb) + .05); };
+  let out = col; if (ratio(a) < min) for (let s = 1; s <= 20; s++){ const c = a.map(v => Math.round(v + (255 - v)*s/20)); if (ratio(c) >= min || s === 20){ out = '#' + c.map(v => v.toString(16).padStart(2, '0')).join(''); break; } }
+  READ_ON.set(k, out); return out; }

@@ -162,7 +162,8 @@ export function bubble(g, x, y, maxW, txt, a, sx, sy, sceneW){ const lines = wra
   g.globalAlpha = a; shade(g, bx + 2, by + 2, bw, bh);
   ch(g, '#3a2e22', bx - 1, by - 1, bw + 2, bh + 2, 2); ch(g, '#f4ecd8', bx, by, bw, bh, 2); R(g, '#fffaf0', bx + 2, by + 1, bw - 4, 1); R(g, '#d8ccb0', bx + 2, by + bh - 1, bw - 4, 1);
   const tx = Math.max(bx + 3, Math.min(bx + bw - 6, sx)); R(g, '#3a2e22', tx, by + bh + 1, 4, 1); R(g, '#f4ecd8', tx + 1, by + bh, 3, 1); R(g, '#3a2e22', tx + 1, by + bh + 2, 2, 1); R(g, '#f4ecd8', tx + 1, by + bh + 1, 2, 1); R(g, '#3a2e22', Math.min(tx + 2, sx), by + bh + 3, 1, Math.max(1, Math.min(3, sy - by - bh - 3)));
-  lines.forEach((l, i) => T(g, l, bx + 4 + O.x, by + 3 + i*9 + O.y, '#3a2a1e')); g.globalAlpha = 1; return {x: bx, y: by, w: bw, h: bh}; }
+  const AU = a < 1 ? globalThis.__IQ_AUDIT : null; if (AU) AU.fading = (AU.fading || 0) + 1;      // (fading in or out: the UI audit's contrast check reads these words once the bubble has settled, 412)
+  try { lines.forEach((l, i) => T(g, l, bx + 4 + O.x, by + 3 + i*9 + O.y, '#3a2a1e')); } finally { if (AU) AU.fading--; } g.globalAlpha = 1; return {x: bx, y: by, w: bw, h: bh}; }
 
 /* ------------------------------------------------------------------ what a keeper says */
 const pick = (arr, seed) => arr[hs(seed) % arr.length];
