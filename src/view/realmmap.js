@@ -456,6 +456,9 @@ export const CHUNK_LAYER = {on: true, margin: 128};
    under it (its kinds sampled on a grid of nine, each a soft round blot) in place of the map's flat green with the painted
    chunks' stepped edges against it (the user's rule: no straight-cut edges in the country) */
 export const CHUNK_GPU = {on: true, soft: true, lean: 8000};      // (lean: after the chip's ceiling let chunks go, this many ms with none baked ahead of a pan, 412)
+/* the ms a frame bakes chunks in view (RealmMap.draw): warm, all in view painted (a chunk ahead of a pan); first, a few in view
+   still to paint; cold, more than many still to paint (a view opened cold or zoomed right out: the map is the wash then) */
+export const CHUNK_BUDGET = {warm: 10, first: 16, cold: 24, many: 8};
 /* a chunk's two canvases copied to the chip as layers and let go (CHUNK_GPU; out: the GPU context drawn on) */
 function toChip(c, out){ if (!c || c.chip === out.chip) return c; for (const k of ['g', 's']){ const C = c[k]; if (!C || C.__glLayer) continue; c[k] = out.keepOnChip(C); C.width = 0; C.height = 0; } c.chip = out.chip; return c; }
 /* the soft wash under a chunk still to paint (CHUNK_GPU.soft): a blot of each ground's colour, made once a colour and kept */
@@ -702,6 +705,11 @@ export class World {
     // the streets and squares by 8-pixel cell, so a pixel tries only those that reach it (a great city has hundreds)
     const PB = 8, PBN = CH/PB + 1, pbk = new Array(PBN*PBN); pv3.forEach(p => { const b = p.b, i0 = Math.max(0, Math.floor((b[0] - X0)/PB)), i1 = Math.min(PBN - 1, Math.floor((b[2] - X0)/PB)), j0 = Math.max(0, Math.floor((b[1] - Y0)/PB)), j1 = Math.min(PBN - 1, Math.floor((b[3] - Y0)/PB));
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++){ const k = j*PBN + i; (pbk[k] || (pbk[k] = [])).push(p); } });
+    /* (412: the rivers and roads by the same 8-pixel cell, each in its own order, so a pixel near one measures only those whose
+       box reaches it, not every one near the chunk; the same pixels, the zoomed-out map's 66 chunks filled sooner) */
+    const segCells = L => { const out = new Array(PBN*PBN); for (const q of L){ const b = q[q.length - 1], i0 = Math.max(0, Math.floor((b[0] - X0)/PB)), i1 = Math.min(PBN - 1, Math.floor((b[2] - X0)/PB)), j0 = Math.max(0, Math.floor((b[1] - Y0)/PB)), j1 = Math.min(PBN - 1, Math.floor((b[3] - Y0)/PB));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++){ const k = j*PBN + i; (out[k] || (out[k] = [])).push(q); } } return out; };
+    const rvk = segCells(rv2), rdk = segCells(rd2);
     const BANK = hex(P.bank), FOAM = [200, 216, 230], SHALLOW = [112, 168, 184], townZ = zones.filter(z => z.place);
     /* the water's edges at the map's scale (iq-m5-195, as view/ground.js cuts a scene's banks): the light comes from the
        screen's left (map -x, a little +y: the relief's own, shadeAt), so a bank on the water's lit side stands between the
@@ -731,7 +739,7 @@ export class World {
           put(i4, le > .88 ? (f < -.15 ? LIP : f > .25 ? BANKD : BANK) : din < 1.1 || (f > .2 && din < 3.2*f) ? WETL : RGB.river[le < .5 ? 1 : 2]); continue; } }
       if (kind === 'marsh'){ const pv2 = poolN(x, y) + (t - .5)*.012; if (pv2 > .548){ put(i4, pv2 < .558 ? RGB.marsh[3] : pv2 < .572 ? BANK : pv2 < .585 ? RGB.marsh[3] : RGB.pool[t > .78 ? 3 : t < .4 ? 0 : pv2 > .64 ? 1 : 2]); continue; } }      // (a mud margin before the bank; the shore read between the grid's points and frayed by the ground's own grain, 11 Dec)
       // rivers with banks
-      let rd = 99, rw = 0, rs = null; if (dAt(riverG, x, y) < 9) for (const q of rv2){ const [x1, y1, x2, y2, w, bb] = q; if (x < bb[0] || x > bb[2] || y < bb[1] || y > bb[3]) continue; const dd = segDist(x, y, x1, y1, x2, y2); if (dd - w < rd - rw){ rd = dd; rw = w; rs = q; } }
+      const sk = Math.min(PBN - 1, Math.floor((y - Y0)/PB))*PBN + Math.min(PBN - 1, Math.floor((x - X0)/PB)); let rd = 99, rw = 0, rs = null; if (dAt(riverG, x, y) < 9 && rvk[sk]) for (const q of rvk[sk]){ const [x1, y1, x2, y2, w, bb] = q; if (x < bb[0] || x > bb[2] || y < bb[1] || y > bb[3]) continue; const dd = segDist(x, y, x1, y1, x2, y2); if (dd - w < rd - rw){ rd = dd; rw = w; rs = q; } }
       if (rs) rw += (n2(x/6 + 41, y/6 + 3, 2) - .5)*RIVER_BANK.wobble;      // (the bank frays in and out a pixel or so: never a ruled line along the water, 12 Dec)
       if (rd < rw + 1.6 && WATER_EDGE && rd > rw - 2.6 && rs){ // the river's edges: which side of the stream this is, against the light
         const [x1, y1, x2, y2] = rs, dx = x2 - x1, dy = y2 - y1, l2 = dx*dx + dy*dy || 1, tt = Math.max(0, Math.min(1, ((x - x1)*dx + (y - y1)*dy)/l2)), nx = x - x1 - dx*tt, ny = y - y1 - dy*tt, f = (nx*LMX + ny*LMY)/(Math.hypot(nx, ny) || 1);
@@ -740,7 +748,7 @@ export class World {
       if (rd < rw){ put(i4, RGB.river[rd < rw*.45 ? (t > .72 ? 3 : 1) : 2]); continue; }
       if (rd < rw + 1.6){ put(i4, BANK); continue; }
       // the places: paved streets and squares, boardwalks, the stilt town's water
-      let pv = null, pq = null; const pcell = pbk[Math.min(PBN - 1, Math.floor((y - Y0)/PB))*PBN + Math.min(PBN - 1, Math.floor((x - X0)/PB))]; if (pcell) for (const p of pcell){ const bb = p.b; if (x < bb[0] || x > bb[2] || y < bb[1] || y > bb[3]) continue; if (p.seg){ const [x1, y1, x2, y2, w] = p.seg; if (segDist(x, y, x1, y1, x2, y2) < w) pv = p.k; } else { const [qx, qy, qr] = p.circ; if (Math.hypot(x - qx, y - qy) < qr){ pv = pv && p.k === 'pool' ? pv : p.k; if (p.k === 'plaza') pq = p; } } }
+      let pv = null, pq = null; const pcell = pbk[sk]; if (pcell) for (const p of pcell){ const bb = p.b; if (x < bb[0] || x > bb[2] || y < bb[1] || y > bb[3]) continue; if (p.seg){ const [x1, y1, x2, y2, w] = p.seg; if (segDist(x, y, x1, y1, x2, y2) < w) pv = p.k; } else { const [qx, qy, qr] = p.circ; if (Math.hypot(x - qx, y - qy) < qr){ pv = pv && p.k === 'pool' ? pv : p.k; if (p.k === 'plaza') pq = p; } } }
       if (pv === 'plaza' && pq){ // a round market's flags in rings round its middle, a dark kerb at the rim, a band of setts
         const [qx, qy, qr] = pq.circ, d0 = Math.hypot(x - qx, y - qy), u = (qr - 1.4 - d0)/2.2, rg = Math.floor(u), fu = u - rg, n = Math.max(6, Math.round(Math.max(1, d0)*Math.PI*2/3.2)), ga = (Math.atan2(y - qy, x - qx)/(Math.PI*2) + .5)*n + rg*.5, id = Math.floor(ga), fa = ga - id;
         put(i4, u < 0 ? RGB.plaza[hsh(Math.floor(x), Math.floor(y), 6) < .3 ? 0 : 5] : fu < .16 || fa < .1 ? RGB.plaza[1] : rg % 4 === 2 ? RGB.plaza[5] : RGB.plaza[2 + Math.floor(hsh(id % n, rg, 7)*3)]); continue; }
@@ -750,7 +758,7 @@ export class World {
       if (pv === 'road'){ put(i4, RGB.road[k3 > 1 ? 2 : 1]); continue; }
       if (pv === 'green'){ put(i4, GR[3 - (k3 > 2 ? 1 : 0)]); continue; }
       // roads: a packed track with two ruts and a worn edge; cobbled near a place
-      let od = 99; if (dAt(roadG, x, y) < 9) for (const [x1, y1, x2, y2, bb] of rd2){ if (x < bb[0] || x > bb[2] || y < bb[1] || y > bb[3]) continue; const dd = segDist(x, y, x1, y1, x2, y2); if (dd < od) od = dd; }
+      let od = 99; if (dAt(roadG, x, y) < 9 && rdk[sk]) for (const [x1, y1, x2, y2, bb] of rdk[sk]){ if (x < bb[0] || x > bb[2] || y < bb[1] || y > bb[3]) continue; const dd = segDist(x, y, x1, y1, x2, y2); if (dd < od) od = dd; }
       if (od < RD){ let inTown = false; for (const z of townZ) if (Math.hypot(x - z.x, y - z.y) < z.r*.7) inTown = true;
         if (inTown){ put(i4, RGB.cobble[((Math.floor(x/2.5) + Math.floor(y/2.5)) % 3 + 3) % 3 + 1]); continue; }      /* (kept positive north of the band's edge, where y is negative: M6.7) */
         put(i4, RGB.road[od > RD - .6 ? 0 : (od > 1 && od < 1.7) ? 1 : k3 > 2 ? 3 : 2]); continue; }
@@ -1142,6 +1150,18 @@ export class World {
     const view = this.inView || new Set(), keep = this.keep, cap = Math.max(CHUNK_KEEP, view.size + CHUNK_SPARE);      /* (keep: the chunks near the view a bake ahead of a pan never lets go, iq-m5-340) */
     for (let n = this.order.length; this.order.length > cap && n > 0; n--){ const old = this.order.shift(); if (view.has(old) || (keep && keep.has(old))) this.order.push(old); else this.letGo(old); }
   }
+  /* a frame's baking of the chunks in view still to paint (RealmMap.draw; vis, the chunks in view; cam, the camera; warm, all
+     painted last frame). (412, the user 19 Dec: "draw quite slow"): begun nearest the camera first, so the middle of the screen
+     fills before its edges and corners; laid back to front all the same. The frame's budget CHUNK_BUDGET: 16 ms the first
+     paint, a slice of a chunk at a time (iq-m5-406: 40 and whole chunks were a stall of seconds on a phone); 412, a view still
+     mostly to paint (opened cold, or zoomed right out: 66 chunks) the cold budget: since a slice became 4 rows, a frame no longer
+     ran a whole slice past its budget, and such a view took a quarter more frames to fill than in 411 (tools/realmholes292.cjs,
+     and in Node tools/police/realmholes292.mjs fills); a frame there is still far under 411's 92 to 109 ms. Returns when it began */
+  bakeView(vis, cam, warm){
+    const ci = cam[0]/CH, cj = cam[1]/CH, d = ([i, j]) => (i + .5 - ci)**2 + (j + .5 - cj)**2, todo = vis.filter(([i, j]) => !this.chunks.has(i + ',' + j)).sort((p, q) => d(p) - d(q));
+    const t0 = performance.now(), budget = warm ? CHUNK_BUDGET.warm : todo.length > CHUNK_BUDGET.many ? CHUNK_BUDGET.cold : CHUNK_BUDGET.first;
+    for (const [i, j] of todo) this.chunk(i, j, t0 + budget);      // (a chunk under way carried on next frame, chunk)
+    return t0; }
   /* mayBake: true paints it now; a time (performance.now) paints it a slice at a time until then, carried on next call
      (one chunk under way at a time); false none */
   chunk(ci, cj, mayBake){
@@ -1293,7 +1313,7 @@ function regionLabel(name){ const w = textWidth(name) + 4, c = document.createEl
 
 /* the chunks whose canvases reach within r screen pixels of a view at (ox, oy) of vw x vh, in the order the view walks
    them (iq-m5-340: the chunks baked ahead of a pan and the two layers read the same cells) */
-function chunksAround(ox, oy, vw, vh, r){
+export function chunksAround(ox, oy, vw, vh, r){
   const cs = [[ox - r, oy - r], [ox + vw + r, oy - r], [ox - r, oy + vh + r + PADT], [ox + vw + r, oy + vh + r + PADT]].map(([a, b]) => [a/2 + b, b - a/2]), xs = cs.map(q => q[0]), ys = cs.map(q => q[1]);
   const i0 = Math.max(0, Math.floor(Math.min(...xs)/CH) - 1), i1 = Math.min(Math.ceil(MAP_W/CH) - 1, Math.floor(Math.max(...xs)/CH) + 1), j0 = Math.max(Math.floor(MAP_TOP/CH), Math.floor(Math.min(...ys)/CH) - 1), j1 = Math.min(Math.ceil(MAP_H/CH) - 1, Math.floor(Math.max(...ys)/CH) + 1);
   const out = []; for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++){ const gx = i*CH - j*CH - CH - ox, gy = (i*CH + j*CH)/2 - oy; if (gx + CH*2 + PADX < -r || gx - PADX > vw + r || gy + CH + PADB < -r || gy - PADT > vh + r) continue; out.push([i, j]); }
@@ -1582,11 +1602,7 @@ export class RealmMap {
     const vis = []; for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++){ const X0 = i*CH, Y0 = j*CH, gx = X0 - Y0 - CH - ox, gy = (X0 + Y0)/2 - oy; if (gx + CH*2 + PADX < 0 || gx - PADX > vw || gy + CH + PADB < 0 || gy - PADT > vh) continue; vis.push([i, j]); }
     vis.sort((p, q) => (p[0] + p[1]) - (q[0] + q[1]));
     Wd.inView = new Set(vis.map(([i, j]) => i + ',' + j));
-    const t0 = performance.now(), budget = this.warm ? 10 : 16, got = [];      // (16 ms the first paint, a slice of a chunk at a time: iq-m5-406, 40 and whole chunks were a stall of seconds on a phone)
-    /* (412, the user 19 Dec: "draw quite slow"): the chunks still to paint begun nearest the camera first, so the middle of the
-       screen fills before its edges and corners; still laid back to front */
-    { const ci = this.cam[0]/CH, cj = this.cam[1]/CH, d = ([i, j]) => (i + .5 - ci)**2 + (j + .5 - cj)**2;
-      for (const [i, j] of vis.filter(([i, j]) => !Wd.chunks.has(i + ',' + j)).sort((p, q) => d(p) - d(q))) Wd.chunk(i, j, t0 + budget); }      // (a chunk under way carried on next frame, view/realmmap.js chunk)
+    const t0 = Wd.bakeView(vis, this.cam, this.warm), got = [];
     for (const [i, j] of vis) got.push(Wd.chunk(i, j, false));
     if (onChip) for (const ch of got) if (ch) toChip(ch, onChip);
     this.warm = got.every(Boolean);
