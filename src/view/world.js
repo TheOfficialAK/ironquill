@@ -44,7 +44,7 @@ import { emIngest, drawEmFx } from './emeritusfx.js';      // Alastair in battle
 import { powerIngest, drawPowerFx } from './powerfx.js';      // legendary powers, seen (iq-m5-199)      // the fight affixes, seen (iq-m5-170)
 import { SKILL_ANIM, drawSkillFx, drawLasting, drawLtSig, drawClassFx, CLASS_FX, subCape, leechIngest, spellIngest, spellLights, setLive } from './skillfx.js';
 import { groundArt, art, artReady, idlePose, AT_EASE_MODELS } from './propart.js';
-import { GROUND, groundChunk, groundReady, diamond, CANVAS, setGroundSnow, groundSnowKey } from './ground.js';
+import { GROUND, groundChunk, groundReady, diamond, CANVAS, setGroundSnow, groundSnowKey, releaseGround } from './ground.js';
 import { snowNow, snowLay } from './snowlie.js';
 import { spriteOf, stopsLight, lightSpec, flameOf } from '../world/catalogue.js';
 import { SEASON, SEASONS, seasonTree, GIANT_SCALE } from '../world/rules.js';
@@ -424,6 +424,16 @@ export const giantK = (run, type) => GIANT_KINDS.has(type) ? giantOf(run) : 1;
 /* a floor's tone: the mean of its cell's opaque pixels, read once a floor from that cell alone (iq-m5-407, the long watch's
    memory: a whole atlas page's pixels kept as an ImageData for this held some 94 MB of the heap at its peak) */
 const FLOOR_TONE = new Map(); let TONE_CV = null;
+/* (412, the user 19 Dec: the hall "draw[s] quite slow", large areas flat green and dark with tile-shaped zigzag edges while the
+   ground fills in, and the game "occasionally crashes and reloads"):
+   - near: a place's ground still to paint is painted nearest the middle of the screen first (the middle fills before the edges);
+   - soft: a chunk's stand-in laid soft, its floors' tones blended across their cells' edges (the user's rule: no straight-cut
+     edges), drawn at 1/k size with the cells round the chunk and laid back smoothed inside the chunk's own cells;
+   - free: with GPU drawing, at home (the hall, a town, a camp: every cell known, a piece is laid once), a chunk's painted ground
+     is let go once it is laid into its floor piece on the chip, so it is held once there and not also as a canvas and its own
+     copy on the chip; a piece let go paints it again. A dungeon keeps it (its pieces are laid again as it is explored) */
+export const GROUND_412 = {near: true, soft: true, k: 8, free: true};
+let SOFT_CV = null;
 export function floorTone(n){ let k = FLOOR_TONE.get(n); if (k !== undefined) return k; k = null; const m = META[n];
   if (!m) { FLOOR_TONE.set(n, null); return null; } const im = pageImg(m); if (!im || im.complete === false || !im.width) return null;      // (not kept till the atlas is in)
   { try {
@@ -1045,6 +1055,14 @@ export class WorldView {
         if (k){ let L = by.get(k); if (!L) by.set(k, L = []); L.push(x, y); } else if (n) spr(g, n, x, y);      // (one tile for all, never the alternating four)
         if (t === TILE.STAIRS) flight(g, c, r, x, y); }
       for (const [k, L] of by){ g.fillStyle = k; g.beginPath(); for (let i = 0; i < L.length; i += 2){ const x = L[i], y = L[i + 1]; g.moveTo(x, y); g.lineTo(x + 16, y + 8); g.lineTo(x, y + 16); g.lineTo(x - 16, y + 8); g.closePath(); } g.fill(); } };
+    /* the stand-in laid soft (GROUND_412.soft): the chunk's cells and two rings round it in their plain tones, drawn small on a
+       kept canvas and laid back smoothed into the chunk's own cells, so tones meet in a blend and chunks meet without a seam */
+    const softFloor = (q, list, Sx, c0, r0, cw, chh) => { const CHK = 24, k = GROUND_412.k, sw = Math.ceil(cw/k) + 1, sh = Math.ceil(chh/k) + 1, S = SOFT_CV || (SOFT_CV = document.createElement('canvas'));
+      if (S.width !== sw || S.height !== sh){ S.width = sw; S.height = sh; } const s = S.getContext('2d'); s.setTransform(1, 0, 0, 1, 0, 0); s.globalAlpha = 1; s.globalCompositeOperation = 'source-over'; s.clearRect(0, 0, sw, sh); s.setTransform(1/k, 0, 0, 1/k, 0, 0);
+      const ring = [], known = run.home && !run.raid ? null : exp; for (let r = Math.max(0, r0 - 2); r < Math.min(d.H, r0 + CHK + 2); r++) for (let c = Math.max(0, c0 - 2); c < Math.min(d.W, c0 + CHK + 2); c++) if (!known || known[r*d.W + c] === 1){ const [x, y] = Sx(c, r); ring.push([c, r, x, y]); }
+      plainFloor(s, ring); s.setTransform(1, 0, 0, 1, 0, 0);
+      const D = diamond(); for (const [, , x, y] of list) q.drawImage(D, x - 16, y);
+      q.save(); q.globalCompositeOperation = 'source-in'; q.imageSmoothingEnabled = true; q.drawImage(S, 0, 0, sw, sh, 0, 0, sw*k, sh*k); q.restore(); };
     const paintFloor = (g, list, Sx, decals, painted, under) => {
       for (const [c, r, x, y] of list){
         const t = at(c, r);
@@ -1073,7 +1091,7 @@ export class WorldView {
     const cex = homeB ? null : exp, ex = i => !cex || cex[i] === 1;
     if (homeB || GROUND.on){
       const CH = 24, FC = this.floorChunks || (this.floorChunks = {}), FK = (homeB ? 'home' : 'run') + (GROUND.on ? '' : '0') + (DUNDRESS.on ? '' : 'b'), FM = FC[FK] || (FC[FK] = new WeakMap()); let cache = FM.get(d); if (!cache){ cache = new Map(); FM.set(d, cache); }
-      const deadline = performance.now() + (cache.seen ? GROUND.budget*SHED.bake : GROUND.first); cache.seen = true; if (!cache.id) cache.id = (homeB ? 'h' : 'r') + (WorldView.nid = (WorldView.nid || 0) + 1) + ':';
+      const first = !cache.seen, deadline = performance.now() + (cache.seen ? GROUND.budget*SHED.bake : GROUND.first); cache.seen = true; if (!cache.id) cache.id = (homeB ? 'h' : 'r') + (WorldView.nid = (WorldView.nid || 0) + 1) + ':';
       // a city's things on the ground: every outdoor thing's shadow, and the low ones themselves (fences, hedges, low
       // walls, graves, flower beds with no street behind them; view/citymap.js), which no one passes behind
       const lowThings = (q, Sx, c0, r0) => { if (homeB ? !d.low : !(run.raid && d.raidLow)) return; if (!homeB) return raidLow(q, Sx, c0, r0);
@@ -1100,12 +1118,24 @@ export class WorldView {
         if (!sun) return; blurA(sun, fw, fh, 1, 2); blurA(ao, fw, fh, 2, 2); const sc = shadeCanvas(sun, ao, fw, fh, .4, .5); if (!sc) return;
         q.save(); q.imageSmoothingEnabled = true; q.drawImage(sc, 0, 0, fw*k, fh*k); q.restore(); };
       // (behind a city's arrival cover, run.warming: its chunks baked a few at a time, this.pending till all are; main.js)
-      const bakeBy = run.warming ? performance.now() + run.warming : Infinity; this.pending = false;
+      const bakeBy = run.warming ? performance.now() + run.warming : Infinity, waited = this.pending; this.pending = false;
       // the snow lying on the ground now (iq-m5-336k, view/snowlie.js): by the month, the country and the weather, in steps;
       // a chunk painted with other snow is painted again, the old one shown till the new is done (never a flash)
       if (GROUND.on) setGroundSnow(d, snowNow(d, run.sky, ((homeB || d.kind === 'scene') && !run.raid || !!(run.raid && d._rival && d.snow)) && !d.under && d.map !== 'bivouac'));      /* (a northern guild's hall in its country's snow, R8) */
       const snk = GROUND.on ? groundSnowKey(d)*8 + SEASONS.indexOf(SEASON.now) + 1 : 0;      // (the season too: the low things baked with the ground are drawn in it)
       const underSnow = GROUND.on && groundSnowKey(d) > 0 ? dc => SNOWED.test(dc.type) && (!d.sky || d.sky[dc.r*d.W + dc.c]) : null;      // (what lies on the ground is under the snow: leaves, moss, mud, a garden's rows)
+      /* the ground still to paint on screen, nearest the middle first (GROUND_412.near): painted here up to the frame's deadline,
+         and the loop below lays what is ready (the first frame a place is seen, or while the last one waited on its ground) */
+      if (GROUND.on && GROUND_412.near && (first || waited) && performance.now() < Math.min(deadline, bakeBy)){ const todo = [], mx = W/2 - ox, my = H/2 - oy;
+        for (let r0 = 0; r0 < d.H; r0 += CH) for (let c0 = 0; c0 < d.W; c0 += CH){
+          const u0 = (c0 - (r0 + CH - 1))*TW - 24, u1 = ((c0 + CH - 1) - r0)*TW + 24, v0 = (c0 + r0)*TH - 48, v1 = (c0 + CH - 1 + r0 + CH - 1)*TH + 40;
+          if (u1 + ox < 0 || u0 + ox > W || v1 + oy < 0 || v0 + oy > H) continue;
+          let seen = 0, sig = 0; for (let r = r0; r < Math.min(d.H, r0 + CH); r++) for (let c = c0; c < Math.min(d.W, c0 + CH); c++){ const i = r*d.W + c; if (ex(i)) seen++; sig = (Math.imul(sig, 31) + d.tiles[i]) | 0; }
+          if (!seen) continue; const ck = cache.get(c0 + ',' + r0);
+          if (ck && ck.cv.width && ck.seen === seen && ck.sig === sig && ck.sk === snk) continue; if (groundReady(d, c0, r0, sig)) continue;
+          todo.push([Math.hypot((u0 + u1)/2 - mx, (v0 + v1)/2 - my), c0, r0, u0, v0, u1 - u0, v1 - v0, sig]); }
+        todo.sort((a, b) => a[0] - b[0]);
+        for (const [, c0, r0, u0, v0, cw, chh, sig] of todo){ if (performance.now() > Math.min(deadline, bakeBy)) break; groundChunk(d, c0, r0, CH, u0, v0, cw, chh, sig, Math.min(deadline, bakeBy)); } }
       for (let r0 = 0; r0 < d.H; r0 += CH) for (let c0 = 0; c0 < d.W; c0 += CH){
         const u0 = (c0 - (r0 + CH - 1))*TW - 24, u1 = ((c0 + CH - 1) - r0)*TW + 24, v0 = (c0 + r0)*TH - 48, v1 = (c0 + CH - 1 + r0 + CH - 1)*TH + 40;
         if (u1 + ox < 0 || u0 + ox > W || v1 + oy < 0 || v0 + oy > H) continue;
@@ -1126,14 +1156,15 @@ export class WorldView {
           const cw = u1 - u0, chh = v1 - v0, G = GROUND.on && (groundReady(d, c0, r0, sig) || performance.now() < deadline) ? groundChunk(d, c0, r0, CH, u0, v0, cw, chh, sig, deadline) : null;
           if (GROUND.on && !G && was){ if (was.sk === -1) GROUND_FALLBACK.n++; g.drawImage(was.cv, u0 + ox, v0 + oy); continue; }      // (sk -1: the stand-in kept, PLAINKEEP)
           if (GROUND.on && !G && PLAINKEEP.on){ this.pending = true; const cv = pieceCanvas(g, ck && ck.cv); cv.width = cw; cv.height = chh; const q = freshPiece(cv, cw, chh);
-            plainFloor(q, list); lowThings(q, Sx, c0, r0);
+            if (GROUND_412.soft) softFloor(q, list, Sx, c0, r0, cw, chh); else plainFloor(q, list); lowThings(q, Sx, c0, r0);
             if (ck){ ck.seen = seen; ck.sig = sig; ck.sk = -1; } else ck = {cv, seen, sig, sk: -1}; cache.set(key, ck); CANVAS.set(cache.id + key, ck, cw*chh, DROP_CHUNK);
             g.drawImage(cv, u0 + ox, v0 + oy); continue; }
           if (GROUND.on && !G){ this.pending = true; plainFloor(g, list.map(([c, r, x, y]) => [c, r, x + u0 + ox, y + v0 + oy])); lowThings(g, (c, r) => { const [x, y] = Sx(c, r); return [x + u0 + ox, y + v0 + oy]; }, c0, r0); continue; }
           const cv = pieceCanvas(g, ck && ck.cv); cv.width = cw; cv.height = chh; const q = freshPiece(cv, cw, chh);
           let painted = false;
           // the painted ground under the explored cells: their diamonds stamped, then the ground drawn into them
-          if (G){ if (seen < all){ const D = diamond(); for (const [, , x, y] of list) q.drawImage(D, x - 16, y); q.globalCompositeOperation = 'source-in'; } q.drawImage(G, 0, 0); q.globalCompositeOperation = 'source-over'; painted = true; }
+          if (G){ if (seen < all){ const D = diamond(); for (const [, , x, y] of list) q.drawImage(D, x - 16, y); q.globalCompositeOperation = 'source-in'; } q.drawImage(G, 0, 0); q.globalCompositeOperation = 'source-over'; painted = true;
+            if (GROUND_412.free && homeB && q.__gpu && q.chip && !run.warming && typeof G.getContext === 'function'){ q.chip.forget(G); releaseGround(d, c0, r0); } }      // (laid on the chip: its canvas and the chip's copy of it let go, GROUND_412.free)
           paintFloor(q, list, Sx, decals, painted, under);
           if (LK && LK.channel) sewerChannel(q, Sx, list);      // a sewer's water down its passages (iq-m5-116)
           wallShade(q, Sx, c0, r0, cw, chh);

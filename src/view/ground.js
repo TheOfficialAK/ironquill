@@ -920,6 +920,10 @@ export function warmGround(d, cx, cy, deadline, CH = 24, hw = 300, hh = 520){
     if (!groundChunk(d, c0, r0, CH, u0, v0, u1 - u0, v1 - v0, sig, deadline)) return false; }
   return true;
 }
+/* a chunk's painted ground let go once it is laid into its floor piece on the graphics chip (412, view/world.js GROUND_412.free):
+   held there, it is not kept a second time as a canvas; painted again only if the piece is let go. The pixels freed */
+export function releaseGround(d, c0, r0){ const k = idOf(d) + ':' + c0 + ',' + r0, e = BUF.map.get(k); if (!e || !e.done) return 0;
+  BUF.map.delete(k); BUF.px -= e._px; STATS.bufPx = BUF.px; if (e._drop) e._drop(e); return e._px; }
 /* is this chunk's ground already painted (nothing to compute)? */
 export function groundReady(d, c0, r0, sig){ const e = BUF.map.get(idOf(d) + ':' + c0 + ',' + r0); return !!e && e.sig === sig && e.sk === groundSnowKey(d) && e.done; }
 /* a cell's diamond, exactly the pixels it paints, in white: a mask to stamp the explored cells of a chunk */

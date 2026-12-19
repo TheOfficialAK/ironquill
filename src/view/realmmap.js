@@ -449,6 +449,34 @@ const CHUNK_KEEP = 60, CHUNK_SPARE = 12;
 export const PREFETCH = {ring: 160};
 /* the chunks in view laid once into two layers (RealmMap.chunkLayer, iq-m5-340): on, and the margin each way in screen pixels */
 export const CHUNK_LAYER = {on: true, margin: 128};
+/* (412, the user 19 Dec: the map and the hall "draw quite slow but once loaded it's smooth", and the game "occasionally crashes
+   and reloads"): on: with GPU drawing each chunk, once painted, is copied to the graphics chip as two layers and its two
+   canvases let go, so a chunk is held once (about 0.9 MB) and not twice; the two layers of the view (chunkLayer) kept on the
+   chip too. Classic keeps its canvases as before. soft: while a chunk in view is still to paint, a soft wash of its own ground
+   under it (its kinds sampled on a grid of nine, each a soft round blot) in place of the map's flat green with the painted
+   chunks' stepped edges against it (the user's rule: no straight-cut edges in the country) */
+export const CHUNK_GPU = {on: true, soft: true};
+/* a chunk's two canvases copied to the chip as layers and let go (CHUNK_GPU; out: the GPU context drawn on) */
+function toChip(c, out){ if (!c || c.chip === out.chip) return c; for (const k of ['g', 's']){ const C = c[k]; if (!C || C.__glLayer) continue; c[k] = out.keepOnChip(C); C.width = 0; C.height = 0; } c.chip = out.chip; return c; }
+/* the soft wash under a chunk still to paint (CHUNK_GPU.soft): a blot of each ground's colour, made once a colour and kept */
+const BLOT = new Map(), BLOT_W = 112, BLOT_H = 56;
+function blotOf(rgb){ const k = rgb.join(','); let b = BLOT.get(k); if (b) return b;
+  b = document.createElement('canvas'); b.width = BLOT_W*2; b.height = BLOT_H*2; const q = b.getContext('2d');      /* (drawlint: kept, one a colour, BLOT) */
+  q.setTransform(1, 0, 0, .5, 0, 0); const G = q.createRadialGradient(BLOT_W, BLOT_H*2, 0, BLOT_W, BLOT_H*2, BLOT_W), c = `${rgb[0]},${rgb[1]},${rgb[2]}`;
+  G.addColorStop(0, `rgba(${c},1)`); G.addColorStop(.5, `rgba(${c},.95)`); G.addColorStop(.8, `rgba(${c},.45)`); G.addColorStop(1, `rgba(${c},0)`); q.fillStyle = G; q.fillRect(0, 0, BLOT_W*2, BLOT_H*4);
+  if (BLOT.size > 48) BLOT.delete(BLOT.keys().next().value); BLOT.set(k, b); return b; }
+/* a ground kind's middle tone for the wash (the season's grass for farmland; snow where the month's snow lies) */
+const WASH = {sea: 'sea', sand: 'sand', wood: 'wood', hills: 'hills', marsh: 'marsh', ash: 'cinder', peaks: 'rock', pines: 'wood', rime: 'snow', glass: 'glass', tundra: 'tundra'};
+function washOf(Wd, x, y){ const k = Wd.kindAt(x, y); if (k !== 'sea' && Wd.snowCover && Wd.snowCover(x, y)) return RGB.snow[1];
+  const pal = k === 'farm' ? RGB['g_' + ((Wd.SN && Wd.SN.grass) || 'summer')] || RGB.grass : RGB[WASH[k]] || RGB.grass; return pal[Math.min(pal.length - 1, 1)]; }
+/* the wash under each chunk in view still to paint: nine blots on a grid over its square, overlapping its neighbours (which are
+   laid over it once painted), so the land shows its own colours with soft edges while it fills in */
+function softWash(c, Wd, vis, got, ox, oy){ const M = Wd.wash || (Wd.wash = new Map());      /* (each chunk's nine blots worked out once a month, kept) */
+  for (let n = 0; n < vis.length; n++){ if (got[n]) continue; const [i, j] = vis[n], k = i + ',' + j + '@' + Wd.month; let L = M.get(k);
+    if (!L){ L = []; for (let b = 0; b < 3; b++) for (let a = 0; a < 3; a++){ const x = (i + (a + .5)/3)*CH, y = (j + (b + .5)/3)*CH; L.push([Math.round(IX(x, y) - BLOT_W), Math.round(IY(x, y) - BLOT_H), blotOf(washOf(Wd, x, y))]); }
+      if (M.size > 400) M.delete(M.keys().next().value); M.set(k, L); }
+    for (const [x, y, B] of L) c.drawImage(B, x - ox, y - oy); } }
+const freeChunk = c => { if (c && c.chip) for (const k of ['g', 's']){ const L = c[k]; if (L && L.__glLayer){ L.width = 0; L.height = 0; } } };
 /* the road ahead's dots (iq-m5-293): the Company's in its gold, a followed squad's in pale blue; a resting Company's next
    stop worked out again every this many clock seconds */
 const ROUTE = {co: 'rgba(242,197,94,.95)', sq: 'rgba(150,200,255,.95)', every: 300};
@@ -551,7 +579,7 @@ export class World {
     if (k === 'peaks') return this.n(x/60 + 3, y/60, 3) + (1700 - y)/1800 > .82 - SN.snow; const rg = this.regionAt(x, y); if (rg === 'cinder') return false;
     if (rg === 'frostspine') return y < 1640 + (SN.snowY || 0); return !!SN.lowSnow && y < 2300; }
   /* the month the map is drawn in (iq-m5-087): a new month repaints the land in its season */
-  setSeason(g){ const m = seasonAt(today(g)).month; if (m === this.month) return; const had = this.seasonPainted >= 0 || this.month >= 0; this.month = m; this.seasonPainted = m; this.SN = REALM_SEASON[m]; if (had){ this.chunks.clear(); this.order = []; this.job = null; }
+  setSeason(g){ const m = seasonAt(today(g)).month; if (m === this.month) return; const had = this.seasonPainted >= 0 || this.month >= 0; this.month = m; this.seasonPainted = m; this.SN = REALM_SEASON[m]; if (had) this.letGoAll();
     if (this.snowKey() !== this.placesSnow){ this.places = layoutPlaces(this.seed, this.placeBiome, this.placeKeep, (x, y) => this.roofSnow(x, y)); this.placesSnow = this.snowKey(); } }
   /* (iq-m5-145) how much snow lies on a roof at a map point this month: 0 none, 1 a line along the ridge, 2 snow on the
      upper roof, 3 the roof under snow; where snow lies on the ground (snowCover), deeper the further inside the snow line
@@ -1102,12 +1130,16 @@ export class World {
     const probe = globalThis.__IQ_LUSHPROBE ? {items: items.filter(it => !it.mass).map(it => [it.x, it.y]).concat(MC ? MC.probe : []), depth: items.filter(it => !it.mass).map(it => [it.noShadow || 0, it.s && it.s.c ? it.s.c.height : 0, !!(it.s && it.s.run), it.s && it.s.own || null]), steads: steads.length, kAt, field: (x, y) => !!this.field(x, y).k, roads, rivers} : null;      // (the policing's eyes: tools/police/lush191realm.mjs)
     return {g: gc, s: sc, gx: minIX, gy: minIY, sx: ox, sy: oy, tall, wins, smokes, beasts, X0, Y0, lush, game, mills, probe, mass: MC ? {sheen: MC.sheen, bands: MC.bands.length, crowns: MC.crowns, ms: MC.ms} : null};
   }
+  /* a chunk let go, and all of them (412): one kept on the graphics chip gives its two layers back to the chip at once
+     (nothing else lets go of a layer: dropped from the map alone they stayed on the chip for the session) */
+  letGo(k){ const c = this.chunks.get(k); if (!c) return false; this.chunks.delete(k); freeChunk(c); return true; }
+  letGoAll(){ for (const c of this.chunks.values()) freeChunk(c); this.chunks.clear(); this.order = []; this.job = null; }
   /* the oldest chunks let go past the cap, never one in view (iq-m5-292: zoomed right out a phone's screen holds about 73
      chunks, more than the old fixed 60, so each new bake threw away one still on screen and the land showed bare squares
      for ever); the cap is the view's own count and a margin when that is more */
   evict(){
     const view = this.inView || new Set(), keep = this.keep, cap = Math.max(CHUNK_KEEP, view.size + CHUNK_SPARE);      /* (keep: the chunks near the view a bake ahead of a pan never lets go, iq-m5-340) */
-    for (let n = this.order.length; this.order.length > cap && n > 0; n--){ const old = this.order.shift(); if (view.has(old) || (keep && keep.has(old))) this.order.push(old); else this.chunks.delete(old); }
+    for (let n = this.order.length; this.order.length > cap && n > 0; n--){ const old = this.order.shift(); if (view.has(old) || (keep && keep.has(old))) this.order.push(old); else this.letGo(old); }
   }
   /* mayBake: true paints it now; a time (performance.now) paints it a slice at a time until then, carried on next call
      (one chunk under way at a time); false none */
@@ -1267,7 +1299,7 @@ function chunksAround(ox, oy, vw, vh, r){
 /* ---------------------------------------------------------------- the live map */
 export class RealmMap {
   constructor(){ this.zoom = 1; this.cv = document.createElement('canvas'); this.world = null; this.seed = null; this.cam = null; this.clouds = []; this.carts = []; this.boats = []; this.sail = []; this.smoke = []; this.birds = []; this.rain = []; this.t = 0; this.labels = []; this.hits = []; this.dust = []; this.bubble = null; this.flash = 0; this.rl = {}; this.flocks = []; this.lamps = []; }
-  ensure(g){ const s = g.realm.seed | 0; if (this.seed !== s || !this.world){ this.seed = s; this.world = new World(s, seasonAt(today(g)).month); this.dynFix = null; } this.world.setSeason(g); }
+  ensure(g){ const s = g.realm.seed | 0; if (this.seed !== s || !this.world){ this.seed = s; if (this.world) this.world.letGoAll(); this.world = new World(s, seasonAt(today(g)).month); this.dynFix = null; } this.world.setSeason(g); }
   /* the Treasury's works out in the realm (Treasury II, iq-m5-046; cosmetic, read from the guild):
      - the roads (sim/roads.js): a paved stretch drawn as dressed stone between kerbs over the old road; a stone bridge
        where the guild bridged the river (the ferry there stops); a waystation inn by the road with its lantern and the
@@ -1480,16 +1512,19 @@ export class RealmMap {
      the camera passes the margin, or a chunk in view is not the one laid (baked again for a season, a place come or gone,
      Larkspire reached); never while a chunk in or near the view is still to bake (the old way stands then). The offsets
      are whole pixels and the layers the same drawing moved by whole pixels, so the picture is the one the chunks give */
-  chunkLayer(Wd, vis, ox, oy, vw, vh){
+  chunkLayer(Wd, vis, ox, oy, vw, vh, chip){
     if (!CHUNK_LAYER.on || typeof document === 'undefined') return null; const m = CHUNK_LAYER.margin, L = this.layer || (this.layer = {g: null, s: null, refs: null, ox: 0, oy: 0, vw: 0, vh: 0, m});
+    /* (412: chip, the GPU context whose chip holds the chunks: the two layers kept there too, never a canvas and its copy on the
+       chip; one of the other kind, or of a chip since lost, let go and laid again) */
+    for (const k of ['g', 's']){ const C = L[k]; if (C && (C.__glLayer ? !chip || C.chip !== chip.chip : !!chip)){ C.width = 0; C.height = 0; L[k] = null; L.refs = null; } }
     let ok = L.refs && L.vw === vw && L.vh === vh && L.m === m && Math.abs(ox - L.ox) <= m && Math.abs(oy - L.oy) <= m;
     if (ok) for (const [i, j] of vis){ const k = i + ',' + j; if (!L.refs.has(k) || L.refs.get(k) !== Wd.chunks.get(k)){ ok = false; break; } }
     if (ok) return L;
     if (this.layerSize !== vw + 'x' + vh){ this.layerSize = vw + 'x' + vh; return null; }      /* (a size held two frames first: a pinch changes it every frame) */
     const X0 = ox - m, Y0 = oy - m, W = vw + 2*m, H = vh + 2*m, lay = [];
-    for (const [i, j] of chunksAround(ox, oy, vw, vh, m)){ const ch = Wd.chunks.get(i + ',' + j); if (!ch) return null; lay.push([i + j, ch, i + ',' + j]); }
+    for (const [i, j] of chunksAround(ox, oy, vw, vh, m)){ const ch = Wd.chunks.get(i + ',' + j); if (!ch) return null; if (chip) toChip(ch, chip); lay.push([i + j, ch, i + ',' + j]); }
     lay.sort((p, q) => p[0] - q[0]);      /* (back to front as the view's own list: the same order, a stable sort over the same loop) */
-    for (const k of ['g', 's']){ if (!L[k]) L[k] = document.createElement('canvas'); if (L[k].width !== W || L[k].height !== H){ L[k].width = W; L[k].height = H; } }
+    for (const k of ['g', 's']){ if (!L[k]) L[k] = chip ? chip.layer() : document.createElement('canvas'); if (L[k].width !== W || L[k].height !== H){ L[k].width = W; L[k].height = H; } }
     const gg = L.g.getContext('2d'), sg = L.s.getContext('2d'); for (const q of [gg, sg]){ q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1; q.globalCompositeOperation = 'source-over'; q.imageSmoothingEnabled = false; }
     gg.fillStyle = '#3d5a2a'; gg.fillRect(0, 0, W, H); sg.clearRect(0, 0, W, H);
     for (const [, ch] of lay) gg.drawImage(ch.g, ch.gx - X0, ch.gy - Y0);
@@ -1510,6 +1545,11 @@ export class RealmMap {
     if (this.cv.width !== vw || this.cv.height !== vh){ this.cv.width = vw; this.cv.height = vh; }
     const c = this.cv.getContext('2d'); c.imageSmoothingEnabled = false;
     this.ensure(g); this.vw = vw; this.vh = vh; const Wd = this.world;
+    /* the chunks kept on the chip (CHUNK_GPU, 412): onChip, the GPU context they are drawn with now, null in Classic. Chunks held
+       by a chip no longer drawn on (Classic after the chip's context was lost) are let go and painted again */
+    const onChip = out && out.__gpu && CHUNK_GPU.on && typeof out.keepOnChip === 'function' ? out : null;
+    if (this.chipOf && this.chipOf !== (onChip && onChip.chip)){ for (const [k, ch] of [...Wd.chunks]) if (ch.chip && (!onChip || ch.chip !== onChip.chip)) Wd.letGo(k); Wd.order = Wd.order.filter(k => Wd.chunks.has(k)); Wd.job = null; }
+    this.chipOf = onChip && onChip.chip;
     { const gc = guildCols(g); A.GUILD[0] = gc[0]; A.GUILD[1] = gc[1]; }      // the guild's colours, as its livery has them (sim/livery.js; cosmetic)
     const pa = this.paView(g); let party = null;
     if (pa){ let [x, y, dx, dy] = along(pa.back ? pa.p.slice().reverse() : pa.p, pa.f); if (pa.mode === 'ship') [x, y] = seaward(x, y); { const sq = sightPos(g, [x, y]); if (sq){ dx = sq[0] - x; dy = sq[1] - y; [x, y] = sq; } } party = {x, y, dx, dy, mode: sightNow(g) ? 'foot' : pa.mode || 'foot'}; }      // (stopped at a sight on the way: walked out to it and back, on foot, sim/sights.js)
@@ -1529,11 +1569,16 @@ export class RealmMap {
     vis.sort((p, q) => (p[0] + p[1]) - (q[0] + q[1]));
     Wd.inView = new Set(vis.map(([i, j]) => i + ',' + j));
     const t0 = performance.now(), budget = this.warm ? 10 : 16, got = [];      // (16 ms the first paint, a slice of a chunk at a time: iq-m5-406, 40 and whole chunks were a stall of seconds on a phone)
-    for (const [i, j] of vis) got.push(Wd.chunk(i, j, t0 + budget));      // (a chunk under way carried on next frame, view/realmmap.js chunk)
+    /* (412, the user 19 Dec: "draw quite slow"): the chunks still to paint begun nearest the camera first, so the middle of the
+       screen fills before its edges and corners; still laid back to front */
+    { const ci = this.cam[0]/CH, cj = this.cam[1]/CH, d = ([i, j]) => (i + .5 - ci)**2 + (j + .5 - cj)**2;
+      for (const [i, j] of vis.filter(([i, j]) => !Wd.chunks.has(i + ',' + j)).sort((p, q) => d(p) - d(q))) Wd.chunk(i, j, t0 + budget); }      // (a chunk under way carried on next frame, view/realmmap.js chunk)
+    for (const [i, j] of vis) got.push(Wd.chunk(i, j, false));
+    if (onChip) for (const ch of got) if (ch) toChip(ch, onChip);
     this.warm = got.every(Boolean);
-    const LY = this.warm ? this.chunkLayer(Wd, vis, ox, oy, vw, vh) : null;      /* the chunks laid once into two layers a margin bigger than the view (iq-m5-340) */
+    const LY = this.warm ? this.chunkLayer(Wd, vis, ox, oy, vw, vh, onChip) : null;      /* the chunks laid once into two layers a margin bigger than the view (iq-m5-340) */
     if (LY) c.drawImage(LY.g, ox - LY.ox + LY.m, oy - LY.oy + LY.m, vw, vh, 0, 0, vw, vh);
-    else for (const ch of got) if (ch) c.drawImage(ch.g, ch.gx - ox, ch.gy - oy);
+    else { if (CHUNK_GPU.soft && !this.warm) softWash(c, Wd, vis, got, ox, oy); for (const ch of got) if (ch) c.drawImage(ch.g, ch.gx - ox, ch.gy - oy); }
     // when all in view is ready, paint one chunk just beyond the view every few frames, so a pan finds it waiting
     /* (iq-m5-340, the user: the realm map redrawing its assets every few seconds while looked at or scrolled): only a chunk
        within PREFETCH.ring screen pixels of the view, and room made for it only by letting go one farther off; before,
@@ -1545,13 +1590,13 @@ export class RealmMap {
       for (const [i, j] of chunksAround(ox, oy, vw, vh, PREFETCH.ring)){ const k = i + ',' + j; near.add(k); if (Wd.chunks.has(k)) continue;
         const d = (i + .5 - ci)**2 + (j + .5 - cj)**2; if (d < bd){ bd = d; best = [i, j]; } }
       const cap = Math.max(CHUNK_KEEP, vis.length + CHUNK_SPARE), room = Wd.chunks.size < cap || [...Wd.chunks.keys()].some(k => !near.has(k));
-      if (best && room && near.size < cap){ Wd.keep = near; try { Wd.chunk(best[0], best[1], t0 + 8); } finally { Wd.keep = null; } } }
+      if (best && room && near.size < cap){ Wd.keep = near; try { const nb = Wd.chunk(best[0], best[1], t0 + 8); if (nb && onChip) toChip(nb, onChip); } finally { Wd.keep = null; } } }
     drawRealmLap(c, Wd, got, ox, oy, vw, vh, z, now, CH); drawLandingBoats(c, Wd, ox, oy, vw, vh, now, false);      // the water lapping at the banks, the landings' boats behind their jetties (iq-m5-209)
     if (LY) c.drawImage(LY.s, ox - LY.ox + LY.m, oy - LY.oy + LY.m, vw, vh, 0, 0, vw, vh);
     else for (const ch of got) if (ch) c.drawImage(ch.s, ch.sx - ox, ch.sy - oy);
     drawLandingBoats(c, Wd, ox, oy, vw, vh, now, true);
     this.extraSmoke = []; for (const ch of got) if (ch && ch.smokes) for (const q of ch.smokes) this.extraSmoke.push(q);      // the farmsteads' chimneys (iq-m5-087)
-    { const bk = blightK(g); if (bk !== BLIGHT.k && this.world){ BLIGHT.k = bk; this.world.bcache && this.world.bcache.clear(); this.world.chunks.clear(); this.world.order = []; this.world.job = null; } }
+    { const bk = blightK(g); if (bk !== BLIGHT.k && this.world){ BLIGHT.k = bk; this.world.bcache && this.world.bcache.clear(); this.world.letGoAll(); } }
     const t = now, hour = lightHour(((g.clock || 0) % DAY) / HOUR, this.cam ? this.cam[1] : 0, seasonAt(Math.floor((g.clock || 0)/DAY) + 1).month), night = hour < 5 || hour >= 21, dusk = (hour >= 18 && hour < 21) || (hour >= 5 && hour < 7);
     { const wk = (1 - nightK(hour))*(1 - .5*duskK(hour)); if (MASS.wind && wk > .02) for (const ch of got) if (ch && ch.mass && ch.mass.sheen.length) drawWind(c, ch.mass.sheen, ch.sx - ox, ch.sy - oy, vw, vh, t, wk); }      // the wind over the woods' crowns (view/realm/mass.js: a few soft bands of light, a fillRect a crossed run)
     // water glints on the rivers and the sea near the coast, sails turning, ships riding the swell
@@ -1567,7 +1612,7 @@ export class RealmMap {
     const R = g.realm, T = R.trip;
     // what came and went since the chunks were painted: repaint the ground round each new or vanished place
     { const v = (R.dyn && R.dyn.v) || 0; if (Wd.dynV !== v){ const spots = [...PLACES.filter(p => p.dyn), ...SITES.filter(q => q.dyn)].filter(q => Number.isFinite(q.x)).map(q => [q.x, q.y]).concat(Wd.dynSpots || []);
-        for (const [qx, qy] of spots) for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++){ const k = Math.floor((qx + di*50)/CH) + ',' + Math.floor((qy + dj*50)/CH); if (Wd.chunks.delete(k)) Wd.order = Wd.order.filter(z => z !== k); if (Wd.job && Wd.job.k === k) Wd.job = null; }
+        for (const [qx, qy] of spots) for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++){ const k = Math.floor((qx + di*50)/CH) + ',' + Math.floor((qy + dj*50)/CH); if (Wd.letGo(k)) Wd.order = Wd.order.filter(z => z !== k); if (Wd.job && Wd.job.k === k) Wd.job = null; }
         Wd.dynSpots = spots.slice(0, 40); Wd.dynV = v; } }
     for (const a of ashOnMap(g)){ const [ax, ay] = S(a.x, a.y), [bx] = S(a.x + a.r, a.y), rr = Math.max(8, Math.abs(bx - ax)); if (ax < -rr || ax > vw + rr || ay < -rr || ay > vh + rr) continue;      /* the ash round a Cult cell (sim/ashcult.js, iq-m5-346): a grey that spreads as it grows, flecked with cinders */
       const gr = c.createRadialGradient(ax, ay, rr*.15, ax, ay, rr); gr.addColorStop(0, 'rgba(70,64,60,.55)'); gr.addColorStop(.6, 'rgba(96,90,84,.32)'); gr.addColorStop(1, 'rgba(110,104,98,0)'); c.fillStyle = gr; c.beginPath(); c.ellipse(ax, ay, rr, rr*.62, 0, 0, Math.PI*2); c.fill();
@@ -1603,7 +1648,7 @@ export class RealmMap {
       const bw = Math.max(34, sp.box[2]), bh = Math.max(30, sp.box[3]); this.hits.push({id: 'unit:sight:' + SG.id, unit: {k: 'sight', id: SG.id}, x: x + sp.box[0] + Math.round((sp.box[2] - bw)/2), y: y + sp.box[1] + sp.box[3] - bh + 8, w: bw, h: bh}); }
     // the new country, live (iq-m5-187): Larkspire's lanterns among the trees (all that shows of it until it is reached,
     // then its lights over the town), and once Karrowdeep has been walked, a dashed line under the mountains between its gates
-    { const reached = larkspireReached(g), nk = NORTH_PLACES.filter(p => PLACES.includes(p)).map(p => p.id + '@' + p.node).join(','); if (reached !== !!Wd.lark || nk !== (Wd.northK || '')){ Wd.northK = nk;      /* (the north's places from rank C and its moving towns at their grounds, M6.7) */ Wd.lark = reached; Wd.places = layoutPlaces(Wd.seed, Wd.placeBiome, Wd.placeKeep, (x, y) => Wd.roofSnow(x, y)); Wd.chunks.clear(); Wd.order = []; Wd.job = null; }
+    { const reached = larkspireReached(g), nk = NORTH_PLACES.filter(p => PLACES.includes(p)).map(p => p.id + '@' + p.node).join(','); if (reached !== !!Wd.lark || nk !== (Wd.northK || '')){ Wd.northK = nk;      /* (the north's places from rank C and its moving towns at their grounds, M6.7) */ Wd.lark = reached; Wd.places = layoutPlaces(Wd.seed, Wd.placeBiome, Wd.placeKeep, (x, y) => Wd.roofSnow(x, y)); Wd.letGoAll(); }
       const ln = LARKSPIRE && NODES[LARKSPIRE.node]; if (ln){ const [lx, ly] = S(ln[0], ln[1]); if (lx > -80 && lx < vw + 80 && ly > -80 && ly < vh + 60){ const dark = night ? 1 : dusk ? .7 : .25;
         for (let k = 0; k < 22; k++){ const a = k*2.39996, r = 6 + (k*37 % 30), X = lx + Math.round(Math.cos(a)*r*1.6), Y = ly + Math.round(Math.sin(a)*r*.8) - 8 - (k % 4)*5, tw = Math.sin(t*1.7 + k*1.3);
           if (tw < -.7 && !night) continue; const col = ['255,214,120', '255,150,190', '120,230,210'][k % 3]; glow(c, X, Y, 4, col, (.12 + .2*dark)*(1 + tw*.25)); if (dark > .5 && k % 2 === 0) siteLamps.push([X, Y, 0]); c.fillStyle = ['#ffe6a0', '#ffc0da', '#b0f4e4'][k % 3]; if (dark > .3 || k % 3 === 0) c.fillRect(X, Y, 1, 1); } } } }

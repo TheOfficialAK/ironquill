@@ -163,6 +163,18 @@ class Chip {
     gl.texSubImage2D(gl.TEXTURE_2D, 0, x0, y0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, src);
     gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0); gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0); GL.f.uploads++; GL.f.upPx += w*h; GL.f.layers++;
     this.use(Z.scratchTex, blend, 0, null, -1); const iw = 1/this.W, ih = 1/this.H; this.quad(ID, x0, y0, x1, y1, x0*iw, y0*ih, x1*iw, y1*ih, 0xffffffff); }
+  /* a painted canvas copied once into a layer of its own on the chip, its rows bottom up as a layer's are (412, the user 19 Dec:
+     the realm map "draw[s] quite slow" and the game "occasionally crashes and reloads"): the painter may then let the canvas go,
+     so a chunk of the map is held once, on the chip, not twice. Lost with the chip's context, as every layer is (Classic then
+     paints it again) */
+  upload(T, src){ const gl = this.gl; this.flush(); if (!T.fbo || T.tw !== T.width || T.th !== T.height) this.alloc(T); if (T.tw < 1 || T.th < 1) return T;
+    gl.bindTexture(gl.TEXTURE_2D, T.tex); this.tex = null; gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, Math.min(T.tw, src.width), Math.min(T.th, src.height), gl.RGBA, gl.UNSIGNED_BYTE, src);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.bindTexture(gl.TEXTURE_2D, null); GL.f.uploads++; GL.f.upPx += T.tw*T.th; return T; }
+  /* a picture the chip need not keep (412): its own texture (a big picture's) given back now, not when the picture is collected,
+     which on a phone may be long after; what was drawn from it is laid first */
+  forget(img){ if (!img || img.__glLayer) return; this.slots.delete(img); const b = this.bigs.get(img); if (!b) return; this.flush(); this.bigs.delete(img);
+    if (this.bigT.delete(b) && !this.lost){ if (this.tex === b.t) this.tex = null; this.gl.deleteTexture(b.t); } GL.big = this.bigT.size; GL.texMB = this.memMB(); }
   lose(){ for (const T of this.layersT){ T.fbo = T.tex = T.scratchTex = null; T.tw = T.th = -1; } this.layersT.clear(); this.fb = null; this.slots = new WeakMap(); this.pages = []; this.bigT.clear(); this.bigs = new WeakMap(); this.white = null; this.scratchTex = null; this.tex = null; this.blend = this.smooth = -1; this.sc = null; this.n = 0; }
 }
 const ID = [1, 0, 0, 1, 0, 0];
@@ -392,6 +404,8 @@ export class BatchContext {
   finish(){ this.sync(); this.layGroup(); this.chip.flush(); }
   /* a picture kept on the chip and drawn into there (the light, WebGL stage 2): a canvas to the views, its own context */
   layer(w, h){ const c = new GLCanvas(this.chip); if (w) c.width = w; if (h) c.height = h; return c; }
+  /* a painted canvas as a layer on the chip (Chip.upload, 412): the canvas itself is the caller's to let go */
+  keepOnChip(src){ const L = this.layer(src.width, src.height); this.chip.upload(L, src); return L; }
 }
 class GLCanvas {
   constructor(chip){ this.chip = chip; this.__glLayer = true; this._w = 0; this._h = 0; this.__v = 0; this.fbo = this.tex = this.scratchTex = null; this.tw = this.th = -1; this.slot = null; this.ctx = null; }
