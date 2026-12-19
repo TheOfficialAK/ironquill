@@ -56,7 +56,7 @@ const COUNTER = {draughts: 'apothecary', mend: 'temple', hone: 'smithy', mounts:
 const MOUNT_COAT = [['#a8784a', '#8a5a32', '#6a4222', '#3a2414'], ['#8a8078', '#6a6058', '#4a423c', '#2a2420'], ['#8a4a2a', '#6a3218', '#4a200e', '#2a1408'], ['#3a3236', '#2a2428', '#1c181c', '#100c10']];
 
 const RCOL = {com: '#bdb6cc', anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
-const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', RED = '#e0605a', GREEN = '#8fd46a';
+const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', RED = '#ff8a7a', GREEN = '#8fd46a';
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
 function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 const n = v => whole(v);
@@ -120,7 +120,7 @@ export function svcsSheet(h, g, x, y, w, ht, closeBtn){
         B.push({h: bh + 4, row: true, draw: by => { nine(g, 'plate', x + 8, by, w - 16, bh, 4, open ? 'tabOn' : null);
           drawFront(g, r.svc, x + 12, by + Math.floor((bh - SIGN_H - 4)/2));
           let ty = by + 5; NL.forEach((l, i) => T(g, l, tx, ty + i*10, r.col === 'none' ? DIM : GOLD)); T(g, r.right, x + w - 14, ty, COL[r.col], 'right'); ty += NL.length*10;
-          SL.forEach(l => { T(g, l, tx, ty, r.col === 'warn' ? '#c08a5a' : CREAM); ty += 10; }); RM.forEach(l => { T(g, l, tx, ty, FAINT); ty += 10; });
+          SL.forEach(l => { T(g, l, tx, ty, r.col === 'warn' ? '#d4a070' : CREAM); ty += 10; }); RM.forEach(l => { T(g, l, tx, ty, FAINT); ty += 10; });
           h.hits.push({x: x + 8, y: by, w: w - 16, h: bh, fn: go, tip: r.tip}); }});
         if (open){ const O = offersAt(G, m.place, r.svc) || [], up = O.filter(o => o.up).length;
           if (!O.length) B.push(h.tb(g, emptyWhy(G, m.place, r.svc), x + 14, w - 28, FAINT, 4, r.tip));

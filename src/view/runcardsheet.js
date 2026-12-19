@@ -22,7 +22,7 @@ import { titled } from './sheets.js';
 import { haulRows } from './hud.js';
 import { cardWords } from './runcardwords.js';
 
-const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684';
+const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4';
 const RCOL = {com: '#bdb6cc', anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
 function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 /* the runs a sheet shows, newest first */

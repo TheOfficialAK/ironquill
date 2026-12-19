@@ -20,7 +20,7 @@ export { carryWithout };      // the shared menu pattern (iq-m5-334y)
 import { headBox, stickTitles } from './mustersheet.js';
 import { roomView } from '../sim/waitroom.js';
 const first = s => String(s).split(' ')[0];
-const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a', AMBER = '#ffb070';
+const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', GREEN = '#8fd46a', AMBER = '#ffb070';
 function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 
 /* the switch's words (the Charter's PARTY FINDER), for this sheet and the Charter alike */
@@ -53,7 +53,7 @@ export function finderSheet(h, g, x, y, w, ht){
     B.push({h: bh + 3, row: true, draw: by => { g.fillStyle = r.col === 'none' ? '#181b20' : '#252a32'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = r.bar || BAR[r.col]; g.fillRect(x + 8, by, 3, bh);
       if (go) h.hits.push(Object.assign({x: x + 8, y: by, w: w - 16 - (aw ? aw + 8 : 0), h: bh, fn: go, tip: r.tip}, r.mine ? {go: 'request'} : {})); else h.tipHit(x + 8, by, w - 16 - (aw ? aw + 8 : 0), bh, r.tip);
       NL.forEach((l, i) => T(g, l, x + 15, by + 3 + i*10, r.col === 'none' ? DIM : CREAM)); T(g, r.right, x + w - 14 - (aw ? aw + 6 : 0), by + 3, COL[r.col], 'right');
-      SL.forEach((l, i) => T(g, l, x + 15, by + 3 + (NL.length + i)*10, FAINT)); WL.forEach((l, i) => T(g, l, x + 15, by + 3 + (NL.length + SL.length + i)*10, r.col === 'warn' ? '#c08a5a' : DIM));
+      SL.forEach((l, i) => T(g, l, x + 15, by + 3 + (NL.length + i)*10, FAINT)); WL.forEach((l, i) => T(g, l, x + 15, by + 3 + (NL.length + SL.length + i)*10, r.col === 'warn' ? '#d4a070' : DIM));
       if (act){ const cy = by + Math.round((bh - 14)/2); chip(h, g, x + w - 12 - aw, cy, act[0], act[1], act[2] || GOLD, 14); const hit = h.hits[h.hits.length - 1]; hit.x = x + w - 14 - aw; hit.w = aw + 4; if (act[3]) hit.tip = act[3]; h.tallLast(); } }}); };
   // ASKS FOR A HAND: the one waiting for your answer first, then by time left
   if (GR.asks.length){ head('ASKS FOR A HAND', 'finderAsks');

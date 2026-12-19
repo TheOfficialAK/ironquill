@@ -35,7 +35,7 @@ import { riftLines } from '../sim/rifts.js';
 import { cancelGraid } from '../sim/guildraid.js';
 import { setNext } from '../sim/company.js';
 
-const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff8a7a', AMBER = '#ffb070';
+const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff8a7a', AMBER = '#ffb070';
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
 function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 const say = (h, text) => { h.note = {text, t: 0}; };
@@ -231,7 +231,7 @@ function callsBlocks(h, g, x, w, m){
       B.push({h: bh + 3, row: true, draw: by => { g.fillStyle = r.col === 'none' ? '#181b20' : '#252a32'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = r.bar || BAR[r.col]; g.fillRect(x + 8, by, 3, bh);
         h.hits.push({x: x + 8, y: by, w: w - 16, h: bh, fn: () => { m.pop = {k: 'call', key: r.key}; }, tip: r.tip});
         NL.forEach((l, i) => T(g, l, x + 15, by + 3 + i*10, r.col === 'none' ? DIM : CREAM)); T(g, r.right, x + w - 14, by + 3, COL[r.col], 'right');
-        SL.forEach((l, i) => T(g, l, x + 15, by + 3 + (NL.length + i)*10, FAINT)); WL.forEach((l, i) => T(g, l, x + 15, by + 3 + (NL.length + SL.length + i)*10, r.col === 'warn' ? '#c08a5a' : DIM)); }}); } }
+        SL.forEach((l, i) => T(g, l, x + 15, by + 3 + (NL.length + i)*10, FAINT)); WL.forEach((l, i) => T(g, l, x + 15, by + 3 + (NL.length + SL.length + i)*10, r.col === 'warn' ? '#d4a070' : DIM)); }}); } }
   return B; }
 /* who answers a call, on a sheet (ALLIES, the waiting room's CALLS): every squad that can be there in time, the Steward's pick
    first, then the Company; those that cannot and why; NOT THIS TIME (sim/callsquads.js; the owner, 16 Dec) */

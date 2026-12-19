@@ -10,7 +10,7 @@ import { meterOf, METER } from '../sim/meter.js';
 import { tagColOf } from '../sim/parties.js';
 
 export const FM = {every: 250, w: 124, row: 10, hold: 1500, steady: 1200, calm: 900};      // (hold: ms a list keeps an order it just took)
-const CREAM = '#e8e2f2', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', HARM = '#ff9a8a', AMBER = '#ffb070', THEIRS = '#9ec8e8';
+const CREAM = '#e8e2f2', FAINT = '#a39cba', GOLD = '#f2c55e', GREEN = '#8fd46a', HARM = '#ff9a8a', AMBER = '#ffb070', THEIRS = '#9ec8e8';
 const KEPT = new WeakMap();
 
 /* the lines, kept a moment: [{t, col, v, vcol, head}] */

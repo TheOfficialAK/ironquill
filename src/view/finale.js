@@ -20,7 +20,7 @@ import { markBeat, beaconsBeat, riseBeat, quarterBeat, tableBeat } from './final
 
 export { BEATS, FIN_END };
 export const SKIP_HOLD = 1, FADE = .4, BUDGET = 12;
-const CREAM = '#e6e8ec', DIM = '#a8adb8', GOLD = '#f2c55e';
+const CREAM = '#e6e8ec', DIM = '#c8ccd4', GOLD = '#f2c55e';
 const MARK_WORD = {rank: 'RANK S', ash: 'THE CRYPT OF ASH', top: 'FIRST AMONG THE GUILDS', boss: 'ASHGRAVE SLAIN'};
 const EXTRA_WORD = {bestiary: 'THE BESTIARY FILLED', houses: 'TRUSTED BY THE THREE HOUSES', hall: 'THE HALL AT ITS FINEST', relics: 'SIX RELICS', regions: 'EVERY TALE TOLD', cult: 'THE CULT BROKEN', legend: 'THE HEIGHT OF THEIR CRAFT'};
 export const FV = globalThis.__IQ_FINALE = {on: false, t: 0, replay: false, snap: null, sc: {}, jobs: [], hold: 0, holding: false, hits: [], shot: null, g: null};

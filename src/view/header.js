@@ -14,7 +14,7 @@ import { dayOf } from '../sim/hall.js';
 import { wxWord, wxKey, wxShown } from './wxmix.js';
 import { pursuedBanner } from '../sim/questlog.js';      // the pursued quest's banner (iq-m5-111)      // what falls where you are looking: rain, sleet or snow (iq-m5-094)
 
-const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', RED = '#e0605a', GREEN = '#8fd46a', AMBER = '#f0a53c';
+const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', RED = '#ff8a7a', GREEN = '#8fd46a', AMBER = '#f0a53c';
 export const STRIP_H = 13;
 /* the clock as the strip shows it: 3 Thawmoot, Year 1137 · 11:20 · Overcast (minutes to the ten, so it does not flicker) */
 export function clockLine(G, noYear){ const DAYS = 1800, s = (G.clock || 0) % DAYS, hr = s / DAYS * 24, hh = Math.floor(hr), mm = Math.floor((hr - hh)*6)*10;      // (noYear: the year left out on a narrow phone, iq-m5-203)

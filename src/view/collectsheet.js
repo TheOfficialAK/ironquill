@@ -29,7 +29,7 @@ import { heroPortrait } from './portrait.js';
 import { heroLayers } from './world.js';
 import { seasonHeld, SEASON_TITLE, titleHolders, titlesOf } from '../sim/fametitles.js'; import { holderSeen } from '../sim/tourneyseen.js';      /* (as seen: a final not yet played before the crowd not yet won, 15 Dec) */      // titles heroes wear into fights (the menu merges, 15 Dec)
 
-const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff8a7a';
+const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff8a7a';
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
 function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 const head = (h, g, x, label, tip, col) => ({h: 13, draw: by => h.tipT(g, label, x, by + 1, col || GOLD, 'left', tip)});

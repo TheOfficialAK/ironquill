@@ -6,7 +6,7 @@ import { nine } from '../gfx/draw.js';
 import { text as T, textWidth } from '../gfx/font.js';
 import { PATH, pathOf } from './sheets.js';
 export const HEAD_H = 36;
-const GOLD = '#f2c55e', CREAM = '#e6e8ec', FAINT = '#707684';
+const GOLD = '#f2c55e', CREAM = '#e6e8ec', FAINT = '#a2a8b4';
 /* a line twice the size (the head's name): the layout audit is told where it really sits */
 function bigText(g, s, x, y, col){
   const A = globalThis.__IQ_AUDIT, on = !!(A && A.on); if (on) A.on = false;

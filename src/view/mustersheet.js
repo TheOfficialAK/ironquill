@@ -38,7 +38,7 @@ import { callingLine } from './calling.js';
 import { drawPortrait } from './gearart.js';
 import { heroLayers } from './world.js';
 
-const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a', AMBER = '#ffb070', RED = '#ff9a8a';
+const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', GREEN = '#8fd46a', AMBER = '#ffb070', RED = '#ff9a8a';
 const money = n => whole(n || 0);
 /* the board's groups, in the design's order, and each order's short word for a row's right */
 export const ORDER_GROUPS = ['contracts', 'roads', 'bestiary', 'guard', 'train', 'follow'];

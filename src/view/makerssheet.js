@@ -13,7 +13,7 @@ import { standingAt, STEPS } from '../sim/places.js';
 import { addToStash } from '../sim/guild.js';
 import { goods } from '../sim/pack.js';
 import { whole } from '../sim/numfmt.js';
-const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a';
+const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', GREEN = '#8fd46a';
 function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 const n = v => whole(v);
 const say = (h, text) => { h.note = {text, t: 0}; };

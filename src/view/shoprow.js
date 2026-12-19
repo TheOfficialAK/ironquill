@@ -10,12 +10,12 @@
    [{label, fn, col, tip}] small buttons under the row (ON SHOW's ASK buttons). */
 import { nine, blit } from '../gfx/draw.js';
 import { text as T, textWidth, wrap, fit } from '../gfx/font.js';
-import { INK } from '../gfx/iron.js';
+import { ON_BRASS } from '../gfx/iron.js';      // light letters on a brass button (412, the user 19 Dec: "black on yellow is weird")
 import { itemIcon } from './gearart.js';
 import { RCOL } from './itemcard.js';
 import { gearVerdict } from '../sim/verdict.js';
 
-const CREAM = '#e6e8ec', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a';
+const CREAM = '#e6e8ec', FAINT = '#a2a8b4', GOLD = '#f2c55e', GREEN = '#8fd46a';
 /* the verdict in a few words for a row: "Better for Hazel: +3%", "No one gains" */
 export function rowVerdict(G, it){ const V = gearVerdict(G, it, 'shop'); return V ? {text: V.k === 'give' ? V.short : 'No one gains', up: V.k === 'give', V} : {text: '', up: false, V: null}; }
 export function shopRow(h, g, x, w, it, o){
@@ -31,7 +31,7 @@ export function shopRow(h, g, x, w, it, o){
     NL.forEach((l, i) => T(g, l, x + 40, ty + i*10, RCOL[it.rar] || CREAM)); SL.forEach((l, i) => T(g, l, x + 40, ty + (NL.length + i)*10, R.up ? GREEN : FAINT));
     h.hits.push({x: x + 8, y: by, w: w - 16 - bw - 6, h: rh, fn: open, tip: {item: it}});
     if (b){ const bx = x + w - 12 - bw, yy = by + Math.round((rh - TB)/2), main = R.up && !b.off;
-      nine(g, 'plate', bx, yy, bw, TB, 4, main ? 'brass' : null); T(g, fit(b.label, bw - 8), bx + bw/2, yy + Math.round(TB/2) - 3, main ? INK : b.off ? FAINT : b.on ? GREEN : GOLD, 'center');
+      nine(g, 'plate', bx, yy, bw, TB, 4, main ? 'brass' : null); T(g, fit(b.label, bw - 8), bx + bw/2, yy + Math.round(TB/2) - 3, main ? ON_BRASS : b.off ? FAINT : b.on ? GREEN : GOLD, 'center');
       h.hits.push({x: bx, y: yy, w: bw, h: TB, fn: b.fn, tip: b.tip}); }
     let ry = by + rh + 3; for (const row of urows){ let bx = x + 40; for (const i of row){ const u = U[i];
         nine(g, 'plate', bx, ry, uw[i], TB, 4); T(g, fit(u.label, uw[i] - 8), bx + uw[i]/2, ry + Math.round(TB/2) - 3, u.col || GOLD, 'center'); h.hits.push({x: bx, y: ry, w: uw[i], h: TB, fn: u.fn, tip: u.tip}); bx += uw[i] + 6; }

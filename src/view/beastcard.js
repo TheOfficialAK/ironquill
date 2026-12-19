@@ -12,7 +12,7 @@ import { text as T, wrap } from '../gfx/font.js';
 import { askWords, giantWords, answerBeast, answerGiant } from '../sim/beasts.js';
 import { questAsk } from '../sim/questlog.js';
 
-const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e';
+const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e';
 const STEWARD = ' (THE STEWARD\'S CALL)';
 function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 const busy = h => { const G = h.guild, R = G && G.realm; if (!R || h.catchUp) return true; return !!((R.campAsk && !R.campAsk.answer) || (R.seatAsk && !R.seatAsk.answer) || (R.epics && R.epics.ask && !R.epics.ask.answer) || questAsk(G)); };

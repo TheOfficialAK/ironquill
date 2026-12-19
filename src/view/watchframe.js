@@ -26,7 +26,7 @@ import { FEEL } from './tapfeel.js';
 import { liveDraw } from './framepace.js';
 import { whole } from '../sim/numfmt.js';
 
-const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a', AMBER = '#ffb070', SHADOW = 'rgba(20,16,34,';
+const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', GREEN = '#8fd46a', AMBER = '#ffb070', SHADOW = 'rgba(20,16,34,';
 export const WATCH = {herald: 4.5, ribbon: 26, score: 20, card: 64};      // seconds the herald's card stands; the ribbon's, the scoreboard's and the work card's heights (px)
 const nowS = () => (typeof performance !== 'undefined' ? performance.now() : Date.now())/1000;
 const cap1 = s => String(s || '').charAt(0).toUpperCase() + String(s || '').slice(1);

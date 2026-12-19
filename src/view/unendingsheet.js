@@ -14,7 +14,7 @@ import { WAYS, startsFor, climbRecords } from '../sim/climb.js';
 import { climbWaiting } from '../sim/waitroom.js';      // climbs of several guilds (R10 U6); who climbs is chosen on WHO CLIMBS (view/climbmustersheet.js, iq-m5-403)
 import { epicOn, EPICS } from '../sim/epic.js';
 
-const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e';
+const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e';
 function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 export function unendingSheet(h, g, x, y, w, ht, closeBtn){
   const G = h.guild, B = []; panel(g, x, y, w, ht, 'THE UNENDING'); if (closeBtn) closeBtn();

@@ -17,7 +17,7 @@ import { treOpen } from '../sim/treasury.js';
 import { titled } from './sheets.js';
 import { DEFAULT_NAME } from '../sim/guildname.js';      // a sheet's title shows its path (iq-m5-162)
 
-const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e';
+const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e';
 function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 /* the design in words: "Per pale, a wolf's head" */
 export const bannerWords = G => { const H = heraldryOf(G), e = H.em === 'none' ? '' : emName(H.em).replace(/^A /, 'a ').replace(/^An /, 'an ');

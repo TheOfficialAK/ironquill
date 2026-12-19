@@ -28,7 +28,7 @@ import { chip } from './header.js';
 import { pageSplit } from './uiengine.js';
 import { TAP } from './tapslop.js';
 
-const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a', WHY = '#ffb070';
+const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', GREEN = '#8fd46a', WHY = '#ffb070';
 /* the markers by kind (the design: short-lived violet, grand gold, a quest's green; a beast's ember, a giant's red) */
 export const MARK = {short: '#9a7ae0', grand: GOLD, quest: GREEN, beast: '#e08a4a', giant: '#ff9a8a', home: '#8fb4e0'};
 export const NEXT_TABS = ['dungeons', 'towns', 'quests', 'hunts'];

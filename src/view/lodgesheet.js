@@ -16,7 +16,7 @@ import { bedPlan, bedsIn, bedsFull, bedsFullWords } from '../sim/beds.js';      
 import { heroWhere } from '../sim/company.js';
 import { squadSize } from '../sim/squads.js';      // (a squad's heads grow with rank)
 
-const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a';
+const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', GREEN = '#8fd46a';
 function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 const ALL = ['barracks', ...LODGINGS];
 

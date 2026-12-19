@@ -21,7 +21,7 @@ export function tipPages(rows, room){
 /* where the card goes: under what was tapped if it fits, else above it, else wherever it fits between top and bottom */
 export function tipGeom(tip, a, W, top, bottom, pg){
   const cw = Math.min(TIP_W, W - 16), all = tipLines(tip, cw), pages = tipPages(all, bottom - top), p = Math.min(pg || 0, pages.length - 1);
-  const rows = pages.length > 1 ? pages[p].concat([{l: `PAGE ${p + 1} OF ${pages.length}`, col: '#707684', gap: 4, pager: true}]) : pages[0];
+  const rows = pages.length > 1 ? pages[p].concat([{l: `PAGE ${p + 1} OF ${pages.length}`, col: '#a2a8b4', gap: 4, pager: true}]) : pages[0];
   const ch = 10 + rows.reduce((s, r) => s + 10 + r.gap, 0);
   const A = a || {x: W/2, y: (top + bottom)/2 - ch/2 - 6, w: 0, h: 0};
   const x = Math.round(Math.max(8, Math.min(W - 8 - cw, A.x + A.w/2 - cw/2)));

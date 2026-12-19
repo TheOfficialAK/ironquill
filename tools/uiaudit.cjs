@@ -728,6 +728,29 @@ const STATES = [
           for (const b of A.fills || []) if (b.cv === t.cv && b.seq < t.seq && mx >= b.x && mx < b.x + b.w && my >= b.y && my < b.y + b.h && t.y >= b.y - 2 && t.y + t.h <= b.y + b.h + 2 && (!f || b.seq > f.seq)) f = b;
           if (f && (t.x < f.x - 1 || t.x + t.w > f.x + f.w + 1)) spill.push(`"${t.str}" runs out of its ${f.w}x${f.h} box at ${f.x},${f.y}`); }
         for (const s of spill) edge.push(s);
+        // every line on a menu reads at least 4.5 to 1 against the panel it sits on (412, the user 19 Dec: "text colour", the
+        // auction's grey lines hard to read on the dark panel): WCAG's relative luminance; the panel's colour read from the
+        // pixels round the line (the commonest solid colour that is not the letters'), the letters' from the colour the line
+        // was drawn in, laid over the panel by its alpha. On the iPhone 16 Pro's width (402) and while a sheet is up; a line
+        // whose letters are not on screen (covered) is passed by. No allowance: no menu text is drawn as a disabled grey under
+        // 4.5 to 1. Read now, before anything below draws another frame. Printed as "contrast:"
+        const lowRaw = [], low = []; if (innerWidth === 402){ const hex = c => /^#[0-9a-f]{6}$/.test(c || '') ? [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)] : null;
+          const lum = c => { const f = v => { v /= 255; return v <= .03928 ? v/12.92 : Math.pow((v + .055)/1.055, 2.4); }; return .2126*f(c[0]) + .7152*f(c[1]) + .0722*f(c[2]); };
+          const ratio = (a, b) => { const la = lum(a), lb = lum(b); return (Math.max(la, lb) + .05)/(Math.min(la, lb) + .05); }, near = (a, b, d) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) <= d;
+          const toHex = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+          const onPanel = t => { const mx = t.x + t.w/2, my = t.y + 3; return A.boxes.some(bx => (bx.n === 'slate' || bx.n === 'plate') && mx >= bx.x && mx < bx.x + bx.w && my >= bx.y && my < bx.y + bx.h) || (A.under || []).some(b => b.cv === t.cv && b.seq < t.seq && mx >= b.x && mx < b.x + b.w && my >= b.y && my < b.y + b.h); };
+          const done = new Set();
+          for (const t of T){ const c0 = hex(t.col), key = t.str + '|' + t.x + '|' + t.y; if (!c0 || !t.cv || !t.cv.getContext || !(t.alpha > .05) || done.has(key) || !onPanel(t)) continue; done.add(key);
+            const m = t.tf || [1, 1, 0, 0], X = Math.floor(t.x*m[0] + m[2]) - 1, Y = Math.floor(t.y*m[1] + m[3]) - 1, Wd = Math.ceil(t.w*m[0]) + 2, Ht = Math.ceil(7*m[1]) + 2;
+            if (X < 0 || Y < 0 || X + Wd > t.cv.width || Y + Ht > t.cv.height || Wd < 3) continue;
+            let px = null; try { const cx = t.cv.getContext('2d'); px = cx && cx.getImageData(X, Y, Wd, Ht).data; } catch (e) {} if (!px) continue;
+            const count = new Map(); let solid = 0; for (let i = 0; i < px.length; i += 4){ if (px[i + 3] < 255) continue; solid++; const c = [px[i], px[i + 1], px[i + 2]]; if (near(c, c0, 40)) continue; const k = c.join(','); count.set(k, (count.get(k) || 0) + 1); }
+            let bg = null, best = 0; for (const [k, n] of count) if (n > best){ best = n; bg = k.split(',').map(Number); }
+            if (!bg || best < .2*(px.length/4)) continue;      // (no one solid ground round the line: over the scene, or a picture)
+            const a = Math.min(1, t.alpha), fg = c0.map((v, i) => v*a + bg[i]*(1 - a));
+            let shown = false; for (let i = 0; i < px.length && !shown; i += 4) if (near([px[i], px[i + 1], px[i + 2]], fg, 30)) shown = true;
+            if (!shown) continue;
+            const r = ratio(fg, bg); if (r < 4.5) lowRaw.push({k: t.col + ' on ' + toHex(bg), line: `"${t.str.trim().slice(0, 40)}" ${r.toFixed(2)} to 1 (${t.col}${a < 1 ? ' at ' + a.toFixed(2) : ''} on ${toHex(bg)}): under 4.5 to 1`}); } }
         for (const t of T) if (/\bdyn[0-9a-z]*_[a-z]+\d+|\[object Object\]/.test(t.str)) edge.push(`"${t.str}" shows a raw id, not a name (iq-m5-408: a place's own name, never its id)`);
         // rows of buttons on a card evenly laid (iq-m5-330c, the user: "big uneven gaps between its button rows"): two rows of
         // plates one above the other in the same column, nothing between them, more than half again a button's height apart
@@ -741,7 +764,8 @@ const STATES = [
             if (!between && gap > Math.max(10, ha*1.5) && gap < ha*6) edge.push(`button rows ${Math.round(gap)} apart at ${x0a},${ya} (the buttons ${ha} high): lay them evenly, the gap between rows as between buttons`); } }
         // faint words written straight over the scene with nothing under them (iq-m5-062, the user: the hall's "8 at home
         // · 4 out" sat bare on the grass): on a map screen, a line in the faint colour must sit on a plate, panel or box
-        if (!q.hud.modal || ['hallmap', 'realm', 'town', 'camp'].includes(q.hud.modal.k)) for (const t of T){ if (t.col !== '#707684' || !t.cv || t.alpha < .5) continue; const mx = t.x + t.w/2, my = t.y + 3;
+        // (the faint colour #a2a8b4 since 412, raised from #707684 to read 4.5 to 1)
+        if (!q.hud.modal || ['hallmap', 'realm', 'town', 'camp'].includes(q.hud.modal.k)) for (const t of T){ if (t.col !== '#a2a8b4' || !t.cv || t.alpha < .5) continue; const mx = t.x + t.w/2, my = t.y + 3;
           const backed = A.boxes.some(bx => mx >= bx.x && mx < bx.x + bx.w && my >= bx.y && my < bx.y + bx.h) || (A.under || []).some(b => b.cv === t.cv && b.seq < t.seq && mx >= b.x && mx < b.x + b.w && my >= b.y && my < b.y + b.h);
           if (!backed) edge.push(`"${t.str}" is faint text on the bare scene, with no plate under it`); }
         // nothing is drawn under the iOS top fade (the header sits below the inset plus a margin)
@@ -754,6 +778,7 @@ const STATES = [
         // inside the sheet put away first); and the tab bar lights the tab that owns what is on screen by the table of sheets
         // (src/view/sheets.js). Every sheet opened must be in that table. Printed as "nav:"
         const nav = []; { let SH = null; try { SH = await import('/src/view/sheets.js'); } catch (e) {}
+          { const M0 = q.hud.modal; if (M0 && SH && !SH.isScene(M0.k)){ const by = new Map(); for (const o of lowRaw){ const e = by.get(o.k); if (e) e.n++; else by.set(o.k, {line: o.line, n: 1}); } for (const e of by.values()) low.push(e.line + (e.n > 1 ? ` (and ${e.n - 1} more lines in the same colours)` : '')); } }      // (412) the contrast check's lines, on a sheet, one a pair of colours
           const M = q.hud.modal, shown = M && !(q.start && q.start.on) && !q.hud.catchUp && !q.hud.arriving && !(q.hud.mode === 'run' && q.run && q.run.result);
           // the game's speed and pause wherever game time runs (iq-m5-290, the user, 14 Nov: "the speed toggle (and pause) should be
           // seen everywhere that is (could be) affected by it"): every scene's own screen has its two buttons
@@ -875,7 +900,7 @@ const STATES = [
               if (JSON.stringify(G) !== gs) back(G, JSON.parse(gs)); H._modal = m0; for (const k of FIELDS) H[k] = keep[k]; if (H.pg && deep(H.pg) !== pg0) back(H.pg, JSON.parse(pg0)); } }
           finally { for (const k of ons) H[k] = orig[k]; H._ghost = ghost; H._modal = m0; } }
         { const MV = globalThis.__IQ_MEASURING; if (MV && MV.stray){ edge.push(`words written on the screen while a sheet was only being measured (${MV.stray} lines, the last "${String(MV.last).slice(0, 40)}"): they stand over the page (411, the user's SETTINGS)`); MV.stray = 0; } }
-        return {hudBox, tap, tapWarn: tapWarn.length, chron, press: reach.concat(press), nav, foot, over, off, edge: [...new Set(edge)], missing: [...A.missing], cut: [...new Set(A.cut || [])], fade, tipsBad, seen, dangle, said: T.map(t => t.str).concat(labelSaid), deadT: T.map(t => ({str: t.str, x: t.x, y: t.y, w: t.w})), deadH: HS, dots: (A.dots || []).length, book: !!(q.hud.modal && q.hud.modal.k === 'handbook')};
+        return {hudBox, tap, tapWarn: tapWarn.length, chron, press: reach.concat(press), low, nav, foot, over, off, edge: [...new Set(edge)], missing: [...A.missing], cut: [...new Set(A.cut || [])], fade, tipsBad, seen, dangle, said: T.map(t => t.str).concat(labelSaid), deadT: T.map(t => ({str: t.str, x: t.x, y: t.y, w: t.w})), deadH: HS, dots: (A.dots || []).length, book: !!(q.hud.modal && q.hud.modal.k === 'handbook')};
       }, [js, process.env.TIPS !== '0', PRESS]); } catch (e) { problems++; console.log(`${phone} · ${name}
    error: ${String(e).split('\n')[0]}`); continue; }
       res.missing.forEach(m => missing.add(m));
@@ -885,7 +910,7 @@ const STATES = [
       tapWarnAll += res.tapWarn || 0;
       res.tap = res.tap.map(t => t.line);
       if (res.hudBox.length || res.tap.length || res.chron.length || res.press.length){ problems++; console.log(`${phone} · ${name}`); for (const o of res.hudBox) console.log('   hud box: ' + o); for (const o of res.tap) console.log('   tap: ' + o); for (const o of res.chron) console.log('   chronicle: ' + o); for (const o of res.press) console.log('   press: ' + o); }
-      if (res.nav.length || res.foot.length || res.over.length || res.off.length || res.edge.length || res.cut.length || res.fade.length || res.tipsBad.length || res.seen.length || res.dangle.length || res.words.length || res.dead.length){ problems++; console.log(`${phone} · ${name}`); for (const o of res.nav) console.log('   nav: ' + o); for (const o of res.foot) console.log('   screen: ' + o); for (const o of res.words) console.log('   words: ' + o); for (const o of res.dead) console.log('   dead end: ' + o); for (const o of res.dangle) console.log('   line break: ' + o); for (const o of res.seen) console.log('   see-through: ' + o); for (const o of res.tipsBad) console.log('   tooltip: ' + o); for (const o of res.cut) console.log('   cut short: ' + o); for (const o of res.fade) console.log('   under the top fade: ' + o); for (const o of res.over) console.log('   overlap: ' + o); for (const o of res.edge) console.log('   edge: ' + o); for (const o of res.off) console.log('   off screen: ' + o);
+      if (res.low.length || res.nav.length || res.foot.length || res.over.length || res.off.length || res.edge.length || res.cut.length || res.fade.length || res.tipsBad.length || res.seen.length || res.dangle.length || res.words.length || res.dead.length){ problems++; console.log(`${phone} · ${name}`); for (const o of res.low) console.log('   contrast: ' + o); for (const o of res.nav) console.log('   nav: ' + o); for (const o of res.foot) console.log('   screen: ' + o); for (const o of res.words) console.log('   words: ' + o); for (const o of res.dead) console.log('   dead end: ' + o); for (const o of res.dangle) console.log('   line break: ' + o); for (const o of res.seen) console.log('   see-through: ' + o); for (const o of res.tipsBad) console.log('   tooltip: ' + o); for (const o of res.cut) console.log('   cut short: ' + o); for (const o of res.fade) console.log('   under the top fade: ' + o); for (const o of res.over) console.log('   overlap: ' + o); for (const o of res.edge) console.log('   edge: ' + o); for (const o of res.off) console.log('   off screen: ' + o);
         await p.screenshot({path: `${OUT}/${phone.replace(/ /g, '_')}_${name}.png`}); }
       else if (process.env.ALL) await p.screenshot({path: `${OUT}/${phone.replace(/ /g, '_')}_${name}.png`});
     }

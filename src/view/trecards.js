@@ -8,7 +8,7 @@ import { HOUR } from '../sim/realm.js';
 import { titled } from './sheets.js';
 import { askFirst } from './askfirst.js';      // a spend asks first (iq-m5-406)      // a sheet's title shows its path (iq-m5-162)
 
-export const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a', ORANGE = '#ffb070';
+export const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', GREEN = '#8fd46a', ORANGE = '#ffb070';
 export const n = v => whole(v);
 export const cap = s => String(s).charAt(0).toUpperCase() + String(s).slice(1);
 export const say = (h, text) => { h.note = {text, t: 0}; };
@@ -19,8 +19,12 @@ export function panel(g, x, y, w, h, title){
 }
 /* a button whose hit runs fn */
 export const btn = (h, g, x, y, w, label, fn, col) => { h.button(g, x, y, w, label, null, col); h.hits[h.hits.length - 1].fn = fn; };
-/* a heading row (with its tip) */
-export const head = (h, g, x, w, text, tip, right, rcol) => ({h: 13, head: true, draw: by => { h.tipT(g, text, x + 10, by + 1, GOLD, 'left', tip); if (right) T(g, right, x + w - 10, by + 1, rcol || DIM, 'right'); }});
+/* a heading row (with its tip). (412, the menus set against the owner's pick, the iron and brass mockup C, 19 Dec: "looks a
+   bit different from what the mockups were") a section's heading in grey capitals with a thin rule running on to the right
+   edge (or to the words at its right), as the mockup draws IN THE HUNT and RUNNING LOW; gold is kept for a card's own name */
+export const head = (h, g, x, w, text, tip, right, rcol) => ({h: 13, head: true, draw: by => { const tw = h.tipT(g, text, x + 10, by + 1, FAINT, 'left', tip) || textWidth(text);
+  const rw = right ? T(g, right, x + w - 10, by + 1, rcol || DIM, 'right') + 6 : 0, rx = x + 16 + tw, re = x + w - 10 - rw;
+  if (re - rx >= 8){ g.fillStyle = '#4a5060'; g.fillRect(rx, by + 4, re - rx, 1); } }});
 /* a heading kept on the same page as what follows it */
 export const keep = L => { const out = []; for (let i = 0; i < L.length; i++){ const b = L[i], c = L[i + 1]; if (b.head && c && !c.head){ out.push({h: b.h + c.h, draw: by => { b.draw(by); c.draw(by + b.h); }}); i++; } else out.push(b); } return out; };
 export const soon = hrs => hrs >= 36 ? `in about ${Math.round(hrs/24)} days` : `in about ${Math.max(1, Math.round(hrs))} hours`;

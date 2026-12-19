@@ -131,10 +131,11 @@ export function text(g, str, x, y, col, align, shadow){
   const mw = str && str.maxw; str = fillGuild(String(str)); const tight = mw != null && textWidth(str) > mw;
   const w = textWidth(str, tight);
   x = Math.round(align === 'right' ? x - w : align === 'center' ? x - w/2 : x); y = Math.round(y);
-  // layout audit (tools/uiaudit.cjs): every string drawn, where, and any character the font lacks
+  // layout audit (tools/uiaudit.cjs): every string drawn, where, and any character the font lacks; tf, the canvas's scale and
+  // shift when it was drawn, so the contrast check finds its pixels (412, the user 19 Dec: "text colour")
   const MS = globalThis.__IQ_MEASURE; if (MS){ if (y > MS.lim) MS.tail = true; else if (y + 8 > MS.max) MS.max = y + 8; }      // a sheet being measured (hud.js)
   const CL = globalThis.__IQ_CLIP, hid = CL && (y < CL[0] || y + 7 > CL[1]);      // a line half out of a scroll window (iq-m5-203) is not on screen to be read
-  const A = globalThis.__IQ_AUDIT; if (A && A.on && !hid){ A.texts.push({str, x, y, w, h: 7, c: g.canvas && g.canvas.width, cv: g.canvas, col: typeof col === 'string' ? col.toLowerCase() : null, alpha: g.globalAlpha, seq: A.seq = (A.seq || 0) + 1}); for (const ch of str) if (!G[ch]) A.missing.add(ch); if (mw != null && w > mw) (A.cut = A.cut || []).push(str); }
+  const A = globalThis.__IQ_AUDIT; if (A && A.on && !hid){ A.texts.push({str, x, y, w, h: 7, c: g.canvas && g.canvas.width, cv: g.canvas, col: typeof col === 'string' ? col.toLowerCase() : null, alpha: g.globalAlpha, tf: g.getTransform ? (m => [m.a, m.d, m.e, m.f])(g.getTransform()) : null, seq: A.seq = (A.seq || 0) + 1}); for (const ch of str) if (!G[ch]) A.missing.add(ch); if (mw != null && w > mw) (A.cut = A.cut || []).push(str); }
   if (shadow !== false) draw(g, str, x, y + 1, shadow || 'rgba(8,4,2,.9)', tight);
   draw(g, str, x, y, col, tight, LEGIBLE.on);
   return w;

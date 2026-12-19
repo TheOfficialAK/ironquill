@@ -15,7 +15,7 @@ import { stickTitles } from './mustersheet.js';
 import { newSquadWhy } from '../sim/squads.js';      // (why the guild has no squad yet)
 import { fixAsh, ashChoices, setAshMuster, warInputs, AF } from '../sim/ashfall.js';
 
-const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff8a7a';
+const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff8a7a';
 function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 export function warMusterSheet(h, g, x, y, w, ht){
   const G = h.guild, A = fixAsh(G), B = [], tb = (s, col, tip, after) => B.push(h.tb(g, s, x + 10, w - 20, col, after == null ? 4 : after, tip));

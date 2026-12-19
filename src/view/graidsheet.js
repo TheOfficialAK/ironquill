@@ -11,7 +11,7 @@ import { titled } from './sheets.js';
 import { dayNo } from '../sim/realm.js';
 import { GRAID_API, GR, fixGraid, raidOf, graidWhy, proposeGraid, launchGraid, cancelGraid, wingParties } from '../sim/guildraid.js';
 
-const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff8a7a';
+const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff8a7a';
 export { GRAID_API };
 function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 

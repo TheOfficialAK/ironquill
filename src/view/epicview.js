@@ -15,7 +15,7 @@ import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { titled } from './sheets.js';
 import { EPICS, epicOn, epicCard, answerCard, answerEpic, fixEpics, BUDGETS, BUDGET_NAME, budgetWord, stageNow, wayList, KIT, epicReady, lowBudget, cardWords } from '../sim/epic.js';
 
-const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a', AMBER = '#ffb070', RED = '#ff8a7a';
+const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', GREEN = '#8fd46a', AMBER = '#ffb070', RED = '#ff8a7a';
 function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 const budCol = v => v >= .66 ? GREEN : v >= .34 ? CREAM : v >= .22 ? AMBER : RED;
 

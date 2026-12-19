@@ -17,7 +17,7 @@ import { companyPlace } from '../sim/company.js';
 import { fitChoices, setFitFor } from '../sim/wayfare.js';
 const SLOT_WORD = {weapon: 'weapon', offhand: 'off hand', helm: 'head', chest: 'chest', gloves: 'hands', boots: 'feet'};      // (the craft's slots, sim/fitting.js FIT)
 
-const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a';
+const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', GREEN = '#8fd46a';
 const RCOL = {com: '#bdb6cc', anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
 function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 /* the Company here, as the life engine has them (the trip's party in the town), else its members */

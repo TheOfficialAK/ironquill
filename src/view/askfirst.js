@@ -12,7 +12,7 @@
 import { nine } from '../gfx/draw.js';
 import { text as T, wrap, fit } from '../gfx/font.js';
 
-const CREAM = '#e6e8ec', DIM = '#a8adb8', GOLD = '#f2c55e', RED = '#ff9a8a';
+const CREAM = '#e6e8ec', DIM = '#c8ccd4', GOLD = '#f2c55e', RED = '#ff9a8a';
 
 /* every change that asks first, and where its button is (kept for the check, tools/police/askfirst406.mjs) */
 export const ASK_FIRST = {

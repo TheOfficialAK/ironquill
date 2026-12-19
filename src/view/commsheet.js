@@ -7,7 +7,7 @@ import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap, fit } from '../gfx/font.js';
 import { commBoard, pinComm, chooseReward } from '../sim/commissions.js';
 
-const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a', NOTE = '#d8c48a';
+const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', GREEN = '#8fd46a', NOTE = '#d8c48a';
 const leftWords = n => n <= 1 ? 'comes down today' : n === 2 ? 'comes down tomorrow' : `comes down in ${n} days`;
 /* the blocks (iq-m5-334u, the shared pattern M3 A): the met weeklies waiting on your choice first, then the weeklies, then
    the dailies, each a row: the title, PIN on the right, then what it asks and one line of how far it has come, when it

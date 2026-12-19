@@ -24,7 +24,7 @@ import { guildCols } from '../sim/livery.js';
 import { HOUR } from '../sim/realm.js';
 import { ridesOf, rideAt, rideWords, RIDE, RIDE_SETS, namesWord } from './rides.js';
 
-const CREAM = '#e6e8ec', DIM = '#a8adb8', GOLD = '#f2c55e', FAINT = '#707684';
+const CREAM = '#e6e8ec', DIM = '#c8ccd4', GOLD = '#f2c55e', FAINT = '#a2a8b4';
 export const RIDE_NOTE = {
   show: 9,          // s a notice stays up when not watched
   hold: 20,         // s a notice waits for a page to be put away before it is let go
