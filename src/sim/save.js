@@ -100,19 +100,51 @@ export function loadGuild(raw, snapRaw){
   }
   return {guild: fixGuild(null), source: 'new', from: 0, to: SAVE_VER, migrated: false, newer: false, problem: (tries.join('; ') || 'no save could be loaded') + '; a new guild was started and the old save kept aside'};
 }
-/* the contract under way: replayed from its seed to the tick it was saved at, within a time budget (src/main.js steps it
-   in slices behind the start page). Returns {run, ticks, problem}: run null when it cannot be replayed (the caller begins
-   the contract again at its door) */
-export function resumeRun(s, ctx, newRun, step, budgetMs = 6000){
-  if (!s || s.seed == null || !s.ropts) return {run: null, ticks: 0, problem: null};
-  let run = null;
+/* the contract under way: replayed from its seed to the tick it was saved at. (412, an outside review of 411: the replay
+   stopped after six seconds of work wherever it had got to and the contract was handed over from there, rewound, and the
+   cloud's took those seconds of the screen in one go; a real day-3 save takes about eight in node) It is now a job that is
+   only ever handed over whole: replayBegin sets it up, replaySlice plays it on for a slice of time (at least one step),
+   and it is done at the saved tick or the contract's end; a slice that moves the contract on not at all ends it as a
+   problem (the caller begins the contract again at its door, the save kept aside), never a contract part replayed.
+   replayAll runs the slices with a pause between them (main.js: a turn for the screen, never more than RESTORE.slice ms
+   of work at a time), and stops with nothing handed over when the caller no longer wants it (still() false: the guild
+   changed under it). resumeRun runs the job in one go (the save checks). Each returns the job {run, target, done,
+   problem, stuck, cancelled}: run null unless the contract was picked up whole */
+export const RESTORE = {slice: 60};
+const REPLAY_PROBLEM = m => `the contract could not be picked up where it was (${m}); it begins again at the dungeon's door`;
+export function replayBegin(s, ctx, newRun){
+  if (!s || s.seed == null || !s.ropts) return {run: null, target: 0, done: true, problem: null, none: true};
   try {
-    run = newRun(Object.assign({seed: s.seed, heard: ctx.heard || [], know: s.know || ctx.know || {}, growth: s.growth || ctx.growth || {}, guild: s.guildStart}, s.ropts));
+    const run = newRun(Object.assign({seed: s.seed, heard: ctx.heard || [], know: s.know || ctx.know || {}, growth: s.growth || ctx.growth || {}, guild: s.guildStart}, s.ropts));
     run.site = s.site; run.ropts = s.ropts; run.guildStart = s.guildStart || null; run.knowAtStart = s.know || Object.assign({}, ctx.know || {}); run.growthAtStart = s.growth || Object.assign({}, ctx.growth || {});
-    const t0 = Date.now(); while (run.tick < s.ticks && !run.result && Date.now() - t0 < budgetMs) step(run);
-    if (run.events) run.events.length = 0;
-    return {run, ticks: run.tick, problem: null};
-  } catch (e){ return {run: null, ticks: 0, problem: `the contract could not be picked up where it was (${e.message}); it begins again at the dungeon's door`}; }
+    const J = {run: null, target: s.ticks || 0, done: false, problem: null, slices: 0, live: run};
+    if (run.tick >= J.target || run.result) replayEnd(J);
+    return J;
+  } catch (e){ return {run: null, target: 0, done: true, problem: REPLAY_PROBLEM(e.message)}; }
+}
+function replayEnd(J){ const run = J.live; J.live = null; if (run.events) run.events.length = 0; J.run = run; J.done = true; return J; }
+export function replaySlice(J, step, now, ms){
+  if (J.done) return J;
+  const run = J.live, t0 = now(), from = run.tick;
+  try { do step(run); while (run.tick < J.target && !run.result && now() - t0 < ms); }
+  catch (e){ J.live = null; J.done = true; J.problem = REPLAY_PROBLEM(e.message); return J; }
+  J.slices++;
+  if (run.tick >= J.target || run.result) return replayEnd(J);
+  if (!(run.tick > from)){ J.live = null; J.done = true; J.stuck = true; J.problem = REPLAY_PROBLEM(`it stood still at tick ${run.tick} of ${J.target}`); }
+  return J;
+}
+export async function replayAll(J, step, o = {}){
+  const now = o.now || (() => Date.now()), ms = o.ms ?? RESTORE.slice;
+  while (!J.done){
+    if (o.still && !o.still()){ J.live = null; J.done = true; J.cancelled = true; break; }
+    replaySlice(J, step, now, ms); if (o.onSlice) o.onSlice(J);
+    if (!J.done && o.pause) await o.pause();
+  }
+  return J;
+}
+export function resumeRun(s, ctx, newRun, step){
+  const J = replayBegin(s, ctx, newRun); while (!J.done) replaySlice(J, step, () => 0, Infinity);
+  return {run: J.run, ticks: J.run ? J.run.tick : 0, problem: J.problem};
 }
 /* a guild from the cloud (src/net/cloud.js adopt), brought up to date like a local one */
 export function adoptGuild(g0){ migrate(g0); return fixGuild(g0); }

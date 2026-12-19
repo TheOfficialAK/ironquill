@@ -69,7 +69,7 @@ const wipeOf = S => (S && S.guild && S.guild.wipe) || null;
 const freshLocal = L => !(L.baseV > 0) && (!L.guild || (!L.guild.wipe && !(L.guild.contracts > 0) && (L.guild.clock || 0) < 3600));
 
 export class Cloud {
-  /* hooks: getLocal() -> save, adopt(save), setBase(v, seed), pause(bool) */
+  /* hooks: getLocal() -> save, adopt(save), setBase(v, seed), pause(bool), busy() -> nothing may be uploaded yet (412) */
   /* (iq-m5-282) the save light's words while the cloud has been silent past CONFIRM.slow: since when, and its last error */
   waitWords(who){
     if (this.status !== 'SYNCING' || !this.syncSince || Date.now() - this.syncSince <= CONFIRM.slow) return null;
@@ -303,20 +303,45 @@ export class Cloud {
     this.relistenN = 0; this.confirmed = true; this.status = 'SAVED'; this.claim(true);
     this.queued = true; this.flush();
   }
+  /* (412, an outside review of 411: KEEP CLOUD or KEEP THIS DEVICE went on when the save not chosen could not be written
+     as the backup, so that save was gone) the choice is carried out only once the backup has landed: a backup refused
+     keeps the card up and the game paused, said on the save light, and the player presses again; a press while one is on
+     its way does nothing; a cloud save that moved on meanwhile is put on the card again, never overwritten unseen */
   async resolve(which){
-    const o = this.overlay; if (!o || o.kind !== 'conflict') return;
-    const keep = which === 'cloud' ? o.remote : o.local, other = which === 'cloud' ? o.local : o.remote;
-    try { await this.writeSave('run_backup', wire({...other, keptAt: Date.now(), from: which === 'cloud' ? 'device' : 'cloud'})); } catch (e){ note('backup', e.code || e.message); }
+    const o = this.overlay; if (!o || o.kind !== 'conflict' || this.resolving) return false;
+    const u = this.user, other = which === 'cloud' ? o.local : o.remote;
+    this.resolving = true;
+    try { await this.writeSave('run_backup', wire({...other, keptAt: Date.now(), from: which === 'cloud' ? 'device' : 'cloud'})); }
+    catch (e){ this.resolving = false; note('backup', e.code || e.message); if (this.user !== u) return false;
+      this.lastErr = {code: 'backup: ' + (e.code || e.message), at: Date.now(), kind: 'push'}; this.status = this.offWord(); return false; }
+    this.resolving = false;
+    if (this.user !== u || this.overlay !== o) return false;      // (the account or the question changed while the backup was written)
+    if (this.remote && this.remote !== o.remote && (this.remote.v || 0) > (o.remote.v || 0)){ this.overlay = {kind: 'conflict', local: o.local, remote: this.remote}; return false; }
+    if (this.lastErr && /^backup: /.test(String(this.lastErr.code))) this.lastErr = null;
     if (which === 'cloud') this.h.adopt(o.remote);
     this.base(o.remote.v, o.remote.seed, o.remote);
-    this.overlay = null; this.h.pause(false); this.confirm();
+    this.overlay = null; this.h.pause(false); this.confirm(); return true;
   }
+  /* (412, the same review: RUN IT HERE went on with the save already in memory when the cloud could not be read, adopting
+     an older save, claiming the guild and uploading over the other device's) the takeover goes on only with the cloud's
+     save read fresh from the server: a read refused, or served only from the device's own copy, keeps the card up and the
+     game paused, said on the save light, and the player presses again; an answer that comes after the account changed or
+     the card was replaced is dropped; a press while a read is on its way does nothing */
   async takeOver(){
-    this.overlay = null; this.status = 'SYNCING';
-    try { const s = await this.F.getDoc(this.runRef); this.remote = await this.readSave(s.exists() ? s.data() : null); } catch (e) { note('read', e.message); }
-    const R = this.remote;
+    const o = this.overlay; if (this.taking || (o && o.kind !== 'elsewhere')) return false;
+    const u = this.user; this.taking = true; this.status = 'SYNCING';
+    let R = null;
+    try { const s = await this.F.getDoc(this.runRef);
+      if (s && s.metadata && s.metadata.fromCache) throw {code: 'unavailable', message: 'only this device\'s copy could be read'};
+      R = await this.readSave(s.exists() ? s.data() : null); }
+    catch (e){ this.taking = false; note('read', e.code || e.message); if (this.user !== u) return false;
+      this.lastErr = {code: 'read: ' + (e.code || e.message), at: Date.now(), kind: 'read'}; this.status = this.offWord(); return false; }
+    this.taking = false;
+    if (this.user !== u || this.overlay !== o) return false;
+    this.remote = R; this.heard(); if (this.lastErr && this.lastErr.kind === 'read') this.lastErr = null;
+    this.overlay = null;
     if (R){ this.h.adopt(R); this.base(R.v, R.seed, R); }
-    this.h.pause(false); this.confirm();
+    this.h.pause(false); this.confirm(); return true;
   }
   async claim(force){      /* (force: the guild was just settled as this device's, or taken over by the player) */
     if (!this.confirmed || !this.user) return;
@@ -366,7 +391,7 @@ export class Cloud {
     if (!this.timer) this.timer = setTimeout(() => { this.timer = 0; this.flush(); }, Math.max(1500, GAP.ms - (Date.now() - (this.sentAt || 0)))); }      /* (one write in GAP.ms, iq-m5-324a) */
   async flush(){
     if (!this.queued) return;
-    if (!this.user || !this.confirmed || !this.leaseHeld || this.overlay || this.holdPush) return;  // stays queued (holdPush: the two saves being swapped, iq-m5-223); confirm/takeOver/resume call flush again
+    if (!this.user || !this.confirmed || !this.leaseHeld || this.overlay || this.holdPush || (this.h.busy && this.h.busy())) return;  /* (busy: a contract still being picked up, main.js restoring, 412) */  // stays queued (holdPush: the two saves being swapped, iq-m5-223); confirm/takeOver/resume call flush again
     // (13 Nov, the user: still "Offline" after the app came back: an app on the Home Screen often says it is offline for a
     // while after it returns, though it is not; the save is tried all the same, and only a save that fails says offline)
     // (iq-m5-289) one save on its way at a time: two at once could reach the cloud out of order (each is packed first),
