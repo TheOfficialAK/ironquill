@@ -23,7 +23,7 @@ import { rangeModels } from './rangeart.js';      /* (R10b: a town building's ra
 import { footOf, modelOf, rotOf, lookOf } from '../world/catalogue.js';
 import { PixelLru } from '../gfx/lru.js';
 import { picture, pixPicture } from '../gfx/picture.js';
-import { stripKey } from './steady.js';      // a strip's depth, shared with the depth check (iq-m5-341)
+import { stripKey, segRects, segN } from './steady.js';      // a strip's depth, shared with the depth check (iq-m5-341)
 import { stallDecode } from '../world/identity.js';      // a place's own stalls: cloth, shape, goods (iq-m5-269)
 import { SHADE, blurA, shadeCanvas, shadeImage } from '../gfx/shade.js';
 import { TROPHY_MAT } from './trophyart.js';
@@ -354,6 +354,16 @@ export function* modelPix(md){
   const strips = [];
   for (let sx = 0; sx < CW; sx += TW){ if ((sx & 127) === 0) yield; let y0 = CH, y1 = -1; for (let x = sx; x < Math.min(CW, sx + TW); x++) for (let y = 0; y < CH; y++) if (out[y*CW + x]){ if (y < y0) y0 = y; if (y > y1) y1 = y; }
     if (y1 < 0) continue; strips.push({x: sx, y0, y1: y1 + 1, k: stripKey(fw, fh, Math.round((sx + OX)/TW))}); }      /* (view/steady.js stripKey, which the depth check reads too) */
+  // a long feast board or bench in two-cell sections (412, view/steady.js segRects): every pixel to the section of the piece
+  // its ray met, each section's pixels cut out on their own; painted whole first, so no seam or outline shows between them
+  let segs = null;
+  if (md.seg && fw + fh > 3){ const SR = segRects(fw, fh, md.seg), along = fh > fw, own = new Int8Array(N).fill(-1); yield;
+    segs = SR.map(([dx, dy, w, h]) => ({fx: dx, fy: dy, fw: w, fh: h, x0: 1e9, y0: 1e9, x1: -1, y1: -1}));
+    for (let i = 0; i < N; i++){ if (!out[i]) continue; const px = i % CW, py = (i / CW) | 0, sx = px + .5 + OX, t = T[i] > -1e8 ? T[i] : 0, a = (along ? -K*sx/32 + t*D[1] : K*sx/32 + t*D[0])/K;
+      const k = Math.max(0, Math.min(SR.length - 1, Math.floor(a/md.seg))), q = segs[k]; own[i] = k; if (px < q.x0) q.x0 = px; if (px > q.x1) q.x1 = px; if (py < q.y0) q.y0 = py; if (py > q.y1) q.y1 = py; }
+    yield; segs = segs.filter((q, k) => { if (q.x1 < 0) return false; q.cw = q.x1 - q.x0 + 1; q.ch = q.y1 - q.y0 + 1; q.ox = OX + q.x0; q.oy = OY + q.y0; q.px = new Uint32Array(q.cw*q.ch);
+      for (let y = q.y0; y <= q.y1; y++) for (let x = q.x0; x <= q.x1; x++){ const i = y*CW + x; if (own[i] === k) q.px[(y - q.y0)*q.cw + x - q.x0] = out[i]; }
+      delete q.x0; delete q.y0; delete q.x1; delete q.y1; return true; }); }
   // its shadow on the ground (drawn under everything that stands)
   let sh = null;      // (its pixels here, laid on a canvas by modelFinish: {sun, ao} soft or {px} plain, w, h, ox, oy)
   if (!md.noShadow && SHADE.on){
@@ -381,14 +391,15 @@ export function* modelPix(md){
     if (any) sh = {px: sb, w: sw, h: shh, ox: SX0, oy: SY0}; }
   const P2 = (x, y, z) => { const [u, v] = proj(x, y, z); return [Math.round(u - OX), Math.round(v - OY)]; };
   return {out, ox: OX, oy: OY, cw: CW, ch: CH, strips, sh, glass, winRects, chim: (md.chim || []).map(([x, y, z, k]) => [...P2(x, y, z), k]), furnAt: (md.furn || []).map(([x, y, z]) => [...P2(x, y, z), x, y]), jets: (md.jets || []).map(([x, y, z, k, r]) => [...P2(x, y, z), k, r || 0]),
-    ridges: (md.perch || []).map(([x0, y0, z0, x1, y1, z1]) => [...P2(x0, y0, z0), ...P2(x1, y1, z1)]), px: CW*CH, w: fw, h: fh, hz, obj: true};
+    ridges: (md.perch || []).map(([x0, y0, z0, x1, y1, z1]) => [...P2(x0, y0, z0), ...P2(x1, y1, z1)]), px: CW*CH, w: fw, h: fh, hz, obj: true, segs};
 }
 /* a model's pixels (modelPix) laid on its canvas, its shadow on its own: the painting as it was always returned */
 export function modelFinish(P){ const cv = pixPicture(P.out, P.cw, P.ch);      // (a picture with no context of its own: gfx/picture.js, iq-m5-409 memory)
   let sh = null; const S = P.sh;
   if (S && S.px){ sh = {cv: pixPicture(S.px, S.w, S.h), ox: S.ox, oy: S.oy}; }
   else if (S){ const im = shadeImage(S.sun, S.ao, S.w, S.h, .4, .62); if (im) sh = {cv: picture(im), ox: S.ox, oy: S.oy}; }
-  const B = Object.assign({}, P, {cv, sh}); delete B.out; return B; }
+  const segs = P.segs ? P.segs.map(q => ({fx: q.fx, fy: q.fy, fw: q.fw, fh: q.fh, ox: q.ox, oy: q.oy, cw: q.cw, ch: q.ch, cv: pixPicture(q.px, q.cw, q.ch)})) : null;      // (a long board's sections, each its own picture: 412)
+  const B = Object.assign({}, P, {cv, sh, segs}); delete B.out; return B; }
 
 /* ------------------------------------------------------------------ the models */
 const swapXY = s => {         // the same thing turned a quarter (x and y swapped), for things that lie along a street either way
@@ -4350,29 +4361,53 @@ function scaleZ(S, f){ return S.map(q => { const t = Object.assign({}, q); t.bb 
    high table across the head of a great hall, its linen hanging to the floor on the side it faces. Built along x, one
    cell deep, so a placer turns them a quarter to run along y (v >= 4, or the faced turns: four facings, lit after the
    turn like everything else). The board at a person's belt (src/world/rules.js TABLE_TOP), a bench's seat at the hip.
-   look (v's low bits): a feast table's 1 its linen cloth over the board, 2 bare scrubbed boards (a mess hall's),
-   else a cloth runner down its middle; a high table's its band's colour */
-function feastTable(n, v, sd){ const T = 10, s = [], linen = v & 1, bare = v & 2, top = linen ? T + .35 : T;
-  s.push(box(.04, .1, T - 2.2, n - .04, .9, T, bare ? 'wood' : 'oak'));      // the board, its planks' ends showing
-  const legs = [.38]; for (let x = 2; x < n - .9; x += 2) legs.push(x); legs.push(n - .38);
-  for (const x of legs){ s.push(rod([x, .22, 0], [x, .46, T - 2.2], 1.5, 'oak'), rod([x, .78, 0], [x, .54, T - 2.2], 1.5, 'oak'), box(x - .07, .14, 0, x + .07, .86, 1.3, 'oak'), box(x - .05, .16, T - 3.4, x + .05, .84, T - 2.2, 'oak', {noLine: true})); }
-  s.push(rod([.38, .5, 3.6], [n - .38, .5, 3.6], 1.2, 'oak', {noLine: true}));      // the stretcher between the trestles
-  if (linen) s.push(box(.02, .06, T, n - .02, .94, T + .35, 'cream', {noLine: true}), box(.02, .05, T - 3.2, n - .02, .07, T + .35, 'cream', {noLine: true}), box(.02, .93, T - 3.2, n - .02, .95, T + .35, 'cream', {noLine: true}));
-  else if (!bare) s.push(box(.04, .38, T, n - .04, .62, T + .3, (sd & 1) ? 'red' : 'cloth', {noLine: true}));
-  // laid at every place down both sides: a trencher or a plate, a tankard or a cup; candles down the middle, the food between
+   look (v's low bits): a feast table's 1 laid for a feast (a crimson runner down its middle, pewter at every place), 2 bare scrubbed boards (a mess hall's), else a cloth runner down its middle; a high table's its band's
+   colour.
+   Redrawn as real trestle boards (412; the user, 19 Dec, of the great hall: "the seats(?) look ridiculous", long flat white
+   slabs with dots scattered on them): the board three planks wide, laid in staggered lengths a hair apart so the plank
+   lines and the butt joints show, on a dark bearer; an A-frame trestle at each end and every two cells with its foot and
+   the stretcher between, all in plain sight under the board's edge now no cloth hangs over it; only a runner down the
+   middle (the hall's crimson); each place set as one group at its own edge of the board (a plate with its portion, a
+   tankard with its handle beside it), the shared dishes down the runner between the candles. A bench is two planks on splayed legs.
+   Both are drawn in two-cell sections (view/steady.js segRects, segN): md.seg */
+const PLANK_LEN = [[2.6, 1.9, 2.4, 2.2], [1.4, 2.5, 2.1, 2.7], [2.2, 2.3, 1.8, 2.6]];      // each plank row's board lengths, staggered so no two joints line up
+function planks(n, y0s, z0, z1, m, s, gap){ y0s.forEach(([y0, y1], r) => { let x = 0, j = 0; while (x < n - .02){ const L = PLANK_LEN[r % 3][j++ % 4], x1 = n - x - L < .9 ? n : x + L;
+  s.push(box(x + (x > 0 ? gap/2 : .02), y0, z0, x1 - (x1 < n ? gap/2 : .02), y1, z1, m)); x = x1; } }); }
+function feastTable(n, v, sd){ const T = 10, s = [], feast = v & 1, bare = v & 2, top = T, M = bare ? 'wood' : 'oak';
+  // the trestles: an A-frame across the board at each end and every two cells, a foot under it, a bearer under the board
+  const legs = [.42]; for (let x = 2; x < n - .9; x += 2) legs.push(x); legs.push(n - .42);
+  for (const x of legs){ s.push(rod([x, .2, 0], [x, .44, T - 2.6], 1.6, 'oak'), rod([x, .8, 0], [x, .56, T - 2.6], 1.6, 'oak'), box(x - .08, .12, 0, x + .08, .88, 1.4, 'oak'), box(x - .07, .14, T - 3.8, x + .07, .86, T - 2.6, 'oak')); }
+  s.push(rod([.42, .5, 3.4], [n - .42, .5, 3.4], 1.3, 'oak'));      // the stretcher between the trestles
+  s.push(box(.06, .1, T - 2.6, n - .06, .9, T - .5, 'pittimber', {noLine: true}));      // the bearer the planks lie on (dark in their joints)
+  planks(n, [[.06, .35], [.36, .64], [.65, .94]], T - 2, T, M, s, .07);      // the board: three planks, butted in staggered lengths
+  // the runner down the middle, hung over both ends (never a cloth over the whole board)
+  const RM = feast ? 'crimson' : (sd & 1) ? 'red' : 'cloth';
+  if (!bare){ s.push(box(-.03, .37, T, n + .03, .63, T + .3, RM, {noLine: true}));
+    for (const x of [-.06, n + .03]) s.push(box(x, .37, T - 3, x + .03, .63, T + .3, RM, {noLine: true})); }
+  // every place set as one group at its own edge: a plate with its portion, a tankard with its handle at the right hand, a knife
+  const plate = bare ? 'wood' : feast ? 'steel' : 'pale', mug = k => feast ? 'steel' : ['pale', 'iron', 'clay'][k % 3];
+  for (let k = 0; k < n; k++) for (const f of [0, 1]){ if (hh(k*2 + f, sd, 61) < (bare ? .4 : feast ? 0 : .12)) continue;
+    const y = f ? .79 : .21, x = k + .5 + (hh(k, f, sd) - .5)*.08, sx = f ? 1 : -1, r = hh(k*3 + f, sd, 62);
+    s.push(cyl(x, y, .13, top, top + .5, plate, {noLine: true}));
+    if (r < .35) s.push(ell(x, y, top + 1.4, .08, .06, 1.2, 'bread')); else if (r < .7) s.push(ell(x, y, top + 1.2, .09, .06, 1, 'russet')); else s.push(sph(x, y, top + 1.5, 1.2, 'apple'));
+    const mx = x + .24*sx, my = y - .05*sx; s.push(cyl(mx, my, .055, top, top + 2.6, mug(k + f)), box(mx + .05*sx - .015, my - .012, top + .8, mx + .08*sx + .015, my + .012, top + 2.2, mug(k + f), {noLine: true})); }      // the tankard and its handle
+  // the shared dishes on the runner: a candle between every second pair of places, bread on its board, a bowl of fruit, the roast at the middle
   for (let k = 0; k < n; k++){ const x = k + .5;
-    for (const [y, f] of [[.27, 0], [.73, 1]]){ if (hh(k*2 + f, sd, 61) < (bare ? .45 : .12)) continue; s.push(cyl(x + (hh(k, f, sd) - .5)*.1, y, .1, top, top + .7, bare ? 'wood' : 'pale', {noLine: true}));
-      const t = hh(k*3 + f, sd, 62); s.push(cyl(x + (f ? .22 : -.22), y + (f ? -.08 : .08), .035, top, top + 3, t < .5 ? 'pale' : t < .8 ? 'iron' : 'clay')); }
-    if (k % 2 === 1 && k < n - 1 && !bare){ s.push(cyl(k + 1, .5, .028, top, top + 4.6, 'cream'), box(k + .985, .485, top + 4.6, k + 1.015, .515, top + 6.4, 'fire', {noShadow: true, noLine: true})); }
-    else if (k % 3 === 0 && k !== Math.floor(n/2)) s.push(ell(x, .5, top + 1.3, .14, .07, 2.2, 'bread'));
-    else if (k % 3 === 2) s.push(cyl(x, .5, .12, top, top + .8, 'clay'), sph(x - .04, .5, top + 1.6, 1.3, 'apple'), sph(x + .05, .47, top + 1.7, 1.2, 'apple'), sph(x, .55, top + 2.4, 1.2, 'cabbage')); }
-  if (n >= 3 && !bare){ const x = n/2; s.push(cyl(x, .5, .2, top, top + .6, 'pale', {noLine: true}), ell(x, .5, top + 2.1, .15, .1, 2.8, 'bread'), rod([x - .14, .5, top + 2.3], [x - .26, .44, top + 4.6], .8, 'pale', {noLine: true})); }      // the roast on its platter
-  return {w: n, h: 1, solids: s, dims: {top: T}}; }
-function feastBench(n, v){ const B = 6, m = v & 1 ? 'wood' : 'oak', s = [box(.02, .22, B - 1.6, n - .02, .78, B, m)];
-  const legs = [.26]; for (let x = 2; x < n - .9; x += 2) legs.push(x); legs.push(n - .26);
-  for (const x of legs) s.push(box(x - .06, .26, 0, x + .06, .74, B - 1.6, m));
-  s.push(rod([.26, .5, 1.8], [n - .26, .5, 1.8], 1, m, {noLine: true}));
-  return {w: n, h: 1, solids: s, dims: {seat: B}}; }
+    if (bare){ if (k % 3 === 1) s.push(cyl(x, .5, .1, top, top + 2.6, 'clay')); continue; }
+    if (k % 2 === 1 && k < n - 1){ s.push(cyl(k + 1, .5, .07, top + .3, top + .9, 'steel'), cyl(k + 1, .5, .028, top + .9, top + 5.2, 'cream'), box(k + .985, .485, top + 5.2, k + 1.015, .515, top + 7, 'fire', {noShadow: true, noLine: true})); }
+    if (k === Math.floor(n/2) && n >= 3) continue;
+    if (k % 3 === 0) s.push(box(x - .2, .42, top + .3, x + .2, .58, top + .8, 'wood'), ell(x, .5, top + 2, .14, .06, 1.8, 'bread'));
+    else if (k % 3 === 2) s.push(cyl(x, .5, .12, top + .3, top + 1.4, 'clay', {cut: [cyl(x, .5, .09, top + .9, top + 3, 'clay')]}), sph(x - .04, .5, top + 1.8, 1.3, 'apple'), sph(x + .05, .47, top + 1.9, 1.2, 'apple'), sph(x, .55, top + 2.4, 1.2, 'cabbage')); }
+  if (n >= 3 && !bare){ const x = Math.floor(n/2) + .5; s.push(cyl(x, .5, .2, top + .3, top + .9, feast ? 'steel' : 'pale', {noLine: true}), ell(x, .5, top + 2.4, .15, .1, 2.8, 'bread'), ell(x + .06, .5, top + 3.6, .07, .05, 1.2, 'russet'), rod([x - .14, .5, top + 2.6], [x - .26, .44, top + 4.8], .8, 'pale', {noLine: true})); }      // the roast on its platter
+  return {w: n, h: 1, solids: s, dims: {top: T}, seg: segN('feasttable' + n, n, 1)}; }
+function feastBench(n, v){ const B = 6, m = v & 1 ? 'wood' : 'oak', s = [];
+  // two planks for the seat on a dark bearer, on splayed legs at each end and every two cells, a foot board under each, a stretcher
+  s.push(box(.06, .33, B - 2.4, n - .06, .67, B - .4, 'pittimber', {noLine: true}));
+  planks(n, [[.28, .49], [.51, .72]], B - 1.4, B, m, s, .06);
+  const legs = [.3]; for (let x = 2; x < n - .9; x += 2) legs.push(x); legs.push(n - .3);
+  for (const x of legs) s.push(rod([x, .27, 0], [x, .39, B - 1.4], 1.3, m), rod([x, .73, 0], [x, .61, B - 1.4], 1.3, m), box(x - .06, .24, 0, x + .06, .76, .8, m, {noLine: true}));
+  s.push(rod([.3, .5, 1.8], [n - .3, .5, 1.8], 1, m, {noLine: true}));
+  return {w: n, h: 1, solids: s, dims: {seat: B}, seg: segN('feastbench' + n, n, 1)}; }
 function highTable(n, v, sd){ const T = 10.5, top = T + .35, band = ['crimson', 'navy', 'green', 'purple'][v & 3], s = [box(.04, .08, T - 2.2, n - .04, .92, T, 'oak')];
   for (const x of [.24, n - .24]) for (const y of [.18, .82]) s.push(cyl(x, y, .055, 0, T - 2.2, 'oak'), sph(x, y, 1.4, 1.6, 'oak'));      // turned legs on bun feet
   s.push(box(.02, .04, T, n - .02, .96, top, 'cream', {noLine: true}), box(.02, .94, .3, n - .02, .97, top, 'cream'), box(.02, .965, T - 3.4, n - .02, .978, T - 1.8, band, {noLine: true}));      // the linen, hung to the floor in front with its band

@@ -13,7 +13,7 @@
 /* the wall pieces two cells long (view/walldeco.js pieceSpan says the same; the policing holds them together) */
 import { faced, DIRS, modelOf, lookOf, rotOf, CATALOGUE } from '../world/catalogue.js';
 import { MODELS } from './propart.js';
-import { pieceKey, stripKey } from './steady.js';
+import { pieceKey, stripKey, segN, segRects } from './steady.js';
 import { USES, useSpots } from '../world/uses.js';      // (twice the art: a new piece nobody can reach to use taken out again)      // a great hearth turned to its wall (the user, 28 Nov)
 import { FAMILY } from '../sim/alastair.js';      // Jovane's raised chair kept for her (iq-m5-336m)
 export const SPAN = {wd_tapestry: 2, wd_rack: 2, wd_xbows: 2, wd_map: 2, wd_honours: 2, wd_plans: 2, wd_arras: 3, wd_carveddoor: 2, wd_asclikeness: 2,
@@ -218,11 +218,12 @@ export function furnishRooms(L, put, decals, taken, PL){
    and round it an inglenook: a high settle either side turned to the fire, a wing chair at each settle's wall end, a
    bearskin on the floor between, the log basket and the fire irons by the jambs. [type, x out from the wall, y from the
    hearth's cell, the point it faces (the same way)]; mirrored on the east wall. HX_HEARTH_ON: the knob (false: the old
-   hearth and its settle back) */
+   hearth and its settle back). The settle on the eye's side of the fire (+y, nearer the screen) is a low fire bench
+   (412: the high settle's back, turned to the eye, hid the fire's mouth behind it, tools/police/sight412.mjs) */
 export const HX_HEARTH_ON = true;
-export const HX_HEARTH = [['hx_bearrug', 1, -1, null], ['hx_inglesettle', 1, -2, [1.5, 0]], ['hx_inglesettle', 1, 2, [1.5, 0]],
+export const HX_HEARTH = [['hx_bearrug', 1, -1, null], ['hx_inglesettle', 1, -2, [1.5, 0]], ['firebench', 1, 2, [1.5, 0]],
   ['hx_greatchair', 0, -2, [.5, 0]], ['hx_greatchair', 0, 2, [.5, 0]], ['hx_logbasket', 0, -3, null], ['hx_fireirons', 0, 3, null], ['hx_hearthstool', 2, 1, [0, 0]]];
-const FOOTW = {hx_bearrug: 2, hx_inglesettle: 2};
+const FOOTW = {hx_bearrug: 2, hx_inglesettle: 2, firebench: 2};
 function grandHearth(L, B, put, PL){ const d = L.d, W = d.W; if (!HX_HEARTH_ON || !d) return null;
   const p = d.props.find(q => q.type === 'f_hearth' && !q.r3 && !q.off && (Math.floor(q.x) === B.ix || Math.floor(q.x) === B.ix + B.iw - 1) && Math.floor(q.y) > B.iy + 3 && Math.floor(q.y) < B.iy + B.ih - 4); if (!p) return null;
   const hx = Math.floor(p.x), hy = Math.floor(p.y), east = hx !== B.ix, sx = east ? -1 : 1, i = hy*W + hx, blk = d.block[i];
@@ -343,7 +344,9 @@ const HXD = new Map();
 function hxDims(o){ const type = modelOf(o.type), k = type + ':' + (o.v | 0); let D = HXD.get(k); if (D !== undefined) return D; const mk = MODELS[type]; D = null;
   if (mk){ const md = mk(lookOf(o.v | 0), 1, '', 0); let hz = 0; for (const s of md.solids || []) hz = Math.max(hz, s.bb ? s.bb[5] : 0); const t = (rotOf(type, o.v | 0) & 1) === 1; D = {w: t ? md.h : md.w, h: t ? md.w : md.h, hz}; }
   HXD.set(k, D); return D; }
-function hxPiece(o){ const D = hxDims(o); if (!D) return null; const {w, h, hz} = D, c0 = Math.round(o.x - o.y), keys = new Map();
+function hxPiece(o){ const D = hxDims(o); if (!D) return null; const {w, h, hz} = D, c0 = Math.round(o.x - o.y), keys = new Map(), sn = segN(modelOf(o.type), w, h);
+  if (sn) for (const [dx, dy, sw, sh] of segRects(w, h, sn)){ const x = o.x + dx, y = o.y + dy; for (let k = -sh; k <= sw - 1; k++) keys.set(Math.round(x - y) + k, pieceKey(x, y, sw, sh, o.dk)); }      /* (a feast board in two-cell sections: each column at the nearest section's depth, 412) */
+  else
   for (let k = -h; k <= w - 1; k++) keys.set(c0 + k, w + h <= 3 ? pieceKey(o.x, o.y, w, h, o.dk) : o.x + o.y + stripKey(w, h, k) - .01 + (o.dk || 0));
   return {o, x: o.x, y: o.y, w, h, keys, y0: (o.x + o.y)*8 - hz, y1: (o.x + w + o.y + h)*8}; }
 function hxWrong(a, b){ if (a.y1 <= b.y0 || b.y1 <= a.y0) return false; const E = 1e-6, aB = a.x + a.w <= b.x + E || a.y + a.h <= b.y + E, bB = b.x + b.w <= a.x + E || b.y + b.h <= a.y + E;
@@ -385,6 +388,24 @@ export function greatHall(L, PL, c, rank){ const G = L.rooms && L.rooms.great, d
    eye. In the view's own copy of the grid it is taken out, its fire with it, and the seats laid round it are not set
    (furnishRooms); the west hearth, on a wall that stands, keeps its settle, chairs and rug. The sim's grid, the raids'
    ground, is untouched */
+/* the arcade opened before the hearth (412; the user, 19 Dec, on his iPhone: "the pillars block the hearth"): the great hall's
+   pillars stand two cells apart down either aisle, three cells in from the west wall the hearth is built against, so from
+   the eye one of them stood square in front of the fire (and its neighbours either side of it nibbled at its ends). In
+   the view's own copy of the grid, a pillar that stands in front of a focal piece (the hearth, the high seat) with its
+   middle within half a cell of the piece's middle across the screen, and reaching up over its foot, is taken out: the
+   arcade opens into a wide bay before the fire, the pillars either side of it framing it. The sim's grid, the raids'
+   ground, keeps its pillars (as wallHearths keeps the sim's second hearth). tools/police/sight412.mjs holds every hall
+   to it, the hearth and the high seat each seen whole at the default view */
+export const SIGHT_BAY = {on: true, half: 16, pillarH: 66, focalH: 60};
+export function sightBay(L){ const G = L.rooms && L.rooms.great, d = L.d, W = d.W, out = []; if (!SIGHT_BAY.on || !G || G.state !== 'built') return out;
+  const inG = (x, y) => x >= G.x && x < G.x + G.w && y >= G.y && y < G.y + G.h;
+  const focal = d.props.filter(p => !p.r3 && !p.off && /^(f_hearth|f_throne)$/.test(p.type) && inG(Math.floor(p.x), Math.floor(p.y))).map(p => { const x = Math.floor(p.x), y = Math.floor(p.y), side = x === G.x || x === G.x + G.w - 1;
+    return side ? {x, y: y - 1, w: 1, h: 3} : {x, y, w: 1, h: 1}; });      /* (a hearth on a side wall is its chimney breast's three cells, as the great hearth that stands on it, hxDress) */
+  for (const p of d.props){ if (p.r3 || p.off || !/^(ipillar|carvedpost)$/.test(p.type)) continue; const x = Math.floor(p.x), y = Math.floor(p.y); if (!inG(x, y)) continue;
+    for (const f of focal){ const ahead = (f.x + f.w <= x || f.y + f.h <= y) && !(x + 1 <= f.x || y + 1 <= f.y), across = Math.abs((x - y)*16 - (f.x + f.w/2 - f.y - f.h/2)*16) < SIGHT_BAY.half;
+      const over = (x + y + 1)*8 - SIGHT_BAY.pillarH < (f.x + f.w + f.y + f.h)*8 && (x + y + 2)*8 > (f.x + f.y)*8 - SIGHT_BAY.focalH;
+      if (ahead && across && over){ p.r3 = true; p.off = true; p.bay = true; d.block[y*W + x] = 0; out.push([x, y]); break; } } }
+  return out; }
 export function wallHearths(L){ const G = L.rooms && L.rooms.great, d = L.d, W = d.W; if (!G || G.state !== 'built') return;
   const east = d.props.find(p => p.type === 'f_hearth' && !p.r3 && Math.floor(p.x) === G.x + G.w - 1 && Math.floor(p.y) > G.y && Math.floor(p.y) < G.y + G.h); if (!east) return;
   const ex = Math.floor(east.x), ey = Math.floor(east.y); d.block[ey*W + ex] = 0; east.type = 'gone'; east.r3 = true; east.light = null; east.off = true;

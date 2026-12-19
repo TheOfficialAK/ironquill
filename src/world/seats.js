@@ -9,7 +9,7 @@
    the sim's own seats (a road scene's beats) are untouched. No DOM: the policing reads it (tools/police/seats.mjs). */
 import { CATALOGUE, footOf, frontOf, rotOf, DIRS } from './catalogue.js';
 import { LONG_IDS } from '../view/longprops.js';      /* (furniture that spans cells, U9 in R1) */
-import { pieceKey } from '../view/steady.js';
+import { pieceKey, segN, segAt } from '../view/steady.js';
 import { MORE } from './more/index.js';      /* (twice the art, 15 Dec: a new seat's own record) */      // a piece's depth as the view draws it (iq-m5-341)
 
 /* A seat: spots [[u, v], ...] in the thing's cells as built; ring {c: [u, v], r, n} for a round rim (n spots round it);
@@ -80,7 +80,7 @@ export function spotsOf(t, model){
     for (const p of pts){ const [u, v] = turnPt(p[0], p[1], rot, f0[0], f0[1]); let dir = null;
       if (S.face === 'front') dir = frontOf(t.type, t.v);
       else if (S.face === 'out'){ const [cu, cv] = turnPt(S.ring ? S.ring.c[0] : f0[0]/2, S.ring ? S.ring.c[1] : f0[1]/2, rot, f0[0], f0[1]), dx = u - cu, dy = v - cv; dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 0 : 2); }
-      const x = t.x + u, y = t.y + v, key = S.per ? Math.floor(x) + Math.floor(y) + 1 - .01 : key0;      /* (a long bench: each place at its own cell's depth, so a diner on the far side is behind the board, iq-m5-320) */
+      const x = t.x + u, y = t.y + v, sn = S.per ? segN(t.type, w, h) : 0, key = sn ? pieceKey(...segAt(t.x, t.y, w, h, sn, x, y), t.dk) : S.per ? Math.floor(x) + Math.floor(y) + 1 - .01 : key0;      /* (a long bench: each place at its own cell's depth, so a diner on the far side is behind the board, iq-m5-320; a bench drawn in two-cell sections, at its section's, so a diner is drawn after the section they sit on, 412) */
       out.push({x, y, dir, cell: [Math.floor(x), Math.floor(y)], key, of: t, type: t.type, out: S.face === 'out', h: S.h, rest: !!S.rest, own: t.own || null}); } }
   else { const x = Math.floor(t.x), y = Math.floor(t.y), key = t.x + t.y - (t.solid ? 0 : .6) + (t.dk || 0);
     const dir = S.face === 'front' && t.face != null ? t.face : S.face === 'front' && t.flip != null ? (t.flip ? 1 : 0) : null;

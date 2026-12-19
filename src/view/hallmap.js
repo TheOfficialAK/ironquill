@@ -56,7 +56,7 @@ const ASC_EM = {guardian: 'tower', warlord: 'sword', templar: 'crown', lightward
 const ASC_PATH = {guardian: '#c8d6e8', warlord: '#ffc860', templar: '#ffeebe', lightwarden: '#ffd66e', bloodrager: '#dc2e34', ravager: '#ff8034', beastmaster: '#aadcff', sharpshooter: '#ff5c48', assassin: '#8ce860', trickster: '#c896ff', pyromancer: '#ff7828', frostweaver: '#aae2ff', oracle: '#d6ceff', inquisitor: '#ffdc8c', demonologist: '#be60ff', hexblade: '#7ed660', skald: '#ffce82', minstrel: '#aaf0be'};
 const hexOf = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
 const ascLook = (n, h, r) => { const L = lookOf(n, h.cls); return [ASC_CALL[h.cls] || '#e8b04a', ASC_PATH[h.sub] || '#5a3a2a', ASC_EM[h.sub] || 'star', (SKIN[L.tone] || SKIN.fair).map(hexOf), (HAIR[L.col] || HAIR.brown).map(hexOf), r, h.cls]; };
-import { furnishRooms, layRugs, hangWalls, setFinishes, setFameWall, setTakenWall, greatHall, lodgingExtras, wallHearths, hxDress, hxPrune } from './hallrooms.js';
+import { furnishRooms, layRugs, hangWalls, setFinishes, setFameWall, setTakenWall, greatHall, lodgingExtras, wallHearths, sightBay, hxDress, hxPrune } from './hallrooms.js';
 import { feastHall } from './feasthall.js';
 import { dressVault, vaultKey } from './vaultdress.js';      // the treasure room filled by what it truly holds (iq-m5-311)      // every room furnished, its back walls hung (iq-m5-073)
 import { wallOf, fameKey } from '../sim/fame.js';      // the Hall of Fame's honours on the walls (iq-m5-191)
@@ -490,7 +490,7 @@ export class HallMap {
     for (const [id, v] of [['archive', 3], ['maproom', 1], ['infirmary', 0]]) if (t(id) >= 2) byWall(id, 'pot', v, 9);
     // every raised room furnished by its use and tier, rugs and straw on its floor, and its two back walls hung with the
     // room's pieces (iq-m5-073, view/hallrooms.js; the sim's old dressing on those walls taken down, so each is drawn one way)
-    wallHearths(L); furnishRooms(L, put, d.decals, null, PL); layRugs(L, d);      /* (the great hall's second hearth onto a wall that stands first, its seats with it, the user, 28 Nov) */  lodgingExtras(L, put);      /* (the ward's lodgings lived in from outside, iq-m5-336b) */
+    wallHearths(L); sightBay(L); furnishRooms(L, put, d.decals, null, PL); layRugs(L, d);      /* (the great hall's second hearth onto a wall that stands first, its seats with it, the user, 28 Nov) */  lodgingExtras(L, put);      /* (the ward's lodgings lived in from outside, iq-m5-336b) */
     this.office = deskChairs(L, d, objs, PL, put, () => { base = reach(); });      /* (a desk faces its room's door, the user, 2 Dec) */      /* (the rooms whose carpets are whole pieces, the Master Emeritus's house, iq-m5-321) */
     if (d.back){ d.deco = d.deco.filter(q => !d.back[q.r*W + q.c]); for (const B of L.bld || []) if (B.state === 'built') hangWalls(d, B, Math.max(1, B.tier || 1));  hangLivery(L, d, this.g); }      /* (the standard behind the high seat, heraldic glass and a livery hanging in each room, iq-m5-345) */
     // the Quarter lit at night from its first stage (BC1, iq-m5-306, view/quarterlights.js): lanterns at the doors, lamp posts
