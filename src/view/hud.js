@@ -1,6 +1,6 @@
 /* Slate panels over the live run, drawn on the UI pixel grid. Returns tap targets. */
 import { sheetHead, HEAD_H } from './ironhead.js';
-import { INK } from '../gfx/iron.js';
+import { ON_BRASS } from '../gfx/iron.js';      // light letters on a brass button (412, the user 19 Dec: "black on yellow is weird")
 import { crumbBegin, crumb, lastProblem } from './crumb.js';      // where HEROES stopped, if it ever does (iq-m5-335c)
 import { wholeSetOf } from './setfx.js';
 import { trophyChestTip } from './trophyplace.js';      // the chest of trophies with no place yet (iq-m5-337b)
@@ -246,7 +246,7 @@ import { STILL, stillBegin, stillEnd, stillPlain, stillDirect } from './stillfra
    paints in another way than over (a glow added, a hole cut) is laid as before that frame. View only */
 export const SHEET_STILL = {on: true, ui: true, n: {frames: 0, direct: 0, full: 0, part: 0, ops: 0, replayed: 0, dirty: 0, snaps: 0, bad: 0, rest: 0}};
 
-const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', RED = '#e0605a', GREEN = '#8fd46a', AMBER_W = '#ffb070';
+const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', RED = '#ff8a7a', GREEN = '#8fd46a', AMBER_W = '#ffb070';
 /* sheets: the bar under them, the height they are measured in, and the ones that always fill the screen (they get the
    bar too, iq-m5-162: one way out of every sheet, the X gone; the dungeon's map is measured like the rest) */
 const SHEET_FOOT = 24, SHEET_BIG = 3000, FULL_SHEETS = new Set(['stash', 'hero', 'log']);
@@ -1194,7 +1194,7 @@ export class Hud {
       return {h: bh + 3, row: true, draw: by => { g.fillStyle = r.k === 'top' ? '#181b20' : '#252a32'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = COL[r.col]; g.fillRect(x + 8, by, 3, bh);
         T(g, r.name, x + 15, by + 3, r.k === 'top' ? DIM : CREAM); if (one) T(g, ' · ' + r.tierText, x + 15 + nw, by + 3, FAINT); else T(g, r.tierText, x + 15, by + 13, FAINT);
         T(g, r.right, x + w - 14, by + 3, r.col === 'gold' ? '#ffb070' : r.col === 'rank' ? SILVER : r.k === 'top' ? FAINT : GOLD, 'right');
-        SL.forEach((l, i) => T(g, l, x + 15, by + 3 + ((one ? 1 : 2) + i)*10, r.col === 'gold' ? '#c08a5a' : FAINT));
+        SL.forEach((l, i) => T(g, l, x + 15, by + 3 + ((one ? 1 : 2) + i)*10, r.col === 'gold' ? '#d4a070' : FAINT));
         this.hits.push({x: x + 8, y: by, w: w - 16, h: bh, fn: r.go || (() => this.open({k: r.id === 'vault' ? 'vault' : 'room', id: r.id, prev: m})), tip: r.tip || 'room:' + r.id}); }}; };
     const head = (t, tip) => B.push({h: 16, title: true, draw: by => { this.tipT(g, t, x + 10, by + 3, GOLD, 'left', tip); g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
     for (const [k, title, tip, L] of buildGroups(G)){
@@ -1359,7 +1359,7 @@ export class Hud {
        list leaves room for them, else under the bar on every row, never a short name's row laid out unlike the rest) */
     const CLALL = names.some(n => { const hh = G.heroes[n], lv = hh.lv || 1; return x + 36 + textWidth(fullName(n, hh)) + 12 + textWidth(`LV ${lv}`) + textWidth(callingLine(hh)) > px - 12 - textWidth(`GEAR ${gearPower(hh)}`); }) ? 10 : 0;
     const box = (ry, a, b, fg, bg, edge) => { g.fillStyle = edge; g.fillRect(px, ry + 1, PW, 24); g.fillStyle = bg; g.fillRect(px + 1, ry + 2, PW - 2, 22);
-      if (b){ T(g, fit(a, PW - 4), px + PW/2, ry + 5, fg, 'center'); T(g, fit(b, PW - 4), px + PW/2, ry + 15, fg === GREEN ? '#6a9a50' : '#c08a5a', 'center'); } else T(g, fit(a, PW - 4), px + PW/2, ry + 10, fg, 'center');
+      if (b){ T(g, fit(a, PW - 4), px + PW/2, ry + 5, fg, 'center'); T(g, fit(b, PW - 4), px + PW/2, ry + 15, fg === GREEN ? '#8ab86a' : '#d4a070', 'center'); } else T(g, fit(a, PW - 4), px + PW/2, ry + 10, fg, 'center');
       if (globalThis.__IQ_AUDIT && globalThis.__IQ_AUDIT.on) globalThis.__IQ_AUDIT.boxes.push({n: 'chip', x: px, y: ry + 1, w: PW, h: 24}); };      // its words stay inside it (the UI audit)
     const row = (n, right) => { crumb(`the row of ${n} (${right})`); const hh = G.heroes[n], lv = hh.lv || 1, xf = lv >= 100 ? 1 : Math.max(0, Math.min(1, (hh.xp || 0) / xpNeed(lv))), gp = gearPower(hh), hurt = injured(G, hh);
       const wl = !hurt && wornLine(G, n), wh = wl && heldByGear(G, n), aw = px - 6 - (x + 36), act = capWords(G, n, heroActivity(G, n, hh, out, shift).replace(right === 'status' ? / \(heals in \d+ h\)$/ : /$^/, '')) + (wl ? `; ${wl}` : ''), al = wrap(act, aw), fn = fullName(n, hh), cw0 = callingLine(hh), cl = CLALL, rh = Math.max(this.thumb(), 24 + cl + al.length*10 + 2);      // worn gear (sim/wear.js); cl: a long name leaves no room for the calling beside it, so it goes on a line of its own under the bar (the UI audit, iq-m5-084)
@@ -1682,7 +1682,7 @@ export class Hud {
       for (let i = 0; i < show.length; i += 2){ const pair = show.slice(i, i + 2).map(plateOf), rh = Math.max(...pair.map(p => p.h));
         B.push({h: rh + 4, draw: by => pair.forEach((p, j) => { const sx = x + 10 + j*(cw + 4), S = p.S;
           nine(g, S ? 'plate' : 'slate', sx, by, cw, rh, 4); if (S && m.skill === S.id){ g.strokeStyle = CREAM; g.lineWidth = 1; g.strokeRect(sx + .5, by + .5, cw - 1, rh - 1); }
-          T(g, String(p.o.i + 1), sx + 4, by + 4, S ? FAINT : '#4a4458');
+          T(g, String(p.o.i + 1), sx + 4, by + 4, FAINT);
           if (S){ iconAt(S, sx + 14, by + 4); p.nl.forEach((l, k) => T(g, l, sx + 44, by + 5 + k*10, S.tier ? GOLD : CREAM));
             const ry = by + 8 + p.nl.length*10; for (let r = 0; r < 5; r++){ g.fillStyle = r < (p.z.rank || 1) ? GOLD : '#2c313a'; g.fillRect(sx + 44 + r*6, ry, 4, 3); }
             if (live && p.z){ const left = Math.max(0, p.z.cdT || 0); T(g, left > 0 ? `${Math.ceil(left)}s` : 'READY', sx + cw - 6, ry - 2, left > 0 ? DIM : GREEN, 'right'); }
@@ -2006,7 +2006,7 @@ export class Hud {
     if (A && A.label){      /* iron and brass (the owner's pick, 14 Dec): the way back on the left, the sheet's main action in brass on the right */
       const half = Math.floor((W - 30)/2), aw = Math.min(half, textWidth(A.label) + 24), bw = Math.min(W - 30 - aw - 6, Math.max(96, textWidth(shown) + 20)), ax = W - 14 - aw;
       drawn = fit(shown, bw - 8); nine(g, 'plate', 14, fy + 2, bw, bh, 4); T(g, drawn, 14 + bw/2, ty, GOLD, 'center');
-      nine(g, 'plate', ax, fy + 2, aw, bh, 4, 'brass'); T(g, fit(A.label, aw - 8), ax + aw/2, ty, INK, 'center');
+      nine(g, 'plate', ax, fy + 2, aw, bh, 4, 'brass'); T(g, fit(A.label, aw - 8), ax + aw/2, ty, ON_BRASS, 'center');
       const AH = Math.max(SHEET_FOOT + 2, this.thumb(0)); this.hits.unshift({x: ax - 2, y: fy + SHEET_FOOT - AH, w: W - 8 - ax + 2, h: AH, fn: A.fn, tip: A.tip, vis: {x: ax, y: fy + 2, w: aw, h: bh}}, {x: 8, y: fy - 2, w: ax - 10, h: SHEET_FOOT + 2, fn, vis: {x: 14, y: fy + 2, w: bw, h: bh}});
       if (A.tip === 'basketSend') feelTarget('send', {x: ax, y: fy + 2, w: aw, h: bh});      /* (the basket's SEND: where an added thing's coin lands when the basket's own line is not in view) */
     } else {
@@ -3837,7 +3837,7 @@ export class Hud {
     this.pagedBlocks(g, 'away', blocks, x, ly, w, y + h - 8);
     this.hits.push({x, y, w, h, fn: () => {}});
   }
-  button(g, x, y, w, label, act, col){ const main = !col || col === GOLD; nine(g, 'plate', x, y, w, 20, 4, main ? 'brass' : null); T(g, fit(label, w - 6), x + w/2, y + 7, main ? INK : col, 'center'); this.hits.push({x, y, w, h: 20, act}); }      // a label too long for its button is flagged by the audit
+  button(g, x, y, w, label, act, col){ const main = !col || col === GOLD; nine(g, 'plate', x, y, w, 20, 4, main ? 'brass' : null); T(g, fit(label, w - 6), x + w/2, y + 7, main ? ON_BRASS : col, 'center'); this.hits.push({x, y, w, h: 20, act}); }      // a label too long for its button is flagged by the audit
   cloudOverlay(g, o, W, H){
     if (globalThis.__IQ_AUDIT){ globalThis.__IQ_AUDIT.texts.length = 0; globalThis.__IQ_AUDIT.boxes.length = 0; if (globalThis.__IQ_AUDIT.fills) globalThis.__IQ_AUDIT.fills.length = 0; }   // what was drawn underneath is covered
     this.hits = [];   // nothing else is tappable while a decision is open

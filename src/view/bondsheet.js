@@ -12,8 +12,8 @@ import { chip, bar } from './header.js';
 import { titled } from './sheets.js';
 import { STEPS, STEP_DOES, companyPairs, friendships, strains, heroPairs, neutralCount, filterList, stepCounts, nameOf, isFounder, heroTies } from '../sim/bondread.js';
 
-const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e';
-export const WORD_COL = {Close: '#f2c55e', Friendly: '#8fd46a', Neutral: '#a8adb8', Cool: '#9ccbd8', 'At odds': '#ff8a7a'};
+const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e';
+export const WORD_COL = {Close: '#f2c55e', Friendly: '#8fd46a', Neutral: '#c8ccd4', Cool: '#9ccbd8', 'At odds': '#ff8a7a'};
 const BAR_COL = {Close: '#c9a24a', Friendly: '#6aa84f', Neutral: '#707684', Cool: '#5f8fa8', 'At odds': '#c0504a'};
 const BAR_W = 56;
 

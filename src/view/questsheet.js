@@ -20,7 +20,7 @@ import { titled } from './sheets.js';      // a sheet's title shows its path (iq
 import { hoursTo, fromOf } from './nextstop.js';
 import { placeName } from '../sim/company.js';
 
-const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a', AMBER = '#ffb070', SILVER = '#c8d0e0';
+const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', GREEN = '#8fd46a', AMBER = '#ffb070', SILVER = '#c8d0e0';
 const GROUP_COL = {pursuing: GOLD, inhand: GREEN, waiting: AMBER, offered: SILVER, past: FAINT};
 function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 /* one entry of the log, tappable */

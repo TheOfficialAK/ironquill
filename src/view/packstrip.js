@@ -11,7 +11,7 @@ import { drawCurio } from './curioart.js';
 import { CURIOS } from '../sim/curios.js';      /* (a curio's tip only when it is a known curio; else the cabinet's, iq-m5-319) */
 import { drawRelic } from './relicart.js';
 
-const GOLD = '#e8b04a', DIM = '#a89c88', FAINT = '#6e6658';
+const GOLD = '#e8b04a', DIM = '#cabea8', FAINT = '#a89c88';
 const GEMC = {ruby: '#e84a4a', sapphire: '#4a7ae8', emerald: '#4ac87a', topaz: '#e8c84a', onyx: '#4a4458'};
 /* the blocks for the hero page: a heading, the tiles in rows, the pack's line */
 export function packStrip(h, g, x, w, B, maxRows, o = {}){      /* (o.brief: an empty pack one short line, the hero pages, iq-m5-334h) */      /* (maxRows: the hero page held to one page shows that many rows, the last tile +N opening the whole pack, 13 Nov) */

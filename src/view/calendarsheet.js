@@ -16,7 +16,7 @@ import { themeView } from '../sim/themes.js';
 import { serverNow } from '../net/servertime.js';
 import { nextTourneyDay, TOURNEY, tourneyOpen } from '../sim/tourney.js';
 
-const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a';
+const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', GREEN = '#8fd46a';
 const nth = d => d + (d % 10 === 1 && d !== 11 ? 'st' : d % 10 === 2 && d !== 12 ? 'nd' : d % 10 === 3 && d !== 13 ? 'rd' : 'th');
 function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 const head = (h, g, x, w, label, tip) => ({h: 16, draw: by => { g.fillStyle = '#2a2536'; g.fillRect(x + 8, by + 11, w - 16, 1); h.tipT(g, label, x + 10, by + 1, GOLD, 'left', tip); }});

@@ -20,7 +20,7 @@ import { titled } from './sheets.js';
 import { chip } from './header.js';
 
 export const CHRON = {keep: 200};
-const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a', TALK = '#8f88ad';
+const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', GREEN = '#8fd46a', TALK = '#b0a8c8';
 const COL = {bad: '#ff9a8a', gold: GOLD, power: '#f3a85a', warn: '#ffb070', talk: TALK, good: GREEN};
 const MARK = {key: GOLD, loot: GREEN, fight: '#e0605a', talk: '#7a8fd8', other: '#5a5470'};
 export const CHRON_TABS = [['all', 'ALL', 'chronAll'], ['key', 'KEY', 'chronKey'], ['loot', 'LOOT', 'chronLoot'], ['fight', 'FIGHT', 'chronFight'], ['talk', 'TALK', 'chronTalk']];

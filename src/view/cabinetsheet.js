@@ -11,7 +11,7 @@ import { tipOf } from './tips.js';
 import { drawCurio } from './curioart.js';
 import { titled } from './sheets.js';      // a sheet's title shows its path (iq-m5-162)
 
-const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a';
+const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', GREEN = '#8fd46a';
 function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 export function cabinetSheet(h, g, x, y, w, ht, closeBtn){
   const G = h.guild, B = [], sh = shelf(G), ca = carried(G);

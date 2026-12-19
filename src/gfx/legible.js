@@ -1,7 +1,7 @@
 /* The legibility rules (part of the UI engine, src/view/uiengine.js): in plain body text every number stands out in a
    warm tint (counts, levels, gold, percentages, "Grade IV"), so the figures are found at a glance. Coloured text
    (names, warnings, rarities, damage numbers) is left as it is: its colour already says something. */
-const BODY = {'#e8e2f2': '#ffd98a', '#cfc6e4': '#ffd98a', '#fff0d6': null, '#a39cba': '#e6c47e', '#6f6888': '#b39a66'};
+const BODY = {'#e8e2f2': '#ffd98a', '#cfc6e4': '#ffd98a', '#fff0d6': null, '#c4bed6': '#e6c47e', '#a39cba': '#d8b878', '#6f6888': '#b39a66'};      // (412: the muted lines raised to 4.5 to 1, the user 19 Dec "text colour"; their numbers' tints with them)
 export const NUM_TINT = BODY;
 const ROMAN = /^(I|II|III|IV|V|VI|VII|VIII|IX|X)$/;
 const CACHE = new Map();

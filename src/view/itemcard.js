@@ -47,7 +47,7 @@ import { readFor, conditionOf, wearerOf, MAIN_WORD, levelFor } from '../sim/item
 import { gearVerdict, gainWord, matsWord } from '../sim/verdict.js';      // one verdict for card, shops, pack and stash (the owner, 14 Dec)
 import { fitGain, seatWeights } from '../sim/run.js';
 import { cardActs } from './cardacts.js';
-import { INK } from '../gfx/iron.js';
+import { ON_BRASS } from '../gfx/iron.js';      // light letters on a brass button (412, the user 19 Dec: "black on yellow is weird")
 import { CLASSES, className } from '../sim/classes.js';
 import { gemName, gemText, GEMS } from '../sim/forge.js';
 import { the } from '../sim/words.js';
@@ -64,7 +64,7 @@ export const RNAME = {com: 'Common', anc: 'Ancestral', leg: 'Legendary', epi: 'E
 export const RAMP = {com: ['#e6e8ec', '#bdb6cc', '#707684', '#3a404c'], unc: ['#d4f4b0', '#7fd06a', '#4a8a3e', '#26422c'], rar: ['#d0e6ff', '#6aaef4', '#3a6ab0', '#22355e'],
   epi: ['#f4d8ff', '#d08af0', '#8a4ab0', '#432862'], leg: ['#ffdcaa', '#f39a48', '#b0582a', '#5a2c22'], anc: ['#fff2bc', '#ffcf5a', '#c08a2a', '#664218'],
   set: ['#c8fff0', '#4fd0b0', '#2a8a74', '#163e3a']};      // a set piece's sea-green (iq-m5-217): the legendary band's frame in its own colour
-const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff9a8a', POW = '#f3a85a';
+const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff9a8a', POW = '#f3a85a';
 const SLOTW = {keepsake: 'keepsake', keepsake2: 'keepsake', keepsake3: 'keepsake', weapon: 'weapon hand', offhand: 'off hand', helm: 'head', chest: 'body', gloves: 'hands', boots: 'feet', amulet: 'neck', ring: 'finger', ring2: 'finger', trinket: 'trinket'};
 const KINDW = {keepsake: 'keepsake', sword: 'sword', axe: 'axe', bow: 'bow', staff: 'staff', mace: 'mace', shield: 'shield', quiver: 'quiver', tome: 'tome', hatchet: 'hand axe', dagger: 'dagger', lute: 'lute', plate: 'plate', leather: 'leather', cloth: 'cloth', ring: 'ring', amulet: 'amulet', trinket: 'trinket'};
 /* an affix's kind, for its mark: offence, defence, support or utility */
@@ -339,7 +339,7 @@ export function drawCardOpen(hud, g, W, H, top, bottom, out){
   if (tl) F.push({label: 'LOOK: ' + (it0.tlook === 'spire' ? 'THE SPIRE' : it0.tlook === 'roots' ? 'THE ROOTS' : 'PLAIN'), on: !!it0.tlook, tip: 'towerLook', fn: () => { setTowerLook(G, it0, nextTowerLook(G, it0)); }});      // the tower's look: free, a look only
   F.push({label: 'CLOSE', fn: () => { hud.cardOpen = null; }});
   { const gapF = 6, bw = Math.floor((w - 20 - gapF*(F.length - 1))/F.length); F.forEach((f, i) => { const bx = x + 10 + i*(bw + gapF);
-      nine(g, 'plate', bx, fy, bw, TT, 4, f.main ? 'brass' : null); T(g, fit(f.label, bw - 8), bx + bw/2, fy + Math.round(TT/2) - 3, f.main ? INK : f.on || f.label === 'CLOSE' ? GOLD : CREAM, 'center');
+      nine(g, 'plate', bx, fy, bw, TT, 4, f.main ? 'brass' : null); T(g, fit(f.label, bw - 8), bx + bw/2, fy + Math.round(TT/2) - 3, f.main ? ON_BRASS : f.on || f.label === 'CLOSE' ? GOLD : CREAM, 'center');
       hud.hits.push({x: bx, y: fy, w: bw, h: TT, fn: f.fn, tip: f.tip}); }); }
   g.restore();
   hud.hits.push({x, y: py, w, h: ph, fn: () => {}}, {x: 0, y: 0, w: W, h: H, fn: () => { hud.cardOpen = null; }});

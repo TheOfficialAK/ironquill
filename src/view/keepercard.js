@@ -18,7 +18,7 @@ import { titled } from './sheets.js';      // a sheet's title shows its path (iq
 import { setNext, nextStop } from '../sim/company.js';      // COMPANY: GO HERE NEXT, as on the realm map's place sheet
 import { pickWait } from '../sim/trip.js';
 
-const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#e8c870';
+const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#e8c870';
 function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 const hourNow = G => ((G.clock || 0) % (HOUR*24))/HOUR;
 /* m: {k: 'keeper', place, info: {name, title, svc, bname}} (a keeper of the view's own; pid null) */

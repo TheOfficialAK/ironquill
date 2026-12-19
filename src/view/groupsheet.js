@@ -41,7 +41,7 @@ import { The } from '../sim/words.js';
 import { titled } from './sheets.js';      // a sheet's title shows its path (iq-m5-162)
 import { rideCardOf } from './ridenote.js';
 
-const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff9a8a';
+const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff9a8a';
 const CLS_WORD = Object.fromEntries(Object.keys(CLASS_INFO).map(c => [c, CLASS_INFO[c].name.toLowerCase()]));
 function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 const plural = (n, a, b) => `${n} ${n === 1 ? a : b || a + 's'}`;

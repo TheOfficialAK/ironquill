@@ -1012,7 +1012,7 @@ export const HOW_COL = '#9ccbd8';      // the HOW part's colour (a cool pale blu
 export const TIP_W = 236;           // the card's widest (UI pixels); narrower on a narrow screen
 export function tipLines(tip, cw){
   const iw = cw - 16, rows = [], add = (s, col, gap) => { if (!s) return; wrap(String(s), iw).forEach((l, i) => rows.push({l, col, gap: i === 0 ? gap : 0})); };
-  add(tip.title, '#f2c55e', 0); add(tip.what, '#e6e8ec', 3); add(tip.forWhat, '#a8adb8', 3);
+  add(tip.title, '#f2c55e', 0); add(tip.what, '#e6e8ec', 3); add(tip.forWhat, '#c8ccd4', 3);
   for (const e of tip.list || []){ const n = rows.length; wrap(String(e.name), iw - 16).forEach((l, i) => rows.push({l, col: e.col || '#f2c55e', gap: i ? 0 : 5, ind: 16}));      /* a list of things, a line each with its icon (the party panel's effects) */
     rows[n].ic = e.ic; wrap(String(e.text), iw - 16).forEach(l => rows.push({l, col: '#e6e8ec', gap: 0, ind: 16})); }
   if (tip.how){ const n = rows.length; add(tip.how, HOW_COL, 5); if (rows[n]) rows[n].rule = true; }      // HOW: a thin rule above, its own colour

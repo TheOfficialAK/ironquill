@@ -19,7 +19,7 @@ import { HANDBOOK, pageById, goOf, HB_GROUPS, hbGroup, groupOfPage } from './han
 import { tipOf } from './tips.js';
 import { titled } from './sheets.js';      // a sheet's title shows its path (iq-m5-162)
 
-const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', TERM = '#9ccbd8';
+const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', TERM = '#9ccbd8';
 function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 /* the word of a key point its tip is about: the tip's title as it stands in the line, else its first long word */
 export function termIn(key, line){

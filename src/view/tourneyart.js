@@ -48,7 +48,7 @@ function noise(seed){ const r = rng(seed), T = Array.from({length: 256}, () => r
 /* the four, each a framed bust with their name, calling and level and their record in the lists */
 /* the queue's words on a card (iq-m5-404): where each of yours stands, short enough for the card, with its colour */
 export const STATE_TAG = {'AT HIGHMOOR': ['THERE', '#f2c55e'], 'RIDING': ['RIDING', '#f2c55e'], 'HOME BOUND': ['HOME', '#a39cba'], 'FOLLOWS': ['LATER', '#ffb070'], 'AT THE HALL': ['HALL', '#8fd46a'],
-  'ON THE JOURNEY': ['AWAY', '#ffb070'], 'MENDING': ['HURT', '#ffb070'], 'ON GUARD': ['GUARD', '#ffb070'], 'AWAY': ['AWAY', '#ffb070'], 'OUT OF THE LISTS': ['OUT', '#e06a6a'], 'GONE': ['GONE', '#6f6888']};
+  'ON THE JOURNEY': ['AWAY', '#ffb070'], 'MENDING': ['HURT', '#ffb070'], 'ON GUARD': ['GUARD', '#ffb070'], 'AWAY': ['AWAY', '#ffb070'], 'OUT OF THE LISTS': ['OUT', '#e06a6a'], 'GONE': ['GONE', '#a39cba']};
 export const ROLE_TAG = {four: null, stand: 'IN FOR', follow: 'PICK', reserve: 'RES'};
 export function fourCards(g, G, names, x, y, w, o = {}){ const n = Math.max(o.slots || 0, names.length), gap = 4, cw = Math.floor((w - gap*(n - 1))/Math.max(1, n)), tags = o.tags || null, ch = PORTRAIT_H + 38 + (tags ? 10 : 0), ours = (o.ours || ['#1e2a5a', '#e8b04a']);
   names.forEach((nm, i) => { const h = G.heroes[nm] || {name: nm, cls: 'knight', lv: 1}, cx = x + i*(cw + gap);

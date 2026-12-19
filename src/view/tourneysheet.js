@@ -15,7 +15,7 @@ import { tourneyView, setTourneyMode, togglePick, setJoust, setJouster, TOURNEY_
 import { onDay } from '../sim/calendar.js';
 import { seasonLine } from '../sim/fametitles.js'; import { EVENTS_LINE, TOURNEY_EVENTS } from '../sim/tourneyevents.js';      // (the menu merges, 15 Dec)
 
-const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', GREEN = '#8fd46a', AMBER = '#ffb070';
+const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', GREEN = '#8fd46a', AMBER = '#ffb070';
 function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 /* the ground's picture: its height on the sheet (drawn at twice that by main.js groundPic and shown at half) */
 export const TSHEET = {pic: 120};

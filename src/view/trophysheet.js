@@ -12,7 +12,7 @@ import { trophyKey } from './trophyread.js';
 import { trophiesSeen } from '../sim/tourneyseen.js';      // (nothing before its bout has played, 15 Dec)
 import { PLACES, PLACE_NAME, placeCounts, finestFirst } from './trophyplace.js';
 
-const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', RED = '#ff8a7a';
+const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', RED = '#ff8a7a';
 function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 const AT = {hall: 'in the trophy hall', great: 'in the great hall', heroes: 'in the hall of heroes', gate: 'over the gate', well: 'by the well', chest: 'in the chest'};
 const ORDER = PLACES.concat(['chest', 'taken']);

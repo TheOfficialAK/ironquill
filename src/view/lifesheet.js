@@ -33,7 +33,7 @@ import { bar as hbar } from './header.js';
 import { titled } from './sheets.js';      // a sheet's title shows its path (iq-m5-162)
 
 const RCOL = {com: '#bdb6cc', anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
-const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', RED = '#e0605a', GREEN = '#8fd46a';
+const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', RED = '#ff8a7a', GREEN = '#8fd46a';
 function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 const hourOf = G => (G.realm && G.realm.lastHour != null) ? G.realm.lastHour : Math.floor((G.clock || 0) / HOUR);
 const placeOfId = id => id ? id.slice(0, id.lastIndexOf(':')) : null;

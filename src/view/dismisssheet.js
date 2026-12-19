@@ -9,7 +9,7 @@ import { dismissWhy, dismissWords, dismissHero, DISMISS, partyOf, partyOutWhy, p
 import { askFirst } from './askfirst.js';
 import { isFounder } from '../sim/company.js';
 
-const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', AMBER = '#ffb070', RED = '#ff9a8a';
+const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', AMBER = '#ffb070', RED = '#ff9a8a';
 const first = n => String(n).split(' ')[0];
 
 /* REMOVE FROM PARTY (the owner, 15 Dec: "i can't remove the hero from party? only dismiss from guild?"): above DISMISS,

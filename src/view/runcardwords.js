@@ -7,7 +7,7 @@ import { onDay, today } from '../sim/calendar.js';
 import { HOUR } from '../sim/realm.js';
 import { standWord } from '../sim/rivals.js';
 
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', AMBER = '#ffb070', RED = '#ff9a8a';
+const CREAM = '#e8e2f2', DIM = '#c4bed6', FAINT = '#a39cba', GOLD = '#f2c55e', GREEN = '#8fd46a', AMBER = '#ffb070', RED = '#ff9a8a';
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 const poss = n => /s$/.test(n) ? n + '\'' : n + '\'s';      /* Moor's Hounds' purse */
 /* the hour a thing happens, in words: "14:00", "tomorrow 14:00", "14:00 on 3 Thawmoot" */

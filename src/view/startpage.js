@@ -23,7 +23,7 @@ import { versionPlate, versionWords } from './update.js';      // the version as
 
 const HOLD_FIRST = 2;      // seconds a launch waits at most for its kept backdrop before it paints the plain sky (start-screen-401: only while a kept one is being read; a launch with none kept paints at once)
 export const START_TUNE = {resume: 600, fps: 30, loadFps: 20, fadeOut: .2, fadeIn: .25, cross: .8, budget: 8};      // budget: milliseconds of a scene's building a frame; loadFps: the frame rate while the game loads (leaving it the time)      // resume: seconds away before the start page shows on coming back
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', RED = '#e0605a';
+const CREAM = '#e8e2f2', DIM = '#c4bed6', FAINT = '#a39cba', GOLD = '#f2c55e', RED = '#ff8a7a';
 /* the loading steps, each a share of the bar, in the order the game does them */
 export const STEPS = [
   {id: 'books', w: .34, word: 'Opening the guild\'s books'},      // the save read and the game's code loaded (boot.js counts the files)

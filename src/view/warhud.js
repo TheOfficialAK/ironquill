@@ -15,7 +15,7 @@ import { partBars } from './warview.js';
 import { answerAsh } from '../sim/ashfall.js';
 import { emJoins, EM_SAY } from '../sim/emeritus.js';
 
-const CREAM = '#e6e8ec', DIM = '#a8adb8', FAINT = '#707684', GOLD = '#f2c55e', RED = '#e0603c', GREEN = '#7cc46a', AMBER = '#e0b040';
+const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', RED = '#f27c5c', GREEN = '#7cc46a', AMBER = '#e0b040';
 const BTN = 22, ROW = 28;
 function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 const btn = (h, g, x, y, w, t, def, fn, tip) => { nine(g, 'plate', x, y, w, BTN, 4); if (def){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(x + .5, y + .5, w - 1, BTN - 1); } T(g, t, x + w/2, y + (BTN - 6)/2, def ? GOLD : CREAM, 'center'); h.hits.unshift({x, y: y - 3, w, h: ROW, fn, tip}); };
