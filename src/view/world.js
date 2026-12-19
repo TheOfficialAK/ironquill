@@ -12,6 +12,8 @@ import { liveryOver } from './guildlivery.js';
 import { speechBubble } from '../gfx/draw.js';
 /* how far a speech bubble is nudged in from the screen's edge before it is left unsaid (iq-m5-203) */
 const BUBBLE_NUDGE = 40;
+/* (412) the room two floating words keep between them (UI px): side by side, a word's space; one over another, a pixel */
+export const FLOAT_GAP = {x: 4, y: 1};
 const BUBBLE_RISE = 120;      // the most a bubble is lifted over the tags and bubbles above its speaker (UI px), so it never floats off to another part of the screen
 /* people nearer than this in depth (tiles) keep one order between them, by who they are (iq-m5-215) */
 const DEPTH_TIE = .2;
@@ -707,13 +709,19 @@ export class WorldView {
     // floating words and numbers never drawn over each other (iq-m5-324a, the user: a skill's name over a damage number,
     // neither readable): laid from the lowest up, each one that would cross one already laid lifted just clear above it
     this._floats = []; { const FLT = globalThis.__IQ_FLOATS; if (FLT && FLT.on) FLT.boxes = []; }      /* (the policing's eyes: this frame's only) */
-    { const fl = this.labels.filter(l => l.kind === 'text').map(l => { const sc = l.sc > 1 ? l.sc : 1, w = (textWidth(l.text) + 2)*sc, h = 9*sc + 1;
+    /* (412, the owner, 19 Dec: in a dungeon fight "SHIELD OF RETRIBUTION" and "ARROW RAIN" ran into a hero's "Got the gap." and
+       into each other) the speech bubbles laid last frame stand in the floats' way (a bubble is laid after the floats, and
+       moves with its speaker a pixel a frame at most, so last frame's place, with a margin, is where it is), and two floats
+       keep FLOAT_GAP apart, so two words side by side never read as one line run together. A float meeting either is
+       lifted clear above it, as before; with no room it is unsaid this frame. The bubbles never move for a float */
+    const BUB = (this._bubbleBox || []).map(q => ({x: q.x - 3, y: q.y - 3, w: q.w + 6, h: q.h + 5}));
+    { const fl = this.labels.filter(l => l.kind === 'text').map(l => { const sc = l.sc > 1 ? l.sc : 1, w = (textWidth(l.text) + 2)*sc, h = 10*sc;      /* (a big one's picture is ten rows a scale: 9*sc + 1 left its last row a pixel over the next, 412) */
         return {l, sc, w, h, x: Math.round(l.x*k), y: Math.round(l.y*k) - (l.up || 0)}; }).sort((a, b) => b.y - a.y || a.x - b.x), laid = [];
       const said = [];      /* (the same words twice close together are said once: a skill's name over each foe it reaches stacked into a tower) */
       for (const F of fl){ const top = () => F.y - (F.sc - 1)*8 - F.sc; this._floats = laid;
         if (said.some(q => q.text === F.l.text && Math.abs(q.x - F.x) < 48 && Math.abs(q.y - F.y) < 48)){ F.l.skip = true; continue; } said.push({text: F.l.text, x: F.x, y: F.y});
-        let n = 0; for (; n < 24; n++){ const t0 = top(), hit = laid.find(q => F.x - F.w/2 < q.x + q.w && q.x < F.x + F.w/2 && t0 < q.y + q.h && q.y < t0 + F.h); if (!hit) break; F.y -= (t0 + F.h) - hit.y + 1; }
-        if (n >= 24 || AV.some(q => F.x - F.w/2 < q.x + q.w && q.x < F.x + F.w/2 && top() < q.y + q.h && q.y < top() + F.h)){ F.l.skip = true; continue; }      /* (no room left above, or in the HUD's own boxes, the chronicle and party panel among them: unsaid this frame rather than drawn over another) */
+        let n = 0; for (; n < 32; n++){ const t0 = top(), gx = FLOAT_GAP.x, gy = FLOAT_GAP.y, hit = laid.find(q => F.x - F.w/2 < q.x + q.w + gx && q.x - gx < F.x + F.w/2 && t0 < q.y + q.h + gy && q.y - gy < t0 + F.h) || BUB.find(q => F.x - F.w/2 < q.x + q.w && q.x < F.x + F.w/2 && t0 < q.y + q.h && q.y < t0 + F.h); if (!hit) break; F.y -= (t0 + F.h) - hit.y + (BUB.includes(hit) ? 1 : 1 + gy); }
+        if (n >= 32 || AV.some(q => F.x - F.w/2 < q.x + q.w && q.x < F.x + F.w/2 && top() < q.y + q.h && q.y < top() + F.h)){ F.l.skip = true; continue; }      /* (no room left above, or in the HUD's own boxes, the chronicle and party panel among them: unsaid this frame rather than drawn over another) */
         laid.push({x: F.x - F.w/2, y: top(), w: F.w, h: F.h}); F.l.drawY = F.y; (globalThis.__IQ_FLOATS || {}).on && globalThis.__IQ_FLOATS.boxes.push({x: F.x - F.w/2, y: top(), w: F.w, h: F.h, text: F.l.text}); } }
     for (const l of this.labels) if (l.kind === 'text' && !l.skip){ g.globalAlpha = l.alpha == null ? 1 : l.alpha; const lx = Math.round(l.x*k), ly = l.drawY != null ? l.drawY : Math.round(l.y*k) - (l.up || 0), lw = l.sc > 1 ? bigText(g, l.text, lx, ly, l.col, l.sc) : T(g, l.text, lx, ly, l.col, 'center', '#1a0e08');      // (a big hit twice the size, iq-m5-287)
       if (l.hold) keep.push({x: lx - lw/2 - 2, y: ly - 2, w: lw + 4, h: 11}); }      // a level-up stays clear of speech
@@ -794,6 +802,7 @@ export class WorldView {
       lines.forEach((ln, i) => T(g, ln, bx + tw/2, by + 2 + i*9, '#2c2839', 'center', false));
       g.globalAlpha = 1;
     }
+    this._bubbleBox = placed;      /* (next frame's floats keep clear of these, 412) */
   }
   /* boss state on its body: shell, shield, stagger, bulwark spikes, and the cast bar */
   bossOverlay(g, e, x, y, sc, now){
