@@ -212,7 +212,7 @@ function buildLook(layers, key, build){
   if (L.weap){ const W = L.weap, D = W.c.getContext('2d').getImageData(0, 0, W.c.width, W.c.height).data;      // the weapon's tip (its topmost pixels): where a staff's or a blade's light comes from
     for (let y = 0; y < W.c.height && !L.tip; y++){ let n = 0, sx = 0; for (let x = 0; x < W.c.width; x++) if (D[(y*W.c.width + x)*4 + 3] > 40){ n++; sx += x; } if (n) L.tip = [W.x + sx/n, W.y + y + .5]; } }
   L.weapN = weapN; L.offN = offN;
-  L.px = CW*CH*(L.B ? 7 : 5);      // (the composite, its back, and up to four sets of parts)
+  L.px = CW*CH*(L.B ? 2 : 1);      // (the composite and its back; each set of parts adds its own pixels once made, setOf: 410, the Guild Quarter's looks were let go and built again, 49 canvases a second, while four sets a look were counted that most never made)
   return L;
 }
 /* a look's lit parts for a view and facing ({head, arm, back, la, lb, torso, off}), cut and lit the first time they are
@@ -226,6 +226,7 @@ function setOf(L, view, flip, now){
   const OD = k[0] === 'b' && L.OB ? L.OB : L.OD;
   S.off = OD ? part(L, lightData(L, OD, flip), () => true, true) : null;
   for (const k in S) if (k !== 'la' && k !== 'lb' && S[k]) delete S[k].img;      // (a leg's pixels kept to paint its strides whole, legOf; no other part's)
+  { let px = 0; for (const q in S){ const P = S[q]; if (P && P.c && P.c.width) px += P.c.width*P.c.height*(P.img ? 2 : 1); } addPx(L, px); }      /* (the set's own pixels, its legs' kept ones twice: counted in the looks' budget as made) */
   const dt = performance.now() - t0; RIG_BUDGET.left -= dt; ANIM.sets++; ANIM.setMs += dt; return (L.sets[k] = S);
 }
 /* a canvas cropped to what it holds: {c, x, y} (its top-left in the look's canvas), or null when empty */
