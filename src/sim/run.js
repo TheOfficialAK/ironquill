@@ -1441,7 +1441,7 @@ function throughLine(run, kind, noun){ const L = leader(run); if (!L) return; lo
   kind === 'back' ? `${L.name} leads them back to the ${noun}.` : `${L.name}: "We can't get past the ${noun} from here after all. On we go."`); }
 /* a fight before the way through: the leader says the way can wait, the clock stops while they fight, and the way
    through is taken up again after it, never dropped */
-function throughTick(run){ const T = run.through; if (!(run.inFight || run.engaging || run.toDoor)) return; T.t0 += DT; if (!T.held){ T.held = true; T.n = (T.n || 0) + 1; if (T.n <= 2 && !run.inFight) throughLine(run, 'fight', T.noun || 'way'); } }      // (said when they go off after foes; a fight that comes to them at the door needs no word)      // (said at most twice for one way: a fight after a fight needs no third word)
+function throughTick(run){ const T = run.through; if (!(run.inFight || run.engaging)) return; T.t0 += DT; if (!T.held){ T.held = true; T.n = (T.n || 0) + 1; if (T.n <= 2 && !run.inFight) throughLine(run, 'fight', T.noun || 'way'); } }      // (said when they go off after foes; a fight that comes to them at the door needs no word)      // (said at most twice for one way: a fight after a fight needs no third word)
 function throughSet(run, p){
   const d = run.d; if (!run.sprawl || !THROUGH.roles.includes(p.role) || !p.far) return;
   const rm = p.role === 'room' && p.room != null ? p.room : d.roomOf[Math.floor(p.far[1])*d.W + Math.floor(p.far[0])];
@@ -1451,7 +1451,7 @@ function throughSet(run, p){
   }
 function throughGoal(run, L){
   const T = run.through; if (!T) return null; const d = run.d;
-  if (run.inFight || run.engaging || run.toDoor) return null;      // (a fight first: throughTick keeps the way through for after it)
+  if (run.inFight || run.engaging) return null;      // (a fight first: throughTick keeps the way through for after it; on the way to the lair's door it is gone through first, as anywhere: held for the door it was never taken, 412)
   if (T.held){ T.held = false; if (T.n <= 2 && Math.hypot(L.x - T.far[0], L.y - T.far[1]) > 6) throughLine(run, 'back', T.noun || 'way'); }      // (said when the fight took them away from it)
   if (run.t - T.t0 > THROUGH.most){ run.through = null; throughLine(run, 'none', T.noun || 'way'); return null; }
   if (!T.said){ T.said = true; const t = puzzleLine(run, L, 'through'); if (t) bubble(run, L, t); }      // (the talk's own stream: cosmetic)
@@ -2389,6 +2389,7 @@ function holdOff(run, h, f){
   if (passable(run.d, Math.floor(h.hoAt[0]), Math.floor(h.hoAt[1]), run.gateOpen) && !solidAt(run, h.hoAt[0], h.hoAt[1]) && Math.hypot(h.hoAt[0] - h.x, h.hoAt[1] - h.y) > .1) moveToward(run, h, h.hoAt[0], h.hoAt[1], c.speed*.55, {near: .1});
   h.facing = (f.x - h.x - (f.y - h.y)) > 0 ? 1 : -1;
 }
+const FAR_WALK = 3.2;      /* (beyond its reach by more than the widest ring pickSpot looks round, out of sight: walked to, 412) */
 const BLIND_T = 2;      /* (seconds a bow or a spell goes without a sight of its foe before it moves to get one, iq-m5-324b) */
 function heroAct(run, h, foesNear){
   const c = CLASSES[h.cls];
@@ -3435,14 +3436,22 @@ function backline(run, h, c, tgt, foesNear){
   if (pressed && h.tacT > KITE.rethink) h.tacT = KITE.rethink;      // a melee foe at arm's length: think again at once (iq-m5-063)
   if (ranged && c.role !== 'healer'){ const sees = run.foes.some(f => f.alive && f.kind !== 'cage' && Math.hypot(f.x - h.x, f.y - h.y) < 14 && los(run.d, h.x, h.y, f.x, f.y) && standing(run).some(o => o !== h && Math.hypot(o.x - f.x, o.y - f.y) < 2.2)) || !run.foes.some(f => f.alive && f.kind !== 'cage' && Math.hypot(f.x - h.x, f.y - h.y) < 14 && standing(run).some(o => o !== h && Math.hypot(o.x - f.x, o.y - f.y) < 2.2));      // (sight of the foes the others are at blows with: one shooting a straggler round a corner has still left the front to it)
     h.blindT = sees ? 0 : (h.blindT || 0) + DT; if (!sees && h.blindT > 1.5 && h.tacT > KITE.rethink*2) h.tacT = KITE.rethink*2; }      /* (a bow or a staff that can't see the fight thinks again soon, 12 Dec) */
+  /* (412) a bow or a staff whose mark is out of its sight and further off than any ground about it could bring into reach,
+     once the ground about it has nothing more to give (its spot reached or given up), walks the way to its mark (heroAct's
+     approach after this) until it sees it or has it in reach, never again drawn back by the straight line to the wall: with a
+     wall between, a ranger went to the near wall and back by turns with the way round, a whole fight in a side room while
+     the others fought two rooms off (Saint Orra's Reliquary, grade 4, seed 1281: left behind) */
+  const farOff = ranged && c.role !== 'healer' && !pressed && tgt && tgt.kind !== 'cage' && dist(h, tgt) > c.range + ((h.bt && h.bt.far) || 0) + FAR_WALK && !los(run.d, h.x, h.y, tgt.x, tgt.y);
+  if (!farOff) h.farWalk = null; else if (h.farWalk === tgt.id){ h.spot = null; return false; }
   if (h.tacT <= 0 || !h.spot){ h.tacT = .3 + (1 - h.acumen)*.55; h.spot = pickSpot(run, h, c, tgt, foesNear); }
   // (a spot it makes no way to, against a wall or a crowd, is given up a few seconds and it fights from where it stands: a
   // mage pressed against a wall towards its ground with a boar in reach and its staff down, iq-m5-327)
-  if (h.spotOff > run.t) return false;
+  if (h.spotOff > run.t){ if (farOff) h.farWalk = tgt.id; return false; }
   if (h.spot && Math.hypot(h.spot.x - h.x, h.spot.y - h.y) > .25){ const A = h.spotA, dd = Math.hypot(h.spot.x - h.x, h.spot.y - h.y);
     if (!A || dd < A.d - .4 || Math.hypot(A.sx - h.spot.x, A.sy - h.spot.y) > 1) h.spotA = {d: dd, t: run.t, sx: h.spot.x, sy: h.spot.y};
-    else if (run.t - A.t > 1.2){ h.spotA = null; h.spotOff = run.t + 3; return false; }
+    else if (run.t - A.t > 1.2){ h.spotA = null; h.spotOff = run.t + 3; if (farOff) h.farWalk = tgt.id; return false; }
     moveToward(run, h, h.spot.x, h.spot.y, c.speed*1.05, {near: .2}); return true; }
+  if (farOff) h.farWalk = tgt.id;
   return false;
 }
 function pickSpot(run, h, c, tgt, foesNear){
