@@ -188,8 +188,11 @@ class Chip {
   evictBigs(need, before){ if (!(need > 0)) return 0; const L = []; for (const b of this.bigT) if (b.f < before) L.push(b); if (!L.length) return 0; L.sort((a, c) => a.f - c.f); let freed = 0; this.flush();
     for (const b of L){ if (freed >= need) break; if (this.tex === b.t) this.tex = null; if (!this.lost) this.gl.deleteTexture(b.t); this.bigT.delete(b); b.gone = true; freed += b.w*b.h*4/MB; GPU_MEM.evicted++; }
     GL.big = this.bigT.size; GL.texMB = this.memMB(); return freed; }
-  /* room made before a new texture of need MB: past hard, the big pictures not drawn this frame given back first */
-  room(need){ const M = GPU_MEM, mb = this.memMB(); if (mb + need > M.hard) this.evictBigs(mb + need - M.soft, FR.n); }
+  /* room made before a new texture of need MB: past hard, the big pictures not drawn this frame given back first, then (once a
+     frame) the views asked to let go what they are not showing ('room': the realm map's chunks while a great city opens) */
+  room(need){ const M = GPU_MEM; let mb = this.memMB(); if (mb + need <= M.hard) return; this.evictBigs(mb + need - M.soft, FR.n); mb = this.memMB();
+    if (mb + need > M.hard && PRESSURE.length && this.roomAt !== FR.n){ this.roomAt = FR.n; M.pressed++;
+      for (const fn of PRESSURE){ try { fn(mb + need - M.soft, 'room'); } catch (e){} if ((mb = this.memMB()) + need <= M.hard) break; } } }
   /* at each frame's end: what the chip holds kept under the ceiling (GPU_MEM) */
   govern(){ const M = GPU_MEM; let mb = this.memMB();
     if (mb > M.soft){ this.evictBigs(mb - M.soft, FR.n - 3); mb = this.memMB(); }
