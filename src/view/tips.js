@@ -16,7 +16,7 @@ import { armouryTips } from '../sim/armourytips.js';
 import { ITEM_TIPS } from '../sim/itemuse.js';      // items made to matter (iq-m5-333)
 import { COLOUR_TIPS } from '../sim/colours.js';
 import { METER_TIPS } from '../sim/meter.js';      // the fight's meter (the owner, 14 Dec)
-import { WAR_TIPS } from '../sim/warband.js';      // raiding rival halls (iq-m5-276)
+import { WAR_TIPS, RAID6 } from '../sim/warband.js';      // raiding rival halls (iq-m5-276)
 import { whole } from '../sim/numfmt.js';
 import { STRESS_TIPS } from '../sim/stress.js';
 import { MECH_TIPS } from '../sim/bossmech.js';
@@ -40,10 +40,10 @@ import { TYPE_TIPS as HERO_TYPE_TIPS } from '../sim/types.js';
 import { NAMING_TIPS, LOOK_TIPS } from '../sim/naming.js';
 import { TYPE_TIPS } from '../sim/armourtype.js';
 import { ladderTips } from '../sim/ladder.js';
-import { heatTips } from '../sim/heat.js';
-import { RIFT_TIPS } from '../sim/rifts.js';
+import { heatTips, HEAT_TUNE } from '../sim/heat.js';
+import { RIFT_TIPS, RIFT } from '../sim/rifts.js';
 import { MYTHIC_TIPS } from '../sim/mythic.js';
-import { GRAID_TIPS } from '../sim/guildraid.js';
+import { GRAID_TIPS, GR } from '../sim/guildraid.js';
 import { ADAPT_TIPS } from '../sim/adapt.js';
 import { STAT_TIPS } from '../sim/herostats.js';
 import { LOYAL_TIPS } from '../sim/loyalty.js';
@@ -57,6 +57,9 @@ import { ASC_TIPS } from '../sim/ascension.js';      // Ascension from 100 (R9) 
 import { FINALE_TIPS } from '../sim/finale.js';      // the finale and the Unending (R10)
 import { UN_TIPS } from '../sim/unending.js';
 import { CLIMB_TIPS } from '../sim/climb.js';
+import { SEAT_RANKS } from '../sim/company.js';
+import { NORTH as NORTH_WAYS } from '../sim/northways.js';
+import { AUCTION } from '../sim/auction.js';      // (412) what each rank opens, read from the sim's own numbers (rankGives)
 import { CLASS_INFO, CALLINGS, isFront, isHealer } from '../sim/classes.js';
 import { RELICS, RELIC_HOW } from '../sim/relics.js';
 import { SKILLS, RARE, skillOf, TIER_WORD, DEED_WORD } from '../sim/skills.js';
@@ -579,7 +582,23 @@ for (const [k, R] of Object.entries(RECIPES)) TIPS['recipe:' + k] = {title: R.na
 for (const [k, M] of Object.entries(MASTERS)) TIPS['master:' + k] = {title: M.name, what: `A legendary ${M.craft}. ${dot(M.what)}`, forWhat: 'Works the forge twice as fast as any smith, for a daily wage (a quarter of it on days with no work at the forge), until let go.'};
 for (const [k, H0] of Object.entries(HOUSES)) TIPS['house:' + k] = {title: H0.name, what: `A noble house, seated at ${H0.seat}, patron of Grade ${H0.band.map(n => ROMAN[n]).join(', ')} sites. Its words: "${H0.words}".`, forWhat: `Trusted, it gives a lasting perk: ${dot(H0.perkText.charAt(0).toLowerCase() + H0.perkText.slice(1))}`};
 REP_TIERS.forEach(([n, nm], i) => { TIPS['rep:' + i] = {title: `Favour: ${nm}`, what: `A noble house's regard for the guild, from ${n} favour.`, forWhat: ['Clear the house\'s sites to win its favour.', 'The house offers patron contracts.', 'More patron contracts, and better.', 'The house\'s perk is the guild\'s.', 'The house is sworn to the guild.'][i]}; });
-RANKS.forEach(([r, n], i) => { TIPS['rank:' + r] = {title: `Rank ${r}`, what: i ? `A guild rank, from ${whole(n)} renown and a proving clear.` : 'The first rank: every guild starts here.', forWhat: `Opens Grade ${ROMAN[Math.min(8, i + 1)]}${i >= 6 ? ' and VIII' : ''} contracts.${i === 6 ? ' Rank S is one of the end game\'s marks.' : ''}`}; });
+/* (412, the user 19 Dec: "can the rank chart have tappable info?") what each rank opens, read from the sim's own
+   numbers so it stays true: its grades, the Company's seats, Rifts, raids, the north, Deep Wards, the auction, the
+   Heat dial and the lodgings. One line, for the rank's tip and the rank chart on GUILDS (view/raidsheet.js) */
+export function rankGives(i){ const r = (RANKS[i] || [])[0], out = [], at = q => q === r || q === i;
+  const gr = []; for (let k = 1; k <= 8; k++) if (GRADES[k].rank === r) gr.push(ROMAN[k]);
+  if (gr.length) out.push(`Grade${gr.length > 1 ? 's' : ''} ${gr.join(' and ')} contracts`);
+  const seat = SEAT_RANKS.indexOf(r); if (seat >= 0) out.push(`a ${seat === 4 ? 'fifth' : 'sixth'} Company seat`);
+  if (at(HEAT_TUNE.rank)) out.push('the Heat dial');
+  if (at(RIFT.rank)) out.push('Rifts'); if (at(RIFT.two)) out.push('a second Rift of the hardest kind');
+  if (at(RAID6.rank)) out.push('raids on rival halls');
+  if (at(NORTH_WAYS.rank)) out.push('the north');
+  if (at(AUCTION.rank)) out.push('the auction');
+  if (at(GR.rank)) out.push('Deep Wards');
+  const beds = Object.keys(ROOMS).filter(k => ROOMS[k].lodging && ROOMS[k].rank === r).map(k => ROOMS[k].name); if (beds.length) out.push(`new lodgings (${beds.join(', ')})`);
+  return out.length > 1 ? out.slice(0, -1).join(', ') + ' and ' + out[out.length - 1] : out[0] || ''; }
+RANKS.forEach(([r, n], i) => { const nx = RANKS[i + 1]; TIPS['rank:' + r] = {title: `Rank ${r}`, what: i ? `A guild rank, from ${whole(n)} renown and a proving clear.` : 'The first rank: every guild starts here.', forWhat: `Opens ${rankGives(i)}.${i === RANKS.length - 1 ? ' Rank S is one of the end game\'s marks.' : ''}`,
+  more: nx ? `Rank ${nx[0]} needs ${whole(nx[1])} renown, ${whole(nx[1] - n)} more than ${r}, and its proving clear.` : 'The highest rank.'}; });      /* (412: what the rank opens and the renown to the next, the user 19 Dec) */
 for (let n = 1; n <= 8; n++){ const Gr = GRADES[n]; TIPS['grade:' + n] = {title: `Grade ${ROMAN[n]}`, what: `Sites for levels ${Gr.lv[0]} to ${Gr.lv[1]}${Gr.floors > 1 ? ', deeper than they look' : ', a single floor'}${Gr.deathmark ? ', ending in a Deathmark battle' : ''}.`, forWhat: `Needs rank ${Gr.rank}. Its best drop is ${RAR_WORD[Gr.best]}.`}; }
 for (const n of [9, 10]){ const Gr = GRADES[n]; TIPS['grade:' + n] = {title: `Grade ${n === 9 ? 'IX' : 'X'}, a mythic grade`, what: `Sites for levels ${Gr.lv[0]} to ${Gr.lv[1]}, past Grade VIII: deeper, a master with more ways, legendary and ancestral finds more often, ending in a Deathmark battle.`, forWhat: 'The guild\'s hardest work after the Crypt of Ash, at rank S.', how: n === 9 ? 'Reach rank S and clear the Crypt of Ash: Grade IX opens. Hollow Rifts and the deepest dungeons reach it too.' : 'Clear three Grade IX dungeons (a Rift of Grade IX counts): Grade X opens.', page: 'mythic'}; }      // the mythic grades (M6.5)
 STANDING_NAME.forEach((nm, i) => { if (nm) TIPS['standing:' + i] = {title: `Standing: ${nm}`, what: `How the guild is known in town: ${nm.toLowerCase()}.`, forWhat: 'Higher standing brings better stock and more recruits. Renown raises it.'}; });

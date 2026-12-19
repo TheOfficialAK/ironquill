@@ -35,8 +35,9 @@ function linesOf(run, G, o){ const now = performance.now(), K = KEPT.get(run), m
   if (o.whole) L.push(live > 0 ? {t: wr, col: CREAM, head: true, v: `FIGHT ${live} ON`, vcol: HARM, k: 'h:WHOLE RUN'} : {t: wr, col: CREAM, head: true, v: live < 0 ? `${-live} FOUGHT` : 'NO FIGHTS', vcol: FAINT, k: 'h:WHOLE RUN'});      /* (a dungeon, 15 Dec: up from entering to leaving, every fight added in) */
   L.push({t: `DAMAGE · TOP ${M.top}`, col: GOLD, head: true}); rows(M.dmg, M.top, HARM);
   L.push({t: 'HEALING', col: GOLD, head: true}); rows(M.heal, METER.heal, GREEN);
-  L.push({t: 'TOOK THE BLOWS', col: GOLD, head: true});      /* (15 Dec) the whole blows aimed at each, and under each the part ward, armour and shield soaked */
-  if (!M.took.length) L.push({t: 'None yet', col: FAINT}); else M.took.slice(0, METER.took).forEach((r, i) => { L.push({t: `${i + 1}. ${first(r.name)}`, col: colOf(r), v: whole(r.v), vcol: AMBER, k: 'took:' + r.id}); if (r.soak) L.push({t: '   soaked', col: FAINT, v: whole(r.soak), vcol: FAINT, k: 'soak:' + r.id}); });
+  L.push({t: 'TOOK THE BLOWS', col: GOLD, head: true, tip: 'meterTook'});      /* (15 Dec) the whole blows aimed at each, and under each the part ward, armour and shield took off them */
+  /* (412, the user 19 Dec: "what does soaked mean btw") the line under each is "blocked", plain words that fit beside its number at the minimap's width; its head's tip says what both numbers are */
+  if (!M.took.length) L.push({t: 'None yet', col: FAINT}); else M.took.slice(0, METER.took).forEach((r, i) => { L.push({t: `${i + 1}. ${first(r.name)}`, col: colOf(r), v: whole(r.v), vcol: AMBER, k: 'took:' + r.id}); if (r.soak) L.push({t: '   blocked', col: FAINT, v: whole(r.soak), vcol: FAINT, k: 'soak:' + r.id}); });
   if (M.guilds.length){ L.push({t: 'BY GUILD, DAMAGE', col: GOLD, head: true}); for (const q of M.guilds.slice(0, 4)) L.push({t: q.ours ? '«G»' : q.name || 'Another guild', col: q.ours ? CREAM : THEIRS, v: whole(q.d), vcol: HARM, k: 'guild:' + (q.ours ? 'ours' : q.id)}); }
   for (const l of L) if (!l.k) l.k = 'h:' + l.t;
   /* (410) the rows' places change at most once in FM.steady: a row that came or went, or two that swapped, stands as it was till then, its number kept up to date, so no slot shows A, B and A again inside the anti-flicker probe's second */
@@ -65,4 +66,5 @@ export function drawMeter(hud, g, run, x, y, maxH, o = {}){
   g.fillStyle = 'rgba(12,10,18,.72)'; g.fillRect(x, y, w, h);
   let yy = y + 3; for (let i = 0; i < n; i++){ const l = L[i]; if (l.head && i) yy += 1; T(g, l.s, x + 4, yy, l.col); if (l.v != null) T(g, l.v, x + w - 4, yy, l.vcol, 'right'); yy += FM.row; }
   hud.hits.push({x, y, w, h: tap, fn: () => { hud.meterHide = true; }, tip: 'fightMeter'});      /* (its head, a thumb's height: hides it) */
+  { let ty = y + 3; for (let i = 0; i < n; i++){ const l = L[i]; if (l.head && i) ty += 1; if (l.tip){ hud.tipHit(x, ty - 2, w, FM.row + 1, l.tip); hud.tallLast(); } ty += FM.row; } }      /* (412) a head with a tip (TOOK THE BLOWS) opens it on a tap, a thumb's height; after the hiding head, so that keeps the top */
   return {x, y, w, h}; }
