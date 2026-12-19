@@ -31,7 +31,7 @@ function linesOf(run, G, o){ const now = performance.now(), K = KEPT.get(run);
   const colOf = r => { if (!r.side) return CREAM; const u = run.heroes.find(h => h.id === r.id); return u && u.allyCols ? tagColOf(u.allyCols) : THEIRS; };
   let L = [];
   const first = n => String(n).split(' ')[0], rows = (list, n, vcol) => { if (!list.length){ L.push({t: 'None yet', col: FAINT}); return; } list.slice(0, n).forEach((r, i) => L.push({t: `${i + 1}. ${first(r.name)}`, col: colOf(r), v: whole(r.v), vcol, k: vcol + ':' + r.id})); };
-  if (o.whole) L.push(live > 0 ? {t: 'WHOLE RUN', col: CREAM, head: true, v: `FIGHT ${live} ON`, vcol: HARM} : {t: 'WHOLE RUN', col: CREAM, head: true, v: live < 0 ? `${-live} FOUGHT` : 'NO FIGHT YET', vcol: FAINT});      /* (a dungeon, 15 Dec: up from entering to leaving, every fight added in) */
+  if (o.whole) L.push(live > 0 ? {t: 'WHOLE RUN', col: CREAM, head: true, v: `FIGHT ${live} ON`, vcol: HARM} : {t: 'WHOLE RUN', col: CREAM, head: true, v: live < 0 ? `${-live} FOUGHT` : 'NO FIGHTS', vcol: FAINT});      /* (a dungeon, 15 Dec: up from entering to leaving, every fight added in) */
   L.push({t: `DAMAGE · TOP ${M.top}`, col: GOLD, head: true}); rows(M.dmg, M.top, HARM);
   L.push({t: 'HEALING', col: GOLD, head: true}); rows(M.heal, METER.heal, GREEN);
   L.push({t: 'TOOK THE BLOWS', col: GOLD, head: true});      /* (15 Dec) the whole blows aimed at each, and under each the part ward, armour and shield soaked */
