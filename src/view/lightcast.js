@@ -105,6 +105,11 @@ export function softPool(L, x, y, r, c, a){
    laid as flat fills into a mask, the pool's gradient is laid once through it, and the mask is stamped */
 let MK = null;
 const scratch = (w, h) => { if (!MK) MK = document.createElement('canvas'); if (MK.width < w || MK.height < h){ MK.width = Math.max(MK.width, w); MK.height = Math.max(MK.height, h); } return MK; };
+/* the moving light's working space kept on the chip with GPU drawing (a layer of the light's own chip), so a moving light
+   is no longer copied up from a 2D canvas each frame (iq-m5-410+) */
+let MG = null;
+const onChip = (L, w, h) => { if (!MG || MG.chip !== L.chip){ MG = L.layer(Math.max(w, 64), Math.max(h, 64)); }
+  if (MG.width < w || MG.height < h){ MG.width = Math.max(MG.width, w); MG.height = Math.max(MG.height, h); } return MG; };
 export function softShaped(L, shapes, Sx, wallH, x, y, r, c, a, bounce){
   const b = bounce == null ? .1 : bounce, x0 = x - r, y0 = y - r*.62;
   if (shapes.length){
@@ -135,9 +140,12 @@ export function movingLight(L, shapes, key, Sl, wallH, x, y, r, rBase, c, a, bou
     m.setTransform(s, 0, 0, s, R*s + 1, R*.62*s + 1); m.globalCompositeOperation = 'lighter'; m.fillStyle = `rgba(255,255,255,${(1/shapes.length).toFixed(4)})`;
     for (const pts of shapes){ tracePath(m, pts, Sl, wallH); m.fill(); }
     cov = {cv, w, h, s, R}; if (COV.size > 24){ const k0 = COV.keys().next().value, old = COV.get(k0); COV.delete(k0); if (old && SPARE.length < 24) SPARE.push(old.cv); } COV.set(key, cov); }
-  const M = scratch(cov.w, cov.h), m = M.getContext('2d'); m.setTransform(1, 0, 0, 1, 0, 0);
-  m.globalCompositeOperation = 'copy'; m.drawImage(cov.cv, 0, 0, cov.w, cov.h, 0, 0, cov.w, cov.h);
-  m.globalCompositeOperation = 'source-in'; const k = r/rBase, ox = cov.R*cov.s + 1, oy = cov.R*.62*cov.s + 1; softPool(m, ox, oy, r*cov.s, c, a*(1 - b));
+  const k = r/rBase, ox = cov.R*cov.s + 1, oy = cov.R*.62*cov.s + 1, gpu = L.__gpu && typeof L.layer === 'function';
+  const M = gpu ? onChip(L, cov.w, cov.h) : scratch(cov.w, cov.h), m = M.getContext('2d'); m.setTransform(1, 0, 0, 1, 0, 0);
+  if (gpu){ m.globalAlpha = 1; m.globalCompositeOperation = 'source-over'; m.clearRect(0, 0, cov.w, cov.h); softPool(m, ox, oy, r*cov.s, c, a*(1 - b));
+    m.globalCompositeOperation = 'destination-in'; m.drawImage(cov.cv, 0, 0, cov.w, cov.h, 0, 0, cov.w, cov.h); }      // (the same pool through the same coverage, in the other order: nothing copied up)
+  else { m.globalCompositeOperation = 'copy'; m.drawImage(cov.cv, 0, 0, cov.w, cov.h, 0, 0, cov.w, cov.h);
+    m.globalCompositeOperation = 'source-in'; softPool(m, ox, oy, r*cov.s, c, a*(1 - b)); }
   m.globalCompositeOperation = 'source-over';
   L.drawImage(M, 0, 0, cov.w, cov.h, x - ox/cov.s, y - oy/cov.s, cov.w/cov.s, cov.h/cov.s);
   if (b > 0) softPool(L, x, y, r*.75, c, a*b); return k;

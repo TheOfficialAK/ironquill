@@ -32,7 +32,7 @@ void main(){ if (vL < -2500.0){ float k = clamp(-vL - 3000.0, 0.0, 0.999), t = c
   o = (vL < 0.0 ? texture(uTex, t) : texture(uA, vec3(t, vL)))*vC; }`;
 
 /* the blends: the chip's factors for premultiplied colour, as Canvas 2D composites them */
-const BLEND = {'source-over': 0, 'lighter': 1, 'multiply': 2, 'destination-over': 3, 'source-atop': 4, 'destination-out': 5, 'screen': 6, 'copy': 9};      // ('copy': the box drawn replaces what was there; the light's full-size copy of its smaller buffer, which covers it all)
+const BLEND = {'source-over': 0, 'lighter': 1, 'multiply': 2, 'destination-over': 3, 'source-atop': 4, 'destination-out': 5, 'screen': 6, 'destination-in': 7, 'source-in': 8, 'copy': 9};      // ('copy': the box drawn replaces what was there; the light's full-size copy of its smaller buffer, which covers it all)
 function setBlend(gl, b){ switch (b){
   case 1: gl.blendFunc(gl.ONE, gl.ONE); break;
   case 2: gl.blendFuncSeparate(gl.DST_COLOR, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); break;
@@ -40,6 +40,8 @@ function setBlend(gl, b){ switch (b){
   case 4: gl.blendFunc(gl.DST_ALPHA, gl.ONE_MINUS_SRC_ALPHA); break;
   case 5: gl.blendFunc(gl.ZERO, gl.ONE_MINUS_SRC_ALPHA); break;
   case 6: gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_COLOR, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); break;
+  case 7: gl.blendFunc(gl.ZERO, gl.SRC_ALPHA); break;
+  case 8: gl.blendFunc(gl.DST_ALPHA, gl.ZERO); break;      // ('source-in' over the box drawn: a floor piece's ground laid into its stamped cells, view/world.js; the box covers the layer)      // ('destination-in' over the box drawn: a moving light's pool cut by its coverage, view/lightcast.js)
   case 9: gl.blendFunc(gl.ONE, gl.ZERO); break;      // a replace (clearRect, putImageData)
   default: gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); } }
 
@@ -99,6 +101,10 @@ class Chip {
     gl.bindFramebuffer(gl.FRAMEBUFFER, T.fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, T.tex, 0); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.bindTexture(gl.TEXTURE_2D, null); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb ? this.fb.fbo : null); T.tw = w; T.th = h; T.slot = {t: T.tex, layer: -1, x: 0, y: 0, w, h, iw: 1/w, ih: 1/h, flip: true};
     this.layersT.add(T); GL.texMB = this.memMB(); }
+  /* a layer let go (its width or height set to 0): its texture given back to the chip at once, not kept till it is drawn again */
+  drop(T){ if (!this.layersT.delete(T)) return; if (!this.lost){ const gl = this.gl; this.flush(); if (this.fb === T){ gl.bindFramebuffer(gl.FRAMEBUFFER, null); this.fb = null; this.dims(this.cvW, this.cvH); }
+      if (T.tex) gl.deleteTexture(T.tex); if (T.scratchTex) gl.deleteTexture(T.scratchTex); if (T.fbo) gl.deleteFramebuffer(T.fbo); this.tex = null; }
+    T.fbo = T.tex = T.scratchTex = null; T.tw = T.th = -1; T.slot = null; GL.texMB = this.memMB(); }
   /* where a picture lies on the chip, copied there if it is new or was painted again since */
   slotOf(img){ if (img.__glLayer){ if (img.chip !== this) return null; if (!img.fbo || img.tw !== img.width || img.th !== img.height) this.alloc(img); return img.slot; }      // (a layer kept on the chip: drawn straight from its texture, never copied)
     const w = img.width | 0, h = img.height | 0; if (!(w > 0 && h > 0) || img.complete === false) return null; const v = img.__v || 0; let s = this.slots.get(img);
@@ -389,8 +395,8 @@ export class BatchContext {
 }
 class GLCanvas {
   constructor(chip){ this.chip = chip; this.__glLayer = true; this._w = 0; this._h = 0; this.__v = 0; this.fbo = this.tex = this.scratchTex = null; this.tw = this.th = -1; this.slot = null; this.ctx = null; }
-  get width(){ return this._w; } set width(v){ v = Math.max(0, v | 0); if (v !== this._w){ this._w = v; this.__v++; } }
-  get height(){ return this._h; } set height(v){ v = Math.max(0, v | 0); if (v !== this._h){ this._h = v; this.__v++; } }
+  get width(){ return this._w; } set width(v){ v = Math.max(0, v | 0); if (v !== this._w){ this._w = v; this.__v++; if (!v && this.tex) this.chip.drop(this); } }
+  get height(){ return this._h; } set height(v){ v = Math.max(0, v | 0); if (v !== this._h){ this._h = v; this.__v++; if (!v && this.tex) this.chip.drop(this); } }
   getContext(){ return this.ctx || (this.ctx = new BatchContext(this, 0, this.chip)); }
 }
 

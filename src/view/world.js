@@ -77,6 +77,13 @@ import { boatBob } from './waterlap.js';
 import { drawCanvasWall, drawGuyRope, CANVAS_WK } from './canvaswall.js';      // tents' walls in canvas (R10)
 import { stillBegin, stillEnd, instrumentBrowser } from './stillframe.js';      // the still frame (iq-m5-401): painted once, and again only where it changed
 import { waitFrame, waitAlpha, waiting, waitPose, waitFacing, WAIT } from './waitfoes.js';      // waiting monsters: drawn by the party's own sight, idle at their posts (iq-m5-281)      // a town's boats afloat ride the water (iq-m5-209)
+/* a floor piece's canvas: with GPU drawing a layer on the screen's own chip, painted there and drawn from there, so a piece
+   painted again as cells are explored is not sent up to the chip whole (iq-m5-410+); a 2D canvas otherwise. One of the other
+   kind, or of a chip since lost, is not reused */
+const pieceCanvas = (g, old) => g.__gpu && typeof g.layer === 'function' ? (old && old.__glLayer && old.chip === g.chip ? old : g.layer()) : (old && !old.__glLayer ? old : document.createElement('canvas'));
+/* its context made ready to paint: a 2D canvas is cleared and reset by its resize; a layer kept at the same size is not, so it is here */
+function freshPiece(cv, w, h){ const q = cv.getContext('2d'); if (cv.__glLayer){ q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1; q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, w, h); }
+  q.imageSmoothingEnabled = false; return q; }
 /* the Company's name tags, stacked upward when heroes stand close so every name stays readable (front ones first); a
    hero's bar (l.bw, a dungeon's) is ground no other name is laid over, so in a huddle the names climb above every bar (VS1,
    2 Dec). Pure: labels {x, y, text, above, bw} in world units, k the scale; [{l, x0, y0, tw, th}] in screen pixels */
@@ -1109,12 +1116,12 @@ export class WorldView {
           // Guild Quarter under a heavy load; plainFloor)
           const cw = u1 - u0, chh = v1 - v0, G = GROUND.on && (groundReady(d, c0, r0, sig) || performance.now() < deadline) ? groundChunk(d, c0, r0, CH, u0, v0, cw, chh, sig, deadline) : null;
           if (GROUND.on && !G && was){ if (was.sk === -1) GROUND_FALLBACK.n++; g.drawImage(was.cv, u0 + ox, v0 + oy); continue; }      // (sk -1: the stand-in kept, PLAINKEEP)
-          if (GROUND.on && !G && PLAINKEEP.on){ this.pending = true; const cv = (ck && ck.cv) || document.createElement('canvas'); cv.width = cw; cv.height = chh; const q = cv.getContext('2d'); q.imageSmoothingEnabled = false;
+          if (GROUND.on && !G && PLAINKEEP.on){ this.pending = true; const cv = pieceCanvas(g, ck && ck.cv); cv.width = cw; cv.height = chh; const q = freshPiece(cv, cw, chh);
             plainFloor(q, list); lowThings(q, Sx, c0, r0);
             if (ck){ ck.seen = seen; ck.sig = sig; ck.sk = -1; } else ck = {cv, seen, sig, sk: -1}; cache.set(key, ck); CANVAS.set(cache.id + key, ck, cw*chh, DROP_CHUNK);
             g.drawImage(cv, u0 + ox, v0 + oy); continue; }
           if (GROUND.on && !G){ this.pending = true; plainFloor(g, list.map(([c, r, x, y]) => [c, r, x + u0 + ox, y + v0 + oy])); lowThings(g, (c, r) => { const [x, y] = Sx(c, r); return [x + u0 + ox, y + v0 + oy]; }, c0, r0); continue; }
-          const cv = (ck && ck.cv) || document.createElement('canvas'); cv.width = cw; cv.height = chh; const q = cv.getContext('2d'); q.imageSmoothingEnabled = false;
+          const cv = pieceCanvas(g, ck && ck.cv); cv.width = cw; cv.height = chh; const q = freshPiece(cv, cw, chh);
           let painted = false;
           // the painted ground under the explored cells: their diamonds stamped, then the ground drawn into them
           if (G){ if (seen < all){ const D = diamond(); for (const [, , x, y] of list) q.drawImage(D, x - 16, y); q.globalCompositeOperation = 'source-in'; } q.drawImage(G, 0, 0); q.globalCompositeOperation = 'source-over'; painted = true; }

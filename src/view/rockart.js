@@ -121,6 +121,7 @@ const LAYER = {cv: null, d: null, n: -1, key: '', ox: 0, oy: 0, W: 0, H: 0, lift
 export function drawRockLayer(g, bg, d, exp, look, ox, oy, lift){
   const W = g.canvas.width, H = g.canvas.height, key = look.k + look.t, P = PATS.get(key), m = ROCK.margin;
   if (!ROCK.layer || !P || !P.cv || typeof document === 'undefined'){ g.fillStyle = bg; g.fillRect(0, 0, W, H); drawRock(g, d, exp, look, ox, oy, lift); return; }
+  if (g.__gpu){ rockOnChip(g, bg, d, exp, P, ox, oy, lift); return; }
   maskFor(d, exp); const n = MASKS.get(d).n, L = LAYER;
   if (L.d !== d || L.n !== n || L.key !== key || L.W !== W || L.H !== H || L.lift !== lift || L.bg !== bg || Math.abs(ox - L.ox) > m || Math.abs(oy - L.oy) > m){
     const cw = W + 2*m, ch = H + 2*m; if (!L.cv) L.cv = document.createElement('canvas'); if (L.cv.width !== cw || L.cv.height !== ch){ L.cv.width = cw; L.cv.height = ch; }
@@ -128,5 +129,26 @@ export function drawRockLayer(g, bg, d, exp, look, ox, oy, lift){
     q.fillStyle = bg; q.fillRect(0, 0, cw, ch); drawRock(q, d, exp, look, ox + m, oy + m, lift);
     Object.assign(L, {d, n, key, ox, oy, W, H, lift, bg}); const T = globalThis.__IQ_ROCK; if (T) T.lay = (T.lay || 0) + 1; }
   g.drawImage(L.cv, L.ox + m - ox, L.oy + m - oy, W, H, 0, 0, W, H); }
+/* the rock on the chip (GPU drawing): no layer copied up each frame. The pattern (512 by 256, sent to the chip once) is laid
+   in whole tiles at the same whole-pixel anchor drawRock's pattern uses, the mask (one texel a cell, sent again only when the
+   explored cells change) drawn smoothed over it, and the four corners of the box outside the map's parallelogram filled
+   with the ground's colour, where drawRock clips. The same picture as the layer gives, each frame a few quads */
+function rockOnChip(g, bg, d, exp, P, ox, oy, lift){
+  const W = g.canvas.width, H = g.canvas.height, mask = maskFor(d, exp), x0 = ox, y0 = oy - lift, Wm = mask.width, Hm = mask.height;
+  const cx = (i, j) => [x0 + ((i - M) - (j - M))*TW, y0 + ((i - M) + (j - M))*TH];
+  const a = cx(0, 0), b = cx(Wm, 0), c = cx(Wm, Hm), e = cx(0, Hm);
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  const fx0 = Math.max(0, Math.floor(e[0])), fy0 = Math.max(0, Math.floor(a[1])), fx1 = Math.min(W, Math.ceil(b[0])), fy1 = Math.min(H, Math.ceil(c[1]));
+  if (fx1 <= fx0 || fy1 <= fy0){ g.restore(); return; }
+  const rx = Math.round(x0), ry = Math.round(y0), sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false;
+  for (let ty = ry + Math.floor((fy0 - ry)/PY)*PY; ty < fy1; ty += PY) for (let tx = rx + Math.floor((fx0 - rx)/PX)*PX; tx < fx1; tx += PX){
+    const ix = Math.max(tx, fx0), iy = Math.max(ty, fy0), w = Math.min(tx + PX, fx1) - ix, h = Math.min(ty + PY, fy1) - iy;
+    if (w > 0 && h > 0) g.drawImage(P.cv, ix - tx, iy - ty, w, h, ix, iy, w, h); }
+  g.setTransform(TW, TH, -TW, TH, a[0], a[1]); g.imageSmoothingEnabled = true; g.drawImage(mask, 0, 0); g.imageSmoothingEnabled = sm;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = bg;
+  for (const t of [[[e[0], a[1]], a, e], [a, [b[0], a[1]], b], [b, [b[0], c[1]], c], [c, [e[0], c[1]], e]]){
+    g.beginPath(); g.moveTo(t[0][0], t[0][1]); g.lineTo(t[1][0], t[1][1]); g.lineTo(t[2][0], t[2][1]); g.closePath(); g.fill(); }
+  g.restore(); }
 /* let the layer go (the memory trim, view/memtrim.js) */
 export function trimRockLayer(){ const px = LAYER.cv ? LAYER.cv.width*LAYER.cv.height : 0; if (LAYER.cv){ LAYER.cv.width = 0; LAYER.cv.height = 0; } LAYER.cv = null; LAYER.d = null; return px; }
