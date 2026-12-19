@@ -98,9 +98,11 @@ export function rideCam(h, g, where, map, dt){ const W = S.watch; if (!W || !map
     if (t - W.st0 > RIDE_NOTE.realmFor) endWatch(h, false); } }
 
 /* ------------------------------------------------------------------ the notice (read in every view; drawn on the world's) */
-function rideNote(h, c, g, W){ if (!g || !g.realm) return; scan(h, g); const t = nowS();
+/* the notice up next: read the parties and take the next one waiting (also from rideNoteGeom, so the map's tags keep out of a notice on the very frame it first shows, 410: the UI audit's save-offline-last) */
+function pick(h, g){ if (!g || !g.realm) return null; scan(h, g); const t = nowS();
   if (!S.note){ S.list = S.list.filter(n => t - n.at < RIDE_NOTE.hold); const n = S.list.shift(); if (n) S.note = Object.assign(n, {shown: null, until: null}); }
-  const N = S.note; if (!N) return;
+  return S.note; }
+function rideNote(h, c, g, W){ const t = nowS(), N = pick(h, g); if (!N) return;
   if (!free(h)){ if (!N.shown && t - N.at > RIDE_NOTE.hold) S.note = null; return; }      // held while a page is up, not for long
   if (!N.shown){ N.shown = t; N.until = t + RIDE_NOTE.show;      // watched on its own unless the player follows someone now, or one was shown a moment ago
     if (N.auto && !S.watch && !h.follow && !h.followSquad && t - (S.autoAt || -1e9) > RIDE_NOTE.gap){ S.autoAt = t; startWatch(h, g, N.P); } }
@@ -112,7 +114,7 @@ function plateBox(h, W, N, watching){ const words = rideWords(N.P) + (watching ?
   const chips = watching ? [['SKIP', 'rideSkip']] : [['WATCH', 'rideWatch'], ['SKIP', 'rideSkip']], cw = chips.reduce((s, [l]) => s + textWidth(l) + 16, 0);
   const L = wrap(words, bw - cw - 30).slice(0, 3), hh = Math.max(28, L.length*10 + 10); return {x, y, bw, hh, L, chips, cw}; }
 /* where the notice will stand this frame, if one is up (the realm's labels keep out of it, hud.js) */
-export function rideNoteGeom(h, W){ const N = S.note, t = nowS(); if (!N || !free(h) || N.until != null && t > N.until) return null;
+export function rideNoteGeom(h, W){ const t = nowS(), N = free(h) ? pick(h, h.guild) : S.note; if (!N || !free(h) || N.until != null && t > N.until) return null;
   const watching = !!(S.watch && S.watch.P.key === N.P.key), B = plateBox(h, W, N, watching); return {x: B.x, y: B.y, w: B.bw, h: B.hh}; }
 function drawPlate(h, c, W, N, watching, a){ const P = N.P;
   const {x, y, bw, hh, L, chips, cw} = plateBox(h, W, N, watching);
