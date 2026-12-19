@@ -656,7 +656,7 @@ function enterFloor(run, idx){
   if (run.lad) ladderFloor(run, lApi(run));      // the mythic, the happening (iq-m5-077)      // the other party waits on its floor (sim/meet.js)      // the escort behind the party; on the last floor, the quest's aim
   reveal(run);
   run.events.push({type: 'floor', floor: idx});
-  if (idx > 0) logLine(run, `Floor ${idx + 1}.`);
+  if (idx > 0) logLine(run, `Depth ${idx + 1}.`);      /* (412, the user, 19 Dec: a dungeon's levels read "Depth N" in place of "Floor N") */
   if (d.lastFloor) logLine(run, 'The air turns cold. Something old waits below.', 'warn');
 }
 /* a boss or lieutenant the monster builder made for this site (sim/monsters.js bossSpec): its look and size, its name,
@@ -4124,7 +4124,7 @@ function finish(run){
   gatherDrops(run);      // the master's hoard gathered before they leave (iq-m5-082); on a retreat, what lies near is snatched up by whoever still stands (the scramble out still loses its share, iq-m5-158)
   // what the guild will remember of this contract
   const mem = [];
-  for (const n of run.notables){ if (n.k === 'boss') mem.push({text: `when we put down ${n.boss.replace(/^The /, 'the ')}`}); if (n.k === 'down') mem.push({text: `when ${n.who} went down on floor ${n.floor}`}); }
+  for (const n of run.notables){ if (n.k === 'boss') mem.push({text: `when we put down ${n.boss.replace(/^The /, 'the ')}`}); if (n.k === 'down') mem.push({text: `when ${n.who} went down at depth ${n.floor}`}); }
   if (run.state !== 'won') mem.push({text: `the retreat from ${the(run.name)}`});
   const bonds = Object.assign({}, run.bonds); for (const k in run.bondTalk || {}) bonds[k] = Math.max(-1, Math.min(1, (bonds[k] || 0) + run.bondTalk[k]));
   // nobody left standing: who comes for them (the guild settles the cost, sim/guild.js rescue)

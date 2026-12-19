@@ -332,7 +332,7 @@ export const TIPS = {
   lairDoor: {title: 'The lair door', what: 'The moment before a Deathmark battle, when the Steward weighs the odds.', forWhat: 'Go in, or fall back with a share of the loot. The Steward\'s call stands unless you change it.'},
   lieutenant: {title: 'Lieutenants', what: 'A strong foe holding the way down on each floor above the last. Each has a signature move, a lesser cousin of its master\'s: a lash, a burst where the party bunches up, a rite to mend itself, or a call for a servant.', forWhat: 'Beat it to go deeper. Beating one with nobody falling is a building objective.'},
   boss: {title: 'Bosses', what: 'The dungeon\'s master, waiting on the last floor.', forWhat: 'Beat it to clear the site. The party learns its moves each time it meets one.'},
-  floors: {title: 'Floors', what: 'The levels of a dungeon, one to five by grade.', forWhat: 'Deeper floors drop stronger gear. How many rooms a floor has stays a mystery.'},
+  floors: {title: 'Depths', what: 'The levels of a dungeon, Depth 1 below the way in and on down, one to five by grade.', forWhat: 'Deeper depths drop stronger gear. How many rooms a depth has stays a mystery.'},      /* (412, the user, 19 Dec: a dungeon's levels read "Depth N" in place of "Floor N") */
   bestDrop: {title: 'Best drop', what: 'The rarest gear a site of this grade can drop.', forWhat: 'Harder grades can drop legendary and, at Grade VII and VIII, ancestral pieces.'},
   waysIn: {title: 'Ways in', what: 'A site\'s entrances: each has its own way down.', forWhat: 'Other guilds may clear an entrance first, leaving it quiet for a while.'},
   stirring: {title: 'Stirring', what: 'A site left alone grows a level or more.', forWhat: 'Richer pickings, but a harder fight. The Cult\'s threat also rises while it stirs.'},
@@ -801,7 +801,7 @@ const HOW = {
   lairDoor: 'When you are watching, a card says the Steward\'s call and counts down: tap GO IN or FALL BACK, then CONFIRM, to choose yourself; left alone, his call goes ahead when the bar runs out.',
   lieutenant: 'The party fights it on its own; beat it to go down. Tap it in a fight to read its moves, its signature move last. Heroes learn to step out of a lash or a burst and to cut a mending rite short with a bash or a pinning shot.',
   boss: 'The party fights it on its own. The Archive passes what one party learned of a boss to the heroes at home.',
-  floors: 'Set by the grade: one floor at Grade I, up to five at Grade VII and VIII.',
+  floors: 'Set by the grade: one depth at Grade I, up to five at Grade VII and VIII.',
   bestDrop: 'Take on harder grades: legendary from Grade IV, ancestral from Grade VII.',
   waysIn: 'Read them on a site\'s sheet. A hidden way in can be found by the deep seam\'s miners or by a true legend. A city\'s own dungeon may have a way in inside the city: the Company takes it when it sets out from there.',
   stirring: 'Clear it to settle it, and the Cult\'s threat falls too.',

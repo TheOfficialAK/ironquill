@@ -390,7 +390,7 @@ function settleSite(g, run){
   const lv = Object.entries(R.grow || {}).map(([n, q]) => [n, q.lv - ((run.guildStart && run.guildStart.party || []).find(p => p.name === n) || {lv: q.lv}).lv]).filter(([, d]) => d > 0);
   if (R.nights && R.nights.n && !run.squadName) RL.feed.push({day: dayNo(g), text: `Deep in ${The(s.name).replace(/^The /, 'the ')} the Company made camp to sleep before going on.`});      // a night's rest inside a long dungeon (sim/dungeoncamp.js, iq-m5-130): said once, never counted
   if (R.urgent) RL.feed.push({day: dayNo(g), text: `The urgent notice for ${s.name} is answered: half again the gold and renown.`, good: true});
-  RL.feed.push({day: dayNo(g), text: R.won ? `${first ? 'First clear of' : 'Cleared'} ${s.name} (Grade ${['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][s.grade]}): +${rn} renown.` : `The Company fell back from ${s.name} on floor ${R.floors}.`, good: R.won});
+  RL.feed.push({day: dayNo(g), text: R.won ? `${first ? 'First clear of' : 'Cleared'} ${s.name} (Grade ${['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][s.grade]}): +${rn} renown.` : `The Company fell back from ${s.name} at depth ${R.floors}.`, good: R.won});
   for (const [n, d] of lv) RL.feed.push({day: dayNo(g), text: `${n} reached level ${R.grow[n].lv}${d > 1 ? ` (+${d})` : ''}.`, good: true});
   for (const n of R.fallen || []) RL.feed.push({day: dayNo(g), text: `${n} fell in the Deathmark battle at ${s.name}.`, bad: true});
   if (RL.feed.length > 60) RL.feed.splice(0, RL.feed.length - 60);

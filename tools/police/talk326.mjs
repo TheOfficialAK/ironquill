@@ -26,7 +26,7 @@ async function siteRe(){ if (SITE_RE) return SITE_RE; const Re = await imp('src/
 export async function lookKey(text){ const t = String(text), S = await siteRe(), site = S.exec(t), look = LOOK.test(t);
   if (!look && !(site && PAST.test(t))) return null;
   if (site) return 'site:' + site[1].toLowerCase();
-  const m = /\b(?:remember|recall|reminds? me of|thinking about|that time|the time|when we|the retreat from|went down on floor)\b(.*)$/i.exec(t);
+  const m = /\b(?:remember|recall|reminds? me of|thinking about|that time|the time|when we|the retreat from|went down at depth|went down on floor)\b(.*)$/i.exec(t);
   const w = (m ? m[1] : t).toLowerCase().replace(/[^a-z ]/g, '').trim().split(/\s+/).filter(x => x.length > 2 && !/^(it|that|this|the|was|most|one)$/.test(x));
   return w.length >= 2 ? 'mem:' + w.slice(0, 4).join(' ') : 'gen:' + norm(t); }      // (a call with nothing named, "I remember.", is looking back but no memory to come round again)
 const norm = t => String(t).toLowerCase().replace(/[^a-z' ]/g, '').replace(/\s+/g, ' ').trim();

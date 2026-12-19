@@ -25,13 +25,13 @@ export function cardWords(G, r){
   if (r.kind === 'squad'){
     if (r.won) put('Cleared, the master down.', GREEN, 'contract');
     else if (r.rescue) put(`Every one of them fell; ${r.rescue.by === 'rival' ? 'another guild\'s party' : r.rescue.by === 'squad' ? 'another squad' : 'bearers from the nearest village'} carried them out${r.rescue.fee ? ` for ${whole(r.rescue.fee)} gold` : ''}.`, RED, 'carriedOut');
-    else if (r.doorBack) put(`At the lair door on floor ${whole(r.floor)} the odds read too long, and they turned back.`, AMBER, 'deathmark');
-    else if (r.fellBack) put(`They fell back out of the lair on floor ${whole(r.floor)}, leaving part of the haul.`, AMBER, 'deathmark');
-    else if (r.backed) put(`They backed out on floor ${whole(r.floor)} the way they came, leaving part of the haul.`, AMBER, 'contract');
-    else put(`Beaten back on floor ${whole(r.floor)}.`, AMBER, 'contract'); }
+    else if (r.doorBack) put(`At the lair door at depth ${whole(r.floor)} the odds read too long, and they turned back.`, AMBER, 'deathmark');
+    else if (r.fellBack) put(`They fell back out of the lair at depth ${whole(r.floor)}, leaving part of the haul.`, AMBER, 'deathmark');
+    else if (r.backed) put(`They backed out at depth ${whole(r.floor)} the way they came, leaving part of the haul.`, AMBER, 'contract');
+    else put(`Beaten back at depth ${whole(r.floor)}.`, AMBER, 'contract'); }
   else if (r.kind === 'loan') put(r.won ? `A day's work beside ${r.guild} at ${site}, and the day won.` : `A day's work beside ${r.guild} at ${site}, and it went hard.`, r.won ? GREEN : AMBER, 'loan');
   else if (r.fell) put(`${r.guild} never went in; ${lead.n || 'the hero'} turned back from ${site}.`, AMBER, 'finderRun');
-  else { put(r.won ? `Run to the end with ${r.guild}${r.stepped ? `; ${lead.n} stepped back at the lair door, as the guild's rule for the Company says` : ''}.` : `Beaten back on floor ${whole(r.floor)}.`, r.won ? GREEN : AMBER, 'finderRun'); }
+  else { put(r.won ? `Run to the end with ${r.guild}${r.stepped ? `; ${lead.n} stepped back at the lair door, as the guild's rule for the Company says` : ''}.` : `Beaten back at depth ${whole(r.floor)}.`, r.won ? GREEN : AMBER, 'finderRun'); }
   // who went
   put('WHO WENT', FAINT, r.kind === 'squad' ? 'squads' : r.kind === 'loan' ? 'loan' : 'finder', 'label');
   for (const w of r.who || []){ const up = w.lv > w.lv0; put(`${w.n}, ${className(w.cls)}, level ${up ? `${whole(w.lv0)} > ${whole(w.lv)}` : whole(w.lv)}${w.xp ? `  ·  +${whole(w.xp)} XP` : ''}${w.gone ? '  ·  no longer of the guild' : ''}`, up ? GREEN : CREAM, up ? 'level' : 'xp'); }

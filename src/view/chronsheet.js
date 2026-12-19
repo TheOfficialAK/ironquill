@@ -106,7 +106,7 @@ export function chronSheet(h, g, x, y, w, ht, run){
   const IW = 12, tx = x + 10 + IW, tw = w - 20 - IW;
   let fl = null;
   for (const r of rows){
-    if (floors && r.f !== fl){ fl = r.f; const lab = `FLOOR ${fl + 1}`, lw = textWidth(lab) + 12, lx = Math.round(x + (w - lw)/2);
+    if (floors && r.f !== fl){ fl = r.f; const lab = `DEPTH ${fl + 1}`,      /* (412, the user, 19 Dec: a dungeon's levels read "Depth N" in place of "Floor N") */ lw = textWidth(lab) + 12, lx = Math.round(x + (w - lw)/2);
       B.push({h: 20, draw: by => { g.fillStyle = '#3a404c'; g.fillRect(x + 14, by + 9, lx - x - 18, 1); g.fillRect(lx + lw + 4, by + 9, x + w - 18 - lx - lw, 1);
         bubbleBox(g, lx, by + 3, lw, 13, '#241f30', '#4a4260'); T(g, lab, lx + lw/2, by + 6, GOLD, 'center'); }}); }
     const e = r.lines[r.lines.length - 1], K = chronKinds(e), mk = markOf(K), many = r.lines.length > 1;

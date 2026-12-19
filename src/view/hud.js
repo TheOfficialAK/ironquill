@@ -537,7 +537,7 @@ export class Hud {
       if (e.type === 'floor') this.seen.clear();
       if (e.type === 'deathmark') this.banner = {text: 'DEATHMARK BATTLE', sub: 'Anyone who falls here is gravely wounded', t: 0};
       if (e.type === 'nightsleep') this.banner = {text: 'CAMPED FOR THE NIGHT', sub: 'Time runs much faster while they sleep', t: 0};      // a night's rest inside a long dungeon (sim/dungeoncamp.js, iq-m5-130)
-      if (e.type === 'floor' && e.floor > 0) this.banner = {text: 'FLOOR ' + (e.floor + 1), sub: run.d.lastFloor ? `${run.bossName} waits` : 'Deeper into the dark', t: 0};
+      if (e.type === 'floor' && e.floor > 0) this.banner = {text: 'DEPTH ' + (e.floor + 1),      /* (412, the user, 19 Dec: a dungeon's levels read "Depth N" in place of "Floor N") */ sub: run.d.lastFloor ? `${run.bossName} waits` : 'Deeper into the dark', t: 0};
       if (e.type === 'levelup'){ const h = run.heroes.find(q => q.id === e.id); if (h) this.banner = {text: 'LEVEL ' + e.lv, sub: e.perk ? `${h.name} takes ${LV_PERKS[e.perk][0]}` : `${h.name} grows stronger`, t: 0}; }
     }
   }
@@ -2144,7 +2144,7 @@ export class Hud {
     } else if (m.k === 'map'){
       const mh = Math.min(h, 260); panel(g, x, y, w, mh, 'MAP'); closeBtn();
       this.minimap(g, run, x + w/2, y + 14, w - 20, mh - 50);
-      T(g, `Floor ${run.floorIdx + 1}`, x + w/2, y + mh - 14, DIM, 'center');
+      T(g, run.where && run.where.band && run.where.n ? `Floor ${run.where.n}` : `Depth ${run.floorIdx + 1}`, x + w/2, y + mh - 14, DIM, 'center');      /* (412, the user, 19 Dec: a dungeon's levels read "Depth N" in place of "Floor N"); the Unending keeps its floors */
       this.hits.push({x, y, w, h: mh, fn: () => {}});
     } else if (m.k === 'place'){ this.placeSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'site'){ this.siteSheet(g, x, y, w, h, closeBtn, para);
@@ -3773,8 +3773,8 @@ export class Hud {
     // each day's contracts under its date (the realm's calendar, 31 Oct)
     const blocks = []; let lastD = null; Rp.log.forEach((e, ei) => { if (e.day !== lastD){ lastD = e.day; const d = onDay(e.day, this.guild).toUpperCase(); blocks.push({h: 11, draw: by => T(g, d, x + 10, by, FAINT)}); }
       const hl = (e.haul || []).length, open = this.awayHaul === ei, cw = hl ? textWidth(open ? 'FOLD' : 'HAUL') + 12 : 0, nl = wrap(e.name, w - 140 - (cw ? cw + 6 : 0)); blocks.push({h: Math.max(nl.length*10, hl ? 16 : 0), draw: by => { nl.forEach((l, i) => T(g, l, x + 18, by + i*10, e.won ? CREAM : '#ff9a8a'));
-      T(g, e.won ? 'CLEARED' : `FLOOR ${e.floors}`, x + w - 70, by, e.won ? GREEN : '#ffb070', 'right'); T(g, `+${e.gold}g`, x + w - 10, by, GOLD, 'right');
-      if (hl){ chip(this, g, x + w - 76 - textWidth(e.won ? 'CLEARED' : `FLOOR ${e.floors}`) - cw - 6, by - 2, open ? 'FOLD' : 'HAUL', () => { this.awayHaul = open ? null : ei; }); this.withTip('haul'); } }});
+      T(g, e.won ? 'CLEARED' : `DEPTH ${e.floors}`, x + w - 70, by, e.won ? GREEN : '#ffb070', 'right'); T(g, `+${e.gold}g`, x + w - 10, by, GOLD, 'right');
+      if (hl){ chip(this, g, x + w - 76 - textWidth(e.won ? 'CLEARED' : `DEPTH ${e.floors}`) - cw - 6, by - 2, open ? 'FOLD' : 'HAUL', () => { this.awayHaul = open ? null : ei; }); this.withTip('haul'); } }});
       // the contract's haul folded under it (iq-m5-158): its finest pieces and where they went; a tap opens a piece's card
       if (open) for (const r of haulRows(this.guild, e.haul)){ const L = wrap(`${r.name}: ${r.line}`, w - 50); blocks.push({h: Math.max(L.length*10 + 2, this.thumb(0, 28) + 2), draw: by => { blit(g, itemIcon(r.it), x + 22, by - 4, .5);
         g.fillStyle = RCOL[r.it.rar]; g.fillRect(x + 22, by + 4, 2, 2); splitLines(g, L, `${r.name}: ${r.line}`, r.name.length + 1, x + 32, by, 10, RCOL[r.it.rar], r.col);      /* (the name in its rarity's colour and the rest in its own, wherever the line breaks: the user, 18 Nov, iq-m5-321) */ this.hits.push({x: x + 18, y: by - 2, w: w - 28, h: Math.max(L.length*10 + 2, this.thumb(0, 28)), fn: () => this.tip({item: findLive(this.guild, r.it) || r.it, who: r.who || null, where: 'haul'}), tip: 'haul'}); }}); }
@@ -3873,7 +3873,7 @@ export class Hud {
     { const nav = new Set(this.navHits || []); this.hits = this.hits.filter(z => nav.has(z)); }
     g.fillStyle = 'rgba(8,9,11,.72)'; g.fillRect(0, 0, W, H);
     const w = W - 32, x = 16, iw = w - 24;
-    const head = [...wrap(`Floors ${R.floors}  ·  ${R.slain} slain  ·  ${mmss(R.time)}`, iw).map(t => [t, DIM, 'contract']),
+    const head = [...wrap(`Depth ${R.floors}  ·  ${R.slain} slain  ·  ${mmss(R.time)}`, iw).map(t => [t, DIM, 'contract']),
       ...wrap(`+${whole(R.gold)} gold to the coffers${R.renown ? `  ·  +${R.renown} renown` : ''}`, iw).map(t => [t, GOLD, 'gold']),
       ...(R.stats && R.stats.levels ? wrap(Object.entries(R.grow || {}).filter(([n, q]) => { const p = (run.guildStart && run.guildStart.party || []).find(z => z.name === n); return p && q.lv > p.lv; }).map(([n, q]) => `${n} is now level ${q.lv}`).join('  ·  '), iw).map(t => [t, GREEN, 'level']) : []),
       ...runTallyLines(R.meter).flatMap(([t, c]) => wrap(t, iw).map(l => [l, c, 'runTally']))];      // the contract's summary from the fight's meter (sim/meter.js, the owner, 14 Dec)

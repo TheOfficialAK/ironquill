@@ -41,7 +41,7 @@ const roman = n => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 
 export function cardLines(run){
   const out = [];
   const TWR = run.where && run.where.band && run.where.n ? run.where : null;      // a floor of the Unending: its own number and its band's warden (R10)
-  out.push({text: `GRADE ${roman(run.grade)}  ·  FLOOR ${TWR ? TWR.n : (run.floorIdx || 0) + 1}  ·  ${insideTime(run.t)}`, col: 'gold', tip: 'dungeonFloor', head: true});
+  out.push({text: `GRADE ${roman(run.grade)}  ·  ${TWR ? 'FLOOR ' + TWR.n : 'DEPTH ' + ((run.floorIdx || 0) + 1)}  ·  ${insideTime(run.t)}`, col: 'gold', tip: 'dungeonFloor', head: true});      /* (412, the user, 19 Dec: a dungeon's levels read "Depth N" in place of "Floor N"); the Unending's storeys keep their floors, the Spire goes up */
   /* no line for where the master waits (it hinted how many floors are left); the Steward's read only on the master's own floor (iq-m5-389) */
   if (!TWR && run.deathmarkOn && run.d && run.d.lastFloor && !run.door && !run.arena && run.finalBoss && run.heroes && masterKnown(run)){ const w = readWord(run); if (w) out.push({text: `The Steward's read on the master: ${w}`, col: 'dim', tip: 'dungeonRead'}); }
   const ql = questLine(run); if (ql) out.push({text: ql, col: 'gold', tip: 'dungeonQuest'});
@@ -87,8 +87,8 @@ export const DCARD_TIPS = {
   dungeonNamed: {title: 'A NAMED MONSTER', what: 'A named monster the guild has met before, back in this dungeon.', forWhat: 'It is stronger each time it comes back; killing it is a Bestiary deed.', how: 'Nothing to do: the Company fights it when it finds it. The Bestiary on the Guild screen lists the named monsters.'},
   dungeonHaul: {title: 'THE HAUL SO FAR', what: 'The gold found on this contract, and the finds by their best rarities.',
     forWhat: 'It all comes home when the contract ends; THE HAUL shows each piece then.', how: 'Nothing to do: the Company searches as it goes. Heat finds more, at a cost.'},
-  dungeonFloor: {title: 'THE GRADE, THE FLOOR AND THE TIME', what: 'How hard the dungeon is (its grade), the floor the Company is on now, and how long it has been inside on this contract, by the realm\'s clock.',
-    forWhat: 'A higher grade pays more and hits harder. How many floors a dungeon has is never told: you find out by going down.', how: 'Nothing to do: the Company presses on floor by floor. Charted dungeons show their grade on the realm map.'},
+  dungeonFloor: {title: 'THE GRADE, THE DEPTH AND THE TIME', what: 'How hard the dungeon is (its grade), the depth the Company is on now (Depth 1 the first level below the way in), and how long it has been inside on this contract, by the realm\'s clock.',
+    forWhat: 'A higher grade pays more and hits harder. How many depths a dungeon has is never told: you find out by going down.', how: 'Nothing to do: the Company presses on, depth by depth. Charted dungeons show their grade on the realm map.'},
   dungeonMaster: {title: 'THE MASTER BELOW', what: 'The dungeon\'s master: its level and its name, waiting in its lair at the end of the way.',
     forWhat: 'Beating it ends the contract with its hoard; the Steward weighs the odds at the lair door.', how: 'Nothing to do: the Company makes for the lair when it has seen enough. The Charter\'s bar decides how bold the Steward is at the door.'},
   dungeonWeather: {title: 'WEATHER BELOW GROUND', what: 'What the sky above, or the place itself, does down here: rain seeping in, a flood in the low rooms, fog, marsh vapour, ash, frost or cold drafts.',
