@@ -16,9 +16,10 @@
    Classic (Canvas 2D) stays whole and is the fallback: no WebGL 2, a failed start-up self-test, the chip's context lost,
    or the player's choice. GL (globalThis.__IQ_GL) holds the counts the frame meter and the checks read. */
 import { COUNT } from '../view/frameguard.js';
+import { LRU_GONE } from './lru.js';
 
 export const GL = globalThis.__IQ_GL = {brk: {tex: 0, blend: 0, smooth: 0, clip: 0}, trace: null, want: false, on: false, ok: null, why: null, lost: 0,
-  f: {batches: 0, quads: 0, uploads: 0, upPx: 0, fall: 0, layers: 0}, last: null, pages: 0, big: 0, texMB: 0, odd: Object.create(null)};
+  f: {batches: 0, quads: 0, uploads: 0, upPx: 0, fall: 0, layers: 0, upMs: 0}, last: null, pages: 0, big: 0, texMB: 0, odd: Object.create(null)};
 
 const PAGE = 2048, PAD = 2, SMALL = 512, MAXQ = 16000, STRIDE = 40, FL = STRIDE/4, LAYERS = 6;      // (the shared pages: LAYERS of one layered texture, so moving from page to page never breaks a batch)
 const MB = 1048576, PAGE_MB = PAGE*PAGE*4/MB;
@@ -40,7 +41,7 @@ const MB = 1048576, PAGE_MB = PAGE*PAGE*4/MB;
    as a big picture's texture is; before, it stayed on the chip for the session. Put away (the app switched, gpuSleep) the
    chip gives back what is not on the last frame; what is on it stays, so coming back copies nothing up at once.
    Nothing drawn is cut or dimmed and nothing is drawn smaller: only pictures not on the screen are let go. */
-export const GPU_MEM = GL.mem = {soft: 160, hard: 192, base: LAYERS, min: 3, grow: 2, peak: 0, recycled: 0, evicted: 0, shrunk: 0, pressed: 0, slept: 0, freed: 0};
+export const GPU_MEM = GL.mem = {soft: 160, hard: 192, base: LAYERS, min: 3, grow: 2, peak: 0, recycled: 0, evicted: 0, shrunk: 0, pressed: 0, slept: 0, freed: 0, collected: 0, released: 0, grown: 0, growNo: 0};
 const FR = {n: 0}, MAIN = {chip: null}, PRESSURE = [];
 /* a view's own let-go under the ceiling: fn(needMB, why) lets go what it keeps on the chip and is not showing ('ceiling'),
    or all it can make again ('hidden': the app put away) */
@@ -105,7 +106,7 @@ class Chip {
     this.near = gl.createSampler(); this.lin = gl.createSampler();
     for (const [s, f] of [[this.near, gl.NEAREST], [this.lin, gl.LINEAR]]){ gl.samplerParameteri(s, gl.TEXTURE_MIN_FILTER, f); gl.samplerParameteri(s, gl.TEXTURE_MAG_FILTER, f); gl.samplerParameteri(s, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.samplerParameteri(s, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.enable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
-    this.slots = new WeakMap(); this.pages = []; this.bigs = new WeakMap(); this.bigT = new Set(); this.bigGone = new FinalizationRegistry(b => { if (this.bigT.delete(b) && !this.lost) this.gl.deleteTexture(b.t); GL.big = this.bigT.size; });      // (a big picture's texture goes when the picture itself does: held here it kept every canvas it had ever drawn alive)
+    this.slots = new WeakMap(); this.pages = []; this.bigs = new WeakMap(); this.bigT = new Set(); this.bigGone = new FinalizationRegistry(b => { if (this.bigT.delete(b) && !this.lost){ this.gl.deleteTexture(b.t); GPU_MEM.collected++; } GL.big = this.bigT.size; if (!this.lost) GL.texMB = this.memMB(); });      /* (412: the count kept true when it goes, not only at the next frame's end) */      // (a big picture's texture goes when the picture itself does: held here it kept every canvas it had ever drawn alive)
     this.white = null; this.tex = null; this.blend = -1; this.smooth = -1; this.sc = null; this.W = 0; this.H = 0; this.curP = null; this.lost = false;      // (412: these were inside the comment above, so never set; nothing read them before they were set again)
     this.scratchTex = null; this.sW = 0; this.sH = 0; this.L = -1; this.B = new Float32Array([-2, -2, 3, 3]); this.fb = null; this.cvW = 0; this.cvH = 0;      // (fb: the layer drawn into now, null the screen)
     /* the layers on the chip, each by a record of its textures (412): the record, not the layer, is held here, so a layer its view
@@ -116,8 +117,10 @@ class Chip {
   newPage(){ const P = {t: this.arr, layer: this.pages.length, x: 0, y: 0, h: 0, gen: 0, f: FR.n}; this.pages.push(P); this.curP = P; GL.pages = this.pages.length;
     if (!this.white) this.putWhite(P); GL.texMB = this.memMB(); return P; }
   putWhite(P){ const gl = this.gl, w = new Uint8Array(4*4*4).fill(255); this.flush(); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, P.layer, 4, 4, 1, gl.RGBA, gl.UNSIGNED_BYTE, w); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); this.white = {p: P, u: 2/PAGE, v: 2/PAGE}; P.x = 4 + PAD; P.h = 4; }      // (WebGL refuses premultiplying a list of numbers into a layered texture: the white texel never arrived and every filled shape drew nothing)
-  /* what the chip holds (MB): the pages, the big pictures, the layers and the scratch textures (the screen's and each layer's) */
-  memMB(){ let px = this.LAYERS*PAGE*PAGE + (this.scratchTex ? this.sW*this.sH : 0); for (const b of this.bigT) px += b.w*b.h; for (const r of this.recs) px += r.px + r.spx; return Math.round(px*4/MB); }
+  /* what the chip holds (MB): the pages, the big pictures, the layers (each its texture, which its framebuffer draws into), the
+     scratch textures (the screen's and each layer's) and the screen's own drawing buffer (412, the outside audit's item 3: it
+     is on the chip as much as any picture, and nothing can let it go, so the ceiling counts it) */
+  memMB(){ let px = this.LAYERS*PAGE*PAGE + (this.scratchTex ? this.sW*this.sH : 0) + this.cvW*this.cvH; for (const b of this.bigT) px += b.w*b.h; for (const r of this.recs) px += r.px + r.spx; return Math.round(px*4/MB); }
   /* a layer's record (412): its textures, to be given back when the layer is let go or collected */
   recOf(T){ let r = T.rec; if (!r){ r = T.rec = {ref: new WeakRef(T), tex: null, fbo: null, stex: null, px: 0, spx: 0}; this.layerGone.register(T, r); } this.recs.add(r); return r; }
   freeRec(r){ if (!this.recs.delete(r)) return; if (!this.lost){ const gl = this.gl; this.flush(); if (r.tex){ if (this.tex === r.tex) this.tex = null; gl.deleteTexture(r.tex); } if (r.stex){ if (this.tex === r.stex) this.tex = null; gl.deleteTexture(r.stex); } if (r.fbo) gl.deleteFramebuffer(r.fbo); }
@@ -144,7 +147,7 @@ class Chip {
     if (s && s.w === w && s.h === h && (s.P ? s.gen === s.P.gen : !s.b.gone)){ if (s.v !== v){ this.put(s, img, true); s.v = v; } (s.P || s.b).f = FR.n; return s; }      // (412: still where it was: its page not filled again since, its own texture not given back; stamped as drawn this frame)
     if (w > SMALL || h > SMALL){ const gl = this.gl; let b = this.bigs.get(img); if (b && b.gone) b = null;
       if (!b){ this.room(w*h*4/MB); b = {t: gl.createTexture(), w: 0, h: 0, f: FR.n, gone: false}; this.bigs.set(img, b); this.bigT.add(b); this.bigGone.register(img, b); }
-      if (b.w !== w || b.h !== h){ this.flush(); gl.bindTexture(gl.TEXTURE_2D, b.t); this.tex = null; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); b.w = w; b.h = h; GL.big = this.bigT.size; GL.texMB = this.memMB(); }
+      if (b.w !== w || b.h !== h){ b.f = FR.n; if (b.w) this.room((w*h - b.w*b.h)*4/MB);      /* (412: room made for the growth, itself kept) */ this.flush(); gl.bindTexture(gl.TEXTURE_2D, b.t); this.tex = null; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); b.w = w; b.h = h; GL.big = this.bigT.size; GL.texMB = this.memMB(); }
       b.f = FR.n; s = {t: b.t, layer: -1, big: true, b, x: 0, y: 0, w, h, iw: 1/w, ih: 1/h, v}; this.put(s, img); this.slots.set(img, s); return s; }
     let P = this.curP; if (P.x + w + PAD > PAGE){ P.y += P.h + PAD; P.x = 0; P.h = 0; }
     if (P.y + h + PAD > PAGE) P = this.nextPage();
@@ -158,8 +161,8 @@ class Chip {
       this.up(s, s.x + x0, s.y + y0, w, h, img);
       gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0); gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0); GL.f.uploads++; GL.f.upPx += w*h; GL.f.part = (GL.f.part || 0) + 1; if (this.T){ this.T[1] += w*h; this.T[3] = (this.T[3] || 0) + 1; } return; }
     this.up(s, s.x, s.y, s.w, s.h, img); GL.f.uploads++; GL.f.upPx += s.w*s.h; if (this.T){ this.T[1] += s.w*s.h; this.T[2] = Math.max(this.T[2], s.w*s.h); } }
-  up(s, x, y, w, h, img){ const gl = this.gl; if (s.layer >= 0) gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, x, y, s.layer, w, h, 1, gl.RGBA, gl.UNSIGNED_BYTE, img);
-    else { gl.bindTexture(gl.TEXTURE_2D, s.t); this.tex = null; gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, w, h, gl.RGBA, gl.UNSIGNED_BYTE, img); } }
+  up(s, x, y, w, h, img){ const gl = this.gl, t0 = performance.now(); if (s.layer >= 0) gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, x, y, s.layer, w, h, 1, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    else { gl.bindTexture(gl.TEXTURE_2D, s.t); this.tex = null; gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, w, h, gl.RGBA, gl.UNSIGNED_BYTE, img); } GL.f.upMs += performance.now() - t0; }      // (412: the frame's copies up timed, view/framemeter.js TIMES)
   /* the layered texture of the shared pages, n deep (unit 0 for good; unit 1 for whatever single texture is drawn from) */
   /* (412: the old pages given back before the new are made, so the two are never held at once: at 12 deep and growing to 16 that
      was 448 MB for a moment. If the new cannot be made, pages of the old depth are made again) */
@@ -178,8 +181,8 @@ class Chip {
     return this.recycle(L || this.curP); }
   recycle(P){ this.flush(); P.gen++; P.x = P.y = P.h = 0; P.f = FR.n; this.curP = P; if (this.white && this.white.p === P) this.putWhite(P); GPU_MEM.recycled++; GL.resets = (GL.resets || 0) + 1; return P; }
   grow(){ const M = GPU_MEM, cap = Math.min(16, this.gl.getParameter(this.gl.MAX_ARRAY_TEXTURE_LAYERS) || 6), n = Math.min(cap, this.LAYERS + M.grow);
-    if (n <= this.LAYERS || this.memMB() + (n - this.LAYERS)*PAGE_MB > M.soft) return false;
-    return this.repage(n); }
+    if (n <= this.LAYERS) return false; if (this.memMB() + (n - this.LAYERS)*PAGE_MB > M.soft){ M.growNo++; return false; }      // (412: the old pages are given back before the new are made (makePages), so growing holds no two at once: the new depth alone is counted)
+    M.grown++; return this.repage(n); }
   /* the pages made again n deep, empty (deeper or shallower): every picture on them copied up again as it is next drawn. True
      when the pages stand new (at n, or at their old depth if n could not be made) */
   repage(n){ this.flush(); this.makePages(n); if (!this.arr) throw new Error('the pages could not be made again');
@@ -227,12 +230,14 @@ class Chip {
   flush(){ if (!this.n) return; const gl = this.gl; gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.f32, 0, this.n*4*FL); gl.drawElements(gl.TRIANGLES, this.n*6, gl.UNSIGNED_SHORT, 0); this.n = 0; GL.f.batches++; }
   /* the scratch canvas's box laid as one quad (its texture the frame's size) */
   scratch(src, x0, y0, x1, y1, blend){ const gl = this.gl, w = x1 - x0, h = y1 - y0; if (w <= 0 || h <= 0) return; const Z = this.fb || this;      // (a scratch texture for each place drawn into: the screen's and each layer's, each its own size)
-    if (!Z.scratchTex || Z.sW !== this.W || Z.sH !== this.H){ this.flush(); if (Z.scratchTex){ if (this.tex === Z.scratchTex) this.tex = null; gl.deleteTexture(Z.scratchTex); } Z.scratchTex = gl.createTexture(); Z.sW = this.W; Z.sH = this.H;
+    if (!Z.scratchTex || Z.sW !== this.W || Z.sH !== this.H){ this.flush(); if (Z.scratchTex){ if (this.tex === Z.scratchTex) this.tex = null; gl.deleteTexture(Z.scratchTex); Z.scratchTex = null; Z.sW = Z.sH = 0; if (Z !== this && Z.rec){ Z.rec.stex = null; Z.rec.spx = 0; } }
+      { const need = Math.max(1, this.W)*Math.max(1, this.H)*4/MB, mb = this.memMB(); if (mb + need > GPU_MEM.hard) this.evictBigs(mb + need - GPU_MEM.soft, FR.n); }      /* (412: the old given back and counted out first; past the hard ceiling the big pictures not drawn this frame given back before it is made) */
+      Z.scratchTex = gl.createTexture(); Z.sW = this.W; Z.sH = this.H;
       gl.bindTexture(gl.TEXTURE_2D, Z.scratchTex); this.tex = null; gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, Math.max(1, this.W), Math.max(1, this.H));
       if (Z !== this && Z.rec){ Z.rec.stex = Z.scratchTex; Z.rec.spx = Math.max(1, this.W)*Math.max(1, this.H); } GL.texMB = this.memMB(); }      // (412: counted, and given back with its layer)
     this.flush(); gl.bindTexture(gl.TEXTURE_2D, Z.scratchTex); this.tex = Z.scratchTex;
     gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, x0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, y0); gl.pixelStorei(gl.UNPACK_ROW_LENGTH, src.width);
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, x0, y0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, src);
+    { const t0 = performance.now(); gl.texSubImage2D(gl.TEXTURE_2D, 0, x0, y0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, src); GL.f.upMs += performance.now() - t0; }
     gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0); gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0); GL.f.uploads++; GL.f.upPx += w*h; GL.f.layers++;
     this.use(Z.scratchTex, blend, 0, null, -1); const iw = 1/this.W, ih = 1/this.H; this.quad(ID, x0, y0, x1, y1, x0*iw, y0*ih, x1*iw, y1*ih, 0xffffffff); }
   /* a painted canvas copied once into a layer of its own on the chip, its rows bottom up as a layer's are (412, the user 19 Dec:
@@ -241,12 +246,17 @@ class Chip {
      paints it again) */
   upload(T, src){ const gl = this.gl; this.flush(); if (!T.fbo || T.tw !== T.width || T.th !== T.height) this.alloc(T); if (T.tw < 1 || T.th < 1) return T;
     gl.bindTexture(gl.TEXTURE_2D, T.tex); this.tex = null; gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, Math.min(T.tw, src.width), Math.min(T.th, src.height), gl.RGBA, gl.UNSIGNED_BYTE, src);
+    { const t0 = performance.now(); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, Math.min(T.tw, src.width), Math.min(T.th, src.height), gl.RGBA, gl.UNSIGNED_BYTE, src); GL.f.upMs += performance.now() - t0; }
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.bindTexture(gl.TEXTURE_2D, null); GL.f.uploads++; GL.f.upPx += T.tw*T.th; return T; }
   /* a picture the chip need not keep (412): its own texture (a big picture's) given back now, not when the picture is collected,
      which on a phone may be long after; what was drawn from it is laid first */
   forget(img){ if (!img || img.__glLayer) return; this.slots.delete(img); const b = this.bigs.get(img); if (!b) return; this.flush(); this.bigs.delete(img);
     if (this.bigT.delete(b) && !this.lost){ if (this.tex === b.t) this.tex = null; this.gl.deleteTexture(b.t); } GL.big = this.bigT.size; GL.texMB = this.memMB(); }
+  /* a painting a cache let go (412): its own texture, if it has one and it was not drawn in the last few frames, given back now; a picture on the shared pages stays where it is
+     until its page is filled again (it costs nothing more there, and is not copied up again if it is still drawn) */
+  release(img){ const b = this.bigs.get(img); if (!b || b.gone || b.f >= FR.n - 3) return;      // (drawn in the last few frames: kept, as the frame's end keeps it)
+    this.flush(); this.bigs.delete(img); this.slots.delete(img);
+    if (this.bigT.delete(b) && !this.lost){ if (this.tex === b.t) this.tex = null; this.gl.deleteTexture(b.t); } b.gone = true; GPU_MEM.released++; GL.big = this.bigT.size; GL.texMB = this.memMB(); }
   lose(){ this.lost = true; for (const r of this.recs){ const T = r.ref.deref(); if (T){ T.fbo = T.tex = T.scratchTex = null; T.tw = T.th = -1; } } this.recs.clear(); this.fb = null; this.slots = new WeakMap(); this.pages = []; this.bigT.clear(); this.bigs = new WeakMap(); this.white = null; this.scratchTex = null; this.tex = null; this.blend = this.smooth = -1; this.sc = null; this.n = 0; }
 }
 const ID = [1, 0, 0, 1, 0, 0];
@@ -507,8 +517,13 @@ export function glChoice({q = '', pref = null, fails = 0} = {}){
 /* a chip drawn by the processor (a software renderer): its name read where the browser gives it */
 export function softChip(gl){ try { const e = gl.getExtension('WEBGL_debug_renderer_info'), r = String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || ''); GL.renderer = r.slice(0, 80);
   return /swiftshader|llvmpipe|softpipe|lavapipe|software|basic render/i.test(r); } catch (e){ return false; } }
-export function glFrameEnd(){ const f = GL.f; GL.last = Object.assign({}, f); f.batches = f.quads = f.uploads = f.upPx = f.fall = f.layers = f.part = 0;
+export function glFrameEnd(){ const f = GL.f; GL.last = Object.assign({}, f); f.batches = f.quads = f.uploads = f.upPx = f.fall = f.layers = f.part = f.upMs = 0;
   const C = MAIN.chip; if (C && !C.lost) C.govern(); FR.n++; GPU_MEM.frame = FR.n; }      // (412: the ceiling kept at each frame's end, GPU_MEM)
+/* what a cache let go (gfx/lru.js LRU_GONE): a canvas, or the canvases an entry holds one level down (a look's sheets), told to
+   the screen's chip (Chip.release) */
+const isPic = v => v && typeof v === 'object' && typeof v.getContext === 'function';
+LRU_GONE.fn = v => { const C = MAIN.chip; if (!C || C.lost) return; if (isPic(v)) return C.release(v);
+  if (!Array.isArray(v) && Object.getPrototypeOf(v) !== Object.prototype) return; const K = Object.keys(v); for (let i = 0; i < K.length && i < 32; i++){ const x = v[K[i]]; if (isPic(x)) C.release(x); } };      // (plain records and lists only: never a DOM object's getters)
 /* the app put away (main.js, visibilitychange): the screen's chip gives back what is not on the last frame (Chip.sleep) */
 export function gpuSleep(){ const C = MAIN.chip; if (C && !C.lost) C.sleep(); }
 

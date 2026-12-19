@@ -228,6 +228,8 @@ import * as I336J from './inside336j.mjs';      // every guild building inside t
 import * as SP330 from './spans330.mjs';      // furniture that spans cells (U9 in R1)
 import * as DP330 from './dunpieces330.mjs';      // dungeon pieces whole (R1)
 import * as TR412 from './traps412.mjs';      // traps where the way must cross them, larger in larger rooms (412)
+import * as FP412 from './framepace412.mjs';      // frame pacing at 60, 90 and 120 Hz: SMOOTH 60, the default 30 (412)
+import * as AF412 from './ashfall412.mjs';      // the Ashfall War built again a slice at a time, the one-pass replay's war (412)
 import * as SW7 from './sweep7.mjs';
 import * as WFX from './warfx.mjs';      // the war field drawn whole (1 Dec)      // the visual sweep's checks (R7)
 import * as R336B from './runs336b.mjs';      // the Quarter rework, part 2 (iq-m5-336b)
@@ -321,6 +323,8 @@ export function registry(o = {}){
     ['world', 'furniture that spans cells', () => SP330.world({quick})],
     ['world', 'dungeon pieces whole', () => DP330.world()],
     ['world', 'traps where the way must cross them, larger in larger rooms (412)', () => TR412.world()],
+    ['sim', 'the Ashfall War built again a slice at a time, the one-pass replay\'s war (412)', () => AF412.sim()],
+    ['data', 'frame pacing at 60, 90 and 120 Hz: SMOOTH 60, the default 30 (412)', () => FP412.data()],
     ['world', 'the sweep: nobody inside furniture', () => SW7.world({quick})],
     ['data', 'the sweep: bosses and mobs in 3D', () => SW7.mobs()], ['data', 'the sweep: names over a huddle', () => SW7.names()], ['data', 'the north lit (N9b)', () => SW7.north9b()], ['static', 'the sweep: a scene\'s edge in its country', () => SW7.margin()],
     ['data', 'the war field drawn whole', () => WFX.check()],

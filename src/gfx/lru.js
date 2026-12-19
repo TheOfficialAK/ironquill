@@ -11,25 +11,30 @@
    budget holds keeps it all painted once, not painting the oldest of it again each frame; trimIdle lets it go once unseen */
 const ALL = [];
 export const LRU_CLOCK = {t: 0};
+/* told of each painting a cache lets go (412, the outside audit's item 3): the GPU drawing gives back a big picture's own
+   texture at once (gfx/glbatch.js), not when the painting is collected, which on a phone may be long after. Only what was
+   let go: what is asked for this very moment never is (below), so nothing on screen is copied up again because of it */
+export const LRU_GONE = {fn: null};
+const gone = v => { const f = LRU_GONE.fn; if (f && v && typeof v === 'object') try { f(v); } catch (e) {} };
 export class PixelLru {
   constructor(name, budget, sizeOf, onDrop){ this.name = name; this.budget = budget; this.sizeOf = sizeOf || (v => v && v.px ? v.px : v && v.width ? v.width*v.height : 1); this.onDrop = onDrop || null; this.map = new Map(); this.px = 0; this.drops = 0; this.idled = 0; ALL.push(this); }      // (onDrop(k, v): told when an entry is let go, so a holder's memo of it can go too, iq-m5-325)
   has(k){ return this.map.has(k); }
   get(k){ if (!this.map.has(k)) return undefined; const e = this.map.get(k); this.map.delete(k); this.map.set(k, e); e.t = LRU_CLOCK.t; return e.v; }
   set(k, v){ const old = this.map.get(k); if (old){ this.px -= old.n; this.map.delete(k); }
     const n = Math.max(1, this.sizeOf(v) | 0); this.map.set(k, {v, n, t: LRU_CLOCK.t}); this.px += n;
-    for (const [k2, e] of this.map){ if (this.px <= this.budget || (e.t === LRU_CLOCK.t && LRU_CLOCK.t > 0)) break; if (k2 === k) continue; this.map.delete(k2); this.px -= e.n; this.drops++; if (this.onDrop) this.onDrop(k2, e.v); }
+    for (const [k2, e] of this.map){ if (this.px <= this.budget || (e.t === LRU_CLOCK.t && LRU_CLOCK.t > 0)) break; if (k2 === k) continue; this.map.delete(k2); this.px -= e.n; this.drops++; if (this.onDrop) this.onDrop(k2, e.v); gone(e.v); }
     return v; }
   /* used without being asked for (a holder drawing what it was given): kept fresh, and counted again if it had been dropped */
   touch(k, v){ const e = this.map.get(k); if (e){ if (e.t !== LRU_CLOCK.t){ this.map.delete(k); this.map.set(k, e); e.t = LRU_CLOCK.t; } return; } if (v !== undefined) this.set(k, v); }
   /* what k holds grew by n pixels after it was kept (a look's sheets and pages filling): counted, and the least recently
      used beyond the budget let go (never k itself) */
   grow(k, n){ const e = this.map.get(k); if (!e || !n) return; e.n += n; this.px += n;
-    if (this.px > this.budget) for (const [k2, e2] of this.map){ if (this.px <= this.budget || (e2.t === LRU_CLOCK.t && LRU_CLOCK.t > 0)) break; if (k2 === k) continue; this.map.delete(k2); this.px -= e2.n; this.drops++; if (this.onDrop) this.onDrop(k2, e2.v); } }
+    if (this.px > this.budget) for (const [k2, e2] of this.map){ if (this.px <= this.budget || (e2.t === LRU_CLOCK.t && LRU_CLOCK.t > 0)) break; if (k2 === k) continue; this.map.delete(k2); this.px -= e2.n; this.drops++; if (this.onDrop) this.onDrop(k2, e2.v); gone(e2.v); } }
   /* the value for k, made (and kept) when missing */
   take(k, make){ if (this.map.has(k)) return this.get(k); return this.set(k, make()); }
   /* let go of what was not asked for in the last `age` seconds (oldest first: the map is in the order of last use) */
   trimIdle(age){ const before = LRU_CLOCK.t - age; let px = 0;
-    for (const [k, e] of this.map){ if (e.t >= before) break; this.map.delete(k); this.px -= e.n; px += e.n; this.idled++; if (this.onDrop) this.onDrop(k, e.v); }
+    for (const [k, e] of this.map){ if (e.t >= before) break; this.map.delete(k); this.px -= e.n; px += e.n; this.idled++; if (this.onDrop) this.onDrop(k, e.v); gone(e.v); }
     return px; }
   peekV(k){ const e = this.map.get(k); return e ? e.v : undefined; }      // (what is kept under k, left where it is in the order)
   get size(){ return this.map.size; }

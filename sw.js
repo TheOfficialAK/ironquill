@@ -6,7 +6,10 @@ const SHELL = ['./', 'src/gfx/glbatch.js', 'src/sim/camptalk.js', 'src/sim/rival
 // may also ask a waiting worker to take over at once; the activation below clears every older build's cache)
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll([...new Set(SHELL)].map(u => new Request(u, {cache: 'reload'})))).then(() => self.skipWaiting())); });
 self.addEventListener('message', e => { if (e.data && e.data.type === 'skipWaiting') self.skipWaiting(); });
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION && k !== SDK_CACHE && k !== START_CACHE && k !== AUDIO_CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+// (412, the outside audit's item 8: every cache of the origin but these was deleted; now only Ironquill's own of older builds:
+// its shells iq-m<N>-<build>, the cloud code's iq-sdk-<version> and the instruments' iq-audio-<n>, never another's cache)
+const OURS = /^(iq-m\d+-[\w.-]+|iq-sdk-[\w.-]+|iq-audio-[\w.-]+)$/;
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => OURS.test(k) && k !== VERSION && k !== SDK_CACHE && k !== START_CACHE && k !== AUDIO_CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 // (13 Nov, the user: the save light red after the app came back: the cloud's code, fetched from Google's servers at every
 // start, failed while an iPhone's connection was still waking, and the cloud gave up; its files, fixed by their version in
 // the address, are kept on the device in a cache of their own that survives new builds)
@@ -23,5 +26,5 @@ self.addEventListener('fetch', e => {
     e.respondWith(caches.open(SDK_CACHE).then(c => c.match(e.request).then(hit => hit || fetch(e.request).then(r => { if (r && r.ok) c.put(e.request, r.clone()); return r; })))); return; }
   if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.startsWith('/__/') || u.searchParams.has('__fresh')) return;      // (__fresh: the version button asking the server what build it has, iq-m5-241) // Firebase auth helpers and APIs go to the network
   if (u.pathname.includes('/assets/audio/')){ e.respondWith(caches.open(AUDIO_CACHE).then(c => c.match(e.request, {ignoreSearch: true}).then(hit => hit || fetch(e.request).then(r => { if (r && r.ok) c.put(e.request, r.clone()); return r; })))); return; }
-  e.respondWith(caches.match(e.request, {ignoreSearch: true}).then(hit => hit || fetch(e.request)));
+  e.respondWith(caches.open(VERSION).then(c => c.match(e.request, {ignoreSearch: true})).then(hit => hit || fetch(e.request), () => fetch(e.request)));      // (412: this build's own shell, never a match from another cache of the origin)
 });
