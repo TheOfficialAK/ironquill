@@ -184,7 +184,7 @@ export function svcSheet(h, g, x, y, w, ht, closeBtn){
         bust(g, folkSpecHero(p), p.name, x + 12, by + 3, 1, {expr: 'smile', frame: false});
         T(g, p.name, x + 50, by + 4, CREAM); if (p.admires){ const nw = textWidth(p.name), lab = textWidth('CAME FOR THE GUILD') + nw + 6 <= w - 142 ? 'CAME FOR THE GUILD' : 'ADMIRER'; h.tipT && h.tipT(g, lab, x + 56 + nw, by + 4, GOLD, 'left', 'colourAdmirer'); } il.forEach((l, i) => T(g, l, x + 50, by + 14 + i*9, DIM)); h.traitWords(g, p.traits, x + 50, by + 24 + ex, w - 150);
         if (h.tipHit){ h.tipHit(x + 48, by + 12, w - 130, 11, 'acumen'); let tx = x + 50; if (tl.length === 1) p.traits.forEach(t => { const nm = (TRAITS[t] || [t])[0], tw = textWidth(nm); h.tipHit(tx - 2, by + 22 + ex, tw + 4, 11, 'trait:' + t); tx += tw + textWidth(' · '); }); }
-        btn(h, g, x + w - 84, by + 5, 70, person ? `${n(p.fee)}G` : on ? 'REMOVE' : `ADD ${n(p.fee)}G`, person ? act({key: p.key}, `${p.name} is hired and sets out for the hall.`, p.fee) : add({k: 'recruit', svc: m.svc, key: p.key, name: p.name, rec: p}, test, p.name), on ? DIM : GOLD); }}); } }
+        btn(h, g, x + w - 84, by + 5, 70, person ? `${n(p.fee)}G` : on ? 'REMOVE' : `ADD ${n(p.fee)}G`, person ? act({key: p.key}, `${p.name} is hired and sets out for the hall.`, p.fee) : add({k: 'recruit', svc: m.svc, key: p.key, name: p.name, rec: p}, test, p.name), on ? DIM : GOLD); h.tallLast(); }}); } }      /* (410: a thumb tall, the UI audit's courier-tavern REMOVE at 36 CSS px) */
   else if (COUNTER[U.what]){
     // every other counter as a place (iq-m5-208): the keeper behind the counter, the place's own furnishing, and what it
     // offers set out to tap (view/counterscene.js); a tap brings that offer's row to the counter below
