@@ -69,7 +69,16 @@ function guildsBlocks(h, g, x, w, m){
   B.push(h.tb(g, `${Bd.renown.length} guilds  ·  ${G.name || DEFAULT_NAME} stands ${ordinal(meR + 1)} by renown${tab !== 'renown' ? (me >= 0 ? `, ${ordinal(me + 1)} ${{deepest: 'by the deepest clear', fastest: 'by the fastest clear', spire: 'up the Spire', roots: 'down the Roots'}[tab]}` : ', not yet on this board') : ''}`, x + 10, w - 20, GOLD, 2, 'leaderboard'));
   B.push(h.tb(g, topLine(G, meR), x + 10, w - 20, (fixEnd(G) || {met: {}}).met.top ? GREEN : meR === 0 ? GOLD : DIM, 3, 'end:top'));
   { const ri = rankIndex(R.rank), nx = RANKS[ri + 1], ps = nx && provingSite(ri + 1), done = ps && R.sites[ps.id] && R.sites[ps.id].clears;
-    B.push(h.tb(g, nx ? `The guild is rank ${R.rank} with ${whole(R.renown)} renown. Rank ${nx[0]} needs ${whole(nx[1])} renown (${whole(Math.max(0, nx[1] - R.renown))} to go) and a clear of ${ps.name}, the hardest Grade ${roman(ri + 1)} site${done ? ' (done)' : ''}. Each rank opens the next grade of contracts.` : `The guild is rank ${R.rank}, the highest, with ${whole(R.renown)} renown.`, x + 10, w - 20, DIM, 4, 'rank:' + R.rank)); }
+    B.push(h.tb(g, nx ? `The guild is rank ${R.rank} with ${whole(R.renown)} renown. Rank ${nx[0]} needs ${whole(nx[1])} renown (${whole(Math.max(0, nx[1] - R.renown))} to go) and a clear of ${ps.name}, the hardest Grade ${roman(ri + 1)} site${done ? ' (done)' : ''}. Each rank opens the next grade of contracts and more: tap one below for what.` : `The guild is rank ${R.rank}, the highest, with ${whole(R.renown)} renown.`, x + 10, w - 20, DIM, 4, 'rank:' + R.rank));
+    /* (412, the user 19 Dec: "can the rank chart have tappable info?") the ranks F to S in a row, each with the renown it
+       needs: the guild's own in gold, those behind it in cream, those ahead faint. A tap on one opens its tip: what the
+       rank opens (view/tips.js rankGives, from the sim's own numbers) and the renown to the next. A thumb's height each */
+    const gap = 3, cw = Math.floor((w - 20 - gap*(RANKS.length - 1))/RANKS.length), ch = h.thumb(0);
+    B.push({h: ch + 6, draw: by => RANKS.forEach(([r, n], i) => { const bx = x + 10 + i*(cw + gap), me = i === ri, col = me ? GOLD : i < ri ? CREAM : FAINT, nw = whole(n);
+      nine(g, 'plate', bx, by, cw, ch, 4); if (me){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, by + .5, cw - 1, ch - 1); }
+      const two = textWidth(nw) + 6 <= cw, ty = by + Math.round(ch/2) - (two ? 10 : 4);
+      T(g, r, bx + cw/2, ty, col, 'center'); if (two) T(g, nw, bx + cw/2, ty + 11, me ? GOLD : FAINT, 'center');
+      h.tipHit(bx, by, cw, ch, 'rank:' + r); h.tallLast(); })}); }
   B.push({h: 24, draw: by => h.tabs(g, x + 10, by, w - 20, BOARD_TABS, tab, k => { m.board = k; })});
   if (Bd.tower) B.push({h: 24, draw: by => h.tabs(g, x + 10, by, w - 20, TOWER_TABS, tab, k => { m.board = k; })});      /* (the Unending's boards once it stands, a row of their own) */
   const COLS = {renown: [['RANK', 'rank', r => r.rank], ['MEMBERS', 'members', r => String(r.heroes || 0)], ['LV', 'level', r => String(r.lv)], ['RENOWN', 'renown', r => whole(r.renown)]],
