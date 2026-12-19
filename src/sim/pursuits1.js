@@ -25,7 +25,7 @@
      low water (Reedmarsh, its feast)          the drowned bell tower's top room: the clapper, a curio, now and then a lead
                                               on a relic, the bell's legend heard; the water back early: soaked, and a
                                               dropped find comes back at the next low water
-     the militia (Greywater, front fighters)   drilled over visits, it slackens if left: once steady it beats off a Cult
+     the militia (Greywater, front fighters)   drilled over visits, it slackens if left: once steady it fights a Cult   
                                               raid on Greywater with the Company away (sim/changes.js); never the hall's
      the mill wheel (Millbrook, heavy rain)    the flour saved: bread and supplies a tenth cheaper in Greywater and Highmoor
                                               for a few days (sim/services.js priceK, sim/life.js)

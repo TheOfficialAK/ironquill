@@ -26,7 +26,7 @@ export const reelable = e => !!e && REEL_KINDS.has(e.kind);
 /* which play by themselves when they come in and the player is looking at the map or the Quarter (main.js autoWatch):
    the calls and the notices (an urgent or patron contract, a hero lent or on a run with another guild, heroes sent to
    another guild's hunt); an ordinary squad contract waits on its WATCH */
-export const autoReel = e => !!e && (e.kind === 'lend' || e.kind === 'finder' || e.kind === 'roomhunt' || (e.kind === 'squad' && !!e.notice));
+export const autoReel = e => !!e && (e.kind === 'lend' || e.kind === 'finder' || e.kind === 'roomhunt' || e.kind === 'allycall' || (e.kind === 'squad' && !!e.notice));
 /* the place's own country for each clip: the door outside by the site's land, the master's hall inside */
 const OUTSIDE = {wood: 'woods', marsh: 'fen', fen: 'fen', peaks: 'pass', hills: 'pass', farm: 'farm', ash: 'ruin'};
 const INSIDE = {fungal: 'gallery', drowned: 'gallery', construct: 'gallery'};

@@ -64,7 +64,7 @@ import { rareDeed } from './skills.js';      // an elder beast brought down with
 import { relicFound } from './pack.js';
 import { fixEnd } from './endgame.js';
 import { postHunt } from './waitroom.js';      // a rival's hunt waits in the Party Finder's waiting room before it sets out (iq-m5-291, 8c)
-import { huntAllies, shareWith } from './together.js';      // allies at the guild's hunts (iq-m5-291, 13A)
+import { huntAllies, shareWith, allyKit } from './together.js';      // allies at the guild's hunts (iq-m5-291, 13A)
 import { noteBoss, partiesOf, huntsHour, huntWith } from './hunts.js';      // the boss fights kept to watch again; the parties a hunt has (iq-m5-330)
 
 /* the knobs (rough on purpose: the band, never a number) */
@@ -456,7 +456,7 @@ export function answerGiant(g, call, by){
   const site = siteById(G.site), t = g.clock || 0; let start = t, called = [], allies = null;
   if (call === 'squads'){ called = callSquads(g, G.site, t + 2*DAY, BEAST.most - fieldNames(g, T).length); for (const s of called){ const T = huntTripOf(fixSquads(g).list.find(z => z.id === s.id)); if (T) start = Math.max(start, T.arrive); } }
   if (call === 'guild'){ const q = ((R.rivals || {}).list || []).find(z => z.id === G.friend); if (q){ const home = q.home && placeById(q.home) ? q.home : 'town', h = legHours(g, pathBetween(home, G.site, g) || []); start = Math.max(start, t + Math.min(48, h)*HOUR);
-      allies = {id: q.id, name: q.name, heroes: (q.heroes || []).slice().sort((a, c) => (c.lv || 1) - (a.lv || 1)).slice(0, 3).map((h, i) => ({name: `${['Ser', 'Mistress', 'Brother'][i]} ${(q.leader || 'Hale').split(' ').pop()} of ${q.name.replace(/^The /, '')}`.slice(0, 40), cls: h.cls, lv: h.lv || 1, gear: {}}))}; } }
+      allies = {id: q.id, name: q.name, heroes: (q.heroes || []).slice().sort((a, c) => (c.lv || 1) - (a.lv || 1)).slice(0, 3).map((h, i) => ({name: `${['Ser', 'Mistress', 'Brother'][i]} ${(q.leader || 'Hale').split(' ').pop()} of ${q.name.replace(/^The /, '')}`.slice(0, 40), cls: h.cls, lv: h.lv || 1, gear: allyKit(q, h, i)}))}; } }      /* (in its rank's kit, iq-m5-411) */
   squadsWait(g, called, G.site, start + HOUR);
   G.start = start; G.called = called; G.allies = allies; T.readyAt = Math.max(T.readyAt || 0, start + HOUR); T.why = `waits to go back in for ${G.name.replace(/^The /, 'the ')}`;
   feed(g, call === 'alone' ? `The Company goes back in alone for ${G.name.replace(/^The /, 'the ')}.` : call === 'squads' ? `The Company waits at ${sn(site.name)} for its squads before it goes back in.` : `The Company sends word to ${allies ? allies.name : 'a friendly guild'}; they come to stand with it beyond ${sn(site.name)}.`, {good: true});

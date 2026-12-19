@@ -37,6 +37,7 @@ import { raidCall, raidCallHour } from './raidcall.js';      // the Steward call
 import { noteSquadRun, heroBefore, tagFeed, runsList } from './runcards.js';      // the run's summary card, written once it is settled (iq-m5-290)
 import { poss } from './warband.js';
 import { fixTown } from './town.js'; import { HOUSES } from './houses.js';      // the urgent notice a squad may answer (iq-m5-327)      // a name's possessive (iq-m5-276)
+import { callHour, callLine } from './callsquads.js';      // any squad may answer an ally's call (the owner, 16 Dec)
 import { touchK } from './touches.js';      // a room's finishing touches (the owner, 12 Dec)
 
 const KIND = ['Lance', 'Band', 'Blades', 'Watch', 'Spears', 'Lanterns', 'Wardens', 'Hounds', 'Shields', 'Ravens'];
@@ -343,8 +344,10 @@ export function squadsHour(g, know){
   for (const q of S.list){
     const T = q.trip;
     if (T){
+      if (T.call != null){ if (callHour(g, q, know)) settled = true; }      // an ally's call answered by this squad (sim/callsquads.js): the work on arrival, never a contract's settling
+      else {
       if (!T.recalled && !T.settled && (g.clock || 0) >= T.done && T.hold){ T.settled = true; }      // (a town held for the night, settled by sim/cultwarn.js squadHolds; no raid came: home again)
-      if (!T.recalled && !T.settled && (g.clock || 0) >= T.done){ if (T.sq){ if (finishQuest(g, q, know)) settled = true; } else { settleSquad(g, q, know); settled = true; } }
+      if (!T.recalled && !T.settled && (g.clock || 0) >= T.done){ if (T.sq){ if (finishQuest(g, q, know)) settled = true; } else { settleSquad(g, q, know); settled = true; } } }
       if (q.huntNext && T.settled && !T.hunt && gearHold(g, q.huntNext.party)) q.huntNext = null;      // (its gear worn past fit by the contract just done: it goes home as it would have, never on to the hunt or raid)
       if (q.huntNext && T.settled && !T.hunt){ q.trip = Object.assign(q.huntNext, {start: Math.max(q.huntNext.start, Math.min(g.clock || 0, q.huntNext.arrive))}); q.huntNext = null; continue; }      // its contract done, it rides from there to the hunt it was called to (sim/squadway.js, iq-m5-332)
       if ((g.clock || 0) >= T.end){ noteBack(g, {names: (T.party || q.members || []).filter(n => g.heroes[n]), from: 'squad', squad: q.name, since: T.start, won: q.lastWon});      // (home to the Quarter: for the talk, iq-m5-202)
@@ -478,6 +481,7 @@ export function squadLine(g, q){
   const A = squadAt(g, q), s = q.trip && (siteById(q.trip.site) || {name: q.trip.dest ? placeName(q.trip.dest) : 'the road', grade: 1});      /* (13 Dec) a trip with no site of its own (the UI audit's frame failure in the muster sheet) */
   if (!A) return injuredCount(g, q) ? `At the hall, waiting for ${and(q.members.filter(n => injured(g, g.heroes[n])).map(n => n.split(' ')[0]))} to mend (the squad sets out together)` : (g.clock || 0) < (q.readyAt || 0) ? 'Resting at the hall' : 'At the hall, ready';
   if (q.trip.recalled) return 'Turning back for the hall';
+  if (q.trip.call != null) return callLine(g, q, A);      // an ally's call (sim/callsquads.js)
   if (q.trip.raid != null){ const nm = (((g.realm.rivals || {}).list || []).find(z => z.id === q.trip.raid) || {}).name || 'a rival guild';      // with the warband on a rival's hall (iq-m5-276)
     return A.mode === 'camp' ? `Camped by the road with the warband` : A.phase === 'out' ? `Riding with the warband on ${poss(nm)} hall` : A.phase === 'delve' ? `With the warband at ${poss(nm)} hall` : `Riding home from ${poss(nm)} hall`; }
   if (q.trip.hunt && q.trip.climb) return A.phase === 'out' ? 'Riding to the Foot of the Unending to climb beside the Company' : A.phase === 'delve' ? (q.trip.climbing ? 'Climbing the Unending beside the Company' : 'At the Foot of the Unending, waiting for the climb') : 'Riding home from the Unending';      // a climb of the guild's (iq-m5-403)
@@ -499,7 +503,7 @@ export function squadPt(g, q){
   return along(T.path, Math.max(0, Math.min(1, A.f))).slice(0, 2);
 }
 /* what a squad is doing, a word for the card's chip: at the hall, on the road, camped, in a dungeon, on a quest's work */
-export function squadState(g, q){ const A = squadAt(g, q); if (!A) return injuredCount(g, q) ? 'mending' : 'hall'; if (A.mode === 'camp') return 'camp'; if (A.phase === 'delve') return q.trip.raid != null ? 'raid' : q.trip.sq && q.trip.sq.kind !== 'lair' ? 'work' : 'dungeon'; return 'road'; }
+export function squadState(g, q){ const A = squadAt(g, q); if (!A) return injuredCount(g, q) ? 'mending' : 'hall'; if (A.mode === 'camp') return 'camp'; if (A.phase === 'delve') return q.trip.raid != null ? 'raid' : (q.trip.sq && q.trip.sq.kind !== 'lair') || q.trip.call != null ? 'work' : 'dungeon'; return 'road'; }
 const and = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || '';
 const injuredCount = (g, q) => q.members.filter(n => injured(g, g.heroes[n])).length;
 export { DAY };

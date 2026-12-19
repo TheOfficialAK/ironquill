@@ -8,6 +8,7 @@
    said on the raid itself (sim/together.js allyDefence), and listed here while a raid is scouted.
    The pure part, which the sheet draws and the policing reads: nothing here changes the guild. */
 import { fixTogether, callWords, CALL_WORD, isAlly } from '../sim/together.js';
+import { callAnswerers } from '../sim/callsquads.js';
 import { roomView, roomStewardWould, squadOptions } from '../sim/waitroom.js';
 import { stewardWould, callsMode, stewardSaid } from '../sim/callboard.js';
 import { openRifts, riftsOpen, riftsMode, condWords, RIFT } from '../sim/rifts.js';
@@ -31,13 +32,14 @@ const sayWord = S => S ? `The Steward ${S.yes ? 'would go' : 'would not'}: ${S.w
 export function callItems(G){
   const out = [], R = G.realm || {}, T = fixTogether(G);
   if (!T) return out;
+  const goWord = (G, C) => { const Z = callAnswerers(G, C), n = Z.filter(z => z.can && z.who === 'squad').length; return n ? `${n} squad${n === 1 ? '' : 's'} can go, or the Company (${C.hours} h)` : `no squad can go; the Company is about ${C.hours} h away`; };      /* (the owner, 16 Dec: any squad may answer, sim/callsquads.js) */
   // a guild's call: it waits for your answer
   for (const C of T.calls.filter(c => !c.answer)){ const W = callWords(G, C), q = rivalOf(G, C.id), S = stewardWould(G, C);
     const where = C.k === 'hold' ? placeName(C.place) : placeName(C.to);
     if (C.ask){ out.push({key: 'call:' + C.n, kind: 'call', group: 'now', name: `${C.name} ask: ${CALL_WORD[C.k] || 'a favour'}`, right: `ANSWER IN ${hrs(G, C.until)} H`,
       sub: 'An ally · an ask between friends', why: sayWord(S), col: 'warn', bar: q && q.banner ? q.banner.cols[0] : null, tip: 'allyAsks', steward: S, ref: {C, W}}); continue; }      /* an ally's ask by the pact's warmth (iq-m5-344) */
-    out.push({key: 'call:' + C.n, kind: 'call', group: 'now', name: C.k === 'hold' ? `Hold ${where} with ${C.name}` : `Escort a caravan to ${where} with ${C.name}`, right: `ANSWER IN ${hrs(G, C.until)} H`,
-      sub: `${C.open ? `${q ? standWord(q.stand || 0) : 'A guild'}, no ally` : 'An ally'} · about ${C.hours} h away`, why: sayWord(S), col: 'warn', bar: q && q.banner ? q.banner.cols[0] : null, tip: C.open ? 'openCall' : 'allyCall', steward: S, ref: {C, W}}); }
+    out.push({key: 'call:' + C.n, kind: 'call', group: 'now', name: C.k === 'hold' ? `Hold ${where} with ${C.name}` : C.k === 'firebreak' ? `Hold Greyhedge's firebreak with ${C.name}` : C.sledge ? `Guard a sledge train to ${where} with ${C.name}` : `Escort a caravan to ${where} with ${C.name}`, right: `ANSWER IN ${hrs(G, C.until)} H`,
+      sub: `${C.open ? `${q ? standWord(q.stand || 0) : 'A guild'}, no ally` : 'An ally'} · ${goWord(G, C)}`, why: sayWord(S), col: 'warn', bar: q && q.banner ? q.banner.cols[0] : null, tip: C.open ? 'openCall' : 'allyCall', steward: S, ref: {C, W}}); }
   // a raid scouted: allies who can be there in time ride in to hold the hall (said here, nothing to answer)
   { const P = (R.raids || {}).plan; if (P && (P.allies || []).length) out.push({key: 'raidhelp', kind: 'raidhelp', group: 'rest', name: `Allies ride to hold the hall against ${raidNames(P)}`, right: 'COMING',
     sub: P.allies.map(A => A.name).join(', '), why: '', col: 'ok', tip: 'allyDefend', ref: {P}}); }

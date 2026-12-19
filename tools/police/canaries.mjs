@@ -65,6 +65,7 @@ import * as CLB10 from './climb_r10.mjs';
 import * as TNT10 from './tents_r10.mjs';
 import * as TOG10 from './together_r10.mjs';
 import * as TU403 from './teamups403.mjs';
+import * as AS411 from './allysquad411.mjs';
 import * as NU368 from './northunique368.mjs';
 import * as CU327 from './cult327.mjs';
 import * as LR395 from './lastraid395.mjs';
@@ -221,6 +222,7 @@ export const CANARIES = [
   {name: 'off-hands from behind', guards: 'data:off-hands from behind: every shield, book, quiver and lute its own back, the rest a stated reason', fn: async () => OB23.canary()},
   {name: 'climbs together: a fourth party and a Nemesis beside the Company', guards: 'data:climbs together: three parties, never a Nemesis, a wing a party, every guild credited (R10 U6)', fn: async () => (await TOG10.canary()).length ? [] : fail('climbs together', 'a fourth party and a Nemesis beside the Company were not caught.')},
   {name: 'team-ups: a squad climbing as a stranger, a war that ignores the line-up', guards: 'data:team-ups: squads and guilds picked for the Unending and the Ashfall War (iq-m5-403)', fn: async () => (await TU403.canary()).every(Boolean) ? [] : fail('team-ups', 'a squad climbing unmarked as the guild\'s own, or a war ignoring the line-up picked, was not caught.', 'tools/police/teamups403.mjs')},
+  {name: 'ally calls: a squad offered while every one of it is wounded', guards: 'sim:ally calls: squads offered by the hour, the user picks, the fight settled by gear (411)', fn: async () => (await AS411.canary()).every(Boolean) ? [] : fail('ally calls', 'a squad offered for an ally\'s call with every one of it wounded was not caught.', 'tools/police/allysquad411.mjs')},
   {name: 'canvas tents: a tent with a stone wall', guards: 'world:canvas tents: no tent draws a stone wall (R10)', fn: async () => (await TNT10.canary()).length ? [] : fail('canvas tents', 'a tent with a stone wall cell was not caught.')},
   {name: 'the climb: a warden that opens nothing, a Company left on the stair', guards: 'data:the climb: floors, landings, wardens, bands, down by the lift while away (R10)', fn: async () => CLB10.canary()},
   {name: 'the climax: a snapshot that replays differently', guards: 'sim:the war\'s climax replayed from its snapshot ends as it did (R10)', fn: async () => FIN10.climaxCanary()},

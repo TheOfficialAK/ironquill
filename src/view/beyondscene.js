@@ -30,6 +30,7 @@ function rescuers(e){ const n = (e.party || []).length || 4, borne = Math.max(0,
   return out; }
 /* the scene for a note, ending as the note says (cosmetic: built only when watched) */
 export function beyondScene(e){
+  if (e && e.o) return {o: e.o, time: e.time || 0};      /* a squad's answer to an ally's call: the very scene fought, kept on its note (sim/callsquads.js) */
   const fight = e.kind !== 'rescue', L = e.won ? BEYOND.ladder.win : BEYOND.ladder.lose; let best = null;
   for (const k of fight ? L : [1]){ const o = optsOf(e, k), run = resolveScene(o), R = run.result, won = R.bt ? R.bt.hpF <= 0 : !R.lost && !(R.min < .3 && !e.won); best = {o, time: R.time}; if (!fight || won === !!e.won) break; }      /* (a great beast's: won only when it falls, iq-m5-277) */      // (a fight that went badly: the party beaten down, or driven back with the worst of it)
   return best;

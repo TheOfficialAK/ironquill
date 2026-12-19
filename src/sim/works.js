@@ -47,15 +47,15 @@ import { offerThanks } from './life.js';
 import { prosperSvcs, workDone, prosperBurn } from './workuse.js';      // a prosperous town's new services, the gatehouse that holds, a burned town's slide (iq-m5-341)
 
 /* each work: base (gold at price scale 1, a town), days (a town), regard, price (off this place's prices, or {svc: off}),
-   svc (a service it adds where the place lacks it), guard (the share of Cult raids it turns away), what it gives in words */
+   svc (a service it adds where the place lacks it), watch (levels its watch stands above the town's own when it fights the Cult), what it gives in words */
 export const WORKS = {
   well: {base: 5000, days: 4, regard: 6, price: .01, gives: 'Clean water on the green: regard, and a little off the prices.'},
   fountain: {base: 14000, days: 8, regard: 8, price: .015, gives: 'A fountain for the square: regard, and a little off the prices.'},
   paving: {base: 9000, days: 10, regard: 6, price: .02, gives: 'Cobbled streets for the carts: regard, and 2% off the prices.'},
   chapel: {base: 16000, days: 14, regard: 10, svc: 'temple', gives: 'A chapel with a healer: the wounded are tended here as at a temple, and regard.'},
   roof: {base: 9000, days: 6, regard: 6, gives: 'A new roof for the temple before the winter: regard.'},
-  watchtower: {base: 11000, days: 9, regard: 5, guard: .25, gives: 'A watch on the roads: a quarter of the Cult\'s raids on this place turn away.'},
-  gatehouse: {base: 26000, days: 16, regard: 8, guard: .5, gives: 'Walls at the gate, kept day and night: half the Cult\'s raids on this place turn away.'},
+  watchtower: {base: 11000, days: 9, regard: 5, watch: 4, gives: 'A watch on the roads: when the Cult comes, a stronger watch meets it on the walls and fights it off.'},
+  gatehouse: {base: 26000, days: 16, regard: 8, watch: 8, gives: 'Walls at the gate, kept day and night: the strongest watch meets the Cult, and the heart of the town holds if it falls.'},
   markethall: {base: 30000, days: 20, regard: 8, price: {market: .1, tradepost: .05}, gives: 'A market hall for the market quarter: 10% off the market\'s gear, and regard.'},
   crafthall: {base: 30000, days: 20, regard: 8, price: {smithy: .1, armoury: .08, forge: .08}, gives: 'A craft hall for the craft quarter: 10% off honing, 8% off the armourers, and regard.'},
   rebuild: {base: 10000, days: 6, regard: 15, gives: 'What the Cult burned, put right in days: regard and a shrine with the Company\'s names. If the Company lends a hand: a little renown, often a recruit and a supper of thanks; if the town sends word and it never comes, a little renown lost.'}};
@@ -110,8 +110,8 @@ export const worksServices = (g, placeId) => { const P = placeById(placeId) || {
 /* does this place have healers now (a temple, or the chapel the guild built) */
 export const hasTemple = (g, placeId) => { const P = placeById(placeId); return !!P && (P.services.includes('temple') || (g && worksServices(g, placeId).includes('temple'))); };
 export const templePlaces = g => PLACES.filter(q => hasTemple(g, q.id)).map(q => q.id);
-/* the share of the Cult's raids the works turn away from this place */
-export const raidGuard = (g, placeId) => finished(g, placeId).reduce((a, w) => Math.max(a, (WORKS[w.kind] || {}).guard || 0), 0);
+/* how much stronger the works make this place's watch against the Cult (iq-m5-411: it fights, never a chance) */
+export const raidGuard = (g, placeId) => finished(g, placeId).reduce((a, w) => Math.max(a, (WORKS[w.kind] || {}).watch || 0), 0);      /* levels a tower's or a gate's watch stands above the town's own (iq-m5-411: it fights the Cult for real, sim/callsquads.js townNight) */
 /* is a place being rebuilt (the overlap rule: never raided again until it is done) */
 export const rebuilding = (g, placeId) => worksIn(g, placeId).some(w => w.kind === 'rebuild' && w.done == null);
 /* is a place scorched now (a raid's fires not yet put right) */
@@ -155,11 +155,10 @@ export const rebuildCost = (g, placeId) => workCost(g, placeId, 'rebuild');
 export const SELF_DAYS = {village: 35, town: 28, stilt: 32, hold: 28, mining: 24, port: 24, capital: 21};
 
 /* ---------------------------------------------------------------- the Cult's raids (sim/changes.js calls these) */
-/* before a raid on a place: may the Cult raid it? (never while it is being rebuilt; its gatehouse or watchtower turns
-   some away); returns null to raid, else the reason it did not */
+/* before a raid on a place: may the Cult raid it? (never while it is being rebuilt); returns null to raid, else the reason
+   it did not. A gatehouse or a watchtower no longer turns raids away by chance: its watch fights them (iq-m5-411) */
 export function raidCheck(g, placeId, day){
   if (rebuilding(g, placeId)) return 'rebuilding';
-  const gd = raidGuard(g, placeId); if (gd && hashSeed('raidguard', g.realm.seed, placeId, day) % 1000 < gd*1000) return 'guarded';
   return null;
 }
 /* after a raid the Company was not there to stop: the place stays scorched until rebuilt */

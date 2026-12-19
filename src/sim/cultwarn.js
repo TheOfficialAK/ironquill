@@ -4,7 +4,7 @@
 // seen in the hills near the town, said in the feed and pinned on the notice board, and it falls on that town the next
 // night. The Steward may bring the Company there when it is within reach (the rebuilt town's call's reach, sim/works.js
 // REBUILD_CALL), and a squad at home on guard or taking contracts may ride out and hold it, as an ally does
-// (sim/changes.js heldTogether): it is there for the night by the roads, and holds it about two times in three.
+// (sim/changes.js heldTogether): it is there for the night by the roads, and fights it for real (iq-m5-411).
 import { rng, hashSeed } from './rng.js';
 import { workDone } from './workuse.js';
 import { DAY, HOUR, dayNo } from './realm.js';
@@ -15,8 +15,9 @@ import { REBUILD_CALL } from './works.js';
 import { injured } from './hall.js';
 import { orderOf } from './muster.js';
 import { withNights, hourOfClock } from './travel.js';
+import { nightFight } from './callsquads.js';      // every night on a town one real fight (iq-m5-411)
 
-export const CULT_WARN = {at: 60, odds: .15, here: .35, night: 2, hold: .66, holdLv: .02, margin: 2};
+export const CULT_WARN = {at: 60, odds: .15, here: .35, night: 2, margin: 2};
 const feed = (g, text, o) => { const R = g.realm; R.feed.push(Object.assign({day: dayNo(g), text}, o || {})); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); };
 const fixWarn = g => { const C = g.realm.cult || (g.realm.cult = {}); return C; };
 /* the warning standing now (for the board, the Steward and the squads), or null */
@@ -55,10 +56,11 @@ function sendSquad(g, W, P){
   if (!best) return; const q = best.q, t0 = g.clock || 0, arrive = t0 + best.hrs*HOUR, done = at*HOUR + 2*HOUR, back = legHours(g, pathBetween(P.id, 'hall', g));
   q.trip = {hold: P.id, dest: P.id, party: q.members.filter(n => g.heroes[n] && !injured(g, g.heroes[n])), start: t0, arrive, done, end: done + back*HOUR, path: best.path, legs: best.path.legs || null, legsB: null, order: orderOf(q)};
   W.squad = q.id; feed(g, `${q.name} rides out to hold ${P.name} against the Cult tonight.`, {good: true}); }
-/* the night, for the squad holding the town: {held, q} or null (no squad there); decided on its own stream */
+/* the night, for the squad holding the town: {held, q, o, time} or null (no squad there); fought for real by its own
+   heroes' gear, skills and levels against the Cult's raid (sim/callsquads.js nightFight, iq-m5-411: no dice) */
 export function squadHolds(g, W){
   const q = W && W.squad != null && g.squads && g.squads.list.find(z => z.id === W.squad); if (!q || !q.trip || q.trip.hold !== W.place) return null;
-  const r = rng(hashSeed('cultwarnhold', W.place, W.day, g.realm.seed)), lv = q.members.reduce((a, n) => a + ((g.heroes[n] || {}).lv || 1), 0)/Math.max(1, q.members.length);
-  const held = r() < Math.min(.9, CULT_WARN.hold + CULT_WARN.holdLv*Math.max(0, lv - 20)); q.trip.settled = true; q.lastWon = held;
-  if (!held){ const n = q.members[Math.floor(r()*q.members.length)]; if (n && g.heroes[n]) g.heroes[n].injuredUntil = Math.max(g.heroes[n].injuredUntil || 0, (g.clock || 0) + (6 + Math.floor(r()*8))*HOUR); }
-  return {held, q}; }
+  const P = placeById(W.place), names = (q.trip.party || q.members).filter(n => g.heroes[n] && !injured(g, g.heroes[n])); q.trip.settled = true; if (!P || !names.length) return null;
+  const {held, o, R} = nightFight(g, P, W.day, names, null, q.name, hashSeed('cultwarnhold', W.place, W.day, g.realm.seed));
+  q.lastWon = held; if (q.record) q.record[held ? 'won' : 'lost']++;
+  return {held, q, o, time: R.time, names}; }
