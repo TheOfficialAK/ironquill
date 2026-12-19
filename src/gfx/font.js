@@ -67,6 +67,28 @@ function runOf(str, col, tight, nums){
   RUN.set(key, c); runPx += c.width*c.height; RUNS.made++;
   for (const [k, v] of RUN){ if (RUN.size <= RUNS.cap && runPx <= RUNS.px) break; RUN.delete(k); runPx -= v.width*v.height; }
   return c; }
+/* a line and its drop shadow kept together (412; the user's iPhone in a dungeon fight, 19 Dec: 3,740 to 4,736 drawing calls a
+   frame, the interface most of them): every line the interface writes was two kept pictures, its shadow a pixel down and its
+   face over it; kept as one picture a pixel taller, the shadow laid first and the face over it, it is one call. The same
+   pixels where the line is drawn at full strength (laying the two on the picture first and the picture on the screen is the
+   same as laying them on the screen in turn; the shadow's .9 may round a level apart, as a kept line's does); a faded line
+   (the face would no longer hide the shadow under it the same way) and anything else as before, two lines. RUNS.pair false:
+   always two */
+function pairOf(str, sc, col, tight, nums){
+  const key = 'P' + (tight ? 'T' : 't') + (nums ? 'N' : 'n') + sc + '\u0002' + col + '\u0001' + str; let e = RUN.get(key);
+  if (e){ RUN.delete(key); RUN.set(key, e); RUNS.hit++; return e; }
+  if (!SEEN.has(key)){ if (SEEN.size >= RUNS.seen) SEEN.clear(); SEEN.add(key); return null; }
+  const now = typeof performance !== 'undefined' ? performance.now() : 0; if (now - rateT > 1000){ rateT = now; rateN = 0; }
+  if (++rateN > RUNS.rate){ RUNS.why.rate++; return null; }
+  SEEN.delete(key); let w = 0; for (const ch of str) w += tight && ch === ' ' ? 2 : (G[ch] || G['?'])[0].length + 1;
+  const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = H_MAX + 1; const q = c.getContext('2d');      /* (drawlint: kept in RUN, as a kept line is) */
+  letters(q, str, 0, 1, sc, tight); letters(q, str, 0, 0, col, tight, nums); c.fs = q.fillStyle;
+  RUN.set(key, c); runPx += c.width*c.height; RUNS.made++; RUNS.pairs = (RUNS.pairs || 0) + 1;
+  for (const [k, v] of RUN){ if (RUN.size <= RUNS.cap && runPx <= RUNS.px) break; RUN.delete(k); runPx -= v.width*v.height; }
+  return c; }
+function pairDraw(g, str, x, y, sc, col, tight, nums){
+  if (!RUNS.on || RUNS.pair === false || typeof col !== 'string' || typeof sc !== 'string' || !str.length || str === ' ' || typeof document === 'undefined' || g.globalAlpha !== 1 || !plainAt(g, x, y)) return false;
+  const c = pairOf(str, sc, col, tight, nums); if (!c) return false; g.drawImage(c, x, y); g.fillStyle = c.fs; return true; }
 const plainAt = (g, x, y) => { if ((g.globalAlpha !== 1 && !(RUNS.alpha && g.globalAlpha > 0)) || g.globalCompositeOperation !== 'source-over' || (g.filter && g.filter !== 'none') || !Number.isInteger(x) || !Number.isInteger(y)) return false; const T = g.getTransform(); return T.a === 1 && T.b === 0 && T.c === 0 && T.d === 1 && Number.isInteger(T.e) && Number.isInteger(T.f); };
 function draw(g, str, x, y, col, tight, nums){
   if (RUNS.on && typeof col === 'string' && str.length > 0 && str !== ' ' && typeof document !== 'undefined' && plainAt(g, x, y)){ const c = runOf(str, col, tight, nums); if (c){ g.drawImage(c, x, y); g.fillStyle = c.fs; return; } RUNS.why.once++; }
@@ -136,7 +158,7 @@ export function text(g, str, x, y, col, align, shadow){
   const MS = globalThis.__IQ_MEASURE; if (MS){ if (y > MS.lim) MS.tail = true; else if (y + 8 > MS.max) MS.max = y + 8; }      // a sheet being measured (hud.js)
   const CL = globalThis.__IQ_CLIP, hid = CL && (y < CL[0] || y + 7 > CL[1]);      // a line half out of a scroll window (iq-m5-203) is not on screen to be read
   const A = globalThis.__IQ_AUDIT; if (A && A.on && !hid){ A.texts.push({str, x, y, w, h: 7, c: g.canvas && g.canvas.width, cv: g.canvas, col: typeof col === 'string' ? col.toLowerCase() : null, alpha: g.globalAlpha, tf: g.getTransform ? (m => [m.a, m.d, m.e, m.f])(g.getTransform()) : null, seq: A.seq = (A.seq || 0) + 1}); for (const ch of str) if (!G[ch]) A.missing.add(ch); if (mw != null && w > mw) (A.cut = A.cut || []).push(str); }
-  if (shadow !== false) draw(g, str, x, y + 1, shadow || 'rgba(8,4,2,.9)', tight);
+  if (shadow !== false){ const sc = shadow || 'rgba(8,4,2,.9)'; if (pairDraw(g, str, x, y, sc, col, tight, LEGIBLE.on)) return w; draw(g, str, x, y + 1, sc, tight); }
   draw(g, str, x, y, col, tight, LEGIBLE.on);
   return w;
 }

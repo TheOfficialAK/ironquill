@@ -98,8 +98,16 @@ export function cloth(design, cols, W, H, shape = 'flag', flip = false){
    every other column a pixel lower by the wave's phase */
 export function flagAt(c, x, y, design, cols, W, H, wave = 0, shape = 'flag', flip = false){
   const cv = cloth(design, cols, W, H, shape, flip);
+  /* (412, the user's iPhone 19 Dec: the realm map over its drawing budget) a column a call was W + 2 calls a flag each frame; the
+     cloth stirred has only two looks (the wave's parity), each kept as a picture a pixel taller and laid in one call: the same
+     pixels at a whole-pixel place. Anywhere else (a fraction of a pixel, smoothed) column by column as before */
+  if (Number.isInteger(x) && Number.isInteger(y) && Number.isInteger(wave) && wave >= 0 && typeof document !== 'undefined'){ const S = WAVED.get(cv) || (WAVED.set(cv, S0()), WAVED.get(cv)), p = wave & 1;
+    let wv = S[p]; if (!wv){ wv = S[p] = mk(W + 2, H + 3); const q = wv.getContext('2d'); for (let i = 0; i < W + 2; i++){ const k = flip ? W + 1 - i : i, dy = k > 2 && ((k + p) & 1) ? 1 : 0; q.drawImage(cv, i, 0, 1, H + 2, i, dy, 1, H + 2); } }
+    c.drawImage(wv, x, y); return; }
   for (let i = 0; i < W + 2; i++){ const k = flip ? W + 1 - i : i, dy = k > 2 && ((k + wave) & 1) ? 1 : 0; c.drawImage(cv, i, 0, 1, H + 2, x + i, y + dy, 1, H + 2); }
 }
+/* the two stirred looks of a cloth, kept with it (flagAt, 412) */
+const WAVED = new WeakMap(), S0 = () => [null, null];
 /* the guild's own: its design and colours (livery), and the key the views' caches take */
 export const guildFlag = (c, g, x, y, cols, W, H, wave, shape, flip) => flagAt(c, x, y, heraldryOf(g), cols, W, H, wave, shape, flip);
 export { heraldryOf, heraldryKey };
