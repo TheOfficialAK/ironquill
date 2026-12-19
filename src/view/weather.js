@@ -14,6 +14,7 @@ import { floodedRooms } from '../sim/run.js';
 import { tideRooms } from '../sim/northspecial.js';
 import { asMix, easeMix, flashAt, drawFlash } from './wxmix.js';
 import { SHED } from './frameguard.js';
+import { T } from '../sim/dungeon.js';
 
 const FOG_COL = {fog: [184, 194, 186], mist: [170, 184, 196]};
 const OLD = {rain: 'drip', snow: 'frost', wind: 'draft'};            // saves from before iq-m5-016
@@ -50,6 +51,75 @@ function spawn(W, H, any){
   else if (k === 'draft'){ p.x = any ? Math.random()*W : W + 4; p.y = Math.random()*H; p.vx = -(26 + Math.random()*30); p.vy = 3 + Math.random()*4; p.len = 1 + Math.floor(Math.random()*3); }
   return p;
 }
+/* a flooded floor's water (412, the user, 16-18 Dec: the flood showed "square patches"; it should cover the whole low floor
+   it lies on, with ragged, natural edges, his rule: "there should never be any environmental asset that is straight cut
+   like the snow on the floor"). The low rooms (floodedRooms in run.js, the Tide Halls' rising rooms) are where the water
+   lies; it runs on along every passage between two of them, and where a passage leads up to a dry room its shore stands
+   part way along, wandering a cell or so either side, now and then a cell into the dry room. A cell is wet by how much
+   nearer it is to a low room than to a dry one (two walks over the floor, FLOOD.jit of slow noise added). The waterline
+   itself is traced on a finer lattice (FLOOD.sub points a cell) through a smooth field of the cells' wetness and two
+   layers of noise, so it curls across the cells instead of running along their edges; a cell under water whole is one
+   diamond, a shore cell the pieces of it under water. View only: the wading in run.js is the rooms' as before. */
+export const FLOOD = {jit: 1.6, sub: 3, amp: .42};
+const FULL = 1;
+const FLOODS = new WeakMap();
+// smooth value noise in -1..1 over the floor's cells, at a scale in cells
+function vnoise(x, y, sc, seed){ const X = x/sc, Y = y/sc, i = Math.floor(X), j = Math.floor(Y), fx = X - i, fy = Y - j, u = fx*fx*(3 - 2*fx), v = fy*fy*(3 - 2*fy);
+  const h = (a, b) => hash(a, b, seed)*2 - 1, a0 = h(i, j) + (h(i + 1, j) - h(i, j))*u, a1 = h(i, j + 1) + (h(i + 1, j + 1) - h(i, j + 1))*u; return a0 + (a1 - a0)*v; }
+const walkish = t => t === T.FLOOR || t === T.WATER || t === T.STAIRS || t === T.GATE || t === T.SEAL;
+/* which cells of the floor stand in water, for this set of low rooms: kept until the set changes (the tide's every few seconds) */
+export function floodOf(run, F){
+  const d = run.d, old = FLOODS.get(d); if (old && old.F === F && old.seed === run.seed) return old;
+  const sig = [...F].sort((a, b) => a - b).join(','); if (old && old.sig === sig && old.seed === run.seed){ old.F = F; return old; }      // (the tide's set made afresh with the same rooms: the same water)
+  const W = d.W, H = d.H, N = W*H, dW = new Float32Array(N).fill(Infinity), dD = new Float32Array(N).fill(Infinity);
+  const walk = (dist, seeds) => { let q = seeds; while (q.length){ const nq = [];
+    for (const i of q){ const c = i % W, r = (i/W) | 0, nd = dist[i] + 1;
+      for (const [cc, rr] of [[c + 1, r], [c - 1, r], [c, r + 1], [c, r - 1]]){ if (cc < 0 || rr < 0 || cc >= W || rr >= H) continue; const j = rr*W + cc;
+        if (walkish(d.tiles[j]) && dist[j] > nd){ dist[j] = nd; nq.push(j); } } } q = nq; } };
+  const sw = [], sd = [];
+  for (let i = 0; i < N; i++){ if (!walkish(d.tiles[i])) continue; const rm = d.roomOf[i]; if (rm < 0) continue; if (F.has(rm)){ dW[i] = 0; sw.push(i); } else { dD[i] = 0; sd.push(i); } }
+  walk(dW, sw); walk(dD, sd);
+  const wet = new Uint8Array(N), sd0 = (run.seed >>> 0) ^ 0x5f1d;
+  for (let i = 0; i < N; i++){ if (!walkish(d.tiles[i]) || !isFinite(dW[i])) continue; const c = i % W, r = (i/W) | 0;
+    if (dW[i] === 0 || dW[i] - dD[i] < FLOOD.jit*vnoise(c + .5, r + .5, 3.2, sd0)) wet[i] = 1; }
+  const M = {F, sig, seed: run.seed, wet, shape: new Map()}; FLOODS.set(d, M); return M;
+}
+/* the field the waterline is traced on, at a point of the floor (cells as units): above 0 under water */
+function fieldAt(M, run, X, Y){
+  const d = run.d, W = d.W, i0 = Math.floor(X - .5), j0 = Math.floor(Y - .5), fx = X - .5 - i0, fy = Y - .5 - j0;
+  const val = (i, j) => { if (i < 0 || j < 0 || i >= W || j >= d.H) return 0; const k = j*W + i; if (walkish(d.tiles[k])) return M.wet[k];
+    let s = 0, n = 0; for (const [a, b] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]){ if (a < 0 || b < 0 || a >= W || b >= d.H) continue; const q = b*W + a; if (walkish(d.tiles[q])){ s += M.wet[q]; n++; } }
+    return n ? s/n : 0; };      // (a wall takes its floor's wetness, so the water meets it whole)
+  const v00 = val(i0, j0), v10 = val(i0 + 1, j0), v01 = val(i0, j0 + 1), v11 = val(i0 + 1, j0 + 1);
+  const b = (v00 + (v10 - v00)*fx) + ((v01 + (v11 - v01)*fx) - (v00 + (v10 - v00)*fx))*fy, sd = (run.seed >>> 0) ^ 0x2c7b;
+  return b - .5 + FLOOD.amp*(.55*vnoise(X, Y, 1.4, sd) + .45*vnoise(X, Y, .45, sd + 1)); }
+/* is a body standing at (x, y) in the water */
+export const wetAt = (M, run, x, y) => fieldAt(M, run, x, y) > 0;
+/* a cell's water, kept: FULL, null (dry), or {polys, lines, mid}: the pieces under water as screen offsets from the cell's
+   top corner (each convex, under ten points, so the GPU lays them itself), the waterline's segments, and whether the
+   middle is wet (for the ripples) */
+function shoreOf(M, run, c, r){
+  const d = run.d, key = r*d.W + c; if (M.shape.has(key)) return M.shape.get(key);
+  let near = false; for (let dr = -1; dr <= 1 && !near; dr++) for (let dc = -1; dc <= 1; dc++){ const cc = c + dc, rr = r + dr; if (cc >= 0 && rr >= 0 && cc < d.W && rr < d.H && M.wet[rr*d.W + cc]){ near = true; break; } }
+  if (!near){ M.shape.set(key, null); return null; }
+  const n = FLOOD.sub, f = []; let pos = 0, neg = 0;
+  for (let b = 0; b <= n; b++) for (let a = 0; a <= n; a++){ const v = fieldAt(M, run, c + a/n, r + b/n); f.push(v); if (v > 0) pos++; else neg++; }
+  if (!neg){ M.shape.set(key, FULL); return FULL; }
+  if (!pos){ M.shape.set(key, null); return null; }
+  const P = (u, v) => [(u - v)*16, (u + v)*8], polys = [], lines = [];
+  const cut = (pa, va, pb, vb) => { const t = va/(va - vb); return [pa[0] + (pb[0] - pa[0])*t, pa[1] + (pb[1] - pa[1])*t]; };
+  for (let b = 0; b < n; b++) for (let a = 0; a < n; a++){
+    const Q = [[a/n, b/n], [(a + 1)/n, b/n], [(a + 1)/n, (b + 1)/n], [a/n, (b + 1)/n]].map(([u, v]) => P(u, v));
+    const V = [f[b*(n + 1) + a], f[b*(n + 1) + a + 1], f[(b + 1)*(n + 1) + a + 1], f[(b + 1)*(n + 1) + a]], s = V.map(v => v > 0);
+    if (s.every(Boolean)){ polys.push(Q.flat()); continue; } if (!s.some(Boolean)) continue;
+    if (s[0] === s[2] && s[1] === s[3]){      // a saddle: two corners apart, each its own small piece
+      for (const k of s[0] ? [0, 2] : [1, 3]){ const p0 = cut(Q[k], V[k], Q[(k + 3) % 4], V[(k + 3) % 4]), p1 = cut(Q[k], V[k], Q[(k + 1) % 4], V[(k + 1) % 4]);
+        polys.push([...p0, ...Q[k], ...p1]); lines.push([...p0, ...p1]); } continue; }
+    const out = [], X = [];
+    for (let k = 0; k < 4; k++){ const k1 = (k + 1) % 4; if (s[k]) out.push(...Q[k]); if (s[k] !== s[k1]){ const p = cut(Q[k], V[k], Q[k1], V[k1]); out.push(...p); X.push(...p); } }
+    polys.push(out); if (X.length === 4) lines.push(X); }
+  const m = n >> 1, sh = {polys, lines, mid: f[m*(n + 1) + m] > 0}; M.shape.set(key, sh); return sh;
+}
 /* the floor's share of the weather, drawn under everyone: water standing in flooded rooms, puddles under the drips,
    rime along the walls. cells: the explored cells on screen as [c, r, x, y] (x, y the tile's top corner) */
 export function drawGroundWeather(g, run, cells, now, isFloor, S){
@@ -57,14 +127,23 @@ export function drawGroundWeather(g, run, cells, now, isFloor, S){
   const dia = (x, y) => { g.beginPath(); g.moveTo(x, y); g.lineTo(x + 16, y + 8); g.lineTo(x, y + 16); g.lineTo(x - 16, y + 8); g.closePath(); };
   if (k === 'flood'){
     const F = tide ? tide.set : floodedRooms(run); if (!F) return;
-    for (const [c, r, x, y] of cells){ const rm = d.roomOf[r*d.W + c]; if (!F.has(rm) || !isFloor(c, r)) continue;
-      g.fillStyle = 'rgba(38,70,96,.55)'; dia(x, y); g.fill();
-      // ripples: light catching the surface in short moving dashes
+    const M = floodOf(run, F), lap = .3 + .08*Math.sin(now*1.1);
+    g.fillStyle = 'rgba(38,70,96,.55)';
+    for (const [c, r, x, y] of cells){ if (!isFloor(c, r)) continue; const sh = shoreOf(M, run, c, r); if (!sh) continue;
+      if (sh === FULL){ dia(x, y); g.fill(); continue; }
+      for (const P of sh.polys){ g.beginPath(); g.moveTo(x + P[0], y + P[1]); for (let i = 2; i < P.length; i += 2) g.lineTo(x + P[i], y + P[i + 1]); g.closePath(); g.fill(); } }
+    // the ragged waterline: the damp stone just past it, then light lapping on it, one stroke each for the floor in view
+    for (const [w, col] of [[3, 'rgba(18,26,36,.22)'], [1, `rgba(168,206,232,${lap.toFixed(2)})`]]){ g.strokeStyle = col; g.lineWidth = w; g.beginPath(); let any = false;
+      for (const [c, r, x, y] of cells){ const sh = M.shape.get(r*run.d.W + c); if (!sh || sh === FULL || !isFloor(c, r)) continue;
+        for (const L of sh.lines){ g.moveTo(x + L[0], y + L[1]); g.lineTo(x + L[2], y + L[3]); any = true; } }
+      if (any) g.stroke(); }
+    // ripples: light catching the surface in short moving dashes, wherever the water is
+    for (const [c, r, x, y] of cells){ const sh = M.shape.get(r*d.W + c); if (!sh || !(sh === FULL || sh.mid) || !isFloor(c, r)) continue;
       const ph = hash(c, r, run.seed);
       for (let i = 0; i < 2; i++){ const t = (now*.35 + ph + i*.5) % 1, lx = x - 9 + Math.round(t*18), ly = y + 5 + i*5 + Math.round(Math.sin(now*1.3 + c + i)*1);
         g.fillStyle = `rgba(150,196,226,${.35*(1 - Math.abs(t - .5)*2)})`; g.fillRect(lx, ly, 3, 1); } }
     // rings round anyone wading
-    for (const e of [...run.heroes, ...run.foes]){ if (!e.alive || e.kind === 'cage' || (e.team === 1 && !e.aware && waitAlpha(e) <= WAIT.min && !e.dormant)) continue; const rm = d.roomOf[Math.floor(e.y)*d.W + Math.floor(e.x)]; if (!F.has(rm)) continue;
+    for (const e of [...run.heroes, ...run.foes]){ if (!e.alive || e.kind === 'cage' || (e.team === 1 && !e.aware && waitAlpha(e) <= WAIT.min && !e.dormant)) continue; if (!wetAt(M, run, e.x, e.y)) continue;
       const [x, y] = S(e.x, e.y), t = (now*1.6 + e.id*.37) % 1; g.strokeStyle = `rgba(170,210,236,${.5*(1 - t)})`; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y, 4 + t*8, 2 + t*4, 0, 0, 7); g.stroke(); }
     return;
   }
