@@ -83,7 +83,7 @@ function basketStrip(h, g, x, w, back){ const P = basketPlan(h.guild, h); if (!P
    or REMOVE once it is on the basket. o: an offersAt or orderNeeds row; town: the town's line under it (the ORDER) */
 function offerRow(h, g, x, w, o, town){
   const on = inBasket(h, o.line.place, lineTest(o.line)), label = on ? 'REMOVE' : `ADD ${n(o.price)} G`, bw = Math.max(64, textWidth(label) + 14), tw = w - 58 - bw;      /* (laid as a shop's row: the words at 40, the button 12 in, view/shoprow.js, 14 Dec) */
-  const NL = wrap(o.what, tw), SL = wrap(o.sub || '', tw), WL = town ? wrap(town, tw) : [], hh = Math.max(h.thumb(0, 28) - 2, (NL.length + SL.length + WL.length)*10 + 6);
+  const NL = wrap(o.what, tw), SL = wrap(o.sub || '', tw), WL = town ? wrap(town, tw) : [], hh = Math.max(h.thumb(0, 28) - 2, h.thumb(), (NL.length + SL.length + WL.length)*10 + 6);
   return {h: hh + 3, row: true, draw: by => { g.fillStyle = on ? '#1e2a1e' : IRON.row; g.fillRect(x + 8, by, w - 16, hh); g.fillStyle = on ? GREEN : o.up || o.who ? GOLD : IRON.rule; g.fillRect(x + 8, by, 3, hh);
     const iy = by + Math.floor((hh - 22)/2); blit(g, 'sslot', x + 14, iy);
     if (o.item){ if (o.item.rar !== 'com') blit(g, 'sring_' + o.item.rar, x + 14, iy); blit(g, itemIcon(o.item), x + 15, iy + 1); }
@@ -276,7 +276,7 @@ export function couriersTab(h, g, x, y, w, ht){
     if (!P.lines) B.push(h.tbGo(g, 'Empty. ADD what the guild needs above, or pick a town and see all it sells.', x + 10, w - 20, FAINT, 6, 'BY TOWN', () => { m.tab = 'towns'; }, 'couriers', 'couriersTowns'));
     for (const Tn of P.towns){ const tl = `${Tn.name.toUpperCase()}  ·  ${n(Math.max(1, Math.round(Tn.hours)))} H  ·  COURIER ${n(Tn.fee)} G`, WL = Tn.why ? wrap(Tn.why, w - 30) : [];
       B.push({h: 14 + WL.length*10, draw: by => { h.tipT(g, tl, x + 12, by + 3, Tn.why ? AMBER : CREAM, 'left', 'courierFee'); WL.forEach((l, i) => T(g, l, x + 12, by + 13 + i*10, AMBER)); }});
-      for (const r of Tn.lines){ const right = r.price == null ? 'GONE ALREADY' : `${n(r.price)} G`, rw = textWidth(right) + 8, NL = wrap(lineLabel(r.line), w - 112 - rw), bh = Math.max(RH - 2, NL.length*10 + 6);
+      for (const r of Tn.lines){ const right = r.price == null ? 'GONE ALREADY' : `${n(r.price)} G`, rw = textWidth(right) + 8, NL = wrap(lineLabel(r.line), w - 112 - rw), bh = Math.max(RH - 2, h.thumb(), NL.length*10 + 6);      /* (410: the row a thumb tall, so its REMOVE is not cut to the row: the UI audit, iPhone 17 Pro installed, 36 CSS px) */
         B.push({h: bh + 3, row: true, draw: by => { g.fillStyle = IRON.row; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = r.price == null ? IRON.rule : GOLD; g.fillRect(x + 8, by, 3, bh);
           const ty = by + Math.floor((bh - NL.length*10)/2) + 1; NL.forEach((l, i) => T(g, l, x + 15, ty + i*10, r.price == null ? FAINT : CREAM)); T(g, right, x + w - 92, by + Math.floor((bh - 10)/2) + 1, r.price == null ? FAINT : GOLD, 'right');
           btn(h, g, x + w - 84, by + Math.floor((bh - 20)/2), 72, 'REMOVE', () => toggle(h, r.line.place, r.line, lineTest(r.line)), DIM); h.withTip('basketRemove'); h.tallLast(); }}); } }
