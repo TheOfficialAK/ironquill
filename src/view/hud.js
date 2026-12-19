@@ -3144,7 +3144,7 @@ export class Hud {
     g.save(); g.beginPath(); g.rect(x, y0 - 2, w, view + 2); g.clip(); globalThis.__IQ_CLIP = [y0 - 2, yMax];
     try { for (const b of blocks){ if (by + b.h > y0 - 2 && by < yMax) b.draw(by); by += b.h; } } finally { g.restore(); globalThis.__IQ_CLIP = null; }
     // what was drawn out of the window is not there to be tapped; what is half in is tapped by the half that shows
-    this.hits = this.hits.slice(0, h0).concat(this.hits.slice(h0).filter(z => z.y + z.h > y0 && z.y < yMax).map(z => { const a = Math.max(z.y, y0), b = Math.min(z.y + z.h, yMax); return Object.assign(z, {y: a, h: b - a, cut: b - a < z.h}); }).filter(z => !z.cut || z.h >= this.thumb(0, 28)));      // (a line scrolled half out of view is scrolled to, not tapped: iq-m5-215)
+    this.hits = this.hits.slice(0, h0).concat(this.hits.slice(h0).filter(z => z.y + z.h > y0 && z.y < yMax).map(z => { const a = Math.max(z.y, y0), b = Math.min(z.y + z.h, yMax); return Object.assign(z, {y: a, h: b - a, cut: b - a < z.h}); }).filter(z => !z.cut || z.h >= this.thumb()));      // (a line scrolled half out of view is scrolled to, not tapped: iq-m5-215; 410: a cut button kept only while still a full thumb tall, the UI audit's 40 CSS px, as the couriers' REMOVE at the list's foot was 36)
     return S; }
   /* the finger on a scroll window: dy UI units down the screen moves the list with it; let go, it glides on */
   scrollAt(x, y){ const Z = this.scrollZone; return !!Z && x >= Z.x && x <= Z.x + Z.w && y >= Z.y && y <= Z.y + Z.h; }

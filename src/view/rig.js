@@ -29,7 +29,7 @@ import { PROP, squatY, FAMILY, familyOf, BRUTE, NATIVE, GAITS, ATTACKS, WINDUP, 
 export const ANIM = {on: true, built: 0, looks: 0, drawn: 0, sets: 0, setMs: 0, buildMs: 0};
 const WEAP = /^(hw_|mw_)/, OFF = /^ho_/;
 /* ------------------------------------------------------------------ a look: composited once, cut into parts */
-const LOOKS = new PixelLru('rig looks', 16e6, L => L ? L.px : 1, (k, L) => { if (!L) return; if (L.arrs){ for (const a of L.arrs) BYARR.delete(a); L.arrs = null; } letGo(L); });      // (a look let go goes from the layers' memo too: held there by a figure kept off the screen, it stayed in memory uncounted)      // (iq-m5-325: counted honestly now, its sheets and pages with it; 2.2 million as counted before held some fifty million)
+const LOOKS = new PixelLru('rig looks', 24e6,      /* (410: 16 Mpx held too few of the Guild Quarter's looks once the asset variety doubled: at night and in the rain 6 to 28 let go in 3 s and built again, 49 to 87 new canvases a second) */ L => L ? L.px : 1, (k, L) => { if (!L) return; if (L.arrs){ for (const a of L.arrs) BYARR.delete(a); L.arrs = null; } letGo(L); });      // (a look let go goes from the layers' memo too: held there by a figure kept off the screen, it stayed in memory uncounted)      // (iq-m5-325: counted honestly now, its sheets and pages with it; 2.2 million as counted before held some fifty million)
 /* a look let go (iq-m5-406): marked dead and its grown pictures let go with it (its frames' sheets, its pages of legs and of
    leg pairs). A figure kept off the screen in a town still kept still held it through its layers' memo (BYARR: only a
    look's first sixteen arrays are forgotten with it), and drawn again it was put back in the cache beside the look built
