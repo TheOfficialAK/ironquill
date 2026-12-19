@@ -19,7 +19,7 @@ import { COUNT } from '../view/frameguard.js';
 import { LRU_GONE } from './lru.js';
 
 export const GL = globalThis.__IQ_GL = {brk: {tex: 0, blend: 0, smooth: 0, clip: 0}, trace: null, want: false, on: false, ok: null, why: null, lost: 0,
-  f: {batches: 0, quads: 0, uploads: 0, upPx: 0, fall: 0, layers: 0}, last: null, pages: 0, big: 0, texMB: 0, odd: Object.create(null)};
+  f: {batches: 0, quads: 0, uploads: 0, upPx: 0, fall: 0, layers: 0, upMs: 0}, last: null, pages: 0, big: 0, texMB: 0, odd: Object.create(null)};
 
 const PAGE = 2048, PAD = 2, SMALL = 512, MAXQ = 16000, STRIDE = 40, FL = STRIDE/4, LAYERS = 6;      // (the shared pages: LAYERS of one layered texture, so moving from page to page never breaks a batch)
 const MB = 1048576, PAGE_MB = PAGE*PAGE*4/MB;
@@ -161,8 +161,8 @@ class Chip {
       this.up(s, s.x + x0, s.y + y0, w, h, img);
       gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0); gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0); GL.f.uploads++; GL.f.upPx += w*h; GL.f.part = (GL.f.part || 0) + 1; if (this.T){ this.T[1] += w*h; this.T[3] = (this.T[3] || 0) + 1; } return; }
     this.up(s, s.x, s.y, s.w, s.h, img); GL.f.uploads++; GL.f.upPx += s.w*s.h; if (this.T){ this.T[1] += s.w*s.h; this.T[2] = Math.max(this.T[2], s.w*s.h); } }
-  up(s, x, y, w, h, img){ const gl = this.gl; if (s.layer >= 0) gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, x, y, s.layer, w, h, 1, gl.RGBA, gl.UNSIGNED_BYTE, img);
-    else { gl.bindTexture(gl.TEXTURE_2D, s.t); this.tex = null; gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, w, h, gl.RGBA, gl.UNSIGNED_BYTE, img); } }
+  up(s, x, y, w, h, img){ const gl = this.gl, t0 = performance.now(); if (s.layer >= 0) gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, x, y, s.layer, w, h, 1, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    else { gl.bindTexture(gl.TEXTURE_2D, s.t); this.tex = null; gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, w, h, gl.RGBA, gl.UNSIGNED_BYTE, img); } GL.f.upMs += performance.now() - t0; }      // (412: the frame's copies up timed, view/framemeter.js TIMES)
   /* the layered texture of the shared pages, n deep (unit 0 for good; unit 1 for whatever single texture is drawn from) */
   /* (412: the old pages given back before the new are made, so the two are never held at once: at 12 deep and growing to 16 that
      was 448 MB for a moment. If the new cannot be made, pages of the old depth are made again) */
@@ -237,7 +237,7 @@ class Chip {
       if (Z !== this && Z.rec){ Z.rec.stex = Z.scratchTex; Z.rec.spx = Math.max(1, this.W)*Math.max(1, this.H); } GL.texMB = this.memMB(); }      // (412: counted, and given back with its layer)
     this.flush(); gl.bindTexture(gl.TEXTURE_2D, Z.scratchTex); this.tex = Z.scratchTex;
     gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, x0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, y0); gl.pixelStorei(gl.UNPACK_ROW_LENGTH, src.width);
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, x0, y0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, src);
+    { const t0 = performance.now(); gl.texSubImage2D(gl.TEXTURE_2D, 0, x0, y0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, src); GL.f.upMs += performance.now() - t0; }
     gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0); gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0); GL.f.uploads++; GL.f.upPx += w*h; GL.f.layers++;
     this.use(Z.scratchTex, blend, 0, null, -1); const iw = 1/this.W, ih = 1/this.H; this.quad(ID, x0, y0, x1, y1, x0*iw, y0*ih, x1*iw, y1*ih, 0xffffffff); }
   /* a painted canvas copied once into a layer of its own on the chip, its rows bottom up as a layer's are (412, the user 19 Dec:
@@ -246,7 +246,7 @@ class Chip {
      paints it again) */
   upload(T, src){ const gl = this.gl; this.flush(); if (!T.fbo || T.tw !== T.width || T.th !== T.height) this.alloc(T); if (T.tw < 1 || T.th < 1) return T;
     gl.bindTexture(gl.TEXTURE_2D, T.tex); this.tex = null; gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, Math.min(T.tw, src.width), Math.min(T.th, src.height), gl.RGBA, gl.UNSIGNED_BYTE, src);
+    { const t0 = performance.now(); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, Math.min(T.tw, src.width), Math.min(T.th, src.height), gl.RGBA, gl.UNSIGNED_BYTE, src); GL.f.upMs += performance.now() - t0; }
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.bindTexture(gl.TEXTURE_2D, null); GL.f.uploads++; GL.f.upPx += T.tw*T.th; return T; }
   /* a picture the chip need not keep (412): its own texture (a big picture's) given back now, not when the picture is collected,
      which on a phone may be long after; what was drawn from it is laid first */
@@ -517,7 +517,7 @@ export function glChoice({q = '', pref = null, fails = 0} = {}){
 /* a chip drawn by the processor (a software renderer): its name read where the browser gives it */
 export function softChip(gl){ try { const e = gl.getExtension('WEBGL_debug_renderer_info'), r = String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || ''); GL.renderer = r.slice(0, 80);
   return /swiftshader|llvmpipe|softpipe|lavapipe|software|basic render/i.test(r); } catch (e){ return false; } }
-export function glFrameEnd(){ const f = GL.f; GL.last = Object.assign({}, f); f.batches = f.quads = f.uploads = f.upPx = f.fall = f.layers = f.part = 0;
+export function glFrameEnd(){ const f = GL.f; GL.last = Object.assign({}, f); f.batches = f.quads = f.uploads = f.upPx = f.fall = f.layers = f.part = f.upMs = 0;
   const C = MAIN.chip; if (C && !C.lost) C.govern(); FR.n++; GPU_MEM.frame = FR.n; }      // (412: the ceiling kept at each frame's end, GPU_MEM)
 /* what a cache let go (gfx/lru.js LRU_GONE): a canvas, or the canvases an entry holds one level down (a look's sheets), told to
    the screen's chip (Chip.release) */

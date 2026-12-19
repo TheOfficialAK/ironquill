@@ -51,7 +51,7 @@ import { WorldView, giantOf } from './view/world.js';
 import { Hud, coWhere } from './view/hud.js';
 import { keepChron } from './view/chronsheet.js';      // the chronicle keeps 200 lines, each with its floor (iq-m5-405)
 import { SV, initSaver, touched, keepAwake, applySettings, saverTick, saverShift, saverUi, drawSaver, settingsOf, isPhone } from './view/saver.js';      // the screen kept awake, and the screensaver (iq-m5-203)
-import { meterStart, meterEnd, METER_ROW } from './view/framemeter.js';      // the frame meter (iq-m5-401)
+import { meterStart, meterEnd, METER_ROW, tframeStart, tlap, tframeEnd, tscene, tnote } from './view/framemeter.js';      // the frame meter (iq-m5-401)
 import { guardWrap, guardFrame, gmark } from './view/frameguard.js';      // the frame guard (iq-m5-405): every scene held to its budget while played
 import { lowRes } from './view/quality.js';      /* (the battery saver draws at 2x on a 3x screen, iq-m5-287) */
 import { drawNow, settle as settlePace, watchInput } from './view/framepace.js';      // easier on the phone: 30 frames a second, 60 under a finger, a few when nothing moves (iq-m5-281)
@@ -171,7 +171,7 @@ let warWatch = null;      // the Ashfall War being watched: {W, view, cam, z, ac
 let warBuild = null; const WAR_SLICE = 8;
 function liveWar(ms = WAR_SLICE){ const war = guild.realm.ashfall.war;
   if (!warBuild || warBuild.g !== guild || warBuild.war !== war) warBuild = {g: guild, war, R: warRebuild(war)};
-  warRebuildStep(warBuild.R, ms, () => performance.now());
+  const t0 = performance.now(); warRebuildStep(warBuild.R, ms, () => performance.now()); tnote('war', performance.now() - t0);
   if (!warBuild.R.done) return null; const W = warBuild.R.W; warBuild = null;
   return {W, view: new WarView(), cam: [W.F.W/2, W.F.lines[0].posts[1].y], z: .6, acc: 0, live: true, g: guild}; }
 /* the war watched as the save has it: a live war watched for another guild let go (the cloud's guild adopted: its own war
@@ -977,6 +977,7 @@ function frameBody(now){
   // the old title card's place); time away is settled behind it, and the game waits for CONTINUE
   if (cloud.gate && !START.on) openStart('gate', startSummary(guild));
   if (START.on && !warming){ presentHide(); soundFrame({start: true, guild, saver: SV.on}); startFrame(dt, now); requestAnimationFrame(frame); return; }
+  tframeStart(warming ? null : now);      // the frame's parts timed, in memory only (view/framemeter.js TIMES, 412)
   if (catchUp && !paused) awayStep();
   if ((wipeAsk || wipeAuto) && !START.on && !catchUp && (cloud.mode === 'off' || (cloud.mode === 'google' && cloud.confirmed && !cloud.overlay))){
     const auto = !wipeAsk, id = wipeAsk || (LOAD.source !== 'new' || cloud.mode === 'google' ? autoWipe(guild) : null); wipeAsk = null; wipeAuto = false;
@@ -1007,6 +1008,7 @@ function frameBody(now){
   else acc = 0;
   if (run && run.result && guild.applied !== run.seed) settleRun();
   if (n >= NCAP) acc = 0;
+  tlap('sim');
   view.tick(vdt * Math.max(speed, 1) * PACE * bossSlowK()); hud.tick(dt); if (bossSlow > 0) bossSlow = Math.max(0, bossSlow - dt);
   const alpha = speed ? acc / DT : 1;
   ug.clearRect(0, 0, ui.width, ui.height);
@@ -1049,7 +1051,7 @@ function frameBody(now){
      on the Quarter, the war, a camp, the Quarter, a town, the map, a road scene; a page over the scene is the page's */
   const gk = hid ? 'sheet' : hud.war ? 'war' : mode === 'hall' ? (hud.raidRun ? 'raid' : zoomC.hall < .6 ? 'estate' : 'hall') : mode === 'scene' ? (sv && sv.d && sv.d.ring ? 'arena' : 'scene')
     : mode === 'run' || !['town', 'camp', 'bivouac', 'realm'].includes(mode) ? (run && run.d && run.d.ring ? 'arena' : run && (run.tower || run.deathmark) ? 'tower' : 'dungeon') : mode;
-  gmark(gk);
+  gmark(gk); tscene(gk);
   if (hud.war){ warFrame(vdt*speed, hid); hud.tagHits = []; }      // the Ashfall War watched (AW2 to AW4, sim/war.js, view/warview.js)
   else if (mode === 'hall'){                                       // the hall: the heroes at home, in the rooms you have built
     hall.seenT = performance.now(); hall.zoom = zoomC.hall; hall.vw = world.width; hall.vh = world.height; hall.sync(guild, new Set(outNames())); hall.vnow = vt*1000; hall.tick(guild, vdt); hud.gateN = settingOut(hall);      /* (those still on the grounds on their way out, iq-m5-410) */ hallView.tick(vdt);      // (hall.zoom: zoomed out past WHOLE_Z the buildings stand whole, view/hallmap.js)
@@ -1135,13 +1137,17 @@ function frameBody(now){
   if (!warming) soundFrame({mode: hud.war ? 'war' : mode, war: hud.war ? hud.war.W : null, guild, run, scene: mode === 'scene' ? sv : null, raid: mode === 'hall' ? hud.raidRun : null, town: mode === 'town' ? lastTown : null, hall, hud, place: hud.townPlace || 'town', region: hud.realmPlace, sky: SKY, vt, saver: SV.on && SV.a >= 1});      // the score and the sounds of what is on the screen (audio/sound.js)
   { const FL = globalThis.__IQ_STEADY; if (FL && FL.on) FL.hud = true; }
   if (GL.on) wg.finish();      // (GPU mode: the world's last calls laid on the chip before the frame is shown)
+  tlap('draw');
   gmark('interface');
   try { hud.draw(ug, run, ui.width, ui.height, safeTop, speed, cloud); drawFeel(hud, ug, ui.width, ui.height);      /* how a tap answers, over the finished interface (view/tapfeel.js) */ if (warWatch && !hud.war && !catchUp) warChip(hud, ug, ui.width, (hud.headerB || safeTop + 40) + 4); } finally { const FL = globalThis.__IQ_STEADY; if (FL && FL.on){ FL.hud = false; FL.frames.push({t: performance.now(), mode, s: FL.s, u: FL.u}); FL.s = []; FL.u = []; if (FL.frames.length > (FL.max || 4000)) FL.frames.shift(); } }      // (the anti-flicker probe, tools/flicker215.cjs: each frame's words and figures, iq-m5-215)
   meterEnd(ug, 2, safeTop - dev.meter + 1, {width: fontWidth, draw: (g, t, x, y, c) => fontText(g, t, x, y, c)});      // (the meter's plate, on the interface, iq-m5-401)
+  tlap('ui');
   if (GL.on){ glFrameEnd(); if (++glAsk >= 120){ glAsk = 0; const gl = wg.chip.gl, er = gl.getError(), bad = er && er !== gl.CONTEXT_LOST_WEBGL; if (bad && glErr) toClassic(`the graphics chip reported error ${er}`); else if (bad){ GL.lastErr = er; console.warn(`(GPU) the chip reported error ${er} once; Classic only if it comes again`); } glErr = !!bad; } }      /* (410: a single error, one call the chip turned down, costs one picture; the same again at the next ask means the pictures are wrong, so Classic. One stray error had sent a whole session, and its next ones, to Classic) */      // (asked twice a minute or so: an error the chip reports means a wrong picture, so Classic)
   if (!warming) guardFrame(gk, now);      // the frame held to its scene's budget (view/frameguard.js, iq-m5-405)
   if (mode === 'run' && run && run.d && !run.result && !hud.modal) for (const t of view.tagHits || []) if (t.it && !(hud.reserve || []).some(q => t.x < q.x + q.w && q.x < t.x + t.w && t.y < q.y + q.h && q.y < t.y + t.h)) hud.hits.push({x: t.x, y: t.y, w: t.w, h: t.h, fn: () => hud.tip({item: t.it, where: 'floor'})});      // a tap on a piece lying on the floor: its card, the fight going on (iq-m5-158)
+  tlap('gpu');
   if (!warming && !grew) townWarm(mode, dt, now);      // the town likely opened next, built in the background on the realm map and in the hall (iq-m5-135)
+  tlap('warm');
   if (warming) return;      // (the start page's last step: the game's first frame laid out unseen, so CONTINUE opens at once)
   ctx.imageSmoothingEnabled = false;
   { const AW = globalThis.__IQ_AWAY; if (AW && AW.begin && !AW.end) AW.world = (AW.world || 0) + 1; }      // the policing: a scene drawn while time away is being settled would be a visible fast-forward (tools/awaycheck.cjs)
@@ -1158,10 +1164,13 @@ function frameBody(now){
     topFade(ctx, canvas.width, dev.us);      // a gentle fade under iOS's black status bar, the header below it (the user's point 14, iq-m5-136)
     startFadeIn(ctx, dev, dt); }      // the game comes up out of the dark after the start page (on the overlay: changed each frame while it fades)
   else { const AU = globalThis.__IQ_AUDIT; if (AU) AU.topFade = TOP_FADE; }      /* (14 Dec) the overlay kept as it was still holds the fade: the UI audit's "fade not drawn" on a frame that changed nothing on top (save-offline-last) */
+  tlap('present');
   paceAfter(mode, alpha);
   lifeBeat(now, () => { let kept = 0; try { for (const c of cacheStats()) kept += c.px || 0; } catch (_) {} const pm = performance && performance.memory;
     return {scene: mode + (hud.modal && hud.modal.k ? ' (' + hud.modal.k + ')' : ''), renderer: GL.on ? 'on the graphics chip' : 'the classic way' + (GL.why ? ' (' + String(GL.why).slice(0, 60) + ')' : ''), texMB: GL.on ? GL.texMB : null, keptMpx: Math.round(kept/1e5)/10, heapMB: pm && pm.usedJSHeapSize ? Math.round(pm.usedJSHeapSize/1048576) : null}; });      // a note of where the game is, kept every few seconds: a page the phone ends shows it as LAST PROBLEM (view/crumb.js, 411)
+  tlap('beat');
   memFrame(mode, now);      // memory kept in bounds: art not drawn for a while let go, towns left behind dropped (view/memtrim.js, iq-m5-325)
+  tlap('trim'); tframeEnd();
   requestAnimationFrame(frame);
 }
 /* after a drawn frame (iq-m5-281, view/framepace.js settle): quiet only while nothing on screen can be seen to move: the
