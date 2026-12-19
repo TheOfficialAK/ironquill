@@ -42,7 +42,7 @@ import { cardLines } from './dungeoncard.js';
 function dunStrip(run){ const gr = roman(run.grade), lv = run.level ? ` · LV ${run.level}` : '';
   return {sub: `GRADE ${gr}${lv}`, subShort: `${gr}${run.level ? ' · ' + run.level : ''}`, tipObj: {title: String(run.name || 'THE DUNGEON').toUpperCase(), what: (run.level ? `Level ${run.level}. ` : '') + cardLines(run).map(L => L.master ? `${run.bossName} (level ${run.level}) waits in its lair.` : L.text).join('. ').replace(/\.\./g, '.'), forWhat: 'The dungeon\'s card in brief: its grade and level, the floor, the master, any conditions and the weather below.'}}; }      // the dungeon's card in plain words (iq-m5-330c)
 import { T as TILE } from '../sim/dungeon.js';
-import { CLASSES, heroSheetStats } from '../sim/run.js'; import { paceOf } from '../sim/bases.js';      // (a live hero's blow by its pace on their page, iq-m5-405)
+import { CLASSES, heroSheetStats, furyRead } from '../sim/run.js'; import { paceOf } from '../sim/bases.js';      // (a live hero's blow by its pace on their page, iq-m5-405)
 import { heroLayers } from './world.js';
 import { itemIcon, drawPortrait } from './gearart.js';
 import { heroPortrait, heroSpec, bust } from './portrait.js';      // busts (iq-m5-185)
@@ -764,8 +764,11 @@ export class Hud {
     // the fight's meter docked right under the map and the speed box from entering to leaving (view/fightmeter.js), never
     // over the lair door's card; it never moves: a banner that would cross its column makes room instead (above). (15 Dec, the
     // owner's photo: it had been pushed down under a fight's banner and held there the whole fight, floating mid-screen)
-    if (meterOn){ const mx = W - FM.w - 4, my = y0 + 120, foot = H - 40 - (this.bottom || 0) - 34 - 74 - 72;
-      this.meterBox = this._meterDock = drawMeter(this, g, run, mx, my, foot - my, {whole: true}); }      /* (_meterDock: last frame's, for the banner drawn before it) */
+    /* (412, the owner, 19 Dec: "smaller aligned to the side of the map", "aligned vertically to the same width of the map") the
+       meter stacked straight under the minimap's panel at its very width; its letters stay the game's one bitmap size, the
+       smallest the interface draws (view/uiengine.js TEXT_MIN: 7.5 CSS px capitals on the iPhone 16 Pro) */
+    if (meterOn){ const mx = W - 107, my = y0 + 32 + 82 + 2, foot = H - 40 - (this.bottom || 0) - 34 - 74 - 72;
+      this.meterBox = this._meterDock = drawMeter(this, g, run, mx, my, foot - my, {whole: true, w: 103}); }      /* (_meterDock: last frame's, for the banner drawn before it) */
     // the lair door of a Deathmark battle (sim/run.js startDoor; iq-m5-330c, the user): the Steward's call said in words,
     // neither button lit; what each does under it; the bar's countdown said; left alone, the Steward's call goes ahead when it
     // runs out; a press asks first (CONFIRM / NOT YET), time standing still while it asks; CONFIRM acts at once (main.js onDoor)
@@ -3820,7 +3823,10 @@ export class Hud {
 
   bossCard(g, run, f, y0, cw){
     cw = cw || 176;
-    const enr = f.ft > ({gravecaller: 110, sentinel: 95, warden: 150})[f.kit] ? Math.floor((f.ft - ({gravecaller: 110, sentinel: 95, warden: 150})[f.kit]) / 20) + 1 : 0;
+    /* (412, the owner, 19 Dec: "ENRAGED 13" meant nothing to him) the fury's steps as the sim counts them (sim/run.js furyRead,
+       enrageMul's own numbers: its start and step stretch with the fight's length), and a tap on the card says what it means
+       and what it adds to the master's blows now */
+    const FR = furyRead(f), enr = FR ? FR.n : 0;
     const status = f.immune ? 'SHELLED' : f.stagger > 0 ? 'STAGGERED' : f.mode === 'bulwark' ? 'BULWARK' : enr ? 'ENRAGED ' + enr : f.ph ? 'PHASE ' + (f.ph.i + 1) + (f.ph.i ? ' · ' + f.ph.names[f.ph.i - 1] : '') : 'PHASE ' + (f.phase || 1), sCol = f.stagger > 0 ? GOLD : enr || f.mode ? RED : DIM;
     const v = Math.max(0, f.hp / f.maxHp), adds = run.foes.filter(q => q.alive && q.summoned === f.id).length;
     // every line whole: the name, then the health (or the cast) with the status beside it when there is room, below when not
@@ -3839,6 +3845,7 @@ export class Hud {
     info.forEach((l, i) => T(g, l, 12, yy + i*10, f.cast ? (f.cast.inter ? GOLD : '#ff9a8a') : DIM)); if (infoRow) T(g, status, 4 + cw - 8, yy + (info.length - 1)*10, sCol, 'right'); yy += info.length*10;
     if (own){ T(g, status, 12, yy, sCol); yy += 10; }
     if (f.cast){ const cv = 1 - f.cast.t / f.cast.dur; g.fillStyle = '#0e1013'; g.fillRect(bx - 1, yy, w + 2, 4); g.fillStyle = f.cast.inter ? GOLD : RED; g.fillRect(bx, yy + 1, Math.round(w*cv), 2); }
+    this.tipHit(4, y0 + 8, cw, ph, bossFuryTip(f, FR));      /* (the whole card a thumb's tap: its fury in plain words) */
     return ph;
   }
   minimap(g, run, ox, oy, bw, bh){
@@ -3904,6 +3911,13 @@ export class Hud {
     this.hits.push({x: bx, y: by, w: bw, h: 20, fn: () => { this.showResult = null; this.haulPg = 0; if (this.guild && this.guild.realm && this.guild.realm.trip && this.guild.realm.trip.phase === 'epic') return this.companyView(); this.open({k: 'realm'}); this.realmMap && (this.realmMap.cam = null); }}); this.tallLast();      // (on an epic: on with the journey, iq-m5-187)
   }
 }
+/* the boss or lieutenant card's tip (412, the owner, 19 Dec): ENRAGED n said in one line, with what the fury adds to its blows
+   now, from the sim's own numbers (sim/run.js furyRead); before it starts, when it will */
+export function bossFuryTip(f, FR){ const nm = f.name || 'The master', P = v => Math.round(v*100), S = v => Math.round(v);
+  const what = !FR ? `${nm} has no fury: its blows do not grow with the fight's length.`
+    : FR.n ? `ENRAGED ${FR.n}: the longer the fight runs, the harder ${nm.replace(/^The /, 'the ')} hits. Its fury adds ${P(FR.mul - 1)}% to its damage now, ${P(FR.per)}% more every ${S(FR.every)} s.`
+    : `Its fury starts in ${mmss(Math.max(0, FR.at - (f.ft || 0)))}: then each ${S(FR.every)} s of fight adds ${P(FR.per)}% to its damage.`;
+  return {title: `${nm}${f.lt ? ', a lieutenant' : ''}`, what, forWhat: 'It rewards a Company that finishes the fight quickly.', how: 'Bring it down sooner: better levels and gear and a party that answers its ways finish before the fury builds. Nothing kills outright: a hero caught is knocked out, never lost.', page: 'bossmech'}; }
 /* THE HAUL's rows (iq-m5-158): each piece's name and what came of it, in plain words: "Brann wears it: +12% damage a
    second; his Iron Mace to the stash", "to the stash", "salvaged" (sim/haul.js); col is the line's colour */
 export function haulRows(G, list){

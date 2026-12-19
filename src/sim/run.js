@@ -3154,6 +3154,11 @@ function noticed(run, h, obj, m){
   return (obj.rd[h.id + ':' + m] || 0) >= readTime(run, h, m);
 }
 const enrageMul = f => { const E = FOES[f.kind].enrage*(f.longK || 1); return 1 + .12*(f.furyK || 1)*Math.max(0, Math.floor((f.ft - E) / (20*(f.longK || 1))) + 1)*(f.ft > E ? 1 : 0); };      // (longK: the fight's own length, sim/blows.js)
+/* (412, the owner, 19 Dec: "ENRAGED 13" on the boss card read as nothing) the same fury read for the card: its steps n, what it
+   adds to the master's blows (mul, as enrageMul), how much a step adds (per), every how many seconds (every) after it starts
+   (at). Reads only; the numbers are enrageMul's own */
+export const furyRead = f => { const D = f && FOES[f.kind]; if (!D || !(D.enrage > 0)) return null; const L = f.longK || 1, E = D.enrage*L, per = .12*(f.furyK || 1), n = f.ft > E ? Math.max(0, Math.floor((f.ft - E) / (20*L)) + 1) : 0;
+  return {n, mul: 1 + per*n, per, every: 20*L, at: E}; };
 function inZone(z, e){
   if (z.shape === 'circle') return Math.hypot(e.x - z.x, e.y - z.y) < z.r;
   const px = e.x - z.x, py = e.y - z.y, along = px*z.dx + py*z.dy, across = Math.abs(-px*z.dy + py*z.dx);
