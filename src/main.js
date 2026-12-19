@@ -129,7 +129,7 @@ import { checkUpdate } from './view/update.js';      // the version as a button 
 import { START, START_TUNE, STEPS, openStart, startInfo, startStep, startDone, drawStart, startReady, startContinue, startFadeIn, uiScaleOf, holdDown, holdUp } from './view/startpage.js';      // the start page (iq-m5-088)
 import { startSummary } from './view/startinfo.js';
 import { fullHeight, fullWidth, screenKey } from './view/screenfit.js';
-import { WAR, newWar, warStep, sampleForce, warFromSnap } from './sim/war.js';      // the Ashfall War (AW2, AW3)
+import { WAR, newWar, warStep, sampleForce, warFromSnap, warRebuild, warRebuildStep } from './sim/war.js';      // the Ashfall War (AW2, AW3)
 import { WarView } from './view/warview.js';
 import { warChip } from './view/warhud.js';
 import { warOn, ashfallEnd } from './sim/ashfall.js';
@@ -163,9 +163,22 @@ let glAsk = 0, glErr = false;
 function toClassic(why){ if (!GL.on) return; GL.on = false; GL.lost++; GL.why = why; glFail(); const old = world, c = document.createElement('canvas');      // (drawlint: once, when the chip's context is lost)
   c.width = old.width; c.height = old.height; world = c; wg = c.getContext('2d'); wg.imageSmoothingEnabled = false; presentSwap(c); }
 let warWatch = null;      // the Ashfall War being watched: {W, view, cam, z, acc, live} (AW2 to AW5)
-/* the war under way in the save, built again from its seed and played to where it was (its ticks and the cards answered) */
-function liveWar(){ const war = guild.realm.ashfall.war, W = newWar(war.seed, war.inputs, war.mem, {}); W.replay = (war.cards || []).slice();
-  while (W.tick < (war.ticks || 0) && !W.over) warStep(W); return {W, view: new WarView(), cam: [W.F.W/2, W.F.lines[0].posts[1].y], z: .6, acc: 0, live: true}; }
+/* the war under way in the save, built again from its seed and played to where it was (its ticks and the cards answered),
+   a slice a frame (412, the outside audit's item 2: in one frame it took 60 to 145 ms at tick 1500): one build at a time
+   (warBuild), WAR_SLICE ms of it a frame (more behind the start page), begun again for another guild (the cloud's, adopted)
+   or another war; null until it is there. Nothing reaches the war meanwhile: it is not shown, so no card is answered and
+   no tick is played (sim/war.js warRebuild, the same ticks and answers as the one pass: tools/ashfall412.mjs) */
+let warBuild = null; const WAR_SLICE = 8;
+function liveWar(ms = WAR_SLICE){ const war = guild.realm.ashfall.war;
+  if (!warBuild || warBuild.g !== guild || warBuild.war !== war) warBuild = {g: guild, war, R: warRebuild(war)};
+  warRebuildStep(warBuild.R, ms, () => performance.now());
+  if (!warBuild.R.done) return null; const W = warBuild.R.W; warBuild = null;
+  return {W, view: new WarView(), cam: [W.F.W/2, W.F.lines[0].posts[1].y], z: .6, acc: 0, live: true, g: guild}; }
+/* the war watched as the save has it: a live war watched for another guild let go (the cloud's guild adopted: its own war
+   built again), the war under way built on; true once nothing is still being built */
+function warOnward(ms){ if (warWatch && warWatch.live && warWatch.g !== guild) warWatch = null;
+  if (!warOn(guild)){ warBuild = null; return true; } if (catchUp || warWatch) return true;
+  const X = liveWar(ms); if (!X) return false; warWatch = X; hud.warShown = true; return true; }
 function warFrame(dt, hid){ const X = warWatch, war = X.live ? guild.realm.ashfall.war : null; X.acc += dt*(X.pace || 1); let n = 0;
   while (X.acc >= WAR.dt && n++ < 40 && !X.W.over){ warStep(X.W, {hold: !!(X.live || X.hold)}); soundWar(X.W.ev); X.acc -= WAR.dt; } if (n >= 40) X.acc = 0;
   if (war){ war.ticks = X.W.tick; war.cards = (X.W.answers || []).slice(); if (X.W.over){ const r = ashfallEnd(guild, X.W); warWatch = null; hud.note = {text: r && r.won ? 'Ashgrave the Old Flame is slain. The Ashfall War is won.' : 'The Ashfall War is lost. Ashgrave will come again.', t: 0}; saveGuild(); return; } }
@@ -1023,7 +1036,7 @@ function frameBody(now){
     SEASON.month = m; SEASON.region = reg; SEASON.now = mode === 'run' || mode === 'realm' || sv && sv.d && sv.d.map === 'bivouac' ? null : viewSeason(m, reg); }
   const s = sceneScale(mode, dt), k = s / dev.us, fitW = world.width, fitH = world.height; fitWorld(s); dev.s = s;
   if (mode !== 'hall' && raidAgain){ raidAgain = null; raidRun = null; hud.raidAgain = null; }      // a replay ends when the hall is left (iq-m5-136)
-  if (!warWatch && warOn(guild) && !catchUp){ warWatch = liveWar(); hud.warShown = true; }
+  warOnward(WAR_SLICE);      // the war under way built again a slice a frame (412)
   if (warWatch && warWatch.replay && (hud.warShown === false || (warWatch.W.over && (warWatch.overAt = warWatch.overAt || performance.now()) && performance.now() - warWatch.overAt > 8000))){ warWatch = null; hud.warShown = false; }      // the war watched again ends with its battle (R10)
   hud.war = warWatch && hud.warShown !== false ? warWatch : null;
   /* under a sheet that covers the whole scene (hud.coversScene), the scene left as it was last drawn, ticking on unseen: no
@@ -1175,7 +1188,7 @@ function startFrame(dt, now){
   if (catchUp && !paused){ awayStep(); if (catchUp && !START.test) startStep('chronicle', 1 - catchUp.left/Math.max(1e-6, catchUp.total)); }
   if (!START.test){ if (!cloud.gate) startDone('cloud');
     if (!catchUp && (START.p.chronicle || 0) < 1){ startDone('chronicle'); startInfo(startSummary(guild)); }      // the save as it stands now: the backdrop follows it
-    else if (!catchUp && (START.p.view || 0) < 1 && !cloud.gate){ warming = true; try { frame(now); } finally { warming = false; } startDone('view'); } }      // the game's first frame, laid out unseen (the realm map's or a town's first paint is the slow one)
+    else if (!catchUp && (START.p.view || 0) < 1 && !cloud.gate && warOnward(12)){ warming = true; try { frame(now); } finally { warming = false; } startDone('view'); } }      // the game's first frame, laid out unseen (the realm map's or a town's first paint is the slow one)
   guild.at = Date.now(); hud.hits = START.hits; hud.tick(dt);
   drawStart(ctx, ug, dev, startTop, hud.bottom || 0, dt, now);
 }

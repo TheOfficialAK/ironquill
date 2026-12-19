@@ -348,6 +348,18 @@ export function warSnap(W){ const o = {}; for (const k in W) if (!SNAP_SKIP.has(
   const s = JSON.parse(JSON.stringify(o, (k, v) => k === 'foe' && v && typeof v === 'object' ? {$: W.host.includes(v) ? 'host' : 'cos', id: v.id} : v)); s.rstate = W.r.state(); return s; }
 export function warFromSnap(S, land){ const W = JSON.parse(JSON.stringify(S)); W.F = buildWarField(W.seed, land || {}); W.r = rng(W.rs); W.r.setState(S.rstate); delete W.rstate; W.ev = []; W.log = [];
   for (const L of [W.host, W.cos]) for (const u of L) if (u.foe && u.foe.$) u.foe = W[u.foe.$].find(q => q.id === u.foe.id) || null; return W; }
+/* the war under way in the save built again from its seed, a slice at a time (412, the outside audit's item 2: the
+   whole replay in one frame took 60 to 145 ms at tick 1500): warRebuild begins it, warRebuildStep plays on until the
+   save's tick, the war's end or the slice's milliseconds (now() is the caller's clock), the same ticks in the same order
+   with the cards answered as they were, so the war it gives is the one-pass replay's to the last number. A step that
+   moves no tick REBUILD.still times over ends it where it stands (nothing in the war does that; a guard, not a rule) */
+export const REBUILD = {still: 1000};
+export function warRebuild(war){ const W = newWar(war.seed, war.inputs, war.mem, {}); W.replay = (war.cards || []).slice(); return {W, to: war.ticks || 0, still: 0, steps: 0, done: false, stuck: false}; }
+export function warRebuildStep(R, ms, now){ if (R.done) return true; const t0 = now(), W = R.W;
+  while (W.tick < R.to && !W.over){ const k = W.tick; warStep(W); R.steps++;
+    if (W.tick === k){ if (++R.still >= REBUILD.still){ R.stuck = true; break; } } else R.still = 0;
+    if (now() - t0 >= ms) break; }
+  R.done = R.stuck || W.tick >= R.to || !!W.over; return R.done; }
 /* run a war to its end with nobody at the cards (the tools, a check): the Steward answers every card */
 export function playWar(seed, inputs, mem, land, until){ const W = newWar(seed, inputs, mem, land); let n = 0; while (!W.over && n++ < (until || 40000)) warStep(W); return W; }
 
