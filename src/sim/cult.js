@@ -83,15 +83,34 @@ export function afterAssault(g, won, last){
   if (won){ C.held++; C.threat = 35; for (const k of Object.keys(HOUSES)) addRep(g, k, 30); feed(g, 'The Cult\'s assault is broken at the hall. The houses send their thanks; the Cult\'s threat falls to 35.', {good: true, col: CULT.cols[1]}); }
   else { C.threat = 60; feed(g, 'The Cult took what it came for and melted back into the hills. Its threat falls only to 60.', {bad: true, col: CULT.cols[1]}); }
 }
+/* the squads' blows against the Cult (412, the user 19 Dec, of the meter at 91: "Squads lower it very much slower as there
+   can be many squads"). A squad's real win against the Cult (a town held through the Cult's night, a cell broken or a
+   Herald's hold taken, a contract's clear and the cultists cut down in it, an urgent notice answered) pushes the meter back
+   by CULT_SQ.share of what the same win does for the Company, weighted by how big the fight was (k: its size against the
+   usual one, never a flat sum), and all the squads together by no more than CULT_SQ.cap a game day; the Company's wins
+   count in full as before. Who wins is the fight's own (gear, skills, levels, tactics): this only says how far a win
+   pushes. A fraction under the meter's tenth is kept for the next blow (C.sqBank), never lost. State: C.sq {day, used} */
+export const CULT_SQ = {share: .1, cap: 1.5};
+export function squadBlow(g, d, k, why){
+  if (!(d < 0) || !g || !g.realm) return 0; const C = fixCult(g), day = dayNo(g); if (!C.sq || C.sq.day !== day) C.sq = {day, used: 0};
+  const want = -d*CULT_SQ.share*Math.max(0, k == null ? 1 : k), got = Math.round(Math.min(want, Math.max(0, CULT_SQ.cap - C.sq.used))*1000)/1000; if (!(got > 0)) return 0;
+  C.sq.used = Math.round((C.sq.used + got)*1000)/1000; C.sqBank = Math.round(((C.sqBank || 0) + got)*1000)/1000;
+  const step = Math.floor(C.sqBank*10 + 1e-6)/10; if (step > 0){ C.sqBank = Math.round((C.sqBank - step)*1000)/1000; shiftThreat(g, -step, why); }
+  return got; }
+/* a Cult night's size against the usual raid of four (sim/scene.js beyond_cultraid's foes): the weight of a town held */
+export const foesK = o => { const n = ((o && o.foes) || []).reduce((a, f) => a + (f.n || 1), 0); return n ? n/4 : 1; };
+/* how far the squads may still push it back today, for the Cult's card */
+export const squadBlowLeft = g => { const C = fixCult(g), day = dayNo(g); return Math.max(0, Math.round((CULT_SQ.cap - (C.sq && C.sq.day === day ? C.sq.used : 0))*10)/10); };
 export const CULT_WIN2 = 2;
 /* a contract settled: Grade II and higher clears and the cultists cut down push the meter back */
-export function cultAfterContract(g, site, R){
+export function cultAfterContract(g, site, R, bySquad){
   if (!site) return; let d = 0;
   if (R.won && site.grade >= 3) d -= 1.5*site.grade;
   else if (R.won && site.grade === 2) d -= CULT_WIN2;      // a Grade II win pushes it back a little too (iq-m5-327)
   const cultists = ((R.monsters && R.monsters.slain) || []).filter(s => s.fam === 'cultist').length + Math.round(((R.monsters && R.monsters.kills) || {}).cultist || 0);
   d -= Math.min(5, cultists*.02);
-  if (d) shiftThreat(g, d, 'contract');
+  if (d && bySquad) squadBlow(g, d, 1, 'a squad\'s contract');      // a squad's: a tenth of it, the day's cap (412; d already weighs the fight: its grade, the cultists cut down)
+  else if (d) shiftThreat(g, d, 'contract');
 }
 
 /* ---------------------------------------------------------------- the crusade fund (Treasury P2, iq-m5-045) */

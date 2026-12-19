@@ -396,7 +396,7 @@ function settleSite(g, run){
   if (RL.feed.length > 60) RL.feed.splice(0, RL.feed.length - 60);
   // the house whose band this is notices; the Cult notices too
   if (R.won){ const hk = houseOf(s); if (hk) addRep(g, hk, 3*s.grade*(first ? 3 : 1)); }
-  cultAfterContract(g, s, R);
+  cultAfterContract(g, s, R, !!run.squadName);      // (a squad's win a tenth as far, under the squads' daily cap: 412)
   // the unlock ladder (iq-m5-077): a great master's fall may open an under-vault; a new grade's what's-new note
   if (R.won && !run.squadName && !s.deep && s.grade >= 7) openDeep(g, s, run.seed, LAD.deep[s.grade] || 0);
   if (!run.squadName){ const N = ladderNotes(g, topGradeOf(RL.rank, GRADES, rankIndex)); if (N) RL.feed.push({day: dayNo(g), text: `The guild may now take Grade ${['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][N.grade]} contracts. Deeper dungeons hold new things: ${N.items.map(q => q.name.toLowerCase()).join(', ')}.`, good: true}); }

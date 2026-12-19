@@ -32,7 +32,7 @@ import { rankIndex } from './ranks.js';
 import { SITES, NODES, GRADES, siteById, dayNo, DAY, HOUR, gradeOfLevel, gradeTop, mapReach, TRANSIENT_FLOORS } from './realm.js';
 import { REGIONS, PLACES, placeById } from './world.js';
 import { bossSpec } from './monsters.js';
-import { shiftThreat, CULT } from './cult.js';
+import { shiftThreat, squadBlow, CULT } from './cult.js';
 import { openQD, qdById, onAdvance } from './questdungeons.js';
 import { earn } from './ledger.js';
 import { addRegard } from './places.js';
@@ -139,7 +139,10 @@ export function ashSettle(g, run){
   const s = run && run.site && siteById(run.site); if (!s || !run.result || !run.result.won) return null; const A = fixAsh(g); if (!A) return null; const day = dayNo(g), who = run.squadName || 'The Company';
   // a cursed dungeon cleared of its ashen dead
   { const st = g.realm.sites[s.id]; if (st && st.ashen){ st.ashen = null; feed(g, `${who} cleared the ashen dead out of ${s.name}: the curse is broken.`, {good: true}); } }
-  if (isCell(s) && !s.gone){ const H = A.heralds[s.cell.herald]; s.gone = day; shiftThreat(g, -ASH.clear, `${who} broke ${s.name}`);
+  if (isCell(s) && !s.gone){ const H = A.heralds[s.cell.herald]; s.gone = day; cultBlow(g, run, -ASH.clear, (s.cell.size || 1)/2, `${who} broke ${s.name}`);
+/* the Company's blow in full; a squad's a tenth as far, weighed by the size of what it broke (a cell by how far it had
+   grown), under the squads' daily cap (412, sim/cult.js squadBlow) */
+const cultBlow = (g, run, d, k, why) => run && run.squadName ? squadBlow(g, d, k, why) : shiftThreat(g, d, why);
     A.log.push({day, k: 'cleared', site: s.name, by: run.squadName || null});
     for (const S of A.schemes) if (!S.done && S.cell === s.id) stopScheme(g, S, day, `${who} broke ${s.name} in time`);
     let line = `${who} broke ${s.name}: the Cult's people there are scattered, and the ash will wash out of the fields.`;
@@ -148,7 +151,7 @@ export function ashSettle(g, run){
       else if (H.clue === ASH.nameAt) line += ` A captured cultist gives up a name at last: ${heraldName(H)}, Herald of ${regionName(H.reg)}.`;
       else if (H.clue < ASH.holdAt) line += ` A half-burned map among the tents: ${heraldName(H)}'s court lies somewhere in ${regionName(H.reg)}.`; }
     feed(g, line, {good: true}); return {cell: s.id}; }
-  if (isHold(s) && !s.gone){ const H = A.heralds[s.hold.herald]; s.gone = day; if (!H || H.fallen != null) return null; H.fallen = day; shiftThreat(g, -ASH.fallen, `${who} brought down a Herald`);
+  if (isHold(s) && !s.gone){ const H = A.heralds[s.hold.herald]; s.gone = day; if (!H || H.fallen != null) return null; H.fallen = day; cultBlow(g, run, -ASH.fallen, 1, `${who} brought down a Herald`);
     for (const c of liveCells(g, H.reg)) c.cell.scatter = day + ASH.scatter;
     for (const S of A.schemes) if (!S.done && S.reg === H.reg) stopScheme(g, S, day, `its Herald is fallen`);
     feed(g, `${heraldName(H)}, Herald of ${regionName(H.reg)}, has fallen in ${s.name}. The Cult in ${regionName(H.reg)} has lost its head.`, {good: true});

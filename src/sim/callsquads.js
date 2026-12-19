@@ -41,7 +41,7 @@ import { starterKit, SLOTS, lootKit } from './items.js';
 import { rng } from './rng.js';
 import { SCENES } from './scene.js';
 import { rareFor } from './skills.js';
-import { shiftThreat } from './cult.js';
+import { squadBlow, foesK } from './cult.js';
 
 export const CALLSQ = {least: 3, margin: 2, show: 4, mend: 1800, holdXp: .04, wait: 2};      // fit heroes a squad needs; hours to spare before the work; squads shown on the card before "and N more"; a hero downed mends a day; a held night's XP (as the Company's); hours the squad stays after the Cult's night
 const rivals = g => ((g.realm.rivals || {}).list || []);
@@ -198,7 +198,7 @@ export function squadHold(g, F, day){
   const q = rivalById(g, C.id), Tg = g.realm.together; if (Tg) Tg.cult = null; T.settled = true; if (!q || !q.alive) return null;
   const names = T.party.filter(n => g.heroes[n]); if (names.length < 2) return null;
   const {held, o, R} = nightFight(g, F.P, day, names, q, S.name, hashSeed('callhold', T.seed >>> 0, day));
-  if (held){ paid(g, S, 0, Math.round((20 + 10*(F.P.size || 1))*SQ_TUNE.renown)); shiftThreat(g, -6, `${S.name} and ${q.name} held ${F.P.name} against the Cult`);
+  if (held){ paid(g, S, 0, Math.round((20 + 10*(F.P.size || 1))*SQ_TUNE.renown)); squadBlow(g, -6, foesK(o), `${S.name} and ${q.name} held ${F.P.name} against the Cult`);      /* (a tenth of the Company's, by the raid's size, under the squads' daily cap: 412) */
     shareWith(g, q.id, `Held ${F.P.name} against the Ashen Cult beside the «G».`, {record: {kind: 'held', place: F.P.name}}); }
   else rivalDeed(g, q, `Could not hold ${F.P.name} against the Ashen Cult, beside a squad of the «G».`, false);
   S.lastWon = held; S.record[held ? 'won' : 'lost']++;
