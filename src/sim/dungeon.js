@@ -15,9 +15,14 @@ export const T = { VOID: 0, FLOOR: 1, WATER: 2, STAIRS: 3, GATE: 4, SEAL: 5 };
    way down is a stairwell two cells deep (its steps, then the drop into the dark) and the room that holds it, with the floor's
    lieutenant, is grown to STAIR_ROOM where the rock round it allows. A contract keeps the version it was started with
    (run.gen, saved in its options), so a floor already being played is laid as it was; a contract with none is version 1 */
-export const DUNGEON_GEN = 3;      // (3: the vault key earned, in a chamber of its own with a keeper over it: sim/keyguard.js, the user 12 Dec)
+export const DUNGEON_GEN = 4;      // (4: traps laid where the way must cross them, a field across a big hall's walking line: TRAPS, 412)
+//      // (3: the vault key earned, in a chamber of its own with a keeper over it: sim/keyguard.js, the user 12 Dec)
 //      // (2: the bigger dungeons of 11 Dec, back with the parties playing them right; iq-m5-402)
 export const STAIR_ROOM = {w: 12, h: 11};
+/* the traps of version 4 (412, laid in buildFloor's layTraps): wayMax the widest passage trapped wall to wall; room the
+   halls big enough for a field (shortest side, cells), kinds the halls that take one, roomP the chance a hall is picked,
+   rooms the share of a floor's traps that may lie in halls, deep the hall width from which the field is two rows deep */
+export const TRAPS = {gen: 4, wayMax: 7, room: {min: 7, area: 56}, kinds: ['hall', 'guard', 'crypt'], roomP: .6, rooms: .5, deep: 9};
 /* furniture: what blocks the way, what can be searched (and what it looks like afterwards), what gives light: the World
    Builder engine's catalogue (src/world/catalogue.js furn). A heap of rubble in a crypt (f_rubble_heap) blocks the way;
    loose stones elsewhere (f_rubble) are walked over. */
@@ -671,7 +676,8 @@ function buildFloor(seed, floor, opts, attempt){
      its width (three at most), so it fills the way and is not a single tile beside an open one; the plates are one trap,
      sim/run.js; the art pass of 11 Dec) */
   const corr = (x, y) => at(x, y) === T.FLOOR && roomOf[y*W + x] < 0, trapped = new Set();
-  for (let k = 0; k < Math.min(corridor.length, 2 + floor); k++){ const [x, y] = corridor[k];
+  if ((opts.gen || 1) >= TRAPS.gen) layTraps();
+  else for (let k = 0; k < Math.min(corridor.length, 2 + floor); k++){ const [x, y] = corridor[k];
     if (SD < 2){ traps.push({type: 'spikes', x: x + .5, y: y + .5, seen: false, sprung: 0}); continue; }
     if (trapped.has(key(x, y))) continue;      // (a plate of a trap already laid across this cell)
     const reach = (dx, dy) => { let n = 0; while (n < 6 && corr(x + dx*(n + 1), y + dy*(n + 1))) n++; return n; };
@@ -679,7 +685,69 @@ function buildFloor(seed, floor, opts, attempt){
     const cells = [[x, y]]; for (const sg of [1, -1]) for (let n = 1; n <= 2 && cells.length < 3 && corr(x + across[0]*sg*n, y + across[1]*sg*n) && !trapped.has(key(x + across[0]*sg*n, y + across[1]*sg*n)); n++) cells.push([x + across[0]*sg*n, y + across[1]*sg*n]);
     for (const [cx, cy] of cells) trapped.add(key(cx, cy));
     cells.forEach(([cx, cy], j) => traps.push(Object.assign({type: 'spikes', x: cx + .5, y: cy + .5, seen: false, sprung: 0}, cells.length > 1 ? {grp: k, lead: j === 0} : {}))); }
-
+  /* (412, the user, 16-18 Dec: "the trap was on the right of the big room, trap was single cell asset, and the heroes
+     purposely walked to it instead of just using the empty space on the left. this is the type of poor illogical dungeon
+     design. larger rooms means larger traps?") from version TRAPS.gen a trap is laid where the way must cross it, never as a
+     lone plate beside open floor:
+     - in a passage only at a choke: its plates run across the whole way, wall to wall (a way wider than TRAPS.wayMax is
+       never trapped), a way four wide or more laid two plates deep; never where the passage opens sideways into a room;
+     - in a big hall (TRAPS.room) a field across the walking line between its two farthest doorways, as wide as the hall
+       less a ledge a cell wide along each wall, two rows deep in the broadest halls (TRAPS.deep): the bigger the room the
+       bigger the trap. Seen, the party walks the ledge round it; unseen, the line takes them over it;
+     - the same number of traps a floor as before (2 and one more a floor down), some of them in the halls (TRAPS.rooms);
+       the plates of one trap are one trap (sim/run.js), drawn as one mechanism (view/trapart.js). Its own random stream, so
+       the rest of the floor is laid as it was. */
+  function layTraps(){
+    const tr = rng(hashSeed(seed, 'traps', floor)), N = 2 + floor; let grp = 0, laid = 0;
+    const walkT = (x, y) => { const t = at(x, y); return t === T.FLOOR || t === T.STAIRS || t === T.GATE || t === T.WATER || t === T.SEAL; };
+    const put = (cells, extra) => { const g0 = grp++; cells.forEach(([cx, cy], j) => { trapped.add(key(cx, cy));
+      traps.push(Object.assign({type: 'spikes', x: cx + .5, y: cy + .5, seen: false, sprung: 0}, cells.length > 1 ? {grp: g0, lead: j === 0, gx: cells[0][0], gy: cells[0][1]} : {}, extra || {})); }); laid++; };
+    // the halls: a field across the walking line
+    const halls = tr.shuffle(rooms.filter(rm => !rm.set && TRAPS.kinds.includes(rm.type) && Math.min(rm.w, rm.h) >= TRAPS.room.min && rm.w*rm.h >= TRAPS.room.area));
+    for (const rm of halls){ if (laid >= Math.floor(N*TRAPS.rooms)) break; if (!tr.chance(TRAPS.roomP)) continue; const F = hallField(rm); if (F) put(F, {field: true}); }
+    // the passages: across a choke, wall to wall
+    for (const [x, y] of corridor){ if (laid >= N) break; if (trapped.has(key(x, y))) continue; const C = chokeRow(x, y); if (C) put(C); }
+    function chokeRow(x, y){
+      const reach = (dx, dy) => { let n = 0; while (n < 8 && corr(x + dx*(n + 1), y + dy*(n + 1))) n++; return n; };
+      const across = reach(1, 0) + reach(-1, 0) <= reach(0, 1) + reach(0, -1) ? [1, 0] : [0, 1], along = [across[1], across[0]];
+      const row = (ox, oy) => { if (!corr(ox, oy)) return null; const out = [[ox, oy]];
+        for (const sg of [1, -1]){ let n = 1; while (corr(ox + across[0]*sg*n, oy + across[1]*sg*n)){ out.push([ox + across[0]*sg*n, oy + across[1]*sg*n]); if (out.length > TRAPS.wayMax) return null; n++; }
+          if (walkT(ox + across[0]*sg*n, oy + across[1]*sg*n)) return null; }      // (it must end on the wall each side: no way past beside it)
+        return out.some(([a, b]) => trapped.has(key(a, b)) || (GR && occ[b*W + a])) ? null : out.sort((p, q) => (p[0] - q[0]) + (p[1] - q[1])); };
+      const A = row(x, y); if (!A) return null;
+      if (A.length < 4) return A;
+      for (const sg of [1, -1]){ const B = row(x + along[0]*sg, y + along[1]*sg); if (B && B.length === A.length) return A.concat(B); }      // (a broad way: two plates deep)
+      return A; }
+    function hallField(rm){
+      const own = (x, y) => inRoom(rm, x, y) && roomOf[y*W + x] === rm.id && at(x, y) === T.FLOOR && !solid.has(key(x, y));
+      // its doorways, gathered into openings, and the two farthest apart
+      const D = doorsOf(rm), ops = [];
+      for (const [x, y] of D){ const o = ops.find(O => O.some(([a, b]) => Math.abs(a - x) + Math.abs(b - y) <= 1)); if (o) o.push([x, y]); else ops.push([[x, y]]); }
+      if (ops.length < 2) return null;
+      const mid = O => O[O.length >> 1]; let best = null;
+      for (let i = 0; i < ops.length; i++) for (let j = i + 1; j < ops.length; j++){ const a = mid(ops[i]), b = mid(ops[j]), dd = Math.hypot(a[0] - b[0], a[1] - b[1]); if (!best || dd > best[2]) best = [a, b, dd]; }
+      // the walking line between them, over the hall's own floor
+      const [a, b] = best, came = new Map([[key(a[0], a[1]), -1]]); let q = [a], hit = false;
+      while (q.length && !hit){ const nq = []; for (const [x, y] of q) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const nx = x + dx, ny = y + dy, k = key(nx, ny);
+        if (came.has(k) || !own(nx, ny)) continue; came.set(k, key(x, y)); if (nx === b[0] && ny === b[1]){ hit = true; break; } nq.push([nx, ny]); } q = nq; }
+      if (!hit) return null;
+      const line = []; for (let k = key(b[0], b[1]); k !== -1; k = came.get(k)) line.push([k % W, (k/W) | 0]);
+      if (line.length < 6) return null;
+      const m = line.length >> 1, [mx, my] = line[m], dx = line[m + 1][0] - line[m - 1][0], dy = line[m + 1][1] - line[m - 1][1];
+      const across = Math.abs(dx) >= Math.abs(dy) ? [0, 1] : [1, 0], along = [across[1], across[0]];
+      // the row across, as wide as the hall less a ledge along each wall (or a piece standing there)
+      const rowAt = (ox, oy) => { if (!own(ox, oy)) return []; const out = [[ox, oy]];
+        for (const sg of [1, -1]){ let n = 1; while (own(ox + across[0]*sg*n, oy + across[1]*sg*n)){ out.push([ox + across[0]*sg*n, oy + across[1]*sg*n]); n++; } }
+        out.sort((p, q2) => (p[0] - q2[0]) + (p[1] - q2[1])); return out.length >= 5 ? out.slice(1, -1) : out; };
+      const R0 = rowAt(mx, my); if (R0.length < 3) return null;
+      let cells = R0; const wide = R0.length + 2 >= TRAPS.deep;
+      if (wide){ const R1 = rowAt(mx + along[0], my + along[1]); if (R1.length >= 3) cells = R0.concat(R1); }
+      cells = cells.filter(([x, y]) => !occupied.has(key(x, y)) && !reserved.has(key(x, y)) && !trapped.has(key(x, y)));
+      if (cells.length < 3) return null;
+      const lead = cells.findIndex(([x, y]) => x === mx && y === my); if (lead > 0) cells.unshift(cells.splice(lead, 1)[0]);
+      for (const [x, y] of cells) occupied.add(key(x, y));
+      return cells; }
+  }
   const freeCell = (rm, m) => anyCell(rm, m);
   // enemies by difficulty budget
   const grade = opts.grade || 1;

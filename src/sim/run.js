@@ -1567,7 +1567,7 @@ function moveToward(run, e, tx, ty, speed, opts){
   if (run.where && run.where.special === 'tide') speed *= tidePace(run, e);
   if (run.where && run.where.unique === 'tilt') speed *= uniquePace(run, e, ty);      // the Icebound Merrow's tilted decks (sim/northunique.js, M6.11c)      // the Tide Halls' sea in the low rooms (sim/northspecial.js, M6.11b)
   if (run.wx && run.wx.wade < 1){ const F = floodedRooms(run); if (F && F.has(run.d.roomOf[Math.floor(e.y)*run.d.W + Math.floor(e.x)])) speed *= wxFit(run, e, 'wade'); }      // wading through a flooded room
-  const need = !(opts && opts.steer && Math.hypot(tx - e.x, ty - e.y) < 4.5 && clearLine(run, e.x, e.y, tx, ty)) && (!e.path || e.pathT <= 0) || (e.pathGoal && Math.hypot(e.pathGoal[0] - tx, e.pathGoal[1] - ty) > 1.2);
+  const need = !(opts && opts.steer && Math.hypot(tx - e.x, ty - e.y) < 4.5 && clearLine(run, e.x, e.y, tx, ty) && !trapOnLine(run, e.x, e.y, tx, ty)) && (!e.path || e.pathT <= 0) || (e.pathGoal && Math.hypot(e.pathGoal[0] - tx, e.pathGoal[1] - ty) > 1.2);
   if (need){
     const knownTraps = run.d.traps.filter(t => t.seen), occ = e.occT > run.t ? occupied(run, e, tx, ty) : null;
     const tc = knownTraps.length ? (x, y) => knownTraps.some(t => Math.floor(t.x) === x && Math.floor(t.y) === y) ? 12 : 0 : null;
@@ -1578,7 +1578,7 @@ function moveToward(run, e, tx, ty, speed, opts){
   }
   if (e.foot && !e.path && Math.hypot(tx - e.x, ty - e.y) > 1.5){ e.still = 'too big for the way'; e.stillT = run.t; return false; }      /* (a big body never follows into a passage it cannot fit: it waits where it stands, M6.8) */
   let nx = tx, ny = ty;
-  const direct = opts && opts.steer && Math.hypot(tx - e.x, ty - e.y) < 4.5 && clearLine(run, e.x, e.y, tx, ty);      // (iq-m5-070) a walker with open ground to their slot walks straight to it, not along the cells' middles
+  const direct = opts && opts.steer && Math.hypot(tx - e.x, ty - e.y) < 4.5 && clearLine(run, e.x, e.y, tx, ty) && !trapOnLine(run, e.x, e.y, tx, ty);      // (iq-m5-070) a walker with open ground to their slot walks straight to it, not along the cells' middles
   if (direct){ e.path = null; e.pathT = 0; }
   else if (e.path && e.path.length){
     while (e.path.length > 1 && Math.hypot(e.path[0][0] - e.x, e.path[0][1] - e.y) < .35) e.path.shift();
@@ -1722,6 +1722,23 @@ function clearLine(run, x0, y0, x1, y1){
   for (let i = 1; i <= n; i++){ const x = x0 + dx*i/n, y = y0 + dy*i/n;
     if (bad(x, y) || bad(x + px, y + py) || bad(x - px, y - py)) return false; }
   return true; }
+/* a trap the party knows of lying on the straight walk from one point to another (412, the user, 16-18 Dec: "the heroes
+   purposely walked to it instead of just using the empty space on the left"): a walker steering straight to its place
+   took that line over a spotted trap's plates; now it takes the way round (the path's cost on a known plate) where there is
+   floor to go round by, and crosses only where the plates span the only way */
+function trapOnLine(run, x0, y0, x1, y1){
+  const T0 = run.d.traps; if (!T0 || !T0.length) return false;
+  const dx = x1 - x0, dy = y1 - y0, L2 = dx*dx + dy*dy;
+  for (const t of T0){ if (!t.seen || t.disarmed) continue; const u = L2 > 1e-6 ? Math.max(0, Math.min(1, ((t.x - x0)*dx + (t.y - y0)*dy)/L2)) : 0;
+    if (Math.hypot(x0 + dx*u - t.x, y0 + dy*u - t.y) < .75) return true; }
+  return false; }
+/* a spotted, live trap's plate on this cell (412), and the nearest cell beside it free of plates, rock and furniture */
+function trapCell(run, cx, cy){ const T0 = run.d.traps; if (!T0 || !T0.length) return false;
+  for (const t of T0) if (t.seen && !t.disarmed && Math.floor(t.x) === cx && Math.floor(t.y) === cy) return true; return false; }
+function offTrap(run, x, y){ const d = run.d, cx = Math.floor(x), cy = Math.floor(y); let best = null, bd = Infinity;
+  for (let r = 1; r <= 2; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++){ if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const nx = cx + dx, ny = cy + dy;
+    if (!passable(d, nx, ny, run.gateOpen) || solidAt(run, nx + .5, ny + .5) || trapCell(run, nx, ny)) continue; const dd = Math.hypot(nx + .5 - x, ny + .5 - y); if (dd < bd){ bd = dd; best = [nx + .5, ny + .5]; } }
+  return best; }
 function solidAt(run, x, y){ return !!run.d.block[Math.floor(y)*run.d.W + Math.floor(x)]; }
 /* where a hero dashing at a foe lands: on the line back towards it at about r from the foe, else a little to either side,
    on open ground with no other body there (the policing's bodies check caught a knight's charge landing inside the rogue
@@ -3865,6 +3882,7 @@ function walkStep(run, heroes){
         if (od < WALK_TUNE.room && od > 1e-3){ const k = (WALK_TUNE.room - od)*WALK_TUNE.push*reach/od; tx += ox*k; ty += oy*k; } } }
     if (!passable(d, Math.floor(tx), Math.floor(ty), run.gateOpen) || solidAt(run, tx, ty)){ tx = w.tx; ty = w.ty; }
     if (!passable(d, Math.floor(tx), Math.floor(ty), run.gateOpen) || solidAt(run, tx, ty)){ const tp = trailAt(run, L, sl.b); tx = tp.x; ty = tp.y; }
+    if (trapCell(run, Math.floor(tx), Math.floor(ty))){ const q = offTrap(run, tx, ty); if (q){ tx = q[0]; ty = q[1]; } }      // (412: a place in the file on a spotted trap's plate is taken beside it where there is floor)
     if (f.ghost != null && trailWalk(run, h, f, L)) continue;      // the last resort: walked on along the leader's own steps
     const dd = Math.hypot(tx - h.x, ty - h.y);
     // stuck (iq-m5-062): no headway for two seconds while far from where they should be, or no way to the leader: plan
