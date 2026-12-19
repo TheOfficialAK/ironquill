@@ -13,13 +13,13 @@
    - both throw one soft shadow down and to the right onto the ground.
    The heightfield is rendered front to back like a voxel landscape (each world point a column two screen pixels wide),
    and the pixels are cut into thin depth bands (MASS.band) that sort with the chunk's other pieces (a tree at the
-   wood's edge, a crag, a house), so nothing stands wrongly in front or behind. Every band is a plain canvas: the 2D
-   renderer draws them in the chunk's scenery layer; a WebGL renderer can upload the same canvases as textures, or the
-   heightfield itself (out.Z) for parallax.
+   wood's edge, a crag, a house), so nothing stands wrongly in front or behind. Every band is a box on one sheet a chunk
+   (412: a canvas each before): the 2D renderer draws them in the chunk's scenery layer; a WebGL renderer uploads the one
+   sheet, or the heightfield itself (out.Z) for parallax.
    Everything is seeded by world position, so a crown or a ridge that crosses a chunk's border is the same crown on both
    sides. The single trees, rocks and bracken stay where the mass is not (the wood's rim, clearings, open country). */
 
-export const MASS = {on: true, wood: true, peaks: true, band: 8, tile: 48, wind: true, G: 8, MG: 48};
+export const MASS = {on: true, wood: true, peaks: true, band: 8, tile: 48, wind: true, G: 8, MG: 48, sheet: 512};      // (sheet: the width of the one canvas a chunk's bands are packed into, 412)
 
 const PAL_LEAF = [['#2c4a22', '#3d6a2c', '#55893a', '#79ad4e'], ['#284020', '#355a28', '#4a7a32', '#6a9a42'], ['#3a4a22', '#566a2c', '#76883a', '#9aa652'],
   ['#5a3a1a', '#8a5222', '#b8722c', '#dca050'], ['#2a3a28', '#3a5236', '#4e6a46', '#6a8658'], ['#365a24', '#4f7e2e', '#70a042', '#9cc65e'],
@@ -186,10 +186,18 @@ export function* massSteps(E){
   const B = MASS.band, nb = Math.floor((dMax - dMin)/B) + 1, TW_ = MASS.tile, nt = Math.ceil(W/TW_), bb = new Map();
   const bandOf = p => Math.max(0, Math.min(nb - 1, Math.floor((dep[p] - dMin)/B)));
   for (let p = 0; p < W*H; p++){ if (!px[p*4 + 3]) continue; const x = p % W, y = (p - x)/W, k = bandOf(p)*nt + Math.floor(x/TW_); let q = bb.get(k); if (!q) bb.set(k, q = [W, H, -1, -1]); if (x < q[0]) q[0] = x; if (y < q[1]) q[1] = y; if (x > q[2]) q[2] = x; if (y > q[3]) q[3] = y; }
+  /* (412, the user's iPhone 19 Dec: the realm map made 106 to 562 canvases a second, all of them here, "CV BY REALM/MASS"):
+     every band of the chunk packed into one sheet (shelves MASS.sheet wide, a pixel between), so a chunk makes one canvas
+     for its masses, not one for each band and tile (a wooded chunk had hundreds), and on the graphics chip they are one
+     picture, not hundreds filling its pages. A band is its box on the sheet (sx, sy, w, h): the same pixels, drawn from there */
+  const boxes = [...bb].sort((p, q) => p[0] - q[0]).map(([k, [x0, y0, x1, y1]]) => ({b: Math.floor(k/nt), x0, y0, w: x1 - x0 + 1, h: y1 - y0 + 1, sx: 0, sy: 0}));
+  const SHW = Math.max(TW_, Math.min(MASS.sheet, W)); let shx = 0, shy = 0, rowH = 0;
+  for (const q of boxes.slice().sort((p, r) => r.h - p.h)){ if (shx + q.w > SHW){ shx = 0; shy += rowH + 1; rowH = 0; } q.sx = shx; q.sy = shy; shx += q.w + 1; if (q.h > rowH) rowH = q.h; }
   const bands = [];
-  for (const [k, [x0, y0, x1, y1]] of [...bb].sort((p, q) => p[0] - q[0])){ const b = Math.floor(k/nt), w = x1 - x0 + 1, h = y1 - y0 + 1, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), im = g.createImageData(w, h), D = im.data;      /* (drawlint: made once when its chunk is baked, kept with the chunk) */
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++){ const p = y*W + x; if (!px[p*4 + 3] || bandOf(p) !== b) continue; const o = ((y - y0)*w + x - x0)*4; D[o] = px[p*4]; D[o + 1] = px[p*4 + 1]; D[o + 2] = px[p*4 + 2]; D[o + 3] = px[p*4 + 3]; }
-    g.putImageData(im, 0, 0); bands.push({c, x: x0, y: y0, d: dMin + b*B + B/2, front: dMin + b*B + B}); }
+  if (boxes.length){ const SHH = Math.max(1, shy + rowH), c = document.createElement('canvas'); c.width = SHW; c.height = SHH; const g = c.getContext('2d'), im = g.createImageData(SHW, SHH), D = im.data;      /* (drawlint: one sheet made once when its chunk is baked, kept with the chunk) */
+    for (const q of boxes){ for (let y = q.y0; y < q.y0 + q.h; y++) for (let x = q.x0; x < q.x0 + q.w; x++){ const p = y*W + x; if (!px[p*4 + 3] || bandOf(p) !== q.b) continue; const o = ((q.sy + y - q.y0)*SHW + q.sx + x - q.x0)*4; D[o] = px[p*4]; D[o + 1] = px[p*4 + 1]; D[o + 2] = px[p*4 + 2]; D[o + 3] = px[p*4 + 3]; }
+      bands.push({c, sx: q.sx, sy: q.sy, w: q.w, h: q.h, x: q.x0, y: q.y0, d: dMin + q.b*B + B/2, front: dMin + q.b*B + B}); }
+    g.putImageData(im, 0, 0); }
   let shadow = null;
   if (shAny){ let x0 = W, y0 = H, x1 = -1, y1 = -1; for (let p = 0; p < W*H; p++) if (SH[p*4 + 3]){ const x = p % W, y = (p - x)/W; if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; }
     const w = x1 - x0 + 1, h = y1 - y0 + 1, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), im = g.createImageData(w, h);      /* (drawlint: made once when its chunk is baked, kept with the chunk) */
