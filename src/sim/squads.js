@@ -38,6 +38,7 @@ import { noteSquadRun, heroBefore, tagFeed, runsList } from './runcards.js';    
 import { poss } from './warband.js';
 import { fixTown } from './town.js'; import { HOUSES } from './houses.js';      // the urgent notice a squad may answer (iq-m5-327)      // a name's possessive (iq-m5-276)
 import { callHour, callLine } from './callsquads.js';      // any squad may answer an ally's call (the owner, 16 Dec)
+import { markOwn } from './sentby.js';      // a squad the player sends himself (412)
 import { touchK } from './touches.js';      // a room's finishing touches (the owner, 12 Dec)
 
 const KIND = ['Lance', 'Band', 'Blades', 'Watch', 'Spears', 'Lanterns', 'Wardens', 'Hounds', 'Shields', 'Ravens'];
@@ -307,6 +308,45 @@ export function urgentFor(g, q){
   const s = candidates(g, q).find(c => c.id === U.site); if (!s || siteLevel(g, s) > squadLv(g, q)) return null;      // (within the squad's own level: no harder than it would pick for itself)
   const hours = legHours(g, withNights(pathBetween('hall', s.id, g), hourOfClock(g.clock || 0)));
   return (g.clock || 0) + (hours + GRADES[s.grade].floors*.8 + URGENT_SQ.margin)*HOUR < U.until ? s : null; }
+/* who may take the urgent notice now (412, the user 19 Dec: a weaker or urgent notice, "Grade II Brine Caves, urgent", is
+   taken by another squad, not left for the Company): every squad, with its hours there and whether it can take it now (at
+   the hall and ready, three fit or more, its gear mended, none of the Company's, the site within what it may take and
+   out before the notice comes down, as urgentFor above), else why not. The Steward's pick is the best fit by level: of
+   those that can, the squad whose level is nearest the site's, a touch above it (a strong squad kept for harder work), the
+   nearer on a tie. He only suggests; the player picks (the user, 12 Dec: "there can be suggested for these, but always
+   allow me to choose"), or leaves it, and a squad taking contracts may take it up of its own accord as before.
+   {s, L, until, taken (the squad on it), company (the Company bound there), rows: [{id, name, can, why, hours, lv, n, gap, pick}]} or null */
+export function urgentSquads(g){
+  const U = fixTown(g).urgent, t = g.clock || 0; if (!U || !(U.until > t)) return null; const s = siteById(U.site); if (!s) return null;
+  const S = fixSquads(g), L = siteLevel(g, s), taken = S.list.find(z => z.trip && z.trip.urgent && z.trip.site === U.site) || null, T = g.realm.trip;
+  const company = !!(T && T.site === U.site && T.phase !== 'home'), need = new Set([...Object.values((T && T.stand) || {}), ...withCompany(g)]), wc = withCompany(g), rows = [];
+  const hrs0 = legHours(g, withNights(pathBetween('hall', s.id, g), hourOfClock(t))), hours = Math.max(1, Math.round(hrs0 + GRADES[s.grade].floors*.8));
+  for (const q of S.list){ const names = q.members.filter(n => g.heroes[n]), fit = names.filter(n => !injured(g, g.heroes[n]) && !wc.has(n)), lv = names.length ? Math.round(squadLv(g, q)) : 0;
+    const row = {id: q.id, name: q.name, can: false, why: null, hours, lv, n: fit.length, gap: lv - L, pick: false}; rows.push(row);
+    if (taken) row.why = taken === q ? 'on its way to it now' : `${taken.name} has it`;
+    else if (company) row.why = 'the Company is bound there';
+    else if (q.trip) row.why = q.trip.hold ? 'holding a town against the Cult' : q.trip.call != null ? 'answering a call' : q.trip.site ? `out on a contract at ${(siteById(q.trip.site) || {}).name || 'a dungeon'}` : 'out on the road';
+    else if (q.resting) row.why = 'resting at the hall: its purse is near empty';
+    else if (q.raidCall) row.why = 'kept home to guard the hall against raiders';
+    else if ((q.readyAt || 0) > t) row.why = `resting at the hall, ready in ${Math.max(1, Math.round((q.readyAt - t)/HOUR))} h`;
+    else if (fit.length < 3) row.why = `only ${fit.length} fit`;
+    else if (q.members.some(n => need.has(n))) row.why = 'the Company needs one of its heroes';
+    else if (gearHold(g, fit)) row.why = 'its gear is at the smith';
+    else if (L > squadLv(g, q)) row.why = `the site's level ${L} is above the squad's ${lv}`;
+    else if (!candidates(g, q).some(c => c.id === s.id)) row.why = 'not a site it may take';
+    else if (t + (hrs0 + GRADES[s.grade].floors*.8 + URGENT_SQ.margin)*HOUR >= U.until) row.why = `can't be out before the notice comes down (${hours} h)`;
+    else row.can = true; }
+  const ok = rows.filter(z => z.can).sort((a, b) => a.gap - b.gap || a.id - b.id); if (ok.length) ok[0].pick = true;
+  return {s, L, until: U.until, taken, company, rows: ok.concat(rows.filter(z => !z.can))}; }
+/* the player sends a squad to the urgent notice (412): it sets out as a squad taking it up of its own accord does (the
+   entrance on a stream of its own, so the squads' dice are as they were). Returns null or why not */
+export function sendUrgent(g, id){
+  const V = urgentSquads(g); if (!V) return 'The urgent notice has come down.'; const z = V.rows.find(y => y.id === id); if (!z) return 'That squad is no longer in the guild.'; if (!z.can) return `${z.name} cannot go: ${z.why}.`;
+  const q = fixSquads(g).list.find(y => y.id === id), s = V.s, t0 = g.clock || 0, wc = withCompany(g), fit = q.members.filter(n => g.heroes[n] && !injured(g, g.heroes[n]) && !wc.has(n));
+  const r = rng(hashSeed('urgentsend', q.id, t0 | 0, g.realm.seed)), ents = entrances(s), e = ents[r.int(0, ents.length - 1)], raw = pathBetween('hall', s.id, g), path = withNights(raw, hourOfClock(t0)), hours = legHours(g, path), G = GRADES[s.grade];
+  const arrive = t0 + hours*HOUR, done = arrive + G.floors*.8*HOUR, back = withNights(reversePath(raw), hourOfClock(done)), bh = legHours(g, back);
+  q.trip = markOwn({site: s.id, ent: e.k, party: fit, seed: hashSeed('squad', q.id, t0 | 0, g.realm.seed) >>> 0, start: t0, arrive, done, end: done + bh*HOUR, path, legs: path.legs || null, legsB: back.legs || null, order: orderOf(q), urgent: true});
+  feed(g, `${q.name} takes up the urgent notice for ${s.name}.`, {good: true, squad: q.id}); return null; }
 /* one in-game hour of the squads; returns true when a contract was settled (the caller saves the boss knowledge) */
 /* the Steward's jobs for heroes in no squad (CQ4b): each morning a hero outside the Company and the squads, whose job
    you did not set (h.dutyYou), is given one by the Charter's Purse: a seat in a squad while one has room (or a new one
