@@ -265,7 +265,7 @@ const GRAD = new WeakMap();      // (the glows made here: their centre, radii an
 
 /* the Canvas-2D-shaped context the views draw on in GPU mode */
 export class BatchContext {
-  get __gpu(){ return true; }      // (the still frame keeps no picture of a frame the chip draws: view/stillframe.js)
+  get __gpu(){ return true; }      // (413: the still frame keeps its picture of a frame the chip draws as a layer on the chip, view/stillframe.js)
   constructor(cv, layers, chip){ this.canvas = cv; this.chip = chip || new Chip(cv, layers); this.T = cv.__glLayer ? cv : null;      // (T: a layer on the chip this context draws into, null the screen)
     this.S = document.createElement('canvas'); this.s = this.S.getContext('2d', {willReadFrequently: false});      // (drawlint: the scratch canvas, made once a GPU context and kept)
     this.st = freshState(); this.stack = []; this.sm = null; this.smStack = []; this.path = null; this.box = null; this.grp = null; this.cv0 = -1; this.sync(); }
@@ -489,7 +489,7 @@ export class BatchContext {
   /* a painted canvas as a layer on the chip (Chip.upload, 412): the canvas itself is the caller's to let go */
   keepOnChip(src){ const L = this.layer(src.width, src.height); this.chip.upload(L, src); return L; }
 }
-class GLCanvas {
+export class GLCanvas {
   constructor(chip){ this.chip = chip; this.__glLayer = true; this._w = 0; this._h = 0; this.__v = 0; this.fbo = this.tex = this.scratchTex = null; this.tw = this.th = -1; this.slot = null; this.ctx = null; }
   get width(){ return this._w; } set width(v){ v = Math.max(0, v | 0); if (v !== this._w){ this._w = v; this.__v++; if (!v && this.tex) this.chip.drop(this); } }
   get height(){ return this._h; } set height(v){ v = Math.max(0, v | 0); if (v !== this._h){ this._h = v; this.__v++; if (!v && this.tex) this.chip.drop(this); } }
