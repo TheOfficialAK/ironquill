@@ -45,9 +45,9 @@ export async function data(){
     for (const n of names) if (!CF.placeIn(Fl, n)) err(`A tapped figure (${n}) has no place in the file in words.`, 'src/view/companyfile.js placeIn');
     const RM = read('src/view/realmmap.js'); if (!/function figHits\(/.test(RM) || (RM.match(/figHits\(this, drawFile/g) || []).length < 3) err('Not every group\'s figures can be tapped (the Company, the squads, the rival parties).', 'src/view/realmmap.js figHits'); }
   // the packs
-  { const IU = await imp('src/sim/itemuse.js'), p1 = IU.packFor(1), p7 = IU.packFor(7);
-    for (const k of Object.keys(p1)) if (!(p7[k] > p1[k])) err(`The packs carry no more ${k} for a long dungeon than a short one.`, 'src/sim/itemuse.js packFor');
-    if (p1.pot_hp > 5) err(`A one-floor dungeon is packed with ${p1.pot_hp} draughts: never low.`, 'src/sim/itemuse.js PACK'); }
+  { const IU = await imp('src/sim/itemuse.js'), o = {cross: true, darkFloors: 99, roster: [{fam: 'brood', el: 'poison', role: 'summoner'}], party: [{cls: 'knight'}, {cls: 'ranger'}, {cls: 'mage'}, {cls: 'rogue'}]}, p1 = IU.packPlan(Object.assign({floors: 1}, o)).n, p7 = IU.packPlan(Object.assign({floors: 7, lts: 6}, o)).n;      /* (15 Dec: the Steward's list, sim/itemuse.js packPlan) */
+    for (const k of Object.keys(p1)) if (p1[k] && !(p7[k] > p1[k])) err(`The packs carry no more ${k} for a long dungeon than a short one.`, 'src/sim/itemuse.js packPlan');
+    if (p1.pot_hp > 5) err(`A one-floor dungeon is packed with ${p1.pot_hp} draughts: never low.`, 'src/sim/itemuse.js packPlan'); }
   if (!out.length) out.push(F('info', 'ui', 'iq-m5-333: zoom in quarters, the belt tight, names over heads at a third in fights, the HEROES list, five feed lines, portraits from the gear, the wagon\'s file and the packs by length all read right.', 'tools/police/ui333.mjs'));
   return out; }
 export async function sim(){
@@ -56,7 +56,7 @@ export async function sim(){
   for (const gr of [2, 5]) for (const seed of [11, 23]){ const site = RO.gradeSites(gr)[seed % RO.gradeSites(gr).length], o = RO.realOpts(site, seed*7919 + gr);
     const party = [['Brann', 'paladin'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'berserker']].map(([name, cls]) => ({name, cls, lv: site.level}));
     const run = R.newRun(Object.assign({}, o, {seed: seed*7919 + gr, party})), pack = Object.assign({}, run.supplies), ev = {};
-    if (run.supplies.pot_hp !== Math.round(IU.packFor(run.floors).pot_hp*(run.pk || 1)) && !run.heat) err(`A Grade ${gr} contract of ${run.floors} floors packed ${run.supplies.pot_hp} draughts, not by its length.`);
+    if (!run.plan || (run.supplies.pot_hp !== run.plan.pot_hp && !run.heat)) err(`A Grade ${gr} contract of ${run.floors} floors packed ${run.supplies.pot_hp} draughts, not by the Steward's list.`);
     while (!run.result && run.t < 9000){ R.step(run); for (const e of run.events){ if (e.type === 'use'){ ev[e.k] = (ev[e.k] || 0) + 1; uses++; } if (e.type === 'camp') breath++; } }
     n++; const L = run.ilog || {};
     for (const [k, c] of Object.entries(ev)){ kinds.add(k); if (!L[k] || L[k].n < c) err(`${k} drawn used ${c} times but kept ${L[k] ? L[k].n : 0} in the contract's record.`); if (!IU.useLines(run, k).length) err(`The belt's sheet has no words for ${k}.`); }

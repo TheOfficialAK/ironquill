@@ -413,12 +413,12 @@ export const SUPPLY_TIPS = {
   pot_mp: ['Mana draught', 'Restores a caster\'s strength at once.', 'In a boss fight or against a big pack, the mage or cleric drinks one so their strongest skill is ready again.'],
   bandage: ['Bandages', 'Clean linen for binding wounds.', 'After a fight, heroes below 45% health bind their wounds; two haul a fallen hero back up if the cleric is down.'],
   bread: ['Bread', 'The party\'s rations.', 'Eaten when the party stops to rest.'],
-  torch: ['Torches', 'Pitch torches that burn for a few minutes.', 'Lit in fog, mist, flooded halls and on deeper floors: they see further and spot traps and caches more easily.'],
+  torch: ['Torches', 'Pitch torches that burn for a few minutes.', 'Lit in fog, mist and flooded halls, and packed only for those: they see further and spot traps and caches more easily.'],
   scroll: ['Old scrolls', 'A plan of the floor, found in libraries and on desks.', 'Read when the party is lost: it shows the stairs or the lair, the vault key and the vault gate. One a floor.'],
   key: ['Vault key', 'The key to the gated vault on this floor, and only that one.', 'The party opens the vault as soon as it finds it; going down with it unused, the key stays behind and that vault stays shut.'],
   rope: ['Rope', 'A coil of good hemp rope.', 'At a rotten bridge or a snow bridge, whoever tests it ties it across as a handline: each crossing surer, a slip half as bad.'],
-  antidote: ['Antidotes', 'Small flasks of bitter remedy against venom and poison.', 'A hero with poison working in them and under 70% health drinks one: the poison is gone at once.'],
-  bomb: ['Powder bombs', 'A clay pot of black powder.', 'A ranger or one of the front lobs one into a tight pack of three or more foes, hurting every foe in the blast. One a fight.']
+  antidote: ['Remedies', 'Small flasks of bitter remedy against venom, poison and grave rot.', 'A poisoned hero under 70% health drinks one, and a hero with grave rot drinks one when no healer can lift it: either is gone at once.'],
+  bomb: ['Fire pots', 'A clay pot of pitch and powder that bursts into flame.', 'Thrown into a tight pack of three or more, or at a troll or anything that mends so it cannot knit. The last is kept for the master\'s floor. One a fight.']
 };
 for (const [k, [title, what, forWhat]] of Object.entries(SUPPLY_TIPS)) TIPS['supply:' + k] = {title, what, forWhat};
 const MAT = {scrap: ['Iron scrap', 'from common and better gear'], dust: ['Arcane dust', 'from rare and epic gear'], essence: ['Grave essence', 'from epic, legendary and ancestral gear'], ember: ['Ember shards', 'the rarest, from legendary and ancestral gear']};
@@ -868,7 +868,7 @@ const HOW = {
   'ggroup:help': 'Tap LOOK, SETTINGS AND HELP on the Guild screen: BANNER changes the design for nothing, LIVERY buys colours in the Treasury; then SETTINGS, HANDBOOK or WHAT\'S NEW.'};
 /* the helpers: [what brings them] (sim/household.js ROLES.arrive) */
 const HELPER_KEY = {novice: 'novice', porter: 'porter', cook: 'cook', clerk: 'clerk', courier: 'courier', scout: 'scout', healer: 'aide', apprentice: 'apprentice', groom: 'groom', gardener: 'gardener', steward: 'chapter'};
-const SUPPLY_HOW = {pot_hp: 'Bought at an apothecary or the Greywater merchant; the Steward stocks up before each contract.', key: 'Found on the floor: one for each gated vault, opening only that vault. An old scroll can show where it lies.', rope: 'Packed by itself before every contract, more for a deeper dungeon; tied across a bad crossing on its own.', antidote: 'Packed by themselves before every contract, a few and more for every floor; drunk on their own when poison bites.', scroll: 'Found in libraries and on desks in the dungeon.'};
+const SUPPLY_HOW = {pot_hp: 'Bought at an apothecary or the Greywater merchant; the Steward stocks up before each contract.', key: 'Found on the floor: one for each gated vault, opening only that vault. An old scroll can show where it lies.', rope: 'Packed by the Steward only where a bad crossing can be met, more for a deeper dungeon; tied across a bad crossing on its own.', antidote: 'Packed by the Steward only against venom or the Bone Warden\'s rot, more for every floor; drunk on their own when needed.', scroll: 'One packed for a long dungeon; more found in libraries and on desks, and sold once there are more than floors ahead.', torch: 'Packed by the Steward only for dark going (fog, mist or flooded floors).', bomb: 'Packed by the Steward for crowds, and for what fire hurts or stops mending.'};
 const END_HOW = {rank: 'Earn the renown and the proving clears, rank by rank; the Guild screen shows what the next rank asks.',
   ash: 'The Crypt of Ash is a Grade VIII site: reach rank S, raise the Map Room to tier 3, and make it the Company\'s next stop.',
   top: 'Outdo every rival in renown and stay ahead for seven days; RAIDS, GUILDS on the Guild screen shows the list and the days at the top so far.',

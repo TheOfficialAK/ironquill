@@ -74,7 +74,7 @@ import { PT, ours, crowdOf, allyWeight, moreOf, allyCut, tagColOf, wingAt, wingL
 import { formStats, formAny, formOf, FORM_RAID, formChronicle } from './pathforms.js';
 import { titlesChronicle } from './fametitles.js';      // titles worn into the fight (the menu merges, 15 Dec)
 import { keepWatch, keeperOf, keeperDown, keyTaken, keyRoomLine } from './keyguard.js';      /* the vault key earned: its keeper over it (the user, 12 Dec) */
-import { packFor, noteUse, BREAD, ROPE_ANTI } from './itemuse.js';      /* items made to matter: the packs by the dungeon's length, each use kept and seen (iq-m5-333) */
+import { noteUse, BREAD, ROPE_ANTI, packPlan, PLAN_ORDER, findFor, SELL, darkFloorsOf } from './itemuse.js';      /* items made to matter: the packs by the dungeon's length, each use kept and seen (iq-m5-333) */
 import { EMB, EM_SKILLS, EM_TALK, emGear } from './emeritus.js';      // Alastair in battle (1 Dec)
 import { fmTick, fmSave, fmDealt, fmCrit, fmDowned, fmRead, FM_SAY, FM_ANSWER, fmFoeX, FM_FOE } from './founders.js';      // the founders' moments (1 Dec)
 import { BLOW, blowReady, blowLead, blowRate, blowLong, blowStay, blowGap, guarded, mendMark, mendCut, mendRise } from './blows.js';      // blows with a body, and fights that last (11 Dec 2026)
@@ -242,7 +242,7 @@ const LORE = ['"The Warden does not sleep. It waits."', '"Third bell: the low do
 /* a lead (iq-m5-057): a sealed room's stash or a secret room may hold a note on where something great lies; it makes a
    relic a little likelier from this contract (sim/relics.js rollRelic), never certain */
 const LEADS = ['an old map, a cross marked deep in the hills.', 'a letter about a relic hidden "where the bells drowned".', 'a rubbing of a seal no one has seen in a hundred years.', 'a ledger: "the crown went down with the warden".', 'a page torn from a reliquary\'s list.'];
-const SUPPLY = {pot_hp: 'a healing draught', bandage: 'clean bandages', bread: 'bread, still good', torch: 'a torch', pot_mp: 'a mana draught', bomb: 'a powder bomb'};
+const SUPPLY = {pot_hp: 'a healing draught', bandage: 'clean bandages', bread: 'bread, still good', torch: 'a torch', pot_mp: 'a mana draught', bomb: 'a fire pot', rope: 'a coil of good rope', antidote: 'a remedy', scroll: 'an old scroll'};
 
 const WALK = .72;
 /* a floor never runs past this: 10 minutes for the first, a little more per depth, 15 at most */
@@ -291,7 +291,7 @@ export function newRun(opts){
   };
   // a longer dungeon is packed for: draughts, bandages and bread for every floor past the third
   // (on a real contract, iq-m5-333: a few of each and more for every floor, sim/itemuse.js packFor, so a long dungeon can run a party low; test runs keep the old packs)
-  if (opts.level && !opts.oldPacks) Object.assign(run.supplies, packFor(run.floors));
+  if (opts.level && !opts.oldPacks){ for (const k of PLAN_ORDER) run.supplies[k] = 0; run.supplies.scroll = 0; run.supplies.bomb = 0; run.planned = true; }      /* (packed below by the Steward's list once the party is known, sim/itemuse.js packPlan, 15 Dec) */
   else if (run.floors > 3){ const k = run.floors / 3; for (const key of ['pot_hp', 'pot_mp', 'bandage', 'bread', 'torch']) run.supplies[key] = Math.round(run.supplies[key]*k); }
   run.gs = powerAt(run.level) / 720 * (opts.level ? GRADES[Math.max(1, Math.min(10, run.grade))].gold || 1 : 1);      // gold found grows with the dungeon's level (and by grade, iq-m5-060, as time away pays)
   run.ns = numScale(run.level);                                       // the size of the numbers on screen
@@ -329,18 +329,20 @@ export function newRun(opts){
       const h = buildHero(run, opts, Object.assign({}, p, {name: nm}), ar); h.ally = A.id; h.guild = A.name; h.allyCols = A.cols || null; if (p.sq != null){ h.sq = p.sq; h.xk = XP_OUT; }      /* (one of the guild's own squads in a wing, iq-m5-353) */
       if (i === 0){ h.nameTag = true; h.tag = A.name; h.tagCol = tagColOf(A.cols); } run.heroes.push(h); });
     run.allies = opts.allies.slice(0, PT.most).map(A => ({id: A.id, name: A.name, n: (A.heroes || []).length, joint: !!A.joint})); }
+  if (run.planned){ const B = opts.bosses && opts.bosses.final, W = run.where || opts.where, P = packPlan({floors: run.floors, party: run.heroes.map(h => ({cls: h.cls})), heads: run.heroes.length, darkFloors: darkFloorsOf(opts.weather, opts.ladder, run.floors), cross: crossHere(W && W.kind), roster: (opts.monsters && opts.monsters.list) || [], fams: FAMILIES, final: run.finalBoss, finalEl: B && B.el, lts: opts.lts ? Math.min(opts.lts.length, run.floors - 1) : 0});
+    Object.assign(run.supplies, P.n); run.plan = Object.assign({}, P.n, {casters: run.heroes.filter(usesMana).length}); run.packWhy = P.why; run.pkSupplied = true; }      /* the Steward's packing list: what this place and this party need, each with its reason (sim/itemuse.js, 15 Dec); it counts every head, so the party's size does not scale it again */
   run.tower = opts.tower || null;      /* (a floor of the Unending: the way and the wardens felled on it, G26) */
   run.allyShort = opts.allyShort || 0; run.allyLater = opts.allyLater || 1;      /* (a Rival or raiding guild beside the Company keeps a little more than its heads' share, R10 U6) */
   run.graid = opts.graid || null; run.crowd = opts.crowd != null ? opts.crowd : run.allies ? crowdOf(run.heroes.length) : 0;      /* (the floors laid for the head count, sim/dungeon.js, iq-m5-330b) */
   run.formOn = run.heroes.some(h => h.fk);      // a higher form in the party (iq-m5-319): its always-on skills read in every blow
   run.heat = heatRun(opts.heat, opts.grade);      // the Heat dial (sim/heat.js, iq-m5-203): Fortified foes, Short rations, finer finds
-  if (run.heat && run.heat.rations < 1) for (const k of ['pot_hp', 'pot_mp', 'bandage', 'bread', 'torch', 'bomb', 'antidote']) run.supplies[k] = Math.floor(run.supplies[k]*run.heat.rations);
+  if (run.heat && run.heat.rations < 1) for (const k of ['pot_hp', 'pot_mp', 'bandage', 'bread', 'torch', 'bomb', 'antidote']){ run.supplies[k] = Math.floor(run.supplies[k]*run.heat.rations); if (run.plan) run.plan[k] = run.supplies[k]; }      /* (Short rations: the list itself is short, so finds do not fill it back up) */
   stressInit(run, opts, (t, c) => logLine(run, t, c));      // stress carried in from the guild, the check of nerve's own stream (sim/stress.js, iq-m5-190)
   partySize(run, !!(opts.site || opts.where));      // a Company of five or six: the foes grow with it, and the packs carry more (iq-m5-093); a Company of three on a contract, a little less (iq-m5-211)
   // the road: an ambush leaves the party bruised, a pedlar sells them draughts
   const mods = opts.guild && opts.guild.mods;
   if (mods){ if (mods.hp) for (const h of run.heroes) h.hp = Math.min(h.hp, Math.round(h.maxHp*mods.hp)); if (mods.pot) run.supplies.pot_hp += mods.pot;
-    if (mods.sup) for (const [k, n] of Object.entries(mods.sup)) if (run.supplies[k] != null) run.supplies[k] += n;      // the household's porters packed one more of each supply that ran short (sim/household.js)
+    if (mods.sup) for (const [k, n] of Object.entries(mods.sup)) if (run.supplies[k] != null && (!run.plan || run.plan[k] > 0)){ run.supplies[k] += n; if (run.plan) run.plan[k] += n; }      /* (on the Steward's list: only what this dungeon calls for, 15 Dec) */      // the household's porters packed one more of each supply that ran short (sim/household.js)
     if (mods.fortune) run.fortune = mods.fortune;      // a fortune-teller's true warning (sim/life.js): the first trap of each floor is known
     if (mods.survey) run.survey = true;      // a cartographer's survey (Treasury II, sim/scholars.js): the first two traps of each floor known, the lair door read surer
     if (mods.hpOf) for (const h of run.heroes) if (mods.hpOf[h.name] != null) h.hp = Math.min(h.hp, Math.max(1, Math.round(h.maxHp*mods.hpOf[h.name]))); }      // a fight on the road (sim/scene.js): each hero's own hurts
@@ -365,6 +367,7 @@ export function newRun(opts){
   for (const p of party) if (p.formNew){ const h = run.heroes.find(q => q.name === p.name); if (h && h.formId) logLine(run, formChronicle(h.name, h.formId), 'gold'); }      // the first contract in the form (iq-m5-319)
   { const TH = run.heroes.filter(h => h.titles && h.titles.length && h.ally == null); if (TH.length) logLine(run, titlesChronicle(TH), 'gold'); }      // the titles worn into the fight (sim/fametitles.js)
   if (run.rival) logLine(run, ({help: `${run.rival.name}'s party is working these halls too. They offer to take the boss on together, for a share.`, race: `${run.rival.name} came in by the same door. It's a race for the vault.`, rescue: `Cries from below: a ${run.rival.name} party is trapped somewhere down there.`})[run.rival.kind], 'warn');
+  if (run.plan && run.log){ const W = {pot_hp: 'healing', pot_mp: 'mana', bandage: 'bandages', bread: 'bread', torch: 'torches', rope: 'rope', antidote: 'remedies', bomb: 'fire pots', scroll: 'a scroll'}; logLine(run, 'The Steward packed ' + PLAN_ORDER.filter(k => run.supplies[k] > 0).map(k => k === 'scroll' ? W[k] : `${run.supplies[k]} ${W[k]}`).join(', ') + '.'); }      /* the packing told once at the start, the reasons on the belt's sheet (15 Dec) */
   return run;
 }
 /* the guild's own gear for this hero if the guild has kitted them out before, a starter kit otherwise */
@@ -820,10 +823,16 @@ function say(run, h, key){ const set = (BARK[h.cls] && BARK[h.cls][key]) || KIT_
   last[h.id] = [...mine, t].slice(-2); bubble(run, h, voiceLine(run, h, t), 2.2); }
 /* an antidote (iq-m5-334t): a hero with poison working in them and hurt drinks one, the poison gone at once; at most once
    in ROPE_ANTI.gap seconds a hero. No die drawn. */
+/* grave rot (the Bone Warden's): a remedy drunk while most of it is still to run, when no healer can lift it in a moment
+   (sim/run.js cleanse, a cleric or paladin within reach with the cleanse come round) */
+function rotRemedy(run, h){ if (!(run.supplies.antidote > 0) || !h.rot || h.rot.t < 3 || !h.alive || h.downed || h.asleep || run.raid || run.scene) return;
+  if (standing(run).some(a => a !== h && isHealer(a) && !(a.cleanseCD > 1) && dist(a, h) < REACH.heal)) return;
+  run.supplies.antidote--; h.rot = null; tally(run, 'antidote'); noteUse(run, 'antidote', h, {who: String(h.name).split(' ')[0], rot: 1}); run.events.push({type: 'cleanse', id: h.id});
+  logLine(run, `${h.name} drinks a remedy; the grave rot is gone.`); }
 function antidoteStep(run, h){ const P = h.poison, A = ROPE_ANTI;
   if (!(run.supplies.antidote > 0) || !h.alive || h.downed || h.asleep || run.raid || run.scene || h.hp >= h.maxHp*A.at || P.dps < h.maxHp*A.dps || (h.antiT || -99) > run.t - A.gap) return;
   run.supplies.antidote--; h.antiT = run.t; h.poison = null; tally(run, 'antidote');
-  noteUse(run, 'antidote', h, {who: String(h.name).split(' ')[0]}); logLine(run, `${h.name} drinks an antidote; the poison is gone.`); say(run, h, 'antidote'); }
+  noteUse(run, 'antidote', h, {who: String(h.name).split(' ')[0]}); logLine(run, `${h.name} drinks a remedy; the poison is gone.`); say(run, h, 'antidote'); }
 function roll(run, [a, b]){ return Math.round(a + run.r() * (b - a)); }
 export function leader(run){ const st = standing(run); if (run.wingLead != null){ const W = leadOf(st.filter(h => h.ally === run.wingLead)); if (W) return W; } return leadOf(st); }      /* (a guild raid's outer wing: its own party leads the way, iq-m5-330b) */
 /* the floor's foes grown in heads for the parties beside the Company (iq-m5-330b, sim/parties.js moreOf): a slot's second
@@ -924,12 +933,15 @@ function bombStep(run, h, foesNear){
     const hit = pack.filter(q => dist(q, f) < 1.8); if (hit.filter(q => !q.kit && !q.boss).length < 3) continue;
     if (run.heroes.some(a => a.alive && !a.downed && dist(a, f) < 1.1) || !los(run.d, h.x, h.y, f.x, f.y)) continue;
     if (!best || hit.length > best.n) best = {f, n: hit.length}; }
+  if (best && run.plan && run.supplies.bomb === 1 && run.floorIdx < run.floors - 1 && best.n < 4) best = null;      /* (the Steward's list: the last fire pot kept for the master's floor unless the pack is a big one, 15 Dec) */
+  if (!best && run.plan){ const mend = pack.find(f => !(f.burnT > run.t) && f.hp < f.maxHp*.9 && ((f.k && f.k.trait === 'regen') || (f.kit && f.fam === 'troll')) && dist(h, f) >= 2.4 && dist(h, f) <= 6.5 && los(run.d, h.x, h.y, f.x, f.y) && !run.heroes.some(a => a.alive && !a.downed && dist(a, f) < 1.1));
+    if (mend) best = {f: mend, n: pack.filter(q => dist(q, mend) < 1.8).length, mend: true}; }      /* a mending foe (a troll) not yet burning: fire stops its knitting, so a pot goes on it even alone (15 Dec) */
   if (!best) return false;
-  run.supplies.bomb--; tally(run, 'bomb'); run.bombFight = run.fightNo; noteUse(run, 'bomb', h, {hit: best.n});
+  run.supplies.bomb--; tally(run, 'bomb'); run.bombFight = run.fightNo; noteUse(run, 'bomb', h, {hit: best.n, mend: best.mend ? 1 : null});
   const dmg = roll(run, CLASSES.ranger.dmg) * h.mult * 1.5;
   shoot(run, h, best.f, 'bomb', dmg, 1.8); const s = run.shots[run.shots.length - 1]; s.speed = 8; s.bomb = true; s.d0 = dist(h, best.f);
   h.cd = CLASSES[h.cls].rate; h.anim.atk = .3; h.facing = (best.f.x - h.x - (best.f.y - h.y)) > 0 ? 1 : -1;
-  logLine(run, `${h.name} lobs a powder bomb into the pack.`);
+  logLine(run, best.mend ? `${h.name} lobs a fire pot at ${best.f.name}: burning, it cannot knit its wounds.` : `${h.name} lobs a fire pot into the pack.`);
   return true;
 }
 /* a mana draught, at most once a fight for each caster: when it matters (the boss; or a lieutenant, a champion or a
@@ -938,7 +950,7 @@ function bombStep(run, h, foesNear){
 function manaStep(run, h, foesNear){
   if (run.supplies.pot_mp <= 0 || h.mpFight === run.fightNo || !h.skills || !h.skills.some(q => q.kind !== 'passive') || !usesMana(h) || run.raid || run.scene) return;
   const pack = foesNear.filter(f => f.alive && f.kind !== 'cage');
-  if (!(run.arena || pack.some(f => f.boss))) return;      // kept for the boss (29 Oct: spent on packs it cost Grade III wins)
+  if (!(run.arena || pack.some(f => f.boss) || (run.plan && pack.some(f => f.lt) && run.supplies.pot_mp > (run.plan.casters || 0)))) return;      // kept for the boss (29 Oct: spent on packs it cost Grade III wins); on the Steward's list one more each lieutenant is packed, so those fights get theirs while the master's stay packed (15 Dec)
   const low = standing(run).some(a => a.hp < a.maxHp*.55);
   const q = h.skills.filter(s => !['passive', 'intercept', 'miracle', 'form'].includes(s.kind) && s.cd >= 8 && s.cdT > 4 && (!HEALK.has(s.kind) || low)).sort((a, b) => b.cd - a.cd)[0];
   if (!q) return;
@@ -3495,6 +3507,16 @@ function actStep(run, h){
   if (a.how === 'pray' && !a.hit){ a.hit = true; run.events.push({type: 'pray', id: h.id}); }
   if (a.t >= a.dur){ h.act = null; h.anim.work = 0; p.searched = true; if (p.after && (a.how === 'rummage')) p.type = p.after; resolveSearch(run, h, p); }
 }
+/* a find the packs have no need of, sold with the haul (15 Dec, the user's rule for anything not needed: "if not worth the
+   scrap, sell"): its coins at once, a small gold flash where it lay; nothing on the belt */
+function sellFind(run, h, p, k){ const g = Math.max(1, Math.round((SELL[k] || 3)*run.gs)); run.gold += g; run.sold = run.sold || {}; run.sold[k] = (run.sold[k] || 0) + 1; run.events.push({type: 'gold', x: p.x, y: p.y, n: g});
+  if (run.r() < .5) logLine(run, `${h.name} finds ${SUPPLY[k] || 'an old scroll'}; the packs need none, so it goes with the haul (${g} gold).`); }
+/* how many old scrolls are worth keeping: one for each floor from this one on still to be read */
+/* can a bad crossing (a rotten bridge, a snow bridge, an ice crossing) be met in this kind of place: by the puzzles' own
+   fits (sim/puzzles.js); a place no puzzle names (a one-of-a-kind dungeon) is packed for, to be safe */
+let CROSS = null; const crossHere = kind => { if (!CROSS){ CROSS = {all: new Set(), x: new Set()}; for (const v of Object.values(PUZZLES)) for (const f of Object.keys(v.fits || {})){ CROSS.all.add(f); if (v.how === 'cross') CROSS.x.add(f); } }
+  return !kind || !CROSS.all.has(kind) || CROSS.x.has(kind); };
+const scrollRoom = run => Math.max(0, run.floors - run.floorIdx - (run.scrollFloor === run.floorIdx ? 1 : 0));
 function resolveSearch(run, h, p){
   run.stats.searches++;
   if (p.pzKey != null){ const z = run.d.puzzles && run.d.puzzles[p.pzKey]; if (z && !z.haveKey){ z.haveKey = true; logLine(run, PUZZLES.key.variants[z.variant].find.replace('{who}', h.name), 'gold'); say(run, h, 'key'); run.goal = null; } }
@@ -3505,8 +3527,10 @@ function resolveSearch(run, h, p){
     case 'nothing': if (run.br() < .4) bubble(run, h, voiceLine(run, h, run.br.pick(NOTHING[p.search] || ['Nothing.'])), 2.2); break;
     case 'gold': { const g = Math.round((6 + run.r.int(0, 30) + run.floorIdx*10 + (p.search === 'dead' ? 30 : 0))*(1 + stat(h, 'gold') + (hasTrait(h, 'greedy') ? .1 : 0))*run.gs); if (g >= 40) note(run, 'gold', {who: h, n: g}); run.gold += g; run.events.push({type: 'gold', x: p.x, y: p.y, n: g}); if (run.r() < .5) logLine(run, `${h.name} finds ${g} gold.`); break; }
     case 'hoard': { const g = Math.round((120 + run.r.int(0, 80) + run.floorIdx*60)*(1 + stat(h, 'gold'))*run.gs); run.gold += g; run.events.push({type: 'gold', x: p.x, y: p.y, n: g}); logLine(run, `${h.name} scoops up ${g} gold.`, 'gold'); break; }
-    case 'supply': { const k = run.r.weighted([['pot_hp', 2], ['bandage', 3], ['bread', 3], ['torch', 1], ['pot_mp', 1], ['bomb', .5]]); run.supplies[k]++; run.events.push({type: 'supply', x: p.x, y: p.y, k}); if (run.r() < .5) logLine(run, `${h.name} finds ${SUPPLY[k]}.`); break; }
-    case 'scroll': run.supplies.scroll++; run.events.push({type: 'supply', x: p.x, y: p.y, k: 'scroll'}); logLine(run, `${h.name} pockets an old scroll.`); break;
+    case 'supply': { if (run.plan){ const roll = run.r.weighted([['pot_hp', 2], ['bandage', 3], ['bread', 3], ['torch', 1], ['pot_mp', 1], ['bomb', .5]]), k = run.plan[roll] > 0 && (run.supplies[roll] || 0) < run.plan[roll] ? roll : findFor(run, ['pot_hp', 'bandage', 'bread', 'torch']); if (k){      /* (what lies there is as rare as ever: a mana draught or a fire pot only when that is what is found, and needed; else the common thing the party is shortest of) */ run.supplies[k]++; run.events.push({type: 'supply', x: p.x, y: p.y, k}); logLine(run, `${h.name} finds ${SUPPLY[k]}, just what the packs were short of.`); } else sellFind(run, h, p, roll); break; }      /* (the Steward's list: a find goes to what the party is shortest of, else it is sold with the haul, 15 Dec) */
+      const k = run.r.weighted([['pot_hp', 2], ['bandage', 3], ['bread', 3], ['torch', 1], ['pot_mp', 1], ['bomb', .5]]); run.supplies[k]++; run.events.push({type: 'supply', x: p.x, y: p.y, k}); if (run.r() < .5) logLine(run, `${h.name} finds ${SUPPLY[k]}.`); break; }
+    case 'scroll': if (run.plan && (run.supplies.scroll || 0) >= scrollRoom(run)){ sellFind(run, h, p, 'scroll'); break; }      /* (never more old scrolls than floors still to read them on, 15 Dec) */
+      run.supplies.scroll++; run.events.push({type: 'supply', x: p.x, y: p.y, k: 'scroll'}); logLine(run, `${h.name} pockets an old scroll.`); break;
     case 'lore': { const line = run.br.pick(LORE); logLine(run, `${h.name} reads: ${line}`); bubble(run, h, line, 4); break; }
     case 'lead': { run.stats.leads = (run.stats.leads || 0) + 1; const line = run.br.pick(LEADS); logLine(run, `${h.name} finds ${line}`, 'gold'); bubble(run, h, voiceLine(run, h, 'Now this is worth keeping.'), 3); break; }
     case 'bless': for (const q of standing(run)){ const n = Math.round(q.maxHp*.25); q.hp = Math.min(q.maxHp, q.hp + n); run.events.push({type: 'heal', x: q.x, y: q.y, n, id: q.id}); } logLine(run, `${h.name} prays at the altar. The party feels lighter.`); break;
@@ -3681,7 +3705,7 @@ function stepCore(run){
   if (run.lad && !N) ladderTick(run, heroes, fighting, lApi(run));      // auras, a floor's fires and collapse, a happening (iq-m5-077)      // and what passes when they meet      // the captive or escort with the party, kept behind it and guarded
   // what a monster's element left behind: burning, plague (both tick every half second) and frost's slow
   if (run.roster) for (const h of heroes){ if (h.chill > 0) h.chill -= DT;
-    if (h.poison) antidoteStep(run, h);
+    if (h.poison) antidoteStep(run, h); if (h.rot) rotRemedy(run, h);
     for (const key of ['burn', 'poison']){ const q = h[key]; if (!q) continue; q.t -= DT; q.acc = (q.acc || 0) + q.dps*DT;
       if (q.acc >= 1 && run.tick % 10 === 0){ const n = q.acc; q.acc = 0; hurt(run, null, h, n, 'mech'); }
       if (q.t <= 0) h[key] = null; } }
