@@ -764,8 +764,11 @@ export class Hud {
     // the fight's meter docked right under the map and the speed box from entering to leaving (view/fightmeter.js), never
     // over the lair door's card; it never moves: a banner that would cross its column makes room instead (above). (15 Dec, the
     // owner's photo: it had been pushed down under a fight's banner and held there the whole fight, floating mid-screen)
-    if (meterOn){ const mx = W - FM.w - 4, my = y0 + 120, foot = H - 40 - (this.bottom || 0) - 34 - 74 - 72;
-      this.meterBox = this._meterDock = drawMeter(this, g, run, mx, my, foot - my, {whole: true}); }      /* (_meterDock: last frame's, for the banner drawn before it) */
+    /* (412, the owner, 19 Dec: "smaller aligned to the side of the map", "aligned vertically to the same width of the map") the
+       meter stacked straight under the minimap's panel at its very width; its letters stay the game's one bitmap size, the
+       smallest the interface draws (view/uiengine.js TEXT_MIN: 7.5 CSS px capitals on the iPhone 16 Pro) */
+    if (meterOn){ const mx = W - 107, my = y0 + 32 + 82 + 2, foot = H - 40 - (this.bottom || 0) - 34 - 74 - 72;
+      this.meterBox = this._meterDock = drawMeter(this, g, run, mx, my, foot - my, {whole: true, w: 103}); }      /* (_meterDock: last frame's, for the banner drawn before it) */
     // the lair door of a Deathmark battle (sim/run.js startDoor; iq-m5-330c, the user): the Steward's call said in words,
     // neither button lit; what each does under it; the bar's countdown said; left alone, the Steward's call goes ahead when it
     // runs out; a press asks first (CONFIRM / NOT YET), time standing still while it asks; CONFIRM acts at once (main.js onDoor)

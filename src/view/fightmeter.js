@@ -14,10 +14,10 @@ const CREAM = '#e8e2f2', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a',
 const KEPT = new WeakMap();
 
 /* the lines, kept a moment: [{t, col, v, vcol, head}] */
-function linesOf(run, G, o){ const now = performance.now(), K = KEPT.get(run);
+function linesOf(run, G, o){ const now = performance.now(), K = KEPT.get(run), mw = o.w || FM.w;
   let live = o.whole ? (run.inFight ? run.fightNo || 1 : -(run.fightNo || 0)) : null;
   if (live != null && live < 0 && K && K.live > 0 && -live === K.live && now - (K.onAt || 0) < FM.steady) live = K.live;      /* (a lull inside a fight, its foes not yet all in: FIGHT n ON held, never ON, FOUGHT, ON within the anti-flicker probe's second, 410) */      /* (the whole run's head: the fight on, or how many were fought) */
-  if (K && now - K.at < FM.every && K.fight === !!o.fight && K.live === live) return K.L;
+  if (K && now - K.at < FM.every && K.fight === !!o.fight && K.live === live && K.mw === mw) return K.L;
   const M = meterOf(run, {fight: !!o.fight}) || {dmg: [], heal: [], took: [], guilds: [], top: METER.top};
   if (o.beast){ const sides = new Map(); for (const r of M.dmg.concat(M.heal, M.took)) sides.set(r.id, r.side); const list = [];      /* (a great beast's fight: the harm to the beast, as its prize is judged, sim/beastfight.js rankOf) */
     for (const id in o.beast){ const u = run.heroes.find(h => h.id === +id), v = o.beast[id]; if (u && !u.emeritus && v >= 1) list.push({id: +id, name: u.name, v: Math.round(v), side: sides.get(+id) || null}); }
@@ -31,7 +31,8 @@ function linesOf(run, G, o){ const now = performance.now(), K = KEPT.get(run);
   const colOf = r => { if (!r.side) return CREAM; const u = run.heroes.find(h => h.id === r.id); return u && u.allyCols ? tagColOf(u.allyCols) : THEIRS; };
   let L = [];
   const first = n => String(n).split(' ')[0], rows = (list, n, vcol) => { if (!list.length){ L.push({t: 'None yet', col: FAINT}); return; } list.slice(0, n).forEach((r, i) => L.push({t: `${i + 1}. ${first(r.name)}`, col: colOf(r), v: whole(r.v), vcol, k: vcol + ':' + r.id})); };
-  if (o.whole) L.push(live > 0 ? {t: 'WHOLE RUN', col: CREAM, head: true, v: `FIGHT ${live} ON`, vcol: HARM} : {t: 'WHOLE RUN', col: CREAM, head: true, v: live < 0 ? `${-live} FOUGHT` : 'NO FIGHTS', vcol: FAINT});      /* (a dungeon, 15 Dec: up from entering to leaving, every fight added in) */
+  const wr = mw >= FM.w ? 'WHOLE RUN' : 'TOTAL';      /* (412: at the minimap's width WHOLE RUN and FIGHT 12 ON cannot share the line; TOTAL says the same) */
+  if (o.whole) L.push(live > 0 ? {t: wr, col: CREAM, head: true, v: `FIGHT ${live} ON`, vcol: HARM, k: 'h:WHOLE RUN'} : {t: wr, col: CREAM, head: true, v: live < 0 ? `${-live} FOUGHT` : 'NO FIGHTS', vcol: FAINT, k: 'h:WHOLE RUN'});      /* (a dungeon, 15 Dec: up from entering to leaving, every fight added in) */
   L.push({t: `DAMAGE · TOP ${M.top}`, col: GOLD, head: true}); rows(M.dmg, M.top, HARM);
   L.push({t: 'HEALING', col: GOLD, head: true}); rows(M.heal, METER.heal, GREEN);
   L.push({t: 'TOOK THE BLOWS', col: GOLD, head: true});      /* (15 Dec) the whole blows aimed at each, and under each the part ward, armour and shield soaked */
@@ -47,14 +48,15 @@ function linesOf(run, G, o){ const now = performance.now(), K = KEPT.get(run);
     if (now - K.keysAt < FM.calm || now - K.keysAt >= FM.steady) held();      /* (just reordered, or a reorder due and waiting for the numbers to settle: all as shown) */
     else { const by = new Map(L.map(l => [l.k, l])); L = K.L.map(l => { const n = by.get(l.k); return n ? Object.assign({}, l, {v: n.v}) : l; }); keys = K.keys; keysAt = K.keysAt; if (!same(L, K.L)) valsAt = now; } }
   else if (K && K.keys === keys){ if (now - K.keysAt < FM.calm) held(); else { keysAt = K.keysAt; if (!same(L, K.L)) valsAt = now; } }
-  for (const l of L) l.s = l.v != null ? fit(l.t, FM.w - 12 - textWidth(l.v)) : l.t;      /* (each line's words fitted once, beside its number) */
-  KEPT.set(run, {at: now, fight: !!o.fight, live, onAt: run.inFight ? now : K ? K.onAt : 0, keys, keysAt, valsAt, L, order: M.order, orderAt: M.orderAt}); return L; }
+  for (const l of L) l.s = l.v != null ? fit(l.t, mw - 12 - textWidth(l.v)) : fit(l.t, mw - 8);      /* (each line's words fitted once, beside its number) */
+  KEPT.set(run, {at: now, mw, fight: !!o.fight, live, onAt: run.inFight ? now : K ? K.onAt : 0, keys, keysAt, valsAt, L, order: M.order, orderAt: M.orderAt}); return L; }
 
 /* draws the meter at (x, y), no taller than maxH; o: {fight (this fight alone), whole (a dungeon's whole run, with a head
-   saying which fight is on), beast (a great beast's harm by id)}.
+   saying which fight is on), beast (a great beast's harm by id), w (its width, FM.w when not given: in a dungeon the
+   minimap's own, 412)}.
    Returns its rectangle (for the HUD's reserve), or null when nothing was drawn */
 export function drawMeter(hud, g, run, x, y, maxH, o = {}){
-  if (!run || !run.tal) return null; const w = FM.w, tap = hud.thumb(0);
+  if (!run || !run.tal) return null; const w = o.w || FM.w, tap = hud.thumb(0);
   if (hud.meterHide){ const lab = 'METER', cw = textWidth(lab) + 12, cx = x + w - cw;
     nine(g, 'plate', cx, y, cw, 14, 4); T(g, lab, cx + cw/2, y + 4, GOLD, 'center');
     const hw = Math.max(cw, tap); hud.hits.push({x: x + w - hw, y, w: hw, h: tap, fn: () => { hud.meterHide = false; }, tip: 'fightMeter'});
