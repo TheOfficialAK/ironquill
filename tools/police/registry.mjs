@@ -124,7 +124,8 @@ import * as HRM from './hallrooms.mjs';      // the Guild Quarter's rooms (iq-m5
 import * as AWY from './away.mjs';      // time away's worth and no replay on return (iq-m5-072)
 import * as SVC from './savecompat.mjs';
 import * as AF406 from './askfirst406.mjs';      // asking first before a change hard to take back (iq-m5-406)
-import * as ID408 from './ids408.mjs';      // the PACK at a glance: no raw ids, no spares (iq-m5-408)
+import * as ID408 from './ids408.mjs';
+import * as TH413 from './theft413.mjs';      // stolen pieces won back: a lead, the fence, the guild that holds it, one copy, the save (413)      // the PACK at a glance: no raw ids, no spares (iq-m5-408)
 import * as WO15 from './watchown.mjs';      // watching only your own sends; the Steward's kept in the feed to watch (the owner, 15 Dec)
 import * as DIS280 from './dismiss280.mjs';      // letting a hero go: DISMISS on the hero page (iq-m5-280)
 import * as PO410 from './partyout410.mjs';      // REMOVE FROM PARTY on the hero page (15 Dec)
@@ -171,6 +172,7 @@ import * as RCH from './reach.mjs';      // the table of sheets: every sheet in 
 import * as A136 from './fixA136.mjs';      // the next stop held, raids that come when they say, tolls gone round, the Cult's last chapter said plainly (iq-m5-136)
 import * as LEG414 from './legs414.mjs';      // walking figures never lose their legs (iq-m5-407)
 import * as GLOW408 from './glow408.mjs';     // a glowing outline lines up with its piece (iq-m5-408)
+import * as STILL413 from './still413.mjs';      // the still frame kept on the graphics chip too (413)
 import * as S154 from './stride154.mjs';      // feet that never slide: steps match the ground covered (iq-m5-154)
 import * as UL113 from './unitlight.mjs';      // people lit as a whole, the whole screen (iq-m5-113)
 import * as MEM325 from './mem325.mjs';      // memory kept in bounds on a long watch (iq-m5-325)
@@ -286,6 +288,7 @@ export function registry(o = {}){
     ['static', 'the table of sheets and their reach', () => RCH.stat()],
     ['data', 'walking figures never lose their legs (iq-m5-407)', () => LEG414.check()],
   ['data', 'a glowing outline lines up with its piece (iq-m5-408)', () => GLOW408.check()],
+  ['data', 'the still frame kept on the graphics chip, pixel for pixel (413)', () => STILL413.check()],
     ['static', 'the drawing lint: no canvas made each frame, no pixel at a time in a loop (iq-m5-405)', () => DLINT.check()], ['static', 'every scene\'s frame budget checked before a deploy (iq-m5-405)', () => DLINT.reach()],
   ['static', 'the UI guards wired', () => UG215.statics()], ['data', 'tap areas grown, never shared', () => UG215.data()], ['sim', 'the chronicle in three lines', () => UG215.sim(quick ? {runs: [[12, 1, 0], [36, 5, 1]]} : {})], ['tools', 'the navigation round trip and the anti-flicker probe', () => UG215.tools()],
   ['data', 'one number formatter', () => NUM215.data()], ['static', 'numbers grouped by the formatter', () => NUM215.statics()], ['sim', 'no raw numbers on any surface', () => NUM215.sim(quick ? {days: 6, runs: [[11, 1], [41, 5]]} : {})],
@@ -420,6 +423,7 @@ export function registry(o = {}){
     ['static', 'two saves: the start page\'s buttons and the hold', () => TWO223.statics()], ['sim', 'two saves: exactly two, never one lost, never without the hold', () => TWO223.sim()],
     ['data', 'asking first: the card, every change that asks, nothing the game does itself', () => AF406.data()],
     ['data', 'the pack at a glance: real place names, never raw ids; better for someone, else scrap, else sell (iq-m5-408)', () => ID408.data()],
+    ['data', 'stolen pieces won back: a lead for each, the fence, the guild that holds it, never two copies, the save (413)', () => TH413.data()],
     ['data', 'watching your own sends: marked by a tap, never by the clock, the words', () => WO15.data()], ['sim', 'watching your own sends: a tap marks, the clock does not, the decision', () => WO15.sim()],
     ['data', 'letting a hero go: the hold, the card, tips, talk', () => DIS280.data()], ['sim', 'letting a hero go: refused and allowed, gear, ledger, squads, nothing left dangling', () => DIS280.sim()], ['sim', 'letting a hero go: reading it never changes the save', () => DIS280.determinism()], ['data', 'out of the party: the button above DISMISS, asked first, tips', () => PO410.data()], ['sim', 'out of the party: Company and squad heroes stay in the guild, the seat waits for you', () => PO410.sim()],
     ['data', 'run cards: tips, handbook, sheets, openings, trim', () => RC290.data()], ['sim', 'run cards: every kind written, read whole, opened from the feed, bounded', () => RC290.sim({days: quick ? 40 : 60})], ['sim', 'run cards: the record never changes the sim', () => RC290.determinism({days: quick ? 20 : 30})],

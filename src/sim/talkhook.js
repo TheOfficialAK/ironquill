@@ -31,7 +31,7 @@ export const EVENT_FAM = Object.assign({},
   fam('road:crossing', 'bridge bridgemend newbridge ford toll ferryman shoe'),
   fam('water:danger', 'pirates squall seabeast overboard'),
   fam('water:calm', 'fogbank passenger fishing stowaway harbourtoll stranded'),
-  fam('street:trouble', 'purse brawl swindle debt rats thief insult heckle watch rivals'),
+  fam('street:trouble', 'purse brawl swindle debt rats thief insult heckle watch rivals fence'),
   fam('street:light', 'child urchin footman admirer bout bucket horse bard ring eel apprentice dice veteran children sickbed snowball ashcough gulls channel sheep'),
   fam('town:feast', 'market tourney procession saintsday horsefair lanterns circus recruiting'),
   fam('town:trouble', 'fire fever preacher flood execution rats storm council'));

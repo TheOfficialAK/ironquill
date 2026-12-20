@@ -12,13 +12,20 @@
    patch is cleared and every entry that touches it is laid again, in order, clipped to it, so the picture is the same
    pixel for pixel as painting the whole frame. When the camera moves the frame is drawn as before (nothing is kept);
    when it stops, the picture is kept from the next frame. A view-only change: what is shown is unchanged. */
-export const STILL = globalThis.__IQ_STILLFRAME = {      /* (its own name: __IQ_STILL is the start page's list of baked layers for tools/startstill.cjs, and the start page pushed onto this, iq-m5-401) */
+import { BatchContext, GLCanvas, onGpuPressure, GPU_MEM } from '../gfx/glbatch.js';      // the kept picture on the graphics chip (413)
+export const STILL =globalThis.__IQ_STILLFRAME = {      /* (its own name: __IQ_STILL is the start page's list of baked layers for tools/startstill.cjs, and the start page pushed onto this, iq-m5-401) */
   on: true, frame: 0, rec: null, maxDirty: .45, tile: 16,
   /* a busy scene (a town's square on a market day, a crowd at a happening): when that many frames in a row changed too much
      to patch (each one recorded, then laid whole, costs more than drawing as before), the view draws as before for so many
      frames, then tries keeping the picture again (iq-m5-403, the towns: draw the still parts once) */
   busy: {after: 3, rest: 45},
-  n: {frames: 0, direct: 0, full: 0, part: 0, ops: 0, replayed: 0, dirty: 0, snaps: 0, bad: 0, rest: 0}};
+  /* on the graphics chip too (413; the user's iPhone 16 Pro, 19 Dec: the guild hall at 16 frames a second, some 3,500 to 4,000
+     calls a frame against its budget of 500, because the still frame stood aside whenever the chip drew): the kept picture is a
+     layer on the chip (gfx/glbatch.js layer), patched there box by box and laid on the screen as one quad. gpu false: the chip
+     draws every frame whole, as before 413. Each view kept so is let go when the chip runs short (onGpuPressure) or the app is
+     put away, and never made where it would take the chip past its hard ceiling (gfx/glbatch.js GPU_MEM) */
+  gpu: true, gpuIdle: 1500,
+  n: {frames: 0, direct: 0, full: 0, part: 0, ops: 0, replayed: 0, dirty: 0, snaps: 0, bad: 0, rest: 0, gpu: 0, rects: 0, noRoom: 0, letGo: 0}};
 
 const IDS = new WeakMap(); let NEXT_ID = 1;
 /* a Path2D that tells the still frame what it holds (iq-m5-405): keyedPath() a new one, pathKey(p, ...numbers) the shape's
@@ -30,7 +37,9 @@ const idOf = o => { let v = IDS.get(o); if (!v){ v = NEXT_ID++; IDS.set(o, v); }
 let VER = 0;
 /* a canvas's contents' version: every call that paints into it, and every resize, moves it on */
 const PAINTS = ['drawImage', 'fillRect', 'fill', 'stroke', 'fillText', 'strokeText', 'putImageData', 'clearRect', 'strokeRect', 'reset'];
-function touch(c){ if (!c) return; if (c.__rf === STILL.frame && STILL.rec) STILL.rec.snap(c); c.__v = ++VER; }
+/* (413: a layer kept on the chip, gfx/glbatch.js GLCanvas, keeps its own __v for its size, which its context reads to know it
+   was resized; what is painted into it moves __pv on instead) */
+function touch(c){ if (!c) return; if (c.__rf === STILL.frame && STILL.rec) STILL.rec.snap(c); if (c.__glLayer) c.__pv = ++VER; else c.__v = ++VER; }
 /* a canvas call wrapped: what runs first, then the call itself with the same arguments, passed on as they came (no array
    made for them: some thousands of calls a frame in a busy town, each one of them twice wrapped, iq-m5-404) */
 export function passOn(f, pre){ return function(a, b, c, d, e, g, h, i, j){ pre.call(this);
@@ -42,6 +51,15 @@ export function instrument(ctxProto, canvasProtos){
   for (const P of canvasProtos || []){ if (!P || P.__still) continue; P.__still = true;
     for (const k of ['width', 'height']){ const D = Object.getOwnPropertyDescriptor(P, k); if (!D || !D.set) continue;
       Object.defineProperty(P, k, {configurable: true, enumerable: D.enumerable, get: D.get, set(v){ touch(this); D.set.call(this, v); }}); } } }
+/* the chip's contexts (413, gfx/glbatch.js BatchContext and GLCanvas): a call that paints into a layer kept on the chip moves
+   that layer's version on, as a canvas's is, and a layer drawn this frame and about to be painted over, or resized or let go,
+   is kept as it was for the entries that drew it; the screen's own context (no layer, T null) is left as it is */
+export function instrumentGL(ctxProto, layerProto){
+  if (ctxProto && !ctxProto.__stillGL){ ctxProto.__stillGL = true;
+    for (const k of PAINTS){ const f = ctxProto[k]; if (typeof f !== 'function') continue; ctxProto[k] = passOn(f, function(){ if (this.T) touch(this.T); }); } }
+  if (layerProto && !layerProto.__stillGL){ layerProto.__stillGL = true;
+    for (const k of ['width', 'height']){ const D = Object.getOwnPropertyDescriptor(layerProto, k); if (!D || !D.set) continue;
+      Object.defineProperty(layerProto, k, {configurable: true, enumerable: D.enumerable, get: D.get, set(v){ if ((Math.max(0, v | 0)) !== D.get.call(this)) touch(this); D.set.call(this, v); }}); } } }
 export function instrumentBrowser(){
   if (typeof CanvasRenderingContext2D !== 'undefined') instrument(CanvasRenderingContext2D.prototype, [typeof HTMLCanvasElement !== 'undefined' ? HTMLCanvasElement.prototype : null]);
   if (typeof OffscreenCanvasRenderingContext2D !== 'undefined') instrument(OffscreenCanvasRenderingContext2D.prototype, [typeof OffscreenCanvas !== 'undefined' ? OffscreenCanvas.prototype : null]); }
@@ -92,7 +110,7 @@ function stHashBy(st, K){ const H = st._hx || (st._hx = []); if (H[K[0]]) return
 let SCR = null;      // (the gradients' scratch, shared: a gradient made on it fills on any canvas)
 class Recorder {
   constructor(real){ this._init(real); }
-  _init(real){ this.real = real; this.canvas = real.canvas; this.ops = []; this.stack = []; this.path = []; this.pb = null; this.ph = [0, 0]; this.refs = new Map(); this.bad = 0; this._ = null;
+  _init(real){ this.real = real; this.canvas = real.canvas; this.ops = []; this.stack = []; this.path = []; this.pb = null; this.ph = [0, 0]; this.refs = new Map(); this.bad = 0; this._ = null; this.snapped = null;
     const st = {t: ID6, dash: [], clips: null}; for (const k of PK){ const v = real[k]; st[k] = v === undefined ? PROPS[k] : v; }
     try { const m = real.getTransform(); st.t = [m.a, m.b, m.c, m.d, m.e, m.f]; } catch (e){}
     try { st.dash = real.getLineDash().slice(); } catch (e){}
@@ -130,6 +148,12 @@ class Recorder {
   clip(a, b){ const P = a && typeof a === 'object' ? a : null, rule = P ? b : a, c = {path: P ? null : this.path.slice(), p2: P, rule: rule || 'nonzero', bb: P ? null : this.pb && this.pb.slice()};
     const a1 = A1, a2 = A2; A1 = this.ph[0] ^ 0x51ed; A2 = this.ph[1]; mixS(c.rule); if (P) mixI(idOf(P)); c.h1 = A1; c.h2 = A2; A1 = a1; A2 = a2;
     this._set('clips', (this.st.clips || []).concat([c])); }
+  /* on the graphics chip (413): the views see the chip as they do drawing straight on it (a piece's picture made a layer
+     there, gfx/glbatch.js layer), so a frame recorded draws the same pictures as one drawn whole */
+  get __gpu(){ return !!this.real.__gpu; }
+  get chip(){ return this.real.chip; }
+  layer(w, h){ return this.real.layer(w, h); }
+  keepOnChip(src){ return this.real.keepOnChip(src); }
   isPointInPath(){ this.bad++; return false; }
   isPointInStroke(){ this.bad++; return false; }
   // what is made, not painted: made on a scratch context, each given a key by what it is
@@ -174,11 +198,14 @@ class Recorder {
     if (STILL.debug) op.src = (new Error().stack.split('\n')[3] || '').replace(/^.*\/src\//, '').replace(/\)$/, '');      // (tools only: where it was drawn from)
     op.c1 = A1; op.c2 = A2; A1 = a1; A2 = a2; this.ops.push(op); }
   // a canvas drawn from this frame about to be painted over: what it held is kept for the entries that drew it
-  snap(c){ const L = this.refs.get(c); c.__rf = -1; if (!L) return; STILL.n.snaps++; const cp = mk(c.width, c.height); if (cp && c.width && c.height){ cp.getContext('2d').drawImage(c, 0, 0); for (const op of L) op.img = cp; } this.refs.delete(c); }
+  snap(c){ const L = this.refs.get(c); c.__rf = -1; if (!L) return; STILL.n.snaps++;
+    if (c.__glLayer){ const cp = c.width && c.height ? spare(c) : null;      // (a layer on the chip: copied there, layer to layer, into one kept from an earlier frame's copies where one is its size)
+      if (cp){ const q = cp.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1; q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, cp.width, cp.height); q.drawImage(c, 0, 0); for (const op of L) op.img = cp; (this.snapped || (this.snapped = [])).push(cp); } this.refs.delete(c); return; }
+    const cp = mk(c.width, c.height); if (cp && c.width && c.height){ cp.getContext('2d').drawImage(c, 0, 0); for (const op of L) op.img = cp; } this.refs.delete(c); }
 }
 for (const k of PK) Object.defineProperty(Recorder.prototype, k, {get(){ return this.st[k]; }, set(v){ this._set(k, typeof v === 'number' && k === 'globalAlpha' && !(v >= 0 && v <= 1) ? this.st[k] : v); }});
 function grad(g, key){ if (!g) return g; STYLE_KEY.set(g, key); const add = g.addColorStop; g.addColorStop = function(o, c){ STYLE_KEY.set(this, STYLE_KEY.get(this) + '|' + o + ':' + c); return add.call(this, o, c); }; return g; }
-function imgKey(img){ return idOf(img) + ':' + (img.__v || 0) + ':' + (img.complete === false ? 0 : img.naturalWidth || img.width || 0); }
+function imgKey(img){ return idOf(img) + ':' + (img.__v || 0) + (img.__pv ? '.' + img.__pv : '') + ':' + (img.complete === false ? 0 : img.naturalWidth || img.width || 0); }
 function quad(t, x, y, w, h){ const xs = [x, x + w], ys = [y, y + h], b = [Infinity, Infinity, -Infinity, -Infinity];
   for (const u of xs) for (const v of ys){ const X = t[0]*u + t[2]*v + t[4], Y = t[1]*u + t[3]*v + t[5]; if (X < b[0]) b[0] = X; if (Y < b[1]) b[1] = Y; if (X > b[2]) b[2] = X; if (Y > b[3]) b[3] = Y; } return b; }
 function grow(b, e){ b[0] -= e; b[1] -= e; b[2] += e; b[3] += e; return b; }
@@ -205,25 +232,70 @@ function verify(cv, ops, W, H){ const S = mk(W, H), X = S && S.getContext('2d');
   const a = X.getImageData(0, 0, W, H).data, b = cv.getContext('2d').getImageData(0, 0, W, H).data; let off = 0;
   for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) + Math.abs(a[i + 3] - b[i + 3]) > 8) off++;
   STILL.n.checked = (STILL.n.checked || 0) + 1; STILL.n.off = (STILL.n.off || 0) + off; }
+/* the same on the chip (413): every entry laid whole on a layer of its own there and read back beside the patched one (tools only:
+   a read back waits on the chip) */
+function verifyGL(g, cv, ops, W, H){ const S = g.layer(W, H), X = S.getContext('2d'), A = {}; for (const o of ops) lay(X, o, A);
+  const a = X.getImageData(0, 0, W, H).data, b = cv.getContext('2d').getImageData(0, 0, W, H).data; S.width = 0; S.height = 0; let off = 0;
+  for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) + Math.abs(a[i + 3] - b[i + 3]) > 8) off++;
+  STILL.n.checked = (STILL.n.checked || 0) + 1; STILL.n.off = (STILL.n.off || 0) + off; }
+
+/* the kept pictures on the chip (413), each view's: let go when the chip runs short and the view has not drawn for a while, or
+   when the app is put away (made again, whole, the next time the view stands still); never made past the chip's hard ceiling,
+   counted with the scratch texture its context may make beside it (gfx/glbatch.js scratch) */
+const KEPT = new Set(), MB = 1048576;
+const msNow = () => typeof performance !== 'undefined' ? performance.now() : Date.now();
+/* the copies of layers painted over in a frame (Recorder.snap) are kept, a few, for the next frame's copies: not a new texture
+   on the chip for each one each frame */
+const SPARE = [];
+function spare(c){ const i = SPARE.findIndex(L => L.chip === c.chip && L.width === c.width && L.height === c.height); return i >= 0 ? SPARE.splice(i, 1)[0] : c.getContext('2d').layer(c.width, c.height); }
+function unspare(L){ for (const c of L){ if (SPARE.length < 8 && c.width) SPARE.push(c); else { c.width = 0; c.height = 0; } } }
+function dropSnaps(K){ if (!K.snapped) return; unspare(K.snapped); K.snapped = null; }
+function letGo(K){ const C = K.cv; if (C && C.__glLayer){ C.width = 0; C.height = 0; K.cv = null; STILL.n.letGo++; } K.ops = null; dropSnaps(K); KEPT.delete(K); }
+onGpuPressure((need, why) => { const t = msNow(); for (const K of [...KEPT]) if (why === 'hidden' || t - (K.t || 0) > 250) letGo(K); for (const c of SPARE.splice(0)){ c.width = 0; c.height = 0; } });
+function gpuRoom(K, g){ const ch = g.chip; if (!ch || ch.lost || typeof g.layer !== 'function' || typeof ch.memMB !== 'function') return false;
+  const W = g.canvas.width, H = g.canvas.height, C = K.cv, mine = C && C.__glLayer && C.chip === ch;
+  if (mine && C.width === W && C.height === H) return true;
+  const need = (W*H - (mine ? C.width*C.height : 0))*8/MB;
+  if (ch.memMB() + need <= GPU_MEM.hard) return true; STILL.n.noRoom++; return false; }
+/* the patch as a few boxes on the chip (413): a box is the chip's own clip (a scissor), a clip of another shape is drawn on its
+   scratch canvas, so the marked tiles are joined into boxes (runs along a row, carried down while the rows below match), on a
+   coarser grid the more boxes there would be */
+function patchBoxes(mark, tw, th, W, H){ const TS = STILL.tile; let out = null;
+  for (const k of [1, 2, 4, 8, 16]){ const cw = Math.ceil(tw/k), ch = Math.ceil(th/k), C = new Uint8Array(cw*ch), used = new Uint8Array(cw*ch); out = [];
+    for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) if (mark[y*tw + x]) C[((y/k) | 0)*cw + ((x/k) | 0)] = 1;
+    for (let y = 0; y < ch; y++){ let x = 0; while (x < cw){ const i = y*cw + x; if (!C[i] || used[i]){ x++; continue; } const s = x; while (x < cw && C[y*cw + x] && !used[y*cw + x]) x++;
+      let y1 = y + 1; for (; y1 < ch; y1++){ let ok = true; for (let q = s; q < x; q++) if (!C[y1*cw + q] || used[y1*cw + q]){ ok = false; break; } if (!ok) break; }
+      for (let yy = y; yy < y1; yy++) for (let q = s; q < x; q++) used[yy*cw + q] = 1;
+      out.push([s*k*TS, y*k*TS, Math.min(W, x*k*TS), Math.min(H, y1*k*TS)]); } }
+    if (out.length <= 64) break; }
+  return out; }
 
 /* the frame: begin (a recorder, or null to draw as before), end (the kept picture brought up to date and laid on the screen) */
 /* same0: the one recorder kept for this view, made new each frame (a page's laid-out blocks are kept by the context they
    were laid out for, collectsheet.js, and their drawing goes to that context: the same stand-in every frame) */
-export function stillBegin(V, g, stamp, same0){
+/* gpu: the caller's own word that its frame may be kept on the chip when the chip draws it (view/world.js, 413); without it a
+   frame the chip draws is drawn whole, as before */
+export function stillBegin(V, g, stamp, same0, gpu){
   STILL.frame++; STILL.n.frames++;
-  const K = V._still || (V._still = {stamp: null, cv: null, ops: null, A: null, fulls: 0, rest: 0});
+  const K = V._still || (V._still = {stamp: null, cv: null, ops: null, A: null, fulls: 0, rest: 0}); K.t = msNow();
+  if (KEPT.size) for (const Q of [...KEPT]) if (Q !== K && K.t - (Q.t || 0) > STILL.gpuIdle) letGo(Q);      // (another view's kept picture on the chip, not drawn for a while, let go)
   const same = K.stamp && stamp.length === K.stamp.length && stamp.every((v, i) => v === K.stamp[i]);
   K.stamp = stamp;
-  if (K.rest > 0 && same){ K.rest--; K.ops = null; STILL.n.direct++; STILL.n.rest++; STILL.rec = null; return null; }      // (a busy scene resting: drawn as before)
-  if (!STILL.on || !same || !g || !g.canvas || g.__gpu){ K.ops = null; K.fulls = 0; K.rest = 0; STILL.n.direct++; STILL.rec = null; return null; }      // (the camera moved: drawn as before, the picture kept from the next frame)
+  if (K.rest > 0 && same){ K.rest--; K.ops = null; dropSnaps(K); STILL.n.direct++; STILL.n.rest++; STILL.rec = null; return null; }      // (a busy scene resting: drawn as before)
+  const chipOk = !(g && g.__gpu) || (gpu && STILL.gpu && g.canvas && gpuRoom(K, g));      // (on the chip: only where its caller asked, and the chip has room)
+  if (!STILL.on || !same || !g || !g.canvas || !chipOk){ K.ops = null; dropSnaps(K); K.fulls = 0; K.rest = 0; STILL.n.direct++; STILL.rec = null; return null; }      // (the camera moved: drawn as before, the picture kept from the next frame)
+  if (g.__gpu){ STILL.n.gpu++; KEPT.add(K); }
   const R = same0 && K.rec && K.rec.real === g ? K.rec._init(g) : new Recorder(g); if (same0) K.rec = R; STILL.rec = R; return R; }
 export function stillEnd(V, R, g){
   STILL.rec = null; const K = V._still, W = g.canvas.width, H = g.canvas.height, ops = R.ops; STILL.n.ops += ops.length;
   for (const c of R.refs.keys()) c.__rf = -1;
   // each entry's key with the one before it: anything that moved in the order is new
   for (let i = 0; i < ops.length; i++){ const o = ops[i], p = i ? ops[i - 1] : null; o.h = o.c1 + ':' + o.c2 + (p ? ':' + p.c1 : ''); }
+  const gpu = !!g.__gpu; if (K.cv && (!!K.cv.__glLayer !== gpu || (gpu && K.cv.chip !== g.chip))) letGo(K), K.cv = null;      // (drawn on the chip and now not, or on another chip: made again)
   const opsIn = !!K.ops, sized = !K.cv || K.cv.width !== W || K.cv.height !== H;
-  if (!K.cv || K.cv.width !== W || K.cv.height !== H){ K.cv = mk(W, H); K.ops = null; }
+  if (!K.cv || K.cv.width !== W || K.cv.height !== H){ if (gpu && K.cv){ K.cv.width = W; K.cv.height = H; } else K.cv = gpu ? g.layer(W, H) : mk(W, H); K.ops = null; }
+  if (gpu) KEPT.add(K);
+  const prevSnaps = K.snapped; K.snapped = R.snapped; R.snapped = null;
   const X = K.cv && K.cv.getContext('2d'); if (!X){ for (const o of ops){ const A = {}; lay(g, o, A); } return; }
   const first = !K.ops; let full = first || R.bad > 0, TS = STILL.tile, tw = Math.ceil(W/TS), th = Math.ceil(H/TS), mark = null, nd = 0;
   if (R.bad) STILL.n.bad++;
@@ -237,6 +309,18 @@ export function stillEnd(V, R, g){
   if (STILL.debug) (STILL.why || (STILL.why = [])).push(first ? (sized ? 'size' : opsIn ? 'first?' : 'new') : R.bad ? 'bad' : full ? 'busy' : 'ok');      // (tools only: why a frame was laid whole)
   const A = {};
   if (full){ X.save(); X.setTransform(1, 0, 0, 1, 0, 0); X.clearRect(0, 0, W, H); X.restore(); for (const o of ops) lay(X, o, A); STILL.n.full++; STILL.n.replayed += ops.length; STILL.n.dirty += 1; }
+  else if (nd && gpu){ STILL.n.part++; STILL.n.dirty += nd/(tw*th);
+    // (on the chip, 413: box by box, each its own clip, each box cleared whole: every entry that touches a box laid in every box
+    // it meets, in order. The boxes cover more than the marked tiles, so an entry is asked of the boxes, not of the marks)
+    const boxes = patchBoxes(mark, tw, th, W, H), BM = new Uint8Array(tw*th);
+    for (const r of boxes) for (let y = Math.floor(r[1]/TS); y < Math.min(th, Math.ceil(r[3]/TS)); y++) for (let x = Math.floor(r[0]/TS); x < Math.min(tw, Math.ceil(r[2]/TS)); x++) BM[y*tw + x] = 1;
+    const SAT = new Int32Array((tw + 1)*(th + 1)); for (let y = 0; y < th; y++){ let rs = 0; for (let x = 0; x < tw; x++){ rs += BM[y*tw + x]; SAT[(y + 1)*(tw + 1) + x + 1] = SAT[y*(tw + 1) + x + 1] + rs; } }
+    const hit = b => { const x0 = Math.max(0, Math.floor(b[0]/TS)), y0 = Math.max(0, Math.floor(b[1]/TS)), x1 = Math.min(tw - 1, Math.floor(b[2]/TS)), y1 = Math.min(th - 1, Math.floor(b[3]/TS)); if (x1 < x0 || y1 < y0) return false;
+      return SAT[(y1 + 1)*(tw + 1) + x1 + 1] - SAT[y0*(tw + 1) + x1 + 1] - SAT[(y1 + 1)*(tw + 1) + x0] + SAT[y0*(tw + 1) + x0] > 0; };
+    const L = ops.filter(o => hit(o.bb)); let n = 0; STILL.n.rects += boxes.length;
+    for (const r of boxes){ const B = {}; X.save(); X.setTransform(1, 0, 0, 1, 0, 0); X.beginPath(); X.rect(r[0], r[1], r[2] - r[0], r[3] - r[1]); X.clip(); X.clearRect(r[0], r[1], r[2] - r[0], r[3] - r[1]);
+      for (const o of L){ const b = o.bb; if (b[0] <= r[2] && b[2] >= r[0] && b[1] <= r[3] && b[3] >= r[1]){ lay(X, o, B); n++; } } X.restore(); }
+    STILL.n.replayed += n; }
   else if (nd){ STILL.n.part++; STILL.n.dirty += nd/(tw*th);
     // the patch as rectangles (runs of marked tiles, a row at a time), and a table to ask quickly whether a box meets it
     const SAT = new Int32Array((tw + 1)*(th + 1)); for (let y = 0; y < th; y++){ let rs = 0; for (let x = 0; x < tw; x++){ rs += mark[y*tw + x]; SAT[(y + 1)*(tw + 1) + x + 1] = SAT[y*(tw + 1) + x + 1] + rs; } }
@@ -245,7 +329,8 @@ export function stillEnd(V, R, g){
     X.save(); X.setTransform(1, 0, 0, 1, 0, 0); X.beginPath();
     for (let y = 0; y < th; y++){ let x = 0; while (x < tw){ if (!mark[y*tw + x]){ x++; continue; } const s = x; while (x < tw && mark[y*tw + x]) x++; X.rect(s*TS, y*TS, (x - s)*TS, TS); } }
     X.clip(); X.clearRect(0, 0, W, H); let n = 0; for (const o of ops) if (hit(o.bb)){ lay(X, o, A); n++; } X.restore(); STILL.n.replayed += n; }
-  if (STILL.verify && !full && nd) verify(K.cv, ops, W, H);      // (tools: the patched picture against the frame laid whole)
+  if (STILL.verify && !full && nd){ if (gpu) verifyGL(g, K.cv, ops, W, H); else verify(K.cv, ops, W, H); }      // (tools: the patched picture against the frame laid whole)
+  if (prevSnaps) unspare(prevSnaps);      // (the layers kept for the last frame's entries: none of this frame's draws them)
   K.ops = ops;
   if (full && !first){ if (++K.fulls >= STILL.busy.after){ K.fulls = 0; K.rest = STILL.busy.rest; } } else K.fulls = 0;      // (too busy to patch: rest)
   // the kept picture on the screen, in plain settings; then the screen given the settings the scene had reached
@@ -262,3 +347,4 @@ function settle(g, R){
   const B = {}; for (const s of R.stack){ applySt(g, s, B); setT(g, s.t, B); if (s.clips) for (const c of s.clips){ if (c.p2) g.clip(c.p2, c.rule); else { g.beginPath(); for (const [k, a, t] of c.path){ g.setTransform(...t); g[k](...a); } g.clip(c.rule); } } g.save(); B.t = null; }
   applySt(g, R.st, B); setT(g, R.st.t, B); if (R.st.clips) for (const c of R.st.clips){ if (c.p2) g.clip(c.p2, c.rule); else { g.beginPath(); for (const [k, a, t] of c.path){ g.setTransform(...t); g[k](...a); } g.clip(c.rule); } } g.setTransform(...R.st.t); g.beginPath(); for (const [k, a, t] of R.path){ g.setTransform(...t); g[k](...a); } g.setTransform(...R.st.t); }
 if (typeof document !== 'undefined') instrumentBrowser();
+instrumentGL(BatchContext.prototype, GLCanvas.prototype);      // (the chip's own contexts and layers, 413)

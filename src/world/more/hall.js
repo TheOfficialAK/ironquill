@@ -8,8 +8,10 @@ const Z = ['hall'], RV = ['rival'];
 export const HALL = {
   grandhearth: {g: 'decor', foot: [3, 1], turns: 4, cm: [382, 430], front: [0, 'wall'], light: 'hearth', solo: true, zones: Z,
     life: {use: 'warm', n: 6}, use: ['warm', .3, 'warmed at by the household and the heroes, a log put on, the kerb sat on', {by: 'steward|servant|cook', hall: ['hero', 'porter', 'butler', 'novice'], folk: true}]},
-  hx_inglesettle: {g: 'furniture', foot: [2, 1], turns: 4, cm: [154, 174], front: [0, 'free'], zones: Z, life: {use: 'sit', n: 2},
-    seat: {spots: [[0.55, 0.6], [1.45, 0.6]], face: 'front', h: 8.2, rest: 1, what: 'the inglenook settle by the great hearth, room for two'}},
+  hx_inglesettle: {g: 'furniture', foot: [2, 1], turns: 4, cm: [140, 160], front: [0, 'free'], zones: Z, life: {use: 'sit', n: 2},
+    seat: {spots: [[0.55, 0.6], [1.45, 0.6]], face: 'front', h: 6, rest: 1, what: 'the high-backed inglenook settle on the far side of the great hearth, room for two'}},
+  hx_firesettle: {g: 'furniture', foot: [2, 1], turns: 4, cm: [78, 96], front: [0, 'free'], zones: Z, life: {use: 'sit', n: 2},
+    seat: {spots: [[0.55, 0.6], [1.45, 0.6]], face: 'front', h: 6, rest: 1, what: 'the low-backed settle on the near side of the great hearth, room for two'}},
   hx_bearrug: {g: 'decor', foot: [2, 2], turns: 4, cm: [17, 19], front: [0, 'free'], b: 'walk', solo: true, zones: Z, life: {use: 'warm', n: 3},
     exempt: 'a bearskin before the great fire, walked and lain on'},
   hx_logbasket: {g: 'furniture', foot: [1, 1], turns: 4, cm: [63, 71], front: [0, 'free'], zones: Z, life: {use: 'tend', n: 1},

@@ -81,16 +81,47 @@ export function hallModels(MODELS, MAT, P){
     s.push(rod([.66, .96, 1.6], [2.34, .96, 1.6], .45, 'brass', NL)); for (const x of [.66, 2.34]) s.push(rod([x, .96, 1], [x, .96, 2], .5, 'brass', NL));
     s.push(rod([2.5, .92, 1.1], [2.56, .9, 9], .3, 'iron', NN), rod([2.58, .92, 1.1], [2.62, .9, 8.6], .3, 'iron', NN), sph(2.56, .9, 9.2, .5, 'brass', NN));
     return {w: 3, h: 1, solids: s}; };
-  // the inglenook settle (2x1): a high-backed settle of oak with a hood over it against the draught, cushioned, wings at
-  // its ends; turned to the fire
-  MODELS.hx_inglesettle = (lk) => { const s = [], c = CL[lk & 3];
-    s.push(box(.04, .3, 0, 1.96, .9, 5.6, 'oak'), box(.06, .9, .6, 1.94, .92, 5, 'oak', NL));                                  // the box seat, a lid over the log store
-    seatBox(s, .06, 1.94, .3, .92, 7, 'oak', c);
-    s.push(box(.04, .12, 0, 1.96, .32, 22, 'oak'), box(.02, .1, 22, 1.98, .9, 23.4, 'oak'), box(.06, .14, 21, 1.94, .9, 22, 'oak', NL));       // the high back and the hood
-    for (const x of [.02, 1.86]) s.push(box(x, .12, 0, x + .12, .92, 12, 'oak'), box(x, .7, 12, x + .12, .92, 22, 'oak'));                     // the wings
-    for (let k = 0; k < 4; k++) s.push(box(.18 + k*.45, .31, 9, .5 + k*.45, .33, 19, 'oak', NL));                                                // the back's fielded panels
-    s.push(box(.2, .33, 8.4, 1.8, .44, 12, c, NL));                                                                                               // a long bolster
-    return {w: 2, h: 1, solids: s, dims: {seat: 8.2}}; };
+  /* the inglenook's two settles (413; the owner, 20 Dec, of the settles by the great hearth: they "don't really look like
+     something people use"): built as a joiner builds a settle, never a chest with a cushion on it. Open underneath on
+     square legs with a stretcher, so the floor shows through; a seat of two planks on its rails at a sitter's hip (6 px,
+     the feast benches' height) with two squab cushions, a dip between them where two sit; arms on turned posts with a
+     knob at the front; a fur thrown over one end and down the front, a bolster at the other; the back of upright boards
+     between rails, each board its own part so the joints show. hx_inglesettle (the far side of the fire) high-backed to a
+     sitter's crown, with wings against the draught and a carved cresting; hx_firesettle (the eye's side, 412: a high back
+     there hid the fire's mouth) the same settle with a low back of spaced slats, the fire seen between them over it */
+  const settle = (lk, hi) => { const s = [], c = CL[lk & 3], m = 'oak', bd = 'wood', fur = lk & 2 ? 'hx_pelt' : 'hx_fur', SEAT = 5.2, TOP = hi ? 20.4 : 11.6;
+    // legs and their stretchers: the back legs run up as the back's posts; a middle pair under the joint of the two cushions
+    for (const x of [.04, .98, 1.88]) s.push(box(x, .82, 0, x + .08, .9, SEAT - .9, m));                                                        // front legs
+    for (const x of [.04, 1.88]) s.push(rod([x + .04, .2, 1.3], [x + .04, .86, 1.3], .7, m, NL));                                              // side stretchers
+    s.push(rod([.12, .86, 1.5], [1.88, .86, 1.5], .7, m, NL), rod([.12, .2, 1.5], [1.88, .2, 1.5], .7, m, NL));                                 // the long stretchers, front and back
+    // the seat: its front rail with a shaped lower edge, two planks along it, their joint showing
+    s.push(box(.04, .84, SEAT - 1.6, 1.96, .92, SEAT - .6, m));
+    for (let k = 0; k < 7; k++) s.push(ell(.18 + k*.27, .9, SEAT - 1.65, .1, .02, .35, m, NN));                                                 // the rail's scalloped edge (never straight cut)
+    s.push(box(.06, .24, SEAT - .6, 1.94, .56, SEAT, bd), box(.06, .565, SEAT - .6, 1.94, .9, SEAT - .05, bd));                                  // two planks, the front one a shade lower
+    // the back's posts and finials
+    for (const x of [.02, .98, 1.88]){ const top = x === .98 ? TOP - 1 : TOP + .6; s.push(box(x, .1, 0, x + .1, .26, top, m)); if (x !== .98) s.push(sph(x + .05, .18, top + .7, .75, m)); }
+    s.push(box(.06, .12, SEAT, 1.94, .26, SEAT + 1.2, m), box(.02, .08, TOP - 1.2, 1.98, .28, TOP, m));                                        // the bottom rail and the top rail
+    if (hi){ s.push(box(.06, .12, 12.4, 1.94, .25, 13.4, m));                                                                                    // the middle rail
+      // upright boards between the rails, each a part: a board a hair proud of the next, so every joint shows
+      for (const [a, b] of [[.12, .98], [1.08, 1.88]]){ const n = 4, w = (b - a)/n; for (let k = 0; k < n; k++){ const y0 = .14 + (k & 1)*.012;
+        s.push(box(a + k*w + .005, y0, SEAT + 1.2, a + (k + 1)*w - .005, y0 + .07, 12.4, bd, k ? NL : {}), box(a + k*w + .005, y0, 13.4, a + (k + 1)*w - .005, y0 + .07, TOP - 1.2, bd, k ? NL : {})); } }
+      // a carved cresting along the top rail, an arch over each sitter, and the wings against the draught, rounded over
+      for (const x of [.5, 1.5]){ for (let k = 0; k < 5; k++){ const t = (k - 2)/2; s.push(ell(x + t*.32, .18, TOP + .3 + (1 - t*t)*1.1, .1, .06, .7, m, k === 2 ? {} : NL)); } }
+      for (const x of [.01, 1.89]){ s.push(box(x, .1, 9.6, x + .1, .46, 15.6, m), ell(x + .05, .28, 15.6, .05, .18, 1.6, m)); } }
+    else { // a low back of spaced slats under its rail: the fire is seen between them and over it
+      for (let k = 0; k < 9; k++){ const x = .22 + k*.2; if (Math.abs(x - 1.03) < .1) continue; s.push(box(x - .04, .15, SEAT + 1.2, x + .04, .21, TOP - 1.2, bd, NL)); } }
+    // the arms on turned posts, a knob at the front of each; a wing's front post under its arm
+    for (const x of [.01, 1.89]){ s.push(box(x, .1, 9.2, x + .1, .9, 9.9, m), cyl(x + .05, .86, .04, SEAT, 9.2, m, NL), sph(x + .05, .87, 10.1, .75, m)); }
+    // two squab cushions, plumped (a dip between them where two sit), a bolster at one end, a fur over the other and down the front
+    for (const [a, b] of [[.12, 1.0], [1.02, 1.9]]) s.push(box(a, .28, SEAT, b, .86, SEAT + .6, c), ell((a + b)/2, .57, SEAT + .6, (b - a)/2*.92, .27, .42, c, NL));
+    s.push(ell(.3, .36, SEAT + 2.1, .16, .1, 1.5, c, NL), sph(.15, .36, SEAT + 2.1, .6, 'gold', NN));
+    s.push(ell(1.52, .6, SEAT + .95, .32, .3, .32, fur), box(1.28, .88, SEAT - 2.6, 1.76, .93, SEAT + .7, fur, NL));
+    for (let k = 0; k < 4; k++) s.push(ell(1.33 + k*.13, .905, SEAT - 2.6, .07, .03, .5 + .3*(k & 1), fur, NN));                                // the fur's ragged edge
+    // a tankard left on the arm
+    if (hi) s.push(cyl(.06, .7, .04, 9.9, 11.5, 'hx_pewter', NL), rod([.1, .7, 10.3], [.12, .7, 11.1], .3, 'hx_pewter', NN));
+    return {w: 2, h: 1, solids: s, dims: {seat: SEAT + .8}}; };
+  MODELS.hx_inglesettle = (lk) => settle(lk, true);
+  MODELS.hx_firesettle = (lk) => settle(lk, false);
   // a bearskin before the fire (2x2): the pelt laid flat, its head and paws, the claws
   MODELS.hx_bearrug = (lk) => { const s = [], m = lk & 1 ? 'hx_pelt' : 'hx_fur';
     s.push(ell(1, 1.05, .1, .62, .72, .5, m), ell(1, 1.5, .1, .45, .32, .45, m, NL));

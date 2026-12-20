@@ -1,17 +1,18 @@
 {
- "from": "e302a0a6",
+ "from": "work-413theft fe7c3e18 (413: the still frame on the GPU, hearth settles, legendaries never sold or left behind and the Steward never fitting a downgrade, stolen pieces won back; accepted by Alastair 20 Dec: \"Both as you suggest\"); seed 6100 now reaches rank C on day 443, renown on day 300 +9%",
  "days": 500,
  "values": {
   "4100": {
    "rankD": 129,
    "lv20": 134,
-   "renown300": 10108,
-   "rankC": 432
+   "renown300": 10136,
+   "rankC": 437
   },
   "6100": {
-   "rankD": 139,
-   "lv20": 142,
-   "renown300": 8370
+   "rankD": 132,
+   "lv20": 136,
+   "renown300": 9147,
+   "rankC": 443
   }
  }
 }

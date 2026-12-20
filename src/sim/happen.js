@@ -52,6 +52,7 @@ export const PIECES = {
   'street:gulls': {k: 'meet', svc: ['docks', 'fishmarket'], title: 'the gulls'},
   'street:channel': {k: 'meet', svc: ['docks'], title: 'a child in the water'},
   'street:sheep': {k: 'meet', title: 'sheep in the lane'},
+  'street:fence': {k: 'meet', svc: ['market', 'tavern', 'inn'], title: 'a fence'},      // a stolen piece bought back (sim/theft.js, 413)
   // ---- a town's event of the day: anyone may see it, hours long
   'town:market': {k: 'crowd', svc: ['market'], start: [7, 8], dur: 8, title: 'market day'},
   'town:tourney': {k: 'crowd', svc: ['arena'], start: [10, 12], dur: 5, title: 'a tournament'},
