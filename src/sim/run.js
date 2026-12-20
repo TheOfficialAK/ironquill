@@ -1270,6 +1270,7 @@ function doorStep(run){
    same odds as a Deathmark fall back (sim/away.js fallbackChance), and then they fight on and the danger is real. Twice a
    contract at most; a success costs what a fall back costs (a share of the finds, the boss remembers them) and the rear
    takes a parting blow. Never in a Deathmark lair (its own fall back), a road scene or a raid. */
+export const STALE = {secs: 180, drop: .02};      // a stalemate: no new low in the foes' health, by more than 2%, in three minutes of fighting (413)
 export const BACKOUT = {down: {Careful: 1, Steady: 2, Bold: 3}, hp: .35, won: .3, healer: .5, weight: {Careful: 1.4, Steady: 1.9, Bold: 2.6}, tries: 2, gap: 30, way: 8, parting: .12};      // (a first setting at the rest under .4 and the chokepoint's margins called it in most contracts lost at level: tightened)
 function backOut(run, heroes, near){
   if (run.scene || run.raid || (run.deathmark && run.arena) || (run.boTries || 0) >= BACKOUT.tries || run.t < (run.boNext || 0) || run.state !== 'run' || run.door) return;
@@ -3731,7 +3732,15 @@ function stepCore(run){
     if (run.stallT > 60){ run.state = 'lost'; run.endT = 3; logLine(run, 'The party will not go back into the arena. The Steward calls the retreat.', 'bad'); return; } }
   else run.stallT = 0;
   if (fighting && run.state === 'run' && run.arena && run.deathmark && run.site){ fallBack(run); if (run.state !== 'run') return; }
-  if (fighting && run.state === 'run' && run.site){ backOut(run, heroes, near); if (run.state !== 'run') return; }      // backing out when the danger is imminent and plain (iq-m5-225, the user's point 18)
+  if (fighting && run.state === 'run' && run.site){ backOut(run, heroes, near); if (run.state !== 'run') return; }
+  /* a stalemate (413, the Spire's third floor: Brann alone against spark-dancers their menders kept healing, an hour of
+     blows and no foe ever the worse for it): a fight in which the foes' health has made no new low in STALE.secs is one
+     neither side can win, and the leader takes the party out the way they came. Never a road scene, a raid or a Deathmark
+     arena (their own rules); a master's long fight always wears it down, so it never counts as one */
+  if (fighting && run.state === 'run' && !run.scene && !run.raid && !(run.deathmark && run.arena)){ const own = f => !f.minion && !f.summoned, H = near.reduce((a, f) => a + (own(f) ? Math.max(0, f.hp) : 0), 0), K = run.foes.reduce((a, f) => a + (f.alive || !own(f) ? 0 : 1), 0), Z = run.stale;      /* (a foe falling is ground given too, a fight fed by fresh foes still moving; a summoned one called again and again is not) */
+    if (!Z || Z.fight !== run.fightNo || H < Z.min*(1 - STALE.drop) || K > Z.k){ run.stale = {fight: run.fightNo, min: Z && Z.fight === run.fightNo ? Math.min(Z.min, H) : H, t: run.t, k: K}; }
+    else if (run.t - Z.t > STALE.secs){ const L = leader(run) || heroes[0]; run.fellBack = true; run.backedOut = true; run.state = 'lost'; run.endT = 3;
+      if (L) logLine(run, `${L.name} calls it off: neither side is giving ground. They go back the way they came.`, 'warn'); run.events.push({type: 'fallback', ok: true, stale: true}); return; } }      // backing out when the danger is imminent and plain (iq-m5-225, the user's point 18)
   if (fighting && !run.inFight){ run.inFight = true; run.fightNo = (run.fightNo || 0) + 1; run.fightT0 = run.t; talFight(run); openFight(run, heroes, near);
     for (const h of heroes) if (h.pwK && h.pwK.unseen && h.alive && !h.downed){ h.hidden = Math.max(h.hidden || 0, run.t + h.pwK.unseen); pwFire(run, h, pwOfKind(h, 'unseen')); }      // Mistweave (iq-m5-219): unseen for the fight's first moments
     for (const h of heroes) if (h.pwK && h.pwK.fightWard && h.alive && !h.downed){ h.ward = Math.round((h.ward || 0) + h.maxHp*h.pwK.fightWard); h.wardT = 4; run.events.push({type: 'ward', id: h.id}); pwFire(run, h, pwOfKind(h, 'fightWard')); }      /* Morning Oath (iq-m5-199) */ const L = leader(run); if (L) say(run, L, 'fight'); for (const h of heroes){ h.patient = null; h.saveBash = null; h.addsCall = 0; if (h.act){ h.act.prop.claim = 0; h.act = null; h.anim.work = 0; } } }
