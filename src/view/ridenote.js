@@ -65,7 +65,11 @@ function scan(h, g){ const t = nowS(); if (S.g === g && t - S.last < RIDE_NOTE.e
     S.list.push({P, at: t, auto: (P.phase === 'out' && !P.ally || P.phase === 'in') && autoPlays(g, P.kind, P.own)}); }
   if (S.seen.size > 400) S.seen = new Set(rides.map(P => P.key));
   while (S.list.length > RIDE_NOTE.queue) S.list.shift();
-  if (S.watch){ const P = rides.find(q => q.key === S.watch.P.key) || (S.watch.P.src === 'loan' ? rides.find(q => q.src === 'loan' && q.loan === S.watch.P.loan && q.site === S.watch.P.site && q.phase === S.watch.P.phase) : null); if (P) S.watch.P = P; } }
+  if (S.watch){ const P = rides.find(q => q.key === S.watch.P.key) || (S.watch.P.src === 'loan' ? rides.find(q => q.src === 'loan' && q.loan === S.watch.P.loan && q.site === S.watch.P.site && q.phase === S.watch.P.phase) : null); if (P) S.watch.P = P; S.watch.gone = !P && !onRoad(rides, S.watch.P); } }
+/* the watched party still about (on the road or there): a party of the same side with one of its names. One called off or
+   put back while watched is let go where the camera is, never followed onto the map (412: the UI audit's ride-done, its
+   loans put back while the Quarter watched them out, was taken to the realm map and from there to a contract under way) */
+const onRoad = (rides, P) => rides.some(q => !!q.ally === !!P.ally && (q.names || []).some(n => (P.names || []).includes(n)));
 
 /* ------------------------------------------------------------------ watching */
 function startWatch(h, g, P){ const m = h.modal, prev = m && WORLD.has(m.k) ? m : null; h.follow = null; h.followSquad = null;
@@ -91,8 +95,8 @@ export function rideCam(h, g, where, map, dt){ const W = S.watch; if (!W || !map
       const cx = ws.reduce((a, w) => a + w.x, 0)/ws.length, cy = ws.reduce((a, w) => a + w.y, 0)/ws.length, k = Math.min(1, dt*3);
       map.cam[0] += (cx - map.cam[0])*k; map.cam[1] += (cy - map.cam[1])*k; W.last = map.cam.slice(); }
     const long = t - W.st0;
-    if (P.ally ? long > RIDE_NOTE.inFor || !ws.length && long > 4 : W.seen && !ws.length || !W.seen && long > 3 || long > RIDE_NOTE.hallMax){ if (P.ally || P.phase === 'in') endWatch(h, false); else toRealm(h, g); } }
-  else if (where === 'realm' && W.stage === 'realm'){ const A = rideAt(g, P); if (!A.pt){ endWatch(h, false); return; } map.glide = null;
+    if (P.ally ? long > RIDE_NOTE.inFor || !ws.length && long > 4 : W.seen && !ws.length || !W.seen && long > 3 || long > RIDE_NOTE.hallMax){ if (P.ally || P.phase === 'in') endWatch(h, false); else { let rides = null; try { rides = ridesOf(g); } catch (e){} if (rides && !onRoad(rides, P)) endWatch(h, false); else toRealm(h, g); } } }
+  else if (where === 'realm' && W.stage === 'realm'){ const A = rideAt(g, P); if (!A.pt || W.gone){ endWatch(h, false); return; } map.glide = null;
     if (W.last && map.cam && Math.hypot(map.cam[0] - W.last[0], map.cam[1] - W.last[1]) > 6){ endWatch(h, false); return; }      // dragged: let go
     const c = map.cam || A.pt, e = W.jump ? 1 : Math.min(1, dt*3); W.jump = false; map.focus(c[0] + (A.pt[0] - c[0])*e, c[1] + (A.pt[1] - c[1])*e); W.last = map.cam ? map.cam.slice() : null;
     if (t - W.st0 > RIDE_NOTE.realmFor) endWatch(h, false); } }
