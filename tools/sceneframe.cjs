@@ -189,9 +189,11 @@ const SETUP = {
     if (!SETUP[kind]){ console.log(`${label} no such scene`); bad++; continue; }
     const SF = process.env.SETUP_FRAMES;      // (a probe's own: the frames while the scene is set up, at CPU/SLOW: a scene's first seconds, its warming)
     if (SF){ await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', {interval: 1000}); await cdp.send('Profiler.start'); await cdp.send('Emulation.setCPUThrottlingRate', {rate: SLOW}); await p.evaluate(() => { const A = globalThis.__SFR = []; let last = performance.now(); const tick = () => { if (globalThis.__SFR !== A) return; const t = performance.now(); A.push(t - last); last = t; requestAnimationFrame(tick); }; requestAnimationFrame(tick); }); }
-    let r = null; try { r = await p.evaluate(`(async () => { const q = window.__iq, wait = ms => new Promise(r => setTimeout(r, ms)); q.setSpeed(1); ${kind === 'camp' ? '' : COND(cond, kind === 'town' ? arg : kind === 'hall' || kind === 'raid' || kind === 'estate' ? 'hall' : kind === 'realm' && cond === 'snow' ? 'hrimgard' : null)} ${SETUP[kind](arg, cond)} })()`); } catch (e) { r = null; console.log(`${label} set-up error: ${String(e.message || e).slice(0, 160)}`); }
+    const setupJS = `(async () => { const q = window.__iq, wait = ms => new Promise(r => setTimeout(r, ms)); q.setSpeed(1); ${kind === 'camp' ? '' : COND(cond, kind === 'town' ? arg : kind === 'hall' || kind === 'raid' || kind === 'estate' ? 'hall' : kind === 'realm' && cond === 'snow' ? 'hrimgard' : null)} ${SETUP[kind](arg, cond)} })()`;
+    let r = null; try { r = await p.evaluate(setupJS); } catch (e) { r = null; console.log(`${label} set-up error: ${String(e.message || e).slice(0, 160)}`); }
     if (typeof r === 'string' && r[0] === '!'){ console.log(`${label} ${r.slice(1)}`); bad++; continue; }
     if (!r){ console.log(`${label} could not be set up busy (setup)`); bad++; continue; }
+    const mode0 = await p.evaluate(() => window.__iq.hud.mode);
     if (SF){ const { profile: PF } = await cdp.send('Profiler.stop'); const self = {}, tot = {}, byId = new Map(PF.nodes.map(n => [n.id, n])), par = new Map(); for (const n of PF.nodes) for (const c of n.children || []) par.set(c, n.id);
         const name = n => { const f = n.callFrame, u = (f.url.match(/\/src\/(.*)$/) || [, f.url.split('/').pop() || ''])[1]; return (f.functionName || '(anon)') + ' ' + u + ':' + (f.lineNumber + 1); };
         const dt = {}; for (let i = 0; i < PF.samples.length; i++) dt[PF.samples[i]] = (dt[PF.samples[i]] || 0) + (PF.timeDeltas[i] || 0)/1000;
@@ -265,6 +267,12 @@ const SETUP = {
     if (PROFILE){ const P = await prof(2); console.log('   (a frame) by caller: ' + P.a.map(([k, n]) => `${k} ${n}`).join(' | ')); console.log('   by line: ' + P.l.map(([k, n]) => `${k} ${n}`).join(' | ')); console.log('   by call: ' + P.k.map(([k, n]) => `${k} ${n}`).join(' | ')); console.log('   canvases made by: ' + P.cv.map(([k, n]) => `${k} ${n}`).join(' | ')); }
     // a hero's page settled over it (the arena's bout is watched only while no sheet is open: it has none)
     if (kind !== 'arena' && !LIGHT && !cond && !seen[kind]){ seen[kind] = 1;
+      /* (412: a scene that has run its course while it was measured, the pedlar's road scene over and the realm's map back by
+         the sheet's turn (probe run 50617881402: 965 quads in the scene, 200 on the map after it), is set up again first, its
+         quads counted afresh, so the sheet is tested over the scene the row names; the rule itself is unchanged) */
+      if (mode0 && await p.evaluate(() => window.__iq.hud.mode) !== mode0){ console.log(`   (${label.trim()} had run its course before the sheet test: set up again)`);
+        let r2 = null; try { r2 = await p.evaluate(setupJS); } catch (e) {} if (!r2){ bad++; console.log('   could not set up the scene again for the sheet test (setup)'); }
+        if (GPU) GQ = await p.evaluate(async () => { const G = globalThis.__IQ_GL; if (!G || !G.on) return 0; const q = []; for (let i = 0; i < 30; i++){ await new Promise(r => requestAnimationFrame(r)); if (G.last) q.push(G.last.quads || 0); } return q.length ? Math.round(q.reduce((a, b) => a + b, 0)/q.length) : 0; }); }
       // the hero's page in a dungeon; elsewhere the first full-screen sheet among a hero's page, the Company and the guild
       let ok = false, cov = null, which = null;
       for (const pick of ['hero', 'ghero', 'company', 'guild', 'ledger']){
