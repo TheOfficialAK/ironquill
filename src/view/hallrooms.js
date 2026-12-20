@@ -396,15 +396,22 @@ export function greatHall(L, PL, c, rank){ const G = L.rooms && L.rooms.great, d
    arcade opens into a wide bay before the fire, the pillars either side of it framing it. The sim's grid, the raids'
    ground, keeps its pillars (as wallHearths keeps the sim's second hearth). tools/police/sight412.mjs holds every hall
    to it, the hearth and the high seat each seen whole at the default view */
-export const SIGHT_BAY = {on: true, half: 16, pillarH: 66, focalH: 60};
+/* the hearth's nook (414; the user, 20 Dec: "the hearth should get a larger space without pillars blocking its seats", and
+   "keep pillars there" of the arcade): a hearth on a side wall gets the arcade opened beside it, every pillar of the
+   aisle in front of it from SIGHT_BAY.nook cells before its chimney breast to as many after taken out of the view's
+   grid (nook before it, front after it, the eye's side: the pillar that stood before the fire bench too), so its settle,
+   chairs and bench sit in an open bay off the nave; the arcade runs on either side of the bay.
+   The sim's grid, the raids' ground, keeps its pillars, as with the bay before the fire. nook 0: as 412 */
+export const SIGHT_BAY = {on: true, half: 16, pillarH: 66, focalH: 60, nook: 2, front: 4, gal: 4};
 export function sightBay(L){ const G = L.rooms && L.rooms.great, d = L.d, W = d.W, out = []; if (!SIGHT_BAY.on || !G || G.state !== 'built') return out;
   const inG = (x, y) => x >= G.x && x < G.x + G.w && y >= G.y && y < G.y + G.h;
   const focal = d.props.filter(p => !p.r3 && !p.off && /^(f_hearth|f_throne)$/.test(p.type) && inG(Math.floor(p.x), Math.floor(p.y))).map(p => { const x = Math.floor(p.x), y = Math.floor(p.y), side = x === G.x || x === G.x + G.w - 1;
-    return side ? {x, y: y - 1, w: 1, h: 3} : {x, y, w: 1, h: 1}; });      /* (a hearth on a side wall is its chimney breast's three cells, as the great hearth that stands on it, hxDress) */
+    return side ? {x, y: y - 1, w: 1, h: 3, side: x === G.x ? 1 : -1, hearth: p.type === 'f_hearth'} : {x, y, w: 1, h: 1}; });      /* (a hearth on a side wall is its chimney breast's three cells, as the great hearth that stands on it, hxDress) */
   for (const p of d.props){ if (p.r3 || p.off || !/^(ipillar|carvedpost)$/.test(p.type)) continue; const x = Math.floor(p.x), y = Math.floor(p.y); if (!inG(x, y)) continue;
     for (const f of focal){ const ahead = (f.x + f.w <= x || f.y + f.h <= y) && !(x + 1 <= f.x || y + 1 <= f.y), across = Math.abs((x - y)*16 - (f.x + f.w/2 - f.y - f.h/2)*16) < SIGHT_BAY.half;
       const over = (x + y + 1)*8 - SIGHT_BAY.pillarH < (f.x + f.w + f.y + f.h)*8 && (x + y + 2)*8 > (f.x + f.y)*8 - SIGHT_BAY.focalH;
-      if (ahead && across && over){ p.r3 = true; p.off = true; p.bay = true; d.block[y*W + x] = 0; out.push([x, y]); break; } } }
+      const nook = f.hearth && SIGHT_BAY.nook > 0 && (x - f.x)*f.side >= 1 && (x - f.x)*f.side <= SIGHT_BAY.gal && y >= f.y - SIGHT_BAY.nook && y < f.y + f.h + SIGHT_BAY.front;      /* (the hearth's nook, 414) */
+      if (ahead && across && over || nook){ p.r3 = true; p.off = true; p.bay = true; d.block[y*W + x] = 0; out.push([x, y]); break; } } }
   return out; }
 export function wallHearths(L){ const G = L.rooms && L.rooms.great, d = L.d, W = d.W; if (!G || G.state !== 'built') return;
   const east = d.props.find(p => p.type === 'f_hearth' && !p.r3 && Math.floor(p.x) === G.x + G.w - 1 && Math.floor(p.y) > G.y && Math.floor(p.y) < G.y + G.h); if (!east) return;

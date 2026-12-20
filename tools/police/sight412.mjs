@@ -71,7 +71,11 @@ export async function judge(o){ o = o || {}; const bad = [], rows = [];
         worst.sort((a, b) => b[0] - a[0]); rows.push(`${where}: ${name} (${f.type} at ${f.x}, ${f.y}) ${Math.round(all.size/n*100)}% hidden${worst.length ? ' by ' + worst.map(([k, t]) => `the ${t.type} at (${t.x}, ${t.y}) ${Math.round(k*100)}%`).join(', ') : ''}`);
         for (const [k, t] of worst) if (k > SIGHT.one) bad.push(`${where}: the ${t.type} at (${t.x}, ${t.y}) stands in front of ${name} (${f.type} at ${f.x}, ${f.y}) and hides ${Math.round(k*100)}% of it at the default view: move it out of the eye's line or open the arcade there (view/hallrooms.js sightBay)`);
         if (all.size/n > SIGHT.all) bad.push(`${where}: the tall pieces in front of ${name} (${f.type} at ${f.x}, ${f.y}) hide ${Math.round(all.size/n*100)}% of it together (at most ${Math.round(SIGHT.all*100)}%)`); } }
-    if (!seen) bad.push(`${where}: no hearth or high seat found in the great hall to look at (the check sees nothing)`); }
+    if (!seen) bad.push(`${where}: no hearth or high seat found in the great hall to look at (the check sees nothing)`);
+    /* the hearth's nook (414; the user, 20 Dec: "the hearth should get a larger space without pillars blocking its seats"): no pillar of the arcade beside a hearth on a side wall, from SIGHT_BAY.nook cells before its chimney breast to SIGHT_BAY.front after it */
+    const HR = await imp('src/view/hallrooms.js'), NK = HR.SIGHT_BAY;
+    for (const f of r.pieces.filter(q => /^(grandhearth|greathearth|f_hearth)$/.test(q.type) && (q.x === r.G.x || q.x === r.G.x + r.G.w - 1))){ const side = f.x === r.G.x ? 1 : -1, y0 = f.y - (NK.nook || 2), y1 = f.y + f.h + (NK.front || 4);
+      for (const t of r.pieces){ if (!/^(hallcolumn|ipillar|carvedpost)$/.test(t.type)) continue; const k = (t.x - f.x)*side; if (k >= 1 && k <= (NK.gal || 4) && t.y >= y0 && t.y < y1) bad.push(`${where}: the ${t.type} at (${t.x}, ${t.y}) stands in the hearth's nook (${f.type} at ${f.x}, ${f.y}), among its seats: open the arcade there (view/hallrooms.js SIGHT_BAY.nook, front)`); } } }
   return {bad, rows}; }
 
 export async function world(){ const {bad, rows} = await judge(); const out = bad.map(t => F('error', NAME, t, AT)); out.push(F('info', NAME, rows.join('; ') + '.', AT)); return out; }
@@ -81,4 +85,9 @@ export async function canary(){ const HR = await imp('src/view/hallrooms.js'), o
   try { HR.SIGHT_BAY.on = false; r = await judge({sets: [['S', 5, 3]]}); } finally { HR.SIGHT_BAY.on = on; }
   return r.bad.some(t => /pillar|column/.test(t) && /hearth/.test(t)); }
 
-if (import.meta.url === 'file://' + process.argv[1]){ const r = await world(); for (const f of r) console.log(f.sev, f.text); if (process.argv.includes('--canary')) console.log('canary caught:', await canary()); }
+/* the canary for the nook: with it closed (SIGHT_BAY.nook 0), the pillars beside the hearth's seats must be caught */
+export async function canaryNook(){ const HR = await imp('src/view/hallrooms.js'), nk = HR.SIGHT_BAY.nook; let r;
+  try { HR.SIGHT_BAY.nook = 0; r = await judge({sets: [['S', 5, 3]]}); } finally { HR.SIGHT_BAY.nook = nk; }
+  return r.bad.some(t => /nook/.test(t)); }
+
+if (import.meta.url === 'file://' + process.argv[1]){ const r = await world(); for (const f of r) console.log(f.sev, f.text); if (process.argv.includes('--canary')) console.log('canary caught:', await canary(), await canaryNook()); }
