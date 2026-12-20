@@ -170,6 +170,10 @@ const INSPIRED = ['Point me at the next dungeon!', 'Nobody can stop this Company
 const BELOW = ['Water dripping somewhere.', 'Vault\'s locked. I checked.', 'Cold enough to see my breath.', 'Every echo sounds like boots.', 'Torch is low. Stay sharp.',
   'Down here, time stops.', 'Rats again. Or raiders. Rats.', 'Iron door holds. Good.', 'Long shift. Longer stairs.'];
 const pick = a => a[Math.floor(Math.random()*a.length)];
+/* by the great hearth (413, fireSeat): what a sitter does there (hands to the fire most of all), how near the hearth's front a
+   place must be, how long they stay, and how often a resting hero goes there first */
+const FIRE_SIT = ['warmsit', 'warmsit', 'warmsit', 'talksit', 'talksit', 'sipsit', 'pipesit'];
+export const FIRE_SEAT = {r: 3.4, dur: [16, 34], rest: .3};
 /* a hero with nothing to do, asking the Steward (iq-m5-052) */
 const ASK = ['Anything need doing?', 'Steward, what\'s wanted?', 'Put me to work.', 'Idle hands. Any jobs?', 'What\'s on the list today?', 'Where do you want me?'];
 
@@ -665,6 +669,8 @@ export class HallMap {
     }
     // the dummies and the target drawn in 3D (dress) are trained at too: an archer stands four to six cells out in front of the target
     for (const o of this.objs || []){ const c = {x: o.x + .5, y: o.y + .5, type: o.type};
+      if (o.type === 'grandhearth'){ const [fx, fy] = DIRS[frontOf('grandhearth', o.v) || 0], w = o.w || 1, h = o.h || 1, mx = o.x + Math.floor(w/2), my = o.y + Math.floor(h/2);      /* (413: the great hall's grand hearth a hearth of its own, its warmers and its settles' sitters at it; the sim's sprite hearth it stands for is gone, view/hallrooms.js grandHearth) */
+        const x = fx > 0 ? o.x + w : fx < 0 ? o.x - 1 : mx, y = fy > 0 ? o.y + h : fy < 0 ? o.y - 1 : my; if (x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1) S.hearth.push({at: [x + .5, y + .5], face: {x: mx + .5, y: my + .5}, grand: true}); }
       if (o.type === 'dummy'){ const at = beside(c, [[1, 0], [0, 1], [1, 1], [-1, 1]]); if (at) S.dummy.push({at, face: c}); }
       if (o.type === 'target'){ const [fx, fy] = DIRS[frontOf('target', o.v) || 0]; for (const k of [5, 4, 6]) if (free(o.x + fx*k, o.y + fy*k)){ S.butt.push({at: [o.x + fx*k + .5, o.y + fy*k + .5], face: c}); break; } } }
     return S;
@@ -705,7 +711,17 @@ export class HallMap {
   seatJob(w, room, dur, near){ const SB = this.seats; if (!SIT.on || !SB || !SB.size) return null; const r = this.L.rooms[room]; if (!r) return null;
     const inR = s => s.cell[0] >= r.x && s.cell[0] < r.x + r.w && s.cell[1] >= r.y && s.cell[1] < r.y + r.h && !(w.noBack && s.back) && !(s.of && s.of.high);
     const s = near ? SB.near(near[0], near[1], 4, inR) : pick(SB.all(r.x + r.w/2, r.y + r.h/2, Math.max(r.w, r.h), inR).concat([null]));
-    if (!s || !this.bookIn(w, s, SB)) return null; return {spot: {at: s.ap.slice()}, act: 'sit', seat: s, dur: dur || 10 + Math.random()*14}; }
+    if (!s || !this.bookIn(w, s, SB)) return null; if (this.byFire(s)) w.sitWork = pick(FIRE_SIT);      /* (a place by the great hearth taken this way sat at the fire too, 413) */
+    return {spot: {at: s.ap.slice()}, act: 'sit', seat: s, dur: dur || 10 + Math.random()*14}; }
+  byFire(s){ const hq = (this.S.hearth || []).find(q => q.grand); return !!hq && Math.hypot(s.x - hq.at[0], s.y - hq.at[1]) <= FIRE_SEAT.r; }
+  /* a place by the great hearth (413; the owner, 20 Dec, of the inglenook's settles: they "don't really look like something
+     people use"): one of the free places round the grand hearth (its two settles, its wing chairs, its stool), booked, and
+     sat at the fire in one of FIRE_SIT (hands to the flames, talk, a tankard, a pipe), each sitter at their own phase of it
+     (view/rig.js). A job, or null */
+  fireSeat(w, dur){ const SB = this.seats, hq = (this.S.hearth || []).find(q => q.grand); if (!SIT.on || !SB || !SB.size || !hq || !this.built('great')) return null;
+    const A = SB.all(hq.at[0], hq.at[1], FIRE_SEAT.r, s => this.inRoom([s.x, s.y], 'great') && !(w.noBack && s.back) && !(s.of && s.of.high)); if (!A.length) return null;
+    const s = pick(A), pose = pick(FIRE_SIT); if (!this.bookIn(w, s, SB)) return null; w.sitWork = pose;
+    return {spot: {at: s.ap.slice()}, act: 'sit', seat: s, pose, room: 'great', dur: dur || FIRE_SEAT.dur[0] + Math.random()*(FIRE_SEAT.dur[1] - FIRE_SEAT.dur[0]), words: freeWords('fire', 'great')}; }
   /* where someone goes and what they do there (iq-m5-168, life in the Guild Quarter): animals at their own round; a
      visitor at their errand; the wounded in the infirmary; a guard on watch at their post; everyone else by their day
      (view/quarterday.js): asleep, up and washed, at a meal, at work, or their own time */
@@ -876,7 +892,7 @@ export class HallMap {
     if (kind === 'drink'){ const sj = this.seatIn(w, ['tavern', 'great'], {pose: 'sipsit'}); return sj ? Object.assign(sj, {dur, words: freeWords('drink', sj.room)}) : null; }
     if (kind === 'fire'){ if (ruin && Q.camp){ const R0 = this.ringOf(Q.camp, 1.6, 2.8, taken); if (!R0.length) return null; return {spot: {at: this.nearOf(R0, w), face: {x: Q.camp[0], y: Q.camp[1]}}, act: 'warm', pose: 'warm', dur, words: freeWords('fire', 'campfire')}; }
       const hs = S.hearth.filter(q => this.inRoom(q.at, 'great') || this.inRoom(q.at, 'tavern')); if (!hs.length) return null; const hq = pick(hs), room = this.inRoom(hq.at, 'great') ? 'great' : 'tavern';
-      const sj = this.seatIn(w, [room], {near: hq.at, r: 5, pose: 'talksit'}); if (sj) return Object.assign(sj, {dur, words: freeWords('fire', room)});
+      const sj = hq.grand ? this.fireSeat(w, dur) : this.seatIn(w, [room], {near: hq.at, r: 5, pose: 'talksit'}); if (sj) return Object.assign(sj, {dur, words: freeWords('fire', room)});
       const R0 = this.ringOf(hq.at, .9, 2.2, taken); return R0.length ? {spot: {at: this.nearOf(R0, w), face: hq.face}, act: 'warm', pose: 'warm', dur, words: freeWords('fire', room)} : null; }
     if (kind === 'pray'){ const sj = this.seatIn(w, ['chapel'], {pose: 'sit'}); if (sj) return Object.assign(sj, {dur, words: freeWords('pray')}); if (S.altar.length) return {spot: pick(S.altar), act: 'pray', pose: 'pray', dur, words: freeWords('pray')}; return null; }
     return null; }
@@ -944,6 +960,7 @@ export class HallMap {
       return {room: 'yard', act: 'spar', dur: 8};
     }
     if (h.duty === 'rest'){
+      if (Math.random() < FIRE_SEAT.rest){ const fj = this.fireSeat(w); if (fj) return fj; }      // (413: a while on the settles by the great fire)
       const opts = [['tavern', 'table'], ['chapel', 'bench'], ['garden', null], ['great', 'table'], ['court', null]].filter(([id]) => (id === 'garden' || id === 'court' ? !cover : id === 'great' || built(id)));
       const [room, kind] = pick(opts), seats = kind ? S[kind].filter(s => this.inRoom(s.at, room)) : [];
       if (!(kind === 'bench' && room === 'chapel') && Math.random() < (kind ? .8 : .45)){ const sj = this.seatJob(w, room); if (sj) return sj; }      // a seat at the table, a bench in the square or the garden (iq-m5-068)

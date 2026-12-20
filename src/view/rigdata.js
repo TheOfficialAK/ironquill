@@ -200,7 +200,10 @@ Object.assign(CYCLES, {
   readsit: [BOOK, BOOK, BOOK, PAGE].map(sitF), read: [BOOK, BOOK, BOOK, PAGE].map(f => Object.assign({}, f)),
   writesit: [{hd: [1, 1], ar: [-.8, 2, 0], tool: 'book'}, {hd: [1, 1], ar: [-.65, 3, 0], tool: 'book'}].map(sitF),
   dicesit: [{ar: [-.9, 2, -1]}, {ar: [-.4, 3, 0]}, {ar: [-.4, 3, 0], hd: [0, 1]}, {ar: [-2.3, 0, -1], hd: [0, -1]}].map(sitF),
-  talksit: [{ar: [-.5, 1, 0]}, {ar: [-1.0, 2, -1], hd: [1, 0]}, {ar: [-.5, 1, 0]}, {up: 1}].map(sitF), soaksit: [{ar: [-.3, 0, 1]}, {ar: [-.3, 0, 1], up: 1}].map(sitF),
+  talksit: [{ar: [-.5, 1, 0]}, {ar: [-1.0, 2, -1], hd: [1, 0]}, {ar: [-.5, 1, 0]}, {up: 1}].map(sitF),
+  // sat at a fire (413, the great hall's settles): both hands held out to it, rubbed, a lean in and a look round, the hands back in the lap
+  warmsit: [{ar: [-1.2, 2, 0], bk: [2, 0]}, {ar: [-1.1, 2, 0], bk: [2, 0], up: 1}, {ar: [-1.25, 2, -1], bk: [2, -1]}, {ar: [-1.1, 2, 0], bk: [2, 0]},
+    {ar: [-1.2, 3, 0], bk: [3, 0], hd: [1, 0]}, {ar: [-.5, 1, 0], hd: [1, 0]}, {ar: [-.5, 1, 0]}, {ar: [-.5, 1, 0], up: 1}].map(sitF), soaksit: [{ar: [-.3, 0, 1]}, {ar: [-.3, 0, 1], up: 1}].map(sitF),
   talk: [{ar: [-.4, 1, 0]}, {ar: [-1.0, 2, -1], hd: [1, 0]}, {}, {ar: [-.7, 1, 0], up: 1}],
   point: [{ar: [-1.45, 2, 0]}, {ar: [-1.45, 2, 0], hd: [1, 0]}, {ar: [-.6, 1, 0], tool: 'coin'}, {}],
   hold: [{ar: [-1.15, 2, 0]}, {ar: [-1.1, 2, 0], hd: [1, 1]}],
@@ -213,7 +216,7 @@ Object.assign(CYCLES, {
   brush: [{ar: [-1.2, 2, -1]}, {ar: [-1.0, 3, 0]}],
   beg: [{kneel: 1, ar: [-1.3, 2, 0]}, {kneel: 1, ar: [-1.2, 2, 0], hd: [0, 1]}]
 });
-for (const k of ['sipsit', 'sip', 'eatsit', 'eat', 'readsit', 'read', 'writesit', 'dicesit', 'talksit', 'soaksit', 'talk', 'point', 'warm', 'stir', 'sack', 'look', 'bow', 'hang', 'brush', 'beg']) CYCLES[k] = CYCLES[k].map(f => Object.assign({stow: 1}, f));
+for (const k of ['sipsit', 'sip', 'eatsit', 'eat', 'readsit', 'read', 'writesit', 'dicesit', 'talksit', 'warmsit', 'soaksit', 'talk', 'point', 'warm', 'stir', 'sack', 'look', 'bow', 'hang', 'brush', 'beg']) CYCLES[k] = CYCLES[k].map(f => Object.assign({stow: 1}, f));
 /* using the furniture (iq-m5-155, the user, 7 Nov: "every furniture should be designed to be interacted with and have
    drawn with people using it"; src/world/uses.js says which piece is used in which pose and where the hands meet it):
    a well's windlass wound round, a pump's handle (or a forge's bellows) worked up and down, a shelf sorted at head
@@ -274,11 +277,11 @@ for (const k of SITE_POSES) CYCLES[k] = CYCLES[k].map(f => Object.assign({stow: 
 export const USE_POSES = ['crank', 'pump', 'sort', 'wash', 'wipe', 'tap', 'grind', 'chop', 'scatter', 'mend', 'leanon', 'weavesit', 'spinsit'];
 for (const k of USE_POSES) CYCLES[k] = CYCLES[k].map(f => Object.assign({stow: 1}, f));
 /* the poses sat on a seat (view/seating.js: a sitter is drawn at the hip, its back turned or not) */
-export const SIT_WORK = new Set(['sit', 'sipsit', 'eatsit', 'readsit', 'writesit', 'dicesit', 'talksit', 'soaksit', 'pipesit', 'cardsit']);
+export const SIT_WORK = new Set(['sit', 'sipsit', 'eatsit', 'readsit', 'writesit', 'dicesit', 'talksit', 'warmsit', 'soaksit', 'pipesit', 'cardsit']);
 /* the poses that are also carried while walking (the legs walk, the arms keep it): a barmaid's tankard, a sack */
 export const WALK_HOLD = {serve: 'serve', sack: 'sack', pipe: 'pipe', haul: 'haul'};
 /* how fast a work's frames loop, cycles a second (the rest at .8) */
-export const WORK_RATE = {juggle: 1.6, pry: 1.7, browse: .35, cheer: 1.5, wave: 1.5, sipsit: .32, sip: .32, eatsit: .55, eat: .55, readsit: .25, read: .25, writesit: 1.1, dicesit: .7, talksit: .5, talk: .55, point: .45,
+export const WORK_RATE = {juggle: 1.6, pry: 1.7, browse: .35, cheer: 1.5, wave: 1.5, sipsit: .32, sip: .32, eatsit: .55, eat: .55, readsit: .25, read: .25, writesit: 1.1, dicesit: .7, talksit: .5, warmsit: .2, talk: .55, point: .45,
   hold: .3, warm: .35, stir: .9, look: .22, bow: .25, hang: .45, brush: 1.2, beg: .3, soaksit: .3,
   shift: .12, sway: .18, chant: .3, mutter: .45, tend: .28, sniff: .35, groom: .5,
   mallet: 1.5, haul: .3, hoist: .7, saw: 1.6, fish: .3, pipe: .22, pipesit: .22, sweep: 1.1, cardsit: .3, crank: .55, pump: .9, sort: .3, wash: .8, wipe: .9, tap: .35, grind: 1.4, chop: .85, scatter: .7, mend: 1.6, leanon: .2, weavesit: .9, spinsit: 1.1};
@@ -287,7 +290,7 @@ export const WORK_POSE = {pry: 'pry', hammer: 'pry', build: 'pry', smash: 'pry',
   kneel: 'kneel', bind: 'bandage', bandage: 'bandage', light: 'kneel', mourn: 'mourn', sit: 'sit', pray: 'pray', wave: 'wave', salute: 'salute',
   cheer: 'cheer', lift: 'lift', give: 'give', carry: 'lift', play: 'play', juggle: 'juggle', serve: 'serve', toast: 'toast',
   // iq-m5-083 (view/perform.js): doing what they say
-  sipsit: 'sipsit', sip: 'sip', eatsit: 'eatsit', eat: 'eat', readsit: 'readsit', read: 'read', writesit: 'writesit', dicesit: 'dicesit', talksit: 'talksit', soaksit: 'soaksit',
+  sipsit: 'sipsit', sip: 'sip', eatsit: 'eatsit', eat: 'eat', readsit: 'readsit', read: 'read', writesit: 'writesit', dicesit: 'dicesit', talksit: 'talksit', warmsit: 'warmsit', soaksit: 'soaksit',
   talk: 'talk', point: 'point', hold: 'hold', warm: 'warm', stir: 'stir', sack: 'sack', look: 'look', bow: 'bow', hang: 'hang', brush: 'brush', beg: 'beg', dance: 'dance',
   // iq-m5-155 (src/world/uses.js): using the furniture
   crank: 'crank', pump: 'pump', ring: 'pump', sort: 'sort', wash: 'wash', wipe: 'wipe', tap: 'tap', grind: 'grind', chop: 'chop', scatter: 'scatter', mend: 'mend', leanon: 'leanon', weavesit: 'weavesit', spinsit: 'spinsit',
