@@ -1650,7 +1650,7 @@ function bodyMove(run, e, dx, dy){
   if (hit && (got < want*.5 || shuffle)){
     e.bkT = (e.bkT || 0) + DT; e.bkBy = hit; e.bkTick = run.tick;
     giveWay(run, e, hit, dx/want, dy/want);
-    const foe = !friends(e, hit), fight = !calm;
+    const foe = !friends(e, hit), fight = !calm && !(e.team === 1 && !e.aware && !run.scene && !run.raid);      /* (a foe that has not stirred, still on its rounds, is not in the fight elsewhere on the floor: it gives way by the calm rules. Two wraiths on their rounds met nose to nose in a passage while the party fought a room off, and one stood held behind the other nine seconds by the fight's longer wait, Crypt of Ash grade 8 seed 4636, 412) */
     if (e.bkT > BODY.planT && !(e.occT > run.t)){ e.occT = run.t + 3; e.path = null; e.pathT = 0; }      // plan again round whoever stands still
     const last = fight && (foe || e.team === 1) ? BODY.fightGhostT : BODY.ghostT;
     if (e.bkT > last && !(e.thruT > run.t)){ e.thruT = run.t + BODY.ghostDur; e.thruAll = e.bkT > last + BODY.ghostAllT - BODY.ghostT || (foe && !fight); run.stats.thru = (run.stats.thru || 0) + 1; }
@@ -3692,7 +3692,7 @@ function stepCore(run){
   for (const b of run.bubbles) b.t -= DT; run.bubbles = run.bubbles.filter(b => b.t > 0);
   if (run.tq && run.tq.length) tacQueue(run);      // a friend's answer to a call, a moment later (cosmetic)
   if (run.mq && run.mq.length) mechQueue(run);      // a friend's word on a master's way (cosmetic, sim/mechtalk.js)
-  if (run.state === 'won' || run.state === 'lost'){ endDrift(run); run.endT -= DT; if (run.endT <= 0 && !run.result) finish(run); return; }
+  if (run.state === 'won' || run.state === 'lost'){ endDrift(run); separate(run); run.endT -= DT; if (run.endT <= 0 && !run.result) finish(run); return; }      /* (bodies keep apart in the closing seconds too: two flocks on their rounds half way through each other by the last resort when the master fell stood so, inside each other, to the end, Gloamfen Necropolis rescue seed 505, 412) */
   if (run.fade > 0){ run.fade -= DT; if (run.fade <= 0){ if (run.drops.some(dr => !dr.taken)) gatherDrops(run); enterFloor(run, run.floorIdx + 1); } return; }      // (a piece that fell the moment they went down, an arrow or a burn landing that tick, is carried down with them: iq-m5-158)
   if (run.door && !run.inFight){ doorStep(run); return; }      // (a fight under way when the lair's door is reached, a leap that came in sight of it: the party fights it out first and gathers after, iq-m5-156; it froze the fight and kept a berserker standing in a foe)
   // asleep in a camp inside the dungeon, nothing awake on the floor (iq-m5-130): the night alone (the others down here rest too)
