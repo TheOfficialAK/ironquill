@@ -267,10 +267,11 @@ const SETUP = {
     if (PROFILE){ const P = await prof(2); console.log('   (a frame) by caller: ' + P.a.map(([k, n]) => `${k} ${n}`).join(' | ')); console.log('   by line: ' + P.l.map(([k, n]) => `${k} ${n}`).join(' | ')); console.log('   by call: ' + P.k.map(([k, n]) => `${k} ${n}`).join(' | ')); console.log('   canvases made by: ' + P.cv.map(([k, n]) => `${k} ${n}`).join(' | ')); }
     // a hero's page settled over it (the arena's bout is watched only while no sheet is open: it has none)
     if (kind !== 'arena' && !LIGHT && !cond && !seen[kind]){ seen[kind] = 1;
-      /* (412: a scene that has run its course while it was measured, the pedlar's road scene over and the realm's map back by
-         the sheet's turn (probe run 50617881402: 965 quads in the scene, 200 on the map after it), is set up again first, its
+      /* (412: a scene that runs its course while it is measured, the pedlar's road scene over and the realm's map back by
+         the sheet's turn (probe run 50617881402: 965 quads in the scene, 200 on the map after it), is set up again first (a road
+         scene always: the sheets tried in turn take up to 9 s of its 20), its
          quads counted afresh, so the sheet is tested over the scene the row names; the rule itself is unchanged) */
-      if (mode0 && await p.evaluate(() => window.__iq.hud.mode) !== mode0){ console.log(`   (${label.trim()} had run its course before the sheet test: set up again)`);
+      if (mode0 && (kind === 'scene' || await p.evaluate(() => window.__iq.hud.mode) !== mode0)){ console.log(`   (${label.trim()} set up again for the sheet test${kind === 'scene' ? ': a road scene runs its course in about 20 s' : ', having run its course'})`);
         let r2 = null; try { r2 = await p.evaluate(setupJS); } catch (e) {} if (!r2){ bad++; console.log('   could not set up the scene again for the sheet test (setup)'); }
         if (GPU) GQ = await p.evaluate(async () => { const G = globalThis.__IQ_GL; if (!G || !G.on) return 0; const q = []; for (let i = 0; i < 30; i++){ await new Promise(r => requestAnimationFrame(r)); if (G.last) q.push(G.last.quads || 0); } return q.length ? Math.round(q.reduce((a, b) => a + b, 0)/q.length) : 0; }); }
       // the hero's page in a dungeon; elsewhere the first full-screen sheet among a hero's page, the Company and the guild
