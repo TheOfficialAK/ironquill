@@ -2532,7 +2532,7 @@ function heroAct(run, h, foesNear){
     // (or no nearer for a while however it walks: a rogue at the back of six wavered a pace from a foe across the water for
     // whole fights, its path ending at its feet; iq-m5-327, the stillness watchdog)
     if (tgt.kind === 'cage' && !sp && h.closeA && run.t - h.closeA.t > 1 && run.heroes.some(q => q !== h && q.alive && !q.downed && dist(q, tgt) < 1.6)){ h.still = 'waiting for room'; h.stillT = run.t; }      /* (a friend held in a cage, the others round it at work on it and no free ground beside it: it waits its turn, iq-m5-327) */
-    { const A = h.closeA; if (!A || Math.hypot(h.x - A.x, h.y - A.y) > .6 || dd < A.d - .5) h.closeA = {x: h.x, y: h.y, d: dd, t: run.t}; else if (run.t - A.t > 2.5){ h.closeA = null; h.noWay = {id: tgt.id, until: run.t + 3.5, all: true}; } }      /* (all: whichever foe it turns to, it has made no way: it waits beside the party a while) */
+    { const A = h.closeA; if (!A || Math.hypot(h.x - A.x, h.y - A.y) > .6 || (A.id === tgt.id && dd < A.d - .5)) h.closeA = {x: h.x, y: h.y, d: dd, t: run.t, id: tgt.id}; else { if (A.id !== tgt.id){ A.id = tgt.id; A.d = dd; } if (run.t - A.t > 2.5){ h.closeA = null; h.noWay = {id: tgt.id, until: run.t + 3.5, all: true}; } } }      /* (all: whichever foe it turns to, it has made no way: it waits beside the party a while; 412: nearer is to the same foe, a turn to a nearer one being no way made, Bree at the Bell seed 3537 turned from foe to foe 11 to 17 paces off, each nearer than the last, and stood beside a Gulper she never struck) */
     return true; }
   if (dd > rg - .1 || !sees) return true;
   h.facing = (tgt.x - h.x - (tgt.y - h.y)) > 0 ? 1 : -1;
