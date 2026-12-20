@@ -1231,6 +1231,7 @@ export class WorldView {
         if (!seen) continue;
         const key = c0 + ',' + r0; let ck = cache.get(key);
         if (ck && ck.cv.width === 0) ck = null;                              // let go to save memory (view/ground.js CANVAS)
+        if (ck && ck.cv.__glLayer && !(g.__gpu && ck.cv.chip === g.chip)) ck = null;      /* (412: a piece laid on a graphics chip since lost, or on another: painted again here; Classic was handed the chip's layer, which a 2D canvas cannot draw, and the frame failed at the first piece, so the raid on the Quarter drew no scene once the chip was lost: tools/sceneframe.cjs) */
         if (!ck || ck.seen !== seen || ck.sig !== sig || ck.sk !== snk){ const was = ck && ck.cv.width && ck.seen === seen && ck.sig === sig ? ck : null;      // (only the snow has changed: the old ground stays up meanwhile)
           if (performance.now() > bakeBy){ if (was){ g.drawImage(was.cv, u0 + ox, v0 + oy); continue; } this.pending = true; continue; }
           const Sx = (c, r) => [(c - r)*TW - u0, (c + r)*TH - v0], list = [];
