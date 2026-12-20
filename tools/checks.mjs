@@ -110,6 +110,13 @@ fs.mkdirSync(path.dirname(CACHE), {recursive: true}); writeWhole(CACHE, JSON.str
 
 /* the baseline, the report, the end */
 ran.sort((a, b) => todo.findIndex(c => c.id === a.check) - todo.findIndex(c => c.id === b.check));
+/* the long play-throughs (Alastair, 20 Dec: "Yes, ship 412 that way"): the dungeon and contract play-throughs (the live layer)
+   and the long sim stretches below still run every build, but under CHECKS_PLAYTHROUGH_SOFT (the deploy workflow) their
+   faults never hold a deploy: each is kept as a warning marked PLAY-THROUGH, for the next small build. A check that broke,
+   stopped or ran out of time still fails. The pace guard is no play-through: it still holds a deploy */
+export const PLAYTHROUGH = new Set(['sim:grand camp: the followers at the way in by day and the camp by night, never in a fight', "sim:the tower's round halls", 'sim:memories rare and earned, talk varied']);
+const isPlay = id => id.startsWith('live:') || PLAYTHROUGH.has(id) || [...PLAYTHROUGH].some(p => id.startsWith(p));
+if (process.env.CHECKS_PLAYTHROUGH_SOFT === '1') for (const f of all) if (f.sev === 'error' && isPlay(f.check || '') && !/The check itself failed|The worker running this check stopped|The check was stopped after/.test(f.text)){ f.sev = 'warn'; f.text = 'PLAY-THROUGH (next build, holds no deploy): ' + f.text; }
 const K = applyKnown(all, new Set(ran.map(r => r.check)));
 all.sort((a, b) => SEV[a.sev] - SEV[b.sev] || a.area.localeCompare(b.area));
 const secs = (Date.now() - t0)/1000, wall = ran.filter(r => !r.cached).reduce((s, r) => s + r.secs, 0), cached = ran.filter(r => r.cached).length;
