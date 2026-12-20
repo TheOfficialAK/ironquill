@@ -41,6 +41,10 @@ on:
         description: Run the long relics roads too (untick only when another run of the same commit already runs them)
         type: boolean
         default: true
+      explore:
+        description: A run on fresh random seeds (Alastair, 20 Dec, "Yes, do all of it"); never deploys and never holds one, its faults go into the next build
+        type: boolean
+        default: false
   push:
     tags:
       - 'deploy/*'
@@ -51,6 +55,8 @@ permissions:
 
 env:
   DEPLOY_REF: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.ref }}
+  # the explore run: every check's seeded stream salted with the run's own number (tools/police/honest.mjs), no saved results used or kept
+  IQ_SEED_SALT: ${{ github.event_name == 'workflow_dispatch' && inputs.explore && github.run_id || '' }}
   NODE_VERSION: '22'
   SHARDS: 19      # 19 groups and the canary: the 20 jobs a free account runs at once (public repository); the longest single check sets the floor
   PORT: 8765
@@ -96,6 +102,7 @@ jobs:
       # a timeout or one failed group does not run every passed check again; the browser and release tools are never cached and
       # always run; every check's result is still the one for the exact code that deploys
       - name: Bring back this group's saved check results
+        if: env.IQ_SEED_SALT == ''
         uses: actions/cache/restore@v4
         with:
           path: .cache/checks.json
@@ -118,7 +125,7 @@ jobs:
         if: failure()
         run: awk '/^## /{p = ($0 ~ /[Ee]rror|[Ff]ail/)} p' docs/police-report.md || true
       - name: Save this group's check results for the next run
-        if: always()
+        if: always() && env.IQ_SEED_SALT == ''
         uses: actions/cache/save@v4
         with:
           path: .cache/checks.json
@@ -235,7 +242,7 @@ jobs:
     concurrency:
       group: firebase-deploy
       cancel-in-progress: false
-    if: (github.event_name == 'workflow_dispatch' && inputs.deploy) || startsWith(github.ref, 'refs/tags/deploy/')
+    if: (github.event_name == 'workflow_dispatch' && inputs.deploy && !inputs.explore) || startsWith(github.ref, 'refs/tags/deploy/')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:

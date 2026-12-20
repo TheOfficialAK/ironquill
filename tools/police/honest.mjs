@@ -10,7 +10,7 @@ import { F } from './lib.mjs';
 export function hash32(s){ let h = 2166136261 >>> 0; for (let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; }
 /* a seeded stream in place of Math.random (mulberry32) */
 export function stream(seed){ let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0)/4294967296; }; }
-export const seedFor = id => hash32('iq-check:' + id);
+export const seedFor = id => hash32('iq-check:' + id + (process.env.IQ_SEED_SALT ? ':' + process.env.IQ_SEED_SALT : ''));      // (IQ_SEED_SALT: the explore run's fresh seeds, never the deploying run's, .github/workflows/deploy.yml)
 const RANDOM = Math.random;
 /* the environment every check starts from: a plain Image, as the policing always had once its language check ran (it
    leaked to every check after it). A module that fails while it loads (src/gfx/draw.js makes an Image) stays failed for
