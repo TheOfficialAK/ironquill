@@ -765,6 +765,9 @@ export function epicAfterDeep(g, run){
     noteWay(g, O, S); O.cur = null; payOwed(g, O); return; }
   // beaten: carried back to the last haven by those who would be there; the master heals and remembers them
   O.remember[O.si] = (O.remember[O.si] || 0) + 1; O.try++; O.cur = null;
+  // (the master remembers every beating, kept across a walk-out; the Steward's give-up count is this attempt's alone, so each
+  //  fresh TAKE IT ON gets its full tries: Alastair, 20 Dec, "1 as you suggest". Not carried in E.left.)
+  O.beat = O.beat || {}; O.beat[O.si] = (O.beat[O.si] || 0) + 1;
   if (P.kind === 'climb'){      // the Unending (R10, design: Falling): carried down to the last landing by the Keepers, the climb ends there, a day lost
     feed(g, `${P.name}: the Company goes down on ${S.name}. The Keepers of the Stair carry them ${O.haven >= 0 ? `to ${O.havenAt}` : 'down to the Foot'}; part of what they found is left behind. The climb ends there.`, {bad: true});
     for (const n of O.party){ const h = g.heroes[n]; if (h && h.graveUntil) T.carry = [...new Set([...(T.carry || []), n])]; }
@@ -774,8 +777,8 @@ export function epicAfterDeep(g, run){
   feed(g, `${P.name}: the Company is beaten in ${S.name}. ${who.replace(/^./, c => c.toUpperCase())} ${O.haven >= 0 ? `carr${many ? 'y' : 'ies'} them back to ${O.havenAt}` : `carr${many ? 'y' : 'ies'} them back out to the way in`}, part of what they found left behind. It costs them a day.`, {bad: true});
   for (const n of O.party){ const h = g.heroes[n]; if (h && h.graveUntil) T.carry = [...new Set([...(T.carry || []), n])]; }
   // beaten again and again at the same place: no use throwing themselves at it; they walk back out for now (TAKE IT ON again later)
-  if (O.remember[O.si] >= EPIC_TUNE.giveUp){ for (const b of BUDGETS) O.bud[b] = Math.max(O.bud[b], .5);
-    feed(g, `${P.name}: beaten ${O.remember[O.si]} times in ${S.name}, the Company will not throw itself at it again for now. It walks back out to ${trailheadName(P.from)}; the way so far is known, and TAKE IT ON in the quest book goes back in when it is stronger.`, {bad: true});
+  if (O.beat[O.si] >= EPIC_TUNE.giveUp){ for (const b of BUDGETS) O.bud[b] = Math.max(O.bud[b], .5);
+    feed(g, `${P.name}: beaten ${O.beat[O.si]} times in ${S.name}, the Company will not throw itself at it again for now. It walks back out to ${trailheadName(P.from)}; the way so far is known, and TAKE IT ON in the quest book goes back in when it is stronger.`, {bad: true});
     O.gaveUp = (O.gaveUp || 0) + 1; epicLeft(g, true); return; }
   if (O.haven >= 0){ O.si = O.haven; O.queue = [{k: 'scene', kind: 'carried'}, {k: 'rest', h: EPIC_TUNE.wipeRest, why: 'wipe'}]; O.afterWipe = O.si; }
   else { O.queue = [{k: 'scene', kind: 'carried'}, {k: 'rest', h: EPIC_TUNE.wipeRest, why: 'wipe'}]; O.si = Math.max(0, O.si - 1); O.afterWipe = O.si; }
