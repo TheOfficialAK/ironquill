@@ -1,18 +1,18 @@
 {
- "from": "work-411 6c6f0a36 (412: dungeon fixes and the back line no longer standing idle; accepted by Alastair 20 Dec: \"Yes, accept day 445\"); seed 6100 now reaches rank C on day 445, renown on day 300 +15%",
+ "from": "work-411 ed02b1ba (412 without the idle-hero fix, which goes to 413; accepted by Alastair 20 Dec: \"Yes, accept it\" for day 480 and \"Yes, ship 412 that way\"); seed 6100 now reaches rank C on day 480",
  "days": 500,
  "values": {
   "4100": {
    "rankD": 129,
    "lv20": 134,
-   "renown300": 9861,
-   "rankC": 435
+   "renown300": 10226,
+   "rankC": 461
   },
   "6100": {
-   "rankD": 133,
-   "lv20": 144,
-   "renown300": 9661,
-   "rankC": 445
+   "rankD": 137,
+   "lv20": 143,
+   "renown300": 9010,
+   "rankC": 480
   }
  }
 }
