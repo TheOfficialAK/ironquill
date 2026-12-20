@@ -6,7 +6,9 @@
 //          skills striking a training foe that never fights back, measured over minutes (sim/run.js heroFight against
 //          the swing, hurt and the dots), within 10%; reading a piece never changes a hero or the stash; the card's
 //          tips each with a HOW and the handbook page "Reading gear" (all five parts); every tip key the card and THE
-//          HAUL open exists; a played contract's haul names every piece worn on the way and every one bagged; the loot
+//          HAUL open exists; a played contract's haul names every piece worn on the way and every one bagged, none fitted
+//          though its card's number fell; the Steward never fits a downgrade by the card (fitGain against readFor over many
+//          pieces); a legendary never sold or left behind (the full pack, the stash), the haul's words with numbers; the loot
 //          moment and the card are view only (no write to a run, a hero, a piece or the guild in their files)
 import path from 'path';
 import { ROOT, F, read } from './lib.mjs';
@@ -86,12 +88,43 @@ export async function data(){
     for (const k of ['itemCard', 'cardChange', 'wornNow', 'dps', 'tough', 'hps', 'bestFor', 'stewardLine', 'condition', 'socket', 'forgeMark', 'worth', 'itemWho', 'stashRule', 'haul', 'lootBeam', 'verdict', 'overallGain', 'verdictSell', 'verdictScrap', 'whoGains', 'cardDetails', 'rollWord']) if (!T.tipOf(k)) out.push(F('error', 'gear G1', `The card's tip "${k}" does not exist.`, 'src/sim/itemread.js READ_TIPS')); }
   // THE HAUL names every piece worn on the way and every one bagged
   { const g = G.newGuild(); g.realm.seed = 1513; const run = Run.newRun({seed: 4151, level: 6, grade: 2, party: Object.keys(g.heroes).slice(0, 4).map(n => ({name: n, cls: g.heroes[n].cls, lv: 6})), guild: g});
-    for (let i = 0; i < 40000 && !run.result; i++) Run.step(run);
+    for (let i = 0; i < 200000 && !run.result; i++) Run.step(run);      /* (the bigger dungeons take longer than 40000 steps: the haul went unchecked) */
     if (run.result){ G.settle(g, run); const H = run.result.haul || [], worn = (run.haul || []).length, olds = new Set((run.haul || []).map(w => w.old).filter(Boolean)), bag = run.result.items.filter(it => !olds.has(it)).length;
       if (H.length !== worn + bag) out.push(F('error', 'gear G1', `THE HAUL lists ${H.length} pieces; the contract wore ${worn} on the way and bagged ${bag}.`, 'src/sim/haul.js haulOf'));
+      { const dn = H.filter(r => r.who && r.up != null && r.up < Run.FIT.down); if (dn.length) out.push(F('error', 'gear G1', `${dn.length} pieces were put on in the dungeon though their card's number fell (${dn[0].it.name} on ${dn[0].who}: ${(dn[0].up*100).toFixed(1)}%).`, 'src/sim/run.js fitGain')); }      /* (never a downgrade by the card: the owner, 12 and 14 Dec) */
       if (H.some(r => !r.at)) out.push(F('error', 'gear G1', 'A piece in THE HAUL has no word for where it went.', 'src/sim/haul.js whereNow'));
       out.push(F('info', 'gear G1', `A played contract's haul: ${H.length} pieces (${worn} worn on the way), ${[...new Set(H.map(r => r.at))].join(', ')}.`, 'src/sim/haul.js')); }
     else out.push(F('warn', 'gear G1', 'The haul\'s contract did not finish.', 'tools/police/gearG1.mjs')); }
+  // the Steward never fits a downgrade (the owner, 14 Dec: "it's either better or it's not"; his 12 Dec report, a mace worn
+  // at -0.4% damage a second): over many pieces and heroes, no piece fitGain passes (ok, or the dungeon's gain above 0 and
+  // not down) lowers the number its card leads with, and the Steward and the card read the same number
+  { const g = G.newGuild(), r = Rg.rng(31); let n = 0, bad = null, mism = null, held = 0;
+    for (const lv of [5, 18, 34]) for (const h0 of Object.values(g.heroes)){ const h = Object.assign({}, h0, {lv, gear: I.starterKit(r, h0.cls, lv)});
+      for (let i = 0; i < 120; i++){ const it = I.makeItem(r, lv + (i % 7) - 3, 2, ['unc', 'rar', 'epi', 'leg'][i % 4], i % 2 ? {slot: 'weapon'} : null); if (!I.canUse(h.cls, it, lv)) continue;      /* (weapons half the time: a front hero's weapon is where a blend can hide a fall in damage) */
+        const sl = I.slotFor(h, it), Fg = Run.fitGain(h, it, sl), Rd = IR.readFor(h, it, sl), d = Rd.ch[Rd.main]; n++;
+        if (Fg.cm !== Rd.main && !mism) mism = `${h.cls} ${it.slot}: the Steward reads ${Fg.cm}, the card ${Rd.main}`;
+        if ((Fg.ok || (Fg.gain > 0 && !Fg.down)) && d < Run.FIT.down && !bad) bad = `${it.name} on a ${h.cls}: ${(d*100).toFixed(2)}% ${Rd.main}`;
+        if (Fg.gain > 0 && Fg.down) held++; } }
+    if (bad) out.push(F('error', 'gear G1', `The Steward would fit a piece whose card's number falls (${bad}).`, 'src/sim/run.js fitGain'));
+    if (mism) out.push(F('error', 'gear G1', `The Steward and the card lead with different numbers (${mism}).`, 'src/sim/run.js cardMain'));
+    out.push(F('info', 'gear G1', `Downgrades by the card: ${n} pieces read, ${held} with a blended gain but a falling card number held back.`, 'src/sim/run.js fitGain')); }
+  // a legendary is never sold or left behind (the owner, 12 and 20 Dec): wanted, it is kept whatever the load; wanted by
+  // nobody, salvaged. The road's pack sheds nothing to the roadside; each piece's fate in the haul says what came of it
+  { const P = await imp('src/sim/pack.js'), Hl = await imp('src/sim/haul.js');
+    const g = G.newGuild(); g.realm.seed = 7; const names = Object.keys(g.heroes); g.realm.trip = {party: names.slice(0, 4), phase: 'road', site: 's1', dest: 's1'}; g.gold = 0; Hl.FATES.clear();
+    const r = Rg.rng(5), pk = P.fixPack(g); for (let i = 0; i < 40; i++){ const it = I.makeItem(r, 1, 0, i % 4 ? 'com' : 'leg', null); it.uid = 'gg' + i; it.got = {at: 0}; if (it.rar === 'leg') it.power = 400; pk.items.push(it); }
+    let W = null; for (let sd = 1; sd < 60 && !W; sd++){ const q = I.makeItem(Rg.rng(sd), 2, 0, 'leg', null); if (G.wantedBy(g, q)) W = q; }      /* (a legendary someone in the guild would wear better) */
+    if (W){ W.uid = 'ggW'; W.got = {at: 0}; pk.items.push(W); } else out.push(F('warn', 'gear G1', 'No legendary a hero would wear was found to test the full pack with.', 'tools/police/gearG1.mjs'));
+    const wanted = !!W, legs = pk.items.filter(q => q.rar === 'leg' && q !== W); P.fitPack(g);
+    if (pk.lost) out.push(F('error', 'gear G1', `The pack left ${pk.lost} pieces on the road; with no gold for a carrier they are salvaged.`, 'src/sim/pack.js fitPack'));
+    if (P.packFaults(g).length) out.push(F('error', 'gear G1', `The pack after lightening: ${P.packFaults(g)[0]}.`, 'src/sim/pack.js fitPack'));
+    for (const it of legs) if (!pk.items.includes(it)){ const f = Hl.whereNow(g, it); if (!['salvaged', 'learned'].includes(f.fate) || !f.mats) out.push(F('error', 'gear G1', `A legendary nobody can use went "${f.fate}" from the full pack; it should be salvaged for its materials.`, 'src/sim/pack.js fitPack')); }
+    if (wanted && !pk.items.includes(W)) out.push(F('error', 'gear G1', `A legendary someone would wear went "${Hl.whereNow(g, W).fate}" from the full pack; wanted, it stays whatever the load.`, 'src/sim/pack.js fitPack'));
+    const g2 = G.newGuild(); g2.realm.seed = 9; Hl.FATES.clear(); const L = I.makeItem(Rg.rng(3), 1, 0, 'leg', null); L.uid = 'ggL'; L.power = 400; g2.stash.push(L); G.clearStash(g2);
+    const f2 = Hl.whereNow(g2, L); if (g2.stash.includes(L) || !['salvaged', 'learned', 'sealed'].includes(f2.fate) || !f2.mats) out.push(F('error', 'gear G1', `A legendary nobody can use in the stash went "${f2.fate}"; it should be salvaged for its materials.`, 'src/sim/guild.js clearStash'));
+    for (const rar of ['leg', 'anc']) if (G.scrapOrSell(g2, {rar, power: 1, slot: 'ring', affixes: []}, null, false) !== 'scrap' || G.clearWay(g2, {rar, power: 1, slot: 'ring', affixes: []}, null) === 'sell') out.push(F('error', 'gear G1', `The Steward's rule would sell a piece of rarity ${rar}; a legendary or ancestral is never sold.`, 'src/sim/guild.js scrapOrSell'));
+    if (/sold or left behind/.test(read('src/sim/haul.js'))) out.push(F('error', 'gear G1', 'The haul still says "sold or left behind": each piece says what came of it.', 'src/sim/haul.js FATE_WORD'));
+    if (Hl.fateWords('sold', {gold: 290}) !== 'sold for 290 gold' || Hl.fateWords('salvaged', {mats: {essence: 3, ember: 1}}, I.MATERIALS) !== 'salvaged into 3 grave essence and 1 ember shard' || Hl.fateWords('stash', {forWho: 'Wren Ashdown'}) !== 'to the stash for Wren') out.push(F('error', 'gear G1', 'The haul\'s words for a sale, a salvage or a kept piece lost their numbers.', 'src/sim/haul.js fateWords')); }
   // view only: the loot moment and the card write nothing to a run, a hero, a piece or the guild (the card's main button
   // runs an act the game already has, from view/cardacts.js)
   for (const f of ['src/view/floorloot.js', 'src/view/itemcard.js', 'src/sim/itemread.js']){ const s = read(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');

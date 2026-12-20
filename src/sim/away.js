@@ -10,7 +10,7 @@ import { phaseAway } from './phases.js';
 import { findK, HEAT_AWAY } from './heat.js';
 import { STRESS } from './stress.js';
 import { seats } from './classes.js';
-import { fitGain, WX_FIT } from './run.js';      // the card's numbers (iq-m5-170); a fitting's share of a weather's bite (iq-m5-216)
+import { fitGain, WX_FIT, BIG_PIECE } from './run.js';      // the card's numbers (iq-m5-170); a fitting's share of a weather's bite (iq-m5-216)
 import { qdSummary } from './questdungeons.js';
 import { rng, hashSeed } from './rng.js';
 import { makeItem, gearScore, starterKit, SLOTS, canUse, score, slotFor } from './items.js';
@@ -207,7 +207,7 @@ export function resolveContract(gs, opts, seed, know){
   if (opts.where && rng(hashSeed(seed, 'puzzles'))() < PZ_AWAY.lead*floor) stats.leads = 1;      // a lead in a stash, about one contract in ten a floor's depth
   // falling back costs: part of the haul is dropped on the way out
   const gemsBack = [];
-  if (fellBack){ gold = Math.round(gold*(gs.captK ? .88 : .8)); const lose = Math.floor(items.length*(gs.captK ? .15 : .25)); for (let i = 0; i < lose; i++){ const it = items.splice(Math.floor(r()*items.length), 1)[0]; const q = takeGems(it); if (q.length) gemsBack.push(...q); } }      /* a dropped piece's gems kept (iq-m5-353) */
+  if (fellBack){ gold = Math.round(gold*(gs.captK ? .88 : .8)); const lose = Math.floor(items.length*(gs.captK ? .15 : .25)), drop = items.filter(q => !BIG_PIECE(q)); for (let i = 0; i < lose && drop.length; i++){ const it = drop.splice(Math.floor(r()*drop.length), 1)[0]; items.splice(items.indexOf(it), 1); const q = takeGems(it); if (q.length) gemsBack.push(...q); } }      /* a dropped piece's gems kept (iq-m5-353) */
   if (opts.meet) gold = Math.round(gold*MEET_AWAY.gold);      // others working the same halls take their share of what lies about (the expected effect of a played contract's, sim/meet.js, iq-m5-110)
   const floorsDone = Math.min(opts.floors, floor + 1);
   // the nights they made camp inside (sim/dungeoncamp.js): the hours of rest are part of the contract, as when watched
@@ -228,8 +228,8 @@ export function resolveContract(gs, opts, seed, know){
 }
 /* a found item goes on whoever it suits best, as the party does in a real run; the rest is carried home */
 function upgrade(party, it, items, haul){
-  let best = null; for (const h of party){ if (!canUse(h.cls, it, h.lv)) continue; const sl = slotFor(h, it), up = fitGain(h, it, sl).gain; if (up > 0 && (!best || up > best.up)) best = {h, sl, up}; }      // (by the card's numbers, as the party does in a real run, iq-m5-170)
-  if (best){ const old = best.h.gear[best.sl]; best.h.gear[best.sl] = it; if (old){ moveGems(old, it, true); items.push(old); } if (haul) haul.push({it, who: best.h.name, slot: best.sl, old: old || null}); } else items.push(it);      // (THE HAUL's record, sim/haul.js)
+  let best = null; for (const h of party){ if (!canUse(h.cls, it, h.lv)) continue; const sl = slotFor(h, it), F = fitGain(h, it, sl), up = F.gain; if (up > 0 && !F.down && (!best || up > best.up)) best = {h, sl, up, card: F.card, cm: F.cm}; }      // (never a piece whose card's number falls, the owner, 14 Dec)      // (by the card's numbers, as the party does in a real run, iq-m5-170)
+  if (best){ const old = best.h.gear[best.sl]; best.h.gear[best.sl] = it; if (old){ moveGems(old, it, true); items.push(old); } if (haul) haul.push({it, who: best.h.name, slot: best.sl, old: old || null, up: best.card, main: best.cm}); } else items.push(it);      // (THE HAUL's record, sim/haul.js)
 }
 /* meeting a boss teaches the party a little of every move, as a real fight does */
 function learn(party, know, kit, f = 1){
