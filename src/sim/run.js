@@ -626,6 +626,8 @@ function enterFloor(run, idx){
   if (run.survey && d.traps) for (const tp of d.traps.slice(0, 2)) tp.seen = true;      // (the same traps a fortune marks are not marked twice)
   run.roomSeen = new Uint8Array(d.rooms.length); run.sighted = new Uint8Array(d.W*d.H); run.handDone = new Uint8Array(d.rooms.length); run.handT = new Float32Array(d.rooms.length); run.handRm = -1;
   if (run.supplies.key > 0){ run.supplies.key = 0; const e = (run.ilog || (run.ilog = {})).key || (run.ilog.key = {n: 0}); e.left = (e.left || 0) + 1; logLine(run, 'The vault key above stays behind: it opens only its own floor\'s vault, and that vault was left shut.'); }      /* a floor's key belongs to its own vault (iq-m5-334t: it rode down and a second key made two on the belt) */
+  if (run.plan && (run.supplies.scroll || 0) > run.floors - idx){ const x = run.supplies.scroll - Math.max(0, run.floors - idx), g = x*Math.max(1, Math.round((SELL.scroll || 3)*run.gs)); run.supplies.scroll -= x; run.gold += g; run.sold = run.sold || {}; run.sold.scroll = (run.sold.scroll || 0) + x;
+    logLine(run, `${x > 1 ? x + ' old scrolls' : 'An old scroll'} left unread above ${x > 1 ? 'go' : 'goes'} with the haul (${g} gold): never more scrolls than floors still to read them on.`); }      /* (two found on the first floor of three and neither floor needed one: the spare is sold on the way down, not carried, 412) */
   run.keyHeld = false; run.gateOpen = false; run.gateApproach = null; run.goal = null; run.keeperBy = null; run.keeperWas = null;
   run.foes = []; run.shots = []; run.drops = []; run.busy = null; run.floorStart = run.t; run.trail = [];
   if (idx > 0 && run.bb) note(run, 'new_floor', {floor: idx + 1});
