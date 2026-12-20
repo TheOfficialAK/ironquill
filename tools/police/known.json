@@ -1,5 +1,13 @@
 {
  "about": "Two lists. known: failures on main owned by a build in flight (iq-m5-213, read by tools/police/known.mjs): the policing, the tiers and the engine pass fail on any error not listed and on any entry past its expiry; case is words in the finding or /a regex/. entries: the watchdogs' own (iq-m5-232, read by tools/police/watch.mjs): Failures the watchdogs find that another build is already fixing (tools/police/watch.mjs): reported as a warning naming the owner until the entry expires, an error after. Each: the check (or any), a pattern its text matches, the owning build, why, and the expiry date.",
- "known": [],
+ "known": [
+  {
+   "check": "tools:release checks",
+   "case": "/The UI audit: .*(nav: the sheet '[a-z]+' has no bar at its foot|follow-hall: hud box: a bubble .* is drawn into the cards at the foot|overlap: The Grey Camp under Thornmere  <->  .*ON THE ROAD)/",
+   "owner": "415",
+   "expires": "2026-12-28",
+   "why": "413 (Alastair, 21 Dec: \"Ship 413 now\"): the phone screen audit flags a different page each run, mostly a sheet's foot bar not seen; each page passes alone (probe run 50671152891). Cause to find in 415."
+  }
+ ],
  "entries": []
 }
