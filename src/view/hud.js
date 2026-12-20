@@ -3981,7 +3981,7 @@ export class Hud {
     const all = haulRows(G, R.haul || []), rows = [];
     if (all.length) rows.push({lab: 'BEST FIND', h: 12}, Object.assign(mk(all[0]), {best: true}));
     for (const [k, name] of HAUL_GROUPS){ const L = all.slice(1).filter(q => q.grp === k); if (!L.length) continue;
-      rows.push({grp: k, lab: `${name}  ·  ${L.length}`, h: this.thumb(0, 22) + 2, open: !fold[k]}); if (!fold[k]) for (const q of L) rows.push(mk(q)); }
+      rows.push({grp: k, lab: `${name}  ·  ${L.length}`, h: this.thumb(0, 28) + 2, open: !fold[k]});      /* (a heading folds its group: a tap target, 28 CSS px at least like any row, the UI audit 413) */ if (!fold[k]) for (const q of L) rows.push(mk(q)); }
     const top = 34 + head.length*11, foot = 34 + lost.length*11, PAGER = 22, maxBody = Math.max(60, H - 60 - top - foot - 16);
     const pages = []; { let cur = [], ch = 0; const need = rows.reduce((a, q) => a + q.h, 0), lim = need > maxBody ? maxBody - PAGER : maxBody; for (const q of rows){ if (ch + q.h > lim && cur.length){ pages.push(cur); cur = []; ch = 0; } cur.push(q); ch += q.h; } if (cur.length) pages.push(cur); }
     const pg = Math.min(this.haulPg || 0, Math.max(0, pages.length - 1)), body = pages.length ? Math.max(...pages.map(p => p.reduce((a, q) => a + q.h, 0))) + (pages.length > 1 ? PAGER : 0) : 12;
