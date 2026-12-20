@@ -54,6 +54,12 @@ export const spireMark = g => { const r = towerFloor(g, 'spire'); return r ? [10
 /* the great hall's seats kept ahead of the roster (iq-m5-348): every bed in the guild a tenth over and the staff who eat
    there, at about per seats a table laid (its benches either side, the long boards bridging the rows between) */
 export const HALL_SEATS = {spare: 1.1, staff: 8, per: 5};
+/* the great hearth's nook (414; the user, 20 Dec: "Keep pillars there", "the hearth should get a larger space without
+   pillars blocking its seats"; what cannot be seen does not exist): the arcade's pillars beside the hearth on the west
+   wall are never raised, from back cells before its chimney breast (the cell above the hearth to the one below) to front
+   after it, so the drawn hall (view/hallrooms.js SIGHT_BAY) and the raids' ground are the same. on off: as 412 */
+export const HEARTH_NOOK = {on: true, back: 2, front: 4};
+const inNook = (y, hy) => HEARTH_NOOK.on && y >= hy - 1 - HEARTH_NOOK.back && y < hy + 2 + HEARTH_NOOK.front;
 export const hallSeats = g => Math.ceil(guildBeds(g)*HALL_SEATS.spare) + HALL_SEATS.staff;
 /* how far the great hall has been mended: 0 (the ruin a new guild moves into) to 5 (proud). Every room tier built counts,
    and each rank counts for one (a step every four) */
@@ -361,7 +367,7 @@ export function buildHall(g, opts){
     } else {
       const B = raise('great', f, 'built', 'Great hall', c); B.room = rooms.great; if (c <= 2) B.cond = 'worn';
       if (!LK) growAddsF('great', c, 0, FK.flag, B, f);      // its steps, and its aisles at V (iq-m5-336a)
-      for (let y = SY + 1; y < HB - 1; y += 2) for (const x of [LAx + GAL, RAx - 1]) place(LK && LK.sq ? 'carvedpost' : 'ipillar', x, y);      /* (a hold's carved timber posts, never a southern stone pillar, R8) */
+      for (let y = SY + 1; y < HB - 1; y += 2) for (const x of [LAx + GAL, RAx - 1]) if (!(x === LAx + GAL && inNook(y, hy))) place(LK && LK.sq ? 'carvedpost' : 'ipillar', x, y);      /* (none in the hearth's nook, 414) */      /* (a hold's carved timber posts, never a southern stone pillar, R8) */
       const HL = LK && LK.hall;      /* (each country's own great hall: its floor, its runner or none, rushes, a hearth line; R8, the main session's note of 1 Dec) */
       if (HL && LANE_FK[HL.floor] != null) for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) fk[at(x, y)] = LANE_FK[HL.floor];
       for (let y = SY; y < HB; y++){ if (c >= 2 && LK && (LK.sq || HL && HL.straw)){ if ((y - SY) % 2 === 0) decals.push({c: mid + ((y >> 1) & 1), r: y, type: 'd_straw'}); }      /* (a hold's spine strewn with rushes, never a southern runner, R8) */

@@ -81,13 +81,13 @@ export async function judge(o){ o = o || {}; const bad = [], rows = [];
 export async function world(){ const {bad, rows} = await judge(); const out = bad.map(t => F('error', NAME, t, AT)); out.push(F('info', NAME, rows.join('; ') + '.', AT)); return out; }
 
 /* the canary: the hearth's bay closed (the arcade's pillars standing before it again), they must be caught */
-export async function canary(){ const HR = await imp('src/view/hallrooms.js'), on = HR.SIGHT_BAY.on; let r;
-  try { HR.SIGHT_BAY.on = false; r = await judge({sets: [['S', 5, 3]]}); } finally { HR.SIGHT_BAY.on = on; }
+export async function canary(){ const HR = await imp('src/view/hallrooms.js'), HG = await imp('src/sim/hallgrid.js'), on = HR.SIGHT_BAY.on, nk = HG.HEARTH_NOOK.on; let r;      /* (the sim's nook closed too, 414: else it raises no pillar there to catch) */
+  try { HR.SIGHT_BAY.on = false; HG.HEARTH_NOOK.on = false; r = await judge({sets: [['S', 5, 3]]}); } finally { HR.SIGHT_BAY.on = on; HG.HEARTH_NOOK.on = nk; }
   return r.bad.some(t => /pillar|column/.test(t) && /hearth/.test(t)); }
 
-/* the canary for the nook: with it closed (SIGHT_BAY.nook 0), the pillars beside the hearth's seats must be caught */
-export async function canaryNook(){ const HR = await imp('src/view/hallrooms.js'), nk = HR.SIGHT_BAY.nook; let r;
-  try { HR.SIGHT_BAY.nook = 0; r = await judge({sets: [['S', 5, 3]]}); } finally { HR.SIGHT_BAY.nook = nk; }
+/* the canary for the nook: with it closed (SIGHT_BAY.nook 0, the sim's HEARTH_NOOK off), the pillars beside the hearth's seats must be caught */
+export async function canaryNook(){ const HR = await imp('src/view/hallrooms.js'), HG = await imp('src/sim/hallgrid.js'), nk = HR.SIGHT_BAY.nook, on = HG.HEARTH_NOOK.on; let r;
+  try { HR.SIGHT_BAY.nook = 0; HG.HEARTH_NOOK.on = false; r = await judge({sets: [['S', 5, 3]]}); } finally { HR.SIGHT_BAY.nook = nk; HG.HEARTH_NOOK.on = on; }
   return r.bad.some(t => /nook/.test(t)); }
 
 if (import.meta.url === 'file://' + process.argv[1]){ const r = await world(); for (const f of r) console.log(f.sev, f.text); if (process.argv.includes('--canary')) console.log('canary caught:', await canary(), await canaryNook()); }
