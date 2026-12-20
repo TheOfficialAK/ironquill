@@ -272,7 +272,8 @@ const SETUP = {
          scene always: the sheets tried in turn take up to 9 s of its 20), its
          quads counted afresh, so the sheet is tested over the scene the row names; the rule itself is unchanged) */
       if (mode0 && (kind === 'scene' || await p.evaluate(() => window.__iq.hud.mode) !== mode0)){ console.log(`   (${label.trim()} set up again for the sheet test${kind === 'scene' ? ': a road scene runs its course in about 20 s' : ', having run its course'})`);
-        let r2 = null; try { r2 = await p.evaluate(setupJS); } catch (e) {} if (!r2){ bad++; console.log('   could not set up the scene again for the sheet test (setup)'); }
+        try { await p.evaluate(setupJS); } catch (e) {}
+        const back = await p.waitForFunction(m => window.__iq.hud.mode === m, mode0, {timeout: 12000}).then(() => true, () => false); if (!back){ bad++; console.log('   could not set up the scene again for the sheet test (setup)'); } else await p.waitForTimeout(1500);
         if (GPU) GQ = await p.evaluate(async () => { const G = globalThis.__IQ_GL; if (!G || !G.on) return 0; const q = []; for (let i = 0; i < 30; i++){ await new Promise(r => requestAnimationFrame(r)); if (G.last) q.push(G.last.quads || 0); } return q.length ? Math.round(q.reduce((a, b) => a + b, 0)/q.length) : 0; }); }
       // the hero's page in a dungeon; elsewhere the first full-screen sheet among a hero's page, the Company and the guild
       let ok = false, cov = null, which = null;
