@@ -289,6 +289,7 @@ const SETUP = {
           q.sort((a, b) => a - b); return q.length ? q[q.length >> 1] : 0; });
         if (QB == null || QB < .5*GQ){ bad++; console.log(`   the scene not drawn again once the sheet closed: ${QB == null ? 'the chip is off' : `${QB} quads a frame on the chip, ${GQ} before the sheet`} (${FB.world} canvas calls)`); } }
       else if (FB.world < 50){ bad++; console.log(`   the scene not drawn again once the sheet closed: ${FB.world} calls a frame`); } }
+    if (process.env.QLOG){ const L = await p.evaluate(() => globalThis.__QLOG || []); const t0 = L.length ? L[0][0] : 0; let prev = ''; for (const r of L){ const k = r.slice(1).join(' '); if (k !== prev) console.log('QLOG', ((r[0] - t0)/1000).toFixed(2), k); prev = k; } }
     rows.push(row);
     await p.evaluate(() => { const q = window.__iq; q.hud.modal = null; q.hud.watchScene = false; if (q.endWar) q.endWar(); q.setSpeed(1); });
   }
