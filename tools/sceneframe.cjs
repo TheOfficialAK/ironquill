@@ -279,7 +279,16 @@ const SETUP = {
       if (cov !== false && FH.world > BUD.S){ bad++; console.log(`   the scene drawn under a full-screen sheet: ${FH.world} calls a frame`); }
       if (cov !== false && FH.calls > BUD.B.sheet.calls){ bad++; console.log(`   over its budget: ${FH.calls} drawing calls a frame with a full-screen page open, ${BUD.B.sheet.calls} allowed (view/framebudget.js)`); }
       await p.evaluate(() => { window.__iq.hud.modal = window.__dfPrev || null; window.__dfPrev = undefined; }); await p.waitForTimeout(900);
-      const FB = await frames(1); if (FB.world < (GPU ? Math.min(50, .5*F.world) : 50)){ bad++;      /* (GPU: a scene batched into few calls, held to half its own count before the sheet) */ console.log(`   the scene not drawn again once the sheet closed: ${FB.world} calls a frame`); } }
+      const FB = await frames(1);
+      if (GPU){      /* (GPU: the scene goes to the chip, so it is judged by the chip's own quads a frame, the median over 30 frames after
+                         the close against half its mean before the sheet; the canvas calls left outside the interface are fight words and
+                         bubbles that swing with the fight. A scene frozen after the close lays no quads and still fails. Alastair, 20 Dec:
+                         "Yes to both".) */
+        const QB = await p.evaluate(async () => { const G = globalThis.__IQ_GL; if (!G || !G.on) return null; const q = [];
+          for (let i = 0; i < 30; i++){ await new Promise(r => requestAnimationFrame(r)); if (G.last) q.push(G.last.quads || 0); }
+          q.sort((a, b) => a - b); return q.length ? q[q.length >> 1] : 0; });
+        if (QB == null || QB < .5*GQ){ bad++; console.log(`   the scene not drawn again once the sheet closed: ${QB == null ? 'the chip is off' : `${QB} quads a frame on the chip, ${GQ} before the sheet`} (${FB.world} canvas calls)`); } }
+      else if (FB.world < 50){ bad++; console.log(`   the scene not drawn again once the sheet closed: ${FB.world} calls a frame`); } }
     rows.push(row);
     await p.evaluate(() => { const q = window.__iq; q.hud.modal = null; q.hud.watchScene = false; if (q.endWar) q.endWar(); q.setSpeed(1); });
   }

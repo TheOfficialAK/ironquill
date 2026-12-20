@@ -98,7 +98,16 @@ const SLOW = +(process.env.SLOW || 4), SECS = +(process.env.SECS || 4), SETTLE =
   // world and the interface sized on the page, the screen canvas over them) set beside the same frame copied up as before, block by
   // block (8 by 8 screen pixels: one world pixel's edge may fall a pixel apart when scaled once instead of twice); the overlay
   // drawn again seldom at rest; FEWER leaving people out; and the frames at CPU/SLOW for each beside the usual (info)
-  if (PHONE){ await p.evaluate(id => window.__iq.hud.open({k: 'town', place: id}), PHONE);
+  if (PHONE){
+    // FEWER needs people in the street: the new guild's realm seed comes from the clock, and on a day of heavy rain or storm
+    // (weatherAt's shelter) every passer-by takes cover, so there is nobody to leave out. The clock moves to the first day ahead
+    // without shelter, at the same hour, the realm's hours set so nothing catches up at once (as sceneframe does for its weather).
+    // The test itself is unchanged. (Alastair, 20 Dec: "Yes to both".)
+    const moved = await p.evaluate(async () => { const g = window.__iq.guild, DAY = 1800, R = await import('/src/sim/realm.js'), d0 = Math.floor(g.clock/DAY) + 1, t = g.clock - (d0 - 1)*DAY;
+      for (let d = d0; d < d0 + 60; d++){ if (!R.weatherAt(g, d).shelter){ if (d === d0) return 0; g.clock = (d - 1)*DAY + t; g.realm.lastHour = Math.floor(g.clock/75); g.realm.lastDay = Math.floor(g.clock/DAY); return d - d0; } }
+      return -1; });
+    if (moved) console.log(`${''.padEnd(10)} the busiest town: ${moved > 0 ? `${moved} day(s) on, past a day everyone sheltered` : 'no day without shelter in 60'}`);
+    await p.evaluate(id => window.__iq.hud.open({k: 'town', place: id}), PHONE);
     await p.waitForFunction(() => { const q = window.__iq; return q.hud.arriving == null && q.town && q.town.ready; }, null, {timeout: 180000});
     await p.evaluate(() => { const q = window.__iq; q.town.stage.follow = false; q.town.followId = null; q.town.cam = q.town.L.square.slice(); }); await p.waitForTimeout(4000);
     const slow = async () => { await cdp.send('Emulation.setCPUThrottlingRate', {rate: SLOW}); const F = await frames(); await cdp.send('Emulation.setCPUThrottlingRate', {rate: 1}); return F; };
