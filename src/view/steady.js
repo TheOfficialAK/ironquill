@@ -120,3 +120,11 @@ export function segAt(px, py, fw, fh, s, x, y){ const along = fh > fw, a = Math.
 /* which pieces are drawn in sections, and how long each is (0: none). PIECE_SEG.on off: the long strips as before */
 export const PIECE_SEG = {on: true, n: 2, re: /^(feasttable|feastbench)\d$/};
 export const segN = (type, w, h) => PIECE_SEG.on && w + h > 3 && PIECE_SEG.re.test(type) ? PIECE_SEG.n : 0;
+/* where a section of such a piece is drawn (414; the user, 20 Dec, of the great hall on his iPhone: "how does it even look
+   close to right"): a section's ox, oy are from the piece's own cell, as the whole picture's are (view/propart.js
+   modelPix), so a section is laid at the cell's screen point plus its own offset. 412 laid it at the whole picture's
+   corner plus its offset, the picture's offset counted twice: every board and bench drawn a long way up and to the left
+   of its cells, over the runner and the next row, while its shadow and its diners stayed where they belong. X, Y: where
+   the whole picture would be drawn (the cell's point plus B.ox, B.oy). SEG_XY.fix off: as 412 drew them */
+export const SEG_XY = {fix: true};
+export const segXY = (X, Y, B, sg) => SEG_XY.fix ? [X - B.ox + sg.ox, Y - B.oy + sg.oy] : [X + sg.ox, Y + sg.oy];
