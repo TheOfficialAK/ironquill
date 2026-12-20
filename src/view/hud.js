@@ -3982,10 +3982,10 @@ export class Hud {
     if (all.length) rows.push({lab: 'BEST FIND', h: 12}, Object.assign(mk(all[0]), {best: true}));
     for (const [k, name] of HAUL_GROUPS){ const L = all.slice(1).filter(q => q.grp === k); if (!L.length) continue;
       rows.push({grp: k, lab: `${name}  ·  ${L.length}`, h: this.thumb(0, 28) + 2, open: !fold[k]});      /* (a heading folds its group: a tap target, 28 CSS px at least like any row, the UI audit 413) */ if (!fold[k]) for (const q of L) rows.push(mk(q)); }
-    const ST = this.safeTopNow || 8, top = 34 + head.length*11, foot = 34 + lost.length*11, PAGER = 22, maxBody = Math.max(60, H - 60 - top - foot - 16 - ST);      /* (kept below the screen's own top fade: the iPhone 17 Pro's, UI audit 413) */
+    const ST = this.safeTopNow || 8, top = 34 + head.length*11, foot = 34 + lost.length*11, PAGER = 22, maxBody = Math.max(60, H - 60 - top - foot - 16 - ST - HEAD_H);      /* (kept below the screen's own top fade: the iPhone 17 Pro's, UI audit 413) */
     const pages = []; { let cur = [], ch = 0; const need = rows.reduce((a, q) => a + q.h, 0), lim = need > maxBody ? maxBody - PAGER : maxBody; for (const q of rows){ if (ch + q.h > lim && cur.length){ pages.push(cur); cur = []; ch = 0; } cur.push(q); ch += q.h; } if (cur.length) pages.push(cur); }
     const pg = Math.min(this.haulPg || 0, Math.max(0, pages.length - 1)), body = pages.length ? Math.max(...pages.map(p => p.reduce((a, q) => a + q.h, 0))) + (pages.length > 1 ? PAGER : 0) : 12;
-    const h = top + 14 + body + foot, y = Math.max(ST, Math.round((H - h)/2));
+    const h = top + 14 + body + foot, y = Math.max(ST + HEAD_H, Math.round((H - h)/2));      /* (its iron head stands HEAD_H above the card) */
     panel(g, x, y, w, h, R.won ? 'CONTRACT COMPLETE' : 'RETREAT'); this.resBox = {y, h};      /* (a note keeps off the card, drawNote) */
     big(g, fit(R.won ? `${run.bossName.replace(/^The /, '')} falls` : 'The Company pulls back', w - 24), x + 12, y + 10, R.won ? GOLD : '#ff9a8a');
     head.forEach(([t, c, k], i) => this.tipT(g, t, x + 12, y + 34 + i*11, c, 'left', k));
