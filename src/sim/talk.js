@@ -1058,6 +1058,7 @@ function fromNewcomer(run, B, st){
   // once friends are made, a founder the newcomer is close to comes up first (sim/people.js bonds)
   let use = pool; if (stage === 'friends' || stage === 'belong'){ const best = FOUNDER_NAMES.filter(f => here.has(f)).sort((a, b) => bondOf(run, n, {name: b}) - bondOf(run, n, {name: a}))[0];
     const mine = pool.filter(c => c.cast.includes(FOUNDER_PART[best])); if (mine.length && B() < .6) use = mine; }
+  else { const q = quietOne(run, st); if (q && FOUNDER_PART[q.name] && B() < FAIR_TUNE.pull){ const mine = pool.filter(c => c.cast.includes(FOUNDER_PART[q.name])); if (mine.length) use = mine; } }      /* (412: before friends are made, a founder well behind the others in the talk is the one who answers, as the library's own conversations bring the quietest in: a newcomer's story at the first chance must not crowd the rest out) */
   const c = pick(B, use), cast = {N: n}; for (const L of c.cast) if (L !== 'N') cast[L] = st.find(h => h.name === FOUNDER_OF[L]);
   told[n.name] = (told[n.name] || 0) + 1;
   return {id: c.id, pri: 0, newcomer: stage, nn: n.name, lines: c.lines.map(([L, t]) => ({h: cast[L], text: fillNew(fillNames(run, t, cast), n)}))};
@@ -1169,7 +1170,8 @@ function fromBank(run, B, st){ if (st.length < 2) return null; const L = runTopi
   return {id: 'bank:' + x.E.id, pri: 1, topic: 'bank', mood: x.mood, lines: [{h: a, text: fl(x.open)}, {h: b, text: fl(x.reply)}]}; }
 export function chooseTalk(run, st){
   const B = run.br; run.ctx = run.ctx.filter(c => c.until > run.t);
-  const c = fromFacts(run, B, st) || (!run.talk.recalled && B() < RECALL.pick ? recall(run, B, st) : null) || (B() < BANK_RUN.chance ? fromBank(run, B, st) : null) || (B() < .35 ? fromPeople(run, B, st) : null) || (B() < .45 ? fromMood(run, B, st) : null) || (B() < EVERY.run && !st.some(h => h.join && JOIN_TUNE.dungeon[h.join]) ? fromEveryday(run, B, st) : null)      /* (a newcomer's first weeks keep their own story first) */ || fromLibrary(run, B, st) || fromPeople(run, B, st);
+  const c = fromFacts(run, B, st) || (st.some(h => h.join && JOIN_TUNE.dungeon[h.join] && !((run.talk.newTold || {})[h.name])) ? fromNewcomer(run, B, st) : null)      /* (412: a newcomer's own story at the first chance in a contract, as fromNewcomer means it, not only once the bank, the people and the mood have passed: of two in their first weeks, a knight went a whole Grade III contract without hers) */
+    || (!run.talk.recalled && B() < RECALL.pick ? recall(run, B, st) : null) || (B() < BANK_RUN.chance ? fromBank(run, B, st) : null) || (B() < .35 ? fromPeople(run, B, st) : null) || (B() < .45 ? fromMood(run, B, st) : null) || (B() < EVERY.run && !st.some(h => h.join && JOIN_TUNE.dungeon[h.join]) ? fromEveryday(run, B, st) : null)      /* (a newcomer's first weeks keep their own story first) */ || fromLibrary(run, B, st) || fromPeople(run, B, st);
   if (!c) return c;
   const down = friendDown(run), M = vmem(run);
   if (down && (CHEERY.has(c.topic) || (c.mood && ['merry', 'lively', 'wry', 'triumphant'].includes(c.mood)) || (!c.topic && !c.mood && c.pri === 0))) return null;
