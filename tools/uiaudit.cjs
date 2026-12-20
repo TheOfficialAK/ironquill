@@ -684,7 +684,13 @@ const STATES = [
   const LGM = await import(require('url').pathToFileURL(require('path').join(__dirname, 'police', 'language.mjs')).href);
   const b = await chromium.launch(); let problems = 0, tapWarnAll = 0; const missing = new Set();
   for (const [phone, w, h, dpr, , , short] of PHONES){ if (process.env.PHONE && !process.env.PHONE.split(',').includes(phone)) continue;      // PHONE=a,b: just those phones
-    const c = await b.newContext({viewport: {width: w, height: h - (short || 0)}, screen: {width: w, height: h}, deviceScaleFactor: dpr, hasTouch: true, isMobile: true}); const p = await c.newPage();
+    const c = await b.newContext({viewport: {width: w, height: h - (short || 0)}, screen: {width: w, height: h}, deviceScaleFactor: dpr, hasTouch: true, isMobile: true});
+    /* the page's own dice seeded, the same every run for the same phone (Alastair, 20 Dec, "Yes, do all of it": fixed seeds for
+       the deploying run): the audit's live screens (the hall's talk, the map's crowds) came out differently each run, each run a
+       new overlap; the explore run (IQ_SEED_SALT) salts it */
+    await c.addInitScript(seed => { let a = seed >>> 0; Math.random = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0)/4294967296; }; },
+      [...`iq-audit:${w}x${h}@${dpr}:${process.env.IQ_SEED_SALT || ''}`].reduce((hh, ch) => Math.imul(hh ^ ch.charCodeAt(0), 16777619) >>> 0, 2166136261));
+    const p = await c.newPage();
     if (short) await p.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'standalone', {get: () => true, configurable: true}); });      // (an app on the home screen)
     const errs = []; p.on('pageerror', e => errs.push(String(e)));
     await p.goto(`http://localhost:${process.env.PORT || 8765}/?dev=1`); await p.waitForTimeout(1500);
