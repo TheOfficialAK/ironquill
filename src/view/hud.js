@@ -472,7 +472,7 @@ export class Hud {
      last drawn (dimmed to a quarter under the sheet, only the sheet's 8-pixel margins show it). Read before this frame's
      interface is drawn, so it is last frame's sheet: the frame it opens and the frame it closes both draw the scene */
   coversScene(){ const A = this.anim || {}, G = this.sheetGeom; return !!(this._modal && isSheet(this._modal) && this.sheetFor === this._modal && G && A.sheet >= 1 && A.tab >= 1 && !A.out && !this.sheetEasing && this.sheetTop != null && this.sheetTop <= G[2] + 14.5); }
-  set modal(v){ const o = this._modal; this._modal = v; if (o !== v) this.waitSeen(v); if (o === v || !this.anim) return;
+  set modal(v){ const o = this._modal; this._modal = v; if (!v && this.sceneHeld){ this.sceneHeld = false; this.watchScene = true; } if (o !== v) this.waitSeen(v); if (o === v || !this.anim) return;
     // a sheet drawn only to fade out or to be measured may find its data gone and close itself from inside its draw
     /* ({k: 'realm'}): that is no change of sheet, so it must not restart the fade (the user's point 10, 31 Oct: the grey */
     // overlay left on screen after accepting a request, the fade reset every frame and its dim never lifting)
@@ -495,6 +495,7 @@ export class Hud {
   open(m){ if (m && m.back === 'town' && !m.townAt) m.townAt = this.townPlace;      // the town it was opened in, so closing it goes back there (iq-m5-136)
     if (m && m.back === 'realm' && m.realmCo == null) m.realmCo = this.realmCo;      // the map it was opened over: the Company's (COMPANY) or the map to browse (MAP), so closing it goes back to the same (iq-m5-172)
     if (this.cardOpen && (!m || !this.modal || m.k !== this.modal.k)){ this.cardOpen = null; this.cardOut = null; this._cardWas = null; }      // a piece's card belongs to the sheet it was opened on: another sheet opening never shows it on top (410, the guild tiles under a shop card)
+    if (m){ if (m.k === 'realm' || m.k === 'town') this.sceneHeld = false; else if (this.watchScene) this.sceneHeld = true; }      /* (412: a page opened over a road scene being watched: closing it goes back to the scene, never to the map under it) */
     this.modal = m; this.sel = null; if (m) this.watchScene = false; if (m && m.k !== 'hallmap'){ this.npc = null; this.trophy = null; } }
   /* ---------------------------------------------------------------- what waits for you (iq-m5-184, the UI redesign's B1) */
   /* everything waiting now (view/waits.js), read at most a few times a second and again as soon as a sheet opens */
