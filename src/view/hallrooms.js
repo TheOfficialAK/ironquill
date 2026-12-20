@@ -218,12 +218,13 @@ export function furnishRooms(L, put, decals, taken, PL){
    and round it an inglenook: a high settle either side turned to the fire, a wing chair at each settle's wall end, a
    bearskin on the floor between, the log basket and the fire irons by the jambs. [type, x out from the wall, y from the
    hearth's cell, the point it faces (the same way)]; mirrored on the east wall. HX_HEARTH_ON: the knob (false: the old
-   hearth and its settle back). The settle on the eye's side of the fire (+y, nearer the screen) is a low fire bench
-   (412: the high settle's back, turned to the eye, hid the fire's mouth behind it, tools/police/sight412.mjs) */
+   hearth and its settle back). The settle on the eye's side of the fire (+y, nearer the screen) is low-backed (412: the
+   high settle's back, turned to the eye, hid the fire's mouth behind it, tools/police/sight412.mjs; 413: a settle with a
+   slatted back to match the far one in place of the plain fire bench, view/more/hall.js) */
 export const HX_HEARTH_ON = true;
-export const HX_HEARTH = [['hx_bearrug', 1, -1, null], ['hx_inglesettle', 1, -2, [1.5, 0]], ['firebench', 1, 2, [1.5, 0]],
+export const HX_HEARTH = [['hx_bearrug', 1, -1, null], ['hx_inglesettle', 1, -2, [1.5, 0]], ['hx_firesettle', 1, 2, [1.5, 0]],
   ['hx_greatchair', 0, -2, [.5, 0]], ['hx_greatchair', 0, 2, [.5, 0]], ['hx_logbasket', 0, -3, null], ['hx_fireirons', 0, 3, null], ['hx_hearthstool', 2, 1, [0, 0]]];
-const FOOTW = {hx_bearrug: 2, hx_inglesettle: 2, firebench: 2};
+const FOOTW = {hx_bearrug: 2, hx_inglesettle: 2, hx_firesettle: 2};
 function grandHearth(L, B, put, PL){ const d = L.d, W = d.W; if (!HX_HEARTH_ON || !d) return null;
   const p = d.props.find(q => q.type === 'f_hearth' && !q.r3 && !q.off && (Math.floor(q.x) === B.ix || Math.floor(q.x) === B.ix + B.iw - 1) && Math.floor(q.y) > B.iy + 3 && Math.floor(q.y) < B.iy + B.ih - 4); if (!p) return null;
   const hx = Math.floor(p.x), hy = Math.floor(p.y), east = hx !== B.ix, sx = east ? -1 : 1, i = hy*W + hx, blk = d.block[i];
