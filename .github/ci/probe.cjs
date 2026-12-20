@@ -16,6 +16,6 @@ fs.writeFileSync('tools/uiaudit-probe.cjs', s);
 const names = [...s.matchAll(/\n\s*\['([a-z0-9-]+)', `/g)].map(m => m[1]), i0 = names.indexOf('worst-setup'), i1 = names.indexOf('ride-done');
 console.log('states ' + names.length + ' subset ' + i0 + '..' + i1);
 const run = (label, env) => { console.log('=== ' + label); try { execSync('node tools/uiaudit-probe.cjs /tmp/uiprobe', {stdio: 'inherit', timeout: 1300000, env: Object.assign({}, process.env, {PORT: port, PHONE: 'iPhone 16 Pro'}, env)}); } catch (x) { console.log('exit ' + x.status); } };
-run('subset worst-setup..ride-done', {ONLY: names.slice(i0, i1 + 1).join(',')});
+// (the subset did not show it: the whole phone only)
 run('whole phone', {});
 console.log('probe done');
