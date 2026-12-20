@@ -1,17 +1,18 @@
 {
- "from": "e302a0a6",
+ "from": "work-411 6c6f0a36 (412: dungeon fixes and the back line no longer standing idle; accepted by Alastair 20 Dec: \"Yes, accept day 445\"); seed 6100 now reaches rank C on day 445, renown on day 300 +15%",
  "days": 500,
  "values": {
   "4100": {
    "rankD": 129,
    "lv20": 134,
-   "renown300": 10108,
-   "rankC": 432
+   "renown300": 9861,
+   "rankC": 435
   },
   "6100": {
-   "rankD": 139,
-   "lv20": 142,
-   "renown300": 8370
+   "rankD": 133,
+   "lv20": 144,
+   "renown300": 9661,
+   "rankC": 445
   }
  }
 }
