@@ -10,7 +10,7 @@
      fitGain), never over one you chose; what nobody wants is sold or salvaged; a kept piece is kept).
    - Condition: the wearer's gear condition from the mending (sim/wear.js), never per piece (the 1 Nov decision). */
 import { spct } from './numfmt.js';
-import { heroFight, fitGain } from './run.js';
+import { heroFight, fitGain, cardMain } from './run.js';
 import { ALL_SLOTS as SLOTS, canUse, score, slotFor, gearStats, setsWorn } from './items.js';
 import { SETS as SET_TABLE } from './setdata.js';
 import { isHealer, isTank } from './classes.js';
@@ -31,13 +31,9 @@ const rel = (a, b) => b > 0 ? a/b - 1 : (a > 0 ? 1 : 0);
 export function readFor(h, it, sl){
   const slot = sl || slotFor({cls: h.cls, gear: h.gear || {}}, it), cur = (h.gear || {})[slot] || null;
   const gear0 = Object.assign({}, h.gear || {}), gear1 = Object.assign({}, h.gear || {}, {[slot]: it});
-  const A = numsOf(h, gear0), B = numsOf(h, gear1), seat = seatNums(h.cls), ch = {};
+  const A = numsOf(h, gear0), B = numsOf(h, gear1), ch = {};
   for (const k of ['dps', 'tough', 'hps']) ch[k] = rel(B[k], A[k]);
-  let main = seat[0];
-  if (it.slot === 'weapon' && h.cls !== 'cleric') main = 'dps';
-  else { const up = seat.filter(k => ch[k] > .001).sort((a, b) => ch[b] - ch[a]);      // the seat's number it raises most; else the one it lowers most
-    if (up.length) main = up[0]; else { let best = -1; for (const k of seat){ const v = Math.abs(ch[k]); if (v > best + 1e-4){ best = v; main = k; } } } }
-  if (main === 'hps' && !B.hps) main = seat.find(k => k !== 'hps') || 'dps';
+  const main = cardMain(h.cls, it, ch, !!B.hps);      // the seat's number it raises most; else the one it lowers most (sim/run.js, the Steward reads the same: never fitted when it falls)
   return {slot, cur, main, was: A, now: B, ch, same: cur === it};
 }
 /* the level from which a hero can wear a piece of this power (powerCap: level + 5's power) */
@@ -118,7 +114,7 @@ export const READ_TIPS = {
   worth: {title: 'What it is worth', what: 'The gold a merchant pays for the piece, and the materials salvaging it gives.', forWhat: 'Knowing what a piece nobody wears brings in.', how: 'Sell or salvage it from the stash. The Steward clears out what nobody can use by the Purse, salvaging when the forge needs materials.'},
   itemWho: {title: 'Who can wear it', what: 'The callings whose kit takes this kind of piece, and the level from which a hero can wear its power.', forWhat: 'Knowing who a piece is for.', how: 'A hero can wear gear up to the power of their level and five more. Levels come from contracts.'},
   stashRule: {title: 'The stash keeps only upgrades', what: 'A piece nobody in the guild would wear better, now or within five levels, is sold or salvaged by the Steward.', forWhat: 'Keeping the stash to what matters.', how: 'Keep a piece for a hero, or lock it in the treasure room, to keep it whatever the Steward reckons.'},
-  haul: {title: 'The haul', what: 'Every piece a contract brought out, finest first: who wears it and what it changed, and what went to the stash or the pack, or was sold or salvaged.', forWhat: 'Seeing what came of a contract in gear.', how: 'It closes each contract. After time away, Since you left keeps the same list folded under each contract: tap HAUL to open it. Tap a piece for its card.'},
+  haul: {title: 'The haul', what: 'Every piece a contract brought out, its best find first, then by what came of it: worn (and what it changed), to the pack or stash (for whom), salvaged (into what), sold (for how much). A legendary is never sold or left behind.', forWhat: 'Seeing what came of a contract in gear.', how: 'It closes each contract. After time away, Since you left keeps the same list folded under each contract: tap HAUL to open it. Tap a piece for its card.'},
   affixRange: {title: 'How well an affix rolled', what: 'The word on the right of an affix says where its value sits in the range its tier rolls in: rolled high, middling or rolled low.', forWhat: 'Telling a good roll from a poor one of the same affix.', how: 'The tier follows the piece\'s power: finer and deeper finds roll higher tiers. A reforge at the forge (tier 2) rolls the affix its wearer wants least again, in the range of its tier.'},
   topRoll: {title: 'A top roll', what: 'An affix marked top roll, in gold: its value is in the top tenth of its range.', forWhat: 'A piece worth keeping and tempering rather than replacing.', how: 'Any affix can roll one. Only luck brings it, so a reforge may lose it as well as find it.'},
   greaterRoll: {title: 'A greater roll', what: 'An ancestral piece\'s first affix is greater: half again its tier\'s value, drawn in gold with a star.', forWhat: 'The strongest affix a piece can carry.', how: 'Only ancestral pieces roll one: the finest finds, likeliest deep in the hardest grades. A reforge never touches it.'},

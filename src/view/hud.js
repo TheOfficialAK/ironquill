@@ -213,7 +213,7 @@ import { readFor, MAIN_WORD, pctWord, swornOf, bestForAll, levelFor } from '../s
 import { gearVerdict, gainWord } from '../sim/verdict.js';
 import { shopRow, rowVerdict } from './shoprow.js';      // one row a piece in a shop, with its verdict (14 Dec)      // one verdict for a piece (the owner, 14 Dec)
 import { SLOT_CHIPS, chipOf, chipCounts, stashGroups, upgradesWaiting, upgradeFor, first, forgeGroups, forgeList, pieceKey, anvilWords, jobName, WHO_CHIPS, whoOf, whoCounts } from './gearlists.js';      /* THE STASH and THE FORGE made clear (iq-m5-334s) */
-import { findLive, FATE_WORD } from '../sim/haul.js';
+import { findLive, fateWords, matWords } from '../sim/haul.js';
 import { epithetsOf, withEpithet } from '../sim/epithets.js';
 import { bestTitles } from '../sim/climb.js';      // titles of the Unending (R10 U8)
 import { friendsOf, friendName } from '../sim/friends.js';
@@ -3964,14 +3964,23 @@ export class Hud {
     { const nav = new Set(this.navHits || []); this.hits = this.hits.filter(z => nav.has(z)); }
     g.fillStyle = 'rgba(8,9,11,.72)'; g.fillRect(0, 0, W, H);
     const w = W - 32, x = 16, iw = w - 24;
+    const sums = haulSums(R.haul || []);
+    const ups = Object.entries(R.grow || {}).map(([n, q]) => { const p = (run.guildStart && run.guildStart.party || []).find(z => z.name === n); return p && q.lv > p.lv ? `${n.split(' ')[0]} ${q.lv}` : null; }).filter(Boolean);
     const head = [...wrap(`Depth ${R.floors}  ·  ${R.slain} slain  ·  ${mmss(R.time)}`, iw).map(t => [t, DIM, 'contract']),
-      ...wrap(`+${whole(R.gold)} gold to the coffers${R.renown ? `  ·  +${R.renown} renown` : ''}`, iw).map(t => [t, GOLD, 'gold']),
-      ...(R.stats && R.stats.levels ? wrap(Object.entries(R.grow || {}).filter(([n, q]) => { const p = (run.guildStart && run.guildStart.party || []).find(z => z.name === n); return p && q.lv > p.lv; }).map(([n, q]) => `${n} is now level ${q.lv}`).join('  ·  '), iw).map(t => [t, GREEN, 'level']) : []),
+      ...wrap(`+${whole(R.gold)} gold to the coffers${R.renown ? `  ·  +${R.renown} renown` : ''}${sums.gold ? `  ·  +${whole(sums.gold)} gold from sales` : ''}`, iw).map(t => [t, GOLD, 'gold']),
+      ...(sums.matLine ? wrap(`Salvage: ${sums.matLine}`, iw).map(t => [t, CREAM, 'haul']) : []),
+      ...(ups.length ? wrap(`Level up: ${ups.join('  ·  ')}`, iw).map(t => [t, GREEN, 'level']) : []),      /* (one compact row of names and new levels, the owner, 12 Dec) */
       ...runTallyLines(R.meter).flatMap(([t, c]) => wrap(t, iw).map(l => [l, c, 'runTally']))];      // the contract's summary from the fight's meter (sim/meter.js, the owner, 14 Dec)
     const lost = [...(R.fallen.length ? wrap('Fallen: ' + R.fallen.join(', '), iw).map(t => [t, RED]) : []), ...((R.grave || []).length ? wrap('Gravely wounded, home for a week: ' + R.grave.join(', '), iw).map(t => [t, RED]) : []), ...(R.injured.filter(n => !(R.grave || []).includes(n)).length ? wrap('Recovering: ' + R.injured.filter(n => !(R.grave || []).includes(n)).join(', '), iw).map(t => [t, '#ffb070']) : [])];
-    // THE HAUL (iq-m5-158, the equipment spec's 6A): every piece found, finest first, who wears it and what it changed,
-    // and where the rest went; a tap on a row opens the piece's card
-    const rows = haulRows(G, R.haul || []).map(r => { const nl = wrap(r.name, iw - 30), dl = wrap(r.line, iw - 30); return {r, nl, dl, h: Math.max(22, this.thumb(0, 28) + 2, (nl.length + dl.length)*10 + 4)}; });
+    // THE HAUL (iq-m5-158, the equipment spec's 6A; grouped by what came of each piece, the owner, 12 Dec): the best find
+    // first, then NOW WORN, TO THE PACK OR STASH, SALVAGED and SOLD, finest first in each; a group's heading folds it, a tap
+    // on a row opens the piece's card. Nothing is left out: a folded group still shows its count
+    const fold = this.haulFold || (this.haulFold = {});
+    const mk = r => { const nl = wrap(r.name, iw - 30), dl = wrap(r.line, iw - 30); return {r, nl, dl, h: Math.max(22, this.thumb(0, 28) + 2, (nl.length + dl.length)*10 + 4)}; };
+    const all = haulRows(G, R.haul || []), rows = [];
+    if (all.length) rows.push({lab: 'BEST FIND', h: 12}, Object.assign(mk(all[0]), {best: true}));
+    for (const [k, name] of HAUL_GROUPS){ const L = all.slice(1).filter(q => q.grp === k); if (!L.length) continue;
+      rows.push({grp: k, lab: `${name}  ·  ${L.length}`, h: this.thumb(0, 22) + 2, open: !fold[k]}); if (!fold[k]) for (const q of L) rows.push(mk(q)); }
     const top = 34 + head.length*11, foot = 34 + lost.length*11, PAGER = 22, maxBody = Math.max(60, H - 60 - top - foot - 16);
     const pages = []; { let cur = [], ch = 0; const need = rows.reduce((a, q) => a + q.h, 0), lim = need > maxBody ? maxBody - PAGER : maxBody; for (const q of rows){ if (ch + q.h > lim && cur.length){ pages.push(cur); cur = []; ch = 0; } cur.push(q); ch += q.h; } if (cur.length) pages.push(cur); }
     const pg = Math.min(this.haulPg || 0, Math.max(0, pages.length - 1)), body = pages.length ? Math.max(...pages.map(p => p.reduce((a, q) => a + q.h, 0))) + (pages.length > 1 ? PAGER : 0) : 12;
@@ -3981,8 +3990,13 @@ export class Hud {
     head.forEach(([t, c, k], i) => this.tipT(g, t, x + 12, y + 34 + i*11, c, 'left', k));
     this.tipT(g, 'THE HAUL', x + 12, y + top + 2, FAINT, 'left', 'haul');
     let iy = y + top + 14;
-    if (!rows.length){ T(g, 'Nothing worth carrying out this time.', x + 12, iy, FAINT); }
-    for (const q of pages[pg] || []){ const yy = iy, r = q.r; iy += q.h; blit(g, 'sslot', x + 12, yy); if (r.it.rar !== 'com') blit(g, 'sring_' + r.it.rar, x + 12, yy); blit(g, itemIcon(r.it), x + 13, yy + 1);
+    if (!all.length){ T(g, 'Nothing worth carrying out this time.', x + 12, iy, FAINT); }
+    for (const q of pages[pg] || []){ const yy = iy; iy += q.h;
+      if (q.lab && !q.grp){ this.tipT(g, q.lab, x + 12, yy + 2, GOLD, 'left', 'haul'); continue; }
+      if (q.grp){ g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(x + 8, yy, w - 16, q.h - 2); const ty = yy + Math.round((q.h - 2)/2) - 3; T(g, q.lab, x + 12, ty, CREAM); T(g, q.open ? 'FOLD' : 'SHOW', x + w - 12, ty, FAINT, 'right');
+        this.hits.push({x: x + 8, y: yy, w: w - 16, h: q.h - 2, fn: () => { fold[q.grp] = !fold[q.grp]; this.haulPg = 0; }, tip: 'haul'}); continue; }
+      const r = q.r; if (q.best){ g.fillStyle = 'rgba(242,197,94,.10)'; g.fillRect(x + 8, yy - 2, w - 16, q.h); }
+      blit(g, 'sslot', x + 12, yy); if (r.it.rar !== 'com') blit(g, 'sring_' + r.it.rar, x + 12, yy); blit(g, itemIcon(r.it), x + 13, yy + 1);
       q.nl.forEach((l, j) => T(g, l, x + 38, yy + 1 + j*10, RCOL[r.it.rar])); q.dl.forEach((l, j) => T(g, l, x + 38, yy + 1 + (q.nl.length + j)*10, r.col));
       this.hits.push({x: x + 8, y: yy - 2, w: w - 16, h: q.h, fn: () => this.tip({item: findLive(G, r.it) || r.it, who: r.who || null, where: 'haul'}), tip: 'haul'}); }
     if (pages.length > 1) this.pager(g, x, y + top + 14 + body - PAGER + 2, w, pg, pages.length, v => { this.haulPg = v; });
@@ -4003,14 +4017,25 @@ export function bossFuryTip(f, FR){ const nm = f.name || 'The master', P = v => 
 /* THE HAUL's rows (iq-m5-158): each piece's name and what came of it, in plain words: "Brann wears it: +12% damage a
    second; his Iron Mace to the stash", "to the stash", "salvaged" (sim/haul.js); col is the line's colour */
 export function haulRows(G, list){
-  return (list || []).map(r => { const it = r.it; let line, col = DIM;
+  return (list || []).map(r0 => { let r = r0; const it = r.it; let line, col = DIM, d = null;
     if (r.who){ const hh = G.heroes[r.who]; let ch = '';
-      if (hh && r.at === 'worn' && r.now === r.who){ const R0 = readFor(Object.assign({}, hh, {gear: Object.assign({}, hh.gear, {[r.slot]: r.old || undefined})}), it, r.slot), d = R0.ch[R0.main]; if (Math.abs(d) >= .0005){ ch = `: ${pctWord(d)} ${MAIN_WORD[R0.main]}`; col = d > 0 ? GREEN : RED; } }
-      line = r.at === 'worn' ? `${r.now || r.who} wears it${ch}` : `${r.who} wore it, now ${FATE_WORD[r.at] || 'gone'}`;
-      if (r.old) line += `; ${r.old.name} ${r.oldAt === 'worn' ? (r.oldWho && r.oldWho !== r.who ? 'now worn by ' + r.oldWho : 'kept on') : FATE_WORD[r.oldAt] || 'put away'}${r.gems ? ', ' + r.gems : ''}`; if (r.at === 'worn' && !ch) col = CREAM; }
-    else { line = r.at === 'worn' ? `${r.now} wears it` : `${(FATE_WORD[r.at] || 'put away').replace(/^./, c => c.toUpperCase())}`; col = r.at === 'sold' || r.at === 'salvaged' || r.at === 'cleared' ? FAINT : DIM; }
-    return {it, who: r.who, name: it.name, line: line + '.', col}; });
+      if (r.at === 'worn' && r.now === r.who){
+        if (r.up != null && r.main) d = r.up;      /* the change the Steward judged it by, as it was fitted (sim/run.js fitGain card) */
+        else if (hh){ const R0 = readFor(Object.assign({}, hh, {gear: Object.assign({}, hh.gear, {[r.slot]: r.old || undefined})}), it, r.slot); d = R0.ch[R0.main]; r = Object.assign({}, r, {main: R0.main}); }
+        if (d != null && Math.abs(d) >= .0005){ ch = `: ${pctWord(d)} ${MAIN_WORD[r.main]}`; col = d > 0 ? GREEN : RED; } else d = null; }
+      line = r.at === 'worn' ? `${r.now || r.who} wears it${ch}` : `${r.who} wore it, now ${fateWords(r.at, r.info, MATERIALS)}`;
+      if (r.old) line += `; ${r.old.name} ${r.oldAt === 'worn' ? (r.oldWho && r.oldWho !== r.who ? 'now worn by ' + r.oldWho : 'kept on') : fateWords(r.oldAt, r.oldInfo, MATERIALS)}${r.gems ? ', ' + r.gems : ''}`; if (r.at === 'worn' && !ch) col = CREAM; }
+    else { line = r.at === 'worn' ? `${r.now} wears it` : fateWords(r.at, r.info, MATERIALS).replace(/^./, c => c.toUpperCase()); col = HAUL_GRP[r.at] === 'salv' || HAUL_GRP[r.at] === 'sold' || r.at === 'cleared' ? FAINT : DIM; }
+    return {it, who: r.who, name: it.name, line: line + '.', col, grp: HAUL_GRP[r.at] || 'other', d}; });
 }
+/* the haul's groups on the contract's closing card (the owner, 12 Dec: what happened to each piece, grouped) */
+const HAUL_GRP = {worn: 'worn', stash: 'kept', pack: 'kept', camp: 'kept', carrier: 'kept', salvaged: 'salv', learned: 'salv', sealed: 'salv', sold: 'sold'};
+export const HAUL_GROUPS = [['worn', 'NOW WORN'], ['kept', 'TO THE PACK OR STASH'], ['salv', 'SALVAGED'], ['sold', 'SOLD'], ['other', 'ELSEWHERE']];
+/* the haul's sums: gold from sales and materials from salvage (the pieces found and the pieces they replaced) */
+export function haulSums(list){ let gold = 0; const mats = {};
+  const add = (at, I) => { if (!I) return; if (at === 'sold' && I.gold) gold += I.gold; if (I.mats && HAUL_GRP[at] === 'salv') for (const [k, n] of Object.entries(I.mats)) mats[k] = (mats[k] || 0) + n; };
+  for (const r of list || []){ add(r.at, r.info); if (r.old) add(r.oldAt, r.oldInfo); }
+  return {gold, mats, matLine: Object.entries(mats).filter(([, n]) => n > 0).map(([k, n]) => matWords(k, n, MATERIALS)).join(', ')}; }
 /* the contract's summary on its closing card (sim/meter.js meterOut): the most harm, the best healer, who took the most
    blows, each guild's totals when another guild came */
 function runTallyLines(S){ if (!S) return []; const who = r => `${String(r[0]).split(' ')[0]}${r[2] ? ` (${r[2]})` : ''} ${whole(r[1])}`, out = [];
