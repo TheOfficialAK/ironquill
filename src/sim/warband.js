@@ -29,7 +29,8 @@
    before; nothing here runs unless the guild has reached rank C. State g.realm.war, empty on an older save. */
 import { awayFromHome } from './rivalcamps.js';      // a guild's party away at its forward camp (14 Dec)
 import { emJoins, emParty, EMB, emRide } from './emeritus.js';      // Alastair in battle (1 Dec)
-import { takeArms } from './rivalarms.js';      /* a great guild's own arms (iq-m5-353) */
+import { takeArms } from './rivalarms.js';
+import { raidWonBack } from './theft.js';      // a stolen piece won back by a raid on the hall that holds it (413)      /* a great guild's own arms (iq-m5-353) */
 import { noteRecent } from './recent.js';      // RECENT (iq-m5-334z)
 import { rng, hashSeed } from './rng.js';
 import { allyRiders, ridersDone, mayCoalition, coalitionDone, TOG } from './together.js';      // allies and the coalition in the warband (iq-m5-291)
@@ -339,6 +340,7 @@ export function settleWar(g){
     if (ar){ ar.uid = 'i' + (g.nextItem = (g.nextItem || 1), g.nextItem++); got.push(ar); out.arms = ar.name; }
     for (let i = got.length; i < n; i++) got.push(makeItem(r, lv, 0, capRarity(gradeOfLevel(lv), r.weighted([['unc', 3], ['rar', 3], ['epi', 1.2], ['leg', lv >= 30 ? .3 : 0]]))));
     got.sort((a, b) => (b.power || 0) - (a.power || 0)); for (const it of got){ it.from = {how: 'raided', who: q.name, day: dayNo(g)}; addToStash(g, it); }      /* (provenance an object as everywhere else: a bare name broke settle's, iq-m5-330) */ out.items = got.map(it => it.name);
+    if (sacks){ const wb = raidWonBack(g, q).filter(Boolean); if (wb.length) out.wonBack = wb.map(it => it.name); }      // a piece stolen from the Company on the road, kept in their hall, comes back too (sim/theft.js, 413)
     // a trophy off their walls: a great beast's head they brought down hangs there first (D6A, CG1: the best of them, the
     // highest grade and then the newest), else the head of a beast of a kind they hunt
     const S = stolenBy(g, q.id), headOk = !rm || res.head && !(S && S.trophy);      // (iq-m5-403: a head only if one was carried off their wall; ours taken back first if they hold one)

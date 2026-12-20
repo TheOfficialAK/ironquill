@@ -17,7 +17,7 @@
 import { companyKeeps, KEEP_POWERS } from './keepsakes.js';      // the epics' keepsakes (R8 G24)
 import { markDeed } from './deeds.js';
 import { like, isHealer } from './classes.js';
-import { touchRival, ambushFor, ambushAfter, ambushParty, AMBUSH } from './rivals.js';
+import { touchRival, ambushFor, ambushAfter, ambushParty, AMBUSH, stolenK } from './rivals.js';
 import { houseOf } from './houses.js';
 import { openBy } from './changes.js';      // something on the road or a rumour opens a transient dungeon (iq-m5-054)
 import { rng, hashSeed } from './rng.js';
@@ -37,6 +37,8 @@ import { noteHappen } from './happen.js';
 import { onRiver, feastsAhead, addRegard, saintOf } from './places.js';
 import { move, spend } from './ledger.js';
 import { robPack } from './pack.js';
+import { piecesStolen, ambushWonBack, holdersIn } from './theft.js';      // stolen pieces won back (413)
+import { the } from './words.js';
 import { legAt } from './travel.js';      // how the Company travels where each event falls (iq-m5-196)
 import { ferriesOn, sceneFerry, washAt, washesOn, washKey, noteWash, sawMended, sawMending } from './roadcross.js';      // the road's crossings (iq-m5-216)
 import { roadSafe, ROAD_TUNE } from './roads.js';
@@ -328,6 +330,9 @@ ev({id: 'sickbed', at: 'street', w: 5, cool: 2, need: c => like((c.g.heroes[c.he
 ev({id: 'insult', at: 'street', w: 4, cool: 3, svc: ['manor', 'castle'], test: {who: [], trait: ['calm', 'patient', 'loyal'], dc: 11, kind: 'luck'},
   ok: {text: 'A young lordling of {house} insults the guild to {hero}\'s face in {d}. {hero} smiles and bows, and the lordling\'s own father apologises.', fx: {rep: 2}},
   bad: {text: 'A young lordling of {house} insults the guild to {hero}\'s face in {d}, and gets an answer he will not forget. Nor will his house.', fx: {rep: -2, heroMood: .02}}});
+/* the fence (build 413, sim/theft.js): never chosen by the director; noted when the Company buys back a stolen piece
+   from a dealer in stolen goods, so the town plays the meeting where it happens */
+ev({id: 'fence', at: 'street', w: 0, cool: 0, need: () => false, svc: ['market'], out: {text: '{hero} meets a fence in {d} and buys back a piece stolen from the Company.', fx: {}}});
 ev({id: 'thief', at: 'street', w: 5, cool: 2, svc: ['market'], kinds: ['capital', 'port', 'mining', 'town', 'fair'], test: {who: ['ranger'], trait: ['bold', 'vigilant'], dc: 11, kind: 'luck'},
   ok: {text: 'LUCKY! A thief bolts through {d} with a stolen purse; {hero} trips him at the corner and the owner pays a reward.', fx: {regard: 2, gold: .4}},
   bad: {text: 'A thief bolts through {d} with a stolen purse; {hero} gives chase across three roofs and loses him.', fx: {heroMood: -.02}}});
@@ -564,7 +569,7 @@ function stageScenes(g, out, c, dest, r){
       ...(e.ferry ? {sub: `At ${e.ferry.name}, over ${e.ferry.river}, on the road to ${dest.name}`} : {}),
       luck: sc.luck, branch: sc.branch, grade: sc.grade, night: !!S.night || c.night, charter: g.charter ? {care: g.charter.care, edicts: (g.charter.edicts || []).slice()} : null,
       ...(e.mode === 'coach' ? {ride: 'coach'} : {}),      // met by coach: the coach in the scene (sim/run.js newScene, view/sceneride.js)
-      foes: id === 'waylay' && rv ? ambushParty(g, rv, level).heroes.map(h => ({kind: 'rival', n: 1, cls: h.cls, at: 'end'})) : S.foes ? S.foes(sc) : [], npcs: S.npcs ? S.npcs(sc) : [], vars: Object.assign({rivalCols: rv && rv.banner ? rv.banner.cols : null}, e.vars)};
+      foes: id === 'waylay' && rv ? ambushParty(g, rv, level).heroes.map(h => Object.assign({kind: 'rival', n: 1, cls: h.cls, at: 'end'}, h.stolen ? {name: h.name, k: stolenK(h)} : {})) : S.foes ? S.foes(sc) : [], npcs: S.npcs ? S.npcs(sc) : [], vars: Object.assign({rivalCols: rv && rv.banner ? rv.banner.cols : null}, e.vars)};      // (an ambush: the hero who holds a stolen piece by name, as strong as it makes them, sim/theft.js, 413)
     if (res.foeK) o.foeK = res.foeK;      // an ambushed guild's heroes fight at their own level against the Company's
     const R = resolveScene(o).result;
     e.scene = {o, time: R.time, fought: !!R.fought}; e.halt = R.time; if (e.call) e.hp = R.hp;      /* (a squad's answer to a call keeps who went down, sim/callsquads.js) */      /* (fought: iq-m5-296, only a fight is shown as a scene) */
@@ -583,7 +588,8 @@ function stageScenes(g, out, c, dest, r){
     // the ambush: what it brings (their purses, renown unless they were friends) or costs (sim/rivals.js AMBUSH)
     if (id === 'waylay' && rv){ const friendly = (rv.stand || 0) >= 20, ri = rankIndex(rv.rank);
       if (R.lost){ res.text = WAYLAY.lost + res.text.slice(res.text.indexOf(' The whole Company')); res.fx = Object.assign({}, res.fx, {rep: Math.round(AMBUSH.rep/2)}); }
-      else { res.text = friendly ? WAYLAY.betrayed : WAYLAY.won; res.fx = {gold: 1.5, renown: friendly ? 0 : 2 + ri, rep: AMBUSH.rep, mood: friendly ? -.04 : .03}; res.luck = friendly ? 0 : 1; }
+      else { res.text = friendly ? WAYLAY.betrayed : WAYLAY.won; res.fx = {gold: 1.5, renown: friendly ? 0 : 2 + ri, rep: AMBUSH.rep, mood: friendly ? -.04 : .03}; res.luck = friendly ? 0 : 1;
+        for (const h of holdersIn(rv)) res.text += ` ${h.name} is among them, and ${the(h.stolen.name)}, stolen from the Company, comes back to the «G».`; }      // (sim/theft.js, 413)
       e.vars.house = HOUSES[c.houseKey] ? HOUSES[c.houseKey].name : e.vars.house; }
     // a fight that was won: what it settles (the toll's chain stays down, the wagons are saved, the knight lives)
     if (R.fought && !R.lost && res.fightWon){ res.text = res.text.replace(/\s*$/, '') + res.fightWon.text; res.fx = Object.assign({}, res.fx); for (const [k, v] of Object.entries(res.fightWon.fx || {})) res.fx[k] = (res.fx[k] || 0) + v; res.luck = 1; }
@@ -624,8 +630,9 @@ export function fireRoad(g, T, e){
     hurt: Object.entries(res.hpOf || {}).filter(([, f]) => f < .8).map(([n]) => n), detour: Math.round((e.detour || (res.fx && res.fx.detour) || 0)*10)/10, luck: res.luck || 0, lost: e.won === false, dest: destName};
   if (e.caravan) caravanDone(g, e.won !== false);
   if (e.fire) fireDone(g, e.won !== false);      // the firebreak held, or not (R8 N-TOG)      // the caravan in, or not: the fee, the pact warmed (sim/together.js, iq-m5-291)
-  if (e.won === false && !e.water) robPack(g, hashSeed('robbed', T.start | 0, e.id || e.k));      // (on the water nothing goes over the side for good, iq-m5-256: they take only coin)      // beaten on the road: they lose some of the pack too (sim/pack.js)
-  if (e.waylay){ const q = RIV(g).find(z => z.id === e.waylay.id); if (q) ambushAfter(g, q, e.won !== false); }
+  if (e.won === false && !e.water){ const rob = robPack(g, hashSeed('robbed', T.start | 0, e.id || e.k)), byQ = e.waylay ? e.waylay.id : (E.id === 'rivalblock' && e.rivalId) || null;
+    if (rob && rob.took.length) piecesStolen(g, rob.took, {rival: byQ, where: destName, pt: site ? [site.x, site.y] : ptOf(P)}); }      // a legendary or ancestral taken turns up again, to be won back (sim/theft.js, 413)      // (on the water nothing goes over the side for good, iq-m5-256: they take only coin)      // beaten on the road: they lose some of the pack too (sim/pack.js)
+  if (e.waylay){ const q = RIV(g).find(z => z.id === e.waylay.id); if (q){ ambushAfter(g, q, e.won !== false); if (e.won !== false) ambushWonBack(g, q); } }      // (a stolen piece that guild holds, won back, sim/theft.js)
   // a rockfall, a chapel's loose flag, an old battlefield, a rumour on the road: now and then it opens a dungeon nearby
   { const pt = site ? [site.x, site.y] : ptOf(P), ro = rng(hashSeed('opens', T.start | 0, E.id, g.realm.seed));
     if (pt){ if (!openBy(g, E.id, res.luck, pt, ro) && res.fx && res.fx.rumour) openBy(g, 'rumour', res.luck, pt, ro); } }      // the ambushed guild's side: standing, a grudge, its deeds (sim/rivals.js)

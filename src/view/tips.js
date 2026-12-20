@@ -36,6 +36,7 @@ import { FINISH_TIPS } from '../sim/livery.js';      // a room's finishing touch
 import { ASH_TIPS } from '../sim/ashcult.js';
 import { NEXT_TIPS, GEAR_LIST_TIPS, BUILD_LIST_TIPS, SVC_LIST_TIPS, FINDER_LIST_TIPS, RECENT_TIPS, GUILD_LIST_TIPS, CHRON_TIPS, HERO_PAGE_TIPS } from './nexttips.js'; import { CHARTER_TIPS } from './charterparts.js';      // NEXT STOP made clear (iq-m5-334n)      // the beasts made usable (iq-m5-330)
 import { setTips } from '../sim/sets.js';
+import { THEFT_TIPS } from '../sim/theft.js';      // stolen pieces won back (413)
 import { TYPE_TIPS as HERO_TYPE_TIPS } from '../sim/types.js';
 import { NAMING_TIPS, LOOK_TIPS } from '../sim/naming.js';
 import { TYPE_TIPS } from '../sim/armourtype.js';
@@ -1005,6 +1006,7 @@ addTips(HUNT_TIPS);      // the beast's card, the HUNTS board, the fights to wat
 addTips(SIGHT_TIPS);      // sights by the roads (iq-m5-309)
 addTips(TOGETHER_TIPS); addTips(ROOM_TIPS); addTips(CALLS_TIPS); addTips(WATCH_TIPS);      // pacts, allies' calls, teamwork, the coalition, the waiting room (iq-m5-291)
 addTips(setTips());      // item sets (iq-m5-217)
+addTips(THEFT_TIPS);      // stolen pieces won back (413)
 addTips(NAMING_TIPS); addTips(LOOK_TIPS);      // names and looks (iq-m5-304)
 addTips(HERO_TYPE_TIPS());      // the five types of hero (iq-m5-302)
 addTips(ladderTips());      // the unlock ladder (iq-m5-077)

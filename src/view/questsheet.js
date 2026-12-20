@@ -19,6 +19,8 @@ import { commBlocks } from './commsheet.js';
 import { titled } from './sheets.js';      // a sheet's title shows its path (iq-m5-162)
 import { hoursTo, fromOf } from './nextstop.js';
 import { placeName } from '../sim/company.js';
+import { buyBack, heldBy } from '../sim/theft.js';      // a stolen piece won back (413)
+import { layAmbush, ambushWhyNot } from '../sim/rivals.js';
 
 const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', GREEN = '#8fd46a', AMBER = '#ffb070', SILVER = '#c8d0e0';
 const GROUP_COL = {pursuing: GOLD, inhand: GREEN, waiting: AMBER, offered: SILVER, past: FAINT};
@@ -138,8 +140,18 @@ export function questCard(h, g, x, y, w, ht, closeBtn){
     if (t.wait) B.push(h.tb(g, t.wait, x + 10, w - 20, AMBER, 2, 'questWait')); else if (t.far) B.push(h.tb(g, `${t.far}.`, x + 10, w - 20, AMBER, 2, 'questWait')); B.push({h: 2, draw: () => {}}); }
   // the buttons, by state, right under NOW (the owner, 14 Dec: never after the story so far)
   if (live){ const L = [];
-    if (m.confirm){ B.push(h.tb(g, giveUpCost(G, e.key) || '', x + 10, w - 20, AMBER, 4)); L.push(['GIVE IT UP', () => { m.confirm = false; return dropQuest(G, e.key); }, 'questGiveUp', AMBER], ['KEEP IT', () => { m.confirm = false; return null; }, 'questGiveUp']); }
+    if (e.src === 'theft' && (m.confirm === 'theftbuy' || m.confirm === 'theftambush')){ const S = e.theft, q = heldBy(G, S.id);      // a stolen piece (sim/theft.js, 413): the confirm first
+      if (m.confirm === 'theftbuy'){ B.push(h.tb(g, `Pay the fence ${S.price} gold for ${e.terms[0]}? The guild keeps ${G.gold - S.price} gold.`, x + 10, w - 20, AMBER, 4));
+        L.push([`PAY ${S.price} GOLD`, () => { m.confirm = false; return buyBack(G, S.id, 'you'); }, 'theftFence', AMBER], ['NOT NOW', () => { m.confirm = false; return null; }, 'theftFence']); }
+      else if (q){ B.push(h.tb(g, `Lay an ambush for ${q.name}? On the Company's next journey it falls on a party of theirs, with the hero who holds ${e.terms[0]}. Win the fight and it comes back. Either way they will hate the guild for it, and the other guilds think a little less of it.`, x + 10, w - 20, AMBER, 4));
+        L.push(['LAY THE AMBUSH', () => { m.confirm = false; return layAmbush(G, q) || `The Company will lie in wait for the next party of ${q.name} it meets on the road.`; }, 'theftHeld', AMBER], ['NOT NOW', () => { m.confirm = false; return null; }, 'theftHeld']); }
+      else m.confirm = false; }
+    else if (m.confirm){ B.push(h.tb(g, giveUpCost(G, e.key) || '', x + 10, w - 20, AMBER, 4)); L.push(['GIVE IT UP', () => { m.confirm = false; return dropQuest(G, e.key); }, 'questGiveUp', AMBER], ['KEEP IT', () => { m.confirm = false; return null; }, 'questGiveUp']); }
     else if (e.src === 'epic'){ if (e.state !== 'inhand') L.push(['TAKE IT ON', () => acceptQuest(G, e.key), 'epicAsk']); if (e.state === 'offered') L.push(['NOT YET', () => declineQuest(G, e.key), 'epicAsk', DIM]); if (e.state === 'inhand') L.push(['THE WAY SO FAR', () => { h.open({k: 'epic', prev: h.modal}); return null; }, 'epicWay']); }      // an epic journey (iq-m5-187): only your yes begins one
+    else if (e.src === 'theft'){ const S = e.theft, q = S.state === 'rival' ? heldBy(G, S.id) : null, A = G.realm && G.realm.ambush, laid = !!(q && A && A.id === q.id);
+      if (S.canBuy) L.push(['BUY IT BACK', () => { m.confirm = 'theftbuy'; return null; }, 'theftFence']);
+      if (q && !laid){ const why = ambushWhyNot(G, q); if (why) B.push(h.tb(g, why, x + 10, w - 20, AMBER, 2)); else L.push(['LAY AN AMBUSH', () => { m.confirm = 'theftambush'; return null; }, 'theftHeld']); }
+      if (t.place) L.push(e.tracked ? ['WHEN IT SUITS', () => whenSuits(G, e.key), 'questSuits'] : ['PURSUE NOW', () => pursueQuest(G, e.key), 'questPursue']); }
     else if (e.state === 'offered'){ L.push(['ACCEPT', () => acceptQuest(G, e.key), 'questAccept']);
       if (e.src === 'life' && !e.haggled && e.terms && e.terms.some(s => / gold$/.test(s))) L.push(['HAGGLE', () => haggle(G, e.key), 'questHaggle'], ['FOR GOODWILL', () => haggle(G, e.key, 'goodwill'), 'questHaggle']);
       L.push(['NOT FOR US', () => declineQuest(G, e.key), 'questDecline', DIM]); }

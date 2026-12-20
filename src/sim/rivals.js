@@ -159,7 +159,15 @@ export const routeLen = (q, s) => Math.max(1, plen(route(baseNode(q), s.node)) /
    buys a hero of its party better kit when its chest holds `keep` days of wages, at fee times `buy` */
 export const RIVAL_TRIP = {bar: .5, rest: 1, hurt: 4, grim: .3, gear: .9, best: 1.05, buy: 1.5, keep: 30};
 const gearAt = lv => powerAt(Math.max(1, lv))*.82;
-export const rivalGear = h => h.gp ?? gearAt(h.lv)*RIVAL_TRIP.gear;
+const baseGear = h => h.gp ?? gearAt(h.lv)*RIVAL_TRIP.gear;
+/* a stolen piece one of their heroes wears (sim/theft.js, 413): in its own slot, when it is better than their kit there, as
+   any hero's would be; their kit's worth with it is the mean over the slots */
+const wornStolen = h => h.stolen && h.stolen.worn && h.stolen.power > baseGear(h) ? h.stolen : null;
+export const rivalGear = h => { const b = baseGear(h), S = wornStolen(h); return S ? b + (S.power - b)/SLOTS.length : b; };
+/* what the stolen piece adds to that hero in a fight, against their kit without it (the ambush's foe, sim/events.js) */
+export const stolenK = h => rivalGear(h)/baseGear(h);
+/* their kit slot by slot, for a trip's odds (a stolen piece worn in its own slot, 413) */
+const kitOf = h => { const S = wornStolen(h), b = baseGear(h); return Object.fromEntries(SLOTS.map(k => [k, {power: S && S.slot === k ? S.power : b}])); };
 export const rivalMight = h => powerAt(Math.max(1, h.lv))*rivalGear(h)/gearAt(h.lv);
 const seatsOf = ri => 4 + (ri >= 3 ? 1 : 0) + (ri >= 5 ? 1 : 0);      // (the Company's seats: a fifth at rank C, a sixth at A, sim/company.js SEAT_RANKS)
 export function rivalParty(q, at){
@@ -174,7 +182,7 @@ export function rivalParty(q, at){
   while (needsHealer(P.map(h => h.cls))){ const i = P.map((h, j) => j).reverse().find(j => !fills(P[j].cls, 'front') || P.filter(h => fills(h.cls, 'front')).length > 1); if (i == null) break; P.splice(i, 1); }
   return P; }
 export function rivalOdds(q, P, s, t0){
-  if (!P.length) return 0; const G = GRADES[s.grade], know = {}, at = P.map((h, i) => ({name: 'r' + i, cls: h.cls, lv: h.lv, stress: h.rest > t0 ? STRESS.away.edge : 0, gear: Object.fromEntries(SLOTS.map(k => [k, {power: rivalGear(h)}]))}));
+  if (!P.length) return 0; const G = GRADES[s.grade], know = {}, at = P.map((h, i) => ({name: 'r' + i, cls: h.cls, lv: h.lv, stress: h.rest > t0 ? STRESS.away.edge : 0, gear: kitOf(h)}));
   for (const h of at) for (const k of Object.keys(MOVES)) for (const m of MOVES[k]) know[h.name + '.' + m] = 3*(q.know || 0);
   let p = 1; for (let fl = 0; fl < G.floors; fl++){ const last = fl === G.floors - 1; p *= Math.min(.99, bossOdds(at, s.level, know, last ? 'warden' : fl ? 'sentinel' : 'gravecaller', fl, s.grade, last, 1, G.floors)); }
   return p; }
@@ -395,7 +403,9 @@ export function callOffAmbush(g){ const A = g.realm.ambush; if (!A) return; g.re
 /* each day: an ambush nobody sprang lapses */
 export function ambushDay(g){ const A = g.realm && g.realm.ambush; if (A && dayNo(g) > A.until){ g.realm.ambush = null; feed(g, `The Company never met a party of ${A.name} on the road; the ambush is called off.`, {id: A.id, banner: {cols: [A.col]}}); } }
 /* the rival's side of an ambush: the scene's foes are its heroes, at their own level against the Company's (foeK) */
-export function ambushParty(g, q, companyLv){ const hs = q.heroes.slice().sort((a, b) => b.lv - a.lv).slice(0, 4), lv = hs.reduce((a, h) => a + h.lv, 0)/Math.max(1, hs.length);
+export function ambushParty(g, q, companyLv){ const hs = q.heroes.slice().sort((a, b) => b.lv - a.lv).slice(0, 4);
+  for (const h of q.heroes) if (h.stolen && !hs.includes(h)){ let i = hs.length - 1; while (i > 0 && hs[i].stolen) i--; if (hs.length < 4) hs.push(h); else hs[i] = h; }      // the hero who holds a stolen piece always rides in the party ambushed (sim/theft.js, 413)
+  const lv = hs.reduce((a, h) => a + h.lv, 0)/Math.max(1, hs.length);
   return {heroes: hs, lv, foeK: Math.max(.7, Math.min(1.9, Math.pow(levelFactor(lv, companyLv), 1.4)))*1.25}; }
 /* after the ambush: what it costs or brings (won: the Company won the fight) */
 export function ambushAfter(g, q, won, houseKey){

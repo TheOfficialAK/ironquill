@@ -32,6 +32,7 @@ import { qdFetch, qdLive, qdJournal, qdReady } from './questdungeons.js';
 import { placeName, questReach, companyParty, nextStop, legHours, pathBetween } from './company.js';
 import { onDay } from './calendar.js';
 import { setEntries } from './sets.js';      // item sets' quests (iq-m5-217)      // epic journeys in the quest book (iq-m5-187)
+import { theftEntries, theftHour } from './theft.js';      // stolen pieces won back (413)
 
 export const QLOG_TUNE = {stuck: 18, idle: 10, reach: 6, every: 4};      // hours a pursued town step may hold the Company; days an accepted quest may sit unworked before the policing asks why; reach, every: a town quest's errand the Steward runs on its own, within so many hours' journey, at most once every so many days
 export function fixQlog(g){ const Q = g.qlog || (g.qlog = {}); for (const [k, v] of Object.entries({acc: {}, drop: {}, track: null, seen: {}, work: {}})) if (Q[k] === undefined) Q[k] = v; return Q; }
@@ -132,6 +133,7 @@ export function stewardOrder(g, log){
     let sc; if (e.tracked) sc = 1e6;
     else if (e.src === 'arc'){ if (!storyPaced(g, e.key.slice(4), from)) continue; sc = e.main ? 60 : 30; }
     else if (e.src === 'set') sc = 12;      // an item set's quest: after the story and the towns' (sim/sets.js)
+    else if (e.src === 'theft'){ if (e.target.far) continue; sc = 40; }      // a stolen piece bought back from the fence (sim/theft.js)
     else { const q = lifeQ(g, e.key); if (!q || e.target.far) continue; const left = q.until != null ? q.until - H : 1e9; sc = questWorth(g, q) + (left < 48 ? 80 : 0); }
     const to = e.target.place || e.target.site, hrs = to && to !== from ? legHours(g, pathBetween(from, to, g)) : 0; out.push({key: e.key, title: e.title, score: sc - hrs*1.5}); }
   return out.sort((a, b) => b.score - a.score); }
@@ -139,6 +141,7 @@ export const lifeQ = (g, key) => key && key.startsWith('life:') ? ((g.life || {}
 
 /* the Steward's line on a card: what he will do and when, or why not and what would let him (in his voice) */
 function osricLine(g, e, order){
+  if (e.src === 'theft') return e.state === 'done' ? null : e.tracked && e.target && e.target.place ? `You asked for this one first. I will take the Company to ${placeName(e.target.place)} and buy it back as soon as the hall is safe and the wounded are seen to.` : e.stew;
   if (e.src === 'set') return e.state === 'done' ? null : e.tracked ? 'You asked for this one first. I will take the Company there as soon as the hall is safe and the wounded are seen to.' : 'I take the Company there now and then, between other work. PURSUE NOW if you want the set sooner.';
   if (e.src === 'epic') return e.state === 'done' ? null : e.state === 'inhand' ? 'The Company is on its way. It waits while you are away, so nothing is missed.' : e.ready ? 'I think the Company is ready for this. TAKE IT ON and we make for the trailhead. I never begin one on my own.' : `Not yet: ${(e.why || [])[0] || 'the Company is not ready'}. I will say when it is.`;
   const t = e.target || {}, m = questsMode(g);
@@ -189,6 +192,7 @@ export function questLog(g){
       chosen: q.fork && K.fork ? ((K.fork.opts.find(o => o.id === q.fork.id) || {}).label || null) : null}); }
   for (const e of epicEntries(g)) out.push(e);
   for (const e of setEntries(g)) out.push(e);      // the item sets' quests (sim/sets.js, iq-m5-217)
+  for (const e of theftEntries(g)){ e.target = farOf(g, e.target, e.key); out.push(e); }      // a stolen piece to win back (sim/theft.js, 413)
   for (const d of J.done) out.push({key: 'arc:' + d.id, src: 'arc', kind: KIND_WORD[d.kind], tip: 'journal', main: d.kind === 'main', title: d.title, state: 'done', tracked: false, need: d.end, where: null, why: KIND_WHY[d.kind], target: null, day: d.day, beats: [], terms: [], needs: []});
   const order = stewardOrder(g, out);
   for (const e of out){ e.osric = osricLine(g, e, order); e.group = groupOf(e); e.chip = (e.target && e.target.chip) || null; }
@@ -283,7 +287,7 @@ export const pursuedNext = trackedNext;
 export function questVisit(g, here, peek){
   const Q = fixQlog(g), day = dayNo(g), H = hourOf(g), rested = Q.visitDay == null || day - Q.visitDay >= QLOG_TUNE.every;
   const log = questLog(g);
-  for (const o of stewardOrder(g, log)){ const e = log.find(x => x.key === o.key); if (!e || e.src !== 'life' || e.state !== 'accepted' || !e.target || e.target.wait || !e.target.place || e.target.place === here) continue;
+  for (const o of stewardOrder(g, log)){ const e = log.find(x => x.key === o.key); if (!e || (e.src !== 'life' && e.src !== 'theft') || e.state !== 'accepted' || !e.target || e.target.wait || !e.target.place || e.target.place === here) continue;
     const q = lifeQ(g, e.key), urgent = q && q.until != null && q.until - H < 48;      // a limit close: the Steward goes now, a little further, and sooner than his usual round of errands
     if (!rested && !urgent) continue; if (e.target.far && !urgent) continue;
     const hrs = legHours(g, pathBetween(here || 'hall', e.target.place, g)); if (!(hrs <= QLOG_TUNE.reach*(urgent ? 2 : 1))) continue;
@@ -310,6 +314,7 @@ export function questMarks(g){ const out = [], seen = new Set();
    point nobody answered falls to the Steward */
 export function questHour(g){
   arcAskHour(g);
+  theftHour(g);      // word of a stolen piece, and the fence paid when the Company is in his town (sim/theft.js, 413)
   const Q = fixQlog(g), day = dayNo(g);
   if (hourOf(g) % 3) return;
   const log = questLog(g), live = new Set(log.filter(isLive).map(e => e.key));

@@ -47,7 +47,7 @@ export function findLive(g, it){
   return (g.stash || []).find(q => sig(q) === s) || ((((g.company || {}).pack || {}).items) || []).find(q => sig(q) === s) || null;
 }
 /* the words for where a piece ended */
-export const FATE_WORD = {stash: 'to the stash', pack: 'in the pack', camp: 'at the forward camp', sold: 'sold', salvaged: 'salvaged', learned: 'salvaged, its power learned for the Armourer\'s Roll', sealed: 'salvaged for its set\'s seal', carrier: 'on its way home with a carrier', deep: 'left in the deep when the party was carried out', squad: 'kept by the squad as its own kit', cleared: 'no longer with the guild', worn: 'worn', left: 'left with the other guild: nobody here could use it'};
+export const FATE_WORD = {stash: 'to the stash', pack: 'in the pack', camp: 'at the forward camp', sold: 'sold', salvaged: 'salvaged', learned: 'salvaged, its power learned for the Armourer\'s Roll', sealed: 'salvaged for its set\'s seal', carrier: 'on its way home with a carrier', deep: 'left in the deep when the party was carried out', squad: 'kept by the squad as its own kit', cleared: 'no longer with the guild', worn: 'worn', left: 'left with the other guild: nobody here could use it', stolen: 'stolen on the road (the quest book says where it turned up)'};
 /* a material and its count in words ("3 grave essence", "2 ember shards") */
 export const matWords = (k, n, mats) => { const w = ((mats && mats[k]) || k).toLowerCase(); return `${n} ${n > 1 && /shard$/.test(w) ? w + 's' : w}`; };
 /* a fate in full, with its numbers: "salvaged into 3 grave essence and 1 ember shard", "sold for 290 gold", "to the stash for Wren" */
