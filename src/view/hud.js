@@ -576,7 +576,7 @@ export class Hud {
     try { const AU = globalThis.__IQ_AUDIT; if (!SHEET_STILL.on || !STILL.on || STILL.rec || !g || !g.canvas || typeof document === 'undefined' || (AU && AU.on)) return null; return stillBegin(this[key] || (this[key] = {}), g, stamp, same0); } finally { STILL.n = n0; } }
   keptEnd(key, R, g){ const n0 = STILL.n; STILL.n = SHEET_STILL.n; try { const K = this[key] || (this[key] = {}); if (stillPlain(R)) stillEnd(K, R, g); else stillDirect(K, R, g); } finally { STILL.n = n0; } }
   drawAll(g, run, W, H, top, speed, cloud){
-    const A = this.anim; this.cloudRef = cloud;
+    const A = this.anim; this.cloudRef = cloud; this.safeTopNow = top;
     if (!this._modal && this._pst){ if (this._pst.cv){ this._pst.cv.width = 0; this._pst.cv.height = 0; } this._pst = null; }      // (no page open: its kept picture let go, SHEET_STILL)
     this.holdTick();      // a button held down to confirm (iq-m5-280: DISMISS)
     this.deciding = false; this.cardFloor = 0;      // set by any decision card drawn this frame: time stands still until the player answers (main.js; the user, 30 Oct)
@@ -3982,10 +3982,10 @@ export class Hud {
     if (all.length) rows.push({lab: 'BEST FIND', h: 12}, Object.assign(mk(all[0]), {best: true}));
     for (const [k, name] of HAUL_GROUPS){ const L = all.slice(1).filter(q => q.grp === k); if (!L.length) continue;
       rows.push({grp: k, lab: `${name}  ·  ${L.length}`, h: this.thumb(0, 28) + 2, open: !fold[k]});      /* (a heading folds its group: a tap target, 28 CSS px at least like any row, the UI audit 413) */ if (!fold[k]) for (const q of L) rows.push(mk(q)); }
-    const top = 34 + head.length*11, foot = 34 + lost.length*11, PAGER = 22, maxBody = Math.max(60, H - 60 - top - foot - 16);
+    const ST = this.safeTopNow || 8, top = 34 + head.length*11, foot = 34 + lost.length*11, PAGER = 22, maxBody = Math.max(60, H - 60 - top - foot - 16 - ST);      /* (kept below the screen's own top fade: the iPhone 17 Pro's, UI audit 413) */
     const pages = []; { let cur = [], ch = 0; const need = rows.reduce((a, q) => a + q.h, 0), lim = need > maxBody ? maxBody - PAGER : maxBody; for (const q of rows){ if (ch + q.h > lim && cur.length){ pages.push(cur); cur = []; ch = 0; } cur.push(q); ch += q.h; } if (cur.length) pages.push(cur); }
     const pg = Math.min(this.haulPg || 0, Math.max(0, pages.length - 1)), body = pages.length ? Math.max(...pages.map(p => p.reduce((a, q) => a + q.h, 0))) + (pages.length > 1 ? PAGER : 0) : 12;
-    const h = top + 14 + body + foot, y = Math.max(8, Math.round((H - h)/2));
+    const h = top + 14 + body + foot, y = Math.max(ST, Math.round((H - h)/2));
     panel(g, x, y, w, h, R.won ? 'CONTRACT COMPLETE' : 'RETREAT'); this.resBox = {y, h};      /* (a note keeps off the card, drawNote) */
     big(g, fit(R.won ? `${run.bossName.replace(/^The /, '')} falls` : 'The Company pulls back', w - 24), x + 12, y + 10, R.won ? GOLD : '#ff9a8a');
     head.forEach(([t, c, k], i) => this.tipT(g, t, x + 12, y + 34 + i*11, c, 'left', k));
