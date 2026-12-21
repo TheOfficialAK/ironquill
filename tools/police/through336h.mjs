@@ -48,7 +48,7 @@ export async function live(o){
    emptied) must be caught leaving a sealed room it opened on the first floor unentered; with it on, nothing. Which first
    floors leave such a room unentered moves with any change to the fight (iq-m5-344: a hero's fight at their side walked
    them into The Ashen Court's), so a few known cases are tried in turn and the first one caught is judged */
-export const CANARY_CASES = [[3, 1, 3851], [5, 1, 3851], [3, 0, 3852], [5, 0, 3852], [3, 1, 3853], [5, 1, 3856], [7, 0, 3857], [7, 1, 3863], [5, 1, 3853], [6, 0, 3861], [5, 0, 3851], [3, 0, 3859]];      /* (tried in turn until one opens a way the party never takes: any single floor comes and goes with the fight's changes, iq-m5-344, iq-m5-349; the floors' with the vault keys' chamber, DUNGEON_GEN 3, 406) */
+export const CANARY_CASES = [[5, 2, 3860], [2, 0, 3862], [6, 1, 3863], [3, 1, 3851], [5, 1, 3851], [3, 0, 3852], [5, 0, 3852], [3, 1, 3853], [5, 1, 3856], [7, 0, 3857], [7, 1, 3863], [5, 1, 3853]];      /* (417: the first three found on the deeper floors, DUNGEON_GEN 5) */      /* (tried in turn until one opens a way the party never takes: any single floor comes and goes with the fight's changes, iq-m5-344, iq-m5-349; the floors' with the vault keys' chamber, DUNGEON_GEN 3, 406) */
 export async function canary(){
   const R = await imp('src/sim/run.js'), RO = await imp('tools/realopts.mjs'), why = [];
   const mk = (site, seed) => { const opts = RO.realOpts(site, seed, 1); opts.seed = seed; opts.temperament = 'Steady'; opts.party = [['Brann', 'paladin'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'cleric']].map(([name, cls]) => ({name, cls, lv: site.level})); return R.newRun(opts); };
