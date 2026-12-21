@@ -19,7 +19,7 @@ import { COUNT } from '../view/frameguard.js';
 import { LRU_GONE } from './lru.js';
 
 export const GL = globalThis.__IQ_GL = {brk: {tex: 0, blend: 0, smooth: 0, clip: 0}, trace: null, want: false, on: false, ok: null, why: null, lost: 0,
-  f: {batches: 0, quads: 0, uploads: 0, upPx: 0, fall: 0, layers: 0, upMs: 0}, last: null, pages: 0, big: 0, texMB: 0, odd: Object.create(null)};
+  f: {batches: 0, quads: 0, uploads: 0, upPx: 0, fall: 0, layers: 0, upMs: 0, warps: 0}, last: null, pages: 0, big: 0, texMB: 0, odd: Object.create(null)};
 
 const PAGE = 2048, PAD = 2, SMALL = 512, MAXQ = 16000, STRIDE = 40, FL = STRIDE/4, LAYERS = 6;      // (the shared pages: LAYERS of one layered texture, so moving from page to page never breaks a batch)
 const MB = 1048576, PAGE_MB = PAGE*PAGE*4/MB;
@@ -55,6 +55,17 @@ void main(){ if (vL < -2500.0){ float k = clamp(-vL - 3000.0, 0.0, 0.999), t = c
   if (vL < -500.0){ float c = vL < -1500.0 ? clamp((1.0 - length(vT))*vB.x + 0.5, 0.0, 1.0) : clamp(vB.x + 0.5 - abs(vT.y), 0.0, 1.0); o = vC*c; return; }      // (a shape drawn by the chip, WebGL stage 4: a line's or a ring's stroke, vT.y its distance across in pixels; or a filled ellipse, vT its place in the unit circle; the edge smoothed over a pixel as Canvas 2D does)
   highp vec2 h = 0.5/vec2(vL < 0.0 ? textureSize(uTex, 0) : textureSize(uA, 0).xy), t = max(vB.xy + h, min(vT, vB.zw - h));      // (kept inside its own picture, half a texel in: a smoothed edge takes the edge's colour, as Canvas 2D, never the gap beside it on the page)
   o = (vL < 0.0 ? texture(uTex, t) : texture(uA, vec3(t, vL)))*vC; }`;
+
+/* the warp's program (Chip.warp): a box drawn from its four corners, each pixel taken from the copy a little aside */
+export const WARP = {max: 12, ripple: {crest: .12, width: .14}, haze: {rise: 7, sway: 5}};
+const WVS = `#version 300 es
+uniform vec2 uS; uniform vec4 uBox; void main(){ vec2 c = vec2((gl_VertexID & 1) == 0 ? uBox.x : uBox.z, (gl_VertexID & 2) == 0 ? uBox.y : uBox.w); gl_Position = vec4(c.x*uS.x - 1.0, 1.0 - c.y*uS.y, 0.0, 1.0); }`;
+const WFS = `#version 300 es
+precision highp float; uniform sampler2D uW; uniform vec2 uO, uTS, uBS, uC; uniform vec4 uK; uniform float uTm; out vec4 o;
+void main(){ vec2 p = gl_FragCoord.xy, d = p - uC, s = vec2(0.0); float L = length(d), R = uK.x, lift = 0.0; vec2 dir = L > 0.001 ? d/L : vec2(0.0);
+  if (uK.y < 0.5){ float rr = R*uK.w, w = max(1.5, R*${WARP.ripple.width}), e = (L - rr)/w, b = exp(-e*e), f = 1.0 - uK.w; s = -dir*sin(e*1.6)*b*uK.z*f; lift = b*f*${WARP.ripple.crest}; }
+  else { float m = (1.0 - smoothstep(R*0.35, R, L))*uK.z; s = vec2(sin(p.y*0.55 - uTm*${WARP.haze.rise}.0 + p.x*0.07)*1.1, sin(p.x*0.4 + uTm*${WARP.haze.sway}.0)*0.45 + 0.35)*m; }
+  vec2 q = clamp(p + s - uO, vec2(0.5), uBS - vec2(0.5)); vec4 c = texture(uW, q/uTS); o = vec4(min(c.rgb*(1.0 + lift), vec3(c.a)), c.a); }`;
 
 /* the blends: the chip's factors for premultiplied colour, as Canvas 2D composites them */
 const BLEND = {'source-over': 0, 'lighter': 1, 'multiply': 2, 'destination-over': 3, 'source-atop': 4, 'destination-out': 5, 'screen': 6, 'destination-in': 7, 'source-in': 8, 'copy': 9};      // ('copy': the box drawn replaces what was there; the light's full-size copy of its smaller buffer, which covers it all)
@@ -96,9 +107,9 @@ class Chip {
     if (!gl) throw new Error('no WebGL 2'); this.gl = gl; this.cv = cv;
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
     const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS)); gl.bindAttribLocation(p, 0, 'aP'); gl.bindAttribLocation(p, 1, 'aT'); gl.bindAttribLocation(p, 2, 'aC'); gl.bindAttribLocation(p, 3, 'aL'); gl.bindAttribLocation(p, 4, 'aB');
-    gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); gl.useProgram(p); this.uS = gl.getUniformLocation(p, 'uS'); gl.uniform1i(gl.getUniformLocation(p, 'uTex'), 1); gl.uniform1i(gl.getUniformLocation(p, 'uA'), 0);
+    gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); gl.useProgram(p); this.prog = p; this.uS = gl.getUniformLocation(p, 'uS'); gl.uniform1i(gl.getUniformLocation(p, 'uTex'), 1); gl.uniform1i(gl.getUniformLocation(p, 'uA'), 0);
     this.buf = new ArrayBuffer(MAXQ*4*STRIDE); this.f32 = new Float32Array(this.buf); this.u32 = new Uint32Array(this.buf); this.n = 0;
-    const vao = gl.createVertexArray(); gl.bindVertexArray(vao); this.vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.vb); gl.bufferData(gl.ARRAY_BUFFER, this.buf.byteLength, gl.DYNAMIC_DRAW);
+    const vao = gl.createVertexArray(); this.vao = vao; gl.bindVertexArray(vao); this.vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.vb); gl.bufferData(gl.ARRAY_BUFFER, this.buf.byteLength, gl.DYNAMIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, STRIDE, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, STRIDE, 8);
     gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, STRIDE, 16); gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, STRIDE, 20); gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 4, gl.FLOAT, false, STRIDE, 24);
     const ix = new Uint16Array(MAXQ*6); for (let q = 0, v = 0; q < MAXQ; q++, v += 4){ const i = q*6; ix[i] = v; ix[i + 1] = v + 1; ix[i + 2] = v + 2; ix[i + 3] = v + 2; ix[i + 4] = v + 1; ix[i + 5] = v + 3; }
@@ -257,7 +268,25 @@ class Chip {
   release(img){ const b = this.bigs.get(img); if (!b || b.gone || b.f >= FR.n - 3) return;      // (drawn in the last few frames: kept, as the frame's end keeps it)
     this.flush(); this.bigs.delete(img); this.slots.delete(img);
     if (this.bigT.delete(b) && !this.lost){ if (this.tex === b.t) this.tex = null; this.gl.deleteTexture(b.t); } b.gone = true; GPU_MEM.released++; GL.big = this.bigT.size; GL.texMB = this.memMB(); }
-  lose(){ this.lost = true; for (const r of this.recs){ const T = r.ref.deref(); if (T){ T.fbo = T.tex = T.scratchTex = null; T.tw = T.th = -1; } } this.recs.clear(); this.fb = null; this.slots = new WeakMap(); this.pages = []; this.bigT.clear(); this.bigs = new WeakMap(); this.white = null; this.scratchTex = null; this.tex = null; this.blend = this.smooth = -1; this.sc = null; this.n = 0; }
+  /* a warp of what is drawn so far (wishlist 1, the fancy skills; plan.md Stage 6 "ripples and heat haze for big casts"): the box
+     round (cx, cy) copied from the place drawn into and laid again bent, kind 0 a ring running out from a great cast's landing
+     (ph 0 to 1), kind 1 heat shimmering up over fire. The same pixels moved a few texels, nothing cut or dimmed (a ring's crest
+     lifted a touch); the clip honoured. Only the chip draws it: Classic keeps today's look. A few hundred pixels a warp */
+  warp(cx, cy, r, kind, amp, ph, tm){ const gl = this.gl, W = this.W, H = this.H, x0 = Math.max(0, Math.floor(cx - r - 2)), y0 = Math.max(0, Math.floor(cy - r - 2)), x1 = Math.min(W, Math.ceil(cx + r + 2)), y1 = Math.min(H, Math.ceil(cy + r + 2)), w = x1 - x0, h = y1 - y0;
+    if (w < 3 || h < 3 || this.lost || (GL.f.warps || 0) >= WARP.max) return false; this.flush();
+    const P = this.warpP || this.warpProg(); if (!P) return false;
+    if (!this.warpT || this.wW < w || this.wH < h){ if (this.warpT) gl.deleteTexture(this.warpT); this.wW = Math.max(64, w, this.wW); this.wH = Math.max(64, h, this.wH);
+      gl.activeTexture(gl.TEXTURE2); this.warpT = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.warpT); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, this.wW, this.wH); gl.activeTexture(gl.TEXTURE1); }
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.warpT); gl.bindSampler(2, this.lin); gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, x0, H - y1, w, h);
+    gl.useProgram(P.p); gl.bindVertexArray(P.vao); gl.uniform2f(P.uS, 2/Math.max(1, W), 2/Math.max(1, H)); gl.uniform4f(P.uBox, x0, y0, x1, y1); gl.uniform2f(P.uO, x0, H - y1); gl.uniform2f(P.uTS, this.wW, this.wH); gl.uniform2f(P.uBS, w, h);
+    gl.uniform2f(P.uC, cx, H - cy); gl.uniform4f(P.uK, r, kind, amp, ph); gl.uniform1f(P.uTm, tm || 0); gl.blendFunc(gl.ONE, gl.ZERO); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.useProgram(this.prog); gl.bindVertexArray(this.vao); gl.activeTexture(gl.TEXTURE1); this.blend = -1; GL.f.warps = (GL.f.warps || 0) + 1; GL.f.batches++; return true; }
+  warpProg(){ const gl = this.gl; try { const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+      const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, WVS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, WFS)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+      gl.useProgram(p); const u = k => gl.getUniformLocation(p, k); gl.uniform1i(u('uW'), 2); const vao = gl.createVertexArray();
+      this.warpP = {p, vao, uS: u('uS'), uBox: u('uBox'), uO: u('uO'), uTS: u('uTS'), uBS: u('uBS'), uC: u('uC'), uK: u('uK'), uTm: u('uTm')}; gl.useProgram(this.prog); gl.bindVertexArray(this.vao); return this.warpP; }
+    catch (e){ GL.odd.warp = String(e && e.message || e).slice(0, 80); gl.useProgram(this.prog); gl.bindVertexArray(this.vao); WARP.max = 0; return null; } }
+  lose(){ this.lost = true; for (const r of this.recs){ const T = r.ref.deref(); if (T){ T.fbo = T.tex = T.scratchTex = null; T.tw = T.th = -1; } } this.recs.clear(); this.fb = null; this.slots = new WeakMap(); this.pages = []; this.bigT.clear(); this.bigs = new WeakMap(); this.white = null; this.scratchTex = null; this.tex = null; this.blend = this.smooth = -1; this.sc = null; this.n = 0; this.warpP = this.warpT = null; this.wW = this.wH = 0; }
 }
 const ID = [1, 0, 0, 1, 0, 0];
 const pack = (r, g, b, a) => ((a << 24) | (b << 16) | (g << 8) | r) >>> 0;
@@ -302,6 +331,8 @@ export class BatchContext {
   // ---- the stack
   save(){ this.sync(); const s = this.st; this.stack.push(Object.assign({}, s, {m: s.m.slice(), dash: s.dash.slice()})); this.s.save(); this.smStack.push(Object.assign({}, this.sm, {m: this.sm.m.slice()})); }
   restore(){ if (!this.stack.length) return; if (this.st.sc !== this.stack[this.stack.length - 1].sc || this.st.cx) this.layGroup(); this.st = this.stack.pop(); this.s.restore(); this.sm = this.smStack.pop(); }
+  /* a warp of what is drawn so far, on the chip only (Chip.warp): x, y, r in this context's own units; false where it was not drawn */
+  warp(x, y, r, kind, amp, ph, tm){ this.sync(); this.layGroup(); const m = this.st.m; return this.chip.warp(m[0]*x + m[2]*y + m[4], m[1]*x + m[3]*y + m[5], r*Math.hypot(m[0], m[1]), kind === 'haze' ? 1 : 0, amp*Math.hypot(m[0], m[1]), ph, tm); }
   reset(){ this.layGroup(); this.s.reset ? this.s.reset() : null; this.cv0 = -1; this.S.width = 0; this.sync(); }
   // ---- the transform
   setTransform(a, b, c, d, e, f){ this.sync(); if (typeof a === 'object' && a){ const M = a; this.st.m = [M.a ?? M.m11 ?? 1, M.b ?? M.m12 ?? 0, M.c ?? M.m21 ?? 0, M.d ?? M.m22 ?? 1, M.e ?? M.m41 ?? 0, M.f ?? M.m42 ?? 0]; } else if (arguments.length === 0) this.st.m = [1, 0, 0, 1, 0, 0]; else this.st.m = [+a, +b, +c, +d, +e, +f]; }
@@ -517,7 +548,7 @@ export function glChoice({q = '', pref = null, fails = 0} = {}){
 /* a chip drawn by the processor (a software renderer): its name read where the browser gives it */
 export function softChip(gl){ try { const e = gl.getExtension('WEBGL_debug_renderer_info'), r = String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || ''); GL.renderer = r.slice(0, 80);
   return /swiftshader|llvmpipe|softpipe|lavapipe|software|basic render/i.test(r); } catch (e){ return false; } }
-export function glFrameEnd(){ const f = GL.f; GL.last = Object.assign({}, f); f.batches = f.quads = f.uploads = f.upPx = f.fall = f.layers = f.part = f.upMs = 0;
+export function glFrameEnd(){ const f = GL.f; GL.last = Object.assign({}, f); f.batches = f.quads = f.uploads = f.upPx = f.fall = f.layers = f.part = f.upMs = f.warps = 0;
   const C = MAIN.chip; if (C && !C.lost) C.govern(); FR.n++; GPU_MEM.frame = FR.n; }      // (412: the ceiling kept at each frame's end, GPU_MEM)
 /* what a cache let go (gfx/lru.js LRU_GONE): a canvas, or the canvases an entry holds one level down (a look's sheets), told to
    the screen's chip (Chip.release) */
