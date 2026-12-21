@@ -758,7 +758,8 @@
  ],
  "world|small tent": [
   "tent",
-  "lavvu"
+  "lavvu",
+  "cx_tarpline"
  ],
  "world|medium tent": [
   "bigtent",
@@ -785,24 +786,33 @@
   "f_cookfire",
   "cx_spitroast",
   "spit",
-  "cx_cauldron"
+  "cx_cauldron",
+  "cx_fieldkitchen"
  ],
  "world|supply crates": [
   "cx_crateopen",
   "cx_qmstores",
   "crate",
-  "cratestack"
+  "cratestack",
+  "cx_haulchest",
+  "cx_sackheap",
+  "cx_haulsort",
+  "cx_rivalchest"
  ],
  "world|weapon rack": [
   "cx_spearstook",
   "cx_bowrack",
   "cx_armoury",
   "spearrack",
-  "weaponrack"
+  "weaponrack",
+  "cx_shieldstake",
+  "cx_rivalshields"
  ],
  "world|palisade": [
   "cx_palisade",
-  "fx_palisade"
+  "fx_palisade",
+  "cx_earthwork",
+  "cx_ditch"
  ],
  "world|palisade corner": [],
  "world|watch post": [
@@ -817,7 +827,8 @@
  "world|cart": [
   "cx_haulcart",
   "handcart",
-  "f_cart"
+  "f_cart",
+  "cx_rivalwagon"
  ],
  "world|gate shut": [
   "cx_palisadegate",
