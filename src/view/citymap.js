@@ -36,6 +36,8 @@ import { seasonTag, makeSpec, painted, isPainted, shadeOf, tallOf, paintStep, st
 /* a house on the screen itself still a plain box while its painting goes on a slice a frame (the user's iPhone in Highmoor, 12 Dec:
    "many houses drawn as flat beige boxes"): its slices go on to STAND_RUSH.ms into the frame, not 9, so it is up in about
    half the time; those off the screen keep to 9 (iq-m5-404) */
+/* the atlas's placement rules on the towns' pieces (place4, 21 Dec; the user: "All items"): off only to compare */
+export const TOWN_RULES = {on: true};
 export const STAND_RUSH = globalThis.__IQ_STANDRUSH = {on: true, ms: 15};
 import { art, artSteps, artReady, cartArt, cartReady, cartSteps } from './propart.js';
 import { META } from '../gfx/atlas-meta.js';
@@ -46,6 +48,7 @@ import { friendAt } from '../sim/friends.js';
 import { lapLayer, floating } from './waterlap.js';
 import { footOf, lightSpec, lightOf, as3d, inside3d, entry, faced, rotsToward, rotToward, frontOf, DIRS, rotOf as rotOfC, lookOf as lookOfC } from '../world/catalogue.js';
 import { placer, keepLedger } from '../world/place.js';
+import { SEATY } from '../world/placerules.js';      // (place4: no wild piece left at a seat's front)
 import { townFlora, scorchedAt, placeState, seasonOf, NEW_FOR, SEASON, styleOf, PLACE_STYLE } from '../world/rules.js';
 import { woodOfStyle } from './longprops.js';      /* (the long pieces in the town's own wood, U9 in R1) */
 import { placeWork, planWorks, worksKey, WORK_KINDS } from '../world/works.js';
@@ -329,7 +332,7 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
   /* everything stands through the World Builder engine's placer (src/world/place.js), by its catalogue: what blocks,
      what gives light, the footprint of a 3D thing turned with its variant. Nothing skips the checks: where a thing must
      stand by something (a brazier at a gate, the notice board on the green), it takes the nearest free cell (near) */
-  const PLG = {W, H, tiles, used, block, props, objs, view: 'city', lane: i => street[i] > 0 && tiles[i] === T.FLOOR, soil: i => { if (tiles[i] === T.WATER){ const x = i % W; for (let dy = 0; dy <= 2; dy++) for (let dx = 0; dx <= 2; dx++){ if (!dx && !dy || dx > x) continue; const j = i - dy*W - dx; if (j >= 0 && tiles[j] === T.FLOOR && fk[j] === FK.plank) return false; } return true; } return fk[i] !== FK.plank || !sky[i]; }}, PL = placer(PLG);      // (a reed in the water within two cells in front of a deck would poke up through its planks)      // lane: what a thing with a front faces (src/world/place.js)
+  const PLG = {zone: TOWN_RULES.on ? 'town' : null, ruleSoft: true, preferClean: TOWN_RULES.prefer !== false ? (i => i >= 0 && sky[i] === 1) : null, W, H, tiles, used, block, props, objs, view: 'city', lane: i => street[i] > 0 && tiles[i] === T.FLOOR, soil: i => { if (tiles[i] === T.WATER){ const x = i % W; for (let dy = 0; dy <= 2; dy++) for (let dx = 0; dx <= 2; dx++){ if (!dx && !dy || dx > x) continue; const j = i - dy*W - dx; if (j >= 0 && tiles[j] === T.FLOOR && fk[j] === FK.plank) return false; } return true; } return fk[i] !== FK.plank || !sky[i]; }}, PL = placer(PLG);      // (a reed in the water within two cells in front of a deck would poke up through its planks)      // lane: what a thing with a front faces (src/world/place.js)
   const put = (type, x, y, o) => PL.put(type, x, y, 0, o);
   const nearPut = (type, x, y, v, o, R) => PL.near(type, x, y, v, o, R || 2);
   const putOn = (type, x, y) => PL.put(type, x, y, 0, {water: true});      // on water: a boat, a ship
@@ -801,6 +804,10 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
     for (const b of bld){ if (b.open) continue; let ok = false; for (let y = b.iy; y < b.iy + b.ih && !ok; y++) for (let x = b.ix; x < b.ix + b.iw && !ok; x++) if (R[at(x, y)]) ok = true; if (ok) continue;
       for (let i = props.length - 1; i >= 0; i--){ const q = props[i]; if (!WILD.test(q.type)) continue; if (q.x > b.x - 4 && q.x < b.x + b.w + 4 && q.y > b.y - 4 && q.y < b.y + b.h + 4){ const j = at(Math.floor(q.x), Math.floor(q.y)); block[j] = 0; props.splice(i, 1); cut = true; } }
       for (let i = objs.length - 1; i >= 0; i--){ const o = objs[i]; if (o.in || !OW.test(o.type)) continue; if (o.x + o.w > b.x - 4 && o.x < b.x + b.w + 4 && o.y + o.h > b.y - 4 && o.y < b.y + b.h + 4){ dropAt(at(o.x, o.y)); cut = true; } } }
+    /* (place4) a wild piece left standing at a seat's front once its neighbours were cleared (it stood in a nook the
+       placer allowed, and the nook is gone): it goes too, so no bench faces a woodpile's side */
+    if (cut && PLG.ownFace) for (let i = props.length - 1; i >= 0; i--){ const q = props[i]; if (!WILD.test(q.type)) continue; const qx = Math.floor(q.x), qy = Math.floor(q.y);
+      for (let d = 0; d < 4; d++){ const j = at(qx - DIRS[d][0], qy - DIRS[d][1]); if (j < 0) continue; const o = PLG.own && PLG.own.get(j); if (o && SEATY.test(o) && PLG.ownFace.get(j) === d){ block[at(qx, qy)] = 0; props.splice(i, 1); PL.undo(q); break; } } }
     if (cut){ for (const q of props) if (q.solid){ const j = at(Math.floor(q.x), Math.floor(q.y)); if (j >= 0 && tiles[j] === T.FLOOR) block[j] = 1; }
       for (const o of objs) for (let yy = o.y; yy < o.y + o.h; yy++) for (let xx = o.x; xx < o.x + o.w; xx++) block[at(xx, yy)] = 1; } }
   yield 'reach';
@@ -1121,7 +1128,7 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
       for (let k = 0; k < 2; k++) horses.push([kx + 3 + k*1.4 + .5, ky + castleH - 7 + .5]);
       for (let y = ky + 1; y < ky + castleH - 1; y++) for (let x = kx + 1; x < kx + castleW - 1; x++){ const i = at(x, y); if (tiles[i] === T.FLOOR && sky[i] && !street[i] && hashSeed('cw', x, y) % 7 === 0) decal(snowy ? 'd_snow2' : 'd_dirt', x, y); }
     }
-    for (const [tx, ty, v] of towers){ if (tx < 0 || ty < 0 || tx + 3 > W || ty + 3 > H) continue; for (let y = ty; y < ty + 3; y++) for (let x = tx; x < tx + 3; x++){ open(x, y, FK.stone, true); ZN[at(x, y)] = 9; used[at(x, y)] = 0; } obj('tower', tx, ty, (kind === 'hold' || kind === 'mining' ? 1 : 0)*1 + (v === 3 ? 2 : v === 2 ? 0 : 0) + (kind === 'mining' ? 0 : 0), {birds: v === 3 ? 1 : 0}); }
+    for (const [tx, ty, v] of towers){ if (tx < 0 || ty < 0 || tx + 3 > W || ty + 3 > H) continue; for (let y = ty; y < ty + 3; y++) for (let x = tx; x < tx + 3; x++){ open(x, y, FK.stone, true); ZN[at(x, y)] = 9; used[at(x, y)] = 0; } obj('tower', tx, ty, (kind === 'hold' || kind === 'mining' ? 1 : 0)*1 + (v === 3 ? 2 : v === 2 ? 0 : 0) + (kind === 'mining' ? 0 : 0), {birds: v === 3 ? 1 : 0, why: 'structure'}); }      /* (place4: the town wall's own towers stand where the wall turns; the atlas's rules are for what is set about the town) */
     for (const [bx, by] of braziers) nearPut('brazier', bx, by, 0, null, 1);
 
     /* ---------------- a great city's frame (METRO), laid before the special places: the river's embankments and bridges
