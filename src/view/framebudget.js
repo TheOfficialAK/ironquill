@@ -37,15 +37,15 @@ export const DEFAULT = {calls: 2500, cv: 120, what: 'a scene'};
    lodging and wing at its top tier, and holds these on the graphics chip, on top of the scene's budget above:
      draws: what the game's own guard counts a frame (view/frameguard.js: every piece, light and glow asked for, batched or
             not), the median over a few seconds; the same on any machine, so it catches a scene grown heavier;
-     work:  the processor's own work a frame (ms, GitHub's machine at full speed), the median; it catches each piece grown dearer.
-   Measured 22 Dec on work-hall-batch (GitHub's runner, three runs: the hall 1,830 draws and 35 to 56 ms, the grounds 1,820 and 44
-   to 53, a raid of 16 on 31 defenders 2,770 and 63 to 92; the runner's own speed moves work by half again from run to run), given
-   about a third more draws and half again the slowest work seen. */
+     work:  the processor's own work a frame (ms, GitHub's machine at full speed), the median; it catches each piece grown dearer. */
 export const BIG = {
-  hall:   {draws: 2400, work: 85,  what: 'the Guild Quarter at his size'},
-  estate: {draws: 2400, work: 80,  what: 'the estate at his size'},
-  raid:   {draws: 3700, work: 140, what: 'a raid of 16 on the Quarter at his size'},
-  realm:  {draws: 900,  work: 40,  what: 'the map of the realm at his size'}};
+  hall:   {draws: 2100, work: 70,  what: 'the Guild Quarter at his size'},
+  estate: {draws: 2200, work: 75,  what: 'the estate at his size'},
+  raid:   {draws: 2900, work: 140, what: 'a raid of 16 on the Quarter at his size'},
+  realm:  {draws: 300,  work: 15,  what: 'the map of the realm at his size'}};
+/* Set 22 Dec from iq-m5-419 measured twice on GitHub: draws hall 1,695 to 1,704, estate 1,799 to 1,867, raid 2,260 to 2,398,
+   realm 184 to 198 (about a fifth over the most seen); work hall 32 to 35 ms, estate 38 to 48, raid 57 to 109, realm 5 to 6
+   (GitHub's machine swings by half from run to run, so work is held loosely and draws tightly). */
 /* the scene under a full-screen page: drawn once and left (main.js SCENE_HELD), so at most the frame's own composite */
 export const SHEET_SCENE = 40;
 export const budgetOf = k => BUDGET[k] || DEFAULT;
