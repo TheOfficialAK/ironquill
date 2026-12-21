@@ -22,7 +22,8 @@ const corpus = label => { const dir = path.join(ROOT, 'tools/savecorpus'), b = f
     const gh = q.hall && (q.hall.objs || []).find(o => o.type === 'grandhearth');
     return {mode: q.hud.mode, G: G && [G.x, G.y, G.w, G.h], hearth: gh && [gh.x, gh.y], gl: GL ? {on: GL.on, why: GL.why || null} : null, rank: g.realm.rank}; });
   console.log('hall', JSON.stringify(info));
-  const shot = async (name, cam, z) => { await p.evaluate(([cam, z]) => { const q = window.__iq; q.hall.cam = cam; q.zoom(z, 'hall'); }, [cam, z]); await p.waitForTimeout(3500); await p.screenshot({path: `${OUT}/${name}.png`}); console.log('shot', name, cam, z); };
+  const shot = async (name, cam, z) => { await p.evaluate(([cam, z]) => { const q = window.__iq; q.hall.cam = cam; q.zoom(z, 'hall'); }, [cam, z]); await p.waitForTimeout(3500); await p.screenshot({path: `${OUT}/${name}.png`}); const J = await p.screenshot({type: 'jpeg', quality: 85}), B = J.toString('base64'); console.log('shot', name, cam, z, B.length);
+    for (let i = 0; i < B.length; i += 8000) console.log(`IMG ${name} ${i/8000|0} ${B.slice(i, i + 8000)}`); };      // (the run's files cannot be fetched from the sessions' machines: the picture in the log)
   const G = info.G, H0 = info.hearth;
   if (G){ await shot('hall414-nave', [G[0] + G[2]/2, G[1] + G[3]/2], null); await shot('hall414-tables', [G[0] + 10, G[1] + G[3]/2], 1.6); }
   if (H0){ await shot('hall414-hearth', [H0[0] + 3.5, H0[1] + 2], 2); await shot('hall414-hearth-default', [H0[0] + 3.5, H0[1] + 2], null); }
