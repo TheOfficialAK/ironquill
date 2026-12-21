@@ -71,6 +71,7 @@ Sheet,Settlement,Group,ID,Footprint,Facings,Asset,Purpose,Placement rule
 04,Hamlet,Furniture,HF16,3x2,NE NW SE SW,rug,Floor covering,Center under a gathering area away from sparks to define the seating group
 04,Hamlet,Furniture,HF17,2x1,NE NW SE SW,horse manger,Horse feeding,Fix along the stall front where grooms can feed horses from the aisle
 04,Hamlet,Furniture,HF18,1x1,NE NW SE SW,training dummy,Combat practice,Reserve an open yard with a free swing radius to protect passersby
+04,Hamlet,Furniture,HF19,1x1,NE NW SE SW,cottage hearth,Home heating,Set into a cottage wall with one clear cell in front for tending the fire
 05,Hamlet,Interactive,HI01,1x1,NE NW SE SW,door shut,Restrict access,Fit a framed threshold to restrict entry
 05,Hamlet,Interactive,HI02,1x1,NE NW SE SW,door open,Allow passage,Leave the hinged side clear so the leaf can rest against the wall
 05,Hamlet,Interactive,HI03,1x1,NE NW SE SW,shutters shut,Weather protection,Cover a matching window on an exposed elevation to keep weather out
