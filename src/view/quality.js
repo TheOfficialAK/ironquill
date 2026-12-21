@@ -28,5 +28,9 @@ export const Q = () => SHEDQ[SHED.lv][QUALITY.saver ? 0 : 1];
    draws, on either setting (the saver keeping its share); Classic as before */
 export const DENSE = {gpu: 2.5};
 export const denseK = () => (globalThis.__IQ_GL && globalThis.__IQ_GL.on) ? DENSE.gpu : 1;
+/* a cast's sparks and motes a layer before denseK: on the chip never thinned when a frame runs late (Alastair, 21 Dec: "Keep
+   every spark"; the frame guard's steps still shape the moving lights), the battery saver keeping its own smaller share; in
+   Classic as the frame guard sheds them */
+export const sparks = () => (globalThis.__IQ_GL && globalThis.__IQ_GL.on) ? (QUALITY.saver ? SAVER_Q : FULL_Q).parts : Q().parts;
 /* the player's choice (main.js each frame through view/saver.js applySettings): full is FULL QUALITY */
 export function setQuality(full){ QUALITY.saver = !full; }

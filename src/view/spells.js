@@ -15,7 +15,7 @@
    fight. Cosmetic only: particles come from the cast's own seed, never the run's random stream. */
 import { FORM_SKILLS } from '../sim/pathforms.js';
 import { skillStature, STAT, dimAt, scarAt, shakeAt, echoBeat } from './stature.js';      // grander late skills (GR, iq-m5-308)
-import { Q, denseK } from './quality.js';
+import { Q, denseK, sparks } from './quality.js';
 import { SPELLS, ELEM, SIDE_COL, BADGE, WORD, STAT_WORD, sideOfKind, enemyOf } from './spellbook.js';
 import { grand as grandCast, grandLights, grandLife } from './grandfx.js';      // the great casts: Mastery, Legendary, Ascended as events in their element (view/grandfx.js)
 import { takeFlash, takeGlow } from './fxbudget.js';      // one budget of added light a frame (iq-m5-116)
@@ -23,7 +23,7 @@ import { RARE, skillOf } from '../sim/skills.js';
 const TAU = Math.PI*2, r0 = Math.round;
 /* caps (the policing reads them): particles a layer, the whole-view flash, a single glow's strength, casts at full glow */
 export const FXCAP = {parts: 40, flash: .04, glow: .5, live: 3, sprites: true, onlyLayers: false};      // (onlyLayers: the checks draw a skill's own layers alone, without the beats every cast shares, tools/police/skillanim137.mjs)
-const partCap = () => Math.round(Math.min(FXCAP.parts, Q().parts)*denseK());      // (denser on the chip: view/quality.js DENSE)      // a cast's sparks and motes: fewer under the battery saver (view/quality.js, iq-m5-287)
+const partCap = () => Math.round(Math.min(FXCAP.parts, sparks())*denseK());      // (denser on the chip: view/quality.js DENSE)      // a cast's sparks and motes: fewer under the battery saver (view/quality.js, iq-m5-287)
 /* what was drawn, for the policing (tools/police/skillfx98.mjs): calls of the friend, harm and theirs languages, by layer */
 export const FXSTAT = {friend: 0, harm: 0, theirs: 0, layers: {}, on: false};
 const TIER = {}; for (const cls in RARE) for (const id in RARE[cls]) TIER[id] = RARE[cls][id][1]; for (const id in FORM_SKILLS) TIER[id] = 'F';      // a higher form's skill: the rune circle as a rare skill's, its own sigil on top (iq-m5-319)

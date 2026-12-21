@@ -12,8 +12,12 @@ export async function data(){ const out = [], err = (t, w) => out.push(F('error'
     G.on = true; if (!(Q.denseK() >= 2)) err(`The chip draws only ${Q.denseK()} times Classic's sparks: the casts are meant to be much denser there.`, 'src/view/quality.js DENSE'); }
   finally { G.on = was; }
   const sp = read('src/view/spells.js'), gr = read('src/view/grandfx.js'), gb = read('src/gfx/glbatch.js');
-  if (!/partCap = \(\) => [^\n]*denseK\(\)/.test(sp)) err('A cast\'s sparks are no longer made denser on the chip (view/spells.js partCap).', 'src/view/spells.js');
-  if (!/Q\(\)\.parts\*denseK\(\)/.test(gr)) err('A great cast\'s sparks are no longer made denser on the chip.', 'src/view/grandfx.js');
+  if (!/partCap = \(\) => [^\n]*sparks\(\)[^\n]*denseK\(\)/.test(sp)) err('A cast\'s sparks are no longer made denser on the chip (view/spells.js partCap).', 'src/view/spells.js');
+  if (!/sparks\(\)\*denseK\(\)/.test(gr)) err('A great cast\'s sparks are no longer made denser on the chip.', 'src/view/grandfx.js');
+  // every spark kept on the chip when a frame runs late (Alastair 21 Dec: "Keep every spark"); Classic still sheds as before
+  { const FG = await imp('src/view/frameguard.js'), lv0 = FG.SHED.lv; try { FG.SHED.lv = 3; G.on = true; const a = Q.sparks(); G.on = false; const b = Q.sparks();
+      if (a !== (Q.QUALITY.saver ? Q.SAVER_Q : Q.FULL_Q).parts) err(`On the chip a late frame thinned a cast's sparks to ${a}: every spark is kept there.`, 'src/view/quality.js sparks');
+      if (!(b < a)) err('In Classic the frame guard no longer sheds a cast\'s sparks (its look as before).', 'src/view/quality.js sparks'); } finally { FG.SHED.lv = lv0; G.on = was; } }
   if (!/g\.warp\(x, y, R, 'ripple'/.test(gr)) err('A great cast\'s strike no longer sends a ring through the floor.', 'src/view/grandfx.js');
   if (!/g\.warp[^\n]*'haze'/.test(gr)) err('A fire or dawn strike\'s mark no longer shimmers with heat.', 'src/view/grandfx.js drawGrandGlow');
   if (!/if \(g\.warp\)/.test(gr) || !/g\.warp &&/.test(gr)) err('The warps are no longer kept to the chip (a context with warp): Classic would try them.', 'src/view/grandfx.js');
