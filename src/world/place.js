@@ -29,7 +29,7 @@ export function placer(G){
   const at = (x, y) => x < 0 || y < 0 || x >= G.W || y >= G.H ? -1 : y*G.W + x;      // (read from G each time: a town's grid may grow, src/world/grow.js)
   const kept = i => G.keep ? (G.keep.has ? G.keep.has(i) : !!G.keep[i]) : false;
   const open = G.open || (i => G.tiles[i] === FLOOR);
-  const P = {G, at, why: null, ledger: [], refused: {}, lights: [], moved: []};
+  const P = {G, at, why: null, ledger: [], refused: {}, lights: [], moved: [], breaches: [], breach: null};
   /* (place2) who stands on each cell, for the atlas's rules: G.own may be seeded by the caller (a finished floor's pieces) */
   const own = G.own || (G.own = new Map()), taken = i => !!(G.used && G.used[i]) || own.has(i);
   const RH = G.zone ? ruleHelpers(G, at, open, taken, i => own.get(i) || null) : null;
@@ -57,7 +57,7 @@ export function placer(G){
     if (o.lightGap && lightOf(id) != null) for (const [lx, ly] of P.lights) if (Math.hypot(lx - x - .5, ly - y - .5) < o.lightGap) return 'light spacing';
     if (o.noRepeat || E && E.solo) for (const q of ofKind(id)) if (q.id === id && q.x <= x + w && x <= q.x + q.w && q.y <= y + h && y <= q.y + q.h) return 'repeat';
     if (o.test){ const r = o.test(x, y, w, h); if (r) return r === true ? 'test' : r; }
-    if (RH && !L.includes('rules')){ const r = ruleBreak(G, RH, id, x, y, w, h, v, o.faceDir); if (r) return r; }      // the atlas's rules (src/world/placerules.js)
+    if (RH && !L.includes('rules')){ const r = ruleBreak(G, RH, id, x, y, w, h, v, o.faceDir); if (r){ if (!G.ruleSoft) return r; P.breach = r; } }      // (G.ruleSoft: a layout drawn up by hand whose breaches are reported, not refused: sim/hallgrid.js)      // the atlas's rules (src/world/placerules.js)
     return null; };
   /* facing (30 Oct, the user: "there should be more than 1 direction it faces"): the way a thing at (x, y) over w x h
      should face, as a vector, or null where nothing says. mode: a way (0 +y, 1 +x, 2 -y, 3 -x), a point [x, y] to face,
@@ -88,7 +88,7 @@ export function placer(G){
      placed, or null (P.why says why). A thing with a front is turned to face its context: o.face names it (and may turn
      its footprint, the turns tried best first), else the catalogue's facing does (keeping the footprint asked for) */
   const put0 = (id, x, y, v, o) => {
-    o = o || {}; v = v | 0; const E0 = entry(id), mode = o.face !== undefined ? o.face : E0 && E0.front != null && E0.facing !== 'free' ? E0.facing : null;
+    o = o || {}; v = v | 0; P.breach = null; const E0 = entry(id), mode = o.face !== undefined ? o.face : E0 && E0.front != null && E0.facing !== 'free' ? E0.facing : null;
     let want = null, face = null, flip = null;
     if (mode != null && E0 && E0.front != null){ const [w0, h0] = footOf(id, v); want = P.aim(mode, x, y, w0, h0);
       if (want && Math.hypot(want[0], want[1]) > 1e-6){
@@ -124,6 +124,7 @@ export function placer(G){
     }
     if (item.light) P.lights.push([x + .5, y + .5]);
     if (!o.noUse) owns(x, y, w, h, id, E.k === 'model' ? frontOf(id, v) : face);
+    if (P.breach){ P.breaches.push({id, x, y, w, h, why: P.breach}); P.breach = null; }
     const q = {id, x, y, v, w, h, k: E.k, why: o.why || null, item}; if (P.ctx) q.ctx = P.ctx;
     if (mode != null && E0 && E0.front != null){ q.want = want; q.front = E0.k === 'model' ? frontOf(id, v) : face; q.mode = mode; }
     P.ledger.push(q);
