@@ -57,8 +57,12 @@ export const HALL_SEATS = {spare: 1.1, staff: 8, per: 5};
 /* the great hearth's nook (414; the user, 20 Dec: "Keep pillars there", "the hearth should get a larger space without
    pillars blocking its seats"; what cannot be seen does not exist): the arcade's pillars beside the hearth on the west
    wall are never raised, from back cells before its chimney breast (the cell above the hearth to the one below) to front
-   after it, so the drawn hall (view/hallrooms.js SIGHT_BAY) and the raids' ground are the same. on off: as 412 */
-export const HEARTH_NOOK = {on: true, back: 2, front: 4};
+   after it, so the drawn hall (view/hallrooms.js SIGHT_BAY) and the raids' ground are the same. on off: as 412.
+   Off since 414's pace run (the user, 21 Dec: "the pace gets faster and faster each build, stop it"): an open fight
+   ground there took seed 6100 to rank C on day 402 against the stored 480, past the guard; off, the raids' ground keeps
+   413's cells, and the drawn hall puts a fireside piece on each of them (view/hallrooms.js HX_HEARTH: the settles' ends,
+   the wing chairs and the candle tree stand on the old pillars' cells), so what blocks a raider is seen */
+export const HEARTH_NOOK = {on: false, back: 2, front: 4};
 const inNook = (y, hy) => HEARTH_NOOK.on && y >= hy - 1 - HEARTH_NOOK.back && y < hy + 2 + HEARTH_NOOK.front;
 export const hallSeats = g => Math.ceil(guildBeds(g)*HALL_SEATS.spare) + HALL_SEATS.staff;
 /* how far the great hall has been mended: 0 (the ruin a new guild moves into) to 5 (proud). Every room tier built counts,

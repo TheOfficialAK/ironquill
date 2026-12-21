@@ -227,11 +227,12 @@ export const HX_HEARTH_ON = true;
    cramped like coffin style"): a clear stone apron before the fire (x 1), the bearskin beyond it, and the seats set back
    in a ring facing the fire with floor between them: a settle either side three cells off the hearth's middle, a wing
    chair either side of the rug's far edge, a low side table at each settle's open end with a candle and a book, a way in
-   between every seat. The nook's pillars are out (SIGHT_BAY, HEARTH_NOOK), so nothing stands before them. 413's ring:
-   HX_HEARTH_413 */
-export const HX_HEARTH = [['hx_bearrug', 2, -1, null], ['hx_inglesettle', 2, -3, [2.5, 0]], ['hx_firesettle', 2, 3, [2.5, 0]],
-  ['hx_greatchair', 4, -1, [.5, -.5]], ['hx_greatchair', 4, 1, [.5, .5]], ['teatable', 4, -3, null, 1], ['teatable', 4, 3, null, 1],
-  ['hx_logbasket', 0, -2, null], ['hx_fireirons', 0, 2, null]];
+   between every seat. The nook's pillars are not drawn (SIGHT_BAY), so nothing stands before them; the raids' ground
+   keeps those cells (sim/hallgrid.js HEARTH_NOOK off, for the pace), so a piece stands on each: the settles' outer ends
+   (x 3, y -3 and 3), the wing chairs (x 3, y -1 and 1) and a candle tree (x 3, y 5). 413's ring: HX_HEARTH_413 */
+export const HX_HEARTH = [['hx_bearrug', 1, -1, null], ['hx_inglesettle', 2, -3, [2.5, 0]], ['hx_firesettle', 2, 3, [2.5, 0]],
+  ['hx_greatchair', 3, -1, [.5, -.5]], ['hx_greatchair', 3, 1, [.5, .5]], ['teatable', 4, -3, null, 1], ['teatable', 4, 3, null, 1],
+  ['hx_candletree', 3, 5, null], ['hx_logbasket', 0, -2, null], ['hx_fireirons', 0, 2, null]];
 export const HX_HEARTH_413 = [['hx_bearrug', 1, -1, null], ['hx_inglesettle', 1, -2, [1.5, 0]], ['hx_firesettle', 1, 2, [1.5, 0]],
   ['hx_greatchair', 0, -2, [.5, 0]], ['hx_greatchair', 0, 2, [.5, 0]], ['hx_logbasket', 0, -3, null], ['hx_fireirons', 0, 3, null], ['hx_hearthstool', 2, 1, [0, 0]]];
 /* the fireside's floor kept to itself: x 0 to FIRESIDE.out from the wall, FIRESIDE.half either side of the hearth's cell
@@ -243,6 +244,7 @@ function grandHearth(L, B, put, PL){ const d = L.d, W = d.W; if (!HX_HEARTH_ON |
   const hx = Math.floor(p.x), hy = Math.floor(p.y), east = hx !== B.ix, sx = east ? -1 : 1, i = hy*W + hx, blk = d.block[i];
   d.block[i] = 0; const U = PL && PL.G.used, ub = U ? U[i] : 0; if (U) U[i] = 0; const o = put('grandhearth', hx, hy - 1, 0, {face: [hx + .5 + sx*3, hy + .5]}); if (!o){ d.block[i] = blk; if (U) U[i] = ub; return null; }
   p.r3 = true; p.light = null; p.type = 'gone'; p.off = true; let n = 1;      // (the sim's sprite hearth stood in for by the grand one, as wallHearths does the east one)
+  if (U) for (const q of d.props) if (q.bay){ const j = Math.floor(q.y)*W + Math.floor(q.x); if (!d.block[j]) U[j] = 0; }      // (the pillars the view took out of the nook, sightBay: their cells free for the fireside's pieces, which stand on them)
   L.fireside = {x0: east ? hx - FIRESIDE.out : hx, x1: east ? hx : hx + FIRESIDE.out, y0: hy - FIRESIDE.half, y1: hy + FIRESIDE.half};
   for (const [type, x, y, f, v] of HX_HEARTH){ const w = FOOTW[type] || 1, X = east ? hx - x - (w - 1) : hx + x, Y = hy + y;
     if (type === 'hx_bearrug' && U) for (let yy = Y; yy < Y + 2; yy++) for (let xx = X; xx < X + 2; xx++) if (!d.block[yy*W + xx]) U[yy*W + xx] = 0;      // (laid on the hearth's own floor, where its warmers stand: it is walked on)
