@@ -145,7 +145,8 @@ export function campPlan(run, N){ const d = run.d, W = d.W, H = d.H, key = N.n +
      above ground sets it (src/sim/scene.js, the reason 'over'): the atlas's cookfire row is the fire itself, its clearance the
      night camp's own (place10); beside a lantern, laid by the placer by its row */
   if (style === 'wild' && GCAMP.rules) add({type: 'spit', v: faced(0, 0), x: fx, y: fy, w: 1, h: 1, over: true});
-  else add(P.put('spit', fx + 1, fy, 0, {face: [N.x, N.y]}) || nearPut('spit', fx, fy, {face: [N.x, N.y]}, 2));      // the spit beside the cook fire, turned to it
+  else if (!add(P.put('spit', fx + 1, fy, 0, {face: [N.x, N.y]}) || nearPut('spit', fx, fy, {face: [N.x, N.y]}, 2)) && GCAMP.rules)      // the spit beside the cook fire, turned to it
+    add(nearPut('cx_crateopen', fx + 1, fy, {face: [N.x, N.y]}, 3) || nearPut('cx_waterbutt', fx + 1, fy, {face: [N.x, N.y]}, 3));      /* (place10b: a lantern camp has no fire to turn a spit over, so the stores stand in its place, opened to the camp; else the water butt) */
   const back = far ? [Math.round(far.cx + (far.cx - N.x)*.6), Math.round(far.cy + (far.cy - N.y)*.6)] : [fx - 3, fy - 3];
   add(nearPut(SHELTER[style] || 'tent', back[0], back[1], {face: [N.x, N.y]}, 4));      // the shelter behind the beds, its open side to the fire
   const rack = add(nearPut('weaponrack', fx + 2, fy - 2, {face: 'wall'}, 4));
