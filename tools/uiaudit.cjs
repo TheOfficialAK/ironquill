@@ -824,7 +824,8 @@ const STATES = [
             if (!SH.isSheetKind(M.k)) nav.push(`the sheet '${M.k}' is not in the table of sheets (src/view/sheets.js)`);
             if (T.some(t => t.str.trim() === 'X')) nav.push(`an X is drawn on the sheet '${M.k}': the bar at its foot is the one way out`);
             const F = q.hud.footInfo;
-            if (!F || F.of !== M || !T.some(t => t.str === (F.shown || F.label) && t.y >= F.y - 2)) nav.push(`the sheet '${M.k}' has no bar at its foot`);
+            if (!F || F.of !== M || !T.some(t => t.str === (F.shown || F.label) && t.y >= F.y - 2)){ const SN = (globalThis.__IQ_STILLFRAME || {}).n || {}, fn = (globalThis.__IQ_FRAMEN || 0) - (globalThis.__IQ_FN0 || 0), lab = F && (F.shown || F.label), hit = lab ? T.filter(t => t.str === lab).map(t => Math.round(t.y)).join('/') : '';      /* (415: what the frame held, for the changing finding of 413) */
+              nav.push(`the sheet '${M.k}' has no bar at its foot [${!F ? 'no foot drawn' : F.of !== M ? `the foot of '${F.of && F.of.k}'` : `"${lab}" at y ${Math.round(F.y)}, drawn at ${hit || 'none'}`}; ${T.length} words, ${fn} frames, still gpu ${SN.gpu || 0} part ${SN.part || 0} full ${SN.full || 0}; card ${!!q.hud.cardOpen}, note ${!!q.hud.note}]`); }
             else { const keep = {duty: M.duty, swap: M.swap, pop: M.pop}, ghost = q.hud._ghost; q.hud._ghost = true; let now;
               try { F.fn(); now = q.hud.modal; } finally { q.hud._ghost = ghost; Object.assign(M, keep); q.hud._modal = M; }
               if (F.inner){ if (now !== M) nav.push(`the bar on '${M.k}' says ${F.label} (putting a choice away) but left the sheet for ${now ? now.k : 'the scene'}`); }

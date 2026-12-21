@@ -3738,8 +3738,20 @@ function stepCore(run){
      neither side can win, and the leader takes the party out the way they came. Never a road scene, a raid or a Deathmark
      arena (their own rules); a master's long fight always wears it down, so it never counts as one */
   if (fighting && run.state === 'run' && !run.scene && !run.raid && !(run.deathmark && run.arena)){ const own = f => !f.minion && !f.summoned, H = near.reduce((a, f) => a + (own(f) ? Math.max(0, f.hp) : 0), 0), K = run.foes.reduce((a, f) => a + (f.alive || !own(f) ? 0 : 1), 0), Z = run.stale;      /* (a foe falling is ground given too, a fight fed by fresh foes still moving; a summoned one called again and again is not) */
-    if (!Z || Z.fight !== run.fightNo || H < Z.min*(1 - STALE.drop) || K > Z.k){ run.stale = {fight: run.fightNo, min: Z && Z.fight === run.fightNo ? Math.min(Z.min, H) : H, t: run.t, k: K}; }
-    else if (run.t - Z.t > STALE.secs){ const L = leader(run) || heroes[0]; run.fellBack = true; run.backedOut = true; run.state = 'lost'; run.endT = 3;
+    /* (415, the Long Dark's pilot beaten eleven times, a Company of six twelve, every time by this rule, where with no rule
+       the same Company comes through unbeaten: the low was of the foes near summed, and who is near comes and goes. A
+       moment with none near read 0, a weak one alone read low, and then no blow on the master beside them could ever make a
+       new one: the Ashen Sentinel at 6% of its health called off. Each foe now keeps its own low, and a new low of any one
+       of them by more than STALE.drop, or one more fallen, is ground given; a foe first seen is noted, never ground. A master
+       near (a boss, a lieutenant, a hand-made master: the Gravecaller raising and mending itself) never counts, as said
+       above: its long fight wears it down. And the clock runs only while blows land, a foe near not whole: a standoff with
+       every foe untouched for ten minutes (a blind hunter and its callers, all at full health, the party too) is no
+       stalemate of blows, and the same Company with no rule finished those floors) */
+    const lo = Z && Z.fight === run.fightNo && Z.lo ? Z.lo : {}; let gave = !Z || Z.fight !== run.fightNo || K > Z.k, struck = false;
+    for (const f of near){ if (!own(f) || !f.alive) continue; const v = Math.max(0, f.hp), was = lo[f.id]; if (v < f.maxHp - .5) struck = true; if (was == null) lo[f.id] = v; else if (v < was*(1 - STALE.drop)){ lo[f.id] = v; gave = true; } }
+    if (gave || near.some(f => f.alive && own(f) && (f.boss || f.lt || f.kit))) run.stale = {fight: run.fightNo, t: run.t, k: K, lo, s: 0};
+    else if (!struck){}      // (none of its own near, or none of them touched: no reading, the clock as it was)
+    else if ((Z.s = (Z.s || 0) + DT) > STALE.secs){ const L = leader(run) || heroes[0]; run.fellBack = true; run.backedOut = true; run.state = 'lost'; run.endT = 3;
       if (L) logLine(run, `${L.name} calls it off: neither side is giving ground. They go back the way they came.`, 'warn'); run.events.push({type: 'fallback', ok: true, stale: true}); return; } }      // backing out when the danger is imminent and plain (iq-m5-225, the user's point 18)
   if (fighting && !run.inFight){ run.inFight = true; run.fightNo = (run.fightNo || 0) + 1; run.fightT0 = run.t; talFight(run); openFight(run, heroes, near);
     for (const h of heroes) if (h.pwK && h.pwK.unseen && h.alive && !h.downed){ h.hidden = Math.max(h.hidden || 0, run.t + h.pwK.unseen); pwFire(run, h, pwOfKind(h, 'unseen')); }      // Mistweave (iq-m5-219): unseen for the fight's first moments
