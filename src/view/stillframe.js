@@ -90,6 +90,7 @@ function stHash(st){ if (st._h) return st._h; const a1 = A1, a2 = A2; A1 = 0x811
    the still frame laid the whole view again: some 1,300 calls a frame in the Quarter, 2,500 on the estate */
 const IMG_PK = ['globalAlpha', 'globalCompositeOperation', 'imageSmoothingEnabled', 'imageSmoothingQuality', 'filter', 'shadowBlur', 'shadowColor', 'shadowOffsetX', 'shadowOffsetY'];
 const IMG_K = new Set(['drawImage', 'putImageData', 'clearRect']);
+const KIND_ID = {drawImage: 101, fillRect: 102, clearRect: 103, strokeRect: 104, fill: 105, stroke: 106, fill2: 107, stroke2: 108, fillText: 109, strokeText: 110, putImageData: 111};      /* (each kind of entry its own number in its key, iq-m5-419) */
 function stHashImg(st){ if (st._hi) return st._hi; const a1 = A1, a2 = A2; A1 = 0x811c9dc5; A2 = 0x9e3779b9;
   for (const k of IMG_PK) mixV(st[k]); for (const t of st.t) mixN(t); mixI(st.clips ? st.clips.length : 0); if (st.clips) for (const c of st.clips){ mixI(c.h1); mixI(c.h2); }
   st._hi = [A1, A2]; A1 = a1; A2 = a2; return st._hi; }
@@ -114,10 +115,13 @@ class Recorder {
     const st = {t: ID6, dash: [], clips: null}; for (const k of PK){ const v = real[k]; st[k] = v === undefined ? PROPS[k] : v; }
     try { const m = real.getTransform(); st.t = [m.a, m.b, m.c, m.d, m.e, m.f]; } catch (e){}
     try { st.dash = real.getLineDash().slice(); } catch (e){}
-    this.st = st; this.st0 = st; return this; }
-  _set(k, v){ if (this.st[k] === v) return; const s = Object.assign({}, this.st); s._h = null; s._hi = null; s._hx = null; s[k] = v; this.st = s; }
-  save(){ this.stack.push(this.st); }
-  restore(){ if (this.stack.length) this.st = this.stack.pop(); }
+    this.st = st; this.st0 = st; this.own = false; return this; }
+  /* the settings copied only when the ones in force are already held by an entry or the stack (own false), then changed in place
+     until the next paint or save: one copy for a run of settings, not one for each (iq-m5-419: a copy of every setting for each
+     setting changed, a fifth of the guild hall's frame) */
+  _set(k, v){ if (this.st[k] === v) return; let s = this.st; if (!this.own){ s = this.st = Object.assign({}, s); this.own = true; } s._h = null; s._hi = null; s._hx = null; s[k] = v; }
+  save(){ this.stack.push(this.st); this.own = false; }
+  restore(){ if (this.stack.length) this.st = this.stack.pop(); this.own = false; }
   reset(){ this.stack.length = 0; this.st = Object.assign({}, this.st0, {t: ID6, dash: [], clips: null, _h: null, _hi: null, _hx: null}); for (const k of PK) this.st[k] = PROPS[k]; this.beginPath(); this._paint('clearRect', [0, 0, this.canvas.width, this.canvas.height], null, ID6); }
   // transforms
   setTransform(a, b, c, d, e, f){ this._set('t', a === undefined ? ID6 : typeof a === 'object' ? [a.a ?? a.m11 ?? 1, a.b ?? a.m12 ?? 0, a.c ?? a.m21 ?? 0, a.d ?? a.m22 ?? 1, a.e ?? a.m41 ?? 0, a.f ?? a.m42 ?? 0] : [a, b, c, d, e, f]); }
@@ -192,11 +196,11 @@ class Recorder {
     if (st.clips) for (const c of st.clips) if (c.bb){ bb[0] = Math.max(bb[0], c.bb[0] - 2); bb[1] = Math.max(bb[1], c.bb[1] - 2); bb[2] = Math.min(bb[2], c.bb[2] + 2); bb[3] = Math.min(bb[3], c.bb[3] + 2); }
     const op = {k, a, st, img: img || null, p2: p2 || null, im: im || null, path: usesPath ? this.path.slice() : null, bb, h: '', c1: 0, c2: 0};
     // its key: what it is, with every setting in force, its path and its picture (and that picture's version)
-    const a1 = A1, a2 = A2, sh = IMG_K.has(k) ? stHashImg(st) : KIND_K[k] ? stHashBy(st, KIND_K[k]) : stHash(st); A1 = sh[0]; A2 = sh[1]; mixS(k); for (const v of a) mixV(v); if (usesPath){ mixI(this.ph[0]); mixI(this.ph[1]); }
-    if (img){ mixS(imgKey(img)); if (img.getContext){ img.__rf = STILL.frame; let L = this.refs.get(img); if (!L) this.refs.set(img, L = []); L.push(op); } }
+    const a1 = A1, a2 = A2, sh = IMG_K.has(k) ? stHashImg(st) : KIND_K[k] ? stHashBy(st, KIND_K[k]) : stHash(st); A1 = sh[0]; A2 = sh[1]; mixI(KIND_ID[k] || 0); for (const v of a) mixV(v); if (usesPath){ mixI(this.ph[0]); mixI(this.ph[1]); }
+    if (img){ mixI(idOf(img)); mixI(img.__v || 0); mixI(img.__pv || 0); mixI(img.complete === false ? 0 : img.naturalWidth || img.width || 0); if (img.getContext){      /* (the picture's key as numbers, not a string made each entry: iq-m5-419) */ img.__rf = STILL.frame; let L = this.refs.get(img); if (!L) this.refs.set(img, L = []); L.push(op); } }
     if (p2){ if (p2.__k != null) mixS('P' + p2.__k); else mixI(idOf(p2) + 7e6); } if (im) mixI(idOf(im) + 9e6);      // (a Path2D or a pixel buffer: by itself, never by what it holds)
     if (STILL.debug) op.src = (new Error().stack.split('\n')[3] || '').replace(/^.*\/src\//, '').replace(/\)$/, '');      // (tools only: where it was drawn from)
-    op.c1 = A1; op.c2 = A2; A1 = a1; A2 = a2; this.ops.push(op); }
+    op.c1 = A1; op.c2 = A2; A1 = a1; A2 = a2; this.ops.push(op); this.own = false; }
   // a canvas drawn from this frame about to be painted over: what it held is kept for the entries that drew it
   snap(c){ const L = this.refs.get(c); c.__rf = -1; if (!L) return; STILL.n.snaps++;
     if (c.__glLayer){ const cp = c.width && c.height ? spare(c) : null;      // (a layer on the chip: copied there, layer to layer, into one kept from an earlier frame's copies where one is its size)
@@ -206,8 +210,9 @@ class Recorder {
 for (const k of PK) Object.defineProperty(Recorder.prototype, k, {get(){ return this.st[k]; }, set(v){ this._set(k, typeof v === 'number' && k === 'globalAlpha' && !(v >= 0 && v <= 1) ? this.st[k] : v); }});
 function grad(g, key){ if (!g) return g; STYLE_KEY.set(g, key); const add = g.addColorStop; g.addColorStop = function(o, c){ STYLE_KEY.set(this, STYLE_KEY.get(this) + '|' + o + ':' + c); return add.call(this, o, c); }; return g; }
 function imgKey(img){ return idOf(img) + ':' + (img.__v || 0) + (img.__pv ? '.' + img.__pv : '') + ':' + (img.complete === false ? 0 : img.naturalWidth || img.width || 0); }
-function quad(t, x, y, w, h){ const xs = [x, x + w], ys = [y, y + h], b = [Infinity, Infinity, -Infinity, -Infinity];
-  for (const u of xs) for (const v of ys){ const X = t[0]*u + t[2]*v + t[4], Y = t[1]*u + t[3]*v + t[5]; if (X < b[0]) b[0] = X; if (Y < b[1]) b[1] = Y; if (X > b[2]) b[2] = X; if (Y > b[3]) b[3] = Y; } return b; }
+function quad(t, x, y, w, h){ const a = t[0], b = t[1], c = t[2], d = t[3], u1 = x + w, v1 = y + h;      /* (the four corners without arrays, iq-m5-419) */
+  const X0 = a*x + c*y, X1 = a*u1 + c*y, X2 = a*x + c*v1, X3 = a*u1 + c*v1, Y0 = b*x + d*y, Y1 = b*u1 + d*y, Y2 = b*x + d*v1, Y3 = b*u1 + d*v1;
+  return [Math.min(X0, X1, X2, X3) + t[4], Math.min(Y0, Y1, Y2, Y3) + t[5], Math.max(X0, X1, X2, X3) + t[4], Math.max(Y0, Y1, Y2, Y3) + t[5]]; }
 function grow(b, e){ b[0] -= e; b[1] -= e; b[2] += e; b[3] += e; return b; }
 const mk = (w, h) => { const c = typeof OffscreenCanvas !== 'undefined' && typeof document === 'undefined' ? new OffscreenCanvas(w, h) : typeof document !== 'undefined' ? document.createElement('canvas') : null; if (c){ c.width = w; c.height = h; } return c; };
 
