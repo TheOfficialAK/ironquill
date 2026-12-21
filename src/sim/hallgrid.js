@@ -14,7 +14,7 @@ import { T } from './dungeon.js';
 import { ROOMS, maxTier, BEDS, guildBeds, tierOpen } from './hall.js';
 import { RANKS, rankIndex } from './realm.js';
 import { placer, keepLedger } from '../world/place.js';
-import { faced, footOf } from '../world/catalogue.js';
+import { faced, footOf, lookOf, rotOf } from '../world/catalogue.js';
 import { wingState } from './wings.js';
 import { familyHome, houseSite, QUARTERS, EM_GARDEN, EM_GATE, PATH as EM_PATH } from './alastair.js';      // the Master Emeritus's house (iq-m5-321)
 import { memorialState } from './monuments.js';
@@ -256,7 +256,7 @@ export function buildHall(g, opts){
       const list = Object.entries(rooms).sort(([, a], [, b]) => ((a.grounds || ['court', 'yard', 'garden', 'gate'].includes(a.id)) ? 1 : 0) - ((b.grounds || ['court', 'yard', 'garden', 'gate'].includes(b.id)) ? 1 : 0));
       for (const [k, rm] of list) for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++) if (x >= 0 && y >= 0 && x < W && y < H && RA[y*W + x] == null) RA[y*W + x] = k; }
     return RA[i]; };
-  const USED = new Uint8Array(W*H), PL = placer({W, H, tiles, used: USED, block, keep, props, deco, decals, objs, view: 'hall', zone: HALL_RULES.on ? 'town' : null, roomAt, roomBox: k => rooms[k], relocate: 2});
+  const USED = new Uint8Array(W*H), PL = placer({W, H, tiles, used: USED, block, keep, props, deco, decals, objs, view: 'hall', zone: HALL_RULES.on ? 'town' : null, roomAt, roomBox: k => rooms[k], ruleSoft: true});      // (soft: the hall's own rooms are laid by hand, to the user's word room by room; their breaches are fixed in the layout itself, never moved here, place3)
   const place = (type, x, y, extra) => PL.put(type, x, y, 0, {why: 'structure', extra});
   const put = (type, x, y, extra) => PL.put(type, x, y, 0, {extra});
   const putV = (type, x, y, v, o) => PL.put(type, x, y, v, o);
@@ -462,14 +462,14 @@ export function buildHall(g, opts){
       putV('dresser', b.x, Y1 - (big ? 3 : 0), faced(0, 3), {}); putV('washstand', b.x + 1, Y1, faced(0, 0), {}); put('f_bucket', b.x + 2, Y1);      /* (the wash corner against the dresser: no cell shut in between them, iq-m5-336b) */
       { const ox = big ? CX - 3 : b.x + 7, oy = big ? ly + 1 : Y1 - 1; putV('spinwheel', ox, oy, 0, {}); putV('baskets', ox + 1, oy + 1, 0, {}); putV('dresser', big ? CX : X1, oy, faced(0, 1), {}); putV('gearchest', ox + 2, big ? oy + 2 : Y1, faced(0, 0), {}); rug(ox, oy, 2, 2); }
       put('f_barrels', big ? b.x + 4 : b.x + 5, Y1);
-      if (big){ putV('loom', b.x + 7, ly + 2, faced(0, 0), {}); putV('armchair', b.x + 9, ly + 3, faced(3, 1), {}); putV('baskets', b.x + 8, ly + 3, 1, {}); rug(b.x + 6, ly + 5, 6, 3); }      // (a loom and its chair by the window, the long rug under the table)
+      if (big){ putV('loom', b.x + 7, ly + 2, faced(0, 0), {}); putV('armchair', b.x + 9, ly + 3, faced(3, 1), {}); putV('baskets', b.x + 9, ly + 4, 1, {});      /* (place3: the baskets beside the chair, not before its face) */ rug(b.x + 6, ly + 5, 6, 3); }      // (a loom and its chair by the window, the long rug under the table)
       if (big){
         // the second fireside by the partition: a settle and two chairs round a rug, the brazier's warmth between them;
         // the household's chests along the front wall, a mending basket and a footstool by them (no great bare floor)
         putV('hisettle', CX - 1, ly + 8, faced(3, 2), {}); putV('armchair', CX - 3, ly + 7, faced(1, 1), {}); putV('hearthchair', CX, ly + 9, faced(0, 1), {});      /* (across the brazier from the settle, never shutting the front corner in, iq-m5-336b) */ rug(CX - 2, ly + 7, 2, 3);
         put('f_brazier_stone', CX - 2, ly + 8, {light: 'hearth'}); putV('baskets', CX, ly + 7, 2, {});
         for (const x of [b.x + 6, b.x + 8]) putV('gearchest', x, Y1, faced(0, 0), {}); put('f_stool', b.x + 7, Y1);
-        put('f_table', CX - 2, ly + 4); putV('chair', CX - 1, ly + 4, faced(2, 1), {}); putV('chair', CX - 2, ly + 3, faced(0, 0), {}); putV('pot', CX, ly + 3, 2, {}); rug(CX - 3, ly + 3, 3, 3);      // (a small table for cards and mending by the partition)
+        put('f_table', CX - 2, ly + 4); putV('chair', CX - 1, ly + 4, faced(2, 1), {}); putV('chair', CX - 2, ly + 3, faced(0, 2), {}); putV('pot', CX, ly + 3, 2, {});      /* (place3: the chair turned to its table; it faced the baskets behind it) */ rug(CX - 3, ly + 3, 3, 3);      // (a small table for cards and mending by the partition)
         putV('washline', CX + 3, Y1 - 2, 0, {}); }      // (the household's washing hung by the kitchen's warmth)
       if (big){
         // the kitchen behind a partition with a doorway: its range on the east wall, the pot, the bread table, kegs, a stool
@@ -900,7 +900,7 @@ export const ROOM_GROW = {
   great: {adds: [
     {t: 2, k: 'prop', type: 'hallsteps', x: 46, y: 43},
     {t: 5, id: 'great_aislew', k: 'wing', x: 34, y: 27, w: 4, h: 15, svc: 'g_aisle', name: 'West aisle', join: [[37, 32], [37, 33], [37, 37], [37, 38]]},
-    {t: 5, id: 'great_aislee', k: 'wing', x: 58, y: 27, w: 4, h: 15, svc: 'g_aisle', name: 'East aisle', join: [[58, 32], [58, 33], [58, 37], [58, 38]]}]},
+    {t: 5, id: 'great_aislee', k: 'wing', x: 58, y: 27, w: 4, h: 15, svc: 'g_aisle', mirror: true, name: 'East aisle', join: [[58, 32], [58, 33], [58, 37], [58, 38]]}]},
   // the Barracks (its range longer by its beds, growFoot): II a door at each end, III an upper storey, IV a drill yard with
   // kit racks, V the wash-house range
   barracks: {door2: {t: 2, side: 'N'}, adds: [
@@ -998,7 +998,7 @@ export function grownAt(id, t){ const P = id === 'barracks' ? Object.assign({}, 
 const ANNEX_FURN = {
   g_store: [['f_barrels', 0, 0], ['barrelstack', 0, 2, 1], ['f_kegs', 2, 0], ['sacks', 2, 3]],
   g_gueststable: [['f_hay', 0, 0], ['trough', 0, 2, 0], ['f_bucket', 1, 4], ['f_rack', 1, 0]],
-  g_aisle: [['pew', 0, 1, 0], ['pew', 0, 4, 0], ['candles', 1, 7, 0], ['pew', 0, 9, 0], ['f_urn', 1, 12, 0]],
+  g_aisle: [['pew', 0, 1, 7168], ['pew', 0, 4, 7168], ['candles', 1, 7, 0], ['pew', 0, 9, 7168], ['f_urn', 1, 12, 0]],      /* (place3: the pews along the outer wall, facing the nave, never across the aisle: a pew across the 2-wide aisle cut it in two; the east aisle mirrored) */
   g_washhouse: [['washstand', 0, 3, 0], ['washstand', 2, 3, 0], ['f_tub', 0, 0], ['f_bucket', 2, 0], ['f_towels', 1, 0]],      /* (iq-m5-388: its door east onto the walk, kept clear; the stands on the far walls facing in) */
   g_ward: [['f_cot', 0, 0], ['f_cot', 0, 3], ['f_cot', 0, 6], ['f_cot', 4, 0], ['f_cot', 4, 3], ['f_screen', 3, 6], ['f_basin', 5, 7], ['f_bandages', 2, 7]],
   g_bathwing: [['spapool', 1, 0, 0], ['f_sauna_bench', 0, 2], ['f_towels', 3, 2]],
@@ -1011,7 +1011,7 @@ const ANNEX_FURN = {
   g_muniment: [['ichest', 0, 0], ['f_candelabra', 1, 0], ['f_bookcase_l', 2, 0], ['f_bookcase_r', 3, 0], ['f_desk', 1, 2], ['gearchest', 0, 4, 1]],
   g_guardroom: [['weaponrack', 0, 0, 1], ['f_table', 2, 1], ['f_stool', 3, 1], ['f_bench', 4, 0, 0], ['f_bucket', 5, 1]],
   g_yardshed: [['weaponrack', 0, 0, 2], ['polerack', 2, 0, 0], ['f_hay', 3, 2], ['gearchest', 0, 2, 0]]};
-function furnishAnnex(a, b, put, putV, deco, decals){ for (const [type, x, y, v] of ANNEX_FURN[a.svc] || []){ const X = b.x + x, Y = b.y + y; if (X >= b.x + b.w || Y >= b.y + b.h) continue; if (v != null) putV(type, X, Y, v, {}); else put(type, X, Y); }
+function furnishAnnex(a, b, put, putV, deco, decals){ for (const [type, x, y, v0] of ANNEX_FURN[a.svc] || []){ const v = v0 != null && a.mirror ? faced(lookOf(v0), (rotOf(type, v0) + 2) & 3) : v0, X = a.mirror ? b.x + b.w - x - (v != null ? footOf(type, v)[0] : 1) : b.x + x, Y = b.y + y; if (X >= b.x + b.w || Y >= b.y + b.h) continue; if (v != null) putV(type, X, Y, v, {}); else put(type, X, Y); }
   deco.push({c: b.x + Math.min(1, b.w - 1), r: b.y - 1, face: 'L', type: 'itorch'});
   if (a.svc === 'g_coalstore' || a.svc === 'g_foundry') for (let k = 0; k < Math.min(3, b.w); k++) decals.push({c: b.x + k, r: b.y + b.h - 1, type: 'd_ash'}); }
 const CAPTAIN_FEET = [[20, 6], [20, 6], [20, 9], [28, 9]];      // (tier I a row of rooms; II a second row behind a passage; III longer)
