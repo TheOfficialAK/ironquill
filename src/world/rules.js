@@ -14,6 +14,7 @@ export const REASONS = {
   over: {lifts: ['taken'], text: 'set over another thing it works with: a spit on its forked posts straddles the fire it turns over (iq-m5-323)'},
   hung: {lifts: ['taken', 'kept'], text: 'hung overhead (a chandelier on its chains): over the walk, never in anyone\'s way'},
   loose: {lifts: ['taken', 'kept'], text: 'a small loose thing (a cluster of candles on the floor) set between the cells, on whatever floor is there'},
+  rules: {lifts: ['rules'], text: 'stands by a rule of its own the atlas does not know (a puzzle\'s device where its puzzle needs it, a key on its pedestal): the atlas\'s placement rules are not asked (place2)'},
   dressing: {lifts: [], text: 'a dungeon\'s dressing, placed by its own corner rule'},
   setpiece: {lifts: ['reserved'], text: 'the set piece the clearing was kept for'},
   works: {lifts: ['reserved'], text: 'a work site on the ground kept for it'},

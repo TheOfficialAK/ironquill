@@ -9,6 +9,7 @@
    replays exactly. Every placement goes in a ledger the policing reads (tools/police/world.mjs). No DOM. */
 import { entry, blockOf, footOf, lightOf, isLow, DIRS, faced, lookOf, rotOf, rotsToward, mirrorOf, frontOf } from './catalogue.js';
 import { REASONS } from './rules.js';
+import { ruleBreak, ruleHelpers } from './placerules.js';      // the atlas's rules, for a grid that names its zone (place2)
 /* a ring's pieces by their place in the run (P.ring, iq-m5-336b): 'fence' a look of its own (view/propart.js fence, from 128:
    bit 2 along y, 3 a post at its start, 4 a post at its end, 5-6 the rails' wood and wear); 'wall_lo' an unbroken low wall's
    course (0 to 7) turning with the stone, never the same twice running, its turn by side */
@@ -28,6 +29,10 @@ export function placer(G){
   const kept = i => G.keep ? (G.keep.has ? G.keep.has(i) : !!G.keep[i]) : false;
   const open = G.open || (i => G.tiles[i] === FLOOR);
   const P = {G, at, why: null, ledger: [], refused: {}, lights: []};
+  /* (place2) who stands on each cell, for the atlas's rules: G.own may be seeded by the caller (a finished floor's pieces) */
+  const own = G.own || (G.own = new Map()), taken = i => !!(G.used && G.used[i]) || own.has(i);
+  const RH = G.zone ? ruleHelpers(G, at, open, taken, i => own.get(i) || null) : null;
+  const owns = (x, y, w, h, id) => { for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++){ const i = at(xx, yy); if (i < 0) continue; if (id) own.set(i, id); else own.delete(i); } };
   const lift = o => { if (!o || !o.why) return null; const R = REASONS[o.why]; if (!R) throw new Error(`placer: no reason "${o.why}" in the rules`); return R.lifts; };
   /* the ledger's entries of one kind, indexed as the ledger grows (rebuilt when it was cut back or an entry undone), so
      the spacing and repeat checks read only their own kind: a great city places thousands (view/citymap.js METRO) */
@@ -50,6 +55,7 @@ export function placer(G){
     if (o.lightGap && lightOf(id) != null) for (const [lx, ly] of P.lights) if (Math.hypot(lx - x - .5, ly - y - .5) < o.lightGap) return 'light spacing';
     if (o.noRepeat || E && E.solo) for (const q of ofKind(id)) if (q.id === id && q.x <= x + w && x <= q.x + q.w && q.y <= y + h && y <= q.y + q.h) return 'repeat';
     if (o.test){ const r = o.test(x, y, w, h); if (r) return r === true ? 'test' : r; }
+    if (RH && !L.includes('rules')){ const r = ruleBreak(G, RH, id, x, y, w, h, v, o.faceDir); if (r) return r; }      // the atlas's rules (src/world/placerules.js)
     return null; };
   /* facing (30 Oct, the user: "there should be more than 1 direction it faces"): the way a thing at (x, y) over w x h
      should face, as a vector, or null where nothing says. mode: a way (0 +y, 1 +x, 2 -y, 3 -x), a point [x, y] to face,
@@ -115,13 +121,14 @@ export function placer(G){
       if (G.props) G.props.push(item);
     }
     if (item.light) P.lights.push([x + .5, y + .5]);
+    if (!o.noUse) owns(x, y, w, h, id);
     const q = {id, x, y, v, w, h, k: E.k, why: o.why || null, item}; if (P.ctx) q.ctx = P.ctx;
     if (mode != null && E0 && E0.front != null){ q.want = want; q.front = E0.k === 'model' ? frontOf(id, v) : face; q.mode = mode; }
     P.ledger.push(q);
     return item; };
   /* take a placed thing back out (a check after placing failed) */
   P.undo = item => { const k = P.ledger.findIndex(q => q.item === item); if (k < 0) return; const q = P.ledger[k]; P.ledger.splice(k, 1);
-    const list = q.k === 'model' || q.k === 'building' || q.k === 'set' ? G.objs : G.props, j = list ? list.lastIndexOf(item) : -1; if (j >= 0) list.splice(j, 1);
+    const list = q.k === 'model' || q.k === 'building' || q.k === 'set' ? G.objs : G.props, j = list ? list.lastIndexOf(item) : -1; if (j >= 0) list.splice(j, 1); owns(q.x, q.y, q.w, q.h, null);
     for (let yy = q.y; yy < q.y + q.h; yy++) for (let xx = q.x; xx < q.x + q.w; xx++){ const i = at(xx, yy); if (G.used) G.used[i] = 0; if (G.block) G.block[i] = 0; }
     if (item.light){ const li = P.lights.findIndex(([lx, ly]) => lx === q.x + .5 && ly === q.y + .5); if (li >= 0) P.lights.splice(li, 1); } };
   /* take something out that stood before this routine ran (round 8: a neighbour's yard thing beside a new hall), with a
@@ -131,7 +138,7 @@ export function placer(G){
     const isObj = G.objs && G.objs.includes(item), list = isObj ? G.objs : G.props, j = list ? list.indexOf(item) : -1; if (j < 0) return false; list.splice(j, 1);
     const x = isObj ? item.x : Math.floor(item.x), y = isObj ? item.y : Math.floor(item.y), w = isObj ? item.w || 1 : 1, h = isObj ? item.h || 1 : 1;
     for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++){ const i = at(xx, yy); if (i < 0) continue; if (G.used) G.used[i] = 0; if (G.block) G.block[i] = 0; }
-    const k = P.ledger.findIndex(q => q.item === item); if (k >= 0) P.ledger.splice(k, 1);
+    owns(x, y, w, h, null); const k = P.ledger.findIndex(q => q.item === item); if (k >= 0) P.ledger.splice(k, 1);
     if (item.light){ const li = P.lights.findIndex(([lx, ly]) => lx === x + .5 && ly === y + .5); if (li >= 0) P.lights.splice(li, 1); }
     P.cleared.push({id: item.type, x, y, w, h, why}); return true; };
   /* the first cell within R of (x, y), nearest first, that takes id: for things that must stand by somewhere (a brazier
@@ -215,6 +222,21 @@ export function placer(G){
     return gone.size; };
   return P;
 }
+/* (place2) the placer over a finished dungeon floor (sim/dungeon.js), for whatever is laid on it afterwards (the view's
+   dressing, view/dundress.js; a bigger room's new pieces): its own copies of the cells taken (every prop and solid of the
+   floor already there, and who stands on each), the atlas's rules of the zone on. take(id, x, y, v, foot, faceDir) asks the placer
+   and, when it may stand, marks it taken and returns true; P.why says why not. Nothing of the floor itself changes */
+export function floorPlacer(d, zone, view){
+  const W = d.W, H = d.H, used = new Uint8Array(W*H), own = new Map();
+  for (let i = 0; i < W*H; i++) if (d.block && d.block[i]) used[i] = 1;
+  for (const p of d.props || []){ if (p.type === 'gone') continue; const i = Math.floor(p.y)*W + Math.floor(p.x); if (i < 0 || i >= W*H) continue; own.set(i, p.type); if (!p.noUse && !p.hidden) used[i] = 1; }
+  const P = placer({W, H, tiles: d.tiles, used, own, view: view || 'floor', zone, roomOf: d.roomOf, roomBox: id => d.rooms.find(q => q.id === id)});
+  P.refusedBy = {};
+  P.take = (id, x, y, v, foot, faceDir) => { const why = P.fits(id, x, y, v, {foot, any: true, faceDir}); if (why){ P.why = why; P.refused[why] = (P.refused[why] || 0) + 1; const k = id + ' ' + why; P.refusedBy[k] = (P.refusedBy[k] || 0) + 1; return false; }
+    for (let yy = y; yy < y + foot[1]; yy++) for (let xx = x; xx < x + foot[0]; xx++){ const i = yy*W + xx; used[i] = 1; own.set(i, id); }
+    P.ledger.push({id, x, y, v: v | 0, w: foot[0], h: foot[1], k: 'view'}); return true; };
+  return P; }
+
 /* what each one-cell piece becomes in a line (U9 in R1): o.bar for an inn's or tavern's counter */
 export const SPAN = {chair: 'backbench', settle: 'backbench', counter: o => o.bar ? 'barcounter' : 'shopcounter', f_bench: 'feastbench', f_table: 'feasttable', f_desk: 'countdesk',
   f_bookcase_l: 'bookcase', f_bookcase_r: 'bookcase', f_stump: 'logseat', f_log: 'logseat', stumpseat: 'logseat'};
