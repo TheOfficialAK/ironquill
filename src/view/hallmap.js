@@ -466,7 +466,7 @@ export class HallMap {
       /* (iq-m5-358) on the sim's own spots (sim/hallgrid.js): the dummies in one row to the south, the butts down the east
          side with the shooting line before them, the tilt rail along the south, the rack and a bench just inside the gate */
       const nd = [0, 2, 3, 4, 5, 6][yt], nb = [0, 1, 2, 3, 4, 5][yt];
-      for (let k = 0; k < nd; k++) put('dummy', X0 + 2 + (k % 4)*2, Y1 - 3 - (k >> 2)*2, k % 3, {face: 'centre'});
+      for (let k = 0; k < nd; k++) put('dummy', X0 + 2 + (k % 4)*2, Y1 - 3 - (k >> 2)*2, k % 3, {face: 'centre', why: 'drillground'});
       for (let k = 0; k < nb; k++) put('target', X1 - 1, Y0 + 2 + k*2, k % 3, {face: 3});      /* (their faces to the shooting line to the west, where the archers stand: the user, 12 Dec, "the archer boards are facing wrongly"; 'centre' had turned them north and south) */
       if (yt >= 3) for (let x = X0 + 2, n = Math.min([0, 0, 0, 4, 6, 7][yt], Y.w - 4), k = 0; k < n; k++) put('tiltrail', x + k, Y1 - 1, k % 2);      /* (iq-m5-359: longer at IV and V, red and gold lengths) */
       if (yt >= 5) for (const [dx, dy] of [[0, 0], [2, 0], [4, 0], [0, 2], [4, 2], [0, 4], [2, 4], [4, 4]]) put('ropepost', X0 + 2 + dx, Y0 + 1 + dy, 0);      /* (a roped sparring ring in the north-west, iq-m5-359) */

@@ -813,7 +813,7 @@
   "layer": "furniture",
   "anchor": "free",
   "clear": {
-   "around": 2
+   "around": 1
   },
   "zone": [
    "training yard"
@@ -1777,7 +1777,7 @@
   "layer": "furniture",
   "anchor": "free",
   "clear": {
-   "around": 2
+   "around": 1
   },
   "zone": [
    "training yard"
@@ -2741,7 +2741,7 @@
   "layer": "furniture",
   "anchor": "free",
   "clear": {
-   "around": 2
+   "around": 1
   },
   "zone": [
    "training yard"
@@ -3707,7 +3707,7 @@
   "layer": "furniture",
   "anchor": "free",
   "clear": {
-   "around": 2
+   "around": 1
   },
   "zone": [
    "training yard"
