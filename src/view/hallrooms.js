@@ -244,7 +244,7 @@ function grandHearth(L, B, put, PL){ const d = L.d, W = d.W; if (!HX_HEARTH_ON |
   const hx = Math.floor(p.x), hy = Math.floor(p.y), east = hx !== B.ix, sx = east ? -1 : 1, i = hy*W + hx, blk = d.block[i];
   d.block[i] = 0; const U = PL && PL.G.used, ub = U ? U[i] : 0; if (U) U[i] = 0; const o = put('grandhearth', hx, hy - 1, 0, {face: [hx + .5 + sx*3, hy + .5]}); if (!o){ d.block[i] = blk; if (U) U[i] = ub; return null; }
   p.r3 = true; p.light = null; p.type = 'gone'; p.off = true; let n = 1;      // (the sim's sprite hearth stood in for by the grand one, as wallHearths does the east one)
-  if (U) for (const q of d.props) if (q.bay){ const j = Math.floor(q.y)*W + Math.floor(q.x); if (!d.block[j]) U[j] = 0; }      // (the pillars the view took out of the nook, sightBay: their cells free for the fireside's pieces, which stand on them)
+  for (const q of d.props) if (q.bay){ q.type = 'gone'; const j = Math.floor(q.y)*W + Math.floor(q.x); if (U && !d.block[j]) U[j] = 0; }      // (the pillars the view took out of the nook, sightBay: gone from the drawn hall, their cells free for the fireside's pieces, which stand on them)
   L.fireside = {x0: east ? hx - FIRESIDE.out : hx, x1: east ? hx : hx + FIRESIDE.out, y0: hy - FIRESIDE.half, y1: hy + FIRESIDE.half};
   for (const [type, x, y, f, v] of HX_HEARTH){ const w = FOOTW[type] || 1, X = east ? hx - x - (w - 1) : hx + x, Y = hy + y;
     if (type === 'hx_bearrug' && U) for (let yy = Y; yy < Y + 2; yy++) for (let xx = X; xx < X + 2; xx++) if (!d.block[yy*W + xx]) U[yy*W + xx] = 0;      // (laid on the hearth's own floor, where its warmers stand: it is walked on)
