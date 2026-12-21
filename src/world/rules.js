@@ -9,11 +9,12 @@
    (ground, taken, kept, road, reserved), never the bounds. An unknown reason is an error (src/world/place.js). */
 export const REASONS = {
   gate: {lifts: ['taken'], text: 'a gate is walked through: a lychgate stands over the churchyard path it opens on'},
-  structure: {lifts: ['kept'], text: 'part of the building itself (the hall\'s pillars, the high seat, the gate\'s braziers, the vault level\'s fittings), laid before the ways through it are kept'},
+  structure: {lifts: ['kept', 'rules'], text: 'part of the building itself (the hall\'s pillars, the high seat, the gate\'s braziers, the vault level\'s fittings), laid before the ways through it are kept'},
   centrepiece: {lifts: ['kept'], text: 'the heart of a room (the key\'s pedestal, the vault\'s chest) stands in its middle, even when the room is so small that its middle is also the way in'},
   over: {lifts: ['taken'], text: 'set over another thing it works with: a spit on its forked posts straddles the fire it turns over (iq-m5-323)'},
   hung: {lifts: ['taken', 'kept'], text: 'hung overhead (a chandelier on its chains): over the walk, never in anyone\'s way'},
   loose: {lifts: ['taken', 'kept'], text: 'a small loose thing (a cluster of candles on the floor) set between the cells, on whatever floor is there'},
+  composed: {lifts: ['rules'], text: 'a composition laid out piece by piece to the user\'s own word (the great hall\'s fireside, 413: the hearth, its rug, settles, chairs, basket and irons, each where he asked): the atlas\'s rules neither move nor turn it (place3)'},
   rules: {lifts: ['rules'], text: 'stands by a rule of its own the atlas does not know (a puzzle\'s device where its puzzle needs it, a key on its pedestal): the atlas\'s placement rules are not asked (place2)'},
   dressing: {lifts: [], text: 'a dungeon\'s dressing, placed by its own corner rule'},
   setpiece: {lifts: ['reserved'], text: 'the set piece the clearing was kept for'},
@@ -23,7 +24,7 @@ export const REASONS = {
   // every household moved for it is rehoused (they lift no placing check: they explain a layout the policing reads)
   outskirts: {lifts: [], text: 'a building heroes use stands in the grown quarter because the core had no plot for it at all, free or bought'},
   // round 8 (r8_yard): a neighbour's yard beside a new building heroes use is moved back behind its house, or cleared
-  drillground: {lifts: [], text: 'the training yard\'s scattered pieces taken up so it is laid again as a drill ground: fenced, dummies in rows, butts in a line, racks along a side'},
+  drillground: {lifts: ['rules'], text: 'the training yard\'s scattered pieces taken up so it is laid again as a drill ground: fenced, dummies in rows, butts in a line, racks along a side'},
   deskturn: {lifts: [], text: 'a desk\'s chair set again on the side away from its room\'s door, turned to the desk, so whoever sits there faces the door'},
   yardback: {lifts: [], text: 'a neighbour\'s yard thing (a shed, a privy, washing, a fence) right beside a new building heroes use: moved back to the far side of its own yard, or cleared where the yard had no room, so nothing of a household abuts the new hall\'s wall'},
   nogrow: {lifts: [], text: 'old houses in the core were bought for a building heroes use and no edge of the place could grow a quarter to rehouse them (water, a wall with no gate, or another place on the realm map)'},

@@ -11,6 +11,7 @@
    same way every time. */
 
 /* the wall pieces two cells long (view/walldeco.js pieceSpan says the same; the policing holds them together) */
+import { wantsWall } from '../world/placerules.js';      // the atlas's wall pieces (place3)
 import { faced, DIRS, modelOf, lookOf, rotOf, CATALOGUE } from '../world/catalogue.js';
 import { MODELS } from './propart.js';
 import { pieceKey, stripKey, segN, segRects } from './steady.js';
@@ -228,11 +229,11 @@ const FOOTW = {hx_bearrug: 2, hx_inglesettle: 2, hx_firesettle: 2};
 function grandHearth(L, B, put, PL){ const d = L.d, W = d.W; if (!HX_HEARTH_ON || !d) return null;
   const p = d.props.find(q => q.type === 'f_hearth' && !q.r3 && !q.off && (Math.floor(q.x) === B.ix || Math.floor(q.x) === B.ix + B.iw - 1) && Math.floor(q.y) > B.iy + 3 && Math.floor(q.y) < B.iy + B.ih - 4); if (!p) return null;
   const hx = Math.floor(p.x), hy = Math.floor(p.y), east = hx !== B.ix, sx = east ? -1 : 1, i = hy*W + hx, blk = d.block[i];
-  d.block[i] = 0; const U = PL && PL.G.used, ub = U ? U[i] : 0; if (U) U[i] = 0; const o = put('grandhearth', hx, hy - 1, 0, {face: [hx + .5 + sx*3, hy + .5]}); if (!o){ d.block[i] = blk; if (U) U[i] = ub; return null; }
+  d.block[i] = 0; const U = PL && PL.G.used, ub = U ? U[i] : 0; if (U) U[i] = 0; const o = put('grandhearth', hx, hy - 1, 0, {face: [hx + .5 + sx*3, hy + .5], why: 'composed'}); if (!o){ d.block[i] = blk; if (U) U[i] = ub; return null; }
   p.r3 = true; p.light = null; p.type = 'gone'; p.off = true; let n = 1;      // (the sim's sprite hearth stood in for by the grand one, as wallHearths does the east one)
   for (const [type, x, y, f] of HX_HEARTH){ const w = FOOTW[type] || 1, X = east ? hx - x - (w - 1) : hx + x, Y = hy + y;
     if (type === 'hx_bearrug' && U) for (let yy = Y; yy < Y + 2; yy++) for (let xx = X; xx < X + 2; xx++) if (!d.block[yy*W + xx]) U[yy*W + xx] = 0;      // (laid on the hearth's own floor, where its warmers stand: it is walked on)
-    const face = f ? [hx + .5 + sx*f[0], hy + .5 + f[1]] : null; if (put(type, X, Y, 0, face ? {face} : null)) n++; }
+    const face = f ? [hx + .5 + sx*f[0], hy + .5 + f[1]] : null; if (put(type, X, Y, 0, face ? {face, why: 'composed'} : {why: 'composed'})) n++; }
   return {n, at: [hx - B.ix, hy - B.iy]}; }
 
 /* twice the art in the Quarter (the user, 15 Dec: at least double the pieces, many over more than one cell): each raised
@@ -291,7 +292,7 @@ export function hxDress(L, put, PL, objs, unput, salt){ salt = salt | 0;      /*
     const t = Math.max(1, B.tier || 1), x0 = B.ix, y0 = B.iy, w = B.iw, h = B.ih, cx = x0 + w/2, cy = y0 + h/2;
     const nearDoor = (x, y) => (B.doors || []).some(q => Math.abs(q[0] - x) + Math.abs(q[1] - y) < 3);
     const order = list.filter(q => (q[2] || 0) <= t).map((q, k) => [hxh(B.x + salt, B.y ^ (salt >>> 7), k), q]).sort((a, b) => a[0] - b[0]).map(q => q[1]); let got = 0;
-    for (const [id, where] of order){ if (got >= want) break; const cells = [];
+    for (const [id, where0] of order){ if (got >= want) break; const cells = [], where = where0 === 'free' && wantsWall(id, 'town') ? 'wall' : where0;      // (place3: a piece the atlas sets against a wall is offered the wall)
       const m = w < 8 || h < 6 ? 1 : 2, floor = []; for (let y = y0 + m; y < y0 + h - m; y++) for (let x = x0 + m; x < x0 + w - m; x++) if (B.id !== 'great' || ((x - x0 <= 6 || x - x0 >= w - 7) && y - y0 !== 12)) floor.push([x, y]);      // (the great hall's floor its side aisles: the feast's tables and the cross walk kept)
       if (where === 'wall'){ for (let x = x0; x < x0 + w; x++) cells.push([x, y0]); for (let y = y0 + 1; y < y0 + h - 1; y++) cells.push([x0, y]); } else { cells.push(...floor); if (m === 1 && /^hx_/.test(id) && (entryFoot(id) || 1) === 1) for (let y = y0 + 1; y < y0 + h - 1; y++) cells.push([x0 + w - 1, y]); }      /* (a small room's one-cell pieces may also stand along its far side wall, its floor so often filled by its own table) */
       if (!cells.length) continue; const k0 = Math.floor(hxh(B.x + id.length, B.y, got)*cells.length);

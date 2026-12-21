@@ -94,7 +94,7 @@ export function placer(G){
       if (want && Math.hypot(want[0], want[1]) > 1e-6){
         if (E0.k === 'model'){ const base = rotOf(id, v), sq = !E0.foot || E0.foot[0] === E0.foot[1], rots = o.face !== undefined || sq ? [base, base + 1 & 3, base + 2 & 3, base + 3 & 3] : [base, base + 2 & 3];
           const order = rotsToward(id, lookOf(v), want[0], want[1], rots), look = lookOf(v); let first = null;
-          for (const rt of order){ const vv = faced(look, rt), why = P.fits(id, x, y, vv, o); if (!why){ v = vv; first = null; break; } if (!first) first = why; }
+          for (const rt of order){ const vv = faced(look, rt), why = P.fits(id, x, y, vv, o); if (!why){ v = vv; first = null; break; } if (!first) first = why; if (G.relocate && RULE_WHY.has(why)) break; }      /* (place3: a piece the atlas's rules refuse is moved, never turned its back on the room to dodge them: the great hall's hearth faced its wall) */
           if (first){ P.why = first; P.refused[first] = (P.refused[first] || 0) + 1; return null; } }
         else { const f0 = E0.front, cand = E0.mirror ? [f0, mirrorOf(f0)] : [0, 1, 2, 3]; let bs = -1e9;
           for (const d of cand){ const s = DIRS[d][0]*want[0] + DIRS[d][1]*want[1]; if (s > bs + 1e-9){ bs = s; face = d; } } if (E0.mirror) flip = face !== f0; } } }
@@ -136,8 +136,8 @@ export function placer(G){
     for (let rr = 1; rr <= R0; rr++){ const ring = []; for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === rr) ring.push([dx, dy]);
       ring.sort((a, b) => Math.hypot(...a) - Math.hypot(...b) || a[1] - b[1] || a[0] - b[0]);
       for (const [dx, dy] of ring){ const o2 = Object.assign({}, o, {moved: true}); if (o && o.fx != null) o2.fx = o.fx + dx; if (o && o.fy != null) o2.fy = o.fy + dy;
-        const g2 = put0(id, x + dx, y + dy, v, o2); if (g2){ P.moved.push({id, from: [x, y], to: [x + dx, y + dy], why}); return g2; } } }
-    P.why = why; return null; };
+        const g2 = put0(id, x + dx, y + dy, v, o2); if (g2){ const m = {id, from: [x, y], to: [x + dx, y + dy], why, view: G.view}; P.moved.push(m); if (MOVED.on) MOVED.list.push(m); return g2; } } }
+    if (MOVED.on) MOVED.list.push({id, from: [x, y], to: null, why, view: G.view}); P.why = why; return null; };
   /* take a placed thing back out (a check after placing failed) */
   P.undo = item => { const k = P.ledger.findIndex(q => q.item === item); if (k < 0) return; const q = P.ledger[k]; P.ledger.splice(k, 1);
     const list = q.k === 'model' || q.k === 'building' || q.k === 'set' ? G.objs : G.props, j = list ? list.lastIndexOf(item) : -1; if (j >= 0) list.splice(j, 1); owns(q.x, q.y, q.w, q.h, null);
@@ -260,4 +260,6 @@ const RES_TAGS = {};
 /* ------------------------------------------------------------------ the ledgers, for the checks (tools/police/world.mjs) */
 /* the last few placers' ledgers by view, so the policing can read what a build laid down */
 export const LEDGERS = {on: false, list: []};
+/* (place3) every piece a hand-drawn layout's placer moved (or could not place) by the atlas's rules, for the checks and probes */
+export const MOVED = {on: false, list: []};
 export function keepLedger(view, key, P, G){ if (!LEDGERS.on) return; LEDGERS.list.push({view, key, ledger: P.ledger, refused: P.refused, G}); if (LEDGERS.list.length > 400) LEDGERS.list.shift(); }
