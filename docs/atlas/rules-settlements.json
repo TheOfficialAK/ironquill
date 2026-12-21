@@ -819,6 +819,15 @@
    "training yard"
   ]
  },
+ "HF19": {
+  "text": "Set into a cottage wall with one clear cell in front for tending the fire",
+  "role": "cottage hearth",
+  "layer": "furniture",
+  "anchor": "wall",
+  "clear": {
+   "front": 1
+  }
+ },
  "HI01": {
   "text": "Fit a framed threshold to restrict entry",
   "role": "door",

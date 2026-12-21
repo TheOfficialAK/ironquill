@@ -344,7 +344,9 @@
   "grandhearth",
   "greathearth",
   "hx_rivalhearth",
-  "wd_hearth",
+  "wd_hearth"
+ ],
+ "town|cottage hearth": [
   "f_hearth"
  ],
  "town|long table": [
