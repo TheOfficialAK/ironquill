@@ -1,0 +1,851 @@
+{
+ "dun|low wall": [],
+ "dun|standard wall": [],
+ "dun|tall wall": [],
+ "dun|l corner": [],
+ "dun|end pier": [],
+ "dun|broken wall": [],
+ "dun|cracked wall": [],
+ "dun|empty doorway": [],
+ "dun|arch": [
+  "arch"
+ ],
+ "dun|wall sconce": [
+  "itorch",
+  "lampniche"
+ ],
+ "dun|wall niche": [
+  "niche"
+ ],
+ "dun|collapsed wall": [
+  "dx_rubblefan",
+  "dx_rubblefan3"
+ ],
+ "dun|flagstone": [],
+ "dun|brick paving": [],
+ "dun|large slab": [],
+ "dun|mosaic": [],
+ "dun|inlaid slab": [],
+ "dun|small cobbles": [],
+ "dun|worn path": [],
+ "dun|cracked floor": [
+  "d_crack"
+ ],
+ "dun|puddle": [
+  "d_puddle",
+  "dx_drippool"
+ ],
+ "dun|water to dry edge": [],
+ "dun|rubble edge": [
+  "d_rubble",
+  "f_rubble"
+ ],
+ "dun|stairs down": [],
+ "dun|stairs up": [],
+ "dun|bedroll": [
+  "f_bedroll",
+  "bedroll"
+ ],
+ "dun|table": [
+  "f_table",
+  "f_brokentable"
+ ],
+ "dun|bench": [
+  "f_bench"
+ ],
+ "dun|shelf": [
+  "ishelf",
+  "boneshelf",
+  "boneshelf2",
+  "boneshelf3",
+  "boneshelf4",
+  "dx_webshelf",
+  "dx_webshelf1"
+ ],
+ "dun|coffin": [
+  "f_coffin",
+  "f_coffin_open",
+  "coffin"
+ ],
+ "dun|altar": [
+  "f_altar",
+  "altar2"
+ ],
+ "dun|barrel": [
+  "f_barrels",
+  "f_kegs",
+  "dx_powderkegs"
+ ],
+ "dun|crate": [
+  "icrate",
+  "f_crate_broken",
+  "dx_rotcrates",
+  "dx_frozencrates"
+ ],
+ "dun|weapon rack": [
+  "f_rack",
+  "f_rack_rust"
+ ],
+ "dun|chains": [
+  "chains",
+  "dx_wallchains"
+ ],
+ "dun|cage": [
+  "f_cage",
+  "dx_cagerow"
+ ],
+ "dun|brazier": [
+  "brazier",
+  "f_brazier_stone",
+  "dx_brazier",
+  "dx_firebowl"
+ ],
+ "dun|campfire kit": [
+  "campfire"
+ ],
+ "dun|statue": [
+  "statue",
+  "statueplinth"
+ ],
+ "dun|pillar": [
+  "ipillar",
+  "column",
+  "minepillar"
+ ],
+ "dun|broken pillar": [
+  "f_pillar_broken",
+  "dx_brokencolumn",
+  "dx_columnrow"
+ ],
+ "dun|closed door": [
+  "idoor"
+ ],
+ "dun|open door": [],
+ "dun|broken door": [],
+ "dun|portcullis": [
+  "portcullis",
+  "gate2",
+  "gate3",
+  "gate4",
+  "gate5",
+  "gate6"
+ ],
+ "dun|double gate": [
+  "gate2",
+  "gate3",
+  "gate4",
+  "gate5",
+  "gate6"
+ ],
+ "dun|lever": [
+  "pz_lever"
+ ],
+ "dun|pressure plate": [],
+ "dun|spikes": [
+  "trapspikes",
+  "spikes"
+ ],
+ "dun|spike row": [],
+ "dun|spike field": [],
+ "dun|swing blade": [
+  "trapblade",
+  "pendulum"
+ ],
+ "dun|dart wall": [
+  "trapdarts"
+ ],
+ "dun|closed pit": [],
+ "dun|open pit": [],
+ "dun|closed chest": [
+  "ichest",
+  "pz_stash"
+ ],
+ "dun|open treasure chest": [],
+ "dun|looted chest": [
+  "pz_stash_open"
+ ],
+ "dun|keyed vault door": [],
+ "town|palisade": [
+  "palisade"
+ ],
+ "town|straight wall": [
+  "citywall",
+  "wall_hi",
+  "wall_lo",
+  "ashlarwall",
+  "basaltwall",
+  "flintwall",
+  "drystone"
+ ],
+ "town|wall corner": [],
+ "town|end pier": [
+  "wall_post"
+ ],
+ "town|breached wall": [],
+ "town|round tower": [
+  "tower"
+ ],
+ "town|square tower": [
+  "holdtower"
+ ],
+ "town|gatehouse": [
+  "citygate",
+  "estategate",
+  "wardgate"
+ ],
+ "town|watchtower": [
+  "towntower"
+ ],
+ "town|wall walk": [],
+ "town|battlements": [],
+ "town|repair scaffold": [
+  "scaffold",
+  "f_scaffold"
+ ],
+ "town|lean-to": [
+  "leanto"
+ ],
+ "town|hovel": [],
+ "town|turf hut": [],
+ "town|shack": [],
+ "town|cottage": [
+  "bld_home"
+ ],
+ "town|gabled home": [],
+ "town|longhouse": [
+  "bld_longhouse"
+ ],
+ "town|dormer home": [],
+ "town|villa": [],
+ "town|turret house": [],
+ "town|manor": [
+  "bld_manor"
+ ],
+ "town|courtyard house": [],
+ "town|inn": [
+  "bld_inn"
+ ],
+ "town|smithy": [
+  "bld_smithy",
+  "bld_forge"
+ ],
+ "town|temple": [
+  "bld_temple"
+ ],
+ "town|market hall": [
+  "bld_market",
+  "tx_markethall"
+ ],
+ "town|warehouse": [
+  "bld_store"
+ ],
+ "town|windmill": [
+  "windmill"
+ ],
+ "town|guard post": [
+  "sentrybox",
+  "tx_watchbox"
+ ],
+ "town|thatch roof": [],
+ "town|slate roof": [],
+ "town|timber wall": [],
+ "town|stone wall": [],
+ "town|snow roof": [],
+ "town|cobbles": [],
+ "town|mud": [
+  "d_mud"
+ ],
+ "town|paving to grass": [],
+ "town|paving to snow": [],
+ "town|well": [
+  "well",
+  "townwell",
+  "f_well",
+  "tx_wellhouse",
+  "hx_wellhouse",
+  "tx_icewell"
+ ],
+ "town|fountain": [
+  "fountain",
+  "fountain_grand",
+  "fountain_small",
+  "townfount",
+  "f_fountain",
+  "tx_fountsteps",
+  "tx_wallfount"
+ ],
+ "town|notice board": [
+  "noticeboard",
+  "tx_noticepillar",
+  "hx_questboard"
+ ],
+ "town|produce stall": [
+  "tx_fruitstall",
+  "tx_cheesestall",
+  "tx_meatstall",
+  "tx_breadstall",
+  "tx_herbstall",
+  "tx_flowerstall",
+  "tx_fishslabs",
+  "fishslab"
+ ],
+ "town|cloth stall": [
+  "tx_clothstall"
+ ],
+ "town|cart": [
+  "handcart",
+  "f_cart",
+  "marketcart",
+  "cartgo",
+  "tx_milkcart",
+  "tx_flowercart",
+  "tx_kegcart",
+  "tx_ashcart",
+  "tx_watercart"
+ ],
+ "town|lamp post": [
+  "lamppost",
+  "lamp",
+  "f_lamp",
+  "tx_lampstandard",
+  "lanternpost"
+ ],
+ "town|sign": [
+  "signpost"
+ ],
+ "town|hay": [
+  "haystack",
+  "f_hay",
+  "ox_haycock",
+  "ox_hayrick"
+ ],
+ "town|firewood": [
+  "firewood",
+  "woodstack",
+  "f_woodpile",
+  "ox_cordwood"
+ ],
+ "town|crate": [
+  "crate",
+  "cratestack",
+  "icrate",
+  "cratepallet",
+  "tx_tarpcrates",
+  "ox_applecrates"
+ ],
+ "town|barrel": [
+  "barrelstack",
+  "f_barrels",
+  "f_kegs",
+  "tx_quaybarrels",
+  "hx_alecask"
+ ],
+ "town|grand hearth": [
+  "grandhearth",
+  "greathearth",
+  "hx_rivalhearth",
+  "wd_hearth",
+  "f_hearth"
+ ],
+ "town|long table": [
+  "longtable",
+  "trestleboard",
+  "feasttable2",
+  "feasttable3",
+  "feasttable4",
+  "feasttable5",
+  "feasttable6",
+  "feasttable7",
+  "feasttable8",
+  "hightable2",
+  "hightable3",
+  "hightable4",
+  "hightable5",
+  "hightable6",
+  "hightable7",
+  "hightable8"
+ ],
+ "town|bench": [
+  "bench",
+  "f_bench",
+  "trestlebench",
+  "stonebench",
+  "tx_slagbench",
+  "bonebench",
+  "settle",
+  "hisettle",
+  "firebench",
+  "hx_hearthbench",
+  "hx_firesettle",
+  "hx_inglesettle",
+  "hx_guardsettle",
+  "backbench2",
+  "backbench3",
+  "backbench4",
+  "feastbench2",
+  "feastbench3",
+  "feastbench4",
+  "feastbench5",
+  "feastbench6",
+  "feastbench7",
+  "feastbench8"
+ ],
+ "town|bunk": [
+  "f_bunk",
+  "bunkbed"
+ ],
+ "town|bed": [
+  "bed",
+  "cot",
+  "f_cot",
+  "kingbed",
+  "childbed",
+  "loftbed",
+  "hx_curtainbed",
+  "hx_campaignbed",
+  "hx_trucklebed"
+ ],
+ "town|chest": [
+  "ichest",
+  "gearchest",
+  "toychest",
+  "hx_campaignchest",
+  "hx_liverychest",
+  "hx_tackchest",
+  "hx_trunks",
+  "hx_deedchest",
+  "hx_threelockchest"
+ ],
+ "town|shelf": [
+  "ishelf",
+  "wd_shelf",
+  "goodsshelf",
+  "potionshelf",
+  "ledgershelf",
+  "longshelf2",
+  "longshelf3",
+  "longshelf4"
+ ],
+ "town|weapon rack": [
+  "weaponrack",
+  "f_rack",
+  "spearrack",
+  "polerack",
+  "hx_swordrack",
+  "hx_bowrack",
+  "wd_armsrack",
+  "armsrack2",
+  "armsrack3",
+  "armsrack4"
+ ],
+ "town|armour stand": [
+  "armourstand",
+  "istand",
+  "suitstand"
+ ],
+ "town|anvil": [
+  "anvil",
+  "ianvil"
+ ],
+ "town|forge": [
+  "iforge",
+  "tx_openforge"
+ ],
+ "town|kitchen counter": [
+  "hx_kitchentable"
+ ],
+ "town|cooking range": [
+  "hx_range",
+  "f_stove"
+ ],
+ "town|trophy stand": [
+  "trophystand",
+  "trophyplinth",
+  "trophycase",
+  "trophyrack",
+  "trophygreat",
+  "hx_trophycase",
+  "shardcase"
+ ],
+ "town|banner": [
+  "ibanner",
+  "wd_banner",
+  "wd_ascbanner",
+  "wd_standard"
+ ],
+ "town|rug": [
+  "d_rug",
+  "hx_bearrug"
+ ],
+ "town|horse manger": [
+  "hx_hayrack"
+ ],
+ "town|training dummy": [
+  "dummy",
+  "f_dummy",
+  "hx_pellrow"
+ ],
+ "town|door": [
+  "wd_carveddoor",
+  "wd_irondoor"
+ ],
+ "town|shutters": [],
+ "town|gate": [
+  "ox_fieldgate"
+ ],
+ "town|drawbridge": [],
+ "town|portcullis": [],
+ "town|lever": [],
+ "town|ladder": [
+  "ox_ladder",
+  "loftladder",
+  "deckladder"
+ ],
+ "town|wagon": [
+  "wagon",
+  "f_wagon",
+  "haywain",
+  "ox_haywain",
+  "tx_harvestwain",
+  "tx_wagonunload",
+  "stagewagon",
+  "cagewagon"
+ ],
+ "town|awning": [
+  "armsawning"
+ ],
+ "town|great hall": [
+  "bld_guild"
+ ],
+ "town|barracks": [
+  "bld_barracks"
+ ],
+ "town|stables": [
+  "bld_stables"
+ ],
+ "town|trophy hall": [],
+ "town|kitchen": [],
+ "town|training yard": [],
+ "world|packed snow": [],
+ "world|powder": [],
+ "world|blue ice": [],
+ "world|lichen": [],
+ "world|frost gravel": [],
+ "world|frozen soil": [],
+ "world|boundary blend": [],
+ "world|path": [
+  "g_path"
+ ],
+ "world|riverbank": [],
+ "world|lake shore": [],
+ "world|snow patch": [
+  "d_snow0",
+  "d_snow1",
+  "d_snow2"
+ ],
+ "world|mud": [
+  "d_mud"
+ ],
+ "world|puddle": [
+  "d_puddle"
+ ],
+ "world|young tree": [
+  "f_sapling"
+ ],
+ "world|mature tree": [
+  "f_oak",
+  "f_tree",
+  "f_tree2",
+  "f_pine",
+  "f_spruce",
+  "f_birch",
+  "f_poplar",
+  "f_willow",
+  "f_autumn",
+  "f_autumn2",
+  "f_pine_snow",
+  "f_birch_snow",
+  "oak",
+  "birch",
+  "willow",
+  "poplar",
+  "autumntree",
+  "blossomtree",
+  "fir",
+  "yew",
+  "fruittree",
+  "larch",
+  "gianttree"
+ ],
+ "world|gnarled tree": [
+  "fx_hollowoak",
+  "fx_cleftoak"
+ ],
+ "world|dead tree": [
+  "f_deadtree",
+  "f_charred",
+  "fx_snag",
+  "fx_charsnag",
+  "fx_struck",
+  "fx_burntstand"
+ ],
+ "world|fallen tree": [
+  "fx_fallenoak",
+  "fx_fallenbirch",
+  "fx_fallenpine",
+  "fx_windthrow"
+ ],
+ "world|fallen dead tree": [
+  "f_log",
+  "fx_hollowlog",
+  "fx_mossylog",
+  "nurselog",
+  "fx_bogoak",
+  "fx_frozenlog",
+  "cx_fallenlog"
+ ],
+ "world|stump": [
+  "f_stump",
+  "cx_stump",
+  "fx_snagstump",
+  "fx_stumpfield",
+  "fx_bogstumps"
+ ],
+ "world|bush": [
+  "f_bush",
+  "f_bush_berry",
+  "f_bush_flower",
+  "f_deadbush",
+  "fx_gorse",
+  "fx_blackthorn",
+  "fx_bramble",
+  "fx_bramblebank",
+  "fx_thorn",
+  "juniper",
+  "krummholz"
+ ],
+ "world|rock": [
+  "f_rocks",
+  "f_rock_moss",
+  "f_rock_snow",
+  "boulder",
+  "fx_rockpile",
+  "fx_flatrock",
+  "fx_snowrock",
+  "fx_splitrock"
+ ],
+ "world|boulder cluster": [
+  "fx_boulders",
+  "fx_boulderfield"
+ ],
+ "world|cliff": [],
+ "world|reeds": [
+  "f_reeds",
+  "reeds"
+ ],
+ "world|mushrooms": [
+  "f_shrooms",
+  "fx_fairyring",
+  "fx_brackets"
+ ],
+ "world|animal den": [
+  "fx_badgersett",
+  "fx_foxearth",
+  "fx_otterholt",
+  "fx_beaverlodge",
+  "wolfden",
+  "denmouth",
+  "ox_rabbitwarren"
+ ],
+ "world|ruined wall": [
+  "fx_ruinwall",
+  "ox_ruinwall",
+  "ox_ruincorner"
+ ],
+ "world|shrine": [
+  "fx_shrine",
+  "fx_passshrine",
+  "fx_shrinestone",
+  "ox_wayshrine",
+  "cx_shrine",
+  "shrine"
+ ],
+ "world|standing stones": [
+  "fx_stonering",
+  "fx_menhir"
+ ],
+ "world|whole bridge": [
+  "fx_plankbridge",
+  "fx_clapper",
+  "ox_ditchbridge",
+  "ropebridge"
+ ],
+ "world|broken bridge": [
+  "fx_bridgeend"
+ ],
+ "world|well": [
+  "fx_ruinwell",
+  "fx_holywell",
+  "ox_holywell",
+  "cx_well"
+ ],
+ "world|signpost": [
+  "signpost",
+  "cx_signpost"
+ ],
+ "world|leaf litter": [
+  "d_leaves"
+ ],
+ "world|moss": [
+  "d_moss"
+ ],
+ "world|loam": [
+  "d_dirt"
+ ],
+ "world|fern bed": [],
+ "world|pine needles": [],
+ "world|root mat": [],
+ "world|peat": [],
+ "world|duckweed": [],
+ "world|sedge": [],
+ "world|silt": [],
+ "world|damp moss": [
+  "d_moss"
+ ],
+ "world|peat pools": [],
+ "world|cinders": [
+  "d_ash"
+ ],
+ "world|soot": [],
+ "world|red scoria": [],
+ "world|black sand": [],
+ "world|basalt chips": [],
+ "world|ash crust": [],
+ "world|dry sand": [],
+ "world|wet sand": [],
+ "world|shingle": [],
+ "world|shell grit": [],
+ "world|dune grass": [],
+ "world|wrack": [
+  "fx_wrack"
+ ],
+ "world|stubble": [],
+ "world|plough soil": [
+  "g_plough"
+ ],
+ "world|pasture": [
+  "g_green"
+ ],
+ "world|hay": [
+  "d_straw"
+ ],
+ "world|chaff": [],
+ "world|fallow soil": [],
+ "world|short turf": [],
+ "world|heather": [
+  "fx_heather"
+ ],
+ "world|scree": [
+  "scree",
+  "fx_scree"
+ ],
+ "world|chalk": [],
+ "world|rough grass": [
+  "f_tallgrass",
+  "fx_tussocks"
+ ],
+ "world|small tent": [
+  "tent",
+  "lavvu"
+ ],
+ "world|medium tent": [
+  "bigtent",
+  "cx_rivaltent",
+  "cx_surgeontent"
+ ],
+ "world|large tent": [
+  "pavilion",
+  "raidtent",
+  "tradetent",
+  "buildtent",
+  "bld_commandtent",
+  "cx_maptent",
+  "cx_rivalpavilion",
+  "messtent",
+  "cx_messtent"
+ ],
+ "world|bedroll": [
+  "cx_bedrolls",
+  "bedroll",
+  "f_bedroll"
+ ],
+ "world|cookfire": [
+  "f_cookfire",
+  "cx_spitroast",
+  "spit",
+  "cx_cauldron"
+ ],
+ "world|supply crates": [
+  "cx_crateopen",
+  "cx_qmstores",
+  "crate",
+  "cratestack"
+ ],
+ "world|weapon rack": [
+  "cx_spearstook",
+  "cx_bowrack",
+  "cx_armoury",
+  "spearrack",
+  "weaponrack"
+ ],
+ "world|palisade": [
+  "cx_palisade",
+  "fx_palisade"
+ ],
+ "world|palisade corner": [],
+ "world|watch post": [
+  "cx_watchtower",
+  "sentrybox"
+ ],
+ "world|banner": [
+  "bannerpole",
+  "f_standard",
+  "cx_rivalbanner"
+ ],
+ "world|cart": [
+  "cx_haulcart",
+  "handcart",
+  "f_cart"
+ ],
+ "world|gate shut": [
+  "cx_palisadegate",
+  "ox_fieldgate"
+ ],
+ "world|gate open": [],
+ "world|barricade": [
+  "fx_abatis",
+  "cx_pickets"
+ ],
+ "world|snare": [
+  "fx_snareline"
+ ],
+ "world|jaw trap": [],
+ "world|covered trap": [
+  "fx_pitfall"
+ ],
+ "world|cage closed": [
+  "f_cage"
+ ],
+ "world|cage open": [],
+ "world|lit fire": [
+  "campfire",
+  "cx_firecircle"
+ ],
+ "world|spent fire": [],
+ "world|hidden loot cache": [
+  "f_cache"
+ ],
+ "world|open cache": [
+  "f_cache_open"
+ ]
+}

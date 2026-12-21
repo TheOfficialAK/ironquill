@@ -1,0 +1,3820 @@
+{
+ "N01": {
+  "text": "On exposed flats where wind compresses snow.",
+  "role": "packed snow",
+  "layer": "ground",
+  "anchor": "free",
+  "ground": [
+   "snow"
+  ],
+  "zone": [
+   "exposed flat"
+  ]
+ },
+ "N02": {
+  "text": "In sheltered hollows where loose snow gathers.",
+  "role": "powder",
+  "layer": "ground",
+  "anchor": "free",
+  "ground": [
+   "snow",
+   "low"
+  ],
+  "zone": [
+   "sheltered hollow"
+  ]
+ },
+ "N03": {
+  "text": "On frozen ponds away from running water where ice can thicken.",
+  "role": "blue ice",
+  "layer": "ground",
+  "anchor": "free",
+  "ground": [
+   "ice"
+  ],
+  "away": [
+   "running water"
+  ],
+  "zone": [
+   "frozen pond"
+  ]
+ },
+ "N04": {
+  "text": "On wind-scoured ridges where rock shows through.",
+  "role": "lichen",
+  "layer": "ground",
+  "anchor": "free",
+  "ground": [
+   "rock",
+   "raised"
+  ],
+  "zone": [
+   "ridge"
+  ]
+ },
+ "N05": {
+  "text": "At slope feet where frost breaks off gravel.",
+  "role": "frost gravel",
+  "layer": "ground",
+  "anchor": "free",
+  "ground": [
+   "rock"
+  ],
+  "near": [
+   "slope"
+  ],
+  "zone": [
+   "slope foot"
+  ]
+ },
+ "N06": {
+  "text": "Under overhangs where snowfall is blocked.",
+  "role": "frozen soil",
+  "layer": "ground",
+  "anchor": "free",
+  "ground": [
+   "soil"
+  ],
+  "zone": [
+   "overhang"
+  ]
+ },
+ "N07": {
+  "text": "Overlap both terrains in staggered patches so the seam follows the land toward Deep Forest.",
+  "role": "boundary blend",
+  "layer": "edge",
+  "anchor": "edge",
+  "group": "scatter",
+  "zone": [
+   "zone boundary"
+  ],
+  "join": "frozen north and deep forest terrain"
+ },
+ "N08": {
+  "text": "Connect landmarks through gentle grades so travellers have a continuous route.",
+  "role": "path",
+  "layer": "ground",
+  "anchor": "along",
+  "group": "run",
+  "join": "landmarks via gentle grades"
+ },
+ "N09": {
+  "text": "Join upstream and downstream banks with the wet side inward to maintain flow.",
+  "role": "riverbank",
+  "layer": "edge",
+  "anchor": "along",
+  "group": "run",
+  "adjoin": [
+   "water"
+  ],
+  "face": "water",
+  "ground": [
+   "wet"
+  ],
+  "keep": [
+   "water-flow"
+  ],
+  "join": "upstream and downstream banks"
+ },
+ "N10": {
+  "text": "Curve around a basin with the wet edge inward so the shoreline closes.",
+  "role": "lake shore",
+  "layer": "edge",
+  "anchor": "along",
+  "group": "ring",
+  "adjoin": [
+   "water"
+  ],
+  "face": "water",
+  "ground": [
+   "wet"
+  ],
+  "zone": [
+   "basin"
+  ],
+  "join": "closed shoreline around a basin"
+ },
+ "N11": {
+  "text": "Use in cold weather on shaded or sheltered ground where snow persists.",
+  "role": "snow patch",
+  "layer": "decal",
+  "anchor": "free",
+  "ground": [
+   "snow"
+  ],
+  "zone": [
+   "shaded ground",
+   "sheltered ground"
+  ]
+ },
+ "N12": {
+  "text": "Cluster beside wet tracks where traffic breaks the surface.",
+  "role": "mud",
+  "layer": "decal",
+  "anchor": "along",
+  "group": "cluster",
+  "near": [
+   "track"
+  ],
+  "ground": [
+   "wet",
+   "mud"
+  ]
+ },
+ "N13": {
+  "text": "Place in low spots after rain or thaw so water has a source.",
+  "role": "puddle",
+  "layer": "decal",
+  "anchor": "free",
+  "ground": [
+   "low"
+  ]
+ },
+ "N14": {
+  "text": "Use at canopy margins where saplings receive light. restrict to sheltered pockets with moisture.",
+  "role": "young tree",
+  "layer": "nature",
+  "anchor": "edge",
+  "zone": [
+   "canopy margin",
+   "sheltered pocket"
+  ],
+  "ground": [
+   "wet"
+  ]
+ },
+ "N15": {
+  "text": "Space crowns around clearings so paths remain visible. restrict to sheltered pockets with moisture.",
+  "role": "mature tree",
+  "layer": "nature",
+  "anchor": "edge",
+  "group": "ring",
+  "zone": [
+   "clearing",
+   "sheltered pocket"
+  ],
+  "keep": [
+   "path",
+   "sightline"
+  ],
+  "ground": [
+   "wet"
+  ]
+ },
+ "N16": {
+  "text": "Place on stable ground with a clear root spread to suggest age. restrict to sheltered pockets with moisture.",
+  "role": "gnarled tree",
+  "layer": "nature",
+  "anchor": "free",
+  "ground": [
+   "dry",
+   "wet"
+  ],
+  "clear": {
+   "around": 1
+  },
+  "zone": [
+   "sheltered pocket"
+  ]
+ },
+ "N17": {
+  "text": "Scatter near stressed stands to indicate drought or disease.",
+  "role": "dead tree",
+  "layer": "nature",
+  "anchor": "free",
+  "group": "scatter",
+  "near": [
+   "tree"
+  ],
+  "zone": [
+   "stressed stand"
+  ]
+ },
+ "N18": {
+  "text": "Set near a stump with the root end toward it to suggest a recent fall.",
+  "role": "fallen tree",
+  "layer": "nature",
+  "anchor": "free",
+  "near": [
+   "stump"
+  ],
+  "face": "stump"
+ },
+ "N19": {
+  "text": "Lay along a slope below a dead stand with a route around the trunk.",
+  "role": "fallen dead tree",
+  "layer": "nature",
+  "anchor": "along",
+  "ground": [
+   "slope"
+  ],
+  "near": [
+   "dead tree"
+  ],
+  "keep": [
+   "path"
+  ],
+  "clear": {
+   "around": 1
+  }
+ },
+ "N20": {
+  "text": "Group near cut clearings where logging access is plausible.",
+  "role": "stump",
+  "layer": "nature",
+  "anchor": "free",
+  "group": "cluster",
+  "near": [
+   "clearing"
+  ],
+  "zone": [
+   "cut clearing"
+  ]
+ },
+ "N21": {
+  "text": "Break up clearing edges in uneven groups without masking entrances. restrict to sheltered pockets with moisture.",
+  "role": "bush",
+  "layer": "nature",
+  "anchor": "edge",
+  "group": "cluster",
+  "zone": [
+   "clearing",
+   "sheltered pocket"
+  ],
+  "keep": [
+   "approach"
+  ],
+  "ground": [
+   "wet"
+  ]
+ },
+ "N22": {
+  "text": "Scatter near exposed bedrock where fragments weather loose.",
+  "role": "rock",
+  "layer": "nature",
+  "anchor": "free",
+  "group": "scatter",
+  "near": [
+   "outcrop"
+  ],
+  "ground": [
+   "rock"
+  ]
+ },
+ "N23": {
+  "text": "Anchor at a cliff foot with smaller rocks outward to mimic rockfall.",
+  "role": "boulder cluster",
+  "layer": "nature",
+  "anchor": "edge",
+  "group": "cluster",
+  "adjoin": [
+   "cliff"
+  ]
+ },
+ "N24": {
+  "text": "Reference only in this zone. Link along a contour with exposed faces downhill to show the grade change.",
+  "role": "cliff",
+  "layer": "nature",
+  "anchor": "along",
+  "group": "run",
+  "face": "downhill",
+  "ground": [
+   "slope"
+  ],
+  "join": "contour line",
+  "skip": true
+ },
+ "N25": {
+  "text": "Use only in marsh or coast in clumps of 3\u20137 along shallow sheltered water where reeds can root. restrict to sheltered pockets with moisture.",
+  "role": "reeds",
+  "layer": "nature",
+  "anchor": "along",
+  "group": "cluster",
+  "near": [
+   "water"
+  ],
+  "ground": [
+   "wet"
+  ],
+  "zone": [
+   "marsh",
+   "coast",
+   "sheltered pocket"
+  ]
+ },
+ "N26": {
+  "text": "Cluster near decaying wood in damp shade where fungi can grow.",
+  "role": "mushrooms",
+  "layer": "nature",
+  "anchor": "free",
+  "group": "cluster",
+  "near": [
+   "fallen tree",
+   "dead tree",
+   "stump"
+  ],
+  "ground": [
+   "wet"
+  ],
+  "zone": [
+   "shade"
+  ]
+ },
+ "N27": {
+  "text": "Face the opening toward a quiet clearing above flood level so animals can enter.",
+  "role": "animal den",
+  "layer": "nature",
+  "anchor": "free",
+  "face": "clearing",
+  "ground": [
+   "raised"
+  ],
+  "clear": {
+   "front": 1
+  }
+ },
+ "N28": {
+  "text": "Follow an old foundation line with debris on both sides to show collapse.",
+  "role": "ruined wall",
+  "layer": "landmark",
+  "anchor": "along",
+  "group": "run",
+  "join": "old foundation line"
+ },
+ "N29": {
+  "text": "Set beside an old route with a clear offering space so visitors can stop.",
+  "role": "shrine",
+  "layer": "landmark",
+  "anchor": "along",
+  "near": [
+   "path"
+  ],
+  "clear": {
+   "front": 1
+  }
+ },
+ "N30": {
+  "text": "Place on a visible rise away from busy paths to preserve the silhouette.",
+  "role": "standing stones",
+  "layer": "landmark",
+  "anchor": "free",
+  "ground": [
+   "raised"
+  ],
+  "away": [
+   "path"
+  ]
+ },
+ "N31": {
+  "text": "Span a narrow stream with both ends on stable banks so the deck connects paths.",
+  "role": "whole bridge",
+  "layer": "landmark",
+  "anchor": "over",
+  "adjoin": [
+   "riverbank",
+   "path"
+  ],
+  "zone": [
+   "stream"
+  ],
+  "join": "paths on both banks across a narrow stream"
+ },
+ "N32": {
+  "text": "Align broken ends with former approaches and provide a detour around the gap.",
+  "role": "broken bridge",
+  "layer": "landmark",
+  "anchor": "over",
+  "near": [
+   "path"
+  ],
+  "keep": [
+   "path"
+  ],
+  "zone": [
+   "stream"
+  ],
+  "join": "former approaches"
+ },
+ "N33": {
+  "text": "Use on firm ground near former habitation away from polluted runoff.",
+  "role": "well",
+  "layer": "landmark",
+  "anchor": "free",
+  "ground": [
+   "dry"
+  ],
+  "near": [
+   "ruined wall"
+  ],
+  "away": [
+   "runoff"
+  ]
+ },
+ "N34": {
+  "text": "Place before a fork with arms aligned to destinations so choices are visible.",
+  "role": "signpost",
+  "layer": "landmark",
+  "anchor": "along",
+  "near": [
+   "fork"
+  ],
+  "face": "path"
+ },
+ "F01": {
+  "text": "Under deciduous crowns where leaves accumulate.",
+  "role": "leaf litter",
+  "layer": "ground",
+  "anchor": "free",
+  "near": [
+   "tree"
+  ],
+  "zone": [
+   "deciduous canopy"
+  ]
+ },
+ "F02": {
+  "text": "On damp shaded banks where moss retains water.",
+  "role": "moss",
+  "layer": "ground",
+  "anchor": "free",
+  "ground": [
+   "wet"
+  ],
+  "zone": [
+   "shaded bank"
+  ]
+ },
+ "F03": {
+  "text": "In clearings where animals turn soil.",
+  "role": "loam",
+  "layer": "ground",
+  "anchor": "free",
+  "ground": [
+   "soil"
+  ],
+  "zone": [
+   "clearing"
+  ]
+ },
+ "F04": {
+  "text": "At canopy gaps where filtered light reaches ferns.",
+  "role": "fern bed",
+  "layer": "ground",
+  "anchor": "free",
+  "zone": [
+   "canopy gap"
+  ]
+ },
+ "F05": {
+  "text": "Beneath evergreens where needles collect.",
+  "role": "pine needles",
+  "layer": "ground",
+  "anchor": "free",
+  "near": [
+   "tree"
+  ],
+  "zone": [
+   "evergreen stand"
+  ]
+ },
+ "F06": {
+  "text": "At mature tree bases where roots radiate outward.",
+  "role": "root mat",
+  "layer": "ground",
+  "anchor": "edge",
+  "adjoin": [
+   "mature tree"
+  ]
+ },
+ "F07": {
+  "text": "Overlap both terrains in staggered patches so the seam follows the land toward Marsh.",
+  "role": "boundary blend",
+  "layer": "edge",
+  "anchor": "edge",
+  "group": "scatter",
+  "zone": [
+   "zone boundary"
+  ],
+  "join": "deep forest and marsh terrain"
+ },
+ "F08": {
+  "text": "Connect landmarks through gentle grades so travellers have a continuous route.",
+  "role": "path",
+  "layer": "ground",
+  "anchor": "along",
+  "group": "run",
+  "join": "landmarks via gentle grades"
+ },
+ "F09": {
+  "text": "Join upstream and downstream banks with the wet side inward to maintain flow.",
+  "role": "riverbank",
+  "layer": "edge",
+  "anchor": "along",
+  "group": "run",
+  "adjoin": [
+   "water"
+  ],
+  "face": "water",
+  "ground": [
+   "wet"
+  ],
+  "keep": [
+   "water-flow"
+  ],
+  "join": "upstream and downstream banks"
+ },
+ "F10": {
+  "text": "Curve around a basin with the wet edge inward so the shoreline closes.",
+  "role": "lake shore",
+  "layer": "edge",
+  "anchor": "along",
+  "group": "ring",
+  "adjoin": [
+   "water"
+  ],
+  "face": "water",
+  "ground": [
+   "wet"
+  ],
+  "zone": [
+   "basin"
+  ],
+  "join": "closed shoreline around a basin"
+ },
+ "F11": {
+  "text": "Use in cold weather on shaded or sheltered ground where snow persists.",
+  "role": "snow patch",
+  "layer": "decal",
+  "anchor": "free",
+  "ground": [
+   "snow"
+  ],
+  "zone": [
+   "shaded ground",
+   "sheltered ground"
+  ]
+ },
+ "F12": {
+  "text": "Cluster beside wet tracks where traffic breaks the surface.",
+  "role": "mud",
+  "layer": "decal",
+  "anchor": "along",
+  "group": "cluster",
+  "near": [
+   "track"
+  ],
+  "ground": [
+   "wet",
+   "mud"
+  ]
+ },
+ "F13": {
+  "text": "Place in low spots after rain or thaw so water has a source.",
+  "role": "puddle",
+  "layer": "decal",
+  "anchor": "free",
+  "ground": [
+   "low"
+  ]
+ },
+ "F14": {
+  "text": "Use at canopy margins where saplings receive light.",
+  "role": "young tree",
+  "layer": "nature",
+  "anchor": "edge",
+  "zone": [
+   "canopy margin"
+  ]
+ },
+ "F15": {
+  "text": "Space crowns around clearings so paths remain visible.",
+  "role": "mature tree",
+  "layer": "nature",
+  "anchor": "edge",
+  "group": "ring",
+  "zone": [
+   "clearing"
+  ],
+  "keep": [
+   "path",
+   "sightline"
+  ]
+ },
+ "F16": {
+  "text": "Place on stable ground with a clear root spread to suggest age.",
+  "role": "gnarled tree",
+  "layer": "nature",
+  "anchor": "free",
+  "ground": [
+   "dry"
+  ],
+  "clear": {
+   "around": 1
+  }
+ },
+ "F17": {
+  "text": "Scatter near stressed stands to indicate drought or disease.",
+  "role": "dead tree",
+  "layer": "nature",
+  "anchor": "free",
+  "group": "scatter",
+  "near": [
+   "tree"
+  ],
+  "zone": [
+   "stressed stand"
+  ]
+ },
+ "F18": {
+  "text": "Set near a stump with the root end toward it to suggest a recent fall.",
+  "role": "fallen tree",
+  "layer": "nature",
+  "anchor": "free",
+  "near": [
+   "stump"
+  ],
+  "face": "stump"
+ },
+ "F19": {
+  "text": "Lay along a slope below a dead stand with a route around the trunk.",
+  "role": "fallen dead tree",
+  "layer": "nature",
+  "anchor": "along",
+  "ground": [
+   "slope"
+  ],
+  "near": [
+   "dead tree"
+  ],
+  "keep": [
+   "path"
+  ],
+  "clear": {
+   "around": 1
+  }
+ },
+ "F20": {
+  "text": "Group near cut clearings where logging access is plausible.",
+  "role": "stump",
+  "layer": "nature",
+  "anchor": "free",
+  "group": "cluster",
+  "near": [
+   "clearing"
+  ],
+  "zone": [
+   "cut clearing"
+  ]
+ },
+ "F21": {
+  "text": "Break up clearing edges in uneven groups without masking entrances.",
+  "role": "bush",
+  "layer": "nature",
+  "anchor": "edge",
+  "group": "cluster",
+  "zone": [
+   "clearing"
+  ],
+  "keep": [
+   "approach"
+  ]
+ },
+ "F22": {
+  "text": "Scatter near exposed bedrock where fragments weather loose.",
+  "role": "rock",
+  "layer": "nature",
+  "anchor": "free",
+  "group": "scatter",
+  "near": [
+   "outcrop"
+  ],
+  "ground": [
+   "rock"
+  ]
+ },
+ "F23": {
+  "text": "Anchor at a cliff foot with smaller rocks outward to mimic rockfall.",
+  "role": "boulder cluster",
+  "layer": "nature",
+  "anchor": "edge",
+  "group": "cluster",
+  "adjoin": [
+   "cliff"
+  ]
+ },
+ "F24": {
+  "text": "Reference only in this zone. Link along a contour with exposed faces downhill to show the grade change.",
+  "role": "cliff",
+  "layer": "nature",
+  "anchor": "along",
+  "group": "run",
+  "face": "downhill",
+  "ground": [
+   "slope"
+  ],
+  "join": "contour line",
+  "skip": true
+ },
+ "F25": {
+  "text": "Use only in marsh or coast in clumps of 3\u20137 along shallow sheltered water where reeds can root.",
+  "role": "reeds",
+  "layer": "nature",
+  "anchor": "along",
+  "group": "cluster",
+  "near": [
+   "water"
+  ],
+  "ground": [
+   "wet"
+  ],
+  "zone": [
+   "marsh",
+   "coast"
+  ]
+ },
+ "F26": {
+  "text": "Cluster near decaying wood in damp shade where fungi can grow.",
+  "role": "mushrooms",
+  "layer": "nature",
+  "anchor": "free",
+  "group": "cluster",
+  "near": [
+   "fallen tree",
+   "dead tree",
+   "stump"
+  ],
+  "ground": [
+   "wet"
+  ],
+  "zone": [
+   "shade"
+  ]
+ },
+ "F27": {
+  "text": "Face the opening toward a quiet clearing above flood level so animals can enter.",
+  "role": "animal den",
+  "layer": "nature",
+  "anchor": "free",
+  "face": "clearing",
+  "ground": [
+   "raised"
+  ],
+  "clear": {
+   "front": 1
+  }
+ },
+ "F28": {
+  "text": "Follow an old foundation line with debris on both sides to show collapse.",
+  "role": "ruined wall",
+  "layer": "landmark",
+  "anchor": "along",
+  "group": "run",
+  "join": "old foundation line"
+ },
+ "F29": {
+  "text": "Set beside an old route with a clear offering space so visitors can stop.",
+  "role": "shrine",
+  "layer": "landmark",
+  "anchor": "along",
+  "near": [
+   "path"
+  ],
+  "clear": {
+   "front": 1
+  }
+ },
+ "F30": {
+  "text": "Place on a visible rise away from busy paths to preserve the silhouette.",
+  "role": "standing stones",
+  "layer": "landmark",
+  "anchor": "free",
+  "ground": [
+   "raised"
+  ],
+  "away": [
+   "path"
+  ]
+ },
+ "F31": {
+  "text": "Span a narrow stream with both ends on stable banks so the deck connects paths.",
+  "role": "whole bridge",
+  "layer": "landmark",
+  "anchor": "over",
+  "adjoin": [
+   "riverbank",
+   "path"
+  ],
+  "zone": [
+   "stream"
+  ],
+  "join": "paths on both banks across a narrow stream"
+ },
+ "F32": {
+  "text": "Align broken ends with former approaches and provide a detour around the gap.",
+  "role": "broken bridge",
+  "layer": "landmark",
+  "anchor": "over",
+  "near": [
+   "path"
+  ],
+  "keep": [
+   "path"
+  ],
+  "zone": [
+   "stream"
+  ],
+  "join": "former approaches"
+ },
+ "F33": {
+  "text": "Use on firm ground near former habitation away from polluted runoff.",
+  "role": "well",
+  "layer": "landmark",
+  "anchor": "free",
+  "ground": [
+   "dry"
+  ],
+  "near": [
+   "ruined wall"
+  ],
+  "away": [
+   "runoff"
+  ]
+ },
+ "F34": {
+  "text": "Place before a fork with arms aligned to destinations so choices are visible.",
+  "role": "signpost",
+  "layer": "landmark",
+  "anchor": "along",
+  "near": [
+   "fork"
+  ],
+  "face": "path"
+ },
+ "M01": {
+  "text": "On raised hummocks where peat accumulates.",
+  "role": "peat",
+  "layer": "ground",
+  "anchor": "free",
+  "ground": [
+   "raised"
+  ],
+  "zone": [
+   "hummock"
+  ]
+ },
+ "M02": {
+  "text": "On still pools protected from current.",
+  "role": "duckweed",
+  "layer": "ground",
+  "anchor": "free",
+  "ground": [
+   "water"
+  ],
+  "away": [
+   "running water"
+  ],
+  "zone": [
+   "still pool"
+  ]
+ },
+ "M03": {
+  "text": "At shallow margins where sedge can root.",
+  "role": "sedge",
+  "layer": "ground",
+  "anchor": "edge",
+  "ground": [
+   "wet"
+  ],
+  "near": [
+   "water"
+  ],
+  "zone": [
+   "shallow margin"
+  ]
+ },
+ "M04": {
+  "text": "Inside slow bends where sediment settles.",
+  "role": "silt",
+  "layer": "ground",
+  "anchor": "free",
+  "ground": [
+   "wet"
+  ],
+  "near": [
+   "water"
+  ],
+  "zone": [
+   "river bend"
+  ]
+ },
+ "M05": {
+  "text": "On moist banks above flood level.",
+  "role": "damp moss",
+  "layer": "ground",
+  "anchor": "free",
+  "ground": [
+   "wet",
+   "raised"
+  ],
+  "zone": [
+   "bank"
+  ]
+ },
+ "M06": {
+  "text": "In depressions where groundwater collects.",
+  "role": "peat pools",
+  "layer": "ground",
+  "anchor": "free",
+  "ground": [
+   "low",
+   "water"
+  ],
+  "zone": [
+   "depression"
+  ]
+ },
+ "M07": {
+  "text": "Overlap both terrains in staggered patches so the seam follows the land toward Ash Wastes.",
+  "role": "boundary blend",
+  "layer": "edge",
+  "anchor": "edge",
+  "group": "scatter",
+  "zone": [
+   "zone boundary"
+  ],
+  "join": "marsh and ash wastes terrain"
+ },
+ "M08": {
+  "text": "Connect landmarks through gentle grades so travellers have a continuous route.",
+  "role": "path",
+  "layer": "ground",
+  "anchor": "along",
+  "group": "run",
+  "join": "landmarks via gentle grades"
+ },
+ "M09": {
+  "text": "Join upstream and downstream banks with the wet side inward to maintain flow.",
+  "role": "riverbank",
+  "layer": "edge",
+  "anchor": "along",
+  "group": "run",
+  "adjoin": [
+   "water"
+  ],
+  "face": "water",
+  "ground": [
+   "wet"
+  ],
+  "keep": [
+   "water-flow"
+  ],
+  "join": "upstream and downstream banks"
+ },
+ "M10": {
+  "text": "Curve around a basin with the wet edge inward so the shoreline closes.",
+  "role": "lake shore",
+  "layer": "edge",
+  "anchor": "along",
+  "group": "ring",
+  "adjoin": [
+   "water"
+  ],
+  "face": "water",
+  "ground": [
+   "wet"
+  ],
+  "zone": [
+   "basin"
+  ],
+  "join": "closed shoreline around a basin"
+ },
+ "M11": {
+  "text": "Use in cold weather on shaded or sheltered ground where snow persists.",
+  "role": "snow patch",
+  "layer": "decal",
+  "anchor": "free",
+  "ground": [
+   "snow"
+  ],
+  "zone": [
+   "shaded ground",
+   "sheltered ground"
+  ]
+ },
+ "M12": {
+  "text": "Cluster beside wet tracks where traffic breaks the surface.",
+  "role": "mud",
+  "layer": "decal",
+  "anchor": "along",
+  "group": "cluster",
+  "near": [
+   "track"
+  ],
+  "ground": [
+   "wet",
+   "mud"
+  ]
+ },
+ "M13": {
+  "text": "Place in low spots after rain or thaw so water has a source.",
+  "role": "puddle",
+  "layer": "decal",
+  "anchor": "free",
+  "ground": [
+   "low"
+  ]
+ },
+ "M14": {
+  "text": "Use at canopy margins where saplings receive light.",
+  "role": "young tree",
+  "layer": "nature",
+  "anchor": "edge",
+  "zone": [
+   "canopy margin"
+  ]
+ },
+ "M15": {
+  "text": "Space crowns around clearings so paths remain visible.",
+  "role": "mature tree",
+  "layer": "nature",
+  "anchor": "edge",
+  "group": "ring",
+  "zone": [
+   "clearing"
+  ],
+  "keep": [
+   "path",
+   "sightline"
+  ]
+ },
+ "M16": {
+  "text": "Place on stable ground with a clear root spread to suggest age.",
+  "role": "gnarled tree",
+  "layer": "nature",
+  "anchor": "free",
+  "ground": [
+   "dry"
+  ],
+  "clear": {
+   "around": 1
+  }
+ },
+ "M17": {
+  "text": "Scatter near stressed stands to indicate drought or disease.",
+  "role": "dead tree",
+  "layer": "nature",
+  "anchor": "free",
+  "group": "scatter",
+  "near": [
+   "tree"
+  ],
+  "zone": [
+   "stressed stand"
+  ]
+ },
+ "M18": {
+  "text": "Set near a stump with the root end toward it to suggest a recent fall.",
+  "role": "fallen tree",
+  "layer": "nature",
+  "anchor": "free",
+  "near": [
+   "stump"
+  ],
+  "face": "stump"
+ },
+ "M19": {
+  "text": "Lay along a slope below a dead stand with a route around the trunk.",
+  "role": "fallen dead tree",
+  "layer": "nature",
+  "anchor": "along",
+  "ground": [
+   "slope"
+  ],
+  "near": [
+   "dead tree"
+  ],
+  "keep": [
+   "path"
+  ],
+  "clear": {
+   "around": 1
+  }
+ },
+ "M20": {
+  "text": "Group near cut clearings where logging access is plausible.",
+  "role": "stump",
+  "layer": "nature",
+  "anchor": "free",
+  "group": "cluster",
+  "near": [
+   "clearing"
+  ],
+  "zone": [
+   "cut clearing"
+  ]
+ },
+ "M21": {
+  "text": "Break up clearing edges in uneven groups without masking entrances.",
+  "role": "bush",
+  "layer": "nature",
+  "anchor": "edge",
+  "group": "cluster",
+  "zone": [
+   "clearing"
+  ],
+  "keep": [
+   "approach"
+  ]
+ },
+ "M22": {
+  "text": "Scatter near exposed bedrock where fragments weather loose.",
+  "role": "rock",
+  "layer": "nature",
+  "anchor": "free",
+  "group": "scatter",
+  "near": [
+   "outcrop"
+  ],
+  "ground": [
+   "rock"
+  ]
+ },
+ "M23": {
+  "text": "Anchor at a cliff foot with smaller rocks outward to mimic rockfall.",
+  "role": "boulder cluster",
+  "layer": "nature",
+  "anchor": "edge",
+  "group": "cluster",
+  "adjoin": [
+   "cliff"
+  ]
+ },
+ "M24": {
+  "text": "Link along a contour with exposed faces downhill to show the grade change.",
+  "role": "cliff",
+  "layer": "nature",
+  "anchor": "along",
+  "group": "run",
+  "face": "downhill",
+  "ground": [
+   "slope"
+  ],
+  "join": "contour line"
+ },
+ "M25": {
+  "text": "Use only in marsh or coast in clumps of 3\u20137 along shallow sheltered water where reeds can root.",
+  "role": "reeds",
+  "layer": "nature",
+  "anchor": "along",
+  "group": "cluster",
+  "near": [
+   "water"
+  ],
+  "ground": [
+   "wet"
+  ],
+  "zone": [
+   "marsh",
+   "coast"
+  ]
+ },
+ "M26": {
+  "text": "Cluster near decaying wood in damp shade where fungi can grow.",
+  "role": "mushrooms",
+  "layer": "nature",
+  "anchor": "free",
+  "group": "cluster",
+  "near": [
+   "fallen tree",
+   "dead tree",
+   "stump"
+  ],
+  "ground": [
+   "wet"
+  ],
+  "zone": [
+   "shade"
+  ]
+ },
+ "M27": {
+  "text": "Face the opening toward a quiet clearing above flood level so animals can enter.",
+  "role": "animal den",
+  "layer": "nature",
+  "anchor": "free",
+  "face": "clearing",
+  "ground": [
+   "raised"
+  ],
+  "clear": {
+   "front": 1
+  }
+ },
+ "M28": {
+  "text": "Follow an old foundation line with debris on both sides to show collapse.",
+  "role": "ruined wall",
+  "layer": "landmark",
+  "anchor": "along",
+  "group": "run",
+  "join": "old foundation line"
+ },
+ "M29": {
+  "text": "Set beside an old route with a clear offering space so visitors can stop.",
+  "role": "shrine",
+  "layer": "landmark",
+  "anchor": "along",
+  "near": [
+   "path"
+  ],
+  "clear": {
+   "front": 1
+  }
+ },
+ "M30": {
+  "text": "Place on a visible rise away from busy paths to preserve the silhouette.",
+  "role": "standing stones",
+  "layer": "landmark",
+  "anchor": "free",
+  "ground": [
+   "raised"
+  ],
+  "away": [
+   "path"
+  ]
+ },
+ "M31": {
+  "text": "Span a narrow stream with both ends on stable banks so the deck connects paths.",
+  "role": "whole bridge",
+  "layer": "landmark",
+  "anchor": "over",
+  "adjoin": [
+   "riverbank",
+   "path"
+  ],
+  "zone": [
+   "stream"
+  ],
+  "join": "paths on both banks across a narrow stream"
+ },
+ "M32": {
+  "text": "Align broken ends with former approaches and provide a detour around the gap.",
+  "role": "broken bridge",
+  "layer": "landmark",
+  "anchor": "over",
+  "near": [
+   "path"
+  ],
+  "keep": [
+   "path"
+  ],
+  "zone": [
+   "stream"
+  ],
+  "join": "former approaches"
+ },
+ "M33": {
+  "text": "Use on firm ground near former habitation away from polluted runoff.",
+  "role": "well",
+  "layer": "landmark",
+  "anchor": "free",
+  "ground": [
+   "dry"
+  ],
+  "near": [
+   "ruined wall"
+  ],
+  "away": [
+   "runoff"
+  ]
+ },
+ "M34": {
+  "text": "Place before a fork with arms aligned to destinations so choices are visible.",
+  "role": "signpost",
+  "layer": "landmark",
+  "anchor": "along",
+  "near": [
+   "fork"
+  ],
+  "face": "path"
+ },
+ "A01": {
+  "text": "Downwind of a burn where cinders settle.",
+  "role": "cinders",
+  "layer": "ground",
+  "anchor": "free",
+  "near": [
+   "burn"
+  ]
+ },
+ "A02": {
+  "text": "In sheltered pockets where fine soot collects.",
+  "role": "soot",
+  "layer": "ground",
+  "anchor": "free",
+  "zone": [
+   "sheltered pocket"
+  ]
+ },
+ "A03": {
+  "text": "Around old vents where porous lava cooled.",
+  "role": "red scoria",
+  "layer": "ground",
+  "anchor": "free",
+  "group": "ring",
+  "ground": [
+   "rock"
+  ],
+  "near": [
+   "vent"
+  ]
+ },
+ "A04": {
+  "text": "Along dry washes where grit collects.",
+  "role": "black sand",
+  "layer": "ground",
+  "anchor": "along",
+  "ground": [
+   "sand",
+   "dry"
+  ],
+  "zone": [
+   "dry wash"
+  ]
+ },
+ "A05": {
+  "text": "Below fractured outcrops where fragments fall.",
+  "role": "basalt chips",
+  "layer": "ground",
+  "anchor": "free",
+  "ground": [
+   "rock"
+  ],
+  "near": [
+   "outcrop"
+  ]
+ },
+ "A06": {
+  "text": "On undisturbed flats where damp ash has hardened.",
+  "role": "ash crust",
+  "layer": "ground",
+  "anchor": "free",
+  "zone": [
+   "undisturbed flat"
+  ]
+ },
+ "A07": {
+  "text": "Overlap both terrains in staggered patches so the seam follows the land toward Coast.",
+  "role": "boundary blend",
+  "layer": "edge",
+  "anchor": "edge",
+  "group": "scatter",
+  "zone": [
+   "zone boundary"
+  ],
+  "join": "ash wastes and coast terrain"
+ },
+ "A08": {
+  "text": "Connect landmarks through gentle grades so travellers have a continuous route.",
+  "role": "path",
+  "layer": "ground",
+  "anchor": "along",
+  "group": "run",
+  "join": "landmarks via gentle grades"
+ },
+ "A09": {
+  "text": "Join upstream and downstream banks with the wet side inward to maintain flow.",
+  "role": "riverbank",
+  "layer": "edge",
+  "anchor": "along",
+  "group": "run",
+  "adjoin": [
+   "water"
+  ],
+  "face": "water",
+  "ground": [
+   "wet"
+  ],
+  "keep": [
+   "water-flow"
+  ],
+  "join": "upstream and downstream banks"
+ },
+ "A10": {
+  "text": "Curve around a basin with the wet edge inward so the shoreline closes.",
+  "role": "lake shore",
+  "layer": "edge",
+  "anchor": "along",
+  "group": "ring",
+  "adjoin": [
+   "water"
+  ],
+  "face": "water",
+  "ground": [
+   "wet"
+  ],
+  "zone": [
+   "basin"
+  ],
+  "join": "closed shoreline around a basin"
+ },
+ "A11": {
+  "text": "Use in cold weather on shaded or sheltered ground where snow persists.",
+  "role": "snow patch",
+  "layer": "decal",
+  "anchor": "free",
+  "ground": [
+   "snow"
+  ],
+  "zone": [
+   "shaded ground",
+   "sheltered ground"
+  ]
+ },
+ "A12": {
+  "text": "Cluster beside wet tracks where traffic breaks the surface.",
+  "role": "mud",
+  "layer": "decal",
+  "anchor": "along",
+  "group": "cluster",
+  "near": [
+   "track"
+  ],
+  "ground": [
+   "wet",
+   "mud"
+  ]
+ },
+ "A13": {
+  "text": "Place in low spots after rain or thaw so water has a source.",
+  "role": "puddle",
+  "layer": "decal",
+  "anchor": "free",
+  "ground": [
+   "low"
+  ]
+ },
+ "A14": {
+  "text": "Use at canopy margins where saplings receive light. restrict to sheltered pockets with moisture.",
+  "role": "young tree",
+  "layer": "nature",
+  "anchor": "edge",
+  "zone": [
+   "canopy margin",
+   "sheltered pocket"
+  ],
+  "ground": [
+   "wet"
+  ]
+ },
+ "A15": {
+  "text": "Space crowns around clearings so paths remain visible. restrict to sheltered pockets with moisture.",
+  "role": "mature tree",
+  "layer": "nature",
+  "anchor": "edge",
+  "group": "ring",
+  "zone": [
+   "clearing",
+   "sheltered pocket"
+  ],
+  "keep": [
+   "path",
+   "sightline"
+  ],
+  "ground": [
+   "wet"
+  ]
+ },
+ "A16": {
+  "text": "Place on stable ground with a clear root spread to suggest age. restrict to sheltered pockets with moisture.",
+  "role": "gnarled tree",
+  "layer": "nature",
+  "anchor": "free",
+  "ground": [
+   "dry",
+   "wet"
+  ],
+  "clear": {
+   "around": 1
+  },
+  "zone": [
+   "sheltered pocket"
+  ]
+ },
+ "A17": {
+  "text": "Scatter near stressed stands to indicate drought or disease.",
+  "role": "dead tree",
+  "layer": "nature",
+  "anchor": "free",
+  "group": "scatter",
+  "near": [
+   "tree"
+  ],
+  "zone": [
+   "stressed stand"
+  ]
+ },
+ "A18": {
+  "text": "Set near a stump with the root end toward it to suggest a recent fall.",
+  "role": "fallen tree",
+  "layer": "nature",
+  "anchor": "free",
+  "near": [
+   "stump"
+  ],
+  "face": "stump"
+ },
+ "A19": {
+  "text": "Lay along a slope below a dead stand with a route around the trunk.",
+  "role": "fallen dead tree",
+  "layer": "nature",
+  "anchor": "along",
+  "ground": [
+   "slope"
+  ],
+  "near": [
+   "dead tree"
+  ],
+  "keep": [
+   "path"
+  ],
+  "clear": {
+   "around": 1
+  }
+ },
+ "A20": {
+  "text": "Group near cut clearings where logging access is plausible.",
+  "role": "stump",
+  "layer": "nature",
+  "anchor": "free",
+  "group": "cluster",
+  "near": [
+   "clearing"
+  ],
+  "zone": [
+   "cut clearing"
+  ]
+ },
+ "A21": {
+  "text": "Break up clearing edges in uneven groups without masking entrances. restrict to sheltered pockets with moisture.",
+  "role": "bush",
+  "layer": "nature",
+  "anchor": "edge",
+  "group": "cluster",
+  "zone": [
+   "clearing",
+   "sheltered pocket"
+  ],
+  "keep": [
+   "approach"
+  ],
+  "ground": [
+   "wet"
+  ]
+ },
+ "A22": {
+  "text": "Scatter near exposed bedrock where fragments weather loose.",
+  "role": "rock",
+  "layer": "nature",
+  "anchor": "free",
+  "group": "scatter",
+  "near": [
+   "outcrop"
+  ],
+  "ground": [
+   "rock"
+  ]
+ },
+ "A23": {
+  "text": "Anchor at a cliff foot with smaller rocks outward to mimic rockfall.",
+  "role": "boulder cluster",
+  "layer": "nature",
+  "anchor": "edge",
+  "group": "cluster",
+  "adjoin": [
+   "cliff"
+  ]
+ },
+ "A24": {
+  "text": "Reference only in this zone. Link along a contour with exposed faces downhill to show the grade change.",
+  "role": "cliff",
+  "layer": "nature",
+  "anchor": "along",
+  "group": "run",
+  "face": "downhill",
+  "ground": [
+   "slope"
+  ],
+  "join": "contour line",
+  "skip": true
+ },
+ "A25": {
+  "text": "Use only in marsh or coast in clumps of 3\u20137 along shallow sheltered water where reeds can root. restrict to sheltered pockets with moisture.",
+  "role": "reeds",
+  "layer": "nature",
+  "anchor": "along",
+  "group": "cluster",
+  "near": [
+   "water"
+  ],
+  "ground": [
+   "wet"
+  ],
+  "zone": [
+   "marsh",
+   "coast",
+   "sheltered pocket"
+  ]
+ },
+ "A26": {
+  "text": "Cluster near decaying wood in damp shade where fungi can grow.",
+  "role": "mushrooms",
+  "layer": "nature",
+  "anchor": "free",
+  "group": "cluster",
+  "near": [
+   "fallen tree",
+   "dead tree",
+   "stump"
+  ],
+  "ground": [
+   "wet"
+  ],
+  "zone": [
+   "shade"
+  ]
+ },
+ "A27": {
+  "text": "Face the opening toward a quiet clearing above flood level so animals can enter.",
+  "role": "animal den",
+  "layer": "nature",
+  "anchor": "free",
+  "face": "clearing",
+  "ground": [
+   "raised"
+  ],
+  "clear": {
+   "front": 1
+  }
+ },
+ "A28": {
+  "text": "Follow an old foundation line with debris on both sides to show collapse.",
+  "role": "ruined wall",
+  "layer": "landmark",
+  "anchor": "along",
+  "group": "run",
+  "join": "old foundation line"
+ },
+ "A29": {
+  "text": "Set beside an old route with a clear offering space so visitors can stop.",
+  "role": "shrine",
+  "layer": "landmark",
+  "anchor": "along",
+  "near": [
+   "path"
+  ],
+  "clear": {
+   "front": 1
+  }
+ },
+ "A30": {
+  "text": "Place on a visible rise away from busy paths to preserve the silhouette.",
+  "role": "standing stones",
+  "layer": "landmark",
+  "anchor": "free",
+  "ground": [
+   "raised"
+  ],
+  "away": [
+   "path"
+  ]
+ },
+ "A31": {
+  "text": "Span a narrow stream with both ends on stable banks so the deck connects paths.",
+  "role": "whole bridge",
+  "layer": "landmark",
+  "anchor": "over",
+  "adjoin": [
+   "riverbank",
+   "path"
+  ],
+  "zone": [
+   "stream"
+  ],
+  "join": "paths on both banks across a narrow stream"
+ },
+ "A32": {
+  "text": "Align broken ends with former approaches and provide a detour around the gap.",
+  "role": "broken bridge",
+  "layer": "landmark",
+  "anchor": "over",
+  "near": [
+   "path"
+  ],
+  "keep": [
+   "path"
+  ],
+  "zone": [
+   "stream"
+  ],
+  "join": "former approaches"
+ },
+ "A33": {
+  "text": "Use on firm ground near former habitation away from polluted runoff.",
+  "role": "well",
+  "layer": "landmark",
+  "anchor": "free",
+  "ground": [
+   "dry"
+  ],
+  "near": [
+   "ruined wall"
+  ],
+  "away": [
+   "runoff"
+  ]
+ },
+ "A34": {
+  "text": "Place before a fork with arms aligned to destinations so choices are visible.",
+  "role": "signpost",
+  "layer": "landmark",
+  "anchor": "along",
+  "near": [
+   "fork"
+  ],
+  "face": "path"
+ },
+ "C01": {
+  "text": "Above the tide line where sand drains.",
+  "role": "dry sand",
+  "layer": "ground",
+  "anchor": "free",
+  "ground": [
+   "sand",
+   "dry"
+  ],
+  "zone": [
+   "upper beach"
+  ]
+ },
+ "C02": {
+  "text": "Below high tide where the beach stays damp.",
+  "role": "wet sand",
+  "layer": "ground",
+  "anchor": "free",
+  "ground": [
+   "sand",
+   "wet"
+  ],
+  "zone": [
+   "lower beach"
+  ]
+ },
+ "C03": {
+  "text": "On wave-exposed banks where fine sand washes away.",
+  "role": "shingle",
+  "layer": "ground",
+  "anchor": "free",
+  "near": [
+   "water"
+  ],
+  "zone": [
+   "wave-exposed bank"
+  ]
+ },
+ "C04": {
+  "text": "Near high water where waves deposit shells.",
+  "role": "shell grit",
+  "layer": "ground",
+  "anchor": "free",
+  "near": [
+   "tide line"
+  ]
+ },
+ "C05": {
+  "text": "Behind the beach where roots bind dunes.",
+  "role": "dune grass",
+  "layer": "ground",
+  "anchor": "free",
+  "ground": [
+   "sand"
+  ],
+  "zone": [
+   "dune"
+  ]
+ },
+ "C06": {
+  "text": "Along the last high tide line where seaweed collects.",
+  "role": "wrack",
+  "layer": "ground",
+  "anchor": "along",
+  "near": [
+   "tide line"
+  ]
+ },
+ "C07": {
+  "text": "Overlap both terrains in staggered patches so the seam follows the land toward Farmland.",
+  "role": "boundary blend",
+  "layer": "edge",
+  "anchor": "edge",
+  "group": "scatter",
+  "zone": [
+   "zone boundary"
+  ],
+  "join": "coast and farmland terrain"
+ },
+ "C08": {
+  "text": "Connect landmarks through gentle grades so travellers have a continuous route.",
+  "role": "path",
+  "layer": "ground",
+  "anchor": "along",
+  "group": "run",
+  "join": "landmarks via gentle grades"
+ },
+ "C09": {
+  "text": "Join upstream and downstream banks with the wet side inward to maintain flow.",
+  "role": "riverbank",
+  "layer": "edge",
+  "anchor": "along",
+  "group": "run",
+  "adjoin": [
+   "water"
+  ],
+  "face": "water",
+  "ground": [
+   "wet"
+  ],
+  "keep": [
+   "water-flow"
+  ],
+  "join": "upstream and downstream banks"
+ },
+ "C10": {
+  "text": "Curve around a basin with the wet edge inward so the shoreline closes.",
+  "role": "lake shore",
+  "layer": "edge",
+  "anchor": "along",
+  "group": "ring",
+  "adjoin": [
+   "water"
+  ],
+  "face": "water",
+  "ground": [
+   "wet"
+  ],
+  "zone": [
+   "basin"
+  ],
+  "join": "closed shoreline around a basin"
+ },
+ "C11": {
+  "text": "Use in cold weather on shaded or sheltered ground where snow persists.",
+  "role": "snow patch",
+  "layer": "decal",
+  "anchor": "free",
+  "ground": [
+   "snow"
+  ],
+  "zone": [
+   "shaded ground",
+   "sheltered ground"
+  ]
+ },
+ "C12": {
+  "text": "Cluster beside wet tracks where traffic breaks the surface.",
+  "role": "mud",
+  "layer": "decal",
+  "anchor": "along",
+  "group": "cluster",
+  "near": [
+   "track"
+  ],
+  "ground": [
+   "wet",
+   "mud"
+  ]
+ },
+ "C13": {
+  "text": "Place in low spots after rain or thaw so water has a source.",
+  "role": "puddle",
+  "layer": "decal",
+  "anchor": "free",
+  "ground": [
+   "low"
+  ]
+ },
+ "C14": {
+  "text": "Use at canopy margins where saplings receive light.",
+  "role": "young tree",
+  "layer": "nature",
+  "anchor": "edge",
+  "zone": [
+   "canopy margin"
+  ]
+ },
+ "C15": {
+  "text": "Space crowns around clearings so paths remain visible.",
+  "role": "mature tree",
+  "layer": "nature",
+  "anchor": "edge",
+  "group": "ring",
+  "zone": [
+   "clearing"
+  ],
+  "keep": [
+   "path",
+   "sightline"
+  ]
+ },
+ "C16": {
+  "text": "Place on stable ground with a clear root spread to suggest age.",
+  "role": "gnarled tree",
+  "layer": "nature",
+  "anchor": "free",
+  "ground": [
+   "dry"
+  ],
+  "clear": {
+   "around": 1
+  }
+ },
+ "C17": {
+  "text": "Scatter near stressed stands to indicate drought or disease.",
+  "role": "dead tree",
+  "layer": "nature",
+  "anchor": "free",
+  "group": "scatter",
+  "near": [
+   "tree"
+  ],
+  "zone": [
+   "stressed stand"
+  ]
+ },
+ "C18": {
+  "text": "Set near a stump with the root end toward it to suggest a recent fall.",
+  "role": "fallen tree",
+  "layer": "nature",
+  "anchor": "free",
+  "near": [
+   "stump"
+  ],
+  "face": "stump"
+ },
+ "C19": {
+  "text": "Lay along a slope below a dead stand with a route around the trunk.",
+  "role": "fallen dead tree",
+  "layer": "nature",
+  "anchor": "along",
+  "ground": [
+   "slope"
+  ],
+  "near": [
+   "dead tree"
+  ],
+  "keep": [
+   "path"
+  ],
+  "clear": {
+   "around": 1
+  }
+ },
+ "C20": {
+  "text": "Group near cut clearings where logging access is plausible.",
+  "role": "stump",
+  "layer": "nature",
+  "anchor": "free",
+  "group": "cluster",
+  "near": [
+   "clearing"
+  ],
+  "zone": [
+   "cut clearing"
+  ]
+ },
+ "C21": {
+  "text": "Break up clearing edges in uneven groups without masking entrances.",
+  "role": "bush",
+  "layer": "nature",
+  "anchor": "edge",
+  "group": "cluster",
+  "zone": [
+   "clearing"
+  ],
+  "keep": [
+   "approach"
+  ]
+ },
+ "C22": {
+  "text": "Scatter near exposed bedrock where fragments weather loose.",
+  "role": "rock",
+  "layer": "nature",
+  "anchor": "free",
+  "group": "scatter",
+  "near": [
+   "outcrop"
+  ],
+  "ground": [
+   "rock"
+  ]
+ },
+ "C23": {
+  "text": "Anchor at a cliff foot with smaller rocks outward to mimic rockfall.",
+  "role": "boulder cluster",
+  "layer": "nature",
+  "anchor": "edge",
+  "group": "cluster",
+  "adjoin": [
+   "cliff"
+  ]
+ },
+ "C24": {
+  "text": "Link along a contour with exposed faces downhill to show the grade change.",
+  "role": "cliff",
+  "layer": "nature",
+  "anchor": "along",
+  "group": "run",
+  "face": "downhill",
+  "ground": [
+   "slope"
+  ],
+  "join": "contour line"
+ },
+ "C25": {
+  "text": "Use only in marsh or coast in clumps of 3\u20137 along shallow sheltered water where reeds can root.",
+  "role": "reeds",
+  "layer": "nature",
+  "anchor": "along",
+  "group": "cluster",
+  "near": [
+   "water"
+  ],
+  "ground": [
+   "wet"
+  ],
+  "zone": [
+   "marsh",
+   "coast"
+  ]
+ },
+ "C26": {
+  "text": "Cluster near decaying wood in damp shade where fungi can grow.",
+  "role": "mushrooms",
+  "layer": "nature",
+  "anchor": "free",
+  "group": "cluster",
+  "near": [
+   "fallen tree",
+   "dead tree",
+   "stump"
+  ],
+  "ground": [
+   "wet"
+  ],
+  "zone": [
+   "shade"
+  ]
+ },
+ "C27": {
+  "text": "Face the opening toward a quiet clearing above flood level so animals can enter.",
+  "role": "animal den",
+  "layer": "nature",
+  "anchor": "free",
+  "face": "clearing",
+  "ground": [
+   "raised"
+  ],
+  "clear": {
+   "front": 1
+  }
+ },
+ "C28": {
+  "text": "Follow an old foundation line with debris on both sides to show collapse.",
+  "role": "ruined wall",
+  "layer": "landmark",
+  "anchor": "along",
+  "group": "run",
+  "join": "old foundation line"
+ },
+ "C29": {
+  "text": "Set beside an old route with a clear offering space so visitors can stop.",
+  "role": "shrine",
+  "layer": "landmark",
+  "anchor": "along",
+  "near": [
+   "path"
+  ],
+  "clear": {
+   "front": 1
+  }
+ },
+ "C30": {
+  "text": "Place on a visible rise away from busy paths to preserve the silhouette.",
+  "role": "standing stones",
+  "layer": "landmark",
+  "anchor": "free",
+  "ground": [
+   "raised"
+  ],
+  "away": [
+   "path"
+  ]
+ },
+ "C31": {
+  "text": "Span a narrow stream with both ends on stable banks so the deck connects paths.",
+  "role": "whole bridge",
+  "layer": "landmark",
+  "anchor": "over",
+  "adjoin": [
+   "riverbank",
+   "path"
+  ],
+  "zone": [
+   "stream"
+  ],
+  "join": "paths on both banks across a narrow stream"
+ },
+ "C32": {
+  "text": "Align broken ends with former approaches and provide a detour around the gap.",
+  "role": "broken bridge",
+  "layer": "landmark",
+  "anchor": "over",
+  "near": [
+   "path"
+  ],
+  "keep": [
+   "path"
+  ],
+  "zone": [
+   "stream"
+  ],
+  "join": "former approaches"
+ },
+ "C33": {
+  "text": "Use on firm ground near former habitation away from polluted runoff.",
+  "role": "well",
+  "layer": "landmark",
+  "anchor": "free",
+  "ground": [
+   "dry"
+  ],
+  "near": [
+   "ruined wall"
+  ],
+  "away": [
+   "runoff"
+  ]
+ },
+ "C34": {
+  "text": "Place before a fork with arms aligned to destinations so choices are visible.",
+  "role": "signpost",
+  "layer": "landmark",
+  "anchor": "along",
+  "near": [
+   "fork"
+  ],
+  "face": "path"
+ },
+ "P01": {
+  "text": "Across harvested strips where cut stalks remain.",
+  "role": "stubble",
+  "layer": "ground",
+  "anchor": "free",
+  "ground": [
+   "soil"
+  ],
+  "zone": [
+   "harvested strip"
+  ]
+ },
+ "P02": {
+  "text": "Along field rows so adjacent furrows align.",
+  "role": "plough soil",
+  "layer": "ground",
+  "anchor": "along",
+  "group": "row",
+  "ground": [
+   "soil"
+  ],
+  "zone": [
+   "field"
+  ],
+  "join": "adjacent furrows"
+ },
+ "P03": {
+  "text": "Inside grazing enclosures where grass stays short.",
+  "role": "pasture",
+  "layer": "ground",
+  "anchor": "free",
+  "ground": [
+   "grass"
+  ],
+  "zone": [
+   "grazing enclosure"
+  ]
+ },
+ "P04": {
+  "text": "Near drying racks where hay is gathered.",
+  "role": "hay",
+  "layer": "ground",
+  "anchor": "free",
+  "near": [
+   "drying rack"
+  ]
+ },
+ "P05": {
+  "text": "Downwind of threshing yards where husks scatter.",
+  "role": "chaff",
+  "layer": "ground",
+  "anchor": "free",
+  "group": "scatter",
+  "near": [
+   "threshing yard"
+  ]
+ },
+ "P06": {
+  "text": "On resting plots where weeds recolonise.",
+  "role": "fallow soil",
+  "layer": "ground",
+  "anchor": "free",
+  "ground": [
+   "soil"
+  ],
+  "zone": [
+   "fallow plot"
+  ]
+ },
+ "P07": {
+  "text": "Overlap both terrains in staggered patches so the seam follows the land toward Hills.",
+  "role": "boundary blend",
+  "layer": "edge",
+  "anchor": "edge",
+  "group": "scatter",
+  "zone": [
+   "zone boundary"
+  ],
+  "join": "farmland and hills terrain"
+ },
+ "P08": {
+  "text": "Connect landmarks through gentle grades so travellers have a continuous route.",
+  "role": "path",
+  "layer": "ground",
+  "anchor": "along",
+  "group": "run",
+  "join": "landmarks via gentle grades"
+ },
+ "P09": {
+  "text": "Join upstream and downstream banks with the wet side inward to maintain flow.",
+  "role": "riverbank",
+  "layer": "edge",
+  "anchor": "along",
+  "group": "run",
+  "adjoin": [
+   "water"
+  ],
+  "face": "water",
+  "ground": [
+   "wet"
+  ],
+  "keep": [
+   "water-flow"
+  ],
+  "join": "upstream and downstream banks"
+ },
+ "P10": {
+  "text": "Curve around a basin with the wet edge inward so the shoreline closes.",
+  "role": "lake shore",
+  "layer": "edge",
+  "anchor": "along",
+  "group": "ring",
+  "adjoin": [
+   "water"
+  ],
+  "face": "water",
+  "ground": [
+   "wet"
+  ],
+  "zone": [
+   "basin"
+  ],
+  "join": "closed shoreline around a basin"
+ },
+ "P11": {
+  "text": "Use in cold weather on shaded or sheltered ground where snow persists.",
+  "role": "snow patch",
+  "layer": "decal",
+  "anchor": "free",
+  "ground": [
+   "snow"
+  ],
+  "zone": [
+   "shaded ground",
+   "sheltered ground"
+  ]
+ },
+ "P12": {
+  "text": "Cluster beside wet tracks where traffic breaks the surface.",
+  "role": "mud",
+  "layer": "decal",
+  "anchor": "along",
+  "group": "cluster",
+  "near": [
+   "track"
+  ],
+  "ground": [
+   "wet",
+   "mud"
+  ]
+ },
+ "P13": {
+  "text": "Place in low spots after rain or thaw so water has a source.",
+  "role": "puddle",
+  "layer": "decal",
+  "anchor": "free",
+  "ground": [
+   "low"
+  ]
+ },
+ "P14": {
+  "text": "Use at canopy margins where saplings receive light.",
+  "role": "young tree",
+  "layer": "nature",
+  "anchor": "edge",
+  "zone": [
+   "canopy margin"
+  ]
+ },
+ "P15": {
+  "text": "Space crowns around clearings so paths remain visible.",
+  "role": "mature tree",
+  "layer": "nature",
+  "anchor": "edge",
+  "group": "ring",
+  "zone": [
+   "clearing"
+  ],
+  "keep": [
+   "path",
+   "sightline"
+  ]
+ },
+ "P16": {
+  "text": "Place on stable ground with a clear root spread to suggest age.",
+  "role": "gnarled tree",
+  "layer": "nature",
+  "anchor": "free",
+  "ground": [
+   "dry"
+  ],
+  "clear": {
+   "around": 1
+  }
+ },
+ "P17": {
+  "text": "Scatter near stressed stands to indicate drought or disease.",
+  "role": "dead tree",
+  "layer": "nature",
+  "anchor": "free",
+  "group": "scatter",
+  "near": [
+   "tree"
+  ],
+  "zone": [
+   "stressed stand"
+  ]
+ },
+ "P18": {
+  "text": "Set near a stump with the root end toward it to suggest a recent fall.",
+  "role": "fallen tree",
+  "layer": "nature",
+  "anchor": "free",
+  "near": [
+   "stump"
+  ],
+  "face": "stump"
+ },
+ "P19": {
+  "text": "Lay along a slope below a dead stand with a route around the trunk.",
+  "role": "fallen dead tree",
+  "layer": "nature",
+  "anchor": "along",
+  "ground": [
+   "slope"
+  ],
+  "near": [
+   "dead tree"
+  ],
+  "keep": [
+   "path"
+  ],
+  "clear": {
+   "around": 1
+  }
+ },
+ "P20": {
+  "text": "Group near cut clearings where logging access is plausible.",
+  "role": "stump",
+  "layer": "nature",
+  "anchor": "free",
+  "group": "cluster",
+  "near": [
+   "clearing"
+  ],
+  "zone": [
+   "cut clearing"
+  ]
+ },
+ "P21": {
+  "text": "Break up clearing edges in uneven groups without masking entrances.",
+  "role": "bush",
+  "layer": "nature",
+  "anchor": "edge",
+  "group": "cluster",
+  "zone": [
+   "clearing"
+  ],
+  "keep": [
+   "approach"
+  ]
+ },
+ "P22": {
+  "text": "Scatter near exposed bedrock where fragments weather loose.",
+  "role": "rock",
+  "layer": "nature",
+  "anchor": "free",
+  "group": "scatter",
+  "near": [
+   "outcrop"
+  ],
+  "ground": [
+   "rock"
+  ]
+ },
+ "P23": {
+  "text": "Anchor at a cliff foot with smaller rocks outward to mimic rockfall.",
+  "role": "boulder cluster",
+  "layer": "nature",
+  "anchor": "edge",
+  "group": "cluster",
+  "adjoin": [
+   "cliff"
+  ]
+ },
+ "P24": {
+  "text": "Reference only in this zone. Link along a contour with exposed faces downhill to show the grade change.",
+  "role": "cliff",
+  "layer": "nature",
+  "anchor": "along",
+  "group": "run",
+  "face": "downhill",
+  "ground": [
+   "slope"
+  ],
+  "join": "contour line",
+  "skip": true
+ },
+ "P25": {
+  "text": "Use only in marsh or coast in clumps of 3\u20137 along shallow sheltered water where reeds can root.",
+  "role": "reeds",
+  "layer": "nature",
+  "anchor": "along",
+  "group": "cluster",
+  "near": [
+   "water"
+  ],
+  "ground": [
+   "wet"
+  ],
+  "zone": [
+   "marsh",
+   "coast"
+  ]
+ },
+ "P26": {
+  "text": "Cluster near decaying wood in damp shade where fungi can grow.",
+  "role": "mushrooms",
+  "layer": "nature",
+  "anchor": "free",
+  "group": "cluster",
+  "near": [
+   "fallen tree",
+   "dead tree",
+   "stump"
+  ],
+  "ground": [
+   "wet"
+  ],
+  "zone": [
+   "shade"
+  ]
+ },
+ "P27": {
+  "text": "Face the opening toward a quiet clearing above flood level so animals can enter.",
+  "role": "animal den",
+  "layer": "nature",
+  "anchor": "free",
+  "face": "clearing",
+  "ground": [
+   "raised"
+  ],
+  "clear": {
+   "front": 1
+  }
+ },
+ "P28": {
+  "text": "Follow an old foundation line with debris on both sides to show collapse.",
+  "role": "ruined wall",
+  "layer": "landmark",
+  "anchor": "along",
+  "group": "run",
+  "join": "old foundation line"
+ },
+ "P29": {
+  "text": "Set beside an old route with a clear offering space so visitors can stop.",
+  "role": "shrine",
+  "layer": "landmark",
+  "anchor": "along",
+  "near": [
+   "path"
+  ],
+  "clear": {
+   "front": 1
+  }
+ },
+ "P30": {
+  "text": "Place on a visible rise away from busy paths to preserve the silhouette.",
+  "role": "standing stones",
+  "layer": "landmark",
+  "anchor": "free",
+  "ground": [
+   "raised"
+  ],
+  "away": [
+   "path"
+  ]
+ },
+ "P31": {
+  "text": "Span a narrow stream with both ends on stable banks so the deck connects paths.",
+  "role": "whole bridge",
+  "layer": "landmark",
+  "anchor": "over",
+  "adjoin": [
+   "riverbank",
+   "path"
+  ],
+  "zone": [
+   "stream"
+  ],
+  "join": "paths on both banks across a narrow stream"
+ },
+ "P32": {
+  "text": "Align broken ends with former approaches and provide a detour around the gap.",
+  "role": "broken bridge",
+  "layer": "landmark",
+  "anchor": "over",
+  "near": [
+   "path"
+  ],
+  "keep": [
+   "path"
+  ],
+  "zone": [
+   "stream"
+  ],
+  "join": "former approaches"
+ },
+ "P33": {
+  "text": "Use on firm ground near former habitation away from polluted runoff.",
+  "role": "well",
+  "layer": "landmark",
+  "anchor": "free",
+  "ground": [
+   "dry"
+  ],
+  "near": [
+   "ruined wall"
+  ],
+  "away": [
+   "runoff"
+  ]
+ },
+ "P34": {
+  "text": "Place before a fork with arms aligned to destinations so choices are visible.",
+  "role": "signpost",
+  "layer": "landmark",
+  "anchor": "along",
+  "near": [
+   "fork"
+  ],
+  "face": "path"
+ },
+ "H01": {
+  "text": "On grazed ridges where grass stays short.",
+  "role": "short turf",
+  "layer": "ground",
+  "anchor": "free",
+  "ground": [
+   "grass",
+   "raised"
+  ],
+  "zone": [
+   "ridge"
+  ]
+ },
+ "H02": {
+  "text": "On uncultivated slopes where heather spreads.",
+  "role": "heather",
+  "layer": "ground",
+  "anchor": "free",
+  "ground": [
+   "slope"
+  ]
+ },
+ "H03": {
+  "text": "Below crags where loose stones slide.",
+  "role": "scree",
+  "layer": "ground",
+  "anchor": "free",
+  "ground": [
+   "rock",
+   "slope"
+  ],
+  "near": [
+   "cliff"
+  ]
+ },
+ "H04": {
+  "text": "Along exposed scarps where pale bedrock shows.",
+  "role": "chalk",
+  "layer": "ground",
+  "anchor": "along",
+  "ground": [
+   "rock",
+   "slope"
+  ],
+  "zone": [
+   "scarp"
+  ]
+ },
+ "H05": {
+  "text": "In shaded gullies where moisture persists.",
+  "role": "moss",
+  "layer": "ground",
+  "anchor": "free",
+  "ground": [
+   "wet",
+   "low"
+  ],
+  "zone": [
+   "gully"
+  ]
+ },
+ "H06": {
+  "text": "On lower slopes sheltered from wind.",
+  "role": "rough grass",
+  "layer": "ground",
+  "anchor": "free",
+  "ground": [
+   "slope",
+   "grass"
+  ],
+  "zone": [
+   "lower slope"
+  ]
+ },
+ "H07": {
+  "text": "Overlap both terrains in staggered patches so the seam follows the land toward Frozen North.",
+  "role": "boundary blend",
+  "layer": "edge",
+  "anchor": "edge",
+  "group": "scatter",
+  "zone": [
+   "zone boundary"
+  ],
+  "join": "hills and frozen north terrain"
+ },
+ "H08": {
+  "text": "Connect landmarks through gentle grades so travellers have a continuous route.",
+  "role": "path",
+  "layer": "ground",
+  "anchor": "along",
+  "group": "run",
+  "join": "landmarks via gentle grades"
+ },
+ "H09": {
+  "text": "Join upstream and downstream banks with the wet side inward to maintain flow.",
+  "role": "riverbank",
+  "layer": "edge",
+  "anchor": "along",
+  "group": "run",
+  "adjoin": [
+   "water"
+  ],
+  "face": "water",
+  "ground": [
+   "wet"
+  ],
+  "keep": [
+   "water-flow"
+  ],
+  "join": "upstream and downstream banks"
+ },
+ "H10": {
+  "text": "Curve around a basin with the wet edge inward so the shoreline closes.",
+  "role": "lake shore",
+  "layer": "edge",
+  "anchor": "along",
+  "group": "ring",
+  "adjoin": [
+   "water"
+  ],
+  "face": "water",
+  "ground": [
+   "wet"
+  ],
+  "zone": [
+   "basin"
+  ],
+  "join": "closed shoreline around a basin"
+ },
+ "H11": {
+  "text": "Use in cold weather on shaded or sheltered ground where snow persists.",
+  "role": "snow patch",
+  "layer": "decal",
+  "anchor": "free",
+  "ground": [
+   "snow"
+  ],
+  "zone": [
+   "shaded ground",
+   "sheltered ground"
+  ]
+ },
+ "H12": {
+  "text": "Cluster beside wet tracks where traffic breaks the surface.",
+  "role": "mud",
+  "layer": "decal",
+  "anchor": "along",
+  "group": "cluster",
+  "near": [
+   "track"
+  ],
+  "ground": [
+   "wet",
+   "mud"
+  ]
+ },
+ "H13": {
+  "text": "Place in low spots after rain or thaw so water has a source.",
+  "role": "puddle",
+  "layer": "decal",
+  "anchor": "free",
+  "ground": [
+   "low"
+  ]
+ },
+ "H14": {
+  "text": "Use at canopy margins where saplings receive light.",
+  "role": "young tree",
+  "layer": "nature",
+  "anchor": "edge",
+  "zone": [
+   "canopy margin"
+  ]
+ },
+ "H15": {
+  "text": "Space crowns around clearings so paths remain visible.",
+  "role": "mature tree",
+  "layer": "nature",
+  "anchor": "edge",
+  "group": "ring",
+  "zone": [
+   "clearing"
+  ],
+  "keep": [
+   "path",
+   "sightline"
+  ]
+ },
+ "H16": {
+  "text": "Place on stable ground with a clear root spread to suggest age.",
+  "role": "gnarled tree",
+  "layer": "nature",
+  "anchor": "free",
+  "ground": [
+   "dry"
+  ],
+  "clear": {
+   "around": 1
+  }
+ },
+ "H17": {
+  "text": "Scatter near stressed stands to indicate drought or disease.",
+  "role": "dead tree",
+  "layer": "nature",
+  "anchor": "free",
+  "group": "scatter",
+  "near": [
+   "tree"
+  ],
+  "zone": [
+   "stressed stand"
+  ]
+ },
+ "H18": {
+  "text": "Set near a stump with the root end toward it to suggest a recent fall.",
+  "role": "fallen tree",
+  "layer": "nature",
+  "anchor": "free",
+  "near": [
+   "stump"
+  ],
+  "face": "stump"
+ },
+ "H19": {
+  "text": "Lay along a slope below a dead stand with a route around the trunk.",
+  "role": "fallen dead tree",
+  "layer": "nature",
+  "anchor": "along",
+  "ground": [
+   "slope"
+  ],
+  "near": [
+   "dead tree"
+  ],
+  "keep": [
+   "path"
+  ],
+  "clear": {
+   "around": 1
+  }
+ },
+ "H20": {
+  "text": "Group near cut clearings where logging access is plausible.",
+  "role": "stump",
+  "layer": "nature",
+  "anchor": "free",
+  "group": "cluster",
+  "near": [
+   "clearing"
+  ],
+  "zone": [
+   "cut clearing"
+  ]
+ },
+ "H21": {
+  "text": "Break up clearing edges in uneven groups without masking entrances.",
+  "role": "bush",
+  "layer": "nature",
+  "anchor": "edge",
+  "group": "cluster",
+  "zone": [
+   "clearing"
+  ],
+  "keep": [
+   "approach"
+  ]
+ },
+ "H22": {
+  "text": "Scatter near exposed bedrock where fragments weather loose.",
+  "role": "rock",
+  "layer": "nature",
+  "anchor": "free",
+  "group": "scatter",
+  "near": [
+   "outcrop"
+  ],
+  "ground": [
+   "rock"
+  ]
+ },
+ "H23": {
+  "text": "Anchor at a cliff foot with smaller rocks outward to mimic rockfall.",
+  "role": "boulder cluster",
+  "layer": "nature",
+  "anchor": "edge",
+  "group": "cluster",
+  "adjoin": [
+   "cliff"
+  ]
+ },
+ "H24": {
+  "text": "Reference only in this zone. Link along a contour with exposed faces downhill to show the grade change.",
+  "role": "cliff",
+  "layer": "nature",
+  "anchor": "along",
+  "group": "run",
+  "face": "downhill",
+  "ground": [
+   "slope"
+  ],
+  "join": "contour line",
+  "skip": true
+ },
+ "H25": {
+  "text": "Use only in marsh or coast in clumps of 3\u20137 along shallow sheltered water where reeds can root.",
+  "role": "reeds",
+  "layer": "nature",
+  "anchor": "along",
+  "group": "cluster",
+  "near": [
+   "water"
+  ],
+  "ground": [
+   "wet"
+  ],
+  "zone": [
+   "marsh",
+   "coast"
+  ]
+ },
+ "H26": {
+  "text": "Cluster near decaying wood in damp shade where fungi can grow.",
+  "role": "mushrooms",
+  "layer": "nature",
+  "anchor": "free",
+  "group": "cluster",
+  "near": [
+   "fallen tree",
+   "dead tree",
+   "stump"
+  ],
+  "ground": [
+   "wet"
+  ],
+  "zone": [
+   "shade"
+  ]
+ },
+ "H27": {
+  "text": "Face the opening toward a quiet clearing above flood level so animals can enter.",
+  "role": "animal den",
+  "layer": "nature",
+  "anchor": "free",
+  "face": "clearing",
+  "ground": [
+   "raised"
+  ],
+  "clear": {
+   "front": 1
+  }
+ },
+ "H28": {
+  "text": "Follow an old foundation line with debris on both sides to show collapse.",
+  "role": "ruined wall",
+  "layer": "landmark",
+  "anchor": "along",
+  "group": "run",
+  "join": "old foundation line"
+ },
+ "H29": {
+  "text": "Set beside an old route with a clear offering space so visitors can stop.",
+  "role": "shrine",
+  "layer": "landmark",
+  "anchor": "along",
+  "near": [
+   "path"
+  ],
+  "clear": {
+   "front": 1
+  }
+ },
+ "H30": {
+  "text": "Place on a visible rise away from busy paths to preserve the silhouette.",
+  "role": "standing stones",
+  "layer": "landmark",
+  "anchor": "free",
+  "ground": [
+   "raised"
+  ],
+  "away": [
+   "path"
+  ]
+ },
+ "H31": {
+  "text": "Span a narrow stream with both ends on stable banks so the deck connects paths.",
+  "role": "whole bridge",
+  "layer": "landmark",
+  "anchor": "over",
+  "adjoin": [
+   "riverbank",
+   "path"
+  ],
+  "zone": [
+   "stream"
+  ],
+  "join": "paths on both banks across a narrow stream"
+ },
+ "H32": {
+  "text": "Align broken ends with former approaches and provide a detour around the gap.",
+  "role": "broken bridge",
+  "layer": "landmark",
+  "anchor": "over",
+  "near": [
+   "path"
+  ],
+  "keep": [
+   "path"
+  ],
+  "zone": [
+   "stream"
+  ],
+  "join": "former approaches"
+ },
+ "H33": {
+  "text": "Use on firm ground near former habitation away from polluted runoff.",
+  "role": "well",
+  "layer": "landmark",
+  "anchor": "free",
+  "ground": [
+   "dry"
+  ],
+  "near": [
+   "ruined wall"
+  ],
+  "away": [
+   "runoff"
+  ]
+ },
+ "H34": {
+  "text": "Place before a fork with arms aligned to destinations so choices are visible.",
+  "role": "signpost",
+  "layer": "landmark",
+  "anchor": "along",
+  "near": [
+   "fork"
+  ],
+  "face": "path"
+ },
+ "V01": {
+  "text": "Use a dry outer pitch facing the common area so a scout can leave quickly.",
+  "role": "small tent",
+  "layer": "camp",
+  "anchor": "edge",
+  "ground": [
+   "dry"
+  ],
+  "face": "centre",
+  "zone": [
+   "camp"
+  ]
+ },
+ "V02": {
+  "text": "Set on level ground with a clear flap approach for sleeping pairs.",
+  "role": "medium tent",
+  "layer": "camp",
+  "anchor": "free",
+  "clear": {
+   "front": 1
+  },
+  "zone": [
+   "camp"
+  ]
+ },
+ "V03": {
+  "text": "Use the protected rear with a direct aisle to the gate for briefings.",
+  "role": "large tent",
+  "layer": "camp",
+  "anchor": "edge",
+  "face": "gate",
+  "keep": [
+   "path"
+  ],
+  "zone": [
+   "camp rear"
+  ]
+ },
+ "V04": {
+  "text": "Keep under cover on dry ground away from embers for safe rest.",
+  "role": "bedroll",
+  "layer": "camp",
+  "anchor": "free",
+  "ground": [
+   "dry"
+  ],
+  "away": [
+   "fire"
+  ],
+  "zone": [
+   "tent"
+  ]
+ },
+ "V05": {
+  "text": "Use a clear central patch away from fabric and leave room to tend the pot.",
+  "role": "cookfire",
+  "layer": "camp",
+  "anchor": "centre",
+  "away": [
+   "tent"
+  ],
+  "clear": {
+   "around": 1
+  },
+  "zone": [
+   "camp"
+  ]
+ },
+ "V06": {
+  "text": "Keep beside the supply tent off the main aisle so loads stay accessible.",
+  "role": "supply crates",
+  "layer": "camp",
+  "anchor": "free",
+  "near": [
+   "supply tent"
+  ],
+  "keep": [
+   "path"
+  ],
+  "clear": {
+   "front": 1
+  }
+ },
+ "V07": {
+  "text": "Face the muster point near the gate so guards can arm quickly.",
+  "role": "weapon rack",
+  "layer": "camp",
+  "anchor": "free",
+  "near": [
+   "gate",
+   "muster point"
+  ],
+  "face": "muster point"
+ },
+ "V08": {
+  "text": "Join sections around exposed approaches to channel entry.",
+  "role": "palisade",
+  "layer": "camp",
+  "anchor": "edge",
+  "group": "run",
+  "near": [
+   "approach"
+  ],
+  "join": "palisade sections"
+ },
+ "V09": {
+  "text": "Connect two runs at a bend to close a flank.",
+  "role": "palisade corner",
+  "layer": "camp",
+  "anchor": "corner",
+  "adjoin": [
+   "palisade"
+  ],
+  "join": "two palisade runs at a bend"
+ },
+ "V10": {
+  "text": "Place at a high corner with clear sight past tents to cover the approach.",
+  "role": "watch post",
+  "layer": "camp",
+  "anchor": "corner",
+  "ground": [
+   "raised"
+  ],
+  "face": "approach"
+ },
+ "V11": {
+  "text": "Face arriving travellers near the command tent to identify ownership.",
+  "role": "banner",
+  "layer": "camp",
+  "anchor": "free",
+  "near": [
+   "large tent"
+  ],
+  "face": "approach"
+ },
+ "V12": {
+  "text": "Park inside the entrance with turning space so resupply stays clear of tents.",
+  "role": "cart",
+  "layer": "camp",
+  "anchor": "threshold",
+  "near": [
+   "gate"
+  ],
+  "away": [
+   "tent"
+  ],
+  "clear": {
+   "around": 1
+  }
+ },
+ "R01": {
+  "text": "Use a dry outer pitch facing the common area so a scout can leave quickly.",
+  "role": "small tent",
+  "layer": "camp",
+  "anchor": "edge",
+  "ground": [
+   "dry"
+  ],
+  "face": "centre",
+  "zone": [
+   "camp"
+  ]
+ },
+ "R02": {
+  "text": "Set on level ground with a clear flap approach for sleeping pairs.",
+  "role": "medium tent",
+  "layer": "camp",
+  "anchor": "free",
+  "clear": {
+   "front": 1
+  },
+  "zone": [
+   "camp"
+  ]
+ },
+ "R03": {
+  "text": "Use the protected rear with a direct aisle to the gate for briefings.",
+  "role": "large tent",
+  "layer": "camp",
+  "anchor": "edge",
+  "face": "gate",
+  "keep": [
+   "path"
+  ],
+  "zone": [
+   "camp rear"
+  ]
+ },
+ "R04": {
+  "text": "Keep under cover on dry ground away from embers for safe rest.",
+  "role": "bedroll",
+  "layer": "camp",
+  "anchor": "free",
+  "ground": [
+   "dry"
+  ],
+  "away": [
+   "fire"
+  ],
+  "zone": [
+   "tent"
+  ]
+ },
+ "R05": {
+  "text": "Use a clear central patch away from fabric and leave room to tend the pot.",
+  "role": "cookfire",
+  "layer": "camp",
+  "anchor": "centre",
+  "away": [
+   "tent"
+  ],
+  "clear": {
+   "around": 1
+  },
+  "zone": [
+   "camp"
+  ]
+ },
+ "R06": {
+  "text": "Keep beside the supply tent off the main aisle so loads stay accessible.",
+  "role": "supply crates",
+  "layer": "camp",
+  "anchor": "free",
+  "near": [
+   "supply tent"
+  ],
+  "keep": [
+   "path"
+  ],
+  "clear": {
+   "front": 1
+  }
+ },
+ "R07": {
+  "text": "Face the muster point near the gate so guards can arm quickly.",
+  "role": "weapon rack",
+  "layer": "camp",
+  "anchor": "free",
+  "near": [
+   "gate",
+   "muster point"
+  ],
+  "face": "muster point"
+ },
+ "R08": {
+  "text": "Join sections around exposed approaches to channel entry.",
+  "role": "palisade",
+  "layer": "camp",
+  "anchor": "edge",
+  "group": "run",
+  "near": [
+   "approach"
+  ],
+  "join": "palisade sections"
+ },
+ "R09": {
+  "text": "Connect two runs at a bend to close a flank.",
+  "role": "palisade corner",
+  "layer": "camp",
+  "anchor": "corner",
+  "adjoin": [
+   "palisade"
+  ],
+  "join": "two palisade runs at a bend"
+ },
+ "R10": {
+  "text": "Place at a high corner with clear sight past tents to cover the approach.",
+  "role": "watch post",
+  "layer": "camp",
+  "anchor": "corner",
+  "ground": [
+   "raised"
+  ],
+  "face": "approach"
+ },
+ "R11": {
+  "text": "Face arriving travellers near the command tent to identify ownership.",
+  "role": "banner",
+  "layer": "camp",
+  "anchor": "free",
+  "near": [
+   "large tent"
+  ],
+  "face": "approach"
+ },
+ "R12": {
+  "text": "Park inside the entrance with turning space so resupply stays clear of tents.",
+  "role": "cart",
+  "layer": "camp",
+  "anchor": "threshold",
+  "near": [
+   "gate"
+  ],
+  "away": [
+   "tent"
+  ],
+  "clear": {
+   "around": 1
+  }
+ },
+ "T01": {
+  "text": "Use a dry outer pitch facing the common area so a scout can leave quickly.",
+  "role": "small tent",
+  "layer": "camp",
+  "anchor": "edge",
+  "ground": [
+   "dry"
+  ],
+  "face": "centre",
+  "zone": [
+   "camp"
+  ]
+ },
+ "T02": {
+  "text": "Set on level ground with a clear flap approach for sleeping pairs.",
+  "role": "medium tent",
+  "layer": "camp",
+  "anchor": "free",
+  "clear": {
+   "front": 1
+  },
+  "zone": [
+   "camp"
+  ]
+ },
+ "T03": {
+  "text": "Use the protected rear with a direct aisle to the gate for briefings.",
+  "role": "large tent",
+  "layer": "camp",
+  "anchor": "edge",
+  "face": "gate",
+  "keep": [
+   "path"
+  ],
+  "zone": [
+   "camp rear"
+  ]
+ },
+ "T04": {
+  "text": "Keep under cover on dry ground away from embers for safe rest.",
+  "role": "bedroll",
+  "layer": "camp",
+  "anchor": "free",
+  "ground": [
+   "dry"
+  ],
+  "away": [
+   "fire"
+  ],
+  "zone": [
+   "tent"
+  ]
+ },
+ "T05": {
+  "text": "Use a clear central patch away from fabric and leave room to tend the pot.",
+  "role": "cookfire",
+  "layer": "camp",
+  "anchor": "centre",
+  "away": [
+   "tent"
+  ],
+  "clear": {
+   "around": 1
+  },
+  "zone": [
+   "camp"
+  ]
+ },
+ "T06": {
+  "text": "Keep beside the supply tent off the main aisle so loads stay accessible.",
+  "role": "supply crates",
+  "layer": "camp",
+  "anchor": "free",
+  "near": [
+   "supply tent"
+  ],
+  "keep": [
+   "path"
+  ],
+  "clear": {
+   "front": 1
+  }
+ },
+ "T07": {
+  "text": "Face the muster point near the gate so guards can arm quickly.",
+  "role": "weapon rack",
+  "layer": "camp",
+  "anchor": "free",
+  "near": [
+   "gate",
+   "muster point"
+  ],
+  "face": "muster point"
+ },
+ "T08": {
+  "text": "Join sections around exposed approaches to channel entry.",
+  "role": "palisade",
+  "layer": "camp",
+  "anchor": "edge",
+  "group": "run",
+  "near": [
+   "approach"
+  ],
+  "join": "palisade sections"
+ },
+ "T09": {
+  "text": "Connect two runs at a bend to close a flank.",
+  "role": "palisade corner",
+  "layer": "camp",
+  "anchor": "corner",
+  "adjoin": [
+   "palisade"
+  ],
+  "join": "two palisade runs at a bend"
+ },
+ "T10": {
+  "text": "Place at a high corner with clear sight past tents to cover the approach.",
+  "role": "watch post",
+  "layer": "camp",
+  "anchor": "corner",
+  "ground": [
+   "raised"
+  ],
+  "face": "approach"
+ },
+ "T11": {
+  "text": "Face arriving travellers near the command tent to identify ownership.",
+  "role": "banner",
+  "layer": "camp",
+  "anchor": "free",
+  "near": [
+   "large tent"
+  ],
+  "face": "approach"
+ },
+ "T12": {
+  "text": "Park inside the entrance with turning space so resupply stays clear of tents.",
+  "role": "cart",
+  "layer": "camp",
+  "anchor": "threshold",
+  "near": [
+   "gate"
+  ],
+  "away": [
+   "tent"
+  ],
+  "clear": {
+   "around": 1
+  }
+ },
+ "U01": {
+  "text": "Use a dry outer pitch facing the common area so a scout can leave quickly.",
+  "role": "small tent",
+  "layer": "camp",
+  "anchor": "edge",
+  "ground": [
+   "dry"
+  ],
+  "face": "centre",
+  "zone": [
+   "camp"
+  ]
+ },
+ "U02": {
+  "text": "Set on level ground with a clear flap approach for sleeping pairs.",
+  "role": "medium tent",
+  "layer": "camp",
+  "anchor": "free",
+  "clear": {
+   "front": 1
+  },
+  "zone": [
+   "camp"
+  ]
+ },
+ "U03": {
+  "text": "Use the protected rear with a direct aisle to the gate for briefings.",
+  "role": "large tent",
+  "layer": "camp",
+  "anchor": "edge",
+  "face": "gate",
+  "keep": [
+   "path"
+  ],
+  "zone": [
+   "camp rear"
+  ]
+ },
+ "U04": {
+  "text": "Keep under cover on dry ground away from embers for safe rest.",
+  "role": "bedroll",
+  "layer": "camp",
+  "anchor": "free",
+  "ground": [
+   "dry"
+  ],
+  "away": [
+   "fire"
+  ],
+  "zone": [
+   "tent"
+  ]
+ },
+ "U05": {
+  "text": "Use a clear central patch away from fabric and leave room to tend the pot.",
+  "role": "cookfire",
+  "layer": "camp",
+  "anchor": "centre",
+  "away": [
+   "tent"
+  ],
+  "clear": {
+   "around": 1
+  },
+  "zone": [
+   "camp"
+  ]
+ },
+ "U06": {
+  "text": "Keep beside the supply tent off the main aisle so loads stay accessible.",
+  "role": "supply crates",
+  "layer": "camp",
+  "anchor": "free",
+  "near": [
+   "supply tent"
+  ],
+  "keep": [
+   "path"
+  ],
+  "clear": {
+   "front": 1
+  }
+ },
+ "U07": {
+  "text": "Face the muster point near the gate so guards can arm quickly.",
+  "role": "weapon rack",
+  "layer": "camp",
+  "anchor": "free",
+  "near": [
+   "gate",
+   "muster point"
+  ],
+  "face": "muster point"
+ },
+ "U08": {
+  "text": "Join sections around exposed approaches to channel entry.",
+  "role": "palisade",
+  "layer": "camp",
+  "anchor": "edge",
+  "group": "run",
+  "near": [
+   "approach"
+  ],
+  "join": "palisade sections"
+ },
+ "U09": {
+  "text": "Connect two runs at a bend to close a flank.",
+  "role": "palisade corner",
+  "layer": "camp",
+  "anchor": "corner",
+  "adjoin": [
+   "palisade"
+  ],
+  "join": "two palisade runs at a bend"
+ },
+ "U10": {
+  "text": "Place at a high corner with clear sight past tents to cover the approach.",
+  "role": "watch post",
+  "layer": "camp",
+  "anchor": "corner",
+  "ground": [
+   "raised"
+  ],
+  "face": "approach"
+ },
+ "U11": {
+  "text": "Face arriving travellers near the command tent to identify ownership.",
+  "role": "banner",
+  "layer": "camp",
+  "anchor": "free",
+  "near": [
+   "large tent"
+  ],
+  "face": "approach"
+ },
+ "U12": {
+  "text": "Park inside the entrance with turning space so resupply stays clear of tents.",
+  "role": "cart",
+  "layer": "camp",
+  "anchor": "threshold",
+  "near": [
+   "gate"
+  ],
+  "away": [
+   "tent"
+  ],
+  "clear": {
+   "around": 1
+  }
+ },
+ "I01": {
+  "text": "Fit between two posts across the approach to control entry.",
+  "role": "gate shut",
+  "layer": "interactive",
+  "anchor": "threshold",
+  "join": "two posts across the approach"
+ },
+ "I02": {
+  "text": "Use the same posts with clear swing space so carts can pass.",
+  "role": "gate open",
+  "layer": "interactive",
+  "anchor": "threshold",
+  "clear": {
+   "front": 1
+  },
+  "keep": [
+   "traffic"
+  ],
+  "join": "same posts as the shut gate",
+  "replaces": "gate shut"
+ },
+ "I03": {
+  "text": "Span a narrow hostile approach with a readable bypass to redirect movement.",
+  "role": "barricade",
+  "layer": "interactive",
+  "anchor": "threshold",
+  "zone": [
+   "hostile approach"
+  ],
+  "clear": {
+   "sides": 1
+  }
+ },
+ "I04": {
+  "text": "Place on a game trail between bushes to intercept small animals.",
+  "role": "snare",
+  "layer": "interactive",
+  "anchor": "along",
+  "near": [
+   "bush"
+  ],
+  "zone": [
+   "game trail"
+  ]
+ },
+ "I05": {
+  "text": "Use on an animal track away from friendly routes to avoid allied traffic.",
+  "role": "jaw trap",
+  "layer": "interactive",
+  "anchor": "along",
+  "away": [
+   "path"
+  ],
+  "zone": [
+   "game trail"
+  ]
+ },
+ "I06": {
+  "text": "Set on disturbed soil along a hostile approach with a subtle visual clue.",
+  "role": "covered trap",
+  "layer": "interactive",
+  "anchor": "along",
+  "ground": [
+   "soil"
+  ],
+  "zone": [
+   "hostile approach"
+  ]
+ },
+ "I07": {
+  "text": "Place within guard sight on solid ground so captives can be watched.",
+  "role": "cage closed",
+  "layer": "interactive",
+  "anchor": "free",
+  "near": [
+   "watch post"
+  ],
+  "ground": [
+   "dry"
+  ]
+ },
+ "I08": {
+  "text": "Preserve the closed cage footprint and clear its exit so occupants can leave.",
+  "role": "cage open",
+  "layer": "interactive",
+  "anchor": "free",
+  "clear": {
+   "front": 1
+  },
+  "replaces": "cage closed"
+ },
+ "I09": {
+  "text": "Use a cleared hearth away from tent fabric so the party can gather.",
+  "role": "lit fire",
+  "layer": "interactive",
+  "anchor": "free",
+  "away": [
+   "tent"
+  ],
+  "clear": {
+   "around": 1
+  }
+ },
+ "I10": {
+  "text": "Reuse the lit hearth position with cold ash to signal a departed camp.",
+  "role": "spent fire",
+  "layer": "interactive",
+  "anchor": "free",
+  "replaces": "lit fire"
+ },
+ "I11": {
+  "text": "Tuck beside a memorable rock or stump with one accessible face for discovery.",
+  "role": "hidden loot cache",
+  "layer": "interactive",
+  "anchor": "free",
+  "adjoin": [
+   "rock",
+   "stump"
+  ],
+  "clear": {
+   "front": 1
+  }
+ },
+ "I12": {
+  "text": "Replace the hidden cache in place with lid clearance to show prior use.",
+  "role": "open cache",
+  "layer": "interactive",
+  "anchor": "free",
+  "clear": {
+   "front": 1
+  },
+  "replaces": "hidden loot cache"
+ }
+}
