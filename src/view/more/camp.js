@@ -9,6 +9,7 @@
    175 cm, 1 px = 7 cm). A rival guild's cloth is drawn in 'red' and 'gold' only, so view/bannerart.js liveryCloth paints
    it in that guild's colours where it stands. */
 import { placer } from '../../world/place.js';
+import { frontOf } from '../../world/catalogue.js';
 import { hashSeed } from '../../sim/rng.js';
 
 /* ---- placing them (view only): the camps' own dressing calls campDress with its grid and what must stay open. */
@@ -34,6 +35,7 @@ export const CAMP_POOL = {
    kept clear with a cell round each, reach: points that must stay joined to reach[0] over open ground}. Each piece needs open
    ground all round it (a free side to use it from, never wedged against another) and is taken back out if it would cut a
    way. Returns the pieces placed ({type, v, x, y, w, h}). No random numbers: hashes of the seed. */
+export const CAMP_RULES = {on: true};
 export function campDress(G, o){
   const W = G.W, H = G.H, N = W*H, seed = o.seed >>> 0, block = o.write ? G.block : Uint8Array.from(G.block || new Uint8Array(N)), objs = o.write ? G.objs : [];
   const used = new Uint8Array(N); for (let i = 0; i < N; i++) if (block[i]) used[i] = 1;
@@ -48,7 +50,11 @@ export function campDress(G, o){
     return seen; };
   if (R.length > 1){ const s0 = flood(); R = R.filter(i => s0[i]); }      // (only what is reached now must stay reached: a spot out in the trees never was)
   const joined = () => { if (R.length < 2) return true; const seen = flood(); return R.every(i => seen[i]); };
-  const P = placer({W, H, tiles: G.tiles, block, used, objs, road: G.road, view: 'camp', open: i => G.tiles[i] === 1 && !keep[i]});
+  /* (place5) the open-world atlas's rules (zone 'world'): a camp's new pieces go only where their rows allow, the camp's
+     own pieces already standing known to the rules (who stands where, which way a seat faces) */
+  const own = new Map(), ownFace = new Map(); if (CAMP_RULES.on){ for (const q of G.objs || []) for (let y = q.y; y < q.y + (q.h || 1); y++) for (let x = q.x; x < q.x + (q.w || 1); x++) if (x >= 0 && y >= 0 && x < W && y < H){ own.set(y*W + x, q.type); const f = frontOf(q.type, q.v | 0); if (f != null) ownFace.set(y*W + x, f); }
+    for (const p of G.props || []){ const x = Math.floor(p.x), y = Math.floor(p.y); if (x >= 0 && y >= 0 && x < W && y < H) own.set(y*W + x, p.type); } }
+  const P = placer({W, H, tiles: G.tiles, block, used, objs, road: G.road, view: 'camp', open: i => G.tiles[i] === 1 && !keep[i], zone: CAMP_RULES.on ? 'world' : null, own, ownFace});
   const out = [];
   (o.zones || []).forEach((Z, zi) => { if (!Z.n || !Z.pool || !Z.pool.length) return;
     const cells = []; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (Z.cell(x, y)) cells.push([x, y, hashSeed('cxcell', seed, zi, x, y) >>> 0]);
