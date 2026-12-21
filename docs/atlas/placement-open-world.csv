@@ -249,6 +249,21 @@ Sheet,Zone or camp,Group,ID,Footprint,Facings,Asset,Purpose,Placement rule
 08,Forward Camp,Camp,V10,2x2,NE NW SE SW,watch post,Lookout,Place at a high corner with clear sight past tents to cover the approach.
 08,Forward Camp,Camp,V11,1x1,NE NW SE SW,banner,Faction marker,Face arriving travellers near the command tent to identify ownership.
 08,Forward Camp,Camp,V12,2x1,NE NW SE SW,cart,Transport,Park inside the entrance with turning space so resupply stays clear of tents.
+08,Forward Camp,Camp,V13,1x1,NE NW SE SW,firewood,Fuel store,"Stack beside the cookfire with room to swing an axe, off the main aisle"
+08,Forward Camp,Camp,V14,1x1,NE NW SE SW,water butt,Camp water,Stand near the cookfire and the wash so water is close where it is used
+08,Forward Camp,Camp,V15,2x1,NE NW SE SW,washing place,Laundry,Keep the wash at the camp edge away from the fire so smoke and ash stay off clean linen
+08,Forward Camp,Camp,V16,2x1,NE NW SE SW,latrine,Sanitation,"Dig at the far edge of the camp away from the fire, the water and the beds"
+08,Forward Camp,Camp,V17,1x1,NE NW SE SW,horse gear,Horse care,"Keep beside the horse line with room for a groom to work, clear of the fire"
+08,Forward Camp,Camp,V18,2x2,NE NW SE SW,fire work,Ovens and forge,Set fire work at the camp edge away from tent fabric with room round it to tend
+08,Forward Camp,Camp,V19,1x1,NE NW SE SW,camp light,Night lighting,Line the paths and the camp edge so the way is lit at night without blocking it
+08,Forward Camp,Camp,V20,1x1,NE NW SE SW,tally board,Record keeping,Post by the stores where loads are counted with a clear front to read it
+08,Forward Camp,Camp,V21,1x1,NE NW SE SW,medicine chest,Medical supplies,Keep beside the surgeon tent with lid clearance so dressings are at hand
+08,Forward Camp,Camp,V22,1x1,NE NW SE SW,quern,Grinding grain,Set near the cookfire with room to kneel at the stone
+08,Forward Camp,Camp,V23,1x1,NE NW SE SW,alarm,Raising the alarm,Hang near the gate or watch post where the whole camp can hear it
+08,Forward Camp,Camp,V24,1x1,NE NW SE SW,archery butt,Practice,Set at the camp edge with a clear lane in front and no one walking behind
+08,Forward Camp,Camp,V25,4x3,NE NW SE SW,wagon laager,Wagon ring,Draw the wagons into a ring at the camp edge with turning space round it
+08,Forward Camp,Camp,V26,1x1,NE NW SE SW,waymark,Route marker,Raise beside the road where the camp track leaves it so travellers find the camp
+08,Forward Camp,Camp,V27,1x1,NE NW SE SW,spoil heap,Dug earth,Throw beside the ditch or pit it came from and off the paths
 09,Rival Guild Camp,Camp,R01,1x1,NE NW SE SW,small tent,Solo shelter,Use a dry outer pitch facing the common area so a scout can leave quickly.
 09,Rival Guild Camp,Camp,R02,2x1,NE NW SE SW,medium tent,Shared shelter,Set on level ground with a clear flap approach for sleeping pairs.
 09,Rival Guild Camp,Camp,R03,3x2,NE NW SE SW,large tent,Rival command,Use the protected rear with a direct aisle to the gate for briefings.

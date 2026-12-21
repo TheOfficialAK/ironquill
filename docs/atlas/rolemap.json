@@ -829,6 +829,62 @@
   "f_cart",
   "cx_rivalwagon"
  ],
+ "world|firewood": [
+  "cx_woodpile",
+  "cx_chopblock"
+ ],
+ "world|water butt": [
+  "cx_waterbutt",
+  "cx_yokepails"
+ ],
+ "world|washing place": [
+  "cx_washplace",
+  "cx_washtub",
+  "cx_dryline"
+ ],
+ "world|latrine": [
+  "cx_latrine"
+ ],
+ "world|horse gear": [
+  "cx_saddlerack",
+  "cx_harnesspost",
+  "cx_fodderbin",
+  "cx_haynets",
+  "cx_farrier"
+ ],
+ "world|fire work": [
+  "cx_ovens",
+  "cx_fieldsmithy",
+  "cx_tarpot"
+ ],
+ "world|camp light": [
+  "cx_torchstake",
+  "cx_lanternpole"
+ ],
+ "world|tally board": [
+  "cx_tallyboard"
+ ],
+ "world|medicine chest": [
+  "cx_medchest"
+ ],
+ "world|quern": [
+  "cx_quern"
+ ],
+ "world|alarm": [
+  "cx_alarm"
+ ],
+ "world|archery butt": [
+  "cx_archbutt"
+ ],
+ "world|wagon laager": [
+  "cx_laager"
+ ],
+ "world|waymark": [
+  "cx_cairn"
+ ],
+ "world|spoil heap": [
+  "cx_spoilheap"
+ ],
  "world|gate shut": [
   "cx_palisadegate",
   "ox_fieldgate"
