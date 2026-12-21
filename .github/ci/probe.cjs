@@ -9,13 +9,11 @@ const [PA, PB] = [process.argv[2] || '8765', process.argv[3] || '8766'];
     await p.evaluate(() => { try { localStorage.setItem('ironquill.tips', JSON.stringify({hall: 1, town: 1, tips: 1, realm: 1})); } catch (e) {} });
     try { await p.getByText('GOT IT').first().click({timeout: 8000}); await p.waitForTimeout(500); } catch (e) {}
     for (let shot = 0; shot < 2; shot++){
-      const info = await p.evaluate(async shot => { const q = window.__iq, wait = ms => new Promise(r => setTimeout(r, ms)), g = q.guild, D = await import('/src/sim/realm.js'), CW = await import('/src/view/campwatch.js');
-        q.hud.modal = null; const day = Math.floor(g.clock/D.DAY) + 1 + shot*3; g.clock = day*D.DAY + 13*D.HOUR; g.realm.lastHour = Math.floor(g.clock/D.HOUR) - 1; g.realm.lastDay = Math.floor(g.clock/D.DAY);
-        q.testCamp({loc: 'meadow', n: 4, kit: {shelter: shot ? 'roll' : 'tent', fire: 1, banner: true, cart: null, mules: 0}, wx: 'clear'}); q.setSpeed(1); await wait(1500); q.setSpeed(0);
-        const B = q.bivouac; if (!B || !B.run) return null; const d = B.run.d, rc = ['#8a2a2a', '#d8b040']; let list = null;
-        for (let k = 0; k < 60; k++){ const L = CW.dressRoad(d, 'probe' + shot + '-' + k, true); if (L.some(o => o.type === 'cx_rivalwagon') && L.some(o => /rivaltent|rivalpavilion/.test(o.type))){ list = L; break; } }
-        if (!list) return 'none'; B.W = B.W || {}; B.W.slot = {id: 'rivalcamp', o: {vars: {rivalCols: rc}}}; d._cx = {k: rc.join(''), list}; d._r3 = null; B.dress(g);
-        q.zoom(1, 'bivouac'); await wait(1200); return {types: list.map(o => o.type + '@' + o.x + ',' + o.y), across: d.spots.across, fire: d.spots.fire}; }, shot);
+      const info = await p.evaluate(async shot => { const q = window.__iq, wait = ms => new Promise(r => setTimeout(r, ms)), g = q.guild, D = await import('/src/sim/realm.js'); let best = null;
+        for (let k = 0; k < 16 && !best; k++){ q.hud.modal = null; const day = Math.floor(g.clock/D.DAY) + 1; g.clock = day*D.DAY + 19*D.HOUR; g.realm.lastHour = Math.floor(g.clock/D.HOUR) - 1; g.realm.lastDay = Math.floor(g.clock/D.DAY);
+          q.testCamp({loc: 'meadow', n: 4, id: 'rivalcamp', v: shot*100 + k, kit: {shelter: shot ? 'roll' : 'tent', fire: 1, banner: true, cart: null, mules: 0}, wx: 'clear'}); q.setSpeed(1); await wait(1800); q.setSpeed(0);
+          const B = q.bivouac, d = B && B.run && B.run.d, L = d && d._cx ? d._cx.list : []; if (L.some(o => o.type === 'cx_rivalwagon') && L.some(o => /rivaltent|rivalpavilion/.test(o.type))) best = {k, types: L.map(o => o.type + '@' + o.x + ',' + o.y), across: d.spots.across, rival: d._cx.k}; }
+        if (best){ q.setSpeed(1); await wait(1500); q.setSpeed(0); } return best; }, shot);
       console.log('shot', shot, JSON.stringify(info));
       await p.waitForTimeout(1800);
       const buf = await p.screenshot({type: 'jpeg', quality: 55}), b64 = buf.toString('base64'); console.log(`IMG-BEGIN rival${shot}-${tag}.jpg`); for (let i = 0; i < b64.length; i += 4000) console.log('IMG ' + b64.slice(i, i + 4000)); }
