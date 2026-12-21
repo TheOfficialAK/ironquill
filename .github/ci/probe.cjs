@@ -3,7 +3,7 @@
 // usage: node .github/ci/probe.cjs <portAfter> <portBefore> <dir>
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const [PA, PB, DIR] = [process.argv[2] || '8765', process.argv[3] || '8766', process.argv[4] || '/tmp/shots'];
-const STYLES = {crypt: {site: 'palewatch'}, fey: {site: 'hobhollow'}, frost: {site: 'rimevault'}, forge: {site: 'emberforge'}, temple: {site: 'wendel'}, sewer: {site: 'sinks'}, cult: {site: 'palewatch', where: {kind: 'crypt', terrain: 'ash', set: 'crypt'}}};
+const STYLES = {crypt: {site: 'palewatch'}, frost: {site: 'rimevault'}, temple: {site: 'wendel'}, cult: {site: 'palewatch', where: {kind: 'crypt', terrain: 'ash', set: 'crypt'}}};
 fs.mkdirSync(DIR, {recursive: true}); const plan = {};
 (async () => { const b = await chromium.launch({args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader']});
   for (const [tag, port] of [['after', PA], ['before', PB]]){
@@ -22,7 +22,8 @@ fs.mkdirSync(DIR, {recursive: true}); const plan = {};
         const rm = id => d.rooms.find(r => r.id === id); return {busy: [rm(busy).cx, rm(busy).cy, busy], narrow: [narrow.cx, narrow.cy, narrow.id]}; }, {o, want: plan[st]});
       plan[st] = got;
       for (const which of ['busy', 'narrow']){ await p.evaluate(async ({at}) => { const q = window.__iq; q.run.cam = [at[0], at[1]]; q.view.cam = null; for (const [k, h] of q.run.heroes.entries()){ h.x = at[0] + 9 + k; h.y = at[1] + 9; } q.zoom(1.6, 'run'); q.hud.banner = null; q.setSpeed(0); await new Promise(r => setTimeout(r, 2500)); }, {at: got[which]});
-        await p.screenshot({path: path.join(DIR, `${st}-${which}-${tag}.png`)}); }
+        const buf = await p.screenshot({type: 'jpeg', quality: 60, scale: 'css'}); fs.writeFileSync(path.join(DIR, `${st}-${which}-${tag}.jpg`), buf);
+        const b64 = buf.toString('base64'); console.log(`IMG-BEGIN ${st}-${which}-${tag}.jpg`); for (let i = 0; i < b64.length; i += 4000) console.log('IMG ' + b64.slice(i, i + 4000)); console.log('IMG-END'); }
       console.log(tag, st, JSON.stringify(got)); }
     await c.close(); }
   await b.close(); })().catch(e => { console.log('probe failed', e); process.exit(1); });
