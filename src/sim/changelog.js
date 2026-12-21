@@ -4,6 +4,7 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-416', date: '21 Dec', lines: ['Dungeons, the great hall and the Guild Quarter follow one set of placement rules.', 'Nothing stands on another piece, in a doorway or across a room, and seats face the room.']},
   {v: 'iq-m5-415', date: '21 Dec', lines: ['A party no longer gives up on a fight it is slowly winning, so epic journeys are finished, not walked out of.']},
   {v: 'iq-m5-414', date: '21 Dec', lines: ['The great hall\'s feast tables and benches stand where they belong.', 'The grand hearth has a real fireside: settles and armchairs set back round it, with room to walk between them.']},
   {v: 'iq-m5-413', date: '21 Dec', lines: ['Legendary pieces are never sold or left behind, and a stolen one can be tracked down and won back.', 'The Steward never fits a weaker piece, and the haul screen says what became of each find.', 'The great hall draws faster, and people sit by the grand hearth on its new settles.']},
