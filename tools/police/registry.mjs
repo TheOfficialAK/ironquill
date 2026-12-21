@@ -233,6 +233,7 @@ import * as I336J from './inside336j.mjs';      // every guild building inside t
 import * as AR1 from './atlasrules.mjs';
 import * as PL2 from './place2.mjs';
 import * as PL4 from './place4.mjs';      // towns' placement: nothing on another, no seat facing a thing, outdoor pieces on the nearest clean spot (place4, 21 Dec)
+import * as PL5 from './place5.mjs';      // camps' placement: the camps' own layouts and their dressing read by the open-world atlas, no row broken (place5, 21 Dec)
 import * as PL3 from './place3.mjs';      // the hall's placement: nothing on another, no room cut, no seat facing a thing's side (place3, 21 Dec)      // dungeon placement: sim and dressing together, by the atlas's rules (place2, 21 Dec)      // the atlas's placement rules, every row read (place1, 21 Dec)
 import * as SP330 from './spans330.mjs';      // furniture that spans cells (U9 in R1)
 import * as DP330 from './dunpieces330.mjs';      // dungeon pieces whole (R1)
@@ -333,7 +334,7 @@ export function registry(o = {}){
     ['world', 'the atlas\'s placement rules, every row read (place1)', () => AR1.world()],
     ['world', 'dungeon placement: nothing on another, on a doorway or cutting a room (place2)', () => PL2.world({quick})],
     ['world', 'the hall\'s placement: nothing on another, no room cut, no seat facing a thing (place3)', () => PL3.world({quick})],
-    ['world', 'towns\' placement: nothing on another, no seat facing a thing, each piece on the nearest spot its rule allows (place4)', () => PL4.world({quick})],
+    ['world', 'towns\' placement: nothing on another, no seat facing a thing, each piece on the nearest spot its rule allows (place4)', () => PL4.world({quick})], ['world', 'camps\' placement: every camp and its dressing by the open-world atlas\'s rows, none on another, no seat facing a thing (place5)', () => PL5.world({quick})],
     ['world', 'furniture that spans cells', () => SP330.world({quick})],
     ['world', 'dungeon pieces whole', () => DP330.world()],
     ['world', 'traps where the way must cross them, larger in larger rooms (412)', () => TR412.world()],

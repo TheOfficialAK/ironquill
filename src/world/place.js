@@ -160,6 +160,9 @@ export function placer(G){
       finally { P.strict = false; for (const k in P.refused) if (!(k in keep)) delete P.refused[k]; Object.assign(P.refused, keep); }
       return got || put1(id, x, y, v, o); }; }
   /* take a placed thing back out (a check after placing failed) */
+  /* (place5) the atlas rule a piece would break at (x, y), or null: asked before a choice (a scene's undergrowth), nothing
+     placed or counted */
+  P.ruleWhy = (id, x, y, v, o) => { if (!RH) return null; const [w, h] = (o && o.foot) || footOf(id, v | 0); return ruleBreak(G, RH, id, x, y, w, h, v | 0, o && o.faceDir); };
   P.undo = item => { const k = P.ledger.findIndex(q => q.item === item); if (k < 0) return; const q = P.ledger[k]; P.ledger.splice(k, 1);
     const list = q.k === 'model' || q.k === 'building' || q.k === 'set' ? G.objs : G.props, j = list ? list.lastIndexOf(item) : -1; if (j >= 0) list.splice(j, 1); owns(q.x, q.y, q.w, q.h, null);
     for (let yy = q.y; yy < q.y + q.h; yy++) for (let xx = q.x; xx < q.x + q.w; xx++){ const i = at(xx, yy); if (G.used) G.used[i] = 0; if (G.block) G.block[i] = 0; }

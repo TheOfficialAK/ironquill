@@ -26,6 +26,8 @@ export async function world({quick} = {}){
       if (parts.length > 1) say(`${at}: the ${rm.id} (${rm.w}x${rm.h}) is cut in ${parts.length} by what stands in it (${parts.join(' + ')} cells).`, at); }
     for (const t0 of things){ if (!PR.SEATY.test(t0.id) || t0.f == null) continue; seats++; const [dx, dy] = C.DIRS[t0.f];
       const nook = (cx, cy) => C.DIRS.every(([ax, ay]) => { const j = (cy + ay)*W + cx + ax; return d.tiles[j] === 0 || d.block[j] || owner.has(j); });      // (a filler walled in on every side: nobody's way, as the placer allows)
-      for (const [x, y] of t0.cells){ const o = owner.get((y + dy)*W + x + dx); if (o && o.cells.length === 1 && nook(x + dx, y + dy)) continue; if (o && o !== t0 && !PR.FOCUSY.test(o.id) && !PR.SEATY.test(o.id) && !/cookpot|loom|spinwheel|well|fountain/.test(o.id)){ say(`${at}: the ${t0.id} at ${x},${y} faces the side of a ${o.id}.`, at); break; } } } }
+      const bad = (xx, yy) => { const o = owner.get(yy*W + xx); return o && o !== t0 && !(o.cells.length === 1 && nook(xx, yy)) && !PR.FOCUSY.test(o.id) && !PR.SEATY.test(o.id) && !/cookpot|loom|spinwheel|well|fountain/.test(o.id) ? o : null; };
+      if (/^logseat/.test(t0.id) && t0.cells.every(([x, y]) => !bad(x - dx, y - dy))) continue;      // (a log is sat from either side, src/world/seats.js face 'any': it faults only where both sides are taken, as the towns' check, place5)
+      for (const [x, y] of t0.cells){ const o = bad(x + dx, y + dy); if (o){ say(`${at}: the ${t0.id} at ${x},${y} faces the side of a ${o.id}.`, at); break; } } } }
   if (!out.length) out.push(F('info', 'world', `the hall's placement: ${rooms} rooms, ${pieces} standing pieces, ${seats} seats: none on another, no room cut in two, no seat facing the side of a thing.`, 'tools/police/place3.mjs'));
   return out; }
