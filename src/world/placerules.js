@@ -67,7 +67,9 @@ export function ruleBreak(G, H, id, x, y, w, h, v, faceDir){
 export function ruleHelpers(G, at, open, taken, ownerAt){
   const W = G.W, RO = G.roomAt || (i => G.roomOf[i]), none = r => r == null || r === -1, inRoom = (i, r) => i >= 0 && RO(i) === r;      // (G.roomAt: a grid whose rooms are still being laid, sim/hallgrid.js)
   const door = i => { if (i < 0 || !open(i)) return false; const r = RO(i); if (none(r)) return false; const x = i % W, y = (i - x)/W;
-    for (const [dx, dy] of DIRS){ const j = at(x + dx, y + dy); if (j >= 0 && open(j) && RO(j) !== r) return true; } return false; };
+    const wallXY = (xx, yy) => { const k = at(xx, yy); return k < 0 || G.tiles[k] === 0; };
+    for (const [dx, dy] of DIRS){ const j = at(x + dx, y + dy); if (j < 0 || !open(j) || RO(j) === r) continue;
+      if (wallXY(x + dx + dy, y + dy + dx) && wallXY(x + dx - dy, y + dy - dx)) return true; } return false; };      // (a way in through a wall: the cell beyond has wall either side; an open square's edge is no doorway)
   const roomW = (x, y) => { const i = at(x, y); if (i < 0 || none(RO(i))) return 99; const r = RO(i); let a = 0, b = 0;
     for (let xx = x; at(xx, y) >= 0 && inRoom(at(xx, y), r); xx++) a++; for (let xx = x - 1; at(xx, y) >= 0 && inRoom(at(xx, y), r); xx--) a++;
     for (let yy = y; at(x, yy) >= 0 && inRoom(at(x, yy), r); yy++) b++; for (let yy = y - 1; at(x, yy) >= 0 && inRoom(at(x, yy), r); yy--) b++; return Math.min(a, b); };
