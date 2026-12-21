@@ -10,6 +10,7 @@
 import { entry, blockOf, footOf, lightOf, isLow, DIRS, faced, lookOf, rotOf, rotsToward, mirrorOf, frontOf } from './catalogue.js';
 import { REASONS } from './rules.js';
 import { ruleBreak, ruleHelpers } from './placerules.js';      // the atlas's rules, for a grid that names its zone (place2)
+import { pieceRules } from './atlasrules.js';
 /* a ring's pieces by their place in the run (P.ring, iq-m5-336b): 'fence' a look of its own (view/propart.js fence, from 128:
    bit 2 along y, 3 a post at its start, 4 a post at its end, 5-6 the rails' wood and wear); 'wall_lo' an unbroken low wall's
    course (0 to 7) turning with the stone, never the same twice running, its turn by side */
@@ -57,7 +58,7 @@ export function placer(G){
     if (o.lightGap && lightOf(id) != null) for (const [lx, ly] of P.lights) if (Math.hypot(lx - x - .5, ly - y - .5) < o.lightGap) return 'light spacing';
     if (o.noRepeat || E && E.solo) for (const q of ofKind(id)) if (q.id === id && q.x <= x + w && x <= q.x + q.w && q.y <= y + h && y <= q.y + q.h) return 'repeat';
     if (o.test){ const r = o.test(x, y, w, h); if (r) return r === true ? 'test' : r; }
-    if (RH && !L.includes('rules')){ const r = ruleBreak(G, RH, id, x, y, w, h, v, o.faceDir); if (r){ if (!G.ruleSoft) return r; P.breach = r; } }      // (G.ruleSoft: a layout drawn up by hand whose breaches are reported, not refused: sim/hallgrid.js)      // the atlas's rules (src/world/placerules.js)
+    if (RH && !L.includes('rules')){ const r = ruleBreak(G, RH, id, x, y, w, h, v, o.faceDir); if (r){ if (!G.ruleSoft || P.strict) return r; P.breach = r; } else if (G.hardOnly){ G.hardOnly = false; try { P.breach = ruleBreak(G, RH, id, x, y, w, h, v, o.faceDir); } finally { G.hardOnly = true; } } }      // (a spot kept clear but still against the atlas's own rule is reported)      // (G.ruleSoft: a layout drawn up by hand whose breaches are reported, not refused: sim/hallgrid.js)      // the atlas's rules (src/world/placerules.js)
     return null; };
   /* facing (30 Oct, the user: "there should be more than 1 direction it faces"): the way a thing at (x, y) over w x h
      should face, as a vector, or null where nothing says. mode: a way (0 +y, 1 +x, 2 -y, 3 -x), a point [x, y] to face,
@@ -139,6 +140,25 @@ export function placer(G){
       for (const [dx, dy] of ring){ const o2 = Object.assign({}, o, {moved: true}); if (o && o.fx != null) o2.fx = o.fx + dx; if (o && o.fy != null) o2.fy = o.fy + dy;
         const g2 = put0(id, x + dx, y + dy, v, o2); if (g2){ const m = {id, from: [x, y], to: [x + dx, y + dy], why, view: G.view}; P.moved.push(m); if (MOVED.on) MOVED.list.push(m); return g2; } } }
     if (MOVED.on) MOVED.list.push({id, from: [x, y], to: null, why, view: G.view}); P.why = why; return null; };
+  /* (place4) G.preferClean, a soft layout (towns: view/citymap.js): a piece whose spot breaks its atlas rule takes the
+     nearest spot within two cells that meets it, and stays where it was asked only where none does, so nothing is
+     dropped and nothing moves far. The trial puts leave the placer's refusal counts as they were */
+  { const put1 = P.put; P.put = (id, x, y, v, o) => { const pc = G.preferClean, ok = (xx, yy) => pc === true || (typeof pc === 'function' && pc(at(xx, yy)));      // (a function: only cells it allows, e.g. a town's open sky, never a house's crowded rooms)
+      if (!pc || !G.ruleSoft || P.strict || !RH || (o && o.moved)) return put1(id, x, y, v, o);
+      const keep = Object.assign({}, P.refused); let got = null; P.strict = true;
+      /* two tries: first a spot that meets every rule; then (G.hardOnly) one that at least keeps a seat's front, a doorway
+         and a room whole, the atlas's own wall, clearance and distance rules let go: a woodpile no wall will take is
+         never left before a bench */
+      const near = (fine, tag) => { let g = put0(id, x, y, v, o); if (g) return g; const why = P.why; if (!RULE_WHY.has(why) || !fine(x, y, why)) return null;
+        for (let rr = 1; rr <= 2; rr++){ const ring = []; for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === rr) ring.push([dx, dy]);
+          ring.sort((a, b) => Math.hypot(...a) - Math.hypot(...b) || a[1] - b[1] || a[0] - b[0]);
+          for (const [dx, dy] of ring){ if (!fine(x + dx, y + dy, why)) continue; const o2 = Object.assign({}, o, {moved: true}); if (o && o.fx != null) o2.fx = o.fx + dx; if (o && o.fy != null) o2.fy = o.fy + dy;
+            g = put0(id, x + dx, y + dy, v, o2); if (g){ const m = {id, from: [x, y], to: [x + dx, y + dy], why: tag, view: G.view}; P.moved.push(m); if (MOVED.on) MOVED.list.push(m); return g; } } }
+        return null; };
+      try { got = near((xx, yy, why) => ok(xx, yy) || why === 'seat', 'clean');      // (indoors only to clear a seat's front: a candle or a keg stepped aside, never a bed or a hearth moved)
+        if (!got){ G.hardOnly = true; try { got = near((xx, yy, why) => ok(xx, yy) && ok(x, y), 'kept clear'); } finally { G.hardOnly = false; } } }
+      finally { P.strict = false; for (const k in P.refused) if (!(k in keep)) delete P.refused[k]; Object.assign(P.refused, keep); }
+      return got || put1(id, x, y, v, o); }; }
   /* take a placed thing back out (a check after placing failed) */
   P.undo = item => { const k = P.ledger.findIndex(q => q.item === item); if (k < 0) return; const q = P.ledger[k]; P.ledger.splice(k, 1);
     const list = q.k === 'model' || q.k === 'building' || q.k === 'set' ? G.objs : G.props, j = list ? list.lastIndexOf(item) : -1; if (j >= 0) list.splice(j, 1); owns(q.x, q.y, q.w, q.h, null);
@@ -263,4 +283,4 @@ const RES_TAGS = {};
 export const LEDGERS = {on: false, list: []};
 /* (place3) every piece a hand-drawn layout's placer moved (or could not place) by the atlas's rules, for the checks and probes */
 export const MOVED = {on: false, list: []};
-export function keepLedger(view, key, P, G){ if (!LEDGERS.on) return; LEDGERS.list.push({view, key, ledger: P.ledger, refused: P.refused, G}); if (LEDGERS.list.length > 400) LEDGERS.list.shift(); }
+export function keepLedger(view, key, P, G){ if (!LEDGERS.on) return; LEDGERS.list.push({view, key, ledger: P.ledger, refused: P.refused, breaches: P.breaches || [], G}); if (LEDGERS.list.length > 400) LEDGERS.list.shift(); }
