@@ -40,17 +40,21 @@ const INLINE = /\{#(\w+)\}/g;
 export const plainLine = t => String(t || '').replace(INLINE, '').replace(/ {2,}/g, ' ').trim();
 
 /* the tags a line carries: those its words ask for and those written in */
-export function tagsOf(line){ const t = String(line || ''), out = new Set();
+export function tagsOf(line){ const t = String(line || ''); let out = TAGC.get(t); if (out) return out; out = new Set();
   for (const [k, R] of Object.entries(TAGS)) if (R.re.test(t)) out.add(k);
   for (const m of t.matchAll(INLINE)) out.add(m[1]);
-  return out; }
+  if (TAGC.size > 20000) TAGC.clear(); TAGC.set(t, out); return out; }
+/* a line's tags and plain length read once (wishlist 1, frame headroom: choosing a conversation read every line of every
+   candidate through every tag's pattern on the one frame, 20 to 70 ms; the same answer, kept). Read only, never changed */
+const TAGC = new Map(), PLAINC = new Map();
+const plainLen = t => { let n = PLAINC.get(t); if (n == null){ n = plainLine(t).length; if (PLAINC.size > 20000) PLAINC.clear(); PLAINC.set(t, n); } return n; };
 
 /* may this speaker say this line now? null when they may, else why not. h: the speaker (a hero: name, cls, gear; anyone
    else is not held to a calling); m: the moment ({asleep, about: the one the line calls he or she, part: a conversation's
    part letter, own: true when the line tells the speaker's own story}) */
 export function unfit(line, h, m){
   const t = String(line || ''); if (!t || !h) return null; m = m || {};
-  if (plainLine(t).length > FIT_LEN) return `longer than a bubble takes (${plainLine(t).length} letters, at most ${FIT_LEN})`;
+  if (plainLen(t) > FIT_LEN) return `longer than a bubble takes (${plainLen(t)} letters, at most ${FIT_LEN})`;
   if ((m.asleep != null ? m.asleep : h.asleep || h.sleep) && !MURMURS.includes(plainLine(t)) && !/^z+\.?$/i.test(t)) return 'speaks while asleep';
   const tags = tagsOf(t); if (tags.has('awake') && (h.asleep || m.asleep)) return 'needs to be awake';
   if (h.cls && h.team !== 1) for (const k of tags){ const R = TAGS[k]; if (R && !R.ok(h)) return R.why; }
