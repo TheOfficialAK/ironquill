@@ -27,7 +27,7 @@ export async function world({quick} = {}){
     for (const rm of d.rooms){ rooms++; const inR = (x, y) => x >= 0 && y >= 0 && x < W && y < H && d.roomOf[y*W + x] === rm.id;
       const thr = id => A.pieceRules(id, 'dun').some(r => r.anchor === 'threshold') || /door|gate|portcullis/.test(id);
       for (let y = rm.y - 1; y <= rm.y + rm.h; y++) for (let x = rm.x - 1; x <= rm.x + rm.w; x++){ if (!inR(x, y)) continue;
-        const door = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const xx = x + dx, yy = y + dy; return xx >= 0 && yy >= 0 && xx < W && yy < H && d.tiles[yy*W + xx] === 1 && !inR(xx, yy); });
+        const wl = (a, b) => a < 0 || b < 0 || a >= W || b >= H || d.tiles[b*W + a] === 0, door = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const xx = x + dx, yy = y + dy; return xx >= 0 && yy >= 0 && xx < W && yy < H && d.tiles[yy*W + xx] === 1 && !inR(xx, yy) && wl(xx + dy, yy + dx) && wl(xx - dy, yy - dx); });      // (a way in through a wall, as src/world/placerules.js reads it)
         const o = owner.get(y*W + x); if (door && o && !thr(o.id)) say(`${at}: ${o.id} (${o.src}) stands on room ${rm.id}'s doorway at ${x},${y}.`, at); }
       const free = (x, y) => inR(x, y) && d.tiles[y*W + x] === 1 && !owner.has(y*W + x) && (!d.block[y*W + x] || run.has(y*W + x)), seen = new Set(), parts = [];
       for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++){ const k = y*W + x; if (seen.has(k) || !free(x, y)) continue; let n = 0; const q = [[x, y]]; seen.add(k);
