@@ -18,7 +18,7 @@
    never on water, and they fade with the fight. View only: the sim, the fight and its clocks are never touched. */
 import { takeFlash } from './fxbudget.js';
 import { kickShake, wetAt } from './stature.js';
-import { Q, QUALITY } from './quality.js';
+import { Q, QUALITY, denseK } from './quality.js';
 import { glow } from './spells.js';
 
 const TAU = Math.PI*2, r0 = Math.round, clamp = k => k < 0 ? 0 : k > 1 ? 1 : k, ease = k => 1 - (1 - k)*(1 - k), bell = k => Math.sin(clamp(k)*Math.PI), seg = (t, a, b) => clamp((t - a)/(b - a));
@@ -65,7 +65,7 @@ export function grand(C, st, el){
     for (let i = 0; i < n; i++){ const [bx, by] = base[i % base.length], sp = i < base.length ? GRAND.spread[st]*.25 : GRAND.spread[st]; f.gw.push([bx + (q(i*2) - .5)*2*sp, by + (q(i*2 + 1) - .5)*2*sp]); }
     f.gwc = base.reduce((a, b) => [a[0] + b[0]/base.length, a[1] + b[1]/base.length], [0, 0]); f.gst = st; f.gdone = 0; }
   if (f.gst !== st) f.gst = Math.min(f.gst, st);
-  st = f.gst; const N = Math.max(8, r0(Q().parts*(st >= 4 ? 1 : .7))), live = C.live, D = {g, S, now, s, st, R, piece, seed: f.seed, live, N, friend, C};
+  st = f.gst; const N = Math.max(8, r0(Q().parts*denseK()*(st >= 4 ? 1 : .7))), live = C.live, D = {g, S, now, s, st, R, piece, seed: f.seed, live, N, friend, C};
   D.T = i => W + i*GRAND.gap; D.at = i => S(f.gw[i][0], f.gw[i][1]); D.mid = S(f.gwc[0], f.gwc[1]);
   g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
   windup(D, W);

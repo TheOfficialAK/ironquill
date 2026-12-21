@@ -243,6 +243,7 @@ import * as DP330 from './dunpieces330.mjs';      // dungeon pieces whole (R1)
 import * as TR412 from './traps412.mjs';      // traps where the way must cross them, larger in larger rooms (412)
 import * as FP412 from './framepace412.mjs';      // frame pacing at 60, 90 and 120 Hz: SMOOTH 60, the default 30 (412)
 import * as AF412 from './ashfall412.mjs';      // the Ashfall War built again a slice at a time, the one-pass replay's war (412)
+import * as FANCY416 from './fancy416.mjs';      // the fancy skills on the chip (wishlist 1)
 import * as SPLIT416 from './split416.mjs';      // the reward split: a deeper floor pays its usual total, the boss on top (wishlist 1)
 import * as SW7 from './sweep7.mjs';
 import * as WFX from './warfx.mjs';      // the war field drawn whole (1 Dec)      // the visual sweep's checks (R7)
@@ -342,7 +343,7 @@ export function registry(o = {}){
     ['world', 'furniture that spans cells', () => SP330.world({quick})],
     ['world', 'dungeon pieces whole', () => DP330.world()],
     ['world', 'traps where the way must cross them, larger in larger rooms (412)', () => TR412.world()],
-    ['sim', 'the Ashfall War built again a slice at a time, the one-pass replay\'s war (412)', () => AF412.sim()], ['sim', 'the reward split: a deeper floor pays its usual total, the boss on top (wishlist 1)', () => SPLIT416.sim()],
+    ['sim', 'the Ashfall War built again a slice at a time, the one-pass replay\'s war (412)', () => AF412.sim()], ['sim', 'the reward split: a deeper floor pays its usual total, the boss on top (wishlist 1)', () => SPLIT416.sim()], ['data', 'the fancy skills on the chip: denser sparks, rings and heat (wishlist 1)', () => FANCY416.data()],
     ['data', 'frame pacing at 60, 90 and 120 Hz: SMOOTH 60, the default 30 (412)', () => FP412.data()],
     ['world', 'the sweep: nobody inside furniture', () => SW7.world({quick})],
     ['data', 'the sweep: bosses and mobs in 3D', () => SW7.mobs()], ['data', 'the sweep: names over a huddle', () => SW7.names()], ['data', 'the north lit (N9b)', () => SW7.north9b()], ['static', 'the sweep: a scene\'s edge in its country', () => SW7.margin()],
