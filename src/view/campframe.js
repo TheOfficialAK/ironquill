@@ -31,7 +31,8 @@ export function campBoxes(d, buildings, people){ const out = [], F = d.spots && 
   for (const b of buildings || []){ const k = b.type || (b.from && b.from.type) || ''; if (!CAMP_KIT.test(k) || b.scenery || (b.from && b.from.scenery) || !near(b.x + .5, b.y + .5)) continue; out.push({k, box: pieceBox(b)}); }
   for (const p of d.props || []) if (CAMP_PROPS.test(p.type) && !p.r3 && near(p.x, p.y)){ const [tx, ty] = iso(Math.floor(p.x) + .5, Math.floor(p.y) + .5); out.push({k: p.type, box: [tx - 14, ty - (p.type === 'campfire' ? 30 : 16), tx + 14, ty + 8]}); }
   if (F) out.push({k: 'fire', box: personBox(F[0], F[1])});
-  const M = d.spots && d.spots.mouth; if (M) out.push({k: 'mouth', box: personBox(M[0], M[1]), opt: true});      // (a dungeon's way in: in the frame when it fits at a readable zoom)
+  const M = d.spots && d.spots.mouth; if (M) out.push({k: 'mouth', box: personBox(M[0], M[1]), opt: true});
+  for (const b of buildings || []) if (/^cx_rival(tent|pavilion|wagon)$/.test(b.type || '') && (!F || Math.hypot(b.x + .5 - F[0], b.y + .5 - F[1]) <= 20)) out.push({k: b.type, box: pieceBox(b), opt: true});      // (place8: another guild's tent and wagon across the road, in the frame when they fit at a readable zoom, as a dungeon's way in)      // (a dungeon's way in: in the frame when it fits at a readable zoom)
   for (const e of people || []) if (e && e.x != null && near(e.x, e.y)) out.push({k: 'person', id: e.id, box: personBox(e.x, e.y)});
   return out; }
 const union = L => L.reduce((a, q) => [Math.min(a[0], q.box[0]), Math.min(a[1], q.box[1]), Math.max(a[2], q.box[2]), Math.max(a[3], q.box[3])], [Infinity, Infinity, -Infinity, -Infinity]);
