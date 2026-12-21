@@ -36,6 +36,12 @@ export const SW = 46, SH = 32;      // big enough that the edge of the world is 
 /* ------------------------------------------------------------------ the area */
 /* map: road | woods | camp | ford | bridge (washed out) | ferry | shrine | crossroads | ruin | pass | fen | farm | battle | barn | base (a forward camp)
    land: {terrain, region}; night: a fire is lit at a camp */
+/* (place5, 21 Dec) the camps (bivouac, base) laid with the open-world atlas's rules known to the placer (zone 'world',
+   src/world/placerules.js): soft, each breach reported for the checks, the layout itself fixed by hand */
+export const CAMP_LAY = {on: true};
+/* (place5) the road scenes (every other map here) read the same way, soft */
+export const ROAD_LAY = {on: false};
+const RULE_WHY = new Set(['anchor', 'clearance', 'away', 'seat', 'doorway', 'split']);
 export function buildArea(seed, map, land){
   if (OVAL_MAPS.has(map)) return buildArena(seed, map, land);      // the Guild Tourney's oval arena at Highmoor (iq-m5-404, sim/arenamap.js)
   if (FIELD_MAPS.has(map)) return buildField(seed, map, land);      // a great beast's battlefield (iq-m5-277, sim/battlefield.js)
@@ -55,7 +61,7 @@ export function buildArea(seed, map, land){
   const onRoad = (x, y) => { const i = at(x, y); return i >= 0 && road[i]; };
   const roadD = (x, y) => { let d = 99; for (let k = -4; k <= 4; k++){ const xx = x + k; if (xx < 0 || xx >= W) continue; const yy = ry(xx); d = Math.min(d, Math.hypot(k, Math.max(0, yy - y, y - yy - 1))); }
     if (map === 'crossroads') d = Math.min(d, Math.max(0, mid - x, x - mid - 1)); return d; };
-  const PL = placer({W, H, tiles, used, block, props, objs, road, view: 'scene'});
+  const camp = map === 'bivouac' || map === 'base', PL = placer({W, H, tiles, used, block, props, objs, road, view: 'scene', zone: (camp ? CAMP_LAY.on : ROAD_LAY.on) ? 'world' : null, ruleSoft: true});      // (place5: a camp's pieces read by the open-world atlas's rows; soft: the camp is laid by hand and its breaches fixed in the layout, never moved here)
   const put = (type, x, y, o) => PL.put(type, x, y, 0, o);
   const obj = (type, x, y, v, o) => PL.put(type, x, y, v, o);
   const decal = (type, x, y) => decals.push({c: x, r: y, type});
@@ -180,7 +186,7 @@ export function buildArea(seed, map, land){
     obj('fieldforge', xR - 6, cy - 1, faced(0, 0)); obj('anvil', xR - 4, cy + 1, 0); obj('grindstone', xR - 2, cy - 1, 0); obj('firewood', xR - 1, yF - 1, 0);
     // the gate guard's post just inside the gate (iq-m5-323): the sentry box, the brazier, a stool, the spear rack with a
     // spare spear and shield, the water barrel (the horn hangs on the box)
-    obj('sentrybox', cx - 4, yF - 1, faced(0, 0)); obj('gatebrazier', cx - 3, yF - 1, 0); obj('stumpseat', cx - 5, yF - 1, 0); obj('spearrack', cx + 4, yF - 1, faced(0, 0)); obj('rainbarrel', cx + 5, yF - 1, 0);
+    obj('sentrybox', cx - 4, yF - 1, faced(0, 0)); obj('gatebrazier', cx - 3, yF - 1, 0); obj('stumpseat', cx - 5, yF - 1, faced(0, 2));      /* (place5: the gate guard's stool faces the yard, never the fence) */ obj('spearrack', cx + 4, yF - 1, faced(0, 0)); obj('rainbarrel', cx + 5, yF - 1, 0);
     spots.post = [cx - .6, yF - .3]; spots.patrol = [[xL + 1.5, yB + 1.5], [xR - .5, yB + 1.5], [xR - .5, yF - .5], [cx + 3.5, yF - .5], [xL + 1.5, yF - .5]];
     obj('wagon', xL + 1, cy + 1, 0); obj('barrelstack', xL + 1, yB + 1, 0); obj('cratestack', xL + 1, yB + 2, 1); put('f_sacks', xL + 1, yB + 3);
     spots.fire = [cx + .5, cy + .5]; spots.seats = [[cx - .6, cy - .4], [cx + 1.6, cy - .5], [cx - .6, cy + 1.6], [cx + 1.6, cy + 1.6], [cx + .5, cy - 1.2], [cx + .5, cy + 2.2]];      // (six for a Company of six, iq-m5-093)
@@ -203,6 +209,7 @@ export function buildArea(seed, map, land){
     // the clearing: trampled ground round the fire, kept for the camp
     for (let y = cy - 4; y <= cy + 5; y++) for (let x = cx - 7; x <= cx + 7; x++){ const i = at(x, y); if (i < 0 || road[i] || tiles[i] !== T.FLOOR) continue; used[i] = 0; if (Math.hypot((x - cx)*.85, y - cy) < 3.4) fk[i] = loc === 'fen' || loc === 'coast' ? SFK.sand : SFK.sand; }
     for (let y = ry(cx) + 2; y < cy; y++){ const i = at(cx, y); if (i >= 0 && tiles[i] === T.FLOOR) fk[i] = SFK.sand; }      // the trodden way from the road
+    const clean = (id, list, v) => list.find(([x, y]) => !PL.fits(id, x, y, v | 0) && !PL.ruleWhy(id, x, y, v | 0)) || list[0];      // (place5: a camp's piece on the first spot of its few that meets its atlas row)
     PL.within({centre: [cx + .5, cy + .5], tag: 'camp'}, () => {
       if (K.fire === 2) obj('firepit', cx, cy, 0); else put('campfire', cx, cy, {light: 1});
       obj('cookpot', cx + 1, cy - 1, 0); obj('firewood', cx + 3, cy + 3, 0);
@@ -226,7 +233,7 @@ export function buildArea(seed, map, land){
       for (const [dx, dy] of [[-2, 3], [2, 3], [-3, -1], [3, -1], [0, 4], [-4, 2]]){ if (beds.length >= n) break; const x = cx + dx, y = cy + dy; if (put('f_bedroll', x, y)) beds.push({cell: [x, y], look: beds.length % 4, type: 'bedroll'}); }
       const litters = []; for (const [dx, dy] of [[-4, 3], [1, 4], [-5, -2], [3, -3], [-6, 0], [4, 4]]){ if (litters.length >= hurt) break; const q = obj('litter', cx + dx, cy + dy, litters.length); if (q) litters.push({cx: q.x + 1, cy: q.y + .5, dx: 1, dy: 0, look: litters.length, type: 'litter'}); }
       if (K.banner) obj('bannerpole', cx - 4, cy - 3, 0);
-      if (K.cart === 'wagon') obj('wagon', cx + 5, cy + 4, 0); else if (K.cart) obj('handcart', cx + 5, cy + 4, 0);
+      if (K.cart){ const ct = K.cart === 'wagon' ? 'wagon' : 'handcart', [qx, qy] = clean(ct, [[cx + 5, cy + 4], [cx + 4, cy + 4], [cx + 5, cy + 3], [cx + 4, cy + 3]]); if (obj(ct, qx, qy, 0)) spots.cartAt = [qx - .4, qy - .6]; }      // (place5: the first of its spots its atlas row allows, turning room round it; a fen's hummock may have water there)
       for (let k = 0; k < (K.mules || 0); k++) obj('packmule', cx - 7, cy + 2 + k*2, k);
       if (K.colt) obj('hitchrail', cx + 5, cy - 3, 1 + 2*((K.colt - 1) % 4));
       if (K.grand){ obj('tent', cx - 9, cy - 1, 4 + (s0*4 | 0) % 4, {face: [cx + .5, cy + .5]}) || obj('tent', cx + 7, cy + 2, 4, {face: [cx + .5, cy + .5]}); obj('spit', cx, cy, 0); }      /* the Guild Master's pavilion and a spit over the fire (iq-m5-355) */
@@ -236,7 +243,7 @@ export function buildArea(seed, map, land){
       if (loc === 'mountain' || loc === 'snow' || (loc === 'cinder' && C.overhang)) obj('overhang', cx - 1, cy + 5, loc === 'cinder' ? 1 : loc === 'snow' ? 2 : 0, {face: [cx + .5, cy + .5]});
       const SP = seatsOf({W, H, tiles, block, props, objs}, objs.filter(o => o.type === 'logseat' || o.type === 'stumpseat')).sort((p, q) => Math.atan2(p.y - cy - .5, p.x - cx - .5) - Math.atan2(q.y - cy - .5, q.x - cx - .5));
       const seats = SP.map(q => q.ap.slice()); spots.seatSpots = SP.map(q => ({ap: q.ap, sx: q.sx, sy: q.sy, fc: q.fc, back: q.back, dk: q.dk, h: q.h, rest: q.rest, type: q.type, of: {type: q.of.type, x: q.of.x, y: q.of.y}}));      // (the seat itself, for the view: a sitter on it, iq-m5-285)
-      spots.fire = [cx + .5, cy + .5]; spots.seats = seats; spots.beds = beds; spots.litters = litters; spots.pot = [cx + 1.6, cy - .2]; spots.wood = [cx + 3.2, cy + 2.6]; spots.cart = [cx + 4.6, cy + 3.4];
+      spots.fire = [cx + .5, cy + .5]; spots.seats = seats; spots.beds = beds; spots.litters = litters; spots.pot = [cx + 1.6, cy - .2]; spots.wood = [cx + 3.2, cy + 2.6]; spots.cart = spots.cartAt || [cx + 4.6, cy + 3.4]; delete spots.cartAt;
       spots.horse = [cx + 4.4, cy - 2.2]; spots.watch = [cx + .5, cy - 2.2]; spots.set = spots.fire; spots.camp = spots.fire; spots.tentA = [cx - 4.5, cy - .5]; spots.tentB = [cx + 3.5, cy - .5];
       spots.edge = [cx + 8.5, cy + 1.5]; spots.edgeW = [cx - 8.5, cy + .5]; spots.dark = [Math.min(W - 2, cx + 15.5), cy + 2.5]; spots.across = [cx + 7.5, ry(cx + 7) - 3]; spots.lane = [cx + .5, ry(cx) + 1];
       spots.drill = [cx + .5, cy - 3.2]; spots.sky = [cx + .5, cy - 6];
@@ -329,7 +336,9 @@ export function buildArea(seed, map, land){
     // it is hidden behind a trunk; further off the country is as thick as it is
     const open = Math.abs(x - mid) < 10 && d0 < 6 ? .25 : 1;
     const q = r(); if (q < dens*open) put(tree(x, y), x, y);
-    else if (q < dens + lush) put(under(x, y, open), x, y);
+    else if (q < dens + lush){ let t = under(x, y, open);
+      if (PL.G.zone && isSolid(t) && UNSOFT.length && RULE_WHY.has(PL.ruleWhy(t, x, y))) t = UNSOFT[hashSeed('undersoft', seed, x, y) % UNSOFT.length][0];      // (place5: a log or rock its atlas row refuses there, a fallen log with no way round it, gives way to soft growth; a hash, so the scene's dice run on as before)
+      put(t, x, y); }
     else if (q < dens + lush + .055 && !(CC && CC.snow)) decal(snowy ? r.pick(['d_snow0', 'd_snow1', 'd_snow2']) : ashy ? r.pick(['d_ash', 'd_dirt']) : r.pick(['d_weeds', 'd_leaves', 'd_moss', 'd_dirt']), x, y); }
   for (let x = 0; x < W && map !== 'lists'; x++) if (r() < .3){ const y = ry(x) + (r() < .5 ? 0 : 1); if (tiles[at(x, y)] !== T.FLOOR || ford.includes(at(x, y))) continue; decal(isGal ? r.pick(['d_rubble', 'd_puddle']) : snowy ? 'd_snow1' : ashy ? 'd_ash' : r.pick(['d_mud', 'd_dirt', 'd_puddle']), x, y); }
   // where people stand: the way in and out, the middle of the road, the verges, cover by the road for an ambush

@@ -53,11 +53,12 @@ export function ruleBreak(G, H, id, x, y, w, h, v, faceDir){
   // a seat faces open floor or what it is sat at; nothing that stands takes a seat's front (place3: settles faced a door lantern)
   if (st && H.faceAt){ const fd = faceDir != null ? faceDir : frontOf(id, v), mine = (xx, yy) => xx >= x && xx < x + w && yy >= y && yy < y + h;
     const blocks = o => o && stands(o) && !FOCUSY.test(o) && !SEATY.test(o);
+    const log = /^logseat/.test(id), side = (xx, yy) => { const i = H.at(xx, yy); return i >= 0 && blocks(H.ownerAt(i)); };      // (a log is sat from either side, as the towns' check reads it: it faults only where both sides are taken, place5)
     if (SEATY.test(id) && fd != null){ const [dx, dy] = DIRS[fd];
-      for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++){ const nx = xx + dx, ny = yy + dy; if (mine(nx, ny)) continue; const i = H.at(nx, ny); if (i >= 0 && blocks(H.ownerAt(i))) return 'seat'; } }
+      for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++){ const nx = xx + dx, ny = yy + dy; if (mine(nx, ny)) continue; if (side(nx, ny) && !(log && !mine(xx - dx, yy - dy) && !side(xx - dx, yy - dy))) return 'seat'; } }
     const nook = (xx, yy) => DIRS.every(([dx, dy]) => { const j = H.at(xx + dx, yy + dy); return j < 0 || G.tiles[j] === 0 || (G.block && G.block[j]) || (H.ownerAt(j) && stands(H.ownerAt(j))); });      // (a cell walled in on every side: nobody's way, a filler may stand there)
     if (!SEATY.test(id) && !FOCUSY.test(id) && !(w === 1 && h === 1 && nook(x, y))) for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) for (let d = 0; d < 4; d++){ const nx = xx - DIRS[d][0], ny = yy - DIRS[d][1]; if (mine(nx, ny)) continue;
-      const i = H.at(nx, ny); if (i < 0) continue; const o = H.ownerAt(i); if (o && SEATY.test(o) && H.faceAt(i) === d) return 'seat'; } }
+      const i = H.at(nx, ny); if (i < 0) continue; const o = H.ownerAt(i); if (o && SEATY.test(o) && H.faceAt(i) === d && !(/^logseat/.test(o) && H.ownerAt(H.at(nx - DIRS[d][0], ny - DIRS[d][1])) !== o && !side(nx - DIRS[d][0], ny - DIRS[d][1]))) return 'seat'; } }
   if (st && (G.roomOf || G.roomAt)){
     const thr = R.some(r => r.anchor === 'threshold');
     if (!thr && parts(id)) for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) if (H.door(H.at(xx, yy))) return 'doorway';

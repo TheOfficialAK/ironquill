@@ -816,8 +816,7 @@
  ],
  "world|palisade corner": [],
  "world|watch post": [
-  "cx_watchtower",
-  "sentrybox"
+  "cx_watchtower"
  ],
  "world|banner": [
   "bannerpole",
