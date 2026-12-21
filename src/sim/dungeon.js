@@ -16,7 +16,7 @@ export const T = { VOID: 0, FLOOR: 1, WATER: 2, STAIRS: 3, GATE: 4, SEAL: 5 };
    way down is a stairwell two cells deep (its steps, then the drop into the dark) and the room that holds it, with the floor's
    lieutenant, is grown to STAIR_ROOM where the rock round it allows. A contract keeps the version it was started with
    (run.gen, saved in its options), so a floor already being played is laid as it was; a contract with none is version 1 */
-export const DUNGEON_GEN = 4;      // (4: traps laid where the way must cross them, a field across a big hall's walking line: TRAPS, 412)
+export const DUNGEON_GEN = 5;      // (5: deeper floors, a size larger with more foes, each lighter, their usual pay shared: DEEP, wishlist 1; 4: traps laid where the way must cross them, a field across a big hall's walking line: TRAPS, 412)
 //      // (3: the vault key earned, in a chamber of its own with a keeper over it: sim/keyguard.js, the user 12 Dec)
 //      // (2: the bigger dungeons of 11 Dec, back with the parties playing them right; iq-m5-402)
 export const STAIR_ROOM = {w: 12, h: 11};
@@ -78,7 +78,9 @@ export const GRAND = {
    even more detailed"): a contract's floors from version DEEP.gen laid a size larger (big: added to the floor's own size, so a
    larger map and three more rooms a step) with more foes in each room (more: each room's budget); the Unending's tower floors
    as they were. Sized by the game work a monster costs (tools/dungeonwork.mjs) */
-export const DEEP = {gen: 5, big: 1, more: 1.5};
+export const DEEP = {gen: 5, big: 1, more: 1.5, cap: 2};      // (cap: the north's more and this together at most, the game work a phone carries)
+/* the share of more foes a deeper floor holds, the north's own counted in (NORTH.more x this at most DEEP.cap) */
+export const deepMore = opts => { const n = opts.where && opts.where.north ? (NORTH.more[Math.min(10, Math.max(4, opts.grade || 4))] || 1) : 1; return Math.max(1, Math.min(DEEP.more, DEEP.cap/n)); };
 const deepOn = opts => (opts.gen || 1) >= DEEP.gen && opts.sprawl && !opts.deepOff && !(opts.where && opts.where.band) && (DEEP.big > 0 || DEEP.more !== 1);
 /* the reward split (wishlist item 1, his words: "the balancing is just by default the typical amount gained to be split amongst
    the number of monsters"; the boss "on top", 15 Dec): a deeper floor is laid a second time as it would have been (deepOff),
@@ -171,7 +173,7 @@ export const DUN_RULES = {on: true};
 export function generateFloor(seed, floor, opts){
   const d = generateFloor0(seed, floor, opts);
   if (opts && deepOn(opts)){ const U = generateFloor0(seed, floor, Object.assign({}, opts, {deepOff: true})), w = worthSum(d), wu = worthSum(U);
-    d.share = w > 0 && wu > 0 ? wu/w : 1; d.roomShare = d.rooms.length ? Math.min(1, U.rooms.length/d.rooms.length) : 1; }
+    d.deep = deepMore(opts); d.share = w > 0 && wu > 0 ? wu/w : 1; d.roomShare = d.rooms.length ? Math.min(1, U.rooms.length/d.rooms.length) : 1; }
   return d;
 }
 function generateFloor0(seed, floor, opts){
@@ -781,7 +783,7 @@ function buildFloor(seed, floor, opts, attempt){
     budget += floor * 1.5;
     budget *= rm.mass || 1;      /* (the Unending's round hall holds what a floor's rooms would, towerRooms) */
     if (WD.north) budget *= NORTH.more[Math.min(10, Math.max(4, grade))] || 1;      // (more of them in the north's halls, each lighter: NORTH)
-    if (DP) budget *= DEEP.more;      // (more of them in a deeper dungeon's rooms: DEEP)
+    if (DP) budget *= deepMore(opts);      // (more of them in a deeper dungeon's rooms: DEEP)
     while (budget > 0){
       const kind = r.weighted([['skel', 4], ['skel_archer', 2], ['skel_elite', floor > 0 ? 1 + floor : .4]]);
       const cost = kind === 'skel_elite' ? 4 : kind === 'skel_archer' ? 2 : 1.5;
