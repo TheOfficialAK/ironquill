@@ -127,7 +127,7 @@ import { questsSheet, questCard } from './questsheet.js';
 import { questTitle, questAsk, chooseFork } from '../sim/questlog.js';
 import { questsMode, lifeNow, companyHere } from '../sim/life.js';
 import { talkCard } from './talkcard.js';
-import { drawMeter, FM } from './fightmeter.js';      // the fight's meter (the owner, 14 Dec)
+import { drawMeter, FM, guildName, namer } from './fightmeter.js';      // the fight's meter (the owner, 14 Dec)
 import { METER } from '../sim/meter.js';
 import { SCENE_MEANS } from '../sim/scene.js';
 const SCENE_TOAST = {ms: 9000}, SCENE_FADE_MS = 1400;
@@ -3971,7 +3971,7 @@ export class Hud {
       ...wrap(`+${whole(R.gold)} gold to the coffers${R.renown ? `  ·  +${R.renown} renown` : ''}${sums.gold ? `  ·  +${whole(sums.gold)} gold from sales` : ''}`, iw).map(t => [t, GOLD, 'gold']),
       ...(sums.matLine ? wrap(`Salvage: ${sums.matLine}`, iw).map(t => [t, CREAM, 'haul']) : []),
       ...(ups.length ? wrap(`Level up: ${ups.join('  ·  ')}`, iw).map(t => [t, GREEN, 'level']) : []),      /* (one compact row of names and new levels, the owner, 12 Dec) */
-      ...runTallyLines(R.meter).flatMap(([t, c]) => wrap(t, iw).map(l => [l, c, 'runTally']))];      // the contract's summary from the fight's meter (sim/meter.js, the owner, 14 Dec)
+      ...runTallyLines(R.meter, this.guild).flatMap(([t, c]) => wrap(t, iw).map(l => [l, c, 'runTally']))];      // the contract's summary from the fight's meter (sim/meter.js, the owner, 14 Dec)
     const lost = [...(R.fallen.length ? wrap('Fallen: ' + R.fallen.join(', '), iw).map(t => [t, RED]) : []), ...((R.grave || []).length ? wrap('Gravely wounded, home for a week: ' + R.grave.join(', '), iw).map(t => [t, RED]) : []), ...(R.injured.filter(n => !(R.grave || []).includes(n)).length ? wrap('Recovering: ' + R.injured.filter(n => !(R.grave || []).includes(n)).join(', '), iw).map(t => [t, '#ffb070']) : [])];
     // THE HAUL (iq-m5-158, the equipment spec's 6A; grouped by what came of each piece, the owner, 12 Dec): the best find
     // first, then NOW WORN, TO THE PACK OR STASH, SALVAGED and SOLD, finest first in each; a group's heading folds it, a tap
@@ -4039,7 +4039,7 @@ export function haulSums(list){ let gold = 0; const mats = {};
   return {gold, mats, matLine: Object.entries(mats).filter(([, n]) => n > 0).map(([k, n]) => matWords(k, n, MATERIALS)).join(', ')}; }
 /* the contract's summary on its closing card (sim/meter.js meterOut): the most harm, the best healer, who took the most
    blows, each guild's totals when another guild came */
-function runTallyLines(S){ if (!S) return []; const who = r => `${String(r[0]).split(' ')[0]}${r[2] ? ` (${r[2]})` : ''} ${whole(r[1])}`, out = [];
+function runTallyLines(S, G){ if (!S) return []; const nm = namer([].concat(S.dmg || [], S.heal || [], S.took || []).map(r => r[0])), who = r => `${nm(r[0])}${r[2] ? ` (${r[2]})` : ''} ${whole(r[1])}`, out = [];
   /* (15 Dec, the owner: "a total at the end of the dungeon too"): the whole run's totals first, then the lists as the meter
      ended on them (a summary kept before 15 Dec has no totals and its three names, as it was) */
   if (S.tot) out.push([`Whole run: ${whole(S.tot.d)} harm done · ${whole(S.tot.h)} healed · ${whole(S.tot.t)} blows taken${S.tot.s ? ` (${whole(S.tot.s)} blocked)` : ''}`, GOLD]);      /* (412: "blocked", as on the meter, the user 19 Dec) */
@@ -4047,6 +4047,6 @@ function runTallyLines(S){ if (!S) return []; const who = r => `${String(r[0]).s
   if ((S.heal || []).length) out.push([S.tot ? `Healing: ${S.heal.map(who).join(', ')}` : `Best healer: ${who(S.heal[0])}`, GREEN]);
   { const sk = i => (S.soak || [])[i] ? ` (${whole(S.soak[i])} blocked)` : '';      /* (15 Dec: the whole blows taken, and the part soaked) */
     if ((S.took || []).length) out.push([S.tot ? `Took the blows: ${S.took.map((r, i) => who(r) + sk(i)).join(', ')}` : `Took the most blows: ${who(S.took[0])}${sk(0)}`, '#ffb070']); }
-  if ((S.guilds || []).length > 1) out.push([`By guild, harm done: ${S.guilds.map(q => `${q.ours ? '«G»' : q.name || 'another guild'} ${whole(q.d)}`).join(', ')}`, DIM]);
+  if ((S.guilds || []).length > 1) out.push([`By guild, harm done: ${S.guilds.map(q => `${q.ours ? '«G»' : q.name || guildName(G, q.id) || 'another guild'} ${whole(q.d)}`).join(', ')}`, DIM]);
   return out; }
 function roman(n){ return ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][n - 1] || String(n); }

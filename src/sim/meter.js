@@ -66,7 +66,7 @@ export function meterOf(run, o){ const T = run.tal; if (!T) return null; const A
 export function meterOut(run){ const M = meterOf(run); if (!M || !(M.dmg.length || M.heal.length || M.took.length)) return null;
   const row = r => r.side ? [r.name, r.v, r.side.name || null] : [r.name, r.v];
   return {dmg: M.dmg.slice(0, M.top).map(row), heal: M.heal.slice(0, METER.keep).map(row), took: M.took.slice(0, METER.keep).map(row), soak: M.took.slice(0, METER.keep).map(r => r.soak || 0),
-    guilds: M.guilds.map(q => ({name: q.name, ours: q.ours, d: q.d, h: q.h, t: q.t})), parties: M.parties,
+    guilds: M.guilds.map(q => ({id: q.id, name: q.name, ours: q.ours, d: q.d, h: q.h, t: q.t})), parties: M.parties,
     tot: {d: sumOurs(M.dmg), h: sumOurs(M.heal), t: sumOurs(M.took), s: M.took.reduce((a, r) => a + (r.side ? 0 : r.soak || 0), 0)}}; }      /* (the owner, 15 Dec: "a total at the end of the dungeon too": our heroes' whole-run totals, every hero counted, not only the top) */
 const sumOurs = L => L.reduce((a, r) => a + (r.side ? 0 : r.v), 0);
 

@@ -1,6 +1,6 @@
 /* The fight's meter on screen (the owner, 14 Dec; the numbers from sim/meter.js): a small table at the right while a fight
    plays, and in a dungeon from entering to leaving with the whole run's totals (the owner, 15 Dec): DAMAGE (the top five, the top ten with four parties or more), HEALING, TOOK THE BLOWS, and BY GUILD when another
-   guild stands in it. Ours in cream, another guild's heroes in its colour. Its head hides it; METER brings it back.
+   guild stands in it. Ours in gold (417: the same gold as their names over their heads), another guild's heroes in its colour. Its head hides it; METER brings it back.
    Cheap to draw: its words are rebuilt at most FM.every ms and kept, each line then a kept run of the font
    (gfx/font.js RUNS), so a frame draws a fill and a few blits. */
 import { text as T, textWidth, fit } from '../gfx/font.js';
@@ -9,9 +9,14 @@ import { whole } from '../sim/numfmt.js';
 import { meterOf, METER } from '../sim/meter.js';
 import { tagColOf } from '../sim/parties.js';
 
-export const FM = {every: 250, w: 124, row: 10, hold: 1500, steady: 1200, calm: 900};      // (hold: ms a list keeps an order it just took)
-const CREAM = '#e8e2f2', FAINT = '#a39cba', GOLD = '#f2c55e', GREEN = '#8fd46a', HARM = '#ff9a8a', AMBER = '#ffb070', THEIRS = '#9ec8e8';
+export const FM = {every: 250, w: 124, row: 10, hold: 1500, steady: 1200, calm: 900, wait: 3500};      // (hold: ms a list keeps an order it just took)
+const CREAM = '#e8e2f2', OURS = '#ffe39a', FAINT = '#a39cba', GOLD = '#f2c55e', GREEN = '#8fd46a', HARM = '#ff9a8a', AMBER = '#ffb070', THEIRS = '#9ec8e8';
 const KEPT = new WeakMap();
+/* (417, the user 21 Dec: "it should show the other guilds name") a guild the run knows only by id named from the realm's guilds */
+export function guildName(G, id){ const L = G && G.realm && G.realm.rivals && G.realm.rivals.list; const q = L && id != null ? L.find(z => z.id === id) : null; return q ? q.name : null; }
+/* first names, with a family initial where two heroes in the table share one (417: two Swithuns read as one listed twice) */
+export function namer(names){ const by = {}; for (const n of names){ const f = String(n).split(' ')[0]; (by[f] || (by[f] = new Set())).add(n); }
+  return n => { const p = String(n).split(' '); return by[p[0]] && by[p[0]].size > 1 && p.length > 1 ? `${p[0]} ${p[p.length - 1][0]}.` : p[0]; }; }
 
 /* the lines, kept a moment: [{t, col, v, vcol, head}] */
 function linesOf(run, G, o){ const now = performance.now(), K = KEPT.get(run), mw = o.w || FM.w;
@@ -25,27 +30,27 @@ function linesOf(run, G, o){ const now = performance.now(), K = KEPT.get(run), m
   { const P = K && K.order || {}, O = {}, C = M.orderAt = Object.assign({}, K && K.orderAt);      /* (each list keeps its last order until a hero is clearly past the one above, so two close names do not swap back and forth: the anti-flicker probe, 14 Dec) */
     for (const k of ['dmg', 'heal', 'took']){ const prev = P[k] || [], rank = id => { const i = prev.indexOf(id); return i < 0 ? 1e9 : i; }, out = [];
       const hold = prev.length && now - (C[k] || 0) < FM.hold;      /* (15 Dec) a list that just changed order keeps it a moment: two names never swap and swap back inside the anti-flicker probe's second */
-      for (const r of M[k].slice().sort((a, b) => rank(a.id) - rank(b.id) || b.v - a.v)){ let i = out.length; if (!hold) while (i > 0 && r.v > out[i - 1].v*1.08 + 1 && !(hold && rank(out[i - 1].id) < 1e9)) i--; out.splice(i, 0, r); }
+      for (const r of M[k].slice().sort((a, b) => rank(a.id) - rank(b.id) || b.v - a.v)){ let i = out.length; if (!hold) while (i > 0 && r.v > out[i - 1].v) i--; out.splice(i, 0, r); }
       M[k] = out; O[k] = out.map(r => r.id);      /* (a name new to a held list waits at its foot till the hold ends, so the rows above it never shift down and back, 410) */ if (O[k].slice(0, prev.length).join() !== prev.slice(0, O[k].length).join()) C[k] = now; }
     M.order = O; }
-  const colOf = r => { if (!r.side) return CREAM; const u = run.heroes.find(h => h.id === r.id); return u && u.allyCols ? tagColOf(u.allyCols) : THEIRS; };
+  const colOf = r => { if (!r.side) return OURS; const u = run.heroes.find(h => h.id === r.id); return u && u.allyCols ? tagColOf(u.allyCols) : THEIRS; };
   let L = [];
-  const first = n => String(n).split(' ')[0], rows = (list, n, vcol) => { if (!list.length){ L.push({t: 'None yet', col: FAINT}); return; } list.slice(0, n).forEach((r, i) => L.push({t: `${i + 1}. ${first(r.name)}`, col: colOf(r), v: whole(r.v), vcol, k: vcol + ':' + r.id})); };
+  const first = namer(M.dmg.concat(M.heal, M.took).map(r => r.name)), rows = (list, n, vcol) => { if (!list.length){ L.push({t: 'None yet', col: FAINT}); return; } list.slice(0, n).forEach((r, i) => L.push({t: `${i + 1}. ${first(r.name)}`, col: colOf(r), v: whole(r.v), vcol, k: vcol + ':' + r.id})); };
   const wr = mw >= FM.w ? 'WHOLE RUN' : 'TOTAL';      /* (412: at the minimap's width WHOLE RUN and FIGHT 12 ON cannot share the line; TOTAL says the same) */
-  if (o.whole) L.push(live > 0 ? {t: wr, col: CREAM, head: true, v: `FIGHT ${live} ON`, vcol: HARM, k: 'h:WHOLE RUN'} : {t: wr, col: CREAM, head: true, v: live < 0 ? `${-live} FOUGHT` : 'NO FIGHTS', vcol: FAINT, k: 'h:WHOLE RUN'});      /* (a dungeon, 15 Dec: up from entering to leaving, every fight added in) */
+  if (o.whole) L.push(live > 0 ? {t: wr, col: CREAM, head: true, v: `FIGHT ${live} ON`, vcol: HARM, k: 'h:WHOLE RUN'} : {t: wr, col: CREAM, head: true, v: live < 0 ? `${-live} FIGHT${-live === 1 ? '' : 'S'}` : 'NO FIGHTS', vcol: FAINT, k: 'h:WHOLE RUN'});      /* (a dungeon, 15 Dec: up from entering to leaving, every fight added in) */
   L.push({t: `DAMAGE · TOP ${M.top}`, col: GOLD, head: true}); rows(M.dmg, M.top, HARM);
   L.push({t: 'HEALING', col: GOLD, head: true}); rows(M.heal, METER.heal, GREEN);
   L.push({t: 'TOOK THE BLOWS', col: GOLD, head: true, tip: 'meterTook'});      /* (15 Dec) the whole blows aimed at each, and under each the part ward, armour and shield took off them */
   /* (412, the user 19 Dec: "what does soaked mean btw") the line under each is "blocked", plain words that fit beside its number at the minimap's width; its head's tip says what both numbers are */
   if (!M.took.length) L.push({t: 'None yet', col: FAINT}); else M.took.slice(0, METER.took).forEach((r, i) => { L.push({t: `${i + 1}. ${first(r.name)}`, col: colOf(r), v: whole(r.v), vcol: AMBER, k: 'took:' + r.id}); if (r.soak) L.push({t: '   blocked', col: FAINT, v: whole(r.soak), vcol: FAINT, k: 'soak:' + r.id}); });
-  if (M.guilds.length){ L.push({t: 'BY GUILD, DAMAGE', col: GOLD, head: true}); for (const q of M.guilds.slice(0, 4)) L.push({t: q.ours ? '«G»' : q.name || 'Another guild', col: q.ours ? CREAM : THEIRS, v: whole(q.d), vcol: HARM, k: 'guild:' + (q.ours ? 'ours' : q.id)}); }
+  if (M.guilds.length){ L.push({t: 'BY GUILD, DAMAGE', col: GOLD, head: true}); for (const q of M.guilds.slice(0, 4)) L.push({t: q.ours ? '«G»' : q.name || guildName(G, q.id) || 'Another guild', col: q.ours ? OURS : THEIRS, v: whole(q.d), vcol: HARM, k: 'guild:' + (q.ours ? 'ours' : q.id)}); }
   for (const l of L) if (!l.k) l.k = 'h:' + l.t;
   /* (410) the rows' places change at most once in FM.steady: a row that came or went, or two that swapped, stands as it was till then, its number kept up to date, so no slot shows A, B and A again inside the anti-flicker probe's second */
   /* (410, probe run 49652662735) and a number never changes inside FM.calm of a reorder, nor a reorder inside FM.calm of a number:
      a slot that showed Wren's 66, then 70, then Odrin's 66 read as a flicker. A due reorder waits for the numbers to be still a moment; just after one, the numbers hold */
   let keys = L.map(l => l.k).join('|'), keysAt = now, valsAt = K ? K.valsAt || 0 : 0;
   const same = (A, B) => A.length === B.length && A.every((l, i) => l.v === B[i].v), held = () => { L = K.L; keys = K.keys; keysAt = K.keysAt; };
-  if (K && K.keys && keys !== K.keys && (now - K.keysAt < FM.steady || now - (K.valsAt || 0) < FM.calm)){
+  if (K && K.keys && keys !== K.keys && (now - K.keysAt < FM.steady || (now - (K.valsAt || 0) < FM.calm && now - K.keysAt < FM.wait))){      /* (417: in a long fight the numbers never stand still, so a due reorder waited for ever and the list read unsorted; past FM.wait it goes through) */
     if (now - K.keysAt < FM.calm || now - K.keysAt >= FM.steady) held();      /* (just reordered, or a reorder due and waiting for the numbers to settle: all as shown) */
     else { const by = new Map(L.map(l => [l.k, l])); L = K.L.map(l => { const n = by.get(l.k); return n ? Object.assign({}, l, {v: n.v}) : l; }); keys = K.keys; keysAt = K.keysAt; if (!same(L, K.L)) valsAt = now; } }
   else if (K && K.keys === keys){ if (now - K.keysAt < FM.calm) held(); else { keysAt = K.keysAt; if (!same(L, K.L)) valsAt = now; } }
