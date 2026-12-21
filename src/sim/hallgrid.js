@@ -233,6 +233,8 @@ function joinWays(o){ const {W, H, tiles, fk, block, USED, K, bld, laneKind} = o
   for (const [x, y, , dx, dy] of doorsToJoin(bld)) pave(x, y, false, dx, dy);
   // the square's way through to the gate: from its foot and its head over the gate's width, on to the lanes beyond
   for (let x = GATE.x; x < GATE.x + GATE.w; x++){ pave(x, SQUARE.y + SQUARE.h, true, 0, 1); pave(x, SQUARE.y - 1, true, 0, -1); } }
+/* the atlas's placement rules on the hall's own furniture (place3, 21 Dec; the user: "All items"): off only to compare */
+export const HALL_RULES = {on: true};
 export function buildHall(g, opts){
   if (!(opts && opts.look) && !(opts && opts.country) && seatCountry(g)) opts = Object.assign({}, opts, {country: seatCountry(g), site: (seatSite(g) || {}).id || (g.realm.seat || {}).site, mirror: seatMirror(g)});      // the moved seat, for every build of it: the view, the raids, the checks (sim/newseat.js)
   const LK = (opts && opts.look) || null, PLN = planOf(LK), CT = !LK && opts && opts.country ? COUNTRY[opts.country] : null;      /* CT: the new seat's country (sim/newseat.js, Moving the Seat): its lanes, square and wall in its own stone, the rest the guild's own */
@@ -248,7 +250,13 @@ export function buildHall(g, opts){
   // gives light. The fixtures of a building (pillars, the high seat, the gate's braziers) are part of it and stand where
   // they stand; furniture keeps clear of the ways in and the lanes (keep)
   const keep = new Set(), K = (x, y) => { const i = at(x, y); if (i >= 0) keep.add(i); };
-  const USED = new Uint8Array(W*H), PL = placer({W, H, tiles, used: USED, block, keep, props, deco, decals, objs, view: 'hall'});
+  /* (place3) the room each cell is in, as the rooms are laid (the buildings before the open ground, as roomOf is filled at
+     the end), for the atlas's rules: a piece never cuts its room in two, nor stands on its doorway */
+  let RA = null, RAn = -1; const roomAt = i => { const n = Object.keys(rooms).length; if (n !== RAn){ RAn = n; RA = new Array(W*H).fill(null);
+      const list = Object.entries(rooms).sort(([, a], [, b]) => ((a.grounds || ['court', 'yard', 'garden', 'gate'].includes(a.id)) ? 1 : 0) - ((b.grounds || ['court', 'yard', 'garden', 'gate'].includes(b.id)) ? 1 : 0));
+      for (const [k, rm] of list) for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++) if (x >= 0 && y >= 0 && x < W && y < H && RA[y*W + x] == null) RA[y*W + x] = k; }
+    return RA[i]; };
+  const USED = new Uint8Array(W*H), PL = placer({W, H, tiles, used: USED, block, keep, props, deco, decals, objs, view: 'hall', zone: HALL_RULES.on ? 'town' : null, roomAt, roomBox: k => rooms[k], relocate: 2});
   const place = (type, x, y, extra) => PL.put(type, x, y, 0, {why: 'structure', extra});
   const put = (type, x, y, extra) => PL.put(type, x, y, 0, {extra});
   const putV = (type, x, y, v, o) => PL.put(type, x, y, v, o);
