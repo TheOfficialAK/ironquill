@@ -20,6 +20,7 @@ export const RUN_RING = {
 
 
 const FLOOR = 1;
+const RULE_WHY = new Set(['anchor', 'clearance', 'away', 'doorway', 'split', 'seat']);      // (the atlas's rules' refusals, src/world/placerules.js)
 /* G: {W, H, tiles, used, block, props, objs, decals, deco, keep, road, res, open(i), soil(i), view}; soil(i): the ground grows
    things (a town's planks do not: iq-m5-086);
    used/block/keep/road/res are per-cell arrays (keep may be a Set of cell indices); open(i) says the ground takes a
@@ -28,11 +29,12 @@ export function placer(G){
   const at = (x, y) => x < 0 || y < 0 || x >= G.W || y >= G.H ? -1 : y*G.W + x;      // (read from G each time: a town's grid may grow, src/world/grow.js)
   const kept = i => G.keep ? (G.keep.has ? G.keep.has(i) : !!G.keep[i]) : false;
   const open = G.open || (i => G.tiles[i] === FLOOR);
-  const P = {G, at, why: null, ledger: [], refused: {}, lights: []};
+  const P = {G, at, why: null, ledger: [], refused: {}, lights: [], moved: []};
   /* (place2) who stands on each cell, for the atlas's rules: G.own may be seeded by the caller (a finished floor's pieces) */
   const own = G.own || (G.own = new Map()), taken = i => !!(G.used && G.used[i]) || own.has(i);
   const RH = G.zone ? ruleHelpers(G, at, open, taken, i => own.get(i) || null) : null;
-  const owns = (x, y, w, h, id) => { for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++){ const i = at(xx, yy); if (i < 0) continue; if (id) own.set(i, id); else own.delete(i); } };
+  const ownFace = G.ownFace || (G.ownFace = new Map());
+  const owns = (x, y, w, h, id, f) => { for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++){ const i = at(xx, yy); if (i < 0) continue; if (id){ own.set(i, id); if (f != null) ownFace.set(i, f); else ownFace.delete(i); } else { own.delete(i); ownFace.delete(i); } } };
   const lift = o => { if (!o || !o.why) return null; const R = REASONS[o.why]; if (!R) throw new Error(`placer: no reason "${o.why}" in the rules`); return R.lifts; };
   /* the ledger's entries of one kind, indexed as the ledger grows (rebuilt when it was cut back or an entry undone), so
      the spacing and repeat checks read only their own kind: a great city places thousands (view/citymap.js METRO) */
@@ -85,7 +87,7 @@ export function placer(G){
   /* put id at (x, y): a sprite thing on its cell, a model on its footprint, a decal flat on the floor. Returns what was
      placed, or null (P.why says why). A thing with a front is turned to face its context: o.face names it (and may turn
      its footprint, the turns tried best first), else the catalogue's facing does (keeping the footprint asked for) */
-  P.put = (id, x, y, v, o) => {
+  const put0 = (id, x, y, v, o) => {
     o = o || {}; v = v | 0; const E0 = entry(id), mode = o.face !== undefined ? o.face : E0 && E0.front != null && E0.facing !== 'free' ? E0.facing : null;
     let want = null, face = null, flip = null;
     if (mode != null && E0 && E0.front != null){ const [w0, h0] = footOf(id, v); want = P.aim(mode, x, y, w0, h0);
@@ -96,7 +98,7 @@ export function placer(G){
           if (first){ P.why = first; P.refused[first] = (P.refused[first] || 0) + 1; return null; } }
         else { const f0 = E0.front, cand = E0.mirror ? [f0, mirrorOf(f0)] : [0, 1, 2, 3]; let bs = -1e9;
           for (const d of cand){ const s = DIRS[d][0]*want[0] + DIRS[d][1]*want[1]; if (s > bs + 1e-9){ bs = s; face = d; } } if (E0.mirror) flip = face !== f0; } } }
-    const r = P.fits(id, x, y, v, o);
+    const r = P.fits(id, x, y, v, face != null && o.faceDir == null ? Object.assign({}, o, {faceDir: face}) : o);
     if (r){ P.why = r; P.refused[r] = (P.refused[r] || 0) + 1; return null; }
     const E = entry(id) || {k: 'sprite'}, [w, h] = o.foot || footOf(id, v), cells = [];
     for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) cells.push(at(xx, yy));
@@ -121,11 +123,21 @@ export function placer(G){
       if (G.props) G.props.push(item);
     }
     if (item.light) P.lights.push([x + .5, y + .5]);
-    if (!o.noUse) owns(x, y, w, h, id);
+    if (!o.noUse) owns(x, y, w, h, id, E.k === 'model' ? frontOf(id, v) : face);
     const q = {id, x, y, v, w, h, k: E.k, why: o.why || null, item}; if (P.ctx) q.ctx = P.ctx;
     if (mode != null && E0 && E0.front != null){ q.want = want; q.front = E0.k === 'model' ? frontOf(id, v) : face; q.mode = mode; }
     P.ledger.push(q);
     return item; };
+  /* (place3) a layout drawn up by hand (the hall's rooms, sim/hallgrid.js) moves a piece the atlas's rules refuse to the
+     nearest cell within G.relocate that takes it, rather than leave it out: the room keeps its furniture (what blocks a
+     raid's way stays as much as it was), only where it stands follows the rules. P.moved lists each move */
+  P.put = (id, x, y, v, o) => { const got = put0(id, x, y, v, o); if (got || !G.relocate || !RULE_WHY.has(P.why) || (o && o.moved)) return got;
+    const why = P.why, R0 = G.relocate | 0;
+    for (let rr = 1; rr <= R0; rr++){ const ring = []; for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === rr) ring.push([dx, dy]);
+      ring.sort((a, b) => Math.hypot(...a) - Math.hypot(...b) || a[1] - b[1] || a[0] - b[0]);
+      for (const [dx, dy] of ring){ const o2 = Object.assign({}, o, {moved: true}); if (o && o.fx != null) o2.fx = o.fx + dx; if (o && o.fy != null) o2.fy = o.fy + dy;
+        const g2 = put0(id, x + dx, y + dy, v, o2); if (g2){ P.moved.push({id, from: [x, y], to: [x + dx, y + dy], why}); return g2; } } }
+    P.why = why; return null; };
   /* take a placed thing back out (a check after placing failed) */
   P.undo = item => { const k = P.ledger.findIndex(q => q.item === item); if (k < 0) return; const q = P.ledger[k]; P.ledger.splice(k, 1);
     const list = q.k === 'model' || q.k === 'building' || q.k === 'set' ? G.objs : G.props, j = list ? list.lastIndexOf(item) : -1; if (j >= 0) list.splice(j, 1); owns(q.x, q.y, q.w, q.h, null);

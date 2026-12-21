@@ -15,9 +15,10 @@ export async function world({quick} = {}){
   for (const [kind, where] of Object.entries(WHERE)) for (let s = 1; s <= (quick ? 2 : 5); s++) for (let f = 0; f < 2; f++){
     const seed = s*131 + kind.length*7 + 3, d = DG.generateFloor(seed, f, {floors: 2, grade: 1 + (s % 8)}); if (!d) continue; floors++;
     const D = DD.dungeonDress(d, where), W = d.W, H = d.H, at = `${kind} floor ${seed}/${f}`, owner = new Map(), things = [];
-    for (const p of d.props || []) if (p.type !== 'gone' && PR.stands(p.type)) things.push({id: p.type, src: 'the sim', cells: [[Math.floor(p.x), Math.floor(p.y)]]});
-    for (const p of D.props) if (PR.stands(p.type)) things.push({id: p.type, src: 'the dressing', cells: [[Math.floor(p.x), Math.floor(p.y)]]});
-    for (const o of D.models){ const cells = []; for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++) cells.push([x, y]); things.push({id: o.type, src: 'the dressing', cells}); }
+    for (const p of d.props || []) if (p.type !== 'gone' && PR.parts(p.type)) things.push({id: p.type, src: 'the sim', cells: [[Math.floor(p.x), Math.floor(p.y)]]});
+    for (const p of D.props) if (PR.parts(p.type)) things.push({id: p.type, src: 'the dressing', cells: [[Math.floor(p.x), Math.floor(p.y)]]});
+    for (const o of D.models){ if (!PR.parts(o.type)) continue; const cells = []; for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++) cells.push([x, y]); things.push({id: o.type, src: 'the dressing', cells}); }
+    const run = new Set(); for (const p of (d.props || []).concat(D.props)) if (PR.stands(p.type) && !PR.parts(p.type)) run.add(Math.floor(p.y)*W + Math.floor(p.x));
     for (const t of things){ pieces++; for (const [x, y] of t.cells){ const k = y*W + x, o = owner.get(k); if (o && o !== t) say(`${at}: ${t.id} (${t.src}) stands on ${o.id} (${o.src}) at ${x},${y}.`, at); else owner.set(k, t); } }
     const wallAt = (x, y) => x < 0 || y < 0 || x >= W || y >= H || d.tiles[y*W + x] === 0;
     for (const t of things){ const R = A.pieceRules(t.id, 'dun'); if (!R.length) continue; const touch = (dx, dy) => t.cells.some(([x, y]) => wallAt(x + dx, y + dy) && !t.cells.some(([a, b]) => a === x + dx && b === y + dy));
@@ -28,7 +29,7 @@ export async function world({quick} = {}){
       for (let y = rm.y - 1; y <= rm.y + rm.h; y++) for (let x = rm.x - 1; x <= rm.x + rm.w; x++){ if (!inR(x, y)) continue;
         const door = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const xx = x + dx, yy = y + dy; return xx >= 0 && yy >= 0 && xx < W && yy < H && d.tiles[yy*W + xx] === 1 && !inR(xx, yy); });
         const o = owner.get(y*W + x); if (door && o && !thr(o.id)) say(`${at}: ${o.id} (${o.src}) stands on room ${rm.id}'s doorway at ${x},${y}.`, at); }
-      const free = (x, y) => inR(x, y) && d.tiles[y*W + x] === 1 && !owner.has(y*W + x) && !d.block[y*W + x], seen = new Set(), parts = [];
+      const free = (x, y) => inR(x, y) && d.tiles[y*W + x] === 1 && !owner.has(y*W + x) && (!d.block[y*W + x] || run.has(y*W + x)), seen = new Set(), parts = [];
       for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++){ const k = y*W + x; if (seen.has(k) || !free(x, y)) continue; let n = 0; const q = [[x, y]]; seen.add(k);
         while (q.length){ const [a, b] = q.pop(); n++; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const xx = a + dx, yy = b + dy, kk = yy*W + xx; if (!seen.has(kk) && free(xx, yy)){ seen.add(kk); q.push([xx, yy]); } } }
         if (n >= 3) parts.push(n); }
