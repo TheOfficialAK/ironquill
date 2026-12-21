@@ -58,7 +58,7 @@ export function ruleBreak(G, H, id, x, y, w, h, v, faceDir){
       const i = H.at(nx, ny); if (i < 0) continue; const o = H.ownerAt(i); if (o && SEATY.test(o) && H.faceAt(i) === d) return 'seat'; } }
   if (st && (G.roomOf || G.roomAt)){
     const thr = R.some(r => r.anchor === 'threshold');
-    if (!thr) for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) if (H.door(H.at(xx, yy))) return 'doorway';
+    if (!thr && parts(id)) for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) if (H.door(H.at(xx, yy))) return 'doorway';
     if (parts(id) && H.splits(x, y, w, h)) return 'split'; }
   return null; }
 
@@ -85,3 +85,5 @@ export function ruleHelpers(G, at, open, taken, ownerAt){
   return {at, open, taken, ownerAt, door, roomW, splits, faceAt}; }
 
 export { rolesOf };
+/* does the atlas set this piece against a wall in this zone (a layout that offers it floor cells should offer wall cells) */
+export const wantsWall = (id, zone) => pieceRules(id, zone).some(r => r.anchor === 'wall' || r.anchor === 'corner');
