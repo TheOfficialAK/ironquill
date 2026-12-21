@@ -12,4 +12,6 @@ const run = (env, label, cwd) => { console.log('\n=== ' + label); try { process.
   const srv = spawn('python3', ['-m', 'http.server', bport], {cwd: '/tmp/base', stdio: 'ignore'}); await new Promise(r => setTimeout(r, 3000));
   run({PORT: bport, SCENES: 'hall,estate'}, 'BEFORE (' + BASE.slice(0, 7) + '), his size: hall and grounds');
   run({PORT: bport, SCENES: 'raid', RAIDN: '31', RAIDERS: '16'}, 'BEFORE (' + BASE.slice(0, 7) + '), his size: a raid of 16 on 31 defenders');
-  srv.kill(); })();
+  srv.kill();
+  run({PORT: port, SCENES: 'hall', CPUPROF: '1', LINEPROF: '1', LIGHT: '1'}, 'THIS BUILD, his size: the hall, line by line');
+  run({PORT: port, SCENES: 'raid', RAIDN: '31', RAIDERS: '16', CPUPROF: '1', LINEPROF: '1', LIGHT: '1'}, 'THIS BUILD, his size: a raid, line by line'); })();
