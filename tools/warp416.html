@@ -1,0 +1,27 @@
+<!doctype html><meta charset="utf-8"><title>warp416</title><canvas id="c" width="96" height="96"></canvas>
+<script type="module">
+// The great casts' warps on the chip (wishlist 1), tried for real in the browser's WebGL (tools/warp416.cjs reads window.__R)
+import { BatchContext, GL, WARP } from '../src/gfx/glbatch.js';
+const R = window.__R = {ok: false, faults: [], info: {}};
+try {
+  const cv = document.getElementById('c'), g = new BatchContext(cv, 1), W = 96, H = 96;
+  const scene = () => { g.globalCompositeOperation = 'copy'; g.fillStyle = '#203040'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over';
+    for (let y = 0; y < H; y += 6) for (let x = 0; x < W; x += 6) if (((x + y)/6) % 2){ g.fillStyle = (x/6) % 3 ? '#c08030' : '#30a060'; g.fillRect(x, y, 6, 6); } };
+  const px = () => Array.from(g.getImageData(0, 0, W, H).data);
+  scene(); const P0 = px();
+  // 1: a ring at its end (no push, no crest) and a still haze leave every pixel as it was
+  for (const [k, ph, amp] of [['ripple', 1, 2], ['haze', 0, 0]]){ scene(); const drawn = g.warp(48, 48, 30, k, amp, ph, 0); const P = px(); let d = 0; for (let i = 0; i < P.length; i++) if (P[i] !== P0[i]) d++;
+    if (!drawn) R.faults.push(`a ${k} warp was not drawn (${GL.odd.warp || 'no reason given'})`); if (d) R.faults.push(`a ${k} warp with nothing to move changed ${d/4 | 0} pixels`); }
+  // 2: a ring halfway out moves pixels near its crest and none far outside its reach; every colour from the scene, at most a touch lifted
+  for (const [k, ph, amp] of [['ripple', .4, 2.5], ['haze', 0, 1.5]]){ scene(); g.warp(48, 48, 30, k, amp, ph, .37); const P = px(); let moved = 0, far = 0, odd = 0;
+    const pal = new Set(); for (let i = 0; i < P0.length; i += 4) pal.add(P0.slice(i, i + 3).join(','));
+    for (let i = 0; i < P.length; i += 4){ const x = (i/4) % W, y = (i/4/W) | 0, same = P[i] === P0[i] && P[i + 1] === P0[i + 1] && P[i + 2] === P0[i + 2];
+      if (!same){ moved++; if (Math.hypot(x - 48, y - 48) > 34) far++;
+        if (!pal.has(P.slice(i, i + 3).join(','))){ let near = false; for (const c of pal){ const q = c.split(',').map(Number); if (q.every((v, j) => P[i + j] >= v - 3 && P[i + j] <= Math.min(255, v*1.15) + 3)){ near = true; break; } } if (!near) odd++; } } }
+    R.info[k] = {moved, far, odd}; if (moved < 20) R.faults.push(`a ${k} warp moved only ${moved} pixels`); if (far) R.faults.push(`a ${k} warp changed ${far} pixels beyond its reach`); if (odd > moved*.6) R.faults.push(`a ${k} warp made ${odd} colours the scene never had (blended, not moved)`); }
+  // 3: past its cap a frame, no more are drawn
+  let n = 0; for (let i = 0; i < WARP.max + 5; i++) if (g.warp(48, 48, 10, 'ripple', 1, .5, 0)) n++; R.info.capped = n;
+  R.info.err = g.chip.gl.getError(); if (R.info.err) R.faults.push(`GL error ${R.info.err} after the warps`);
+  R.ok = true;
+} catch (e){ R.faults.push('the page failed: ' + (e && e.message || e)); R.ok = true; }
+</script>

@@ -38,6 +38,10 @@ const PIECE = {fire: 'meteor', dawn: 'meteor', frost: 'ice', storm: 'lightning',
 const TURN = {meteor: '205,140,120', ice: '160,190,235', lightning: '140,140,200', gale: '170,190,200', shards: '170,140,215', rift: '110,96,140', stars: '140,155,220', sunfall: '235,205,160',
   blight: '150,185,140', blood: '200,120,120', quake: '190,165,140', thorns: '150,185,140', waves: '235,175,195', blessing: '250,220,170'};
 
+/* the warps a strike makes on the chip (view only): the ring's reach in pixels and its push by stature, its run (s); the heat's
+   sway over a fire or dawn strike's mark while it burns, and its reach (of the mark's) */
+export const WARPS = {r: [0, 0, 14, 20, 26], amp: [0, 0, 1.2, 1.6, 2], ring: .7, hazeAmp: 1, hazeR: .9};
+const HOT = new Set(['meteor', 'sunfall']);
 /* how long a great cast lasts, so its last strike plays out (view/spells.js spellIngest) */
 export const grandLife = st => st >= 2 ? GRAND.windup[st] + (GRAND.strikes[st] - 1)*GRAND.gap + .95 : 0;
 
@@ -70,6 +74,10 @@ export function grand(C, st, el){
     if (i === 0 || st >= 4 && i === n - 1){ kickShake(now, GRAND.shake[st], .25); const a = takeFlash(GRAND.flash[st]*(i ? .7 : 1)); if (a > .002){ g.save(); g.setTransform(1, 0, 0, 1, 0, 0); add(g); g.fillStyle = rgba(R[1], a); g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.restore(); } }
     mark(f.gw[i][0], f.gw[i][1], piece, st, f.seed + i*31, now, C.run && C.run.d, i); }
   (PIECES[piece] || PIECES.shards)(D, n);
+  /* the ripples and the heat (wishlist 1, the fancy skills; on the chip only, Classic keeps today's look): each strike's landing
+     sends a ring out through the floor and everyone on it (a fire strike's ground shimmers while its mark burns: drawGrandGlow) */
+  if (g.warp) for (let i = 0; i < n; i++){ const a = s - D.T(i); if (a < 0) continue; const [x, y] = D.at(i), R = WARPS.r[st];
+    if (a < WARPS.ring) g.warp(x, y, R, 'ripple', WARPS.amp[st]*D.live, ease(a/WARPS.ring), now); }
   if (st >= GRAND.ambient && GR.holder === f) ambient(D, W);
   /* the room's turn and the sweep, for the frame after (grandFrame draws them under every cast) */
   if (st >= 3 && GR.holder === f){ const hold = GRAND.gradeHold[st], k = seg(s, 0, W + .05)*(1 - seg(s, W + hold, W + hold + .6))*live;
@@ -209,6 +217,7 @@ export function drawGrandFloor(g, S, now, fighting){ for (let i = DECALS.length 
 /* what glows on the marks, after the dark (view/world.js, after the casts): embers, glowing cracks, glints, a pool of light */
 export function drawGrandGlow(g, S, now, fighting){ g.save(); add(g); for (const m of DECALS){ const M = MARK[m.piece]; if (!M || !M.glow) continue; const q = markAge(m, now, fighting), a = (1 - seg(q, .15, .75))*seg(now - m.t0, 0, .1); if (a <= .02) continue;
     const [x, y] = S(m.x, m.y); if (x < -60 || y < -60 || x > g.canvas.width + 60 || y > g.canvas.height + 60) continue;
+    if (g.warp && HOT.has(m.piece)) g.warp(x, y - m.r*.25, m.r*WARPS.hazeR, 'haze', WARPS.hazeAmp*a, 0, now);      // the heat shimmering over it (on the chip only)
     if (M.glow === 'cracks'){ cracks(g, x, y, m.r*1.4, m.seed, M.c, .8*a, 1); glow(g, x, y, m.r*1.2, M.c, .25*a); }
     else if (M.glow === 'embers'){ for (let j = 0; j < 9; j++){ const an = hash(m.seed, j)*TAU, d = m.r*.8*hash(j, 4); px(g, x + Math.cos(an)*d, y + Math.sin(an)*d*.5, 1, 1, j % 3 ? M.c : '255,198,92', a*(.5 + .5*Math.sin(now*5 + j))); } cracks(g, x, y, m.r*1.1, m.seed + 1, '255,124,44', .5*a, 1); glow(g, x, y, m.r*1.3, M.c, .22*a); }
     else if (M.glow === 'glint'){ for (let j = 0; j < 6; j++){ const tw = Math.sin(now*4 + j*2.1); if (tw < .6) continue; const an = hash(m.seed, j)*TAU, d = m.r*.8*hash(j, 2); px(g, x + Math.cos(an)*d, y + Math.sin(an)*d*.5, 1, 1, '248,253,255', a*(tw - .6)*2.5); } glow(g, x, y, m.r*1.2, M.c, .12*a); }
