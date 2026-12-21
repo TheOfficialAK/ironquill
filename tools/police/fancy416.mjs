@@ -1,0 +1,23 @@
+// The fancy skills (wishlist 1; Alastair 14 Dec: "skills to be very fancy"; his rule: effects never cut or dimmed for speed):
+// on the graphics chip a cast's sparks and motes run DENSE.gpu times as many as Classic (view/quality.js denseK), the great
+// casts' strikes send rings through the floor and fire marks shimmer (view/grandfx.js WARPS, gfx/glbatch.js warp); Classic
+// keeps today's look exactly. The warps themselves are tried in the browser's WebGL (tools/warp416.cjs, release checks).
+import fs from 'fs'; import path from 'path';
+import { F, ROOT } from './lib.mjs';
+const imp = p => import(new URL('../../' + p, import.meta.url)), read = p => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const AREA = 'the fancy skills on the chip (wishlist 1)';
+export async function data(){ const out = [], err = (t, w) => out.push(F('error', AREA, t, w));
+  const Q = await imp('src/view/quality.js'), G = globalThis.__IQ_GL || (globalThis.__IQ_GL = {}), was = G.on;
+  try { G.on = false; if (Q.denseK() !== 1) err(`Classic draws ${Q.denseK()} times its sparks: it must keep today's look.`, 'src/view/quality.js denseK');
+    G.on = true; if (!(Q.denseK() >= 2)) err(`The chip draws only ${Q.denseK()} times Classic's sparks: the casts are meant to be much denser there.`, 'src/view/quality.js DENSE'); }
+  finally { G.on = was; }
+  const sp = read('src/view/spells.js'), gr = read('src/view/grandfx.js'), gb = read('src/gfx/glbatch.js');
+  if (!/partCap = \(\) => [^\n]*denseK\(\)/.test(sp)) err('A cast\'s sparks are no longer made denser on the chip (view/spells.js partCap).', 'src/view/spells.js');
+  if (!/Q\(\)\.parts\*denseK\(\)/.test(gr)) err('A great cast\'s sparks are no longer made denser on the chip.', 'src/view/grandfx.js');
+  if (!/g\.warp\(x, y, R, 'ripple'/.test(gr)) err('A great cast\'s strike no longer sends a ring through the floor.', 'src/view/grandfx.js');
+  if (!/g\.warp[^\n]*'haze'/.test(gr)) err('A fire or dawn strike\'s mark no longer shimmers with heat.', 'src/view/grandfx.js drawGrandGlow');
+  if (!/if \(g\.warp\)/.test(gr) || !/g\.warp &&/.test(gr)) err('The warps are no longer kept to the chip (a context with warp): Classic would try them.', 'src/view/grandfx.js');
+  const { WARP } = await imp('src/gfx/glbatch.js'); if (!(WARP.max >= 6)) err(`Only ${WARP.max} warps a frame on the chip.`, 'src/gfx/glbatch.js WARP');
+  if (!/WARP\.max = 0; return null/.test(gb)) err('A warp program that fails to build no longer falls back to no warp.', 'src/gfx/glbatch.js warpProg');
+  if (!out.length) out.push(F('info', AREA, `On the chip: sparks ${(await imp('src/view/quality.js')).DENSE.gpu}x, rings and heat on the great casts, up to ${WARP.max} warps a frame; Classic as before.`, 'src/view/quality.js, src/view/grandfx.js'));
+  return out; }

@@ -23,5 +23,10 @@ export const FULL_Q = {lightStep: 0, quant: 12, partyPts: 5, rayK: 1, dyn: 8, sh
 import { SHED } from './frameguard.js';
 const SHEDQ = [1, .6, .4, .25].map((k, lv) => [SAVER_Q, FULL_Q].map(b => lv ? Object.assign({}, b, {parts: Math.max(6, Math.round(b.parts*k)), dyn: Math.max(2, Math.round(b.dyn*k)), partyPts: Math.min(b.partyPts, lv >= 2 ? 3 : 4)}) : b));
 export const Q = () => SHEDQ[SHED.lv][QUALITY.saver ? 0 : 1];
+/* denser casts on the graphics chip (wishlist 1, the fancy skills; Alastair 14 Dec: "skills to be very fancy"): with the chip
+   drawing, each spark is one more corner in the same batch, so a cast's sparks and motes run DENSE.gpu times as many as Classic
+   draws, on either setting (the saver keeping its share); Classic as before */
+export const DENSE = {gpu: 2.5};
+export const denseK = () => (globalThis.__IQ_GL && globalThis.__IQ_GL.on) ? DENSE.gpu : 1;
 /* the player's choice (main.js each frame through view/saver.js applySettings): full is FULL QUALITY */
 export function setQuality(full){ QUALITY.saver = !full; }
