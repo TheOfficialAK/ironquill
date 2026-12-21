@@ -4,6 +4,7 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-414', date: '21 Dec', lines: ['The great hall\'s feast tables and benches stand where they belong.', 'The grand hearth sits in an open nook, with room for everyone at its seats.']},
   {v: 'iq-m5-413', date: '21 Dec', lines: ['Legendary pieces are never sold or left behind, and a stolen one can be tracked down and won back.', 'The Steward never fits a weaker piece, and the haul screen says what became of each find.', 'The great hall draws faster, and people sit by the grand hearth on its new settles.']},
   {v: 'iq-m5-412', date: '20 Dec', lines: ['Smoother and steadier on phones: maps paint faster, memory stays capped, and your save is never half written.', 'The Forge tab shows its tier and can raise it; the great hall has real feast tables and a clear view of the hearth.', 'Clearer text and brass buttons, tidier speech bubbles, a rank chart with tips, and floors now read as Depth.']},
   {v: 'iq-m5-411', date: '19 Dec', lines: ['Settings pages no longer show lines from other settings piled over each other.', 'Settings says whether your phone draws on its graphics chip or the classic way.', 'If the game closes by itself, Settings shows where it was and how much it held when it went.']},
