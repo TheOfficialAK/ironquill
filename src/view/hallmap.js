@@ -16,7 +16,7 @@ import { otherLine, TALKBANK_TUNE, guardWord } from '../sim/talkbank.js';
 import { shelf } from '../sim/curios.js';
 import { findPath, passable } from '../sim/path.js';
 import { injured, DAY } from '../sim/hall.js';
-import { buildHall, LANES, EAST_LANES, memorialPlot as plot0, WARD_GATE, MUSTER, DRILL, WARD, WALL_RING, qmx, rootsMark, spireMark } from '../sim/hallgrid.js';
+import { buildHall, LANES, EAST_LANES, memorialPlot as plot0, WARD_GATE, MUSTER, DRILL, WARD, WALL_RING, qmx, rootsMark, spireMark, HALL_RULES } from '../sim/hallgrid.js';
 import { squiresFor } from './squireview.js';
 import { turnTo } from './steady.js';
 import { crowdStep } from './crowd.js';
@@ -432,7 +432,12 @@ export class HallMap {
     // through the World Builder engine's placer (src/world/place.js): on open floor in the hall's half, never on a kept
     // walk or a doorway, nor where something stands or someone works; a tree's crown wants room; the way must stay open
     const used = new Uint8Array(W*d.H); for (const i of held) used[i] = 1; for (const o of objs) for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++) used[y*W + x] = 1;
-    const PL = placer({W, H: d.H, tiles: d.tiles, used, block: d.block, keep, objs, props: d.props, decals: d.decals, view: 'hall', open: i => i % W < zx && d.tiles[i] === 1 && !d.block[i]});
+    // (place3) the atlas's rules too (zone 'town': the guild hall's sheets), knowing who already stands on each cell; a piece
+    // they refuse moves to the nearest cell that takes it (relocate)
+    const own = new Map(), ownFace = new Map(); for (const p of d.props){ const i = Math.floor(p.y)*W + Math.floor(p.x); own.set(i, p.type); if (p.face != null) ownFace.set(i, p.face); }
+    for (const o of objs){ const f = frontOf(o.type, o.v | 0); for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++){ own.set(y*W + x, o.type); if (f != null) ownFace.set(y*W + x, f); } }
+    const PL = placer({W, H: d.H, tiles: d.tiles, used, block: d.block, keep, objs, props: d.props, decals: d.decals, view: 'hall', open: i => i % W < zx && d.tiles[i] === 1 && !d.block[i],
+      zone: HALL_RULES.on ? 'town' : null, roomOf: d.roomOf, roomBox: k => d.rooms[k], own, ownFace, relocate: 2});
     const crown = (x, y, w, h) => { for (let yy = y - 1; yy <= y + h; yy++) for (let xx = x - 1; xx <= x + w; xx++){ if (inB(xx, yy) || d.props.some(p => Math.floor(p.x) === xx && Math.floor(p.y) === yy && p.solid) || objs.some(o => o.type !== 'wall_lo' && xx >= o.x && xx < o.x + o.w && yy >= o.y && yy < o.y + o.h)) return 'crown'; } return null; };
     const put = (type, x, y, v, oo) => { const o = PL.put(type, x, y, v, isTree(type) ? {test: crown} : oo || null); if (!o) return null;      /* (oo: a point to face, so a chair is turned to its table and a seat to its hearth: hallrooms.js FURNISH; dropped until iq-m5-336m) */
       const n = reach(); if (n < base - o.w*o.h){ PL.undo(o); return null; } base = n; for (let yy = o.y; yy < o.y + o.h; yy++) for (let xx = o.x; xx < o.x + o.w; xx++) held.add(yy*W + xx); return o; };
