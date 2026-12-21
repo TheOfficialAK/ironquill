@@ -39,8 +39,8 @@ export const SW = 46, SH = 32;      // big enough that the edge of the world is 
 /* (place5, 21 Dec) the camps (bivouac, base) laid with the open-world atlas's rules known to the placer (zone 'world',
    src/world/placerules.js): soft, each breach reported for the checks, the layout itself fixed by hand */
 export const CAMP_LAY = {on: true};
-/* (place5) the road scenes (every other map here) read the same way, soft */
-export const ROAD_LAY = {on: false};
+/* (place6) the road scenes (every other map here) read the same way, soft */
+export const ROAD_LAY = {on: true};
 const RULE_WHY = new Set(['anchor', 'clearance', 'away', 'seat', 'doorway', 'split']);
 export function buildArea(seed, map, land){
   if (OVAL_MAPS.has(map)) return buildArena(seed, map, land);      // the Guild Tourney's oval arena at Highmoor (iq-m5-404, sim/arenamap.js)

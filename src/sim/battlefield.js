@@ -26,6 +26,8 @@ import { placer, keepLedger } from '../world/place.js';
 
 const SFK = {stone: 0, flag: 1, plank: 2, cobble: 3, grass: 4, sand: 5};      // (sim/scene.js SFK)
 /* the size of every battlefield, the least ways in, and the least open ground a party of twelve needs to spread out */
+/* (place6, 21 Dec) a great beast's battlefield laid by the open-world atlas's rows (zone 'world'): its scatter refused where a row says no */
+export const FIELD_LAY = {on: true};
 export const FIELD = {W: 62, H: 44, ways: 3, open: 900, start: 9};
 export const FIELD_MAPS = new Set(['bf_ravine', 'bf_burnt', 'bf_fort', 'bf_clearing', 'bf_lake', 'bf_cliff', 'bf_mere', 'bf_vents', 'bf_eyrie', 'bf_arena', 'bf_icefall', 'bf_crater', 'bf_fjord', 'bf_ford']);      /* (the Ironshell's river ford, 2 Dec)      /* (the north's own three, N-ELD) */
 /* each beast's own spoor (land.beast): its great piece (one or two, round its end of the field, off the hunters' ground)
@@ -208,7 +210,7 @@ export function buildField(seed, map, land){
   // a wet day: rain lying in the hollows (pools of standing water, never on the hunters' ground)
   if ((wx === 'rain' || wx === 'storm') && !under && !snowy && !ashy) for (let k = 0; k < r.int(3, 6); k++){ const px = r.int(4, W - 5), py = r.int(3, H - 4), rr = r.range(1, 2.2);
     for (let y = Math.floor(py - rr); y <= py + rr; y++) for (let x = Math.floor(px - rr); x <= px + rr; x++){ const i = at(x, y); if (i >= 0 && !keep[i] && tiles[i] === T.FLOOR && Math.hypot(x - px, y - py) < rr){ tiles[i] = T.WATER; used[i] = 1; } } }
-  const PL = placer({W, H, tiles, used, block, props, objs, road, keep, view: 'scene'});
+  const PL = placer({W, H, tiles, used, block, props, objs, road, keep, view: 'scene', zone: FIELD_LAY.on ? 'world' : null});      // (place6: the open-world atlas's rows: a scattered piece its row refuses, a log with no way round it, a fire against cover, is tried elsewhere)
   const put = (type, x, y, o) => PL.put(type, x, y, 0, o), obj = (type, x, y, v, o) => PL.put(type, x, y, v, o);
   const open = (x, y) => { const i = at(x, y); return i >= 0 && tiles[i] === T.FLOOR && !keep[i] && !used[i]; };
   const tryPut = (type, x, y, v, R) => { for (let k = 0; k < (R || 12); k++){ const dx = k ? Math.round(Math.cos(k*2.4)*Math.ceil(k/5)) : 0, dy = k ? Math.round(Math.sin(k*2.4)*Math.ceil(k/5)) : 0; if (!open(x + dx, y + dy)) continue; const q = obj(type, x + dx, y + dy, v || 0); if (q) return q; } return null; };

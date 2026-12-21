@@ -32,6 +32,9 @@ export const APPROACH = {
   broken: {name: 'the broken ground', g: 'dirt', w: 4},
   village: {name: 'the burnt village', g: 'ash', w: 4}};
 
+/* (place6, 21 Dec; the user: "All items") how far each kind of the field's things reaches, in cells: nothing stands on another */
+export const RAD = {tree: .8, stump: .5, boulder: .7, charred: .7, ruin: 2.5, palisade: .6, stakes: .6, brazier: .5, wagon: 1.2, trebuchet: 2.5, ballista: 1.5, standard: .5, tower: 2, gatehouse: 3};
+const clearOf = (q, list) => list.every(p => Math.abs(p.y - q.y) > 6 || Math.hypot(p.x - q.x, p.y - q.y) >= (RAD[p.k] || 1) + (RAD[q.k] || 1) - .3);
 export function buildWarField(seed, land){
   const {W, H} = WF, r = rng(hashSeed('warfield', seed)), at = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? -1 : (y|0)*W + (x|0);
   const g = new Uint8Array(W*H), keep = new Uint8Array(W*H), props = [];
@@ -63,7 +66,7 @@ export function buildWarField(seed, land){
   // the country round the ways: broken ground's rock and ruts, the burnt village, scorched patches, a few rocky knolls
   for (const w of ways){ const [mx, my] = w.pts[1];
     if (w.k === 'broken') for (let i = 0; i < 14; i++) blob(mx + r.range(-14, 14), my + r.range(-8, 18), r.int(1, 3), r() < .45 ? G.rock : G.dirt, .9);
-    if (w.k === 'village'){ for (let i = 0; i < 7; i++){ const hx = Math.round(mx + r.range(-12, 12)), hy = Math.round(my + r.range(-4, 16)); blob(hx, hy, 3, G.ash, .95); props.push({k: 'ruin', x: hx + .5, y: hy + .5, f: r.int(0, 3), v: r.int(0, 5)}); } } }
+    if (w.k === 'village'){ for (let i = 0; i < 7; i++){ const hx = Math.round(mx + r.range(-12, 12)), hy = Math.round(my + r.range(-4, 16)); blob(hx, hy, 3, G.ash, .95); const q = {k: 'ruin', x: hx + .5, y: hy + .5, f: r.int(0, 3), v: r.int(0, 5)}; if (clearOf(q, props)) props.push(q); } } }
   for (let i = 0; i < 18; i++) blob(r.range(4, W - 4), r.range(6, WF.lines[0] - 8), r.int(2, 6), G.ash, .5);
   for (let i = 0; i < 9; i++) blob(r.range(4, W - 4), r.range(6, WF.lines[1] - 8), r.int(1, 3), G.rock, 1);
   if (wx === 'rain' || wx === 'storm' || season === 'spring') for (let i = 0; i < 22; i++) blob(r.range(4, W - 4), r.range(4, H - 30), r.int(2, 5), G.mud, .55);
@@ -77,10 +80,10 @@ export function buildWarField(seed, land){
     if (x % 5 === 2 && r() < .8) props.push({k: 'stakes', x: x + .5, y: y - 4.5, f: r.int(0, 3)});
     if (x % 23 === 11) props.push({k: 'brazier', x: x + .5, y: y + .8, f: 0, light: 1}); }
   for (let x = 2; x < W - 2; x++){ const y = lineY[1](x); put(x, y - 1, G.bank); put(x, y - 2, G.bank);
-    if (x % 6 === 3 && r() < .7) props.push({k: 'wagon', x: x + .5, y: y + .5, f: r() < .5 ? 1 : 3, chained: 1}); }
+    if (x % 6 === 3 && r() < .7){ const q = {k: 'wagon', x: x + .5, y: y + .5, f: r() < .5 ? 1 : 3, chained: 1}; if (!lines[1].posts.some(P => Math.hypot(P.x + 1.5 - q.x, P.y + 1 - q.y) < RAD.wagon + RAD.standard)) props.push(q); } }      // (place6: never chained across a post's standard)
   const ridge = lines[1].posts[4]; blob(ridge.x, ridge.y, 6, G.bank, 1);
   for (let x = 0; x < W; x++){ const y = WF.lines[2]; for (let d = 0; d < 3; d++) if (Math.abs(x - gateX) > 3) put(x, y + d, G.wall); }
-  for (let x = 6; x < W; x += 28) props.push({k: Math.abs(x - gateX) < 6 ? 'gatehouse' : 'tower', x: x + .5, y: WF.lines[2] + 1, f: 0});
+  for (let x = 6; x < W; x += 28) if (Math.abs(x - gateX) >= 6) props.push({k: 'tower', x: x + .5, y: WF.lines[2] + 1, f: 0});      // (place6: the gate's own gatehouse below, never a second on it)
   props.push({k: 'gatehouse', x: gateX + .5, y: WF.lines[2] + 1, f: 0});
   for (let y = WF.lines[2] + 3; y < H; y++) for (let x = 0; x < W; x++) put(x, y, G.cobble);      // Highmoor beyond the wall
   // the engines on the middle ridge and behind the outer line, the reserve's banners; trees and rocks on the open ground
@@ -89,7 +92,7 @@ export function buildWarField(seed, land){
   const free = (x, y) => { const i = at(x, y); return i >= 0 && !keep[i] && (g[i] === base || g[i] === G.ash || g[i] === G.dirt); };
   for (let n = 0; n < 160; n++){ const x = r.range(3, W - 3), y = r.range(3, WF.lines[2] - 6); if (!free(x, y)) continue;
     if (lines.some(L => Math.abs(y - L.y(Math.round(x))) < 6)) continue;
-    props.push({k: g[at(x, y)] === G.ash ? 'charred' : r() < .5 ? 'tree' : r() < .5 ? 'stump' : 'boulder', x, y, f: r.int(0, 3), v: r.int(0, 3)}); }
+    const q = {k: g[at(x, y)] === G.ash ? 'charred' : r() < .5 ? 'tree' : r() < .5 ? 'stump' : 'boulder', x, y, f: r.int(0, 3), v: r.int(0, 3)}; if (clearOf(q, props)) props.push(q); }      // (place6: a tree, stump or rock never on another thing, an engine or a ruin)
   props.sort((a, b) => a.y - b.y || a.x - b.x);
   const wall = WF.lines[2];
   return {W, H, seed, g, keep, props, lines, ways, gateX, wall, season, wx, streamY: hasFord ? streamY : null};
