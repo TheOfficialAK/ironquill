@@ -637,6 +637,7 @@ function enterFloor(run, idx){
   // how deep this floor counts for foes and bosses: a long dungeon is longer, not harder at the bottom than a 3-floor one
   run.depRaw = idx * Math.min(1, 2 / Math.max(1, run.floors - 1)); run.dep = run.depRaw*((GRADES[run.grade] || {}).depK || 1);      /* (Grade V's floors and their guardians a little softer, the master as it was: iq-m5-353, GRADES[5].depK) */
   const d = run.d = generateFloor(run.seed, idx, Object.assign({floors: run.floors, grade: run.grade, final: run.finalBoss, lts: run.lts, sprawl: run.sprawl, where: run.where, weather: run.weather, pzAvoid: run.pzAvoid, big: run.big || 0, grand: run.grand || 0, gen: run.gen}, run.crowd ? {crowd: run.crowd} : {}));      /* (a floor laid for the head count, iq-m5-330b) */
+  run.share = d.share || 1; run.roomShare = d.roomShare || 1;      // (a deeper floor's ordinary kills and rooms share its usual pay: sim/dungeon.js worthOf)
   run.skipWing = new Set(); run.wingDone = new Set();
   run.explored = new Uint8Array(d.W*d.H); run.visible = new Uint8Array(d.W*d.H);
   if (run.fortune === 'trap' && d.traps && d.traps.length) d.traps[0].seen = true;
@@ -990,7 +991,7 @@ function reveal(run){
     }
     const rm = cellRoom(run, h.x, h.y);
     if (rm >= 0 && !run.roomSeen[rm]){
-      run.roomSeen[rm] = 1; const R2 = d.rooms[rm]; run.stats.rooms++; earn(run, XPW.room);
+      run.roomSeen[rm] = 1; const R2 = d.rooms[rm]; run.stats.rooms++; earn(run, XPW.room*(run.roomShare || 1));
       for (let y = R2.y - 1; y <= R2.y + R2.h; y++) for (let x = R2.x - 1; x <= R2.x + R2.w; x++) if (!(d.hidden && d.hidden[y*d.W + x])) run.explored[y*d.W + x] = 1;
       if (R2.type === 'secret') logLine(run, 'A hidden chamber, dry and untouched.', 'gold');
       if (R2.type === 'key') logLine(run, keyRoomLine(run));
@@ -2117,7 +2118,7 @@ function hurt(run, src, tgt, amount, kind){
       if (tgt.elite) run.stats.elites++; if (tgt.lt) run.stats.lts++; if (tgt.boss) run.stats.boss++;
       if (tgt.keeper){ keeperDown(run, tgt, hero); logLine(run, `The ${tgt.keeper} falls. The vault key is free to take.`, 'gold'); }      /* (the key earned: sim/keyguard.js) */
       if (tgt.ember && tgt.id % EMBERLING.downEvery === 0) run.stats.down = (run.stats.down || 0) + 1;      // phoenix down off an Emberling now and then (iq-m5-337e)
-      earn(run, tgt.boss ? XPW.boss : tgt.lt ? XPW.lt : tgt.elite ? XPW.elite : XPW.kill);
+      earn(run, killWorth(run, tgt).xp);
       dropLoot(run, tgt);
       if (tgt.k && tgt.k.fam) monsterDown(run, tgt);
       if (tgt.kit) bossDown(run, tgt);
@@ -2154,19 +2155,25 @@ function phoenixRise(run, tgt){
   logLine(run, `${tgt.name} takes a killing blow, raises his weapon high and the Phoenix Ember flares: he stands again, wreathed in fire.`, 'gold');
   moodEvent(run, 'near_death', tgt); note(run, 'phoenix_rise', {who: tgt});
 }
+/* what a kill pays (wishlist item 1): an ordinary foe its share of the floor's usual total (run.share, sim/dungeon.js worthOf);
+   the master, a lieutenant, a champion and anything carrying a kit keep their own, on top. xp: experience weight; gold: the
+   coin before the floor's and the Bestiary's multipliers; find: the share of its chance of a find or a gem */
+export function shareOf(run, f){ return f.boss || f.lt || f.kit || f.rank === 'champion' || f.minion ? 1 : (run.share || 1); }
+export function killWorth(run, f){ const k = shareOf(run, f);
+  return {xp: (f.boss ? XPW.boss : f.lt ? XPW.lt : f.elite ? XPW.elite : XPW.kill)*k, gold: (f.boss ? 900 : f.elite ? 60 : 15)*k, find: k}; }
 function dropLoot(run, foe){
   if (run.scene) return;
   if (run.raid) return;                                                // a fallen raider's gear is settled when the raid ends
   if (foe.minion) return;                                              // summoned things and split halves carry nothing
   // gems, from Grade III: every champion carries one, a boss or lieutenant often, an elite now and then
   if (run.roster && run.grade >= 3){ const p = foe.rank === 'champion' ? 1 : foe.boss || foe.lt || foe.kit ? .35 : foe.elite ? .04 : 0;
-    if (p && run.gemR() < p){ const q = rollGem(run.gemR, run.grade, foe.k && foe.k.fam); run.gems.push(q); logLine(run, `A ${gemName(q).toLowerCase()} glints among the remains.`, 'gold'); } }
+    if (p && run.gemR() < p*shareOf(run, foe)){ const q = rollGem(run.gemR, run.grade, foe.k && foe.k.fam); run.gems.push(q); logLine(run, `A ${gemName(q).toLowerCase()} glints among the remains.`, 'gold'); } }
   const fb = foe.k && foe.k.fam && run.famB && run.famB[foe.k.fam], lm = 1 + (fb ? fb.loot : 0);       // a completed Bestiary chapter: +10% gold and loot from that family
-  run.gold += Math.round((foe.boss ? 900 : foe.elite ? 60 : 15) * run.gs * lm * (run.lad ? run.lad.goldK : 1));      // (a floor's condition: its gold worth more, iq-m5-077)
+  run.gold += Math.round(killWorth(run, foe).gold * run.gs * lm * (run.lad ? run.lad.goldK : 1));      // (a floor's condition: its gold worth more, iq-m5-077)
   let rar = null;
   if (foe.boss) rar = 'anc';
   else if (foe.rank === 'champion') rar = foe.m && foe.m.named ? (run.r() < .5 ? 'leg' : 'epi') : (run.r() < .3 ? 'epi' : 'rar');      // a champion always leaves something good
-  else { const r = run.r()/lm/(run.heat ? run.heat.findK : 1)/(run.gfind || 1); if (r < .005*(1 + run.floorIdx)) rar = 'leg'; else if (r < .02 + (foe.elite ? .06 : 0)) rar = 'epi'; else if (r < .05 + (foe.elite ? .1 : 0)) rar = 'rar'; }
+  else { const r = run.r()/lm/(run.heat ? run.heat.findK : 1)/(run.gfind || 1)/shareOf(run, foe); if (r < .005*(1 + run.floorIdx)) rar = 'leg'; else if (r < .02 + (foe.elite ? .06 : 0)) rar = 'epi'; else if (r < .05 + (foe.elite ? .1 : 0)) rar = 'rar'; }
   if (!rar) return;
   rar = capRarity(run.grade, rar);                                    // a dungeon's grade sets the best it can drop
   const it = rar === 'anc' && foe.kind === 'boss' && run.grade >= 7 ? Object.assign(kingsbane(run.r, run.level), {id: run.nextId++}) : newItem(run, rar);
@@ -3091,7 +3098,7 @@ function monsterAct(run, f, k, heroes, tgt){
 }
 /* a built monster falls: the Bestiary's record, the champion's end, and what an affix does at death */
 function monsterDown(run, f){
-  if (!f.minion) run.mon.slain.push({key: monKey(f.m), fam: f.m.fam, role: f.m.role, rank: f.rank});
+  if (!f.minion) run.mon.slain.push(Object.assign({key: monKey(f.m), fam: f.m.fam, role: f.m.role, rank: f.rank}, shareOf(run, f) < 1 ? {w: shareOf(run, f)} : {}));      // (w: the kill's share for the Bestiary's count)
   if (f.rank === 'champion' && run.mon.champion){ run.mon.champion.slain = true; logLine(run, `${f.name} is slain!`, 'gold'); moodEvent(run, 'lieutenant_down'); note(run, 'boss_down', {boss: f.name}); run.notables.push({k: 'boss', boss: f.name, floor: run.floorIdx + 1}); }
   if (f.k && f.k.trait) famFall(run, f);      // a bound spirit bursts, a wisp-mother breaks into wisps (iq-m5-081)
   if (f.affixes.includes('volatile')) addZone(run, {kind: 'burst', shape: 'circle', x: f.x, y: f.y, r: 1.8, t: 1.2, pct: .15});

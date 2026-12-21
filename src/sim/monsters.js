@@ -347,7 +347,8 @@ export function settleMonsters(g, run, feed, trophy){
   for (const s of mon.slain || []){ const e = BZ.seen[s.key] || (BZ.seen[s.key] = {n: 1, kills: 0}); e.kills++;
     const roles = BZ.roles[s.fam] || (BZ.roles[s.fam] = []); if (!roles.includes(s.role)) roles.push(s.role);
     if (s.rank === 'champion') BZ.champs[s.fam] = (BZ.champs[s.fam] || 0) + 1;
-    if (!mon.kills) BZ.kills[s.fam] = (BZ.kills[s.fam] || 0) + 1; }
+    if (!mon.kills){ if (s.w == null) BZ.kills[s.fam] = (BZ.kills[s.fam] || 0) + 1;
+      else { const wc = BZ.wcarry || (BZ.wcarry = {}), c = (wc[s.fam] || 0) + s.w, add = Math.floor(c + 1e-9); wc[s.fam] = Math.round((c - add)*1000)/1000; if (add) BZ.kills[s.fam] = (BZ.kills[s.fam] || 0) + add; } } }      // (a deeper floor's kill counts its share, the rest carried: sim/run.js shareOf)
   for (const [f, n] of Object.entries(mon.kills || {})) BZ.kills[f] = (BZ.kills[f] || 0) + n;          // a summary only knows the totals
   // the guild's menagerie (Treasury II, H1; sim/wings.js): live beasts studied up close count a tenth more, the odd
   // tenth carried over to the next contract

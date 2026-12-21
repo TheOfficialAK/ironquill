@@ -74,6 +74,19 @@ export const GRAND = {
    several parties in (sim/parties.js crowdOf, 1 for seven to ten heroes, 2 for eleven and more) every way and side passage
    is widened by the crowd, even in the places built tight, and the floor is laid larger with more and bigger rooms
    (CROWD); a floor without a crowd is exactly what it was */
+/* bigger, busier dungeons (wishlist item 1, Alastair 14 Dec: "i want dungeons to be even larger, have more monsters and be
+   even more detailed"): a contract's floors from version DEEP.gen laid a size larger (big: added to the floor's own size, so a
+   larger map and three more rooms a step) with more foes in each room (more: each room's budget); the Unending's tower floors
+   as they were. Sized by the game work a monster costs (tools/dungeonwork.mjs) */
+export const DEEP = {gen: 5, big: 1, more: 1.5};
+const deepOn = opts => (opts.gen || 1) >= DEEP.gen && opts.sprawl && !opts.deepOff && !(opts.where && opts.where.band) && (DEEP.big > 0 || DEEP.more !== 1);
+/* the reward split (wishlist item 1, his words: "the balancing is just by default the typical amount gained to be split amongst
+   the number of monsters"; the boss "on top", 15 Dec): a deeper floor is laid a second time as it would have been (deepOff),
+   and its ordinary foes' worth (an elite four, any other one; the master and lieutenants none, they keep their own) set
+   against the deeper floor's: d.share, what each ordinary kill pays of its usual XP, gold and finds, so the floor pays its
+   usual total at any head count; d.roomShare the same for its rooms' XP. A floor not deeper: no share (1) */
+export const worthOf = f => f.boss || f.lt ? 0 : f.elite ? 4 : 1;
+const worthSum = d => d.foes.reduce((a, f) => a + worthOf(f), 0);
 export const CROWD = {way: [0, 1, 2], side: [0, 1, 2], wayMax: 6, sideMax: 4, big: [0, 1, 2]};
 /* the north's majesty (M6.8, the user, 29 Nov: "m6.8 onwards the dungeons should be more majestic, and the even larger
    dungeons above it EVEN larger: the corridors, the amount of monsters, and the decor and assets"): a northern floor's ways
@@ -156,6 +169,12 @@ function towerRooms(r, W, H, tiles, roomOf, rooms, arena, lastFloor){
 /* the atlas's placement rules on the sim's own furniture (place2, 21 Dec; the user: "All items"): off only to compare */
 export const DUN_RULES = {on: true};
 export function generateFloor(seed, floor, opts){
+  const d = generateFloor0(seed, floor, opts);
+  if (opts && deepOn(opts)){ const U = generateFloor0(seed, floor, Object.assign({}, opts, {deepOff: true})), w = worthSum(d), wu = worthSum(U);
+    d.share = w > 0 && wu > 0 ? wu/w : 1; d.roomShare = d.rooms.length ? Math.min(1, U.rooms.length/d.rooms.length) : 1; }
+  return d;
+}
+function generateFloor0(seed, floor, opts){
   for (let attempt = 0; attempt < 40; attempt++){
     const d = buildFloor(seed, floor, opts || {}, attempt);
     // sprawling floors (iq-m5-057, real contracts only: opts.sprawl): side wings, a secret room, a chasm and its bridge,
@@ -214,7 +233,8 @@ function buildFloor(seed, floor, opts, attempt){
   const r = rng(hashSeed(seed, 'floor', floor, attempt));
   const WD = widthsOf(opts), GR = WD.grand;      // corridors that fit the place, and a grand floor (iq-m5-126)
   const NO = WD.north ? NORTH.map[GR] : 0;      // (a northern floor laid larger, a grand one larger again: NORTH, M6.8)
-  const BG = (opts.big || 0) + (opts.sprawl && opts.crowd ? CROWD.big[opts.crowd] || 0 : 0), W = 58 + floor*6 + BG*10 + GR*GRAND.map + NO, H = 58 + floor*6 + BG*10 + GR*GRAND.map + NO;      // (a Company of five or six in a great place: a larger floor, iq-m5-093)
+  const DP = deepOn(opts);      // (a larger floor, more foes: DEEP)
+  const BG = (opts.big || 0) + (opts.sprawl && opts.crowd ? CROWD.big[opts.crowd] || 0 : 0) + (DP ? DEEP.big : 0), W = 58 + floor*6 + BG*10 + GR*GRAND.map + NO, H = 58 + floor*6 + BG*10 + GR*GRAND.map + NO;      // (a Company of five or six in a great place: a larger floor, iq-m5-093)
   const tiles = new Uint8Array(W*H), roomOf = new Int16Array(W*H).fill(-1);
   const at = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? T.VOID : tiles[y*W + x];
   const set = (x, y, v) => { if (x > 0 && y > 0 && x < W - 1 && y < H - 1) tiles[y*W + x] = v; };
@@ -761,6 +781,7 @@ function buildFloor(seed, floor, opts, attempt){
     budget += floor * 1.5;
     budget *= rm.mass || 1;      /* (the Unending's round hall holds what a floor's rooms would, towerRooms) */
     if (WD.north) budget *= NORTH.more[Math.min(10, Math.max(4, grade))] || 1;      // (more of them in the north's halls, each lighter: NORTH)
+    if (DP) budget *= DEEP.more;      // (more of them in a deeper dungeon's rooms: DEEP)
     while (budget > 0){
       const kind = r.weighted([['skel', 4], ['skel_archer', 2], ['skel_elite', floor > 0 ? 1 + floor : .4]]);
       const cost = kind === 'skel_elite' ? 4 : kind === 'skel_archer' ? 2 : 1.5;
