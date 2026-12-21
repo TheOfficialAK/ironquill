@@ -243,7 +243,7 @@ function scout(g, q, r, revenge, joint){
   else raidRoad(g, q, R.plan);      // the raiders set out from their own home in time to arrive when the raid comes (iq-m5-197)
   { const A = allyDefence(g, R.plan); if (A.length) R.plan.allies = A; }      // allies who can be at the hall in time ride to hold it with the guild (iq-m5-291, 13A)
   touchRival(g, q, -5, 'raid', 'Their scouts were seen watching «G»\'s hall.'); for (const z of joint || []) touchRival(g, z, -5, 'raid', 'Their scouts were seen watching «G»\'s hall beside other raiders.');
-  if (emJoins(g, 'raid')) emRide(g, 'raid', q.cult ? 'the Ashen Cult' : q.name, feed);      // Alastair will stand at the gate, said beforehand (sim/emeritus.js)
+  if (emJoins(g, 'raid')) emRide(g, 'raid', q.cult ? 'the Ashen Cult' : q.name, feed);      // Alastair will hold the great hall, said beforehand (sim/emeritus.js)
   if (revenge) feed(g, `${q.name} have not forgotten the warband at their gate: they ride for revenge.`, {bad: true, col: q.banner.cols[0], rival: q.id});
   if (joint && joint.length){ feed(g, `Scouts in ${raidNames(R.plan)} colours were seen watching the hall together. They mean to raid it as one, ${raidWhen(g, R.plan.at)}: each warband rides from its own home.`, {bad: true, col: q.banner.cols[0], rival: q.id, jraid: true});
     for (const z of [q].concat(joint)) if (r() < .6) rivalChat(g, z, 'scout', r); return; }
@@ -374,7 +374,7 @@ function startRaid(g, hr, away){
     rival: Object.assign({id: q.id, name: q.name, cols: q.banner.cols, cult: !!q.cult}, P.joint ? {joint: P.joint.map(x => ({id: x.id, name: x.name, cols: x.cols}))} : {}), scouted: true, potions: 4, charter: clone(g.charter || {}), bonds: clone(g.bonds || {}), home: homeAdvantage(g, q, hr % 24)};
   inputs.wardens = globalThis.__IQ_NOWARD ? [] : wardensAt(g, hr % 24, !inputs.defenders.length);
   Object.assign(inputs, {relics: fixRelics(g).shown.slice(), heads: (g.trophies || []).length, tguards: trophyGuardsAt(g, hr % 24)});      // the trophy hall: what stands in it and who holds its door (iq-m5-403)
-  if (em) inputs.defenders.push(emParty(g));      /* Alastair at the gate, the raiders as they come (iq-m5-364: no counterweight) */
+  if (em) inputs.defenders.push(emParty(g));      /* Alastair, holding the great hall (sim/run.js turnOut, iq-m5-418; iq-m5-364: no counterweight) */
   inputs.home = stretched(inputs.home, inputs.defenders.length + inputs.wardens.length, raiders.length, P.joint ? 1 + P.joint.length : 1);      /* (every raid comes from a scouted plan: met at the gate, sim/run.js turnOut, 14 Nov) */
   const run = resolveRaid(inputs);
   R.live = {last: !!P.last, inputs, start: g.clock, end: g.clock + run.result.time + 2, result: run.result, by: q.id, name: q.name, cols: q.banner.cols, read: P.read || null, bells: P.bells || null, seen: P.seen != null ? P.seen : null, allies: P.allies || null, joint: P.joint ? P.joint.map(x => ({id: x.id, name: x.name, cols: x.cols, n: raiders.filter(z => z.guild === x.id).length})) : null, leadN: P.joint ? raiders.filter(z => z.guild === q.id).length : null};

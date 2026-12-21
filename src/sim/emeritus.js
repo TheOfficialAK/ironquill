@@ -49,7 +49,7 @@ export const emAwayK = on => on ? EMB.away : 0;
 export function emRide(g, kind, who, feed){ feed(g, EM_SAY[kind](who), {good: true, emeritus: true}); if (g.realm) g.realm.emRode = {kind, at: g.clock || 0}; }
 /* the words before a battle (the feed, the battle's card) */
 export const EM_SAY = {
-  raid: who => `${FAMILY.alastair.full} takes up ${SWORD.name} and goes down to the gate: he will stand with the hall against ${who}.`,
+  raid: who => `${FAMILY.alastair.full} takes up ${SWORD.name} and his place in the great hall: he will hold it with the guild against ${who}.`,
   beast: who => `${FAMILY.alastair.full} rides out with the Company: he will stand with them against ${who}.`,
   giant: who => `${FAMILY.alastair.full} goes with the Company into the dark: he will stand with them against ${who}.`,
   graid: who => `${FAMILY.alastair.full} rides with the Company to ${who}: he will fight beside them in the deep.`,
@@ -65,7 +65,13 @@ export const EM_TALK = {
   win: [['Well led.', 'Well taught.'], ['You did not need me.', 'I always need you.']],
   rise: [['Up, all of you! The day is not done!', 'You heard him!']],
   sky: [['Make way!', 'There he goes.']],
-  raid: [['Not in my old hall, they don\'t.', 'Not while we stand, Master.'], ['Let them come through the gate. They will not go back out of it.', 'Truehold is hungry, then.']]};
+  raid: [['Not in my old hall, they don\'t.', 'Not while we stand, Master.'], ['Let them come through the gate. They will not go back out of it.', 'Truehold is hungry, then.']],
+  /* (iq-m5-418, the user: "no chatter, no skills nothing": more of his words in every major battle, any friend near him answering) */
+  hold: [['To your places. This hall has been held before.', 'We hold it again, Master.'], ['Let the gate give if it must. The hall will not.', 'Then we stand with you.'], ['Lanterns up, blades out. Nobody runs past the high table.', 'Nobody, Master.']],
+  wake: [['Down!', ''], ['Stand clear of my blade!', 'Clear!'], ['Ground\'s mine now.', ''], ['Back, the lot of you!', 'Gods, look at that.']],
+  kill: [['One.', ''], ['Next.', ''], ['Stay down.', ''], ['Too slow, friend.', ''], ['Old, not dead.', 'Not even close, Master.']],
+  fallen: [['Hold on! I am coming to you.', ''], ['Get behind me!', 'Behind you, Master.'], ['Not that one. Not while I stand.', ''], ['Stay with me, lad. Stay with me.', 'I am... still here.']],
+  turn: [['They\'re breaking! Let them run!', 'Run, you dogs!'], ['That is the end of it. Let them carry the tale home.', 'They will think twice next time.'], ['Off they go. Mind the gate on your way out.', '']]};
 export const EM_TIPS = {
   emBattle: {title: 'ALASTAIR IN BATTLE', what: 'Once the family is home, Alastair, the Master Emeritus, rides with the guild into every major battle: a raid on the hall, a great beast\'s or a giant\'s fight, a guild raid, a coalition\'s ride, the Ashfall War. Never an ordinary contract.',
     forWhat: 'The old master fights beside them: his level ten above Brann\'s, his own three skills, and his presence: Old Lion, Blademaster, Battle Counsel. The foes come stronger for it, so the fight is no easier, only grander.',
