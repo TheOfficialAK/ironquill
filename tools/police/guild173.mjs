@@ -143,7 +143,7 @@ export async function sim(o){
         for (const n of q.members){ if (seen.has(n)) err(`Seed ${seed}: ${n} is in two squads.`); seen.add(n); if (g.company.members.includes(n)) err(`Seed ${seed}: ${n} is in a squad and the Company.`); }
         if (!(q.purse >= 0)) err(`Seed ${seed}: ${q.name}'s purse is ${q.purse}.`, 'src/sim/steward.js');
         if (q.trip && !was.get(q.id) && was.has(q.id)){ const o = q.trip.order || 'contracts';
-          if (!MU.ORDERS[o].out) guardOut++;
+          if (!MU.ORDERS[o].out && !q.trip.hold) guardOut++;   /* (417: riding out to hold a town against a warned Cult raid is the guard's own call, iq-m5-327) */
           if (o === 'follow' && !(q.trip.behind != null && (q.trip.start || 0) >= q.trip.behind + Re.DAY - 1)) followEarly++;
           if (o === 'roads' && !q.trip.sq) roadsContract++;
           T0.set(q.id, o); } }
