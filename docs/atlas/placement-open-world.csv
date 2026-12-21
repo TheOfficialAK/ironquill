@@ -1,0 +1,299 @@
+Sheet,Zone or camp,Group,ID,Footprint,Facings,Asset,Purpose,Placement rule
+01,Frozen North,Ground and edges,N01,1x1,NE NW SE SW,packed snow,Ground texture,On exposed flats where wind compresses snow.
+01,Frozen North,Ground and edges,N02,1x1,NE NW SE SW,powder,Ground texture,In sheltered hollows where loose snow gathers.
+01,Frozen North,Ground and edges,N03,1x1,NE NW SE SW,blue ice,Ground texture,On frozen ponds away from running water where ice can thicken.
+01,Frozen North,Ground and edges,N04,1x1,NE NW SE SW,lichen,Ground texture,On wind-scoured ridges where rock shows through.
+01,Frozen North,Ground and edges,N05,1x1,NE NW SE SW,frost gravel,Ground texture,At slope feet where frost breaks off gravel.
+01,Frozen North,Ground and edges,N06,1x1,NE NW SE SW,frozen soil,Ground texture,Under overhangs where snowfall is blocked.
+01,Frozen North,Ground and edges,N07,1x1,NE NW SE SW,blend into Deep Forest,Boundary blend,Overlap both terrains in staggered patches so the seam follows the land toward Deep Forest.
+01,Frozen North,Ground and edges,N08,1x1,NE NW SE SW,path,Travel route,Connect landmarks through gentle grades so travellers have a continuous route.
+01,Frozen North,Ground and edges,N09,1x1,NE NW SE SW,riverbank,Flowing water,Join upstream and downstream banks with the wet side inward to maintain flow.
+01,Frozen North,Ground and edges,N10,1x1,NE NW SE SW,lake shore,Still water,Curve around a basin with the wet edge inward so the shoreline closes.
+01,Frozen North,Ground and edges,N11,1x1,NE NW SE SW,snow patch,Seasonal cover,Use in cold weather on shaded or sheltered ground where snow persists.
+01,Frozen North,Ground and edges,N12,1x1,NE NW SE SW,mud,Soft footing,Cluster beside wet tracks where traffic breaks the surface.
+01,Frozen North,Ground and edges,N13,1x1,NE NW SE SW,puddle,Standing water,Place in low spots after rain or thaw so water has a source.
+01,Frozen North,Nature,N14,1x1,NE NW SE SW,young tree,Regrowth,Use at canopy margins where saplings receive light. restrict to sheltered pockets with moisture.
+01,Frozen North,Nature,N15,2x2,NE NW SE SW,mature tree,Canopy cover,Space crowns around clearings so paths remain visible. restrict to sheltered pockets with moisture.
+01,Frozen North,Nature,N16,2x2,NE NW SE SW,gnarled tree,Old growth,Place on stable ground with a clear root spread to suggest age. restrict to sheltered pockets with moisture.
+01,Frozen North,Nature,N17,1x1,NE NW SE SW,dead tree,Deadwood,Scatter near stressed stands to indicate drought or disease.
+01,Frozen North,Nature,N18,2x1,NE NW SE SW,fallen tree,Fallen obstacle,Set near a stump with the root end toward it to suggest a recent fall.
+01,Frozen North,Nature,N19,3x1,NE NW SE SW,fallen dead tree,Long fallen obstacle,Lay along a slope below a dead stand with a route around the trunk.
+01,Frozen North,Nature,N20,1x1,NE NW SE SW,stump,Felling trace,Group near cut clearings where logging access is plausible.
+01,Frozen North,Nature,N21,1x1,NE NW SE SW,bush,Low cover,Break up clearing edges in uneven groups without masking entrances. restrict to sheltered pockets with moisture.
+01,Frozen North,Nature,N22,1x1,NE NW SE SW,rock,Small obstacle,Scatter near exposed bedrock where fragments weather loose.
+01,Frozen North,Nature,N23,2x2,NE NW SE SW,boulder cluster,Heavy cover,Anchor at a cliff foot with smaller rocks outward to mimic rockfall.
+01,Frozen North,Nature,N24,3x2,NE NW SE SW,cliff,Elevation barrier,Reference only in this zone. Link along a contour with exposed faces downhill to show the grade change.
+01,Frozen North,Nature,N25,1x1,NE NW SE SW,reeds,Wetland fringe,Use only in marsh or coast in clumps of 3–7 along shallow sheltered water where reeds can root. restrict to sheltered pockets with moisture.
+01,Frozen North,Nature,N26,1x1,NE NW SE SW,mushrooms,Foraging,Cluster near decaying wood in damp shade where fungi can grow.
+01,Frozen North,Nature,N27,2x1,NE NW SE SW,animal den,Wildlife spawn,Face the opening toward a quiet clearing above flood level so animals can enter.
+01,Frozen North,Ruins and landmarks,N28,2x1,NE NW SE SW,ruined wall,Ruined enclosure,Follow an old foundation line with debris on both sides to show collapse.
+01,Frozen North,Ruins and landmarks,N29,2x2,NE NW SE SW,shrine,Devotional landmark,Set beside an old route with a clear offering space so visitors can stop.
+01,Frozen North,Ruins and landmarks,N30,2x1,NE NW SE SW,standing stones,Navigation landmark,Place on a visible rise away from busy paths to preserve the silhouette.
+01,Frozen North,Ruins and landmarks,N31,3x1,NE NW SE SW,whole bridge,Crossing,Span a narrow stream with both ends on stable banks so the deck connects paths.
+01,Frozen North,Ruins and landmarks,N32,3x1,NE NW SE SW,broken bridge,Blocked crossing,Align broken ends with former approaches and provide a detour around the gap.
+01,Frozen North,Ruins and landmarks,N33,1x1,NE NW SE SW,well,Water source,Use on firm ground near former habitation away from polluted runoff.
+01,Frozen North,Ruins and landmarks,N34,1x1,NE NW SE SW,signpost,Wayfinding,Place before a fork with arms aligned to destinations so choices are visible.
+02,Deep Forest,Ground and edges,F01,1x1,NE NW SE SW,leaf litter,Ground texture,Under deciduous crowns where leaves accumulate.
+02,Deep Forest,Ground and edges,F02,1x1,NE NW SE SW,moss,Ground texture,On damp shaded banks where moss retains water.
+02,Deep Forest,Ground and edges,F03,1x1,NE NW SE SW,loam,Ground texture,In clearings where animals turn soil.
+02,Deep Forest,Ground and edges,F04,1x1,NE NW SE SW,fern bed,Ground texture,At canopy gaps where filtered light reaches ferns.
+02,Deep Forest,Ground and edges,F05,1x1,NE NW SE SW,pine needles,Ground texture,Beneath evergreens where needles collect.
+02,Deep Forest,Ground and edges,F06,1x1,NE NW SE SW,root mat,Ground texture,At mature tree bases where roots radiate outward.
+02,Deep Forest,Ground and edges,F07,1x1,NE NW SE SW,blend into Marsh,Boundary blend,Overlap both terrains in staggered patches so the seam follows the land toward Marsh.
+02,Deep Forest,Ground and edges,F08,1x1,NE NW SE SW,path,Travel route,Connect landmarks through gentle grades so travellers have a continuous route.
+02,Deep Forest,Ground and edges,F09,1x1,NE NW SE SW,riverbank,Flowing water,Join upstream and downstream banks with the wet side inward to maintain flow.
+02,Deep Forest,Ground and edges,F10,1x1,NE NW SE SW,lake shore,Still water,Curve around a basin with the wet edge inward so the shoreline closes.
+02,Deep Forest,Ground and edges,F11,1x1,NE NW SE SW,snow patch,Seasonal cover,Use in cold weather on shaded or sheltered ground where snow persists.
+02,Deep Forest,Ground and edges,F12,1x1,NE NW SE SW,mud,Soft footing,Cluster beside wet tracks where traffic breaks the surface.
+02,Deep Forest,Ground and edges,F13,1x1,NE NW SE SW,puddle,Standing water,Place in low spots after rain or thaw so water has a source.
+02,Deep Forest,Nature,F14,1x1,NE NW SE SW,young tree,Regrowth,Use at canopy margins where saplings receive light.
+02,Deep Forest,Nature,F15,2x2,NE NW SE SW,mature tree,Canopy cover,Space crowns around clearings so paths remain visible.
+02,Deep Forest,Nature,F16,2x2,NE NW SE SW,gnarled tree,Old growth,Place on stable ground with a clear root spread to suggest age.
+02,Deep Forest,Nature,F17,1x1,NE NW SE SW,dead tree,Deadwood,Scatter near stressed stands to indicate drought or disease.
+02,Deep Forest,Nature,F18,2x1,NE NW SE SW,fallen tree,Fallen obstacle,Set near a stump with the root end toward it to suggest a recent fall.
+02,Deep Forest,Nature,F19,3x1,NE NW SE SW,fallen dead tree,Long fallen obstacle,Lay along a slope below a dead stand with a route around the trunk.
+02,Deep Forest,Nature,F20,1x1,NE NW SE SW,stump,Felling trace,Group near cut clearings where logging access is plausible.
+02,Deep Forest,Nature,F21,1x1,NE NW SE SW,bush,Low cover,Break up clearing edges in uneven groups without masking entrances.
+02,Deep Forest,Nature,F22,1x1,NE NW SE SW,rock,Small obstacle,Scatter near exposed bedrock where fragments weather loose.
+02,Deep Forest,Nature,F23,2x2,NE NW SE SW,boulder cluster,Heavy cover,Anchor at a cliff foot with smaller rocks outward to mimic rockfall.
+02,Deep Forest,Nature,F24,3x2,NE NW SE SW,cliff,Elevation barrier,Reference only in this zone. Link along a contour with exposed faces downhill to show the grade change.
+02,Deep Forest,Nature,F25,1x1,NE NW SE SW,reeds,Wetland fringe,Use only in marsh or coast in clumps of 3–7 along shallow sheltered water where reeds can root.
+02,Deep Forest,Nature,F26,1x1,NE NW SE SW,mushrooms,Foraging,Cluster near decaying wood in damp shade where fungi can grow.
+02,Deep Forest,Nature,F27,2x1,NE NW SE SW,animal den,Wildlife spawn,Face the opening toward a quiet clearing above flood level so animals can enter.
+02,Deep Forest,Ruins and landmarks,F28,2x1,NE NW SE SW,ruined wall,Ruined enclosure,Follow an old foundation line with debris on both sides to show collapse.
+02,Deep Forest,Ruins and landmarks,F29,2x2,NE NW SE SW,shrine,Devotional landmark,Set beside an old route with a clear offering space so visitors can stop.
+02,Deep Forest,Ruins and landmarks,F30,2x1,NE NW SE SW,standing stones,Navigation landmark,Place on a visible rise away from busy paths to preserve the silhouette.
+02,Deep Forest,Ruins and landmarks,F31,3x1,NE NW SE SW,whole bridge,Crossing,Span a narrow stream with both ends on stable banks so the deck connects paths.
+02,Deep Forest,Ruins and landmarks,F32,3x1,NE NW SE SW,broken bridge,Blocked crossing,Align broken ends with former approaches and provide a detour around the gap.
+02,Deep Forest,Ruins and landmarks,F33,1x1,NE NW SE SW,well,Water source,Use on firm ground near former habitation away from polluted runoff.
+02,Deep Forest,Ruins and landmarks,F34,1x1,NE NW SE SW,signpost,Wayfinding,Place before a fork with arms aligned to destinations so choices are visible.
+03,Marsh,Ground and edges,M01,1x1,NE NW SE SW,peat,Ground texture,On raised hummocks where peat accumulates.
+03,Marsh,Ground and edges,M02,1x1,NE NW SE SW,duckweed,Ground texture,On still pools protected from current.
+03,Marsh,Ground and edges,M03,1x1,NE NW SE SW,sedge,Ground texture,At shallow margins where sedge can root.
+03,Marsh,Ground and edges,M04,1x1,NE NW SE SW,silt,Ground texture,Inside slow bends where sediment settles.
+03,Marsh,Ground and edges,M05,1x1,NE NW SE SW,damp moss,Ground texture,On moist banks above flood level.
+03,Marsh,Ground and edges,M06,1x1,NE NW SE SW,peat pools,Ground texture,In depressions where groundwater collects.
+03,Marsh,Ground and edges,M07,1x1,NE NW SE SW,blend into Ash Wastes,Boundary blend,Overlap both terrains in staggered patches so the seam follows the land toward Ash Wastes.
+03,Marsh,Ground and edges,M08,1x1,NE NW SE SW,path,Travel route,Connect landmarks through gentle grades so travellers have a continuous route.
+03,Marsh,Ground and edges,M09,1x1,NE NW SE SW,riverbank,Flowing water,Join upstream and downstream banks with the wet side inward to maintain flow.
+03,Marsh,Ground and edges,M10,1x1,NE NW SE SW,lake shore,Still water,Curve around a basin with the wet edge inward so the shoreline closes.
+03,Marsh,Ground and edges,M11,1x1,NE NW SE SW,snow patch,Seasonal cover,Use in cold weather on shaded or sheltered ground where snow persists.
+03,Marsh,Ground and edges,M12,1x1,NE NW SE SW,mud,Soft footing,Cluster beside wet tracks where traffic breaks the surface.
+03,Marsh,Ground and edges,M13,1x1,NE NW SE SW,puddle,Standing water,Place in low spots after rain or thaw so water has a source.
+03,Marsh,Nature,M14,1x1,NE NW SE SW,young tree,Regrowth,Use at canopy margins where saplings receive light.
+03,Marsh,Nature,M15,2x2,NE NW SE SW,mature tree,Canopy cover,Space crowns around clearings so paths remain visible.
+03,Marsh,Nature,M16,2x2,NE NW SE SW,gnarled tree,Old growth,Place on stable ground with a clear root spread to suggest age.
+03,Marsh,Nature,M17,1x1,NE NW SE SW,dead tree,Deadwood,Scatter near stressed stands to indicate drought or disease.
+03,Marsh,Nature,M18,2x1,NE NW SE SW,fallen tree,Fallen obstacle,Set near a stump with the root end toward it to suggest a recent fall.
+03,Marsh,Nature,M19,3x1,NE NW SE SW,fallen dead tree,Long fallen obstacle,Lay along a slope below a dead stand with a route around the trunk.
+03,Marsh,Nature,M20,1x1,NE NW SE SW,stump,Felling trace,Group near cut clearings where logging access is plausible.
+03,Marsh,Nature,M21,1x1,NE NW SE SW,bush,Low cover,Break up clearing edges in uneven groups without masking entrances.
+03,Marsh,Nature,M22,1x1,NE NW SE SW,rock,Small obstacle,Scatter near exposed bedrock where fragments weather loose.
+03,Marsh,Nature,M23,2x2,NE NW SE SW,boulder cluster,Heavy cover,Anchor at a cliff foot with smaller rocks outward to mimic rockfall.
+03,Marsh,Nature,M24,3x2,NE NW SE SW,cliff,Elevation barrier,Link along a contour with exposed faces downhill to show the grade change.
+03,Marsh,Nature,M25,1x1,NE NW SE SW,reeds,Wetland fringe,Use only in marsh or coast in clumps of 3–7 along shallow sheltered water where reeds can root.
+03,Marsh,Nature,M26,1x1,NE NW SE SW,mushrooms,Foraging,Cluster near decaying wood in damp shade where fungi can grow.
+03,Marsh,Nature,M27,2x1,NE NW SE SW,animal den,Wildlife spawn,Face the opening toward a quiet clearing above flood level so animals can enter.
+03,Marsh,Ruins and landmarks,M28,2x1,NE NW SE SW,ruined wall,Ruined enclosure,Follow an old foundation line with debris on both sides to show collapse.
+03,Marsh,Ruins and landmarks,M29,2x2,NE NW SE SW,shrine,Devotional landmark,Set beside an old route with a clear offering space so visitors can stop.
+03,Marsh,Ruins and landmarks,M30,2x1,NE NW SE SW,standing stones,Navigation landmark,Place on a visible rise away from busy paths to preserve the silhouette.
+03,Marsh,Ruins and landmarks,M31,3x1,NE NW SE SW,whole bridge,Crossing,Span a narrow stream with both ends on stable banks so the deck connects paths.
+03,Marsh,Ruins and landmarks,M32,3x1,NE NW SE SW,broken bridge,Blocked crossing,Align broken ends with former approaches and provide a detour around the gap.
+03,Marsh,Ruins and landmarks,M33,1x1,NE NW SE SW,well,Water source,Use on firm ground near former habitation away from polluted runoff.
+03,Marsh,Ruins and landmarks,M34,1x1,NE NW SE SW,signpost,Wayfinding,Place before a fork with arms aligned to destinations so choices are visible.
+04,Ash Wastes,Ground and edges,A01,1x1,NE NW SE SW,cinders,Ground texture,Downwind of a burn where cinders settle.
+04,Ash Wastes,Ground and edges,A02,1x1,NE NW SE SW,soot,Ground texture,In sheltered pockets where fine soot collects.
+04,Ash Wastes,Ground and edges,A03,1x1,NE NW SE SW,red scoria,Ground texture,Around old vents where porous lava cooled.
+04,Ash Wastes,Ground and edges,A04,1x1,NE NW SE SW,black sand,Ground texture,Along dry washes where grit collects.
+04,Ash Wastes,Ground and edges,A05,1x1,NE NW SE SW,basalt chips,Ground texture,Below fractured outcrops where fragments fall.
+04,Ash Wastes,Ground and edges,A06,1x1,NE NW SE SW,ash crust,Ground texture,On undisturbed flats where damp ash has hardened.
+04,Ash Wastes,Ground and edges,A07,1x1,NE NW SE SW,blend into Coast,Boundary blend,Overlap both terrains in staggered patches so the seam follows the land toward Coast.
+04,Ash Wastes,Ground and edges,A08,1x1,NE NW SE SW,path,Travel route,Connect landmarks through gentle grades so travellers have a continuous route.
+04,Ash Wastes,Ground and edges,A09,1x1,NE NW SE SW,riverbank,Flowing water,Join upstream and downstream banks with the wet side inward to maintain flow.
+04,Ash Wastes,Ground and edges,A10,1x1,NE NW SE SW,lake shore,Still water,Curve around a basin with the wet edge inward so the shoreline closes.
+04,Ash Wastes,Ground and edges,A11,1x1,NE NW SE SW,snow patch,Seasonal cover,Use in cold weather on shaded or sheltered ground where snow persists.
+04,Ash Wastes,Ground and edges,A12,1x1,NE NW SE SW,mud,Soft footing,Cluster beside wet tracks where traffic breaks the surface.
+04,Ash Wastes,Ground and edges,A13,1x1,NE NW SE SW,puddle,Standing water,Place in low spots after rain or thaw so water has a source.
+04,Ash Wastes,Nature,A14,1x1,NE NW SE SW,young tree,Regrowth,Use at canopy margins where saplings receive light. restrict to sheltered pockets with moisture.
+04,Ash Wastes,Nature,A15,2x2,NE NW SE SW,mature tree,Canopy cover,Space crowns around clearings so paths remain visible. restrict to sheltered pockets with moisture.
+04,Ash Wastes,Nature,A16,2x2,NE NW SE SW,gnarled tree,Old growth,Place on stable ground with a clear root spread to suggest age. restrict to sheltered pockets with moisture.
+04,Ash Wastes,Nature,A17,1x1,NE NW SE SW,dead tree,Deadwood,Scatter near stressed stands to indicate drought or disease.
+04,Ash Wastes,Nature,A18,2x1,NE NW SE SW,fallen tree,Fallen obstacle,Set near a stump with the root end toward it to suggest a recent fall.
+04,Ash Wastes,Nature,A19,3x1,NE NW SE SW,fallen dead tree,Long fallen obstacle,Lay along a slope below a dead stand with a route around the trunk.
+04,Ash Wastes,Nature,A20,1x1,NE NW SE SW,stump,Felling trace,Group near cut clearings where logging access is plausible.
+04,Ash Wastes,Nature,A21,1x1,NE NW SE SW,bush,Low cover,Break up clearing edges in uneven groups without masking entrances. restrict to sheltered pockets with moisture.
+04,Ash Wastes,Nature,A22,1x1,NE NW SE SW,rock,Small obstacle,Scatter near exposed bedrock where fragments weather loose.
+04,Ash Wastes,Nature,A23,2x2,NE NW SE SW,boulder cluster,Heavy cover,Anchor at a cliff foot with smaller rocks outward to mimic rockfall.
+04,Ash Wastes,Nature,A24,3x2,NE NW SE SW,cliff,Elevation barrier,Reference only in this zone. Link along a contour with exposed faces downhill to show the grade change.
+04,Ash Wastes,Nature,A25,1x1,NE NW SE SW,reeds,Wetland fringe,Use only in marsh or coast in clumps of 3–7 along shallow sheltered water where reeds can root. restrict to sheltered pockets with moisture.
+04,Ash Wastes,Nature,A26,1x1,NE NW SE SW,mushrooms,Foraging,Cluster near decaying wood in damp shade where fungi can grow.
+04,Ash Wastes,Nature,A27,2x1,NE NW SE SW,animal den,Wildlife spawn,Face the opening toward a quiet clearing above flood level so animals can enter.
+04,Ash Wastes,Ruins and landmarks,A28,2x1,NE NW SE SW,ruined wall,Ruined enclosure,Follow an old foundation line with debris on both sides to show collapse.
+04,Ash Wastes,Ruins and landmarks,A29,2x2,NE NW SE SW,shrine,Devotional landmark,Set beside an old route with a clear offering space so visitors can stop.
+04,Ash Wastes,Ruins and landmarks,A30,2x1,NE NW SE SW,standing stones,Navigation landmark,Place on a visible rise away from busy paths to preserve the silhouette.
+04,Ash Wastes,Ruins and landmarks,A31,3x1,NE NW SE SW,whole bridge,Crossing,Span a narrow stream with both ends on stable banks so the deck connects paths.
+04,Ash Wastes,Ruins and landmarks,A32,3x1,NE NW SE SW,broken bridge,Blocked crossing,Align broken ends with former approaches and provide a detour around the gap.
+04,Ash Wastes,Ruins and landmarks,A33,1x1,NE NW SE SW,well,Water source,Use on firm ground near former habitation away from polluted runoff.
+04,Ash Wastes,Ruins and landmarks,A34,1x1,NE NW SE SW,signpost,Wayfinding,Place before a fork with arms aligned to destinations so choices are visible.
+05,Coast,Ground and edges,C01,1x1,NE NW SE SW,dry sand,Ground texture,Above the tide line where sand drains.
+05,Coast,Ground and edges,C02,1x1,NE NW SE SW,wet sand,Ground texture,Below high tide where the beach stays damp.
+05,Coast,Ground and edges,C03,1x1,NE NW SE SW,shingle,Ground texture,On wave-exposed banks where fine sand washes away.
+05,Coast,Ground and edges,C04,1x1,NE NW SE SW,shell grit,Ground texture,Near high water where waves deposit shells.
+05,Coast,Ground and edges,C05,1x1,NE NW SE SW,dune grass,Ground texture,Behind the beach where roots bind dunes.
+05,Coast,Ground and edges,C06,1x1,NE NW SE SW,wrack,Ground texture,Along the last high tide line where seaweed collects.
+05,Coast,Ground and edges,C07,1x1,NE NW SE SW,blend into Farmland,Boundary blend,Overlap both terrains in staggered patches so the seam follows the land toward Farmland.
+05,Coast,Ground and edges,C08,1x1,NE NW SE SW,path,Travel route,Connect landmarks through gentle grades so travellers have a continuous route.
+05,Coast,Ground and edges,C09,1x1,NE NW SE SW,riverbank,Flowing water,Join upstream and downstream banks with the wet side inward to maintain flow.
+05,Coast,Ground and edges,C10,1x1,NE NW SE SW,lake shore,Still water,Curve around a basin with the wet edge inward so the shoreline closes.
+05,Coast,Ground and edges,C11,1x1,NE NW SE SW,snow patch,Seasonal cover,Use in cold weather on shaded or sheltered ground where snow persists.
+05,Coast,Ground and edges,C12,1x1,NE NW SE SW,mud,Soft footing,Cluster beside wet tracks where traffic breaks the surface.
+05,Coast,Ground and edges,C13,1x1,NE NW SE SW,puddle,Standing water,Place in low spots after rain or thaw so water has a source.
+05,Coast,Nature,C14,1x1,NE NW SE SW,young tree,Regrowth,Use at canopy margins where saplings receive light.
+05,Coast,Nature,C15,2x2,NE NW SE SW,mature tree,Canopy cover,Space crowns around clearings so paths remain visible.
+05,Coast,Nature,C16,2x2,NE NW SE SW,gnarled tree,Old growth,Place on stable ground with a clear root spread to suggest age.
+05,Coast,Nature,C17,1x1,NE NW SE SW,dead tree,Deadwood,Scatter near stressed stands to indicate drought or disease.
+05,Coast,Nature,C18,2x1,NE NW SE SW,fallen tree,Fallen obstacle,Set near a stump with the root end toward it to suggest a recent fall.
+05,Coast,Nature,C19,3x1,NE NW SE SW,fallen dead tree,Long fallen obstacle,Lay along a slope below a dead stand with a route around the trunk.
+05,Coast,Nature,C20,1x1,NE NW SE SW,stump,Felling trace,Group near cut clearings where logging access is plausible.
+05,Coast,Nature,C21,1x1,NE NW SE SW,bush,Low cover,Break up clearing edges in uneven groups without masking entrances.
+05,Coast,Nature,C22,1x1,NE NW SE SW,rock,Small obstacle,Scatter near exposed bedrock where fragments weather loose.
+05,Coast,Nature,C23,2x2,NE NW SE SW,boulder cluster,Heavy cover,Anchor at a cliff foot with smaller rocks outward to mimic rockfall.
+05,Coast,Nature,C24,3x2,NE NW SE SW,cliff,Elevation barrier,Link along a contour with exposed faces downhill to show the grade change.
+05,Coast,Nature,C25,1x1,NE NW SE SW,reeds,Wetland fringe,Use only in marsh or coast in clumps of 3–7 along shallow sheltered water where reeds can root.
+05,Coast,Nature,C26,1x1,NE NW SE SW,mushrooms,Foraging,Cluster near decaying wood in damp shade where fungi can grow.
+05,Coast,Nature,C27,2x1,NE NW SE SW,animal den,Wildlife spawn,Face the opening toward a quiet clearing above flood level so animals can enter.
+05,Coast,Ruins and landmarks,C28,2x1,NE NW SE SW,ruined wall,Ruined enclosure,Follow an old foundation line with debris on both sides to show collapse.
+05,Coast,Ruins and landmarks,C29,2x2,NE NW SE SW,shrine,Devotional landmark,Set beside an old route with a clear offering space so visitors can stop.
+05,Coast,Ruins and landmarks,C30,2x1,NE NW SE SW,standing stones,Navigation landmark,Place on a visible rise away from busy paths to preserve the silhouette.
+05,Coast,Ruins and landmarks,C31,3x1,NE NW SE SW,whole bridge,Crossing,Span a narrow stream with both ends on stable banks so the deck connects paths.
+05,Coast,Ruins and landmarks,C32,3x1,NE NW SE SW,broken bridge,Blocked crossing,Align broken ends with former approaches and provide a detour around the gap.
+05,Coast,Ruins and landmarks,C33,1x1,NE NW SE SW,well,Water source,Use on firm ground near former habitation away from polluted runoff.
+05,Coast,Ruins and landmarks,C34,1x1,NE NW SE SW,signpost,Wayfinding,Place before a fork with arms aligned to destinations so choices are visible.
+06,Farmland,Ground and edges,P01,1x1,NE NW SE SW,stubble,Ground texture,Across harvested strips where cut stalks remain.
+06,Farmland,Ground and edges,P02,1x1,NE NW SE SW,plough soil,Ground texture,Along field rows so adjacent furrows align.
+06,Farmland,Ground and edges,P03,1x1,NE NW SE SW,pasture,Ground texture,Inside grazing enclosures where grass stays short.
+06,Farmland,Ground and edges,P04,1x1,NE NW SE SW,hay,Ground texture,Near drying racks where hay is gathered.
+06,Farmland,Ground and edges,P05,1x1,NE NW SE SW,chaff,Ground texture,Downwind of threshing yards where husks scatter.
+06,Farmland,Ground and edges,P06,1x1,NE NW SE SW,fallow soil,Ground texture,On resting plots where weeds recolonise.
+06,Farmland,Ground and edges,P07,1x1,NE NW SE SW,blend into Hills,Boundary blend,Overlap both terrains in staggered patches so the seam follows the land toward Hills.
+06,Farmland,Ground and edges,P08,1x1,NE NW SE SW,path,Travel route,Connect landmarks through gentle grades so travellers have a continuous route.
+06,Farmland,Ground and edges,P09,1x1,NE NW SE SW,riverbank,Flowing water,Join upstream and downstream banks with the wet side inward to maintain flow.
+06,Farmland,Ground and edges,P10,1x1,NE NW SE SW,lake shore,Still water,Curve around a basin with the wet edge inward so the shoreline closes.
+06,Farmland,Ground and edges,P11,1x1,NE NW SE SW,snow patch,Seasonal cover,Use in cold weather on shaded or sheltered ground where snow persists.
+06,Farmland,Ground and edges,P12,1x1,NE NW SE SW,mud,Soft footing,Cluster beside wet tracks where traffic breaks the surface.
+06,Farmland,Ground and edges,P13,1x1,NE NW SE SW,puddle,Standing water,Place in low spots after rain or thaw so water has a source.
+06,Farmland,Nature,P14,1x1,NE NW SE SW,young tree,Regrowth,Use at canopy margins where saplings receive light.
+06,Farmland,Nature,P15,2x2,NE NW SE SW,mature tree,Canopy cover,Space crowns around clearings so paths remain visible.
+06,Farmland,Nature,P16,2x2,NE NW SE SW,gnarled tree,Old growth,Place on stable ground with a clear root spread to suggest age.
+06,Farmland,Nature,P17,1x1,NE NW SE SW,dead tree,Deadwood,Scatter near stressed stands to indicate drought or disease.
+06,Farmland,Nature,P18,2x1,NE NW SE SW,fallen tree,Fallen obstacle,Set near a stump with the root end toward it to suggest a recent fall.
+06,Farmland,Nature,P19,3x1,NE NW SE SW,fallen dead tree,Long fallen obstacle,Lay along a slope below a dead stand with a route around the trunk.
+06,Farmland,Nature,P20,1x1,NE NW SE SW,stump,Felling trace,Group near cut clearings where logging access is plausible.
+06,Farmland,Nature,P21,1x1,NE NW SE SW,bush,Low cover,Break up clearing edges in uneven groups without masking entrances.
+06,Farmland,Nature,P22,1x1,NE NW SE SW,rock,Small obstacle,Scatter near exposed bedrock where fragments weather loose.
+06,Farmland,Nature,P23,2x2,NE NW SE SW,boulder cluster,Heavy cover,Anchor at a cliff foot with smaller rocks outward to mimic rockfall.
+06,Farmland,Nature,P24,3x2,NE NW SE SW,cliff,Elevation barrier,Reference only in this zone. Link along a contour with exposed faces downhill to show the grade change.
+06,Farmland,Nature,P25,1x1,NE NW SE SW,reeds,Wetland fringe,Use only in marsh or coast in clumps of 3–7 along shallow sheltered water where reeds can root.
+06,Farmland,Nature,P26,1x1,NE NW SE SW,mushrooms,Foraging,Cluster near decaying wood in damp shade where fungi can grow.
+06,Farmland,Nature,P27,2x1,NE NW SE SW,animal den,Wildlife spawn,Face the opening toward a quiet clearing above flood level so animals can enter.
+06,Farmland,Ruins and landmarks,P28,2x1,NE NW SE SW,ruined wall,Ruined enclosure,Follow an old foundation line with debris on both sides to show collapse.
+06,Farmland,Ruins and landmarks,P29,2x2,NE NW SE SW,shrine,Devotional landmark,Set beside an old route with a clear offering space so visitors can stop.
+06,Farmland,Ruins and landmarks,P30,2x1,NE NW SE SW,standing stones,Navigation landmark,Place on a visible rise away from busy paths to preserve the silhouette.
+06,Farmland,Ruins and landmarks,P31,3x1,NE NW SE SW,whole bridge,Crossing,Span a narrow stream with both ends on stable banks so the deck connects paths.
+06,Farmland,Ruins and landmarks,P32,3x1,NE NW SE SW,broken bridge,Blocked crossing,Align broken ends with former approaches and provide a detour around the gap.
+06,Farmland,Ruins and landmarks,P33,1x1,NE NW SE SW,well,Water source,Use on firm ground near former habitation away from polluted runoff.
+06,Farmland,Ruins and landmarks,P34,1x1,NE NW SE SW,signpost,Wayfinding,Place before a fork with arms aligned to destinations so choices are visible.
+07,Hills,Ground and edges,H01,1x1,NE NW SE SW,short turf,Ground texture,On grazed ridges where grass stays short.
+07,Hills,Ground and edges,H02,1x1,NE NW SE SW,heather,Ground texture,On uncultivated slopes where heather spreads.
+07,Hills,Ground and edges,H03,1x1,NE NW SE SW,scree,Ground texture,Below crags where loose stones slide.
+07,Hills,Ground and edges,H04,1x1,NE NW SE SW,chalk,Ground texture,Along exposed scarps where pale bedrock shows.
+07,Hills,Ground and edges,H05,1x1,NE NW SE SW,moss,Ground texture,In shaded gullies where moisture persists.
+07,Hills,Ground and edges,H06,1x1,NE NW SE SW,rough grass,Ground texture,On lower slopes sheltered from wind.
+07,Hills,Ground and edges,H07,1x1,NE NW SE SW,blend into Frozen North,Boundary blend,Overlap both terrains in staggered patches so the seam follows the land toward Frozen North.
+07,Hills,Ground and edges,H08,1x1,NE NW SE SW,path,Travel route,Connect landmarks through gentle grades so travellers have a continuous route.
+07,Hills,Ground and edges,H09,1x1,NE NW SE SW,riverbank,Flowing water,Join upstream and downstream banks with the wet side inward to maintain flow.
+07,Hills,Ground and edges,H10,1x1,NE NW SE SW,lake shore,Still water,Curve around a basin with the wet edge inward so the shoreline closes.
+07,Hills,Ground and edges,H11,1x1,NE NW SE SW,snow patch,Seasonal cover,Use in cold weather on shaded or sheltered ground where snow persists.
+07,Hills,Ground and edges,H12,1x1,NE NW SE SW,mud,Soft footing,Cluster beside wet tracks where traffic breaks the surface.
+07,Hills,Ground and edges,H13,1x1,NE NW SE SW,puddle,Standing water,Place in low spots after rain or thaw so water has a source.
+07,Hills,Nature,H14,1x1,NE NW SE SW,young tree,Regrowth,Use at canopy margins where saplings receive light.
+07,Hills,Nature,H15,2x2,NE NW SE SW,mature tree,Canopy cover,Space crowns around clearings so paths remain visible.
+07,Hills,Nature,H16,2x2,NE NW SE SW,gnarled tree,Old growth,Place on stable ground with a clear root spread to suggest age.
+07,Hills,Nature,H17,1x1,NE NW SE SW,dead tree,Deadwood,Scatter near stressed stands to indicate drought or disease.
+07,Hills,Nature,H18,2x1,NE NW SE SW,fallen tree,Fallen obstacle,Set near a stump with the root end toward it to suggest a recent fall.
+07,Hills,Nature,H19,3x1,NE NW SE SW,fallen dead tree,Long fallen obstacle,Lay along a slope below a dead stand with a route around the trunk.
+07,Hills,Nature,H20,1x1,NE NW SE SW,stump,Felling trace,Group near cut clearings where logging access is plausible.
+07,Hills,Nature,H21,1x1,NE NW SE SW,bush,Low cover,Break up clearing edges in uneven groups without masking entrances.
+07,Hills,Nature,H22,1x1,NE NW SE SW,rock,Small obstacle,Scatter near exposed bedrock where fragments weather loose.
+07,Hills,Nature,H23,2x2,NE NW SE SW,boulder cluster,Heavy cover,Anchor at a cliff foot with smaller rocks outward to mimic rockfall.
+07,Hills,Nature,H24,3x2,NE NW SE SW,cliff,Elevation barrier,Reference only in this zone. Link along a contour with exposed faces downhill to show the grade change.
+07,Hills,Nature,H25,1x1,NE NW SE SW,reeds,Wetland fringe,Use only in marsh or coast in clumps of 3–7 along shallow sheltered water where reeds can root.
+07,Hills,Nature,H26,1x1,NE NW SE SW,mushrooms,Foraging,Cluster near decaying wood in damp shade where fungi can grow.
+07,Hills,Nature,H27,2x1,NE NW SE SW,animal den,Wildlife spawn,Face the opening toward a quiet clearing above flood level so animals can enter.
+07,Hills,Ruins and landmarks,H28,2x1,NE NW SE SW,ruined wall,Ruined enclosure,Follow an old foundation line with debris on both sides to show collapse.
+07,Hills,Ruins and landmarks,H29,2x2,NE NW SE SW,shrine,Devotional landmark,Set beside an old route with a clear offering space so visitors can stop.
+07,Hills,Ruins and landmarks,H30,2x1,NE NW SE SW,standing stones,Navigation landmark,Place on a visible rise away from busy paths to preserve the silhouette.
+07,Hills,Ruins and landmarks,H31,3x1,NE NW SE SW,whole bridge,Crossing,Span a narrow stream with both ends on stable banks so the deck connects paths.
+07,Hills,Ruins and landmarks,H32,3x1,NE NW SE SW,broken bridge,Blocked crossing,Align broken ends with former approaches and provide a detour around the gap.
+07,Hills,Ruins and landmarks,H33,1x1,NE NW SE SW,well,Water source,Use on firm ground near former habitation away from polluted runoff.
+07,Hills,Ruins and landmarks,H34,1x1,NE NW SE SW,signpost,Wayfinding,Place before a fork with arms aligned to destinations so choices are visible.
+08,Forward Camp,Camp,V01,1x1,NE NW SE SW,small tent,Solo shelter,Use a dry outer pitch facing the common area so a scout can leave quickly.
+08,Forward Camp,Camp,V02,2x1,NE NW SE SW,medium tent,Shared shelter,Set on level ground with a clear flap approach for sleeping pairs.
+08,Forward Camp,Camp,V03,3x2,NE NW SE SW,large tent,Expedition headquarters,Use the protected rear with a direct aisle to the gate for briefings.
+08,Forward Camp,Camp,V04,2x1,NE NW SE SW,bedroll,Sleeping place,Keep under cover on dry ground away from embers for safe rest.
+08,Forward Camp,Camp,V05,1x1,NE NW SE SW,cookfire,Cooking,Use a clear central patch away from fabric and leave room to tend the pot.
+08,Forward Camp,Camp,V06,2x1,NE NW SE SW,supply crates,Stores,Keep beside the supply tent off the main aisle so loads stay accessible.
+08,Forward Camp,Camp,V07,2x1,NE NW SE SW,weapon rack,Equipment,Face the muster point near the gate so guards can arm quickly.
+08,Forward Camp,Camp,V08,2x1,NE NW SE SW,palisade,Perimeter,Join sections around exposed approaches to channel entry.
+08,Forward Camp,Camp,V09,1x1,NE NW SE SW,palisade corner,Perimeter turn,Connect two runs at a bend to close a flank.
+08,Forward Camp,Camp,V10,2x2,NE NW SE SW,watch post,Lookout,Place at a high corner with clear sight past tents to cover the approach.
+08,Forward Camp,Camp,V11,1x1,NE NW SE SW,banner,Faction marker,Face arriving travellers near the command tent to identify ownership.
+08,Forward Camp,Camp,V12,2x1,NE NW SE SW,cart,Transport,Park inside the entrance with turning space so resupply stays clear of tents.
+09,Rival Guild Camp,Camp,R01,1x1,NE NW SE SW,small tent,Solo shelter,Use a dry outer pitch facing the common area so a scout can leave quickly.
+09,Rival Guild Camp,Camp,R02,2x1,NE NW SE SW,medium tent,Shared shelter,Set on level ground with a clear flap approach for sleeping pairs.
+09,Rival Guild Camp,Camp,R03,3x2,NE NW SE SW,large tent,Rival command,Use the protected rear with a direct aisle to the gate for briefings.
+09,Rival Guild Camp,Camp,R04,2x1,NE NW SE SW,bedroll,Sleeping place,Keep under cover on dry ground away from embers for safe rest.
+09,Rival Guild Camp,Camp,R05,1x1,NE NW SE SW,cookfire,Cooking,Use a clear central patch away from fabric and leave room to tend the pot.
+09,Rival Guild Camp,Camp,R06,2x1,NE NW SE SW,supply crates,Stores,Keep beside the supply tent off the main aisle so loads stay accessible.
+09,Rival Guild Camp,Camp,R07,2x1,NE NW SE SW,weapon rack,Equipment,Face the muster point near the gate so guards can arm quickly.
+09,Rival Guild Camp,Camp,R08,2x1,NE NW SE SW,palisade,Perimeter,Join sections around exposed approaches to channel entry.
+09,Rival Guild Camp,Camp,R09,1x1,NE NW SE SW,palisade corner,Perimeter turn,Connect two runs at a bend to close a flank.
+09,Rival Guild Camp,Camp,R10,2x2,NE NW SE SW,watch post,Lookout,Place at a high corner with clear sight past tents to cover the approach.
+09,Rival Guild Camp,Camp,R11,1x1,NE NW SE SW,banner,Faction marker,Face arriving travellers near the command tent to identify ownership.
+09,Rival Guild Camp,Camp,R12,2x1,NE NW SE SW,cart,Transport,Park inside the entrance with turning space so resupply stays clear of tents.
+10,Cult Camp,Camp,T01,1x1,NE NW SE SW,small tent,Solo shelter,Use a dry outer pitch facing the common area so a scout can leave quickly.
+10,Cult Camp,Camp,T02,2x1,NE NW SE SW,medium tent,Shared shelter,Set on level ground with a clear flap approach for sleeping pairs.
+10,Cult Camp,Camp,T03,3x2,NE NW SE SW,large tent,Ritual pavilion,Use the protected rear with a direct aisle to the gate for briefings.
+10,Cult Camp,Camp,T04,2x1,NE NW SE SW,bedroll,Sleeping place,Keep under cover on dry ground away from embers for safe rest.
+10,Cult Camp,Camp,T05,1x1,NE NW SE SW,cookfire,Cooking,Use a clear central patch away from fabric and leave room to tend the pot.
+10,Cult Camp,Camp,T06,2x1,NE NW SE SW,supply crates,Stores,Keep beside the supply tent off the main aisle so loads stay accessible.
+10,Cult Camp,Camp,T07,2x1,NE NW SE SW,weapon rack,Equipment,Face the muster point near the gate so guards can arm quickly.
+10,Cult Camp,Camp,T08,2x1,NE NW SE SW,palisade,Perimeter,Join sections around exposed approaches to channel entry.
+10,Cult Camp,Camp,T09,1x1,NE NW SE SW,palisade corner,Perimeter turn,Connect two runs at a bend to close a flank.
+10,Cult Camp,Camp,T10,2x2,NE NW SE SW,watch post,Lookout,Place at a high corner with clear sight past tents to cover the approach.
+10,Cult Camp,Camp,T11,1x1,NE NW SE SW,banner,Faction marker,Face arriving travellers near the command tent to identify ownership.
+10,Cult Camp,Camp,T12,2x1,NE NW SE SW,cart,Transport,Park inside the entrance with turning space so resupply stays clear of tents.
+11,Hunter Camp,Camp,U01,1x1,NE NW SE SW,small tent,Solo shelter,Use a dry outer pitch facing the common area so a scout can leave quickly.
+11,Hunter Camp,Camp,U02,2x1,NE NW SE SW,medium tent,Shared shelter,Set on level ground with a clear flap approach for sleeping pairs.
+11,Hunter Camp,Camp,U03,3x2,NE NW SE SW,large tent,Hunting lodge tent,Use the protected rear with a direct aisle to the gate for briefings.
+11,Hunter Camp,Camp,U04,2x1,NE NW SE SW,bedroll,Sleeping place,Keep under cover on dry ground away from embers for safe rest.
+11,Hunter Camp,Camp,U05,1x1,NE NW SE SW,cookfire,Cooking,Use a clear central patch away from fabric and leave room to tend the pot.
+11,Hunter Camp,Camp,U06,2x1,NE NW SE SW,supply crates,Stores,Keep beside the supply tent off the main aisle so loads stay accessible.
+11,Hunter Camp,Camp,U07,2x1,NE NW SE SW,weapon rack,Equipment,Face the muster point near the gate so guards can arm quickly.
+11,Hunter Camp,Camp,U08,2x1,NE NW SE SW,palisade,Perimeter,Join sections around exposed approaches to channel entry.
+11,Hunter Camp,Camp,U09,1x1,NE NW SE SW,palisade corner,Perimeter turn,Connect two runs at a bend to close a flank.
+11,Hunter Camp,Camp,U10,2x2,NE NW SE SW,watch post,Lookout,Place at a high corner with clear sight past tents to cover the approach.
+11,Hunter Camp,Camp,U11,1x1,NE NW SE SW,banner,Faction marker,Face arriving travellers near the command tent to identify ownership.
+11,Hunter Camp,Camp,U12,2x1,NE NW SE SW,cart,Transport,Park inside the entrance with turning space so resupply stays clear of tents.
+12,Camp Interactions,Interactive,I01,2x1,NE NW SE SW,gate shut,Restricted entry,Fit between two posts across the approach to control entry.
+12,Camp Interactions,Interactive,I02,2x1,NE NW SE SW,gate open,Free entry,Use the same posts with clear swing space so carts can pass.
+12,Camp Interactions,Interactive,I03,2x1,NE NW SE SW,barricade,Roadblock,Span a narrow hostile approach with a readable bypass to redirect movement.
+12,Camp Interactions,Interactive,I04,1x1,NE NW SE SW,snare,Snare encounter,Place on a game trail between bushes to intercept small animals.
+12,Camp Interactions,Interactive,I05,1x1,NE NW SE SW,jaw trap,Hunting hazard,Use on an animal track away from friendly routes to avoid allied traffic.
+12,Camp Interactions,Interactive,I06,1x1,NE NW SE SW,covered trap,Concealed hazard,Set on disturbed soil along a hostile approach with a subtle visual clue.
+12,Camp Interactions,Interactive,I07,2x1,NE NW SE SW,cage closed,Captive holding,Place within guard sight on solid ground so captives can be watched.
+12,Camp Interactions,Interactive,I08,2x1,NE NW SE SW,cage open,Release state,Preserve the closed cage footprint and clear its exit so occupants can leave.
+12,Camp Interactions,Interactive,I09,1x1,NE NW SE SW,lit fire,Active rest point,Use a cleared hearth away from tent fabric so the party can gather.
+12,Camp Interactions,Interactive,I10,1x1,NE NW SE SW,spent fire,Abandoned rest point,Reuse the lit hearth position with cold ash to signal a departed camp.
+12,Camp Interactions,Interactive,I11,1x1,NE NW SE SW,hidden loot cache,Hidden reward,Tuck beside a memorable rock or stump with one accessible face for discovery.
+12,Camp Interactions,Interactive,I12,1x1,NE NW SE SW,open cache,Claimed reward,Replace the hidden cache in place with lid clearance to show prior use.

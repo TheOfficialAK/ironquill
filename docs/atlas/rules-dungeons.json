@@ -1,0 +1,4778 @@
+{
+ "CW01": {
+  "text": "Divide plots without obscuring sightlines",
+  "role": "low wall",
+  "layer": "wall",
+  "anchor": "along",
+  "keep": [
+   "sightline"
+  ]
+ },
+ "CW02": {
+  "text": "Enclose ordinary rooms to guide movement",
+  "role": "standard wall",
+  "layer": "wall",
+  "anchor": "along",
+  "zone": [
+   "room"
+  ]
+ },
+ "CW03": {
+  "text": "Surround major chambers to signal their importance",
+  "role": "tall wall",
+  "layer": "wall",
+  "anchor": "along",
+  "zone": [
+   "major chamber"
+  ]
+ },
+ "CW04": {
+  "text": "Join two perpendicular runs to seal the bend",
+  "role": "l corner",
+  "layer": "wall",
+  "anchor": "corner",
+  "join": "perpendicular runs"
+ },
+ "CW05": {
+  "text": "Cap exposed wall ends to mark a threshold",
+  "role": "end pier",
+  "layer": "wall",
+  "anchor": "threshold",
+  "join": "exposed wall end"
+ },
+ "CW06": {
+  "text": "Line a breach where the remaining stones still block movement",
+  "role": "broken wall",
+  "layer": "wall",
+  "anchor": "along",
+  "near": [
+   "breach"
+  ]
+ },
+ "CW07": {
+  "text": "Mark stressed masonry beside a fault to suggest instability",
+  "role": "cracked wall",
+  "layer": "wall",
+  "anchor": "along",
+  "near": [
+   "fault"
+  ]
+ },
+ "CW08": {
+  "text": "Align with clear approaches on both sides for passage",
+  "role": "empty doorway",
+  "layer": "wall",
+  "anchor": "threshold",
+  "clear": {
+   "front": 2
+  },
+  "keep": [
+   "approach"
+  ]
+ },
+ "CW09": {
+  "text": "Frame a ceremonial entrance to mark a change of space",
+  "role": "arch",
+  "layer": "wall",
+  "anchor": "threshold",
+  "zone": [
+   "ceremonial entrance"
+  ]
+ },
+ "CW10": {
+  "text": "Face a junction to illuminate route choices",
+  "role": "wall sconce",
+  "layer": "wall",
+  "anchor": "wall",
+  "near": [
+   "junction"
+  ],
+  "face": "junction"
+ },
+ "CW11": {
+  "text": "Face a quiet aisle so offerings are visible",
+  "role": "wall niche",
+  "layer": "wall",
+  "anchor": "wall",
+  "face": "aisle",
+  "zone": [
+   "quiet aisle"
+  ]
+ },
+ "CW12": {
+  "text": "Put beneath a failed span where debris can spill clear of doors",
+  "role": "collapsed wall",
+  "layer": "wall",
+  "anchor": "along",
+  "near": [
+   "failed span"
+  ],
+  "away": [
+   "door"
+  ]
+ },
+ "CF01": {
+  "text": "Fill corridors for a continuous walking surface",
+  "role": "flagstone",
+  "layer": "floor",
+  "anchor": "free",
+  "zone": [
+   "corridor"
+  ],
+  "group": "grid"
+ },
+ "CF02": {
+  "text": "Use in service passages to distinguish secondary routes",
+  "role": "brick paving",
+  "layer": "floor",
+  "anchor": "free",
+  "zone": [
+   "service passage"
+  ]
+ },
+ "CF03": {
+  "text": "Lay beneath heavy fixtures to support their weight",
+  "role": "large slab",
+  "layer": "floor",
+  "anchor": "free",
+  "under": [
+   "heavy fixture"
+  ]
+ },
+ "CF04": {
+  "text": "Center in formal rooms to draw attention",
+  "role": "mosaic",
+  "layer": "floor",
+  "anchor": "centre",
+  "zone": [
+   "formal room"
+  ]
+ },
+ "CF05": {
+  "text": "Align with a threshold to signal entry",
+  "role": "inlaid slab",
+  "layer": "floor",
+  "anchor": "threshold"
+ },
+ "CF06": {
+  "text": "Fill side passages to show a cheaper finish",
+  "role": "small cobbles",
+  "layer": "floor",
+  "anchor": "free",
+  "zone": [
+   "side passage"
+  ],
+  "group": "grid"
+ },
+ "CF07": {
+  "text": "Trace traffic between doors where feet polish the stone",
+  "role": "worn path",
+  "layer": "floor",
+  "anchor": "along",
+  "near": [
+   "door"
+  ],
+  "join": "door to door",
+  "group": "run"
+ },
+ "CF08": {
+  "text": "Place near failed supports where stress would spread",
+  "role": "cracked floor",
+  "layer": "floor",
+  "anchor": "free",
+  "near": [
+   "broken pillar",
+   "collapsed wall"
+  ]
+ },
+ "CF09": {
+  "text": "Set below a leak where water collects",
+  "role": "puddle",
+  "layer": "decal",
+  "anchor": "free",
+  "near": [
+   "leak"
+  ],
+  "ground": [
+   "low"
+  ]
+ },
+ "CF10": {
+  "text": "Point wet side toward standing water to avoid an abrupt transition",
+  "role": "water to dry edge",
+  "layer": "edge",
+  "anchor": "edge",
+  "adjoin": [
+   "water"
+  ],
+  "face": "water",
+  "join": "standing water and dry floor"
+ },
+ "CF11": {
+  "text": "Face debris toward a collapse to connect the scatter to its source",
+  "role": "rubble edge",
+  "layer": "edge",
+  "anchor": "edge",
+  "near": [
+   "collapsed wall"
+  ],
+  "face": "collapsed wall",
+  "join": "rubble scatter and its collapse"
+ },
+ "CF12": {
+  "text": "Lead into a lower level with a clear landing for arrival",
+  "role": "stairs down",
+  "layer": "floor",
+  "anchor": "free",
+  "clear": {
+   "front": 1
+  },
+  "join": "lower level"
+ },
+ "CF13": {
+  "text": "Connect to a raised landing with headroom for ascent",
+  "role": "stairs up",
+  "layer": "floor",
+  "anchor": "free",
+  "join": "raised landing"
+ },
+ "CP01": {
+  "text": "Keep on dry sheltered ground so occupants can sleep",
+  "role": "bedroll",
+  "layer": "prop",
+  "anchor": "wall",
+  "ground": [
+   "dry"
+  ]
+ },
+ "CP02": {
+  "text": "Leave seating clearance in occupied rooms for shared work",
+  "role": "table",
+  "layer": "furniture",
+  "anchor": "free",
+  "clear": {
+   "around": 1
+  },
+  "zone": [
+   "occupied room"
+  ]
+ },
+ "CP03": {
+  "text": "Align with a table or wall so aisles stay clear",
+  "role": "bench",
+  "layer": "furniture",
+  "anchor": "free",
+  "adjoin": [
+   "table",
+   "wall"
+  ],
+  "keep": [
+   "path"
+  ]
+ },
+ "CP04": {
+  "text": "Back against a dry wall to protect stores",
+  "role": "shelf",
+  "layer": "furniture",
+  "anchor": "wall",
+  "ground": [
+   "dry"
+  ],
+  "face": "room"
+ },
+ "CP05": {
+  "text": "Set in burial recesses with access at the foot for rites",
+  "role": "coffin",
+  "layer": "furniture",
+  "anchor": "wall",
+  "clear": {
+   "front": 1
+  },
+  "zone": [
+   "burial recess"
+  ]
+ },
+ "CP06": {
+  "text": "Center at the far end of a processional aisle for worship",
+  "role": "altar",
+  "layer": "furniture",
+  "anchor": "wall",
+  "face": "aisle",
+  "zone": [
+   "processional aisle"
+  ]
+ },
+ "CP07": {
+  "text": "Group near supply routes for easy loading",
+  "role": "barrel",
+  "layer": "prop",
+  "anchor": "free",
+  "near": [
+   "supply route"
+  ],
+  "group": "cluster"
+ },
+ "CP08": {
+  "text": "Stack beside deliveries without blocking doors",
+  "role": "crate",
+  "layer": "prop",
+  "anchor": "free",
+  "near": [
+   "delivery"
+  ],
+  "keep": [
+   "door"
+  ],
+  "group": "stack"
+ },
+ "CP09": {
+  "text": "Face a guard post so weapons are within reach",
+  "role": "weapon rack",
+  "layer": "furniture",
+  "anchor": "free",
+  "near": [
+   "guard post"
+  ],
+  "face": "guard post"
+ },
+ "CP10": {
+  "text": "Hang from a structural beam to support the load",
+  "role": "chains",
+  "layer": "prop",
+  "anchor": "over",
+  "adjoin": [
+   "beam"
+  ]
+ },
+ "CP11": {
+  "text": "Leave the latch accessible from a guarded aisle",
+  "role": "cage",
+  "layer": "prop",
+  "anchor": "free",
+  "face": "aisle",
+  "clear": {
+   "front": 1
+  },
+  "zone": [
+   "guarded aisle"
+  ]
+ },
+ "CP12": {
+  "text": "Set on stone away from fuel to light a gathering point",
+  "role": "brazier",
+  "layer": "prop",
+  "anchor": "free",
+  "near": [
+   "gathering point"
+  ],
+  "away": [
+   "fuel"
+  ],
+  "ground": [
+   "rock"
+  ]
+ },
+ "CP13": {
+  "text": "Reserve a ventilated clearing with room around the flames",
+  "role": "campfire kit",
+  "layer": "prop",
+  "anchor": "centre",
+  "clear": {
+   "around": 1
+  },
+  "zone": [
+   "clearing"
+  ]
+ },
+ "CP14": {
+  "text": "Flank a formal approach to direct attention inward",
+  "role": "statue",
+  "layer": "prop",
+  "anchor": "along",
+  "near": [
+   "approach"
+  ],
+  "face": "path",
+  "group": "flank"
+ },
+ "CP15": {
+  "text": "Follow a beam line to carry overhead loads",
+  "role": "pillar",
+  "layer": "prop",
+  "anchor": "along",
+  "group": "row",
+  "near": [
+   "beam"
+  ]
+ },
+ "CP16": {
+  "text": "Match an existing column line beneath a damaged span to explain the collapse",
+  "role": "broken pillar",
+  "layer": "prop",
+  "anchor": "along",
+  "near": [
+   "pillar",
+   "failed span"
+  ],
+  "group": "row"
+ },
+ "CI01": {
+  "text": "Seal a framed opening to control passage",
+  "role": "closed door",
+  "layer": "interactive",
+  "anchor": "threshold"
+ },
+ "CI02": {
+  "text": "Keep the swing arc clear so the opening remains usable",
+  "role": "open door",
+  "layer": "interactive",
+  "anchor": "threshold",
+  "clear": {
+   "front": 2
+  }
+ },
+ "CI03": {
+  "text": "Place at a forced entry to explain the breach",
+  "role": "broken door",
+  "layer": "interactive",
+  "anchor": "threshold",
+  "near": [
+   "breach"
+  ]
+ },
+ "CI04": {
+  "text": "Span a narrow checkpoint with overhead clearance to lift",
+  "role": "portcullis",
+  "layer": "interactive",
+  "anchor": "threshold",
+  "zone": [
+   "checkpoint"
+  ]
+ },
+ "CI05": {
+  "text": "Close a broad entrance with space for both leaves to swing",
+  "role": "double gate",
+  "layer": "interactive",
+  "anchor": "threshold",
+  "clear": {
+   "front": 1
+  },
+  "zone": [
+   "entrance"
+  ]
+ },
+ "CI06": {
+  "text": "Place within reach on the approach side so the mechanism is usable",
+  "role": "lever",
+  "layer": "interactive",
+  "anchor": "free",
+  "near": [
+   "mechanism"
+  ],
+  "side": "approach"
+ },
+ "CI07": {
+  "text": "Set flush on a traveled path so a foot can trigger it",
+  "role": "pressure plate",
+  "layer": "interactive",
+  "anchor": "along",
+  "zone": [
+   "path"
+  ]
+ },
+ "CI08": {
+  "text": "Cover a one-tile choke point where crossing is likely",
+  "role": "spikes",
+  "layer": "interactive",
+  "anchor": "free",
+  "zone": [
+   "choke point"
+  ]
+ },
+ "CI09": {
+  "text": "Run across a three-tile corridor to intercept the party",
+  "role": "spike row",
+  "layer": "interactive",
+  "anchor": "free",
+  "zone": [
+   "corridor"
+  ]
+ },
+ "CI10": {
+  "text": "Span a required approach with a safe landing beyond so crossing matters",
+  "role": "spike field",
+  "layer": "interactive",
+  "anchor": "free",
+  "clear": {
+   "front": 1
+  },
+  "zone": [
+   "approach"
+  ]
+ },
+ "CI11": {
+  "text": "Hang across a passage with room for the full blade arc",
+  "role": "swing blade",
+  "layer": "interactive",
+  "anchor": "over",
+  "clear": {
+   "front": 1,
+   "sides": 1
+  },
+  "zone": [
+   "corridor"
+  ]
+ },
+ "CI12": {
+  "text": "Aim across a traffic lane at an unobstructed opposing wall",
+  "role": "dart wall",
+  "layer": "interactive",
+  "anchor": "wall",
+  "face": "wall",
+  "keep": [
+   "sightline"
+  ],
+  "zone": [
+   "path"
+  ]
+ },
+ "CI13": {
+  "text": "Match adjacent paving on a traveled route to disguise the drop",
+  "role": "closed pit",
+  "layer": "interactive",
+  "anchor": "along",
+  "zone": [
+   "path"
+  ]
+ },
+ "CI14": {
+  "text": "Leave a visible rim and a viable route onward to avoid trapping survivors",
+  "role": "open pit",
+  "layer": "interactive",
+  "anchor": "free",
+  "clear": {
+   "around": 1
+  },
+  "keep": [
+   "path"
+  ]
+ },
+ "CI15": {
+  "text": "Set in a defended recess with front access for opening",
+  "role": "closed chest",
+  "layer": "interactive",
+  "anchor": "wall",
+  "clear": {
+   "front": 1
+  },
+  "zone": [
+   "recess"
+  ]
+ },
+ "CI16": {
+  "text": "Leave lid clearance and show remaining loot for collection",
+  "role": "open treasure chest",
+  "layer": "interactive",
+  "anchor": "free",
+  "clear": {
+   "front": 1
+  }
+ },
+ "CI17": {
+  "text": "Use in explored rooms to show prior scavenging",
+  "role": "looted chest",
+  "layer": "interactive",
+  "anchor": "free",
+  "zone": [
+   "explored room"
+  ]
+ },
+ "CI18": {
+  "text": "Guard a valuable chamber and place the matching key on the reachable side",
+  "role": "keyed vault door",
+  "layer": "interactive",
+  "anchor": "threshold",
+  "zone": [
+   "vault"
+  ]
+ },
+ "SW01": {
+  "text": "Divide plots without obscuring sightlines",
+  "role": "low wall",
+  "layer": "wall",
+  "anchor": "along",
+  "keep": [
+   "sightline"
+  ]
+ },
+ "SW02": {
+  "text": "Enclose ordinary rooms to guide movement",
+  "role": "standard wall",
+  "layer": "wall",
+  "anchor": "along",
+  "zone": [
+   "room"
+  ]
+ },
+ "SW03": {
+  "text": "Surround major chambers to signal their importance",
+  "role": "tall wall",
+  "layer": "wall",
+  "anchor": "along",
+  "zone": [
+   "major chamber"
+  ]
+ },
+ "SW04": {
+  "text": "Join two perpendicular runs to seal the bend",
+  "role": "l corner",
+  "layer": "wall",
+  "anchor": "corner",
+  "join": "perpendicular runs"
+ },
+ "SW05": {
+  "text": "Cap exposed wall ends to mark a threshold",
+  "role": "end pier",
+  "layer": "wall",
+  "anchor": "threshold",
+  "join": "exposed wall end"
+ },
+ "SW06": {
+  "text": "Line a breach where the remaining stones still block movement",
+  "role": "broken wall",
+  "layer": "wall",
+  "anchor": "along",
+  "near": [
+   "breach"
+  ]
+ },
+ "SW07": {
+  "text": "Mark stressed masonry beside a fault to suggest instability",
+  "role": "cracked wall",
+  "layer": "wall",
+  "anchor": "along",
+  "near": [
+   "fault"
+  ]
+ },
+ "SW08": {
+  "text": "Align with clear approaches on both sides for passage",
+  "role": "empty doorway",
+  "layer": "wall",
+  "anchor": "threshold",
+  "clear": {
+   "front": 2
+  },
+  "keep": [
+   "approach"
+  ]
+ },
+ "SW09": {
+  "text": "Frame a ceremonial entrance to mark a change of space",
+  "role": "arch",
+  "layer": "wall",
+  "anchor": "threshold",
+  "zone": [
+   "ceremonial entrance"
+  ]
+ },
+ "SW10": {
+  "text": "Face a junction to illuminate route choices",
+  "role": "wall sconce",
+  "layer": "wall",
+  "anchor": "wall",
+  "near": [
+   "junction"
+  ],
+  "face": "junction"
+ },
+ "SW11": {
+  "text": "Face a quiet aisle so offerings are visible",
+  "role": "wall niche",
+  "layer": "wall",
+  "anchor": "wall",
+  "face": "aisle",
+  "zone": [
+   "quiet aisle"
+  ]
+ },
+ "SW12": {
+  "text": "Put beneath a failed span where debris can spill clear of doors",
+  "role": "collapsed wall",
+  "layer": "wall",
+  "anchor": "along",
+  "near": [
+   "failed span"
+  ],
+  "away": [
+   "door"
+  ]
+ },
+ "SF01": {
+  "text": "Fill corridors for a continuous walking surface",
+  "role": "flagstone",
+  "layer": "floor",
+  "anchor": "free",
+  "zone": [
+   "corridor"
+  ],
+  "group": "grid"
+ },
+ "SF02": {
+  "text": "Use in service passages to distinguish secondary routes",
+  "role": "brick paving",
+  "layer": "floor",
+  "anchor": "free",
+  "zone": [
+   "service passage"
+  ]
+ },
+ "SF03": {
+  "text": "Lay beneath heavy fixtures to support their weight",
+  "role": "large slab",
+  "layer": "floor",
+  "anchor": "free",
+  "under": [
+   "heavy fixture"
+  ]
+ },
+ "SF04": {
+  "text": "Center in formal rooms to draw attention",
+  "role": "mosaic",
+  "layer": "floor",
+  "anchor": "centre",
+  "zone": [
+   "formal room"
+  ]
+ },
+ "SF05": {
+  "text": "Align with a threshold to signal entry",
+  "role": "inlaid slab",
+  "layer": "floor",
+  "anchor": "threshold"
+ },
+ "SF06": {
+  "text": "Fill side passages to show a cheaper finish",
+  "role": "small cobbles",
+  "layer": "floor",
+  "anchor": "free",
+  "zone": [
+   "side passage"
+  ],
+  "group": "grid"
+ },
+ "SF07": {
+  "text": "Trace traffic between doors where feet polish the stone",
+  "role": "worn path",
+  "layer": "floor",
+  "anchor": "along",
+  "near": [
+   "door"
+  ],
+  "join": "door to door",
+  "group": "run"
+ },
+ "SF08": {
+  "text": "Place near failed supports where stress would spread",
+  "role": "cracked floor",
+  "layer": "floor",
+  "anchor": "free",
+  "near": [
+   "broken pillar",
+   "collapsed wall"
+  ]
+ },
+ "SF09": {
+  "text": "Set below a leak where water collects",
+  "role": "puddle",
+  "layer": "decal",
+  "anchor": "free",
+  "near": [
+   "leak"
+  ],
+  "ground": [
+   "low"
+  ]
+ },
+ "SF10": {
+  "text": "Point wet side toward standing water to avoid an abrupt transition",
+  "role": "water to dry edge",
+  "layer": "edge",
+  "anchor": "edge",
+  "adjoin": [
+   "water"
+  ],
+  "face": "water",
+  "join": "standing water and dry floor"
+ },
+ "SF11": {
+  "text": "Face debris toward a collapse to connect the scatter to its source",
+  "role": "rubble edge",
+  "layer": "edge",
+  "anchor": "edge",
+  "near": [
+   "collapsed wall"
+  ],
+  "face": "collapsed wall",
+  "join": "rubble scatter and its collapse"
+ },
+ "SF12": {
+  "text": "Lead into a lower level with a clear landing for arrival",
+  "role": "stairs down",
+  "layer": "floor",
+  "anchor": "free",
+  "clear": {
+   "front": 1
+  },
+  "join": "lower level"
+ },
+ "SF13": {
+  "text": "Connect to a raised landing with headroom for ascent",
+  "role": "stairs up",
+  "layer": "floor",
+  "anchor": "free",
+  "join": "raised landing"
+ },
+ "SP01": {
+  "text": "Keep on dry sheltered ground so occupants can sleep",
+  "role": "bedroll",
+  "layer": "prop",
+  "anchor": "wall",
+  "ground": [
+   "dry"
+  ]
+ },
+ "SP02": {
+  "text": "Leave seating clearance in occupied rooms for shared work",
+  "role": "table",
+  "layer": "furniture",
+  "anchor": "free",
+  "clear": {
+   "around": 1
+  },
+  "zone": [
+   "occupied room"
+  ]
+ },
+ "SP03": {
+  "text": "Align with a table or wall so aisles stay clear",
+  "role": "bench",
+  "layer": "furniture",
+  "anchor": "free",
+  "adjoin": [
+   "table",
+   "wall"
+  ],
+  "keep": [
+   "path"
+  ]
+ },
+ "SP04": {
+  "text": "Back against a dry wall to protect stores",
+  "role": "shelf",
+  "layer": "furniture",
+  "anchor": "wall",
+  "ground": [
+   "dry"
+  ],
+  "face": "room"
+ },
+ "SP05": {
+  "text": "Set in burial recesses with access at the foot for rites",
+  "role": "coffin",
+  "layer": "furniture",
+  "anchor": "wall",
+  "clear": {
+   "front": 1
+  },
+  "zone": [
+   "burial recess"
+  ]
+ },
+ "SP06": {
+  "text": "Center at the far end of a processional aisle for worship",
+  "role": "altar",
+  "layer": "furniture",
+  "anchor": "wall",
+  "face": "aisle",
+  "zone": [
+   "processional aisle"
+  ]
+ },
+ "SP07": {
+  "text": "Group near supply routes for easy loading",
+  "role": "barrel",
+  "layer": "prop",
+  "anchor": "free",
+  "near": [
+   "supply route"
+  ],
+  "group": "cluster"
+ },
+ "SP08": {
+  "text": "Stack beside deliveries without blocking doors",
+  "role": "crate",
+  "layer": "prop",
+  "anchor": "free",
+  "near": [
+   "delivery"
+  ],
+  "keep": [
+   "door"
+  ],
+  "group": "stack"
+ },
+ "SP09": {
+  "text": "Face a guard post so weapons are within reach",
+  "role": "weapon rack",
+  "layer": "furniture",
+  "anchor": "free",
+  "near": [
+   "guard post"
+  ],
+  "face": "guard post"
+ },
+ "SP10": {
+  "text": "Hang from a structural beam to support the load",
+  "role": "chains",
+  "layer": "prop",
+  "anchor": "over",
+  "adjoin": [
+   "beam"
+  ]
+ },
+ "SP11": {
+  "text": "Leave the latch accessible from a guarded aisle",
+  "role": "cage",
+  "layer": "prop",
+  "anchor": "free",
+  "face": "aisle",
+  "clear": {
+   "front": 1
+  },
+  "zone": [
+   "guarded aisle"
+  ]
+ },
+ "SP12": {
+  "text": "Set on stone away from fuel to light a gathering point",
+  "role": "brazier",
+  "layer": "prop",
+  "anchor": "free",
+  "near": [
+   "gathering point"
+  ],
+  "away": [
+   "fuel"
+  ],
+  "ground": [
+   "rock"
+  ]
+ },
+ "SP13": {
+  "text": "Reserve a ventilated clearing with room around the flames",
+  "role": "campfire kit",
+  "layer": "prop",
+  "anchor": "centre",
+  "clear": {
+   "around": 1
+  },
+  "zone": [
+   "clearing"
+  ]
+ },
+ "SP14": {
+  "text": "Flank a formal approach to direct attention inward",
+  "role": "statue",
+  "layer": "prop",
+  "anchor": "along",
+  "near": [
+   "approach"
+  ],
+  "face": "path",
+  "group": "flank"
+ },
+ "SP15": {
+  "text": "Follow a beam line to carry overhead loads",
+  "role": "pillar",
+  "layer": "prop",
+  "anchor": "along",
+  "group": "row",
+  "near": [
+   "beam"
+  ]
+ },
+ "SP16": {
+  "text": "Match an existing column line beneath a damaged span to explain the collapse",
+  "role": "broken pillar",
+  "layer": "prop",
+  "anchor": "along",
+  "near": [
+   "pillar",
+   "failed span"
+  ],
+  "group": "row"
+ },
+ "SI01": {
+  "text": "Seal a framed opening to control passage",
+  "role": "closed door",
+  "layer": "interactive",
+  "anchor": "threshold"
+ },
+ "SI02": {
+  "text": "Keep the swing arc clear so the opening remains usable",
+  "role": "open door",
+  "layer": "interactive",
+  "anchor": "threshold",
+  "clear": {
+   "front": 2
+  }
+ },
+ "SI03": {
+  "text": "Place at a forced entry to explain the breach",
+  "role": "broken door",
+  "layer": "interactive",
+  "anchor": "threshold",
+  "near": [
+   "breach"
+  ]
+ },
+ "SI04": {
+  "text": "Span a narrow checkpoint with overhead clearance to lift",
+  "role": "portcullis",
+  "layer": "interactive",
+  "anchor": "threshold",
+  "zone": [
+   "checkpoint"
+  ]
+ },
+ "SI05": {
+  "text": "Close a broad entrance with space for both leaves to swing",
+  "role": "double gate",
+  "layer": "interactive",
+  "anchor": "threshold",
+  "clear": {
+   "front": 1
+  },
+  "zone": [
+   "entrance"
+  ]
+ },
+ "SI06": {
+  "text": "Place within reach on the approach side so the mechanism is usable",
+  "role": "lever",
+  "layer": "interactive",
+  "anchor": "free",
+  "near": [
+   "mechanism"
+  ],
+  "side": "approach"
+ },
+ "SI07": {
+  "text": "Set flush on a traveled path so a foot can trigger it",
+  "role": "pressure plate",
+  "layer": "interactive",
+  "anchor": "along",
+  "zone": [
+   "path"
+  ]
+ },
+ "SI08": {
+  "text": "Cover a one-tile choke point where crossing is likely",
+  "role": "spikes",
+  "layer": "interactive",
+  "anchor": "free",
+  "zone": [
+   "choke point"
+  ]
+ },
+ "SI09": {
+  "text": "Run across a three-tile corridor to intercept the party",
+  "role": "spike row",
+  "layer": "interactive",
+  "anchor": "free",
+  "zone": [
+   "corridor"
+  ]
+ },
+ "SI10": {
+  "text": "Span a required approach with a safe landing beyond so crossing matters",
+  "role": "spike field",
+  "layer": "interactive",
+  "anchor": "free",
+  "clear": {
+   "front": 1
+  },
+  "zone": [
+   "approach"
+  ]
+ },
+ "SI11": {
+  "text": "Hang across a passage with room for the full blade arc",
+  "role": "swing blade",
+  "layer": "interactive",
+  "anchor": "over",
+  "clear": {
+   "front": 1,
+   "sides": 1
+  },
+  "zone": [
+   "corridor"
+  ]
+ },
+ "SI12": {
+  "text": "Aim across a traffic lane at an unobstructed opposing wall",
+  "role": "dart wall",
+  "layer": "interactive",
+  "anchor": "wall",
+  "face": "wall",
+  "keep": [
+   "sightline"
+  ],
+  "zone": [
+   "path"
+  ]
+ },
+ "SI13": {
+  "text": "Match adjacent paving on a traveled route to disguise the drop",
+  "role": "closed pit",
+  "layer": "interactive",
+  "anchor": "along",
+  "zone": [
+   "path"
+  ]
+ },
+ "SI14": {
+  "text": "Leave a visible rim and a viable route onward to avoid trapping survivors",
+  "role": "open pit",
+  "layer": "interactive",
+  "anchor": "free",
+  "clear": {
+   "around": 1
+  },
+  "keep": [
+   "path"
+  ]
+ },
+ "SI15": {
+  "text": "Set in a defended recess with front access for opening",
+  "role": "closed chest",
+  "layer": "interactive",
+  "anchor": "wall",
+  "clear": {
+   "front": 1
+  },
+  "zone": [
+   "recess"
+  ]
+ },
+ "SI16": {
+  "text": "Leave lid clearance and show remaining loot for collection",
+  "role": "open treasure chest",
+  "layer": "interactive",
+  "anchor": "free",
+  "clear": {
+   "front": 1
+  }
+ },
+ "SI17": {
+  "text": "Use in explored rooms to show prior scavenging",
+  "role": "looted chest",
+  "layer": "interactive",
+  "anchor": "free",
+  "zone": [
+   "explored room"
+  ]
+ },
+ "SI18": {
+  "text": "Guard a valuable chamber and place the matching key on the reachable side",
+  "role": "keyed vault door",
+  "layer": "interactive",
+  "anchor": "threshold",
+  "zone": [
+   "vault"
+  ]
+ },
+ "MW01": {
+  "text": "Divide plots without obscuring sightlines",
+  "role": "low wall",
+  "layer": "wall",
+  "anchor": "along",
+  "keep": [
+   "sightline"
+  ]
+ },
+ "MW02": {
+  "text": "Enclose ordinary rooms to guide movement",
+  "role": "standard wall",
+  "layer": "wall",
+  "anchor": "along",
+  "zone": [
+   "room"
+  ]
+ },
+ "MW03": {
+  "text": "Surround major chambers to signal their importance",
+  "role": "tall wall",
+  "layer": "wall",
+  "anchor": "along",
+  "zone": [
+   "major chamber"
+  ]
+ },
+ "MW04": {
+  "text": "Join two perpendicular runs to seal the bend",
+  "role": "l corner",
+  "layer": "wall",
+  "anchor": "corner",
+  "join": "perpendicular runs"
+ },
+ "MW05": {
+  "text": "Cap exposed wall ends to mark a threshold",
+  "role": "end pier",
+  "layer": "wall",
+  "anchor": "threshold",
+  "join": "exposed wall end"
+ },
+ "MW06": {
+  "text": "Line a breach where the remaining stones still block movement",
+  "role": "broken wall",
+  "layer": "wall",
+  "anchor": "along",
+  "near": [
+   "breach"
+  ]
+ },
+ "MW07": {
+  "text": "Mark stressed masonry beside a fault to suggest instability",
+  "role": "cracked wall",
+  "layer": "wall",
+  "anchor": "along",
+  "near": [
+   "fault"
+  ]
+ },
+ "MW08": {
+  "text": "Align with clear approaches on both sides for passage",
+  "role": "empty doorway",
+  "layer": "wall",
+  "anchor": "threshold",
+  "clear": {
+   "front": 2
+  },
+  "keep": [
+   "approach"
+  ]
+ },
+ "MW09": {
+  "text": "Frame a ceremonial entrance to mark a change of space",
+  "role": "arch",
+  "layer": "wall",
+  "anchor": "threshold",
+  "zone": [
+   "ceremonial entrance"
+  ]
+ },
+ "MW10": {
+  "text": "Face a junction to illuminate route choices",
+  "role": "wall sconce",
+  "layer": "wall",
+  "anchor": "wall",
+  "near": [
+   "junction"
+  ],
+  "face": "junction"
+ },
+ "MW11": {
+  "text": "Face a quiet aisle so offerings are visible",
+  "role": "wall niche",
+  "layer": "wall",
+  "anchor": "wall",
+  "face": "aisle",
+  "zone": [
+   "quiet aisle"
+  ]
+ },
+ "MW12": {
+  "text": "Put beneath a failed span where debris can spill clear of doors",
+  "role": "collapsed wall",
+  "layer": "wall",
+  "anchor": "along",
+  "near": [
+   "failed span"
+  ],
+  "away": [
+   "door"
+  ]
+ },
+ "MF01": {
+  "text": "Fill corridors for a continuous walking surface",
+  "role": "flagstone",
+  "layer": "floor",
+  "anchor": "free",
+  "zone": [
+   "corridor"
+  ],
+  "group": "grid"
+ },
+ "MF02": {
+  "text": "Use in service passages to distinguish secondary routes",
+  "role": "brick paving",
+  "layer": "floor",
+  "anchor": "free",
+  "zone": [
+   "service passage"
+  ]
+ },
+ "MF03": {
+  "text": "Lay beneath heavy fixtures to support their weight",
+  "role": "large slab",
+  "layer": "floor",
+  "anchor": "free",
+  "under": [
+   "heavy fixture"
+  ]
+ },
+ "MF04": {
+  "text": "Center in formal rooms to draw attention",
+  "role": "mosaic",
+  "layer": "floor",
+  "anchor": "centre",
+  "zone": [
+   "formal room"
+  ]
+ },
+ "MF05": {
+  "text": "Align with a threshold to signal entry",
+  "role": "inlaid slab",
+  "layer": "floor",
+  "anchor": "threshold"
+ },
+ "MF06": {
+  "text": "Fill side passages to show a cheaper finish",
+  "role": "small cobbles",
+  "layer": "floor",
+  "anchor": "free",
+  "zone": [
+   "side passage"
+  ],
+  "group": "grid"
+ },
+ "MF07": {
+  "text": "Trace traffic between doors where feet polish the stone",
+  "role": "worn path",
+  "layer": "floor",
+  "anchor": "along",
+  "near": [
+   "door"
+  ],
+  "join": "door to door",
+  "group": "run"
+ },
+ "MF08": {
+  "text": "Place near failed supports where stress would spread",
+  "role": "cracked floor",
+  "layer": "floor",
+  "anchor": "free",
+  "near": [
+   "broken pillar",
+   "collapsed wall"
+  ]
+ },
+ "MF09": {
+  "text": "Set below a leak where water collects",
+  "role": "puddle",
+  "layer": "decal",
+  "anchor": "free",
+  "near": [
+   "leak"
+  ],
+  "ground": [
+   "low"
+  ]
+ },
+ "MF10": {
+  "text": "Point wet side toward standing water to avoid an abrupt transition",
+  "role": "water to dry edge",
+  "layer": "edge",
+  "anchor": "edge",
+  "adjoin": [
+   "water"
+  ],
+  "face": "water",
+  "join": "standing water and dry floor"
+ },
+ "MF11": {
+  "text": "Face debris toward a collapse to connect the scatter to its source",
+  "role": "rubble edge",
+  "layer": "edge",
+  "anchor": "edge",
+  "near": [
+   "collapsed wall"
+  ],
+  "face": "collapsed wall",
+  "join": "rubble scatter and its collapse"
+ },
+ "MF12": {
+  "text": "Lead into a lower level with a clear landing for arrival",
+  "role": "stairs down",
+  "layer": "floor",
+  "anchor": "free",
+  "clear": {
+   "front": 1
+  },
+  "join": "lower level"
+ },
+ "MF13": {
+  "text": "Connect to a raised landing with headroom for ascent",
+  "role": "stairs up",
+  "layer": "floor",
+  "anchor": "free",
+  "join": "raised landing"
+ },
+ "MP01": {
+  "text": "Keep on dry sheltered ground so occupants can sleep",
+  "role": "bedroll",
+  "layer": "prop",
+  "anchor": "wall",
+  "ground": [
+   "dry"
+  ]
+ },
+ "MP02": {
+  "text": "Leave seating clearance in occupied rooms for shared work",
+  "role": "table",
+  "layer": "furniture",
+  "anchor": "free",
+  "clear": {
+   "around": 1
+  },
+  "zone": [
+   "occupied room"
+  ]
+ },
+ "MP03": {
+  "text": "Align with a table or wall so aisles stay clear",
+  "role": "bench",
+  "layer": "furniture",
+  "anchor": "free",
+  "adjoin": [
+   "table",
+   "wall"
+  ],
+  "keep": [
+   "path"
+  ]
+ },
+ "MP04": {
+  "text": "Back against a dry wall to protect stores",
+  "role": "shelf",
+  "layer": "furniture",
+  "anchor": "wall",
+  "ground": [
+   "dry"
+  ],
+  "face": "room"
+ },
+ "MP05": {
+  "text": "Set in burial recesses with access at the foot for rites",
+  "role": "coffin",
+  "layer": "furniture",
+  "anchor": "wall",
+  "clear": {
+   "front": 1
+  },
+  "zone": [
+   "burial recess"
+  ]
+ },
+ "MP06": {
+  "text": "Center at the far end of a processional aisle for worship",
+  "role": "altar",
+  "layer": "furniture",
+  "anchor": "wall",
+  "face": "aisle",
+  "zone": [
+   "processional aisle"
+  ]
+ },
+ "MP07": {
+  "text": "Group near supply routes for easy loading",
+  "role": "barrel",
+  "layer": "prop",
+  "anchor": "free",
+  "near": [
+   "supply route"
+  ],
+  "group": "cluster"
+ },
+ "MP08": {
+  "text": "Stack beside deliveries without blocking doors",
+  "role": "crate",
+  "layer": "prop",
+  "anchor": "free",
+  "near": [
+   "delivery"
+  ],
+  "keep": [
+   "door"
+  ],
+  "group": "stack"
+ },
+ "MP09": {
+  "text": "Face a guard post so weapons are within reach",
+  "role": "weapon rack",
+  "layer": "furniture",
+  "anchor": "free",
+  "near": [
+   "guard post"
+  ],
+  "face": "guard post"
+ },
+ "MP10": {
+  "text": "Hang from a structural beam to support the load",
+  "role": "chains",
+  "layer": "prop",
+  "anchor": "over",
+  "adjoin": [
+   "beam"
+  ]
+ },
+ "MP11": {
+  "text": "Leave the latch accessible from a guarded aisle",
+  "role": "cage",
+  "layer": "prop",
+  "anchor": "free",
+  "face": "aisle",
+  "clear": {
+   "front": 1
+  },
+  "zone": [
+   "guarded aisle"
+  ]
+ },
+ "MP12": {
+  "text": "Set on stone away from fuel to light a gathering point",
+  "role": "brazier",
+  "layer": "prop",
+  "anchor": "free",
+  "near": [
+   "gathering point"
+  ],
+  "away": [
+   "fuel"
+  ],
+  "ground": [
+   "rock"
+  ]
+ },
+ "MP13": {
+  "text": "Reserve a ventilated clearing with room around the flames",
+  "role": "campfire kit",
+  "layer": "prop",
+  "anchor": "centre",
+  "clear": {
+   "around": 1
+  },
+  "zone": [
+   "clearing"
+  ]
+ },
+ "MP14": {
+  "text": "Flank a formal approach to direct attention inward",
+  "role": "statue",
+  "layer": "prop",
+  "anchor": "along",
+  "near": [
+   "approach"
+  ],
+  "face": "path",
+  "group": "flank"
+ },
+ "MP15": {
+  "text": "Follow a beam line to carry overhead loads",
+  "role": "pillar",
+  "layer": "prop",
+  "anchor": "along",
+  "group": "row",
+  "near": [
+   "beam"
+  ]
+ },
+ "MP16": {
+  "text": "Match an existing column line beneath a damaged span to explain the collapse",
+  "role": "broken pillar",
+  "layer": "prop",
+  "anchor": "along",
+  "near": [
+   "pillar",
+   "failed span"
+  ],
+  "group": "row"
+ },
+ "MI01": {
+  "text": "Seal a framed opening to control passage",
+  "role": "closed door",
+  "layer": "interactive",
+  "anchor": "threshold"
+ },
+ "MI02": {
+  "text": "Keep the swing arc clear so the opening remains usable",
+  "role": "open door",
+  "layer": "interactive",
+  "anchor": "threshold",
+  "clear": {
+   "front": 2
+  }
+ },
+ "MI03": {
+  "text": "Place at a forced entry to explain the breach",
+  "role": "broken door",
+  "layer": "interactive",
+  "anchor": "threshold",
+  "near": [
+   "breach"
+  ]
+ },
+ "MI04": {
+  "text": "Span a narrow checkpoint with overhead clearance to lift",
+  "role": "portcullis",
+  "layer": "interactive",
+  "anchor": "threshold",
+  "zone": [
+   "checkpoint"
+  ]
+ },
+ "MI05": {
+  "text": "Close a broad entrance with space for both leaves to swing",
+  "role": "double gate",
+  "layer": "interactive",
+  "anchor": "threshold",
+  "clear": {
+   "front": 1
+  },
+  "zone": [
+   "entrance"
+  ]
+ },
+ "MI06": {
+  "text": "Place within reach on the approach side so the mechanism is usable",
+  "role": "lever",
+  "layer": "interactive",
+  "anchor": "free",
+  "near": [
+   "mechanism"
+  ],
+  "side": "approach"
+ },
+ "MI07": {
+  "text": "Set flush on a traveled path so a foot can trigger it",
+  "role": "pressure plate",
+  "layer": "interactive",
+  "anchor": "along",
+  "zone": [
+   "path"
+  ]
+ },
+ "MI08": {
+  "text": "Cover a one-tile choke point where crossing is likely",
+  "role": "spikes",
+  "layer": "interactive",
+  "anchor": "free",
+  "zone": [
+   "choke point"
+  ]
+ },
+ "MI09": {
+  "text": "Run across a three-tile corridor to intercept the party",
+  "role": "spike row",
+  "layer": "interactive",
+  "anchor": "free",
+  "zone": [
+   "corridor"
+  ]
+ },
+ "MI10": {
+  "text": "Span a required approach with a safe landing beyond so crossing matters",
+  "role": "spike field",
+  "layer": "interactive",
+  "anchor": "free",
+  "clear": {
+   "front": 1
+  },
+  "zone": [
+   "approach"
+  ]
+ },
+ "MI11": {
+  "text": "Hang across a passage with room for the full blade arc",
+  "role": "swing blade",
+  "layer": "interactive",
+  "anchor": "over",
+  "clear": {
+   "front": 1,
+   "sides": 1
+  },
+  "zone": [
+   "corridor"
+  ]
+ },
+ "MI12": {
+  "text": "Aim across a traffic lane at an unobstructed opposing wall",
+  "role": "dart wall",
+  "layer": "interactive",
+  "anchor": "wall",
+  "face": "wall",
+  "keep": [
+   "sightline"
+  ],
+  "zone": [
+   "path"
+  ]
+ },
+ "MI13": {
+  "text": "Match adjacent paving on a traveled route to disguise the drop",
+  "role": "closed pit",
+  "layer": "interactive",
+  "anchor": "along",
+  "zone": [
+   "path"
+  ]
+ },
+ "MI14": {
+  "text": "Leave a visible rim and a viable route onward to avoid trapping survivors",
+  "role": "open pit",
+  "layer": "interactive",
+  "anchor": "free",
+  "clear": {
+   "around": 1
+  },
+  "keep": [
+   "path"
+  ]
+ },
+ "MI15": {
+  "text": "Set in a defended recess with front access for opening",
+  "role": "closed chest",
+  "layer": "interactive",
+  "anchor": "wall",
+  "clear": {
+   "front": 1
+  },
+  "zone": [
+   "recess"
+  ]
+ },
+ "MI16": {
+  "text": "Leave lid clearance and show remaining loot for collection",
+  "role": "open treasure chest",
+  "layer": "interactive",
+  "anchor": "free",
+  "clear": {
+   "front": 1
+  }
+ },
+ "MI17": {
+  "text": "Use in explored rooms to show prior scavenging",
+  "role": "looted chest",
+  "layer": "interactive",
+  "anchor": "free",
+  "zone": [
+   "explored room"
+  ]
+ },
+ "MI18": {
+  "text": "Guard a valuable chamber and place the matching key on the reachable side",
+  "role": "keyed vault door",
+  "layer": "interactive",
+  "anchor": "threshold",
+  "zone": [
+   "vault"
+  ]
+ },
+ "VW01": {
+  "text": "Divide plots without obscuring sightlines",
+  "role": "low wall",
+  "layer": "wall",
+  "anchor": "along",
+  "keep": [
+   "sightline"
+  ]
+ },
+ "VW02": {
+  "text": "Enclose ordinary rooms to guide movement",
+  "role": "standard wall",
+  "layer": "wall",
+  "anchor": "along",
+  "zone": [
+   "room"
+  ]
+ },
+ "VW03": {
+  "text": "Surround major chambers to signal their importance",
+  "role": "tall wall",
+  "layer": "wall",
+  "anchor": "along",
+  "zone": [
+   "major chamber"
+  ]
+ },
+ "VW04": {
+  "text": "Join two perpendicular runs to seal the bend",
+  "role": "l corner",
+  "layer": "wall",
+  "anchor": "corner",
+  "join": "perpendicular runs"
+ },
+ "VW05": {
+  "text": "Cap exposed wall ends to mark a threshold",
+  "role": "end pier",
+  "layer": "wall",
+  "anchor": "threshold",
+  "join": "exposed wall end"
+ },
+ "VW06": {
+  "text": "Line a breach where the remaining stones still block movement",
+  "role": "broken wall",
+  "layer": "wall",
+  "anchor": "along",
+  "near": [
+   "breach"
+  ]
+ },
+ "VW07": {
+  "text": "Mark stressed masonry beside a fault to suggest instability",
+  "role": "cracked wall",
+  "layer": "wall",
+  "anchor": "along",
+  "near": [
+   "fault"
+  ]
+ },
+ "VW08": {
+  "text": "Align with clear approaches on both sides for passage",
+  "role": "empty doorway",
+  "layer": "wall",
+  "anchor": "threshold",
+  "clear": {
+   "front": 2
+  },
+  "keep": [
+   "approach"
+  ]
+ },
+ "VW09": {
+  "text": "Frame a ceremonial entrance to mark a change of space",
+  "role": "arch",
+  "layer": "wall",
+  "anchor": "threshold",
+  "zone": [
+   "ceremonial entrance"
+  ]
+ },
+ "VW10": {
+  "text": "Face a junction to illuminate route choices",
+  "role": "wall sconce",
+  "layer": "wall",
+  "anchor": "wall",
+  "near": [
+   "junction"
+  ],
+  "face": "junction"
+ },
+ "VW11": {
+  "text": "Face a quiet aisle so offerings are visible",
+  "role": "wall niche",
+  "layer": "wall",
+  "anchor": "wall",
+  "face": "aisle",
+  "zone": [
+   "quiet aisle"
+  ]
+ },
+ "VW12": {
+  "text": "Put beneath a failed span where debris can spill clear of doors",
+  "role": "collapsed wall",
+  "layer": "wall",
+  "anchor": "along",
+  "near": [
+   "failed span"
+  ],
+  "away": [
+   "door"
+  ]
+ },
+ "VF01": {
+  "text": "Fill corridors for a continuous walking surface",
+  "role": "flagstone",
+  "layer": "floor",
+  "anchor": "free",
+  "zone": [
+   "corridor"
+  ],
+  "group": "grid"
+ },
+ "VF02": {
+  "text": "Use in service passages to distinguish secondary routes",
+  "role": "brick paving",
+  "layer": "floor",
+  "anchor": "free",
+  "zone": [
+   "service passage"
+  ]
+ },
+ "VF03": {
+  "text": "Lay beneath heavy fixtures to support their weight",
+  "role": "large slab",
+  "layer": "floor",
+  "anchor": "free",
+  "under": [
+   "heavy fixture"
+  ]
+ },
+ "VF04": {
+  "text": "Center in formal rooms to draw attention",
+  "role": "mosaic",
+  "layer": "floor",
+  "anchor": "centre",
+  "zone": [
+   "formal room"
+  ]
+ },
+ "VF05": {
+  "text": "Align with a threshold to signal entry",
+  "role": "inlaid slab",
+  "layer": "floor",
+  "anchor": "threshold"
+ },
+ "VF06": {
+  "text": "Fill side passages to show a cheaper finish",
+  "role": "small cobbles",
+  "layer": "floor",
+  "anchor": "free",
+  "zone": [
+   "side passage"
+  ],
+  "group": "grid"
+ },
+ "VF07": {
+  "text": "Trace traffic between doors where feet polish the stone",
+  "role": "worn path",
+  "layer": "floor",
+  "anchor": "along",
+  "near": [
+   "door"
+  ],
+  "join": "door to door",
+  "group": "run"
+ },
+ "VF08": {
+  "text": "Place near failed supports where stress would spread",
+  "role": "cracked floor",
+  "layer": "floor",
+  "anchor": "free",
+  "near": [
+   "broken pillar",
+   "collapsed wall"
+  ]
+ },
+ "VF09": {
+  "text": "Set below a leak where water collects",
+  "role": "puddle",
+  "layer": "decal",
+  "anchor": "free",
+  "near": [
+   "leak"
+  ],
+  "ground": [
+   "low"
+  ]
+ },
+ "VF10": {
+  "text": "Point wet side toward standing water to avoid an abrupt transition",
+  "role": "water to dry edge",
+  "layer": "edge",
+  "anchor": "edge",
+  "adjoin": [
+   "water"
+  ],
+  "face": "water",
+  "join": "standing water and dry floor"
+ },
+ "VF11": {
+  "text": "Face debris toward a collapse to connect the scatter to its source",
+  "role": "rubble edge",
+  "layer": "edge",
+  "anchor": "edge",
+  "near": [
+   "collapsed wall"
+  ],
+  "face": "collapsed wall",
+  "join": "rubble scatter and its collapse"
+ },
+ "VF12": {
+  "text": "Lead into a lower level with a clear landing for arrival",
+  "role": "stairs down",
+  "layer": "floor",
+  "anchor": "free",
+  "clear": {
+   "front": 1
+  },
+  "join": "lower level"
+ },
+ "VF13": {
+  "text": "Connect to a raised landing with headroom for ascent",
+  "role": "stairs up",
+  "layer": "floor",
+  "anchor": "free",
+  "join": "raised landing"
+ },
+ "VP01": {
+  "text": "Keep on dry sheltered ground so occupants can sleep",
+  "role": "bedroll",
+  "layer": "prop",
+  "anchor": "wall",
+  "ground": [
+   "dry"
+  ]
+ },
+ "VP02": {
+  "text": "Leave seating clearance in occupied rooms for shared work",
+  "role": "table",
+  "layer": "furniture",
+  "anchor": "free",
+  "clear": {
+   "around": 1
+  },
+  "zone": [
+   "occupied room"
+  ]
+ },
+ "VP03": {
+  "text": "Align with a table or wall so aisles stay clear",
+  "role": "bench",
+  "layer": "furniture",
+  "anchor": "free",
+  "adjoin": [
+   "table",
+   "wall"
+  ],
+  "keep": [
+   "path"
+  ]
+ },
+ "VP04": {
+  "text": "Back against a dry wall to protect stores",
+  "role": "shelf",
+  "layer": "furniture",
+  "anchor": "wall",
+  "ground": [
+   "dry"
+  ],
+  "face": "room"
+ },
+ "VP05": {
+  "text": "Set in burial recesses with access at the foot for rites",
+  "role": "coffin",
+  "layer": "furniture",
+  "anchor": "wall",
+  "clear": {
+   "front": 1
+  },
+  "zone": [
+   "burial recess"
+  ]
+ },
+ "VP06": {
+  "text": "Center at the far end of a processional aisle for worship",
+  "role": "altar",
+  "layer": "furniture",
+  "anchor": "wall",
+  "face": "aisle",
+  "zone": [
+   "processional aisle"
+  ]
+ },
+ "VP07": {
+  "text": "Group near supply routes for easy loading",
+  "role": "barrel",
+  "layer": "prop",
+  "anchor": "free",
+  "near": [
+   "supply route"
+  ],
+  "group": "cluster"
+ },
+ "VP08": {
+  "text": "Stack beside deliveries without blocking doors",
+  "role": "crate",
+  "layer": "prop",
+  "anchor": "free",
+  "near": [
+   "delivery"
+  ],
+  "keep": [
+   "door"
+  ],
+  "group": "stack"
+ },
+ "VP09": {
+  "text": "Face a guard post so weapons are within reach",
+  "role": "weapon rack",
+  "layer": "furniture",
+  "anchor": "free",
+  "near": [
+   "guard post"
+  ],
+  "face": "guard post"
+ },
+ "VP10": {
+  "text": "Hang from a structural beam to support the load",
+  "role": "chains",
+  "layer": "prop",
+  "anchor": "over",
+  "adjoin": [
+   "beam"
+  ]
+ },
+ "VP11": {
+  "text": "Leave the latch accessible from a guarded aisle",
+  "role": "cage",
+  "layer": "prop",
+  "anchor": "free",
+  "face": "aisle",
+  "clear": {
+   "front": 1
+  },
+  "zone": [
+   "guarded aisle"
+  ]
+ },
+ "VP12": {
+  "text": "Set on stone away from fuel to light a gathering point",
+  "role": "brazier",
+  "layer": "prop",
+  "anchor": "free",
+  "near": [
+   "gathering point"
+  ],
+  "away": [
+   "fuel"
+  ],
+  "ground": [
+   "rock"
+  ]
+ },
+ "VP13": {
+  "text": "Reserve a ventilated clearing with room around the flames",
+  "role": "campfire kit",
+  "layer": "prop",
+  "anchor": "centre",
+  "clear": {
+   "around": 1
+  },
+  "zone": [
+   "clearing"
+  ]
+ },
+ "VP14": {
+  "text": "Flank a formal approach to direct attention inward",
+  "role": "statue",
+  "layer": "prop",
+  "anchor": "along",
+  "near": [
+   "approach"
+  ],
+  "face": "path",
+  "group": "flank"
+ },
+ "VP15": {
+  "text": "Follow a beam line to carry overhead loads",
+  "role": "pillar",
+  "layer": "prop",
+  "anchor": "along",
+  "group": "row",
+  "near": [
+   "beam"
+  ]
+ },
+ "VP16": {
+  "text": "Match an existing column line beneath a damaged span to explain the collapse",
+  "role": "broken pillar",
+  "layer": "prop",
+  "anchor": "along",
+  "near": [
+   "pillar",
+   "failed span"
+  ],
+  "group": "row"
+ },
+ "VI01": {
+  "text": "Seal a framed opening to control passage",
+  "role": "closed door",
+  "layer": "interactive",
+  "anchor": "threshold"
+ },
+ "VI02": {
+  "text": "Keep the swing arc clear so the opening remains usable",
+  "role": "open door",
+  "layer": "interactive",
+  "anchor": "threshold",
+  "clear": {
+   "front": 2
+  }
+ },
+ "VI03": {
+  "text": "Place at a forced entry to explain the breach",
+  "role": "broken door",
+  "layer": "interactive",
+  "anchor": "threshold",
+  "near": [
+   "breach"
+  ]
+ },
+ "VI04": {
+  "text": "Span a narrow checkpoint with overhead clearance to lift",
+  "role": "portcullis",
+  "layer": "interactive",
+  "anchor": "threshold",
+  "zone": [
+   "checkpoint"
+  ]
+ },
+ "VI05": {
+  "text": "Close a broad entrance with space for both leaves to swing",
+  "role": "double gate",
+  "layer": "interactive",
+  "anchor": "threshold",
+  "clear": {
+   "front": 1
+  },
+  "zone": [
+   "entrance"
+  ]
+ },
+ "VI06": {
+  "text": "Place within reach on the approach side so the mechanism is usable",
+  "role": "lever",
+  "layer": "interactive",
+  "anchor": "free",
+  "near": [
+   "mechanism"
+  ],
+  "side": "approach"
+ },
+ "VI07": {
+  "text": "Set flush on a traveled path so a foot can trigger it",
+  "role": "pressure plate",
+  "layer": "interactive",
+  "anchor": "along",
+  "zone": [
+   "path"
+  ]
+ },
+ "VI08": {
+  "text": "Cover a one-tile choke point where crossing is likely",
+  "role": "spikes",
+  "layer": "interactive",
+  "anchor": "free",
+  "zone": [
+   "choke point"
+  ]
+ },
+ "VI09": {
+  "text": "Run across a three-tile corridor to intercept the party",
+  "role": "spike row",
+  "layer": "interactive",
+  "anchor": "free",
+  "zone": [
+   "corridor"
+  ]
+ },
+ "VI10": {
+  "text": "Span a required approach with a safe landing beyond so crossing matters",
+  "role": "spike field",
+  "layer": "interactive",
+  "anchor": "free",
+  "clear": {
+   "front": 1
+  },
+  "zone": [
+   "approach"
+  ]
+ },
+ "VI11": {
+  "text": "Hang across a passage with room for the full blade arc",
+  "role": "swing blade",
+  "layer": "interactive",
+  "anchor": "over",
+  "clear": {
+   "front": 1,
+   "sides": 1
+  },
+  "zone": [
+   "corridor"
+  ]
+ },
+ "VI12": {
+  "text": "Aim across a traffic lane at an unobstructed opposing wall",
+  "role": "dart wall",
+  "layer": "interactive",
+  "anchor": "wall",
+  "face": "wall",
+  "keep": [
+   "sightline"
+  ],
+  "zone": [
+   "path"
+  ]
+ },
+ "VI13": {
+  "text": "Match adjacent paving on a traveled route to disguise the drop",
+  "role": "closed pit",
+  "layer": "interactive",
+  "anchor": "along",
+  "zone": [
+   "path"
+  ]
+ },
+ "VI14": {
+  "text": "Leave a visible rim and a viable route onward to avoid trapping survivors",
+  "role": "open pit",
+  "layer": "interactive",
+  "anchor": "free",
+  "clear": {
+   "around": 1
+  },
+  "keep": [
+   "path"
+  ]
+ },
+ "VI15": {
+  "text": "Set in a defended recess with front access for opening",
+  "role": "closed chest",
+  "layer": "interactive",
+  "anchor": "wall",
+  "clear": {
+   "front": 1
+  },
+  "zone": [
+   "recess"
+  ]
+ },
+ "VI16": {
+  "text": "Leave lid clearance and show remaining loot for collection",
+  "role": "open treasure chest",
+  "layer": "interactive",
+  "anchor": "free",
+  "clear": {
+   "front": 1
+  }
+ },
+ "VI17": {
+  "text": "Use in explored rooms to show prior scavenging",
+  "role": "looted chest",
+  "layer": "interactive",
+  "anchor": "free",
+  "zone": [
+   "explored room"
+  ]
+ },
+ "VI18": {
+  "text": "Guard a valuable chamber and place the matching key on the reachable side",
+  "role": "keyed vault door",
+  "layer": "interactive",
+  "anchor": "threshold",
+  "zone": [
+   "vault"
+  ]
+ },
+ "FW01": {
+  "text": "Divide plots without obscuring sightlines",
+  "role": "low wall",
+  "layer": "wall",
+  "anchor": "along",
+  "keep": [
+   "sightline"
+  ]
+ },
+ "FW02": {
+  "text": "Enclose ordinary rooms to guide movement",
+  "role": "standard wall",
+  "layer": "wall",
+  "anchor": "along",
+  "zone": [
+   "room"
+  ]
+ },
+ "FW03": {
+  "text": "Surround major chambers to signal their importance",
+  "role": "tall wall",
+  "layer": "wall",
+  "anchor": "along",
+  "zone": [
+   "major chamber"
+  ]
+ },
+ "FW04": {
+  "text": "Join two perpendicular runs to seal the bend",
+  "role": "l corner",
+  "layer": "wall",
+  "anchor": "corner",
+  "join": "perpendicular runs"
+ },
+ "FW05": {
+  "text": "Cap exposed wall ends to mark a threshold",
+  "role": "end pier",
+  "layer": "wall",
+  "anchor": "threshold",
+  "join": "exposed wall end"
+ },
+ "FW06": {
+  "text": "Line a breach where the remaining stones still block movement",
+  "role": "broken wall",
+  "layer": "wall",
+  "anchor": "along",
+  "near": [
+   "breach"
+  ]
+ },
+ "FW07": {
+  "text": "Mark stressed masonry beside a fault to suggest instability",
+  "role": "cracked wall",
+  "layer": "wall",
+  "anchor": "along",
+  "near": [
+   "fault"
+  ]
+ },
+ "FW08": {
+  "text": "Align with clear approaches on both sides for passage",
+  "role": "empty doorway",
+  "layer": "wall",
+  "anchor": "threshold",
+  "clear": {
+   "front": 2
+  },
+  "keep": [
+   "approach"
+  ]
+ },
+ "FW09": {
+  "text": "Frame a ceremonial entrance to mark a change of space",
+  "role": "arch",
+  "layer": "wall",
+  "anchor": "threshold",
+  "zone": [
+   "ceremonial entrance"
+  ]
+ },
+ "FW10": {
+  "text": "Face a junction to illuminate route choices",
+  "role": "wall sconce",
+  "layer": "wall",
+  "anchor": "wall",
+  "near": [
+   "junction"
+  ],
+  "face": "junction"
+ },
+ "FW11": {
+  "text": "Face a quiet aisle so offerings are visible",
+  "role": "wall niche",
+  "layer": "wall",
+  "anchor": "wall",
+  "face": "aisle",
+  "zone": [
+   "quiet aisle"
+  ]
+ },
+ "FW12": {
+  "text": "Put beneath a failed span where debris can spill clear of doors",
+  "role": "collapsed wall",
+  "layer": "wall",
+  "anchor": "along",
+  "near": [
+   "failed span"
+  ],
+  "away": [
+   "door"
+  ]
+ },
+ "FF01": {
+  "text": "Fill corridors for a continuous walking surface",
+  "role": "flagstone",
+  "layer": "floor",
+  "anchor": "free",
+  "zone": [
+   "corridor"
+  ],
+  "group": "grid"
+ },
+ "FF02": {
+  "text": "Use in service passages to distinguish secondary routes",
+  "role": "brick paving",
+  "layer": "floor",
+  "anchor": "free",
+  "zone": [
+   "service passage"
+  ]
+ },
+ "FF03": {
+  "text": "Lay beneath heavy fixtures to support their weight",
+  "role": "large slab",
+  "layer": "floor",
+  "anchor": "free",
+  "under": [
+   "heavy fixture"
+  ]
+ },
+ "FF04": {
+  "text": "Center in formal rooms to draw attention",
+  "role": "mosaic",
+  "layer": "floor",
+  "anchor": "centre",
+  "zone": [
+   "formal room"
+  ]
+ },
+ "FF05": {
+  "text": "Align with a threshold to signal entry",
+  "role": "inlaid slab",
+  "layer": "floor",
+  "anchor": "threshold"
+ },
+ "FF06": {
+  "text": "Fill side passages to show a cheaper finish",
+  "role": "small cobbles",
+  "layer": "floor",
+  "anchor": "free",
+  "zone": [
+   "side passage"
+  ],
+  "group": "grid"
+ },
+ "FF07": {
+  "text": "Trace traffic between doors where feet polish the stone",
+  "role": "worn path",
+  "layer": "floor",
+  "anchor": "along",
+  "near": [
+   "door"
+  ],
+  "join": "door to door",
+  "group": "run"
+ },
+ "FF08": {
+  "text": "Place near failed supports where stress would spread",
+  "role": "cracked floor",
+  "layer": "floor",
+  "anchor": "free",
+  "near": [
+   "broken pillar",
+   "collapsed wall"
+  ]
+ },
+ "FF09": {
+  "text": "Set below a leak where water collects",
+  "role": "puddle",
+  "layer": "decal",
+  "anchor": "free",
+  "near": [
+   "leak"
+  ],
+  "ground": [
+   "low"
+  ]
+ },
+ "FF10": {
+  "text": "Point wet side toward standing water to avoid an abrupt transition",
+  "role": "water to dry edge",
+  "layer": "edge",
+  "anchor": "edge",
+  "adjoin": [
+   "water"
+  ],
+  "face": "water",
+  "join": "standing water and dry floor"
+ },
+ "FF11": {
+  "text": "Face debris toward a collapse to connect the scatter to its source",
+  "role": "rubble edge",
+  "layer": "edge",
+  "anchor": "edge",
+  "near": [
+   "collapsed wall"
+  ],
+  "face": "collapsed wall",
+  "join": "rubble scatter and its collapse"
+ },
+ "FF12": {
+  "text": "Lead into a lower level with a clear landing for arrival",
+  "role": "stairs down",
+  "layer": "floor",
+  "anchor": "free",
+  "clear": {
+   "front": 1
+  },
+  "join": "lower level"
+ },
+ "FF13": {
+  "text": "Connect to a raised landing with headroom for ascent",
+  "role": "stairs up",
+  "layer": "floor",
+  "anchor": "free",
+  "join": "raised landing"
+ },
+ "FP01": {
+  "text": "Keep on dry sheltered ground so occupants can sleep",
+  "role": "bedroll",
+  "layer": "prop",
+  "anchor": "wall",
+  "ground": [
+   "dry"
+  ]
+ },
+ "FP02": {
+  "text": "Leave seating clearance in occupied rooms for shared work",
+  "role": "table",
+  "layer": "furniture",
+  "anchor": "free",
+  "clear": {
+   "around": 1
+  },
+  "zone": [
+   "occupied room"
+  ]
+ },
+ "FP03": {
+  "text": "Align with a table or wall so aisles stay clear",
+  "role": "bench",
+  "layer": "furniture",
+  "anchor": "free",
+  "adjoin": [
+   "table",
+   "wall"
+  ],
+  "keep": [
+   "path"
+  ]
+ },
+ "FP04": {
+  "text": "Back against a dry wall to protect stores",
+  "role": "shelf",
+  "layer": "furniture",
+  "anchor": "wall",
+  "ground": [
+   "dry"
+  ],
+  "face": "room"
+ },
+ "FP05": {
+  "text": "Set in burial recesses with access at the foot for rites",
+  "role": "coffin",
+  "layer": "furniture",
+  "anchor": "wall",
+  "clear": {
+   "front": 1
+  },
+  "zone": [
+   "burial recess"
+  ]
+ },
+ "FP06": {
+  "text": "Center at the far end of a processional aisle for worship",
+  "role": "altar",
+  "layer": "furniture",
+  "anchor": "wall",
+  "face": "aisle",
+  "zone": [
+   "processional aisle"
+  ]
+ },
+ "FP07": {
+  "text": "Group near supply routes for easy loading",
+  "role": "barrel",
+  "layer": "prop",
+  "anchor": "free",
+  "near": [
+   "supply route"
+  ],
+  "group": "cluster"
+ },
+ "FP08": {
+  "text": "Stack beside deliveries without blocking doors",
+  "role": "crate",
+  "layer": "prop",
+  "anchor": "free",
+  "near": [
+   "delivery"
+  ],
+  "keep": [
+   "door"
+  ],
+  "group": "stack"
+ },
+ "FP09": {
+  "text": "Face a guard post so weapons are within reach",
+  "role": "weapon rack",
+  "layer": "furniture",
+  "anchor": "free",
+  "near": [
+   "guard post"
+  ],
+  "face": "guard post"
+ },
+ "FP10": {
+  "text": "Hang from a structural beam to support the load",
+  "role": "chains",
+  "layer": "prop",
+  "anchor": "over",
+  "adjoin": [
+   "beam"
+  ]
+ },
+ "FP11": {
+  "text": "Leave the latch accessible from a guarded aisle",
+  "role": "cage",
+  "layer": "prop",
+  "anchor": "free",
+  "face": "aisle",
+  "clear": {
+   "front": 1
+  },
+  "zone": [
+   "guarded aisle"
+  ]
+ },
+ "FP12": {
+  "text": "Set on stone away from fuel to light a gathering point",
+  "role": "brazier",
+  "layer": "prop",
+  "anchor": "free",
+  "near": [
+   "gathering point"
+  ],
+  "away": [
+   "fuel"
+  ],
+  "ground": [
+   "rock"
+  ]
+ },
+ "FP13": {
+  "text": "Reserve a ventilated clearing with room around the flames",
+  "role": "campfire kit",
+  "layer": "prop",
+  "anchor": "centre",
+  "clear": {
+   "around": 1
+  },
+  "zone": [
+   "clearing"
+  ]
+ },
+ "FP14": {
+  "text": "Flank a formal approach to direct attention inward",
+  "role": "statue",
+  "layer": "prop",
+  "anchor": "along",
+  "near": [
+   "approach"
+  ],
+  "face": "path",
+  "group": "flank"
+ },
+ "FP15": {
+  "text": "Follow a beam line to carry overhead loads",
+  "role": "pillar",
+  "layer": "prop",
+  "anchor": "along",
+  "group": "row",
+  "near": [
+   "beam"
+  ]
+ },
+ "FP16": {
+  "text": "Match an existing column line beneath a damaged span to explain the collapse",
+  "role": "broken pillar",
+  "layer": "prop",
+  "anchor": "along",
+  "near": [
+   "pillar",
+   "failed span"
+  ],
+  "group": "row"
+ },
+ "FI01": {
+  "text": "Seal a framed opening to control passage",
+  "role": "closed door",
+  "layer": "interactive",
+  "anchor": "threshold"
+ },
+ "FI02": {
+  "text": "Keep the swing arc clear so the opening remains usable",
+  "role": "open door",
+  "layer": "interactive",
+  "anchor": "threshold",
+  "clear": {
+   "front": 2
+  }
+ },
+ "FI03": {
+  "text": "Place at a forced entry to explain the breach",
+  "role": "broken door",
+  "layer": "interactive",
+  "anchor": "threshold",
+  "near": [
+   "breach"
+  ]
+ },
+ "FI04": {
+  "text": "Span a narrow checkpoint with overhead clearance to lift",
+  "role": "portcullis",
+  "layer": "interactive",
+  "anchor": "threshold",
+  "zone": [
+   "checkpoint"
+  ]
+ },
+ "FI05": {
+  "text": "Close a broad entrance with space for both leaves to swing",
+  "role": "double gate",
+  "layer": "interactive",
+  "anchor": "threshold",
+  "clear": {
+   "front": 1
+  },
+  "zone": [
+   "entrance"
+  ]
+ },
+ "FI06": {
+  "text": "Place within reach on the approach side so the mechanism is usable",
+  "role": "lever",
+  "layer": "interactive",
+  "anchor": "free",
+  "near": [
+   "mechanism"
+  ],
+  "side": "approach"
+ },
+ "FI07": {
+  "text": "Set flush on a traveled path so a foot can trigger it",
+  "role": "pressure plate",
+  "layer": "interactive",
+  "anchor": "along",
+  "zone": [
+   "path"
+  ]
+ },
+ "FI08": {
+  "text": "Cover a one-tile choke point where crossing is likely",
+  "role": "spikes",
+  "layer": "interactive",
+  "anchor": "free",
+  "zone": [
+   "choke point"
+  ]
+ },
+ "FI09": {
+  "text": "Run across a three-tile corridor to intercept the party",
+  "role": "spike row",
+  "layer": "interactive",
+  "anchor": "free",
+  "zone": [
+   "corridor"
+  ]
+ },
+ "FI10": {
+  "text": "Span a required approach with a safe landing beyond so crossing matters",
+  "role": "spike field",
+  "layer": "interactive",
+  "anchor": "free",
+  "clear": {
+   "front": 1
+  },
+  "zone": [
+   "approach"
+  ]
+ },
+ "FI11": {
+  "text": "Hang across a passage with room for the full blade arc",
+  "role": "swing blade",
+  "layer": "interactive",
+  "anchor": "over",
+  "clear": {
+   "front": 1,
+   "sides": 1
+  },
+  "zone": [
+   "corridor"
+  ]
+ },
+ "FI12": {
+  "text": "Aim across a traffic lane at an unobstructed opposing wall",
+  "role": "dart wall",
+  "layer": "interactive",
+  "anchor": "wall",
+  "face": "wall",
+  "keep": [
+   "sightline"
+  ],
+  "zone": [
+   "path"
+  ]
+ },
+ "FI13": {
+  "text": "Match adjacent paving on a traveled route to disguise the drop",
+  "role": "closed pit",
+  "layer": "interactive",
+  "anchor": "along",
+  "zone": [
+   "path"
+  ]
+ },
+ "FI14": {
+  "text": "Leave a visible rim and a viable route onward to avoid trapping survivors",
+  "role": "open pit",
+  "layer": "interactive",
+  "anchor": "free",
+  "clear": {
+   "around": 1
+  },
+  "keep": [
+   "path"
+  ]
+ },
+ "FI15": {
+  "text": "Set in a defended recess with front access for opening",
+  "role": "closed chest",
+  "layer": "interactive",
+  "anchor": "wall",
+  "clear": {
+   "front": 1
+  },
+  "zone": [
+   "recess"
+  ]
+ },
+ "FI16": {
+  "text": "Leave lid clearance and show remaining loot for collection",
+  "role": "open treasure chest",
+  "layer": "interactive",
+  "anchor": "free",
+  "clear": {
+   "front": 1
+  }
+ },
+ "FI17": {
+  "text": "Use in explored rooms to show prior scavenging",
+  "role": "looted chest",
+  "layer": "interactive",
+  "anchor": "free",
+  "zone": [
+   "explored room"
+  ]
+ },
+ "FI18": {
+  "text": "Guard a valuable chamber and place the matching key on the reachable side",
+  "role": "keyed vault door",
+  "layer": "interactive",
+  "anchor": "threshold",
+  "zone": [
+   "vault"
+  ]
+ },
+ "HW01": {
+  "text": "Divide plots without obscuring sightlines",
+  "role": "low wall",
+  "layer": "wall",
+  "anchor": "along",
+  "keep": [
+   "sightline"
+  ]
+ },
+ "HW02": {
+  "text": "Enclose ordinary rooms to guide movement",
+  "role": "standard wall",
+  "layer": "wall",
+  "anchor": "along",
+  "zone": [
+   "room"
+  ]
+ },
+ "HW03": {
+  "text": "Surround major chambers to signal their importance",
+  "role": "tall wall",
+  "layer": "wall",
+  "anchor": "along",
+  "zone": [
+   "major chamber"
+  ]
+ },
+ "HW04": {
+  "text": "Join two perpendicular runs to seal the bend",
+  "role": "l corner",
+  "layer": "wall",
+  "anchor": "corner",
+  "join": "perpendicular runs"
+ },
+ "HW05": {
+  "text": "Cap exposed wall ends to mark a threshold",
+  "role": "end pier",
+  "layer": "wall",
+  "anchor": "threshold",
+  "join": "exposed wall end"
+ },
+ "HW06": {
+  "text": "Line a breach where the remaining stones still block movement",
+  "role": "broken wall",
+  "layer": "wall",
+  "anchor": "along",
+  "near": [
+   "breach"
+  ]
+ },
+ "HW07": {
+  "text": "Mark stressed masonry beside a fault to suggest instability",
+  "role": "cracked wall",
+  "layer": "wall",
+  "anchor": "along",
+  "near": [
+   "fault"
+  ]
+ },
+ "HW08": {
+  "text": "Align with clear approaches on both sides for passage",
+  "role": "empty doorway",
+  "layer": "wall",
+  "anchor": "threshold",
+  "clear": {
+   "front": 2
+  },
+  "keep": [
+   "approach"
+  ]
+ },
+ "HW09": {
+  "text": "Frame a ceremonial entrance to mark a change of space",
+  "role": "arch",
+  "layer": "wall",
+  "anchor": "threshold",
+  "zone": [
+   "ceremonial entrance"
+  ]
+ },
+ "HW10": {
+  "text": "Face a junction to illuminate route choices",
+  "role": "wall sconce",
+  "layer": "wall",
+  "anchor": "wall",
+  "near": [
+   "junction"
+  ],
+  "face": "junction"
+ },
+ "HW11": {
+  "text": "Face a quiet aisle so offerings are visible",
+  "role": "wall niche",
+  "layer": "wall",
+  "anchor": "wall",
+  "face": "aisle",
+  "zone": [
+   "quiet aisle"
+  ]
+ },
+ "HW12": {
+  "text": "Put beneath a failed span where debris can spill clear of doors",
+  "role": "collapsed wall",
+  "layer": "wall",
+  "anchor": "along",
+  "near": [
+   "failed span"
+  ],
+  "away": [
+   "door"
+  ]
+ },
+ "HF01": {
+  "text": "Fill corridors for a continuous walking surface",
+  "role": "flagstone",
+  "layer": "floor",
+  "anchor": "free",
+  "zone": [
+   "corridor"
+  ],
+  "group": "grid"
+ },
+ "HF02": {
+  "text": "Use in service passages to distinguish secondary routes",
+  "role": "brick paving",
+  "layer": "floor",
+  "anchor": "free",
+  "zone": [
+   "service passage"
+  ]
+ },
+ "HF03": {
+  "text": "Lay beneath heavy fixtures to support their weight",
+  "role": "large slab",
+  "layer": "floor",
+  "anchor": "free",
+  "under": [
+   "heavy fixture"
+  ]
+ },
+ "HF04": {
+  "text": "Center in formal rooms to draw attention",
+  "role": "mosaic",
+  "layer": "floor",
+  "anchor": "centre",
+  "zone": [
+   "formal room"
+  ]
+ },
+ "HF05": {
+  "text": "Align with a threshold to signal entry",
+  "role": "inlaid slab",
+  "layer": "floor",
+  "anchor": "threshold"
+ },
+ "HF06": {
+  "text": "Fill side passages to show a cheaper finish",
+  "role": "small cobbles",
+  "layer": "floor",
+  "anchor": "free",
+  "zone": [
+   "side passage"
+  ],
+  "group": "grid"
+ },
+ "HF07": {
+  "text": "Trace traffic between doors where feet polish the stone",
+  "role": "worn path",
+  "layer": "floor",
+  "anchor": "along",
+  "near": [
+   "door"
+  ],
+  "join": "door to door",
+  "group": "run"
+ },
+ "HF08": {
+  "text": "Place near failed supports where stress would spread",
+  "role": "cracked floor",
+  "layer": "floor",
+  "anchor": "free",
+  "near": [
+   "broken pillar",
+   "collapsed wall"
+  ]
+ },
+ "HF09": {
+  "text": "Set below a leak where water collects",
+  "role": "puddle",
+  "layer": "decal",
+  "anchor": "free",
+  "near": [
+   "leak"
+  ],
+  "ground": [
+   "low"
+  ]
+ },
+ "HF10": {
+  "text": "Point wet side toward standing water to avoid an abrupt transition",
+  "role": "water to dry edge",
+  "layer": "edge",
+  "anchor": "edge",
+  "adjoin": [
+   "water"
+  ],
+  "face": "water",
+  "join": "standing water and dry floor"
+ },
+ "HF11": {
+  "text": "Face debris toward a collapse to connect the scatter to its source",
+  "role": "rubble edge",
+  "layer": "edge",
+  "anchor": "edge",
+  "near": [
+   "collapsed wall"
+  ],
+  "face": "collapsed wall",
+  "join": "rubble scatter and its collapse"
+ },
+ "HF12": {
+  "text": "Lead into a lower level with a clear landing for arrival",
+  "role": "stairs down",
+  "layer": "floor",
+  "anchor": "free",
+  "clear": {
+   "front": 1
+  },
+  "join": "lower level"
+ },
+ "HF13": {
+  "text": "Connect to a raised landing with headroom for ascent",
+  "role": "stairs up",
+  "layer": "floor",
+  "anchor": "free",
+  "join": "raised landing"
+ },
+ "HP01": {
+  "text": "Keep on dry sheltered ground so occupants can sleep",
+  "role": "bedroll",
+  "layer": "prop",
+  "anchor": "wall",
+  "ground": [
+   "dry"
+  ]
+ },
+ "HP02": {
+  "text": "Leave seating clearance in occupied rooms for shared work",
+  "role": "table",
+  "layer": "furniture",
+  "anchor": "free",
+  "clear": {
+   "around": 1
+  },
+  "zone": [
+   "occupied room"
+  ]
+ },
+ "HP03": {
+  "text": "Align with a table or wall so aisles stay clear",
+  "role": "bench",
+  "layer": "furniture",
+  "anchor": "free",
+  "adjoin": [
+   "table",
+   "wall"
+  ],
+  "keep": [
+   "path"
+  ]
+ },
+ "HP04": {
+  "text": "Back against a dry wall to protect stores",
+  "role": "shelf",
+  "layer": "furniture",
+  "anchor": "wall",
+  "ground": [
+   "dry"
+  ],
+  "face": "room"
+ },
+ "HP05": {
+  "text": "Set in burial recesses with access at the foot for rites",
+  "role": "coffin",
+  "layer": "furniture",
+  "anchor": "wall",
+  "clear": {
+   "front": 1
+  },
+  "zone": [
+   "burial recess"
+  ]
+ },
+ "HP06": {
+  "text": "Center at the far end of a processional aisle for worship",
+  "role": "altar",
+  "layer": "furniture",
+  "anchor": "wall",
+  "face": "aisle",
+  "zone": [
+   "processional aisle"
+  ]
+ },
+ "HP07": {
+  "text": "Group near supply routes for easy loading",
+  "role": "barrel",
+  "layer": "prop",
+  "anchor": "free",
+  "near": [
+   "supply route"
+  ],
+  "group": "cluster"
+ },
+ "HP08": {
+  "text": "Stack beside deliveries without blocking doors",
+  "role": "crate",
+  "layer": "prop",
+  "anchor": "free",
+  "near": [
+   "delivery"
+  ],
+  "keep": [
+   "door"
+  ],
+  "group": "stack"
+ },
+ "HP09": {
+  "text": "Face a guard post so weapons are within reach",
+  "role": "weapon rack",
+  "layer": "furniture",
+  "anchor": "free",
+  "near": [
+   "guard post"
+  ],
+  "face": "guard post"
+ },
+ "HP10": {
+  "text": "Hang from a structural beam to support the load",
+  "role": "chains",
+  "layer": "prop",
+  "anchor": "over",
+  "adjoin": [
+   "beam"
+  ]
+ },
+ "HP11": {
+  "text": "Leave the latch accessible from a guarded aisle",
+  "role": "cage",
+  "layer": "prop",
+  "anchor": "free",
+  "face": "aisle",
+  "clear": {
+   "front": 1
+  },
+  "zone": [
+   "guarded aisle"
+  ]
+ },
+ "HP12": {
+  "text": "Set on stone away from fuel to light a gathering point",
+  "role": "brazier",
+  "layer": "prop",
+  "anchor": "free",
+  "near": [
+   "gathering point"
+  ],
+  "away": [
+   "fuel"
+  ],
+  "ground": [
+   "rock"
+  ]
+ },
+ "HP13": {
+  "text": "Reserve a ventilated clearing with room around the flames",
+  "role": "campfire kit",
+  "layer": "prop",
+  "anchor": "centre",
+  "clear": {
+   "around": 1
+  },
+  "zone": [
+   "clearing"
+  ]
+ },
+ "HP14": {
+  "text": "Flank a formal approach to direct attention inward",
+  "role": "statue",
+  "layer": "prop",
+  "anchor": "along",
+  "near": [
+   "approach"
+  ],
+  "face": "path",
+  "group": "flank"
+ },
+ "HP15": {
+  "text": "Follow a beam line to carry overhead loads",
+  "role": "pillar",
+  "layer": "prop",
+  "anchor": "along",
+  "group": "row",
+  "near": [
+   "beam"
+  ]
+ },
+ "HP16": {
+  "text": "Match an existing column line beneath a damaged span to explain the collapse",
+  "role": "broken pillar",
+  "layer": "prop",
+  "anchor": "along",
+  "near": [
+   "pillar",
+   "failed span"
+  ],
+  "group": "row"
+ },
+ "HI01": {
+  "text": "Seal a framed opening to control passage",
+  "role": "closed door",
+  "layer": "interactive",
+  "anchor": "threshold"
+ },
+ "HI02": {
+  "text": "Keep the swing arc clear so the opening remains usable",
+  "role": "open door",
+  "layer": "interactive",
+  "anchor": "threshold",
+  "clear": {
+   "front": 2
+  }
+ },
+ "HI03": {
+  "text": "Place at a forced entry to explain the breach",
+  "role": "broken door",
+  "layer": "interactive",
+  "anchor": "threshold",
+  "near": [
+   "breach"
+  ]
+ },
+ "HI04": {
+  "text": "Span a narrow checkpoint with overhead clearance to lift",
+  "role": "portcullis",
+  "layer": "interactive",
+  "anchor": "threshold",
+  "zone": [
+   "checkpoint"
+  ]
+ },
+ "HI05": {
+  "text": "Close a broad entrance with space for both leaves to swing",
+  "role": "double gate",
+  "layer": "interactive",
+  "anchor": "threshold",
+  "clear": {
+   "front": 1
+  },
+  "zone": [
+   "entrance"
+  ]
+ },
+ "HI06": {
+  "text": "Place within reach on the approach side so the mechanism is usable",
+  "role": "lever",
+  "layer": "interactive",
+  "anchor": "free",
+  "near": [
+   "mechanism"
+  ],
+  "side": "approach"
+ },
+ "HI07": {
+  "text": "Set flush on a traveled path so a foot can trigger it",
+  "role": "pressure plate",
+  "layer": "interactive",
+  "anchor": "along",
+  "zone": [
+   "path"
+  ]
+ },
+ "HI08": {
+  "text": "Cover a one-tile choke point where crossing is likely",
+  "role": "spikes",
+  "layer": "interactive",
+  "anchor": "free",
+  "zone": [
+   "choke point"
+  ]
+ },
+ "HI09": {
+  "text": "Run across a three-tile corridor to intercept the party",
+  "role": "spike row",
+  "layer": "interactive",
+  "anchor": "free",
+  "zone": [
+   "corridor"
+  ]
+ },
+ "HI10": {
+  "text": "Span a required approach with a safe landing beyond so crossing matters",
+  "role": "spike field",
+  "layer": "interactive",
+  "anchor": "free",
+  "clear": {
+   "front": 1
+  },
+  "zone": [
+   "approach"
+  ]
+ },
+ "HI11": {
+  "text": "Hang across a passage with room for the full blade arc",
+  "role": "swing blade",
+  "layer": "interactive",
+  "anchor": "over",
+  "clear": {
+   "front": 1,
+   "sides": 1
+  },
+  "zone": [
+   "corridor"
+  ]
+ },
+ "HI12": {
+  "text": "Aim across a traffic lane at an unobstructed opposing wall",
+  "role": "dart wall",
+  "layer": "interactive",
+  "anchor": "wall",
+  "face": "wall",
+  "keep": [
+   "sightline"
+  ],
+  "zone": [
+   "path"
+  ]
+ },
+ "HI13": {
+  "text": "Match adjacent paving on a traveled route to disguise the drop",
+  "role": "closed pit",
+  "layer": "interactive",
+  "anchor": "along",
+  "zone": [
+   "path"
+  ]
+ },
+ "HI14": {
+  "text": "Leave a visible rim and a viable route onward to avoid trapping survivors",
+  "role": "open pit",
+  "layer": "interactive",
+  "anchor": "free",
+  "clear": {
+   "around": 1
+  },
+  "keep": [
+   "path"
+  ]
+ },
+ "HI15": {
+  "text": "Set in a defended recess with front access for opening",
+  "role": "closed chest",
+  "layer": "interactive",
+  "anchor": "wall",
+  "clear": {
+   "front": 1
+  },
+  "zone": [
+   "recess"
+  ]
+ },
+ "HI16": {
+  "text": "Leave lid clearance and show remaining loot for collection",
+  "role": "open treasure chest",
+  "layer": "interactive",
+  "anchor": "free",
+  "clear": {
+   "front": 1
+  }
+ },
+ "HI17": {
+  "text": "Use in explored rooms to show prior scavenging",
+  "role": "looted chest",
+  "layer": "interactive",
+  "anchor": "free",
+  "zone": [
+   "explored room"
+  ]
+ },
+ "HI18": {
+  "text": "Guard a valuable chamber and place the matching key on the reachable side",
+  "role": "keyed vault door",
+  "layer": "interactive",
+  "anchor": "threshold",
+  "zone": [
+   "vault"
+  ]
+ },
+ "LW01": {
+  "text": "Divide plots without obscuring sightlines",
+  "role": "low wall",
+  "layer": "wall",
+  "anchor": "along",
+  "keep": [
+   "sightline"
+  ]
+ },
+ "LW02": {
+  "text": "Enclose ordinary rooms to guide movement",
+  "role": "standard wall",
+  "layer": "wall",
+  "anchor": "along",
+  "zone": [
+   "room"
+  ]
+ },
+ "LW03": {
+  "text": "Surround major chambers to signal their importance",
+  "role": "tall wall",
+  "layer": "wall",
+  "anchor": "along",
+  "zone": [
+   "major chamber"
+  ]
+ },
+ "LW04": {
+  "text": "Join two perpendicular runs to seal the bend",
+  "role": "l corner",
+  "layer": "wall",
+  "anchor": "corner",
+  "join": "perpendicular runs"
+ },
+ "LW05": {
+  "text": "Cap exposed wall ends to mark a threshold",
+  "role": "end pier",
+  "layer": "wall",
+  "anchor": "threshold",
+  "join": "exposed wall end"
+ },
+ "LW06": {
+  "text": "Line a breach where the remaining stones still block movement",
+  "role": "broken wall",
+  "layer": "wall",
+  "anchor": "along",
+  "near": [
+   "breach"
+  ]
+ },
+ "LW07": {
+  "text": "Mark stressed masonry beside a fault to suggest instability",
+  "role": "cracked wall",
+  "layer": "wall",
+  "anchor": "along",
+  "near": [
+   "fault"
+  ]
+ },
+ "LW08": {
+  "text": "Align with clear approaches on both sides for passage",
+  "role": "empty doorway",
+  "layer": "wall",
+  "anchor": "threshold",
+  "clear": {
+   "front": 2
+  },
+  "keep": [
+   "approach"
+  ]
+ },
+ "LW09": {
+  "text": "Frame a ceremonial entrance to mark a change of space",
+  "role": "arch",
+  "layer": "wall",
+  "anchor": "threshold",
+  "zone": [
+   "ceremonial entrance"
+  ]
+ },
+ "LW10": {
+  "text": "Face a junction to illuminate route choices",
+  "role": "wall sconce",
+  "layer": "wall",
+  "anchor": "wall",
+  "near": [
+   "junction"
+  ],
+  "face": "junction"
+ },
+ "LW11": {
+  "text": "Face a quiet aisle so offerings are visible",
+  "role": "wall niche",
+  "layer": "wall",
+  "anchor": "wall",
+  "face": "aisle",
+  "zone": [
+   "quiet aisle"
+  ]
+ },
+ "LW12": {
+  "text": "Put beneath a failed span where debris can spill clear of doors",
+  "role": "collapsed wall",
+  "layer": "wall",
+  "anchor": "along",
+  "near": [
+   "failed span"
+  ],
+  "away": [
+   "door"
+  ]
+ },
+ "LF01": {
+  "text": "Fill corridors for a continuous walking surface",
+  "role": "flagstone",
+  "layer": "floor",
+  "anchor": "free",
+  "zone": [
+   "corridor"
+  ],
+  "group": "grid"
+ },
+ "LF02": {
+  "text": "Use in service passages to distinguish secondary routes",
+  "role": "brick paving",
+  "layer": "floor",
+  "anchor": "free",
+  "zone": [
+   "service passage"
+  ]
+ },
+ "LF03": {
+  "text": "Lay beneath heavy fixtures to support their weight",
+  "role": "large slab",
+  "layer": "floor",
+  "anchor": "free",
+  "under": [
+   "heavy fixture"
+  ]
+ },
+ "LF04": {
+  "text": "Center in formal rooms to draw attention",
+  "role": "mosaic",
+  "layer": "floor",
+  "anchor": "centre",
+  "zone": [
+   "formal room"
+  ]
+ },
+ "LF05": {
+  "text": "Align with a threshold to signal entry",
+  "role": "inlaid slab",
+  "layer": "floor",
+  "anchor": "threshold"
+ },
+ "LF06": {
+  "text": "Fill side passages to show a cheaper finish",
+  "role": "small cobbles",
+  "layer": "floor",
+  "anchor": "free",
+  "zone": [
+   "side passage"
+  ],
+  "group": "grid"
+ },
+ "LF07": {
+  "text": "Trace traffic between doors where feet polish the stone",
+  "role": "worn path",
+  "layer": "floor",
+  "anchor": "along",
+  "near": [
+   "door"
+  ],
+  "join": "door to door",
+  "group": "run"
+ },
+ "LF08": {
+  "text": "Place near failed supports where stress would spread",
+  "role": "cracked floor",
+  "layer": "floor",
+  "anchor": "free",
+  "near": [
+   "broken pillar",
+   "collapsed wall"
+  ]
+ },
+ "LF09": {
+  "text": "Set below a leak where water collects",
+  "role": "puddle",
+  "layer": "decal",
+  "anchor": "free",
+  "near": [
+   "leak"
+  ],
+  "ground": [
+   "low"
+  ]
+ },
+ "LF10": {
+  "text": "Point wet side toward standing water to avoid an abrupt transition",
+  "role": "water to dry edge",
+  "layer": "edge",
+  "anchor": "edge",
+  "adjoin": [
+   "water"
+  ],
+  "face": "water",
+  "join": "standing water and dry floor"
+ },
+ "LF11": {
+  "text": "Face debris toward a collapse to connect the scatter to its source",
+  "role": "rubble edge",
+  "layer": "edge",
+  "anchor": "edge",
+  "near": [
+   "collapsed wall"
+  ],
+  "face": "collapsed wall",
+  "join": "rubble scatter and its collapse"
+ },
+ "LF12": {
+  "text": "Lead into a lower level with a clear landing for arrival",
+  "role": "stairs down",
+  "layer": "floor",
+  "anchor": "free",
+  "clear": {
+   "front": 1
+  },
+  "join": "lower level"
+ },
+ "LF13": {
+  "text": "Connect to a raised landing with headroom for ascent",
+  "role": "stairs up",
+  "layer": "floor",
+  "anchor": "free",
+  "join": "raised landing"
+ },
+ "LP01": {
+  "text": "Keep on dry sheltered ground so occupants can sleep",
+  "role": "bedroll",
+  "layer": "prop",
+  "anchor": "wall",
+  "ground": [
+   "dry"
+  ]
+ },
+ "LP02": {
+  "text": "Leave seating clearance in occupied rooms for shared work",
+  "role": "table",
+  "layer": "furniture",
+  "anchor": "free",
+  "clear": {
+   "around": 1
+  },
+  "zone": [
+   "occupied room"
+  ]
+ },
+ "LP03": {
+  "text": "Align with a table or wall so aisles stay clear",
+  "role": "bench",
+  "layer": "furniture",
+  "anchor": "free",
+  "adjoin": [
+   "table",
+   "wall"
+  ],
+  "keep": [
+   "path"
+  ]
+ },
+ "LP04": {
+  "text": "Back against a dry wall to protect stores",
+  "role": "shelf",
+  "layer": "furniture",
+  "anchor": "wall",
+  "ground": [
+   "dry"
+  ],
+  "face": "room"
+ },
+ "LP05": {
+  "text": "Set in burial recesses with access at the foot for rites",
+  "role": "coffin",
+  "layer": "furniture",
+  "anchor": "wall",
+  "clear": {
+   "front": 1
+  },
+  "zone": [
+   "burial recess"
+  ]
+ },
+ "LP06": {
+  "text": "Center at the far end of a processional aisle for worship",
+  "role": "altar",
+  "layer": "furniture",
+  "anchor": "wall",
+  "face": "aisle",
+  "zone": [
+   "processional aisle"
+  ]
+ },
+ "LP07": {
+  "text": "Group near supply routes for easy loading",
+  "role": "barrel",
+  "layer": "prop",
+  "anchor": "free",
+  "near": [
+   "supply route"
+  ],
+  "group": "cluster"
+ },
+ "LP08": {
+  "text": "Stack beside deliveries without blocking doors",
+  "role": "crate",
+  "layer": "prop",
+  "anchor": "free",
+  "near": [
+   "delivery"
+  ],
+  "keep": [
+   "door"
+  ],
+  "group": "stack"
+ },
+ "LP09": {
+  "text": "Face a guard post so weapons are within reach",
+  "role": "weapon rack",
+  "layer": "furniture",
+  "anchor": "free",
+  "near": [
+   "guard post"
+  ],
+  "face": "guard post"
+ },
+ "LP10": {
+  "text": "Hang from a structural beam to support the load",
+  "role": "chains",
+  "layer": "prop",
+  "anchor": "over",
+  "adjoin": [
+   "beam"
+  ]
+ },
+ "LP11": {
+  "text": "Leave the latch accessible from a guarded aisle",
+  "role": "cage",
+  "layer": "prop",
+  "anchor": "free",
+  "face": "aisle",
+  "clear": {
+   "front": 1
+  },
+  "zone": [
+   "guarded aisle"
+  ]
+ },
+ "LP12": {
+  "text": "Set on stone away from fuel to light a gathering point",
+  "role": "brazier",
+  "layer": "prop",
+  "anchor": "free",
+  "near": [
+   "gathering point"
+  ],
+  "away": [
+   "fuel"
+  ],
+  "ground": [
+   "rock"
+  ]
+ },
+ "LP13": {
+  "text": "Reserve a ventilated clearing with room around the flames",
+  "role": "campfire kit",
+  "layer": "prop",
+  "anchor": "centre",
+  "clear": {
+   "around": 1
+  },
+  "zone": [
+   "clearing"
+  ]
+ },
+ "LP14": {
+  "text": "Flank a formal approach to direct attention inward",
+  "role": "statue",
+  "layer": "prop",
+  "anchor": "along",
+  "near": [
+   "approach"
+  ],
+  "face": "path",
+  "group": "flank"
+ },
+ "LP15": {
+  "text": "Follow a beam line to carry overhead loads",
+  "role": "pillar",
+  "layer": "prop",
+  "anchor": "along",
+  "group": "row",
+  "near": [
+   "beam"
+  ]
+ },
+ "LP16": {
+  "text": "Match an existing column line beneath a damaged span to explain the collapse",
+  "role": "broken pillar",
+  "layer": "prop",
+  "anchor": "along",
+  "near": [
+   "pillar",
+   "failed span"
+  ],
+  "group": "row"
+ },
+ "LI01": {
+  "text": "Seal a framed opening to control passage",
+  "role": "closed door",
+  "layer": "interactive",
+  "anchor": "threshold"
+ },
+ "LI02": {
+  "text": "Keep the swing arc clear so the opening remains usable",
+  "role": "open door",
+  "layer": "interactive",
+  "anchor": "threshold",
+  "clear": {
+   "front": 2
+  }
+ },
+ "LI03": {
+  "text": "Place at a forced entry to explain the breach",
+  "role": "broken door",
+  "layer": "interactive",
+  "anchor": "threshold",
+  "near": [
+   "breach"
+  ]
+ },
+ "LI04": {
+  "text": "Span a narrow checkpoint with overhead clearance to lift",
+  "role": "portcullis",
+  "layer": "interactive",
+  "anchor": "threshold",
+  "zone": [
+   "checkpoint"
+  ]
+ },
+ "LI05": {
+  "text": "Close a broad entrance with space for both leaves to swing",
+  "role": "double gate",
+  "layer": "interactive",
+  "anchor": "threshold",
+  "clear": {
+   "front": 1
+  },
+  "zone": [
+   "entrance"
+  ]
+ },
+ "LI06": {
+  "text": "Place within reach on the approach side so the mechanism is usable",
+  "role": "lever",
+  "layer": "interactive",
+  "anchor": "free",
+  "near": [
+   "mechanism"
+  ],
+  "side": "approach"
+ },
+ "LI07": {
+  "text": "Set flush on a traveled path so a foot can trigger it",
+  "role": "pressure plate",
+  "layer": "interactive",
+  "anchor": "along",
+  "zone": [
+   "path"
+  ]
+ },
+ "LI08": {
+  "text": "Cover a one-tile choke point where crossing is likely",
+  "role": "spikes",
+  "layer": "interactive",
+  "anchor": "free",
+  "zone": [
+   "choke point"
+  ]
+ },
+ "LI09": {
+  "text": "Run across a three-tile corridor to intercept the party",
+  "role": "spike row",
+  "layer": "interactive",
+  "anchor": "free",
+  "zone": [
+   "corridor"
+  ]
+ },
+ "LI10": {
+  "text": "Span a required approach with a safe landing beyond so crossing matters",
+  "role": "spike field",
+  "layer": "interactive",
+  "anchor": "free",
+  "clear": {
+   "front": 1
+  },
+  "zone": [
+   "approach"
+  ]
+ },
+ "LI11": {
+  "text": "Hang across a passage with room for the full blade arc",
+  "role": "swing blade",
+  "layer": "interactive",
+  "anchor": "over",
+  "clear": {
+   "front": 1,
+   "sides": 1
+  },
+  "zone": [
+   "corridor"
+  ]
+ },
+ "LI12": {
+  "text": "Aim across a traffic lane at an unobstructed opposing wall",
+  "role": "dart wall",
+  "layer": "interactive",
+  "anchor": "wall",
+  "face": "wall",
+  "keep": [
+   "sightline"
+  ],
+  "zone": [
+   "path"
+  ]
+ },
+ "LI13": {
+  "text": "Match adjacent paving on a traveled route to disguise the drop",
+  "role": "closed pit",
+  "layer": "interactive",
+  "anchor": "along",
+  "zone": [
+   "path"
+  ]
+ },
+ "LI14": {
+  "text": "Leave a visible rim and a viable route onward to avoid trapping survivors",
+  "role": "open pit",
+  "layer": "interactive",
+  "anchor": "free",
+  "clear": {
+   "around": 1
+  },
+  "keep": [
+   "path"
+  ]
+ },
+ "LI15": {
+  "text": "Set in a defended recess with front access for opening",
+  "role": "closed chest",
+  "layer": "interactive",
+  "anchor": "wall",
+  "clear": {
+   "front": 1
+  },
+  "zone": [
+   "recess"
+  ]
+ },
+ "LI16": {
+  "text": "Leave lid clearance and show remaining loot for collection",
+  "role": "open treasure chest",
+  "layer": "interactive",
+  "anchor": "free",
+  "clear": {
+   "front": 1
+  }
+ },
+ "LI17": {
+  "text": "Use in explored rooms to show prior scavenging",
+  "role": "looted chest",
+  "layer": "interactive",
+  "anchor": "free",
+  "zone": [
+   "explored room"
+  ]
+ },
+ "LI18": {
+  "text": "Guard a valuable chamber and place the matching key on the reachable side",
+  "role": "keyed vault door",
+  "layer": "interactive",
+  "anchor": "threshold",
+  "zone": [
+   "vault"
+  ]
+ },
+ "RW01": {
+  "text": "Divide plots without obscuring sightlines",
+  "role": "low wall",
+  "layer": "wall",
+  "anchor": "along",
+  "keep": [
+   "sightline"
+  ]
+ },
+ "RW02": {
+  "text": "Enclose ordinary rooms to guide movement",
+  "role": "standard wall",
+  "layer": "wall",
+  "anchor": "along",
+  "zone": [
+   "room"
+  ]
+ },
+ "RW03": {
+  "text": "Surround major chambers to signal their importance",
+  "role": "tall wall",
+  "layer": "wall",
+  "anchor": "along",
+  "zone": [
+   "major chamber"
+  ]
+ },
+ "RW04": {
+  "text": "Join two perpendicular runs to seal the bend",
+  "role": "l corner",
+  "layer": "wall",
+  "anchor": "corner",
+  "join": "perpendicular runs"
+ },
+ "RW05": {
+  "text": "Cap exposed wall ends to mark a threshold",
+  "role": "end pier",
+  "layer": "wall",
+  "anchor": "threshold",
+  "join": "exposed wall end"
+ },
+ "RW06": {
+  "text": "Line a breach where the remaining stones still block movement",
+  "role": "broken wall",
+  "layer": "wall",
+  "anchor": "along",
+  "near": [
+   "breach"
+  ]
+ },
+ "RW07": {
+  "text": "Mark stressed masonry beside a fault to suggest instability",
+  "role": "cracked wall",
+  "layer": "wall",
+  "anchor": "along",
+  "near": [
+   "fault"
+  ]
+ },
+ "RW08": {
+  "text": "Align with clear approaches on both sides for passage",
+  "role": "empty doorway",
+  "layer": "wall",
+  "anchor": "threshold",
+  "clear": {
+   "front": 2
+  },
+  "keep": [
+   "approach"
+  ]
+ },
+ "RW09": {
+  "text": "Frame a ceremonial entrance to mark a change of space",
+  "role": "arch",
+  "layer": "wall",
+  "anchor": "threshold",
+  "zone": [
+   "ceremonial entrance"
+  ]
+ },
+ "RW10": {
+  "text": "Face a junction to illuminate route choices",
+  "role": "wall sconce",
+  "layer": "wall",
+  "anchor": "wall",
+  "near": [
+   "junction"
+  ],
+  "face": "junction"
+ },
+ "RW11": {
+  "text": "Face a quiet aisle so offerings are visible",
+  "role": "wall niche",
+  "layer": "wall",
+  "anchor": "wall",
+  "face": "aisle",
+  "zone": [
+   "quiet aisle"
+  ]
+ },
+ "RW12": {
+  "text": "Put beneath a failed span where debris can spill clear of doors",
+  "role": "collapsed wall",
+  "layer": "wall",
+  "anchor": "along",
+  "near": [
+   "failed span"
+  ],
+  "away": [
+   "door"
+  ]
+ },
+ "RF01": {
+  "text": "Fill corridors for a continuous walking surface",
+  "role": "flagstone",
+  "layer": "floor",
+  "anchor": "free",
+  "zone": [
+   "corridor"
+  ],
+  "group": "grid"
+ },
+ "RF02": {
+  "text": "Use in service passages to distinguish secondary routes",
+  "role": "brick paving",
+  "layer": "floor",
+  "anchor": "free",
+  "zone": [
+   "service passage"
+  ]
+ },
+ "RF03": {
+  "text": "Lay beneath heavy fixtures to support their weight",
+  "role": "large slab",
+  "layer": "floor",
+  "anchor": "free",
+  "under": [
+   "heavy fixture"
+  ]
+ },
+ "RF04": {
+  "text": "Center in formal rooms to draw attention",
+  "role": "mosaic",
+  "layer": "floor",
+  "anchor": "centre",
+  "zone": [
+   "formal room"
+  ]
+ },
+ "RF05": {
+  "text": "Align with a threshold to signal entry",
+  "role": "inlaid slab",
+  "layer": "floor",
+  "anchor": "threshold"
+ },
+ "RF06": {
+  "text": "Fill side passages to show a cheaper finish",
+  "role": "small cobbles",
+  "layer": "floor",
+  "anchor": "free",
+  "zone": [
+   "side passage"
+  ],
+  "group": "grid"
+ },
+ "RF07": {
+  "text": "Trace traffic between doors where feet polish the stone",
+  "role": "worn path",
+  "layer": "floor",
+  "anchor": "along",
+  "near": [
+   "door"
+  ],
+  "join": "door to door",
+  "group": "run"
+ },
+ "RF08": {
+  "text": "Place near failed supports where stress would spread",
+  "role": "cracked floor",
+  "layer": "floor",
+  "anchor": "free",
+  "near": [
+   "broken pillar",
+   "collapsed wall"
+  ]
+ },
+ "RF09": {
+  "text": "Set below a leak where water collects",
+  "role": "puddle",
+  "layer": "decal",
+  "anchor": "free",
+  "near": [
+   "leak"
+  ],
+  "ground": [
+   "low"
+  ]
+ },
+ "RF10": {
+  "text": "Point wet side toward standing water to avoid an abrupt transition",
+  "role": "water to dry edge",
+  "layer": "edge",
+  "anchor": "edge",
+  "adjoin": [
+   "water"
+  ],
+  "face": "water",
+  "join": "standing water and dry floor"
+ },
+ "RF11": {
+  "text": "Face debris toward a collapse to connect the scatter to its source",
+  "role": "rubble edge",
+  "layer": "edge",
+  "anchor": "edge",
+  "near": [
+   "collapsed wall"
+  ],
+  "face": "collapsed wall",
+  "join": "rubble scatter and its collapse"
+ },
+ "RF12": {
+  "text": "Lead into a lower level with a clear landing for arrival",
+  "role": "stairs down",
+  "layer": "floor",
+  "anchor": "free",
+  "clear": {
+   "front": 1
+  },
+  "join": "lower level"
+ },
+ "RF13": {
+  "text": "Connect to a raised landing with headroom for ascent",
+  "role": "stairs up",
+  "layer": "floor",
+  "anchor": "free",
+  "join": "raised landing"
+ },
+ "RP01": {
+  "text": "Keep on dry sheltered ground so occupants can sleep",
+  "role": "bedroll",
+  "layer": "prop",
+  "anchor": "wall",
+  "ground": [
+   "dry"
+  ]
+ },
+ "RP02": {
+  "text": "Leave seating clearance in occupied rooms for shared work",
+  "role": "table",
+  "layer": "furniture",
+  "anchor": "free",
+  "clear": {
+   "around": 1
+  },
+  "zone": [
+   "occupied room"
+  ]
+ },
+ "RP03": {
+  "text": "Align with a table or wall so aisles stay clear",
+  "role": "bench",
+  "layer": "furniture",
+  "anchor": "free",
+  "adjoin": [
+   "table",
+   "wall"
+  ],
+  "keep": [
+   "path"
+  ]
+ },
+ "RP04": {
+  "text": "Back against a dry wall to protect stores",
+  "role": "shelf",
+  "layer": "furniture",
+  "anchor": "wall",
+  "ground": [
+   "dry"
+  ],
+  "face": "room"
+ },
+ "RP05": {
+  "text": "Set in burial recesses with access at the foot for rites",
+  "role": "coffin",
+  "layer": "furniture",
+  "anchor": "wall",
+  "clear": {
+   "front": 1
+  },
+  "zone": [
+   "burial recess"
+  ]
+ },
+ "RP06": {
+  "text": "Center at the far end of a processional aisle for worship",
+  "role": "altar",
+  "layer": "furniture",
+  "anchor": "wall",
+  "face": "aisle",
+  "zone": [
+   "processional aisle"
+  ]
+ },
+ "RP07": {
+  "text": "Group near supply routes for easy loading",
+  "role": "barrel",
+  "layer": "prop",
+  "anchor": "free",
+  "near": [
+   "supply route"
+  ],
+  "group": "cluster"
+ },
+ "RP08": {
+  "text": "Stack beside deliveries without blocking doors",
+  "role": "crate",
+  "layer": "prop",
+  "anchor": "free",
+  "near": [
+   "delivery"
+  ],
+  "keep": [
+   "door"
+  ],
+  "group": "stack"
+ },
+ "RP09": {
+  "text": "Face a guard post so weapons are within reach",
+  "role": "weapon rack",
+  "layer": "furniture",
+  "anchor": "free",
+  "near": [
+   "guard post"
+  ],
+  "face": "guard post"
+ },
+ "RP10": {
+  "text": "Hang from a structural beam to support the load",
+  "role": "chains",
+  "layer": "prop",
+  "anchor": "over",
+  "adjoin": [
+   "beam"
+  ]
+ },
+ "RP11": {
+  "text": "Leave the latch accessible from a guarded aisle",
+  "role": "cage",
+  "layer": "prop",
+  "anchor": "free",
+  "face": "aisle",
+  "clear": {
+   "front": 1
+  },
+  "zone": [
+   "guarded aisle"
+  ]
+ },
+ "RP12": {
+  "text": "Set on stone away from fuel to light a gathering point",
+  "role": "brazier",
+  "layer": "prop",
+  "anchor": "free",
+  "near": [
+   "gathering point"
+  ],
+  "away": [
+   "fuel"
+  ],
+  "ground": [
+   "rock"
+  ]
+ },
+ "RP13": {
+  "text": "Reserve a ventilated clearing with room around the flames",
+  "role": "campfire kit",
+  "layer": "prop",
+  "anchor": "centre",
+  "clear": {
+   "around": 1
+  },
+  "zone": [
+   "clearing"
+  ]
+ },
+ "RP14": {
+  "text": "Flank a formal approach to direct attention inward",
+  "role": "statue",
+  "layer": "prop",
+  "anchor": "along",
+  "near": [
+   "approach"
+  ],
+  "face": "path",
+  "group": "flank"
+ },
+ "RP15": {
+  "text": "Follow a beam line to carry overhead loads",
+  "role": "pillar",
+  "layer": "prop",
+  "anchor": "along",
+  "group": "row",
+  "near": [
+   "beam"
+  ]
+ },
+ "RP16": {
+  "text": "Match an existing column line beneath a damaged span to explain the collapse",
+  "role": "broken pillar",
+  "layer": "prop",
+  "anchor": "along",
+  "near": [
+   "pillar",
+   "failed span"
+  ],
+  "group": "row"
+ },
+ "RI01": {
+  "text": "Seal a framed opening to control passage",
+  "role": "closed door",
+  "layer": "interactive",
+  "anchor": "threshold"
+ },
+ "RI02": {
+  "text": "Keep the swing arc clear so the opening remains usable",
+  "role": "open door",
+  "layer": "interactive",
+  "anchor": "threshold",
+  "clear": {
+   "front": 2
+  }
+ },
+ "RI03": {
+  "text": "Place at a forced entry to explain the breach",
+  "role": "broken door",
+  "layer": "interactive",
+  "anchor": "threshold",
+  "near": [
+   "breach"
+  ]
+ },
+ "RI04": {
+  "text": "Span a narrow checkpoint with overhead clearance to lift",
+  "role": "portcullis",
+  "layer": "interactive",
+  "anchor": "threshold",
+  "zone": [
+   "checkpoint"
+  ]
+ },
+ "RI05": {
+  "text": "Close a broad entrance with space for both leaves to swing",
+  "role": "double gate",
+  "layer": "interactive",
+  "anchor": "threshold",
+  "clear": {
+   "front": 1
+  },
+  "zone": [
+   "entrance"
+  ]
+ },
+ "RI06": {
+  "text": "Place within reach on the approach side so the mechanism is usable",
+  "role": "lever",
+  "layer": "interactive",
+  "anchor": "free",
+  "near": [
+   "mechanism"
+  ],
+  "side": "approach"
+ },
+ "RI07": {
+  "text": "Set flush on a traveled path so a foot can trigger it",
+  "role": "pressure plate",
+  "layer": "interactive",
+  "anchor": "along",
+  "zone": [
+   "path"
+  ]
+ },
+ "RI08": {
+  "text": "Cover a one-tile choke point where crossing is likely",
+  "role": "spikes",
+  "layer": "interactive",
+  "anchor": "free",
+  "zone": [
+   "choke point"
+  ]
+ },
+ "RI09": {
+  "text": "Run across a three-tile corridor to intercept the party",
+  "role": "spike row",
+  "layer": "interactive",
+  "anchor": "free",
+  "zone": [
+   "corridor"
+  ]
+ },
+ "RI10": {
+  "text": "Span a required approach with a safe landing beyond so crossing matters",
+  "role": "spike field",
+  "layer": "interactive",
+  "anchor": "free",
+  "clear": {
+   "front": 1
+  },
+  "zone": [
+   "approach"
+  ]
+ },
+ "RI11": {
+  "text": "Hang across a passage with room for the full blade arc",
+  "role": "swing blade",
+  "layer": "interactive",
+  "anchor": "over",
+  "clear": {
+   "front": 1,
+   "sides": 1
+  },
+  "zone": [
+   "corridor"
+  ]
+ },
+ "RI12": {
+  "text": "Aim across a traffic lane at an unobstructed opposing wall",
+  "role": "dart wall",
+  "layer": "interactive",
+  "anchor": "wall",
+  "face": "wall",
+  "keep": [
+   "sightline"
+  ],
+  "zone": [
+   "path"
+  ]
+ },
+ "RI13": {
+  "text": "Match adjacent paving on a traveled route to disguise the drop",
+  "role": "closed pit",
+  "layer": "interactive",
+  "anchor": "along",
+  "zone": [
+   "path"
+  ]
+ },
+ "RI14": {
+  "text": "Leave a visible rim and a viable route onward to avoid trapping survivors",
+  "role": "open pit",
+  "layer": "interactive",
+  "anchor": "free",
+  "clear": {
+   "around": 1
+  },
+  "keep": [
+   "path"
+  ]
+ },
+ "RI15": {
+  "text": "Set in a defended recess with front access for opening",
+  "role": "closed chest",
+  "layer": "interactive",
+  "anchor": "wall",
+  "clear": {
+   "front": 1
+  },
+  "zone": [
+   "recess"
+  ]
+ },
+ "RI16": {
+  "text": "Leave lid clearance and show remaining loot for collection",
+  "role": "open treasure chest",
+  "layer": "interactive",
+  "anchor": "free",
+  "clear": {
+   "front": 1
+  }
+ },
+ "RI17": {
+  "text": "Use in explored rooms to show prior scavenging",
+  "role": "looted chest",
+  "layer": "interactive",
+  "anchor": "free",
+  "zone": [
+   "explored room"
+  ]
+ },
+ "RI18": {
+  "text": "Guard a valuable chamber and place the matching key on the reachable side",
+  "role": "keyed vault door",
+  "layer": "interactive",
+  "anchor": "threshold",
+  "zone": [
+   "vault"
+  ]
+ }
+}

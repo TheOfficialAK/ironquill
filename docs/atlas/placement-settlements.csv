@@ -1,0 +1,345 @@
+Sheet,Settlement,Group,ID,Footprint,Facings,Asset,Purpose,Placement rule
+01,Hamlet,Defences,HD01,2x1,NE NW SE SW,palisade,Timber perimeter,Enclose the outer boundary where timber is easier to replace than stone
+01,Hamlet,Defences,HD02,2x1,NE NW SE SW,straight stone wall,Stone perimeter,Join matching runs between towers to keep the perimeter sealed
+01,Hamlet,Defences,HD03,1x1,NE NW SE SW,stone corner,Wall junction,Join perpendicular runs to close an exposed bend
+01,Hamlet,Defences,HD04,1x1,NE NW SE SW,end pier,Wall termination,Cap a wall at a controlled opening so the masonry terminates cleanly
+01,Hamlet,Defences,HD05,2x1,NE NW SE SW,breached wall,Breach access,Align with a damaged approach where attackers could enter through the gap
+01,Hamlet,Defences,HD06,2x2,NE NW SE SW,round tower,Flanking lookout,Place on an outward bend to give sentries overlapping views
+01,Hamlet,Defences,HD07,2x2,NE NW SE SW,square tower,Defensive platform,Anchor a straight stretch to provide a platform for defenders
+01,Hamlet,Defences,HD08,3x2,NE NW SE SW,gatehouse open,Visitor entry,Align the passage with a road and leave both approaches clear for traffic
+01,Hamlet,Defences,HD09,3x2,NE NW SE SW,gatehouse closed,Entry control,Block the same road at night so visitors must wait outside
+01,Hamlet,Defences,HD10,3x2,NE NW SE SW,gatehouse barred,Lockdown,Face the bar inward so only defenders can release it
+01,Hamlet,Defences,HD11,2x2,NE NW SE SW,timber watchtower,Early warning,Choose high ground with a clear view along the approach road
+01,Hamlet,Defences,HD12,3x1,NE NW SE SW,wall walk,Patrol route,Link tower landings at equal height so guards can patrol continuously
+01,Hamlet,Defences,HD13,2x1,NE NW SE SW,battlements,Defender cover,Line the outward edge of a raised walk to shelter defenders
+01,Hamlet,Defences,HD14,2x1,NE NW SE SW,repair scaffold,Wall maintenance,Set against the damaged inner face so workers can reach the breach
+02,Hamlet,Buildings,HB01,2x2,NE NW SE SW,poor lean-to,Worker shelter,Tuck beside a workshop with its own entrance so workers can reach shelter
+02,Hamlet,Buildings,HB02,2x2,NE NW SE SW,poor hovel,Low-cost housing,Face a narrow residential lane to keep the main road open
+02,Hamlet,Buildings,HB03,2x2,NE NW SE SW,poor turf hut,Earth-insulated shelter,Use a drained grassy plot where turf can cover the roof without pooling water
+02,Hamlet,Buildings,HB04,2x2,NE NW SE SW,poor shack,Temporary housing,Place near a work yard so residents can carry supplies a short distance
+02,Hamlet,Buildings,HB05,3x2,NE NW SE SW,common cottage,Family dwelling,Face a local lane and leave room behind for a garden
+02,Hamlet,Buildings,HB06,3x2,NE NW SE SW,common gabled home,Narrow-front dwelling,Align the gable with a narrow frontage to conserve street space
+02,Hamlet,Buildings,HB07,3x2,NE NW SE SW,common longhouse,Shared dwelling,Run along a wide plot so several households can share access
+02,Hamlet,Buildings,HB08,3x2,NE NW SE SW,common dormer home,Upper-floor lodging,Face dormers toward an open lane to bring daylight upstairs
+02,Hamlet,Buildings,HB09,4x3,NE NW SE SW,rich villa,Wealthy residence,Set behind a garden wall to give the household privacy
+02,Hamlet,Buildings,HB10,4x3,NE NW SE SW,rich turret house,Prominent townhouse,Use a prominent corner where the turret overlooks two approaches
+02,Hamlet,Buildings,HB11,4x3,NE NW SE SW,rich manor,Estate residence,Set back from the road to allow a formal entrance court
+02,Hamlet,Buildings,HB12,4x3,NE NW SE SW,rich courtyard house,Private compound,Connect the court entrance to a wide lane so carts can turn inside
+02,Hamlet,Buildings,HB13,4x3,NE NW SE SW,inn,Traveller lodging,Face the main approach near a stable so travellers can stop before entering the square
+02,Hamlet,Buildings,HB14,3x2,NE NW SE SW,smithy,Metalwork,Place beside a service road with open space around the chimney to limit fire spread
+02,Hamlet,Buildings,HB15,4x3,NE NW SE SW,temple,Worship,Front a quiet plaza so worshippers can gather outside
+02,Hamlet,Buildings,HB16,4x3,NE NW SE SW,market hall,Trading,Face the square with a rear delivery lane to separate shoppers from carts
+02,Hamlet,Buildings,HB17,4x3,NE NW SE SW,warehouse,Bulk storage,Place near a freight entrance with turning room for loaded wagons
+02,Hamlet,Buildings,HB18,3x3,NE NW SE SW,windmill,Grain milling,Set on exposed high ground clear of roofs so the sails catch wind
+02,Hamlet,Buildings,HB19,2x2,NE NW SE SW,guard post,Arrival inspection,Flank a gate with a view down the road to inspect arrivals
+02,Hamlet,Buildings,HB20,2x1,NE NW SE SW,thatch roof,Rustic roofing,Fit to a simple timber bay away from forge sparks because straw catches easily
+02,Hamlet,Buildings,HB21,2x1,NE NW SE SW,slate roof,Heavy roofing,Fit above reinforced masonry where the heavier covering has support
+02,Hamlet,Buildings,HB22,2x1,NE NW SE SW,timber wall,Framed facade,Join matching frame posts on a dry sill to keep wood off wet soil
+02,Hamlet,Buildings,HB23,2x1,NE NW SE SW,stone wall,Masonry facade,Use as a supporting lower bay under a heavy roof to distribute its load
+02,Hamlet,Buildings,HB24,2x1,NE NW SE SW,snow roof,Winter roofing,Match adjacent winter roof pitches and leave an uneven drift along exposed eaves
+03,Hamlet,Streets,HS01,1x1,NE NW SE SW,cobbles,Heavy traffic,Continue along busy routes to give cart wheels a firm surface
+03,Hamlet,Streets,HS02,1x1,NE NW SE SW,ragged mud,Unpaved route,Blend into wheel ruts near unpaved entrances where traffic churns wet soil
+03,Hamlet,Streets,HS03,1x1,NE NW SE SW,paving to grass,Verge transition,Turn the grass toward an open verge to soften the edge of paving
+03,Hamlet,Streets,HS04,1x1,NE NW SE SW,paving to snow,Winter transition,Turn snow toward the sheltered margin where foot traffic leaves it undisturbed
+03,Hamlet,Streets,HS05,2x2,NE NW SE SW,well,Water supply,Choose a clean central yard away from drains so residents can draw water
+03,Hamlet,Streets,HS06,2x2,NE NW SE SW,fountain,Public gathering,Center in a plaza with a clear walking ring so crowds can pass
+03,Hamlet,Streets,HS07,2x1,NE NW SE SW,notice board,Quest notices,Face the main approach beside a gathering place so notices are easy to read
+03,Hamlet,Streets,HS08,2x1,NE NW SE SW,produce stall,Food sales,Line a square near the delivery lane so fresh goods can be replenished
+03,Hamlet,Streets,HS09,2x1,NE NW SE SW,cloth stall,Textile sales,Use a dry frontage with space to browse so cloth stays clear of mud
+03,Hamlet,Streets,HS10,2x1,NE NW SE SW,cart,Local deliveries,Park parallel to a loading frontage so wheels stay clear of through traffic
+03,Hamlet,Streets,HS11,1x1,NE NW SE SW,lamp post,Night lighting,Light a junction or stair foot where pedestrians need to see changes in direction
+03,Hamlet,Streets,HS12,1x1,NE NW SE SW,sign,Wayfinding,Turn toward approaching travellers before a junction so they can choose a route
+03,Hamlet,Streets,HS13,2x1,NE NW SE SW,hay,Animal fodder,Keep under cover near animal pens and away from sparks to protect fodder
+03,Hamlet,Streets,HS14,2x1,NE NW SE SW,firewood,Fuel reserve,Stack against a dry house wall near its door and off the street for easy carrying
+03,Hamlet,Streets,HS15,2x1,NE NW SE SW,crate cluster,Packed goods,Group at a warehouse loading edge with a clear handling aisle
+03,Hamlet,Streets,HS16,2x1,NE NW SE SW,barrel cluster,Liquid storage,Stand on level ground beside a cellar entrance so deliveries travel a short distance
+04,Hamlet,Furniture,HF01,3x2,NE NW SE SW,grand hearth,Communal heating,Build into an exterior stone wall with chimney clearance and an open gathering area
+04,Hamlet,Furniture,HF02,4x1,NE NW SE SW,long table,Group meals,Run down the hall axis with side aisles for serving meals
+04,Hamlet,Furniture,HF03,3x1,NE NW SE SW,bench,Shared seating,Set along a table edge with room behind for diners to stand
+04,Hamlet,Furniture,HF04,2x1,NE NW SE SW,bunk,Shared sleeping,Line barracks walls with a clear middle aisle for rapid muster
+04,Hamlet,Furniture,HF05,2x1,NE NW SE SW,bed,Private rest,Use a quiet dry wall away from entrances to keep sleepers clear of traffic
+04,Hamlet,Furniture,HF06,1x1,NE NW SE SW,chest,Personal storage,Place at a bed foot with free lid clearance for personal storage
+04,Hamlet,Furniture,HF07,2x1,NE NW SE SW,shelf,General storage,Set against a dry wall with accessible frontage for provisions
+04,Hamlet,Furniture,HF08,2x1,NE NW SE SW,weapon rack,Weapon storage,Face the muster aisle near the exit so weapons can be collected quickly
+04,Hamlet,Furniture,HF09,1x1,NE NW SE SW,armour stand,Armour display,Place beside an equipment bench with space to put armour on
+04,Hamlet,Furniture,HF10,1x1,NE NW SE SW,anvil,Metal shaping,Keep close to the forge but outside the walking route to reduce hot metal travel
+04,Hamlet,Furniture,HF11,3x2,NE NW SE SW,forge,Metal heating,Vent through an exterior wall over stone flooring to contain sparks
+04,Hamlet,Furniture,HF12,2x1,NE NW SE SW,kitchen counter,Food preparation,Place between pantry and cooking range to shorten preparation trips
+04,Hamlet,Furniture,HF13,2x1,NE NW SE SW,cooking range,Cooking,Back onto a flue beside the prep area so smoke leaves the kitchen
+04,Hamlet,Furniture,HF14,1x1,NE NW SE SW,trophy stand,Achievement display,Set in a lit recess along the display route so trophies can be inspected
+04,Hamlet,Furniture,HF15,1x1,NE NW SE SW,banner,Guild identity,Hang above a clear wall bay to mark allegiance without obscuring doors
+04,Hamlet,Furniture,HF16,3x2,NE NW SE SW,rug,Floor covering,Center under a gathering area away from sparks to define the seating group
+04,Hamlet,Furniture,HF17,2x1,NE NW SE SW,horse manger,Horse feeding,Fix along the stall front where grooms can feed horses from the aisle
+04,Hamlet,Furniture,HF18,1x1,NE NW SE SW,training dummy,Combat practice,Reserve an open yard with a free swing radius to protect passersby
+05,Hamlet,Interactive,HI01,1x1,NE NW SE SW,door shut,Restrict access,Fit a framed threshold to restrict entry
+05,Hamlet,Interactive,HI02,1x1,NE NW SE SW,door open,Allow passage,Leave the hinged side clear so the leaf can rest against the wall
+05,Hamlet,Interactive,HI03,1x1,NE NW SE SW,shutters shut,Weather protection,Cover a matching window on an exposed elevation to keep weather out
+05,Hamlet,Interactive,HI04,1x1,NE NW SE SW,shutters open,Daylight,Keep the adjoining wall clear so the leaves can fold back for daylight
+05,Hamlet,Interactive,HI05,2x1,NE NW SE SW,gate shut,Close perimeter,Span a fenced entrance to contain livestock or control access
+05,Hamlet,Interactive,HI06,2x1,NE NW SE SW,gate open,Allow vehicles,Keep both side arcs free so carts can pass through
+05,Hamlet,Interactive,HI07,3x2,NE NW SE SW,drawbridge raised,Retract crossing,Mount at the inner bank facing a crossing to cut off access
+05,Hamlet,Interactive,HI08,3x2,NE NW SE SW,drawbridge down,Allow crossing,Match the far abutment height so wheels can cross without a step
+05,Hamlet,Interactive,HI09,2x1,NE NW SE SW,portcullis,Secure checkpoint,Fit vertical guides in a gate passage with overhead room to lift the grille
+05,Hamlet,Interactive,HI10,1x1,NE NW SE SW,lever,Operate mechanism,Place on the defended side within reach and sight of the mechanism
+05,Hamlet,Interactive,HI11,1x1,NE NW SE SW,ladder,Vertical access,Rest against a stable ledge with a free landing at both ends for climbing
+05,Hamlet,Interactive,HI12,3x2,NE NW SE SW,wagon,Freight transport,Leave turning space at a freight stop so the team can depart
+05,Hamlet,Interactive,HI13,2x1,NE NW SE SW,awning open,Shelter goods,Extend above the sales counter with headroom for customers and clear cart lanes
+05,Hamlet,Interactive,HI14,2x1,NE NW SE SW,awning folded,Pack up stall,Fold against the stall frame after trading to reopen the walking space
+06,Market town,Defences,MD01,2x1,NE NW SE SW,palisade,Timber perimeter,Enclose the outer boundary where timber is easier to replace than stone
+06,Market town,Defences,MD02,2x1,NE NW SE SW,straight stone wall,Stone perimeter,Join matching runs between towers to keep the perimeter sealed
+06,Market town,Defences,MD03,1x1,NE NW SE SW,stone corner,Wall junction,Join perpendicular runs to close an exposed bend
+06,Market town,Defences,MD04,1x1,NE NW SE SW,end pier,Wall termination,Cap a wall at a controlled opening so the masonry terminates cleanly
+06,Market town,Defences,MD05,2x1,NE NW SE SW,breached wall,Breach access,Align with a damaged approach where attackers could enter through the gap
+06,Market town,Defences,MD06,2x2,NE NW SE SW,round tower,Flanking lookout,Place on an outward bend to give sentries overlapping views
+06,Market town,Defences,MD07,2x2,NE NW SE SW,square tower,Defensive platform,Anchor a straight stretch to provide a platform for defenders
+06,Market town,Defences,MD08,3x2,NE NW SE SW,gatehouse open,Visitor entry,Align the passage with a road and leave both approaches clear for traffic
+06,Market town,Defences,MD09,3x2,NE NW SE SW,gatehouse closed,Entry control,Block the same road at night so visitors must wait outside
+06,Market town,Defences,MD10,3x2,NE NW SE SW,gatehouse barred,Lockdown,Face the bar inward so only defenders can release it
+06,Market town,Defences,MD11,2x2,NE NW SE SW,timber watchtower,Early warning,Choose high ground with a clear view along the approach road
+06,Market town,Defences,MD12,3x1,NE NW SE SW,wall walk,Patrol route,Link tower landings at equal height so guards can patrol continuously
+06,Market town,Defences,MD13,2x1,NE NW SE SW,battlements,Defender cover,Line the outward edge of a raised walk to shelter defenders
+06,Market town,Defences,MD14,2x1,NE NW SE SW,repair scaffold,Wall maintenance,Set against the damaged inner face so workers can reach the breach
+07,Market town,Buildings,MB01,2x2,NE NW SE SW,poor lean-to,Worker shelter,Tuck beside a workshop with its own entrance so workers can reach shelter
+07,Market town,Buildings,MB02,2x2,NE NW SE SW,poor hovel,Low-cost housing,Face a narrow residential lane to keep the main road open
+07,Market town,Buildings,MB03,2x2,NE NW SE SW,poor turf hut,Earth-insulated shelter,Use a drained grassy plot where turf can cover the roof without pooling water
+07,Market town,Buildings,MB04,2x2,NE NW SE SW,poor shack,Temporary housing,Place near a work yard so residents can carry supplies a short distance
+07,Market town,Buildings,MB05,3x2,NE NW SE SW,common cottage,Family dwelling,Face a local lane and leave room behind for a garden
+07,Market town,Buildings,MB06,3x2,NE NW SE SW,common gabled home,Narrow-front dwelling,Align the gable with a narrow frontage to conserve street space
+07,Market town,Buildings,MB07,3x2,NE NW SE SW,common longhouse,Shared dwelling,Run along a wide plot so several households can share access
+07,Market town,Buildings,MB08,3x2,NE NW SE SW,common dormer home,Upper-floor lodging,Face dormers toward an open lane to bring daylight upstairs
+07,Market town,Buildings,MB09,4x3,NE NW SE SW,rich villa,Wealthy residence,Set behind a garden wall to give the household privacy
+07,Market town,Buildings,MB10,4x3,NE NW SE SW,rich turret house,Prominent townhouse,Use a prominent corner where the turret overlooks two approaches
+07,Market town,Buildings,MB11,4x3,NE NW SE SW,rich manor,Estate residence,Set back from the road to allow a formal entrance court
+07,Market town,Buildings,MB12,4x3,NE NW SE SW,rich courtyard house,Private compound,Connect the court entrance to a wide lane so carts can turn inside
+07,Market town,Buildings,MB13,4x3,NE NW SE SW,inn,Traveller lodging,Face the main approach near a stable so travellers can stop before entering the square
+07,Market town,Buildings,MB14,3x2,NE NW SE SW,smithy,Metalwork,Place beside a service road with open space around the chimney to limit fire spread
+07,Market town,Buildings,MB15,4x3,NE NW SE SW,temple,Worship,Front a quiet plaza so worshippers can gather outside
+07,Market town,Buildings,MB16,4x3,NE NW SE SW,market hall,Trading,Face the square with a rear delivery lane to separate shoppers from carts
+07,Market town,Buildings,MB17,4x3,NE NW SE SW,warehouse,Bulk storage,Place near a freight entrance with turning room for loaded wagons
+07,Market town,Buildings,MB18,3x3,NE NW SE SW,windmill,Grain milling,Set on exposed high ground clear of roofs so the sails catch wind
+07,Market town,Buildings,MB19,2x2,NE NW SE SW,guard post,Arrival inspection,Flank a gate with a view down the road to inspect arrivals
+07,Market town,Buildings,MB20,2x1,NE NW SE SW,thatch roof,Rustic roofing,Fit to a simple timber bay away from forge sparks because straw catches easily
+07,Market town,Buildings,MB21,2x1,NE NW SE SW,slate roof,Heavy roofing,Fit above reinforced masonry where the heavier covering has support
+07,Market town,Buildings,MB22,2x1,NE NW SE SW,timber wall,Framed facade,Join matching frame posts on a dry sill to keep wood off wet soil
+07,Market town,Buildings,MB23,2x1,NE NW SE SW,stone wall,Masonry facade,Use as a supporting lower bay under a heavy roof to distribute its load
+07,Market town,Buildings,MB24,2x1,NE NW SE SW,snow roof,Winter roofing,Match adjacent winter roof pitches and leave an uneven drift along exposed eaves
+08,Market town,Streets,MS01,1x1,NE NW SE SW,cobbles,Heavy traffic,Continue along busy routes to give cart wheels a firm surface
+08,Market town,Streets,MS02,1x1,NE NW SE SW,ragged mud,Unpaved route,Blend into wheel ruts near unpaved entrances where traffic churns wet soil
+08,Market town,Streets,MS03,1x1,NE NW SE SW,paving to grass,Verge transition,Turn the grass toward an open verge to soften the edge of paving
+08,Market town,Streets,MS04,1x1,NE NW SE SW,paving to snow,Winter transition,Turn snow toward the sheltered margin where foot traffic leaves it undisturbed
+08,Market town,Streets,MS05,2x2,NE NW SE SW,well,Water supply,Choose a clean central yard away from drains so residents can draw water
+08,Market town,Streets,MS06,2x2,NE NW SE SW,fountain,Public gathering,Center in a plaza with a clear walking ring so crowds can pass
+08,Market town,Streets,MS07,2x1,NE NW SE SW,notice board,Quest notices,Face the main approach beside a gathering place so notices are easy to read
+08,Market town,Streets,MS08,2x1,NE NW SE SW,produce stall,Food sales,Line a square near the delivery lane so fresh goods can be replenished
+08,Market town,Streets,MS09,2x1,NE NW SE SW,cloth stall,Textile sales,Use a dry frontage with space to browse so cloth stays clear of mud
+08,Market town,Streets,MS10,2x1,NE NW SE SW,cart,Local deliveries,Park parallel to a loading frontage so wheels stay clear of through traffic
+08,Market town,Streets,MS11,1x1,NE NW SE SW,lamp post,Night lighting,Light a junction or stair foot where pedestrians need to see changes in direction
+08,Market town,Streets,MS12,1x1,NE NW SE SW,sign,Wayfinding,Turn toward approaching travellers before a junction so they can choose a route
+08,Market town,Streets,MS13,2x1,NE NW SE SW,hay,Animal fodder,Keep under cover near animal pens and away from sparks to protect fodder
+08,Market town,Streets,MS14,2x1,NE NW SE SW,firewood,Fuel reserve,Stack against a dry house wall near its door and off the street for easy carrying
+08,Market town,Streets,MS15,2x1,NE NW SE SW,crate cluster,Packed goods,Group at a warehouse loading edge with a clear handling aisle
+08,Market town,Streets,MS16,2x1,NE NW SE SW,barrel cluster,Liquid storage,Stand on level ground beside a cellar entrance so deliveries travel a short distance
+09,Market town,Furniture,MF01,3x2,NE NW SE SW,grand hearth,Communal heating,Build into an exterior stone wall with chimney clearance and an open gathering area
+09,Market town,Furniture,MF02,4x1,NE NW SE SW,long table,Group meals,Run down the hall axis with side aisles for serving meals
+09,Market town,Furniture,MF03,3x1,NE NW SE SW,bench,Shared seating,Set along a table edge with room behind for diners to stand
+09,Market town,Furniture,MF04,2x1,NE NW SE SW,bunk,Shared sleeping,Line barracks walls with a clear middle aisle for rapid muster
+09,Market town,Furniture,MF05,2x1,NE NW SE SW,bed,Private rest,Use a quiet dry wall away from entrances to keep sleepers clear of traffic
+09,Market town,Furniture,MF06,1x1,NE NW SE SW,chest,Personal storage,Place at a bed foot with free lid clearance for personal storage
+09,Market town,Furniture,MF07,2x1,NE NW SE SW,shelf,General storage,Set against a dry wall with accessible frontage for provisions
+09,Market town,Furniture,MF08,2x1,NE NW SE SW,weapon rack,Weapon storage,Face the muster aisle near the exit so weapons can be collected quickly
+09,Market town,Furniture,MF09,1x1,NE NW SE SW,armour stand,Armour display,Place beside an equipment bench with space to put armour on
+09,Market town,Furniture,MF10,1x1,NE NW SE SW,anvil,Metal shaping,Keep close to the forge but outside the walking route to reduce hot metal travel
+09,Market town,Furniture,MF11,3x2,NE NW SE SW,forge,Metal heating,Vent through an exterior wall over stone flooring to contain sparks
+09,Market town,Furniture,MF12,2x1,NE NW SE SW,kitchen counter,Food preparation,Place between pantry and cooking range to shorten preparation trips
+09,Market town,Furniture,MF13,2x1,NE NW SE SW,cooking range,Cooking,Back onto a flue beside the prep area so smoke leaves the kitchen
+09,Market town,Furniture,MF14,1x1,NE NW SE SW,trophy stand,Achievement display,Set in a lit recess along the display route so trophies can be inspected
+09,Market town,Furniture,MF15,1x1,NE NW SE SW,banner,Guild identity,Hang above a clear wall bay to mark allegiance without obscuring doors
+09,Market town,Furniture,MF16,3x2,NE NW SE SW,rug,Floor covering,Center under a gathering area away from sparks to define the seating group
+09,Market town,Furniture,MF17,2x1,NE NW SE SW,horse manger,Horse feeding,Fix along the stall front where grooms can feed horses from the aisle
+09,Market town,Furniture,MF18,1x1,NE NW SE SW,training dummy,Combat practice,Reserve an open yard with a free swing radius to protect passersby
+10,Market town,Interactive,MI01,1x1,NE NW SE SW,door shut,Restrict access,Fit a framed threshold to restrict entry
+10,Market town,Interactive,MI02,1x1,NE NW SE SW,door open,Allow passage,Leave the hinged side clear so the leaf can rest against the wall
+10,Market town,Interactive,MI03,1x1,NE NW SE SW,shutters shut,Weather protection,Cover a matching window on an exposed elevation to keep weather out
+10,Market town,Interactive,MI04,1x1,NE NW SE SW,shutters open,Daylight,Keep the adjoining wall clear so the leaves can fold back for daylight
+10,Market town,Interactive,MI05,2x1,NE NW SE SW,gate shut,Close perimeter,Span a fenced entrance to contain livestock or control access
+10,Market town,Interactive,MI06,2x1,NE NW SE SW,gate open,Allow vehicles,Keep both side arcs free so carts can pass through
+10,Market town,Interactive,MI07,3x2,NE NW SE SW,drawbridge raised,Retract crossing,Mount at the inner bank facing a crossing to cut off access
+10,Market town,Interactive,MI08,3x2,NE NW SE SW,drawbridge down,Allow crossing,Match the far abutment height so wheels can cross without a step
+10,Market town,Interactive,MI09,2x1,NE NW SE SW,portcullis,Secure checkpoint,Fit vertical guides in a gate passage with overhead room to lift the grille
+10,Market town,Interactive,MI10,1x1,NE NW SE SW,lever,Operate mechanism,Place on the defended side within reach and sight of the mechanism
+10,Market town,Interactive,MI11,1x1,NE NW SE SW,ladder,Vertical access,Rest against a stable ledge with a free landing at both ends for climbing
+10,Market town,Interactive,MI12,3x2,NE NW SE SW,wagon,Freight transport,Leave turning space at a freight stop so the team can depart
+10,Market town,Interactive,MI13,2x1,NE NW SE SW,awning open,Shelter goods,Extend above the sales counter with headroom for customers and clear cart lanes
+10,Market town,Interactive,MI14,2x1,NE NW SE SW,awning folded,Pack up stall,Fold against the stall frame after trading to reopen the walking space
+11,Walled city,Defences,CD01,2x1,NE NW SE SW,palisade,Timber perimeter,Enclose the outer boundary where timber is easier to replace than stone
+11,Walled city,Defences,CD02,2x1,NE NW SE SW,straight stone wall,Stone perimeter,Join matching runs between towers to keep the perimeter sealed
+11,Walled city,Defences,CD03,1x1,NE NW SE SW,stone corner,Wall junction,Join perpendicular runs to close an exposed bend
+11,Walled city,Defences,CD04,1x1,NE NW SE SW,end pier,Wall termination,Cap a wall at a controlled opening so the masonry terminates cleanly
+11,Walled city,Defences,CD05,2x1,NE NW SE SW,breached wall,Breach access,Align with a damaged approach where attackers could enter through the gap
+11,Walled city,Defences,CD06,2x2,NE NW SE SW,round tower,Flanking lookout,Place on an outward bend to give sentries overlapping views
+11,Walled city,Defences,CD07,2x2,NE NW SE SW,square tower,Defensive platform,Anchor a straight stretch to provide a platform for defenders
+11,Walled city,Defences,CD08,3x2,NE NW SE SW,gatehouse open,Visitor entry,Align the passage with a road and leave both approaches clear for traffic
+11,Walled city,Defences,CD09,3x2,NE NW SE SW,gatehouse closed,Entry control,Block the same road at night so visitors must wait outside
+11,Walled city,Defences,CD10,3x2,NE NW SE SW,gatehouse barred,Lockdown,Face the bar inward so only defenders can release it
+11,Walled city,Defences,CD11,2x2,NE NW SE SW,timber watchtower,Early warning,Choose high ground with a clear view along the approach road
+11,Walled city,Defences,CD12,3x1,NE NW SE SW,wall walk,Patrol route,Link tower landings at equal height so guards can patrol continuously
+11,Walled city,Defences,CD13,2x1,NE NW SE SW,battlements,Defender cover,Line the outward edge of a raised walk to shelter defenders
+11,Walled city,Defences,CD14,2x1,NE NW SE SW,repair scaffold,Wall maintenance,Set against the damaged inner face so workers can reach the breach
+12,Walled city,Buildings,CB01,2x2,NE NW SE SW,poor lean-to,Worker shelter,Tuck beside a workshop with its own entrance so workers can reach shelter
+12,Walled city,Buildings,CB02,2x2,NE NW SE SW,poor hovel,Low-cost housing,Face a narrow residential lane to keep the main road open
+12,Walled city,Buildings,CB03,2x2,NE NW SE SW,poor turf hut,Earth-insulated shelter,Use a drained grassy plot where turf can cover the roof without pooling water
+12,Walled city,Buildings,CB04,2x2,NE NW SE SW,poor shack,Temporary housing,Place near a work yard so residents can carry supplies a short distance
+12,Walled city,Buildings,CB05,3x2,NE NW SE SW,common cottage,Family dwelling,Face a local lane and leave room behind for a garden
+12,Walled city,Buildings,CB06,3x2,NE NW SE SW,common gabled home,Narrow-front dwelling,Align the gable with a narrow frontage to conserve street space
+12,Walled city,Buildings,CB07,3x2,NE NW SE SW,common longhouse,Shared dwelling,Run along a wide plot so several households can share access
+12,Walled city,Buildings,CB08,3x2,NE NW SE SW,common dormer home,Upper-floor lodging,Face dormers toward an open lane to bring daylight upstairs
+12,Walled city,Buildings,CB09,4x3,NE NW SE SW,rich villa,Wealthy residence,Set behind a garden wall to give the household privacy
+12,Walled city,Buildings,CB10,4x3,NE NW SE SW,rich turret house,Prominent townhouse,Use a prominent corner where the turret overlooks two approaches
+12,Walled city,Buildings,CB11,4x3,NE NW SE SW,rich manor,Estate residence,Set back from the road to allow a formal entrance court
+12,Walled city,Buildings,CB12,4x3,NE NW SE SW,rich courtyard house,Private compound,Connect the court entrance to a wide lane so carts can turn inside
+12,Walled city,Buildings,CB13,4x3,NE NW SE SW,inn,Traveller lodging,Face the main approach near a stable so travellers can stop before entering the square
+12,Walled city,Buildings,CB14,3x2,NE NW SE SW,smithy,Metalwork,Place beside a service road with open space around the chimney to limit fire spread
+12,Walled city,Buildings,CB15,4x3,NE NW SE SW,temple,Worship,Front a quiet plaza so worshippers can gather outside
+12,Walled city,Buildings,CB16,4x3,NE NW SE SW,market hall,Trading,Face the square with a rear delivery lane to separate shoppers from carts
+12,Walled city,Buildings,CB17,4x3,NE NW SE SW,warehouse,Bulk storage,Place near a freight entrance with turning room for loaded wagons
+12,Walled city,Buildings,CB18,3x3,NE NW SE SW,windmill,Grain milling,Set on exposed high ground clear of roofs so the sails catch wind
+12,Walled city,Buildings,CB19,2x2,NE NW SE SW,guard post,Arrival inspection,Flank a gate with a view down the road to inspect arrivals
+12,Walled city,Buildings,CB20,2x1,NE NW SE SW,thatch roof,Rustic roofing,Fit to a simple timber bay away from forge sparks because straw catches easily
+12,Walled city,Buildings,CB21,2x1,NE NW SE SW,slate roof,Heavy roofing,Fit above reinforced masonry where the heavier covering has support
+12,Walled city,Buildings,CB22,2x1,NE NW SE SW,timber wall,Framed facade,Join matching frame posts on a dry sill to keep wood off wet soil
+12,Walled city,Buildings,CB23,2x1,NE NW SE SW,stone wall,Masonry facade,Use as a supporting lower bay under a heavy roof to distribute its load
+12,Walled city,Buildings,CB24,2x1,NE NW SE SW,snow roof,Winter roofing,Match adjacent winter roof pitches and leave an uneven drift along exposed eaves
+13,Walled city,Streets,CS01,1x1,NE NW SE SW,cobbles,Heavy traffic,Continue along busy routes to give cart wheels a firm surface
+13,Walled city,Streets,CS02,1x1,NE NW SE SW,ragged mud,Unpaved route,Blend into wheel ruts near unpaved entrances where traffic churns wet soil
+13,Walled city,Streets,CS03,1x1,NE NW SE SW,paving to grass,Verge transition,Turn the grass toward an open verge to soften the edge of paving
+13,Walled city,Streets,CS04,1x1,NE NW SE SW,paving to snow,Winter transition,Turn snow toward the sheltered margin where foot traffic leaves it undisturbed
+13,Walled city,Streets,CS05,2x2,NE NW SE SW,well,Water supply,Choose a clean central yard away from drains so residents can draw water
+13,Walled city,Streets,CS06,2x2,NE NW SE SW,fountain,Public gathering,Center in a plaza with a clear walking ring so crowds can pass
+13,Walled city,Streets,CS07,2x1,NE NW SE SW,notice board,Quest notices,Face the main approach beside a gathering place so notices are easy to read
+13,Walled city,Streets,CS08,2x1,NE NW SE SW,produce stall,Food sales,Line a square near the delivery lane so fresh goods can be replenished
+13,Walled city,Streets,CS09,2x1,NE NW SE SW,cloth stall,Textile sales,Use a dry frontage with space to browse so cloth stays clear of mud
+13,Walled city,Streets,CS10,2x1,NE NW SE SW,cart,Local deliveries,Park parallel to a loading frontage so wheels stay clear of through traffic
+13,Walled city,Streets,CS11,1x1,NE NW SE SW,lamp post,Night lighting,Light a junction or stair foot where pedestrians need to see changes in direction
+13,Walled city,Streets,CS12,1x1,NE NW SE SW,sign,Wayfinding,Turn toward approaching travellers before a junction so they can choose a route
+13,Walled city,Streets,CS13,2x1,NE NW SE SW,hay,Animal fodder,Keep under cover near animal pens and away from sparks to protect fodder
+13,Walled city,Streets,CS14,2x1,NE NW SE SW,firewood,Fuel reserve,Stack against a dry house wall near its door and off the street for easy carrying
+13,Walled city,Streets,CS15,2x1,NE NW SE SW,crate cluster,Packed goods,Group at a warehouse loading edge with a clear handling aisle
+13,Walled city,Streets,CS16,2x1,NE NW SE SW,barrel cluster,Liquid storage,Stand on level ground beside a cellar entrance so deliveries travel a short distance
+14,Walled city,Furniture,CF01,3x2,NE NW SE SW,grand hearth,Communal heating,Build into an exterior stone wall with chimney clearance and an open gathering area
+14,Walled city,Furniture,CF02,4x1,NE NW SE SW,long table,Group meals,Run down the hall axis with side aisles for serving meals
+14,Walled city,Furniture,CF03,3x1,NE NW SE SW,bench,Shared seating,Set along a table edge with room behind for diners to stand
+14,Walled city,Furniture,CF04,2x1,NE NW SE SW,bunk,Shared sleeping,Line barracks walls with a clear middle aisle for rapid muster
+14,Walled city,Furniture,CF05,2x1,NE NW SE SW,bed,Private rest,Use a quiet dry wall away from entrances to keep sleepers clear of traffic
+14,Walled city,Furniture,CF06,1x1,NE NW SE SW,chest,Personal storage,Place at a bed foot with free lid clearance for personal storage
+14,Walled city,Furniture,CF07,2x1,NE NW SE SW,shelf,General storage,Set against a dry wall with accessible frontage for provisions
+14,Walled city,Furniture,CF08,2x1,NE NW SE SW,weapon rack,Weapon storage,Face the muster aisle near the exit so weapons can be collected quickly
+14,Walled city,Furniture,CF09,1x1,NE NW SE SW,armour stand,Armour display,Place beside an equipment bench with space to put armour on
+14,Walled city,Furniture,CF10,1x1,NE NW SE SW,anvil,Metal shaping,Keep close to the forge but outside the walking route to reduce hot metal travel
+14,Walled city,Furniture,CF11,3x2,NE NW SE SW,forge,Metal heating,Vent through an exterior wall over stone flooring to contain sparks
+14,Walled city,Furniture,CF12,2x1,NE NW SE SW,kitchen counter,Food preparation,Place between pantry and cooking range to shorten preparation trips
+14,Walled city,Furniture,CF13,2x1,NE NW SE SW,cooking range,Cooking,Back onto a flue beside the prep area so smoke leaves the kitchen
+14,Walled city,Furniture,CF14,1x1,NE NW SE SW,trophy stand,Achievement display,Set in a lit recess along the display route so trophies can be inspected
+14,Walled city,Furniture,CF15,1x1,NE NW SE SW,banner,Guild identity,Hang above a clear wall bay to mark allegiance without obscuring doors
+14,Walled city,Furniture,CF16,3x2,NE NW SE SW,rug,Floor covering,Center under a gathering area away from sparks to define the seating group
+14,Walled city,Furniture,CF17,2x1,NE NW SE SW,horse manger,Horse feeding,Fix along the stall front where grooms can feed horses from the aisle
+14,Walled city,Furniture,CF18,1x1,NE NW SE SW,training dummy,Combat practice,Reserve an open yard with a free swing radius to protect passersby
+15,Walled city,Interactive,CI01,1x1,NE NW SE SW,door shut,Restrict access,Fit a framed threshold to restrict entry
+15,Walled city,Interactive,CI02,1x1,NE NW SE SW,door open,Allow passage,Leave the hinged side clear so the leaf can rest against the wall
+15,Walled city,Interactive,CI03,1x1,NE NW SE SW,shutters shut,Weather protection,Cover a matching window on an exposed elevation to keep weather out
+15,Walled city,Interactive,CI04,1x1,NE NW SE SW,shutters open,Daylight,Keep the adjoining wall clear so the leaves can fold back for daylight
+15,Walled city,Interactive,CI05,2x1,NE NW SE SW,gate shut,Close perimeter,Span a fenced entrance to contain livestock or control access
+15,Walled city,Interactive,CI06,2x1,NE NW SE SW,gate open,Allow vehicles,Keep both side arcs free so carts can pass through
+15,Walled city,Interactive,CI07,3x2,NE NW SE SW,drawbridge raised,Retract crossing,Mount at the inner bank facing a crossing to cut off access
+15,Walled city,Interactive,CI08,3x2,NE NW SE SW,drawbridge down,Allow crossing,Match the far abutment height so wheels can cross without a step
+15,Walled city,Interactive,CI09,2x1,NE NW SE SW,portcullis,Secure checkpoint,Fit vertical guides in a gate passage with overhead room to lift the grille
+15,Walled city,Interactive,CI10,1x1,NE NW SE SW,lever,Operate mechanism,Place on the defended side within reach and sight of the mechanism
+15,Walled city,Interactive,CI11,1x1,NE NW SE SW,ladder,Vertical access,Rest against a stable ledge with a free landing at both ends for climbing
+15,Walled city,Interactive,CI12,3x2,NE NW SE SW,wagon,Freight transport,Leave turning space at a freight stop so the team can depart
+15,Walled city,Interactive,CI13,2x1,NE NW SE SW,awning open,Shelter goods,Extend above the sales counter with headroom for customers and clear cart lanes
+15,Walled city,Interactive,CI14,2x1,NE NW SE SW,awning folded,Pack up stall,Fold against the stall frame after trading to reopen the walking space
+16,Guild hall,Defences,GD01,2x1,NE NW SE SW,palisade,Timber perimeter,Enclose the outer boundary where timber is easier to replace than stone
+16,Guild hall,Defences,GD02,2x1,NE NW SE SW,straight stone wall,Stone perimeter,Join matching runs between towers to keep the perimeter sealed
+16,Guild hall,Defences,GD03,1x1,NE NW SE SW,stone corner,Wall junction,Join perpendicular runs to close an exposed bend
+16,Guild hall,Defences,GD04,1x1,NE NW SE SW,end pier,Wall termination,Cap a wall at a controlled opening so the masonry terminates cleanly
+16,Guild hall,Defences,GD05,2x1,NE NW SE SW,breached wall,Breach access,Align with a damaged approach where attackers could enter through the gap
+16,Guild hall,Defences,GD06,2x2,NE NW SE SW,round tower,Flanking lookout,Place on an outward bend to give sentries overlapping views
+16,Guild hall,Defences,GD07,2x2,NE NW SE SW,square tower,Defensive platform,Anchor a straight stretch to provide a platform for defenders
+16,Guild hall,Defences,GD08,3x2,NE NW SE SW,gatehouse open,Visitor entry,Align the passage with a road and leave both approaches clear for traffic
+16,Guild hall,Defences,GD09,3x2,NE NW SE SW,gatehouse closed,Entry control,Block the same road at night so visitors must wait outside
+16,Guild hall,Defences,GD10,3x2,NE NW SE SW,gatehouse barred,Lockdown,Face the bar inward so only defenders can release it
+16,Guild hall,Defences,GD11,2x2,NE NW SE SW,timber watchtower,Early warning,Choose high ground with a clear view along the approach road
+16,Guild hall,Defences,GD12,3x1,NE NW SE SW,wall walk,Patrol route,Link tower landings at equal height so guards can patrol continuously
+16,Guild hall,Defences,GD13,2x1,NE NW SE SW,battlements,Defender cover,Line the outward edge of a raised walk to shelter defenders
+16,Guild hall,Defences,GD14,2x1,NE NW SE SW,repair scaffold,Wall maintenance,Set against the damaged inner face so workers can reach the breach
+17,Guild hall,Buildings,GB01,2x2,NE NW SE SW,poor lean-to,Worker shelter,Tuck beside a workshop with its own entrance so workers can reach shelter
+17,Guild hall,Buildings,GB02,2x2,NE NW SE SW,poor hovel,Low-cost housing,Face a narrow residential lane to keep the main road open
+17,Guild hall,Buildings,GB03,2x2,NE NW SE SW,poor turf hut,Earth-insulated shelter,Use a drained grassy plot where turf can cover the roof without pooling water
+17,Guild hall,Buildings,GB04,2x2,NE NW SE SW,poor shack,Temporary housing,Place near a work yard so residents can carry supplies a short distance
+17,Guild hall,Buildings,GB05,3x2,NE NW SE SW,common cottage,Family dwelling,Face a local lane and leave room behind for a garden
+17,Guild hall,Buildings,GB06,3x2,NE NW SE SW,common gabled home,Narrow-front dwelling,Align the gable with a narrow frontage to conserve street space
+17,Guild hall,Buildings,GB07,3x2,NE NW SE SW,common longhouse,Shared dwelling,Run along a wide plot so several households can share access
+17,Guild hall,Buildings,GB08,3x2,NE NW SE SW,common dormer home,Upper-floor lodging,Face dormers toward an open lane to bring daylight upstairs
+17,Guild hall,Buildings,GB09,4x3,NE NW SE SW,rich villa,Wealthy residence,Set behind a garden wall to give the household privacy
+17,Guild hall,Buildings,GB10,4x3,NE NW SE SW,rich turret house,Prominent townhouse,Use a prominent corner where the turret overlooks two approaches
+17,Guild hall,Buildings,GB11,4x3,NE NW SE SW,rich manor,Estate residence,Set back from the road to allow a formal entrance court
+17,Guild hall,Buildings,GB12,4x3,NE NW SE SW,rich courtyard house,Private compound,Connect the court entrance to a wide lane so carts can turn inside
+17,Guild hall,Buildings,GB13,4x3,NE NW SE SW,great hall,Guild assembly,Anchor the main approach on the far side of the yard so members can assemble
+17,Guild hall,Buildings,GB14,4x3,NE NW SE SW,barracks,Member lodging,Adjoin the drill yard with a direct route to equipment for rapid muster
+17,Guild hall,Buildings,GB15,3x2,NE NW SE SW,forge,Equipment repair,Face a stone work court downwind of the stables to limit sparks near hay
+17,Guild hall,Buildings,GB16,4x3,NE NW SE SW,stables,Horse care,Open onto the outer gate so horses avoid crowded interiors
+17,Guild hall,Buildings,GB17,4x3,NE NW SE SW,trophy hall,Exhibit victories,Connect to the great hall along the visitors’ route so trophies are visible
+17,Guild hall,Buildings,GB18,4x3,NE NW SE SW,kitchens,Meal service,Share a service entrance with the great hall to shorten meal delivery
+17,Guild hall,Buildings,GB19,4x3,NE NW SE SW,training yard,Drill practice,Enclose between barracks and armour storage with room for safe weapon practice
+17,Guild hall,Buildings,GB20,2x1,NE NW SE SW,thatch roof,Rustic roofing,Fit to a simple timber bay away from forge sparks because straw catches easily
+17,Guild hall,Buildings,GB21,2x1,NE NW SE SW,slate roof,Heavy roofing,Fit above reinforced masonry where the heavier covering has support
+17,Guild hall,Buildings,GB22,2x1,NE NW SE SW,timber wall,Framed facade,Join matching frame posts on a dry sill to keep wood off wet soil
+17,Guild hall,Buildings,GB23,2x1,NE NW SE SW,stone wall,Masonry facade,Use as a supporting lower bay under a heavy roof to distribute its load
+17,Guild hall,Buildings,GB24,2x1,NE NW SE SW,snow roof,Winter roofing,Match adjacent winter roof pitches and leave an uneven drift along exposed eaves
+18,Guild hall,Streets,GS01,1x1,NE NW SE SW,cobbles,Heavy traffic,Continue along busy routes to give cart wheels a firm surface
+18,Guild hall,Streets,GS02,1x1,NE NW SE SW,ragged mud,Unpaved route,Blend into wheel ruts near unpaved entrances where traffic churns wet soil
+18,Guild hall,Streets,GS03,1x1,NE NW SE SW,paving to grass,Verge transition,Turn the grass toward an open verge to soften the edge of paving
+18,Guild hall,Streets,GS04,1x1,NE NW SE SW,paving to snow,Winter transition,Turn snow toward the sheltered margin where foot traffic leaves it undisturbed
+18,Guild hall,Streets,GS05,2x2,NE NW SE SW,well,Water supply,Choose a clean central yard away from drains so residents can draw water
+18,Guild hall,Streets,GS06,2x2,NE NW SE SW,fountain,Public gathering,Center in a plaza with a clear walking ring so crowds can pass
+18,Guild hall,Streets,GS07,2x1,NE NW SE SW,notice board,Quest notices,Face the main approach beside a gathering place so notices are easy to read
+18,Guild hall,Streets,GS08,2x1,NE NW SE SW,produce stall,Food sales,Line a square near the delivery lane so fresh goods can be replenished
+18,Guild hall,Streets,GS09,2x1,NE NW SE SW,cloth stall,Textile sales,Use a dry frontage with space to browse so cloth stays clear of mud
+18,Guild hall,Streets,GS10,2x1,NE NW SE SW,cart,Local deliveries,Park parallel to a loading frontage so wheels stay clear of through traffic
+18,Guild hall,Streets,GS11,1x1,NE NW SE SW,lamp post,Night lighting,Light a junction or stair foot where pedestrians need to see changes in direction
+18,Guild hall,Streets,GS12,1x1,NE NW SE SW,sign,Wayfinding,Turn toward approaching travellers before a junction so they can choose a route
+18,Guild hall,Streets,GS13,2x1,NE NW SE SW,hay,Animal fodder,Keep under cover near animal pens and away from sparks to protect fodder
+18,Guild hall,Streets,GS14,2x1,NE NW SE SW,firewood,Fuel reserve,Stack against a dry house wall near its door and off the street for easy carrying
+18,Guild hall,Streets,GS15,2x1,NE NW SE SW,crate cluster,Packed goods,Group at a warehouse loading edge with a clear handling aisle
+18,Guild hall,Streets,GS16,2x1,NE NW SE SW,barrel cluster,Liquid storage,Stand on level ground beside a cellar entrance so deliveries travel a short distance
+19,Guild hall,Furniture,GF01,3x2,NE NW SE SW,grand hearth,Communal heating,Build into an exterior stone wall with chimney clearance and an open gathering area
+19,Guild hall,Furniture,GF02,4x1,NE NW SE SW,long table,Group meals,Run down the hall axis with side aisles for serving meals
+19,Guild hall,Furniture,GF03,3x1,NE NW SE SW,bench,Shared seating,Set along a table edge with room behind for diners to stand
+19,Guild hall,Furniture,GF04,2x1,NE NW SE SW,bunk,Shared sleeping,Line barracks walls with a clear middle aisle for rapid muster
+19,Guild hall,Furniture,GF05,2x1,NE NW SE SW,bed,Private rest,Use a quiet dry wall away from entrances to keep sleepers clear of traffic
+19,Guild hall,Furniture,GF06,1x1,NE NW SE SW,chest,Personal storage,Place at a bed foot with free lid clearance for personal storage
+19,Guild hall,Furniture,GF07,2x1,NE NW SE SW,shelf,General storage,Set against a dry wall with accessible frontage for provisions
+19,Guild hall,Furniture,GF08,2x1,NE NW SE SW,weapon rack,Weapon storage,Face the muster aisle near the exit so weapons can be collected quickly
+19,Guild hall,Furniture,GF09,1x1,NE NW SE SW,armour stand,Armour display,Place beside an equipment bench with space to put armour on
+19,Guild hall,Furniture,GF10,1x1,NE NW SE SW,anvil,Metal shaping,Keep close to the forge but outside the walking route to reduce hot metal travel
+19,Guild hall,Furniture,GF11,3x2,NE NW SE SW,forge,Metal heating,Vent through an exterior wall over stone flooring to contain sparks
+19,Guild hall,Furniture,GF12,2x1,NE NW SE SW,kitchen counter,Food preparation,Place between pantry and cooking range to shorten preparation trips
+19,Guild hall,Furniture,GF13,2x1,NE NW SE SW,cooking range,Cooking,Back onto a flue beside the prep area so smoke leaves the kitchen
+19,Guild hall,Furniture,GF14,1x1,NE NW SE SW,trophy stand,Achievement display,Set in a lit recess along the display route so trophies can be inspected
+19,Guild hall,Furniture,GF15,1x1,NE NW SE SW,banner,Guild identity,Hang above a clear wall bay to mark allegiance without obscuring doors
+19,Guild hall,Furniture,GF16,3x2,NE NW SE SW,rug,Floor covering,Center under a gathering area away from sparks to define the seating group
+19,Guild hall,Furniture,GF17,2x1,NE NW SE SW,horse manger,Horse feeding,Fix along the stall front where grooms can feed horses from the aisle
+19,Guild hall,Furniture,GF18,1x1,NE NW SE SW,training dummy,Combat practice,Reserve an open yard with a free swing radius to protect passersby
+20,Guild hall,Interactive,GI01,1x1,NE NW SE SW,door shut,Restrict access,Fit a framed threshold to restrict entry
+20,Guild hall,Interactive,GI02,1x1,NE NW SE SW,door open,Allow passage,Leave the hinged side clear so the leaf can rest against the wall
+20,Guild hall,Interactive,GI03,1x1,NE NW SE SW,shutters shut,Weather protection,Cover a matching window on an exposed elevation to keep weather out
+20,Guild hall,Interactive,GI04,1x1,NE NW SE SW,shutters open,Daylight,Keep the adjoining wall clear so the leaves can fold back for daylight
+20,Guild hall,Interactive,GI05,2x1,NE NW SE SW,gate shut,Close perimeter,Span a fenced entrance to contain livestock or control access
+20,Guild hall,Interactive,GI06,2x1,NE NW SE SW,gate open,Allow vehicles,Keep both side arcs free so carts can pass through
+20,Guild hall,Interactive,GI07,3x2,NE NW SE SW,drawbridge raised,Retract crossing,Mount at the inner bank facing a crossing to cut off access
+20,Guild hall,Interactive,GI08,3x2,NE NW SE SW,drawbridge down,Allow crossing,Match the far abutment height so wheels can cross without a step
+20,Guild hall,Interactive,GI09,2x1,NE NW SE SW,portcullis,Secure checkpoint,Fit vertical guides in a gate passage with overhead room to lift the grille
+20,Guild hall,Interactive,GI10,1x1,NE NW SE SW,lever,Operate mechanism,Place on the defended side within reach and sight of the mechanism
+20,Guild hall,Interactive,GI11,1x1,NE NW SE SW,ladder,Vertical access,Rest against a stable ledge with a free landing at both ends for climbing
+20,Guild hall,Interactive,GI12,3x2,NE NW SE SW,wagon,Freight transport,Leave turning space at a freight stop so the team can depart
+20,Guild hall,Interactive,GI13,2x1,NE NW SE SW,awning open,Shelter goods,Extend above the sales counter with headroom for customers and clear cart lanes
+20,Guild hall,Interactive,GI14,2x1,NE NW SE SW,awning folded,Pack up stall,Fold against the stall frame after trading to reopen the walking space
