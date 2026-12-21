@@ -71,6 +71,17 @@ const COND = (cond, place) => !cond ? '' : `{ const g = q.guild, DAY = 1800, HR 
 const BKEY = {camp: 'bivouac', fwdcamp: 'camp'};
 const COND_WORD = {storm: ' in a storm', rain: ' in the rain', snow: ' in snow', night: ' at night'};
 /* each scene's set-up, run in the page (q is window.__iq, wait(ms) waits): it returns a line about what was set up, or null */
+// BIG=1: the veteran grown to the owner's size (21 Dec, his "Yes to all three"): 55 heroes, rank A, every room and lodging at its top tier,
+// the Garrison Ward and the five wings, so the hall, its raids and the map are measured as his phone draws them, not a guild of six
+const BIG = !!process.env.BIG;
+const GROW = `(async () => { const q = window.__iq, g = q.guild, H = await import('/src/sim/hall.js'), W = await import('/src/sim/wings.js');
+  g.realm.rank = 'A'; g.renown = Math.max(g.renown || 0, 220000); g.gold = Math.max(g.gold || 0, 400000);
+  for (const id of Object.keys(H.ROOMS)) g.rooms[id] = H.maxTier(id);
+  const T = W.fixWings(g); for (const id of Object.keys(W.WINGS)) T[id] = {start: 0, done: 0};
+  const H0 = g.heroes, base = Object.keys(H0).filter(n => !['Brann','Wren','Odrin','Brynja'].includes(n)), F = ['Aldric','Bera','Cedd','Dagna','Eadric','Faye','Godwin','Hilde','Ivo','Jorun','Kenric','Leofa','Mael','Nessa','Osgar','Petra','Quill','Rowan','Sigrid','Tamsin','Ulric','Vala','Wystan','Yrsa','Zoran'];
+  let i = 0; while (Object.keys(H0).length < 55 && base.length){ const src = H0[base[i % base.length]], nm = F[i % F.length] + ' ' + String.fromCharCode(65 + Math.floor(i / F.length)) + 'ale';
+    if (!H0[nm]){ const h = JSON.parse(JSON.stringify(src)); h.name = nm; h.job = h.job || 'party'; H0[nm] = h; } i++; }
+  g.realm.trip = null; if (g.squads) g.squads.list = []; return Object.keys(H0).length + ' heroes, rank ' + g.realm.rank + ', rooms ' + Object.entries(g.rooms).map(([k, v]) => k + ' ' + v).join(' ') + ', wings ' + Object.keys(T).length; })()`;
 const SETUP = {
   // a town stood in, at its square at the usual zoom, its people about (as tools/roofsnow352.cjs)
   town: place => `const g = q.guild; q.run = null; q.hud.watchScene = false; q.hud.modal = null;
@@ -131,9 +142,9 @@ const SETUP = {
     return q.hud.mode === 'scene' ? 'the first of ' + C.show.length + ' bouts, watched' : null;`,
   // a raid on the Guild Quarter, watched (as tools/raidhallshots.cjs): ten raiders at 40 against eight at 30
   raid: () => `const g = q.guild, IT = await import('/src/sim/items.js'), RG = await import('/src/sim/rng.js'), r = RG.rng(3), kit = (c, lv) => IT.starterKit(r, c, lv);
-    q.run = null; g.realm.trip = null; g.realm.seatAsk = null; g.realm.welcomed = true; g.realm.rank = 'B'; q.hud.watchScene = false;
+    q.run = null; g.realm.trip = null; g.realm.seatAsk = null; g.realm.welcomed = true; g.realm.rank = ${BIG ? "'A'" : "'B'"}; q.hud.watchScene = false;
     const names = ['Brann', 'Wren', 'Odrin', 'Brynja', 'Sela', 'Tor', 'Ilsa', 'Garr'], cls = ['knight', 'ranger', 'mage', 'berserker', 'cleric', 'paladin', 'rogue', 'bard'];
-    const inputs = {seed: 4242, level: 30, rank: 'B', rooms: {vault: 3, barracks: 3, yard: 3, tavern: 3, archive: 3, trophy: 3, chapel: 3, infirmary: 3, forge: 3, armoury: 3, maproom: 2}, vt: 3, scouted: true, wardens: [{name: 'Gareth', cls: 'knight', lv: 28, post: 'gate', room: 'gate', role: 'warden', k: .6}],
+    const inputs = {seed: 4242, level: 30, rank: ${BIG ? "'A'" : "'B'"}, rooms: ${BIG ? 'Object.assign({}, g.rooms)' : '{vault: 3, barracks: 3, yard: 3, tavern: 3, archive: 3, trophy: 3, chapel: 3, infirmary: 3, forge: 3, armoury: 3, maproom: 2}'}, vt: 3, scouted: true, wardens: [{name: 'Gareth', cls: 'knight', lv: 28, post: 'gate', room: 'gate', role: 'warden', k: .6}],
       defenders: Array.from({length: ${+process.env.RAIDN || 8}}, (_, i) => ({name: names[i % 8] + (i < 8 ? '' : ' ' + (i >> 3)), cls: cls[i % 8], lv: 30, acumen: .7, post: i ? 'home' : 'guard', room: 'great', gear: kit(cls[i % 8], 30)})),
       raiders: Array.from({length: ${+process.env.RAIDERS || 10}}, (_, i) => ['knight', 'berserker', 'mage', 'ranger', 'cleric', 'rogue', 'knight', 'paladin', 'berserker', 'warlock'][i % 10]).map(cl => ({cls: cl, lv: 40})), rival: {name: 'The Iron Pact', cols: ['#a02020', '#e0c040']}};
     const RR = g.realm.raids || (g.realm.raids = {}); RR.replays = (RR.replays || []).concat([{at: 777000, day: 1, name: 'The Iron Pact', cols: inputs.rival.cols, won: false, inputs}]);
@@ -163,6 +174,7 @@ const SETUP = {
   await p.reload(); await p.waitForFunction(() => window.__iq && window.__iq.guild, null, {timeout: 120000}); await p.waitForTimeout(2500);
   for (let i = 0; i < 20 && await p.evaluate(() => window.__iq.start && window.__iq.start.on); i++){ await p.keyboard.press('Enter'); await p.waitForTimeout(1500); }
   await p.evaluate(() => { const g = window.__iq.guild; g.realm.welcomed = true; setInterval(() => { const A = g.realm.seatAsk; if (A && !A.answer) A.answer = 'later'; }, 300); });
+  if (BIG) console.log('guild grown to the owner\'s size: ' + await p.evaluate(GROW));      /* (BIG=1: as tools/sceneframe.cjs's GROW says) */
   if (process.env.POST_EVAL) await p.evaluate(process.env.POST_EVAL);      // (a probe's own switch set in the game itself, e.g. a setting: POST_EVAL='__iq.guild.settings.tcrowd = 1')
   const cdp = await c.newCDPSession(p);
   // the interface's calls apart (hud.draw); the rest of the frame is the scene's, its bakes and the frame's composite
