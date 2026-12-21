@@ -22,11 +22,11 @@ const corpus = label => { const dir = path.join(ROOT, 'tools/savecorpus'), b = f
     const gh = q.hall && (q.hall.objs || []).find(o => o.type === 'grandhearth');
     return {mode: q.hud.mode, G: G && [G.x, G.y, G.w, G.h], hearth: gh && [gh.x, gh.y], gl: GL ? {on: GL.on, why: GL.why || null} : null, rank: g.realm.rank}; });
   console.log('hall', JSON.stringify(info));
-  await p.evaluate(async () => { const Ld = await import('/src/sim/ladder.js'), g = window.__iq.guild; for (let i = 0; i < 40 && Ld.nextNote(g); i++) Ld.dropNote(g); window.__iq.hud.modal = null; });      // (the what's-new notes put by, so nothing covers the hall)
-  const shot = async (name, cam, z) => { await p.evaluate(([cam, z]) => { const q = window.__iq; q.hud.modal = null; q.zoom(z, 'hall'); q.hall.cam = cam; }, [cam, z]); await p.waitForTimeout(3500); await p.screenshot({path: `${OUT}/${name}.png`}); const J = await p.screenshot({type: 'jpeg', quality: 85}), B = J.toString('base64'); console.log('shot', name, cam, z, B.length);
+  await p.evaluate(async () => { const Ld = await import('/src/sim/ladder.js'), g = window.__iq.guild; for (let i = 0; i < 40 && Ld.nextNote(g); i++) Ld.dropNote(g); });      // (the what's-new notes put by, so nothing covers the hall)
+  const shot = async (name, cam, z) => { await p.evaluate(([cam, z]) => { const q = window.__iq; if (q.hud.mode !== 'hall') q.hud.open({k: 'hallmap'}); q.zoom(z, 'hall'); q.hall.cam = cam; }, [cam, z]); await p.waitForTimeout(3500); await p.screenshot({path: `${OUT}/${name}.png`}); const J = await p.screenshot({type: 'jpeg', quality: 85}), B = J.toString('base64'); const mode = await p.evaluate(() => window.__iq.hud.mode); console.log('shot', name, cam, z, mode, B.length);
     for (let i = 0; i < B.length; i += 8000) console.log(`IMG ${name} ${i/8000|0} ${B.slice(i, i + 8000)}`); };      // (the run's files cannot be fetched from the sessions' machines: the picture in the log)
   const G = info.G, H0 = info.hearth;
   if (G){ await shot('hall414-nave', [G[0] + G[2]/2, G[1] + G[3]/2], null); await shot('hall414-tables', [G[0] + 10, G[1] + G[3]/2], 1.6); }
-  if (H0){ await shot('hall414-hearth', [H0[0] + 3.5, H0[1] + 1.5], 2); await shot('hall414-hearth-default', [H0[0] + 3.5, H0[1] + 1.5], null); await shot('hall414-hearth-up', [H0[0] + 1, H0[1] - 1], 2); }
+  if (H0){ await shot('hall414-hearth', [H0[0] + 2.5, H0[1] - .5], 2); await shot('hall414-hearth-default', [H0[0] + 3, H0[1]], null); }
   await b.close(); console.log('probe done');
 })().catch(e => { console.log('probe failed', e); process.exit(0); });
