@@ -245,7 +245,7 @@ export function buildArea(seed, map, land){
       const seats = SP.map(q => q.ap.slice()); spots.seatSpots = SP.map(q => ({ap: q.ap, sx: q.sx, sy: q.sy, fc: q.fc, back: q.back, dk: q.dk, h: q.h, rest: q.rest, type: q.type, of: {type: q.of.type, x: q.of.x, y: q.of.y}}));      // (the seat itself, for the view: a sitter on it, iq-m5-285)
       spots.fire = [cx + .5, cy + .5]; spots.seats = seats; spots.beds = beds; spots.litters = litters; spots.pot = [cx + 1.6, cy - .2]; spots.wood = [cx + 3.2, cy + 2.6]; spots.cart = spots.cartAt || [cx + 4.6, cy + 3.4]; delete spots.cartAt;
       spots.horse = [cx + 4.4, cy - 2.2]; spots.watch = [cx + .5, cy - 2.2]; spots.set = spots.fire; spots.camp = spots.fire; spots.tentA = [cx - 4.5, cy - .5]; spots.tentB = [cx + 3.5, cy - .5];
-      spots.edge = [cx + 8.5, cy + 1.5]; spots.edgeW = [cx - 8.5, cy + .5]; spots.dark = [Math.min(W - 2, cx + 15.5), cy + 2.5]; spots.across = [cx + 7.5, ry(cx + 7) - 3]; spots.lane = [cx + .5, ry(cx) + 1];
+      spots.edge = [cx + 8.5, cy + 1.5]; spots.edgeW = [cx - 8.5, cy + .5]; spots.dark = [Math.min(W - 2, cx + 15.5), cy + 2.5]; spots.across = [cx - 8.5, ry(cx - 9) - 3];      /* (place9, the user: "what cannot be seen… doesnt exist": another guild's pitch up the road to the left, where the camp's own view takes it in; at cx + 7.5 it sat past the right edge of the screen) */ spots.lane = [cx + .5, ry(cx) + 1];
       spots.drill = [cx + .5, cy - 3.2]; spots.sky = [cx + .5, cy - 6];
     });
     keepFor(cx - 7, cy - 4, cx + 7, cy + 5);
