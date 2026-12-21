@@ -115,13 +115,17 @@ export function crowdStep(d, list, dt, o){
     const now = deepAt(w.x, w.y); if (now < CROWD.pin.deep){ w._pinT = 0; continue; }
     w._pinT = (w._pinT || 0) + dt; if (w._pinT < CROWD.pin.after) continue;
     let best = null; for (const r of CROWD.pin.rings) for (let k = 0; k < 12; k++){ const a = k*Math.PI/6 + (bid(w) % 7)*.13, x = w.x + Math.cos(a)*r, y = w.y + Math.sin(a)*r;
-      if (!open(x, y) || !open(x + Math.cos(a)*w._r, y + Math.sin(a)*w._r)) continue; const sc = deepAt(x, y) + .04*r; if (!best || sc < best[2]) best = [x, y, sc]; }
+      if (!open(x, y) || !open(x + Math.cos(a)*w._r, y + Math.sin(a)*w._r) || !clearTo(w.x, w.y, x, y, open)) continue; const sc = deepAt(x, y) + .04*r; if (!best || sc < best[2]) best = [x, y, sc]; }
     if (!best || best[2] >= now) continue;
     const dx = best[0] - w.x, dy = best[1] - w.y, l = Math.hypot(dx, dy), m = Math.min(l, CROWD.pin.speed*dt);
     if (open(w.x + dx/l*m, w.y + dy/l*m)){ w.x += dx/l*m; w.y += dy/l*m; } else { w.x = best[0]; w.y = best[1]; } w._shuf = .35;      /* (a step that would end in furniture goes the whole way to the free spot, 15 Dec) */ if (w.anim) w.anim.walk = (w.anim.walk || 0) + m; crowdStats.pinned = (crowdStats.pinned || 0) + 1; }
   for (let i = 0; i < B.length; i++){ const w = B[i]; if (w._mv){ w._vx = w.x - w._cx; w._vy = w.y - w._cy; } w._cx = w.x; w._cy = w.y; }
   crowdStats.frames++; crowdStats.bodies += B.length; if (t0) crowdStats.ms += performance.now() - t0;
 }
+/* the straight way from (ax, ay) to (bx, by) open all along (414: a guard pinned by a wall's end stepped the whole way
+   to a free spot round its corner, through the wall's last cell; tools/police/guardpaths397.mjs) */
+function clearTo(ax, ay, bx, by, open){ const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay)*8));
+  for (let k = 1; k < n; k++){ if (!open(ax + (bx - ax)*k/n, ay + (by - ay)*k/n)) return false; } return true; }
 /* q steps out of w's way: to the side away from w's line, else ahead along it (a narrow lane) */
 function give(w, q, ux, uy, sp, open){
   const cx = q.x - w.x, cy = q.y - w.y, min = (w._r || bodyR(w)) + (q._r || bodyR(q)) + .15; if (cx*cx + cy*cy > (min + sp*2)*(min + sp*2)) return;

@@ -126,7 +126,7 @@ export function dressEstate(x, o){
     for (let k = 0; k < 40; k++){ const t = hv(k, 11, 84), side = k % 4, off = 2 + Math.floor(hv(k, 12, 84)*3);
       const xx = side === 0 ? wx0 - off : side === 1 ? wx1 + off : Math.floor(wx0 + t*(wx1 - wx0)), yy = side === 2 ? wy0 - off : side === 3 ? wy1 + off : Math.floor(wy0 + t*(wy1 - wy0));
       if (!free(xx, yy)) continue; const [tk, tv] = trees[Math.floor(hv(k, 13, 84)*trees.length)]; if (tryPut(tk, xx, yy, tv) && hv(k, 14, 84) < .5) tryPut(tk, xx + 1, yy + 2, tv); }
-    for (let yy = 1; yy < H - 1; yy++) for (let xx = 1; xx < zx - 6; xx++){ if (!out(xx, yy) || !free(xx, yy)) continue;
+    for (let yy = 1; yy < H - 1; yy++) for (let xx = 1; xx < zx - 6; xx++){ if (!out(xx, yy) || !free(xx, yy) || inB(xx, yy)) continue;      // (never under a roof: the spread Quarter's great hall stands past the old wall's line, and grass grew by its hearth, 414)
       const f = smooth(xx, yy, 5, 85), r = hv(xx, yy, 86); if (f < .55 || r > (f - .55)*(rk <= 1 ? .9 : .6)) continue;
       const q = hv(xx, yy, 87); soft(winter ? (q < .6 ? 'f_tallgrass' : 'f_bracken') : rk <= 1 ? (q < .4 ? 'f_tallgrass' : q < .65 ? 'f_bracken' : q < .85 ? 'f_bush_berry' : 'f_fern') : (q < .55 ? 'f_tallgrass' : q < .8 ? 'f_bush_flower' : 'f_fern'), xx, yy); } }
   x.estate = stats; return stats;
