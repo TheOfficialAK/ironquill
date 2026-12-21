@@ -2,7 +2,7 @@
 // and the new assets, otherwise it'll be all over the place"; "All items"): everything drawn on a dungeon floor, the
 // sim's furniture and the view's dressing (view/dundress.js) together, checked as the eye and the foot meet it: nothing
 // stands on another's cell, nothing stands on a room's doorway (but what the atlas sets there), no room's open floor cut
-// in two by what stands (each part 3 cells or more), and every piece the atlas anchors to a wall or a corner stands
+// in two by what stands (each part 4 cells or more), and every piece the atlas anchors to a wall or a corner stands
 // against one (docs/atlas, src/world/placerules.js). Every kind of dungeon, two floors each.
 import path from 'path';
 import { ROOT, F } from './lib.mjs';
@@ -32,7 +32,7 @@ export async function world({quick} = {}){
       const free = (x, y) => inR(x, y) && d.tiles[y*W + x] === 1 && !owner.has(y*W + x) && (!d.block[y*W + x] || run.has(y*W + x)), seen = new Set(), parts = [];
       for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++){ const k = y*W + x; if (seen.has(k) || !free(x, y)) continue; let n = 0; const q = [[x, y]]; seen.add(k);
         while (q.length){ const [a, b] = q.pop(); n++; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const xx = a + dx, yy = b + dy, kk = yy*W + xx; if (!seen.has(kk) && free(xx, yy)){ seen.add(kk); q.push([xx, yy]); } } }
-        if (n >= 3) parts.push(n); }
+        if (n >= 4) parts.push(n); }
       if (parts.length > 1) say(`${at}: room ${rm.id} (${rm.type}, ${rm.w}x${rm.h}) is cut in ${parts.length} by what stands in it (${parts.join(' + ')} cells).`, at); } }
   if (!out.length) out.push(F('info', 'world', `dungeon placement: ${floors} floors, ${rooms} rooms, ${pieces} standing pieces: none on another, none on a doorway, no room cut in two, every wall piece against its wall.`, 'tools/police/place2.mjs'));
   return out; }

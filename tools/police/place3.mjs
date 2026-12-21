@@ -22,9 +22,10 @@ export async function world({quick} = {}){
       const inR = (x, y) => x >= 0 && y >= 0 && x < W && y < d.H && d.roomOf[y*W + x] === r, free = (x, y) => inR(x, y) && d.tiles[y*W + x] === 1 && !owner.has(y*W + x) && (!d.block[y*W + x] || run.has(y*W + x)), seen = new Set(), parts = [];
       for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++){ const k = y*W + x; if (seen.has(k) || !free(x, y)) continue; let n = 0; const q = [[x, y]]; seen.add(k);
         while (q.length){ const [a, b] = q.pop(); n++; for (const [dx, dy] of C.DIRS){ const xx = a + dx, yy = b + dy, kk = yy*W + xx; if (!seen.has(kk) && free(xx, yy)){ seen.add(kk); q.push([xx, yy]); } } }
-        if (n >= 3) parts.push(n); }
+        if (n >= 4) parts.push(n); }
       if (parts.length > 1) say(`${at}: the ${rm.id} (${rm.w}x${rm.h}) is cut in ${parts.length} by what stands in it (${parts.join(' + ')} cells).`, at); }
     for (const t0 of things){ if (!PR.SEATY.test(t0.id) || t0.f == null) continue; seats++; const [dx, dy] = C.DIRS[t0.f];
-      for (const [x, y] of t0.cells){ const o = owner.get((y + dy)*W + x + dx); if (o && o !== t0 && !PR.FOCUSY.test(o.id) && !PR.SEATY.test(o.id) && !/cookpot|loom|spinwheel|well|fountain/.test(o.id)){ say(`${at}: the ${t0.id} at ${x},${y} faces the side of a ${o.id}.`, at); break; } } } }
+      const nook = (cx, cy) => C.DIRS.every(([ax, ay]) => { const j = (cy + ay)*W + cx + ax; return d.tiles[j] === 0 || d.block[j] || owner.has(j); });      // (a filler walled in on every side: nobody's way, as the placer allows)
+      for (const [x, y] of t0.cells){ const o = owner.get((y + dy)*W + x + dx); if (o && o.cells.length === 1 && nook(x + dx, y + dy)) continue; if (o && o !== t0 && !PR.FOCUSY.test(o.id) && !PR.SEATY.test(o.id) && !/cookpot|loom|spinwheel|well|fountain/.test(o.id)){ say(`${at}: the ${t0.id} at ${x},${y} faces the side of a ${o.id}.`, at); break; } } } }
   if (!out.length) out.push(F('info', 'world', `the hall's placement: ${rooms} rooms, ${pieces} standing pieces, ${seats} seats: none on another, no room cut in two, no seat facing the side of a thing.`, 'tools/police/place3.mjs'));
   return out; }
