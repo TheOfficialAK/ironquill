@@ -31,6 +31,21 @@ export const BUDGET = {
   scene:    {calls: 1500, cv: 60,  what: 'a scene on the road'},
   sheet:    {calls: 400,  cv: 30,  what: 'a full-screen page'}};
 export const DEFAULT = {calls: 2500, cv: 120, what: 'a scene'};
+/* AT HIS SIZE (iq-m5-419; the owner, 21 Dec, after the Quarter at 8 to 10 frames a second on his iPhone 16 Pro with 55 heroes,
+   "Yes to all three": the deploy check measures the hall, raids and the map with a guild his size, and a draw budget at it stops a
+   deploy). The release check (tools/sceneframe.cjs BIG=1, in the full tier) grows the veteran to 55 heroes, rank A, every room,
+   lodging and wing at its top tier, and holds these on the graphics chip, on top of the scene's budget above:
+     draws: what the game's own guard counts a frame (view/frameguard.js: every piece, light and glow asked for, batched or
+            not), the median over a few seconds; the same on any machine, so it catches a scene grown heavier;
+     work:  the processor's own work a frame (ms, GitHub's machine at full speed), the median; it catches each piece grown dearer.
+   Measured 22 Dec on work-hall-batch (GitHub's runner, three runs: the hall 1,830 draws and 35 to 56 ms, the grounds 1,820 and 44
+   to 53, a raid of 16 on 31 defenders 2,770 and 63 to 92; the runner's own speed moves work by half again from run to run), given
+   about a third more draws and half again the slowest work seen. */
+export const BIG = {
+  hall:   {draws: 2400, work: 85,  what: 'the Guild Quarter at his size'},
+  estate: {draws: 2400, work: 80,  what: 'the estate at his size'},
+  raid:   {draws: 3700, work: 140, what: 'a raid of 16 on the Quarter at his size'},
+  realm:  {draws: 900,  work: 40,  what: 'the map of the realm at his size'}};
 /* the scene under a full-screen page: drawn once and left (main.js SCENE_HELD), so at most the frame's own composite */
 export const SHEET_SCENE = 40;
 export const budgetOf = k => BUDGET[k] || DEFAULT;

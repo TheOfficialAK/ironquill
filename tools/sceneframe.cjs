@@ -193,7 +193,7 @@ const SETUP = {
     const [b2, top] = await p.evaluate(() => { const D = globalThis.__DF, W = D.cvw; D.cvw = null; return [D.cv, Object.entries(W).sort((x, y) => y[1] - x[1]).slice(0, 5)]; });
     return {rate: +((b2 - a)/secs).toFixed(1), top}; };
   // every scene's stated budget, as the game itself has it (view/framebudget.js)
-  const BUD = await p.evaluate(async () => { const B = await import('/src/view/framebudget.js'); return {B: B.BUDGET, D: B.DEFAULT, S: B.SHEET_SCENE}; });
+  const BUD = await p.evaluate(async () => { const B = await import('/src/view/framebudget.js'); return {B: B.BUDGET, D: B.DEFAULT, S: B.SHEET_SCENE, G: B.BIG || {}}; });
   let SCENES = SCENES0.split(',');
   if (/^towns:/.test(SCENES0)){ const W = await import(require('url').pathToFileURL(path.join(ROOT, 'src/sim/world.js')).href);
     SCENES = (SCENES0 === 'towns:north' ? W.NORTH_PLACES.concat(W.HIDDEN_PLACES.filter(h => !W.NORTH_PLACES.some(n => n.id === h.id))) : W.PLACES).map(P => 'town:' + P.id); }
@@ -249,7 +249,7 @@ const SETUP = {
         for (const k in acc) acc[k] = n ? Math.round(acc[k]/n) : 0; G.texAt = null; G.fallAt = null; return {flushWhy: why, texAt: ta, fallAt: fa, ups: tr, on: G.on, why: G.why, lost: G.lost, pages: G.pages, layers: G.layers, resets: G.resets, shapes: G.shapes, shapesDiff: G.shapesDiff, big: G.big, texMB: G.texMB, mem: G.mem ? Object.assign({}, G.mem) : null, odd: Object.assign({}, G.odd), acc}; });
       GQ = G && G.on ? G.acc.quads : 0; if (!G || !G.on){ bad++; console.log(`   GPU mode not on: ${G ? G.why || 'no reason given' : 'no GL record'}`); }
       else console.log(`   GPU: ${G.acc.batches} batches a frame, ${G.acc.quads} quads, ${G.acc.uploads} copies to the chip (${G.acc.part || 0} of them only the part painted, ${Math.round((G.acc.upPx || 0)/1e3)}k px), ${G.acc.fall} calls on the scratch canvas in ${G.acc.layers} layers; pages ${G.pages} of ${G.layers || 6} (emptied ${G.resets || 0} times so far${G.mem ? `; the chip's ceiling (412): ${G.texMB} MB now, peak ${G.mem.peak} MB, ${G.mem.recycled} pages refilled, ${G.mem.evicted} big pictures given back, ${G.mem.pressed} asks to let go, ${G.mem.shrunk} times made shallower` : ''}), shapes on the chip ${G.shapes === false ? "no" : "yes"} (${JSON.stringify(G.shapesDiff)}), own textures ${G.big}, ${G.texMB} MB${Object.keys(G.odd).length ? '; blends it lacks: ' + JSON.stringify(G.odd) : ''}${G.lost ? '; context lost ' + G.lost : ''}`); console.log('   GPU batches broken by: ' + JSON.stringify(G.flushWhy)); if (G.texAt && G.texAt.length) console.log('   GPU picture changes by: ' + G.texAt.join(' | ')); if (G.fallAt && G.fallAt.length) console.log('   GPU scratch canvas by: ' + G.fallAt.join(' | ')); for (const u of G.ups) console.log('   GPU copies: ' + u); }
-    if (INFO){ const ST1 = await p.evaluate(() => Object.assign({}, (globalThis.__IQ_STILLFRAME || {}).n || {})); console.log('   still frame: ' + Object.keys(ST1).map(k => k + ' ' + ((ST1[k] || 0) - (ST0[k] || 0))).join(', ')); 
+    if (INFO){ const ST1 = await p.evaluate(() => Object.assign({}, (globalThis.__IQ_STILLFRAME || {}).n || {})); console.log('   still frame: ' + Object.keys(ST1).map(k => k + ' ' + ((ST1[k] || 0) - (ST0[k] || 0))).join(', ')); { const PN = await p.evaluate(() => globalThis.__IQ_PIECES ? Object.assign({}, globalThis.__IQ_PIECES.n) : null); if (PN) console.log('   pieces (since load): asked ' + PN.run + ', kept from before ' + PN.kept + ', changed after trusted ' + PN.changed); } 
       if (process.env.DIRTY){ const DS = await p.evaluate(async DM => { const S = globalThis.__IQ_STILLFRAME; if (!S) return null; const AF = S.busy.after; S.busy.after = 1e9; S.debug = true; const m = {}, big = {}, fr = [];
           for (let i = 0; i < 50; i++) await new Promise(r => requestAnimationFrame(r));
           for (let i = 0; i < 40; i++){ S.dbg = []; S.nd = 0; S.why = []; S.dbgs = []; const n0 = Object.assign({}, S.n); await new Promise(r => requestAnimationFrame(r)); const d = k => S.n[k] - n0[k];
@@ -275,7 +275,14 @@ const SETUP = {
     if (F.world < 50 && GQ < 50){ bad++; console.log(`   the scene itself not drawn: ${F.world} calls a frame outside the interface${GPU ? `, ${GQ} quads on the chip` : ''}`); }      // (GPU mode: the chip's quads are the scene's own count; a kept picture is drawn in a call or two)
     const row = {scene: label.trim(), budget: b.calls, cvBudget: b.cv, calls: F.calls, scene_: F.world, hud: F.hud, work: wk, cv: CV.rate};
     if (F.calls > b.calls){ bad++; console.log(`   over its budget: ${F.calls} drawing calls a frame, ${b.calls} allowed for ${b.what} (view/framebudget.js)`); }
-    if (wk != null && wk > (b.work || MAX_WORK) && JUDGE_WORK){ bad++; console.log(`   the frame's work too long: ${wk} ms, ${b.work || MAX_WORK} allowed for ${b.what}`); }
+    /* at his size (BIG=1, iq-m5-419: framebudget.js BIG): the guard's own count a frame and the processor's work, judged on the chip
+       too; what is held and seen printed for every such scene */
+    const BG = BIG ? BUD.G[BKEY[kind] || kind] : null;
+    if (BG){ const GP = await p.evaluate(async () => { const C = globalThis.__IQ_COUNT, F = []; let n = C.n; for (let i = 0; i < 40; i++){ await new Promise(r => requestAnimationFrame(r)); F.push(C.n - n); n = C.n; } F.sort((a, b) => a - b); return F[F.length >> 1]; });
+      const w2 = wk != null ? wk : await work(3); console.log(`   at his size: ${GP} draws a frame (at most ${BG.draws}), work p50 ${w2} ms (at most ${BG.work})`);
+      if (GP > BG.draws){ bad++; console.log(`   over its budget at his size: ${GP} draws a frame, ${BG.draws} allowed for ${BG.what} (view/framebudget.js BIG)`); }
+      if (w2 > BG.work){ bad++; console.log(`   the frame's work too long at his size: ${w2} ms, ${BG.work} allowed for ${BG.what} (view/framebudget.js BIG)`); } }
+    if (wk != null && wk > (b.work || MAX_WORK) && JUDGE_WORK && !BG){ bad++; console.log(`   the frame's work too long: ${wk} ms, ${b.work || MAX_WORK} allowed for ${b.what}`); }
     if (CV.rate > b.cv){ bad++; console.log(`   over its budget: ${CV.rate} canvases made a second, ${b.cv} allowed for ${b.what} (view/framebudget.js), by ${CV.top.map(([k, n]) => k + ' ' + n).join(' | ')}`); }
     if (PROFILE && CV.top.length) console.log('   canvases made in the 3 s: ' + CV.top.map(([k, n]) => k + ' ' + n).join(' | '));
     if (PROFILE){ const P = await prof(2); console.log('   (a frame) by caller: ' + P.a.map(([k, n]) => `${k} ${n}`).join(' | ')); console.log('   by line: ' + P.l.map(([k, n]) => `${k} ${n}`).join(' | ')); console.log('   by call: ' + P.k.map(([k, n]) => `${k} ${n}`).join(' | ')); console.log('   canvases made by: ' + P.cv.map(([k, n]) => `${k} ${n}`).join(' | ')); }

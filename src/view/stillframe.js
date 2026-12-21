@@ -216,6 +216,35 @@ function quad(t, x, y, w, h){ const a = t[0], b = t[1], c = t[2], d = t[3], u1 =
 function grow(b, e){ b[0] -= e; b[1] -= e; b[2] += e; b[3] += e; return b; }
 const mk = (w, h) => { const c = typeof OffscreenCanvas !== 'undefined' && typeof document === 'undefined' ? new OffscreenCanvas(w, h) : typeof document !== 'undefined' ? document.createElement('canvas') : null; if (c){ c.width = w; c.height = h; } return c; };
 
+/* PIECES KEPT (iq-m5-419; the owner's iPhone 16 Pro, 21 Dec: the Quarter at 8 to 10 frames a second with 55 heroes, the processor
+   at 68 to 99 ms a frame; GitHub's measure at his size: some two thirds of the hall's drawing was the recorder writing down the same
+   furniture, walls and buildings again every frame). A piece of the scene (never a person) that drew the very same entries two
+   frames running is not asked again: its entries from the last time it drew are laid in its place, with the settings it left,
+   and it is asked again every few frames (PIECES.every) to see it is still the same. One that changed is asked every frame for a
+   while (dyn, longer each time it changes again), and so is one that painted anywhere but the recorder (a light, a cache), left
+   its saves unbalanced or did something the recorder cannot keep. What is drawn is the same entries, so the same pixels; a piece
+   that changes after it was trusted is caught at its next asking. View only. PIECES.on false: every piece asked every frame. */
+export const PIECES = globalThis.__IQ_PIECES = {on: true, every: 4, trust: 2, dyn: 300, n: {run: 0, kept: 0, changed: 0}};
+const sameSt = (a, b) => { if (a === b) return true; const x = stHash(a), y = stHash(b); return x[0] === y[0] && x[1] === y[1]; };
+/* (C: the view's map of pieces, key to what it last drew; f: the piece's own drawing on R) */
+export function piece(R, C, key, f, count){
+  const fr = STILL.frame; let e = C.get(key);
+  if (e && e.seen === fr){ f(); return; }      // (the same key twice in a frame: the second is always asked)
+  if (e) e.seen = fr;
+  if (e && e.dyn > fr){ f(); PIECES.n.run++; return; }
+  if (e && e.ok >= PIECES.trust && fr < e.next && R.stack.length === e.sd && R.ph[0] === e.p0[0] && R.ph[1] === e.p0[1] && sameSt(R.st, e.s0) && e.ops.every(o => o.img === o._i0)){
+    for (const o of e.ops){ const c = Object.assign({}, o); R.ops.push(c); const img = o.img; if (img && img.getContext){ img.__rf = fr; let L = R.refs.get(img); if (!L) R.refs.set(img, L = []); L.push(c); } }
+    R.st = e.s1; R.own = false; R.path = e.path.slice(); R.pb = e.pb && e.pb.slice(); R.ph = e.p1; PIECES.n.kept++; return; }
+  const n0 = R.ops.length, s0 = R.st, sd = R.stack.length, p0 = R.ph, bad0 = R.bad, c0 = count ? count() : 0; R.own = false;
+  f(); PIECES.n.run++;
+  if (R.bad !== bad0 || R.stack.length !== sd || (count && count() !== c0)){ if (e) e.dyn = Infinity; else C.set(key, {seen: fr, dyn: Infinity}); return; }
+  R.own = false; const ops = R.ops.slice(n0); for (const o of ops) o._i0 = o.img;
+  let ok = 1; if (e && e.ops){ if (e.ops.length === ops.length && ops.every((o, i) => o.c1 === e.ops[i].c1 && o.c2 === e.ops[i].c2)) ok = e.ok + 1;
+    else if (e.ok >= PIECES.trust){ e.miss = (e.miss || 0) + 1; e.dyn = fr + PIECES.dyn*e.miss; PIECES.n.changed++; ok = 0; } }
+  const E = e || {seen: fr}; E.ops = ops; E.ok = ok; E.s0 = s0; E.s1 = R.st; E.sd = sd; E.p0 = p0; E.p1 = R.ph; E.path = R.path.slice(); E.pb = R.pb && R.pb.slice(); E.next = fr + PIECES.every; if (!e) C.set(key, E); }
+/* the pieces kept, let go of what has not been seen for a while (a view calls it now and then) */
+export function piecesSweep(C){ const fr = STILL.frame; for (const [k, e] of C) if (fr - e.seen > 90) C.delete(k); }
+
 /* laying entries on a context: the settings changed only where they differ from what was laid last */
 function applySt(X, st, A){ if (A.st === st) return; for (const k of PK){ const v = st[k]; if (A[k] !== v){ X[k] = v; A[k] = v; } } if (A.dash !== st.dash){ X.setLineDash(st.dash); A.dash = st.dash; } A.st = st; }
 function setT(X, t, A){ if (A.t !== t){ X.setTransform(t[0], t[1], t[2], t[3], t[4], t[5]); A.t = t; } }
@@ -295,7 +324,9 @@ export function stillEnd(V, R, g){
   STILL.rec = null; const K = V._still, W = g.canvas.width, H = g.canvas.height, ops = R.ops; STILL.n.ops += ops.length;
   for (const c of R.refs.keys()) c.__rf = -1;
   // each entry's key with the one before it: anything that moved in the order is new
-  for (let i = 0; i < ops.length; i++){ const o = ops[i], p = i ? ops[i - 1] : null; o.h = o.c1 + ':' + o.c2 + (p ? ':' + p.c1 : ''); }
+  /* (as numbers, not a string made for each entry, iq-m5-419: a match is then checked whole, so two that only share the number
+     are never taken for the same) */
+  for (let i = 0; i < ops.length; i++){ const o = ops[i], pc = i ? ops[i - 1].c1 : 0; o.pc = pc; o.h = (Math.imul(o.c1 ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(o.c2, 0xc2b2ae35) ^ Math.imul(pc, 0x27d4eb2f)) >>> 0; }
   const gpu = !!g.__gpu; if (K.cv && (!!K.cv.__glLayer !== gpu || (gpu && K.cv.chip !== g.chip))) letGo(K), K.cv = null;      // (drawn on the chip and now not, or on another chip: made again)
   const opsIn = !!K.ops, sized = !K.cv || K.cv.width !== W || K.cv.height !== H;
   if (!K.cv || K.cv.width !== W || K.cv.height !== H){ if (gpu && K.cv){ K.cv.width = W; K.cv.height = H; } else K.cv = gpu ? g.layer(W, H) : mk(W, H); K.ops = null; }
@@ -308,7 +339,8 @@ export function stillEnd(V, R, g){
     mark = new Uint8Array(tw*th); const dirty = b => { const x0 = Math.max(0, Math.floor(b[0]/TS)), y0 = Math.max(0, Math.floor(b[1]/TS)), x1 = Math.min(tw - 1, Math.floor(b[2]/TS)), y1 = Math.min(th - 1, Math.floor(b[3]/TS));
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++){ const i = y*tw + x; if (!mark[i]){ mark[i] = 1; nd++; } } };
     const DBG = STILL.debug ? (STILL.dbg = []) : null;
-    for (const o of ops){ const L = old.get(o.h); if (L && L.length) L.pop(); else { dirty(o.bb); if (DBG) DBG.push(o); } }
+    for (const o of ops){ const L = old.get(o.h), q = L && L.length ? L[L.length - 1] : null;
+      if (q && q.c1 === o.c1 && q.c2 === o.c2 && q.pc === o.pc) L.pop(); else { dirty(o.bb); if (DBG) DBG.push(o); } }
     for (const L of old.values()) for (const o of L) dirty(o.bb);
     STILL.nd = nd/(tw*th); if (nd > STILL.maxDirty*tw*th) full = true; if (DBG) (STILL.dbgs || (STILL.dbgs = [])).push({nd: STILL.nd, ops: DBG, prev: K.ops}); }
   if (STILL.debug) (STILL.why || (STILL.why = [])).push(first ? (sized ? 'size' : opsIn ? 'first?' : 'new') : R.bad ? 'bad' : full ? 'busy' : 'ok');      // (tools only: why a frame was laid whole)
