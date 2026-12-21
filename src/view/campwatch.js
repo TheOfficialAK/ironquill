@@ -144,20 +144,30 @@ export class CampWatch {
 /* the night's camp on the road dressed (twice the art, 15 Dec): a couple of pieces at the clearing's edge, past where anyone
    sits, sleeps or walks to the road, and another guild's camp across the road when it is there; seeded by the camp, so two
    nights' camps differ. Into copies of the grid (campDress without write): the scene's own grid is the sim's */
-/* (place8, the user's yes 21 Dec: "Yes to all three") another guild's pitch across the road: its tent within tent cells of
-   its middle with its gear; its wagon in a share of camps (wagon, in 100) and up to wagonR out, where it keeps its turning room
-   and two cells from the tent (the atlas's cart, V12) */
-export const RIVAL_PITCH = {tent: 7.5, wagon: 45, wagonR: 10.5};
+/* (place8, the user's yes 21 Dec: "Yes to all three") another guild's pitch across the road, a little bigger: its tent up to
+   tent cells from the spot across the road (where the woods leave it room), its gear within gear cells of the tent, its wagon
+   in a share of camps (wagon, in 100) up to wagonR from the tent, where it keeps its turning room and two cells from the tent
+   (the atlas's cart, V12) */
+export const RIVAL_PITCH = {tent: 10.5, gear: 6, wagon: 45, wagonR: 11};
 export function dressRoad(d, key, rival){ const S = d.spots || {}, F = S.fire; if (!F) return []; const W = d.W, R = d.road, seed = hashSeed('cxroad', String(key || ''));
   const nearRoad = (x, y, r) => { for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++){ const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < W && Y < d.H && R && R[Y*W + X]) return true; } return false; };
   const pts = Object.values(S).filter(v => Array.isArray(v) && typeof v[0] === 'number'), beds = (S.beds || []).flatMap(b => [b.cell ? [b.cell[0] + .5, b.cell[1] + .5] : null, b.door, b.cx != null ? [b.cx, b.cy] : null]).filter(Boolean);
   const keep = pts.concat(beds, S.seats || [], (S.litters || []).map(l => [l.cx, l.cy])), reach = [F, ...pts, ...beds, ...(S.seats || [])];
   const fx = Math.floor(F[0]), edge = (x, y) => { const r = Math.hypot(x + .5 - F[0], (y + .5 - F[1])*1.15); return r > 8 && r < 12.5 && Math.abs(x - fx) > 2 && !nearRoad(x, y, 2); };
-  const A = S.across, there = (x, y, r) => A && Math.hypot(x + .5 - A[0], (y + .5 - A[1])*1.2) < (r || RIVAL_PITCH.tent) && y + 1 < A[1] - .5 && !nearRoad(x, y, 2);
-  const zones = [{pool: CAMP_POOL.road, n: CAMP_DRESS.road, cell: edge, face: F, loose: true}];
-  if (rival && A){ const wag = (hashSeed('rivalwagon', seed) >>> 0) % 100 < RIVAL_PITCH.wagon, gear = CAMP_POOL.rival.filter(t => !/tent|pavilion|wagon/.test(t));
-    zones.unshift({pool: CAMP_POOL.rival.filter(t => /tent|pavilion/.test(t)), n: 1, cell: there, face: A, loose: true}, ...(wag ? [{pool: ['cx_rivalwagon'], n: 1, cell: (x, y) => there(x, y, RIVAL_PITCH.wagonR), face: A, loose: true}] : []), {pool: gear, n: CAMP_DRESS.rival - 1, cell: there, face: A, loose: true}); }      // their tent first, then their wagon (a seeded share of their camps, a little further out where it has its turning room and keeps clear of the tent: place8), then their gear as before
-  return campDress(d, {seed, keep: rival && A ? keep.concat([A, S.lane].filter(Boolean)) : keep, reach: rival && A ? reach.concat([A, S.lane].filter(Boolean)) : reach, zones}); }
+  const A = S.across, side = (x, y) => y + 1 < A[1] - .5 && !nearRoad(x, y, 2), within = (C, r, x, y) => Math.hypot(x + .5 - C[0], (y + .5 - C[1])*1.2) < r;
+  const kp = rival && A ? keep.concat([A, S.lane].filter(Boolean)) : keep, rc = rival && A ? reach.concat([A, S.lane].filter(Boolean)) : reach;
+  const road = {pool: CAMP_POOL.road, n: CAMP_DRESS.road, cell: edge, face: F, loose: true};
+  if (!(rival && A)) return campDress(d, {seed, keep: kp, reach: rc, zones: [road]});
+  /* (place8) another guild's camp across the road, in two steps on one copy of the grid: their tent where the woods leave
+     it room, up to RIVAL_PITCH.tent cells from the spot across the road; then their wagon (a seeded share of camps, with
+     its turning room and two cells from the tent, the atlas's cart) and their gear round where the tent stood, and the
+     night's own pieces at the clearing's edge. The scene's grid is the sim's: only the copy takes them */
+  const G = Object.assign({}, d, {block: Uint8Array.from(d.block || new Uint8Array(d.W*d.H)), objs: (d.objs || []).slice()});
+  const tent = campDress(G, {seed, write: true, keep: kp, reach: rc, zones: [{pool: CAMP_POOL.rival.filter(t => /tent|pavilion/.test(t)), n: 1, cell: (x, y) => side(x, y) && within(A, RIVAL_PITCH.tent, x, y), face: A, loose: true}]});
+  const T = tent[0] ? [tent[0].x + (tent[0].w || 1)/2, tent[0].y + (tent[0].h || 1)/2] : A, wag = (hashSeed('rivalwagon', seed) >>> 0) % 100 < RIVAL_PITCH.wagon;
+  const rest = campDress(G, {seed, write: true, keep: kp, reach: rc, zones: [...(wag ? [{pool: ['cx_rivalwagon'], n: 1, cell: (x, y) => side(x, y) && within(T, RIVAL_PITCH.wagonR, x, y), face: T, loose: true}] : []),
+    {pool: CAMP_POOL.rival.filter(t => !/tent|pavilion|wagon/.test(t)), n: CAMP_DRESS.rival - 1, cell: (x, y) => side(x, y) && within(T, RIVAL_PITCH.gear, x, y), face: T, loose: true}, road]});
+  return tent.concat(rest); }
 /* where the camera rests: on the fire, or between it and the dungeon's way in at a dungeon's camp */
 const camHome = d => { const f = d.spots.fire, m = d.spots.mouth; return m ? [f[0]*.6 + m[0]*.4, f[1]*.6 + m[1]*.4] : f.slice(); };
 /* where the camp was struck: the grass flattened where they lay and the tents stood, pale and pressed (iq-m5-285); the cold
