@@ -95,7 +95,7 @@ export function placer(G){
       if (want && Math.hypot(want[0], want[1]) > 1e-6){
         if (E0.k === 'model'){ const base = rotOf(id, v), sq = !E0.foot || E0.foot[0] === E0.foot[1], rots = o.face !== undefined || sq ? [base, base + 1 & 3, base + 2 & 3, base + 3 & 3] : [base, base + 2 & 3];
           const order = rotsToward(id, lookOf(v), want[0], want[1], rots), look = lookOf(v); let first = null;
-          for (const rt of order){ const vv = faced(look, rt), why = P.fits(id, x, y, vv, o); if (!why){ v = vv; first = null; break; } if (!first) first = why; if (G.relocate && RULE_WHY.has(why)) break; }      /* (place3: a piece the atlas's rules refuse is moved, never turned its back on the room to dodge them: the great hall's hearth faced its wall) */
+          for (const rt of order){ const vv = faced(look, rt), why = P.fits(id, x, y, vv, o); if (!why){ v = vv; first = null; break; } if (!first) first = why; if (RULE_WHY.has(why)) break; }      /* (place3: a piece the atlas's rules refuse is moved, never turned its back on the room to dodge them: the great hall's hearth faced its wall) */
           if (first){ P.why = first; P.refused[first] = (P.refused[first] || 0) + 1; return null; } }
         else { const f0 = E0.front, cand = E0.mirror ? [f0, mirrorOf(f0)] : [0, 1, 2, 3]; let bs = -1e9;
           for (const d of cand){ const s = DIRS[d][0]*want[0] + DIRS[d][1]*want[1]; if (s > bs + 1e-9){ bs = s; face = d; } } if (E0.mirror) flip = face !== f0; } } }
