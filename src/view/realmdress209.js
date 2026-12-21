@@ -195,7 +195,8 @@ export function dress209(K){
   // only where the fen or the Reach comes into the chunk (its corners and middle asked)
   const rs = new Set(); for (const [fx, fy] of [[.1, .1], [.9, .1], [.1, .9], [.9, .9], [.5, .5]]) rs.add(regionAt(X0 + CH*fx, Y0 + CH*fy));
   const pool = (x, y) => K.n2(x/22, y/22, 2);      // (the fen's pools, as the ground paints them: water past .585, its bank from .56)
-  const dryFen = (x, y) => regionAt(x, y) === 'gloamfen' && (kAt(x, y) === 'marsh' ? pool(x, y) < .535 : kAt(x, y) === 'farm' && !K.field(x, y).k && !wetAt(x, y));
+  /* (place7, the atlas: peat on raised hummocks, never in the wet) */
+  const dryFen = (x, y) => regionAt(x, y) === 'gloamfen' && (kAt(x, y) === 'marsh' ? pool(x, y) < .535 && !wetAt(x, y) : kAt(x, y) === 'farm' && !K.field(x, y).k && !wetAt(x, y));
   if (rs.has('gloamfen')){
     // peat grounds: a cutting (or two side by side), its stacks along the bank behind the spread turves
     const GP = 40;
