@@ -33,7 +33,7 @@ export function placer(G){
   const P = {G, at, why: null, ledger: [], refused: {}, lights: [], moved: [], breaches: [], breach: null};
   /* (place2) who stands on each cell, for the atlas's rules: G.own may be seeded by the caller (a finished floor's pieces) */
   const own = G.own || (G.own = new Map()), taken = i => !!(G.used && G.used[i]) || own.has(i);
-  const RH = G.zone ? ruleHelpers(G, at, open, taken, i => own.get(i) || null) : null;
+  const RH = G.zone ? ruleHelpers(G, at, G.ruleOpen || open, taken, i => own.get(i) || null) : null;      /* (G.ruleOpen, place10: the rules read a room's whole floor where the placer itself keeps ways clear: the grand camp) */
   const ownFace = G.ownFace || (G.ownFace = new Map());
   const owns = (x, y, w, h, id, f) => { for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++){ const i = at(xx, yy); if (i < 0) continue; if (id){ own.set(i, id); if (f != null) ownFace.set(i, f); else ownFace.delete(i); } else { own.delete(i); ownFace.delete(i); } } };
   const lift = o => { if (!o || !o.why) return null; const R = REASONS[o.why]; if (!R) throw new Error(`placer: no reason "${o.why}" in the rules`); return R.lifts; };

@@ -13,13 +13,15 @@
    View only: it reads the run and moves its own figures; nothing here touches the sim (the camp's mending, the clock
    and fights are the sim's, unchanged), so a contract plays the same with it or without. */
 import { placer } from '../world/place.js';
+import { faced } from '../world/catalogue.js';
+import { stands } from '../world/placerules.js';
 import { hashSeed } from '../sim/rng.js';
 import { SQUIRE_SPRITES, SQUIRE_LOOK } from './squireview.js';
 import { FOLLOW_SAY } from '../sim/followtalk.js';
 import { guardsWatch, nightPace, DCAMP } from '../sim/dungeoncamp.js';
 import { CAMP_DRESS, CAMP_POOL } from './more/camp.js';      // twice the art (15 Dec): the camps' new pieces
 
-export const GCAMP = {more: CAMP_DRESS.grand, on: true, guards: 2, speed: 2.4, reach: 7, pass: 4, repath: .8, look: 'tf_guard_b', near: 1.2, slow: .9, say: 3.6, nightSay: 110, hail: 3, gone: 7, beat: 7, swap: 45, postMax: 9, slip: 1.6};
+export const GCAMP = {more: CAMP_DRESS.grand, on: true, rules: true, guards: 2, speed: 2.4, reach: 7, pass: 4, repath: .8, look: 'tf_guard_b', near: 1.2, slow: .9, say: 3.6, nightSay: 110, hail: 3, gone: 7, beat: 7, swap: 45, postMax: 9, slip: 1.6};
 /* (412, the user, 16-18 Dec: the chronicle said "the guards take the watch" at a grand camp, and no guard was there to see:
    they set out from the way in only when the camp was pitched, and once the Company slept they walked at the slow pace
    of their rounds, scaled down for the night's quick time, so they crept the length of the floor all night and were
@@ -100,6 +102,17 @@ function followersOf(run){ const out = [], sq = run.squireOf;
   if (sq) for (const h of run.heroes){ const s = sq(h.name); if (s && s.name) out.push({id: 'gc_sq_' + h.name, name: s.name, role: 'squire', of: h.name, layers: [SQUIRE_SPRITES[hashSeed('squire', s.name) % SQUIRE_SPRITES.length]], big: SQUIRE_LOOK.scale}); }
   for (let k = 0; k < GCAMP.guards; k++) out.push({id: 'gc_guard_' + k, name: k ? 'Corporal Wyn' : 'Sergeant Hollis', role: 'guard', layers: [GCAMP.look]});
   return out.map(f => Object.assign(f, {extra: true, follower: true, alive: true, downed: false, hp: 1, maxHp: 1, anim: {walk: 0, work: null, atk: 0, hit: 0, cast: 0}, facing: -1, x: 0, y: 0, px: 0, py: 0})); }
+/* (place10) who stands where before the grand camp is laid: the floor's own pieces (as src/world/place.js floorPlacer reads
+   them) and the night camp's (view/dungeoncamp.js campBuildings: the fire or the lantern, its wood and pot, the sacks, the
+   party's bedrolls, the barricade); a bedroll's foot as the camp lays it */
+export function campOwn(run, N){ const d = run.d, W = d.W, H = d.H, own = new Map(), ownFace = new Map(), set = (x, y, id) => { if (x >= 0 && y >= 0 && x < W && y < H) own.set(y*W + x, id); };
+  for (const p of d.props || []){ if (p.type === 'gone' || p.noUse || p.hidden) continue; set(Math.floor(p.x), Math.floor(p.y), p.type); }
+  const fx = Math.floor(N.x), fy = Math.floor(N.y);
+  if (N.style === 'wild'){ set(fx, fy, 'firepit'); set(fx, fy + 1, 'firewood'); set(fx + 1, fy, 'cookpot'); } else set(fx, fy, 'lantern');
+  set(fx + 1, fy + 1, 'sacks');
+  for (const b of N.beds || []){ const [x, y] = b.cell; set(x, y, 'bedroll'); set(x + b.dx, y + b.dy, 'bedroll'); }
+  for (const q of N.bar || []) set(q.c, q.r, q.look === 1 ? 'sacks' : 'crate');
+  return {own, ownFace}; }
 /* the grand camp's own pieces and the followers' places in it, laid once a night through the placer (clear of the
    party's beds, the fire, the doorways and what a night's camp keeps clear of; the placer writes only its own copies) */
 const SHELTER = {wild: 'leanto', wet: 'tent', hall: 'tent'};
@@ -115,17 +128,29 @@ export function campPlan(run, N){ const d = run.d, W = d.W, H = d.H, key = N.n +
   /* (the party's walks: from each doorway straight to the fire, kept open) */
   for (const m of N.mouths || []){ const mx = (m % W) + .5, my = ((m / W) | 0) + .5, L = Math.ceil(Math.hypot(N.x - mx, N.y - my)); for (let k = 0; k <= L; k++) clear.add(Math.floor(my + (N.y - my)*k/L)*W + Math.floor(mx + (N.x - mx)*k/L)); }
   const inRoom = i => d.roomOf[i] === N.room, block = new Uint8Array(W*H), used = new Uint8Array(W*H), objs = [];
-  const P = placer({W, H, tiles: d.tiles, block, used, objs, view: 'hall', open: i => d.tiles[i] === 1 && !d.block[i] && inRoom(i) && !clear.has(i) && !(d.chasm && d.chasm[i]) && !(d.bridge && d.bridge[i]) && !(d.stairs && d.stairs[i])});
+  /* (place10) the open-world atlas's camp rows (zone 'world': a cook fire clear of tents, bedrolls clear of embers, a medicine
+     chest's lid free), the floor's own rooms for the doorway and the room kept whole, and who already stands where: the
+     floor's pieces and the night camp's own (its fire, kit, beds and barricade, as view/dungeoncamp.js lays them). The rules
+     read the room's whole floor (G.ruleOpen); the ways kept clear above stay out of reach of the pieces */
+  const { own, ownFace } = campOwn(run, N);
+  for (const [i, id] of own) if (stands(id)) used[i] = 1;      /* (what lies flat, a crack or a stain, takes no cell from a piece set on it) */
+  const floorOpen = i => d.tiles[i] === 1 && !d.block[i] && !(d.chasm && d.chasm[i]) && !(d.bridge && d.bridge[i]) && !(d.stairs && d.stairs[i]);
+  const P = placer({W, H, tiles: d.tiles, block, used, objs, view: 'hall', zone: GCAMP.rules ? 'world' : null, roomOf: d.roomOf, roomBox: id => d.rooms.find(q => q.id === id), own, ownFace, ruleOpen: floorOpen,
+    open: i => floorOpen(i) && inRoom(i) && !clear.has(i)});
   /* the nearest free spots to (x, y) for a piece, rings outwards (no random numbers: the same camp every time) */
   const nearPut = (type, x, y, o, max) => { for (let r = 1; r <= (max || 5); r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++){ if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const it = P.put(type, x + dx, y + dy, 0, o); if (it) return it; } return null; };
   const style = N.style || 'hall', far = (() => { let best = null; for (const b of N.beds || []){ const dd = Math.hypot(b.cx - N.x, b.cy - N.y); if (!best || dd > best.dd) best = {b, dd}; } return best ? best.b : null; })();
   const pieces = [], add = it => { if (it) pieces.push(it); return it; };
-  add(P.put('spit', fx + 1, fy, 0, {face: [N.x, N.y]}) || nearPut('spit', fx, fy, {face: [N.x, N.y]}, 2));      // the spit beside the cook fire, turned to it
+  /* the spit: over the cook fire where the camp has one (a wild camp's fire pit), straddling it on its forked posts as the camp
+     above ground sets it (src/sim/scene.js, the reason 'over'): the atlas's cookfire row is the fire itself, its clearance the
+     night camp's own (place10); beside a lantern, laid by the placer by its row */
+  if (style === 'wild' && GCAMP.rules) add({type: 'spit', v: faced(0, 0), x: fx, y: fy, w: 1, h: 1, over: true});
+  else add(P.put('spit', fx + 1, fy, 0, {face: [N.x, N.y]}) || nearPut('spit', fx, fy, {face: [N.x, N.y]}, 2));      // the spit beside the cook fire, turned to it
   const back = far ? [Math.round(far.cx + (far.cx - N.x)*.6), Math.round(far.cy + (far.cy - N.y)*.6)] : [fx - 3, fy - 3];
   add(nearPut(SHELTER[style] || 'tent', back[0], back[1], {face: [N.x, N.y]}, 4));      // the shelter behind the beds, its open side to the fire
   const rack = add(nearPut('weaponrack', fx + 2, fy - 2, {face: 'wall'}, 4));
-  const bench = add(nearPut('trestlebench', fx - 2, fy + 2, {face: [N.x, N.y]}, 4));      // the mending bench
-  const rolls = []; { const b0 = bench || rack || {x: fx + 2, y: fy + 2}; for (let k = 0; k < 3; k++){ const it = nearPut('bedroll', b0.x + 1 + k, b0.y + 2, {face: 0}, 3); if (!it) break; rolls.push(add(it)); } }      // the followers' bedrolls in a row
+  const bench = add(nearPut('trestlebench', fx - 2, fy + 2, {face: [N.x, N.y]}, GCAMP.rules ? 6 : 4));      /* (place10: a little further out where its row keeps it off the near spots) */      // the mending bench
+  const rolls = []; { const b0 = bench || rack || {x: fx + 2, y: fy + 2}; for (let k = 0; k < 3; k++){ const it = nearPut('bedroll', b0.x + 1 + k, b0.y + 2, {face: 0}, GCAMP.rules ? 5 : 3); if (!it) break; rolls.push(add(it)); } }      // the followers' bedrolls in a row
   /* twice the art (15 Dec): a few more of the camp's things (GCAMP.more, the density knob), one cell each, picked by the camp
      so two nights differ, near the bench and the rack; each with open floor all round it, so it never closes a way */
   { const free8 = (x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){ if (!dx && !dy) continue; const i = (y + dy)*W + x + dx; if (x + dx < 0 || y + dy < 0 || x + dx >= W || y + dy >= H || d.tiles[i] !== 1 || d.block[i] || block[i] || clear.has(i)) return false; } return true; };
@@ -143,7 +168,7 @@ export function campPlan(run, N){ const d = run.d, W = d.W, H = d.H, key = N.n +
   /* the guards' rounds while the Company sleeps: a doorway, the fire's side, the edge of the light all round, the other doorway */
   const edge = []; for (let k = 0; k < 8; k++){ const a = k*Math.PI/4, x = N.x + Math.cos(a)*3.6, y = N.y + Math.sin(a)*3.6, i = Math.floor(y)*W + Math.floor(x); if (inRoom(i) && okCell(run, i) && !clear.has(i)) edge.push([x, y]); }
   const P0 = post(0), P1 = post(1), round = [P0.at, ...edge.slice(0, 4), P1.at, ...edge.slice(4), [N.x + .9, N.y + .9]];
-  const plan = {key, pieces, posts: [P0, P1], work, rolls, round}; S.plan = plan; return plan; }
+  const plan = {key, pieces, posts: [P0, P1], work, rolls, round, refused: P.refused}; S.plan = plan; return plan; }
 /* the point at the edge of the camp's light nearest a doorway too far from the fire to stand watch at (GCAMP.postMax) */
 function nearEdge(plan, at, N){ let best = null, bd = Infinity; for (const q of plan.round){ if (Math.hypot(q[0] - N.x, q[1] - N.y) > GCAMP.postMax) continue; const dd = Math.hypot(q[0] - at[0], q[1] - at[1]); if (dd < bd){ bd = dd; best = q; } } return best || [N.x + .9, N.y + .9]; }
 /* a quiet night's way: kept a full GCAMP.pass off any foe that never stirred where the ground allows, else as far as it
