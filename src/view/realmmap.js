@@ -494,6 +494,8 @@ const pathLenOf = p => { let a = 0; for (let i = 1; i < p.length; i++) a += Math
 /* the fields' plan bent off the ruled grid (World.fieldWarp): a broad swing of a in map pixels over s1, a smaller one of b
    over s2 */
 export const FIELD_WARP = {on: true, a: 22, s1: 170, b: 7, s2: 52};
+/* (place7) the rise's eight looks round, and how much further than its own room standing stones keep from a road, a trail or a place */
+const RISE_DIRS = Array.from({length: 8}, (_, a) => [Math.cos(a*Math.PI/4)*24, Math.sin(a*Math.PI/4)*24]), RING_OFF = 8;
 export const LUSH_TUNE = {on: true, mill: .3, ruin: .22, upland: .5, gate: .65, gap: .07, well: .6, game: .14};
 export class World {
   constructor(seed, month){
@@ -695,6 +697,9 @@ export class World {
     for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++){ let a = 0, c0 = 0; for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++){ const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= GN || jj >= GN) continue; a += AMP[this.KINDS[kinds[jj*GN + ii]]] || 0; c0++; } ampG[j*GN + i] = a/c0; }
     const ampAt = (x, y) => ampG[Math.max(0, Math.min(GN - 1, Math.round((y - Y0)/G) + 1))*GN + Math.max(0, Math.min(GN - 1, Math.round((x - X0)/G) + 1))];
     const hG = grid((x, y) => { const a = ampAt(x, y); return a*(n(x/70 + 11, y/70, 3) + .25*n2(x/24, y/24 + 7, 2)); });
+    /* (place7, the atlas: standing stones "on a visible rise", a windmill "on exposed high ground") how far a spot stands above
+       the ground about it, 24 map pixels round: above 0 a rise */
+    const riseAt = (x, y) => { let m = 0; for (let a = 0; a < 8; a++) m += hG(x + RISE_DIRS[a][0], y + RISE_DIRS[a][1]); return hG(x, y) - m/8; };
     const shadeAt = (x, y) => { const hx = hG(x + 3, y) - hG(x - 3, y), hy = hG(x, y + 3) - hG(x, y - 3); return Math.max(-.35, Math.min(.35, -(hx*-1.5 + hy*.5)*.9)); };
     const lakes = LAKES.filter(([lx, ly, rx, ry]) => lx + rx*1.3 > X0 && lx - rx*1.3 < X0 + CH && ly + ry*1.3 > Y0 && ly - ry*1.3 < Y0 + CH), lakeN = lakes.length ? grid((x, y) => n2(x/9, y/9, 2)) : null;
     let lakeL = null, lakeE = 9; const lakeHere = (x, y) => { lakeE = 9; for (const L of lakes){ const [lx, ly, rx, ry] = L; if (Math.abs(x - lx) > rx*1.25 || Math.abs(y - ly) > ry*1.25) continue; const e = Math.hypot((x - lx)/rx, (y - ly)/ry) + (lakeN(x, y) - .5)*.35; if (e < 1){ lakeL = L; return e; } if (e < lakeE) lakeE = e; } return 9; };
@@ -959,7 +964,7 @@ export class World {
       if (hsh(ci, cj, 151) < LS.mill){ let best = null, bh = -1e9;
         for (let k = 0; k < 16; k++){ const x = X0 + 20 + hsh(ci*16 + k, cj, 152)*(CH - 40), y = Y0 + 20 + hsh(cj, ci*16 + k, 153)*(CH - 40);
           if (kAt(x, y) !== 'farm' || kAt(x + 7, y + 7) !== 'farm' || kAt(x - 7, y - 7) !== 'farm' || wetAt(x, y) || !clear(x, y, 9) || !(nearStead(x, y, 170) || this.field(x + 20, y).k || this.field(x - 20, y).k)) continue;
-          const hz = hG(x, y); if (hz > bh){ bh = hz; best = [x, y]; } }
+          const hz = riseAt(x, y); if (hz > 0 && hz > bh){ bh = hz; best = [x, y]; } }      // (place7: on a rise, never in a hollow: the atlas's windmill on exposed high ground)
         if (best){ const [x, y] = best, reg = regionAt(x, y), look = reg === 'gloamfen' ? 'tar' : reg === 'frostspine' || reg === 'cinder' ? 'stone' : 'white', sp = A.towerMill(ci*31 + cj, look, this.roofSnow(x, y));
           place(x, y, sp); keep('mill', x, y, 8); mills.push({x: IX(x, y) + sp.hub[0], y: IY(x, y) + sp.hub[1], ph: hsh(ci, cj, 154)*6}); } }
       // ruins in the open country, now and then, by the ground and the country
@@ -969,7 +974,8 @@ export class World {
         const kind = kAt(x, y), reg = regionAt(x, y), u = hsh(j, i, 164), pool = kind === 'marsh' && n2(x/22, y/22, 2) > .45;
         const opts = kind === 'peaks' ? ['cairn', 'cairn', 'ring'] : kind === 'hills' ? (reg === 'cinder' ? ['tower', 'wall'] : ['cairn', 'ring', 'tower', 'wall']) : kind === 'farm' ? (this.field(x, y).k ? null : ['chapel', 'tower', 'wall', 'ring'])
           : kind === 'marsh' ? (pool ? null : ['chapel', 'wall']) : kind === 'wood' ? (dens(x, y) < .34 ? ['chapel', 'ring', 'tower'] : null) : kind === 'ash' ? ['tower', 'wall'] : null;
-        if (!opts) continue; const rk = opts[Math.floor(u*opts.length)], R = {chapel: 11, ring: 9, tower: 6, wall: 8, cairn: 5}[rk];
+        if (!opts) continue; let rk = opts[Math.floor(u*opts.length)]; if (rk === 'ring' && (riseAt(x, y) <= 0 || blockedAt(x, y, 9 + RING_OFF))) rk = kind === 'peaks' ? 'cairn' : kind === 'farm' || kind === 'wood' ? 'chapel' : 'tower';      // (place7, the atlas: standing stones on a visible rise, well away from busy ways; elsewhere the ruin it would be)
+        const R = {chapel: 11, ring: 9, tower: 6, wall: 8, cairn: 5}[rk];
         if (kAt(x + R, y) !== kind || kAt(x - R, y) !== kind || kAt(x, y + R) !== kind || kAt(x, y - R) !== kind || wetAt(x, y) || !clear(x, y, R) || nearStead(x, y, 26)) continue;
         const pk = reg === 'cinder' || kind === 'ash' ? 'dark' : kind === 'marsh' || reg === 'gloamfen' ? 'moss' : snowyAt(reg, y) || kind === 'peaks' ? 'frost' : 'stone';
         place(x, y, A.ruin(rk, Math.floor(hsh(i, j, 165)*5), pk)); keep('ruin:' + rk, x, y, R); }
@@ -1136,7 +1142,7 @@ export class World {
     const tall = items.filter(it => !it.noShadow && it.s && it.s.c && it.s.c.height >= 12).map(it => ({ix: IX(it.x, it.y), iy: IY(it.x, it.y), s: litOf(it.s)}));
     if (MC) for (const b of MC.bands) if (b.h >= 6) tall.push({ix: ox + b.x, iy: b.front/2, s: {c: b.c, sx: b.sx, sy: b.sy, w: b.w, h: b.h, ax: 0, ay: b.front/2 - (oy + b.y)}});      // (a traveller behind a wood or a range is hidden by it)
     if (TB){ const tb3 = performance.now(); TB.ground = (TB.ground || 0) + tb1 - tb0; TB.place = (TB.place || 0) + tb2 - tb1; TB.paint = (TB.paint || 0) + tb3 - tb2; TB.n = (TB.n || 0) + 1; if (MC){ TB.mass = (TB.mass || 0) + MC.ms; TB.bands = (TB.bands || 0) + MC.bands.length; } TB.items = (TB.items || 0) + items.length; }
-    const probe = globalThis.__IQ_LUSHPROBE ? {items: items.filter(it => !it.mass).map(it => [it.x, it.y]).concat(MC ? MC.probe : []), depth: items.filter(it => !it.mass).map(it => [it.noShadow || 0, it.s && it.s.c ? it.s.c.height : 0, !!(it.s && it.s.run), it.s && it.s.own || null]), steads: steads.length, kAt, field: (x, y) => !!this.field(x, y).k, roads, rivers} : null;      // (the policing's eyes: tools/police/lush191realm.mjs)
+    const probe = globalThis.__IQ_LUSHPROBE ? {items: items.filter(it => !it.mass).map(it => [it.x, it.y]).concat(MC ? MC.probe : []), depth: items.filter(it => !it.mass).map(it => [it.noShadow || 0, it.s && it.s.c ? it.s.c.height : 0, !!(it.s && it.s.run), it.s && it.s.own || null]), steads: steads.length, kAt, field: (x, y) => !!this.field(x, y).k, roads, rivers, hG, wetAt, stead: steads.map(q => q.slice()), tracks} : null;      // (the policing's eyes: tools/police/lush191realm.mjs)
     return {g: gc, s: sc, gx: minIX, gy: minIY, sx: ox, sy: oy, tall, wins, smokes, beasts, X0, Y0, lush, game, mills, probe, mass: MC ? {sheen: MC.sheen, bands: MC.bands.length, crowns: MC.crowns, ms: MC.ms} : null};
   }
   /* a chunk let go, and all of them (412): one kept on the graphics chip gives its two layers back to the chip at once
