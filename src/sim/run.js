@@ -11,7 +11,7 @@ import { MURMURS, talkFault } from './awake.js';      // who is awake, and talk 
 import { loadout, fightSkills, passivesOf, skillOf, rankMul, slotsFor } from './skills.js';
 import { rng, hashSeed } from './rng.js';
 import { planPatrols, patrolStep, patrolAlerts, PATROL_TALK } from './patrol.js';
-import { generateFloor, T, GRAND, NORTH } from './dungeon.js';
+import { generateFloor, T, GRAND, NORTH, DEEP } from './dungeon.js';
 import { findPath, passable, los, barred, nearWalk, lineClear, routeClear } from './path.js';
 import { gearTraits, addTraitStats, BASE_TUNE as BT, paceOf } from './bases.js';
 import { makeItem, kingsbane, starterKit, lootKit, canUse, gearScore, kitValue, gearStats, score, slotFor, KIT, SLOTS } from './items.js';
@@ -819,7 +819,7 @@ function spawnFoe(run, kind, x, y, room, o){
   if (run.tale && !k.kit && !o.boss){ const tf = taleFoe(run.tale); if (tf){ hp *= tf.hp; sc *= tf.dmg; } }      // a rumour of the garrison, true or not (sim/tales.js, iq-m5-188): its floors' foes, never its master
   if (run.pk !== 1){ const bs = k.kit || o.boss; hp *= bs ? run.pkB : run.pkH; sc *= bs ? run.pkBD : run.pkD; if (run.moreK && !bs && !o.lt){ hp *= run.moreK; sc *= run.moreK; } }      /* (part of the parties' growth is in heads: each of the floor's foes its share, iq-m5-330b) */      // a Company of five or six (partySize)      // foes hold up to skilled heroes in the early and middle grades (fading out by level 60), so the at-level tuning stays
   if (run.where && run.where.north && !run.scene && !run.raid && !k.kit && !o.boss && !o.lt){ const nk = NORTH.foeK(NORTH.more[Math.min(10, Math.max(4, run.grade || 4))] || 1); hp *= nk; sc *= Math.sqrt(nk); }      /* (the north's halls hold more foes, each lighter, sim/dungeon.js NORTH, M6.8) */
-  if (run.d && run.d.deep > 1 && !run.scene && !run.raid && !k.kit && !o.boss && !o.lt){ const dk = NORTH.foeK(run.d.deep); hp *= dk; sc *= Math.sqrt(dk); }      /* (a deeper floor's foes, more of them, each lighter by the north's own rule: sim/dungeon.js DEEP) */
+  if (run.d && run.d.deep > 1 && DEEP.light && !run.scene && !run.raid && !k.kit && !o.boss && !o.lt){ const dk = NORTH.foeK(run.d.deep); hp *= dk; sc *= Math.sqrt(dk); }      /* (a deeper floor's foes, more of them, each lighter by the north's own rule: sim/dungeon.js DEEP) */
   if (run.heat && run.heat.fort > 1 && !run.scene && !run.raid){ hp *= run.heat.fort; sc *= run.heat.fort; }      // Heat: Fortified (sim/heat.js)
   if (run.heat && (k.kit || o.boss || o.lt) && !run.scene && !run.raid){ hp *= run.heat.guard; sc *= run.heat.guard; }      // Heat: the floor's guardians a little stronger each step (sim/heat.js HEAT_TUNE.guard)      // a Company of five or six (partySize)      // foes hold up to skilled heroes in the early and middle grades (fading out by level 60), so the at-level tuning stays
   const f = {id: run.nextId++, team: 1, kind, name: k.name, sprite: k.sprite, x, y, px: x, py: y, room,
