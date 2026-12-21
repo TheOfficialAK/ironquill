@@ -137,8 +137,8 @@ class Recorder {
   _pt(x, y, r){ const t = this.st.t, X = t[0]*x + t[2]*y + t[4], Y = t[1]*x + t[3]*y + t[5]; let b = this.pb; if (!b) b = this.pb = [Infinity, Infinity, -Infinity, -Infinity];
     if (r){ const k = r*(Math.abs(t[0]) + Math.abs(t[1]) + Math.abs(t[2]) + Math.abs(t[3])); if (X - k < b[0]) b[0] = X - k; if (Y - k < b[1]) b[1] = Y - k; if (X + k > b[2]) b[2] = X + k; if (Y + k > b[3]) b[3] = Y + k; }
     else { if (X < b[0]) b[0] = X; if (Y < b[1]) b[1] = Y; if (X > b[2]) b[2] = X; if (Y > b[3]) b[3] = Y; } }
-  _p(k, a){ this.path.push([k, a, this.st.t]); const a1 = A1, a2 = A2; A1 = this.ph[0]; A2 = this.ph[1]; mixS(k); for (const v of a) mixV(v); for (const v of this.st.t) mixN(v); this.ph = [A1, A2]; A1 = a1; A2 = a2; }
-  beginPath(){ this.path = []; this.pb = null; this.ph = [0, 0]; }
+  _p(k, a){ if (!this.fresh) this.oldPath = true; this.path.push([k, a, this.st.t]); const a1 = A1, a2 = A2; A1 = this.ph[0]; A2 = this.ph[1]; mixS(k); for (const v of a) mixV(v); for (const v of this.st.t) mixN(v); this.ph = [A1, A2]; A1 = a1; A2 = a2; }
+  beginPath(){ this.path = []; this.pb = null; this.ph = [0, 0]; this.fresh = true; }      /* (fresh: a piece's own path, PIECES; oldPath: it drew with one begun before it) */
   moveTo(x, y){ this._p('moveTo', [x, y]); this._pt(x, y); }
   lineTo(x, y){ this._p('lineTo', [x, y]); this._pt(x, y); }
   closePath(){ this._p('closePath', []); }
@@ -149,7 +149,7 @@ class Recorder {
   arcTo(x1, y1, x2, y2, r){ this._p('arcTo', [x1, y1, x2, y2, r]); this._pt(x1, y1, Math.abs(r)); this._pt(x2, y2, Math.abs(r)); }
   quadraticCurveTo(cx, cy, x, y){ this._p('quadraticCurveTo', [cx, cy, x, y]); this._pt(cx, cy); this._pt(x, y); }
   bezierCurveTo(a, b, c, d, x, y){ this._p('bezierCurveTo', [a, b, c, d, x, y]); this._pt(a, b); this._pt(c, d); this._pt(x, y); }
-  clip(a, b){ const P = a && typeof a === 'object' ? a : null, rule = P ? b : a, c = {path: P ? null : this.path.slice(), p2: P, rule: rule || 'nonzero', bb: P ? null : this.pb && this.pb.slice()};
+  clip(a, b){ if (!(a && typeof a === 'object') && !this.fresh) this.oldPath = true; const P = a && typeof a === 'object' ? a : null, rule = P ? b : a, c = {path: P ? null : this.path.slice(), p2: P, rule: rule || 'nonzero', bb: P ? null : this.pb && this.pb.slice()};
     const a1 = A1, a2 = A2; A1 = this.ph[0] ^ 0x51ed; A2 = this.ph[1]; mixS(c.rule); if (P) mixI(idOf(P)); c.h1 = A1; c.h2 = A2; A1 = a1; A2 = a2;
     this._set('clips', (this.st.clips || []).concat([c])); }
   /* on the graphics chip (413): the views see the chip as they do drawing straight on it (a piece's picture made a layer
@@ -179,8 +179,8 @@ class Recorder {
      __k, a key of what it holds, and __bb, its bounds [x0, y0, x1, y1] where it was built (iq-m5-405: the puddles' paths,
      made new each frame, laid the Quarter in the rain whole every frame, some 1,300 calls) */
   _p2bb(p, stroke){ const b = p.__bb; if (!b) return null; const q = quad(this.st.t, b[0], b[1], b[2] - b[0], b[3] - b[1]); return stroke ? grow(q, this._lw()) : q; }
-  fill(a, b){ if (a && typeof a === 'object'){ this._paint('fill2', [b || 'nonzero'], this._p2bb(a), null, null, a); return; } this._paint('fill', [a || 'nonzero'], this.pb && this.pb.slice(), null, null, null, true); }
-  stroke(a){ if (a && typeof a === 'object'){ this._paint('stroke2', [], this._p2bb(a, true), null, null, a); return; } this._paint('stroke', [], this.pb && grow(this.pb.slice(), this._lw()), null, null, null, true); }
+  fill(a, b){ if (a && typeof a === 'object'){ this._paint('fill2', [b || 'nonzero'], this._p2bb(a), null, null, a); return; } if (!this.fresh) this.oldPath = true; this._paint('fill', [a || 'nonzero'], this.pb && this.pb.slice(), null, null, null, true); }
+  stroke(a){ if (a && typeof a === 'object'){ this._paint('stroke2', [], this._p2bb(a, true), null, null, a); return; } if (!this.fresh) this.oldPath = true; this._paint('stroke', [], this.pb && grow(this.pb.slice(), this._lw()), null, null, null, true); }
   fillText(s, x, y, mw){ this._paint('fillText', mw == null ? [String(s), x, y] : [String(s), x, y, mw], this._tb(String(s), x, y, mw)); }
   strokeText(s, x, y, mw){ this._paint('strokeText', mw == null ? [String(s), x, y] : [String(s), x, y, mw], grow(this._tb(String(s), x, y, mw), this._lw())); }
   putImageData(im, x, y, ...a){ this._paint('putImageData', [x, y, ...a], [x, y, x + im.width, y + im.height], ID6, null, null, false, im); }
@@ -227,24 +227,24 @@ const mk = (w, h) => { const c = typeof OffscreenCanvas !== 'undefined' && typeo
 export const PIECES = globalThis.__IQ_PIECES = {on: true, every: 4, trust: 2, dyn: 300, why: null, n: {run: 0, kept: 0, changed: 0}};
 const sameSt = (a, b) => { if (a === b) return true; const x = stHash(a), y = stHash(b); return x[0] === y[0] && x[1] === y[1]; };
 /* (C: the view's map of pieces, key to what it last drew; f: the piece's own drawing on R) */
-export function piece(R, C, key, f, count){
-  const fr = STILL.frame; let e = C.get(key);
+export function piece(R, C, key, f, count, fr){
+  let e = C.get(key);
   const W = PIECES.why; if (e && e.seen === fr){ if (W) W.dup = (W.dup || 0) + 1; f(); return; }      // (the same key twice in a frame: the second is always asked)
   if (e) e.seen = fr;
   if (e && e.dyn > fr){ if (W) W[e.dyn === Infinity ? 'side' : 'dyn'] = (W[e.dyn === Infinity ? 'side' : 'dyn'] || 0) + 1; f(); PIECES.n.run++; return; }
-  if (W){ const r = !e ? 'new' : e.ok < PIECES.trust ? 'untrusted' : fr >= e.next ? 'due' : R.stack.length !== e.sd ? 'stack' : R.ph[0] !== e.p0[0] || R.ph[1] !== e.p0[1] ? 'path' : !sameSt(R.st, e.s0) ? 'start' : !e.ops.every(o => o.img === o._i0) ? 'img' : 'kept'; W[r] = (W[r] || 0) + 1; }      /* (tools: why a piece was asked, PIECES.why) */
-  if (e && e.ok >= PIECES.trust && fr < e.next && R.stack.length === e.sd && R.ph[0] === e.p0[0] && R.ph[1] === e.p0[1] && sameSt(R.st, e.s0) && e.ops.every(o => o.img === o._i0)){
+  if (W){ const r = !e ? 'new' : e.ok < PIECES.trust ? 'untrusted' : fr >= e.next ? 'due' : R.stack.length !== e.sd ? 'stack' : e.oldPath && (R.ph[0] !== e.p0[0] || R.ph[1] !== e.p0[1]) ? 'path' : !sameSt(R.st, e.s0) ? 'start' : !e.ops.every(o => o.img === o._i0) ? 'img' : 'kept'; W[r] = (W[r] || 0) + 1; }      /* (tools: why a piece was asked, PIECES.why) */
+  if (e && e.ok >= PIECES.trust && fr < e.next && R.stack.length === e.sd && (!e.oldPath || R.ph[0] === e.p0[0] && R.ph[1] === e.p0[1]) && sameSt(R.st, e.s0) && e.ops.every(o => o.img === o._i0)){
     for (const o of e.ops){ const c = Object.assign({}, o); R.ops.push(c); const img = o.img; if (img && img.getContext){ img.__rf = fr; let L = R.refs.get(img); if (!L) R.refs.set(img, L = []); L.push(c); } }
     R.st = e.s1; R.own = false; R.path = e.path.slice(); R.pb = e.pb && e.pb.slice(); R.ph = e.p1; PIECES.n.kept++; return; }
-  const n0 = R.ops.length, s0 = R.st, sd = R.stack.length, p0 = R.ph, bad0 = R.bad, c0 = count ? count() : 0; R.own = false;
+  const n0 = R.ops.length, s0 = R.st, sd = R.stack.length, p0 = R.ph, bad0 = R.bad, c0 = count ? count() : 0; R.own = false; R.fresh = false; R.oldPath = false;
   f(); PIECES.n.run++;
   if (R.bad !== bad0 || R.stack.length !== sd || (count && count() !== c0)){ if (e) e.dyn = Infinity; else C.set(key, {seen: fr, dyn: Infinity}); return; }
   R.own = false; const ops = R.ops.slice(n0); for (const o of ops) o._i0 = o.img;
   let ok = 1; if (e && e.ops){ if (e.ops.length === ops.length && ops.every((o, i) => o.c1 === e.ops[i].c1 && o.c2 === e.ops[i].c2)) ok = e.ok + 1;
     else if (e.ok >= PIECES.trust){ e.miss = (e.miss || 0) + 1; e.dyn = fr + PIECES.dyn*e.miss; PIECES.n.changed++; ok = 0; } }
-  const E = e || {seen: fr}; E.ops = ops; E.ok = ok; E.s0 = s0; E.s1 = R.st; E.sd = sd; E.p0 = p0; E.p1 = R.ph; E.path = R.path.slice(); E.pb = R.pb && R.pb.slice(); E.next = fr + PIECES.every; if (!e) C.set(key, E); }
+  const E = e || {seen: fr}; E.ops = ops; E.ok = ok; E.s0 = s0; E.s1 = R.st; E.sd = sd; E.p0 = p0; E.p1 = R.ph; E.path = R.path.slice(); E.pb = R.pb && R.pb.slice(); E.oldPath = R.oldPath; E.next = fr + PIECES.every; if (!e) C.set(key, E); }
 /* the pieces kept, let go of what has not been seen for a while (a view calls it now and then) */
-export function piecesSweep(C){ const fr = STILL.frame; for (const [k, e] of C) if (fr - e.seen > 90) C.delete(k); }
+export function piecesSweep(C, fr){ for (const [k, e] of C) if (fr - e.seen > 90) C.delete(k); }
 
 /* laying entries on a context: the settings changed only where they differ from what was laid last */
 function applySt(X, st, A){ if (A.st === st) return; for (const k of PK){ const v = st[k]; if (A[k] !== v){ X[k] = v; A[k] = v; } } if (A.dash !== st.dash){ X.setLineDash(st.dash); A.dash = st.dash; } A.st = st; }

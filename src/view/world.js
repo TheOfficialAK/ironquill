@@ -1839,7 +1839,7 @@ export class WorldView {
     const drawBy = run.warming ? performance.now() + run.warming : Infinity; if (!run.warming) this.drawnTo = 0; let di = 0;
     // a person lit as a whole (view/unitlight.js, iq-m5-113): each one near a light, and whatever is drawn after them over
     // them, noted in order; after the scene they are drawn again into a mask in the light at their feet
-    const PC = REC && PIECES.on && g === REC ? (this._pc || (this._pc = new Map())) : null; if (!PC) this._pc = null; else if (STILL.frame % 120 === 0) piecesSweep(PC);
+    const PC = REC && PIECES.on && g === REC ? (this._pc || (this._pc = new Map())) : null, PF = this._pf = (this._pf || 0) + 1, PN = PC ? new Map() : null; if (!PC) this._pc = null; else if (PF % 120 === 0) piecesSweep(PC, PF);      /* (PF: this view's own frames; PN: a key's count this frame, so two pieces alike in key are each their own) */
     /* (what a piece does besides drawing on the recorder: a paint anywhere else, a tap's box or a label, an ember; any of it and the
        piece is asked every frame) */
     const sideOf = () => COUNT.n + this.labels.length*1e6 + (this.sideN || 0)*1e9;
@@ -1851,7 +1851,7 @@ export class WorldView {
         if (j > ii){ const sp = s0.span; f = () => sp(x0, x1, y0, y1, gl); const X0 = m.ob[0] - s0.st.x, Y0 = m.ob[1] - s0.st.y0; m = {ob: [X0 + x0, Y0 + y0, X0 + x1, Y0 + y1]}; STRIPRUN.saved += j - ii; ii = j; } }
       if (di++ > (this.drawnTo || 0) && performance.now() > drawBy){ this.drawnTo = di; this.pending = true; break; } const FF = fadeFor(box, k); if (FF){ const FD = globalThis.__IQ_FADE; if (FD) FD.push({k, who: FF[5].name || FF[5].id, poi: !run.town || !!(FF[5].company || FF[5].id === run.follow), keys: Object.keys(FF[5]).filter(q => FF[5][q] === true || typeof FF[5][q] === 'string').slice(0, 12)}); }
       /* a piece that drew the same last time is not asked again (view/stillframe.js PIECES, iq-m5-419); a person always is */
-      if (PC && !(m && m.u)) piece(REC, PC, (FF ? 'F' : '') + k + '|' + (box ? box[0] + ',' + box[1] : '-'), FF ? () => { g.save(); g.globalAlpha *= .38; f(); g.restore(); } : f, sideOf);
+      if (PC && !(m && m.u)){ let pk = (FF ? 'F' : '') + k + '|' + (box ? box[0] + ',' + box[1] : '-'); const pn = PN.get(pk) || 0; PN.set(pk, pn + 1); if (pn) pk += '#' + pn; piece(REC, PC, pk, FF ? () => { g.save(); g.globalAlpha *= .38; f(); g.restore(); } : f, sideOf, PF); }
       else if (FF){ g.save(); g.globalAlpha *= .38; f(); g.restore(); } else f();
       if (UL && (m || box && !box.many)){ if (m && m.li >= 0) notePerson(UL, q => again(q, f, FF), m); else { const ob = m ? m.ob || m.box : box; if (coversOne(UL, ob)) noteCover(UL, q => again(q, f, FF), ob); } } }
     if (REC){ g = gReal; stillEnd(this, REC, gReal); }      // (the kept picture brought up to date and laid on the screen: the light and everything after it as before)
