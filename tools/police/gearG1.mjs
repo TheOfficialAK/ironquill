@@ -4,7 +4,7 @@
 //          makeItem rolls in a weapon or shield kind has its base; damage a second within 5% across each calling's
 //          bases on one foe (the card's own numbers); the card's damage a second against a real fight: a hero with no
 //          skills striking a training foe that never fights back, measured over minutes (sim/run.js heroFight against
-//          the swing, hurt and the dots), within 10%; reading a piece never changes a hero or the stash; the card's
+//          the swing, hurt and the dots), within 10% on the average of six fights (seeds 11 to 16, the user 21 Dec); reading a piece never changes a hero or the stash; the card's
 //          tips each with a HOW and the handbook page "Reading gear" (all five parts); every tip key the card and THE
 //          HAUL open exists; a played contract's haul names every piece worn on the way and every one bagged, none fitted
 //          though its card's number fell; the Steward never fits a downgrade by the card (fitGain against readFor over many
@@ -58,10 +58,13 @@ export async function data(){
   // the card's damage a second against a real fight
   { const rows = [];
     for (const [cls, base] of [['knight', 'Broadsword'], ['paladin', 'Mace'], ['berserker', 'War Axe'], ['rogue', 'Dirk'], ['rogue', 'Curved Dagger'], ['ranger', 'Longbow'], ['ranger', 'Recurve'], ['mage', 'Rod'], ['warlock', 'Staff'], ['bard', 'Arming Sword']]){
-      const M = await measure(cls, base); if (!M){ out.push(F('warn', 'gear G1', `${cls} with a ${base} never struck the training foe.`, 'tools/police/gearG1.mjs')); continue; }
-      const k = M.meas/M.card; rows.push(`${cls} ${base} ${(k*100).toFixed(0)}%`);
-      if (Math.abs(k - 1) > .1) out.push(F('error', 'gear G1', `The card says ${M.card.toFixed(1)} damage a second for a ${cls} with a ${base}; a fight measures ${M.meas.toFixed(1)} (${(k*100).toFixed(0)}%).`, 'src/sim/run.js heroFight')); }
-    out.push(F('info', 'gear G1', `The card's damage a second against a measured fight: ${rows.join(', ')}.`, 'src/sim/run.js heroFight')); }
+      /* (21 Dec, the user: "Average six fights"): one fight's seed moved the reading by up to 10 points (seed 11 113%, seed 12
+         104% on the same game), so the card is judged against the average of six fights, seeds 11 to 16, same 10% allowance */
+      const Ms = []; for (let sd = 11; sd <= 16; sd++){ const m = await measure(cls, base, sd); if (m && m.card > 0) Ms.push(m); }
+      if (!Ms.length){ out.push(F('warn', 'gear G1', `${cls} with a ${base} never struck the training foe.`, 'tools/police/gearG1.mjs')); continue; }
+      const M = {card: Ms.reduce((a, m) => a + m.card, 0)/Ms.length, meas: Ms.reduce((a, m) => a + m.meas, 0)/Ms.length}, k = Ms.reduce((a, m) => a + m.meas/m.card, 0)/Ms.length; rows.push(`${cls} ${base} ${(k*100).toFixed(0)}%`);
+      if (Math.abs(k - 1) > .1) out.push(F('error', 'gear G1', `The card says ${M.card.toFixed(1)} damage a second for a ${cls} with a ${base}; six fights measure ${M.meas.toFixed(1)} on average (${(k*100).toFixed(0)}%).`, 'src/sim/run.js heroFight')); }
+    out.push(F('info', 'gear G1', `The card's damage a second against six measured fights (seeds 11 to 16, averaged): ${rows.join(', ')}.`, 'src/sim/run.js heroFight')); }
   // reading a piece changes nothing
   { const g = G.newGuild(), r = Rg.rng(77), it = I.makeItem(r, 10, 1, 'epi', {slot: 'weapon', kind: 'sword'}); it.uid = 'i' + (g.nextItem++); g.stash.push(it);
     const before = JSON.stringify([g.heroes, g.stash, g.gold]);
