@@ -507,7 +507,7 @@ export function buildHall(g, opts){
       if (state === 'built') rooms[id].quarters = furnishWard(id, b, t, PQ, deco, lod ? BEDS_OF(id, t) : 0, freeQ, (x, y) => wallAt(x, y, 1), decals) || null; }
     // the muster field's lamps and the drill ground's dummies once every doorway is kept (never in a doorway's way)
     for (const [x, y] of [[MUSTER.x, MUSTER.y], [MUSTER.x + MUSTER.w - 1, MUSTER.y], [MUSTER.x, MUSTER.y + MUSTER.h - 1], [MUSTER.x + MUSTER.w - 1, MUSTER.y + MUSTER.h - 1]]) if (!keep.has(at(x, y))) put('f_lamp', x, y, {light: 'lamp'});      // (never in a doorway's way)
-    for (let k = 0; k < 3; k++){ const x = DRILL.x + 2*k; if (!keep.has(at(x, DRILL.y + 1))) put('f_dummy', x, DRILL.y + 1); } put('f_rack', DRILL.x + DRILL.w - 1, DRILL.y);
+    for (let k = 0; k < 3; k++){ const x = DRILL.x + 2*k; if (!keep.has(at(x, DRILL.y + 1))) PL.put('f_dummy', x, DRILL.y + 1, 0, {why: 'drillground'}); } put('f_rack', DRILL.x + DRILL.w - 1, DRILL.y);
   }
   // ---------------- the Dormer House (12 Dec, DORMER): its plot marked out once rank D opens it, then raised tier by tier
   // for gold and furnished as the ward's lodgings are (two rows of bunks, layQuarters); its door's way to the lane is
@@ -657,7 +657,7 @@ export function buildHall(g, opts){
     /* (iq-m5-358, the user: the yard "a mess") laid inside its fence (the ring's edge cells left for it, view/hallmap.js):
        the butts down the east side with the shooting line before them, the dummies in one row along the south */
     const nd = [0, 2, 3, 4, 5, 6][yard], nb = [0, 1, 2, 3, 4, 5][yard];      /* (iq-m5-359: past four, a second row behind) */
-    for (let k = 0; k < nd; k++) put('f_dummy', ringX + 2 + (k % 4)*2, ringY + ringH - 4 - (k >> 2)*2);
+    for (let k = 0; k < nd; k++) PL.put('f_dummy', ringX + 2 + (k % 4)*2, ringY + ringH - 4 - (k >> 2)*2, 0, {why: 'drillground'});
     for (let k = 0; k < nb; k++){ const b = put('f_butt', ringX + ringW - 2, ringY + 2 + k*2); if (b) b.face = 3; }      /* (each board's face to the west, to the shooting line where its archers stand: the user, 12 Dec, "the archer boards are facing wrongly") */
   } else { for (const [fx, fy] of [[.2, .3], [.6, .6], [.4, .8]]) put('f_rubble', ringX + Math.floor(ringW*fx), ringY + Math.floor(ringH*fy)); put('f_hay', ringX + 1, ringY + ringH - 1); }
   if (rooms.yard.busy){ put('f_woodpile', ringX + ringW - 3, ringY + ringH - 2); put('f_bucket', ringX + 1, ringY + ringH - 2); }
