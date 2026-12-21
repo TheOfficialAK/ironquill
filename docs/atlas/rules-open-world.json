@@ -3234,6 +3234,200 @@
    "around": 1
   }
  },
+ "V13": {
+  "text": "Stack beside the cookfire with room to swing an axe, off the main aisle",
+  "role": "firewood",
+  "layer": "camp",
+  "anchor": "free",
+  "near": [
+   "cookfire",
+   "lit fire"
+  ],
+  "clear": {
+   "front": 1
+  },
+  "keep": [
+   "path"
+  ]
+ },
+ "V14": {
+  "text": "Stand near the cookfire and the wash so water is close where it is used",
+  "role": "water butt",
+  "layer": "camp",
+  "anchor": "free",
+  "near": [
+   "cookfire",
+   "lit fire",
+   "washing place"
+  ],
+  "keep": [
+   "path"
+  ]
+ },
+ "V15": {
+  "text": "Keep the wash at the camp edge away from the fire so smoke and ash stay off clean linen",
+  "role": "washing place",
+  "layer": "camp",
+  "anchor": "edge",
+  "near": [
+   "water butt"
+  ],
+  "away": [
+   "cookfire",
+   "lit fire"
+  ]
+ },
+ "V16": {
+  "text": "Dig at the far edge of the camp away from the fire, the water and the beds",
+  "role": "latrine",
+  "layer": "camp",
+  "anchor": "edge",
+  "away": [
+   "cookfire",
+   "lit fire",
+   "water butt",
+   "bedroll",
+   "small tent",
+   "medium tent"
+  ]
+ },
+ "V17": {
+  "text": "Keep beside the horse line with room for a groom to work, clear of the fire",
+  "role": "horse gear",
+  "layer": "camp",
+  "anchor": "free",
+  "near": [
+   "horse line"
+  ],
+  "away": [
+   "lit fire"
+  ],
+  "clear": {
+   "front": 1
+  }
+ },
+ "V18": {
+  "text": "Set fire work at the camp edge away from tent fabric with room round it to tend",
+  "role": "fire work",
+  "layer": "camp",
+  "anchor": "edge",
+  "away": [
+   "small tent",
+   "medium tent",
+   "large tent"
+  ],
+  "clear": {
+   "around": 1
+  }
+ },
+ "V19": {
+  "text": "Line the paths and the camp edge so the way is lit at night without blocking it",
+  "role": "camp light",
+  "layer": "camp",
+  "anchor": "along",
+  "near": [
+   "path"
+  ],
+  "keep": [
+   "path"
+  ]
+ },
+ "V20": {
+  "text": "Post by the stores where loads are counted with a clear front to read it",
+  "role": "tally board",
+  "layer": "camp",
+  "anchor": "free",
+  "near": [
+   "supply crates"
+  ],
+  "clear": {
+   "front": 1
+  }
+ },
+ "V21": {
+  "text": "Keep beside the surgeon tent with lid clearance so dressings are at hand",
+  "role": "medicine chest",
+  "layer": "camp",
+  "anchor": "free",
+  "near": [
+   "medium tent"
+  ],
+  "clear": {
+   "front": 1
+  }
+ },
+ "V22": {
+  "text": "Set near the cookfire with room to kneel at the stone",
+  "role": "quern",
+  "layer": "camp",
+  "anchor": "free",
+  "near": [
+   "cookfire",
+   "lit fire"
+  ],
+  "clear": {
+   "front": 1
+  }
+ },
+ "V23": {
+  "text": "Hang near the gate or watch post where the whole camp can hear it",
+  "role": "alarm",
+  "layer": "camp",
+  "anchor": "free",
+  "near": [
+   "gate shut",
+   "watch post"
+  ],
+  "clear": {
+   "front": 1
+  }
+ },
+ "V24": {
+  "text": "Set at the camp edge with a clear lane in front and no one walking behind",
+  "role": "archery butt",
+  "layer": "camp",
+  "anchor": "edge",
+  "clear": {
+   "front": 2
+  },
+  "keep": [
+   "path"
+  ]
+ },
+ "V25": {
+  "text": "Draw the wagons into a ring at the camp edge with turning space round it",
+  "role": "wagon laager",
+  "layer": "camp",
+  "anchor": "edge",
+  "away": [
+   "small tent",
+   "medium tent"
+  ],
+  "clear": {
+   "around": 1
+  }
+ },
+ "V26": {
+  "text": "Raise beside the road where the camp track leaves it so travellers find the camp",
+  "role": "waymark",
+  "layer": "camp",
+  "anchor": "along",
+  "near": [
+   "road"
+  ]
+ },
+ "V27": {
+  "text": "Throw beside the ditch or pit it came from and off the paths",
+  "role": "spoil heap",
+  "layer": "camp",
+  "anchor": "free",
+  "near": [
+   "palisade"
+  ],
+  "keep": [
+   "path"
+  ]
+ },
  "R01": {
   "text": "Use a dry outer pitch facing the common area so a scout can leave quickly.",
   "role": "small tent",
