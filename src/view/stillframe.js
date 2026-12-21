@@ -224,14 +224,15 @@ const mk = (w, h) => { const c = typeof OffscreenCanvas !== 'undefined' && typeo
    while (dyn, longer each time it changes again), and so is one that painted anywhere but the recorder (a light, a cache), left
    its saves unbalanced or did something the recorder cannot keep. What is drawn is the same entries, so the same pixels; a piece
    that changes after it was trusted is caught at its next asking. View only. PIECES.on false: every piece asked every frame. */
-export const PIECES = globalThis.__IQ_PIECES = {on: true, every: 4, trust: 2, dyn: 300, n: {run: 0, kept: 0, changed: 0}};
+export const PIECES = globalThis.__IQ_PIECES = {on: true, every: 4, trust: 2, dyn: 300, why: null, n: {run: 0, kept: 0, changed: 0}};
 const sameSt = (a, b) => { if (a === b) return true; const x = stHash(a), y = stHash(b); return x[0] === y[0] && x[1] === y[1]; };
 /* (C: the view's map of pieces, key to what it last drew; f: the piece's own drawing on R) */
 export function piece(R, C, key, f, count){
   const fr = STILL.frame; let e = C.get(key);
-  if (e && e.seen === fr){ f(); return; }      // (the same key twice in a frame: the second is always asked)
+  const W = PIECES.why; if (e && e.seen === fr){ if (W) W.dup = (W.dup || 0) + 1; f(); return; }      // (the same key twice in a frame: the second is always asked)
   if (e) e.seen = fr;
-  if (e && e.dyn > fr){ f(); PIECES.n.run++; return; }
+  if (e && e.dyn > fr){ if (W) W[e.dyn === Infinity ? 'side' : 'dyn'] = (W[e.dyn === Infinity ? 'side' : 'dyn'] || 0) + 1; f(); PIECES.n.run++; return; }
+  if (W){ const r = !e ? 'new' : e.ok < PIECES.trust ? 'untrusted' : fr >= e.next ? 'due' : R.stack.length !== e.sd ? 'stack' : R.ph[0] !== e.p0[0] || R.ph[1] !== e.p0[1] ? 'path' : !sameSt(R.st, e.s0) ? 'start' : !e.ops.every(o => o.img === o._i0) ? 'img' : 'kept'; W[r] = (W[r] || 0) + 1; }      /* (tools: why a piece was asked, PIECES.why) */
   if (e && e.ok >= PIECES.trust && fr < e.next && R.stack.length === e.sd && R.ph[0] === e.p0[0] && R.ph[1] === e.p0[1] && sameSt(R.st, e.s0) && e.ops.every(o => o.img === o._i0)){
     for (const o of e.ops){ const c = Object.assign({}, o); R.ops.push(c); const img = o.img; if (img && img.getContext){ img.__rf = fr; let L = R.refs.get(img); if (!L) R.refs.set(img, L = []); L.push(c); } }
     R.st = e.s1; R.own = false; R.path = e.path.slice(); R.pb = e.pb && e.pb.slice(); R.ph = e.p1; PIECES.n.kept++; return; }
