@@ -18,6 +18,7 @@ import { pieceRules, PIECES, rolesOf } from './atlasrules.js';
 import { DIRS, footOf, frontOf, entry, blockOf } from './catalogue.js';
 
 const FLATK = new Set(['decal', 'ground', 'wall']);
+const COMPANY = /cookpot|^pot$|spit|fireirons|logbasket|firewood|kettle|hx_hearthstool|bucket|stool|chair|bench|settle|rug/;
 /* seats and what a seat faces (as src/world/seats.js SEAT_LIKE and FOCUS read them; kept here so the sim need not load the
    view's seating): a seat faces open floor or what it is sat at, never the side of a lantern, a woodstack or a rack */
 export const SEATY = /^(?!bld_).*((?<!work|oil)bench|stool|settle(?!r)|chair|pew|seat|f_log$|f_stump$)/;
@@ -37,12 +38,12 @@ export function ruleBreak(G, H, id, x, y, w, h, v, faceDir){
   if (!G.zone) return null; const R = pieceRules(id, G.zone); const st = stands(id);
   const wallAt = (xx, yy) => { const i = H.at(xx, yy); return i < 0 || G.tiles[i] === 0; };
   const touches = (dx, dy) => { for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++){ const nx = xx + dx, ny = yy + dy; if (nx >= x && nx < x + w && ny >= y && ny < y + h) continue; if (wallAt(nx, ny)) return true; } return false; };
-  for (const r of R){
+  for (const r of G.hardOnly ? [] : R){      // (G.hardOnly, place4: only a seat's front, a doorway and a whole room count)
     if (r.skip) continue;
     if (r.anchor === 'wall' && !(touches(0, -1) || touches(-1, 0) || touches(0, 1) || touches(1, 0))) return 'anchor';
     if (r.anchor === 'corner' && !((touches(0, -1) || touches(0, 1)) && (touches(-1, 0) || touches(1, 0)))) return 'anchor';
     if (r.anchor === 'centre' && H.roomW(x, y) >= w + 2 && (touches(0, -1) || touches(-1, 0) || touches(0, 1) || touches(1, 0))) return 'anchor';
-    if (r.clear){ const free = (xx, yy) => { const i = H.at(xx, yy); return i >= 0 && H.open(i) && !H.taken(i); };
+    if (r.clear){ const free = (xx, yy) => { const i = H.at(xx, yy); if (i < 0 || !H.open(i)) return false; if (!H.taken(i)) return true; const o = H.ownerAt(i); return !!o && COMPANY.test(o); };      // (what is used with it may stand in its clearance: a cookpot at the hearth, the fire irons, a log basket)
       const n = r.clear.around | 0; if (n) for (let yy = y - n; yy < y + h + n; yy++) for (let xx = x - n; xx < x + w + n; xx++){ if (xx >= x && xx < x + w && yy >= y && yy < y + h) continue; const i = H.at(xx, yy); if (i < 0 || G.tiles[i] === 0) continue; if (!free(xx, yy)) return 'clearance'; }
       const f = r.clear.front | 0, fd = faceDir != null ? faceDir : frontOf(id, v); if (f && fd != null){ const [dx, dy] = DIRS[fd];
         for (let k = 1; k <= f; k++) for (let j = 0; j < (dx ? h : w); j++){ const xx = dx ? (dx > 0 ? x + w - 1 + k : x - k) : x + j, yy = dy ? (dy > 0 ? y + h - 1 + k : y - k) : y + j; if (!free(xx, yy)) return 'clearance'; } } }
@@ -65,7 +66,7 @@ export function ruleBreak(G, H, id, x, y, w, h, v, faceDir){
 
 /* the helpers a grid gives the rules, made once per placer */
 export function ruleHelpers(G, at, open, taken, ownerAt){
-  const W = G.W, RO = G.roomAt || (i => G.roomOf[i]), none = r => r == null || r === -1, inRoom = (i, r) => i >= 0 && RO(i) === r;      // (G.roomAt: a grid whose rooms are still being laid, sim/hallgrid.js)
+  const W = G.W, RO = G.roomAt || (G.roomOf ? i => G.roomOf[i] : () => null), none = r => r == null || r === -1, inRoom = (i, r) => i >= 0 && RO(i) === r;      // (G.roomAt: a grid whose rooms are still being laid, sim/hallgrid.js)
   const door = i => { if (i < 0 || !open(i)) return false; const r = RO(i); if (none(r)) return false; const x = i % W, y = (i - x)/W;
     const wallXY = (xx, yy) => { const k = at(xx, yy); return k < 0 || G.tiles[k] === 0; };
     for (const [dx, dy] of DIRS){ const j = at(x + dx, y + dy); if (j < 0 || !open(j) || RO(j) === r) continue;
