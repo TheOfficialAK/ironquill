@@ -229,7 +229,8 @@ import * as Q348 from './quarter348.mjs';
 import * as SG412 from './sight412.mjs';      // the great hall's hearth and high seat in clear sight (412)
 import * as D341 from './depth341.mjs';      // pieces drawn in their true order: two-cell pieces against what stands beside their far cell (iq-m5-341)      // the Guild Quarter spread out, the great hall seating the roster (iq-m5-348)
 import * as I336J from './inside336j.mjs';      // every guild building inside the Quarter's wall (iq-m5-336j)
-import * as AR1 from './atlasrules.mjs';      // the atlas's placement rules, every row read (place1, 21 Dec)
+import * as AR1 from './atlasrules.mjs';
+import * as PL2 from './place2.mjs';      // dungeon placement: sim and dressing together, by the atlas's rules (place2, 21 Dec)      // the atlas's placement rules, every row read (place1, 21 Dec)
 import * as SP330 from './spans330.mjs';      // furniture that spans cells (U9 in R1)
 import * as DP330 from './dunpieces330.mjs';      // dungeon pieces whole (R1)
 import * as TR412 from './traps412.mjs';      // traps where the way must cross them, larger in larger rooms (412)
@@ -327,6 +328,7 @@ export function registry(o = {}){
     ['data', 'the hall\'s rooms: armoury, wall pieces', () => HRM.data()], ['live', 'the hall\'s rooms furnished, back walls standing', () => HRM.live()],
     ['data', 'town life: performances and poses', () => TL.data()], ['live', 'town life: no flicker', () => TL.flicker({secs: quick ? 15 : 40})], ['live', 'town life: staff keep their hours', () => TL.staff()], ['live', 'town life: doing what they say', () => TL.perform({secs: quick ? 40 : 60, n: quick ? 40 : 0})],
     ['world', 'the atlas\'s placement rules, every row read (place1)', () => AR1.world()],
+    ['world', 'dungeon placement: nothing on another, on a doorway or cutting a room (place2)', () => PL2.world({quick})],
     ['world', 'furniture that spans cells', () => SP330.world({quick})],
     ['world', 'dungeon pieces whole', () => DP330.world()],
     ['world', 'traps where the way must cross them, larger in larger rooms (412)', () => TR412.world()],

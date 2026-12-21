@@ -5,6 +5,7 @@
 import { rng, hashSeed } from './rng.js';
 import { furn, faced, footOf, frontOf, entry } from '../world/catalogue.js';
 import { placer, keepLedger } from '../world/place.js';
+import { stands } from '../world/placerules.js';      // what stands, as against what lies flat (place2)
 import { sprawlFloor } from './sprawl.js';
 import { KEYGUARD, keyRoomOf, keyStyle, keeperTitle } from './keyguard.js';
 
@@ -152,6 +153,8 @@ function towerRooms(r, W, H, tiles, roomOf, rooms, arena, lastFloor){
       if (tiles[y*W + x] !== T.FLOOR){ tiles[y*W + x] = T.FLOOR; roomOf[y*W + x] = id; } } }
   return arena ? {entrance: 1, exit: 0} : {entrance: 1, exit: 1 + (n >> 1)};
 }
+/* the atlas's placement rules on the sim's own furniture (place2, 21 Dec; the user: "All items"): off only to compare */
+export const DUN_RULES = {on: true};
 export function generateFloor(seed, floor, opts){
   for (let attempt = 0; attempt < 40; attempt++){
     const d = buildFloor(seed, floor, opts || {}, attempt);
@@ -383,10 +386,11 @@ function buildFloor(seed, floor, opts, attempt){
   const occ = new Uint8Array(W*H), sol = new Uint8Array(W*H), res = new Uint8Array(W*H), key = (x, y) => y*W + x;
   const cellSet = a => ({has: k => !!a[k], add: k => { a[k] = 1; }, delete: k => { a[k] = 0; }});
   const occupied = cellSet(occ), solid = cellSet(sol), reserved = cellSet(res);
-  const PL = placer({W, H, tiles, used: occ, block: sol, keep: res, props, deco, decals, view: 'dungeon'});
+  const PL = placer({W, H, tiles, used: occ, block: sol, keep: res, props, deco, decals, view: 'dungeon', zone: DUN_RULES.on ? 'dun' : null, roomOf, roomBox: id => rooms.find(q => q.id === id)});      // (zone: the atlas's placement rules, src/world/placerules.js, place2)
   const ex = (type, extra) => { const f = furn(type); return f.search ? Object.assign({search: f.search, after: f.after}, extra || {}) : extra; };
   // a piece placed where its own rule chose (why: a reason from src/world/rules.js); (x, y) may lie between cells
-  const place = (type, x, y, extra, why) => PL.put(type, Math.floor(x), Math.floor(y), 0, {why: why || 'loose', fx: x, fy: y, extra: ex(type, extra), solid: extra && extra.solid ? true : undefined});
+  const onStanding = (x, y) => { const o = PL.G.own.get(y*W + x); return o && stands(o) ? 'taken' : null; };      // (place2: a loose thing lies between cells, never on top of what stands there: candles were set on a statue's cell)
+  const place = (type, x, y, extra, why) => PL.put(type, Math.floor(x), Math.floor(y), 0, {why: why || 'loose', fx: x, fy: y, extra: ex(type, extra), solid: extra && extra.solid ? true : undefined, test: onStanding});
   const inRoom = (rm, x, y) => x >= rm.x && x < rm.x + rm.w && y >= rm.y && y < rm.y + rm.h;
   const isOpen = (x, y) => { const t = at(x, y); return t === T.FLOOR || t === T.STAIRS || t === T.GATE || t === T.WATER; };
   // doorways: room cells with open floor just outside; they and the cells in front of them stay clear
@@ -614,7 +618,7 @@ function buildFloor(seed, floor, opts, attempt){
         // of the room instead (it takes no cell: it is walked round, never fought over)
         if (!place('candles', cx - 1.5, cy + 2.4)) for (let rr = 1, done = false; rr <= 3 && !done; rr++) for (let dy = -rr; dy <= rr && !done; dy++) for (let dx = -rr; dx <= rr && !done; dx++){
           const x = cx - 2 + dx, y = cy + 2 + dy; if (Math.max(Math.abs(dx), Math.abs(dy)) !== rr || !inRoom(rm, x, y)) continue;
-          done = !!PL.put('candles', x, y, 0, {why: 'loose', fx: x + .5, fy: y + .4, noUse: true}); }
+          done = !!PL.put('candles', x, y, 0, {why: 'loose', fx: x + .5, fy: y + .4, noUse: true, test: onStanding}); }
         wall(rm, [['ibanner', 2], ['itorch', 2], ['niche', 1]], .3, .3);
         scatter(rm, [['d_moss', 2], ['d_puddle', 2], ['d_crack', 1]], .12); break; }
       case 'key':

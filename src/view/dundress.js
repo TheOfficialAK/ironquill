@@ -29,6 +29,7 @@ import { TOWER_BANDS, bandKey } from './towerdress.js';
 import { EL } from './puzzleart.js';      // a ledge's lift      // the Unending's bands' own pieces (R10)
 import { findPath } from '../sim/path.js';
 import { entry, faced, rotToward } from '../world/catalogue.js';
+import { floorPlacer } from '../world/place.js';      // the placer over a finished floor, the atlas's rules on (place2)
 import { GIANT_SCALE } from '../world/rules.js';
 import { art, artReady, artSteps } from './propart.js';
 const T = {VOID: 0, FLOOR: 1};
@@ -330,6 +331,10 @@ export function dungeonDress(d, where){
   // under the floor's own wall lights and banners (a tall piece would hide them) nothing stands
   const underDeco = new Uint8Array(W*H); for (const q of d.deco || []){ const c = q.c != null ? q.c : Math.floor(q.x), r = q.r != null ? q.r : Math.floor(q.y); if (c == null || r == null) continue;
     for (const [x, y] of [[c, r + 1], [c + 1, r], [c, r]]) if (x >= 0 && y >= 0 && x < W && y < H) underDeco[y*W + x] = 1; }
+  // (place2) the World Builder's placer over the finished floor, the atlas's rules on: every standing piece laid here is asked
+  // of it (overlap, a doorway, a room cut in two, the atlas's anchor, clearance and away rules), as the sim's furniture is.
+  // View only: its own copies of the cells, never the floor's
+  const PV = floorPlacer(d, 'dun', 'dundress');
   const standOK = new Uint8Array(W*H);      // where a standing piece may go (filled room by room)
   for (const rm of d.rooms){ if (rm.type === 'vault') continue;
     const inR = (x, y) => x >= 0 && y >= 0 && x < W && y < H && d.roomOf[y*W + x] === rm.id;
@@ -358,17 +363,18 @@ export function dungeonDress(d, where){
     for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++){ const i = y*W + x; if (!inR(x, y) || !(at(x, y - 1) === T.VOID || at(x - 1, y) === T.VOID)) continue;
       const S = got.why || (got.why = {wall: 0, clear: 0, prop: 0, walk: 0, deco: 0, ok: 0}); S.wall++;      // (why the back walls' cells are free or not: the policing reads it)
       if (clear[i]){ S.clear++; continue; } if (nearUse[i]){ S.prop++; continue; } if (walk[i]){ S.walk++; continue; } S.ok++; standOK[i] = underDeco[i] ? 4 : 1; if (underDeco[i]) S.deco++; }
-    placeGroups(d, rm, R, inR, standOK, at, seed, got, giant);
+    placeGroups(d, rm, R, inR, standOK, at, seed, got, giant, PV);
     for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++) if (inR(x, y) && standOK[y*W + x] === 2) mark(x, y, 0); }
   // the Unending's round hall (R10): the band's three pieces stood round the hall's back arc and in its alcoves, the lair
   // too, a few cells apart, each against the curved wall and turned into the hall (view/towerdress.js)
-  { const TB = TOWER_BANDS[got.kind.slice(3)]; if (got.kind.startsWith('tw_') && TB) towerPieces(d, TB, standOK, at, got, got.kind.slice(3)); }
+  { const TB = TOWER_BANDS[got.kind.slice(3)]; if (got.kind.startsWith('tw_') && TB) towerPieces(d, TB, standOK, at, got, got.kind.slice(3), PV); }
   // the flat dressing, round what stands
   for (const rm of d.rooms){ if (rm.type === 'vault') continue; const inR = (x, y) => x >= 0 && y >= 0 && x < W && y < H && d.roomOf[y*W + x] === rm.id;
     for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++){ const i = y*W + x; if (!inR(x, y) || clear[i]) continue;
       const vN = at(x, y - 1) === T.VOID, vW = at(x - 1, y) === T.VOID, vS = at(x, y + 1) === T.VOID, vE = at(x + 1, y) === T.VOID, walls = vN + vW + vS + vE, u = hv(x ^ seed, y, 1);
       const p = walls >= 2 ? DUNDRESS.corner : walls ? DUNDRESS.wall : DUNDRESS.open; if (u >= p) continue;
       got.decals.push({c: x, r: y, type: pick(walls ? K.wall : K.open, hv(x, y ^ seed, 3)), dress: true}); clear[i] = 1; } }
+  got.refused = PV.refusedBy;      // (what the placer refused, by piece and reason: the checks read it, place2)
   got.ms = (typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0;
   return got;
 }
@@ -403,7 +409,7 @@ function campCells(d, rm, inR){ const W = d.W, out = [], bad = new Set();
    y rising), the room's share of groups by its size and a roll, each group the weighted pick of those that suit the
    dungeon's kind and the room, laid from a run's corner end where it has one */
 const caseBeside = (d, x, y, wall) => (d.props || []).some(p => /^f_bookcase_[lr]$/.test(p.type) && (wall === 'N' ? Math.floor(p.y) === y && Math.abs(Math.floor(p.x) - x) === 1 : Math.floor(p.x) === x && Math.abs(Math.floor(p.y) - y) === 1));
-function placeGroups(d, rm, R, inR, standOK, at, seed, got, giant){
+function placeGroups(d, rm, R, inR, standOK, at, seed, got, giant, PV){
   const W = d.W, rs = seed ^ Math.imul(rm.id + 1, 40503), area = R.cells;
   if (hv(rm.x ^ rs, rm.y, 21) < DUNDRESS.empty && R.role !== 'library' && R.role !== 'ossuary') return;
   let n = 0; for (const [a, k] of DUNDRESS.perRoom) if (area < a){ n = k; break; }
@@ -434,7 +440,7 @@ function placeGroups(d, rm, R, inR, standOK, at, seed, got, giant){
       let under = false; for (let j = 0; j < P.len; j++) if (standOK[(run.wall === 'N' ? y : y + j)*W + (run.wall === 'N' ? x + j : x)] === 4) under = true;
       if (under && TALL.has(id.split('@')[0])){ k += P.len + gap; continue; }      // (nothing tall under a wall light or banner: a gap in the row)
       if (id === 'bookcase' && caseBeside(d, x, y, run.wall)){ k += P.len + gap; continue; }      // (never a dressing case beside the floor's own searched one: two cases read as one cut short, R1-B)
-      putPiece(got, P, id, run.wall, x, y, rm, giant);
+      if (!putPiece(got, P, id, run.wall, x, y, rm, giant, PV)){ k += P.len + gap; continue; }      // (refused by the placer: a gap in the row, place2)
       for (let j = 0; j < P.len; j++){ const cx = run.wall === 'N' ? x + j : x, cy = run.wall === 'N' ? y : y + j; standOK[cy*W + cx] = 2; }
       R.pieces++; k += P.len + gap; }
     // a cell kept free each side of the group, so two groups never run into one
@@ -444,7 +450,7 @@ function placeGroups(d, rm, R, inR, standOK, at, seed, got, giant){
 /* the band's pieces round a tower floor: free back-wall cells (standOK 1) taken in turn by angle round the hall's middle,
    each at least TOWER_GAP cells from the last, the pieces in turn; an alcove takes one */
 const TOWER_GAP = 3;
-function towerPieces(d, TB, standOK, at, got, band){
+function towerPieces(d, TB, standOK, at, got, band, PV){
   const W = d.W, H0 = d.rooms[0], cx = H0.cx, cy = H0.cy, taken = [], cells = [];
   if (H0.shape !== 'arena') got.models.push({type: 'tc_' + band, v: 0, x: Math.floor(cx) - 2, y: Math.floor(cy) - 2, w: 5, h: 5, dress: true, group: 0, id: 'tc'});      // the band's centrepiece, where the sim stands it solid (sim/dungeon.js, view/towercentre.js)
   const AR = H0.shape === 'arena';      // a warden's arena: its back arc is the tiered ledge (sim/dungeon.js elev), the pieces stood up on it
@@ -455,19 +461,21 @@ function towerPieces(d, TB, standOK, at, got, band){
     if (taken.some(([a, b]) => Math.hypot(a - x, b - y) < TOWER_GAP + (AR ? 2 : 0))) continue;
     const wall = at(x, y - 1) === T.VOID ? 'N' : 'W', id = 'm:' + TB.props[k % TB.props.length], P = pieceOf(id);
     if (P.len > 1){ const nx = wall === 'N' ? x + 1 : x, ny = wall === 'N' ? y : y + 1; if (AR ? !(d.elev[ny*W + nx] && d.tiles[ny*W + nx] === T.FLOOR) : standOK[ny*W + nx] !== 1) continue; standOK[ny*W + nx] = 3; }
-    standOK[i] = 3; taken.push([x, y]); if (rid > 0) alc.add(rid); k++; putPiece(got, P, id, wall, x, y, d.rooms[Math.max(0, rid)] || H0, false); }
+    if (!putPiece(got, P, id, wall, x, y, d.rooms[Math.max(0, rid)] || H0, false, PV)) continue; standOK[i] = 3; taken.push([x, y]); if (rid > 0) alc.add(rid); k++; }
 }
 const wOf = q => q.dx ? q.w*DUNDRESS.more : q.w;      // (twice the art's groups by the density knob)
 const pickW = (list, u) => { let tot = 0; for (const q of list) tot += wOf(q); let r = u*tot; for (const q of list){ r -= wOf(q); if (r < 0) return q; } return list[0]; };
 /* a piece stood against its wall, facing into the room: a sprite (the north wall's 'bookcase' its left-hand case, the west
    wall's its right; a mirrored sprite mirrored on the west wall, as the sim's placer does) or a 3D model turned to face out */
-function putPiece(got, P, id, wall, x, y, rm, giant){
+function putPiece(got, P, id, wall, x, y, rm, giant, PV){
   if (P.sprite){ let type = P.sprite; if (type === 'bookcase') type = wall === 'N' ? 'f_bookcase_l' : 'f_bookcase_r';
+    if (PV && !PV.take(type, x, y, 0, [1, 1], wall === 'N' ? 0 : 1)) return false;      // (a sprite faces the room from its wall: +y off the north wall, +x off the west)
     const e = entry(type), flip = !!(e && e.mirror && wall === 'W'), it = {type, x: x + .5, y: y + .5, view: true, dress: true, group: rm.id, wall};
-    if (flip) it.flip = true; got.props.push(it); return; }
+    if (flip) it.flip = true; got.props.push(it); return true; }
   const dir = wall === 'N' ? [0, 1] : [1, 0], rots = P.len > 1 ? (wall === 'N' ? [0, 2] : [1, 3]) : [0, 1, 2, 3];
-  const rot = rotToward(P.model, P.look, dir[0], dir[1], rots), v = faced(P.look, rot);
-  got.models.push({type: P.model, v, x, y, w: wall === 'N' ? P.len : 1, h: wall === 'N' ? 1 : P.len, dress: true, group: rm.id, wall, id}); }
+  const rot = rotToward(P.model, P.look, dir[0], dir[1], rots), v = faced(P.look, rot), w = wall === 'N' ? P.len : 1, h = wall === 'N' ? 1 : P.len;
+  if (PV && !PV.take(P.model, x, y, v, [w, h])) return false;
+  got.models.push({type: P.model, v, x, y, w, h, dress: true, group: rm.id, wall, id}); return true; }
 /* iq-m5-195's standing piece (one or two a room, against a back wall, a corner first): the shots' before */
 function oldStanding(d, rm, inR, clear, nearProp, mark, at, K, seed, got){ const W = d.W; let stood = 0;
   for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++){ const i = y*W + x; if (!inR(x, y) || clear[i]) continue;
