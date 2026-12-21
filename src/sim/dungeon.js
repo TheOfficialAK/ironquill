@@ -78,7 +78,7 @@ export const GRAND = {
    even more detailed"): a contract's floors from version DEEP.gen laid a size larger (big: added to the floor's own size, so a
    larger map and three more rooms a step) with more foes in each room (more: each room's budget); the Unending's tower floors
    as they were. Sized by the game work a monster costs (tools/dungeonwork.mjs) */
-export const DEEP = {gen: 5, big: 1, more: 1.5, cap: 2};      // (cap: the north's more and this together at most, the game work a phone carries)
+export const DEEP = {gen: 5, big: 1, more: 1.5, cap: 2, light: true};      // (light: each ordinary foe lighter by the north's rule, sim/run.js spawnFoe)      // (cap: the north's more and this together at most, the game work a phone carries)
 /* the share of more foes a deeper floor holds, the north's own counted in (NORTH.more x this at most DEEP.cap) */
 export const deepMore = opts => { const n = opts.where && opts.where.north ? (NORTH.more[Math.min(10, Math.max(4, opts.grade || 4))] || 1) : 1; return Math.max(1, Math.min(DEEP.more, DEEP.cap/n)); };
 const deepOn = opts => (opts.gen || 1) >= DEEP.gen && opts.sprawl && !opts.deepOff && !(opts.where && opts.where.band) && (DEEP.big > 0 || DEEP.more !== 1);

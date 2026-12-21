@@ -28,6 +28,7 @@ import { dropPiece } from './sets.js';
 import { mwSwap, namedPiece } from './renownplay.js';      /* named epics and masterworks (iq-m5-353) */
 import { SETS } from './setdata.js';
 import { PT } from './parties.js';      /* parties together (iq-m5-330b) */
+import { DEEP, deepMore } from './dungeon.js';      /* deeper dungeons (wishlist 1) */
 /* the summary model's reading of the parties beside the Company: each of their weight lifts the odds this share of the way to a sure thing, never past the hunts' cap */
 export const PT_AWAY = {k: .35, cap: .9};      // item sets (iq-m5-217)
 
@@ -92,6 +93,12 @@ export const PZ_AWAY = {time: 1.03, lead: .1, solved: .8};
 /* a larger dungeon for a Company of five or six (sim/trip.js bigOf, iq-m5-093): each step a fifth more on every floor, as the
    real floors measure it (tools/gradetest.mjs BIG=1|2: rooms, kills, finds and time) */
 export const BIG_AWAY = .2;
+/* deeper dungeons (DUNGEON_GEN 5, wishlist 1; sim/dungeon.js DEEP): a floor holds the deeper share of foes, each paying its
+   share of the usual total, so XP, gold and finds as before (the summary counts its kills as the usual for them); the floor
+   takes longer by its grade, as real floors measure it against today's (tools/deepcal.mjs, 56 contracts at Grades II to VI, 21
+   Dec: about the same at II and III, x1.05 to 1.1 at IV and V, x1.15 to 1.2 at VI; time a floor reached and a won contract's) */
+export const DEEP_AWAY = {time: g => 1 + .035*Math.max(0, (g || 1) - 2)};
+const deepAway = opts => (opts.gen || 1) >= DEEP.gen && opts.where && !opts.where.band ? deepMore(opts) : 1;
 /* a grand dungeon (sim/trip.js grandOf, iq-m5-126): larger floors with more and bigger rooms, set pieces and wider ways;
    this much more on every floor by its step (grand, the grandest), as the real floors measure it against GRAND=0
    (MON=1 SITES=great tools/gradetest.mjs, four: a floor's time x1.26 at Grade IV, x1.26 at VI and x1.28 at VII; the
@@ -155,7 +162,7 @@ export function resolveContract(gs, opts, seed, know){
   let setGot = null, gold = 0, slain = 0, t = 0, won = false, floor = 0, w = 0, met = [], doorBack = false, fellBack = false;
   const wxA = wxAway(party, opts.weather, !!((gs.mods && gs.mods.tonic) || (opts.guild && opts.guild.mods && opts.guild.mods.tonic)));      // a fen tonic in the fog, the fittings against the weather below (iq-m5-216)
   const AW = opts.allies && opts.allies.length ? opts.allies.reduce((w, A, i) => w + ((A.heroes || []).length/4)*Math.pow(PT.dim, i + 1), 0) : 0;      /* (sim/parties.js, iq-m5-330b) */
-  const gs2 = powerAt(L) / 720, sv = !!opts.survey, BIGK = 1 + BIG_AWAY*(opts.big || 0) + (GRAND_AWAY[opts.grand || 0] || 0);      // (a larger dungeon for a Company of five or six: more rooms, more to fight and find, longer; iq-m5-093)      // a cartographer's survey (sim/scholars.js; round 6): the first traps of each floor known, the lair read surer
+  const gs2 = powerAt(L) / 720, sv = !!opts.survey, BIGK = 1 + BIG_AWAY*(opts.big || 0) + (GRAND_AWAY[opts.grand || 0] || 0), DK = deepAway(opts), DKT = DK > 1 ? DEEP_AWAY.time(opts.grade) : 1;      // (a larger dungeon for a Company of five or six: more rooms, more to fight and find, longer; iq-m5-093)      // a cartographer's survey (sim/scholars.js; round 6): the first traps of each floor known, the lair read surer
   const HN = opts.heat && opts.heat.n || 0, HK = {find: findK(HN)*((GRADES[opts.grade] || {}).find || 1), fight: Math.pow(HEAT_AWAY.fight, HN)};      // the Heat dial (sim/heat.js, iq-m5-203): finer finds, a harder fight on every floor
   const earn = wt => { w += wt; stats.xp += wt; const u = xpUnit(L);
     for (const h of party){ if (h.dead) continue; h.xp += wt*u*((G || {}).xpK || 1)*h.xk*(h.downed ? .6 : 1)*xpShare(h.lv, L, gs.best);
@@ -163,7 +170,7 @@ export function resolveContract(gs, opts, seed, know){
   for (floor = 0; floor < opts.floors; floor++){
     const last = floor === opts.floors - 1, kind = last ? opts.finalBoss : (opts.lts || [])[floor] || (floor ? 'sentinel' : 'gravecaller'), kit = KIT[kind] || kind;
     // the floor itself: kills, rooms, loot, gold, and a little wear
-    const fd = fitDepth(floor, opts.grade, opts.floors), kills = Math.round(CAL.killsFloor*(.8 + r()*.4)*(1 + .15*fd)*BIGK); slain += kills; stats.elites += Math.round(kills*.08);      // (depth on the fit's old scale, iq-m5-077)
+    const fd = fitDepth(floor, opts.grade, opts.floors), kills = Math.round(CAL.killsFloor*(.8 + r()*.4)*(1 + .15*fd)*BIGK); slain += DK > 1 ? Math.round(kills*DK) : kills; stats.elites += Math.round(kills*.08);      // (depth on the fit's old scale, iq-m5-077)
     earn((kills*XPW.kill + kills*.08*(XPW.elite - XPW.kill) + 10*XPW.room)*CG.xw); stats.rooms += 10;
     gold += Math.round(CAL.goldFloor*CG.gold*(1 + .3*fd)*gs2*(.8 + r()*.4)*BIGK);
     const n = Math.max(0, Math.round(CAL.itemsFloor*CG.items*(.7 + r()*.6)*BIGK));
@@ -178,7 +185,7 @@ export function resolveContract(gs, opts, seed, know){
     if (last && opts.deathmark){ const call = doorCall(Math.min(.99, pWin*(sv ? SURVEY_AWAY.door : 1)*(opts.tale && opts.tale.spot && opts.tale.truth === 'worse' ? TALE.door : 1)), opts.temperament, rng(hashSeed(seed, 'door')));      // (as sim/run.js: a surveyed lair is read surer)
       if (opts.graid && opts.graid.shut) call.back = true;      // (a guild raid's heart left shut, sim/guildraid.js)
       if (call.back){ doorBack = true; learn(party, know, kit, .5); t += CAL.floorSpan*.2; break; } }
-    t += CAL.floorSpan*CG.t*(1 + .1*fd)*(.85 + r()*.3)*(sv ? SURVEY_AWAY.time : 1)*(opts.where ? PZ_AWAY.time : 1)*BIGK*wxA.time;      // (and the weather's slowing blunted, iq-m5-216)      // (marked traps cost less time; a contract's puzzles more)
+    t += CAL.floorSpan*CG.t*(1 + .1*fd)*(.85 + r()*.3)*(sv ? SURVEY_AWAY.time : 1)*(opts.where ? PZ_AWAY.time : 1)*BIGK*DKT*wxA.time;      // (and the weather's slowing blunted, iq-m5-216)      // (marked traps cost less time; a contract's puzzles more)
     if (opts.where){ const n = opts.grade <= 1 ? 1 : 2; stats.puzzles = (stats.puzzles || 0) + n; stats.solved = (stats.solved || 0) + Math.round(n*PZ_AWAY.solved*10)/10; }
     learn(party, know, kit);
     if (r() < pWinC){
