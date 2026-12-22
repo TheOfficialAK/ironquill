@@ -8,6 +8,7 @@ import { nine } from '../gfx/draw.js';
 import { whole } from '../sim/numfmt.js';
 import { meterOf, METER } from '../sim/meter.js';
 import { tagColOf } from '../sim/parties.js';
+import { EM_NAME } from './emeritusart.js';
 
 export const FM = {every: 250, w: 124, row: 10, hold: 1500, steady: 1200, calm: 900, wait: 3500};      // (hold: ms a list keeps an order it just took)
 const CREAM = '#e8e2f2', OURS = '#ffe39a', FAINT = '#a39cba', GOLD = '#f2c55e', GREEN = '#8fd46a', HARM = '#ff9a8a', AMBER = '#ffb070', THEIRS = '#9ec8e8';
@@ -33,7 +34,7 @@ function linesOf(run, G, o){ const now = performance.now(), K = KEPT.get(run), m
       for (const r of M[k].slice().sort((a, b) => rank(a.id) - rank(b.id) || b.v - a.v)){ let i = out.length; if (!hold) while (i > 0 && r.v > out[i - 1].v) i--; out.splice(i, 0, r); }
       M[k] = out; O[k] = out.map(r => r.id);      /* (a name new to a held list waits at its foot till the hold ends, so the rows above it never shift down and back, 410) */ if (O[k].slice(0, prev.length).join() !== prev.slice(0, O[k].length).join()) C[k] = now; }
     M.order = O; }
-  const colOf = r => { if (!r.side) return OURS; const u = run.heroes.find(h => h.id === r.id); return u && u.allyCols ? tagColOf(u.allyCols) : THEIRS; };
+  const colOf = r => { const u = run.heroes.find(h => h.id === r.id); if (!r.side) return u && u.emeritus ? EM_NAME : OURS; return u && u.allyCols ? tagColOf(u.allyCols) : THEIRS; };
   let L = [];
   const first = namer(M.dmg.concat(M.heal, M.took).map(r => r.name)), rows = (list, n, vcol) => { if (!list.length){ L.push({t: 'None yet', col: FAINT}); return; } list.slice(0, n).forEach((r, i) => L.push({t: `${i + 1}. ${first(r.name)}`, col: colOf(r), v: whole(r.v), vcol, k: vcol + ':' + r.id})); };
   const wr = mw >= FM.w ? 'WHOLE RUN' : 'TOTAL';      /* (412: at the minimap's width WHOLE RUN and FIGHT 12 ON cannot share the line; TOTAL says the same) */

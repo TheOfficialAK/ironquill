@@ -41,7 +41,7 @@ const MB = 1048576, PAGE_MB = PAGE*PAGE*4/MB;
    as a big picture's texture is; before, it stayed on the chip for the session. Put away (the app switched, gpuSleep) the
    chip gives back what is not on the last frame; what is on it stays, so coming back copies nothing up at once.
    Nothing drawn is cut or dimmed and nothing is drawn smaller: only pictures not on the screen are let go. */
-export const GPU_MEM = GL.mem = {soft: 120, hard: 152,      /* (419: 160 and 192 till the source sheets' 62 MB went, two pages of it kept for the sprites now cut to them) */ base: LAYERS, min: 3, grow: 2, peak: 0, recycled: 0, evicted: 0, shrunk: 0, pressed: 0, slept: 0, freed: 0, collected: 0, released: 0, grown: 0, growNo: 0, holes: true, reused: 0};      // (holes: a let-go picture's place on the pages used again, 422; reused: how many were)
+export const GPU_MEM = GL.mem = {soft: 120, hard: 152,      /* (419: 160 and 192 till the source sheets' 62 MB went, two pages of it kept for the sprites now cut to them) */ base: LAYERS, min: 3, grow: 2, peak: 0, recycled: 0, evicted: 0, shrunk: 0, pressed: 0, slept: 0, freed: 0, collected: 0, released: 0, grown: 0, growNo: 0};
 const FR = {n: 0}, MAIN = {chip: null}, PRESSURE = [];
 /* a view's own let-go under the ceiling: fn(needMB, why) lets go what it keeps on the chip and is not showing ('ceiling'),
    or all it can make again ('hidden': the app put away) */
@@ -118,7 +118,7 @@ class Chip {
     this.near = gl.createSampler(); this.lin = gl.createSampler();
     for (const [s, f] of [[this.near, gl.NEAREST], [this.lin, gl.LINEAR]]){ gl.samplerParameteri(s, gl.TEXTURE_MIN_FILTER, f); gl.samplerParameteri(s, gl.TEXTURE_MAG_FILTER, f); gl.samplerParameteri(s, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.samplerParameteri(s, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.enable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
-    this.slots = new WeakMap(); this.regs = new WeakMap(); this.holes = new Map(); this.pages = []; this.bigs = new WeakMap(); this.bigT = new Set(); this.bigGone = new FinalizationRegistry(b => { if (this.bigT.delete(b) && !this.lost){ this.gl.deleteTexture(b.t); GPU_MEM.collected++; } GL.big = this.bigT.size; if (!this.lost) GL.texMB = this.memMB(); });      /* (412: the count kept true when it goes, not only at the next frame's end) */      // (a big picture's texture goes when the picture itself does: held here it kept every canvas it had ever drawn alive)
+    this.slots = new WeakMap(); this.regs = new WeakMap(); this.pages = []; this.bigs = new WeakMap(); this.bigT = new Set(); this.bigGone = new FinalizationRegistry(b => { if (this.bigT.delete(b) && !this.lost){ this.gl.deleteTexture(b.t); GPU_MEM.collected++; } GL.big = this.bigT.size; if (!this.lost) GL.texMB = this.memMB(); });      /* (412: the count kept true when it goes, not only at the next frame's end) */      // (a big picture's texture goes when the picture itself does: held here it kept every canvas it had ever drawn alive)
     this.white = null; this.tex = null; this.blend = -1; this.smooth = -1; this.sc = null; this.W = 0; this.H = 0; this.curP = null; this.lost = false;      // (412: these were inside the comment above, so never set; nothing read them before they were set again)
     this.scratchTex = null; this.sW = 0; this.sH = 0; this.L = -1; this.B = new Float32Array([-2, -2, 3, 3]); this.fb = null; this.cvW = 0; this.cvH = 0;      // (fb: the layer drawn into now, null the screen)
     /* the layers on the chip, each by a record of its textures (412): the record, not the layer, is held here, so a layer its view
@@ -126,9 +126,9 @@ class Chip {
     this.awake = new Set(); this.recs = new Set(); this.layerGone = new FinalizationRegistry(r => this.freeRec(r));
     this.LAYERS = layers || LAYERS; this.lastReset = -1e9; if (!this.makePages(this.LAYERS)) throw new Error('the pages could not be made');      // (unit 0 the pages for good, unit 1 whatever single texture is drawn from)
     this.newPage(); if (!layers) MAIN.chip = this; }      // (the screen's chip, the one the ceiling keeps: the self-test's own are made with a depth and lost at once)
-  newPage(){ const P = {t: this.arr, layer: this.pages.length, x: 0, y: 0, h: 0, gen: 0, f: FR.n}; this.pages.push(P); this.curP = P; GL.pages = this.pages.length;
+  newPage(){ const P = {t: this.arr, layer: this.pages.length, y: 0, rows: [], gen: 0, f: FR.n}; this.pages.push(P); this.curP = P; GL.pages = this.pages.length;
     if (!this.white) this.putWhite(P); GL.texMB = this.memMB(); return P; }
-  putWhite(P){ const gl = this.gl, w = new Uint8Array(4*4*4).fill(255); this.flush(); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, P.layer, 4, 4, 1, gl.RGBA, gl.UNSIGNED_BYTE, w); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); this.white = {p: P, u: 2/PAGE, v: 2/PAGE}; P.x = 4 + PAD; P.h = 4; }      // (WebGL refuses premultiplying a list of numbers into a layered texture: the white texel never arrived and every filled shape drew nothing)
+  putWhite(P){ const gl = this.gl, w = new Uint8Array(4*4*4).fill(255); this.flush(); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, P.layer, 4, 4, 1, gl.RGBA, gl.UNSIGNED_BYTE, w); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); this.white = {p: P, u: 2/PAGE, v: 2/PAGE}; P.rows.push({x: 4 + PAD, y: P.y, h: 8}); P.y += 8 + PAD; }      // (WebGL refuses premultiplying a list of numbers into a layered texture: the white texel never arrived and every filled shape drew nothing)
   /* what the chip holds (MB): the pages, the big pictures, the layers (each its texture, which its framebuffer draws into), the
      scratch textures (the screen's and each layer's) and the screen's own drawing buffer (412, the outside audit's item 3: it
      is on the chip as much as any picture, and nothing can let it go, so the ceiling counts it) */
@@ -165,7 +165,6 @@ class Chip {
       if (!b){ this.room(w*h*4/MB); b = {t: gl.createTexture(), w: 0, h: 0, f: FR.n, gone: false}; this.bigs.set(img, b); this.bigT.add(b); this.bigGone.register(img, b); }
       if (b.w !== w || b.h !== h){ b.f = FR.n; if (b.w) this.room((w*h - b.w*b.h)*4/MB);      /* (412: room made for the growth, itself kept) */ this.flush(); gl.bindTexture(gl.TEXTURE_2D, b.t); this.tex = null; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); b.w = w; b.h = h; GL.big = this.bigT.size; GL.texMB = this.memMB(); }
       b.f = FR.n; s = {t: b.t, layer: -1, big: true, b, x: 0, y: 0, w, h, iw: 1/w, ih: 1/h, v}; this.put(s, img); this.slots.set(img, s); return s; }
-    if (s && s.P) this.freeSlot(img);      // (its size changed)
     s = this.spot(w, h, v); s.P.f = FR.n; this.put(s, img); this.slots.set(img, s); return s; }
   /* a sprite cut from one of the source sheets (419, the memory build; a sheet is some 1024 x 7800 pixels, 30 MB): only the box
      drawn copied to the shared pages, not the sheet whole on the chip, where the two held 62 MB for the few hundred sprites a
@@ -186,17 +185,16 @@ class Chip {
     C.q.globalCompositeOperation = 'copy'; C.q.drawImage(img, x0, y0, w, h, 0, 0, w, h); return C.c; }
   /* is a box of a canvas so much smaller than the canvas that it is worth cutting out first */
   cuttable(img, w, h){ return w <= 1024 && h <= 1024 && w*h*4 <= img.width*img.height && img.width*img.height > 8192; }
-  /* a place on the shared pages for a picture w x h: one left by a picture of just that size let go (422), else new room */
-  spot(w, h, v){ const A = GPU_MEM.holes && this.holes.get(w*4096 + h); let P = null, x = 0, y = 0;
-    while (A && A.length){ const o = A.pop(); if (o.gen === o.P.gen){ P = o.P; x = o.x; y = o.y; GPU_MEM.reused++; break; } }
-    if (!P){ P = this.place(w, h); x = P.x; y = P.y; P.x += w + PAD; if (h > P.h) P.h = h; }
-    return {t: P.t, layer: P.layer, P, gen: P.gen, x, y, w, h, iw: 1/PAGE, ih: 1/PAGE, v}; }
-  /* a picture on the shared pages let go (422): its place taken by the next of its size. A crowd's figures are painted on sheets of a
-     few sizes, let go and made by the hundred; their old places were lost till the whole page was filled again, and each time that
-     happened every picture still in use on it was copied up again (the Quarter at night: twenty sheets a frame) */
-  freeSlot(img){ const s = this.slots.get(img); if (!s || !s.P) return; this.slots.delete(img); if (s.gen !== s.P.gen) return; const k = s.w*4096 + s.h; let A = this.holes.get(k); if (!A) this.holes.set(k, A = []); if (A.length < 256) A.push(s); }
   /* room on the shared pages for a picture w x h */
-  place(w, h){ let P = this.curP; if (P.x + w + PAD > PAGE){ P.y += P.h + PAD; P.x = 0; P.h = 0; } if (P.y + h + PAD > PAGE) P = this.nextPage(); return P; }
+  /* (422: in rows by height. One row was open at a time, as tall as its tallest, so a lamp's glow of 162 beside sheets of 62 and
+     cuts of 24 wasted most of its row; at night the Quarter's pages filled every frame or two, each time copying up again
+     whatever on them was still drawn. Now a picture goes in the lowest row that fits it and is not much taller) */
+  spot(w, h, v){ let P = this.curP, R = null;
+    const find = slack => { for (const r of P.rows) if (r.h >= h && r.h <= slack && r.x + w + PAD <= PAGE && (!R || r.h < R.h)) R = r; };
+    find(h*1.25 + 4); if (!R){ const rh = Math.min(PAGE - PAD, Math.ceil(h/8)*8);
+      if (P.y + rh + PAD > PAGE){ find(PAGE); if (!R) P = this.nextPage(); }
+      if (!R){ R = {x: 0, y: P.y, h: rh}; P.y += rh + PAD; P.rows.push(R); } }
+    const s = {t: P.t, layer: P.layer, P, gen: P.gen, x: R.x, y: R.y, w, h, iw: 1/PAGE, ih: 1/PAGE, v}; R.x += w + PAD; return s; }
   put(s, img, again){ const gl = this.gl; this.flush(); if (GL.trace){ const st = (new Error().stack || '').split('\n').slice(3).find(l => /\/src\/(?!gfx\/glbatch|view\/stillframe)/.test(l)) || '?', m = st.match(/src\/([^?:)]+)[^:]*:(\d+)/), k = (m ? m[1] + ':' + m[2] : '?') + (s.big ? ' big' : ''); const T = GL.trace[k] || (GL.trace[k] = [0, 0, 0]); T[0]++; this.T = T; } else this.T = null; 
     /* only the part painted since it was last sent, where its painter says which (markPainted) and nothing else has painted it
        since: a page of legs gains a leg of some 12 x 40 pixels, not a page of 512 sent again */
@@ -226,14 +224,14 @@ class Chip {
     let L = null; for (const P of this.pages) if (P !== this.curP && (!L || P.f < L.f)) L = P;
     if ((!L || L.f >= FR.n - 2) && this.grow()) return this.curP;
     return this.recycle(L || this.curP); }
-  recycle(P){ this.flush(); P.gen++; P.x = P.y = P.h = 0; P.f = FR.n; this.curP = P; if (this.white && this.white.p === P) this.putWhite(P); GPU_MEM.recycled++; GL.resets = (GL.resets || 0) + 1; return P; }
+  recycle(P){ this.flush(); P.gen++; P.y = 0; P.rows = []; P.f = FR.n; this.curP = P; if (this.white && this.white.p === P) this.putWhite(P); GPU_MEM.recycled++; GL.resets = (GL.resets || 0) + 1; return P; }
   grow(){ const M = GPU_MEM, cap = Math.min(16, this.gl.getParameter(this.gl.MAX_ARRAY_TEXTURE_LAYERS) || 6), n = Math.min(cap, this.LAYERS + M.grow);
     if (n <= this.LAYERS) return false; if (this.memMB() + (n - this.LAYERS)*PAGE_MB > M.soft){ M.growNo++; return false; }      // (412: the old pages are given back before the new are made (makePages), so growing holds no two at once: the new depth alone is counted)
     M.grown++; return this.repage(n); }
   /* the pages made again n deep, empty (deeper or shallower): every picture on them copied up again as it is next drawn. True
      when the pages stand new (at n, or at their old depth if n could not be made) */
   repage(n){ this.flush(); this.makePages(n); if (!this.arr) throw new Error('the pages could not be made again');
-    this.pages = []; this.white = null; this.curP = null; this.slots = new WeakMap(); this.regs = new WeakMap(); this.holes.clear(); this.tex = null; this.newPage(); GL.texMB = this.memMB(); return true; }
+    this.pages = []; this.white = null; this.curP = null; this.slots = new WeakMap(); this.regs = new WeakMap(); this.tex = null; this.newPage(); GL.texMB = this.memMB(); return true; }
   /* the big pictures drawn from before frame `before` given back, least lately drawn first, until need MB are freed */
   evictBigs(need, before){ if (!(need > 0)) return 0; const L = []; for (const b of this.bigT) if (b.f < before) L.push(b); if (!L.length) return 0; L.sort((a, c) => a.f - c.f); let freed = 0; this.flush();
     for (const b of L){ if (freed >= need) break; if (this.tex === b.t) this.tex = null; if (!this.lost) this.gl.deleteTexture(b.t); this.bigT.delete(b); b.gone = true; freed += b.w*b.h*4/MB; GPU_MEM.evicted++; }
@@ -299,9 +297,9 @@ class Chip {
      which on a phone may be long after; what was drawn from it is laid first */
   forget(img){ if (!img || img.__glLayer) return; this.slots.delete(img); const b = this.bigs.get(img); if (!b) return; this.flush(); this.bigs.delete(img);
     if (this.bigT.delete(b) && !this.lost){ if (this.tex === b.t) this.tex = null; this.gl.deleteTexture(b.t); } GL.big = this.bigT.size; GL.texMB = this.memMB(); }
-  /* a painting a cache let go (412): its own texture, if it has one and it was not drawn in the last few frames, given back now; a picture on the shared pages leaves its
-     place to the next of its size (freeSlot) */
-  release(img){ const b = this.bigs.get(img); if (!b) return this.freeSlot(img); if (b.gone || b.f >= FR.n - 3) return;      // (drawn in the last few frames: kept, as the frame's end keeps it)
+  /* a painting a cache let go (412): its own texture, if it has one and it was not drawn in the last few frames, given back now; a picture on the shared pages stays where it is
+     until its page is filled again (it costs nothing more there, and is not copied up again if it is still drawn) */
+  release(img){ const b = this.bigs.get(img); if (!b || b.gone || b.f >= FR.n - 3) return;      // (drawn in the last few frames: kept, as the frame's end keeps it)
     this.flush(); this.bigs.delete(img); this.slots.delete(img);
     if (this.bigT.delete(b) && !this.lost){ if (this.tex === b.t) this.tex = null; this.gl.deleteTexture(b.t); } b.gone = true; GPU_MEM.released++; GL.big = this.bigT.size; GL.texMB = this.memMB(); }
   /* a warp of what is drawn so far (wishlist 1, the fancy skills; plan.md Stage 6 "ripples and heat haze for big casts"): the box
@@ -618,8 +616,6 @@ export function glFrameEnd(){ const f = GL.f; GL.last = Object.assign({}, f); f.
 const isPic = v => v && typeof v === 'object' && typeof v.getContext === 'function';
 LRU_GONE.fn = v => { const C = MAIN.chip; if (!C || C.lost) return; if (isPic(v)) return C.release(v);
   if (!Array.isArray(v) && Object.getPrototypeOf(v) !== Object.prototype) return; const K = Object.keys(v); for (let i = 0; i < K.length && i < 32; i++){ const x = v[K[i]]; if (isPic(x)) C.release(x); } };      // (plain records and lists only: never a DOM object's getters)
-/* a picture its painter lets go, told to the screen's chip while its place is still known (422, view/rig.js) */
-export const gpuFree = c => { const C = MAIN.chip; if (C && !C.lost && c) C.freeSlot(c); };
 /* the app put away (main.js, visibilitychange): the screen's chip gives back what is not on the last frame (Chip.sleep) */
 export function gpuSleep(){ const C = MAIN.chip; if (C && !C.lost) C.sleep(); }
 

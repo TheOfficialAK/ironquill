@@ -7,6 +7,9 @@
    Jovane's ribbon: small touches of their own over their figures. View only; nothing here loads the atlas
    (view/hallmap.js imports it, and the policing loads that in node). */
 import { META } from '../gfx/atlas-meta.js';
+/* (422, the user: "make sure his name is always visible and in a different colour", "even outside of raids, and/or battles")
+   Alastair's name over him wherever he is drawn, never faded, in a colour nobody else's name takes (the meter's too) */
+export const EM_NAME = '#5ff2e6';
 /* ------------------------------------------------------------------ the blade's pixels, pointing up (tip at row 0) */
 /* (12 Dec, the user: "alastair's sword in game needs to be bigger it looks like a chopper now": the blade was a short slab
    cut square at its end under a big hilt, a cleaver; now a greatsword's: a long blade to a true point, broad at the guard

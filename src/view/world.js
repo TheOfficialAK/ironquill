@@ -55,7 +55,7 @@ import { drawPyreBrazier, drawMount, drawStanding, drawGreatMount, drawShelf, dr
 import { foeIngest, drawFoeFx, drawDanger, dangerRim, foeShield, foeOnHero, phoenixState, FOE_FX, THEIRS } from './foefx.js';
 import { towerDanger, towerAbove, towerIngest, drawTowerFx, drawAshRise } from './towerfx.js';      // the Unending's band hazards (R10 U4)
 import { affixIngest, drawAffixFx, drawAffixMarks } from './affixfx.js';
-import { emLayers, drawJasmine, drawJovane } from './emeritusart.js';      // Alastair, Master Emeritus, and his family (iq-m5-321)
+import { emLayers, drawJasmine, drawJovane, EM_NAME } from './emeritusart.js';      // Alastair, Master Emeritus, and his family (iq-m5-321)
 import { founderIngest, drawFounderFx } from './founderfx.js';
 import { emIngest, drawEmFx } from './emeritusfx.js';      // Alastair in battle (1 Dec)      // the founders' moments (1 Dec)
 import { powerIngest, drawPowerFx } from './powerfx.js';      // legendary powers, seen (iq-m5-199)      // the fight affixes, seen (iq-m5-170)
@@ -110,7 +110,7 @@ function freshPiece(cv, w, h){ const q = cv.getContext('2d'); if (cv.__glLayer){
    straight down or slanting: a narrow rimmed line, narrowing to a point as speechBubble's tail does (gfx/draw.js) */
 export function speechTail(g, x0, y0, x1, y1, fill, edge){ fill = fill || '#e8e2f2'; edge = edge || '#121018'; const dx = x1 - x0, dy = y1 - y0, n = Math.max(1, Math.abs(dx), Math.abs(dy));
   for (const [col, wide, thin] of [[edge, 5, 3], [fill, 3, 1]]){ g.fillStyle = col; for (let i = 0; i <= n; i++){ const t = i/n, w = t > .8 ? thin : wide, px = Math.round(x0 + dx*t), py = Math.round(y0 + dy*t); g.fillRect(px - (w >> 1), py - (w >> 1), w, w); } } }
-export function stackNames(names, k, tw0, minY, maxY){ const placed = [], out = [], S = names.slice().sort((a, b) => b.y - a.y);
+export function stackNames(names, k, tw0, minY, maxY){ const placed = [], out = [], S = names.slice().sort((a, b) => (b.keep ? 1 : 0) - (a.keep ? 1 : 0) || b.y - a.y);      // (one that never gives way laid first)
   for (const l of S) if (l.bw) placed.push({x: Math.round((l.x - l.bw/2)*k) - 1, y: Math.round(l.y*k) - 1, w: Math.round(l.bw*k) + 2, h: Math.round(4*k) + 2});
   for (const l of S){ const tw = tw0(l.text) + 4, th = 9; let x0 = Math.round(l.x*k - tw/2), y0 = l.above ? Math.round(l.y*k) - th - 1 : Math.round(l.y*k) - 3; if ((maxY && y0 + th > maxY) || (minY && y0 < minY)) continue;
     for (let n = 0; n < 14; n++){ const hit = placed.find(q => x0 < q.x + q.w && x0 + tw > q.x && y0 < q.y + q.h && y0 + th > q.y); if (!hit) break;
@@ -124,6 +124,7 @@ export function stackNames(names, k, tw0, minY, maxY){ const placed = [], out = 
       y0 = hit.y - th - 1; }
     placed.push({x: x0, y: y0, w: tw, h: th}); out.push({l, x0, y0, tw, th}); }
   return out; }
+const KEEP_AT = [0, -10, 10, -20, 20, -30, 30, 40, -40, 50, 60];      // where a name that never fades tries, nearest first (UI px, 422)
 const NAME_SIDE = 10, NAME_ROW = 44;      // how far a name tag may step aside from over its hero (UI px) before it climbs instead (412); on a row it climbed to (417)
 /* (417) the guild's own heroes marked when another guild stands in the fight too: a raid on a hall, a hunt, a call answered
    together. Gold, as their names and the meter's rows (view/fightmeter.js OURS) */
@@ -824,8 +825,11 @@ export class WorldView {
       /* (412, the user 19 Dec) any name tag a bubble covers fades while the bubble shows, whoever's it is, not only the
          speaker's own; so does one a skill's name or another tag already drawn would sit on: two names never one on the other */
       const shownN = [], fl = this._floats || [], on = (x, y, w, h, q) => x < q.x + q.w && q.x < x + w && y < q.y + q.h && q.y < y + h;
-      for (const {l, x0, y0, tw, th} of lay){ if (shut(x0, y0, tw, th)) continue;
-        const cov = under(x0, y0, tw, th, 1) || fl.some(q => on(x0, y0, tw, th, q)) || shownN.some(q => on(x0, y0, tw, th, q)), al = (l.alpha == null ? 1 : l.alpha)*this.coverA('n:' + (l.who || l.text), cov), seen = !cov && al > .3;
+      for (const q of lay){ const {l, x0, tw, th} = q; let y0 = q.y0;
+        /* (422) one always shown steps up or down past a bubble, or in from the screen's edge, instead of fading */
+        if (l.keep){ const ok = d => !under(x0, y0 + d, tw, th, 1) && !shut(x0, y0 + d, tw, th), d = KEEP_AT.find(ok); if (d != null) y0 += d; }
+        if (shut(x0, y0, tw, th)) continue;
+        const cov = !l.keep && (under(x0, y0, tw, th, 1) || fl.some(q => on(x0, y0, tw, th, q)) || shownN.some(q => on(x0, y0, tw, th, q))), al = (l.alpha == null ? 1 : l.alpha)*this.coverA('n:' + (l.who || l.text), cov), seen = !cov && al > .3;
         if (seen){ rec('name tag', x0, y0, tw, th, l.text); tbox('name tag', x0, y0, tw, th, l.text); shownN.push({x: x0, y: y0, w: tw, h: th}); }      /* (a speaker's tag faded out: the bubble may cover where it was) */
         if (seen) keep.push({x: x0, y: y0, w: tw, h: th}); if (al < 1) g.globalAlpha = al; if (al > .02) T(g, l.text, x0 + tw/2, y0 + 1, l.col, 'center', '#1a0e08'); g.globalAlpha = 1; if (l.who) (this.tagHits = this.tagHits || []).push({id: 'hero:' + l.who, x: x0, y: y0, w: tw, h: th}); } }
     // the marks over heads (iq-m5-111): a gold ! or a silver ? in a small plate; tapped, the keeper's card (hud.openTalk)
@@ -1008,9 +1012,10 @@ export class WorldView {
   unitTop0(run, e, foe, dead, x, y, g, now){
         if (!dead){ const w = e.boss ? 28 : e.rank === 'champion' ? 22 : 14, pp = (!foe || e.person || e.stranger || e.npc) && !e.boss && !e.small ? headDrop() : 0, gb = foe && e.layers && GB_ART.test(e.layers[0]) && META[e.layers[0]], top = Math.round(Math.min(y - (e.boss ? 60 : e.rank === 'champion' ? 46 : e.small ? 28 : 36) + pp, gb ? y - gb[5]*(e.big || 1)*GB_TOP - (e.lift || 0) - 3 : 1e9)),      /* (a great beast or a giant drawn at its own size: its bar over its back, iq-m5-333b) */      /* (a person's bar comes down with their crown, iq-m5-137) */ v = Math.max(0, e.hp / e.maxHp);      // (on a whole pixel, iq-m5-129: a moving hero's bar between two rows was smeared, half lit by the wall behind)
       if (foe && e.rank === 'champion' && e.aware && !run.home) this.labels.push({kind: 'text', x, y: top - 2, text: e.name, col: '#ffd36a', up: 2});      // only a champion is worth naming over its head
-      if (e.nameTag) this.labels.push(run.scene && !e.tag ? {kind: 'name', x, y: top, above: true, text: String(e.name).split(' ')[0], col: e.tagCol || (ownRing(run, e, foe) ? OWN_GOLD : '#f2dca0'), who: e.stranger || e.staff ? null : e.name} : {kind: 'name', x, y: top + 4, text: e.tag || e.name, col: e.tagCol || '#f2dca0', who: e.stranger || e.staff ? null : e.name});      /* (in a scene, the first name over the bar, iq-m5-334f: whole names stacked into a heap over a hunt) */      // (another party: one tag, its guild's name in its colour, iq-m5-110)
-      if (!foe && !e.nameTag && e.cls && e.team === 0 && e.ally == null && !run.home && !run.scene && !run.raid && !run.camp && e.name) this.labels.push({kind: 'name', x, y: top, above: true, text: String(e.name).split(' ')[0], col: '#f2dca0', who: e.name, alpha: this.nums.some(n => n.skill && n.id === e.id && n.t < (n.life || 1)) ? 0 : this.dunNameA(run, now)*this.speakA(run, e, now), bw: w});      /* (hidden while its cast's name rises over it) */      /* (over the health bar, not under it: the user, 24 Nov) */      /* the Company's first names over their heads in a dungeon, faded to a third while a fight is on (iq-m5-333) */
-      if (run.raid && !run.home && !e.nameTag && e.name && ownRing(run, e, foe)) this.labels.push({kind: 'name', x, y: top, above: true, text: String(e.name).split(' ')[0], col: OWN_GOLD, who: e.name, alpha: this.speakA(run, e, now), bw: w});      /* (417, the user 21 Dec: in a raid on the hall the guild's own heroes showed only their bars; their first names in gold over them) */
+      if (e.emeritus) this.labels.push({kind: 'name', x, y: top, above: true, text: String(e.name).split(' ')[0], col: EM_NAME, who: run.raid && !run.home ? e.name : null, keep: true, bw: run.home ? 0 : w});
+      else if (e.nameTag) this.labels.push(run.scene && !e.tag ? {kind: 'name', x, y: top, above: true, text: String(e.name).split(' ')[0], col: e.tagCol || (ownRing(run, e, foe) ? OWN_GOLD : '#f2dca0'), who: e.stranger || e.staff ? null : e.name} : {kind: 'name', x, y: top + 4, text: e.tag || e.name, col: e.tagCol || '#f2dca0', who: e.stranger || e.staff ? null : e.name});      /* (in a scene, the first name over the bar, iq-m5-334f: whole names stacked into a heap over a hunt) */      // (another party: one tag, its guild's name in its colour, iq-m5-110)
+      if (!foe && !e.nameTag && !e.emeritus && e.cls && e.team === 0 && e.ally == null && !run.home && !run.scene && !run.raid && !run.camp && e.name) this.labels.push({kind: 'name', x, y: top, above: true, text: String(e.name).split(' ')[0], col: '#f2dca0', who: e.name, alpha: this.nums.some(n => n.skill && n.id === e.id && n.t < (n.life || 1)) ? 0 : this.dunNameA(run, now)*this.speakA(run, e, now), bw: w});      /* (hidden while its cast's name rises over it) */      /* (over the health bar, not under it: the user, 24 Nov) */      /* the Company's first names over their heads in a dungeon, faded to a third while a fight is on (iq-m5-333) */
+      if (run.raid && !run.home && !e.nameTag && !e.emeritus && e.name && ownRing(run, e, foe)) this.labels.push({kind: 'name', x, y: top, above: true, text: String(e.name).split(' ')[0], col: OWN_GOLD, who: e.name, alpha: this.speakA(run, e, now), bw: w});      /* (417, the user 21 Dec: in a raid on the hall the guild's own heroes showed only their bars; their first names in gold over them) */
       if (e.mark && e.person && !e.hidden) this.labels.push({kind: 'mark', x, y: top - 2, mark: e.mark, pid: e.person.id});      // a keeper with work (!) or someone a quest wants (?), iq-m5-111
       if (run.raid && !run.home && e.id != null) this.labels.push({kind: 'hit', x, y, unit: e.id});      // a raid: anyone in it tapped to follow (the user, 11 Nov; iq-m5-203)
       else if (run.home && e.name && (e.hero || (typeof e.id === 'string' && e.id.startsWith('h_')))) this.labels.push({kind: 'hit', x, y, who: e.name});      // tap a hero anywhere on them to follow (the user, 29 Oct)

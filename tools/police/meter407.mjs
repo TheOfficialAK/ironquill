@@ -21,6 +21,13 @@ export async function data(){
     const R = M.meterOf(run); if (R.dmg.some(r => r.name === 'Alastair') || R.heal.some(r => r.name === 'Alastair')) err('The Master Emeritus is ranked on the meter.');
     if (!R.dmg.length || R.dmg[0].name !== 'Brann') err('The meter does not rank the one hero who did harm.');
     const Q = M.meterOf(Object.assign({raid: {}}, run)); if (!Q.dmg.length || Q.dmg[0].name !== 'Alastair') err('A raid on the hall does not rank the Master Emeritus by the harm he did (422).'); }
+  /* (422, the user: "make sure his name is always visible and in a different colour") his name's colour is nobody else's, and
+     among names crowded together his is laid first, where he stands */
+  { if (typeof globalThis.Image === 'undefined') globalThis.Image = class {}; const W = await imp('src/view/world.js'), E = await imp('src/view/emeritusart.js'), P = await imp('src/sim/parties.js'), {textWidth} = await imp('src/gfx/font.js'), src = fs.readFileSync(new URL('../../src/sim/rivals.js', import.meta.url), 'utf8');
+    const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), far = (a, b) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i])), riv = JSON.parse((src.match(/^const COLS = (\[\[.*\]\]);/m) || [0, '[]'])[1].replace(/'/g, '"'));
+    if (!riv.length) err('The rival guilds\' colours could not be read, so Alastair\'s name colour is not checked.');
+    for (const c of [W.OWN_GOLD, '#f2dca0', '#9ec8e8', ...riv.flatMap(q => [P.tagColOf(q), q[1]])]) if (far(E.EM_NAME, c) < 60) err(`Alastair's name is drawn in ${E.EM_NAME}, too near another name's ${c}.`, 'src/view/emeritusart.js');
+    const N = [{x: 50, y: 50, text: 'Brann', above: true}, {x: 50, y: 48, text: 'Alastair', above: true, keep: true}], L = W.stackNames(N, 2, textWidth); if (L[0].l.text !== 'Alastair' || L[0].y0 !== 86) err('Alastair\'s name gives way to another\'s.', 'src/view/world.js stackNames'); }
   { const H = [hero(1, 'Brann'), hero(2, 'Wren')]; for (let a = 0; a < 3; a++) for (let i = 0; i < 4; i++) H.push(hero(10 + a*4 + i, `Ally${a}${i}`, {ally: 'r' + a, guild: 'Guild ' + a}));
     const run = {heroes: H, foes: [], tal: {d: Object.fromEntries(H.map(h => [h.id, 10 + h.id])), h: {}, t: {}, g: {}}};
     if (M.topOf(run) !== 10) err(`A dungeon with three guilds beside the Company ranks ${M.topOf(run)}, not ten.`);

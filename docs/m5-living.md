@@ -6784,6 +6784,28 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
   judged by its own work at the usual machine's speed, 60 ms (his "Yes, adjust for speed").
 - **Heat and commissions over months**: its limit on GitHub 60 minutes, was 45 (his "Heat at 60"); what it measures is unchanged.
 
+## iq-m5-422: far less copied to the graphics chip, the grounds ready after a raid, Alastair ranked (23 Dec)
+
+- The user, 23 Dec: "hall seems sluggish still, (same as dungeon), after viewing a raid assets load slowly. also is Alastair part of the raid
+  defence? don't see him or see him listed in the damage rankings ever. map, i occasionally see the black hit/tap box of a place when i tap."
+- **Copies up** (`gfx/glbatch.js`): WebKit reads the whole of a canvas back for every copy to the chip, whatever box of it is asked for, and
+  waits on the phone's graphics for one it keeps there. A dungeon sent 32 tiny pieces a frame out of a canvas the size of the screen (the cut
+  walls' clip). Now a box is cut out first into a small canvas in the processor's memory (`cut`, `cuttable`), what the views paint and copy up
+  is kept there too (`upCtx`), a cut wall is painted once and kept (`view/world.js cutKept`), and the country past the Quarter is laid as tiles
+  (`view/margin.js`). The same pixels, every effect kept.
+- **The chip's shared pages laid in rows by height** (`spot`): one row was open at a time, as tall as its tallest picture, so the pages were
+  44% full when they counted as full (71% now, on the mix the Quarter draws at night); each time one filled, whatever on it was still drawn
+  was copied up again. The same memory.
+- **People new to the light** (`view/unitlight.js feetOnChip`) are lit by the scene's own light for the frame or two till theirs is read, instead
+  of making the frame wait for the chip.
+- **After a raid** the Quarter's ground, which the raid's had pushed out, is painted behind the raid's own cover, not in view (`main.js warm`, `hall.back`).
+- **The map** answers a tap on a place with a gold ring, never a dark box (`view/tapfeel.js`).
+- **Alastair is ranked** in raids on the hall (`sim/meter.js`), display only; he keeps the great hall (the user, 23 Dec: "Keep him in the hall").
+- **Alastair's name** (the user: "make sure his name is always visible and in a different colour", and outside battles too): over him wherever
+  he is drawn, at home, in raids, hunts, guild raids and the Ashfall War, in `EM_NAME` (`view/emeritusart.js`), nobody else's; it never fades,
+  stepping up or down past a speech bubble (`KEEP_AT`), and his line on the meter is the same colour.
+- **The FRAME METER** has a fourth line: COPIES a frame, READ (millions of pixels read for them), TOP (the dearest one and its size).
+
 ## iq-m5-421: a big guild's hall and grounds drawn whole (22 Dec)
 
 - The user, 22 Dec: "Yes to all three" (the hall's speed), "Build it", "Yes, set 421 that way", then "Deploy 421".
