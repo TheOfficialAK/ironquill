@@ -6812,6 +6812,10 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
   he is drawn, at home, in raids, hunts, guild raids and the Ashfall War, in `EM_NAME` (`view/emeritusart.js`), nobody else's; it never fades,
   stepping up or down past a speech bubble (`KEEP_AT`), and his line on the meter is the same colour.
 - **The FRAME METER** has a fourth line: COPIES a frame, READ (millions of pixels read for them), TOP (the dearest one and its size).
+- **Taps on people** (the user, 23 Dec: "if i tap on a hero in the guild hall id like to view the hero info page with the stats and equips",
+  "if i tap on a squad in the realm, to open the hero page with the squad"): a hero tapped in the Quarter opens their page, a squad's figures or
+  its name tag on the map the squad's page, FOLLOW on both; raids, townsfolk and the Company as before; where people stand close, the one
+  under the finger (`view/tapslop.js near`). Tool `tools/taps422.cjs`.
 
 ## iq-m5-421: a big guild's hall and grounds drawn whole (22 Dec)
 
