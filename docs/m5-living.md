@@ -6798,6 +6798,8 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
   (found on WebKit before the build).
 - **Measured on Apple's engine (WebKit on an Apple chip):** one copy up from a canvas the graphics keep costs 1 to 3 ms at 64 x 64, 2 to 4 at
   512 x 512 and 6 to 15 at the phone's screen, whatever box is asked for; from one in the processor's memory nought to 1 at the first two.
+- **421 to 422 on that engine, 55 heroes:** dungeon copying 114 to 12 ms a frame, whole frame 224 to 96 (his phone on 421: 141 of 147);
+  hall by day copying 15 to 6, whole frame about the same (422 to 405).
 - **Left for later:** at night a guild of 55 shows more figure sheets than the four shared pages hold, so they are filled again some ten
   times in 25 frames and 120 pictures a frame go up. Laying them in tighter rows, and using a let-go picture's place again, were tried and
   changed nothing. To try: send only the frame drawn of a figure's sheet, not the sheet.
