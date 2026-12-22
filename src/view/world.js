@@ -620,7 +620,10 @@ export class WorldView {
   seatCover(g, run, s, S){ const of = s.of; if (!of || !run.buildings) return; const b = run.buildings.find(q => q.x === of.x && q.y === of.y && q.B && q.B.obj); if (!b) return;
     const B = b.B, [tx, ty] = S(b.x, b.y), X = Math.round(tx + B.ox), Y = Math.round(ty + B.oy), [ax, ay] = S(s.sx, s.sy), cut = Math.round(ay - (s.h || 6)) + 1, long = (of.w || 1) + (of.h || 1) > 3;      /* (a long bench: only the sitter's own stretch of it, iq-m5-320) */
     if (cut >= Y + B.cv.height) return; g.save(); g.beginPath(); if (long) g.rect(Math.round(ax) - 11, cut, 22, Y + B.cv.height - cut); else g.rect(X, cut, B.cv.width, Y + B.cv.height - cut); g.clip(); g.drawImage(B.cv, X, Y); g.restore(); }
-  sleeper(g, e, layers, S){ const b = e.bed, lie = LIE[b.type] || 12, BL = {bed: ['#5e8ccc', '#d0584c', '#6eaa56', '#d8ae54'], cot: ['#f2ead8', '#5e8ccc', '#eadfc6', '#f2ead8'], bedroll: ['#6eaa56', '#d0584c', '#d8ae54', '#5e8ccc'], leanto: ['#6eaa56', '#d0584c', '#d8ae54', '#5e8ccc'], litter: ['#5e8ccc', '#d0584c', '#6eaa56', '#d8ae54'], couch: ['#eadfc6'], lairbed: ['#8a6a44', '#6e5a44', '#5a6a48', '#7a6a5a'], bunkbed: ['#5e8ccc', '#d0584c', '#6eaa56', '#d8ae54'], bunktop: ['#5e8ccc', '#d0584c', '#6eaa56', '#d8ae54']}[b.type] || ['#5e8ccc'];
+  /* m px or more past every edge of the screen: a thing no larger than that is not drawn at all (iq-m5-421: with 55 heroes a third of
+     the hall's drawings fell off the screen) */
+  offScr(x, y, m){ return x < -m || x > this.w + m || y < -m || y > this.h + m; }
+  sleeper(g, e, layers, S){ if (this.offScr(...S(e.bed.cx, e.bed.cy), 96)) return; const b = e.bed, lie = LIE[b.type] || 12, BL = {bed: ['#5e8ccc', '#d0584c', '#6eaa56', '#d8ae54'], cot: ['#f2ead8', '#5e8ccc', '#eadfc6', '#f2ead8'], bedroll: ['#6eaa56', '#d0584c', '#d8ae54', '#5e8ccc'], leanto: ['#6eaa56', '#d0584c', '#d8ae54', '#5e8ccc'], litter: ['#5e8ccc', '#d0584c', '#6eaa56', '#d8ae54'], couch: ['#eadfc6'], lairbed: ['#8a6a44', '#6e5a44', '#5a6a48', '#7a6a5a'], bunkbed: ['#5e8ccc', '#d0584c', '#6eaa56', '#d8ae54'], bunktop: ['#5e8ccc', '#d0584c', '#6eaa56', '#d8ae54']}[b.type] || ['#5e8ccc'];
     const at = (u, z) => { const [x, y] = S(b.cx + b.dx*u, b.cy + b.dy*u); return [x, y - z]; };
     const [fx0, fy0] = at(BED_LAY.foot, lie + 4), [hx, hy] = at(BED_LAY.head, lie + 4), ang = Math.atan2(hy - fy0, hx - fx0) + Math.PI/2;
     const still = PROP.on ? figureStill(layers) : null, tall = 31 - ((PROP.on && PROP.cuts[familyOf(layers)]) || []).length, d0 = Math.hypot(fx0 - hx, fy0 - hy) || 1, k = Math.min(1, tall/d0), fx = hx + (fx0 - hx)*k, fy = hy + (fy0 - hy)*k;      // (the sturdier figure, iq-m5-137: its head on the pillow, its feet where they reach, never past the foot)
@@ -1418,10 +1421,10 @@ export class WorldView {
       const front = isFloor(c + 1, r) || isFloor(c, r + 1) || isFloor(c + 1, r + 1), behind = isFloor(c - 1, r) || isFloor(c, r - 1) || isFloor(c - 1, r - 1), bk = d.back && d.back[r*d.W + c];
       if (!bk && (!front || behind)) continue;
       dc.cut = !bk && !!((d.cut && d.cut[r*d.W + c]) || (OPEN && LK.cut[r*d.W + c]));
-      if (dc.k === 'wd'){ dc.shown = true; const [x, y] = S(c, r); add(c + r + (dc.span || 1) + .01 + (dc.dk || 0), () => drawWallPiece(g, dc, x, y, now)); continue; }      // (a piece two cells long is drawn after its second cell's wall, iq-m5-191: the wall had hidden its far half)      // the hall's own wall pieces drawn by hand (view/walldeco.js, iq-m5-073)
+      if (dc.k === 'wd'){ dc.shown = true; const [x, y] = S(c, r); if (!this.offScr(x, y, 96)) add(c + r + (dc.span || 1) + .01 + (dc.dk || 0), () => drawWallPiece(g, dc, x, y, now)); continue; }      // (a piece two cells long is drawn after its second cell's wall, iq-m5-191: the wall had hidden its far half)      // the hall's own wall pieces drawn by hand (view/walldeco.js, iq-m5-073)
       if (dc.cut){ if (dc.type !== 'itorch') continue; dc.shown = true; const [x, y] = S(c, r), [fx] = torchCup(dc, x, y); add(c + r + 1.01, () => cresset(g, fx, y + 8)); continue; }      // walls down: a torch's flame in a cresset on the capstone, the banners and shelves down with the wall
       dc.shown = true;
-      const [x, y] = S(c, r); const tall = META[dc.type] && META[dc.type][3] > 30;
+      const [x, y] = S(c, r); if (this.offScr(x, y, 96)) continue; const tall = META[dc.type] && META[dc.type][3] > 30;
       if (dc.face === 'L') add(c + r + 1.01, () => blit(g, dc.type, x - 14, y - WALL + 18 + (dc.type === 'itorch' ? 6 : 0) - (tall ? 10 : 0)));
       else add(c + r + 1.01, () => blit(g, dc.type, x + 2, y - WALL + 18 + (dc.type === 'itorch' ? 6 : 0) - (tall ? 18 : 0)));
     }
@@ -1905,7 +1908,7 @@ export class WorldView {
     // ---------------- emissive on top
     if (run.overlay) run.overlay(g, S, now, W, H);      // a scene's own sky and small lights over everything (the Company's camp, view/campwatch.js)
     for (const e of run.strangers || []){ if (!e.alive || !e.torch || e.downed || run.home) continue; const ci = Math.floor(e.y)*d.W + Math.floor(e.x), H = this.held.get(e.id); if (exp[ci] && !vis[ci] && H && H.src) glow(g, H.src[0], H.src[1], 7, '255,190,110', .55); }      // another party's torch seen in the dark of a hall the party has left (iq-m5-110)
-    for (const q of d.olights || []){ const ci = Math.floor(q.y)*d.W + Math.floor(q.x); if (q.off || !exp[ci] || hid && hid[ci]) continue; const [x, y] = S(q.x, q.y);
+    for (const q of d.olights || []){ const ci = Math.floor(q.y)*d.W + Math.floor(q.x); if (q.off || !exp[ci] || hid && hid[ci]) continue; const [x, y] = S(q.x, q.y); if (this.offScr(x, y - q.z, 24)) continue;
       glow(g, x, y - q.z - 3, q.light === 'hearth' ? 12 : 7, q.light === 'hearth' ? '255,150,60' : '255,210,130', q.light === 'candle' ? .4 : .6); }
     const covers = (bx, x, y) => x >= bx[0] && x < bx[2] && y >= bx[1] && y < bx[3];
     const bodyOver = (m, x, y) => !!(m && m.u && !m.u.art && x >= m.x - 8 && x < m.x + 8 && y >= m.y - 36 && y < m.y + 2);      /* (a person in front of a flame hides it: their body, not their reach, 13 Nov) */
