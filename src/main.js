@@ -1405,8 +1405,8 @@ function tap(ev){ feelUp();
   if (draggable()){ const nowT = performance.now(), md = hud.mode; if (nowT - lastTap < 300 && ZOOM[md]){ const d0 = zDef(md); zoomT[md] = Math.abs(zoomT[md] - d0) > .05 ? d0 : quarterZ(md, d0*2); focus[md] = [ev.clientX * dev.dpr, ev.clientY * dev.dpr]; lastTap = 0; return; } lastTap = nowT; }
   const t = ev.changedTouches ? ev.changedTouches[0] : ev;
   const x = t.clientX * dev.dpr / dev.us, y = t.clientY * dev.dpr / dev.us;
-  if (!draggable() && performance.now() - figT < 300) return;      // the second tap of a double tap on someone never lands on the page the first one opened
-  { const h = tapHit(hud.hits, x, y, ui.width, ui.height, dev.us / dev.dpr); if (h){ if (h.fig) figT = performance.now();      // (a button's tap area grown to a thumb's size, view/tapslop.js, iq-m5-215)
+  if (!draggable() && ev.timeStamp - figT < 300) return;      // the second tap of a double tap on someone never lands on the page the first one opened
+  { const h = tapHit(hud.hits, x, y, ui.width, ui.height, dev.us / dev.dpr); if (h){ if (h.fig) figT = ev.timeStamp;      // (a button's tap area grown to a thumb's size, view/tapslop.js, iq-m5-215)
     if (h.fn){ soundTap(); asYou(h.fn); ev.preventDefault(); return; }      /* (what a tap sets going is the player's own send, sim/sentby.js) */
     if (hud.tapTip(h)){ ev.preventDefault(); return; }      // a term, stat or icon: its tip
     if (h.act === 'speed'){ speed = h.v; save(); }

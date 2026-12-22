@@ -2971,6 +2971,7 @@ export class Hud {
       for (const l of order){ if (l.bubble) continue; const x = Math.round(l.x*k), y = Math.round(l.y*k);
         if (y < cardB || y + (l.unit ? 0 : l.town ? 10 : 21) > (sqC ? sqC.y - 26 : navY - 26 - fh - CHS)) continue;      // (by its foot: a plate never dips into the cards, iq-m5-215)
         if (l.unit){ const tw = textWidth(l.text) + 10 + (l.cap ? 7 : 0), bb = {x: x - tw/2, y: y - 15, w: tw, h: 13}; if (bb.y < cardB + 2 || !free(bb) || bb.x < 2 || bb.x + tw > W - 2) continue; placed.push(bb); rec('group tag', bb, l.text);      // a group's tag (never under the card): rounded, in its colour, pointing at it; places keep flat plates (31 Oct)
+          if (l.sq != null) this.hits.push({x: bb.x, y: bb.y, w: tw, h: 13, fig: true, pid: null, tip: 'squadCard', fn: () => this.open({k: 'squad', id: l.sq, back: 'realm'})});      /* (our squad's tag, tapped as its figures are) */
           groupTag(g, x, bb.y, tw, l.col || GOLD); T(g, l.text, x + (l.cap ? 3 : 0), bb.y + 2, l.own ? GOLD : CREAM, 'center');
           if (l.cap){ const px = Math.round(bb.x) + 4, py = bb.y + 2; g.fillStyle = GOLD; g.fillRect(px, py, 1, 8); g.fillStyle = '#c83c3c'; g.fillRect(px + 1, py, 3, 2); g.fillRect(px + 1, py + 2, 2, 1); g.fillStyle = '#f08a7a'; g.fillRect(px + 1, py, 2, 1); }      /* a captain's pennant (iq-m5-324a) */
           continue; }

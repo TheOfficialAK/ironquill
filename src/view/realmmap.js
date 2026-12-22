@@ -1937,7 +1937,7 @@ export class RealmMap {
     for (const q of (g.squads && g.squads.list) || []){ const at = squadAt(g, q); if (!at || at.phase === 'delve' || !q.trip.path) continue;
       const p = q.trip.path, pb = q.trip.pathB || p.slice().reverse(), [wx, wy, ddx0] = q.trip.recalled ? along(p, (at.f0 || 0)*(1 - at.f)) : along(at.back ? pb : p, at.f), ddx = q.trip.recalled ? -ddx0 : ddx0, [x, y] = S(wx, wy);      // (a quest's road home starts where its work ended, iq-m5-071)
       if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue;
-      this.labels.push({unit: true, own: true, x, y: y - 22, text: `${(g.name || DEFAULT_NAME).toUpperCase()} · ${String(q.name).toUpperCase()}`, col: q.cols[0], cap: !!(globalThis.__IQ_CAPTAINS && globalThis.__IQ_CAPTAINS.has(q.leader))}); unitHit(this, x, y, {k: 'squad', id: q.id});      /* (cap: a captain leads it, its tag's pennant mark: iq-m5-324a) */
+      this.labels.push({unit: true, own: true, sq: q.id, x, y: y - 22, text: `${(g.name || DEFAULT_NAME).toUpperCase()} · ${String(q.name).toUpperCase()}`, col: q.cols[0], cap: !!(globalThis.__IQ_CAPTAINS && globalThis.__IQ_CAPTAINS.has(q.leader))}); unitHit(this, x, y, {k: 'squad', id: q.id});      /* (cap: a captain leads it, its tag's pennant mark: iq-m5-324a) */
       // its heroes in file under the guild's pennant in the squad's colours (walking the path backwards when called home)
       const mem = (q.trip.party || q.members).filter(n => g.heroes[n]).slice(0, 4).sort((a, b) => (isTank(g.heroes[b].cls) ? 1 : 0) - (isTank(g.heroes[a].cls) ? 1 : 0));
       const sp2 = q.trip.recalled ? p : at.back ? pb : p, sf = q.trip.recalled ? (at.f0 || 0)*(1 - at.f) : at.f;
