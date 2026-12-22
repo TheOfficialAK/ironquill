@@ -1,10 +1,7 @@
-// The memory probe (419): prints only. The live build beside this one, one after the other, in the same run.
-const { execSync, spawn } = require('child_process'), path = require('path'), fs = require('fs');
-const sh = c => { try { execSync(c, {stdio: 'inherit', timeout: 6*60e3}); } catch (e) { console.log(String(e.message).slice(0, 300)); } };
-(async () => { const port = process.argv[2] || '8765', BASE = 'ae7d717e';
-  sh(`node tools/scratch419.cjs ${port}`);
-  sh('git fetch --depth 1 https://github.com/TheOfficialAK/ironquill.git refs/heads/main && git worktree add /tmp/base FETCH_HEAD && git -C /tmp/base log --oneline -1');
-  const srv = spawn('python3', ['-m', 'http.server', '8766'], {cwd: '/tmp/base', stdio: 'ignore'}); await new Promise(r => setTimeout(r, 1500));
-  const run = (env, p) => new Promise(done => { const c = spawn('node', ['tools/memsize419.cjs', p], {env: Object.assign({}, process.env, env)}); let o = ''; c.stdout.on('data', d => o += d); c.stderr.on('data', d => o += d); const t = setTimeout(() => c.kill(), 20*60e3); c.on('close', () => { clearTimeout(t); done(o); }); });
-  console.log('======== scratch, 417'); sh(`node tools/scratch419.cjs 8766`);
-  console.log(await run({ROUNDS: '1', DWELL: '6', SCENES: 'realm', TOP: '2', POP: 'hall,estate,raid,town:saltmere,heroes'}, port)); srv.kill(); })();
+// The last probe (419): the checks that need a browser and read the changed files. Prints only.
+const { spawn } = require('child_process'); const port = process.argv[2] || '8765';
+const run = (n, checks) => new Promise(done => { const c = spawn('node', ['tools/police.mjs', '--full', '--checks=' + checks.join('|'), `--report=/tmp/q${n}.md`], {env: Object.assign({}, process.env, {PORT: port})}); let o = ''; c.stdout.on('data', d => o += d); c.stderr.on('data', d => o += d); const t = setTimeout(() => c.kill(), 26*60e3); c.on('close', () => { clearTimeout(t); console.log('======== ' + n + '\n' + o + '\n' + require('fs').readFileSync(`/tmp/q${n}.md`, 'utf8').slice(0, 9000)); done(); }); });
+(async () => { const M = (async () => { const c = require('child_process').spawnSync('node', ['tools/scratch419.cjs', port], {encoding: 'utf8'}); console.log(c.stdout + c.stderr); return new Promise(done => { const c = spawn('node', ['tools/memsize419.cjs', port], {env: Object.assign({}, process.env, {ROUNDS: '1', DWELL: '6', SCENES: 'realm', TOP: '2', POP: 'hall,raid,estate,realm,town:highmoor,dungeon:cinderfield'})}); let o = ''; c.stdout.on('data', d => o += d); c.stderr.on('data', d => o += d); c.on('close', () => { console.log(o); done(); }); }); })();
+  await Promise.all([M, run(1, ['live:a long watch holds its memory, then plays offline (iq-m5-325)', 'live:people lit as a whole', "tools:release checks: the great casts' warps on the chip (wishlist 1)"]),
+  run(2, ['live:weather frame by frame', "live:decision cards' buttons pressed", 'data:the still frame kept on the graphics chip, pixel for pixel (413)', 'data:GPU drawing by default', "tools:release checks: the pictures' memory at the owner's size, reported only (iq-m5-419)"]),
+  run(3, ['tools:release checks: busy towns paint nothing fixed again (iq-m5-404)', "tools:release checks: busy scenes' frames", 'live:never a white-out in a fight'])]); })();
