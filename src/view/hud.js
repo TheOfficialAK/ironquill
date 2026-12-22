@@ -3302,7 +3302,7 @@ export class Hud {
     { const GLs = globalThis.__IQ_GL || {}, line = GLs.on ? `DRAWN ON THE GRAPHICS CHIP (GPU)${GLs.texMB ? ' · ' + GLs.texMB + ' MB' : ''}` : `DRAWN THE CLASSIC WAY${GLs.why ? ': ' + GLs.why : ''}`;      /* (411) which renderer this phone is using, to read off a screenshot (the user's iPhone, 19 Dec: "still feels sluggish") */
       const L = wrap(line, w - 20).slice(0, 2); L.forEach((l, i) => T(g, l, x + 10, ly + 2 + i*10, GLs.on ? DIM : '#e8907a')); ly += L.length*10 + 4; }
     { const LP = lastProblem(); if (LP && LP.msg){ const d = new Date(LP.when || 0), when = isNaN(d) ? '' : `${d.getDate()}/${d.getMonth() + 1} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;      /* the last problem the game recorded, to screenshot (view/crumb.js, iq-m5-335c) */
-        const L = wrap(`LAST PROBLEM ${when}${LP.ver ? ', ' + LP.ver : ''}: ${LP.msg}`, w - 20).slice(0, 4); L.forEach((l, i) => T(g, l, x + 10, ly + 2 + i*10, '#e8907a')); this.tipHit(x + 8, ly, w - 16, L.length*10 + 4, 'lastProblem'); ly += L.length*10 + 6; } }
+        const L = wrap(`LAST PROBLEM ${when}${LP.ver ? ', ' + LP.ver : ''}: ${LP.msg}`, w - 20).slice(0, 6); L.forEach((l, i) => T(g, l, x + 10, ly + 2 + i*10, '#e8907a')); this.tipHit(x + 8, ly, w - 16, L.length*10 + 4, 'lastProblem'); ly += L.length*10 + 6; } }
     };
     if (this._measuring){ for (const f of secs) f(g); foot(g); return ly; }      // (being measured: the whole, so the sheet is sized to the room it has)
     const size = fn => { const keep = this.hits, AU = globalThis.__IQ_AUDIT, MS = globalThis.__IQ_MEASURE, l0 = ly; const c = this._sc || (this._sc = document.createElement('canvas')); c.width = 2; c.height = 2;

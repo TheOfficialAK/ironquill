@@ -33,10 +33,11 @@ export function healWords(title, text, card){ if (typeof document === 'undefined
   if (card) q.addEventListener('pointerdown', e => { e.stopPropagation(); healQuiet(); }); document.body.append(D); }
 export function healQuiet(){ if (D){ D.remove(); D = null; } }
 /* a drawn frame (main.js frameBody): now in seconds; o: {sheet, at, busy() a reason to wait, or null, save() true once the
-   game is safe on the device, info() what to write down, screen() where the player was, go(why) loads the page again} */
+   game is safe on the device, seen(why) told at the first blank look, info() what to write down, screen() where the player was, go(why) loads the page again} */
 export function healTick(now, o){ if (!HEAL.on || HEAL.went || now < next || !o.sheet) return false; next = now + HEAL.every;
   const why = lookBlank(o.sheet, o.at); if (!why){ HEAL.bad = 0; if (HEAL.shy){ HEAL.shy = false; healQuiet(); } return false; }
-  HEAL.why = why; next = now + HEAL.again; if (++HEAL.bad < 2 || o.busy()) return false;
+  HEAL.why = why; next = now + HEAL.again; if (++HEAL.bad === 1){ if (o.seen) o.seen(why); if (!o.busy()) o.save(); return false; }      // (saved at the first look: a phone that drops the pictures often ends the page right after)
+  if (o.busy()) return false;
   const L = heals(), t = Date.now();
   if (L.filter(h => t - h.t < HEAL.span*1000).length >= HEAL.max){ next = now + 60; if (!HEAL.shy){ HEAL.shy = true; healWords('PICTURES LOST', 'Your phone keeps dropping the game\'s pictures. The guild is saved: please close the game fully and open it again.', true); } return false; }
   if (!o.save()){ next = now + 10; return false; }      // (a save that fails: nothing is loaded again until one is good)

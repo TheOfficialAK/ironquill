@@ -3,7 +3,7 @@
    next contract. A live contract is a seeded run that replays exactly; time away is caught up on return (the contract
    under way in full detail, later ones by the summary model) and reported in "Since you left". */
 import { fieldDressOf } from './world/scenedress209.js';      /* (twice the art, 15 Dec: the open fields' new pieces past a scene's edge, view only, cached per scene) */
-import { crumbBoot, crumbEnd, lifeBeat, lifeClean } from './view/crumb.js';      // where a frame stopped, kept for SETTINGS (iq-m5-335c)
+import { crumbBoot, crumbEnd, lifeBeat, lifeClean, beatSoon } from './view/crumb.js';      // where a frame stopped, kept for SETTINGS (iq-m5-335c)
 crumbBoot();
 /* (411) the page put away or left as it should be: no crash note (view/crumb.js lifeBeat) */
 try { window.addEventListener('pagehide', lifeClean); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') lifeClean(); }); } catch (_) {}
@@ -998,6 +998,7 @@ function frame(now){
 let healed = healedNow(), backAt = 0;
 const HEAL_O = {get sheet(){ return painted; }, get at(){ const m = META.f_table; return [m[0] + (m[2] >> 1), m[1] + (m[3] >> 1)]; },      /* (the middle of the lowered table's top: solid wood) */
   busy: () => catchUp ? 'time away is still being settled' : swapping || (START.on && START.ask) ? 'the saves are being swapped' : guild.leftAt || document.hidden ? 'coming back' : restoring ? 'the save is being read' : null,
+  seen: () => { beatSoon(); },      /* (the page may be ended the next moment: the note of what it held says so) */
   save: () => { const ok = storeLocal(true); if (ok) saveHeard(); return ok; },
   screen: () => START.on ? null : {modal: hud.modal, follow: hud.follow, followSquad: hud.followSquad, watchScene: hud.watchScene, showResult: hud.showResult},
   info: () => ({up: Math.round(performance.now()/1000), back: backAt ? Math.round((performance.now() - backAt)/1000) : null, mode: START.on ? 'start' : hud.mode, gl: GL.on ? 1 : 0, lost: GL.lost, texMB: Math.round(GL.texMB || 0), keptMB: Math.round(cacheStats().reduce((n, c) => n + (c.px || 0), 0)*4/1048576), v: APP_VERSION_SEEN()}),
@@ -1207,8 +1208,8 @@ function frameBody(now){
   else { const AU = globalThis.__IQ_AUDIT; if (AU) AU.topFade = TOP_FADE; }      /* (14 Dec) the overlay kept as it was still holds the fade: the UI audit's "fade not drawn" on a frame that changed nothing on top (save-offline-last) */
   tlap('present');
   paceAfter(mode, alpha);
-  lifeBeat(now, () => { let kept = 0; try { for (const c of cacheStats()) kept += c.px || 0; } catch (_) {} const pm = performance && performance.memory;
-    return {scene: mode + (hud.modal && hud.modal.k ? ' (' + hud.modal.k + ')' : ''), renderer: GL.on ? 'on the graphics chip' : 'the classic way' + (GL.why ? ' (' + String(GL.why).slice(0, 60) + ')' : ''), texMB: GL.on ? GL.texMB : null, keptMpx: Math.round(kept/1e5)/10, heapMB: pm && pm.usedJSHeapSize ? Math.round(pm.usedJSHeapSize/1048576) : null}; });      // a note of where the game is, kept every few seconds: a page the phone ends shows it as LAST PROBLEM (view/crumb.js, 411)
+  lifeBeat(now, () => { let kept = 0, top = ''; try { const C = cacheStats(); for (const c of C) kept += c.px || 0; top = C.sort((a, b) => b.px - a.px).slice(0, 3).map(c => c.name + ' ' + Math.round(c.px/1e5)/10).join(', '); } catch (_) {} const pm = performance && performance.memory;
+    return {scene: mode + (hud.modal && hud.modal.k ? ' (' + hud.modal.k + ')' : ''), renderer: GL.on ? 'on the graphics chip' : 'the classic way' + (GL.why ? ' (' + String(GL.why).slice(0, 60) + ')' : ''), texMB: GL.on ? GL.texMB : null, keptMpx: Math.round(kept/1e5)/10, top, lost: HEAL.bad ? HEAL.why : null, heapMB: pm && pm.usedJSHeapSize ? Math.round(pm.usedJSHeapSize/1048576) : null}; });      // a note of where the game is, kept every few seconds: a page the phone ends shows it as LAST PROBLEM (view/crumb.js, 411)
   tlap('beat');
   memFrame(mode, now);      // memory kept in bounds: art not drawn for a while let go, towns left behind dropped (view/memtrim.js, iq-m5-325)
   tlap('trim'); tframeEnd();

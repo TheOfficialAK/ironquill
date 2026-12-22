@@ -6743,3 +6743,17 @@ Not bumped, not deployed: the parent numbers it at release.
   the phoenix's data, sim and live checks, the great beasts' data and battlefields, scale against a person 0 errors;
   continuity 20 30 no breaks; determinism 25 same; the pace guard within 15%; the preflight tier 0 errors but the
   route-line check stopped at its time limit under load (the known flake), 0 errors run alone.
+
+## iq-m5-418: the phone photos' fixes, and pictures a phone drops (22 Dec)
+
+- The user, 22 Dec: "the screens randomly go spastic until i close fully and reload", and that it usually crashes as it
+  happens. What the game paints once and keeps on canvases can be dropped by the phone; nothing told the game. Now
+  `view/heal.js` looks every 3 s and at once on coming back: the game is saved at the first blank look, and at the second
+  it writes down why (`ironquill.heals`), loads itself again and stands on the same screen; three times in ten minutes at
+  most, then it says so. The first sprite sheet stays the image it was loaded as; the lowered tables and the pieces' own
+  looks lie on a small painted sheet (`gfx/tabletop.js paintedSheet`, META page 2).
+- A page the phone ends leaves how its memory went (`view/crumb.js TRAIL`, the last five in `ironquill.crashes`).
+- A light's wall bands no longer cut dark strips over lit floor and doorways (`view/lightcast.js tracePath`).
+- Speech in the Quarter keeps clear of the cards at the foot (`view/hud.js footAhead`, `view/world.js laySpeech`); the
+  exemption struck. With it `work-417-screens`: Alastair holds the great hall, gold marks on our own, other guilds named.
+- Checks: `tools/police/heal418.mjs` (data), `tools/heal418.cjs` (the real game, its canvases wiped mid-contract).

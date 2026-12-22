@@ -25,11 +25,12 @@ export async function heal(file = ROOT + '/' + H){
   try {
     const M = await import(file + '?t=' + Math.random()), sheet = new C(20, 20); sheet.a.fill(255); C.all = [];
     let busy = null, ok = true, goes = 0, saves = 0, t = 0; const o = {sheet, at: [5, 5], busy: () => busy, save: () => { saves++; return ok; }, screen: () => ({modal: {k: 'hero', name: 'Wren'}}), info: () => ({up: 9, back: 2, v: 'x'}), go: () => { goes++; }};
-    const run = s => { for (const e = t + s; t < e; t += .1, T += 100) M.healTick(t, o); }, blank = () => { sheet.a.fill(0); for (const c of C.all) c.a.fill(0); }, whole = () => { sheet.a.fill(255); C.all.length = 0; M.HEAL.went = false; };
+    const run = s => { for (const e = t + s; t < e; t += .1, T += 100) M.healTick(t, o); }, blank = () => { sheet.a.fill(0); for (const c of C.all) c.a.fill(0); }, whole = () => { sheet.a.fill(255); for (const c of C.all) c.a.fill(255); M.HEAL.went = false; };
     run(60); if (goes) bad('Sound pictures set the refresh off.');
     o.sheet = null; run(20); if (goes) bad('A page still loading, with no sheet yet, set the refresh off.'); o.sheet = sheet;
     blank(); busy = 'time away'; run(20); if (goes) bad('It refreshed while something was being settled.');
-    busy = null; ok = false; run(20); if (goes) bad('It refreshed though the game could not be saved.');
+    busy = null; whole(); run(4); saves = 0; blank(); run(3.2); if (!saves) bad('The first blank look did not save the game: a crash right after would lose what was played since.');
+    M.HEAL.went = false; store[M.HEAL_LOG] = '[]'; goes = 0; delete store[M.HEAL_KEY]; ok = false; run(20); if (goes) bad('It refreshed though the game could not be saved.');
     ok = true; run(20); if (goes !== 1) bad(`Blank pictures were refreshed ${goes} times, not once.`);
     const L = JSON.parse(store[M.HEAL_LOG] || '[]'); if (L.length !== 1 || !L[0].t || !L[0].why || L[0].v !== 'x' || L[0].back !== 2) bad('Why it refreshed was not written down whole.');
     const b = M.healedNow(); if (!b || !b.at || b.at.modal.name !== 'Wren') bad('The screen the player was on did not come through the refresh.'); if (M.healedNow()) bad('The way straight back in was taken twice.');
@@ -52,5 +53,11 @@ export async function light(file = ROOT + '/src/view/lightcast.js'){
   if (seen < 2000) out.push(F('error', 'a light\'s bands', `Only ${seen} lit points looked at: the room was not lit.`, 'tools/police/heal418.mjs'));
   if (holes) out.push(F('error', 'a light\'s bands', `${holes} of ${seen} lit floor points were cut dark by a wall's band (${first}).`, 'src/view/lightcast.js'));
   return out; }
-export async function data(){ return [...await heal(), ...await light()]; }
+/* a page ended by the phone leaves how its memory went (view/crumb.js) */
+export async function trail(){ const out = [], store = {}, was = globalThis.localStorage; Object.defineProperty(globalThis, 'localStorage', {configurable: true, writable: true, value: {getItem: k => k in store ? store[k] : null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; }}});
+  try { const M = await import(ROOT + '/src/view/crumb.js?t=' + Math.random()); let mb = 100; for (let t = 5000; t < 900000; t += 4100) M.lifeBeat(t, () => ({scene: 'run', renderer: 'on the graphics chip', texMB: mb++, keptMpx: 40, top: 'rig 12', lost: 'blank'}));
+    M.crumbBoot(); const L = JSON.parse(store['ironquill.crashes'] || '[]'), c = L[0]; if (!c || !c.trail || c.trail.length !== M.TRAIL.n || !(c.trail[c.trail.length - 1][2] > c.trail[0][2]) || !/pictures had just gone/.test(M.lastProblem().msg)) out.push(F('error', A, 'A page ended while in view did not leave how its memory went.', 'src/view/crumb.js')); }
+  catch (e){ out.push(F('error', A, 'The memory trail could not be played: ' + (e.stack || e), 'src/view/crumb.js')); } finally { if (was === undefined) delete globalThis.localStorage; else globalThis.localStorage = was; }
+  return out; }
+export async function data(){ return [...await heal(), ...await trail(), ...await light()]; }
 if (import.meta.url === `file://${process.argv[1]}`) data().then(r => { for (const f of r) console.log(f.sev, f.text); console.log(r.length ? 'FAIL' : 'pass'); process.exitCode = r.length ? 1 : 0; });
