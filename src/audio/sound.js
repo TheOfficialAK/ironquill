@@ -97,8 +97,8 @@ export function soundInit(){ if (S.inited || typeof document === 'undefined' || 
   const go = () => { unlock(); applyLevels(); if (A.ctx && A.ctx.state !== 'running') A.ctx.resume().catch(() => {}); };
   for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(ev, go, {capture: true, passive: true});
   document.addEventListener('visibilitychange', () => setHidden(document.hidden)); }
-/* the player's switches and volume (view/saver.js settingsOf: music, fx, vol) */
-export function soundSettings(g){ const s = settingsOf(g), W = A.want, v = volOf(s.vol); if (W.music !== s.music || W.fx !== s.fx || W.vol !== v){ W.music = s.music; W.fx = s.fx; W.vol = v; applyLevels(); } }
+/* the player's switches and volumes (view/saver.js settingsOf: music, fx, mvol, fvol) */
+export function soundSettings(g){ const s = settingsOf(g), W = A.want, mv = volOf(s.mvol), fv = volOf(s.fvol); if (W.music !== s.music || W.fx !== s.fx || W.mv !== mv || W.fv !== fv){ W.music = s.music; W.fx = s.fx; W.mv = mv; W.fv = fv; applyLevels(); } }
 
 /* the cues of one step (the run as the view sees it); played on the next frame, at most a few at once */
 export function soundHear(run){ if (!A.want.fx || !A.ctx || A.ctx.state !== 'running') return; const c0 = clock(); guard(() => { if (S.cues.length < 24){ const n = S.cues.length; cuesOf(run, S.cues); for (let i = n; i < S.cues.length; i++) S.cues[i].r = run; } }); A.cost = (A.cost || 0) + clock() - c0; }

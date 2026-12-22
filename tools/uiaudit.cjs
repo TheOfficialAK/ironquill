@@ -531,6 +531,7 @@ const STATES = [
   // with its card, BUILD and the Trophy hall; GUILD
   ['tab-company-dungeon', `q.cloud.overlay = null; q.hud.tabTo('company'); await new Promise(r => setTimeout(r, 600));`],
   ['settings', `q.hud.note = null; q.hud.open({k: 'guild'}); q.hud.open({k: 'settings', prev: q.hud.modal});`],      // (iq-m5-203)
+  ...[1, 2, 3, 4].map(n => [`settings-${n + 1}`, `q.hud.note = null; q.hud.open({k: 'guild'}); q.hud.open({k: 'settings', prev: q.hud.modal, pg: {settings: ${n}}});`]),      // its other pages (iq-m5-420: the sound's volumes; past the last is the last)
   ['changelog', `q.hud.note = null; q.hud.open({k: 'guild'}); q.hud.open({k: 'settings', prev: q.hud.modal}); q.hud.open({k: 'changelog', prev: q.hud.modal});`],      // WHAT'S NEW (iq-m5-315)
   ['tab-heroes', `q.hud.note = null; q.hud.tabTo('heroes');`],
   ['tab-heroes-stash', `q.hud.note = null; q.hud.open({k: 'stash', page: 0}); q.hud.sel = null;`],
