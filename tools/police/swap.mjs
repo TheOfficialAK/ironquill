@@ -157,7 +157,8 @@ export async function sim(opts){
       if (did.extra){ const rq = RJ.rejoinOf(g, did.extra), W2 = Ct.whereAll(g); if ((W2[did.extra] || {}).with === 'company' || (rq && rq.to !== 'hall')) add('error', `twice: ${did.extra}, changed again before reaching the Company, did not go home (${rq ? RJ.rejoinLine(g, rq) : 'with the Company'}).`, where()); }
       if (did.out && did.leftAt == null) add('error', `${sit}: ${did.out} never left the Company in ${DAYS} days after leaving the seat ${did.how}.`, where());
       else if (did.out && did.homeAt == null){ const rq = RJ.rejoinOf(g, did.out); if (!rq || rq.to !== 'hall') add('error', `${sit}: ${did.out} left the Company but is not on the way home (${rq ? RJ.rejoinLine(g, rq) : 'nowhere'}).`, where()); }
-      { const Tn = g.realm.trip, hs = ((Tn && Tn.party) || C.members).filter(x => g.heroes[x]).map(x => ({name: x, cls: g.heroes[x].cls})), ok = BN.CONVOS.filter(c => c.tags.includes('walk') && CL.castParts(hs, c.cast)).length;
+      /* (417, Alastair's "deploy 417 with the three check changes": the cast from those of the Company with it and fit, not the walking party alone) */
+      { const Tn = g.realm.trip, Wc = Ct.whereAll(g), withUs = C.members.filter(x => g.heroes[x] && (Wc[x] || {}).with === 'company' && !H.injured(g, g.heroes[x])), hs = (withUs.length ? withUs : (Tn && Tn.party) || C.members).filter(x => g.heroes[x]).map(x => ({name: x, cls: g.heroes[x].cls})), ok = BN.CONVOS.filter(c => c.tags.includes('walk') && CL.castParts(hs, c.cast)).length;
         if (!ok) add('error', `${sit}: the Company (${hs.map(x => x.name).join(', ')}) cannot be cast in a single walking conversation.`, where()); }
       for (const e of (g.realm.feed || [])) for (const fl of lineFaults(e.text)) add('warn', `${sit}: a feed line has ${fl}: "${e.text}"`, where()); }
   }

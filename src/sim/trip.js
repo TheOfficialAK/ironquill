@@ -416,7 +416,6 @@ export function tripStep(g){
   const R = g.realm; let T = R.trip;
   if (T && T.phase === 'epic') return epicStep(g);      // on an epic journey: its own stages (sim/epic.js, iq-m5-187)
   if (!T || T.phase === 'home'){
-    if (T && T.carry && T.carry.length && T.place !== 'hall'){ const up = T.carry.filter(n => g.heroes[n] && !injured(g, g.heroes[n])); if (up.length){ T.party = [...(T.party || []), ...up.filter(n => !(T.party || []).includes(n))]; T.carry = T.carry.filter(n => !up.includes(n)); } }      /* (417: one carried who has mended at the Company's rest walks with it again, rather than counting as carried till it sets out) */
     // a great beast's hunt or a giant beyond the lair (sim/beasts.js, iq-m5-277): while it plays, nothing else; at its end,
     // what it settled; the Company at the beast's village begins it once the squads it called are there; a giant waits for
     // your word (the Steward's when you are away) and for whoever was called
