@@ -40,14 +40,16 @@ export const DEFAULT = {calls: 2500, cv: 120, what: 'a scene'};
      work:  the processor's own work a frame (ms, GitHub's machine at full speed), the median; it catches each piece grown dearer;
      own:   (raids, 22 Dec, his "Yes to both") the same without the time spent inside the chip's calls, over three whole seconds:
             on GitHub's software chip that time is the machine's waiting, and it threw the same raid between 63 and 122 ms.
-            Without it a raid in a page of its own reads 39 to 50 ms on GitHub's quicker machines, 52 to 56 on a middling one and
-            60 to 77 on its slowest (the same build: 22 Dec, five machines), so 70 is held and the slowest may stop a good build.
+            Then set right for the machine's speed (his "Yes, adjust for speed", the same day): a fixed sum is timed beside it and
+            the reading scaled to a machine that does it in YARD ms. Raw, ten machines read the same good raids 34 to 78 ms; so
+            scaled 32 to 49, and with 35 ms a frame added 64 to 82: 60 stands between them.
             What is sent to the chip is watched by draws, not by this. */
 export const BIG = {
   hall:   {draws: 2100, work: 70,  what: 'the Guild Quarter at his size'},
   estate: {draws: 2200, work: 75,  what: 'the estate at his size'},
-  raid:   {draws: 2900, own: 70,   what: 'a raid of 16 on the Quarter at his size'},
+  raid:   {draws: 2900, own: 60,   what: 'a raid of 16 on the Quarter at his size'},
   realm:  {draws: 300,  work: 15,  what: 'the map of the realm at his size'}};
+export const YARD = 28;
 /* Set 22 Dec from iq-m5-419 measured twice on GitHub: draws hall 1,695 to 1,704, estate 1,799 to 1,867, raid 2,260 to 2,398,
    realm 184 to 198 (about a fifth over the most seen); work hall 32 to 35 ms, estate 38 to 48, raid 57 to 109, realm 5 to 6
    (GitHub's machine swings by half from run to run, so work is held loosely and draws tightly). */

@@ -165,6 +165,8 @@ const SETUP = {
   hall: () => `q.run = null; q.hud.watchScene = false; q.hud.modal = null; q.guild.realm.trip = null; q.setSpeed(1); q.hud.open({k: 'hallmap'}); await wait(10000);
     return q.hud.mode === 'hall' ? 'the Guild Quarter by day' : null;`};
 (async () => {
+  /* the machine's own speed (BIG=1; 22 Dec): a fixed sum timed before the browser opens, the median of seven; GitHub hands out machines up to 1.7 times apart */
+  const YARD = BIG ? (() => { const T = []; for (let r = 0; r < 7; r++){ const t = performance.now(), m = new Map(); let n = 0; for (let i = 0; i < 4e5; i++){ m.set('k' + (i % 5000), i); n += Math.sqrt(i)*(m.get('k' + ((i*7) % 5000)) || 1); } T.push(performance.now() - t + (n === -1)); } return T.sort((a, b) => a - b)[3]; })() : 0;
   const b = await chromium.launch(); let bad = 0; const rows = [];
   const c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 3, hasTouch: true, isMobile: true});
   await c.addInitScript(HOOK);
@@ -201,7 +203,7 @@ const SETUP = {
     const [b2, top] = await p.evaluate(() => { const D = globalThis.__DF, W = D.cvw; D.cvw = null; return [D.cv, Object.entries(W).sort((x, y) => y[1] - x[1]).slice(0, 5)]; });
     return {rate: +((b2 - a)/secs).toFixed(1), top}; };
   // every scene's stated budget, as the game itself has it (view/framebudget.js)
-  const BUD = await p.evaluate(async () => { const B = await import('/src/view/framebudget.js'); return {B: B.BUDGET, D: B.DEFAULT, S: B.SHEET_SCENE, G: B.BIG || {}}; });
+  const BUD = await p.evaluate(async () => { const B = await import('/src/view/framebudget.js'); return {B: B.BUDGET, D: B.DEFAULT, S: B.SHEET_SCENE, G: B.BIG || {}, YARD: B.YARD}; });
   let SCENES = SCENES0.split(',');
   if (/^towns:/.test(SCENES0)){ const W = await import(require('url').pathToFileURL(path.join(ROOT, 'src/sim/world.js')).href);
     SCENES = (SCENES0 === 'towns:north' ? W.NORTH_PLACES.concat(W.HIDDEN_PLACES.filter(h => !W.NORTH_PLACES.some(n => n.id === h.id))) : W.PLACES).map(P => 'town:' + P.id); }
@@ -291,10 +293,10 @@ const SETUP = {
       console.log(`   his guild as measured: ${G.n} heroes, ${G.low.length ? 'rooms under their top tier: ' + G.low.join(' ') : 'every room at its top tier'}, ${G.wings} of ${G.of} wings`);
       if (G.n !== 55 || G.low.length || G.wings !== G.of){ bad++; console.log(`   not the guild at his size: ${G.n} heroes of 55, ${G.low.length} rooms under their top tier, ${G.wings} of ${G.of} wings`); } }
     if (BG){ const GP = await p.evaluate(async () => { const C = globalThis.__IQ_COUNT, F = []; let n = C.n; for (let i = 0; i < 40; i++){ await new Promise(r => requestAnimationFrame(r)); F.push(C.n - n); n = C.n; } F.sort((a, b) => a - b); return F[F.length >> 1]; });
-      const w2 = wk != null ? wk : await work(3); console.log(`   at his size: ${GP} draws a frame (at most ${BG.draws}), work p50 ${w2} ms${BG.work ? ` (at most ${BG.work})` : ''}${own ? `, its own without the chip's calls ${own.ms} ms over ${own.n} frames${BG.own ? ` (at most ${BG.own})` : ''}` : ''}`);
+      const adj = own && own.ms != null ? +(own.ms*BUD.YARD/YARD).toFixed(1) : null, w2 = wk != null ? wk : await work(3); console.log(`   at his size: ${GP} draws a frame (at most ${BG.draws}), work p50 ${w2} ms${BG.work ? ` (at most ${BG.work})` : ''}${own ? `, its own without the chip's calls ${own.ms} ms over ${own.n} frames${BG.own ? `, ${adj} on the usual machine (at most ${BG.own}; the machine's sum took ${YARD.toFixed(1)} ms, ${BUD.YARD} there)` : ''}` : ''}`);
       if (GP > BG.draws){ bad++; console.log(`   over its budget at his size: ${GP} draws a frame, ${BG.draws} allowed for ${BG.what} (view/framebudget.js BIG)`); }
       if (BG.own && !(own && own.n >= 10)){ bad++; console.log(`   the frame's own work could not be read: ${own ? own.n : 0} frames in 3 s, 10 needed`); }
-      else if (BG.own && own.ms > BG.own){ bad++; console.log(`   the frame's work too long at his size: ${own.ms} ms of its own, ${BG.own} allowed for ${BG.what} (view/framebudget.js BIG)`); }
+      else if (BG.own && adj > BG.own){ bad++; console.log(`   the frame's work too long at his size: ${adj} ms of its own on the usual machine, ${BG.own} allowed for ${BG.what} (view/framebudget.js BIG)`); }
       if (w2 > BG.work){ bad++; console.log(`   the frame's work too long at his size: ${w2} ms, ${BG.work} allowed for ${BG.what} (view/framebudget.js BIG)`); } }
     if (wk != null && wk > (b.work || MAX_WORK) && JUDGE_WORK && !BG){ bad++; console.log(`   the frame's work too long: ${wk} ms, ${b.work || MAX_WORK} allowed for ${b.what}`); }
     if (CV.rate > b.cv){ bad++; console.log(`   over its budget: ${CV.rate} canvases made a second, ${b.cv} allowed for ${b.what} (view/framebudget.js), by ${CV.top.map(([k, n]) => k + ' ' + n).join(' | ')}`); }
