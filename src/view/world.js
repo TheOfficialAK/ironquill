@@ -170,8 +170,11 @@ const GLOW_POOL = {cap: 4, leg: {r: 48, a: .4, p: .1}, anc: {r: 56, a: .48, p: .
 const PHX_LIGHT = {emberfall: {at: .33, r: 150, a: 1}, ashring: {at: 0, r: 120, a: .8}, featherfall: {at: .3, r: 70, a: .55}, pyrefall: {at: 0, r: 110, a: .7}, phxrise: {at: 0, r: 190, a: 1}, heathaze: {at: 0, r: 90, a: .45}};
 const PHX_LIFE = new Set(['heathaze', 'pyrefall', 'phxrise', 'emberflare']);      // the phoenix's own moves keep their own length (iq-m5-355)
 function phxLift(e){ const C = e.cast; if (e.dashTo && C && C.dur > 0) return 2.6*Math.min(1, 1 - C.t/C.dur); if (e.dash && e.dash.t > 0) return 2.6*Math.max(0, Math.min(1, e.dash.t/.8)); return 0; }
-function candleFlame(g, sx, sy, ww, now, seed){ const fl = Math.sin(now*11 + seed) > 0 ? 1 : 0;
-  g.fillStyle = '#ff9f45'; g.fillRect(sx, sy - 1, ww, 1); g.fillStyle = '#ffd36a'; g.fillRect(sx, sy - 2 - fl, ww, 1 + fl); g.fillStyle = '#fff6c8'; g.fillRect(sx + (ww > 1 && fl ? 1 : 0), sy - 3 - fl, 1, 1); }
+const WICKFIRE = {};      /* (a flame painted once a width and flicker, and kept) */
+function candleFlame(g, sx, sy, ww, now, seed){ const fl = Math.sin(now*11 + seed) > 0 ? 1 : 0, k = ww*2 + fl; let cv = WICKFIRE[k];
+  if (!cv){ cv = WICKFIRE[k] = document.createElement('canvas'); cv.width = ww; cv.height = 4; const q = cv.getContext('2d'); /* (drawlint: kept in WICKFIRE) */
+    q.fillStyle = '#ff9f45'; q.fillRect(0, 3, ww, 1); q.fillStyle = '#ffd36a'; q.fillRect(0, 2 - fl, ww, 1 + fl); q.fillStyle = '#fff6c8'; q.fillRect(ww > 1 && fl ? 1 : 0, 1 - fl, 1, 1); }
+  g.drawImage(cv, sx, sy - 4); }
 
 const smoothK = x => x <= 0 ? 0 : x >= 1 ? 1 : x*x*(3 - 2*x);      // an eased step from 0 to 1 (iq-m5-094)
 export const DEAD_FADE = 1.2, DEAD_GONE = 99;      /* (a fallen foe fades over DEAD_FADE seconds; one the view never saw fall counts as long faded, WorldView.fadeOf) */
