@@ -19,7 +19,7 @@ import { COUNT } from '../view/frameguard.js';
 import { LRU_GONE } from './lru.js';
 
 export const GL = globalThis.__IQ_GL = {brk: {tex: 0, blend: 0, smooth: 0, clip: 0}, trace: null, want: false, on: false, ok: null, why: null, lost: 0,
-  f: {batches: 0, quads: 0, uploads: 0, upPx: 0, fall: 0, layers: 0, upMs: 0, warps: 0}, last: null, pages: 0, big: 0, texMB: 0, odd: Object.create(null)};
+  f: {batches: 0, quads: 0, uploads: 0, upPx: 0, fall: 0, layers: 0, upMs: 0, chMs: 0, warps: 0}, last: null, pages: 0, big: 0, texMB: 0, odd: Object.create(null)};
 
 const PAGE = 2048, PAD = 2, SMALL = 512, MAXQ = 16000, STRIDE = 40, FL = STRIDE/4, LAYERS = 4, SHEET = 4e6;      // (the shared pages: LAYERS of one layered texture, so moving from page to page never breaks a batch)
 const MB = 1048576, PAGE_MB = PAGE*PAGE*4/MB;
@@ -255,7 +255,7 @@ class Chip {
   /* one quad from four corners as given (v0 v1 v2 v3: triangles v0 v1 v2 and v2 v1 v3), one texel of colour */
   quad4(x0, y0, x1, y1, x2, y2, x3, y3, u, v, col){ let o = this.n*4*FL; this.vtx(o, x0, y0, u, v, col); o += FL; this.vtx(o, x1, y1, u, v, col); o += FL; this.vtx(o, x2, y2, u, v, col); o += FL; this.vtx(o, x3, y3, u, v, col); this.n++; GL.f.quads++; if (this.n >= MAXQ) this.flush(); }
   vtx(o, x, y, u, v, col){ const f = this.f32, B = this.B; f[o] = x; f[o + 1] = y; f[o + 2] = u; f[o + 3] = v; this.u32[o + 4] = col; f[o + 5] = this.L; f[o + 6] = B[0]; f[o + 7] = B[1]; f[o + 8] = B[2]; f[o + 9] = B[3]; }
-  flush(){ if (!this.n) return; const gl = this.gl; gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.f32, 0, this.n*4*FL); gl.drawElements(gl.TRIANGLES, this.n*6, gl.UNSIGNED_SHORT, 0); this.n = 0; GL.f.batches++; }
+  flush(){ if (!this.n) return; const gl = this.gl, t = COUNT.tm ? performance.now() : 0; gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.f32, 0, this.n*4*FL); gl.drawElements(gl.TRIANGLES, this.n*6, gl.UNSIGNED_SHORT, 0); this.n = 0; GL.f.batches++; if (t) GL.f.chMs += performance.now() - t; }      /* (chMs: timed only while the frame meter is on) */
   /* the scratch canvas's box laid as one quad (its texture the frame's size) */
   scratch(src, x0, y0, x1, y1, blend){ const gl = this.gl, w = x1 - x0, h = y1 - y0; if (w <= 0 || h <= 0) return; const Z = this.fb || this;      // (a scratch texture for each place drawn into: the screen's and each layer's, each its own size)
     if (!Z.scratchTex || Z.sW !== this.W || Z.sH !== this.H){ this.flush(); if (Z.scratchTex){ if (this.tex === Z.scratchTex) this.tex = null; gl.deleteTexture(Z.scratchTex); Z.scratchTex = null; Z.sW = Z.sH = 0; if (Z !== this && Z.rec){ Z.rec.stex = null; Z.rec.spx = 0; } }
@@ -588,7 +588,7 @@ export function glChoice({q = '', pref = null, fails = 0} = {}){
 /* a chip drawn by the processor (a software renderer): its name read where the browser gives it */
 export function softChip(gl){ try { const e = gl.getExtension('WEBGL_debug_renderer_info'), r = String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || ''); GL.renderer = r.slice(0, 80);
   return /swiftshader|llvmpipe|softpipe|lavapipe|software|basic render/i.test(r); } catch (e){ return false; } }
-export function glFrameEnd(){ const f = GL.f; GL.last = Object.assign({}, f); f.batches = f.quads = f.uploads = f.upPx = f.fall = f.layers = f.part = f.upMs = f.warps = 0;
+export function glFrameEnd(){ const f = GL.f; GL.last = Object.assign({}, f); f.batches = f.quads = f.uploads = f.upPx = f.fall = f.layers = f.part = f.upMs = f.chMs = f.warps = 0;
   const C = MAIN.chip; if (C && !C.lost) C.govern(); FR.n++; GPU_MEM.frame = FR.n; }      // (412: the ceiling kept at each frame's end, GPU_MEM)
 /* what a cache let go (gfx/lru.js LRU_GONE): a canvas, or the canvases an entry holds one level down (a look's sheets), told to
    the screen's chip (Chip.release) */

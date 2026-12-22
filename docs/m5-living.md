@@ -6797,3 +6797,9 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
 - At 55 heroes, on GitHub, work a frame: hall 34.1 to 24.0 ms, grounds 39.4 to 28.3; draws at most 1,814 of 2,100 and 1,837 of 2,200;
   memory 359 MB of 380 in the worst place. Whole frames were about 25% slower there, where every pixel is painted in software: speed
   and heat on the iPhone are not proved. The hall's change alone can be taken out (d9a2ac1).
+- **The FRAME METER says where the time goes** (his "Add it to 421", 22 Dec; `view/framemeter.js splitTimes`): while it is on, average ms a
+  frame for SIM, DRAW, UI, END, SHOW, REST and WAIT, with CHIP (drawing handed to the chip, `glbatch.js flush`) and UP (pictures copied
+  up) inside them, then DRAW by the frame guard's layers (`gmark`). Its rows push every screen down (`METER_ROW` 50, was 14); the
+  guard's notes wrap whole and say whom a kit's canvas was made for. Off, it costs one test a mark and a flush.
+- His iPhone 16 Pro on iq-m5-420, 22 Dec, two to three minutes in: close view of the hall 8 FPS, 98 ms of work, 1,485 draws; zoomed out
+  5 FPS, 197 ms, 2,070 draws.

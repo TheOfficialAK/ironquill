@@ -3272,7 +3272,7 @@ export class Hud {
     // the frame meter (iq-m5-401, view/framemeter.js): a plate at the top left with frames a second, work per frame and drawing calls
     ly += 6; this.tipT(g, 'FRAME METER (FOR TESTING)', x + 10, ly, GOLD, 'left', 'frameMeter'); ly += 12;
     this.tabs(g, x + 10, ly, w - 20, METER_SET.map(([v, nm]) => [String(v), nm, 'frameMeter']), String(S.meter), k => { setSetting(G, 'meter', +k); save(); }); ly += 22;
-    para(S.meter ? 'Shown at the top left: frames drawn in the last second, the time the game spent on each, and drawing calls per frame. Turn it OFF for play.' : 'Off. Turn it ON to see what each frame asks of the phone, place by place.', DIM);
+    para(S.meter ? 'Shown at the top left: frames drawn in the last second, the time the game spent on each and where it went, and drawing calls per frame. Turn it OFF for play.' : 'Off. Turn it ON to see what each frame asks of the phone, place by place.', DIM);
     });
     sec(g => {
     // how the world is drawn (WebGL stage 1, gfx/glbatch.js): CLASSIC (Canvas 2D) or the graphics chip, on this device, from the game's next start

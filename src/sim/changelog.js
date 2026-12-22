@@ -4,7 +4,7 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
-  {v: 'iq-m5-421', date: '22 Dec', lines: ['With a big guild, the great hall and the grounds take less work to draw, and every effect stays.', 'The soft shadows by lamps and fires no longer drop out when a frame runs late.']},
+  {v: 'iq-m5-421', date: '22 Dec', lines: ['With a big guild, the great hall and the grounds take less work to draw, and every effect stays.', 'The soft shadows by lamps and fires no longer drop out when a frame runs late.', 'The Frame meter in Settings also shows where the time in each frame goes.']},
   {v: 'iq-m5-420', date: '22 Dec', lines: ['The Guild Quarter and its grounds draw with less work for your phone, and every effect stays.', 'Music plays a touch louder, and music and effects each have their own volume in Settings.']},
   {v: 'iq-m5-419', date: '22 Dec', lines: ['The game holds about a third less in memory, so your phone has less reason to close it on a long watch.', 'Pictures of places you have left are let go within seconds, and every place looks the same as before.']},
   {v: 'iq-m5-418', date: '22 Dec', lines: ['If words and pictures vanish, the game now saves, redraws itself and comes back to the same screen.', 'Alastair holds the great hall in a raid, your own heroes carry gold marks, and every other guild is named.', 'Doorways are lit evenly, and talk no longer covers the hall\'s cards.']},

@@ -19,7 +19,7 @@
 import { budgetOf } from './framebudget.js';
 
 /* the counter (the frame meter reads it too, view/framemeter.js) */
-export const COUNT = globalThis.__IQ_COUNT = {n: 0, cv: 0, cur: null, at: 0, parts: Object.create(null), cvBy: null};
+export const COUNT = globalThis.__IQ_COUNT = {n: 0, cv: 0, cur: null, at: 0, parts: Object.create(null), cvBy: null, tm: false, tAt: 0, ms: Object.create(null)};      /* (tm: while the frame meter is on each layer is timed too, ms, view/framemeter.js) */
 const CALLS = ['drawImage', 'fillRect', 'fill', 'stroke', 'fillText', 'putImageData', 'clearRect', 'strokeRect'];
 /* a wrapper that keeps the call's own arity (drawImage's three, five and nine) without making an array a call */
 const wrapOne = F => function(a, b, c, d, e, f, g, h, i){ COUNT.n++;
@@ -34,11 +34,14 @@ export function guardWrap(){ if (wrapped || typeof CanvasRenderingContext2D === 
     Doc.prototype.createElement = function(t, o){ if (t === 'canvas' || t === 'CANVAS'){ COUNT.cv++; if (COUNT.cvBy) cvWho(); } return ce.call(this, t, o); }; } }
 /* where a canvas was made (only while the canvases are over budget: a stack a canvas is costly) */
 function cvWho(){ const L = String(new Error().stack).split('\n'); let k = '?';
-  for (const l of L){ if (/frameguard\.js/.test(l)) continue; const m = l.match(/\/src\/([^:?]+)(?:\?[^:]*)?:(\d+)/); if (m){ k = m[1].replace(/^view\//, '') + ':' + m[2]; break; } }
+  for (const l of L){ if (/frameguard\.js/.test(l)) continue; const m = l.match(/\/src\/([^:?]+)(?:\?[^:]*)?:(\d+)/); if (!m) continue;
+    if (k === '?') k = m[1].replace(/^view\//, '') + ':' + m[2]; else if (/^gfx\//.test(m[1])) continue; else { k += ' FOR ' + m[1].replace(/^view\//, '') + ':' + m[2]; }
+    if (!/^gfx\//.test(k) || k.includes(' FOR ')) break; }      /* (made by the drawing's own kit: whom it was made for as well, iq-m5-421) */
   COUNT.cvBy[k] = (COUNT.cvBy[k] || 0) + 1; }
 
 /* a layer starts: the calls since the last mark go to the layer before */
-export function gmark(name){ const C = COUNT, n = C.n; if (C.cur) C.parts[C.cur] = (C.parts[C.cur] || 0) + n - C.at; C.cur = name; C.at = n; }
+export function gmark(name){ const C = COUNT, n = C.n; if (C.tm){ const t = performance.now(); if (C.cur) C.ms[C.cur] = (C.ms[C.cur] || 0) + t - C.tAt; C.tAt = t; }
+  if (C.cur) C.parts[C.cur] = (C.parts[C.cur] || 0) + n - C.at; C.cur = name; C.at = n; }
 
 /* what the guard sheds, read by the views: quality.js (Q: sparks, shadows, the moving lights), weather.js (the drops),
    world.js (the ground's painting a frame) */
