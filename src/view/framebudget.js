@@ -40,7 +40,9 @@ export const DEFAULT = {calls: 2500, cv: 120, what: 'a scene'};
      work:  the processor's own work a frame (ms, GitHub's machine at full speed), the median; it catches each piece grown dearer;
      own:   (raids, 22 Dec, his "Yes to both") the same without the time spent inside the chip's calls, over three whole seconds:
             on GitHub's software chip that time is the machine's waiting, and it threw the same raid between 63 and 122 ms.
-            Without it nine raids read 44 to 54 ms, so 70 is held. What is sent to the chip is watched by draws, not by this. */
+            Without it a raid in a page of its own reads 39 to 50 ms on GitHub's quicker machines, 52 to 56 on a middling one and
+            60 to 77 on its slowest (the same build: 22 Dec, five machines), so 70 is held and the slowest may stop a good build.
+            What is sent to the chip is watched by draws, not by this. */
 export const BIG = {
   hall:   {draws: 2100, work: 70,  what: 'the Guild Quarter at his size'},
   estate: {draws: 2200, work: 75,  what: 'the estate at his size'},
