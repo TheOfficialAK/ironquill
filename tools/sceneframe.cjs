@@ -302,7 +302,7 @@ const SETUP = {
     if (PROFILE && CV.top.length) console.log('   canvases made in the 3 s: ' + CV.top.map(([k, n]) => k + ' ' + n).join(' | '));
     if (PROFILE){ const P = await prof(2); console.log('   (a frame) by caller: ' + P.a.map(([k, n]) => `${k} ${n}`).join(' | ')); console.log('   by line: ' + P.l.map(([k, n]) => `${k} ${n}`).join(' | ')); console.log('   by call: ' + P.k.map(([k, n]) => `${k} ${n}`).join(' | ')); console.log('   canvases made by: ' + P.cv.map(([k, n]) => `${k} ${n}`).join(' | ')); }
     // a hero's page settled over it (the arena's bout is watched only while no sheet is open: it has none)
-    if (kind !== 'arena' && !LIGHT && !cond && !seen[kind]){ seen[kind] = 1;
+    if (kind !== 'arena' && !LIGHT && !cond && !seen[kind] && !BIG){ seen[kind] = 1;      /* (not at his size, iq-m5-420: the page tests are the ordinary run's, which still makes them; at his size a raid's quads swing with the fight) */
       /* (412: a scene that runs its course while it is measured, the pedlar's road scene over and the realm's map back by
          the sheet's turn (probe run 50617881402: 965 quads in the scene, 200 on the map after it), is set up again first (a road
          scene always: the sheets tried in turn take up to 9 s of its 20), its
