@@ -8,7 +8,7 @@
 // Usage: node tools/memsize419.cjs [port]   (ROUNDS=2 DWELL=12 SCENES=hall,estate,... TOP=14 OUT=file.json SHOTS=dir)
 //   LIMIT=MB: says which places are past it (report only: it never fails anything)
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'), zlib = require('zlib');
-const PORT = process.argv[2] || process.env.PORT || '8765', ROOT = path.join(__dirname, '..'), ROUNDS = +(process.env.ROUNDS || 2), DWELL = +(process.env.DWELL || 12), TOP = +(process.env.TOP || 14), LIMIT = +(process.env.LIMIT || 0);
+const PORT = process.argv[2] || process.env.PORT || '8765', ROOT = path.join(__dirname, '..'), ROUNDS = +(process.env.ROUNDS || 2), DWELL = +(process.env.DWELL || 12), TOP = +(process.env.TOP || 14), LIMIT = +(process.env.LIMIT || 380);      // (the most any place may hold, MB, proposed and only reported: the worst place 335 on this build, 550 on 417)
 const SCENES = (process.env.SCENES || 'hall,estate,realm,town:highmoor,dungeon:cinderfield,raid,heroes,town:saltmere,realm').split(','), wait = ms => new Promise(r => setTimeout(r, ms));
 const corpus = label => { const dir = path.join(ROOT, 'tools/savecorpus'), b = fs.readdirSync(dir).sort((a, c) => a.localeCompare(c, undefined, {numeric: true})).reverse().find(d => fs.existsSync(path.join(dir, d, label + '.json.br')));
   const S = JSON.parse(zlib.brotliDecompressSync(fs.readFileSync(path.join(dir, b, label + '.json.br'))).toString()), keys = Object.assign({}, S.keys), now = Date.now();
@@ -70,7 +70,7 @@ async function sample(p, cdp){ const tot = o => MB(KIND.reduce((a, k) => a + ((o
 /* nothing on the screen changed by letting go: paused, the screen read twice, then every trim and every screen-sized picture let go at once,
    a few frames drawn and the screen read again */
 async function pop(p, sc, tag){ const [kind, arg] = sc.split(':'); await p.evaluate(`(async () => { const q = window.__iq, wait = ms => new Promise(r => setTimeout(r, ms)); ${SHOW[kind](arg)} })()`); await wait(9000); await p.evaluate(() => window.__iq.setSpeed(0)); await wait(3000);
-  const shot = async () => (await p.screenshot()).toString('base64'), a = await shot(); await wait(600); const b = await shot();
+  const shot = async () => (await p.screenshot()).toString('base64'); let a = await shot(), b = a; for (let i = 0; i < 12; i++){ await wait(1500); a = b; b = await shot(); if (a === b) break; }      /* (till two pictures running are the same: a place still painting itself in, or a cloud's shade passing, is waited for) */
   await p.evaluate(async () => { const M = await import('/src/view/memtrim.js'); M.memTrim('pop', 0); if (M.memRest) M.memRest(-1); }); await wait(2500); const c = await shot();
   /* and once more with the source sheets drawn from whole, as 417 did, not cut to the shared pages (gfx/glbatch.js regionOf) */
   await p.evaluate(async () => { globalThis.__WHOLE = 1; const G = await import('/src/gfx/glbatch.js'), P = G.BatchContext.prototype, o = P.drawImage; if (P.__whole) return; P.__whole = 1; P.drawImage = function(...a){ const C = this.chip; if (C && !C.__cut){ const f = C.__cut = C.regionOf; C.regionOf = function(...z){ return globalThis.__WHOLE ? null : f.apply(this, z); }; } return o.apply(this, a); }; });
