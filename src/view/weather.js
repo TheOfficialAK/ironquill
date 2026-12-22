@@ -14,6 +14,7 @@ import { floodedRooms } from '../sim/run.js';
 import { tideRooms } from '../sim/northspecial.js';
 import { asMix, easeMix, flashAt, drawFlash } from './wxmix.js';
 import { SHED } from './frameguard.js';
+import { LRU_CLOCK } from '../gfx/lru.js';
 import { T } from '../sim/dungeon.js';
 
 const FOG_COL = {fog: [184, 194, 186], mist: [170, 184, 196]};
@@ -304,10 +305,12 @@ function puddleRings(g, P, M, now, one){ if (!(M.rain > .06 && M.precip !== 2)) 
    of a pixel or further than the picture's margin, or a puddle comes on or goes off the screen. The rings, which move,
    are drawn each frame, those of one strength in one stroke. A town's wetness drifts slowly, so the picture lasts seconds */
 export const WET_ONE = globalThis.__IQ_WETONE = {on: true, made: 0, frames: 0, strokes: 0, m: 32, why: {}};
-let WL = null;
+let WL = null, WLT = 0, RBT = 0;      // (WLT, RBT: when each was last drawn with, in frames' seconds)
+/* the puddles' and the rain's pictures, each the screen's size, let go once nothing has been drawn with them for a while (view/memtrim.js onRest, 419) */
+export function restWeather(age){ let px = 0; const go = c => { px += c.width*c.height; c.width = 0; c.height = 0; }; if (WL && WLT < LRU_CLOCK.t - age){ go(WL.c); WL = null; } if (RBUF && RBT < LRU_CLOCK.t - age){ go(RBUF.c); RBUF = null; } return px; }
 const wetKey = (c, r) => c*65536 + r;
 function wetLayer(g, P, wq, S){ const T = g.getTransform && g.getTransform(); if (!T || !g.canvas || !g.canvas.width || T.a !== 1 || T.b || T.c || T.d !== 1 || T.e % 1 || T.f % 1) return false;
-  const cv = g.canvas, m = WET_ONE.m, W = cv.width, H = cv.height, [ox, oy] = S(0, 0), cull = (x, y) => x >= -40 && x <= W + 40 && y >= -70 && y <= H + 30; let why = null;      /* (cull: the cells world.js tries, so a kept puddle is known on or off the screen as they are) */
+  WLT = LRU_CLOCK.t; const cv = g.canvas, m = WET_ONE.m, W = cv.width, H = cv.height, [ox, oy] = S(0, 0), cull = (x, y) => x >= -40 && x <= W + 40 && y >= -70 && y <= H + 30; let why = null;      /* (cull: the cells world.js tries, so a kept puddle is known on or off the screen as they are) */
   if (!WL || WL.W !== W || WL.H !== H) why = 'size'; else if (WL.wq !== wq) why = 'wet';
   else { const dx = ox - WL.ox, dy = oy - WL.oy; if (dx % 1 || dy % 1 || Math.abs(dx) > m || Math.abs(dy) > m) why = 'moved';
     else { for (const q of P) if (!WL.set.has(wetKey(q[0], q[1]))){ why = 'new'; break; }
@@ -335,7 +338,7 @@ export const skyState = () => sky;      // (the policing: tools/police/weather94
 export const SKY_BATCH = {on: true};      // (off: each puddle pixel drawn alone, as before iq-m5-404; the falling rain and snow go through RAIN_ONE)
 export const RAIN_ONE = globalThis.__IQ_RAINONE = {on: true, frames: 0, px: 0};
 let RBUF = null;
-function rainBuf(W, H){ W = Math.round(W); H = Math.round(H); if (!RBUF || RBUF.W !== W || RBUF.H !== H){ const c = document.createElement('canvas'); c.width = W; c.height = H; const img = new ImageData(W, H); RBUF = {W, H, c, q: c.getContext('2d'), img, d: img.data, used: [], box: null, last: null}; } RBUF.box = null; return RBUF; }
+function rainBuf(W, H){ RBT = LRU_CLOCK.t; W = Math.round(W); H = Math.round(H); if (!RBUF || RBUF.W !== W || RBUF.H !== H){ const c = document.createElement('canvas'); c.width = W; c.height = H; const img = new ImageData(W, H); RBUF = {W, H, c, q: c.getContext('2d'), img, d: img.data, used: [], box: null, last: null}; } RBUF.box = null; return RBUF; }
 function rbPut(R, x, y, r, gg, b, a){ if (!(a > 0) || x < 0 || y < 0 || x >= R.W || y >= R.H) return; const i = (y*R.W + x)*4, d = R.d, da = d[i + 3]/255;
   if (!da){ R.used.push(i); d[i] = r; d[i + 1] = gg; d[i + 2] = b; d[i + 3] = Math.round(Math.min(1, a)*255); }
   else { const oa = a + da*(1 - a), k = da*(1 - a); d[i] = Math.round((r*a + d[i]*k)/oa); d[i + 1] = Math.round((gg*a + d[i + 1]*k)/oa); d[i + 2] = Math.round((b*a + d[i + 2]*k)/oa); d[i + 3] = Math.round(oa*255); }

@@ -1572,12 +1572,14 @@ export class RealmMap {
     return px*4/1048576; }
   /* let the layers go (the memory trim, view/memtrim.js) */
   trimLayer(){ const L = this.layer; if (!L) return 0; let px = 0; for (const k of ['g', 's']) if (L[k]){ px += L[k].width*L[k].height; L[k].width = 0; L[k].height = 0; L[k] = null; } L.refs = null; return px; }
+  /* the map's own picture (the screen's size at the map's zoom) let go while another scene is shown (view/memtrim.js onRest, 419) */
+  restPic(){ if (performance.now() - (this.drawnAt || 0) < 3000) return 0; let px = this.trimLayer(); for (const c of new Set([this.cvGL, this.cv2, this.cv])) if (c && c.width){ px += c.width*c.height; c.width = 0; c.height = 0; } return px; }
   precipCols(vw0){ const n = Math.ceil(vw0/40), Wd = this.world, o = this.vo; if (!Wd || !o) return new Array(n).fill(0);
     if (this.pcols && this.pcols.at === o[0] + ',' + o[1] + ',' + Wd.month && this.pcols.v.length === n) return this.pcols.v;
     const v = []; for (let i = 0; i < n; i++){ const a = o[0] + i*40 + 20, b = o[1] + (this.vh || 800)*.55, cov = Wd.snowCover(a/2 + b, b - a/2); v.push(cov ? (Wd.SN.grass === 'winter' ? 2 : 1) : 0); }
     this.pcols = {at: o[0] + ',' + o[1] + ',' + Wd.month, v}; return v; }
   /* draw the map into the world canvas; labels and tap targets are in world pixels */
-  draw(out, g, VW, VH, now){
+  draw(out, g, VW, VH, now){ this.drawnAt = performance.now();
     const z = this.zoom || 1, vw = Math.ceil(VW / z), vh = Math.ceil(VH / z);
     /* GPU mode (WebGL stage 3): the map is drawn into a picture kept on the graphics chip, so its drawing calls are the chip's, not
        the processor's, and the finished map is no longer sent to the chip each frame; Classic keeps its own canvas */
