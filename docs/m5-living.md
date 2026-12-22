@@ -6757,3 +6757,9 @@ Not bumped, not deployed: the parent numbers it at release.
 - Speech in the Quarter keeps clear of the cards at the foot (`view/hud.js footAhead`, `view/world.js laySpeech`); the
   exemption struck. With it `work-417-screens`: Alastair holds the great hall, gold marks on our own, other guilds named.
 - Checks: `tools/police/heal418.mjs` (data), `tools/heal418.cjs` (the real game, its canvases wiped mid-contract).
+
+## iq-m5-420: the music louder, with a volume of its own (22 Dec, branch `claude/work-music-volume-swohpq`, from main at iq-m5-418)
+The user, 22 Dec: "id like the background music to be a touch loud as well, or have a toggle for it at least".
+- **Louder:** the score up 3 dB (`audio/engine.js SOUND.lift` 1.41, on `musicSend` and `recSend`, before the echo, so the echo and the room rise with it). The effects and the ambience are as they were. Rendered offline in Chromium with both volumes at LOUD and a blow, spell or arrow every 0.12 s: a dungeon fight peaks at 0.70 on the recordings and 0.75 on the synth (0.65 and 0.72 before), a giant's lair at 0.80 and 0.82 (0.74 and 0.77 before); nothing reaches 1; the limiter unchanged.
+- **Two volumes in place of one:** SETTINGS has MUSIC VOLUME and EFFECTS VOLUME (QUIET, MEDIUM, LOUD) under the MUSIC and EFFECTS switches, in the height the one VOLUME took; the ambience follows the effects. The volume for both is gone, not kept as a third control (the phone has one). Settings `mvol` and `fvol` (`view/saver.js settingsOf`); an older save's `vol` stands for each until it is picked, so no migration.
+- **Checks:** `tools/police/sound283.mjs` (the old volume carried to both, each moved alone, in the save and in the engine's levels); the UI audit's `settings-2` and `settings-3` (SETTINGS' other pages, not audited before): no overlaps or clipped text at the standard and large text sizes.
