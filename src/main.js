@@ -995,9 +995,9 @@ function frame(now){
     if (!warming) requestAnimationFrame(frame); }
 }
 /* pictures gone blank (view/heal.js, iq-m5-418): the game saved and loaded again by itself, straight back in */
-let healed = healedNow(), backAt = 0;
+let healed = healedNow(), backAt = 0, backGen = 0;      // (backGen: a return whose time away is still being read)
 const HEAL_O = {get sheet(){ return painted; }, get at(){ const m = META.f_table; return [m[0] + (m[2] >> 1), m[1] + (m[3] >> 1)]; },      /* (the middle of the lowered table's top: solid wood) */
-  busy: () => catchUp ? 'time away is still being settled' : swapping || (START.on && START.ask) ? 'the saves are being swapped' : guild.leftAt || document.hidden ? 'coming back' : restoring ? 'the save is being read' : null,
+  busy: () => catchUp ? 'time away is still being settled' : swapping || (START.on && START.ask) ? 'the saves are being swapped' : backGen || document.hidden ? 'coming back' : restoring ? 'the save is being read' : null,
   seen: () => { beatSoon(); },      /* (the page may be ended the next moment: the note of what it held says so) */
   save: () => { const ok = storeLocal(true); if (ok) saveHeard(); return ok; },
   screen: () => START.on ? null : {modal: hud.modal, follow: hud.follow, followSquad: hud.followSquad, watchScene: hud.watchScene, showResult: hud.showResult},
@@ -1443,8 +1443,8 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
          phone short of memory has less of ours to end the page for; what was on the screen stays, so coming back paints and
          copies up nothing at once, only what is drawn anew as it comes */
       try { memTrim('hidden', MEM_GPU.age); if (GL.on) gpuSleep(); } catch (e){ console.warn('(memory) put away:', e); } }
-    else if (!paused){ backAt = performance.now(); healSoon(); const G = guild, left0 = guild.leftAt, left = left0 || Date.now(), leftS = guild.leftAtS; guild.at = Date.now(); last = performance.now();
-      await readServerClock(1500);      // (iq-m5-216: the server's clock read again; the phone's clock may have been moved while away)
+    else if (!paused){ backAt = performance.now(); backGen = gen; healSoon(); const G = guild, left0 = guild.leftAt, left = left0 || Date.now(), leftS = guild.leftAtS; guild.at = Date.now(); last = performance.now();
+      await readServerClock(1500); if (backGen === gen) backGen = 0;      // (iq-m5-216: the server's clock read again; the phone's clock may have been moved while away)
       // (412, an outside review of 411: put away again, or back again, while the clock was read, this older return cleared
       // the newer departure and began time away while hidden) it goes on only if nothing moved meanwhile
       if (gen !== lifeGen || document.hidden || guild !== G || restoring || G.leftAt !== left0) return;

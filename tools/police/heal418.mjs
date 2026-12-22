@@ -39,7 +39,7 @@ export async function heal(file = ROOT + '/' + H){
   } catch (e){ out.push(F('error', A, 'The watch could not be played: ' + (e.stack || e), H)); }
   finally { Date.now = was.now; console.warn = was.warn; for (const k of ['document', 'localStorage']) if (was[k] === undefined) delete globalThis[k]; else globalThis[k] = was[k]; }
   const main = read('src/main.js'); if (!/healTick\(now\/1000, HEAL_O\)/.test(main) || !/healedNow\(\)/.test(main)) out.push(F('error', A, 'main.js no longer watches for blank pictures, or no longer goes straight back in.', 'src/main.js'));
-  if (!/backAt = performance\.now\(\); healSoon\(\)/.test(main)) out.push(F('error', A, 'Coming back to the game no longer looks at once.', 'src/main.js'));
+  if (!/backAt = performance\.now\(\); backGen = gen; healSoon\(\)/.test(main)) out.push(F('error', A, 'Coming back to the game no longer looks at once.', 'src/main.js'));
   if (/atlas = (?!img|null)\w+\(/.test(read('src/gfx/draw.js'))) out.push(F('error', A, 'The first page is copied onto a canvas again, which a phone may drop.', 'src/gfx/draw.js'));
   if (!read('sw.js').includes(H)) out.push(F('error', A, 'heal.js is not in the offline shell.', 'sw.js'));
   return out; }
