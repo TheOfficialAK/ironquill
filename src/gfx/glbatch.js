@@ -277,7 +277,7 @@ class Chip {
     const P = this.warpP || this.warpProg(); if (!P) return false;
     if (!this.warpT || this.wW < w || this.wH < h){ if (this.warpT) gl.deleteTexture(this.warpT); this.wW = Math.max(64, w, this.wW || 0); this.wH = Math.max(64, h, this.wH || 0);      /* (417: the first copy's size had read the unset wW as NaN, so the copy had no room and the chip reported error 1281, sending the game to Classic) */
       gl.activeTexture(gl.TEXTURE2); this.warpT = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.warpT); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, this.wW, this.wH); gl.activeTexture(gl.TEXTURE1); }
-    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.warpT); gl.bindSampler(2, this.lin); gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, x0, H - y1, w, h);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.warpT); gl.bindSampler(2, this.near); gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, x0, H - y1, w, h);
     gl.useProgram(P.p); gl.bindVertexArray(P.vao); gl.uniform2f(P.uS, 2/Math.max(1, W), 2/Math.max(1, H)); gl.uniform4f(P.uBox, x0, y0, x1, y1); gl.uniform2f(P.uO, x0, H - y1); gl.uniform2f(P.uTS, this.wW, this.wH); gl.uniform2f(P.uBS, w, h);
     gl.uniform2f(P.uC, cx, H - cy); gl.uniform4f(P.uK, r, kind, amp, ph); gl.uniform1f(P.uTm, tm || 0); gl.blendFunc(gl.ONE, gl.ZERO); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.useProgram(this.prog); gl.bindVertexArray(this.vao); gl.activeTexture(gl.TEXTURE1); this.blend = -1; GL.f.warps = (GL.f.warps || 0) + 1; GL.f.batches++; return true; }
