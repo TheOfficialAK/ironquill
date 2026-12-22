@@ -169,18 +169,18 @@ const SETUP = {
   const c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 3, hasTouch: true, isMobile: true});
   await c.addInitScript(HOOK);
   if (process.env.NOGUARD) await c.addInitScript(() => { globalThis.__IQ_NOGUARD = true; });      // (the game's frame guard left unwrapped, to tell its own cost)
+  await c.addInitScript(K => { localStorage.clear(); for (const [k, v] of Object.entries(K)) localStorage.setItem(k, v); }, corpus('veteran'));      /* (laid before the game's first line at every load: laid from outside, a game quick to start saves its own new guild of four over it as the page is reloaded, 419) */
   const p = await c.newPage(), errs = []; p.on('pageerror', e => errs.push(String(e.message || e).slice(0, 200)));
   await p.goto(`http://localhost:${PORT}/?dev=1${GPU ? '&glhw=1' : '&gl=0'}`);      // (GPU: no word from the player, the chip taken by default, its software one taken as a phone's; else Classic chosen) await p.waitForTimeout(1500);
   if (process.env.PAGE_EVAL) await p.evaluate(process.env.PAGE_EVAL);      // (a probe's own switch, e.g. a drawing path turned off to tell its cost)
-  const keys = corpus('veteran'); await p.evaluate(K => { localStorage.clear(); for (const [k, v] of Object.entries(K)) localStorage.setItem(k, v); }, keys);
   await p.reload(); await p.waitForFunction(() => window.__iq && window.__iq.guild, null, {timeout: 120000}); await p.waitForTimeout(2500);
   for (let i = 0; i < 20 && await p.evaluate(() => window.__iq.start && window.__iq.start.on); i++){ await p.keyboard.press('Enter'); await p.waitForTimeout(1500); }
   await p.evaluate(() => { const g = window.__iq.guild; g.realm.welcomed = true; setInterval(() => { const A = g.realm.seatAsk; if (A && !A.answer) A.answer = 'later'; }, 300); });
   if (BIG) console.log('guild grown to the owner\'s size: ' + await p.evaluate(GROW));      /* (BIG=1: as tools/sceneframe.cjs's GROW says) */
   if (process.env.POST_EVAL) await p.evaluate(process.env.POST_EVAL);      // (a probe's own switch set in the game itself, e.g. a setting: POST_EVAL='__iq.guild.settings.tcrowd = 1')
   /* the frame's own work without the time inside the chip's calls (framebudget.js BIG `own`): every WebGL call timed, each frame's share
-     taken from its work, every frame of the seconds work() reads kept (the meter keeps only the last one's). Put in here, before the
-     scenes: put in just before the reading, the browser had not yet settled on the changed calls and a good raid read 74 to 96 ms, not 50 */
+     taken from its work, every frame of the seconds work() reads kept (the meter keeps only the last one's; put in
+     here, before the scenes, so the same three seconds are read as everything else's) */
   if (BIG) await p.evaluate(() => { const M = globalThis.__IQ_FM, P = WebGL2RenderingContext.prototype, now = () => performance.now(), own = globalThis.__IQ_OWN = []; let gl = 0, deep = 0, g0 = null, t0 = M.t0;
     for (const k of Object.getOwnPropertyNames(P)){ const D = Object.getOwnPropertyDescriptor(P, k), f = D && D.value; if (typeof f !== 'function' || k === 'constructor') continue;
       P[k] = function(...a){ if (deep) return f.apply(this, a); deep = 1; const t = now(); try { return f.apply(this, a); } finally { gl += now() - t; deep = 0; } }; }
@@ -285,6 +285,10 @@ const SETUP = {
     if (F.calls > b.calls){ bad++; console.log(`   over its budget: ${F.calls} drawing calls a frame, ${b.calls} allowed for ${b.what} (view/framebudget.js)`); }
     /* at his size (BIG=1, iq-m5-419: framebudget.js BIG): the guard's own count a frame and the processor's work, judged on the chip
        too; what is held and seen printed for every such scene */
+    if (BG){ const G = await p.evaluate(async () => { const g = window.__iq.guild, H = await import('/src/sim/hall.js'), W = await import('/src/sim/wings.js'), T = W.fixWings(g);
+        return {n: Object.keys(g.heroes).length, low: Object.keys(H.ROOMS).filter(id => !(g.rooms[id] >= H.maxTier(id))), wings: Object.keys(W.WINGS).filter(id => T[id] && T[id].done != null).length, of: Object.keys(W.WINGS).length}; });      /* (the guild the page holds as it is measured, so a small one can never pass for his) */
+      console.log(`   his guild as measured: ${G.n} heroes, ${G.low.length ? 'rooms under their top tier: ' + G.low.join(' ') : 'every room at its top tier'}, ${G.wings} of ${G.of} wings`);
+      if (G.n !== 55 || G.low.length || G.wings !== G.of){ bad++; console.log(`   not the guild at his size: ${G.n} heroes of 55, ${G.low.length} rooms under their top tier, ${G.wings} of ${G.of} wings`); } }
     if (BG){ const GP = await p.evaluate(async () => { const C = globalThis.__IQ_COUNT, F = []; let n = C.n; for (let i = 0; i < 40; i++){ await new Promise(r => requestAnimationFrame(r)); F.push(C.n - n); n = C.n; } F.sort((a, b) => a - b); return F[F.length >> 1]; });
       const w2 = wk != null ? wk : await work(3); console.log(`   at his size: ${GP} draws a frame (at most ${BG.draws}), work p50 ${w2} ms${BG.work ? ` (at most ${BG.work})` : ''}${own ? `, its own without the chip's calls ${own.ms} ms over ${own.n} frames${BG.own ? ` (at most ${BG.own})` : ''}` : ''}`);
       if (GP > BG.draws){ bad++; console.log(`   over its budget at his size: ${GP} draws a frame, ${BG.draws} allowed for ${BG.what} (view/framebudget.js BIG)`); }
