@@ -12,7 +12,7 @@
    the cells are tinted with their light at once (one texel of the light buffer each, stretched over the cell), and the
    order is replayed onto a mask: a person's cell laid on, a thing in front drawn as an eraser. Each scratch canvas is
    written, then read, once a frame. Cosmetic only. */
-import { markPainted, BatchContext } from '../gfx/glbatch.js';
+import { markPainted, BatchContext, upCtx } from '../gfx/glbatch.js';
 
 export const UNITLIGHT = {on: true, max: 48};      // a debug switch (__iq.unitLight(on)); at most this many people a frame are lit apart
 
@@ -63,7 +63,7 @@ export function finishUnitLight(S){
   const gpu = !!S.src.__glLayer, Cc = gpu ? (CG = onChip(CG, S.src, 1024, y + row + 1, true)) : (C = sized(C, 1024, y + row + 1, true)); const c = ctx2(Cc); c.clearRect(0, 0, 1024, y + row + 1);
   for (const s of P){ const [bx, by, w, h] = s.r, [cx, cy] = s.c; c.save(); c.beginPath(); c.rect(cx, cy, w, h); c.clip(); c.translate(cx - bx, cy - by); s.draw(c); c.restore(); ctx2(Cc); }
   // each one's light: the patch round their feet in the light buffer, averaged down to one pixel apiece
-  AV = sized(AV, Math.max(1, S.n), 1, true); const av = ctx2(AV); av.clearRect(0, 0, AV.width, 1); av.imageSmoothingEnabled = true; av.imageSmoothingQuality = 'high';
+  if (!AV) upCtx(AV = document.createElement('canvas')); AV = sized(AV, Math.max(1, S.n), 1, true); const av = ctx2(AV); av.clearRect(0, 0, AV.width, 1); av.imageSmoothingEnabled = true; av.imageSmoothingQuality = 'high';
   if (S.src.__glLayer) feetOnChip(S, av, P); else if (PEND){ BatchContext.readDrop(PEND.R); PEND = null; }      // (GPU mode: the light lies on the chip; each patch read back and averaged, the same average)
   else for (let i = 0; i < S.n; i++){ const [tx, ty] = S.at[i], ax = Math.max(0, tx - UL_FEET.x), ay = Math.max(0, ty - UL_FEET.y), bx = Math.min(S.src.width, tx + UL_FEET.x + 1), by = Math.min(S.src.height, ty + UL_FEET.y + 1);
     if (bx > ax && by > ay) av.drawImage(S.src, ax, ay, bx - ax, by - ay, i, 0, 1, 1); }

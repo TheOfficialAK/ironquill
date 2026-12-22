@@ -172,12 +172,20 @@ class Chip {
      scene shows. Its box in whole pixels, so what is drawn from it is the same texels; x0, y0 its corner on the sheet */
   regionOf(img, sx, sy, sw, sh){ const x0 = Math.floor(sx + 1e-6), y0 = Math.floor(sy + 1e-6), w = Math.ceil(sx + sw - 1e-6) - x0, h = Math.ceil(sy + sh - 1e-6) - y0; if (w > SMALL || h > SMALL || w < 1 || h < 1 || img.complete === false) return null;
     let R = this.regs.get(img); if (!R) this.regs.set(img, R = new Map()); const k = (y0*8192 + x0)*262144 + w*512 + h, v = img.__v || 0; let s = R.get(k); if (s && s.gen === s.P.gen && s.v === v){ s.P.f = FR.n; return s; }
-    const c = this.cutC || (this.cutC = document.createElement('canvas')), q = this.cutQ || (this.cutQ = c.getContext('2d', {willReadFrequently: true}));      // (drawlint: one small canvas the sprites are cut on, kept; in the processor's memory, so a copy up waits on nothing)
-    if (c.width < w || c.height < h){ c.width = Math.max(c.width, w); c.height = Math.max(c.height, h); }
-    q.globalCompositeOperation = 'copy'; q.drawImage(img, x0, y0, w, h, 0, 0, w, h);
+    const c = this.cut(img, x0, y0, w, h);
     if (!s || s.gen !== s.P.gen){ const P = this.place(w, h); s = {t: P.t, layer: P.layer, P, gen: P.gen, x: P.x, y: P.y, w, h, iw: 1/PAGE, ih: 1/PAGE, v, x0, y0}; P.x += w + PAD; if (h > P.h) P.h = h;
       if (R.size > 3000) for (const [k2, o] of R) if (o.gen !== o.P.gen) R.delete(k2); R.set(k, s); GL.cuts = (GL.cuts || 0) + 1; }
     s.v = v; s.P.f = FR.n; this.flush(); this.T = null; const gl = this.gl; gl.pixelStorei(gl.UNPACK_ROW_LENGTH, c.width); this.up(s, s.x, s.y, w, h, c); gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0); GL.f.uploads++; GL.f.upPx += w*h; return s; }
+  /* a box of a canvas laid at the corner of a small one, to be copied up from there (422, his iPhone on 421: 48 copies a frame in a
+     dungeon at some 3 ms each). WebKit reads the whole of a canvas back for every copy, whatever box of it is asked for
+     (HTMLCanvasElement's copyNativeImage, then the picture's every byte): a wall's few pixels cost the whole screen's. Kept by size,
+     in the processor's memory, so the copy waits on nothing and reads no more than it needs. The same pixels */
+  cut(img, x0, y0, w, h){ const n = w <= 64 && h <= 64 ? 64 : w <= 256 && h <= 256 ? 256 : 1024, K = this.cuts || (this.cuts = {}), W = Math.max(n, w), H = n === 1024 ? Math.min(n, Math.max(256, h)) : n; let k = n === 1024 ? 'big' : n, C = K[k];
+    if (!C){ const c = document.createElement('canvas'); c.width = W; c.height = H; C = K[k] = {c, q: c.getContext('2d', {willReadFrequently: true})}; }      // (drawlint: three small canvases, made once and kept)
+    if (C.c.width < W || C.c.height < h){ C.c.width = Math.max(C.c.width, W); C.c.height = Math.max(C.c.height, h); }
+    C.q.globalCompositeOperation = 'copy'; C.q.drawImage(img, x0, y0, w, h, 0, 0, w, h); return C.c; }
+  /* is a box of a canvas so much smaller than the canvas that it is worth cutting out first */
+  cuttable(img, w, h){ return w <= 1024 && h <= 1024 && w*h*4 <= img.width*img.height && img.width*img.height > 8192; }
   /* room on the shared pages for a picture w x h */
   place(w, h){ let P = this.curP; if (P.x + w + PAD > PAGE){ P.y += P.h + PAD; P.x = 0; P.h = 0; } if (P.y + h + PAD > PAGE) P = this.nextPage(); return P; }
   put(s, img, again){ const gl = this.gl; this.flush(); if (GL.trace){ const st = (new Error().stack || '').split('\n').slice(3).find(l => /\/src\/(?!gfx\/glbatch|view\/stillframe)/.test(l)) || '?', m = st.match(/src\/([^?:)]+)[^:]*:(\d+)/), k = (m ? m[1] + ':' + m[2] : '?') + (s.big ? ' big' : ''); const T = GL.trace[k] || (GL.trace[k] = [0, 0, 0]); T[0]++; this.T = T; } else this.T = null; 
@@ -185,12 +193,14 @@ class Chip {
        since: a page of legs gains a leg of some 12 x 40 pixels, not a page of 512 sent again */
     const D = img.__dr; img.__dr = null; img.__upV = img.__v;
     if (again && D && img.__drV === img.__v){ const x0 = Math.max(0, D[0]), y0 = Math.max(0, D[1]), x1 = Math.min(s.w, D[2]), y1 = Math.min(s.h, D[3]), w = x1 - x0, h = y1 - y0; if (w <= 0 || h <= 0) return;
-      gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, x0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, y0); gl.pixelStorei(gl.UNPACK_ROW_LENGTH, s.w);
-      this.up(s, s.x + x0, s.y + y0, w, h, img);
+      if (this.cuttable(img, w, h)){ const c = this.cut(img, x0, y0, w, h); gl.pixelStorei(gl.UNPACK_ROW_LENGTH, c.width); this.up(s, s.x + x0, s.y + y0, w, h, c); }
+      else { gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, x0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, y0); gl.pixelStorei(gl.UNPACK_ROW_LENGTH, s.w); this.up(s, s.x + x0, s.y + y0, w, h, img); }
       gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0); gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0); GL.f.uploads++; GL.f.upPx += w*h; GL.f.part = (GL.f.part || 0) + 1; if (this.T){ this.T[1] += w*h; this.T[3] = (this.T[3] || 0) + 1; } return; }
     this.up(s, s.x, s.y, s.w, s.h, img); GL.f.uploads++; GL.f.upPx += s.w*s.h; if (this.T){ this.T[1] += s.w*s.h; this.T[2] = Math.max(this.T[2], s.w*s.h); } }
   up(s, x, y, w, h, img){ const gl = this.gl, t0 = performance.now(); if (s.layer >= 0) gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, x, y, s.layer, w, h, 1, gl.RGBA, gl.UNSIGNED_BYTE, img);
-    else { gl.bindTexture(gl.TEXTURE_2D, s.t); this.tex = null; gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, w, h, gl.RGBA, gl.UNSIGNED_BYTE, img); } GL.f.upMs += performance.now() - t0; }      // (412: the frame's copies up timed, view/framemeter.js TIMES)
+    else { gl.bindTexture(gl.TEXTURE_2D, s.t); this.tex = null; gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, w, h, gl.RGBA, gl.UNSIGNED_BYTE, img); } this.noteUp(img, performance.now() - t0); }      // (412: the frame's copies up timed, view/framemeter.js TIMES)
+  /* a copy up counted (422): its time, the size of the canvas read for it, and the frame's dearest (view/framemeter.js) */
+  noteUp(src, ms, what){ const F = GL.f, px = src.width*src.height; F.upMs += ms; F.upSrc = (F.upSrc || 0) + px; if (ms > (F.upTop || 0)){ F.upTop = ms; F.upWhat = (what ? what + ' ' : '') + src.width + 'X' + src.height; } }
   /* the layered texture of the shared pages, n deep (unit 0 for good; unit 1 for whatever single texture is drawn from) */
   /* (412: the old pages given back before the new are made, so the two are never held at once: at 12 deep and growing to 16 that
      was 448 MB for a moment. If the new cannot be made, pages of the old depth are made again) */
@@ -264,8 +274,8 @@ class Chip {
       gl.bindTexture(gl.TEXTURE_2D, Z.scratchTex); this.tex = null; gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, Math.max(1, this.W), Math.max(1, this.H));
       if (Z !== this && Z.rec){ Z.rec.stex = Z.scratchTex; Z.rec.spx = Math.max(1, this.W)*Math.max(1, this.H); } GL.texMB = this.memMB(); }      // (412: counted, and given back with its layer)
     this.flush(); gl.bindTexture(gl.TEXTURE_2D, Z.scratchTex); this.tex = Z.scratchTex;
-    gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, x0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, y0); gl.pixelStorei(gl.UNPACK_ROW_LENGTH, src.width);
-    { const t0 = performance.now(); gl.texSubImage2D(gl.TEXTURE_2D, 0, x0, y0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, src); GL.f.upMs += performance.now() - t0; }
+    const t0 = performance.now(); if (this.cuttable(src, w, h)) src = this.cut(src, x0, y0, w, h); else { gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, x0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, y0); }
+    gl.pixelStorei(gl.UNPACK_ROW_LENGTH, src.width); gl.texSubImage2D(gl.TEXTURE_2D, 0, x0, y0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, src); this.noteUp(src, performance.now() - t0, 'scratch');
     gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0); gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0); GL.f.uploads++; GL.f.upPx += w*h; GL.f.layers++;
     this.use(Z.scratchTex, blend, 0, null, -1); const iw = 1/this.W, ih = 1/this.H; this.quad(ID, x0, y0, x1, y1, x0*iw, y0*ih, x1*iw, y1*ih, 0xffffffff); }
   /* a painted canvas copied once into a layer of its own on the chip, its rows bottom up as a layer's are (412, the user 19 Dec:
@@ -274,7 +284,7 @@ class Chip {
      paints it again) */
   upload(T, src){ const gl = this.gl; this.flush(); if (!T.fbo || T.tw !== T.width || T.th !== T.height) this.alloc(T); if (T.tw < 1 || T.th < 1) return T;
     gl.bindTexture(gl.TEXTURE_2D, T.tex); this.tex = null; gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-    { const t0 = performance.now(); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, Math.min(T.tw, src.width), Math.min(T.th, src.height), gl.RGBA, gl.UNSIGNED_BYTE, src); GL.f.upMs += performance.now() - t0; }
+    { const t0 = performance.now(); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, Math.min(T.tw, src.width), Math.min(T.th, src.height), gl.RGBA, gl.UNSIGNED_BYTE, src); this.noteUp(src, performance.now() - t0); }
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.bindTexture(gl.TEXTURE_2D, null); GL.f.uploads++; GL.f.upPx += T.tw*T.th; return T; }
   /* a picture the chip need not keep (412): its own texture (a big picture's) given back now, not when the picture is collected,
      which on a phone may be long after; what was drawn from it is laid first */
@@ -318,7 +328,7 @@ for (const k of ['closePath', 'moveTo', 'lineTo', 'quadraticCurveTo', 'bezierCur
 export class BatchContext {
   get __gpu(){ return true; }      // (413: the still frame keeps its picture of a frame the chip draws as a layer on the chip, view/stillframe.js)
   constructor(cv, layers, chip){ this.canvas = cv; this.chip = chip || new Chip(cv, layers); this.T = cv.__glLayer ? cv : null;      // (T: a layer on the chip this context draws into, null the screen)
-    this.S = document.createElement('canvas'); this.s = this.S.getContext('2d', {willReadFrequently: false});      // (drawlint: the scratch canvas, made once a GPU context and kept)
+    this.S = document.createElement('canvas'); this.s = this.S.getContext('2d', {willReadFrequently: true});      // (drawlint: the scratch canvas, made once a GPU context and kept; all that is drawn on it is read straight back to be copied up, so it stands in the processor's memory, 422)
     this.up = !this.T; this.J = []; this.P = []; this.R = this.T ? new PathKeep(this) : null; this.vw = this.vh = 0; this.at = 0;      // (a layer's scratch canvas is a pixel across till something draws on it: scratchUp)
     this.st = freshState(); this.stack = []; this.sm = null; this.smStack = []; this.path = null; this.box = null; this.grp = null; this.cv0 = -1; this.sync(); }
   /* the canvas resized (main.js fitWorld): as Canvas 2D, every setting back to its start */
@@ -569,6 +579,10 @@ export class GLCanvas {
 
 /* the frame's counts, read once a frame by the frame meter (and reset) */
 /* a painter's word on what it painted into a canvas (x, y, w, h), called after its paint: the chip then sends that part alone */
+/* the 2D context of a canvas whose paint is copied up to the chip again and again (422): in GPU mode kept in the processor's memory,
+   where a copy reads it at once; on iOS a canvas held by the graphics side is waited for and read back first. Asked for once, when
+   the canvas is made (its first getContext decides) */
+export const upCtx = c => c.getContext('2d', GL.on ? {willReadFrequently: true} : undefined);
 /* a painter's word on what it painted into a canvas (x, y, w, h): v0 the canvas's version (__v) read before its paint. The chip then
    sends that part alone; if anything else painted it since the chip last had it, the whole of it */
 export function markPainted(c, v0, x, y, w, h){ if (!GL.on) return; const D = c.__dr, base = D ? c.__drV : c.__upV;
@@ -588,7 +602,7 @@ export function glChoice({q = '', pref = null, fails = 0} = {}){
 /* a chip drawn by the processor (a software renderer): its name read where the browser gives it */
 export function softChip(gl){ try { const e = gl.getExtension('WEBGL_debug_renderer_info'), r = String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || ''); GL.renderer = r.slice(0, 80);
   return /swiftshader|llvmpipe|softpipe|lavapipe|software|basic render/i.test(r); } catch (e){ return false; } }
-export function glFrameEnd(){ const f = GL.f; GL.last = Object.assign({}, f); f.batches = f.quads = f.uploads = f.upPx = f.fall = f.layers = f.part = f.upMs = f.chMs = f.warps = 0;
+export function glFrameEnd(){ const f = GL.f; GL.last = Object.assign({}, f); f.batches = f.quads = f.uploads = f.upPx = f.fall = f.layers = f.part = f.upMs = f.chMs = f.warps = f.upSrc = f.upTop = 0; f.upWhat = null;
   const C = MAIN.chip; if (C && !C.lost) C.govern(); FR.n++; GPU_MEM.frame = FR.n; }      // (412: the ceiling kept at each frame's end, GPU_MEM)
 /* what a cache let go (gfx/lru.js LRU_GONE): a canvas, or the canvases an entry holds one level down (a look's sheets), told to
    the screen's chip (Chip.release) */

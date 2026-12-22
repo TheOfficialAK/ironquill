@@ -55,9 +55,11 @@ function patternOf(g, deep){ const k = deep ? 'deep' : 'grass'; let P = PAT.get(
     if (!deep){ const field = Math.floor(u/6) + 3*Math.floor(v/5), band = hh(field, 0, 9); if (band < .35) n += (Math.floor(u*2) % 2 ? .12 : -.02);      // a field's strips, ploughed or in crop
       if (Math.abs(((u % 6) + 6) % 6) < .35 || Math.abs(((v % 5) + 5) % 5) < .3) n -= .32; }      // the hedge lines between them, darker
     const t = T[Math.max(0, Math.min(3, Math.floor(n*4.2 - .3)))], o = (y*S0 + x)*4; px[o] = t[0]; px[o + 1] = t[1]; px[o + 2] = t[2]; px[o + 3] = 255; }
-  q.putImageData(im, 0, 0); P = g.createPattern(cv, 'repeat'); PAT.set(k, P); return P; }
+  q.putImageData(im, 0, 0); P = g.createPattern(cv, 'repeat'); P.cv = document.createElement('canvas'); P.cv.width = P.cv.height = 512; const b = P.cv.getContext('2d'); for (let y = 0; y < 512; y += S0/2) for (let x = 0; x < 512; x += S0) b.drawImage(cv, x, y); PAT.set(k, P); return P; }
 /* fill the screen with the country (ox, oy: where the map's cell (0, 0) lies on the screen) */
-export function countryFill(g, deep, ox, oy, W, H){ const P = patternOf(g, deep); if (!P) return false; g.save(); g.translate(Math.round(ox) % 256, Math.round(oy) % 128); g.fillStyle = P; g.fillRect(-256, -128, W + 512, H + 256); g.restore(); return true; }
+export function countryFill(g, deep, ox, oy, W, H){ const P = patternOf(g, deep); if (!P) return false;
+  if (g.__gpu && P.cv){ const x0 = Math.round(ox) % 256 - 256, y0 = Math.round(oy) % 128 - 128; for (let y = y0; y < H; y += 512) for (let x = x0; x < W; x += 512) if (x > -512 && y > -512) g.drawImage(P.cv, x, y); return true; }      // (422: the chip has no patterns: the fill went by the scratch canvas, the whole screen copied up every frame; the same tile laid as a few pictures)
+  g.save(); g.translate(Math.round(ox) % 256, Math.round(oy) % 128); g.fillStyle = P; g.fillRect(-256, -128, W + 512, H + 256); g.restore(); return true; }
 /* the woods and hedgerow trees round the grounds and the road out of the gate (d: the Quarter's layout) */
 const EST = new WeakMap();
 export function estateMargin(d){ let E = EST.get(d); if (E) return E; const M = 30, zx = d.raid && d.raid.zoneX != null ? d.raid.zoneX : d.W, H = d.H, sd = (d.W*17 + H) | 0, K = COUNTRY.grass, trees = [], road = [];

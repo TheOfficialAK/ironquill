@@ -17,7 +17,7 @@
    Cosmetic only: it reads what the unit shows (moving, its walk, its attack and cast timers, hit, downed, the leap's
    height, its work) and keeps its own clock per unit in a WeakMap; the sim's state is never written. ANIM.on = false
    brings back the old drawing (view/world.js). */
-import { GL, markPainted } from '../gfx/glbatch.js';
+import { GL, markPainted, upCtx } from '../gfx/glbatch.js';
 import { META, atlas, pageImg } from '../gfx/draw.js';
 import { backLayers } from './backs.js';
 import { DEPTH, lit } from '../gfx/depth.js';
@@ -57,7 +57,7 @@ function sheetFor(L, k, w){
    uncounted, so the cache held some twenty times its budget) */
 const addPx = (L, n) => { L.px += n; LOOKS.grow(L.key, n); };
 const live = f => !!f;
-const cv = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = Math.max(1, h); return c; };
+const cv = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = Math.max(1, h); if (GL.on) upCtx(c); return c; };      // (GPU mode: the figures' parts, sheets and pages, painted into one another and copied up as they walk, all in the processor's memory, 422)
 const rd = c => c.getContext('2d', {willReadFrequently: true});      // canvases whose pixels are read back (kept in memory, not on the GPU)
 /* the time a frame may spend cutting looks and painting new frames (ms); past it a figure is drawn the old way for that
    frame and its pose painted on a later one, so a crowd seen for the first time never stalls a phone */

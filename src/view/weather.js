@@ -15,6 +15,7 @@ import { tideRooms } from '../sim/northspecial.js';
 import { asMix, easeMix, flashAt, drawFlash } from './wxmix.js';
 import { SHED } from './frameguard.js';
 import { LRU_CLOCK } from '../gfx/lru.js';
+import { upCtx } from '../gfx/glbatch.js';
 import { T } from '../sim/dungeon.js';
 
 const FOG_COL = {fog: [184, 194, 186], mist: [170, 184, 196]};
@@ -316,7 +317,7 @@ function wetLayer(g, P, wq, S){ const T = g.getTransform && g.getTransform(); if
     else { for (const q of P) if (!WL.set.has(wetKey(q[0], q[1]))){ why = 'new'; break; }
       if (!why){ let on = 0; for (const [, , x, y] of WL.at) if (cull(x + dx, y + dy)) on++; if (on !== P.length) why = 'gone'; } } }
   if (why){ WET_ONE.why[why] = (WET_ONE.why[why] || 0) + 1; WET_ONE.made++;
-    if (!WL || WL.W !== W || WL.H !== H){ const c = document.createElement('canvas'); c.width = W + 2*m; c.height = H + 2*m; WL = {c, q: c.getContext('2d'), W, H}; }
+    if (!WL || WL.W !== W || WL.H !== H){ const c = document.createElement('canvas'); c.width = W + 2*m; c.height = H + 2*m; WL = {c, q: upCtx(c), W, H}; }
     const q = WL.q; q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, W + 2*m, H + 2*m); q.setTransform(1, 0, 0, 1, m, m);
     for (const [, , a, px, py, rx, ry] of P) puddleStill(q, px, py, rx, ry, a);
     WL.wq = wq; WL.ox = ox; WL.oy = oy; WL.set = new Set(P.map(p => wetKey(p[0], p[1]))); WL.at = P.map(p => [p[0], p[1], p[7], p[8]]); }
@@ -338,7 +339,7 @@ export const skyState = () => sky;      // (the policing: tools/police/weather94
 export const SKY_BATCH = {on: true};      // (off: each puddle pixel drawn alone, as before iq-m5-404; the falling rain and snow go through RAIN_ONE)
 export const RAIN_ONE = globalThis.__IQ_RAINONE = {on: true, frames: 0, px: 0};
 let RBUF = null;
-function rainBuf(W, H){ RBT = LRU_CLOCK.t; W = Math.round(W); H = Math.round(H); if (!RBUF || RBUF.W !== W || RBUF.H !== H){ const c = document.createElement('canvas'); c.width = W; c.height = H; const img = new ImageData(W, H); RBUF = {W, H, c, q: c.getContext('2d'), img, d: img.data, used: [], box: null, last: null}; } RBUF.box = null; return RBUF; }
+function rainBuf(W, H){ RBT = LRU_CLOCK.t; W = Math.round(W); H = Math.round(H); if (!RBUF || RBUF.W !== W || RBUF.H !== H){ const c = document.createElement('canvas'); c.width = W; c.height = H; const img = new ImageData(W, H); RBUF = {W, H, c, q: upCtx(c), img, d: img.data, used: [], box: null, last: null}; } RBUF.box = null; return RBUF; }
 function rbPut(R, x, y, r, gg, b, a){ if (!(a > 0) || x < 0 || y < 0 || x >= R.W || y >= R.H) return; const i = (y*R.W + x)*4, d = R.d, da = d[i + 3]/255;
   if (!da){ R.used.push(i); d[i] = r; d[i + 1] = gg; d[i + 2] = b; d[i + 3] = Math.round(Math.min(1, a)*255); }
   else { const oa = a + da*(1 - a), k = da*(1 - a); d[i] = Math.round((r*a + d[i]*k)/oa); d[i + 1] = Math.round((gg*a + d[i + 1]*k)/oa); d[i + 2] = Math.round((b*a + d[i + 2]*k)/oa); d[i + 3] = Math.round(oa*255); }

@@ -1103,13 +1103,18 @@ function frameBody(now){
     // a raid's pieces painted before it is shown (view/hallmap.js raidWarm, iq-m5-406): a dark cover meanwhile, 20 ms a frame
     // (the Quarter shown instead painted its own pieces in its own looks at once, no quicker), the raid's banner over it
     let cold = rv && (!!rv.catching || !hall.raidWarm(rv, 20));
-    hall.skyMix = theSky(); let hv = rv; if (cold){ hv = null; } else if (!hv){ hv = hall.view(); hallView.ingest(hv); hv.sky = skyAt('hall'); } else { rv.ambient = hud.hallBelow ? 'rgb(84,78,102)' : hall.ambient(); rv.buildings = hall.raidDressing(rv);
+    const warm = (v, P, done) => { if (!P.t0){ P.t0 = performance.now(); P.pb = 0; } v.warming = Math.max(PREBAKE.ms, P.pb); DEPTH.left = PREBAKE.lit; DEPTH.skipped = false; const tb0 = performance.now();
+      try { hallView.draw(wg, v, 1, vt); } finally { DEPTH.left = Infinity; v.warming = 0; }
+      P.pb = Math.min(PREBAKE.cap, Math.max(0, performance.now() - tb0 - Math.max(PREBAKE.ms, P.pb)));
+      if ((!hallView.pending && !DEPTH.skipped) || (performance.now() - P.t0)/1000 > RAID_WARM.max) done({ms: Math.round(performance.now() - P.t0), late: !!hallView.pending}); else { cold = true; hv = null; } };      // (P: when it began and how far one draw ran over)
+    hall.skyMix = theSky(); let hv = rv; if (cold){ hv = null; } else if (!hv){ hv = hall.view(); hallView.ingest(hv); hv.sky = skyAt('hall');
+      /* the Quarter come back to after a raid (422, his iPhone: "after viewing a raid assets load slowly"): the raid's ground had pushed the
+         Quarter's own out of what is kept, and it was painted again in plain sight a few milliseconds a frame, less still while frames ran
+         late. Now it is painted behind the raid's own dark cover, and nothing covers it when nothing was let go */
+      if (hall.back) warm(hv, hall.back, R => { hall.back = null; RAID_WARM.back = R; }); } else { hall.back = {}; rv.ambient = hud.hallBelow ? 'rgb(84,78,102)' : hall.ambient(); rv.buildings = hall.raidDressing(rv);
       // then its first frames drawn behind the same cover, the hall's and the estate's ground baked and its pieces laid a few
       // a frame (run.warming in view/world.js, as a city's first opening), so the raid opens on a frame that only stamps them
-      if (!rv.prebaked){ const P = rv._pre || (rv._pre = {t0: performance.now(), pb: 0}); rv.warming = Math.max(PREBAKE.ms, P.pb); DEPTH.left = PREBAKE.lit; DEPTH.skipped = false; const tb0 = performance.now();
-        try { hallView.draw(wg, rv, 1, vt); } finally { DEPTH.left = Infinity; rv.warming = 0; }
-        P.pb = Math.min(PREBAKE.cap, Math.max(0, performance.now() - tb0 - Math.max(PREBAKE.ms, P.pb)));
-        if ((!hallView.pending && !DEPTH.skipped) || (performance.now() - P.t0)/1000 > RAID_WARM.max){ rv.prebaked = true; RAID_WARM.pre = {ms: Math.round(performance.now() - P.t0), late: !!hallView.pending}; } else { cold = true; hv = null; } } }
+      if (!rv.prebaked) warm(rv, rv._pre || (rv._pre = {}), R => { rv.prebaked = true; RAID_WARM.pre = R; }); }
     if (!rv) followIn('hall', [...hall.walkers.values()].filter(w => typeof w.id === 'string' && w.id.startsWith('h_')), w => hallDoing(w), w => null, dt, hall);
     if (!rv) rideCam(hud, guild, 'hall', hall, dt);      // a party riding out watched: the camera after it to the gate (view/ridenote.js)
     if (cold){ wg.fillStyle = '#07060a'; wg.fillRect(0, 0, world.width, world.height); hallView.tagHits = []; }
