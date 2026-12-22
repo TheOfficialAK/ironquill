@@ -41,9 +41,9 @@ jobs:
       - run: |
           nohup python3 -m http.server "$PORT" > /tmp/http.log 2>&1 &
           for i in $(seq 1 30); do curl -s -f -o /dev/null "http://localhost:$PORT/src/main.js" && break; sleep 1; done
-      - run: node .github/ci/probe.cjs "$PORT" || true
+      - run: WARM=12000 LIST=hall,hall@night,raid,after node .github/ci/probe.cjs "$PORT" || true
         env:
           ENGINE: ${{ matrix.engine }}
-      - run: WAIT=1 LIST=dungeon,hall,hall@night,raid node .github/ci/probe.cjs "$PORT" || true
+      - run: NOHOLES=1 WARM=12000 LIST=hall,hall@night,raid,after node .github/ci/probe.cjs "$PORT" || true
         env:
           ENGINE: ${{ matrix.engine }}

@@ -17,7 +17,7 @@
    Cosmetic only: it reads what the unit shows (moving, its walk, its attack and cast timers, hit, downed, the leap's
    height, its work) and keeps its own clock per unit in a WeakMap; the sim's state is never written. ANIM.on = false
    brings back the old drawing (view/world.js). */
-import { GL, markPainted, upCtx } from '../gfx/glbatch.js';
+import { GL, markPainted, upCtx, gpuFree } from '../gfx/glbatch.js';
 import { META, atlas, pageImg } from '../gfx/draw.js';
 import { backLayers } from './backs.js';
 import { DEPTH, lit } from '../gfx/depth.js';
@@ -35,7 +35,7 @@ const LOOKS = new PixelLru('rig looks', 24e6,      /* (410: 16 Mpx held too few 
    look's first sixteen arrays are forgotten with it), and drawn again it was put back in the cache beside the look built
    anew under the same name, so both grew pages for good, the old one uncounted (the long watch: some thirty million
    pixels of legs alive with the looks' cache holding under three). A figure that finds its look dead looks it up again */
-const freeC = c => { if (c && c.width){ c.width = 0; c.height = 0; } };
+const freeC = c => { if (c && c.width){ gpuFree(c); c.width = 0; c.height = 0; } };
 function letGo(L){ L.dead = true; if (L.frs) L.frs.clear(); for (const G of [L.sheets, L.pages, L.lpages]) if (G) for (const k in G) freeC(G[k] && G[k].c); freeC(L.ppage && L.ppage.c); if (L.spare){ for (const o of L.spare) freeC(o.c); L.spare = null; }      // (419: their pixels given back at once, not when the browser next collects: a phone collects late)
   L.sheets = null; L.pages = null; L.lpages = null; L.legC = null; L.legO = null; L.pageQ = null; L.lpageQ = null; L.pairSeen = null; L.ppage = null; }
 /* the last pair of legs a figure drew, kept to show while its next waits to be painted (s.lp): let go once the figure has
@@ -49,7 +49,7 @@ export const lpKept = () => LPS.size;
 function sheetFor(L, k, w){
   const S = L.sheets || (L.sheets = {}); let sh = S[k];
   if (!sh || sh.x + w + 1 > sh.c.width){ const W = Math.min(GL.on ? 512 : 4096, Math.max(256, sh ? sh.c.width*2 : 256));      // (on the graphics chip sheets of 512 at most: they then share its pages, one texture for a crowd, not one a look)
-    if (sh && sh.x + w + 1 <= W){ const c = cv(W, L.CH); c.getContext('2d').drawImage(sh.c, 0, 0); for (const f of sh.frames) f.c = c; addPx(L, (W - sh.c.width)*L.CH); sh.c = c; }
+    if (sh && sh.x + w + 1 <= W){ const c = cv(W, L.CH); c.getContext('2d').drawImage(sh.c, 0, 0); for (const f of sh.frames) f.c = c; addPx(L, (W - sh.c.width)*L.CH); gpuFree(sh.c); sh.c = c; }
     else { sh = S[k] = {c: cv(W, L.CH), x: 0, frames: []}; addPx(L, W*L.CH); } }
   return sh;
 }
