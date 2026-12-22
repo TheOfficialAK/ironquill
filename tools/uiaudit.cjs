@@ -80,6 +80,7 @@ const STATES = [
   ['bonds-none', `const G = q.guild; G.bonds = {}; q.hud.open({k: 'bonds', prev: {k: 'roster'}});`],
   ['bonds-back', `const G = q.guild; if (window.__bonds0) G.bonds = JSON.parse(window.__bonds0); window.__bonds0 = null; q.hud.open({k: 'roster'});`],
   ['muster-squad', `const L = q.guild.squads.list; q.hud.open({k: 'squad', id: L.length ? L[0].id : -1, prev: {k: 'muster', prev: {k: 'roster'}}});`],      // a squad's card (iq-m5-334r)
+  ['squad-map', `const L = q.guild.squads.list; q.hud.open({k: 'squad', id: L.length ? L[0].id : -1, who: L.length ? L[0].members[0] : null, back: 'realm'});`],      // a squad tapped on the realm map
   ['muster-move', `const L = q.guild.squads.list; q.hud.open({k: 'squad', id: L.length ? L[0].id : -1, mv: L.length ? L[0].members[0] : null, prev: {k: 'muster', prev: {k: 'roster'}}});`],
   ['roster-ready', `q.hud.open({k: 'roster', rf: 'ready'});`],      // HEROES' chips (iq-m5-334r)
   ['roster-hurt', `q.hud.open({k: 'roster', rf: 'hurt'});`],
@@ -371,6 +372,7 @@ const STATES = [
   ['scene-chip', `q.hud.open({k: 'hallmap'}); await new Promise(r => setTimeout(r, 400));`],
   ['scene-chip-realm', `q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 400));`],
   ['ghero', `q.hud.open({k: 'ghero', name: Object.keys(q.guild.heroes)[0], back: 'realm'});`],
+  ['ghero-hall', `const N = Object.keys(q.guild.heroes); q.hud.open({k: 'ghero', name: N[N.length - 1], back: 'hallmap'});`],      // a hero tapped in the hall: FOLLOW beside the arrows
   ['ghero-path', `const G = q.guild, SB = await import('/src/sim/subclasses.js'), n = G.company.members[0], gh = G.heroes[n]; window.__gpWas = window.__gpWas || G.company.members.map(m => [m, (G.heroes[m] || {}).lv, (G.heroes[m] || {}).sub]);
     for (const m of G.company.members){ const gg = G.heroes[m], s = gg && (SB.SUBS_OF[gg.cls] || [])[0]; if (s){ gg.lv = Math.max(gg.lv || 1, 12); gg.sub = s; } } q.hud.open({k: 'ghero', name: n, back: 'realm'});`],
   ['heroes-path', `q.hud.open({k: 'roster'});`],

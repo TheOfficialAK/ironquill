@@ -624,7 +624,7 @@ export const HANDBOOK = [
     'muster'),
   P('squad-quests', 'Following squads and their own quests',
     "Squads take work of their own from known towns' boards (bounties, escorts, deliveries, lairs), and you can follow any squad.",
-    [['followSquad', "Tap FOLLOW by a squad on HEROES or the SQUADS tab, or its pennant on the map; NEXT SQUAD moves on."],
+    [['followSquad', "Tap FOLLOW by a squad on HEROES, or on its page (tap it on the map); NEXT SQUAD moves on."],
      ['squadQuests', "A done quest pays the guild a tenth of the purse and a quarter of the renown; it never touches the Company's quests."],
      ['squads', "More squads and more towns the Company has visited mean more of this work."]],
     "The Company sheet, SQUADS tab; the feed; the realm map, following a squad.",

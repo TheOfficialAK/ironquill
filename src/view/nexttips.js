@@ -108,5 +108,6 @@ export const CHRON_TIPS = {
 /* the one hero page's new parts (iq-m5-405): the arrows, and what a hero in a contract is doing now */
 export const HERO_PAGE_TIPS = {
   heroArrows: {title: 'Before and after', what: 'The arrows at the top of a hero\'s page go to the hero before or after: the party in a contract, the Company, or every hero of the guild. The middle says which of how many this is.', forWhat: 'Going through the party without closing the page.', how: 'Tap the arrow on the left for the one before, on the right for the one after.', page: 'heroes'},
+  followHero: {title: 'Follow', what: 'The Guild Quarter keeps this hero in the middle, with a card saying what they are doing.', forWhat: 'Watching a hero go about their day.', how: 'Tap a hero in the Guild Quarter for their page, then FOLLOW. STOP FOLLOWING lets go, NEXT HERO moves on.', page: 'heroes'},
   heroStatus: {title: 'In the contract now', what: 'What a hero in a contract under way is doing this moment: exploring, searching, fighting, down, caged, gravely wounded or fallen. Their page then reads their level, gear, health and cooldowns from the party itself, so it shows what they wear now.', forWhat: 'Seeing at a glance who needs help in a fight.', how: 'Open a hero from the party bar or from HEROES while the Company is in a contract.', page: 'heroes'},
 };

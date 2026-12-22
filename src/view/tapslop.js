@@ -43,7 +43,10 @@ export function tapRects(hits, W, H, u){
 export function tapHit(hits, x, y, W, H, u){
   const area = W*H, inside = h => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h;
   const i0 = hits.findIndex(inside), first = i0 >= 0 ? hits[i0] : null;
-  if (first && !isBg(first, area)) return first;
+  if (first && !isBg(first, area)){ if (!first.near) return first;
+    // people standing close (near: a body's middle and its rank): the one under the finger, not the first drawn
+    const D = h => Math.hypot(h.near[0] - x, h.near[1] - y) + h.near[2]*1e4;
+    return hits.reduce((b, h) => h !== b && h.near && inside(h) && D(h) < D(b) ? h : b, first); }
   let best = null, bd = 1e9;
   for (const R of tapRects(i0 >= 0 ? hits.slice(0, i0) : hits, W, H, u)) if (x >= R.x && x <= R.x + R.w && y >= R.y && y <= R.y + R.h){
     const h = R.hit, dx = Math.max(h.x - x, 0, x - (h.x + h.w)), dy = Math.max(h.y - y, 0, y - (h.y + h.h)), d = dx*dx + dy*dy;
