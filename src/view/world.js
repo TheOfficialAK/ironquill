@@ -534,6 +534,12 @@ function lyingOf(still, ang){ let M = LYING.get(still); if (!M){ M = new Map(); 
   return L; }
 /* a colour darkened towards another by a share, opaque (a shade laid over it, as one colour) */
 const shadeHex = (c, [r, gg, b], k) => { const n = parseInt(c.slice(1), 16), m = (v, w) => Math.round(v + (w - v)*k); return `rgb(${m(n >> 16, r)},${m((n >> 8) & 255, gg)},${m(n & 255, b)})`; };
+/* a sleeper's blanket, painted by lay once a shape and colour and kept (every row was a drawing of its own: some 3,400 a
+   frame with a big guild asleep); half faded it is drawn row by row as before */
+const BLANKETS = new PixelLru('blankets', 1e5);
+function blanketOn(g, shape, c, lay){ const R = shape.map(Q => Q.map(([x, y]) => [Math.round(x), Math.round(y)])); if (g.globalAlpha < 1) return lay(g, R);
+  const X = R.flat().map(p => p[0]), Y = R.flat().map(p => p[1]), x0 = Math.min(...X) - 1, y0 = Math.min(...Y) - 1, L = R.map(Q => Q.map(([x, y]) => [x - x0, y - y0]));
+  g.drawImage(BLANKETS.take(c + '|' + L.flat().join(), () => { const cv = document.createElement('canvas'); /* (drawlint: made once a shape and colour, kept in BLANKETS) */ cv.width = Math.max(...X) - x0 + 1; cv.height = Math.max(...Y) - y0 + 1; lay(cv.getContext('2d'), L); return cv; }), x0, y0); }
 
 /* asleep in a bed (iq-m5-285, the user: "they are clipping into it and not really 'in the bed'"): the bed a person lies in,
    or null. The figure is drawn along it from the pillow to the foot whatever cell the sleeper's own body stands on, and
@@ -619,9 +625,9 @@ export class WorldView {
     if (b.type === 'couch') return;      // on the masseur's couch: a towel, no blanket
     const c = b.type === 'loftbed' ? loftCover(b.look)[1] : BL[b.look % BL.length], px = -b.dy*BED_LAY.half, py = b.dx*BED_LAY.half, q = (u, w, z) => { const [x, y] = S(b.cx + b.dx*u + px*w, b.cy + b.dy*u + py*w); return [x, y - z]; };
     const [u0, u1] = b.blanket || BED_LAY.blanket, top = lie + 3, P = [q(u0, -1, top), q(u0, 1, top), q(u1, 1, top - 1), q(u1, -1, top - 1)];      /* (the blanket after the body: over them from the chest down, view/bedlay.js) */
-    g.fillStyle = c; crispFill(g, P);
-    g.fillStyle = shadeHex(c, [20, 16, 34], .22); crispFill(g, [P[1], P[2], q(u1, 1, top - 4), q(u0, 1, top - 3)]);      /* its fold down the far side, the blanket's own side in shade */
-    const [ax, ay] = q(u0, -1, top), [bx, by] = q(u0, 1, top); g.fillStyle = '#f6eedc'; crispLine(g, ax, ay, bx, by);      /* the sheet turned down over it */
+    blanketOn(g, [P, [P[1], P[2], q(u1, 1, top - 4), q(u0, 1, top - 3)], [q(u0, -1, top), q(u0, 1, top)]], c, (g, [P, F, [A, B]]) => { g.fillStyle = c; crispFill(g, P);
+      g.fillStyle = shadeHex(c, [20, 16, 34], .22); crispFill(g, F);      /* its fold down the far side, the blanket's own side in shade */
+      g.fillStyle = '#f6eedc'; crispLine(g, A[0], A[1], B[0], B[1]); });      /* the sheet turned down over it */
     /* (whole pixels, iq-m5-213: drawn as paths they had soft half-clear rims, and the light laid on a sleeper as a whole
        (view/unitlight.js) showed the floor's light through them, a hard edge round the blanket) */
   }
