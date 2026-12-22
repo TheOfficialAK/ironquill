@@ -25,6 +25,10 @@ export const STILL =globalThis.__IQ_STILLFRAME = {      /* (its own name: __IQ_S
      draws every frame whole, as before 413. Each view kept so is let go when the chip runs short (onGpuPressure) or the app is
      put away, and never made where it would take the chip past its hard ceiling (gfx/glbatch.js GPU_MEM) */
   gpu: true, gpuIdle: 1500,
+  /* a big guild at home (22 Dec, the owner's "Build it", after the hall scenery trial): with so many heroes in the guild, so much
+     of the hall and its grounds moves that recording and patching the kept picture costs more than drawing the scene whole, so on
+     the graphics chip it is drawn whole, effects and all. The interface's own kept picture (hud.js) and Classic are as before */
+  crowd: 40,
   n: {frames: 0, direct: 0, full: 0, part: 0, ops: 0, replayed: 0, dirty: 0, snaps: 0, bad: 0, rest: 0, gpu: 0, rects: 0, noRoom: 0, letGo: 0}};
 
 const IDS = new WeakMap(); let NEXT_ID = 1;
@@ -303,6 +307,8 @@ function spare(c){ const i = SPARE.findIndex(L => L.chip === c.chip && L.width =
 function unspare(L){ for (const c of L){ if (SPARE.length < 8 && c.width) SPARE.push(c); else { c.width = 0; c.height = 0; } } }
 function dropSnaps(K){ if (!K.snapped) return; unspare(K.snapped); K.snapped = null; }
 function letGo(K){ const C = K.cv; if (C && C.__glLayer){ C.width = 0; C.height = 0; K.cv = null; STILL.n.letGo++; } K.ops = null; dropSnaps(K); KEPT.delete(K); }
+/* a view's kept picture let go for good, with all that was recorded for it (world.js: a big guild's hall drawn whole) */
+export function stillDrop(V){ if (V._still){ letGo(V._still); V._still = null; } }
 onGpuPressure((need, why) => { const t = msNow(); for (const K of [...KEPT]) if (why === 'hidden' || t - (K.t || 0) > 250) letGo(K); for (const c of SPARE.splice(0)){ c.width = 0; c.height = 0; } });
 function gpuRoom(K, g){ const ch = g.chip; if (!ch || ch.lost || typeof g.layer !== 'function' || typeof ch.memMB !== 'function') return false;
   const W = g.canvas.width, H = g.canvas.height, C = K.cv, mine = C && C.__glLayer && C.chip === ch;
