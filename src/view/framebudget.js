@@ -37,11 +37,14 @@ export const DEFAULT = {calls: 2500, cv: 120, what: 'a scene'};
    lodging and wing at its top tier, and holds these on the graphics chip, on top of the scene's budget above:
      draws: what the game's own guard counts a frame (view/frameguard.js: every piece, light and glow asked for, batched or
             not), the median over a few seconds; the same on any machine, so it catches a scene grown heavier;
-     work:  the processor's own work a frame (ms, GitHub's machine at full speed), the median; it catches each piece grown dearer. */
+     work:  the processor's own work a frame (ms, GitHub's machine at full speed), the median; it catches each piece grown dearer;
+     own:   (raids, 22 Dec, his "Yes to both") the same without the time spent inside the chip's calls, over three whole seconds:
+            on GitHub's software chip that time is the machine's waiting, and it threw the same raid between 63 and 122 ms.
+            Without it nine raids read 44 to 54 ms, so 70 is held. What is sent to the chip is watched by draws, not by this. */
 export const BIG = {
   hall:   {draws: 2100, work: 70,  what: 'the Guild Quarter at his size'},
   estate: {draws: 2200, work: 75,  what: 'the estate at his size'},
-  raid:   {draws: 2900, work: 140, what: 'a raid of 16 on the Quarter at his size'},
+  raid:   {draws: 2900, own: 70,   what: 'a raid of 16 on the Quarter at his size'},
   realm:  {draws: 300,  work: 15,  what: 'the map of the realm at his size'}};
 /* Set 22 Dec from iq-m5-419 measured twice on GitHub: draws hall 1,695 to 1,704, estate 1,799 to 1,867, raid 2,260 to 2,398,
    realm 184 to 198 (about a fifth over the most seen); work hall 32 to 35 ms, estate 38 to 48, raid 57 to 109, realm 5 to 6
