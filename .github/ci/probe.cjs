@@ -7,13 +7,13 @@ process.env.BIG = '1'; process.env.RAIDN = '52'; process.env.RAIDERS = '14';
 const SF = fs.readFileSync(path.join(ROOT, 'tools/sceneframe.cjs'), 'utf8'), a = SF.indexOf('const COND = '), z = SF.indexOf('\n(async () => {\n', a);
 const {GROW, SETUP, COND} = new Function('process', 'const LV = 37;' + SF.slice(a, z) + '\nreturn {GROW, SETUP, COND};')(process);
 const HOOK = () => { const U = globalThis.__UP = {on: false, m: {}, n: 0, ms: 0, full: 0, sub: 0, gl: null, fin: []};
-  const G0 = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function(t, o){ const r = G0.call(this, t, o); if (t === '2d' && r && this.__w == null) this.__w = o && o.willReadFrequently ? 1 : 0; if (t === 'webgl2' && r) U.gl = r; return r; };
+  const G0 = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function(t, o){ if (t === '2d' && globalThis.__CPU) o = Object.assign({}, o, {willReadFrequently: true}); const r = G0.call(this, t, o); if (t === '2d' && r && this.__w == null) this.__w = o && o.willReadFrequently ? 1 : 0; if (t === 'webgl2' && r) U.gl = r; return r; };
   const P = WebGL2RenderingContext.prototype;
   for (const k of ['texSubImage2D', 'texSubImage3D']){ const f = P[k]; P[k] = function(...A){ const s = A[A.length - 1]; if (!U.on || !(s instanceof HTMLCanvasElement)) return f.apply(this, A);
       const t = performance.now(); f.apply(this, A); const d = performance.now() - t, w = k === 'texSubImage3D' ? A[5] : A[4], h = k === 'texSubImage3D' ? A[6] : A[5], full = s.width*s.height;
-      const L = String(new Error().stack).split('\n').filter(l => /\/src\//.test(l)), i = L.findIndex(l => !/gfx\/glbatch/.test(l)), nm = l => { const q = l && l.match(/src\/([^?:)]+)[^:]*:(\d+)/); return q ? q[1] + ':' + q[2] : '?'; };
+      const L = String(new Error().stack).split('\n').filter(l => /\/src\//.test(l)), i = L.findIndex(l => !/gfx\/glbatch|stillframe/.test(l)), nm = l => { const q = l && l.match(/src\/([^?:)]+)[^:]*:(\d+)/); return q ? q[1] + ':' + q[2] : '?'; };
       const lay = L.slice(0, i < 0 ? 4 : i).some(l => /layGroup|scratch/.test(l)), cut = L.slice(0, i < 0 ? 4 : i).some(l => /regionOf/.test(l));
-      const key = (lay ? 'SCRATCH ' + s.width + 'x' + s.height : (cut ? 'cut ' : '') + nm(L[i]) + ' < ' + nm(L[i + 1]) + ' ' + s.width + 'x' + s.height) + (s.__w ? ' cpu' : '');
+      const key = (lay ? 'SCRATCH ' + s.width + 'x' + s.height + ' < ' + nm(L[i]) + ' < ' + nm(L[i + 1]) : (cut ? 'cut ' : '') + nm(L[i]) + ' < ' + nm(L[i + 1]) + ' ' + s.width + 'x' + s.height) + (s.__w ? ' cpu' : '');
       const R = U.m[key] || (U.m[key] = [0, 0, 0, 0]); R[0]++; R[1] += d; R[2] += full; R[3] += w*h; U.n++; U.ms += d; U.full += full; U.sub += w*h; }; } };
 /* the engine's own cost of one copy up, by the source canvas's size, its kind and the box asked for */
 const BENCH = () => { const c = document.createElement('canvas'), gl = c.getContext('webgl2'), out = [], t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, 2048, 2048);
@@ -30,7 +30,7 @@ const READ = async secs => { const U = globalThis.__UP, G = globalThis.__IQ_GL, 
   return `${n} frames; a frame: ${(U.n/n).toFixed(1)} copies up, ${MP(U.sub)} Mpx asked for, ${MP(U.full)} Mpx of source canvases read, ${(U.ms/n).toFixed(1)} ms; quads ${Math.round(q/k)}, calls on the scratch ${(fall/k).toFixed(0)}, laid ${(lay/k).toFixed(1)}; the chip still at work after the frame p50 ${(chip[chip.length >> 1] || 0).toFixed(1)} ms; pages filled again ${M.recycled - r0}, big let go ${M.evicted - e0}, held ${G.texMB} MB\n   ${st}\n   by source (copies a frame, ms, Mpx read, Mpx asked):\n     `
     + top(U.m, r => r[2], 14).map(([k, r]) => `${(r[0]/n).toFixed(2)} ${(r[1]/n).toFixed(2)} ${MP(r[2])} ${MP(r[3])}  ${k}`).join('\n     ') + '\n   on the scratch (calls a frame):\n     ' + top(G.fallAt || {}, r => r, 14).map(([k, v]) => (v/n).toFixed(1) + ' ' + k).join('\n     '); };
 (async () => { const b = await pw[ENG].launch(), c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 3, ...(ENG === 'chromium' ? {hasTouch: true, isMobile: true} : {})});
-  await c.addInitScript(HOOK); await c.addInitScript(K => { localStorage.clear(); for (const [k, v] of Object.entries(K)) localStorage.setItem(k, v);
+  if (process.env.CPU) await c.addInitScript(() => { globalThis.__CPU = true; }); await c.addInitScript(HOOK); await c.addInitScript(K => { localStorage.clear(); for (const [k, v] of Object.entries(K)) localStorage.setItem(k, v);
     const add = () => { if (document.head && !document.getElementById('sc-insets')){ const s = document.createElement('style'); s.id = 'sc-insets'; s.textContent = '#safe{height:62px !important} #safeb{height:34px !important}'; document.head.appendChild(s); } }; new MutationObserver(add).observe(document, {childList: true, subtree: true}); }, keys);
   const p = await c.newPage(); p.on('pageerror', e => console.log('PAGE ERROR', String(e).slice(0, 300)));
   await p.goto(`http://localhost:${PORT}/README.md`); console.log(ENG + ' ' + b.version() + '\n   ' + await p.evaluate(BENCH));
