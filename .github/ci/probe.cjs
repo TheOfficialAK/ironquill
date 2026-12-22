@@ -1,4 +1,38 @@
-// The hall scenery trial (22 Dec): a probe, prints only. Run by .github/workflows/probe.yml.
+// The hall scenery trial (22 Dec): a probe, prints only, gates nothing. The hall at the owner's size, in one page:
+// the same frame drawn as today, with the scenery kept on the chip, and as today again, compared pixel for pixel; and the
+// frame's own work by stage, each way in turn, five each. Run by .github/workflows/probe.yml; removed once the trial is done.
 const { execFileSync } = require('child_process'); const port = process.argv[2] || '8765';
-let o = ''; try { o = execFileSync('node', ['tools/sceneframe.cjs', port], {env: Object.assign({}, process.env, {PORT: port, GL: '1', BIG: '1', SCENES: 'hall', INFO: '1', CPUPROF: '1', LINEPROF: '1', SLOW: '1'}), encoding: 'utf8', maxBuffer: 1 << 26, timeout: 12*60e3}); } catch (e) { o = String(e.stdout || '') + String(e.stderr || '').slice(0, 800); }
-console.log(o);
+const EVAL = speed => `(async () => { const now = () => performance.now(), C = globalThis.__IQ_COUNT, M = globalThis.__IQ_FM, X = globalThis.__IQ_SCN, GL = globalThis.__IQ_GL; let gl = 0, deep = 0, g0 = 0, cur = C.cur, ct = 0, cg = 0, ph = {}, calls = 0, c0 = 0; const F = [];
+  const P = WebGL2RenderingContext.prototype; for (const k of Object.getOwnPropertyNames(P)){ const D = Object.getOwnPropertyDescriptor(P, k); if (!D || typeof D.value !== 'function' || k === 'constructor') continue; const f = D.value;
+    P[k] = function(...a){ if (deep) return f.apply(this, a); deep = 1; calls++; const t = now(); try { return f.apply(this, a); } finally { gl += now() - t; deep = 0; } }; }
+  const lap = () => { const t = now(); if (cur) ph[cur] = (ph[cur] || 0) + (t - ct) - (gl - cg); ct = t; cg = gl; };
+  Object.defineProperty(C, 'cur', {get: () => cur, set: v => { lap(); cur = v; }, configurable: true});
+  let ft = M.t0; Object.defineProperty(M, 't0', {get: () => ft, set: v => { ft = v; g0 = gl; c0 = calls; ph = {}; ct = now(); cg = gl; }, configurable: true});
+  const push = M.ms.push; M.ms.push = function(v){ lap(); F.push({v, gl: gl - g0, n: calls - c0, b: (GL.last || {}).batches, ph}); return push.call(this, v); };
+  const wait = ms => new Promise(r => setTimeout(r, ms)), raf = () => new Promise(r => requestAnimationFrame(r)), W = (await import('/src/view/world.js')).WorldView;
+  let job = null; const draw = W.prototype.draw; W.prototype.draw = function(g, run, al, t){ const J = job; if (!(J && run.home && !run.raid && g.__gpu)) return draw.call(this, g, run, al, t); job = null;
+    try { const c = run.cam, home = c.slice(), was = X.on, at = (dx, dy) => { run.cam = [home[0] + dx, home[1] + dy]; this.cam = this.iso(...run.cam).slice(); };
+      if (J.fade) for (const [i, b] of run.buildings.entries()) if (i % 3 === 0){ b.a = .5; } if (J.fa) for (const [i, b] of run.buildings.entries()) if (i % 4 === 1) b.fa = .4;
+      const shot = on => { X.on = on; draw.call(this, g, run, al, t); return g.getImageData(0, 0, this.w, this.h).data; };
+      const cmp = (A, B) => { let n = 0, m = 0, at = null; for (let i = 0; i < A.length; i += 4){ const d = Math.max(Math.abs(A[i] - B[i]), Math.abs(A[i + 1] - B[i + 1]), Math.abs(A[i + 2] - B[i + 2])); if (d){ n++; if (d > m) m = d; if (!at) at = [(i/4) % this.w, Math.floor(i/4/this.w)]; } } return {n, m, at}; };
+      globalThis.__IQ_FADE = []; const out = []; for (const [dx, dy] of J.steps){ at(dx, dy); shot(false); const A = shot(false), n0 = Object.assign({}, X.n); const B = shot(true), n1 = Object.assign({}, X.n), B2 = shot(true), n2 = Object.assign({}, X.n), A2 = shot(false);
+        out.push({twice: cmp(A, A2), laid: cmp(A, B), kept: cmp(A, B2), built: n1.builds - n0.builds, on: n2.kept - n1.kept, miss: n2.miss - n1.miss, close: n2.close - n1.close}); }
+      out.fades = globalThis.__IQ_FADE.length; globalThis.__IQ_FADE = null; X.on = was; run.cam = home; this.cam = this.iso(...home).slice(); draw.call(this, g, run, al, t); J.done({out, w: this.w, h: this.h, fades: out.fades}); } catch (e){ J.done({err: String(e && e.stack || e).slice(0, 600)}); } };
+  const look = o => new Promise(r => { job = Object.assign({done: r}, o); });
+  const say = R => R.err || R.w + 'x' + R.h + ', fades ' + R.fades + ' :: ' + R.out.map(o => 'today twice ' + o.twice.n + ', just laid ' + o.laid.n + (o.laid.n ? ' (by ' + o.laid.m + ' at ' + o.laid.at + ')' : '') + ', kept ' + o.kept.n + (o.kept.n ? ' (by ' + o.kept.m + ' at ' + o.kept.at + ')' : '') + ' [built ' + o.built + ', ' + o.on + ' pieces kept, ' + o.miss + ' missed, ' + o.close + ' turns]').join(' | ');
+  const med = A => { A = A.slice().sort((a, b) => a - b); return A.length ? A[A.length >> 1].toFixed(1) : '-'; };
+  globalThis.__IQ_PROBE = async () => { const L = []; const q = window.__iq, g = q.guild; await wait(3000);
+    ${speed ? `const pass = async (on, tag) => { X.on = on; await wait(1500); F.length = 0; const n0 = Object.assign({}, X.n); await wait(4000); const A = F.splice(0), ks = new Set(); for (const f of A) for (const k in f.ph) ks.add(k); const n = Math.max(1, X.n.frames - n0.frames);
+      return (on ? 'KEPT  ' : 'TODAY ') + A.length + ' frames, work ' + med(A.map(f => f.v)) + ', chip ' + med(A.map(f => f.gl)) + ', own ' + med(A.map(f => f.v - f.gl)) + ', chip calls ' + med(A.map(f => f.n)) + ', batches ' + med(A.map(f => f.b)) + '; stages: ' + [...ks].map(k => [k, med(A.map(f => f.ph[k] || 0))]).sort((a, b) => b[1] - a[1]).slice(0, 14).map(k => k.join(' ')).join(', ') + (on ? '; a frame: kept ' + Math.round((X.n.kept - n0.kept)/n) + ', missed ' + ((X.n.miss - n0.miss)/n).toFixed(1) + ', turns ' + Math.round((X.n.close - n0.close)/n) + '; laid ' + (X.n.builds - n0.builds) + ' times, all since load ' + JSON.stringify(X.n) + ' why ' + X.why : '') + '; chip memory ' + GL.texMB + ' MB, peak ' + (GL.mem || {}).peak; };
+    const S = g.settings = Object.assign({}, g.settings || {}, {meter: true}); S.meter = true; for (let i = 0; i < 5; i++){ L.push(await pass(i % 2 === 1)); L.push(await pass(i % 2 === 0)); } S.meter = false; X.on = false;` : ''}
+    q.setSpeed(0); await wait(3000); const steps = [[0, 0], [1.5, -.5], [3, 2], [-9, 4], [-9, 5], [12, -10], [12.25, -10]];
+    L.push('PICTURE as it stands: ' + say(await look({steps}))); ${speed ? `L.push('PICTURE part faded: ' + say(await look({steps: steps.slice(0, 4), fade: true}))); L.push('PICTURE faint before a person: ' + say(await look({steps: steps.slice(0, 4), fa: true})));
+    { const H = await import('/src/sim/hall.js'), was = g.project, id = 'forge', t0 = g.rooms[id]; q.setSpeed(1); g.rooms[id] = 0; g.project = {room: id, tier: 1, days: 10, done: 5.5, startDay: 0, objectives: []}; const L2 = Object.assign({}, g.rooms); await wait(6000);
+      q.setSpeed(0); await wait(2500); const h = await new Promise(r => { const f = W.prototype.draw; W.prototype.draw = function(a, run, ...z){ if (run.home && !run.raid){ W.prototype.draw = f; r(run.cam.slice().concat([(run.buildings || []).filter(b => b.B && /site|scaff|rais|st[1-4]/i.test(String(b.B.key || ''))).length])); } return f.call(this, a, run, ...z); }; });
+      let to = [0, 0]; try { const HG = await import('/src/sim/hallgrid.js'); const p = (HG.PLAN || {})[id] || (HG.QPLOTS || {})[id]; const x = p && (p.x != null ? p.x : p[0]), y = p && (p.y != null ? p.y : p[1]); if (x != null) to = [x + 6 - h[0], y + 6 - h[1]]; } catch (e) {}
+      L.push('PICTURE a room going up (moved to it by ' + to.map(v => v.toFixed(1)) + '): ' + say(await look({steps: [[0, 0], to, [to[0] + 2, to[1] + 1]]}))); g.project = was; g.rooms[id] = t0; }` : ''}
+    q.setSpeed(1); return '\\n' + L.join('\\n'); };
+  return 1; })()`;
+const run = (sc, speed) => { console.log('\n=== ' + sc); let o = ''; try { o = execFileSync('node', ['tools/sceneframe.cjs', port], {env: Object.assign({}, process.env, {PORT: port, GL: '1', BIG: '1', SCENES: sc, INFO: '1', SLOW: '1', POST_EVAL: EVAL(speed)}), encoding: 'utf8', maxBuffer: 1 << 26, timeout: 14*60e3}); } catch (e) { o = String(e.stdout || '') + String(e.stderr || '').slice(0, 800) + '\n(exit ' + e.status + ')'; }
+  console.log(o.split('\n').filter(l => /^\w+\S* .*drawing calls|probe:|TODAY|KEPT|PICTURE|at his size|self-check|page errors|rror|exit|not /.test(l)).map(l => l.slice(0, 1600)).join('\n')); };
+run('hall', true); for (const s of ['hall@night', 'hall@rain', 'hall@snow']) run(s, false);
