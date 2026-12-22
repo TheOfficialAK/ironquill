@@ -95,7 +95,7 @@ import { loanOf, loanAt, loanLine } from '../sim/loans.js';
 import { canCaptain } from '../sim/muster.js';
 import { partyAt } from '../sim/trip.js';      // the Company's leg, for the mount's words (iq-m5-324a)      // a squad's captain marked (iq-m5-324a)
 import { settingsOf, setSetting, SAVER_AFTER, PHONE_LOCK, SMOOTH, QUALITY_SET, METER_SET, TOWN_VIEW, TOWN_CROWD, isPhone, SOUND_SWITCH } from './saver.js';
-import { VOLUME } from '../audio/engine.js';      // the volume's three steps (iq-m5-283)
+import { VOLUME } from '../audio/engine.js';      // a volume's three steps (iq-m5-283)
 import { TEXT_SIZE } from './uiengine.js';      // the text size (iq-m5-265)      // SETTINGS (iq-m5-203)
 import { IN_KINDS, OUT_KINDS, spend } from '../sim/ledger.js';
 import { hallCondition, hallStage, CONDITION, CONDITION_HINT, STAGES } from '../sim/hallgrid.js';
@@ -3282,12 +3282,11 @@ export class Hud {
       para(cur === '1' ? (GLS.on ? 'Drawn by the phone\'s graphics chip: the same picture, every light and effect kept, with far fewer drawing calls. If anything looks wrong, choose CLASSIC.' : GLS.soft && !GLS.lost && GLS.pick && !GLS.pick.forced ? 'This device\'s graphics chip is drawn by its processor, so the game is drawn as before (CLASSIC), the quicker here. Choose GPU again to use the chip anyway.' : GLS.ok === false || GLS.lost ? 'The graphics chip could not draw the game here, so it is drawn by the processor (CLASSIC) for now. Choose GPU again to try it from the game\'s next start.' : GLS.why ? `Drawn by the processor (CLASSIC): ${GLS.why}. Choose GPU again to try the chip from the game\'s next start.` : 'The graphics chip draws the world from the game\'s next start.') : (GLS.on ? 'Drawn by the processor (CLASSIC) from the game\'s next start.' : 'Drawn by the phone\'s processor, as before. Choose GPU for the graphics chip, from the game\'s next start.'), DIM); }
     });
     sec(g => {
-    // sound (iq-m5-283; audio/sound.js): the score and the effects each on or off, and the volume; heard after the first touch
-    ly += 6; { const half = Math.floor((w - 28)/2), row = (lbl, tip, k, xx) => { this.tipT(g, lbl, xx, ly, GOLD, 'left', tip);
-        this.tabs(g, xx, ly + 12, half, SOUND_SWITCH.map(([v, nm]) => [String(v), nm, tip]), S[k] ? '1' : '0', v => { setSetting(G, k, v === '1'); save(); }); };
-      row('MUSIC', 'soundMusic', 'music', x + 10); row('EFFECTS', 'soundFx', 'fx', x + 18 + half); ly += 34; }
-    this.tipT(g, 'VOLUME', x + 10, ly, GOLD, 'left', 'soundVol'); ly += 12;
-    this.tabs(g, x + 10, ly, w - 20, VOLUME.map(([v, nm]) => [String(v), nm, 'soundVol']), String(S.vol), k => { setSetting(G, 'vol', +k); save(); }); ly += 22;
+    // sound (iq-m5-283; audio/sound.js): the score and the effects each on or off, each with its own volume under it (the user, 22 Dec); heard after the first touch
+    ly += 6; { const half = Math.floor((w - 28)/2), row = (lbl, tip, k, xx, vl, vt, vk) => { this.tipT(g, lbl, xx, ly, GOLD, 'left', tip);
+        this.tabs(g, xx, ly + 12, half, SOUND_SWITCH.map(([v, nm]) => [String(v), nm, tip]), S[k] ? '1' : '0', v => { setSetting(G, k, v === '1'); save(); });
+        this.tipT(g, vl, xx, ly + 34, GOLD, 'left', vt); this.tabs(g, xx, ly + 46, half, VOLUME.map(([v, nm]) => [String(v), nm, vt]), String(S[vk]), v => { setSetting(G, vk, +v); save(); }); };
+      row('MUSIC', 'soundMusic', 'music', x + 10, 'MUSIC VOLUME', 'soundVol', 'mvol'); row('EFFECTS', 'soundFx', 'fx', x + 18 + half, 'EFFECTS VOLUME', 'soundFxVol', 'fvol'); ly += 68; }
     para(!S.music && !S.fx ? 'The game is silent.' : `${S.music ? 'A quiet score that follows the place and the moment' : 'No score'}${S.fx ? `${S.music ? ', with' : '; only'} the sounds of the world: steel, steps, fire, spells, rain and crowds` : ''}. It starts at your first touch and keeps to the phone's silent switch.`, DIM);
     });
     sec(g => {

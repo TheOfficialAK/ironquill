@@ -1,5 +1,5 @@
 /* Sound and music (iq-m5-283), held by data and sim checks (no browser; the real game is tools/sound283.cjs).
-   - static: SETTINGS carries MUSIC, EFFECTS and VOLUME, and the handbook has a Sound page; the switches have tips
+   - static: SETTINGS carries MUSIC and EFFECTS, each with its own volume, and the handbook has a Sound page; the switches have tips
    - data: the engine and the composer load and run with no AudioContext and never throw (a stub offline context stands
      in); every place (the Quarter's four stages, every town, the road and the map in every country, every dungeon
      setting and kind, a lair, every camp, the start page) maps to a score of its own, each with its own signature;
@@ -86,10 +86,10 @@ async function music(keys, PK, SC, C, V){ const out = [], fs = await import('nod
 export async function statics(){ const out = [], fs = await import('node:fs'), undo = stubCanvas(); try {
   const hud = fs.readFileSync(new URL('../../src/view/hud.js', import.meta.url), 'utf8'), saver = fs.readFileSync(new URL('../../src/view/saver.js', import.meta.url), 'utf8');
   if (!/SOUND_SWITCH/.test(saver)) out.push(F('error', 'sound', 'view/saver.js does not export SOUND_SWITCH.', 'src/view/saver.js'));
-  if (!/music:.*S\.music/.test(saver) || !/fx:.*S\.fx/.test(saver) || !/vol:/.test(saver)) out.push(F('error', 'sound', 'view/saver.js settingsOf does not read the music, fx and vol settings.', 'src/view/saver.js'));
-  for (const k of ['MUSIC', 'EFFECTS', 'VOLUME']) if (!hud.includes(`'${k}'`) && !hud.includes(`"${k}"`)) out.push(F('error', 'sound', `SETTINGS has no ${k} control.`, 'src/view/hud.js'));
+  if (!/music:.*S\.music/.test(saver) || !/fx:.*S\.fx/.test(saver) || !/mvol:/.test(saver) || !/fvol:/.test(saver)) out.push(F('error', 'sound', 'view/saver.js settingsOf does not read the music, fx, mvol and fvol settings.', 'src/view/saver.js'));
+  for (const k of ['MUSIC', 'EFFECTS', 'MUSIC VOLUME', 'EFFECTS VOLUME']) if (!hud.includes(`'${k}'`) && !hud.includes(`"${k}"`)) out.push(F('error', 'sound', `SETTINGS has no ${k} control.`, 'src/view/hud.js'));
   const T = await imp('src/view/tips.js'), HB = await imp('src/view/handbook.js');
-  for (const key of ['soundMusic', 'soundFx', 'soundVol']){ const t = T.tipOf ? T.tipOf(key) : (await imp('src/view/tips.js')).TIPS[key]; if (!t) out.push(F('error', 'sound', `the setting "${key}" has no tip.`, 'src/view/tips.js')); }
+  for (const key of ['soundMusic', 'soundFx', 'soundVol', 'soundFxVol']){ const t = T.tipOf ? T.tipOf(key) : (await imp('src/view/tips.js')).TIPS[key]; if (!t) out.push(F('error', 'sound', `the setting "${key}" has no tip.`, 'src/view/tips.js')); }
   if (!HB.HANDBOOK.find(p => p.id === 'sound')) out.push(F('error', 'sound', 'the handbook has no Sound page.', 'src/view/handbook.js'));
   if (HB.pageFor('soundMusic') !== 'sound') out.push(F('error', 'sound', 'the MUSIC tip does not link to the Sound page.', 'src/view/handbook.js'));
   } finally { undo(); }
@@ -109,9 +109,22 @@ export async function sim(o = {}){ const out = [], R = await imp('src/sim/run.js
     for (let i = 0; i < (o.ticks || 4000) && !b.result; i++){ R.step(b); sb = fold(sb, sig(b)); }
     if (sa !== sb) out.push(F('error', 'sound', `reading the cues changed a contract (seed ${seed}): the sim must play the same with sound on or off.`, 'src/audio/hear.js', 'Sound reads the run and its events; it writes to neither.')); }
   // the switches kept in the save survive a round trip
-  const SV = await imp('src/view/saver.js'); const g = {settings: {}}; SV.setSetting(g, 'music', false); SV.setSetting(g, 'fx', true); SV.setSetting(g, 'vol', 3);
-  const g2 = JSON.parse(JSON.stringify(g)), s = SV.settingsOf(g2); if (s.music !== false || s.fx !== true || s.vol !== 3) out.push(F('error', 'sound', 'the sound switches did not survive a save round trip.', 'src/view/saver.js'));
+  const SV = await imp('src/view/saver.js'); const g = {settings: {}}; SV.setSetting(g, 'music', false); SV.setSetting(g, 'fx', true); SV.setSetting(g, 'mvol', 3); SV.setSetting(g, 'fvol', 1);
+  const g2 = JSON.parse(JSON.stringify(g)), s = SV.settingsOf(g2); if (s.music !== false || s.fx !== true || s.mvol !== 3 || s.fvol !== 1) out.push(F('error', 'sound', 'the sound switches did not survive a save round trip.', 'src/view/saver.js'));
   const d = SV.settingsOf({settings: {}}); if (!d.music || !d.fx) out.push(F('error', 'sound', 'sound is not on by default.', 'src/view/saver.js', 'MUSIC and EFFECTS are on by default.'));
+  // an older save's one volume stands for both until each is picked (the user, 22 Dec: the music with a volume of its own)
+  for (const v of [1, 2, 3]){ const o = {settings: {vol: v}}, a = SV.settingsOf(o); SV.setSetting(o, 'mvol', v % 3 + 1); const b = SV.settingsOf(o);
+    if (a.mvol !== v || a.fvol !== v) out.push(F('error', 'sound', `a save with its one volume at ${v} opens with the music at ${a.mvol} and the effects at ${a.fvol}.`, 'src/view/saver.js', 'The old volume carries over to both.'));
+    if (b.mvol !== v % 3 + 1 || b.fvol !== v) out.push(F('error', 'sound', `picking the music's volume moved the effects' (${v} to ${b.fvol}).`, 'src/view/saver.js', 'Each has a volume of its own.')); }
+  if (d.mvol !== 2 || d.fvol !== 2) out.push(F('error', 'sound', 'a new guild does not start with both volumes at MEDIUM.', 'src/view/saver.js'));
+  // and the engine plays them so: the music's volume on the score's sends alone, the effects' on the effects and the ambience alone
+  const E = await imp('src/audio/engine.js'), A = E.A, was = {ctx: A.ctx, g: A.g, want: A.want, hidden: A.hidden, duck: A.duck};
+  try { const at = (mv, fv) => { const G = {}, bus = k => { G[k] = {gain: {setTargetAtTime(x){ G[k].v = x; }}}; }; ['master', 'music', 'rec', 'musicSend', 'recSend', 'fx', 'amb'].forEach(bus);
+      Object.assign(A, {ctx: {currentTime: 0}, g: G, want: {music: true, fx: true, mv, fv}, hidden: false, duck: 1}); E.applyLevels(); return {m: G.master.v*G.musicSend.v*G.music.v, r: G.master.v*G.recSend.v*G.rec.v, f: G.master.v*G.fx.v, a: G.master.v*G.amb.v}; };
+    const a = at(1, 1), m = at(.4, 1), f = at(1, .4), near = (x, y) => Math.abs(x - y) < 1e-9;
+    if (!(near(m.m, a.m*.4) && near(m.r, a.r*.4) && near(m.f, a.f) && near(m.a, a.a))) out.push(F('error', 'sound', 'the music\'s volume does not turn down the music alone.', 'src/audio/engine.js applyLevels'));
+    if (!(near(f.f, a.f*.4) && near(f.a, a.a*.4) && near(f.m, a.m) && near(f.r, a.r))) out.push(F('error', 'sound', 'the effects\' volume does not turn down the effects and the ambience alone.', 'src/audio/engine.js applyLevels')); }
+  finally { Object.assign(A, was); }
   return out; }
 
 if (import.meta.url === `file://${process.argv[1]}`){ const all = [...await data(), ...await statics(), ...await sim()]; for (const f of all) console.log(f.sev, f.text); console.log(all.filter(f => f.sev === 'error').length, 'errors'); }
