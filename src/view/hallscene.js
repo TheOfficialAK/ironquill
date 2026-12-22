@@ -8,9 +8,12 @@
      pixel, soft edges and glows included, and no depth buffer is held.
    - Laid with a margin (MARGIN px) round the screen, and again when the camera passes it or the pieces changed.
    View only. Classic never uses it. */
+import { onRest } from './memtrim.js';
 export const SCN = globalThis.__IQ_SCN = {on: false, margin: 160, n: {frames: 0, builds: 0, kept: 0, miss: 0, live: 0, close: 0, bad: 0, ms: 0}, why: null};
 try { SCN.on = /[?&]scn=1\b/.test(location.search) || localStorage.getItem('ironquill.scn') === '1'; } catch (e) {}
 const GRID = 8, FL = 10, MISS = 40;
+/* not drawn for a few seconds (a raid, another scene, the app put away): let go, with the pictures it held */
+let HELD = null; onRest('hallscene', age => { if (HELD && performance.now() - HELD.at > age*1000){ HELD.drop(); HELD = null; } return 0; });
 export class HallScene {
   constructor(){ this.R = null; this.cells = new Map(); this.S = null; this.stamp = 0; this.grid = null; this.missT = 0; this.since = 0; this.wait = 120; this.d = null; }
   /* whether the kept pieces must be laid (again) this frame: asked before the frame's list is made, as the list is then made wider */
@@ -36,7 +39,7 @@ export class HallScene {
     this.R = R; this.ox0 = ox; this.oy0 = oy; this.W0 = this.W; this.H0 = this.H; this.epoch = -1; SCN.n.quads = K.on; SCN.n.recs = R.length; SCN.n.ms += performance.now() - t0; return true; }
   drop(){ const S = this.S; if (S && S.gl === this.ch.gl && !this.ch.lost){ S.gl.deleteVertexArray(S.vao); S.gl.deleteBuffer(S.vb); } this.S = this.R = null; }
   /* a frame's drawing in order, held back on the chip: the kept pieces by take, everything else drawn on g as ever */
-  begin(g){ const ch = this.ch; this.g = g; g.sync(); g.layGroup(); this.p = 0; this.li = -1; this.nm = 0; this.live = !!this.R && this.valid(ch); SCN.n.frames++; if (!this.live) return;
+  begin(g){ const ch = this.ch; this.g = g; HELD = this; this.at = performance.now(); g.sync(); g.layGroup(); this.p = 0; this.li = -1; this.nm = 0; this.live = !!this.R && this.valid(ch); SCN.n.frames++; if (!this.live) return;
     const S = this.S, now = ch.pages[0] ? globalThis.__IQ_GL.mem.frame | 0 : 0; for (const [P] of S.pages) P.f = Math.max(P.f, now); for (const b of S.bigs) b.f = Math.max(b.f, now);      /* (drawn from this frame: never the ones given back) */
     S.dx = this.dx = this.ox - this.ox0; S.dy = this.dy = this.oy - this.oy0; const K = ch.capOpen(false); K.S = S; K.gen = this.stamp + 1;
     const gw = Math.ceil(this.W/GRID), gh = Math.ceil(this.H/GRID); if (!this.grid || this.gw !== gw || this.gh !== gh){ this.gw = gw; this.gh = gh; this.grid = new Int32Array(gw*gh); } }
