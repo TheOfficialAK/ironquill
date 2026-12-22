@@ -4,7 +4,9 @@
    - PRESSED: the thing under the finger goes down a pixel and darker, inset, the moment the finger lands (main.js press
      calls feelDown), and stays down at least MOTION.press after it lifts; a drag or a scroll lets it up (feelCancel).
      Only what does something is pressed (a hit with an act), never a sheet's background or a word with a tip alone. A
-     hit may name its drawn rectangle as vis when its tap area is grown past it (a chip, a tab).
+     hit may name its drawn rectangle as vis when its tap area is grown past it (a chip, a tab). A thing that stands in
+     the world (fig: a place on the map, a person, a building) has no plate to press: a gold ring lights at its foot instead
+     (422, the user, 23 Dec: "i occasionally see the black hit/tap box of a place when i tap").
    - HEARD: the tap's soft click is main.js's (audio/sound.js soundTap); a card or sheet opening or closing, a coin
      landing and a refusal have their own small sounds (soundUi), under the EFFECTS switch and volume.
    - COINS: gold paid flies from the purse in the header to the button that paid it (feelPaid); a thing put on the
@@ -41,7 +43,7 @@ export function feelDown(hud, x, y, W, H, u){
   FEEL.pt = {x, y, t: nowS()};
   const h = hud && hud.hits ? tapHit(hud.hits, x, y, W, H, u) : null;
   if (!h || !(h.fn || h.act) || h.bg || swallow(h) || h.w*h.h >= .3*W*H){ FEEL.press = null; return; }
-  const v = h.vis || h; FEEL.press = FEEL.last = {x: v.x, y: v.y, w: v.w, h: v.h, hit: {x: h.x, y: h.y, w: h.w, h: h.h}, t0: nowS(), up: null}; liveDraw(); }
+  const v = h.vis || h; FEEL.press = FEEL.last = {x: v.x, y: v.y, w: v.w, h: v.h, hit: {x: h.x, y: h.y, w: h.w, h: h.h}, fig: !!h.fig && !h.plate, t0: nowS(), up: null}; liveDraw(); }
 /* the finger lifts: the press holds its MOTION.press, then lets go */
 export function feelUp(){ if (FEEL.press && FEEL.press.up == null) FEEL.press.up = nowS(); }
 /* a drag or a scroll: never a press */
@@ -104,11 +106,15 @@ function drawPress(hud, g, t){ const P = FEEL.press; if (!P) return;
   const hp = held('press'); let k = 1;
   if (hp == null){ if (P.up != null){ const end = Math.max(P.up, P.t0 + MOTION.press); k = t <= end ? 1 : 1 - (t - end)/.08; if (k <= 0 || !still(hud, P.hit)){ FEEL.press = null; return; } } }
   else k = hp;
+  if (P.fig) return ringAt(g, P, hp != null ? hp : ease(Math.min(1, (t - P.t0)/.16)), k);
   const R = clip(g.canvas, P); if (!R) return; liveDraw();
   if (k > .5) g.drawImage(g.canvas, R.x, R.y, R.w, R.h - 1, R.x, R.y + 1, R.w, R.h - 1);      // a pixel down
   g.fillStyle = `rgba(6,5,10,${(.32*k).toFixed(3)})`; g.fillRect(R.x, R.y, R.w, R.h);      // darker
   g.fillStyle = `rgba(0,0,0,${(.5*k).toFixed(3)})`; g.fillRect(R.x, R.y, R.w, 1); g.fillRect(R.x, R.y, 1, R.h);      // inset: the shade along its top and left edge
   g.fillStyle = `rgba(255,240,200,${(.08*k).toFixed(3)})`; g.fillRect(R.x + 1, R.y + R.h - 1, R.w - 1, 1); }
+/* the ring at the foot of a thing in the world: two soft gold ellipses opening (o 0 to 1), gone as the finger lifts (k) */
+function ringAt(g, P, o, k){ liveDraw(); const rx = Math.max(9, Math.min(26, P.w*.45))*(stillMotion() ? 1 : .6 + .4*o), cx = P.x + P.w/2, cy = P.y + P.h*.72;
+  for (const [w, a] of [[3, .22], [1, .85]]){ g.strokeStyle = `rgba(255,224,140,${(a*k).toFixed(3)})`; g.lineWidth = w; g.beginPath(); g.ellipse(cx, cy, rx, rx*.5, 0, 0, Math.PI*2); g.stroke(); } }
 function drawDeny(hud, g, t){ const D = FEEL.deny; if (!D) return; const hd = held('deny'), d = hd != null ? hd*MOTION.deny : t - D.t0;
   if (d > MOTION.deny || (hd == null && d > .1 && D.hit && !still(hud, D.hit))){ FEEL.deny = null; return; } liveDraw();
   const dx = stillMotion() ? 0 : Math.round(Math.sin(d*46)*3*Math.max(0, 1 - d/MOTION.shake)), a = Math.min(1, d/.05)*(d > MOTION.deny - .25 ? (MOTION.deny - d)/.25 : 1);

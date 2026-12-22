@@ -8,7 +8,9 @@
      - run.talAt: the tally as a fight began (talFight), so the live meter shows this fight; run.talEnd: when it ended,
        for the meter's linger.
    Read only: no die drawn, nothing the fight reads, so every outcome, stream and seed is exactly as without it (METER.on
-   false turns it off for the checks' comparison, tools/police/meter407.mjs). The Master Emeritus is never ranked.
+   false turns it off for the checks' comparison, tools/police/meter407.mjs). The Master Emeritus is ranked in a raid (the
+   hall's defence, a coalition's ride) like anyone else in it (422, the user, 23 Dec: "don't see him or see him listed in the damage rankings ever"),
+   nowhere else.
    The summary (meterOut) rides on the run's result: names and numbers, top few, never a blow's log. */
 export const METER = {on: true, top: 5, many: 10, manyAt: 4, heal: 3, took: 2, linger: 6, keep: 3};
 
@@ -53,7 +55,7 @@ export function sideOf(run, u){
 export function meterOf(run, o){ const T = run.tal; if (!T) return null; const A = o && o.fight ? run.talAt : null, units = new Map();
   for (const h of run.heroes) units.set(h.id, h); if (run.raid) for (const f of run.foes) if (f.hh) units.set(f.id, f);
   const G = new Map(), gk = s => s ? 'g:' + s.id : 'ours';
-  const list = (M, B, key) => { const out = []; for (const id in M){ const v = M[id] - (B ? B[id] || 0 : 0); if (!(v >= 1)) continue; const u = units.get(+id); if (!u || u.emeritus) continue;
+  const list = (M, B, key) => { const out = []; for (const id in M){ const v = M[id] - (B ? B[id] || 0 : 0); if (!(v >= 1)) continue; const u = units.get(+id); if (!u || (u.emeritus && !run.raid)) continue;
       const side = sideOf(run, u), k = gk(side); let q = G.get(k); if (!q){ q = {id: side ? side.id : null, name: side ? side.name : null, ours: !side, d: 0, h: 0, t: 0}; G.set(k, q); } if (!q.name && side && side.name) q.name = side.name; q[key] += v;
       out.push({id: +id, name: u.name, v: Math.round(v), side}); }
     return out.sort((a, b) => b.v - a.v || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)); };
