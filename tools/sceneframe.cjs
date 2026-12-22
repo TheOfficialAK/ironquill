@@ -268,6 +268,7 @@ const SETUP = {
           return {fr: fr.join(' '), all: top(m), big: top(big), samp: SAMP}; }, process.env.DIRTY);
         if (DS) console.log('   40 frames (F full, p patched, r rest, d direct; % of the view changed): ' + DS.fr + '\n   changed (counts over 40): ' + DS.all + '\n   in frames over 30%: ' + (DS.big || 'none')); if (DS && DS.samp.length) console.log('   samples, two frames:\n     ' + DS.samp.join('\n     ')); }
       const GP = await p.evaluate(() => { const G = globalThis.__IQ_GUARD; return {f: G.fc.length, p: Object.assign({}, G.parts)}; }); if (GP.f) console.log('   layers a frame: ' + Object.entries(GP.p).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + Math.round(v/GP.f)).join(', ')); }
+    if (INFO){ const X = await p.evaluate(() => globalThis.__IQ_PROBE ? globalThis.__IQ_PROBE() : null); if (X) console.log('   probe: ' + X); }      // (a probe's own reading, set up in its POST_EVAL)
     // the still frame's own self-check (view/stillframe.js STILL.verify): each patched picture laid again whole and compared,
     // pixel for pixel, over a second; a patch left stale fails (iq-m5-405)
     const VF = await p.evaluate(async () => { const S = globalThis.__IQ_STILLFRAME; if (!S) return null; const c0 = S.n.checked || 0, o0 = S.n.off || 0; S.verify = true; await new Promise(r => setTimeout(r, 1000)); S.verify = false; return {checked: (S.n.checked || 0) - c0, off: (S.n.off || 0) - o0}; });
