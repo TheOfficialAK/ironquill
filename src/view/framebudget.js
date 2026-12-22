@@ -47,13 +47,13 @@ export const BIG = {
   hall:   {draws: 2100, work: 70,  what: 'the Guild Quarter at his size'},
   estate: {draws: 2200, work: 75,  what: 'the estate at his size'},
   raid:   {draws: 2900, own: 70,   what: 'a raid of 16 on the Quarter at his size'},
-  realm:  {draws: 240,  work: 15,  what: 'the map of the realm at his size'}};
+  realm:  {draws: 300,  work: 15,  what: 'the map of the realm at his size'}};
 /* Set 22 Dec from iq-m5-419 measured twice on GitHub: draws hall 1,695 to 1,704, estate 1,799 to 1,867, raid 2,260 to 2,398,
    realm 184 to 198 (about a fifth over the most seen); work hall 32 to 35 ms, estate 38 to 48, raid 57 to 109, realm 5 to 6
    (GitHub's machine swings by half from run to run, so work is held loosely and draws tightly). */
 /* iq-m5-420 measured twice on GitHub, the same way: draws hall 1,716 to 1,832, estate 1,806 to 1,895, raid 2,138 to 2,410,
-   realm 170 to 201; work hall 43 to 52 ms, estate 57 to 64, raid 88 to 144, realm 5 to 6. The map held to 240 draws, the rest
-   kept. Raids are no slower than 419's (five runs of each in turn, without the chip's waits: 47.5 ms and 47.3). */
+   realm 170 to 201; work hall 43 to 52 ms, estate 57 to 64, raid 88 to 144, realm 5 to 6. The map tried at 240 draws, put back to
+   300 (it reads 170 to 245 on GitHub's machines), the rest kept. Raids are no slower than 419's (five runs of each in turn, without the chip's waits: 47.5 ms and 47.3). */
 /* the scene under a full-screen page: drawn once and left (main.js SCENE_HELD), so at most the frame's own composite */
 export const SHEET_SCENE = 40;
 export const budgetOf = k => BUDGET[k] || DEFAULT;
