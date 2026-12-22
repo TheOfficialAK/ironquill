@@ -145,7 +145,7 @@ class Chip {
   dims(W, H){ if (W === this.W && H === this.H) return; this.flush(); this.W = W; this.H = H; const gl = this.gl; gl.viewport(0, 0, W, H); gl.uniform2f(this.uS, 2/Math.max(1, W), 2/Math.max(1, H)); this.sc = -1; }
   /* drawing moved to a layer kept on the chip (T, a GLCanvas) or back to the screen (null) */
   target(T){ const gl = this.gl; this.flush(); if (T && (!T.fbo || T.tw !== T.width || T.th !== T.height)) this.alloc(T);
-    if (T && this.tex !== null){ gl.bindTexture(gl.TEXTURE_2D, null); this.tex = null; }      // (nothing bound to sample from may be the layer being drawn into: WebGL refuses every draw while its own texture is bound, a feedback loop)
+    if (T){ gl.bindTexture(gl.TEXTURE_2D, null); this.tex = null; }      // (nothing bound to sample from may be the layer being drawn into: WebGL refuses every draw while its own texture is bound, a feedback loop. Always, not only when tex says something is bound: another layer let go sets tex null with this one still bound, 419, and two such errors sent the game to Classic)
     gl.bindFramebuffer(gl.FRAMEBUFFER, T ? T.fbo : null); this.fb = T; this.dims(T ? T.tw : this.cvW, T ? T.th : this.cvH); }
   /* a layer's texture, made or made again at its size (at least a pixel: a layer let go is kept a pixel across) */
   alloc(T){ const gl = this.gl; this.flush(); if (T.tex) gl.deleteTexture(T.tex); if (!T.fbo) T.fbo = gl.createFramebuffer();
@@ -155,8 +155,8 @@ class Chip {
     const r = this.recOf(T); r.tex = T.tex; r.fbo = T.fbo; r.px = w*h; GL.texMB = this.memMB(); }
   /* a layer let go (its width or height set to 0): its texture given back to the chip at once, not kept till it is drawn again */
   drop(T){ const r = T.rec; if (!r || !this.recs.delete(r)) return; r.tex = r.stex = r.fbo = null; r.px = r.spx = 0; if (!this.lost){ const gl = this.gl; this.flush(); if (this.fb === T){ gl.bindFramebuffer(gl.FRAMEBUFFER, null); this.fb = null; this.dims(this.cvW, this.cvH); }
-      if (T.tex) gl.deleteTexture(T.tex); if (T.scratchTex) gl.deleteTexture(T.scratchTex); if (T.fbo) gl.deleteFramebuffer(T.fbo); this.tex = null; }
-    T.fbo = T.tex = T.scratchTex = null; T.tw = T.th = -1; T.slot = null; GL.texMB = this.memMB(); }
+      if (T.tex) gl.deleteTexture(T.tex); if (T.scratchTex) gl.deleteTexture(T.scratchTex); if (T.fbo) gl.deleteFramebuffer(T.fbo); }
+    if (this.tex === T.tex || this.tex === T.scratchTex) this.tex = null; T.fbo = T.tex = T.scratchTex = null; T.tw = T.th = -1; T.slot = null; GL.texMB = this.memMB(); }
   /* where a picture lies on the chip, copied there if it is new or was painted again since */
   slotOf(img){ if (img.__glLayer){ if (img.chip !== this) return null; if (!img.fbo || img.tw !== img.width || img.th !== img.height) this.alloc(img); return img.slot; }      // (a layer kept on the chip: drawn straight from its texture, never copied)
     const w = img.width | 0, h = img.height | 0; if (!(w > 0 && h > 0) || img.complete === false) return null; const v = img.__v || 0; let s = this.slots.get(img);
