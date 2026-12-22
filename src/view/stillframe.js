@@ -246,7 +246,7 @@ export function piece(R, C, key, f, count, fr, L){
   const imgs = () => { for (const o of e.ops) if (o.img !== o._i0) return false; return true; }, paths = () => !e.oldPath || R.ph[0] === e.p0[0] && R.ph[1] === e.p0[1];
   if (W){ const r = !e ? 'new' : e.ok < PIECES.trust ? 'untrusted' : fr >= e.next ? 'due' : R.stack.length !== e.sd ? 'stack' : !paths() ? 'path' : !leans(R.st, e) ? 'start' : !imgs() ? 'img' : 'kept'; W[r] = (W[r] || 0) + 1; }      /* (tools: why a piece was asked, PIECES.why) */
   if (e && e.ok >= PIECES.trust && fr < e.next && R.stack.length === e.sd && paths() && leans(R.st, e) && imgs()){
-    for (const o of e.ops){ const c = Object.assign({}, o); R.ops.push(c); const img = o.img; if (img && img.getContext){ img.__rf = fr; let Q = R.refs.get(img); if (!Q) R.refs.set(img, Q = []); Q.push(c); } }
+    for (const o of e.ops){ R.ops.push(o); const img = o.img; if (img && img.getContext){ img.__rf = fr; let Q = R.refs.get(img); if (!Q) R.refs.set(img, Q = []); Q.push(o); } }      /* (the very entries, not copies, iq-m5-420: the frame's diff then knows them by themselves) */
     if (e.lab && L) for (const q of e.lab) L.push(Object.assign({}, q));
     if (e.wEnd.length){ const st = Object.assign({}, R.st); st._h = null; st._hi = null; st._hx = null; for (const k of e.wEnd) st[k] = e.s1[k]; R.st = st; }
     R.own = false; R.path = e.path.slice(); R.pb = e.pb && e.pb.slice(); R.ph = e.p1; PIECES.n.kept++; return; }
@@ -344,7 +344,14 @@ export function stillEnd(V, R, g){
   // each entry's key with the one before it: anything that moved in the order is new
   /* (as numbers, not a string made for each entry, iq-m5-419: a match is then checked whole, so two that only share the number
      are never taken for the same) */
-  for (let i = 0; i < ops.length; i++){ const o = ops[i], pc = i ? ops[i - 1].c1 : 0; o.pc = pc; o.h = (Math.imul(o.c1 ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(o.c2, 0xc2b2ae35) ^ Math.imul(pc, 0x27d4eb2f)) >>> 0; }
+  /* (an entry carried over from the last frame by a piece kept is the same object: it is the same unless what is before it moved,
+     so only the rest are matched by their keys, iq-m5-420. __in: the frame's list it was in; __u: this frame has seen it; __mv: 0 the
+     same, 1 carried but moved in the order, 2 drawn anew) */
+  const GEN = K.gen || 0, FR = STILL.frame;
+  for (let i = 0; i < ops.length; i++){ const o = ops[i], pc = i ? ops[i - 1].c1 : 0;
+    if (GEN && o.__in === GEN && o.__u !== FR){ o.__mv = o.pc === pc ? 0 : 1; if (o.__mv){ o.pc = pc; o.h = (Math.imul(o.c1 ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(o.c2, 0xc2b2ae35) ^ Math.imul(pc, 0x27d4eb2f)) >>> 0; } }
+    else { o.__mv = 2; o.pc = pc; o.h = (Math.imul(o.c1 ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(o.c2, 0xc2b2ae35) ^ Math.imul(pc, 0x27d4eb2f)) >>> 0; }
+    o.__u = FR; }
   const gpu = !!g.__gpu; if (K.cv && (!!K.cv.__glLayer !== gpu || (gpu && K.cv.chip !== g.chip))) letGo(K), K.cv = null;      // (drawn on the chip and now not, or on another chip: made again)
   const opsIn = !!K.ops, sized = !K.cv || K.cv.width !== W || K.cv.height !== H;
   if (!K.cv || K.cv.width !== W || K.cv.height !== H){ if (gpu && K.cv){ K.cv.width = W; K.cv.height = H; } else K.cv = gpu ? g.layer(W, H) : mk(W, H); K.ops = null; }
@@ -353,11 +360,11 @@ export function stillEnd(V, R, g){
   const X = K.cv && K.cv.getContext('2d'); if (!X){ for (const o of ops){ const A = {}; lay(g, o, A); } return; }
   const first = !K.ops; let full = first || R.bad > 0, TS = STILL.tile, tw = Math.ceil(W/TS), th = Math.ceil(H/TS), mark = null, nd = 0;
   if (R.bad) STILL.n.bad++;
-  if (!full){ const old = new Map(); for (const o of K.ops){ const L = old.get(o.h); if (L) L.push(o); else old.set(o.h, [o]); }
+  if (!full){ const old = new Map(); for (const o of K.ops){ if (o.__u === FR) continue; const L = old.get(o.h); if (L) L.push(o); else old.set(o.h, [o]); }
     mark = new Uint8Array(tw*th); const dirty = b => { const x0 = Math.max(0, Math.floor(b[0]/TS)), y0 = Math.max(0, Math.floor(b[1]/TS)), x1 = Math.min(tw - 1, Math.floor(b[2]/TS)), y1 = Math.min(th - 1, Math.floor(b[3]/TS));
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++){ const i = y*tw + x; if (!mark[i]){ mark[i] = 1; nd++; } } };
     const DBG = STILL.debug ? (STILL.dbg = []) : null;
-    for (const o of ops){ const L = old.get(o.h), q = L && L.length ? L[L.length - 1] : null;
+    for (const o of ops){ if (o.__mv === 0) continue; if (o.__mv === 1){ dirty(o.bb); if (DBG) DBG.push(o); continue; } const L = old.get(o.h), q = L && L.length ? L[L.length - 1] : null;
       if (q && q.c1 === o.c1 && q.c2 === o.c2 && q.pc === o.pc) L.pop(); else { dirty(o.bb); if (DBG) DBG.push(o); } }
     for (const L of old.values()) for (const o of L) dirty(o.bb);
     STILL.nd = nd/(tw*th); if (nd > STILL.maxDirty*tw*th) full = true; if (DBG) (STILL.dbgs || (STILL.dbgs = [])).push({nd: STILL.nd, ops: DBG, prev: K.ops}); }
@@ -386,7 +393,7 @@ export function stillEnd(V, R, g){
     X.clip(); X.clearRect(0, 0, W, H); let n = 0; for (const o of ops) if (hit(o.bb)){ lay(X, o, A); n++; } X.restore(); STILL.n.replayed += n; }
   if (STILL.verify && !full && nd){ if (gpu) verifyGL(g, K.cv, ops, W, H); else verify(K.cv, ops, W, H); }      // (tools: the patched picture against the frame laid whole)
   if (prevSnaps) unspare(prevSnaps);      // (the layers kept for the last frame's entries: none of this frame's draws them)
-  K.ops = ops;
+  K.ops = ops; K.gen = GEN + 1; for (const o of ops) o.__in = K.gen;
   if (full && !first){ if (++K.fulls >= STILL.busy.after){ K.fulls = 0; K.rest = STILL.busy.rest; } } else K.fulls = 0;      // (too busy to patch: rest)
   // the kept picture on the screen, in plain settings; then the screen given the settings the scene had reached
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.filter = 'none'; g.shadowColor = 'rgba(0, 0, 0, 0)'; g.shadowBlur = 0; g.drawImage(K.cv, 0, 0); g.restore();
