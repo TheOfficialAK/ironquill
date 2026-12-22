@@ -44,7 +44,8 @@ export function gmark(name){ const C = COUNT, n = C.n; if (C.cur) C.parts[C.cur]
    world.js (the ground's painting a frame) */
 export const SHED = globalThis.__IQ_SHED = {lv: 0, wx: 1, bake: 1};
 /* (iq-m5-419; the owner: "never cut or dim effects for speed", "Keep every spark"): a step only paints the ground's new
-   chunks more slowly a frame (bake), never thins the rain, the sparks or the moving lights; wx stays whole for older readers */
+   chunks more slowly a frame (bake), never thins the rain, the sparks, the moving lights or, on the graphics chip, the lights'
+   soft shadows (world.js shadeK, iq-m5-421); wx stays whole for older readers */
 const STEPS = [{wx: 1, bake: 1}, {wx: 1, bake: .7}, {wx: 1, bake: .5}, {wx: 1, bake: .3}];
 const dev = () => typeof location !== 'undefined' && /[?&]dev=1/.test(location.search) && !/[?&]guard=1/.test(location.search);
 

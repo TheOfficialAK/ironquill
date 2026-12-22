@@ -1738,7 +1738,7 @@ export class WorldView {
     // shadows thrown by the lights (the soft light): in the dark, and in the hall, a town or on the road from dusk, everyone
     // and every solid thing near a light throws a short soft shadow away from the strongest one or two lights that see
     // them (by day only the sun's own shadow, as ever)
-    const shadeK = soft && SHED.lv < 2 ? (!open ? 1 : Math.max(0, Math.min(1, (140 - dim)/50))) : 0;      // (the frame guard's second step: no soft shadows from the lights, view/frameguard.js)
+    const shadeK = soft && (SHED.lv < 2 || g.__gpu) ? (!open ? 1 : Math.max(0, Math.min(1, (140 - dim)/50))) : 0;      /* (the frame guard's second step sheds them in Classic only: on the graphics chip the soft shadows stay, however late a frame runs; the owner: never cut or dim effects for speed) */
     gmark('shadows');
     const tS0 = performance.now(), QS = Q();
     if (shadeK > 0 && LS.length){
