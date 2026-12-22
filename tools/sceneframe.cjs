@@ -141,6 +141,7 @@ const SETUP = {
     const C = g.realm.tourney && g.realm.tourney.cur; if (!C || !C.show) return null; C.show[0].start = g.clock; for (let k = 1; k < C.show.length; k++) C.show[k].start = C.show[k - 1].start + C.show[k - 1].time + TY.TOURNEY.gap;
     q.hud.modal = null; q.hud.watchScene = false; q.hud.open({k: 'realm'}); q.setSpeed(1); await wait(2500); q.hud.watchScene = true; q.hud.modal = null; await wait(9000);
     return q.hud.mode === 'scene' ? 'the first of ' + C.show.length + ' bouts, watched' : null;`,
+  // (at his size at the hall's usual zoom, main.js ZOOM.hall: after the estate the raid was left seen whole, 4,600 draws, not the 2,300 its budget was set from)
   // a raid on the Guild Quarter, watched (as tools/raidhallshots.cjs): ten raiders at 40 against eight at 30
   raid: () => `const g = q.guild, IT = await import('/src/sim/items.js'), RG = await import('/src/sim/rng.js'), r = RG.rng(3), kit = (c, lv) => IT.starterKit(r, c, lv);
     q.run = null; g.realm.trip = null; g.realm.seatAsk = null; g.realm.welcomed = true; g.realm.rank = ${BIG ? "'A'" : "'B'"}; q.hud.watchScene = false;
@@ -149,7 +150,7 @@ const SETUP = {
       defenders: Array.from({length: ${+process.env.RAIDN || 8}}, (_, i) => ({name: names[i % 8] + (i < 8 ? '' : ' ' + (i >> 3)), cls: cls[i % 8], lv: 30, acumen: .7, post: i ? 'home' : 'guard', room: 'great', gear: kit(cls[i % 8], 30)})),
       raiders: Array.from({length: ${+process.env.RAIDERS || 10}}, (_, i) => ['knight', 'berserker', 'mage', 'ranger', 'cleric', 'rogue', 'knight', 'paladin', 'berserker', 'warlock'][i % 10]).map(cl => ({cls: cl, lv: 40})), rival: {name: 'The Iron Pact', cols: ['#a02020', '#e0c040']}};
     const RR = g.realm.raids || (g.realm.raids = {}); RR.replays = (RR.replays || []).concat([{at: 777000, day: 1, name: 'The Iron Pact', cols: inputs.rival.cols, won: false, inputs}]);
-    q.hud.modal = null; q.hud.onWatchRaid(777000); q.setSpeed(4);
+    q.hud.modal = null; ${BIG ? "q.zoom(.8, 'hall'); " : ''}q.hud.onWatchRaid(777000); q.setSpeed(4);
     let up = 0; for (let k = 0; k < 160; k++){ await wait(150); const rr = q.raidRun; if (!rr || !rr.raid) continue; const fo = (rr.foes || []).filter(f => f.alive && f.aware).length; up = fo; if (rr.inFight && fo >= 3) break; }
     q.setSpeed(1); const rr = q.raidRun; return rr && rr.raid ? 'raid on the Quarter, ' + (rr.inFight ? 'in a fight, ' : '') + up + ' raiders up' : null;`,
   // the Ashfall War watched, a minute and a half in
@@ -177,6 +178,13 @@ const SETUP = {
   await p.evaluate(() => { const g = window.__iq.guild; g.realm.welcomed = true; setInterval(() => { const A = g.realm.seatAsk; if (A && !A.answer) A.answer = 'later'; }, 300); });
   if (BIG) console.log('guild grown to the owner\'s size: ' + await p.evaluate(GROW));      /* (BIG=1: as tools/sceneframe.cjs's GROW says) */
   if (process.env.POST_EVAL) await p.evaluate(process.env.POST_EVAL);      // (a probe's own switch set in the game itself, e.g. a setting: POST_EVAL='__iq.guild.settings.tcrowd = 1')
+  /* the frame's own work without the time inside the chip's calls (framebudget.js BIG `own`): every WebGL call timed, each frame's share
+     taken from its work, every frame of the seconds work() reads kept (the meter keeps only the last one's). Put in here, before the
+     scenes: put in just before the reading, the browser had not yet settled on the changed calls and a good raid read 74 to 96 ms, not 50 */
+  if (BIG) await p.evaluate(() => { const M = globalThis.__IQ_FM, P = WebGL2RenderingContext.prototype, now = () => performance.now(), own = globalThis.__IQ_OWN = []; let gl = 0, deep = 0, g0 = null, t0 = M.t0;
+    for (const k of Object.getOwnPropertyNames(P)){ const D = Object.getOwnPropertyDescriptor(P, k), f = D && D.value; if (typeof f !== 'function' || k === 'constructor') continue;
+      P[k] = function(...a){ if (deep) return f.apply(this, a); deep = 1; const t = now(); try { return f.apply(this, a); } finally { gl += now() - t; deep = 0; } }; }
+    Object.defineProperty(M, 't0', {get: () => t0, set: v => { t0 = v; g0 = gl; }, configurable: true, enumerable: true}); const push = M.ms.push; M.ms.push = function(v){ if (g0 != null) own.push(v - (gl - g0)); return push.call(this, v); }; });
   const cdp = await c.newCDPSession(p);
   // the interface's calls apart (hud.draw); the rest of the frame is the scene's, its bakes and the frame's composite
   await p.evaluate(() => { const H = window.__iq.hud, D = globalThis.__DF, hd = H.draw; H.draw = function(...a){ const was = D.part; D.part = 'hud'; try { return hd.apply(this, a); } finally { D.part = was; } }; });
@@ -185,17 +193,8 @@ const SETUP = {
       if (t - t0 < secs*1000) requestAnimationFrame(tick); else { const med = A => { A = A.slice(1).sort((x, y) => x - y); return A[A.length >> 1]; }, F = fr.slice(1).sort((x, y) => x - y), W = dc.map((v, i) => v - dh[i]);
         res({n: F.length, p50: +F[F.length >> 1].toFixed(1), p95: +F[Math.floor(F.length*.95)].toFixed(1), max: +F[F.length - 1].toFixed(1), calls: med(dc), hud: med(dh), world: med(W)}); } };
     requestAnimationFrame(tick); }), secs);
-  const work = secs => p.evaluate(secs => new Promise(res => { const M = globalThis.__IQ_FM; const S = window.__iq.guild.settings = Object.assign({}, window.__iq.guild.settings || {}, {meter: true});
+  const work = secs => p.evaluate(secs => new Promise(res => { const M = globalThis.__IQ_FM; if (globalThis.__IQ_OWN) globalThis.__IQ_OWN.length = 0; const S = window.__iq.guild.settings = Object.assign({}, window.__iq.guild.settings || {}, {meter: true});
     setTimeout(() => { const ms = M.ms.slice().sort((a, b) => a - b); S.meter = false; res(ms.length ? +ms[ms.length >> 1].toFixed(1) : null); }, secs*1000); }), secs);
-  /* the frame's own work without the time inside the chip's calls (framebudget.js BIG `own`): every WebGL call timed for those seconds,
-     each frame's share taken from its work, the median of all the frames (the meter keeps only the last second's) */
-  const ownWork = secs => p.evaluate(async secs => { const M = globalThis.__IQ_FM, P = WebGL2RenderingContext.prototype, now = () => performance.now(), was = [], own = []; let gl = 0, deep = 0, g0 = null, t0 = M.t0;
-    for (const k of Object.getOwnPropertyNames(P)){ const D = Object.getOwnPropertyDescriptor(P, k), f = D && D.value; if (typeof f !== 'function' || k === 'constructor') continue; was.push([k, D]);
-      P[k] = function(...a){ if (deep) return f.apply(this, a); deep = 1; const t = now(); try { return f.apply(this, a); } finally { gl += now() - t; deep = 0; } }; }
-    Object.defineProperty(M, 't0', {get: () => t0, set: v => { t0 = v; g0 = gl; }, configurable: true, enumerable: true}); const push = M.ms.push; M.ms.push = function(v){ if (g0 != null) own.push(v - (gl - g0)); return push.call(this, v); };
-    const S = window.__iq.guild.settings = Object.assign({}, window.__iq.guild.settings || {}, {meter: true}); await new Promise(r => setTimeout(r, secs*1000)); S.meter = false;
-    delete M.ms.push; Object.defineProperty(M, 't0', {value: t0, writable: true, configurable: true, enumerable: true}); for (const [k, D] of was) Object.defineProperty(P, k, D);
-    own.sort((a, b) => a - b); return {n: own.length, ms: own.length ? +own[own.length >> 1].toFixed(1) : null}; }, secs);
   const prof = async secs => { await p.evaluate(() => { const D = globalThis.__DF; D.prof = {a: {}, b: {}, k: {}, cv: {}, l: {}, f: 0}; const P = D.prof, tick = () => { if (D.prof !== P) return; P.f++; requestAnimationFrame(tick); }; requestAnimationFrame(tick); }); await p.waitForTimeout(secs*1000);
     return p.evaluate(() => { const P = globalThis.__DF.prof; globalThis.__DF.prof = null; const f = Math.max(1, P.f), top = (O, n) => Object.entries(O).sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => [k, Math.round(v/f)]); return {a: top(P.a, 18), k: top(P.k, 6), cv: top(P.cv, 6), l: top(P.l, 26)}; }); };
   const cvRate = async secs => { const a = await p.evaluate(() => { const D = globalThis.__DF; D.cvw = {}; return D.cv; }); await p.waitForTimeout(secs*1000);
@@ -243,7 +242,7 @@ const SETUP = {
       const top = (O, n) => Object.entries(O).filter(([k]) => /\.js:/.test(k)).sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => `${Math.round(v)} ${k}`).join(' | ');
       console.log('   running 4 s, the most time (self): ' + top(self, 24)); if (process.env.LINEPROF){ const LT = {}; for (const n of PF.nodes){ const k = name(n); if (!/(world|stillframe|hallmap|glbatch)\.js:/.test(k)) continue; for (const t of n.positionTicks || []){ const kk = k.replace(/:\d+$/, '') + ':' + t.line; LT[kk] = (LT[kk] || 0) + t.ticks; } }
         console.log('   lines with the most samples (self): ' + Object.entries(LT).sort((a, b) => b[1] - a[1]).slice(0, 60).map(([k, v]) => v + ' ' + k).join(' | ')); }      /* (LINEPROF=1: a probe's own, where inside the drawing the time goes) */ console.log('   running 4 s, the most time (with callees): ' + top(tot, 40)); }
-    const F = await frames(2), L0 = await lru(), CV = await cvRate(3), L1 = await lru(), wk = LIGHT ? null : await work(3), BG = BIG ? BUD.G[BKEY[kind] || kind] : null, own = BG && BG.own ? await ownWork(3) : null;
+    const F = await frames(2), L0 = await lru(), CV = await cvRate(3), L1 = await lru(), wk = LIGHT ? null : await work(3), BG = BIG ? BUD.G[BKEY[kind] || kind] : null, own = BG && wk != null ? await p.evaluate(() => { const A = globalThis.__IQ_OWN.slice().sort((a, b) => a - b); return {n: A.length, ms: A.length ? +A[A.length >> 1].toFixed(1) : null}; }) : null;
     if (PROFILE || CV.rate > b.cv){ const d = L1.map(c => { const o = L0.find(x => x.name === c.name) || {drops: 0}; return [c.name, c.drops - o.drops, Math.round(c.px/1e3) + 'k/' + Math.round(c.budget/1e3) + 'k']; }).filter(r => r[1] > 0); console.log('   caches letting go in 3 s: ' + (d.map(r => r.join(' ')).join(' | ') || 'none'));
       const PT = await p.evaluate(() => { const P = globalThis.__IQ_PAINTED; if (!P || !P.trace) return null; const T = P.trace, by = {}; P.trace = null;
         for (const t of T){ const [key, st] = t.includes(' | ') ? t.split(' | ') : ['', t], fr = String(st).split(' < ').slice(0, 3).map(l => l.replace(/:\d+$/, '')).join(' < '), k = key.split('|')[0] + ' @ ' + fr; by[k] = (by[k] || 0) + 1; }
@@ -287,10 +286,10 @@ const SETUP = {
     /* at his size (BIG=1, iq-m5-419: framebudget.js BIG): the guard's own count a frame and the processor's work, judged on the chip
        too; what is held and seen printed for every such scene */
     if (BG){ const GP = await p.evaluate(async () => { const C = globalThis.__IQ_COUNT, F = []; let n = C.n; for (let i = 0; i < 40; i++){ await new Promise(r => requestAnimationFrame(r)); F.push(C.n - n); n = C.n; } F.sort((a, b) => a - b); return F[F.length >> 1]; });
-      const w2 = wk != null ? wk : await work(3); console.log(`   at his size: ${GP} draws a frame (at most ${BG.draws}), work p50 ${w2} ms${own ? `, its own without the chip's calls ${own.ms} ms over ${own.n} frames (at most ${BG.own})` : ` (at most ${BG.work})`}`);
+      const w2 = wk != null ? wk : await work(3); console.log(`   at his size: ${GP} draws a frame (at most ${BG.draws}), work p50 ${w2} ms${BG.work ? ` (at most ${BG.work})` : ''}${own ? `, its own without the chip's calls ${own.ms} ms over ${own.n} frames${BG.own ? ` (at most ${BG.own})` : ''}` : ''}`);
       if (GP > BG.draws){ bad++; console.log(`   over its budget at his size: ${GP} draws a frame, ${BG.draws} allowed for ${BG.what} (view/framebudget.js BIG)`); }
-      if (own && !(own.n >= 10)){ bad++; console.log(`   the frame's own work could not be read: ${own.n} frames in 3 s, 10 needed`); }
-      else if (own && own.ms > BG.own){ bad++; console.log(`   the frame's work too long at his size: ${own.ms} ms of its own, ${BG.own} allowed for ${BG.what} (view/framebudget.js BIG)`); }
+      if (BG.own && !(own && own.n >= 10)){ bad++; console.log(`   the frame's own work could not be read: ${own ? own.n : 0} frames in 3 s, 10 needed`); }
+      else if (BG.own && own.ms > BG.own){ bad++; console.log(`   the frame's work too long at his size: ${own.ms} ms of its own, ${BG.own} allowed for ${BG.what} (view/framebudget.js BIG)`); }
       if (w2 > BG.work){ bad++; console.log(`   the frame's work too long at his size: ${w2} ms, ${BG.work} allowed for ${BG.what} (view/framebudget.js BIG)`); } }
     if (wk != null && wk > (b.work || MAX_WORK) && JUDGE_WORK && !BG){ bad++; console.log(`   the frame's work too long: ${wk} ms, ${b.work || MAX_WORK} allowed for ${b.what}`); }
     if (CV.rate > b.cv){ bad++; console.log(`   over its budget: ${CV.rate} canvases made a second, ${b.cv} allowed for ${b.what} (view/framebudget.js), by ${CV.top.map(([k, n]) => k + ' ' + n).join(' | ')}`); }
