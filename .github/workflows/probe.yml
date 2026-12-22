@@ -16,7 +16,11 @@ env:
   PORT: 8765
 jobs:
   probe:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include: [{os: macos-latest, engine: webkit}, {os: macos-15, engine: webkit}, {os: macos-14, engine: webkit}, {os: ubuntu-latest, engine: webkit}]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -27,8 +31,29 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: .github/ci/install-tools.sh
+      - if: matrix.engine == 'chromium'
+        run: .github/ci/install-tools.sh
+      - if: matrix.engine == 'webkit'
+        run: |
+          sudo mkdir -p "$NODE_TOOLS" && sudo chown "$(id -u):$(id -g)" "$NODE_TOOLS"
+          npm install --prefix "$NODE_TOOLS" --no-audit --no-fund --loglevel=error playwright@1.63.0
+          "$NODE_TOOLS/node_modules/.bin/playwright" install ${{ runner.os == 'Linux' && '--with-deps' || '' }} webkit
       - run: |
           nohup python3 -m http.server "$PORT" > /tmp/http.log 2>&1 &
           for i in $(seq 1 30); do curl -s -f -o /dev/null "http://localhost:$PORT/src/main.js" && break; sleep 1; done
-      - run: node .github/ci/probe.cjs "$PORT" || true
+      - run: |
+          git fetch -q --depth 1 origin 6a58f0d259c2f767a476a9bb92a98b4c3ca44e0a fb49f9b64ae9d4387849b71d7625453bf7c7bbfc
+          for x in "8771 6a58f0d259c2f767a476a9bb92a98b4c3ca44e0a" "8772 fb49f9b64ae9d4387849b71d7625453bf7c7bbfc" "8773 HEAD"; do set -- $x; git worktree add -q --detach /tmp/w$1 $2; (cd /tmp/w$1 && nohup python3 -m http.server $1 > /dev/null 2>&1 &); done; sleep 3
+          node .github/ci/selftest.cjs
+        env:
+          ENGINE: ${{ matrix.engine }}
+      - if: runner.os == 'macOS'
+        run: WARM=6000 LIST=dungeon,hall,raid node .github/ci/probe.cjs "$PORT" || true
+        env:
+          ENGINE: ${{ matrix.engine }}
+      - if: runner.os == 'macOS'
+        run: git fetch --depth 1 origin 6a58f0d259c2f767a476a9bb92a98b4c3ca44e0a || true
+      - if: runner.os == 'macOS'
+        run: git checkout 6a58f0d259c2f767a476a9bb92a98b4c3ca44e0a -- src index.html sw.js && WARM=6000 LIST=dungeon,hall,raid node .github/ci/probe.cjs "$PORT" || true
+        env:
+          ENGINE: ${{ matrix.engine }}
