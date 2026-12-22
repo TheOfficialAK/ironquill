@@ -101,6 +101,7 @@ const PKEYS = Object.keys(PROPS);
 const freshState = () => Object.assign({m: [1, 0, 0, 1, 0, 0], sc: null, cx: false, dash: []}, PROPS);
 
 /* the chip's side: the program, the list of corners, the texture pages */
+const SCRATCH_REST = 60;      // (frames a layer's scratch canvas is kept at its size after its last use)
 class Chip {
   constructor(cv, layers){
     const gl = cv.getContext('webgl2', {alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: true, powerPreference: 'high-performance'});
@@ -122,7 +123,7 @@ class Chip {
     this.scratchTex = null; this.sW = 0; this.sH = 0; this.L = -1; this.B = new Float32Array([-2, -2, 3, 3]); this.fb = null; this.cvW = 0; this.cvH = 0;      // (fb: the layer drawn into now, null the screen)
     /* the layers on the chip, each by a record of its textures (412): the record, not the layer, is held here, so a layer its view
        dropped is collected and its textures given back (layerGone); held here it stayed on the chip for the session */
-    this.recs = new Set(); this.layerGone = new FinalizationRegistry(r => this.freeRec(r));
+    this.awake = new Set(); this.recs = new Set(); this.layerGone = new FinalizationRegistry(r => this.freeRec(r));
     this.LAYERS = layers || LAYERS; this.lastReset = -1e9; if (!this.makePages(this.LAYERS)) throw new Error('the pages could not be made');      // (unit 0 the pages for good, unit 1 whatever single texture is drawn from)
     this.newPage(); if (!layers) MAIN.chip = this; }      // (the screen's chip, the one the ceiling keeps: the self-test's own are made with a depth and lost at once)
   newPage(){ const P = {t: this.arr, layer: this.pages.length, x: 0, y: 0, h: 0, gen: 0, f: FR.n}; this.pages.push(P); this.curP = P; GL.pages = this.pages.length;
@@ -136,6 +137,10 @@ class Chip {
   recOf(T){ let r = T.rec; if (!r){ r = T.rec = {ref: new WeakRef(T), tex: null, fbo: null, stex: null, px: 0, spx: 0}; this.layerGone.register(T, r); } this.recs.add(r); return r; }
   freeRec(r){ if (!this.recs.delete(r)) return; if (!this.lost){ const gl = this.gl; this.flush(); if (r.tex){ if (this.tex === r.tex) this.tex = null; gl.deleteTexture(r.tex); } if (r.stex){ if (this.tex === r.stex) this.tex = null; gl.deleteTexture(r.stex); } if (r.fbo) gl.deleteFramebuffer(r.fbo); }
     r.tex = r.stex = r.fbo = null; r.px = r.spx = 0; GPU_MEM.freed++; GL.texMB = this.memMB(); }
+  /* the layers' scratch canvases put back to a pixel, and their textures given back (419): one drawn on in a single frame (a
+     piece of floor painted once) the frame after next, one in steady use SCRATCH_REST frames after its last; all: every one */
+  scratchRest(all){ for (const C of this.awake) if ((all || C.at < FR.n - (C.at === C.wokeAt ? 1 : SCRATCH_REST)) && C.scratchDown() && C.T.rec) this.dropScratch(C.T.rec); }
+  dropScratch(r){ if (!r.stex) return; this.flush(); const T = r.ref.deref(); if (this.tex === r.stex) this.tex = null; if (!this.lost) this.gl.deleteTexture(r.stex); r.stex = null; r.spx = 0; if (T){ T.scratchTex = null; T.sW = T.sH = 0; } }
   size(W, H){ this.cvW = W; this.cvH = H; if (!this.fb) this.dims(W, H); }
   dims(W, H){ if (W === this.W && H === this.H) return; this.flush(); this.W = W; this.H = H; const gl = this.gl; gl.viewport(0, 0, W, H); gl.uniform2f(this.uS, 2/Math.max(1, W), 2/Math.max(1, H)); this.sc = -1; }
   /* drawing moved to a layer kept on the chip (T, a GLCanvas) or back to the screen (null) */
@@ -208,7 +213,7 @@ class Chip {
     if (mb + need > M.hard && PRESSURE.length && this.roomAt !== FR.n){ this.roomAt = FR.n; M.pressed++;
       for (const fn of PRESSURE){ try { fn(mb + need - M.soft, 'room'); } catch (e){} if ((mb = this.memMB()) + need <= M.hard) break; } } }
   /* at each frame's end: what the chip holds kept under the ceiling (GPU_MEM) */
-  govern(){ const M = GPU_MEM; let mb = this.memMB();
+  govern(){ const M = GPU_MEM; if (this.awake.size) this.scratchRest(); let mb = this.memMB();
     if (mb > M.soft){ this.evictBigs(mb - M.soft, FR.n - 3); mb = this.memMB(); }
     if (mb > M.soft && PRESSURE.length && FR.n - (this.pressAt ?? -1e9) >= 30){ this.pressAt = FR.n; M.pressed++;
       for (const fn of PRESSURE){ try { fn(mb - M.soft, 'ceiling'); } catch (e){} if ((mb = this.memMB()) <= M.soft) break; } }
@@ -221,7 +226,7 @@ class Chip {
     for (const fn of PRESSURE){ try { fn(Infinity, 'hidden'); } catch (e){} }
     if (this.LAYERS > M.base) this.repage(M.base);
     const gl = this.gl; if (this.scratchTex){ if (this.tex === this.scratchTex) this.tex = null; gl.deleteTexture(this.scratchTex); this.scratchTex = null; this.sW = this.sH = 0; }      // (the scratch textures made again at their size when next drawn through)
-    for (const r of this.recs){ if (!r.stex) continue; const T = r.ref.deref(); if (this.tex === r.stex) this.tex = null; gl.deleteTexture(r.stex); r.stex = null; r.spx = 0; if (T){ T.scratchTex = null; T.sW = T.sH = 0; } }
+    this.scratchRest(true); for (const r of this.recs) this.dropScratch(r);
     GL.texMB = this.memMB(); }
   use(t, blend, smooth, sc, layer, S){ const gl = this.gl; this.L = layer == null ? -1 : layer; const B = this.B; if (S){ B[0] = S.x*S.iw; B[2] = (S.x + S.w)*S.iw; if (S.flip){ B[1] = 1 - (S.y + S.h)*S.ih; B[3] = 1 - S.y*S.ih; } else { B[1] = S.y*S.ih; B[3] = (S.y + S.h)*S.ih; } } else { B[0] = B[1] = -2; B[2] = B[3] = 3; } if (t === this.arr) t = this.tex;      // (the pages are always there, on their own unit: drawing from one never changes what else is bound)
     if (t !== this.tex || blend !== this.blend || smooth !== this.smooth || sc !== this.sc){ if (this.n){ const W = GL.brk; W[t !== this.tex ? 'tex' : blend !== this.blend ? 'blend' : smooth !== this.smooth ? 'smooth' : 'clip']++;
@@ -292,18 +297,35 @@ const ID = [1, 0, 0, 1, 0, 0];
 const pack = (r, g, b, a) => ((a << 24) | (b << 16) | (g << 8) | r) >>> 0;
 const GRAD = new WeakMap();      // (the glows made here: their centre, radii and stops, WebGL stage 4)
 
+/* a layer's path laid on its scratch canvas and kept as it is laid, each call with the transform it was given under, so the
+   canvas can be sized later and the path laid again (BatchContext.scratchTo) */
+class PathKeep { constructor(C){ this.C = C; } }
+for (const k of ['closePath', 'moveTo', 'lineTo', 'quadraticCurveTo', 'bezierCurveTo', 'arc', 'arcTo', 'ellipse', 'rect', 'roundRect']) PathKeep.prototype[k] = function(...a){ const C = this.C; C.P.push([k, a, C.sm.m]); C.s[k](...a); };
+
 /* the Canvas-2D-shaped context the views draw on in GPU mode */
 export class BatchContext {
   get __gpu(){ return true; }      // (413: the still frame keeps its picture of a frame the chip draws as a layer on the chip, view/stillframe.js)
   constructor(cv, layers, chip){ this.canvas = cv; this.chip = chip || new Chip(cv, layers); this.T = cv.__glLayer ? cv : null;      // (T: a layer on the chip this context draws into, null the screen)
     this.S = document.createElement('canvas'); this.s = this.S.getContext('2d', {willReadFrequently: false});      // (drawlint: the scratch canvas, made once a GPU context and kept)
+    this.up = !this.T; this.J = []; this.P = []; this.R = this.T ? new PathKeep(this) : null; this.vw = this.vh = 0; this.at = 0;      // (a layer's scratch canvas is a pixel across till something draws on it: scratchUp)
     this.st = freshState(); this.stack = []; this.sm = null; this.smStack = []; this.path = null; this.box = null; this.grp = null; this.cv0 = -1; this.sync(); }
   /* the canvas resized (main.js fitWorld): as Canvas 2D, every setting back to its start */
   sync(){ const c = this.canvas, T = this.T, ch = this.chip; if (ch.cur !== this){ const P = ch.cur; ch.cur = this; if (P && P.grp) P.layGroup(); }      // (a layer and the screen take turns on the chip: what the other had waiting laid first, where it was going)
     if (ch.fb !== T || T && (T.tw !== T.width || T.th !== T.height)) ch.target(T);
-    if (c.__v === this.cv0 && this.S.width === c.width && this.S.height === c.height) return; this.cv0 = c.__v;
-    this.layGroup(); if (!T) ch.size(c.width, c.height); if (this.S.width !== c.width || this.S.height !== c.height){ this.S.width = c.width; this.S.height = c.height; }
+    if (c.__v === this.cv0 && (T ? this.vw === c.width && this.vh === c.height : this.S.width === c.width && this.S.height === c.height)) return; this.cv0 = c.__v;
+    this.layGroup(); if (T){ this.vw = c.width; this.vh = c.height; this.J.length = 0; this.P = []; this.S.width = this.S.height = 1; this.up = false; ch.awake.delete(this); }
+    else { ch.size(c.width, c.height); if (this.S.width !== c.width || this.S.height !== c.height){ this.S.width = c.width; this.S.height = c.height; } }
     this.st = freshState(); this.stack.length = 0; this.sm = Object.assign({m: [1, 0, 0, 1, 0, 0]}, PROPS); this.smStack.length = 0; this.chip.sc = -1; this.path = null; }
+  /* a layer's scratch canvas brought to the layer's size when something first draws on it, and back to a pixel once nothing has
+     for a while (419, the memory build: each layer kept one of its full size for good beside its picture on the chip, about a
+     quarter of all the pictures the game held, and most layers never draw on theirs). A canvas resized forgets its saves, clips
+     and path, so they are kept here (J the saves and clips still open, P the path being laid, by PathKeep) and put back */
+  scratchUp(){ this.at = FR.n; if (this.up) return; this.up = true; this.wokeAt = this.at; this.chip.awake.add(this); this.scratchTo(this.canvas.width, this.canvas.height); GL.wakes = (GL.wakes || 0) + 1; }
+  scratchDown(){ if (!this.T || !this.up || this.grp) return false; this.up = false; this.chip.awake.delete(this); this.scratchTo(1, 1); return true; }
+  scratchTo(w, h){ const s = this.s, S = this.S, sm = () => Object.assign({m: [1, 0, 0, 1, 0, 0]}, PROPS), lay = P => { s.beginPath(); for (const [k, a, m] of P){ s.setTransform(m[0], m[1], m[2], m[3], m[4], m[5]); s[k](...a); } };
+    S.width = Math.max(1, w); S.height = Math.max(1, h);
+    for (const j of this.J){ if (!j){ s.setTransform(1, 0, 0, 1, 0, 0); s.save(); continue; } lay(j.P); s.setTransform(j.m[0], j.m[1], j.m[2], j.m[3], j.m[4], j.m[5]); if (typeof j.p === 'object' && j.p) s.clip(j.p, j.rule); else s.clip(j.p); }
+    lay(this.P); s.setTransform(1, 0, 0, 1, 0, 0); this.sm = sm(); this.smStack = this.smStack.map(sm); }
   // ---- the settings
   get globalAlpha(){ return this.st.globalAlpha; } set globalAlpha(v){ this.sync(); v = +v; if (v >= 0 && v <= 1) this.st.globalAlpha = v; }
   get globalCompositeOperation(){ return this.st.globalCompositeOperation; } set globalCompositeOperation(v){ this.sync(); this.st.globalCompositeOperation = String(v); }
@@ -329,8 +351,8 @@ export class BatchContext {
   setLineDash(a){ this.sync(); this.st.dash = Array.from(a || []); } getLineDash(){ return this.st.dash.slice(); }
   getContextAttributes(){ return {alpha: true}; }
   // ---- the stack
-  save(){ this.sync(); const s = this.st; this.stack.push(Object.assign({}, s, {m: s.m.slice(), dash: s.dash.slice()})); this.s.save(); this.smStack.push(Object.assign({}, this.sm, {m: this.sm.m.slice()})); }
-  restore(){ if (!this.stack.length) return; if (this.st.sc !== this.stack[this.stack.length - 1].sc || this.st.cx) this.layGroup(); this.st = this.stack.pop(); this.s.restore(); this.sm = this.smStack.pop(); }
+  save(){ this.sync(); const s = this.st; this.stack.push(Object.assign({}, s, {m: s.m.slice(), dash: s.dash.slice()})); if (this.T) this.J.push(null); this.s.save(); this.smStack.push(Object.assign({}, this.sm, {m: this.sm.m.slice()})); }
+  restore(){ if (!this.stack.length) return; if (this.st.sc !== this.stack[this.stack.length - 1].sc || this.st.cx) this.layGroup(); this.st = this.stack.pop(); if (this.T) this.J.length = Math.max(0, this.J.lastIndexOf(null)); this.s.restore(); this.sm = this.smStack.pop(); }
   /* a warp of what is drawn so far, on the chip only (Chip.warp): x, y, r in this context's own units; false where it was not drawn */
   warp(x, y, r, kind, amp, ph, tm){ this.sync(); this.layGroup(); const m = this.st.m; return this.chip.warp(m[0]*x + m[2]*y + m[4], m[1]*x + m[3]*y + m[5], r*Math.hypot(m[0], m[1]), kind === 'haze' ? 1 : 0, amp*Math.hypot(m[0], m[1]), ph, tm); }
   reset(){ this.layGroup(); this.s.reset ? this.s.reset() : null; this.cv0 = -1; this.S.width = 0; this.sync(); }
@@ -356,7 +378,7 @@ export class BatchContext {
   viaS(fn, box){ if (!box) return; const comp = this.st.globalCompositeOperation, b = BLEND[comp] ?? -1; if (b < 0) GL.odd[comp] = (GL.odd[comp] || 0) + 1;
     const groupable = comp === 'source-over' || comp === 'lighter', G = this.grp;
     if (G && (!groupable || G.comp !== comp)) this.layGroup();
-    this.toS(); const s = this.s; if (s.globalCompositeOperation !== (groupable ? comp : 'source-over')) s.globalCompositeOperation = groupable ? comp : 'source-over';
+    if (this.T) this.scratchUp(); this.toS(); const s = this.s; if (s.globalCompositeOperation !== (groupable ? comp : 'source-over')) s.globalCompositeOperation = groupable ? comp : 'source-over';
     fn(s); GL.f.fall++;
     if (GL.trace){ const st = (new Error().stack || '').split('\n').slice(2).find(l => /\/src\/(?!gfx\/glbatch)/.test(l)) || '?', m = st.match(/src\/([^?:)]+)[^:]*:(\d+)/), k = (m ? m[1] + ':' + m[2] : '?') + ' ' + comp; const A = GL.fallAt || (GL.fallAt = {}); A[k] = (A[k] || 0) + 1; }      // (the checks: who draws on the scratch canvas)
     if (!this.grp) this.grp = {comp, b: [box[0], box[1], box[2], box[3]]}; else { const B = this.grp.b; if (box[0] < B[0]) B[0] = box[0]; if (box[1] < B[1]) B[1] = box[1]; if (box[2] > B[2]) B[2] = box[2]; if (box[3] > B[3]) B[3] = box[3]; }
@@ -375,7 +397,7 @@ export class BatchContext {
     const ch = this.chip, W = ch.white; ch.use(W.p.t, BLEND[this.st.globalCompositeOperation], 0, this.scOf(), W.p.layer);
     const A = Math.round(a*255); ch.quad(this.st.m, x, y, x + w, y + h, W.u, W.v, W.u, W.v, pack(Math.round(c[0]*a), Math.round(c[1]*a), Math.round(c[2]*a), A)); }
   clearRect(x, y, w, h){ this.sync(); if (!(w && h)) return; if (w < 0){ x += w; w = -w; } if (h < 0){ y += h; h = -h; }
-    if (this.st.cx){ const B = this.devBox(x, y, x + w, y + h, 1); if (!B) return; this.layGroup(); this.toS(); const s = this.s;      // (under a clip that is not a box: its mask laid as 'destination-out')
+    if (this.st.cx){ const B = this.devBox(x, y, x + w, y + h, 1); if (!B) return; this.layGroup(); if (this.T) this.scratchUp(); this.toS(); const s = this.s;      // (under a clip that is not a box: its mask laid as 'destination-out')
       s.save(); s.globalCompositeOperation = 'source-over'; s.globalAlpha = 1; s.fillStyle = '#000'; s.fillRect(x, y, w, h); s.restore(); GL.f.fall++;
       this.chip.scratch(this.S, B[0], B[1], B[2], B[3], 5); s.save(); s.setTransform(1, 0, 0, 1, 0, 0); s.clearRect(B[0], B[1], B[2] - B[0], B[3] - B[1]); s.restore(); return; }
     COUNT.n++; this.layGroup(); const ch = this.chip, W = ch.white; ch.use(W.p.t, 9, 0, this.scOf(), W.p.layer); ch.quad(this.st.m, x, y, x + w, y + h, W.u, W.v, W.u, W.v, 0); }
@@ -396,9 +418,9 @@ export class BatchContext {
   // ---- paths: kept on the scratch canvas as Canvas 2D keeps them (each point through the transform as it is given), with their box
   pb(x, y, r){ const m = this.st.m, X = m[0]*x + m[2]*y + m[4], Y = m[1]*x + m[3]*y + m[5], R = (r || 0)*Math.max(Math.hypot(m[0], m[1]), Math.hypot(m[2], m[3])), B = this.box;
     if (!B){ this.box = [X - R, Y - R, X + R, Y + R]; return; } if (X - R < B[0]) B[0] = X - R; if (Y - R < B[1]) B[1] = Y - R; if (X + R > B[2]) B[2] = X + R; if (Y + R > B[3]) B[3] = Y + R; }
-  sp(){ const m = this.st.m, M = this.sm.m; if (m[0] !== M[0] || m[1] !== M[1] || m[2] !== M[2] || m[3] !== M[3] || m[4] !== M[4] || m[5] !== M[5]){ this.s.setTransform(m[0], m[1], m[2], m[3], m[4], m[5]); this.sm.m = m.slice(); } return this.s; }
-  beginPath(){ this.s.beginPath(); this.box = null; this.rectOnly = 0; this.poly = []; this.sub = []; this.cur = null; this.ell = null; this.ops = 0; }
-  closePath(){ this.s.closePath(); const C = this.cur; if (this.sub && C){ C.c = true; this.cur = {p: [C.p[0], C.p[1]], c: false}; this.sub.push(this.cur); } }
+  sp(){ const m = this.st.m, M = this.sm.m; if (m[0] !== M[0] || m[1] !== M[1] || m[2] !== M[2] || m[3] !== M[3] || m[4] !== M[4] || m[5] !== M[5]){ this.s.setTransform(m[0], m[1], m[2], m[3], m[4], m[5]); this.sm.m = m.slice(); } return this.R || this.s; }
+  beginPath(){ this.s.beginPath(); if (this.T && this.P.length) this.P = []; this.box = null; this.rectOnly = 0; this.poly = []; this.sub = []; this.cur = null; this.ell = null; this.ops = 0; }
+  closePath(){ (this.R || this.s).closePath(); const C = this.cur; if (this.sub && C){ C.c = true; this.cur = {p: [C.p[0], C.p[1]], c: false}; this.sub.push(this.cur); } }
   moveTo(x, y){ this.sp().moveTo(x, y); this.pb(x, y); this.rectOnly = -1; const P = this.poly; if (P && !P.length){ const m = this.st.m; P.push(m[0]*x + m[2]*y + m[4], m[1]*x + m[3]*y + m[5]); } else this.poly = null; this.ops++; if (this.sub){ const m = this.st.m; this.cur = {p: [m[0]*x + m[2]*y + m[4], m[1]*x + m[3]*y + m[5]], c: false}; this.sub.push(this.cur); } }
   lineTo(x, y){ this.sp().lineTo(x, y); this.pb(x, y); this.rectOnly = -1; const P = this.poly; if (P && P.length && P.length < 20){ const m = this.st.m; P.push(m[0]*x + m[2]*y + m[4], m[1]*x + m[3]*y + m[5]); } else this.poly = null; this.ops++; if (this.sub){ const m = this.st.m, X = m[0]*x + m[2]*y + m[4], Y = m[1]*x + m[3]*y + m[5]; if (!this.cur){ this.cur = {p: [X, Y], c: false}; this.sub.push(this.cur); } else if (this.cur.p.length < 4000) this.cur.p.push(X, Y); else this.sub = null; } }
   quadraticCurveTo(a, b, x, y){ this.poly = null; this.sub = null; this.sp().quadraticCurveTo(a, b, x, y); this.pb(a, b); this.pb(x, y); this.rectOnly = -1; }
@@ -475,11 +497,11 @@ export class BatchContext {
   stroke(p){ this.sync(); if (typeof p !== 'object' && this.sub && this.strokeNative()) return; const m = this.st.m, lw = this.st.lineWidth*Math.max(Math.hypot(m[0], m[1]), Math.hypot(m[2], m[3])) + 3, P = typeof p === 'object' ? p : null;
     this.viaS(s => { if (P) s.stroke(P); else s.stroke(); }, P ? (P.__bb && isFinite(P.__bb[0]) ? this.devBox(P.__bb[0], P.__bb[1], P.__bb[2], P.__bb[3], lw) : this.cut(-1e9, -1e9, 1e9, 1e9)) : this.pathBox(null, lw)); }
   strokeRect(x, y, w, h){ this.sync(); const m = this.st.m, lw = this.st.lineWidth*Math.max(Math.hypot(m[0], m[1]), Math.hypot(m[2], m[3])) + 3; this.viaS(s => s.strokeRect(x, y, w, h), this.devBox(x, y, x + w, y + h, lw)); }
-  clip(p, rule){ this.layGroup(); const s = this.sp(); if (typeof p === 'object' && p) s.clip(p, rule); else s.clip(p);
+  clip(p, rule){ this.layGroup(); this.sp(); const s = this.s; if (this.T) this.J.push({P: typeof p === 'object' && p ? [] : this.P.slice(), m: this.sm.m, p, rule}); if (typeof p === 'object' && p) s.clip(p, rule); else s.clip(p);
     const m = this.st.m; if (!p || typeof p === 'string'){ if (this.rectOnly === 1 && !m[1] && !m[2] && !this.st.cx){ const [x, y, w, h] = this.lastRect, X0 = m[0]*x + m[4], X1 = m[0]*(x + w) + m[4], Y0 = m[3]*y + m[5], Y1 = m[3]*(y + h) + m[5];
         const old = this.scOf() || [0, 0, this.canvas.width, this.canvas.height]; this.st.sc = [Math.max(old[0], Math.round(Math.min(X0, X1))), Math.max(old[1], Math.round(Math.min(Y0, Y1))), Math.min(old[2], Math.round(Math.max(X0, X1))), Math.min(old[3], Math.round(Math.max(Y0, Y1)))]; return; } }
     this.st.cx = true; }
-  isPointInPath(...a){ return this.sp().isPointInPath(...a); } isPointInStroke(...a){ return this.sp().isPointInStroke(...a); }
+  isPointInPath(...a){ this.sp(); return this.s.isPointInPath(...a); } isPointInStroke(...a){ this.sp(); return this.s.isPointInStroke(...a); }
   // ---- text (drawn on the scratch canvas: the game's own letters are kept pictures, gfx/font.js)
   measureText(t){ this.toS(); return this.s.measureText(t); }
   textBox(t, x, y){ this.toS(); const M = this.s.measureText(t), w = M.width, up = M.actualBoundingBoxAscent || 40, dn = M.actualBoundingBoxDescent || 12, l = M.actualBoundingBoxLeft || 0, r = M.actualBoundingBoxRight || w;
@@ -511,7 +533,7 @@ export class BatchContext {
   static readDrop(R){ if (!R) return; try { R.gl.deleteSync(R.sync); R.gl.deleteBuffer(R.buf); } catch (e) {} }
   putImageData(img, dx, dy, x = 0, y = 0, w = img.width, h = img.height){ this.sync(); COUNT.n++; this.layGroup(); const ch = this.chip, gl = ch.gl;
     const x0 = Math.max(0, Math.round(dx + x)), y0 = Math.max(0, Math.round(dy + y)), x1 = Math.min(this.canvas.width, Math.round(dx + x + w)), y1 = Math.min(this.canvas.height, Math.round(dy + y + h)); if (x1 <= x0 || y1 <= y0) return;
-    ch.flush(); const s = this.s; s.save(); s.setTransform(1, 0, 0, 1, 0, 0); s.putImageData(img, dx, dy, x, y, w, h); s.restore();
+    ch.flush(); if (this.T) this.scratchUp(); const s = this.s; s.save(); s.setTransform(1, 0, 0, 1, 0, 0); s.putImageData(img, dx, dy, x, y, w, h); s.restore();
     ch.scratch(this.S, x0, y0, x1, y1, 9); ch.flush(); s.save(); s.setTransform(1, 0, 0, 1, 0, 0); s.clearRect(x0, y0, x1 - x0, y1 - y0); s.restore(); }
   /* the frame's end: everything waiting laid on the chip (main.js, before the browser shows the frame) */
   finish(){ this.sync(); this.layGroup(); this.chip.flush(); }
@@ -522,8 +544,8 @@ export class BatchContext {
 }
 export class GLCanvas {
   constructor(chip){ this.chip = chip; this.__glLayer = true; this._w = 0; this._h = 0; this.__v = 0; this.fbo = this.tex = this.scratchTex = null; this.tw = this.th = -1; this.slot = null; this.ctx = null; }
-  get width(){ return this._w; } set width(v){ v = Math.max(0, v | 0); if (v !== this._w){ this._w = v; this.__v++; if (!v && this.tex) this.chip.drop(this); } }
-  get height(){ return this._h; } set height(v){ v = Math.max(0, v | 0); if (v !== this._h){ this._h = v; this.__v++; if (!v && this.tex) this.chip.drop(this); } }
+  get width(){ return this._w; } set width(v){ v = Math.max(0, v | 0); if (v !== this._w){ this._w = v; this.__v++; if (!v){ if (this.ctx) this.ctx.scratchDown(); if (this.tex) this.chip.drop(this); } } }
+  get height(){ return this._h; } set height(v){ v = Math.max(0, v | 0); if (v !== this._h){ this._h = v; this.__v++; if (!v){ if (this.ctx) this.ctx.scratchDown(); if (this.tex) this.chip.drop(this); } } }
   getContext(){ return this.ctx || (this.ctx = new BatchContext(this, 0, this.chip)); }
 }
 
