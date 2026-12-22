@@ -41,8 +41,8 @@ export const DEFAULT = {calls: 2500, cv: 120, what: 'a scene'};
      own:   (raids, 22 Dec, his "Yes to both") the same without the time spent inside the chip's calls, over three whole seconds:
             on GitHub's software chip that time is the machine's waiting, and it threw the same raid between 63 and 122 ms.
             Then set right for the machine's speed (his "Yes, adjust for speed", the same day): a fixed sum is timed beside it and
-            the reading scaled to a machine that does it in YARD ms. Raw, ten machines read the same good raids 34 to 78 ms; so
-            scaled 32 to 49, and with 35 ms a frame added 64 to 82: 60 stands between them.
+            the reading scaled to a machine that does it in YARD ms. Raw, 64 good raids on sixteen machines read 35 to 86 ms; so
+            scaled 29 to 53, and with about as much work again added a frame 76 to 98: 60 stands between them.
             What is sent to the chip is watched by draws, not by this. */
 export const BIG = {
   hall:   {draws: 2100, work: 70,  what: 'the Guild Quarter at his size'},
