@@ -24,7 +24,11 @@ const { chromium } = require('playwright'), PORT = process.argv[2] || process.en
   await p.evaluate(() => { const q = window.__iq; window.__open(); q.guild.realm.trip = null; q.hud.open({k: 'hallmap'}); }); await wait(6000);
   let hits = await p.evaluate(() => window.__hits()), hero = hits.find(h => h.k === 'ghero'); ok(hero, 'a hero stands in view in the hall', hits.length);
   if (!hero){ await p.evaluate(() => { const q = window.__iq, w = [...q.hall.walkers.values()].find(z => String(z.id).startsWith('h_')); q.hall.cam = [w.x, w.y]; }); await wait(1500); hits = await p.evaluate(() => window.__hits()); hero = hits.find(h => h.k === 'ghero'); }
-  const m0 = await m(); await shot('hall'); await tap(hero.x, hero.y); await wait(700); let s = await m(); await shot('hero');
+  const m0 = await m(); await shot('hall');
+  // a tap lands where the person was a frame ago: aimed again right before it, and what it hit said if it misses
+  await p.evaluate(() => { window.__log = []; for (const t of ['pointerdown', 'pointerup', 'pointercancel', 'lostpointercapture']) addEventListener(t, e => window.__log.push([t, Math.round(e.timeStamp), Math.round(performance.now()), Math.round(e.clientX), Math.round(e.clientY)]), true); });
+  const was = [hero.x, hero.y, hero.name]; hits = await p.evaluate(() => window.__hits()); hero = hits.find(h => h.k === 'ghero' && h.name === was[2]) || hits.find(h => h.k === 'ghero'); console.log('note  ' + JSON.stringify(was) + ' now ' + JSON.stringify([hero.x, hero.y, hero.name]));
+  await tap(hero.x, hero.y); await wait(700); let s = await m(); await shot('hero'); if (s.k !== 'ghero') console.log('note  ' + JSON.stringify(await p.evaluate(([x, y]) => { const q = window.__iq, k = q.dev.us/q.dev.dpr; return {log: window.__log, npc: q.hud.npc, tip: q.hud.tipOpen && q.hud.tipOpen.key, under: q.hud.hits.filter(h => x/k >= h.x && x/k <= h.x + h.w && y/k >= h.y && y/k <= h.y + h.h).slice(0, 4).map(h => [String(h.fn).slice(0, 90), h.tip && String(h.tip.key || h.tip), !!h.near])}; }, [hero.x, hero.y])));
   ok(s.k === 'ghero' && s.back === 'hallmap', 'a tap on a hero opens their page', s); ok(s.bar === 'CLOSE', 'its foot closes it', s.bar);
   let f = await hitTip('followHero'); ok(f && f.h >= 40 && f.w >= 40, 'FOLLOW on the page is a thumb\'s size', f);
   let z = await foot(); await tap(z.x, z.y); await wait(700); s = await m(); ok(s.k === 'hallmap' && String(s.cam) === String(m0.cam) && !s.follow, 'closing it lands on the hall where it was left', [m0, s]);
