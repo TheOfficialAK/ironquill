@@ -18,6 +18,14 @@ const HOOKS = [];
 /* a cache's own trim: fn(age, why) returns what it let go (pixels, or a count) */
 export const onTrim = (name, fn) => { HOOKS.push({name, fn}); };
 
+/* what costs next to nothing to make again (419, the user, 22 Dec: the text and the pictures vanish and the game closes): the
+   pictures of a screen's size a view works on (its light, its shadows, the dark round its edge, the rain and the puddles) let go
+   REST.age seconds after they were last drawn with, not at the next trim a minute or three on; every scene had kept its own */
+export const REST = {age: 3, every: 1, n: 0, px: 0};
+const RESTS = []; let restAt = 0;
+export const onRest = (name, fn) => { RESTS.push({name, fn}); };
+export function memRest(age){ let px = 0; for (const h of RESTS) try { px += h.fn(age) || 0; } catch (e) {} REST.n++; REST.px += px; return px; }
+
 /* let go of what has not been drawn in the last `age` seconds; returns {px, by} */
 export function memTrim(why, age, only){
   const by = {lru: !only || only.includes('lru') ? trimLru(age) : 0}; let px = by.lru;      // (only: the hooks to run, for the tools)
@@ -32,6 +40,7 @@ let sweepAt = 0, win = [], winT = 0, winS = 0;
    seconds; work: this frame's own cost in ms (left out when there is none to tell) */
 export function memTick(mode, now, work){
   if (LRU_CLOCK.t < now - 1) LRU_CLOCK.t = now; if (!MEM.on) return null;      // (memClock set it as the frame began; a tool calling memTick alone moves it here)
+  if (now - restAt >= REST.every || now < restAt){ restAt = now; memRest(REST.age); }
   if (MEMS.mode !== mode){ const was = MEMS.mode; MEMS.mode = mode; win = []; winT = now; winS = 0; MEMS.slowSince = 0; if (was != null) return memTrim('scene', MEM.scene); }
   if (now - sweepAt >= MEM.sweep){ sweepAt = now; memTrim('sweep', MEM.idle); }
   if (work == null || !isFinite(work) || !MEM.slow.on) return null;      // (the safety valve held off, iq-m5-326b: under suspicion for the phone's freeze on the realm map; the sweep and a scene's change still trim)

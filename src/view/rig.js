@@ -35,7 +35,9 @@ const LOOKS = new PixelLru('rig looks', 24e6,      /* (410: 16 Mpx held too few 
    look's first sixteen arrays are forgotten with it), and drawn again it was put back in the cache beside the look built
    anew under the same name, so both grew pages for good, the old one uncounted (the long watch: some thirty million
    pixels of legs alive with the looks' cache holding under three). A figure that finds its look dead looks it up again */
-function letGo(L){ L.dead = true; if (L.frs) L.frs.clear(); L.sheets = null; L.pages = null; L.lpages = null; L.legC = null; L.legO = null; L.pageQ = null; L.lpageQ = null; L.pairSeen = null; L.ppage = null; }
+const freeC = c => { if (c && c.width){ c.width = 0; c.height = 0; } };
+function letGo(L){ L.dead = true; if (L.frs) L.frs.clear(); for (const G of [L.sheets, L.pages, L.lpages]) if (G) for (const k in G) freeC(G[k] && G[k].c); freeC(L.ppage && L.ppage.c); if (L.spare){ for (const o of L.spare) freeC(o.c); L.spare = null; }      // (419: their pixels given back at once, not when the browser next collects: a phone collects late)
+  L.sheets = null; L.pages = null; L.lpages = null; L.legC = null; L.legO = null; L.pageQ = null; L.lpageQ = null; L.pairSeen = null; L.ppage = null; }
 /* the last pair of legs a figure drew, kept to show while its next waits to be painted (s.lp): let go once the figure has
    not been drawn for a few seconds, or a figure kept off the screen held its page alive after its look had let it go */
 const LPS = new Set(); let LPS_AT = 0;

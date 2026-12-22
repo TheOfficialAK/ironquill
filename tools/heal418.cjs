@@ -27,6 +27,13 @@ const PORT = process.argv[2] || process.env.PORT || '8765', OUT = process.argv[3
   if (!A0.seed) bad.push('no contract to stand in');
   if (!OLD){      /* sound pictures: the plain screen for a while, then a black one */
     await wait(7000); const s = await at(); if (s.went) bad.push('it refreshed itself on a sound screen'); if (!(s.looks > 1)) bad.push('the watch never looked');
+    /* (iq-m5-419) what the game lets go on purpose is never read as lost: every trim and every rest at once, over and over with the watch looking every fifth of a second, here and on the way to the map and back */
+    const T0 = await p.evaluate(async () => { const H = globalThis.__IQ_HEAL, M = await import('/src/view/memtrim.js'), q = window.__iq, was = H.every, wait = ms => new Promise(r => setTimeout(r, ms)), m = q.hud.modal; H.every = .2; H.why = null; const n0 = H.looks, px0 = M.REST.px + M.MEMS.px;
+      for (let i = 0; i < 12; i++){ if (i === 4) q.hud.open({k: 'realm'}); if (i === 8) q.hud.open({k: 'hallmap'}); M.memTrim('test', 0); M.memRest(-1); await wait(700); }
+      q.hud.modal = m; await wait(700); H.every = was; let a = {}; try { a = JSON.parse(localStorage.getItem('ironquill.alive') || '{}'); } catch (e) {}
+      return {looks: H.looks - n0, why: H.why, went: H.went, px: M.REST.px + M.MEMS.px - px0, trail: (a.trail || []).length, tex: a.texMB, kept: a.keptMpx}; });
+    console.log('let go on purpose, over and over: ' + JSON.stringify(T0)); if (T0.went || T0.why) bad.push('pictures let go on purpose were read as lost: ' + T0.why); if (!(T0.looks > 15 && T0.px > 1e6)) bad.push('the letting go was not tried');
+    if (!(T0.trail > 0 && T0.tex > 0 && T0.kept > 0)) bad.push('the memory log is not kept');
     await p.evaluate(() => { globalThis.__DARK = setInterval(() => { const s = document.getElementById('screen'), g = s.getContext('2d'); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#000'; g.fillRect(0, 0, s.width, s.height); g.restore(); }, 10); }); await wait(7000); await p.evaluate(() => clearInterval(globalThis.__DARK));
     if ((await at()).went) bad.push('a black screen set the refresh off'); await p.evaluate(() => { globalThis.__IQ_HEAL.on = false; }); }
   const n = await wipe(); await wait(2500); await shot('3-hero-lost'); const H1 = await light(); await wait(9000); const H2 = await light();

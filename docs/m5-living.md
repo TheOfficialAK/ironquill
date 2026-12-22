@@ -6757,3 +6757,15 @@ Not bumped, not deployed: the parent numbers it at release.
 - Speech in the Quarter keeps clear of the cards at the foot (`view/hud.js footAhead`, `view/world.js laySpeech`); the
   exemption struck. With it `work-417-screens`: Alastair holds the great hall, gold marks on our own, other guilds named.
 - Checks: `tools/police/heal418.mjs` (data), `tools/heal418.cjs` (the real game, its canvases wiped mid-contract).
+
+## iq-m5-419: less held in memory, and a limit on it (22 Dec)
+
+- The user, 22 Dec: "Yes, memory first", then "Deploy 419 with limit". At a guild of 55 the pictures held 430 to 550 MB on
+  iq-m5-417 and kept climbing; now 270 to 335, level, raids too. Nothing drawn is changed: a chip layer's scratch canvas is
+  its full size only while drawn on (`gfx/glbatch.js scratchUp`, `scratchDown`), sprites are cut from the source sheets to the
+  shared pages instead of both sheets whole on the chip (`regionOf`), a scene's screen-sized pictures go 3 s after it leaves
+  the screen (`view/memtrim.js onRest`, `memRest`), and the chip's ceiling is lower with it (`GPU_MEM` 120 and 152 MB).
+- A fault of iq-m5-417 mended: a layer drawn into right after another was let go was refused by the chip, and two such
+  errors sent the game to Classic drawing, which holds more.
+- The limit: no build goes live holding more than 380 MB in its worst place (`tools/memsize419.cjs`, a release check; it fails
+  too when it cannot tell). `tools/heal418.cjs` also lets everything go over and over: never read as pictures lost.

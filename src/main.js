@@ -57,7 +57,8 @@ import { guardWrap, guardFrame, gmark } from './view/frameguard.js';      // the
 import { lowRes } from './view/quality.js';      /* (the battery saver draws at 2x on a 3x screen, iq-m5-287) */
 import { drawNow, settle as settlePace, watchInput } from './view/framepace.js';      // easier on the phone: 30 frames a second, 60 under a finger, a few when nothing moves (iq-m5-281)
 import { HEAL, healTick, healSoon, healedNow } from './view/heal.js';      // pictures gone blank, seen and healed (iq-m5-418)
-import { MEM, MEMS, memTick, memTrim, onTrim, memClock } from './view/memtrim.js';      // memory kept in bounds on a long watch (iq-m5-325)
+import { MEM, MEMS, memTick, memTrim, onTrim, onRest, memClock } from './view/memtrim.js';      // memory kept in bounds on a long watch (iq-m5-325)
+import { restWeather } from './view/weather.js';
 import { trimRockLayer } from './view/rockart.js';      // the dungeon's rock layer let go by the memory trim (iq-m5-338c)
 import { trimPainted, paintedStats } from './view/buildart.js';
 import { trimGround } from './view/ground.js';
@@ -1273,6 +1274,9 @@ let memMode = null;      /* the scene the last drawn frame showed (iq-m5-340): a
 onTrim('rock', () => memMode !== 'run' ? trimRockLayer() : 0);      /* the dungeon's rock layer (view/rockart.js, iq-m5-338c) */
 onTrim('realmlayer', () => memMode !== 'realm' ? realm.trimLayer() : 0);      /* the realm map's chunks as two layers (view/realmmap.js chunkLayer, iq-m5-340) */
 onTrim('lights', age => [view, sceneWV, hallView, townView, campView, bivView].reduce((a, v) => a + v.trimArt(age), 0));
+onRest('views', age => [view, sceneWV, hallView, townView, campView, bivView].reduce((a, v) => a + v.restArt(age), 0));      /* (419: a scene's screen-sized pictures a few seconds after it leaves the screen) */
+onRest('weather', age => restWeather(age));
+onRest('realmpic', () => memMode !== 'realm' ? realm.restPic() : 0);
 onTrim('camp', () => { if (campMap && hud.mode !== 'camp' && !theCamp(guild)) campMap = null; return 0; });      // (a forward camp packed up: its scene goes with it)
 /* the graphics chip's ceiling (gfx/glbatch.js GPU_MEM, 412; the user's iPhone 19 Dec: the game closed with 256 and 263 MB on the
    chip): past it the realm map lets go the chunks it keeps on the chip and is not showing (all of them while another scene is

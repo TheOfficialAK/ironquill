@@ -1041,7 +1041,11 @@ export class WorldView {
   /* the lights' own images not stamped in the last `age` seconds let go (view/memtrim.js, iq-m5-325): the pixels freed */
   trimArt(age){ const SPR = this.lightSprites, before = LRU_CLOCK.t - age; let px = 0;
     if (SPR) for (const [k, sp] of SPR){ if ((sp._t ?? -1e9) >= before) break; SPR.delete(k); px += sp.cv.width*sp.cv.height; }
-    if ((this.drawnT ?? -1e9) < before && this.LC.width){ px += this.LC.width*this.LC.height; this.LC.width = 0; this.LC.height = 0; }      // (a view not drawn for a while: its screen-sized light buffer too, sized again when it is next drawn)
+    return px + this.restArt(age); }
+  /* a view not drawn for a while: its pictures of the screen's size let go (view/memtrim.js onRest, 419), each made again at its
+     size as the view is next drawn: the light and its small copy, the still shadows' layer, the dark round the edge */
+  restArt(age){ if ((this.drawnT ?? -1e9) >= LRU_CLOCK.t - age) return 0; let px = 0; const go = c => { if (c && c.width){ px += c.width*c.height; c.width = 0; c.height = 0; } };
+    go(this.LC); go(this.lightLoGL); go(this.lightLo); if (this._shL){ go(this._shL.c); this._shL = null; } if (this._vig){ go(this._vig.cv); this._vig = null; }
     return px; }
   /* looking round a dungeon (iq-m5-338c, the user: drag to look, then it comes back by itself): lookBy moves the view by world
      pixels under the finger; while the finger is down (this.lookDown, set by main.js) it stays where it was put, and once let go it
