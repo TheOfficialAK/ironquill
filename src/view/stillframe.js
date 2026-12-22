@@ -90,6 +90,7 @@ function stHash(st){ if (st._h) return st._h; const a1 = A1, a2 = A2; A1 = 0x811
    the still frame laid the whole view again: some 1,300 calls a frame in the Quarter, 2,500 on the estate */
 const IMG_PK = ['globalAlpha', 'globalCompositeOperation', 'imageSmoothingEnabled', 'imageSmoothingQuality', 'filter', 'shadowBlur', 'shadowColor', 'shadowOffsetX', 'shadowOffsetY'];
 const IMG_K = new Set(['drawImage', 'putImageData', 'clearRect']);
+const KIND_ID = {drawImage: 101, fillRect: 102, clearRect: 103, strokeRect: 104, fill: 105, stroke: 106, fill2: 107, stroke2: 108, fillText: 109, strokeText: 110, putImageData: 111};      /* (each kind of entry its own number in its key, iq-m5-419) */
 function stHashImg(st){ if (st._hi) return st._hi; const a1 = A1, a2 = A2; A1 = 0x811c9dc5; A2 = 0x9e3779b9;
   for (const k of IMG_PK) mixV(st[k]); for (const t of st.t) mixN(t); mixI(st.clips ? st.clips.length : 0); if (st.clips) for (const c of st.clips){ mixI(c.h1); mixI(c.h2); }
   st._hi = [A1, A2]; A1 = a1; A2 = a2; return st._hi; }
@@ -114,10 +115,13 @@ class Recorder {
     const st = {t: ID6, dash: [], clips: null}; for (const k of PK){ const v = real[k]; st[k] = v === undefined ? PROPS[k] : v; }
     try { const m = real.getTransform(); st.t = [m.a, m.b, m.c, m.d, m.e, m.f]; } catch (e){}
     try { st.dash = real.getLineDash().slice(); } catch (e){}
-    this.st = st; this.st0 = st; return this; }
-  _set(k, v){ if (this.st[k] === v) return; const s = Object.assign({}, this.st); s._h = null; s._hi = null; s._hx = null; s[k] = v; this.st = s; }
-  save(){ this.stack.push(this.st); }
-  restore(){ if (this.stack.length) this.st = this.stack.pop(); }
+    this.st = st; this.st0 = st; this.own = false; return this; }
+  /* the settings copied only when the ones in force are already held by an entry or the stack (own false), then changed in place
+     until the next paint or save: one copy for a run of settings, not one for each (iq-m5-419: a copy of every setting for each
+     setting changed, a fifth of the guild hall's frame) */
+  _set(k, v){ if (this.st[k] === v) return; let s = this.st; if (!this.own){ s = this.st = Object.assign({}, s); this.own = true; } s._h = null; s._hi = null; s._hx = null; s[k] = v; }
+  save(){ this.stack.push(this.st); this.own = false; }
+  restore(){ if (this.stack.length) this.st = this.stack.pop(); this.own = false; }
   reset(){ this.stack.length = 0; this.st = Object.assign({}, this.st0, {t: ID6, dash: [], clips: null, _h: null, _hi: null, _hx: null}); for (const k of PK) this.st[k] = PROPS[k]; this.beginPath(); this._paint('clearRect', [0, 0, this.canvas.width, this.canvas.height], null, ID6); }
   // transforms
   setTransform(a, b, c, d, e, f){ this._set('t', a === undefined ? ID6 : typeof a === 'object' ? [a.a ?? a.m11 ?? 1, a.b ?? a.m12 ?? 0, a.c ?? a.m21 ?? 0, a.d ?? a.m22 ?? 1, a.e ?? a.m41 ?? 0, a.f ?? a.m42 ?? 0] : [a, b, c, d, e, f]); }
@@ -133,8 +137,8 @@ class Recorder {
   _pt(x, y, r){ const t = this.st.t, X = t[0]*x + t[2]*y + t[4], Y = t[1]*x + t[3]*y + t[5]; let b = this.pb; if (!b) b = this.pb = [Infinity, Infinity, -Infinity, -Infinity];
     if (r){ const k = r*(Math.abs(t[0]) + Math.abs(t[1]) + Math.abs(t[2]) + Math.abs(t[3])); if (X - k < b[0]) b[0] = X - k; if (Y - k < b[1]) b[1] = Y - k; if (X + k > b[2]) b[2] = X + k; if (Y + k > b[3]) b[3] = Y + k; }
     else { if (X < b[0]) b[0] = X; if (Y < b[1]) b[1] = Y; if (X > b[2]) b[2] = X; if (Y > b[3]) b[3] = Y; } }
-  _p(k, a){ this.path.push([k, a, this.st.t]); const a1 = A1, a2 = A2; A1 = this.ph[0]; A2 = this.ph[1]; mixS(k); for (const v of a) mixV(v); for (const v of this.st.t) mixN(v); this.ph = [A1, A2]; A1 = a1; A2 = a2; }
-  beginPath(){ this.path = []; this.pb = null; this.ph = [0, 0]; }
+  _p(k, a){ if (!this.fresh) this.oldPath = true; this.path.push([k, a, this.st.t]); const a1 = A1, a2 = A2; A1 = this.ph[0]; A2 = this.ph[1]; mixS(k); for (const v of a) mixV(v); for (const v of this.st.t) mixN(v); this.ph = [A1, A2]; A1 = a1; A2 = a2; }
+  beginPath(){ this.path = []; this.pb = null; this.ph = [0, 0]; this.fresh = true; }      /* (fresh: a piece's own path, PIECES; oldPath: it drew with one begun before it) */
   moveTo(x, y){ this._p('moveTo', [x, y]); this._pt(x, y); }
   lineTo(x, y){ this._p('lineTo', [x, y]); this._pt(x, y); }
   closePath(){ this._p('closePath', []); }
@@ -145,7 +149,7 @@ class Recorder {
   arcTo(x1, y1, x2, y2, r){ this._p('arcTo', [x1, y1, x2, y2, r]); this._pt(x1, y1, Math.abs(r)); this._pt(x2, y2, Math.abs(r)); }
   quadraticCurveTo(cx, cy, x, y){ this._p('quadraticCurveTo', [cx, cy, x, y]); this._pt(cx, cy); this._pt(x, y); }
   bezierCurveTo(a, b, c, d, x, y){ this._p('bezierCurveTo', [a, b, c, d, x, y]); this._pt(a, b); this._pt(c, d); this._pt(x, y); }
-  clip(a, b){ const P = a && typeof a === 'object' ? a : null, rule = P ? b : a, c = {path: P ? null : this.path.slice(), p2: P, rule: rule || 'nonzero', bb: P ? null : this.pb && this.pb.slice()};
+  clip(a, b){ if (!(a && typeof a === 'object') && !this.fresh) this.oldPath = true; const P = a && typeof a === 'object' ? a : null, rule = P ? b : a, c = {path: P ? null : this.path.slice(), p2: P, rule: rule || 'nonzero', bb: P ? null : this.pb && this.pb.slice()};
     const a1 = A1, a2 = A2; A1 = this.ph[0] ^ 0x51ed; A2 = this.ph[1]; mixS(c.rule); if (P) mixI(idOf(P)); c.h1 = A1; c.h2 = A2; A1 = a1; A2 = a2;
     this._set('clips', (this.st.clips || []).concat([c])); }
   /* on the graphics chip (413): the views see the chip as they do drawing straight on it (a piece's picture made a layer
@@ -175,8 +179,8 @@ class Recorder {
      __k, a key of what it holds, and __bb, its bounds [x0, y0, x1, y1] where it was built (iq-m5-405: the puddles' paths,
      made new each frame, laid the Quarter in the rain whole every frame, some 1,300 calls) */
   _p2bb(p, stroke){ const b = p.__bb; if (!b) return null; const q = quad(this.st.t, b[0], b[1], b[2] - b[0], b[3] - b[1]); return stroke ? grow(q, this._lw()) : q; }
-  fill(a, b){ if (a && typeof a === 'object'){ this._paint('fill2', [b || 'nonzero'], this._p2bb(a), null, null, a); return; } this._paint('fill', [a || 'nonzero'], this.pb && this.pb.slice(), null, null, null, true); }
-  stroke(a){ if (a && typeof a === 'object'){ this._paint('stroke2', [], this._p2bb(a, true), null, null, a); return; } this._paint('stroke', [], this.pb && grow(this.pb.slice(), this._lw()), null, null, null, true); }
+  fill(a, b){ if (a && typeof a === 'object'){ this._paint('fill2', [b || 'nonzero'], this._p2bb(a), null, null, a); return; } if (!this.fresh) this.oldPath = true; this._paint('fill', [a || 'nonzero'], this.pb && this.pb.slice(), null, null, null, true); }
+  stroke(a){ if (a && typeof a === 'object'){ this._paint('stroke2', [], this._p2bb(a, true), null, null, a); return; } if (!this.fresh) this.oldPath = true; this._paint('stroke', [], this.pb && grow(this.pb.slice(), this._lw()), null, null, null, true); }
   fillText(s, x, y, mw){ this._paint('fillText', mw == null ? [String(s), x, y] : [String(s), x, y, mw], this._tb(String(s), x, y, mw)); }
   strokeText(s, x, y, mw){ this._paint('strokeText', mw == null ? [String(s), x, y] : [String(s), x, y, mw], grow(this._tb(String(s), x, y, mw), this._lw())); }
   putImageData(im, x, y, ...a){ this._paint('putImageData', [x, y, ...a], [x, y, x + im.width, y + im.height], ID6, null, null, false, im); }
@@ -192,11 +196,11 @@ class Recorder {
     if (st.clips) for (const c of st.clips) if (c.bb){ bb[0] = Math.max(bb[0], c.bb[0] - 2); bb[1] = Math.max(bb[1], c.bb[1] - 2); bb[2] = Math.min(bb[2], c.bb[2] + 2); bb[3] = Math.min(bb[3], c.bb[3] + 2); }
     const op = {k, a, st, img: img || null, p2: p2 || null, im: im || null, path: usesPath ? this.path.slice() : null, bb, h: '', c1: 0, c2: 0};
     // its key: what it is, with every setting in force, its path and its picture (and that picture's version)
-    const a1 = A1, a2 = A2, sh = IMG_K.has(k) ? stHashImg(st) : KIND_K[k] ? stHashBy(st, KIND_K[k]) : stHash(st); A1 = sh[0]; A2 = sh[1]; mixS(k); for (const v of a) mixV(v); if (usesPath){ mixI(this.ph[0]); mixI(this.ph[1]); }
-    if (img){ mixS(imgKey(img)); if (img.getContext){ img.__rf = STILL.frame; let L = this.refs.get(img); if (!L) this.refs.set(img, L = []); L.push(op); } }
+    const a1 = A1, a2 = A2, sh = IMG_K.has(k) ? stHashImg(st) : KIND_K[k] ? stHashBy(st, KIND_K[k]) : stHash(st); A1 = sh[0]; A2 = sh[1]; mixI(KIND_ID[k] || 0); for (const v of a) mixV(v); if (usesPath){ mixI(this.ph[0]); mixI(this.ph[1]); }
+    if (img){ mixI(idOf(img)); mixI(img.__v || 0); mixI(img.__pv || 0); mixI(img.complete === false ? 0 : img.naturalWidth || img.width || 0); if (img.getContext){      /* (the picture's key as numbers, not a string made each entry: iq-m5-419) */ img.__rf = STILL.frame; let L = this.refs.get(img); if (!L) this.refs.set(img, L = []); L.push(op); } }
     if (p2){ if (p2.__k != null) mixS('P' + p2.__k); else mixI(idOf(p2) + 7e6); } if (im) mixI(idOf(im) + 9e6);      // (a Path2D or a pixel buffer: by itself, never by what it holds)
     if (STILL.debug) op.src = (new Error().stack.split('\n')[3] || '').replace(/^.*\/src\//, '').replace(/\)$/, '');      // (tools only: where it was drawn from)
-    op.c1 = A1; op.c2 = A2; A1 = a1; A2 = a2; this.ops.push(op); }
+    op.c1 = A1; op.c2 = A2; A1 = a1; A2 = a2; this.ops.push(op); this.own = false; }
   // a canvas drawn from this frame about to be painted over: what it held is kept for the entries that drew it
   snap(c){ const L = this.refs.get(c); c.__rf = -1; if (!L) return; STILL.n.snaps++;
     if (c.__glLayer){ const cp = c.width && c.height ? spare(c) : null;      // (a layer on the chip: copied there, layer to layer, into one kept from an earlier frame's copies where one is its size)
@@ -206,10 +210,41 @@ class Recorder {
 for (const k of PK) Object.defineProperty(Recorder.prototype, k, {get(){ return this.st[k]; }, set(v){ this._set(k, typeof v === 'number' && k === 'globalAlpha' && !(v >= 0 && v <= 1) ? this.st[k] : v); }});
 function grad(g, key){ if (!g) return g; STYLE_KEY.set(g, key); const add = g.addColorStop; g.addColorStop = function(o, c){ STYLE_KEY.set(this, STYLE_KEY.get(this) + '|' + o + ':' + c); return add.call(this, o, c); }; return g; }
 function imgKey(img){ return idOf(img) + ':' + (img.__v || 0) + (img.__pv ? '.' + img.__pv : '') + ':' + (img.complete === false ? 0 : img.naturalWidth || img.width || 0); }
-function quad(t, x, y, w, h){ const xs = [x, x + w], ys = [y, y + h], b = [Infinity, Infinity, -Infinity, -Infinity];
-  for (const u of xs) for (const v of ys){ const X = t[0]*u + t[2]*v + t[4], Y = t[1]*u + t[3]*v + t[5]; if (X < b[0]) b[0] = X; if (Y < b[1]) b[1] = Y; if (X > b[2]) b[2] = X; if (Y > b[3]) b[3] = Y; } return b; }
+function quad(t, x, y, w, h){ const a = t[0], b = t[1], c = t[2], d = t[3], u1 = x + w, v1 = y + h;      /* (the four corners without arrays, iq-m5-419) */
+  const X0 = a*x + c*y, X1 = a*u1 + c*y, X2 = a*x + c*v1, X3 = a*u1 + c*v1, Y0 = b*x + d*y, Y1 = b*u1 + d*y, Y2 = b*x + d*v1, Y3 = b*u1 + d*v1;
+  return [Math.min(X0, X1, X2, X3) + t[4], Math.min(Y0, Y1, Y2, Y3) + t[5], Math.max(X0, X1, X2, X3) + t[4], Math.max(Y0, Y1, Y2, Y3) + t[5]]; }
 function grow(b, e){ b[0] -= e; b[1] -= e; b[2] += e; b[3] += e; return b; }
 const mk = (w, h) => { const c = typeof OffscreenCanvas !== 'undefined' && typeof document === 'undefined' ? new OffscreenCanvas(w, h) : typeof document !== 'undefined' ? document.createElement('canvas') : null; if (c){ c.width = w; c.height = h; } return c; };
+
+/* PIECES KEPT (iq-m5-419; the owner's iPhone 16 Pro, 21 Dec: the Quarter at 8 to 10 frames a second with 55 heroes, the processor
+   at 68 to 99 ms a frame; GitHub's measure at his size: some two thirds of the hall's drawing was the recorder writing down the same
+   furniture, walls and buildings again every frame). A piece of the scene (never a person) that drew the very same entries two
+   frames running is not asked again: its entries from the last time it drew are laid in its place, with the settings it left,
+   and it is asked again every few frames (PIECES.every) to see it is still the same. One that changed is asked every frame for a
+   while (dyn, longer each time it changes again), and so is one that painted anywhere but the recorder (a light, a cache), left
+   its saves unbalanced or did something the recorder cannot keep. What is drawn is the same entries, so the same pixels; a piece
+   that changes after it was trusted is caught at its next asking. View only. PIECES.on false: every piece asked every frame. */
+export const PIECES = globalThis.__IQ_PIECES = {on: true, every: 4, trust: 2, dyn: 300, why: null, n: {run: 0, kept: 0, changed: 0}};
+const sameSt = (a, b) => { if (a === b) return true; const x = stHash(a), y = stHash(b); return x[0] === y[0] && x[1] === y[1]; };
+/* (C: the view's map of pieces, key to what it last drew; f: the piece's own drawing on R) */
+export function piece(R, C, key, f, count, fr){
+  let e = C.get(key);
+  const W = PIECES.why; if (e && e.seen === fr){ if (W) W.dup = (W.dup || 0) + 1; f(); return; }      // (the same key twice in a frame: the second is always asked)
+  if (e) e.seen = fr;
+  if (e && e.dyn > fr){ if (W) W[e.dyn === Infinity ? 'side' : 'dyn'] = (W[e.dyn === Infinity ? 'side' : 'dyn'] || 0) + 1; f(); PIECES.n.run++; return; }
+  if (W){ const r = !e ? 'new' : e.ok < PIECES.trust ? 'untrusted' : fr >= e.next ? 'due' : R.stack.length !== e.sd ? 'stack' : e.oldPath && (R.ph[0] !== e.p0[0] || R.ph[1] !== e.p0[1]) ? 'path' : !sameSt(R.st, e.s0) ? 'start' : !e.ops.every(o => o.img === o._i0) ? 'img' : 'kept'; W[r] = (W[r] || 0) + 1; }      /* (tools: why a piece was asked, PIECES.why) */
+  if (e && e.ok >= PIECES.trust && fr < e.next && R.stack.length === e.sd && (!e.oldPath || R.ph[0] === e.p0[0] && R.ph[1] === e.p0[1]) && sameSt(R.st, e.s0) && e.ops.every(o => o.img === o._i0)){
+    for (const o of e.ops){ const c = Object.assign({}, o); R.ops.push(c); const img = o.img; if (img && img.getContext){ img.__rf = fr; let L = R.refs.get(img); if (!L) R.refs.set(img, L = []); L.push(c); } }
+    R.st = e.s1; R.own = false; R.path = e.path.slice(); R.pb = e.pb && e.pb.slice(); R.ph = e.p1; PIECES.n.kept++; return; }
+  const n0 = R.ops.length, s0 = R.st, sd = R.stack.length, p0 = R.ph, bad0 = R.bad, c0 = count ? count() : 0; R.own = false; R.fresh = false; R.oldPath = false;
+  f(); PIECES.n.run++;
+  if (R.bad !== bad0 || R.stack.length !== sd || (count && count() !== c0)){ if (e) e.dyn = Infinity; else C.set(key, {seen: fr, dyn: Infinity}); return; }
+  R.own = false; const ops = R.ops.slice(n0); for (const o of ops) o._i0 = o.img;
+  let ok = 1; if (e && e.ops){ if (e.ops.length === ops.length && ops.every((o, i) => o.c1 === e.ops[i].c1 && o.c2 === e.ops[i].c2)) ok = e.ok + 1;
+    else if (e.ok >= PIECES.trust){ e.miss = (e.miss || 0) + 1; e.dyn = fr + PIECES.dyn*e.miss; PIECES.n.changed++; ok = 0; } }
+  const E = e || {seen: fr}; E.ops = ops; E.ok = ok; E.s0 = s0; E.s1 = R.st; E.sd = sd; E.p0 = p0; E.p1 = R.ph; E.path = R.path.slice(); E.pb = R.pb && R.pb.slice(); E.oldPath = R.oldPath; E.next = fr + PIECES.every; if (!e) C.set(key, E); }
+/* the pieces kept, let go of what has not been seen for a while (a view calls it now and then) */
+export function piecesSweep(C, fr){ for (const [k, e] of C) if (fr - e.seen > 90) C.delete(k); }
 
 /* laying entries on a context: the settings changed only where they differ from what was laid last */
 function applySt(X, st, A){ if (A.st === st) return; for (const k of PK){ const v = st[k]; if (A[k] !== v){ X[k] = v; A[k] = v; } } if (A.dash !== st.dash){ X.setLineDash(st.dash); A.dash = st.dash; } A.st = st; }
@@ -290,7 +325,9 @@ export function stillEnd(V, R, g){
   STILL.rec = null; const K = V._still, W = g.canvas.width, H = g.canvas.height, ops = R.ops; STILL.n.ops += ops.length;
   for (const c of R.refs.keys()) c.__rf = -1;
   // each entry's key with the one before it: anything that moved in the order is new
-  for (let i = 0; i < ops.length; i++){ const o = ops[i], p = i ? ops[i - 1] : null; o.h = o.c1 + ':' + o.c2 + (p ? ':' + p.c1 : ''); }
+  /* (as numbers, not a string made for each entry, iq-m5-419: a match is then checked whole, so two that only share the number
+     are never taken for the same) */
+  for (let i = 0; i < ops.length; i++){ const o = ops[i], pc = i ? ops[i - 1].c1 : 0; o.pc = pc; o.h = (Math.imul(o.c1 ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(o.c2, 0xc2b2ae35) ^ Math.imul(pc, 0x27d4eb2f)) >>> 0; }
   const gpu = !!g.__gpu; if (K.cv && (!!K.cv.__glLayer !== gpu || (gpu && K.cv.chip !== g.chip))) letGo(K), K.cv = null;      // (drawn on the chip and now not, or on another chip: made again)
   const opsIn = !!K.ops, sized = !K.cv || K.cv.width !== W || K.cv.height !== H;
   if (!K.cv || K.cv.width !== W || K.cv.height !== H){ if (gpu && K.cv){ K.cv.width = W; K.cv.height = H; } else K.cv = gpu ? g.layer(W, H) : mk(W, H); K.ops = null; }
@@ -303,7 +340,8 @@ export function stillEnd(V, R, g){
     mark = new Uint8Array(tw*th); const dirty = b => { const x0 = Math.max(0, Math.floor(b[0]/TS)), y0 = Math.max(0, Math.floor(b[1]/TS)), x1 = Math.min(tw - 1, Math.floor(b[2]/TS)), y1 = Math.min(th - 1, Math.floor(b[3]/TS));
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++){ const i = y*tw + x; if (!mark[i]){ mark[i] = 1; nd++; } } };
     const DBG = STILL.debug ? (STILL.dbg = []) : null;
-    for (const o of ops){ const L = old.get(o.h); if (L && L.length) L.pop(); else { dirty(o.bb); if (DBG) DBG.push(o); } }
+    for (const o of ops){ const L = old.get(o.h), q = L && L.length ? L[L.length - 1] : null;
+      if (q && q.c1 === o.c1 && q.c2 === o.c2 && q.pc === o.pc) L.pop(); else { dirty(o.bb); if (DBG) DBG.push(o); } }
     for (const L of old.values()) for (const o of L) dirty(o.bb);
     STILL.nd = nd/(tw*th); if (nd > STILL.maxDirty*tw*th) full = true; if (DBG) (STILL.dbgs || (STILL.dbgs = [])).push({nd: STILL.nd, ops: DBG, prev: K.ops}); }
   if (STILL.debug) (STILL.why || (STILL.why = [])).push(first ? (sized ? 'size' : opsIn ? 'first?' : 'new') : R.bad ? 'bad' : full ? 'busy' : 'ok');      // (tools only: why a frame was laid whole)

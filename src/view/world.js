@@ -1,5 +1,5 @@
 /* The live isometric view of a run. Reads the simulation, never changes it. */
-import { gmark, SHED } from './frameguard.js';      // the frame guard's layers and what it sheds (iq-m5-405)
+import { gmark, SHED, COUNT } from './frameguard.js';      // the frame guard's layers and what it sheds (iq-m5-405)
 import { phoenixFx } from './phoenixfx.js';      // the Phoenix Ember (iq-m5-353)
 import { USE_POSE } from '../sim/itemuse.js';      // the pose of a thing used (iq-m5-333)
 import { sideOf } from '../sim/meter.js';      /* (whose side a unit stands on: the own-guild ring and names, 417) */
@@ -93,7 +93,7 @@ import { drawCampPieces, drawCampGlow, campLight } from './dungeoncamp.js';     
 import { drawAuraGround, drawAuraFront, drawShrine as drawLadShrine, drawStrongbox, drawScout, drawLadderFx } from './auraart.js';      // auras and the ladder's things (iq-m5-077)      // the Guild Quarter's wall pieces (iq-m5-073)
 import { boatBob } from './waterlap.js';
 import { drawCanvasWall, drawGuyRope, CANVAS_WK } from './canvaswall.js';      // tents' walls in canvas (R10)
-import { stillBegin, stillEnd, instrumentBrowser } from './stillframe.js';      // the still frame (iq-m5-401): painted once, and again only where it changed
+import { stillBegin, stillEnd, instrumentBrowser, piece, piecesSweep, PIECES, STILL } from './stillframe.js';      // the still frame (iq-m5-401): painted once, and again only where it changed
 import { waitFrame, waitAlpha, waiting, waitPose, waitFacing, WAIT } from './waitfoes.js';      // waiting monsters: drawn by the party's own sight, idle at their posts (iq-m5-281)      // a town's boats afloat ride the water (iq-m5-209)
 /* a floor piece's canvas: with GPU drawing a layer on the screen's own chip, painted there and drawn from there, so a piece
    painted again as cells are explored is not sent up to the chip whole (iq-m5-410+); a 2D canvas otherwise. One of the other
@@ -565,7 +565,7 @@ export class WorldView {
   constructor(){ this.cam = null; this.fx = []; this.nums = []; this.light = document.createElement('canvas'); this.LC = this.light; this.floorKey = -1; this.dead = new Map(); }
   resize(w, h){ this.w = w; this.h = h; this.LC.width = w; this.LC.height = h; }
   /* sparks rising from a fire (screen pixels this frame); rate is sparks a second */
-  ember(x, y, rate){ if (!this.embers) this.embers = []; if (this.embers.length < 90 && Math.random() < rate/50) this.embers.push({x: x + (Math.random() - .5)*4, y, vx: (Math.random() - .5)*6, vy: -10 - Math.random()*14, t: 0, life: .6 + Math.random()*.9, bornAt: this._now}); }
+  ember(x, y, rate){ this.sideN = (this.sideN || 0) + 1; if (!this.embers) this.embers = [];      /* (sideN: a piece that calls this is asked every frame, view/stillframe.js PIECES) */ if (this.embers.length < 90 && Math.random() < rate/50) this.embers.push({x: x + (Math.random() - .5)*4, y, vx: (Math.random() - .5)*6, vy: -10 - Math.random()*14, t: 0, life: .6 + Math.random()*.9, bornAt: this._now}); }
   drawEmbers(g, now){ const dt = Math.min(.05, Math.max(0, now - (this._emT || now))); this._emT = now; this._now = now; if (!this.embers) return;
     for (const e of this.embers){ e.t += dt; e.x += (e.vx + Math.sin(now*6 + e.y)*4)*dt; e.y += e.vy*dt; }
     this.embers = this.embers.filter(e => e.t < e.life);
@@ -1842,13 +1842,20 @@ export class WorldView {
     const drawBy = run.warming ? performance.now() + run.warming : Infinity; if (!run.warming) this.drawnTo = 0; let di = 0;
     // a person lit as a whole (view/unitlight.js, iq-m5-113): each one near a light, and whatever is drawn after them over
     // them, noted in order; after the scene they are drawn again into a mask in the light at their feet
+    const PC = REC && PIECES.on && g === REC ? (this._pc || (this._pc = new Map())) : null, PF = this._pf = (this._pf || 0) + 1, PN = PC ? new Map() : null; if (!PC) this._pc = null; else if (PF % 120 === 0) piecesSweep(PC, PF);      /* (PF: this view's own frames; PN: a key's count this frame, so two pieces alike in key are each their own) */
+    /* (what a piece does besides drawing on the recorder: a paint anywhere else, a tap's box or a label, an ember; any of it and the
+       piece is asked every frame) */
+    const sideOf = () => COUNT.n + this.labels.length*1e6 + (this.sideN || 0)*1e9;
     const g0 = g, again = (q, f, FF) => { const nl = this.labels.length, nf = FLK ? FLK.cur.length : 0, pg = g; g = q; this.ulCell = true; try { if (FF){ q.save(); q.globalAlpha *= .38; f(); q.restore(); } else f(); } finally { g = pg; this.ulCell = false; this.labels.length = nl; if (FLK) FLK.cur.length = nf; } };      /* (ulCell: drawn again for the mask without the contact shadow, which lies on the floor in the floor's light: laid in a person's cell, or erased by one in front, its soft rim mixed the floor's light into the body beside it, iq-m5-351) */
     for (let ii = 0; ii < D.length; ii++){ let [k, f, box, m] = D[ii];
       if (STRIPRUN.on && m && m.sm){ const s0 = m.sm; let x0 = s0.st.x, x1 = x0 + TW, y0 = s0.st.y0, y1 = s0.st.y1, gl = !!s0.st.g, j = ii;      // a building's strips side by side, nothing between: one call
         while (j + 1 < D.length){ const n = D[j + 1][3], q = n && n.sm; if (!q || q.b !== s0.b || D[j + 1][2] !== box) break; const qx = q.st.x; if (qx === x1) x1 += TW; else if (qx === x0 - TW) x0 = qx; else break;
           y0 = Math.min(y0, q.st.y0); y1 = Math.max(y1, q.st.y1); gl = gl || !!q.st.g; j++; }
         if (j > ii){ const sp = s0.span; f = () => sp(x0, x1, y0, y1, gl); const X0 = m.ob[0] - s0.st.x, Y0 = m.ob[1] - s0.st.y0; m = {ob: [X0 + x0, Y0 + y0, X0 + x1, Y0 + y1]}; STRIPRUN.saved += j - ii; ii = j; } }
-      if (di++ > (this.drawnTo || 0) && performance.now() > drawBy){ this.drawnTo = di; this.pending = true; break; } const FF = fadeFor(box, k); if (FF){ const FD = globalThis.__IQ_FADE; if (FD) FD.push({k, who: FF[5].name || FF[5].id, poi: !run.town || !!(FF[5].company || FF[5].id === run.follow), keys: Object.keys(FF[5]).filter(q => FF[5][q] === true || typeof FF[5][q] === 'string').slice(0, 12)}); g.save(); g.globalAlpha *= .38; f(); g.restore(); } else f();
+      if (di++ > (this.drawnTo || 0) && performance.now() > drawBy){ this.drawnTo = di; this.pending = true; break; } const FF = fadeFor(box, k); if (FF){ const FD = globalThis.__IQ_FADE; if (FD) FD.push({k, who: FF[5].name || FF[5].id, poi: !run.town || !!(FF[5].company || FF[5].id === run.follow), keys: Object.keys(FF[5]).filter(q => FF[5][q] === true || typeof FF[5][q] === 'string').slice(0, 12)}); }
+      /* a piece that drew the same last time is not asked again (view/stillframe.js PIECES, iq-m5-419); a person always is */
+      if (PC && !(m && m.u)){ let pk = (FF ? 'F' : '') + k + '|' + (box ? box[0] + ',' + box[1] : '-'); const pn = PN.get(pk) || 0; PN.set(pk, pn + 1); if (pn) pk += '#' + pn; piece(REC, PC, pk, FF ? () => { g.save(); g.globalAlpha *= .38; f(); g.restore(); } : f, sideOf, PF); }
+      else if (FF){ g.save(); g.globalAlpha *= .38; f(); g.restore(); } else f();
       if (UL && (m || box && !box.many)){ if (m && m.li >= 0) notePerson(UL, q => again(q, f, FF), m); else { const ob = m ? m.ob || m.box : box; if (coversOne(UL, ob)) noteCover(UL, q => again(q, f, FF), ob); } } }
     if (REC){ g = gReal; stillEnd(this, REC, gReal); }      // (the kept picture brought up to date and laid on the screen: the light and everything after it as before)
     gmark('light');
@@ -1892,6 +1899,18 @@ export class WorldView {
       glow(g, x, y - q.z - 3, q.light === 'hearth' ? 12 : 7, q.light === 'hearth' ? '255,150,60' : '255,210,130', q.light === 'candle' ? .4 : .6); }
     const covers = (bx, x, y) => x >= bx[0] && x < bx[2] && y >= bx[1] && y < bx[3];
     const bodyOver = (m, x, y) => !!(m && m.u && !m.u.art && x >= m.x - 8 && x < m.x + 8 && y >= m.y - 36 && y < m.y + 2);      /* (a person in front of a flame hides it: their body, not their reach, 13 Nov) */
+    /* whether anything drawn after depth T covers the screen point (x, y): the same test as walking the whole order (each piece's box,
+       a building's boxes past T, a person's body), asked of only what stands in that point's column of the screen (iq-m5-419: every
+       flame asked the whole order, some 3,000 pieces, of a guild the owner's size: hundreds of thousands of tests a frame). Built the
+       first time a flame asks, once a frame; view only */
+    let OCC = null; const OCC_W = 32, OCC_C0 = -64, OCC_C1 = Math.ceil(W/OCC_W) + 64;
+    const occPut = (b, e) => { const c0 = Math.max(OCC_C0, Math.floor(b[0]/OCC_W)), c1 = Math.min(OCC_C1, Math.floor(b[2]/OCC_W)); for (let c = c0; c <= c1; c++){ const L = OCC.get(c); if (L) L.push(e); else OCC.set(c, [e]); } };
+    const occBuild = () => { OCC = new Map(); for (const [k, , bx, m] of D){ if (bx){ if (bx.many){ for (const b of bx.many) occPut(b, [k, b, b[4]]); } else occPut(bx, [k, bx, null]); }
+      else if (m && m.u && !m.u.art) occPut([m.x - 8, m.y - 36, m.x + 8, m.y + 2], [k, [m.x - 8, m.y - 36, m.x + 8, m.y + 2], null]); } };
+    const coveredAfter = (T, x, y) => { const c = Math.floor(x/OCC_W);
+      if (c < OCC_C0 || c > OCC_C1) return D.some(([k, , bx, m]) => k > T && (bx ? (bx.many ? bx.many.some(b => b[4] > T && covers(b, x, y)) : covers(bx, x, y)) : bodyOver(m, x, y)));      /* (off the indexed screen: the whole order, as before) */
+      if (!OCC) occBuild(); const L = OCC.get(c); if (!L) return false; for (const [k, b, s4] of L) if (k > T && (s4 == null || s4 > T) && covers(b, x, y)) return true; return false; };
+    let PPL = null; const personAfter = (T, x, y) => { if (!PPL){ PPL = []; for (const it of D){ const m = it[3]; if (m && m.u && !m.u.art) PPL.push(it); } } return PPL.some(([k, , , m]) => k > T && bodyOver(m, x, y)); };      /* (a wall torch hidden only by a person, iq-m5-419: the people alone asked) */
     for (const p of d.props) if (p.light && !p.off && exp[Math.floor(p.y)*d.W + Math.floor(p.x)] && !(hid && hid[Math.floor(p.y)*d.W + Math.floor(p.x)])){ const [x, y] = S(p.x, p.y), z = zOf(p.type);
       if (p.light === 'lamp'){ glow(g, x, y - z - 4, 7, '255,210,130', .6); continue; }
       if (p.light === 'hearth'){ glow(g, x, y - z, 12, '255,150,60', .45); continue; }
@@ -1899,18 +1918,18 @@ export class WorldView {
       else { const f = fire(p.x*3.1 + p.y*1.7), FL = flameOf(p.type) || {lift: 12}, lift = FL.lift, fr = Math.floor(now*(8 + (p.x % 3)) + p.x);
         // (13 Nov, the user: "fire is always drawn on top of heroes"): bright again over the dark only where nothing drawn
         // after it in the depth order (a hero, a pillar, a wall) covers the flame, as the candles do; else the sorted pass's own
-        if (D.some(([k, , bx, m]) => k > p.x + p.y + .001 && (bx ? (bx.many ? bx.many.some(b => b[4] > p.x + p.y + .001 && covers(b, x, y - lift - 4)) : covers(bx, x, y - lift - 4)) : bodyOver(m, x, y - lift - 4)))) continue;
+        if (coveredAfter(p.x + p.y + .001, x, y - lift - 4)) continue;
         if (FL.small){ spr(g, 'flame' + (fr & 1), x - 2 + (f > 1.06 ? 1 : 0), y - lift); spr(g, 'flame' + ((fr + 1) & 1), x + 2, y - lift + 1); glow(g, x, y - lift - 3, 9*f, '255,160,70', .45*f); this.ember(x, y - lift - 6, .6); continue; }      // a cook's fire: small flames licking up under the pot
         spr(g, 'bflame' + (fr % 3), x + (f > 1.06 ? 1 : 0), y - lift - (f > 1.03 ? 1 : 0)); glow(g, x, y - lift - 7, 14*f, '255,160,70', .5*f); this.ember(x, y - lift - 12, 1.2); } }      // a brazier's flame rises from its bowl, a campfire's from the coals on the ground      // the flame rises out of the coals in the bowl
     // a candle's flame bright again over the dark, with its halo, where nothing drawn after it (a pillar, a wall, a hero)
     // covers its wick; one hidden stays as the sorted pass drew it, dimmed by the dark like what hides it
     for (const F of flames) for (const [sx, sy, ww] of F.wk){ const tx = sx + ww/2, ty = sy - 2;
-      if (D.some(([k, , bx, m]) => k > F.k + .001 && (bx ? (bx.many ? bx.many.some(b => b[4] > F.k + .001 && covers(b, tx, ty)) : covers(bx, tx, ty)) : bodyOver(m, tx, ty)))) continue;
+      if (coveredAfter(F.k + .001, tx, ty)) continue;
       candleFlame(g, sx, sy, ww, now, sx + F.seed); glow(g, tx, sy - 2, 5, '255,190,90', .55); }
     if (camp){ const [x, y] = S(camp.x, camp.y), f = fire(camp.x + camp.y, 1.3); glow(g, x, y - 6, 18*f, '255,150,60', .4*f); this.ember(x, y - 8, 2); }
     drawCampGlow(run, S, g, now, (x, y, n) => this.ember(x, y, n));
     for (const dc of d.deco) if (dc.type === 'itorch' && dc.shown){ const [x, y] = S(dc.c, dc.r), [fx, fy] = torchCup(dc, x, y);
-      if (D.some(([k, , , m]) => k > dc.c + dc.r + 1.02 && bodyOver(m, fx, fy - 4))) continue;      /* (a wall torch's flame behind someone standing in front of it stays hidden, 13 Nov) */
+      if (personAfter(dc.c + dc.r + 1.02, fx, fy - 4)) continue;      /* (a wall torch's flame behind someone standing in front of it stays hidden, 13 Nov) */
       const f = fire(dc.c*2.3 + dc.r*5.1), lean = run.weather && /^(draft|wind)$/.test(run.weather.k) ? -1 - (Math.sin(now*2.6 + dc.c) > .3 ? 1 : 0) : 0;      // a draft bends the flame
       spr(g, 'flame' + (Math.floor(now*(6 + (dc.c % 4)) + dc.c) & 1), fx + lean + (f > 1.08 ? 1 : f < .93 ? -1 : 0), fy - (f > 1.04 ? 1 : 0)); glow(g, fx, fy - 3, 9*f, '255,170,80', .5*f); this.ember(fx, fy - 5, .5); }
     for (const dr of run.drops) if (!dr.taken && FLOOR_RAR[dr.rar]){ const [x, y] = S(dr.x, dr.y); drawBeam(g, dr, x, y, now); }      // a beam by rarity from rare up (view/floorloot.js, iq-m5-158)
