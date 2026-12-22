@@ -66,7 +66,7 @@ class Canvas { constructor(){ this._w = 1; this._h = 1; this.data = new Uint8Cla
 globalThis.Canvas = Canvas;
 globalThis.Image = class { constructor(){ this.width = 0; this.height = 0; this.data = null; }
   set src(v){ const f = path.join(ROOT, String(v).split('?')[0]); if (/^assets\/atlas2?\.png/.test(String(v)) && fs.existsSync(f)){ const P = png(f); this.width = P.w; this.height = P.h; this.data = P.data; setTimeout(() => this.onload && this.onload(), 0); } else setTimeout(() => this.onerror && this.onerror(), 0); }
-  get src(){ return ''; } };
+  get src(){ return ''; } get complete(){ return !!this.data; } };      // (complete once loaded, as a browser's own)
 globalThis.document = {createElement: t => t === 'canvas' ? new Canvas() : {style: {}, getContext(){ return new Ctx(new Canvas()); }, appendChild(){}, addEventListener(){}}, addEventListener(){}, querySelector(){ return null; }, querySelectorAll(){ return []; }, getElementById(){ return null; }, body: {appendChild(){}, classList: {add(){}, remove(){}}}, documentElement: {style: {}, classList: {add(){}, remove(){}}}};
 globalThis.window = globalThis; globalThis.addEventListener = () => {}; globalThis.localStorage = {getItem(){ return null; }, setItem(){}, removeItem(){}};
 globalThis.requestAnimationFrame = () => 0; globalThis.matchMedia = () => ({matches: false, addEventListener(){}}); globalThis.OffscreenCanvas = undefined;

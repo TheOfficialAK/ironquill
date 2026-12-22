@@ -41,6 +41,7 @@ export async function heal(file = ROOT + '/' + H){
   const main = read('src/main.js'); if (!/healTick\(now\/1000, HEAL_O\)/.test(main) || !/healedNow\(\)/.test(main)) out.push(F('error', A, 'main.js no longer watches for blank pictures, or no longer goes straight back in.', 'src/main.js'));
   if (!/backAt = performance\.now\(\); backGen = gen; healSoon\(\)/.test(main)) out.push(F('error', A, 'Coming back to the game no longer looks at once.', 'src/main.js'));
   if (/atlas = (?!img|null)\w+\(/.test(read('src/gfx/draw.js'))) out.push(F('error', A, 'The first page is copied onto a canvas again, which a phone may drop.', 'src/gfx/draw.js'));
+  if (!/c\.complete = true;/.test(read('src/gfx/tabletop.js'))) out.push(F('error', A, 'The painted sheet does not say it is loaded: what lies on it is drawn unlit (gfx/depth.js).', 'src/gfx/tabletop.js'));
   if (!read('sw.js').includes(H)) out.push(F('error', A, 'heal.js is not in the offline shell.', 'sw.js'));
   return out; }
 export async function light(file = ROOT + '/src/view/lightcast.js'){

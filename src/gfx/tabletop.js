@@ -45,5 +45,6 @@ export function paintedSheet(img, META){
     for (const [n, k] of Object.entries(TABLE_LOWER)){ const m = META[n]; if (!m || m[6]) continue; const [sx, sy, w, h] = m; q.drawImage(img, sx, sy, w, h, x, 0, w, h);
       const D = q.getImageData(x, 0, w, h), L = lowerRows(D.data, w, h, k); if (L !== D.data){ D.data.set(L); q.putImageData(D, x, 0); }
       META[n] = [x, 0, w, h, m[4], m[5], 2]; x += w + 1; c.spare = Math.max(c.spare, h + 1); }
+    c.complete = true;      /* (read as a loaded page by all that light or read a sprite: gfx/depth.js, view/gearart.js) */
     return c; } catch (e){ return null; }
 }
