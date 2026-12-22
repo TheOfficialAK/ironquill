@@ -2,6 +2,7 @@
 import { gmark, SHED } from './frameguard.js';      // the frame guard's layers and what it sheds (iq-m5-405)
 import { phoenixFx } from './phoenixfx.js';      // the Phoenix Ember (iq-m5-353)
 import { USE_POSE } from '../sim/itemuse.js';      // the pose of a thing used (iq-m5-333)
+import { sideOf } from '../sim/meter.js';      /* (whose side a unit stands on: the own-guild ring and names, 417) */
 import { drawMarks, shakeNow, kickShake } from './stature.js';
 import { grandFrame, drawGrandFloor, drawGrandGlow } from './grandfx.js';      // the great casts' room, marks and their glow (view/grandfx.js)      // grander casts: the floor's dimming and scars, the small shake (GR, iq-m5-308)
 import { squiresFor } from './squireview.js';
@@ -114,12 +115,27 @@ export function stackNames(names, k, tw0, minY, maxY){ const placed = [], out = 
     for (let n = 0; n < 14; n++){ const hit = placed.find(q => x0 < q.x + q.w && x0 + tw > q.x && y0 < q.y + q.h && y0 + th > q.y); if (!hit) break;
       /* (412, the user 19 Dec: two heroes' names sat one on the other) first a short step aside, clear of the one it meets by
          two pixels, if that spot is free; else up over it as before */
-      if (n === 0){ const fr = d => !placed.some(q => x0 + d < q.x + q.w && x0 + d + tw > q.x && y0 < q.y + q.h && y0 + th > q.y), d = [hit.x + hit.w + 2 - x0, hit.x - 2 - tw - x0].sort((a, b) => Math.abs(a) - Math.abs(b)).find(d => Math.abs(d) <= NAME_SIDE && fr(d));
+      /* (417, the user 21 Dec photo: five names at a doorway climbed into a tower over the party) on a row it has climbed to,
+         a name steps further aside (NAME_ROW) beside any name already on that row, so a huddle's names sit in a row or two */
+      { const lim = n === 0 ? NAME_SIDE : NAME_ROW, fr = d => !placed.some(q => x0 + d < q.x + q.w && x0 + d + tw > q.x && y0 < q.y + q.h && y0 + th > q.y), row = placed.filter(q => y0 < q.y + q.h && y0 + th > q.y);
+        const d = row.flatMap(q => [q.x + q.w + 2 - x0, q.x - 2 - tw - x0]).sort((a, b) => Math.abs(a) - Math.abs(b)).find(d => Math.abs(d) <= lim && fr(d));
         if (d != null){ x0 += d; break; } }
       y0 = hit.y - th - 1; }
     placed.push({x: x0, y: y0, w: tw, h: th}); out.push({l, x0, y0, tw, th}); }
   return out; }
-const NAME_SIDE = 10;      // how far a name tag may step aside from over its hero (UI px) before it climbs instead (412)
+const NAME_SIDE = 10, NAME_ROW = 44;      // how far a name tag may step aside from over its hero (UI px) before it climbs instead (412); on a row it climbed to (417)
+/* (417) the guild's own heroes marked when another guild stands in the fight too: a raid on a hall, a hunt, a call answered
+   together. Gold, as their names and the meter's rows (view/fightmeter.js OURS) */
+export const OWN_GOLD = '#ffe39a';
+const sharedRun = run => !!run.raid || run.heroes.some(h => h.ally != null) || !!(run.tal && run.tal.g && Object.keys(run.tal.g).length);
+export function ownRing(run, e, foe){ if (!run || run.home && !run.raid || !(e.team === 0 || e.hh) || e.npc || e.stranger || e.person || e.follower) return false;
+  let S = SHARED.get(run); if (!S || S.t !== run.t) SHARED.set(run, S = {t: run.t, on: sharedRun(run)}); return S.on && sideOf(run, e) === null; }
+const SHARED = new WeakMap();      /* (the view's own note, never on the run) */
+const RINGS = new Map();
+function ringPic(w){ w = Math.max(10, w); let c = RINGS.get(w); if (c) return c; const h = Math.max(5, Math.round(w*.48)); RINGS.set(w, c = document.createElement('canvas'));      /* (kept by its width, made once) */
+  c.width = w + 4; c.height = h + 4;
+  const q = c.getContext('2d'); q.strokeStyle = 'rgba(60,40,8,.55)'; q.lineWidth = 2; q.beginPath(); q.ellipse(c.width/2, c.height/2 + .5, w/2, h/2, 0, 0, 7); q.stroke();
+  q.strokeStyle = 'rgba(255,214,110,.9)'; q.lineWidth = 1; q.beginPath(); q.ellipse(c.width/2, c.height/2, w/2, h/2, 0, 0, 7); q.stroke(); return c; }
 export const DUN_NAME = {fight: 1/3, ease: 6};
 export const USE_FX = {life: .9, pose: 1.1};      // a thing used: the effect's life and the pose held (seconds, iq-m5-333)
 /* the small effect of each thing used (iq-m5-333): a draught's colour rising from the lips, a bandage's white turns, a
@@ -972,8 +988,9 @@ export class WorldView {
   unitTop0(run, e, foe, dead, x, y, g, now){
         if (!dead){ const w = e.boss ? 28 : e.rank === 'champion' ? 22 : 14, pp = (!foe || e.person || e.stranger || e.npc) && !e.boss && !e.small ? headDrop() : 0, gb = foe && e.layers && GB_ART.test(e.layers[0]) && META[e.layers[0]], top = Math.round(Math.min(y - (e.boss ? 60 : e.rank === 'champion' ? 46 : e.small ? 28 : 36) + pp, gb ? y - gb[5]*(e.big || 1)*GB_TOP - (e.lift || 0) - 3 : 1e9)),      /* (a great beast or a giant drawn at its own size: its bar over its back, iq-m5-333b) */      /* (a person's bar comes down with their crown, iq-m5-137) */ v = Math.max(0, e.hp / e.maxHp);      // (on a whole pixel, iq-m5-129: a moving hero's bar between two rows was smeared, half lit by the wall behind)
       if (foe && e.rank === 'champion' && e.aware && !run.home) this.labels.push({kind: 'text', x, y: top - 2, text: e.name, col: '#ffd36a', up: 2});      // only a champion is worth naming over its head
-      if (e.nameTag) this.labels.push(run.scene && !e.tag ? {kind: 'name', x, y: top, above: true, text: String(e.name).split(' ')[0], col: e.tagCol || '#f2dca0', who: e.stranger || e.staff ? null : e.name} : {kind: 'name', x, y: top + 4, text: e.tag || e.name, col: e.tagCol || '#f2dca0', who: e.stranger || e.staff ? null : e.name});      /* (in a scene, the first name over the bar, iq-m5-334f: whole names stacked into a heap over a hunt) */      // (another party: one tag, its guild's name in its colour, iq-m5-110)
+      if (e.nameTag) this.labels.push(run.scene && !e.tag ? {kind: 'name', x, y: top, above: true, text: String(e.name).split(' ')[0], col: e.tagCol || (ownRing(run, e, foe) ? OWN_GOLD : '#f2dca0'), who: e.stranger || e.staff ? null : e.name} : {kind: 'name', x, y: top + 4, text: e.tag || e.name, col: e.tagCol || '#f2dca0', who: e.stranger || e.staff ? null : e.name});      /* (in a scene, the first name over the bar, iq-m5-334f: whole names stacked into a heap over a hunt) */      // (another party: one tag, its guild's name in its colour, iq-m5-110)
       if (!foe && !e.nameTag && e.cls && e.team === 0 && e.ally == null && !run.home && !run.scene && !run.raid && !run.camp && e.name) this.labels.push({kind: 'name', x, y: top, above: true, text: String(e.name).split(' ')[0], col: '#f2dca0', who: e.name, alpha: this.nums.some(n => n.skill && n.id === e.id && n.t < (n.life || 1)) ? 0 : this.dunNameA(run, now)*this.speakA(run, e, now), bw: w});      /* (hidden while its cast's name rises over it) */      /* (over the health bar, not under it: the user, 24 Nov) */      /* the Company's first names over their heads in a dungeon, faded to a third while a fight is on (iq-m5-333) */
+      if (run.raid && !run.home && !e.nameTag && e.name && ownRing(run, e, foe)) this.labels.push({kind: 'name', x, y: top, above: true, text: String(e.name).split(' ')[0], col: OWN_GOLD, who: e.name, alpha: this.speakA(run, e, now), bw: w});      /* (417, the user 21 Dec: in a raid on the hall the guild's own heroes showed only their bars; their first names in gold over them) */
       if (e.mark && e.person && !e.hidden) this.labels.push({kind: 'mark', x, y: top - 2, mark: e.mark, pid: e.person.id});      // a keeper with work (!) or someone a quest wants (?), iq-m5-111
       if (run.raid && !run.home && e.id != null) this.labels.push({kind: 'hit', x, y, unit: e.id});      // a raid: anyone in it tapped to follow (the user, 11 Nov; iq-m5-203)
       else if (run.home && e.name && (e.hero || (typeof e.id === 'string' && e.id.startsWith('h_')))) this.labels.push({kind: 'hit', x, y, who: e.name});      // tap a hero anywhere on them to follow (the user, 29 Oct)
@@ -1578,6 +1595,7 @@ export class WorldView {
           const A = e.art(e._dir || 0, mv || e.odo ? Math.floor(e.odo != null ? e.odo/.3 : e.anim.walk*4) % 2 : 0);      /* its stride and its wheels by the ground it covers (e.odo, view/citymap.js) */ if (A.sh) g.drawImage(A.sh.cv, Math.round(x - A.shx), Math.round(y - A.shy)); g.drawImage(A.cv, Math.round(x - A.ax), Math.round(y - A.ay)); g.restore(); return; }
         if (inBed && !e.art){ const layers = gl ? [gl] : foe && !e.gear && !e.layers ? OLD_LOOK[e.sprite] || [e.sprite] : heroLayers(e); this.sleeper(g, e, layers, S); g.restore(); return; }      // (lying in it: no shadow of a body standing on the ground, iq-m5-285)
         if (foe && e.ashT > run.t && META.ms_beast_ember_ash){ spr(g, 'ms_beast_ember_ash', x, y, fc < 0, sc); const q = .5 + .5*Math.sin(now*9 + e.id); g.globalAlpha *= .35 + .4*q; g.fillStyle = '#ffb048'; g.fillRect(Math.round(x - 1), Math.round(y - 4 - q*2), 2, 1); g.restore(); return; }      // an Emberling lying in its ash, embers breathing, until it rises or is put out (iq-m5-350)
+        if (!dead && !this.ulCell && ownRing(run, e, foe)){ const R = ringPic(Math.round(9*sc*wideOf(e))); g.drawImage(R, Math.round(x - R.width/2 + 1), Math.round(y - R.height/2)); }      /* (417, the user 21 Dec: "something visible to know it's my guys": a gold ring underfoot for the guild's own heroes whenever another guild fights in it too) */
         let BLOB = null; const flushB = () => { if (BLOB && !BLOB.done){ g.drawImage(BLOB.c, BLOB.x, BLOB.y); BLOB.done = true; } };
         if (SHADE.on && !this.ulCell){ const k = e.small ? .7 : 1, cb = contactBlob(Math.round(7*k*sc*wideOf(e)), Math.max(2, Math.round(2.6*k*sc*(wideOf(e) > 1 ? 1.4 : 1))), .55);      /* (a beast on four legs or a crawler stands on a shadow as wide as its body, R7) */ if (cb){ const X = Math.round(x - cb.width/2 + 1), Y = Math.round(y - cb.height/2); if (ANIM.on && !e.art && !(e.mythArt && !e.downed && !(R7B_LOOKS.on && MYTH_LOOK[e.mythArt]))) BLOB = {c: cb, x: X, y: Y, done: false}; else g.drawImage(cb, X, Y); } }      /* (a rigged figure's put off: drawn with its sun shadow as one picture, view/rig.js; before anything drawn ahead of the figure) */      // a soft contact shadow: they stand on the ground
         else spr(g, e.small ? 'shadow_s' : 'shadow', x, y, false, sc);

@@ -245,6 +245,11 @@ export function buildHall(g, opts){
   const at = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? -1 : y*W + x;
   const open = (x, y, kind, light) => { const i = at(x, y); if (i < 0) return; tiles[i] = T.FLOOR; fk[i] = kind; if (light !== false) lit[i] = 1; };
   const rect = (x0, y0, w, h, kind, light) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) open(x, y, kind, light); };
+  /* (417, the user's rule "no environmental asset straight cut", his 21 Dec raid photos: the ward's muster field, drill
+     ground and a lodging's marked-out plot read as bare rectangles) an earthen patch's rim worn into the grass round it:
+     some rim cells grassed over, some grass just outside trodden bare */
+  const rough = (x0, y0, w, h, k) => { for (let y = y0 - 1; y <= y0 + h; y++) for (let x = x0 - 1; x <= x0 + w; x++){ const out = x < x0 || y < y0 || x >= x0 + w || y >= y0 + h, rim = !out && (x === x0 || y === y0 || x === x0 + w - 1 || y === y0 + h - 1), i = at(x, y); if (i < 0 || (!out && !rim)) continue;
+      const q = hsh(x, y, k); if (rim && fk[i] === FK.sand && q < .4){ const ox = x === x0 ? x - 1 : x === x0 + w - 1 ? x + 1 : x, oy = y === y0 ? y - 1 : y === y0 + h - 1 ? y + 1 : y, a1 = at(ox, y), a2 = at(x, oy); if ((a1 < 0 || fk[a1] === FK.grass) && (a2 < 0 || fk[a2] === FK.grass)) fk[i] = FK.grass; }      /* (never where a lane or path comes in) */ else if (out && fk[i] === FK.grass && tiles[i] === T.FLOOR && q < .22) fk[i] = FK.sand; } };
   const wallAt = (x, y, kind) => { const i = at(x, y); if (i < 0) return; tiles[i] = T.VOID; wk[i] = kind; };
   // everything stands through the World Builder engine's placer (src/world/place.js) by its catalogue: what blocks, what
   // gives light. The fixtures of a building (pillars, the high seat, the gate's braziers) are part of it and stand where
@@ -491,6 +496,7 @@ export function buildHall(g, opts){
     for (let y = WARD_GATE.y; y < WARD_GATE.y + WARD_GATE.h; y++){ for (let x = GATE.x + GATE.w; x < MUSTER.x; x++){ fk[at(x, y)] = r >= 3 ? FK.cobble : FK.sand; K(x, y); } }
     for (let y = MUSTER.y; y < MUSTER.y + MUSTER.h; y++) for (let x = MUSTER.x; x < MUSTER.x + MUSTER.w; x++) fk[at(x, y)] = FK.sand;
     for (let y = DRILL.y; y < DRILL.y + DRILL.h; y++) for (let x = DRILL.x; x < DRILL.x + DRILL.w; x++) fk[at(x, y)] = FK.sand;
+    rough(MUSTER.x, MUSTER.y, MUSTER.w, MUSTER.h, 71); rough(DRILL.x, DRILL.y, DRILL.w, DRILL.h, 72);
     // the ward's low wall, whole (new work), posts every eight; the gate's two braziers and the guild's standards
     // the ward's gate (iq-m5-377, the user: "enemies could just rush in"): a tower either side of the lane, the main gate's own
     // pieces turned to face the lane, the wall stopping at them; its two guards keep it day and night (view/hallmap.js s_wguard)
@@ -509,7 +515,7 @@ export function buildHall(g, opts){
       const state = t > 0 ? 'built' : busy ? 'raising' : 'plot', max = lod ? maxTier(id) : 1;
       if (state === 'plot'){
         // a plot laid out: levelled earth, the footings marked by a stake at each corner (the lodging not raised yet)
-        rect(f.x, f.y, f.w, f.h, FK.sand); for (const [x, y] of [[f.x, f.y], [f.x + f.w - 1, f.y], [f.x, f.y + f.h - 1], [f.x + f.w - 1, f.y + f.h - 1]]) put('setline', x, y);
+        rect(f.x, f.y, f.w, f.h, FK.sand); rough(f.x, f.y, f.w, f.h, 73); for (const [x, y] of [[f.x, f.y], [f.x + f.w - 1, f.y], [f.x, f.y + f.h - 1], [f.x + f.w - 1, f.y + f.h - 1]]) put('setline', x, y);
         rooms[id] = {id, name, x: b.x, y: b.y, w: b.w, h: b.h, tier: 0, max, state: 'plot', grounds: true, ward: true, foot: {x: f.x, y: f.y, w: f.w, h: f.h}};
         bld.push({id, svc: f.svc, x: f.x, y: f.y, w: f.w, h: f.h, ix: b.x, iy: b.y, iw: b.w, ih: b.h, state: 'plot', tier: 0, doors: [], name, room: rooms[id]}); continue; }
       const B = raise(id, f, state, name, t);
@@ -675,7 +681,7 @@ export function buildHall(g, opts){
   if (!LK && (yard > 0 || rooms.yard.busy)){ const a0 = annexes.length; growAddsF('yard', yard, rooms.yard.busy ? (g.project.tier || yard + 1) : 0, FK.sand, {doors: []}, null); for (const [a, bw] of annexes.slice(a0)) furnishAnnex(a, bw, put, putV, deco, decals); }
   // the archery range (rank C): sand lanes with butts at the far end; archers stand back from them
   rooms.range = {id: 'range', name: 'Archery range', x: RANGE.x, y: RANGE.y, w: RANGE.w, h: RANGE.h, tier: r >= 3 ? 1 : 0, grounds: true};
-  if (r >= 3 && (!LK || LK.ways === 'raider' || LK.ways === 'glory')){ for (let y = RANGE.y; y < RANGE.y + RANGE.h; y++) for (let x = RANGE.x; x < RANGE.x + RANGE.w; x++) fk[at(x, y)] = (y - RANGE.y) % 2 ? FK.grass : FK.sand;
+  if (r >= 3 && (!LK || LK.ways === 'raider' || LK.ways === 'glory')){ for (let y = RANGE.y; y < RANGE.y + RANGE.h; y++){ const lane = (y - RANGE.y) % 2 === 1, x1 = RANGE.x + Math.floor(hsh(RANGE.x, y, 61)*3); for (let x = RANGE.x; x < RANGE.x + RANGE.w; x++) fk[at(x, y)] = lane && x >= x1 ? FK.sand : FK.grass; }      /* (417, the user 21 Dec photo: the range read as a striped patch cut square; now a worn track to each butt down its own lane, starting raggedly in the grass) */
     for (let y = RANGE.y + 1; y < RANGE.y + RANGE.h; y += 2) { const b = put('f_butt', RANGE.x + RANGE.w - 1, y); if (b) b.face = 3; } }      /* (faced down the range to its archers, 12 Dec) */
   // the orchard (rank C) and the kitchen garden (the gardener's, from the start): the hall view grows their trees and beds
   rooms.orchard = {id: 'orchard', name: 'Orchard', x: ORCHARD.x, y: ORCHARD.y, w: ORCHARD.w, h: ORCHARD.h, tier: r >= 3 ? 1 : 0, grounds: true};

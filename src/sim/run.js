@@ -2808,9 +2808,19 @@ function emTick(run){ const E = run.heroes.find(h => h.emeritus && h.alive && !h
     if (b) b.until = run.t + .65; else B.push({k: 'dmg', v: L.dmg, until: run.t + .65, sid: 'em_lion'}); }
   const fight = run.inFight || run.raid || run.scene, Bn = run.heroes.find(h => h.name === BRANN && h.alive && !h.downed && h.ally == null);
   if (fight && !run.emSaid0 && run.foes.some(f => f.alive && f.aware !== false && dist(f, E) < 10)){ run.emSaid0 = true; emSay(run, E, Bn, run.raid ? 'raid' : 'start'); }
-  if (Bn && !run.emSaidHurt && Bn.hp < Bn.maxHp*.3){ run.emSaidHurt = true; emSay(run, E, Bn, 'hurt'); } }
-function emSay(run, E, Bn, k){ const L = EM_TALK[k]; if (!L || !run.br || run.bubbles.some(b => b.id === E.id)) return; const [a, b] = L[Math.floor(run.br()*L.length)]; bubble(run, E, a, 2.2);
-  if (Bn && b) (run.mq || (run.mq = [])).push({t: run.t + 1.2, id: Bn.id, text: b}); }
+  if (Bn && !run.emSaidHurt && Bn.hp < Bn.maxHp*.3){ run.emSaidHurt = true; emSay(run, E, Bn, 'hurt'); }
+  /* his words through the fight (iq-m5-418): a foe he fells, a friend near him falling, the raiders breaking; each kind
+     spaced (EM_GAP), any friend near him answering when Brann is not by him. Words only: the banter stream */
+  if (run.tick % 5) return; const S = EM_TALK_SEEN.get(run) || EM_TALK_SEEN.set(run, {k: E.kills || 0, down: new Set(), turn: false}).get(run);
+  if ((E.kills || 0) > S.k){ S.k = E.kills || 0; emSay(run, E, Bn, 'kill', true); }
+  for (const a of run.heroes) if (a !== E && a.team === E.team && a.downed && !S.down.has(a.id)){ S.down.add(a.id); if (dist(a, E) < 6) emSay(run, E, Bn, 'fallen', true); }
+  if (run.raid && run.raid.retreat && !S.turn){ S.turn = true; emSay(run, E, Bn, 'turn'); } }
+const EM_TALK_SEEN = new WeakMap(), EM_GAP = 6;      /* (what he has spoken to, per fight; seconds between two lines of one kind) */
+function emSay(run, E, Bn, k, spaced){ const L = EM_TALK[k]; if (!L || !run.br || run.noTalk || run.bubbles.some(b => b.id === E.id)) return;
+  const T = run.emSayT || (run.emSayT = {}); if (spaced && T[k] != null && run.t - T[k] < EM_GAP) return; T[k] = run.t;
+  const [a, b] = L[Math.floor(run.br()*L.length)]; bubble(run, E, a, 2.2);
+  const by = Bn && dist(Bn, E) < 9 ? Bn : run.heroes.filter(h => h !== E && h.team === E.team && h.alive && !h.downed && !h.asleep && dist(h, E) < 8).sort((x, y) => dist(x, E) - dist(y, E) || x.id - y.id)[0];
+  if (by && b) (run.mq || (run.mq = [])).push({t: run.t + 1.2, id: by.id, text: b}); }
 /* on a blow: a foe facing him falters (Old Lion); a blow at a friend beside him he turns aside, one in about six (Blademaster's
    parry, by a count: no dice of its own); his own blow sweeps the others before him (Blademaster) */
 function emHurt(run, src, tgt, amount, kind){ const E = run.heroes.find(h => h.emeritus && h.alive && !h.downed); if (!E) return 1; let k = 1;
@@ -2827,7 +2837,7 @@ function emCast(run, h, q, X){
     const ang = Math.atan2(tgt.y - h.y, tgt.x - h.x), inV = f => { const d = dist(h, f); if (d > A.wake.len) return false; if (d < .9) return true; let a = Math.atan2(f.y - h.y, f.x - h.x) - ang; while (a > Math.PI) a -= 2*Math.PI; while (a < -Math.PI) a += 2*Math.PI; return Math.abs(a) <= A.wake.half && los(run.d, h.x, h.y, f.x, f.y); };
     const hit = near.filter(inV); if (hit.length < 2 && !hit.some(f => f.kit || f.boss || f.lt || f.beast)) return false;
     const dm = X.blow()*q.power*q.rm; for (const f of hit){ hurt(run, h, f, dm, 'melee'); if (f.alive) f.stunT = Math.max(f.stunT || 0, run.t + ((f.kit || f.boss || f.beast) ? A.wake.stun*.3 : A.wake.stun)); }
-    run.events.push({type: 'emwake', id: h.id, x: h.x, y: h.y, a: ang, len: A.wake.len, half: A.wake.half}); h.anim.atk = .4;
+    run.events.push({type: 'emwake', id: h.id, x: h.x, y: h.y, a: ang, len: A.wake.len, half: A.wake.half}); h.anim.atk = .4; emSay(run, h, run.heroes.find(z => z.name === BRANN && z.alive && !z.downed && z.ally == null), 'wake', true);
     if (!run.emLog || !run.emLog.wake){ (run.emLog || (run.emLog = {})).wake = 1; logLine(run, `${h.name} drives ${(h.gear.weapon || {}).name || 'his blade'} into the ground: the earth tears open before him.`, 'gold'); }
     return true; }
   if (q.kind === 'em_rise'){ if (h.emRose) return false;
@@ -4306,7 +4316,7 @@ export function newRaid(o){
       gear: W ? W.gear : kitFor({guild: {heroes: {[p.name]: {gear: p.gear}}}}, p, gr, p.lv || run.level), acumen: p.acumen || .6, baseAcumen: p.acumen || .6,
       bashCD: 0, pinCD: 0, burstCD: 0, cleanseCD: 0, wardCD: 0, ward: 0, wardT: 0, rot: null, caged: 0, dodge: null, post: p.post, room: p.room, ambush: true, loadout: p.loadout, books: p.books, lessons: p.lessons, rare: p.rare, fol: {phase: 0, rate: .5, side: 1, spd: 1, look: 0, gap: 0}};
     if (o.look && o.look.house) houseKit(h, o.look.house);      // another guild's people in its house kit and cloak (iq-m5-276; look only)
-    h.buffs = h.buffs || []; h.dots = h.dots || []; if (p.emeritus) emDress(run, h, p);      // Alastair at the gate (sim/emeritus.js)
+    h.buffs = h.buffs || []; h.dots = h.dots || []; if (p.emeritus) emDress(run, h, p);      // Alastair, holding the great hall (sim/emeritus.js)
     h.mood = p.mood != null ? p.mood : restingMood(h); refresh(run, h); h.hp = h.maxHp;
     const [x, y] = p.post === 'guard' ? (P.posts.length ? P.posts[post++ % P.posts.length].map(v => v + .5) : spotIn('chamber', i)) : spotIn(p.room || 'great', i);
     h.x = h.px = x; h.y = h.py = y; h.home = [x, y]; h.resp = null;
@@ -4379,8 +4389,9 @@ function turnOut(run){
   let si = 0;
   for (const h of run.heroes){ if (h.post === 'guard'){ h.rear = true; continue; }
     const ranged = isRanged(h) && !isFront(h), heal = isHealer(h) && !isFront(h);
-    /* by role, in depth (iq-m5-363): tanks forward at the gate and the square's choke, the ranged behind in the square and the hall, healers at the back */
-    const stand = h.warden ? 'gate' : heal ? (nd.hall <= nd.door ? 'hall' : 'door') : isTank(h) ? (nd.gate <= nd.court ? 'gate' : 'court') : ranged ? (nd.court <= nd.hall ? 'court' : 'hall') : STANDS[si++ % STANDS.length];
+    /* by role, in depth (iq-m5-363): tanks forward at the gate and the square's choke, the ranged behind in the square and the hall, healers at the back;
+       Alastair holds the great hall, the heart of the defence the gate's line falls back to (he went down with the gate's line in the first half minute and lay there the rest of the raid) */
+    const stand = h.emeritus ? 'hall' : h.warden ? 'gate' : heal ? (nd.hall <= nd.door ? 'hall' : 'door') : isTank(h) ? (nd.gate <= nd.court ? 'gate' : 'court') : ranged ? (nd.court <= nd.hall ? 'court' : 'hall') : STANDS[si++ % STANDS.length];
     const k = nd[stand]++;
     const at = stand === 'gate' ? (ranged ? cell(w % 2 ? G.x + G.w + 1 + Math.floor(w++/2) : G.x - 2 - Math.floor(w++/2), G.y - 1) : cell(G.x + (f % G.w), G.y - 1 - Math.floor(f++/G.w)))
       : (stand === 'court' ? courtAt(k) : stand === 'hall' ? hallAt(k) : doorAt(k)) || cell(Math.floor(mid) - 1 + (b++ % 3), G.y - 4);
@@ -4391,6 +4402,7 @@ function turnOut(run){
   const sp = run.heroes.filter(h => h.turn && !h.warden), rr = run.heroes.find(h => h.rear);
   if (sp.length) bubble(run, sp[0], run.br.pick(WARD_SAY.turnout), 2.4);
   if (rr) R.rearSay = rr.id;
+  const em = run.heroes.find(h => h.emeritus); if (em) R.emHold = run.t + 3;      /* Alastair's word as he takes the great hall (iq-m5-418), a moment after the turnout's */
 }
 /* another guild's house kit (iq-m5-276, sim/rivalhall.js): the cut of its armour and helms and its cloak, on everyone of
    its hall alike; look only (sim/armourtype.js: no number reads a piece's type) */
@@ -4629,7 +4641,7 @@ function raiderFight(run, f, tgt, k, close){
 }
 export function raidStep(run){ mendMark(run); raidCore(run); mendCut(run); }
 function raidCore(run){
-  talHeals(run); run.tick++; run.t += DT; run.events.length = 0; if (run.emOn) emTick(run);
+  talHeals(run); run.tick++; run.t += DT; run.events.length = 0; if (run.emOn) emTick(run); if (run.mq && run.mq.length) mechQueue(run);      /* (a friend's answer to Alastair, iq-m5-418) */
   for (const e of [...run.heroes, ...run.foes]){ e.px = e.x; e.py = e.y; for (const a in e.anim) if (a !== 'walk' && a !== 'work') e.anim[a] = Math.max(0, e.anim[a] - DT); e.pathT -= DT; }
   for (const b of run.bubbles) b.t -= DT; run.bubbles = run.bubbles.filter(b => b.t > 0);
   const R = run.raid, d = run.d; if (R.done) return;
@@ -4663,6 +4675,7 @@ function raidCore(run){
     if (!R.hallIn && raiders.some(inG)){ R.hallIn = true; logLine(run, 'The raiders are into the great hall.', 'warn'); say('hallin', () => heroes.find(h => h.stand === 'hall' && h.alive && !h.downed)); }      /* (RAID-HALL's beats) */
     if (R.hallIn && !R.tableSaid && heroes.some(h => h.stand === 'hall' && h.loosed)){ R.tableSaid = true; say('hightable', () => heroes.find(h => h.stand === 'hall' && h.loosed && h.alive && !h.downed)); }
     if (!R.lastSaid && V && raiders.some(f => Math.abs(f.x - (V.x + V.w/2)) < 4 && f.y < GR.y + 4 && inG(f))){ R.lastSaid = true; logLine(run, 'A last stand at the treasure room\'s door.', 'warn'); say('laststand', () => heroes.find(h => (h.stand === 'door' || h.rear) && h.alive && !h.downed)); } }
+  if (R.emHold && run.t > R.emHold){ R.emHold = 0; const em = heroes.find(h => h.emeritus); if (em) emSay(run, em, null, 'hold'); }
   if (R.rearSay && run.t > 1.5){ const rr = heroes.find(h => h.id === R.rearSay); R.rearSay = null; if (rr) bubble(run, rr, run.br.pick(WARD_SAY.rear), 2.2); }
   for (const h of heroes){
     if (h.tguard){ tguardAct(run, h, raiders); continue; }      // the trophy hall's door guards hold their door (iq-m5-403)
