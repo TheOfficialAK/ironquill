@@ -197,7 +197,7 @@ async function comingBack(){
   const open = MAIN.indexOf('async () =>', at), body = MAIN.slice(open, MAIN.indexOf('{', open)) + block(MAIN, MAIN.indexOf('{', open));
   const run = order => { let now = 1000; const reads = [], log = [], doc = {hidden: false};
     const env = {document: doc, lastForce: false, guild: {leftAt: null, leftAtS: null, at: 0}, stampS: () => now, save: () => log.push('save'), cloud: {push(){}}, memTrim(){}, MEM_GPU: {}, GL: {}, gpuSleep(){}, paused: false, last: 0, performance: {now: () => now},
-      readServerClock: () => { const D = deferred(); reads.push(D); return D.p; }, awayFrom: (l) => (now - l)/1000, START_TUNE: {resume: 600}, START: {on: false}, startSummary: () => ({}), console, Date: {now: () => now}, lifeGen: 0, restoring: null};
+      readServerClock: () => { const D = deferred(); reads.push(D); return D.p; }, awayFrom: (l) => (now - l)/1000, START_TUNE: {resume: 600}, START: {on: false}, startSummary: () => ({}), console, Date: {now: () => now}, lifeGen: 0, restoring: null, healSoon(){}, backAt: 0, backGen: 0};
     const f = new Function(...Object.keys(env), `let catchUp = null; const log = arguments[arguments.length - 1];
       const beginAway = s => { log.push('away ' + Math.round(s) + (document.hidden ? ' (hidden)' : '')); if (s >= 30) catchUp = {s}; };
       const openStart = () => log.push('start page' + (document.hidden ? ' (hidden)' : ''));
