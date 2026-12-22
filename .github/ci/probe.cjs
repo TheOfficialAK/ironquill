@@ -1,9 +1,8 @@
-// The big guild's hall drawn whole (22 Dec): the pictures' memory and the healing check, 420 against 421's candidate,
-// the tools as they are. Prints only, gates nothing; removed after.
-const { execFileSync, spawn, execSync } = require('child_process'); const port = process.argv[2] || '8765', P2 = '8766';
-execSync("git fetch -q --depth 1 origin 98c0c883281623d535361265d30dc1764cea420f && rm -rf /tmp/old && mkdir /tmp/old && git archive FETCH_HEAD | tar -x -C /tmp/old", {stdio: 'inherit'});
-const srv = spawn('python3', ['-m', 'http.server', P2], {cwd: '/tmp/old', stdio: 'ignore'}); execSync('sleep 2');
-const run = (tag, pt, tool, env, re) => { console.log('\n=== ' + tag); let o = ''; try { o = execFileSync('node', [tool, pt], {env: Object.assign({}, process.env, {PORT: pt}, env), encoding: 'utf8', maxBuffer: 1 << 26, timeout: 14*60e3}); } catch (e) { o = String(e.stdout || '') + String(e.stderr || '').slice(0, 600) + '\n(exit ' + e.status + ')'; }
-  console.log(o.split('\n').filter(l => re.test(l)).map(l => l.slice(0, 500)).join('\n')); };
-for (const [tag, pt] of [['421', port], ['420', P2]]) run(tag + ': memory', pt, 'tools/memsize419.cjs', {ROUNDS: '2', DWELL: '6'}, /MB|FAULT|error|exit/);
-run('421: healing', port, 'tools/heal418.cjs', {}, /./); run('421: memory again', port, 'tools/memsize419.cjs', {ROUNDS: '1', DWELL: '6'}, /MB|FAULT|error|exit/); srv.kill();
+// the lights' soft shadows on late frames (the guard held at its second step): dropped as before against kept. Prints only; removed after.
+const { execFile, spawn, execSync } = require('child_process'); const port = process.argv[2] || '8765', P2 = '8766', sh = c => execSync(c, {stdio: 'inherit'});
+sh("rm -rf /tmp/old && mkdir /tmp/old && git archive HEAD | tar -x -C /tmp/old && sed -i 's/(SHED.lv < 2 || g.__gpu)/SHED.lv < 2/' /tmp/old/src/view/world.js && grep -c 'soft && SHED.lv < 2 ?' /tmp/old/src/view/world.js");
+const S = [spawn('python3', ['-m', 'http.server', P2], {cwd: '/tmp/old', stdio: 'ignore'})]; execSync('sleep 2');
+const LATE = `Object.defineProperty(globalThis.__IQ_SHED, 'lv', {get: () => 2, set(){}, configurable: true}); 0`;
+const run = (tag, pt, env) => new Promise(r => execFile('node', ['tools/sceneframe.cjs', pt], {env: Object.assign({}, process.env, {PORT: pt, GL: '1', SCENES: 'hall,estate', SLOW: '1'}, env), encoding: 'utf8', maxBuffer: 1 << 26, timeout: 12*60e3}, (e, o, x) => { console.log('\n=== ' + tag + (e ? ' (exit ' + e.code + ')' : '')); console.log((o + (e ? x.slice(0, 300) : '')).split('\n').filter(l => /ms|MB|draws|budget|pass|FAULT|fail|layers a frame|probe:/i.test(l)).map(l => l.slice(0, /probe:/.test(l) ? 3500 : 520)).join('\n')); r(); }));
+(async () => { for (let i = 0; i < 3; i++) for (const [t, p] of [['DROPPED', P2], ['KEPT', port]]) await run(t + ', his size', p, {BIG: '1', SCENES: 'hall@night,raid@night', POST_EVAL: LATE});
+  for (let i = 0; i < 2; i++) for (const [t, p] of [['DROPPED', P2], ['KEPT', port]]) await run(t + ', dungeon', p, {SCENES: 'dungeon:cinderfield,tower', POST_EVAL: LATE}); S.forEach(s => s.kill()); })();
