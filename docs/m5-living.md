@@ -6793,9 +6793,14 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
   walls' clip). Now a box is cut out first into a small canvas in the processor's memory (`cut`, `cuttable`), what the views paint and copy up
   is kept there too (`upCtx`), a cut wall is painted once and kept (`view/world.js cutKept`), and the country past the Quarter is laid as tiles
   (`view/margin.js`). The same pixels, every effect kept.
-- **The chip's shared pages laid in rows by height** (`spot`): one row was open at a time, as tall as its tallest picture, so the pages were
-  44% full when they counted as full (71% now, on the mix the Quarter draws at night); each time one filled, whatever on it was still drawn
-  was copied up again. The same memory.
+- **The start-up self-test** (`selfTest`) draws its Canvas 2D side in the processor's memory too: WebKit smooths an edge otherwise on a canvas
+  there than on one the graphics keep, and with the scratch canvas moved the test would have failed on an iPhone and turned the chip off
+  (found on WebKit before the build).
+- **Measured on Apple's engine (WebKit on an Apple chip):** one copy up from a canvas the graphics keep costs 1 to 3 ms at 64 x 64, 2 to 4 at
+  512 x 512 and 6 to 15 at the phone's screen, whatever box is asked for; from one in the processor's memory nought to 1 at the first two.
+- **Left for later:** at night a guild of 55 shows more figure sheets than the four shared pages hold, so they are filled again some ten
+  times in 25 frames and 120 pictures a frame go up. Laying them in tighter rows, and using a let-go picture's place again, were tried and
+  changed nothing. To try: send only the frame drawn of a figure's sheet, not the sheet.
 - **People new to the light** (`view/unitlight.js feetOnChip`) are lit by the scene's own light for the frame or two till theirs is read, instead
   of making the frame wait for the chip.
 - **After a raid** the Quarter's ground, which the raid's had pushed out, is painted behind the raid's own cover, not in view (`main.js warm`, `hall.back`).

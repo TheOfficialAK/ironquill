@@ -126,9 +126,9 @@ class Chip {
     this.awake = new Set(); this.recs = new Set(); this.layerGone = new FinalizationRegistry(r => this.freeRec(r));
     this.LAYERS = layers || LAYERS; this.lastReset = -1e9; if (!this.makePages(this.LAYERS)) throw new Error('the pages could not be made');      // (unit 0 the pages for good, unit 1 whatever single texture is drawn from)
     this.newPage(); if (!layers) MAIN.chip = this; }      // (the screen's chip, the one the ceiling keeps: the self-test's own are made with a depth and lost at once)
-  newPage(){ const P = {t: this.arr, layer: this.pages.length, y: 0, rows: [], gen: 0, f: FR.n}; this.pages.push(P); this.curP = P; GL.pages = this.pages.length;
+  newPage(){ const P = {t: this.arr, layer: this.pages.length, x: 0, y: 0, h: 0, gen: 0, f: FR.n}; this.pages.push(P); this.curP = P; GL.pages = this.pages.length;
     if (!this.white) this.putWhite(P); GL.texMB = this.memMB(); return P; }
-  putWhite(P){ const gl = this.gl, w = new Uint8Array(4*4*4).fill(255); this.flush(); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, P.layer, 4, 4, 1, gl.RGBA, gl.UNSIGNED_BYTE, w); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); this.white = {p: P, u: 2/PAGE, v: 2/PAGE}; P.rows.push({x: 4 + PAD, y: P.y, h: 8}); P.y += 8 + PAD; }      // (WebGL refuses premultiplying a list of numbers into a layered texture: the white texel never arrived and every filled shape drew nothing)
+  putWhite(P){ const gl = this.gl, w = new Uint8Array(4*4*4).fill(255); this.flush(); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, P.layer, 4, 4, 1, gl.RGBA, gl.UNSIGNED_BYTE, w); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); this.white = {p: P, u: 2/PAGE, v: 2/PAGE}; P.x = 4 + PAD; P.h = 4; }      // (WebGL refuses premultiplying a list of numbers into a layered texture: the white texel never arrived and every filled shape drew nothing)
   /* what the chip holds (MB): the pages, the big pictures, the layers (each its texture, which its framebuffer draws into), the
      scratch textures (the screen's and each layer's) and the screen's own drawing buffer (412, the outside audit's item 3: it
      is on the chip as much as any picture, and nothing can let it go, so the ceiling counts it) */
@@ -165,14 +165,15 @@ class Chip {
       if (!b){ this.room(w*h*4/MB); b = {t: gl.createTexture(), w: 0, h: 0, f: FR.n, gone: false}; this.bigs.set(img, b); this.bigT.add(b); this.bigGone.register(img, b); }
       if (b.w !== w || b.h !== h){ b.f = FR.n; if (b.w) this.room((w*h - b.w*b.h)*4/MB);      /* (412: room made for the growth, itself kept) */ this.flush(); gl.bindTexture(gl.TEXTURE_2D, b.t); this.tex = null; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); b.w = w; b.h = h; GL.big = this.bigT.size; GL.texMB = this.memMB(); }
       b.f = FR.n; s = {t: b.t, layer: -1, big: true, b, x: 0, y: 0, w, h, iw: 1/w, ih: 1/h, v}; this.put(s, img); this.slots.set(img, s); return s; }
-    s = this.spot(w, h, v); s.P.f = FR.n; this.put(s, img); this.slots.set(img, s); return s; }
+    const P = this.place(w, h);
+    s = {t: P.t, layer: P.layer, P, gen: P.gen, x: P.x, y: P.y, w, h, iw: 1/PAGE, ih: 1/PAGE, v}; P.x += w + PAD; if (h > P.h) P.h = h; P.f = FR.n; this.put(s, img); this.slots.set(img, s); return s; }
   /* a sprite cut from one of the source sheets (419, the memory build; a sheet is some 1024 x 7800 pixels, 30 MB): only the box
      drawn copied to the shared pages, not the sheet whole on the chip, where the two held 62 MB for the few hundred sprites a
      scene shows. Its box in whole pixels, so what is drawn from it is the same texels; x0, y0 its corner on the sheet */
   regionOf(img, sx, sy, sw, sh){ const x0 = Math.floor(sx + 1e-6), y0 = Math.floor(sy + 1e-6), w = Math.ceil(sx + sw - 1e-6) - x0, h = Math.ceil(sy + sh - 1e-6) - y0; if (w > SMALL || h > SMALL || w < 1 || h < 1 || img.complete === false) return null;
     let R = this.regs.get(img); if (!R) this.regs.set(img, R = new Map()); const k = (y0*8192 + x0)*262144 + w*512 + h, v = img.__v || 0; let s = R.get(k); if (s && s.gen === s.P.gen && s.v === v){ s.P.f = FR.n; return s; }
     const c = this.cut(img, x0, y0, w, h);
-    if (!s || s.gen !== s.P.gen){ s = this.spot(w, h, v); s.x0 = x0; s.y0 = y0;
+    if (!s || s.gen !== s.P.gen){ const P = this.place(w, h); s = {t: P.t, layer: P.layer, P, gen: P.gen, x: P.x, y: P.y, w, h, iw: 1/PAGE, ih: 1/PAGE, v, x0, y0}; P.x += w + PAD; if (h > P.h) P.h = h;
       if (R.size > 3000) for (const [k2, o] of R) if (o.gen !== o.P.gen) R.delete(k2); R.set(k, s); GL.cuts = (GL.cuts || 0) + 1; }
     s.v = v; s.P.f = FR.n; this.flush(); this.T = null; const gl = this.gl; gl.pixelStorei(gl.UNPACK_ROW_LENGTH, c.width); this.up(s, s.x, s.y, w, h, c); gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0); GL.f.uploads++; GL.f.upPx += w*h; return s; }
   /* a box of a canvas laid at the corner of a small one, to be copied up from there (422, his iPhone on 421: 48 copies a frame in a
@@ -186,15 +187,7 @@ class Chip {
   /* is a box of a canvas so much smaller than the canvas that it is worth cutting out first */
   cuttable(img, w, h){ return w <= 1024 && h <= 1024 && w*h*4 <= img.width*img.height && img.width*img.height > 8192; }
   /* room on the shared pages for a picture w x h */
-  /* (422: in rows by height. One row was open at a time, as tall as its tallest, so a lamp's glow of 162 beside sheets of 62 and
-     cuts of 24 wasted most of its row; at night the Quarter's pages filled every frame or two, each time copying up again
-     whatever on them was still drawn. Now a picture goes in the lowest row that fits it and is not much taller) */
-  spot(w, h, v){ let P = this.curP, R = null;
-    const find = slack => { for (const r of P.rows) if (r.h >= h && r.h <= slack && r.x + w + PAD <= PAGE && (!R || r.h < R.h)) R = r; };
-    find(h*1.25 + 4); if (!R){ const rh = Math.min(PAGE - PAD, Math.ceil(h/8)*8);
-      if (P.y + rh + PAD > PAGE){ find(PAGE); if (!R) P = this.nextPage(); }
-      if (!R){ R = {x: 0, y: P.y, h: rh}; P.y += rh + PAD; P.rows.push(R); } }
-    const s = {t: P.t, layer: P.layer, P, gen: P.gen, x: R.x, y: R.y, w, h, iw: 1/PAGE, ih: 1/PAGE, v}; R.x += w + PAD; return s; }
+  place(w, h){ let P = this.curP; if (P.x + w + PAD > PAGE){ P.y += P.h + PAD; P.x = 0; P.h = 0; } if (P.y + h + PAD > PAGE) P = this.nextPage(); return P; }
   put(s, img, again){ const gl = this.gl; this.flush(); if (GL.trace){ const st = (new Error().stack || '').split('\n').slice(3).find(l => /\/src\/(?!gfx\/glbatch|view\/stillframe)/.test(l)) || '?', m = st.match(/src\/([^?:)]+)[^:]*:(\d+)/), k = (m ? m[1] + ':' + m[2] : '?') + (s.big ? ' big' : ''); const T = GL.trace[k] || (GL.trace[k] = [0, 0, 0]); T[0]++; this.T = T; } else this.T = null; 
     /* only the part painted since it was last sent, where its painter says which (markPainted) and nothing else has painted it
        since: a page of legs gains a leg of some 12 x 40 pixels, not a page of 512 sent again */
@@ -224,7 +217,7 @@ class Chip {
     let L = null; for (const P of this.pages) if (P !== this.curP && (!L || P.f < L.f)) L = P;
     if ((!L || L.f >= FR.n - 2) && this.grow()) return this.curP;
     return this.recycle(L || this.curP); }
-  recycle(P){ this.flush(); P.gen++; P.y = 0; P.rows = []; P.f = FR.n; this.curP = P; if (this.white && this.white.p === P) this.putWhite(P); GPU_MEM.recycled++; GL.resets = (GL.resets || 0) + 1; return P; }
+  recycle(P){ this.flush(); P.gen++; P.x = P.y = P.h = 0; P.f = FR.n; this.curP = P; if (this.white && this.white.p === P) this.putWhite(P); GPU_MEM.recycled++; GL.resets = (GL.resets || 0) + 1; return P; }
   grow(){ const M = GPU_MEM, cap = Math.min(16, this.gl.getParameter(this.gl.MAX_ARRAY_TEXTURE_LAYERS) || 6), n = Math.min(cap, this.LAYERS + M.grow);
     if (n <= this.LAYERS) return false; if (this.memMB() + (n - this.LAYERS)*PAGE_MB > M.soft){ M.growNo++; return false; }      // (412: the old pages are given back before the new are made (makePages), so growing holds no two at once: the new depth alone is counted)
     M.grown++; return this.repage(n); }
