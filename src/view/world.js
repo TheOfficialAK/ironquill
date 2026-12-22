@@ -93,7 +93,7 @@ import { drawCampPieces, drawCampGlow, campLight } from './dungeoncamp.js';     
 import { drawAuraGround, drawAuraFront, drawShrine as drawLadShrine, drawStrongbox, drawScout, drawLadderFx } from './auraart.js';      // auras and the ladder's things (iq-m5-077)      // the Guild Quarter's wall pieces (iq-m5-073)
 import { boatBob } from './waterlap.js';
 import { drawCanvasWall, drawGuyRope, CANVAS_WK } from './canvaswall.js';      // tents' walls in canvas (R10)
-import { stillBegin, stillEnd, instrumentBrowser, piece, piecesSweep, PIECES, STILL } from './stillframe.js';      // the still frame (iq-m5-401): painted once, and again only where it changed
+import { stillBegin, stillEnd, stillDrop, instrumentBrowser, piece, piecesSweep, PIECES, STILL } from './stillframe.js';      // the still frame (iq-m5-401): painted once, and again only where it changed
 import { waitFrame, waitAlpha, waiting, waitPose, waitFacing, WAIT } from './waitfoes.js';      // waiting monsters: drawn by the party's own sight, idle at their posts (iq-m5-281)      // a town's boats afloat ride the water (iq-m5-209)
 /* a floor piece's canvas: with GPU drawing a layer on the screen's own chip, painted there and drawn from there, so a piece
    painted again as cells are explored is not sent up to the chip whole (iq-m5-410+); a 2D canvas otherwise. One of the other
@@ -170,8 +170,11 @@ const GLOW_POOL = {cap: 4, leg: {r: 48, a: .4, p: .1}, anc: {r: 56, a: .48, p: .
 const PHX_LIGHT = {emberfall: {at: .33, r: 150, a: 1}, ashring: {at: 0, r: 120, a: .8}, featherfall: {at: .3, r: 70, a: .55}, pyrefall: {at: 0, r: 110, a: .7}, phxrise: {at: 0, r: 190, a: 1}, heathaze: {at: 0, r: 90, a: .45}};
 const PHX_LIFE = new Set(['heathaze', 'pyrefall', 'phxrise', 'emberflare']);      // the phoenix's own moves keep their own length (iq-m5-355)
 function phxLift(e){ const C = e.cast; if (e.dashTo && C && C.dur > 0) return 2.6*Math.min(1, 1 - C.t/C.dur); if (e.dash && e.dash.t > 0) return 2.6*Math.max(0, Math.min(1, e.dash.t/.8)); return 0; }
-function candleFlame(g, sx, sy, ww, now, seed){ const fl = Math.sin(now*11 + seed) > 0 ? 1 : 0;
-  g.fillStyle = '#ff9f45'; g.fillRect(sx, sy - 1, ww, 1); g.fillStyle = '#ffd36a'; g.fillRect(sx, sy - 2 - fl, ww, 1 + fl); g.fillStyle = '#fff6c8'; g.fillRect(sx + (ww > 1 && fl ? 1 : 0), sy - 3 - fl, 1, 1); }
+const WICKFIRE = {};      /* (a flame painted once a width and flicker, and kept) */
+function candleFlame(g, sx, sy, ww, now, seed){ const fl = Math.sin(now*11 + seed) > 0 ? 1 : 0, k = ww*2 + fl; let cv = WICKFIRE[k];
+  if (!cv){ cv = WICKFIRE[k] = document.createElement('canvas'); cv.width = ww; cv.height = 4; const q = cv.getContext('2d'); /* (drawlint: kept in WICKFIRE) */
+    q.fillStyle = '#ff9f45'; q.fillRect(0, 3, ww, 1); q.fillStyle = '#ffd36a'; q.fillRect(0, 2 - fl, ww, 1 + fl); q.fillStyle = '#fff6c8'; q.fillRect(ww > 1 && fl ? 1 : 0, 1 - fl, 1, 1); }
+  g.drawImage(cv, sx, sy - 4); }
 
 const smoothK = x => x <= 0 ? 0 : x >= 1 ? 1 : x*x*(3 - 2*x);      // an eased step from 0 to 1 (iq-m5-094)
 export const DEAD_FADE = 1.2, DEAD_GONE = 99;      /* (a fallen foe fades over DEAD_FADE seconds; one the view never saw fall counts as long faded, WorldView.fadeOf) */
@@ -534,6 +537,12 @@ function lyingOf(still, ang){ let M = LYING.get(still); if (!M){ M = new Map(); 
   return L; }
 /* a colour darkened towards another by a share, opaque (a shade laid over it, as one colour) */
 const shadeHex = (c, [r, gg, b], k) => { const n = parseInt(c.slice(1), 16), m = (v, w) => Math.round(v + (w - v)*k); return `rgb(${m(n >> 16, r)},${m((n >> 8) & 255, gg)},${m(n & 255, b)})`; };
+/* a sleeper's blanket, painted by lay once a shape and colour and kept (every row was a drawing of its own: some 3,400 a
+   frame with a big guild asleep); half faded it is drawn row by row as before */
+const BLANKETS = new PixelLru('blankets', 1e5);
+function blanketOn(g, shape, c, lay){ const R = shape.map(Q => Q.map(([x, y]) => [Math.round(x), Math.round(y)])); if (g.globalAlpha < 1) return lay(g, R);
+  const X = R.flat().map(p => p[0]), Y = R.flat().map(p => p[1]), x0 = Math.min(...X) - 1, y0 = Math.min(...Y) - 1, L = R.map(Q => Q.map(([x, y]) => [x - x0, y - y0]));
+  g.drawImage(BLANKETS.take(c + '|' + L.flat().join(), () => { const cv = document.createElement('canvas'); /* (drawlint: made once a shape and colour, kept in BLANKETS) */ cv.width = Math.max(...X) - x0 + 1; cv.height = Math.max(...Y) - y0 + 1; lay(cv.getContext('2d'), L); return cv; }), x0, y0); }
 
 /* asleep in a bed (iq-m5-285, the user: "they are clipping into it and not really 'in the bed'"): the bed a person lies in,
    or null. The figure is drawn along it from the pillow to the foot whatever cell the sleeper's own body stands on, and
@@ -611,7 +620,10 @@ export class WorldView {
   seatCover(g, run, s, S){ const of = s.of; if (!of || !run.buildings) return; const b = run.buildings.find(q => q.x === of.x && q.y === of.y && q.B && q.B.obj); if (!b) return;
     const B = b.B, [tx, ty] = S(b.x, b.y), X = Math.round(tx + B.ox), Y = Math.round(ty + B.oy), [ax, ay] = S(s.sx, s.sy), cut = Math.round(ay - (s.h || 6)) + 1, long = (of.w || 1) + (of.h || 1) > 3;      /* (a long bench: only the sitter's own stretch of it, iq-m5-320) */
     if (cut >= Y + B.cv.height) return; g.save(); g.beginPath(); if (long) g.rect(Math.round(ax) - 11, cut, 22, Y + B.cv.height - cut); else g.rect(X, cut, B.cv.width, Y + B.cv.height - cut); g.clip(); g.drawImage(B.cv, X, Y); g.restore(); }
-  sleeper(g, e, layers, S){ const b = e.bed, lie = LIE[b.type] || 12, BL = {bed: ['#5e8ccc', '#d0584c', '#6eaa56', '#d8ae54'], cot: ['#f2ead8', '#5e8ccc', '#eadfc6', '#f2ead8'], bedroll: ['#6eaa56', '#d0584c', '#d8ae54', '#5e8ccc'], leanto: ['#6eaa56', '#d0584c', '#d8ae54', '#5e8ccc'], litter: ['#5e8ccc', '#d0584c', '#6eaa56', '#d8ae54'], couch: ['#eadfc6'], lairbed: ['#8a6a44', '#6e5a44', '#5a6a48', '#7a6a5a'], bunkbed: ['#5e8ccc', '#d0584c', '#6eaa56', '#d8ae54'], bunktop: ['#5e8ccc', '#d0584c', '#6eaa56', '#d8ae54']}[b.type] || ['#5e8ccc'];
+  /* m px or more past every edge of the screen: a thing no larger than that is not drawn at all (iq-m5-421: with 55 heroes a third of
+     the hall's drawings fell off the screen) */
+  offScr(x, y, m){ return x < -m || x > this.w + m || y < -m || y > this.h + m; }
+  sleeper(g, e, layers, S){ if (this.offScr(...S(e.bed.cx, e.bed.cy), 96)) return; const b = e.bed, lie = LIE[b.type] || 12, BL = {bed: ['#5e8ccc', '#d0584c', '#6eaa56', '#d8ae54'], cot: ['#f2ead8', '#5e8ccc', '#eadfc6', '#f2ead8'], bedroll: ['#6eaa56', '#d0584c', '#d8ae54', '#5e8ccc'], leanto: ['#6eaa56', '#d0584c', '#d8ae54', '#5e8ccc'], litter: ['#5e8ccc', '#d0584c', '#6eaa56', '#d8ae54'], couch: ['#eadfc6'], lairbed: ['#8a6a44', '#6e5a44', '#5a6a48', '#7a6a5a'], bunkbed: ['#5e8ccc', '#d0584c', '#6eaa56', '#d8ae54'], bunktop: ['#5e8ccc', '#d0584c', '#6eaa56', '#d8ae54']}[b.type] || ['#5e8ccc'];
     const at = (u, z) => { const [x, y] = S(b.cx + b.dx*u, b.cy + b.dy*u); return [x, y - z]; };
     const [fx0, fy0] = at(BED_LAY.foot, lie + 4), [hx, hy] = at(BED_LAY.head, lie + 4), ang = Math.atan2(hy - fy0, hx - fx0) + Math.PI/2;
     const still = PROP.on ? figureStill(layers) : null, tall = 31 - ((PROP.on && PROP.cuts[familyOf(layers)]) || []).length, d0 = Math.hypot(fx0 - hx, fy0 - hy) || 1, k = Math.min(1, tall/d0), fx = hx + (fx0 - hx)*k, fy = hy + (fy0 - hy)*k;      // (the sturdier figure, iq-m5-137: its head on the pillow, its feet where they reach, never past the foot)
@@ -619,9 +631,9 @@ export class WorldView {
     if (b.type === 'couch') return;      // on the masseur's couch: a towel, no blanket
     const c = b.type === 'loftbed' ? loftCover(b.look)[1] : BL[b.look % BL.length], px = -b.dy*BED_LAY.half, py = b.dx*BED_LAY.half, q = (u, w, z) => { const [x, y] = S(b.cx + b.dx*u + px*w, b.cy + b.dy*u + py*w); return [x, y - z]; };
     const [u0, u1] = b.blanket || BED_LAY.blanket, top = lie + 3, P = [q(u0, -1, top), q(u0, 1, top), q(u1, 1, top - 1), q(u1, -1, top - 1)];      /* (the blanket after the body: over them from the chest down, view/bedlay.js) */
-    g.fillStyle = c; crispFill(g, P);
-    g.fillStyle = shadeHex(c, [20, 16, 34], .22); crispFill(g, [P[1], P[2], q(u1, 1, top - 4), q(u0, 1, top - 3)]);      /* its fold down the far side, the blanket's own side in shade */
-    const [ax, ay] = q(u0, -1, top), [bx, by] = q(u0, 1, top); g.fillStyle = '#f6eedc'; crispLine(g, ax, ay, bx, by);      /* the sheet turned down over it */
+    blanketOn(g, [P, [P[1], P[2], q(u1, 1, top - 4), q(u0, 1, top - 3)], [q(u0, -1, top), q(u0, 1, top)]], c, (g, [P, F, [A, B]]) => { g.fillStyle = c; crispFill(g, P);
+      g.fillStyle = shadeHex(c, [20, 16, 34], .22); crispFill(g, F);      /* its fold down the far side, the blanket's own side in shade */
+      g.fillStyle = '#f6eedc'; crispLine(g, A[0], A[1], B[0], B[1]); });      /* the sheet turned down over it */
     /* (whole pixels, iq-m5-213: drawn as paths they had soft half-clear rims, and the light laid on a sleeper as a whole
        (view/unitlight.js) showed the floor's light through them, a hard edge round the blanket) */
   }
@@ -1079,7 +1091,8 @@ export class WorldView {
     const S = (x, y) => { const [a, b] = this.iso(x, y); return [a + ox, b + oy]; };
     // the still frame (iq-m5-401, view/stillframe.js): the scene under the light recorded, and painted again only where it changed while the camera stands;
     // the guild hall only: a dungeon's camera follows the party (it barely stands) and the Unending's camp keeps too much moving, so both draw as before (measured 11 Dec)
-    const gReal = g, AUW = globalThis.__IQ_AUDIT, REC = run.warming || !run.still || (AUW && AUW.on) ? null : stillBegin(this, g, [ox, oy, W, H, d, ...this.iso(1, 0), ...this.iso(0, 1)], false, true); if (REC) g = REC;      // (true: kept on the chip too when the chip draws, 413; drawn direct while the UI audit reads a frame, as the HUD's kept pages are, hud.js keptBegin: 416)
+    const gReal = g, AUW = globalThis.__IQ_AUDIT, WHOLE = !!(run.guildN >= STILL.crowd && g.__gpu); if (WHOLE) stillDrop(this);      // (a big guild's hall and grounds: STILL.crowd)
+    const REC = run.warming || !run.still || WHOLE || (AUW && AUW.on) ? null : stillBegin(this, g, [ox, oy, W, H, d, ...this.iso(1, 0), ...this.iso(0, 1)], false, true); if (REC) g = REC;      // (true: kept on the chip too when the chip draws, 413; drawn direct while the UI audit reads a frame, as the HUD's kept pages are, hud.js keptBegin: 416)
     const LK = floorLook(run, d), OPEN = !!(LK && LK.open); curD = d;
     // a dungeon's walls built stone by stone (view/wallart.js, iq-m5-142): its look by the setting or the site's kind and
     // country; a cave or a den's raw rock (view/cliffart.js); a barrow keeps its dry-stone
@@ -1408,10 +1421,10 @@ export class WorldView {
       const front = isFloor(c + 1, r) || isFloor(c, r + 1) || isFloor(c + 1, r + 1), behind = isFloor(c - 1, r) || isFloor(c, r - 1) || isFloor(c - 1, r - 1), bk = d.back && d.back[r*d.W + c];
       if (!bk && (!front || behind)) continue;
       dc.cut = !bk && !!((d.cut && d.cut[r*d.W + c]) || (OPEN && LK.cut[r*d.W + c]));
-      if (dc.k === 'wd'){ dc.shown = true; const [x, y] = S(c, r); add(c + r + (dc.span || 1) + .01 + (dc.dk || 0), () => drawWallPiece(g, dc, x, y, now)); continue; }      // (a piece two cells long is drawn after its second cell's wall, iq-m5-191: the wall had hidden its far half)      // the hall's own wall pieces drawn by hand (view/walldeco.js, iq-m5-073)
+      if (dc.k === 'wd'){ dc.shown = true; const [x, y] = S(c, r); if (!this.offScr(x, y, 96)) add(c + r + (dc.span || 1) + .01 + (dc.dk || 0), () => drawWallPiece(g, dc, x, y, now)); continue; }      // (a piece two cells long is drawn after its second cell's wall, iq-m5-191: the wall had hidden its far half)      // the hall's own wall pieces drawn by hand (view/walldeco.js, iq-m5-073)
       if (dc.cut){ if (dc.type !== 'itorch') continue; dc.shown = true; const [x, y] = S(c, r), [fx] = torchCup(dc, x, y); add(c + r + 1.01, () => cresset(g, fx, y + 8)); continue; }      // walls down: a torch's flame in a cresset on the capstone, the banners and shelves down with the wall
       dc.shown = true;
-      const [x, y] = S(c, r); const tall = META[dc.type] && META[dc.type][3] > 30;
+      const [x, y] = S(c, r); if (this.offScr(x, y, 96)) continue; const tall = META[dc.type] && META[dc.type][3] > 30;
       if (dc.face === 'L') add(c + r + 1.01, () => blit(g, dc.type, x - 14, y - WALL + 18 + (dc.type === 'itorch' ? 6 : 0) - (tall ? 10 : 0)));
       else add(c + r + 1.01, () => blit(g, dc.type, x + 2, y - WALL + 18 + (dc.type === 'itorch' ? 6 : 0) - (tall ? 18 : 0)));
     }
@@ -1895,7 +1908,7 @@ export class WorldView {
     // ---------------- emissive on top
     if (run.overlay) run.overlay(g, S, now, W, H);      // a scene's own sky and small lights over everything (the Company's camp, view/campwatch.js)
     for (const e of run.strangers || []){ if (!e.alive || !e.torch || e.downed || run.home) continue; const ci = Math.floor(e.y)*d.W + Math.floor(e.x), H = this.held.get(e.id); if (exp[ci] && !vis[ci] && H && H.src) glow(g, H.src[0], H.src[1], 7, '255,190,110', .55); }      // another party's torch seen in the dark of a hall the party has left (iq-m5-110)
-    for (const q of d.olights || []){ const ci = Math.floor(q.y)*d.W + Math.floor(q.x); if (q.off || !exp[ci] || hid && hid[ci]) continue; const [x, y] = S(q.x, q.y);
+    for (const q of d.olights || []){ const ci = Math.floor(q.y)*d.W + Math.floor(q.x); if (q.off || !exp[ci] || hid && hid[ci]) continue; const [x, y] = S(q.x, q.y); if (this.offScr(x, y - q.z, 24)) continue;
       glow(g, x, y - q.z - 3, q.light === 'hearth' ? 12 : 7, q.light === 'hearth' ? '255,150,60' : '255,210,130', q.light === 'candle' ? .4 : .6); }
     const covers = (bx, x, y) => x >= bx[0] && x < bx[2] && y >= bx[1] && y < bx[3];
     const bodyOver = (m, x, y) => !!(m && m.u && !m.u.art && x >= m.x - 8 && x < m.x + 8 && y >= m.y - 36 && y < m.y + 2);      /* (a person in front of a flame hides it: their body, not their reach, 13 Nov) */

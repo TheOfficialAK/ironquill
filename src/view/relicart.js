@@ -83,6 +83,7 @@ export const RELIC_ICONS = {
 };
 /* a lighter and a darker shade of the relic's colour */
 const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.max(0, Math.min(255, Math.round(k > 0 ? v + (255 - v)*k : v*(1 + k))))); return `rgb(${c.join(',')})`; };
+const DOTS = new Map();      /* a relic's dots on its podium, painted once and kept */
 /* draw relic id centred on (x, y) at pixel scale s, glowing; t is the time in seconds */
 export function drawRelic(g, id, x, y, t, s){
   const R = RELICS[id], I = RELIC_ICONS[id]; if (!R || !I) return; s = s || 1;
@@ -90,7 +91,8 @@ export function drawRelic(g, id, x, y, t, s){
   glow(g, x, y + bob, 16*s, rgb, pulse); glow(g, x, y + bob, 7*s, rgb, pulse*.9);
   const P = {o: '#140f1a', a: shade(body, -.35), b: body, c: shade(body, .6)}, x0 = Math.round(x - 5.5*s), y0 = Math.round(y - 5.5*s + bob);
   if (META['icr_' + id]) blit(g, 'icr_' + id, x0, y0, s);      // drawn from the user's reference sheet (south_20, iq-m5-353)
-  else for (let r = 0; r < 11; r++) for (let c = 0; c < 11; c++){ const ch = I[r][c]; if (ch === ' ') continue; g.fillStyle = P[ch]; g.fillRect(x0 + c*s, y0 + r*s, s, s); }
+  else { const dots = (g, x0, y0, s) => { for (let r = 0; r < 11; r++) for (let c = 0; c < 11; c++){ const ch = I[r][c]; if (ch === ' ') continue; g.fillStyle = P[ch]; g.fillRect(x0 + c*s, y0 + r*s, s, s); } };
+    if (s !== 1) dots(g, x0, y0, s); else { let cv = DOTS.get(id); if (!cv){ cv = document.createElement('canvas'); cv.width = cv.height = 11; dots(cv.getContext('2d'), 0, 0, 1); DOTS.set(id, cv); /* (drawlint: once a relic, kept in DOTS) */ } g.drawImage(cv, x0, y0); } }
   // motes of light drifting up from it
   for (let k = 0; k < 4; k++){ const f = ((t*.5 + k*.27 + id.length*.13) % 1), mx = x + Math.round(Math.sin(k*2.1 + t)*6*s), my = y - Math.round(f*16*s) - 4*s;
     g.globalAlpha = (1 - f)*.85; g.fillStyle = `rgb(${rgb})`; g.fillRect(mx, my, s, s); }
