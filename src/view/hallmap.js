@@ -383,8 +383,11 @@ const ROUTE = {cap: 16000, ground: true};      /* (ground: the lanes and walks b
    drawn at that height (view/world.js e.lift), a hair later in the order while above the floor so the boards are under them */
 const LOFT_PACE = {walk: 1.4, climb: .9};
 /* a guard's halberd on the shoulder and, after dark, a lantern in the other hand (iq-m5-336a; view/world.js e.carryDraw) */
-function drawGuardKit(g, x, y, e, now, fc){ const hx = x + 5*fc, hy = y - 13; g.fillStyle = '#5c3e24'; g.fillRect(hx, hy - 30, 1, 34); g.fillStyle = '#3a2614'; g.fillRect(hx + fc, hy - 30, 1, 34);
-  g.fillStyle = '#c0c6d2'; g.fillRect(hx, hy - 36, 1, 6); g.fillRect(hx + fc, hy - 33, 1, 2); g.fillStyle = '#969cab'; for (let k = 0; k < 4; k++) g.fillRect(hx + fc*(2 + (k > 1 ? 1 : 0)), hy - 31 + k, 1, 1); g.fillStyle = '#6e7482'; g.fillRect(hx - fc, hy - 31, 1, 2);
+const HALBERD = {};      /* (the halberd painted once a facing and kept: some 17 drawings a guard a frame) */
+function halberd(fc){ if (HALBERD[fc]) return HALBERD[fc]; const cv = HALBERD[fc] = document.createElement('canvas'), g = cv.getContext('2d'), hx = 4, hy = 36; /* (drawlint: two in all, kept in HALBERD) */ cv.width = 9; cv.height = 40;
+  g.fillStyle = '#5c3e24'; g.fillRect(hx, hy - 30, 1, 34); g.fillStyle = '#3a2614'; g.fillRect(hx + fc, hy - 30, 1, 34);
+  g.fillStyle = '#c0c6d2'; g.fillRect(hx, hy - 36, 1, 6); g.fillRect(hx + fc, hy - 33, 1, 2); g.fillStyle = '#969cab'; for (let k = 0; k < 4; k++) g.fillRect(hx + fc*(2 + (k > 1 ? 1 : 0)), hy - 31 + k, 1, 1); g.fillStyle = '#6e7482'; g.fillRect(hx - fc, hy - 31, 1, 2); return cv; }
+function drawGuardKit(g, x, y, e, now, fc){ g.drawImage(halberd(fc), x + 5*fc - 4, y - 49);
   if (!e.lantern) return; const lx = x - 6*fc, ly = y - 12, f = .75 + .25*Math.sin(now*9 + (e.id ? e.id.length : 0));
   const gr = g.createRadialGradient(lx, ly + 2, 0, lx, ly + 2, 22); gr.addColorStop(0, `rgba(255,210,120,${.5*f})`); gr.addColorStop(1, 'rgba(255,210,120,0)'); g.fillStyle = gr; g.fillRect(lx - 22, ly - 20, 44, 44);
   g.fillStyle = '#2a2228'; g.fillRect(lx - 3, ly - 2, 7, 8); g.fillRect(lx - 1, ly - 4, 3, 2); g.fillRect(lx, ly - 6, 1, 2); g.fillStyle = `rgba(255,214,130,${.95*f})`; g.fillRect(lx - 2, ly - 1, 5, 6); g.fillStyle = '#fff2c0'; g.fillRect(lx, ly, 1, 3); g.fillStyle = '#2a2228'; g.fillRect(lx, ly - 1, 1, 6); }

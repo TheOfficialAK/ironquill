@@ -170,8 +170,11 @@ const GLOW_POOL = {cap: 4, leg: {r: 48, a: .4, p: .1}, anc: {r: 56, a: .48, p: .
 const PHX_LIGHT = {emberfall: {at: .33, r: 150, a: 1}, ashring: {at: 0, r: 120, a: .8}, featherfall: {at: .3, r: 70, a: .55}, pyrefall: {at: 0, r: 110, a: .7}, phxrise: {at: 0, r: 190, a: 1}, heathaze: {at: 0, r: 90, a: .45}};
 const PHX_LIFE = new Set(['heathaze', 'pyrefall', 'phxrise', 'emberflare']);      // the phoenix's own moves keep their own length (iq-m5-355)
 function phxLift(e){ const C = e.cast; if (e.dashTo && C && C.dur > 0) return 2.6*Math.min(1, 1 - C.t/C.dur); if (e.dash && e.dash.t > 0) return 2.6*Math.max(0, Math.min(1, e.dash.t/.8)); return 0; }
-function candleFlame(g, sx, sy, ww, now, seed){ const fl = Math.sin(now*11 + seed) > 0 ? 1 : 0;
-  g.fillStyle = '#ff9f45'; g.fillRect(sx, sy - 1, ww, 1); g.fillStyle = '#ffd36a'; g.fillRect(sx, sy - 2 - fl, ww, 1 + fl); g.fillStyle = '#fff6c8'; g.fillRect(sx + (ww > 1 && fl ? 1 : 0), sy - 3 - fl, 1, 1); }
+const WICKFIRE = {};      /* (a flame painted once a width and flicker, and kept) */
+function candleFlame(g, sx, sy, ww, now, seed){ const fl = Math.sin(now*11 + seed) > 0 ? 1 : 0, k = ww*2 + fl; let cv = WICKFIRE[k];
+  if (!cv){ cv = WICKFIRE[k] = document.createElement('canvas'); cv.width = ww; cv.height = 4; const q = cv.getContext('2d'); /* (drawlint: kept in WICKFIRE) */
+    q.fillStyle = '#ff9f45'; q.fillRect(0, 3, ww, 1); q.fillStyle = '#ffd36a'; q.fillRect(0, 2 - fl, ww, 1 + fl); q.fillStyle = '#fff6c8'; q.fillRect(ww > 1 && fl ? 1 : 0, 1 - fl, 1, 1); }
+  g.drawImage(cv, sx, sy - 4); }
 
 const smoothK = x => x <= 0 ? 0 : x >= 1 ? 1 : x*x*(3 - 2*x);      // an eased step from 0 to 1 (iq-m5-094)
 export const DEAD_FADE = 1.2, DEAD_GONE = 99;      /* (a fallen foe fades over DEAD_FADE seconds; one the view never saw fall counts as long faded, WorldView.fadeOf) */
@@ -534,15 +537,12 @@ function lyingOf(still, ang){ let M = LYING.get(still); if (!M){ M = new Map(); 
   return L; }
 /* a colour darkened towards another by a share, opaque (a shade laid over it, as one colour) */
 const shadeHex = (c, [r, gg, b], k) => { const n = parseInt(c.slice(1), 16), m = (v, w) => Math.round(v + (w - v)*k); return `rgb(${m(n >> 16, r)},${m((n >> 8) & 255, gg)},${m(n & 255, b)})`; };
-/* a sleeper's blanket, its fold down the far side (the blanket's own side in shade) and the sheet turned down over it, in
-   whole pixels, painted once a shape and colour and kept (every row was a drawing of its own: some 3,400 a frame with a big
-   guild asleep); half faded they are drawn one over another as before */
+/* a sleeper's blanket, painted by lay once a shape and colour and kept (every row was a drawing of its own: some 3,400 a
+   frame with a big guild asleep); half faded it is drawn row by row as before */
 const BLANKETS = new PixelLru('blankets', 1e5);
-function blanketOn(g, shape, c){ const R = shape.map(Q => Q.map(([x, y]) => [Math.round(x), Math.round(y)])), all = R.flat(), x0 = Math.min(...all.map(p => p[0])) - 1, y0 = Math.min(...all.map(p => p[1])) - 1;
-  const lay = (q, [top, fold, [a, b]]) => { q.fillStyle = c; crispFill(q, top); q.fillStyle = shadeHex(c, [20, 16, 34], .22); crispFill(q, fold); q.fillStyle = '#f6eedc'; crispLine(q, a[0], a[1], b[0], b[1]); };
-  if (g.globalAlpha < 1) return lay(g, R);
-  const L = R.map(Q => Q.map(([x, y]) => [x - x0, y - y0]));
-  g.drawImage(BLANKETS.take(c + '|' + L.flat().join(), () => { const cv = document.createElement('canvas'); cv.width = Math.max(...all.map(p => p[0])) - x0 + 1; cv.height = Math.max(...all.map(p => p[1])) - y0 + 1; lay(cv.getContext('2d'), L); return cv; }), x0, y0); }
+function blanketOn(g, shape, c, lay){ const R = shape.map(Q => Q.map(([x, y]) => [Math.round(x), Math.round(y)])); if (g.globalAlpha < 1) return lay(g, R);
+  const X = R.flat().map(p => p[0]), Y = R.flat().map(p => p[1]), x0 = Math.min(...X) - 1, y0 = Math.min(...Y) - 1, L = R.map(Q => Q.map(([x, y]) => [x - x0, y - y0]));
+  g.drawImage(BLANKETS.take(c + '|' + L.flat().join(), () => { const cv = document.createElement('canvas'); /* (drawlint: made once a shape and colour, kept in BLANKETS) */ cv.width = Math.max(...X) - x0 + 1; cv.height = Math.max(...Y) - y0 + 1; lay(cv.getContext('2d'), L); return cv; }), x0, y0); }
 
 /* asleep in a bed (iq-m5-285, the user: "they are clipping into it and not really 'in the bed'"): the bed a person lies in,
    or null. The figure is drawn along it from the pillow to the foot whatever cell the sleeper's own body stands on, and
@@ -628,7 +628,9 @@ export class WorldView {
     if (b.type === 'couch') return;      // on the masseur's couch: a towel, no blanket
     const c = b.type === 'loftbed' ? loftCover(b.look)[1] : BL[b.look % BL.length], px = -b.dy*BED_LAY.half, py = b.dx*BED_LAY.half, q = (u, w, z) => { const [x, y] = S(b.cx + b.dx*u + px*w, b.cy + b.dy*u + py*w); return [x, y - z]; };
     const [u0, u1] = b.blanket || BED_LAY.blanket, top = lie + 3, P = [q(u0, -1, top), q(u0, 1, top), q(u1, 1, top - 1), q(u1, -1, top - 1)];      /* (the blanket after the body: over them from the chest down, view/bedlay.js) */
-    blanketOn(g, [P, [P[1], P[2], q(u1, 1, top - 4), q(u0, 1, top - 3)], [q(u0, -1, top), q(u0, 1, top)]], c);
+    blanketOn(g, [P, [P[1], P[2], q(u1, 1, top - 4), q(u0, 1, top - 3)], [q(u0, -1, top), q(u0, 1, top)]], c, (g, [P, F, [A, B]]) => { g.fillStyle = c; crispFill(g, P);
+      g.fillStyle = shadeHex(c, [20, 16, 34], .22); crispFill(g, F);      /* its fold down the far side, the blanket's own side in shade */
+      g.fillStyle = '#f6eedc'; crispLine(g, A[0], A[1], B[0], B[1]); });      /* the sheet turned down over it */
     /* (whole pixels, iq-m5-213: drawn as paths they had soft half-clear rims, and the light laid on a sleeper as a whole
        (view/unitlight.js) showed the floor's light through them, a hard edge round the blanket) */
   }
