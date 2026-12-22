@@ -18,18 +18,19 @@ export const lowRes = () => QUALITY.saver && !(typeof location !== 'undefined' &
 /* each knob as the saver has it, then FULL QUALITY's (the look before iq-m5-287) */
 export const SAVER_Q = {lightStep: 0, quant: 6, partyPts: 4, rayK: .75, dyn: 8, shadows: 1, parts: 26};      // (left as they were: dyn, as with fewer shaped a frame the rest are plain pools that spill through walls; lightStep, a buffer a step coarser, as it cost a town at dusk more than it saved, tools/calm287.cjs)
 export const FULL_Q = {lightStep: 0, quant: 12, partyPts: 5, rayK: 1, dyn: 8, shadows: 2, parts: 40};
-/* the frame guard's steps (view/frameguard.js, iq-m5-405): a scene over its frame budget sheds the sparks and motes of
-   casts and the moving lights' shaping a step at a time; each step's knobs made once */
+/* the frame guard's steps (view/frameguard.js, iq-m5-405): in Classic a scene over its frame budget sheds the sparks and motes of
+   casts and the moving lights' shaping a step at a time, as before; on the chip never (the owner: "never cut or dim effects for
+   speed", "Keep every spark"): there the knobs are the player's choice alone. Each step's knobs made once */
 import { SHED } from './frameguard.js';
 const SHEDQ = [1, .6, .4, .25].map((k, lv) => [SAVER_Q, FULL_Q].map(b => lv ? Object.assign({}, b, {parts: Math.max(6, Math.round(b.parts*k)), dyn: Math.max(2, Math.round(b.dyn*k)), partyPts: Math.min(b.partyPts, lv >= 2 ? 3 : 4)}) : b));
-export const Q = () => SHEDQ[SHED.lv][QUALITY.saver ? 0 : 1];
+export const Q = () => SHEDQ[globalThis.__IQ_GL && globalThis.__IQ_GL.on ? 0 : SHED.lv][QUALITY.saver ? 0 : 1];
 /* denser casts on the graphics chip (wishlist 1, the fancy skills; Alastair 14 Dec: "skills to be very fancy"): with the chip
    drawing, each spark is one more corner in the same batch, so a cast's sparks and motes run DENSE.gpu times as many as Classic
    draws, on either setting (the saver keeping its share); Classic as before */
 export const DENSE = {gpu: 2.5};
 export const denseK = () => (globalThis.__IQ_GL && globalThis.__IQ_GL.on) ? DENSE.gpu : 1;
 /* a cast's sparks and motes a layer before denseK: on the chip never thinned when a frame runs late (Alastair, 21 Dec: "Keep
-   every spark"; the frame guard's steps still shape the moving lights), the battery saver keeping its own smaller share; in
+   every spark"), the battery saver keeping its own smaller share; in
    Classic as the frame guard sheds them */
 export const sparks = () => (globalThis.__IQ_GL && globalThis.__IQ_GL.on) ? (QUALITY.saver ? SAVER_Q : FULL_Q).parts : Q().parts;
 /* the player's choice (main.js each frame through view/saver.js applySettings): full is FULL QUALITY */

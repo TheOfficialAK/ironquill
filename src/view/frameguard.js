@@ -43,11 +43,13 @@ export function gmark(name){ const C = COUNT, n = C.n; if (C.cur) C.parts[C.cur]
 /* what the guard sheds, read by the views: quality.js (Q: sparks, shadows, the moving lights), weather.js (the drops),
    world.js (the ground's painting a frame) */
 export const SHED = globalThis.__IQ_SHED = {lv: 0, wx: 1, bake: 1};
-const STEPS = [{wx: 1, bake: 1}, {wx: .55, bake: 1}, {wx: .35, bake: .5}, {wx: .2, bake: .3}];
+/* (iq-m5-419; the owner: "never cut or dim effects for speed", "Keep every spark"): a step only paints the ground's new
+   chunks more slowly a frame (bake), never thins the rain, the sparks or the moving lights; wx stays whole for older readers */
+const STEPS = [{wx: 1, bake: 1}, {wx: 1, bake: .7}, {wx: 1, bake: .5}, {wx: 1, bake: .3}];
 const dev = () => typeof location !== 'undefined' && /[?&]dev=1/.test(location.search) && !/[?&]guard=1/.test(location.search);
 
 const CV_GRACE = 8000;
-export const GUARD = globalThis.__IQ_GUARD = {on: true, act: true, scene: null, t0: 0, f0: 0, cv0: 0, fc: [], parts: Object.create(null), over: 0, under: 0,
+export const GUARD = globalThis.__IQ_GUARD = {on: true, act: true, scene: null, t0: 0, f0: 0, cv0: 0, fc: [], wk: [], parts: Object.create(null), over: 0, under: 0,
   log: [], last: null, test: null};
 const KEY = 'ironquill.perflog';
 try { const s = typeof localStorage !== 'undefined' && localStorage.getItem(KEY); if (s) GUARD.log = JSON.parse(s).slice(-12); } catch (e) {}
@@ -60,19 +62,23 @@ const top = O => { let k = null, v = -1, s = 0; for (const x in O){ s += O[x]; i
 /* the frame's end (main.js, after the interface): scene is the budget's key; now, performance.now() */
 export function guardFrame(scene, now){
   const G = GUARD, C = COUNT; gmark(null); if (!G.on) return;
-  if (scene !== G.scene){ G.scene = scene; G.since = now; G.t0 = now; G.f0 = C.n; G.cv0 = C.cv; G.fc.length = 0; G.parts = Object.create(null); C.parts = G.parts; G.over = G.under = 0; C.cvBy = null; shed(0); return; }
-  G.fc.push(C.n - G.f0); G.f0 = C.n; C.parts = G.parts;
+  if (scene !== G.scene){ G.scene = scene; G.since = now; G.t0 = now; G.f0 = C.n; G.cv0 = C.cv; G.fc.length = 0; G.wk.length = 0; G.parts = Object.create(null); C.parts = G.parts; G.over = G.under = 0; C.cvBy = null; shed(0); return; }
+  G.fc.push(C.n - G.f0); G.wk.push(performance.now() - now); G.f0 = C.n; C.parts = G.parts;      /* (now: the frame's start, so this is its work so far) */
   if (now - G.t0 < 1000) return;
-  const secs = (now - G.t0)/1000, cvs = (C.cv - G.cv0)/secs, F = G.fc.sort((a, b) => a - b), med = F.length ? F[F.length >> 1] : 0, B = G.test || budgetOf(scene);
-  const calls = med > B.calls, cv = cvs > B.cv && now - (G.since || 0) > CV_GRACE;      // (a scene's first seconds make its pictures: the realm map's art, a town's models; only canvases made after that count)
+  const secs = (now - G.t0)/1000, cvs = (C.cv - G.cv0)/secs, F = G.fc.sort((a, b) => a - b), B = G.test || budgetOf(scene);
+  /* on the graphics chip the calls are its quads, batched, cheap (iq-m5-419: the Quarter's thousand-odd read as over its 500 on
+     every phone, so the guard noted and stepped where nothing was wrong): there it reads the processor's own work a frame, ms,
+     against the scene's work (24 where none is given); else the calls as before */
+  const onChip = !!(globalThis.__IQ_GL && globalThis.__IQ_GL.on) && !G.test, W = G.wk.sort((a, b) => a - b), med = onChip ? (W.length ? Math.round(W[W.length >> 1]) : 0) : F.length ? F[F.length >> 1] : 0, lim = onChip ? B.work || 24 : B.calls;
+  const calls = med > lim, cv = cvs > B.cv && now - (G.since || 0) > CV_GRACE;      // (a scene's first seconds make its pictures: the realm map's art, a town's models; only canvases made after that count)
   if (calls || cv){ G.under = 0; if (cv && !C.cvBy) C.cvBy = Object.create(null);
     if (++G.over >= 3){ G.over = 0;
       const [pk, pp] = top(G.parts), [ck] = C.cvBy ? top(C.cvBy) : [null], act = (G.act === 'always' || G.act && !dev()) && SHED.lv < 3;
-      note(`${scene.toUpperCase()} ${calls ? `DRAWS ${med}/${B.calls}` : `DRAWS ${med}`} CV ${Math.round(cvs)}/${B.cv}${calls && pk ? ` MOST ${pk.toUpperCase()} ${pp}%` : ''}${cv && ck ? ` CV BY ${ck.toUpperCase()}` : ''}${act ? ' > STEP ' + (SHED.lv + 1) : SHED.lv >= 3 ? ' AT LEAST' : ''}`);
+      note(`${scene.toUpperCase()} ${onChip ? `WORK ${med}/${lim} MS` : calls ? `DRAWS ${med}/${B.calls}` : `DRAWS ${med}`} CV ${Math.round(cvs)}/${B.cv}${calls && pk ? ` MOST ${pk.toUpperCase()} ${pp}%` : ''}${cv && ck ? ` CV BY ${ck.toUpperCase()}` : ''}${act ? ' > STEP ' + (SHED.lv + 1) : SHED.lv >= 3 ? ' AT LEAST' : ''}`);
       if (act) shed(SHED.lv + 1); C.cvBy = null; } }
   else { G.over = 0; if (C.cvBy) C.cvBy = null;
-    if (SHED.lv && med < B.calls*.6 && cvs < B.cv*.6){ if (++G.under >= 15){ G.under = 0; shed(SHED.lv - 1); } } else G.under = 0; }
-  G.t0 = now; G.cv0 = C.cv; G.fc.length = 0; G.parts = Object.create(null); C.parts = G.parts; }
+    if (SHED.lv && med < lim*.6 && cvs < B.cv*.6){ if (++G.under >= 15){ G.under = 0; shed(SHED.lv - 1); } } else G.under = 0; }
+  G.t0 = now; G.cv0 = C.cv; G.fc.length = 0; G.wk.length = 0; G.parts = Object.create(null); C.parts = G.parts; }
 
 /* the log's last lines under the meter's plate (view/framemeter.js) */
 export const guardLines = n => GUARD.log.slice(-n);

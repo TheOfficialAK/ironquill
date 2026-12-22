@@ -336,8 +336,8 @@ export class BatchContext {
   scratchDown(){ if (!this.T || !this.up || this.grp) return false; this.up = false; this.chip.awake.delete(this); this.scratchTo(1, 1); return true; }
   scratchTo(w, h){ const s = this.s, S = this.S, sm = () => Object.assign({m: [1, 0, 0, 1, 0, 0]}, PROPS), lay = P => { s.beginPath(); for (const [k, a, m] of P){ s.setTransform(m[0], m[1], m[2], m[3], m[4], m[5]); s[k](...a); } };
     S.width = Math.max(1, w); S.height = Math.max(1, h);
-    for (const j of this.J){ if (!j){ s.setTransform(1, 0, 0, 1, 0, 0); s.save(); continue; } lay(j.P); s.setTransform(j.m[0], j.m[1], j.m[2], j.m[3], j.m[4], j.m[5]); if (typeof j.p === 'object' && j.p) s.clip(j.p, j.rule); else s.clip(j.p); }
-    lay(this.P); s.setTransform(1, 0, 0, 1, 0, 0); this.sm = sm(); this.smStack = this.smStack.map(sm); }
+    let lv = -1; for (const j of this.J){ if (!j){ if (this.smStack[++lv]){ s.setTransform(1, 0, 0, 1, 0, 0); s.save(); } continue; } lay(j.P); s.setTransform(j.m[0], j.m[1], j.m[2], j.m[3], j.m[4], j.m[5]); if (typeof j.p === 'object' && j.p) s.clip(j.p, j.rule); else s.clip(j.p); }
+    lay(this.P); s.setTransform(1, 0, 0, 1, 0, 0); this.sm = sm(); this.smStack = this.smStack.map(v => v ? sm() : null); }
   // ---- the settings
   get globalAlpha(){ return this.st.globalAlpha; } set globalAlpha(v){ this.sync(); v = +v; if (v >= 0 && v <= 1) this.st.globalAlpha = v; }
   get globalCompositeOperation(){ return this.st.globalCompositeOperation; } set globalCompositeOperation(v){ this.sync(); this.st.globalCompositeOperation = String(v); }
@@ -363,8 +363,14 @@ export class BatchContext {
   setLineDash(a){ this.sync(); this.st.dash = Array.from(a || []); } getLineDash(){ return this.st.dash.slice(); }
   getContextAttributes(){ return {alpha: true}; }
   // ---- the stack
-  save(){ this.sync(); const s = this.st; this.stack.push(Object.assign({}, s, {m: s.m.slice(), dash: s.dash.slice()})); if (this.T) this.J.push(null); this.s.save(); this.smStack.push(Object.assign({}, this.sm, {m: this.sm.m.slice()})); }
-  restore(){ if (!this.stack.length) return; if (this.st.sc !== this.stack[this.stack.length - 1].sc || this.st.cx) this.layGroup(); this.st = this.stack.pop(); if (this.T) this.J.length = Math.max(0, this.J.lastIndexOf(null)); this.s.restore(); this.sm = this.smStack.pop(); }
+  /* a save kept here only; the scratch canvas saved too only once a clip is laid on it at that level (natSave), and its mirror (sm)
+     taken back at the restore only then: everything else on the scratch is brought to ours before it draws (toS), so a save and a
+     restore with no clip between cost no native call (iq-m5-419: a save a piece, thousands a frame, each a native save and two
+     copies of every setting, was a tenth of the guild hall's frame). m and dash are never changed in place, only replaced. A layer
+     notes each save in J all the same (419's scratchTo lays the saves and clips again when its scratch canvas is sized) */
+  save(){ this.sync(); this.stack.push(Object.assign({}, this.st)); if (this.T) this.J.push(null); this.smStack.push(null); }
+  natSave(){ const i = this.smStack.length - 1; if (i >= 0 && this.smStack[i] === null){ this.s.save(); this.smStack[i] = Object.assign({}, this.sm); } }
+  restore(){ if (!this.stack.length) return; if (this.st.sc !== this.stack[this.stack.length - 1].sc || this.st.cx) this.layGroup(); this.st = this.stack.pop(); if (this.T) this.J.length = Math.max(0, this.J.lastIndexOf(null)); const N = this.smStack.pop(); if (N){ this.s.restore(); this.sm = N; } }
   /* a warp of what is drawn so far, on the chip only (Chip.warp): x, y, r in this context's own units; false where it was not drawn */
   warp(x, y, r, kind, amp, ph, tm){ this.sync(); this.layGroup(); const m = this.st.m; return this.chip.warp(m[0]*x + m[2]*y + m[4], m[1]*x + m[3]*y + m[5], r*Math.hypot(m[0], m[1]), kind === 'haze' ? 1 : 0, amp*Math.hypot(m[0], m[1]), ph, tm); }
   reset(){ this.layGroup(); this.s.reset ? this.s.reset() : null; this.cv0 = -1; this.S.width = 0; this.sync(); }
@@ -509,7 +515,7 @@ export class BatchContext {
   stroke(p){ this.sync(); if (typeof p !== 'object' && this.sub && this.strokeNative()) return; const m = this.st.m, lw = this.st.lineWidth*Math.max(Math.hypot(m[0], m[1]), Math.hypot(m[2], m[3])) + 3, P = typeof p === 'object' ? p : null;
     this.viaS(s => { if (P) s.stroke(P); else s.stroke(); }, P ? (P.__bb && isFinite(P.__bb[0]) ? this.devBox(P.__bb[0], P.__bb[1], P.__bb[2], P.__bb[3], lw) : this.cut(-1e9, -1e9, 1e9, 1e9)) : this.pathBox(null, lw)); }
   strokeRect(x, y, w, h){ this.sync(); const m = this.st.m, lw = this.st.lineWidth*Math.max(Math.hypot(m[0], m[1]), Math.hypot(m[2], m[3])) + 3; this.viaS(s => s.strokeRect(x, y, w, h), this.devBox(x, y, x + w, y + h, lw)); }
-  clip(p, rule){ this.layGroup(); this.sp(); const s = this.s; if (this.T) this.J.push({P: typeof p === 'object' && p ? [] : this.P.slice(), m: this.sm.m, p, rule}); if (typeof p === 'object' && p) s.clip(p, rule); else s.clip(p);
+  clip(p, rule){ this.layGroup(); this.natSave(); this.sp(); const s = this.s; if (this.T) this.J.push({P: typeof p === 'object' && p ? [] : this.P.slice(), m: this.sm.m, p, rule}); if (typeof p === 'object' && p) s.clip(p, rule); else s.clip(p);
     const m = this.st.m; if (!p || typeof p === 'string'){ if (this.rectOnly === 1 && !m[1] && !m[2] && !this.st.cx){ const [x, y, w, h] = this.lastRect, X0 = m[0]*x + m[4], X1 = m[0]*(x + w) + m[4], Y0 = m[3]*y + m[5], Y1 = m[3]*(y + h) + m[5];
         const old = this.scOf() || [0, 0, this.canvas.width, this.canvas.height]; this.st.sc = [Math.max(old[0], Math.round(Math.min(X0, X1))), Math.max(old[1], Math.round(Math.min(Y0, Y1))), Math.min(old[2], Math.round(Math.max(X0, X1))), Math.min(old[3], Math.round(Math.max(Y0, Y1)))]; return; } }
     this.st.cx = true; }
