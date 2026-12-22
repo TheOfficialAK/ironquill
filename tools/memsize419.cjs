@@ -15,7 +15,7 @@ const corpus = label => { const dir = path.join(ROOT, 'tools/savecorpus'), b = f
   const o = JSON.parse(keys['ironquill.guild']); for (const q of [o, o.guild]) if (q){ q.at = now - 5000; if (q.atS != null) q.atS = now - 5000; } keys['ironquill.guild'] = JSON.stringify(o); delete keys['ironquill.m1.run']; delete keys['ironquill.start']; return keys; };
 /* in the page, before any of the game's code: every picture made, held weakly with the line that made it */
 const HOOK = () => { const R = []; let made = 0;
-  const site = () => { const at = []; for (const l of (new Error().stack || '').split('\n').slice(3)){ const m = l.match(/at (?:(?:new |Object\.|async )?([\w.$<>]+) )?\(?.*\/src\/([^:?]+)[^:]*:(\d+)/); if (m && !/gfx\/picture\.js/.test(m[2])){ at.push(m[2] + ' ' + (m[1] || '') + ':' + m[3]); if (at.length >= 2) break; } } return at.join(' < ') || 'the page'; };
+  const site = () => { const at = []; for (const l of (new Error().stack || '').split('\n').slice(3)){ const m = l.match(/at (?:(?:new |Object\.|async )?([\w.$<>]+) )?\(?.*\/src\/([^:?]+)[^:]*:(\d+)/); if (m && !/gfx\/picture\.js|view\/frameguard\.js/.test(m[2])){ at.push(m[2] + ' ' + (m[1] || '') + ':' + m[3]); if (at.length >= 3) break; } } return at.join(' < ') || 'the page'; };
   const keep = (o, k) => { if (o){ R.push({w: new WeakRef(o), k, at: site()}); made++; } return o; };
   const ce = Document.prototype.createElement; Document.prototype.createElement = function(t, o){ const e = ce.call(this, t, o), n = String(t).toLowerCase(); if (n === 'canvas') keep(e, 'canvas'); else if (n === 'img') keep(e, 'image'); return e; };
   const I0 = window.Image; window.Image = function(...a){ return keep(new I0(...a), 'image'); }; window.Image.prototype = I0.prototype;
@@ -28,9 +28,11 @@ const HOOK = () => { const R = []; let made = 0;
   const T = new Map(), P = WebGL2RenderingContext.prototype, bound = new WeakMap(), st = gl => { let s = bound.get(gl); if (!s) bound.set(gl, s = {u: 0, b: {}}); return s; };
   const wrap = (k, f) => { const o = P[k]; P[k] = function(...a){ const r = o.apply(this, a); f(this, a, r); return r; }; };
   wrap('activeTexture', (gl, a) => { st(gl).u = a[0]; }); wrap('bindTexture', (gl, a) => { const s = st(gl); s.b[s.u + ':' + a[0]] = a[1]; });
-  const fill = (gl, tg, px, what) => { const s = st(gl), t = s.b[s.u + ':' + tg]; if (t) T.set(t, {px, at: what + ' ' + site()}); };
+  const fill = (gl, tg, px, what) => { const s = st(gl), t = s.b[s.u + ':' + tg]; if (t) T.set(t, {gl, px, at: what + ' ' + site()}); };
   wrap('texStorage2D', (gl, a) => fill(gl, a[0], a[3]*a[4], 'layer')); wrap('texStorage3D', (gl, a) => fill(gl, a[0], a[3]*a[4]*a[5], 'pages'));
   wrap('texImage2D', (gl, a) => { const s = a[a.length - 1]; fill(gl, a[0], a.length >= 9 ? a[3]*a[4] : s && s.width ? s.width*s.height : 1, 'big picture'); }); wrap('deleteTexture', (gl, a) => { T.delete(a[0]); });
+  /* a context given back (the start's self-test of the chip): its textures go with it */
+  const gx = P.getExtension; P.getExtension = function(n){ const e = gx.call(this, n), gl = this; if (e && n === 'WEBGL_lose_context' && !e.__m){ e.__m = 1; const l = e.loseContext; e.loseContext = function(){ for (const [t, v] of T) if (v.gl === gl) T.delete(t); return l.call(e); }; } return e; };
   const F = globalThis.__MF = []; { const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = f => raf(ts => { const t0 = performance.now(); try { f(ts); } finally { F.push(performance.now() - t0); } }); }
   globalThis.__MEMALL = () => { const S = {}, by = {}, add = (k, at, px, w = 4) => { const s = S[k] || (S[k] = {n: 0, b: 0, pg: 0}), y = by[k + ' | ' + at] || (by[k + ' | ' + at] = {n: 0, b: 0}); const v = px*w; s.n++; s.b += v; s.pg += Math.ceil(v/16384)*16384; y.n++; y.b += v; };
     const seen = new Set(); let i = 0;
@@ -43,9 +45,9 @@ const HOOK = () => { const R = []; let made = 0;
 const GROW = `(async () => { const q = window.__iq, g = q.guild, H = await import('/src/sim/hall.js'), W = await import('/src/sim/wings.js');
   g.realm.rank = 'A'; g.renown = Math.max(g.renown || 0, 220000); g.gold = Math.max(g.gold || 0, 400000); for (const id of Object.keys(H.ROOMS)) g.rooms[id] = H.maxTier(id);
   const T = W.fixWings(g); for (const id of Object.keys(W.WINGS)) T[id] = {start: 0, done: 0};
-  const H0 = g.heroes, base = Object.keys(H0).filter(n => !['Brann','Wren','Odrin','Brynja'].includes(n)), F = ['Aldric','Bera','Cedd','Dagna','Eadric','Faye','Godwin','Hilde','Ivo','Jorun','Kenric','Leofa','Mael','Nessa','Osgar','Petra','Quill','Rowan','Sigrid','Tamsin','Ulric','Vala','Wystan','Yrsa','Zoran'];
-  let i = 0; while (Object.keys(H0).length < 55 && base.length){ const src = H0[base[i % base.length]], nm = F[i % F.length] + ' ' + String.fromCharCode(65 + Math.floor(i / F.length)) + 'ale'; if (!H0[nm]){ const h = JSON.parse(JSON.stringify(src)); h.name = nm; h.job = h.job || 'party'; H0[nm] = h; } i++; }
-  g.realm.trip = null; if (g.squads) g.squads.list = []; g.realm.welcomed = true; setInterval(() => { const A = g.realm.seatAsk; if (A && !A.answer) A.answer = 'later'; }, 300); return Object.keys(H0).length + ' heroes'; })()`;
+  const H0 = g.heroes, IT = await import('/src/sim/items.js'), RG = await import('/src/sim/rng.js'), CL = await import('/src/sim/classes.js'), r = RG.rng(11), had = Object.keys(H0).length, base = Object.keys(H0), F = ['Aldric','Bera','Cedd','Dagna','Eadric','Faye','Godwin','Hilde','Ivo','Jorun','Kenric','Leofa','Mael','Nessa','Osgar','Petra','Quill','Rowan','Sigrid','Tamsin','Ulric','Vala','Wystan','Yrsa','Zoran'];
+  let i = 0; while (Object.keys(H0).length < 55 && base.length){ const src = H0[base[i % base.length]], nm = F[i % F.length] + ' ' + String.fromCharCode(65 + Math.floor(i / F.length)) + 'ale'; if (!H0[nm]){ const h = JSON.parse(JSON.stringify(src)); h.name = nm; h.cls = CL.CALLINGS[i % 9]; for (const k of ['sub', 'loadout', 'loadoutSet', 'squire', 'surname', 'rare', '_lk', '_layers', 'wishAt']) delete h[k]; h.lv = 20 + i % 40; h.gear = IT.starterKit(r, h.cls, h.lv, ['unc', 'rar', 'epi', 'leg'][i % 4]); h.duty = h.duty || 'party'; H0[nm] = h; } i++; }
+  g.realm.trip = null; if (g.squads) g.squads.list = []; g.realm.welcomed = true; setInterval(() => { const A = g.realm.seatAsk; if (A && !A.answer) A.answer = 'later'; }, 300); return had + ' heroes in the save, grown to ' + Object.keys(H0).length; })()`;
 const CLEAR = `q.run = null; q.hud.watchScene = false; q.hud.modal = null; q.hud.showResult = null; q.setSpeed(1);`;
 const SHOW = {hall: () => `${CLEAR} q.hud.open({k: 'hallmap'}); q.zoom(null, 'hall');`, estate: () => `${CLEAR} q.hud.open({k: 'hallmap'}); await wait(500); q.zoom(.45, 'hall');`,
   realm: () => `${CLEAR} q.hud.open({k: 'realm'});`, heroes: () => `${CLEAR} q.hud.tabTo('heroes');`,
@@ -64,14 +66,22 @@ async function sample(p, cdp){ const tot = o => MB(KIND.reduce((a, k) => a + ((o
   const raw = await p.evaluate(() => { const o = globalThis.__MEMALL(); return {S: o.S}; }); await cdp.send('HeapProfiler.collectGarbage'); await wait(250); await cdp.send('HeapProfiler.collectGarbage'); await wait(250);
   const h = await cdp.send('Runtime.getHeapUsage'), o = await p.evaluate(async () => { const o = globalThis.__MEMALL(), L = await import('/src/gfx/lru.js'); return {S: o.S, by: o.by.slice(0, 60), lru: L.cacheStats().filter(c => c.px > 2e5), tex: (globalThis.__IQ_GL || {}).texMB || 0}; });
   return Object.assign(o, {mb: tot(o), raw: tot(raw), heap: MB(h.usedSize), back: MB(h.backingStorageSize || 0)}); }
+/* nothing on the screen changed by letting go: paused, the screen read twice, then every trim and every screen-sized picture let go at once,
+   a few frames drawn and the screen read again */
+async function pop(p, sc, tag){ const [kind, arg] = sc.split(':'); await p.evaluate(`(async () => { const q = window.__iq, wait = ms => new Promise(r => setTimeout(r, ms)); ${SHOW[kind](arg)} })()`); await wait(9000); await p.evaluate(() => window.__iq.setSpeed(0)); await wait(3000);
+  const shot = async () => (await p.screenshot()).toString('base64'), a = await shot(); await wait(600); const b = await shot();
+  await p.evaluate(async () => { const M = await import('/src/view/memtrim.js'); M.memTrim('pop', 0); if (M.memRest) M.memRest(-1); }); await wait(2500); const c = await shot();
+  const D = await p.evaluate(async L => { const px = async s => { const im = new Image(); im.src = 'data:image/png;base64,' + s; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data; c.width = 0; return d; };
+    const [A, B, C] = [await px(L[0]), await px(L[1]), await px(L[2])], f = (X, Y) => { let n = 0; for (let i = 0; i < X.length; i += 4) if (Math.abs(X[i] - Y[i]) + Math.abs(X[i + 1] - Y[i + 1]) + Math.abs(X[i + 2] - Y[i + 2]) > 24) n++; return n; }; return [f(A, B), f(B, C), A.length/4]; }, [a, b, c]);
+  await p.evaluate(() => window.__iq.setSpeed(1)); console.log(`${tag || ''}let go of everything at ${sc}: ${D[0]} pixels differ paused, ${D[1]} after, of ${D[2]}`); }
 async function measure(port, o = {}){ const b = await chromium.launch(), c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 3, hasTouch: true, isMobile: true}); await c.addInitScript(HOOK);
   const p = await c.newPage(), errs = [], rows = []; p.on('pageerror', e => errs.push(String(e.message || e).slice(0, 200))); const url = `http://localhost:${port}/?dev=1&glhw=1`;
-  await p.goto(url); await wait(1500); await p.evaluate(K => { localStorage.clear(); for (const [k, v] of Object.entries(K)) localStorage.setItem(k, v); }, corpus('veteran')); await p.reload();
-  await p.waitForFunction(() => window.__iq && window.__iq.guild, null, {timeout: 180000}); await wait(6000); const cdp = await c.newCDPSession(p);
+  await c.addInitScript(K => { if (localStorage.getItem('__mem419')) return; for (const [k, v] of Object.entries(K)) localStorage.setItem(k, v); localStorage.setItem('__mem419', '1'); }, corpus('veteran'));      /* (laid before the game's first line: laid after, the page saved its new guild over it as it was reloaded) */
+  await p.goto(url); await p.waitForFunction(() => window.__iq && window.__iq.guild, null, {timeout: 180000}); await wait(4000); const cdp = await c.newCDPSession(p);
   const put = (what, r) => { r.what = what; rows.push(r); console.log((o.tag || '') + line(what, r)); };
   await p.evaluate(() => { const P = globalThis.__IQ_PRESENT; if (P) P.on = true; });      /* (the phone's own way of laying the screen, view/present.js: off under a driven browser) */
   if (await p.evaluate(() => window.__iq.start && window.__iq.start.on)) put('title', await sample(p, cdp));
-  for (let i = 0; i < 20 && await p.evaluate(() => window.__iq.start && window.__iq.start.on); i++){ await p.keyboard.press('Enter'); await wait(1500); }
+  await p.mouse.click(200, 700); for (let i = 0; i < 20 && await p.evaluate(() => window.__iq.start && window.__iq.start.on); i++){ await p.keyboard.press('Enter'); await wait(1500); }
   console.log((o.tag || '') + await p.evaluate(GROW)); const list = o.scenes || SCENES;
   for (let k = 0; k < (o.rounds || ROUNDS); k++) for (const sc of list){ const [kind, arg] = sc.split(':');
     const m0 = await p.evaluate(() => { globalThis.__MF.length = 0; return globalThis.__MEMALL().made; });
@@ -79,9 +89,10 @@ async function measure(port, o = {}){ const b = await chromium.launch(), c = awa
     await wait((o.dwell || DWELL)*1000); const F = await p.evaluate(() => { const A = globalThis.__MF.splice(0); return {bl: A.filter(x => x > 50).reduce((a, x) => a + x - 50, 0), mx: Math.max(0, ...A), made: globalThis.__MEMALL().made, mode: window.__iq.hud.mode}; });
     const r = await sample(p, cdp); Object.assign(r, {ready: 1, blocked: Math.round(F.bl), longest: Math.round(F.mx), made: F.made - m0, mode: F.mode}); put(`${k + 1} ${sc} (${F.mode})`, r);
     if (o.shots){ fs.mkdirSync(o.shots, {recursive: true}); await p.screenshot({path: path.join(o.shots, `${k + 1}-${sc.replace(':', '-')}.png`)}); } }
+  if (o.pop) for (const sc of o.pop) await pop(p, sc, o.tag);
   await b.close(); return {rows, errs}; }
 module.exports = {measure, line, MB};
-if (require.main === module) (async () => { const R = await measure(PORT, {shots: process.env.SHOTS}), top = R.rows.reduce((a, r) => r.mb > a.mb ? r : a, R.rows[0]);
+if (require.main === module) (async () => { const R = await measure(PORT, {shots: process.env.SHOTS, pop: process.env.POP && process.env.POP.split(',')}), top = R.rows.reduce((a, r) => r.mb > a.mb ? r : a, R.rows[0]);
   for (const r of [...new Set([R.rows[0], top, R.rows[R.rows.length - 1]].concat(process.env.ALL ? R.rows.slice(1, 1 + SCENES.length) : []))]){ console.log(`\nwhat held the most at ${r.what} (${r.mb} MB):`); for (const [k, v] of r.by.slice(0, TOP)) console.log(`  ${String(MB(v.b)).padStart(6)} MB ${String(v.n).padStart(5)}  ${k}`);
     console.log('  caches (MB of budget): ' + r.lru.map(x => `${x.name} ${MB(x.px*4)}/${MB(x.budget*4)}`).join(', ')); }
   if (LIMIT){ const over = R.rows.filter(r => r.mb > LIMIT); console.log(over.length ? `\nover ${LIMIT} MB (reported only): ${over.map(r => r.what + ' ' + r.mb).join(', ')}` : `\nevery place within ${LIMIT} MB (the most ${top.mb} at ${top.what})`); }
