@@ -898,22 +898,21 @@ export class WorldView {
       const tipY = hy - SPEECH.near;
       if (hx < 4 || hx > W - 4 || hy < 0 || hy > Hc || hy > maxY + SPEECH.near) continue;      // the speaker off screen (or behind the bottom cards): unsaid while they are
       const spots = speechSpots(tw);
-      const lanes = A.filter(o => o !== P && !laid.has(o)).map(lane);
+      const lanes = A.filter(o => o !== P && !laid.has(o)).map(lane), ap = st.from == null ? 0 : Math.max(0, Math.min(1, (now - st.from)/SPEECH.fade)), rise = Math.round((1 - ap)*3);      /* (it comes in from a little under its place: that much more kept clear of the HUD's boxes, iq-m5-418: a new bubble dipped into the hall's cards for a moment) */
       let got = null;
       for (const c of st.spot ? [st.spot].concat(spots) : spots){ if (got && c.cost >= got.cost) break;      // (the spots come nearest first and a cost only grows: none further on can do better)
         const bx = hx + c.off, by = tipY - 4 - c.lift - th, tx = Math.max(bx + 6, Math.min(bx + tw - 6, hx));
-        if (bx < 2 || bx + tw > W - 2 || by < minY || tipY > maxY) continue;
+        if (bx < 2 || bx + tw > W - 2 || by < minY || tipY + rise > maxY) continue;
         const body = {x: bx, y: by, w: tw, h: th, k: 'b'}, bits = [body, {x: tx - 3, y: by + th, w: 7, h: 4, k: 't'}], tail = c.lift > 0 || tx !== hx;
         if (tail){ const x0 = tx, y0 = by + th + 3, n = Math.max(1, Math.ceil(Math.hypot(hx - x0, tipY - y0)/2)); for (let i = 1; i <= n; i++) bits.push({x: Math.round(x0 + (hx - x0)*i/n) - 2, y: Math.round(y0 + (tipY - y0)*i/n) - 2, w: 4, h: 4, k: 't'}); }
         if (bits.some(a => taken.some(q => meets(a, q, a.k === 'b' && q.k === 'b' ? 2 : 1)))) continue;
-        if (bits.some(a => obst.some(q => meets(a, q, a.k === 'b' ? 2 : 0)))) continue;
+        if (bits.some(a => obst.some(q => meets(rise ? {x: a.x, y: a.y, w: a.w, h: a.h + rise} : a, q, a.k === 'b' ? 2 : 0)))) continue;
         const cost = (c === st.spot ? -999 : c.cost + (P.pref ? (c.dir === P.pref ? 0 : c.dir === 0 ? 18 : 26) : 0)) + 30*lanes.filter(q => bits.some(a => meets(a, q, 0))).length;      // (one already showing keeps its place while it is free)
         if (!got || cost < got.cost) got = {c, bx, by, tx, tail, bits, cost}; if (c === st.spot) break; }
       if (!got) continue;
       laid.add(P);      // no room near the speaker this frame: it waits its turn (its fade starts when it is first drawn)
       st.spot = got.c; if (st.from == null) st.from = now; for (const q of got.bits) taken.push(q);
-      const ap = Math.max(0, Math.min(1, (now - st.from)/SPEECH.fade));
-      out.push({b, lines, tw, th, bx: got.bx, by: got.by, tx: got.tx, tail: got.tail, lift: got.c.lift, hx, hy, tipY, boxes: got.bits, a: Math.min(ap, Math.max(0, Math.min(1, b.t*4))), rise: Math.round((1 - ap)*3)}); }
+      out.push({b, lines, tw, th, bx: got.bx, by: got.by, tx: got.tx, tail: got.tail, lift: got.c.lift, hx, hy, tipY, boxes: got.bits, a: Math.min(ap, Math.max(0, Math.min(1, b.t*4))), rise}); }
     return out; }
   /* a tag that makes way: eased out quickly while something is over it, back slowly after (412); 0..1 */
   coverA(key, cov){ const M = this._covA || (this._covA = new Map()), t = this._lnow || 0, q = M.get(key) || {a: 1, t}, dt = Math.max(0, Math.min(.2, t - q.t)); q.t = t;

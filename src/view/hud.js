@@ -2313,9 +2313,10 @@ export class Hud {
   /* someone of the Guild Quarter tapped (iq-m5-143, the user's point 16): who they are, what they do, what they are doing
      now; CLOSE and NEXT PERSON. Only for someone doing something worth seeing (main.js onNpc): else their name shows over
      them for a moment. Returns the top of what it drew (bottom when there is none) */
+  npcGeom(W, bottom){ const N = this.npc, I = N && this.npcInfo ? this.npcInfo(N.id) : null; if (!I) return null;
+    const w = W - 16, A = wrap(I.who, w - 16), B = wrap(I.what, w - 16), C = wrap(I.now, w - 16), TB = this.thumb(), ch = 16 + (A.length + B.length + C.length)*10 + Math.max(26, TB + 6); return {I, w, A, B, C, TB, ch, y: bottom - ch}; }
   npcCard(g, W, bottom){
-    const N = this.npc; if (!N) return bottom; const I = this.npcInfo ? this.npcInfo(N.id) : null; if (!I){ this.npc = null; return bottom; }
-    const w = W - 16, A = wrap(I.who, w - 16), B = wrap(I.what, w - 16), C = wrap(I.now, w - 16), TB = this.thumb(), ch = 16 + (A.length + B.length + C.length)*10 + Math.max(26, TB + 6), y = bottom - ch;
+    const N = this.npc; if (!N) return bottom; const Q = this.npcGeom(W, bottom); if (!Q){ this.npc = null; return bottom; } const {I, w, A, B, C, TB, ch, y} = Q;
     panel(g, 8, y, w, ch); T(g, I.name.toUpperCase(), 16, y + 5, GOLD); let ly = y + 16;
     A.forEach(l => { T(g, l, 16, ly, DIM); ly += 10; }); C.forEach(l => { T(g, l, 16, ly, CREAM); ly += 10; }); B.forEach(l => { T(g, l, 16, ly, FAINT); ly += 10; });
     const by = y + ch - 4 - TB/2 - 8, bw = Math.floor((w - 28)/2);
@@ -2337,9 +2338,14 @@ export class Hud {
       nine(g, 'plate', bx, by, bw, 16, 4); T(g, tx, bx + bw/2, by + 5, GOLD, 'center'); this.hits.push({x: bx - 2, y: by + 8 - TB/2, w: bw + 4, h: TB, fn}); });
     this.hits.push({x: 8, y, w, h: ch, fn: () => {}, tip: shard ? 'shardCase' : 'trophyCard', keep: true});
     return y - 2; }
+  /* where the hall's or a town's cards at the foot start in this frame (iq-m5-418): the world's speech and tags are laid
+     before the HUD is drawn, so kept clear of last frame's cards only, a card a line taller now came down over a bubble */
+  footAhead(W, H){ const hall = this.mode === 'hall', F = this.followGeom(W, H - 40 - (this.bottom || 0) - (hall ? 4 : 26)), N = hall ? this.npcGeom(W, F ? F.y - 2 : H - 44 - (this.bottom || 0)) : null, y = N ? N.y - 2 : F ? F.y - 2 : 0;
+    return y && this.footerT ? Math.min(y, this.footerT) : y || this.footerT || 0; }
+  followGeom(W, bottom){ const I = this.followInfo; if (!this.follow) return null;
+    const w = W - 16, L = wrap(I && I.doing ? I.doing : 'Looking for them...', w - 16), Wh = I && I.where ? wrap(I.where, w - 16) : [], ch = 16 + (L.length + Wh.length)*10 + 22; return {w, L, Wh, ch, y: bottom - ch}; }
   followCard(g, W, bottom){
-    const F = this.follow, I = this.followInfo; if (!F) return bottom;
-    const w = W - 16, L = wrap(I && I.doing ? I.doing : 'Looking for them...', w - 16), Wh = I && I.where ? wrap(I.where, w - 16) : [], ch = 16 + (L.length + Wh.length)*10 + 22, y = bottom - ch;
+    const F = this.follow, Q = this.followGeom(W, bottom); if (!Q) return bottom; const {w, L, Wh, ch, y} = Q;
     panel(g, 8, y, w, ch); T(g, `FOLLOWING ${F.name.toUpperCase()}`, 16, y + 5, GOLD);
     L.forEach((l, i) => T(g, l, 16, y + 16 + i*10, CREAM)); Wh.forEach((l, i) => T(g, l, 16, y + 16 + (L.length + i)*10, FAINT));
     const by = y + ch - 20, bw = Math.floor((w - 28)/2);

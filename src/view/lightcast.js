@@ -72,8 +72,12 @@ export function tracePath(L, pts, S, wallH){
     let i0 = 0; while (i0 < n && W(i0)) i0++; if (i0 === n){ i0 = 0; }
     for (let k = 0; k < n; k++){ const i = (i0 + k) % n; if (!W(i) || W((i - 1 + n) % n) && k) continue;
       let j = i, m = 0; while (m < n - 1 && W((j + 1) % n)){ j = (j + 1) % n; m++; } if (!m) continue;
-      L.moveTo(P[i*2], P[i*2 + 1]); for (let t = 1; t <= m; t++){ const q = (i + t) % n; L.lineTo(P[q*2], P[q*2 + 1]); }
-      for (let t = m; t >= 0; t--){ const q = (i + t) % n; L.lineTo(P[q*2], P[q*2 + 1] - wallH); } L.closePath(); }
+      // (each stretch of the run that goes one way across the screen is a band of its own, turned the way the floor's outline
+      // turns: a band turned the other way cancelled what it lay over, so where a pillar's or a corner's face stood before lit
+      // floor a hard dark strip was cut along the wall and across the doorway, iq-m5-418)
+      for (let t0 = 0; t0 < m;){ const X = t => P[((i + t) % n)*2], Y = t => P[((i + t) % n)*2 + 1], back = X(t0 + 1) < X(t0); let t1 = t0 + 1; while (t1 < m && X(t1 + 1) < X(t1) === back) t1++;
+        const lo = back ? 0 : wallH, hi = wallH - lo; L.moveTo(X(t0), Y(t0) - lo); for (let t = t0 + 1; t <= t1; t++) L.lineTo(X(t), Y(t) - lo);
+        for (let t = t1; t >= t0; t--) L.lineTo(X(t), Y(t) - hi); L.closePath(); t0 = t1; } }
     return; }
   for (let i = 0; i < n; i++){ const b = (i + 1) % n; if (!W(i) || !W(b)) continue;
     const ax = P[i*2], ay = P[i*2 + 1], bx = P[b*2], by = P[b*2 + 1]; L.moveTo(ax, ay); L.lineTo(bx, by); L.lineTo(bx, by - wallH); L.lineTo(ax, ay - wallH); L.closePath(); }
