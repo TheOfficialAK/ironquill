@@ -39,7 +39,7 @@ import { seasonAt, today as todayOf, dateWord, onDay } from './sim/calendar.js';
 import { worksOf, worksKey, WORK_KINDS } from './world/works.js';
 import { grownOf } from './world/grow.js';
 import { placeById as placeOf, PLACES, WORLD_NODES as WN } from './sim/world.js';      // (a guild village's stage keys its town scene, Treasury II)
-import { ready } from './gfx/draw.js';
+import { ready, painted, META } from './gfx/draw.js';
 import { DEPTH } from './gfx/depth.js';
 import { epicOn, epicHolds, climbAwayStart, climbAwayEnd, epicDeepOpts, epicAfterDeep, epicShift, epicSceneNow, epicCard, answerCard, fixEpics, EPIC_TUNE } from './sim/epic.js';      // epic journeys (iq-m5-187)
 import { newRun, step, DT, newRaid, raidStep, newScene, sceneStep, resolveScene } from './sim/run.js';
@@ -56,6 +56,7 @@ import { meterStart, meterEnd, METER_ROW, tframeStart, tlap, tframeEnd, tscene, 
 import { guardWrap, guardFrame, gmark } from './view/frameguard.js';      // the frame guard (iq-m5-405): every scene held to its budget while played
 import { lowRes } from './view/quality.js';      /* (the battery saver draws at 2x on a 3x screen, iq-m5-287) */
 import { drawNow, settle as settlePace, watchInput } from './view/framepace.js';      // easier on the phone: 30 frames a second, 60 under a finger, a few when nothing moves (iq-m5-281)
+import { HEAL, healTick, healSoon, healedNow } from './view/heal.js';      // pictures gone blank, seen and healed (iq-m5-418)
 import { MEM, MEMS, memTick, memTrim, onTrim, memClock } from './view/memtrim.js';      // memory kept in bounds on a long watch (iq-m5-325)
 import { trimRockLayer } from './view/rockart.js';      // the dungeon's rock layer let go by the memory trim (iq-m5-338c)
 import { trimPainted, paintedStats } from './view/buildart.js';
@@ -145,6 +146,7 @@ const canvas = document.getElementById('screen'), ctx = canvas.getContext('2d');
    WebGL 2 is there and its start-up self-test draws as Canvas 2D does; Classic (Canvas 2D) otherwise, and the moment the
    chip's context is lost */
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e){ return null; } };
+if (!lsGet('ironquill.glonce')) try { localStorage.setItem('ironquill.glonce', '418'); localStorage.removeItem('ironquill.glfail'); } catch (e) {}      // (iq-m5-418: chips lost along with every picture, view/heal.js, had been counted as failures of the chip and may have put this device in Classic for good: counted afresh, once)
 const GL_PICK = glChoice({q: location.search, pref: lsGet('ironquill.drawing'), fails: +lsGet('ironquill.glfail') || 0});      // (GPU by default wherever it works, gfx/glbatch.js glChoice)
 /* a failure of the chip on this device remembered: twice, and the game starts in Classic until the player picks GPU again */
 const glFail = () => { try { localStorage.setItem('ironquill.glfail', String((+localStorage.getItem('ironquill.glfail') || 0) + 1)); } catch (e) {} };
@@ -992,11 +994,21 @@ function frame(now){
     if (FRAME_ERR.n === 1 && hud) hud.note = {text: `Something went wrong drawing that frame; the game carried on. (${msg.slice(0, 60)})`, t: 0};
     if (!warming) requestAnimationFrame(frame); }
 }
+/* pictures gone blank (view/heal.js, iq-m5-418): the game saved and loaded again by itself, straight back in */
+let healed = healedNow(), backAt = 0;
+const HEAL_O = {get sheet(){ return painted; }, get at(){ const m = META.f_table; return [m[0] + (m[2] >> 1), m[1] + (m[3] >> 1)]; },      /* (the middle of the lowered table's top: solid wood) */
+  busy: () => catchUp ? 'time away is still being settled' : swapping || (START.on && START.ask) ? 'the saves are being swapped' : guild.leftAt || document.hidden ? 'coming back' : restoring ? 'the save is being read' : null,
+  save: () => { const ok = storeLocal(true); if (ok) saveHeard(); return ok; },
+  screen: () => START.on ? null : {modal: hud.modal, follow: hud.follow, followSquad: hud.followSquad, watchScene: hud.watchScene, showResult: hud.showResult},
+  info: () => ({up: Math.round(performance.now()/1000), back: backAt ? Math.round((performance.now() - backAt)/1000) : null, mode: START.on ? 'start' : hud.mode, gl: GL.on ? 1 : 0, lost: GL.lost, texMB: Math.round(GL.texMB || 0), keptMB: Math.round(cacheStats().reduce((n, c) => n + (c.px || 0), 0)*4/1048576), v: APP_VERSION_SEEN()}),
+  go: async () => { try { if (GL.lost) localStorage.setItem('ironquill.glfail', String(Math.max(0, (+localStorage.getItem('ironquill.glfail') || 0) - GL.lost))); } catch (e) {}      /* (the chip went with the pictures: not a failure of its own, so it is tried again) */
+    try { cloud.push(); await Promise.race([cloud.flush(), new Promise(q => setTimeout(q, 2000))]); } catch (e) {} location.reload(); }};
 const APP_VERSION_SEEN = () => globalThis.APP_VERSION || '';
 function frameBody(now){
   globalThis.__IQ_FRAMEN = (globalThis.__IQ_FRAMEN || 0) + 1;      /* (a frame drawn: the rig's paint budget is a frame's, view/rig.js spend, iq-m5-324a) */
   applySettings(guild);      // the player's SETTINGS (iq-m5-203)
   if (dev && guild && (dev.tk !== textK(guild) || dev.low !== lowRes() || (START.on && dev.at !== screenKey()) || dev.meter !== (settingsOf(guild).meter ? METER_ROW : 0))) layout();      // the text size changed (iq-m5-265): the UI laid out again at its new scale; the battery saver turned on or off (iq-m5-287); the screen's size settled under the start page without a resize event (title-centre, 11 Dec)
+  if (!warming && guild) healTick(now/1000, HEAL_O);
   if (saverTick(now, !START.on && !catchUp && !warming)){ requestAnimationFrame(frame); return; }
   meterStart(guild && settingsOf(guild).meter && !START.on && !warming);      // the FRAME METER (iq-m5-401, view/framemeter.js): this frame's work and drawing calls counted from here
   if (guild && !START.on && !catchUp && now - themeAt0 > 30000){ themeAt0 = now; const ms = serverNow(); if (ms != null) themesTick(guild, ms); }      // the themed season, from the server's clock, about twice a minute (sim/themes.js)      // the screensaver's few frames a second: the next frame's step carries the time between
@@ -1227,6 +1239,7 @@ function startFrame(dt, now){
   if (!START.test){ if (!cloud.gate) startDone('cloud');
     if (!catchUp && (START.p.chronicle || 0) < 1){ startDone('chronicle'); startInfo(startSummary(guild)); }      // the save as it stands now: the backdrop follows it
     else if (!catchUp && (START.p.view || 0) < 1 && !cloud.gate && warOnward(12)){ warming = true; try { frame(now); } finally { warming = false; } startDone('view'); } }      // the game's first frame, laid out unseen (the realm map's or a town's first paint is the slow one)
+  if (healed && startReady()){ const S = healed.at; healed = null; startContinue(); if (S) for (const k of ['modal', 'follow', 'followSquad', 'watchScene', 'showResult']) if (S[k] !== undefined) hud[k] = S[k]; hud.note = {text: 'Your phone let go of the game\'s pictures, so they were drawn again. Nothing is lost.', t: 0}; }      // (view/heal.js: straight back to the same screen)
   guild.at = Date.now(); hud.hits = START.hits; hud.tick(dt);
   drawStart(ctx, ug, dev, startTop, hud.bottom || 0, dt, now);
 }
@@ -1429,7 +1442,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
          phone short of memory has less of ours to end the page for; what was on the screen stays, so coming back paints and
          copies up nothing at once, only what is drawn anew as it comes */
       try { memTrim('hidden', MEM_GPU.age); if (GL.on) gpuSleep(); } catch (e){ console.warn('(memory) put away:', e); } }
-    else if (!paused){ const G = guild, left0 = guild.leftAt, left = left0 || Date.now(), leftS = guild.leftAtS; guild.at = Date.now(); last = performance.now();
+    else if (!paused){ backAt = performance.now(); healSoon(); const G = guild, left0 = guild.leftAt, left = left0 || Date.now(), leftS = guild.leftAtS; guild.at = Date.now(); last = performance.now();
       await readServerClock(1500);      // (iq-m5-216: the server's clock read again; the phone's clock may have been moved while away)
       // (412, an outside review of 411: put away again, or back again, while the clock was read, this older return cleared
       // the newer departure and began time away while hidden) it goes on only if nothing moved meanwhile

@@ -34,13 +34,16 @@ export function lowerRows(px, w, h, n){
   return out;
 }
 
-/* the atlas with its tables lowered, as a canvas (drawn like the image); the image itself when there is no canvas */
-export const SPARE_ROWS = 1536;
-export function lowerAtlas(img, META){
-  if (typeof document === 'undefined') return img;
-  try { const c = document.createElement('canvas'); c.width = img.width; c.height = Math.min(8192, img.height + SPARE_ROWS); c.spare = img.height; const q = c.getContext('2d', {willReadFrequently: false});      /* (spare rows below the art for the looks of view/namelook.js, iq-m5-304) */
-    q.drawImage(img, 0, 0);
-    for (const [n, k] of Object.entries(TABLE_LOWER)){ const m = META[n]; if (!m) continue; const [sx, sy, w, h] = m;
-      const D = q.getImageData(sx, sy, w, h), L = lowerRows(D.data, w, h, k); if (L === D.data) continue; D.data.set(L); q.putImageData(D, sx, sy); }
-    c.complete = true; return c; } catch (e){ return img; }
+/* the painted sheet (iq-m5-418): the lowered tables, and below them (c.spare) room for the looks of view/namelook.js, on a
+   small canvas of its own, each named in META as page 2 (gfx/draw.js pageImg). The first page stays the image it was loaded
+   as: a copy of it on a canvas held some 33 MB more, and a phone may drop what a canvas holds (view/heal.js), which an
+   image is read again for. null when there is no canvas */
+export const LOOK_ROWS = 512;
+export function paintedSheet(img, META){
+  if (typeof document === 'undefined') return null;
+  try { const c = document.createElement('canvas'); c.width = 1024; c.height = LOOK_ROWS; c.spare = 0; const q = c.getContext('2d', {willReadFrequently: false}); let x = 0;      /* (drawlint: once, as the atlas loads) */
+    for (const [n, k] of Object.entries(TABLE_LOWER)){ const m = META[n]; if (!m || m[6]) continue; const [sx, sy, w, h] = m; q.drawImage(img, sx, sy, w, h, x, 0, w, h);
+      const D = q.getImageData(x, 0, w, h), L = lowerRows(D.data, w, h, k); if (L !== D.data){ D.data.set(L); q.putImageData(D, x, 0); }
+      META[n] = [x, 0, w, h, m[4], m[5], 2]; x += w + 1; c.spare = Math.max(c.spare, h + 1); }
+    return c; } catch (e){ return null; }
 }

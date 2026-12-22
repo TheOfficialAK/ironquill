@@ -263,6 +263,7 @@ import * as PT353 from './patrol353.mjs';
 import * as BB368 from './bigbodies368.mjs';
 import * as ND368 from './northdeeps368.mjs';
 import * as AP21 from './atlaspage.mjs';
+import * as H418 from './heal418.mjs';      // pictures gone blank seen and healed, a light never cut by its own bands (iq-m5-418)
 import * as LEDGER from './ledger.mjs';      // the roadmap ledger (1 Dec)
 import * as NS21 from './northsets21.mjs';
 import * as NU22 from './northuq22.mjs';
@@ -297,6 +298,7 @@ export function registry(o = {}){
     ['static', 'the rules ledger', () => RUL.ledger()], ['static', 'language: the source\'s words', () => LG.stat()], ['data', 'language: every table and tip', () => LG.tables()], ['sim', 'language: the save as read', () => LG.sim({days: quick ? 8 : 16})], ['sim', 'language: natural talk', () => LG.natural(quick ? {grades: [1, 3], secs: 900, days: 4, scenes: 4} : {})], ['data', 'language: talk for every new feature', () => LG.situations()],
     ['data', 'numbers the user signed off', () => RC.signed()], ['static', 'time waits for decisions', () => RC.clock()], ['static', 'the realm map\'s crowd budget', () => RC.crowd()], ['static', 'a native app\'s feel', () => RC.feel()], ['static', 'no model identifiers', () => RC.modelIds()], ['live', 'buildings stay shut', () => RC.shut({secs: quick ? 6 : 12})],
     ['static', 'the table of sheets and their reach', () => RCH.stat()],
+    ['data', 'pictures gone blank healed, a light not cut by its bands (iq-m5-418)', () => H418.data()],
     ['data', 'walking figures never lose their legs (iq-m5-407)', () => LEG414.check()],
   ['data', 'a glowing outline lines up with its piece (iq-m5-408)', () => GLOW408.check()],
   ['data', 'the still frame kept on the graphics chip, pixel for pixel (413)', () => STILL413.check()],
@@ -466,7 +468,7 @@ export function registry(o = {}){
     ['preflight', 'bodies take up space, one contract', () => COL.live({n: 1, grades: [1], qgrades: [], secs: 30})], ['preflight', 'nobody left behind, one contract', () => SG.live({n: 1, cgrades: [2], grand: false, grades: [1], kinds: ['escort']})],
     ['preflight', 'fight endings, a beast and a road scene (iq-m5-330c)', () => END330C.live({quick: true})], ['preflight', 'the night\'s camp on the party\'s own side, short (iq-m5-330c)', () => DC330C.sim({quick: true})], ['preflight', 'the lair door\'s card at the door, short (iq-m5-330c)', () => DC330C.door({quick: true})], ['preflight', 'sleepers in every camp, short', () => C144.live({secs: 20})], ['preflight', 'determinism, three cases', () => PRE330.determinism()],
     ['preflight', 'the watchdogs: summary', () => WG.summary({grades: [2], scenes: 4})],
-    ['tools', 'release checks', () => tools('core')], ['tools', 'release checks: time away in the game', () => tools('away')], ['tools', 'release checks: busy towns paint nothing fixed again (iq-m5-404)', () => tools('towns')], ['tools', 'release checks: busy scenes\' frames', () => tools('scenes')], ['tools', 'release checks: the great casts\' warps on the chip (wishlist 1)', () => tools('warp')],
+    ['tools', 'release checks', () => tools('core')], ['tools', 'release checks: time away in the game', () => tools('away')], ['tools', 'release checks: lost pictures come back by themselves (iq-m5-418)', () => tools('heal')], ['tools', 'release checks: busy towns paint nothing fixed again (iq-m5-404)', () => tools('towns')], ['tools', 'release checks: busy scenes\' frames', () => tools('scenes')], ['tools', 'release checks: the great casts\' warps on the chip (wishlist 1)', () => tools('warp')],
     /* every scene held to its stated frame budget before every deploy (iq-m5-405; the user, 12 Dec: "make it so the game constantly checks that this doesn't happen ever again"): the places and their weather, and every town, src/view/framebudget.js */
     ['tools', 'release checks: the places\' frames, rain, snow and night', () => tools('scenes', 'places')], ['tools', 'release checks: every town\'s frames, the south', () => tools('scenes', 'towns:south')], ['tools', 'release checks: every town\'s frames, the north', () => tools('scenes', 'towns:north')],
     ...['iPhone 17 Pro', 'iPhone 16 Pro', 'iPhone 16 Pro Max', 'iPhone 17 Pro Max', 'iPhone 17 Pro installed', 'iPhone 17 Pro app'].map(ph => ['tools', `release checks: the UI audit, ${ph}`, () => tools('ui', ph)])];      /* (one phone a check, side by side on GitHub: the release checks had been the slowest of all, iq-m5-402) */
@@ -492,6 +494,8 @@ export function registry(o = {}){
       else out.push(F('info', 'towns', `The busy towns' frames: ${tf.split('\n').filter(l => /settled in/.test(l)).map(l => l.replace(/\s+/g, ' ')).join(' / ')}`, 'tools/townframe.cjs')); }
     if (up && part === 'warp'){ const wp = sh(`node tools/warp416.cjs ${port}`); if (!/warp checks pass/.test(wp)) out.push(F('error', 'skills', `The great casts' warps on the chip:\n${wp.split('\n').slice(-8).join('\n')}`, 'src/gfx/glbatch.js warp'));
       else out.push(F('info', 'skills', `The great casts' warps on the chip: ${wp.split('\n')[0]}`, 'tools/warp416.cjs')); }
+    if (up && part === 'heal'){ const hl = sh(`node tools/heal418.cjs ${port}`); if (!/lost pictures checks pass/.test(hl)) out.push(F('error', 'pictures healed', `The kept pictures wiped in the real game, as a phone does, did not come back right by themselves:\n${hl.split('\n').slice(-8).join('\n')}`, 'src/view/heal.js'));
+      else out.push(F('info', 'pictures healed', hl.split('\n')[0], 'tools/heal418.cjs')); }
     if (up && part === 'away'){ const aw = sh(`node tools/awaycheck.cjs /tmp/police-away ${port}`); if (!/away checks pass/.test(aw)) out.push(F('error', 'away', `The time-away check in the game failed:\n${aw.split('\n').slice(-8).join('\n')}`, 'tools/awaycheck.cjs')); }
     if (!up && part !== 'core') out.push(F('info', 'ui', `The UI audit was skipped (serve the folder with python3 -m http.server ${port}, and set PORT, to include it).`, 'tools/uiaudit.cjs'));
     return out; }

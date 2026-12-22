@@ -4,14 +4,15 @@ import { META } from './atlas-meta.js';
 import { DEPTH, lit } from './depth.js';
 import { fillGuild } from '../sim/guildname.js';      // the guild's name in big letters too (iq-m5-066e)
 export { META };
-import { lowerAtlas } from './tabletop.js';      // tables and desks at a person's belt (iq-m5-195)
+import { paintedSheet } from './tabletop.js';      // tables and desks at a person's belt (iq-m5-195)
 export let atlas = new Image();
 /* the atlas's second page (the Armoury Plan's G21 on: the first page is at its canvas's cap): a sprite whose META entry
    carries a seventh number 1 lies on assets/atlas2.png; every other sprite where it always was, on the first. One loader,
    and pageImg(m) the image a META entry's pixels are read from, by everything that draws or reads a sprite */
 export let atlas2 = new Image();
 export const HAS_PAGE2 = Object.values(META).some(m => m[6] === 1);
-export const pageImg = m => (m && m[6] === 1 ? atlas2 : atlas);
+export let painted = null;      // (page 2, painted as the first page loads: the lowered tables and the pieces' own looks, gfx/tabletop.js paintedSheet, iq-m5-418)
+export const pageImg = m => (m && m[6] ? m[6] === 2 ? painted : atlas2 : atlas);
 /* a page shorter than its own entries need is a stale copy from the browser's own cache (iq-m5-344b: Brann drawn bare,
    his armour's new rows missing): fetched once more past every cache (the service worker lets __fresh through); each
    page against its own rows */
@@ -20,7 +21,7 @@ for (const r of Object.values(META)) PAGE_ROWS[r[6] === 1 ? 2 : 1] = Math.max(PA
 const loadPage = (img, file, rows, done) => new Promise((res, rej) => { let tried = false;
   img.onload = () => { if (img.height < rows && !tried){ tried = true; img.src = file + '?__fresh=' + Date.now(); return; } done(img); res(); };
   img.onerror = rej; img.src = file; });
-export const ready = Promise.all([loadPage(atlas, 'assets/atlas.png', PAGE_ROWS[1], img => { atlas = lowerAtlas(img, META); }),
+export const ready = Promise.all([loadPage(atlas, 'assets/atlas.png', PAGE_ROWS[1], img => { painted = paintedSheet(img, META); }),
   HAS_PAGE2 ? loadPage(atlas2, 'assets/atlas2.png', PAGE_ROWS[2], () => {}) : Promise.resolve()]);
 
 const FLIP = new Map();

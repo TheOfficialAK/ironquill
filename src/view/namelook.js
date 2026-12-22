@@ -10,11 +10,11 @@
      guild's banner colours on one forged at the hall (and on the Company's shields by the BANNER sheet's switch); scuffs
      while the hero's gear waits to be mended; a brighter edge for each tempering; a glint for each gem set in it.
    Every look is read from what the piece already records, never touching the sim. A look is a derived sprite: the base
-   layer's pixels recoloured and marked once, painted into the atlas's spare rows (gfx/tabletop.js lowerAtlas reserves
+   layer's pixels recoloured and marked once, painted on the painted sheet (gfx/tabletop.js paintedSheet makes room for
    them) and given a META entry `<base>~<look>`, so every drawing path (blit, spr, the rig, the backs) takes it as any
    sprite. With no room left, or no canvas (node), the base is used. */
 import { MAKES, makeOf } from '../sim/makes.js';      /* the regions' makes (iq-m5-353) */
-import { META, atlas, pageImg } from '../gfx/draw.js';
+import { META, painted, pageImg } from '../gfx/draw.js';
 
 export const NAMELOOK = {on: true, guild: null, device: false, company: new Set(), worn: new Set(), made: 0, failed: 0};
 const WEAR = {Rusted: 'rust', Battered: 'dent', Cracked: 'crack', Old: 'fade'}, MAKE = {Iron: 'iron', Sturdy: 'sturdy', Worn: 'smooth', Plain: 'plain', Militia: 'militia'};
@@ -50,19 +50,19 @@ export function looked(n, it, who){ if (!NAMELOOK.on || !n || !META[n] || !it) r
 /* ---------------------------------------------------------------- the spare rows and the painting */
 const R = {x: 0, y: 0, row: 0};
 const hex = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
-function place(w, h){ const c = atlas, top = c && c.spare; if (top == null) return null; if (!R.y) R.y = top;
+function place(w, h){ const c = painted, top = c && c.spare; if (top == null) return null; if (!R.y) R.y = top;
   if (R.x + w + 1 > c.width){ R.x = 0; R.y += R.row + 1; R.row = 0; } if (R.y + h > c.height) return null;
   const at = [R.x, R.y]; R.x += w + 1; R.row = Math.max(R.row, h); return at; }
 /* the derived sprite `<n>~<key>`, painted once */
 export function derive(n, k){ const d = n + '~' + k; if (META[d]) return d; if (META[d] === null) return n;
-  const m = META[n], c = atlas; if (!m || !c || c.spare == null || typeof c.getContext !== 'function'){ return n; }
+  const m = META[n], c = painted; if (!m || !c || c.spare == null || typeof c.getContext !== 'function'){ return n; }
   try { const [sx, sy, w, h] = m, at = place(w, h); if (!at){ META[d] = null; NAMELOOK.failed++; return n; }
     const q = c.getContext('2d'); let D;
-    /* a base on the second page is read from it; the derived look always lies in the first page's spare rows */
-    if (m[6] === 1){ const t = document.createElement('canvas'); t.width = w; t.height = h; const tq = t.getContext('2d'); tq.drawImage(pageImg(m), sx, sy, w, h, 0, 0, w, h); D = tq.getImageData(0, 0, w, h); }
+    /* the base read from its own page; the derived look always lies on the painted sheet (iq-m5-418) */
+    if (m[6] !== 2){ const t = document.createElement('canvas'); t.width = w; t.height = h; const tq = t.getContext('2d'); tq.drawImage(pageImg(m), sx, sy, w, h, 0, 0, w, h); D = tq.getImageData(0, 0, w, h); }
     else D = q.getImageData(sx, sy, w, h);
     paint(D.data, w, h, k.split('.'), hash(n + k)); q.putImageData(D, at[0], at[1]);
-    META[d] = [at[0], at[1], w, h, m[4], m[5]]; NAMELOOK.made++; return d; }
+    META[d] = [at[0], at[1], w, h, m[4], m[5], 2]; NAMELOOK.made++; return d; }
   catch (e){ META[d] = null; NAMELOOK.failed++; return n; } }
 /* the pixels: each part in turn on the RGBA of the base */
 export function paint(px, w, h, parts, seed){
