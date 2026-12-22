@@ -44,6 +44,6 @@ jobs:
       - run: node .github/ci/probe.cjs "$PORT" || true
         env:
           ENGINE: ${{ matrix.engine }}
-      - run: CPU=1 LIST=dungeon,hall,hall@night,realm,raid,after node .github/ci/probe.cjs "$PORT" || true
+      - run: WAIT=1 LIST=dungeon,hall,hall@night,raid node .github/ci/probe.cjs "$PORT" || true
         env:
           ENGINE: ${{ matrix.engine }}

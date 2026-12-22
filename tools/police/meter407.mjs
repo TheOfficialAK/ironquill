@@ -19,7 +19,8 @@ export async function data(){
   const hero = (id, name, o) => Object.assign({id, name, team: 0}, o || {});
   { const run = {heroes: [hero(1, 'Alastair', {emeritus: true}), hero(2, 'Brann')], foes: [], tal: {d: {1: 900, 2: 50}, h: {1: 40}, t: {}, g: {}}};
     const R = M.meterOf(run); if (R.dmg.some(r => r.name === 'Alastair') || R.heal.some(r => r.name === 'Alastair')) err('The Master Emeritus is ranked on the meter.');
-    if (!R.dmg.length || R.dmg[0].name !== 'Brann') err('The meter does not rank the one hero who did harm.'); }
+    if (!R.dmg.length || R.dmg[0].name !== 'Brann') err('The meter does not rank the one hero who did harm.');
+    const Q = M.meterOf(Object.assign({raid: {}}, run)); if (!Q.dmg.length || Q.dmg[0].name !== 'Alastair') err('A raid on the hall does not rank the Master Emeritus by the harm he did (422).'); }
   { const H = [hero(1, 'Brann'), hero(2, 'Wren')]; for (let a = 0; a < 3; a++) for (let i = 0; i < 4; i++) H.push(hero(10 + a*4 + i, `Ally${a}${i}`, {ally: 'r' + a, guild: 'Guild ' + a}));
     const run = {heroes: H, foes: [], tal: {d: Object.fromEntries(H.map(h => [h.id, 10 + h.id])), h: {}, t: {}, g: {}}};
     if (M.topOf(run) !== 10) err(`A dungeon with three guilds beside the Company ranks ${M.topOf(run)}, not ten.`);

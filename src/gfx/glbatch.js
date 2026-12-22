@@ -542,7 +542,7 @@ export class BatchContext {
   createConicGradient(...a){ return this.s.createConicGradient(...a); } createPattern(...a){ return this.s.createPattern(...a); }
   createImageData(...a){ return this.s.createImageData(...a); }
   // ---- reading and putting pixels
-  getImageData(x, y, w, h){ this.sync(); this.finish(); const gl = this.chip.gl, out = new ImageData(Math.max(1, w), Math.max(1, h)), raw = new Uint8Array(w*h*4);
+  getImageData(x, y, w, h){ this.sync(); this.finish(); const gl = this.chip.gl, out = new ImageData(Math.max(1, w), Math.max(1, h)), raw = new Uint8Array(w*h*4); GL.f.reads = (GL.f.reads || 0) + 1;      // (422: a read that waits for all the chip has still to draw, counted)
     gl.readPixels(x, this.canvas.height - y - h, w, h, gl.RGBA, gl.UNSIGNED_BYTE, raw); const d = out.data;
     for (let r = 0; r < h; r++){ const src = (h - 1 - r)*w*4, dst = r*w*4; for (let i = 0; i < w*4; i += 4){ const a = raw[src + i + 3]; d[dst + i + 3] = a;
       if (a === 255 || a === 0){ d[dst + i] = raw[src + i]; d[dst + i + 1] = raw[src + i + 1]; d[dst + i + 2] = raw[src + i + 2]; } else { const k = 255/a; d[dst + i] = Math.min(255, Math.round(raw[src + i]*k)); d[dst + i + 1] = Math.min(255, Math.round(raw[src + i + 1]*k)); d[dst + i + 2] = Math.min(255, Math.round(raw[src + i + 2]*k)); } } }
@@ -602,7 +602,7 @@ export function glChoice({q = '', pref = null, fails = 0} = {}){
 /* a chip drawn by the processor (a software renderer): its name read where the browser gives it */
 export function softChip(gl){ try { const e = gl.getExtension('WEBGL_debug_renderer_info'), r = String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || ''); GL.renderer = r.slice(0, 80);
   return /swiftshader|llvmpipe|softpipe|lavapipe|software|basic render/i.test(r); } catch (e){ return false; } }
-export function glFrameEnd(){ const f = GL.f; GL.last = Object.assign({}, f); f.batches = f.quads = f.uploads = f.upPx = f.fall = f.layers = f.part = f.upMs = f.chMs = f.warps = f.upSrc = f.upTop = 0; f.upWhat = null;
+export function glFrameEnd(){ const f = GL.f; GL.last = Object.assign({}, f); f.batches = f.quads = f.uploads = f.upPx = f.fall = f.layers = f.part = f.upMs = f.chMs = f.warps = f.upSrc = f.upTop = f.reads = 0; f.upWhat = null;
   const C = MAIN.chip; if (C && !C.lost) C.govern(); FR.n++; GPU_MEM.frame = FR.n; }      // (412: the ceiling kept at each frame's end, GPU_MEM)
 /* what a cache let go (gfx/lru.js LRU_GONE): a canvas, or the canvases an entry holds one level down (a look's sheets), told to
    the screen's chip (Chip.release) */
