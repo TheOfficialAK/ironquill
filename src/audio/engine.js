@@ -14,16 +14,17 @@ export const SOUND = {
   recMax: 40,          /* the same on the recordings: a recorded note is one buffer and a gain, far lighter than a synth voice, so a fight's layers all fit (music after 407) */
   fade: 3.2,           /* a score's cross-fade into the next, in seconds */
   levels: {music: .4, fx: .5, amb: .45},      /* (softer, 14 Nov: the effects most of all) */
+  lift: 1.41,          /* the score brought up by 3 dB, its echo and its room with it (the user, 22 Dec: "a touch loud as well") */
   saverDuck: 0,        /* the score under the screensaver: silent, as its effects are (the user, 13 Nov) */
   rate: 22050,         /* the plucked strings' buffers are worked out at this rate */
 };
-/* the volume the player picks on SETTINGS (view/saver.js settingsOf .vol) */
+/* the volumes the player picks on SETTINGS, the score's and the effects' each its own (view/saver.js settingsOf .mvol and .fvol) */
 export const VOLUME = [[1, 'QUIET', .4], [2, 'MEDIUM', .7], [3, 'LOUD', 1]];
 export const volOf = v => (VOLUME.find(q => q[0] === v) || VOLUME[1])[2];
 
 const AC = () => globalThis.AudioContext || globalThis.webkitAudioContext || null;
 /* the engine's state (globalThis.__IQ_SOUND for the tools): ctx, the graph, what the player wants, the voices sounding */
-export const A = globalThis.__IQ_SOUND = globalThis.__IQ_SOUND || {ctx: null, g: null, unlocked: false, failed: false, want: {music: true, fx: true, vol: .7}, duck: 1, hidden: false,
+export const A = globalThis.__IQ_SOUND = globalThis.__IQ_SOUND || {ctx: null, g: null, unlocked: false, failed: false, want: {music: true, fx: true, mv: .7, fv: .7}, duck: 1, hidden: false,
   voices: {music: 0, fx: 0}, peak: {music: 0, fx: 0}, played: {}, dropped: 0, notes: 0, key: null, errors: 0};
 export const audioAvailable = () => !!AC();
 export const live = () => !!(A.ctx && A.g && A.ctx.state === 'running');
@@ -44,13 +45,13 @@ export function buildGraph(ctx, dest){
   G.music.connect(warm(3000)); G.fx.connect(warm(3600)); G.amb.connect(warm(4200));
   G.echoIn = gain(1); G.delay = ctx.createDelay(2); G.delay.delayTime.value = .32; G.fb = gain(.28); G.tone = ctx.createBiquadFilter(); G.tone.type = 'lowpass'; G.tone.frequency.value = 2400;
   G.wet = gain(.26); G.echoIn.connect(G.delay); G.delay.connect(G.tone); G.tone.connect(G.fb); G.fb.connect(G.delay); G.tone.connect(G.wet); G.wet.connect(G.master);
-  G.musicSend = gain(1); G.musicSend.connect(G.music); G.musicSend.connect(G.echoIn);
+  G.musicSend = gain(SOUND.lift); G.musicSend.connect(G.music); G.musicSend.connect(G.echoIn);
   G.fxSend = gain(.35); G.fxSend.connect(G.echoIn); G.fx.connect(G.fxSend);
   /* the recorded instruments' own way out (music after 407, audio/samples.js): at the score's level, but past a much
      lighter warmth (real players need no taming), with the echo lighter and a room's reverb (a convolver, its impulse
      worked out once a context: two seconds of darkening noise) for the air a real hall or crypt gives them */
   G.rec = gain(SOUND.levels.music); const rt = ctx.createBiquadFilter(); rt.type = 'lowpass'; rt.frequency.value = 8000; rt.Q.value = .5; G.rec.connect(rt); rt.connect(G.master);
-  G.recSend = gain(1); G.recSend.connect(G.rec); G.recEcho = gain(.45); G.recSend.connect(G.recEcho); G.recEcho.connect(G.echoIn);
+  G.recSend = gain(SOUND.lift); G.recSend.connect(G.rec); G.recEcho = gain(.45); G.recSend.connect(G.recEcho); G.recEcho.connect(G.echoIn);
   G.verbWet = gain(.22); guard(() => { if (!ctx.createConvolver) return; G.verb = ctx.createConvolver(); G.verb.buffer = roomImpulse(ctx); G.recSend.connect(G.verb); G.verb.connect(G.verbWet); G.verbWet.connect(G.rec); });
   /* one slow vibrato shared by every flute and fiddle note (a single oscillator, not one a note) */
   G.lfo = ctx.createOscillator(); G.lfo.frequency.value = 5.2; G.vib = gain(9); G.lfo.connect(G.vib); G.lfo.start();
@@ -76,12 +77,14 @@ export function unlock(){ if (A.failed) return false; return guard(() => {
   const b = A.ctx.createBuffer(1, 1, A.ctx.sampleRate), s = A.ctx.createBufferSource(); s.buffer = b; s.connect(A.ctx.destination); s.start(0);
   A.unlocked = true; return true; }, false); }
 
-/* the master's level from the switches, the volume, a hidden page and the screensaver, eased (never a click) */
+/* the levels from the switches, the two volumes, a hidden page and the screensaver, eased (never a click); the score's
+   volume sits on its sends, before the echo, so its echo and its room go up and down with it; the ambience follows the effects' */
 export function applyLevels(){ if (!A.ctx || !A.g) return; guard(() => { const t = A.ctx.currentTime, W = A.want, G = A.g, on = !A.hidden;
-  G.master.gain.setTargetAtTime(on ? W.vol : 0, t, .25);
+  G.master.gain.setTargetAtTime(on ? 1 : 0, t, .25);
+  for (const s of [G.musicSend, G.recSend]) if (s) s.gain.setTargetAtTime(SOUND.lift*W.mv, t, .25);
   G.music.gain.setTargetAtTime(W.music ? SOUND.levels.music*A.duck : 0, t, .4);
   if (G.rec) G.rec.gain.setTargetAtTime(W.music ? SOUND.levels.music*A.duck : 0, t, .4);
-  const fxk = W.fx ? (A.duck < 1 ? 0 : 1) : 0; G.fx.gain.setTargetAtTime(SOUND.levels.fx*fxk, t, .2); G.amb.gain.setTargetAtTime(SOUND.levels.amb*fxk, t, .5); }); }
+  const fxk = W.fx ? (A.duck < 1 ? 0 : W.fv) : 0; G.fx.gain.setTargetAtTime(SOUND.levels.fx*fxk, t, .2); G.amb.gain.setTargetAtTime(SOUND.levels.amb*fxk, t, .5); }); }
 /* a hidden page: the context suspended (no battery spent), resumed when the page is seen again */
 export function setHidden(h){ A.hidden = !!h; if (!A.ctx) return; applyLevels();
   guard(() => { if (h) setTimeout(() => { if (A.hidden && A.ctx.state === 'running') A.ctx.suspend().catch(() => {}); }, 400); else if (A.ctx.state !== 'running') A.ctx.resume().catch(() => {}); }); }

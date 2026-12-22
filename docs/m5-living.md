@@ -6769,3 +6769,17 @@ Not bumped, not deployed: the parent numbers it at release.
   errors sent the game to Classic drawing, which holds more.
 - The limit: no build goes live holding more than 380 MB in its worst place (`tools/memsize419.cjs`, a release check; it fails
   too when it cannot tell). `tools/heal418.cjs` also lets everything go over and over: never read as pictures lost.
+
+## iq-m5-420: the music louder, with a volume of its own (22 Dec, branch `claude/work-music-volume-swohpq`, from main at iq-m5-418)
+The user, 22 Dec: "id like the background music to be a touch loud as well, or have a toggle for it at least".
+- **Louder:** the score up 3 dB (`audio/engine.js SOUND.lift` 1.41, on `musicSend` and `recSend`, before the echo, so the echo and the room rise with it). The effects and the ambience are as they were. Rendered offline in Chromium with both volumes at LOUD and a blow, spell or arrow every 0.12 s: a dungeon fight peaks at 0.70 on the recordings and 0.75 on the synth (0.65 and 0.72 before), a giant's lair at 0.80 and 0.82 (0.74 and 0.77 before); nothing reaches 1; the limiter unchanged.
+- **Two volumes in place of one:** SETTINGS has MUSIC VOLUME and EFFECTS VOLUME (QUIET, MEDIUM, LOUD) under the MUSIC and EFFECTS switches, in the height the one VOLUME took; the ambience follows the effects. The volume for both is gone, not kept as a third control (the phone has one). Settings `mvol` and `fvol` (`view/saver.js settingsOf`); an older save's `vol` stands for each until it is picked, so no migration.
+- **Checks:** `tools/police/sound283.mjs` (the old volume carried to both, each moved alone, in the save and in the engine's levels); the UI audit's `settings-2` and `settings-3` (SETTINGS' other pages, not audited before): no overlaps or clipped text at the standard and large text sizes.
+- **With it, the first hall speed pass** (`f33ac14`, his "Yes to all three", 22 Dec): scenery that drew the same twice running is not
+  written down again every frame (`view/stillframe.js PIECES`), a flame asks only its own column what covers it (`view/world.js`), a save
+  on the chip's context costs no native save until a clip is laid (`gfx/glbatch.js natSave`; a layer's scratch canvas brought back to its
+  size lays every open save again, 419's `scratchTo`), and the frame guard on the chip reads the processor's work and sheds no effect.
+  Classic's sparks still give way as before (`quality.js sparks`).
+- **The frames at his size** hold a deploy (`tools/sceneframe.cjs BIG=1`, `view/framebudget.js BIG`): 55 heroes, every room and wing; a raid
+  judged by its own work at the usual machine's speed, 60 ms (his "Yes, adjust for speed").
+- **Heat and commissions over months**: its limit on GitHub 60 minutes, was 45 (his "Heat at 60"); what it measures is unchanged.

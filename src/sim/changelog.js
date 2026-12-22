@@ -4,6 +4,7 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-420', date: '22 Dec', lines: ['The Guild Quarter and its grounds draw with less work for your phone, and every effect stays.', 'Music plays a touch louder, and music and effects each have their own volume in Settings.']},
   {v: 'iq-m5-419', date: '22 Dec', lines: ['The game holds about a third less in memory, so your phone has less reason to close it on a long watch.', 'Pictures of places you have left are let go within seconds, and every place looks the same as before.']},
   {v: 'iq-m5-418', date: '22 Dec', lines: ['If words and pictures vanish, the game now saves, redraws itself and comes back to the same screen.', 'Alastair holds the great hall in a raid, your own heroes carry gold marks, and every other guild is named.', 'Doorways are lit evenly, and talk no longer covers the hall\'s cards.']},
   {v: 'iq-m5-417', date: '21 Dec', lines: ['New dungeons run deeper: floors a size larger, with more foes in each room and their usual rewards shared among them.', 'Great casts send a ring through the floor, and towns, camps, road scenes and the realm map follow the placement rules.']},

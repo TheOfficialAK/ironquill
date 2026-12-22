@@ -34,9 +34,11 @@ export const TOWN_VIEW = [[0, 'WIDE'], [1, 'CLOSE (FASTER)']];
 export const TOWN_CROWD = [[0, 'ALL'], [1, 'FEWER (FASTER)']];
 /* a phone or tablet (a finger, not a mouse): only there is TOWN VIEW offered and applied */
 export const isPhone = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+/* a volume as it was picked, else the one volume an older save kept for both (S.vol, before iq-m5-420), else MEDIUM */
+const volSet = (v, old) => [v, old, 2].find(q => q === 1 || q === 2 || q === 3);
 export function settingsOf(g){ const S = (g && g.settings) || {}; return {saver: S.saver != null ? S.saver : 1800, lock: S.lock != null ? S.lock : 3600, text: S.text === 2 ? 1 : [-1, 0, 1].includes(S.text) ? S.text : 0, smooth: S.smooth ? 1 : 0, full: S.full ? 1 : 0,
-  music: S.music !== false && S.music !== 0, fx: S.fx !== false && S.fx !== 0, vol: [1, 2, 3].includes(S.vol) ? S.vol : 2, meter: S.meter ? 1 : 0, tclose: S.tclose == null || S.tclose ? 1 : 0, tcrowd: S.tcrowd ? 1 : 0}; }      // smooth: SMOOTH (60), drawn up to 60 frames a second always (iq-m5-281, view/framepace.js)      // text: the text size (iq-m5-265, view/uiengine.js TEXT_SIZE)
-/* sound (iq-m5-283; audio/sound.js): MUSIC and EFFECTS on (the default) or off, and the volume (audio/engine.js VOLUME) */
+  music: S.music !== false && S.music !== 0, fx: S.fx !== false && S.fx !== 0, mvol: volSet(S.mvol, S.vol), fvol: volSet(S.fvol, S.vol), meter: S.meter ? 1 : 0, tclose: S.tclose == null || S.tclose ? 1 : 0, tcrowd: S.tcrowd ? 1 : 0}; }      // smooth: SMOOTH (60), drawn up to 60 frames a second always (iq-m5-281, view/framepace.js)      // text: the text size (iq-m5-265, view/uiengine.js TEXT_SIZE)
+/* sound (iq-m5-283; audio/sound.js): MUSIC and EFFECTS on (the default) or off, each with its own volume (audio/engine.js VOLUME) */
 export const SOUND_SWITCH = [[1, 'ON'], [0, 'OFF']];
 export function setSetting(g, k, v){ g.settings = Object.assign({}, g.settings || {}, {[k]: v}); }
 /* the settings applied each frame (main.js): never is for ever */

@@ -336,8 +336,8 @@ export class BatchContext {
   scratchDown(){ if (!this.T || !this.up || this.grp) return false; this.up = false; this.chip.awake.delete(this); this.scratchTo(1, 1); return true; }
   scratchTo(w, h){ const s = this.s, S = this.S, sm = () => Object.assign({m: [1, 0, 0, 1, 0, 0]}, PROPS), lay = P => { s.beginPath(); for (const [k, a, m] of P){ s.setTransform(m[0], m[1], m[2], m[3], m[4], m[5]); s[k](...a); } };
     S.width = Math.max(1, w); S.height = Math.max(1, h);
-    let lv = -1; for (const j of this.J){ if (!j){ if (this.smStack[++lv]){ s.setTransform(1, 0, 0, 1, 0, 0); s.save(); } continue; } lay(j.P); s.setTransform(j.m[0], j.m[1], j.m[2], j.m[3], j.m[4], j.m[5]); if (typeof j.p === 'object' && j.p) s.clip(j.p, j.rule); else s.clip(j.p); }
-    lay(this.P); s.setTransform(1, 0, 0, 1, 0, 0); this.sm = sm(); this.smStack = this.smStack.map(v => v ? sm() : null); }
+    for (const j of this.J){ if (!j){ s.setTransform(1, 0, 0, 1, 0, 0); s.save(); continue; } lay(j.P); s.setTransform(j.m[0], j.m[1], j.m[2], j.m[3], j.m[4], j.m[5]); if (typeof j.p === 'object' && j.p) s.clip(j.p, j.rule); else s.clip(j.p); }
+    lay(this.P); s.setTransform(1, 0, 0, 1, 0, 0); this.sm = sm(); this.smStack = this.smStack.map(sm); }
   // ---- the settings
   get globalAlpha(){ return this.st.globalAlpha; } set globalAlpha(v){ this.sync(); v = +v; if (v >= 0 && v <= 1) this.st.globalAlpha = v; }
   get globalCompositeOperation(){ return this.st.globalCompositeOperation; } set globalCompositeOperation(v){ this.sync(); this.st.globalCompositeOperation = String(v); }
@@ -366,8 +366,8 @@ export class BatchContext {
   /* a save kept here only; the scratch canvas saved too only once a clip is laid on it at that level (natSave), and its mirror (sm)
      taken back at the restore only then: everything else on the scratch is brought to ours before it draws (toS), so a save and a
      restore with no clip between cost no native call (iq-m5-419: a save a piece, thousands a frame, each a native save and two
-     copies of every setting, was a tenth of the guild hall's frame). m and dash are never changed in place, only replaced. A layer
-     notes each save in J all the same (419's scratchTo lays the saves and clips again when its scratch canvas is sized) */
+     copies of every setting, was a tenth of the guild hall's frame). m and dash are never changed in place, only replaced.
+      A layer's scratch canvas resized (scratchTo) lays every open save natively again from J, so its mirrors are all there after */
   save(){ this.sync(); this.stack.push(Object.assign({}, this.st)); if (this.T) this.J.push(null); this.smStack.push(null); }
   natSave(){ const i = this.smStack.length - 1; if (i >= 0 && this.smStack[i] === null){ this.s.save(); this.smStack[i] = Object.assign({}, this.sm); } }
   restore(){ if (!this.stack.length) return; if (this.st.sc !== this.stack[this.stack.length - 1].sc || this.st.cx) this.layGroup(); this.st = this.stack.pop(); if (this.T) this.J.length = Math.max(0, this.J.lastIndexOf(null)); const N = this.smStack.pop(); if (N){ this.s.restore(); this.sm = N; } }
