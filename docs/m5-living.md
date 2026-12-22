@@ -6783,3 +6783,17 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
 - **The frames at his size** hold a deploy (`tools/sceneframe.cjs BIG=1`, `view/framebudget.js BIG`): 55 heroes, every room and wing; a raid
   judged by its own work at the usual machine's speed, 60 ms (his "Yes, adjust for speed").
 - **Heat and commissions over months**: its limit on GitHub 60 minutes, was 45 (his "Heat at 60"); what it measures is unchanged.
+
+## iq-m5-421: a big guild's hall and grounds drawn whole (22 Dec)
+
+- The user, 22 Dec: "Yes to all three" (the hall's speed), "Build it", "Yes, set 421 that way", then "Deploy 421".
+- **Drawn whole past 40 heroes** (`view/stillframe.js STILL.crowd`, `stillDrop`; `view/world.js` WHOLE by `run.guildN`): on the
+  graphics chip so much of a big guild's hall and grounds moves that patching the kept picture cost more than drawing them. The
+  menus' kept picture, smaller guilds and Classic are as before.
+- **Fewer drawings, the same picture:** sleepers' blankets (`BLANKETS`), guards' halberds, relics' dots and candle flames painted
+  once and kept; wall pieces, sleepers and lights wholly off the screen are not drawn (`WorldView.offScr`).
+- **Soft shadows kept:** the lights' soft shadows (`world.js shadeK`) no longer drop on a late frame on the chip; Classic still sheds them.
+- **With it, the second hall speed pass** (28b6180).
+- At 55 heroes, on GitHub, work a frame: hall 34.1 to 24.0 ms, grounds 39.4 to 28.3; draws at most 1,814 of 2,100 and 1,837 of 2,200;
+  memory 359 MB of 380 in the worst place. Whole frames were about 25% slower there, where every pixel is painted in software: speed
+  and heat on the iPhone are not proved. The hall's change alone can be taken out (d9a2ac1).
