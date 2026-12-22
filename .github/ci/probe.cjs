@@ -9,7 +9,7 @@ const run = (env, label, cwd) => { console.log('\n=== ' + label); try { process.
   try { execFileSync('git', ['fetch', '--depth', '1', 'https://github.com/TheOfficialAK/ironquill.git', BASE], {stdio: 'inherit'}); execFileSync('git', ['worktree', 'add', '/tmp/base', 'FETCH_HEAD'], {stdio: 'inherit'}); } catch (e) { console.log('base not fetched: ' + e.message); return; }
   const srv = spawn('python3', ['-m', 'http.server', bport], {cwd: '/tmp/base', stdio: 'ignore'}); await new Promise(r => setTimeout(r, 3000));
   for (const round of [1, 2]) {
-    run({PORT: port, SCENES: 'raid', RAIDN: '31', RAIDERS: '16', CPUPROF: round === 1 ? '1' : ''}, 'THIS BUILD, round ' + round + ': a raid of 16 on 31 defenders');
-    run({PORT: bport, SCENES: 'raid', RAIDN: '31', RAIDERS: '16', CPUPROF: round === 1 ? '1' : ''}, 'BEFORE (' + BASE.slice(0, 7) + '), round ' + round + ': a raid of 16 on 31 defenders');
+    run({PORT: port, SCENES: 'hall,estate,realm,raid', RAIDN: '31', RAIDERS: '16'}, 'THIS BUILD, round ' + round + ': hall, grounds, map, a raid of 16 on 31');
+    run({PORT: bport, SCENES: 'hall,estate,realm,raid', RAIDN: '31', RAIDERS: '16'}, 'BEFORE (' + BASE.slice(0, 7) + '), round ' + round + ': hall, grounds, map, a raid of 16 on 31');
   }
   srv.kill(); })();
