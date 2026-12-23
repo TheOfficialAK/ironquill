@@ -1,0 +1,8 @@
+// 423's raid page test proved (prints only; removed before the build): healthy raids pass; the same raid whose scene is held still after the page closes fails.
+const { spawn } = require('child_process'), fs = require('fs'), port = process.argv[2] || '8765';
+const src = fs.readFileSync('tools/sceneframe.cjs', 'utf8'), at = "window.__dfPrev = undefined; }); await p.waitForTimeout(900);";
+if (src.split(at).length !== 2) throw new Error('the close is not found once');
+fs.writeFileSync('tools/sceneframe-frozen.cjs', src.replace(at, "window.__dfPrev = undefined; window.__iq.hud.coversScene = () => true; }); await p.waitForTimeout(900);"));      // the fault: the scene left held as if the page were still open
+for (const f of ['tools/sceneframe.cjs', 'tools/sceneframe-frozen.cjs']){ const s = fs.readFileSync(f, 'utf8'), k = "const QB = await quadsNow();"; if (s.split(k).length !== 2) throw new Error('QB'); fs.writeFileSync(f, s.replace(k, k + " console.log(`   PROBE before ${QA}, after ${QB}, earlier mean ${GQ}`);")); }
+const run = (tag, args, env) => new Promise(done => { const t0 = Date.now(), c = spawn('node', args, {env: Object.assign({}, process.env, env)}); let o = ''; c.stdout.on('data', d => o += d); c.stderr.on('data', d => o += d); const t = setTimeout(() => c.kill(), 5*60e3); c.on('close', code => { clearTimeout(t); console.log(`======== ${tag}: exit ${code}, ${Math.round((Date.now() - t0)/1000)} s\n` + o.split('\n').map(l => l.slice(0, 600)).slice(-25).join('\n')); done(); }); });
+(async () => { for (let i = 1; i <= 4; i++){ await run('healthy ' + i, ['tools/sceneframe.cjs', port], {GL: '1', SCENES: 'raid'}); if (i < 4) await run('frozen ' + i, ['tools/sceneframe-frozen.cjs', port], {GL: '1', SCENES: 'raid'}); } })();
