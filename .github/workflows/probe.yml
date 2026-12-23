@@ -39,7 +39,8 @@ jobs:
           npm install --prefix "$NODE_TOOLS" --no-audit --no-fund --loglevel=error playwright@1.63.0
           "$NODE_TOOLS/node_modules/.bin/playwright" install webkit
       - run: |
-          (nohup python3 -m http.server 8765 > /dev/null 2>&1 &); sleep 2
-          node .github/ci/probe.cjs 8765
+          git worktree add -q --detach /tmp/w1 41797715; (cd /tmp/w1 && nohup python3 -m http.server 8771 > /dev/null 2>&1 &); (nohup python3 -m http.server 8772 > /dev/null 2>&1 &); sleep 3
+          node .github/ci/probe.cjs
         env:
           ENGINE: ${{ matrix.engine }}
+          PLAN: "before:8771:pix after:8772:pix before:8771:hall@night,estate@night,realm,dungeon after:8772:hall@night,estate@night,realm,dungeon after:8772:realm,hall@night before:8771:realm,hall@night"

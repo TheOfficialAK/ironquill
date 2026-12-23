@@ -30,20 +30,26 @@ const READ = async ([mode, secs]) => { const X = globalThis.__X, F = globalThis.
   for (let i = 0; i < 6; i++){ await new Promise(r => requestAnimationFrame(r)); const t = performance.now(); X.gl.readPixels(0, 0, 1, 1, X.gl.RGBA, X.gl.UNSIGNED_BYTE, px); chip.push(performance.now() - t); } chip.sort((a, b) => a - b); X.mode = 'base';
   const n = Math.max(1, (Object.values(F.times.stats().scenes)[0] || {frame: {n: 1}}).frame.n), S = Object.entries(F.times.stats().scenes).map(([s, P]) => s + ': ' + Object.entries(P).filter(([k]) => /frame|draw|interval|present|gpu|upload/.test(k)).map(([k, v]) => k + ' ' + (+v.p50).toFixed(1)).join(' ')).join(' | ');
   return `${mode.padEnd(12)} ${(el/k).toFixed(0)} ms a frame; chip behind after a frame ${chip[3].toFixed(1)} ms; ${S}; a frame: ` + Object.entries(c).map(([q, v]) => q + ' ' + (v/n).toFixed(1)).join(', '); };
-(async () => { const b = await pw[ENG].launch(); console.log(ENG, b.version(), 'save', bd);
- for (const RUN of (process.env.RUNS || 'plain,nopdb').split(',')){ const c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 3, ...(ENG === 'chromium' ? {hasTouch: true, isMobile: true} : {})});
-  if (RUN === 'nopdb') await c.addInitScript(() => { globalThis.__NOPDB = true; }); await c.addInitScript(HOOK); await c.addInitScript(K => { localStorage.clear(); for (const [k, v] of Object.entries(K)) localStorage.setItem(k, v); }, keys);
-  const p = await c.newPage(); p.on('pageerror', e => console.log('PAGE ERROR', String(e).slice(0, 300)));
-  if (RUN === 'plain'){ await p.goto(`http://localhost:${PORT}/README.md`); console.log('engine alone: ' + await p.evaluate(BENCH).catch(e => String(e).slice(0, 300))); }
-  await p.goto(`http://localhost:${PORT}/?dev=1&glhw=1`); await p.waitForFunction(() => window.__iq && window.__iq.guild, null, {timeout: 180000}); await p.waitForTimeout(2500);
-  for (let i = 0; i < 30 && await p.evaluate(() => window.__iq.start && window.__iq.start.on); i++){ await p.keyboard.press('Enter'); await p.waitForTimeout(1500); }
-  console.log('########', RUN, await p.evaluate(GROW), 'gl', await p.evaluate(() => JSON.stringify({on: globalThis.__IQ_GL.on, why: globalThis.__IQ_GL.why})));
-  await p.evaluate(() => { const q = window.__iq, g = q.guild; g.realm.welcomed = true; g.settings = Object.assign({}, g.settings || {}, {meter: 1}); });
-  const dun = `return await (async () => { ${SETUP.dungeon('harrowgate').replace('weather: null', "weather: {k: 'flood', strength: 1}")} })()`;
-  for (const s of (process.env.LIST || 'hall@night,realm,dungeon').split(',')){ const [kind, cond] = s.split('@'); let r = null;
-    try { r = await p.evaluate(`(async () => { const q = window.__iq, wait = ms => new Promise(r => setTimeout(r, ms)); q.setSpeed(1); ${COND(cond, kind === 'hall' ? 'hall' : null)} ${kind === 'dungeon' ? dun : SETUP[kind]('', cond)} })()`); } catch (e){ r = 'FAILED ' + String(e).slice(0, 300); }
+/* the same drawing on each build, every pixel of it hashed: many small draws of every kind, broken into batches by picture, blend, clip and shape */
+const PIX = async () => { const M = await import('/src/gfx/glbatch.js'), W = 1206, H = 2622, c = document.createElement('canvas'); c.width = W; c.height = H; let z = 7; const r = n => (z = (z*48271) % 2147483647) % n; const g = new M.BatchContext(c, 4);
+  const S = []; for (let i = 0; i < 24; i++){ const k = document.createElement('canvas'); k.width = 20 + r(300); k.height = 20 + r(300); const q = k.getContext('2d', {willReadFrequently: true}); for (let j = 0; j < 40; j++){ q.fillStyle = `rgba(${r(256)},${r(256)},${r(256)},${.3 + r(7)/10})`; q.fillRect(r(k.width), r(k.height), 1 + r(60), 1 + r(60)); } S.push(k); }
+  const L = g.layer(400, 500), lq = L.getContext('2d'), ops = ['source-over', 'lighter', 'multiply', 'screen'], out = []; g.imageSmoothingEnabled = false;
+  for (let f = 0; f < 3; f++){ g.fillStyle = '#18202c'; g.fillRect(0, 0, W, H); for (let i = 0; i < 3000; i++){ const k = S[r(24)], q = r(9) === 0 ? lq : g, w = q === lq ? 400 : W, h = q === lq ? 500 : H; q.globalCompositeOperation = ops[r(8) > 5 ? 1 + r(3) : 0]; q.globalAlpha = .4 + r(6)/10; q.imageSmoothingEnabled = r(2) === 1; const t = r(12);
+      if (t < 8) q.drawImage(k, r(w), r(h), 10 + r(200), 10 + r(200)); else if (t === 8){ q.fillStyle = `rgb(${r(256)},${r(256)},90)`; q.fillRect(r(w), r(h), r(90), r(90)); } else if (t === 9){ q.strokeStyle = '#fc8'; q.lineWidth = 1 + r(4); q.beginPath(); q.moveTo(r(w), r(h)); q.lineTo(r(w), r(h)); q.stroke(); } else if (t === 10){ q.fillStyle = '#8cf'; q.beginPath(); q.arc(r(w), r(h), 2 + r(30), 0, 7); q.fill(); } else if (q === g) q.drawImage(L, r(w), r(h)); }
+    const d = new Uint32Array(g.getImageData(0, 0, W, H).data.buffer); let x = 2166136261; for (let i = 0; i < d.length; i++) x = Math.imul(x ^ d[i], 16777619) >>> 0; out.push(x.toString(16)); M.glFrameEnd(); }
+  return out.join(' ') + ', GL error ' + g.chip.gl.getError(); };
+const MEM = () => { try { return require('child_process').execSync(process.platform === 'darwin' ? `for i in $(pgrep -f 'WebKit.GPU'); do sudo footprint $i 2>/dev/null | grep -m1 -i 'footprint:'; done` : `ps -axo rss,args | grep 'type=gpu-process' | grep -v grep | awk '{print int($1/1024) " MB"}'`, {shell: '/bin/bash'}).toString().trim().replace(/\s*\n\s*/g, ' + '); } catch (e){ return '?'; } };
+(async () => { for (const [name, port, L] of (process.env.PLAN || '').split(' ').map(x => x.split(':'))) for (const s of L.split(',')){ const b = await pw[ENG].launch(), c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 3, ...(ENG === 'chromium' ? {hasTouch: true, isMobile: true} : {})});
+  try { await c.addInitScript(HOOK); await c.addInitScript(K => { localStorage.clear(); for (const [k, v] of Object.entries(K)) localStorage.setItem(k, v); }, keys);
+    const p = await c.newPage(); p.on('pageerror', e => console.log('PAGE ERROR', String(e).slice(0, 300)));
+    if (s === 'pix'){ await p.goto(`http://localhost:${port}/README.md`); console.log(`== ${name} the same drawing, its pixels: ` + await p.evaluate(PIX)); await b.close(); continue; }
+    await p.goto(`http://localhost:${port}/?dev=1&glhw=1`); await p.waitForFunction(() => window.__iq && window.__iq.guild, null, {timeout: 180000}); await p.waitForTimeout(2500);
+    for (let i = 0; i < 30 && await p.evaluate(() => window.__iq.start && window.__iq.start.on); i++){ await p.keyboard.press('Enter'); await p.waitForTimeout(1500); }
+    await p.evaluate(GROW); await p.evaluate(() => { const q = window.__iq, g = q.guild; g.realm.welcomed = true; g.settings = Object.assign({}, g.settings || {}, {meter: 1}); });
+    const dun = `return await (async () => { ${SETUP.dungeon('harrowgate').replace('weather: null', "weather: {k: 'flood', strength: 1}")} })()`, [kind, cond] = s.split('@');
+    const r = await p.evaluate(`(async () => { const q = window.__iq, wait = ms => new Promise(r => setTimeout(r, ms)); q.setSpeed(1); ${COND(cond, kind === 'hall' || kind === 'estate' ? 'hall' : null)} ${kind === 'dungeon' ? dun : SETUP[kind]('', cond)} })()`).catch(e => 'FAILED ' + String(e).slice(0, 300));
     if (kind === 'realm') await p.evaluate(() => window.__iq.zoom(2, 'realm')).catch(() => {}); if (kind === 'hall') await p.evaluate(() => window.__iq.zoom(null, 'hall'));
-    await p.waitForTimeout(9000); console.log(`== ${s} (${r})`);
-    for (const m of (process.env.MODES || 'base,vb,base,vb,vb nofill,vb noup,nodraw').split(',')) console.log('   ' + await p.evaluate(READ, [m, 5]).catch(e => m + ' ' + String(e).slice(0, 200))); }
-  await c.close(); }
- await b.close(); })().catch(e => { console.log('FAILED', e); process.exit(1); });
+    await p.waitForTimeout(12000); const gl = await p.evaluate(() => globalThis.__IQ_GL.on ? 'chip on' : 'CLASSIC ' + globalThis.__IQ_GL.why);
+    for (const k of [1, 2]) console.log(`== ${name} ${s} (${r}, ${gl}) ` + await p.evaluate(READ, ['base', 5]).catch(e => String(e).slice(0, 200)) + `; the chip process holds ${MEM()}`); }
+  catch (e){ console.log(name, s, 'FAILED', String(e).slice(0, 300)); } await b.close(); }
+ })().catch(e => { console.log('FAILED', e); process.exit(1); });
