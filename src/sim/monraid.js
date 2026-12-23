@@ -9,7 +9,7 @@
 import { DAY, HOUR, SITES, siteById, dayNo, blocked, route, powerAt, renownFor, gradeOfLevel, GRADES } from './realm.js';
 import { rng, hashSeed } from './rng.js';
 import { guildLevel, injured, ROOMS } from './hall.js';
-import { bossSpec, epicRoster } from './monsters.js';
+import { bossSpec, epicRoster, settleMonsters } from './monsters.js';
 import { famsOf } from './settings.js';
 import { rankIndex } from './ranks.js';
 import { fixVault, raidRoad, addTrophy, RAID_RENOWN_WINS } from './vault.js';
@@ -60,7 +60,7 @@ export function monMarch(g, s){
   const R = fixVault(g), M = fixMon(g), t = g.clock || 0, gl = guildLevel(g), n = Object.keys(g.heroes || {}).length, E = Math.max(2.5, (n - Math.min(n, ((g.company || {}).members || []).length))*SPILL.home), sp = bossSpec(s);
   M.stir = null; M.n = (M.n || 0) + 1;
   const P = R.plan = {mon: true, by: 'mon', site: s.id, name: `The horde from ${the(s.name)}`, cols: ['#8fae5a', '#3c4a2a'], at: t + SPILL.march*DAY, seen: t, tries: 0,
-    horde: {grade: s.grade, lv: Math.max(s.level, gl - 2), heads: Math.round(14 + 2*s.grade + n/4), lts: s.grade >= 6 ? 3 : 2, k: .8 + .075*E, hit: 1.2 + .07*E, match: E, master: sp.name}};
+    horde: {grade: s.grade, lv: Math.max(s.level, gl), heads: Math.round(15 + 2*s.grade + n/3.5), lts: s.grade >= 6 ? 3 : 2, k: .86 + .08*E, hit: 1.24 + .073*E, match: E, master: sp.name}};
   raidRoad(g, {home: s.node}, P);
   if (emJoins(g, 'raid')) emRide(g, 'monster', P.name.replace(/^The/, 'the'), feed);
   feed(g, `They are out! A horde from ${the(s.name)} marches on «G»'s hall, and ${sp.name} walks behind it. The hall must be held by those who can be home; the Company need not turn back.`, {bad: true, col: P.cols[0], site: s.id});
@@ -91,6 +91,7 @@ export function wreckRooms(g, ids){ const M = fixMon(g), t = g.clock || 0; let a
 /* the raid over: out is the raid's record (sim/vault.js settleRaid), its heroes already seen to there */
 export function settleMon(g, L, out){
   const res = L.result, RL = g.realm, M = fixMon(g), s = siteById(L.site), gr = gradeOfLevel(guildLevel(g)), t = g.clock || 0, r = rng(hashSeed('monend', L.start | 0, RL.seed)), where = s ? the(s.name) : 'the dark';
+  settleMonsters(g, {seed: L.start | 0, result: {monsters: {slain: res.slain || [], seen: [...new Set((res.slain || []).map(q => q.key))]}}}, (text, good) => feed(g, text, {good: !!good}), () => {});      // the dead count for the Bestiary as any contract's do
   M.next = t + SPILL.gap*DAY; out.mon = true; out.site = L.site; out.wrecked = res.wrecked || []; out.wiped = !!res.wiped;
   const until = out.wrecked.length ? wreckRooms(g, out.wrecked) : 0, rooms = list(out.wrecked.map(id => `the ${ROOMS[id].name}`)), days = Math.max(1, Math.round((until - t)/DAY));
   if (res.won){

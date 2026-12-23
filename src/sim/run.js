@@ -4436,6 +4436,16 @@ function monSetup(run, o, L){
   R.wreck = {}; for (const id of WRECKABLE){ const q = L.rooms[id]; if (!q || !(q.tier > 0) || q.state !== 'built') continue; let at = null;      // where they stand to it: the open cell nearest its middle
     for (let y = q.y; y < q.y + q.h; y++) for (let x = q.x; x < q.x + q.w; x++){ const i = y*d.W + x; if (d.tiles[i] !== T.FLOOR || d.block[i]) continue; const e = Math.hypot(x + .5 - q.x - q.w/2, y + .5 - q.y - q.h/2); if (!at || e < at[2]) at = [x + .5, y + .5, e]; }
     if (at) R.wreck[id] = {name: q.name, x: at[0], y: at[1], r: Math.min(q.w, q.h)/2 + 1, work: 0, need: MONRAID.room[0] + MONRAID.room[1]*q.tier, done: false}; } }
+/* how each kind goes about it, by family (the rest are cunning: they spread over the nearest rooms):
+   pack: hunts people, the ones who stand apart first, and turns to the rooms only when there is nobody left to hunt
+   dead: one mass that turns aside for nobody but what stands in its way, all of it on the same room
+   nest: keeps from the fighters and settles in the rooms farthest from them
+   brute: straight for a room and through it in half the time, slow to turn from the smashing */
+const MON_WAY = {beast: 'pack', crag: 'pack', gaunt: 'pack', moon: 'pack', moonlost: 'pack', lightless: 'pack',
+  undead: 'dead', barrow: 'dead', drowned: 'dead', wraith: 'dead', bound: 'dead', hollowborn: 'dead', hallowed: 'dead',
+  brood: 'nest', fungal: 'nest', blight: 'nest', beetle: 'nest', lurker: 'nest', rootbound: 'nest',
+  troll: 'brute', giant: 'brute', construct: 'brute', watchstone: 'brute', clockwrought: 'brute', storm: 'brute', rimeborn: 'brute'};
+const WAY_REACH = {dead: .55, nest: .8, brute: .7};      // how far off a defender turns them from it, of MONRAID.reach
 /* one wave through the gate, spread across its front as a guild's raiders are */
 function monWave(run){
   const R = run.raid, d = run.d, P = d.raid, M = R.mon, W = R.waves.shift(), [ex, ey] = P.entry, GW = P.gate ? P.gate.w + 4 : 2, GX = P.gate ? P.gate.x - 2 : ex; R.waveAt = run.t; R.waveN = W.length; R.waveNo = (R.waveNo || 0) + 1;
@@ -4496,20 +4506,24 @@ function monRaider(run, f){
   const H = standing(run), see = (a, b) => los(run.d, a.x, a.y, b.x, b.y);
   if (f.phase === 'out'){ const [ex, ey] = run.d.raid.entry, by = H.filter(h => dist(h, f) < 1.4)[0]; if (by && f.cd <= 0 && !k.proj && (f.blockT = (f.blockT || 0) + 1) < 4){ raiderFight(run, f, by, k); return; }
     if (Math.hypot(ex + .5 - f.x, ey + .5 - f.y) < 1.3){ R.escaped.push(f); run.foes = run.foes.filter(q => q !== f); return; } travel(run, f, ex + .5, ey + .5, sp*1.15, {near: .9}); return; }
-  const near = H.filter(h => dist(h, f) < MONRAID.reach*(f.master ? 1.4 : 1) && see(f, h)), T0 = f.target && f.target.team === 0 && f.target.alive && !f.target.downed && !f.target.safe && dist(f.target, f) < 9 && see(f, f.target) ? f.target : null;
+  const way = f.master ? 'brute' : MON_WAY[f.fam || (f.m && f.m.fam)] || 'cunning', near = H.filter(h => dist(h, f) < MONRAID.reach*(f.master ? 1.4 : WAY_REACH[way] || 1) && see(f, h)), T0 = f.target && f.target.team === 0 && f.target.alive && !f.target.downed && !f.target.safe && dist(f.target, f) < 9 && see(f, f.target) ? f.target : null;
   const tgt = f.taunt > 0 && T0 || (near.length ? foeTarget(run, f, near, {los: see}) || near.slice().sort((a, b) => dist(a, f) - dist(b, f))[0] : T0);
   if (tgt){ run.inFight = true; f.anim.work = 0; f.target = tgt; const HN = near.length ? near : [tgt];
     if (f.ltMove && ltSigStep(run, f, HN, tgt, 1)) return;
     if (f.m && monsterAct(run, f, k, HN, tgt)) return;
     raiderFight(run, f, tgt, k); return; }
-  // nobody near: the nearest whole room, the wave spread over the three closest so the fight runs through the grounds
-  const left = Object.entries(R.wreck).filter(([, w]) => !w.done).sort((a, b) => Math.hypot(a[1].x - f.x, a[1].y - f.y) - Math.hypot(b[1].x - f.x, b[1].y - f.y));
-  if (!f.at || !R.wreck[f.at] || R.wreck[f.at].done) f.at = left.length ? left[f.id % Math.min(3, left.length)][0] : null;
+  // a pack hunts: whoever stands farthest from their friends, before any room
+  if (way === 'pack' && H.length){ if (!f.preyT || run.t > f.preyT || !f.prey || f.prey.downed || !f.prey.alive){ f.preyT = run.t + 3; const lone = h => H.filter(o => o !== h && dist(o, h) < 4).length; f.prey = H.slice().sort((a, b) => dist(a, f) + lone(a)*5 - dist(b, f) - lone(b)*5 || a.id - b.id)[0]; }
+    travel(run, f, f.prey.x, f.prey.y, sp*1.1, {near: 1}); return; }
+  // nobody near: a whole room to tear up, by its kind's way of choosing
+  const far = way === 'nest' ? w => -Math.min(30, ...H.map(h => Math.hypot(w.x - h.x, w.y - h.y))) : null, from = way === 'dead' ? {x: run.d.raid.entry[0], y: run.d.raid.entry[1]} : f;
+  if (!f.at || !R.wreck[f.at] || R.wreck[f.at].done){ const left = Object.entries(R.wreck).filter(([, w]) => !w.done).sort((a, b) => far ? far(a[1]) - far(b[1]) : Math.hypot(a[1].x - from.x, a[1].y - from.y) - Math.hypot(b[1].x - from.x, b[1].y - from.y));
+    f.at = left.length ? left[way === 'cunning' ? f.id % Math.min(3, left.length) : way === 'nest' ? f.id % Math.min(2, left.length) : 0][0] : null; }
   if (!f.at){ const h = H.slice().sort((a, b) => dist(a, f) - dist(b, f) || a.id - b.id)[0]; if (h) travel(run, f, h.x, h.y, sp, {near: 1}); else f.phase = 'out'; return; }
   const w = R.wreck[f.at]; if (Math.hypot(w.x - f.x, w.y - f.y) > w.r){ travel(run, f, w.x, w.y, sp, {near: 1}); return; }
   if (f.cd <= 0){ f.cd = k.rate || 1.4; f.anim.atk = .3; f.facing = (f.id + run.tick) % 2 ? 1 : -1; run.events.push({type: 'swing', id: f.id}); run.events.push({type: 'wreckhit', room: f.at, x: f.x + f.facing*.6, y: f.y}); }
   if (!w.said){ w.said = true; logLine(run, `They are tearing up the ${w.name}!`, 'warn'); monSay(run, 'wreck'); }
-  w.work += DT*(f.master ? MONRAID.master : 1); f.still = 'tearing up a room'; f.stillT = run.t;
+  w.work += DT*(f.master ? MONRAID.master : way === 'brute' ? 2 : 1); f.still = 'tearing up a room'; f.stillT = run.t;
   if (w.work >= w.need){ w.done = true; run.events.push({type: 'wrecked', room: f.at, x: w.x, y: w.y}); logLine(run, `The ${w.name} is wrecked.`, 'bad'); } }
 /* another guild's house kit (iq-m5-276, sim/rivalhall.js): the cut of its armour and helms and its cloak, on everyone of
    its hall alike; look only (sim/armourtype.js: no number reads a piece's type) */
