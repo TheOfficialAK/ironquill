@@ -312,6 +312,10 @@ const SETUP = {
         try { await p.evaluate(kind === 'scene' ? setupJS.replace("testScene('pedlar', 1)", "testScene('pedlar', 0)") : setupJS); } catch (e) {}      // (the same pedlar on his other outcome: the game shows a test scene it has just played, same seed, as the one it finished)
         const back = await p.waitForFunction(m => window.__iq.hud.mode === m, mode0, {timeout: 12000}).then(() => true, () => false); if (!back){ bad++; console.log('   could not set up the scene again for the sheet test (setup)'); } else await p.waitForTimeout(1500);
         if (GPU) GQ = await p.evaluate(async () => { const G = globalThis.__IQ_GL; if (!G || !G.on) return 0; const q = []; for (let i = 0; i < 30; i++){ await new Promise(r => requestAnimationFrame(r)); if (G.last) q.push(G.last.quads || 0); } return q.length ? Math.round(q.reduce((a, b) => a + b, 0)/q.length) : 0; }); }
+      const quadsNow = () => p.evaluate(async () => { const G = globalThis.__IQ_GL; if (!G || !G.on) return null; const q = [];
+        for (let i = 0; i < 30; i++){ await new Promise(r => requestAnimationFrame(r)); if (G.last) q.push(G.last.quads || 0); }
+        q.sort((a, b) => a - b); return q.length ? q[q.length >> 1] : 0; });
+      const QA = GPU ? await quadsNow() || GQ : 0;      /* (423: the scene just before the sheet opens, read the same way as after it closes; Alastair, 23 Dec: "Deploy 423 with the start pages and the test change") */
       // the hero's page in a dungeon; elsewhere the first full-screen sheet among a hero's page, the Company and the guild
       let ok = false, cov = null, which = null;
       for (const pick of ['hero', 'ghero', 'company', 'guild', 'ledger']){
@@ -328,13 +332,11 @@ const SETUP = {
       await p.evaluate(() => { window.__iq.hud.modal = window.__dfPrev || null; window.__dfPrev = undefined; }); await p.waitForTimeout(900);
       const FB = await frames(1);
       if (GPU){      /* (GPU: the scene goes to the chip, so it is judged by the chip's own quads a frame, the median over 30 frames after
-                         the close against half its mean before the sheet; the canvas calls left outside the interface are fight words and
+                         the close against half its median over the 30 just before the sheet opened; the canvas calls left outside the interface are fight words and
                          bubbles that swing with the fight. A scene frozen after the close lays no quads and still fails. Alastair, 20 Dec:
                          "Yes to both".) */
-        const QB = await p.evaluate(async () => { const G = globalThis.__IQ_GL; if (!G || !G.on) return null; const q = [];
-          for (let i = 0; i < 30; i++){ await new Promise(r => requestAnimationFrame(r)); if (G.last) q.push(G.last.quads || 0); }
-          q.sort((a, b) => a - b); return q.length ? q[q.length >> 1] : 0; });
-        if (QB == null || QB < .5*GQ){ bad++; console.log(`   the scene not drawn again once the sheet closed: ${QB == null ? 'the chip is off' : `${QB} quads a frame on the chip, ${GQ} before the sheet`} (${FB.world} canvas calls)`); } }
+        const QB = await quadsNow();
+        if (QB == null || QB < .5*QA){ bad++; console.log(`   the scene not drawn again once the sheet closed: ${QB == null ? 'the chip is off' : `${QB} quads a frame on the chip, ${QA} before the sheet`} (${FB.world} canvas calls)`); } }
       else if (FB.world < 50){ bad++; console.log(`   the scene not drawn again once the sheet closed: ${FB.world} calls a frame`); } }
     rows.push(row);
     await p.evaluate(() => { const q = window.__iq; q.hud.modal = null; q.hud.watchScene = false; if (q.endWar) q.endWar(); q.setSpeed(1); });
