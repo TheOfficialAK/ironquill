@@ -1,5 +1,5 @@
 /* The ground runs on past a map's edge with no seam (423's photos; the user: "there should never be any environmental
-   asset that is straight cut like the snow on the floor"): a hunt, a road, a camp and a guild's grounds as they are
+   asset that is straight cut like the snow on the floor"): a hunt, a road, a camp, a town and a guild's grounds as they are
    painted, the map's own chunks laid over the pieces past its edge (view/ground.js outTile), read along each side of the
    map: no pixel left bare, and the step in light across the edge's straight line no greater than across lines like it a
    few cells either side. The canaries: the country past the edge an eighth darker, and a hairline of it left out. */
@@ -26,15 +26,18 @@ export function seams(at, W, H, mid){ const out = [];
     const here = step(0), like = EDGE.off.map(step).reduce((x, y) => x + y)/EDGE.off.length; out.push({side, here, like, bare, bad: bare > 0 || here > like*EDGE.k + EDGE.slack}); }
   return out; }
 const CASES = [['road', {region: 'heartland', terrain: 'plain'}], ['hunt', {region: 'heartland', terrain: 'forest'}], ['bf_clearing', {region: 'heartland', terrain: 'forest'}], ['bf_lake', {region: 'frostspine', terrain: 'peaks'}, .9], ['bivouac', {region: 'heartland', terrain: 'plain'}]];
+const TOWNS = [['town'], ['saltmere'], ['cinderhold'], ['reedmarsh'], ['coldwater', .9], ['millbrook'], ['halfspan']];
 export async function world(){ const G = await imp('src/view/ground.js'), { buildArea } = await imp('src/sim/scene.js'), { hallGrid } = await hall(), out = []; let n = 0;
   const read = (name, d, W, mid) => { for (const s of seams(painted(G, d), W, d.H, mid)){ n++; if (s.bad) out.push(F('error', 'world', `${name}: the ground shows its map's edge (${['the back right', 'the back left', 'the front left', 'the front right'][s.side]} side): a step of ${s.here.toFixed(1)} in light along it against ${s.like.toFixed(1)} beside it, ${s.bare} points bare.`, 'src/view/ground.js outTile')); } };
   for (const [map, land, snow] of CASES){ const d = buildArea(7, map, land); if (snow) G.setGroundSnow(d, {lv: snow, slush: 0, key: 9}); read(map, d, d.W); }
+  const { buildCity } = await imp('src/view/citymap.js'); for (const [id, snow] of TOWNS){ const { d } = buildCity(id, []); if (snow) G.setGroundSnow(d, {lv: snow, slush: 0, key: 9}); read(id === 'town' ? 'Greywater' : id, d, d.W); }      // (427: a town's land goes on past its edge: its streets, river, shore, fen, snow and the hill behind a cliff)
   if (hallGrid) read('the guild grounds', hallGrid, hallGrid.raid.zoneX, 20);
-  if (!out.length) out.push(F('info', 'world', `${n} edges of ${CASES.length + 1} maps painted on past with no seam.`, 'src/view/ground.js')); return out; }
+  if (!out.length) out.push(F('info', 'world', `${n} edges of ${CASES.length + TOWNS.length + 1} maps painted on past with no seam.`, 'src/view/ground.js')); return out; }
 /* the Guild Quarter's ground, whole */
 async function hall(){ const { buildHall } = await imp('src/sim/hallgrid.js'), { newGuild } = await imp('src/sim/guild.js'); const L = buildHall(newGuild()); return {hallGrid: L && L.d}; }
 export async function canary(){ const doc = globalThis.document; delete globalThis.document;      // (read as pixels, whatever another canary left behind)
   try { return await caught(); } finally { if (doc !== undefined) globalThis.document = doc; } }
 async function caught(){ const G = await imp('src/view/ground.js'), { buildArea } = await imp('src/sim/scene.js'), d = buildArea(7, 'road', CASES[0][1]), at = painted(G, d), past = (c, r) => c < 0 || r < 0 || c >= d.W || r >= d.H;
   const dark = seams((c, r) => at(c, r)*(past(c, r) ? .85 : 1), d.W, d.H), hair = seams((c, r) => c < 0 && c > -.06 ? -1 : at(c, r), d.W, d.H);
-  return dark.filter(s => s.bad).length >= 3 && hair[1].bad; }
+  const { buildCity } = await imp('src/view/citymap.js'), T = buildCity('millbrook', []).d, all = seams(painted(G, T), T.W, T.H), {outland, ...cut} = T, was = seams(painted(G, cut), T.W, T.H);      // (a town cut off at its edge, as before 427)
+  return dark.filter(s => s.bad).length >= 3 && hair[1].bad && outland && !all.some(s => s.bad) && was.every(s => s.bad); }

@@ -69,7 +69,7 @@ import { snowNow, snowLay } from './snowlie.js';
 import { spriteOf, stopsLight, lightSpec, flameOf } from '../world/catalogue.js';
 import { SEASON, SEASONS, seasonTree, GIANT_SCALE } from '../world/rules.js';
 import { drawCliff } from './cliffart.js';
-import { marginOf, marginSprite, deepFill, estateMargin } from './margin.js';
+import { marginOf, marginSprite, deepFill, estateMargin, townMargin, pastEdge } from './margin.js';
 import { fxFrame, fxGovern, takeGlow } from './fxbudget.js';
 import { Q } from './quality.js';      // the battery saver (iq-m5-287)
 import { NUMS, dmgNum, healNum, numLook, riseOf, unitAt } from './floatnums.js';
@@ -1146,6 +1146,8 @@ export class WorldView {
     if (!ROCKY){ g.fillStyle = BG; g.fillRect(0, 0, W, H); }
     const DEEPV = !!(d.estate && run.cam && d.raid && run.cam[0] >= d.raid.zoneX);      // (the camera down in a guild's vault level)
     if (d.estate){ if (DEEPV) deepFill(g, ox, oy, W, H); else { g.fillStyle = outTone(d); g.fillRect(0, 0, W, H); } }      // the Guild Quarter's country to every edge (the user, 2 Dec): its plain tone here, its painted ground below (OUTG)
+    const PAST = d.outland ? pastEdge(d, ox, oy, W, H) : true;      // (a town's own country past its edge (427): looked at only when the screen reaches it)
+    if (d.outland && PAST){ g.fillStyle = outTone(d); g.fillRect(0, 0, W, H); g.fillStyle = BG; g.beginPath(); for (const [c, r] of [[0, 0], [d.W, 0], [d.W, d.H], [0, d.H]]){ const [x, y] = S(c, r); g[c || r ? 'lineTo' : 'moveTo'](x, y); } g.closePath(); g.fill(); }      // (its plain tone till its ground is painted, never inside the map, where a building's hidden inside stays dark)
     const MG = marginOf(d); if (MG) g.drawImage(MG.cv, 0, 0, W, H);      // the country past a scene's edge (view/margin.js, iq-m5-116): its plain tone laid over the background's fill, never under it (VS1), till its ground is painted (OUTG)
     if (ROCKY){ const tR = performance.now(); drawRockLayer(g, BG, d, run.explored, rockLook(run.where), ox, oy, WALL);      /* (the ground and the rock laid once as a layer and copied, iq-m5-338c) */ const T = globalThis.__IQ_ROCK; if (T){ T.n++; T.draw += performance.now() - tR; } }      // a dungeon's rooms cut into the rock (view/rockart.js, iq-m5-061)
     waitFrame(run, now);      // every waiting foe's alpha eased once a frame (view/waitfoes.js, iq-m5-281)
@@ -1286,7 +1288,7 @@ export class WorldView {
       /* the ground past the map's edge (423: "never any environmental asset that is straight cut"), under the map's own: the same
          painter's pieces (view/ground.js outTile), laid once each on a kept canvas like a chunk; those still to paint are
          painted below, once the map's own are */
-      const outDue = [], OUTG = GROUND.on && !DEEPV && hasOut(d);
+      const outDue = [], OUTG = GROUND.on && !DEEPV && PAST && hasOut(d);
       if (OUTG){ const S0 = OUT.S, OP = cache.out || (cache.out = new Map()), sk = d.under ? 0 : groundSnowKey(d);
         for (let ty = Math.floor(-oy/S0); ty*S0 + oy < H; ty++) for (let tx = Math.floor(-ox/S0); tx*S0 + ox < W; tx++){ const key = tx + ',' + ty; let P = OP.get(key); if (P && P.none) continue;
           if (P && (P.cv.width === 0 || P.cv.__glLayer && !(g.__gpu && P.cv.chip === g.chip))) P = null;      // (let go to save memory, or on a chip since lost)
@@ -1530,7 +1532,7 @@ export class WorldView {
       add(p.x + p.y + (p.dk || 0), () => { spr(g, name, x, y + 6, false, k); if (lit) lit(); if (FLm) FLm(); if (SMk) this.wisp(g, x + 1, y0 - FLc.lift - 12, (p.x*.37 + p.y*.11) % 1, now, 12); }, boxOf(name, x, y + 6, k));
     }
     // the woods past a scene's edge (view/margin.js, iq-m5-116): in the depth order like any tree, only those on screen
-    { const MT = MG ? MG.trees : d.estate && !DEEPV ? estateMargin(d).trees : null; if (MT) for (const q of MT){ const [x, y] = S(q.c, q.r); if (x < -40 || x > W + 40 || y < -10 || y > H + 90) continue; const sp = marginSprite(q); add(q.c + q.r, () => spr(g, sp, x, y)); } }
+    { const MT = MG ? MG.trees : d.estate && !DEEPV ? estateMargin(d).trees : d.outland && PAST ? townMargin(d).trees : null; if (MT) for (const q of MT){ const [x, y] = S(q.c, q.r); if (x < -40 || x > W + 40 || y < -10 || y > H + 90) continue; const sp = marginSprite(q); add(q.c + q.r, () => spr(g, sp, x, y)); } }
     // a crowd the scene keeps for the view (the King's Lists' stands, iq-m5-116): on their tiers, cheering in their own time
     for (const q of d.crowd || []){ const [x, y0] = S(q.x, q.y), hop = run.inFight && Math.sin(now*7 + q.ph) > .55 ? 1 : 0, y = y0 - q.z - hop; add(q.x + q.y + (q.z ? .9 : 0), () => spr(g, q.look, x, y + 6, q.flip)); }
     // the party's campfire

@@ -7060,6 +7060,19 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
   is (`view/world.js drawLabels`, `mark`).
 - `tools/taps422.cjs` presses the new way: the hall, a dungeon and a town; UI audit states `hallmap-hero`, `town-hero`, `run-hero-card`.
 
+## New places on today's map, batch 1 (built 23 Dec, for a build after iq-m5-425)
+The user, 23 Dec: "more in each place and then new places simultaneously". Two villages on spurs of today's roads, so no journey between older places changes:
+- **Sallowbar** (the Sallow's young river, west of the Grey): the one bridge an ore barge cannot pass under, so its deck lifts. `src/view/liftbridge.js`, view only: down, clear, up, fall; nobody steps on once a barge is called, it never lifts with anyone on it, a barge lies to until it is right up; its nine drawings painted a slice at a time (2 ms a frame) before they are wanted; the river under the lifted leaf painted once from the same ground with the deck's cells water. Three cargoes, a crew of two. A hero winding the bar brings the next barge sooner. `TOWN_RIVER.sallowbar.lift`, `buildBridges` (plank deck, the frame's posts, the winch).
+- **Hartsmend** (the Weald's edge): the menders' beasts in their pens (`px_fawnpen`, `px_foxhutch`, `px_owlpost`), alive at their ease, and the wire they have taken up (`px_wirerack`).
+- **The pace kept.** The first cut put the two lanes in the realm's `ROADS` and the two boards among the squads': short-lived dungeons opened nearer the hall, and rank C came 31 and 64 days sooner on the fixed seeds. Now the lanes are spurs (`NORTH_ROADS`, as the earlier ones), and `late` places are left out of the older draws (`sim/changes.js nearLate`, which drops a spot after its draw and never draws again; `sim/squadquests.js`; `sim/life.js` far ends of town quests). On seed 6100 the first forty days are the same as on 424 but for the militia's bells. Every later new place takes `late: true` and a spur. The Steward takes the Company to a late place's fairs only once you have sent it there (`sim/company.js newTo`): one such fair, on day 146, was the last thing that moved seed 6100. A dungeon that comes and goes keeps the villages' own 90 paces from a late place, no more: a wider ring pushed far ones nearer the hall.
+- **A round-ended shrine's plot is paved** (`view/rangeart.js`, form B): the ground either side of its apse lay bare and dark, in the older villages too.
+- What there is to do: `src/sim/newplaces.js` (`barwind`, `barwatch`, `snarewalk`, `bedside`; four prizes, legends, epithets, small lasting helps; never gold or renown), talk `new_place` (`src/sim/newplacetalk.js`, private).
+- Check: `tools/police/newplaces426.mjs` (data) and its canary, a bridge that lifts with people on it.
+- **Breachwall** (batch 2, the user: "Build both"; the border country east of Highmoor): the old march fort's wall stands behind the hamlet on two sides (`src/view/citymap.js marchWall`: `px_fortwall` whole, bitten, ragged or fallen, three towers, huts against its foot, the watch's fire). The breach (`px_breach`, two cells deep, nine drawings) closes by the courses heroes lay there: 24 close it, one each time a hero works there, and it never opens again (`breachOf`, `g.realm.pu.breach.n`; an older save starts at none). Its look follows the save each tick; the picture changes only when a stage is reached.
+- **The Halfspan** (batch 2; the Gloamfen's edge): `TOWN_RIVER.halfspan.half` lays the standing half of a great bridge over the river south of the town (`halfSpan`), broken in a wandering line (`px_spanlip`), a pier left alone in the water with a heron on it (`px_lonepier`), the far stump on the other bank. Six stalls on the deck, each with a keeper behind it and buyers before it, the way between kept clear; the end lamp and the salvage hoist at the broken end. The road in is from the west (`gateAt`).
+- **The pace held** (the user: "the pace gets faster and faster each build, stop it"): with four later villages both fixed seeds reached rank C 8 to 13 days sooner, because guild-wide draws picked among more places. `late: true` places are now left out of them: the beasts' rounds (`beasts.js placesIn`, `nearestPlace`), the Cult's raids and its web's targets (`cultwarn.js`, `ashcult.js`), allies' calls and caravans (`together.js`), the bearers' nearest village (`guild.js`), and ferries' and washouts' names (`roadcross.js`; an old ferry had been renamed after The Halfspan). A new place added later says `late: true` and any new draw over `PLACES` skips it.
+- Work out of doors: `spotsAt` only looked inside a building, so an act at a piece standing outside says `{out: true}` and `perform.js outwork` serves the ground at the piece's near sides.
+
 ## iq-m5-425: a raid's numbers by their fighters, its ground whole as it opens (23 Dec; the user: "Fix both raid faults")
 - **The numbers.** Each new one started a line under the lowest still rising near it, with no end to it, so in a crowd the line was
   handed on from fighter to fighter: up to 833 px below in a raid of 52 against 14, 5% of them past 316. Now (`view/floatnums.js
@@ -7136,15 +7149,6 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
   highest reading, where one moment was read before; the limit is the same (half the drawing before the page opened). A raid swings from
   430 to 3,600 quads within seconds, so one reading failed a healthy build about 1 time in 4 (the owner, 23 Dec: "Deploy 425 with all four").
 
-## New places on today's map, batch 1 (built 23 Dec, for a build after iq-m5-425)
-The user, 23 Dec: "more in each place and then new places simultaneously". Two villages on spurs of today's roads, so no journey between older places changes:
-- **Sallowbar** (the Sallow's young river, west of the Grey): the one bridge an ore barge cannot pass under, so its deck lifts. `src/view/liftbridge.js`, view only: down, clear, up, fall; nobody steps on once a barge is called, it never lifts with anyone on it, a barge lies to until it is right up; its nine drawings painted a slice at a time (2 ms a frame) before they are wanted; the river under the lifted leaf painted once from the same ground with the deck's cells water. Three cargoes, a crew of two. A hero winding the bar brings the next barge sooner. `TOWN_RIVER.sallowbar.lift`, `buildBridges` (plank deck, the frame's posts, the winch).
-- **Hartsmend** (the Weald's edge): the menders' beasts in their pens (`px_fawnpen`, `px_foxhutch`, `px_owlpost`), alive at their ease, and the wire they have taken up (`px_wirerack`).
-- **The pace kept.** The first cut put the two lanes in the realm's `ROADS` and the two boards among the squads': short-lived dungeons opened nearer the hall, and rank C came 31 and 64 days sooner on the fixed seeds. Now the lanes are spurs (`NORTH_ROADS`, as the earlier ones), and `late` places are left out of the older draws (`sim/changes.js nearLate`, which drops a spot after its draw and never draws again; `sim/squadquests.js`; `sim/life.js` far ends of town quests). On seed 6100 the first forty days are the same as on 424 but for the militia's bells. Every later new place takes `late: true` and a spur. The Steward takes the Company to a late place's fairs only once you have sent it there (`sim/company.js newTo`): one such fair, on day 146, was the last thing that moved seed 6100. A dungeon that comes and goes keeps the villages' own 90 paces from a late place, no more: a wider ring pushed far ones nearer the hall.
-- **A round-ended shrine's plot is paved** (`view/rangeart.js`, form B): the ground either side of its apse lay bare and dark, in the older villages too.
-- What there is to do: `src/sim/newplaces.js` (`barwind`, `barwatch`, `snarewalk`, `bedside`; four prizes, legends, epithets, small lasting helps; never gold or renown), talk `new_place` (`src/sim/newplacetalk.js`, private).
-- Check: `tools/police/newplaces426.mjs` (data) and its canary, a bridge that lifts with people on it.
-
 ## iq-m5-426: the release's own changes (24 Dec)
 
 The owner's "Deploy 426 with all four" (24 Dec), answering which changes go in and that three page checks wait until the screen is drawn, with the same limits, and the mist check starts afresh.
@@ -7156,3 +7160,20 @@ The owner's "Deploy 426 with all four" (24 Dec), answering which changes go in a
 - **The pace** (`tools/police/pace.mjs PACE.days` 530, was 500; the owner, 24 Dec): with the two villages rank C comes on days 502 and 492 on seeds 4100 and 6100 (491 and 492 before them; chance happenings that name the new villages, nothing quicker). The 15% limit and the stored values stand; the guard now plays to where that limit ends for day 461.
 - **A called-back squad walks home** (`sim/squadway.js homeBefore`, `wayBack`; `squads.js recall`, `raidcall.js homeBy`): the first final run found a squad of five at the hall an hour after it was called back near Cinderhold. An old fault: a squad turned from the road or a dungeon onto a hunt, an ally's call or a town's defence keeps a road that begins where it turned, and a recall counted that beginning as the hall. The trip now keeps the way home from there (`back0`), and a recall walks back along it and on to the hall; the Steward reckons the same hours when he counts who can be back for a raid. A trip in an older save with no such way finishes its work first. Held by `tools/police/raid205.mjs turnedFaults` and its canary.
 - **The canary of "a room at hand finished"** (`tools/police/hand336l.mjs canary`): its three fixed contracts had no unfinished room left on the floors the vault chests lay out; three others that do. The check itself is unchanged.
+
+## A town's land goes on past its edge (for 427)
+
+The user, 24 Dec: "town edges then villages next". Every town's ground stopped at a straight cut, black past it, when the
+view reached the edge of its map. View only; the maps, their size and where anyone walks are unchanged.
+
+- `view/citymap.js` marks every town's map (`d.outland`: its street and its country). `view/ground.js padded` lays the
+  town's own country past the edge as far as the view can go (`townOut`): the street out of town runs on, narrowing to a
+  lane that wanders, its cobbles giving way to earth; a river runs on with its banks; the sea goes on past the corner; the
+  fen keeps its pools; snow lies on as in the town; the hill goes on behind Cinderhold's cliff.
+- `view/margin.js townMargin`: woods, groves and undergrowth by the country, off the lanes and the water.
+- `view/waterlap.js`: the lap goes on along the banks past the edge.
+- `view/world.js`: worked out and drawn only when the screen reaches past the edge (`pastEdge`).
+- Check: seven towns in "the ground past the edge of a map with no seam", its canary a town cut off as before.
+- With it: places added later (`late`) are dealt their inns, markets and house names after the older ones
+  (`world/identity.js`), so adding a village never changes an older one's.
+

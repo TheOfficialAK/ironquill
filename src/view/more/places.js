@@ -6,7 +6,7 @@
 /* the bridge's stages, down (0) to stood on end (LIFT_N), and its angle at each (degrees) */
 export const LIFT_N = 8, LIFT_TOP = 74, liftAngle = v => LIFT_TOP*(1 - Math.cos(Math.PI*Math.min(1, v/LIFT_N)))/2;
 export function placesModels(MODELS, MAT, P){
-  const {box, cyl, cone, ell, rod, sph, gable, obox, K, easeNext: E, easeLive} = P, NN = {noShadow: true, noLine: true}, NL = {noLine: true};
+  const {box, cyl, cone, ell, rod, sph, gable, obox, hh, K, easeNext: E, easeLive} = P, NN = {noShadow: true, noLine: true}, NL = {noLine: true};
   const LEN = 5*K, PIVOT = 62;      /* (the leaf's length, and how high the beams rock) */
   // a point of the leaf: d along it from the hinge (px), h above its deck; x the hinge's own cell, y as it stands
   const leafAt = (a, hx, d, h) => { const c = Math.cos(a), s = Math.sin(a); return [hx + (d*c - h*s)/K, d*s + h*c]; };
@@ -120,5 +120,93 @@ export function placesModels(MODELS, MAT, P){
     for (const [x, z] of [[.5, 7.6], [1.36, 8.4]]){ s.push(rod([x, .55, 12.6], [x, .56, z + 2], .25, 'iron', NN), obox([x, .57, z], [1, 0, 0], [0, 0, 1], [0, 1, 0], 3.6, .5, .7, 'iron', NL)); for (let k = 0; k < 6; k++) s.push(rod([x - .16 + k*.064, .58, z + .4], [x - .16 + k*.064, .58, z + 2], .22, 'iron', NN)); }
     s.push(box(.78, .56, 6, 1.18, .6, 11, 'whitewash'), box(.86, .6, 7.4, 1.1, .61, 8, 'crimson', NN), box(.86, .6, 9, 1.06, .61, 9.6, 'crimson', NN), rod([.98, .56, 13], [.98, .57, 11], .3, 'rope', NN));
     return {w: 2, h: 1, solids: s}; };
-  for (const id of ['px_fawnpen', 'px_foxhutch', 'px_owlpost']) easeLive(id);
+  /* ---------------------------------------------------------------- Breachwall */
+  const H1 = (a, b, c) => hh(a*131 + b*17 + (c | 0)), WALL = 44, cop = {noLine: true};
+  // one half cell of the old wall standing h px high at x0 (its thickness .16 to .84), its top stones each a little off
+  const rubble = (s, x, y, sd, n, R) => { for (let k = 0; k < n; k++){ const a = H1(sd, k, 1)*6.28, q = Math.sqrt(H1(sd, k, 2))*R, z = 2.6 + H1(sd, k, 3)*2.4, t = H1(sd, k, 4)*3; s.push(obox([x + Math.cos(a)*q, y + Math.sin(a)*q*.55, z*.55], [Math.cos(t), Math.sin(t), 0], [-Math.sin(t), Math.cos(t), 0], [0, 0, 1], z*1.25, z, z*.7, k % 3 ? 'stone' : 'rstone')); } };
+  const course = (s, x0, x1, h, m, sd) => { s.push(box(x0, .16, 0, x1, .84, h, m)); s.push(box(x0, .1, 0, x1, .9, 5, 'rstone', cop));
+    if (h > 12) for (let z = 11; z < h - 3; z += 9) if (H1(sd, z, 5) < .7) s.push(box(x0 + .06 + H1(sd, z, 6)*.12, .835, z, x0 + .3 + H1(sd, z, 7)*.16, .865, z + 5, H1(sd, z, 8) < .5 ? 'rstone' : 'pale', cop)); };
+  // a length of the wall (4x1): whole with its merlons, bitten once, ragged, or down to its lower courses; bit 2: tumbling away
+  MODELS.px_fortwall = (lk, sd) => { const s = [], k = lk & 3, fall = lk & 4;
+    for (let j = 0; j < 8; j++){ const q = H1(sd, j, 9); let h = k === 0 ? WALL : k === 1 ? (j > 2 && j < 6 ? 22 + q*10 : WALL) : k === 2 ? 26 + q*16 - Math.abs(j - 4)*1.5 : 13 + q*11; if (fall) h = Math.max(3, h - j*5.4);
+      course(s, j*.5, j*.5 + .5, h, 'stone', sd + j);
+      if (h === WALL && j % 2 === 0) s.push(box(j*.5 + .04, .56, WALL, j*.5 + .5, .84, WALL + 8, 'stone'), box(j*.5 + .02, .53, WALL + 8, j*.5 + .52, .87, WALL + 9.4, 'pale', cop));
+      else if (h < WALL){ const t = q*2; s.push(obox([j*.5 + .22, .46, h + 1.4], [Math.cos(t), Math.sin(t), 0], [-Math.sin(t), Math.cos(t), 0], [0, 0, 1], 4.6, 4, 1.9, 'stone')); if (q > .45) s.push(ell(j*.5 + .25, .5, h + 3, .2, .22, 1.6, 'turf', NL)); } }
+    if (k !== 3) s.push(box(0, .84, 26, k === 1 || fall ? 1.5 : 4, 1, 27.6, 'oak'), ...[.3, 1.2].concat(k === 1 || fall ? [] : [2.3, 3.4]).map(x => rod([x, .86, 18], [x, .98, 26], .8, 'oak', NL)));      /* (what is left of the wall walk) */
+    if (k === 2 || k === 3 || fall) rubble(s, 2 + H1(sd, 3)*1.2, .95, sd + 5, 5, .5);
+    for (let i = 0; i < (k ? 7 : 4); i++){ const x = .2 + H1(sd, i, 11)*3.6*(fall ? .5 : 1), z = H1(sd, i, 12)*(k === 3 || fall ? 7 : 18); s.push(ell(x, .87, z, .16, .05, 4 + H1(sd, i, 13)*4, i % 3 ? 'moss' : 'leaf', NL)); }
+    return {w: 4, h: 1, solids: s}; };
+  // the towers (3x3): the corner's, broken open with its floors showing (0); the north road's pair, one roofed again, one capped with turf (1, 2)
+  MODELS.px_forttower = (lk, sd) => { const s = [], c = 1.5, R = 1.32, k = lk & 3, top = k === 0 ? 34 : 62;
+    s.push(cyl(c, c, R + .1, 0, 6, 'rstone'), cyl(c, c, R, 6, top, 'stone', k === 0 ? {cut: [cyl(c, c, R - .3, 14, 80, 'soot')]} : {}));
+    if (k === 0){ const N = 16; for (let i = 0; i < N; i++){ const a = i/N*6.283 + 2.5, h = 34 + Math.max(0, 34*Math.sin(Math.PI*Math.min(1, i/9)) - H1(sd, i)*7); if (h > 35) s.push(obox([c + Math.cos(a)*(R - .15), c + Math.sin(a)*(R - .15), (34 + h)/2], [-Math.sin(a), Math.cos(a), 0], [Math.cos(a), Math.sin(a), 0], [0, 0, 1], R*K*.215, .15*K, (h - 34)/2, i % 4 === 2 ? 'rstone' : 'stone')); }
+      for (const y of [.8, 1.25, 1.7]) s.push(rod([.45, y, 30], [1.6 + H1(sd, y*9)*.9, y, 30 - H1(sd, y*7)*4], 1.6, 'oak')); rubble(s, 2.1, 2.5, sd + 3, 9, .75); for (let i = 0; i < 6; i++) s.push(ell(c + (R + .01)*Math.cos(.3 + i*.25), c + (R + .01)*Math.sin(.3 + i*.25), 6 + H1(sd, i, 4)*22, .14, .14, 5, i % 2 ? 'moss' : 'leaf', NL)); }
+    else { s.push(cyl(c, c, R + .1, top, top + 4, 'pale'));
+      if (k === 1) s.push(cone(c, c, R + .12, .06, top + 4, top + 40, 'slate'), cyl(c, c, .04, top + 40, top + 50, 'iron'), box(c, c, top + 43, c + .5, c + .04, top + 49, 'crimson', NN));
+      else { for (let i = 0; i < 10; i++){ if (i === 3 || i === 4) continue; const a = (i + .5)/10*6.283; s.push(box(c + Math.cos(a)*(R - .06) - .14, c + Math.sin(a)*(R - .06) - .14, top + 4, c + Math.cos(a)*(R - .06) + .14, c + Math.sin(a)*(R - .06) + .14, top + 11, 'stone')); } s.push(ell(c, c, top + 4, R - .25, R - .25, 4, 'turf', NL)); }
+      s.push(box(c - .3, c + R - .08, 0, c + .3, c + R + .05, 21, 'oak'), box(c - .38, c + R - .1, 21, c + .38, c + R + .06, 24, 'pale'), box(c + R - .04, c - .08, 30, c + R + .03, c + .08, 42, 'soot', cop), box(c - .08, c + R - .04, 38, c + .08, c + R + .03, 50, 'soot', cop)); }
+    return {w: 3, h: 3, solids: s}; };
+  // a hut against the wall's foot (3x2): stone below, boards above, a roof falling away from the wall, no two the same
+  MODELS.px_wallhut = (lk, sd) => { const s = [], k = (lk & 3) % 3, rm = ['turf', 'thatch', 'slate'][k], w = [2.9, 2.6, 2.8][k], wall = ['wood', 'plaster', 'oak'][k];
+    s.push(box(.1, .02, 0, w, 1.5, 7, 'rstone'), box(.14, .02, 7, w - .04, 1.46, 21, wall));
+    const L = Math.hypot(1.78*K, 13), c = 1.78*K/L, n = 13/L; s.push(obox([(w + .1)/2, .86, 27.4], [1, 0, 0], [0, c, -n], [0, n, c], (w + .24)/2*K, L/2, 1.8, rm)); for (const x of [0, w + .1]) s.push(rod([x, 0, 34.6], [x, 1.76, 21.4], 1.2, 'oak', NL));
+    const dx = [.5, 1.6, 1][k]; s.push(box(dx, 1.44, 0, dx + .56, 1.49, 18, 'oak'), box(dx + .44, 1.48, 8, dx + .48, 1.51, 9.6, 'iron', NN), box(dx + (k === 1 ? -1.1 : .95), 1.44, 9, dx + (k === 1 ? -.65 : 1.4), 1.48, 16, 'lampglass', NL), box(dx + (k === 1 ? -.9 : 1.15), 1.47, 9, dx + (k === 1 ? -.86 : 1.19), 1.49, 16, 'oak', NN));
+    if (k === 0) s.push(cyl(2.4, .4, .1, 30, 44, 'iron'), cyl(2.4, .4, .14, 44, 45.4, 'iron', NL), cyl(2.62, 1.68, .16, 0, 8, 'wood'), cyl(2.62, 1.68, .13, 7.4, 8.2, 'water', NN));
+    else if (k === 1){ s.push(rod([.2, 1.8, 0], [.2, 1.8, 20], .8, 'oak'), rod([1.5, 1.8, 0], [1.5, 1.8, 20], .8, 'oak'), rod([.2, 1.8, 19], [1.5, 1.8, 19], .3, 'rope', NN)); [['cream', .36, 9], ['pblue', .7, 7], ['cochre', 1.05, 10]].forEach(([m, x, h]) => s.push(box(x - .13, 1.78, 19 - h, x + .13, 1.82, 19, m, NL))); }
+    else { for (let i = 0; i < 9; i++) s.push(rod([2.1 + (i % 3)*.22, 1.56, 2 + Math.floor(i/3)*3.4], [2.1 + (i % 3)*.22, 1.94, 2 + Math.floor(i/3)*3.4], 1.7, i % 2 ? 'birch' : 'bark', NL)); s.push(box(.12, 1.54, 0, .8, 1.9, 5, 'oak'), box(.16, 1.58, 4, .76, 1.86, 5.2, 'earth', NN)); for (let i = 0; i < 6; i++) s.push(sph(.22 + i*.1, 1.66 + (i % 2)*.12, 7, 1.5, i % 3 ? 'cabbage' : 'flowers', NL)); }
+    return {w: 3, h: 2, solids: s}; };
+  // the breach (6x2) at stage v: the gap as the siege left it (0), then risen by courses of new pale stone behind the masons'
+  // scaffold, until the wall stands whole with its own merlons and the first stone laid is set out before it (8)
+  MODELS.px_breach = (lk) => { const v = Math.min(8, lk & 15), s = [], O = [42, 36, 27, 15, 7, 4, 3, 5, 12, 21, 33, 40], L = 3 + (WALL - 3)*v/8;
+    for (let j = 0; j < 12; j++){ const x = j*.5, o = O[j], n = v ? Math.max(o, v === 8 ? WALL : L - (j*5 % 4)*1.7) : o; course(s, x, x + .5, o, 'stone', 40 + j);
+      if (n > o + .5){ s.push(box(x, .17, o, x + .5, .83, n, 'pale')); for (let z = o + 4; z < n; z += 4.6) s.push(box(x, .825, z, x + .5, .84, z + .5, 'grey', NN)); for (let z = o + 1; z < n - 4; z += 9.2) s.push(box(x + .24, .825, z, x + .27, .84, z + 4, 'grey', NN)); }
+      if (v < 8 && n < WALL - 2) s.push(obox([x + .2 + (j % 3)*.06, .5, n + 1.6], [.96, .28, 0], [-.28, .96, 0], [0, 0, 1], 4.4, 4, 1.8, n > o ? 'pale' : 'stone'));
+      if (v === 8 && j % 2 === 0) s.push(box(x + .04, .56, WALL, x + .5, .84, WALL + 8, 'pale'), box(x + .02, .53, WALL + 8, x + .52, .87, WALL + 9.4, 'stone', cop)); }
+    if (v < 7){ rubble(s, 2.6, 1.15, 71, 15 - v*2, .95 - v*.07); rubble(s, 3.8, 1.3, 77, Math.max(2, 9 - v), .7); }
+    if (v && v < 8){ const top = L + 16; for (const x of [.7, 2.3, 3.9, 5.4]) s.push(rod([x, 1.02, 0], [x, 1.02, top], 1.1, 'newwood'), rod([x, 1.62, 0], [x, 1.62, top - 3], 1.1, 'newwood')); const lv = [Math.max(9, L - 9)]; if (lv[0] > 26) lv.push(lv[0] - 17);
+      for (const z of lv){ for (let q = 0; q < 4; q++) s.push(box(.5, 1.0 + q*.17, z, 5.6 - (q % 2)*.3, 1.15 + q*.17, z + 1.2, q % 2 ? 'wood' : 'newwood')); for (const x of [.7, 2.3, 3.9, 5.4]) s.push(rod([x, .9, z - 1], [x, 1.76, z - 1], .8, 'oak', NL)); }
+      s.push(rod([.7, 1.64, 2], [2.3, 1.64, lv[0]], .7, 'oak', NL), rod([5.4, 1.64, 2], [3.9, 1.64, lv[0]], .7, 'oak', NL)); for (const y of [4.6, 4.95]) s.push(rod([y, 1.94, 0], [y - .1, 1.64, lv[0] + 6], .7, 'wood')); for (let z = 3; z < lv[0] + 4; z += 4) s.push(rod([4.6 - z*.002, 1.94 - z*.007, z], [4.95 - z*.002, 1.94 - z*.007, z], .5, 'wood', NN));
+      for (let i = 0; i < 4; i++) s.push(box(1.1 + i*.3, 1.2, lv[0] + 1.2, 1.34 + i*.3, 1.44, lv[0] + 4.6, 'pale')); s.push(cyl(3.2, 1.36, .15, lv[0] + 1.2, lv[0] + 5, 'oak'), cyl(3.2, 1.36, .12, lv[0] + 4.6, lv[0] + 5.3, 'mortar', NN)); }
+    if (v === 0){ s.push(box(1.1, 1.6, 0, 1.18, 1.68, 15, 'oak'), box(.8, 1.62, 9, 1.5, 1.68, 15.4, 'wood'), box(.9, 1.68, 11, 1.4, 1.69, 11.7, 'soot', NN), box(.9, 1.68, 13, 1.26, 1.69, 13.7, 'soot', NN)); }
+    if (v === 8){ s.push(box(2.55, 1.2, 0, 3.45, 1.75, 4, 'rstone'), box(2.65, 1.28, 4, 3.35, 1.67, 13, 'pale'), box(2.75, 1.66, 7, 3.25, 1.69, 7.8, 'gold', NN), box(2.75, 1.66, 9.4, 3.1, 1.69, 10.2, 'gold', NN)); for (let i = 0; i < 10; i++){ const a = i*.628; s.push(sph(3 + Math.cos(a)*.24, 1.48 + Math.sin(a)*.14, 14, 1.3, i % 3 ? 'leaf' : 'flowers', NL)); } for (const x of [1.2, 4.7]) s.push(cyl(x, 1.4, .2, 0, 6, 'terracotta' in MAT ? 'terracotta' : 'brick'), ell(x, 1.4, 8, .22, .22, 4, 'leaf'), sph(x + .1, 1.5, 11, 1.2, 'flowers', NL), sph(x - .1, 1.52, 9.6, 1.2, 'flowers', NL)); }
+    return {w: 6, h: 2, solids: s}; };
+  // the wall watch's fire: an iron basket on three legs over a ring of fallen stones, two billets waiting
+  MODELS.px_wallfire = () => { const s = []; for (let i = 0; i < 9; i++){ const a = i*.698; s.push(sph(.5 + Math.cos(a)*.4, .5 + Math.sin(a)*.4, 1.4, 2.2, i % 2 ? 'stone' : 'rstone')); }
+    for (const a of [.6, 2.7, 4.8]) s.push(rod([.5 + Math.cos(a)*.34, .5 + Math.sin(a)*.34, 0], [.5 + Math.cos(a)*.2, .5 + Math.sin(a)*.2, 11], .8, 'iron'));
+    s.push(cone(.5, .5, .16, .3, 9, 16, 'iron'), cyl(.5, .5, .26, 15, 16.6, 'ember', NN)); for (let i = 0; i < 6; i++){ const a = i*1.05; s.push(rod([.5 + Math.cos(a)*.22, .5 + Math.sin(a)*.22, 15], [.5 - Math.cos(a)*.08, .5 - Math.sin(a)*.08, 21], 1.1, i % 2 ? 'char' : 'bark', NL)); }
+    return {w: 1, h: 1, solids: s}; };
+
+  /* ---------------------------------------------------------------- The Halfspan */
+  const D = 18;      /* (how far the deck stands over the water, as view/propart.js bridgewall) */
+  // the edge a cell of the deck was broken at: the masonry stepping down to the water, a stone or two hanging; bit 2 the
+  // parapet's own end, bit 3 the course to the west stands a row farther out, so its side shows too
+  MODELS.px_spanlip = (lk) => { const s = [], k = lk & 3, h = q => H1(k + 3, q, 21); s.push(box(0, 0, -D, 1, .06, -.6, 'pale'));
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++){ const z = -D + i*4.4, out = .1 + (3 - i)*.05 + h(i*4 + j)*.2; s.push(box(j*.25, .02, z, j*.25 + .25, out, z + 4.3 - (i === 3 ? h(j)*3 : 0), (i + j) % 3 ? 'pale' : 'stone', i % 2 ? NL : {})); }
+    if (k % 2) s.push(obox([.4 + h(1)*.3, .24, -2.4], [.9, .3, .3], [-.31, .95, 0], [-.29, -.09, .95], 4.4, 3, 1.8, 'pale')); if (k === 2) s.push(rod([.6, .1, -3], [.66, .4, -9], .5, 'iron', NL));
+    s.push(ell(.3 + h(5)*.4, .2, -D + 2, .2, .08, 3, 'moss', NL));
+    if (lk & 4) for (let i = 0; i < 3; i++) s.push(box(.16, 0, i*4, .84, .16 + (2 - i)*.2 + h(i)*.06, i*4 + 4, i % 2 ? 'stone' : 'pale'));
+    if (lk & 8){ s.push(box(0, 0, -D, .06, 1, -.6, 'pale')); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) s.push(box(.02, j*.25, -D + i*4.4, .1 + h(i + j*5)*.14, j*.25 + .25, -D + i*4.4 + 4.3, (i + j) % 3 ? 'pale' : 'stone', i % 2 ? NL : {})); }
+    return {w: 1, h: 1, solids: s}; };
+  // the lone pier (10x3): cutwaters fore and aft, the springing of two arches torn off either side, turf on its head, a
+  // heron's nest of sticks and the heron that will not leave it
+  MODELS.px_lonepier = (lk, sd) => { const s = [], p = E(), N = 18; s.push(box(1.4, .8, -D, 8.6, 2.2, -4, 'pale')); for (const [x, q] of [[1.4, -1], [8.6, 1]]) s.push(obox([x, 1.5, -11], [.707, .707, 0], [-.707, .707, 0], [0, 0, 1], .5*K, .5*K, 7, 'pale'), obox([x, 1.5, -3.4], [.707, .707, 0], [-.707, .707, 0], [0, 0, 1], .44*K, .44*K, 1.6, 'stone'));
+    s.push(box(1.3, .7, -6, 8.7, 2.3, -4, 'stone', cop)); for (let i = 0; i < N; i++){ const x = 1.5 + i*.39, h = 4 + 15*Math.sin(Math.PI*(i + 1)/(N + 1)) - H1(sd, i, 2)*6, a = .15 + H1(sd, i, 3)*.35, b = .1 + H1(sd, i, 4)*.4; s.push(box(x, 1 - a, -4, x + .39, 2 + b, h, i % 4 === 1 ? 'stone' : 'pale')); if (H1(sd, i, 5) > .4) s.push(ell(x + .2, 1.5, h, .22, .3, 1.8, 'turf', NL)); }
+    for (let i = 0; i < 8; i++) s.push(ell(1.8 + i*.85, 2.22, -D + 2 + H1(sd, i, 6)*3, .3, .06, 3, 'moss', NL));
+    const nx = 5.1, z = 20; for (let i = 0; i < 16; i++){ const a = i*.393; s.push(rod([nx + Math.cos(a)*.42, 1.5 + Math.sin(a)*.34, z - 1.5 + (i % 3)], [nx + Math.cos(a + 1.1)*.42, 1.5 + Math.sin(a + 1.1)*.34, z - .5 + (i % 2)], .7, i % 2 ? 'bark' : 'wicker', NL)); }
+    const t = .06*(p.look || 0), dn = p.k ? -1.5 : 0, hx = nx + .16; for (const q of [-.05, .05]) s.push(rod([nx + q, 1.5, z - 1], [nx + q, 1.5, z + 8], .4, 'ochre', NN)); s.push(ell(nx - .04, 1.5, z + 10.5, .26, .12, 3.2, 'grey'), rod([nx - .24, 1.5, z + 9.5], [nx - .4, 1.5, z + 7], 1, 'grey', NL), rod([nx + .14, 1.5, z + 12], [hx + t*.5, 1.5 + t, z + 20 + dn], .9, 'pale'), ell(hx + .06 + t, 1.5 + t, z + 21.4 + dn, .1, .06, 1.3, 'pale'), rod([hx + .12 + t, 1.5 + t, z + 21.4 + dn], [hx + .36 + t, 1.5 + t*1.4, z + 20.4 + dn], .45, 'ochre', NN), rod([hx, 1.5 + t, z + 22.4 + dn], [hx - .16, 1.5 + t, z + 21.8 + dn], .4, 'black', NN));
+    return {w: 10, h: 3, solids: s}; };
+  // the end lamp: a tall iron lamp on what was a statue's plinth, its panes red to the river and amber to the town, its oil can
+  MODELS.px_endlamp = () => { const s = []; s.push(box(.08, .08, 0, .92, .92, 4, 'stone'), box(.18, .18, 4, .82, .82, 13, 'pale'), box(.12, .12, 13, .88, .88, 15, 'stone'), box(.34, .82, 6, .66, .84, 10, 'grey', NN));
+    s.push(rod([.5, .5, 15], [.5, .5, 45], 1.5, 'iron')); for (const [x, y] of [[.24, .5], [.76, .5], [.5, .24], [.5, .76]]) s.push(rod([x, y, 15], [.5, .5, 24], .7, 'iron', NL)); s.push(cyl(.5, .5, .1, 32, 33.6, 'brass', NL), box(.26, .26, 45, .74, .74, 46.6, 'iron'), box(.31, .31, 46.6, .69, .69, 56, 'lampglass', NN), box(.3, .3, 46.6, .7, .36, 56, 'pred', NN));
+    for (const [x, y] of [[.3, .3], [.7, .3], [.3, .7], [.7, .7]]) s.push(rod([x, y, 46], [x, y, 57], .5, 'iron', NN)); s.push(cone(.5, .5, .34, .06, 56, 63, 'iron', {sides: 4}), sph(.5, .5, 64, 1, 'brass', NL)); for (let z = 19; z < 42; z += 5) s.push(rod([.38, .5, z], [.62, .5, z], .45, 'iron', NN)); s.push(cyl(.76, .84, .08, 0, 5, 'copper'));
+    return {w: 1, h: 1, solids: s}; };
+  // the salvage hoist (2x2): a braced post with its jib out over the parapet, the windlass, a dripping carved stone on the
+  // hook, and what has come up already: dressed stones, bronze cramps in a tray, a statue's head
+  MODELS.px_salvhoist = () => { const s = []; s.push(box(.2, .3, 0, 1.4, .56, 3, 'oak'), box(.66, .1, 0, .92, 1.2, 3, 'oak'), rod([.8, .44, 3], [.8, .44, 50], 2, 'oak'), rod([.24, .44, 3], [.8, .44, 30], 1.2, 'oak', NL), rod([.8, 1.14, 3], [.8, .44, 30], 1.2, 'oak', NL), rod([.5, .44, 44], [1.94, .44, 56], 1.6, 'wood'), rod([.8, .44, 34], [1.4, .44, 51], 1, 'oak', NL));
+    s.push(cyl(1.88, .44, .1, 52, 54.4, 'iron', NL), rod([1.86, .44, 53], [1.86, .44, 25], .4, 'rope', NN), rod([1.86, .44, 53], [.8, .5, 12], .35, 'rope', NN), box(1.62, .24, 14, 1.98, .64, 23, 'pale'), box(1.6, .22, 21, 2, .66, 23, 'stone', cop), rod([1.64, .44, 23], [1.86, .44, 28], .35, 'rope', NN), rod([1.98, .44, 23], [1.86, .44, 28], .35, 'rope', NN), box(1.62, .635, 15, 1.98, .65, 17, 'moss', NN));
+    s.push(rod([.62, .72, 12], [1.02, .72, 12], 3, 'wood'), rod([.56, .72, 8], [.56, .72, 16], .6, 'iron', NL), rod([1.08, .72, 8], [1.08, .72, 16], .6, 'iron', NL), box(.6, .68, 3, .66, .78, 13, 'oak'), box(.98, .68, 3, 1.04, .78, 13, 'oak'));
+    for (const [x, y, z, m] of [[.1, 1.3, 0, 'pale'], [.52, 1.36, 0, 'stone'], [.28, 1.34, 5, 'pale']]) s.push(box(x, y, z, x + .38, y + .42, z + 5, m)); s.push(box(1.1, 1.3, 0, 1.7, 1.7, 2.4, 'wood')); for (let i = 0; i < 4; i++) s.push(rod([1.18 + i*.13, 1.38, 3], [1.18 + i*.13, 1.62, 3], .7, i % 2 ? 'verdigris' : 'bronze', NN));
+    s.push(sph(1.6, 1.05, 3.4, 3.6, 'pale'), ell(1.66, 1.12, 3.6, .1, .1, 1.8, 'moss', NL), rod([1.68, 1.14, 4], [1.76, 1.2, 3.6], .7, 'pale', NN));
+    return {w: 2, h: 2, solids: s}; };
+  for (const id of ['px_fawnpen', 'px_foxhutch', 'px_owlpost', 'px_lonepier']) easeLive(id);
 }

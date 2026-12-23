@@ -230,7 +230,7 @@ T.fortune = {title: 'A fortune told', what: 'The fortune-teller\'s warning for t
     if (T['sig:' + id]) Object.assign(T['sig:' + id], {how, page: 'sights'}); if (T['svc:' + S.bld] && !T['svc:' + S.bld].how){ T['svc:' + S.bld].how = how; T['bld:' + S.bld] = T['svc:' + S.bld]; } }
 }
 // the new places on today's map (sim/newplaces.js): how to take part, and how each prize is got
-for (const S of NEW_SIGS){ const how = `Make ${S.place === 'sallowbar' ? 'Sallowbar' : 'Hartsmend'} the Company's next stop (tap it on the MAP); its heroes take part on their own while it stays. ${S.how}`;
+for (const S of NEW_SIGS){ const how = `Make ${placeById(S.place).name} the Company's next stop (tap it on the MAP); its heroes take part on their own while it stays. ${S.how}`;
   if (T['sig:' + S.sig]) Object.assign(T['sig:' + S.sig], {how, page: 'sights'}); if (T['svc:' + S.bld] && !T['svc:' + S.bld].how){ T['svc:' + S.bld].how = how; T['bld:' + S.bld] = T['svc:' + S.bld]; } }
 for (const [id, how] of Object.entries(NEW_PRIZE_HOW)) if (T['curio:' + id]) Object.assign(T['curio:' + id], {how, page: 'sights'});
 return T; }
