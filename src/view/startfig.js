@@ -115,5 +115,5 @@ export function figure(m, o = {}){
     const thin = p.ra < .8 && p.rb < .8; if (thin) k = Math.min(k, out ? 0 : 1); else if (far || id(X, Y + 1) < 0) k = 3;
     let c = p.c[p.c === C.eye ? 1 : k]; if (p.c !== C.glow && p.c !== C.green){ const t = lit.T[k]; c = [c[0]*t[0], c[1]*t[1], c[2]*t[2]]; if (out && lit.edge && Y < FY - 3) c = mix(c, lit.edge, lit.ek ?? .4); else if (far && !thin && lit.far && Y < FY - 3) c = mix(c, lit.far, lit.fk ?? .4); } else c = p.c[Math.min(k, 1)];
     B.set(X, Y, c.map(v => Math.max(0, Math.min(255, v)))); }
-  return B.canvas();
+  return B.canvas(o.on);      /* on the canvas given, if one is: a walker keeps its own */
 }
